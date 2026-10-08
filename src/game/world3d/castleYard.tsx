@@ -300,8 +300,37 @@ export function bazaarChoose(yes: boolean) {
   stepCastleShop(true);
 }
 
-export function collideCastle(_nx: number, _nz: number): { x: number; z: number } | null {
-  return null;
+/**
+ * Solid round towers that stick out past KEEP_COL. MeadowKeep is scaled 0.92 around (0, KEEP_Z), and its
+ * corner towers reach about 2 m beyond the AABB, so you could walk into their skirts. KEEP_COL stays
+ * as it is: these circles only cover the parts outside it.
+ */
+const KEEP_S = 0.92;
+const TOWER_COLS = [
+  { x: -12.4, z: 6.15, r: 2.12 },
+  { x: 12.4, z: 6.15, r: 2.12 },
+  { x: -13.15, z: -6.35, r: 2.52 },
+  { x: 13.15, z: -6.35, r: 2.52 },
+  { x: 0, z: -7.15, r: 2.82 },
+].map((t) => ({ x: t.x * KEEP_S, z: KEEP_Z + t.z * KEEP_S, r: t.r * 1.08 * KEEP_S + 0.3 }));
+
+export function collideCastle(nx: number, nz: number): { x: number; z: number } | null {
+  if (live.house || live.doorUse) return null;
+  if (Math.abs(nz - KEEP_Z) > 16 || Math.abs(nx) > 18) return null;
+  let x = nx;
+  let z = nz;
+  let hit = false;
+  for (const t of TOWER_COLS) {
+    const dx = x - t.x;
+    const dz = z - t.z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 >= t.r * t.r) continue;
+    const d = Math.sqrt(d2) || 0.001;
+    x = t.x + (dx / d) * t.r;
+    z = t.z + (dz / d) * t.r;
+    hit = true;
+  }
+  return hit ? { x, z } : null;
 }
 
 

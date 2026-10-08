@@ -92,7 +92,8 @@ function spot(i: number) {
 }
 
 export const SITES: Site[] = DEFS.map((d, i) => {
-  const p = d.kind === "castle" ? { x: 24, z: KEEP_Z + 10 } : spot(i);
+  // Castle gardens sit on the island behind the keep; (24, KEEP_Z + 10) was in the middle of the moat.
+  const p = d.kind === "castle" ? { x: 8, z: KEEP_Z + 13 } : spot(i);
   return { ...d, id: d.kind, x: p.x, z: p.z, hx: d.kind === "beast" ? 3.2 : 1.6, hz: d.kind === "beast" ? 4.2 : 1.6 };
 });
 

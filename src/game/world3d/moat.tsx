@@ -54,7 +54,8 @@ function MoatWater() {
   const mesh = useRef<THREE.Mesh>(null);
   const y = fieldHeight(0, KEEP_Z) - 0.55;
   const geo = useMemo(() => {
-    const g = new THREE.RingGeometry(MOAT_IN + 0.35, MOAT_OUT - 0.25, 48);
+    // Radial segments matter: aEdge is per vertex, and a 1-segment ring put every vertex on the bank (all foam).
+    const g = new THREE.RingGeometry(MOAT_IN + 0.35, MOAT_OUT - 0.25, 64, 6);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position;
     const edge = new Float32Array(pos.count);
@@ -63,7 +64,8 @@ function MoatWater() {
     for (let i = 0; i < pos.count; i++) {
       const px = pos.getX(i);
       const pz = pos.getZ(i);
-      edge[i] = Math.min(1, Math.abs(Math.hypot(px, pz) - mid) / half);
+      // Squared so most of the moat reads deep and only the last metre near the bank goes pale.
+      edge[i] = Math.pow(Math.min(1, Math.abs(Math.hypot(px, pz) - mid) / half), 2.2);
       pos.setX(i, px);
       pos.setZ(i, KEEP_Z + pz);
     }
@@ -293,11 +295,11 @@ function Drawbridge() {
         </mesh>
       </group>
       <mesh ref={chainL}>
-        <cylinderGeometry args={[0.2, 0.2, 1, 6]} />
+        <cylinderGeometry args={[0.08, 0.08, 1, 4]} />
         {lamb("#3a342c")}
       </mesh>
       <mesh ref={chainR}>
-        <cylinderGeometry args={[0.2, 0.2, 1, 6]} />
+        <cylinderGeometry args={[0.08, 0.08, 1, 4]} />
         {lamb("#3a342c")}
       </mesh>
     </group>
@@ -385,13 +387,9 @@ function DayCrosser() {
 }
 
 export function CastleMoat() {
-  const y = fieldHeight(0, KEEP_Z);
   return (
     <group>
-      <mesh position={[0, y - 0.08, KEEP_Z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <ringGeometry args={[MOAT_IN - 0.15, MOAT_OUT + 0.55, 48]} />
-        {lamb("#6a8a48")}
-      </mesh>
+      {/* The old opaque grass lid over the moat hid the water entirely; the carved terrain is the bank now. */}
       <MoatWater />
       <BankBits />
       <Drawbridge />

@@ -34,6 +34,8 @@ const views = {
   castle: { at: [14, 50], cam: { x: 34, y: 18, z: 48, lx: 0, ly: 8, lz: 96 } },
   castlefar: { at: [14, -58], cam: { x: 70, y: 26, z: 10, lx: 0, ly: 10, lz: 96 } },
   trees: { at: [-80, -150], cam: { x: -70, y: 10, z: -130, lx: -104, ly: 4, lz: -176 } },
+  gate: { at: [2, 50], cam: { x: 8, y: 7, z: 46, lx: 0, ly: 7, lz: 96 } },
+  keepside: { at: [40, 96], cam: { x: 52, y: 14, z: 120, lx: 0, ly: 8, lz: 90 } },
   sky: { at: [14, -58], cam: { x: 14, y: 6, z: -58, lx: -40, ly: 22, lz: 40 } },
 };
 const pick = process.argv[4] ? process.argv[4].split(",") : Object.keys(views);

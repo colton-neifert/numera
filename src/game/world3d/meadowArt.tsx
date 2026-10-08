@@ -32,11 +32,13 @@ import { Boulder } from "./n64";
 export const KEEP_COL = { cx: 0, cz: KEEP_Z, hx: 12.4, hz: 9.2 };
 export const JAIL_COL = { cx: 0, cz: JAIL_Z, hx: 9.2, hz: 8.2 };
 
-export function collideFountain(): { x: number; z: number } | null {
+/** The spring fountain is not placed in the meadow (MeadowFountain is unused), so nothing to push against. */
+export function collideFountain(_nx?: number, _nz?: number): { x: number; z: number } | null {
   return null;
 }
 
-export function collideRanges(): { x: number; z: number } | null {
+/** Range and ridge collision live in collideRange / collideRidge (rangeData, ridgeData). */
+export function collideRanges(_nx?: number, _nz?: number): { x: number; z: number } | null {
   return null;
 }
 
@@ -65,10 +67,11 @@ export function collideKeep(nx: number, nz: number): { x: number; z: number } | 
   return hit ? { x, z } : null;
 }
 
-function lamb(color: string, extra?: { emissive?: string; emit?: number; kind?: MatKind }) {
+function lamb(color: string, extra?: { emissive?: string; emit?: number; kind?: MatKind; flat?: boolean }) {
   return stdLamb(color, extra);
 }
 
+/** Faceted storybook tower: 8-sided shaft, stone bands, a crenellated overhang, a tall cone roof and a pennant. */
 function Tower({
   x,
   z,
@@ -76,6 +79,7 @@ function Tower({
   r,
   roof = 3.4,
   warm = false,
+  flag,
 }: {
   x: number;
   z: number;
@@ -83,45 +87,76 @@ function Tower({
   r: number;
   roof?: number;
   warm?: boolean;
+  flag?: string;
 }) {
+  const SIDES = 8;
+  const crenR = r * 1.14;
   return (
     <group position={[x, 0, z]}>
+      {/* Battered stone plinth so the tower plants into the ground. */}
+      <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[r * 1.08, r * 1.22, 1.6, SIDES]} />
+        {lamb("#a89a84", { flat: true })}
+      </mesh>
       <mesh position={[0, h * 0.5, 0]} castShadow>
-        <cylinderGeometry args={[r * 0.9, r * 1.04, h, 12]} />
-        {lamb("#c2b094")}
+        <cylinderGeometry args={[r * 0.92, r * 1.04, h, SIDES]} />
+        {lamb("#cbbb9e", { flat: true })}
       </mesh>
-      <mesh position={[0, h * 0.28, 0]}>
-        <cylinderGeometry args={[r * 1.06, r * 1.08, 0.42, 12]} />
-        {lamb("#a89880")}
-      </mesh>
-      <mesh position={[0, h * 0.62, 0]}>
-        <cylinderGeometry args={[r * 0.96, r * 0.96, 0.22, 12]} />
-        {lamb("#b0a088")}
-      </mesh>
-      {[0.32, 0.52, 0.72, 0.88].map((u, i) => (
-        <mesh key={i} position={[0, h * u, r * 0.82]} castShadow>
-          <boxGeometry args={[r * 0.38, 0.38, 0.1]} />
+      {[0.36, 0.66].map((u) => (
+        <mesh key={u} position={[0, h * u, 0]}>
+          <cylinderGeometry args={[r * 1.02, r * 1.04, 0.32, SIDES]} />
+          {lamb("#a89880", { flat: true })}
+        </mesh>
+      ))}
+      {[0.32, 0.52, 0.72].map((u, i) => (
+        <mesh key={i} position={[0, h * u + 0.4, r * 0.9]} castShadow>
+          <boxGeometry args={[r * 0.3, 0.62, 0.12]} />
           {lamb("#2a2418", { emissive: warm ? "#e8a050" : "#1a1410", emit: warm ? 0.62 : 0 })}
         </mesh>
       ))}
       {[-0.7, 0.7].map((s, i) => (
-        <mesh key={`s${i}`} position={[s * r * 0.55, h * 0.48, r * 0.78]}>
-          <boxGeometry args={[0.1, 0.28, 0.08]} />
+        <mesh key={`s${i}`} position={[Math.sin(s) * r * 0.97, h * 0.48, Math.cos(s) * r * 0.97]} rotation={[0, s, 0]}>
+          <boxGeometry args={[0.12, 0.42, 0.08]} />
           {lamb("#2a2418", { emissive: warm ? "#d48840" : "#000", emit: warm ? 0.4 : 0 })}
         </mesh>
       ))}
-      <mesh position={[0, h + 0.08, 0]}>
-        <cylinderGeometry args={[r * 1.18, r * 1.18, 0.22, 12]} />
-        {lamb("#8a4030")}
+      {/* Corbelled overhang and merlons ring. */}
+      <mesh position={[0, h - 0.1, 0]} castShadow>
+        <cylinderGeometry args={[crenR, r * 0.94, 0.7, SIDES]} />
+        {lamb("#b8a888", { flat: true })}
       </mesh>
-      <mesh position={[0, h + roof * 0.42, 0]} castShadow>
-        <coneGeometry args={[r * 1.28, roof, 12]} />
-        {lamb("#c45c38")}
+      {Array.from({ length: SIDES }, (_, i) => {
+        const a = ((i + 0.5) / SIDES) * Math.PI * 2;
+        return (
+          <mesh key={`m${i}`} position={[Math.sin(a) * crenR * 0.9, h + 0.55, Math.cos(a) * crenR * 0.9]} rotation={[0, a, 0]} castShadow>
+            <boxGeometry args={[crenR * 0.42, 0.62, 0.36]} />
+            {lamb("#c4b496", { flat: true })}
+          </mesh>
+        );
+      })}
+      <mesh position={[0, h + 0.35 + roof * 0.5, 0]} castShadow>
+        <coneGeometry args={[r * 1.02, roof, SIDES]} />
+        {lamb("#c45c38", { flat: true })}
       </mesh>
-      <mesh position={[0, h + roof * 0.86, 0]}>
-        <sphereGeometry args={[0.13, 6, 5]} />
-        {lamb("#c9a227")}
+      <mesh position={[0, h + 0.4 + roof * 0.06, 0]}>
+        <cylinderGeometry args={[r * 1.04, r * 1.08, 0.18, SIDES]} />
+        {lamb("#8a4030", { flat: true })}
       </mesh>
+      <mesh position={[0, h + 0.35 + roof + 0.5, 0]}>
+        <cylinderGeometry args={[0.05, 0.05, 1.2, 4]} />
+        {lamb("#4a3a2a")}
+      </mesh>
+      {flag ? (
+        <mesh position={[0.5, h + 0.35 + roof + 0.9, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[1, 1, 0.25]}>
+          <coneGeometry args={[0.28, 1.0, 3]} />
+          {lamb(flag, { flat: true })}
+        </mesh>
+      ) : (
+        <mesh position={[0, h + 0.35 + roof + 1.12, 0]}>
+          <octahedronGeometry args={[0.16, 0]} />
+          {lamb("#c9a227", { flat: true })}
+        </mesh>
+      )}
     </group>
   );
 }
@@ -256,9 +291,30 @@ export function MeadowKeep() {
       ))}
       <Tower x={-12.4} z={6.15} h={13.2} r={2.12} roof={4.2} warm />
       <Tower x={12.4} z={6.15} h={13.2} r={2.12} roof={4.2} warm />
-      <Tower x={-13.15} z={-6.35} h={18.4} r={2.52} roof={6.0} warm />
-      <Tower x={13.15} z={-6.35} h={18.4} r={2.52} roof={6.0} warm />
-      <Tower x={0} z={-7.15} h={24.6} r={2.82} roof={7.4} warm />
+      <Tower x={-13.15} z={-6.35} h={18.4} r={2.52} roof={6.0} warm flag="#3a5a88" />
+      <Tower x={13.15} z={-6.35} h={18.4} r={2.52} roof={6.0} warm flag="#3a5a88" />
+      <Tower x={0} z={-7.15} h={24.6} r={2.82} roof={7.4} warm flag="#c9a227" />
+      {/* Long house banners on the gate face, toward the village. */}
+      {[-7.2, 7.2].map((bx) => (
+        <group key={`hb${bx}`} position={[bx, 4.1, -8.34]}>
+          <mesh>
+            <boxGeometry args={[1.4, 3.4, 0.06]} />
+            {lamb("#2f4f86", { flat: true })}
+          </mesh>
+          <mesh position={[0, -1.95, 0]} rotation={[0, 0, Math.PI]}>
+            <coneGeometry args={[0.7, 0.6, 3]} />
+            {lamb("#2f4f86", { flat: true })}
+          </mesh>
+          <mesh position={[0, 0.3, -0.05]}>
+            <octahedronGeometry args={[0.38, 0]} />
+            {lamb("#d8b040", { flat: true })}
+          </mesh>
+          <mesh position={[0, 1.78, 0.02]}>
+            <boxGeometry args={[1.7, 0.14, 0.14]} />
+            {lamb("#5a4030")}
+          </mesh>
+        </group>
+      ))}
       <Tower x={-6.2} z={-1.15} h={16.2} r={1.82} roof={4.8} warm />
       <Tower x={6.2} z={-1.15} h={14.8} r={1.7} roof={4.4} warm />
       {[-1, 0, 1].map((i) => (
@@ -316,9 +372,38 @@ export function MeadowJail() {
       {[-3.4, 3.4].map((x) => (
         <Win key={x} x={x} y={2.7} z={6.08} w={0.55} h={0.7} />
       ))}
-      {[-4.8, -1.6, 1.6, 4.8].map((x) => (
+      {[-4.8, 4.8].map((x) => (
         <Win key={`b${x}`} x={x} y={2.55} z={-6.08} />
       ))}
+      {/* Gatehouse face where the drawbridge lands: stone arch, dark passage, iron portcullis. */}
+      <mesh position={[0, 2.3, -6.12]} castShadow>
+        <boxGeometry args={[4.4, 4.6, 0.36]} />
+        {lamb("#b8a888", { flat: true })}
+      </mesh>
+      <mesh position={[0, 1.55, -6.32]}>
+        <boxGeometry args={[2.8, 3.1, 0.1]} />
+        {lamb("#1e1812")}
+      </mesh>
+      <mesh position={[0, 3.1, -6.32]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[1.4, 1.4, 0.1, 8, 1, false, -Math.PI / 2, Math.PI]} />
+        {lamb("#1e1812")}
+      </mesh>
+      {[-1.05, -0.35, 0.35, 1.05].map((bx) => (
+        <mesh key={`pc${bx}`} position={[bx, 1.9, -6.4]}>
+          <boxGeometry args={[0.1, 3.4, 0.1]} />
+          {lamb("#3a342c")}
+        </mesh>
+      ))}
+      {[0.7, 1.6, 2.5].map((by) => (
+        <mesh key={`pr${by}`} position={[0, by, -6.42]}>
+          <boxGeometry args={[2.7, 0.1, 0.1]} />
+          {lamb("#3a342c")}
+        </mesh>
+      ))}
+      <mesh position={[0, 4.95, -6.2]} castShadow>
+        <boxGeometry args={[5, 0.5, 0.6]} />
+        {lamb("#a89880", { flat: true })}
+      </mesh>
     </group>
   );
 }
