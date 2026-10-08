@@ -151,14 +151,14 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
                         : "#e08840";
   const floor = cave
     ? "#3a322c"
-    : worldId === "marsh"
-      ? "#2a4a40"
-      : worldId === "crater"
-        ? "#4a2818"
+    : worldId === "marsh" || worldId === "fen"
+      ? "#1a3a32"
+      : worldId === "crater" || worldId === "hollow"
+        ? "#2a1410"
         : worldId === "grave"
-          ? "#d4dde6"
+          ? "#1a1e28"
           : worldId === "lake"
-            ? "#2a4a68"
+            ? "#1a3848"
             : tint.grass;
   const wall = cave ? "#4a4038" : iWall(worldId, tint);
   const ceil = cave ? "#1c1814" : "#1a1410";
@@ -199,8 +199,45 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
       )}
       {cave && worldId !== "cavern" ? <CaveDripsLive /> : null}
       <DungeonFill color={torch} />
-      <ambientLight intensity={worldId === "cavern" ? 0.22 : cave ? 0.28 : 0.55} color={cave ? "#c8b090" : "#f0e4c8"} />
-      <hemisphereLight args={[torch, cave ? "#1a1410" : "#2a2018", worldId === "cavern" ? 0.38 : cave ? 0.42 : 0.85]} />
+      <ambientLight
+        intensity={
+          worldId === "cavern"
+            ? 0.22
+            : worldId === "grave" || worldId === "spire"
+              ? 0.18
+              : worldId === "crater" || worldId === "hollow"
+                ? 0.28
+                : worldId === "lake" || worldId === "marsh" || worldId === "fen"
+                  ? 0.38
+                  : cave
+                    ? 0.28
+                    : 0.55
+        }
+        color={
+          worldId === "crater" || worldId === "hollow"
+            ? "#c87840"
+            : worldId === "lake" || worldId === "marsh" || worldId === "fen"
+              ? "#a8d0d8"
+              : worldId === "grave" || worldId === "spire"
+                ? "#6878a0"
+                : cave
+                  ? "#c8b090"
+                  : "#f0e4c8"
+        }
+      />
+      <hemisphereLight
+        args={[
+          torch,
+          worldId === "crater" || worldId === "hollow" ? "#1a0804" : cave ? "#1a1410" : "#2a2018",
+          worldId === "cavern"
+            ? 0.38
+            : worldId === "grave" || worldId === "spire"
+              ? 0.28
+              : cave
+                ? 0.42
+                : 0.85,
+        ]}
+      />
     </group>
   );
 }
@@ -229,11 +266,14 @@ function RoomDress({
 }) {
   const side = i % 2 ? 1 : -1;
   const px = side * 22;
+  const water = worldId === "lake" || worldId === "marsh" || worldId === "fen";
+  const fire = worldId === "crater" || worldId === "hollow";
+  const dark = worldId === "grave" || worldId === "spire" || worldId === "echo" || worldId === "vault";
   return (
     <group>
       <mesh position={[px, 8.2, z + 8]} rotation={[Math.PI, 0, 0]} castShadow>
         <coneGeometry args={[0.34 + (i % 3) * 0.08, 1.6 + (i % 2) * 0.5, 7]} />
-        <meshLambertMaterial color={cave ? "#5a4e42" : tint.leaf} />
+        <meshLambertMaterial color={fire ? "#3a2018" : water ? "#3a5a48" : cave ? "#5a4e42" : tint.leaf} />
       </mesh>
       {cave ? (
         <mesh position={[-px * 0.4, 0.03, z - 6]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -241,11 +281,34 @@ function RoomDress({
           <meshLambertMaterial color="#1e62c4" transparent opacity={0.72} />
         </mesh>
       ) : null}
-      {worldId === "marsh" || worldId === "fen" ? (
-        <mesh position={[px * 0.35, 0.04, z - 4]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[1.6, 12]} />
-          <meshLambertMaterial color="#1e62c4" transparent opacity={0.72} />
-        </mesh>
+      {/* Water dungeons: moss, wet stone, pools — green-blue identity. */}
+      {water ? (
+        <group>
+          <mesh position={[px * 0.35, 0.03, z - 4]} rotation={[-Math.PI / 2, 0, 0.2]} receiveShadow>
+            <circleGeometry args={[1.85, 14]} />
+            <meshLambertMaterial color="#1a4860" transparent opacity={0.78} />
+          </mesh>
+          <mesh position={[-px * 0.55, 0.025, z + 3]} rotation={[-Math.PI / 2, 0, -0.3]} receiveShadow>
+            <circleGeometry args={[1.15, 12]} />
+            <meshLambertMaterial color="#246858" transparent opacity={0.65} />
+          </mesh>
+          {/* Moss patches on the wall face. */}
+          {[0.4, 1.1, 1.9].map((h, k) => (
+            <mesh key={k} position={[side * (HALL_HALF - 0.35), h + (i % 2) * 0.3, z + k * 2.4 - 2]} castShadow>
+              <boxGeometry args={[0.18, 0.55 + (k % 2) * 0.25, 0.9]} />
+              <meshLambertMaterial color={k % 2 ? "#2a6a40" : "#3a8a52"} />
+            </mesh>
+          ))}
+          {/* Dripping wet ledge. */}
+          <mesh position={[side * (HALL_HALF - 0.55), 3.2, z + 1]} castShadow>
+            <boxGeometry args={[0.35, 0.12, 1.4]} />
+            <meshLambertMaterial color="#4a6a68" />
+          </mesh>
+          <mesh position={[side * (HALL_HALF - 0.55), 2.85, z + 1.1]}>
+            <sphereGeometry args={[0.05, 6, 5]} />
+            <meshBasicMaterial color="#9ec8dc" transparent opacity={0.7} depthWrite={false} />
+          </mesh>
+        </group>
       ) : null}
       {worldId === "grove" || worldId === "ridge" ? (
         <mesh position={[-px * 0.5, 0.04, z + 6]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -253,23 +316,62 @@ function RoomDress({
           <meshLambertMaterial color="#2a4a22" />
         </mesh>
       ) : null}
-      {worldId === "crater" || worldId === "hollow" ? (
-        <mesh position={[px * 0.45, 0.05, z]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[1.3, 10]} />
-          <meshLambertMaterial color="#c05018" emissive="#e07030" emissiveIntensity={0.4} />
-        </mesh>
+      {/* Fire dungeons: dark rock, glowing cracks, lava pools. */}
+      {fire ? (
+        <group>
+          <mesh position={[px * 0.45, 0.04, z]} rotation={[-Math.PI / 2, 0, 0.15]} receiveShadow>
+            <circleGeometry args={[1.55, 12]} />
+            <meshLambertMaterial color="#c05018" emissive="#e07030" emissiveIntensity={0.55} />
+          </mesh>
+          <mesh position={[-px * 0.4, 0.035, z + 5]} rotation={[-Math.PI / 2, 0, -0.4]} receiveShadow>
+            <circleGeometry args={[0.85, 10]} />
+            <meshLambertMaterial color="#a03810" emissive="#e06020" emissiveIntensity={0.4} />
+          </mesh>
+          {/* Glowing floor cracks. */}
+          {[-1.2, 0.4, 1.6].map((ox, k) => (
+            <mesh key={k} position={[ox * side * 0.8, 0.06, z + k * 2.2 - 2]} rotation={[0, k * 0.7, 0]}>
+              <boxGeometry args={[0.08, 0.04, 1.8]} />
+              <meshLambertMaterial color="#e07030" emissive="#ff8030" emissiveIntensity={0.85} />
+            </mesh>
+          ))}
+          {/* Dark basalt chunks. */}
+          <mesh position={[-px * 0.7, 0.55, z + 8]} scale={[1.3, 0.9, 1.1]} castShadow>
+            <dodecahedronGeometry args={[0.85, 0]} />
+            <meshLambertMaterial color="#2a1814" />
+          </mesh>
+          <mesh position={[px * 0.6, 0.4, z - 3]} scale={[1.1, 0.7, 1]} castShadow>
+            <dodecahedronGeometry args={[0.7, 0]} />
+            <meshLambertMaterial color="#3a2018" />
+          </mesh>
+          <pointLight position={[px * 0.45, 1.2, z]} color="#e07030" intensity={2.8} distance={10} />
+        </group>
       ) : null}
-      {worldId === "lake" ? (
-        <mesh position={[-px * 0.4, 0.04, z - 5]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[1.9, 12]} />
-          <meshLambertMaterial color="#1a4a68" transparent opacity={0.7} />
-        </mesh>
-      ) : null}
-      {worldId === "grave" || worldId === "spire" ? (
-        <mesh position={[px, 1.1, z + 10]} rotation={[0, i * 0.4, 0]}>
-          <boxGeometry args={[0.7, 2.2, 0.22]} />
-          <meshLambertMaterial color="#c8d0d8" />
-        </mesh>
+      {/* Dark dungeons: sparse lantern glow, tomb silhouettes. */}
+      {dark ? (
+        <group>
+          {worldId === "grave" || worldId === "spire" ? (
+            <mesh position={[px, 1.1, z + 10]} rotation={[0, i * 0.4, 0]}>
+              <boxGeometry args={[0.7, 2.2, 0.22]} />
+              <meshLambertMaterial color="#c8d0d8" />
+            </mesh>
+          ) : (
+            <mesh position={[px, 1.35, z + 9]} rotation={[0, i * 0.6, 0.08]}>
+              <boxGeometry args={[1.4, 2.4, 0.35]} />
+              <meshLambertMaterial color="#6a5a88" emissive="#3a2860" emissiveIntensity={0.35} />
+            </mesh>
+          )}
+          <group position={[-px * 0.85, 2.4, z + 2]}>
+            <mesh>
+              <cylinderGeometry args={[0.05, 0.06, 0.5, 6]} />
+              <meshLambertMaterial color="#3a3228" />
+            </mesh>
+            <mesh position={[0, 0.35, 0]}>
+              <sphereGeometry args={[0.1, 6, 5]} />
+              <meshLambertMaterial color="#e8c070" emissive="#e8a040" emissiveIntensity={1.1} />
+            </mesh>
+            <pointLight position={[0, 0.4, 0]} color="#e8c070" intensity={1.6} distance={7} />
+          </group>
+        </group>
       ) : null}
       {worldId === "waste" ? (
         <mesh position={[px, 0.35, z + 9]} scale={[1.6, 0.65, 1.4]}>
@@ -277,15 +379,9 @@ function RoomDress({
           <meshLambertMaterial color="#c4a060" />
         </mesh>
       ) : null}
-      {worldId === "echo" || worldId === "vault" ? (
-        <mesh position={[px, 1.35, z + 9]} rotation={[0, i * 0.6, 0.08]}>
-          <boxGeometry args={[1.4, 2.4, 0.35]} />
-          <meshLambertMaterial color="#6a5a88" emissive="#3a2860" emissiveIntensity={0.35} />
-        </mesh>
-      ) : null}
       <mesh position={[-px, 0.55, z + 11]} scale={[1.4, 1.0, 1.2]} castShadow>
         <dodecahedronGeometry args={[1, 0]} />
-        <meshLambertMaterial color={cave ? "#5a4a3c" : tint.leaf} />
+        <meshLambertMaterial color={fire ? "#2a1814" : water ? "#3a5a48" : cave ? "#5a4a3c" : tint.leaf} />
       </mesh>
     </group>
   );
