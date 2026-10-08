@@ -654,7 +654,8 @@ export function Humanoid({
       root.current.rotation.x = 0.12 * reach - settle * 0.16 - rear * 0.38;
       root.current.rotation.y = 0;
       root.current.rotation.z = 0;
-      root.current.position.y = rise * 0.5 + settle * 0.28 + bob;
+      // Hip sits on the saddle top (~1.41), not in the blanket. Hero scale is 1.1.
+      root.current.position.y = rise * 0.54 + settle * 0.36 + bob;
       return;
     }
 
@@ -2177,8 +2178,21 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         }
       }
     }
-    const hx = live.horseX ?? x;
-    const hz = live.horseZ ?? z;
+    let hx = live.horseX ?? x;
+    let hz = live.horseZ ?? z;
+    // Stay in the pen unless she is answering a call. A bolt used to run her out of the paddock.
+    if (!live.mounted && !live.horseCall) {
+      const dxp = hx - x;
+      const dzp = hz - z;
+      const pen = Math.hypot(dxp, dzp);
+      const lim = 4.3;
+      if (pen > lim) {
+        hx = x + (dxp / pen) * lim;
+        hz = z + (dzp / pen) * lim;
+        live.horseX = hx;
+        live.horseZ = hz;
+      }
+    }
     const hy = heightAt(hx, hz);
     const spd = live.mounted ? Math.abs(live.speed) : live.horseCall || live.horseFlee > 0.05 ? 8 : 0;
     const moving = spd > 0.45 && live.horseRear < 0.2 && !live.talking;
@@ -2266,7 +2280,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     );
   };
   return (
-    <group ref={root}>
+    <group ref={root} position={[x, heightAt(x, z), z]} rotation={[0, 0.6, 0]}>
       <GroundBlob radius={0.9} opacity={0.28} y={0.02} />
       <mesh position={[0, 1.02, 0.05]} castShadow>
         <boxGeometry args={[0.58, 0.5, 1.28]} />
