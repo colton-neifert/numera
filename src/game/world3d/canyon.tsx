@@ -7,6 +7,8 @@ import { lamb } from "./mats";
 import { waterMaterial } from "./lush/water";
 import { useGame } from "../store";
 import { sfx } from "../audio";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { rockWallGeo, type FacetPaint, type WallRow } from "./rockWall";
 import { DECK, N_WALL, RIVER_Z, S_WALL, WALL_HALF, canyonLift } from "./canyonData";
 
 function openAt(x: number, north: boolean) {
@@ -17,54 +19,55 @@ function openAt(x: number, north: boolean) {
   return false;
 }
 
+const C_TOP = new THREE.Color("#5f9a3a");
+const C_ROCK = new THREE.Color("#9a7c5e");
+const C_ROCK2 = new THREE.Color("#7e6450");
+const C_BAND = new THREE.Color("#b08a64");
+
+/** Gorge walls: steep faceted cliffs with a grassy lip and banded strata, instead of stacked boxes. */
 function Cliffs() {
-  const rock = useRef<THREE.InstancedMesh>(null);
-  const moss = useRef<THREE.InstancedMesh>(null);
-  const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-  const pieces = useMemo(() => {
-    const out: { x: number; y: number; z: number; sy: number; north: boolean }[] = [];
-    for (const north of [true, false]) {
-      const z = north ? N_WALL : S_WALL;
-      for (let x = -390; x <= 390; x += 14) {
-        if (openAt(x, north)) continue;
-        const j = Math.sin(x * 0.11 + (north ? 1 : 2)) * 0.5 + 0.5;
-        const sy = 36 + j * 12;
-        out.push({ x, y: heightAt(x, z) + sy * 0.5, z, sy, north });
-        out.push({
-          x,
-          y: heightAt(x, z) + sy - 2,
-          z: z + (north ? 8 : -8),
-          sy: 7,
-          north,
-        });
-      }
-    }
-    return out;
+  const geo = useMemo(() => {
+    const paint: FacetPaint = ({ ny, rel, rnd, out }) => {
+      if (ny > 0.8 && rel > 20) out.copy(C_TOP).lerp(C_ROCK, rnd * 0.2);
+      else if (Math.floor(rel / 7) % 2 === 0) out.copy(C_ROCK).lerp(C_BAND, rnd * 0.6);
+      else out.copy(C_ROCK2).lerp(C_ROCK, rnd * 0.5);
+    };
+    const W = WALL_HALF + 0.6;
+    const rows: WallRow[] = [
+      { d: -W - 1.2, k: 0 },
+      { d: -W + 0.4, k: 0.5 },
+      { d: -W + 1.6, k: 0.94 },
+      { d: -2, k: 1 },
+      { d: 2, k: 1 },
+      { d: W - 1.6, k: 0.94 },
+      { d: W - 0.4, k: 0.5 },
+      { d: W + 1.2, k: 0 },
+    ];
+    const crest = (x: number, base: number) => base + 36 + (Math.sin(x * 0.11) * 0.5 + 0.5) * 12;
+    const parts = [true, false].map((north) =>
+      rockWallGeo({
+        zc: north ? N_WALL : S_WALL,
+        x0: -390,
+        x1: 390,
+        step: 14,
+        rows,
+        jitter: 5,
+        seed: north ? 11 : 23,
+        ground: heightAt,
+        crest,
+        open: (x) => openAt(x, north),
+        paint,
+      }),
+    );
+    const merged = mergeGeometries(parts)!;
+    parts.forEach((p) => p.dispose());
+    return merged;
   }, []);
-  useLayoutEffect(() => {
-    const dummy = new THREE.Object3D();
-    pieces.forEach((p, i) => {
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.scale.set(15, p.sy, WALL_HALF * 2.1);
-      dummy.updateMatrix();
-      rock.current?.setMatrixAt(i, dummy.matrix);
-      dummy.position.y = p.y + p.sy * 0.15;
-      dummy.scale.set(p.north && i % 4 === 0 ? 4 : 0.01, 1.2, 1.2);
-      dummy.updateMatrix();
-      moss.current?.setMatrixAt(i, dummy.matrix);
-    });
-    if (rock.current) rock.current.instanceMatrix.needsUpdate = true;
-    if (moss.current) moss.current.instanceMatrix.needsUpdate = true;
-  }, [pieces]);
+  useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
-    <group>
-      <instancedMesh ref={rock} args={[geo, undefined, Math.max(1, pieces.length)]} frustumCulled={false} receiveShadow>
-        {lamb("#7a624c", { kind: "stone" })}
-      </instancedMesh>
-      <instancedMesh ref={moss} args={[geo, undefined, Math.max(1, pieces.length)]} frustumCulled={false}>
-        {lamb("#3f6a32")}
-      </instancedMesh>
-    </group>
+    <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
+      <meshLambertMaterial vertexColors flatShading />
+    </mesh>
   );
 }
 
@@ -375,9 +378,9 @@ function GateCaps() {
   return (
     <group>
       {spots.map(([x, z], i) => (
-        <mesh key={i} position={[x!, heightAt(x!, z!) + 36, z!]} castShadow>
-          <boxGeometry args={[18, 32, 16]} />
-          {lamb("#6a5644", { kind: "stone" })}
+        <mesh key={i} position={[x!, heightAt(x!, z!) + 40, z!]} rotation={[0, i * 1.3, 0]} scale={[11, 16, 10]} castShadow>
+          <dodecahedronGeometry args={[1, 0]} />
+          {lamb("#8a7058", { kind: "stone", flat: true })}
         </mesh>
       ))}
     </group>

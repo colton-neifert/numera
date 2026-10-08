@@ -6,6 +6,7 @@ import { live } from "./live";
 import { lamb } from "./mats";
 import { useGame } from "../store";
 import { sfx } from "../audio";
+import { hash2, rockWallGeo, type WallRow } from "./rockWall";
 import {
   CAVE,
   CHAMBER,
@@ -31,46 +32,53 @@ function columnOpen(x: number) {
   return false;
 }
 
+const ROCK_LOW = new THREE.Color("#6f6250");
+const ROCK_MID = new THREE.Color("#8a8072");
+const ROCK_HI = new THREE.Color("#a29a8e");
+const SNOW = new THREE.Color("#eef2f6");
+const MOSS = new THREE.Color("#5f7040");
+
+/**
+ * The border range: faceted ridge pieces rather than boxes, so it reads as mountains, not a town wall.
+ * Openings keep the old column rule, and Ribs/Mouth still frame them.
+ */
+function rangeGeo() {
+  const H = RANGE_HALF + 2;
+  const rows: WallRow[] = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((r) => {
+    const d = -H + (2 * H * r) / 8;
+    const zn = Math.abs(d) / H;
+    return { d, k: r === 0 || r === 8 ? 0 : 1 - Math.pow(zn, 1.7) };
+  });
+  return rockWallGeo({
+    zc: RANGE_Z,
+    x0: RANGE_X0,
+    x1: RANGE_X1,
+    step: 14,
+    rows,
+    jitter: 7,
+    ground: heightAt,
+    crest: (x, base) => {
+      const ix = Math.round(x / 7);
+      return Math.max(54, base + 30) + (hash2(ix, 3) - 0.35) * 26 + (ix % 3 === 0 ? 8 : 0);
+    },
+    open: columnOpen,
+    paint: ({ cy, ny, rnd, out }) => {
+      if (cy > 66 && ny > 0.35) out.copy(SNOW);
+      else if (cy > 58 && ny > 0.6) out.copy(SNOW).lerp(ROCK_HI, 0.25);
+      else if (cy > 40) out.copy(ROCK_MID).lerp(ROCK_HI, rnd);
+      else out.copy(ROCK_LOW).lerp(ROCK_MID, rnd * 0.7);
+      if (cy < 30 && ny > 0.7) out.lerp(MOSS, 0.55);
+    },
+  });
+}
+
 function Rocks() {
-  const rock = useRef<THREE.InstancedMesh>(null);
-  const dirt = useRef<THREE.InstancedMesh>(null);
-  const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-  const pieces = useMemo(() => {
-    const out: { x: number; y: number; z: number; sy: number; sx: number; sz: number }[] = [];
-    for (let x = RANGE_X0; x <= RANGE_X1; x += 14) {
-      if (columnOpen(x)) continue;
-      const z = RANGE_Z;
-      const base = heightAt(x, z);
-      const crest = 54;
-      const sy = Math.max(30, crest - base);
-      out.push({ x, y: base + sy * 0.5, z, sy, sx: 16, sz: RANGE_HALF * 1.85 });
-    }
-    return out;
-  }, []);
-  useLayoutEffect(() => {
-    const dummy = new THREE.Object3D();
-    pieces.forEach((p, i) => {
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.scale.set(p.sx, p.sy, p.sz);
-      dummy.updateMatrix();
-      rock.current?.setMatrixAt(i, dummy.matrix);
-      dummy.position.y = p.y - p.sy * 0.28;
-      dummy.scale.set(p.sx * 0.92, 2.2, p.sz * 0.55);
-      dummy.updateMatrix();
-      dirt.current?.setMatrixAt(i, dummy.matrix);
-    });
-    if (rock.current) rock.current.instanceMatrix.needsUpdate = true;
-    if (dirt.current) dirt.current.instanceMatrix.needsUpdate = true;
-  }, [pieces]);
+  const geo = useMemo(rangeGeo, []);
+  useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
-    <group>
-      <instancedMesh ref={rock} args={[geo, undefined, pieces.length]} frustumCulled={false} receiveShadow>
-        {lamb("#6e5c4a", { kind: "stone" })}
-      </instancedMesh>
-      <instancedMesh ref={dirt} args={[geo, undefined, pieces.length]} frustumCulled={false}>
-        {lamb("#8a6844", { kind: "dirt" })}
-      </instancedMesh>
-    </group>
+    <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
+      <meshLambertMaterial vertexColors flatShading />
+    </mesh>
   );
 }
 
@@ -268,9 +276,9 @@ export function MountainRange() {
       <Ribs pts={CLEFT} half={3} tall={6} />
       {PASS.map((p, i) =>
         i === 0 || i === PASS.length - 1 ? (
-          <mesh key={i} position={[p.x, heightAt(p.x, p.z) + 30, p.z]} castShadow>
-            <boxGeometry args={[22, 36, 16]} />
-            {lamb("#6a5644", { kind: "stone" })}
+          <mesh key={i} position={[p.x, heightAt(p.x, p.z) + 32, p.z]} rotation={[0.2, i * 0.9, 0]} scale={[13, 19, 10]} castShadow>
+            <dodecahedronGeometry args={[1, 0]} />
+            {lamb("#8a8072", { kind: "stone", flat: true })}
           </mesh>
         ) : null,
       )}

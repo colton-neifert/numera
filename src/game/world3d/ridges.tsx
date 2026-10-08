@@ -3,11 +3,12 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt } from "./field";
 import { live } from "./live";
-import { lamb, ootFieldTex } from "./mats";
+import { lamb } from "./mats";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import {
   OPENINGS,
+  OUTER_CREST,
   RIDGE_C,
   RIDGE_RX,
   RIDGE_RZ,
@@ -24,107 +25,140 @@ function yawOut(a: number) {
   return Math.PI / 2 - a;
 }
 
-function cliffGeo() {
+function hash2(i: number, j: number) {
+  const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/** Smooth 1-D value noise around the ring (period = n samples), so crest heights roll instead of stepping. */
+function ringNoise(t: number, n: number, seed: number) {
+  const i = Math.floor(t);
+  const f = t - i;
+  const u = f * f * (3 - 2 * f);
+  const a = hash2(((i % n) + n) % n, seed);
+  const b = hash2((((i + 1) % n) + n) % n, seed);
+  return a + (b - a) * u;
+}
+
+const R_GRASS = new THREE.Color("#5c9a38");
+const R_GRASS2 = new THREE.Color("#78a845");
+const R_ROCK = new THREE.Color("#a48c70");
+const R_ROCK2 = new THREE.Color("#8a7660");
+const R_DARK = new THREE.Color("#6e5e4e");
+const R_EARTH = new THREE.Color("#9a7450");
+
+/**
+ * The heartland ring as one faceted ridge: rolling grassy shoulders, crags of warm rock, and real slopes
+ * down to the field. It replaces the old 16 m cliff blocks, which read as a town wall. The inner foot sits
+ * on the collision line (rad − thick − 0.6), so you walk right up to the rock.
+ */
+function ridgeGeo() {
   const pos: number[] = [];
   const col: number[] = [];
-  const uv: number[] = [];
-  const rock = new THREE.Color("#c4a078");
-  const earth = new THREE.Color("#c47a42");
-  const grass = new THREE.Color("#4ea034");
-  const push = (x: number, y: number, z: number, c: THREE.Color) => {
-    pos.push(x, y, z);
-    col.push(c.r, c.g, c.b);
-    uv.push(x + 0.5, y);
+  const T = RIDGE_THICK;
+  // Radial offsets from the ellipse line, inner foot → outer foot, with each row's share of the crest.
+  const ROWS = [
+    { d: -T - 1.4, k: -0.08 },
+    { d: -T * 0.68, k: 0.36 },
+    { d: -T * 0.25, k: 0.82 },
+    { d: T * 0.15, k: 1 },
+    { d: T * 0.6, k: 0.66 },
+    { d: T + 1.6, k: -0.08 },
+  ];
+  const STEP = 0.034;
+  const N = Math.round((Math.PI * 2) / STEP);
+  const blocked = (a: number) => OPENINGS.some((o) => Math.abs(angDiff(a, o.a)) < (o.kind === "climb" ? o.half : o.half + 0.01));
+  const tmp = new THREE.Color();
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
+    pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    e1.subVectors(b, a);
+    e2.subVectors(c, a);
+    const ny = Math.abs(e1.cross(e2).normalize().y);
+    const cy = (a.y + b.y + c.y) / 3;
+    const ground = (heightAt(a.x, a.z) + heightAt(c.x, c.z)) * 0.5;
+    const rel = cy - ground;
+    const rnd = hash2(Math.round(a.x * 2.1 + c.z), Math.round(b.z * 1.7 - c.x));
+    if (ny > 0.78) tmp.copy(R_GRASS).lerp(R_GRASS2, rnd);
+    else if (ny > 0.55 && rel > 6) tmp.copy(R_ROCK).lerp(R_GRASS, 0.45 + rnd * 0.2);
+    else if (rel < 4) tmp.copy(R_EARTH).lerp(R_ROCK2, rnd);
+    else tmp.copy(R_ROCK).lerp(rnd > 0.6 ? R_DARK : R_ROCK2, rnd * 0.8);
+    for (let k = 0; k < 3; k++) col.push(tmp.r, tmp.g, tmp.b);
   };
-  const tri = (a: [number, number, number], b: [number, number, number], c: [number, number, number], color: THREE.Color) => {
-    push(a[0], a[1], a[2], color);
-    push(b[0], b[1], b[2], color);
-    push(c[0], c[1], c[2], color);
+  const vert = (a: number, r: number, i: number) => {
+    const rad = ellipseR(a, RIDGE_RX, RIDGE_RZ);
+    const row = ROWS[r]!;
+    const t = (a / (Math.PI * 2)) * N;
+    const foot = r === 0 || r === ROWS.length - 1;
+    const jr = foot ? 0 : (hash2(i, r) - 0.5) * 3.2;
+    const dd = rad + row.d + jr;
+    const x = RIDGE_C.x + Math.cos(a) * dd;
+    const z = RIDGE_C.z + Math.sin(a) * dd;
+    const base = heightAt(x, z);
+    // Crest rolls between 13 and 30 m, with the odd crag.
+    const H = 13 + ringNoise(t / 7, Math.ceil(N / 7), 5) * 11 + ringNoise(t / 2.3, Math.ceil(N / 2.3), 9) * 5 + (hash2(i, 77) > 0.86 ? 6 : 0);
+    const y = foot ? base - 1.2 : base + H * row.k + (hash2(i, r + 31) - 0.5) * 3.4;
+    return new THREE.Vector3(x, y, z);
   };
-  const quad = (
-    a: [number, number, number],
-    b: [number, number, number],
-    c: [number, number, number],
-    d: [number, number, number],
-    color: THREE.Color,
-  ) => {
-    tri(a, b, c, color);
-    tri(a, c, d, color);
+  const strip = (angles: number[]) => {
+    const g = angles.map((a) => ROWS.map((_, r) => vert(a, r, Math.round(a / STEP))));
+    for (let i = 0; i < g.length - 1; i++)
+      for (let r = 0; r < ROWS.length - 1; r++) {
+        const p = g[i]![r]!, q = g[i + 1]![r]!, u = g[i + 1]![r + 1]!, v = g[i]![r + 1]!;
+        // Rows run outward and angle grows along the ring, so (p, q, v) faces up.
+        if ((i + r) % 2) {
+          tri(p, q, v);
+          tri(q, u, v);
+        } else {
+          tri(p, u, v);
+          tri(p, q, u);
+        }
+      }
+    // Cap both ends: these are the faces of the openings.
+    const cap = (row: THREE.Vector3[], flip: boolean) => {
+      for (let r = 0; r < ROWS.length - 1; r++) {
+        const a = row[r]!, b = row[r + 1]!;
+        const a0 = new THREE.Vector3(a.x, heightAt(a.x, a.z) - 2, a.z);
+        const b0 = new THREE.Vector3(b.x, heightAt(b.x, b.z) - 2, b.z);
+        if (flip) {
+          tri(a0, a, b);
+          tri(a0, b, b0);
+        } else {
+          tri(a0, b, a);
+          tri(a0, b0, b);
+        }
+      }
+    };
+    cap(g[0]!, true);
+    cap(g[g.length - 1]!, false);
   };
-  const y0 = 0;
-  const y1 = 0.72;
-  const y2 = 1;
-  quad([-0.5, y0, 0.42], [0.5, y0, 0.42], [0.5, y1, 0.28], [-0.5, y1, 0.28], earth);
-  quad([-0.5, y1, 0.28], [0.5, y1, 0.28], [0.5, y2, 0.16], [-0.5, y2, 0.16], rock);
-  quad([-0.5, y0, -0.42], [-0.5, y2, -0.16], [0.5, y2, -0.16], [0.5, y0, -0.42], earth);
-  quad([-0.5, y2, -0.16], [0.5, y2, -0.16], [0.5, y2, 0.16], [-0.5, y2, 0.16], grass);
-  quad([-0.5, y0, -0.42], [-0.5, y0, 0.42], [-0.5, y2, 0.16], [-0.5, y2, -0.16], rock);
-  quad([0.5, y0, 0.42], [0.5, y0, -0.42], [0.5, y2, -0.16], [0.5, y2, 0.16], rock);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.computeVertexNormals();
-  return g;
+  // Start inside the first opening so every strip runs gap to gap.
+  const o0 = OPENINGS[0]!;
+  let run: number[] = [];
+  for (let k = 0; k <= N; k++) {
+    const a = o0.a + k * STEP;
+    if (blocked(a)) {
+      if (run.length > 1) strip(run);
+      run = [];
+    } else run.push(a);
+  }
+  if (run.length > 1) strip(run);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
 }
 
 function RidgeRocks() {
-  const rock = useRef<THREE.InstancedMesh>(null);
-  const moss = useRef<THREE.InstancedMesh>(null);
-  const pieces = useMemo(() => {
-    const out: { x: number; y: number; z: number; yaw: number; sx: number; sy: number; sz: number }[] = [];
-    const bands = [{ rx: RIDGE_RX, rz: RIDGE_RZ, thick: RIDGE_THICK, openings: OPENINGS, crest: RIDGE_CREST }];
-    for (const band of bands) {
-      const step = 0.028;
-      for (let a = -Math.PI; a < Math.PI; a += step) {
-        const skip = band.openings.some((o) => Math.abs(angDiff(a, o.a)) < (o.kind === "climb" ? o.half : o.half + 0.01));
-        if (skip) continue;
-        const rad = ellipseR(a, band.rx, band.rz);
-        const x = RIDGE_C.x + Math.cos(a) * rad;
-        const z = RIDGE_C.z + Math.sin(a) * rad;
-        const base = heightAt(x, z);
-        out.push({
-          x,
-          y: base,
-          z,
-          yaw: yawOut(a),
-          sx: rad * step * 1.45,
-          sy: 16,
-          sz: band.thick * 1.7,
-        });
-      }
-    }
-    return out;
-  }, []);
-  useLayoutEffect(() => {
-    const dummy = new THREE.Object3D();
-    pieces.forEach((p, i) => {
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, p.yaw, 0);
-      dummy.scale.set(p.sx, p.sy, p.sz);
-      dummy.updateMatrix();
-      rock.current?.setMatrixAt(i, dummy.matrix);
-      const tuft = i % 6 === 0;
-      dummy.position.y = p.y + p.sy;
-      dummy.scale.set(tuft ? 1.5 : 0.001, tuft ? 1.8 : 0.001, tuft ? 1.5 : 0.001);
-      dummy.updateMatrix();
-      moss.current?.setMatrixAt(i, dummy.matrix);
-    });
-    if (rock.current) rock.current.instanceMatrix.needsUpdate = true;
-    if (moss.current) moss.current.instanceMatrix.needsUpdate = true;
-  }, [pieces]);
-  const geo = useMemo(() => cliffGeo(), []);
-  const tuft = useMemo(() => new THREE.ConeGeometry(0.4, 1.2, 5), []);
-  const tex = useMemo(() => ootFieldTex(), []);
+  const geo = useMemo(ridgeGeo, []);
+  useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
-    <group>
-      <instancedMesh ref={rock} args={[geo, undefined, pieces.length]} frustumCulled={false} receiveShadow>
-        <meshLambertMaterial vertexColors flatShading map={tex ?? undefined} />
-      </instancedMesh>
-      <instancedMesh ref={moss} args={[tuft, undefined, pieces.length]} frustumCulled={false}>
-        {lamb("#7d9a48", { kind: "grass", flat: true })}
-      </instancedMesh>
-    </group>
+    <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
+      <meshLambertMaterial vertexColors flatShading />
+    </mesh>
   );
 }
 
@@ -150,7 +184,7 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
       ))}
       <mesh position={[0, h + capH * 0.5, 0]} castShadow>
         <boxGeometry args={[open + 10, capH, depth]} />
-        {lamb("#c47a42", { kind: "dirt", flat: true })}
+        {lamb("#9a8268", { kind: "stone", flat: true })}
       </mesh>
       <mesh position={[0, h + capH - 0.4, 0]}>
         <boxGeometry args={[open + 8, 1.1, depth + 0.6]} />
@@ -159,12 +193,12 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
       {[-1, 1].map((s) => (
         <mesh key={`glen${s}`} position={[s * (open * 0.5 + 1.6), 11, depth * 0.35 + 11]} castShadow>
           <boxGeometry args={[3.2, 22, 22]} />
-          {lamb("#c4a078", { kind: "dirt", flat: true })}
+          {lamb("#a48c70", { kind: "stone", flat: true })}
         </mesh>
       ))}
       <mesh position={[0, 11, depth * 0.35 + 21]} castShadow>
         <boxGeometry args={[open + 6, 22, 3.2]} />
-        {lamb("#b08860", { kind: "dirt", flat: true })}
+        {lamb("#8a7660", { kind: "stone", flat: true })}
       </mesh>
       {o.kind === "brick"
         ? [0.3, 0.55, 0.8].map((t) => (
