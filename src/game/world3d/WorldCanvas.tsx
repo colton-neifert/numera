@@ -1184,6 +1184,13 @@ function Player({
       warp: (x, z) => {
         live.warpTo = { x, z };
       },
+      getHeight: (x, z) => heightAt(x, z),
+      getHorse: () => ({
+        x: live.horseX,
+        z: live.horseZ,
+        yaw: live.horseYaw,
+        mounted: live.mounted,
+      }),
       setShot: (cam: { x: number; y: number; z: number; lx: number; ly: number; lz: number } | null) => {
         live.shotCam = cam;
       },
