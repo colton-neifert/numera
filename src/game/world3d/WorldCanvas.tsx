@@ -2044,7 +2044,9 @@ function Player({
     }
 
     {
-      const perch = worldId === "meadow" ? roofAt(live.x, live.z, worldId) : 0;
+      // Roof perches are for the outside. Indoors (except the tree house, whose floor *is* that perch) they
+      // lifted you to the roof line, so shops and cottages showed a floating hero and a camera above the walls.
+      const perch = worldId === "meadow" && (!live.house || live.house === "yours") ? roofAt(live.x, live.z, worldId) : 0;
       const terrain0 = live.house || live.dungeon ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
       const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
@@ -2544,6 +2546,7 @@ function Player({
     }
 
     if (consumeCamAlign()) orbit.current = 0;
+    if (import.meta.env.DEV) (window as unknown as { __cam?: THREE.Camera }).__cam = camera;
 
     if (live.shotCam) {
       camera.position.set(live.shotCam.x, live.shotCam.y, live.shotCam.z);

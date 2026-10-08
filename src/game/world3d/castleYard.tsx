@@ -9,6 +9,7 @@ import { useGame } from "../store";
 import { playerMaxHp } from "../content";
 import { touchState, isHeld } from "../input";
 import { sfx } from "../audio";
+import { GoldPick, Ware } from "./shopWares";
 
 const GAP = 0.13;
 
@@ -126,6 +127,11 @@ const SHOPS: Shop[] = [
     ],
   },
 ];
+
+/** The stall's wares in board order, for the panel's slot strip. */
+export function bazaarStock(id: string) {
+  return shopById(id).items.map((i) => ({ id: i.id, name: i.name, price: i.price }));
+}
 
 function shopById(id: string) {
   return SHOPS.find((s) => s.id === id) ?? SHOPS[0]!;
@@ -334,56 +340,147 @@ export function collideCastle(nx: number, nz: number): { x: number; z: number } 
 }
 
 
-function ItemMesh({ tint }: { tint: string }) {
-  return (
-    <mesh castShadow>
-      <boxGeometry args={[0.38, 0.38, 0.38]} />
-      {lamb(tint)}
-    </mesh>
-  );
-}
+const SHELF: Record<string, string[]> = {
+  arms: ["shield", "arrows", "axes", "arrows"],
+  shields: ["shield", "linen", "shield"],
+  adventure: ["bombBag", "quiver", "seedBag", "bombs"],
+  food: ["bread", "apples", "stew", "jar"],
+  potion: ["red", "full", "jarRed", "red", "full"],
+  odd: ["jar", "marble", "wallet", "jarRed"],
+};
+const WARE_OF: Record<string, string> = { hearts: "linen" };
+const COUNTER_Z = 0.45;
+const COUNTER_TOP = 0.98;
 
+/** Market stall: counter of real wares up front, a stocked rack behind the keeper, striped awning on posts. */
 function Stall({ shop, y }: { shop: Shop; y: number }) {
-  const spins = useRef<(THREE.Group | null)[]>([]);
-  const ring = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
+  const items = useRef<(THREE.Group | null)[]>([]);
+  const pick = useRef<THREE.Group>(null);
+  useFrame(({ clock }, dt) => {
     const selected = live.bazaar?.shop === shop.id ? live.bazaar.index : -1;
-    spins.current.forEach((g, i) => {
+    items.current.forEach((g, i) => {
       if (!g) return;
-      g.rotation.y = clock.elapsedTime * 0.45 + i;
-      g.position.y = 1.15 + Math.sin(clock.elapsedTime * 1.2 + i) * 0.05;
-      g.scale.setScalar(selected === i ? 1.2 : 1);
+      const on = selected === i;
+      const want = on ? 1.22 : 1;
+      const s = g.scale.x + (want - g.scale.x) * (1 - Math.exp(-dt * 10));
+      g.scale.setScalar(s);
+      g.rotation.y = on ? Math.sin(clock.elapsedTime * 1.4) * 0.5 : 0;
+      g.position.y = COUNTER_TOP + (on ? 0.04 + Math.sin(clock.elapsedTime * 3) * 0.015 : 0);
     });
-    if (ring.current) {
-      ring.current.visible = selected >= 0;
-      if (selected >= 0) ring.current.position.x = (selected - (shop.items.length - 1) / 2) * 0.7;
+    if (pick.current) {
+      pick.current.visible = selected >= 0;
+      if (selected >= 0) pick.current.position.x = (selected - (shop.items.length - 1) / 2) * 0.7;
     }
   });
+  const shelf = SHELF[shop.id] ?? [];
+  const stripes = 6;
   return (
     <group position={[shop.x, y, shop.z]}>
-      <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
-        <boxGeometry args={[2.4, 1.1, 1.3]} />
-        {lamb("#8a6844", { kind: "wood" })}
+      {/* counter */}
+      <mesh position={[0, 0.47, COUNTER_Z]} castShadow receiveShadow>
+        <boxGeometry args={[2.3, 0.94, 0.72]} />
+        {lamb("#7a5634", { kind: "wood", flat: true })}
       </mesh>
-      <mesh position={[0, 1.7, -0.15]}>
-        <boxGeometry args={[2.6, 0.08, 1.5]} />
-        {lamb(shop.awning)}
+      <mesh position={[0, COUNTER_TOP - 0.03, COUNTER_Z + 0.02]} castShadow receiveShadow>
+        <boxGeometry args={[2.46, 0.06, 0.84]} />
+        {lamb("#a07848", { kind: "wood", flat: true })}
       </mesh>
-      <mesh position={[0, 0.95, -0.35]} castShadow>
-        <boxGeometry args={[2.2, 0.7, 0.35]} />
-        {lamb("#6a5340", { kind: "wood" })}
+      {[-0.78, 0, 0.78].map((x) => (
+        <mesh key={x} position={[x, 0.47, COUNTER_Z + 0.365]}>
+          <boxGeometry args={[0.08, 0.9, 0.02]} />
+          {lamb("#4a3220", { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.62, COUNTER_Z + 0.37]}>
+        <boxGeometry args={[2.2, 0.16, 0.02]} />
+        {lamb(shop.awning, { kind: "cloth" })}
       </mesh>
-      <mesh ref={ring} position={[0, 0.95, -0.35]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
-        <torusGeometry args={[0.32, 0.04, 6, 18]} />
-        {lamb("#e8d048")}
+      {/* back rack */}
+      {[-1.1, 1.1].map((x) => (
+        <mesh key={x} position={[x, 0.95, -0.85]} castShadow>
+          <boxGeometry args={[0.1, 1.9, 0.1]} />
+          {lamb("#4a3220", { kind: "wood" })}
+        </mesh>
+      ))}
+      {[0.62, 1.22].map((h) => (
+        <mesh key={h} position={[0, h, -0.85]} castShadow receiveShadow>
+          <boxGeometry args={[2.3, 0.05, 0.42]} />
+          {lamb("#8a6440", { kind: "wood", flat: true })}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.95, -1.06]}>
+        <boxGeometry args={[2.2, 1.9, 0.04]} />
+        {lamb("#5a3e26", { kind: "wood" })}
       </mesh>
+      {shelf.map((k, i) => {
+        const row = i % 2;
+        const n = Math.ceil(shelf.length / 2);
+        const col = Math.floor(i / 2);
+        const x = (col - (n - 1) / 2) * 0.85 + (row ? 0.3 : -0.15);
+        return <Ware key={`${k}${i}`} kind={k} position={[x, row ? 1.245 : 0.645, -0.82]} rotation={0.3 - i * 0.25} scale={0.85} />;
+      })}
+      {/* awning on posts, striped, sloped to the customer */}
+      {[-1.2, 1.2].map((x) =>
+        [COUNTER_Z + 0.4, -1.0].map((z) => (
+          <mesh key={`${x}${z}`} position={[x, 1.1, z]} castShadow>
+            <cylinderGeometry args={[0.05, 0.06, 2.2, 5]} />
+            {lamb("#4a3220", { kind: "wood" })}
+          </mesh>
+        )),
+      )}
+      <group position={[0, 2.18, -0.2]} rotation={[0.2, 0, 0]}>
+        {Array.from({ length: stripes }, (_, i) => (
+          <mesh key={i} position={[(i - (stripes - 1) / 2) * (2.7 / stripes), 0, 0]} castShadow>
+            <boxGeometry args={[2.7 / stripes, 0.06, 1.9]} />
+            {lamb(i % 2 ? "#efe6d4" : shop.awning, { kind: "cloth", flat: true })}
+          </mesh>
+        ))}
+        {Array.from({ length: stripes }, (_, i) => (
+          <mesh key={`v${i}`} position={[(i - (stripes - 1) / 2) * (2.7 / stripes), -0.07, 0.96]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.1, 0.1, 2.7 / stripes - 0.02, 3, 1, false, 0, Math.PI]} />
+            {lamb(i % 2 ? shop.awning : "#efe6d4", { kind: "cloth", flat: true })}
+          </mesh>
+        ))}
+      </group>
+      {/* hanging name board */}
+      <group position={[0, 1.78, COUNTER_Z + 0.55]}>
+        {[-0.42, 0.42].map((x) => (
+          <mesh key={x} position={[x, 0.16, 0]}>
+            <cylinderGeometry args={[0.008, 0.008, 0.3, 3]} />
+            {lamb("#2a2018")}
+          </mesh>
+        ))}
+        <mesh castShadow>
+          <boxGeometry args={[1.1, 0.24, 0.05]} />
+          {lamb("#8a6440", { kind: "wood", flat: true })}
+        </mesh>
+        <group position={[0, 0, 0.03]} scale={0.55}>
+          <Ware kind={WARE_OF[shop.items[0]!.id] ?? shop.items[0]!.id} position={[0, -0.2, 0]} />
+        </group>
+      </group>
+      {/* stock on the counter + the gold pick ring */}
+      <group ref={pick} position={[0, COUNTER_TOP, COUNTER_Z]} visible={false}>
+        <GoldPick radius={0.28} />
+      </group>
       {shop.items.map((item, i) => (
-        <group key={item.id} ref={(n) => (spins.current[i] = n)} position={[(i - (shop.items.length - 1) / 2) * 0.7, 1.15, -0.35]}>
-          <ItemMesh tint={item.tint} />
+        <group key={item.id} ref={(n) => (items.current[i] = n)} position={[(i - (shop.items.length - 1) / 2) * 0.7, COUNTER_TOP, COUNTER_Z]}>
+          <Ware kind={WARE_OF[item.id] ?? item.id} />
         </group>
       ))}
     </group>
   );
+}
+
+const bazCam = { x: 0, z: 0 };
+
+/** First offset from the stall that sits clear of the keep's tower skirts (camera and hero both). */
+function clearSpot(s: Shop, offs: [number, number][], pad: number): [number, number] | null {
+  for (const [ox, oz] of offs) {
+    const x = s.x + ox;
+    const z = s.z + oz;
+    if (TOWER_COLS.every((t) => Math.hypot(x - t.x, z - t.z) > t.r + pad)) return [x, z];
+  }
+  return null;
 }
 
 export function CastleYard() {
@@ -396,7 +493,36 @@ export function CastleYard() {
     }
     if (live.bazaar) {
       const s = shopById(live.bazaar.shop);
-      live.shotCam = { x: s.x, y: y + 2.35, z: s.z + 3.4, lx: s.x, ly: y + 1.25, lz: s.z - 0.2 };
+      if (!camOwned.current) {
+        // Step up to the counter, off to one side, so the wares stay in view past your shoulder.
+        // Swing the camera around the counter until it clears the keep's tower skirts, then stand the hero
+        // a step to the side of that sightline so the wares stay in view.
+        let placed = false;
+        for (const deg of [0, 30, -30, 50, -50, 65, -65]) {
+          const th = (deg * Math.PI) / 180;
+          const cx = s.x + Math.sin(th) * 3.2;
+          const cz = s.z + COUNTER_Z + Math.cos(th) * 3.2;
+          if (!clearSpot(s, [[cx - s.x, cz - s.z]], 0.45)) continue;
+          const lineX = s.x + Math.sin(th) * 1.15;
+          const hz = s.z + 1.65;
+          const side = [-1.05, 1.05].find((o) => clearSpot(s, [[lineX + o - s.x, hz - s.z]], 0.35));
+          if (side == null) continue;
+          live.x = lineX + side;
+          live.z = hz;
+          bazCam.x = cx;
+          bazCam.z = cz;
+          placed = true;
+          break;
+        }
+        if (!placed) {
+          live.x = s.x - 1.05;
+          live.z = s.z + 1.75;
+          bazCam.x = s.x + 0.35;
+          bazCam.z = s.z + 3.6;
+        }
+        live.yaw = 0;
+      }
+      live.shotCam = { x: bazCam.x, y: y + 2.2, z: bazCam.z, lx: s.x, ly: y + 0.55, lz: s.z + COUNTER_Z - 0.2 };
       camOwned.current = true;
       live.speed = 0;
     } else if (camOwned.current) {
@@ -413,10 +539,10 @@ export function CastleYard() {
         <N64Person
           key={s.id}
           look={{ ...GUARD, tunic: s.tunic, kit: "apron", beard: false, hair: "#5a3a22" }}
-          x={s.x}
-          z={s.z + 1.55}
+          x={s.x + 0.35}
+          z={s.z - 0.3}
           floorY={y}
-          facing={Math.PI}
+          facing={0}
           stay
           seed={s.x}
           id={`keep-shop-${s.id}`}

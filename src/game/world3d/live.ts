@@ -67,6 +67,8 @@ export const live = {
     blurb: string;
     price: number;
   },
+  /** Oakstead stall: the ware your pointer/focus is on, so the counter can ring it in gold. */
+  shopPick: null as string | null,
   deck: null as null | { x: number; z: number; y: number; r: number },
   chainY: null as number | null,
   climbed: false,

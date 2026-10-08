@@ -252,6 +252,142 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <path d="M64 82 L68 74" stroke="#c8ced6" stroke-width="2.6" fill="none" stroke-linecap="round"/>
     `,
   },
+  heart: {
+    bg: "#2a1a18",
+    draw: `
+      <polygon points="48,84 16,50 14,32 24,20 38,18 48,28 58,18 72,20 82,32 80,50" fill="#7a1818"/>
+      <polygon points="48,78 20,48 19,33 27,24 38,23 48,33 58,23 69,24 77,33 76,48" fill="#c43030"/>
+      <polygon points="28,30 38,26 40,36 30,42" fill="#f08080"/>
+      <polygon points="48,78 48,33 58,23 69,24 77,33 76,48" fill="#a42424"/>
+    `,
+  },
+  seeds: {
+    bg: "#1e2416",
+    draw: `
+      <polygon points="30,40 66,40 74,58 70,80 26,80 22,58" fill="#4a6a28"/>
+      <polygon points="34,44 62,44 68,58 64,76 32,76 28,58" fill="#6a8a40"/>
+      <polygon points="36,26 60,26 66,40 30,40" fill="#4a6a28"/>
+      <polygon points="32,38 64,38 64,43 32,43" fill="#6a4a28"/>
+      <polygon points="40,54 46,52 48,58 42,60" fill="#d8b878"/>
+      <polygon points="52,60 58,58 60,64 54,66" fill="#d8b878"/>
+      <polygon points="76,82 82,80 84,86 78,88" fill="#d8b878"/>
+      <polygon points="14,82 20,80 22,86 16,88" fill="#d8b878"/>
+    `,
+  },
+  bread: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="12,62 20,40 40,30 60,30 78,40 86,62 78,72 20,72" fill="#8a4e20"/>
+      <polygon points="18,60 24,42 42,34 58,34 74,42 80,60 74,66 24,66" fill="#c47a38"/>
+      <polygon points="30,40 36,38 42,56 36,58" fill="#efcf90"/>
+      <polygon points="46,36 52,36 56,56 50,58" fill="#efcf90"/>
+      <polygon points="62,40 68,42 70,58 64,58" fill="#efcf90"/>
+      <polygon points="8,74 90,74 86,82 12,82" fill="#6a4a28"/>
+    `,
+  },
+  stew: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="14,40 82,40 76,76 64,84 32,84 20,76" fill="#2c2c30"/>
+      <polygon points="18,44 78,44 72,74 62,80 34,80 24,74" fill="#4a4a50"/>
+      <polygon points="14,36 82,36 82,44 14,44" fill="#6a6a70"/>
+      <polygon points="20,38 76,38 72,42 24,42" fill="#a84a30"/>
+      <polygon points="36,38 44,36 46,40 38,41" fill="#e8b860"/>
+      <polygon points="56,38 62,37 64,40 58,41" fill="#7ab040"/>
+      <polygon points="60,36 80,8 86,12 66,38" fill="#8a6238"/>
+      <path d="M34 30 Q30 22 36 16 M50 28 Q46 20 52 12" stroke="#d8d0c0" stroke-width="2.4" fill="none" opacity="0.7"/>
+    `,
+  },
+  tonic: {
+    bg: "#24221a",
+    draw: `
+      <polygon points="40,8 56,8 56,16 40,16" fill="#c9a227"/>
+      <polygon points="42,16 54,16 54,30 42,30" fill="#d8e8ea"/>
+      <polygon points="30,34 66,34 70,46 66,88 30,88 26,46" fill="#8a7a20"/>
+      <polygon points="34,38 62,38 66,48 62,84 34,84 30,48" fill="#e8d070"/>
+      <polygon points="36,44 44,44 42,70 36,68" fill="#fff4c0"/>
+      <polygon points="42,30 54,30 62,36 34,36" fill="#d8e8ea"/>
+      <polygon points="40,58 56,58 56,70 40,70" fill="#efe6d4"/>
+    `,
+  },
+  marble: {
+    bg: "#1c1824",
+    draw: `
+      <polygon points="14,70 82,70 88,84 8,84" fill="#6a2a48"/>
+      <polygon points="48,14 70,24 78,46 70,66 48,74 26,66 18,46 26,24" fill="#4a3088"/>
+      <polygon points="48,18 66,26 72,46 66,62 48,68" fill="#8060c0"/>
+      <polygon points="32,30 44,24 46,36 36,42" fill="#c8b0f0"/>
+      <polygon points="52,48 60,44 62,54 54,58" fill="#a888e0"/>
+    `,
+  },
+  purse: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="24,40 72,40 84,62 74,84 22,84 12,62" fill="#6a4420"/>
+      <polygon points="28,44 68,44 78,62 70,80 26,80 18,62" fill="#a87838"/>
+      <polygon points="36,26 60,26 66,40 30,40" fill="#6a4420"/>
+      <circle cx="48" cy="22" r="7" fill="none" stroke="#c9a227" stroke-width="3"/>
+      <polygon points="30,40 66,40 66,45 30,45" fill="#c9a227"/>
+      <polygon points="56,56 64,62 56,70 48,62" fill="#3d8a48"/>
+      <polygon points="56,58 60,62 56,66" fill="#8ad890"/>
+    `,
+  },
+  quiver: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="30,22 36,18 40,22 34,28" fill="#efe6d4"/>
+      <polygon points="42,16 48,12 52,16 46,22" fill="#c43c32"/>
+      <polygon points="54,20 60,16 64,20 58,26" fill="#efe6d4"/>
+      <polygon points="34,26 36,26 40,40 38,40" fill="#c4a06a"/>
+      <polygon points="46,20 48,20 48,36 46,36" fill="#c4a06a"/>
+      <polygon points="58,24 60,24 58,38 56,38" fill="#c4a06a"/>
+      <polygon points="28,34 70,34 66,90 34,90" fill="#5a3418"/>
+      <polygon points="32,38 64,38 61,86 37,86" fill="#8a5a32"/>
+      <polygon points="30,46 68,46 67,52 31,52" fill="#3a2414"/>
+      <polygon points="33,74 64,74 63,80 34,80" fill="#3a2414"/>
+    `,
+  },
+  goldQuiver: {
+    bg: "#2a2410",
+    draw: `
+      <polygon points="30,22 36,18 40,22 34,28" fill="#efe6d4"/>
+      <polygon points="42,16 48,12 52,16 46,22" fill="#c43c32"/>
+      <polygon points="54,20 60,16 64,20 58,26" fill="#efe6d4"/>
+      <polygon points="34,26 36,26 40,40 38,40" fill="#c4a06a"/>
+      <polygon points="46,20 48,20 48,36 46,36" fill="#c4a06a"/>
+      <polygon points="58,24 60,24 58,38 56,38" fill="#c4a06a"/>
+      <polygon points="28,34 70,34 66,90 34,90" fill="#8a6a10"/>
+      <polygon points="32,38 64,38 61,86 37,86" fill="#d8b040"/>
+      <polygon points="36,40 44,40 42,84 38,84" fill="#f4dc80"/>
+      <polygon points="30,46 68,46 67,52 31,52" fill="#8a6a10"/>
+      <polygon points="33,74 64,74 63,80 34,80" fill="#8a6a10"/>
+    `,
+  },
+  bombBag: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="22,38 64,38 74,58 68,86 18,86 12,58" fill="#3a3a34"/>
+      <polygon points="26,42 60,42 68,58 63,82 22,82 17,58" fill="#5a5a50"/>
+      <polygon points="30,24 56,24 62,38 24,38" fill="#3a3a34"/>
+      <polygon points="24,36 62,36 62,41 24,41" fill="#6a4a28"/>
+      <circle cx="70" cy="70" r="15" fill="#1a1a18"/>
+      <circle cx="70" cy="70" r="12" fill="#2c2c2a"/>
+      <polygon points="74,56 82,46 85,49 77,58" fill="#c4a070"/>
+      <circle cx="84" cy="46" r="4" fill="#ffb060"/>
+    `,
+  },
+  oats: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="20,30 76,30 82,48 78,86 18,86 14,48" fill="#8a7048"/>
+      <polygon points="24,34 72,34 76,48 72,82 24,82 20,48" fill="#c8a870"/>
+      <polygon points="22,22 74,22 76,32 20,32" fill="#e8d48a"/>
+      <polygon points="30,18 36,14 38,22 32,24" fill="#f4e4a8"/>
+      <polygon points="50,16 56,12 58,20 52,22" fill="#f4e4a8"/>
+      <polygon points="38,52 58,52 58,66 38,66" fill="#6a3a20"/>
+      <polygon points="44,55 52,55 48,63" fill="#e8d48a"/>
+    `,
+  },
   rock: {
     bg: "#2a2218",
     draw: `
@@ -261,6 +397,28 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="48,52 66,44 70,58 54,66" fill="#7a7468"/>
     `,
   },
+};
+
+/** Shop ware id → portrait id, so the stall panel shows the same thing that sits on the counter. */
+export const WARE_ART: Record<string, string> = {
+  arrows: "arrows",
+  axes: "axe",
+  shield: "shield",
+  hearts: "heart",
+  linen: "heart",
+  bombs: "bomb",
+  seeds: "seeds",
+  seedBag: "seeds",
+  bread: "bread",
+  stew: "stew",
+  red: "bottle",
+  full: "tonic",
+  marble: "marble",
+  wallet: "purse",
+  quiver: "quiver",
+  goldQuiver: "goldQuiver",
+  bombBag: "bombBag",
+  oats: "oats",
 };
 
 export function ItemArt({ id, className = "" }: { id: string; className?: string }) {

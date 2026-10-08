@@ -20,6 +20,7 @@ import { NPCS } from "../dialogue";
 import { TreeHouse } from "./treeHouse";
 import { MagicYard } from "./magicYard";
 import { worldTex } from "./tex";
+import { OakCounterWares, WareRack } from "./shopWares";
 
 export const HOUSES = [
 	{
@@ -2726,104 +2727,11 @@ export function HouseInterior({ id }) {
 						1.35
 					] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
 				}),
-				[
-					-2.4,
-					-1.2,
-					0,
-					1.2,
-					2.4
-				].map((ox, i) => _jsxs("mesh", {
-					position: [
-						ox,
-						1.55,
-						-2.35
-					],
-					castShadow: true,
-					children: [_jsx("cylinderGeometry", { args: [
-						.16,
-						.18,
-						.32,
-						8
-					] }), _jsx("meshStandardMaterial", { color: i % 2 ? "#c45c48" : "#3d8a68" })]
-				}, `jar${i}`)),
-				[
-					-2.1,
-					-.7,
-					.7,
-					2.1
-				].map((ox, i) => _jsxs("mesh", {
-					position: [
-						ox,
-						1.52,
-						-2.55
-					],
-					castShadow: true,
-					children: [_jsx("boxGeometry", { args: [
-						.38,
-						.28,
-						.32
-					] }), _jsx("meshStandardMaterial", { color: "#6a4a28" })]
-				}, `box${i}`)),
-				[
-					-1.4,
-					-.4,
-					.5
-				].map((ox, i) => _jsxs("mesh", {
-					position: [
-						ox,
-						1.52,
-						-2.15
-					],
-					castShadow: true,
-					children: [_jsx("sphereGeometry", { args: [
-						.12,
-						8,
-						6
-					] }), _jsx("meshStandardMaterial", { color: "#c43c32" })]
-				}, `ap${i}`)),
-				_jsxs("mesh", {
-					position: [
-						-3.6,
-						1.15,
-						.4
-					],
-					castShadow: true,
-					children: [_jsx("boxGeometry", { args: [
-						.7,
-						2.3,
-						.85
-					] }), _jsx("meshStandardMaterial", { color: "#4a3220" })]
-				}),
-				_jsxs("mesh", {
-					position: [
-						3.6,
-						1.15,
-						.4
-					],
-					castShadow: true,
-					children: [_jsx("boxGeometry", { args: [
-						.7,
-						2.3,
-						.85
-					] }), _jsx("meshStandardMaterial", { color: "#4a3220" })]
-				}),
-				[
-					-.4,
-					.15,
-					.7
-				].map((oy, i) => _jsxs("mesh", {
-					position: [
-						-3.6,
-						.55 + oy,
-						.4
-					],
-					castShadow: true,
-					children: [_jsx("boxGeometry", { args: [
-						.62,
-						.06,
-						.78
-					] }), _jsx("meshStandardMaterial", { color: "#6a4a28" })]
-				}, `sh${i}`)),
+				_jsxs("mesh", { position: [0, 1.43, -2.4], castShadow: true, receiveShadow: true, children: [_jsx("boxGeometry", { args: [7.5, .07, 1.5] }), _jsx("meshStandardMaterial", { color: "#8a6440", flatShading: true })] }),
+				_jsx(OakCounterWares, { top: 1.465, z: -2.3, step: .95 }),
+				_jsx("group", { position: [0, 0, -7.75], children: _jsx(WareRack, { w: 6.2, h: 2.6, d: .6, rows: 3, stock: [["oats", "oats", "bombBag", "seedBag", "oats", "bombBag"], ["apples", "jar", "red", "full", "jarRed", "apples", "jar"], ["shield", "quiver", "arrows", "shield", "goldQuiver", "arrows"]] }) }),
+				_jsx("group", { position: [-3.6, 0, .4], rotation: [0, Math.PI / 2, 0], children: _jsx(WareRack, { w: 1.8, h: 2.2, d: .6, rows: 3, stock: [["oats", "seedBag"], ["hearts", "linen", "hearts"], ["jar", "apples"]] }) }),
+				_jsx("group", { position: [3.6, 0, .4], rotation: [0, -Math.PI / 2, 0], children: _jsx(WareRack, { w: 1.8, h: 2.2, d: .6, rows: 3, stock: [["bombBag", "bombs"], ["quiver", "arrows"], ["red", "full", "red"]] }) }),
 				_jsxs("mesh", {
 					position: [
 						-2.8,

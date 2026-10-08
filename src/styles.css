@@ -719,3 +719,166 @@ button:focus-visible {
   border: 2px solid #3aa0ff;
   color: #fff;
 }
+
+/* ---- Shop boards: carved planks, chamfered gold trim, round ware slots, gold "this one" ring ---- */
+.ware-board {
+  --cut: 12px;
+  padding: 3px;
+  background: linear-gradient(160deg, #e8c860, #8a6a18 55%, #c9a227);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.45));
+  color: #f6efe0;
+}
+.ware-board-in {
+  clip-path: polygon(calc(var(--cut) - 1px) 0, calc(100% - var(--cut) + 1px) 0, 100% calc(var(--cut) - 1px), 100% calc(100% - var(--cut) + 1px), calc(100% - var(--cut) + 1px) 100%, calc(var(--cut) - 1px) 100%, 0 calc(100% - var(--cut) + 1px), 0 calc(var(--cut) - 1px));
+  padding: 0.7rem 0.85rem 0.8rem;
+  background:
+    repeating-linear-gradient(180deg, rgb(0 0 0 / 0) 0 30px, rgb(0 0 0 / 0.28) 30px 32px, rgb(255 230 180 / 0.05) 32px 33px),
+    linear-gradient(100deg, #4a321e, #5e3f24 40%, #4e3420 70%, #5a3c22);
+}
+.ware-plate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: -0.15rem auto 0.45rem;
+  width: max-content;
+  max-width: 100%;
+  padding: 0.18rem 0.9rem;
+  background: linear-gradient(180deg, #8a6440, #6a4a2c);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+  box-shadow: inset 0 1px 0 rgb(255 230 180 / 0.25);
+}
+.ware-plate p {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fbe9b0;
+  text-shadow: 0 1px 0 #2a1a0c;
+}
+.ware-nail {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #f4e4a8, #8a6a18);
+  box-shadow: 0 1px 0 #2a1a0c;
+}
+.ware-sub {
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: #e8dcc4;
+  text-align: center;
+  margin-bottom: 0.55rem;
+}
+.ware-slot {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 40%, #3a2618, #1e140c);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.6), 0 0 0 2px #7a5634, 0 1px 0 3px rgb(0 0 0 / 0.25);
+  transition: box-shadow var(--motion-quick) var(--ease-out), transform var(--motion-quick) var(--ease-out);
+}
+.ware-slot-sm {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.ware-slot-md {
+  width: 3.2rem;
+  height: 3.2rem;
+}
+.ware-art {
+  width: 78%;
+  height: 78%;
+  border-radius: 999px;
+}
+.ware-slot[data-on="true"] {
+  transform: scale(1.08);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.5), 0 0 0 3px #ffd54a, 0 0 0 5px rgb(138 106 24 / 0.9), 0 0 16px 2px rgb(255 213 74 / 0.55);
+}
+.ware-slot[data-on="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 999px;
+  border: 2px solid rgb(255 228 140 / 0.55);
+  animation: ware-pulse 1.4s var(--ease-out) infinite;
+}
+@keyframes ware-pulse {
+  0% { transform: scale(0.92); opacity: 0.9; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+.ware-strip {
+  display: flex;
+  justify-content: center;
+  gap: 0.85rem;
+  margin: 0.2rem 0 0.6rem;
+}
+.ware-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.ware-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.2rem 0.5rem 0.2rem 0.3rem;
+  text-align: left;
+  color: #f6efe0;
+  background: rgb(20 12 6 / 0.35);
+  border: 1px solid rgb(232 200 120 / 0.14);
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+  transition: background var(--motion-quick) var(--ease-out);
+}
+.ware-row[data-on="true"]:not(:disabled) {
+  background: linear-gradient(90deg, rgb(255 213 74 / 0.2), rgb(255 213 74 / 0.04));
+  border-color: rgb(255 213 74 / 0.5);
+}
+.ware-row:disabled {
+  opacity: 0.5;
+}
+.ware-row:focus-visible {
+  outline: none;
+}
+.ware-label {
+  flex: 1;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ware-tag {
+  flex: none;
+  padding: 0.12rem 0.55rem 0.12rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #3a2414;
+  background: linear-gradient(180deg, #f4e8c8, #dcc898);
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%);
+}
+.ware-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+.ware-btn {
+  flex: 1;
+  min-height: 2.6rem;
+  padding: 0.3rem 0.8rem;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: #f6efe0;
+  background: linear-gradient(180deg, #6a4a2c, #4a321e);
+  border: 2px solid #8a6440;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+}
+.ware-btn[data-on="true"] {
+  color: #2a1a0c;
+  background: linear-gradient(180deg, #ffe08a, #d8a830);
+  border-color: #fff0b8;
+}

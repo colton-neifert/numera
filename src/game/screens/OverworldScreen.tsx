@@ -17,7 +17,8 @@ import { GETS, revealItem, type GetId } from "../items";
 import { SONGS, TEACH, completeSong, notePhrase } from "../songs";
 import { speakLine, stopSpeech } from "../speech";
 import { live, formatClock, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
-import { bazaarChoose, bazaarLeave } from "../world3d/castleYard";
+import { bazaarChoose, bazaarLeave, bazaarStock } from "../world3d/castleYard";
+import { WareBoard, WareRow, WareSlot } from "../components/ShopBoard";
 import { POND, TREE_HOME, heightAt, SNOW_AT } from "../world3d/field";
 import { hiddenMood } from "../world3d/hidden";
 import { pickTableIndex, TOWN_PARTY, HOUSES } from "../world3d/house";
@@ -242,6 +243,7 @@ export function OverworldScreen() {
   const [chest, setChest] = useState(false);
   const [chestLocked, setChestLocked] = useState(false);
   const [shop, setShop] = useState(false);
+  const [shopPick, setShopPick] = useState<string>("hearts");
   const [bazaar, setBazaar] = useState(live.bazaar);
   const [innDesk, setInnDesk] = useState(false);
   const [eatery, setEatery] = useState(false);
@@ -404,6 +406,9 @@ export function OverworldScreen() {
       setChest(Boolean(live.nearChest));
       setChestLocked(live.chestLocked);
       setShop(live.house === "shop");
+      if (live.house === "shop") {
+        if (!live.shopPick) live.shopPick = "hearts";
+      } else if (live.shopPick) live.shopPick = null;
       setBazaar((prev) => {
         const b = live.bazaar;
         if (!b) return prev ? null : prev;
@@ -1017,6 +1022,101 @@ export function OverworldScreen() {
     },
   };
 
+  const quiverMax = (arrowsMax ?? 20) >= 80;
+  const oakRows: { id: string; label: string; price: string; disabled?: boolean; buy: () => void }[] = [
+    {
+      id: "hearts",
+      label: "Hearts",
+      price: "20",
+      buy: () => {
+        if (buyHearts()) sfx.heal();
+        else sfx.miss();
+      },
+    },
+    {
+      id: "shield",
+      label: hasShield ? "Hero’s Shield · owned" : "Hero’s Shield",
+      price: hasShield ? "—" : "80",
+      disabled: hasShield,
+      buy: () => {
+        if (buyShield()) {
+          sfx.equip();
+          revealItem("coin");
+        } else sfx.miss();
+      },
+    },
+    ...(hasBow
+      ? [
+          {
+            id: "quiver",
+            label: quiverMax ? "Quiver · max" : `Bigger quiver · now ${arrowsMax ?? 20}`,
+            price: quiverMax ? "—" : "50",
+            disabled: quiverMax,
+            buy: () => {
+              if (buyQuiver()) sfx.ok();
+              else sfx.miss();
+            },
+          },
+          {
+            id: "goldQuiver",
+            label: "Golden Quiver · holds 80",
+            price: "120",
+            disabled: quiverMax,
+            buy: () => {
+              if (buyGoldQuiver()) sfx.get();
+              else sfx.miss();
+            },
+          },
+        ]
+      : []),
+    ...(hasBombs
+      ? [
+          {
+            id: "bombBag",
+            label: (bombsMax ?? 20) >= 80 ? "Bomb bag · max" : `Bigger bomb bag · now ${bombsMax ?? 20}`,
+            price: (bombsMax ?? 20) >= 80 ? "—" : "50",
+            disabled: (bombsMax ?? 20) >= 80,
+            buy: () => {
+              if (buyBombBag()) sfx.ok();
+              else sfx.miss();
+            },
+          },
+        ]
+      : []),
+    ...(hasSling
+      ? [
+          {
+            id: "seedBag",
+            label: (seedsMax ?? 20) >= 80 ? "Seed bag · max" : `Bigger seed bag · now ${seedsMax ?? 20}`,
+            price: (seedsMax ?? 20) >= 80 ? "—" : "40",
+            disabled: (seedsMax ?? 20) >= 80,
+            buy: () => {
+              if (buySeedBag()) sfx.ok();
+              else sfx.miss();
+            },
+          },
+        ]
+      : []),
+    ...(hasHorse
+      ? [
+          {
+            id: "oats",
+            label: horseFeed >= 2 ? "Horse mash · max" : horseFeed >= 1 ? "Sweet mash · longer gallop" : "Horse oats · more stamina",
+            price: horseFeed >= 2 ? "—" : horseFeed >= 1 ? "150" : "80",
+            disabled: horseFeed >= 2,
+            buy: () => {
+              if (buyHorseFeed()) {
+                sfx.ok();
+                live.hint = horseFeed >= 1 ? "Sweet mash. She can gallop a long way now." : "Oats in her bag. She’ll run longer.";
+                live.horseStam = 1;
+                live.horseTired = false;
+              } else sfx.miss();
+            },
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="relative h-full w-full bg-[#3a4a28]">
       {worldId ? (
@@ -1475,141 +1575,62 @@ export function OverworldScreen() {
         </div>
       ) : null}
       {bazaar ? (
-        <div className="pointer-events-auto absolute bottom-28 left-1/2 z-40 w-[min(92vw,24rem)] -translate-x-1/2">
-          <div className="panel rounded-xl px-4 py-3">
-            <p className="text-[11px] tracking-[0.16em] text-[#e8d48a] uppercase">{bazaar.shopName}</p>
-            <p className="font-display mt-1 text-xl">{bazaar.name}</p>
-            <p className="mt-1 text-sm text-muted">{bazaar.blurb}</p>
-            <p className="mt-2 text-sm">
-              {bazaar.price} coins · you have {coins}
-            </p>
-            {bazaar.note ? <p className="mt-1 text-sm text-[#e8d48a]">{bazaar.note}</p> : null}
-            {bazaar.ask ? (
-              <p className="mt-2 text-sm">{bazaar.yes ? "Buy this?" : "Leave it?"}</p>
-            ) : (
-              <p className="mt-2 text-xs text-muted">Move the stick left or right. The yellow ring is the one you’re looking at.</p>
-            )}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm" variant="accent" onClick={() => bazaarChoose(true)}>
-                Buy
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => bazaarChoose(false)}>
-                Don’t buy
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => bazaarLeave()}>
-                Leave
-              </Button>
+        <div className="pointer-events-auto absolute bottom-3 left-1/2 z-40 w-[min(92vw,23rem)] -translate-x-1/2">
+          <WareBoard title={bazaar.shopName}>
+            <div className="ware-strip">
+              {bazaarStock(bazaar.shop).map((w, i) => (
+                <WareSlot key={`${w.id}${i}`} id={w.id} on={i === bazaar.index} />
+              ))}
             </div>
-          </div>
+            <div className="text-center">
+              <p className="font-display text-lg leading-tight text-[#fbe9b0]">{bazaar.name}</p>
+              <p className="mt-0.5 text-sm text-[#e8dcc4]">{bazaar.blurb}</p>
+              <p className="mt-1.5 text-sm">
+                <span className="ware-tag tabular">{bazaar.price}</span>
+                <span className="ml-2 text-xs text-[#c8b090]">you have {coins}</span>
+              </p>
+              {bazaar.note ? <p className="mt-1 text-sm text-[#ffd54a]">{bazaar.note}</p> : null}
+              {bazaar.ask ? (
+                <p className="mt-1.5 text-sm">{bazaar.yes ? "Buy this?" : "Leave it?"}</p>
+              ) : (
+                <p className="mt-1.5 text-xs text-[#c8b090]">Left / right to look. The gold ring is the one you’re on.</p>
+              )}
+            </div>
+            <div className="ware-btns">
+              <button type="button" className="ware-btn" data-on={bazaar.ask && bazaar.yes ? "true" : "false"} onClick={() => bazaarChoose(true)}>
+                Buy
+              </button>
+              <button type="button" className="ware-btn" data-on={bazaar.ask && !bazaar.yes ? "true" : "false"} onClick={() => bazaarChoose(false)}>
+                Don’t buy
+              </button>
+              <button type="button" className="ware-btn" onClick={() => bazaarLeave()}>
+                Leave
+              </button>
+            </div>
+          </WareBoard>
         </div>
       ) : null}
       {shop ? (
-        <div className="pointer-events-auto sheet-lift absolute left-1/2 z-30 w-[min(92vw,22rem)] -translate-x-1/2">
-          <div className="panel rounded-xl px-4 py-3">
-            <p className="text-[11px] tracking-[0.16em] text-[#e8d48a] uppercase">Oakstead stall</p>
-            <p className="mt-1 text-sm text-muted">Hearts, bags, a shield. Oats for the horse. Quiver of gold costs 120.</p>
-            <div className="mt-3 flex flex-col gap-2">
-              <Button
-                size="sm"
-                variant="accent"
-                onClick={() => {
-                  if (buyHearts()) sfx.heal();
-                  else sfx.miss();
-                }}
-              >
-                Hearts · 20 rupees
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={hasShield}
-                onClick={() => {
-                  if (buyShield()) {
-                    sfx.equip();
-                    revealItem("coin");
-                  } else sfx.miss();
-                }}
-              >
-                {hasShield ? "Hero’s Shield · owned" : "Hero’s Shield · 80 rupees"}
-              </Button>
-              {hasBow ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={(arrowsMax ?? 20) >= 80}
-                  onClick={() => {
-                    if (buyQuiver()) sfx.ok();
-                    else sfx.miss();
+        <div className="pointer-events-auto sheet-lift absolute left-1/2 z-30 w-[min(92vw,21rem)] -translate-x-1/2 sm:top-24 sm:bottom-auto sm:left-4 sm:translate-x-0">
+          <WareBoard title="Oakstead stall" sub="Hearts, bags, a shield. Oats for the horse.">
+            <div className="ware-list">
+              {oakRows.map((r) => (
+                <WareRow
+                  key={r.id}
+                  id={r.id}
+                  label={r.label}
+                  price={r.price}
+                  on={shopPick === r.id}
+                  disabled={r.disabled}
+                  onPick={() => {
+                    setShopPick(r.id);
+                    live.shopPick = r.id;
                   }}
-                >
-                  {(arrowsMax ?? 20) >= 80 ? "Quiver · max" : `Bigger quiver · 50 · now ${arrowsMax ?? 20}`}
-                </Button>
-              ) : null}
-              {hasBow ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={(arrowsMax ?? 20) >= 80}
-                  onClick={() => {
-                    if (buyGoldQuiver()) sfx.get();
-                    else sfx.miss();
-                  }}
-                >
-                  Golden Quiver · 120 · holds 80
-                </Button>
-              ) : null}
-              {hasBombs ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={(bombsMax ?? 20) >= 80}
-                  onClick={() => {
-                    if (buyBombBag()) sfx.ok();
-                    else sfx.miss();
-                  }}
-                >
-                  {(bombsMax ?? 20) >= 80 ? "Bomb bag · max" : `Bigger bomb bag · 50 · now ${bombsMax ?? 20}`}
-                </Button>
-              ) : null}
-              {hasSling ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={(seedsMax ?? 20) >= 80}
-                  onClick={() => {
-                    if (buySeedBag()) sfx.ok();
-                    else sfx.miss();
-                  }}
-                >
-                  {(seedsMax ?? 20) >= 80 ? "Seed bag · max" : `Bigger seed bag · 40 · now ${seedsMax ?? 20}`}
-                </Button>
-              ) : null}
-              {hasHorse ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={horseFeed >= 2}
-                  onClick={() => {
-                    if (buyHorseFeed()) {
-                      sfx.ok();
-                      live.hint =
-                        horseFeed >= 1
-                          ? "Sweet mash. She can gallop a long way now."
-                          : "Oats in her bag. She’ll run longer.";
-                      live.horseStam = 1;
-                      live.horseTired = false;
-                    } else sfx.miss();
-                  }}
-                >
-                  {horseFeed >= 2
-                    ? "Horse mash · max"
-                    : horseFeed >= 1
-                      ? "Sweet mash · 150 · longer gallop"
-                      : "Horse oats · 80 · more stamina"}
-                </Button>
-              ) : null}
+                  onBuy={r.buy}
+                />
+              ))}
             </div>
-          </div>
+          </WareBoard>
         </div>
       ) : null}
       {innDesk && !talkId && !doorQuiz ? (
