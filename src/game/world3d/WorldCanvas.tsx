@@ -58,6 +58,7 @@ import {
   SNOW_AT,
   moatRing,
   onDrawbridge,
+  moatGate,
 } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
@@ -1191,6 +1192,9 @@ function Player({
         yaw: live.horseYaw,
         mounted: live.mounted,
       }),
+      setBridge: (down: number) => {
+        moatGate.down = down;
+      },
       setShot: (cam: { x: number; y: number; z: number; lx: number; ly: number; lz: number } | null) => {
         live.shotCam = cam;
       },
