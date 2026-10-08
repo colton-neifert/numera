@@ -528,8 +528,9 @@ export function HeroSatchel() {
 export function HeroBracer({ color = LEATHER }: { color?: string }) {
   return (
     <mesh rotation={[0.1, 0, 0]} castShadow>
-      <cylinderGeometry args={[0.08, 0.074, 0.15, 16]} />
-      {lamb(color)}
+      {/* Six-sided like the forearm, and wide enough that the forearm's hexagon stays inside it. */}
+      <cylinderGeometry args={[0.07, 0.066, 0.12, 6]} />
+      {lamb(color, { kind: "leather", flat: true })}
     </mesh>
   );
 }

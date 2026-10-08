@@ -1439,7 +1439,7 @@ export function Humanoid({
               {lamb(hero ? CREAM_SHIRT : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" })}
             </mesh>
             {hero ? (
-              <group position={[0, -0.15, 0.02]} scale={[0.8, 1, 0.8]}>
+              <group position={[0, -0.155, -0.011]}>
                 <HeroBracer />
               </group>
             ) : null}
@@ -1472,7 +1472,7 @@ export function Humanoid({
               {lamb(hero ? CREAM_SHIRT : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" })}
             </mesh>
             {hero ? (
-              <group position={[0, -0.15, 0.02]} scale={[0.8, 1, 0.8]}>
+              <group position={[0, -0.155, -0.011]}>
                 <HeroBracer />
               </group>
             ) : null}
