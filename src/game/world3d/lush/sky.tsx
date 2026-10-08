@@ -151,3 +151,66 @@ export function LushSky() {
     </mesh>
   );
 }
+
+/**
+ * Chunky faceted clouds on a far ring around the camera. Cheap on iPad (one merged mesh, one draw call),
+ * lit by the sun so the facets read, and faded out at night.
+ */
+export function LowPolyClouds() {
+  const ref = useRef<THREE.Mesh>(null);
+  const geo = useMemo(() => {
+    const parts: THREE.BufferGeometry[] = [];
+    let seed = 11;
+    const rnd = () => {
+      seed = (seed * 9301 + 49297) % 233280;
+      return seed / 233280;
+    };
+    const m = new THREE.Matrix4();
+    for (let c = 0; c < 14; c++) {
+      const a = (c / 14) * Math.PI * 2 + rnd() * 0.3;
+      const r = 900 + rnd() * 500;
+      const y = 150 + rnd() * 150;
+      const cx = Math.cos(a) * r;
+      const cz = Math.sin(a) * r;
+      const n = 3 + Math.floor(rnd() * 3);
+      const big = 34 + rnd() * 30;
+      for (let k = 0; k < n; k++) {
+        const g = new THREE.IcosahedronGeometry(1, 0);
+        const s = big * (k === 0 ? 1 : 0.55 + rnd() * 0.35);
+        const along = (k - (n - 1) / 2) * big * 0.9;
+        m.makeRotationY(rnd() * 3);
+        m.scale(new THREE.Vector3(s * 1.4, s * 0.62, s));
+        m.setPosition(cx - Math.sin(a) * along, y + (k === 0 ? s * 0.12 : -s * 0.1), cz + Math.cos(a) * along);
+        g.applyMatrix4(m);
+        parts.push(g.index ? g.toNonIndexed() : g);
+      }
+    }
+    const pos: number[] = [];
+    for (const g of parts) {
+      const p = g.getAttribute("position");
+      for (let i = 0; i < p.count; i++) pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      g.dispose();
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    out.computeVertexNormals();
+    out.computeBoundingSphere();
+    return out;
+  }, []);
+  const mat = useMemo(
+    () => new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#c8d4e0", emissiveIntensity: 0.55, flatShading: true, fog: false, transparent: true, opacity: 0.95, depthWrite: false }),
+    [],
+  );
+  useFrame(({ camera, clock }) => {
+    const m = ref.current;
+    if (!m) return;
+    m.position.set(camera.position.x, 0, camera.position.z);
+    m.rotation.y = clock.elapsedTime * 0.0035;
+    const night = Math.min(1, atmo.dusk * 1.4);
+    mat.opacity = 0.95 * (1 - night * 0.75);
+    // Bright white puffs by day; the shared cloud tint only takes over toward dusk.
+    mat.emissive.setRGB(0.95, 0.97, 1).lerp(atmo.cloud, Math.min(1, atmo.dusk * 2)).multiplyScalar(0.66);
+    m.visible = mat.opacity > 0.05;
+  });
+  return <mesh ref={ref} geometry={geo} material={mat} renderOrder={-900} frustumCulled={false} />;
+}

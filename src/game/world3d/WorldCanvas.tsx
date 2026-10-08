@@ -106,7 +106,6 @@ import {
 } from "./village";
 import { BiomeDress } from "./biome";
 import { MeadowArt, collideKeep, collideRanges, collideFountain } from "./meadowArt";
-import { SunGlints } from "./magicYard";
 import { VillageScenery } from "./villageArt";
 import { TownLife, PondLife } from "./townLife";
 import { QuietReturn } from "./quietReturn";
@@ -166,7 +165,7 @@ import { BombRocks, collideRockHoles, collideGrotto, shatterRocks } from "./bomb
 import { WowPlay, collideWow } from "./wowPlay";
 import { AlivePlay, collideAlive } from "./alivePlay";
 import { LushRender } from "./lush/post";
-import { LushSky } from "./lush/sky";
+import { LowPolyClouds, LushSky } from "./lush/sky";
 import { GEM_TINTS, LushGem } from "./lush/gems";
 import { atmo, gfxLevel } from "./lush/atmo";
 import { sampleH } from "./lush/grid";
@@ -718,12 +717,12 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     let dNear = 55;
     let dFar = 480;
     if (worldId === "meadow") {
-      // Key-art golden hour: strong warm key, cool sky fill, long honey haze.
-      dSunC = "#ffe2b4";
-      dSky = "#9fd4f5";
+      // Warm adventure day: honey key light, clear blue sky, a soft sunlit haze that IS the sky's horizon.
+      dSunC = "#ffe4b8";
+      dSky = "#a8d4f2";
       dGnd = "#6d8a3a";
-      dFog = "#e4efd2";
-      dBg = "#79c4f2";
+      dFog = "#d6e6e2";
+      dBg = "#d6e6e2";
       dSun = 1.55 + Math.max(0, elev) * 0.2;
       dHemi = 0.48;
       dAmb = 0.32;
@@ -736,8 +735,8 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       dAmb += 0.28 * morn;
       dSunC = "#fff6dc";
       dSky = "#e8f4c8";
-      dFog = "#e8eec8";
-      dBg = "#f3ecd4";
+      dFog = worldId === "meadow" ? "#dfe8dc" : "#e8eec8";
+      dBg = worldId === "meadow" ? "#dfe8dc" : "#f3ecd4";
     }
 
     const gSun = 0.95;
@@ -919,7 +918,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     atmo.dusk = dusk;
     atmo.horizon.copy(fogCol.current);
     {
-      const zen = dusk <= 0 ? "#7fa3c4" : dusk < 0.4 ? "#6f6f9c" : "#0d1630";
+      const zen = dusk <= 0 ? "#4f8fd2" : dusk < 0.4 ? "#6f6f9c" : "#0d1630";
       tmpA.current.set(zen);
       atmo.zenith.lerp(tmpA.current, 0.08);
       tmpA.current.set(dusk < 0.4 ? "#fff0d8" : "#5a6488");
@@ -994,6 +993,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       {hi ? <directionalLight ref={fill} position={[-28, 18, 22]} intensity={0.62} color="#e8f0ff" /> : null}
       {hi ? <directionalLight ref={rim} position={[18, 14, -40]} intensity={0.48} color="#ffe2b0" /> : null}
       {worldId === "meadow" ? <LushSky /> : null}
+      {worldId === "meadow" ? <LowPolyClouds /> : null}
       <NightStars />
     </>
   );
@@ -3867,7 +3867,6 @@ function WorldScene({
   return (
     <>
       <DayNight worldId={worldId} />
-      <SunGlints />
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />
