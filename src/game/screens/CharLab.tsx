@@ -71,6 +71,10 @@ const CAMS: Record<string, { p: [number, number, number]; t: [number, number, nu
   back: { p: [0.6, 1.5, 4.6], t: [0, 1.05, 0], fov: 30 },
   three: { p: [-2.6, 1.5, -3.9], t: [0, 1.05, 0], fov: 30 },
   wide: { p: [0, 2.2, -11], t: [0, 1.1, 0], fov: 34 },
+  top: { p: [0.3, 3.4, -1.1], t: [0, 1.4, 0], fov: 30 },
+  headback: { p: [0.5, 1.75, 1.9], t: [0, 1.42, 0], fov: 30 },
+  headside: { p: [-1.9, 1.6, -0.2], t: [0, 1.42, 0], fov: 30 },
+  hand: { p: [-0.9, 1.1, -1.4], t: [0.3, 0.75, 0], fov: 30 },
 };
 
 function Cam({ cam }: { cam: string }) {

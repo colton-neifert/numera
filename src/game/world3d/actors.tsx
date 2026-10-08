@@ -1392,7 +1392,7 @@ export function Humanoid({
           {hero ? (
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
-              {girl ? <GirlHair color={look.hair} /> : <StoryHair color={look.hair} style={look.hairStyle === "long" || look.hairStyle === "braid" || look.hairStyle === "pony" ? "messy" : look.hairStyle || "wavy"} />}
+              {girl ? <GirlHair color={look.hair} hero /> : <StoryHair hero color={look.hair} style={look.hairStyle === "long" || look.hairStyle === "braid" || look.hairStyle === "pony" ? "messy" : look.hairStyle || "wavy"} />}
             </>
           ) : (
             <>
@@ -1480,7 +1480,7 @@ export function Humanoid({
               <HandFingers skin={look.skin} />
             </group>
             {hero ? (
-              <group ref={axe} visible={false} position={[0.03, -0.22, 0]} rotation={[0.35, 0.2, 0.45]}>
+              <group ref={axe} visible={false} position={[-0.026, -0.26, 0.05]} rotation={[0.35, 0.2, 0.45]}>
                 <mesh position={[0, -0.28, 0]} castShadow>
                   <cylinderGeometry args={[0.028, 0.034, 0.7, 6]} />
                   {lamb("#6a4a28")}
@@ -1492,7 +1492,7 @@ export function Humanoid({
               </group>
             ) : null}
             {hero ? (
-              <group ref={blade} visible={false} position={[0.04, -0.3, 0.05]} rotation={[1.15, 0.05, 0.08]}>
+              <group ref={blade} visible={false} position={[-0.006, -0.317, 0.012]} rotation={[1.15, 0.05, 0.08]}>
                 <group name="steel">
                   <HeroSword />
                 </group>

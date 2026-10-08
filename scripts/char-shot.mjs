@@ -6,7 +6,7 @@ const out = process.argv[2] || "screenshots";
 const tag = process.argv[3] || "char";
 const list = (process.argv[4] || "all:wide,hero:three,hero:face,hero:back,foe:three").split(",");
 mkdirSync(out, { recursive: true });
-const local = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+const local = existsSync("/opt/pw-browsers/chromium-1194/chrome-linux/chrome") ? "/opt/pw-browsers/chromium-1194/chrome-linux/chrome" : "/usr/bin/google-chrome";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || (existsSync(local) ? local : undefined),
   args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],

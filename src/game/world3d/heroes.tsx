@@ -26,6 +26,7 @@ type HairLook = {
 };
 
 import { lamb as matLamb } from "./mats";
+import { capGeo, hairGeos, scalpAt, type HairStyle } from "./hairLocks";
 import { LushBlush, LushBrows, LushEyes, LushLids, LushMouth, LushSkull } from "./lush/face";
 
 /** Shared storybook material — skin, cloth, metal, and wood react to light differently. */
@@ -802,7 +803,7 @@ export function HeroHead({
   });
   const asleep = mood.brows === "none" && mood.mouth === "line";
   return (
-    <group scale={heroFace ? [0.92, 1.08, 0.97] : [1, 1, 1]}>
+    <group scale={heroFace ? HERO_HEAD_SCALE : [1, 1, 1]}>
       <LushSkull skin={look.skin} nose={heroFace ? "hero" : look.nose} />
       <LushBlush color={look.blush || "#e89088"} amount={heroFace ? Math.min(0.32, look.blushAmt ?? 0.14) : Math.min(0.4, look.blushAmt ?? 0.16)} />
       <group ref={whites}>
@@ -820,107 +821,63 @@ export function HeroHead({
   );
 }
 
-export function HeroPartedHair({ color }: { color: string }) {
-  const dark = shade(color, -0.22);
-  const mid = shade(color, -0.08);
-  return (
-    <group>
-      <mesh position={[0.01, 1.05, 0.02]} castShadow>
-        <boxGeometry args={[0.46, 0.16, 0.4]} />
-        {lamb(mid, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[-0.02, 1.14, 0.0]} rotation={[0.15, 0.08, -0.04]} castShadow>
-        <boxGeometry args={[0.3, 0.1, 0.28]} />
-        {lamb(color, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[-0.1, 0.98, -0.14]} rotation={[0.2, 0.15, 0.42]} castShadow>
-        <boxGeometry args={[0.11, 0.2, 0.08]} />
-        {lamb(color, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[-0.2, 0.74, -0.08]} rotation={[0.04, 0.05, 0.1]} castShadow>
-        <boxGeometry args={[0.09, 0.4, 0.07]} />
-        {lamb(dark, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[-0.22, 0.5, -0.05]} rotation={[0, 0, 0.04]} castShadow>
-        <boxGeometry args={[0.07, 0.16, 0.05]} />
-        {lamb(mid, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[0.13, 1.0, -0.12]} rotation={[0.12, -0.2, -0.32]} castShadow>
-        <boxGeometry args={[0.1, 0.18, 0.08]} />
-        {lamb(color, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[0.19, 0.78, -0.05]} rotation={[0.02, -0.04, -0.06]} castShadow>
-        <boxGeometry args={[0.08, 0.3, 0.06]} />
-        {lamb(dark, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[0.04, 0.8, 0.22]} rotation={[-0.28, 0.04, 0]} castShadow>
-        <boxGeometry args={[0.38, 0.4, 0.08]} />
-        {lamb(dark, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[-0.04, 0.54, 0.26]} rotation={[-0.12, 0.08, 0.05]} castShadow>
-        <boxGeometry args={[0.2, 0.2, 0.06]} />
-        {lamb(mid, { kind: "hair", flat: true })}
-      </mesh>
-    </group>
-  );
+/** The hero's skull is stretched a touch taller than villagers'; hair and hats must wear the same fit. */
+export const HERO_HEAD_SCALE: [number, number, number] = [0.92, 1.08, 0.97];
+
+export function HeroPartedHair({ color, hero }: { color: string; hero?: boolean }) {
+  return <HeroHair color={color} style="parted" hero={hero} />;
 }
 
-export function HeroHair({ color, style }: { color: string; style?: string }) {
-  if (style === "parted") return <HeroPartedHair color={color} />;
-  const dark = shade(color, -0.28);
-  const mid = shade(color, -0.08);
-  const id = style || "wavy";
-  const long = id === "long" || id === "braid" || id === "pony";
-  // Chunks sit outside the skull: a low cap, side locks, a short fringe. No helmet shell through the face.
+const HAIR_STYLES: Record<string, HairStyle> = {
+  wavy: "wavy",
+  messy: "messy",
+  parted: "parted",
+  long: "long",
+  pony: "pony",
+  ponytail: "pony",
+  braid: "braid",
+};
+
+/**
+ * Chunky low-poly locks laid on the skull (see hairLocks.ts): crown whorl, side and nape tiers, sideburns, and
+ * a swept fringe that stops above the brows. One merged mesh per shade, cached per style, so a crowd of
+ * villagers costs five draw calls a head.
+ */
+export function HeroHair({ color, style, hero, under }: { color: string; style?: string; hero?: boolean; under?: boolean }) {
+  const id: HairStyle = HAIR_STYLES[style ?? "wavy"] ?? "wavy";
+  const g = hairGeos(id, under);
+  const cols = useMemo(() => {
+    // Highlights go warm (sunlit), never toward white, so brown hair does not turn grey.
+    const lit = new THREE.Color(color).lerp(new THREE.Color("#e0a860"), 0.24);
+    return { scalp: shade(color, -0.36), dark: shade(color, -0.24), mid: shade(color, -0.1), base: color, lit: `#${lit.getHexString()}` };
+  }, [color]);
+  const tieAt = useMemo(() => {
+    if (id === "pony") return scalpAt(180, 30).toArray();
+    if (id === "braid") return scalpAt(180, -4).toArray();
+    return null;
+  }, [id]);
   return (
-    <group>
-      <mesh position={[0, 1.09, 0.03]} castShadow>
-        <boxGeometry args={[0.4, 0.1, 0.34]} />
-        {lamb(mid, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[-0.04, 1.16, 0.02]} rotation={[0.12, 0.05, -0.06]} castShadow>
-        <boxGeometry args={[0.26, 0.07, 0.22]} />
-        {lamb(color, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[-0.19, 0.84, -0.01]} rotation={[0.04, 0.08, 0.14]} castShadow>
-        <boxGeometry args={[0.09, 0.34, 0.11]} />
-        {lamb(dark, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[0.19, 0.86, -0.02]} rotation={[0.04, -0.06, -0.12]} castShadow>
-        <boxGeometry args={[0.09, 0.3, 0.11]} />
-        {lamb(color, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[0.03, 1.01, -0.15]} rotation={[0.42, 0, -0.08]} castShadow>
-        <boxGeometry args={[0.26, 0.07, 0.055]} />
-        {lamb(dark, { kind: "hair", flat: true })}
-      </mesh>
-      <mesh position={[0, long ? 0.7 : 0.9, 0.2]} rotation={[-0.2, 0, 0]} castShadow>
-        <boxGeometry args={[0.34, long ? 0.52 : 0.26, 0.09]} />
-        {lamb(dark, { kind: "hair", flat: true })}
-      </mesh>
-      {long ? (
-        <mesh position={[id === "pony" ? 0.1 : 0, 0.4, 0.24]} rotation={[-0.12, 0, id === "pony" ? -0.25 : 0.04]} castShadow>
-          <boxGeometry args={[0.11, 0.4, 0.09]} />
-          {lamb(mid, { kind: "hair", flat: true })}
+    <group scale={hero ? HERO_HEAD_SCALE : undefined}>
+      <mesh geometry={g.scalp}>{lamb(cols.scalp, { kind: "hair", flat: true })}</mesh>
+      {(["dark", "mid", "base", "lit"] as const).map((k) => (
+        <mesh key={k} geometry={g[k]} castShadow>
+          {lamb(cols[k], { kind: "hair", flat: true })}
         </mesh>
-      ) : (
-        <>
-          <mesh position={[-0.1, 0.98, 0.12]} rotation={[0.25, 0.25, 0.45]} castShadow>
-            <boxGeometry args={[0.08, 0.16, 0.07]} />
-            {lamb(color, { kind: "hair", flat: true })}
-          </mesh>
-          <mesh position={[0.13, 1.02, 0.08]} rotation={[0.12, -0.35, -0.4]} castShadow>
-            <boxGeometry args={[0.08, 0.14, 0.07]} />
-            {lamb(mid, { kind: "hair", flat: true })}
-          </mesh>
-        </>
-      )}
-      {id === "braid" ? (
-        <mesh position={[0, 0.22, 0.28]} castShadow>
-          <boxGeometry args={[0.06, 0.05, 0.05]} />
-          {lamb(GOLD, { kind: "metal" })}
+      ))}
+      {tieAt ? (
+        <mesh position={[tieAt[0], tieAt[1] - 0.02, tieAt[2] + 0.03]} rotation={[0.5, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.05, 0.05, 0.05, 6]} />
+          {lamb(id === "braid" ? GOLD : "#a8323a", { kind: id === "braid" ? "metal" : "cloth", flat: true })}
         </mesh>
       ) : null}
+      {id === "braid"
+        ? [0, 1, 2, 3].map((k) => (
+            <mesh key={k} position={[0, (tieAt?.[1] ?? 0.78) - 0.1 - k * 0.085, (tieAt?.[2] ?? 0.32) + 0.05 + k * 0.006]} rotation={[0.1, 0, k % 2 ? 0.5 : -0.5]} castShadow>
+              <boxGeometry args={[0.09 - k * 0.008, 0.08, 0.07]} />
+              {lamb(k % 2 ? shade(color, -0.1) : color, { kind: "hair", flat: true })}
+            </mesh>
+          ))
+        : null}
     </group>
   );
 }
@@ -929,8 +886,8 @@ export function BoyHair({ color }: { color: string }) {
   return <HeroHair color={color} style="wavy" />;
 }
 
-export function GirlHair({ color }: { color: string }) {
-  return <HeroHair color={color} style="long" />;
+export function GirlHair({ color, hero }: { color: string; hero?: boolean }) {
+  return <HeroHair color={color} style="long" hero={hero} />;
 }
 
 function paintFace(look: HairLook, girl: boolean) {
@@ -1142,125 +1099,92 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
   const color = look.hair;
   const style = look.hairStyle || (look.longHair ? "long" : look.beard ? "beard" : look.cap ? "cap" : (seed + color.length) % 5);
   const hat = look.hat || (look.cap && look.cap !== "none" ? "cap" : undefined);
+  // Under a hat or kerchief only the side, nape and long locks are grown, so nothing pokes through the cloth.
+  const covered = Boolean(look.kerchief || (hat && hat !== "wide"));
+  const hairStyle =
+    look.longHair || style === "long"
+      ? "long"
+      : style === "braid"
+        ? "braid"
+        : style === "ponytail"
+          ? "pony"
+          : style === "curly"
+            ? "messy"
+            : typeof style === "number"
+              ? (["wavy", "messy", "parted", "wavy", "parted"] as const)[style % 5]!
+              : "wavy";
+  const bun = style === "bun" || style === "greybun";
+  const bunAt = useMemo(() => scalpAt(180, 58).toArray(), []);
+  const capCol = look.kerchief ?? (hat === "helm" ? "#8a9098" : hat === "green" ? "#3a5a38" : hat === "beret" ? "#5a3a22" : look.cap && look.cap !== "none" ? look.cap : "#6a4a2c");
+  const capKind = look.kerchief ? "kerchief" : hat === "helm" ? "helm" : hat === "beret" ? "beret" : hat && hat !== "wide" ? "cap" : null;
+  const knotAt = useMemo(() => scalpAt(180, 4).toArray(), []);
   return (
     <group>
-      {look.longHair || style === "long" || style === "braid" ? (
-        <GirlHair color={color} />
-      ) : style === "ponytail" ? (
+      <HeroHair color={color} style={hairStyle} under={covered || hat === "wide"} />
+      {bun && !covered ? (
+        <mesh position={[bunAt[0], bunAt[1] + 0.04, bunAt[2] + 0.06]} castShadow>
+          <icosahedronGeometry args={[0.105, 0]} />
+          {lamb(color, { kind: "hair", flat: true })}
+        </mesh>
+      ) : null}
+      {style === "beard" || look.beard ? (
+        <mesh position={[0, 0.57, -0.17]} scale={[1.05, 0.85, 0.6]} castShadow>
+          <icosahedronGeometry args={[0.15, 0]} />
+          {lamb(shade(color, -0.1), { kind: "hair", flat: true })}
+        </mesh>
+      ) : null}
+      {capKind ? (
         <group>
-          <mesh position={[0, 0.94, 0.02]} scale={[1.08, 0.5, 1.02]} castShadow>
-            <sphereGeometry args={[0.26, 20, 14]} />
-            {lamb(color, { kind: "hair" })}
+          <mesh geometry={capGeo(capKind)} castShadow>
+            {lamb(capCol, { kind: capKind === "helm" ? "metal" : "cloth", flat: true })}
           </mesh>
-          <mesh position={[0.18, 0.72, 0.18]} rotation={[0.9, 0.4, 0.2]} castShadow>
-            <capsuleGeometry args={[0.07, 0.28, 4, 8]} />
-            {lamb(color, { kind: "hair" })}
-          </mesh>
-        </group>
-      ) : style === "bun" || style === "greybun" ? (
-        <group>
-          <mesh position={[0, 0.94, 0.02]} scale={[1.05, 0.42, 1.0]} castShadow>
-            <sphereGeometry args={[0.26, 20, 14]} />
-            {lamb(color, { kind: "hair" })}
-          </mesh>
-          <mesh position={[0, 1.12, 0.08]} castShadow>
-            <sphereGeometry args={[0.11, 20, 14]} />
-            {lamb(color, { kind: "hair" })}
-          </mesh>
-        </group>
-      ) : !hat && !look.kerchief && (style === "curly" || typeof style === "number") ? (
-        <HeroHair color={color} style="wavy" />
-      ) : style === "curly" ? (
-        <group>
-          {[
-            [0, 0.98, 0.02, 0.28],
-            [-0.16, 0.92, 0.1, 0.12],
-            [0.16, 0.92, 0.1, 0.12],
-            [-0.12, 1.08, 0.0, 0.1],
-            [0.12, 1.08, 0.0, 0.1],
-            [0, 0.88, 0.18, 0.11],
-          ].map(([x, y, z, r], i) => (
-            <mesh key={i} position={[x, y, z]} castShadow>
-              <icosahedronGeometry args={[r, 0]} />
-              {lamb(i % 2 ? shade(color, 0.08) : color, { kind: "hair" })}
+          {capKind === "kerchief" ? (
+            <group position={[knotAt[0], knotAt[1] - 0.04, knotAt[2] + 0.06]}>
+              <mesh castShadow>
+                <icosahedronGeometry args={[0.045, 0]} />
+                {lamb(capCol, { kind: "cloth", flat: true })}
+              </mesh>
+              {[-1, 1].map((sd) => (
+                <mesh key={sd} position={[sd * 0.04, -0.07, 0.01]} rotation={[0.25, 0, sd * 0.35]} castShadow>
+                  <boxGeometry args={[0.06, 0.12, 0.02]} />
+                  {lamb(capCol, { kind: "cloth", flat: true })}
+                </mesh>
+              ))}
+            </group>
+          ) : null}
+          {capKind === "cap" ? (
+            <mesh position={[0, 0.92, -0.25]} rotation={[-0.25, 0, 0]} castShadow>
+              <boxGeometry args={[0.34, 0.03, 0.14]} />
+              {lamb(shade(capCol, -0.15), { kind: "cloth", flat: true })}
             </mesh>
-          ))}
+          ) : null}
+          {capKind === "helm" ? (
+            <mesh position={[0, 1.2, 0.02]} castShadow>
+              <coneGeometry args={[0.05, 0.1, 4]} />
+              {lamb("#8a9098", { kind: "metal", flat: true })}
+            </mesh>
+          ) : null}
         </group>
-      ) : style === "beard" || look.beard ? (
+      ) : null}
+      {!look.kerchief && hat === "wide" ? (
         <group>
-          <mesh position={[0, 0.92, 0.04]} scale={[1.1, 0.48, 1.05]} castShadow>
-            <sphereGeometry args={[0.28, 20, 14]} />
-            {lamb(color, { kind: "hair" })}
+          <mesh position={[0, 1.1, 0.02]} castShadow>
+            <cylinderGeometry args={[0.4, 0.42, 0.035, 10]} />
+            {lamb("#3a2a18", { kind: "leather", flat: true })}
           </mesh>
-          <mesh position={[0, 0.58, -0.18]} scale={[0.85, 0.7, 0.55]} castShadow>
-            <sphereGeometry args={[0.16, 20, 14]} />
-            {lamb(shade(color, -0.1))}
+          <mesh position={[0, 1.22, 0.02]} castShadow>
+            <cylinderGeometry args={[0.2, 0.24, 0.2, 8]} />
+            {lamb("#3a2a18", { kind: "leather", flat: true })}
           </mesh>
-        </group>
-      ) : (
-        <group>
-          <mesh position={[0, 0.92, 0.04]} scale={[1.12, 0.55, 1.08]} castShadow>
-            <sphereGeometry args={[0.28, 20, 14]} />
-            {lamb(color, { kind: "hair" })}
+          <mesh position={[0, 1.13, 0.02]}>
+            <cylinderGeometry args={[0.245, 0.245, 0.04, 8]} />
+            {lamb("#8a3a28", { kind: "cloth", flat: true })}
           </mesh>
-          <mesh position={[0, 0.8, 0.16]} scale={[1.0, 0.65, 0.7]} castShadow>
-            <sphereGeometry args={[0.2, 20, 14]} />
-            {lamb(color, { kind: "hair" })}
-          </mesh>
-        </group>
-      )}
-      {look.kerchief ? (
-        <group>
-          <mesh position={[0, 1.0, 0.02]} scale={[1.22, 0.28, 1.16]} castShadow>
-            <sphereGeometry args={[0.27, 20, 14]} />
-            {lamb(look.kerchief, { kind: "cloth" })}
-          </mesh>
-          <mesh position={[0.16, 0.82, 0.12]} rotation={[0.4, 0.6, 0.2]} castShadow>
-            <boxGeometry args={[0.16, 0.08, 0.04]} />
-            {lamb(look.kerchief, { kind: "cloth" })}
-          </mesh>
-        </group>
-      ) : hat === "wide" ? (
-        <group>
-          <mesh position={[0, 1.12, 0]} castShadow>
-            <cylinderGeometry args={[0.38, 0.38, 0.04, 10]} />
-            {lamb("#3a2a18", { kind: "leather" })}
-          </mesh>
-          <mesh position={[0, 1.22, 0]} castShadow>
-            <cylinderGeometry args={[0.16, 0.18, 0.14, 8]} />
-            {lamb("#3a2a18", { kind: "leather" })}
-          </mesh>
-          <mesh position={[-0.12, 1.28, 0.08]} rotation={[0.4, 0, -0.4]} castShadow>
+          <mesh position={[-0.14, 1.26, 0.14]} rotation={[0.4, 0, -0.4]} castShadow>
             <boxGeometry args={[0.04, 0.12, 0.02]} />
             {lamb("#efe6d4")}
           </mesh>
         </group>
-      ) : hat === "helm" ? (
-        <group>
-          <mesh position={[0, 1.02, 0.02]} scale={[1.18, 0.7, 1.12]} castShadow>
-            <sphereGeometry args={[0.28, 20, 14]} />
-            {lamb("#8a9098", { kind: "metal" })}
-          </mesh>
-          <mesh position={[0, 0.92, -0.28]} castShadow>
-            <boxGeometry args={[0.42, 0.12, 0.08]} />
-            {lamb("#8a9098", { kind: "metal" })}
-          </mesh>
-        </group>
-      ) : hat === "green" ? (
-        <mesh position={[0, 1.08, 0.02]} scale={[1.18, 0.34, 1.1]} castShadow>
-          <sphereGeometry args={[0.27, 20, 14]} />
-          {lamb("#3a5a38", { kind: "cloth" })}
-        </mesh>
-      ) : hat === "beret" ? (
-        <mesh position={[0, 1.1, 0.04]} rotation={[0.15, 0, 0.2]} scale={[1.2, 0.28, 1.1]} castShadow>
-          <sphereGeometry args={[0.24, 20, 14]} />
-          {lamb("#5a3a22", { kind: "cloth" })}
-        </mesh>
-      ) : look.cap && look.cap !== "none" ? (
-        <mesh position={[0, 1.02, 0.02]} scale={[1.2, 0.32, 1.12]} castShadow>
-          <sphereGeometry args={[0.27, 20, 14]} />
-          {lamb(look.cap, { kind: "cloth" })}
-        </mesh>
       ) : null}
       {look.glasses ? (
         <group position={[0, 0.82, -0.28]}>
@@ -1546,27 +1470,41 @@ export function GoldTrim() {
   );
 }
 
+/**
+ * A closed low-poly fist that hangs off the wrist (local origin) and wraps whatever is put through its centre,
+ * FIST_CENTER. All skin: back of hand, a curled finger roll with knuckle steps, and a thumb laid over the top.
+ */
+export const FIST_CENTER: [number, number, number] = [0, -0.042, 0.004];
 export function HandFingers({ skin }: { skin: string }) {
-  // Palm, a thumb, and one chunky finger mass. Facets stay big on purpose.
+  const knuckle = shade(skin, -0.06);
+  const crease = shade(skin, -0.16);
   return (
-    <group rotation={[0.4, 0, 0]}>
-      <mesh position={[0, 0.03, 0]} castShadow>
-        <boxGeometry args={[0.09, 0.045, 0.08]} />
-        {lamb(skin, { kind: "skin" })}
+    <group>
+      {/* wrist stub so the hand grows out of the cuff */}
+      <mesh position={[0, -0.006, 0]} castShadow>
+        <boxGeometry args={[0.07, 0.03, 0.064]} />
+        {lamb(skin, { kind: "skin", flat: true })}
       </mesh>
-      <mesh position={[0, -0.015, 0.02]} castShadow>
-        <boxGeometry args={[0.11, 0.055, 0.08]} />
-        {lamb(skin, { kind: "skin" })}
+      {/* back of the hand / palm block */}
+      <mesh position={[0, -0.04, 0.012]} castShadow>
+        <boxGeometry args={[0.094, 0.07, 0.07]} />
+        {lamb(skin, { kind: "skin", flat: true })}
       </mesh>
-      {[-0.032, 0, 0.032].map((x) => (
-        <mesh key={x} position={[x, -0.02, 0.085]} castShadow>
-          <boxGeometry args={[0.028, 0.04, 0.062]} />
-          {lamb(skin, { kind: "skin" })}
+      {/* curled finger roll in front of the grip */}
+      <mesh position={[0, -0.05, -0.03]} rotation={[0.35, 0, 0]} castShadow>
+        <boxGeometry args={[0.096, 0.056, 0.046]} />
+        {lamb(knuckle, { kind: "skin", flat: true })}
+      </mesh>
+      {[-0.034, -0.011, 0.012, 0.034].map((x, i) => (
+        <mesh key={x} position={[x, -0.073 + (i % 2) * 0.003, -0.044]} rotation={[0.5, 0, 0]}>
+          <boxGeometry args={[0.02, 0.016, 0.03]} />
+          {lamb(crease, { kind: "skin", flat: true })}
         </mesh>
       ))}
-      <mesh position={[0.068, -0.008, 0.03]} rotation={[0.35, 0.45, 0.7]} castShadow>
-        <boxGeometry args={[0.028, 0.036, 0.05]} />
-        {lamb(skin, { kind: "skin" })}
+      {/* thumb across the top of the grip */}
+      <mesh position={[0.026, -0.018, -0.03]} rotation={[0.2, 0.5, 0.35]} castShadow>
+        <boxGeometry args={[0.03, 0.03, 0.06]} />
+        {lamb(skin, { kind: "skin", flat: true })}
       </mesh>
     </group>
   );
