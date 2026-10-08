@@ -1107,14 +1107,20 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
       ? "long"
       : style === "braid"
         ? "braid"
-        : style === "ponytail"
+        : style === "ponytail" || style === "pony"
           ? "pony"
-          : style === "curly"
+          : style === "curly" || style === "fluffy"
             ? "messy"
-            : typeof style === "number"
-              ? (["wavy", "messy", "parted", "wavy", "parted"] as const)[style % 5]!
-              : "wavy";
+            : style === "spiky" || style === "short"
+              ? "parted"
+              : typeof style === "number"
+                ? (["wavy", "messy", "parted", "wavy", "parted"] as const)[style % 5]!
+                : style === "wavy" || style === "messy" || style === "parted"
+                  ? style
+                  : "wavy";
   const bun = style === "bun" || style === "greybun";
+  const bowl = style === "short";
+  const spikes = style === "spiky";
   const bunAt = useMemo(() => scalpAt(180, 58).toArray(), []);
   const capCol = look.kerchief ?? (hat === "helm" ? "#8a9098" : hat === "green" ? "#3a5a38" : hat === "beret" ? "#5a3a22" : look.cap && look.cap !== "none" ? look.cap : "#6a4a2c");
   const capKind = look.kerchief ? "kerchief" : hat === "helm" ? "helm" : hat === "beret" ? "beret" : hat && hat !== "wide" ? "cap" : null;
@@ -1128,6 +1134,20 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
           {lamb(color, { kind: "hair", flat: true })}
         </mesh>
       ) : null}
+      {bowl && !covered ? (
+        <mesh position={[0, 0.98, 0.02]} scale={[1.15, 0.55, 1.1]} castShadow>
+          <sphereGeometry args={[0.22, 10, 8]} />
+          {lamb(color, { kind: "hair", flat: true })}
+        </mesh>
+      ) : null}
+      {spikes && !covered
+        ? [-0.08, -0.02, 0.06].map((x, i) => (
+            <mesh key={i} position={[x, 1.12 + i * 0.01, 0.02 - i * 0.02]} rotation={[0.15, 0, x * 2]} castShadow>
+              <coneGeometry args={[0.05, 0.14 + i * 0.02, 5]} />
+              {lamb(color, { kind: "hair", flat: true })}
+            </mesh>
+          ))
+        : null}
       {style === "beard" || look.beard ? (
         <mesh position={[0, 0.57, -0.17]} scale={[1.05, 0.85, 0.6]} castShadow>
           <icosahedronGeometry args={[0.15, 0]} />
@@ -1220,6 +1240,7 @@ export function NpcOutfit({
     kit?: string;
     apron?: string;
     shirt?: string;
+    scarf?: string;
   };
 }) {
   const kit = look.kit;
@@ -1240,7 +1261,7 @@ export function NpcOutfit({
           {lamb(look.shirt, { kind: "cloth" })}
         </mesh>
       ) : null}
-      {kit === "vest" || kit === "overalls" ? (
+      {kit === "vest" ? (
         <>
           {panel("vl", look.tunic, FRONT + 1.2, 1.7, 0.5, -0.02, 0.232, 0.262)}
           {panel("vr", look.tunic, FRONT - 1.2, 1.7, 0.5, -0.02, 0.232, 0.262)}
@@ -1253,15 +1274,46 @@ export function NpcOutfit({
           ))}
         </>
       ) : null}
+      {kit === "overalls" ? (
+        <>
+          {/* Bib front — farmer silhouette, not a vest. */}
+          {panel("ob", look.tunic, FRONT, 1.35, 0.48, 0.12, 0.24, 0.255)}
+          {panel("ol", look.tunic, FRONT + 1.35, 1.2, 0.2, -0.28, 0.24, 0.28)}
+          {panel("or", look.tunic, FRONT - 1.35, 1.2, 0.2, -0.28, 0.24, 0.28)}
+          {panel("obb", look.tunic, BACK, 2.2, 0.2, -0.28, 0.24, 0.28)}
+          {[-1, 1].map((sd) => (
+            <mesh key={sd} position={[sd * 0.1, 0.42, -0.14]} rotation={[0.55, 0, sd * 0.08]} castShadow>
+              <boxGeometry args={[0.05, 0.28, 0.02]} />
+              {lamb(look.tunic, { kind: "cloth" })}
+            </mesh>
+          ))}
+          <mesh position={[0, 0.14, -0.17]}>
+            <sphereGeometry args={[0.02, 6, 5]} />
+            {lamb("#c9a227", { kind: "metal" })}
+          </mesh>
+        </>
+      ) : null}
       {kit === "apron" || look.apron ? (
         <>
-          {panel("ap", look.apron ?? "#efe6d4", FRONT, 1.5, 0.36, -0.24, 0.252, 0.29)}
-          {panel("apb", look.apron ?? "#efe6d4", FRONT, 6.2, 0.1, 0.06, 0.256, 0.258)}
+          {panel("ap", look.apron ?? "#efe6d4", FRONT, 1.55, 0.38, -0.32, 0.255, 0.32)}
+          {panel("apb", look.apron ?? "#efe6d4", FRONT, 6.2, 0.12, 0.06, 0.256, 0.258)}
+          {/* Pocket square — baker/cook cue. */}
+          <mesh position={[0.08, 0.02, -0.2]} castShadow>
+            <boxGeometry args={[0.1, 0.08, 0.02]} />
+            {lamb(shade(look.apron ?? "#efe6d4", -0.12), { kind: "cloth" })}
+          </mesh>
+          {[-1, 1].map((sd) => (
+            <mesh key={sd} position={[sd * 0.12, 0.44, -0.12]} rotation={[0.5, 0, sd * 0.15]} castShadow>
+              <boxGeometry args={[0.035, 0.22, 0.012]} />
+              {lamb(look.apron ?? "#efe6d4", { kind: "cloth" })}
+            </mesh>
+          ))}
         </>
       ) : null}
       {kit === "pinafore" ? (
         <>
-          {panel("pf", look.tunic, FRONT, 1.7, 0.4, -0.2, 0.25, 0.3)}
+          {panel("pf", look.tunic, FRONT, 1.7, 0.4, -0.28, 0.25, 0.32)}
+          {panel("pb", look.tunic, BACK, 1.4, 0.35, -0.2, 0.24, 0.3)}
           {[-1, 1].map((sd) => (
             <mesh key={sd} position={[sd * 0.1, 0.46, -0.13]} rotation={[0.5, 0, sd * 0.12]}>
               <boxGeometry args={[0.04, 0.2, 0.012]} />
@@ -1270,13 +1322,39 @@ export function NpcOutfit({
           ))}
         </>
       ) : null}
+      {kit === "dress" ? (
+        <>
+          {/* Full skirt flare — distinct from tunic villagers. */}
+          <mesh position={[0, -0.18, 0.02]} scale={[1.15, 1, 1.05]} castShadow>
+            <cylinderGeometry args={[0.34, 0.22, 0.55, 12, 1, true]} />
+            {lamb(look.tunic, { kind: "cloth", side: THREE.DoubleSide })}
+          </mesh>
+          <mesh position={[0, 0.12, 0.02]} scale={[0.98, 1, 0.76]} castShadow>
+            <cylinderGeometry args={[0.22, 0.24, 0.28, 12, 1, true]} />
+            {lamb(look.shirt ?? shade(look.tunic, 0.15), { kind: "cloth", side: THREE.DoubleSide })}
+          </mesh>
+        </>
+      ) : null}
       {kit === "cloak" || kit === "robe" || kit === "scholar" ? (
         <>
-          {panel("ck", kit === "scholar" ? "#3a4a68" : look.tunic, BACK, 3.6, 0.53, -0.34, 0.2, 0.4)}
+          {panel("ck", kit === "scholar" ? "#3a4a68" : look.tunic, BACK, 3.8, 0.55, -0.42, 0.2, 0.42)}
+          {panel("cf", kit === "scholar" ? shade("#3a4a68", 0.1) : shade(look.tunic, 0.08), FRONT, 2.4, 0.35, -0.38, 0.22, 0.38)}
           <mesh position={[0, 0.5, -0.13]}>
             <sphereGeometry args={[0.024, 8, 6]} />
             {lamb("#c9a227", { kind: "metal" })}
           </mesh>
+          {/* Hood lump for elders / scholars. */}
+          {kit !== "scholar" ? (
+            <mesh position={[0, 0.62, 0.12]} scale={[1.15, 0.7, 1]} castShadow>
+              <sphereGeometry args={[0.14, 8, 6]} />
+              {lamb(look.tunic, { kind: "cloth" })}
+            </mesh>
+          ) : (
+            <mesh position={[0, 0.58, -0.16]} rotation={[0.3, 0, 0]} castShadow>
+              <boxGeometry args={[0.22, 0.06, 0.08]} />
+              {lamb("#c9a227", { kind: "cloth" })}
+            </mesh>
+          )}
         </>
       ) : null}
       {kit === "guard" ? (
@@ -1288,7 +1366,26 @@ export function NpcOutfit({
             <octahedronGeometry args={[0.05, 0]} />
             {lamb("#c9a227", { kind: "metal" })}
           </mesh>
+          {/* Shoulder plates. */}
+          {[-1, 1].map((sd) => (
+            <mesh key={sd} position={[sd * 0.26, 0.48, 0]} rotation={[0.1, 0, sd * 0.35]} castShadow>
+              <boxGeometry args={[0.14, 0.08, 0.16]} />
+              {lamb("#8a9098", { kind: "metal" })}
+            </mesh>
+          ))}
         </>
+      ) : null}
+      {look.scarf ? (
+        <group>
+          <mesh position={[0, 0.5, -0.02]} rotation={[Math.PI / 2, 0.2, 0]} scale={[1, 0.85, 0.55]} castShadow>
+            <torusGeometry args={[0.14, 0.04, 6, 14]} />
+            {lamb(look.scarf, { kind: "cloth" })}
+          </mesh>
+          <mesh position={[0.12, 0.32, -0.16]} rotation={[0.3, 0.2, 0.4]} castShadow>
+            <boxGeometry args={[0.1, 0.28, 0.04]} />
+            {lamb(look.scarf, { kind: "cloth" })}
+          </mesh>
+        </group>
       ) : null}
     </group>
   );
@@ -1443,6 +1540,42 @@ export function NpcProp({ kind }: { kind?: string }) {
         <mesh position={[0, -0.28, 0]} castShadow>
           <boxGeometry args={[0.18, 0.1, 0.08]} />
           {lamb("#8a8a88", { kind: "metal" })}
+        </mesh>
+      </group>
+    );
+  }
+  if (kind === "basket") {
+    return (
+      <group position={[0.06, -0.22, 0.06]} rotation={[0.15, 0.2, 0.1]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.12, 0.09, 0.14, 8]} />
+          {lamb("#8a5a28", { kind: "wood" })}
+        </mesh>
+        <mesh position={[0, 0.08, 0]} castShadow>
+          <torusGeometry args={[0.1, 0.018, 5, 10, Math.PI]} />
+          {lamb("#6a4220", { kind: "wood" })}
+        </mesh>
+        <mesh position={[0.02, 0.04, 0]} castShadow>
+          <sphereGeometry args={[0.05, 5, 4]} />
+          {lamb("#3d8a42")}
+        </mesh>
+        <mesh position={[-0.03, 0.05, 0.02]} castShadow>
+          <sphereGeometry args={[0.04, 5, 4]} />
+          {lamb("#c45c38")}
+        </mesh>
+      </group>
+    );
+  }
+  if (kind === "stick") {
+    return (
+      <group position={[0.04, -0.28, 0]} rotation={[0.2, 0, 0.12]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.018, 0.028, 0.85, 5]} />
+          {lamb("#6a4a28", { kind: "wood" })}
+        </mesh>
+        <mesh position={[0, 0.4, 0]} castShadow>
+          <sphereGeometry args={[0.04, 5, 4]} />
+          {lamb("#5a3a22", { kind: "wood" })}
         </mesh>
       </group>
     );

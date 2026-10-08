@@ -192,7 +192,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -80.8,
     facing: 0.4,
     chore: "pick",
-    look: L("#3d7a48", "#c9a227", { hair: "#6a3a22", mouth: "smile", longHair: true, shirt: "#efe6d4", kit: "pinafore", prop: "flowers", lashes: "long" }),
+    look: L("#3d7a48", "#c9a227", { hair: "#6a3a22", mouth: "smile", longHair: true, shirt: "#efe6d4", kit: "pinafore", prop: "basket", lashes: "long", build: "slim", hairStyle: "braid", scarf: "#c45c38" }),
     lines: ({ name }) => [
       {
         speaker: "Mira",
@@ -267,7 +267,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 1.4,
     z: -79.6,
     facing: 2.4,
-    look: L("#8a3a38", "#c9a227", { hair: "#5a3a28", shirt: "#efe6d4", kit: "apron", apron: "#efe6d4", kerchief: "#c8b090", prop: "bread", longHair: true, pants: "#8a3a38" }),
+    look: L("#8a3a38", "#c9a227", { hair: "#5a3a28", shirt: "#efe6d4", kit: "apron", apron: "#efe6d4", kerchief: "#c8b090", prop: "bread", longHair: true, pants: "#8a3a38", build: "stocky", hairStyle: "bun" }),
     lines: ({ name, hasOcarina, songs, quests }) => {
       const q = quests?.["nora-basket"] ?? 0;
       if (q >= 2) {
@@ -338,7 +338,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -66,
     facing: 0.4,
     indoor: "cabin",
-    look: L("#6a4a68", "#c9a227", { hair: "#c8c0b4", kit: "cloak", hairStyle: "greybun", stoop: 0.08 }),
+    look: L("#6a4a68", "#c9a227", { hair: "#c8c0b4", kit: "cloak", hairStyle: "greybun", stoop: 0.08, elder: true, build: "slim", prop: "stick" }),
     lines: ({ name, quests, coins }) => {
       const tonic = quests?.tonic ?? 0;
       if (tonic >= 2) {
@@ -674,7 +674,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 16,
     z: -102,
     facing: 1.2,
-    look: L("#3a4a78", "#c9a227", { hair: "#3a2820", glasses: true, kit: "scholar", shirt: "#efe6d4", prop: "scroll" }),
+    look: L("#3a4a78", "#c9a227", { hair: "#3a2820", glasses: true, kit: "scholar", shirt: "#efe6d4", prop: "scroll", build: "tall", hairStyle: "parted" }),
     lines: ({ name, quests }) => {
       const four = (quests?.["holt-four"] ?? 0) >= 1;
       const done = (quests?.["arc:sack"] ?? 0) >= 3;
@@ -704,7 +704,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 18,
     z: -100,
     facing: 3.4,
-    look: L("#6a4a28", "#c9a227", { hair: "#4a3220", shirt: "#6a4a28", kit: "overalls", hat: "beret", prop: "pitchfork" }),
+    look: L("#6a4a28", "#c9a227", { hair: "#4a3220", shirt: "#efe6d4", kit: "overalls", hat: "beret", prop: "pitchfork", build: "heavy", hairStyle: "short" }),
     lines: ({ name, quests }) => {
       const four = (quests?.["holt-four"] ?? 0) >= 1;
       if (four) {
@@ -1246,7 +1246,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 0,
     z: -20,
     facing: 0,
-    look: L("#3a5a88", "#c9a227", { hair: "#3a2820", kit: "guard", hat: "helm", shirt: "#efe6d4", prop: "spear", mouth: "frown" }),
+    look: L("#3a5a88", "#c9a227", { hair: "#3a2820", kit: "guard", hat: "helm", shirt: "#efe6d4", prop: "spear", mouth: "frown", build: "tall" }),
     lines: ({ name, cleared, hasOcarina, hasHorse, songs }) => {
       if (hasOcarina && hasHorse) {
         if (songs?.includes("horse")) {
@@ -1337,7 +1337,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -45.6,
     facing: 3.4,
     stay: true,
-    look: L("#4a4a48", "#c9a227", { hair: "#2a2018", beard: true, kit: "overalls", shirt: "#6a4a28", prop: "hammer", hat: "beret", pants: "#3a3228" }),
+    look: L("#4a4a48", "#c9a227", { hair: "#2a2018", beard: true, kit: "overalls", shirt: "#6a4a28", prop: "hammer", hat: "beret", pants: "#3a3228", build: "stocky", hairStyle: "short" }),
     lines: ({ name, rocks, quests, hour }) => {
       const q = quests?.["flint-ore"] ?? 0;
       const night = (hour ?? 12) >= 20 || (hour ?? 12) < 6;
@@ -1658,7 +1658,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -188,
     z: -174,
     facing: 1.2,
-    look: L("#4a4038", "#6a5a40", { hair: "#c8c0b4", beard: true, kit: "cloak", stoop: 0.18, elder: true, prop: "stick", mouth: "flat" }),
+    look: L("#4a4038", "#6a5a40", { hair: "#c8c0b4", beard: true, kit: "cloak", stoop: 0.18, elder: true, prop: "stick", mouth: "flat", build: "slim", hairStyle: "greybun" }),
     lines: ({ name, met }) => [
       { speaker: "Silo", text: `${name}. If the town counted you, walk back up. I am not a number.` },
       {

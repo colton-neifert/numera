@@ -98,13 +98,16 @@ export type HumanLook = {
   blushAmt?: number;
   stoop?: number;
   elder?: boolean;
+  /** Body silhouette: height / width, not just shirt colour. */
+  build?: "tall" | "stocky" | "slim" | "heavy";
   beard?: boolean;
   shirt?: string;
   apron?: string;
   hairStyle?: string;
   kit?: "apron" | "overalls" | "vest" | "robe" | "cloak" | "guard" | "pinafore" | "dress" | "scholar";
-  prop?: "lamb" | "flowers" | "pitchfork" | "flute" | "bread" | "net" | "scroll" | "veggies" | "herbs" | "cloth" | "spear" | "book" | "can" | "hammer" | "stick";
+  prop?: "lamb" | "flowers" | "pitchfork" | "flute" | "bread" | "net" | "scroll" | "veggies" | "herbs" | "cloth" | "spear" | "book" | "can" | "hammer" | "stick" | "basket";
   kerchief?: string;
+  scarf?: string;
   glasses?: boolean;
   mustache?: boolean;
   hat?: string;
@@ -545,6 +548,21 @@ export function Humanoid({
   void hatOn;
   const girl = Boolean(look.longHair);
   const dress = girl || look.kit === "dress" || look.kit === "pinafore";
+  const build = look.build ?? (look.elder ? "slim" : undefined);
+  const bodyScale = kid
+    ? 0.78
+    : hero
+      ? 1.1
+      : build === "tall"
+        ? 1.12
+        : build === "stocky"
+          ? 0.96
+          : build === "heavy"
+            ? 1.02
+            : build === "slim"
+              ? 0.92
+              : 1;
+  const bodyWide = build === "stocky" || build === "heavy" ? 1.14 : build === "slim" || look.elder ? 0.9 : 1;
   const sit = (hero && live.sit) || Boolean(sitPose?.current);
   const warming = sit && ((hero && Boolean(live.sitAt?.warm)) || Boolean(warm?.current));
   const shirtCol = hero ? look.tunic : look.shirt ?? look.tunic;
@@ -1303,7 +1321,7 @@ export function Humanoid({
   });
 
   return (
-    <group ref={root} scale={kid ? 0.78 : hero ? 1.1 : 1} rotation={[look.stoop ?? 0, 0, 0]}>
+    <group ref={root} scale={[kid ? 0.78 : hero ? 1.1 : bodyScale * bodyWide, kid ? 0.78 : hero ? 1.1 : bodyScale, kid ? 0.78 : hero ? 1.1 : bodyScale * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
       <group ref={blob}>
         <GroundBlob radius={hero ? 0.5 : 0.4} opacity={0.32} y={0.02} />
       </group>
@@ -2251,9 +2269,10 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       }
     }
   });
-  const coat = "#8a5a32";
-  const dark = "#6e4428";
-  const mane = "#241810";
+  // Chestnut — warm brown so she never reads as grey under day light.
+  const coat = "#a86838";
+  const dark = "#7a4424";
+  const mane = "#1a1008";
   const hoof = "#1a1410";
   const leather = "#4a2e18";
   const blanket = "#8a3038";
