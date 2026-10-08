@@ -472,30 +472,31 @@ export function HeroBelt({ gold = GOLD }: { gold?: string }) {
 }
 
 export function HeroPack() {
+  // Origin is the face that rests on the back. +Z is away from the body.
   return (
-    <group position={[0, 0.16, -0.32]} rotation={[0.18, 0, 0]}>
-      <mesh castShadow>
-        <boxGeometry args={[0.3, 0.34, 0.16]} />
+    <group>
+      <mesh position={[0, 0.02, 0.1]} castShadow>
+        <boxGeometry args={[0.34, 0.4, 0.18]} />
         {lamb("#5a3a22", { kind: "leather" })}
       </mesh>
-      <mesh position={[0, 0.14, 0.01]} castShadow>
-        <boxGeometry args={[0.32, 0.08, 0.14]} />
+      <mesh position={[0, 0.2, 0.1]} castShadow>
+        <boxGeometry args={[0.36, 0.08, 0.16]} />
         {lamb("#4a2e18", { kind: "leather" })}
       </mesh>
-      <mesh position={[0, -0.02, 0.09]}>
-        <boxGeometry args={[0.22, 0.12, 0.04]} />
+      <mesh position={[0, -0.02, 0.2]}>
+        <boxGeometry args={[0.22, 0.14, 0.04]} />
         {lamb("#6a4a28", { kind: "leather" })}
       </mesh>
+      <mesh position={[0, 0.08, 0.2]}>
+        <boxGeometry args={[0.08, 0.06, 0.03]} />
+        {lamb(GOLD, { kind: "metal" })}
+      </mesh>
       {[-0.12, 0.12].map((x) => (
-        <mesh key={x} position={[x, 0.22, 0.18]} rotation={[0.85, 0, x * 0.4]}>
-          <cylinderGeometry args={[0.016, 0.016, 0.42, 6]} />
+        <mesh key={x} position={[x, 0.16, 0.02]} rotation={[0.55, 0, x * 0.15]}>
+          <boxGeometry args={[0.035, 0.28, 0.04]} />
           {lamb("#4a2e18", { kind: "leather" })}
         </mesh>
       ))}
-      <mesh position={[0, 0.2, -0.02]}>
-        <boxGeometry args={[0.08, 0.05, 0.05]} />
-        {lamb(GOLD, { kind: "metal" })}
-      </mesh>
     </group>
   );
 }
@@ -803,7 +804,7 @@ export function HeroHead({
   return (
     <group scale={heroFace ? [0.92, 1.08, 0.97] : [1, 1, 1]}>
       <LushSkull skin={look.skin} nose={heroFace ? "hero" : look.nose} />
-      <LushBlush color={look.blush || "#e89088"} amount={0.18} />
+      <LushBlush color={look.blush || "#e89088"} amount={heroFace ? Math.min(0.32, look.blushAmt ?? 0.14) : Math.min(0.4, look.blushAmt ?? 0.16)} />
       <group ref={whites}>
         <group visible={!asleep}>
           <LushEyes color={look.eyes ?? "#4a2e18"} wide={wide} lashes={showLashes} />
@@ -818,173 +819,6 @@ export function HeroHead({
     </group>
   );
 }
-
-function makeWavyHairCap() {
-  const g = new THREE.SphereGeometry(1, 36, 22, 0, Math.PI * 2, 0, Math.PI * 0.7);
-  const pos = g.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    let x = pos.getX(i);
-    let y = pos.getY(i);
-    let z = pos.getZ(i);
-    x *= 0.35;
-    z *= 0.33;
-    y = y * 0.26 + 0.8;
-    if (z < 0) {
-      const bang = x < -0.02 ? 0.02 : 0.008;
-      const line = 0.975 - bang * Math.min(1, -z * 4);
-      if (y < line) y = line + (y - line) * 0.12;
-      z = Math.max(z, -0.26);
-    } else {
-      y -= z * 0.38;
-      if (y < 0.56) y = 0.56 + (y - 0.56) * 0.25;
-    }
-    if (y < 0.74 && z > 0.04) {
-      y += Math.sin(x * 26) * 0.03 * Math.min(1, z * 5);
-    }
-    const dx = x;
-    const dy = y - 0.78;
-    const dz = z;
-    const r = Math.hypot(dx, dy * 0.92, dz) || 1;
-    const want = 0.34 + Math.max(0, z) * 0.04;
-    const k = want / r;
-    x = dx * k;
-    y = 0.78 + dy * k;
-    z = dz * k;
-    pos.setXYZ(i, x, y, z);
-  }
-  g.deleteAttribute("normal");
-  g.computeVertexNormals();
-  return g;
-}
-
-const HAIR_CAP_GEO = makeWavyHairCap();
-
-function makeHairFall() {
-  const g = new THREE.SphereGeometry(0.34, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.72);
-  const pos = g.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    let x = pos.getX(i);
-    let y = pos.getY(i);
-    let z = pos.getZ(i);
-    x *= 0.92;
-    z = z * 0.55 + 0.16;
-    y = y * 0.85 + 0.62;
-    pos.setXYZ(i, x, y, z);
-  }
-  g.deleteAttribute("normal");
-  g.computeVertexNormals();
-  return g;
-}
-
-const HAIR_FALL_GEO = makeHairFall();
-
-/** Tousled locks: a crown of soft tapered tufts swirling out from the cowlick, plus a swept fringe. */
-function makeHairTufts(seed: number, long: boolean) {
-  let n = seed * 9301 + 49297;
-  const rnd = () => {
-    n = (n * 9301 + 49297) % 233280;
-    return n / 233280;
-  };
-  const pos: number[] = [];
-  const col: number[] = [];
-  const centre = new THREE.Vector3(0, 0.8, 0.03);
-  const crown = new THREE.Vector3(0.05, 1.12, 0.12);
-  const up = new THREE.Vector3();
-  const flow = new THREE.Vector3();
-  const sideV = new THREE.Vector3();
-  const m = new THREE.Matrix4();
-  const v = new THREE.Vector3();
-  const add = (at: THREE.Vector3, normal: THREE.Vector3, dir: THREE.Vector3, size: number, shadeK: number) => {
-    const g = new THREE.SphereGeometry(1, 10, 7).toNonIndexed();
-    const p = g.getAttribute("position");
-    up.copy(normal).normalize();
-    flow.copy(dir).addScaledVector(up, -dir.dot(up)).normalize();
-    sideV.crossVectors(up, flow).normalize();
-    m.makeBasis(sideV, up, flow);
-    for (let i = 0; i < p.count; i++) {
-      let x = p.getX(i) * 0.105 * size;
-      let y = p.getY(i) * 0.07 * size;
-      let z = p.getZ(i) * 0.17 * size;
-      const t = Math.max(0, p.getZ(i));
-      // Taper to a soft point and let the tip curl away from the scalp.
-      x *= 1 - t * 0.72;
-      y *= 1 - t * 0.6;
-      y += t * t * 0.045 * size;
-      z += 0.06 * size;
-      v.set(x, y, z).applyMatrix4(m).add(at);
-      pos.push(v.x, v.y, v.z);
-      col.push(shadeK, shadeK, shadeK);
-    }
-    g.dispose();
-  };
-  const count = 30;
-  for (let i = 0; i < count; i++) {
-    const u = (i + 0.5) / count;
-    const polar = Math.acos(1 - u * 1.22);
-    const az = i * 2.399963 + rnd() * 0.5;
-    const d = new THREE.Vector3(Math.sin(polar) * Math.cos(az), Math.cos(polar), Math.sin(polar) * Math.sin(az));
-    // Keep the face clear.
-    if (d.z < -0.3 && d.y < 0.84) continue;
-    if (d.y < 0.18 && d.z < 0.1) continue;
-    const at = new THREE.Vector3(centre.x + d.x * 0.335, centre.y + d.y * 0.345, centre.z + d.z * 0.325);
-    const out = at.clone().sub(crown);
-    // Swirl around the cowlick.
-    out.add(new THREE.Vector3(-out.z, 0, out.x).multiplyScalar(0.55));
-    if (out.lengthSq() < 0.001) out.set(0.3, 0, 1);
-    add(at, d, out, 0.95 + rnd() * 0.5, 0.86 + rnd() * 0.34);
-  }
-  // Fringe: swept to one side across the forehead.
-  for (let k = 0; k < 6; k++) {
-    const t = k / 5 - 0.5;
-    const at = new THREE.Vector3(t * 0.46, 1.04 - Math.abs(t) * 0.1, -0.24 + Math.abs(t) * 0.1);
-    const nrm = new THREE.Vector3(t * 0.6, 0.5, -1);
-    const dir = new THREE.Vector3(0.75 + t * 0.5, -0.8, -0.1);
-    add(at, nrm, dir, 0.78 + rnd() * 0.22, 0.95 + rnd() * 0.3);
-  }
-  if (long) {
-    for (let k = 0; k < 7; k++) {
-      const t = k / 6 - 0.5;
-      const at = new THREE.Vector3(t * 0.56, 0.6 - Math.abs(t) * 0.06, 0.27 - Math.abs(t) * 0.12);
-      add(at, new THREE.Vector3(t, 0.1, 1), new THREE.Vector3(t * 0.2, -1, 0.1), 1.35 + rnd() * 0.3, 0.84 + rnd() * 0.3);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  // Weld so the tufts shade smooth, not faceted.
-  const welded = mergeByPosition(g);
-  welded.computeVertexNormals();
-  return welded;
-}
-
-function mergeByPosition(g: THREE.BufferGeometry) {
-  const p = g.getAttribute("position");
-  const c = g.getAttribute("color");
-  const map = new Map<string, number>();
-  const pos: number[] = [];
-  const col: number[] = [];
-  const idx: number[] = [];
-  for (let i = 0; i < p.count; i++) {
-    const key = `${Math.round(p.getX(i) * 5000)},${Math.round(p.getY(i) * 5000)},${Math.round(p.getZ(i) * 5000)}`;
-    let at = map.get(key);
-    if (at === undefined) {
-      at = pos.length / 3;
-      map.set(key, at);
-      pos.push(p.getX(i), p.getY(i), p.getZ(i));
-      col.push(c.getX(i), c.getY(i), c.getZ(i));
-    }
-    idx.push(at);
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  out.setIndex(idx);
-  g.dispose();
-  return out;
-}
-
-const TUFTS_SHORT = makeHairTufts(3, false);
-const TUFTS_LONG = makeHairTufts(7, true);
 
 export function HeroPartedHair({ color }: { color: string }) {
   const dark = shade(color, -0.22);
@@ -1033,25 +867,57 @@ export function HeroPartedHair({ color }: { color: string }) {
 
 export function HeroHair({ color, style }: { color: string; style?: string }) {
   if (style === "parted") return <HeroPartedHair color={color} />;
-  const dark = shade(color, -0.1);
+  const dark = shade(color, -0.28);
+  const mid = shade(color, -0.08);
   const id = style || "wavy";
-  const girlLong = id === "long" || id === "braid" || id === "pony";
+  const long = id === "long" || id === "braid" || id === "pony";
+  // Chunks sit outside the skull: a low cap, side locks, a short fringe. No helmet shell through the face.
   return (
     <group>
-      <mesh geometry={HAIR_CAP_GEO} castShadow receiveShadow>
-        {lamb(dark, { kind: "hair", side: THREE.DoubleSide })}
+      <mesh position={[0, 1.09, 0.03]} castShadow>
+        <boxGeometry args={[0.4, 0.1, 0.34]} />
+        {lamb(mid, { kind: "hair", flat: true })}
       </mesh>
-      <mesh geometry={girlLong ? TUFTS_LONG : TUFTS_SHORT} castShadow>
-        {matLamb(shade(color, 0.06), { kind: "hair", vertexColors: true, rim: true })}
+      <mesh position={[-0.04, 1.16, 0.02]} rotation={[0.12, 0.05, -0.06]} castShadow>
+        <boxGeometry args={[0.26, 0.07, 0.22]} />
+        {lamb(color, { kind: "hair", flat: true })}
       </mesh>
-      {girlLong ? (
-        <mesh geometry={HAIR_FALL_GEO} castShadow>
-          {lamb(id === "pony" ? dark : color, { kind: "hair", side: THREE.DoubleSide })}
+      <mesh position={[-0.19, 0.84, -0.01]} rotation={[0.04, 0.08, 0.14]} castShadow>
+        <boxGeometry args={[0.09, 0.34, 0.11]} />
+        {lamb(dark, { kind: "hair", flat: true })}
+      </mesh>
+      <mesh position={[0.19, 0.86, -0.02]} rotation={[0.04, -0.06, -0.12]} castShadow>
+        <boxGeometry args={[0.09, 0.3, 0.11]} />
+        {lamb(color, { kind: "hair", flat: true })}
+      </mesh>
+      <mesh position={[0.03, 1.01, -0.15]} rotation={[0.42, 0, -0.08]} castShadow>
+        <boxGeometry args={[0.26, 0.07, 0.055]} />
+        {lamb(dark, { kind: "hair", flat: true })}
+      </mesh>
+      <mesh position={[0, long ? 0.7 : 0.9, 0.2]} rotation={[-0.2, 0, 0]} castShadow>
+        <boxGeometry args={[0.34, long ? 0.52 : 0.26, 0.09]} />
+        {lamb(dark, { kind: "hair", flat: true })}
+      </mesh>
+      {long ? (
+        <mesh position={[id === "pony" ? 0.1 : 0, 0.4, 0.24]} rotation={[-0.12, 0, id === "pony" ? -0.25 : 0.04]} castShadow>
+          <boxGeometry args={[0.11, 0.4, 0.09]} />
+          {lamb(mid, { kind: "hair", flat: true })}
         </mesh>
-      ) : null}
+      ) : (
+        <>
+          <mesh position={[-0.1, 0.98, 0.12]} rotation={[0.25, 0.25, 0.45]} castShadow>
+            <boxGeometry args={[0.08, 0.16, 0.07]} />
+            {lamb(color, { kind: "hair", flat: true })}
+          </mesh>
+          <mesh position={[0.13, 1.02, 0.08]} rotation={[0.12, -0.35, -0.4]} castShadow>
+            <boxGeometry args={[0.08, 0.14, 0.07]} />
+            {lamb(mid, { kind: "hair", flat: true })}
+          </mesh>
+        </>
+      )}
       {id === "braid" ? (
-        <mesh position={[0, 0.14, 0.34]} castShadow>
-          <torusGeometry args={[0.05, 0.012, 6, 10]} />
+        <mesh position={[0, 0.22, 0.28]} castShadow>
+          <boxGeometry args={[0.06, 0.05, 0.05]} />
           {lamb(GOLD, { kind: "metal" })}
         </mesh>
       ) : null}
@@ -1681,23 +1547,25 @@ export function GoldTrim() {
 }
 
 export function HandFingers({ skin }: { skin: string }) {
-  // Soft mitten hand: palm, thumb, and a rounded finger pad. No ink lines — they read as dirt at game distance.
+  // Palm, a thumb, and one chunky finger mass. Facets stay big on purpose.
   return (
-    <group rotation={[0.55, 0, 0]}>
-      <mesh scale={[1.08, 0.7, 1.18]} castShadow>
-        <sphereGeometry args={[0.072, 14, 10]} />
+    <group rotation={[0.4, 0, 0]}>
+      <mesh position={[0, 0.03, 0]} castShadow>
+        <boxGeometry args={[0.09, 0.045, 0.08]} />
         {lamb(skin, { kind: "skin" })}
       </mesh>
-      <mesh position={[0, -0.016, 0.052]} scale={[1.0, 0.62, 0.9]} castShadow>
-        <sphereGeometry args={[0.062, 12, 9]} />
+      <mesh position={[0, -0.015, 0.02]} castShadow>
+        <boxGeometry args={[0.11, 0.055, 0.08]} />
         {lamb(skin, { kind: "skin" })}
       </mesh>
-      <mesh position={[0.062, -0.012, 0.012]} rotation={[0.55, 0.85, 1.05]} scale={[0.62, 1.05, 0.58]} castShadow>
-        <sphereGeometry args={[0.042, 10, 8]} />
-        {lamb(skin, { kind: "skin" })}
-      </mesh>
-      <mesh position={[0, 0.05, 0.004]} rotation={[0.25, 0, 0]}>
-        <cylinderGeometry args={[0.05, 0.056, 0.05, 12]} />
+      {[-0.032, 0, 0.032].map((x) => (
+        <mesh key={x} position={[x, -0.02, 0.085]} castShadow>
+          <boxGeometry args={[0.028, 0.04, 0.062]} />
+          {lamb(skin, { kind: "skin" })}
+        </mesh>
+      ))}
+      <mesh position={[0.068, -0.008, 0.03]} rotation={[0.35, 0.45, 0.7]} castShadow>
+        <boxGeometry args={[0.028, 0.036, 0.05]} />
         {lamb(skin, { kind: "skin" })}
       </mesh>
     </group>
@@ -1705,24 +1573,28 @@ export function HandFingers({ skin }: { skin: string }) {
 }
 
 export function HeroBoot({ color }: { color: string }) {
-  // Knee boots with a folded cuff and a big rounded toe, as in the key art.
+  // A foot: shaft, cuff, block toe, and a heel that can sit on the ground.
   return (
     <group>
-      <mesh position={[0, 0.06, -0.012]} castShadow>
-        <cylinderGeometry args={[0.116, 0.104, 0.27, 16]} />
+      <mesh position={[0, 0.05, 0]} castShadow>
+        <boxGeometry args={[0.16, 0.26, 0.16]} />
         {lamb(color, { kind: "leather" })}
       </mesh>
-      <mesh position={[0, -0.048, -0.105]} rotation={[Math.PI / 2, 0, 0]} scale={[1.12, 1, 0.8]} castShadow>
-        <capsuleGeometry args={[0.105, 0.15, 6, 14]} />
-        {lamb(shade(color, -0.06), { kind: "leather" })}
+      <mesh position={[0, -0.06, -0.1]} castShadow>
+        <boxGeometry args={[0.18, 0.1, 0.28]} />
+        {lamb(shade(color, -0.08), { kind: "leather" })}
       </mesh>
-      <mesh position={[0, -0.118, -0.1]} rotation={[Math.PI / 2, 0, 0]} scale={[1.16, 1, 0.16]}>
-        <capsuleGeometry args={[0.108, 0.16, 4, 12]} />
-        {lamb(shade(color, -0.5), { kind: "leather" })}
+      <mesh position={[0, -0.1, -0.16]} castShadow>
+        <boxGeometry args={[0.16, 0.07, 0.12]} />
+        {lamb(shade(color, -0.16), { kind: "leather" })}
       </mesh>
-      <mesh position={[0, 0.185, -0.012]}>
-        <cylinderGeometry args={[0.142, 0.122, 0.075, 16, 1, true]} />
-        {lamb(shade(color, 0.1), { kind: "leather", side: THREE.DoubleSide })}
+      <mesh position={[0, -0.11, 0.02]}>
+        <boxGeometry args={[0.15, 0.05, 0.1]} />
+        {lamb(shade(color, -0.45), { kind: "leather" })}
+      </mesh>
+      <mesh position={[0, 0.17, 0]}>
+        <boxGeometry args={[0.18, 0.05, 0.18]} />
+        {lamb(shade(color, 0.12), { kind: "leather" })}
       </mesh>
     </group>
   );
