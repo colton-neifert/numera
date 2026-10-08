@@ -12,8 +12,10 @@ import {
   vWorld,
 } from "./field";
 import { sampleH } from "./lush/grid";
+import { live } from "./live";
 import { FIRE_PIT, FOUNTAIN, PADDOCK } from "./village";
-import { VolBush, VolTree } from "./trees";
+import { VolBush } from "./trees";
+import { LushForest, type TreeSpec } from "./lush/trees";
 
 import { lamb as stdLamb, type MatKind } from "./mats";
 
@@ -260,36 +262,17 @@ const PINE_SPOTS: { x: number; z: number; s: number; lean: number }[] = [
 ];
 
 function VillagePines() {
-  return (
-    <group>
-      {PINE_SPOTS.map((t, i) =>
-        i < 10 ? (
-          <VolTree key={i} x={t.x} z={t.z} s={t.s * 1.35} seed={i * 31} kind="oak" />
-        ) : i < 16 ? (
-          <VolTree key={i} x={t.x} z={t.z} s={t.s * 1.4} seed={i * 31} kind="pine" />
-        ) : (
-          <group key={i} position={[t.x, heightAt(t.x, t.z), t.z]} rotation={[0, t.lean * 4, t.lean]}>
-            <mesh position={[0, 7.2 * t.s * 0.38, 0]} castShadow>
-              <cylinderGeometry args={[0.24 * t.s, 0.42 * t.s, 7.2 * t.s * 0.78, 6]} />
-              {lamb("#4a3220")}
-            </mesh>
-            <mesh position={[0, 7.2 * t.s * 0.52, 0]} castShadow>
-              <coneGeometry args={[2.35 * t.s, 2.55 * t.s, 7]} />
-              {lamb(i % 2 ? "#5a8a3c" : "#6a9a40", { kind: "leaf" })}
-            </mesh>
-            <mesh position={[0.08 * t.s, 7.2 * t.s * 0.74, -0.05 * t.s]} castShadow>
-              <coneGeometry args={[1.75 * t.s, 2.25 * t.s, 7]} />
-              {lamb("#8aaa48", { kind: "leaf" })}
-            </mesh>
-            <mesh position={[0, 7.2 * t.s * 0.98, 0]} castShadow>
-              <coneGeometry args={[1.08 * t.s, 1.8 * t.s, 6]} />
-              {lamb("#5a8a3c", { kind: "leaf" })}
-            </mesh>
-          </group>
-        ),
-      )}
-    </group>
-  );
+  // Instanced, one draw per silhouette: pines and tall poplars on the rise west of the pond, mixed broadleaf
+  // around the outskirts. Each trunk stands on the rendered ground.
+  const spots = useMemo<TreeSpec[]>(() => {
+    const mix: TreeSpec["kind"][] = ["oak", "wide", "crooked", "tall", "oak", "short", "young", "oak", "wide", "tall"];
+    return PINE_SPOTS.filter((t) => pathU(t.x, t.z) < 0.3).map((t, i) => {
+      const kind: TreeSpec["kind"] = i < 10 ? mix[i % mix.length]! : i < 16 ? "pine" : i % 3 === 0 ? "tall" : i % 3 === 1 ? "pine" : "wide";
+      const s = kind === "pine" ? t.s * 1.4 : kind === "young" ? t.s * 1.5 : t.s * 1.3;
+      return { x: t.x, z: t.z, s, kind, y: sampleH(t.x, t.z) - 0.05, seed: i * 31 + 5 };
+    });
+  }, []);
+  return <LushForest spots={spots} castShadow={live.quality === "high"} />;
 }
 
 function VillageBushes() {

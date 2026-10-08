@@ -317,14 +317,16 @@ function bushLite(seed: number) {
   return finish(buf);
 }
 
+export type TreeKind = "oak" | "pine" | "bush" | "tall" | "short" | "wide" | "crooked" | "young";
 const geoCache = new Map<string, THREE.BufferGeometry>();
-export function treeGeo(kind: "oak" | "pine" | "bush", variant: number) {
+export function treeGeo(kind: TreeKind, variant: number) {
   const lite = live.quality !== "high";
   const k = `${lite ? "L" : ""}${kind}${variant}`;
   let g = geoCache.get(k);
   if (!g) {
-    if (lite) g = kind === "pine" ? pineLite(variant + 1) : kind === "bush" ? bushLite(variant + 1) : oakLite(variant + 1);
-    else g = kind === "pine" ? pineGeo(variant + 1) : kind === "bush" ? bushGeo(variant + 1) : oakGeo(variant + 1);
+    const seed = variant + 1;
+    if (lite) g = kind === "pine" ? pineLite(seed) : kind === "bush" ? bushLite(seed) : kind === "oak" ? oakLite(seed) : shapedLite(kind, seed);
+    else g = kind === "pine" ? pineGeo(seed) : kind === "bush" ? bushGeo(seed) : kind === "oak" ? oakGeo(seed) : shapedGeo(kind, seed);
     geoCache.set(k, g);
   }
   return g;
@@ -332,6 +334,51 @@ export function treeGeo(kind: "oak" | "pine" | "bush", variant: number) {
 export const OAK_VARIANTS = 5;
 export const PINE_VARIANTS = 4;
 export const BUSH_VARIANTS = 3;
+export const SHAPE_VARIANTS = 3;
+
+/** A tree with a chosen silhouette, still one merged mesh and still cached. */
+function shapedGeo(kind: TreeKind, seed: number) {
+  const rnd = seeded(seed * 7919 + 13);
+  const buf: Buf = { pos: [], col: [], sway: [] };
+  const lean = kind === "crooked" ? 1.1 : 0.25;
+  const h = kind === "tall" ? 4.6 : kind === "short" ? 1.6 : kind === "young" ? 1.35 : kind === "wide" ? 2.2 : 2.6 + rnd() * 0.4;
+  const base = kind === "tall" ? 0.42 : kind === "young" ? 0.2 : 0.34;
+  const { bend, bendA } = trunkInto(buf, rnd, h, base, base * 0.55, kind === "tall" ? 7 : 6);
+  const tip = new THREE.Vector3(Math.cos(bendA) * Math.sin(1) * bend, h, Math.sin(bendA) * Math.sin(1) * bend);
+  const arms = kind === "wide" ? 6 : kind === "short" ? 4 : kind === "young" ? 3 : kind === "tall" ? 6 : 5;
+  for (let i = 0; i < arms; i++) {
+    const a = (i / arms) * Math.PI * 2 + rnd() * 0.5 + (kind === "crooked" ? lean : 0);
+    const reach = kind === "wide" ? 2.4 : kind === "short" ? 1.2 : kind === "young" ? 0.9 : kind === "tall" ? 1.6 : 1.7;
+    const up = kind === "wide" ? 0.15 : kind === "short" ? 0.55 : kind === "tall" ? 0.9 : 0.45;
+    const from = tip.clone().multiplyScalar(0.72 + (i % 2) * 0.12);
+    const to = from.clone().add(new THREE.Vector3(Math.cos(a) * reach, up + rnd() * 0.6, Math.sin(a) * reach));
+    limbBetween(buf, rnd, from, to, kind === "young" ? 0.05 : 0.1, 0.045);
+    const sy = kind === "tall" ? 1.15 : kind === "wide" ? 0.62 : 0.8;
+    const r = kind === "wide" ? 1.35 : kind === "young" ? 0.55 : kind === "short" ? 0.8 : 0.95;
+    crownClump(buf, rnd, to.x, to.y, to.z, r, sy, LEAF);
+  }
+  // A crown at the tip so the top is never bare sticks.
+  crownClump(buf, rnd, tip.x, tip.y + 0.4, tip.z, kind === "wide" ? 1.5 : kind === "young" ? 0.6 : 1.1, kind === "tall" ? 1.3 : 0.85, LEAF);
+  return finish(buf);
+}
+
+function shapedLite(kind: TreeKind, seed: number) {
+  const rnd = seeded(seed * 7919 + 13);
+  const buf: Buf = { pos: [], col: [], sway: [] };
+  const h = kind === "tall" ? 3.6 : kind === "short" ? 1.4 : kind === "young" ? 1.2 : kind === "wide" ? 1.9 : 2.2;
+  trunkInto(buf, rnd, h, kind === "young" ? 0.18 : 0.3, 0.14, 6);
+  const arms = kind === "young" ? 3 : kind === "wide" ? 5 : 4;
+  for (let i = 0; i < arms; i++) {
+    const a = (i / arms) * Math.PI * 2 + (kind === "crooked" ? 0.9 : 0);
+    const reach = kind === "wide" ? 1.9 : kind === "young" ? 0.7 : 1.2;
+    const from = new THREE.Vector3(0, h * 0.7, 0);
+    const to = new THREE.Vector3(Math.cos(a) * reach, h * 0.7 + (kind === "tall" ? 1.1 : 0.4), Math.sin(a) * reach);
+    limbBetween(buf, rnd, from, to, 0.07, 0.04);
+    crownClump(buf, rnd, to.x, to.y, to.z, kind === "wide" ? 1.1 : 0.75, kind === "tall" ? 1.2 : 0.75, LEAF);
+  }
+  crownClump(buf, rnd, 0, h + 0.5, 0, kind === "young" ? 0.5 : 0.9, 0.8, LEAF);
+  return finish(buf);
+}
 
 const uniforms = {
   uTime: { value: 0 },
@@ -392,7 +439,7 @@ export function LushTreeClock() {
   return null;
 }
 
-export type TreeSpec = { x: number; z: number; s: number; kind: "oak" | "pine" | "bush"; y?: number; seed?: number };
+export type TreeSpec = { x: number; z: number; s: number; kind: TreeKind; y?: number; seed?: number };
 
 const CELL = 320;
 
@@ -402,7 +449,7 @@ export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; ca
   const meshes = useMemo(() => {
     const buckets = new Map<string, { kind: TreeSpec["kind"]; variant: number; items: TreeSpec[]; cx: number; cz: number }>();
     spots.forEach((t, i) => {
-      const nVar = t.kind === "pine" ? PINE_VARIANTS : t.kind === "bush" ? BUSH_VARIANTS : OAK_VARIANTS;
+      const nVar = t.kind === "pine" ? PINE_VARIANTS : t.kind === "bush" ? BUSH_VARIANTS : t.kind === "oak" ? OAK_VARIANTS : SHAPE_VARIANTS;
       const variant = Math.abs(Math.floor((t.seed ?? i) * 2654435761)) % nVar;
       const cx = Math.floor(t.x / CELL);
       const cz = Math.floor(t.z / CELL);
@@ -472,10 +519,10 @@ export function LushTree({
   variant = 0,
   scale = 1,
   ...rest
-}: { kind?: "oak" | "pine" | "bush"; variant?: number; scale?: number | [number, number, number] } & Omit<
+}: { kind?: TreeKind; variant?: number; scale?: number | [number, number, number] } & Omit<
   React.ComponentProps<"mesh">,
   "scale"
 >) {
-  const nVar = kind === "pine" ? PINE_VARIANTS : kind === "bush" ? BUSH_VARIANTS : OAK_VARIANTS;
+  const nVar = kind === "pine" ? PINE_VARIANTS : kind === "bush" ? BUSH_VARIANTS : kind === "oak" ? OAK_VARIANTS : SHAPE_VARIANTS;
   return <mesh geometry={treeGeo(kind, Math.abs(variant) % nVar)} material={treeMaterial()} scale={scale} castShadow receiveShadow {...rest} />;
 }

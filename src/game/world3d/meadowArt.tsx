@@ -8,7 +8,6 @@ import { live } from "./live";
 import { inVillage, PADDOCK, allFenceRuns } from "./village";
 import { FenceRun } from "./villageArt";
 import { HERO_LOOK, N64Person } from "./actors";
-import { VolTree } from "./trees";
 import { lamb as stdLamb, GroundBlob, type MatKind } from "./mats";
 import { Ridges } from "./ridges";
 import { GiantTree } from "./giantTree";
@@ -23,7 +22,7 @@ import { GreatRegions } from "./greatRegions";
 import { GrottoRoom } from "./bombRocks";
 import { LushTerrain } from "./lush/terrain";
 import { LushGrass } from "./lush/grass";
-import { LushTreeClock } from "./lush/trees";
+import { LushForest, LushTreeClock, type TreeSpec } from "./lush/trees";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { puffAt } from "./fx";
@@ -1217,7 +1216,13 @@ export function MeadowFences() {
 
 export function BroadTrees() {
   const spots = useMemo(() => {
-    const list: { x: number; z: number; s: number; kind: "pine" | "oak" }[] = [];
+    const list: TreeSpec[] = [];
+    const inHouse = (x: number, z: number) =>
+      HOUSES.some((h) => {
+        if (h.world !== "meadow") return false;
+        const { w, d } = houseSize(h);
+        return Math.abs(x - h.x) < w * 0.5 + 3.5 && Math.abs(z - h.z) < d * 0.5 + 3.5;
+      });
     const blocked = (x: number, z: number) => {
       if (Math.hypot(x - VX, z - VZ) < VR - 8) return true;
       if (Math.abs(x) < 18 && Math.abs(z - KEEP_Z) < 14) return true;
@@ -1225,9 +1230,17 @@ export function BroadTrees() {
       if (pondU(x, z) > 0.18) return true;
       return false;
     };
+    // Broadleaf spots get a silhouette of their own so the woods read as many trees, not one tree stamped.
+    const SHAPES: TreeSpec["kind"][] = ["oak", "wide", "tall", "oak", "crooked", "short", "oak", "young"];
     const push = (x: number, z: number, s: number, kind: "pine" | "oak", force = false) => {
       if (!force && blocked(x, z)) return;
-      list.push({ x, z, s, kind });
+      // Never on a road or inside a house footprint, even when forced.
+      if (pathU(x, z) > 0.3 || inHouse(x, z)) return;
+      const i = list.length;
+      const k = kind === "pine" ? (i % 5 === 2 ? "tall" : "pine") : SHAPES[(i * 7 + Math.round(Math.abs(x + z))) % SHAPES.length]!;
+      const shapeScale = k === "young" ? 1.25 : k === "short" ? 1.15 : k === "wide" ? 1.05 : k === "tall" ? 0.95 : k === "crooked" ? 1.1 : 1;
+      // The rendered ground, minus a little so the trunk flare sinks into it.
+      list.push({ x, z, s: s * shapeScale, kind: k, y: sampleH(x, z) - 0.05, seed: i * 17 + 3 });
     };
     // Tall Christmas pines on the rise west of the pond — painting.
     push(POND.x - 16, POND.z - 10, 3.35, "pine", true);
@@ -1289,13 +1302,8 @@ export function BroadTrees() {
     });
     return list;
   }, []);
-  return (
-    <group>
-      {spots.map((t, i) => (
-        <VolTree key={i} x={t.x} z={t.z} s={t.s} seed={i * 17} kind={t.kind} />
-      ))}
-    </group>
-  );
+  // One instanced draw per silhouette variant instead of a mesh per tree.
+  return <LushForest spots={spots} castShadow={live.quality === "high"} />;
 }
 
 function GableWall({ x, y, width, height, color }: { x: number; y: number; width: number; height: number; color: string }) {
@@ -1722,7 +1730,6 @@ function MeadowBlooms() {
 
 export function MeadowArt() {
   const ref = useRef<THREE.Group>(null);
-  const cheap = live.quality !== "high";
   useFrame(() => {
     if (ref.current) ref.current.visible = !live.realm || live.realm === "surface";
   });
@@ -1731,7 +1738,8 @@ export function MeadowArt() {
       <group ref={ref}>
         <LushTerrain />
         <LushTreeClock />
-        {cheap ? null : <LushGrass />}
+        {/* Patchy, governor-thinned grass on every tier; the low tier is one short layer near the hero. */}
+        <LushGrass />
         <MeadowKeep />
         <CastleMoat />
         <CastleYard />

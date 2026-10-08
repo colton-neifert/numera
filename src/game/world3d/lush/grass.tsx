@@ -31,14 +31,14 @@ type Tier = {
 };
 
 const TIERS_HIGH: Tier[] = [
-  { id: "a", tile: 14, radius: 22, density: 5, fadeIn: [-2, -1], fadeOut: [14, 22], blades: 3, width: 0.06, height: 0.3, spread: 0.13, segs: 1 },
-  { id: "b", tile: 28, radius: 64, density: 1.2, fadeIn: [12, 22], fadeOut: [46, 64], blades: 3, width: 0.16, height: 0.36, spread: 0.32, segs: 1 },
+  { id: "a", tile: 14, radius: 22, density: 3.6, fadeIn: [-2, -1], fadeOut: [14, 22], blades: 3, width: 0.06, height: 0.3, spread: 0.13, segs: 1 },
+  { id: "b", tile: 28, radius: 64, density: 0.8, fadeIn: [12, 22], fadeOut: [46, 64], blades: 3, width: 0.16, height: 0.36, spread: 0.32, segs: 1 },
   { id: "f", tile: 28, radius: 48, density: 0.035, fadeIn: [-2, -1], fadeOut: [34, 48], blades: 1, width: 0.12, height: 0.34, spread: 0, segs: 1, flower: true },
 ];
 
 /** Software / iPad path: one short layer, close to the player, so the meadow is still green. */
 const TIERS_LOW: Tier[] = [
-  { id: "a", tile: 16, radius: 32, density: 3.2, fadeIn: [-2, -1], fadeOut: [22, 32], blades: 2, width: 0.07, height: 0.26, spread: 0.14, segs: 1 },
+  { id: "a", tile: 16, radius: 30, density: 2.2, fadeIn: [-2, -1], fadeOut: [22, 32], blades: 2, width: 0.07, height: 0.26, spread: 0.14, segs: 1 },
 ];
 
 /** A clump of tapered, forward-curving blades. uv.y = height along the blade. */
@@ -271,10 +271,15 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     const r2 = rnd();
     const r3 = rnd();
     let m = sampleGrass(x, z);
+    // Grass grows in patches with bare turf between them, so the terrain shape still reads.
+    const clump = vnoise(x * 0.085 + 3.1, z * 0.085 - 7.3);
+    const inPatch = Math.max(0, Math.min(1, (clump - 0.42) / 0.2));
     if (t.flower) {
-      // Flowers gather in drifts.
+      // Flowers gather in drifts, at the edges of the grass patches.
       const drift = vnoise(x * 0.045 + 40, z * 0.045 - 12);
-      m *= Math.max(0, (drift - 0.48) * 3.2);
+      m *= Math.max(0, (drift - 0.48) * 3.2) * (0.3 + inPatch * 0.7);
+    } else {
+      m *= 0.06 + inPatch * 0.94;
     }
     if (r1 >= m) continue;
     const y = sampleH(x, z);
@@ -283,7 +288,8 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     off[n * 3 + 2] = z;
     const patch = vnoise(x * 0.35 + 9, z * 0.35 + 3);
     par[n * 4] = r2 * Math.PI * 2;
-    par[n * 4 + 1] = (t.flower ? 0.3 + r3 * 0.22 : 0.62 + patch * 0.55 + r3 * 0.45) * (0.55 + Math.min(1, m) * 0.45);
+    // Short at a patch's rim, tall in its heart.
+    par[n * 4 + 1] = (t.flower ? 0.3 + r3 * 0.22 : (0.5 + patch * 0.45 + r3 * 0.35) * (0.6 + inPatch * 0.7)) * (0.55 + Math.min(1, m) * 0.45);
     par[n * 4 + 2] = patch;
     par[n * 4 + 3] = rnd();
     turfColor(groundShade(x, z), _col);
