@@ -23,6 +23,7 @@ export function waterMaterial() {
     fog: true,
     uniforms: { ...THREE.UniformsLib.fog, ...shared },
     vertexShader: /* glsl */ `
+      uniform float uTime;
       varying vec3 vW;
       varying float vEdge;
       attribute float aEdge;
