@@ -30,6 +30,12 @@ import { Boulder } from "./n64";
 
 /** Keep collision — visual towers stay inside this AABB. Do not move. */
 export const KEEP_COL = { cx: 0, cz: KEEP_Z, hx: 12.4, hz: 9.2 };
+/** Side wings only. The drawbridge lane (|x| < ~2.2) stays open through the gatehouse. */
+export const JAIL_WINGS = [
+  { cx: -5.2, cz: JAIL_Z, hx: 2.7, hz: 7.15 },
+  { cx: 5.2, cz: JAIL_Z, hx: 2.7, hz: 7.15 },
+];
+/** @deprecated full block — the gate passage replaced it. Kept so old imports don't crash. */
 export const JAIL_COL = { cx: 0, cz: JAIL_Z, hx: 9.2, hz: 8.2 };
 
 /** The spring fountain is not placed in the meadow (MeadowFountain is unused), so nothing to push against. */
@@ -58,11 +64,13 @@ export function collideKeep(nx: number, nz: number): { x: number; z: number } | 
     z = k.z;
     hit = true;
   }
-  const j = pushAabb(x, z, JAIL_COL.cx, JAIL_COL.cz, JAIL_COL.hx, JAIL_COL.hz, 0.25);
-  if (j) {
-    x = j.x;
-    z = j.z;
-    hit = true;
+  for (const w of JAIL_WINGS) {
+    const j = pushAabb(x, z, w.cx, w.cz, w.hx, w.hz, 0.25);
+    if (j) {
+      x = j.x;
+      z = j.z;
+      hit = true;
+    }
   }
   return hit ? { x, z } : null;
 }
@@ -330,80 +338,94 @@ export function MeadowKeep() {
   );
 }
 
+function GateMouth({ z }: { z: number }) {
+  const stones = 5;
+  return (
+    <group>
+      {[-1, 1].map((s) => (
+        <mesh key={`jamb${s}`} position={[s * 2.42, 1.9, z]} castShadow>
+          <boxGeometry args={[0.72, 3.8, 0.9]} />
+          {lamb("#b7a78e", { kind: "stone", flat: true })}
+        </mesh>
+      ))}
+      {Array.from({ length: stones }, (_, i) => {
+        const a = Math.PI * (1 - i / (stones - 1));
+        const rad = 2.05;
+        const x = Math.cos(a) * rad;
+        const y = 3.62 + Math.sin(a) * rad * 0.38;
+        return (
+          <mesh key={i} position={[x, y, z]} rotation={[0, 0, a - Math.PI / 2]} castShadow>
+            <boxGeometry args={[1.05, 0.48, 0.95]} />
+            {lamb(i === 2 ? "#d4c6a6" : "#b7a78e", { kind: "stone", flat: true })}
+          </mesh>
+        );
+      })}
+      {[-1, 1].map((s) => (
+        <mesh key={`leaf${s}`} position={[s * 2.05, 1.4, z]} rotation={[0, Math.PI / 2, 0]} castShadow>
+          <boxGeometry args={[1.35, 2.55, 0.12]} />
+          {lamb("#6e5038", { kind: "wood", flat: true })}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function MeadowJail() {
   const y = heightAt(0, JAIL_Z);
+  const wing = (side: number) => {
+    const x = side * 5.25;
+    return (
+      <group key={side}>
+        <mesh position={[x, -0.85, 0]} receiveShadow>
+          <boxGeometry args={[5.3, 2.1, 14.2]} />
+          {lamb("#8a8478", { kind: "stone" })}
+        </mesh>
+        <mesh position={[x, 2.25, 0]} castShadow receiveShadow>
+          <boxGeometry args={[4.7, 4.5, 11.4]} />
+          {lamb("#d4c8b4")}
+        </mesh>
+        <mesh position={[x, 4.62, 0]}>
+          <boxGeometry args={[5.05, 0.28, 12.0]} />
+          {lamb("#c4b49a")}
+        </mesh>
+        {[-4.6, 0, 4.6].map((z) => (
+          <Merlon key={`${side}${z}`} x={x} z={z} y={4.9} />
+        ))}
+        <Win x={x + side * 0.2} y={2.5} z={side > 0 ? 5.85 : -5.85} w={0.55} h={0.7} />
+      </group>
+    );
+  };
   return (
     <group position={[0, y, JAIL_Z]}>
-      <mesh position={[0, -1.05, 0]} receiveShadow>
-        <boxGeometry args={[16.2, 2.5, 14.0]} />
-        {lamb("#8a8478", { kind: "stone" })}
-      </mesh>
-      <mesh position={[0, 0.16, 0]} receiveShadow>
-        <boxGeometry args={[15.2, 0.38, 13.0]} />
-        {lamb("#9a9488", { kind: "stone" })}
-      </mesh>
-      <mesh position={[0, 2.35, 0]} castShadow receiveShadow>
-        <boxGeometry args={[14.2, 4.7, 12.0]} />
-        {lamb("#d4c8b4")}
-      </mesh>
-      <mesh position={[0, 4.82, 0]}>
-        <boxGeometry args={[14.9, 0.32, 12.6]} />
-        {lamb("#c4b49a")}
-      </mesh>
-      {[-6.2, 0, 6.2].flatMap((x) =>
-        [-5.6, 5.6].map((z) => <Merlon key={`j${x}${z}`} x={x} z={z} y={5.12} />),
-      )}
+      {wing(-1)}
+      {wing(1)}
       <Tower x={-6.2} z={-5.0} h={9.2} r={1.48} roof={3.0} warm />
       <Tower x={6.2} z={-5.0} h={9.2} r={1.48} roof={3.0} warm />
       <Tower x={-6.0} z={5.0} h={7.6} r={1.32} roof={2.6} warm />
       <Tower x={6.0} z={5.0} h={7.6} r={1.32} roof={2.6} warm />
-      <mesh position={[0, 2.35, 6.15]} castShadow>
-        <boxGeometry args={[4.6, 3.9, 0.32]} />
-        {lamb("#c0b094")}
-      </mesh>
-      <mesh position={[0, 1.7, 6.34]}>
-        <boxGeometry args={[2.25, 2.7, 0.16]} />
-        {lamb("#2a2018")}
-      </mesh>
-      <mesh position={[0, 3.05, 6.36]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[1.12, 1.12, 0.14, 10, 1, true, 0, Math.PI]} />
-        {lamb("#2a2018")}
-      </mesh>
-      {[-3.4, 3.4].map((x) => (
-        <Win key={x} x={x} y={2.7} z={6.08} w={0.55} h={0.7} />
-      ))}
-      {[-4.8, 4.8].map((x) => (
-        <Win key={`b${x}`} x={x} y={2.55} z={-6.08} />
-      ))}
-      {/* Gatehouse face where the drawbridge lands: stone arch, dark passage, iron portcullis. */}
-      <mesh position={[0, 2.3, -6.12]} castShadow>
-        <boxGeometry args={[4.4, 4.6, 0.36]} />
-        {lamb("#b8a888", { flat: true })}
-      </mesh>
-      <mesh position={[0, 1.55, -6.32]}>
-        <boxGeometry args={[2.8, 3.1, 0.1]} />
-        {lamb("#1e1812")}
-      </mesh>
-      <mesh position={[0, 3.1, -6.32]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[1.4, 1.4, 0.1, 8, 1, false, -Math.PI / 2, Math.PI]} />
-        {lamb("#1e1812")}
-      </mesh>
-      {[-1.05, -0.35, 0.35, 1.05].map((bx) => (
-        <mesh key={`pc${bx}`} position={[bx, 1.9, -6.4]}>
-          <boxGeometry args={[0.1, 3.4, 0.1]} />
-          {lamb("#3a342c")}
+      {/* Through-arch: the drawbridge lands here and the courtyard is the other side. No portcullis spikes. */}
+      <GateMouth z={-6.35} />
+      <GateMouth z={6.35} />
+      {[0.2, 0.45, 0.7].map((t) => (
+        <mesh key={`beam${t}`} position={[0, 3.85, -5.2 + t * 10.4]} castShadow>
+          <boxGeometry args={[4.3, 0.22, 0.28]} />
+          {lamb("#5c4030", { kind: "wood", flat: true })}
         </mesh>
       ))}
-      {[0.7, 1.6, 2.5].map((by) => (
-        <mesh key={`pr${by}`} position={[0, by, -6.42]}>
-          <boxGeometry args={[2.7, 0.1, 0.1]} />
-          {lamb("#3a342c")}
+      {[-1.2, 0, 1.2].map((x) =>
+        [-2, 0, 2].map((z) => (
+          <mesh key={`fl${x}${z}`} position={[x, 0.05, z]} receiveShadow>
+            <boxGeometry args={[0.85, 0.08, 0.7]} />
+            {lamb("#9a9080", { kind: "stone", flat: true })}
+          </mesh>
+        )),
+      )}
+      {[7.4, 9.1, 10.8].map((z, i) => (
+        <mesh key={`yard${z}`} position={[0, 0.05, z]} receiveShadow>
+          <boxGeometry args={[3.2 - i * 0.25, 0.08, 1.15]} />
+          {lamb("#b8a888", { kind: "stone", flat: true })}
         </mesh>
       ))}
-      <mesh position={[0, 4.95, -6.2]} castShadow>
-        <boxGeometry args={[5, 0.5, 0.6]} />
-        {lamb("#a89880", { flat: true })}
-      </mesh>
     </group>
   );
 }
@@ -646,15 +668,16 @@ export function MeadowSheep() {
   const flock = useMemo(() => {
     const cx = PADDOCK.x;
     const cz = PADDOCK.z;
+    // Ring the rails so the horse in the middle of the pen is not buried in wool.
     return [
-      { x: cx + 2.6, z: cz - 2.4, s: 1 },
-      { x: cx - 3.2, z: cz + 1.6, s: 2 },
-      { x: cx + 0.8, z: cz + 3.4, s: 3 },
-      { x: cx + 3.8, z: cz + 0.6, s: 4 },
-      { x: cx - 3.6, z: cz - 2.2, s: 5 },
-      { x: cx - 1.2, z: cz - 3.6, s: 6 },
-      { x: cx + 3.2, z: cz - 3.8, s: 8 },
-      { x: cx - 2.4, z: cz + 3.6, s: 12 },
+      { x: cx + 4.4, z: cz - 3.6, s: 1 },
+      { x: cx - 4.6, z: cz + 2.4, s: 2 },
+      { x: cx + 1.6, z: cz + 4.4, s: 3 },
+      { x: cx + 4.8, z: cz + 1.2, s: 4 },
+      { x: cx - 4.8, z: cz - 3.2, s: 5 },
+      { x: cx - 1.8, z: cz - 4.6, s: 6 },
+      { x: cx + 4.2, z: cz - 1.2, s: 8 },
+      { x: cx - 3.4, z: cz + 4.5, s: 12 },
     ];
   }, []);
   return (
@@ -1262,10 +1285,7 @@ export function MeadowStones() {
 
 export function MeadowPaths() {
   const paths: { from: [number, number]; to: [number, number]; n: number }[] = [
-    { from: [VX + 4, VZ + 16], to: [VX, VZ - 8], n: 14 },
-    { from: [VX, VZ + 8], to: [VX - 18, VZ - 4], n: 10 },
-    { from: [VX, VZ + 8], to: [VX + 18, VZ - 2], n: 10 },
-    { from: [VX - 4, VZ - 8], to: [POND.x + 6, POND.z + 5], n: 8 },
+    { from: [VX, VZ + 28], to: [VX, VZ - 20], n: 14 },
   ];
   return (
     <group>
