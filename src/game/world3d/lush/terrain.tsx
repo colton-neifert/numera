@@ -296,7 +296,8 @@ export function LushTerrain() {
     const g = group.current;
     if (!g) return;
     const cheap = live.quality !== "high";
-    const ringOf = (lod: Lod) => (cheap ? (lod.id === "n" ? 1 : lod.id === "f" ? 0 : 0) : lod.ring);
+    // Cheap (iPad): 3x3 near chunks plus a 3x3 coarse far ring, so the valley never ends in a void at ~100 m.
+    const ringOf = (lod: Lod) => (cheap ? (lod.id === "n" ? 1 : lod.id === "f" ? 1 : 0) : lod.ring);
     const t0 = performance.now();
     // Is the ring that must cover a coarser ring's hole fully there?
     const ringHas = (lod: Lod, r: number) => {
