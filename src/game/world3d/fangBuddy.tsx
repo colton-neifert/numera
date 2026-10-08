@@ -28,7 +28,7 @@ function fluff(c: string) {
   return lamb(c, { kind: "wool" });
 }
 
-/** Soft wolf — rounded tufts, long muzzle, no spikes. Local −Z is the snout. */
+/** Soft wolf companion — clear snout, ears, paws and a marked collar. Local −Z is the snout. */
 function WolfMesh({ phase, sit, lookY }: { phase: number; sit: number; lookY: number }) {
   const sway = Math.sin(phase);
   const trot = 1 - sit;
@@ -37,101 +37,128 @@ function WolfMesh({ phase, sit, lookY }: { phase: number; sit: number; lookY: nu
   const fr = -fl;
   const bl = -fl * 0.92;
   const br = fl * 0.92;
+  const pant = Math.sin(phase * 0.85) * 0.04 * (1 - sit * 0.5);
   return (
     <group position={[0, sit * -0.18, 0]} rotation={[sit * 0.22, 0, 0]}>
-      <mesh position={[0, 0.52 + hip, 0.06]} rotation={[0.08, 0, 0]} castShadow>
-        <capsuleGeometry args={[0.2, 0.48, 5, 10]} />
+      <mesh position={[0, 0.52 + hip, 0.04]} rotation={[0.1, 0, 0]} castShadow>
+        <capsuleGeometry args={[0.2, 0.52, 5, 10]} />
         {fluff(FUR)}
       </mesh>
-      <mesh position={[0, 0.56 + hip, -0.16]} scale={[1.15, 0.95, 1.05]} castShadow>
-        <sphereGeometry args={[0.24, 10, 8]} />
+      <mesh position={[0, 0.58 + hip, -0.14]} scale={[1.2, 1.0, 1.1]} castShadow>
+        <sphereGeometry args={[0.22, 10, 8]} />
         {fluff(FUR)}
       </mesh>
-      <mesh position={[0, 0.5 + hip, -0.18]} scale={[0.85, 0.7, 0.7]} castShadow>
-        <sphereGeometry args={[0.2, 8, 7]} />
+      <mesh position={[0, 0.48 + hip, -0.2]} scale={[0.7, 0.85, 0.55]} castShadow>
+        <sphereGeometry args={[0.18, 8, 7]} />
         {fluff(LIGHT)}
       </mesh>
-      <mesh position={[0, 0.5 + hip, 0.28]} scale={[0.9, 0.85, 1]} castShadow>
-        <sphereGeometry args={[0.18, 8, 7]} />
+      <mesh position={[0, 0.5 + hip, 0.3]} scale={[0.95, 0.9, 1.05]} castShadow>
+        <sphereGeometry args={[0.17, 8, 7]} />
         {fluff(SHADE)}
       </mesh>
       {[
-        [0.16, 0.62, -0.02, 0.11],
-        [-0.16, 0.62, -0.02, 0.11],
-        [0.14, 0.58, 0.18, 0.1],
-        [-0.14, 0.58, 0.18, 0.1],
-        [0, 0.7, 0.04, 0.12],
-        [0.1, 0.48, -0.28, 0.09],
-        [-0.1, 0.48, -0.28, 0.09],
+        [0.17, 0.64, -0.02, 0.1],
+        [-0.17, 0.64, -0.02, 0.1],
+        [0.15, 0.58, 0.2, 0.095],
+        [-0.15, 0.58, 0.2, 0.095],
+        [0, 0.72, 0.02, 0.11],
       ].map((p, i) => (
-        <mesh key={i} position={[p[0], p[1] + hip, p[2]]} scale={[1.15, 0.7, 1]} castShadow>
+        <mesh key={i} position={[p[0], p[1] + hip, p[2]]} scale={[1.1, 0.72, 1]} castShadow>
           <sphereGeometry args={[p[3], 7, 6]} />
           {fluff(i % 2 ? SHADE : FUR)}
         </mesh>
       ))}
-      <group position={[0, 0.78 + hip * 0.4, -0.32]} rotation={[0.12 + lookY, 0, 0]}>
-        <mesh position={[0, 0.02, 0.02]} castShadow>
-          <sphereGeometry args={[0.155, 10, 8]} />
+      <mesh position={[0, 0.7 + hip * 0.35, -0.22]} rotation={[0.2, 0, 0]} castShadow>
+        <torusGeometry args={[0.16, 0.028, 6, 14]} />
+        {lamb("#5a3a22", { kind: "leather" })}
+      </mesh>
+      <mesh position={[0.02, 0.62 + hip * 0.35, -0.34]} castShadow>
+        <boxGeometry args={[0.06, 0.07, 0.02]} />
+        {lamb("#c9a227", { kind: "metal" })}
+      </mesh>
+      <group position={[0, 0.8 + hip * 0.4, -0.34]} rotation={[0.1 + lookY, 0, 0]}>
+        <mesh position={[0, 0.02, 0.04]} castShadow>
+          <sphereGeometry args={[0.15, 10, 8]} />
           {fluff(FUR)}
         </mesh>
-        <mesh position={[0, -0.02, -0.16]} rotation={[0.18, 0, 0]} castShadow>
-          <capsuleGeometry args={[0.07, 0.22, 4, 8]} />
+        <mesh position={[0, 0.1, -0.04]} scale={[1.15, 0.45, 0.7]} castShadow>
+          <sphereGeometry args={[0.1, 7, 5]} />
+          {fluff(SHADE)}
+        </mesh>
+        <mesh position={[0, -0.02, -0.18]} rotation={[0.2, 0, 0]} castShadow>
+          <capsuleGeometry args={[0.065, 0.2, 4, 8]} />
           {fluff(LIGHT)}
         </mesh>
-        <mesh position={[0, -0.01, -0.3]} scale={[0.9, 0.7, 1]} castShadow>
-          <sphereGeometry args={[0.055, 7, 6]} />
+        <mesh position={[0, -0.015, -0.32]} scale={[0.95, 0.72, 1]} castShadow>
+          <sphereGeometry args={[0.052, 7, 6]} />
           {fluff(LIGHT)}
         </mesh>
-        <mesh position={[0, -0.01, -0.36]} castShadow>
-          <sphereGeometry args={[0.028, 6, 5]} />
+        <mesh position={[0, 0.0, -0.38]} castShadow>
+          <sphereGeometry args={[0.03, 6, 5]} />
           {lamb(NOSE)}
         </mesh>
+        <mesh position={[0, -0.045 + pant, -0.26]} rotation={[0.15, 0, 0]} scale={[0.9, 0.35, 1]} castShadow>
+          <capsuleGeometry args={[0.045, 0.12, 3, 6]} />
+          {fluff("#3a2a24")}
+        </mesh>
+        <mesh position={[0, -0.02, -0.3]} scale={[0.7, 0.15, 0.5]}>
+          <boxGeometry args={[0.12, 0.02, 0.08]} />
+          {lamb("#1a100c")}
+        </mesh>
         {[-1, 1].map((s) => (
-          <group key={s} name={s < 0 ? "fang-ear-l" : "fang-ear-r"} position={[s * 0.1, 0.16, 0.02]} rotation={[0.15, s * 0.12, s * 0.28]}>
+          <mesh key={`chk${s}`} position={[s * 0.12, -0.02, -0.02]} scale={[0.7, 0.85, 0.9]} castShadow>
+            <sphereGeometry args={[0.07, 6, 5]} />
+            {fluff(LIGHT)}
+          </mesh>
+        ))}
+        {[-1, 1].map((s) => (
+          <group key={s} name={s < 0 ? "fang-ear-l" : "fang-ear-r"} position={[s * 0.1, 0.14, 0.04]} rotation={[0.2, s * 0.15, s * 0.35]}>
             <mesh castShadow>
-              <sphereGeometry args={[0.055, 7, 6]} />
+              <coneGeometry args={[0.055, 0.16, 5]} />
               {fluff(FUR)}
             </mesh>
-            <mesh position={[0, 0.05, -0.01]} scale={[0.7, 1.15, 0.45]} castShadow>
-              <sphereGeometry args={[0.045, 6, 5]} />
-              {fluff(SHADE)}
+            <mesh position={[0, 0.02, -0.01]} scale={[0.55, 0.75, 0.35]}>
+              <coneGeometry args={[0.05, 0.12, 5]} />
+              {lamb("#e8a898")}
             </mesh>
           </group>
         ))}
         {[-1, 1].map((s) => (
-          <group key={`e${s}`} position={[s * 0.07, 0.04, -0.12]}>
+          <group key={`e${s}`} position={[s * 0.07, 0.05, -0.12]}>
             <mesh>
-              <sphereGeometry args={[0.032, 7, 6]} />
+              <sphereGeometry args={[0.034, 7, 6]} />
               {lamb("#f4eee4")}
             </mesh>
-            <mesh position={[0, 0, -0.012]}>
-              <sphereGeometry args={[0.018, 6, 5]} />
-              {lamb(EYE, { emissive: EYE, emit: 0.18 })}
+            <mesh position={[0, 0, -0.014]}>
+              <sphereGeometry args={[0.02, 6, 5]} />
+              {lamb(EYE, { emissive: EYE, emit: 0.22 })}
             </mesh>
-            <mesh position={[0, 0, -0.022]}>
-              <sphereGeometry args={[0.008, 5, 4]} />
+            <mesh position={[0, 0, -0.024]}>
+              <sphereGeometry args={[0.009, 5, 4]} />
               {lamb(NOSE)}
             </mesh>
           </group>
         ))}
-        <mesh position={[0.05, -0.04, -0.22]} rotation={[0.4, 0.2, 0]} scale={[0.7, 0.35, 0.5]}>
-          <sphereGeometry args={[0.04, 6, 5]} />
-          {fluff("#3a2a24")}
-        </mesh>
+        {[-1, 1].map((s) => (
+          <mesh key={`w${s}`} position={[s * 0.06, -0.02, -0.28]} rotation={[0.2, s * 0.5, s * 0.3]} scale={[0.15, 0.15, 1]}>
+            <boxGeometry args={[0.02, 0.02, 0.1]} />
+            {lamb("#2a2018")}
+          </mesh>
+        ))}
       </group>
       <Leg x={-0.14} z={-0.18} lift={fl} sit={sit} hip={hip} />
       <Leg x={0.14} z={-0.18} lift={fr} sit={sit} hip={hip} />
       <Leg x={-0.13} z={0.22} lift={bl} sit={sit} hip={hip} hind />
       <Leg x={0.13} z={0.22} lift={br} sit={sit} hip={hip} hind />
-      <group position={[0, 0.58 + hip, 0.38]} rotation={[0.85 - sit * 0.35, 0, sway * 0.22]}>
+      <group position={[0, 0.58 + hip, 0.4]} rotation={[0.9 - sit * 0.35, 0, sway * 0.28]}>
         {[0, 1, 2, 3, 4].map((i) => (
-          <mesh key={i} position={[0, -0.02, -0.08 - i * 0.09]} scale={[1.15 - i * 0.12, 0.72, 1.05]} castShadow>
-            <sphereGeometry args={[0.09 - i * 0.01, 7, 6]} />
+          <mesh key={i} position={[0, -0.02, -0.08 - i * 0.09]} scale={[1.2 - i * 0.12, 0.75, 1.1]} castShadow>
+            <sphereGeometry args={[0.095 - i * 0.01, 7, 6]} />
             {fluff(i % 2 ? SHADE : FUR)}
           </mesh>
         ))}
-        <mesh position={[0, 0.02, -0.06]} scale={[1.3, 0.55, 1.1]} castShadow>
-          <sphereGeometry args={[0.08, 7, 6]} />
+        <mesh position={[0, 0.03, -0.05]} scale={[1.35, 0.55, 1.15]} castShadow>
+          <sphereGeometry args={[0.085, 7, 6]} />
           {fluff(DARK)}
         </mesh>
       </group>
@@ -144,17 +171,27 @@ function Leg({ x, z, lift, sit, hip, hind }: { x: number; z: number; lift: numbe
   return (
     <group position={[x, y, z]} rotation={[lift * 0.55 + sit * (hind ? 0.9 : 0.35), 0, x > 0 ? 0.08 : -0.08]}>
       <mesh position={[0, -0.14, 0]} castShadow>
-        <capsuleGeometry args={[0.045, hind ? 0.22 : 0.2, 3, 6]} />
+        <capsuleGeometry args={[0.048, hind ? 0.22 : 0.2, 3, 6]} />
         {fluff(SHADE)}
       </mesh>
       <mesh position={[0, -0.3, 0.01]} rotation={[0.15, 0, 0]} castShadow>
-        <capsuleGeometry args={[0.038, 0.14, 3, 6]} />
+        <capsuleGeometry args={[0.04, 0.14, 3, 6]} />
         {fluff(DARK)}
       </mesh>
-      <mesh position={[0, -0.4, 0.04]} scale={[1.15, 0.55, 1.35]} castShadow>
+      <mesh position={[0, -0.4, 0.05]} scale={[1.25, 0.5, 1.45]} castShadow>
         <sphereGeometry args={[0.055, 6, 5]} />
         {lamb(NOSE)}
       </mesh>
+      <mesh position={[0, -0.395, 0.02]} scale={[0.7, 0.35, 0.7]}>
+        <sphereGeometry args={[0.04, 5, 4]} />
+        {lamb("#e8a898")}
+      </mesh>
+      {[-0.035, 0, 0.035].map((cx, i) => (
+        <mesh key={i} position={[cx, -0.42, 0.1]} rotation={[0.6, 0, 0]} castShadow>
+          <coneGeometry args={[0.012, 0.045, 4]} />
+          {lamb("#d8d0c4")}
+        </mesh>
+      ))}
     </group>
   );
 }

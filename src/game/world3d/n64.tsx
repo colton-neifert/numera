@@ -32,9 +32,10 @@ export function fangArm(kind: string, seed: number, guard = false): FangArm {
 
 function coatOf(kind: string, world?: string) {
   const snow = world === "grave" || world === "spire";
-  const scaled = !snow;
+  const meadow = !world || world === "meadow" || world === "grove" || world === "ridge" || world === "field";
   if (kind === "nag" || kind === "leftover" || kind === "remainder") {
-    return { fur: "#245a28", belly: "#e8d48a", dark: "#102010", shade: "#1a3a1c", snout: "#3a7a38", paw: "#1e4a22", eye: "#ffe080", scaled: true };
+    // Meadow raiders: green-brown monitor flanks, readable against grass.
+    return { fur: "#3a6a34", belly: "#d8c890", dark: "#1a3018", shade: "#4a5430", snout: "#5a7a40", paw: "#2a4020", eye: "#ffe080", scaled: true };
   }
   if (kind === "umbral") {
     return { fur: "#7a746c", belly: "#d8d0c4", dark: "#2c2824", shade: "#4e4840", snout: "#c4bbb2", paw: "#2a2622", eye: "#ff5a38", scaled: false };
@@ -54,7 +55,14 @@ function coatOf(kind: string, world?: string) {
   if (kind === "glyphite") {
     return { fur: "#6a6858", belly: "#c8b898", dark: "#2a2820", shade: "#4a4838", snout: "#8a8068", paw: "#3a3828", eye: "#e8d080", scaled: true };
   }
-  // Meadow raider: a gray wolf. Four legs, a snout, no spikes.
+  if (kind === "grayfang" || kind === "plusling") {
+    // Soft wolf silhouette for fang-kin, not a scaled blob.
+    return { fur: "#6e6a64", belly: "#e6dcc8", dark: "#2a2826", shade: "#4a4642", snout: "#b4a898", paw: "#322e2a", eye: "#e8c060", scaled: false };
+  }
+  // Default meadow / overworld: green-brown lizardfolk.
+  if (meadow) {
+    return { fur: "#4a6a38", belly: "#dccaa0", dark: "#243820", shade: "#5a6a40", snout: "#6a8050", paw: "#2e3c22", eye: "#e8d070", scaled: true };
+  }
   return { fur: "#6e6a64", belly: "#e6dcc8", dark: "#2a2826", shade: "#4a4642", snout: "#b4a898", paw: "#322e2a", eye: "#e8c060", scaled: false };
 }
 
