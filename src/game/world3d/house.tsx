@@ -1396,22 +1396,27 @@ function StoryRoof({ w, d, color = "#b4583a", map }) {
 	const half = d * .5 + .62;
 	const rise = Math.tan(pitch) * half * .72;
 	const slope = half / Math.cos(pitch) * .8;
-	const rows = 4;
+	const rows = 5;
 	const tiles = [];
-	const shingle = map || shingleMap();
+	// Chunky tile courses over flat-shaded slabs read as hand-made; the old fine shingle texture read as photo brick.
+	const shingle = map || null;
+	// Tile courses sit on the slab surface (centre + along-slope + a lift along the slab normal).
+	const yc = y0 + rise * .48;
+	const zc = half * .38;
+	const sp = Math.sin(pitch), cp = Math.cos(pitch);
 	for (let i = 0; i < rows; i++) {
-		const t = (i + .5) / rows;
-		const y = y0 + rise * t;
-		const z = half * .55 * (1 - t);
+		const u = (i / (rows - 1) - .5) * slope * .84;
+		const y = yc - u * sp + .17 * cp;
+		const z = zc + u * cp + .17 * sp;
 		tiles.push(_jsxs("mesh", {
 			position: [0, y, z],
 			rotation: [pitch, 0, 0],
-			children: [_jsx("boxGeometry", { args: [w + .92, .07, .2] }), _jsx("meshStandardMaterial", { color: roofTone(color, -.22), flatShading: true })]
+			children: [_jsx("boxGeometry", { args: [w + 1.05, .1, .34] }), _jsx("meshStandardMaterial", { color: roofTone(color, i % 2 ? -.06 : -.16), flatShading: true })]
 		}, `n${i}`));
 		tiles.push(_jsxs("mesh", {
 			position: [0, y, -z],
 			rotation: [-pitch, 0, 0],
-			children: [_jsx("boxGeometry", { args: [w + .92, .07, .2] }), _jsx("meshStandardMaterial", { color: roofTone(color, -.3), flatShading: true })]
+			children: [_jsx("boxGeometry", { args: [w + 1.05, .1, .34] }), _jsx("meshStandardMaterial", { color: roofTone(color, i % 2 ? -.18 : -.26), flatShading: true })]
 		}, `s${i}`));
 	}
 	const gable = (() => {
@@ -1444,13 +1449,13 @@ function StoryRoof({ w, d, color = "#b4583a", map }) {
 			position: [0, y0 + rise * .48, half * .38],
 			rotation: [pitch, 0, 0],
 			castShadow: true,
-			children: [_jsx("boxGeometry", { args: [w + 1.15, .26, slope] }), _jsx("meshStandardMaterial", { color, map: shingle })]
+			children: [_jsx("boxGeometry", { args: [w + 1.15, .26, slope] }), _jsx("meshStandardMaterial", { color, map: shingle, flatShading: true })]
 		}),
 		_jsxs("mesh", {
 			position: [0, y0 + rise * .48, -half * .38],
 			rotation: [-pitch, 0, 0],
 			castShadow: true,
-			children: [_jsx("boxGeometry", { args: [w + 1.15, .26, slope] }), _jsx("meshStandardMaterial", { color: roofTone(color, -.14), map: shingle })]
+			children: [_jsx("boxGeometry", { args: [w + 1.15, .26, slope] }), _jsx("meshStandardMaterial", { color: roofTone(color, -.14), map: shingle, flatShading: true })]
 		}),
 		_jsxs("mesh", {
 			position: [0, y0 + rise, 0],
@@ -1502,7 +1507,7 @@ function CottageTrim({ w, d }) {
 			position: [0, 2.85, d * .5 + .42],
 			rotation: [.55, 0, 0],
 			castShadow: true,
-			children: [_jsx("boxGeometry", { args: [2.15, .1, 1.05] }), _jsx("meshStandardMaterial", { color: "#322c28", map: shingleMap() })]
+			children: [_jsx("boxGeometry", { args: [2.15, .14, 1.05] }), _jsx("meshStandardMaterial", { color: "#6a4632", flatShading: true })]
 		}),
 		stones
 	] });
@@ -1685,13 +1690,13 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 				w: W,
 				d: D,
 				color: roofCol,
-				map: shingleMap()
+				map: null
 			}),
 			id === "eatery" || id === "inn" || id === "ash" ? _jsx(StoryRoof, {
 				w: W * .55,
 				d: D * .55,
 				color: roofTone(roofCol, -.08),
-				map: shingleMap()
+				map: null
 			}) : null,
 			_jsx(CottageTrim, { w: W, d: D }),
 			_jsx(RoleDress, { id, w: W, d: D }),

@@ -13,6 +13,8 @@ import { N64Sign, N64Well, Flame } from "./actors";
 import { quietKept } from "./quietFlag";
 import { TownSigns } from "./signs";
 import { lamb as stdLamb, type MatKind } from "./mats";
+import { sampleH } from "./lush/grid";
+import { LushForest, type TreeSpec } from "./lush/trees";
 
 export const VX = FIELD_VX;
 export const VZ = FIELD_VZ;
@@ -581,30 +583,21 @@ function WoodArch() {
   );
 }
 
+/** The village edge: chunky faceted bushes and the odd young tree, not a ring of tiny cones. */
 function ForestSkirt() {
-  const spots = useMemo(() => {
-    const out: { x: number; z: number; s: number }[] = [];
+  const spots = useMemo<TreeSpec[]>(() => {
+    const out: TreeSpec[] = [];
     for (let i = 0; i < 16; i++) {
       const a = Math.PI * 0.45 + (i / 16) * Math.PI;
       const dist = VR + 6 + (i % 3) * 2.4;
-      out.push({
-        x: VX + Math.sin(a) * dist,
-        z: VZ + Math.cos(a) * dist,
-        s: 0.42 + (i % 4) * 0.1,
-      });
+      const x = VX + Math.sin(a) * dist;
+      const z = VZ + Math.cos(a) * dist;
+      const young = i % 4 === 1;
+      out.push({ x, z, s: young ? 0.75 + (i % 3) * 0.1 : 0.9 + (i % 4) * 0.15, kind: young ? "young" : "bush", y: sampleH(x, z) - 0.05, seed: i * 17 + 3 });
     }
     return out;
   }, []);
-  return (
-    <group>
-      {spots.map((p, i) => (
-        <mesh key={i} position={[p.x, heightAt(p.x, p.z) + p.s * 0.42, p.z]} castShadow>
-          <coneGeometry args={[p.s, p.s * 1.1, 5]} />
-          {lamb(i % 2 ? "#3d6828" : "#4e7c34")}
-        </mesh>
-      ))}
-    </group>
-  );
+  return <LushForest spots={spots} castShadow={false} />;
 }
 
 export function Village({ worldId }: { worldId: WorldId }) {
