@@ -11,6 +11,7 @@ import {
   VZ,
   vWorld,
 } from "./field";
+import { sampleH } from "./lush/grid";
 import { FIRE_PIT, FOUNTAIN, PADDOCK } from "./village";
 import { VolBush, VolTree } from "./trees";
 
@@ -370,32 +371,36 @@ export function FenceRun({
     <group>
       {posts.map((p, i) => {
         if (p.skip) return null;
-        const y = heightAt(p.x, p.z);
+        const y = sampleH(p.x, p.z);
         const next = posts[i + 1];
         const drawRail = Boolean(next && !next.skip);
         const mx = next ? (p.x + next.x) * 0.5 : p.x;
         const mz = next ? (p.z + next.z) * 0.5 : p.z;
-        const my = next ? (y + heightAt(next.x, next.z)) * 0.5 : y;
+        const my = next ? (y + sampleH(next.x, next.z)) * 0.5 : y;
         const yaw = next ? Math.atan2(next.x - p.x, next.z - p.z) : 0;
         const span = next ? Math.hypot(next.x - p.x, next.z - p.z) + 0.04 : 1.35;
         return (
           <group key={i}>
-            <mesh position={[p.x, y + 0.52, p.z]} castShadow>
-              <boxGeometry args={[0.14, 1.08, 0.14]} />
-              {lamb(i % 2 ? "#6a4a28" : "#5a3c22")}
+            <mesh position={[p.x, y + 0.48, p.z]} castShadow>
+              <boxGeometry args={[0.16, 1.05, 0.16]} />
+              {lamb(i % 2 ? "#8a5a32" : "#6e4424")}
             </mesh>
-            <mesh position={[p.x, y + 0.04, p.z]}>
-              <boxGeometry args={[0.2, 0.1, 0.2]} />
+            <mesh position={[p.x, y + 1.04, p.z]} castShadow>
+              <boxGeometry args={[0.2, 0.08, 0.2]} />
+              {lamb("#c4a06a")}
+            </mesh>
+            <mesh position={[p.x, y - 0.02, p.z]}>
+              <boxGeometry args={[0.24, 0.1, 0.24]} />
               {lamb("#4a3220")}
             </mesh>
             {drawRail ? (
               <>
                 <mesh position={[mx, my + 0.74, mz]} rotation={[0, yaw, 0]} castShadow>
-                  <boxGeometry args={[0.08, 0.09, span + 0.08]} />
+                  <boxGeometry args={[0.1, 0.1, span + 0.1]} />
                   {lamb("#7a5430")}
                 </mesh>
                 <mesh position={[mx, my + 0.4, mz]} rotation={[0, yaw, 0]} castShadow>
-                  <boxGeometry args={[0.075, 0.08, span + 0.08]} />
+                  <boxGeometry args={[0.09, 0.09, span + 0.1]} />
                   {lamb("#5c3e24")}
                 </mesh>
               </>

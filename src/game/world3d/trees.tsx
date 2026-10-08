@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { fieldHeight } from "./field";
+import { sampleH } from "./lush/grid";
 import { lamb } from "./mats";
 import { LushTree } from "./lush/trees";
 
@@ -44,7 +45,7 @@ export function VolTree({
   kind?: TreeKind;
   y?: number;
 }) {
-  const gy = y ?? fieldHeight(x, z);
+  const gy = y ?? sampleH(x, z);
   const r = seeded(seed + Math.round(x * 7) + Math.round(z * 13));
   const twist = r() * Math.PI * 2;
   const lean = (r() - 0.5) * 0.08;
@@ -75,7 +76,7 @@ export function VolBush({
   berry?: boolean;
   y?: number;
 }) {
-  const gy = y ?? fieldHeight(x, z);
+  const gy = y ?? sampleH(x, z);
   const r = seeded(seed + 19);
   const twist = r() * 6;
   return (

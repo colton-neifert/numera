@@ -2,6 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, fieldHeight, pondU, POND, WILD_POND, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z } from "./field";
+import { sampleH } from "./lush/grid";
 import { pushAabb, HOUSES, houseSize, collideHouses } from "./house";
 import { live } from "./live";
 import { inVillage, PADDOCK, allFenceRuns } from "./village";
@@ -1167,7 +1168,7 @@ export function MeadowStones() {
   return (
     <group>
       {spots.map((s, i) => (
-        <group key={i} position={[s.x, heightAt(s.x, s.z), s.z]}>
+        <group key={i} position={[s.x, sampleH(s.x, s.z) - s.s * 0.15, s.z]}>
           <Boulder s={s.s} r={s.r} moss={i % 5 === 0} />
         </group>
       ))}
