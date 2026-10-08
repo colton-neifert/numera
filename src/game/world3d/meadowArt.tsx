@@ -1683,6 +1683,43 @@ function MeadowSky() {
   );
 }
 
+
+function MeadowBlooms() {
+  const spots = useMemo(() => {
+    const seeds: [number, number, string][] = [
+      [VX - 22, VZ + 28, "#e07070"],
+      [VX + 26, VZ + 22, "#e8c040"],
+      [VX - 30, VZ - 18, "#f4f0e8"],
+      [VX + 34, VZ + 6, "#e07070"],
+      [PADDOCK.x + 14, PADDOCK.z - 2, "#e8c040"],
+    ];
+    return seeds.filter(([x, z]) => pathU(x, z) < 0.35 && pondU(x, z) < 0.2);
+  }, []);
+  return (
+    <group>
+      {spots.map(([x, z, color], i) => (
+        <group key={i} position={[x, sampleH(x, z), z]}>
+          {Array.from({ length: 5 }, (_, k) => {
+            const a = (k / 5) * Math.PI * 2;
+            return (
+              <group key={k} position={[Math.cos(a) * 0.38, 0, Math.sin(a) * 0.38]}>
+                <mesh position={[0, 0.14, 0]}>
+                  <boxGeometry args={[0.025, 0.28, 0.025]} />
+                  {lamb("#3d6a32", { kind: "leaf" })}
+                </mesh>
+                <mesh position={[0, 0.3, 0]} castShadow>
+                  <boxGeometry args={[0.1, 0.045, 0.1]} />
+                  {lamb(color, { kind: "flower" })}
+                </mesh>
+              </group>
+            );
+          })}
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export function MeadowArt() {
   const ref = useRef<THREE.Group>(null);
   const cheap = live.quality !== "high";
@@ -1712,6 +1749,7 @@ export function MeadowArt() {
         <MeadowSheep />
         <MeadowChickens />
         <BroadTrees />
+        <MeadowBlooms />
       </group>
       <GrottoRoom />
     </>
