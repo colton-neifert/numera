@@ -182,22 +182,35 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
           {lamb(stone, { kind: "stone", flat: true })}
         </mesh>
       ))}
-      <mesh position={[0, h + capH * 0.5, 0]} castShadow>
-        <boxGeometry args={[open + 10, capH, depth]} />
-        {lamb("#9a8268", { kind: "stone", flat: true })}
-      </mesh>
-      <mesh position={[0, h + capH - 0.4, 0]}>
-        <boxGeometry args={[open + 8, 1.1, depth + 0.6]} />
-        {lamb("#4ea034", { kind: "grass", flat: true })}
-      </mesh>
+      {Array.from({ length: 7 }, (_, i) => {
+        const a = Math.PI * (1 - i / 6);
+        const rad = open * 0.5 + 0.8;
+        const px = Math.cos(a) * rad;
+        const py = h * 0.88 + Math.sin(a) * rad * 0.48;
+        return (
+          <mesh key={`v${i}`} position={[px, py, 0]} rotation={[0, 0, a - Math.PI / 2]} castShadow>
+            <boxGeometry args={[rad * 0.58, 1.25, depth * 0.9]} />
+            {lamb(stone, { kind: "stone", flat: true })}
+          </mesh>
+        );
+      })}
+      {[0, 1, 2].map((c) => {
+        const rise = Math.max(2.1, capH / 3);
+        return (
+          <mesh key={`c${c}`} position={[0, h + open * 0.2 + rise * (c + 0.5), (c - 1) * 0.35]} rotation={[0, (c - 1) * 0.05, 0]} castShadow>
+            <boxGeometry args={[open + 6.5 - c * 1.7, rise * 1.02, depth * (0.98 - c * 0.05)]} />
+            {lamb(c === 2 ? "#6f8f48" : "#9a8268", { kind: c === 2 ? "grass" : "stone", flat: true })}
+          </mesh>
+        );
+      })}
       {[-1, 1].map((s) => (
-        <mesh key={`glen${s}`} position={[s * (open * 0.5 + 1.6), 11, depth * 0.35 + 11]} castShadow>
-          <boxGeometry args={[3.2, 22, 22]} />
+        <mesh key={`glen${s}`} position={[s * (open * 0.5 + 2.4), 5.5, depth * 0.35 + 7]} rotation={[0.2, s * 0.35, s * 0.18]} castShadow>
+          <dodecahedronGeometry args={[3.6, 0]} />
           {lamb("#a48c70", { kind: "stone", flat: true })}
         </mesh>
       ))}
-      <mesh position={[0, 11, depth * 0.35 + 21]} castShadow>
-        <boxGeometry args={[open + 6, 22, 3.2]} />
+      <mesh position={[0, 7.2, depth * 0.4 + 12]} rotation={[0.35, 0.1, 0]} castShadow>
+        <dodecahedronGeometry args={[3.1, 0]} />
         {lamb("#8a7660", { kind: "stone", flat: true })}
       </mesh>
       {o.kind === "brick"

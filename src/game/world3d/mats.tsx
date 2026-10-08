@@ -246,7 +246,7 @@ function mapsFor(kind: MatKind): {
     case "scale":
       return { roughnessMap: noise, normalMap: nrmSoft, normalScale: new THREE.Vector2(0.55, 0.4) };
     case "wool":
-      return { map: wool, roughnessMap: noise, normalMap: nrmRough, normalScale: new THREE.Vector2(0.9, 0.9) };
+      return { map: wool, roughnessMap: noise, normalMap: nrmSoft, normalScale: new THREE.Vector2(0.22, 0.22) };
     case "water":
       return { roughnessMap: grain, normalMap: nrmSoft, normalScale: new THREE.Vector2(0.2, 0.2) };
     case "metal":

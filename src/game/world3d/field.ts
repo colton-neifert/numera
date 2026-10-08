@@ -776,7 +776,7 @@ function distSeg(x: number, z: number, ax: number, az: number, bx: number, bz: n
   return Math.hypot(x - (ax + dx * t), z - (az + dz * t));
 }
 
-/** Dirt path across the village green, plus door / pond branches. */
+/** One village spine, short door spurs, and highways that leave town instead of crossing the green. */
 export const PATH_RUNS: { pts: [number, number][]; half: number }[] = (() => {
   const home = vWorld(-24, -66);
   const ash = vWorld(16, -52);
@@ -787,50 +787,39 @@ export const PATH_RUNS: { pts: [number, number][]; half: number }[] = (() => {
   const oak4 = vWorld(8, -96);
   const fire: [number, number] = [VX, VZ + 8];
   const spawn: [number, number] = [VX + 3, VZ + 16];
+  const spine: [number, number][] = [
+    [0, -46],
+    [4, -68],
+    spawn,
+    fire,
+    [0, -108],
+    [-2, -124],
+    [-10, -142],
+    [TREE_LADDER.x, TREE_LADDER.z + 1.4],
+  ];
+  const door = (half: number, pts: [number, number][]) => ({ half, pts });
   return [
-    {
-      half: 2.65,
-      pts: [
-        [10, VZ - 44],
-        [7, VZ - 30],
-        [9, VZ - 16],
-        [3, VZ - 4],
-        spawn,
-        fire,
-        [VX, VZ],
-        [VX - 4, VZ - 12],
-        [POND.x + 8, POND.z + 6],
-      ],
-    },
-    { half: 2.15, pts: [[9, VZ - 16], [20, VZ - 12], [28, VZ - 6]] },
-    { half: 2.15, pts: [
-      [TREE_LADDER.x + 0.8, TREE_LADDER.z + 1.2],
-      [TREE_LADDER.x - 2.4, TREE_LADDER.z + 8.4],
-      [-18.4, -136.4],
-      [-12.2, -124.6],
-      [VX - 8, VZ - 18],
-      [VX - 4, VZ - 6],
-      [VX, VZ + 8],
-    ] },
-    { half: 1.5, pts: [fire, [home.x + 4, home.z + 6], [home.x, home.z + 4.6]] },
-    { half: 1.48, pts: [[VX, VZ], [ash.x, ash.z + 5.4]] },
-    { half: 1.45, pts: [[VX, VZ], [cabin.x, cabin.z + 4.8]] },
-    { half: 1.42, pts: [fire, [oak0.x, oak0.z + 4.2]] },
-    { half: 1.42, pts: [[VX - 4, VZ - 12], [oak5.x, oak5.z + 4.2]] },
-    { half: 1.42, pts: [[VX - 4, VZ - 12], [oak4.x, oak4.z + 4.2]] },
-    { half: 1.45, pts: [[shop.x - 4, shop.z + 8], [shop.x, shop.z + 5.4]] },
-    { half: 1.7, pts: [[VX + 8, VZ + 4], [40, -52]] },
-    { half: 1.65, pts: [[VX + 10, VZ - 6], [50, -98]] },
-    { half: 1.6, pts: [[VX - 8, VZ - 8], [-48, -124]] },
-    { half: 1.8, pts: [spawn, [VX, VZ + 36], [0, -48]] },
-    { half: 2.35, pts: [spawn, [VX + 70, VZ + 10], [220, -90], [DESERT_AT.x, DESERT_AT.z]] },
-    { half: 2.25, pts: [[VX, VZ], [-90, VZ + 4], [COW_PAD.x, COW_PAD.z]] },
-    { half: 2.1, pts: [spawn, [VX + 2, VZ - 90], [8, -360]] },
-    { half: 3.4, pts: [spawn, [8, -360], [40, -1400], [80, -3200], [120, -5600], [120, -7900], [80, -12000], [40, -16000]] },
-    { half: 3.2, pts: [spawn, [220, -90], [800, -200], [1800, -320], [3380, -400]] },
-    { half: 3.2, pts: [[VX, VZ], [0, 280], [-40, 900], [-100, 2000], [-160, 3460]] },
-    { half: 3.0, pts: [spawn, [-80, VZ + 8], [-400, -40], [-1200, 200], [-2200, -180]] },
-    { half: 2.9, pts: [spawn, [40, 80], [200, 400], [540, 1200], [540, 4560]] },
+    { half: 2.15, pts: spine },
+    door(1.25, [[0, -48], [16, -44], [shop.x, shop.z + 5.2]]),
+    door(1.22, [[4, -68], [16, -60], [ash.x, ash.z + 5.2]]),
+    door(1.2, [[16, -58], [40, -50]]),
+    door(1.28, [[0, -100], [-20, -86], [home.x + 1.2, home.z + 4.6]]),
+    door(1.28, [[0, -100], [20, -88], [cabin.x - 1.2, cabin.z + 4.6]]),
+    door(1.2, [[spawn[0], spawn[1]], [-12, -92], [oak0.x, oak0.z + 4.2]]),
+    door(1.18, [[-2, -124], [oak5.x, oak5.z + 4.2]]),
+    door(1.18, [[-2, -124], [oak4.x, oak4.z + 4.2]]),
+    door(1.3, [[0, -100], [24, -98], [48, -96]]),
+    door(1.25, [[-2, -124], [-26, -124], [-46, -120]]),
+    door(1.35, [[TREE_LADDER.x, TREE_LADDER.z + 1.4], [-62, -166], [POND.x + 8, POND.z + 6]]),
+    { half: 1.7, pts: [[0, -46], [0, -20], [0, 8]] },
+    { half: 2.2, pts: [[28, -58], [VX + 70, VZ + 10], [220, -90], [DESERT_AT.x, DESERT_AT.z]] },
+    { half: 2.15, pts: [[-36, -88], [-90, VZ + 4], [COW_PAD.x, COW_PAD.z]] },
+    { half: 2.05, pts: [[TREE_LADDER.x, TREE_LADDER.z - 2], [8, -360]] },
+    { half: 3.4, pts: [[8, -240], [8, -360], [40, -1400], [80, -3200], [120, -5600], [120, -7900], [80, -12000], [40, -16000]] },
+    { half: 3.2, pts: [[100, -90], [220, -90], [800, -200], [1800, -320], [3380, -400]] },
+    { half: 3.2, pts: [[0, -30], [0, 40], [0, 280], [-40, 900], [-100, 2000], [-160, 3460]] },
+    { half: 3.0, pts: [[-110, VZ], [-400, -40], [-1200, 200], [-2200, -180]] },
+    { half: 2.9, pts: [[10, -58], [40, 80], [200, 400], [540, 1200], [540, 4560]] },
     { half: 0.72, pts: DEER_TRAIL },
     { half: 0.52, pts: CLIFF_TRAIL },
     { half: 0.62, pts: SOUTH_TRAIL },

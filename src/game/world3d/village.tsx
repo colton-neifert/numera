@@ -277,6 +277,28 @@ function VillageFire() {
       {fireChairs.map((c, i) => (
         <LogSeat key={i} x={c.x - FIRE_PIT.x} z={c.z - FIRE_PIT.z} yaw={c.yaw} />
       ))}
+      <group position={[-5.6, 0, 1.8]}>
+        {[0, 1, 2, 3].map((i) => (
+          <mesh key={i} position={[(i % 2) * 0.28, 0.14 + Math.floor(i / 2) * 0.16, (i % 2) * 0.06]} rotation={[0.05, 0.4, Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.09, 0.1, 0.72, 6]} />
+            {lamb("#6a4428", { kind: "wood" })}
+          </mesh>
+        ))}
+      </group>
+      <group position={[5.4, 0, -1.5]}>
+        <mesh position={[0, 0.32, 0]} castShadow>
+          <cylinderGeometry args={[0.28, 0.32, 0.62, 8]} />
+          {lamb("#6a3a22", { kind: "wood" })}
+        </mesh>
+        <mesh position={[0.72, 0.22, 0.25]} castShadow>
+          <cylinderGeometry args={[0.2, 0.22, 0.42, 8]} />
+          {lamb("#5a4630", { kind: "wood" })}
+        </mesh>
+      </group>
+      <mesh position={[6.3, 0.05, 2.5]} rotation={[-Math.PI / 2, 0, 0.25]} receiveShadow>
+        <circleGeometry args={[1.15, 8]} />
+        {lamb("#5f8a38", { kind: "grass" })}
+      </mesh>
     </group>
   );
 }
@@ -557,10 +579,12 @@ function WoodArch() {
           {lamb("#6a5038", { kind: "stone" })}
         </mesh>
       ))}
-      <mesh position={[0, 2.82, 0]} castShadow>
-        <boxGeometry args={[3.3, 0.32, 0.42]} />
-        {lamb("#5a4030", { kind: "stone" })}
-      </mesh>
+      {[-0.85, 0, 0.85].map((x, i) => (
+        <mesh key={i} position={[x, 2.68 + (i === 1 ? 0.22 : 0), 0]} rotation={[0, 0, x * -0.18]} castShadow>
+          <boxGeometry args={[1.2, 0.36, 0.46]} />
+          {lamb("#5a4030", { kind: "stone" })}
+        </mesh>
+      ))}
       <mesh position={[0, 2.55, 0.22]}>
         <boxGeometry args={[1.1, 0.55, 0.06]} />
         {lamb("#8a3030")}
