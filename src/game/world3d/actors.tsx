@@ -1256,7 +1256,7 @@ export function Humanoid({
     root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? (running ? -0.1 : -0.04) : Math.sin(phase.current * 0.5) * 0.015);
     root.current.rotation.y = 0;
     root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * 0.02;
-    root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) - Math.min(lAir, rAir) * 0.02 : breath * 0.28) - land * 0.08;
+    root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) - Math.min(lAir, rAir) * 0.02 : 0) - land * 0.08;
   });
 
   // Motion polish: the pose code above snaps joints straight to their targets. Ease every joint toward
