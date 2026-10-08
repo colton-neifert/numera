@@ -1268,6 +1268,10 @@ export function MeadowStones() {
       if (pondU(x, z) > 0.15) continue;
       if (Math.hypot(x, z - KEEP_Z) < 18) continue;
       if (Math.hypot(x - VX, z - VZ) < VR + 10) continue;
+      // Skip knife-edge peaks — sampleH / mound mismatch used to perch rocks in the sky.
+      const y = heightAt(x, z);
+      const slope = Math.hypot(heightAt(x + 1.2, z) - heightAt(x - 1.2, z), heightAt(x, z + 1.2) - heightAt(x, z - 1.2));
+      if (y > 14 || slope > 3.2) continue;
       list.push({ x, z, s: 0.22 + rnd() * 0.28, r: rnd() * Math.PI });
     }
     return list;
@@ -1275,7 +1279,7 @@ export function MeadowStones() {
   return (
     <group>
       {spots.map((s, i) => (
-        <group key={i} position={[s.x, sampleH(s.x, s.z) - s.s * 0.15, s.z]}>
+        <group key={i} position={[s.x, heightAt(s.x, s.z) - s.s * 0.22, s.z]}>
           <Boulder s={s.s} r={s.r} moss={i % 5 === 0} />
         </group>
       ))}
@@ -1286,6 +1290,13 @@ export function MeadowStones() {
 export function MeadowPaths() {
   const paths: { from: [number, number]; to: [number, number]; n: number }[] = [
     { from: [VX, VZ + 28], to: [VX, VZ - 20], n: 14 },
+  ];
+  // Sparse boot prints beside the road — sit on heightAt, never clutter.
+  const prints: { x: number; z: number; yaw: number }[] = [
+    { x: VX + 1.1, z: VZ + 10, yaw: 0.2 },
+    { x: VX - 0.9, z: VZ + 2, yaw: -0.15 },
+    { x: VX + 1.0, z: VZ - 6, yaw: 0.35 },
+    { x: VX - 1.15, z: VZ - 14, yaw: 0.1 },
   ];
   return (
     <group>
@@ -1304,6 +1315,12 @@ export function MeadowPaths() {
         }
         return <group key={i}>{bits}</group>;
       })}
+      {prints.map((p, i) => (
+        <mesh key={`fp${i}`} position={[p.x, heightAt(p.x, p.z) + 0.018, p.z]} rotation={[-Math.PI / 2, 0, p.yaw]} receiveShadow>
+          <circleGeometry args={[0.11, 6]} />
+          <meshLambertMaterial color="#5a4630" transparent opacity={0.55} depthWrite={false} />
+        </mesh>
+      ))}
     </group>
   );
 }

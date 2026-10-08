@@ -1018,7 +1018,7 @@ export function OverworldScreen() {
   };
 
   return (
-    <div className="relative h-full w-full bg-[#c5d8ea]">
+    <div className="relative h-full w-full bg-[#3a4a28]">
       {worldId ? (
         <WorldBoundary>
         <WorldCanvas

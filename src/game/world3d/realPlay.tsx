@@ -305,21 +305,38 @@ function BoomPost() {
       live.listen = live.listen || "A coin on a post. The ditch is in the way.";
     }
   });
+  const dy = heightAt(postAt.x, ditch);
   return (
     <group>
-      <mesh position={[postAt.x, heightAt(postAt.x, ditch) + 0.04, ditch]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[4.2, 2.1]} />
-        <meshLambertMaterial color="#4a7a88" transparent opacity={0.55} />
+      {/* Muddy ditch — sunk into the ground, not a floating water quad. */}
+      <mesh position={[postAt.x, dy - 0.08, ditch]} receiveShadow>
+        <boxGeometry args={[3.6, 0.22, 1.6]} />
+        <meshLambertMaterial color="#3a4a38" />
+      </mesh>
+      <mesh position={[postAt.x, dy - 0.02, ditch]} rotation={[-Math.PI / 2, 0, 0.08]} receiveShadow>
+        <circleGeometry args={[1.35, 10]} />
+        <meshLambertMaterial color="#2a3828" />
       </mesh>
       <mesh position={[postAt.x, y + 1.05, postAt.z]} castShadow>
         <cylinderGeometry args={[0.08, 0.1, 2.1, 6]} />
         <meshLambertMaterial color="#5a3a22" />
       </mesh>
+      {/* Coin pouch tied to the post — readable prop, not a floating UI gem. */}
       {!got.current ? (
-        <mesh position={[postAt.x, y + 2.15, postAt.z]}>
-          <octahedronGeometry args={[0.18, 0]} />
-          <meshLambertMaterial color="#2ec8a0" emissive="#2ec8a0" emissiveIntensity={0.45} />
-        </mesh>
+        <group position={[postAt.x, y + 2.05, postAt.z]}>
+          <mesh castShadow>
+            <sphereGeometry args={[0.14, 8, 6]} />
+            <meshLambertMaterial color="#6a4a28" />
+          </mesh>
+          <mesh position={[0, 0.12, 0]} castShadow>
+            <cylinderGeometry args={[0.04, 0.05, 0.08, 6]} />
+            <meshLambertMaterial color="#c9a227" />
+          </mesh>
+          <mesh position={[0.02, -0.02, 0.12]} castShadow>
+            <sphereGeometry args={[0.05, 6, 5]} />
+            <meshLambertMaterial color="#c9a227" />
+          </mesh>
+        </group>
       ) : null}
     </group>
   );
