@@ -143,7 +143,7 @@ export const HERO_GIRL_LOOK: HumanLook = {
   lashes: "long",
   nose: "round",
   blush: "#e8a090",
-  blushAmt: 0.62,
+  blushAmt: 0.22,
 };
 
 function lamb(color: string, opts?: { emissive?: string; emit?: number; map?: THREE.Texture | null; kind?: import("./mats").MatKind }) {
@@ -363,7 +363,7 @@ function tintHex(hex: string, amt: number) {
   return `#${c.getHexString()}`;
 }
 
-function lathe(profile: [number, number][], segs = 28) {
+function lathe(profile: [number, number][], segs = 8) {
   // Profiles are written collar-to-hem; lathe wants them bottom-up for outward faces.
   const g = new THREE.LatheGeometry(
     [...profile].reverse().map(([r, y]) => new THREE.Vector2(r, y)),
@@ -388,7 +388,7 @@ function limb(r0: number, r1: number, len: number, belly = 0.06) {
     pts.push([r, -len * u]);
   }
   pts.push([r1 * 0.6, -len - r1 * 0.35], [0.001, -len - r1 * 0.45]);
-  return lathe(pts, 18);
+  return lathe(pts, 6);
 }
 
 const UPPER_ARM_GEO = limb(0.074, 0.058, 0.27, 0.1);
@@ -614,7 +614,7 @@ export function Humanoid({
                 : 6.4 + mover * 0.85;
     phase.current += dt * cadence * (hero && live.speed < -0.2 && walk ? -1 : 1);
     const ce = walk ? Math.sin(phase.current) : 0;
-    const breath = Math.sin(phase.current) * (walk ? 0.018 : 0.04);
+    const breath = Math.sin(phase.current) * (walk ? 0.012 : 0.055);
     const hopping = act === "hop" || viewA === "jump";
     const slam = act === "slam" || viewA === "land";
     const hurt = act === "hurt" || Boolean(hero && live.heroFlash > 0.4) || viewA === "hurt";
@@ -654,7 +654,7 @@ export function Humanoid({
       root.current.rotation.x = 0.12 * reach - settle * 0.16 - rear * 0.38;
       root.current.rotation.y = 0;
       root.current.rotation.z = 0;
-      root.current.position.y = rise * 0.48 + settle * 0.16 + bob;
+      root.current.position.y = rise * 0.5 + settle * 0.28 + bob;
       return;
     }
 
@@ -872,9 +872,9 @@ export function Humanoid({
         root.current.rotation.y = ease * 0.18;
         root.current.rotation.x = -0.1 + ease * 0.26;
       } else {
-        if (rArm.current) rArm.current.rotation.set(-0.45 - wind * 0.55 + ease * 2.15, (-1.05 + ease * 2.15) * flip, (0.85 - ease * 1.55) * flip);
-        if (lArm.current) lArm.current.rotation.set(-0.4 - ease * 0.35, 0.22 * flip, -0.38 * flip);
-        if (rFore.current) rFore.current.rotation.set(-0.42 - wind * 0.4 + ease * 0.2, 0, 0);
+        if (rArm.current) rArm.current.rotation.set(-0.55 - wind * 0.85 + ease * 2.45, (-1.25 + ease * 2.4) * flip, (1.05 - ease * 1.85) * flip);
+        if (lArm.current) lArm.current.rotation.set(-0.35 - ease * 0.55, 0.28 * flip, -0.42 * flip);
+        if (rFore.current) rFore.current.rotation.set(-0.7 - wind * 0.55 + ease * 0.85, 0, 0);
         if (lFore.current) lFore.current.rotation.set(-0.38, 0, 0);
         if (lLeg.current) lLeg.current.rotation.set(0.1 + (flip > 0 ? ease * 0.22 : 0.06), 0, 0.05);
         if (rLeg.current) rLeg.current.rotation.set(0.08 + (flip < 0 ? ease * 0.22 : 0.06), 0, -0.05);
@@ -1187,8 +1187,8 @@ export function Humanoid({
     const rAir = Math.max(0, -step);
     if (lLeg.current) lLeg.current.rotation.set(hopping ? -0.45 : slam ? 0.22 : walk ? ce * stride : 0.06 + Math.max(0, weight) * 0.08, 0, 0.035);
     if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? -ce * stride : 0.05 + Math.max(0, -weight) * 0.08, 0, -0.035);
-    if (lShin.current) lShin.current.rotation.x = hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift : 0.08 + land * 0.45;
-    if (rShin.current) rShin.current.rotation.x = hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift : 0.08 + land * 0.45;
+    if (lShin.current) lShin.current.rotation.x = hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.12 : 0.06 + land * 0.5;
+    if (rShin.current) rShin.current.rotation.x = hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.12 : 0.06 + land * 0.5;
     const armAmp = walk ? (sprinting ? 0.95 : running ? 0.72 : kid ? 0.7 : 0.48) : 0;
     if (lFore.current) lFore.current.rotation.set(walk ? -0.22 - Math.max(0, ce) * 0.38 : -0.16, 0.04, 0.05);
     if (rFore.current) rFore.current.rotation.set(walk ? -0.22 - Math.max(0, -ce) * 0.38 : -0.16, -0.04, -0.05);
@@ -1367,8 +1367,13 @@ export function Humanoid({
             </mesh>
           )}
           {hero ? (
-            <group position={[-0.11, -0.14, 0.03]} rotation={[0.05, Math.PI / 2, 0]} scale={0.56}>
+            <group position={[0.1, 0.02, 0.22]} rotation={[-0.18, 0.08, 0]} scale={0.7}>
               <HeroPack />
+            </group>
+          ) : null}
+          {hero ? (
+            <group ref={shield} visible={false} position={[-0.16, 0.08, 0.26]} rotation={[0.18, -0.35, 0.08]} scale={0.5}>
+              <HeroShield />
             </group>
           ) : null}
           {hero && girl ? <HeroScarf /> : null}
@@ -1446,11 +1451,6 @@ export function Humanoid({
                 <dodecahedronGeometry args={[0.11, 0]} />
                 {lamb("#7a7468")}
               </mesh>
-            ) : null}
-            {hero ? (
-              <group ref={shield} visible={false} position={[-0.02, -0.1, 0.1]} rotation={[0.4, -0.35, 0.15]} scale={0.58}>
-                <HeroShield />
-              </group>
             ) : null}
             {hero ? (
               <group ref={shieldUpG} visible={false} position={[0.02, -0.22, 0.12]} rotation={[0.15, 0.15, 0.35]} scale={0.62}>
@@ -1714,7 +1714,7 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
         nose: pick?.nose ?? "round",
         brows: pick?.brows ?? "neutral",
         blush: pick?.blush ?? "#e89088",
-        blushAmt: pick?.blushAmt ?? 0.72,
+        blushAmt: pick?.blushAmt ?? 0.16,
         hairStyle: pick?.hairStyle ?? "wavy",
       }}
       hero
@@ -2122,6 +2122,10 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
   const rB = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);
   const neck = useRef<THREE.Group>(null);
+  const lFk = useRef<THREE.Group>(null);
+  const rFk = useRef<THREE.Group>(null);
+  const lBk = useRef<THREE.Group>(null);
+  const rBk = useRef<THREE.Group>(null);
   const phase = useRef(0);
   const beat = useRef(-1);
   const wasFast = useRef(false);
@@ -2193,10 +2197,19 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     const bob = moving ? Math.abs(Math.sin(live.horsePhase * 2)) * 0.035 : 0;
     root.current.position.set(hx, hy + bob + rear * 0.18, hz);
     root.current.rotation.set(-rear * 0.7, live.horseYaw, 0);
+    const knee = (offset: number) => {
+      if (rear > 0.15) return 0.35;
+      if (!moving) return 0.12;
+      return Math.max(0, Math.sin(live.horsePhase + offset)) * (spd > 13 ? 1.05 : 0.7);
+    };
     if (lF.current) lF.current.rotation.x = rear > 0.15 ? -1.15 : step(0);
     if (rF.current) rF.current.rotation.x = rear > 0.15 ? -1.05 : step(Math.PI);
     if (lB.current) lB.current.rotation.x = step(Math.PI * 1.5);
     if (rB.current) rB.current.rotation.x = step(Math.PI * 0.5);
+    if (lFk.current) lFk.current.rotation.x = knee(0);
+    if (rFk.current) rFk.current.rotation.x = knee(Math.PI);
+    if (lBk.current) lBk.current.rotation.x = knee(Math.PI * 1.5);
+    if (rBk.current) rBk.current.rotation.x = knee(Math.PI * 0.5);
     if (tail.current) tail.current.rotation.x = 0.35 + Math.sin(live.horsePhase * 0.8) * (moving ? 0.2 : 0.06);
     if (neck.current) {
       const gx = live.x - hx;
@@ -2225,135 +2238,148 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     }
   });
   const coat = "#8a5a32";
-  const shade = "#6e4428";
+  const dark = "#6e4428";
   const mane = "#241810";
   const hoof = "#1a1410";
+  const leather = "#4a2e18";
+  const blanket = "#8a3038";
+  const leg = (side: number, front: boolean) => {
+    const ref = front ? (side < 0 ? lF : rF) : side < 0 ? lB : rB;
+    const knee = front ? (side < 0 ? lFk : rFk) : side < 0 ? lBk : rBk;
+    return (
+      <group key={`${front ? "f" : "b"}${side}`} ref={ref} position={[side * 0.22, front ? 0.88 : 0.9, front ? -0.46 : 0.5]}>
+        <mesh position={[0, -0.18, front ? 0 : 0.02]} castShadow>
+          <boxGeometry args={[0.14, 0.36, 0.15]} />
+          {lamb(coat)}
+        </mesh>
+        <group ref={knee} position={[0, -0.36, 0]}>
+          <mesh position={[0, -0.2, 0.01]} castShadow>
+            <boxGeometry args={[0.1, 0.4, 0.11]} />
+            {lamb(dark)}
+          </mesh>
+          <mesh position={[0, -0.44, 0.04]} castShadow>
+            <boxGeometry args={[0.13, 0.09, 0.18]} />
+            {lamb(hoof)}
+          </mesh>
+        </group>
+      </group>
+    );
+  };
   return (
     <group ref={root}>
-      <GroundBlob radius={0.85} opacity={0.28} y={0.02} />
-      {/* barrel torso — deep, wide, horizontal */}
-      <mesh position={[0, 0.92, 0.02]} castShadow>
-        <boxGeometry args={[0.62, 0.56, 1.15]} />
+      <GroundBlob radius={0.9} opacity={0.28} y={0.02} />
+      <mesh position={[0, 1.02, 0.05]} castShadow>
+        <boxGeometry args={[0.58, 0.5, 1.28]} />
         {lamb(coat)}
       </mesh>
-      <mesh position={[0, 0.7, 0.05]}>
-        <boxGeometry args={[0.5, 0.16, 0.9]} />
-        {lamb(shade)}
+      <mesh position={[0, 0.82, 0.06]}>
+        <boxGeometry args={[0.46, 0.12, 1.05]} />
+        {lamb(dark)}
       </mesh>
-      {/* broad chest */}
-      <mesh position={[0, 0.9, -0.52]} castShadow>
-        <boxGeometry args={[0.56, 0.5, 0.38]} />
+      <mesh position={[0, 0.98, -0.58]} castShadow>
+        <boxGeometry args={[0.5, 0.42, 0.32]} />
         {lamb(coat)}
       </mesh>
-      {/* withers */}
-      <mesh position={[0, 1.22, -0.22]} castShadow>
-        <boxGeometry args={[0.26, 0.14, 0.32]} />
-        {lamb(shade)}
-      </mesh>
-      {/* rounded rump */}
-      <mesh position={[0, 1.02, 0.58]} castShadow>
-        <boxGeometry args={[0.58, 0.5, 0.46]} />
+      <mesh position={[0, 1.12, 0.58]} castShadow>
+        <boxGeometry args={[0.52, 0.42, 0.4]} />
         {lamb(coat)}
       </mesh>
-      <mesh position={[0, 1.22, 0.62]} castShadow>
-        <boxGeometry args={[0.4, 0.16, 0.32]} />
-        {lamb(shade)}
+      <mesh position={[0, 1.28, -0.18]} castShadow>
+        <boxGeometry args={[0.22, 0.1, 0.28]} />
+        {lamb(dark)}
       </mesh>
-      {/* shoulders */}
-      {[-1, 1].map((s) => (
-        <mesh key={`sh${s}`} position={[s * 0.3, 0.86, -0.4]} castShadow>
-          <boxGeometry args={[0.18, 0.32, 0.28]} />
-          {lamb(shade)}
-        </mesh>
-      ))}
-      <group ref={neck} position={[0, 1.08, -0.58]}>
-        <mesh position={[0, 0.16, -0.16]} rotation={[0.55, 0, 0]} castShadow>
-          <boxGeometry args={[0.34, 0.32, 0.48]} />
+      {/* saddle blanket, saddle, girth */}
+      <mesh position={[0, 1.28, 0.02]} castShadow>
+        <boxGeometry args={[0.62, 0.06, 0.7]} />
+        {lamb(blanket)}
+      </mesh>
+      <mesh position={[0, 1.28, 0.02]}>
+        <boxGeometry args={[0.64, 0.025, 0.74]} />
+        {lamb("#c9a24a")}
+      </mesh>
+      <mesh position={[0, 1.36, -0.02]} castShadow>
+        <boxGeometry args={[0.34, 0.1, 0.42]} />
+        {lamb(leather)}
+      </mesh>
+      <mesh position={[0, 1.44, -0.16]} rotation={[-0.5, 0, 0]} castShadow>
+        <boxGeometry args={[0.32, 0.14, 0.08]} />
+        {lamb("#3a2414")}
+      </mesh>
+      <mesh position={[0, 1.44, 0.16]} rotation={[0.45, 0, 0]} castShadow>
+        <boxGeometry args={[0.3, 0.12, 0.08]} />
+        {lamb("#3a2414")}
+      </mesh>
+      <mesh position={[0, 1.05, 0.02]} rotation={[0, 0, Math.PI / 2]}>
+        <boxGeometry args={[0.04, 0.64, 0.06]} />
+        {lamb(leather)}
+      </mesh>
+      <group ref={neck} position={[0, 1.18, -0.62]}>
+        <mesh position={[0, 0.22, -0.18]} rotation={[0.62, 0, 0]} castShadow>
+          <boxGeometry args={[0.28, 0.28, 0.46]} />
           {lamb(coat)}
         </mesh>
-        <mesh position={[0, 0.38, -0.38]} rotation={[0.72, 0, 0]} castShadow>
-          <boxGeometry args={[0.24, 0.22, 0.36]} />
+        <mesh position={[0, 0.42, -0.42]} rotation={[0.85, 0, 0]} castShadow>
+          <boxGeometry args={[0.2, 0.18, 0.28]} />
           {lamb(coat)}
         </mesh>
-        {/* mane along the crest */}
-        {[0, 1, 2, 3].map((i) => (
-          <mesh key={i} position={[0, 0.34 - i * 0.02, -0.08 - i * 0.12]} rotation={[0.5, 0, 0]}>
-            <boxGeometry args={[0.08, 0.16, 0.1]} />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <mesh key={i} position={[(i % 2 ? 0.04 : -0.04), 0.42 - i * 0.02, -0.05 - i * 0.1]} rotation={[0.55, 0, (i % 2 ? 0.4 : -0.4)]}>
+            <boxGeometry args={[0.06, 0.16, 0.08]} />
             {lamb(mane)}
           </mesh>
         ))}
-        {/* head: forehead, long blunt muzzle, side eyes, tall ears */}
-        <mesh position={[0, 0.52, -0.62]} castShadow>
-          <boxGeometry args={[0.28, 0.26, 0.3]} />
+        <mesh position={[0, 0.58, -0.58]} castShadow>
+          <boxGeometry args={[0.26, 0.22, 0.28]} />
           {lamb(coat)}
         </mesh>
-        <mesh position={[0, 0.42, -0.98]} castShadow>
-          <boxGeometry args={[0.16, 0.14, 0.48]} />
-          {lamb(shade)}
+        <mesh position={[0, 0.48, -0.86]} castShadow>
+          <boxGeometry args={[0.16, 0.14, 0.36]} />
+          {lamb(dark)}
         </mesh>
-        <mesh position={[0, 0.38, -1.2]}>
-          <boxGeometry args={[0.14, 0.08, 0.1]} />
-          {lamb("#3a2820")}
+        <mesh position={[0, 0.42, -1.06]}>
+          <boxGeometry args={[0.12, 0.07, 0.1]} />
+          {lamb("#2a1c16")}
         </mesh>
         {[-1, 1].map((s) => (
-          <mesh key={`eye${s}`} position={[s * 0.13, 0.56, -0.7]}>
-            <boxGeometry args={[0.05, 0.06, 0.05]} />
+          <mesh key={`eye${s}`} position={[s * 0.12, 0.62, -0.66]}>
+            <boxGeometry args={[0.045, 0.05, 0.04]} />
             {lamb("#1a1410")}
           </mesh>
         ))}
         {[-1, 1].map((s) => (
-          <mesh key={`ear${s}`} position={[s * 0.08, 0.74, -0.58]} rotation={[0.2, 0, s * 0.15]} castShadow>
-            <boxGeometry args={[0.05, 0.2, 0.06]} />
+          <mesh key={`ear${s}`} position={[s * 0.08, 0.78, -0.52]} rotation={[-0.3, 0, s * 0.25]} castShadow>
+            <boxGeometry args={[0.05, 0.16, 0.04]} />
             {lamb(coat)}
           </mesh>
         ))}
+        {/* bridle */}
+        <mesh position={[0, 0.56, -0.72]}>
+          <boxGeometry args={[0.28, 0.03, 0.03]} />
+          {lamb(leather)}
+        </mesh>
+        <mesh position={[0, 0.5, -1.02]}>
+          <boxGeometry args={[0.18, 0.03, 0.04]} />
+          {lamb("#c9a24a")}
+        </mesh>
+        {[-1, 1].map((s) => (
+          <mesh key={`rein${s}`} position={[s * 0.08, 0.22, -0.55]} rotation={[0.9, 0, s * 0.15]}>
+            <boxGeometry args={[0.015, 0.02, 0.7]} />
+            {lamb(leather)}
+          </mesh>
+        ))}
       </group>
-      <mesh position={[0, 1.16, 0.02]} castShadow>
-        <boxGeometry args={[0.36, 0.08, 0.42]} />
-        {lamb("#5a3824")}
-      </mesh>
-      <group ref={tail} position={[0, 1.08, 0.84]}>
-        <mesh position={[0, -0.22, 0.08]} rotation={[0.4, 0, 0]} castShadow>
-          <boxGeometry args={[0.08, 0.42, 0.08]} />
+      <group ref={tail} position={[0, 1.16, 0.78]}>
+        <mesh position={[0, -0.16, 0.06]} rotation={[0.45, 0, 0]} castShadow>
+          <boxGeometry args={[0.1, 0.28, 0.08]} />
           {lamb(mane)}
         </mesh>
-        <mesh position={[0, -0.46, 0.16]}>
-          <boxGeometry args={[0.1, 0.22, 0.08]} />
+        <mesh position={[0, -0.38, 0.12]} rotation={[0.2, 0, 0]}>
+          <boxGeometry args={[0.12, 0.26, 0.08]} />
           {lamb(mane)}
         </mesh>
       </group>
-      {[-1, 1].map((s) => (
-        <group key={`f${s}`} ref={s < 0 ? lF : rF} position={[s * 0.24, 0.78, -0.42]}>
-          <mesh position={[0, -0.16, 0]} castShadow>
-            <boxGeometry args={[0.14, 0.3, 0.14]} />
-            {lamb(coat)}
-          </mesh>
-          <mesh position={[0, -0.38, 0.01]} castShadow>
-            <boxGeometry args={[0.09, 0.26, 0.09]} />
-            {lamb(shade)}
-          </mesh>
-          <mesh position={[0, -0.7, 0.03]} castShadow>
-            <boxGeometry args={[0.12, 0.08, 0.16]} />
-            {lamb(hoof)}
-          </mesh>
-        </group>
-      ))}
-      {[-1, 1].map((s) => (
-        <group key={`b${s}`} ref={s < 0 ? lB : rB} position={[s * 0.24, 0.82, 0.52]}>
-          <mesh position={[0, -0.14, 0.08]} rotation={[0.55, 0, 0]} castShadow>
-            <boxGeometry args={[0.16, 0.32, 0.16]} />
-            {lamb(coat)}
-          </mesh>
-          <mesh position={[0, -0.38, -0.02]} rotation={[-0.4, 0, 0]} castShadow>
-            <boxGeometry args={[0.1, 0.26, 0.1]} />
-            {lamb(shade)}
-          </mesh>
-          <mesh position={[0, -0.72, 0.02]} castShadow>
-            <boxGeometry args={[0.12, 0.08, 0.16]} />
-            {lamb(hoof)}
-          </mesh>
-        </group>
-      ))}
+      {[-1, 1].map((s) => leg(s, true))}
+      {[-1, 1].map((s) => leg(s, false))}
     </group>
   );
 }
