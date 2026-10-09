@@ -365,6 +365,7 @@ export function OverworldScreen() {
       bed: combat ? "battle" : isDungeon(worldId) ? "dungeon" : worldId === "keep" ? "keep" : live.mounted ? "ride" : "field",
       night: live.dusk,
       combat: combat ? 0.7 : 0,
+      world: worldId,
       now: true,
     });
   }, [worldId, combat]);
@@ -581,6 +582,7 @@ export function OverworldScreen() {
           fire,
           indoor,
           combat: combatN,
+          world: worldId ?? undefined,
         });
         lastMusic.current = bed;
       }

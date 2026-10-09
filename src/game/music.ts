@@ -1,4 +1,6 @@
 import { live } from "./world3d/live";
+import { ScorePlayer } from "./score/engine";
+import { themeForBed } from "./score/score";
 
 type Role = "lead" | "horn" | "pad" | "bass" | "harp" | "drum" | "chime" | "choir" | "pluck";
 type Note = { t: number; f: number; d: number; role: Role; g?: number };
@@ -128,6 +130,10 @@ let master: GainNode | null = null;
 let musicBus: GainNode | null = null;
 let sfxBus: GainNode | null = null;
 let talkBus: GainNode | null = null;
+let ambBus: GainNode | null = null;
+let player: ScorePlayer | null = null;
+let curWorld: string | null = null;
+let ambMix = 1;
 let verb: DelayNode | null = null;
 let verbGain: GainNode | null = null;
 let hip: BiquadFilterNode | null = null;
@@ -151,7 +157,7 @@ let fallGain: GainNode | null = null;
 let waterOn = false;
 
 function ensureWater(audio: AudioContext) {
-  if (waterOn || !sfxBus) return;
+  if (waterOn || !ambBus) return;
   waterOn = true;
   const loop = (freq: number, q: number) => {
     const src = audio.createBufferSource();
@@ -165,7 +171,7 @@ function ensureWater(audio: AudioContext) {
     g.gain.value = 0;
     src.connect(f);
     f.connect(g);
-    g.connect(sfxBus!);
+    g.connect(ambBus!);
     src.start();
     return g;
   };
@@ -190,6 +196,8 @@ export type MusicScene = {
   combat?: number;
   /** 0–1, only when a waterfall is actually nearby. */
   fall?: number;
+  /** World id, so dungeon beds pick their temple theme (water / fire / dark). */
+  world?: string;
   /** Switch beds immediately (world change) instead of waiting out the boundary dwell. */
   now?: boolean;
 };
@@ -215,6 +223,7 @@ function ensureGraph(audio: AudioContext) {
   musicBus = audio.createGain();
   sfxBus = audio.createGain();
   talkBus = audio.createGain();
+  ambBus = audio.createGain();
   hip = audio.createBiquadFilter();
   hip.type = "highpass";
   hip.frequency.value = 70;
@@ -243,13 +252,16 @@ function ensureGraph(audio: AudioContext) {
   fb.connect(verb);
   sfxBus.connect(master);
   talkBus.connect(master);
+  ambBus.connect(master);
+  player = new ScorePlayer(audio, musicBus);
   master.connect(audio.destination);
   applyMix(audio.currentTime);
 }
 
 function themeVol() {
   const hide = hidden ? 0.08 : 1;
-  const duck = ducked || (typeof performance !== "undefined" && performance.now() < fanfareUntil) ? 0.12 : 1;
+  // Fanfares nearly silence the score; dialogue/ocarina only duck it so the area mood carries on underneath.
+  const duck = typeof performance !== "undefined" && performance.now() < fanfareUntil ? 0.12 : ducked ? 0.32 : 1;
   return Math.max(0.0002, masterMix * musicMix * hide * duck * (muted ? 0 : 1));
 }
 
@@ -260,6 +272,7 @@ function applyMix(now: number) {
   musicBus.gain.setTargetAtTime(themeVol(), t, 0.04);
   sfxBus.gain.setTargetAtTime(muted || hidden ? 0.0002 : masterMix * sfxMix * (hidden ? 0.15 : 1), t, 0.03);
   talkBus.gain.setTargetAtTime(muted ? 0.0002 : masterMix * talkMix, t, 0.03);
+  if (ambBus) ambBus.gain.setTargetAtTime(muted || hidden ? 0.0002 : masterMix * ambMix, t, 0.05);
   master.gain.setTargetAtTime(muted ? 0.0002 : 1, t, 0.03);
 }
 
@@ -276,7 +289,7 @@ export function playCaveDrip(wet = 1) {
   const audio = ac();
   if (!audio) return;
   ensureGraph(audio);
-  const dest = sfxBus ?? audio.destination;
+  const dest = ambBus ?? audio.destination;
   const now = audio.currentTime;
   const ping = 1180 + Math.random() * 1100;
   const g0 = 0.055 * wet * (0.7 + Math.random() * 0.45);
@@ -355,6 +368,13 @@ export function setMasterMix(v: number) {
   masterMix = Math.max(0, Math.min(1, v * v));
   if (ctx) applyMix(ctx.currentTime);
 }
+export function setAmbMix(v: number) {
+  ambMix = Math.max(0, Math.min(1, v * v));
+  if (ctx) applyMix(ctx.currentTime);
+}
+export function getAmbMix() {
+  return Math.sqrt(ambMix);
+}
 export function getMusicMix() {
   return Math.sqrt(musicMix);
 }
@@ -392,7 +412,7 @@ export function unlockMusic() {
   const audio = ac();
   if (!audio) return;
   ensureGraph(audio);
-  if (bed !== "none" && voices.length === 0 && !muted) scheduleBed(bed);
+  if (bed !== "none" && !muted && player && !player.current) player.play(themeForBed(bed, curWorld));
   startAmbience();
 }
 
@@ -411,6 +431,7 @@ function stopBed() {
     }
   }
   voices.length = 0;
+  player?.stopAll(0);
 }
 
 function voiceOf(
@@ -852,104 +873,26 @@ function phraseSec(kind: Bed) {
   return { bpm, notes, dur: (max * 60) / bpm };
 }
 
+/** Start (or crossfade to) the theme for a bed; the score player loops it with a lookahead scheduler. */
 function scheduleBed(name: Bed) {
   if (muted || name === "none") return;
   const audio = ac();
   if (!audio) return;
   ensureGraph(audio);
-  if (!musicBus) return;
-  const spec = phraseSec(name);
-  const beat = 60 / spec.bpm;
-  const start = audio.currentTime + 0.03;
-  const gScale = (name === "battle" || name === "boss" ? 1.05 : 0.92) * (0.82 + battleAmt * 0.25);
-  for (const n of spec.notes) {
-    spawn(audio, musicBus, n.f, start + n.t * beat, Math.max(0.06, n.d * beat), n.role, (n.g ?? 0.03) * gScale);
-  }
-  if (name === "dungeon") {
-    const dripT = [0.9, 2.4, 4.0, 5.8, 7.6, 10.2, 12.4];
-    for (const t of dripT) {
-      dripTimers.push(window.setTimeout(() => playCaveDrip(1), t * 1000));
-    }
-  }
-  const wait = Math.max(0.45, spec.dur - 0.45);
-  const gen = ++phraseGen;
-  timer = window.setTimeout(() => {
-    if (gen !== phraseGen) return;
-    const play = nextBed ?? bed;
-    nextBed = null;
-    const switching = play !== name;
-    if (switching) {
-      for (const v of voices) {
-        try {
-          v.stop();
-        } catch {
-          /* already ended */
-        }
-      }
-    }
-    voices.length = 0;
-    bed = play;
-    if (bed !== "none" && !muted) scheduleBed(bed);
-  }, wait * 1000);
+  player?.play(themeForBed(name, curWorld));
 }
 
 export function playTheme(name: Bed | "none") {
-  if (name === bed || name === pendingTheme) return;
-  const audio = ac();
-  if (name === "none") {
-    pendingTheme = "none";
-    bed = "none";
-    nextBed = null;
-    phraseGen += 1;
-    if (audio && musicBus) {
-      const now = audio.currentTime;
-      musicBus.gain.cancelScheduledValues(now);
-      musicBus.gain.setValueAtTime(Math.max(0.001, musicBus.gain.value), now);
-      musicBus.gain.linearRampToValueAtTime(0.0001, now + 0.4);
-      window.setTimeout(() => {
-        pendingTheme = null;
-        stopBed();
-      }, 420);
-    } else {
-      pendingTheme = null;
-      stopBed();
-    }
-    return;
-  }
-  if (audio && musicBus && bed !== "none") {
-    pendingTheme = name;
-    phraseGen += 1;
-    nextBed = name;
-    const now = audio.currentTime;
-    musicBus.gain.cancelScheduledValues(now);
-    musicBus.gain.setValueAtTime(Math.max(0.001, musicBus.gain.value), now);
-    musicBus.gain.linearRampToValueAtTime(0.0001, now + 0.45);
-    const next = name;
-    window.setTimeout(() => {
-      stopBed();
-      pendingTheme = null;
-      bed = next;
-      const a = ac();
-      if (a && musicBus) {
-        musicBus.gain.cancelScheduledValues(a.currentTime);
-        musicBus.gain.setValueAtTime(0.0001, a.currentTime);
-        musicBus.gain.linearRampToValueAtTime(1, a.currentTime + 0.75);
-      }
-      if (!muted) scheduleBed(next);
-    }, 470);
-    return;
-  }
-  phraseGen += 1;
+  if (name === bed) return;
+  bed = name;
   nextBed = null;
   pendingTheme = null;
-  stopBed();
-  bed = name;
-  if (audio && musicBus) {
-    musicBus.gain.cancelScheduledValues(audio.currentTime);
-    musicBus.gain.setValueAtTime(0.0001, audio.currentTime);
-    musicBus.gain.linearRampToValueAtTime(1, audio.currentTime + 0.8);
+  phraseGen += 1;
+  if (name === "none") {
+    player?.play(null);
+    return;
   }
-  if (!muted) scheduleBed(name);
+  scheduleBed(name);
 }
 
 export function setScene(s: MusicScene) {
@@ -959,6 +902,7 @@ export function setScene(s: MusicScene) {
   waterAmt = fin(s.water);
   fireAmt = fin(s.fire);
   battleAmt = fin(s.combat);
+  if (s.world) curWorld = s.world;
   const audio = ac();
   if (audio) {
     ensureGraph(audio);
@@ -984,6 +928,8 @@ export function setScene(s: MusicScene) {
   const dwell = cur === "battle" || cur === "boss" ? 2600 : 1600;
   if (want === cur) {
     /* already playing (or fading in) */
+  } else if (cur !== "none" && themeForBed(want, curWorld) === themeForBed(cur, curWorld)) {
+    bed = want; // same theme (mount/dismount, stalls, dusk): nothing to restart
   } else if (urgent || t - wantSince >= dwell) playTheme(want);
   if (verbGain && ctx) verbGain.gain.setTargetAtTime(want === "dungeon" ? 0.52 : s.indoor ? 0.38 : 0.2, ctx.currentTime, 0.08);
   if (air && ctx) air.frequency.setTargetAtTime(s.indoor || want === "dungeon" ? 2400 : want === "battle" ? 4800 : 5200, ctx.currentTime, 0.1);
@@ -1076,11 +1022,12 @@ export function playCue(name: "oak" | "secret" | "home" | "fear" | "victory" | "
 function startAmbience() {
   if (ambTimer != null || typeof window === "undefined") return;
   ambTimer = window.setInterval(() => {
-    if (muted || hidden || !ctx || !sfxBus) return;
+    if (muted || hidden || !ctx || !ambBus) return;
     if (bed === "none" || bed === "chamber" || bed === "title" || bed === "files" || bed === "keep" || bed === "battle" || bed === "boss") return;
     const audio = ctx;
     ensureGraph(audio);
     const now = audio.currentTime;
+    if (bed === "dungeon" && Math.random() < 0.5) playCaveDrip(1);
     const outside = bed === "town" || bed === "field" || bed === "forest" || bed === "night" || bed === "shop" || bed === "ride";
     if (outside && nightAmt < 0.45 && Math.random() < 0.28) {
       const o = audio.createOscillator();
@@ -1093,7 +1040,7 @@ function startAmbience() {
       g.gain.exponentialRampToValueAtTime(0.0045, now + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
       o.connect(g);
-      g.connect(sfxBus);
+      g.connect(ambBus);
       o.start(now);
       o.stop(now + 0.11);
     }
@@ -1110,7 +1057,7 @@ function startAmbience() {
       g.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
       src.connect(f);
       f.connect(g);
-      g.connect(sfxBus);
+      g.connect(ambBus);
       src.start(now);
       src.stop(now + 1.15);
     }
@@ -1125,7 +1072,7 @@ function startAmbience() {
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
       src.connect(f);
       f.connect(g);
-      g.connect(sfxBus);
+      g.connect(ambBus);
       src.start(now);
       src.stop(now + 0.18);
     }

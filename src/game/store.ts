@@ -1,5 +1,14 @@
 import { live, parseDinnerInvite, formatHour, afterMeal, blankDine } from "./world3d/live";
-import { sfx } from "./audio";
+import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix } from "./audio";
+
+/** Push saved mixer levels into the audio graph (safe before the AudioContext exists). */
+export function applyVol(v?: { music: number; sfx: number; talk: number; amb: number }) {
+  if (!v) return;
+  setMusicMix(v.music);
+  setSfxMix(v.sfx);
+  setTalkMix(v.talk);
+  setAmbMix(v.amb);
+}
 import { DEFAULT_LOOK, lookForGender, type HeroLookPick } from "./looks";
 import { normalizeLook } from "./saveRules";
 import { create } from "zustand";
@@ -66,6 +75,9 @@ type GameStore = {
   hp: number;
   coins: number;
   muted: boolean;
+  /** Persisted mixer levels (0..1 slider positions). */
+  vol?: { music: number; sfx: number; talk: number; amb: number };
+  setVol: (k: "music" | "sfx" | "talk" | "amb", v: number) => void;
   weapon: WeaponId;
   outfit: OutfitId;
   ownedWeapons: WeaponId[];
@@ -1406,9 +1418,15 @@ export const useGame = create<GameStore>()(
         set({ outfit: id, hp: Math.min(get().hp, max) });
       },
       toggleMute: () => set({ muted: !get().muted }),
+      setVol: (k, v) => {
+        const cur = get().vol ?? { music: 1, sfx: 1, talk: 1, amb: 1 };
+        set({ vol: { ...cur, [k]: Math.max(0, Math.min(1, v)) } });
+        applyVol(get().vol);
+      },
     }),
     {
       name: "numera-save-v2",
+      onRehydrateStorage: () => (st) => applyVol(st?.vol),
       partialize: (s) => ({
         grade: s.grade,
         mathRung: s.mathRung,
@@ -1417,6 +1435,7 @@ export const useGame = create<GameStore>()(
         hp: s.hp,
         coins: s.coins,
         muted: s.muted,
+        vol: s.vol,
         weapon: s.weapon,
         outfit: s.outfit,
         ownedWeapons: s.ownedWeapons,

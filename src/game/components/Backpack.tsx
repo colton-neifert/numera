@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { sfx, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setTalkMix, getTalkMix, setMuted } from "../audio";
+import { sfx, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setTalkMix, getTalkMix, setAmbMix, getAmbMix, setMuted } from "../audio";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { writeActive } from "../saves";
@@ -297,6 +297,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
   const [musicVol, setMusicVol] = useState(getMusicMix);
   const [sfxVol, setSfxVol] = useState(getSfxMix);
   const [talkVol, setTalkVol] = useState(getTalkMix);
+  const [ambVol, setAmbVol] = useState(getAmbMix);
   const n = items.length;
   const cur = items[sel] ?? items[0];
   const stepRef = useRef<(d: 1 | -1) => void>(() => {});
@@ -680,6 +681,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
                 const v = Number(e.target.value);
                 setMusicVol(v);
                 setMusicMix(v);
+                useGame.getState().setVol("music", v);
               }}
             />
           </label>
@@ -696,6 +698,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
                 const v = Number(e.target.value);
                 setSfxVol(v);
                 setSfxMix(v);
+                useGame.getState().setVol("sfx", v);
               }}
             />
           </label>
@@ -712,6 +715,24 @@ export function Backpack({ onClose }: { onClose: () => void }) {
                 const v = Number(e.target.value);
                 setTalkVol(v);
                 setTalkMix(v);
+                useGame.getState().setVol("talk", v);
+              }}
+            />
+          </label>
+          <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4]">
+            Ambient
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={ambVol}
+              className="h-2 flex-1 accent-[#c9a227]"
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setAmbVol(v);
+                setAmbMix(v);
+                useGame.getState().setVol("amb", v);
               }}
             />
           </label>

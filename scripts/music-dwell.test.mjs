@@ -14,7 +14,15 @@ async function loadMusic() {
   const dir = mkdtempSync(join(tmpdir(), "music-"));
   const js = (path) => ts.transpileModule(readFileSync(path, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
   writeFileSync(join(dir, "live.mjs"), js("src/game/world3d/live.ts"));
-  writeFileSync(join(dir, "music.mjs"), js("src/game/music.ts").replace(/from ["']\.\/world3d\/live["']/, 'from "./live.mjs"'));
+  writeFileSync(join(dir, "score.mjs"), js("src/game/score/score.ts"));
+  writeFileSync(join(dir, "engine.mjs"), js("src/game/score/engine.ts").replace(/from ["']\.\/score["']/, 'from "./score.mjs"'));
+  writeFileSync(
+    join(dir, "music.mjs"),
+    js("src/game/music.ts")
+      .replace(/from ["']\.\/world3d\/live["']/, 'from "./live.mjs"')
+      .replace(/from ["']\.\/score\/engine["']/, 'from "./engine.mjs"')
+      .replace(/from ["']\.\/score\/score["']/, 'from "./score.mjs"'),
+  );
   return import(pathToFileURL(join(dir, "music.mjs")).href);
 }
 

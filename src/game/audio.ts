@@ -18,9 +18,13 @@ import {
   setMasterMix,
   playCaveDrip,
   sting,
+  setAmbMix,
+  getAmbMix,
 } from "./music";
 
 export {
+  setAmbMix,
+  getAmbMix,
   playFanfare,
   playCeremony,
   playCue,
