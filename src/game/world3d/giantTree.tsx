@@ -88,8 +88,10 @@ function Trunk() {
       ))}
       <Bark p={[-12, 0.8, 0]} a={[8, 1.6, 3]} />
       <Bark p={[11, 0.7, -2]} a={[7, 1.4, 2.6]} />
-      <mesh position={[-6, 4.5, -MOUTH_HALF - 0.2]}>
-        <boxGeometry args={[0.25, 3.2, 0.25]} />
+      {/* Vine at the mouth: hangs from the underside of the trunk (y 9). It was a 3.2 m strand floating
+          between 2.9 and 6.1 m, attached to nothing. */}
+      <mesh position={[-6, 6.0, -MOUTH_HALF - 0.2]}>
+        <boxGeometry args={[0.25, 6.0, 0.25]} />
         {lamb("#2f6a34")}
       </mesh>
     </group>
