@@ -472,6 +472,12 @@ const BODICE_GEO = lathe([
   [0.218, 0.16],
 ]);
 
+const BOW_R = 0.28;
+const _bowHand = new THREE.Vector3();
+const _bowTip = new THREE.Vector3();
+const _bowDir = new THREE.Vector3();
+const _bowUp = new THREE.Vector3(0, 1, 0);
+
 export function Humanoid({
   look,
   hero,
@@ -528,6 +534,10 @@ export function Humanoid({
   const blade = useRef<THREE.Group>(null);
   const axe = useRef<THREE.Group>(null);
   const bow = useRef<THREE.Group>(null);
+  const lHand = useRef<THREE.Group>(null);
+  const strA = useRef<THREE.Mesh>(null);
+  const strB = useRef<THREE.Mesh>(null);
+  const nocked = useRef<THREE.Group>(null);
   const sling = useRef<THREE.Group>(null);
   const boom = useRef<THREE.Group>(null);
   const bomb = useRef<THREE.Group>(null);
@@ -1193,12 +1203,47 @@ export function Humanoid({
       const quiver = p0 > 0.98 ? Math.sin(live.playT * 31) * 0.01 : 0;
       // At rest the bow hangs in the right hand a little forward of and away from the thigh; the bow itself
       // counter-rotates against the arm so it stays upright (slightly canted) through the whole draw.
-      const rax = 0.3 + pull * 1.2 + quiver;
+      const rax = 0.3 + pull * 1.48 + quiver;
       const rfx = 0.3 - pull * 0.35;
-      setArms(0.2 + pull * 1.25, 0.1 - pull * 0.1, 0.12 + pull * 0.43, rax, -0.1 + pull * 0.1, 0.2 + pull * 0.18);
-      if (lFore.current) lFore.current.rotation.set(-0.3 + pull * 2.6, 0.1 - pull * 0.1, 0.08);
+      // Draw arm (solved offline for the turned torso): elbow up and out at shoulder height, the hand
+      // anchored at the left cheek at full draw.
+      setArms(0.2 - pull * 2.996, 0.1 + pull * 1.459, 0.12 - pull * 1.221, rax, -0.1 + pull * 0.1, 0.2 + pull * 0.18);
+      if (lFore.current) lFore.current.rotation.set(-0.3 - pull * 1.332, 0.1 - pull * 0.096, 0.08);
       if (rFore.current) rFore.current.rotation.set(rfx, 0, 0);
       if (bow.current) bow.current.rotation.set(0.2 - (rax + rfx), 0, 0.4 - pull * 0.25);
+      // String to the draw hand: find the left hand in the bow's frame and pull the nock toward it.
+      if (bow.current && lHand.current && root.current) {
+        root.current.updateMatrixWorld(true);
+        lHand.current.getWorldPosition(_bowHand);
+        bow.current.worldToLocal(_bowHand);
+        const restX = BOW_R;
+        const nx = restX + (_bowHand.x - restX) * pull;
+        const ny = _bowHand.y * pull;
+        const nz = _bowHand.z * pull;
+        _bowHand.set(nx, ny, nz);
+        // Never longer than a real draw.
+        _bowDir.set(nx - restX, ny, nz);
+        if (_bowDir.length() > 0.62) {
+          _bowDir.setLength(0.62);
+          _bowHand.set(restX + _bowDir.x, _bowDir.y, _bowDir.z);
+        }
+        [strA.current, strB.current].forEach((m, k) => {
+          if (!m) return;
+          _bowTip.set(BOW_R, k ? -BOW_R : BOW_R, 0);
+          _bowDir.subVectors(_bowHand, _bowTip);
+          const len = _bowDir.length();
+          m.position.copy(_bowTip).addScaledVector(_bowDir, 0.5);
+          m.quaternion.setFromUnitVectors(_bowUp, _bowDir.normalize());
+          m.scale.set(1, len, 1);
+        });
+        if (nocked.current) {
+          nocked.current.visible = pull > 0.08;
+          nocked.current.position.copy(_bowHand);
+          // From the nock out past the grip.
+          _bowDir.set(-_bowHand.x, -_bowHand.y, -_bowHand.z).normalize();
+          nocked.current.quaternion.setFromUnitVectors(_bowUp, _bowDir);
+        }
+      }
       if (!walk && lLeg.current) lLeg.current.rotation.set(0.08 + pull * 0.16, 0, 0.04 + pull * 0.08);
       if (!walk && rLeg.current) rLeg.current.rotation.set(0.06 - pull * 0.1, 0, -0.04 - pull * 0.06);
       if (torso.current) {
@@ -1624,7 +1669,7 @@ export function Humanoid({
                 <HeroBracer />
               </group>
             ) : null}
-            <group position={[0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
+            <group ref={lHand} position={[0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
               <HandFingers skin={look.skin} />
             </group>
             {hero ? (
@@ -1695,14 +1740,44 @@ export function Humanoid({
             ) : null}
             {hero ? (
               <group ref={bow} visible={false} position={[0.04, -0.18, 0.04]} rotation={[0.2, 0, 0.4]}>
-                <mesh rotation={[0, 0, Math.PI / 2]}>
-                  <torusGeometry args={[0.28, 0.028, 5, 12, Math.PI]} />
-                  {lamb("#6a4a28", { kind: "wood" })}
+                {/* Grip (middle of the stave) sits at the origin; tips at (BOW_R, ±BOW_R). */}
+                <group position={[BOW_R, 0, 0]}>
+                  <mesh rotation={[0, 0, Math.PI / 2]}>
+                    <torusGeometry args={[BOW_R, 0.028, 5, 12, Math.PI]} />
+                    {lamb("#6a4a28", { kind: "wood" })}
+                  </mesh>
+                  <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0, 0.01]}>
+                    <torusGeometry args={[BOW_R, 0.012, 4, 12, Math.PI]} />
+                    {lamb("#c4a06a", { kind: "wood" })}
+                  </mesh>
+                </group>
+                <mesh position={[-0.004, 0, 0]}>
+                  <boxGeometry args={[0.05, 0.11, 0.05]} />
+                  {lamb("#3a2614", { kind: "cloth" })}
                 </mesh>
-                <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0, 0.01]}>
-                  <torusGeometry args={[0.28, 0.012, 4, 12, Math.PI]} />
-                  {lamb("#c4a06a", { kind: "wood" })}
-                </mesh>
+                {/* String: two segments, tip to nock; the nock follows the draw hand. */}
+                {[strA, strB].map((r, k) => (
+                  <mesh key={k} ref={r}>
+                    <cylinderGeometry args={[0.0055, 0.0055, 1, 4]} />
+                    <meshBasicMaterial color="#e8e0c8" />
+                  </mesh>
+                ))}
+                <group ref={nocked} visible={false}>
+                  <mesh position={[0, 0.36, 0]}>
+                    <cylinderGeometry args={[0.009, 0.009, 0.72, 5]} />
+                    {lamb("#c09060", { kind: "wood" })}
+                  </mesh>
+                  <mesh position={[0, 0.75, 0]}>
+                    <coneGeometry args={[0.024, 0.07, 4]} />
+                    {lamb("#9aa0a8", { kind: "metal" })}
+                  </mesh>
+                  {[0, 1, 2].map((k) => (
+                    <mesh key={k} position={[0, 0.06, 0]} rotation={[0, (k * Math.PI * 2) / 3, 0]}>
+                      <boxGeometry args={[0.002, 0.09, 0.04]} />
+                      <meshBasicMaterial color={k ? "#e8e4dc" : "#b03030"} side={THREE.DoubleSide} />
+                    </mesh>
+                  ))}
+                </group>
               </group>
             ) : null}
             {hero ? (
