@@ -352,6 +352,63 @@ const WARE_OF: Record<string, string> = { hearts: "linen" };
 const COUNTER_Z = 0.45;
 const COUNTER_TOP = 0.98;
 
+const SIGN_TEX = new Map<string, THREE.CanvasTexture>();
+/** Painted shop-name board: cream lettering on the shop colour, dark wood border. Six small textures total. */
+function signTex(name: string, color: string) {
+  const key = name + color;
+  let t = SIGN_TEX.get(key);
+  if (t) return t;
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 108;
+  const g = c.getContext("2d")!;
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = "rgba(255,240,210,0.55)";
+  g.lineWidth = 5;
+  g.strokeRect(10, 10, c.width - 20, c.height - 20);
+  g.fillStyle = "#fbf1dc";
+  g.font = "bold 60px Georgia, 'Times New Roman', serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.shadowColor = "rgba(0,0,0,0.45)";
+  g.shadowOffsetY = 3;
+  g.fillText(name, c.width / 2, c.height / 2 + 3, c.width - 60);
+  t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  SIGN_TEX.set(key, t);
+  return t;
+}
+
+let glowT: THREE.CanvasTexture | null = null;
+function lanternGlowTex() {
+  if (glowT) return glowT;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "rgba(255,210,140,1)");
+  r.addColorStop(1, "rgba(255,170,80,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  glowT = new THREE.CanvasTexture(c);
+  return glowT;
+}
+
+function LanternGlow() {
+  const ref = useRef<THREE.Sprite>(null);
+  useFrame(() => {
+    const m = ref.current?.material as THREE.SpriteMaterial | undefined;
+    if (m) m.opacity = 0.15 + Math.max(0, Math.min(1, (live.dusk - 0.2) / 0.4)) * 0.6;
+  });
+  return (
+    <sprite ref={ref} position={[0, -0.08, 0]} scale={[0.9, 0.9, 0.9]}>
+      <spriteMaterial map={lanternGlowTex()} transparent opacity={0.2} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+    </sprite>
+  );
+}
+
 /** Market stall: counter of real wares up front, a stocked rack behind the keeper, striped awning on posts. */
 function Stall({ shop, y }: { shop: Shop; y: number }) {
   const items = useRef<(THREE.Group | null)[]>([]);
@@ -442,21 +499,51 @@ function Stall({ shop, y }: { shop: Shop; y: number }) {
           </mesh>
         ))}
       </group>
-      {/* hanging name board */}
-      <group position={[0, 1.78, COUNTER_Z + 0.55]}>
-        {[-0.42, 0.42].map((x) => (
-          <mesh key={x} position={[x, 0.16, 0]}>
-            <cylinderGeometry args={[0.008, 0.008, 0.3, 3]} />
-            {lamb("#2a2018")}
+      {/* Big name sign standing on the awning ridge: painted name plus the shop's ware, readable from the yard. */}
+      <group position={[0, 2.62, 0.55]} rotation={[-0.08, 0, 0]}>
+        {[-1.0, 1.0].map((x) => (
+          <mesh key={x} position={[x, -0.28, -0.02]}>
+            <boxGeometry args={[0.07, 0.5, 0.07]} />
+            {lamb("#3a2818", { kind: "wood" })}
           </mesh>
         ))}
         <mesh castShadow>
-          <boxGeometry args={[1.1, 0.24, 0.05]} />
-          {lamb("#8a6440", { kind: "wood", flat: true })}
+          <boxGeometry args={[2.5, 0.62, 0.08]} />
+          {lamb("#5a3e26", { kind: "wood", flat: true })}
         </mesh>
-        <group position={[0, 0, 0.03]} scale={0.55}>
-          <Ware kind={WARE_OF[shop.items[0]!.id] ?? shop.items[0]!.id} position={[0, -0.2, 0]} />
+        <mesh position={[0, 0, 0.045]}>
+          <planeGeometry args={[2.36, 0.5]} />
+          <meshLambertMaterial map={signTex(shop.shopName, shop.awning)} />
+        </mesh>
+        {[-1, 1].map((sx) => (
+          <mesh key={`cap${sx}`} position={[sx * 1.29, 0, 0]} rotation={[0, 0, Math.PI / 4]}>
+            <boxGeometry args={[0.26, 0.26, 0.1]} />
+            {lamb(shop.awning, { kind: "cloth", flat: true })}
+          </mesh>
+        ))}
+        <group position={[0, 0.5, 0.02]} scale={0.8}>
+          <Ware kind={WARE_OF[shop.items[0]!.id] ?? shop.items[0]!.id} position={[0, -0.12, 0]} />
         </group>
+      </group>
+      {/* Lantern hung off the front awning post: warm by dusk, no real light. */}
+      <group position={[1.38, 1.88, COUNTER_Z + 0.42]}>
+        <mesh position={[-0.09, 0.16, 0]}>
+          <boxGeometry args={[0.2, 0.03, 0.03]} />
+          {lamb("#2a2018", { kind: "metal" })}
+        </mesh>
+        <mesh position={[0, 0.08, 0]}>
+          <coneGeometry args={[0.12, 0.1, 4]} />
+          {lamb("#2a2018", { kind: "metal" })}
+        </mesh>
+        <mesh position={[0, -0.08, 0]}>
+          <boxGeometry args={[0.15, 0.2, 0.15]} />
+          <meshBasicMaterial color="#ffc870" toneMapped={false} />
+        </mesh>
+        <mesh position={[0, -0.2, 0]}>
+          <boxGeometry args={[0.18, 0.03, 0.18]} />
+          {lamb("#2a2018", { kind: "metal" })}
+        </mesh>
+        <LanternGlow />
       </group>
       {/* stock on the counter + the gold pick ring */}
       <group ref={pick} position={[0, COUNTER_TOP, COUNTER_Z]} visible={false}>
