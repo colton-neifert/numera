@@ -16,6 +16,57 @@ const RUIN = { x: 150, z: -70 };
 const MILL = { x: 180, z: 40 };
 const DEER_HOME = { x: 100, z: -10 };
 
+type Solid = { kind: "c"; x: number; z: number; r: number } | { kind: "b"; x: number; z: number; hx: number; hz: number };
+
+/** Solid parts of the field landmarks (world space). Rubble, sacks, the cart wheel and the deer stay walk-through. */
+const FIELD_SOLIDS: Solid[] = (() => {
+  const out: Solid[] = [];
+  // Windmill: stone plinth (r 2.5) and the door step in front of it.
+  out.push({ kind: "c", x: MILL.x, z: MILL.z, r: 2.5 });
+  // Ruin walls (see wallBlocks: 0.62 m columns from (-3.1, -2.6)).
+  out.push({ kind: "b", x: RUIN.x, z: RUIN.z - 2.6, hx: 3.1, hz: 0.32 });
+  out.push({ kind: "b", x: RUIN.x - 3.1, z: RUIN.z - 2.6 + 2.17, hx: 0.32, hz: 2.17 });
+  out.push({ kind: "b", x: RUIN.x + 3.1, z: RUIN.z - 2.6 + 0.93, hx: 0.32, hz: 0.93 });
+  // Arch piers (the opening between them stays walkable).
+  out.push({ kind: "b", x: RUIN.x - 1.15, z: RUIN.z + 2.6, hx: 0.25, hz: 0.28 });
+  out.push({ kind: "b", x: RUIN.x + 1.15, z: RUIN.z + 2.6, hx: 0.25, hz: 0.28 });
+  // Fallen column lies along (-0.77, 0.64) through (2.7, 1.8).
+  for (const t of [-0.8, 0, 0.8]) out.push({ kind: "c", x: RUIN.x + 2.7 - 0.765 * t, z: RUIN.z + 1.8 + 0.644 * t, r: 0.32 });
+  return out;
+})();
+
+export function collideFieldProps(nx: number, nz: number, rad = 0.42): { x: number; z: number } | null {
+  if (Math.hypot(nx - MILL.x, nz - MILL.z) > 6 && Math.hypot(nx - RUIN.x, nz - RUIN.z) > 7) return null;
+  let x = nx;
+  let z = nz;
+  let hit = false;
+  for (const s of FIELD_SOLIDS) {
+    if (s.kind === "c") {
+      const dx = x - s.x;
+      const dz = z - s.z;
+      const d = Math.hypot(dx, dz);
+      const r = s.r + rad;
+      if (d < r) {
+        const u = d < 1e-4 ? 1 : d;
+        x = s.x + ((d < 1e-4 ? 1 : dx) / u) * r;
+        z = s.z + ((d < 1e-4 ? 0 : dz) / u) * r;
+        hit = true;
+      }
+    } else {
+      const hx = s.hx + rad;
+      const hz = s.hz + rad;
+      const dx = x - s.x;
+      const dz = z - s.z;
+      if (Math.abs(dx) < hx && Math.abs(dz) < hz) {
+        if (hx - Math.abs(dx) < hz - Math.abs(dz)) x = s.x + Math.sign(dx || 1) * hx;
+        else z = s.z + Math.sign(dz || 1) * hz;
+        hit = true;
+      }
+    }
+  }
+  return hit ? { x, z } : null;
+}
+
 export function OaksteadField() {
   const seen = useRef(false);
   useFrame(() => {

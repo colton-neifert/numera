@@ -455,25 +455,56 @@ function FireAndBucket({ worldId }: { worldId: WorldId }) {
   );
 }
 
-const ICE_STREAKS: [number, number, number, number][] = Array.from({ length: 22 }, (_, i) => {
+/**
+ * The grave's first-hall trap: a frozen pool you slide on. It used to be a 90 x 56 m sheet that swallowed the
+ * entry room and most of hall 1 (and its slide zone ran 14 m past what was drawn). Now one defined pool across
+ * the middle of hall 1; drawn and slippery over exactly the same rounded rectangle.
+ */
+export const ICE = { x: 0, z: -16, hx: 21, hz: 12, r: 5 };
+
+export function inIce(x: number, z: number) {
+  const dx = Math.max(0, Math.abs(x - ICE.x) - (ICE.hx - ICE.r));
+  const dz = Math.max(0, Math.abs(z - ICE.z) - (ICE.hz - ICE.r));
+  return Math.hypot(dx, dz) < ICE.r;
+}
+
+const ICE_STREAKS: [number, number, number, number][] = Array.from({ length: 16 }, (_, i) => {
   const r = (n: number) => {
     const x = Math.sin(i * 91.7 + n * 13.3) * 43758.5453;
     return x - Math.floor(x);
   };
-  return [(r(1) - 0.5) * 84, -6 + (r(2) - 0.5) * 50, 2 + r(3) * 5, r(4) * Math.PI];
+  return [ICE.x + (r(1) - 0.5) * (ICE.hx * 2 - 8), ICE.z + (r(2) - 0.5) * (ICE.hz * 2 - 6), 2 + r(3) * 4, r(4) * Math.PI];
 });
 
+function iceShape() {
+  const s = new THREE.Shape();
+  const { hx, hz, r } = ICE;
+  s.moveTo(-hx + r, -hz);
+  s.lineTo(hx - r, -hz);
+  s.quadraticCurveTo(hx, -hz, hx, -hz + r);
+  s.lineTo(hx, hz - r);
+  s.quadraticCurveTo(hx, hz, hx - r, hz);
+  s.lineTo(-hx + r, hz);
+  s.quadraticCurveTo(-hx, hz, -hx, hz - r);
+  s.lineTo(-hx, -hz + r);
+  s.quadraticCurveTo(-hx, -hz, -hx + r, -hz);
+  return new THREE.ShapeGeometry(s, 6);
+}
+
 function IceHall() {
+  const iceGeo = useMemo(() => iceShape(), []);
   useFrame(() => {
-    icy = Math.abs(live.x) < 44 && live.z < 18 && live.z > PIT.z - PIT.hz - 22;
+    icy = inIce(live.x, live.z);
     if (icy && Math.abs(live.speed) > 8) live.listen = live.listen || "The floor is ice. Slow feet hold better.";
   }, -2);
   return (
     <group>
-      {/* Dark glassy ice over the flagstones (it was a pale sheet that washed the whole hall out). */}
-      <mesh position={[0, 0.03, -6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[90, 56]} />
-        <meshLambertMaterial color="#8fa6c4" emissive="#16243a" transparent opacity={0.5} depthWrite={false} />
+      {/* Dark glassy ice pool over the flagstones, with a pale frosted rim so its edge is easy to read. */}
+      <mesh position={[ICE.x, 0.03, ICE.z]} rotation={[-Math.PI / 2, 0, 0]} geometry={iceGeo} receiveShadow>
+        <meshLambertMaterial color="#8fa6c4" emissive="#16243a" transparent opacity={0.55} depthWrite={false} />
+      </mesh>
+      <mesh position={[ICE.x, 0.025, ICE.z]} rotation={[-Math.PI / 2, 0, 0]} scale={[1 + 0.9 / ICE.hx, 1 + 0.9 / ICE.hz, 1]} geometry={iceGeo}>
+        <meshBasicMaterial color="#a8c4e0" transparent opacity={0.16} depthWrite={false} />
       </mesh>
       {/* Frost streaks so it still reads as ice in the dark. */}
       {ICE_STREAKS.map(([x, z, l, a], i) => (

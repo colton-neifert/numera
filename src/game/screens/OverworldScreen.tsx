@@ -489,8 +489,11 @@ export function OverworldScreen() {
         stopSpeech();
       }
       const snowD = Math.hypot(live.x - SNOW_AT.x, live.z - SNOW_AT.z);
-      const place =
-        live.x < -116 && live.z > -60 && live.z < -52
+      // Overworld place names only: dungeon rooms reuse meadow-range coordinates (grave room 1 sits on Oakstead's x/z).
+      const outdoors = useGame.getState().currentWorld === "meadow" && (!live.realm || live.realm === "surface") && !live.house;
+      const place = !outdoors
+        ? ""
+        : live.x < -116 && live.z > -60 && live.z < -52
           ? "The Crack"
           : snowD < 70
             ? "Frostfang Peak"

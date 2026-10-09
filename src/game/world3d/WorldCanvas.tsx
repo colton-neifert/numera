@@ -154,6 +154,8 @@ import { collideMoat, collideCastleGate } from "./moat";
 import { collideCastle, stepCastleShop } from "./castleYard";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
+import { collideFieldProps } from "./oakField";
+import { darkWorld } from "./darkProps";
 import { collideRange, watchRangeGate } from "./rangeData";
 import { collideCanyon } from "./canyonData";
 import { stepCanyon } from "./canyon";
@@ -511,6 +513,11 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     x = yard.x;
     z = yard.z;
   }
+  const fieldProp = worldId === "meadow" && onSurface() ? collideFieldProps(x, z) : null;
+  if (fieldProp) {
+    x = fieldProp.x;
+    z = fieldProp.z;
+  }
   const region = worldId === "meadow" ? collideRegions(x, z) : null;
   if (region) {
     x = region.x;
@@ -829,6 +836,19 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       bgCol.current.set("#0a0806");
       fogNear = 6;
       fogFar = 38;
+      if (darkWorld(worldId)) {
+        // Night Grave & co.: cold moonlit fill instead of brown murk, and fog far enough to see the nave
+        // columns; still dark at the edges, but readable on a tablet.
+        hemiI = 0.46;
+        ambI = 0.26;
+        sunCol.current.set("#8a9ac8");
+        hemiSky.current.set("#5a6a90");
+        hemiGnd.current.set("#1a1c24");
+        fogCol.current.set("#12151e");
+        bgCol.current.set("#0a0c12");
+        fogNear = 12;
+        fogFar = 58;
+      }
     }
     if (studio === "shade") {
       sunI *= 0.35;
@@ -2149,7 +2169,7 @@ function Player({
       live.speed *= Math.max(0, 1 - dt * 8);
     }
 
-    live.area = inVillage(live.x, live.z) ? "village" : "field";
+    live.area = worldId === "meadow" && onSurface() && inVillage(live.x, live.z) ? "village" : "field";
     if (!onSurface()) {
       if (live.realmName && live.region !== live.realmName) {
         live.region = live.realmName;

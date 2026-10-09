@@ -9,6 +9,7 @@ import { sfx } from "../audio";
 import { DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan, lastRoomZ, roomCenters, roomZ, splitZ, cavernWalls } from "./dungeonLayout";
 import { CavernRooms } from "./cavernDungeon";
 import { Near } from "./nearMount";
+import { collideDarkProps, darkRoomLayout, darkWorld, hash, type DarkCol } from "./darkProps";
 
 export type Wall = { x: number; z: number; w: number; d: number };
 
@@ -104,6 +105,11 @@ export function clampDungeon(x: number, z: number, world?: WorldId): { x: number
       nz = hit.z;
     }
   }
+  const prop = world ? collideDarkProps(world, nx, nz) : null;
+  if (prop) {
+    nx = prop.x;
+    nz = prop.z;
+  }
   return { x: nx, z: nz };
 }
 
@@ -157,7 +163,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
       : worldId === "crater" || worldId === "hollow"
         ? "#2a1410"
         : worldId === "grave"
-          ? "#3a3f4c"
+          ? "#545a6a"
           : worldId === "lake"
             ? "#1a3848"
             : tint.grass;
@@ -203,13 +209,13 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
         </>
       )}
       {cave && worldId !== "cavern" ? <CaveDripsLive /> : null}
-      <DungeonFill color={torch} />
+      <DungeonFill color={torch} strong={darkWorld(worldId)} />
       <ambientLight
         intensity={
           worldId === "cavern"
             ? 0.22
             : worldId === "grave" || worldId === "spire"
-              ? 0.18
+              ? 0.34
               : worldId === "crater" || worldId === "hollow"
                 ? 0.28
                 : worldId === "lake" || worldId === "marsh" || worldId === "fen"
@@ -237,7 +243,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
           worldId === "cavern"
             ? 0.38
             : worldId === "grave" || worldId === "spire"
-              ? 0.28
+              ? 0.5
               : cave
                 ? 0.42
                 : 0.85,
@@ -247,13 +253,14 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
   );
 }
 
-function DungeonFill({ color }: { color: string }) {
+function DungeonFill({ color, strong }: { color: string; strong?: boolean }) {
   const ref = useRef<THREE.PointLight>(null);
   useFrame(() => {
     if (!ref.current) return;
     ref.current.position.set(live.x, live.y + 2.15, live.z);
   });
-  return <pointLight ref={ref} color={color} intensity={2.4} distance={16} decay={2} />;
+  // Dark dungeons get a wider personal light so the nave around you reads on a small screen.
+  return <pointLight ref={ref} color={color} intensity={strong ? 3.4 : 2.4} distance={strong ? 22 : 16} decay={2} />;
 }
 
 function RoomDress({
@@ -421,7 +428,7 @@ function RoomDress({
             <pointLight position={[0.55, 2.2, 0]} color="#f0c070" intensity={2.4} distance={11} />
           </group>
           <Near x={0} z={i ? z + 24 : 18} r={DUNGEON_ROOM * 0.85}>
-            <DarkRoomProps worldId={worldId} z={z} i={i} />
+            <DarkRoomProps worldId={worldId} i={i} />
           </Near>
         </group>
       ) : null}
@@ -576,9 +583,6 @@ export function DungeonAltar({ worldId }: { worldId: WorldId }) {
   );
 }
 
-function darkWorld(worldId: WorldId) {
-  return worldId === "grave" || worldId === "spire" || worldId === "echo" || worldId === "vault";
-}
 
 const texCache = new Map<string, THREE.Texture>();
 
@@ -654,48 +658,53 @@ export function softDisc() {
   return t;
 }
 
-function hash(n: number) {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return x - Math.floor(x);
-}
 
 const STONE = "#5a5e68";
 const STONE_DK = "#44474f";
 const ROOT = "#2e2219";
 
-/** A snapped column: plinth, shaft cut at an angle, its top lying beside it. */
-function BrokenPillar({ x, z, h, seed }: { x: number; z: number; h: number; seed: number }) {
-  const lean = (hash(seed) - 0.5) * 0.08;
+/** A nave column: plinth, shaft and capital, or snapped with its drum lying in the aisle. */
+function Column({ c }: { c: DarkCol }) {
+  const lean = c.broken ? (hash(c.seed) - 0.5) * 0.08 : 0;
   return (
-    <group position={[x, 0, z]} rotation={[0, hash(seed + 1) * Math.PI, 0]}>
+    <group position={[c.x, 0, c.z]}>
       <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.5, 0.44, 1.5]} />
         <meshLambertMaterial color={STONE_DK} />
       </mesh>
-      <mesh position={[0, 0.44 + h / 2, 0]} rotation={[lean, 0, lean * 0.6]} castShadow>
-        <cylinderGeometry args={[0.5, 0.56, h, 8]} />
+      <mesh position={[0, 0.44 + c.h / 2, 0]} rotation={[lean, 0, lean * 0.6]} castShadow>
+        <cylinderGeometry args={[c.broken ? 0.5 : 0.46, 0.56, c.h, 8]} />
         <meshLambertMaterial color={STONE} />
       </mesh>
-      {/* Jagged break. */}
-      <mesh position={[0.08, 0.44 + h + 0.08, 0]} rotation={[0.35, 0.4, 0.2]}>
-        <cylinderGeometry args={[0.3, 0.5, 0.36, 5]} />
-        <meshLambertMaterial color={STONE} />
-      </mesh>
-      {/* Fallen drum and capital. */}
-      <mesh position={[1.7, 0.42, 0.6]} rotation={[0, 0.5, Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[0.45, 0.48, 1.3, 8]} />
-        <meshLambertMaterial color={STONE} />
-      </mesh>
-      <mesh position={[-1.2, 0.2, 1.3]} rotation={[0.1, 0.8, 0.15]} castShadow>
-        <boxGeometry args={[1.1, 0.4, 1.1]} />
-        <meshLambertMaterial color={STONE_DK} />
-      </mesh>
-      {[0, 1, 2].map((k) => (
-        <mesh key={k} position={[-0.6 + k * 0.9, 0.12, -1.0 - hash(seed + k) * 0.6]} rotation={[k, k * 2, 0]} castShadow>
-          <dodecahedronGeometry args={[0.18 + hash(seed + k + 4) * 0.14, 0]} />
-          <meshLambertMaterial color={STONE_DK} />
-        </mesh>
-      ))}
+      {c.broken ? (
+        <>
+          <mesh position={[0.08, 0.44 + c.h + 0.08, 0]} rotation={[0.35, 0.4, 0.2]}>
+            <cylinderGeometry args={[0.3, 0.5, 0.36, 5]} />
+            <meshLambertMaterial color={STONE} />
+          </mesh>
+          <mesh position={[c.fall * 1.8, 0.45, 0]} rotation={[Math.PI / 2, 0, 0.3]} castShadow>
+            <cylinderGeometry args={[0.45, 0.48, 1.3, 8]} />
+            <meshLambertMaterial color={STONE} />
+          </mesh>
+          {[0, 1, 2].map((k) => (
+            <mesh key={k} position={[c.fall * (0.9 + k * 0.5), 0.12, 1.1 + k * 0.45]} rotation={[k, k * 2, 0]} castShadow>
+              <dodecahedronGeometry args={[0.16 + hash(c.seed + k + 4) * 0.14, 0]} />
+              <meshLambertMaterial color={STONE_DK} />
+            </mesh>
+          ))}
+        </>
+      ) : (
+        <>
+          <mesh position={[0, 0.44 + c.h + 0.18, 0]} castShadow>
+            <boxGeometry args={[1.3, 0.36, 1.3]} />
+            <meshLambertMaterial color={STONE_DK} />
+          </mesh>
+          <mesh position={[0, 0.44 + c.h - 0.08, 0]}>
+            <cylinderGeometry args={[0.62, 0.48, 0.24, 8]} />
+            <meshLambertMaterial color={STONE} />
+          </mesh>
+        </>
+      )}
     </group>
   );
 }
@@ -813,45 +822,27 @@ function Fungus({ x, z, seed, color }: { x: number; z: number; seed: number; col
 }
 
 /**
- * Dark dungeon rooms are 96 m wide; without this they read as an empty tinted floor. A few purposeful
- * things along the walls (never in the door line or the middle where foes and puzzles sit).
+ * Dark dungeon rooms are 96 m wide; without this they read as an empty tinted floor. Two column rows make a
+ * ~50 m nave; graves, roots and glowing fungus sit along it, clear of the door line and the middle.
+ * Layout + collision live in darkProps.ts.
  */
-function DarkRoomProps({ worldId, z, i }: { worldId: WorldId; z: number; i: number }) {
-  const side = i % 2 ? 1 : -1;
-  const graves = worldId === "grave";
+function DarkRoomProps({ worldId, i }: { worldId: WorldId; i: number }) {
+  const L = darkRoomLayout(worldId, i);
   const glow = worldId === "grave" ? "#7ef0d0" : worldId === "spire" ? "#a8d8ff" : "#c890ff";
-  const W = HALL_HALF;
-  if (i === 0) {
-    // Entry room is short (z 8.4..28.4): a root, a couple of stones, a glow by the wall.
-    return (
-      <group>
-        <WallRoot x={-(W - 0.9)} z={20} dir={1} seed={3} />
-        {graves ? <Gravestone x={30} z={22} seed={5} /> : null}
-        {graves ? <Gravestone x={33.4} z={21} seed={6} /> : null}
-        <Fungus x={-(W - 3)} z={14} seed={2} color={glow} />
-        <Fungus x={31.5} z={24.5} seed={4} color={glow} />
-      </group>
-    );
-  }
-  // roomZ sits near the far wall; the room runs from z-7.6 back to z+56.4.
-  const m = z + 24;
   return (
     <group>
-      <BrokenPillar x={side * 34} z={m - 16} h={1.6 + hash(i) * 1.8} seed={i * 11 + 1} />
-      <BrokenPillar x={-side * 36} z={m + 14} h={0.9 + hash(i + 5) * 1.2} seed={i * 11 + 5} />
-      {i % 3 === 1 ? <BrokenPillar x={side * 31} z={m + 24} h={2.6} seed={i * 11 + 8} /> : null}
-      {graves
-        ? Array.from({ length: 5 }, (_, k) => {
-            const gx = -side * (27 + (k % 3) * 3.2 + hash(i * 5 + k) * 1.2);
-            const gz = m - 6 - Math.floor(k / 3) * 3.4 + (k % 3) * 0.6;
-            return <Gravestone key={`g${k}`} x={gx} z={gz} seed={i * 17 + k} />;
-          })
-        : null}
-      <WallRoot x={side * (W - 0.9)} z={m + 2 + hash(i) * 8} dir={-side} seed={i * 3 + 1} />
-      <WallRoot x={-side * (W - 0.9)} z={m - 22 + hash(i + 2) * 6} dir={side} seed={i * 3 + 2} />
-      <Fungus x={side * 32.4} z={m - 14.2} seed={i * 7 + 1} color={glow} />
-      <Fungus x={side * (W - 3.2)} z={m + 6} seed={i * 7 + 2} color={glow} />
-      <Fungus x={-side * 33.5} z={m + 16} seed={i * 7 + 3} color={glow} />
+      {L.cols.map((c, k) => (
+        <Column key={`c${k}`} c={c} />
+      ))}
+      {L.graves.map((g, k) => (
+        <Gravestone key={`g${k}`} x={g.x} z={g.z} seed={g.seed} />
+      ))}
+      {L.roots.map((r, k) => (
+        <WallRoot key={`r${k}`} x={r.x} z={r.z} dir={r.dir} seed={r.seed} />
+      ))}
+      {L.fungus.map((f, k) => (
+        <Fungus key={`f${k}`} x={f.x} z={f.z} seed={f.seed} color={glow} />
+      ))}
     </group>
   );
 }
