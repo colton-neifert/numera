@@ -947,17 +947,19 @@ export function playTheme(name: Bed | "none") {
 }
 
 export function setScene(s: MusicScene) {
-  nightAmt = s.night ?? 0;
-  waterAmt = s.water ?? 0;
-  fireAmt = s.fire ?? 0;
-  battleAmt = s.combat ?? 0;
+  // Scene amounts come from distances; never hand a NaN to an AudioParam (setTargetAtTime throws on it).
+  const fin = (v: number | undefined) => (Number.isFinite(v) ? (v as number) : 0);
+  nightAmt = fin(s.night);
+  waterAmt = fin(s.water);
+  fireAmt = fin(s.fire);
+  battleAmt = fin(s.combat);
   const audio = ac();
   if (audio) {
     ensureGraph(audio);
     ensureWater(audio);
     const now = audio.currentTime;
     if (waterGain) waterGain.gain.setTargetAtTime(waterAmt * 0.045, now, 0.25);
-    if (fallGain) fallGain.gain.setTargetAtTime(Math.max(0, s.fall ?? 0) * 0.09, now, 0.3);
+    if (fallGain) fallGain.gain.setTargetAtTime(Math.max(0, fin(s.fall)) * 0.09, now, 0.3);
   }
   let want = s.bed;
   if (want === "field" && nightAmt > 0.55) want = "night";

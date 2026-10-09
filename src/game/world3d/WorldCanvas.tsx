@@ -276,6 +276,11 @@ const HORSE_WALK = 12;
 const HORSE_RUN = 22;
 const BOMB_WIND = 0.34;
 
+/** A warp/spawn target is only usable with finite numbers (a stray undefined became NaN everywhere: camera, audio). */
+function finiteXZ(p: { x: number; z: number } | null | undefined): p is { x: number; z: number } {
+  return Boolean(p) && Number.isFinite(p!.x) && Number.isFinite(p!.z);
+}
+
 function beginRoomWarp(to: WorldId, x: number, z: number, walk?: { x: number; z: number }) {
   if (live.roomWarp || live.warp) return;
   live.roomWarp = {
@@ -1142,8 +1147,14 @@ function Player({
   puzzle: MutableRefObject<PuzzleRuntime>;
 }) {
   const group = useRef<THREE.Group>(null);
-  const { camera } = useThree();
+  const { camera, scene, gl } = useThree();
+  // Dev/QA hooks, set once (this used to allocate an object every frame).
+  useEffect(() => {
+    if (import.meta.env.DEV) Object.assign(window as unknown as Record<string, unknown>, { __cam: camera, __atmo: atmo, __scene: scene, __gl: gl, __hero: group });
+  }, [camera, scene, gl]);
   const vy = useRef(0);
+  const lastGood = useRef({ x: 2, y: 4, z: -130 });
+  const badPosWarned = useRef(false);
   const orbit = useRef(0);
   const camPitch = useRef(0);
   const camDist = useRef(5.8);
@@ -1178,6 +1189,7 @@ function Player({
     spawnedFor.current = spawnKey;
     // A pending Continue spot for this world wins even if a previous mount already consumed warpTo.
     if (!live.warpTo && live.spawnAt && live.spawnAt.world === worldId) live.warpTo = { x: live.spawnAt.x, z: live.spawnAt.z };
+    if (live.warpTo && !finiteXZ(live.warpTo)) live.warpTo = null;
     spawnedAt.current = live.playT;
     if (live.warpTo) {
       const p = live.warpTo;
@@ -1305,6 +1317,22 @@ function Player({
     const dt = live.hitStop > 0 ? raw * 0.12 : raw;
     live.paused = paused || live.doorMath || Boolean(live.chestOpen);
     live.playT += dt;
+    // Last line of defence: a non-finite position poisons the camera (lookAt throws every frame) and the audio
+    // graph (setTargetAtTime rejects NaN). Snap back to the last good spot instead of spinning on errors.
+    if (Number.isFinite(live.x) && Number.isFinite(live.y) && Number.isFinite(live.z)) {
+      lastGood.current.x = live.x;
+      lastGood.current.y = live.y;
+      lastGood.current.z = live.z;
+    } else {
+      if (!badPosWarned.current) console.warn("[numeria] non-finite hero position, restoring last good spot", live.x, live.y, live.z);
+      badPosWarned.current = true;
+      live.x = lastGood.current.x;
+      live.z = lastGood.current.z;
+      live.y = Number.isFinite(heightAt(live.x, live.z)) ? Math.max(heightAt(live.x, live.z), lastGood.current.y) : lastGood.current.y;
+      live.speed = 0;
+      live.vx = 0;
+      vy.current = 0;
+    }
     if (live.blast) {
       live.blast.t -= dt;
       if (live.blast.t <= 0) live.blast = null;
@@ -1491,6 +1519,7 @@ function Player({
       }
     }
 
+    if (live.warpTo && !finiteXZ(live.warpTo)) live.warpTo = null;
     if (live.warpTo && !live.roomWarp) {
       live.x = live.warpTo.x;
       live.z = live.warpTo.z;
@@ -2649,7 +2678,6 @@ function Player({
     }
 
     if (consumeCamAlign()) orbit.current = 0;
-    if (import.meta.env.DEV) Object.assign(window as unknown as Record<string, unknown>, { __cam: camera, __atmo: atmo });
 
     if (live.shotCam) {
       camera.position.set(live.shotCam.x, live.shotCam.y, live.shotCam.z);

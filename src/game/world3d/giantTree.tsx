@@ -141,6 +141,7 @@ function ValleyBowl() {
 
 function Deer() {
   const ref = useRef<THREE.Group>(null);
+  const legs = useRef<(THREE.Group | null)[]>([]);
   useFrame(({ clock }) => {
     if (!ref.current) return;
     const t = clock.elapsedTime * 0.25;
@@ -148,7 +149,19 @@ function Deer() {
     const z = VALLEY.z - 6 + Math.cos(t * 0.8) * 3;
     ref.current.position.set(x, heightAt(x, z), z);
     ref.current.rotation.y = t;
+    // An easy walk: diagonal pairs swing together, cadence matched to its ~1.5 m/s drift.
+    const ph = clock.elapsedTime * 5.2;
+    legs.current.forEach((l, i) => {
+      if (l) l.rotation.x = Math.sin(ph + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.38;
+    });
   });
+  // It used to be a body, head and ears with no legs, hovering half a metre over the valley floor.
+  const legAt: [number, number][] = [
+    [-0.13, -0.32],
+    [0.13, -0.32],
+    [-0.13, 0.32],
+    [0.13, 0.32],
+  ];
   return (
     <group ref={ref}>
       <mesh position={[0, 0.7, 0]} castShadow>
@@ -164,6 +177,20 @@ function Deer() {
           <boxGeometry args={[0.06, 0.28, 0.06]} />
           {lamb("#6a4a30")}
         </mesh>
+      ))}
+      {legAt.map(([x, z], i) => (
+        <group
+          key={i}
+          ref={(el) => {
+            legs.current[i] = el;
+          }}
+          position={[x, 0.52, z]}
+        >
+          <mesh position={[0, -0.26, 0]} castShadow>
+            <boxGeometry args={[0.07, 0.52, 0.07]} />
+            {lamb("#6a4a30")}
+          </mesh>
+        </group>
       ))}
     </group>
   );

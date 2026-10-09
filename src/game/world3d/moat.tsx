@@ -100,16 +100,20 @@ function MoatWater() {
 }
 
 function BankBits() {
-  const y0 = fieldHeight(0, KEEP_Z);
-  const bits: { x: number; z: number; s: number; rock: boolean; grass: boolean }[] = [];
+  // Each bit sits on the ground under it: one shared height (the keep's) left the bits on the sloping
+  // north/east banks hovering up to ~0.7 m.
+  const bits: { x: number; z: number; y: number; s: number; rock: boolean; grass: boolean }[] = [];
   for (let i = 0; i < 28; i++) {
     const a = (i / 28) * Math.PI * 2;
     if (Math.abs(a + Math.PI / 2) < 0.42 || Math.abs(a - (3 * Math.PI) / 2) < 0.42) continue;
     const outer = i % 2 === 0;
     const r = outer ? MOAT_OUT + 0.7 : MOAT_IN - 0.85;
+    const bx = Math.cos(a) * r;
+    const bz = KEEP_Z + Math.sin(a) * r;
     bits.push({
-      x: Math.cos(a) * r,
-      z: KEEP_Z + Math.sin(a) * r,
+      x: bx,
+      z: bz,
+      y: fieldHeight(bx, bz) - 0.03,
       s: 0.28 + (i % 4) * 0.06,
       rock: i % 3 !== 0,
       grass: i % 3 === 0,
@@ -118,7 +122,7 @@ function BankBits() {
   return (
     <group>
       {bits.map((b, i) => (
-        <group key={i} position={[b.x, y0, b.z]}>
+        <group key={i} position={[b.x, b.y, b.z]}>
           {b.rock ? (
             <mesh position={[0, b.s * 0.35, 0]} castShadow>
               <dodecahedronGeometry args={[b.s, 0]} />

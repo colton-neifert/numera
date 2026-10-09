@@ -14,7 +14,9 @@ const POT = { x: -14, z: -102 };
 const SIGN = { x: 24, z: -114 };
 const HOUSE = { x: 39, z: -82 };
 const BELL = { x: 2, z: -100 };
-const WINDOW = { x: 38.2, z: -84.6 };
+// On the south face of Nana's cabin (x 33.5..44.3, z -86.88..-77.28), off-centre to miss the door. It used to sit
+// 2.3 m inside the cabin: the pane was hidden and the slash reaction could never be reached from outside.
+const WINDOW = { x: 36.2, z: -86.96 };
 
 function q(id: string) {
   return (useGame.getState().quests?.[id] ?? 0) > 0;
