@@ -353,8 +353,8 @@ function RoomDress({
             <circleGeometry args={[0.85, 10]} />
             <meshLambertMaterial color="#a03810" emissive="#e06020" emissiveIntensity={0.4} />
           </mesh>
-          {/* Glowing floor cracks. */}
-          {[-1.2, 0.4, 1.6].map((ox, k) => (
+          {/* Glowing floor cracks (the Cinder Pit's basalt texture already carries its own). */}
+          {(worldId === "crater" ? [] : [-1.2, 0.4, 1.6]).map((ox, k) => (
             <mesh key={k} position={[ox * side * 0.8, 0.06, z + k * 2.2 - 2]} rotation={[0, k * 0.7, 0]}>
               <boxGeometry args={[0.08, 0.04, 1.8]} />
               <meshLambertMaterial color="#e07030" emissive="#ff8030" emissiveIntensity={0.85} />
@@ -499,16 +499,9 @@ function CinderDress({ i }: { i: number }) {
           [-1, 1].map((sx) => {
             const x = sx * ax + (k === 2 ? sx * (i % 3) * 2 : 0);
             const z = zs + face * (WALL_T / 2 + 0.04);
-            const flip = (k + (sx > 0 ? 1 : 0)) % 2 ? 1 : -1;
-            // A zig-zag seam of glowing segments climbing the split wall.
+            // A warm glow pooled at the foot of the split wall (no floating seam bars).
             return (
               <group key={`seam${face}${k}${sx}`} position={[x, 0, z]}>
-                {[0, 1, 2].map((q) => (
-                  <mesh key={q} position={[(q % 2 ? 0.3 : -0.3) * flip, 0.62 + q * 1.1, 0]} rotation={[0, 0, (q % 2 ? 0.5 : -0.5) * flip]}>
-                    <boxGeometry args={[0.08, 1.3 - q * 0.22, 0.06]} />
-                    <meshBasicMaterial color={q === 0 ? "#ffb050" : "#ff7428"} toneMapped={false} />
-                  </mesh>
-                ))}
                 <mesh position={[0, 0.06, face * 0.35]} rotation={[-Math.PI / 2, 0, 0]}>
                   <circleGeometry args={[0.7, 10]} />
                   <meshBasicMaterial color="#ff7a30" map={softDisc()} transparent opacity={0.35} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
