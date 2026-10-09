@@ -452,10 +452,63 @@ function lakeBand(s0: number, d0: number, y0: number, s1: number, d1: number, y1
   return g;
 }
 
+/**
+ * Faceted damp-sand bank: four rings from the lip out to the floor, each vertex nudged a little in height and
+ * reach, and every triangle given its own flat colour (damp at the lip, drier mid-bank, fading into the floor).
+ * Flat per-face colour instead of a long smooth gradient, so it stays crisp from high camera angles.
+ */
+function lakeBerm() {
+  const ring = [
+    { d: 0.2, y: 0.17, c: "#5e5038" },
+    { d: 0.7, y: 0.14, c: "#6c5c40" },
+    { d: 1.3, y: 0.085, c: "#7a6848" },
+    { d: 2.0, y: -0.012, c: "#4f8494" },
+  ];
+  const cols = ring.map((r) => new THREE.Color(r.c));
+  const hash = (i: number, k: number) => {
+    const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const N = LAKE_SEG;
+  const P: [number, number, number][][] = ring.map((r, k) =>
+    Array.from({ length: N + 1 }, (_, i) => {
+      const ii = i % N;
+      const a = (ii / N) * Math.PI * 2;
+      const h = lakeBank(a);
+      const inner = k === 0 || k === ring.length - 1;
+      const dj = inner ? 0 : (hash(ii, k) - 0.5) * 0.22;
+      const yj = inner ? 0 : (hash(ii, k + 7) - 0.5) * 0.045;
+      const [x, z] = lakeEdge(a, 1, r.d + dj);
+      return [x, (r.y + yj) * h, z];
+    }),
+  );
+  const pos: number[] = [];
+  const col: number[] = [];
+  const c = new THREE.Color();
+  const tri = (a: [number, number, number], b: [number, number, number], d: [number, number, number], k: number, i: number, f: number) => {
+    pos.push(...a, ...b, ...d);
+    const t = hash(i, k * 3 + f);
+    c.copy(cols[k]).lerp(cols[k + 1], 0.25 + t * 0.35).multiplyScalar(0.84 + hash(i + 31, k + f) * 0.28);
+    for (let q = 0; q < 3; q++) col.push(c.r, c.g, c.b);
+  };
+  for (let k = 0; k < ring.length - 1; k++) {
+    for (let i = 0; i < N; i++) {
+      const a0 = P[k][i];
+      const a1 = P[k][i + 1];
+      const b0 = P[k + 1][i];
+      const b1 = P[k + 1][i + 1];
+      tri(a0, b0, a1, k, i, 0);
+      tri(a1, b0, b1, k, i, 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 function lakeShoreGeo() {
-  const sand = new THREE.Color("#9c8c66");
-  const damp = new THREE.Color("#7c7458");
-  const floor = new THREE.Color("#4f8494");
   let seed = 11;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   // Lip stones along the bank, skipping the dock gap.
@@ -485,8 +538,7 @@ function lakeShoreGeo() {
     // Inner bank: a short wet wall dropping from the lip to the water.
     wall: lakeBand(1, 0.1, -0.02, 1, 0.2, 0.17, new THREE.Color("#28383a"), new THREE.Color("#6a6450")),
     // Sand berm: high at the lip, sloping out to the room floor.
-    berm: lakeBand(1, 0.2, 0.17, 1, 2.0, -0.012, sand, floor),
-    damp: lakeBand(1, 0.2, 0.172, 1, 0.75, 0.13, damp, sand),
+    berm: lakeBerm(),
     stones,
     rocks,
     reeds,
@@ -570,10 +622,7 @@ function LakeBits() {
           <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
         </mesh>
         <mesh geometry={geo.berm} receiveShadow>
-          <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
-        </mesh>
-        <mesh geometry={geo.damp} position={[0, 0.003, 0]} receiveShadow>
-          <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
+          <meshLambertMaterial vertexColors flatShading side={THREE.DoubleSide} />
         </mesh>
         {geo.stones.map((s, i) => (
           <mesh key={`ls${i}`} position={[s.x, 0.1, s.z]} rotation={[s.r, s.r * 1.3, 0]} scale={[1.3, 0.55, 1]} castShadow receiveShadow>
