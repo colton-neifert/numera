@@ -6,7 +6,7 @@ import { isDungeon, isDeepDungeon, WORLD_TINT, heightAt } from "./field";
 import { useGame } from "../store";
 import { live } from "./live";
 import { sfx } from "../audio";
-import { DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan, lastRoomZ, roomCenters, roomZ, splitZ, cavernWalls } from "./dungeonLayout";
+import { DOOR_W, WALL_T, DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan, lastRoomZ, roomCenters, roomZ, splitZ, cavernWalls } from "./dungeonLayout";
 import { CavernRooms } from "./cavernDungeon";
 import { Near } from "./nearMount";
 import { collideDarkProps, darkRoomLayout, darkWorld, hash, type DarkCol } from "./darkProps";
@@ -160,8 +160,10 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
     ? "#3a322c"
     : worldId === "marsh" || worldId === "fen"
       ? "#1a3a32"
-      : worldId === "crater" || worldId === "hollow"
-        ? "#7a4632"
+      : worldId === "crater"
+        ? "#6a4436"
+        : worldId === "hollow"
+          ? "#7a4632"
         : worldId === "grave"
           ? "#545a6a"
           : worldId === "lake"
@@ -194,7 +196,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
       {walls.map((w, i) => (
         <mesh key={i} position={[w.x, 4.4, w.z]} castShadow receiveShadow>
           <boxGeometry args={[w.w, 9.0, w.d]} />
-          <meshLambertMaterial color={i < 4 ? wall : worldId === "cavern" || darkWorld(worldId) ? wall : floor} />
+          <meshLambertMaterial color={i < 4 ? wall : worldId === "cavern" || worldId === "crater" || darkWorld(worldId) ? wall : floor} />
         </mesh>
       ))}
       {worldId === "cavern" ? (
@@ -210,6 +212,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
         </>
       )}
       {cave && worldId !== "cavern" ? <CaveDripsLive /> : null}
+      {worldId === "crater" ? <EmberDrift span={depth} z0={floorZ} /> : null}
       <DungeonFill color={torch} strong={darkWorld(worldId)} />
       <ambientLight
         intensity={
@@ -357,6 +360,7 @@ function RoomDress({
             <meshLambertMaterial color="#3a2018" />
           </mesh>
           <pointLight position={[px * 0.45, 1.2, z]} color="#e07030" intensity={2.8} distance={10} />
+          {worldId === "crater" ? <CinderDress i={i} /> : null}
         </group>
       ) : null}
       {/* Dark dungeons: sparse lantern glow, tomb silhouettes. */}
@@ -447,10 +451,118 @@ function RoomDress({
   );
 }
 
+/** Cinder Pit variety: ash drifts, cool grey rocks against the warm basalt, glowing seams up the walls. Laid
+ *  around each room's split wall (zs) so the door you face always has some fire in it. */
+function CinderDress({ i }: { i: number }) {
+  const zs = splitZ(i);
+  const sgn = i % 2 ? -1 : 1;
+  const xs = [DOOR_W / 2 + 2.6, DOOR_W / 2 + 8.5, 19];
+  return (
+    <group>
+      {[
+        [7 * sgn, zs + 5.5, 2.4, 0.2],
+        [-10 * sgn, zs - 12, 3.0, -0.5],
+        [4 * sgn, zs - 27, 1.8, 0.9],
+        [-15 * sgn, zs + 14, 1.6, 0.4],
+      ].map(([x, zz, r, rot], k) => (
+        <mesh key={`ash${k}`} position={[x, 0.025 + k * 0.004, zz]} rotation={[-Math.PI / 2, 0, rot]} receiveShadow>
+          <circleGeometry args={[r, 9]} />
+          <meshLambertMaterial color={k % 2 ? "#5c5450" : "#4c4643"} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+        </mesh>
+      ))}
+      {(
+        [
+          [12 * sgn, zs + 9, 0.7, "#7c8088"],
+          [13.1 * sgn, zs + 10.1, 0.36, "#8e929a"],
+          [-14 * sgn, zs + 4, 0.55, "#6c7078"],
+          [9 * sgn, zs - 18, 0.6, "#7c8088"],
+          [-7 * sgn, zs - 34, 0.5, "#868a92"],
+        ] as [number, number, number, string][]
+      ).map(([x, zz, sc, c], k) => (
+        <mesh key={`gr${k}`} position={[x, sc * 0.42, zz]} rotation={[0.3 * k, k * 1.3 + i, 0]} scale={[1.25, 0.8, 1]} castShadow receiveShadow>
+          <dodecahedronGeometry args={[sc, 0]} />
+          <meshLambertMaterial color={c} flatShading />
+        </mesh>
+      ))}
+      {[1, -1].map((face) =>
+        xs.flatMap((ax, k) =>
+          [-1, 1].map((sx) => {
+            const x = sx * ax + (k === 2 ? sx * (i % 3) * 2 : 0);
+            const z = zs + face * (WALL_T / 2 + 0.04);
+            const flip = (k + (sx > 0 ? 1 : 0)) % 2 ? 1 : -1;
+            // A zig-zag seam of glowing segments climbing the split wall.
+            return (
+              <group key={`seam${face}${k}${sx}`} position={[x, 0, z]}>
+                {[0, 1, 2].map((q) => (
+                  <mesh key={q} position={[(q % 2 ? 0.3 : -0.3) * flip, 0.62 + q * 1.1, 0]} rotation={[0, 0, (q % 2 ? 0.5 : -0.5) * flip]}>
+                    <boxGeometry args={[0.08, 1.3 - q * 0.22, 0.06]} />
+                    <meshBasicMaterial color={q === 0 ? "#ffb050" : "#ff7428"} toneMapped={false} />
+                  </mesh>
+                ))}
+                <mesh position={[0, 0.06, face * 0.35]} rotation={[-Math.PI / 2, 0, 0]}>
+                  <circleGeometry args={[0.7, 10]} />
+                  <meshBasicMaterial color="#ff7a30" map={softDisc()} transparent opacity={0.35} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+                </mesh>
+              </group>
+            );
+          }),
+        ),
+      )}
+    </group>
+  );
+}
+
+/** Embers drifting up through the hall: one Points draw, additive, no light. */
+function EmberDrift({ span, z0 }: { span: number; z0: number }) {
+  const ref = useRef<THREE.Points>(null);
+  const N = live.quality === "high" ? 160 : 80;
+  const geo = useMemoOnce(() => {
+    const g = new THREE.BufferGeometry();
+    const p = new Float32Array(N * 3);
+    for (let k = 0; k < N; k++) {
+      p[k * 3] = (Math.random() - 0.5) * HALL_HALF * 1.6;
+      p[k * 3 + 1] = Math.random() * 7;
+      p[k * 3 + 2] = z0 + (Math.random() - 0.5) * span;
+    }
+    g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+    return g;
+  });
+  useFrame(({ clock }, dt) => {
+    const pts = ref.current;
+    if (!pts) return;
+    const a = geo.attributes.position as THREE.BufferAttribute;
+    const arr = a.array as Float32Array;
+    const t = clock.elapsedTime;
+    for (let k = 0; k < N; k++) {
+      arr[k * 3 + 1] += dt * (0.5 + (k % 5) * 0.12);
+      arr[k * 3] += Math.sin(t * 0.8 + k) * dt * 0.25;
+      // Kept in a bubble around the hero, so a few hundred embers read everywhere in a 900 m hall.
+      if (arr[k * 3 + 1] > 7.5 || Math.abs(arr[k * 3] - live.x) > 20 || Math.abs(arr[k * 3 + 2] - live.z) > 20) {
+        arr[k * 3] = live.x + (Math.random() - 0.5) * 36;
+        arr[k * 3 + 1] = Math.random() * 1.5;
+        arr[k * 3 + 2] = live.z + (Math.random() - 0.5) * 36;
+      }
+    }
+    a.needsUpdate = true;
+  });
+  return (
+    <points ref={ref} geometry={geo} frustumCulled={false}>
+      <pointsMaterial color="#ffa040" map={softDisc()} size={0.22} sizeAttenuation transparent opacity={0.85} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+    </points>
+  );
+}
+
+function useMemoOnce<T>(make: () => T): T {
+  const r = useRef<T | null>(null);
+  if (r.current === null) r.current = make();
+  return r.current;
+}
+
 function iWall(worldId: WorldId, tint: { grass: string; leaf: string }) {
   if (worldId === "marsh") return "#2a5a48";
   if (worldId === "grove") return "#3a4a28";
-  if (worldId === "crater") return "#5a2a18";
+  // Cinder Pit: dark basalt, so the lava cracks and pools are what glows.
+  if (worldId === "crater") return "#3e3236";
   if (worldId === "lake") return "#2a4a68";
   if (worldId === "grave") return "#4a4e58";
   if (worldId === "waste") return "#8a6a40";
