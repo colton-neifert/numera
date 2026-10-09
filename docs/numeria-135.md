@@ -88,7 +88,8 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - qa-motion-probe after A15: 7/7 (adds "dismount steps clear of the horse": 0.99 m from her, not in a house).
 - music-dwell.test: pass (and confirmed failing against the pre-fix music.ts).
 
-- qa-soak SETTLE=30, 2 cycles (shared :8080 dev server, 9 Oct): listeners flat 173, 2 AudioContexts, 0 page errors; OPEN LEADS: geometries 3134 -> 11079 after 30 s settle (still well above the 3948 seen in the earlier 6-cycle run; needs a longer settle to separate from A10), audioNodes 696 -> 3263 (counter may be cumulative creations; unverified).
+- qa-soak SETTLE=30, 2 cycles (shared :8080 dev server, 9 Oct): listeners flat 173, 2 AudioContexts, 0 page errors; OPEN LEADS: geometries 3134 -> 11079 after 30 s settle (still well above the 3948 seen in the earlier 6-cycle run; needs a longer settle to separate from A10), audioNodes 696 -> 3263 is the cumulative creation counter (`A.nodes++` per create), not live nodes, so not a leak by itself.
+- 9 Oct re-run: tsc clean; npm test 250/253 (same 3 OG-card failures); qa-paddock-bridge ok; qa-save-roundtrip ok; cam-test exit 0; walk-test exit 0; qa-motion-probe 7/7. Regression sweep (`screenshots/_sweep.mjs`) did NOT complete: page.screenshot timeouts under load (~20 shots taken before the crash).
 
 ## Tests not possible
 
