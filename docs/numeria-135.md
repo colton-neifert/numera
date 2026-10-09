@@ -55,7 +55,8 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A16 A NaN ground height would make the landing test never pass: the hero falls forever with a finite y that the position guard can't see. Ground now falls back to terrain / last good y.
 - A17 The lunch-bell nook post (village, 2,-100) hung 0.4 m above the ground: a 1.4 m post centred at 1.1 m (float probe lead, `nooks.tsx`).
 - A18 The village "bird" moment (-16,-116) was a lone flat plank hovering 2.2 m up with nothing under it (float probe lead, `moments.tsx`).
-- Probe leads checked and judged fine: keep towers/stalls/awnings and stair flights (legit height), spiral carvings on rock faces, flower heads on stems (instanced heads float on purpose), butterflies/birds (moving), sun-shrine blocks inside the shrine footprint (puzzle courtyard).
+- A19 Giant-tree mouth vine floated 2.9–6.1 m up, attached to nothing (float probe lead, `giantTree.tsx`). Fixed: hangs from the trunk underside (3–9 m).
+- Probe leads checked and judged fine: the grey cap on the pale pillar at (55,360) (stacked, touching); keep towers/stalls/awnings and stair flights (legit height), spiral carvings on rock faces, flower heads on stems (instanced heads float on purpose), butterflies/birds (moving), sun-shrine blocks inside the shrine footprint (puzzle courtyard).
 
 ## Bugs fixed
 
