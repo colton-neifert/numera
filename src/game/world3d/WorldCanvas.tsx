@@ -139,6 +139,7 @@ import { HiddenSecrets, TreasureChest } from "./secrets";
 import { PuzzleLayer } from "./puzzleLayer";
 import { DungeonTraps, trapHeight, trapSink, onIce } from "./dungeonTraps";
 import { MysteryLayer } from "./mysteryLayer";
+import { AmbientBugs } from "./ambientBugs";
 import { WorldPolish, puffAt, splashAt, crackAt, sparkAt } from "./fx";
 import { nearLadder, startClimb, hopOffLadder, fieldLadders, snapToLadder } from "./climb";
 import { beginZip, stepZip } from "./zipPlay";
@@ -4367,6 +4368,7 @@ function WorldScene({
           {cheap && !isDungeon(worldId) ? null : <HiddenSecrets worldId={worldId} />}
           {cheap || isDungeon(worldId) ? null : <MysteryLayer worldId={worldId} />}
           <WorldPolish worldId={worldId} />
+          {isDungeon(worldId) ? null : <AmbientBugs />}
           <SongAura />
           <Drops />
           <ColDebug />
