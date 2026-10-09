@@ -161,11 +161,11 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
     : worldId === "marsh" || worldId === "fen"
       ? "#1a3a32"
       : worldId === "crater" || worldId === "hollow"
-        ? "#2a1410"
+        ? "#7a4632"
         : worldId === "grave"
           ? "#545a6a"
           : worldId === "lake"
-            ? "#1a3848"
+            ? "#4f8494"
             : tint.grass;
   const wall = cave ? "#4a4038" : iWall(worldId, tint);
   const ceil = cave ? "#1c1814" : "#1a1410";
@@ -180,7 +180,8 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
     <group>
       <mesh position={[0, -0.02, floorZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={floorSize} />
-        {darkWorld(worldId) ? (
+        {/* Laid stone (not a flat colour) in the dark, fire and water temples so the floor reads at a glance. */}
+        {darkWorld(worldId) || worldId === "crater" || worldId === "hollow" || worldId === "lake" ? (
           <meshLambertMaterial color={floor} map={flagstones(floorSize[0] / 5, floorSize[1] / 5)} />
         ) : (
           <meshLambertMaterial color={floor} />

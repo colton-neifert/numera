@@ -860,6 +860,30 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         bgCol.current.set("#0a0c12");
         fogNear = 12;
         fogFar = 58;
+      } else if (worldId === "crater") {
+        // Cinder Pit: an ember-lit cave. Warm red-orange bounce from below and a hot haze, instead of near-black.
+        sunI = 0.3;
+        hemiI = 0.52;
+        ambI = 0.24;
+        sunCol.current.set("#ff9a50");
+        hemiSky.current.set("#d0704a");
+        hemiGnd.current.set("#4a1c0c");
+        fogCol.current.set("#2c1009");
+        bgCol.current.set("#160604");
+        fogNear = 14;
+        fogFar = 64;
+      } else if (worldId === "lake") {
+        // Blue Lake: cool aqua light filtering down through water, so floors, walls and the pool read.
+        sunI = 0.3;
+        hemiI = 0.56;
+        ambI = 0.26;
+        sunCol.current.set("#a8d8ec");
+        hemiSky.current.set("#62acc8");
+        hemiGnd.current.set("#12304a");
+        fogCol.current.set("#0c2c3c");
+        bgCol.current.set("#061820");
+        fogNear = 14;
+        fogFar = 70;
       }
     }
     if (studio === "shade") {
