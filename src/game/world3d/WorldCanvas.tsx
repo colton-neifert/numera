@@ -97,6 +97,7 @@ import {
 } from "./house";
 import {
   Village,
+  DungeonMouths,
   PondWater,
   collideVillage,
   collideGates,
@@ -3944,6 +3945,7 @@ function WorldScene({
                   <Near x={CAVE_MOUTH.x} z={CAVE_MOUTH.z} r={42}>
                     <CaveMouth />
                   </Near>
+                  <DungeonMouths worldId={worldId} />
                   <Near x={PADDOCK.x} z={PADDOCK.z} r={36}>
                     <AppleOrchard />
                     <N64Horse x={PADDOCK.x} z={PADDOCK.z} />

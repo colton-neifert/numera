@@ -16,6 +16,8 @@ import { quietKept } from "./quietFlag";
 import { TownSigns } from "./signs";
 import { lamb as stdLamb, type MatKind } from "./mats";
 import { sampleH } from "./lush/grid";
+import { Near } from "./nearMount";
+import { RockCrack } from "./crack";
 import { LushForest, type TreeSpec } from "./lush/trees";
 
 export const VX = FIELD_VX;
@@ -435,24 +437,81 @@ function MillHouse() {
 
 function GateArch({ x, z, color, open }: { x: number; z: number; color: string; open: boolean }) {
   const y = heightAt(x, z);
+  const beam = useRef<THREE.MeshBasicMaterial>(null);
+  const flames = useRef<(THREE.Mesh | null)[]>([]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (beam.current) beam.current.opacity = 0.16 + Math.sin(t * 1.3) * 0.05;
+    flames.current.forEach((m, i) => m && m.scale.setScalar(0.82 + Math.sin(t * 8.6 + i * 2.1) * 0.18));
+  });
   return (
     <group position={[x, y, z]}>
+      {/* Grounding skirt so the arch sits in the hill, not on it. */}
+      {[-2.4, 2.5, -1.9, 2.0].map((s, i) => (
+        <mesh key={`k${i}`} position={[s, 0.2, -0.6 - (i % 2) * 0.7]} rotation={[0.3, i * 0.9, 0.2]} scale={[1, 0.6, 0.9]} castShadow>
+          <dodecahedronGeometry args={[0.55 + (i % 2) * 0.2, 0]} />
+          {lamb(i % 2 ? "#6e6252" : "#7a6e5c", { kind: "stone" })}
+        </mesh>
+      ))}
       {[-1.35, 1.35].map((s) => (
         <mesh key={s} position={[s, 1.15, -0.2]} castShadow>
           <dodecahedronGeometry args={[1.15, 0]} />
-          {lamb("#4a4034")}
+          {lamb("#6e6252", { kind: "stone" })}
         </mesh>
       ))}
       <mesh position={[0, 2.15, -0.35]} castShadow>
         <dodecahedronGeometry args={[1.45, 0]} />
-        {lamb("#3a3228")}
+        {lamb("#5a5044", { kind: "stone" })}
+      </mesh>
+      {/* Keystone emblem in the temple's colour, readable from across the field. */}
+      <mesh position={[0, 2.55, 1.22]} rotation={[0.25, 0, Math.PI / 4]}>
+        <boxGeometry args={[0.62, 0.62, 0.14]} />
+        <meshLambertMaterial color={color} emissive={color} emissiveIntensity={open ? 0.7 : 0.2} />
       </mesh>
       <mesh position={[0, 1.05, 0.35]} rotation={[0.2, 0, 0]}>
         <sphereGeometry args={[0.78, 10, 8]} />
         <meshLambertMaterial color={open ? "#0c0a08" : "#2a2218"} />
       </mesh>
+      {/* Torch posts with flames in the temple's colour. */}
+      {[-2.15, 2.15].map((s, i) => (
+        <group key={`t${s}`} position={[s, 0, 0.9]}>
+          <mesh position={[0, 0.8, 0]} castShadow>
+            <cylinderGeometry args={[0.08, 0.11, 1.6, 6]} />
+            {lamb("#4a3220", { kind: "wood" })}
+          </mesh>
+          <mesh position={[0, 1.62, 0]}>
+            <cylinderGeometry args={[0.2, 0.12, 0.16, 6]} />
+            {lamb("#3a3a3a")}
+          </mesh>
+          {open ? (
+            <mesh
+              ref={(el) => {
+                flames.current[i] = el;
+              }}
+              position={[0, 1.86, 0]}
+            >
+              <octahedronGeometry args={[0.2, 0]} />
+              <meshBasicMaterial color={color} />
+            </mesh>
+          ) : null}
+        </group>
+      ))}
+      {/* Worn path stones leading in. */}
+      {[0, 1, 2].map((i) => (
+        <mesh key={`p${i}`} position={[i % 2 ? 0.3 : -0.25, 0.04, 1.4 + i * 0.9]} rotation={[-Math.PI / 2, 0, i * 0.7]} receiveShadow>
+          <circleGeometry args={[0.42, 7]} />
+          {lamb("#8a7a64", { kind: "stone" })}
+        </mesh>
+      ))}
       {open ? (
-        <pointLight position={[0, 1.1, 0.2]} color={color} intensity={1.4} distance={5} />
+        <>
+          <pointLight position={[0, 1.1, 0.8]} color={color} intensity={1.6} distance={6} />
+          {/* Faint beacon so a kid can spot the temple from far off. */}
+          <mesh position={[0, 9.5, -0.35]}>
+            <cylinderGeometry args={[0.35, 0.6, 14, 8, 1, true]} />
+            <meshBasicMaterial ref={beam} color={color} transparent opacity={0.16} depthWrite={false} side={THREE.DoubleSide} />
+          </mesh>
+        </>
       ) : null}
     </group>
   );
@@ -464,20 +523,95 @@ function SealedCrag({ x, z }: { x: number; z: number }) {
     <group position={[x, y, z]}>
       <mesh position={[0, 1.55, 0]} castShadow>
         <dodecahedronGeometry args={[2.35, 0]} />
-        {lamb("#5a4a3c")}
+        {lamb("#8a7a66")}
       </mesh>
       <mesh position={[-1.1, 1.05, 0.4]} rotation={[0.2, 0.4, 0.1]} castShadow>
         <dodecahedronGeometry args={[1.35, 0]} />
-        {lamb("#4a3a2c")}
+        {lamb("#76665a")}
       </mesh>
       <mesh position={[1.05, 0.85, 0.35]} rotation={[-0.1, -0.3, 0.2]} castShadow>
         <dodecahedronGeometry args={[1.15, 0]} />
-        {lamb("#6a5a48")}
+        {lamb("#948470")}
       </mesh>
       <mesh position={[0.15, 2.35, -0.2]} castShadow>
         <dodecahedronGeometry args={[0.85, 0]} />
-        {lamb("#3a3228")}
+        {lamb("#6a5c4e")}
       </mesh>
+      {/* Big dark crack over the face: same "bomb me" tell as the field rocks. */}
+      <group position={[0, 1.55, 0]}>
+        <RockCrack r={2.3} w={0.14} from={0.05} to={0.7} steps={8} />
+      </group>
+    </group>
+  );
+}
+
+/** Optional caves: a dark hole framed in a ring of rubble, not a black disc stuck to the field. */
+function SecretMouth({ x, z }: { x: number; z: number }) {
+  const y = heightAt(x, z);
+  const ring = useMemo(
+    () =>
+      Array.from({ length: 9 }, (_, i) => {
+        const a = -Math.PI * 0.62 + (i / 8) * Math.PI * 1.24;
+        return { x: Math.sin(a) * 2.05, y: Math.cos(a) * 2.05, s: 0.55 + ((i * 37) % 5) * 0.08, r: i * 0.9 };
+      }),
+    [],
+  );
+  return (
+    <group position={[x, y, z]} rotation={[0, Math.atan2(-x, -z), 0]}>
+      <mesh position={[0, 1.7, 0.08]}>
+        <circleGeometry args={[1.7, 20]} />
+        <meshBasicMaterial color="#07080a" side={THREE.DoubleSide} />
+      </mesh>
+      {/* Back mound so the hole has depth from any side. */}
+      <mesh position={[0, 1.5, -2.7]} scale={[1.35, 1.1, 1]} castShadow>
+        <dodecahedronGeometry args={[2.3, 0]} />
+        {lamb("#5a4e40", { kind: "stone" })}
+      </mesh>
+      {ring.map((r, i) => (
+        <mesh key={i} position={[r.x, 1.7 + r.y, 0]} rotation={[r.r, r.r * 0.6, 0.3]} castShadow>
+          <dodecahedronGeometry args={[r.s, 0]} />
+          {lamb(i % 2 ? "#6a5a48" : "#544838", { kind: "stone" })}
+        </mesh>
+      ))}
+      {/* Moss lip + a couple of hanging vines. */}
+      <mesh position={[0, 3.75, 0.1]} scale={[1.6, 0.35, 0.7]}>
+        <dodecahedronGeometry args={[0.8, 0]} />
+        {lamb("#3d6a28")}
+      </mesh>
+      {[-0.6, 0.15, 0.7].map((s, i) => (
+        <mesh key={`v${i}`} position={[s, 3.0 - i * 0.1, 0.2]}>
+          <cylinderGeometry args={[0.03, 0.05, 1.1 + i * 0.25, 4]} />
+          {lamb("#3d6a28")}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.04, 1.4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[1.3, 9]} />
+        {lamb("#7a6448", { kind: "dirt" })}
+      </mesh>
+    </group>
+  );
+}
+
+/** Temple gates and secret caves live out in the wilds, so they get their own Near rings (not the village's). */
+export function DungeonMouths({ worldId }: { worldId: WorldId }) {
+  const cleared = useGame((s) => s.worldsCleared);
+  const gems = useGame((s) => s.gems);
+  if (worldId !== "meadow") return null;
+  return (
+    <group>
+      {TEMPLE_GATES.filter((g) => g.world !== "cavern").map((g) => {
+        const open = worldGateOpen(g.world, cleared, gems);
+        return (
+          <Near key={g.world} x={g.x} z={g.z} r={160}>
+            {g.bomb && !open ? <SealedCrag x={g.x} z={g.z} /> : <GateArch x={g.x} z={g.z} color={g.color} open={open} />}
+          </Near>
+        );
+      })}
+      {SECRET_MOUTHS.map((m) => (
+        <Near key={m.world} x={m.x} z={m.z} r={110}>
+          <SecretMouth x={m.x} z={m.z} />
+        </Near>
+      ))}
     </group>
   );
 }
@@ -622,8 +756,6 @@ function ForestSkirt() {
 }
 
 export function Village({ worldId }: { worldId: WorldId }) {
-  const cleared = useGame((s) => s.worldsCleared);
-  const gems = useGame((s) => s.gems);
   if (worldId !== "meadow") return null;
   return (
     <group>
@@ -639,23 +771,6 @@ export function Village({ worldId }: { worldId: WorldId }) {
       <HayBale />
       <MillHouse />
       <N64Sign x={VX + 4} z={VZ + 22} />
-      {TEMPLE_GATES.filter((g) => g.world !== "cavern").map((g) => {
-        const open = worldGateOpen(g.world, cleared, gems);
-        if (g.bomb && !open) return <SealedCrag key={g.world} x={g.x} z={g.z} />;
-        return <GateArch key={g.world} x={g.x} z={g.z} color={g.color} open={open} />;
-      })}
-      {SECRET_MOUTHS.map((m) => (
-        <group key={m.world} position={[m.x, heightAt(m.x, m.z) + 1.7, m.z]} rotation={[0, Math.atan2(-m.x, -m.z), 0]}>
-          <mesh>
-            <circleGeometry args={[1.7, 20]} />
-            <meshBasicMaterial color="#07080a" side={THREE.DoubleSide} />
-          </mesh>
-          <mesh position={[0, -0.7, 0.15]}>
-            <boxGeometry args={[3.6, 0.35, 0.4]} />
-            <meshLambertMaterial color="#6a5a48" />
-          </mesh>
-        </group>
-      ))}
     </group>
   );
 }

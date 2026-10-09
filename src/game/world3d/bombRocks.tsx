@@ -9,6 +9,7 @@ import { useGame } from "../store";
 import { playerMaxHp } from "../content";
 import { revealItem } from "../items";
 import { beginRealm } from "./realms";
+import { RockCrack } from "./crack";
 
 export const SECRET_HOLES: RockSpot[] = GROTTO_ROCKS.map((r) => ({ ...r, s: 1, r: 0, k: 0 }));
 
@@ -203,12 +204,16 @@ export function BombRocks() {
         if (rockGone(r.x, r.z)) return null;
         if (Math.hypot(r.x - live.x, r.z - live.z) > 110) return null;
         const y = heightAt(r.x, r.z);
-        const tint = i % 3 === 0 ? "#8a8680" : i % 3 === 1 ? "#7a7468" : "#6a6860";
+        const tint = i % 3 === 0 ? "#9a948a" : i % 3 === 1 ? "#8c8576" : "#7e7b72";
         return (
-          <mesh key={rockKey(r.x, r.z)} position={[r.x, y + 0.28 * r.s, r.z]} rotation={[0.12, r.r, 0.06]} scale={[r.s, r.s * 0.78, r.s * 0.92]}>
-            <dodecahedronGeometry args={[0.72, 0]} />
-            {lamb(tint)}
-          </mesh>
+          <group key={rockKey(r.x, r.z)} position={[r.x, y + 0.28 * r.s, r.z]} rotation={[0.12, r.r, 0.06]} scale={[r.s, r.s * 0.78, r.s * 0.92]}>
+            <mesh castShadow={r.s > 1}>
+              <dodecahedronGeometry args={[0.72, 0]} />
+              {lamb(tint)}
+            </mesh>
+            {/* Dark zig-zag crack over the top: the "bomb me" tell, readable from the play camera. */}
+            <RockCrack r={0.7} tilt={r.k * 2.4} w={0.075} />
+          </group>
         );
       })}
       {SECRET_HOLES.map((r, i) => (rockGone(r.x, r.z) ? <Hole key={rockKey(r.x, r.z)} r={r} i={i} /> : null))}
