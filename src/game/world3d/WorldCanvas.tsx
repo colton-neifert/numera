@@ -196,6 +196,17 @@ export type WorldHooks = {
   onGate: () => void;
 };
 
+/**
+ * Extra hit radius beyond a rank-and-file foe, from the same scale constants the visuals use:
+ * N64Foe inner scale (1.28 normal, 1.5 royal, 2.05 champion, 2.15 nag) x the outer x1.55 for warden/remainder.
+ * A normal foe's body is ~0.36 m in radius, so extra = 0.36 * (scale / 1.28 - 1).
+ */
+function foeBodyR(kind: string) {
+  const inner = kind === "leftover" || kind === "warden" ? 2.05 : kind === "nag" ? 2.15 : kind === "remainder" ? 1.5 : 1.28;
+  const outer = kind === "warden" || kind === "remainder" ? 1.55 : 1;
+  return Math.max(0, 0.36 * ((inner * outer) / 1.28 - 1));
+}
+
 function fieldHits(kind: string) {
   if (kind === "leftover" || kind === "warden" || kind === "remainder" || kind === "nag") return 18;
   if (kind === "plusling") return 8;
@@ -3823,8 +3834,8 @@ function FoeBody({
         poseRef.current = "idle";
         if (spot.kind === "glyphite") hideU.current += (1 - hideU.current) * (1 - Math.exp(-dt * 3.2));
       }
-      // Reach plus the body: the x1.55 bosses are ~0.45 m wider than a fang, so their visual edge is hittable too.
-      const bodyR = spot.kind === "warden" || spot.kind === "remainder" ? 0.45 : 0;
+      // Reach plus the body: bigger foes are hittable at their visual edge (see foeBodyR).
+      const bodyR = foeBodyR(spot.kind);
       if (live.slash && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) {
         const dmg = live.spinning || live.jumpAtk ? 2 : 1;
         const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z);
