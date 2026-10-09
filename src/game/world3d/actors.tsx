@@ -2462,18 +2462,24 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     const ref = front ? (side < 0 ? lF : rF) : side < 0 ? lB : rB;
     const knee = front ? (side < 0 ? lFk : rFk) : side < 0 ? lBk : rBk;
     return (
-      <group key={`${front ? "f" : "b"}${side}`} ref={ref} position={[side * 0.22, front ? 0.88 : 0.9, front ? -0.46 : 0.5]}>
-        <mesh position={[0, -0.18, front ? 0 : 0.02]} castShadow>
-          <boxGeometry args={[0.14, 0.36, 0.15]} />
+      <group key={`${front ? "f" : "b"}${side}`} ref={ref} position={[side * 0.2, front ? 0.88 : 0.9, front ? -0.46 : 0.5]}>
+        {/* Muscled upper leg: a tapered column that starts inside the body so the hip/shoulder never gaps. */}
+        <mesh position={[0, -0.12, front ? 0 : 0.03]} castShadow>
+          <cylinderGeometry args={[front ? 0.105 : 0.125, 0.07, 0.5, 7]} />
           {lamb(coat)}
         </mesh>
         <group ref={knee} position={[0, -0.36, 0]}>
-          <mesh position={[0, -0.2, 0.01]} castShadow>
-            <boxGeometry args={[0.1, 0.4, 0.11]} />
+          <mesh position={[0, -0.19, 0.01]} castShadow>
+            <cylinderGeometry args={[0.055, 0.048, 0.38, 6]} />
             {lamb(dark)}
           </mesh>
-          <mesh position={[0, -0.44, 0.04]} castShadow>
-            <boxGeometry args={[0.13, 0.09, 0.18]} />
+          {/* White sock + feathering above the hoof. */}
+          <mesh position={[0, -0.36, 0.01]}>
+            <cylinderGeometry args={[0.058, 0.07, 0.1, 6]} />
+            {lamb(side > 0 && !front ? "#efe6d4" : dark)}
+          </mesh>
+          <mesh position={[0, -0.445, 0.02]} castShadow>
+            <cylinderGeometry args={[0.065, 0.078, 0.09, 6]} />
             {lamb(hoof)}
           </mesh>
         </group>
@@ -2483,24 +2489,21 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
   return (
     <group ref={root} position={[x, heightAt(x, z), z]} rotation={[0, 0.6, 0]}>
       <GroundBlob radius={0.9} opacity={0.28} y={0.02} />
-      <mesh position={[0, 1.02, 0.05]} castShadow>
-        <boxGeometry args={[0.58, 0.5, 1.28]} />
+      {/* Rounded barrel: a faceted cylinder between a deep chest and a round rump. */}
+      <mesh position={[0, 0.99, 0.04]} rotation={[Math.PI / 2, 0, 0]} scale={[0.95, 1, 0.92]} castShadow>
+        <cylinderGeometry args={[0.28, 0.29, 0.9, 9]} />
         {lamb(coat)}
       </mesh>
-      <mesh position={[0, 0.82, 0.06]}>
-        <boxGeometry args={[0.46, 0.12, 1.05]} />
-        {lamb(dark)}
-      </mesh>
-      <mesh position={[0, 0.98, -0.58]} castShadow>
-        <boxGeometry args={[0.5, 0.42, 0.32]} />
+      <mesh position={[0, 0.98, -0.46]} scale={[0.84, 0.86, 0.9]} castShadow>
+        <dodecahedronGeometry args={[0.34, 0]} />
         {lamb(coat)}
       </mesh>
-      <mesh position={[0, 1.12, 0.58]} castShadow>
-        <boxGeometry args={[0.52, 0.42, 0.4]} />
+      <mesh position={[0, 1.0, 0.5]} scale={[0.88, 0.84, 0.92]} castShadow>
+        <dodecahedronGeometry args={[0.35, 0]} />
         {lamb(coat)}
       </mesh>
-      <mesh position={[0, 1.28, -0.18]} castShadow>
-        <boxGeometry args={[0.22, 0.1, 0.28]} />
+      <mesh position={[0, 0.82, 0.04]} rotation={[Math.PI / 2, 0, 0]} scale={[0.8, 1, 0.45]}>
+        <cylinderGeometry args={[0.26, 0.26, 0.82, 8]} />
         {lamb(dark)}
       </mesh>
       {/* saddle blanket, saddle, girth */}
@@ -2508,6 +2511,12 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         <boxGeometry args={[0.62, 0.06, 0.7]} />
         {lamb(blanket)}
       </mesh>
+      {[-1, 1].map((sd) => (
+        <mesh key={`flap${sd}`} position={[sd * 0.3, 1.15, 0.02]} rotation={[0, 0, sd * 0.18]}>
+          <boxGeometry args={[0.04, 0.26, 0.66]} />
+          {lamb(blanket)}
+        </mesh>
+      ))}
       <mesh position={[0, 1.28, 0.02]}>
         <boxGeometry args={[0.64, 0.025, 0.74]} />
         {lamb("#c9a24a")}
@@ -2525,76 +2534,101 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         {lamb("#3a2414")}
       </mesh>
       <mesh position={[0, 1.05, 0.02]} rotation={[0, 0, Math.PI / 2]}>
-        <boxGeometry args={[0.04, 0.64, 0.06]} />
+        <boxGeometry args={[0.04, 0.66, 0.06]} />
         {lamb(leather)}
       </mesh>
       <group ref={neck} position={[0, 1.18, -0.62]}>
-        <mesh position={[0, 0.22, -0.18]} rotation={[0.62, 0, 0]} castShadow>
-          <boxGeometry args={[0.28, 0.28, 0.46]} />
+        {/* Arched, tapered neck rising forward into the head. */}
+        <mesh position={[0, 0.26, -0.2]} rotation={[-0.62, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.13, 0.22, 0.78, 8]} />
           {lamb(coat)}
         </mesh>
-        <mesh position={[0, 0.42, -0.42]} rotation={[0.85, 0, 0]} castShadow>
-          <boxGeometry args={[0.2, 0.18, 0.28]} />
-          {lamb(coat)}
-        </mesh>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <mesh key={i} position={[(i % 2 ? 0.04 : -0.04), 0.42 - i * 0.02, -0.05 - i * 0.1]} rotation={[0.55, 0, (i % 2 ? 0.4 : -0.4)]}>
-            <boxGeometry args={[0.06, 0.16, 0.08]} />
+        {/* Mane: a ridge of flat tufts down the crest, plus a forelock. */}
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <mesh
+            key={i}
+            position={[i % 2 ? 0.035 : -0.035, 0.12 + i * 0.085, 0.02 - i * 0.075]}
+            rotation={[0.9, 0, i % 2 ? 0.3 : -0.3]}
+          >
+            <boxGeometry args={[0.06, 0.2, 0.15]} />
             {lamb(mane)}
           </mesh>
         ))}
-        <mesh position={[0, 0.58, -0.58]} castShadow>
-          <boxGeometry args={[0.26, 0.22, 0.28]} />
+        <mesh position={[0, 0.71, -0.62]} rotation={[-0.5, 0, 0]}>
+          <coneGeometry args={[0.07, 0.18, 4]} />
+          {lamb(mane)}
+        </mesh>
+        {/* Head: broad cheek block tapering into a long muzzle. */}
+        <mesh position={[0, 0.58, -0.6]} rotation={[0.25, 0, 0]} castShadow>
+          <boxGeometry args={[0.25, 0.25, 0.3]} />
           {lamb(coat)}
         </mesh>
-        <mesh position={[0, 0.48, -0.86]} castShadow>
-          <boxGeometry args={[0.16, 0.14, 0.36]} />
-          {lamb(dark)}
+        <mesh position={[0, 0.48, -0.82]} rotation={[-2.0, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.085, 0.125, 0.4, 7]} />
+          {lamb(coat)}
         </mesh>
-        <mesh position={[0, 0.42, -1.06]}>
-          <boxGeometry args={[0.12, 0.07, 0.1]} />
-          {lamb("#2a1c16")}
+        <mesh position={[0, 0.39, -0.98]} rotation={[-2.0, 0, 0]}>
+          <cylinderGeometry args={[0.075, 0.088, 0.1, 7]} />
+          {lamb("#5a3420")}
         </mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={`eye${s}`} position={[s * 0.12, 0.62, -0.66]}>
-            <boxGeometry args={[0.045, 0.05, 0.04]} />
-            {lamb("#1a1410")}
+        {/* White blaze down the face. */}
+        <mesh position={[0, 0.6, -0.755]} rotation={[0.25, 0, 0]}>
+          <boxGeometry args={[0.07, 0.16, 0.02]} />
+          {lamb("#efe6d4")}
+        </mesh>
+        {[-1, 1].map((sd) => (
+          <mesh key={`nos${sd}`} position={[sd * 0.04, 0.36, -1.03]}>
+            <boxGeometry args={[0.03, 0.03, 0.02]} />
+            {lamb("#1a1008")}
           </mesh>
         ))}
-        {[-1, 1].map((s) => (
-          <mesh key={`ear${s}`} position={[s * 0.08, 0.78, -0.52]} rotation={[-0.3, 0, s * 0.25]} castShadow>
-            <boxGeometry args={[0.05, 0.16, 0.04]} />
+        {[-1, 1].map((sd) => (
+          <group key={`eye${sd}`} position={[sd * 0.127, 0.62, -0.64]}>
+            <mesh>
+              <sphereGeometry args={[0.034, 6, 5]} />
+              {lamb("#1a1410")}
+            </mesh>
+            <mesh position={[sd * 0.012, 0.012, -0.018]}>
+              <sphereGeometry args={[0.01, 4, 3]} />
+              <meshBasicMaterial color="#ffffff" />
+            </mesh>
+          </group>
+        ))}
+        {[-1, 1].map((sd) => (
+          <mesh key={`ear${sd}`} position={[sd * 0.08, 0.77, -0.5]} rotation={[-0.25, 0, sd * 0.22]} castShadow>
+            <coneGeometry args={[0.045, 0.17, 4]} />
             {lamb(coat)}
           </mesh>
         ))}
         {/* bridle */}
         <mesh position={[0, 0.56, -0.72]}>
-          <boxGeometry args={[0.28, 0.03, 0.03]} />
+          <boxGeometry args={[0.27, 0.03, 0.03]} />
           {lamb(leather)}
         </mesh>
-        <mesh position={[0, 0.5, -1.02]}>
-          <boxGeometry args={[0.18, 0.03, 0.04]} />
+        <mesh position={[0, 0.44, -0.92]} rotation={[0.4, 0, 0]}>
+          <boxGeometry args={[0.2, 0.03, 0.04]} />
           {lamb("#c9a24a")}
         </mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={`rein${s}`} position={[s * 0.08, 0.22, -0.55]} rotation={[0.9, 0, s * 0.15]}>
+        {[-1, 1].map((sd) => (
+          <mesh key={`rein${sd}`} position={[sd * 0.09, 0.26, -0.55]} rotation={[0.9, 0, sd * 0.15]}>
             <boxGeometry args={[0.015, 0.02, 0.7]} />
             {lamb(leather)}
           </mesh>
         ))}
       </group>
-      <group ref={tail} position={[0, 1.16, 0.78]}>
-        <mesh position={[0, -0.16, 0.06]} rotation={[0.45, 0, 0]} castShadow>
-          <boxGeometry args={[0.1, 0.28, 0.08]} />
+      <group ref={tail} position={[0, 1.18, 0.8]}>
+        {/* Full, flowing tail: a short dock then a long tapering switch. */}
+        <mesh position={[0, -0.06, 0.08]} rotation={[0.9, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.06, 0.08, 0.2, 6]} />
           {lamb(mane)}
         </mesh>
-        <mesh position={[0, -0.38, 0.12]} rotation={[0.2, 0, 0]}>
-          <boxGeometry args={[0.12, 0.26, 0.08]} />
+        <mesh position={[0, -0.36, 0.16]} rotation={[Math.PI - 0.25, 0, 0]} castShadow>
+          <coneGeometry args={[0.13, 0.62, 6]} />
           {lamb(mane)}
         </mesh>
       </group>
-      {[-1, 1].map((s) => leg(s, true))}
-      {[-1, 1].map((s) => leg(s, false))}
+      {[-1, 1].map((sd) => leg(sd, true))}
+      {[-1, 1].map((sd) => leg(sd, false))}
     </group>
   );
 }
