@@ -331,22 +331,156 @@ function Reed({ x, z, h }: { x: number; z: number; h: number }) {
   );
 }
 
+let lakeTex: { base: THREE.CanvasTexture; glint: THREE.CanvasTexture } | null = null;
+/** Tileable water: a cool blue body with a soft caustic net (base) and the same net alone for an additive glint layer. */
+function lakeWaterTex() {
+  if (lakeTex) return lakeTex;
+  const S = 256;
+  const net = document.createElement("canvas");
+  net.width = net.height = S;
+  const n = net.getContext("2d")!;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  n.lineCap = "round";
+  for (let k = 0; k < 120; k++) {
+    const cx = rnd() * S;
+    const cy = rnd() * S;
+    const rx = 10 + rnd() * 22;
+    const ry = 8 + rnd() * 16;
+    const rot = rnd() * Math.PI;
+    // Broken arcs, not whole rings: reads as a caustic net instead of bubbles.
+    const a0 = rnd() * Math.PI * 2;
+    const span = 1.3 + rnd() * 2.6;
+    n.strokeStyle = `rgba(190,235,250,${0.25 + rnd() * 0.35})`;
+    n.lineWidth = 1.2 + rnd() * 2.2;
+    for (const ox of [-S, 0, S])
+      for (const oy of [-S, 0, S]) {
+        n.beginPath();
+        n.ellipse(cx + ox, cy + oy, rx, ry, rot, a0, a0 + span);
+        n.stroke();
+      }
+  }
+  const base = document.createElement("canvas");
+  base.width = base.height = S;
+  const b = base.getContext("2d")!;
+  b.fillStyle = "#2a6488";
+  b.fillRect(0, 0, S, S);
+  for (let k = 0; k < 26; k++) {
+    b.fillStyle = `rgba(${rnd() > 0.5 ? "20,60,96" : "60,130,160"},${0.12 + rnd() * 0.12})`;
+    const x = rnd() * S;
+    const y = rnd() * S;
+    const r = 18 + rnd() * 40;
+    for (const ox of [-S, 0, S])
+      for (const oy of [-S, 0, S]) {
+        b.beginPath();
+        b.arc(x + ox, y + oy, r, 0, Math.PI * 2);
+        b.fill();
+      }
+  }
+  b.globalAlpha = 0.55;
+  b.drawImage(net, 0, 0);
+  const glintC = document.createElement("canvas");
+  glintC.width = glintC.height = S;
+  const g = glintC.getContext("2d")!;
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, S, S);
+  g.drawImage(net, 0, 0);
+  const mk = (c: HTMLCanvasElement, rep: number) => {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rep, rep);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  lakeTex = { base: mk(base, 7), glint: mk(glintC, 5) };
+  return lakeTex;
+}
+
 function LakeBits() {
+  const wy = heightAt(0, 4) + 0.02;
+  const dy = heightAt(0, 16) + 0.2;
+  const tex = lakeWaterTex();
+  const rings = useRef<(THREE.Mesh | null)[]>([]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    tex.base.offset.set(t * 0.006, t * 0.004);
+    tex.glint.offset.set(-t * 0.011, t * 0.008);
+    rings.current.forEach((m, i) => {
+      if (!m) return;
+      const u = (t * 0.45 + i * 0.27) % 1;
+      m.scale.setScalar(0.6 + u * 1.6);
+      (m.material as THREE.MeshBasicMaterial).opacity = 0.45 * (1 - u);
+    });
+  });
+  // Dock posts, standing in the water at the corners of the landing and along the walkway.
+  const posts: [number, number][] = [
+    [-3.85, 1.0],
+    [3.85, 1.0],
+    [-3.85, -1.0],
+    [3.85, -1.0],
+    [-0.62, -3.6],
+    [0.62, -3.6],
+    [-0.62, -5.9],
+    [0.62, -5.9],
+  ];
   return (
     <group>
-      <mesh position={[0, heightAt(0, 4) + 0.02, 4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[26, 28]} />
-        <meshLambertMaterial color="#3a78a8" transparent opacity={0.85} />
+      {/* Water: textured body, a darker deep middle, a moving caustic glint layer and a pale shallow rim. */}
+      <mesh position={[0, wy, 4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[26, 40]} />
+        <meshLambertMaterial color="#ffffff" map={tex.base} transparent opacity={0.95} />
       </mesh>
-      <group position={[0, heightAt(0, 16) + 0.2, 16]}>
-        <mesh position={[0, 0.12, 0]} receiveShadow>
-          <boxGeometry args={[8, 0.16, 2.2]} />
-          <meshLambertMaterial color="#6a4a28" />
-        </mesh>
-        <mesh position={[0, 0.12, -3]} >
-          <boxGeometry args={[1.4, 0.12, 6]} />
-          <meshLambertMaterial color="#5a3d24" />
-        </mesh>
+      <mesh position={[0, wy + 0.006, 4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[17, 36]} />
+        <meshBasicMaterial color="#0a2a44" transparent opacity={0.3} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, wy + 0.012, 4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[26, 40]} />
+        <meshBasicMaterial map={tex.glint} transparent opacity={0.24} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, wy + 0.014, 4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[24.6, 26.2, 48]} />
+        <meshBasicMaterial color="#8fd0e0" transparent opacity={0.38} depthWrite={false} />
+      </mesh>
+      <group position={[0, dy, 16]}>
+        {/* Landing: separate planks with gaps and a little colour drift, on two stringers. */}
+        {Array.from({ length: 11 }, (_, k) => (
+          <mesh key={`lp${k}`} position={[-3.64 + k * 0.728, 0.14, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.66, 0.12, 2.2 - (k % 3) * 0.06]} />
+            <meshLambertMaterial color={["#7a5632", "#6a4a28", "#83603a"][k % 3]} />
+          </mesh>
+        ))}
+        {[-0.8, 0.8].map((z) => (
+          <mesh key={`st${z}`} position={[0, 0.02, z]}>
+            <boxGeometry args={[8.1, 0.14, 0.18]} />
+            <meshLambertMaterial color="#3e2a18" />
+          </mesh>
+        ))}
+        {/* Walkway out over the water. */}
+        {Array.from({ length: 9 }, (_, k) => (
+          <mesh key={`wp${k}`} position={[0, 0.12, -0.45 - k * 0.66]} castShadow receiveShadow>
+            <boxGeometry args={[1.4 - (k % 2) * 0.05, 0.1, 0.58]} />
+            <meshLambertMaterial color={["#6a4a28", "#7a5632", "#5e4224"][k % 3]} />
+          </mesh>
+        ))}
+        {posts.map(([x, z], i) => (
+          <group key={`po${i}`} position={[x, 0, z]}>
+            <mesh position={[0, -0.05, 0]} castShadow>
+              <cylinderGeometry args={[0.11, 0.13, 0.75, 7]} />
+              <meshLambertMaterial color="#4a3220" />
+            </mesh>
+            <mesh
+              ref={(el) => {
+                rings.current[i] = el;
+              }}
+              position={[0, wy - dy + 0.02, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+            >
+              <ringGeometry args={[0.2, 0.26, 18]} />
+              <meshBasicMaterial color="#cfeef8" transparent opacity={0.4} depthWrite={false} />
+            </mesh>
+          </group>
+        ))}
         <mesh position={[3.2, 0.9, 0.6]}>
           <cylinderGeometry args={[0.04, 0.05, 1.6, 6]} />
           <meshLambertMaterial color="#4a3220" />
