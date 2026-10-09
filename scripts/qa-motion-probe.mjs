@@ -131,11 +131,11 @@ await L(() => { window.__gameTest.set({ hasHorse: true }); });
 const hp = await L(() => { const l = window.__gameTest.live(); return { x: l.horseX ?? 28, z: l.horseZ ?? -84 }; });
 await warp(hp.x + 1.3, hp.z + 1.3, 0);
 let mounted = false;
-for (let a = 0; a < 3 && !mounted; a++) {
-  await page.keyboard.press("e");
-  mounted = await page.waitForFunction(() => window.__gameTest.live().mounted, null, { timeout: 25000 }).then(() => true).catch(() => false);
-}
-const why = await L(() => { const l = window.__gameTest.live(); return { x: l.x, z: l.z, hx: l.horseX, hz: l.horseZ, near: l.nearHorse, flee: l.horseFlee, cool: l.mountCool, mountT: l.mountT, speed: l.speed, house: l.house, hasHorse: window.__gameTest.get().hasHorse }; });
+// One press: the mount ramp (1.55 s game time) runs ~15 s at headless frame rates, and a second press
+// would go to whoever is nearest to talk to instead.
+await page.keyboard.press("e");
+mounted = await page.waitForFunction(() => window.__gameTest.live().mounted, null, { timeout: 90000 }).then(() => true).catch(() => false);
+const why = await L(() => { const l = window.__gameTest.live(); return { x: l.x, z: l.z, hx: l.horseX, hz: l.horseZ, near: l.nearHorse, flee: l.horseFlee, cool: l.mountCool, mountT: l.mountT, speed: l.speed, house: l.house, npc: l.nearNpc, pet: l.nearPet, nh: l.nearHouse, zip: l.nearZip, chest: l.nearChest, talking: l.talking, dm: l.doorMath, paused: l.paused, quiz: JSON.stringify(window.__gameTest.state?.()?.doorQuiz ?? null)?.slice(0, 80), carry: l.carry }; });
 if (!mounted) check("riding: mounted", false, why);
 else {
   await page.waitForTimeout(800);

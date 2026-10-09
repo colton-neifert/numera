@@ -2585,6 +2585,23 @@ function Player({
         live.listen = "You picked up a chicken.";
       } else if (live.carry === "cucco" && !live.nearNpc && !live.nearHouse && !live.nearChest && !live.nearMail) {
         live.henToss = 1;
+      } else if (
+        // Standing at the horse with a villager wandering past: the nearer one wins. Talk used to always
+        // win, so Ash strolling through the paddock swallowed the mount press.
+        live.nearNpc &&
+        live.nearHorse &&
+        useGame.getState().hasHorse &&
+        !live.mounted &&
+        live.mountT <= 0 &&
+        live.mountCool <= 0 &&
+        live.horseFlee < 0.08 &&
+        Math.abs(live.speed) < 7 &&
+        Math.hypot(live.x - (live.horseX ?? PADDOCK.x), live.z - (live.horseZ ?? PADDOCK.z)) <
+          (live.npcPos[live.nearNpc] ? Math.hypot(live.x - live.npcPos[live.nearNpc]!.x, live.z - live.npcPos[live.nearNpc]!.z) : Infinity)
+      ) {
+        live.mountT = 0.01;
+        live.speed = 0;
+        sfx.neigh();
       } else if (live.nearNpc) {
         useGame.getState().startDoorQuiz(live.nearNpc, "talk");
       } else if (live.nearHouse && !live.house) {
