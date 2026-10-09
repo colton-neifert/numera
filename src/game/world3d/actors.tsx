@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type RefObject } from "react";
+import { BOY_LOOK, GIRL_LOOK } from "../looks";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store";
@@ -1858,13 +1859,14 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
         tunic: pick?.tunic ?? "#2f7a38",
         sash: "#c9a227",
         cap: undefined,
-        hair: "#5a3a22",
+        // The in-world hero keeps its dark-brown default, but a colour the player picked in the creator wins.
+        hair: pick?.hair && pick.hair !== BOY_LOOK.hair && pick.hair !== GIRL_LOOK.hair ? pick.hair : "#5a3a22",
         skin: pick?.skin ?? "#e8b898",
         boots: pick?.boots ?? "#5a3a22",
         pants: pick?.pants ?? "#e9dfc6",
         longHair: false,
         eyes: pick?.eyes ?? "#3a6ab0",
-        eyeShape: "round",
+        eyeShape: pick?.eyeShape ?? "round",
         lashes: pick?.lashes ?? "none",
         mouth: pick?.mouth ?? "cat",
         nose: pick?.nose ?? "round",

@@ -7,7 +7,7 @@ import { HubScreen } from "./screens/HubScreen";
 import { OverworldScreen } from "./screens/OverworldScreen";
 import { TitleScreen } from "./screens/TitleScreen";
 import { HP_PER_HEART } from "./components/Hud";
-import { writeActive, startNew } from "./saves";
+import { writeActive, startNew, loadSlot, enterSavedPlace } from "./saves";
 import { useGame } from "./store";
 import { MysteryBoot } from "./world3d/mysteryLayer";
 import { live } from "./world3d/live";
@@ -72,6 +72,17 @@ export function GameApp() {
         live.wantPause = true;
       },
       mute: () => useGame.getState().toggleMute(),
+      // Save round-trip hooks for QA: new file with a look, write the active slot, and Continue a slot.
+      newGame: (name: string, gender: "boy" | "girl", look?: Record<string, unknown>) => {
+        startNew(0, name, "g23", gender, look as never);
+        useGame.getState().enterWorld("meadow");
+      },
+      save: () => writeActive(),
+      resume: (i = 0) => {
+        loadSlot(i);
+        enterSavedPlace();
+      },
+      state: () => useGame.getState() as unknown as Record<string, unknown>,
     };
     return () => {
       window.removeEventListener("pointerdown", unlock);

@@ -1,6 +1,7 @@
 import { live, parseDinnerInvite, formatHour, afterMeal, blankDine } from "./world3d/live";
 import { sfx } from "./audio";
 import { DEFAULT_LOOK, lookForGender, type HeroLookPick } from "./looks";
+import { normalizeLook } from "./saveRules";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
@@ -80,6 +81,8 @@ type GameStore = {
   heroName: string;
   heroGender: "boy" | "girl";
   heroLook: HeroLookPick;
+  /** The finished-game/dev kit has been granted to this file (see saveRules.entryKit). */
+  kitGiven?: boolean;
   metNpcs: string[];
   hasSword: boolean;
   hasAxe: boolean;
@@ -317,6 +320,7 @@ export const useGame = create<GameStore>()(
       heroName: "",
       heroGender: "boy",
       heroLook: { ...DEFAULT_LOOK },
+      kitGiven: false,
       metNpcs: [],
       hasSword: false,
       hasAxe: false,
@@ -1423,6 +1427,7 @@ export const useGame = create<GameStore>()(
         heroName: s.heroName,
         heroGender: s.heroGender,
         heroLook: s.heroLook,
+        kitGiven: Boolean(s.kitGiven),
         metNpcs: s.metNpcs,
         hasSword: s.hasSword,
         hasAxe: s.hasAxe,
@@ -1473,7 +1478,9 @@ export const useGame = create<GameStore>()(
         return {
           ...current,
           ...p,
-          heroLook: lookForGender(p.heroGender === "girl" ? "girl" : "boy"),
+          // Keep the custom look on reload (this used to reset it to the gender default every time).
+          heroLook: normalizeLook(p.heroLook, p.heroGender === "girl" ? "girl" : "boy"),
+          kitGiven: Boolean(p.kitGiven),
           mathRung: clampRung((p.grade as GradeBand) ?? current.grade, typeof p.mathRung === "number" ? p.mathRung : undefined),
           mathStreak: typeof p.mathStreak === "number" ? p.mathStreak : 0,
           houseWood: typeof p.houseWood === "number" ? p.houseWood : 0,

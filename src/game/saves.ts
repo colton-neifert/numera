@@ -5,6 +5,8 @@ import type { GradeBand, OutfitId, WeaponId, WorldId } from "./types";
 import { startRung, clampRung } from "./math";
 import { rollMystery, hashSeed, setMystery, type MysteryState } from "./mystery";
 import { live } from "./world3d/live";
+import { normalizeLook, placeIsSafe } from "./saveRules";
+import { moatRing, onDrawbridge, standingInWater } from "./world3d/field";
 
 export type SaveData = {
   grade: GradeBand;
@@ -63,6 +65,8 @@ export type SaveData = {
   mailCustom?: { id: string; from: string; lines: string[] }[];
   mystery?: MysteryState | null;
   place?: { world: WorldId; x: number; z: number; house: string | null } | null;
+  /** Finished-game/dev kit already granted to this file. */
+  kitGiven?: boolean;
 };
 
 export type FileSlot =
@@ -147,6 +151,7 @@ export function emptySave(name = ""): SaveData {
     mailWait: [],
     mailCustom: [],
     mystery: rollMystery(),
+    kitGiven: false,
   };
 }
 
@@ -228,7 +233,7 @@ export function snapshotSave(): SaveData {
     collected: s.collected,
     heroName: s.heroName,
     heroGender: s.heroGender ?? "boy",
-    heroLook: { ...DEFAULT_LOOK, ...(s.heroLook ?? {}), cap: "", hair: DEFAULT_LOOK.hair, pants: DEFAULT_LOOK.pants, eyeShape: "round" },
+    heroLook: normalizeLook(s.heroLook, s.heroGender === "girl" ? "girl" : "boy"),
     metNpcs: s.metNpcs,
     hasSword: s.hasSword,
     hasAxe: s.hasAxe,
@@ -267,15 +272,22 @@ export function snapshotSave(): SaveData {
     mailWait: s.mailWait ?? [],
     mailCustom: s.mailCustom ?? [],
     mystery: s.mystery ?? null,
-    place: live.place,
+    place: placeIsSafe(live.place) ? live.place : null,
+    kitGiven: Boolean(s.kitGiven),
   };
 }
 
-export function writeActive() {
+export function writeActive(fresh = false) {
   if (typeof localStorage === "undefined") return;
   const slots = readSlots();
   const i = activeSlot();
   const data = snapshotSave();
+  // Autosave also fires on the title screen (store hydration) before any world has run; live.place is
+  // still null there. Keep the file's last good place instead of erasing it, or Continue lands at spawn.
+  const prev = slots[i];
+  if (!fresh && !data.place && prev && !prev.empty && prev.data.heroName === data.heroName && placeIsSafe(prev.data.place)) {
+    data.place = prev.data.place;
+  }
   if (!data.heroName) {
     slots[i] = { empty: true };
   } else {
@@ -291,7 +303,7 @@ export function loadSlot(i: number) {
   useGame.setState({
     ...data,
     heroGender: data.heroGender === "girl" ? "girl" : "boy",
-    heroLook: { ...DEFAULT_LOOK, ...(data.heroLook ?? {}), cap: "", hair: DEFAULT_LOOK.hair, pants: DEFAULT_LOOK.pants, eyeShape: "round" },
+    heroLook: normalizeLook(data.heroLook, data.heroGender === "girl" ? "girl" : "boy"),
     hasOcarina: Boolean(data.hasOcarina),
     hasBow: Boolean(data.hasBow),
     hasShield: Boolean(data.hasShield),
@@ -323,6 +335,7 @@ export function loadSlot(i: number) {
     defeated: { ...EMPTY_MAP, ...data.defeated },
     collected: { ...EMPTY_MAP, ...data.collected },
     houseWood: data.houseWood ?? 0,
+    kitGiven: Boolean(data.kitGiven),
     screen: "title",
     currentWorld: null,
     resumeAt: null,
@@ -351,7 +364,7 @@ export function patchSlotHero(i: number, name: string, gender: "boy" | "girl", l
     ...slot.data,
     heroName: name,
     heroGender: gender,
-    heroLook: { ...DEFAULT_LOOK, ...look, cap: "", hair: DEFAULT_LOOK.hair, pants: DEFAULT_LOOK.pants, eyeShape: "round" },
+    heroLook: normalizeLook(look, gender),
   };
   slots[i] = metaFrom(data);
   writeSlots(slots);
@@ -371,7 +384,7 @@ export function continueSlot() {
   useGame.setState({
     ...data,
     heroGender: data.heroGender === "girl" ? "girl" : "boy",
-    heroLook: { ...DEFAULT_LOOK, ...(data.heroLook ?? {}), cap: "", hair: DEFAULT_LOOK.hair, pants: DEFAULT_LOOK.pants, eyeShape: "round" },
+    heroLook: normalizeLook(data.heroLook, data.heroGender === "girl" ? "girl" : "boy"),
     hasOcarina: Boolean(data.hasOcarina),
     hasBow: Boolean(data.hasBow),
     hasShield: Boolean(data.hasShield),
@@ -403,6 +416,7 @@ export function continueSlot() {
     defeated: { ...EMPTY_MAP, ...data.defeated },
     collected: { ...EMPTY_MAP, ...data.collected },
     houseWood: data.houseWood ?? 0,
+    kitGiven: Boolean(data.kitGiven),
     hp: Math.max(4, data.hp || playerMaxHp(data.xp, data.outfit)),
     screen: "hub",
     currentWorld: null,
@@ -424,7 +438,7 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
   data.mathRung = startRung(grade);
   data.mathStreak = 0;
   data.heroGender = gender;
-  if (look) data.heroLook = look;
+  data.heroLook = normalizeLook(look ?? null, gender);
   useGame.setState({
     ...data,
     screen: "hub",
@@ -439,11 +453,19 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
   live.bossHp = 0;
   live.bossMax = 0;
   if (data.mystery) setMystery(data.mystery);
-  writeActive();
+  writeActive(true);
+}
+
+/** Outdoors on the meadow, a resume spot must be on dry ground (not the river, pond or moat). */
+function dryGround(world: string, x: number, z: number) {
+  if (world !== "meadow") return true;
+  if (onDrawbridge(x, z)) return true;
+  return !standingInWater(x, z) && moatRing(x, z) <= 0.2;
 }
 
 export function enterSavedPlace() {
-  const place = live.place;
+  const place = placeIsSafe(live.place, dryGround) ? live.place : null;
+  live.place = place;
   if (place && place.world) {
     live.bossTitle = null;
     live.bossTitleT = 0;
@@ -452,6 +474,7 @@ export function enterSavedPlace() {
     live.rookFight = false;
     live.house = place.house;
     live.warpTo = { x: place.x, z: place.z };
+    live.spawnAt = { world: place.world, x: place.x, z: place.z };
     useGame.getState().enterWorld(place.world);
     return;
   }

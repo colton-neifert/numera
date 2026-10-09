@@ -1101,6 +1101,9 @@ function Player({
   const slamCue = useRef(0);
   const throwLatch = useRef(false);
   const boot = useRef(false);
+  const placed = useRef(false);
+  const spawnedFor = useRef<string | null>(null);
+  const spawnedAt = useRef(0);
   const lean = useRef(0);
   const stepAcc = useRef(0);
   const coyote = useRef(0);
@@ -1112,6 +1115,15 @@ function Player({
   const innClockLatch = useRef(false);
 
   useEffect(() => {
+    // Spawn once per world/spawn. A second run of this effect (React StrictMode's dev double-invoke, or the
+    // camera dependency settling) used to find warpTo already consumed and re-spawn at the field default,
+    // throwing away a Continue position.
+    const spawnKey = `${worldId}|${spawn ? `${spawn.x},${spawn.y}` : "-"}`;
+    if (!live.warpTo && spawnedFor.current === spawnKey) return;
+    spawnedFor.current = spawnKey;
+    // A pending Continue spot for this world wins even if a previous mount already consumed warpTo.
+    if (!live.warpTo && live.spawnAt && live.spawnAt.world === worldId) live.warpTo = { x: live.spawnAt.x, z: live.spawnAt.z };
+    spawnedAt.current = live.playT;
     if (live.warpTo) {
       const p = live.warpTo;
       live.x = p.x;
@@ -1144,6 +1156,7 @@ function Player({
         live.roomWarp = { to: worldId, x: live.x, z: live.z, t: 0, phase: "in" };
       }
       boot.current = true;
+      placed.current = true;
       return;
     }
     const p = spawnOnField(worldId, spawn);
@@ -1179,6 +1192,7 @@ function Player({
       camera.lookAt(TREE_HOME.x, plat + 1.22, TREE_HOME.z + 2.2);
     }
     boot.current = true;
+    placed.current = true;
   }, [worldId, spawn, puzzle, camera]);
 
   useEffect(() => {
@@ -1240,7 +1254,12 @@ function Player({
       live.blast.t -= dt;
       if (live.blast.t <= 0) live.blast = null;
     }
-    live.place = { world: worldId, x: live.x, z: live.z, house: live.house };
+    // Only record the resume spot once this world's spawn has placed the hero. The first frames can run
+    // before the spawn effect, and then live.x/z still hold the previous world's (or the default 0,12) spot.
+    if (placed.current && !live.roomWarp && !live.warpTo) {
+      live.place = { world: worldId, x: live.x, z: live.z, house: live.house };
+      if (live.spawnAt && (live.spawnAt.world !== worldId || live.playT - spawnedAt.current > 1.5)) live.spawnAt = null;
+    }
     if (live.playT - live.bossSeen > 0.4) {
       if (live.bossTitleT > 0) live.bossTitleT = Math.max(0, live.bossTitleT - dt);
       if (live.bossTitleT <= 0 && !live.rookFight) {

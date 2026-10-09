@@ -334,6 +334,8 @@ export const live = {
   trauma: 0,
   warpTo: null as { x: number; z: number } | null,
   place: null as null | { world: WorldId; x: number; z: number; house: string | null },
+  /** A Continue/resume spot that survives the world canvas mounting twice (StrictMode) until it has run. */
+  spawnAt: null as null | { world: WorldId; x: number; z: number },
   qaPumps: 0,
   backflips: 0,
   skels: [] as { id: string; x: number; z: number }[],

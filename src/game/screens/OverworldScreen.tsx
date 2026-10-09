@@ -6,6 +6,7 @@ import { CompassRose, GemRow, Hearts, QuestWhisper, Rupees } from "../components
 import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
 import { testGearPatch, TEST_ALL_GEAR, completeGamePatch, COMPLETE_SAVE } from "../kit";
+import { entryKit } from "../saveRules";
 import { sfx, playTheme, setMusicDuck, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setMuted, setScene, setTalkMix, getTalkMix } from "../audio";
 import { npcById, type TalkLine, type TalkPick } from "../dialogue";
 import { applyTalkAct, sealMemory } from "../chronicle";
@@ -336,20 +337,15 @@ export function OverworldScreen() {
     live.ceremony = null;
     live.ocarina = false;
     live.charView = false;
-    if (COMPLETE_SAVE) {
-      const kit = completeGamePatch();
-      useGame.setState(kit);
-      live.holding = kit.holding ?? "sword";
-      live.hasSword = true;
-      live.hasShield = true;
-      live.hasHorse = true;
-    } else if (TEST_ALL_GEAR) {
-      const kit = testGearPatch();
-      useGame.setState(kit);
-      live.holding = kit.holding ?? "boom";
-      live.hasSword = true;
-      live.hasShield = true;
-    }
+    // The finished-game kit used to be re-applied on every overworld entry (refilling hearts, rupees and
+    // ammo and resetting quests). Grant it once per file; later entries only re-assert the dev gear.
+    const kit = entryKit(useGame.getState(), { complete: COMPLETE_SAVE, testGear: TEST_ALL_GEAR }, completeGamePatch, testGearPatch);
+    if (kit) useGame.setState(kit.patch);
+    const g = useGame.getState();
+    live.holding = g.holding ?? live.holding;
+    live.hasSword = Boolean(g.hasSword);
+    live.hasShield = Boolean(g.hasShield);
+    if (g.hasHorse) live.hasHorse = true;
   }, []);
 
   useEffect(() => {
