@@ -31,8 +31,13 @@ const COOL = new THREE.Color("#2f6a4c");
  * Wide-shot variety, baked into vertex colours (ground) and blade roots (grass), so it costs nothing per pixel:
  * warm (sun-dried olive) and cool (blue-green) patches ~45 m across, and darker clumps ~20 m across.
  */
+/** 0 = cool blue-green patch … 0.5 neutral … 1 = warm sun-dried patch. */
+export function turfWarm(x: number, z: number) {
+  return vnoise(x * 0.022 + 41, z * 0.022 - 13) * 0.75 + vnoise(x * 0.006 - 5, z * 0.006 + 3) * 0.25;
+}
+
 export function turfTint(x: number, z: number, out: THREE.Color) {
-  const w = vnoise(x * 0.022 + 41, z * 0.022 - 13) * 0.75 + vnoise(x * 0.006 - 5, z * 0.006 + 3) * 0.25;
+  const w = turfWarm(x, z);
   if (w > 0.5) out.lerp(WARM, Math.min(1, (w - 0.5) * 3) * 0.5);
   else out.lerp(COOL, Math.min(1, (0.5 - w) * 3) * 0.42);
   const c = vnoise(x * 0.05 - 29, z * 0.05 + 7);

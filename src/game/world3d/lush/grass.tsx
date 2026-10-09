@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { live } from "../live";
 import { atmo, gfxLevel } from "./atmo";
 import { landMul, sampleGrass, sampleH, seeded, vnoise } from "./grid";
-import { GROUND, groundShade, turfColor, turfTint } from "./palette";
+import { GROUND, groundShade, turfColor, turfTint, turfWarm } from "./palette";
 
 /**
  * Key-art grass: real blades, everywhere you look.
@@ -33,12 +33,14 @@ type Tier = {
 const TIERS_HIGH: Tier[] = [
   { id: "a", tile: 14, radius: 22, density: 3.6, fadeIn: [-2, -1], fadeOut: [14, 22], blades: 3, width: 0.06, height: 0.3, spread: 0.13, segs: 1 },
   { id: "b", tile: 28, radius: 64, density: 0.8, fadeIn: [12, 22], fadeOut: [46, 64], blades: 3, width: 0.16, height: 0.36, spread: 0.32, segs: 1 },
-  { id: "f", tile: 28, radius: 48, density: 0.035, fadeIn: [-2, -1], fadeOut: [34, 48], blades: 1, width: 0.12, height: 0.34, spread: 0, segs: 1, flower: true },
+  { id: "f", tile: 28, radius: 48, density: 0.06, fadeIn: [-2, -1], fadeOut: [34, 48], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
 ];
 
 /** Software / iPad path: one short layer, close to the player, so the meadow is still green. */
 const TIERS_LOW: Tier[] = [
   { id: "a", tile: 16, radius: 30, density: 2.2, fadeIn: [-2, -1], fadeOut: [22, 32], blades: 2, width: 0.07, height: 0.26, spread: 0.14, segs: 1 },
+  // A few flower specks near the player (mostly in the warm patches): tiny instance counts, short range.
+  { id: "f", tile: 16, radius: 24, density: 0.09, fadeIn: [-2, -1], fadeOut: [16, 24], blades: 1, width: 0.18, height: 0.6, spread: 0, segs: 1, flower: true },
 ];
 
 /** A clump of tapered, forward-curving blades. uv.y = height along the blade. */
@@ -171,7 +173,7 @@ function grassMaterial(t: Tier, u: Uniforms) {
         `#include <common>
         attribute vec3 aOffset; attribute vec4 aParams; attribute vec3 aRoot;
         uniform float uTime; uniform vec3 uHero; uniform vec2 uFadeIn; uniform vec2 uFadeOut; uniform vec4 uCuts[${MAX_CUTS}];
-        varying float vLushH; varying float vLushRnd; varying vec3 vLushRoot; varying vec3 vLushWorld; varying float vLushPart;`,
+        varying float vLushH; varying float vLushRnd; varying vec3 vLushRoot; varying vec3 vLushWorld; varying float vLushPart; varying float vLushWarm;`,
       )
       .replace(
         "#include <beginnormal_vertex>",
@@ -207,20 +209,23 @@ function grassMaterial(t: Tier, u: Uniforms) {
         lp.xz += (away / max(dl, 0.001)) * push * 0.34 * hh;
         lp.y -= push * 0.16 * hh;
         vec3 transformed = lp + aOffset;
-        vLushH = hh; vLushRnd = aParams.w; vLushRoot = aRoot; vLushWorld = transformed; vLushPart = uv.x;`,
+        vLushH = hh; vLushRnd = aParams.w; vLushRoot = aRoot; vLushWorld = transformed; vLushPart = uv.x; vLushWarm = aParams.z;`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
         uniform vec3 uTip; uniform vec3 uDry; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uBack;
-        varying float vLushH; varying float vLushRnd; varying vec3 vLushRoot; varying vec3 vLushWorld; varying float vLushPart;`,
+        varying float vLushH; varying float vLushRnd; varying vec3 vLushRoot; varying vec3 vLushWorld; varying float vLushPart; varying float vLushWarm;`,
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
         vec3 lushTipCol = mix(uTip, uDry, smoothstep(0.72, 1.0, vLushRnd) * 0.45);
         lushTipCol = mix(vLushRoot * 1.75, lushTipCol, 0.42);
+        // The patch tint reaches the tips: straw-gold tips in warm patches, deep blue-green in cool ones.
+        lushTipCol = mix(lushTipCol, vec3(0.84, 0.78, 0.36), smoothstep(0.52, 0.85, vLushWarm) * 0.6);
+        lushTipCol = mix(lushTipCol, vec3(0.30, 0.58, 0.36), (1.0 - smoothstep(0.15, 0.48, vLushWarm)) * 0.55);
         vec3 lushCol = mix(vLushRoot * 0.82, lushTipCol, smoothstep(0.05, 0.95, vLushH));
         // Blade-to-blade value jitter so a lawn never reads as one flat sheet.
         lushCol *= 0.9 + vLushRnd * 0.2;
@@ -276,10 +281,12 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     // Grass grows in patches with bare turf between them, so the terrain shape still reads.
     const clump = vnoise(x * 0.085 + 3.1, z * 0.085 - 7.3);
     const inPatch = Math.max(0, Math.min(1, (clump - 0.42) / 0.2));
+    const warm = turfWarm(x, z);
     if (t.flower) {
-      // Flowers gather in drifts, at the edges of the grass patches.
+      // Flowers gather in drifts, at the edges of the grass patches, and speckle the warm sun-dried patches.
       const drift = vnoise(x * 0.045 + 40, z * 0.045 - 12);
-      m *= Math.max(0, (drift - 0.48) * 3.2) * (0.3 + inPatch * 0.7);
+      const sunny = Math.max(0, (warm - 0.55) * 2.6);
+      m *= Math.max(Math.max(0, (drift - 0.48) * 3.2), 0.18 + sunny * 2.2) * (0.3 + inPatch * 0.7);
     } else {
       m *= 0.06 + inPatch * 0.94;
     }
@@ -291,8 +298,9 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     const patch = vnoise(x * 0.35 + 9, z * 0.35 + 3);
     par[n * 4] = r2 * Math.PI * 2;
     // Short at a patch's rim, tall in its heart.
-    par[n * 4 + 1] = (t.flower ? 0.3 + r3 * 0.22 : (0.5 + patch * 0.45 + r3 * 0.35) * (0.6 + inPatch * 0.7)) * (0.55 + Math.min(1, m) * 0.45);
-    par[n * 4 + 2] = patch;
+    par[n * 4 + 1] = (t.flower ? 0.62 + r3 * 0.3 : (0.5 + patch * 0.45 + r3 * 0.35) * (0.6 + inPatch * 0.7)) * (0.55 + Math.min(1, m) * 0.45);
+    // aParams.z carries the warm/cool patch value to the shader (tips pick it up).
+    par[n * 4 + 2] = warm;
     par[n * 4 + 3] = rnd();
     turfTint(x, z, turfColor(groundShade(x, z), _col));
     landMul(x, z, _mul);
