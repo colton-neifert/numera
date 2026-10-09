@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { live } from "../live";
 import { atmo, gfxLevel } from "./atmo";
 import { landMul, sampleGrass, sampleH, seeded, vnoise } from "./grid";
-import { GROUND, groundShade, turfColor } from "./palette";
+import { GROUND, groundShade, turfColor, turfTint } from "./palette";
 
 /**
  * Key-art grass: real blades, everywhere you look.
@@ -222,6 +222,8 @@ function grassMaterial(t: Tier, u: Uniforms) {
         vec3 lushTipCol = mix(uTip, uDry, smoothstep(0.72, 1.0, vLushRnd) * 0.45);
         lushTipCol = mix(vLushRoot * 1.75, lushTipCol, 0.42);
         vec3 lushCol = mix(vLushRoot * 0.82, lushTipCol, smoothstep(0.05, 0.95, vLushH));
+        // Blade-to-blade value jitter so a lawn never reads as one flat sheet.
+        lushCol *= 0.9 + vLushRnd * 0.2;
         #if LUSH_FLOWER == 1
           vec3 petal = vLushRnd < 0.5 ? vec3(0.98, 0.97, 0.92) : (vLushRnd < 0.8 ? vec3(1.0, 0.84, 0.22) : (vLushRnd < 0.9 ? vec3(0.95, 0.55, 0.62) : vec3(0.62, 0.66, 0.96)));
           vec3 heart = vLushRnd < 0.5 ? vec3(1.0, 0.8, 0.2) : vec3(0.85, 0.5, 0.12);
@@ -292,7 +294,7 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     par[n * 4 + 1] = (t.flower ? 0.3 + r3 * 0.22 : (0.5 + patch * 0.45 + r3 * 0.35) * (0.6 + inPatch * 0.7)) * (0.55 + Math.min(1, m) * 0.45);
     par[n * 4 + 2] = patch;
     par[n * 4 + 3] = rnd();
-    turfColor(groundShade(x, z), _col);
+    turfTint(x, z, turfColor(groundShade(x, z), _col));
     landMul(x, z, _mul);
     root[n * 3] = Math.min(1, _col.r * _mul[0]);
     root[n * 3 + 1] = Math.min(1, _col.g * _mul[1]);

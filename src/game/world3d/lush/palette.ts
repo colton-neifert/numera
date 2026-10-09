@@ -24,6 +24,22 @@ export function groundShade(x: number, z: number) {
   return n1 * 0.55 + n2 * 0.3 + n3 * 0.15;
 }
 
+const WARM = new THREE.Color("#b0ac40");
+const COOL = new THREE.Color("#2f6a4c");
+
+/**
+ * Wide-shot variety, baked into vertex colours (ground) and blade roots (grass), so it costs nothing per pixel:
+ * warm (sun-dried olive) and cool (blue-green) patches ~45 m across, and darker clumps ~20 m across.
+ */
+export function turfTint(x: number, z: number, out: THREE.Color) {
+  const w = vnoise(x * 0.022 + 41, z * 0.022 - 13) * 0.75 + vnoise(x * 0.006 - 5, z * 0.006 + 3) * 0.25;
+  if (w > 0.5) out.lerp(WARM, Math.min(1, (w - 0.5) * 3) * 0.5);
+  else out.lerp(COOL, Math.min(1, (0.5 - w) * 3) * 0.42);
+  const c = vnoise(x * 0.05 - 29, z * 0.05 + 7);
+  if (c > 0.58) out.multiplyScalar(1 - Math.min(1, (c - 0.58) * 3.5) * 0.26);
+  return out;
+}
+
 export function turfColor(v: number, out: THREE.Color) {
   out.copy(GROUND.dark).lerp(GROUND.base, Math.min(1, v * 1.7));
   if (v > 0.5) out.lerp(GROUND.light, Math.min(1, (v - 0.5) * 2.2));

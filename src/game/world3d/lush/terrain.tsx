@@ -7,7 +7,7 @@ import { riverU } from "../lands";
 import { live } from "../live";
 import { waterU, creekU } from "./waterRuns";
 import { CELL, gridH, keepRoadU, landMul } from "./grid";
-import { GROUND, groundShade, turfColor } from "./palette";
+import { GROUND, groundShade, turfColor, turfTint } from "./palette";
 
 /**
  * Chunked terrain that actually follows `heightAt`.
@@ -28,7 +28,7 @@ const _c = new THREE.Color();
 const _mul: [number, number, number] = [1, 1, 1];
 
 function groundColor(x: number, z: number, y: number, slope: number, out: THREE.Color) {
-  turfColor(groundShade(x, z), out);
+  turfTint(x, z, turfColor(groundShade(x, z), out));
   // Hill tops catch the low sun.
   const top = Math.max(0, Math.min(1, (y - 6) / 18));
   out.lerp(GROUND.sun, top * 0.45);
