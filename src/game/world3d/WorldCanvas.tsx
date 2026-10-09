@@ -749,25 +749,28 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       dBg = worldId === "meadow" ? "#dfe8dc" : "#f3ecd4";
     }
 
-    const gSun = 0.95;
+    // Sunset: golden-hour key light and a honey haze rather than a brick-red murk.
+    const gSun = 1.3;
     const gHemi = 0.55;
     const gAmb = 0.3;
-    const gSunC = "#f0a45a";
-    const gSky = "#f0c090";
-    const gGnd = "#8a5a38";
-    const gFog = "#c87858";
-    const gBg = "#c07048";
+    const gSunC = "#ffa23c";
+    const gSky = "#ffc47e";
+    const gGnd = "#8a6038";
+    const gFog = "#e2a46c";
+    const gBg = "#e69a5c";
     const gNear = 42;
     const gFar = 300;
 
-    const nSun = 0.92;
-    const nHemi = 0.64;
-    const nAmb = 0.46;
-    const nSunC = "#d4e2f8";
-    const nSky = "#9ab4dc";
-    const nGnd = "#3e4e68";
-    const nFog = "#3a4868";
-    const nBg = "#283850";
+    // Night reads as night: a cool moon key over deep-blue fill. Kept bright enough that paths, foes and
+    // edges stay readable on an iPad; warm windows, lanterns and torches carry the colour (NightGlow).
+    const nSun = 0.62;
+    const nHemi = 0.44;
+    const nAmb = 0.24;
+    const nSunC = "#aec4f0";
+    const nSky = "#4c6496";
+    const nGnd = "#1c2438";
+    const nFog = "#18223c";
+    const nBg = "#0c1428";
     const nNear = 52;
     const nFar = 380;
 
@@ -941,10 +944,10 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     atmo.dusk = dusk;
     atmo.horizon.copy(fogCol.current);
     {
-      const zen = dusk <= 0 ? "#4f8fd2" : dusk < 0.4 ? "#6f6f9c" : "#0d1630";
+      const zen = dusk <= 0 ? "#4f8fd2" : dusk < 0.4 ? "#6a72a8" : "#070d22";
       tmpA.current.set(zen);
       atmo.zenith.lerp(tmpA.current, 0.08);
-      tmpA.current.set(dusk < 0.4 ? "#fff0d8" : "#5a6488");
+      tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? "#ffc888" : "#46507a");
       atmo.cloud.lerp(tmpA.current, 0.08);
       tmpA.current.set(dusk < 0.4 ? "#c3a491" : "#1c2440");
       atmo.cloudShade.lerp(tmpA.current, 0.08);
@@ -953,8 +956,8 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       if (worldId === "meadow" && !studio) {
         // Soft sky bounce from the camera side so backlit faces never go muddy.
         fill.current.position.set(px + (camera.position.x - px) * 4 + 6, py + 16, pz + (camera.position.z - pz) * 4);
-        fill.current.intensity = live.night ? 0.48 : 0.74;
-        fill.current.color.set(live.night ? "#8aa0d0" : "#cfe0f6");
+        fill.current.intensity = live.night ? 0.36 : 0.74;
+        fill.current.color.set(live.night ? "#7088c4" : "#cfe0f6");
       } else {
         fill.current.position.set(px - 28, py + 18, pz + 22);
         fill.current.intensity = (live.night ? 0.48 : 0.42) + (studio === "shade" ? 0.2 : 0);
@@ -985,7 +988,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     gl.toneMappingExposure = isDungeon(worldId)
       ? 0.92
       : live.night
-        ? 1.18
+        ? 1.06
         : worldId === "meadow"
           ? 1.02
           : 1.12;
@@ -3995,6 +3998,7 @@ function WorldScene({
                     <AppleOrchard />
                   </Near>
                   <HorseNear />
+                  <NightGlow />
                   <HiddenLands />
                 </>
               ) : null}
@@ -4100,4 +4104,44 @@ function HorseNear() {
     if (v !== on) setOn(v);
   });
   return on ? <N64Horse x={PADDOCK.x} z={PADDOCK.z} /> : null;
+}
+
+/**
+ * Warm windows, lanterns and torch flames glow up after dusk. They are scattered across many files with
+ * their own materials, so rather than threading a prop everywhere this scans the meadow scene now and then
+ * for warm emissive materials and scales their glow with the night (base value kept in userData).
+ */
+function NightGlow() {
+  const { scene } = useThree();
+  const next = useRef(0);
+  const shown = useRef(-1);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    const d = live.house ? 0 : Math.max(0, Math.min(1, (live.dusk - 0.3) / 0.5));
+    const night = d * d * (3 - 2 * d);
+    // Re-scan every couple of seconds (Near groups mount new houses as you move) or when the light shifts.
+    if (t < next.current && Math.abs(night - shown.current) < 0.04) return;
+    next.current = t + 2.2;
+    shown.current = night;
+    const boost = 1 + night * 1.9;
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) {
+        const mm = m as THREE.MeshLambertMaterial;
+        if (!mm || !mm.emissive) continue;
+        let base = mm.userData.nightBase as number | undefined;
+        if (base === undefined) {
+          const e = mm.emissive;
+          // Window panes and lantern glass (0.25..0.9). Fires and flames are already bright; boosting them blows out.
+          const warm = e.r > 0.45 && e.r > e.b * 1.8 && e.g > e.b && mm.emissiveIntensity > 0.25 && mm.emissiveIntensity <= 0.9 && !mm.transparent;
+          base = warm ? mm.emissiveIntensity : -1;
+          mm.userData.nightBase = base;
+        }
+        if (base > 0) mm.emissiveIntensity = base * boost;
+      }
+    });
+  });
+  return null;
 }

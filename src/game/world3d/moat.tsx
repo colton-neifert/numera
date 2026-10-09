@@ -16,6 +16,8 @@ const _up = new THREE.Vector3(0, 1, 0);
 const HINGE_Z = KEEP_Z - MOAT_IN + 0.2;
 const LEN = MOAT_OUT - MOAT_IN + 1.4;
 const BRIDGE_W = 10.4;
+/** Visible length when fully raised: the height of the gate opening under the hinge-post caps. */
+const RAISED_LEN = 6.2;
 
 export function collideCastleGate(nx: number, nz: number): { x: number; z: number } | null {
   if (live.house || live.gateCross || moatGate.down > 0.72) return null;
@@ -135,8 +137,25 @@ function Drawbridge() {
   const clank = useRef(0);
   const chainT = useRef(-1);
   const waterTick = useRef(0);
+  const torchL = useRef<THREE.PointLight>(null);
+  const torchR = useRef<THREE.PointLight>(null);
+  const flames = useRef<(THREE.Mesh | null)[]>([]);
   const y = fieldHeight(0, KEEP_Z) - 0.02;
-  useFrame((_, dt) => {
+  useFrame(({ clock }, dt) => {
+    // Gate torches: lit from dusk, warm pools of light on the approach at night.
+    const lit = Math.max(0, Math.min(1, (live.dusk - 0.25) / 0.45));
+    const t = clock.elapsedTime;
+    [torchL.current, torchR.current].forEach((l, i) => {
+      if (!l) return;
+      const flick = 0.88 + Math.sin(t * 11 + i * 2.1) * 0.06 + Math.sin(t * 23.7 + i) * 0.05;
+      l.intensity = lit * 7 * flick;
+    });
+    flames.current.forEach((f, i) => {
+      if (!f) return;
+      f.visible = lit > 0.02;
+      const s = 0.85 + Math.sin(t * 13 + i * 1.7) * 0.12;
+      f.scale.set(s, 1 + (1 - s) * 1.5, s);
+    });
     const night = live.night || duskAmt() > 0.42;
     const want = night ? 0 : 1;
     const before = moatGate.down;
@@ -154,8 +173,16 @@ function Drawbridge() {
     }
     if (before > 0.2 && moatGate.down <= 0.12 && want < 0.5) sfx.gate();
     prev.current = moatGate.down;
-    const lift = (1 - moatGate.down) * 1.42;
-    if (plank.current) plank.current.rotation.x = lift;
+    // Raised, the span tucks up flush against the gatehouse: it swings to vertical and its visible length
+    // shortens to the gate opening (between the hinge posts, under their caps) instead of a 17 m board
+    // standing over the wall. Crossing and moat logic still use moatGate.down and the full LEN.
+    const up = 1 - moatGate.down;
+    const lift = up * (Math.PI / 2 - 0.03);
+    const tuck = up * up * (3 - 2 * up);
+    if (plank.current) {
+      plank.current.rotation.x = lift;
+      plank.current.scale.z = 1 - tuck * (1 - RAISED_LEN / LEN);
+    }
     const open = Math.max(0, Math.min(1, (moatGate.down - 0.55) / 0.4));
     if (doorL.current) doorL.current.rotation.y = open * 1.55;
     if (doorR.current) doorR.current.rotation.y = -open * 1.55;
@@ -247,6 +274,28 @@ function Drawbridge() {
           <boxGeometry args={[1.1, 0.35, 1.1]} />
           {lamb("#4a3428", { kind: "wood" })}
         </mesh>
+      ))}
+      {[-1, 1].map((s, i) => (
+        <group key={`torch${s}`} position={[s * (BRIDGE_W * 0.5 + 0.35), y + 4.6, HINGE_Z - 0.55]}>
+          <mesh position={[0, -0.25, 0.12]} rotation={[0.35, 0, 0]}>
+            <cylinderGeometry args={[0.07, 0.05, 0.7, 6]} />
+            {lamb("#3a2c20", { kind: "wood" })}
+          </mesh>
+          <mesh position={[0, 0.08, 0]}>
+            <cylinderGeometry args={[0.16, 0.11, 0.2, 7]} />
+            {lamb("#2c2c30", { kind: "metal" })}
+          </mesh>
+          <mesh
+            ref={(m) => {
+              flames.current[i] = m;
+            }}
+            position={[0, 0.34, 0]}
+          >
+            <coneGeometry args={[0.15, 0.48, 7]} />
+            <meshBasicMaterial color="#ffc060" toneMapped={false} />
+          </mesh>
+          <pointLight ref={s < 0 ? torchL : torchR} position={[0, 0.5, -0.6]} color="#ffa040" intensity={0} distance={16} decay={1.6} />
+        </group>
       ))}
       <group ref={plank} position={[0, y + 0.16, HINGE_Z]}>
         <mesh position={[0, 0, -LEN * 0.5]} castShadow receiveShadow>

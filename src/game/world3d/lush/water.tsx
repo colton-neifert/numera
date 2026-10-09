@@ -11,6 +11,8 @@ const shared = {
   uSunColor: { value: atmo.sunColor },
   uSky: { value: atmo.horizon },
   uZen: { value: atmo.zenith },
+  /** 0 day … 1 night: water darkens to a moonlit blue instead of glowing turquoise after dark. */
+  uNight: { value: 0 },
 };
 
 /** Clock the water shaders share; falls and spray read it too. */
@@ -84,7 +86,7 @@ export function waterMaterial() {
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSky; uniform vec3 uZen;
+      uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSky; uniform vec3 uZen; uniform float uNight;
       varying vec3 vW;
       varying float vEdge;
       #include <fog_pars_fragment>
@@ -120,6 +122,7 @@ export function waterMaterial() {
         // Foam only on the bank, so grass never picks up a white sheen.
         float foam = smoothstep(0.84, 1.0, shore);
         col = mix(col, vec3(0.86, 0.94, 0.92), foam * 0.5);
+        col = mix(col, col * vec3(0.26, 0.34, 0.52) + uSunColor * spec * 0.6, uNight);
         float alpha = mix(0.97, 0.88, shallow) + foam * 0.08;
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
@@ -135,6 +138,8 @@ export function waterMaterial() {
 export function LushWaterClock() {
   useFrame(({ clock }) => {
     shared.uTime.value = clock.elapsedTime;
+    const d = Math.max(0, Math.min(1, (atmo.dusk - 0.35) / 0.5));
+    shared.uNight.value = d * d * (3 - 2 * d);
   });
   return null;
 }
