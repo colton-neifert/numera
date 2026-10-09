@@ -19,6 +19,7 @@ import { OaksteadField } from "./oakField";
 import { CastleMoat } from "./moat";
 import { CastleYard } from "./castleYard";
 import { GreatRegions } from "./greatRegions";
+import { PlainsLandmarks } from "./plainsArt";
 import { GrottoRoom } from "./bombRocks";
 import { LushTerrain } from "./lush/terrain";
 import { LushRiver } from "./lush/water";
@@ -1952,6 +1953,7 @@ export function MeadowArt() {
         <WorldEvents />
         <OaksteadField />
         <GreatRegions />
+        <PlainsLandmarks />
         <MeadowJail />
         <MeadowPool />
         <MeadowRiver />

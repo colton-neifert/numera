@@ -152,6 +152,7 @@ import { Curious } from "./curious";
 import { ClimbWalls, collideWalls, grabWall, startWall, stepWall, dropWall, ledgeLift } from "./walls";
 import { Palisade, collidePalisade } from "./palisade";
 import { collideMoat, collideCastleGate } from "./moat";
+import { collidePlains } from "./plainsArt";
 import { collideCastle, stepCastleShop } from "./castleYard";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
@@ -533,6 +534,11 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   if (wow) {
     x = wow.x;
     z = wow.z;
+  }
+  const plains = worldId === "meadow" ? collidePlains(x, z) : null;
+  if (plains) {
+    x = plains.x;
+    z = plains.z;
   }
   const alive = collideAlive(x, z);
   if (alive) {
