@@ -3442,6 +3442,7 @@ function FoeShots({ paused }: { paused: boolean }) {
         if (live.shieldUp && useGame.getState().hasShield) {
           sfx.block();
           live.blockFlash = 1;
+          sparkAt(s.x, s.y, s.z, live.shieldAge < 0.28 ? 7 : 4);
           if (live.shieldAge < 0.28) live.hitStop = Math.max(live.hitStop, 0.05);
         } else if (!live.god && live.heroFlash < 0.22) {
           useGame.getState().hurtField(1);
@@ -3821,7 +3822,9 @@ function FoeBody({
         poseRef.current = "idle";
         if (spot.kind === "glyphite") hideU.current += (1 - hideU.current) * (1 - Math.exp(-dt * 3.2));
       }
-      if (live.slash && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2)) {
+      // Reach plus the body: the x1.55 bosses are ~0.45 m wider than a fang, so their visual edge is hittable too.
+      const bodyR = spot.kind === "warden" || spot.kind === "remainder" ? 0.45 : 0;
+      if (live.slash && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) {
         const dmg = live.spinning || live.jumpAtk ? 2 : 1;
         const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z);
         if (r === "kill") {
@@ -3875,6 +3878,7 @@ function FoeBody({
             const perfect = live.shieldAge < 0.28;
             sfx.block();
             live.blockFlash = 1;
+            sparkAt(live.x - (dx / (d || 1)) * 0.45, live.y + 0.95, live.z - (dz / (d || 1)) * 0.45, perfect ? 8 : 5);
             pos.current.x -= (dx / (d || 1)) * (perfect ? 1.6 : 0.7);
             pos.current.z -= (dz / (d || 1)) * (perfect ? 1.6 : 0.7);
             if (perfect) {
