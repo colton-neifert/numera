@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { BootPrints, type PrintPt } from "./footprints";
 import { useFrame } from "@react-three/fiber";
 import { sfx } from "../audio";
 import { consumeTalk } from "../input";
@@ -21,16 +22,11 @@ import {
 
 const GLOVE = { x: BELL_AT.x - 5.6, z: BELL_AT.z + 4.6 };
 
-function prints() {
-  const out: { x: number; z: number; y: number }[] = [];
-  for (let i = 1; i <= 6; i++) {
-    const u = i / 7;
-    const x = BELL_AT.x + (GLOVE.x - BELL_AT.x) * u;
-    const z = BELL_AT.z + (GLOVE.z - BELL_AT.z) * u;
-    out.push({ x, z, y: heightAt(x, z) + 0.03 });
-  }
-  return out;
-}
+/** From just off the bell to just short of the glove. */
+const FEET: PrintPt[] = [
+  { x: BELL_AT.x + (GLOVE.x - BELL_AT.x) / 7, z: BELL_AT.z + (GLOVE.z - BELL_AT.z) / 7 },
+  { x: BELL_AT.x + ((GLOVE.x - BELL_AT.x) * 6) / 7, z: BELL_AT.z + ((GLOVE.z - BELL_AT.z) * 6) / 7 },
+];
 
 /** Something small changes after you have already been here, left, and come home. */
 export function QuietReturn() {
@@ -38,7 +34,7 @@ export function QuietReturn() {
   const noted = useRef(false);
   const phase = useRef<"none" | "stir" | "kept">(quietKept() ? "kept" : quietStirred() ? "stir" : "none");
   const [, bump] = useState(0);
-  const feet = prints();
+  const feet = FEET;
   const gy = heightAt(GLOVE.x, GLOVE.z);
   const gateX = PADDOCK.x - 7.2;
   const gateZ = PADDOCK.z;
@@ -91,12 +87,7 @@ export function QuietReturn() {
   return (
     <group>
       {!kept
-        ? feet.map((p, i) => (
-            <mesh key={i} position={[p.x, p.y, p.z]} rotation={[-Math.PI / 2, 0, i * 0.4]} receiveShadow>
-              <circleGeometry args={[0.11, 6]} />
-              {lamb("#5a4630", { kind: "dirt" })}
-            </mesh>
-          ))
+        ? <BootPrints path={feet} opacity={0.6} />
         : null}
       <group position={[GLOVE.x, gy, GLOVE.z]}>
         {kept ? (

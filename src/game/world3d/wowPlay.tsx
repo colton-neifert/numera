@@ -18,6 +18,7 @@ import {
 } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { BootPrints, type PrintPt } from "./footprints";
 import { Near } from "./nearMount";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -224,6 +225,15 @@ function SunsetHill() {
   );
 }
 
+// Round the east side of the oak1 cottage, then off toward the glow glade (never through a house).
+const CART_PRINTS: PrintPt[] = [
+  { x: WOW_CART.x - 2.4, z: WOW_CART.z + 1.4 },
+  { x: WOW_CART.x - 4.4, z: WOW_CART.z + 8 },
+  { x: WOW_CART.x - 6.1, z: WOW_CART.z + 13.5 },
+  { x: WOW_CART.x - 12.6, z: WOW_CART.z + 19 },
+  { x: WOW_CART.x - 20.4, z: WOW_CART.z + 23.2 },
+];
+
 function KeepRoadStories() {
   const yCart = heightAt(WOW_CART.x, WOW_CART.z);
   const yBr = heightAt(WOW_BRIDGE.x, WOW_BRIDGE.z);
@@ -276,18 +286,7 @@ function KeepRoadStories() {
         </mesh>
       </group>
       {/* Footprints peeling off the road toward the glow glade. */}
-      {Array.from({ length: 7 }, (_, i) => {
-        const t = i / 6;
-        const x = WOW_CART.x - 2.4 - t * 18;
-        const z = WOW_CART.z + 1.2 + t * 22;
-        const y = heightAt(x, z);
-        return (
-          <mesh key={i} position={[x, y + 0.03, z]} rotation={[-Math.PI / 2, 0, t * 0.4]}>
-            <circleGeometry args={[0.12, 6]} />
-            {lamb("#5a4630")}
-          </mesh>
-        );
-      })}
+      <BootPrints path={CART_PRINTS} opacity={0.62} />
     </group>
   );
 }
