@@ -358,31 +358,10 @@ export function Canyon() {
       <FarSide />
       <NearSide />
       <Lookout />
-      <GateCaps />
       <mesh position={[-2, heightAt(-2, S_WALL - 26) + 16, S_WALL - 26]} castShadow>
         <boxGeometry args={[14, 32, 5]} />
         {lamb("#6a5644", { kind: "stone" })}
       </mesh>
-    </group>
-  );
-}
-
-function GateCaps() {
-  const spots = [
-    [0, N_WALL],
-    [0, S_WALL],
-    [-180, N_WALL],
-    [-120, S_WALL],
-    [170, S_WALL],
-  ];
-  return (
-    <group>
-      {spots.map(([x, z], i) => (
-        <mesh key={i} position={[x!, heightAt(x!, z!) + 40, z!]} rotation={[0, i * 1.3, 0]} scale={[11, 16, 10]} castShadow>
-          <dodecahedronGeometry args={[1, 0]} />
-          {lamb("#8a7058", { kind: "stone", flat: true })}
-        </mesh>
-      ))}
     </group>
   );
 }
