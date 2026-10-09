@@ -473,6 +473,23 @@ const BODICE_GEO = lathe([
 ]);
 
 const BOW_R = 0.28;
+/** Draw-arm keys [pull, armX, armY, armZ, foreX, foreY]: rest, hand on the string, mid-arc, cheek anchor. */
+const DRAW_KEYS: number[][] = [
+  [0, 0.2, 0.1, 0.12, -0.3, 0.1],
+  [0.3, 0.604, 0.372, 1.107, -0.049, 0],
+  [0.65, 0.326, 1.387, 1.591, -1.579, 0],
+  [1, 0.449, 1.542, 1.754, -1.642, 0],
+];
+const _dk = [0, 0, 0, 0, 0];
+function drawKey(p: number) {
+  let i = 0;
+  while (i < DRAW_KEYS.length - 2 && p > DRAW_KEYS[i + 1]![0]!) i++;
+  const a = DRAW_KEYS[i]!;
+  const b = DRAW_KEYS[i + 1]!;
+  const u = Math.min(1, Math.max(0, (p - a[0]!) / (b[0]! - a[0]!)));
+  for (let k = 0; k < 5; k++) _dk[k] = a[k + 1]! + (b[k + 1]! - a[k + 1]!) * u;
+  return _dk;
+}
 const _bowHand = new THREE.Vector3();
 const _bowTip = new THREE.Vector3();
 const _bowDir = new THREE.Vector3();
@@ -1203,12 +1220,15 @@ export function Humanoid({
       const quiver = p0 > 0.98 ? Math.sin(live.playT * 31) * 0.01 : 0;
       // At rest the bow hangs in the right hand a little forward of and away from the thigh; the bow itself
       // counter-rotates against the arm so it stays upright (slightly canted) through the whole draw.
-      const rax = 0.3 + pull * 1.48 + quiver;
+      const rax = 0.3 + pull * 1.78 + quiver;
       const rfx = 0.3 - pull * 0.35;
       // Draw arm (solved offline for the turned torso): elbow up and out at shoulder height, the hand
       // anchored at the left cheek at full draw.
-      setArms(0.2 - pull * 2.996, 0.1 + pull * 1.459, 0.12 - pull * 1.221, rax, -0.1 + pull * 0.1, 0.2 + pull * 0.18);
-      if (lFore.current) lFore.current.rotation.set(-0.3 - pull * 1.332, 0.1 - pull * 0.096, 0.08);
+      // The draw hand follows an arc (solved offline at keys along it): forward to the string at the grip,
+      // then up and back around to the anchor just under the cheek, level with the bow hand.
+      const dk = drawKey(pull);
+      setArms(dk[0], dk[1], dk[2], rax, -0.1 + pull * 0.1, 0.2 + pull * 0.18);
+      if (lFore.current) lFore.current.rotation.set(dk[3], dk[4], 0.08);
       if (rFore.current) rFore.current.rotation.set(rfx, 0, 0);
       if (bow.current) bow.current.rotation.set(0.2 - (rax + rfx), 0, 0.4 - pull * 0.25);
       // String to the draw hand: find the left hand in the bow's frame and pull the nock toward it.
