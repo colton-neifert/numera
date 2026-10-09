@@ -594,7 +594,8 @@ function flagstones(rx: number, ry: number) {
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#3a3a3a";
+  // Grout only a little darker than the stones and thinner, so the floor reads as worn stone, not a grid.
+  g.fillStyle = "#86868c";
   g.fillRect(0, 0, 256, 256);
   let seed = 7;
   const rnd = () => {
@@ -609,7 +610,7 @@ function flagstones(rx: number, ry: number) {
       const w = 48 + rnd() * 40;
       const v = 150 + Math.floor(rnd() * 50);
       g.fillStyle = `rgb(${v},${v},${v + 6})`;
-      const inset = 3 + rnd() * 2;
+      const inset = 1.6 + rnd() * 1.2;
       g.beginPath();
       g.moveTo(x + inset + rnd() * 3, r * rh + inset);
       g.lineTo(x + w - inset - rnd() * 3, r * rh + inset + rnd() * 2);

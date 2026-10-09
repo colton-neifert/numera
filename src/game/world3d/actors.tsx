@@ -1172,9 +1172,14 @@ export function Humanoid({
       const p0 = Math.min(1, Math.max(0, live.slingPull));
       const pull = p0 * (2 - p0);
       const quiver = p0 > 0.98 ? Math.sin(live.playT * 31) * 0.01 : 0;
-      setArms(0.2 + pull * 1.25, 0.1 - pull * 0.1, 0.12 + pull * 0.43, 0.25 + pull * 1.25 + quiver, -0.1 + pull * 0.1, -0.1 + pull * 0.48);
+      // At rest the bow hangs in the right hand a little forward of and away from the thigh; the bow itself
+      // counter-rotates against the arm so it stays upright (slightly canted) through the whole draw.
+      const rax = 0.3 + pull * 1.2 + quiver;
+      const rfx = 0.3 - pull * 0.35;
+      setArms(0.2 + pull * 1.25, 0.1 - pull * 0.1, 0.12 + pull * 0.43, rax, -0.1 + pull * 0.1, 0.2 + pull * 0.18);
       if (lFore.current) lFore.current.rotation.set(-0.3 + pull * 2.6, 0.1 - pull * 0.1, 0.08);
-      if (rFore.current) rFore.current.rotation.set(-0.35 + pull * 0.3, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(rfx, 0, 0);
+      if (bow.current) bow.current.rotation.set(0.2 - (rax + rfx), 0, 0.4 - pull * 0.25);
       if (!walk && lLeg.current) lLeg.current.rotation.set(0.08 + pull * 0.16, 0, 0.04 + pull * 0.08);
       if (!walk && rLeg.current) rLeg.current.rotation.set(0.06 - pull * 0.1, 0, -0.04 - pull * 0.06);
       if (torso.current) {
