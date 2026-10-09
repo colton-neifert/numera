@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace } from "three";
+import { useDisposable } from "./useDisposable";
 import type * as THREE from "three";
 import { heightAt, VX, VZ, WELL_AT, POND, vWorld } from "./field";
 import { FIRE_PIT, FOUNTAIN } from "./village";
@@ -761,7 +762,7 @@ function SlashCrates() {
 function NoticeBoard() {
   const { x, z } = BOARD_AT;
   const y = heightAt(x, z);
-  const tex = useMemo(() => {
+  const tex = useDisposable(() => {
     const c = document.createElement("canvas");
     c.width = 512;
     c.height = 384;
@@ -821,7 +822,7 @@ function WaySigns() {
     { x: VX + 18, z: VZ - 4, yaw: 0.8, a: "Farm", b: "East" },
     { x: VX - 8, z: VZ - 22, yaw: 3.1, a: "Home", b: "South" },
   ];
-  const tex = useMemo(
+  const tex = useDisposable(
     () =>
       bits.map((s) => {
         const c = document.createElement("canvas");
