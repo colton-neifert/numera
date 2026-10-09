@@ -399,10 +399,115 @@ function lakeWaterTex() {
   return lakeTex;
 }
 
+/** Blue Lake sits to the west of the entry dock, clear of the door path and the block puzzle (x 10..16). */
+const LAKE = { x: -15, z: 17, rx: 10.5, rz: 6.4 };
+const lakeWob = (a: number) => 1 + 0.07 * Math.sin(3 * a + 1) + 0.05 * Math.cos(5 * a);
+/** Local shoreline point at angle a, pushed d metres out past the waterline. */
+const lakeEdge = (a: number, s = 1, d = 0): [number, number] => {
+  const w = lakeWob(a);
+  return [(LAKE.rx * w * s + d) * Math.cos(a), (LAKE.rz * w * s + d) * Math.sin(a)];
+};
+/** The bank drops away where the dock walks out over the water (east, a ≈ 0). */
+const lakeBank = (a: number) => {
+  const u = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  return Math.min(1, Math.max(0, (u - 0.3) / 0.3));
+};
+const LAKE_SEG = 72;
+
+/** Flat fan over the lake shape, scaled by s; uv in metres/52 so the water textures keep their old density. */
+function lakeFan(s: number) {
+  const pos: number[] = [0, 0, 0];
+  const uv: number[] = [0.5, 0.5];
+  const idx: number[] = [];
+  for (let i = 0; i <= LAKE_SEG; i++) {
+    const [x, z] = lakeEdge((i / LAKE_SEG) * Math.PI * 2, s);
+    pos.push(x, 0, z);
+    uv.push(0.5 + x / 52, 0.5 - z / 52);
+    if (i > 0) idx.push(0, i + 1, i);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A band between two shoreline offsets: (s0,d0,y0) inner to (s1,d1,y1) outer, y scaled by the bank height. */
+function lakeBand(s0: number, d0: number, y0: number, s1: number, d1: number, y1: number, c0?: THREE.Color, c1?: THREE.Color) {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= LAKE_SEG; i++) {
+    const a = (i / LAKE_SEG) * Math.PI * 2;
+    const h = lakeBank(a);
+    const [xa, za] = lakeEdge(a, s0, d0);
+    const [xb, zb] = lakeEdge(a, s1, d1);
+    pos.push(xa, y0 * h, za, xb, y1 * h, zb);
+    if (c0 && c1) col.push(c0.r, c0.g, c0.b, c1.r, c1.g, c1.b);
+    if (i < LAKE_SEG) {
+      const k = i * 2;
+      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  if (c0 && c1) g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+function lakeShoreGeo() {
+  const sand = new THREE.Color("#9c8c66");
+  const damp = new THREE.Color("#7c7458");
+  const floor = new THREE.Color("#4f8494");
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // Lip stones along the bank, skipping the dock gap.
+  const stones: { x: number; z: number; s: number; r: number; c: string }[] = [];
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2 + rnd() * 0.12;
+    if (lakeBank(a) < 0.9) continue;
+    const [x, z] = lakeEdge(a, 1, 0.25 + rnd() * 0.35);
+    stones.push({ x, z, s: 0.22 + rnd() * 0.26, r: rnd() * 6, c: ["#6c7470", "#5a625e", "#7e8478"][i % 3] });
+  }
+  // A few big boulders half in the water.
+  const rocks = [1.25, 2.3, 3.55, 4.6].map((a, i) => {
+    const [x, z] = lakeEdge(a, 0.97, 0);
+    return { x, z, s: 0.55 + (i % 2) * 0.35, r: i * 1.7 };
+  });
+  // Reed clumps standing in the shallows.
+  const reeds: { x: number; z: number; h: number; tx: number; tz: number }[] = [];
+  for (const a of [0.75, 1.75, 2.75, 3.15, 4.05, 5.2, 5.75]) {
+    const [cx, cz] = lakeEdge(a, 0.93, 0);
+    for (let k = 0; k < 7; k++) {
+      reeds.push({ x: cx + (rnd() - 0.5) * 1.1, z: cz + (rnd() - 0.5) * 0.8, h: 0.8 + rnd() * 0.75, tx: (rnd() - 0.5) * 0.22, tz: (rnd() - 0.5) * 0.22 });
+    }
+  }
+  return {
+    water: lakeFan(1),
+    deep: lakeFan(0.62),
+    mid: lakeFan(0.84),
+    shallow: lakeBand(0.86, 0, 0, 1, 0, 0),
+    foam: lakeBand(0.985, -0.05, 0, 1, 0.12, 0),
+    // Inner bank: a short wet wall dropping from the lip to the water.
+    wall: lakeBand(1, 0.1, -0.02, 1, 0.2, 0.17, new THREE.Color("#28383a"), new THREE.Color("#6a6450")),
+    // Sand berm: high at the lip, sloping out to the room floor.
+    berm: lakeBand(1, 0.2, 0.17, 1, 2.0, -0.012, sand, floor),
+    damp: lakeBand(1, 0.2, 0.172, 1, 0.75, 0.13, damp, sand),
+    stones,
+    rocks,
+    reeds,
+  };
+}
+
 function LakeBits() {
-  const wy = heightAt(0, 4) + 0.02;
-  const dy = heightAt(0, 16) + 0.2;
+  const wy = 0;
+  // The dock sits low so its deck is level with where the hero stands (dungeon floor height is 0).
+  const dy = -0.16;
   const tex = lakeWaterTex();
+  const geo = useState(lakeShoreGeo)[0];
   const rings = useRef<(THREE.Mesh | null)[]>([]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
@@ -416,40 +521,85 @@ function LakeBits() {
       (m.material as THREE.MeshBasicMaterial).opacity = 0.45 * (1 - u);
     });
   });
-  // Dock posts, standing in the water at the corners of the landing and along the walkway.
+  // Dock: the landing at spawn on the shore, a walkway west out over the water. Posts (x, z) in dock space.
   const posts: [number, number][] = [
     [-3.85, 1.0],
     [3.85, 1.0],
     [-3.85, -1.0],
     [3.85, -1.0],
-    [-0.62, -3.6],
-    [0.62, -3.6],
-    [-0.62, -5.9],
-    [0.62, -5.9],
+    [-6.6, -0.62],
+    [-6.6, 0.62],
+    [-9.9, -0.62],
+    [-9.9, 0.62],
   ];
+  const wet = (x: number, z: number) => {
+    const dx = x - LAKE.x;
+    const dz = z - LAKE.z;
+    const a = Math.atan2(dz / LAKE.rz, dx / LAKE.rx);
+    return Math.hypot(dx / LAKE.rx, dz / LAKE.rz) < lakeWob(a) * 0.98;
+  };
   return (
     <group>
-      {/* Water: textured body, a darker deep middle, a moving caustic glint layer and a pale shallow rim. */}
-      <mesh position={[0, wy, 4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[26, 40]} />
-        <meshLambertMaterial color="#ffffff" map={tex.base} transparent opacity={0.95} />
-      </mesh>
-      <mesh position={[0, wy + 0.006, 4]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[17, 36]} />
-        <meshBasicMaterial color="#0a2a44" transparent opacity={0.3} depthWrite={false} />
-      </mesh>
-      <mesh position={[0, wy + 0.012, 4]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[26, 40]} />
-        <meshBasicMaterial map={tex.glint} transparent opacity={0.17} blending={THREE.AdditiveBlending} depthWrite={false} />
-      </mesh>
-      <mesh position={[0, wy + 0.013, 4]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[26, 40]} />
-        <meshBasicMaterial map={tex.glint2} transparent opacity={0.14} blending={THREE.AdditiveBlending} depthWrite={false} />
-      </mesh>
-      <mesh position={[0, wy + 0.014, 4]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[24.6, 26.2, 48]} />
-        <meshBasicMaterial color="#8fd0e0" transparent opacity={0.38} depthWrite={false} />
-      </mesh>
+      <group position={[LAKE.x, 0, LAKE.z]}>
+        {/* Water: textured body, a darker deep middle, moving caustic glints and a pale shallow shelf. */}
+        <mesh geometry={geo.water} position={[0, wy, 0]} receiveShadow>
+          <meshLambertMaterial color="#ffffff" map={tex.base} transparent opacity={0.95} />
+        </mesh>
+        <mesh geometry={geo.mid} position={[0, wy + 0.004, 0]}>
+          <meshBasicMaterial color="#0e3450" transparent opacity={0.22} depthWrite={false} />
+        </mesh>
+        <mesh geometry={geo.deep} position={[0, wy + 0.006, 0]}>
+          <meshBasicMaterial color="#061e34" transparent opacity={0.34} depthWrite={false} />
+        </mesh>
+        <mesh geometry={geo.water} position={[0, wy + 0.012, 0]}>
+          <meshBasicMaterial map={tex.glint} transparent opacity={0.17} blending={THREE.AdditiveBlending} depthWrite={false} />
+        </mesh>
+        <mesh geometry={geo.water} position={[0, wy + 0.013, 0]}>
+          <meshBasicMaterial map={tex.glint2} transparent opacity={0.14} blending={THREE.AdditiveBlending} depthWrite={false} />
+        </mesh>
+        <mesh geometry={geo.shallow} position={[0, wy + 0.014, 0]}>
+          <meshBasicMaterial color="#7cc4c8" transparent opacity={0.26} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh geometry={geo.foam} position={[0, wy + 0.016, 0]}>
+          <meshBasicMaterial color="#d8f0f0" transparent opacity={0.45} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+        {/* Shore: wet inner bank, damp sand lip, sand berm sloping out into the floor. */}
+        <mesh geometry={geo.wall} receiveShadow>
+          <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
+        </mesh>
+        <mesh geometry={geo.berm} receiveShadow>
+          <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
+        </mesh>
+        <mesh geometry={geo.damp} position={[0, 0.003, 0]} receiveShadow>
+          <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
+        </mesh>
+        {geo.stones.map((s, i) => (
+          <mesh key={`ls${i}`} position={[s.x, 0.1, s.z]} rotation={[s.r, s.r * 1.3, 0]} scale={[1.3, 0.55, 1]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[s.s, 0]} />
+            <meshLambertMaterial color={s.c} flatShading />
+          </mesh>
+        ))}
+        {geo.rocks.map((r, i) => (
+          <mesh key={`lr${i}`} position={[r.x, 0.05, r.z]} rotation={[r.r, r.r * 0.7, r.r * 0.4]} scale={[1.2, 0.7, 1]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[r.s, 0]} />
+            <meshLambertMaterial color={i % 2 ? "#59615c" : "#6e7468"} flatShading />
+          </mesh>
+        ))}
+        {geo.reeds.map((r, i) => (
+          <group key={`rd${i}`} position={[r.x, 0, r.z]} rotation={[r.tx, 0, r.tz]}>
+            <mesh position={[0, r.h / 2, 0]}>
+              <coneGeometry args={[0.03, r.h, 4]} />
+              <meshLambertMaterial color={i % 3 ? "#5e8a42" : "#7a9a4a"} />
+            </mesh>
+            {i % 3 === 0 ? (
+              <mesh position={[0, r.h * 0.78, 0]}>
+                <cylinderGeometry args={[0.045, 0.045, 0.22, 5]} />
+                <meshLambertMaterial color="#5a3a20" />
+              </mesh>
+            ) : null}
+          </group>
+        ))}
+      </group>
       <group position={[0, dy, 16]}>
         {/* Landing: separate planks with gaps and a little colour drift, on two stringers. */}
         {Array.from({ length: 11 }, (_, k) => (
@@ -464,10 +614,10 @@ function LakeBits() {
             <meshLambertMaterial color="#3e2a18" />
           </mesh>
         ))}
-        {/* Walkway out over the water. */}
+        {/* Walkway west, out over the water. */}
         {Array.from({ length: 9 }, (_, k) => (
-          <mesh key={`wp${k}`} position={[0, 0.12, -0.45 - k * 0.66]} castShadow receiveShadow>
-            <boxGeometry args={[1.4 - (k % 2) * 0.05, 0.1, 0.58]} />
+          <mesh key={`wp${k}`} position={[-4.35 - k * 0.66, 0.15, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.58, 0.1, 1.4 - (k % 2) * 0.05]} />
             <meshLambertMaterial color={["#6a4a28", "#7a5632", "#5e4224"][k % 3]} />
           </mesh>
         ))}
@@ -477,16 +627,18 @@ function LakeBits() {
               <cylinderGeometry args={[0.11, 0.13, 0.75, 7]} />
               <meshLambertMaterial color="#4a3220" />
             </mesh>
-            <mesh
-              ref={(el) => {
-                rings.current[i] = el;
-              }}
-              position={[0, wy - dy + 0.02, 0]}
-              rotation={[-Math.PI / 2, 0, 0]}
-            >
-              <ringGeometry args={[0.2, 0.26, 18]} />
-              <meshBasicMaterial color="#cfeef8" transparent opacity={0.4} depthWrite={false} />
-            </mesh>
+            {wet(x, 16 + z) ? (
+              <mesh
+                ref={(el) => {
+                  rings.current[i] = el;
+                }}
+                position={[0, wy - dy + 0.02, 0]}
+                rotation={[-Math.PI / 2, 0, 0]}
+              >
+                <ringGeometry args={[0.2, 0.26, 18]} />
+                <meshBasicMaterial color="#cfeef8" transparent opacity={0.4} depthWrite={false} />
+              </mesh>
+            ) : null}
           </group>
         ))}
         <mesh position={[3.2, 0.9, 0.6]}>
@@ -513,14 +665,14 @@ function LakeFish() {
       const u = (t * 0.35 + i * 0.4) % 1;
       const hop = Math.max(0, Math.sin(u * Math.PI));
       m.position.y = 0.2 + hop * 1.4;
-      m.position.x = Math.cos(i * 1.7 + t * 0.2) * (6 + i);
-      m.position.z = 4 + Math.sin(i * 1.1 + t * 0.18) * (5 + i * 0.4);
+      m.position.x = LAKE.x + Math.cos(i * 1.7 + t * 0.2) * LAKE.rx * (0.4 + i * 0.1);
+      m.position.z = LAKE.z + Math.sin(i * 1.1 + t * 0.18) * LAKE.rz * (0.4 + i * 0.1);
       m.rotation.z = hop * 0.8 - 0.2;
     });
     splash.current -= dt;
     if (splash.current <= 0) {
       splash.current = 4 + Math.random() * 4;
-      if (Math.hypot(live.x, live.z - 4) < 22) sfx.fish();
+      if (Math.hypot(live.x - LAKE.x, live.z - LAKE.z) < 22) sfx.fish();
     }
   });
   return (
