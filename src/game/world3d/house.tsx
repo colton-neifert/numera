@@ -1396,6 +1396,22 @@ function roofTone(hex, amt) {
 	c.lerp(new THREE.Color(amt < 0 ? "#1a120e" : "#fff4e0"), Math.abs(amt));
 	return `#${c.getHexString()}`;
 }
+const GABLE_CACHE = new Map();
+function gableGeo(half, rise) {
+	const key = `${half.toFixed(3)}:${rise.toFixed(3)}`;
+	let g = GABLE_CACHE.get(key);
+	if (!g) {
+		const s = new THREE.Shape();
+		s.moveTo(-half * .92, 0);
+		s.lineTo(half * .92, 0);
+		s.lineTo(0, rise + .06);
+		s.closePath();
+		g = new THREE.ExtrudeGeometry(s, { depth: .14, bevelEnabled: false });
+		g.translate(0, 0, -.07);
+		GABLE_CACHE.set(key, g);
+	}
+	return g;
+}
 function StoryRoof({ w, d, color = "#b4583a", map }) {
 	const pitch = .82;
 	const y0 = 3.12;
@@ -1425,16 +1441,9 @@ function StoryRoof({ w, d, color = "#b4583a", map }) {
 			children: [_jsx("boxGeometry", { args: [w + 1.05, .1, .34] }), _jsx("meshStandardMaterial", { color: roofTone(color, i % 2 ? -.18 : -.26), flatShading: true })]
 		}, `s${i}`));
 	}
-	const gable = (() => {
-		const s = new THREE.Shape();
-		s.moveTo(-half * .92, 0);
-		s.lineTo(half * .92, 0);
-		s.lineTo(0, rise + .06);
-		s.closePath();
-		const g = new THREE.ExtrudeGeometry(s, { depth: .14, bevelEnabled: false });
-		g.translate(0, 0, -.07);
-		return g;
-	})();
+	// Shared per (half, rise): this was built in the render body, so every re-render of a storey roof made a
+	// fresh ExtrudeGeometry and the old one was never disposed (GPU buffers piled up across a session).
+	const gable = gableGeo(half, rise);
 	const gableMat = { color: "#f3e6d2" };
 	return _jsxs(_Fragment, { children: [
 		_jsxs("mesh", {
