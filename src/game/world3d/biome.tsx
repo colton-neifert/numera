@@ -331,7 +331,7 @@ function Reed({ x, z, h }: { x: number; z: number; h: number }) {
   );
 }
 
-let lakeTex: { base: THREE.CanvasTexture; glint: THREE.CanvasTexture } | null = null;
+let lakeTex: { base: THREE.CanvasTexture; glint: THREE.CanvasTexture; glint2: THREE.CanvasTexture } | null = null;
 /** Tileable water: a cool blue body with a soft caustic net (base) and the same net alone for an additive glint layer. */
 function lakeWaterTex() {
   if (lakeTex) return lakeTex;
@@ -385,14 +385,17 @@ function lakeWaterTex() {
   g.fillStyle = "#000";
   g.fillRect(0, 0, S, S);
   g.drawImage(net, 0, 0);
-  const mk = (c: HTMLCanvasElement, rep: number) => {
+  const mk = (c: HTMLCanvasElement, rep: number, rot: number) => {
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(rep, rep);
+    t.center.set(0.5, 0.5);
+    t.rotation = rot;
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  lakeTex = { base: mk(base, 7), glint: mk(glintC, 5) };
+  // Three layers at unrelated scales and angles (and drifting different ways) so no tile grid survives.
+  lakeTex = { base: mk(base, 4.3, -0.35), glint: mk(glintC, 5.7, 0.2), glint2: mk(glintC, 2.35, 1.13) };
   return lakeTex;
 }
 
@@ -405,6 +408,7 @@ function LakeBits() {
     const t = clock.elapsedTime;
     tex.base.offset.set(t * 0.006, t * 0.004);
     tex.glint.offset.set(-t * 0.011, t * 0.008);
+    tex.glint2.offset.set(t * 0.0065, -t * 0.009);
     rings.current.forEach((m, i) => {
       if (!m) return;
       const u = (t * 0.45 + i * 0.27) % 1;
@@ -436,7 +440,11 @@ function LakeBits() {
       </mesh>
       <mesh position={[0, wy + 0.012, 4]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[26, 40]} />
-        <meshBasicMaterial map={tex.glint} transparent opacity={0.24} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <meshBasicMaterial map={tex.glint} transparent opacity={0.17} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, wy + 0.013, 4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[26, 40]} />
+        <meshBasicMaterial map={tex.glint2} transparent opacity={0.14} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
       <mesh position={[0, wy + 0.014, 4]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[24.6, 26.2, 48]} />
