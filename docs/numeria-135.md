@@ -5,7 +5,7 @@ Fixed rules: commit often, no push, scratch (`screenshots/_*.mjs`, `screenshots/
 KEEP_COL, spawn, TEST_ALL_GEAR, temple gates, world bounds and dungeon exit destinations untouched;
 GrassTerrain segs not raised; iPad perf first. Only tests that were actually run are listed as passed.
 
-This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
+This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse) + PHASE C (music).
 
 ## Completed
 
@@ -39,6 +39,31 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - B10 camera collision: the hero->camera line is marched (7 samples, xz) through `collideWorld` (the hero's own solids: houses, walls, dungeon walls, props); the camera is pulled in front of the first hit (min 30% distance) and lifted a touch. Pull-in eases fast (k=12/s), release slow (2.2/s): no snap, no pumping. Skipped in house interiors and zip lines (fixed cams).
 - B11 pose blends: a per-hero post pass (`blendPose`) watches the locomotion state (ride / zip / swim / climb / ground) and for 0.26 s after a change eases every joint (root, torso, head, arms, forearms, legs, shins; root/torso height) from last frame's on-screen pose, so dismount, water entry/exit and grabbing/leaving a ladder no longer pop.
 - `useDisposable` helper (`world3d/useDisposable.ts`): useMemo + dispose on rebuild/unmount (arrays/plain objects of geometries/textures too).
+
+## Phase C — music (9 Oct)
+
+- New score (`src/game/score/score.ts`, pure data + generators; `score/engine.ts`, Web Audio). All original. One main motif,
+  `1 . 2 5 — #4 5 | 3 — — 2 3 1` (leap to the fifth, lydian #4 leaning back into it, settling on the third); every theme re-modes,
+  re-rhythms or fragments it.
+- Instruments: flute (sine + vibrato LFO that fades in + band-passed breath noise), pluck (saw through a closing low-pass), harp (triangle,
+  long decay), FM bell (3.5:1) and FM soft piano (1:1), pad/strings (two detuned saws, low-pass), brass (saw, low-pass swell),
+  triangle bass, kick/timpani (pitch-drop sine), shaker/snare (filtered noise). Each voice disconnects its nodes on `ended`.
+- Themes: title (D major 84, flute/harp/strings), Oakstead (F major 3/4 waltz 108, piano/lute/bass), field (D lydian 112 half-time,
+  flute/strings/pluck/shaker), forest (E dorian 76, bell fragments/harp/pad), clearing (A lydian 60, bells + pad; used for the
+  secret nook / your room), castle (Bb major 72, brass motif in augmentation, strings, timpani), water temple (A aeolian 84, harp 16ths,
+  bell), fire temple (C phrygian 118, 3+3+2 low ostinato, brass enters on loop 2, kick/snare), dark temple (B harmonic minor 54,
+  bell shards with long rests, quiet), snow (E lydian 66, high bells, wide pad), boss (D harmonic minor 136, bass + drums, brass
+  motif joins loop 2, strings loop 3), combat (A minor 144, 2-bar loop).
+- Mapping `themeForBed(bed, world)`: town/shop/cook -> Oakstead; field/night/ride -> field (so dusk, mounting and stalls never
+  restart anything); dungeon -> water (lake/marsh/fen), fire (crater/waste), snow (ridge/spire), forest (grove/hollow), else dark.
+- Player: lookahead scheduler (90 ms tick, 0.3 s horizon), loops per theme, skips ahead after a suspended tab instead of bursting.
+  Equal-power crossfades (`xfade`/`curve`): 0.8 s into combat/boss, 3 s out of a fight, 2.6 s between areas; at most two tracks
+  (an older fading track is cut before a new fade). Dwell/hysteresis from A13 kept; same-theme beds switch silently.
+- Dialogue/ocarina duck the score to 32% (fanfares still 12%).
+- Mixer: new ambient bus (water/waterfall loops, birds/wind/fire crackle, cave drips) beside music/SFX/voices; Backpack > Sound
+  has Music / Sounds / Voices / Ambient sliders, persisted in the save store (`vol`, applied on rehydrate).
+- C1 (bug) the overworld music interval was created once and read `worldId`/`combat` from its first render: after any world change
+  the bed fell back to "field" (castle and temples played the field music after the dwell). It now reads both from the store each tick.
 
 ## Bugs found
 
@@ -100,8 +125,20 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - qa-soak SETTLE=180, 4 cycles, isolated worktree server :8095 at b08c3ca: geometries 3133 boot -> 4592 by settle+30s and flat to settle+150s; textures 15 -> 24 (was 15 -> 44 before the townLife fix, i.e. a real per-remount texture leak, now gone); listeners 173 -> 174; 2 AudioContexts; 0 page errors. The remaining +1.46k geometries are flat (cached first-visit assets), not growth.
 - Regression sweep (`screenshots/_sweep.mjs`, run alone on :8095, 300 s screenshot timeouts): 48/48 shots, exit 0, no page errors.
 - Camera probe `screenshots/_camcol.mjs` before (e0f6b24, :8096) / after (:8095): before-house shows the camera inside a cottage roof, after-house is clear; gate and dungeon look the same before and after. The numbers are only rough: headless ran at about 1 fps (1-20 samples per scene).
+- 9 Oct Phase C: tsc clean; npm test 255/258 (3 known OG-card failures; new `scripts/score.test.mjs` 5/5: area->theme mapping,
+  same-theme beds, equal-power crossfade law, fade times, theme well-formedness; `music-dwell.test` still passes on the new player).
+- Offline renders (`screenshots/_render.mjs`, OfflineAudioContext 32 kHz mono, 14 s each -> `screenshots/audio/<theme>.wav`):
+  none silent, none clipping. Peak/RMS dBFS: title -9.9/-19.6, oakstead -13.0/-24.7, field -11.5/-20.8, forest -15.1/-29.2,
+  clearing -17.3/-31.8, castle -11.8/-26.9, water -12.6/-25.6, fire -11.0/-25.7, dark -21.8/-36.7 (quiet on purpose),
+  snow -14.1/-29.3, boss -8.9/-22.1, combat -10.8/-24.8.
+- In-game switch probe (`screenshots/_musicswitch.mjs`): Oakstead -> oakstead, field -> field, castle -> castle, crater -> fire,
+  back to meadow -> oakstead (spawned in town): 5/5 after the C1 fix (2/5 before it), never more than 2 tracks, 0 page errors.
+- qa-soak SETTLE=30, 3 cycles (shared :8080) with score probes: score tracks 1-2, score sources alive 2-22 (back to 4-6 at idle),
+  Web Audio sources playing 6-24 (was ~60-72 with the old phrase scheduler), 2 AudioContexts, LEADS none, 0 page errors.
+- Re-run against b08c3ca/78a71aa before Phase C: qa-paddock-bridge ok, qa-save-roundtrip ok, cam-test exit 0, walk-test exit 0, qa-motion-probe 7/7.
 
 ## Tests not possible
 
 - Real iPad / Safari performance and touch: no device here; headless Chrome + SwiftShader only (software GL, ~3–8 fps, shadows off, grass governor forced off unless pinned).
+- Audio is never actually listened to: renders are checked by level (peak/RMS/clipping) only, so the musical quality is unjudged.
 - Audio can only be checked structurally (node counts, play/stop calls via instrumentation); nothing is listened to.

@@ -89,6 +89,8 @@ const sample = () =>
       listeners: window.__listeners().n,
       audioCtx: A.ctx,
       audioNodes: A.nodes,
+      musicTracks: window.__music?.debug().tracks ?? -1,
+      musicSources: window.__music?.debug().sources ?? -1,
       playing: A.started - A.ended,
       media: A.media,
       world: window.__gameTest.get().world,
@@ -160,6 +162,8 @@ if (grew("heapMB", 25)) leads.push(`heap +${(last.heapMB - first.heapMB).toFixed
 if (grew("geos", 60)) leads.push(`geometries +${last.geos - first.geos}`);
 if (grew("tex", 10)) leads.push(`textures +${last.tex - first.tex}`);
 if (grew("listeners", 3)) leads.push(`listeners +${last.listeners - first.listeners}`);
+if (grew("musicSources", 40)) leads.push(`score sources alive +${last.musicSources - first.musicSources}`);
+if (last.musicTracks > 2) leads.push(`${last.musicTracks} score tracks alive`);
 if (grew("playing", 20)) leads.push(`audio sources still playing +${last.playing - first.playing}`);
 if (grew("objs", 400)) leads.push(`scene objects +${last.objs - first.objs}`);
 // Two contexts are by design (sfx + music); more means one is created per world/cycle.
