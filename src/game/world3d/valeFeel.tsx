@@ -1,19 +1,20 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, POND, pondU, standingInWater } from "./field";
+import { heightAt, POND, POND_FALL, POND_PLUNGE, pondU, pondSurfaceY, standingInWater } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
 import { lamb } from "./mats";
-import { LushRiver, waterMaterial, pondLevel } from "./lush/water";
+import { LushRiver } from "./lush/water";
+import { RockFall, SpringHead } from "./waterArt";
 import { CREEK, creekU } from "./lush/waterRuns";
 
 /** Brook between the treehouse and Oakstead. The log starts on the south bank — not across. */
 const LOG0 = { x: -16.2, z: -144.6, yaw: 0.15 };
 /** South-west bank of the village pond — water you can walk through. */
-const FALL = { x: POND.x - 7.4, z: POND.z - POND.r * 0.78 };
+const FALL = POND_FALL;
 const GROTTO = { x: FALL.x - 1.2, z: FALL.z - 5.6 };
 
 function brookU(x: number, z: number) {
@@ -193,25 +194,18 @@ export function ValeFeel() {
   );
 }
 
+const BROOK_PTS: [number, number][] = [
+  [CREEK.x0 - 0.4, CREEK.z],
+  [CREEK.x1 + 0.4, CREEK.z],
+];
+
+/** Wells up from a stony spring at the west end and drains into a rock sink at the east — no square ends in the grass. */
 function Brook() {
-  const cx = (CREEK.x0 + CREEK.x1) * 0.5;
-  const w = CREEK.x1 - CREEK.x0;
   return (
     <group>
-      <LushRiver
-        pts={[
-          [CREEK.x0 - 0.4, CREEK.z],
-          [CREEK.x1 + 0.4, CREEK.z],
-        ]}
-        w={CREEK.half * 1.15}
-        lift={0.1}
-      />
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[cx, heightAt(cx, CREEK.z + s * (CREEK.half + 0.42)) + 0.03, CREEK.z + s * (CREEK.half + 0.38)]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[w + 0.8, 0.7]} />
-          {lamb("#8a7048", { kind: "dirt" })}
-        </mesh>
-      ))}
+      <LushRiver pts={BROOK_PTS} w={CREEK.half * 1.3} lift={0.1} bank={0.35} />
+      <SpringHead pts={BROOK_PTS} half={CREEK.half * 0.65} bank={0.35} />
+      <SpringHead pts={BROOK_PTS} half={CREEK.half * 0.65} bank={0.35} sink />
     </group>
   );
 }
@@ -432,27 +426,12 @@ function WadeRings() {
 }
 
 function PondFall() {
-  const sheets = useRef<(THREE.Mesh | null)[]>([]);
-  const mist = useRef<THREE.Mesh>(null);
   const going = useRef<"" | "in" | "out">("");
   const t = useRef(0);
   const yCave = heightAt(GROTTO.x, GROTTO.z);
-  const yPond = pondLevel(POND.x, POND.z, POND.r);
-  useFrame(({ clock }, dt) => {
+  const yPond = pondSurfaceY();
+  useFrame((_, dt) => {
     if (live.house) return;
-    const t0 = clock.elapsedTime;
-    sheets.current.forEach((m, i) => {
-      if (!m) return;
-      const scroll = (t0 * 1.8 + i * 0.35) % 1.4;
-      m.position.y = yPond + 3.15 - scroll;
-      const mat = m.material as THREE.MeshBasicMaterial;
-      if (mat.opacity !== undefined) mat.opacity = 0.48 + Math.sin(t0 * 4 + i) * 0.1;
-    });
-    if (mist.current) {
-      const s = 1 + Math.sin(t0 * 2.4) * 0.12;
-      mist.current.scale.set(s * 1.4, s, s * 1.1);
-      mist.current.position.y = yPond + 0.85 + Math.sin(t0 * 1.7) * 0.1;
-    }
     const dFall = Math.hypot(live.x - FALL.x, live.z - FALL.z);
     const dCave = Math.hypot(live.x - GROTTO.x, live.z - GROTTO.z);
     if (!going.current && !live.cave && dFall < 1.65 && live.z < FALL.z + 1.0 && live.z > FALL.z - 1.2) {
@@ -505,57 +484,8 @@ function PondFall() {
   });
   return (
     <group>
-      <mesh position={[FALL.x, yPond + 3.6, FALL.z - 0.85]} castShadow>
-        <boxGeometry args={[6.4, 7.4, 2.4]} />
-        {lamb("#5a4c3c")}
-      </mesh>
-      <mesh position={[FALL.x, yPond + 7.15, FALL.z - 0.35]} castShadow>
-        <boxGeometry args={[5.2, 0.85, 2.2]} />
-        {lamb("#3e362c")}
-      </mesh>
-      {[-2.2, 0, 2.2].map((s) => (
-        <mesh key={`r${s}`} position={[FALL.x + s, yPond + 2.1, FALL.z + 0.15]} rotation={[0.12, 0, s * 0.08]} castShadow>
-          <dodecahedronGeometry args={[1.35, 0]} />
-          {lamb("#4a3e32")}
-        </mesh>
-      ))}
-      {[-1.05, -0.35, 0.35, 1.05].map((s, i) => (
-        <mesh
-          key={s}
-          ref={(el) => {
-            sheets.current[i] = el;
-          }}
-          position={[FALL.x + s * 0.85, yPond + 3.55, FALL.z + 0.42]}
-          rotation={[0.18, 0, s * 0.03]}
-        >
-          <boxGeometry args={[0.95, 7.2, 0.14]} />
-          <meshBasicMaterial color="#b5dbe8" transparent opacity={0.52} depthWrite={false} />
-        </mesh>
-      ))}
-      {[-0.7, 0.7].map((s, i) => (
-        <mesh key={`w${s}`} position={[FALL.x + s, yPond + 3.4, FALL.z + 0.55]} rotation={[0.22, 0, 0]}>
-          <boxGeometry args={[0.55, 6.6, 0.1]} />
-          <meshBasicMaterial color="#d8eef4" transparent opacity={0.3} depthWrite={false} />
-        </mesh>
-      ))}
-      <mesh position={[FALL.x, yPond + 7.05, FALL.z + 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[4.4, 1.15]} />
-        <primitive object={waterMaterial()} attach="material" />
-      </mesh>
-      <mesh ref={mist} position={[FALL.x, yPond + 0.85, FALL.z + 1.35]}>
-        <sphereGeometry args={[1.45, 8, 6]} />
-        <meshBasicMaterial color="#eef6f8" transparent opacity={0.28} depthWrite={false} />
-      </mesh>
-      <mesh position={[FALL.x, yPond + 0.05, FALL.z + 1.55]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[2.05, 14]} />
-        <primitive object={waterMaterial()} attach="material" />
-      </mesh>
-      {[-1.6, 1.6].map((s) => (
-        <mesh key={`moss${s}`} position={[FALL.x + s * 1.5, yPond + 1.55, FALL.z + 0.55]}>
-          <sphereGeometry args={[0.42, 6, 5]} />
-          {lamb("#4a7a38")}
-        </mesh>
-      ))}
+      {/* Rock face grown out of the bank; curtain on the collider's walk-through gap (|dx| < 1.05). */}
+      <RockFall x={FALL.x} y={yPond} z={FALL.z + 0.2} w={6.6} h={7} d={2.4} fallW={2.1} pool={POND_PLUNGE.rz} poolZ={POND_PLUNGE.z - FALL.z - 0.2} sink={1.6} />
       <group position={[GROTTO.x, yCave, GROTTO.z]}>
         <mesh position={[0, 1.45, 2.35]} castShadow>
           <boxGeometry args={[4.8, 2.9, 0.5]} />

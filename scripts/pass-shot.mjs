@@ -102,7 +102,13 @@ const views = {
 const custom = process.env.CAMS ? JSON.parse(process.env.CAMS) : {};
 for (const [k, v] of Object.entries(custom)) {
   views[k] = async () => {
-    await warp(v.at[0], v.at[1], v.cam);
+    await warp(v.at[0], v.at[1], null);
+    await page.waitForTimeout(400);
+    // Camera heights are relative to the ground at the look point.
+    const g = await page.evaluate(({ x, z }) => window.__controlsTest?.getHeight?.(x, z) ?? 0, { x: v.cam.lx, z: v.cam.lz });
+    await page.evaluate((cam) => {
+      window.__gameTest.live().shotCam = cam;
+    }, { ...v.cam, y: v.cam.y + g, ly: v.cam.ly + g });
     await page.waitForTimeout(v.wait ?? 3000);
   };
 }

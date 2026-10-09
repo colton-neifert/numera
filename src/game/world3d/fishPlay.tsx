@@ -55,7 +55,7 @@ function DockFish() {
     if (bob.current) {
       bob.current.visible = fishing || bite.current;
       const wy = pondSurfaceY();
-      bob.current.position.set(DOCK.x + 1.4, wy + (bite.current ? 0.12 : 0.02 + Math.sin(live.playT * 3) * 0.03), DOCK.z + 0.8);
+      bob.current.position.set(DOCK.x - 1.9, wy + (bite.current ? 0.12 : 0.02 + Math.sin(live.playT * 3) * 0.03), DOCK.z + 0.8);
     }
   });
   return (

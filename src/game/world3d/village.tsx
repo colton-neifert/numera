@@ -1,5 +1,7 @@
 import { useFrame } from "@react-three/fiber";
-import { waterMaterial } from "./lush/water";
+import { LushRiver, pondDisc, waterMaterial } from "./lush/water";
+import { TOWN_DRAIN } from "./lush/waterRuns";
+import { SpringHead } from "./waterArt";
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { WorldId } from "../types";
@@ -480,24 +482,14 @@ function SealedCrag({ x, z }: { x: number; z: number }) {
   );
 }
 
-function PondWater() {
+/** Its own Near ring in WorldCanvas: inside Village it unmounted whenever you actually stood at the pond. */
+export function PondWater() {
   const water = useRef<THREE.Mesh>(null);
+  // Edge tucks just under the shore shelf (see pondBasin), so the bank meets the water with no gap.
   const waterGeo = useMemo(() => {
-    const g = new THREE.CircleGeometry(1, 36);
-    g.rotateX(-Math.PI / 2);
-    const pos = g.attributes.position;
-    const edge = new Float32Array(pos.count);
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      const a = Math.atan2(z, x);
-      const wobble = 1 + 0.12 * Math.sin(a * 2.5) + 0.08 * Math.cos(a * 4.1);
-      pos.setX(i, POND.x + x * POND.r * 0.98 * wobble);
-      pos.setZ(i, POND.z + z * POND.r * 0.9 * wobble);
-      edge[i] = Math.min(1, Math.hypot(x, z));
-    }
-    g.setAttribute("aEdge", new THREE.BufferAttribute(edge, 1));
-    g.computeVertexNormals();
+    const g = pondDisc(POND.r * 1.07, POND.r * 0.96, (a) => 1 + 0.12 * Math.sin(a * 2.5) + 0.08 * Math.cos(a * 4.1), 44);
+    g.translate(POND.x, 0, POND.z);
+    g.computeBoundingSphere();
     return g;
   }, []);
   useFrame(({ clock }) => {
@@ -509,24 +501,29 @@ function PondWater() {
       <mesh ref={water} geometry={waterGeo} position={[0, pondSurfaceY(), 0]}>
         <primitive object={waterMaterial()} attach="material" />
       </mesh>
-      {Array.from({ length: 16 }, (_, i) => {
-        const a = (i / 16) * Math.PI * 2 + 0.1;
-        const wobble = 1 + 0.14 * Math.sin(a * 2.6);
-        const r = POND.r * 1.16 * wobble;
-        const x = POND.x + Math.cos(a) * r;
-        const z = POND.z + Math.sin(a) * r * 0.78;
+      {/* The pond's outlet lives here, not in TownLife: that ring is 78 m round the square and never reached it. */}
+      <LushRiver pts={TOWN_DRAIN} w={1.9} lift={0.12} bank={0.4} />
+      <SpringHead pts={TOWN_DRAIN} half={0.95} bank={0.4} sink />
+      {Array.from({ length: 14 }, (_, i) => {
+        // Pebbles half-sunk on the waterline instead of flat brown discs on the grass.
+        const a = (i / 14) * Math.PI * 2 + 0.1 + (i % 3) * 0.07;
+        const wobble = 1 + 0.12 * Math.sin(a * 2.5) + 0.08 * Math.cos(a * 4.1);
+        const k = 1.04 + (i % 2) * 0.05;
+        const x = POND.x + Math.cos(a) * POND.r * 1.07 * k * wobble;
+        const z = POND.z + Math.sin(a) * POND.r * 0.96 * k * wobble;
+        const s = 0.32 + (i % 4) * 0.09;
         return (
-          <mesh key={i} position={[x, heightAt(x, z) + 0.05, z]} rotation={[-Math.PI / 2, 0, a]} receiveShadow>
-            <circleGeometry args={[0.7 + (i % 3) * 0.18, 8]} />
-            <meshLambertMaterial color={i % 2 ? "#8a6840" : "#6e4e2c"} />
+          <mesh key={i} position={[x, Math.max(heightAt(x, z), pondSurfaceY() - 0.1) + s * 0.15, z]} rotation={[0.3, a * 2, 0.2]} scale={[s * 1.3, s * 0.55, s]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[1, 0]} />
+            {lamb(i % 3 === 0 ? "#6c7262" : i % 2 ? "#857c6c" : "#776e60", { kind: "stone" })}
           </mesh>
         );
       })}
       {Array.from({ length: 12 }, (_, i) => {
         const a = (i / 12) * Math.PI * 2 + 0.18;
-        const r = POND.r * 1.3;
-        const x = POND.x + Math.cos(a) * r;
-        const z = POND.z + Math.sin(a) * r * 0.78;
+        const wobble = 1 + 0.12 * Math.sin(a * 2.5) + 0.08 * Math.cos(a * 4.1);
+        const x = POND.x + Math.cos(a) * POND.r * 1.1 * 1.2 * wobble;
+        const z = POND.z + Math.sin(a) * POND.r * 0.98 * 1.2 * wobble;
         return (
           <mesh key={`g${i}`} position={[x, heightAt(x, z) + 0.16, z]} rotation={[0.12, a, 0.06]}>
             <coneGeometry args={[0.065, 0.38, 4]} />
@@ -641,7 +638,6 @@ export function Village({ worldId }: { worldId: WorldId }) {
       <Wagon />
       <HayBale />
       <MillHouse />
-      <PondWater />
       <N64Sign x={VX + 4} z={VZ + 22} />
       {TEMPLE_GATES.filter((g) => g.world !== "cavern").map((g) => {
         const open = worldGateOpen(g.world, cleared, gems);

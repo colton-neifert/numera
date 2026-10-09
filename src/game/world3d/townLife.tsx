@@ -10,8 +10,6 @@ import { useGame } from "../store";
 import { revealItem } from "../items";
 import { consumeTalk as consumeTalkRaw, moveAxes } from "../input";
 import { lamb } from "./mats";
-import { LushRiver } from "./lush/water";
-import { TOWN_DRAIN } from "./lush/waterRuns";
 
 export const SMITH_AT = { x: 40, z: -52 };
 export const FARM_AT = { x: 50, z: -98 };
@@ -22,7 +20,6 @@ export const FARM_CROW = { x: FARM_AT.x + 6.4, z: FARM_AT.z + 3.2 };
 export function TownLife() {
   return (
     <group>
-      <Creek />
       <ForgeYard />
       <FarmYard />
       <Chickens />
@@ -338,9 +335,6 @@ function MillBoards() {
   );
 }
 
-function Creek() {
-  return <LushRiver pts={TOWN_DRAIN} w={1.7} lift={0.12} />;
-}
 
 function ForgeYard() {
   const x = SMITH_AT.x + 0.4;

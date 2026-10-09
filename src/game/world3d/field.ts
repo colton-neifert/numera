@@ -687,7 +687,8 @@ export function fieldHeight(x: number, z: number): number {
       }
     }
   }
-  let y = baseHeight(x, z) + moundLift(x, z) + lipLift(x, z) - carve + hushDelta(x, z) + ridgeLift(x, z) + fieldBowl(x, z) + treeLift(x, z) + rangeLift(x, z) + canyonLift(x, z);
+  let y = baseHeight(x, z) + moundLift(x, z) + lipLift(x, z) + hushDelta(x, z) + ridgeLift(x, z) + fieldBowl(x, z) + treeLift(x, z) + rangeLift(x, z) + canyonLift(x, z);
+  y = pondBasin(x, z, y) - carve;
   const mu = moatRing(x, z);
   if (mu > 0) y -= mu * mu * 1.65;
   return y;
@@ -718,6 +719,10 @@ export const WATER_Y = 0.1;
 export const POND = { x: -104, z: -176, r: 9.4 };
 export const WILD_POND = { x: 268, z: -448, r: 16.4 };
 export const DOCK = { x: POND.x + POND.r * 1.18, z: POND.z + 2.4 };
+/** Foot of the waterfall on the pond's north-west bank (valeFeel draws it; the basin scoops its plunge pool). */
+export const POND_FALL = { x: POND.x - 7.4, z: POND.z - POND.r * 0.78 };
+/** Plunge pool under the fall: a lobe of the pond basin so the curtain lands in water, not on the bank. */
+export const POND_PLUNGE = { x: POND_FALL.x, z: POND_FALL.z + 1.45, rx: 2.2, rz: 1.85 };
 export const POLE_CHEST = { x: DOCK.x + 1.35, z: DOCK.z + 0.95 };
 
 const pipWell = vWorld(-24, -66);
@@ -741,6 +746,42 @@ export function pondU(x: number, z: number) {
 
 export function pondSurfaceY() {
   return VILLAGE_Y - 0.92;
+}
+
+/**
+ * The village pond sat on a hillside with no bowl, so its water was buried under the grass. Shape a real
+ * basin: the rim settles a hand above the water all the way round (lowering the uphill side, building a
+ * low berm on the downhill side), and the bed dips under the surface. Streams carved afterwards still
+ * cut through the rim, so the outlet stays open.
+ */
+function pondBasin(x: number, z: number, y: number) {
+  const dx = x - POND.x;
+  const dz = z - POND.z;
+  if (Math.abs(dx) > POND.r * 2.1 || Math.abs(dz) > POND.r * 1.9) return y;
+  const a = Math.atan2(dz, dx);
+  const wob = 1 + 0.12 * Math.sin(a * 2.5) + 0.08 * Math.cos(a * 4.1);
+  const qMain = Math.hypot(dx / (POND.r * 1.1 * wob), dz / (POND.r * 0.98 * wob));
+  const qFall = Math.hypot((x - POND_PLUNGE.x) / POND_PLUNGE.rx, (z - POND_PLUNGE.z) / POND_PLUNGE.rz);
+  const q = Math.min(qMain, qFall);
+  const S = pondSurfaceY();
+  if (q < 1) {
+    // Deep water only where the hero actually swims (pondU > 0.62); the rest is a wading shelf,
+    // so you never walk chest-deep along the bottom.
+    const pw = 1 + 0.16 * Math.sin(x * 0.38) + 0.12 * Math.cos(z * 0.34);
+    const sw = Math.max(0, 1 - Math.hypot(dx / (POND.r * 1.1 * pw), dz / (POND.r * 0.8 * pw)));
+    const u = Math.max(0, Math.min(1, (sw - 0.4) / 0.24));
+    const bed = S - 0.24 - 1.05 * u * u * (3 - 2 * u);
+    const rim = S + 0.2;
+    // Inside the shore: a gentle shelf down to the bed (never above the rim).
+    const t = Math.max(0, Math.min(1, (1 - q) / 0.18));
+    return Math.min(rim, rim + (bed - rim) * t);
+  }
+  if (q < 1.6) {
+    const t = (q - 1) / 0.6;
+    const k = t * t * (3 - 2 * t);
+    return S + 0.2 + (y - S - 0.2) * k;
+  }
+  return y;
 }
 
 let pondFrozen = false;

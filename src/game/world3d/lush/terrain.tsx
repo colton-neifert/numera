@@ -211,6 +211,12 @@ float lushNoise(vec2 p){
 
 type Shared = { uSink: { value: number }[] };
 
+/** Vertex snippet: a coarse ring ducks under the finer ring in front of it (world-space distance to camera). */
+function sinkGlsl(level: number, inner: number[]) {
+  return `float lushD = distance((modelMatrix * vec4(transformed, 1.0)).xz, cameraPosition.xz);
+    transformed.y -= ${(0.3 * level).toFixed(2)} + uSink * (1.0 - smoothstep(${inner[0]!.toFixed(1)}, ${inner[1]!.toFixed(1)}, lushD)) * ${inner[2]!.toFixed(1)};`;
+}
+
 function groundMaterial(level: number, shared: Shared) {
   if (live.quality !== "high") {
     const m = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -218,6 +224,17 @@ function groundMaterial(level: number, shared: Shared) {
       m.polygonOffset = true;
       m.polygonOffsetFactor = 2 * level;
       m.polygonOffsetUnits = 2 * level;
+      // Polygon offset alone is not enough: a 6 m far cell bridges a 3 m creek or a pond shelf and sat a metre
+      // above the carved near ring, burying the water. Sink it under the near ring like the full shader does.
+      // Cheap mode keeps only a 3x3 near ring (>= 48 m out), so the sink must fade out before that edge.
+      const inner = level === 1 ? [34, 46, 9] : [470, 560, 40];
+      m.customProgramCacheKey = () => `lush-ground-cheap-${level}`;
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uSink = shared.uSink[level]!;
+        sh.vertexShader = sh.vertexShader
+          .replace("#include <common>", `#include <common>\nuniform float uSink;`)
+          .replace("#include <begin_vertex>", `#include <begin_vertex>\n${sinkGlsl(level, inner)}`);
+      };
     }
     return m;
   }
@@ -242,12 +259,7 @@ function groundMaterial(level: number, shared: Shared) {
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-        ${
-          level > 0
-            ? `float lushD = distance(transformed.xz, cameraPosition.xz);
-               transformed.y -= ${(0.3 * level).toFixed(2)} + uSink * (1.0 - smoothstep(${inner[0]!.toFixed(1)}, ${inner[1]!.toFixed(1)}, lushD)) * ${inner[2]!.toFixed(1)};`
-            : ""
-        }
+        ${level > 0 ? sinkGlsl(level, inner) : ""}
         vLushPos = transformed;`,
       );
     sh.fragmentShader = sh.fragmentShader
@@ -305,7 +317,8 @@ export function LushTerrain() {
       const ccx = Math.floor(camera.position.x / lod.size);
       const ccz = Math.floor(camera.position.z / lod.size);
       for (let dz = -r; dz <= r; dz++) {
-        for (let dx = -r; dx <= r; dx++) if (!chunks.current.has(`${lod.id}${ccx + dx},${ccz + dz}`)) return false;
+        // Same key the chunks are stored under; without the rev this never matched, so no ring ever sank.
+        for (let dx = -r; dx <= r; dx++) if (!chunks.current.has(`${lod.id}${ccx + dx},${ccz + dz}:${TERRAIN_REV}`)) return false;
       }
       return true;
     };
@@ -344,7 +357,8 @@ export function LushTerrain() {
       }
       for (const [k, c] of chunks.current) {
         if (c.lod !== lod) continue;
-        if (Math.abs(c.cx - ccx) > ring + 1 || Math.abs(c.cz - ccz) > ring + 1) {
+        // Out of range, or built for an older terrain revision (it would z-fight the fresh one).
+        if (Math.abs(c.cx - ccx) > ring + 1 || Math.abs(c.cz - ccz) > ring + 1 || !k.endsWith(`:${TERRAIN_REV}`)) {
           g.remove(c.mesh);
           chunks.current.delete(k);
         }

@@ -4,6 +4,9 @@ import * as THREE from "three";
 import { heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { LushRiver } from "./lush/water";
+import { WEST_BROOK } from "./lush/waterRuns";
+import { SpringHead } from "./waterArt";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import {
@@ -227,12 +230,6 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
           {lamb("#6a5340", { kind: "wood", flat: true })}
         </mesh>
       ) : null}
-      {o.kind === "river" ? (
-        <mesh position={[0, 0.15, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[open - 1, depth]} />
-          {lamb("#3d8ea8", { kind: "water" })}
-        </mesh>
-      ) : null}
     </group>
   );
 }
@@ -243,25 +240,13 @@ function Beyond({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: 
   const x = RIDGE_C.x + Math.cos(o.a) * dist;
   const z = RIDGE_C.z + Math.sin(o.a) * dist;
   const y = heightAt(x, z);
-  if (o.kind !== "river") {
-    return (
-      <mesh position={[x, y + 2.2, z]} castShadow>
-        <coneGeometry args={[1.4, 4.4, 6]} />
-        {lamb("#2f6a34", { kind: "leaf", flat: true })}
-      </mesh>
-    );
-  }
+  // The river gate's water is a real carved brook now (WEST_BROOK); no flat blue sheets on the slope.
+  if (o.kind === "river") return null;
   return (
-    <group position={[x, y, z]}>
-      <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, o.a]}>
-        <planeGeometry args={[7, 16]} />
-        {lamb("#3d8ea8", { kind: "water" })}
-      </mesh>
-      <mesh position={[0, 0.25, 0]} castShadow>
-        <boxGeometry args={[1.6, 0.2, 7]} />
-        {lamb("#6a5340", { kind: "wood", flat: true })}
-      </mesh>
-    </group>
+    <mesh position={[x, y + 2.2, z]} castShadow>
+      <coneGeometry args={[1.4, 4.4, 6]} />
+      {lamb("#2f6a34", { kind: "leaf", flat: true })}
+    </mesh>
   );
 }
 
@@ -316,6 +301,9 @@ export function Ridges() {
   return (
     <group>
       <RidgeRocks />
+      <LushRiver pts={WEST_BROOK} w={2.6} bank={0.35} />
+      <SpringHead pts={WEST_BROOK} half={1.3} bank={0.35} />
+      <SpringHead pts={WEST_BROOK} half={1.3} bank={0.35} sink />
       {OPENINGS.map((o) => (
         <Arch key={o.id} o={o} r={ellipseR(o.a, RIDGE_RX, RIDGE_RZ)} />
       ))}

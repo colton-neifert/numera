@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { fieldHeight, TERRAIN_REV } from "../field";
 import { atmo } from "./atmo";
+import { waterCarve } from "./waterRuns";
 
 const shared = {
   uTime: { value: 0 },
@@ -12,7 +13,50 @@ const shared = {
   uZen: { value: atmo.zenith },
 };
 
+/** Clock the water shaders share; falls and spray read it too. */
+export const waterTime = shared.uTime;
+
 let MAT: THREE.ShaderMaterial | null = null;
+
+/**
+ * A pond disc with real rings, so aEdge stays 0 across the middle and only climbs at the rim.
+ * A plain CircleGeometry has only centre + rim vertices, which smeared shore foam over half the pond.
+ */
+export function pondDisc(rx: number, rz: number, shape: (a: number) => number = () => 1, seg = 40) {
+  const rings = [0, 0.45, 0.72, 0.86, 0.94, 1];
+  const edges = [0, 0, 0.12, 0.35, 0.65, 1];
+  const pos: number[] = [];
+  const edge: number[] = [];
+  const idx: number[] = [];
+  pos.push(0, 0, 0);
+  edge.push(0);
+  for (let r = 1; r < rings.length; r++) {
+    for (let i = 0; i < seg; i++) {
+      const a = (i / seg) * Math.PI * 2;
+      const k = shape(a) * rings[r]!;
+      pos.push(Math.cos(a) * rx * k, 0, Math.sin(a) * rz * k);
+      edge.push(edges[r]!);
+    }
+  }
+  const at = (r: number, i: number) => (r === 0 ? 0 : 1 + (r - 1) * seg + (i % seg));
+  for (let i = 0; i < seg; i++) idx.push(0, at(1, i + 1), at(1, i));
+  for (let r = 1; r < rings.length - 1; r++) {
+    for (let i = 0; i < seg; i++) {
+      const a = at(r, i);
+      const b = at(r, i + 1);
+      const c = at(r + 1, i);
+      const d = at(r + 1, i + 1);
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("aEdge", new THREE.Float32BufferAttribute(edge, 1));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
 
 /** Painted water: teal depths, a bright shoreline, drifting ripples, a broken sun road. Land stays matte. */
 export function waterMaterial() {
@@ -61,7 +105,7 @@ export function waterMaterial() {
         float fres = pow(1.0 - max(dot(V, n), 0.0), 3.4);
         // Centre of a ribbon is deep; pond circles have aEdge=0 and stay mid-depth.
         float shore = clamp(vEdge, 0.0, 1.0);
-        float shallow = smoothstep(0.0, 0.42, shore);
+        float shallow = smoothstep(0.25, 0.95, shore);
         vec3 deep = vec3(0.02, 0.28, 0.62);
         vec3 mid = vec3(0.08, 0.55, 0.82);
         vec3 pale = vec3(0.45, 0.82, 0.92);
@@ -74,8 +118,8 @@ export function waterMaterial() {
         float crest = smoothstep(0.62, 0.66, h0) * (1.0 - smoothstep(0.66, 0.72, h0));
         col += vec3(0.9, 0.97, 1.0) * crest * 0.16;
         // Foam only on the bank, so grass never picks up a white sheen.
-        float foam = smoothstep(0.62, 0.92, shore);
-        col = mix(col, vec3(0.86, 0.94, 0.92), foam * 0.55);
+        float foam = smoothstep(0.84, 1.0, shore);
+        col = mix(col, vec3(0.86, 0.94, 0.92), foam * 0.5);
         float alpha = mix(0.97, 0.88, shallow) + foam * 0.08;
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
@@ -96,7 +140,25 @@ export function LushWaterClock() {
 }
 
 /** One continuous river surface draped along a polyline, sitting in the carved bed — never on the grass. */
-export function LushRiver({ pts, w, lift = 0.14 }: { pts: [number, number][]; w: number; lift?: number }) {
+/**
+ * `bank`: sit the surface `bank` metres under the lower uncarved bank instead of a hair above the bed.
+ * The carved bed is the lowest point of the channel, so "bed + lift" left most rivers buried under their
+ * own banks; bank level fills the channel and lets the shore slope swallow the ribbon's edge.
+ */
+export function LushRiver({
+  pts,
+  w,
+  lift = 0.14,
+  bank,
+  join = false,
+}: {
+  pts: [number, number][];
+  w: number;
+  lift?: number;
+  bank?: number;
+  /** Ends inside a bigger river: duck the last few metres under its surface so the two never stack. */
+  join?: boolean;
+}) {
   const geo = useMemo(() => {
     const path: { x: number; z: number }[] = [];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -125,15 +187,31 @@ export function LushRiver({ pts, w, lift = 0.14 }: { pts: [number, number][]; w:
       const nx = -tz / tl;
       const nz = tx / tl;
       const half = (w / 2) * (1 + 0.08 * Math.sin(i * 0.37));
-      const yL = fieldHeight(p.x - nx * (half + 1.4), p.z - nz * (half + 1.4));
-      const yR = fieldHeight(p.x + nx * (half + 1.4), p.z + nz * (half + 1.4));
       const yC = fieldHeight(p.x, p.z);
-      const y = Math.min(yC + lift, Math.min(yL, yR) - 0.38);
+      let y: number;
+      if (bank != null) {
+        const reach = half + 2.4;
+        const bL = fieldHeight(p.x - nx * reach, p.z - nz * reach);
+        const bR = fieldHeight(p.x + nx * reach, p.z + nz * reach);
+        const orig = yC + waterCarve(p.x, p.z);
+        y = Math.max(yC + lift, Math.min(bL, bR, orig) - bank);
+      } else {
+        const yL = fieldHeight(p.x - nx * (half + 1.4), p.z - nz * (half + 1.4));
+        const yR = fieldHeight(p.x + nx * (half + 1.4), p.z + nz * (half + 1.4));
+        y = Math.min(yC + lift, Math.min(yL, yR) - 0.38);
+      }
+      if (join) {
+        const toEnd = Math.hypot(last[0] - p.x, last[1] - p.z);
+        if (toEnd < 9) y -= 0.22 * (1 - toEnd / 9);
+      }
       pos.push(p.x - nx * half, y, p.z - nz * half, p.x, y, p.z, p.x + nx * half, y, p.z + nz * half);
-      edge.push(1, 0, 1);
+      // A joining tail loses its bank foam where it runs into the bigger water.
+      const e = join ? Math.min(1, Math.hypot(last[0] - p.x, last[1] - p.z) / 6) : 1;
+      edge.push(e, 0, e);
       if (i < path.length - 1) {
         const a = i * 3;
-        idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5);
+        // Counter-clockwise seen from above. The old order faced down, so every ribbon was back-face culled.
+        idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3, a + 1, a + 2, a + 4, a + 2, a + 5, a + 4);
       }
     });
     const g = new THREE.BufferGeometry();
@@ -142,7 +220,7 @@ export function LushRiver({ pts, w, lift = 0.14 }: { pts: [number, number][]; w:
     g.setIndex(idx);
     g.computeBoundingSphere();
     return g;
-  }, [pts, w, lift, TERRAIN_REV]);
+  }, [pts, w, lift, bank, join, TERRAIN_REV]);
 
   const banks = useMemo(() => {
     const rocks: { x: number; y: number; z: number; s: number }[] = [];
@@ -192,19 +270,10 @@ export function LushPond({ x, z, r }: { x: number; z: number; r: number; lift?: 
   const water = useRef<THREE.Mesh>(null);
   const inner = r * 0.86;
   const geo = useMemo(() => {
-    const g = new THREE.CircleGeometry(inner, 36);
-    g.rotateX(-Math.PI / 2);
-    const pos = g.attributes.position;
-    const edge = new Float32Array(pos.count);
-    for (let i = 0; i < pos.count; i++) {
-      const px = pos.getX(i);
-      const pz = pos.getZ(i);
-      edge[i] = Math.min(1, Math.hypot(px, pz) / inner);
-      pos.setX(i, x + px);
-      pos.setZ(i, z + pz);
-    }
-    g.setAttribute("aEdge", new THREE.BufferAttribute(edge, 1));
-    g.computeVertexNormals();
+    // Ringed disc: foam only on the last band, not smeared from the centre vertex out.
+    const g = pondDisc(inner, inner, (a) => 1 + 0.06 * Math.sin(a * 3 + x), 36);
+    g.translate(x, 0, z);
+    g.computeBoundingSphere();
     return g;
   }, [x, z, inner]);
   const y = pondLevel(x, z, r);

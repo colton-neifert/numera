@@ -21,6 +21,9 @@ import { CastleYard } from "./castleYard";
 import { GreatRegions } from "./greatRegions";
 import { GrottoRoom } from "./bombRocks";
 import { LushTerrain } from "./lush/terrain";
+import { LushRiver } from "./lush/water";
+import { RIVER, STREAM } from "./lush/waterRuns";
+import { RidgeTunnel, SpringHead } from "./waterArt";
 import { LushGrass } from "./lush/grass";
 import { LushForest, LushTreeClock, type TreeSpec } from "./lush/trees";
 import { sfx } from "../audio";
@@ -430,68 +433,17 @@ export function MeadowJail() {
   );
 }
 
-const RIVER: [number, number][] = [
-  [86, 40],
-  [92, 8],
-  [90, -28],
-  [88, -62],
-  [94, -96],
-  [98, -132],
-  [92, -168],
-  [84, -200],
-];
-
-const STREAM: [number, number][] = [
-  [78, 28],
-  [82, -8],
-  [80, -44],
-  [84, -80],
-  [88, -118],
-  [86, -154],
-];
-
-function RiverPath({ pts, w }: { pts: [number, number][]; w: number }) {
-  const segs = useMemo(() => {
-    const out: { x: number; z: number; yaw: number; len: number; y: number }[] = [];
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i]!;
-      const b = pts[i + 1]!;
-      const x = (a[0] + b[0]) * 0.5;
-      const z = (a[1] + b[1]) * 0.5;
-      const dx = b[0] - a[0];
-      const dz = b[1] - a[1];
-      const len = Math.hypot(dx, dz);
-      out.push({ x, z, yaw: Math.atan2(dx, dz), len, y: Math.min(heightAt(x, z), heightAt(a[0], a[1]), heightAt(b[0], b[1])) - 0.22 });
-    }
-    return out;
-  }, [pts]);
+/** The river and its feeder share the carve's centre-lines, so water fills every metre of channel. */
+export function MeadowRiver() {
   return (
     <group>
-      {segs.map((s, i) => (
-        <group key={i} position={[s.x, s.y, s.z]} rotation={[0, s.yaw, 0]}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <planeGeometry args={[w, s.len + 1.1]} />
-            <meshLambertMaterial color="#3a7a88" transparent opacity={0.84} />
-          </mesh>
-          <mesh position={[0, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[w * 0.58, s.len + 0.3]} />
-            <meshLambertMaterial color="#8ec8d0" transparent opacity={0.38} depthWrite={false} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-}
-
-export function MeadowRiver() {
-  const glow = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    if (glow.current) glow.current.position.y = Math.sin(clock.elapsedTime * 0.7) * 0.04;
-  });
-  return (
-    <group ref={glow}>
-      <RiverPath pts={RIVER} w={7.2} />
-      <RiverPath pts={STREAM} w={4.2} />
+      <LushRiver pts={RIVER} w={7.0} bank={0.45} />
+      <LushRiver pts={STREAM} w={3.9} bank={0.4} join />
+      <SpringHead pts={RIVER} half={3.35} bank={0.45} />
+      <SpringHead pts={STREAM} half={1.85} bank={0.4} />
+      {/* The river leaves the heartland through the ridge: a tunnel in, a tunnel out. */}
+      <RidgeTunnel pts={RIVER} half={3.5} bank={0.45} off={-12.6} />
+      <RidgeTunnel pts={RIVER} half={3.5} bank={0.45} off={12.2} out />
     </group>
   );
 }

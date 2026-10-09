@@ -97,6 +97,7 @@ import {
 } from "./house";
 import {
   Village,
+  PondWater,
   collideVillage,
   collideGates,
   TEMPLE_GATES,
@@ -3907,6 +3908,9 @@ function WorldScene({
                   </Near>
                   <Near x={VX} z={VZ} r={78}>
                     <TownLife />
+                  </Near>
+                  <Near x={POND.x} z={POND.z} r={150}>
+                    <PondWater />
                   </Near>
                   <Near x={POND.x} z={POND.z} r={36}>
                     <PondLife />

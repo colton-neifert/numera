@@ -26,7 +26,8 @@ export const STREAM: [number, number][] = [
   [80, -44],
   [84, -80],
   [88, -118],
-  [86, -154],
+  // Bends into the river before the ridge; it used to run on under the rock wall and stop there.
+  [95.6, -132],
 ];
 
 /** Brook between the treehouse and Oakstead. */
@@ -39,10 +40,25 @@ export const TOWN_DRAIN: [number, number][] = [
   [-80, -164],
 ];
 
+/**
+ * Brook through the West Gate (a "river" opening): rises in a spring inside the valley, runs along one side
+ * of the passage so the walkway stays dry, and sinks into stones beyond. Points from the ridge ellipse at
+ * angle 0.92π, offset 3–4.6 m to the side of the gate's centre-line.
+ */
+export const WEST_BROOK: [number, number][] = [
+  [-201.0, 39.3],
+  [-212.4, 43.0],
+  [-224.0, 46.2],
+  [-235.6, 49.2],
+  [-247.4, 51.8],
+  [-259.2, 53.8],
+];
+
 export const WATER_RUNS: { pts: [number, number][]; half: number }[] = [
   { pts: RIVER, half: 3.35 },
   { pts: STREAM, half: 1.85 },
   { pts: TOWN_DRAIN, half: 1.25 },
+  { pts: WEST_BROOK, half: 1.4 },
 ];
 
 function distSeg(x: number, z: number, ax: number, az: number, bx: number, bz: number) {
@@ -74,9 +90,12 @@ export function waterU(x: number, z: number, reach = 2.4) {
 
 /** 1 in the creek channel, 0 on the grassy bank. */
 export function creekU(x: number, z: number) {
-  if (x < CREEK.x0 - 1.2 || x > CREEK.x1 + 1.2) return 0;
-  const dz = Math.abs(z - CREEK.z);
-  return Math.max(0, Math.min(1, 1 - dz / (CREEK.half + 1.15)));
+  const pad = CREEK.half + 1.15;
+  if (x < CREEK.x0 - pad || x > CREEK.x1 + pad) return 0;
+  // Capsule, not a box: the ends round off into the spring and sink pools instead of a sheer 1.3 m cut.
+  const dx = Math.max(0, CREEK.x0 - x, x - CREEK.x1);
+  const d = Math.hypot(dx * 1.15, z - CREEK.z);
+  return Math.max(0, Math.min(1, 1 - d / pad));
 }
 
 /** How much to sink the earth so water sits in a bed, not on the grass. */
