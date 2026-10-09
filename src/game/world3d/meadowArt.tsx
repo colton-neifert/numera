@@ -947,13 +947,24 @@ export function MeadowGrass() {
     const m = new THREE.MeshLambertMaterial({ color: "#5a8234", emissive: "#2a4a18", emissiveIntensity: 0.12 });
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = { value: 0 };
-      shader.vertexShader = `uniform float uTime;\n${shader.vertexShader}`.replace(
+      shader.uniforms.uPlayer = { value: new THREE.Vector3(0, -999, 0) };
+      shader.vertexShader = `uniform float uTime;\nuniform vec3 uPlayer;\n${shader.vertexShader}`.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
          float h = max(0.0, position.y);
-         float gust = sin(uTime * 1.35);
+         vec3 wp = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+         // Travelling gust: phase rolls across the field so blades wave in bands, not in lockstep.
+         float ph = uTime * 1.35 - wp.x * 0.11 - wp.z * 0.07;
+         float gust = sin(ph) * 0.7 + sin(ph * 2.3 + wp.z * 0.5) * 0.3;
          transformed.x += gust * h * 0.26;
-         transformed.z += gust * h * 0.07;`,
+         transformed.z += gust * h * 0.07;
+         // Bend away from the hero (within ~1.3 m).
+         vec2 dp = wp.xz - uPlayer.xz;
+         float pd = length(dp);
+         float bend = (1.0 - smoothstep(0.3, 1.3, pd)) * step(abs(wp.y - uPlayer.y), 2.0);
+         vec2 away = dp / max(pd, 0.001);
+         transformed.xz += away * bend * h * 0.55;
+         transformed.y -= bend * h * 0.3;`,
       );
       m.userData.shader = shader;
     };
@@ -965,8 +976,11 @@ export function MeadowGrass() {
   const ready = useRef(false);
   const baked = useRef(-1);
   useFrame(({ clock }) => {
-    const sh = mat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
-    if (sh) sh.uniforms.uTime.value = clock.elapsedTime;
+    const sh = mat.userData.shader as { uniforms: { uTime: { value: number }; uPlayer?: { value: THREE.Vector3 } } } | undefined;
+    if (sh) {
+      sh.uniforms.uTime.value = clock.elapsedTime;
+      sh.uniforms.uPlayer?.value.set(live.x, live.y, live.z);
+    }
     if (!mesh.current) return;
     if (baked.current !== TERRAIN_REV) {
       baked.current = TERRAIN_REV;
