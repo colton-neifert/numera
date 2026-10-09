@@ -127,8 +127,48 @@ function BankBits() {
   );
 }
 
+/** One plank span running -z from its origin: boards, side rails, iron straps and bolts. */
+function BridgeSpan({ len }: { len: number }) {
+  const straps = len > 8 ? [0.12, 0.38, 0.64, 0.9] : [0.25, 0.75];
+  const bolts = len > 8 ? [0.2, 0.5, 0.8] : [0.3, 0.7];
+  return (
+    <group>
+      <mesh position={[0, 0, -len * 0.5]} castShadow receiveShadow>
+        <boxGeometry args={[BRIDGE_W, 0.38, len]} />
+        {lamb("#8a6844", { kind: "wood" })}
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * (BRIDGE_W * 0.46), 0.32, -len * 0.5]} castShadow>
+          <boxGeometry args={[0.42, 0.55, len]} />
+          {lamb("#5c4030", { kind: "wood" })}
+        </mesh>
+      ))}
+      {straps.map((t) => (
+        <mesh key={`iron${t}`} position={[0, 0.28, -len * t]}>
+          <boxGeometry args={[BRIDGE_W - 0.2, 0.06, 0.14]} />
+          {lamb("#6a6e74")}
+        </mesh>
+      ))}
+      {[-1, 1].map((s) =>
+        bolts.map((t) => (
+          <mesh key={`bolt${s}${t}`} position={[s * (BRIDGE_W * 0.42), 0.32, -len * t]}>
+            <boxGeometry args={[0.12, 0.08, 0.12]} />
+            {lamb("#3a3e44")}
+          </mesh>
+        )),
+      )}
+      {/* Seam batten at the outer end so the leaf/deck joint reads as a joint. */}
+      <mesh position={[0, 0.24, -len + 0.1]}>
+        <boxGeometry args={[BRIDGE_W - 0.1, 0.12, 0.2]} />
+        {lamb("#4a3428", { kind: "wood" })}
+      </mesh>
+    </group>
+  );
+}
+
 function Drawbridge() {
   const plank = useRef<THREE.Group>(null);
+  const deck = useRef<THREE.Group>(null);
   const chainL = useRef<THREE.Mesh>(null);
   const chainR = useRef<THREE.Mesh>(null);
   const doorL = useRef<THREE.Group>(null);
@@ -173,15 +213,23 @@ function Drawbridge() {
     }
     if (before > 0.2 && moatGate.down <= 0.12 && want < 0.5) sfx.gate();
     prev.current = moatGate.down;
-    // Raised, the span tucks up flush against the gatehouse: it swings to vertical and its visible length
-    // shortens to the gate opening (between the hinge posts, under their caps) instead of a 17 m board
-    // standing over the wall. Crossing and moat logic still use moatGate.down and the full LEN.
+    // Two parts, constant lengths: a gate-sized leaf (RAISED_LEN) hinged at the gate, and the outer deck
+    // that spans the rest of the moat. Raising: the deck first retracts under the leaf into the gatehouse,
+    // then the leaf swings up flush against it. Lowering runs the other way. Crossing and moat logic still
+    // use moatGate.down and the full LEN.
     const up = 1 - moatGate.down;
-    const lift = up * (Math.PI / 2 - 0.03);
-    const tuck = up * up * (3 - 2 * up);
-    if (plank.current) {
-      plank.current.rotation.x = lift;
-      plank.current.scale.z = 1 - tuck * (1 - RAISED_LEN / LEN);
+    const deckT = Math.min(1, up / 0.38);
+    const leafT = Math.max(0, Math.min(1, (up - 0.38) / 0.62));
+    const leafE = leafT * leafT * (3 - 2 * leafT);
+    if (plank.current) plank.current.rotation.x = leafE * (Math.PI / 2 - 0.03);
+    if (deck.current) {
+      // The outer deck drops a hand's width so it clears the leaf, then rolls back under it and on into the
+      // gate passage (where the road surface and walls hide it) before the leaf starts to swing.
+      const dE = deckT * deckT * (3 - 2 * deckT);
+      const drop = Math.min(1, deckT * 5);
+      deck.current.position.y = y + 0.16 - drop * 0.46;
+      deck.current.position.z = HINGE_Z - RAISED_LEN + dE * (LEN - RAISED_LEN + 1.2);
+      deck.current.visible = dE < 0.995;
     }
     const open = Math.max(0, Math.min(1, (moatGate.down - 0.55) / 0.4));
     if (doorL.current) doorL.current.rotation.y = open * 1.55;
@@ -191,7 +239,7 @@ function Drawbridge() {
       [chainR.current, 1],
     ] as const) {
       if (!mesh || !plank.current) continue;
-      _end.set(side * (BRIDGE_W * 0.42), 0.28, -LEN + 0.4);
+      _end.set(side * (BRIDGE_W * 0.42), 0.28, -RAISED_LEN + 0.4);
       plank.current.localToWorld(_end);
       _post.set(side * (BRIDGE_W * 0.46), y + 6.4, HINGE_Z + 0.2);
       _dir.copy(_end).sub(_post);
@@ -213,7 +261,8 @@ function Drawbridge() {
       const side = live.x < 0 ? -1 : 1;
       const x0 = side * (BRIDGE_W * 0.46);
       const y0 = y + 0.4;
-      const z0 = HINGE_Z - LEN + 0.6;
+      // The chains hang from the end of the gate leaf.
+      const z0 = HINGE_Z - RAISED_LEN + 0.6;
       const y1 = y + 6.2;
       const z1 = HINGE_Z;
       if (chainT.current < 0) {
@@ -298,30 +347,10 @@ function Drawbridge() {
         </group>
       ))}
       <group ref={plank} position={[0, y + 0.16, HINGE_Z]}>
-        <mesh position={[0, 0, -LEN * 0.5]} castShadow receiveShadow>
-          <boxGeometry args={[BRIDGE_W, 0.38, LEN]} />
-          {lamb("#8a6844", { kind: "wood" })}
-        </mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={s} position={[s * (BRIDGE_W * 0.46), 0.32, -LEN * 0.5]} castShadow>
-            <boxGeometry args={[0.42, 0.55, LEN]} />
-            {lamb("#5c4030", { kind: "wood" })}
-          </mesh>
-        ))}
-        {[0.18, 0.4, 0.62, 0.84].map((t) => (
-          <mesh key={`iron${t}`} position={[0, 0.28, -LEN * t]}>
-            <boxGeometry args={[BRIDGE_W - 0.2, 0.06, 0.14]} />
-            {lamb("#6a6e74")}
-          </mesh>
-        ))}
-        {[-1, 1].map((s) =>
-          [0.22, 0.5, 0.78].map((t) => (
-            <mesh key={`bolt${s}${t}`} position={[s * (BRIDGE_W * 0.42), 0.32, -LEN * t]}>
-              <boxGeometry args={[0.12, 0.08, 0.12]} />
-              {lamb("#3a3e44")}
-            </mesh>
-          )),
-        )}
+        <BridgeSpan len={RAISED_LEN} />
+      </group>
+      <group ref={deck} position={[0, y + 0.16, HINGE_Z - RAISED_LEN]}>
+        <BridgeSpan len={LEN - RAISED_LEN} />
       </group>
       <group ref={doorL} position={[-3.55, y, HINGE_Z + 0.15]}>
         <mesh position={[1.7, 2.35, 0]} castShadow>
