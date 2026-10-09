@@ -2296,10 +2296,14 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       live.horseX = x;
       live.horseZ = z;
     }
+    // Pen radius: she grazes within this of home, or of wherever you left her.
+    const lim = 4.3;
     if (live.mounted) {
       live.horseX = live.x;
       live.horseZ = live.z;
       live.horseYaw = live.yaw;
+      // Wherever you get off (or warp away while riding) is where she waits, unless that's her paddock.
+      live.horseLeft = Math.hypot(live.x - x, live.z - z) > lim + 2 ? { x: live.x, z: live.z } : null;
       live.horseCall = false;
       live.horseFlee = 0;
       const fx = -Math.sin(live.yaw);
@@ -2329,6 +2333,9 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         live.horseYaw = Math.atan2(-dx, -dz);
         if (d < 2.15) {
           live.horseCall = false;
+          const hx0 = live.horseX ?? x;
+          const hz0 = live.horseZ ?? z;
+          live.horseLeft = Math.hypot(hx0 - x, hz0 - z) > lim + 2 ? { x: hx0, z: hz0 } : null;
           sfx.neigh();
           live.hint = "Bramble. She's here.";
         } else {
@@ -2340,15 +2347,17 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     }
     let hx = live.horseX ?? x;
     let hz = live.horseZ ?? z;
-    // Stay in the pen unless she is answering a call. A bolt used to run her out of the paddock.
+    // Stay near home (the paddock, or where she was left) unless she is answering a call. A bolt used to
+    // run her out of the paddock; leaving her out in the field used to snap her back to it.
     if (!live.mounted && !live.horseCall) {
-      const dxp = hx - x;
-      const dzp = hz - z;
+      const cx = live.horseLeft?.x ?? x;
+      const cz = live.horseLeft?.z ?? z;
+      const dxp = hx - cx;
+      const dzp = hz - cz;
       const pen = Math.hypot(dxp, dzp);
-      const lim = 4.3;
       if (pen > lim) {
-        hx = x + (dxp / pen) * lim;
-        hz = z + (dzp / pen) * lim;
+        hx = cx + (dxp / pen) * lim;
+        hz = cz + (dzp / pen) * lim;
         live.horseX = hx;
         live.horseZ = hz;
       }

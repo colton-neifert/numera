@@ -4084,11 +4084,19 @@ export function WorldCanvas({
 /** The horse stays mounted in the scene while she is being ridden or called, not only near her paddock;
  *  riding more than ~50 m out used to unmount her and leave the hero floating in a riding pose. */
 function HorseNear() {
-  const want = () =>
-    live.mounted || live.mountT > 0 || live.horseCall || Math.hypot(live.x - PADDOCK.x, live.z - PADDOCK.z) < 36;
-  const [on, setOn] = useState(want);
+  const near = (pad: number) => {
+    const home = live.horseLeft ?? PADDOCK;
+    return (
+      live.mounted ||
+      live.mountT > 0 ||
+      live.horseCall ||
+      Math.hypot(live.x - PADDOCK.x, live.z - PADDOCK.z) < 36 + pad ||
+      Math.hypot(live.x - home.x, live.z - home.z) < 36 + pad
+    );
+  };
+  const [on, setOn] = useState(() => near(0));
   useFrame(() => {
-    const v = live.mounted || live.mountT > 0 || live.horseCall || Math.hypot(live.x - PADDOCK.x, live.z - PADDOCK.z) < 36 + (on ? 14 : 0);
+    const v = near(on ? 14 : 0);
     if (v !== on) setOn(v);
   });
   return on ? <N64Horse x={PADDOCK.x} z={PADDOCK.z} /> : null;

@@ -193,6 +193,8 @@ export const live = {
   horseTired: false,
   horseX: null as number | null,
   horseZ: null as number | null,
+  /** Where she was left when you got off away from the paddock (this session); null = at home. */
+  horseLeft: null as null | { x: number; z: number },
   horseYaw: 0.55,
   horseCall: false,
   horseFlee: 0,
