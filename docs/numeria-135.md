@@ -10,6 +10,15 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 ## Completed
 
 - New probe `scripts/qa-float-probe.mjs` (floating/buried props per spot, instanced meshes per instance, moving objects filtered).
+- New probe `scripts/qa-soak.mjs` (long session: heap, GL geometries/textures/programs, scene objects, window/document listeners, Web Audio nodes/sources/contexts per cycle).
+- New probe `scripts/qa-motion-probe.mjs` (open walk, idle, wall push, camera sight line over hills, riding sounds and reins).
+- Per-frame allocation scan of every `useFrame` body (grep for `new THREE.*` / `.clone()` / unguarded setState): one real hit (A6), the rest are pooled or one-time.
+- B1 measured motion: `live.groundSpeed` (distance actually covered, smoothed) and `live.yawRate`; hero gait cadence, walk/idle switch and footsteps follow ground speed, not stick intent.
+- B2 turn lean from the real yaw rate x ground speed (was stick X); head leads into turns.
+- B3 standing across a slope: pelvis drops to the lower foot, uphill knee bends (heightAt sampled at each foot; bare terrain only).
+- B4 jump: launch extension for the first beat before the tuck; falling legs reach for the ground; landing squash unchanged (timed to contact).
+- B5 camera: terrain sight-line lift (fast up / slow settle), smoothed look-at height (soft on steps, firm on falls, snaps on teleports), slightly wider framing in open fields at speed.
+- B6 horse: walk (4-beat) / trot (diagonal pairs) / gallop (rocking) leg phasing blended by speed; hoofbeats 4 or 2 per stride by gait; body pitches to the slope; rider rides the horse's bob and pitch; tail restrained; live reins from the bit rings to the rider's hands (two sagging segments a side), resting reins when not mounted.
 
 ## Remaining
 
@@ -30,6 +39,11 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A3 The "curious window" (slash it for a reaction) sat 2.3 m inside Nana's cabin: the pane was invisible and the reaction unreachable (float probe, then house AABB check).
 - A4 A non-finite hero position (seen once as `live.x === undefined` during a dev-server dependency re-optimisation mid-boot) makes `camera.lookAt` throw every frame and `setTargetAtTime` reject NaN: ~17k errors, page stuck. Root trigger was a dev-only module reload, but nothing validated warp targets or the per-frame position, so any bad warp would do the same.
 - A5 The dev hooks (`__cam`, `__atmo`) were re-assigned with a fresh object literal every frame (per-frame allocation).
+- A6 `HeroSling` allocated a `new THREE.Vector3` per band per frame (per-frame allocation scan).
+- A7 Footsteps played while mounted (boot steps layered under hoofbeats): the footstep gate never checked `live.mounted`.
+- A8 Pushing into a wall kept the run cycle and footsteps going on the spot: gait and steps read `live.speed` (stick intent, stays 16.5 against a wall), never the distance actually covered.
+- A9 Turn lean read the stick's X axis; with camera-relative movement that is "move right", so running straight across the screen leaned sideways.
+- A10 Soak lead "+3k GL geometries per cycle": traced to R3F's idle-priority deferred dispose under headless load; after 30 s idle the count drops back to baseline (3948 vs 3150 at boot), so not a leak. Residual: ~70 `useMemo` geometries (PathRibbon, house extrudes) not disposed on unmount (see Remaining).
 - Probe leads checked and judged fine: keep towers/stalls/awnings and stair flights (legit height), spiral carvings on rock faces, flower heads on stems (instanced heads float on purpose), butterflies/birds (moving), sun-shrine blocks inside the shrine footprint (puzzle courtyard).
 
 ## Bugs fixed
@@ -39,10 +53,17 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A3 `curious.tsx`: WINDOW moved onto the cabin's south wall face, off the door.
 - A4 `WorldCanvas.tsx`: warp/spawn targets must be finite (`finiteXZ`) or are dropped; per-frame guard restores the last good position (and zeroes velocity) if x/y/z go non-finite, warning once; `music.ts setScene` sanitises every amount before it reaches an AudioParam.
 - A5 Dev hooks set once in an effect (also exposes `__scene`, `__gl`, `__hero` for probes).
+- A6 `heroes.tsx` HeroSling reuses one scratch vector.
+- A7/A8 `WorldCanvas.tsx` footsteps need `!live.mounted` and measured ground speed; `actors.tsx` hero gait uses `heroMove()` = min(stick speed, ground speed).
+- A9 lean from `live.yawRate` (B2).
 
 ## Tests passed
 
-- (none yet this run)
+- tsc --noEmit: clean (after B1–B6 WIP).
+- npm test: 249/252; the 3 failures are `scripts/grok-pwa-plugin.test.mjs` OG-card tests, failing identically on a clean checkout of a3b2caf (pre-existing, platform plugin, not game code).
+- qa-paddock-bridge: RESULT ok. qa-save-roundtrip: RESULT ok (11/11). cam-test: ran, exit 0 (shots only). walk-test: ran, exit 0.
+- qa-soak (6 cycles, isolated worktree server on :8081): listeners flat (173), 2 AudioContexts constant (sfx + music, by design), playing sources flat (~72), scene objects flat; GL geometry growth explained in A10.
+- qa-motion-probe (first run): open walk, idle, camera sight line pass; wall push drift 0 / steps 0; riding check could not mount (being debugged).
 
 ## Tests not possible
 

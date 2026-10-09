@@ -495,6 +495,19 @@ const _bowTip = new THREE.Vector3();
 const _bowDir = new THREE.Vector3();
 const _bowUp = new THREE.Vector3(0, 1, 0);
 
+const _handV = new THREE.Vector3();
+const _reinA = new THREE.Vector3();
+const _reinB = new THREE.Vector3();
+const _reinM = new THREE.Vector3();
+const _reinD = new THREE.Vector3();
+const _reinZ = new THREE.Vector3(0, 0, 1);
+
+/** Hero gait speed: the smaller of what the stick asks for and what the hero actually covered, so legs stop
+ *  cycling against a wall and the stride cadence tracks the ground under the feet instead of the intent. */
+function heroMove() {
+  return Math.min(Math.abs(live.speed), live.groundSpeed);
+}
+
 export function Humanoid({
   look,
   hero,
@@ -608,7 +621,7 @@ export function Humanoid({
     const walk =
       !act &&
       !riding &&
-      ((hero && (view ? viewA === "walk" || viewA === "run" || viewA === "sprint" : Math.abs(live.speed) > 0.4) && !live.rolling && live.grounded) ||
+      ((hero && (view ? viewA === "walk" || viewA === "run" || viewA === "sprint" : heroMove() > 0.4) && !live.rolling && live.grounded) ||
         Boolean(gait?.current) ||
         viewA === "walk" ||
         viewA === "run" ||
@@ -658,7 +671,7 @@ export function Humanoid({
     if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (!live.shieldUp || riding));
     if (flute.current) flute.current.visible = Boolean(hero && live.ocarina);
 
-    const mover = hero ? Math.abs(live.speed) : walk ? (kid ? 3.2 : 2.5) : 0;
+    const mover = hero ? heroMove() : walk ? (kid ? 3.2 : 2.5) : 0;
     const cadence = riding
       ? 10.8
       : scared
@@ -717,7 +730,9 @@ export function Humanoid({
       const rise = t < 0.34 ? 0 : Math.min(1, (t - 0.34) / 0.36);
       const settle = t < 0.7 ? 0 : (t - 0.7) / 0.3;
       const trot = Math.min(1, Math.max(0, (Math.abs(live.speed) - 0.4) / 2.4));
-      const bob = live.mounted ? Math.abs(Math.sin(live.horsePhase * 2)) * (0.01 + trot * 0.035) : 0;
+      // Sit with the saddle: ride the horse's own bob (gallop rise, trot bounce) and absorb a little of it in the knees.
+      const bob = live.mounted ? live.horseBob * 0.92 : 0;
+      const rideRock = live.mounted ? live.horseRock : 0;
       const rear = live.horseRear;
       const lean = live.mounted ? live.horseLean : 0;
       const settleBack = live.mounted ? live.horseSettle : 0;
@@ -741,7 +756,9 @@ export function Humanoid({
         torso.current.rotation.set(0.22 - settle * 0.1 - rear * 0.42 + trot * 0.06 - settleBack * 0.2, reach * 0.35, lean * 0.4);
       }
       if (head.current) head.current.rotation.set(settleBack * 0.12, 0, -lean * 0.5);
-      root.current.rotation.x = 0.12 * reach - settle * 0.16 - rear * 0.38 - settleBack * 0.06;
+      // Pitch with the horse's back (slopes, gallop rock), the torso counter-leaning half of it to stay balanced.
+      root.current.rotation.x = 0.12 * reach - settle * 0.16 - rear * 0.38 - settleBack * 0.06 + rideRock;
+      if (torso.current && live.mounted) torso.current.rotation.x += -rideRock * 0.5 - live.horseGallopW * 0.1;
       root.current.rotation.y = 0;
       root.current.rotation.z = lean * 0.7;
       // Seat on the saddle (top ~1.41): low enough that the pelvis meets the leather with no air gap. Hero scale 1.1.
@@ -1339,19 +1356,23 @@ export function Humanoid({
 
     if (hero && !live.grounded && !live.swim && !live.climbing && !live.rolling && !live.sliding && !act) {
       const up = live.airVy > 0.45 || live.jumpStretch > 0.35;
+      // Launch: the first beat off the ground is a full extension (toes pushing off) before the knees tuck,
+      // so take-off reads as a push rather than a pop into the tuck. Falling: legs reach for the ground.
+      const launch = live.jumpStretch > 0.72;
+      const reach = !up && live.airVy < -3 ? Math.min(1, (-live.airVy - 3) / 6) : 0;
       setArms(up ? -2.05 : -0.42, 0.1, up ? 0.22 : 0.48, up ? -2.05 : -0.42, -0.1, up ? -0.22 : -0.48);
       if (lFore.current) lFore.current.rotation.set(up ? -0.55 : -0.2, 0, 0.06);
       if (rFore.current) rFore.current.rotation.set(up ? -0.55 : -0.2, 0, -0.06);
       if (lLeg.current) {
         lLeg.current.position.set(-0.15, 0.52, 0);
-        lLeg.current.rotation.set(up ? -0.25 : 0.12, 0, 0.05);
+        lLeg.current.rotation.set(launch ? 0.1 : up ? -0.25 : 0.12 - reach * 0.18, 0, 0.05);
       }
       if (rLeg.current) {
         rLeg.current.position.set(0.15, 0.52, 0);
-        rLeg.current.rotation.set(up ? -0.05 : 0.48, 0, -0.05);
+        rLeg.current.rotation.set(launch ? 0.32 : up ? -0.05 : 0.48 - reach * 0.3, 0, -0.05);
       }
-      if (lShin.current) lShin.current.rotation.x = up ? 1.05 : 0.28;
-      if (rShin.current) rShin.current.rotation.x = up ? 0.82 : 0.48;
+      if (lShin.current) lShin.current.rotation.x = launch ? 0.12 : up ? 1.05 : 0.28 - reach * 0.12;
+      if (rShin.current) rShin.current.rotation.x = launch ? 0.3 : up ? 0.82 : 0.48 - reach * 0.22;
       if (torso.current) {
         torso.current.position.y = 0.58;
         torso.current.rotation.set(up ? -0.06 : 0.1, 0, 0);
@@ -1391,7 +1412,7 @@ export function Humanoid({
 
     if (lLeg.current) lLeg.current.position.set(-0.15, 0.52, walk ? ce * 0.04 : 0);
     if (rLeg.current) rLeg.current.position.set(0.15, 0.52, walk ? -ce * 0.04 : 0);
-    const gaitSpd = hero ? Math.abs(live.speed) : 0;
+    const gaitSpd = hero ? heroMove() : 0;
     const sprinting = walk && (viewA === "sprint" || (hero && gaitSpd > 9.2));
     const running = walk && (sprinting || viewA === "run" || (hero && gaitSpd > 5.4));
     const stride = walk ? (kid ? 0.42 : 0.58) * (sprinting ? 1.55 : running ? 1.28 : 1) : 0;
@@ -1405,6 +1426,31 @@ export function Humanoid({
     if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? -ce * stride : 0.05 + Math.max(0, -weight) * 0.08, 0, -0.035);
     if (lShin.current) lShin.current.rotation.x = hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.12 : 0.06 + land * 0.5;
     if (rShin.current) rShin.current.rotation.x = hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.12 : 0.06 + land * 0.5;
+    // Standing across a slope: sample the ground under each foot, drop the pelvis to the lower foot and bend the
+    // uphill knee so neither boot hovers or sinks. Only on bare terrain (the hero's y is the terrain there).
+    let pelvisDrop = 0;
+    if (hero && !walk && !hopping && !slam && live.grounded && !live.mounted && !live.swim && !live.climbing && !live.house && !live.dungeon) {
+      const hc = heightAt(live.x, live.z);
+      if (Math.abs(live.y - hc) < 0.06) {
+        const rx = Math.cos(live.yaw) * 0.165;
+        const rz = -Math.sin(live.yaw) * 0.165;
+        let dl = heightAt(live.x - rx, live.z - rz) - hc;
+        let dr = heightAt(live.x + rx, live.z + rz) - hc;
+        if (Math.abs(dl) > 0.3 || Math.abs(dr) > 0.3) dl = dr = 0;
+        pelvisDrop = Math.max(0, -Math.min(dl, dr));
+        const bend = (rise: number) => Math.acos(Math.max(0.2, 1 - rise / 1.1 / 0.52));
+        if (pelvisDrop + dl > 0.01 && lLeg.current && lShin.current) {
+          const a = bend(pelvisDrop + dl);
+          lLeg.current.rotation.x -= a;
+          lShin.current.rotation.x += a * 2;
+        }
+        if (pelvisDrop + dr > 0.01 && rLeg.current && rShin.current) {
+          const a = bend(pelvisDrop + dr);
+          rLeg.current.rotation.x -= a;
+          rShin.current.rotation.x += a * 2;
+        }
+      }
+    }
     const armAmp = walk ? (sprinting ? 0.95 : running ? 0.72 : kid ? 0.7 : 0.48) : 0;
     if (lFore.current) lFore.current.rotation.set(walk ? -0.22 - Math.max(0, ce) * 0.38 : -0.16, 0.04, 0.05);
     if (rFore.current) rFore.current.rotation.set(walk ? -0.22 - Math.max(0, -ce) * 0.38 : -0.16, -0.04, -0.05);
@@ -1472,7 +1518,7 @@ export function Humanoid({
     root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? (running ? -0.1 : -0.04) : Math.sin(phase.current * 0.5) * 0.015);
     root.current.rotation.y = 0;
     root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * 0.02;
-    root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) - Math.min(lAir, rAir) * 0.02 : 0) - land * 0.08;
+    root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) - Math.min(lAir, rAir) * 0.02 : 0) - land * 0.08 - pelvisDrop;
   });
 
   // Motion polish: the pose code above snaps joints straight to their targets. Ease every joint toward
@@ -1527,7 +1573,7 @@ export function Humanoid({
       j.shown.slerp(j.target, k);
       obj.quaternion.copy(j.shown);
       if (ref === head) {
-        const moving = hero ? Math.abs(live.speed) > 0.4 : Boolean(gait?.current);
+        const moving = hero ? heroMove() > 0.4 : Boolean(gait?.current);
         const busy = Boolean(act) || Boolean(talking) || (hero && (live.swinging || live.ocarina || Boolean(live.getItem) || live.bed));
         const t = clock.elapsedTime + lookSeed;
         const calm = moving || busy ? 0 : 1;
@@ -1535,7 +1581,9 @@ export function Humanoid({
         const glance = hero ? live.glance : 0;
         if (hero && live.glance > 0) live.glance = Math.max(0, live.glance - dt);
         const back = glance > 0 ? Math.sin((1 - glance / 0.9) * Math.PI) * 1.35 : 0;
-        const yaw = calm * (Math.sin(t * 0.37) * 0.2 + Math.sin(t * 0.91 + 1.3) * 0.08) - (torso.current ? torso.current.rotation.y * 0.7 : 0) + back;
+        // The head leads a turn a little (looks where the body is about to go).
+        const turnLead = hero && !live.mounted ? Math.max(-0.32, Math.min(0.32, live.yawRate * 0.07)) : 0;
+        const yaw = calm * (Math.sin(t * 0.37) * 0.2 + Math.sin(t * 0.91 + 1.3) * 0.08) - (torso.current ? torso.current.rotation.y * 0.7 : 0) + back + turnLead;
         const pitch = calm * Math.sin(t * 0.53 + 0.7) * 0.05;
         const roll = calm * Math.sin(t * 0.29 + 2.1) * 0.04;
         _lookE.set(pitch, yaw, roll);
@@ -1543,6 +1591,31 @@ export function Humanoid({
         obj.quaternion.multiply(_lookQ);
       }
       j.written.copy(obj.quaternion);
+    }
+    if (hero) {
+      // Publish the rider's hands (hero-group local) for the reins. Local to the hero group, so the horse can
+      // place them with this frame's position and yaw and they never trail a frame behind at a gallop.
+      let ok = false;
+      if (live.mounted && lHand.current && rFore.current) {
+        let top: THREE.Object3D | null = root.current;
+        while (top && !top.userData.heroRoot) top = top.parent;
+        if (top) {
+          lHand.current.updateWorldMatrix(true, false);
+          _handV.setFromMatrixPosition(lHand.current.matrixWorld);
+          top.worldToLocal(_handV);
+          live.reinHands[0] = _handV.x;
+          live.reinHands[1] = _handV.y;
+          live.reinHands[2] = _handV.z;
+          rFore.current.updateWorldMatrix(true, false);
+          _handV.set(-0.006, -0.262, 0.035).applyMatrix4(rFore.current.matrixWorld);
+          top.worldToLocal(_handV);
+          live.reinHands[3] = _handV.x;
+          live.reinHands[4] = _handV.y;
+          live.reinHands[5] = _handV.z;
+          ok = Number.isFinite(_handV.x) && Number.isFinite(live.reinHands[0]!);
+        }
+      }
+      live.reinOk = ok;
     }
   });
 
@@ -1689,7 +1762,7 @@ export function Humanoid({
                 <HeroBracer />
               </group>
             ) : null}
-            <group ref={lHand} position={[0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
+            <group ref={lHand} name={hero ? "heroHandL" : undefined} position={[0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
               <HandFingers skin={look.skin} />
             </group>
             {hero ? (
@@ -2411,7 +2484,9 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
   const beat = useRef(-1);
   const wasFast = useRef(false);
   // Smoothed gait so trot -> stop and walk -> gallop blend instead of snapping legs and bob.
-  const gaitS = useRef({ move: 0, amp: 0.32, gait: 6.5, knee: 0.7, yaw: null as number | null, lean: 0, spd: 0, settle: 0 });
+  const gaitS = useRef({ move: 0, amp: 0.32, gait: 6.5, knee: 0.7, yaw: null as number | null, lean: 0, spd: 0, settle: 0, pitch: 0, trot: 0, gallop: 0 });
+  const restReins = useRef<THREE.Group>(null);
+  const reinSegs = useRef<(THREE.Mesh | null)[]>([]);
   useFrame((_, dtRaw) => {
     if (!root.current) return;
     const dt = Math.min(dtRaw, 0.05);
@@ -2522,24 +2597,61 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     live.horseSettle = gs.settle;
     const mv = gs.move;
     const amp = gs.amp;
+    // Distinct gaits, blended by speed: a four-beat walk (LH, LF, RH, RF), a two-beat trot (diagonal pairs
+    // together) and a gallop (hinds then fores, close together, with a rocking back). Offsets are fractions of
+    // a stride; blending them keeps the legs continuous through each change of gait.
+    const smooth = (a: number, b: number, v: number) => {
+      const u = Math.min(1, Math.max(0, (v - a) / (b - a)));
+      return u * u * (3 - 2 * u);
+    };
+    const gallopT = live.mounted ? smooth(11, 14, spd) : 0;
+    const trotT = smooth(4.5, 7.5, spd) * (1 - gallopT);
+    gs.gallop += (gallopT - gs.gallop) * ease(3);
+    gs.trot += (trotT - gs.trot) * ease(3);
+    const wG = gs.gallop;
+    const wT = gs.trot;
+    const wW = Math.max(0, 1 - wG - wT);
+    live.horseGallopW = live.mounted ? wG : 0;
+    const TAU = Math.PI * 2;
+    //               walk  trot  gallop
+    const offLF = TAU * (0.25 * wW + 0.0 * wT + 0.45 * wG);
+    const offRF = TAU * (0.75 * wW + 0.5 * wT + 0.35 * wG);
+    const offLB = TAU * (0.0 * wW + 0.5 * wT + 0.1 * wG);
+    const offRB = TAU * (0.5 * wW + 0.0 * wT + 0.0 * wG);
     const step = (offset: number) => Math.sin(live.horsePhase + offset) * amp * mv + 0.05 * (1 - mv);
     const rear = Math.min(1, live.horseRear);
-    const bob = Math.abs(Math.sin(live.horsePhase * 2)) * 0.035 * mv;
+    // Walk: a small double nod; trot: a firm bounce on each diagonal; gallop: one long rise per stride.
+    const bob =
+      (Math.abs(Math.sin(live.horsePhase * 2)) * (0.02 * wW + 0.045 * wT) + (0.5 + 0.5 * Math.sin(live.horsePhase + 0.6)) * 0.06 * wG) * mv;
+    const rock = Math.sin(live.horsePhase + 2.2) * 0.07 * wG * mv;
+    // Body follows the ground fore and aft, so all four hooves meet the slope instead of the front pair sinking.
+    const fx0 = -Math.sin(live.horseYaw ?? 0);
+    const fz0 = -Math.cos(live.horseYaw ?? 0);
+    const hf = heightAt(hx + fx0 * 0.75, hz + fz0 * 0.75);
+    const hb = heightAt(hx - fx0 * 0.75, hz - fz0 * 0.75);
+    const pitchT = Math.abs(hf - hb) < 1.2 ? Math.max(-0.32, Math.min(0.32, Math.atan2(hf - hb, 1.5))) : 0;
+    gs.pitch += (pitchT - gs.pitch) * ease(8);
+    live.horseBob = live.mounted ? bob : 0;
+    live.horseRock = live.mounted ? rock + gs.pitch : 0;
     root.current.position.set(hx, hy + bob + rear * 0.18 - gs.settle * 0.05, hz);
-    root.current.rotation.set(-rear * 0.7 - gs.settle * 0.07, live.horseYaw, gs.lean);
+    root.current.rotation.set(-rear * 0.7 - gs.settle * 0.07 + gs.pitch + rock, live.horseYaw, gs.lean);
     const knee = (offset: number) => {
       if (rear > 0.15) return 0.35;
       return Math.max(0, Math.sin(live.horsePhase + offset)) * gs.knee * mv + 0.12 * (1 - mv);
     };
-    if (lF.current) lF.current.rotation.x = rear > 0.15 ? -1.15 : step(0);
-    if (rF.current) rF.current.rotation.x = rear > 0.15 ? -1.05 : step(Math.PI);
-    if (lB.current) lB.current.rotation.x = step(Math.PI * 1.5);
-    if (rB.current) rB.current.rotation.x = step(Math.PI * 0.5);
-    if (lFk.current) lFk.current.rotation.x = knee(0);
-    if (rFk.current) rFk.current.rotation.x = knee(Math.PI);
-    if (lBk.current) lBk.current.rotation.x = knee(Math.PI * 1.5);
-    if (rBk.current) rBk.current.rotation.x = knee(Math.PI * 0.5);
-    if (tail.current) tail.current.rotation.x = 0.35 + Math.sin(live.horsePhase * 0.8) * (0.06 + 0.14 * mv);
+    if (lF.current) lF.current.rotation.x = rear > 0.15 ? -1.15 : step(offLF);
+    if (rF.current) rF.current.rotation.x = rear > 0.15 ? -1.05 : step(offRF);
+    if (lB.current) lB.current.rotation.x = step(offLB);
+    if (rB.current) rB.current.rotation.x = step(offRB);
+    if (lFk.current) lFk.current.rotation.x = knee(offLF);
+    if (rFk.current) rFk.current.rotation.x = knee(offRF);
+    if (lBk.current) lBk.current.rotation.x = knee(offLB);
+    if (rBk.current) rBk.current.rotation.x = knee(offRB);
+    // Tail: a lazy swish at rest, carried a little higher and streaming at speed (restrained).
+    if (tail.current) {
+      tail.current.rotation.x = 0.35 + wG * 0.25 + Math.sin(live.horsePhase * 0.8) * (0.06 + 0.1 * mv);
+      tail.current.rotation.y = Math.sin(live.playT * 0.9) * 0.08 * (1 - mv) + Math.sin(live.horsePhase * 0.5) * 0.05 * mv;
+    }
     if (neck.current) {
       const gx = live.x - hx;
       const gz = live.z - hz;
@@ -2551,8 +2663,48 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       neck.current.rotation.y = Math.max(-0.6, Math.min(0.6, wrapped)) * 0.7;
       neck.current.rotation.x = rear * -0.55 - gs.settle * 0.2 + Math.sin(live.horsePhase * 0.5) * 0.08 * mv + Math.sin(live.playT * 1.2) * 0.03 * (1 - mv);
     }
+    // Reins: from the bit rings to the rider's actual hands while mounted (two sagging segments a side);
+    // otherwise the resting pair loops back to the saddle.
+    const live2 = live.mounted && live.reinOk && neck.current;
+    if (restReins.current) restReins.current.visible = !live2;
+    for (const m of reinSegs.current) if (m) m.visible = Boolean(live2);
+    if (live2 && neck.current) {
+      const r = root.current;
+      r.updateWorldMatrix(true, false);
+      neck.current.updateMatrix();
+      const cy = Math.cos(live.yaw);
+      const sy = Math.sin(live.yaw);
+      for (let side = 0; side < 2; side++) {
+        const o = side * 3;
+        const lx = live.reinHands[o]!;
+        const ly = live.reinHands[o + 1]!;
+        const lz = live.reinHands[o + 2]!;
+        _reinB.set(live.x + lx * cy + lz * sy, live.y + ly, live.z - lx * sy + lz * cy);
+        r.worldToLocal(_reinB);
+        _reinA.set(side === 0 ? -0.12 : 0.12, 0.42, -0.9).applyMatrix4(neck.current.matrix);
+        const len = _reinA.distanceTo(_reinB);
+        _reinM.addVectors(_reinA, _reinB).multiplyScalar(0.5);
+        _reinM.y -= Math.min(0.12, len * 0.07);
+        for (let k = 0; k < 2; k++) {
+          const seg = reinSegs.current[side * 2 + k];
+          if (!seg) continue;
+          const p0 = k === 0 ? _reinA : _reinM;
+          const p1 = k === 0 ? _reinM : _reinB;
+          _reinD.subVectors(p1, p0);
+          const l = _reinD.length();
+          if (!(l > 0.001) || !Number.isFinite(l)) {
+            seg.visible = false;
+            continue;
+          }
+          seg.position.addVectors(p0, p1).multiplyScalar(0.5);
+          seg.quaternion.setFromUnitVectors(_reinZ, _reinD.multiplyScalar(1 / l));
+          seg.scale.set(1, 1, l);
+        }
+      }
+    }
     if (moving) {
-      const mark = Math.floor(live.horsePhase / (Math.PI / 2));
+      // Hoofbeats per stride follow the gait: four for walk and gallop, two for the trot's diagonal pairs.
+      const mark = Math.floor(live.horsePhase / (gs.trot > 0.5 ? Math.PI : Math.PI / 2));
       if (mark !== beat.current) {
         beat.current = mark;
         const wet = standingInWater(hx, hz);
@@ -2724,13 +2876,28 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
           <boxGeometry args={[0.2, 0.03, 0.04]} />
           {lamb("#c9a24a")}
         </mesh>
-        {[-1, 1].map((sd) => (
-          <mesh key={`rein${sd}`} position={[sd * 0.09, 0.26, -0.55]} rotation={[0.9, 0, sd * 0.15]}>
-            <boxGeometry args={[0.015, 0.02, 0.7]} />
-            {lamb(leather)}
-          </mesh>
-        ))}
+        <group ref={restReins}>
+          {[-1, 1].map((sd) => (
+            <mesh key={`rein${sd}`} position={[sd * 0.09, 0.26, -0.55]} rotation={[0.9, 0, sd * 0.15]}>
+              <boxGeometry args={[0.015, 0.02, 0.7]} />
+              {lamb(leather)}
+            </mesh>
+          ))}
+        </group>
       </group>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh
+          key={`liveRein${i}`}
+          name={`liveRein${i}`}
+          visible={false}
+          ref={(m) => {
+            reinSegs.current[i] = m;
+          }}
+        >
+          <boxGeometry args={[0.016, 0.014, 1]} />
+          {lamb(leather)}
+        </mesh>
+      ))}
       <group ref={tail} position={[0, 1.18, 0.8]}>
         {/* Full, flowing tail: a short dock then a long tapering switch. */}
         <mesh position={[0, -0.06, 0.08]} rotation={[0.9, 0, 0]} castShadow>

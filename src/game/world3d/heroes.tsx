@@ -338,6 +338,7 @@ export function HeroSling({ scale = 1 }: { scale?: number }) {
   const bandL = useRef<THREE.Mesh>(null);
   const bandR = useRef<THREE.Mesh>(null);
   const up = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const dir = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
     const pull = live.slingPull;
     const pz = 0.05 + pull * 0.42;
@@ -349,7 +350,7 @@ export function HeroSling({ scale = 1 }: { scale?: number }) {
       const my = (fy + py) * 0.5;
       const mz = (fz + pz) * 0.5;
       mesh.position.set(mx, my, mz);
-      const dir = new THREE.Vector3(0 - fx, py - fy, pz - fz);
+      dir.set(0 - fx, py - fy, pz - fz);
       const len = dir.length() || 0.01;
       mesh.scale.set(1, len / 0.22, 1);
       mesh.quaternion.setFromUnitVectors(up, dir.multiplyScalar(1 / len));

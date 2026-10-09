@@ -8,6 +8,20 @@ export const live = {
   camYaw: 0,
   speed: 0,
   vx: 0,
+  /** Measured planar speed (what the hero actually covered last frame, smoothed). live.speed is the intent and
+   *  stays high while pushing into a wall; gait cadence and footsteps follow this one instead. */
+  groundSpeed: 0,
+  /** Smoothed turn rate of live.yaw (rad/s), for turn lean and the head leading into a turn. */
+  yawRate: 0,
+  /** Rider's hands in the hero group's local frame (lx,ly,lz, rx,ry,rz), written while mounted, so the horse can
+   *  run the reins from the bit to where the hands really are. reinOk is false when there is no fresh sample. */
+  reinHands: [0, 0, 0, 0, 0, 0] as number[],
+  reinOk: false,
+  /** 0..1 how much of the horse's gait is a gallop (the rider rocks with it). */
+  horseGallopW: 0,
+  /** The horse body's gait bob (m) and fore-aft rock (rad) this frame, so the rider sits with the saddle. */
+  horseBob: 0,
+  horseRock: 0,
   engaged: false,
   rolling: false,
   rollBack: false,

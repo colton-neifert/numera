@@ -1155,12 +1155,17 @@ function Player({
   const vy = useRef(0);
   const lastGood = useRef({ x: 2, y: 4, z: -130 });
   const badPosWarned = useRef(false);
+  const motionPrev = useRef({ x: NaN, z: NaN, yaw: 0, dt: 0 });
   const orbit = useRef(0);
   const camPitch = useRef(0);
   const camDist = useRef(5.8);
   const camDesired = useRef(new THREE.Vector3());
   const gateCam = useRef(0);
   const bazCam = useRef(0);
+  /** Smoothed camera lift over terrain between the hero and the camera (rises fast, settles slowly). */
+  const camLift = useRef(0);
+  /** Smoothed look-at height, so a curb or stair step doesn't jerk the view. NaN = snap next frame. */
+  const camLookY = useRef(NaN);
   const shake = useRef(0);
   const talkLatch = useRef(false);
   const bombLatch = useRef(false);
@@ -1317,6 +1322,25 @@ function Player({
     const dt = live.hitStop > 0 ? raw * 0.12 : raw;
     live.paused = paused || live.doorMath || Boolean(live.chestOpen);
     live.playT += dt;
+    {
+      // Measure what actually happened last frame (after collision), not what the stick asked for.
+      const mp = motionPrev.current;
+      if (mp.dt > 0 && Number.isFinite(mp.x) && Number.isFinite(live.x)) {
+        const moved = Math.hypot(live.x - mp.x, live.z - mp.z) / mp.dt;
+        let dy = live.yaw - mp.yaw;
+        dy -= Math.round(dy / (Math.PI * 2)) * Math.PI * 2;
+        const teleport = moved > 60;
+        const k = 1 - Math.exp(-mp.dt * 14);
+        live.groundSpeed += ((teleport ? 0 : moved) - live.groundSpeed) * k;
+        live.yawRate += ((teleport || live.spinning || live.rolling ? 0 : Math.max(-9, Math.min(9, dy / mp.dt))) - live.yawRate) * (1 - Math.exp(-mp.dt * 10));
+        if (!Number.isFinite(live.groundSpeed)) live.groundSpeed = 0;
+        if (!Number.isFinite(live.yawRate)) live.yawRate = 0;
+      }
+      mp.x = live.x;
+      mp.z = live.z;
+      mp.yaw = live.yaw;
+      mp.dt = dt;
+    }
     // Last line of defence: a non-finite position poisons the camera (lookAt throws every frame) and the audio
     // graph (setTargetAtTime rejects NaN). Snap back to the last good spot instead of spinning on errors.
     if (Number.isFinite(live.x) && Number.isFinite(live.y) && Number.isFinite(live.z)) {
@@ -2655,8 +2679,10 @@ function Player({
       }
     }
 
-    if (!freeze && live.grounded && !live.climbing && !live.zipping && Math.abs(live.speed) > 0.7) {
-      const spd = Math.abs(live.speed);
+    // Steps follow the distance actually covered: pushing into a wall no longer plays footsteps on the spot,
+    // and riding leaves the hoofbeats to the horse instead of layering boot steps under them.
+    if (!freeze && live.grounded && !live.climbing && !live.zipping && !live.mounted && live.groundSpeed > 0.7 && Math.abs(live.speed) > 0.7) {
+      const spd = Math.min(Math.abs(live.speed), live.groundSpeed);
       const rate = 3.4 + Math.min(7.2, spd * 0.58);
       stepAcc.current += dt;
       if (stepAcc.current > Math.PI / rate) {
@@ -2762,7 +2788,10 @@ function Player({
     const mood = worldId === "meadow" && !live.house ? hiddenMood(live.x, live.z) : "";
     const wide = mood === "hush" || mood === "forgot" || mood === "veil";
     const inCave = mood === "cave";
-    camDist.current += ((live.mounted ? 9.2 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 7.6 : inCave ? 4.4 : wide ? 11 : lockOn ? 8.4 : 8.6) - camDist.current) * (1 - Math.exp(-dt * 4.6));
+    // Out in the open fields (not the village, a cave or a lock-on) the frame widens a touch at speed.
+    const openField = worldId === "meadow" && live.area === "field" && !live.house && !live.dungeon && !inCave && !wide && !lockOn && !live.mounted;
+    const openWide = openField ? 0.35 + Math.min(1, live.groundSpeed / 14) * 0.75 : 0;
+    camDist.current += ((live.mounted ? 9.2 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 7.6 : inCave ? 4.4 : wide ? 11 : lockOn ? 8.4 : 8.6 + openWide) - camDist.current) * (1 - Math.exp(-dt * 4.6));
     const height = live.mounted ? 3.35 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 2.15 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.45 : 2.72;
     const dist = live.zipping ? camDist.current : live.house === "yours" ? camDist.current : live.house ? 4.2 : camDist.current;
     const lead = live.house || live.dungeon ? 0 : Math.min(2.2, Math.abs(live.speed) * 0.075);
@@ -2831,6 +2860,26 @@ function Player({
         desired.z += (desired.z - live.z) * 0.12 * bw;
       }
     }
+    // Not underground (grottoes, hidden caves): the terrain above would read as an obstacle and lift the camera into rock.
+    if (!live.house && !live.dungeon && !inCave && live.y > heightAt(live.x, live.z) - 0.5) {
+      // Terrain between hero and camera: walk the sight line and lift the camera just enough to see over the
+      // highest bump (a hill behind the hero, a bank). Smoothed: rises quickly, settles back slowly, never snaps.
+      const ex = live.x;
+      const ey = live.y + 1.3;
+      const ez = live.z;
+      let need = 0;
+      for (let i = 1; i <= 6; i++) {
+        const t = i / 6;
+        const px = ex + (desired.x - ex) * t;
+        const pz = ez + (desired.z - ez) * t;
+        const py = ey + (desired.y - ey) * t;
+        const g = heightAt(px, pz) + 0.55;
+        if (g > py) need = Math.max(need, (g - py) / t);
+      }
+      need = Math.min(3.2, need);
+      camLift.current += (need - camLift.current) * (1 - Math.exp(-dt * (need > camLift.current ? 9 : 1.6)));
+      desired.y += camLift.current;
+    } else camLift.current = 0;
     if (shake.current > 0.02) {
       desired.x += (Math.random() - 0.5) * shake.current * 0.35;
       desired.y += (Math.random() - 0.5) * shake.current * 0.22;
@@ -2857,7 +2906,14 @@ function Player({
     } else if (lockOn && live.lock) {
       camera.lookAt((live.x + live.lock.x) * 0.5, live.y + 1.12, (live.z + live.lock.z) * 0.5);
     } else {
-      camera.lookAt(live.x, live.y + 1.32 - camPitch.current * 2.4, live.z);
+      const lookT = live.y + 1.32 - camPitch.current * 2.4;
+      if (!Number.isFinite(camLookY.current) || Math.abs(lookT - camLookY.current) > 2.5) camLookY.current = lookT;
+      else {
+        // Soft for small steps (stairs, curbs), firm for real motion (a fall), so the hero never leaves frame.
+        const gap = Math.abs(lookT - camLookY.current);
+        camLookY.current += (lookT - camLookY.current) * (1 - Math.exp(-dt * (11 + Math.max(0, gap - 0.3) * 24)));
+      }
+      camera.lookAt(live.x, camLookY.current, live.z);
     }
     }
 
@@ -2865,7 +2921,10 @@ function Player({
       // Wading in Blue Lake: the mesh sinks below the water (the opaque floor hides the shins), feet stay on heightAt.
       group.current.position.set(live.x, live.y - (worldId === "lake" ? live.wade * 0.4 : 0), live.z);
       group.current.rotation.y = live.yaw;
-      const wantLean = live.grounded && !live.rolling && !live.climbing && !live.swim ? -steer * Math.min(1, Math.abs(live.speed) / 7) * 0.16 : 0;
+      // Lean into the turn actually being made (yaw rate x ground speed). The old lean read the stick's X, which
+      // with camera-relative movement is "move right", so walking a straight line sideways across the screen leaned.
+      const leanGo = live.grounded && !live.rolling && !live.climbing && !live.swim && !live.mounted;
+      const wantLean = leanGo ? Math.max(-0.16, Math.min(0.16, live.yawRate * Math.min(1, live.groundSpeed / 7) * 0.045)) : 0;
       lean.current += (wantLean - lean.current) * (1 - Math.exp(-dt * 7));
       group.current.rotation.z = lean.current;
       // Squash and stretch keep volume (wider when squashed) and ease in, so take-off and landing never pop a frame.
@@ -2889,7 +2948,7 @@ function Player({
   });
 
   return (
-    <group ref={group}>
+    <group ref={group} userData={{ heroRoot: true }}>
       <N64Hero />
     </group>
   );
