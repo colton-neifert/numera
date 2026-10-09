@@ -606,6 +606,8 @@ export function Humanoid({
       blade.current.visible = Boolean(hero) && !riding && !tumbling && !live.ocarina && !live.getItem && hold === "sword";
       const mode = live.blade === "fire" ? "fire" : live.blade === "ice" ? "ice" : live.blade === "knife" ? "knife" : "steel";
       for (const child of blade.current.children) child.visible = child.name === mode;
+      // Default grip (blade up and forward from the fist); the spin attack swings it out along the arm.
+      blade.current.rotation.set(1.15, 0.05, 0.08);
     }
     if (axe.current) axe.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "axe";
     if (bow.current) bow.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "bow";
@@ -1016,6 +1018,9 @@ export function Humanoid({
       if (rArm.current) rArm.current.rotation.set(-0.2 - settle * 0.3, 0, 1.35 - settle * 0.9);
       if (lArm.current) lArm.current.rotation.set(0.4, 0, -0.6 + settle * 0.3);
       if (rFore.current) rFore.current.rotation.set(-0.08, 0, 0);
+      // Blade continues the arm's line out to the side (edge leading), so the spin sweeps a wide flat ring;
+      // it tips back to the forward grip as the spin settles.
+      if (blade.current) blade.current.rotation.set(0.18 + settle * 0.97, 0.05, 0.08 - (1 - settle) * 0.1);
       if (lLeg.current) {
         lLeg.current.position.set(-0.18, 0.52, 0);
         lLeg.current.rotation.set(0.22, 0, 0.2 - settle * 0.08);
