@@ -583,9 +583,14 @@ export const sfx = {
     tone(82, 0.16, "triangle", 0.035);
   },
   gate: () => {
+    count("gate");
     rumble(80, 0.6, 0.4);
     noise(0.14, 0.04, 220);
     tone(96, 0.14, "triangle", 0.03);
+    // Chain/winch rattle behind the thud.
+    onBus((a, out, t) => {
+      for (let i = 0; i < 7; i++) V.burst(a, out, t + 0.05 + i * 0.06, 0.03, 0.012, "bandpass", 3000 + Math.random() * 1500, 3);
+    });
   },
   bladeGround: () => {
     rumble(120, 0.8, 0.55);
@@ -1013,8 +1018,25 @@ export const sfx = {
     rumble(40, 0.4, 0.25);
     noise(0.06, 0.016, 500);
   },
-  plate: () => sting("yes"),
-  switch: () => sting("yes"),
+  /** Stone plate sinking: a low grind and thunk, then the confirm sting. */
+  plate: () => {
+    count("plate");
+    onBus((a, out, t) => {
+      V.burst(a, out, t, 0.18, 0.03, "lowpass", 260, 0.6);
+      V.thump(a, out, t + 0.12, 140, 60, 0.12, 0.035);
+    });
+    window.setTimeout(() => sting("yes"), 160);
+  },
+  /** Lever/switch: a mechanical click-clack, then the confirm sting. */
+  switch: () => {
+    count("switch");
+    onBus((a, out, t) => {
+      V.burst(a, out, t, 0.03, 0.035, "bandpass", 2600, 2);
+      V.burst(a, out, t + 0.07, 0.04, 0.03, "bandpass", 1500, 2);
+      V.thump(a, out, t + 0.07, 220, 120, 0.06, 0.02, "triangle");
+    });
+    window.setTimeout(() => sting("yes"), 140);
+  },
   key: () => sting("key"),
   chest: () => numeriaChest("common"),
   chestRare: () => numeriaChest("rare"),

@@ -586,6 +586,7 @@ export function OverworldScreen() {
           indoor,
           combat: combatN,
           world: worldId ?? undefined,
+          village: live.area === "village" ? 1 : 0,
         });
         lastMusic.current = bed;
       }

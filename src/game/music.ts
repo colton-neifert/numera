@@ -178,6 +178,77 @@ function ensureWater(audio: AudioContext) {
   waterGain = loop(520, 0.4);
   fallGain = loop(280, 0.2);
 }
+/** Persistent ambient layers on the ambient bus: built once, only their gains move (no per-tick nodes). */
+type AmbLayers = { wind: GainNode; windF: BiquadFilterNode; insects: GainNode; village: GainNode; fire: GainNode; drone: GainNode; droneF: BiquadFilterNode; droneO: OscillatorNode };
+let amb: AmbLayers | null = null;
+function ensureAmbLayers(audio: AudioContext) {
+  if (amb || !ambBus) return;
+  const loop = (type: BiquadFilterType, freq: number, q: number) => {
+    const src = audio.createBufferSource();
+    src.buffer = noiseBuf(audio);
+    src.loop = true;
+    src.loopStart = Math.random() * 0.4;
+    const f = audio.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = audio.createGain();
+    g.gain.value = 0;
+    src.connect(f);
+    f.connect(g);
+    g.connect(ambBus!);
+    src.start();
+    return { g, f };
+  };
+  const w = loop("bandpass", 480, 0.6);
+  // Gusts: a slow LFO sweeps the wind band.
+  const lfo = audio.createOscillator();
+  const lg = audio.createGain();
+  lfo.frequency.value = 0.07;
+  lg.gain.value = 220;
+  lfo.connect(lg);
+  lg.connect(w.f.frequency);
+  lfo.start();
+  // Insects: a narrow high band, chirp-gated by a fast tremolo.
+  const ins = loop("bandpass", 4700, 9);
+  const trem = audio.createOscillator();
+  const tg = audio.createGain();
+  trem.frequency.value = 17;
+  tg.gain.value = 0.5;
+  const insOut = audio.createGain();
+  insOut.gain.value = 0.5;
+  ins.g.disconnect();
+  ins.g.connect(insOut);
+  trem.connect(tg);
+  tg.connect(insOut.gain);
+  insOut.connect(ambBus);
+  trem.start();
+  const vil = loop("bandpass", 320, 0.9);
+  const fir = loop("lowpass", 900, 0.4);
+  const dr = loop("bandpass", 250, 3);
+  const droneO = audio.createOscillator();
+  droneO.type = "sine";
+  droneO.frequency.value = 55;
+  droneO.connect(dr.g);
+  droneO.start();
+  amb = { wind: w.g, windF: w.f, insects: ins.g, village: vil.g, fire: fir.g, drone: dr.g, droneF: dr.f, droneO };
+}
+/** Ambient layer targets for a scene (pure, so the probe can reason about them). */
+export function ambTargets(s: { world?: string; indoor?: boolean; night: number; fire: number; village: number; dungeon: boolean; snow: boolean }) {
+  const out = !s.indoor && !s.dungeon;
+  const day = 1 - Math.min(1, Math.max(0, s.night));
+  const w = s.world ?? "";
+  const kind = !s.dungeon ? "" : ["lake", "marsh", "fen"].includes(w) ? "water" : ["crater", "waste"].includes(w) ? "fire" : "dark";
+  return {
+    wind: out ? (s.snow ? 0.02 : 0.009 * (0.5 + day * 0.5)) : 0,
+    insects: out && !s.snow ? 0.012 * (1 - day) : 0,
+    village: out ? 0.007 * Math.min(1, s.village) * (0.4 + day * 0.6) : 0,
+    fire: 0.012 * Math.min(1, s.fire > 0.5 ? s.fire : 0),
+    drone: kind ? (kind === "fire" ? 0.016 : kind === "water" ? 0.012 : 0.01) : 0,
+    droneHz: kind === "fire" ? 40 : kind === "water" ? 62 : 49,
+    droneBand: kind === "fire" ? 160 : kind === "water" ? 700 : 260,
+  };
+}
 let fireAmt = 0;
 let nightAmt = 0;
 let battleAmt = 0;
@@ -196,6 +267,8 @@ export type MusicScene = {
   combat?: number;
   /** 0–1, only when a waterfall is actually nearby. */
   fall?: number;
+  /** 0..1 nearness to the village (ambient murmur). */
+  village?: number;
   /** World id, so dungeon beds pick their temple theme (water / fire / dark). */
   world?: string;
   /** Switch beds immediately (world change) instead of waiting out the boundary dwell. */
@@ -910,6 +983,18 @@ export function setScene(s: MusicScene) {
     const now = audio.currentTime;
     if (waterGain) waterGain.gain.setTargetAtTime(waterAmt * 0.045, now, 0.25);
     if (fallGain) fallGain.gain.setTargetAtTime(Math.max(0, fin(s.fall)) * 0.09, now, 0.3);
+    ensureAmbLayers(audio);
+    if (amb) {
+      const w = s.world ?? curWorld ?? "";
+      const tg = ambTargets({ world: w, indoor: s.indoor, night: nightAmt, fire: fireAmt, village: fin(s.village), dungeon: s.bed === "dungeon" || (w !== "" && w !== "meadow" && w !== "keep" && w !== "arena"), snow: s.bed === "snow" });
+      amb.wind.gain.setTargetAtTime(tg.wind, now, 0.8);
+      amb.insects.gain.setTargetAtTime(tg.insects, now, 1.2);
+      amb.village.gain.setTargetAtTime(tg.village, now, 0.8);
+      amb.fire.gain.setTargetAtTime(tg.fire, now, 0.4);
+      amb.drone.gain.setTargetAtTime(tg.drone, now, 1.2);
+      amb.droneO.frequency.setTargetAtTime(tg.droneHz, now, 0.5);
+      amb.droneF.frequency.setTargetAtTime(tg.droneBand, now, 0.5);
+    }
   }
   let want = s.bed;
   // Hysteresis on the derived beds: dusk and the cook fire hover around their thresholds.
@@ -1149,6 +1234,6 @@ export const BEDS: Bed[] = [
 
 /** Probe/debug view of the score player (bed, theme, tracks alive, sources scheduled). */
 export function musicDebug() {
-  return { mix: { music: Math.sqrt(musicMix), sfx: Math.sqrt(sfxMix), talk: Math.sqrt(talkMix), amb: Math.sqrt(ambMix) }, bed, theme: player?.current ?? null, tracks: player?.trackCount ?? 0, sources: player?.sources ?? 0, ctx: ctx?.state ?? "none" };
+  return { amb: amb ? { wind: amb.wind.gain.value, insects: amb.insects.gain.value, village: amb.village.gain.value, fire: amb.fire.gain.value, drone: amb.drone.gain.value, fall: fallGain?.gain.value ?? 0, water: waterGain?.gain.value ?? 0 } : null, mix: { music: Math.sqrt(musicMix), sfx: Math.sqrt(sfxMix), talk: Math.sqrt(talkMix), amb: Math.sqrt(ambMix) }, bed, theme: player?.current ?? null, tracks: player?.trackCount ?? 0, sources: player?.sources ?? 0, ctx: ctx?.state ?? "none" };
 }
 if (typeof window !== "undefined" && import.meta.env?.DEV) (window as unknown as { __music: unknown }).__music = { debug: musicDebug, unlock: unlockMusic };
