@@ -36,6 +36,9 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
   - H UI polish and iPad touch controls.
 
 - qa-soak: `SETTLE=<secs>` idles on the last world and re-samples (separates R3F deferred dispose from leaks); AudioContext lead threshold now >2 (sfx + music are by design).
+- B10 camera collision: the hero->camera line is marched (7 samples, xz) through `collideWorld` (the hero's own solids: houses, walls, dungeon walls, props); the camera is pulled in front of the first hit (min 30% distance) and lifted a touch. Pull-in eases fast (k=12/s), release slow (2.2/s): no snap, no pumping. Skipped in house interiors and zip lines (fixed cams).
+- B11 pose blends: a per-hero post pass (`blendPose`) watches the locomotion state (ride / zip / swim / climb / ground) and for 0.26 s after a change eases every joint (root, torso, head, arms, forearms, legs, shins; root/torso height) from last frame's on-screen pose, so dismount, water entry/exit and grabbing/leaving a ladder no longer pop.
+- `useDisposable` helper (`world3d/useDisposable.ts`): useMemo + dispose on rebuild/unmount (arrays/plain objects of geometries/textures too).
 
 ## Bugs found
 
@@ -61,6 +64,8 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A20 A warp (door, world change, test warp) in the first 0.32 s after a dismount was undone: the B9 step kept lerping the hero back toward the horse (regression sweep `bridge-day` ended at the paddock, 16.75,-62.2). Root cause: the step only cancelled on `warpTo`/`roomWarp`, which the warp itself had already consumed that frame.
 - Probe leads checked and judged fine: the grey cap on the pale pillar at (55,360) (stacked, touching); keep towers/stalls/awnings and stair flights (legit height), spiral carvings on rock faces, flower heads on stems (instanced heads float on purpose), butterflies/birds (moving), sun-shrine blocks inside the shrine footprint (puzzle courtyard).
 
+- A21 GPU geometries/textures built in `useMemo` and handed over as `geometry={geo}` / `map={tex}` were never freed on unmount: R3F only disposes what it created declaratively (and `Material.dispose()` does not free its maps), so every world/dungeon remount left buffers behind (32 geometry sites + PathRibbon, 2 townLife canvas-texture sites). Isolated soak (:8095 worktree, 4 cycles) before the fix: geometries still draining at 4581 after 120 s idle (R3F idle-priority dispose); after: drained to and held at 4559 from 60 s to 180 s idle (boot 3133). Most of the in-cycle "growth" was deferred disposal (A10), not a leak.
+
 ## Bugs fixed
 
 - A1 `moat.tsx` BankBits: each bit takes `fieldHeight` at its own spot.
@@ -77,6 +82,7 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A17 post centred at 0.66 (planted), bell head at 1.5. A18 a sparrow (body, head, beak, tail, wings that flap when it takes off) on a 1.15 m fence post; same fly-off trigger.
 - A20 the dismount step remembers where it last put the hero and stands down if anything else moved her (>1 m) since.
 - A13 `music.ts setScene`: a new bed must be asked for steadily for 1.6 s (2.6 s when leaving a fight) before the music changes; battle/boss and world changes (`now: true`) switch at once; hysteresis on the night (0.55/0.45) and cook (0.72/0.6) thresholds. New unit test `scripts/music-dwell.test.mjs` (fails on the old code, passes now).
+- A21 `useDisposable` at every useMemo geometry/texture site.
 
 ## Tests passed
 
