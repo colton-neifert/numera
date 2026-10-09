@@ -14,7 +14,6 @@ import { revealItem } from "../items";
 import { HP_PER_HEART } from "../components/Hud";
 import { puffAt, splashAt } from "./fx";
 import {
-  GirlHair,
   HeroHair as StoryHair,
   HandFingers,
   HeroBelt,
@@ -105,6 +104,8 @@ export type HumanLook = {
   shirt?: string;
   apron?: string;
   hairStyle?: string;
+  /** The girl hero: girl face, scarf and satchel, her own long hairstyle, but tunic and trousers (not a dress). */
+  heroGirl?: boolean;
   kit?: "apron" | "overalls" | "vest" | "robe" | "cloak" | "guard" | "pinafore" | "dress" | "scholar";
   prop?: "lamb" | "flowers" | "pitchfork" | "flute" | "bread" | "net" | "scroll" | "veggies" | "herbs" | "cloth" | "spear" | "book" | "can" | "hammer" | "stick" | "basket";
   kerchief?: string;
@@ -547,8 +548,8 @@ export function Humanoid({
 
   const hatOn = Boolean(look.cap && look.cap !== "none");
   void hatOn;
-  const girl = Boolean(look.longHair);
-  const dress = girl || look.kit === "dress" || look.kit === "pinafore";
+  const girl = Boolean(look.longHair) || Boolean(hero && look.heroGirl);
+  const dress = Boolean(look.longHair) || look.kit === "dress" || look.kit === "pinafore";
   const build = look.build ?? (look.elder ? "slim" : undefined);
   const bodyScale = kid
     ? 0.78
@@ -1556,7 +1557,7 @@ export function Humanoid({
           {hero ? (
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
-              {girl ? <GirlHair color={look.hair} hero /> : <StoryHair hero color={look.hair} style={look.hairStyle === "long" || look.hairStyle === "braid" || look.hairStyle === "pony" ? "messy" : look.hairStyle || "wavy"} />}
+              <StoryHair hero color={look.hair} style={look.hairStyle || (girl ? "braid" : "wavy")} />
             </>
           ) : (
             <>
@@ -1875,6 +1876,7 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
         boots: pick?.boots ?? base.boots,
         pants: pick?.pants ?? base.pants,
         longHair: false,
+        heroGirl: gender === "girl",
         eyes: pick?.eyes ?? base.eyes,
         eyeShape: pick?.eyeShape ?? base.eyeShape,
         lashes: pick?.lashes ?? base.lashes,

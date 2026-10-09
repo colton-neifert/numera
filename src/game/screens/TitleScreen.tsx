@@ -11,7 +11,7 @@ import { ForgeCinema } from "../intro/ForgeCinema";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { eraseSlot, enterSavedPlace, loadSlot, patchSlotHero, readSlots, startNew, type FileSlot } from "../saves";
 import { useGame } from "../store";
-import { BOY_LOOK, BROWS, EYE_SHAPES, HAIR_STYLES, LASHES, LOOK_OPTS, MOUTHS, NOSES } from "../looks";
+import { BOY_LOOK, GIRL_LOOK, BROWS, EYE_SHAPES, HAIR_STYLES, LASHES, LOOK_OPTS, MOUTHS, NOSES } from "../looks";
 import { LookCanvas } from "./LookCanvas";
 import type { GradeBand } from "../types";
 
@@ -59,7 +59,7 @@ function LookPickers() {
         <p className="text-[11px] tracking-[0.16em] text-white/45 uppercase">Hair style</p>
         <div className="mt-1.5 flex flex-wrap gap-2">
           {HAIR_STYLES.map((opt) => {
-            const on = (heroLook?.hairStyle ?? "fluffy") === opt.id;
+            const on = (heroLook?.hairStyle ?? (useGame.getState().heroGender === "girl" ? GIRL_LOOK : BOY_LOOK).hairStyle) === opt.id;
             return (
               <button
                 key={opt.id}

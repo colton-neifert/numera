@@ -59,7 +59,7 @@ export const GIRL_LOOK: HeroLookPick = {
   pants: "#efe6d4",
   boots: "#6a4228",
   cap: "",
-  hairStyle: "long",
+  hairStyle: "braid",
 };
 
 export const DEFAULT_LOOK: HeroLookPick = { ...BOY_LOOK };
