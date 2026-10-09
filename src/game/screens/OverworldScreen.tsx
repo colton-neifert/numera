@@ -1302,8 +1302,8 @@ export function OverworldScreen() {
       </div>
 
       {banner ? (
-        <div className="pointer-events-none absolute inset-x-0 top-24 z-40 text-center">
-          <p className="font-display text-5xl tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
+        <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center px-6 text-center">
+          <p className="max-w-xl font-display text-2xl leading-snug tracking-wide text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] sm:text-3xl">
             {banner}
           </p>
         </div>

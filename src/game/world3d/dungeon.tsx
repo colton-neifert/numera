@@ -360,16 +360,50 @@ function RoomDress({
               <meshLambertMaterial color="#6a5a88" emissive="#3a2860" emissiveIntensity={0.35} />
             </mesh>
           )}
-          <group position={[-px * 0.85, 2.4, z + 2]}>
-            <mesh>
-              <cylinderGeometry args={[0.05, 0.06, 0.5, 6]} />
+          {/* Standing lantern post: planted on the floor (it used to hover mid-hall). */}
+          <group position={[-px * 0.85, 0, z + 2]}>
+            <mesh position={[0, 0.1, 0]}>
+              <boxGeometry args={[0.42, 0.2, 0.42]} />
+              <meshLambertMaterial color="#2e2a26" />
+            </mesh>
+            <mesh position={[0, 1.45, 0]} castShadow>
+              <cylinderGeometry args={[0.06, 0.08, 2.7, 6]} />
+              <meshLambertMaterial color="#2e2a26" />
+            </mesh>
+            <mesh position={[0.28, 2.78, 0]}>
+              <boxGeometry args={[0.62, 0.07, 0.07]} />
+              <meshLambertMaterial color="#2e2a26" />
+            </mesh>
+            <mesh position={[0.55, 2.66, 0]}>
+              <cylinderGeometry args={[0.015, 0.015, 0.2, 4]} />
+              <meshLambertMaterial color="#2e2a26" />
+            </mesh>
+            <mesh position={[0.55, 2.52, 0]}>
+              <coneGeometry args={[0.24, 0.16, 4]} />
               <meshLambertMaterial color="#3a3228" />
             </mesh>
-            <mesh position={[0, 0.35, 0]}>
-              <sphereGeometry args={[0.1, 6, 5]} />
-              <meshLambertMaterial color="#e8c070" emissive="#e8a040" emissiveIntensity={1.1} />
+            <mesh position={[0.55, 2.24, 0]}>
+              <boxGeometry args={[0.26, 0.36, 0.26]} />
+              <meshLambertMaterial color="#ffd890" emissive="#f0a040" emissiveIntensity={1.4} />
             </mesh>
-            <pointLight position={[0, 0.4, 0]} color="#e8c070" intensity={1.6} distance={7} />
+            {[-1, 1].map((sx) =>
+              [-1, 1].map((sz) => (
+                <mesh key={`${sx}${sz}`} position={[0.55 + sx * 0.14, 2.24, sz * 0.14]}>
+                  <boxGeometry args={[0.04, 0.4, 0.04]} />
+                  <meshLambertMaterial color="#2e2a26" />
+                </mesh>
+              )),
+            )}
+            <mesh position={[0.55, 2.04, 0]}>
+              <boxGeometry args={[0.32, 0.05, 0.32]} />
+              <meshLambertMaterial color="#2e2a26" />
+            </mesh>
+            {/* Warm pool on the floor so the light reads even on low gfx. */}
+            <mesh position={[0.4, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[1.9, 16]} />
+              <meshBasicMaterial color="#f0b060" transparent opacity={0.14} depthWrite={false} />
+            </mesh>
+            <pointLight position={[0.55, 2.2, 0]} color="#f0c070" intensity={2.4} distance={11} />
           </group>
         </group>
       ) : null}

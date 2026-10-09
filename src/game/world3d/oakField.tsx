@@ -23,7 +23,6 @@ export function OaksteadField() {
       }
     }
   });
-  const y = heightAt(FIELD_AT.x, FIELD_AT.z);
   const ruin = heightAt(150, -70);
   const pond = heightAt(-70, 20);
   const mill = heightAt(180, 40);
@@ -40,16 +39,9 @@ export function OaksteadField() {
           {lamb("#6a5340", { kind: "wood" })}
         </mesh>
       </group>
-      <group position={[FIELD_AT.x, y, FIELD_AT.z]}>
-        {[-18, 0, 22].map((x) => (
-          <mesh key={x} position={[x, 0.15, 8]} rotation={[-Math.PI / 2, 0, 0.4]}>
-            <planeGeometry args={[7, 3.2]} />
-            {lamb("#7a9a48")}
-          </mesh>
-        ))}
-      </group>
       <group position={[-70, pond, 20]}>
-        <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        {/* Sits a hair under the rim so the sloped bank never shows a floating edge. */}
+        <mesh position={[0, -0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[7.5, 14]} />
           {lamb("#3a88a8")}
         </mesh>
@@ -83,9 +75,13 @@ export function OaksteadField() {
         [-40, 55],
         [30, 70],
       ].map(([x, z], i) => (
-        <group key={i} position={[x!, heightAt(x!, z!), z!]}>
+        <group key={i} position={[x!, 0, z!]}>
           {[0, 1, 2, 3].map((n) => (
-            <mesh key={n} position={[Math.cos(n + i) * 3.2, 1.6, Math.sin(n * 1.7) * 2.4]} castShadow>
+            <mesh
+              key={n}
+              position={[Math.cos(n + i) * 3.2, heightAt(x! + Math.cos(n + i) * 3.2, z! + Math.sin(n * 1.7) * 2.4) + 1.5, Math.sin(n * 1.7) * 2.4]}
+              castShadow
+            >
               <coneGeometry args={[1.1, 3.2, 6]} />
               {lamb(n % 2 ? "#2f6a34" : "#3a7a40")}
             </mesh>
