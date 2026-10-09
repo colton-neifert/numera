@@ -554,8 +554,8 @@ function StaticWolf() {
           <coneGeometry args={[0.07, 0.2, 6]} />
           {wf(W_FUR)}
         </mesh>
-        <mesh position={[0, -0.03, -0.31]} castShadow>
-          <dodecahedronGeometry args={[0.03, 0]} />
+        <mesh position={[0, -0.03, -0.25]} castShadow>
+          <dodecahedronGeometry args={[0.045, 0]} />
           {lamb("#1a1410")}
         </mesh>
         <mesh position={[0, -0.075, -0.22]}>
@@ -600,15 +600,15 @@ function StaticWolf() {
       {/* Tail carried low and back (it used to curl forward over the back into a grey heap). */}
       <group name="fang-tail" position={[0, 0.58, 0.42]} rotation={[0.42, 0, 0]}>
         <mesh position={[0, 0, 0.2]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.85]} castShadow>
-          <coneGeometry args={[0.095, 0.42, 6]} />
+          <coneGeometry args={[0.13, 0.46, 6]} />
           {wf(W_FUR)}
         </mesh>
         <mesh position={[0, 0.03, 0.12]} rotation={[Math.PI / 2, 0, 0]} scale={[0.7, 0.7, 0.5]}>
-          <coneGeometry args={[0.09, 0.26, 6]} />
+          <coneGeometry args={[0.12, 0.28, 6]} />
           {wf(W_SADDLE)}
         </mesh>
-        <mesh position={[0, 0, 0.42]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.045, 0.1, 6]} />
+        <mesh position={[0, 0, 0.4]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.06, 0.13, 6]} />
           {wf(W_CREAM)}
         </mesh>
       </group>
