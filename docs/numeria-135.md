@@ -187,3 +187,7 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse) + PHASE C 
 - Village murmur fades with distance from (VX,VZ) (full inside ~40 m, gone by 95 m) instead of an on/off area switch.
 - Temple drones: grove/hollow = forest (leafy hush), ridge/spire = snow (thin high wind); no longer fall back to dark.
 - Dusk overlap removed: insect layer only ramps in at night 0.55..0.8, birds stop below 0.45.
+
+## Phase E/F — alive world + combat feel (9 Oct, evening)
+- Audit: chimney smoke already exists (house.tsx `Chimney`, 7 fading puffs per chimney, on home/cabin/inn/eatery/smith/manor); fireflies existed only at the pond/fire pit (nightLife, fieldPlay); butterflies only 3-4 near the village; hit-stop (70 ms normal / 120 ms heavy, 12% time) and `sparkAt` hit sparks already on sword connect.
+- E1 (2516eac) grass: per-blade travelling gust (phase from instance position) instead of whole-field lockstep; blades within 1.3 m bend away from the hero (`uPlayer` uniform, one vec3 per frame).
