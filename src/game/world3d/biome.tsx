@@ -509,8 +509,9 @@ function GraveBits() {
           </mesh>
         </group>
       ))}
-      {[[-18, -20], [16, -24], [8, 18]].map(([x, z], i) => (
-        <mesh key={i} position={[x, 3.2, z]} scale={[4, 2.2, 3]} rotation={[0, i, 0]}>
+      {/* Low crypt blocks, sat on the floor at the hall sides (they used to hang at 2–4 m in mid-air). */}
+      {[[-34, -20], [32, -26], [-32, 20]].map(([x, z], i) => (
+        <mesh key={i} position={[x, 1.1, z]} scale={[4, 2.2, 3]} rotation={[0, i, 0]} castShadow>
           <boxGeometry args={[1, 1, 1]} />
           <meshLambertMaterial color="#6a7278" />
         </mesh>

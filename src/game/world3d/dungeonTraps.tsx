@@ -455,16 +455,34 @@ function FireAndBucket({ worldId }: { worldId: WorldId }) {
   );
 }
 
+const ICE_STREAKS: [number, number, number, number][] = Array.from({ length: 22 }, (_, i) => {
+  const r = (n: number) => {
+    const x = Math.sin(i * 91.7 + n * 13.3) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  return [(r(1) - 0.5) * 84, -6 + (r(2) - 0.5) * 50, 2 + r(3) * 5, r(4) * Math.PI];
+});
+
 function IceHall() {
   useFrame(() => {
     icy = Math.abs(live.x) < 44 && live.z < 18 && live.z > PIT.z - PIT.hz - 22;
     if (icy && Math.abs(live.speed) > 8) live.listen = live.listen || "The floor is ice. Slow feet hold better.";
   }, -2);
   return (
-    <mesh position={[0, 0.03, -6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-      <planeGeometry args={[90, 56]} />
-      <meshLambertMaterial color="#d4e4f0" transparent opacity={0.72} />
-    </mesh>
+    <group>
+      {/* Dark glassy ice over the flagstones (it was a pale sheet that washed the whole hall out). */}
+      <mesh position={[0, 0.03, -6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[90, 56]} />
+        <meshLambertMaterial color="#8fa6c4" emissive="#16243a" transparent opacity={0.5} depthWrite={false} />
+      </mesh>
+      {/* Frost streaks so it still reads as ice in the dark. */}
+      {ICE_STREAKS.map(([x, z, l, a], i) => (
+        <mesh key={i} position={[x, 0.05, z]} rotation={[-Math.PI / 2, 0, a]}>
+          <planeGeometry args={[0.14, l]} />
+          <meshBasicMaterial color="#b8d4f0" transparent opacity={0.28} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
