@@ -33,14 +33,14 @@ type Tier = {
 const TIERS_HIGH: Tier[] = [
   { id: "a", tile: 14, radius: 22, density: 3.6, fadeIn: [-2, -1], fadeOut: [14, 22], blades: 3, width: 0.06, height: 0.3, spread: 0.13, segs: 1 },
   { id: "b", tile: 28, radius: 64, density: 0.8, fadeIn: [12, 22], fadeOut: [46, 64], blades: 3, width: 0.16, height: 0.36, spread: 0.32, segs: 1 },
-  { id: "f", tile: 28, radius: 48, density: 0.06, fadeIn: [-2, -1], fadeOut: [34, 48], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
+  { id: "f", tile: 28, radius: 48, density: 0.15, fadeIn: [-2, -1], fadeOut: [34, 48], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
 ];
 
 /** Software / iPad path: one short layer, close to the player, so the meadow is still green. */
 const TIERS_LOW: Tier[] = [
   { id: "a", tile: 16, radius: 30, density: 2.2, fadeIn: [-2, -1], fadeOut: [22, 32], blades: 2, width: 0.07, height: 0.26, spread: 0.14, segs: 1 },
   // A few flower specks near the player (mostly in the warm patches): tiny instance counts, short range.
-  { id: "f", tile: 16, radius: 24, density: 0.09, fadeIn: [-2, -1], fadeOut: [16, 24], blades: 1, width: 0.18, height: 0.6, spread: 0, segs: 1, flower: true },
+  { id: "f", tile: 16, radius: 24, density: 0.22, fadeIn: [-2, -1], fadeOut: [16, 24], blades: 1, width: 0.18, height: 0.6, spread: 0, segs: 1, flower: true },
 ];
 
 /** A clump of tapered, forward-curving blades. uv.y = height along the blade. */
@@ -115,9 +115,10 @@ function flowerGeo() {
     const a = (p / petals) * Math.PI * 2;
     const a0 = a - 0.34;
     const a1 = a + 0.34;
-    const r = 0.11;
+    const r = 0.15;
     const b = pos.length / 3;
-    pos.push(0, h, 0, Math.cos(a0) * r, h + 0.035, Math.sin(a0) * r, Math.cos(a) * r * 1.25, h + 0.02, Math.sin(a) * r * 1.25, Math.cos(a1) * r, h + 0.035, Math.sin(a1) * r);
+    // Cupped a little, so the petals still read from a low camera.
+    pos.push(0, h, 0, Math.cos(a0) * r, h + 0.06, Math.sin(a0) * r, Math.cos(a) * r * 1.25, h + 0.075, Math.sin(a) * r * 1.25, Math.cos(a1) * r, h + 0.06, Math.sin(a1) * r);
     for (let i = 0; i < 4; i++) nrm.push(0, 1, 0);
     uv.push(1, 1, 1, 1, 1, 1, 1, 1);
     idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
@@ -125,7 +126,7 @@ function flowerGeo() {
   // centre, part = 2
   {
     const b = pos.length / 3;
-    const r = 0.042;
+    const r = 0.056;
     pos.push(0, h + 0.06, 0);
     nrm.push(0, 1, 0);
     uv.push(2, 1);
@@ -230,7 +231,7 @@ function grassMaterial(t: Tier, u: Uniforms) {
         // Blade-to-blade value jitter so a lawn never reads as one flat sheet.
         lushCol *= 0.9 + vLushRnd * 0.2;
         #if LUSH_FLOWER == 1
-          vec3 petal = vLushRnd < 0.5 ? vec3(0.98, 0.97, 0.92) : (vLushRnd < 0.8 ? vec3(1.0, 0.84, 0.22) : (vLushRnd < 0.9 ? vec3(0.95, 0.55, 0.62) : vec3(0.62, 0.66, 0.96)));
+          vec3 petal = vLushRnd < 0.45 ? vec3(0.98, 0.97, 0.92) : (vLushRnd < 0.75 ? vec3(1.0, 0.84, 0.22) : (vLushRnd < 0.9 ? vec3(0.95, 0.55, 0.62) : vec3(0.62, 0.66, 0.96)));
           vec3 heart = vLushRnd < 0.5 ? vec3(1.0, 0.8, 0.2) : vec3(0.85, 0.5, 0.12);
           lushCol = vLushPart < 0.5 ? mix(vLushRoot * 0.8, vLushRoot * 1.5, vLushH) : (vLushPart < 1.5 ? petal : heart);
         #endif
@@ -286,7 +287,7 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
       // Flowers gather in drifts, at the edges of the grass patches, and speckle the warm sun-dried patches.
       const drift = vnoise(x * 0.045 + 40, z * 0.045 - 12);
       const sunny = Math.max(0, (warm - 0.55) * 2.6);
-      m *= Math.max(Math.max(0, (drift - 0.48) * 3.2), 0.18 + sunny * 2.2) * (0.3 + inPatch * 0.7);
+      m *= Math.max(Math.max(0, (drift - 0.48) * 3.2), 0.07 + sunny * 2.4) * (0.3 + inPatch * 0.7);
     } else {
       m *= 0.06 + inPatch * 0.94;
     }
