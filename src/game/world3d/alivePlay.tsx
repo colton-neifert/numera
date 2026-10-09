@@ -16,6 +16,7 @@ import { Near } from "./nearMount";
 import { puffAt } from "./fx";
 import { addTrapSpot } from "./dungeonTraps";
 import { sfx } from "../audio";
+import { GroundBirds } from "./groundBirds";
 import { useGame } from "../store";
 import { revealItem } from "../items";
 
@@ -86,6 +87,7 @@ export function AlivePlay() {
       <FernGap />
       <PondSteps />
       <BirdFlush />
+      <GroundBirds />
       <PathFox />
       <NightPulse />
       <FarFall />

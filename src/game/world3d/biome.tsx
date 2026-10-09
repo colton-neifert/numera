@@ -1174,9 +1174,20 @@ function KeepBanners() {
   const refs = useRef<(THREE.Mesh | null)[]>([]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
+    // Cloth wave: displace each vertex by its distance from the pole (the pole edge stays pinned), plus a gentle yaw.
     refs.current.forEach((m, i) => {
       if (!m) return;
-      m.rotation.y = Math.sin(t * 1.3 + i) * 0.12;
+      m.rotation.y = Math.sin(t * 1.3 + i) * 0.06;
+      const pos = m.geometry.attributes.position as THREE.BufferAttribute;
+      if (!m.userData.base) m.userData.base = Float32Array.from(pos.array as Float32Array);
+      const b = m.userData.base as Float32Array;
+      for (let v = 0; v < pos.count; v++) {
+        const x = b[v * 3];
+        const y = b[v * 3 + 1];
+        const u = x + 0.275;
+        pos.setZ(v, Math.sin(t * 3.1 - u * 7 + i * 1.7 + y * 1.5) * u * 0.16 + Math.sin(t * 1.7 + i) * u * 0.08);
+      }
+      pos.needsUpdate = true;
     });
   });
   return (
@@ -1193,7 +1204,7 @@ function KeepBanners() {
             }}
             position={[0.28, 0.15, 0]}
           >
-            <planeGeometry args={[0.55, 0.9]} />
+            <planeGeometry args={[0.55, 0.9, 8, 4]} />
             <meshLambertMaterial color="#6a3030" side={THREE.DoubleSide} />
           </mesh>
         </group>

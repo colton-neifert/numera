@@ -542,7 +542,7 @@ export function Humanoid({
   hero?: boolean;
   act?: FighterAct;
   kid?: boolean;
-  chore?: "pick";
+  chore?: "pick" | "wipe" | "hammer";
   gait?: { current: boolean };
   scare?: { current: boolean };
   hang?: { current: boolean };
@@ -1236,6 +1236,37 @@ export function Humanoid({
       if (rArm.current) rArm.current.rotation.set(-2.05 + Math.sin(phase.current * 1.4) * 0.35, 0, 0.15);
       if (lArm.current) lArm.current.rotation.set(0.4, 0, 0.2);
       return;
+    }
+    const tNow = performance.now() / 1000 + (look.hair?.length ?? 0) * 1.3;
+    // Shopkeeper wiping the counter: slow circles with the right hand, left hand resting on the board.
+    if (chore === "wipe" && !walk && !act && !talking) {
+      const c = tNow * 2.2;
+      if (rArm.current) rArm.current.rotation.set(-0.95 + Math.sin(c) * 0.12, 0, 0.18 + Math.cos(c) * 0.16);
+      if (rFore.current) rFore.current.rotation.set(-0.5, 0, 0);
+      if (lArm.current) lArm.current.rotation.set(-0.7, 0, -0.12);
+      if (lFore.current) lFore.current.rotation.set(-0.35, 0, 0);
+      if (torso.current) torso.current.rotation.set(0.14, Math.sin(c) * 0.05, 0);
+      return;
+    }
+    // Craftsman at work: a raise and a quick strike every ~1.1 s, with a small lean into it.
+    if (chore === "hammer" && !walk && !act && !talking) {
+      const p = (tNow / 1.1) % 1;
+      const up = p < 0.7 ? p / 0.7 : 1 - (p - 0.7) / 0.08;
+      const a = Math.max(0, Math.min(1, up));
+      if (rArm.current) rArm.current.rotation.set(-0.6 - a * 1.5, 0, 0.12);
+      if (rFore.current) rFore.current.rotation.set(-0.4 - a * 0.5, 0, 0);
+      if (lArm.current) lArm.current.rotation.set(-0.55, 0, -0.1);
+      if (torso.current) torso.current.rotation.set(0.12 - a * 0.06, 0, 0);
+      return;
+    }
+    // Idle villagers gesture now and then (a short open-hand wave of the right arm), never while walking.
+    if (!hero && !walk && !act && !chore) {
+      const g = (tNow % 11) / 11;
+      if (g > 0.86) {
+        const w = Math.sin(((g - 0.86) / 0.14) * Math.PI);
+        if (rArm.current) rArm.current.rotation.set(-w * 1.1, 0, 0.2 + w * 0.35);
+        if (rFore.current) rFore.current.rotation.set(-w * 0.9, 0, 0);
+      }
     }
 
     if (hero && hold === "boom" && !act && !swing) {
@@ -2164,7 +2195,7 @@ export function N64Person({
   z: number;
   seed?: number;
   facing?: number;
-  chore?: "pick";
+  chore?: "pick" | "wipe" | "hammer";
   id?: string;
   kid?: boolean;
   stay?: boolean;

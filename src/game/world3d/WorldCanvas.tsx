@@ -4087,7 +4087,7 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
             x={n.x}
             z={n.z}
             facing={n.facing}
-            chore={n.chore}
+            chore={n.chore ?? (n.id === "shopkeep" ? "wipe" : n.id === "mill-man" ? "hammer" : undefined)}
             kid={n.kid}
             stay={Boolean(n.indoor) || n.stay || n.id === "mira"}
             floorY={n.indoor === "yours" ? plat : undefined}
