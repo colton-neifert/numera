@@ -560,6 +560,27 @@ function Stall({ shop, y }: { shop: Shop; y: number }) {
 
 const bazCam = { x: 0, z: 0 };
 
+/** Push a point (radius r) out of any stall's footprint: counter, rack and awning posts. For Fang and other walkers. */
+export function stallAvoid(x: number, z: number, r = 0.35): { x: number; z: number } | null {
+  if (Math.abs(z - ROW) > 6) return null;
+  for (const s of SHOPS) {
+    const x0 = s.x - 1.4 - r;
+    const x1 = s.x + 1.4 + r;
+    const z0 = s.z - 1.15 - r;
+    const z1 = s.z + COUNTER_Z + 0.5 + r;
+    if (x < x0 || x > x1 || z < z0 || z > z1) continue;
+    // Shortest way out.
+    const out = [
+      [x0 - x, 0],
+      [x1 - x, 0],
+      [0, z0 - z],
+      [0, z1 - z],
+    ].sort((a, b) => Math.abs(a[0]! + a[1]!) - Math.abs(b[0]! + b[1]!))[0]!;
+    return { x: x + out[0]!, z: z + out[1]! };
+  }
+  return null;
+}
+
 /** First offset from the stall that sits clear of the keep's tower skirts (camera and hero both). */
 function clearSpot(s: Shop, offs: [number, number][], pad: number): [number, number] | null {
   for (const [ox, oz] of offs) {

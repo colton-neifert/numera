@@ -9,6 +9,7 @@ import { sfx } from "../audio";
 import { lamb } from "./mats";
 import { useGame } from "../store";
 import { revealItem } from "../items";
+import { stallAvoid } from "./castleYard";
 
 const FUR = "#8e8a82";
 const SHADE = "#6a6660";
@@ -281,6 +282,14 @@ export function FangBuddy() {
       p.z = tz;
       d = 0;
     }
+    // Keep clear of the bazaar stalls (also after a catch-up warp), not through the counters.
+    if (!house) {
+      const out = stallAvoid(p.x, p.z, 0.65);
+      if (out) {
+        p.x = out.x;
+        p.z = out.z;
+      }
+    }
     const chasingStick = Boolean(live.stickFly && !live.stickFly.held);
     const heel = !house && !chasingStick && !live.stickFly?.held;
     const moving = !house && (chasingStick ? d > 0.45 : heel && d > 1.7);
@@ -289,6 +298,11 @@ export function FangBuddy() {
       if (d > 0.05) {
         p.x += ((tx - p.x) / d) * sp;
         p.z += ((tz - p.z) / d) * sp;
+        const out = stallAvoid(p.x, p.z, 0.65);
+        if (out) {
+          p.x = out.x;
+          p.z = out.z;
+        }
         p.yaw = Math.atan2(-(tx - p.x), -(tz - p.z));
       }
       mode.current = chasingStick ? "scout" : "follow";
