@@ -407,6 +407,9 @@ export function bindGameKeys(): () => void {
     heldKeys.delete(e.code);
     if (e.code === "Space") noteSpaceUp();
     if (e.code === "KeyB") touchState.bombHeld = false;
+    // Keyboard sword: V sets swingHeld on keydown, so it has to clear here too (it stuck true after the first
+    // swing: every later press started a charge that never released).
+    if (e.code === "KeyV") touchState.swingHeld = false;
     if (e.code === "KeyR") touchState.shieldHeld = false;
     if (NOTE_LETTER[e.code] && NOTE_LETTER[e.code] === heldNote && !live.songLock) {
       heldNote = null;

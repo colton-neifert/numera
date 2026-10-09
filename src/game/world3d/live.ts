@@ -220,6 +220,8 @@ export const live = {
   /** Hero leg-swing phase (rad, legs = sin); heel strikes at π/2 + kπ drive footsteps. */
   footPhase: 0,
   /** Camera forward on xz (unit), for stereo panning. */
+  /** Count of foe hit flashes started (QA probe). */
+  foeFlashN: 0,
   camFx: 0,
   camFz: -1,
   /** Smoothed turn lean (rad, + = leaning left) and braking pitch (0..1) for the horse and rider. */

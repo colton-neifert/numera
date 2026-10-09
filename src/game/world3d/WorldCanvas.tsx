@@ -3555,6 +3555,7 @@ function FoeBody({
   const setFlash = (want: boolean) => {
     if (want === flashOn.current || !root.current) return;
     flashOn.current = want;
+    if (want) live.foeFlashN += 1;
     root.current.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
@@ -3894,9 +3895,10 @@ function FoeBody({
     if (kb.current.t > 0) {
       const k = kb.current;
       const step = Math.min(dt, k.t);
-      const f = k.t / 0.2; // linear decay factor
-      pos.current.x += k.vx * f * step;
-      pos.current.z += k.vz * f * step;
+      // Exact integral of the linear decay over this step, so the slide is 7.2 m at any frame rate.
+      const f = (k.t * k.t - (k.t - step) * (k.t - step)) / (2 * 0.2);
+      pos.current.x += k.vx * f;
+      pos.current.z += k.vz * f;
       k.t -= step;
       const wall = collideFoe(pos.current.x, pos.current.z, worldId);
       pos.current.x = wall.x;
