@@ -9,6 +9,7 @@ import { live } from "./live";
 import { npcErrand } from "./npcLife";
 import { collideHouses, collideSheep } from "./house";
 import { collideVillage } from "./village";
+import { gaitFor, hoofHits } from "../sfxSched";
 import { sfx } from "../audio";
 import { revealItem } from "../items";
 import { HP_PER_HEART } from "../components/Hud";
@@ -732,6 +733,7 @@ export function Humanoid({
                 ? 8.2
                 : (6.4 + mover * 0.85) * (hero ? surfCad : 1);
     phase.current += dt * cadence * (hero && live.speed < -0.2 && walk ? -1 : 1);
+    if (hero) live.footPhase = phase.current;
     const ce = walk ? Math.sin(phase.current) : 0;
     const breath = Math.sin(phase.current) * (walk ? 0.012 : 0.055);
     const hopping = act === "hop" || viewA === "jump";
@@ -2767,20 +2769,22 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       }
     }
     if (moving) {
-      // Hoofbeats per stride follow the gait: four for walk and gallop, two for the trot's diagonal pairs.
-      const mark = Math.floor(live.horsePhase / (gs.trot > 0.5 ? Math.PI : Math.PI / 2));
-      if (mark !== beat.current) {
-        beat.current = mark;
+      // Hoofbeats land on each gait's own footfall pattern (walk 4-beat, trot 2-beat diagonal pairs, gallop 3-beat
+      // then the suspension), surface-dependent. Standing still makes none.
+      const gait = live.mounted && live.horseGallopW > 0.5 ? "gallop" : gs.trot > 0.5 ? "trot" : gaitFor(spd) === "gallop" ? "gallop" : "walk";
+      const hits = hoofHits(beat.current, live.horsePhase, gait, spd);
+      beat.current = live.horsePhase;
+      if (hits.length) {
         const wet = standingInWater(hx, hz);
         if (wet) {
           splashAt(hx, hz, hy + 0.05, spd > 10);
-          sfx.splash();
+          sfx.hoofOn("water", hits[0].accent);
         } else {
-          const ground = footKind(hx, hz);
-          sfx.hoof(ground === "stone" || spd > 12);
+          const ground = live.dungeon ? "dungeon" : footKind(hx, hz);
+          for (const h of hits) sfx.hoofOn(ground, h.accent * (spd > 12 ? 1.15 : 1));
         }
       }
-    }
+    } else beat.current = live.horsePhase;
   });
   // Chestnut — warm brown so she never reads as grey under day light.
   const coat = "#a86838";

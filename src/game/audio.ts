@@ -37,8 +37,27 @@ export {
   readTalk as getTalkMix,
 };
 
+import * as V from "./sfxVoices";
+import { landIntensity, type Surface } from "./sfxSched";
+
 let ctx: AudioContext | null = null;
 let muted = false;
+
+/** Dev counters per sound (probes read window.__sfxCount). */
+function count(k: string) {
+  if (typeof window === "undefined" || !import.meta.env?.DEV) return;
+  const w = window as unknown as { __sfxCount?: Record<string, number> };
+  const c = (w.__sfxCount ??= {});
+  c[k] = (c[k] ?? 0) + 1;
+}
+/** Run a pooled voice on the SFX bus (music graph's context) at "now". */
+function onBus(play: (a: BaseAudioContext, out: AudioNode, t: number) => void) {
+  if (muted) return;
+  const bus = getSfxBus();
+  if (!bus) return;
+  const a = bus.context;
+  play(a, bus, a.currentTime + 0.005);
+}
 type ThemeName = "title" | "field" | "battle" | "shop" | "ride" | "town" | "keep" | "dungeon" | "cook" | "chamber";
 let theme: ThemeName | null = null;
 let musicTimer: number | null = null;
@@ -197,6 +216,11 @@ function tone(freq: number, dur: number, type: OscillatorType, gain = 0.05) {
   osc.connect(filter);
   filter.connect(g);
   tapSfx(g, audio);
+  osc.onended = () => {
+    osc.disconnect();
+    filter.disconnect();
+    g.disconnect();
+  };
   osc.start();
   osc.stop(audio.currentTime + dur + 0.02);
 }
@@ -219,18 +243,27 @@ function pianoBeep(freq: number, dur = 0.018, gain = 0.05) {
   osc.stop(now + dur + 0.004);
 }
 
+const noisePool = new Map<number, AudioBuffer[]>();
 function noise(dur: number, gain = 0.03, freq = 700) {
   if (muted) return;
   const audio = ac();
   if (!audio) return;
-  const len = Math.max(1, Math.floor(audio.sampleRate * dur));
-  const buf = audio.createBuffer(1, len, audio.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) {
-    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+  // Pooled: two decaying-noise buffers per 10 ms length bucket (was a fresh AudioBuffer per sound).
+  const key = Math.max(1, Math.round(dur * 100));
+  let set = noisePool.get(key);
+  if (!set || set[0].sampleRate !== audio.sampleRate) {
+    set = [];
+    const len = Math.max(1, Math.floor((audio.sampleRate * key) / 100));
+    for (let v = 0; v < 2; v++) {
+      const buf = audio.createBuffer(1, len, audio.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+      set.push(buf);
+    }
+    noisePool.set(key, set);
   }
   const src = audio.createBufferSource();
-  src.buffer = buf;
+  src.buffer = set[Math.floor(Math.random() * 2)];
   const filter = audio.createBiquadFilter();
   filter.type = "bandpass";
   filter.frequency.value = freq;
@@ -241,6 +274,11 @@ function noise(dur: number, gain = 0.03, freq = 700) {
   src.connect(filter);
   filter.connect(g);
   tapSfx(g, audio);
+  src.onended = () => {
+    src.disconnect();
+    filter.disconnect();
+    g.disconnect();
+  };
   src.start();
 }
 
@@ -502,8 +540,9 @@ export const sfx = {
     tone(notes[step % notes.length]!, 0.2, "triangle", 0.026);
   },
   swing: () => {
+    count("swing");
     shing();
-    swish("short");
+    onBus((a, out, t) => V.swingWhoosh(a, out, t, 0.8));
   },
   fireSwing: () => {
     swish("short");
@@ -666,7 +705,13 @@ export const sfx = {
     noise(0.12, 0.02, 420);
     tone(196, 0.16, "triangle", 0.024);
   },
+  /** One hoof landing; surface + accent from the gait pattern. */
+  hoofOn: (kind: Surface, accent = 1) => {
+    count("hoof");
+    onBus((a, out, t) => V.hoof(a, out, t, kind, accent));
+  },
   hoof: (heavy = false) => {
+    count("hoof");
     const h = heavy ? 1.4 : 1;
     noise(0.08, 0.1 * h, 260 + Math.random() * 70);
     noise(0.05, 0.062 * h, 720 + Math.random() * 180);
@@ -764,16 +809,27 @@ export const sfx = {
     window.setTimeout(() => tone(659, 0.16, "sine", 0.038), 90);
     window.setTimeout(() => tone(784, 0.28, "sine", 0.042), 180);
   },
-  step: (kind: "grass" | "stone" | "dirt" | "wood" | "water" = "grass", heavy = false) => {
-    const h = heavy ? 1.35 : 1;
-    if (kind === "stone") noise(0.07, 0.04 * h, 220);
-    else if (kind === "dirt") noise(0.08, 0.032 * h, 260);
-    else if (kind === "wood") noise(0.07, 0.036 * h, 480);
-    else if (kind === "water") noise(0.12, 0.04 * h, 340);
-    else noise(0.09, 0.028 * h, 300);
+  /** Footfall on a surface; `heavy` = running. Per-step pitch/filter/level variation lives in stepVoice. */
+  step: (kind: Surface = "grass", heavy = false) => {
+    count("step");
+    onBus((a, out, t) => V.footstep(a, out, t, kind, heavy ? 1.3 : 0.9));
   },
-  land: (kind: "grass" | "stone" = "grass") => {
-    noise(kind === "stone" ? 0.1 : 0.12, kind === "stone" ? 0.05 : 0.035, kind === "stone" ? 180 : 240);
+  /** Landing; `fallSpeed` (m/s) scales it from a soft hop to a heavy drop. */
+  land: (kind: Surface = "grass", fallSpeed = 6) => {
+    count("land");
+    onBus((a, out, t) => V.landing(a, out, t, kind, landIntensity(fallSpeed)));
+  },
+  bowDraw: () => {
+    count("bowDraw");
+    onBus(V.bowDraw);
+  },
+  arrow: () => {
+    count("arrow");
+    onBus(V.arrowRelease);
+  },
+  menuMove: () => {
+    count("menuMove");
+    onBus(V.menuMove);
   },
   giggle: () => {
     tone(784, 0.07, "sine", 0.028);
@@ -923,7 +979,8 @@ export const sfx = {
     window.setTimeout(() => tone(392, 0.1, "sine", 0.02), 70);
   },
   select: () => {
-    noise(0.03, 0.02, 900);
+    count("select");
+    onBus(V.menuSelect);
   },
   laugh: () => {
     tone(392, 0.09, "sine", 0.02);
@@ -986,8 +1043,9 @@ export const sfx = {
     tone(64, 0.45, "triangle", 0.028);
   },
   block: () => {
-    noise(0.09, 0.055, 220);
-    noise(0.05, 0.028, 860);
+    count("block");
+    noise(0.09, 0.04, 220);
+    onBus(V.shieldClang);
   },
   get: () => numeriaChest("major"),
   rooster: () => playRooster(),

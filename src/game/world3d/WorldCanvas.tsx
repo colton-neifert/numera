@@ -6,6 +6,7 @@ import type { Encounter, WorldId } from "../types";
 import { ENEMIES } from "../content";
 import { useGame } from "../store";
 import { revealItem } from "../items";
+import { footContacts } from "../sfxSched";
 import { sfx } from "../audio";
 import { npcsIn, npcById, passerBy } from "../dialogue";
 import {
@@ -2283,7 +2284,8 @@ function Player({
               sfx.splash();
               splashAt(live.x, live.z, floor + 0.06);
             } else {
-              sfx.land(live.dungeon ? "stone" : "grass");
+              const lk = footKind(live.x, live.z, Boolean(live.house), live.dungeon);
+              sfx.land(live.dungeon && lk === "stone" ? "dungeon" : lk, -vy.current);
               puffAt(live.x, live.z, floor + 0.04, false);
             }
             live.stompT = 0.28;
@@ -2746,13 +2748,15 @@ function Player({
     // and riding leaves the hoofbeats to the horse instead of layering boot steps under them.
     if (!freeze && live.grounded && !live.climbing && !live.zipping && !live.mounted && live.groundSpeed > 0.7 && Math.abs(live.speed) > 0.7) {
       const spd = Math.min(Math.abs(live.speed), live.groundSpeed);
-      const rate = 3.4 + Math.min(7.2, spd * 0.58);
-      stepAcc.current += dt;
-      if (stepAcc.current > Math.PI / rate) {
-        stepAcc.current = 0;
-        const kind = footKind(live.x, live.z, Boolean(live.house), live.dungeon);
+      // Steps land on the animation's own heel strikes (leg at full forward swing), not on a separate timer.
+      const contacts = footContacts(stepAcc.current, live.footPhase, live.groundSpeed);
+      stepAcc.current = live.footPhase;
+      if (contacts > 0) {
+        const base = footKind(live.x, live.z, Boolean(live.house), live.dungeon);
+        const kind = live.dungeon && base === "stone" ? "dungeon" : base === "grass" && Math.hypot(live.x - SNOW_AT.x, live.z - SNOW_AT.z) < 70 ? "snow" : base;
         const running = spd > 8.2;
         sfx.step(kind, running);
+        if (kind === "grass" && running && Math.random() < 0.3) sfx.rustle();
         if (kind === "water") {
           splashAt(live.x, live.z, live.y + 0.05, running);
           if (live.ripples.length > 14) live.ripples.shift();
@@ -2763,7 +2767,7 @@ function Player({
         }
       }
     } else {
-      stepAcc.current = 0;
+      stepAcc.current = live.footPhase;
     }
 
     if (consumeCamAlign()) orbit.current = 0;
