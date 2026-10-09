@@ -9,6 +9,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
 import { ForgeHall } from "./forgeHall";
+import { LAKE, LAKE_BOULDERS, lakeEdge, lakeWob } from "./lakePool";
 
 export function BiomeDress({ worldId }: { worldId: WorldId }) {
   if (worldId === "meadow") return <MeadowBits />;
@@ -400,13 +401,6 @@ function lakeWaterTex() {
 }
 
 /** Blue Lake sits to the west of the entry dock, clear of the door path and the block puzzle (x 10..16). */
-const LAKE = { x: -15, z: 17, rx: 10.5, rz: 6.4 };
-const lakeWob = (a: number) => 1 + 0.07 * Math.sin(3 * a + 1) + 0.05 * Math.cos(5 * a);
-/** Local shoreline point at angle a, pushed d metres out past the waterline. */
-const lakeEdge = (a: number, s = 1, d = 0): [number, number] => {
-  const w = lakeWob(a);
-  return [(LAKE.rx * w * s + d) * Math.cos(a), (LAKE.rz * w * s + d) * Math.sin(a)];
-};
 /** The bank drops away where the dock walks out over the water (east, a ≈ 0). */
 const lakeBank = (a: number) => {
   const u = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
@@ -473,10 +467,7 @@ function lakeShoreGeo() {
     stones.push({ x, z, s: 0.22 + rnd() * 0.26, r: rnd() * 6, c: ["#6c7470", "#5a625e", "#7e8478"][i % 3] });
   }
   // A few big boulders half in the water.
-  const rocks = [1.25, 2.3, 3.55, 4.6].map((a, i) => {
-    const [x, z] = lakeEdge(a, 0.97, 0);
-    return { x, z, s: 0.55 + (i % 2) * 0.35, r: i * 1.7 };
-  });
+  const rocks = LAKE_BOULDERS;
   // Reed clumps standing in the shallows.
   const reeds: { x: number; z: number; h: number; tx: number; tz: number }[] = [];
   for (const a of [0.75, 1.75, 2.75, 3.15, 4.05, 5.2, 5.75]) {
@@ -509,8 +500,19 @@ function LakeBits() {
   const tex = lakeWaterTex();
   const geo = useState(lakeShoreGeo)[0];
   const rings = useRef<(THREE.Mesh | null)[]>([]);
+  const wake = useRef<(THREE.Mesh | null)[]>([]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
+    // Wading rings round the hero's knees: two staggered pulses, stronger while moving.
+    const moving = Math.min(1, Math.abs(live.speed) / 4);
+    wake.current.forEach((m, i) => {
+      if (!m) return;
+      const u = (t * (0.9 + moving * 0.7) + i * 0.5) % 1;
+      m.visible = live.wade > 0.05;
+      m.position.set(live.x, wy + 0.02, live.z);
+      m.scale.setScalar(0.85 + u * (0.9 + moving * 0.8));
+      (m.material as THREE.MeshBasicMaterial).opacity = live.wade * 0.55 * (1 - u);
+    });
     tex.base.offset.set(t * 0.006, t * 0.004);
     tex.glint.offset.set(-t * 0.011, t * 0.008);
     tex.glint2.offset.set(t * 0.0065, -t * 0.009);
@@ -650,6 +652,19 @@ function LakeBits() {
           <meshLambertMaterial color="#e8d48a" emissive="#c9a227" emissiveIntensity={0.5} />
         </mesh>
       </group>
+      {[0, 1].map((i) => (
+        <mesh
+          key={`wk${i}`}
+          ref={(el) => {
+            wake.current[i] = el;
+          }}
+          rotation={[-Math.PI / 2, 0, 0]}
+          visible={false}
+        >
+          <ringGeometry args={[0.34, 0.42, 24]} />
+          <meshBasicMaterial color="#e2f6fa" transparent opacity={0} depthWrite={false} />
+        </mesh>
+      ))}
       <LakeFish />
     </group>
   );

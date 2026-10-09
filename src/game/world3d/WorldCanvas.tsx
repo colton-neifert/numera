@@ -1,3 +1,4 @@
+import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -401,6 +402,11 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   if (mouth) {
     x = mouth.x;
     z = mouth.z;
+  }
+  const lakeRock = worldId === "lake" ? collideLakeRocks(x, z) : null;
+  if (lakeRock) {
+    x = lakeRock.x;
+    z = lakeRock.z;
   }
   const h = collideHouses(x, z, worldId);
   if (h) {
@@ -1932,7 +1938,9 @@ function Player({
         wish = Math.min(1, Math.hypot(wishX, wishZ));
         drive = wish;
       } else if (drive < 0) drive *= 0.42;
-      const wading = worldId === "meadow" && !live.house && standingInWater(live.x, live.z);
+      const lakeWade = worldId === "lake" && !live.house && !live.mounted && lakeWadeAt(live.x, live.z);
+      live.wade += ((lakeWade ? 1 : 0) - live.wade) * (1 - Math.exp(-dt * 5));
+      const wading = (worldId === "meadow" && !live.house && standingInWater(live.x, live.z)) || lakeWade;
       const ice = onIce();
       if (wading || live.swim) live.wetT = Math.max(live.wetT, live.swim ? 1.4 : 0.7);
       else live.wetT = Math.max(0, live.wetT - dt * 2.2);
@@ -1947,7 +1955,7 @@ function Player({
         if (stickPush < 0.45) speedMag = walkCap * ((stickPush - 0.1) / 0.35);
         else speedMag = walkCap + (runCap - walkCap) * Math.min(1, (stickPush - 0.45) / 0.55);
       }
-      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0.62 : 1) * (wading ? 0.58 : ice ? 0.82 : 1) * guard;
+      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0.62 : 1) * (wading ? (lakeWade ? 0.76 : 0.58) : ice ? 0.82 : 1) * guard;
       const accel = ice ? 8 : wading ? 22 : Math.abs(drive) < 0.04 ? 62 : 82;
       live.speed += (want - live.speed) * (1 - Math.exp(-dt * accel));
       if (Math.abs(drive) < 0.04) {
@@ -2826,7 +2834,8 @@ function Player({
     }
 
     if (group.current) {
-      group.current.position.set(live.x, live.y, live.z);
+      // Wading in Blue Lake: the mesh sinks below the water (the opaque floor hides the shins), feet stay on heightAt.
+      group.current.position.set(live.x, live.y - (worldId === "lake" ? live.wade * 0.4 : 0), live.z);
       group.current.rotation.y = live.yaw;
       const wantLean = live.grounded && !live.rolling && !live.climbing && !live.swim ? -steer * Math.min(1, Math.abs(live.speed) / 7) * 0.16 : 0;
       lean.current += (wantLean - lean.current) * (1 - Math.exp(-dt * 7));

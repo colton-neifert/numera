@@ -379,6 +379,8 @@ export const live = {
   flip: 0,
   flipDir: 1,
   swim: false,
+  /** 0..1: how far the hero has eased down into Blue Lake's shallows (mesh offset only). */
+  wade: 0,
   under: false,
   bossTitle: null as string | null,
   bossTitleT: 0,
