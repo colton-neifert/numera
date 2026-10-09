@@ -18,6 +18,9 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - B3 standing across a slope: pelvis drops to the lower foot, uphill knee bends (heightAt sampled at each foot; bare terrain only).
 - B4 jump: launch extension for the first beat before the tuck; falling legs reach for the ground; landing squash unchanged (timed to contact).
 - B5 camera: terrain sight-line lift (fast up / slow settle), smoothed look-at height (soft on steps, firm on falls, snaps on teleports), slightly wider framing in open fields at speed.
+- B7 attacks never lock or slide: sword swing (all but the overhead jump slash) and charge keep the legs stepping with ground speed while the arms/torso play the action.
+- B8 per-surface gait (hero): shallow water and snow lift the knees and slow cadence a touch; stone/boards/dungeon floor have a crisper, smaller bob.
+- B9 dismount: eased 0.32 s step down to her left (right if blocked), through collision.
 - B6 horse: walk (4-beat) / trot (diagonal pairs) / gallop (rocking) leg phasing blended by speed; hoofbeats 4 or 2 per stride by gait; body pitches to the slope; rider rides the horse's bob and pitch; tail restrained; live reins from the bit rings to the rider's hands (two sagging segments a side), resting reins when not mounted.
 
 ## Remaining
@@ -47,6 +50,9 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A11 Pressing E at the horse while a villager (Ash) wandered within talk range opened the conversation instead of mounting: talk always outranked the horse in the interact chain (found by qa-motion-probe).
 - A12 Storey-roof gables built a new `ExtrudeGeometry` in the render body on every re-render and never disposed the old one (soak geometry trace, `house.tsx StoryRoof`).
 - A13 Music restarted at boundaries: the scene bed is re-evaluated every interval tick, so walking the village edge / snow line / past a stall flipped town<->field and each flip faded out and restarted the phrase; dusk and the cook fire had no hysteresis either.
+- A14 Attacking or charging while moving kept a static leg stance, so the hero slid along with planted feet.
+- A15 Every dismount (key, "too steep", at a door/cave mouth) left the hero standing inside the horse at her centre.
+- A16 A NaN ground height would make the landing test never pass: the hero falls forever with a finite y that the position guard can't see. Ground now falls back to terrain / last good y.
 - Probe leads checked and judged fine: keep towers/stalls/awnings and stair flights (legit height), spiral carvings on rock faces, flower heads on stems (instanced heads float on purpose), butterflies/birds (moving), sun-shrine blocks inside the shrine footprint (puzzle courtyard).
 
 ## Bugs fixed
@@ -61,6 +67,7 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A9 lean from `live.yawRate` (B2).
 - A11 `WorldCanvas.tsx` interact chain: at the horse with a villager in range, the nearer of the two wins.
 - A12 `house.tsx`: gables come from a per-size cache (`gableGeo`).
+- A14 `actors.tsx` `walkLegs()` layer in the swing and charge branches. A15 `WorldCanvas.tsx` dismount step (B9). A16 finite floor fallback.
 - A13 `music.ts setScene`: a new bed must be asked for steadily for 1.6 s (2.6 s when leaving a fight) before the music changes; battle/boss and world changes (`now: true`) switch at once; hysteresis on the night (0.55/0.45) and cook (0.72/0.6) thresholds. New unit test `scripts/music-dwell.test.mjs` (fails on the old code, passes now).
 
 ## Tests passed
@@ -70,6 +77,7 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - qa-paddock-bridge: RESULT ok. qa-save-roundtrip: RESULT ok (11/11). cam-test: ran, exit 0 (shots only). walk-test: ran, exit 0.
 - qa-soak (6 cycles, isolated worktree server on :8081): listeners flat (173), 2 AudioContexts constant (sfx + music, by design), playing sources flat (~72), scene objects flat; GL geometry growth explained in A10.
 - qa-motion-probe: 6/6 pass after A11 (open walk, idle, wall push drift 0 / 0 steps, camera sight line min clearance 1.31 m over 30 samples, riding 0 boot steps + hoofbeats, live reins visible and ending at the left hand).
+- qa-motion-probe after A15: 7/7 (adds "dismount steps clear of the horse": 0.99 m from her, not in a house).
 - music-dwell.test: pass (and confirmed failing against the pre-fix music.ts).
 
 ## Tests not possible

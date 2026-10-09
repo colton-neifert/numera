@@ -3,7 +3,7 @@ import { BOY_LOOK, GIRL_LOOK } from "../looks";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store";
-import { heightAt, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
+import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
 import { applesLeft, treeKey } from "./n64";
 import { live } from "./live";
 import { npcErrand } from "./npcLife";
@@ -495,6 +495,17 @@ const _bowTip = new THREE.Vector3();
 const _bowDir = new THREE.Vector3();
 const _bowUp = new THREE.Vector3(0, 1, 0);
 
+/** Hero's surface, re-sampled a few times a second (footKind walks the path network). */
+const heroSurf = { kind: "grass" as "grass" | "stone" | "dirt" | "wood" | "water" | "snow", t: 0 };
+function sampleHeroSurface(dt: number) {
+  heroSurf.t -= dt;
+  if (heroSurf.t > 0) return heroSurf.kind;
+  heroSurf.t = 0.25;
+  const k = footKind(live.x, live.z, Boolean(live.house), live.dungeon);
+  heroSurf.kind = k === "grass" && !live.house && !live.dungeon && Math.hypot(live.x - SNOW_AT.x, live.z - SNOW_AT.z) < 78 ? "snow" : k;
+  return heroSurf.kind;
+}
+
 const _handV = new THREE.Vector3();
 const _reinA = new THREE.Vector3();
 const _reinB = new THREE.Vector3();
@@ -671,6 +682,12 @@ export function Humanoid({
     if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (!live.shieldUp || riding));
     if (flute.current) flute.current.visible = Boolean(hero && live.ocarina);
 
+    // Per-surface gait (subtle): wading and snow lift the knees and slow the cadence a touch; stone and boards
+    // are crisper with less bob.
+    const surf = hero ? sampleHeroSurface(dt) : "grass";
+    const surfCad = surf === "water" ? 0.86 : surf === "snow" ? 0.93 : 1;
+    const surfKnee = surf === "water" ? 0.36 : surf === "snow" ? 0.2 : 0;
+    const surfBob = surf === "stone" || surf === "wood" ? 0.8 : surf === "water" ? 0.7 : 1;
     const mover = hero ? heroMove() : walk ? (kid ? 3.2 : 2.5) : 0;
     const cadence = riding
       ? 10.8
@@ -684,7 +701,7 @@ export function Humanoid({
               ? 13
               : viewA === "walk"
                 ? 8.2
-                : 6.4 + mover * 0.85;
+                : (6.4 + mover * 0.85) * (hero ? surfCad : 1);
     phase.current += dt * cadence * (hero && live.speed < -0.2 && walk ? -1 : 1);
     const ce = walk ? Math.sin(phase.current) : 0;
     const breath = Math.sin(phase.current) * (walk ? 0.012 : 0.055);
@@ -1430,7 +1447,7 @@ export function Humanoid({
     const sprinting = walk && (viewA === "sprint" || (hero && gaitSpd > 9.2));
     const running = walk && (sprinting || viewA === "run" || (hero && gaitSpd > 5.4));
     const stride = walk ? (kid ? 0.42 : 0.58) * (sprinting ? 1.55 : running ? 1.28 : 1) : 0;
-    const kneeLift = walk ? (sprinting ? 1.05 : running ? 0.78 : kid ? 0.62 : 0.72) : 0;
+    const kneeLift = walk ? (sprinting ? 1.05 : running ? 0.78 : kid ? 0.62 : 0.72) + surfKnee : 0;
     const step = Math.cos(phase.current);
     const land = hero ? live.landSquash : 0;
     const weight = walk ? 0 : Math.sin(phase.current * 0.32);
@@ -1503,7 +1520,7 @@ export function Humanoid({
     }
     if (rockG.current) rockG.current.visible = Boolean(hero && live.heldRock);
     if (torso.current) {
-      const bob = walk ? (1 - Math.abs(ce)) * (running ? 0.045 : 0.026) : 0;
+      const bob = walk ? (1 - Math.abs(ce)) * (running ? 0.045 : 0.026) * surfBob : 0;
       const guard = hero && live.shieldUp;
       torso.current.position.y = (guard ? 0.54 : 0.58) + bob - land * 0.06;
       torso.current.rotation.set(
