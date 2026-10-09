@@ -108,7 +108,7 @@ function oakstead(): Theme {
   const waltz: Line = [[0, 0, 1], [1, 2, 1], [2, 7, 1], [3, 6, 0.5], [3.5, 7, 0.5], [4, 4, 2], [6, 2, 1], [7, 4, 1], [8, 0, 1], [9, 4, 1], [10, 5, 1], [11, 9, 1], [12, 7, 3], [15, 9, 1], [16, 7, 1], [17, 4, 1], [18, 5, 1.5], [19.5, 4, 0.5], [20, 2, 1], [21, 4, 3], [24, 0, 1], [25, 2, 1], [26, 7, 1], [27, 6, 0.5], [27.5, 7, 0.5], [28, 9, 2], [30, 7, 1], [31, 4, 1], [32, 2, 1], [33, 0, 3]];
   const ch: Chord[] = [[0, 0, MAJ], [3, 5, MAJ], [6, 7, MAJ], [9, 0, MAJ], [12, -3, MIN], [15, 5, MAJ], [18, 2, MIN], [21, 7, MAJ], [24, 0, MAJ], [27, 5, MAJ], [30, 7, SUS], [33, 0, MAJ]];
   return {
-    id: "oakstead", bpm: 108, beats, gain: 0.9, desc: "Oakstead. F major waltz (3/4), 108 bpm. Piano melody, plucked lute oom-pah-pah, soft bass. Motif folded into 3-beat bars.",
+    id: "oakstead", bpm: 108, beats, gain: 1.2, desc: "Oakstead. F major waltz (3/4), 108 bpm. Piano melody, plucked lute oom-pah-pah, soft bass. Motif folded into 3-beat bars.",
     events: [...melody(waltz, k + 12, "piano", 0.6), ...bassLine(ch, beats, k, "bass", 0.45, 3), ...arp(ch, beats, k, "pluck", 0.3, 1, [9, 1, 2], 0).filter((e) => e.t % 3 !== 0)],
   };
 }
@@ -128,14 +128,14 @@ function forest(): Theme {
   const frag: Line = [[0, 0, 1], [1, 2, 0.5], [1.5, 7, 2.5], [6, 6, 0.5], [6.5, 7, 1.5], [12, 4, 1], [13, 2, 0.5], [13.5, 0, 2.5], [20, 7, 1], [21, 9, 0.5], [21.5, 7, 1.5], [23, 6, 1], [24, 4, 4]];
   const ch: Chord[] = [[0, 0, MIN7], [8, 5, MAJ], [16, 0, MIN7], [24, 3, MAJ]];
   return {
-    id: "forest", bpm: 76, beats, gain: 0.85, desc: "Forest. E dorian, 76 bpm. Bell (FM) motif fragments with rests, slow harp arpeggio, airy pad.",
+    id: "forest", bpm: 76, beats, gain: 1.25, desc: "Forest. E dorian, 76 bpm. Bell (FM) motif fragments with rests, slow harp arpeggio, airy pad.",
     events: [...melody(mode(frag, MODES.dorian), k + 12, "bell", 0.5), ...arp(ch, beats, k, "harp", 0.3, 1, [0, 2, 3, 1], -1), ...pads(ch, beats, k, "pad", 0.22)],
   };
 }
 function clearing(): Theme {
   const k = A4, beats = 24;
   return {
-    id: "clearing", bpm: 60, beats, gain: 0.7, desc: "Hidden clearing. A lydian, 60 bpm. Only the motif's first three notes on bells, echoing, over a held pad.",
+    id: "clearing", bpm: 60, beats, gain: 1.5, desc: "Hidden clearing. A lydian, 60 bpm. Only the motif's first three notes on bells, echoing, over a held pad.",
     events: [...melody(mode([[0, 0, 2], [2, 2, 1], [3, 7, 5], [12, 7, 2], [14, 6, 1], [15, 7, 5]], MODES.lydian), k, "bell", 0.45), ...pads([[0, 0, MAJ7], [12, 2, MAJ]], beats, k, "pad", 0.2)],
   };
 }
@@ -152,7 +152,7 @@ function water(): Theme {
   const k = A4 - 12, beats = 32;
   const ch: Chord[] = [[0, 0, MIN7], [8, -4, MAJ7], [16, -7, MAJ], [24, -5, SUS]];
   return {
-    id: "water", bpm: 84, beats, gain: 0.85, desc: "Water temple. A aeolian, 84 bpm. Rippling harp 16ths, FM bell motif (aeolian, slowed), watery pad.",
+    id: "water", bpm: 84, beats, gain: 1.2, desc: "Water temple. A aeolian, 84 bpm. Rippling harp 16ths, FM bell motif (aeolian, slowed), watery pad.",
     events: [...arp(ch, beats, k, "harp", 0.26, 0.25, [0, 1, 2, 3, 4, 3, 2, 1], 0), ...melody(mode(stretch(MOTIF, 2), MODES.aeolian), k + 12, "bell", 0.42), ...pads(ch, beats, k, "pad", 0.25), ...bassLine(ch, beats, k, "bass", 0.35, 8)],
   };
 }
@@ -170,7 +170,7 @@ function dark(): Theme {
   // Sparse, eerie: B harmonic minor fragments, long silences, never loud.
   const k = B3, beats = 48;
   return {
-    id: "dark", bpm: 54, beats, gain: 0.7, desc: "Shadow temple. B harmonic minor, 54 bpm. Two-note motif shards on low bell with long rests, a single low pad breath per phrase.",
+    id: "dark", bpm: 54, beats, gain: 1.5, desc: "Shadow temple. B harmonic minor, 54 bpm. Two-note motif shards on low bell with long rests, a single low pad breath per phrase.",
     events: [...melody(mode([[0, 0, 2], [2, 7, 4], [16, 6, 1], [17, 7, 5], [32, 4, 2], [34, 2, 1.5], [35.5, 0, 6]], MODES.harmonic), k, "bell", 0.35), { t: 0, midi: k - 12, d: 12, v: 0.2, inst: "pad" }, { t: 24, midi: k - 11, d: 12, v: 0.18, inst: "pad" }],
   };
 }
@@ -178,7 +178,7 @@ function snow(): Theme {
   const k = E4 + 12, beats = 32;
   const ch: Chord[] = [[0, 0, MAJ7], [8, 2, MAJ], [16, -3, MIN7], [24, 2, ADD9]];
   return {
-    id: "snow", bpm: 66, beats, gain: 0.8, desc: "Snowfields. E lydian, 66 bpm. High bells (motif, lydian ♯4 ringing), wide slow pad, celesta-like piano sparkles.",
+    id: "snow", bpm: 66, beats, gain: 1.35, desc: "Snowfields. E lydian, 66 bpm. High bells (motif, lydian ♯4 ringing), wide slow pad, celesta-like piano sparkles.",
     events: [...melody(mode(MOTIF, MODES.lydian), k, "bell", 0.42), ...melody(shift(mode(MOTIF, MODES.lydian), 16), k + 7, "bell", 0.32), ...pads(ch, beats, k - 12, "pad", 0.25), ...arp(ch, beats, k, "piano", 0.18, 2, [0, 2, 1, 3], 0)],
   };
 }

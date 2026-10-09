@@ -374,6 +374,9 @@ export function OverworldScreen() {
 
   useEffect(() => {
     const t = window.setInterval(() => {
+      // This interval is created once; read world/combat fresh each tick (the render-time values were stale, so the
+      // music bed fell back to "field" in the castle and every temple after the first world change).
+      const { currentWorld: worldId, combat } = useGame.getState();
       if (live.heartSay) {
         setWhisper(live.heartSay);
         live.heartSay = "";
