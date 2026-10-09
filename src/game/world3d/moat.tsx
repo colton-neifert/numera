@@ -9,6 +9,7 @@ import { useGame } from "../store";
 import { puffAt } from "./fx";
 import { waterMaterial } from "./lush/water";
 import { GATE_PASS_HALF } from "./house";
+import { useDisposable } from "./useDisposable";
 
 const _end = new THREE.Vector3();
 const _post = new THREE.Vector3();
@@ -70,7 +71,7 @@ export function collideMoat(nx: number, nz: number): { x: number; z: number } | 
 function MoatWater() {
   const mesh = useRef<THREE.Mesh>(null);
   const y = fieldHeight(0, KEEP_Z) - 0.55;
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     // Radial segments matter: aEdge is per vertex, and a 1-segment ring put every vertex on the bank (all foam).
     const g = new THREE.RingGeometry(MOAT_IN + 0.35, MOAT_OUT - 0.25, 64, 6);
     g.rotateX(-Math.PI / 2);

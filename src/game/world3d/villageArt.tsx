@@ -18,6 +18,7 @@ import { VolBush } from "./trees";
 import { LushForest, type TreeSpec } from "./lush/trees";
 
 import { lamb as stdLamb, type MatKind } from "./mats";
+import { useDisposable } from "./useDisposable";
 
 function lamb(color: string, extra?: { emissive?: string; emit?: number; kind?: MatKind }) {
   return stdLamb(color, extra);
@@ -42,7 +43,7 @@ export const VILLAGE_REF_CAM = {
 };
 
 export function VillageGround() {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const w = 300;
     const d = 260;
     const segs = 40;
@@ -110,7 +111,7 @@ export function VillageGround() {
 }
 
 function PathRibbon() {
-  const meshes = useMemo(() => {
+  const meshes = useDisposable(() => {
     const out: THREE.BufferGeometry[] = [];
     for (const run of PATH_RUNS) {
       if (run.half > 2.5) continue;
@@ -537,7 +538,7 @@ function StoneBridge() {
 }
 
 function EastRiver() {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const g = new THREE.PlaneGeometry(10, 28, 6, 10);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position;

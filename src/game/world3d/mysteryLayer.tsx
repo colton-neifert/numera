@@ -11,6 +11,7 @@ import { revealItem } from "../items";
 import { N64Person, RupeeMesh, HeartContainerMesh, HERO_LOOK } from "./actors";
 import { puffAt } from "./fx";
 import type { WorldId } from "../types";
+import { useDisposable } from "./useDisposable";
 
 const CHESTS = [
   { x: VX + 18, z: VZ - 22 },
@@ -72,7 +73,7 @@ function clock() {
 
 function RainVeil() {
   const ref = useRef<THREE.Points>(null);
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const n = 420;
     const a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {

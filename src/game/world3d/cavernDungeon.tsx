@@ -7,6 +7,7 @@ import { useGame } from "../store";
 import { revealItem } from "../items";
 import { CAVERN_SHAPE, roomZ } from "./dungeonLayout";
 import { lamb } from "./mats";
+import { useDisposable } from "./useDisposable";
 
 /**
  * Sun Hollow — first dungeon. Varied rooms around a four-mouth hub.
@@ -223,7 +224,7 @@ function SunShaft({ z }: { z: number }) {
 
 function DustMotes({ z }: { z: number }) {
   const pts = useRef<THREE.Points>(null);
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(28 * 3), 3));
     return g;
@@ -721,7 +722,7 @@ export function CavernCombine() {
 
 function CaveDrips() {
   const pts = useRef<THREE.Points>(null);
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(22 * 3), 3));
     return g;

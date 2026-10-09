@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { seeded } from "./grid";
+import { useDisposable } from "../useDisposable";
 
 export type Peak = { x: number; z: number; r: number; h: number };
 
@@ -8,7 +9,7 @@ const _c = new THREE.Color();
 
 /** Far ranges: long faceted ridgelines, blue-green and soft, that the honey haze swallows. */
 export function LushPeaks({ peaks }: { peaks: Peak[] }) {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const parts: THREE.BufferGeometry[] = [];
     const foot = new THREE.Color("#7f9a78");
     const rock = new THREE.Color("#5d7f80");

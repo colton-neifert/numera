@@ -21,6 +21,7 @@ import {
   pathDist,
   rangeLift,
 } from "./rangeData";
+import { useDisposable } from "./useDisposable";
 
 function columnOpen(x: number) {
   for (let z = RANGE_Z - RANGE_HALF; z <= RANGE_Z + RANGE_HALF; z += 10) {
@@ -73,7 +74,7 @@ function rangeGeo() {
 }
 
 function Rocks() {
-  const geo = useMemo(rangeGeo, []);
+  const geo = useDisposable(rangeGeo, []);
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>

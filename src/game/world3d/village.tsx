@@ -19,6 +19,7 @@ import { sampleH } from "./lush/grid";
 import { Near } from "./nearMount";
 import { RockCrack } from "./crack";
 import { LushForest, type TreeSpec } from "./lush/trees";
+import { useDisposable } from "./useDisposable";
 
 export const VX = FIELD_VX;
 export const VZ = FIELD_VZ;
@@ -620,7 +621,7 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
 export function PondWater() {
   const water = useRef<THREE.Mesh>(null);
   // Edge tucks just under the shore shelf (see pondBasin), so the bank meets the water with no gap.
-  const waterGeo = useMemo(() => {
+  const waterGeo = useDisposable(() => {
     const g = pondDisc(POND.r * 1.07, POND.r * 0.96, (a) => 1 + 0.12 * Math.sin(a * 2.5) + 0.08 * Math.cos(a * 4.1), 44);
     g.translate(POND.x, 0, POND.z);
     g.computeBoundingSphere();

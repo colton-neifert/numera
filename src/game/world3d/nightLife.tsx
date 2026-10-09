@@ -5,6 +5,7 @@ import { heightAt, TREE_LADDER, VX, VZ, POND, LOOK_AT, WATCH_SPIRE, WOW_BRIDGE }
 import { FIRE_PIT } from "./village";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { useDisposable } from "./useDisposable";
 
 const POSTS: [number, number][] = [
   [TREE_LADDER.x - 1.2, TREE_LADDER.z + 6.4],
@@ -85,7 +86,7 @@ function HillMark() {
 
 function Fireflies() {
   const pts = useRef<THREE.Points>(null);
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const g = new THREE.BufferGeometry();
     const n = 28;
     const pos = new Float32Array(n * 3);

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { fieldHeight, TERRAIN_REV } from "../field";
 import { atmo } from "./atmo";
 import { waterCarve } from "./waterRuns";
+import { useDisposable } from "../useDisposable";
 
 const shared = {
   uTime: { value: 0 },
@@ -179,7 +180,7 @@ export function LushRiver({
   /** Ends inside a bigger river: duck the last few metres under its surface so the two never stack. */
   join?: boolean;
 }) {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const path: { x: number; z: number }[] = [];
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i]!;
@@ -289,7 +290,7 @@ export function pondLevel(x: number, z: number, r: number) {
 export function LushPond({ x, z, r }: { x: number; z: number; r: number; lift?: number }) {
   const water = useRef<THREE.Mesh>(null);
   const inner = r * 0.86;
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     // Ringed disc: foam only on the last band, not smeared from the centre vertex out.
     const g = pondDisc(inner, inner, (a) => 1 + 0.06 * Math.sin(a * 3 + x), 36);
     g.translate(x, 0, z);

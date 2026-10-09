@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { Float, Sky, Stars } from "@react-three/drei";
 import * as THREE from "three";
 import { introMood } from "./mood";
+import { useDisposable } from "../world3d/useDisposable";
 
 const CAM = [
   { p: new THREE.Vector3(18, 7.2, 46), t: new THREE.Vector3(0, 3.4, 8) },
@@ -29,7 +30,7 @@ function samplePath(alpha: number, outP: THREE.Vector3, outT: THREE.Vector3) {
 }
 
 function Terrain() {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const g = new THREE.PlaneGeometry(220, 220, 90, 90);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position;

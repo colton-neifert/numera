@@ -31,6 +31,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { puffAt } from "./fx";
 import { Boulder } from "./n64";
+import { useDisposable } from "./useDisposable";
 
 /** Keep collision — visual towers stay inside this AABB. Do not move. */
 export const KEEP_COL = { cx: 0, cz: KEEP_Z, hx: 12.4, hz: 9.2 };
@@ -906,7 +907,7 @@ function seeded(n: number) {
 }
 
 export function MeadowGrass() {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const blade = new THREE.ConeGeometry(0.04, 0.26, 3);
     const pos: number[] = [];
     const nrm: number[] = [];
@@ -1023,7 +1024,7 @@ export function MeadowGrass() {
 }
 
 export function MeadowCarpet() {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const blade = new THREE.ConeGeometry(0.026, 0.14, 3);
     const pos: number[] = [];
     const nrm: number[] = [];
@@ -1113,7 +1114,7 @@ export function MeadowCarpet() {
 }
 
 export function MeadowTufts() {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const pos: number[] = [];
     const nrm: number[] = [];
     const leaves: { yaw: number; tilt: number; h: number; r: number }[] = [
@@ -1264,7 +1265,7 @@ export function MeadowTufts() {
 }
 
 export function MeadowFlowers() {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const g = new THREE.SphereGeometry(0.055, 6, 5);
     return g;
   }, []);
@@ -1518,7 +1519,7 @@ export function BroadTrees() {
 }
 
 function GableWall({ x, y, width, height, color }: { x: number; y: number; width: number; height: number; color: string }) {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const s = new THREE.Shape();
     s.moveTo(-width * 0.5, 0);
     s.lineTo(width * 0.5, 0);
@@ -1758,7 +1759,7 @@ export function MeadowFountain() {
 }
 
 export function MeadowGround() {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const size = HF_SIZE;
     const segs = HF_SEGS;
     const g = new THREE.PlaneGeometry(size, size, segs, segs);

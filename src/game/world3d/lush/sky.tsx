@@ -2,6 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { atmo, gfxLevel } from "./atmo";
+import { useDisposable } from "../useDisposable";
 
 const VERT = /* glsl */ `
   varying vec3 vDir;
@@ -186,7 +187,7 @@ export function LushSky() {
  */
 export function LowPolyClouds() {
   const ref = useRef<THREE.Mesh>(null);
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const parts: THREE.BufferGeometry[] = [];
     let seed = 11;
     const rnd = () => {

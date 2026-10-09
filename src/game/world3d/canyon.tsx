@@ -10,6 +10,7 @@ import { sfx } from "../audio";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rockWallGeo, type FacetPaint, type WallRow } from "./rockWall";
 import { DECK, N_WALL, RIVER_Z, S_WALL, WALL_HALF, canyonLift } from "./canyonData";
+import { useDisposable } from "./useDisposable";
 
 function openAt(x: number, north: boolean) {
   if (Math.abs(x) < 8) return true;
@@ -26,7 +27,7 @@ const C_BAND = new THREE.Color("#b08a64");
 
 /** Gorge walls: steep faceted cliffs with a grassy lip and banded strata, instead of stacked boxes. */
 function Cliffs() {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const paint: FacetPaint = ({ ny, rel, rnd, out }) => {
       if (ny > 0.8 && rel > 20) out.copy(C_TOP).lerp(C_ROCK, rnd * 0.2);
       else if (Math.floor(rel / 7) % 2 === 0) out.copy(C_ROCK).lerp(C_BAND, rnd * 0.6);
@@ -157,7 +158,7 @@ function Falls() {
   const x = -240;
   const z = N_WALL - WALL_HALF - 1;
   const y = heightAt(x, z);
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const g = new THREE.PlaneGeometry(5, 12, 1, 6);
     const edge = new Float32Array(g.attributes.position.count);
     edge.fill(0.15);

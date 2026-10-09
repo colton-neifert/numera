@@ -11,6 +11,7 @@ import { consumeTalk as consumeTalkRaw } from "../input";
 import { roomZ, dungeonRoomCount } from "./dungeonLayout";
 import { CavernCombine, FarGap } from "./cavernDungeon";
 import { puffAt } from "./fx";
+import { useDisposable } from "./useDisposable";
 
 /**
  * Real-life dungeon physics — water over spikes, a log you roll for a bridge,
@@ -492,7 +493,7 @@ function iceShape() {
 }
 
 function IceHall() {
-  const iceGeo = useMemo(() => iceShape(), []);
+  const iceGeo = useDisposable(() => iceShape(), []);
   useFrame(() => {
     icy = inIce(live.x, live.z);
     if (icy && Math.abs(live.speed) > 8) live.listen = live.listen || "The floor is ice. Slow feet hold better.";

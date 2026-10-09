@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { lamb, type MatKind } from "./mats";
+import { useDisposable } from "./useDisposable";
 
 /** One tiny brick in a packed character. Merged into a single mesh per material. */
 export type Brick = {
@@ -448,7 +449,7 @@ export function PackedMesh({
   kind?: MatKind;
   castShadow?: boolean;
 }) {
-  const geo = useMemo(() => mergeBricks(bricks), [bricks]);
+  const geo = useDisposable(() => mergeBricks(bricks), [bricks]);
   useEffect(() => () => geo.dispose(), [geo]);
   if (!bricks.length) return null;
   return (
@@ -474,7 +475,7 @@ export function SharedPackedMesh({
   kind?: MatKind;
   castShadow?: boolean;
 }) {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     let g = SHARED_GEO.get(geoKey);
     if (!g) {
       g = mergeBricks(bricks);

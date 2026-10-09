@@ -10,6 +10,7 @@ import { waterCarve } from "./lush/waterRuns";
 import { pondDisc, waterMaterial, waterTime } from "./lush/water";
 import { lamb } from "./mats";
 import { RIDGE_RX, RIDGE_RZ, ellipseR, ridgeAngle, ridgeDist } from "./ridgeData";
+import { useDisposable } from "./useDisposable";
 
 const ROCK = new THREE.DodecahedronGeometry(1, 0);
 
@@ -202,7 +203,7 @@ export function RockFall({
       ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.32 * (1 - u);
     });
   });
-  const poolGeo = useMemo(() => (pool > 0 ? pondDisc(pool * 1.2, pool, (a) => 1 + 0.1 * Math.sin(a * 3 + 1), 28) : null), [pool]);
+  const poolGeo = useDisposable(() => (pool > 0 ? pondDisc(pool * 1.2, pool, (a) => 1 + 0.1 * Math.sin(a * 3 + 1), 28) : null), [pool]);
   const lipY = h - 0.15;
   const rock = (k: number, px: number, py: number, pz: number, sx: number, sy: number, sz: number, ry = 0, c = STONE[k % 4]!) => (
     <mesh key={`k${k}`} geometry={CHUNKS[k % CHUNKS.length]} position={[px, py, pz]} rotation={[0, ry, 0]} scale={[sx, sy, sz]} castShadow receiveShadow>

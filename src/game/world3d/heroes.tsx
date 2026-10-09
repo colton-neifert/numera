@@ -28,6 +28,7 @@ type HairLook = {
 import { lamb as matLamb } from "./mats";
 import { capGeo, hairGeos, scalpAt, type HairStyle } from "./hairLocks";
 import { LushBlush, LushBrows, LushEyes, LushLids, LushMouth, LushSkull } from "./lush/face";
+import { useDisposable } from "./useDisposable";
 
 /** Shared storybook material — skin, cloth, metal, and wood react to light differently. */
 export function lamb(
@@ -199,7 +200,7 @@ export function ThrowKnife() {
 }
 
 export function HeroPole({ scale = 1 }: { scale?: number }) {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0.02, 0),
       new THREE.Vector3(0.02, -0.28, 0.02),
@@ -286,7 +287,7 @@ export function HeroShield({ scale = 1 }: { scale?: number }) {
 
 /** Plain returning boomerang — curved wooden V, held big, spins in its own plane. */
 export function HeroBoom({ scale = 1 }: { scale?: number }) {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const s = new THREE.Shape();
     s.moveTo(-0.82, 0.38);
     s.bezierCurveTo(-0.86, 0.5, -0.72, 0.58, -0.58, 0.5);
@@ -647,7 +648,7 @@ function boltPath() {
 }
 
 function KawaiiMouth({ kind }: { kind: string }) {
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     if (kind === "none" || kind === "o") return null;
     const curve =
       kind === "bolt"

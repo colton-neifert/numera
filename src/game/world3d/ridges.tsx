@@ -23,6 +23,7 @@ import {
   ridgeDist,
   type Opening,
 } from "./ridgeData";
+import { useDisposable } from "./useDisposable";
 
 function yawOut(a: number) {
   return Math.PI / 2 - a;
@@ -156,7 +157,7 @@ function ridgeGeo() {
 }
 
 function RidgeRocks() {
-  const geo = useMemo(ridgeGeo, []);
+  const geo = useDisposable(ridgeGeo, []);
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>

@@ -4,6 +4,7 @@ import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { LOGS, ROCKS, SHROOMS, TREES, heightAt, pondU } from "./field";
 import { live } from "./live";
+import { useDisposable } from "./useDisposable";
 
 const _look = new THREE.Vector3();
 
@@ -40,7 +41,7 @@ if (typeof document !== "undefined") {
 
 export function GrassTerrain({ grass = "#6a9a48", snow = false, segs = 72 }: { grass?: string; snow?: boolean; segs?: number }) {
   const tex = prep(useTexture("/game/world/grass.jpg"), 220);
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const g = new THREE.PlaneGeometry(54000, 54000, segs, segs);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position;
