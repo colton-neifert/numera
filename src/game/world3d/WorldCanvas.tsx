@@ -55,6 +55,7 @@ import {
   VZ,
   POND,
   KEEP_Z,
+  JAIL_Z,
   SNOW_AT,
   moatRing,
   onDrawbridge,
@@ -95,6 +96,7 @@ import {
   innStairArrive,
   homeMailSpot,
   roofAt,
+  GATE_PASS_HALF,
 } from "./house";
 import {
   Village,
@@ -1140,6 +1142,7 @@ function Player({
   const camPitch = useRef(0);
   const camDist = useRef(5.8);
   const camDesired = useRef(new THREE.Vector3());
+  const gateCam = useRef(0);
   const shake = useRef(0);
   const talkLatch = useRef(false);
   const bombLatch = useRef(false);
@@ -2757,6 +2760,29 @@ function Player({
       const away = camNudge(desired.x, desired.z, desired.y, worldId);
       desired.x = away.x;
       desired.z = away.z;
+      // Gatehouse passage: ease the camera onto the passage axis (no shoulder offset, a touch higher)
+      // so it never hugs or clips the side walls. Weight is smoothed, so entering/leaving never snaps.
+      const inGate =
+        worldId === "meadow" && !live.mounted && Math.abs(live.x) < GATE_PASS_HALF + 1.4 && Math.abs(live.z - JAIL_Z) < 10.5 && live.y < heightAt(0, JAIL_Z) + 3;
+      gateCam.current += ((inGate ? 1 : 0) - gateCam.current) * (1 - Math.exp(-dt * 3.2));
+      const gw = gateCam.current;
+      if (gw > 0.002) {
+        // Only clamp where the camera itself is between the walls (or just outside the mouths).
+        const along = Math.abs(desired.z - JAIL_Z);
+        const inside = along < 8 ? 1 : along < 11 ? 1 - (along - 8) / 3 : 0;
+        const lim = GATE_PASS_HALF - 0.85;
+        const cx = Math.max(-lim, Math.min(lim, desired.x));
+        const k = gw * inside;
+        desired.x += (cx - desired.x) * k;
+        // Keep the follow distance when the clamp pulled the camera sideways: slide it back along the axis.
+        const want = Math.hypot(desired.x - live.x, desired.z - live.z);
+        const dz0 = desired.z - live.z;
+        if (k > 0 && Math.abs(dz0) > 0.3 && want < dist * 0.9) {
+          const need = Math.sqrt(Math.max(0, dist * dist * 0.81 - (desired.x - live.x) ** 2));
+          desired.z += (live.z + Math.sign(dz0) * need - desired.z) * k;
+        }
+        desired.y += 0.45 * gw;
+      }
     }
     if (shake.current > 0.02) {
       desired.x += (Math.random() - 0.5) * shake.current * 0.35;
