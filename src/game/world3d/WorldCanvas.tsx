@@ -1157,7 +1157,7 @@ function Player({
   const badPosWarned = useRef(false);
   const motionPrev = useRef({ x: NaN, z: NaN, yaw: 0, dt: 0 });
   const wasMounted = useRef(false);
-  const dismount = useRef<{ fx: number; fz: number; tx: number; tz: number; t: number } | null>(null);
+  const dismount = useRef<{ fx: number; fz: number; tx: number; tz: number; t: number; lx: number; lz: number } | null>(null);
   const orbit = useRef(0);
   const camPitch = useRef(0);
   const camDist = useRef(5.8);
@@ -2721,19 +2721,22 @@ function Player({
           }
           if (!best || Math.hypot(hit.x - hx, hit.z - hz) > Math.hypot(best.x - hx, best.z - hz)) best = { x: hit.x, z: hit.z };
         }
-        if (best && Math.hypot(best.x - hx, best.z - hz) > 0.5) dismount.current = { fx: live.x, fz: live.z, tx: best.x, tz: best.z, t: 0 };
+        if (best && Math.hypot(best.x - hx, best.z - hz) > 0.5) dismount.current = { fx: live.x, fz: live.z, tx: best.x, tz: best.z, t: 0, lx: live.x, lz: live.z };
       }
     }
     wasMounted.current = live.mounted;
     if (dismount.current) {
       const dm = dismount.current;
-      if (live.mounted || live.roomWarp || live.warpTo) dismount.current = null;
+      // Anything else that moved the hero since our last step (a warp, a world change, a knockback) wins.
+      if (live.mounted || live.roomWarp || live.warpTo || Math.hypot(live.x - dm.lx, live.z - dm.lz) > 1.0) dismount.current = null;
       else {
         dm.t = Math.min(1, dm.t + dt / 0.32);
         const e = dm.t * dm.t * (3 - 2 * dm.t);
         live.x = dm.fx + (dm.tx - dm.fx) * e;
         live.z = dm.fz + (dm.tz - dm.fz) * e;
         live.speed = 0;
+        dm.lx = live.x;
+        dm.lz = live.z;
         if (dm.t >= 1) dismount.current = null;
       }
     }

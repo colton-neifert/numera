@@ -56,6 +56,7 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A17 The lunch-bell nook post (village, 2,-100) hung 0.4 m above the ground: a 1.4 m post centred at 1.1 m (float probe lead, `nooks.tsx`).
 - A18 The village "bird" moment (-16,-116) was a lone flat plank hovering 2.2 m up with nothing under it (float probe lead, `moments.tsx`).
 - A19 Giant-tree mouth vine floated 2.9–6.1 m up, attached to nothing (float probe lead, `giantTree.tsx`). Fixed: hangs from the trunk underside (3–9 m).
+- A20 A warp (door, world change, test warp) in the first 0.32 s after a dismount was undone: the B9 step kept lerping the hero back toward the horse (regression sweep `bridge-day` ended at the paddock, 16.75,-62.2). Root cause: the step only cancelled on `warpTo`/`roomWarp`, which the warp itself had already consumed that frame.
 - Probe leads checked and judged fine: the grey cap on the pale pillar at (55,360) (stacked, touching); keep towers/stalls/awnings and stair flights (legit height), spiral carvings on rock faces, flower heads on stems (instanced heads float on purpose), butterflies/birds (moving), sun-shrine blocks inside the shrine footprint (puzzle courtyard).
 
 ## Bugs fixed
@@ -72,6 +73,7 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A12 `house.tsx`: gables come from a per-size cache (`gableGeo`).
 - A14 `actors.tsx` `walkLegs()` layer in the swing and charge branches. A15 `WorldCanvas.tsx` dismount step (B9). A16 finite floor fallback.
 - A17 post centred at 0.66 (planted), bell head at 1.5. A18 a sparrow (body, head, beak, tail, wings that flap when it takes off) on a 1.15 m fence post; same fly-off trigger.
+- A20 the dismount step remembers where it last put the hero and stands down if anything else moved her (>1 m) since.
 - A13 `music.ts setScene`: a new bed must be asked for steadily for 1.6 s (2.6 s when leaving a fight) before the music changes; battle/boss and world changes (`now: true`) switch at once; hysteresis on the night (0.55/0.45) and cook (0.72/0.6) thresholds. New unit test `scripts/music-dwell.test.mjs` (fails on the old code, passes now).
 
 ## Tests passed
