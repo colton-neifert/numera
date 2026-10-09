@@ -1143,6 +1143,7 @@ function Player({
   const camDist = useRef(5.8);
   const camDesired = useRef(new THREE.Vector3());
   const gateCam = useRef(0);
+  const bazCam = useRef(0);
   const shake = useRef(0);
   const talkLatch = useRef(false);
   const bombLatch = useRef(false);
@@ -2782,6 +2783,16 @@ function Player({
           desired.z += (live.z + Math.sign(dz0) * need - desired.z) * k;
         }
         desired.y += 0.45 * gw;
+      }
+      // Bazaar row in front of the keep: lift the camera over the awnings and ease it back a touch so the stalls
+      // frame the hero instead of filling the screen with the back of the head (same smoothed-weight easing).
+      const inBaz = worldId === "meadow" && !live.mounted && Math.abs(live.x) < 11 && live.z > KEEP_Z - 17 && live.z < KEEP_Z - 8 && live.y < heightAt(0, KEEP_Z) + 3;
+      bazCam.current += ((inBaz ? 1 : 0) - bazCam.current) * (1 - Math.exp(-dt * 2.6));
+      const bw = bazCam.current;
+      if (bw > 0.002) {
+        desired.y += 1.6 * bw;
+        desired.x += (desired.x - live.x) * 0.12 * bw;
+        desired.z += (desired.z - live.z) * 0.12 * bw;
       }
     }
     if (shake.current > 0.02) {
