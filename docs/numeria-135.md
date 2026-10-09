@@ -65,6 +65,29 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse) + PHASE C 
 - C1 (bug) the overworld music interval was created once and read `worldId`/`combat` from its first render: after any world change
   the bed fell back to "field" (castle and temples played the field music after the dwell). It now reads both from the store each tick.
 
+## Phase D — sound effects (9 Oct)
+
+- Pure timing (`src/game/sfxSched.ts`): `footContacts` = heel strikes from the hero's leg-swing phase (`live.footPhase`, legs = sin,
+  strike at π/2 + kπ), none below 0.7 m/s ground speed; `hoofHits` per gait pattern (walk 4-beat, trot 2-beat diagonal pairs, gallop
+  3-beat + suspension) over `horsePhase`, none standing / backwards / after NaN, never more than a stride per frame; `stepVoice`
+  per surface (grass, dirt, stone, wood, snow, shallow water, dungeon floor) with random filter/length/level spread; `landIntensity`.
+- Voices (`src/game/sfxVoices.ts`): pooled noise (3 shared buffers per context, random offset), every voice disconnects on `ended`:
+  footstep (body + grit + heel thump, snow crunch grains, water splash), landing (scaled by fall speed), hoof (soft/hard/snow/water),
+  sword whoosh (swept band-pass), shield clang (3 inharmonic partials + hiss), bow draw creak, arrow release, menu move/select.
+- Wiring: footsteps fire on the animation's heel strikes (WorldCanvas) and need 0.2 s of real motion; snow near SNOW_AT, dungeon floor
+  in temples; grass rustle on some running steps; landings pass the fall speed; horse hooves use the gait pattern and surface (water
+  splashes); mount neigh / hard-stop snort unchanged; bow draw on pull start, arrow on release; dialogue choices tick (menuMove).
+- `audio.ts noise()`: decaying-noise buffers pooled per 10 ms bucket (was a new AudioBuffer per sound); tone()/noise() disconnect on end.
+- Ambient bus layers (music.ts `ensureAmbLayers`, built once, gains only): wind (gust LFO; stronger in snow; outdoors), insects at night,
+  village murmur near Oakstead, fire bed near a warm fire, temple drone per type (water/fire/dark). Waterfall/pond loops and the birds,
+  wind puffs, crackles and cave drips of `startAmbience` moved from the SFX bus to the ambient bus.
+- Interactions: pressure plate (grind + thunk before the sting), switch/lever (click-clack), gate (chain rattle). Chest, door, treasure,
+  enemy hit/defeat already existed and were kept.
+- D1 (bug) new GainNodes default to gain 1 until their first automation event, so the first samples of noise bursts went through
+  unattenuated: high-pass/band-pass bursts spiked to -2 dBFS (clicks) in the first renders. All voices (sfx and score) now start at 0.
+- D2 (bug) a short ground-speed blip while pushing into a wall ticked footsteps once heel strikes drove them (motion probe 6/7):
+  footsteps now need 0.2 s of continuous motion.
+
 ## Bugs found
 
 - A1 Moat bank rocks/flower tufts hover up to ~0.7 m on the north/east banks behind the keep (float probe). Root cause: `BankBits` placed all 28 bits at one shared height, `fieldHeight(0, KEEP_Z)`.
@@ -136,6 +159,19 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse) + PHASE C 
 - qa-soak SETTLE=30, 3 cycles (shared :8080) with score probes: score tracks 1-2, score sources alive 2-22 (back to 4-6 at idle),
   Web Audio sources playing 6-24 (was ~60-72 with the old phrase scheduler), 2 AudioContexts, LEADS none, 0 page errors.
 - Re-run against b08c3ca/78a71aa before Phase C: qa-paddock-bridge ok, qa-save-roundtrip ok, cam-test exit 0, walk-test exit 0, qa-motion-probe 7/7.
+
+- 9 Oct Phase D: slider reload probe (`screenshots/_volreload.mjs`): music 0.4 / sfx 0.7 / voices 0.55 / ambient 0.25 survive a reload: ok.
+- `scripts/sfx-sched.test.mjs` 6/6 (no steps at rest or with NaN, 2 contacts per gait cycle, hooves 4/2/3 per stride, gallop
+  suspension, no burst after a hitch, gentle step levels). npm test 261/264 (3 known OG-card failures). tsc clean.
+- SFX pack (`screenshots/_rendersfx.mjs` -> `screenshots/audio/sfx/*.wav`), after D1, peak/RMS dBFS: steps grass -30.1/-54.6,
+  dirt -30.0/-52.6, stone -30.9/-54.8, wood -31.6/-52.4, snow -28.0/-51.6, water -29.6/-50.6, dungeon -31.3/-53.4, run-grass
+  -28.1/-49.9, land soft -33.6/-59.8, hard -24.6/-50.0, hoof walk -26.7/-46.4, trot -24.6/-44.7, gallop -23.4/-40.9, stone gallop
+  -22.1/-40.4, swing -29.7/-54.6, shield -22.2/-49.3, bow -30.5/-55.9, menu -35.2/-56.8. No clipping. Score renders unchanged.
+- In-game SFX probe (`screenshots/_sfxprobe.mjs`, headless ~4 fps): walking 8 steps, standing still 0, waterfall gain 0.072 next to
+  it / 0 far away, unmounted idle horse 0 hoofbeats, riding 2 hoofbeats (low fps) and 0 boot steps: 7/7.
+- qa-motion-probe 7/7 after D2 (6/7 before: wall push 2 steps). qa-soak SETTLE=30, 3 cycles: listeners 173 flat, 2 AudioContexts,
+  playing sources 16-22 flat (includes the ~8 persistent ambient loops), score tracks <= 2, geometries plateau 4555 (same as before),
+  0 page errors.
 
 ## Tests not possible
 
