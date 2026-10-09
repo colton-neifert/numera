@@ -1284,12 +1284,32 @@ export function MeadowFlowers() {
     return g;
   }, []);
   const n = 5600;
+  // Heads nod on their (invisible) stems: the whole sphere is offset by a travelling gust, same wave as the grass.
+  const fmat = useMemo(() => {
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = { value: 0 };
+      shader.vertexShader = `uniform float uTime;\n${shader.vertexShader}`.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+         vec3 fp = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+         float fph = uTime * 1.35 - fp.x * 0.11 - fp.z * 0.07;
+         float fg = sin(fph) * 0.7 + sin(fph * 2.3 + fp.z * 0.5) * 0.3;
+         transformed.x += fg * 0.07 + sin(uTime * 3.1 + fp.x * 1.7) * 0.02;
+         transformed.z += fg * 0.025;`,
+      );
+      m.userData.shader = shader;
+    };
+    return m;
+  }, []);
   const mesh = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const color = useMemo(() => new THREE.Color(), []);
   const ready = useRef(false);
   const baked = useRef(-1);
-  useFrame(() => {
+  useFrame(({ clock }) => {
+    const fsh = fmat.userData.shader as { uniforms: { uTime: { value: number } } } | undefined;
+    if (fsh) fsh.uniforms.uTime.value = clock.elapsedTime;
     if (!mesh.current) return;
     if (baked.current !== TERRAIN_REV) {
       baked.current = TERRAIN_REV;
@@ -1345,9 +1365,7 @@ export function MeadowFlowers() {
     ready.current = true;
   });
   return (
-    <instancedMesh ref={mesh} args={[geo, undefined, n]}>
-      <meshLambertMaterial vertexColors />
-    </instancedMesh>
+    <instancedMesh ref={mesh} args={[geo, fmat, n]} />
   );
 }
 
