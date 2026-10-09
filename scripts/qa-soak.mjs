@@ -4,7 +4,7 @@
  * count, live window/document listeners and Web Audio node/source counts after every cycle. Growth that keeps
  * climbing cycle after cycle is a leak lead.
  *
- * Usage: node scripts/qa-soak.mjs [cycles=6]      Requires the dev server on 127.0.0.1:8080 (DEV hooks).
+ * Usage: [SETTLE=secs] node scripts/qa-soak.mjs [cycles=6]      Requires the dev server on 127.0.0.1:8080 (DEV hooks).
  */
 import { chromium } from "playwright";
 
@@ -141,6 +141,17 @@ for (let c = 1; c <= CYCLES; c++) {
   rows.push(r);
   console.log(JSON.stringify(r));
 }
+// R3F disposes unmounted geometry at idle priority, which a loaded headless page rarely reaches between cycles.
+// SETTLE=<seconds> idles that long on the last world and samples again, so deferred disposal is not read as a leak.
+const settle = Number(process.env.SETTLE || 0);
+if (settle > 0) {
+  for (let t = 0; t < settle; t += 15) {
+    await page.waitForTimeout(15000);
+    const r = { cycle: `settle+${t + 15}s`, ...(await sample()) };
+    console.log(JSON.stringify(r));
+    rows.push(r);
+  }
+}
 const first = rows[1];
 const last = rows[rows.length - 1];
 const grew = (k, tol) => last[k] - first[k] > tol;
@@ -151,7 +162,8 @@ if (grew("tex", 10)) leads.push(`textures +${last.tex - first.tex}`);
 if (grew("listeners", 3)) leads.push(`listeners +${last.listeners - first.listeners}`);
 if (grew("playing", 20)) leads.push(`audio sources still playing +${last.playing - first.playing}`);
 if (grew("objs", 400)) leads.push(`scene objects +${last.objs - first.objs}`);
-if (last.audioCtx > 1) leads.push(`${last.audioCtx} AudioContexts`);
+// Two contexts are by design (sfx + music); more means one is created per world/cycle.
+if (last.audioCtx > 2) leads.push(`${last.audioCtx} AudioContexts`);
 console.log("LEADS", leads.length ? leads.join("; ") : "none");
 console.log("pageErrors", errors.length, errors.slice(0, 3).join(" | "));
 await browser.close();

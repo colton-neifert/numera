@@ -35,6 +35,8 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
   - G Discovery cues and secret-found reward.
   - H UI polish and iPad touch controls.
 
+- qa-soak: `SETTLE=<secs>` idles on the last world and re-samples (separates R3F deferred dispose from leaks); AudioContext lead threshold now >2 (sfx + music are by design).
+
 ## Bugs found
 
 - A1 Moat bank rocks/flower tufts hover up to ~0.7 m on the north/east banks behind the keep (float probe). Root cause: `BankBits` placed all 28 bits at one shared height, `fieldHeight(0, KEEP_Z)`.
@@ -85,6 +87,8 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - qa-motion-probe: 6/6 pass after A11 (open walk, idle, wall push drift 0 / 0 steps, camera sight line min clearance 1.31 m over 30 samples, riding 0 boot steps + hoofbeats, live reins visible and ending at the left hand).
 - qa-motion-probe after A15: 7/7 (adds "dismount steps clear of the horse": 0.99 m from her, not in a house).
 - music-dwell.test: pass (and confirmed failing against the pre-fix music.ts).
+
+- qa-soak SETTLE=30, 2 cycles (shared :8080 dev server, 9 Oct): listeners flat 173, 2 AudioContexts, 0 page errors; OPEN LEADS: geometries 3134 -> 11079 after 30 s settle (still well above the 3948 seen in the earlier 6-cycle run; needs a longer settle to separate from A10), audioNodes 696 -> 3263 (counter may be cumulative creations; unverified).
 
 ## Tests not possible
 
