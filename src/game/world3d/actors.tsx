@@ -624,7 +624,36 @@ export function Humanoid({
   const sleeveCol = look.shirt && look.shirt !== look.tunic ? look.shirt : bodyCloth;
   const longSleeve = !dress;
 
-  useFrame((_, dt) => {
+  // Pose blend: the climb/swim/ride/ground branches each write absolute joint angles, so switching between them
+  // popped. For a short window after the state changes, ease every joint from what was on screen last frame.
+  const blendRef = useRef<{ key: string; t: number; prev: Float32Array | null }>({ key: "", t: 0, prev: null });
+  const blendPose = (dt: number) => {
+    const b = blendRef.current;
+    const key = live.mounted || live.mountT > 0 ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : "base";
+    if (b.key && key !== b.key) b.t = 0.26;
+    b.key = key;
+    const joints = [root.current, torso.current, head.current, lArm.current, rArm.current, lFore.current, rFore.current, lLeg.current, rLeg.current, lShin.current, rShin.current];
+    if (!b.prev) b.prev = new Float32Array(joints.length * 4);
+    const p = b.prev;
+    const k = b.t > 0 ? 1 - Math.exp(-dt * 15) : 1;
+    for (let n = 0; n < joints.length; n++) {
+      const o = joints[n];
+      if (!o) continue;
+      const q = n * 4;
+      if (k < 1) {
+        o.rotation.x = p[q] + (o.rotation.x - p[q]) * k;
+        o.rotation.y = p[q + 1] + (o.rotation.y - p[q + 1]) * k;
+        o.rotation.z = p[q + 2] + (o.rotation.z - p[q + 2]) * k;
+        if (n < 2) o.position.y = p[q + 3] + (o.position.y - p[q + 3]) * k;
+      }
+      p[q] = o.rotation.x;
+      p[q + 1] = o.rotation.y;
+      p[q + 2] = o.rotation.z;
+      p[q + 3] = o.position.y;
+    }
+    if (b.t > 0) b.t -= dt;
+  };
+  const poseFrame = (dt: number) => {
     if (!root.current) return;
     const riding = Boolean(hero && (live.mounted || live.zipping));
     const view = Boolean(hero && live.charView);
@@ -1550,6 +1579,10 @@ export function Humanoid({
     root.current.rotation.y = 0;
     root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * 0.02;
     root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) - Math.min(lAir, rAir) * 0.02 : 0) - land * 0.08 - pelvisDrop;
+  };
+  useFrame((_, dt) => {
+    poseFrame(dt);
+    if (hero && root.current) blendPose(dt);
   });
 
   // Motion polish: the pose code above snaps joints straight to their targets. Ease every joint toward
