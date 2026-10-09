@@ -53,6 +53,8 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A14 Attacking or charging while moving kept a static leg stance, so the hero slid along with planted feet.
 - A15 Every dismount (key, "too steep", at a door/cave mouth) left the hero standing inside the horse at her centre.
 - A16 A NaN ground height would make the landing test never pass: the hero falls forever with a finite y that the position guard can't see. Ground now falls back to terrain / last good y.
+- A17 The lunch-bell nook post (village, 2,-100) hung 0.4 m above the ground: a 1.4 m post centred at 1.1 m (float probe lead, `nooks.tsx`).
+- A18 The village "bird" moment (-16,-116) was a lone flat plank hovering 2.2 m up with nothing under it (float probe lead, `moments.tsx`).
 - Probe leads checked and judged fine: keep towers/stalls/awnings and stair flights (legit height), spiral carvings on rock faces, flower heads on stems (instanced heads float on purpose), butterflies/birds (moving), sun-shrine blocks inside the shrine footprint (puzzle courtyard).
 
 ## Bugs fixed
@@ -68,6 +70,7 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A11 `WorldCanvas.tsx` interact chain: at the horse with a villager in range, the nearer of the two wins.
 - A12 `house.tsx`: gables come from a per-size cache (`gableGeo`).
 - A14 `actors.tsx` `walkLegs()` layer in the swing and charge branches. A15 `WorldCanvas.tsx` dismount step (B9). A16 finite floor fallback.
+- A17 post centred at 0.66 (planted), bell head at 1.5. A18 a sparrow (body, head, beak, tail, wings that flap when it takes off) on a 1.15 m fence post; same fly-off trigger.
 - A13 `music.ts setScene`: a new bed must be asked for steadily for 1.6 s (2.6 s when leaving a fight) before the music changes; battle/boss and world changes (`now: true`) switch at once; hysteresis on the night (0.55/0.45) and cook (0.72/0.6) thresholds. New unit test `scripts/music-dwell.test.mjs` (fails on the old code, passes now).
 
 ## Tests passed

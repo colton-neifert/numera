@@ -259,11 +259,12 @@ function Mark({ n }: { n: Nook }) {
       ) : null}
       {n.shape === "bell" ? (
         <group>
-          <mesh position={[0, 1.1, 0]}>
+          {/* Post planted in the ground (it started 0.4 m up: the box was centred at 1.1 for a 1.4 m post). */}
+          <mesh position={[0, 0.66, 0]}>
             <boxGeometry args={[0.08, 1.4, 0.08]} />
             {lamb("#5c4636")}
           </mesh>
-          <mesh position={[0, 1.7, 0]}>
+          <mesh position={[0, 1.5, 0]}>
             <sphereGeometry args={[0.16, 7, 6]} />
             {lamb("#e0b030")}
           </mesh>
