@@ -5,8 +5,8 @@ import type { GradeBand, OutfitId, WeaponId, WorldId } from "./types";
 import { startRung, clampRung } from "./math";
 import { rollMystery, hashSeed, setMystery, type MysteryState } from "./mystery";
 import { live } from "./world3d/live";
-import { normalizeLook, placeIsSafe } from "./saveRules";
-import { moatRing, onDrawbridge, standingInWater } from "./world3d/field";
+import { horseSpotIsSafe, normalizeLook, placeIsSafe } from "./saveRules";
+import { clampPlayable, moatRing, onDrawbridge, standingInWater } from "./world3d/field";
 
 export type SaveData = {
   grade: GradeBand;
@@ -65,6 +65,8 @@ export type SaveData = {
   mailCustom?: { id: string; from: string; lines: string[] }[];
   mystery?: MysteryState | null;
   place?: { world: WorldId; x: number; z: number; house: string | null } | null;
+  /** Where the horse was left away from her paddock; null/missing = at home in the paddock. */
+  horse?: { x: number; z: number } | null;
   /** Finished-game/dev kit already granted to this file. */
   kitGiven?: boolean;
 };
@@ -272,13 +274,43 @@ export function snapshotSave(): SaveData {
     mailWait: s.mailWait ?? [],
     mailCustom: s.mailCustom ?? [],
     mystery: s.mystery ?? null,
-    place: placeIsSafe(live.place) ? live.place : null,
+    place: placeIsSafe(live.place, dryGround) ? live.place : null,
+    horse: horseSpotIsSafe(live.horseLeft, horseGround) ? { x: live.horseLeft!.x, z: live.horseLeft!.z } : null,
     kitGiven: Boolean(s.kitGiven),
   };
 }
 
+/** The slot this page session actually loaded or started; autosaves only ever write into that one. */
+let sessionSlot: number | null = null;
+
+/**
+ * Autosave (store changes, pagehide, visibility) only from an active game: a file has been loaded or started
+ * this session and we're past the title. On the title screen the store holds whatever zustand rehydrated,
+ * which is not necessarily the active slot's state, and writing it clobbered the real file.
+ */
+export function autosaveAllowed() {
+  return sessionSlot !== null && sessionSlot === activeSlot() && useGame.getState().screen !== "title";
+}
+
+/** Where the horse is restored: inside the playable field, on dry ground, not on the drawbridge. */
+function horseGround(x: number, z: number) {
+  const c = clampPlayable(x, z);
+  if (Math.abs(c.x - x) > 0.01 || Math.abs(c.z - z) > 0.01) return false;
+  if (onDrawbridge(x, z)) return false;
+  return dryGround("meadow", x, z);
+}
+
+function restoreHorse(spot: { x: number; z: number } | null | undefined) {
+  const ok = horseSpotIsSafe(spot, horseGround);
+  live.horseLeft = ok ? { x: spot!.x, z: spot!.z } : null;
+  // Null makes the horse re-seat herself in the paddock the next time she mounts.
+  live.horseX = ok ? spot!.x : null;
+  live.horseZ = ok ? spot!.z : null;
+}
+
 export function writeActive(fresh = false) {
   if (typeof localStorage === "undefined") return;
+  if (!fresh && !autosaveAllowed()) return;
   const slots = readSlots();
   const i = activeSlot();
   const data = snapshotSave();
@@ -298,6 +330,7 @@ export function writeActive(fresh = false) {
 
 export function loadSlot(i: number) {
   setActiveSlot(i);
+  sessionSlot = i;
   const slot = readSlots()[i];
   const data = !slot || slot.empty ? emptySave() : slot.data;
   useGame.setState({
@@ -343,6 +376,7 @@ export function loadSlot(i: number) {
     lastResult: null,
   });
   live.place = data.place ?? null;
+  restoreHorse(data.horse);
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;
@@ -375,6 +409,7 @@ export function patchSlotHero(i: number, name: string, gender: "boy" | "girl", l
 
 export function continueSlot() {
   const i = activeSlot();
+  sessionSlot = i;
   const slot = readSlots()[i];
   if (!slot || slot.empty) {
     useGame.setState({ screen: "title" });
@@ -425,6 +460,7 @@ export function continueSlot() {
     lastResult: null,
   });
   live.place = data.place ?? null;
+  restoreHorse(data.horse);
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;
@@ -433,6 +469,7 @@ export function continueSlot() {
 
 export function startNew(i: number, name: string, grade: GradeBand, gender: "boy" | "girl", look?: HeroLookPick) {
   setActiveSlot(i);
+  sessionSlot = i;
   const data = emptySave(name);
   data.grade = grade;
   data.mathRung = startRung(grade);
@@ -448,6 +485,7 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
     lastResult: null,
   });
   live.place = null;
+  restoreHorse(null);
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;

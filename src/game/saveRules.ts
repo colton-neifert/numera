@@ -105,3 +105,15 @@ function gearOnly<G extends Record<string, unknown>>(g: G): Partial<G> {
   }
   return out as Partial<G>;
 }
+
+/**
+ * Is a saved "horse left here" spot usable? Finite, inside generous limits, and passing the caller's
+ * ground check (inside the field, dry, not on the drawbridge). Anything else means "back in her paddock".
+ */
+export function horseSpotIsSafe(spot: { x: number; z: number } | null | undefined, ground?: (x: number, z: number) => boolean): boolean {
+  if (!spot || typeof spot !== "object") return false;
+  const { x, z } = spot;
+  if (typeof x !== "number" || typeof z !== "number" || !Number.isFinite(x) || !Number.isFinite(z)) return false;
+  if (Math.abs(x) > 20000 || Math.abs(z) > 20000) return false;
+  return ground ? ground(x, z) : true;
+}

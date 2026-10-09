@@ -93,3 +93,16 @@ test("entryKit keeps TEST_ALL_GEAR meaning 'every tool in hand' on each entry", 
   assert.deepEqual(later.patch, { hasSword: true, hasBow: true });
   assert.equal(rules.entryKit({}, { complete: false, testGear: false }, complete, gear), null);
 });
+
+test("horseSpotIsSafe keeps a real dry spot and sends junk or wet spots back to the paddock", () => {
+  assert.equal(rules.horseSpotIsSafe({ x: 40, z: -60 }), true);
+  assert.equal(rules.horseSpotIsSafe(null), false);
+  assert.equal(rules.horseSpotIsSafe(undefined), false);
+  assert.equal(rules.horseSpotIsSafe({ x: NaN, z: 1 }), false);
+  assert.equal(rules.horseSpotIsSafe({ x: 1, z: Infinity }), false);
+  assert.equal(rules.horseSpotIsSafe({ x: 5e6, z: 1 }), false);
+  assert.equal(rules.horseSpotIsSafe({ x: "4", z: 1 }), false);
+  // The caller's ground check (water, moat, outside the field) has the final say.
+  assert.equal(rules.horseSpotIsSafe({ x: 40, z: -60 }, () => false), false);
+  assert.equal(rules.horseSpotIsSafe({ x: 40, z: -60 }, (x, z) => x === 40 && z === -60), true);
+});
