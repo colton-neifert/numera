@@ -4,14 +4,31 @@ import * as THREE from "three";
 import { heightAt, POND } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
+import { collideHouses } from "./house";
+import { collideVillage } from "./village";
+import { collideKeep } from "./meadowArt";
 
 // A few small birds pecking on open ground that take off when the hero comes close (never walk walls:
 // they only ever sit on terrain, hop a little, or fly up and away). One shared geometry set, ~6 tiny groups.
-const FLOCKS: [number, number][] = [
+const CANDIDATES: [number, number][] = [
   [22, -50],
   [4, -70],
   [30, -36],
+  [-20, -60],
+  [40, -70],
+  [-30, -130],
+  [36, -92],
 ];
+/** Open ground only: no house, wall, palisade or keep within 3 m, away from the pond, not on a steep slope. */
+function open(x: number, z: number) {
+  if (Math.hypot(x - POND.x, z - POND.z) < 14) return false;
+  for (let a = 0; a < 8; a++) {
+    const px = x + Math.cos(a) * 3;
+    const pz = z + Math.sin(a) * 3;
+    for (const h of [collideHouses(px, pz, "meadow"), collideVillage(px, pz), collideKeep(px, pz)]) if (h && Math.hypot(h.x - px, h.z - pz) > 0.01) return false;
+  }
+  return Math.abs(heightAt(x + 1, z) - heightAt(x - 1, z)) < 0.6 && Math.abs(heightAt(x, z + 1) - heightAt(x, z - 1)) < 0.6;
+}
 const PER = 3;
 type Bird = { hx: number; hz: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; state: 0 | 1 | 2; t: number; yaw: number };
 
@@ -21,9 +38,11 @@ WING.translate(0.08, 0, 0);
 const MAT = new THREE.MeshLambertMaterial({ color: "#6a5240" });
 const WMAT = new THREE.MeshLambertMaterial({ color: "#4a3a2e", side: THREE.DoubleSide });
 
+export const birdSpots = () => CANDIDATES.filter(([x, z]) => open(x, z)).slice(0, 3);
+
 export function GroundBirds() {
   const birds = useRef<Bird[]>(
-    FLOCKS.flatMap(([fx, fz], f) =>
+    birdSpots().flatMap(([fx, fz], f) =>
       Array.from({ length: PER }, (_, i) => {
         const a = f * 2.1 + i * 2.3;
         const hx = fx + Math.cos(a) * 1.2;
