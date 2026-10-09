@@ -491,103 +491,126 @@ function WolfTick({ bits }: { bits: { current: { p: number; s: number; l: number
   );
 }
 
+/** Faceted low-poly wolf (same style as the horse): silver coat, dark saddle, cream muzzle/chest/belly,
+ *  a red collar so he reads as the hero's companion. Names drive the animation in WolfTick. Local −Z is the snout. */
+const W_FUR = "#a7a39b";
+const W_SADDLE = "#5f5b57";
+const W_CREAM = "#e4dccd";
+const W_PAW = "#3c3834";
+function wf(c: string) {
+  return lamb(c, { flat: true });
+}
 function StaticWolf() {
   return (
     <group>
-      {/* long athletic body: chest broad, waist narrower, local −Z is snout */}
-      <mesh position={[0, 0.5, 0.04]} rotation={[0.12, 0, 0]} castShadow>
-        <capsuleGeometry args={[0.18, 0.58, 5, 10]} />
-        {fluff(FUR)}
+      <mesh position={[0, 0.52, 0.03]} rotation={[Math.PI / 2 + 0.08, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.15, 0.17, 0.6, 7]} />
+        {wf(W_FUR)}
       </mesh>
-      <mesh position={[0, 0.54, -0.22]} scale={[1.22, 1.02, 1.08]} castShadow>
-        <sphereGeometry args={[0.22, 10, 8]} />
-        {fluff(FUR)}
+      <mesh position={[0, 0.55, -0.24]} scale={[1, 1.06, 1.12]} castShadow>
+        <dodecahedronGeometry args={[0.21, 0]} />
+        {wf(W_FUR)}
       </mesh>
-      <mesh position={[0, 0.46, -0.24]} scale={[0.78, 0.62, 0.7]} castShadow>
-        <sphereGeometry args={[0.18, 8, 7]} />
-        {fluff(LIGHT)}
+      <mesh position={[0, 0.53, 0.3]} scale={[1, 0.96, 1.05]} castShadow>
+        <dodecahedronGeometry args={[0.17, 0]} />
+        {wf(W_FUR)}
       </mesh>
-      <mesh position={[0, 0.48, 0.32]} scale={[0.78, 0.72, 0.95]} castShadow>
-        <sphereGeometry args={[0.16, 8, 7]} />
-        {fluff(SHADE)}
+      <mesh position={[0, 0.45, -0.22]} scale={[0.82, 0.78, 1.15]} castShadow>
+        <dodecahedronGeometry args={[0.16, 0]} />
+        {wf(W_CREAM)}
       </mesh>
-      <mesh position={[0, 0.62, -0.05]} scale={[1.35, 0.55, 0.9]} castShadow>
-        <sphereGeometry args={[0.2, 8, 6]} />
-        {fluff(SHADE)}
+      <mesh position={[0, 0.645, 0.06]} scale={[0.95, 0.38, 2.05]} castShadow>
+        <dodecahedronGeometry args={[0.16, 0]} />
+        {wf(W_SADDLE)}
       </mesh>
-      {[ -0.16, 0.0, 0.16, 0.32 ].map((z, i) => (
-        <mesh key={`ruff${i}`} position={[0, 0.78 - i * 0.04, z]} rotation={[-0.7, 0, 0]} castShadow>
-          <coneGeometry args={[0.09 - i * 0.012, 0.2, 5]} />
-          {fluff(i % 2 ? FUR : SHADE)}
-        </mesh>
-      ))}
-      <group name="fang-head" position={[0, 0.78, -0.38]} rotation={[0.1, 0, 0]}>
-        <mesh position={[0, 0.02, 0.06]} scale={[1.05, 0.92, 1]} castShadow>
-          <sphereGeometry args={[0.15, 10, 8]} />
-          {fluff(FUR)}
-        </mesh>
-        <mesh position={[0.08, 0.0, -0.02]} scale={[0.7, 0.55, 0.7]} castShadow>
-          <sphereGeometry args={[0.08, 7, 6]} />
-          {fluff(FUR)}
-        </mesh>
-        <mesh position={[-0.08, 0.0, -0.02]} scale={[0.7, 0.55, 0.7]} castShadow>
-          <sphereGeometry args={[0.08, 7, 6]} />
-          {fluff(FUR)}
-        </mesh>
-        <mesh position={[0, -0.02, -0.28]} rotation={[0.28, 0, 0]} castShadow>
-          <capsuleGeometry args={[0.048, 0.4, 4, 8]} />
-          {fluff(LIGHT)}
-        </mesh>
-        <mesh position={[0, -0.03, -0.5]} scale={[0.7, 0.5, 1.15]} castShadow>
-          <sphereGeometry args={[0.045, 7, 6]} />
-          {fluff(LIGHT)}
-        </mesh>
-        <mesh position={[0, -0.015, -0.56]} castShadow>
-          <sphereGeometry args={[0.026, 6, 5]} />
-          {lamb(NOSE)}
+      <mesh position={[0, 0.7, -0.33]} rotation={[-0.95, 0, 0]} castShadow>
+        <coneGeometry args={[0.17, 0.32, 6]} />
+        {wf(W_FUR)}
+      </mesh>
+      <mesh position={[0, 0.69, -0.34]} rotation={[0.55, 0, 0]}>
+        <torusGeometry args={[0.13, 0.026, 5, 12]} />
+        {lamb("#a8322a", { kind: "leather" })}
+      </mesh>
+      <mesh position={[0, 0.58, -0.44]}>
+        <octahedronGeometry args={[0.035, 0]} />
+        {lamb("#e0b84a", { kind: "metal" })}
+      </mesh>
+      <group name="fang-head" position={[0, 0.8, -0.42]} rotation={[0.1, 0, 0]}>
+        <mesh position={[0, 0.02, 0.02]} scale={[1.02, 0.9, 1.05]} castShadow>
+          <dodecahedronGeometry args={[0.14, 0]} />
+          {wf(W_FUR)}
         </mesh>
         {[-1, 1].map((s) => (
-          <group key={s} name={s < 0 ? "fang-ear-l" : "fang-ear-r"} position={[s * 0.1, 0.16, 0.04]} rotation={[0.22, s * 0.08, s * 0.22]}>
-            <mesh rotation={[0, 0, 0]} castShadow>
-              <coneGeometry args={[0.055, 0.24, 5]} />
-              {fluff(FUR)}
+          <mesh key={`ck${s}`} position={[s * 0.085, -0.04, -0.03]} scale={[0.8, 0.75, 1]} castShadow>
+            <dodecahedronGeometry args={[0.07, 0]} />
+            {wf(W_CREAM)}
+          </mesh>
+        ))}
+        <mesh position={[0, -0.035, -0.19]} rotation={[-Math.PI / 2 + 0.06, 0, 0]} scale={[1, 1, 0.8]} castShadow>
+          <coneGeometry args={[0.075, 0.24, 6]} />
+          {wf(W_CREAM)}
+        </mesh>
+        <mesh position={[0, 0.005, -0.15]} rotation={[-Math.PI / 2 + 0.22, 0, 0]} scale={[0.9, 1, 0.55]} castShadow>
+          <coneGeometry args={[0.07, 0.2, 6]} />
+          {wf(W_FUR)}
+        </mesh>
+        <mesh position={[0, -0.03, -0.31]} castShadow>
+          <dodecahedronGeometry args={[0.03, 0]} />
+          {lamb("#1a1410")}
+        </mesh>
+        <mesh position={[0, -0.075, -0.22]}>
+          <boxGeometry args={[0.07, 0.012, 0.1]} />
+          {lamb("#2a1c18")}
+        </mesh>
+        {[-1, 1].map((s) => (
+          <group key={s} name={s < 0 ? "fang-ear-l" : "fang-ear-r"} position={[s * 0.085, 0.13, 0.04]} rotation={[0.18, 0, s * 0.22]}>
+            <mesh castShadow>
+              <coneGeometry args={[0.06, 0.19, 4]} />
+              {wf(W_SADDLE)}
             </mesh>
-            <mesh position={[0, 0.02, -0.01]} scale={[0.55, 0.85, 0.35]}>
-              <coneGeometry args={[0.04, 0.12, 5]} />
-              {fluff(SHADE)}
+            <mesh position={[0, -0.01, -0.022]} scale={[0.55, 0.75, 0.3]}>
+              <coneGeometry args={[0.05, 0.14, 4]} />
+              {wf("#d89a90")}
             </mesh>
           </group>
         ))}
         <group name="fang-eyes">
           {[-1, 1].map((s) => (
-            <group key={`e${s}`} position={[s * 0.068, 0.045, -0.14]}>
+            <group key={`e${s}`} position={[s * 0.066, 0.045, -0.1]}>
               <mesh>
-                <sphereGeometry args={[0.03, 7, 6]} />
+                <sphereGeometry args={[0.026, 6, 5]} />
                 {lamb("#f4eee4")}
               </mesh>
               <mesh position={[0, 0, -0.012]}>
                 <sphereGeometry args={[0.016, 6, 5]} />
-                {lamb(EYE, { emissive: EYE, emit: 0.18 })}
+                {lamb("#d88a2a", { emissive: "#d88a2a", emit: 0.2 })}
               </mesh>
-              <mesh position={[0, 0, -0.02]}>
-                <sphereGeometry args={[0.007, 5, 4]} />
-                {lamb(NOSE)}
+              <mesh position={[0, 0.004, -0.02]}>
+                <sphereGeometry args={[0.008, 5, 4]} />
+                {lamb("#1a1410")}
               </mesh>
             </group>
           ))}
         </group>
       </group>
-      <StaticLeg name="leg-fl" x={-0.13} z={-0.2} />
-      <StaticLeg name="leg-fr" x={0.13} z={-0.2} />
-      <StaticLeg name="leg-bl" x={-0.12} z={0.26} hind />
-      <StaticLeg name="leg-br" x={0.12} z={0.26} hind />
-      <group name="fang-tail" position={[0, 0.56, 0.42]} rotation={[0.72, 0, 0]}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <mesh key={i} position={[0, 0.02 + i * 0.02, -0.08 - i * 0.12]} scale={[1.35 - i * 0.14, 0.85, 1.15]} castShadow>
-            <sphereGeometry args={[0.12 - i * 0.012, 7, 6]} />
-            {fluff(i % 2 ? SHADE : FUR)}
-          </mesh>
-        ))}
+      <StaticLeg name="leg-fl" x={-0.12} z={-0.22} />
+      <StaticLeg name="leg-fr" x={0.12} z={-0.22} />
+      <StaticLeg name="leg-bl" x={-0.11} z={0.3} hind />
+      <StaticLeg name="leg-br" x={0.11} z={0.3} hind />
+      {/* Tail carried low and back (it used to curl forward over the back into a grey heap). */}
+      <group name="fang-tail" position={[0, 0.58, 0.42]} rotation={[0.42, 0, 0]}>
+        <mesh position={[0, 0, 0.2]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.85]} castShadow>
+          <coneGeometry args={[0.095, 0.42, 6]} />
+          {wf(W_FUR)}
+        </mesh>
+        <mesh position={[0, 0.03, 0.12]} rotation={[Math.PI / 2, 0, 0]} scale={[0.7, 0.7, 0.5]}>
+          <coneGeometry args={[0.09, 0.26, 6]} />
+          {wf(W_SADDLE)}
+        </mesh>
+        <mesh position={[0, 0, 0.42]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.045, 0.1, 6]} />
+          {wf(W_CREAM)}
+        </mesh>
       </group>
     </group>
   );
@@ -595,19 +618,19 @@ function StaticWolf() {
 
 function StaticLeg({ name, x, z, hind }: { name: string; x: number; z: number; hind?: boolean }) {
   return (
-    <group name={name} position={[x, 0.46, z]} rotation={[0, 0, x > 0 ? 0.06 : -0.06]}>
-      <mesh position={[0, -0.12, 0]} castShadow>
-        <capsuleGeometry args={[0.042, hind ? 0.16 : 0.14, 3, 6]} />
-        {fluff(SHADE)}
+    <group name={name} position={[x, 0.46, z]} rotation={[0, 0, x > 0 ? 0.04 : -0.04]}>
+      <mesh position={[0, -0.1, 0]} castShadow>
+        <cylinderGeometry args={[hind ? 0.06 : 0.052, 0.04, 0.24, 5]} />
+        {wf(W_FUR)}
       </mesh>
       <group name="shin" position={[0, -0.22, 0]}>
-        <mesh position={[0, -0.1, 0.02]} castShadow>
-          <capsuleGeometry args={[0.034, 0.14, 3, 6]} />
-          {fluff(DARK)}
+        <mesh position={[0, -0.1, 0.01]} castShadow>
+          <cylinderGeometry args={[0.038, 0.032, 0.2, 5]} />
+          {wf(hind ? W_FUR : W_CREAM)}
         </mesh>
-        <mesh position={[0, -0.22, 0.06]} scale={[1.2, 0.48, 1.45]} castShadow>
-          <sphereGeometry args={[0.052, 6, 5]} />
-          {lamb(NOSE)}
+        <mesh position={[0, -0.215, 0.035]} scale={[1, 0.55, 1.4]} castShadow>
+          <dodecahedronGeometry args={[0.045, 0]} />
+          {wf(W_PAW)}
         </mesh>
       </group>
     </group>
