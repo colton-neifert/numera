@@ -1858,27 +1858,30 @@ function HeroHats() {
 
 export function N64Hero({ act }: { act?: FighterAct } = {}) {
   const pick = useGame((s) => s.heroLook);
+  const gender = useGame((s) => s.heroGender) === "girl" ? "girl" : "boy";
+  // Every field falls back to the official look for the chosen gender (dirty-blond boy, honey-blond girl),
+  // the same values the creator starts from, so world and creator always agree; a picked colour wins.
+  const base = gender === "girl" ? GIRL_LOOK : BOY_LOOK;
   return (
     <Humanoid
       look={{
-        tunic: pick?.tunic ?? "#2f7a38",
-        sash: "#c9a227",
+        tunic: pick?.tunic ?? base.tunic,
+        sash: gender === "girl" ? "#c45c38" : "#c9a227",
         cap: undefined,
-        // The in-world hero keeps its dark-brown default, but a colour the player picked in the creator wins.
-        hair: pick?.hair && pick.hair !== BOY_LOOK.hair && pick.hair !== GIRL_LOOK.hair ? pick.hair : "#5a3a22",
-        skin: pick?.skin ?? "#e8b898",
-        boots: pick?.boots ?? "#5a3a22",
-        pants: pick?.pants ?? "#e9dfc6",
+        hair: pick?.hair || base.hair,
+        skin: pick?.skin ?? base.skin,
+        boots: pick?.boots ?? base.boots,
+        pants: pick?.pants ?? base.pants,
         longHair: false,
-        eyes: pick?.eyes ?? "#3a6ab0",
-        eyeShape: pick?.eyeShape ?? "round",
-        lashes: pick?.lashes ?? "none",
-        mouth: pick?.mouth ?? "cat",
-        nose: pick?.nose ?? "round",
-        brows: pick?.brows ?? "neutral",
-        blush: pick?.blush ?? "#e89088",
+        eyes: pick?.eyes ?? base.eyes,
+        eyeShape: pick?.eyeShape ?? base.eyeShape,
+        lashes: pick?.lashes ?? base.lashes,
+        mouth: pick?.mouth ?? base.mouth,
+        nose: pick?.nose ?? base.nose,
+        brows: pick?.brows ?? base.brows,
+        blush: pick?.blush ?? base.blush,
         blushAmt: pick?.blushAmt ?? 0.16,
-        hairStyle: pick?.hairStyle ?? "wavy",
+        hairStyle: pick?.hairStyle ?? base.hairStyle,
       }}
       hero
       moodId="hero"
@@ -2793,56 +2796,91 @@ export function N64Well({ x, z }: { x: number; z: number }) {
   );
 }
 
+/**
+ * Low-poly campfire flame: a cluster of tongues in unlit fire colours (no emissive overdrive, so ACES never
+ * blows them out to a white pyramid), a soft additive glow sprite and a warm pool on the ground.
+ */
 export function Flame({ scale = 1 }: { scale?: number }) {
   const tongues = useRef<THREE.Group>(null);
   const sparks = useRef<THREE.Group>(null);
+  const glow = useRef<THREE.Sprite>(null);
+  const tex = useMemo(() => flameGlowTex(), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     if (tongues.current) {
       tongues.current.children.forEach((c, i) => {
-        const flick = 0.84 + Math.sin(t * (8.5 + i * 2.2) + i) * 0.16 + Math.sin(t * 19 + i * 4) * 0.07;
-        c.scale.y = flick;
-        c.scale.x = 0.92 + Math.sin(t * 12 + i) * 0.1;
-        c.scale.z = 0.92 + Math.cos(t * 10 + i) * 0.08;
-        c.rotation.y = Math.sin(t * 2.6 + i) * 0.2;
+        const b = FLAME_BITS[i]!;
+        const flick = 0.82 + Math.sin(t * (7.5 + i * 1.9) + i * 1.3) * 0.14 + Math.sin(t * 17 + i * 4) * 0.06;
+        c.scale.set(b.r * (0.94 + Math.sin(t * 11 + i) * 0.06), b.h * flick, b.r * (0.94 + Math.cos(t * 9 + i) * 0.06));
+        c.position.y = b.y + b.h * flick * 0.5;
+        c.rotation.y = i * 0.9 + Math.sin(t * 2.2 + i) * 0.25;
+        c.rotation.z = b.lean + Math.sin(t * 3.1 + i * 2) * 0.06;
       });
+    }
+    if (glow.current) {
+      const g = 1 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 13.1) * 0.03;
+      glow.current.scale.set(1.9 * g, 1.9 * g, 1);
     }
     if (sparks.current) {
       sparks.current.children.forEach((c, i) => {
-        const u = (t * 0.48 + i * 0.13) % 1;
-        c.position.set(Math.sin(i * 2.5 + t) * 0.14 * scale, 0.28 * scale + u * 1.35 * scale, Math.cos(i * 1.9 + t * 0.4) * 0.14 * scale);
-        const s = (1 - u) * (1 - u) * 0.05 * scale;
-        c.scale.setScalar(Math.max(0.001, s));
+        const u = (t * 0.42 + i * 0.137) % 1;
+        c.position.set(Math.sin(i * 2.5 + t * 0.7) * 0.18 * (0.4 + u), 0.35 + u * 1.5, Math.cos(i * 1.9 + t * 0.5) * 0.18 * (0.4 + u));
+        c.scale.setScalar(Math.max(0.001, (1 - u) * 0.035));
       });
     }
   });
-  const bits: { x: number; y: number; z: number; s: [number, number, number]; c: string; e: string }[] = [
-    { x: 0, y: 0.22, z: 0, s: [0.16, 0.42, 0.16], c: "#2a0c06", e: "#6a1808" },
-    { x: 0.02, y: 0.32, z: 0.01, s: [0.26, 0.7, 0.24], c: "#c44014", e: "#ff5010" },
-    { x: -0.05, y: 0.38, z: -0.03, s: [0.18, 0.62, 0.18], c: "#e86818", e: "#ff7818" },
-    { x: 0.06, y: 0.44, z: 0.02, s: [0.14, 0.55, 0.14], c: "#f4a030", e: "#ffc040" },
-    { x: 0, y: 0.58, z: 0, s: [0.1, 0.72, 0.1], c: "#ffe078", e: "#fff0a8" },
-    { x: -0.04, y: 0.5, z: 0.05, s: [0.09, 0.4, 0.09], c: "#ffd060", e: "#ffe890" },
-  ];
   return (
     <group scale={scale}>
       <pointLight color="#ff9a38" intensity={2.2 * scale} distance={7 * scale} decay={2} position={[0, 0.45, 0]} />
+      <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+        <planeGeometry args={[2.6, 2.6]} />
+        <meshBasicMaterial map={tex} color="#ff8a30" transparent opacity={0.42} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+      </mesh>
       <group ref={tongues}>
-        {bits.map((b, i) => (
-          <mesh key={i} position={[b.x, b.y, b.z]} scale={b.s} rotation={[0, i * 0.6, 0]}>
-            <coneGeometry args={[1, 1, 5]} />
-            <meshLambertMaterial color={b.c} emissive={b.e} emissiveIntensity={1.15} transparent opacity={0.92} depthWrite={false} />
+        {FLAME_BITS.map((b, i) => (
+          <mesh key={i} position={[b.x, b.y, b.z]}>
+            <coneGeometry args={[1, 1, 6]} />
+            <meshBasicMaterial color={b.c} transparent opacity={b.o} depthWrite={false} toneMapped={false} />
           </mesh>
         ))}
       </group>
+      <sprite ref={glow} position={[0, 0.55, 0]} renderOrder={3}>
+        <spriteMaterial map={tex} color="#ff9440" transparent opacity={0.32} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+      </sprite>
       <group ref={sparks}>
-        {Array.from({ length: 10 }, (_, i) => (
+        {Array.from({ length: 8 }, (_, i) => (
           <mesh key={i}>
-            <sphereGeometry args={[1, 5, 4]} />
-            <meshLambertMaterial color="#ffd070" emissive="#ffc050" emissiveIntensity={1.5} />
+            <octahedronGeometry args={[1, 0]} />
+            <meshBasicMaterial color="#ffb040" toneMapped={false} />
           </mesh>
         ))}
       </group>
     </group>
   );
+}
+
+/** Tongues: deep red-orange outside and low, orange through the body, a yellow core poking out the top. */
+const FLAME_BITS = [
+  { x: 0.13, y: 0.1, z: 0.05, r: 0.15, h: 0.5, lean: -0.25, c: "#e0441a", o: 0.95 },
+  { x: -0.12, y: 0.1, z: 0.07, r: 0.14, h: 0.46, lean: 0.25, c: "#d83c16", o: 0.95 },
+  { x: 0.02, y: 0.1, z: -0.13, r: 0.15, h: 0.52, lean: 0.05, c: "#e65018", o: 0.95 },
+  { x: 0, y: 0.1, z: 0, r: 0.24, h: 0.78, lean: 0, c: "#ff7a22", o: 0.9 },
+  { x: 0.05, y: 0.14, z: 0.06, r: 0.14, h: 0.86, lean: -0.08, c: "#ffae36", o: 0.9 },
+  { x: -0.04, y: 0.16, z: -0.02, r: 0.08, h: 0.92, lean: 0.06, c: "#ffe07a", o: 0.95 },
+];
+
+let flameTex: THREE.Texture | null = null;
+function flameGlowTex() {
+  if (flameTex) return flameTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.35, "rgba(255,255,255,0.5)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  flameTex = new THREE.CanvasTexture(c);
+  return flameTex;
 }

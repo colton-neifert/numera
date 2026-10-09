@@ -124,6 +124,8 @@ export const BROWS: { id: BrowId; name: string }[] = [
 
 export const LOOK_OPTS = {
   hair: [
+    { name: "Dirty blond", hex: "#c6a24e" },
+    { name: "Honey", hex: "#c8b070" },
     { name: "Sheet brown", hex: "#5c3a22" },
     { name: "Gold", hex: "#d4b05a" },
     { name: "Brown", hex: "#6a4228" },
@@ -147,15 +149,16 @@ export const LOOK_OPTS = {
     { name: "Gray", hex: "#6a7a88" },
   ],
   tunic: [
-    { name: "Boy green", hex: "#3d8a42" },
-    { name: "Girl teal", hex: "#2f6a6a" },
+    { name: "Boy green", hex: "#2f7a38" },
+    { name: "Girl teal", hex: "#2f8aa0" },
     { name: "Blue", hex: "#3a6a88" },
     { name: "Red", hex: "#a83c38" },
     { name: "Purple", hex: "#6a4a78" },
     { name: "White", hex: "#e8e0d0" },
   ],
   pants: [
-    { name: "Cream", hex: "#efe4cc" },
+    { name: "Jeans", hex: "#2e5694" },
+    { name: "Cream", hex: "#efe6d4" },
     { name: "Slate", hex: "#3a4a58" },
     { name: "Brown", hex: "#6a4a30" },
     { name: "Navy", hex: "#2a3a58" },
@@ -164,6 +167,7 @@ export const LOOK_OPTS = {
   boots: [
     { name: "Brown", hex: "#5a3a22" },
     { name: "Black", hex: "#1a1410" },
+    { name: "Saddle", hex: "#6a4228" },
     { name: "Tan", hex: "#8a6a40" },
   ],
   blush: [
