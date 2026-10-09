@@ -1156,6 +1156,8 @@ function Player({
   const lastGood = useRef({ x: 2, y: 4, z: -130 });
   const badPosWarned = useRef(false);
   const motionPrev = useRef({ x: NaN, z: NaN, yaw: 0, dt: 0 });
+  const wasMounted = useRef(false);
+  const dismount = useRef<{ fx: number; fz: number; tx: number; tz: number; t: number } | null>(null);
   const orbit = useRef(0);
   const camPitch = useRef(0);
   const camDist = useRef(5.8);
@@ -2699,6 +2701,42 @@ function Player({
       }
     }
 
+    // Dismount: step down beside her instead of standing inside the horse. Left side first (the mounting side),
+    // the right if that is blocked; the step is a short eased slide through the normal collision so it can never
+    // end inside a wall. A warp or world change clears it.
+    if (wasMounted.current && !live.mounted && !live.roomWarp && live.horseX != null && live.horseZ != null) {
+      const hx = live.horseX;
+      const hz = live.horseZ;
+      if (Math.hypot(live.x - hx, live.z - hz) < 0.6) {
+        const rx = Math.cos(live.yaw);
+        const rz = -Math.sin(live.yaw);
+        let best: { x: number; z: number } | null = null;
+        for (const side of [-1, 1]) {
+          const tx = hx + rx * side * 1.25;
+          const tz = hz + rz * side * 1.25;
+          const hit = stepSolids(live.x, live.z, tx, tz, worldId, rt, null);
+          if (Math.hypot(hit.x - tx, hit.z - tz) < 0.08) {
+            best = { x: tx, z: tz };
+            break;
+          }
+          if (!best || Math.hypot(hit.x - hx, hit.z - hz) > Math.hypot(best.x - hx, best.z - hz)) best = { x: hit.x, z: hit.z };
+        }
+        if (best && Math.hypot(best.x - hx, best.z - hz) > 0.5) dismount.current = { fx: live.x, fz: live.z, tx: best.x, tz: best.z, t: 0 };
+      }
+    }
+    wasMounted.current = live.mounted;
+    if (dismount.current) {
+      const dm = dismount.current;
+      if (live.mounted || live.roomWarp || live.warpTo) dismount.current = null;
+      else {
+        dm.t = Math.min(1, dm.t + dt / 0.32);
+        const e = dm.t * dm.t * (3 - 2 * dm.t);
+        live.x = dm.fx + (dm.tx - dm.fx) * e;
+        live.z = dm.fz + (dm.tz - dm.fz) * e;
+        live.speed = 0;
+        if (dm.t >= 1) dismount.current = null;
+      }
+    }
     // Steps follow the distance actually covered: pushing into a wall no longer plays footsteps on the spot,
     // and riding leaves the hoofbeats to the horse instead of layering boot steps under them.
     if (!freeze && live.grounded && !live.climbing && !live.zipping && !live.mounted && live.groundSpeed > 0.7 && Math.abs(live.speed) > 0.7) {

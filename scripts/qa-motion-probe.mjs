@@ -169,6 +169,13 @@ else {
   check("riding: hoofbeats, no boot steps", c.step === 0 && c.hoof > 0 && rideMoved > 3, { steps: c.step, hoof: c.hoof, moved: +rideMoved.toFixed(1) });
   check("riding: reins reach the left hand", rein.reinOk && rein.visible.every(Boolean) && rein.endToHand < 0.12, rein);
   await page.screenshot({ path: "/workspace/screenshots/n135-ride.png" }).catch(() => {});
+  // Dismount: she stops, you step down beside her (not inside her, not inside a wall).
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("f");
+  await page.waitForFunction(() => !window.__gameTest.live().mounted, null, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(4000);
+  const off = await L(() => { const l = window.__gameTest.live(); return { mounted: l.mounted, d: +Math.hypot(l.x - l.horseX, l.z - l.horseZ).toFixed(2), house: l.house }; });
+  check("dismount steps clear of the horse", !off.mounted && off.d > 0.9 && off.d < 2 && !off.house, off);
 }
 
 console.log("pageErrors", errors.length, errors.slice(0, 3).join(" | "));
