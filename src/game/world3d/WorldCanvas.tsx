@@ -1182,6 +1182,7 @@ function Player({
   const spawnedAt = useRef(0);
   const lean = useRef(0);
   const stepAcc = useRef(0);
+  const moveT = useRef(0);
   const coyote = useRef(0);
   const wasHome = useRef(true);
   const homeFor = useRef(0);
@@ -2751,7 +2752,9 @@ function Player({
     if (!freeze && live.grounded && !live.climbing && !live.zipping && !live.mounted && live.groundSpeed > 0.7 && Math.abs(live.speed) > 0.7) {
       const spd = Math.min(Math.abs(live.speed), live.groundSpeed);
       // Steps land on the animation's own heel strikes (leg at full forward swing), not on a separate timer.
-      const contacts = footContacts(stepAcc.current, live.footPhase, live.groundSpeed);
+      // Brief ground-speed blips (bumping into a wall, a collision push-out) must not tick steps: need ~0.2 s of real motion.
+      moveT.current += dt;
+      const contacts = moveT.current > 0.2 ? footContacts(stepAcc.current, live.footPhase, live.groundSpeed) : 0;
       stepAcc.current = live.footPhase;
       if (contacts > 0) {
         const base = footKind(live.x, live.z, Boolean(live.house), live.dungeon);
@@ -2770,6 +2773,7 @@ function Player({
       }
     } else {
       stepAcc.current = live.footPhase;
+      moveT.current = 0;
     }
 
     if (consumeCamAlign()) orbit.current = 0;
