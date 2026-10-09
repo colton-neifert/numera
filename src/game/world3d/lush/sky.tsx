@@ -13,7 +13,7 @@ const VERT = /* glsl */ `
 
 const FRAG_HEAD = /* glsl */ `
   uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uHorizon; uniform vec3 uZenith;
-  uniform vec3 uCloud; uniform vec3 uShade; uniform float uTime; uniform float uDusk;
+  uniform vec3 uCloud; uniform vec3 uShade; uniform float uTime; uniform float uDusk; uniform float uGlow;
   uniform vec2 uRes; uniform mat4 uInvProj; uniform mat4 uInvView;
   varying vec3 vDir;
   float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -52,9 +52,22 @@ const FRAG_LOW = /* glsl */ `
     float up = max(d.y, 0.0);
     vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, 0.62, up), 0.7));
     float sd = max(dot(d, uSunDir), 0.0);
+    {
+      // Golden hour: an orange horizon that burns hottest under the sun, a pink band above it fading
+      // into the violet-blue zenith. Off by day and at night (uGlow = 0).
+      vec2 dh = normalize(d.xz + vec2(0.0001));
+      vec2 sh = normalize(uSunDir.xz + vec2(0.0001));
+      float az = max(dot(dh, sh), 0.0);
+      float low = exp(-up * 6.5);
+      vec3 burn = mix(vec3(0.9, 0.24, 0.07), vec3(1.0, 0.48, 0.12), az * az);
+      sky = mix(sky, burn, uGlow * low * (0.55 + 0.45 * az));
+      float pinkB = exp(-pow((up - 0.2) / 0.13, 2.0));
+      sky = mix(sky, vec3(0.66, 0.2, 0.34), uGlow * pinkB * (0.42 + 0.2 * az));
+    }
     float day = 1.0 - uDusk;
-    sky += uSunColor * (pow(sd, 6.0) * 0.38 + pow(sd, 48.0) * 0.55) * (0.35 + day * 0.65);
-    sky += uSunColor * smoothstep(0.9994, 0.9998, sd) * 3.0 * day;
+    vec3 sunC = mix(uSunColor, vec3(1.0, 0.42, 0.1), uGlow * 0.8);
+    sky += sunC * (pow(sd, 6.0) * 0.38 + pow(sd, 48.0) * 0.55) * (0.35 + day * 0.65);
+    sky += mix(uSunColor, vec3(1.0, 0.5, 0.16), uGlow) * smoothstep(0.9994 - uGlow * 0.0012, 0.9998 - uGlow * 0.0009, sd) * (3.0 * day * (1.0 - uGlow * 0.75) + uGlow * 0.6);
     sky = mix(sky, uHorizon, smoothstep(0.0, -0.08, d.y));
     ${FRAG_NIGHT}
     gl_FragColor = vec4(sky, 1.0);
@@ -84,9 +97,22 @@ const FRAG_HIGH = /* glsl */ `
     float up = max(d.y, 0.0);
     vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, 0.62, up), 0.7));
     float sd = max(dot(d, uSunDir), 0.0);
+    {
+      // Golden hour: an orange horizon that burns hottest under the sun, a pink band above it fading
+      // into the violet-blue zenith. Off by day and at night (uGlow = 0).
+      vec2 dh = normalize(d.xz + vec2(0.0001));
+      vec2 sh = normalize(uSunDir.xz + vec2(0.0001));
+      float az = max(dot(dh, sh), 0.0);
+      float low = exp(-up * 6.5);
+      vec3 burn = mix(vec3(0.9, 0.24, 0.07), vec3(1.0, 0.48, 0.12), az * az);
+      sky = mix(sky, burn, uGlow * low * (0.55 + 0.45 * az));
+      float pinkB = exp(-pow((up - 0.2) / 0.13, 2.0));
+      sky = mix(sky, vec3(0.66, 0.2, 0.34), uGlow * pinkB * (0.42 + 0.2 * az));
+    }
     float day = 1.0 - uDusk;
-    sky += uSunColor * (pow(sd, 6.0) * 0.38 + pow(sd, 48.0) * 0.55) * (0.35 + day * 0.65);
-    sky += uSunColor * smoothstep(0.9994, 0.9998, sd) * 3.0 * day;
+    vec3 sunC = mix(uSunColor, vec3(1.0, 0.42, 0.1), uGlow * 0.8);
+    sky += sunC * (pow(sd, 6.0) * 0.38 + pow(sd, 48.0) * 0.55) * (0.35 + day * 0.65);
+    sky += mix(uSunColor, vec3(1.0, 0.5, 0.16), uGlow) * smoothstep(0.9994 - uGlow * 0.0012, 0.9998 - uGlow * 0.0009, sd) * (3.0 * day * (1.0 - uGlow * 0.75) + uGlow * 0.6);
     if (d.y > 0.015) {
       vec2 cp = d.xz / (d.y + 0.16) * 1.35;
       float c = clouds(cp);
@@ -127,6 +153,7 @@ export function LushSky() {
           uShade: { value: atmo.cloudShade },
           uTime: { value: 0 },
           uDusk: { value: 0 },
+          uGlow: { value: 0 },
           uRes: { value: new THREE.Vector2(1, 1) },
           uInvProj: { value: new THREE.Matrix4() },
           uInvView: { value: new THREE.Matrix4() },
@@ -140,6 +167,7 @@ export function LushSky() {
     if (mesh.current) mesh.current.position.copy(camera.position);
     mat.uniforms.uTime.value = clock.elapsedTime;
     mat.uniforms.uDusk.value = atmo.dusk;
+    mat.uniforms.uGlow.value = atmo.glow;
     mat.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse);
     mat.uniforms.uInvView.value.copy(camera.matrixWorld);
     const pr = gl.getPixelRatio();

@@ -13,6 +13,8 @@ const shared = {
   uZen: { value: atmo.zenith },
   /** 0 day … 1 night: water darkens to a moonlit blue instead of glowing turquoise after dark. */
   uNight: { value: 0 },
+  /** Golden-hour strength: warm reflections and sun glints dancing on the ripples. */
+  uGlow: { value: 0 },
 };
 
 /** Clock the water shaders share; falls and spray read it too. */
@@ -86,7 +88,7 @@ export function waterMaterial() {
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSky; uniform vec3 uZen; uniform float uNight;
+      uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSky; uniform vec3 uZen; uniform float uNight; uniform float uGlow;
       varying vec3 vW;
       varying float vEdge;
       #include <fog_pars_fragment>
@@ -117,12 +119,24 @@ export function waterMaterial() {
         vec3 R = reflect(-V, n);
         float spec = pow(max(dot(R, uSunDir), 0.0), 110.0);
         col += uSunColor * spec * (0.7 + 0.5 * (1.0 - shallow));
+        {
+          // Golden hour: the surface warms toward the sky and a wide path of glints sparkles toward the sun.
+          float lane = pow(max(dot(R, uSunDir), 0.0), 40.0);
+          float spark = smoothstep(0.74, 0.9, noise(p * 6.5 + vec2(uTime * 0.9, -uTime * 0.6)));
+          vec3 dusky = mix(vec3(0.008, 0.006, 0.018), uSky * uSky * 0.14, 0.3 + fres * 0.6);
+          // The noon sun spec would read as a white blaze at this grazing angle; golden hour owns it.
+          col -= uSunColor * spec * (0.7 + 0.5 * (1.0 - shallow)) * uGlow;
+          col = mix(col, dusky, uGlow * 0.8);
+          col += vec3(1.0, 0.42, 0.08) * (lane * 0.12 + (0.2 + lane) * spark * 0.6) * uGlow;
+        }
         float crest = smoothstep(0.62, 0.66, h0) * (1.0 - smoothstep(0.66, 0.72, h0));
-        col += vec3(0.9, 0.97, 1.0) * crest * 0.16;
+        col += vec3(0.9, 0.97, 1.0) * crest * 0.16 * (1.0 - uGlow * 0.85);
         // Foam only on the bank, so grass never picks up a white sheen.
         float foam = smoothstep(0.84, 1.0, shore);
         col = mix(col, vec3(0.86, 0.94, 0.92), foam * 0.5);
-        col = mix(col, col * vec3(0.26, 0.34, 0.52) + uSunColor * spec * 0.6, uNight);
+        // Night: desaturated, dark moonlit water that mirrors the night sky, not a glowing royal blue.
+        vec3 nightCol = vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(0.07, 0.1, 0.19) + uSky * (0.3 + fres * 0.6) + uSunColor * spec * 0.6;
+        col = mix(col, nightCol, uNight);
         float alpha = mix(0.97, 0.88, shallow) + foam * 0.08;
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
@@ -140,6 +154,7 @@ export function LushWaterClock() {
     shared.uTime.value = clock.elapsedTime;
     const d = Math.max(0, Math.min(1, (atmo.dusk - 0.35) / 0.5));
     shared.uNight.value = d * d * (3 - 2 * d);
+    shared.uGlow.value = atmo.glow;
   });
   return null;
 }

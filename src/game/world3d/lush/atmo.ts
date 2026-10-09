@@ -13,6 +13,8 @@ export const atmo = {
   fog: new THREE.Color("#ecd2a2"),
   /** 0 day … 1 night. */
   dusk: 0,
+  /** 0 … 1 golden-hour strength (sunset / sunrise band of dusk), drives the sky band and water glints. */
+  glow: 0,
   time: 0,
   /** 0.35 … 1 — share of grass instances drawn; the frame governor lowers it on slow GPUs. */
   grass: 0.55,

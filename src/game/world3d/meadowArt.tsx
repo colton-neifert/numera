@@ -194,6 +194,8 @@ function Win({ x, y, z, w = 0.62, h = 0.78 }: { x: number; y: number; z: number;
 export function MeadowKeep() {
   const y = heightAt(0, KEEP_Z);
   const flags = useRef<(THREE.Mesh | null)[]>([]);
+  const keep = useRef<THREE.Group>(null);
+  useNightGrade(keep);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     flags.current.forEach((m, i) => {
@@ -201,7 +203,10 @@ export function MeadowKeep() {
     });
   });
   return (
-    <group position={[0, y, KEEP_Z]} scale={[0.92, 0.92, 0.92]}>
+    <group ref={keep} position={[0, y, KEEP_Z]} scale={[0.92, 0.92, 0.92]}>
+      {[-10.2, -2.3, 2.3, 10.2].map((x) => (
+        <WallTorch key={`wt${x}`} x={x} y={4.7} z={-8.2} />
+      ))}
       <mesh position={[0, -1.15, 0]} receiveShadow>
         <boxGeometry args={[26.4, 2.8, 18.6]} />
         {lamb("#8a8478", { kind: "stone" })}
@@ -341,6 +346,123 @@ export function MeadowKeep() {
   );
 }
 
+/** Night factor for the castle: 0 by day, 1 once full dark (smoothstep over the dusk ramp). */
+function castleNight() {
+  const d = Math.max(0, Math.min(1, (live.dusk - 0.32) / 0.5));
+  return d * d * (3 - 2 * d);
+}
+
+const COOL = new THREE.Color(0.5, 0.56, 0.74);
+/**
+ * At night the castle stone goes darker and cooler so the torch and window glow carries the warmth.
+ * The group's materials are cloned once (lamb() shares them with the rest of the meadow) and their base
+ * colours tinted by the night factor; lit windows and flames (emissive) are left alone.
+ */
+function useNightGrade(group: React.RefObject<THREE.Group | null>) {
+  const mats = useRef<{ m: THREE.MeshLambertMaterial; base: THREE.Color }[] | null>(null);
+  const shown = useRef(-1);
+  useFrame(() => {
+    const g = group.current;
+    if (!g) return;
+    if (!mats.current) {
+      const list: { m: THREE.MeshLambertMaterial; base: THREE.Color }[] = [];
+      const seen = new Map<THREE.Material, THREE.Material>();
+      g.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+        if (mesh.userData.noGrade) return;
+        const m = mesh.material as THREE.MeshLambertMaterial;
+        if (!m || !m.color || m.transparent) return;
+        if (m.emissive && m.emissiveIntensity > 0.2 && m.emissive.getHex() !== 0) return;
+        let c = seen.get(m) as THREE.MeshLambertMaterial | undefined;
+        if (!c) {
+          c = m.clone();
+          seen.set(m, c);
+          list.push({ m: c, base: m.color.clone() });
+        }
+        mesh.material = c;
+      });
+      mats.current = list;
+    }
+    const n = castleNight();
+    if (Math.abs(n - shown.current) < 0.01) return;
+    shown.current = n;
+    for (const { m, base } of mats.current) {
+      m.color.copy(base).lerp(_tint.copy(base).multiply(COOL), n);
+    }
+  });
+}
+const _tint = new THREE.Color();
+
+/** Iron wall sconce: a small flame and a warm wash on the stone behind it, lit from dusk (no real light). */
+function WallTorch({ x, y, z }: { x: number; y: number; z: number }) {
+  const flame = useRef<THREE.Group>(null);
+  const wash = useRef<THREE.MeshBasicMaterial>(null);
+  const tex = useMemo(() => glowTex(), []);
+  useFrame(({ clock }) => {
+    const n = castleNight();
+    const t = clock.elapsedTime + x;
+    if (flame.current) {
+      flame.current.visible = n > 0.05;
+      const f = 0.85 + Math.sin(t * 11) * 0.1 + Math.sin(t * 23) * 0.06;
+      flame.current.scale.set(1, f, 1);
+    }
+    if (wash.current) wash.current.opacity = n * (0.55 + Math.sin(t * 9) * 0.05);
+  });
+  return (
+    <group position={[x, y, z]}>
+      <mesh position={[0, -0.05, -0.32]} rotation={[-0.5, 0, 0]} userData={{ noGrade: true }}>
+        <boxGeometry args={[0.1, 0.1, 0.6]} />
+        {lamb("#2a2622")}
+      </mesh>
+      <mesh position={[0, 0.2, -0.52]} userData={{ noGrade: true }}>
+        <cylinderGeometry args={[0.16, 0.1, 0.22, 6]} />
+        {lamb("#2a2622")}
+      </mesh>
+      <group ref={flame} position={[0, 0.3, -0.52]}>
+        <mesh position={[0, 0.26, 0]}>
+          <coneGeometry args={[0.15, 0.52, 6]} />
+          <meshBasicMaterial color="#ff8a2a" toneMapped={false} />
+        </mesh>
+        <mesh position={[0, 0.2, -0.03]}>
+          <coneGeometry args={[0.08, 0.34, 5]} />
+          <meshBasicMaterial color="#ffe08a" toneMapped={false} />
+        </mesh>
+      </group>
+      <mesh position={[0, 0.35, -0.24]} renderOrder={2}>
+        <planeGeometry args={[3.4, 3.8]} />
+        <meshBasicMaterial
+          ref={wash}
+          map={tex}
+          color="#ff9a48"
+          transparent
+          opacity={0}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+let glowTexCache: THREE.Texture | null = null;
+function glowTex() {
+  if (glowTexCache) return glowTexCache;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.4, "rgba(255,255,255,0.45)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  glowTexCache = new THREE.CanvasTexture(c);
+  return glowTexCache;
+}
+
 function GateMouth({ z }: { z: number }) {
   const stones = 5;
   return (
@@ -375,6 +497,8 @@ function GateMouth({ z }: { z: number }) {
 
 export function MeadowJail() {
   const y = heightAt(0, JAIL_Z);
+  const jail = useRef<THREE.Group>(null);
+  useNightGrade(jail);
   const wing = (side: number) => {
     const x = side * 5.25;
     return (
@@ -399,9 +523,12 @@ export function MeadowJail() {
     );
   };
   return (
-    <group position={[0, y, JAIL_Z]}>
+    <group ref={jail} position={[0, y, JAIL_Z]}>
       {wing(-1)}
       {wing(1)}
+      {[-3.7, 3.7].map((x) => (
+        <WallTorch key={`jt${x}`} x={x} y={3.0} z={-5.7} />
+      ))}
       <Tower x={-6.2} z={-5.0} h={9.2} r={1.48} roof={3.0} warm />
       <Tower x={6.2} z={-5.0} h={9.2} r={1.48} roof={3.0} warm />
       <Tower x={-6.0} z={5.0} h={7.6} r={1.32} roof={2.6} warm />

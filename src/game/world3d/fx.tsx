@@ -6,6 +6,7 @@ import { live } from "./live";
 import { VX, VZ } from "./village";
 import { sfx } from "../audio";
 import { LushWaterClock } from "./lush/water";
+import { atmo } from "./lush/atmo";
 
 export function WorldPolish({ worldId: _worldId }: { worldId: string }) {
   const hi = live.quality === "high";
@@ -333,9 +334,23 @@ function Moon() {
   );
 }
 
+const SUN_DAY = new THREE.Color("#ffe08a");
+const SUN_SET = new THREE.Color("#ff8a2c");
+const HALO_DAY = new THREE.Color("#ffd060");
+const HALO_SET = new THREE.Color("#ff6a28");
+
 function Sun() {
   const ref = useRef<THREE.Group>(null);
+  const core = useRef<THREE.MeshBasicMaterial>(null);
+  const halo = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(({ camera }) => {
+    // Golden hour: a deep orange ball with a wider warm halo instead of a pale yellow-white disc.
+    const g = atmo.glow;
+    if (core.current) core.current.color.copy(SUN_DAY).lerp(SUN_SET, g);
+    if (halo.current) {
+      halo.current.color.copy(HALO_DAY).lerp(HALO_SET, g);
+      halo.current.opacity = 0.2 + g * 0.16;
+    }
     const a = live.day * Math.PI * 2;
     const elev = Math.sin(a);
     if (ref.current) {
@@ -357,11 +372,11 @@ function Sun() {
     <group ref={ref}>
       <mesh>
         <sphereGeometry args={[8.4, 16, 12]} />
-        <meshBasicMaterial color="#ffe08a" fog={false} />
+        <meshBasicMaterial ref={core} color="#ffe08a" fog={false} toneMapped={false} />
       </mesh>
       <mesh>
         <sphereGeometry args={[12.2, 12, 8]} />
-        <meshBasicMaterial color="#ffd060" transparent opacity={0.2} depthWrite={false} fog={false} />
+        <meshBasicMaterial ref={halo} color="#ffd060" transparent opacity={0.2} depthWrite={false} fog={false} toneMapped={false} />
       </mesh>
     </group>
   );

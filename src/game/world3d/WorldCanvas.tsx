@@ -713,6 +713,15 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     if (studio === "shade") dusk = 0;
     if (studio === "interior") dusk = 0.15;
     live.dusk = dusk;
+    {
+      // Golden-hour band of the dusk ramp (sunset and sunrise); none indoors or underground.
+      const sm = (a: number, b: number, x: number) => {
+        const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+        return u * u * (3 - 2 * u);
+      };
+      const g = sm(0.04, 0.26, dusk) * (1 - sm(0.46, 0.64, dusk));
+      atmo.glow = live.house || live.dungeon || isDungeon(worldId) ? 0 : g;
+    }
     live.night = dusk > 0.62;
 
     const daySky = `rgb(${Math.round(tint.sky[0] * 2.4 + 80)}, ${Math.round(tint.sky[1] * 2.2 + 90)}, ${Math.round(tint.sky[2] * 2 + 110)})`;
@@ -750,16 +759,16 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     }
 
     // Sunset: golden-hour key light and a honey haze rather than a brick-red murk.
-    const gSun = 1.3;
-    const gHemi = 0.55;
-    const gAmb = 0.3;
+    const gSun = 1.55;
+    const gHemi = 0.4;
+    const gAmb = 0.2;
     const gSunC = "#ffa23c";
     const gSky = "#ffc47e";
     const gGnd = "#8a6038";
-    const gFog = "#e2a46c";
-    const gBg = "#e69a5c";
-    const gNear = 42;
-    const gFar = 300;
+    const gFog = "#f0a070";
+    const gBg = "#ee9662";
+    const gNear = 70;
+    const gFar = 430;
 
     // Night reads as night: a cool moon key over deep-blue fill. Kept bright enough that paths, foes and
     // edges stay readable on an iPad; warm windows, lanterns and torches carry the colour (NightGlow).
@@ -898,7 +907,8 @@ function DayNight({ worldId }: { worldId: WorldId }) {
           sun.current.target.position.set(px, py, pz);
         } else {
           // Low sun behind-left. Snap the shadow volume so the map does not swim.
-          const lift = 0.34 + Math.max(0, elev) * 0.1;
+          // At golden hour the sun sinks low (~8°) so shadows stretch long across the field.
+          const lift = (0.34 + Math.max(0, elev) * 0.1) * (1 - atmo.glow * 0.6);
           const snap = 6;
           const sx = Math.round(px / snap) * snap;
           const sy = Math.round(py / snap) * snap;
@@ -939,17 +949,17 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       atmo.sunDir.copy(sun.current.position).sub(sun.current.target.position).normalize();
     }
     atmo.sunColor.copy(sunCol.current);
-    RIM_AMOUNT.value = live.house || live.dungeon ? 0.22 : 0.85 * (1 - dusk * 0.75);
+    RIM_AMOUNT.value = live.house || live.dungeon ? 0.22 : 0.85 * (1 - dusk * 0.75) + atmo.glow * 0.55;
     atmo.sunI = sunI / 2.5;
     atmo.dusk = dusk;
     atmo.horizon.copy(fogCol.current);
     {
-      const zen = dusk <= 0 ? "#4f8fd2" : dusk < 0.4 ? "#6a72a8" : "#070d22";
+      const zen = dusk <= 0 ? "#4f8fd2" : dusk < 0.4 ? "#4c5aa2" : "#070d22";
       tmpA.current.set(zen);
       atmo.zenith.lerp(tmpA.current, 0.08);
       tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? "#ffc888" : "#46507a");
       atmo.cloud.lerp(tmpA.current, 0.08);
-      tmpA.current.set(dusk < 0.4 ? "#c3a491" : "#1c2440");
+      tmpA.current.set(dusk <= 0.05 ? "#c3a491" : dusk < 0.4 ? "#a86a80" : "#1c2440");
       atmo.cloudShade.lerp(tmpA.current, 0.08);
     }
     if (fill.current) {
@@ -2593,7 +2603,7 @@ function Player({
     }
 
     if (consumeCamAlign()) orbit.current = 0;
-    if (import.meta.env.DEV) (window as unknown as { __cam?: THREE.Camera }).__cam = camera;
+    if (import.meta.env.DEV) Object.assign(window as unknown as Record<string, unknown>, { __cam: camera, __atmo: atmo });
 
     if (live.shotCam) {
       camera.position.set(live.shotCam.x, live.shotCam.y, live.shotCam.z);
