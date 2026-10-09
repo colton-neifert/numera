@@ -473,6 +473,7 @@ declare global {
     __gameTest?: {
       get: () => Record<string, unknown>;
       set: (p: Record<string, unknown>) => void;
+      setVol?: (k: "music" | "sfx" | "talk" | "amb", v: number) => void;
       enter: (w: string) => void;
       live: () => typeof live;
       boot?: () => void;

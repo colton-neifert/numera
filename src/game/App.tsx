@@ -50,6 +50,7 @@ export function GameApp() {
         };
       },
       set: (p) => useGame.setState(p as never),
+      setVol: (k: "music" | "sfx" | "talk" | "amb", v: number) => useGame.getState().setVol(k, v),
       enter: (w) => useGame.getState().enterWorld(w as never),
       live: () => live,
       boot: () => {

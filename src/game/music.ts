@@ -1149,6 +1149,6 @@ export const BEDS: Bed[] = [
 
 /** Probe/debug view of the score player (bed, theme, tracks alive, sources scheduled). */
 export function musicDebug() {
-  return { bed, theme: player?.current ?? null, tracks: player?.trackCount ?? 0, sources: player?.sources ?? 0, ctx: ctx?.state ?? "none" };
+  return { mix: { music: Math.sqrt(musicMix), sfx: Math.sqrt(sfxMix), talk: Math.sqrt(talkMix), amb: Math.sqrt(ambMix) }, bed, theme: player?.current ?? null, tracks: player?.trackCount ?? 0, sources: player?.sources ?? 0, ctx: ctx?.state ?? "none" };
 }
 if (typeof window !== "undefined" && import.meta.env?.DEV) (window as unknown as { __music: unknown }).__music = { debug: musicDebug, unlock: unlockMusic };
