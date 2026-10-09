@@ -1416,6 +1416,13 @@ export function MeadowFences() {
   );
 }
 
+function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(px - ax - t * dx, pz - az - t * dz);
+}
+
 export function BroadTrees() {
   const spots = useMemo(() => {
     const list: TreeSpec[] = [];
@@ -1430,6 +1437,8 @@ export function BroadTrees() {
       if (Math.abs(x) < 18 && Math.abs(z - KEEP_Z) < 14) return true;
       if (Math.abs(x) < 12 && Math.abs(z - JAIL_Z) < 10) return true;
       if (pondU(x, z) > 0.18) return true;
+      // Keep the West Gate's sightline to the far plains landmarks open (a 5 m lane out through the gate).
+      if (segDist(x, z, -244, 55, -292, 0) < 5) return true;
       return false;
     };
     // Broadleaf spots get a silhouette of their own so the woods read as many trees, not one tree stamped.
