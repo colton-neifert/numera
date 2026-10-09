@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { KEEP_Z, MOAT_OUT, fieldHeight, moatGate } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { pushAabb } from "./house";
 import { N64Person, type HumanLook } from "./actors";
 import { useGame } from "../store";
 import { playerMaxHp } from "../content";
@@ -45,12 +46,13 @@ type Shop = {
 };
 
 const ROW = KEEP_Z - 12.6;
+// Stalls flank a clear aisle (about 2.8 m between counters, x -1.2 … 1.6) from the gate passage to the keep door.
 const SHOPS: Shop[] = [
   {
     id: "arms",
     shopName: "Bram's arms",
     keeper: "Bram",
-    x: -8,
+    x: -8.6,
     z: ROW,
     awning: "#8a3030",
     tunic: "#6a3030",
@@ -64,7 +66,7 @@ const SHOPS: Shop[] = [
     id: "shields",
     shopName: "The buckle",
     keeper: "Mira",
-    x: -4.6,
+    x: -5.4,
     z: ROW + 1.5,
     awning: "#3a5a88",
     tunic: "#3a5a88",
@@ -77,7 +79,7 @@ const SHOPS: Shop[] = [
     id: "adventure",
     shopName: "Ned's pack",
     keeper: "Ned",
-    x: 2.2,
+    x: 2.8,
     z: ROW + 2.2,
     awning: "#c47a28",
     tunic: "#a86830",
@@ -91,7 +93,7 @@ const SHOPS: Shop[] = [
     id: "food",
     shopName: "Lise's board",
     keeper: "Lise",
-    x: 4.6,
+    x: 5.4,
     z: ROW + 1.5,
     awning: "#c9a24a",
     tunic: "#d8b070",
@@ -104,7 +106,7 @@ const SHOPS: Shop[] = [
     id: "potion",
     shopName: "Wren's bottles",
     keeper: "Wren",
-    x: 8,
+    x: 8.6,
     z: ROW,
     awning: "#3a6a58",
     tunic: "#2a5a48",
@@ -117,7 +119,7 @@ const SHOPS: Shop[] = [
     id: "odd",
     shopName: "Quin's oddments",
     keeper: "Quin",
-    x: -1.2,
+    x: -2.4,
     z: ROW,
     awning: "#5a4080",
     tunic: "#4a3068",
@@ -232,15 +234,12 @@ function grant(id: string): string {
 }
 
 const nudge = { t: 0 };
+/** The keep-gate guard stands by the keep door, left of the aisle (clear of every stall and its talk spot). */
+const GATE_GUARD = { x: -1.75, z: KEEP_Z - 9.9 };
 
 export function stepCastleShop(talk: boolean) {
   if (!live.bazaar) {
     if (!talk || live.house) return false;
-    const gz = KEEP_Z - 11;
-    if (Math.hypot(live.x - 1.8, live.z - gz) < 2.3) {
-      live.banner = moatGate.down > 0.7 ? "One guard. The bridge is down. The keep is open." : "The bridge is up until morning.";
-      return true;
-    }
     let best: Shop | null = null;
     let bestD = 2.3;
     for (const s of SHOPS) {
@@ -249,6 +248,12 @@ export function stepCastleShop(talk: boolean) {
         best = s;
         bestD = d;
       }
+    }
+    // The guard only answers when you are nearer him than any counter.
+    const gd = Math.hypot(live.x - GATE_GUARD.x, live.z - GATE_GUARD.z);
+    if (gd < Math.min(1.9, bestD)) {
+      live.banner = moatGate.down > 0.7 ? "One guard. The bridge is down. The keep is open." : "The bridge is up until morning.";
+      return true;
     }
     if (!best) return false;
     if (moatGate.down < 0.55) {
@@ -336,8 +341,24 @@ export function collideCastle(nx: number, nz: number): { x: number; z: number } 
     z = t.z + (dz / d) * t.r;
     hit = true;
   }
+  // Stall counters and back racks are solid (the keeper's nook between them is part of the box).
+  if (Math.abs(z - ROW) < 4.5) {
+    for (const s of SHOPS) {
+      const p = pushAabb(x, z, s.x, s.z + STALL_Z0 + STALL_D / 2, STALL_HW, STALL_D / 2, 0.3);
+      if (p) {
+        x = p.x;
+        z = p.z;
+        hit = true;
+      }
+    }
+  }
   return hit ? { x, z } : null;
 }
+
+/** Stall footprint, stall-local: x ±STALL_HW, z from STALL_Z0 (back rack) to the counter front. */
+const STALL_HW = 1.2;
+const STALL_Z0 = -1.15;
+const STALL_D = 2.0;
 
 
 const SHELF: Record<string, string[]> = {
@@ -656,7 +677,7 @@ export function CastleYard() {
           id={`keep-shop-${s.id}`}
         />
       ))}
-      <N64Person look={GUARD} x={1.8} z={KEEP_Z - 11} facing={Math.PI} stay seed={11} id="keep-gate" />
+      <N64Person look={GUARD} x={GATE_GUARD.x} z={GATE_GUARD.z} facing={Math.PI} stay seed={11} id="keep-gate" />
     </group>
   );
 }
