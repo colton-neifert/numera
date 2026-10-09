@@ -96,6 +96,10 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 
 - qa-soak SETTLE=30, 2 cycles (shared :8080 dev server, 9 Oct): listeners flat 173, 2 AudioContexts, 0 page errors; OPEN LEADS: geometries 3134 -> 11079 after 30 s settle (still well above the 3948 seen in the earlier 6-cycle run; needs a longer settle to separate from A10), audioNodes 696 -> 3263 is the cumulative creation counter (`A.nodes++` per create), not live nodes, so not a leak by itself.
 - 9 Oct re-run: tsc clean; npm test 250/253 (same 3 OG-card failures); qa-paddock-bridge ok; qa-save-roundtrip ok; cam-test exit 0; walk-test exit 0; qa-motion-probe 7/7. Regression sweep (`screenshots/_sweep.mjs`) did NOT complete: page.screenshot timeouts under load (~20 shots taken before the crash).
+- 9 Oct (b08c3ca): tsc clean; npm test 250/253 (same 3 OG-card failures).
+- qa-soak SETTLE=180, 4 cycles, isolated worktree server :8095 at b08c3ca: geometries 3133 boot -> 4592 by settle+30s and flat to settle+150s; textures 15 -> 24 (was 15 -> 44 before the townLife fix, i.e. a real per-remount texture leak, now gone); listeners 173 -> 174; 2 AudioContexts; 0 page errors. The remaining +1.46k geometries are flat (cached first-visit assets), not growth.
+- Regression sweep (`screenshots/_sweep.mjs`, run alone on :8095, 300 s screenshot timeouts): 48/48 shots, exit 0, no page errors.
+- Camera probe `screenshots/_camcol.mjs` before (e0f6b24, :8096) / after (:8095): before-house shows the camera inside a cottage roof, after-house is clear; gate and dungeon look the same before and after. The numbers are only rough: headless ran at about 1 fps (1-20 samples per scene).
 
 ## Tests not possible
 
