@@ -507,8 +507,8 @@ function WolfTick({ bits }: { bits: { current: { p: number; s: number; l: number
 
 /** Faceted low-poly wolf (same style as the horse): silver coat, dark saddle, cream muzzle/chest/belly,
  *  a red collar so he reads as the hero's companion. Names drive the animation in WolfTick. Local −Z is the snout. */
-const W_FUR = "#a7a39b";
-const W_SADDLE = "#5f5b57";
+const W_FUR = "#aaa196";
+const W_SADDLE = "#635a51";
 const W_CREAM = "#e4dccd";
 const W_PAW = "#3c3834";
 function wf(c: string) {
@@ -591,17 +591,26 @@ function StaticWolf() {
         <group name="fang-eyes">
           {[-1, 1].map((s) => (
             <group key={`e${s}`} position={[s * 0.066, 0.045, -0.1]}>
+              {/* Same eye recipe as the people: dark rim, light sclera, warm iris, dark pupil, a white catch-light. */}
+              <mesh position={[0, 0, 0.004]}>
+                <sphereGeometry args={[0.033, 8, 6]} />
+                {lamb("#2a1c14")}
+              </mesh>
               <mesh>
-                <sphereGeometry args={[0.026, 6, 5]} />
+                <sphereGeometry args={[0.03, 8, 6]} />
                 {lamb("#f4eee4")}
               </mesh>
-              <mesh position={[0, 0, -0.012]}>
-                <sphereGeometry args={[0.016, 6, 5]} />
-                {lamb("#d88a2a", { emissive: "#d88a2a", emit: 0.2 })}
+              <mesh position={[0, 0, -0.014]}>
+                <sphereGeometry args={[0.019, 8, 6]} />
+                {lamb("#c87a2a", { emissive: "#c87a2a", emit: 0.15 })}
               </mesh>
-              <mesh position={[0, 0.004, -0.02]}>
-                <sphereGeometry args={[0.008, 5, 4]} />
+              <mesh position={[0, 0.002, -0.025]}>
+                <sphereGeometry args={[0.01, 6, 5]} />
                 {lamb("#1a1410")}
+              </mesh>
+              <mesh position={[s * -0.006, 0.01, -0.031]}>
+                <sphereGeometry args={[0.0045, 5, 4]} />
+                <meshBasicMaterial color="#ffffff" />
               </mesh>
             </group>
           ))}

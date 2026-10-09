@@ -1174,8 +1174,10 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
             </group>
           ) : null}
           {capKind === "cap" ? (
-            <mesh position={[0, 0.92, -0.25]} rotation={[-0.25, 0, 0]} castShadow>
-              <boxGeometry args={[0.34, 0.03, 0.14]} />
+            // Brim hangs off the cap's front hem (scalp elevation ~50°), above the brows — it used to float at
+            // brow height and read as a slab monobrow.
+            <mesh position={[0, 1.055, -0.245]} rotation={[-0.12, 0, 0]} castShadow>
+              <boxGeometry args={[0.3, 0.026, 0.14]} />
               {lamb(shade(capCol, -0.15), { kind: "cloth", flat: true })}
             </mesh>
           ) : null}
