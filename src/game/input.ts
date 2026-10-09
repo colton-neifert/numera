@@ -468,6 +468,7 @@ declare global {
       setPull?: (n: number) => void;
       getHorse?: () => { x: number | null; z: number | null; yaw: number; mounted: boolean };
       setBridge?: (down: number) => void;
+      getBridge?: () => number;
     };
     __gameTest?: {
       get: () => Record<string, unknown>;

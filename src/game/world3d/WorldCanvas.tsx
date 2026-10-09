@@ -1217,6 +1217,7 @@ function Player({
       setBridge: (down: number) => {
         moatGate.down = down;
       },
+      getBridge: () => moatGate.down,
       setShot: (cam: { x: number; y: number; z: number; lx: number; ly: number; lz: number } | null) => {
         live.shotCam = cam;
       },
