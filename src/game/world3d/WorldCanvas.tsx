@@ -873,8 +873,9 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         hemiI = 0.52;
         ambI = 0.24;
         sunCol.current.set("#ff9a50");
-        hemiSky.current.set("#d0704a");
-        hemiGnd.current.set("#4a1c0c");
+        // Warm, not red: the orange belongs to the lava cracks and seams.
+        hemiSky.current.set("#b08870");
+        hemiGnd.current.set("#2e1c16");
         fogCol.current.set("#2c1009");
         bgCol.current.set("#160604");
         fogNear = 14;

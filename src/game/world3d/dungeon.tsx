@@ -183,7 +183,15 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
       <mesh position={[0, -0.02, floorZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={floorSize} />
         {/* Laid stone (not a flat colour) in the dark, fire and water temples so the floor reads at a glance. */}
-        {darkWorld(worldId) || worldId === "crater" || worldId === "hollow" || worldId === "lake" ? (
+        {worldId === "crater" ? (
+          <meshLambertMaterial
+            color="#ffffff"
+            map={basaltSlabs(floorSize[0] / 6, floorSize[1] / 6).map}
+            emissive="#ffffff"
+            emissiveIntensity={1}
+            emissiveMap={basaltSlabs(floorSize[0] / 6, floorSize[1] / 6).glow}
+          />
+        ) : darkWorld(worldId) || worldId === "hollow" || worldId === "lake" ? (
           <meshLambertMaterial color={floor} map={flagstones(floorSize[0] / 5, floorSize[1] / 5)} />
         ) : (
           <meshLambertMaterial color={floor} />
@@ -229,8 +237,10 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
                     : 0.55
         }
         color={
-          worldId === "crater" || worldId === "hollow"
-            ? "#c87840"
+          worldId === "crater"
+            ? "#b49a88"
+            : worldId === "hollow"
+              ? "#c87840"
             : worldId === "lake" || worldId === "marsh" || worldId === "fen"
               ? "#a8d0d8"
               : worldId === "grave" || worldId === "spire"
@@ -242,7 +252,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
       />
       <hemisphereLight
         args={[
-          torch,
+          worldId === "crater" ? "#c09078" : torch,
           worldId === "crater" || worldId === "hollow" ? "#1a0804" : cave ? "#1a1410" : "#2a2018",
           worldId === "cavern"
             ? 0.38
@@ -698,6 +708,116 @@ export function DungeonAltar({ worldId }: { worldId: WorldId }) {
 
 
 const texCache = new Map<string, THREE.Texture>();
+
+const basaltCache = new Map<string, { map: THREE.CanvasTexture; glow: THREE.CanvasTexture }>();
+/**
+ * Cinder Pit floor: irregular basalt slabs (a seamless jittered Voronoi), charcoal with slight per-slab
+ * variation and dark gaps; a few of the gaps glow orange (a matching emissive map), so the colour lives in the
+ * cracks rather than washing the whole floor red. One 512² pair, built once.
+ */
+function basaltSlabs(rx: number, ry: number) {
+  const key = `${rx.toFixed(1)}x${ry.toFixed(1)}`;
+  const hit = basaltCache.get(key);
+  if (hit) return hit;
+  const N = 512;
+  const G = 7;
+  const seeds: [number, number][] = [];
+  let h = 1234567;
+  const rnd = () => ((h = (h * 1103515245 + 12345) >>> 0) / 4294967296);
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) seeds.push([(i + 0.15 + rnd() * 0.7) / G, (j + 0.15 + rnd() * 0.7) / G]);
+  const shadeOf = seeds.map(() => 0.75 + rnd() * 0.5);
+  const hot = (a: number, b: number) => {
+    const lo = Math.min(a, b);
+    const hi = Math.max(a, b);
+    return ((lo * 73 + hi * 151) % 9) < 2;
+  };
+  const cMap = document.createElement("canvas");
+  const cGlow = document.createElement("canvas");
+  cMap.width = cMap.height = cGlow.width = cGlow.height = N;
+  const gm = cMap.getContext("2d")!;
+  const gg = cGlow.getContext("2d")!;
+  const im = gm.createImageData(N, N);
+  const ig = gg.createImageData(N, N);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const u = x / N;
+      const v = y / N;
+      let d1 = 9;
+      let d2 = 9;
+      let k1 = 0;
+      let k2 = 0;
+      const ci = Math.floor(u * G);
+      const cj = Math.floor(v * G);
+      for (let dj = -1; dj <= 1; dj++) {
+        for (let di = -1; di <= 1; di++) {
+          const ii = (ci + di + G) % G;
+          const jj = (cj + dj + G) % G;
+          const k = jj * G + ii;
+          const sx = seeds[k]![0] + Math.floor((ci + di) / G) * 1 + (ci + di < 0 ? 0 : 0);
+          const sy = seeds[k]![1] + Math.floor((cj + dj) / G) * 1;
+          const dx = u - sx;
+          const dy = v - sy;
+          const d = dx * dx + dy * dy;
+          if (d < d1) {
+            d2 = d1;
+            k2 = k1;
+            d1 = d;
+            k1 = k;
+          } else if (d < d2) {
+            d2 = d;
+            k2 = k;
+          }
+        }
+      }
+      const edge = (Math.sqrt(d2) - Math.sqrt(d1)) * G;
+      const o = (y * N + x) * 4;
+      const grain = 0.92 + ((x * 7 + y * 13) % 11) / 110;
+      let r: number;
+      let g: number;
+      let b: number;
+      let er = 0;
+      let eg = 0;
+      let eb = 0;
+      if (edge < 0.05) {
+        r = 16;
+        g = 12;
+        b = 11;
+        if (hot(k1, k2)) {
+          const t = 1 - edge / 0.05;
+          er = 255 * t;
+          eg = 110 * t;
+          eb = 30 * t;
+        }
+      } else {
+        const sh = shadeOf[k1]! * grain * (edge < 0.1 ? 0.8 : 1);
+        r = 58 * sh;
+        g = 52 * sh;
+        b = 50 * sh;
+      }
+      im.data[o] = r;
+      im.data[o + 1] = g;
+      im.data[o + 2] = b;
+      im.data[o + 3] = 255;
+      ig.data[o] = er;
+      ig.data[o + 1] = eg;
+      ig.data[o + 2] = eb;
+      ig.data[o + 3] = 255;
+    }
+  }
+  gm.putImageData(im, 0, 0);
+  gg.putImageData(ig, 0, 0);
+  const mk = (c: HTMLCanvasElement) => {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+  const out = { map: mk(cMap), glow: mk(cGlow) };
+  basaltCache.set(key, out);
+  return out;
+}
 
 /** Worn flagstones: light stones, dark grout. Multiplied by the floor tint so each dungeon keeps its hue. */
 function flagstones(rx: number, ry: number) {
