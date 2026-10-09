@@ -466,6 +466,8 @@ declare global {
       getBalloon?: () => { ride: boolean; h: number; x: number; z: number; glide: number };
       setShot?: (cam: { x: number; y: number; z: number; lx: number; ly: number; lz: number } | null) => void;
       setPull?: (n: number) => void;
+      getHorse?: () => { x: number | null; z: number | null; yaw: number; mounted: boolean };
+      setBridge?: (down: number) => void;
     };
     __gameTest?: {
       get: () => Record<string, unknown>;

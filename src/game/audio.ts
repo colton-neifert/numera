@@ -532,10 +532,6 @@ export const sfx = {
     tone(150, 0.07, "square", 0.012);
     tone(80, 0.12, "triangle", 0.02);
   },
-  creak: () => {
-    noise(0.22, 0.028, 160);
-    tone(110, 0.18, "sawtooth", 0.01);
-  },
   bridgeSlam: () => {
     rumble(220, 1, 0.85);
     noise(0.32, 0.11, 90);
@@ -984,12 +980,6 @@ export const sfx = {
     noise(0.42, 0.05, 80);
     noise(0.22, 0.035, 160);
     tone(64, 0.45, "triangle", 0.028);
-  },
-  purse: () => {
-    tone(523, 0.08, "sine", 0.03);
-    window.setTimeout(() => tone(659, 0.1, "sine", 0.028), 70);
-    window.setTimeout(() => tone(784, 0.12, "triangle", 0.03), 150);
-    window.setTimeout(() => tone(1046, 0.16, "sine", 0.02), 240);
   },
   block: () => {
     noise(0.09, 0.055, 220);

@@ -770,7 +770,7 @@ export function Humanoid({
       return;
     }
 
-    if ((hero && live.sliding && !act) || viewA === "slide") {
+    if (hero && live.sliding && !act) {
       setArms(1.2, 0.12, 0.42, 1.2, -0.12, -0.42);
       if (lFore.current) lFore.current.rotation.set(-0.85, 0, 0.08);
       if (rFore.current) rFore.current.rotation.set(-0.85, 0, -0.08);

@@ -178,7 +178,6 @@ function pay(n: Nook) {
     live.x = n.wx ?? live.x;
     live.z = n.wz ?? live.z;
     live.vx = 0;
-    live.vz = 0;
     sfx.secret();
   } else if (n.pay === "bombs") {
     if (g.hasBombs) useGame.setState({ bombs: Math.min(g.bombsMax ?? 20, (g.bombs ?? 0) + 3) });
