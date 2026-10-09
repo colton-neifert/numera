@@ -84,6 +84,7 @@ export function footstep(a: BaseAudioContext, out: AudioNode, t: number, kind: S
   burst(a, out, t, sv.dur, sv.gain, "bandpass", sv.bp, sv.q, sv.lp);
   if (sv.grit > 0) burst(a, out, t + 0.012, sv.dur * 0.6, sv.gain * sv.grit, "highpass", sv.lp * 0.8, 0.5);
   if (sv.thump > 0) thump(a, out, t, 130 + Math.random() * 30, 60, 0.07, sv.thump);
+  if (sv.scuff > 0) burst(a, out, t + sv.dur * 0.7, 0.05, sv.gain * sv.scuff, "bandpass", sv.bp * 1.8, 1.1);
   for (let i = 0; i < sv.crunch; i++) burst(a, out, t + 0.02 + i * (0.018 + Math.random() * 0.012), 0.025, sv.gain * 0.45, "bandpass", 2400 + Math.random() * 1400, 1.2);
   if (sv.splash) {
     burst(a, out, t + 0.01, 0.22, sv.gain * 0.8, "bandpass", 1300 + Math.random() * 500, 0.6);
@@ -92,7 +93,7 @@ export function footstep(a: BaseAudioContext, out: AudioNode, t: number, kind: S
 }
 export function landing(a: BaseAudioContext, out: AudioNode, t: number, kind: Surface, intensity: number) {
   const sv = stepVoice(kind, intensity);
-  footstep(a, out, t, kind, intensity, { ...sv, dur: sv.dur * 1.6, gain: Math.min(0.07, sv.gain * 1.5) });
+  footstep(a, out, t, kind, intensity, { ...sv, dur: sv.dur * 1.6, gain: Math.min(0.18, sv.gain * 1.4), scuff: 0 });
   thump(a, out, t, 110, 45, 0.12 + 0.06 * intensity, Math.min(0.06, 0.025 * intensity));
   if (intensity > 0.9) burst(a, out, t + 0.03, 0.18, 0.012 * intensity, "lowpass", 400, 0.5);
 }
@@ -166,4 +167,31 @@ export function menuMove(a: BaseAudioContext, out: AudioNode, t: number) {
 export function menuSelect(a: BaseAudioContext, out: AudioNode, t: number) {
   thump(a, out, t, 880, 880, 0.08, 0.018, "triangle");
   thump(a, out, t + 0.06, 1320, 1320, 0.12, 0.014, "sine");
+}
+
+/** Climbing: a hand grip (cloth/leather rub) and a soft creak of the ladder/vine. */
+export function climbGrip(a: BaseAudioContext, out: AudioNode, t: number, wood = true) {
+  burst(a, out, t, 0.09, 0.05, "bandpass", 1100 + Math.random() * 500, 1.2);
+  if (wood) for (let i = 0; i < 3; i++) burst(a, out, t + 0.03 + i * 0.03, 0.03, 0.02, "bandpass", 420 + i * 70 + Math.random() * 40, 6);
+  else burst(a, out, t + 0.02, 0.12, 0.025, "highpass", 2600, 0.6);
+}
+/** Blade meets body/armour: a bright crack, a thick body thump and a short metallic tail. */
+export function swordImpact(a: BaseAudioContext, out: AudioNode, t: number, heavy = false) {
+  const k = heavy ? 1.3 : 1;
+  burst(a, out, t, 0.04, 0.06 * k, "highpass", 2800, 0.7);
+  thump(a, out, t, 180, 55, 0.14, 0.07 * k);
+  burst(a, out, t + 0.005, 0.1, 0.05 * k, "bandpass", 700, 0.9);
+  for (const f of [1870, 2930]) thump(a, out, t + 0.004, f * (0.97 + Math.random() * 0.06), f * 0.98, 0.18, 0.006 * k, "sine");
+}
+/** Pickup: a quick rising two-note pluck with sparkle. */
+export function pickup(a: BaseAudioContext, out: AudioNode, t: number) {
+  thump(a, out, t, 1046, 1046, 0.12, 0.03, "triangle");
+  thump(a, out, t + 0.07, 1568, 1568, 0.2, 0.026, "triangle");
+  burst(a, out, t + 0.07, 0.18, 0.008, "highpass", 6000, 0.5);
+}
+/** Chest lid: wooden creak up, a latch clack, then a low thunk as it settles open. */
+export function chestLid(a: BaseAudioContext, out: AudioNode, t: number) {
+  for (let i = 0; i < 8; i++) burst(a, out, t + i * 0.04, 0.045, 0.012 + i * 0.002, "bandpass", 300 + i * 45 + Math.random() * 30, 7);
+  burst(a, out, t + 0.36, 0.03, 0.05, "bandpass", 2400, 2);
+  thump(a, out, t + 0.4, 150, 70, 0.16, 0.05);
 }

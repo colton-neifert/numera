@@ -59,5 +59,5 @@ test("gait from speed, landing scales with fall, steps vary but stay gentle", ()
   assert.ok(s.landIntensity(100) <= 1.5);
   const a = s.stepVoice("grass", 1), b = s.stepVoice("grass", 1);
   assert.notDeepEqual(a, b);
-  for (const k of ["grass", "dirt", "stone", "wood", "snow", "water", "dungeon"]) for (let i = 0; i < 50; i++) assert.ok(s.stepVoice(k, 1.6).gain <= 0.06, k);
+  for (const k of ["grass", "dirt", "stone", "wood", "snow", "water", "dungeon"]) for (let i = 0; i < 50; i++) assert.ok(s.stepVoice(k, 1.6).gain <= 0.16, k);
 });

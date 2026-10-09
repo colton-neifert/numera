@@ -155,6 +155,8 @@ let phraseGen = 0;
 let waterGain: GainNode | null = null;
 let fallGain: GainNode | null = null;
 let waterOn = false;
+let waterPanN: StereoPannerNode | null = null;
+let fallPanN: StereoPannerNode | null = null;
 
 function ensureWater(audio: AudioContext) {
   if (waterOn || !ambBus) return;
@@ -171,12 +173,20 @@ function ensureWater(audio: AudioContext) {
     g.gain.value = 0;
     src.connect(f);
     f.connect(g);
-    g.connect(ambBus!);
+    const pan = audio.createStereoPanner ? audio.createStereoPanner() : null;
+    if (pan) {
+      g.connect(pan);
+      pan.connect(ambBus!);
+    } else g.connect(ambBus!);
     src.start();
-    return g;
+    return { g, pan };
   };
-  waterGain = loop(520, 0.4);
-  fallGain = loop(280, 0.2);
+  const wl = loop(520, 0.4);
+  const fl = loop(280, 0.2);
+  waterGain = wl.g;
+  waterPanN = wl.pan;
+  fallGain = fl.g;
+  fallPanN = fl.pan;
 }
 /** Persistent ambient layers on the ambient bus: built once, only their gains move (no per-tick nodes). */
 type AmbLayers = { wind: GainNode; windF: BiquadFilterNode; insects: GainNode; village: GainNode; fire: GainNode; drone: GainNode; droneF: BiquadFilterNode; droneO: OscillatorNode };
@@ -238,15 +248,18 @@ export function ambTargets(s: { world?: string; indoor?: boolean; night: number;
   const out = !s.indoor && !s.dungeon;
   const day = 1 - Math.min(1, Math.max(0, s.night));
   const w = s.world ?? "";
-  const kind = !s.dungeon ? "" : ["lake", "marsh", "fen"].includes(w) ? "water" : ["crater", "waste"].includes(w) ? "fire" : "dark";
+  const kind = !s.dungeon ? "" : ["lake", "marsh", "fen"].includes(w) ? "water" : ["crater", "waste"].includes(w) ? "fire" : ["grove", "hollow"].includes(w) ? "forest" : ["ridge", "spire"].includes(w) ? "snow" : "dark";
+  // Insects only once the birds have stopped (birds sing below night 0.45): no dusk overlap.
+  const deep = Math.max(0, Math.min(1, (s.night - 0.55) / 0.25));
   return {
     wind: out ? (s.snow ? 0.02 : 0.009 * (0.5 + day * 0.5)) : 0,
-    insects: out && !s.snow ? 0.012 * (1 - day) : 0,
+    insects: out && !s.snow ? 0.012 * deep : 0,
     village: out ? 0.007 * Math.min(1, s.village) * (0.4 + day * 0.6) : 0,
     fire: 0.012 * Math.min(1, s.fire > 0.5 ? s.fire : 0),
-    drone: kind ? (kind === "fire" ? 0.016 : kind === "water" ? 0.012 : 0.01) : 0,
-    droneHz: kind === "fire" ? 40 : kind === "water" ? 62 : 49,
-    droneBand: kind === "fire" ? 160 : kind === "water" ? 700 : 260,
+    // Temple beds: fire rumbles low, water flows mid, forest is a soft leafy hush, snow a thin high wind, dark a hollow breath.
+    drone: kind ? ({ fire: 0.016, water: 0.012, forest: 0.008, snow: 0.009, dark: 0.01 } as Record<string, number>)[kind] : 0,
+    droneHz: ({ fire: 40, water: 62, forest: 82, snow: 110, dark: 49 } as Record<string, number>)[kind] ?? 49,
+    droneBand: ({ fire: 160, water: 700, forest: 1400, snow: 2600, dark: 260 } as Record<string, number>)[kind] ?? 260,
   };
 }
 let fireAmt = 0;
@@ -267,6 +280,9 @@ export type MusicScene = {
   combat?: number;
   /** 0–1, only when a waterfall is actually nearby. */
   fall?: number;
+  /** Stereo pan (-1 left .. 1 right) of the waterfall / pond loops. */
+  fallPan?: number;
+  waterPan?: number;
   /** 0..1 nearness to the village (ambient murmur). */
   village?: number;
   /** World id, so dungeon beds pick their temple theme (water / fire / dark). */
@@ -983,6 +999,8 @@ export function setScene(s: MusicScene) {
     const now = audio.currentTime;
     if (waterGain) waterGain.gain.setTargetAtTime(waterAmt * 0.045, now, 0.25);
     if (fallGain) fallGain.gain.setTargetAtTime(Math.max(0, fin(s.fall)) * 0.09, now, 0.3);
+    if (fallPanN) fallPanN.pan.setTargetAtTime(Math.max(-1, Math.min(1, fin(s.fallPan))), now, 0.15);
+    if (waterPanN) waterPanN.pan.setTargetAtTime(Math.max(-1, Math.min(1, fin(s.waterPan))), now, 0.15);
     ensureAmbLayers(audio);
     if (amb) {
       const w = s.world ?? curWorld ?? "";

@@ -509,6 +509,8 @@ export const sfx = {
   /** One impact voice. Material picks the body of the sound. Strength picks the size. */
   material: (kind: "flesh" | "wood" | "stone" | "metal" | "grass" | "bat" = "flesh", heavy = false) => {
     const g = heavy ? 1.4 : 1;
+    // Blade impact layer: crack + body thump + short ring, under the material colour below.
+    if (kind !== "grass") onBus((a, out, t) => V.swordImpact(a, out, t, heavy));
     if (kind === "metal") {
       noise(0.07, 0.045 * g, 980);
       tone(310, 0.16, "triangle", 0.028 * g);
@@ -609,6 +611,12 @@ export const sfx = {
     window.setTimeout(() => tone(784, 0.14, "sine", 0.038), 180);
     window.setTimeout(() => tone(1047, 0.28, "triangle", 0.04), 280);
     window.setTimeout(() => tone(1319, 0.22, "sine", 0.022), 380);
+  },
+  /** Foe defeated: a soft airy poof with a small falling sigh. */
+  foeDown: () => {
+    noise(0.28, 0.035, 900);
+    tone(330, 0.22, "triangle", 0.018);
+    window.setTimeout(() => tone(220, 0.26, "sine", 0.014), 70);
   },
   enemy: () => {
     noise(0.16, 0.03, 180);
@@ -1038,7 +1046,11 @@ export const sfx = {
     window.setTimeout(() => sting("yes"), 140);
   },
   key: () => sting("key"),
-  chest: () => numeriaChest("common"),
+  chest: () => {
+    onBus((a, out, t) => V.chestLid(a, out, t));
+    window.setTimeout(() => numeriaChest("common"), 380);
+  },
+  climb: (wood = true) => onBus((a, out, t) => V.climbGrip(a, out, t, wood)),
   chestRare: () => numeriaChest("rare"),
   secret: () => numeriaChest("secret"),
   heart: () => {
@@ -1047,7 +1059,7 @@ export const sfx = {
     window.setTimeout(() => tone(1175, 0.16, "sine", 0.03), 70);
     window.setTimeout(() => tone(1568, 0.2, "sine", 0.022), 150);
   },
-  pick: () => sting("pickup"),
+  pick: () => onBus((a, out, t) => V.pickup(a, out, t)),
   throw: () => {
     rumble(40, 0.45, 0.25);
     noise(0.08, 0.018, 520);

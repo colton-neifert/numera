@@ -20,7 +20,7 @@ import { speakLine, stopSpeech } from "../speech";
 import { live, formatClock, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
 import { bazaarChoose, bazaarLeave, bazaarStock } from "../world3d/castleYard";
 import { WareBoard, WareRow, WareSlot } from "../components/ShopBoard";
-import { POND, TREE_HOME, heightAt, SNOW_AT } from "../world3d/field";
+import { POND, TREE_HOME, heightAt, SNOW_AT, VX, VZ } from "../world3d/field";
 import { hiddenMood } from "../world3d/hidden";
 import { pickTableIndex, TOWN_PARTY, HOUSES } from "../world3d/house";
 import { writeTableTalk } from "@/lib/mailAi";
@@ -555,6 +555,17 @@ export function OverworldScreen() {
         const pondLin = Math.max(0, 1 - pondD / 22);
         const water = Math.max(pondLin * pondLin * 0.55, creekLin * creekLin * 0.4);
         const fire = live.sitAt?.warm || live.cookT > 0 ? 1 : live.area === "village" ? 0.15 : 0;
+        // Stereo position of the water sources relative to the camera (right = +1).
+        const panTo = (sx: number, sz: number) => {
+          const dx = sx - live.x, dz = sz - live.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 1.5) return 0;
+          return Math.max(-0.85, Math.min(0.85, ((dx * -live.camFz + dz * live.camFx) / d) * Math.min(1, d / 6)));
+        };
+        const fallPan = panTo(fallX, fallZ);
+        const waterPan = panTo(POND.x, POND.z);
+        const vD = Math.hypot(live.x - VX, live.z - VZ);
+        const villageNear = Math.max(0, Math.min(1, (95 - vD) / 55));
         const combatN = live.rookFight || live.aggroIds.size > 0 ? Math.min(1, 0.45 + live.aggroIds.size * 0.18) : 0;
         const indoor = Boolean(live.house) || Boolean(worldId && isDungeon(worldId));
         const mood = worldId === "meadow" && !live.house ? hiddenMood(live.x, live.z) : "";
@@ -586,7 +597,9 @@ export function OverworldScreen() {
           indoor,
           combat: combatN,
           world: worldId ?? undefined,
-          village: live.area === "village" ? 1 : 0,
+          village: villageNear * villageNear,
+          fallPan,
+          waterPan,
         });
         lastMusic.current = bed;
       }

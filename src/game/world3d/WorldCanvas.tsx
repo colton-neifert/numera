@@ -213,6 +213,23 @@ function elementBonus(kind: string, element: string) {
   return 0;
 }
 
+/** A house/keep/village wall between a foe and the hero (no attacks or spit through walls). */
+function wallBetween(ax: number, az: number, bx: number, bz: number, worldId: WorldId) {
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 5;
+    const x = ax + (bx - ax) * t;
+    const z = az + (bz - az) * t;
+    const h = collideHouses(x, z, worldId);
+    if (h && Math.hypot(h.x - x, h.z - z) > 0.05) return true;
+    const k = collideKeep(x, z);
+    if (k && Math.hypot(k.x - x, k.z - z) > 0.05) return true;
+    const v = collideVillage(x, z, false);
+    if (v && Math.hypot(v.x - x, v.z - z) > 0.05) return true;
+  }
+  return false;
+}
+const FLASH_MAT = new THREE.MeshBasicMaterial({ color: "#ffffff" });
+
 function touchingHero() {
   if (live.balloonRide || live.zipping || live.cheatFly) return false;
   return live.y < heightAt(live.x, live.z) + 2.15;
@@ -1916,7 +1933,11 @@ function Player({
           snapToLadder(Lad);
           live.climbV = throttle * 3.55;
           live.climbH += live.climbV * dt;
-          live.climbPhase += dt * (Math.abs(live.climbV) > 0.12 ? 5.4 : 0);
+          {
+            const before = Math.floor(live.climbPhase / Math.PI);
+            live.climbPhase += dt * (Math.abs(live.climbV) > 0.12 ? 5.4 : 0);
+            if (Math.floor(live.climbPhase / Math.PI) !== before) sfx.climb();
+          }
           live.y = heightAt(Lad.x, Lad.z) + live.climbH;
           live.grounded = false;
           live.speed = 0;
@@ -3013,6 +3034,14 @@ function Player({
       }
       camera.lookAt(live.x, camLookY.current, live.z);
     }
+    // Listener heading for stereo panning of world sounds (unit xz forward of the camera).
+    {
+      const e = camera.matrixWorld.elements;
+      const fx = -e[8], fz = -e[10];
+      const fl = Math.hypot(fx, fz) || 1;
+      live.camFx = fx / fl;
+      live.camFz = fz / fl;
+    }
     }
 
     if (group.current) {
@@ -3518,6 +3547,27 @@ function FoeBody({
   const spitT = useRef(0.8 + seed * 0.2);
   const callT = useRef(1.6 + seed * 0.15);
   const dying = useRef(0);
+  /** Knockback as a short slide (was an instant 7.2 m jump): same distance, eased over ~0.2 s. */
+  const kb = useRef({ vx: 0, vz: 0, t: 0 });
+  /** Hit flash: meshes swapped to plain white for ~70 ms, then restored (no shared material is touched). */
+  const flashOn = useRef(false);
+  const saved = useRef(new Map<THREE.Mesh, THREE.Material | THREE.Material[]>());
+  const setFlash = (want: boolean) => {
+    if (want === flashOn.current || !root.current) return;
+    flashOn.current = want;
+    root.current.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      if (want) {
+        saved.current.set(m, m.material);
+        m.material = FLASH_MAT;
+      } else {
+        const orig = saved.current.get(m);
+        if (orig) m.material = orig;
+      }
+    });
+    if (!want) saved.current.clear();
+  };
   useFrame((_, dt) => {
     if (dead) return;
     const lim = live.quality === "high" ? 80 : 36;
@@ -3537,7 +3587,16 @@ function FoeBody({
       root.current.rotation.y = yaw.current;
       root.current.rotation.z = Math.min(1.35, dying.current * 4.4);
       root.current.scale.set(fall, fall * 0.92, fall);
+      setFlash(dying.current < 0.08);
       if (dying.current > 0.04 && dying.current < 0.1) puffAt(pos.current.x, pos.current.z, undefined, true);
+      // Defeat: topple, then a poof that swallows the body (and the drop is already on the ground).
+      if (dying.current > 0.36 && !flashOn.current && root.current.userData.poofed !== true) {
+        root.current.userData.poofed = true;
+        puffAt(pos.current.x, pos.current.z, undefined, true);
+        sparkAt(pos.current.x, heightAt(pos.current.x, pos.current.z) + 0.6, pos.current.z, 9);
+        sfx.foeDown();
+      }
+      if (dying.current > 0.36) root.current.scale.multiplyScalar(Math.max(0.05, 1 - (dying.current - 0.36) * 8));
       if (dying.current > 0.48) {
         if (spot.kind === "warden" || spot.kind === "remainder" || spot.kind === "leftover") {
           live.bossTitle = null;
@@ -3621,7 +3680,7 @@ function FoeBody({
         } else hideU.current += (0 - hideU.current) * (1 - Math.exp(-dt * 6));
         if (spitKind) {
           spitT.current -= dt;
-          if (spitT.current <= 0 && d > 2.2 && d < 11 && live.foeShots.length < 6) {
+          if (spitT.current <= 0 && d > 2.2 && d < 11 && live.foeShots.length < 6 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId)) {
             spitT.current = hop ? 1.85 : boss ? 1.15 : 2.4;
             const n = d || 1;
             live.foeShots.push({
@@ -3773,13 +3832,10 @@ function FoeBody({
         if (r === "hit") {
           const nx = d > 0.001 ? dx / d : 0;
           const nz = d > 0.001 ? dz / d : 0;
-          pos.current.x -= nx * 7.2;
-          pos.current.z -= nz * 7.2;
+          // v0 decays linearly to 0 over 0.2 s: distance v0*T/2 = 7.2 m, as before.
+          kb.current = { vx: -nx * 72, vz: -nz * 72, t: 0.2 };
           hopY.current = 0.52;
           wind.current = 0;
-          const wall = collideFoe(pos.current.x, pos.current.z, worldId);
-          pos.current.x = wall.x;
-          pos.current.z = wall.z;
         }
       }
       if (live.shieldUp && useGame.getState().hasShield && d < 1.62 && live.playT - swipeAt.current > 0.48) {
@@ -3804,7 +3860,7 @@ function FoeBody({
         const wall = collideFoe(pos.current.x, pos.current.z, worldId);
         pos.current.x = wall.x;
         pos.current.z = wall.z;
-      } else if (d < 1.42 && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0) {
+      } else if (d < 1.42 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId) && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0) {
         wind.current = 0.26;
       }
       if (wind.current > 0) {
@@ -3835,6 +3891,18 @@ function FoeBody({
       if (live.playT - swipeAt.current < 0.35) poseRef.current = "swipe";
       else if (hitAgo < 0.62) poseRef.current = "hiss";
     }
+    if (kb.current.t > 0) {
+      const k = kb.current;
+      const step = Math.min(dt, k.t);
+      const f = k.t / 0.2; // linear decay factor
+      pos.current.x += k.vx * f * step;
+      pos.current.z += k.vz * f * step;
+      k.t -= step;
+      const wall = collideFoe(pos.current.x, pos.current.z, worldId);
+      pos.current.x = wall.x;
+      pos.current.z = wall.z;
+    }
+    setFlash(live.playT - (live.foeHitT[spot.id] ?? -9) < 0.07);
     live.foeTrack[spot.id] = { x: pos.current.x, z: pos.current.z };
     const bury = hideU.current;
     root.current.position.set(pos.current.x, heightAt(pos.current.x, pos.current.z) + hopY.current - bury * 0.42, pos.current.z);

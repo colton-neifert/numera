@@ -178,3 +178,12 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse) + PHASE C 
 - Real iPad / Safari performance and touch: no device here; headless Chrome + SwiftShader only (software GL, ~3–8 fps, shadows off, grass governor forced off unless pinned).
 - Audio is never actually listened to: renders are checked by level (peak/RMS/clipping) only, so the musical quality is unjudged.
 - Audio can only be checked structurally (node counts, play/stop calls via instrumentation); nothing is listened to.
+
+### D-follow-up: SFX gaps (Oct 9)
+- Footsteps +9 dB (BASE gains x2.8, caps 0.16/0.10): offline RMS ~-54 -> ~-44 dBFS, peaks -20..-23, no clipping.
+- Run variant: shorter, brighter strike + toe scuff (run-grass -41 dB RMS). Climb grip/creak on each hand reach (climbPhase every pi).
+- Sword impact layer (crack + body thump + ring) under every material hit; new pickup pluck; chest = lid creak + latch + thunk, then the existing chest sting.
+- StereoPanner on waterfall and pond loops, panned from the camera's xz forward (`live.camFx/camFz`).
+- Village murmur fades with distance from (VX,VZ) (full inside ~40 m, gone by 95 m) instead of an on/off area switch.
+- Temple drones: grove/hollow = forest (leafy hush), ridge/spire = snow (thin high wind); no longer fall back to dark.
+- Dusk overlap removed: insect layer only ramps in at night 0.55..0.8, birds stop below 0.45.

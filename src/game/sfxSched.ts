@@ -48,27 +48,31 @@ export function hoofHits(prev: number, cur: number, gait: Gait, speed: number): 
 }
 
 /** Per-surface footstep voice: filters, length and level, with seeded variation so steps never repeat exactly. */
-export type StepVoice = { lp: number; bp: number; q: number; dur: number; gain: number; thump: number; grit: number; splash: boolean; crunch: number };
+export type StepVoice = { lp: number; bp: number; q: number; dur: number; gain: number; thump: number; grit: number; splash: boolean; crunch: number; scuff: number };
+// Levels raised ~9 dB (x2.8) so steps sit just under the score instead of ~33 dB below it.
 const BASE: Record<Surface, StepVoice> = {
-  grass: { lp: 2600, bp: 900, q: 0.7, dur: 0.11, gain: 0.03, thump: 0.012, grit: 0.25, splash: false, crunch: 0 },
-  dirt: { lp: 1800, bp: 520, q: 0.9, dur: 0.09, gain: 0.034, thump: 0.016, grit: 0.4, splash: false, crunch: 0 },
-  stone: { lp: 5200, bp: 2200, q: 1.4, dur: 0.06, gain: 0.032, thump: 0.014, grit: 0.15, splash: false, crunch: 0 },
-  wood: { lp: 2400, bp: 420, q: 1.6, dur: 0.08, gain: 0.034, thump: 0.022, grit: 0.1, splash: false, crunch: 0 },
-  snow: { lp: 3800, bp: 1500, q: 0.6, dur: 0.16, gain: 0.03, thump: 0.008, grit: 0.6, splash: false, crunch: 4 },
-  water: { lp: 2200, bp: 700, q: 0.5, dur: 0.2, gain: 0.034, thump: 0.006, grit: 0, splash: true, crunch: 0 },
-  dungeon: { lp: 3400, bp: 1300, q: 1.8, dur: 0.07, gain: 0.03, thump: 0.018, grit: 0.12, splash: false, crunch: 0 },
+  grass: { lp: 2600, bp: 900, q: 0.7, dur: 0.11, gain: 0.084, thump: 0.034, grit: 0.25, splash: false, crunch: 0, scuff: 0 },
+  dirt: { lp: 1800, bp: 520, q: 0.9, dur: 0.09, gain: 0.095, thump: 0.045, grit: 0.4, splash: false, crunch: 0, scuff: 0 },
+  stone: { lp: 5200, bp: 2200, q: 1.4, dur: 0.06, gain: 0.090, thump: 0.039, grit: 0.15, splash: false, crunch: 0, scuff: 0 },
+  wood: { lp: 2400, bp: 420, q: 1.6, dur: 0.08, gain: 0.095, thump: 0.062, grit: 0.1, splash: false, crunch: 0, scuff: 0 },
+  snow: { lp: 3800, bp: 1500, q: 0.6, dur: 0.16, gain: 0.084, thump: 0.022, grit: 0.6, splash: false, crunch: 4, scuff: 0 },
+  water: { lp: 2200, bp: 700, q: 0.5, dur: 0.2, gain: 0.095, thump: 0.017, grit: 0, splash: true, crunch: 0, scuff: 0 },
+  dungeon: { lp: 3400, bp: 1300, q: 1.8, dur: 0.07, gain: 0.084, thump: 0.050, grit: 0.12, splash: false, crunch: 0, scuff: 0 },
 };
 export function stepVoice(kind: Surface, intensity: number, rnd: () => number = Math.random): StepVoice {
   const b = BASE[kind] ?? BASE.grass;
   const v = (x: number, spread: number) => x * (1 + (rnd() * 2 - 1) * spread);
   const k = Math.max(0.4, Math.min(1.6, intensity));
+  // Running: a shorter, brighter strike with a toe scuff after it.
+  const run = k > 1.15;
   return {
     ...b,
-    lp: v(b.lp, 0.18),
-    bp: v(b.bp, 0.22),
-    dur: v(b.dur, 0.15) * (0.85 + 0.15 * k),
-    gain: Math.min(0.06, v(b.gain, 0.2) * k),
-    thump: Math.min(0.04, v(b.thump, 0.25) * k),
+    lp: v(b.lp, 0.18) * (run ? 1.15 : 1),
+    bp: v(b.bp, 0.22) * (run ? 1.12 : 1),
+    dur: v(b.dur, 0.15) * (run ? 0.8 : 0.85 + 0.15 * k),
+    gain: Math.min(0.16, v(b.gain, 0.2) * k),
+    thump: Math.min(0.1, v(b.thump, 0.25) * k),
+    scuff: run && !b.splash ? 0.5 : 0,
   };
 }
 
