@@ -1,18 +1,24 @@
-import { useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { heightAt } from "./field";
+import * as THREE from "three";
+import { heightAt, pathU } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { useGame } from "../store";
+import { sampleH } from "./lush/grid";
+import { waterU } from "./lush/waterRuns";
+import { LushForest, type TreeSpec } from "./lush/trees";
 
 /** Wide valley east of the town road. Open grass, a few marks, cliffs on the horizon. */
 export const FIELD_AT = { x: 62, z: -16 };
 
+const RUIN = { x: 150, z: -70 };
+const MILL = { x: 180, z: 40 };
+const DEER_HOME = { x: 100, z: -10 };
+
 export function OaksteadField() {
-  const deer = useRef(0);
   const seen = useRef(false);
-  useFrame((_, dt) => {
-    deer.current += dt;
+  useFrame(() => {
     if (seen.current) return;
     if (Math.hypot(live.x - FIELD_AT.x, live.z - FIELD_AT.z) < 28 && Math.hypot(live.x - 0, live.z + 108) > 70) {
       seen.current = true;
@@ -23,9 +29,7 @@ export function OaksteadField() {
       }
     }
   });
-  const ruin = heightAt(150, -70);
   const pond = heightAt(-70, 20);
-  const mill = heightAt(180, 40);
   const sign = heightAt(16, -62);
   return (
     <group>
@@ -46,54 +50,565 @@ export function OaksteadField() {
           {lamb("#3a88a8")}
         </mesh>
       </group>
-      <group position={[150, ruin, -70]}>
-        <mesh position={[-2.2, 0.7, 0]} castShadow>
-          <boxGeometry args={[0.6, 1.4, 3.2]} />
-          {lamb("#c8c0b0")}
-        </mesh>
-        <mesh position={[2.2, 0.45, 0.4]} castShadow>
-          <boxGeometry args={[0.55, 0.9, 2.4]} />
-          {lamb("#b0a898")}
-        </mesh>
-        <mesh position={[0.2, 0.35, 1.6]}>
-          <boxGeometry args={[0.7, 0.45, 0.7]} />
-          {lamb("#e8d48a")}
-        </mesh>
-      </group>
-      <group position={[180, mill, 40]}>
-        <mesh position={[0, 4.2, 0]} castShadow>
-          <boxGeometry args={[2.2, 8.4, 2.2]} />
-          {lamb("#d8d0c0")}
-        </mesh>
-        <mesh position={[0, 8.8, 0]} rotation={[0, 0.4, 0]}>
-          <boxGeometry args={[7, 0.25, 0.8]} />
-          {lamb("#8a5a3a", { kind: "wood" })}
-        </mesh>
-      </group>
+      <FieldRuin />
+      <FieldMill />
+      <FieldCopses />
+      <FieldDeer />
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------------ copses */
+
+/** Small stands of the meadow's own tree silhouettes (was: stamped cones). */
+function FieldCopses() {
+  const spots = useMemo(() => {
+    const kinds: TreeSpec["kind"][] = ["oak", "pine", "wide", "tall", "crooked", "young", "pine", "short"];
+    const out: TreeSpec[] = [];
+    const centres: [number, number][] = [
+      // East bank of the brook (the old cone stand at 90,-90 sat in the water).
+      [104, -86],
+      [-40, 55],
+      [30, 70],
+    ];
+    centres.forEach(([cx, cz], ci) => {
+      for (let n = 0; n < 6; n++) {
+        const a = n * 1.9 + ci * 0.7;
+        const r = 2.4 + (n % 3) * 2.3;
+        const x = cx + Math.cos(a) * r;
+        const z = cz + Math.sin(a) * r * 0.8;
+        if (waterU(x, z, 2.2) > 0 || pathU(x, z) > 0.3) continue;
+        const kind = kinds[(n * 3 + ci * 5) % kinds.length]!;
+        const s = (kind === "young" ? 1.6 : kind === "short" ? 1.4 : 1.25) + ((n * 7 + ci) % 4) * 0.12;
+        out.push({ x, z, s, kind, y: sampleH(x, z) - 0.05, seed: 900 + ci * 31 + n * 7 });
+      }
+    });
+    return out;
+  }, []);
+  return <LushForest spots={spots} castShadow={live.quality === "high"} />;
+}
+
+/* -------------------------------------------------------------------- ruin */
+
+type Block = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; rz: number; c: number };
+
+/** A wall of coursed stone, its top broken along `profile` (column heights). */
+function wallBlocks(out: Block[], ox: number, oz: number, dirX: number, dirZ: number, profile: number[], seed: number) {
+  const W = 0.62;
+  const C = 0.42;
+  const ry = Math.atan2(dirX, dirZ) + Math.PI / 2;
+  profile.forEach((h, i) => {
+    const lx = ox + dirX * (i + 0.5) * W;
+    const lz = oz + dirZ * (i + 0.5) * W;
+    const base = sampleH(RUIN.x + lx, RUIN.z + lz) - sampleH(RUIN.x, RUIN.z) - 0.25;
+    const rows = Math.max(1, Math.ceil(h / C));
+    for (let r = 0; r < rows; r++) {
+      const k = Math.sin(seed * 12.9 + i * 7.3 + r * 3.1) * 0.5 + 0.5;
+      const top = r === rows - 1;
+      const sy = top ? Math.max(0.18, h - r * C) : C - 0.03;
+      const shift = (r % 2 ? 0.16 : -0.08) * (k - 0.3);
+      out.push({
+        x: lx + dirX * shift,
+        y: base + r * C + sy / 2,
+        z: lz + dirZ * shift,
+        sx: W - 0.04 - (top ? k * 0.12 : 0),
+        sy,
+        sz: 0.58 - k * 0.06,
+        ry: ry + (top ? (k - 0.5) * 0.25 : (k - 0.5) * 0.04),
+        rz: top ? (k - 0.5) * 0.18 : 0,
+        c: k,
+      });
+    }
+  });
+}
+
+function FieldRuin() {
+  const y0 = sampleH(RUIN.x, RUIN.z);
+  const blocks = useMemo(() => {
+    const b: Block[] = [];
+    // Back wall: tall at one end, broken down to a stub, rising again.
+    wallBlocks(b, -3.1, -2.6, 1, 0, [1.7, 2.3, 2.5, 2.1, 1.3, 0.6, 0.3, 0.7, 1.5, 1.9], 1);
+    // West wall runs forward and crumbles away.
+    wallBlocks(b, -3.1, -2.6, 0, 1, [2.4, 2.0, 1.5, 0.9, 0.4, 0.2, 0.25], 2);
+    // East wall stub.
+    wallBlocks(b, 3.1, -2.6, 0, 1, [1.4, 0.8, 0.35], 3);
+    return b;
+  }, []);
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    const d = new THREE.Object3D();
+    const ca = new THREE.Color("#a49a88");
+    const cb = new THREE.Color("#7e7568");
+    const col = new THREE.Color();
+    blocks.forEach((k, i) => {
+      d.position.set(k.x, k.y, k.z);
+      d.rotation.set(0, k.ry, k.rz);
+      d.scale.set(k.sx, k.sy, k.sz);
+      d.updateMatrix();
+      m.setMatrixAt(i, d.matrix);
+      m.setColorAt(i, col.copy(ca).lerp(cb, k.c));
+    });
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    m.computeBoundingSphere();
+  }, [blocks]);
+  // Arch voussoirs on a half circle; the right shoulder has fallen.
+  const arch = useMemo(() => {
+    const out: { x: number; y: number; a: number }[] = [];
+    const R = 1.15;
+    for (let i = 0; i <= 8; i++) {
+      if (i >= 6) continue;
+      const a = Math.PI - (i / 8) * Math.PI;
+      out.push({ x: Math.cos(a) * R, y: Math.sin(a) * R, a });
+    }
+    return out;
+  }, []);
+  const archBase = sampleH(RUIN.x, RUIN.z + 2.6) - y0;
+  const rubble: [number, number, number, number][] = [
+    [1.6, 3.6, 0.32, 0.4],
+    [2.1, 3.1, 0.22, 1.3],
+    [0.6, 4.1, 0.26, 2.2],
+    [-1.4, -1.6, 0.3, 0.7],
+    [1.2, -1.9, 0.24, 2.9],
+    [2.4, 0.4, 0.36, 1.1],
+    [-2.2, 1.9, 0.28, 0.2],
+    [3.6, -1.2, 0.3, 1.8],
+    [-3.9, 0.6, 0.22, 2.6],
+  ];
+  return (
+    <group position={[RUIN.x, y0, RUIN.z]}>
+      <instancedMesh ref={ref} args={[undefined, undefined, blocks.length]} castShadow receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+        {lamb("#ffffff", { kind: "stone" })}
+      </instancedMesh>
+      {/* Old flagstone floor showing through the grass. */}
       {[
-        [90, -90],
-        [-40, 55],
-        [30, 70],
-      ].map(([x, z], i) => (
-        <group key={i} position={[x!, 0, z!]}>
-          {[0, 1, 2, 3].map((n) => (
-            <mesh
-              key={n}
-              position={[Math.cos(n + i) * 3.2, heightAt(x! + Math.cos(n + i) * 3.2, z! + Math.sin(n * 1.7) * 2.4) + 1.5, Math.sin(n * 1.7) * 2.4]}
-              castShadow
-            >
-              <coneGeometry args={[1.1, 3.2, 6]} />
-              {lamb(n % 2 ? "#2f6a34" : "#3a7a40")}
+        [-1.2, -1.2, 0.2],
+        [0.3, -1.6, 0.9],
+        [1.5, -0.6, 0.4],
+        [-0.4, 0.2, 1.4],
+        [0.9, 0.9, 0.1],
+        [-1.9, 0.7, 0.6],
+      ].map(([x, z, r], i) => (
+        <mesh key={`f${i}`} position={[x!, sampleH(RUIN.x + x!, RUIN.z + z!) - y0 + 0.03, z!]} rotation={[-Math.PI / 2, 0, r!]} receiveShadow>
+          <circleGeometry args={[0.55 + (i % 2) * 0.15, 5]} />
+          {lamb("#9a917f", { kind: "stone" })}
+        </mesh>
+      ))}
+      {/* Standing arch at the old doorway. */}
+      <group position={[0, archBase, 2.6]}>
+        {[-1.15, 1.15].map((s, i) => (
+          <mesh key={s} position={[s, (i ? 1.0 : 1.3) - 0.2, 0]} castShadow>
+            <boxGeometry args={[0.5, i ? 2.0 : 2.6, 0.55]} />
+            {lamb(i ? "#8e8576" : "#a09684", { kind: "stone" })}
+          </mesh>
+        ))}
+        <group position={[0, 2.35, 0]}>
+          {arch.map((v, i) => (
+            <mesh key={i} position={[v.x, v.y - 0.1, 0]} rotation={[0, 0, v.a - Math.PI / 2]} castShadow>
+              <boxGeometry args={[0.46, 0.42, 0.52]} />
+              {lamb(i % 2 ? "#958b7a" : "#a89e8a", { kind: "stone" })}
             </mesh>
           ))}
         </group>
-      ))}
-      <group position={[100, heightAt(100, -10), -10]}>
-        <mesh position={[0, 0.35, Math.sin(deer.current) * 2]}>
-          <boxGeometry args={[0.35, 0.45, 0.9]} />
-          {lamb("#8a6844")}
+      </group>
+      {/* Fallen column. */}
+      <group position={[2.7, sampleH(RUIN.x + 2.7, RUIN.z + 1.8) - y0 + 0.24, 1.8]} rotation={[0, 0.7, Math.PI / 2]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.26, 0.28, 2.2, 7]} />
+          {lamb("#b0a692", { kind: "stone" })}
+        </mesh>
+        <mesh position={[0, 1.16, 0]} castShadow>
+          <boxGeometry args={[0.66, 0.16, 0.66]} />
+          {lamb("#9c927f", { kind: "stone" })}
         </mesh>
       </group>
+      {rubble.map(([x, z, r, rot], i) => (
+        <mesh key={`r${i}`} position={[x, sampleH(RUIN.x + x, RUIN.z + z) - y0 + r * 0.35, z]} rotation={[rot, rot * 1.7, 0]} scale={[1, 0.7, 1.1]} castShadow>
+          <dodecahedronGeometry args={[r, 0]} />
+          {lamb(i % 2 ? "#8a8070" : "#a29884", { kind: "stone" })}
+        </mesh>
+      ))}
+      {/* Moss and ivy on the broken tops. */}
+      {[
+        [-2.5, 2.4, -2.6, 0.5],
+        [-1.3, 2.55, -2.6, 0.4],
+        [-3.1, 2.3, -1.9, 0.45],
+        [2.2, 1.9, -2.6, 0.35],
+      ].map(([x, y, z, r], i) => (
+        <mesh key={`m${i}`} position={[x!, y! - 0.25 + (sampleH(RUIN.x + x!, RUIN.z + z!) - y0), z!]} scale={[1, 0.35, 0.8]}>
+          <icosahedronGeometry args={[r!, 0]} />
+          {lamb(i % 2 ? "#4f7a30" : "#5e8a38", { kind: "leaf" })}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/* -------------------------------------------------------------------- mill */
+
+function FieldMill() {
+  const y0 = sampleH(MILL.x, MILL.z) - 0.2;
+  const sails = useRef<THREE.Group>(null);
+  useFrame((_, dt) => {
+    if (sails.current) sails.current.rotation.z += dt * 0.45;
+  });
+  const stone = "#9a9080";
+  return (
+    // Faces the village (west/south-west) so the sails read from the road.
+    <group position={[MILL.x, y0, MILL.z]} rotation={[0, -2.1, 0]}>
+      {/* Fieldstone base with a plinth. */}
+      <mesh position={[0, 0.25, 0]} receiveShadow castShadow>
+        <cylinderGeometry args={[2.35, 2.5, 0.5, 8]} />
+        {lamb("#7e7668", { kind: "stone" })}
+      </mesh>
+      <mesh position={[0, 1.55, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.9, 2.1, 2.2, 8]} />
+        {lamb(stone, { kind: "stone" })}
+      </mesh>
+      {/* Wooden gallery round the top of the stone. */}
+      <mesh position={[0, 2.72, 0]} castShadow>
+        <cylinderGeometry args={[2.3, 2.3, 0.14, 8]} />
+        {lamb("#6a4a2e", { kind: "wood" })}
+      </mesh>
+      {Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        return (
+          <mesh key={i} position={[Math.sin(a) * 2.2, 3.05, Math.cos(a) * 2.2]}>
+            <boxGeometry args={[0.08, 0.6, 0.08]} />
+            {lamb("#5a3e26", { kind: "wood" })}
+          </mesh>
+        );
+      })}
+      <mesh position={[0, 3.32, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.2, 0.04, 4, 8]} />
+        {lamb("#5a3e26", { kind: "wood" })}
+      </mesh>
+      {/* Whitewashed tower, tapering. */}
+      <mesh position={[0, 5.0, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.25, 1.75, 4.6, 8]} />
+        {lamb("#e6dcc6", { kind: "plaster" })}
+      </mesh>
+      {/* Thatch-red cap. */}
+      <mesh position={[0, 8.05, 0]} castShadow>
+        <coneGeometry args={[1.62, 1.8, 8]} />
+        {lamb("#8e3e2a", { kind: "shingle" })}
+      </mesh>
+      <mesh position={[0, 7.3, 0]}>
+        <cylinderGeometry args={[1.5, 1.5, 0.22, 8]} />
+        {lamb("#5a3e26", { kind: "wood" })}
+      </mesh>
+      {/* Door, step and windows on the village side. */}
+      <mesh position={[0, 1.0, 1.98]}>
+        <boxGeometry args={[0.95, 1.6, 0.14]} />
+        {lamb("#5e3c22", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, 1.86, 2.0]}>
+        <boxGeometry args={[1.15, 0.14, 0.18]} />
+        {lamb("#7a7062", { kind: "stone" })}
+      </mesh>
+      <mesh position={[0, 0.12, 2.5]} receiveShadow>
+        <boxGeometry args={[1.3, 0.24, 0.7]} />
+        {lamb("#857b6c", { kind: "stone" })}
+      </mesh>
+      {[
+        [0, 4.6, 1.55],
+        [0, 6.2, 1.36],
+      ].map(([x, y, z], i) => (
+        <group key={i} position={[x!, y!, z!]}>
+          <mesh>
+            <boxGeometry args={[0.46, 0.6, 0.12]} />
+            {lamb("#2a2018")}
+          </mesh>
+          <mesh position={[0, -0.34, 0.04]}>
+            <boxGeometry args={[0.6, 0.08, 0.14]} />
+            {lamb("#6a4a2e", { kind: "wood" })}
+          </mesh>
+        </group>
+      ))}
+      {/* Axle and turning sails, on the front of the cap. */}
+      <mesh position={[0, 7.75, 1.45]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.16, 0.2, 0.8, 6]} />
+        {lamb("#4a3420", { kind: "wood" })}
+      </mesh>
+      <group ref={sails} position={[0, 7.75, 1.9]}>
+        <mesh>
+          <cylinderGeometry args={[0.28, 0.28, 0.3, 8]} />
+          {lamb("#3e2c1c", { kind: "wood" })}
+        </mesh>
+        {[0, 1, 2, 3].map((i) => (
+          <group key={i} rotation={[0, 0, (i * Math.PI) / 2 + 0.3]}>
+            <mesh position={[0, 2.25, 0.05]} castShadow>
+              <boxGeometry args={[0.14, 4.5, 0.12]} />
+              {lamb("#6a4a2e", { kind: "wood" })}
+            </mesh>
+            {/* Lattice frame with canvas. */}
+            <mesh position={[0.42, 2.7, 0.1]} castShadow>
+              <boxGeometry args={[0.72, 3.3, 0.04]} />
+              {lamb("#efe4cc", { kind: "cloth" })}
+            </mesh>
+            {[0, 1, 2, 3, 4].map((k) => (
+              <mesh key={k} position={[0.42, 1.15 + k * 0.78, 0.14]}>
+                <boxGeometry args={[0.8, 0.06, 0.05]} />
+                {lamb("#5a3e26", { kind: "wood" })}
+              </mesh>
+            ))}
+            <mesh position={[0.8, 2.7, 0.13]}>
+              <boxGeometry args={[0.06, 3.3, 0.05]} />
+              {lamb("#5a3e26", { kind: "wood" })}
+            </mesh>
+          </group>
+        ))}
+      </group>
+      {/* Grain sacks and a spare cart wheel by the door. */}
+      {[
+        [-1.3, 2.35, 0.2],
+        [-1.75, 2.0, 0.9],
+        [-1.45, 2.25, 0.5],
+      ].map(([x, z, r], i) => (
+        <mesh key={`s${i}`} position={[x!, 0.32 + (i === 2 ? 0.42 : 0), z!]} rotation={[0, r!, i === 2 ? 1.3 : 0]} scale={[1, 1.15, 0.85]} castShadow>
+          <sphereGeometry args={[0.34, 7, 5]} />
+          {lamb("#d8c49a", { kind: "cloth" })}
+        </mesh>
+      ))}
+      <group position={[1.55, 0.62, 1.95]} rotation={[0.2, 0.5, 0]}>
+        <mesh>
+          <torusGeometry args={[0.55, 0.06, 4, 10]} />
+          {lamb("#5a3e26", { kind: "wood" })}
+        </mesh>
+        {[0, 1, 2].map((k) => (
+          <mesh key={k} rotation={[0, 0, (k * Math.PI) / 3]}>
+            <boxGeometry args={[1.08, 0.05, 0.05]} />
+            {lamb("#6a4a2e", { kind: "wood" })}
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/* -------------------------------------------------------------------- deer */
+
+const DEER_SPOTS: [number, number][] = [
+  [0, 0],
+  [4.5, 2.5],
+  [2, -4],
+  [-3.5, -1.5],
+  [-1, 4],
+];
+
+/** A low-poly doe/buck that grazes, looks up, and ambles between a few spots. */
+function FieldDeer() {
+  const root = useRef<THREE.Group>(null);
+  const neck = useRef<THREE.Group>(null);
+  const head = useRef<THREE.Group>(null);
+  const tail = useRef<THREE.Mesh>(null);
+  const ears = useRef<(THREE.Group | null)[]>([]);
+  const legs = useRef<(THREE.Group | null)[]>([]);
+  const body = useRef<THREE.Group>(null);
+  const st = useRef({ x: DEER_HOME.x, z: DEER_HOME.z, yaw: 0.6, mode: "graze" as "graze" | "look" | "walk", t: 0, dur: 4.5, next: 1, phase: 0, neck: 0.9 });
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.05);
+    const s = st.current;
+    const g = root.current;
+    if (!g) return;
+    const time = clock.elapsedTime;
+    // Only animate when someone could see it.
+    if (Math.hypot(live.x - s.x, live.z - s.z) > 140) return;
+    s.t += dt;
+    const near = Math.hypot(live.x - s.x, live.z - s.z) < 7;
+    if (near && s.mode !== "look") {
+      s.mode = "look";
+      s.t = 0;
+      s.dur = 2.5;
+    }
+    if (s.t > s.dur && !(near && s.mode === "look")) {
+      s.t = 0;
+      if (s.mode === "graze") {
+        s.mode = "look";
+        s.dur = 1.6 + Math.random() * 1.6;
+      } else if (s.mode === "look") {
+        s.mode = Math.random() < 0.55 ? "walk" : "graze";
+        s.dur = s.mode === "graze" ? 3.5 + Math.random() * 4 : 99;
+        if (s.mode === "walk") s.next = (s.next + 1 + Math.floor(Math.random() * 3)) % DEER_SPOTS.length;
+      }
+    }
+    let moving = false;
+    if (s.mode === "walk") {
+      const [ox, oz] = DEER_SPOTS[s.next]!;
+      const tx = DEER_HOME.x + ox;
+      const tz = DEER_HOME.z + oz;
+      const dx = tx - s.x;
+      const dz = tz - s.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.3) {
+        s.mode = "graze";
+        s.t = 0;
+        s.dur = 4 + Math.random() * 4;
+      } else {
+        const want = Math.atan2(dx, dz);
+        let da = want - s.yaw;
+        while (da > Math.PI) da -= Math.PI * 2;
+        while (da < -Math.PI) da += Math.PI * 2;
+        s.yaw += da * Math.min(1, dt * 2.2);
+        const sp = 0.85 * Math.max(0.2, Math.cos(da));
+        s.x += Math.sin(s.yaw) * sp * dt;
+        s.z += Math.cos(s.yaw) * sp * dt;
+        s.phase += dt * 6.2;
+        moving = true;
+      }
+    }
+    if (near) {
+      // Turn the head (not the body) toward the hero.
+      let da = Math.atan2(live.x - s.x, live.z - s.z) - s.yaw;
+      while (da > Math.PI) da -= Math.PI * 2;
+      while (da < -Math.PI) da += Math.PI * 2;
+      if (head.current) head.current.rotation.y += (Math.max(-0.9, Math.min(0.9, da)) - head.current.rotation.y) * Math.min(1, dt * 4);
+    } else if (head.current) head.current.rotation.y *= 1 - Math.min(1, dt * 3);
+    g.position.set(s.x, sampleH(s.x, s.z) - 0.02, s.z);
+    g.rotation.y = s.yaw;
+    const wantNeck = s.mode === "graze" ? 0.95 : s.mode === "look" ? -0.75 : -0.35;
+    s.neck += (wantNeck - s.neck) * Math.min(1, dt * 2.4);
+    if (neck.current) neck.current.rotation.x = s.neck + (s.mode === "graze" ? Math.sin(time * 3.1) * 0.05 : 0);
+    if (head.current) head.current.rotation.x = s.mode === "graze" ? 0.55 : 0.15 - s.neck * 0.25;
+    const swing = moving ? Math.sin(s.phase) * 0.45 : 0;
+    legs.current.forEach((l, i) => {
+      if (!l) return;
+      const diag = i === 0 || i === 3 ? 1 : -1;
+      const want = swing * diag;
+      l.rotation.x += (want - l.rotation.x) * Math.min(1, dt * 12);
+    });
+    if (body.current) body.current.position.y = moving ? Math.abs(Math.sin(s.phase)) * 0.03 : Math.sin(time * 1.6) * 0.008;
+    if (tail.current) tail.current.rotation.x = -0.6 + (Math.sin(time * 9) > 0.92 ? 0.5 : 0) + Math.sin(time * 1.3) * 0.05;
+    ears.current.forEach((e, i) => {
+      if (!e) return;
+      const flick = Math.sin(time * 0.9 + i * 2.4) > 0.96 ? 0.5 : 0;
+      e.rotation.z = (i ? -1 : 1) * (0.7 + flick);
+    });
+  });
+  const coat = "#9c6a3c";
+  const belly = "#dcc4a0";
+  const dark = "#3a2a1c";
+  const hipY = 0.66;
+  const legPos: [number, number][] = [
+    [-0.13, 0.36],
+    [0.13, 0.36],
+    [-0.13, -0.36],
+    [0.13, -0.36],
+  ];
+  return (
+    <group ref={root} scale={1.05}>
+      <group ref={body}>
+        {/* Barrel and chest. */}
+        <mesh position={[0, 0.86, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.2, 0.18, 0.86, 7]} />
+          {lamb(coat)}
+        </mesh>
+        <mesh position={[0, 0.88, 0.36]} scale={[1, 1.05, 1.1]} castShadow>
+          <icosahedronGeometry args={[0.22, 0]} />
+          {lamb(coat)}
+        </mesh>
+        <mesh position={[0, 0.88, -0.38]} castShadow>
+          <icosahedronGeometry args={[0.2, 0]} />
+          {lamb(coat)}
+        </mesh>
+        <mesh position={[0, 0.74, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.85, 1, 0.6]}>
+          <cylinderGeometry args={[0.16, 0.14, 0.7, 6]} />
+          {lamb(belly)}
+        </mesh>
+        {/* White rump and tail. */}
+        <mesh position={[0, 0.9, -0.55]} scale={[1, 1.1, 0.5]}>
+          <icosahedronGeometry args={[0.13, 0]} />
+          {lamb("#f2ead8")}
+        </mesh>
+        <mesh ref={tail} position={[0, 0.98, -0.6]}>
+          <coneGeometry args={[0.06, 0.18, 5]} />
+          {lamb(coat)}
+        </mesh>
+        {/* Neck → head. */}
+        <group ref={neck} position={[0, 0.98, 0.42]}>
+          <mesh position={[0, 0, 0.2]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.08, 0.12, 0.46, 6]} />
+            {lamb(coat)}
+          </mesh>
+          <group ref={head} position={[0, 0, 0.44]}>
+            <mesh position={[0, 0.02, 0.04]} castShadow>
+              <icosahedronGeometry args={[0.12, 0]} />
+              {lamb(coat)}
+            </mesh>
+            <mesh position={[0, -0.02, 0.18]} rotation={[Math.PI / 2, 0, 0]}>
+              <coneGeometry args={[0.075, 0.24, 6]} />
+              {lamb("#8a5c34")}
+            </mesh>
+            <mesh position={[0, -0.03, 0.3]}>
+              <sphereGeometry args={[0.032, 5, 4]} />
+              {lamb("#1a120c")}
+            </mesh>
+            {[-1, 1].map((s) => (
+              <mesh key={`e${s}`} position={[s * 0.085, 0.05, 0.09]}>
+                <sphereGeometry args={[0.022, 5, 4]} />
+                {lamb("#120c08", { kind: "eye" })}
+              </mesh>
+            ))}
+            {[-1, 1].map((s, i) => (
+              <group
+                key={`ear${s}`}
+                ref={(el) => {
+                  ears.current[i] = el;
+                }}
+                position={[s * 0.08, 0.1, -0.02]}
+                rotation={[0, 0, s * 0.7]}
+              >
+                <mesh position={[0, 0.09, 0]} scale={[1, 1, 0.45]}>
+                  <coneGeometry args={[0.05, 0.18, 5]} />
+                  {lamb(coat)}
+                </mesh>
+              </group>
+            ))}
+            {/* Small antlers: a beam and two tines each side. */}
+            {[-1, 1].map((s) => (
+              <group key={`a${s}`} position={[s * 0.05, 0.12, 0.0]} rotation={[-0.35, 0, s * -0.35]}>
+                <mesh position={[0, 0.12, 0]}>
+                  <cylinderGeometry args={[0.012, 0.018, 0.24, 4]} />
+                  {lamb("#d8c8a4")}
+                </mesh>
+                <mesh position={[0, 0.12, 0.04]} rotation={[0.9, 0, 0]}>
+                  <cylinderGeometry args={[0.008, 0.012, 0.11, 4]} />
+                  {lamb("#d8c8a4")}
+                </mesh>
+                <mesh position={[s * 0.03, 0.22, 0.02]} rotation={[0.5, 0, s * -0.6]}>
+                  <cylinderGeometry args={[0.008, 0.012, 0.1, 4]} />
+                  {lamb("#d8c8a4")}
+                </mesh>
+              </group>
+            ))}
+          </group>
+        </group>
+      </group>
+      {legPos.map(([x, z], i) => (
+        <group
+          key={i}
+          ref={(el) => {
+            legs.current[i] = el;
+          }}
+          position={[x, hipY + 0.06, z]}
+        >
+          <mesh position={[0, -0.18, 0]} castShadow>
+            <cylinderGeometry args={[0.055, 0.04, 0.36, 5]} />
+            {lamb(coat)}
+          </mesh>
+          <mesh position={[0, -0.47, 0]}>
+            <cylinderGeometry args={[0.032, 0.026, 0.3, 5]} />
+            {lamb("#8a5c34")}
+          </mesh>
+          <mesh position={[0, -0.66, 0.01]}>
+            <boxGeometry args={[0.055, 0.07, 0.07]} />
+            {lamb(dark)}
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }
