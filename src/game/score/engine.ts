@@ -50,7 +50,9 @@ export function voice(a: Ctx, out: AudioNode, e: Ev, t: number, beat: number, ga
   switch (e.inst) {
     case "flute": {
       const o = a.createOscillator(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+      g.gain.value = 0;
       const br = a.createBufferSource(), bp = a.createBiquadFilter(), bg = a.createGain();
+      bg.gain.value = 0;
       o.type = "sine"; o.frequency.value = f;
       lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.35, d));
       lfo.connect(lg); lg.connect(o.frequency);
@@ -66,6 +68,7 @@ export function voice(a: Ctx, out: AudioNode, e: Ev, t: number, beat: number, ga
     case "pluck":
     case "harp": {
       const o = a.createOscillator(), lp = a.createBiquadFilter(), g = a.createGain();
+      g.gain.value = 0;
       const harp = e.inst === "harp";
       o.type = harp ? "triangle" : "sawtooth"; o.frequency.value = f;
       lp.type = "lowpass"; lp.Q.value = 0.7;
@@ -81,6 +84,7 @@ export function voice(a: Ctx, out: AudioNode, e: Ev, t: number, beat: number, ga
     case "bell":
     case "piano": {
       const c = a.createOscillator(), m = a.createOscillator(), mg = a.createGain(), g = a.createGain();
+      g.gain.value = 0;
       const bell = e.inst === "bell";
       c.type = "sine"; m.type = "sine"; c.frequency.value = f; m.frequency.value = f * (bell ? 3.5 : 1);
       mg.gain.setValueAtTime(f * (bell ? 2.2 : 1.4), t); mg.gain.setTargetAtTime(f * 0.15, t, bell ? 0.6 : 0.25);
@@ -94,6 +98,7 @@ export function voice(a: Ctx, out: AudioNode, e: Ev, t: number, beat: number, ga
     case "pad":
     case "strings": {
       const o1 = a.createOscillator(), o2 = a.createOscillator(), lp = a.createBiquadFilter(), g = a.createGain();
+      g.gain.value = 0;
       o1.type = "sawtooth"; o2.type = "sawtooth"; o1.frequency.value = f; o2.frequency.value = f; o1.detune.value = -7; o2.detune.value = 8;
       lp.type = "lowpass"; lp.frequency.value = e.inst === "pad" ? 700 : 1500; lp.Q.value = 0.3;
       const att = Math.min(d * 0.4, e.inst === "pad" ? 1.2 : 0.5);
@@ -105,6 +110,7 @@ export function voice(a: Ctx, out: AudioNode, e: Ev, t: number, beat: number, ga
     }
     case "brass": {
       const o = a.createOscillator(), lp = a.createBiquadFilter(), g = a.createGain();
+      g.gain.value = 0;
       o.type = "sawtooth"; o.frequency.value = f;
       lp.type = "lowpass"; lp.Q.value = 1;
       lp.frequency.setValueAtTime(f * 1.2, t); lp.frequency.linearRampToValueAtTime(f * 3.5, t + 0.08); lp.frequency.setTargetAtTime(f * 2.4, t + 0.08, 0.2);
@@ -116,6 +122,7 @@ export function voice(a: Ctx, out: AudioNode, e: Ev, t: number, beat: number, ga
     }
     case "bass": {
       const o = a.createOscillator(), g = a.createGain();
+      g.gain.value = 0;
       o.type = "triangle"; o.frequency.value = f;
       env(g, t, v * 0.22, 0.01, 0.4, 0.6, end, 0.08);
       o.connect(g); g.connect(out);
@@ -126,6 +133,7 @@ export function voice(a: Ctx, out: AudioNode, e: Ev, t: number, beat: number, ga
     case "kick":
     case "timp": {
       const o = a.createOscillator(), g = a.createGain();
+      g.gain.value = 0;
       const timp = e.inst === "timp";
       o.type = "sine";
       o.frequency.setValueAtTime(timp ? 110 : 120, t); o.frequency.exponentialRampToValueAtTime(timp ? 70 : 45, t + (timp ? 0.4 : 0.12));
@@ -138,6 +146,7 @@ export function voice(a: Ctx, out: AudioNode, e: Ev, t: number, beat: number, ga
     case "shaker":
     case "snare": {
       const s = a.createBufferSource(), hp = a.createBiquadFilter(), g = a.createGain();
+      g.gain.value = 0;
       s.buffer = noiseBuf(a);
       hp.type = e.inst === "shaker" ? "highpass" : "bandpass"; hp.frequency.value = e.inst === "shaker" ? 6000 : 1800; hp.Q.value = 0.8;
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * (e.inst === "shaker" ? 0.12 : 0.3), t + 0.003); g.gain.setTargetAtTime(0.0001, t + 0.005, e.inst === "shaker" ? 0.03 : 0.06);

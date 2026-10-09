@@ -40,6 +40,8 @@ export function burst(a: BaseAudioContext, out: AudioNode, t: number, dur: numbe
   f.frequency.value = freq;
   f.Q.value = q;
   const g = a.createGain();
+  g.gain.value = 0;
+  g.gain.value = 0; // silent until its envelope starts (default gain is 1)
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(gain, t + 0.004);
   g.gain.setTargetAtTime(0.0001, t + 0.006, dur / 3.2);
@@ -63,6 +65,8 @@ export function burst(a: BaseAudioContext, out: AudioNode, t: number, dur: numbe
 export function thump(a: BaseAudioContext, out: AudioNode, t: number, f0: number, f1: number, dur: number, gain: number, type: OscillatorType = "sine") {
   const o = a.createOscillator();
   const g = a.createGain();
+  g.gain.value = 0;
+  g.gain.value = 0; // silent until its envelope starts (default gain is 1)
   o.type = type;
   o.frequency.setValueAtTime(f0, t);
   o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -116,6 +120,8 @@ export function swingWhoosh(a: BaseAudioContext, out: AudioNode, t: number, stre
   f.frequency.exponentialRampToValueAtTime(2600 * (0.9 + Math.random() * 0.2), t + 0.09);
   f.frequency.exponentialRampToValueAtTime(700, t + 0.2);
   const g = a.createGain();
+  g.gain.value = 0;
+  g.gain.value = 0; // silent until its envelope starts (default gain is 1)
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(0.045 * strength, t + 0.07);
   g.gain.setTargetAtTime(0.0001, t + 0.1, 0.05);
@@ -130,6 +136,8 @@ export function shieldClang(a: BaseAudioContext, out: AudioNode, t: number) {
   for (const [fr, gn] of [[620, 0.03], [1490, 0.018], [2310, 0.01]] as [number, number][]) {
     const o = a.createOscillator();
     const g = a.createGain();
+    g.gain.value = 0;
+    g.gain.value = 0; // silent until its envelope starts (default gain is 1)
     o.type = "sine";
     o.frequency.value = fr * (0.97 + Math.random() * 0.06);
     g.gain.setValueAtTime(0.0001, t);
