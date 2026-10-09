@@ -2452,6 +2452,7 @@ function Player({
 
       if ((live.holding === "bow" && g.hasBow) || (live.holding === "sling" && g.hasSling)) {
         if (isSwingHeld()) {
+          if (live.slingPull === 0 && live.holding === "bow") sfx.bowDraw();
           live.slingPull = Math.min(1, live.slingPull + dt * 2.4);
         } else if (live.slingPull > 0.02) {
           const pull = live.slingPull;
@@ -2474,7 +2475,8 @@ function Player({
               age: 0,
               kind: seed ? "seed" : "arrow",
             });
-            sfx.throw();
+            if (seed) sfx.throw();
+            else sfx.arrow();
           }
         }
       }

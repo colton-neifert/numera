@@ -828,13 +828,13 @@ export function OverworldScreen() {
       if (cur?.picks?.length && !askAgain && writeBack !== "ask") {
         if (e.code === "KeyW" || e.code === "ArrowUp") {
           e.preventDefault();
-          sfx.select();
+          sfx.menuMove();
           setPickI((i) => (i + cur.picks!.length - 1) % cur.picks!.length);
           return;
         }
         if (e.code === "KeyS" || e.code === "ArrowDown") {
           e.preventDefault();
-          sfx.select();
+          sfx.menuMove();
           setPickI((i) => (i + 1) % cur.picks!.length);
           return;
         }
