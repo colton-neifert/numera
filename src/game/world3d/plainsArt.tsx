@@ -14,6 +14,9 @@ import { LushForest, type TreeSpec } from "./lush/trees";
 
 const TOWER = { x: -338, z: -52 };
 const RING = { x: -302, z: 8, r: 6.2 };
+const INNER_TREE = { x: -204, z: -30 };
+const INNER_STONE = { x: -199, z: -36 };
+const RUIN = { x: -192, z: 22 };
 
 type Inst = [x: number, z: number, sx: number, sy: number, sz: number, ry: number, rx?: number, lift?: number];
 
@@ -146,7 +149,8 @@ function useLayout() {
         const side = (r() - 0.5) * 0.9;
         const nx = -(z1 - z0) / len;
         const nz = (x1 - x0) / len;
-        trail.push([x0 + (x1 - x0) * t + nx * side, z0 + (z1 - z0) * t + nz * side, 0.38 + r() * 0.16, 1, 0.32 + r() * 0.12, r() * 3, 0, 0.0]);
+        // Flat and sunk: tops sit a finger above the grass instead of standing proud like stepping tiles.
+        trail.push([x0 + (x1 - x0) * t + nx * side, z0 + (z1 - z0) * t + nz * side, 0.38 + r() * 0.16, 0.45, 0.32 + r() * 0.12, r() * 3, 0, -0.012]);
       }
     }
     // Tree clumps: a few groups so the eye has somewhere to go.
@@ -167,7 +171,30 @@ function useLayout() {
         trees.push({ x: tx, z: tz, s: (k === 0 ? 1.9 : 1.3 + r() * 0.5) * (kind === "pine" ? 1.15 : 1), kind: k % 3 === 2 ? (kind === "oak" ? "pine" : "oak") : kind, y: sampleH(tx, tz) - 0.05, seed: 4000 + ci * 31 + k * 7 });
       }
     });
-    return { stones: [...stones, ...fallen], lintel, rocks, rocksPale, blooms, stems, trail, trees };
+    // Inside the ridge (the walkable west plain): a lone oak by a leaning standing stone, and a stub of ruined
+    // wall with a fallen block, so the open grass on the way to the West Gate has something to walk to.
+    trees.push({ x: INNER_TREE.x, z: INNER_TREE.z, s: 2.3, kind: "oak", y: sampleH(INNER_TREE.x, INNER_TREE.z) - 0.05, seed: 4711 });
+    trees.push({ x: INNER_TREE.x - 5, z: INNER_TREE.z + 3, s: 0.9, kind: "bush", y: sampleH(INNER_TREE.x - 5, INNER_TREE.z + 3) - 0.05, seed: 4712 });
+    const innerStones: Inst[] = [
+      [INNER_STONE.x, INNER_STONE.z, 1.0, 3.1, 0.7, 0.4, 0.09, -0.25],
+      [INNER_STONE.x + 1.6, INNER_STONE.z + 0.9, 0.6, 1.2, 0.5, 1.1, -0.05, -0.15],
+    ];
+    const wall: Inst[] = [];
+    for (let k = 0; k < 6; k++) {
+      const h = [1.9, 2.4, 1.6, 1.1, 0.7, 0.4][k]!;
+      wall.push([RUIN.x + k * 1.25, RUIN.z + k * 0.35, 1.25, h, 0.75, -0.27, 0, -0.1]);
+    }
+    wall.push([RUIN.x + 3.2, RUIN.z + 2.4, 1.1, 0.6, 0.8, 0.9, 0.2, -0.05]);
+    for (let k = 0; k < 28; k++) {
+      const a = r() * Math.PI * 2;
+      const d = Math.sqrt(r()) * 3;
+      const fx = INNER_TREE.x + 3 + Math.cos(a) * d;
+      const fz = INNER_TREE.z - 2 + Math.sin(a) * d;
+      const h = 0.26 + r() * 0.2;
+      stems.push([fx, fz, 0.025, h, 0.025, 0]);
+      blooms[k % 3]!.push([fx, fz, 0.09, 0.07, 0.09, r() * 3, 0, h]);
+    }
+    return { stones: [...stones, ...fallen, ...innerStones], lintel, rocks, rocksPale, blooms, stems, trail, trees, wall };
   }, []);
 }
 
@@ -242,6 +269,7 @@ export function PlainsLandmarks() {
     <group>
       <Watchtower />
       <Instanced items={L.stones} geo={GEO.stone} color="#9a968c" kind="stone" flat shadow />
+      <Instanced items={L.wall} geo={GEO.stone} color="#a69e8e" kind="stone" flat shadow />
       <Instanced items={L.lintel} geo={GEO.stone} color="#8e8a80" kind="stone" flat shadow />
       <Instanced items={L.rocks} geo={GEO.rock} color="#80786c" kind="stone" flat shadow />
       <Instanced items={L.rocksPale} geo={GEO.rock} color="#a49c8c" kind="stone" flat shadow />
@@ -257,6 +285,9 @@ export function PlainsLandmarks() {
 
 /** Solid tower, standing stones and the big outcrop rocks. */
 const SOLIDS: [number, number, number][] = [
+  [INNER_TREE.x, INNER_TREE.z, 0.7],
+  [INNER_STONE.x, INNER_STONE.z, 0.7],
+  ...Array.from({ length: 4 }, (_, k) => [RUIN.x + k * 1.25, RUIN.z + k * 0.35, 0.8] as [number, number, number]),
   [TOWER.x, TOWER.z, 3.4],
   [-360, -8, 2.9],
   [-316, -90, 2.5],
@@ -269,7 +300,7 @@ const SOLIDS: [number, number, number][] = [
 
 export function collidePlains(nx: number, nz: number): { x: number; z: number } | null {
   if (live.house || live.dungeon) return null;
-  if (nx > -250 || nx < -390 || nz > 70 || nz < -110) return null;
+  if (nx > -180 || nx < -390 || nz > 70 || nz < -110) return null;
   for (const [cx, cz, r] of SOLIDS) {
     const dx = nx - cx;
     const dz = nz - cz;
