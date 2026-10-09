@@ -14,7 +14,8 @@ export const FIELD_AT = { x: 62, z: -16 };
 
 const RUIN = { x: 150, z: -70 };
 const MILL = { x: 180, z: 40 };
-const DEER_HOME = { x: 100, z: -10 };
+// East of the brook (which runs north-south at x ~80-98 here), so the deer never wanders into the water.
+const DEER_HOME = { x: 113, z: -10 };
 
 type Solid = { kind: "c"; x: number; z: number; r: number } | { kind: "b"; x: number; z: number; hx: number; hz: number };
 
@@ -450,7 +451,22 @@ const DEER_SPOTS: [number, number][] = [
   [-1, 4],
 ];
 
-/** A low-poly doe/buck that grazes, looks up, and ambles between a few spots. */
+/** Where the deer beds down for the night: tucked into the east-bank copse, out of the open field. */
+const DEER_BED = { x: 108, z: -82 };
+
+type DeerMode = "graze" | "look" | "walk" | "flee" | "away" | "return" | "bed";
+
+function wrapA(a: number) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+/**
+ * A low-poly deer. By day it grazes, looks up and ambles between a few spots; if you run or ride close it
+ * startles and bounds away, keeps its distance for a while, then wanders back. At night it walks to the
+ * copse and beds down (legs folded, head up), and only bolts if you come charging in.
+ */
 function FieldDeer() {
   const root = useRef<THREE.Group>(null);
   const neck = useRef<THREE.Group>(null);
@@ -459,84 +475,163 @@ function FieldDeer() {
   const ears = useRef<(THREE.Group | null)[]>([]);
   const legs = useRef<(THREE.Group | null)[]>([]);
   const body = useRef<THREE.Group>(null);
-  const st = useRef({ x: DEER_HOME.x, z: DEER_HOME.z, yaw: 0.6, mode: "graze" as "graze" | "look" | "walk", t: 0, dur: 4.5, next: 1, phase: 0, neck: 0.9 });
+  const st = useRef({
+    x: DEER_HOME.x,
+    z: DEER_HOME.z,
+    yaw: 0.6,
+    mode: "graze" as DeerMode,
+    t: 0,
+    dur: 4.5,
+    next: 1,
+    phase: 0,
+    neck: 0.9,
+    tx: 0,
+    tz: 0,
+    lie: 0,
+    lift: 0,
+    tailUp: 0,
+  });
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const s = st.current;
     const g = root.current;
     if (!g) return;
     const time = clock.elapsedTime;
-    // Only animate when someone could see it.
-    if (Math.hypot(live.x - s.x, live.z - s.z) > 140) return;
+    const dHero = Math.hypot(live.x - s.x, live.z - s.z);
+    // Only think when someone could see it (it still gets home at night while you're away).
+    if (dHero > 160) {
+      if (live.night && s.mode !== "bed") {
+        s.x = DEER_BED.x;
+        s.z = DEER_BED.z;
+        s.mode = "bed";
+        s.lie = 1;
+        g.position.set(s.x, sampleH(s.x, s.z) - 0.52, s.z);
+      }
+      return;
+    }
     s.t += dt;
-    const near = Math.hypot(live.x - s.x, live.z - s.z) < 7;
-    if (near && s.mode !== "look") {
-      s.mode = "look";
+    const set = (m: DeerMode, dur = 99) => {
+      s.mode = m;
       s.t = 0;
-      s.dur = 2.5;
+      s.dur = dur;
+    };
+    // Startle: running, riding or sprinting toward it. Walking up slowly is allowed.
+    const loud = live.mounted || Math.abs(live.speed) > 8.5;
+    const reach = live.mounted ? 14 : 10;
+    if (loud && dHero < reach && s.mode !== "flee") {
+      const away = Math.atan2(s.x - live.x, s.z - live.z) + (Math.random() - 0.5) * 0.6;
+      // Run off, but stay in the field near home (no bolting into the brook or the ridge).
+      let tx = s.x + Math.sin(away) * 30;
+      let tz = s.z + Math.cos(away) * 30;
+      const hx = tx - DEER_HOME.x;
+      const hz = tz - DEER_HOME.z;
+      const hd = Math.hypot(hx, hz);
+      if (hd > 36) {
+        tx = DEER_HOME.x + (hx / hd) * 36;
+        tz = DEER_HOME.z + (hz / hd) * 36;
+      }
+      s.tx = Math.max(103, tx);
+      s.tz = tz;
+      set("flee", 5);
+      s.tailUp = 1;
     }
+    if (live.night && (s.mode === "graze" || s.mode === "look" || s.mode === "walk" || s.mode === "away")) {
+      s.tx = DEER_BED.x;
+      s.tz = DEER_BED.z;
+      set("return");
+    }
+    if (!live.night && s.mode === "bed") set("look", 1.5);
+    const near = dHero < 7 && !loud;
+    if (near && (s.mode === "graze" || s.mode === "walk")) set("look", 2.5);
     if (s.t > s.dur && !(near && s.mode === "look")) {
-      s.t = 0;
-      if (s.mode === "graze") {
-        s.mode = "look";
-        s.dur = 1.6 + Math.random() * 1.6;
-      } else if (s.mode === "look") {
-        s.mode = Math.random() < 0.55 ? "walk" : "graze";
-        s.dur = s.mode === "graze" ? 3.5 + Math.random() * 4 : 99;
-        if (s.mode === "walk") s.next = (s.next + 1 + Math.floor(Math.random() * 3)) % DEER_SPOTS.length;
+      if (s.mode === "graze") set("look", 1.6 + Math.random() * 1.6);
+      else if (s.mode === "look") {
+        if (Math.random() < 0.55) {
+          s.next = (s.next + 1 + Math.floor(Math.random() * 3)) % DEER_SPOTS.length;
+          const [ox, oz] = DEER_SPOTS[s.next]!;
+          s.tx = DEER_HOME.x + ox;
+          s.tz = DEER_HOME.z + oz;
+          set("walk");
+        } else set("graze", 3.5 + Math.random() * 4);
+      } else if (s.mode === "away") {
+        s.tx = DEER_HOME.x + DEER_SPOTS[0]![0];
+        s.tz = DEER_HOME.z + DEER_SPOTS[0]![1];
+        set("return");
       }
     }
-    let moving = false;
-    if (s.mode === "walk") {
-      const [ox, oz] = DEER_SPOTS[s.next]!;
-      const tx = DEER_HOME.x + ox;
-      const tz = DEER_HOME.z + oz;
-      const dx = tx - s.x;
-      const dz = tz - s.z;
+    // Locomotion toward (tx, tz).
+    let speed = 0;
+    let gait: "walk" | "bound" | null = null;
+    if (s.mode === "walk" || s.mode === "return" || s.mode === "flee") {
+      const dx = s.tx - s.x;
+      const dz = s.tz - s.z;
       const d = Math.hypot(dx, dz);
-      if (d < 0.3) {
-        s.mode = "graze";
-        s.t = 0;
-        s.dur = 4 + Math.random() * 4;
+      const arrive = s.mode === "flee" ? 1.2 : 0.3;
+      if (d < arrive) {
+        if (s.mode === "flee") set("away", 18 + Math.random() * 20);
+        else if (s.mode === "return" && live.night) set("bed");
+        else set("graze", 4 + Math.random() * 4);
       } else {
-        const want = Math.atan2(dx, dz);
-        let da = want - s.yaw;
-        while (da > Math.PI) da -= Math.PI * 2;
-        while (da < -Math.PI) da += Math.PI * 2;
-        s.yaw += da * Math.min(1, dt * 2.2);
-        const sp = 0.85 * Math.max(0.2, Math.cos(da));
-        s.x += Math.sin(s.yaw) * sp * dt;
-        s.z += Math.cos(s.yaw) * sp * dt;
-        s.phase += dt * 6.2;
-        moving = true;
+        const da = wrapA(Math.atan2(dx, dz) - s.yaw);
+        const turn = s.mode === "flee" ? 5 : 2.2;
+        s.yaw = wrapA(s.yaw + da * Math.min(1, dt * turn));
+        const top = s.mode === "flee" ? 7.5 : s.mode === "return" ? 1.3 : 0.85;
+        speed = top * Math.max(0.25, Math.cos(da)) * (s.mode === "flee" ? Math.min(1, s.t * 3 + 0.3) : 1);
+        s.x += Math.sin(s.yaw) * speed * dt;
+        s.z += Math.cos(s.yaw) * speed * dt;
+        gait = s.mode === "flee" ? "bound" : "walk";
+        s.phase += dt * (gait === "bound" ? 9.5 : 6.2);
       }
     }
-    if (near) {
-      // Turn the head (not the body) toward the hero.
-      let da = Math.atan2(live.x - s.x, live.z - s.z) - s.yaw;
-      while (da > Math.PI) da -= Math.PI * 2;
-      while (da < -Math.PI) da += Math.PI * 2;
-      if (head.current) head.current.rotation.y += (Math.max(-0.9, Math.min(0.9, da)) - head.current.rotation.y) * Math.min(1, dt * 4);
-    } else if (head.current) head.current.rotation.y *= 1 - Math.min(1, dt * 3);
-    g.position.set(s.x, sampleH(s.x, s.z) - 0.02, s.z);
+    if (s.mode === "away") {
+      // Keeps an eye on you from a distance.
+      const da = wrapA(Math.atan2(live.x - s.x, live.z - s.z) - s.yaw);
+      if (dHero < 40) s.yaw = wrapA(s.yaw + da * Math.min(1, dt * 0.8));
+    }
+    s.tailUp = Math.max(0, s.tailUp - dt * (s.mode === "flee" ? 0 : 0.4));
+    // Head turns toward a nearby hero.
+    if (head.current) {
+      let want = 0;
+      if ((near || s.mode === "away") && dHero < 40) want = Math.max(-0.9, Math.min(0.9, wrapA(Math.atan2(live.x - s.x, live.z - s.z) - s.yaw)));
+      head.current.rotation.y += (want - head.current.rotation.y) * Math.min(1, dt * 4);
+    }
+    // Bedding down: lower the body, fold the legs.
+    const wantLie = s.mode === "bed" ? 1 : 0;
+    s.lie += (wantLie - s.lie) * Math.min(1, dt * 1.2);
+    const lieY = -0.5 * s.lie;
+    // Bounds arc the whole body.
+    const bound = gait === "bound" ? Math.max(0, Math.sin(s.phase)) : 0;
+    s.lift += (bound * 0.42 - s.lift) * Math.min(1, dt * 18);
+    g.position.set(s.x, sampleH(s.x, s.z) - 0.02 + s.lift + lieY, s.z);
     g.rotation.y = s.yaw;
-    const wantNeck = s.mode === "graze" ? 0.95 : s.mode === "look" ? -0.75 : -0.35;
-    s.neck += (wantNeck - s.neck) * Math.min(1, dt * 2.4);
+    g.rotation.x = gait === "bound" ? -Math.cos(s.phase) * 0.12 : 0;
+    const wantNeck =
+      s.mode === "graze" ? 0.95 : s.mode === "bed" ? -0.55 : s.mode === "flee" ? -0.2 : s.mode === "look" || s.mode === "away" ? -0.75 : -0.35;
+    s.neck += (wantNeck - s.neck) * Math.min(1, dt * (s.mode === "flee" ? 6 : 2.4));
     if (neck.current) neck.current.rotation.x = s.neck + (s.mode === "graze" ? Math.sin(time * 3.1) * 0.05 : 0);
     if (head.current) head.current.rotation.x = s.mode === "graze" ? 0.55 : 0.15 - s.neck * 0.25;
-    const swing = moving ? Math.sin(s.phase) * 0.45 : 0;
     legs.current.forEach((l, i) => {
       if (!l) return;
-      const diag = i === 0 || i === 3 ? 1 : -1;
-      const want = swing * diag;
-      l.rotation.x += (want - l.rotation.x) * Math.min(1, dt * 12);
+      const front = i < 2;
+      let want = 0;
+      if (gait === "walk") want = Math.sin(s.phase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.45;
+      else if (gait === "bound") {
+        // Front pair reach forward while the hind pair push back, then they swap: a springy bound.
+        const c = Math.cos(s.phase);
+        want = front ? -0.75 * c : 0.75 * c;
+      }
+      // Tucked under the body when lying down (fore legs fold back, hind legs forward, both shortened).
+      want = want * (1 - s.lie) + (front ? 1.25 : -1.2) * s.lie;
+      l.rotation.x += (want - l.rotation.x) * Math.min(1, dt * (gait === "bound" ? 20 : 12));
+      l.scale.y = 1 - 0.5 * s.lie;
     });
-    if (body.current) body.current.position.y = moving ? Math.abs(Math.sin(s.phase)) * 0.03 : Math.sin(time * 1.6) * 0.008;
-    if (tail.current) tail.current.rotation.x = -0.6 + (Math.sin(time * 9) > 0.92 ? 0.5 : 0) + Math.sin(time * 1.3) * 0.05;
+    if (body.current) body.current.position.y = gait === "walk" ? Math.abs(Math.sin(s.phase)) * 0.03 : Math.sin(time * (s.mode === "bed" ? 0.9 : 1.6)) * 0.008;
+    if (tail.current) tail.current.rotation.x = -0.6 - s.tailUp * 0.9 + (Math.sin(time * 9) > 0.92 ? 0.5 : 0) + Math.sin(time * 1.3) * 0.05;
     ears.current.forEach((e, i) => {
       if (!e) return;
       const flick = Math.sin(time * 0.9 + i * 2.4) > 0.96 ? 0.5 : 0;
-      e.rotation.z = (i ? -1 : 1) * (0.7 + flick);
+      const alert = s.mode === "flee" || s.mode === "away" ? -0.35 : 0;
+      e.rotation.z = (i ? -1 : 1) * (0.7 + flick + alert);
     });
   });
   const coat = "#9c6a3c";
@@ -550,7 +645,7 @@ function FieldDeer() {
     [0.13, -0.36],
   ];
   return (
-    <group ref={root} scale={1.05}>
+    <group ref={root} name="fieldDeer" scale={1.05}>
       <group ref={body}>
         {/* Barrel and chest. */}
         <mesh position={[0, 0.86, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
