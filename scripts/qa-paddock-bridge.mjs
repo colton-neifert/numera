@@ -146,7 +146,8 @@ try {
     // Keep feet on the walkable surface. Bridge deck can sit above moat water heightAt
     // for a frame if the gate is mid-motion; swimming is the real failure.
     if (p.name !== "bridge" && Math.abs(s.y - s.h) > 2.5) failed = true;
-    if (p.name === "bridge" && s.y < 6) failed = true; // fallen into the moat
+    // On the deck through the gate passage (not up on the gatehouse roof, not down in the moat).
+    if (p.name === "bridge" && (s.y < s.h - 0.5 || s.y > s.h + 1.5)) failed = true;
   }
   log(JSON.stringify({ step: "meadow-bridge-keep", samples, ok: !samples.some((s) => s.swim || s.under) }));
 

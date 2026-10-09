@@ -583,7 +583,7 @@ export function heightAt(x: number, z: number): number {
   if (live.house) return live.houseY || 0;
   const ground = fieldHeight(x, z);
   if (onDrawbridge(x, z)) {
-    const deck = fieldHeight(0, KEEP_Z) - 0.08;
+    const deck = drawbridgeDeckY();
     if (!live.swim || live.y > deck - 0.35) return Math.max(ground, deck);
   }
   const deck = live.deck;
@@ -651,9 +651,15 @@ export function moatRing(x: number, z: number) {
   return Math.max(0, Math.min(1, 1 - Math.abs(d - mid) / (half + 0.15)));
 }
 
+/** Top of the lowered drawbridge planks (matches the rendered deck in moat.tsx). */
+export function drawbridgeDeckY() {
+  return fieldHeight(0, KEEP_Z) + 0.3;
+}
+
 export function onDrawbridge(x: number, z: number) {
   if (moatGate.down < 0.62) return false;
-  if (Math.abs(x) > 4.4) return false;
+  // Matches the 4 m span through the gate arch (plus a little grace for the rails).
+  if (Math.abs(x) > 2.4) return false;
   return z <= KEEP_Z - MOAT_IN + 0.55 && z >= KEEP_Z - MOAT_OUT - 0.45;
 }
 

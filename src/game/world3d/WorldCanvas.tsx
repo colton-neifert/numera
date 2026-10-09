@@ -58,6 +58,7 @@ import {
   SNOW_AT,
   moatRing,
   onDrawbridge,
+  drawbridgeDeckY,
   moatGate,
 } from "./field";
 import { GrassTerrain } from "./painted";
@@ -2136,6 +2137,8 @@ function Player({
         Math.max(
           terrain + climbOnRocks(live.x, live.z) + (hut ? innStairLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
           perch,
+          // The lowered drawbridge is a floor of its own over the moat and through the gate passage.
+          worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) ? drawbridgeDeckY() : 0,
         ) + sink;
       if (!live.climbing && !live.zipping) {
         if (live.grottoPop || live.springPop) {

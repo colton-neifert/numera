@@ -719,6 +719,8 @@ function roofLift(h) {
 }
 
 /** Standable roof height at x,z, or 0 if not over a roof. */
+/** Half-width of the gatehouse passage the drawbridge runs through (arch jambs sit at ±2.06). */
+export const GATE_PASS_HALF = 2.0;
 export function roofAt(x, z, worldId) {
 	let best = 0;
 	for (const h of HOUSES) {
@@ -739,6 +741,9 @@ export function roofAt(x, z, worldId) {
 			if (onHouse || onDeck) best = Math.max(best, gy + TREE_HOUSE_H);
 			continue;
 		}
+		// The gatehouse is a through-arch: its roof is a perch, but the gate passage between the wings is open
+		// ground, so walking the drawbridge goes through the gate instead of popping up onto the battlements.
+		if (h.id === "jail" && Math.abs(x - h.x) < GATE_PASS_HALF) continue;
 		const { w, d } = houseSize(h);
 		if (Math.abs(x - h.x) < w * 0.4 && Math.abs(z - h.z) < d * 0.4) best = Math.max(best, gy + lift);
 	}

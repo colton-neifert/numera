@@ -1,13 +1,14 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { KEEP_Z, MOAT_IN, MOAT_OUT, fieldHeight, moatGate, moatRing, onDrawbridge } from "./field";
+import { JAIL_Z, KEEP_Z, MOAT_IN, MOAT_OUT, fieldHeight, moatGate, moatRing, onDrawbridge } from "./field";
 import { duskAmt, live } from "./live";
 import { lamb } from "./mats";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { puffAt } from "./fx";
 import { waterMaterial } from "./lush/water";
+import { GATE_PASS_HALF } from "./house";
 
 const _end = new THREE.Vector3();
 const _post = new THREE.Vector3();
@@ -15,12 +16,26 @@ const _dir = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 const HINGE_Z = KEEP_Z - MOAT_IN + 0.2;
 const LEN = MOAT_OUT - MOAT_IN + 1.4;
-const BRIDGE_W = 10.4;
-/** Visible length when fully raised: the height of the gate opening under the hinge-post caps. */
-const RAISED_LEN = 6.2;
+/** Fits the gatehouse arch (jambs at ±2.06) so the span reads as running through the gate, not past it. */
+const BRIDGE_W = 4.0;
+/** Visible length when fully raised: tucks under the gatehouse roofline (wing roof tops ~4.76 m). */
+const RAISED_LEN = 4.2;
+/** Hinge posts and chain anchors stay below the gatehouse roof too. */
+const POST_H = 4.4;
 
 export function collideCastleGate(nx: number, nz: number): { x: number; z: number } | null {
-  if (live.house || live.gateCross || moatGate.down > 0.72) return null;
+  if (live.house) return null;
+  // Inside the gate passage (ground level, not up on the battlements) the wing walls hold you in.
+  const lim = GATE_PASS_HALF - 0.1;
+  if (
+    Math.abs(nz - JAIL_Z) < 6.6 &&
+    Math.abs(live.x) <= lim + 0.05 &&
+    Math.abs(nx) > lim &&
+    live.y < fieldHeight(0, JAIL_Z) + 2.5
+  ) {
+    return { x: Math.sign(nx) * lim, z: nz };
+  }
+  if (live.gateCross || moatGate.down > 0.72) return null;
   if (Math.abs(nx) > 3.5 || Math.abs(nz - HINGE_Z) > 0.85) return null;
   return { x: nx, z: nz < HINGE_Z ? HINGE_Z - 0.9 : HINGE_Z + 0.9 };
 }
@@ -241,7 +256,7 @@ function Drawbridge() {
       if (!mesh || !plank.current) continue;
       _end.set(side * (BRIDGE_W * 0.42), 0.28, -RAISED_LEN + 0.4);
       plank.current.localToWorld(_end);
-      _post.set(side * (BRIDGE_W * 0.46), y + 6.4, HINGE_Z + 0.2);
+      _post.set(side * (BRIDGE_W * 0.46), y + POST_H - 0.15, HINGE_Z + 0.2);
       _dir.copy(_end).sub(_post);
       const span = Math.max(0.2, _dir.length());
       _dir.multiplyScalar(1 / span);
@@ -261,10 +276,10 @@ function Drawbridge() {
       const side = live.x < 0 ? -1 : 1;
       const x0 = side * (BRIDGE_W * 0.46);
       const y0 = y + 0.4;
-      // The chains hang from the end of the gate leaf.
+      // The chains run from the end of the gate leaf (inside the gate passage) up to the hinge-post anchors.
       const z0 = HINGE_Z - RAISED_LEN + 0.6;
-      const y1 = y + 6.2;
-      const z1 = HINGE_Z;
+      const y1 = y + POST_H - 0.3;
+      const z1 = HINGE_Z - 0.3;
       if (chainT.current < 0) {
         const near = Math.hypot(live.x - x0, live.z - z0) < 1.5 && live.grounded;
         if (near && Math.abs(live.speed) > 0.4) {
@@ -313,19 +328,19 @@ function Drawbridge() {
   return (
     <group>
       {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * (BRIDGE_W * 0.5 + 0.35), y + 3.3, HINGE_Z]} castShadow>
-          <boxGeometry args={[0.7, 6.6, 0.7]} />
+        <mesh key={s} position={[s * (BRIDGE_W * 0.5 + 0.35), y + POST_H / 2, HINGE_Z]} castShadow>
+          <boxGeometry args={[0.7, POST_H, 0.7]} />
           {lamb("#6a5340", { kind: "wood" })}
         </mesh>
       ))}
       {[-1, 1].map((s) => (
-        <mesh key={`cap${s}`} position={[s * (BRIDGE_W * 0.5 + 0.35), y + 6.7, HINGE_Z]} castShadow>
+        <mesh key={`cap${s}`} position={[s * (BRIDGE_W * 0.5 + 0.35), y + POST_H + 0.1, HINGE_Z]} castShadow>
           <boxGeometry args={[1.1, 0.35, 1.1]} />
           {lamb("#4a3428", { kind: "wood" })}
         </mesh>
       ))}
       {[-1, 1].map((s, i) => (
-        <group key={`torch${s}`} position={[s * (BRIDGE_W * 0.5 + 0.35), y + 4.6, HINGE_Z - 0.55]}>
+        <group key={`torch${s}`} position={[s * (BRIDGE_W * 0.5 + 0.35), y + POST_H - 1.0, HINGE_Z - 0.55]}>
           <mesh position={[0, -0.25, 0.12]} rotation={[0.35, 0, 0]}>
             <cylinderGeometry args={[0.07, 0.05, 0.7, 6]} />
             {lamb("#3a2c20", { kind: "wood" })}
@@ -352,23 +367,23 @@ function Drawbridge() {
       <group ref={deck} position={[0, y + 0.16, HINGE_Z - RAISED_LEN]}>
         <BridgeSpan len={LEN - RAISED_LEN} />
       </group>
-      <group ref={doorL} position={[-3.55, y, HINGE_Z + 0.15]}>
-        <mesh position={[1.7, 2.35, 0]} castShadow>
-          <boxGeometry args={[3.4, 4.7, 0.32]} />
+      <group ref={doorL} position={[-2.85, y, HINGE_Z + 0.15]}>
+        <mesh position={[1.42, 2.2, 0]} castShadow>
+          <boxGeometry args={[2.84, 4.4, 0.32]} />
           {lamb("#6e5038", { kind: "wood" })}
         </mesh>
-        <mesh position={[1.15, 2.35, 0.2]}>
-          <boxGeometry args={[0.16, 3.6, 0.08]} />
+        <mesh position={[0.95, 2.2, 0.2]}>
+          <boxGeometry args={[0.16, 3.3, 0.08]} />
           {lamb("#c9a24a")}
         </mesh>
       </group>
-      <group ref={doorR} position={[3.55, y, HINGE_Z + 0.15]}>
-        <mesh position={[-1.7, 2.35, 0]} castShadow>
-          <boxGeometry args={[3.4, 4.7, 0.32]} />
+      <group ref={doorR} position={[2.85, y, HINGE_Z + 0.15]}>
+        <mesh position={[-1.42, 2.2, 0]} castShadow>
+          <boxGeometry args={[2.84, 4.4, 0.32]} />
           {lamb("#6e5038", { kind: "wood" })}
         </mesh>
-        <mesh position={[-1.15, 2.35, 0.2]}>
-          <boxGeometry args={[0.16, 3.6, 0.08]} />
+        <mesh position={[-0.95, 2.2, 0.2]}>
+          <boxGeometry args={[0.16, 3.3, 0.08]} />
           {lamb("#c9a24a")}
         </mesh>
       </group>
