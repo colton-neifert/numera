@@ -695,6 +695,18 @@ export function Humanoid({
     const wantArm = hopping ? -2.35 : slam ? 1.25 : hurt ? 0.4 : ce * 1.05;
     armLerp.current += (wantArm - armLerp.current) * (1 - Math.exp(-dt * 16));
 
+    // Lower-body walk layer for upper-body actions (sword swing, charge): the action owns arms/torso, the legs
+    // keep stepping with the ground speed. Before, the swing/charge poses set static legs, so attacking on the
+    // move slid the hero along with planted feet.
+    const walkLegs = () => {
+      if (!hero || !walk) return;
+      const st = Math.cos(phase.current);
+      const amp = heroMove() > 5.4 ? 0.62 : 0.5;
+      if (lLeg.current) lLeg.current.rotation.set(ce * amp, 0, 0.04);
+      if (rLeg.current) rLeg.current.rotation.set(-ce * amp, 0, -0.04);
+      if (lShin.current) lShin.current.rotation.x = Math.max(0, st) * 0.75 + 0.08;
+      if (rShin.current) rShin.current.rotation.x = Math.max(0, -st) * 0.75 + 0.08;
+    };
     const setArms = (lx: number, ly: number, lz: number, rx: number, ry: number, rz: number) => {
       if (lArm.current) lArm.current.rotation.set(lx, ly, lz);
       if (rArm.current) rArm.current.rotation.set(rx, ry, rz);
@@ -1023,6 +1035,7 @@ export function Humanoid({
       }
       if (torso.current) torso.current.position.y = 0.58;
       root.current.position.y = hopY.current;
+      if (kind !== 3) walkLegs();
       return;
     }
 
@@ -1050,6 +1063,7 @@ export function Humanoid({
       root.current.rotation.y = -0.45;
       root.current.rotation.z = shake * 0.5;
       root.current.position.y = -0.03 - c * 0.03;
+      walkLegs();
       return;
     }
 

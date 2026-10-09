@@ -2268,7 +2268,10 @@ function Player({
           if (!live.grounded && vy.current < 0) vy.current -= GRAV * 0.38 * dt;
         }
         live.y += vy.current * dt;
-        const floor = live.swim ? Math.max(ground, 0.22) : ground;
+        // A NaN ground (a lift or trap helper returning NaN) made "y <= floor" never true: the hero fell forever
+        // with a finite y, which the position guard can't see. Fall back to bare terrain, then the last good y.
+        const floor0 = live.swim ? Math.max(ground, 0.22) : ground;
+        const floor = Number.isFinite(floor0) ? floor0 : Number.isFinite(heightAt(live.x, live.z)) ? heightAt(live.x, live.z) : lastGood.current.y;
         if (live.y <= floor) {
           if (!live.grounded && vy.current < -2 && sink > -0.5) {
             const wet = standingInWater(live.x, live.z);
