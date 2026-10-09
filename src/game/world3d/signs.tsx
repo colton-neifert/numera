@@ -152,21 +152,44 @@ const HOUSE_MARK: Record<string, Mark> = {
 function PostSign({ x, z, kind, yaw = 0, tall = false }: { x: number; z: number; kind: Mark; yaw?: number; tall?: boolean }) {
   const y = heightAt(x, z);
   const h = tall ? 3.4 : 2.35;
+  const bw = tall ? 1.42 : 1.08;
+  const bh = tall ? 0.96 : 0.72;
+  const by = h * 0.72;
   return (
     <group position={[x, y, z]} rotation={[0, yaw, 0]}>
-      <mesh position={[0, h * 0.42, 0]} castShadow>
-        <cylinderGeometry args={[0.07, 0.09, h, 6]} />
+      <mesh position={[0, 0.07, 0.02]} rotation={[0.15, 0.4, 0]} castShadow>
+        <dodecahedronGeometry args={[0.26, 0]} />
+        <meshLambertMaterial color="#8a8478" />
+      </mesh>
+      <mesh position={[0, h * 0.46, 0]} castShadow>
+        <cylinderGeometry args={[0.055, 0.085, h, 6]} />
         <meshLambertMaterial color="#4a3220" />
       </mesh>
-      <mesh position={[0, h * 0.82, 0.08]} castShadow>
-        <boxGeometry args={[tall ? 1.35 : 1.05, tall ? 1.05 : 0.78, 0.08]} />
-        <meshLambertMaterial color={BOARD[kind]} />
-      </mesh>
-      <mesh position={[0, h * 0.82, 0.13]}>
-        <boxGeometry args={[tall ? 1.48 : 1.16, tall ? 1.16 : 0.9, 0.03]} />
+      <mesh position={[0, h * 0.9, 0.04]} castShadow>
+        <boxGeometry args={[bw + 0.28, 0.07, 0.07]} />
         <meshLambertMaterial color="#3a2818" />
       </mesh>
-      <group position={[0, h * 0.84, 0.16]}>
+      {[-bw * 0.36, bw * 0.36].map((sx) => (
+        <mesh key={sx} position={[sx, h * 0.82, 0.07]} castShadow>
+          <boxGeometry args={[0.03, 0.18, 0.03]} />
+          <meshLambertMaterial color="#2a2016" />
+        </mesh>
+      ))}
+      <mesh position={[0, by, 0.1]} castShadow>
+        <boxGeometry args={[bw, bh, 0.06]} />
+        <meshLambertMaterial color="#6b4630" />
+      </mesh>
+      {[-0.22, 0.22].map((k) => (
+        <mesh key={k} position={[0, by + bh * k, 0.135]}>
+          <boxGeometry args={[bw * 0.94, 0.018, 0.008]} />
+          <meshLambertMaterial color="#3a2818" />
+        </mesh>
+      ))}
+      <mesh position={[0, by - bh * 0.4, 0.138]}>
+        <boxGeometry args={[bw * 0.9, 0.055, 0.01]} />
+        <meshLambertMaterial color={BOARD[kind]} />
+      </mesh>
+      <group position={[0, by + 0.02, 0.16]}>
         <MarkShape kind={kind} />
       </group>
     </group>

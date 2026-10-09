@@ -1529,6 +1529,7 @@ function RoleDress({ id, w, d }) {
 	if (id === "shop") {
 		return _jsxs(_Fragment, { children: [
 			_jsxs("mesh", { position: [0, 2.55, z + 0.85], rotation: [0.4, 0, 0], castShadow: true, children: [_jsx("boxGeometry", { args: [w * 0.7, 0.06, 1.7] }), _jsx("meshStandardMaterial", { color: cloth })] }),
+			_jsxs("mesh", { position: [0, 2.18, z + 1.62], castShadow: true, children: [_jsx("boxGeometry", { args: [w * 0.62, 0.07, 0.1] }), _jsx("meshStandardMaterial", { color: "#e2b43a" })] }),
 			_jsxs("mesh", { position: [-w * 0.32, 1.4, z + 1.4], castShadow: true, children: [_jsx("cylinderGeometry", { args: [0.06, 0.07, 2.6, 5] }), _jsx("meshStandardMaterial", { color: wood })] }),
 			_jsxs("mesh", { position: [w * 0.32, 1.4, z + 1.4], castShadow: true, children: [_jsx("cylinderGeometry", { args: [0.06, 0.07, 2.6, 5] }), _jsx("meshStandardMaterial", { color: wood })] }),
 			_jsxs("mesh", { position: [w * 0.4, 0.35, z + 0.6], castShadow: true, children: [_jsx("boxGeometry", { args: [0.55, 0.55, 0.55] }), _jsx("meshStandardMaterial", { color: "#8a6238" })] }),
@@ -1702,6 +1703,21 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 			_jsx(CottageTrim, { w: W, d: D }),
 			_jsx(RoleDress, { id, w: W, d: D }),
 			_jsx(MagicYard, { w: W, d: D, seed: id.length * 3 }),
+			_jsxs("mesh", {
+				position: [-.72, 1.15, D * .5 + .08],
+				castShadow: true,
+				children: [_jsx("boxGeometry", { args: [.14, 2.5, .18] }), _jsx("meshStandardMaterial", { color: "#efe6d2" })]
+			}),
+			_jsxs("mesh", {
+				position: [.72, 1.15, D * .5 + .08],
+				castShadow: true,
+				children: [_jsx("boxGeometry", { args: [.14, 2.5, .18] }), _jsx("meshStandardMaterial", { color: "#efe6d2" })]
+			}),
+			_jsxs("mesh", {
+				position: [0, 2.42, D * .5 + .08],
+				castShadow: true,
+				children: [_jsx("boxGeometry", { args: [1.58, .16, .18] }), _jsx("meshStandardMaterial", { color: "#efe6d2" })]
+			}),
 			_jsxs("group", {
 				ref: door,
 				position: [
@@ -1720,7 +1736,16 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 						1.15,
 						2.25,
 						.12
-					] }), _jsx("meshStandardMaterial", { color: "#3a2818" })]
+					] }), _jsx("meshStandardMaterial", { color: "#7a5232" })]
+				}), _jsxs("mesh", {
+					position: [.55, 0, .07],
+					children: [_jsx("boxGeometry", { args: [.035, 2.02, .02] }), _jsx("meshStandardMaterial", { color: "#3a2818" })]
+				}), _jsxs("mesh", {
+					position: [.55, .62, .07],
+					children: [_jsx("boxGeometry", { args: [1.02, .05, .02] }), _jsx("meshStandardMaterial", { color: "#4a3220" })]
+				}), _jsxs("mesh", {
+					position: [.55, -.62, .07],
+					children: [_jsx("boxGeometry", { args: [1.02, .05, .02] }), _jsx("meshStandardMaterial", { color: "#4a3220" })]
 				}), _jsxs("mesh", {
 					position: [
 						.95,
