@@ -190,7 +190,13 @@ export type MusicScene = {
   combat?: number;
   /** 0–1, only when a waterfall is actually nearby. */
   fall?: number;
+  /** Switch beds immediately (world change) instead of waiting out the boundary dwell. */
+  now?: boolean;
 };
+
+/** Bed the scene keeps asking for, and since when (ms); see setScene's dwell. */
+let wantBed: Bed | null = null;
+let wantSince = 0;
 
 function ac(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -962,9 +968,23 @@ export function setScene(s: MusicScene) {
     if (fallGain) fallGain.gain.setTargetAtTime(Math.max(0, fin(s.fall)) * 0.09, now, 0.3);
   }
   let want = s.bed;
-  if (want === "field" && nightAmt > 0.55) want = "night";
-  else if (want === "field" && fireAmt > 0.72) want = "cook";
-  playTheme(want);
+  // Hysteresis on the derived beds: dusk and the cook fire hover around their thresholds.
+  const cur = pendingTheme ?? bed;
+  if (want === "field" && nightAmt > (cur === "night" ? 0.45 : 0.55)) want = "night";
+  else if (want === "field" && fireAmt > (cur === "cook" ? 0.6 : 0.72)) want = "cook";
+  // Dwell: a bed must be asked for steadily before the music changes. Walking the village edge, the snow line
+  // or past a stall used to flip town/field every interval tick, and each flip faded out and restarted the phrase.
+  // Danger switches at once; leaving a fight and ordinary boundaries wait.
+  const t = typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (want !== wantBed) {
+    wantBed = want;
+    wantSince = t;
+  }
+  const urgent = s.now || cur === "none" || want === "battle" || want === "boss";
+  const dwell = cur === "battle" || cur === "boss" ? 2600 : 1600;
+  if (want === cur) {
+    /* already playing (or fading in) */
+  } else if (urgent || t - wantSince >= dwell) playTheme(want);
   if (verbGain && ctx) verbGain.gain.setTargetAtTime(want === "dungeon" ? 0.52 : s.indoor ? 0.38 : 0.2, ctx.currentTime, 0.08);
   if (air && ctx) air.frequency.setTargetAtTime(s.indoor || want === "dungeon" ? 2400 : want === "battle" ? 4800 : 5200, ctx.currentTime, 0.1);
 }

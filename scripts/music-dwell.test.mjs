@@ -1,0 +1,56 @@
+// Music boundary dwell: flickering between two beds must not restart the music; a steady new bed switches
+// after the dwell, danger switches at once. music.ts is bundled with esbuild and run without Web Audio
+// (ac() returns null), so only the bed bookkeeping is exercised. music.ts and live.ts are transpiled with the
+// project's TypeScript into a temp dir.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import ts from "typescript";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+async function loadMusic() {
+  const dir = mkdtempSync(join(tmpdir(), "music-"));
+  const js = (path) => ts.transpileModule(readFileSync(path, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
+  writeFileSync(join(dir, "live.mjs"), js("src/game/world3d/live.ts"));
+  writeFileSync(join(dir, "music.mjs"), js("src/game/music.ts").replace(/from ["']\.\/world3d\/live["']/, 'from "./live.mjs"'));
+  return import(pathToFileURL(join(dir, "music.mjs")).href);
+}
+
+let clock = 0;
+globalThis.performance = { now: () => clock };
+
+test("boundary flicker does not switch beds; a steady bed does after the dwell; battle is immediate", async () => {
+  const m = await loadMusic();
+  clock = 0;
+  m.setScene({ bed: "field", now: true });
+  assert.equal(m.currentBed(), "field");
+  // Walk the village edge: town/field alternate every 400 ms for 6 s.
+  for (let i = 0; i < 15; i++) {
+    clock += 400;
+    m.setScene({ bed: i % 2 ? "field" : "town" });
+    assert.equal(m.currentBed(), "field", `flicker switched at step ${i}`);
+  }
+  // Step into town and stay.
+  for (let i = 0; i < 5; i++) {
+    clock += 400;
+    m.setScene({ bed: "town" });
+  }
+  assert.equal(m.currentBed(), "town");
+  // A fight starts: immediate.
+  clock += 400;
+  m.setScene({ bed: "battle" });
+  assert.equal(m.currentBed(), "battle");
+  // Fight flickers off for a moment: stays on battle.
+  clock += 400;
+  m.setScene({ bed: "town" });
+  assert.equal(m.currentBed(), "battle");
+  // Dusk hovering at the threshold keeps whichever it is on.
+  m.setScene({ bed: "field", now: true });
+  for (let i = 0; i < 10; i++) {
+    clock += 400;
+    m.setScene({ bed: "field", night: i % 2 ? 0.5 : 0.58 });
+  }
+  assert.notEqual(m.currentBed(), "town");
+});

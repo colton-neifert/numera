@@ -44,6 +44,9 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A8 Pushing into a wall kept the run cycle and footsteps going on the spot: gait and steps read `live.speed` (stick intent, stays 16.5 against a wall), never the distance actually covered.
 - A9 Turn lean read the stick's X axis; with camera-relative movement that is "move right", so running straight across the screen leaned sideways.
 - A10 Soak lead "+3k GL geometries per cycle": traced to R3F's idle-priority deferred dispose under headless load; after 30 s idle the count drops back to baseline (3948 vs 3150 at boot), so not a leak. Residual: ~70 `useMemo` geometries (PathRibbon, house extrudes) not disposed on unmount (see Remaining).
+- A11 Pressing E at the horse while a villager (Ash) wandered within talk range opened the conversation instead of mounting: talk always outranked the horse in the interact chain (found by qa-motion-probe).
+- A12 Storey-roof gables built a new `ExtrudeGeometry` in the render body on every re-render and never disposed the old one (soak geometry trace, `house.tsx StoryRoof`).
+- A13 Music restarted at boundaries: the scene bed is re-evaluated every interval tick, so walking the village edge / snow line / past a stall flipped town<->field and each flip faded out and restarted the phrase; dusk and the cook fire had no hysteresis either.
 - Probe leads checked and judged fine: keep towers/stalls/awnings and stair flights (legit height), spiral carvings on rock faces, flower heads on stems (instanced heads float on purpose), butterflies/birds (moving), sun-shrine blocks inside the shrine footprint (puzzle courtyard).
 
 ## Bugs fixed
@@ -56,6 +59,9 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - A6 `heroes.tsx` HeroSling reuses one scratch vector.
 - A7/A8 `WorldCanvas.tsx` footsteps need `!live.mounted` and measured ground speed; `actors.tsx` hero gait uses `heroMove()` = min(stick speed, ground speed).
 - A9 lean from `live.yawRate` (B2).
+- A11 `WorldCanvas.tsx` interact chain: at the horse with a villager in range, the nearer of the two wins.
+- A12 `house.tsx`: gables come from a per-size cache (`gableGeo`).
+- A13 `music.ts setScene`: a new bed must be asked for steadily for 1.6 s (2.6 s when leaving a fight) before the music changes; battle/boss and world changes (`now: true`) switch at once; hysteresis on the night (0.55/0.45) and cook (0.72/0.6) thresholds. New unit test `scripts/music-dwell.test.mjs` (fails on the old code, passes now).
 
 ## Tests passed
 
@@ -63,7 +69,8 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse).
 - npm test: 249/252; the 3 failures are `scripts/grok-pwa-plugin.test.mjs` OG-card tests, failing identically on a clean checkout of a3b2caf (pre-existing, platform plugin, not game code).
 - qa-paddock-bridge: RESULT ok. qa-save-roundtrip: RESULT ok (11/11). cam-test: ran, exit 0 (shots only). walk-test: ran, exit 0.
 - qa-soak (6 cycles, isolated worktree server on :8081): listeners flat (173), 2 AudioContexts constant (sfx + music, by design), playing sources flat (~72), scene objects flat; GL geometry growth explained in A10.
-- qa-motion-probe (first run): open walk, idle, camera sight line pass; wall push drift 0 / steps 0; riding check could not mount (being debugged).
+- qa-motion-probe: 6/6 pass after A11 (open walk, idle, wall push drift 0 / 0 steps, camera sight line min clearance 1.31 m over 30 samples, riding 0 boot steps + hoofbeats, live reins visible and ending at the left hand).
+- music-dwell.test: pass (and confirmed failing against the pre-fix music.ts).
 
 ## Tests not possible
 
