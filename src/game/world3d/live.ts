@@ -201,6 +201,9 @@ export const live = {
   horseBrake: false,
   horseRear: 0,
   horsePhase: 0,
+  /** Smoothed turn lean (rad, + = leaning left) and braking pitch (0..1) for the horse and rider. */
+  horseLean: 0,
+  horseSettle: 0,
   mountT: 0,
   mountCool: 0,
   throws: [] as {
@@ -454,6 +457,8 @@ export const live = {
   ashSlide: 0,
   bombHeld: 0,
   bombWind: 0,
+  /** Follow-through after a bomb leaves the hand: 1 at release, decays to 0. */
+  bombFollow: 0,
   nightFang: false,
   nightCreep: false,
   blownHay: {} as Record<string, boolean>,

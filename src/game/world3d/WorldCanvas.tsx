@@ -2244,6 +2244,7 @@ function Player({
 
       if (wantThrow && live.carry === "cucco") live.henToss = 1;
 
+      live.bombFollow = Math.max(0, live.bombFollow - dt * 3.2);
       if (live.holding === "bomb" && g.hasBombs) {
         if ((wantBomb || wantSwing) && live.bombWind <= 0 && !bombLatch.current) {
           bombLatch.current = true;
@@ -2270,6 +2271,7 @@ function Player({
                 bounce: 0,
               });
               sfx.throw();
+              live.bombFollow = 1;
             }
             live.bombWind = 0;
           }
@@ -2725,8 +2727,11 @@ function Player({
       const wantLean = live.grounded && !live.rolling && !live.climbing && !live.swim ? -steer * Math.min(1, Math.abs(live.speed) / 7) * 0.16 : 0;
       lean.current += (wantLean - lean.current) * (1 - Math.exp(-dt * 7));
       group.current.rotation.z = lean.current;
-      const squash = live.grounded ? 1 - live.landSquash * 0.08 : 1 + live.jumpStretch * 0.08;
-      group.current.scale.set(1, squash, 1);
+      // Squash and stretch keep volume (wider when squashed) and ease in, so take-off and landing never pop a frame.
+      const squashT = live.grounded ? 1 - live.landSquash * 0.08 : 1 + live.jumpStretch * 0.08;
+      const sq = group.current.scale.y + (squashT - group.current.scale.y) * (1 - Math.exp(-Math.min(dt, 0.05) * 34));
+      const wide = 1 / Math.sqrt(sq);
+      group.current.scale.set(wide, sq, wide);
     }
 
     if (worldId === "meadow") {
@@ -3968,8 +3973,8 @@ function WorldScene({
                   <DungeonMouths worldId={worldId} />
                   <Near x={PADDOCK.x} z={PADDOCK.z} r={36}>
                     <AppleOrchard />
-                    <N64Horse x={PADDOCK.x} z={PADDOCK.z} />
                   </Near>
+                  <HorseNear />
                   <HiddenLands />
                 </>
               ) : null}
@@ -4054,4 +4059,17 @@ export function WorldCanvas({
       />
     </Canvas>
   );
+}
+
+/** The horse stays mounted in the scene while she is being ridden or called, not only near her paddock;
+ *  riding more than ~50 m out used to unmount her and leave the hero floating in a riding pose. */
+function HorseNear() {
+  const want = () =>
+    live.mounted || live.mountT > 0 || live.horseCall || Math.hypot(live.x - PADDOCK.x, live.z - PADDOCK.z) < 36;
+  const [on, setOn] = useState(want);
+  useFrame(() => {
+    const v = live.mounted || live.mountT > 0 || live.horseCall || Math.hypot(live.x - PADDOCK.x, live.z - PADDOCK.z) < 36 + (on ? 14 : 0);
+    if (v !== on) setOn(v);
+  });
+  return on ? <N64Horse x={PADDOCK.x} z={PADDOCK.z} /> : null;
 }
