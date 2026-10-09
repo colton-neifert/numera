@@ -684,15 +684,17 @@ export function Humanoid({
       if (lFore.current) lFore.current.rotation.set(-0.2 - settle * 0.9, 0.08, 0.1);
       if (rFore.current) rFore.current.rotation.set(-0.15 - reach * 0.4 - settle * 0.5, -0.08, -0.1);
       if (lLeg.current) {
-        lLeg.current.position.set(-0.18, 0.46, 0.04);
-        lLeg.current.rotation.set(0.15 + reach * 1.15, 0.08, 0.12 + settle * 0.22);
+        // Seated: thighs forward and splayed out around the barrel, shins hanging down the horse's sides.
+        lLeg.current.position.set(-0.18 - settle * 0.03, 0.46, 0.04);
+        lLeg.current.rotation.set(0.15 + reach * 1.15 - settle * 0.45, 0.08, 0.12 - settle * 0.54);
       }
       if (rLeg.current) {
-        rLeg.current.position.set(0.18, 0.46, 0.04);
-        rLeg.current.rotation.set(0.12 + settle * 0.9, -0.1, -0.12 - rise * 0.7);
+        rLeg.current.position.set(0.18 + settle * 0.03, 0.46, 0.04);
+        rLeg.current.rotation.set(0.12 + settle * 0.73, -0.1, -0.12 - rise * 0.7 + settle * 1.24);
       }
-      if (lShin.current) lShin.current.rotation.x = 0.25 + reach * 0.95;
-      if (rShin.current) rShin.current.rotation.x = 0.15 + settle * 1.05 + rise * 0.2;
+      // Negative shin = knee bends so the lower leg hangs down the flank (positive folds it up into a tuck).
+      if (lShin.current) lShin.current.rotation.x = 0.25 + reach * 0.95 - settle * 2.1;
+      if (rShin.current) rShin.current.rotation.x = 0.15 - settle * 1.25 + rise * 0.2;
       if (torso.current) {
         torso.current.position.y = 0.58 + rise * 0.08;
         torso.current.rotation.set(0.22 - settle * 0.1 - rear * 0.42 + trot * 0.06 - settleBack * 0.2, reach * 0.35, lean * 0.4);
@@ -701,8 +703,8 @@ export function Humanoid({
       root.current.rotation.x = 0.12 * reach - settle * 0.16 - rear * 0.38 - settleBack * 0.06;
       root.current.rotation.y = 0;
       root.current.rotation.z = lean * 0.7;
-      // Hip sits on the saddle top (~1.41), not in the blanket. Hero scale is 1.1.
-      root.current.position.y = rise * 0.54 + settle * 0.36 + bob;
+      // Seat on the saddle (top ~1.41): low enough that the pelvis meets the leather with no air gap. Hero scale 1.1.
+      root.current.position.y = rise * 0.54 + settle * 0.21 + bob;
       return;
     }
 
