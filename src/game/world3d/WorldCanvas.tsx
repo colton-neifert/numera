@@ -186,6 +186,7 @@ import { NightLife } from "./nightLife";
 import { CaveMouth } from "./caveMouth";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
+import { useDisposable } from "./useDisposable";
 
 export type WorldHooks = {
   onEncounter: (encounter: Encounter, at: { x: number; y: number }) => void;
@@ -1083,7 +1084,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
 function NightStars() {
   const ref = useRef<THREE.Points>(null);
   const moon = useRef<THREE.Group>(null);
-  const geo = useMemo(() => {
+  const geo = useDisposable(() => {
     const g = new THREE.BufferGeometry();
     const n = 280;
     const pos = new Float32Array(n * 3);
@@ -1166,6 +1167,7 @@ function Player({
   const bazCam = useRef(0);
   /** Smoothed camera lift over terrain between the hero and the camera (rises fast, settles slowly). */
   const camLift = useRef(0);
+  const camPull = useRef(1);
   /** Smoothed look-at height, so a curb or stair step doesn't jerk the view. NaN = snap next frame. */
   const camLookY = useRef(NaN);
   const shake = useRef(0);
@@ -2919,6 +2921,31 @@ function Player({
         desired.y += 1.6 * bw;
         desired.x += (desired.x - live.x) * 0.12 * bw;
         desired.z += (desired.z - live.z) * 0.12 * bw;
+      }
+    }
+    // Camera collision: march the hero->camera line (xz) through the same solids the hero collides with and pull
+    // the camera in front of the first wall. Pull-in is quick, release slow, so walls never snap or pump the view.
+    if (live.house !== "yours") {
+      let free = 1;
+      if (!live.house && !live.zipping) {
+        const rtc = puzzle.current;
+        for (let i = 1; i <= 7; i++) {
+          const t = 0.18 + (i / 7) * 0.82;
+          const px = live.x + (desired.x - live.x) * t;
+          const pz = live.z + (desired.z - live.z) * t;
+          const hit = collideWorld(px, pz, worldId, rtc);
+          if (hit && (Math.abs(hit.x - px) > 0.06 || Math.abs(hit.z - pz) > 0.06)) {
+            free = Math.max(0.3, t - 0.14);
+            break;
+          }
+        }
+      }
+      camPull.current += (free - camPull.current) * (1 - Math.exp(-dt * (free < camPull.current ? 12 : 2.2)));
+      const pk = camPull.current;
+      if (pk < 0.999) {
+        desired.x = live.x + (desired.x - live.x) * pk;
+        desired.z = live.z + (desired.z - live.z) * pk;
+        desired.y += (1 - pk) * 0.6;
       }
     }
     // Not underground (grottoes, hidden caves): the terrain above would read as an obstacle and lift the camera into rock.
