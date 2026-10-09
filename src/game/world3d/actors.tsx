@@ -613,7 +613,18 @@ export function Humanoid({
     if (boom.current) boom.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "boom" && live.booms.length === 0;
     if (bomb.current) bomb.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "bomb" && live.bombs.length === 0;
     if (poleG.current) poleG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "pole";
-    if (sheath.current) sheath.current.visible = Boolean(hero && !tumbling && (riding || hold === "shield") && live.hasSword);
+    if (sheath.current) {
+      sheath.current.visible = Boolean(hero && !tumbling && (riding || hold === "shield") && live.hasSword);
+      // Riding: worn at the left hip, hilt forward and blade trailing back-down. The over-the-shoulder carry
+      // put the hilt right in front of the face once the rider leaned into the reins.
+      if (riding) {
+        sheath.current.position.set(-0.26, 0.02, -0.04);
+        sheath.current.rotation.set(-1.0, 0, 0.12);
+      } else {
+        sheath.current.position.set(0.22, 0.62, -0.04);
+        sheath.current.rotation.set(0.2, 0, -1.05);
+      }
+    }
     if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !riding && !tumbling && live.hasShield && live.shieldUp);
     if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (!live.shieldUp || riding));
     if (flute.current) flute.current.visible = Boolean(hero && live.ocarina);
