@@ -647,7 +647,11 @@ function Sheep({ s: sh, seed }: { s: SheepBrain; seed: number }) {
     g.current.position.set(gx, heightAt(gx, gz), gz);
     g.current.rotation.y = sh.yaw;
     // Head down to the grass while grazing (with a slow chew nod), level when walking or shying.
-    if (head.current) head.current.rotation.x = sh.head * (0.62 + Math.sin(gait.current * 0.7) * 0.06) - 0.12;
+    if (head.current) {
+      head.current.rotation.x = sh.head * (0.62 + Math.sin(gait.current * 0.7) * 0.06) - 0.12;
+      head.current.position.y = 0.58 - sh.head * 0.3;
+      head.current.position.z = 0.62 + sh.head * 0.08;
+    }
     live.sheep[id] = { x: gx, z: gz, r: 0.62 };
     gait.current += dt * (1 + sh.speed * 9);
     if (legs.current) {
