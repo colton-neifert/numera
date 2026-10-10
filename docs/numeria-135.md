@@ -260,3 +260,11 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse) + PHASE C 
 - Chickens: `henBrain.ts` state machine (idle/peck/look/step/wander, sidestep, flee with cooldowns, home leash, obstacle turn-away), pooled feathers (`henFeathers.tsx`, 18-instance single draw), head pivots. Rage swarm and carry/throw unchanged.
 - Sheep: `sheepBrain.ts` flock (graze head-down, amble, cohesion/separation, shy trot, eased speed), clear of the horse.
 - Tests: tsc clean; npm test 267/270 (3 known OG-card); hen-brain 4/4; sheep-brain 2/2; _p1probe 10/10; _henprobe 2/2; qa-motion-probe 7/7; qa-paddock-bridge ok.
+
+## Run 136b (10 Oct): temple relics, face, horse, fangs
+
+- Relics (additive, gems unchanged): `src/game/relics.ts` (pure rules), store/saves fields `hasWaterSuit`, `hasHeatSuit`, `hasLantern`, `wearSuit` (old saves default to none; a held jewel grants its relic on load). Granted once at the temple gate next to the jewel (OverworldScreen onGate). Backpack entries + icons; suits are "use" to wear/take off.
+- `world3d/relicPlay.tsx`: breath meter (deep meadow swimming, 20 s, gentle damage, never the last heart, `components/AirMeter.tsx`), lava heat zones (crater/hollow pools, shimmer wisps, warning, 1 heart / 2.2 s), hip lantern mesh. `dungeon.tsx` DungeonFill becomes the warm lantern light when owned in cavern/dark temples (still one light).
+- Hero: SUIT_LOOK recolours (water blue-green, heat red). Faceted nose geometry (lush/face.tsx). Hair locks bend along the scalp (hairLocks.ts); boy default hair is the new "Side part".
+- Horse: stirrups. Fangs: verified attached (_fangcheck 6/6), no change.
+- Tests: relics.test 3/3, npm test 270/273 (3 known og:image), _relicprobe 8/8, _fangcheck 6/6, _horseshot reinOk.
