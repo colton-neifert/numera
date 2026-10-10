@@ -121,7 +121,7 @@ export function grassAt(x: number, z: number) {
   if (cu > 0.16) return 0;
   if (m <= 0) return 0;
   if (Math.hypot(x, z - KEEP_Z) < 17) return 0;
-  if (Math.hypot(x, z - JAIL_Z) < 10.5) return 0;
+  if (Math.hypot(x, z - JAIL_Z) < 12.5) return 0;
   if (bare) {
     for (const b of bare) {
       if (Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz) return 0;

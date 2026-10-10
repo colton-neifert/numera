@@ -658,8 +658,8 @@ export function drawbridgeDeckY() {
 
 export function onDrawbridge(x: number, z: number) {
   if (moatGate.down < 0.62) return false;
-  // Matches the 4 m span through the gate arch (plus a little grace for the rails).
-  if (Math.abs(x) > 2.4) return false;
+  // Matches the 7.2 m span through the gate arch (BRIDGE_W in moat.tsx, plus a little grace for the rails).
+  if (Math.abs(x) > 4.0) return false;
   return z <= KEEP_Z - MOAT_IN + 0.55 && z >= KEEP_Z - MOAT_OUT - 0.45;
 }
 

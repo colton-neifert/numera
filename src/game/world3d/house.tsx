@@ -230,7 +230,7 @@ export const HOUSES = [
 		z: JAIL_Z,
 		name: "Lizard Jail",
 		kind: "keep",
-		w: 18,
+		w: 22,
 		d: 16
 	},
 	{
@@ -714,13 +714,13 @@ function roofLift(h) {
 	if (h.kind === "farm") return 2.9;
 	if (h.kind === "home") return 3.2;
 	if (h.kind === "tree") return TREE_HOUSE_H + 2.4;
-	if (h.kind === "keep") return h.id === "jail" ? 5.1 : 6.5;
+	if (h.kind === "keep") return h.id === "jail" ? 7.4 : 6.5;
 	return 3.1;
 }
 
 /** Standable roof height at x,z, or 0 if not over a roof. */
-/** Half-width of the gatehouse passage the drawbridge runs through (arch jambs sit at ±2.06). */
-export const GATE_PASS_HALF = 2.0;
+/** Half-width of the gatehouse passage the drawbridge runs through (7.4 m: ~4 hero heights; jambs at ±(half+0.42)). */
+export const GATE_PASS_HALF = 3.7;
 export function roofAt(x, z, worldId) {
 	let best = 0;
 	for (const h of HOUSES) {

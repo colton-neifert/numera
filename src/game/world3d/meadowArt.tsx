@@ -38,10 +38,12 @@ import { useDisposable } from "./useDisposable";
 
 /** Keep collision — visual towers stay inside this AABB. Do not move. */
 export const KEEP_COL = { cx: 0, cz: KEEP_Z, hx: 12.4, hz: 9.2 };
-/** Side wings only. The drawbridge lane (|x| < ~2.2) stays open through the gatehouse. */
+/** Gatehouse passage half-width (keep in step with GATE_PASS_HALF in house.tsx; not imported to avoid a cycle). */
+const PASS = 3.7;
+/** Side wings only. The drawbridge lane (|x| < PASS) stays open through the gatehouse. */
 export const JAIL_WINGS = [
-  { cx: -5.2, cz: JAIL_Z, hx: 2.7, hz: 7.15 },
-  { cx: 5.2, cz: JAIL_Z, hx: 2.7, hz: 7.15 },
+  { cx: -(PASS + 3.2), cz: JAIL_Z, hx: 2.7, hz: 7.15 },
+  { cx: PASS + 3.2, cz: JAIL_Z, hx: 2.7, hz: 7.15 },
 ];
 /** @deprecated full block — the gate passage replaced it. Kept so old imports don't crash. */
 export const JAIL_COL = { cx: 0, cz: JAIL_Z, hx: 9.2, hz: 8.2 };
@@ -488,30 +490,30 @@ function glowTex() {
 }
 
 function GateMouth({ z }: { z: number }) {
-  const stones = 5;
+  const stones = 9;
   return (
     <group>
       {[-1, 1].map((s) => (
-        <mesh key={`jamb${s}`} position={[s * 2.42, 1.9, z]} castShadow>
-          <boxGeometry args={[0.72, 3.8, 0.9]} />
+        <mesh key={`jamb${s}`} position={[s * (PASS + 0.42), 3.0, z]} castShadow>
+          <boxGeometry args={[0.9, 6.0, 1.0]} />
           {lamb("#b7a78e", { kind: "stone", flat: true })}
         </mesh>
       ))}
       {Array.from({ length: stones }, (_, i) => {
         const a = Math.PI * (1 - i / (stones - 1));
-        const rad = 2.05;
+        const rad = PASS + 0.1;
         const x = Math.cos(a) * rad;
-        const y = 3.62 + Math.sin(a) * rad * 0.38;
+        const y = 5.8 + Math.sin(a) * rad * 0.36;
         return (
           <mesh key={i} position={[x, y, z]} rotation={[0, 0, a - Math.PI / 2]} castShadow>
-            <boxGeometry args={[1.05, 0.48, 0.95]} />
-            {lamb(i === 2 ? "#d4c6a6" : "#b7a78e", { kind: "stone", flat: true })}
+            <boxGeometry args={[1.32, 0.62, 1.05]} />
+            {lamb(i === (stones >> 1) ? "#d4c6a6" : "#b7a78e", { kind: "stone", flat: true })}
           </mesh>
         );
       })}
       {[-1, 1].map((s) => (
-        <mesh key={`leaf${s}`} position={[s * 2.05, 1.4, z]} rotation={[0, Math.PI / 2, 0]} castShadow>
-          <boxGeometry args={[1.35, 2.55, 0.12]} />
+        <mesh key={`leaf${s}`} position={[s * (PASS + 0.05), 2.3, z]} rotation={[0, Math.PI / 2, 0]} castShadow>
+          <boxGeometry args={[1.6, 4.4, 0.14]} />
           {lamb("#6e5038", { kind: "wood", flat: true })}
         </mesh>
       ))}
@@ -524,23 +526,24 @@ export function MeadowJail() {
   const jail = useRef<THREE.Group>(null);
   useNightGrade(jail);
   const wing = (side: number) => {
-    const x = side * 5.25;
+    const x = side * (PASS + 3.25);
     return (
       <group key={side}>
         <mesh position={[x, -0.85, 0]} receiveShadow>
           <boxGeometry args={[5.3, 2.1, 14.2]} />
           {lamb("#8a8478", { kind: "stone" })}
         </mesh>
-        <mesh position={[x, 2.25, 0]} castShadow receiveShadow>
-          <boxGeometry args={[4.7, 4.5, 11.4]} />
+        <mesh position={[x, 3.4, 0]} castShadow receiveShadow>
+          <boxGeometry args={[4.7, 6.8, 11.4]} />
           {lamb("#d4c8b4")}
         </mesh>
-        <mesh position={[x, 4.62, 0]}>
+        <mesh position={[x, 6.92, 0]}>
           <boxGeometry args={[5.05, 0.28, 12.0]} />
           {lamb("#c4b49a")}
         </mesh>
-        <Battlements x={x} z={0} w={5.05} d={12.0} y={4.9} corner={1.5} />
-        <Win x={x + side * 0.2} y={2.5} z={side > 0 ? 5.85 : -5.85} w={0.55} h={0.7} />
+        <Battlements x={x} z={0} w={5.05} d={12.0} y={7.2} corner={1.5} />
+        <Win x={x + side * 0.2} y={3.6} z={side > 0 ? 5.85 : -5.85} w={0.55} h={0.7} />
+        <Win x={x + side * 0.2} y={3.6} z={side > 0 ? -5.85 : 5.85} w={0.55} h={0.7} />
       </group>
     );
   };
@@ -548,23 +551,23 @@ export function MeadowJail() {
     <group ref={jail} position={[0, y, JAIL_Z]}>
       {wing(-1)}
       {wing(1)}
-      {[-3.7, 3.7].map((x) => (
-        <WallTorch key={`jt${x}`} x={x} y={3.0} z={-5.7} />
+      {[-(PASS + 1.7), PASS + 1.7].map((x) => (
+        <WallTorch key={`jt${x}`} x={x} y={4.2} z={-5.7} />
       ))}
-      <Tower x={-6.2} z={-5.0} h={9.2} r={1.48} roof={3.0} warm />
-      <Tower x={6.2} z={-5.0} h={9.2} r={1.48} roof={3.0} warm />
-      <Tower x={-6.0} z={5.0} h={7.6} r={1.32} roof={2.6} warm />
-      <Tower x={6.0} z={5.0} h={7.6} r={1.32} roof={2.6} warm />
+      <Tower x={-(PASS + 4.2)} z={-5.0} h={11.8} r={1.7} roof={3.4} warm />
+      <Tower x={PASS + 4.2} z={-5.0} h={11.8} r={1.7} roof={3.4} warm />
+      <Tower x={-(PASS + 4.0)} z={5.0} h={10.2} r={1.5} roof={3.0} warm />
+      <Tower x={PASS + 4.0} z={5.0} h={10.2} r={1.5} roof={3.0} warm />
       {/* Through-arch: the drawbridge lands here and the courtyard is the other side. No portcullis spikes. */}
       <GateMouth z={-6.35} />
       <GateMouth z={6.35} />
       {[0.2, 0.45, 0.7].map((t) => (
-        <mesh key={`beam${t}`} position={[0, 3.85, -5.2 + t * 10.4]} castShadow>
-          <boxGeometry args={[4.3, 0.22, 0.28]} />
+        <mesh key={`beam${t}`} position={[0, 6.1, -5.2 + t * 10.4]} castShadow>
+          <boxGeometry args={[PASS * 2 + 0.3, 0.3, 0.36]} />
           {lamb("#5c4030", { kind: "wood", flat: true })}
         </mesh>
       ))}
-      {[-1.2, 0, 1.2].map((x) =>
+      {[-2.6, -1.3, 0, 1.3, 2.6].map((x) =>
         [-2, 0, 2].map((z) => (
           <mesh key={`fl${x}${z}`} position={[x, 0.05, z]} receiveShadow>
             <boxGeometry args={[0.85, 0.08, 0.7]} />
@@ -574,7 +577,7 @@ export function MeadowJail() {
       )}
       {[7.4, 9.1, 10.8].map((z, i) => (
         <mesh key={`yard${z}`} position={[0, 0.05, z]} receiveShadow>
-          <boxGeometry args={[3.2 - i * 0.25, 0.08, 1.15]} />
+          <boxGeometry args={[5.8 - i * 0.45, 0.08, 1.15]} />
           {lamb("#b8a888", { kind: "stone", flat: true })}
         </mesh>
       ))}

@@ -17,12 +17,12 @@ const _dir = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 const HINGE_Z = KEEP_Z - MOAT_IN + 0.2;
 const LEN = MOAT_OUT - MOAT_IN + 1.4;
-/** Fits the gatehouse arch (jambs at ±2.06) so the span reads as running through the gate, not past it. */
-const BRIDGE_W = 4.0;
-/** Visible length when fully raised: tucks under the gatehouse roofline (wing roof tops ~4.76 m). */
-const RAISED_LEN = 4.2;
+/** Fits the gatehouse arch (passage ±GATE_PASS_HALF) so the span reads as running through the gate, not past it. */
+const BRIDGE_W = GATE_PASS_HALF * 2 - 0.2;
+/** Visible length when fully raised: tucks under the gatehouse roofline (wing parapets ~7.06 m). */
+const RAISED_LEN = 6.2;
 /** Hinge posts and chain anchors stay below the gatehouse roof too. */
-const POST_H = 4.4;
+const POST_H = 6.5;
 
 export function collideCastleGate(nx: number, nz: number): { x: number; z: number } | null {
   if (live.house) return null;
@@ -37,14 +37,14 @@ export function collideCastleGate(nx: number, nz: number): { x: number; z: numbe
     return { x: Math.sign(nx) * lim, z: nz };
   }
   if (live.gateCross || moatGate.down > 0.72) return null;
-  if (Math.abs(nx) > 3.5 || Math.abs(nz - HINGE_Z) > 0.85) return null;
+  if (Math.abs(nx) > GATE_PASS_HALF + 1.5 || Math.abs(nz - HINGE_Z) > 0.85) return null;
   return { x: nx, z: nz < HINGE_Z ? HINGE_Z - 0.9 : HINGE_Z + 0.9 };
 }
 
 let gateLatch = false;
 function watchCastleGate() {
   const open = moatGate.down > 0.9;
-  const inMouth = Math.abs(live.x) < 3.2 && live.z > HINGE_Z - 1.2 && live.z < HINGE_Z + 1.4;
+  const inMouth = Math.abs(live.x) < GATE_PASS_HALF + 1.2 && live.z > HINGE_Z - 1.2 && live.z < HINGE_Z + 1.4;
   if (!open || live.house) {
     if (!inMouth) gateLatch = false;
     return;
@@ -200,14 +200,16 @@ function BridgeSpan({ len }: { len: number }) {
   );
 }
 
-const LINKS = 16;
+const LINKS = 18;
+/** Each gate door leaf covers half the passage plus the jamb. */
+const DOOR_W = GATE_PASS_HALF + 0.85;
 /** A real chain: alternating links along local +Y over unit length (scaled to the span each frame). */
 const ChainLinks = forwardRef<THREE.Group>(function ChainLinks(_, ref) {
   return (
     <group ref={ref}>
       {Array.from({ length: LINKS }, (_, i) => (
-        <mesh key={i} position={[0, -0.5 + (i + 0.5) / LINKS, 0]} rotation={[0, i % 2 ? Math.PI / 2 : 0, 0]} scale={[1, 1 / LINKS / 0.2, 1]}>
-          <torusGeometry args={[0.07, 0.03, 4, 8]} />
+        <mesh key={i} position={[0, -0.5 + (i + 0.5) / LINKS, 0]} rotation={[0, i % 2 ? Math.PI / 2 : 0, 0]} scale={[1, 1 / LINKS / 0.36, 1]}>
+          <torusGeometry args={[0.13, 0.05, 4, 8]} />
           {lamb("#3a3e44", { kind: "metal" })}
         </mesh>
       ))}
@@ -298,7 +300,7 @@ function Drawbridge() {
       mesh.quaternion.setFromUnitVectors(_up, _dir);
       mesh.scale.set(1, span, 1);
     }
-    if (!live.house && moatGate.down < 0.4 && Math.abs(live.x) < 6 && live.z < KEEP_Z - MOAT_OUT + 2 && live.z > KEEP_Z - MOAT_OUT - 8) {
+    if (!live.house && moatGate.down < 0.4 && Math.abs(live.x) < GATE_PASS_HALF + 4 && live.z < KEEP_Z - MOAT_OUT + 2 && live.z > KEEP_Z - MOAT_OUT - 8) {
       live.hint = "The drawbridge is up until morning.";
     }
     waterTick.current -= dt;
@@ -363,13 +365,13 @@ function Drawbridge() {
     <group>
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * (BRIDGE_W * 0.5 + 0.35), y + POST_H / 2, HINGE_Z]} castShadow>
-          <boxGeometry args={[0.7, POST_H, 0.7]} />
+          <boxGeometry args={[1.0, POST_H, 1.0]} />
           {lamb("#6a5340", { kind: "wood" })}
         </mesh>
       ))}
       {[-1, 1].map((s) => (
         <mesh key={`cap${s}`} position={[s * (BRIDGE_W * 0.5 + 0.35), y + POST_H + 0.1, HINGE_Z]} castShadow>
-          <boxGeometry args={[1.1, 0.35, 1.1]} />
+          <boxGeometry args={[1.5, 0.45, 1.5]} />
           {lamb("#4a3428", { kind: "wood" })}
         </mesh>
       ))}
@@ -401,23 +403,23 @@ function Drawbridge() {
       <group ref={deck} position={[0, y + 0.16, HINGE_Z - RAISED_LEN]}>
         <BridgeSpan len={LEN - RAISED_LEN} />
       </group>
-      <group ref={doorL} position={[-2.85, y, HINGE_Z + 0.15]}>
-        <mesh position={[1.42, 2.2, 0]} castShadow>
-          <boxGeometry args={[2.84, 4.4, 0.32]} />
+      <group ref={doorL} position={[-(GATE_PASS_HALF + 0.85), y, HINGE_Z + 0.15]}>
+        <mesh position={[DOOR_W / 2, 3.1, 0]} castShadow>
+          <boxGeometry args={[DOOR_W, 6.2, 0.4]} />
           {lamb("#6e5038", { kind: "wood" })}
         </mesh>
-        <mesh position={[0.95, 2.2, 0.2]}>
-          <boxGeometry args={[0.16, 3.3, 0.08]} />
+        <mesh position={[DOOR_W * 0.33, 3.1, 0.24]}>
+          <boxGeometry args={[0.22, 4.8, 0.1]} />
           {lamb("#c9a24a")}
         </mesh>
       </group>
-      <group ref={doorR} position={[2.85, y, HINGE_Z + 0.15]}>
-        <mesh position={[-1.42, 2.2, 0]} castShadow>
-          <boxGeometry args={[2.84, 4.4, 0.32]} />
+      <group ref={doorR} position={[GATE_PASS_HALF + 0.85, y, HINGE_Z + 0.15]}>
+        <mesh position={[-DOOR_W / 2, 3.1, 0]} castShadow>
+          <boxGeometry args={[DOOR_W, 6.2, 0.4]} />
           {lamb("#6e5038", { kind: "wood" })}
         </mesh>
-        <mesh position={[-0.95, 2.2, 0.2]}>
-          <boxGeometry args={[0.16, 3.3, 0.08]} />
+        <mesh position={[-DOOR_W * 0.33, 3.1, 0.24]}>
+          <boxGeometry args={[0.22, 4.8, 0.1]} />
           {lamb("#c9a24a")}
         </mesh>
       </group>
@@ -447,7 +449,7 @@ function Approach() {
   return (
     <group>
       <mesh position={[0, y + 0.04, zPath]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[3.1, 22]} />
+        <planeGeometry args={[5.6, 22]} />
         {lamb("#8d6b45", { kind: "dirt" })}
       </mesh>
       {flowers.map((x, i) => (
@@ -468,7 +470,7 @@ function Approach() {
           </mesh>
         </group>
       ))}
-      {[-4.6, 4.6].map((x) => (
+      {[-6.8, 6.8].map((x) => (
         <group key={x} position={[x, y, KEEP_Z - MOAT_OUT - 2.4]}>
           <mesh position={[0, 1.6, 0]} castShadow>
             <boxGeometry args={[0.1, 3.2, 0.1]} />
