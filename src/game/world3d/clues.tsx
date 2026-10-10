@@ -48,6 +48,19 @@ function DraftMotes() {
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MOTES_PER * MAX_SPOTS * 3), 3));
     return g;
   }, []);
+  // Soft round dot (radial falloff) so motes read as dust, not square pixels.
+  const dot = useDisposable(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d")!;
+    const grd = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grd.addColorStop(0, "rgba(255,255,255,1)");
+    grd.addColorStop(0.45, "rgba(255,255,255,0.55)");
+    grd.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 32, 32);
+    return new THREE.CanvasTexture(c);
+  }, []);
   useFrame(({ clock }) => {
     if (!pts.current) return;
     const arr = geo.attributes.position.array as Float32Array;
@@ -77,7 +90,7 @@ function DraftMotes() {
   });
   return (
     <points ref={pts} geometry={geo} frustumCulled={false} visible={false}>
-      <pointsMaterial color="#e8e0cc" size={0.07} sizeAttenuation transparent opacity={0.45} depthWrite={false} />
+      <pointsMaterial map={dot} alphaTest={0.02} color="#e8e0cc" size={0.09} sizeAttenuation transparent opacity={0.5} depthWrite={false} />
     </points>
   );
 }
