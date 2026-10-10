@@ -1053,6 +1053,12 @@ export const sfx = {
   climb: (wood = true) => onBus((a, out, t) => V.climbGrip(a, out, t, wood)),
   chestRare: () => numeriaChest("rare"),
   secret: () => numeriaChest("secret"),
+  /** "Secret found": a short rising G-major arpeggio with a soft high shimmer (original, ~0.6 s). */
+  secretFound: () => {
+    count("secretFound");
+    [784, 988, 1175, 1568].forEach((f, i) => window.setTimeout(() => tone(f, 0.22 + i * 0.05, "sine", 0.03 - i * 0.003), i * 85));
+    window.setTimeout(() => tone(2349, 0.42, "triangle", 0.012), 340);
+  },
   heart: () => {
     rumble(28, 0.25, 0.45);
     tone(880, 0.1, "sine", 0.034);

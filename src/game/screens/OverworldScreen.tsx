@@ -2,7 +2,7 @@ import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
-import { CompassRose, GemRow, Hearts, QuestWhisper, Rupees } from "../components/Hud";
+import { CompassRose, GemRow, Hearts, QuestWhisper, Rupees, SecretToast } from "../components/Hud";
 import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
 import { testGearPatch, TEST_ALL_GEAR, completeGamePatch, COMPLETE_SAVE } from "../kit";
@@ -1316,6 +1316,7 @@ export function OverworldScreen() {
           </Button>
         </div>
       </div>
+      <SecretToast />
       <div className="pointer-events-none absolute right-4 bottom-24 z-30">
         <QuestWhisper text={whisper || (listenCue ? "Hit Q to listen." : "")} />
       </div>

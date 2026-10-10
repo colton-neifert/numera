@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
@@ -3252,6 +3253,7 @@ function pay(n: number, _hint: string, key?: string) {
   if (key) {
     if (live.smashed[key]) return;
     live.smashed[key] = true;
+    secretFound(key);
   }
   const c = useGame.getState().addCoins(n);
   if (c > 0) revealItem("coin");

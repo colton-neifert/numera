@@ -882,3 +882,13 @@ button:focus-visible {
   background: linear-gradient(180deg, #ffe08a, #d8a830);
   border-color: #fff0b8;
 }
+
+.secret-toast { animation: secret-toast-in 2.2s ease-out both; }
+@keyframes secret-toast-in {
+  0% { opacity: 0; transform: translate(-50%, -10px) scale(0.92); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
+  20% { transform: translate(-50%, 0) scale(1); }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -6px); }
+}
+@media (prefers-reduced-motion: reduce) { .secret-toast { animation: none; } }

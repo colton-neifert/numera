@@ -2,6 +2,7 @@ import { useEffect, useRef, useId, useState, memo } from "react";
 import type { GemId } from "../content";
 import { GEM_META, GEM_ORDER } from "../content";
 import { live } from "../world3d/live";
+import { secretToast } from "../world3d/discovery";
 import { TEMPLE_GATES, VX, VZ } from "../world3d/village";
 import { POND, vWorld, WILD_POND, KEEP_Z, ECHO_GLADE, LOOK_AT, RIDE_AT, TREE_HOME, WATCH_SPIRE, ELDER_OAK, HORN_PEAK } from "../world3d/field";
 import { HUSH, seenHush } from "../world3d/hidden";
@@ -518,6 +519,31 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
       <span className="absolute right-1 bottom-1 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[8px] tracking-wide text-[#e8d48a]">
         you · gold
       </span>
+    </div>
+  );
+}
+
+/** "Secret found!" toast: same dark board + gold rim as the whisper, slides in under the top bar for 2.2 s. */
+export function SecretToast() {
+  const [shown, setShown] = useState(0);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      if (secretToast.n !== shown && secretToast.t >= 0) {
+        setShown(secretToast.n);
+        setOn(true);
+      }
+      if (on && performance.now() - secretToast.t > 2200) setOn(false);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [shown, on]);
+  if (!on) return null;
+  return (
+    <div className="secret-toast pointer-events-none fixed left-1/2 top-[12%] z-40 -translate-x-1/2 rounded-lg border border-[#c9a227]/70 bg-[#120e0a]/85 px-4 py-2 text-base font-semibold tracking-wide text-[#f3d27a] shadow-lg" role="status" data-testid="secret-toast">
+      ✦ Secret found! ✦
     </div>
   );
 }
