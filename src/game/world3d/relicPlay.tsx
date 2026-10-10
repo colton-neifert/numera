@@ -75,9 +75,31 @@ function HeatShimmer({ pools }: { pools: { x: number; z: number; r: number }[] }
   const per = 3;
   const n = pools.length * per;
   const tmp = useMemo(() => new THREE.Object3D(), []);
+  // Soft wavy wisp (canvas alpha): a plain quad read as a glowing box.
+  const tex = useDisposable(() => {
+    const c = document.createElement("canvas");
+    c.width = 32;
+    c.height = 64;
+    const x = c.getContext("2d")!;
+    const img = x.createImageData(32, 64);
+    for (let j = 0; j < 64; j++)
+      for (let i = 0; i < 32; i++) {
+        const v = j / 63;
+        const wob = Math.sin(v * 9) * 0.18;
+        const dx = (i / 31 - 0.5 - wob * 0.5) * 2;
+        const a = Math.max(0, 1 - dx * dx * 1.6) * Math.sin(Math.PI * v) * (0.6 + 0.4 * Math.sin(v * 21 + i * 0.3));
+        const k = (j * 32 + i) * 4;
+        img.data[k] = 255;
+        img.data[k + 1] = 200;
+        img.data[k + 2] = 150;
+        img.data[k + 3] = Math.max(0, Math.min(255, a * 255));
+      }
+    x.putImageData(img, 0, 0);
+    return new THREE.CanvasTexture(c);
+  }, []);
   const mat = useDisposable(
-    () => new THREE.MeshBasicMaterial({ color: "#ffb070", transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
-    [],
+    () => new THREE.MeshBasicMaterial({ map: tex, color: "#ffb070", transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+    [tex],
   );
   const geo = useDisposable(() => new THREE.PlaneGeometry(1, 1), []);
   useFrame(({ clock, camera }) => {
@@ -99,7 +121,7 @@ function HeatShimmer({ pools }: { pools: { x: number; z: number; r: number }[] }
       }
     }
     m.instanceMatrix.needsUpdate = true;
-    mat.opacity = 0.11 + Math.sin(t * 5.3) * 0.03;
+    mat.opacity = 0.32 + Math.sin(t * 5.3) * 0.06;
   });
   return <instancedMesh ref={mesh} args={[geo, mat, n]} frustumCulled={false} name="heatShimmer" />;
 }
