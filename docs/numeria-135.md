@@ -203,3 +203,4 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse) + PHASE C 
 ## Phase G — discovery (9 Oct, night)
 - Audit: secrets pay out through ~24 local `pay(n, key)` copies, each guarded by `live.smashed[key]` (saved); there was no shared "found" moment, only `sfx.ok()`.
 - G1 (93cedd7) `world3d/discovery.ts secretFound(key)`: own per-key Set (fires once even if a caller drops its guard), `sfx.secretFound` (new original G-major rising arpeggio + shimmer, ~0.6 s, dev counter `secretFound`), 14 gold sparks via `live.hitSparks`, `SecretToast` in Hud.tsx (whisper board style, gold rim, 2.2 s slide/fade, reduced-motion safe). Called from every keyed `pay()` after the smashed flag is set; puzzle logic untouched.
+- G2 (f4a1036) bombable rocks: hairline branch crack (2.8 cm) off the existing dark crack + 3 shed pebbles at the foot; bombed grotto holes now also fire `secretFound` (once per `hr:` quest id).
