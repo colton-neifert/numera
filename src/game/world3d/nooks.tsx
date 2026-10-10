@@ -197,7 +197,16 @@ function pay(n: Nook) {
 }
 
 function handsFree() {
-  return !live.nearNpc && !live.nearHouse && !live.nearChest && !live.talking && !live.doorMath && !live.listen;
+  return !live.nearNpc && !live.nearHouse && !live.nearChest && !live.talking && !live.doorMath;
+}
+
+function takeTalk() {
+  if (consumeTalk()) return true;
+  if (live.playT - live.spareTalkT < 0.12) {
+    live.spareTalkT = -9;
+    return true;
+  }
+  return false;
 }
 
 function triggered(n: Nook) {
@@ -206,8 +215,8 @@ function triggered(n: Nook) {
   if (n.how === "fire") return live.blade === "fire" && !!live.slash && Math.hypot(live.slash.x - n.x, live.slash.z - n.z) < 2.5;
   if (n.how === "ice") return live.blade === "ice" && !!live.slash && Math.hypot(live.slash.x - n.x, live.slash.z - n.z) < 2.5;
   if (n.how === "knife") return live.arrows.some((a) => a.kind === "knife" && Math.hypot(a.x - n.x, a.z - n.z) < 1.35);
-  if (n.how === "night") return live.night && d < 1.6 && handsFree() && consumeTalk();
-  return d < 1.55 && handsFree() && consumeTalk();
+  if (n.how === "night") return live.night && d < 1.6 && handsFree() && takeTalk();
+  return d < 1.55 && handsFree() && takeTalk();
 }
 
 function Mark({ n }: { n: Nook }) {
@@ -351,10 +360,10 @@ export function Nooks() {
       }
       if (got(id)) continue;
       if (n.how === "night" && !live.night) {
-        if (d < 1.7 && !live.listen && !live.talking) live.hint = "Nothing here until dark.";
+        if (d < 1.7 && !live.talking) live.hint = "Nothing here until dark.";
         continue;
       }
-      if (!hinted && d < 1.35 && !live.listen && !live.talking && !live.hint) {
+      if (!hinted && d < 1.35 && !live.talking && !live.hint) {
         live.hint = n.hint;
         hinted = true;
       }

@@ -556,6 +556,8 @@ export const live = {
   blockFlash: 0,
   raining: false,
   hitStop: 0,
+  /** playT of a talk press the hero controller had no use for (handed on to nooks). */
+  spareTalkT: -9,
   backT: 0,
   carryT: 0,
   beeRage: 0,

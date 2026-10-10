@@ -2697,6 +2697,10 @@ function Player({
         useGame.getState().startDoorQuiz("mail", "mail");
       } else if (tryHiddenRead()) {
         sfx.ok();
+      } else {
+        // Nothing here took the press: leave it for the world's own talk spots (hidden nooks), which run later
+        // in the frame and used to never see it.
+        live.spareTalkT = live.playT;
       }
     }
 
