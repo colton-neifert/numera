@@ -268,3 +268,8 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse) + PHASE C 
 - Hero: SUIT_LOOK recolours (water blue-green, heat red). Faceted nose geometry (lush/face.tsx). Hair locks bend along the scalp (hairLocks.ts); boy default hair is the new "Side part".
 - Horse: stirrups. Fangs: verified attached (_fangcheck 6/6), no change.
 - Tests: relics.test 3/3, npm test 270/273 (3 known og:image), _relicprobe 8/8, _fangcheck 6/6, _horseshot reinOk.
+
+## Run 137
+- Terrain: house pads flattened to their centre height (`fieldHeightRaw` + `settleHousePads`, TERRAIN_REV 64). _housecheck: 17/24 buildings exact.
+- Temple gates moved inside the heartland ridge: marsh (-92,-160), crater (172,-104), with stone trails. `_templereach` walks from spawn and enters both (crag still needs bombRock).
+- Face retake: screenshots/face6-sheet.png.
