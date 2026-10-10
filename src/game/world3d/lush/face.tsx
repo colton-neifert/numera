@@ -19,8 +19,8 @@ let HEAD_MESH: THREE.Mesh | null = null;
 
 export function headGeo() {
   if (HEAD_GEO) return HEAD_GEO;
-  const W = 44;
-  const H = 30;
+  const W = 48;
+  const H = 44;
   const g = new THREE.SphereGeometry(1, W, H);
   const p = g.getAttribute("position");
   const v = new THREE.Vector3();
@@ -430,7 +430,7 @@ export function LushMouth({ kind }: { kind: string }) {
       return [u * 0.11, MOUTH_Y - 0.004 - Math.abs(Math.sin(u * Math.PI * 2)) * 0.016 + Math.abs(u) * 0.03] as [number, number];
     });
   else line = Array.from({ length: 13 }, (_, i) => [(i / 12 - 0.5) * 0.118, MOUTH_Y - 0.02 + ((i / 12 - 0.5) ** 2) * 0.13] as [number, number]);
-  return <Ink geo={stroke(`mouth${kind}`, line, (u) => 0.0075 + 0.0075 * Math.sin(u * Math.PI), MM * 2)} color={dark} layer={2} />;
+  return <Ink geo={stroke(`mouth${kind}`, line, (u) => 0.0075 + 0.0075 * Math.sin(u * Math.PI), MM * 4)} color={dark} layer={2} />;
 }
 
 export function LushBlush({ color, amount }: { color: string; amount: number }) {
