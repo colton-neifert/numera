@@ -892,3 +892,7 @@ button:focus-visible {
   100% { opacity: 0; transform: translate(-50%, -6px); }
 }
 @media (prefers-reduced-motion: reduce) { .secret-toast { animation: none; } }
+
+.act-pop { animation: act-pop 0.22s ease-out both; }
+@keyframes act-pop { 0% { transform: scale(0.8); opacity: 0.4; } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .act-pop { animation: none; } }

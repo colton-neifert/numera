@@ -40,7 +40,10 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
         live.nearPet ? "Pet" :
         live.nearHouse ? (HOUSES.find((h) => h.id === live.nearHouse)?.locked ? "Knock" : "In") :
         live.nearChest ? "Open" :
-        "Talk",
+        live.nearHorse && !live.mounted ? "Mount" :
+        live.nearNpc ? "Talk" :
+        live.hint ? "Look" :
+        "",
       );
     }, 200);
     return () => {
@@ -111,9 +114,14 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
           />
         </div>
         <div className="flex items-end gap-3">
+          {/* Contextual: big and gold-rimmed with a name (Talk/Mount/Open/...) only when something is there;
+              otherwise a small faded "Look" so hidden talk-secrets stay reachable on touch. */}
           <Act
-            label={talkLabel}
-            big
+            key={talkLabel || "idle"}
+            label={talkLabel || "Look"}
+            big={Boolean(talkLabel)}
+            faded={!talkLabel}
+            pop={Boolean(talkLabel)}
             onDown={() => {
               touchState.talkHeld = true;
               queueTalk();
@@ -278,6 +286,8 @@ function Act({
   big,
   primary,
   gold,
+  faded,
+  pop,
 }: {
   label: string;
   onDown: () => void;
@@ -285,11 +295,14 @@ function Act({
   big?: boolean;
   primary?: boolean;
   gold?: boolean;
+  faded?: boolean;
+  pop?: boolean;
 }) {
   return (
     <button
       type="button"
-      className={`pointer-events-auto select-none touch-none rounded-full border-2 font-semibold shadow-md ${
+      data-act={label}
+      className={`pointer-events-auto select-none touch-none rounded-full border-2 font-semibold shadow-md ${faded ? "opacity-45" : ""} ${pop ? "act-pop" : ""} ${
         big
           ? "h-[4.6rem] min-w-[4.6rem] px-3 text-lg"
           : "h-14 min-w-14 px-2 text-xs"
