@@ -102,12 +102,13 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
           ) : null}
           <Act
             label="Jump"
-            onDown={() => {
+            onDown={(t) => {
               touchState.jumpHeld = true;
-              touchState.jumpAt = performance.now();
+              // Event time, not handler time (a hitch delays the handler; see input.ts noteSpaceDown).
+              touchState.jumpAt = t > 0 && t <= performance.now() + 5 ? t : performance.now();
             }}
-            onUp={() => {
-              const held = performance.now() - (touchState.jumpAt || 0);
+            onUp={(t) => {
+              const held = (t > 0 && t <= performance.now() + 5 ? t : performance.now()) - (touchState.jumpAt || 0);
               touchState.jumpHeld = false;
               // Same rule as the keyboard: a real tap jumps even if a hitch frame already set crouch.
               if (held < 160 && !live.talking) queueJump();
@@ -291,8 +292,8 @@ function Act({
   pop,
 }: {
   label: string;
-  onDown: () => void;
-  onUp: () => void;
+  onDown: (t: number) => void;
+  onUp: (t: number) => void;
   big?: boolean;
   primary?: boolean;
   gold?: boolean;
@@ -317,10 +318,10 @@ function Act({
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
-        onDown();
+        onDown(e.timeStamp);
       }}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
+      onPointerUp={(e) => onUp(e.timeStamp)}
+      onPointerCancel={(e) => onUp(e.timeStamp)}
       onContextMenu={(e) => e.preventDefault()}
     >
       {label}

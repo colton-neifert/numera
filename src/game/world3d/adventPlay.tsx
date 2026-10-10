@@ -8,7 +8,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
 import { addTrapSpot } from "./dungeonTraps";
-import { consumeTalk as consumeTalkRaw } from "../input";
+import { consumeTalk as consumeTalkRaw, consumeTalkOrSpare } from "../input";
 import type { Ladder } from "./climb";
 
 function pay(n: number, key: string) {
@@ -22,7 +22,7 @@ function pay(n: number, key: string) {
 
 function talkOk() {
   if (live.nearNpc || live.nearHouse || live.nearChest || live.nearHorse) return false;
-  return consumeTalkRaw();
+  return consumeTalkOrSpare();
 }
 
 const FALL = { x: TREE_TRUNK.x - 16.4, z: TREE_TRUNK.z + 26.2 };

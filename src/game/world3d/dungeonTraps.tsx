@@ -7,7 +7,7 @@ import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
-import { consumeTalk as consumeTalkRaw } from "../input";
+import { consumeTalk as consumeTalkRaw, consumeTalkOrSpare } from "../input";
 import { roomZ, dungeonRoomCount } from "./dungeonLayout";
 import { CavernCombine, FarGap } from "./cavernDungeon";
 import { puffAt } from "./fx";
@@ -65,7 +65,7 @@ function take(n: number, key: string) {
 
 function talkOk() {
   if (live.nearNpc || live.nearChest || live.nearHouse || live.nearGate || live.nearCave) return false;
-  return consumeTalkRaw();
+  return consumeTalkOrSpare();
 }
 
 /** Pit sits in hall 1, right after the first door, blocking the way north (−Z). */

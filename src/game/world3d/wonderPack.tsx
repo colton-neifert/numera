@@ -7,7 +7,7 @@ import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
-import { consumeTalk as consumeTalkRaw } from "../input";
+import { consumeTalk as consumeTalkRaw, consumeTalkOrSpare } from "../input";
 import { addTrapSpot } from "./dungeonTraps";
 import { N64Nag } from "./n64";
 
@@ -55,7 +55,7 @@ function pay(n: number, key: string) {
 
 function talkOk() {
   if (live.nearNpc || live.nearHouse || live.nearChest || live.nearHorse) return false;
-  return consumeTalkRaw();
+  return consumeTalkOrSpare();
 }
 
 function banner(text: string) {

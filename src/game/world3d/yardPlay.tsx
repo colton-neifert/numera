@@ -8,7 +8,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
 import { addTrapSpot } from "./dungeonTraps";
-import { consumeTalk as consumeTalkRaw } from "../input";
+import { consumeTalk as consumeTalkRaw, consumeTalkOrSpare } from "../input";
 
 function pay(n: number, key: string) {
   if (live.smashed[key]) return;
@@ -21,7 +21,7 @@ function pay(n: number, key: string) {
 
 function talkOk() {
   if (live.nearNpc || live.nearHouse || live.nearChest || live.nearHorse) return false;
-  return consumeTalkRaw();
+  return consumeTalkOrSpare();
 }
 
 const T = TREE_TRUNK;

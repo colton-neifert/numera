@@ -9,7 +9,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
 import { addTrapSpot, beginTrapFrame } from "./dungeonTraps";
-import { consumeTalk as consumeTalkRaw, consumeJump } from "../input";
+import { consumeTalk as consumeTalkRaw, consumeJump, consumeTalkOrSpare } from "../input";
 import type { Ladder } from "./climb";
 
 /**
@@ -28,7 +28,7 @@ function pay(n: number, key: string) {
 
 function talkOk() {
   if (live.nearNpc || live.nearHouse || live.nearChest || live.nearHorse) return false;
-  return consumeTalkRaw();
+  return consumeTalkOrSpare();
 }
 
 const vineAt = { x: TREE_TRUNK.x + 7.4, z: TREE_TRUNK.z + 15.2 };

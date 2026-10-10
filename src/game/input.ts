@@ -57,12 +57,19 @@ export const touchState = {
 
 let spaceAt = 0;
 
-export function noteSpaceDown() {
-  spaceAt = performance.now();
+/** Event time of a press/release (same clock as performance.now); falls back to now. */
+function evAt(t?: number) {
+  return typeof t === "number" && t > 0 && t <= performance.now() + 5 ? t : performance.now();
 }
 
-export function noteSpaceUp() {
-  const held = performance.now() - spaceAt;
+// Press and release are timed by the events' own timestamps, not by when the handler ran: a long frame delays
+// the handlers, which made a quick tap during a hitch measure as a hold (no jump, then a crouch).
+export function noteSpaceDown(t?: number) {
+  spaceAt = evAt(t);
+}
+
+export function noteSpaceUp(t?: number) {
+  const held = evAt(t) - spaceAt;
   // A real tap is a jump even if a slow frame (iPad hitch) already pushed crouchHold past its threshold:
   // the crouch gate here used to swallow such taps.
   if (held < 160 && !live.talking && !live.doorMath && !live.paused) queueJump();
@@ -193,6 +200,19 @@ export function consumeJump(): boolean {
 
 export function isTalkHeld(): boolean {
   return isHeld("KeyF") || isHeld("KeyE") || touchState.talkHeld;
+}
+
+/**
+ * For world talk spots that run after the hero controller: the controller consumes every press and, when
+ * nothing of its own used it, stamps live.spareTalkT. Take the raw press if still queued, else a fresh spare.
+ */
+export function consumeTalkOrSpare(): boolean {
+  if (consumeTalk()) return true;
+  if (live.playT - live.spareTalkT < 0.12) {
+    live.spareTalkT = -9;
+    return true;
+  }
+  return false;
 }
 
 export function consumeTalk(): boolean {
@@ -361,7 +381,7 @@ export function bindGameKeys(): () => void {
       if (e.code === "Escape") {
         live.wantPause = true;
       }
-      if (e.code === "Space" && !e.repeat) noteSpaceDown();
+      if (e.code === "Space" && !e.repeat) noteSpaceDown(e.timeStamp);
       if (e.code === "KeyC") queueRoll();
       if (e.code === "KeyQ") touchState.listenQueued = true;
       if (e.code === "KeyF" || e.code === "KeyE") queueTalk();
@@ -420,7 +440,7 @@ export function bindGameKeys(): () => void {
   };
   const up = (e: KeyboardEvent) => {
     heldKeys.delete(e.code);
-    if (e.code === "Space") noteSpaceUp();
+    if (e.code === "Space") noteSpaceUp(e.timeStamp);
     if (e.code === "KeyB") touchState.bombHeld = false;
     // Keyboard sword: V sets swingHeld on keydown, so it has to clear here too (it stuck true after the first
     // swing: every later press started a charge that never released).
