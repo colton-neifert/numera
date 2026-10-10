@@ -883,7 +883,7 @@ button:focus-visible {
   border-color: #fff0b8;
 }
 
-.secret-toast { animation: secret-toast-in 2.2s ease-out both; }
+.secret-toast { transform: translateX(-50%); animation: secret-toast-in 2.2s ease-out both; }
 @keyframes secret-toast-in {
   0% { opacity: 0; transform: translate(-50%, -10px) scale(0.92); }
   12% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }

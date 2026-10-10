@@ -542,7 +542,7 @@ export function SecretToast() {
   }, [shown, on]);
   if (!on) return null;
   return (
-    <div className="secret-toast pointer-events-none fixed left-1/2 top-[12%] z-40 -translate-x-1/2 rounded-lg border border-[#c9a227]/70 bg-[#120e0a]/85 px-4 py-2 text-base font-semibold tracking-wide text-[#f3d27a] shadow-lg" role="status" data-testid="secret-toast">
+    <div className="secret-toast pointer-events-none fixed left-1/2 top-[12%] z-40 rounded-lg border border-[#c9a227]/70 bg-[#120e0a]/85 px-4 py-2 text-base font-semibold tracking-wide text-[#f3d27a] shadow-lg" role="status" data-testid="secret-toast">
       ✦ Secret found! ✦
     </div>
   );
