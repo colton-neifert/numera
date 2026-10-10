@@ -1235,7 +1235,7 @@ export function OverworldScreen() {
           style={{ opacity: wakeFade }}
         />
       ) : null}
-      <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${pack ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${pack ? "hidden" : ""}`}>
         <div className="panel pointer-events-auto max-w-[70%] rounded-lg px-3 py-2">
           <p className="text-[11px] tracking-wide text-[#e8d48a] uppercase">{meta.region}</p>
           <p className="font-display text-lg leading-tight font-semibold">{meta.name}</p>
