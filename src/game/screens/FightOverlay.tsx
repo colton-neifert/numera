@@ -201,7 +201,7 @@ export function FightOverlay() {
           doorQuiz?.kind === "boss" ? (
             <button
               type="button"
-              className="absolute top-3 left-3 z-50 flex h-12 w-12 items-center justify-center rounded-md border-2 border-stone-900 bg-white pt-1 text-3xl leading-none font-bold text-stone-900 shadow-lg"
+              className="quiz-key absolute top-3 left-3 z-50 flex h-12 w-12 items-center justify-center rounded-md pt-1 text-3xl leading-none font-bold shadow-lg"
               aria-label="Close"
               onClick={() => {
                 sfx.select();
@@ -228,7 +228,7 @@ export function FightOverlay() {
             </div>
           </div>
           <form
-            className="flex flex-col gap-2 border-t border-stone-300/70 bg-white/80 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            className="quiz-tray flex flex-col gap-2 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
             onSubmit={(e) => {
               e.preventDefault();
               submit();
@@ -240,7 +240,7 @@ export function FightOverlay() {
                   <button
                     key={k}
                     type="button"
-                    className="min-h-14 rounded-md border-2 border-stone-900 bg-white text-xl font-semibold text-stone-900 active:bg-[#e8d48a]"
+                    className="quiz-key min-h-14 rounded-md text-2xl font-semibold"
                     onClick={() => {
                       if (k === "-") setTyped((t) => (t.startsWith("-") ? t.slice(1) : `-${t}`.slice(0, 12)));
                       else setTyped((t) => (t + k).slice(0, 12));
@@ -282,7 +282,7 @@ export function FightOverlay() {
               <Button
                 type="button"
                 size="lg"
-                className="min-h-12 min-w-14 shrink-0 border-2 border-stone-900 bg-white px-3 text-lg font-semibold text-stone-900"
+                className="quiz-key min-h-12 min-w-14 shrink-0 px-3 text-lg font-semibold"
                 onClick={() => setTyped((t) => t.slice(0, -1))}
               >
                 ⌫
