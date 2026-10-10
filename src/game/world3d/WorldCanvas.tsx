@@ -3597,6 +3597,12 @@ function FoeBody({
   const spitT = useRef(0.8 + seed * 0.2);
   const callT = useRef(1.6 + seed * 0.15);
   const dying = useRef(0);
+  /** Patrol: a slow amble round the spawn spot while you're out of range; leashed home after a chase. */
+  const roam = useRef({ x: spot.x, z: spot.z, t: 1 + (seed % 5) * 0.6 });
+  /** Detect beat: the first moment it notices you it stops and hisses before coming. */
+  const alertT = useRef(0);
+  const wasAggro = useRef(false);
+  const shownYaw = useRef(0);
   /** Knockback as a short slide (was an instant 7.2 m jump): same distance, eased over ~0.2 s. */
   const kb = useRef({ vx: 0, vz: 0, t: 0 });
   /** Hit flash: meshes swapped to plain white for ~70 ms, then restored (no shared material is touched). */
@@ -3712,9 +3718,55 @@ function FoeBody({
       }
       const hitAgo = live.playT - (live.foeHitT[spot.id] ?? -9);
       const stunned = hitAgo < 0.42;
+      const aggroNow = d < aggroR;
+      if (aggroNow && !wasAggro.current && !boss && hitAgo > 1) alertT.current = spot.kind === "emberling" ? 0.22 : spot.kind === "glyphite" ? 0 : 0.42;
+      wasAggro.current = aggroNow;
+      if (alertT.current > 0) alertT.current -= dt;
+      const patrol = () => {
+          // Patrol: pick a spot within 4 m of home, amble there, pause, repeat. After a chase it walks home.
+          const r = roam.current;
+          const hx = pos.current.x - spot.x;
+          const hz = pos.current.z - spot.z;
+          if (Math.hypot(hx, hz) > 6.5) {
+            r.x = spot.x;
+            r.z = spot.z;
+            r.t = 0;
+          }
+          const ox = r.x - pos.current.x;
+          const oz = r.z - pos.current.z;
+          const od = Math.hypot(ox, oz);
+          if (od > 0.35) {
+            const amble = spot.kind === "driplet" ? 0.7 : spot.kind === "timesprout" ? 0.55 : spot.kind === "plusling" || spot.kind === "nag" ? 1.05 : 0.85;
+            pos.current.x += (ox / od) * amble * dt;
+            pos.current.z += (oz / od) * amble * dt;
+            yaw.current = Math.atan2(-ox, -oz);
+            poseRef.current = "walk";
+            const wall = collideFoe(pos.current.x, pos.current.z, worldId);
+            if (Math.hypot(wall.x - pos.current.x, wall.z - pos.current.z) > 1e-4) {
+              r.x = wall.x;
+              r.z = wall.z;
+              r.t = 0.4;
+            }
+            pos.current.x = wall.x;
+            pos.current.z = wall.z;
+          } else {
+            r.t -= dt;
+            if (r.t <= 0) {
+              const a = Math.random() * Math.PI * 2;
+              const rad = 1.2 + Math.random() * 2.8;
+              r.x = spot.x + Math.cos(a) * rad;
+              r.z = spot.z + Math.sin(a) * rad;
+              r.t = 1.6 + Math.random() * 2.6;
+            }
+          }
+      };
       if (town) {
         poseRef.current = "idle";
-        yaw.current += dt * 0.4;
+        if (!boss && !stunned && kb.current.t <= 0 && spot.kind !== "glyphite") patrol();
+      } else if (!stunned && aggroNow && alertT.current > 0) {
+        yaw.current = Math.atan2(-dx, -dz);
+        poseRef.current = "hiss";
+        hopY.current = Math.max(hopY.current, 0.18);
       } else if (!stunned && d < aggroR && d > 1.18) {
         yaw.current = Math.atan2(-dx, -dz);
         const sp =
@@ -3870,6 +3922,7 @@ function FoeBody({
       } else if (d > aggroR) {
         poseRef.current = "idle";
         if (spot.kind === "glyphite") hideU.current += (1 - hideU.current) * (1 - Math.exp(-dt * 3.2));
+        else if (!boss && !stunned && kb.current.t <= 0) patrol();
       }
       // Reach plus the body: bigger foes are hittable at their visual edge (see foeBodyR).
       const bodyR = foeBodyR(spot.kind);
@@ -3914,7 +3967,8 @@ function FoeBody({
         pos.current.x = wall.x;
         pos.current.z = wall.z;
       } else if (d < 1.42 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId) && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0) {
-        wind.current = 0.26;
+        // Windup by kind (same damage): wolves telegraph longest, slimes snap quick.
+        wind.current = spot.kind === "plusling" || spot.kind === "nag" || spot.kind === "grayfang" ? 0.34 : spot.kind === "driplet" ? 0.2 : 0.26;
       }
       if (wind.current > 0) {
         wind.current -= dt;
@@ -3961,7 +4015,14 @@ function FoeBody({
     live.foeTrack[spot.id] = { x: pos.current.x, z: pos.current.z };
     const bury = hideU.current;
     root.current.position.set(pos.current.x, heightAt(pos.current.x, pos.current.z) + hopY.current - bury * 0.42, pos.current.z);
-    root.current.rotation.y = yaw.current;
+    {
+      // Turn at a capped rate (fast in a fight, lazy on patrol) instead of snapping to the new heading.
+      let dy = yaw.current - shownYaw.current;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      const rate = (live.aggroIds.has(spot.id) ? 9 : 3.2) * dt;
+      shownYaw.current += Math.max(-rate, Math.min(rate, dy));
+    }
+    root.current.rotation.y = shownYaw.current;
     root.current.rotation.z = 0;
     const flashed = live.playT - (live.foeHitT[spot.id] ?? -9) < 0.22;
     root.current.rotation.x = flashed ? -0.22 : 0;
