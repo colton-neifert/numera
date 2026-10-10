@@ -31,7 +31,7 @@ export function AmbientBugs() {
   const wing = useDisposable(() => {
     // Two wings sharing the body line (x=0), each a little triangle fan.
     const g = new THREE.BufferGeometry();
-    const p = [0, 0, -0.03, 0.11, 0, -0.06, 0.09, 0, 0.05, 0, 0, -0.03, -0.11, 0, -0.06, -0.09, 0, 0.05];
+    const p = [0, 0, -0.045, 0.17, 0, -0.09, 0.14, 0, 0.075, 0, 0, -0.045, -0.17, 0, -0.09, -0.14, 0, 0.075];
     g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
     g.computeVertexNormals();
     return g;
