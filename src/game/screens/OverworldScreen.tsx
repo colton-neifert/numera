@@ -1014,6 +1014,12 @@ export function OverworldScreen() {
     onCollect: (id) => collectCrystal(worldId, id),
     onGate: () => {
       const gem = gemForWorld(worldId);
+      // Temple relic (Water Suit / Heat Suit / Lantern): granted once, alongside the jewel.
+      const relic = useGame.getState().grantRelic(worldId);
+      if (relic) {
+        revealItem(relic);
+        live.listen = GETS[relic].title + " " + GETS[relic].blurb;
+      }
       if (gem && !useGame.getState().gems[gem]) {
         useGame.getState().grantGem(gem);
         revealItem(gem);

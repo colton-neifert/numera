@@ -37,6 +37,8 @@ export type PackId =
   | "rock"
   | "rupee"
   | "lantern"
+  | "waterSuit"
+  | "heatSuit"
   | "bottle";
 
 type PackEntry = {
@@ -206,6 +208,29 @@ function useOwned(): PackEntry[] {
       blurb: "White arrow is the way you face. Gold mark finds Oakstead. North stays at the top.",
       action: "info",
     });
+  if (g.hasWaterSuit)
+    list.push({
+      id: "waterSuit",
+      name: "Water Suit",
+      blurb: g.wearSuit === "water" ? "Worn. You never run out of air underwater. Use to take it off." : "Use to wear it. You never run out of air underwater.",
+      action: "use",
+      equipped: g.wearSuit === "water",
+    });
+  if (g.hasHeatSuit)
+    list.push({
+      id: "heatSuit",
+      name: "Heat Suit",
+      blurb: g.wearSuit === "heat" ? "Worn. Lava heat cannot hurt you. Use to take it off." : "Use to wear it. Lava heat cannot hurt you.",
+      action: "use",
+      equipped: g.wearSuit === "heat",
+    });
+  if (g.hasLantern)
+    list.push({
+      id: "lantern",
+      name: "Lantern",
+      blurb: "Hangs on your hip. It lights up by itself in dark places.",
+      action: "info",
+    });
   list.push({
     id: "map",
     name: "Some Meadow",
@@ -373,6 +398,13 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     if (cur.id === "cooked") {
       eatCooked();
       sfx.heart();
+      return;
+    }
+    if (cur.id === "waterSuit" || cur.id === "heatSuit") {
+      const w = cur.id === "waterSuit" ? "water" : "heat";
+      const st = useGame.getState();
+      st.setWear(st.wearSuit === w ? "" : w);
+      sfx.ok();
       return;
     }
     if (cur.id === "bottle") {

@@ -1,0 +1,49 @@
+/**
+ * Temple relics, granted alongside (never instead of) each temple's jewel:
+ *  marsh (water temple) -> Water Suit, crater (fire temple) -> Heat Suit, cavern (dark mouth) -> Lantern.
+ * Pure helpers so save migration and award rules are unit-tested (scripts/relics.test.mjs).
+ */
+export type RelicId = "waterSuit" | "heatSuit" | "lantern";
+export type SuitWear = "" | "water" | "heat";
+
+export const RELIC_TEMPLE: Record<RelicId, string> = { waterSuit: "marsh", heatSuit: "crater", lantern: "cavern" };
+export const RELIC_GEM: Record<RelicId, "sapphire" | "ruby" | "emerald"> = { waterSuit: "sapphire", heatSuit: "ruby", lantern: "emerald" };
+export const RELIC_FLAG = { waterSuit: "hasWaterSuit", heatSuit: "hasHeatSuit", lantern: "hasLantern" } as const;
+
+export function relicForWorld(world: string): RelicId | null {
+  for (const [id, w] of Object.entries(RELIC_TEMPLE)) if (w === world) return id as RelicId;
+  return null;
+}
+
+type RelicSave = { hasWaterSuit: boolean; hasHeatSuit: boolean; hasLantern: boolean; wearSuit: SuitWear };
+
+/**
+ * Old saves have no relic fields: default to none, but a save that already holds a temple's jewel earned
+ * that temple's relic too (the reward came with the jewel), so grant it on load.
+ */
+export function migrateRelics(p: Record<string, unknown> | null | undefined): RelicSave {
+  const q = p ?? {};
+  const gems = (q.gems ?? {}) as Record<string, boolean>;
+  const has = (k: string, gem: string) => (typeof q[k] === "boolean" ? (q[k] as boolean) : Boolean(gems[gem]));
+  const out: RelicSave = {
+    hasWaterSuit: has("hasWaterSuit", "sapphire"),
+    hasHeatSuit: has("hasHeatSuit", "ruby"),
+    hasLantern: has("hasLantern", "emerald"),
+    wearSuit: q.wearSuit === "water" || q.wearSuit === "heat" ? q.wearSuit : "",
+  };
+  if (out.wearSuit === "water" && !out.hasWaterSuit) out.wearSuit = "";
+  if (out.wearSuit === "heat" && !out.hasHeatSuit) out.wearSuit = "";
+  return out;
+}
+
+/** Breath (seconds of air) for deep swimming. Gentle: refills fast, empty only costs a little health. */
+export const BREATH = { max: 12, refill: 4, hurtEvery: 2.5, hurt: 1 };
+
+export function stepBreath(air: number, dt: number, under: boolean, suit: boolean) {
+  if (suit || !under) return { air: Math.min(BREATH.max, air + dt * BREATH.refill), hurt: false };
+  const next = Math.max(0, air - dt);
+  return { air: next, hurt: false };
+}
+
+/** Heat: a sting every `every` s while in a heat zone without the suit, never more than one per interval. */
+export const HEAT = { every: 2.2, hurt: 1 };

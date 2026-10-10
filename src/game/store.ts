@@ -38,6 +38,7 @@ import type {
   WorldId,
 } from "./types";
 import { startRung, adjustRung, clampRung } from "./math";
+import { migrateRelics, relicForWorld, RELIC_FLAG, type RelicId, type SuitWear } from "./relics";
 
 function quizNeed(kind: string) {
   if (kind === "boss") return 2;
@@ -124,6 +125,10 @@ type GameStore = {
   hasOcarina: boolean;
   hasCompass: boolean;
   hasPole: boolean;
+  hasWaterSuit: boolean;
+  hasHeatSuit: boolean;
+  hasLantern: boolean;
+  wearSuit: SuitWear;
   fish: number;
   cooked: number;
   innRoom: number;
@@ -199,6 +204,9 @@ type GameStore = {
   grantOcarina: () => void;
   learnSong: (id: string) => void;
   grantGem: (id: GemId) => void;
+  /** Temple relic for this world, once. Returns the relic granted now, or null. */
+  grantRelic: (world: string) => RelicId | null;
+  setWear: (w: SuitWear) => void;
   grantHeartContainer: (id: string) => boolean;
   drinkTonic: () => boolean;
   refillTonic: () => boolean;
@@ -362,6 +370,10 @@ export const useGame = create<GameStore>()(
       hasOcarina: false,
       hasCompass: false,
       hasPole: false,
+      hasWaterSuit: false,
+      hasHeatSuit: false,
+      hasLantern: false,
+      wearSuit: "",
       fish: 0,
       cooked: 0,
       innRoom: 0,
@@ -795,6 +807,20 @@ export const useGame = create<GameStore>()(
         const songs = get().songs ?? [];
         if (songs.includes(id)) return;
         set({ songs: [...songs, id] });
+      },
+      grantRelic: (world) => {
+        const id = relicForWorld(world);
+        if (!id) return null;
+        const flag = RELIC_FLAG[id];
+        if (get()[flag]) return null;
+        const wear: SuitWear = id === "waterSuit" ? "water" : id === "heatSuit" ? "heat" : get().wearSuit;
+        set({ [flag]: true, wearSuit: wear } as Partial<GameStore>);
+        return id;
+      },
+      setWear: (w) => {
+        if (w === "water" && !get().hasWaterSuit) return;
+        if (w === "heat" && !get().hasHeatSuit) return;
+        set({ wearSuit: w });
       },
       grantGem: (id) => {
         const gems = { ...get().gems, [id]: true };
@@ -1476,6 +1502,10 @@ export const useGame = create<GameStore>()(
         hasOcarina: s.hasOcarina,
         hasCompass: s.hasCompass,
         hasPole: s.hasPole,
+        hasWaterSuit: s.hasWaterSuit,
+        hasHeatSuit: s.hasHeatSuit,
+        hasLantern: s.hasLantern,
+        wearSuit: s.wearSuit,
         fish: s.fish,
         cooked: s.cooked,
         songs: s.songs,
@@ -1506,6 +1536,7 @@ export const useGame = create<GameStore>()(
           horseFeed: typeof p.horseFeed === "number" ? p.horseFeed : 0,
           horseName: typeof p.horseName === "string" ? p.horseName : "",
           hasHorse: Boolean(p.horseName),
+          ...migrateRelics(p as unknown as Record<string, unknown>),
         };
       },
     },

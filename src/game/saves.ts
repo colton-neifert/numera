@@ -1,3 +1,4 @@
+import { migrateRelics, type SuitWear } from "./relics";
 import { DEFAULT_OUTFIT, DEFAULT_WEAPON, playerMaxHp, type GemId } from "./content";
 import { DEFAULT_LOOK, type HeroLookPick } from "./looks";
 import { useGame } from "./store";
@@ -53,6 +54,10 @@ export type SaveData = {
   horseName?: string;
   hasOcarina: boolean;
   hasCompass?: boolean;
+  hasWaterSuit?: boolean;
+  hasHeatSuit?: boolean;
+  hasLantern?: boolean;
+  wearSuit?: SuitWear;
   songs: string[];
   seenItems: string[];
   gems: Record<GemId, boolean>;
@@ -142,6 +147,10 @@ export function emptySave(name = ""): SaveData {
     horseName: "",
     hasOcarina: false,
     hasCompass: false,
+    hasWaterSuit: false,
+    hasHeatSuit: false,
+    hasLantern: false,
+    wearSuit: "",
     songs: [],
     seenItems: [],
     gems: { emerald: false, ruby: false, sapphire: false },
@@ -263,6 +272,10 @@ export function snapshotSave(): SaveData {
     horseName: s.horseName ?? "",
     hasOcarina: s.hasOcarina ?? false,
     hasCompass: Boolean(s.hasCompass),
+    hasWaterSuit: Boolean(s.hasWaterSuit),
+    hasHeatSuit: Boolean(s.hasHeatSuit),
+    hasLantern: Boolean(s.hasLantern),
+    wearSuit: s.wearSuit ?? "",
     songs: s.songs ?? [],
     seenItems: s.seenItems,
     gems: s.gems ?? { emerald: false, ruby: false, sapphire: false },
@@ -344,6 +357,7 @@ export function loadSlot(i: number) {
     hasBoom: Boolean(data.hasBoom),
     hasBombs: Boolean(data.hasBombs),
     hasCompass: Boolean(data.hasCompass),
+    ...migrateRelics(data as unknown as Record<string, unknown>),
     hasHorse: Boolean(data.hasHorse),
     horseName: data.horseName ?? "",
     arrows: data.arrows ?? 0,
@@ -427,6 +441,7 @@ export function continueSlot() {
     hasBoom: Boolean(data.hasBoom),
     hasBombs: Boolean(data.hasBombs),
     hasCompass: Boolean(data.hasCompass),
+    ...migrateRelics(data as unknown as Record<string, unknown>),
     hasHorse: Boolean(data.hasHorse),
     horseName: data.horseName ?? "",
     arrows: data.arrows ?? 0,

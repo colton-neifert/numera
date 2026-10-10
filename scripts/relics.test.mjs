@@ -1,0 +1,37 @@
+// Temple relics (pure): mapping, old-save migration, breath rules.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import ts from "typescript";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const dir = mkdtempSync(join(tmpdir(), "relic-"));
+writeFileSync(join(dir, "r.mjs"), ts.transpileModule(readFileSync("src/game/relics.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText);
+const r = await import(pathToFileURL(join(dir, "r.mjs")).href);
+
+test("each temple maps to one relic, others none", () => {
+  assert.equal(r.relicForWorld("marsh"), "waterSuit");
+  assert.equal(r.relicForWorld("crater"), "heatSuit");
+  assert.equal(r.relicForWorld("cavern"), "lantern");
+  assert.equal(r.relicForWorld("meadow"), null);
+  assert.equal(r.relicForWorld("keep"), null);
+});
+
+test("old saves load: empty -> none, jewel held -> relic, explicit flags win, bad wear dropped", () => {
+  assert.deepEqual(r.migrateRelics(undefined), { hasWaterSuit: false, hasHeatSuit: false, hasLantern: false, wearSuit: "" });
+  assert.deepEqual(r.migrateRelics({ gems: { sapphire: true, ruby: false, emerald: true } }), { hasWaterSuit: true, hasHeatSuit: false, hasLantern: true, wearSuit: "" });
+  assert.equal(r.migrateRelics({ gems: { ruby: true }, hasHeatSuit: false }).hasHeatSuit, false);
+  assert.equal(r.migrateRelics({ wearSuit: "heat" }).wearSuit, "");
+  assert.equal(r.migrateRelics({ wearSuit: "nonsense", hasWaterSuit: true }).wearSuit, "");
+  assert.equal(r.migrateRelics({ wearSuit: "water", hasWaterSuit: true }).wearSuit, "water");
+});
+
+test("breath drains only underwater without the suit and refills", () => {
+  let a = r.BREATH.max;
+  for (let i = 0; i < 60; i++) a = r.stepBreath(a, 0.1, true, false).air;
+  assert.ok(a < r.BREATH.max - 5);
+  assert.equal(r.stepBreath(3, 1, true, true).air, 3 + r.BREATH.refill);
+  assert.ok(r.stepBreath(0, 0.1, true, false).air === 0);
+  assert.ok(r.stepBreath(0, 1, false, false).air > 0);
+});

@@ -214,6 +214,26 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="40,56 58,52 56,64 38,68" fill="#6a8a48"/>
     `,
   },
+  waterSuit: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="30,14 42,10 48,18 54,10 66,14 82,30 72,40 66,34 66,84 30,84 30,34 24,40 14,30" fill="#1f6a6a"/>
+      <polygon points="42,10 48,18 54,10 52,24 44,24" fill="#9ad8c8"/>
+      <polygon points="34,36 62,36 62,80 34,80" fill="#2f8a84"/>
+      <polygon points="30,52 66,52 66,58 30,58" fill="#5a3a22"/>
+      <polygon points="44,50 52,50 52,60 44,60" fill="#c9a227"/>
+    `,
+  },
+  heatSuit: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="30,14 42,10 48,18 54,10 66,14 82,30 72,40 66,34 66,84 30,84 30,34 24,40 14,30" fill="#8a2020"/>
+      <polygon points="42,10 48,18 54,10 52,24 44,24" fill="#f0a060"/>
+      <polygon points="34,36 62,36 62,80 34,80" fill="#b23a2a"/>
+      <polygon points="30,52 66,52 66,58 30,58" fill="#5a3a22"/>
+      <polygon points="44,50 52,50 52,60 44,60" fill="#c9a227"/>
+    `,
+  },
   lantern: {
     bg: "#2a2218",
     draw: `

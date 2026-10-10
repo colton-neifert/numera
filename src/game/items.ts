@@ -2,9 +2,12 @@ import { playFanfare } from "./audio";
 import { useGame } from "./store";
 import { live } from "./world3d/live";
 
-export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic";
+export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic" | "waterSuit" | "heatSuit" | "lantern";
 
 export const GETS: Record<GetId, { title: string; blurb: string }> = {
+  waterSuit: { title: "You got the Water Suit!", blurb: "Blue-green scales. Swim as deep and as long as you like." },
+  heatSuit: { title: "You got the Heat Suit!", blurb: "Red, thick and cool inside. Lava heat cannot hurt you." },
+  lantern: { title: "You got the Lantern!", blurb: "It hangs on your hip and lights the dark around you." },
   sword: { title: "You got the Hero’s Sword!", blurb: "Hold it high. Tap Sword to swing." },
   heart: { title: "You got a Heart!", blurb: "Your life is a little fuller." },
   container: { title: "You got a Heart Container!", blurb: "A gold heart. Your life grew — and every heart filled." },
