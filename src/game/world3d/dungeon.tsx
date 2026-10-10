@@ -280,7 +280,7 @@ function DungeonFill({ color, strong, worldId }: { color: string; strong?: boole
       const c = Math.cos(live.yaw);
       const sn = Math.sin(live.yaw);
       ref.current.position.set(live.x - c * 0.3, live.y + 1.05, live.z + sn * 0.3);
-      ref.current.intensity = 5.2 + Math.sin(clock.elapsedTime * 11) * 0.18;
+      ref.current.intensity = 8.5 + Math.sin(clock.elapsedTime * 11) * 0.18;
     } else ref.current.position.set(live.x, live.y + 2.15, live.z);
   });
   // Dark dungeons get a wider personal light so the nave around you reads on a small screen.
@@ -289,7 +289,7 @@ function DungeonFill({ color, strong, worldId }: { color: string; strong?: boole
       ref={ref}
       name={lantern ? "lanternLight" : "dungeonFill"}
       color={lantern ? "#ffa452" : color}
-      intensity={lantern ? 5.2 : strong ? 3.4 : 2.4}
+      intensity={lantern ? 8.5 : strong ? 3.4 : 2.4}
       distance={lantern ? 11.5 : strong ? 22 : 16}
       // Lantern: linear falloff (decay 1) reads as a warm pool that still reaches walls 6-8 m away, cut off by 11.5 m.
       decay={lantern ? 1 : 2}
