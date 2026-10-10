@@ -223,3 +223,32 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse) + PHASE C 
 - Final QA (fresh `npm run dev` on :8080 at 14a7774, run in sequence): tsc clean; npm test 261/264 (3 known OG-card failures); qa-paddock-bridge RESULT ok; qa-save-roundtrip RESULT ok; cam-test exit 0; walk-test exit 0; qa-motion-probe 7/7; _sfxprobe 7/7; _combatprobe 3/3; _discprobe 5/5; _touchprobe 12/12; _volreload RESULT ok; _musicswitch 5/5. All 0 page errors.
 - Final soak (SETTLE=120, 3 cycles): listeners 173 flat throughout; 2 AudioContexts; scene objects 8564 -> 8757 (~flat); textures 15 -> 22; programs 90 -> 141 peak -> 112; heap 192.7 -> 292.4 MB peak -> 225-226 MB from settle+45 s on; geometries 3205 -> 7890 (cycle 3) -> 8182 -> 5505 -> 4632 at settle+45 s and flat at 4632 to settle+120 s. The probe still prints "LEADS geometries +1642" (end vs boot), but the curve is a plateau of first-visit cached assets (earlier runs plateaued at 4555-4592), not growth. audioNodes is a cumulative create counter. 0 page errors.
 - Final regression sweep (`screenshots/_sweep.mjs`, GFX=low, fresh :8080): 48/48 shots, exit 0, no page errors (`screenshots/overhaul/sw-*.png`); spot-checked grassLow and shopA by eye, no visible regression. Shots were looked at only partly (2 of 48).
+
+## Numeria 135 summary
+
+**What changed (A–H, ~50 code commits on `visual-overhaul`, nothing pushed)**
+- A, bug hunt: new probes (floating props, long-session soak, motion) and fixes for floating/buried props, NaN warps, per-frame allocations, a per-remount texture leak, gable geometry churn, and music bed flapping (dwell plus hysteresis).
+- B, movement: gait and footsteps follow real ground speed; turn lean from the actual yaw rate; slope stance; jump phases; per-surface gait; eased dismount; pose blends on state changes; camera sight-line lift and collision pull-in; horse walk/trot/gallop with live reins.
+- C, music: an original procedural score (title, Oakstead, field, forest, clearing, castle, water/fire/dark dungeon, snow, boss, combat) with equal-power crossfades and persistent volume sliders.
+- D, SFX: footsteps on foot contact for each surface, hoofbeats per gait, panned waterfall/pond, distance-faded village murmur, a sword impact layer, chest/pickup/climb sounds.
+- E, alive world: grass waves move across the field in bands and bend away from the hero; flower heads nod; butterflies by day and fireflies by night at flower patches; chimneys clear the roof so their smoke shows (they were buried in deep roofs).
+- F, combat: foe hit reach follows the visual size (nag and leftover had none); hit-stop, sparks, flash and knockback confirmed.
+- G, discovery: one "Secret found" reward (an original rising chime, gold sparkle, toast) that fires once per secret. Subtle clues: hairline crack plus pebbles on bomb rocks, livelier vines, soft draft motes at hidden passages, a treasure glint seen only from some angles, odd prints toward two secrets. Talk-triggered secrets work again.
+- H, UI: a contextual touch action button (Talk/Mount/Open/…), Backpack/Map tappable on touch, the backpack on the shop plank boards with the gold-ring highlight and a quick open, and the quiz keypad on plank with wooden keys.
+
+**Noticeably better**: walking and riding feel grounded (no running in place, no foot sliding, no stuck swings); the camera no longer clips into houses; music no longer restarts or flaps at boundaries; the meadow moves (wind, bugs, smoke); secrets have a payoff; the iPad HUD is usable (Backpack/Map tappable, actions only when relevant).
+
+**Bugs fixed in E–H (beyond the A/B/C/D lists above)**: chimney stacks and smoke buried in deep roofs; nag/leftover hit reach not matching their size; secret toast off-centre; Backpack/Map untappable on touch; the selected backpack item faded to 45%; the talk press always eaten by the hero controller before hidden spots saw it; any unread listen line blocking every talk secret and its hint; the combat probe measuring a missed swing.
+
+**Final tests (fresh dev server, 14a7774–final)**: tsc clean; npm test 261/264 (3 pre-existing OG-card failures); qa-paddock-bridge ok; qa-save-roundtrip ok; cam-test exit 0; walk-test exit 0; motion 7/7; sfx 7/7; combat 3/3; discovery 5/5; touch 12/12; volume-reload ok; music-switch 5/5; soak SETTLE=120 x3: listeners flat 173, 2 AudioContexts, geometries plateau 4632 from settle+45 s, heap ~226 MB plateau, 0 page errors; sweep 48/48.
+
+**Verified running vs not**
+- Verified, in headless Chrome on SwiftShader (software GL, ~1–8 fps, shadows off): everything in the test list above, keyboard input, Playwright touch emulation at 1180x820, mouse clicks only incidentally.
+- NOT verified: a real iPad, Safari/WebKit, real touch hardware or frame rate on device, a game controller (the code has no gamepad input, only rumble), and listening to any audio (sound was checked only by levels, counters and node counts). Only 2 of the 48 sweep shots were looked at by eye in the final run.
+
+**Remaining**
+- Other talk spots that call consumeTalk() after the hero controller (e.g. fieldPlay's talkOk) may have the same ordering problem fixed for nooks; not audited.
+- No screenshot proof of the treasure glint or the odd-print trails.
+- Soak "LEADS geometries" is still printed (end vs boot) although the curve plateaus; a longer multi-world soak would settle it.
+- Real-device performance pass (iPad Safari), especially grass, the bug sprites and the toast/CSS animations.
+- Audio quality review by ear.
