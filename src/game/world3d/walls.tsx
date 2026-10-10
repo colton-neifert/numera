@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { secretFound } from "./discovery";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { sampleH } from "./lush/grid";
@@ -220,6 +221,7 @@ function pay(f: Face) {
   const id = `climb-${f.id}`;
   if ((useGame.getState().quests?.[id] ?? 0) > 0) return;
   useGame.getState().setQuest(id, 1);
+  secretFound(id);
   const g = useGame.getState();
   if (f.prize === "heart") {
     if (g.grantHeartContainer(id)) {
@@ -326,14 +328,17 @@ function FaceMesh({ f }: { f: Face }) {
   const stone = f.vine ? "#5a5248" : "#8a8074";
   useFrame(() => {
     if (!vines.current) return;
-    vines.current.rotation.z = Math.sin(live.playT * 1.15 + f.x * 0.02) * 0.025;
+    // Breathing sway plus a short gust flutter: the "this one is alive, grab it" tell.
+    const t = live.playT;
+    vines.current.rotation.z = Math.sin(t * 1.15 + f.x * 0.02) * 0.03 + Math.sin(t * 3.3 + f.z * 0.1) * Math.max(0, Math.sin(t * 0.4)) * 0.012;
+    vines.current.rotation.x = Math.sin(t * 1.7 + f.z * 0.03) * 0.012;
   });
   // Stem lanes that clearly run ground → crest on climbable walls only.
   const stems = [-0.78, -0.28, 0.22, 0.72].map((u, i) => ({
     x: u * f.half * 0.92,
     lean: ((i % 2) * 2 - 1) * 0.08,
     thick: 0.11 + (i % 3) * 0.025,
-    green: i % 2 ? "#1e5a28" : "#2a7a34",
+    green: i % 2 ? "#22682c" : "#30883a",
   }));
   const leafRows = [0.12, 0.28, 0.44, 0.6, 0.76, 0.9];
   return (
