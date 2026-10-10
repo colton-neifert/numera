@@ -2090,6 +2090,24 @@ function Player({
         skip = push.id;
       }
       const hit = stepSolids(live.x, live.z, nx, nz, worldId, rt, skip);
+      if (live.mounted) {
+        // The rider is a point but the horse is ~2.2 m long: push the pair back by whatever the nose
+        // (1.05 m ahead) and rump (0.95 m behind) would sink into a house, fence or wall.
+        const hx = -Math.sin(live.yaw);
+        const hz = -Math.cos(live.yaw);
+        for (const off of [1.05, -0.95]) {
+          const px = hit.x + hx * off;
+          const pz = hit.z + hz * off;
+          const c = collideWorld(px, pz, worldId, rt, skip);
+          if ("blocked" in c) {
+            hit.x = live.x;
+            hit.z = live.z;
+            break;
+          }
+          hit.x += c.x - px;
+          hit.z += c.z - pz;
+        }
+      }
       const step = Math.hypot(hit.x - live.x, hit.z - live.z);
       const rise = sampleH(hit.x, hit.z) - sampleH(live.x, live.z);
       const steep =

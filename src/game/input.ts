@@ -63,7 +63,9 @@ export function noteSpaceDown() {
 
 export function noteSpaceUp() {
   const held = performance.now() - spaceAt;
-  if (held < 160 && !live.crouch && !live.talking && !live.doorMath && !live.paused) queueJump();
+  // A real tap is a jump even if a slow frame (iPad hitch) already pushed crouchHold past its threshold:
+  // the crouch gate here used to swallow such taps.
+  if (held < 160 && !live.talking && !live.doorMath && !live.paused) queueJump();
 }
 
 export function queueJump() {
