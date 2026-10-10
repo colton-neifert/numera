@@ -109,7 +109,8 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
             onUp={() => {
               const held = performance.now() - (touchState.jumpAt || 0);
               touchState.jumpHeld = false;
-              if (held < 160 && !live.crouch && !live.talking) queueJump();
+              // Same rule as the keyboard: a real tap jumps even if a hitch frame already set crouch.
+              if (held < 160 && !live.talking) queueJump();
             }}
           />
         </div>

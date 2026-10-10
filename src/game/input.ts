@@ -91,6 +91,17 @@ export function isSlideHeld(): boolean {
   return touchState.slideHeld || isHeld("KeyC");
 }
 
+/**
+ * How long (s) the jump button has physically been down, by wall clock from the press. The crouch gate uses
+ * this instead of summing frame dt: a press that lands right after a long hitch frame used to be credited
+ * with that whole frame and crouch at once instead of jumping.
+ */
+export function jumpHeldFor(): number {
+  if (!isJumpHeld()) return 0;
+  const at = touchState.jumpHeld ? touchState.jumpAt || 0 : spaceAt;
+  return at ? Math.max(0, (performance.now() - at) / 1000) : 0;
+}
+
 export function isJumpHeld(): boolean {
   return touchState.jumpHeld || isHeld("Space");
 }
@@ -350,7 +361,7 @@ export function bindGameKeys(): () => void {
       if (e.code === "Escape") {
         live.wantPause = true;
       }
-      if (e.code === "Space") noteSpaceDown();
+      if (e.code === "Space" && !e.repeat) noteSpaceDown();
       if (e.code === "KeyC") queueRoll();
       if (e.code === "KeyQ") touchState.listenQueued = true;
       if (e.code === "KeyF" || e.code === "KeyE") queueTalk();
