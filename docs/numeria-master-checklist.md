@@ -32,7 +32,7 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 | UI and iPad | ok | _touchprobe 12/12 | no real device |
 
 ## Next up
-1. Decide whether to add the water suit / heat suit / lantern (they do not exist; marsh, crater and the dark temples give gems). Adding them needs a save field, a grant at the dungeon end, a drowning or heat system and hero visuals.
+1. Face: sculpted mouth inset + lip ridge, cheeks and jaw/chin in the head geometry (run 137).
 2. Paddock/yard fence ride-through probe (same code path as the house fix, not probed on its own).
 3. A crouch decided by frame dt (crouchHold) on slow frames: the tap is fixed, but a long hitch can still start a crouch.
 4. fieldPlay talkOk consumeTalk ordering (carried over from 135).
