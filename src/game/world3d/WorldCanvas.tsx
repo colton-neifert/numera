@@ -140,6 +140,7 @@ import { PuzzleLayer } from "./puzzleLayer";
 import { DungeonTraps, trapHeight, trapSink, onIce } from "./dungeonTraps";
 import { MysteryLayer } from "./mysteryLayer";
 import { AmbientBugs } from "./ambientBugs";
+import { Clues } from "./clues";
 import { WorldPolish, puffAt, splashAt, crackAt, sparkAt } from "./fx";
 import { nearLadder, startClimb, hopOffLadder, fieldLadders, snapToLadder } from "./climb";
 import { beginZip, stepZip } from "./zipPlay";
@@ -4339,6 +4340,7 @@ function WorldScene({
                   <BladeAltars />
                   <ReturnGates />
                   <Nooks />
+                  <Clues />
                   <Curious />
                   <ClimbWalls />
                   <Palisade />
