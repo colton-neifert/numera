@@ -252,3 +252,11 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse) + PHASE C 
 - Soak "LEADS geometries" is still printed (end vs boot) although the curve plateaus; a longer multi-world soak would settle it.
 - Real-device performance pass (iPad Safari), especially grass, the bug sprites and the toast/CSS animations.
 - Audio quality review by ear.
+
+## Run 136 (10 Oct): P1 audit, animals
+- New probes: `screenshots/_p1probe.mjs` (diagonal/locked-diagonal speed, drift, jump mash, wall jump hang/roof pop, roof-from-below, dry-land swim grid, pond swim, horse into a house), `_henprobe.mjs`, `_sheepshot.mjs`, `_townshot.mjs` (untracked).
+- Fixed: horse nose/rump went 0.63 m into houses (only the rider point collided); Z-target forward+strafe added up (diagonal faster); a jump tap was dropped when a slow frame had already started a crouch.
+- No suits or lantern exist (dungeons give gems): not built, see checklist.
+- Chickens: `henBrain.ts` state machine (idle/peck/look/step/wander, sidestep, flee with cooldowns, home leash, obstacle turn-away), pooled feathers (`henFeathers.tsx`, 18-instance single draw), head pivots. Rage swarm and carry/throw unchanged.
+- Sheep: `sheepBrain.ts` flock (graze head-down, amble, cohesion/separation, shy trot, eased speed), clear of the horse.
+- Tests: tsc clean; npm test 267/270 (3 known OG-card); hen-brain 4/4; sheep-brain 2/2; _p1probe 10/10; _henprobe 2/2; qa-motion-probe 7/7; qa-paddock-bridge ok.
