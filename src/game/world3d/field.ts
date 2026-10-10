@@ -547,7 +547,7 @@ function terrainY(x: number, z: number): number {
 }
 
 const HF_N = HF_SEGS + 1;
-export const TERRAIN_REV = 63;
+export const TERRAIN_REV = 64;
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -683,7 +683,47 @@ function lipLift(x: number, z: number) {
 }
 
 /** Terrain height ignoring dungeon/interior flags — for baking ground, grass, trees. */
+/**
+ * House pads are flat in the baked grid, but the grid is coarse (bilinear across cells that straddle a pad
+ * edge) and the swells added on top of it (mounds, lips, ridges...) ignore pads. So house corners sat up to
+ * 0.2 m off the floor and Lila's inn had a 1.9 m drop at its door. Settle each house pad on its centre height.
+ */
+const padCentreY: number[] = [];
+function settleHousePads(x: number, z: number, y: number) {
+  const pads = housePads();
+  // House pads from PAD_SPECS plus the smith, farm and manor pads (indices +1..+3 of the extras).
+  const n = PAD_SPECS.length;
+  let best = -1;
+  let bestD = Infinity;
+  let bestC = 0;
+  for (let i = 0; i < n + 4; i++) {
+    if (i === n) continue;
+    const p = pads[i];
+    if (!p) continue;
+    const dx = Math.abs(x - p.x) - p.hx;
+    const dz = Math.abs(z - p.z) - p.hz;
+    if (dx > 3 || dz > 3) continue;
+    const d = Math.hypot(Math.max(0, dx), Math.max(0, dz));
+    // Inside several pads: the one we are deepest inside (relative to its size) wins (Ash's hall vs the stall).
+    const key = d > 0 ? 1000 + d : Math.max(Math.abs(x - p.x) / p.hx, Math.abs(z - p.z) / p.hz);
+    if (key < bestD) {
+      bestD = key;
+      best = i;
+      bestC = padCentreY[i] ?? (padCentreY[i] = fieldHeightRaw(p.x, p.z));
+    }
+  }
+  if (best < 0) return y;
+  if (bestD < 1000) return bestC;
+  const u = 1 - (bestD - 1000) / 3;
+  const s = u * u * (3 - 2 * u);
+  return y * (1 - s) + bestC * s;
+}
+
 export function fieldHeight(x: number, z: number): number {
+  return settleHousePads(x, z, fieldHeightRaw(x, z));
+}
+
+function fieldHeightRaw(x: number, z: number): number {
   let carve = waterCarve(x, z);
   if (carve > 0) {
     for (const p of housePads()) {
