@@ -7,6 +7,7 @@ import { pushAabb, HOUSES, houseSize, collideHouses } from "./house";
 import { live } from "./live";
 import { inVillage, PADDOCK, allFenceRuns, collideVillage } from "./village";
 import { makeHen, stepHen } from "./henBrain";
+import { makeSheep, stepFlock, type Sheep as SheepBrain } from "./sheepBrain";
 import { HenFeathers, spawnFeathers } from "./henFeathers";
 import { FenceRun } from "./villageArt";
 import { HERO_LOOK, N64Person } from "./actors";
@@ -633,50 +634,34 @@ export function DistantMountains() {
   );
 }
 
-function Sheep({ x, z, seed }: { x: number; z: number; seed: number }) {
+function Sheep({ s: sh, seed }: { s: SheepBrain; seed: number }) {
   const g = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const legs = useRef<THREE.Group>(null);
   const id = `m${seed}`;
-  useFrame(({ clock }) => {
+  const gait = useRef(seed);
+  useFrame((_, dt) => {
     if (!g.current) return;
-    const t = clock.elapsedTime * 0.18 + seed * 1.7;
-    const graze = Math.sin(t * 1.5);
-    const walk = seed % 3 !== 0;
-    const orbit = 0.55 + (seed % 5) * 0.12;
-    let gx = walk ? x + Math.sin(t + seed) * orbit : x;
-    let gz = walk ? z + Math.cos(t * 0.73 + seed * 0.4) * orbit : z;
-    for (const [oid, s] of Object.entries(live.sheep)) {
-      if (oid === id || !s) continue;
-      const dx = gx - s.x;
-      const dz = gz - s.z;
-      const d = Math.hypot(dx, dz);
-      const need = 1.15;
-      if (d < need && d > 0.001) {
-        gx = s.x + (dx / d) * need;
-        gz = s.z + (dz / d) * need;
-      }
-    }
-    const hut = collideHouses(gx, gz, "meadow", true);
-    if (hut) {
-      gx = hut.x;
-      gz = hut.z;
-    }
+    const gx = sh.x;
+    const gz = sh.z;
     g.current.position.set(gx, heightAt(gx, gz), gz);
-    if (walk) g.current.rotation.y = Math.atan2(Math.cos(t), -Math.sin(t * 0.7));
-    if (head.current) head.current.rotation.x = graze * 0.38 - 0.28;
+    g.current.rotation.y = sh.yaw;
+    // Head down to the grass while grazing (with a slow chew nod), level when walking or shying.
+    if (head.current) head.current.rotation.x = sh.head * (0.62 + Math.sin(gait.current * 0.7) * 0.06) - 0.12;
     live.sheep[id] = { x: gx, z: gz, r: 0.62 };
+    gait.current += dt * (1 + sh.speed * 9);
     if (legs.current) {
-      const step = walk ? Math.sin(clock.elapsedTime * 7 + seed) : 0;
+      const amp = Math.min(0.7, sh.speed * 0.9);
+      const step = Math.sin(gait.current) * amp;
       legs.current.children.forEach((c, i) => {
-        c.rotation.x = (i === 0 || i === 3 ? 1 : -1) * step * 0.7;
+        c.rotation.x = (i === 0 || i === 3 ? 1 : -1) * step;
       });
     }
   });
   const wool = "#f6f0e6";
   const wool2 = "#efe4d2";
   return (
-    <group ref={g} position={[x, heightAt(x, z), z]} scale={1.55}>
+    <group ref={g} position={[sh.x, heightAt(sh.x, sh.z), sh.z]} scale={1.55}>
       <GroundBlob radius={0.55} opacity={0.28} />
       <mesh position={[0, 0.52, 0]} castShadow scale={[1.15, 0.92, 1.48]}>
         <sphereGeometry args={[0.46, 12, 10]} />
@@ -763,10 +748,27 @@ export function MeadowSheep() {
       { x: cx - 3.4, z: cz + 4.5, s: 12 },
     ];
   }, []);
+  const brains = useMemo(() => flock.map((q) => makeSheep(q.x, q.z, PADDOCK.x, PADDOCK.z, 5.4, q.s * 1.7)), [flock]);
+  useFrame((_, dt0) => {
+    const dt = Math.min(dt0, 0.1);
+    const hx = live.horseX;
+    const hz = live.horseZ;
+    stepFlock(brains, dt, live.house ? null : { x: live.x, z: live.z, speed: live.groundSpeed, mounted: live.mounted }, (x, z) => {
+      let p: { x: number; z: number } | null = collideHouses(x, z, "meadow", true);
+      // Keep clear of the horse standing in the pen.
+      if (hx != null && hz != null && !live.mounted) {
+        const qx = (p ? p.x : x) - hx;
+        const qz = (p ? p.z : z) - hz;
+        const d = Math.hypot(qx, qz);
+        if (d < 1.7 && d > 1e-4) p = { x: hx + (qx / d) * 1.7, z: hz + (qz / d) * 1.7 };
+      }
+      return p;
+    });
+  });
   return (
     <group>
-      {flock.map((s) => (
-        <Sheep key={s.s} x={s.x} z={s.z} seed={s.s * 1.7} />
+      {flock.map((s, i) => (
+        <Sheep key={s.s} s={brains[i]!} seed={s.s * 1.7} />
       ))}
     </group>
   );
