@@ -6,22 +6,22 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 |---|---|---|---|
 | Player (hero controller, WorldCanvas.tsx) | ok | qa-motion-probe 7/7 (9 Oct) | P1 audit this run |
 | Movement physics (speed, drift, jump, landing) | ok | screenshots/_p1probe.mjs 10/10 (10 Oct) | fixed: Z-target strafe+forward summed (diag faster); jump tap eaten by a hitch-frame crouch. Probe speeds are wall-clock ratios at ~3 fps |
-| Hero face and hair | ok | CharLab face6-* (front/side/3-4/back) (10 Oct) | faceted 3D nose, mouth groove + lower-lip ridge, cheeks, chin and jaw corners sculpted into the skull; side-part hair locks bent along the scalp. Mouth line is still ink inside the groove (subtle at a distance) |
+| Hero face and hair | ok | CharLab face7-sheet (10 Oct) | faceted nose, sculpted cheeks/chin/jaw, side-part hair; mouth is now relief geometry (lip rolls + dark valley, lit), not ink. Villagers keep ink mouths |
 | Horse (riding, gaits, reins, dismount) | ok | _p1probe horse; _horseshot reinOk=true (10 Oct) | stirrups added (leather + iron under each boot); house fix from earlier. Screenshots cluttered by town props (signpost in left view) |
 | Camera (sight line, collision) | ok | _camcol, motion probe (9 Oct) | — |
 | Sun Meadow (overworld) | ok | sweep 48/48 (9 Oct) | — |
-| Oakstead (village) | ok | _housecheck (10 Oct) | no purposeless stairs. House pads now settled flat at their centre height (field.ts settleHousePads): 17 of 24 buildings 0 m off at all corners and doors (was 6 m+ / 0.5 m off). Left: shop/smith/manor one corner 0.16-0.34 m where pads touch, eatery hillside back corner 6.7 m (built into the slope), keep/jail/shrine are castle-side stone bases |
+| Oakstead (village) | ok | _housecheck 21/24 exact (10 Oct), eatery-wall*.png | touching pads share one height (shop/smith/manor seams gone); Pell's table pad matches its 32x28 footprint, dry-stone retaining wall (solid) where it cuts the hill. Left: keep/jail/shrine stone bases (castle side, not houses) |
 | Oakstead Field | ok | sweep (9 Oct) | — |
-| Castle / moat / drawbridge | ok | qa-paddock-bridge (9 Oct) | — |
+| Castle / moat / drawbridge | ok | qa-paddock-bridge ok; screenshots/castle/*.png (10 Oct) | continuous instanced battlements on keep, upper hall, gatehouse wings (were 3-5 lone merlons); drawbridge plank seams + under-beams; chains are links with anchor plates at the posts, pivot at the hinge. Still: only ~5 m of the 4 m wide bridge shows outside the gatehouse, so it reads big but not enormous; widening means rebuilding the gate passage |
 | Walls and passages | ok | sweep | — |
 | Trees | ok | float probe | — |
 | Grass (GrassTerrain segs fixed) | ok | E1 shots | do not raise segs |
 | Rocks and cliffs | ok | float probe A1 | — |
-| Water and swimming | ok | _p1probe grid 0 dry swim cells, pond centre swims (10 Oct) | no drowning system exists |
+| Water and swimming | ok | _swimprobe 4/4 (10 Oct), swim-entry/surface.png | entry splash + ripple once when wading in (0.9 s cooldown), camera held above the surface, swim pose rides 0.55 m higher so head and shoulders clear the water |
 | Chickens | ok | hen-brain.test 4/4, _henprobe 2/2, screenshots/hen-flee.png (10 Oct) | rage swarm kept as before; feathers small at distance |
 | Sheep and animals | ok | sheep-brain.test 2/2; screenshots/sheep-graze.png; in-game calm 5/8 moved (10 Oct) | in-game sprint-shy not shown (hero blocked at the pen, test covers it); secrets SheepFlock/SheepRun/townSheep left on their own code |
-| NPCs and dialogue | ok | discprobe (9 Oct) | talk ordering for fieldPlay talkOk unaudited |
-| Enemies and fangs | ok | _combatprobe 3/3; _fangcheck 6/6 (grayfang+plusling, idle/yell/chase) (10 Oct) | wolf fangs: root inside the snout, tip below it, pointing down. Lizard teeth are part of the jaw mesh. No change needed |
+| NPCs and dialogue | ok | sweep run4; npcs/square.png (10 Oct) | turn rate capped (5.5 rad/s adults, 7.5 kids), no more snapping on talk start/end; they already collide with houses, village props, sheep and each other (blockNpc) and keep their errand after talk; roles read by kit (guard/apron/overalls/scholar...) and kids at 0.78 scale. No turn-rate probe |
+| Enemies and fangs | ok | _combatprobe 3/3; _foestates 3/3; _fangcheck 6/6 (10 Oct) | states: patrol round home (new; also in town), detect hiss 0.42 s (new), kind-specific approach (charge/hop/lunge/circle/hide/flee/spit), windup by kind (0.2-0.34 s), 1.08 s recover, 0.42 s stun + slide, topple + poof. Leash home after a chase. Damage unchanged |
 | Combat | ok | _combatprobe 3/3 | — |
 | Footprints | ok | code read | — |
 | Green-water dungeon -> water suit | ok | relics.test 3/3, _relicprobe (10 Oct) | added: Water Suit granted once with the sapphire (marsh gate, now at -92,-160 inside the ridge), blue-green outfit, removes the new breath meter (20 s, deep meadow swimming only, 1 heart per 2.5 s when empty, never the last heart). Retake in open ground: screenshots/watersuit-sheet.png |
@@ -31,10 +31,12 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 | Audio (music, sfx, ambient) | ok | renders by level only | not listened |
 | UI and iPad | ok | _touchprobe 12/12 | no real device |
 
-| Temple gates reachable | ok | _templereach 10/10 (10 Oct), screenshots/gates/*.png | marsh mouth moved (252,-462) -> (-92,-160), south bank of the village pond; sealed crag (640,-260) -> (172,-104), east foothills off the Stone Road. Both were outside the ridge with no way in. Stepping-stone trail from the nearest path. Map/quests/ReturnGates/songs/crag collider all read TEMPLE_GATES. Walked from spawn: marsh enters; crag blocks until bombRock, then enters |
+| Temple gates reachable | ok | _templereach 10/10 (re-run after the marsh move, 10 Oct), screenshots/gates/*.png | marsh mouth moved (252,-462) -> (-84,-176), bank by the stream south-east of the village pond (first spot -92,-160 sat on the hollow-trunk secret); sealed crag (640,-260) -> (172,-104), east foothills off the Stone Road. Both were outside the ridge with no way in. Stepping-stone trail from the nearest path. Map/quests/ReturnGates/songs/crag collider all read TEMPLE_GATES. Walked from spawn: marsh enters; crag blocks until bombRock, then enters |
+
+| Dungeon room QA | ok | _dungeonwalk 131/131 + EXIT 3/3 (10 Oct) | all 13 temples: every locked door blocks (plates/switch/key/key2/boss/pads/eyes/far/shortcut), every door gap passes once open, camera never leaves the temple box. Exits from marsh and crater return to the cavern mouth (22.6,13), not their own gates (existing exit destination, left as is) |
 
 ## Next up
-1. Smooth the last pad seams (shop/smith/manor corners 0.2-0.3 m) and look at the eatery's hillside back corner.
-2. Lantern/heat/water hero screenshots inside the moved temples on a real walk-in (not a warp).
-3. Gate camera close-ups: setShot was ignored in the reach probe, the shots use the follow cam.
-4. The marsh gate sits by a tree on its west side; consider moving the tree a few metres if it hides the arch.
+1. Marsh/crater exits land at the cavern mouth: point them at their own gates if Colton agrees (exit destinations were frozen).
+2. Drawbridge scale: a wider gate passage + deck would make it read enormous.
+3. A turn-rate probe for NPCs; switches/keys/chests picked up in a real dungeon walk (doors were forced open via the runtime).
+4. Swim: under-water pose and camera with F held.

@@ -273,3 +273,8 @@ This run: PHASE A (bug hunt) + PHASE B (movement feel, camera, horse) + PHASE C 
 - Terrain: house pads flattened to their centre height (`fieldHeightRaw` + `settleHousePads`, TERRAIN_REV 64). _housecheck: 17/24 buildings exact.
 - Temple gates moved inside the heartland ridge: marsh (-92,-160), crater (172,-104), with stone trails. `_templereach` walks from spawn and enters both (crag still needs bombRock).
 - Face retake: screenshots/face6-sheet.png.
+
+## Run 138
+- Pads share heights where they touch; eatery pad + retaining wall. Marsh gate -> (-84,-176). Hero mouth as relief geometry.
+- Castle battlements, drawbridge seams/beams, link chains. NPC + foe turn rates; foe patrol/detect/leash, windup by kind.
+- _dungeonwalk: 13 temples, 131 door checks + 3 exits pass. Swim entry splash, camera above surface, higher swim pose.
