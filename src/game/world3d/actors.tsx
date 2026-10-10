@@ -2560,7 +2560,7 @@ export function N64Person({
       sitPose.current = true;
     }
     pos.current = { x: px, z: pz };
-    if (id) live.npcPos[id] = { x: px, z: pz };
+    if (id) live.npcPos[id] = { x: px, z: pz, yaw: shownYaw.current, kid: Boolean(kid) };
     const gy = id && live.carryKid === id
       ? live.y + (live.mounted ? 0.78 : 1.18)
       : id === "gale" && live.balloonRide ? live.y : (floorY ?? heightAt(px, pz));

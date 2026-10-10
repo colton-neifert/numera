@@ -314,7 +314,7 @@ export const live = {
   foes: [] as { x: number; z: number }[],
   foeTrack: {} as Record<string, { x: number; z: number }>,
   foeShots: [] as { x: number; y: number; z: number; vx: number; vz: number; age: number }[],
-  npcPos: {} as Record<string, { x: number; z: number }>,
+  npcPos: {} as Record<string, { x: number; z: number; yaw?: number; kid?: boolean }>,
   plot: { phase: "idle" as "idle" | "sneak" | "stomp" | "chase", stompT: 0 },
   fireLit: false,
   fireBoost: 0,
