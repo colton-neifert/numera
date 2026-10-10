@@ -449,9 +449,58 @@ function tone(hex: string, amt: number) {
   return `#${c.getHexString()}`;
 }
 
+let NOSE: THREE.BufferGeometry | null = null;
+/** Low-poly hero nose in head space, origin on the skull between the eyes, face looking down -Z. */
+function heroNoseGeo() {
+  if (NOSE) return NOSE;
+  const P: Record<string, [number, number, number]> = {
+    top: [0, 0.004, 0.006],
+    rL: [-0.011, -0.004, 0.006],
+    rR: [0.011, -0.004, 0.006],
+    ridge: [0, -0.03, -0.022],
+    tip: [0, -0.05, -0.036],
+    wL: [-0.024, -0.058, -0.008],
+    wR: [0.024, -0.058, -0.008],
+    tL: [-0.012, -0.056, -0.03],
+    tR: [0.012, -0.056, -0.03],
+    bot: [0, -0.066, -0.02],
+    bL: [-0.016, -0.064, 0.002],
+    bR: [0.016, -0.064, 0.002],
+  };
+  const T = [
+    ["top", "rL", "ridge"], ["top", "ridge", "rR"],
+    ["rL", "wL", "ridge"], ["rR", "ridge", "wR"],
+    ["ridge", "wL", "tL"], ["ridge", "tR", "wR"],
+    ["ridge", "tL", "tip"], ["ridge", "tip", "tR"],
+    ["tip", "tL", "bot"], ["tip", "bot", "tR"],
+    ["tL", "wL", "bot"], ["tR", "bot", "wR"],
+    ["wL", "bL", "bot"], ["wR", "bot", "bR"],
+  ];
+  const pos: number[] = [];
+  for (const t of T) for (const k of t) pos.push(...P[k]!);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  // Wind every face outward (away from a point inside the head).
+  const c = new THREE.Vector3(0, -0.03, 0.05);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
+  const arr = g.getAttribute("position").array as Float32Array;
+  for (let i = 0; i < arr.length; i += 9) {
+    a.set(arr[i]!, arr[i + 1]!, arr[i + 2]!);
+    b.set(arr[i + 3]!, arr[i + 4]!, arr[i + 5]!);
+    d.set(arr[i + 6]!, arr[i + 7]!, arr[i + 8]!);
+    const n = b.clone().sub(a).cross(d.clone().sub(a));
+    const f = a.clone().add(b).add(d).multiplyScalar(1 / 3).sub(c);
+    if (n.dot(f) < 0) for (let k = 0; k < 3; k++) { const t = arr[i + 3 + k]!; arr[i + 3 + k] = arr[i + 6 + k]!; arr[i + 6 + k] = t; }
+  }
+  g.computeVertexNormals();
+  NOSE = g;
+  return g;
+}
+
 /** Skull, small rounded ears and a button nose that grows out of the face rather than hovering on it. */
 export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: string }) {
   const tip = useMemo(() => onFace(0, 0.728), []);
+  const bridge = useMemo(() => onFace(0, 0.772), []);
   return (
     <group>
       <mesh geometry={headGeo()} castShadow receiveShadow>
@@ -470,16 +519,11 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
         </group>
       ))}
       {nose === "hero" ? (
-        <group position={[tip[0] + 0.006, tip[1] - 0.012, tip[2] - 0.018]} rotation={[-1.25, 0.12, 0.06]}>
-          <mesh castShadow>
-            <boxGeometry args={[0.038, 0.078, 0.03]} />
-            {lamb(tone(skin, -0.1), { kind: "skin", flat: true })}
-          </mesh>
-          <mesh position={[0.002, -0.03, 0.012]} rotation={[0.4, 0, 0]}>
-            <boxGeometry args={[0.03, 0.02, 0.016]} />
-            {lamb(tone(skin, -0.16), { kind: "skin", flat: true })}
-          </mesh>
-        </group>
+        // Faceted nose that grows out of the face: bridge from between the eyes, a ridge, a rounded tip and
+        // two small wings, so it reads as a shape in profile instead of a pasted-on plank.
+        <mesh geometry={heroNoseGeo()} position={[bridge[0], bridge[1], bridge[2]]} castShadow>
+          {lamb(tone(skin, -0.05), { kind: "skin", flat: true })}
+        </mesh>
       ) : (
       <mesh
         position={[tip[0], tip[1] - 0.008, tip[2] - 0.012]}

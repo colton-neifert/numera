@@ -4,7 +4,7 @@ export type BrowId = "none" | "neutral" | "mad" | "sad" | "worried" | "raised";
 export type NoseId = "pointy" | "round" | "line";
 export type LashId = "none" | "short" | "long" | "curly" | "thick" | "star";
 
-export type HairStyleId = "wavy" | "fluffy" | "spiky" | "short" | "messy" | "bowl" | "long" | "braid" | "pony";
+export type HairStyleId = "parted" | "wavy" | "fluffy" | "spiky" | "short" | "messy" | "bowl" | "long" | "braid" | "pony";
 
 export type HeroLookPick = {
   hair: string;
@@ -40,7 +40,7 @@ export const BOY_LOOK: HeroLookPick = {
   pants: "#2e5694",
   boots: "#5a3a22",
   cap: "",
-  hairStyle: "wavy",
+  hairStyle: "parted",
 };
 
 /** Official girl hero from the character sheet — dirty-blond braid, no hat, blue tunic, rust scarf. */
@@ -69,6 +69,7 @@ export function lookForGender(g: "boy" | "girl"): HeroLookPick {
 }
 
 export const HAIR_STYLES: { id: HairStyleId; name: string }[] = [
+  { id: "parted", name: "Side part" },
   { id: "wavy", name: "Wavy" },
   { id: "fluffy", name: "Fluffy" },
   { id: "spiky", name: "Spiky" },

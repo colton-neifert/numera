@@ -119,7 +119,16 @@ const _x = new THREE.Vector3();
 const _y = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 
-function placeLock(L: Lock, out: number[]) {
+function placeLock(L: Lock, out: number[], depth = 0) {
+  // Long scalp-to-scalp locks were one straight wedge, so they cut a chord across the curved skull and
+  // stood off it like spikes. Bend them: two segments that follow the scalp, the kick only at the end.
+  if (!L.tip && depth === 0 && L.a2 != null && L.e2 != null && Math.abs(L.a2 - L.a) + Math.abs(L.e2 - L.e) > 16) {
+    const am = (L.a + L.a2) * 0.5;
+    const em = (L.e + L.e2) * 0.5 + 2;
+    placeLock({ ...L, a2: am, e2: em, kick: 0, taper: 0.92 }, out, 1);
+    placeLock({ ...L, a: am, e: em, w: L.w * 0.92, kick: (L.kick ?? 0) * 0.55 }, out, 1);
+    return;
+  }
   scalpAt(L.a, L.e, _root);
   if (L.tip) _tip.set(L.tip[0], L.tip[1], L.tip[2]);
   else scalpAt(L.a2 ?? L.a, L.e2 ?? L.e, _tip);
@@ -267,6 +276,12 @@ function locksFor(style: HairStyle, under = false): Lock[] {
       const root = scalpAt(a, 34, new THREE.Vector3());
       L.push({ a, e: 34, tip: [root.x * 0.4 + 0.04, root.y - 0.42, root.z + 0.16], w: 0.11, t: 0.09, shade: k === 1 ? "lit" : "base", taper: 0.35 });
     }
+  }
+  // Side part: flatter, smoother clumps that lie along the skull (less kick, thinner, a little wider).
+  if (style === "parted") for (const q of L) {
+    q.kick = (q.kick ?? 0) * 0.45;
+    q.t *= 0.78;
+    q.w *= 1.08;
   }
   return L;
 }

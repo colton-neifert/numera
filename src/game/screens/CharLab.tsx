@@ -74,6 +74,8 @@ const CAMS: Record<string, { p: [number, number, number]; t: [number, number, nu
   top: { p: [0.3, 3.4, -1.1], t: [0, 1.4, 0], fov: 30 },
   headback: { p: [0.5, 1.75, 1.9], t: [0, 1.42, 0], fov: 30 },
   headside: { p: [-1.9, 1.6, -0.2], t: [0, 1.42, 0], fov: 30 },
+  face34: { p: [-1.35, 1.58, -1.35], t: [0, 1.42, 0], fov: 30 },
+  facefront: { p: [0, 1.48, -1.9], t: [0, 1.42, 0], fov: 30 },
   hand: { p: [-0.9, 1.1, -1.4], t: [0.3, 0.75, 0], fov: 30 },
   grip: { p: [1.0, 0.9, -0.8], t: [0.3, 0.6, -0.08], fov: 30 },
 };
