@@ -660,20 +660,24 @@ export function dungeonPrizeAt(world: WorldId) {
   return { x: 0, z: lastRoomZ(world) };
 }
 
-export function DungeonGem({ worldId }: { worldId: WorldId }) {
-  const gems = useGame((s) => s.gems);
-  const glow = useRef<THREE.MeshLambertMaterial>(null);
-  useFrame(({ clock }) => {
-    if (glow.current) glow.current.emissiveIntensity = 0.55 + Math.sin(clock.elapsedTime * 2.4) * 0.28;
-  });
-  const spot =
-    worldId === "cavern" && !gems.emerald
+/** Where a temple's jewel sits while it is still unclaimed (null once taken, or for temples with no jewel). */
+export function dungeonGemSpot(worldId: WorldId, gems: { emerald: boolean; ruby: boolean; sapphire: boolean }) {
+  return worldId === "cavern" && !gems.emerald
       ? { x: 0, z: lastRoomZ(worldId) - 14, color: "#e07a28", emissive: "#e89840" }
       : worldId === "marsh" && !gems.sapphire
         ? { x: 0, z: lastRoomZ(worldId), color: "#2a58c8", emissive: "#3a70e0" }
         : worldId === "crater" && !gems.ruby
           ? { x: 0, z: lastRoomZ(worldId), color: "#c42838", emissive: "#e04040" }
           : null;
+}
+
+export function DungeonGem({ worldId }: { worldId: WorldId }) {
+  const gems = useGame((s) => s.gems);
+  const glow = useRef<THREE.MeshLambertMaterial>(null);
+  useFrame(({ clock }) => {
+    if (glow.current) glow.current.emissiveIntensity = 0.55 + Math.sin(clock.elapsedTime * 2.4) * 0.28;
+  });
+  const spot = dungeonGemSpot(worldId, gems);
   if (!spot) return null;
   const y = heightAt(spot.x, spot.z);
   return (

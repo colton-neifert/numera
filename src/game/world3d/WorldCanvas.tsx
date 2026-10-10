@@ -119,7 +119,7 @@ import { VillageScenery } from "./villageArt";
 import { TownLife, PondLife } from "./townLife";
 import { QuietReturn } from "./quietReturn";
 import { lastRoomZ } from "./dungeonLayout";
-import { DungeonShell, DungeonGem, clampDungeon } from "./dungeon";
+import { DungeonShell, DungeonGem, clampDungeon, dungeonGemSpot } from "./dungeon";
 import {
   PUZZLES,
   makeRuntime,
@@ -1197,6 +1197,8 @@ function Player({
   const camDist = useRef(5.8);
   const camDesired = useRef(new THREE.Vector3());
   const gateCam = useRef(0);
+  /** Latch so the temple jewel's onGate fires once per visit. */
+  const gemTaken = useRef(false);
   const bazCam = useRef(0);
   /** Smoothed camera lift over terrain between the hero and the camera (rises fast, settles slowly). */
   const camLift = useRef(0);
@@ -2781,6 +2783,17 @@ function Player({
           const back = secret ?? CAVE_MOUTH;
           beginRoomWarp("meadow", back.x, back.z + 3.6, gate);
         }
+      }
+    }
+    // The temple jewel: walking onto its pedestal claims it through hooks.onGate (jewel + that temple's relic,
+    // once each). Nothing in the 3D game called onGate, so neither the jewels nor the suits/lantern could be won.
+    if (!isDungeon(worldId)) gemTaken.current = false;
+    if (!freeze && !live.roomWarp && isDungeon(worldId) && !gemTaken.current) {
+      const spot = dungeonGemSpot(worldId, useGame.getState().gems);
+      if (spot && Math.hypot(live.x - spot.x, live.z - spot.z) < 1.4) {
+        gemTaken.current = true;
+        sfx.chime();
+        hooks.onGate();
       }
     }
     if (!freeze && !live.roomWarp && (worldId === "grove" || worldId === "ridge")) {
