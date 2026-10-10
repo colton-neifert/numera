@@ -1293,6 +1293,13 @@ function LoftSign({ d }) {
 		]
 	});
 }
+// Chimney base height from the StoryRoof slope at the stack (z = -1.55), so the stack clears the roof on
+// deep houses too (the fixed 5.45 left the stack, and its smoke, inside the roof once d > ~11 m).
+function chimneyY(d) {
+	const half = d * .5 + .62;
+	const rise = Math.tan(.82) * half * .72;
+	return 3.12 + rise * (1 - 1.55 / half) - .5;
+}
 function Chimney({ seed = 0, y = 5.45 }) {
 	const puffs = useRef([]);
 	useFrame(({ clock }) => {
@@ -1990,7 +1997,7 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 			id === "eatery" ? _jsx(EaterySign, { d: D }) : null,
 			id === "inn" ? _jsx(InnSign, { d: D }) : null,
 			id === "loft" ? _jsx(LoftSign, { d: D }) : null,
-			chimney ? _jsx(Chimney, { seed: x }) : null
+			chimney ? _jsx(Chimney, { seed: x, y: chimneyY(D) }) : null
 		]
 	}), talking ? _jsx(N64Person, {
 		look: id === "home" ? {
