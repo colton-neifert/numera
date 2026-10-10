@@ -862,7 +862,8 @@ export function Humanoid({
       if (rShin.current) rShin.current.rotation.x = 0.35 + Math.max(0, -kick) * 0.7;
       if (torso.current) torso.current.rotation.set(live.under ? 0.15 : 0.05, e * 0.08, 0);
       root.current.rotation.x = live.under ? 0.95 : 0.42;
-      root.current.position.y = hopY.current;
+      // At the surface ride a little higher, with a gentle bob, so head and shoulders clear the water (only the hair showed).
+      root.current.position.y = hopY.current + (live.under ? 0 : 0.55 + Math.sin(phase.current * 0.7) * 0.03);
       return;
     }
 
