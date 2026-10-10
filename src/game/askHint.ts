@@ -75,7 +75,7 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "marsh", "blue", "sapphire", "wet", "crypt")) {
-    return "South of Oakstead, at the wild pond. A wet mouth in the bank.";
+    return "South of Oakstead, past the village pond. A wet mouth in the bank.";
   }
 
   if (has(q, "bomb", "bombs", "crag", "rock", "ruby", "cinder", "crater")) {

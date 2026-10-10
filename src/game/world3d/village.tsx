@@ -7,7 +7,7 @@ import * as THREE from "three";
 import type { WorldId } from "../types";
 import type { GemId } from "../content";
 import { useGame } from "../store";
-import { heightAt, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, WELL_AT, WELL_TWO } from "./field";
+import { heightAt, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, WELL_AT, WELL_TWO } from "./field";
 import { pushAabb } from "./house";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -52,8 +52,11 @@ export function inVillage(x: number, z: number) {
 
 export const TEMPLE_GATES: { world: WorldId; x: number; z: number; color: string; name: string; bomb?: boolean }[] = [
   { world: "cavern", x: 22.6, z: 9.4, color: "#e07a28", name: "a dark mouth" },
-  { world: "marsh", x: 252, z: -462, color: "#2a6ad8", name: "a wet mouth" },
-  { world: "crater", x: 640, z: -260, color: "#d42838", name: "a sealed crag", bomb: true },
+  // Marsh and crater used to sit at (252,-462) and (640,-260), outside the heartland ridge with no way through,
+  // so their jewels and suits could not be earned. Now: the marsh mouth on the wet bank south of the village
+  // pond, the crag in the east foothills just south of the Stone Road. Interiors and gating are unchanged.
+  { world: "marsh", x: -92, z: -160, color: "#2a6ad8", name: "a wet mouth" },
+  { world: "crater", x: 172, z: -104, color: "#d42838", name: "a sealed crag", bomb: true },
 ];
 
 /** Optional caves. Not jewels. People mention them. */
@@ -546,6 +549,56 @@ function SealedCrag({ x, z }: { x: number; z: number }) {
   );
 }
 
+/** Nearest point on a path (pathU > 0.4) within 40 m of a gate, or null. */
+function trailStart(x: number, z: number) {
+  for (let r = 4; r <= 40; r += 1) {
+    let best: { x: number; z: number } | null = null;
+    let bu = 0.4;
+    for (let a = 0; a < 48; a++) {
+      const px = x + Math.cos((a / 48) * Math.PI * 2) * r;
+      const pz = z + Math.sin((a / 48) * Math.PI * 2) * r;
+      const u = pathU(px, pz);
+      if (u > bu) {
+        bu = u;
+        best = { x: px, z: pz };
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/** Flat stepping stones from the nearest path to the gate's mouth, so the spot reads as a destination. */
+function GateTrail({ x, z }: { x: number; z: number }) {
+  const stones = useMemo(() => {
+    const a = trailStart(x, z);
+    if (!a) return [];
+    const ex = x;
+    const ez = z + 2.6;
+    const len = Math.hypot(ex - a.x, ez - a.z);
+    const n = Math.max(2, Math.round(len / 1.5));
+    const out: { x: number; z: number; y: number; r: number; s: number }[] = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const wob = Math.sin(i * 2.3) * 0.35;
+      const sx = a.x + (ex - a.x) * t + wob * ((ez - a.z) / (len || 1));
+      const sz = a.z + (ez - a.z) * t - wob * ((ex - a.x) / (len || 1));
+      out.push({ x: sx, z: sz, y: heightAt(sx, sz), r: i * 1.7, s: 0.42 + ((i * 7) % 3) * 0.06 });
+    }
+    return out;
+  }, [x, z]);
+  return (
+    <group name="gateTrail">
+      {stones.map((st, i) => (
+        <mesh key={i} position={[st.x, st.y + 0.02, st.z]} rotation={[0, st.r, 0]} scale={[st.s * 1.25, 0.09, st.s]} receiveShadow>
+          <cylinderGeometry args={[1, 1.08, 1, 6]} />
+          {lamb(i % 2 ? "#8a8070" : "#9a907e", { kind: "stone" })}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 /** Optional caves: a dark hole framed in a ring of rubble, not a black disc stuck to the field. */
 function SecretMouth({ x, z }: { x: number; z: number }) {
   const y = heightAt(x, z);
@@ -605,6 +658,7 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
         return (
           <Near key={g.world} x={g.x} z={g.z} r={160}>
             {g.bomb && !open ? <SealedCrag x={g.x} z={g.z} /> : <GateArch x={g.x} z={g.z} color={g.color} open={open} />}
+            <GateTrail x={g.x} z={g.z} />
           </Near>
         );
       })}
