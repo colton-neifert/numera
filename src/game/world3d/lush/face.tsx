@@ -160,6 +160,58 @@ function stroke(key: string, line: [number, number][], width: (u: number) => num
   });
 }
 
+/**
+ * Mouth crease as relief, not ink: across the line, five rows (skin edge, upper lip roll, dark valley, lower lip
+ * roll, skin edge). The rolls stand proud of the skull and the valley sits low, so the light shades a real
+ * groove. Vertex colours carry skin vs crease; normals come from the shape.
+ */
+function crease(key: string, line: [number, number][], width: (u: number) => number, depth: number, skin: string, dark: string) {
+  return cached(`c${key},${depth},${skin}`, () => {
+    const rows: [number, number, number][] = [
+      [1.0, 0, 0],
+      [0.55, 1, 0],
+      [0, 0.25, 1],
+      [-0.6, 1.15, 0],
+      [-1.1, 0, 0],
+    ];
+    const pos: number[] = [];
+    const col: number[] = [];
+    const tris: number[] = [];
+    const cs = new THREE.Color(skin);
+    const cl = new THREE.Color(skin).lerp(new THREE.Color("#c86a5a"), 0.28);
+    const cd = new THREE.Color(dark);
+    line.forEach((p, i) => {
+      const a = line[Math.max(0, i - 1)]!;
+      const b = line[Math.min(line.length - 1, i + 1)]!;
+      const tx = b[0] - a[0];
+      const ty = b[1] - a[1];
+      const tl = Math.hypot(tx, ty) || 1;
+      const u = i / (line.length - 1);
+      const w = width(u) * 1.6;
+      const taper = Math.sin(u * Math.PI) ** 0.6;
+      for (const [o, lift, dk] of rows) {
+        const h = onFace(p[0] - (ty / tl) * w * o, p[1] + (tx / tl) * w * o);
+        const l = MM * 0.6 + depth * lift * taper;
+        pos.push(h[0] + h[3] * l, h[1] + h[4] * l, h[2] + h[5] * l);
+        const c = dk ? cd : lift > 0 && Math.abs(o) < 1 ? cl : cs;
+        col.push(c.r, c.g, c.b);
+      }
+      if (i < line.length - 1) {
+        const k = i * 5;
+        for (let r = 0; r < 4; r++) tris.push(k + r, k + r + 5, k + r + 1, k + r + 1, k + r + 5, k + r + 6);
+      }
+    });
+    const flip: number[] = [];
+    for (let i = 0; i < tris.length; i += 3) flip.push(tris[i]!, tris[i + 2]!, tris[i + 1]!);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(tris.concat(flip));
+    g.computeVertexNormals();
+    return g;
+  });
+}
+
 /** Closed shape between an upper and a lower curve (open mouths). */
 function lens(key: string, upper: [number, number][], lower: [number, number][], lift: number) {
   return cached(`l${key},${lift}`, () => {
@@ -392,7 +444,7 @@ export function LushBrows({ kind, girl, color = "#3a2416" }: { kind: string; gir
 
 const MOUTH_Y = 0.648;
 
-export function LushMouth({ kind }: { kind: string }) {
+export function LushMouth({ kind, skin }: { kind: string; skin?: string }) {
   if (kind === "none") return null;
   const dark = "#5a1c1c";
   if (kind === "o") {
@@ -430,7 +482,16 @@ export function LushMouth({ kind }: { kind: string }) {
       return [u * 0.11, MOUTH_Y - 0.004 - Math.abs(Math.sin(u * Math.PI * 2)) * 0.016 + Math.abs(u) * 0.03] as [number, number];
     });
   else line = Array.from({ length: 13 }, (_, i) => [(i / 12 - 0.5) * 0.118, MOUTH_Y - 0.02 + ((i / 12 - 0.5) ** 2) * 0.13] as [number, number]);
-  return <Ink geo={stroke(`mouth${kind}`, line, (u) => 0.0075 + 0.0075 * Math.sin(u * Math.PI), MM * 4)} color={dark} layer={2} />;
+  const width = (u: number) => 0.0075 + 0.0075 * Math.sin(u * Math.PI);
+  if (skin) {
+    // Hero: the line is carved relief with lip rolls (lit geometry), sitting in the skull's mouth groove.
+    return (
+      <mesh geometry={crease(`mouth${kind}`, line, width, 0.0042, skin, dark)} renderOrder={2}>
+        <meshLambertMaterial vertexColors flatShading polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-4} />
+      </mesh>
+    );
+  }
+  return <Ink geo={stroke(`mouth${kind}`, line, width, MM * 4)} color={dark} layer={2} />;
 }
 
 export function LushBlush({ color, amount }: { color: string; amount: number }) {

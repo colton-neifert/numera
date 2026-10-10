@@ -819,7 +819,7 @@ export function HeroHead({
       </group>
       {asleep ? <LushLids wide={wide} /> : null}
       <LushBrows kind={mood.brows} girl={girl} color={shade(look.hair ?? "#3a2416", -0.35)} />
-      <LushMouth kind={mood.mouth} />
+      <LushMouth kind={mood.mouth} skin={heroFace ? look.skin : undefined} />
     </group>
   );
 }
