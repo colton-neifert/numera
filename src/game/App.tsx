@@ -47,10 +47,13 @@ export function GameApp() {
           grade: s.grade,
           mathRung: s.mathRung,
           doorKind: s.doorQuiz?.kind ?? null,
+          relics: { water: s.hasWaterSuit, heat: s.hasHeatSuit, lantern: s.hasLantern, wear: s.wearSuit },
+          gems: s.gems,
         };
       },
       set: (p) => useGame.setState(p as never),
       setVol: (k: "music" | "sfx" | "talk" | "amb", v: number) => useGame.getState().setVol(k, v),
+      grantRelic: (w: string) => useGame.getState().grantRelic(w),
       enter: (w) => useGame.getState().enterWorld(w as never),
       live: () => live,
       boot: () => {

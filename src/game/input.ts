@@ -482,6 +482,7 @@ declare global {
       set: (p: Record<string, unknown>) => void;
       setVol?: (k: "music" | "sfx" | "talk" | "amb", v: number) => void;
       enter: (w: string) => void;
+      grantRelic?: (w: string) => string | null;
       live: () => typeof live;
       boot?: () => void;
       quiz?: (ok: boolean) => void;
