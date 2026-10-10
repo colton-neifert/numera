@@ -7,7 +7,7 @@ import * as THREE from "three";
 import type { WorldId } from "../types";
 import type { GemId } from "../content";
 import { useGame } from "../store";
-import { heightAt, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, WELL_AT, WELL_TWO } from "./field";
+import { heightAt, padRetainWalls, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, WELL_AT, WELL_TWO } from "./field";
 import { pushAabb } from "./house";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -190,6 +190,7 @@ export function collideVillage(nx: number, nz: number, _sprint = false): { x: nu
   for (const s of allFenceRuns()) {
     apply(collideFenceSeg(x, z, s.ax, s.az, s.bx, s.bz, 0.42, s.gate));
   }
+  for (const w of padRetainWalls()) apply(pushAabb(x, z, w.x, w.z, w.alongX ? 1.05 : 0.45, w.alongX ? 0.45 : 1.05, 0.32));
   apply(pushAabb(x, z, WOOD_ARCH.x - 1.35, WOOD_ARCH.z, 0.28, 0.28, 0.32));
   apply(pushAabb(x, z, WOOD_ARCH.x + 1.35, WOOD_ARCH.z, 0.28, 0.28, 0.32));
   return hit ? { x, z } : null;
@@ -549,6 +550,24 @@ function SealedCrag({ x, z }: { x: number; z: number }) {
   );
 }
 
+/** Dry-stone retaining walls where a house pad is cut into a hillside (Pell's table backs onto the slope). */
+function RetainingWalls() {
+  const walls = useMemo(() => padRetainWalls(), []);
+  return (
+    <group name="retainingWalls">
+      {walls.map((w, i) => {
+        const h = w.y1 - w.y0 + 0.35;
+        return (
+          <mesh key={i} position={[w.x, w.y0 + h / 2 - 0.15, w.z]} rotation={[0, (i % 3) * 0.02 - 0.02, 0]} castShadow receiveShadow>
+            <boxGeometry args={[w.alongX ? 2.12 : 0.9, h, w.alongX ? 0.9 : 2.12]} />
+            {lamb(i % 2 ? "#7c7264" : "#8a8070", { kind: "stone" })}
+          </mesh>
+        );
+      })}
+    </group>
+  );
+}
+
 /** Nearest point on a path (pathU > 0.4) within 40 m of a gate, or null. */
 function trailStart(x: number, z: number) {
   for (let r = 4; r <= 40; r += 1) {
@@ -653,6 +672,7 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
   if (worldId !== "meadow") return null;
   return (
     <group>
+      <RetainingWalls />
       {TEMPLE_GATES.filter((g) => g.world !== "cavern").map((g) => {
         const open = worldGateOpen(g.world, cleared, gems);
         return (

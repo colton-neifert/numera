@@ -689,6 +689,39 @@ function lipLift(x: number, z: number) {
  * 0.2 m off the floor and Lila's inn had a 1.9 m drop at its door. Settle each house pad on its centre height.
  */
 const padCentreY: number[] = [];
+let padClusterDone = false;
+/** Pads that touch share one height (the mean of their centres), so neighbouring houses never meet at a seam. */
+function padHeight(i: number) {
+  if (!padClusterDone) {
+    padClusterDone = true;
+    const pads = housePads();
+    const n = PAD_SPECS.length;
+    const ids: number[] = [];
+    for (let k = 0; k < n + 4; k++) if (k !== n && pads[k]) ids.push(k);
+    const root = new Map<number, number>(ids.map((k) => [k, k]));
+    const find = (k: number): number => (root.get(k) === k ? k : find(root.get(k)!));
+    for (const a of ids)
+      for (const b of ids) {
+        if (a >= b) continue;
+        const A = pads[a]!;
+        const B = pads[b]!;
+        if (Math.abs(A.x - B.x) < A.hx + B.hx + 3 && Math.abs(A.z - B.z) < A.hz + B.hz + 3) root.set(find(a), find(b));
+      }
+    const sum = new Map<number, [number, number]>();
+    for (const k of ids) {
+      const r = find(k);
+      const v = sum.get(r) ?? [0, 0];
+      v[0] += fieldHeightRaw(pads[k]!.x, pads[k]!.z);
+      v[1] += 1;
+      sum.set(r, v);
+    }
+    for (const k of ids) {
+      const v = sum.get(find(k))!;
+      padCentreY[k] = v[0] / v[1];
+    }
+  }
+  return padCentreY[i] ?? 0;
+}
 function settleHousePads(x: number, z: number, y: number) {
   const pads = housePads();
   // House pads from PAD_SPECS plus the smith, farm and manor pads (indices +1..+3 of the extras).
@@ -704,12 +737,12 @@ function settleHousePads(x: number, z: number, y: number) {
     const dz = Math.abs(z - p.z) - p.hz;
     if (dx > 3 || dz > 3) continue;
     const d = Math.hypot(Math.max(0, dx), Math.max(0, dz));
-    // Inside several pads: the one we are deepest inside (relative to its size) wins (Ash's hall vs the stall).
-    const key = d > 0 ? 1000 + d : Math.max(Math.abs(x - p.x) / p.hx, Math.abs(z - p.z) / p.hz);
+    // Inside several pads: the one we are deepest inside (metres from its nearest edge) wins (Ash's hall vs the stall).
+    const key = d > 0 ? 1000 + d : Math.max(dx, dz);
     if (key < bestD) {
       bestD = key;
       best = i;
-      bestC = padCentreY[i] ?? (padCentreY[i] = fieldHeightRaw(p.x, p.z));
+      bestC = padHeight(i);
     }
   }
   if (best < 0) return y;
@@ -717,6 +750,37 @@ function settleHousePads(x: number, z: number, y: number) {
   const u = 1 - (bestD - 1000) / 3;
   const s = u * u * (3 - 2 * u);
   return y * (1 - s) + bestC * s;
+}
+
+/**
+ * Where a settled pad cuts into a hillside (raw ground > 3 m above the pad just outside its edge): retaining
+ * wall segments along that edge, 2 m apart. Computed once; drawn in Village and solid in collideVillage.
+ */
+let retainCache: { x: number; z: number; y0: number; y1: number; alongX: boolean }[] | null = null;
+export function padRetainWalls() {
+  if (retainCache) return retainCache;
+  const out: { x: number; z: number; y0: number; y1: number; alongX: boolean }[] = [];
+  const pads = housePads();
+  const n = PAD_SPECS.length;
+  for (let i = 0; i < n + 4; i++) {
+    if (i === n) continue;
+    const p = pads[i];
+    if (!p) continue;
+    const y0 = padHeight(i);
+    for (const side of [0, 1, 2, 3]) {
+      const alongX = side < 2;
+      const half = alongX ? p.hx : p.hz;
+      for (let t = -half + 1; t <= half - 1 + 1e-6; t += 2) {
+        const x = alongX ? p.x + t : p.x + (side === 2 ? -1 : 1) * (p.hx - 0.45);
+        const z = alongX ? p.z + (side === 0 ? -1 : 1) * (p.hz - 0.45) : p.z + t;
+        if (fieldHeight(x, z) !== y0) continue; // another pad owns this spot
+        const raw = fieldHeightRaw(alongX ? x : p.x + (side === 2 ? -1 : 1) * (p.hx + 3.2), alongX ? p.z + (side === 0 ? -1 : 1) * (p.hz + 3.2) : z);
+        if (raw - y0 > 3) out.push({ x, z, y0, y1: Math.min(raw, y0 + 7), alongX });
+      }
+    }
+  }
+  retainCache = out;
+  return out;
 }
 
 export function fieldHeight(x: number, z: number): number {
@@ -947,7 +1011,7 @@ const PAD_SPECS: { ox: number; oz: number; w: number; d: number }[] = [
   { ox: 34, oz: -98, w: 14.6, d: 13.4 },
   { ox: 2, oz: -116, w: 16.8, d: 15.4 },
   { ox: -34, oz: -126, w: 22.8, d: 20.2 },
-  { ox: 32, oz: -112, w: 22.4, d: 20.0 },
+  { ox: 32, oz: -112, w: 32.4, d: 28.4 }, // Pell’s table grew to 32 x 28: the pad follows, its uphill corner is a cut with a retaining wall
   { ox: 46, oz: -94, w: 16.8, d: 15.6 },
 ];
 
