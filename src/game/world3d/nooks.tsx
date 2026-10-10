@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import { sampleH } from "./lush/grid";
 import { live } from "./live";
@@ -93,6 +94,11 @@ const NOOKS: Nook[] = [
   { id: "bush-button", x: 16, z: -108, how: "talk", shape: "bush", hint: "The bush is rounder than the others.", line: "A button. It pays you nine coins and then sticks.", pay: "coins", n: 9 },
   { id: "spoon", x: -16, z: -86, how: "talk", shape: "dirt", hint: "A patch of dirt by the path.", line: "Two coins and a spoon that is not yours.", pay: "coins", n: 2 },
 ];
+
+/** Unfound nooks the treasure glint may point at (chests and dug dirt, visible ones only). */
+export function glintNooks(): { id: string; x: number; z: number }[] {
+  return NOOKS.filter((n) => (n.shape === "chest" || n.shape === "dirt") && n.how !== "night" && !(n.showAfter && !got(Q(n.showAfter))) && !got(Q(n.id))).map((n) => ({ id: n.id, x: n.x, z: n.z }));
+}
 
 function got(id: string) {
   return (useGame.getState().quests?.[id] ?? 0) > 0;
@@ -358,6 +364,7 @@ export function Nooks() {
         continue;
       }
       useGame.getState().setQuest(id, 1);
+      secretFound(id);
       pay(n);
       bump((v) => v + 1);
       break;
