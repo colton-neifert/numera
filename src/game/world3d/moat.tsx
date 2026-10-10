@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { forwardRef, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { JAIL_Z, KEEP_Z, MOAT_IN, MOAT_OUT, fieldHeight, moatGate, moatRing, onDrawbridge } from "./field";
@@ -177,6 +177,20 @@ function BridgeSpan({ len }: { len: number }) {
           </mesh>
         )),
       )}
+      {/* Plank seams across the deck: 0.55 m boards, so the span reads as dozens of heavy timbers at hero scale. */}
+      {Array.from({ length: Math.floor(len / 0.55) }, (_, i) => (
+        <mesh key={`seam${i}`} position={[0, 0.195, -(i + 0.5) * 0.55]}>
+          <boxGeometry args={[BRIDGE_W * 0.84, 0.012, 0.035]} />
+          {lamb("#4e3824", { kind: "wood" })}
+        </mesh>
+      ))}
+      {/* Deep cross-beams under the deck, seen over the water from the bank. */}
+      {(len > 8 ? [0.08, 0.3, 0.52, 0.74, 0.94] : [0.2, 0.8]).map((t) => (
+        <mesh key={`under${t}`} position={[0, -0.42, -len * t]} castShadow>
+          <boxGeometry args={[BRIDGE_W + 0.3, 0.5, 0.42]} />
+          {lamb("#4a3424", { kind: "wood" })}
+        </mesh>
+      ))}
       {/* Seam batten at the outer end so the leaf/deck joint reads as a joint. */}
       <mesh position={[0, 0.24, -len + 0.1]}>
         <boxGeometry args={[BRIDGE_W - 0.1, 0.12, 0.2]} />
@@ -186,11 +200,26 @@ function BridgeSpan({ len }: { len: number }) {
   );
 }
 
+const LINKS = 16;
+/** A real chain: alternating links along local +Y over unit length (scaled to the span each frame). */
+const ChainLinks = forwardRef<THREE.Group>(function ChainLinks(_, ref) {
+  return (
+    <group ref={ref}>
+      {Array.from({ length: LINKS }, (_, i) => (
+        <mesh key={i} position={[0, -0.5 + (i + 0.5) / LINKS, 0]} rotation={[0, i % 2 ? Math.PI / 2 : 0, 0]} scale={[1, 1 / LINKS / 0.2, 1]}>
+          <torusGeometry args={[0.07, 0.03, 4, 8]} />
+          {lamb("#3a3e44", { kind: "metal" })}
+        </mesh>
+      ))}
+    </group>
+  );
+});
+
 function Drawbridge() {
   const plank = useRef<THREE.Group>(null);
   const deck = useRef<THREE.Group>(null);
-  const chainL = useRef<THREE.Mesh>(null);
-  const chainR = useRef<THREE.Mesh>(null);
+  const chainL = useRef<THREE.Group>(null);
+  const chainR = useRef<THREE.Group>(null);
   const doorL = useRef<THREE.Group>(null);
   const doorR = useRef<THREE.Group>(null);
   const prev = useRef(moatGate.down);
@@ -392,14 +421,21 @@ function Drawbridge() {
           {lamb("#c9a24a")}
         </mesh>
       </group>
-      <mesh ref={chainL}>
-        <cylinderGeometry args={[0.08, 0.08, 1, 4]} />
-        {lamb("#3a342c")}
-      </mesh>
-      <mesh ref={chainR}>
-        <cylinderGeometry args={[0.08, 0.08, 1, 4]} />
-        {lamb("#3a342c")}
-      </mesh>
+      <ChainLinks ref={chainL} />
+      <ChainLinks ref={chainR} />
+      {/* Anchor plates where each chain meets its hinge post. */}
+      {[-1, 1].map((sd) => (
+        <group key={`anchor${sd}`} position={[sd * (BRIDGE_W * 0.46), y + POST_H - 0.15, HINGE_Z + 0.2]}>
+          <mesh position={[sd * 0.1, 0, 0]}>
+            <boxGeometry args={[0.16, 0.5, 0.5]} />
+            {lamb("#3a3e44", { kind: "metal" })}
+          </mesh>
+          <mesh rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.16, 0.05, 5, 10]} />
+            {lamb("#2c2e32", { kind: "metal" })}
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }

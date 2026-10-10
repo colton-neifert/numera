@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, fieldHeight, pondU, POND, WILD_POND, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z } from "./field";
@@ -177,12 +177,38 @@ function Tower({
   );
 }
 
-function Merlon({ x, z, y }: { x: number; z: number; y: number }) {
+/**
+ * A continuous crenellated parapet round a rectangle (merlon every 2 x 0.52 m with a crenel between), one
+ * InstancedMesh per run. Corners are left to the towers.
+ */
+function Battlements({ x, z, w, d, y, corner = 1.7 }: { x: number; z: number; w: number; d: number; y: number; corner?: number }) {
+  const spots = useMemo(() => {
+    const out: [number, number][] = [];
+    const step = 1.04;
+    const ix = w / 2 - 0.26;
+    const iz = d / 2 - 0.26;
+    for (let t = -ix + corner; t <= ix - corner + 1e-6; t += step) out.push([x + t, z - iz], [x + t, z + iz]);
+    for (let t = -iz + corner; t <= iz - corner + 1e-6; t += step) out.push([x - ix, z + t], [x + ix, z + t]);
+    return out;
+  }, [x, z, w, d, corner]);
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    const o = new THREE.Object3D();
+    spots.forEach(([px, pz], i) => {
+      o.position.set(px, y, pz);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+    m.computeBoundingSphere();
+  }, [spots, y]);
   return (
-    <mesh position={[x, y, z]} castShadow>
+    <instancedMesh ref={ref} args={[undefined, undefined, spots.length]} castShadow>
       <boxGeometry args={[0.52, 0.78, 0.52]} />
       {lamb("#b8a888")}
-    </mesh>
+    </instancedMesh>
   );
 }
 
@@ -250,15 +276,8 @@ export function MeadowKeep() {
           {lamb("#a84428")}
         </mesh>
       ))}
-      {[-5.4, -1.8, 1.8, 5.4].flatMap((x) =>
-        [-4.4, 1.6].map((z) => <Merlon key={`k${x}${z}`} x={x} z={z} y={14.35} />),
-      )}
-      {[-11.4, -5.7, 0, 5.7, 11.4].flatMap((x) =>
-        [-7.8, 7.8].map((z) => <Merlon key={`${x}:${z}`} x={x} z={z} y={6.92} />),
-      )}
-      {[-4.2, 0, 4.2].flatMap((z) =>
-        [-12.1, 12.1].map((x) => <Merlon key={`s${x}:${z}`} x={x} z={z} y={6.92} />),
-      )}
+      <Battlements x={0} z={-1.4} w={12.4} d={10.0} y={14.35} corner={0.5} />
+      <Battlements x={0} z={0} w={25.4} d={17.4} y={6.92} />
       <mesh position={[0, 3.15, 8.42]} castShadow>
         <boxGeometry args={[4.2, 5.2, 0.5]} />
         {lamb("#5a4030")}
@@ -520,9 +539,7 @@ export function MeadowJail() {
           <boxGeometry args={[5.05, 0.28, 12.0]} />
           {lamb("#c4b49a")}
         </mesh>
-        {[-4.6, 0, 4.6].map((z) => (
-          <Merlon key={`${side}${z}`} x={x} z={z} y={4.9} />
-        ))}
+        <Battlements x={x} z={0} w={5.05} d={12.0} y={4.9} corner={1.5} />
         <Win x={x + side * 0.2} y={2.5} z={side > 0 ? 5.85 : -5.85} w={0.55} h={0.7} />
       </group>
     );
