@@ -2106,17 +2106,16 @@ function Player({
         // (1.05 m ahead) and rump (0.95 m behind) would sink into a house, fence or wall.
         const hx = -Math.sin(live.yaw);
         const hz = -Math.cos(live.yaw);
+        // Swept, not sampled at the end: a thin fence (0.42 m reach) let the nose start the frame clear on the
+        // far side once the rider stopped 0.42 m short, so the horse's head stuck 0.6 m through every fence.
         for (const off of [1.05, -0.95]) {
-          const px = hit.x + hx * off;
-          const pz = hit.z + hz * off;
-          const c = collideWorld(px, pz, worldId, rt, skip);
-          if ("blocked" in c) {
-            hit.x = live.x;
-            hit.z = live.z;
-            break;
-          }
-          hit.x += c.x - px;
-          hit.z += c.z - pz;
+          const ax = live.x + hx * off;
+          const az = live.z + hz * off;
+          const bx = hit.x + hx * off;
+          const bz = hit.z + hz * off;
+          const c = stepSolids(ax, az, bx, bz, worldId, rt, skip);
+          hit.x += c.x - bx;
+          hit.z += c.z - bz;
         }
       }
       const step = Math.hypot(hit.x - live.x, hit.z - live.z);
