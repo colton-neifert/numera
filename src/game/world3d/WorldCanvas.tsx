@@ -2064,8 +2064,17 @@ function Player({
         const rx = Math.cos(live.yaw);
         const rz = -Math.sin(live.yaw);
         const lat = steer * 8 * 0.78;
-        nx = live.x + fx * live.speed * dt + rx * lat * dt;
-        nz = live.z + fz * live.speed * dt + rz * lat * dt;
+        // Forward and strafe used to add up (16.5 + 6.2 m/s diagonally); cap the sum at the larger of the two.
+        let vxL = fx * live.speed + rx * lat;
+        let vzL = fz * live.speed + rz * lat;
+        const capL = Math.max(Math.abs(live.speed), Math.abs(lat));
+        const magL = Math.hypot(vxL, vzL);
+        if (magL > capL && magL > 1e-6) {
+          vxL *= capL / magL;
+          vzL *= capL / magL;
+        }
+        nx = live.x + vxL * dt;
+        nz = live.z + vzL * dt;
       } else if (wish > 0.08) {
         const view = live.yaw + orbit.current;
         const inv = Math.hypot(wishX, wishZ) || 1;
