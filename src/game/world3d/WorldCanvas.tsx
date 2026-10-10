@@ -2715,7 +2715,11 @@ function Player({
         const mouth = TEMPLE_GATES.find((g) => g.world === id) ?? SECRET_MOUTHS.find((g) => g.world === id);
         beginRoomWarp(id, 0, 16.2, mouth ?? { x: live.x, z: live.z });
       } else if (live.nearDungeonExit) {
-        beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, fieldActors(worldId).gate);
+        // Marsh and crater come out in front of their own gate (dry ground on the stone trail, 4.5 m out from the
+        // mouth; the meadow spawn yaw faces +z, away from the arch). Every other temple keeps the cavern mouth.
+        const own = worldId === "marsh" || worldId === "crater" ? TEMPLE_GATES.find((t) => t.world === worldId) : null;
+        if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, fieldActors(worldId).gate);
+        else beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, fieldActors(worldId).gate);
       } else if (live.nearHorse && g.hasHorse && !live.mounted && live.mountT <= 0 && Math.abs(live.speed) < 7 && live.horseFlee < 0.08) {
         live.mountT = 0.01;
         live.speed = 0;
@@ -2770,8 +2774,13 @@ function Player({
       const gate = fieldActors(worldId).gate;
       if (Math.hypot(live.x - gate.x, live.z - gate.z) < 1.18) {
         const secret = SECRET_MOUTHS.find((m) => m.world === worldId);
-        const back = secret ?? CAVE_MOUTH;
-        beginRoomWarp("meadow", back.x, back.z + 3.6, gate);
+        const own = worldId === "marsh" || worldId === "crater" ? TEMPLE_GATES.find((t) => t.world === worldId) : null;
+        // Marsh/crater: out in front of their own gate (see the talk-key exit above). Others unchanged.
+        if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, gate);
+        else {
+          const back = secret ?? CAVE_MOUTH;
+          beginRoomWarp("meadow", back.x, back.z + 3.6, gate);
+        }
       }
     }
     if (!freeze && !live.roomWarp && (worldId === "grove" || worldId === "ridge")) {
