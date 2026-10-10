@@ -37,7 +37,7 @@ export function migrateRelics(p: Record<string, unknown> | null | undefined): Re
 }
 
 /** Breath (seconds of air) for deep swimming. Gentle: refills fast, empty only costs a little health. */
-export const BREATH = { max: 12, refill: 4, hurtEvery: 2.5, hurt: 1 };
+export const BREATH = { max: 20, refill: 4, hurtEvery: 2.5, hurt: 1 };
 
 export function stepBreath(air: number, dt: number, under: boolean, suit: boolean) {
   if (suit || !under) return { air: Math.min(BREATH.max, air + dt * BREATH.refill), hurt: false };
@@ -47,3 +47,28 @@ export function stepBreath(air: number, dt: number, under: boolean, suit: boolea
 
 /** Heat: a sting every `every` s while in a heat zone without the suit, never more than one per interval. */
 export const HEAT = { every: 2.2, hurt: 1 };
+
+/** Lava pools of the fire temples, matching dungeon.tsx RoomDress (per room: big pool + small pool). */
+export function lavaPools(rooms: number, roomZ: (i: number) => number) {
+  const out: { x: number; z: number; r: number }[] = [];
+  for (let i = 0; i < rooms; i++) {
+    const side = i % 2 ? 1 : -1;
+    const px = side * 22;
+    const z = roomZ(i);
+    out.push({ x: px * 0.45, z, r: 1.55 }, { x: -px * 0.4, z: z + 5, r: 0.85 });
+  }
+  return out;
+}
+
+/** Heat reaches this far past a pool's rim. */
+export const HEAT_REACH = 1.8;
+
+export function inHeat(x: number, z: number, pools: { x: number; z: number; r: number }[]) {
+  for (const p of pools) if (Math.hypot(x - p.x, z - p.z) < p.r + HEAT_REACH) return true;
+  return false;
+}
+
+/** Gentle hazard damage: never takes the last heart. */
+export function gentleHurt(hp: number, n: number) {
+  return hp <= 1 ? hp : Math.max(1, hp - n);
+}

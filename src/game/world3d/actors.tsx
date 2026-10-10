@@ -2140,22 +2140,31 @@ function HeroHats() {
   );
 }
 
+export const SUIT_LOOK = {
+  water: { tunic: "#2a8a86", sash: "#a8e4d4", pants: "#1c4e5a", boots: "#2a3e48" },
+  heat: { tunic: "#b0302a", sash: "#f09a48", pants: "#4a1812", boots: "#2a1a14" },
+};
+
 export function N64Hero({ act }: { act?: FighterAct } = {}) {
   const pick = useGame((s) => s.heroLook);
   const gender = useGame((s) => s.heroGender) === "girl" ? "girl" : "boy";
   // Every field falls back to the official look for the chosen gender (dirty-blond boy, honey-blond girl),
   // the same values the creator starts from, so world and creator always agree; a picked colour wins.
   const base = gender === "girl" ? GIRL_LOOK : BOY_LOOK;
+  const wear = useGame((s) => s.wearSuit);
+  // Temple suits recolour the whole outfit so they read at a glance: Water Suit blue-green with a pale
+  // sea-foam sash, Heat Suit brick red with an ember-orange sash. The hero's own colours come back when taken off.
+  const suit = wear === "water" ? SUIT_LOOK.water : wear === "heat" ? SUIT_LOOK.heat : null;
   return (
     <Humanoid
       look={{
-        tunic: pick?.tunic ?? base.tunic,
-        sash: gender === "girl" ? "#c45c38" : "#c9a227",
+        tunic: suit?.tunic ?? pick?.tunic ?? base.tunic,
+        sash: suit?.sash ?? (gender === "girl" ? "#c45c38" : "#c9a227"),
         cap: undefined,
         hair: pick?.hair || base.hair,
         skin: pick?.skin ?? base.skin,
-        boots: pick?.boots ?? base.boots,
-        pants: pick?.pants ?? base.pants,
+        boots: suit?.boots ?? pick?.boots ?? base.boots,
+        pants: suit?.pants ?? pick?.pants ?? base.pants,
         longHair: false,
         heroGirl: gender === "girl",
         eyes: pick?.eyes ?? base.eyes,
