@@ -2216,6 +2216,7 @@ export function N64Person({
   const root = useRef<THREE.Group>(null);
   const pos = useRef(id && live.npcPos[id] ? { ...live.npcPos[id]! } : { x, z });
   const yaw = useRef(facing);
+  const shownYaw = useRef(facing);
   const gait = useRef(false);
   const scare = useRef(false);
   const wave = useRef(false);
@@ -2552,7 +2553,16 @@ export function N64Person({
       : id === "gale" && live.balloonRide ? live.y : (floorY ?? heightAt(px, pz));
     const climbY = id === "mira" && chore === "pick" ? 1.85 : 0;
     root.current.position.set(px, gy + (sitPose.current && live.carryKid !== id ? 0.28 : 0) + climbY, pz);
-    root.current.rotation.y = yaw.current;
+    // Turn toward the wanted heading at a capped rate (short way round): no snapping to face you when a
+    // talk starts, or back to the errand when it ends. A carried kid rides your yaw 1:1.
+    if (id && live.carryKid === id) shownYaw.current = yaw.current;
+    else {
+      let dy = yaw.current - shownYaw.current;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      const maxStep = (kid ? 7.5 : 5.5) * dt;
+      shownYaw.current += Math.max(-maxStep, Math.min(maxStep, dy * Math.min(1, dt * 9)));
+    }
+    root.current.rotation.y = shownYaw.current;
   });
   return (
     <group ref={root}>
