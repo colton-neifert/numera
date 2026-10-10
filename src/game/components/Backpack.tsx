@@ -471,9 +471,11 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     <div className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-black/55 p-3 sm:p-6">
       <style>{`@keyframes packGlow { 0%,100% { opacity: .45 } 50% { opacity: 1 } }`}</style>
       <div
-        className="flex max-h-full w-full max-w-3xl flex-col overflow-y-auto rounded-2xl border-4 px-4 py-4 sm:px-6 sm:py-5"
+        className="pack-panel flex max-h-full w-full max-w-3xl flex-col overflow-y-auto rounded-2xl border-4 px-4 py-4 sm:px-6 sm:py-5"
         style={{
-          background: "linear-gradient(180deg, #3a2a1c 0%, #24180f 55%, #1a120c 100%)",
+          // Same plank boards as the shop WareBoard (courses every 32 px over warm wood).
+          background:
+            "repeating-linear-gradient(180deg, rgb(0 0 0 / 0) 0 30px, rgb(0 0 0 / 0.28) 30px 32px, rgb(255 230 180 / 0.05) 32px 33px), linear-gradient(100deg, #4a321e, #5e3f24 40%, #4e3420 70%, #5a3c22)",
           borderColor: "#c9a227",
           boxShadow: "0 18px 50px rgba(0,0,0,0.55), inset 0 0 0 2px #6a4a22",
         }}
@@ -541,16 +543,16 @@ export function Backpack({ onClose }: { onClose: () => void }) {
                 <button
                   key={`hit-${item.id}-${k}`}
                   type="button"
-                  className={`rounded-xl ${Math.abs(k) > 1 ? "hidden sm:block" : ""}`}
+                  className={`relative rounded-xl ${k === 0 ? "pack-on" : ""} ${Math.abs(k) > 1 ? "hidden sm:block" : ""}`}
                   style={{
                     width: k === 0 ? "7.4rem" : "5.6rem",
                     height: k === 0 ? "7.4rem" : "5.6rem",
-                    border: k === 0 ? "3px solid #e8d48a" : "2px solid #6a5030",
-                    boxShadow: k === 0 ? "0 0 20px rgba(201,162,39,0.55)" : "none",
+                    border: k === 0 ? "3px solid #ffd54a" : "2px solid #6a5030",
+                    // Gold ring like the shop's selected ware (steady, never fades the item itself).
+                    boxShadow: k === 0 ? "0 0 0 3px rgb(138 106 24 / 0.9), 0 0 16px 2px rgb(255 213 74 / 0.55)" : "none",
                     transform: k === 0 ? "translateY(-6px)" : "none",
-                    animation: k === 0 ? "packGlow 2.4s ease-in-out infinite" : undefined,
                     transition: "width 200ms ease, height 200ms ease, transform 200ms ease",
-                    overflow: "hidden",
+                    overflow: k === 0 ? "visible" : "hidden",
                     background: "#24180f",
                   }}
                   aria-label={item.name}

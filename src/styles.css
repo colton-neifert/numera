@@ -896,3 +896,17 @@ button:focus-visible {
 .act-pop { animation: act-pop 0.22s ease-out both; }
 @keyframes act-pop { 0% { transform: scale(0.8); opacity: 0.4; } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .act-pop { animation: none; } }
+
+/* Backpack: quick open, steady gold ring + soft outward pulse on the selected item (same as the shop's ware ring). */
+.pack-panel { animation: pack-open 0.16s ease-out both; }
+@keyframes pack-open { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+.pack-on::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 1rem;
+  border: 2px solid rgb(255 228 140 / 0.55);
+  animation: ware-pulse 1.4s var(--ease-out) infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .pack-panel, .pack-on::after { animation: none; } }
