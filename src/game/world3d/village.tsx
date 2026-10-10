@@ -53,9 +53,9 @@ export function inVillage(x: number, z: number) {
 export const TEMPLE_GATES: { world: WorldId; x: number; z: number; color: string; name: string; bomb?: boolean }[] = [
   { world: "cavern", x: 22.6, z: 9.4, color: "#e07a28", name: "a dark mouth" },
   // Marsh and crater used to sit at (252,-462) and (640,-260), outside the heartland ridge with no way through,
-  // so their jewels and suits could not be earned. Now: the marsh mouth on the wet bank south of the village
+  // so their jewels and suits could not be earned. Now: the marsh mouth on the wet bank south-east of the village
   // pond, the crag in the east foothills just south of the Stone Road. Interiors and gating are unchanged.
-  { world: "marsh", x: -92, z: -160, color: "#2a6ad8", name: "a wet mouth" },
+  { world: "marsh", x: -84, z: -176, color: "#2a6ad8", name: "a wet mouth" },
   { world: "crater", x: 172, z: -104, color: "#d42838", name: "a sealed crag", bomb: true },
 ];
 
