@@ -364,6 +364,8 @@ export const live = {
   skels: [] as { id: string; x: number; z: number }[],
   cracks: [] as { x: number; z: number; t: number; spin: number }[],
   puffs: [] as { x: number; y: number; z: number; t: number; s: number; wet?: boolean }[],
+  /** QA: times the hero has gone from wading to swimming (entry splash count). */
+  swimEnterN: 0,
   ripples: [] as { x: number; y: number; z: number; t: number }[],
   area: "field" as "field" | "village",
   paused: false,

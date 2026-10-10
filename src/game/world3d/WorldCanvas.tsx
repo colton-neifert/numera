@@ -1216,6 +1216,7 @@ function Player({
   const stepAcc = useRef(0);
   const moveT = useRef(0);
   const coyote = useRef(0);
+  const swimSplashCd = useRef(0);
   const wasHome = useRef(true);
   const homeFor = useRef(0);
   const innKnocks = useRef(0);
@@ -1348,6 +1349,9 @@ function Player({
       setPull: (n: number) => {
         camDist.current = n;
       },
+      // Dungeon QA: the live puzzle runtime (doors, keys, switches) and the camera position.
+      puzzle: () => puzzle.current,
+      cam: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
     };
     return () => {
       delete window.__controlsTest;
@@ -2230,7 +2234,19 @@ function Player({
 
       const wet = pondU(live.x, live.z);
       const inMoat = moatRing(live.x, live.z) > 0.42 && !onDrawbridge(live.x, live.z);
+      const wasSwim = live.swim;
       live.swim = (wet > 0.62 || inMoat) && !live.house && !live.mounted;
+      // Wading in off the bank used to switch to swimming silently (only a fall splashed). Splash and ring once
+      // on the way in, with a cooldown so bobbing at the edge doesn't machine-gun it.
+      swimSplashCd.current = Math.max(0, swimSplashCd.current - dt);
+      if (live.swim && !wasSwim && swimSplashCd.current <= 0) {
+        swimSplashCd.current = 0.9;
+        sfx.splash();
+        splashAt(live.x, live.z, live.y + 0.06, Math.abs(live.speed) > 6);
+        if (live.ripples.length > 14) live.ripples.shift();
+        live.ripples.push({ x: live.x, y: live.y + 0.07, z: live.z, t: 0 });
+        live.swimEnterN = (live.swimEnterN ?? 0) + 1;
+      }
       if (live.grounded) coyote.current = 0.14;
       else coyote.current = Math.max(0, coyote.current - dt);
       const canCrouch = live.grounded && !live.mounted && !live.cheatFly && !live.balloonRide && !live.climbing && !live.zipping && !live.talking && !live.swim;
@@ -3046,6 +3062,9 @@ function Player({
       camLift.current += (need - camLift.current) * (1 - Math.exp(-dt * (need > camLift.current ? 9 : 1.6)));
       desired.y += camLift.current;
     } else camLift.current = 0;
+    // Swimming: the hero floats at the surface, so keep the eye above it (the bed-based lift above let a low,
+    // pitched-up camera dip under the water plane and show the pond from below).
+    if (live.swim && !live.dungeon) desired.y = Math.max(desired.y, live.y + 0.95);
     if (shake.current > 0.02) {
       desired.x += (Math.random() - 0.5) * shake.current * 0.35;
       desired.y += (Math.random() - 0.5) * shake.current * 0.22;
