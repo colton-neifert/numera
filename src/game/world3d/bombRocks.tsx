@@ -10,6 +10,7 @@ import { playerMaxHp } from "../content";
 import { revealItem } from "../items";
 import { beginRealm } from "./realms";
 import { RockCrack } from "./crack";
+import { secretFound } from "./discovery";
 
 export const SECRET_HOLES: RockSpot[] = GROTTO_ROCKS.map((r) => ({ ...r, s: 1, r: 0, k: 0 }));
 
@@ -73,6 +74,7 @@ function payHole(r: RockSpot, i: number) {
   const id = `hr:${rockKey(r.x, r.z)}`;
   if ((useGame.getState().quests?.[id] ?? 0) > 0) return;
   useGame.getState().setQuest(id, 1);
+  secretFound(id);
   const g = useGame.getState();
   const kind = i % 6;
   if (kind === 1) {
@@ -213,6 +215,18 @@ export function BombRocks() {
             </mesh>
             {/* Dark zig-zag crack over the top: the "bomb me" tell, readable from the play camera. */}
             <RockCrack r={0.7} tilt={r.k * 2.4} w={0.075} />
+            {/* Hairline branch off the main crack. */}
+            <RockCrack r={0.71} tilt={r.k * 2.4 + 1.3} w={0.028} from={0.38} to={0.72} steps={4} />
+            {/* Loose pebbles shed at the foot (in rock-local space, flattened by the parent's y scale). */}
+            {[0, 1, 2].map((j) => {
+              const a = r.k * 5.1 + j * 2.2;
+              return (
+                <mesh key={j} position={[Math.cos(a) * 0.86, -0.3, Math.sin(a) * 0.86]} rotation={[a, a * 0.7, 0]} scale={0.07 + j * 0.02}>
+                  <dodecahedronGeometry args={[1, 0]} />
+                  {lamb(tint)}
+                </mesh>
+              );
+            })}
           </group>
         );
       })}
