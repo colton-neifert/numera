@@ -25,3 +25,23 @@ export function AirMeter() {
     </div>
   );
 }
+
+/** Blue-green wash over the view while diving (camera under the surface). Polls live.diveU at 8 Hz. */
+export function UnderTint() {
+  const [u, setU] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const v = Math.round(Math.max(0, Math.min(1, ((live.diveU ?? 0) - 0.35) / 0.65)) * 10) / 10;
+      setU((p) => (p === v ? p : v));
+    }, 125);
+    return () => window.clearInterval(id);
+  }, []);
+  if (u <= 0) return null;
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 z-20"
+      data-testid="under-tint"
+      style={{ background: "radial-gradient(ellipse at 50% 30%, rgba(60,170,170,0.28), rgba(10,60,80,0.55))", opacity: u, transition: "opacity 150ms linear" }}
+    />
+  );
+}

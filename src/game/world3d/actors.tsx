@@ -851,19 +851,31 @@ export function Humanoid({
     }
 
     if (hero && live.swim && !act) {
+      const u = live.diveU ?? 0;
       const e = Math.sin(phase.current * (live.under ? 2.2 : 1.35));
       const kick = Math.cos(phase.current * (live.under ? 2.2 : 1.35));
-      setArms(-1.15 + e * 0.7, 0.12, 0.62, -1.15 - e * 0.7, -0.12, -0.62);
+      if (u > 0.5) {
+        // Diving: a breaststroke. Both arms reach past the head together and sweep out, legs frog-kick.
+        const sw = Math.max(0, e);
+        setArms(-2.75 + sw * 0.55, 0.1, 0.22 + sw * 0.75, -2.75 + sw * 0.55, -0.1, -0.22 - sw * 0.75);
+      } else setArms(-1.15 + e * 0.7, 0.12, 0.62, -1.15 - e * 0.7, -0.12, -0.62);
       if (lFore.current) lFore.current.rotation.set(-0.35, 0, 0.08);
       if (rFore.current) rFore.current.rotation.set(-0.35, 0, -0.08);
       if (lLeg.current) lLeg.current.rotation.set(0.45 + e * 0.7, 0, 0.08);
       if (rLeg.current) rLeg.current.rotation.set(0.45 - e * 0.7, 0, -0.08);
       if (lShin.current) lShin.current.rotation.x = 0.35 + Math.max(0, kick) * 0.7;
       if (rShin.current) rShin.current.rotation.x = 0.35 + Math.max(0, -kick) * 0.7;
-      if (torso.current) torso.current.rotation.set(live.under ? 0.15 : 0.05, e * 0.08, 0);
-      root.current.rotation.x = live.under ? 0.95 : 0.42;
-      // At the surface ride a little higher, with a gentle bob, so head and shoulders clear the water (only the hair showed).
-      root.current.position.y = hopY.current + (live.under ? 0 : 0.55 + Math.sin(phase.current * 0.7) * 0.03);
+      if (u > 0.5) {
+        if (lLeg.current) lLeg.current.rotation.set(0.25 + Math.max(0, kick) * 0.5, 0, 0.3 + Math.max(0, kick) * 0.35);
+        if (rLeg.current) rLeg.current.rotation.set(0.25 + Math.max(0, kick) * 0.5, 0, -0.3 - Math.max(0, kick) * 0.35);
+        if (lShin.current) lShin.current.rotation.x = 0.25 + Math.max(0, kick) * 1.1;
+        if (rShin.current) rShin.current.rotation.x = 0.25 + Math.max(0, kick) * 1.1;
+      }
+      if (torso.current) torso.current.rotation.set(0.05 + u * 0.1, e * 0.08 * (1 - u), 0);
+      // Surface: pitched 0.42 and riding high with a bob so head and shoulders clear the water. Diving eases to
+      // nearly flat (head first, slightly down) and sinks to just over the bed.
+      root.current.rotation.x = 0.42 + u * 0.9;
+      root.current.position.y = hopY.current + (1 - u) * (0.55 + Math.sin(phase.current * 0.7) * 0.03) + u * (0.2 + Math.sin(phase.current * 0.5) * 0.04);
       return;
     }
 

@@ -32,7 +32,8 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
   useFrame((_, dt0) => {
     const dt = Math.min(dt0, 0.1);
     const g = useGame.getState();
-    const under = worldId === "meadow" && live.swim && !live.house && !live.mounted;
+    // Breath only drains while diving (F held under the surface); swimming at the top breathes freely.
+    const under = worldId === "meadow" && live.swim && live.under && !live.house && !live.mounted;
     const b = stepBreath(live.air, dt, under, g.wearSuit === "water");
     live.air = b.air;
     if (under && g.wearSuit !== "water" && live.air <= 0) {

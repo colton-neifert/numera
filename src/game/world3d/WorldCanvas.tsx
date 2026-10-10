@@ -2249,6 +2249,17 @@ function Player({
         live.ripples.push({ x: live.x, y: live.y + 0.07, z: live.z, t: 0 });
         live.swimEnterN = (live.swimEnterN ?? 0) + 1;
       }
+      // Dive: hold F (the use key) while swimming to go under. Pose and camera follow live.diveU; the secrets
+      // under the pond and dock key off live.under (nothing ever set it, so they were unreachable).
+      const wantDive = live.swim && !live.dungeon && isTalkHeld() && !live.talking && !freeze;
+      if (wantDive && !live.under) {
+        sfx.splash();
+        if (live.ripples.length > 14) live.ripples.shift();
+        live.ripples.push({ x: live.x, y: live.y + 0.07, z: live.z, t: 0 });
+      }
+      live.under = wantDive;
+      live.diveU += ((wantDive ? 1 : 0) - live.diveU) * (1 - Math.exp(-dt * 5));
+      if (!live.swim) live.diveU = 0;
       if (live.grounded) coyote.current = 0.14;
       else coyote.current = Math.max(0, coyote.current - dt);
       const canCrouch = live.grounded && !live.mounted && !live.cheatFly && !live.balloonRide && !live.climbing && !live.zipping && !live.talking && !live.swim;
@@ -3086,7 +3097,15 @@ function Player({
     } else camLift.current = 0;
     // Swimming: the hero floats at the surface, so keep the eye above it (the bed-based lift above let a low,
     // pitched-up camera dip under the water plane and show the pond from below).
-    if (live.swim && !live.dungeon) desired.y = Math.max(desired.y, live.y + 0.95);
+    if (live.swim && !live.dungeon) {
+      // Diving (diveU→1): drop the eye under the surface just behind and above the hero, and pull in a little.
+      const u = live.diveU;
+      desired.y = Math.max(desired.y, live.y + 0.95) * (1 - u) + (live.y + 0.42) * u;
+      if (u > 0.01) {
+        desired.x = live.x + (desired.x - live.x) * (1 - u * 0.35);
+        desired.z = live.z + (desired.z - live.z) * (1 - u * 0.35);
+      }
+    }
     if (shake.current > 0.02) {
       desired.x += (Math.random() - 0.5) * shake.current * 0.35;
       desired.y += (Math.random() - 0.5) * shake.current * 0.22;

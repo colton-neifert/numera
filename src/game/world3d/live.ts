@@ -405,6 +405,8 @@ export const live = {
   /** 0..1: how far the hero has eased down into Blue Lake's shallows (mesh offset only). */
   wade: 0,
   under: false,
+  /** 0..1 eased dive amount (hold F while swimming); drives the under-water pose and camera. */
+  diveU: 0,
   /** Breath left (s) while swimming deep; BREATH.max when not. */
   air: 20,
   /** In a fire-temple heat zone this frame. */
