@@ -403,6 +403,10 @@ export const live = {
   /** 0..1: how far the hero has eased down into Blue Lake's shallows (mesh offset only). */
   wade: 0,
   under: false,
+  /** Breath left (s) while swimming deep; BREATH.max when not. */
+  air: 20,
+  /** In a fire-temple heat zone this frame. */
+  inHeat: false,
   bossTitle: null as string | null,
   bossTitleT: 0,
   bossSeen: -9,

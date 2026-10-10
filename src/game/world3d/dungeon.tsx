@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { WorldId } from "../types";
 import { isDungeon, isDeepDungeon, WORLD_TINT, heightAt } from "./field";
 import { useGame } from "../store";
+import { lanternWorld, LavaHeat } from "./relicPlay";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { DOOR_W, WALL_T, DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan, lastRoomZ, roomCenters, roomZ, splitZ, cavernWalls } from "./dungeonLayout";
@@ -221,7 +222,8 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
       )}
       {cave && worldId !== "cavern" ? <CaveDripsLive /> : null}
       {worldId === "crater" ? <EmberDrift span={depth} z0={floorZ} /> : null}
-      <DungeonFill color={torch} strong={darkWorld(worldId)} />
+      <DungeonFill color={torch} strong={darkWorld(worldId)} worldId={worldId} />
+      <LavaHeat worldId={worldId} />
       <ambientLight
         intensity={
           worldId === "cavern"
@@ -267,14 +269,31 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
   );
 }
 
-function DungeonFill({ color, strong }: { color: string; strong?: boolean }) {
+function DungeonFill({ color, strong, worldId }: { color: string; strong?: boolean; worldId: WorldId }) {
   const ref = useRef<THREE.PointLight>(null);
-  useFrame(() => {
+  // With the Lantern in a dark place this one personal light *is* the lantern: warm, hung at the hero's left
+  // hip (so walls beside you light up and shadows fall away from it), a touch brighter. Still one light.
+  const lantern = useGame((s) => s.hasLantern) && lanternWorld(worldId);
+  useFrame(({ clock }) => {
     if (!ref.current) return;
-    ref.current.position.set(live.x, live.y + 2.15, live.z);
+    if (lantern) {
+      const c = Math.cos(live.yaw);
+      const sn = Math.sin(live.yaw);
+      ref.current.position.set(live.x - c * 0.3, live.y + 0.85, live.z + sn * 0.3);
+      ref.current.intensity = 4.6 + Math.sin(clock.elapsedTime * 11) * 0.18;
+    } else ref.current.position.set(live.x, live.y + 2.15, live.z);
   });
   // Dark dungeons get a wider personal light so the nave around you reads on a small screen.
-  return <pointLight ref={ref} color={color} intensity={strong ? 3.4 : 2.4} distance={strong ? 22 : 16} decay={2} />;
+  return (
+    <pointLight
+      ref={ref}
+      name={lantern ? "lanternLight" : "dungeonFill"}
+      color={lantern ? "#ffb868" : color}
+      intensity={lantern ? 4.6 : strong ? 3.4 : 2.4}
+      distance={lantern ? 18 : strong ? 22 : 16}
+      decay={lantern ? 1.6 : 2}
+    />
+  );
 }
 
 function RoomDress({

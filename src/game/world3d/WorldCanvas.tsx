@@ -164,6 +164,7 @@ import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { collideFieldProps } from "./oakField";
 import { darkWorld } from "./darkProps";
+import { HipLantern, RelicHazards } from "./relicPlay";
 import { collideRange, watchRangeGate } from "./rangeData";
 import { collideCanyon } from "./canyonData";
 import { stepCanyon } from "./canyon";
@@ -3121,6 +3122,8 @@ function Player({
   return (
     <group ref={group} userData={{ heroRoot: true }}>
       <N64Hero />
+      <HipLantern worldId={worldId} />
+      <RelicHazards worldId={worldId} />
     </group>
   );
 }

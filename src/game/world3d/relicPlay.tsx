@@ -1,0 +1,143 @@
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { useGame } from "../store";
+import { sfx } from "../audio";
+import { live } from "./live";
+import { BREATH, HEAT, gentleHurt, inHeat, lavaPools, stepBreath } from "../relics";
+import { dungeonRoomCount, roomZ } from "./dungeonLayout";
+import { darkWorld } from "./darkProps";
+import { useDisposable } from "./useDisposable";
+import type { WorldId } from "../types";
+
+export const fireTemple = (w: WorldId) => w === "crater" || w === "hollow";
+export const lanternWorld = (w: WorldId) => w === "cavern" || darkWorld(w);
+
+function hurtGently(n: number) {
+  const g = useGame.getState();
+  const hp = gentleHurt(g.hp, n);
+  if (hp === g.hp) return;
+  useGame.setState({ hp });
+  live.heroFlash = 1;
+  live.trauma = Math.min(1, live.trauma + 0.25);
+  sfx.ouch();
+}
+
+/** Breath while swimming deep (no Water Suit) and heat near lava (no Heat Suit). Gentle: never the last heart. */
+export function RelicHazards({ worldId }: { worldId: WorldId }) {
+  const pools = useMemo(() => (fireTemple(worldId) ? lavaPools(dungeonRoomCount(worldId), roomZ) : []), [worldId]);
+  const airHurt = useRef(0);
+  const heatT = useRef(0);
+  const warned = useRef(false);
+  useFrame((_, dt0) => {
+    const dt = Math.min(dt0, 0.1);
+    const g = useGame.getState();
+    const under = worldId === "meadow" && live.swim && !live.house && !live.mounted;
+    const b = stepBreath(live.air, dt, under, g.wearSuit === "water");
+    live.air = b.air;
+    if (under && g.wearSuit !== "water" && live.air <= 0) {
+      airHurt.current += dt;
+      if (airHurt.current >= BREATH.hurtEvery) {
+        airHurt.current = 0;
+        hurtGently(BREATH.hurt);
+        live.hint = "Out of breath! Swim to the shore.";
+      }
+    } else airHurt.current = 0;
+    const hot = pools.length > 0 && !live.house && inHeat(live.x, live.z, pools);
+    live.inHeat = hot;
+    if (hot && g.wearSuit !== "heat") {
+      if (!warned.current) {
+        warned.current = true;
+        live.hint = g.hasHeatSuit ? "Too hot! Wear the Heat Suit." : "Too hot! The lava heat burns.";
+      }
+      heatT.current += dt;
+      if (heatT.current >= HEAT.every) {
+        heatT.current = 0;
+        hurtGently(HEAT.hurt);
+      }
+    } else {
+      heatT.current = Math.min(heatT.current, HEAT.every * 0.6);
+      if (!hot) warned.current = false;
+    }
+  });
+  return null;
+}
+
+/** Heat haze over the lava pools (placed in the dungeon scene, not on the hero). */
+export function LavaHeat({ worldId }: { worldId: WorldId }) {
+  const pools = useMemo(() => (fireTemple(worldId) ? lavaPools(dungeonRoomCount(worldId), roomZ) : []), [worldId]);
+  return pools.length ? <HeatShimmer pools={pools} /> : null;
+}
+
+/** Rising heat haze over every lava pool: one instanced draw of additive, flickering quads. */
+function HeatShimmer({ pools }: { pools: { x: number; z: number; r: number }[] }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const per = 3;
+  const n = pools.length * per;
+  const tmp = useMemo(() => new THREE.Object3D(), []);
+  const mat = useDisposable(
+    () => new THREE.MeshBasicMaterial({ color: "#ffb070", transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+    [],
+  );
+  const geo = useDisposable(() => new THREE.PlaneGeometry(1, 1), []);
+  useFrame(({ clock, camera }) => {
+    const m = mesh.current;
+    if (!m) return;
+    const t = clock.elapsedTime;
+    let k = 0;
+    for (let p = 0; p < pools.length; p++) {
+      const q = pools[p]!;
+      const near = Math.hypot(q.x - live.x, q.z - live.z) < 40;
+      for (let j = 0; j < per; j++) {
+        const u = (t * 0.45 + j / per + p * 0.37) % 1;
+        tmp.position.set(q.x + Math.sin(t * 1.3 + j * 2 + p) * q.r * 0.3, 0.3 + u * 2.6, q.z + Math.cos(t * 1.1 + j) * q.r * 0.3);
+        tmp.quaternion.copy(camera.quaternion);
+        const w = near ? q.r * (1.6 - u * 0.5) * (1 + Math.sin(t * 7 + j) * 0.06) : 0;
+        tmp.scale.set(w, w * 1.4 * (1 - u * 0.6), 1);
+        tmp.updateMatrix();
+        m.setMatrixAt(k++, tmp.matrix);
+      }
+    }
+    m.instanceMatrix.needsUpdate = true;
+    mat.opacity = 0.11 + Math.sin(t * 5.3) * 0.03;
+  });
+  return <instancedMesh ref={mesh} args={[geo, mat, n]} frustumCulled={false} name="heatShimmer" />;
+}
+
+/**
+ * Lantern on the hero's left hip (child of the hero root). In lantern worlds it glows and drives the one
+ * warm light (DungeonFill reads `lanternLit`); elsewhere it is carried unlit.
+ */
+export function HipLantern({ worldId }: { worldId: WorldId }) {
+  const has = useGame((s) => s.hasLantern);
+  const glass = useRef<THREE.MeshLambertMaterial>(null);
+  const g = useRef<THREE.Group>(null);
+  const lit = lanternWorld(worldId);
+  useFrame(({ clock }) => {
+    if (g.current) g.current.rotation.x = Math.sin(clock.elapsedTime * 6) * Math.min(0.35, Math.abs(live.groundSpeed) * 0.04);
+    if (glass.current) glass.current.emissiveIntensity = lit ? 1.4 + Math.sin(clock.elapsedTime * 11) * 0.12 : 0.05;
+  });
+  if (!has) return null;
+  return (
+    <group position={[-0.3, 0.98, 0.06]}>
+      <group ref={g} name="hipLantern">
+        <mesh position={[0, -0.02, 0]}>
+          <torusGeometry args={[0.035, 0.008, 4, 8]} />
+          <meshLambertMaterial color="#3a3a40" />
+        </mesh>
+        <mesh position={[0, -0.08, 0]}>
+          <cylinderGeometry args={[0.05, 0.06, 0.03, 6]} />
+          <meshLambertMaterial color="#4a4a50" />
+        </mesh>
+        <mesh position={[0, -0.15, 0]}>
+          <cylinderGeometry args={[0.045, 0.045, 0.11, 6]} />
+          <meshLambertMaterial ref={glass} color="#f0c070" emissive="#ffb050" emissiveIntensity={0.05} />
+        </mesh>
+        <mesh position={[0, -0.215, 0]}>
+          <cylinderGeometry args={[0.06, 0.05, 0.025, 6]} />
+          <meshLambertMaterial color="#4a4a50" />
+        </mesh>
+      </group>
+    </group>
+  );
+}

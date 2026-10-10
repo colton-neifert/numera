@@ -15,6 +15,7 @@ import { queueTalk, clearQueuedInput, isPad, padHint, consumeListen } from "../i
 import { useGame } from "../store";
 import type { WorldId } from "../types";
 import { GETS, revealItem, type GetId } from "../items";
+import { AirMeter } from "../components/AirMeter";
 import { SONGS, TEACH, completeSong, notePhrase } from "../songs";
 import { speakLine, stopSpeech } from "../speech";
 import { live, formatClock, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
@@ -1323,6 +1324,7 @@ export function OverworldScreen() {
         </div>
       </div>
       <SecretToast />
+      <AirMeter />
       <div className="pointer-events-none absolute right-4 bottom-24 z-30">
         <QuestWhisper text={whisper || (listenCue ? "Hit Q to listen." : "")} />
       </div>
