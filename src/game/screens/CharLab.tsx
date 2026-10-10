@@ -25,6 +25,7 @@ function Light() {
     atmo.dusk = 0;
     atmo.horizon.set("#f1d3a2");
     atmo.zenith.set("#7fa3c4");
+    (window as unknown as { __labScene?: THREE.Scene }).__labScene = scene;
     const env = getStoryEnv();
     if (env) scene.environment = env;
     scene.environmentIntensity = 0;
@@ -83,7 +84,9 @@ const CAMS: Record<string, { p: [number, number, number]; t: [number, number, nu
 function Cam({ cam }: { cam: string }) {
   const { camera } = useThree();
   useFrame(() => {
-    const c = CAMS[cam] ?? CAMS.front!;
+    const q = new URLSearchParams(window.location.search);
+    const num = (k: string) => (q.get(k) ?? "").split(",").map(Number) as [number, number, number];
+    const c = cam === "custom" ? { p: num("p"), t: num("t"), fov: Number(q.get("fov") ?? 30) } : (CAMS[cam] ?? CAMS.front!);
     camera.position.set(...c.p);
     (camera as THREE.PerspectiveCamera).fov = c.fov;
     camera.lookAt(...c.t);

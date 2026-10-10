@@ -777,7 +777,7 @@ export function N64Foe({
           ) : null}
           {wolf ? (
             <>
-              <mesh position={[0, -0.03, 0.3]} rotation={[Math.PI / 2 + 0.1, 0, 0]} castShadow>
+              <mesh name="wolfSnout" position={[0, -0.03, 0.3]} rotation={[Math.PI / 2 + 0.1, 0, 0]} castShadow>
                 <capsuleGeometry args={[0.058, 0.38, 6, 12]} />
                 {lamb(snout, { kind: "wool" })}
               </mesh>
@@ -832,7 +832,7 @@ export function N64Foe({
                 </group>
               ))}
               {[-1, 1].map((sd) => (
-                <mesh key={`wf${sd}`} position={[sd * 0.032, -0.07, 0.4]} rotation={[Math.PI * 0.95, 0, sd * 0.18]} castShadow>
+                <mesh key={`wf${sd}`} name="wolfFang" position={[sd * 0.032, -0.07, 0.4]} rotation={[Math.PI * 0.95, 0, sd * 0.18]} castShadow>
                   <coneGeometry args={[0.014, 0.08, 5]} />
                   {lamb("#f4eee6")}
                 </mesh>
