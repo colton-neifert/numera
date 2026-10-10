@@ -2912,6 +2912,23 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         <boxGeometry args={[0.04, 0.66, 0.06]} />
         {lamb(leather)}
       </mesh>
+      {/* Stirrups: a leather from each side of the saddle down to a metal iron where the rider's boot sits. */}
+      {[-1, 1].map((sd) => (
+        <group key={`stir${sd}`} position={[sd * 0.335, 1.3, -0.04]} rotation={[0.22, 0, sd * 0.06]} name="stirrup">
+          <mesh position={[0, -0.23, 0]}>
+            <boxGeometry args={[0.022, 0.46, 0.04]} />
+            {lamb("#3a2414")}
+          </mesh>
+          <mesh position={[0, -0.5, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.055, 0.011, 4, 8]} />
+            {lamb("#8a8a90", { kind: "metal" })}
+          </mesh>
+          <mesh position={[0, -0.55, 0]}>
+            <boxGeometry args={[0.03, 0.014, 0.1]} />
+            {lamb("#6a6a70", { kind: "metal" })}
+          </mesh>
+        </group>
+      ))}
       <group ref={neck} position={[0, 1.18, -0.62]}>
         {/* Arched, tapered neck rising forward into the head. */}
         <mesh position={[0, 0.26, -0.2]} rotation={[-0.62, 0, 0]} castShadow>
