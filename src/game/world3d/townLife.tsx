@@ -4,7 +4,10 @@ import { CanvasTexture, SRGBColorSpace } from "three";
 import { useDisposable } from "./useDisposable";
 import type * as THREE from "three";
 import { heightAt, VX, VZ, WELL_AT, POND, vWorld } from "./field";
-import { FIRE_PIT, FOUNTAIN } from "./village";
+import { FIRE_PIT, FOUNTAIN, collideVillage } from "./village";
+import { collideHouses } from "./house";
+import { makeHen, stepHen } from "./henBrain";
+import { spawnFeathers } from "./henFeathers";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -463,6 +466,13 @@ function ScarecrowHit() {
   return null;
 }
 
+const henSolid = (x: number, z: number) => {
+  let p: { x: number; z: number } | null = collideHouses(x, z, "meadow", true);
+  const v = collideVillage(p ? p.x : x, p ? p.z : z);
+  if (v) p = v;
+  return p;
+};
+
 function Chickens() {
   const bits = useRef(
     Array.from({ length: 5 }, (_, i) => ({
@@ -473,8 +483,11 @@ function Chickens() {
       hop: 0,
       hits: 0,
       peck: 0,
+      // Calm behaviour (henBrain): one shared farmyard home circle, so the flock stays together.
+      hen: { ...makeHen(FARM_AT.x + 4, FARM_AT.z + 3, 4.6, i * 3.7 + 1, i), x: FARM_AT.x + 2 + (i % 3) * 1.4, z: FARM_AT.z + 4.5 + Math.floor(i / 3) * 1.6 },
     })),
   );
+  const heads = useRef<(THREE.Group | null)[]>([]);
   useFrame((_, dt) => {
     const g = bits.current;
     const angry = live.cuccoRage > 0;
@@ -536,26 +549,19 @@ function Chickens() {
         c.yaw = Math.atan2(-dx, -dz);
         c.hop = 0.4;
         if (!live.listen) live.listen = "The hens have opinions.";
-      } else if (pd < 2.4 && Math.abs(live.speed) > 3.2) {
-        const dx = c.x - live.x;
-        const dz = c.z - live.z;
-        const d = pd || 1;
-        c.x += (dx / d) * 4.6 * dt;
-        c.z += (dz / d) * 4.6 * dt;
-        c.yaw = Math.atan2(-dx, -dz);
-        c.hop = 0.2;
-        if (pd < 1.5) live.listen = live.listen || "The chickens ran.";
-      } else if (Math.sin(c.a) > 0.92) {
-        c.yaw += (Math.random() - 0.5) * 0.8;
-        c.x += Math.sin(c.yaw) * dt * 1.4;
-        c.z += Math.cos(c.yaw) * dt * 1.4;
-      }
-      const dx = c.x - FARM_AT.x - 4;
-      const dz = c.z - FARM_AT.z - 3;
-      if (!angry && dx * dx + dz * dz > 36) {
-        c.yaw += 2.4;
-        c.x = FARM_AT.x + 4 + Math.sin(c.yaw) * 4;
-        c.z = FARM_AT.z + 3 + Math.cos(c.yaw) * 4;
+      } else {
+        const h = c.hen;
+        h.x = c.x;
+        h.z = c.z;
+        stepHen(h, Math.min(dt, 0.1), live.house ? null : { x: live.x, z: live.z, speed: live.groundSpeed, mounted: live.mounted }, henSolid);
+        if (h.burst) {
+          spawnFeathers(h.x, heightAt(h.x, h.z) + 0.3, h.z, h.burst);
+          if (pd < 2.5) live.listen = live.listen || "The chickens ran.";
+        }
+        c.x = h.x;
+        c.z = h.z;
+        c.yaw = h.yaw;
+        c.hop = Math.max(c.hop, h.hop);
       }
       if (live.slash && Math.hypot(live.slash.x - c.x, live.slash.z - c.z) < 1.4) {
         c.hop = 0.55;
@@ -581,6 +587,11 @@ function Chickens() {
       if (!c) return;
       ch.position.set(c.x, heightAt(c.x, c.z) + 0.16 + c.hop, c.z);
       ch.rotation.y = c.yaw;
+      const hd = heads.current[i];
+      if (hd) {
+        hd.rotation.x = c.hen.peck * 0.9;
+        hd.rotation.y = c.hen.look;
+      }
     });
   });
   return (
@@ -591,14 +602,16 @@ function Chickens() {
             <sphereGeometry args={[0.14, 8, 6]} />
             {lamb("#efe6d4")}
           </mesh>
-          <mesh position={[0, 0.16, 0.12]} castShadow>
-            <sphereGeometry args={[0.08, 7, 5]} />
-            {lamb("#efe6d4")}
-          </mesh>
-          <mesh position={[0, 0.16, 0.2]}>
-            <coneGeometry args={[0.025, 0.08, 4]} />
-            {lamb("#e07a28")}
-          </mesh>
+          <group ref={(el) => { heads.current[i] = el; }} position={[0, 0.12, 0.08]}>
+            <mesh position={[0, 0.04, 0.04]} castShadow>
+              <sphereGeometry args={[0.08, 7, 5]} />
+              {lamb("#efe6d4")}
+            </mesh>
+            <mesh position={[0, 0.04, 0.12]} rotation={[Math.PI / 2, 0, 0]}>
+              <coneGeometry args={[0.025, 0.08, 4]} />
+              {lamb("#e07a28")}
+            </mesh>
+          </group>
           <mesh position={[0, 0.22, -0.04]} rotation={[0.4, 0, 0]}>
             <coneGeometry args={[0.08, 0.12, 5]} />
             {lamb("#c45c48")}

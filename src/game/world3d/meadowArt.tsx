@@ -5,7 +5,9 @@ import { heightAt, fieldHeight, pondU, POND, WILD_POND, VX, VZ, VR, pathU, HF_SI
 import { sampleH } from "./lush/grid";
 import { pushAabb, HOUSES, houseSize, collideHouses } from "./house";
 import { live } from "./live";
-import { inVillage, PADDOCK, allFenceRuns } from "./village";
+import { inVillage, PADDOCK, allFenceRuns, collideVillage } from "./village";
+import { makeHen, stepHen } from "./henBrain";
+import { HenFeathers, spawnFeathers } from "./henFeathers";
 import { FenceRun } from "./villageArt";
 import { HERO_LOOK, N64Person } from "./actors";
 import { lamb as stdLamb, GroundBlob, type MatKind } from "./mats";
@@ -770,14 +772,26 @@ export function MeadowSheep() {
   );
 }
 
+const henSolid = (x: number, z: number) => {
+  let p: { x: number; z: number } | null = null;
+  const h = collideHouses(x, z, "meadow", true);
+  if (h) p = h;
+  const v = collideVillage(p ? p.x : x, p ? p.z : z);
+  if (v) p = v;
+  return p;
+};
+
 function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
   const g = useRef<THREE.Group>(null);
   const wings = useRef<THREE.Group>(null);
+  const head = useRef<THREE.Group>(null);
   const id = `c${seed}`;
   const hits = useRef(0);
   const cool = useRef(0);
-  useFrame(({ clock }, dt) => {
+  const hen = useRef(makeHen(x, z, 2.4, seed, seed));
+  useFrame(({ clock }, dt0) => {
     if (!g.current) return;
+    const dt = Math.min(dt0, 0.1);
     cool.current = Math.max(0, cool.current - dt);
     if (live.carry === "cucco" && live.carryId === id) {
       g.current.visible = false;
@@ -785,27 +799,54 @@ function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
       return;
     }
     g.current.visible = true;
+    const h = hen.current;
     const angry = live.cuccoRage > 0;
-    const t = clock.elapsedTime * (angry ? 2.4 : 0.55) + seed;
-    let gx = x + Math.sin(t) * (angry ? 0.2 : 0.85);
-    let gz = z + Math.cos(t * 0.8) * (angry ? 0.2 : 0.65);
+    let gx: number;
+    let gz: number;
+    let yaw: number;
     if (angry) {
-      const dx = live.x - gx;
-      const dz = live.z - gz;
+      // The rage swarm (story gag) keeps its chase: circle the hero and peck.
+      const t = clock.elapsedTime * 2.4 + seed;
+      const dx = live.x - h.x;
+      const dz = live.z - h.z;
       const d = Math.hypot(dx, dz) || 1;
       gx = live.x - (dx / d) * 0.85 + Math.sin(t * 3) * 0.4;
       gz = live.z - (dz / d) * 0.85 + Math.cos(t * 3) * 0.4;
+      yaw = Math.atan2(live.x - gx, live.z - gz);
       if (d < 1.15 && cool.current <= 0) {
         cool.current = 0.32;
         useGame.getState().hurtField(4, true);
         sfx.crow();
       }
+      h.flap = 1;
+      h.x = gx;
+      h.z = gz;
+    } else {
+      // Back from a rage chase far from home: walk back in from the edge of the yard.
+      if (Math.hypot(h.x - h.homeX, h.z - h.homeZ) > h.homeR * 2) {
+        h.x = h.homeX + (h.x - h.homeX) * 0.2;
+        h.z = h.homeZ + (h.z - h.homeZ) * 0.2;
+      }
+      const sense = live.house ? null : { x: live.x, z: live.z, speed: live.groundSpeed, mounted: live.mounted };
+      stepHen(h, dt, sense, henSolid);
+      if (h.burst) {
+        spawnFeathers(h.x, heightAt(h.x, h.z) + 0.45, h.z, h.burst);
+        sfx.crow();
+      }
+      gx = h.x;
+      gz = h.z;
+      yaw = h.yaw;
     }
-    g.current.position.set(gx, heightAt(gx, gz), gz);
-    g.current.rotation.y = angry ? Math.atan2(live.x - gx, live.z - gz) : Math.atan2(Math.cos(t), -Math.sin(t * 0.8));
+    g.current.position.set(gx, heightAt(gx, gz) + h.hop, gz);
+    g.current.rotation.y = yaw;
+    if (head.current) {
+      head.current.rotation.x = h.peck * 0.95;
+      head.current.rotation.y = h.look;
+    }
     live.chickens[id] = { x: gx, z: gz, r: 0.55 };
     if (wings.current) {
-      const flap = Math.sin(clock.elapsedTime * (angry ? 28 : 10) + seed) * (angry ? 0.9 : 0.35);
+      const f = angry ? 1 : h.flap;
+      const flap = Math.sin(clock.elapsedTime * (8 + f * 22) + seed) * (0.08 + f * 0.85);
       wings.current.children.forEach((c, i) => {
         c.rotation.z = (i ? 1 : -1) * (0.35 + flap);
       });
@@ -815,6 +856,10 @@ function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
         cool.current = 0.35;
         hits.current += 1;
         sfx.swing();
+        h.st = "idle";
+        h.cool = 0;
+        stepHen(h, 0, { x: live.x, z: live.z, speed: 99, mounted: false }, henSolid);
+        if (h.burst) spawnFeathers(gx, heightAt(gx, gz) + 0.45, gz, h.burst);
         if (hits.current >= 3) {
           live.cuccoRage = 9;
           sfx.crow();
@@ -829,24 +874,27 @@ function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
         <sphereGeometry args={[0.16, 8, 7]} />
         {lamb("#f6f2ea")}
       </mesh>
-      <mesh position={[0, 0.42, 0.12]} castShadow>
-        <sphereGeometry args={[0.1, 8, 7]} />
-        {lamb("#ffffff")}
-      </mesh>
-      <mesh position={[0, 0.4, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
-        <coneGeometry args={[0.035, 0.08, 5]} />
-        {lamb("#e09030")}
-      </mesh>
-      <mesh position={[0, 0.5, 0.08]} castShadow>
-        <coneGeometry args={[0.04, 0.08, 4]} />
-        {lamb("#c43c32")}
-      </mesh>
-      {[-0.045, 0.045].map((s) => (
-        <mesh key={s} position={[s, 0.45, 0.18]}>
-          <sphereGeometry args={[0.018, 5, 4]} />
-          {lamb("#1a1410")}
+      {/* Head on a neck pivot so it can peck (pitch) and look around (yaw). */}
+      <group ref={head} position={[0, 0.34, 0.08]}>
+        <mesh position={[0, 0.08, 0.04]} castShadow>
+          <sphereGeometry args={[0.1, 8, 7]} />
+          {lamb("#ffffff")}
         </mesh>
-      ))}
+        <mesh position={[0, 0.06, 0.12]} rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.035, 0.08, 5]} />
+          {lamb("#e09030")}
+        </mesh>
+        <mesh position={[0, 0.16, 0]} castShadow>
+          <coneGeometry args={[0.04, 0.08, 4]} />
+          {lamb("#c43c32")}
+        </mesh>
+        {[-0.045, 0.045].map((s) => (
+          <mesh key={s} position={[s, 0.11, 0.1]}>
+            <sphereGeometry args={[0.018, 5, 4]} />
+            {lamb("#1a1410")}
+          </mesh>
+        ))}
+      </group>
       <group ref={wings}>
         <mesh position={[-0.16, 0.3, 0]} rotation={[0, 0, -0.4]} castShadow>
           <boxGeometry args={[0.16, 0.04, 0.12]} />
@@ -894,6 +942,7 @@ export function MeadowChickens() {
       {flock.map((c) => (
         <Chicken key={c.s} x={c.x} z={c.z} seed={c.s * 2.1} />
       ))}
+      <HenFeathers />
     </group>
   );
 }
