@@ -123,3 +123,8 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
     - crouch-grab: `live.grabT`, 0.5 s, set by fallen-apple pickups, Finn's tally board and Nora's basket; only when slower than 3 m/s, and it never blocks input.
   - Victory on a jewel claim was already there: the ceremony sets getItem (the hold-aloft pose), and GetItemAloft now shows the jewel over the hero's head.
   - Nothing locks control: the hero walked 1.64 m after a hit, 1.64 m after the grab, and again after waking.
+- [x] HUD (`screenshots/_hudshot.mjs` with touch emulation at 1180x820 and 844x390, on foot and mounted; `screenshots/hud/{before,after}-grid.png`).
+  - Before: the six-carrot horse stamina meter didn't exist (it was a thin bar). On the phone, Map and Backpack sat on top of the Guard/Song buttons, and the "Hit Q to listen." whisper covered the Sword button (phone and iPad, mounted).
+  - Fixed: there's now a six-carrot SVG meter (each carrot fills from the left; spent ones go dim, tired ones brown). On short screens (max-height 500 px) Backpack and Map move into a row beside the hearts panel. On touch the whisper moves to the top centre.
+  - After: the probe finds no overlapping or off-screen HUD boxes in any of the four cases. The selected item (Sword) is the yellow button, and the hearts panel keeps its plank style.
+  - Follow-up: on touch the whisper still says "Hit Q to listen.", but no touch button runs listen (Q).

@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
@@ -1247,7 +1247,9 @@ export function OverworldScreen() {
           <p className="text-[11px] tracking-wide text-[#e8d48a] uppercase">{meta.region}</p>
           <p className="font-display text-lg leading-tight font-semibold">{meta.name}</p>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        {/* Short (phone-landscape) screens: Backpack and Map sit beside the hearts panel instead of under it, where they
+            covered the top row of touch buttons (_hudshot 844x390). */}
+        <div className="flex flex-col items-end gap-2 [@media(max-height:500px)]:flex-row-reverse [@media(max-height:500px)]:items-start">
           <div
             className={`panel pointer-events-auto cursor-pointer rounded-lg px-3 py-2 transition-all ${hudOpen ? "" : "scale-[0.82] origin-top-right opacity-90"}`}
             onClick={() => {
@@ -1326,7 +1328,8 @@ export function OverworldScreen() {
       <SecretToast />
       <AirMeter />
       <UnderTint />
-      <div className="pointer-events-none absolute right-4 bottom-24 z-30">
+      {/* On touch the bottom-right is the button cluster: the whisper sat on top of Sword. Top-centre there. */}
+      <div className={`pointer-events-none absolute z-30 ${padUi ? "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16" : "right-4 bottom-24"}`}>
         <QuestWhisper text={whisper || (listenCue ? "Hit Q to listen." : "")} />
       </div>
 
@@ -1532,14 +1535,11 @@ export function OverworldScreen() {
                           ? "Run · Jump · Brake"
                           : "Slide gallop · Space jump · X brake"}
               </p>
-              <div className="mt-1 h-1.5 w-36 overflow-hidden rounded-full bg-[#1a1410]">
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${Math.round(horseStam * 100)}%`,
-                    background: horseTired ? "#8a6a48" : horseStam < 0.25 ? "#c97848" : "#e8d48a",
-                  }}
-                />
+              {/* Six carrots, as the brief asks (was a thin bar). Each fills from the left; spent ones go dim. */}
+              <div className="mt-1 flex justify-center gap-1" aria-label={`Stamina ${Math.round(horseStam * 6)} of 6`}>
+                {Array.from({ length: 6 }, (_, i) => (
+                  <Carrot key={i} fill={Math.max(0, Math.min(1, horseStam * 6 - i))} tired={horseTired} />
+                ))}
               </div>
             </div>
           ) : null}
@@ -2579,5 +2579,25 @@ export function OverworldScreen() {
       <CharViewer />
       <CoordsHud />
     </div>
+  );
+}
+
+/** One stamina carrot: a dim outline plus an orange body clipped to `fill` (0..1) from the left. */
+function Carrot({ fill, tired }: { fill: number; tired: boolean }) {
+  const id = useId();
+  return (
+    <svg width="18" height="22" viewBox="0 0 18 22" aria-hidden>
+      <defs>
+        <clipPath id={id}>
+          <rect x="0" y="0" width={18 * fill} height="22" />
+        </clipPath>
+      </defs>
+      <path d="M7 2 L9 6 L11 1 L11.5 6 L14 3 L12 7 Z" fill={fill > 0 ? "#5aa83a" : "#3a4a30"} />
+      <path d="M5 7 Q9 5 13 7 L9.5 21 Q9 22 8.5 21 Z" fill="#3a2a1c" stroke="#7a5a3a" strokeWidth="0.8" />
+      <g clipPath={`url(#${id})`}>
+        <path d="M5 7 Q9 5 13 7 L9.5 21 Q9 22 8.5 21 Z" fill={tired ? "#9a6a48" : "#f08a2a"} />
+        <path d="M6.5 10 L9 10.5 M7.5 14 L9.5 14.4" stroke="#b85a18" strokeWidth="0.8" />
+      </g>
+    </svg>
   );
 }
