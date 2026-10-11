@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { queueJump, queueRoll, queueSwing, queueTalk, queueThrow, queueTarget, queueBomb, queueSheathe, touchState, lookDrag } from "../input";
+import { queueJump, queueRoll, queueSwing, queueTalk, queueThrow, queueTarget, queueBomb, queueSheathe, touchState, lookDrag, noteDown, noteUp } from "../input";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { HOUSES } from "../world3d/house";
@@ -18,6 +18,8 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
   const [mounted, setMounted] = useState(false);
   const [talkLabel, setTalkLabel] = useState("Talk");
   const [drawn, setDrawn] = useState(false);
+  const [listen, setListen] = useState(false);
+  const [flute, setFlute] = useState(false);
 
   useEffect(() => {
     const go = () => {
@@ -30,6 +32,9 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
       setCarry(Boolean(live.heldRock || live.heldWood || live.carry === "cucco"));
       setMounted(Boolean(live.mounted));
       setDrawn(Boolean(live.swordDrawn));
+      // Q (listen) had no touch path. Same rule as the "listen" whisper cue: something to hear and you stood still.
+      setListen(Boolean(live.listen) && live.stillT > 0.9 && !live.talking);
+      setFlute(Boolean(live.ocarina));
       setTalkLabel(
         live.carry === "cucco" ? "Drop" :
         live.nearPet === "cucco" ? "Pick up" :
@@ -72,7 +77,16 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
     <div className="pointer-events-none absolute inset-0 z-20">
       <MoveStick />
       <LookPad />
+      {flute ? (
+        // Flute notes on touch (keyboard A S D F G H). Bottom centre, clear of the stick and the action cluster.
+        <div className="pointer-events-none absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 gap-1.5" data-notes>
+          {["A", "S", "D", "F", "G", "H"].map((n) => (
+            <Act key={n} label={`♪${n}`} onDown={() => noteDown(n)} onUp={() => noteUp(n)} />
+          ))}
+        </div>
+      ) : null}
       <div className="pointer-events-none absolute right-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex flex-col items-end gap-2">
+        {listen ? <Act label="Listen" pop onDown={() => { touchState.listenQueued = true; }} onUp={() => {}} /> : null}
         <div className="flex items-end gap-2">
           {hasOcarina ? (
             <Act

@@ -431,7 +431,7 @@ export function OverworldScreen() {
       setBed(live.bed || live.nearBed);
       setChair(live.sit || (live.nearChair && live.playT - live.sitFresh < 0.25));
       if (live.banner) {
-        setBanner(live.banner);
+        setBanner(padHint(live.banner));
         const ms = live.bannerMs > 0 ? live.bannerMs : 5600;
         live.banner = "";
         live.bannerMs = 0;
@@ -959,7 +959,9 @@ export function OverworldScreen() {
     };
   }, [reel, worldId, markMetNpc, clearWorld]);
 
-  const line = lines[page];
+  const rawLine = lines[page];
+  // Key names in tutorial lines get the touch wording on iPad (padHint is a no-op on keyboard).
+  const line = rawLine && padUi ? { ...rawLine, text: padHint(rawLine.text) } : rawLine;
   const lineDone = !line || typedN >= line.text.length;
   useEffect(() => {
     setTypedN(0);
@@ -1330,7 +1332,7 @@ export function OverworldScreen() {
       <UnderTint />
       {/* On touch the bottom-right is the button cluster: the whisper sat on top of Sword. Top-centre there. */}
       <div className={`pointer-events-none absolute z-30 ${padUi ? "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16" : "right-4 bottom-24"}`}>
-        <QuestWhisper text={whisper || (listenCue ? "Hit Q to listen." : "")} />
+        <QuestWhisper text={padHint(whisper || (listenCue ? "Hit Q to listen." : ""))} />
       </div>
 
       {banner ? (

@@ -22,7 +22,19 @@ export function padHint(s: string) {
     .replace(/O · /g, "")
     .replace(/H to /g, "")
     .replace(/ · Space jump/g, " · Jump")
-    .replace(/Slide gallop/g, "Hold Run");
+    .replace(/Slide gallop/g, "Hold Run")
+    // Run 13 touch parity: the other keys the tutorials and whispers name.
+    .replace(/Hit Q to listen\.?/g, "Tap Listen.")
+    .replace(/Hold F to go under/g, "Hold Look to go under")
+    .replace(/\b(press|Press|Hit|hit) V\b/g, (m) => (m[0] === m[0]!.toUpperCase() ? "Tap Sword" : "tap Sword"))
+    .replace(/\bHold V\b/g, "Hold Sword")
+    .replace(/\bV slashes\b/g, "Sword slashes")
+    .replace(/\b(press|Press) B\b/g, (m) => (m[0] === "P" ? "Tap Sword" : "tap Sword"))
+    .replace(/\bHold B\b/g, "Hold Sword")
+    .replace(/\bB swings\b/g, "Sword swings")
+    .replace(/\bHold R\b/g, "Hold Guard")
+    .replace(/\bR holds your shield\b/g, "Guard holds your shield")
+    .replace(/A S D F G H · O away/g, "Tap the notes · Song away");
 }
 
 export const touchState = {
@@ -286,6 +298,21 @@ export function consumeSheathe(): boolean {
 }
 
 let heldNote: string | null = null;
+/** One flute note down (keyboard A S D F G H, or the touch note row). */
+export function noteDown(letter: string) {
+  if (!live.ocarina || live.songLock) return;
+  const hit = peekSong(letter);
+  heldNote = letter;
+  startOcarina(NOTE_FREQ[letter] ?? 440);
+  if (hit) completeSong(hit);
+  else pushNote(letter);
+}
+export function noteUp(letter: string) {
+  if (letter === heldNote && !live.songLock) {
+    heldNote = null;
+    stopOcarina();
+  }
+}
 
 export function bindGameKeys(): () => void {
   const down = (e: KeyboardEvent) => {
@@ -325,19 +352,7 @@ export function bindGameKeys(): () => void {
       return;
     }
     if (live.ocarina && NOTE_LETTER[e.code]) {
-      if (!live.songLock) {
-        const letter = NOTE_LETTER[e.code]!;
-        const hit = peekSong(letter);
-        if (hit) {
-          heldNote = letter;
-          startOcarina(NOTE_FREQ[letter] ?? 440);
-          completeSong(hit);
-        } else {
-          heldNote = letter;
-          startOcarina(NOTE_FREQ[letter] ?? 440);
-          pushNote(letter);
-        }
-      }
+      noteDown(NOTE_LETTER[e.code]!);
       e.preventDefault();
       return;
     }
@@ -447,10 +462,7 @@ export function bindGameKeys(): () => void {
     // swing: every later press started a charge that never released).
     if (e.code === "KeyV") touchState.swingHeld = false;
     if (e.code === "KeyR") touchState.shieldHeld = false;
-    if (NOTE_LETTER[e.code] && NOTE_LETTER[e.code] === heldNote && !live.songLock) {
-      heldNote = null;
-      stopOcarina();
-    }
+    if (NOTE_LETTER[e.code]) noteUp(NOTE_LETTER[e.code]!);
   };
   const clear = () => {
     heldKeys.clear();
