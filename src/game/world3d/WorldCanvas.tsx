@@ -3652,7 +3652,7 @@ function FlyingArrows({
               <meshLambertMaterial color="#d9d0c2" />
             </mesh>
           </group>
-          <group rotation={[-Math.PI / 2, 0, 0]} visible={false} scale={1.3}>
+          <group rotation={[-Math.PI / 2, 0, 0]} visible={false}>
             <ThrowKnife />
           </group>
         </group>
