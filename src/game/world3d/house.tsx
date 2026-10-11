@@ -2189,7 +2189,8 @@ export function tryHouse(nx, nz, worldId) {
 		if (h.kind === "shrine" && !live.shrineOpen) return false;
 		if (h.kind === "mill") return Math.hypot(nx - h.x, nz - (h.z + 3.45)) < 1.7 && nz > h.z;
 		const { d } = houseSize(h);
-		return Math.hypot(nx - h.x, nz - (h.z + d * .5 + .2)) < 1.55;
+		// Only from the door's own side: no Enter prompt through the back or side wall of the house.
+		return nz > h.z + d * .5 - .05 && Math.hypot(nx - h.x, nz - (h.z + d * .5 + .2)) < 1.55;
 	})?.id ?? null;
 	live.nearExit = false;
 	return null;

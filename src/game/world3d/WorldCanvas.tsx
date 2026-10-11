@@ -1820,6 +1820,7 @@ function Player({
     live.nearHorse =
       !live.house &&
       Math.hypot(live.x - hx, live.z - hz) < 2.05 &&
+      !solidWallBetween(live.x, live.z, hx, hz, worldId) &&
       Math.abs(live.speed) < 7 &&
       live.horseFlee < 0.08;
 
@@ -1884,7 +1885,7 @@ function Player({
     if (!live.house) {
       for (const ch of spec.chests) {
         if (chestAlreadyLooted(worldId, ch) || rt.opened.has(ch.id)) continue;
-        if (Math.hypot(live.x - ch.x, live.z - ch.z) < 1.35) live.nearChest = ch.id;
+        if (Math.hypot(live.x - ch.x, live.z - ch.z) < 1.35 && !solidWallBetween(live.x, live.z, ch.x, ch.z, worldId)) live.nearChest = ch.id;
       }
     }
 
