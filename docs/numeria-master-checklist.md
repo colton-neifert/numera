@@ -184,3 +184,4 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
   - Touch: the pad is hidden during dining, so the Ready panel now has a ≥44 px **Menu** button, with the line "Tap Menu" on touch.
   - Dev hook `__gameTest.store()`.
   - Probe `_eatmenu.mjs`: 6/6 (button, ≥44 px, button → quiz, pass → menu/order, H → quiz, F → quiz). Shots: `screenshots/r14-eatery-ready.png`, `r14-eatery-menu.png`.
+- [x] Sweep crater/grave: not a bad warp. Both shots enter their temples (`enter("crater"|"grave")`) and land at the temple entry, which is (0,16.2) in every temple, the same as Blue Lake's. The shots show Cinder Pit and Night Grave at the entry (checked `sw-crater.png`, `sw-grave.png`). The sweep log line now prints the world, so this doesn't look like a misfire again.
