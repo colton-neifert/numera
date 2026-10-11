@@ -27,6 +27,9 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
   const blockRefs = useRef<(THREE.Mesh | null)[]>([]);
   const plateMats = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
   const switchMats = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
+  // Visible motion, not just a colour swap: plates sink when weighted, switch knobs press down when struck.
+  const plateTops = useRef<(THREE.Group | null)[]>([]);
+  const knobs = useRef<(THREE.Mesh | null)[]>([]);
 
   useFrame((_, dt) => {
     const rt = puzzle.current;
@@ -69,6 +72,8 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
         if (p.color && b.color && p.color !== b.color) return false;
         return true;
       });
+      const top = plateTops.current[i];
+      if (top) top.position.y += ((filled ? -0.035 : 0) - top.position.y) * Math.min(1, dt * 10);
       mat.color.set(filled ? (p.color ?? "#c9a227") : "#8a7a48");
       mat.emissive.set(filled ? (p.color ?? "#c9a227") : "#000");
       mat.emissiveIntensity = filled ? 0.45 : 0;
@@ -77,6 +82,8 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
       const mat = switchMats.current[i];
       if (!mat) continue;
       const onSw = i === 0 ? rt.switchOn : rt.switch2On;
+      const knob = knobs.current[i];
+      if (knob) knob.position.y += ((onSw ? 0.36 : 0.55) - knob.position.y) * Math.min(1, dt * 12);
       mat.color.set(onSw ? "#3d8a40" : "#a05038");
       mat.emissive.set(onSw ? "#3d8a40" : "#a05038");
       mat.emissiveIntensity = onSw ? 0.55 : 0.15;
@@ -104,6 +111,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
     <group>
       {spec.plates.map((p, i) => (
         <group key={p.id} position={[p.x, heightAt(p.x, p.z) + 0.04, p.z]}>
+          <group ref={(el) => { plateTops.current[i] = el; }}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <circleGeometry args={[0.92, 16]} />
             <meshLambertMaterial
@@ -117,6 +125,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
             <ringGeometry args={[0.72, 0.9, 16]} />
             <meshBasicMaterial color={p.color ?? "#c9a227"} transparent opacity={0.85} />
           </mesh>
+          </group>
         </group>
       ))}
       {rt.blocks.map((b, i) => (
@@ -145,7 +154,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
               emissiveIntensity={0.15}
             />
           </mesh>
-          <mesh position={[0, 0.55, 0]}>
+          <mesh ref={(el) => { knobs.current[i] = el; }} position={[0, 0.55, 0]}>
             <sphereGeometry args={[0.22, 8, 6]} />
             <meshLambertMaterial color="#c42838" emissive="#c42838" emissiveIntensity={0.6} />
           </mesh>

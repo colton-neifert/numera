@@ -2973,7 +2973,8 @@ function Player({
           if (live.ripples.length > 14) live.ripples.shift();
           live.ripples.push({ x: live.x, y: live.y + 0.07, z: live.z, t: 0 });
           if (running) sfx.splash();
-        } else if (kind === "dirt" || kind === "stone" || (kind === "grass" && running)) {
+        // Dust only on dry ground: dirt paths, and outdoor stone when running. Grass and temple floors stay clean.
+        } else if ((kind === "dirt" && running) || (kind === "stone" && running && !isDungeon(worldId))) {
           puffAt(live.x, live.z, live.y + 0.05, false);
         }
       }
