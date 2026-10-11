@@ -20,7 +20,7 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 | Water and swimming | ok | _swimprobe 4/4 (10 Oct), swim-entry/surface.png | entry splash + ripple once when wading in (0.9 s cooldown), camera held above the surface, swim pose rides 0.55 m higher so head and shoulders clear the water |
 | Chickens | ok | hen-brain.test 4/4, _henprobe 2/2, screenshots/hen-flee.png (10 Oct) | rage swarm kept as before; feathers small at distance |
 | Sheep and animals | ok | sheep-brain.test 2/2; screenshots/sheep-graze.png; in-game calm 5/8 moved (10 Oct) | in-game sprint-shy not shown (hero blocked at the pen, test covers it); secrets SheepFlock/SheepRun/townSheep left on their own code |
-| NPCs and dialogue | ok | sweep run4; npcs/square.png (10 Oct) | turn rate capped (5.5 rad/s adults, 7.5 kids), no more snapping on talk start/end; they already collide with houses, village props, sheep and each other (blockNpc) and keep their errand after talk; roles read by kit (guard/apron/overalls/scholar...) and kids at 0.78 scale. No turn-rate probe |
+| NPCs and dialogue | ok | sweep run4; npcs/square.png; _npcturn (10 Oct) | turn rate capped (5.5 rad/s adults, 7.5 kids), no more snapping on talk start/end; they already collide with houses, village props, sheep and each other (blockNpc) and keep their errand after talk; roles read by kit (guard/apron/overalls/scholar...) and kids at 0.78 scale. Run 139: _npcturn 3/3 (talk via E + right answer: oak4 eased 1.56-2.33 rad, worst single frame 0.385 rad). Fixed: hitch-frame dt let a talk start swing 3.1 rad in one frame (turn dt clamped 0.07 s); remount reset yaw to `facing` (nora 1.17 rad jump). Probe: only the first talk of a run starts (later E presses don't open a quiz), not chased |
 | Enemies and fangs | ok | _combatprobe 3/3; _foestates 3/3; _fangcheck 6/6 (10 Oct) | states: patrol round home (new; also in town), detect hiss 0.42 s (new), kind-specific approach (charge/hop/lunge/circle/hide/flee/spit), windup by kind (0.2-0.34 s), 1.08 s recover, 0.42 s stun + slide, topple + poof. Leash home after a chase. Damage unchanged |
 | Combat | ok | _combatprobe 3/3 | — |
 | Footprints | ok | code read | — |
@@ -40,3 +40,7 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 2. Drawbridge scale: a wider gate passage + deck would make it read enormous.
 3. A turn-rate probe for NPCs; switches/keys/chests picked up in a real dungeon walk (doors were forced open via the runtime).
 4. Swim: under-water pose and camera with F held.
+
+## Run 139 (10 Oct)
+- 314f349 NPC turn dt clamp + yaw resume on remount (_npcturn 3/3).
+- _dungeonsolve marsh ALL PASS (real pushes/switch/key/eye order, jewel+Water Suit on pedestal), before once/persist checks were added.
