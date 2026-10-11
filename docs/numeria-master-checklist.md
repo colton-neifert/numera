@@ -198,3 +198,14 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 - [x] Console hygiene (`_console.mjs`). Loaded the meadow spawn, Oakstead, the castle approach, Blue Lake (water temple), Cinder Pit (crater) and Night Grave. 0 errors, 0 page errors, 0 failed requests, 0 HTTP ≥400. Two warnings, both outside our code:
   - `THREE.Clock: This module has been deprecated`, from @react-three/fiber's store (`new THREE.Clock()`). The latest R3F (9.8.1) still does this, so there's no root fix short of patching node_modules. Left alone and not silenced.
   - `GL Driver Message … GPU stall due to ReadPixels`: a headless SwiftShader artifact. A bare WebGL clear loop with no three.js shows the same message (`_glbare.mjs`). I tried willReadFrequently on the texture canvases; it changed nothing, so I reverted it.
+- [x] Run 14 final checks at c553106:
+  - tsc OK. npm test 270/273 (the 3 known og:image fails).
+  - qa-paddock-bridge RESULT ok. qa-save-roundtrip RESULT ok.
+  - `_touchprobe` 20/20 with 0 page errors.
+  - `_sweep` 48 shots, no errors. crater and grave now log their world ("crater"/"grave" at (0,16.2)).
+  - Also this run: `_eatmenu` 6/6, `_console` clean.
+- Next:
+  - Delete or wire the unused `host` quiz branch.
+  - Check iPad gestures on a real device.
+  - Take an in-game door-push shot from the real door spot.
+  - Drop the THREE.Clock warning once R3F moves to THREE.Timer.
