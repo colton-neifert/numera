@@ -50,5 +50,6 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 - screenshots/_pedestals.mjs (static, pedestal + 1.2 m approach on free floor between the last split and the back wall): ALL PASS 13/13 after 793bdf0 (cavern was the only outlier).
 - Fast checks at 7e6bf04 (23:30): tsc clean; npm test 270/273 (3 known og:image); qa-paddock-bridge RESULT ok (no expectation change needed); qa-save-roundtrip RESULT ok.
 - _templereach ALL PASS (both routes from spawn; marsh exit lands at (-84,-171.5), crater at (172,-99.5), both 4.5 m outside their own gates; crag blocks until bombRock).
+- _sweep (GFX=low): 48/48 shots, exit 0, no page errors (screenshots/overhaul/sw-*.png; not reviewed by eye this run).
 - _dungeonsolve crater: eye switch + door 0 PASS with real input; the stone pushes run ~1 m/min headless and never finished in 4 attempts (the stones start 1.6 m from the door-0 wall; only route is via the door gap). Not a verified solve.
 - _dungeonsolve marsh ALL PASS (real pushes/switch/key/eye order, jewel+Water Suit on pedestal), before once/persist checks were added.
