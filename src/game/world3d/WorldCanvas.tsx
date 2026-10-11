@@ -1478,6 +1478,7 @@ function Player({
     if (live.spark > 0) live.spark = Math.max(0, live.spark - dt * 2.4);
     if (live.heroFlash > 0) live.heroFlash = Math.max(0, live.heroFlash - dt * 3.2);
     if (live.grabT > 0) live.grabT = Math.max(0, live.grabT - dt);
+    if (live.hurtT > 0) live.hurtT = Math.max(0, live.hurtT - dt);
     // Faint and wake at home. sendHomeFromDeath set passedOut/wakeHome since the first commit, but nothing ever
     // advanced wakeT: at 0 hp the hero just stood there forever. Now: ~1 s faint pose (controls frozen), fade to
     // black, wake at full hearts by the spawn, fade back in.
@@ -1730,7 +1731,8 @@ function Player({
       const leavingOak = live.doorUse.id === "yours" && live.doorUse.dir === "out";
       if (!live.sleepPhase && !live.roomWarp && !leavingOak) {
         const u = Math.min(1, live.doorUse.t / 1.05);
-        live.sleepFade = u < 0.38 ? u / 0.38 : u < 0.62 ? 1 : Math.max(0, 1 - (u - 0.62) / 0.38);
+        // Hold the picture for the first ~0.19 s so the push-the-door pose reads, then the same black plateau.
+        live.sleepFade = u < 0.18 ? 0 : u < 0.38 ? (u - 0.18) / 0.2 : u < 0.62 ? 1 : Math.max(0, 1 - (u - 0.62) / 0.38);
       } else if (leavingOak) {
         live.sleepFade = 0;
       }

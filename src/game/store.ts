@@ -704,6 +704,7 @@ export const useGame = create<GameStore>()(
           return;
         }
         live.heroFlash = 1;
+        live.hurtT = 0.35;
         live.trauma = Math.min(1, live.trauma + 0.55);
         const hp = Math.max(0, get().hp - n);
         if (hp <= 0) {

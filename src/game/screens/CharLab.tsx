@@ -43,6 +43,17 @@ function Light() {
     const anim = new URLSearchParams(window.location.search).get("anim");
     live.speed = anim === "walk" ? 3 : anim === "run" ? 7 : 0;
     live.swinging = anim === "swing";
+    // &door=1 / &hurt=1: hold the door-push or hurt-flinch pose (QA pose shots; in-game the door camera owns the view).
+    {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get("door") || q.get("hurt")) {
+        const pin = setInterval(() => {
+          if (q.get("door")) live.doorUse = { id: "lab", t: 0.12, dir: "in", opened: false };
+          if (q.get("hurt")) live.hurtT = 0.3;
+        }, 50);
+        setTimeout(() => clearInterval(pin), 60000);
+      }
+    }
     // &chest=1: hold the small chest open with the hero doing the item-overhead pose (QA chest-feel shot).
     if (new URLSearchParams(window.location.search).get("chest")) {
       const hold = () => {

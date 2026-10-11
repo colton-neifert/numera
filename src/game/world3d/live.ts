@@ -342,6 +342,8 @@ export const live = {
   heroFlash: 0,
   /** Crouch-grab pose timer for deliberate pickups (seconds left). */
   grabT: 0,
+  /** Hurt-flinch pose timer (s), set on every hit that lands. */
+  hurtT: 0,
   guardStab: 0,
   down: 0,
   day: 0.18,

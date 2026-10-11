@@ -929,15 +929,16 @@ export function Humanoid({
       return;
     }
 
-    // Hurt flinch: lean back from the hit, arms flung, head snapped back, for the knockback's span.
-    if (hero && live.heroFlash > 0.25 && !live.mounted && !live.swim && !act) {
-      const f = Math.min(1, live.heroFlash * 1.3);
+    // Hurt flinch: lean back from the hit, arms flung, head snapped back.
+    // Own 0.35 s timer (heroFlash > 0.25 lasted ~0.23 s: too quick to read). Full for 0.25 s, then eases out.
+    if (hero && live.hurtT > 0 && !live.mounted && !live.swim && !act) {
+      const f = Math.min(1, live.hurtT / 0.1);
       setArms(-0.9 * f, 0.2, 0.7 * f, -0.8 * f, -0.2, -0.7 * f);
       if (lFore.current) lFore.current.rotation.set(-0.5 * f, 0, 0);
       if (rFore.current) rFore.current.rotation.set(-0.5 * f, 0, 0);
-      if (torso.current) torso.current.rotation.set(-0.32 * f, 0, 0);
-      if (head.current) head.current.rotation.set(-0.38 * f, 0, 0);
-      root.current.rotation.x = -0.22 * f;
+      if (torso.current) torso.current.rotation.set(0.32 * f, 0, 0);
+      if (head.current) head.current.rotation.set(0.38 * f, 0, 0);
+      root.current.rotation.x = 0.22 * f;
       root.current.position.y = 0.02;
       return;
     }
