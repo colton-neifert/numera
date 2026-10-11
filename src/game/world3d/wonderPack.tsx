@@ -158,7 +158,9 @@ function ReturnLoop() {
     if (!dusk && duskOn.current) {
       duskOn.current = false;
       banner("Morning. Dew. Birds.");
-      pay(6, `dawn-${cur.day}-${Math.floor(cur.playSec)}`);
+      // Once per day, like dusk: keyed by play-seconds it paid (and fired a new "Secret found") at every dawn,
+      // including each time the clock was moved across dawn.
+      pay(6, `dawn-${cur.day}`);
     }
     if (live.playT > 0 && Math.floor(live.playT) % 20 === 0) write(cur);
   });
