@@ -38,7 +38,6 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 ## Next up
 1. A real crater push solve finishes headless only if push() is made faster (it nudges ~0.5 m per pass); marsh/cavern award-once + save/continue still unrun (crater done via warp).
 2. A real solve of the Sun Hollow back half (pads, eyes, far switch, mix, key2, boss); run 139 opened it through rt.unlocked.
-3. _npcturn: only the first talk in a run opens its quiz; later E presses don't (probe or game, not chased).
 4. Audit colliders still not gated by world in collideWorld (mouth, fall, creek, log, glade, stone, rock holes, walls) for temple overlaps.
 (Done from the old list: exits at their own gates 9d96776, wider drawbridge/passage f61660c, NPC turn probe 314f349, dive with F 038b747; each still being verified in run 139.)
 
@@ -48,6 +47,7 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 - 793bdf0 Sun Hollow jewel pedestal was at lastRoomZ-14, 6 m behind the back wall (splitZ(11) = lastRoomZ-7.6): emerald + Lantern unclaimable on foot. Moved to lastRoomZ-4.5; walk-on claim confirmed by _gemdbg (warp to the last room, walk south: emerald true).
 - _dungeonsolve cavern (before 793bdf0): plates, east switch, small key, hub door all PASS with real input; back half forced (rt.unlocked); jewel FAIL (the wall above).
 - screenshots/_pedestals.mjs (static, pedestal + 1.2 m approach on free floor between the last split and the back wall): ALL PASS 13/13 after 793bdf0 (cavern was the only outlier).
+- "Only the first talk opens": the probe, not the game. It closed talks with E/Escape (the dialog takes Space/Enter/A), Enter is ignored while a line is still typing (32 ms/char, slow headless), and "hear this again?" defaults to Yes, so Enter-mashing restarts the talk; then it forced live.talking off while the dialog stayed open. Probe now waits for typing, presses Enter, and clicks No. _npcturn ALL PASS 4/4: oak4 then tallow both opened (oak4 closed properly first), worst single frame 0.525 rad, eased turns 1.56 / 3.07 rad. No game change.
 - Stone softlock audit: stones are shoved along the hero's motion whenever within 1.45 m (so walking away drags one back off a wall: no permanent wedge), and re-entering a temple builds a fresh runtime (all stones reset). Real bug: stones ignored walls and shut doors (only a +-66 box), so one could be lost through a wall. Fixed (commit above); _stonewall: crater fb2 shoved into the door-0 wall stops at z 9.71 (wall 8.4), walking away pulls it to 10.07.
 - Fast checks at 7e6bf04 (23:30): tsc clean; npm test 270/273 (3 known og:image); qa-paddock-bridge RESULT ok (no expectation change needed); qa-save-roundtrip RESULT ok.
 - _templereach ALL PASS (both routes from spawn; marsh exit lands at (-84,-171.5), crater at (172,-99.5), both 4.5 m outside their own gates; crag blocks until bombRock).
