@@ -56,7 +56,7 @@ const R_EARTH = new THREE.Color("#9a7450");
  * down to the field. It replaces the old 16 m cliff blocks, which read as a town wall. The inner foot sits
  * on the collision line (rad − thick − 0.6), so you walk right up to the rock.
  */
-function ridgeGeo() {
+export function ridgeGeo() {
   const pos: number[] = [];
   const col: number[] = [];
   const T = RIDGE_THICK;
@@ -95,14 +95,18 @@ function ridgeGeo() {
     const row = ROWS[r]!;
     const t = (a / (Math.PI * 2)) * N;
     const foot = r === 0 || r === ROWS.length - 1;
-    const jr = foot ? 0 : (hash2(i, r) - 0.5) * 3.2;
+    // Radial jitter was ±1.6 m per vertex, row by row, which pinched or stretched faces into long shards.
+    const jr = foot ? 0 : (hash2(i, r) - 0.5) * 2.0;
     const dd = rad + row.d + jr;
     const x = RIDGE_C.x + Math.cos(a) * dd;
     const z = RIDGE_C.z + Math.sin(a) * dd;
     const base = heightAt(x, z);
     // Crest rolls between 13 and 30 m, with the odd crag.
-    const H = 13 + ringNoise(t / 7, Math.ceil(N / 7), 5) * 11 + ringNoise(t / 2.3, Math.ceil(N / 2.3), 9) * 5 + (hash2(i, 77) > 0.86 ? 6 : 0);
-    const y = foot ? base - 1.2 : base + H * row.k + (hash2(i, r + 31) - 0.5) * 3.4;
+    // The odd crag used to be +6 m on one ~10 m column (a lone spike); now it swells over ~3 columns.
+    const crag = Math.max(0, ringNoise(t / 1.8, Math.ceil(N / 1.8), 77) - 0.72) / 0.28;
+    const H = 13 + ringNoise(t / 7, Math.ceil(N / 7), 5) * 11 + ringNoise(t / 2.3, Math.ceil(N / 2.3), 9) * 5 + crag * crag * 6;
+    // Vertical jitter scales with the row's share of the crest, so the feet and shoulders stay calm.
+    const y = foot ? base - 1.2 : base + H * row.k + (hash2(i, r + 31) - 0.5) * 2.2 * Math.max(0.35, row.k);
     return new THREE.Vector3(x, y, z);
   };
   const strip = (angles: number[]) => {
