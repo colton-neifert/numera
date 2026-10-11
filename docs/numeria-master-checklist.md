@@ -48,4 +48,6 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 - 793bdf0 Sun Hollow jewel pedestal was at lastRoomZ-14, 6 m behind the back wall (splitZ(11) = lastRoomZ-7.6): emerald + Lantern unclaimable on foot. Moved to lastRoomZ-4.5; walk-on claim confirmed by _gemdbg (warp to the last room, walk south: emerald true).
 - _dungeonsolve cavern (before 793bdf0): plates, east switch, small key, hub door all PASS with real input; back half forced (rt.unlocked); jewel FAIL (the wall above).
 - screenshots/_pedestals.mjs (static, pedestal + 1.2 m approach on free floor between the last split and the back wall): ALL PASS 13/13 after 793bdf0 (cavern was the only outlier).
+- Fast checks at 7e6bf04 (23:30): tsc clean; npm test 270/273 (3 known og:image); qa-paddock-bridge RESULT ok (no expectation change needed); qa-save-roundtrip RESULT ok.
+- _dungeonsolve crater: eye switch + door 0 PASS with real input; the stone pushes run ~1 m/min headless and never finished in 4 attempts (the stones start 1.6 m from the door-0 wall; only route is via the door gap). Not a verified solve.
 - _dungeonsolve marsh ALL PASS (real pushes/switch/key/eye order, jewel+Water Suit on pedestal), before once/persist checks were added.
