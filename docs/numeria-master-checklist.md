@@ -195,3 +195,6 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
   - Fixed: the eatery menu (above).
   - Fixed: wonder banners that promised props nothing spawns ("A chest on the lookout", "A bottle on the shore", "Mail. Someone wrote you", "Dew rupees", balloons, a giant cucco, a rainbow...). Little wonders are now ambience-only lines. Big wonders name the event that actually draws: the King on odd hours, the stars on even ones.
   - Noted dead, not wired: the `host` quiz branch in the store (the host phase advances by button).
+- [x] Console hygiene (`_console.mjs`). Loaded the meadow spawn, Oakstead, the castle approach, Blue Lake (water temple), Cinder Pit (crater) and Night Grave. 0 errors, 0 page errors, 0 failed requests, 0 HTTP ≥400. Two warnings, both outside our code:
+  - `THREE.Clock: This module has been deprecated`, from @react-three/fiber's store (`new THREE.Clock()`). The latest R3F (9.8.1) still does this, so there's no root fix short of patching node_modules. Left alone and not silenced.
+  - `GL Driver Message … GPU stall due to ReadPixels`: a headless SwiftShader artifact. A bare WebGL clear loop with no three.js shows the same message (`_glbare.mjs`). I tried willReadFrequently on the texture canvases; it changed nothing, so I reverted it.
