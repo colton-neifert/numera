@@ -61,13 +61,18 @@ export function ridgeGeo() {
   const col: number[] = [];
   const T = RIDGE_THICK;
   // Radial offsets from the ellipse line, inner foot → outer foot, with each row's share of the crest.
-  const ROWS = [
-    { d: -T - 1.4, k: -0.08 },
-    { d: -T * 0.68, k: 0.36 },
-    { d: -T * 0.25, k: 0.82 },
-    { d: T * 0.15, k: 1 },
-    { d: T * 0.6, k: 0.66 },
-    { d: T + 1.6, k: -0.08 },
+  // Inner face as an intentional stepped cliff: wall, ledge, wall, ledge, crest. `pair` ties each ledge's back edge
+  // to its wall top (same radial jitter, near-same height) so ledges read as level shelves, not random facets.
+  // The feet are unchanged (inner foot on the collision line), so walking bounds don't move.
+  const ROWS: { d: number; k: number; pair?: number; jy: number }[] = [
+    { d: -T - 1.4, k: -0.08, jy: 0 },
+    { d: -T * 0.84, k: 0.4, jy: 0.5 },
+    { d: -T * 0.62, k: 0.44, pair: 1, jy: 0.2 },
+    { d: -T * 0.46, k: 0.76, jy: 0.5 },
+    { d: -T * 0.24, k: 0.8, pair: 3, jy: 0.2 },
+    { d: T * 0.12, k: 1, jy: 0.4 },
+    { d: T * 0.6, k: 0.66, jy: 0.6 },
+    { d: T + 1.6, k: -0.08, jy: 0 },
   ];
   const STEP = 0.034;
   const N = Math.round((Math.PI * 2) / STEP);
@@ -96,17 +101,16 @@ export function ridgeGeo() {
     const t = (a / (Math.PI * 2)) * N;
     const foot = r === 0 || r === ROWS.length - 1;
     // Radial jitter was ±1.6 m per vertex, row by row, which pinched or stretched faces into long shards.
-    const jr = foot ? 0 : (hash2(i, r) - 0.5) * 2.0;
+    const jr = foot ? 0 : (hash2(i, row.pair ?? r) - 0.5) * 1.6;
     const dd = rad + row.d + jr;
     const x = RIDGE_C.x + Math.cos(a) * dd;
     const z = RIDGE_C.z + Math.sin(a) * dd;
     const base = heightAt(x, z);
     // Crest rolls between 13 and 30 m, with the odd crag.
-    // The odd crag used to be +6 m on one ~10 m column (a lone spike); now it swells over ~3 columns.
-    const crag = Math.max(0, ringNoise(t / 1.8, Math.ceil(N / 1.8), 77) - 0.72) / 0.28;
-    const H = 13 + ringNoise(t / 7, Math.ceil(N / 7), 5) * 11 + ringNoise(t / 2.3, Math.ceil(N / 2.3), 9) * 5 + crag * crag * 6;
-    // Vertical jitter scales with the row's share of the crest, so the feet and shoulders stay calm.
-    const y = foot ? base - 1.2 : base + H * row.k + (hash2(i, r + 31) - 0.5) * 2.2 * Math.max(0.35, row.k);
+    // Smooth crest: a slow roll plus a broad crag swell, no per-column spikes. Steps keep their height ratio.
+    const crag = Math.max(0, ringNoise(t / 2.4, Math.ceil(N / 2.4), 77) - 0.7) / 0.3;
+    const H = 14 + ringNoise(t / 7, Math.ceil(N / 7), 5) * 11 + ringNoise(t / 3.2, Math.ceil(N / 3.2), 9) * 3 + crag * crag * 5;
+    const y = foot ? base - 1.2 : base + H * row.k + (hash2(i, r + 31) - 0.5) * 2 * row.jy;
     return new THREE.Vector3(x, y, z);
   };
   const strip = (angles: number[]) => {
