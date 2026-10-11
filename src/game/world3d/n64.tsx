@@ -1191,6 +1191,7 @@ export function FallingApples() {
         g.addApple();
         if (had === 0) revealItem("apple");
         sfx.pick();
+        live.grabT = 0.5;
       }
     }
     const m = mesh.current;

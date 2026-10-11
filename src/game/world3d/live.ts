@@ -340,6 +340,8 @@ export const live = {
   chestLocked: false,
   strike: null as { id: string; dmg: number } | null,
   heroFlash: 0,
+  /** Crouch-grab pose timer for deliberate pickups (seconds left). */
+  grabT: 0,
   guardStab: 0,
   down: 0,
   day: 0.18,

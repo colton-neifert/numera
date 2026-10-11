@@ -59,6 +59,7 @@ function TallyBoard() {
       useGame.getState().setQuest("finn-tally", 1);
       live.listen = "Finn's tally board. The marks are in threes.";
       sfx.pick();
+      live.grabT = 0.5;
     }
   });
   const y = heightAt(TALLY.x, TALLY.z);
@@ -158,6 +159,7 @@ function LostBasket() {
       useGame.getState().setQuest("nora-basket", 1);
       live.listen = "A bread basket. Nora’s. Still warm in the middle.";
       sfx.pick();
+      live.grabT = 0.5;
     }
   });
   const x = -22;

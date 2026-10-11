@@ -517,6 +517,7 @@ declare global {
       setVol?: (k: "music" | "sfx" | "talk" | "amb", v: number) => void;
       enter: (w: string) => void;
       grantRelic?: (w: string) => string | null;
+      hurt?: (n: number) => void;
       live: () => typeof live;
       boot?: () => void;
       quiz?: (ok: boolean) => void;

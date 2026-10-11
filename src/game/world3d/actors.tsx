@@ -905,6 +905,73 @@ export function Humanoid({
       return;
     }
 
+    // Faint: knees give, slump forward, arms limp. Holds while passedOut (controls are frozen in WorldCanvas).
+    if (hero && live.passedOut && !act) {
+      const f = Math.min(1, live.wakeT / 0.55);
+      setArms(0.2 * f, 0.1, 0.25 * f, 0.2 * f, -0.1, -0.25 * f);
+      if (lFore.current) lFore.current.rotation.set(-0.2, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(-0.2, 0, 0);
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.13, 0.5 - 0.12 * f, 0.04);
+        lLeg.current.rotation.set(1.3 * f, 0.05, 0.06);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.13, 0.5 - 0.12 * f, 0.04);
+        rLeg.current.rotation.set(1.25 * f, -0.05, -0.06);
+      }
+      if (torso.current) {
+        torso.current.position.y = 0.58 - 0.18 * f;
+        torso.current.rotation.set(0.5 * f, 0, 0.08 * f);
+      }
+      if (head.current) head.current.rotation.set(0.45 * f, 0.15 * f, 0);
+      root.current.rotation.x = 0.35 * f;
+      root.current.position.y = -0.32 * f;
+      return;
+    }
+
+    // Hurt flinch: lean back from the hit, arms flung, head snapped back, for the knockback's span.
+    if (hero && live.heroFlash > 0.25 && !live.mounted && !live.swim && !act) {
+      const f = Math.min(1, live.heroFlash * 1.3);
+      setArms(-0.9 * f, 0.2, 0.7 * f, -0.8 * f, -0.2, -0.7 * f);
+      if (lFore.current) lFore.current.rotation.set(-0.5 * f, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(-0.5 * f, 0, 0);
+      if (torso.current) torso.current.rotation.set(-0.32 * f, 0, 0);
+      if (head.current) head.current.rotation.set(-0.38 * f, 0, 0);
+      root.current.rotation.x = -0.22 * f;
+      root.current.position.y = 0.02;
+      return;
+    }
+
+    // Door push: both palms forward on the door as it swings (doorUse, walking in).
+    if (hero && live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9 && !act) {
+      setArms(-1.45, 0.05, 0.12, -1.5, -0.05, -0.12);
+      if (lFore.current) lFore.current.rotation.set(-0.25, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(-0.25, 0, 0);
+      if (torso.current) torso.current.rotation.set(0.16, 0, 0);
+      root.current.rotation.x = 0.1;
+      root.current.position.y = 0.02;
+      return;
+    }
+
+    // Crouch-grab for deliberate pickups (fallen apples, the tally board, the bread basket). Short, never locks input.
+    if (hero && live.grabT > 0 && live.grounded && !live.mounted && Math.abs(live.speed) < 3 && !act) {
+      const f = Math.sin(Math.min(1, 1 - live.grabT / 0.5) * Math.PI);
+      setArms(-0.3, 0.05, 0.15, -1.1 * f - 0.2, -0.05, -0.15);
+      if (rFore.current) rFore.current.rotation.set(-0.3, 0, 0);
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.14, 0.52 - 0.1 * f, 0.02);
+        lLeg.current.rotation.set(0.9 * f, 0, 0.05);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.14, 0.52 - 0.1 * f, -0.04);
+        rLeg.current.rotation.set(0.5 * f, 0, -0.05);
+      }
+      if (torso.current) torso.current.rotation.set(0.55 * f, 0, 0);
+      root.current.rotation.x = 0.12 * f;
+      root.current.position.y = -0.22 * f;
+      return;
+    }
+
     if (sit && !act) {
       if (warming) setArms(-1.05, 0.08, 0.22, -1.02, -0.08, -0.22);
       else setArms(-0.22, 0.08, 0.32, -0.18, -0.08, -0.32);

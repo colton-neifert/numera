@@ -471,7 +471,7 @@ export function OverworldScreen() {
           live.sleepFade,
           live.jail.fade,
           live.passedOut
-            ? Math.min(1, live.wakeT / 0.4)
+            ? Math.min(1, Math.max(0, (live.wakeT - 0.9) / 0.5)) // the faint pose shows before the fade
             : live.wakeHome
               ? Math.max(0, 1 - (live.wakeT - 1.15) / 0.85)
               : 0,

@@ -114,3 +114,12 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 
 ## Run 12
 - [x] Castle from spawn. `screenshots/_spawnsight.mjs`: the sightline from the spawn camera (eye+3 m) is cut by the hill crest at (10.6,-21.9), h 15.4, which needs a tower top of ~35 m absolute. The old flag tip sat at exactly 35. The crest lies on the spawn-to-keep road, so lowering it risks the paths and pads. I raised the spire instead: the central tower's roof goes from 7.4 to 18 (visual only; the keep's collision box is unchanged) and its banner and pole are x4.2. From spawn a terracotta spire tip and the gold banner now peek over the crest (`screenshots/meadow/r12-spawn.png`; a higher camera shows the whole castle with the slender spire in proportion, `r12hi-spawn.png`).
+- [x] Hero animations (`screenshots/_faint.mjs`, `screenshots/anim/r12-anims.png`).
+  - BUG, fixed: dying never worked, since the first commit. `sendHomeFromDeath` set passedOut/wakeHome, but nothing advanced wakeT, so at 0 hp the hero just stood there. Now there's a faint: controls are frozen (`freeze` includes passedOut), the faint pose shows for ~0.9 s, then a fade to black; at 1.5 s you're healed to full and warped to the spawn (14,-58) (meadow if you died elsewhere), and the screen fades back in. Probe: hp 0 -> wakes at (14,-58) with full hp, then walking works.
+  - New pose branches, eased by the existing root/limb blend, all placed before the idle-sit branch (which otherwise wins once the hero is still):
+    - faint: knees give, slumps forward;
+    - hurt flinch: lean back, arms flung, while heroFlash > 0.25, about 0.23 s. Too brief for the headless shot to catch, but you get the red flash and the knockback;
+    - door push: both palms forward for doorUse "in", t < 0.9;
+    - crouch-grab: `live.grabT`, 0.5 s, set by fallen-apple pickups, Finn's tally board and Nora's basket; only when slower than 3 m/s, and it never blocks input.
+  - Victory on a jewel claim was already there: the ceremony sets getItem (the hold-aloft pose), and GetItemAloft now shows the jewel over the hero's head.
+  - Nothing locks control: the hero walked 1.64 m after a hit, 1.64 m after the grab, and again after waking.

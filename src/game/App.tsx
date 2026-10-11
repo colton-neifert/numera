@@ -56,6 +56,7 @@ export function GameApp() {
       grantRelic: (w: string) => useGame.getState().grantRelic(w),
       enter: (w) => useGame.getState().enterWorld(w as never),
       live: () => live,
+      hurt: (n: number) => useGame.getState().hurtField(n),
       boot: () => {
         startNew(0, "Tester", "g23", "boy");
         useGame.getState().enterWorld("meadow");

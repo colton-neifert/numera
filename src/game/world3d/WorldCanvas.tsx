@@ -1477,6 +1477,28 @@ function Player({
     else live.stillT = 0;
     if (live.spark > 0) live.spark = Math.max(0, live.spark - dt * 2.4);
     if (live.heroFlash > 0) live.heroFlash = Math.max(0, live.heroFlash - dt * 3.2);
+    if (live.grabT > 0) live.grabT = Math.max(0, live.grabT - dt);
+    // Faint and wake at home. sendHomeFromDeath set passedOut/wakeHome since the first commit, but nothing ever
+    // advanced wakeT: at 0 hp the hero just stood there forever. Now: ~1 s faint pose (controls frozen), fade to
+    // black, wake at full hearts by the spawn, fade back in.
+    if (live.passedOut) {
+      live.wakeT += dt;
+      live.speed = 0;
+      if (live.wakeT > 1.5) {
+        live.passedOut = false;
+        live.wakeT = 0;
+        live.knock = null;
+        useGame.getState().healAll();
+        live.warpTo = { x: 14, z: -58 };
+        if (worldId !== "meadow") useGame.getState().enterWorld("meadow");
+      }
+    } else if (live.wakeHome) {
+      live.wakeT += dt;
+      if (live.wakeT > 2.1) {
+        live.wakeHome = false;
+        live.wakeT = 0;
+      }
+    }
     if (live.blockFlash > 0) live.blockFlash = Math.max(0, live.blockFlash - dt * 4.2);
     if (live.cuccoRage > 0) live.cuccoRage = Math.max(0, live.cuccoRage - dt);
     if (live.trauma > 0) live.trauma = Math.max(0, live.trauma - dt * 1.6);
@@ -1927,6 +1949,7 @@ function Player({
 
     const freeze =
       paused ||
+      live.passedOut ||
       live.doorMath ||
       Boolean(live.doorUse) ||
       Boolean(live.roomWarp) ||
