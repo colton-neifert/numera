@@ -45,4 +45,6 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 ## Run 139 (10 Oct)
 - 314f349 NPC turn dt clamp + yaw resume on remount (_npcturn: cap + single-frame checks pass; turn check rewritten, rerun pending).
 - b097587 overworld colliders (village props etc.) gated off in temples: a village prop blocked the Sun Hollow hub's east wing (east switch + small key unreachable).
+- 793bdf0 Sun Hollow jewel pedestal was at lastRoomZ-14, 6 m behind the back wall (splitZ(11) = lastRoomZ-7.6): emerald + Lantern unclaimable on foot. Moved to lastRoomZ-4.5; walk-on claim confirmed by _gemdbg (warp to the last room, walk south: emerald true).
+- _dungeonsolve cavern (before 793bdf0): plates, east switch, small key, hub door all PASS with real input; back half forced (rt.unlocked); jewel FAIL (the wall above).
 - _dungeonsolve marsh ALL PASS (real pushes/switch/key/eye order, jewel+Water Suit on pedestal), before once/persist checks were added.
