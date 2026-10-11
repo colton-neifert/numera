@@ -10,6 +10,7 @@ import { LushSky } from "../world3d/lush/sky";
 import { LushTree, LushTreeClock } from "../world3d/lush/trees";
 import { HeroSword, FireSword, IceSword, ThrowKnife, HeroShield, HeroBomb, HeroBoom, HeroSling, HeroPole } from "../world3d/heroes";
 import { RupeeMesh } from "../world3d/actors";
+import { GetItemAloft } from "../world3d/getItemAloft";
 import { LushGem } from "../world3d/lush/gems";
 import { TreasureChest } from "../world3d/secrets";
 import { sampleH } from "../world3d/lush/grid";
@@ -42,6 +43,19 @@ function Light() {
     const anim = new URLSearchParams(window.location.search).get("anim");
     live.speed = anim === "walk" ? 3 : anim === "run" ? 7 : 0;
     live.swinging = anim === "swing";
+    // &chest=1: hold the small chest open with the hero doing the item-overhead pose (QA chest-feel shot).
+    if (new URLSearchParams(window.location.search).get("chest")) {
+      const hold = () => {
+        live.chestOpen = { id: "lab-small", x: 40, z: 40, t: 1, item: "bow", granted: true } as typeof live.chestOpen;
+        live.getItem = "sword";
+        live.x = 0;
+        live.y = 0;
+        live.z = 0.9;
+      };
+      hold();
+      const keep = setInterval(hold, 100);
+      setTimeout(() => clearInterval(keep), 60000);
+    }
   }, [scene]);
   return (
     <>
@@ -156,6 +170,7 @@ export function CharLab() {
             <meshStandardMaterial color="#5c9230" roughness={0.96} />
           </mesh>
           <group position={[0, 0, 0.9]}><N64Hero /></group>
+                  <GetItemAloft />
           {ITEM_ROW.map((it, i) => (
             <group key={it.key} position={[(i - (ITEM_ROW.length - 1) / 2) * -0.62, it.y ?? 0, -0.4]}>{it.node}</group>
           ))}

@@ -34,6 +34,7 @@ import {
 } from "../input";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
+import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
 import {
   heightAt,
@@ -4633,6 +4634,7 @@ function WorldScene({
           <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} />
           <FoeShots paused={paused} />
           <ThrownAxes />
+          <GetItemAloft />
           <SlashArc />
           <Crystals worldId={worldId} collected={collected} hooks={hooks} />
           <PuzzleLayer worldId={worldId} puzzle={puzzle} />
