@@ -148,7 +148,8 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="80,45 86,40 86,53" fill="#e8d48a"/>
     `,
   },
-  emerald: { bg: "#1a2418", draw: `<polygon points="48,10 74,48 48,86 22,48" fill="#2a6a32"/><polygon points="48,10 62,48 48,86" fill="#3d8a48"/><polygon points="48,10 56,48 48,78" fill="#6aaa68"/><polygon points="36,40 48,34 60,40 48,52" fill="#b8e0a8"/>` },
+  // The Sun Jewel (id "emerald") is orange in the world and its blurb; it used to draw green, the same as a rupee.
+  emerald: { bg: "#241a12", draw: `<polygon points="48,10 74,48 48,86 22,48" fill="#8a3a10"/><polygon points="48,10 62,48 48,86" fill="#c0581a"/><polygon points="48,10 56,48 48,78" fill="#e07a28"/><polygon points="36,40 48,34 60,40 48,52" fill="#ffd0a0"/>` },
   ruby: { bg: "#241818", draw: `<polygon points="48,10 74,48 48,86 22,48" fill="#7a1818"/><polygon points="48,10 62,48 48,86" fill="#a42828"/><polygon points="48,10 56,48 48,78" fill="#d05050"/><polygon points="36,40 48,34 60,40 48,52" fill="#f0a0a0"/>` },
   sapphire: { bg: "#141824", draw: `<polygon points="48,10 74,48 48,86 22,48" fill="#1a4a7a"/><polygon points="48,10 62,48 48,86" fill="#2a6a9a"/><polygon points="48,10 56,48 48,78" fill="#4a90c4"/><polygon points="36,40 48,34 60,40 48,52" fill="#a8d0f0"/>` },
   apple: {
@@ -420,6 +421,31 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
 };
 
 /** Shop ware id → portrait id, so the stall panel shows the same thing that sits on the counter. */
+// Fire/Ice Sword, Throwing Knives and Throwing Axes had no portrait and fell back to the grey rock blob.
+const SWORD_DRAW = ITEMS.sword!.draw;
+ITEMS.fire = {
+  bg: "#2a1610",
+  draw: SWORD_DRAW.replace(/#e8eef4/g, "#ffd08a").replace(/#8a949c/g, "#c0401a") +
+    `<polygon points="40,58 44,40 46,50 50,30 52,46 56,36 56,58" fill="#ff8a2a" opacity="0.9"/><polygon points="44,58 47,46 50,54 53,44 53,58" fill="#ffe08a"/>`,
+};
+ITEMS.ice = {
+  bg: "#141c26",
+  draw: SWORD_DRAW.replace(/#e8eef4/g, "#e8f8ff").replace(/#8a949c/g, "#5aa8d8") +
+    `<polygon points="36,30 44,26 42,34" fill="#bfe8ff"/><polygon points="60,40 52,36 54,44" fill="#bfe8ff"/><polygon points="36,50 44,48 42,56" fill="#9ad4f4"/>`,
+};
+ITEMS.knife = {
+  bg: "#2a2218",
+  draw: [[-18, -14], [0, 0], [18, 14]]
+    .map(([dx, rot]) => `<g transform="translate(${48 + dx},50) rotate(${rot})"><polygon points="0,-34 5,-24 4,6 -4,6 -5,-24" fill="#c8d0d8"/><polygon points="0,-32 2,-24 1,4 -1,4" fill="#f0f6fa"/><polygon points="-9,6 9,6 8,11 -8,11" fill="#c9a227"/><polygon points="-3,11 3,11 3,32 -3,32" fill="#6a4a28"/></g>`)
+    .join(""),
+};
+ITEMS.axes = {
+  bg: "#2a2218",
+  draw: [[-22, "-28"], [22, "28"]]
+    .map(([dx, rot]) => `<g transform="translate(${48 + Number(dx) * 0.4},52) rotate(${rot})"><polygon points="-3,-30 3,-30 4,34 -4,34" fill="#8a6238"/><polygon points="3,-28 24,-34 26,-12 3,-8" fill="#8a9098"/><polygon points="3,-26 18,-30 19,-18 3,-15" fill="#d8e0ea"/></g>`)
+    .join(""),
+};
+
 export const WARE_ART: Record<string, string> = {
   arrows: "arrows",
   axes: "axe",
@@ -440,6 +466,8 @@ export const WARE_ART: Record<string, string> = {
   bombBag: "bombBag",
   oats: "oats",
 };
+
+export const ITEM_ART_IDS = () => Object.keys(ITEMS);
 
 export function ItemArt({ id, className = "" }: { id: string; className?: string }) {
   const art = ITEMS[id] ?? ITEMS.rock!;
