@@ -131,6 +131,9 @@ export default defineConfig(({ command, isPreview }) => ({
     host: "0.0.0.0",
     port: 8080,
     strictPort: true,
+    // QA probes, screenshots and notes aren't app code: a change there made the dev server full-reload every
+    // open page ("page reload docs/...md"), killing long headless probes mid-run.
+    watch: { ignored: ["**/docs/**", "**/screenshots/**", "**/scripts/**"] },
   },
   preview: {
     host: "127.0.0.1",

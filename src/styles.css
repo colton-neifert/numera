@@ -1,4 +1,9 @@
 @import "tailwindcss";
+/* QA probes, screenshots and notes are not app markup; scanning them made every probe/doc edit push a
+   styles.css HMR update, which reloaded pages mid-probe. */
+@source not "../screenshots";
+@source not "../docs";
+@source not "../scripts";
 
 @theme {
   --color-bg: #0c0d10;
