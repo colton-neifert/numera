@@ -20,6 +20,19 @@ export function GameApp() {
   const cloudReady = useRef(false);
   const saveTimer = useRef<number | undefined>(undefined);
 
+  // Safari pinch (gesture events) and iOS multi-touch zoom ignore the viewport meta; stop them during play.
+  useEffect(() => {
+    const stop = (e: Event) => e.preventDefault();
+    document.addEventListener("gesturestart", stop, { passive: false });
+    document.addEventListener("gesturechange", stop, { passive: false });
+    const multi = (e: TouchEvent) => { if (e.touches.length > 1 && !(e.target as HTMLElement | null)?.closest?.("canvas,[data-act],[data-notes]")) e.preventDefault(); };
+    document.addEventListener("touchmove", multi, { passive: false });
+    return () => {
+      document.removeEventListener("gesturestart", stop);
+      document.removeEventListener("gesturechange", stop);
+      document.removeEventListener("touchmove", multi);
+    };
+  }, []);
   useEffect(() => {
     const unlock = () => unlockAudio();
     window.addEventListener("pointerdown", unlock, { once: true });

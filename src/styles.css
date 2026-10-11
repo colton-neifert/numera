@@ -44,6 +44,16 @@
     font-family: var(--font-sans);
     -webkit-user-select: none;
     user-select: none;
+    /* iPad: iOS ignores user-scalable=no, so pinch-zoom, double-tap zoom and drag-scroll are blocked here instead.
+       Scrollable panels opt back in to vertical panning below. No long-press callout on buttons either. */
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+
+  .overflow-y-auto,
+  .overflow-auto,
+  .overflow-y-scroll {
+    touch-action: pan-y;
   }
 
   button:not(:disabled),
