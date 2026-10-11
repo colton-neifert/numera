@@ -2261,7 +2261,7 @@ export function OverworldScreen() {
             {songOk ? (
               <p className="font-display mt-2 text-base text-[#e8d48a]">You played {songOk}!</p>
             ) : (
-              <p className="mt-1 text-[11px] text-muted">{padUi ? "Play a song from the backpack" : "A S D F G H · O away"}</p>
+              <p className="mt-1 text-[11px] text-muted">{padUi ? "Tap the notes · Song away" : "A S D F G H · O away"}</p>
             )}
             {(songs ?? []).length > 0 ? (
               <p className="mt-2 text-[11px] text-white/70">
@@ -2516,7 +2516,7 @@ export function OverworldScreen() {
         </div>
       ) : null}
       <FightOverlay />
-      <TouchPad hidden={Boolean(coach || pack || talkId || shop || innDesk || dinePhase || mailSend || song || got || nameHorse || skip)} />
+      <TouchPad hidden={Boolean(coach || pack || talkId || shop || innDesk || dinePhase || mailSend || got || nameHorse || skip)} />
       <DevPanel />
       <div
         className="pointer-events-auto absolute bottom-3 left-3 z-[70]"

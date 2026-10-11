@@ -78,14 +78,20 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
       <MoveStick />
       <LookPad />
       {flute ? (
-        // Flute notes on touch (keyboard A S D F G H). Bottom centre, clear of the stick and the action cluster.
+        // Flute notes on touch (keyboard A S D F G H). The pad used to hide entirely while the flute was up, so touch
+        // could only play songs from the backpack. Bottom centre, clear of the stick and the action cluster.
         <div className="pointer-events-none absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 gap-1.5" data-notes>
           {["A", "S", "D", "F", "G", "H"].map((n) => (
             <Act key={n} label={`♪${n}`} onDown={() => noteDown(n)} onUp={() => noteUp(n)} />
           ))}
         </div>
       ) : null}
-      <div className="pointer-events-none absolute right-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex flex-col items-end gap-2">
+      {flute ? (
+        <div className="pointer-events-none absolute right-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10">
+          <Act label="Song" gold onDown={() => { live.ocarina = false; live.songBuf = ""; live.songOk = null; live.songLock = false; stopOcarina(); setMusicDuck(false); sfx.select(); }} onUp={() => {}} />
+        </div>
+      ) : null}
+      <div className={`pointer-events-none absolute right-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex flex-col items-end gap-2 ${flute ? "hidden" : ""}`}>
         {listen ? <Act label="Listen" pop onDown={() => { touchState.listenQueued = true; }} onUp={() => {}} /> : null}
         <div className="flex items-end gap-2">
           {hasOcarina ? (

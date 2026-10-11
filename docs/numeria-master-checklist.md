@@ -133,3 +133,24 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 - [x] Victory on a jewel claim: the ceremony's getItem drives the hold-aloft pose, and GetItemAloft shows the jewel overhead (no new code needed). Poses vs control, re-probed: the hero walked 1.64 m after a hit and after a grab, and 0.81 m after waking (headless frame rate).
 - [x] Re-shot after the temple-wake fix: HUD (`screenshots/hud/r12b-*.png`, no overlaps or off-screen boxes at 1180x820 or 844x390, on foot or mounted) and the spawn castle shot (`screenshots/meadow/r12b-spawn.png`: the spire and banner over the crest).
 - [x] Run 12 gates at 667ef7e: tsc clean; npm test 270/273 (the 3 known og:image failures); qa-paddock-bridge RESULT ok; qa-save-roundtrip RESULT ok; touch probe 12/12 PASS; `_sweep.mjs` exit 0, 48 shots, no errors.
+
+## Run 13
+- [x] Touch parity audit. Each keyboard action and its touch path on iPad:
+  - Move WASD: the stick.
+  - Jump Space: Jump. Crouch (hold Space): hold Jump.
+  - Sword V / E: Sword. Spin (hold V): hold Sword.
+  - Shield R: Guard. Item slot 1 (sword): Sword. Slot 2 (shield): Guard. Other items: the Backpack.
+  - Bomb B: Bomb. Throw Z: Throw (shown while carrying).
+  - Z-target L: ▼ Lock. Camera J/T/G: Cam and look-drag.
+  - Roll/slide C, Shift: Slide.
+  - Talk/use F: Talk/Look (contextual). Dive (hold F swimming): hold Look.
+  - Whistle the horse: Call. Horse brake X: Brake.
+  - Map: Map. Backpack/pause Esc: Backpack.
+  - Flute O: Song.
+  - Sheathe H: Sheath.
+  - MISSING, now added:
+    - Q listen: a contextual **Listen** button above the cluster, shown only under the same rule as the listen whisper (something to hear and you've stood still 0.9 s).
+    - **Flute notes** A S D F G H: the whole touch pad was hidden while the flute was up (`hidden={song}`), so touch could only play songs from the backpack. Now a row of six ♪ note buttons sits at the bottom centre, with a gold Song button to put the flute away. Note input is shared with the keyboard (`noteDown`/`noteUp` in input.ts).
+  - Dead on keyboard too, left alone: the eatery H menu sets `live.wantMenu`, which nothing reads.
+- [x] Key wording on touch: padHint now covers Q (Tap Listen), Hold F to go under (Hold Look), V and B (Sword), R (Guard), and the flute line. It's applied to whispers, banners and dialogue lines (the dialogue only when padUi, keyed on the text string, so typing doesn't restart).
+- [x] `_touchprobe.mjs` extended: 20/20 PASS. Listen shows exactly when there's something to hear; it's ≥44 px with no overlaps; tapping it plays the line; no "Hit Q" text on touch; opening the flute shows 6 note buttons ≥44 px with no overlaps; tapping ♪A ♪D gives songBuf "AD". Shot: `screenshots/h-ipad-flute.png`.
