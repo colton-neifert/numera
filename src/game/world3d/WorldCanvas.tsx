@@ -1489,8 +1489,11 @@ function Player({
         live.wakeT = 0;
         live.knock = null;
         useGame.getState().healAll();
-        live.warpTo = { x: 14, z: -58 };
-        if (worldId !== "meadow") useGame.getState().enterWorld("meadow");
+        // From a temple, warpTo would be eaten by this (temple) frame before the meadow mounts, which then fell back
+        // to the square (2,-130). The meadow mount honours resumeAt (spawnOnField) instead.
+        if (worldId !== "meadow") {
+          useGame.setState({ screen: "overworld", currentWorld: "meadow", resumeAt: { x: 14, y: -58 }, lastResult: null });
+        } else live.warpTo = { x: 14, z: -58 };
       }
     } else if (live.wakeHome) {
       live.wakeT += dt;
