@@ -144,7 +144,11 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
   - Z-target L: ▼ Lock. Camera J/T/G: Cam and look-drag.
   - Roll/slide C, Shift: Slide.
   - Talk/use F: Talk/Look (contextual). Dive (hold F swimming): hold Look.
-  - Whistle the horse: Call. Horse brake X: Brake.
+  - Whistle the horse (on keyboard, play Bramble's Call): the Call button, or Bramble's Call on the touch note row.
+  - Horse brake X / Ctrl: Brake.
+  - Dialogue picks 1/2/3, W/S/arrows, Enter/Space/A: tap the pick buttons.
+  - Arrows: the stick.
+  - Dev keys (` F2 F4): no touch path, on purpose (dev only).
   - Map: Map. Backpack/pause Esc: Backpack.
   - Flute O: Song.
   - Sheathe H: Sheath.
