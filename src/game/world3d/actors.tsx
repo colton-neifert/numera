@@ -2228,8 +2228,10 @@ export function N64Person({
 }) {
   const root = useRef<THREE.Group>(null);
   const pos = useRef(id && live.npcPos[id] ? { ...live.npcPos[id]! } : { x, z });
-  const yaw = useRef(facing);
-  const shownYaw = useRef(facing);
+  // A remount (LOD/area swap) resumes the last shown heading, like pos, instead of snapping back to `facing`.
+  const lastYaw = id ? live.npcPos[id]?.yaw : undefined;
+  const yaw = useRef(typeof lastYaw === "number" ? lastYaw : facing);
+  const shownYaw = useRef(typeof lastYaw === "number" ? lastYaw : facing);
   const gait = useRef(false);
   const scare = useRef(false);
   const wave = useRef(false);
@@ -2572,8 +2574,11 @@ export function N64Person({
     else {
       let dy = yaw.current - shownYaw.current;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      const maxStep = (kid ? 7.5 : 5.5) * dt;
-      shownYaw.current += Math.max(-maxStep, Math.min(maxStep, dy * Math.min(1, dt * 9)));
+      // Clamp the turn's dt: on a hitch frame (iPad tab switch, shader compile) the raw dt can be 0.3-0.5 s,
+      // which let a talk-start swing ~3 rad in one frame. 0.07 s keeps any single frame under ~0.53 rad.
+      const tdt = Math.min(dt, 0.07);
+      const maxStep = (kid ? 7.5 : 5.5) * tdt;
+      shownYaw.current += Math.max(-maxStep, Math.min(maxStep, dy * Math.min(1, tdt * 9)));
     }
     root.current.rotation.y = shownYaw.current;
   });
