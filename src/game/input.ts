@@ -339,7 +339,7 @@ export function bindGameKeys(): () => void {
       heldKeys.add(e.code);
       return;
     }
-    if (e.code === "KeyH" && live.house === "eatery" && live.sit && !live.ocarina && !e.repeat) {
+    if (e.code === "KeyH" && live.house === "eatery" && (live.sit || live.dine) && !live.ocarina && !e.repeat) {
       live.wantMenu = true;
       e.preventDefault();
       heldKeys.add(e.code);
@@ -399,7 +399,9 @@ export function bindGameKeys(): () => void {
       if (e.code === "Space" && !e.repeat) noteSpaceDown(e.timeStamp);
       if (e.code === "KeyC") queueRoll();
       if (e.code === "KeyQ") touchState.listenQueued = true;
-      if (e.code === "KeyF" || e.code === "KeyE") queueTalk();
+      // At Pell's table the panel says "H or F to look at the menu": F asks for the menu there, not a talk.
+      if ((e.code === "KeyF" || e.code === "KeyE") && live.house === "eatery" && (live.dine?.phase === "ready" || live.dine?.phase === "menu")) live.wantMenu = true;
+      else if (e.code === "KeyF" || e.code === "KeyE") queueTalk();
       if (e.code === "KeyV") {
         queueSwing();
         touchState.swingHeld = true;
@@ -525,6 +527,7 @@ declare global {
     };
     __gameTest?: {
       get: () => Record<string, unknown>;
+      store?: () => unknown;
       set: (p: Record<string, unknown>) => void;
       setVol?: (k: "music" | "sfx" | "talk" | "amb", v: number) => void;
       enter: (w: string) => void;

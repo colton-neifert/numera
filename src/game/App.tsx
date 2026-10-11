@@ -84,6 +84,7 @@ export function GameApp() {
           else if (s.combat) s.solveTry(false);
         }
       },
+      store: () => useGame.getState(),
       startQuiz: () => useGame.getState().startDoorQuiz("yours", "talk"),
       pause: () => {
         live.openPack = true;

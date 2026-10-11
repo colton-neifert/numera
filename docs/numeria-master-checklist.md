@@ -177,3 +177,10 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
   - Sweep: crater and grave land at the lakeEdge spot (0,16.2). Check whether those warps are stale.
   - The eatery H menu (`wantMenu`) is dead code.
   - An in-game door shot from the real door spot.
+
+## Run 14
+- [x] Eatery H menu. The intended feature: at Pell's table, once you've ordered a drink (phase "ready"), H or F opens the menu through the existing "menu" math quiz. A pass sets menuOpen and moves the phase to "order". Nothing ever started that quiz: input set `live.wantMenu` and nothing read it, and F went to a talk. So every dinner stalled at "Ready to order?", promising an interaction that didn't exist.
+  - Fixed: OverworldScreen reads wantMenu and starts `startDoorQuiz("eatery","menu")`. F/E at the table in the ready/menu phase now asks for the menu. H works while seated or during a dine.
+  - Touch: the pad is hidden during dining, so the Ready panel now has a ≥44 px **Menu** button, with the line "Tap Menu" on touch.
+  - Dev hook `__gameTest.store()`.
+  - Probe `_eatmenu.mjs`: 6/6 (button, ≥44 px, button → quiz, pass → menu/order, H → quiz, F → quiz). Shots: `screenshots/r14-eatery-ready.png`, `r14-eatery-menu.png`.

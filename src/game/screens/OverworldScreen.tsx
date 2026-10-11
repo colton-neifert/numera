@@ -518,6 +518,15 @@ export function OverworldScreen() {
           setBanner(null);
         }
       }
+      // Eatery menu (H/F at the table, or the touch button): nothing read wantMenu, so the dinner stalled at
+      // "Ready to order?". It opens the existing "menu" quiz, whose pass sets menuOpen + phase "order".
+      if (live.wantMenu) {
+        live.wantMenu = false;
+        const ph = live.dine?.phase;
+        if (live.house === "eatery" && (ph === "ready" || ph === "menu") && !useGame.getState().doorQuiz) {
+          useGame.getState().startDoorQuiz("eatery", "menu");
+        }
+      }
       if (live.wantPause) {
         live.wantPause = false;
         if (useGame.getState().doorQuiz || live.talking || live.doorMath) {
@@ -1806,7 +1815,10 @@ export function OverworldScreen() {
             <div className="panel rounded-xl px-4 py-3">
               <p className="text-[11px] tracking-[0.16em] text-[#e8d48a] uppercase">Pell</p>
               <p className="font-display mt-1 text-lg">Ready to order?</p>
-              <p className="mt-1 text-sm text-muted">H or F to look at the menu. Prove it first.</p>
+              <p className="mt-1 text-sm text-muted">{padUi ? "Tap Menu. Prove it first." : "H or F to look at the menu. Prove it first."}</p>
+              <Button className="pointer-events-auto mt-2 min-h-11" variant="outline" data-menu onClick={() => { live.wantMenu = true; sfx.select(); }}>
+                Menu
+              </Button>
             </div>
           ) : dinePhase === "kitchen" ? (
             <div className="panel rounded-xl px-4 py-3">
