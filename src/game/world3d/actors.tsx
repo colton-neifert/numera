@@ -2645,7 +2645,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         live.mounted = false;
         live.mountT = 0;
         live.speed = 0;
-        live.hint = "Too steep. She stops.";
+        live.hint = "Too steep for the horse. Hop off here.";
       }
     } else {
       const dx = live.x - (live.horseX ?? x);

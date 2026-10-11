@@ -65,6 +65,17 @@ export function terraceLift(x: number, z: number) {
   return y;
 }
 
+/** The stair runs (not the flat terraces): too steep and narrow to ride up. */
+const STAIRS: [number, number, number, number][] = [
+  [-56, -46, -108.4, -105.2],
+  [-68.6, -65.2, -102, -93],
+  [-68, -64, -81.5, -74.5],
+  [-91.3, -88.7, -78, -72.2],
+];
+export function onTerraceStairs(x: number, z: number, pad = 0.4) {
+  return STAIRS.some(([a, b, c, d]) => x > a - pad && x < b + pad && z > c - pad && z < d + pad);
+}
+
 function pushOut(nx: number, nz: number, b: Box) {
   const dx = nx - b.x;
   const dz = nz - b.z;

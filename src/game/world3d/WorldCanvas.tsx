@@ -150,7 +150,7 @@ import { HeartPlay } from "./heartPlay";
 import { ValeFeel, creekLift, collideFall, collideCreek, collideLog, collideGlade, collideStone } from "./valeFeel";
 import { YearsMark, houseLift, SleighPass } from "./years";
 import { Moments } from "./moments";
-import { Terraces, terraceLift, collideTerrace } from "./terraces";
+import { Terraces, terraceLift, collideTerrace, onTerraceStairs } from "./terraces";
 import { SecretCave, collideSecret } from "./secretCave";
 import { BladeAltars } from "./bladeAltars";
 import { ReturnGates, collideReturn } from "./returnGates";
@@ -1222,6 +1222,8 @@ function Player({
   const gateCam = useRef(0);
   /** Latch so the temple jewel's onGate fires once per visit. */
   const gemTaken = useRef(false);
+  /** Last time the horse said she can't go somewhere (cooldown for the hint). */
+  const horseSayAt = useRef(-99);
   const bazCam = useRef(0);
   /** Smoothed camera lift over terrain between the hero and the camera (rises fast, settles slowly). */
   const camLift = useRef(0);
@@ -1948,7 +1950,7 @@ function Player({
         live.mounted = false;
         live.mountCool = 1.6;
         live.speed = 0;
-        live.hint = live.nearHouse ? "She waits outside." : "She stops at the mouth. You go on foot.";
+        live.hint = live.nearHouse ? "She waits outside. Hop off here." : "Too narrow for the horse. Hop off here.";
       }
       if (live.climbCool > 0) live.climbCool = Math.max(0, live.climbCool - dt);
       if (live.zipping) {
@@ -2123,6 +2125,19 @@ function Player({
       } else {
         nx = live.x + fx * live.speed * dt;
         nz = live.z + fz * live.speed * dt;
+      }
+      // The horse doesn't take the terrace stairs: she halts at the foot (nose ~1.1 m ahead) and says so once.
+      // Same for a steep rise ahead (the old rule in actors threw you off mid-gallop): she halts, you stay up.
+      const horseRise = live.mounted && live.speed > 0 ? heightAt(nx + fx * 1.15, nz + fz * 1.15) - heightAt(live.x, live.z) : 0;
+      if (live.mounted && (horseRise > 0.8 || (worldId === "meadow" && onTerraceStairs(nx, nz, 1.1) && !onTerraceStairs(live.x, live.z, 0.2)))) {
+        nx = live.x;
+        nz = live.z;
+        live.speed = 0;
+        if (live.playT - horseSayAt.current > 4) {
+          horseSayAt.current = live.playT;
+          live.hint = horseRise > 0.8 ? "Too steep for the horse. Hop off here." : "The horse won't take stairs. Hop off here.";
+          sfx.neigh();
+        }
       }
       const push = nearestBlock(rt, live.x, live.z, 1.45);
       let skip: string | null = null;
