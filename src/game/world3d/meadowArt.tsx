@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, fieldHeight, pondU, POND, WILD_POND, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z } from "./field";
+import { heightAt, fieldHeight, pondU, POND, WILD_POND, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids } from "./field";
 import { sampleH } from "./lush/grid";
 import { pushAabb, HOUSES, houseSize, collideHouses } from "./house";
 import { live } from "./live";
@@ -29,7 +29,7 @@ import { LushRiver } from "./lush/water";
 import { RIVER, STREAM } from "./lush/waterRuns";
 import { RidgeTunnel, SpringHead } from "./waterArt";
 import { LushGrass } from "./lush/grass";
-import { LushForest, LushTreeClock, type TreeSpec } from "./lush/trees";
+import { LushForest, LushTreeClock, trunkRadius, type TreeSpec } from "./lush/trees";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { puffAt } from "./fx";
@@ -1621,6 +1621,11 @@ export function BroadTrees() {
     });
     return list;
   }, []);
+  // Trunks are solid (base radius x scale); saplings and bushes under 0.3 m stay walk-through.
+  useEffect(() => {
+    treeSolids.set("broad", spots.map((t) => ({ x: t.x, z: t.z, r: trunkRadius(t.kind) * t.s * 1.15 })).filter((t) => t.r >= 0.3));
+    return () => void treeSolids.delete("broad");
+  }, [spots]);
   // One instanced draw per silhouette variant instead of a mesh per tree.
   return <LushForest spots={spots} castShadow={live.quality === "high"} />;
 }

@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import { useEasedJoints } from "./lush/motion";
 import { LizardArm, LizardHead, LizardKit, LizardLeg, LizardSpear, LizardTail, LizardTorso } from "./lush/lizard";
-import { LushTree } from "./lush/trees";
+import { LushTree, trunkRadius, type TreeKind } from "./lush/trees";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, ROCKS, TREES, vWorld, rockGone, blownRocks, type TreeSpot } from "./field";
+import { heightAt, ROCKS, TREES, vWorld, rockGone, blownRocks, type TreeSpot, treeSolids } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -1266,6 +1266,21 @@ function TreeApples({ k, y, s }: { k: string; y: number; s: number }) {
   );
 }
 
+// The grove was one oak silhouette (5 variants) stamped 28 times. Mix in the shaped kinds; apple trees stay oaks.
+const GROVE_KINDS: TreeKind[] = ["oak", "wide", "tall", "oak", "crooked", "short", "pine", "oak"];
+function groveKind(t: TreeSpot): TreeKind {
+  if (APPLE_KEYS.has(treeKey(t.x, t.z))) return "oak";
+  return GROVE_KINDS[Math.abs(Math.round(t.x * 7 + t.z * 13)) % GROVE_KINDS.length]!;
+}
+/** Keeps each kind near the oak's overall height (tall is 4.6 m at scale 1, short 1.6 m, oak ~3.2 m). */
+function groveFit(k: TreeKind) {
+  return k === "tall" ? 0.78 : k === "short" ? 1.5 : k === "wide" ? 1.2 : k === "pine" ? 0.95 : 1;
+}
+export function groveScale(t: TreeSpot) {
+  const grow = APPLE_KEYS.has(treeKey(t.x, t.z)) ? 3.15 : 2.45;
+  return ((3.4 * t.s * t.h * grow) / 3.4) * 0.8 * groveFit(groveKind(t));
+}
+
 function SculptTree({ t }: { t: TreeSpot; leaf: string }) {
   const k = treeKey(t.x, t.z);
   const down = fallenTrees.has(k);
@@ -1276,7 +1291,7 @@ function SculptTree({ t }: { t: TreeSpot; leaf: string }) {
   const h = 3.4 * t.s * t.h * grow;
   return (
     <group position={[t.x, y - 0.22, t.z]} rotation={[down ? 1.42 : 0, t.r, down ? 0.18 : 0]}>
-      <LushTree kind="oak" variant={Math.round(Math.abs(t.x * 3 + t.z * 5))} scale={(h / 3.4) * 0.8} />
+      <LushTree kind={groveKind(t)} variant={Math.round(Math.abs(t.x * 3 + t.z * 5))} scale={(h / 3.4) * 0.8 * groveFit(groveKind(t))} />
       {dent >= 2 && !down ? (
         <mesh position={[0, 0.9, 0.34 * (h / 3.4)]} rotation={[0.3, 0, 0]}>
           <boxGeometry args={[0.5 * t.s, 0.34, 0.2]} />
@@ -1294,6 +1309,10 @@ export function N64Grove({ denser, leaf, skipValley }: { denser: boolean; leaf: 
     if (skipValley) list = list.filter((t) => t.z < -250 || t.z > 110 || Math.abs(t.x) > 210);
     return list.slice(0, denser ? 48 : 28);
   }, [denser, skipValley]);
+  useEffect(() => {
+    treeSolids.set("grove", spots.map((t) => ({ x: t.x, z: t.z, r: trunkRadius(groveKind(t)) * groveScale(t) * 1.15, k: treeKey(t.x, t.z) })));
+    return () => void treeSolids.delete("grove");
+  }, [spots]);
   const [rev, setRev] = useState(0);
   const last = useRef(0);
   const chopLatch = useRef(false);

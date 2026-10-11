@@ -332,6 +332,10 @@ export function treeGeo(kind: TreeKind, variant: number) {
   return g;
 }
 export const OAK_VARIANTS = 5;
+/** Base trunk radius per silhouette at scale 1 (matches the trunkInto calls above). */
+export function trunkRadius(kind: TreeKind) {
+  return kind === "bush" ? 0 : kind === "oak" ? 0.36 : kind === "pine" ? 0.26 : kind === "tall" ? 0.42 : kind === "young" ? 0.2 : 0.34;
+}
 export const PINE_VARIANTS = 4;
 export const BUSH_VARIANTS = 3;
 export const SHAPE_VARIANTS = 3;

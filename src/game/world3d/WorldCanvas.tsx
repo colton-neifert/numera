@@ -44,7 +44,7 @@ import {
   fieldActors,
   isDungeon,
   WORLD_TINT,
-  TREES,
+  treeSolids,
   ROCKS,
   rockGone,
   rockRadius,
@@ -635,16 +635,19 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     z = d.z;
   }
   // Meadow trees, rocks and the last known meadow NPC spots: none of them exist inside a temple.
-  for (const t of ow ? TREES : []) {
-    if (fallenTrees.has(treeKey(t.x, t.z))) continue;
-    const rad = 0.92 * t.s;
-    const dx = x - t.x;
-    const dz = z - t.z;
-    const d2 = dx * dx + dz * dz;
-    if (d2 < rad * rad && d2 > 1e-6) {
-      const d = Math.sqrt(d2);
-      x = t.x + (dx / d) * rad;
-      z = t.z + (dz / d) * rad;
+  for (const list of ow ? treeSolids.values() : []) {
+    for (const t of list) {
+      const dx = x - t.x;
+      const dz = z - t.z;
+      const rad = t.r + 0.3;
+      if (Math.abs(dx) > rad || Math.abs(dz) > rad) continue;
+      if (t.k && fallenTrees.has(t.k)) continue;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < rad * rad && d2 > 1e-6) {
+        const d = Math.sqrt(d2);
+        x = t.x + (dx / d) * rad;
+        z = t.z + (dz / d) * rad;
+      }
     }
   }
   for (const r of ow ? ROCKS : []) {
@@ -735,16 +738,19 @@ function collideFoe(nx: number, nz: number, worldId: WorldId) {
     x = v.x;
     z = v.z;
   }
-  for (const t of TREES) {
-    if (fallenTrees.has(treeKey(t.x, t.z))) continue;
-    const rad = 0.92 * t.s;
-    const dx = x - t.x;
-    const dz = z - t.z;
-    const d2 = dx * dx + dz * dz;
-    if (d2 < rad * rad && d2 > 1e-6) {
-      const d = Math.sqrt(d2);
-      x = t.x + (dx / d) * rad;
-      z = t.z + (dz / d) * rad;
+  for (const list of treeSolids.values()) {
+    for (const t of list) {
+      if (t.k && fallenTrees.has(t.k)) continue;
+      const rad = t.r + 0.35;
+      const dx = x - t.x;
+      const dz = z - t.z;
+      if (Math.abs(dx) > rad || Math.abs(dz) > rad) continue;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < rad * rad && d2 > 1e-6) {
+        const d = Math.sqrt(d2);
+        x = t.x + (dx / d) * rad;
+        z = t.z + (dz / d) * rad;
+      }
     }
   }
   for (const r of ROCKS) {

@@ -1190,6 +1190,16 @@ export function treeSpots(): TreeSpot[] {
 
 export const TREES = treeSpots();
 
+/**
+ * Trunks that are actually drawn, registered by the renderers (N64Grove, BroadTrees). Collision uses only these:
+ * TREES has 445 spots but the grove draws 28, so 417 invisible 1-2 m posts used to stop the hero in open grass.
+ * r is the trunk's base radius (not the canopy), so only trunks are solid; saplings and bushes (r < 0.3) aren't.
+ */
+export type SolidTree = { x: number; z: number; r: number; k?: string };
+export const treeSolids = new Map<string, SolidTree[]>();
+if (typeof window !== "undefined") (window as unknown as { __treeSolids?: typeof treeSolids }).__treeSolids ??= treeSolids; // QA probes
+
+
 /** Canopy stand height, or 0 if not over a tree. */
 export function treePerch(x: number, z: number) {
   let best = 0;
