@@ -33,14 +33,16 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 
 | Temple gates reachable | ok | _templereach 10/10 (re-run after the marsh move, 10 Oct), screenshots/gates/*.png | marsh mouth moved (252,-462) -> (-84,-176), bank by the stream south-east of the village pond (first spot -92,-160 sat on the hollow-trunk secret); sealed crag (640,-260) -> (172,-104), east foothills off the Stone Road. Both were outside the ridge with no way in. Stepping-stone trail from the nearest path. Map/quests/ReturnGates/songs/crag collider all read TEMPLE_GATES. Walked from spawn: marsh enters; crag blocks until bombRock, then enters |
 
-| Dungeon room QA | ok | _dungeonwalk 131/131 + EXIT 3/3 (10 Oct) | all 13 temples: every locked door blocks (plates/switch/key/key2/boss/pads/eyes/far/shortcut), every door gap passes once open, camera never leaves the temple box. Exits from marsh and crater return to the cavern mouth (22.6,13), not their own gates (existing exit destination, left as is) |
+| Dungeon room QA | ok | _dungeonwalk 131/131 + EXIT 3/3 (10 Oct) | all 13 temples: every locked door blocks (plates/switch/key/key2/boss/pads/eyes/far/shortcut), every door gap passes once open, camera never leaves the temple box. Exits: 9d96776 points marsh/crater at their own gates (verification in run 139) |
 
 ## Next up
-1. Marsh/crater exits land at the cavern mouth: point them at their own gates if Colton agrees (exit destinations were frozen).
-2. Drawbridge scale: a wider gate passage + deck would make it read enormous.
-3. A turn-rate probe for NPCs; switches/keys/chests picked up in a real dungeon walk (doors were forced open via the runtime).
-4. Swim: under-water pose and camera with F held.
+1. Rerun _dungeonsolve marsh + crater with the award-once and save/continue checks (marsh passed the solve before they were added).
+2. A real solve of the Sun Hollow back half (pads, eyes, far switch, mix, key2, boss); run 139 opened it through rt.unlocked.
+3. _npcturn: only the first talk in a run opens its quiz; later E presses don't (probe or game, not chased).
+4. Audit colliders still not gated by world in collideWorld (mouth, fall, creek, log, glade, stone, rock holes, walls) for temple overlaps.
+(Done from the old list: exits at their own gates 9d96776, wider drawbridge/passage f61660c, NPC turn probe 314f349, dive with F 038b747; each still being verified in run 139.)
 
 ## Run 139 (10 Oct)
-- 314f349 NPC turn dt clamp + yaw resume on remount (_npcturn 3/3).
+- 314f349 NPC turn dt clamp + yaw resume on remount (_npcturn: cap + single-frame checks pass; turn check rewritten, rerun pending).
+- b097587 overworld colliders (village props etc.) gated off in temples: a village prop blocked the Sun Hollow hub's east wing (east switch + small key unreachable).
 - _dungeonsolve marsh ALL PASS (real pushes/switch/key/eye order, jewel+Water Suit on pedestal), before once/persist checks were added.
