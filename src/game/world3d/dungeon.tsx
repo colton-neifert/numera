@@ -662,8 +662,9 @@ export function dungeonPrizeAt(world: WorldId) {
 
 /** Where a temple's jewel sits while it is still unclaimed (null once taken, or for temples with no jewel). */
 export function dungeonGemSpot(worldId: WorldId, gems: { emerald: boolean; ruby: boolean; sapphire: boolean }) {
+  // Sun Hollow's back wall is splitZ(11) = lastRoomZ - 7.6; the old -14 put the jewel 6 m behind it (unreachable on foot).
   return worldId === "cavern" && !gems.emerald
-      ? { x: 0, z: lastRoomZ(worldId) - 14, color: "#e07a28", emissive: "#e89840" }
+      ? { x: 0, z: lastRoomZ(worldId) - 4.5, color: "#e07a28", emissive: "#e89840" }
       : worldId === "marsh" && !gems.sapphire
         ? { x: 0, z: lastRoomZ(worldId), color: "#2a58c8", emissive: "#3a70e0" }
         : worldId === "crater" && !gems.ruby
