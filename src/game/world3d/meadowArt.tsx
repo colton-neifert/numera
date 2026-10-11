@@ -1559,6 +1559,9 @@ export function BroadTrees() {
       if (pondU(x, z) > 0.18) return true;
       // Keep the West Gate's sightline to the far plains landmarks open (a 5 m lane out through the gate).
       if (segDist(x, z, -244, 55, -292, 0) < 5) return true;
+      // Keep sightlines to the castle open from the main meadow viewpoints (spawn, the field, the west lawn).
+      // Probe _meadowcomp: from the spawn and the field the keep was hidden behind broadleaf trees.
+      for (const [vx, vz] of [[14, -58], [60, -30], [-60, -20], [2, -40]] as const) if (segDist(x, z, vx, vz, 0, KEEP_Z) < 7) return true;
       return false;
     };
     // Broadleaf spots get a silhouette of their own so the woods read as many trees, not one tree stamped.
