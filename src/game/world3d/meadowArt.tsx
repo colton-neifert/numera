@@ -99,6 +99,7 @@ function Tower({
   roof = 3.4,
   warm = false,
   flag,
+  bigFlag = false,
 }: {
   x: number;
   z: number;
@@ -107,8 +108,10 @@ function Tower({
   roof?: number;
   warm?: boolean;
   flag?: string;
+  bigFlag?: boolean;
 }) {
   const SIDES = 8;
+  const fs = bigFlag ? 4.2 : 1; // banner and pole scale
   const crenR = r * 1.14;
   return (
     <group position={[x, 0, z]}>
@@ -161,12 +164,12 @@ function Tower({
         <cylinderGeometry args={[r * 1.04, r * 1.08, 0.18, SIDES]} />
         {lamb("#8a4030", { flat: true })}
       </mesh>
-      <mesh position={[0, h + 0.35 + roof + 0.5, 0]}>
+      <mesh position={[0, h + 0.35 + roof + 0.5 * fs, 0]} scale={[1, fs, 1]}>
         <cylinderGeometry args={[0.05, 0.05, 1.2, 4]} />
         {lamb("#4a3a2a")}
       </mesh>
       {flag ? (
-        <mesh position={[0.5, h + 0.35 + roof + 0.9, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[1, 1, 0.25]}>
+        <mesh position={[0.5 * fs, h + 0.35 + roof + 0.9 * fs, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[fs, fs, 0.25 * fs]}>
           <coneGeometry args={[0.28, 1.0, 3]} />
           {lamb(flag, { flat: true })}
         </mesh>
@@ -336,7 +339,9 @@ export function MeadowKeep() {
       <Tower x={12.4} z={6.15} h={13.2} r={2.12} roof={4.2} warm />
       <Tower x={-13.15} z={-6.35} h={18.4} r={2.52} roof={6.0} warm flag="#3a5a88" />
       <Tower x={13.15} z={-6.35} h={18.4} r={2.52} roof={6.0} warm flag="#3a5a88" />
-      <Tower x={0} z={-7.15} h={24.6} r={2.82} roof={7.4} warm flag="#c9a227" />
+      {/* Tall terracotta spire (roof 7.4 -> 18): the paddock hill crest hid the keep from spawn; the spire and its
+          banner now clear it (probe _spawnsight). Visual only; collision is the keep box. */}
+      <Tower x={0} z={-7.15} h={24.6} r={2.82} roof={18} warm flag="#c9a227" bigFlag />
       {/* Long house banners on the gate face, toward the village. */}
       {[-7.2, 7.2].map((bx) => (
         <group key={`hb${bx}`} position={[bx, 4.1, -8.34]}>
