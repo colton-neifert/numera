@@ -441,7 +441,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     const caveSpace = collideCave(x, z);
     return caveSpace ?? { x, z };
   }
-  const mouth = collideMouth(x, z);
+  const mouth = ow ? collideMouth(x, z) : null;
   if (mouth) {
     x = mouth.x;
     z = mouth.z;
@@ -461,22 +461,22 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     x = k.x;
     z = k.z;
   }
-  const fall = collideFall(x, z);
+  const fall = ow ? collideFall(x, z) : null;
   if (fall) {
     x = fall.x;
     z = fall.z;
   }
-  const creek = collideCreek(x, z);
+  const creek = ow ? collideCreek(x, z) : null;
   if (creek) {
     x = creek.x;
     z = creek.z;
   }
-  const logHit = collideLog(x, z);
+  const logHit = ow ? collideLog(x, z) : null;
   if (logHit) {
     x = logHit.x;
     z = logHit.z;
   }
-  const glade = collideGlade(x, z);
+  const glade = ow ? collideGlade(x, z) : null;
   if (glade) {
     x = glade.x;
     z = glade.z;
@@ -486,7 +486,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     x = bowl.x;
     z = bowl.z;
   }
-  const rock = collideStone(x, z);
+  const rock = ow ? collideStone(x, z) : null;
   if (rock) {
     x = rock.x;
     z = rock.z;
@@ -511,12 +511,12 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     x = nook.x;
     z = nook.z;
   }
-  const hole = collideRockHoles(x, z);
+  const hole = ow ? collideRockHoles(x, z) : null;
   if (hole) {
     x = hole.x;
     z = hole.z;
   }
-  const face = collideWalls(x, z);
+  const face = ow ? collideWalls(x, z) : null;
   if (face) {
     x = face.x;
     z = face.z;
@@ -619,7 +619,8 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     x = d.x;
     z = d.z;
   }
-  for (const t of TREES) {
+  // Meadow trees, rocks and the last known meadow NPC spots: none of them exist inside a temple.
+  for (const t of ow ? TREES : []) {
     if (fallenTrees.has(treeKey(t.x, t.z))) continue;
     const rad = 0.92 * t.s;
     const dx = x - t.x;
@@ -631,7 +632,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
       z = t.z + (dz / d) * rad;
     }
   }
-  for (const r of ROCKS) {
+  for (const r of ow ? ROCKS : []) {
     if (rockGone(r.x, r.z)) continue;
     const rad = rockRadius(r.s) * 0.92;
     const dx = x - r.x;
@@ -643,7 +644,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
       z = r.z + (dz / d) * rad;
     }
   }
-  for (const p of Object.values(live.npcPos)) {
+  for (const p of ow ? Object.values(live.npcPos) : []) {
     if (!p) continue;
     const dx = x - p.x;
     const dz = z - p.z;
