@@ -717,6 +717,26 @@ function stepSolids(
   return { x, z };
 }
 
+/** Pushes a point out of any drawn trunk (warp and spawn targets, or a stationary hero a tree registered on top of). */
+function outOfTrunks(x: number, z: number, pad = 0.3) {
+  for (const list of treeSolids.values()) {
+    for (const t of list) {
+      const rad = t.r + pad;
+      const dx = x - t.x;
+      const dz = z - t.z;
+      if (Math.abs(dx) > rad || Math.abs(dz) > rad) continue;
+      if (t.k && fallenTrees.has(t.k)) continue;
+      const d = Math.hypot(dx, dz);
+      if (d >= rad) continue;
+      const ux = d > 1e-4 ? dx / d : 1;
+      const uz = d > 1e-4 ? dz / d : 0;
+      x = t.x + ux * rad;
+      z = t.z + uz * rad;
+    }
+  }
+  return { x, z };
+}
+
 function collideFoe(nx: number, nz: number, worldId: WorldId) {
   // Inside a temple only the temple's own walls count: the keep, village props and meadow trees/rocks below sit
   // on top of temple floors (same coordinates) and used to stop foes on invisible posts there.
@@ -1630,6 +1650,15 @@ function Player({
       live.grounded = true;
       live.warpTo = null;
       clearShots();
+    }
+    // Never stand inside a trunk: warps/spawns land wherever, and a tree can register after the spawn placed us.
+    if (!isDungeon(worldId) && !live.house && !live.climbing && live.grounded) {
+      const o = outOfTrunks(live.x, live.z, 0.28);
+      if (o.x !== live.x || o.z !== live.z) {
+        live.x = o.x;
+        live.z = o.z;
+        live.y = Math.max(live.y, heightAt(o.x, o.z));
+      }
     }
 
     if (!live.paused && !live.house) {

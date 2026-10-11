@@ -1073,7 +1073,15 @@ export const dropApples: AppleDrop[] = [];
 const orchard = vWorld(-24.2, -80.8);
 export const ORCHARD_TREE: TreeSpot = { x: orchard.x, z: orchard.z, s: 1.85, r: 0.2, h: 1.45 };
 
-export const APPLE_SPOTS: TreeSpot[] = [ORCHARD_TREE, ...TREES.filter((_, i) => i % 6 === 2).slice(0, 22)];
+/** The grove trees actually drawn (N64Grove). Shared so apples only grow on trees you can see. */
+export function groveSpots(denser: boolean, skipValley?: boolean) {
+  let list = denser ? TREES : TREES.filter((_, i) => i % 3 === 0);
+  if (skipValley) list = list.filter((t) => t.z < -250 || t.z > 110 || Math.abs(t.x) > 210);
+  return list.slice(0, denser ? 48 : 28);
+}
+// Apples were picked as TREES[i % 6 === 2], which the grove (i % 3 === 0) never draws: 22 invisible apple trees.
+// Now every other drawn meadow grove tree, plus the orchard tree.
+export const APPLE_SPOTS: TreeSpot[] = [ORCHARD_TREE, ...groveSpots(false, true).filter((_, i) => i % 2 === 0)];
 export const APPLE_KEYS = new Set(APPLE_SPOTS.map((t) => treeKey(t.x, t.z)));
 const JACKPOT = APPLE_SPOTS[11] ? treeKey(APPLE_SPOTS[11].x, APPLE_SPOTS[11].z) : "";
 
@@ -1135,6 +1143,8 @@ export function FallingApples() {
     lastSlash.current = live.slash;
     if (hit && now - lastShake.current > 280) {
       for (const t of APPLE_SPOTS) {
+        // Grove apple trees only when the grove is drawn (cheap/iPad meadow skips it); the orchard tree always is.
+        if (t !== ORCHARD_TREE && !treeSolids.has("grove")) continue;
         if (Math.hypot(live.x - t.x, live.z - t.z) > 7) continue;
         const sx = live.slash?.x ?? live.x;
         const sz = live.slash?.z ?? live.z;
@@ -1305,9 +1315,7 @@ function SculptTree({ t }: { t: TreeSpot; leaf: string }) {
 
 export function N64Grove({ denser, leaf, skipValley }: { denser: boolean; leaf: string; skipValley?: boolean }) {
   const spots = useMemo(() => {
-    let list = denser ? TREES : TREES.filter((_, i) => i % 3 === 0);
-    if (skipValley) list = list.filter((t) => t.z < -250 || t.z > 110 || Math.abs(t.x) > 210);
-    return list.slice(0, denser ? 48 : 28);
+    return groveSpots(denser, skipValley);
   }, [denser, skipValley]);
   useEffect(() => {
     treeSolids.set("grove", spots.map((t) => ({ x: t.x, z: t.z, r: trunkRadius(groveKind(t)) * groveScale(t) * 1.15, k: treeKey(t.x, t.z) })));
