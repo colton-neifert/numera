@@ -397,7 +397,8 @@ export function bindGameKeys(): () => void {
         if (live.heldRock || live.heldWood || live.carry) queueThrow();
         else queueTarget();
       }
-      if (e.code === "Digit1" || e.code === "Digit2") {
+      // Held 1/2 auto-repeats keydown ~30x/s: each repeat re-equipped and replayed the equip sound.
+      if ((e.code === "Digit1" || e.code === "Digit2") && !e.repeat) {
         const typing = document.activeElement && /input|textarea/i.test(document.activeElement.tagName);
         if (!typing && !live.engaged) {
           const g = useGame.getState();
