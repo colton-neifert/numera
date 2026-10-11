@@ -33,7 +33,7 @@ import {
   jumpHeldFor,
 } from "../input";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
-import { HeroBoom, HeroBomb } from "./heroes";
+import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
 import {
   heightAt,
@@ -3558,7 +3558,12 @@ function FlyingArrows({
         m.visible = true;
         m.position.set(a.x, a.y, a.z);
         m.lookAt(a.x + a.vx, a.y + a.vy, a.z + a.vz);
-        const trail = m.children[2];
+        const knife = a.kind === "knife";
+        const body = m.children[0];
+        const blade = m.children[1];
+        if (body) body.visible = !knife;
+        if (blade) blade.visible = knife;
+        const trail = body?.children[2];
         if (trail) trail.position.set(0, 0, -0.45);
       }
     }
@@ -3599,26 +3604,32 @@ function FlyingArrows({
       ))}
       {Array.from({ length: 10 }, (_, i) => (
         <group key={`arrow-${i}`} ref={(el) => { arrows.current[i] = el; }} visible={false}>
-          <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.011, 0.014, 0.78, 5]} />
-            <meshLambertMaterial color="#8a5a32" />
-          </mesh>
-          <mesh position={[0, 0, 0.44]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <coneGeometry args={[0.026, 0.16, 5]} />
-            <meshLambertMaterial color="#e7decc" />
-          </mesh>
-          <mesh position={[0, 0, -0.46]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.004, 0.004, 0.16, 3]} />
-            <meshBasicMaterial color="#f4ead2" transparent opacity={0.35} depthWrite={false} />
-          </mesh>
-          <mesh position={[0.018, 0, -0.3]} rotation={[0.35, 0, 0.4]}>
-            <boxGeometry args={[0.01, 0.08, 0.035]} />
-            <meshLambertMaterial color="#f3efe4" />
-          </mesh>
-          <mesh position={[-0.018, 0, -0.3]} rotation={[-0.35, 0, -0.4]}>
-            <boxGeometry args={[0.01, 0.08, 0.035]} />
-            <meshLambertMaterial color="#d9d0c2" />
-          </mesh>
+          {/* Thrown knives used to fly as fletched arrows: child 0 is the arrow, child 1 the knife. */}
+          <group>
+            <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+              <cylinderGeometry args={[0.011, 0.014, 0.78, 5]} />
+              <meshLambertMaterial color="#8a5a32" />
+            </mesh>
+            <mesh position={[0, 0, 0.44]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+              <coneGeometry args={[0.026, 0.16, 5]} />
+              <meshLambertMaterial color="#e7decc" />
+            </mesh>
+            <mesh position={[0, 0, -0.46]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.004, 0.004, 0.16, 3]} />
+              <meshBasicMaterial color="#f4ead2" transparent opacity={0.35} depthWrite={false} />
+            </mesh>
+            <mesh position={[0.018, 0, -0.3]} rotation={[0.35, 0, 0.4]}>
+              <boxGeometry args={[0.01, 0.08, 0.035]} />
+              <meshLambertMaterial color="#f3efe4" />
+            </mesh>
+            <mesh position={[-0.018, 0, -0.3]} rotation={[-0.35, 0, -0.4]}>
+              <boxGeometry args={[0.01, 0.08, 0.035]} />
+              <meshLambertMaterial color="#d9d0c2" />
+            </mesh>
+          </group>
+          <group rotation={[-Math.PI / 2, 0, 0]} visible={false} scale={1.3}>
+            <ThrowKnife />
+          </group>
         </group>
       ))}
     </group>
