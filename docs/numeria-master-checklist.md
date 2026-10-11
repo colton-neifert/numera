@@ -36,7 +36,7 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 | Dungeon room QA | ok | _dungeonwalk 131/131 + EXIT 3/3 (10 Oct) | all 13 temples: every locked door blocks (plates/switch/key/key2/boss/pads/eyes/far/shortcut), every door gap passes once open, camera never leaves the temple box. Exits: 9d96776 points marsh/crater at their own gates (verification in run 139) |
 
 ## Next up
-1. Rerun _dungeonsolve marsh + crater with the award-once and save/continue checks (marsh passed the solve before they were added).
+1. A real crater push solve finishes headless only if push() is made faster (it nudges ~0.5 m per pass); marsh/cavern award-once + save/continue still unrun (crater done via warp).
 2. A real solve of the Sun Hollow back half (pads, eyes, far switch, mix, key2, boss); run 139 opened it through rt.unlocked.
 3. _npcturn: only the first talk in a run opens its quiz; later E presses don't (probe or game, not chased).
 4. Audit colliders still not gated by world in collideWorld (mouth, fall, creek, log, glade, stone, rock holes, walls) for temple overlaps.
@@ -51,5 +51,6 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
 - Fast checks at 7e6bf04 (23:30): tsc clean; npm test 270/273 (3 known og:image); qa-paddock-bridge RESULT ok (no expectation change needed); qa-save-roundtrip RESULT ok.
 - _templereach ALL PASS (both routes from spawn; marsh exit lands at (-84,-171.5), crater at (172,-99.5), both 4.5 m outside their own gates; crag blocks until bombRock).
 - _sweep (GFX=low): 48/48 shots, exit 0, no page errors (screenshots/overhaul/sw-*.png; not reviewed by eye this run).
+- Crater pedestal quick check (screenshots/_gemdbg.mjs crater: rt.unlocked + warp to the last room, then walk on): ruby + Heat Suit granted (auto-worn); walking back on changed nothing (coins 695 flat); save -> reload -> Continue: ruby + Heat Suit still held, back in crater.
 - _dungeonsolve crater: eye switch + door 0 PASS with real input; the stone pushes run ~1 m/min headless and never finished in 4 attempts (the stones start 1.6 m from the door-0 wall; only route is via the door gap). Not a verified solve.
 - _dungeonsolve marsh ALL PASS (real pushes/switch/key/eye order, jewel+Water Suit on pedestal), before once/persist checks were added.
