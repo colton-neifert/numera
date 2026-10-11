@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "../live";
 import { atmo, gfxLevel } from "./atmo";
-import { landMul, sampleGrass, sampleH, seeded, vnoise } from "./grid";
+import { grassBlock, landMul, sampleGrass, sampleH, seeded, vnoise } from "./grid";
 import { GROUND, groundShade, turfColor, turfTint, turfWarm } from "./palette";
 
 /**
@@ -279,6 +279,7 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     const r2 = rnd();
     const r3 = rnd();
     let m = sampleGrass(x, z);
+    if (m > 0) m *= grassBlock(x, z);
     // Grass grows in patches with bare turf between them, so the terrain shape still reads.
     const clump = vnoise(x * 0.085 + 3.1, z * 0.085 - 7.3);
     const inPatch = Math.max(0, Math.min(1, (clump - 0.42) / 0.2));

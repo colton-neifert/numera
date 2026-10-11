@@ -1,4 +1,4 @@
-import { JAIL_Z, KEEP_Z, TERRAIN_REV, VZ, fieldHeight, housePads, pathU, pondU } from "../field";
+import { JAIL_Z, KEEP_Z, TERRAIN_REV, VZ, fieldHeight, housePads, pathU, pondU, ROCKS, rockRadius, rockGone } from "../field";
 import { LANDS, landW, riverU } from "../lands";
 import { waterU, creekU } from "./waterRuns";
 
@@ -132,6 +132,41 @@ export function grassAt(x: number, z: number) {
 
 void housePads;
 
+// Rocks in 8 m buckets for the per-blade test below.
+let rockBuckets: Map<string, { x: number; z: number; r: number }[]> | null = null;
+function rocksNear(x: number, z: number) {
+  if (!rockBuckets) {
+    rockBuckets = new Map();
+    for (const r of ROCKS) {
+      const k = `${Math.floor(r.x / 8)},${Math.floor(r.z / 8)}`;
+      let b = rockBuckets.get(k);
+      if (!b) rockBuckets.set(k, (b = []));
+      b.push({ x: r.x, z: r.z, r: rockRadius(r.s) * 0.85 });
+    }
+  }
+  return rockBuckets;
+}
+
+/**
+ * Exact-point veto for one blade. sampleGrass is bilinear over a 1.5 m grid, so a 2-3 m road, a rock or a house
+ * edge between grid points still got grass (probe: 593 road, 250 rock, 6168 house-floor leaks). 0 = no blade.
+ */
+export function grassBlock(x: number, z: number) {
+  if (pathU(x, z) > 0.4) return 0;
+  if (keepRoadU(x, z) > 0.5) return 0;
+  if (bare) for (const b of bare) if (Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz) return 0;
+  const B = rocksNear(x, z);
+  const ix = Math.floor(x / 8);
+  const iz = Math.floor(z / 8);
+  for (let i = ix - 1; i <= ix + 1; i++)
+    for (let j = iz - 1; j <= iz + 1; j++) {
+      const list = B.get(`${i},${j}`);
+      if (!list) continue;
+      for (const r of list) if (Math.hypot(x - r.x, z - r.z) < r.r && !rockGone(r.x, r.z)) return 0;
+    }
+  return 1;
+}
+
 export function gridGrass(ix: number, iz: number) {
   flushIfStale();
   const k = key(ix, iz);
@@ -193,3 +228,6 @@ export function seeded(n: number) {
     return (x - 1) / 2147483646;
   };
 }
+
+// QA probes (screenshots/_grassleak.mjs) read the app's own instance: the bare boxes are set at meadowArt import.
+if (typeof window !== "undefined") (window as unknown as { __grass?: object }).__grass ??= { sampleGrass, grassBlock };

@@ -13,7 +13,7 @@ const WALL = 2.7;
 
 type Box = { x: number; z: number; hx: number; hz: number };
 
-const COTTAGES: Box[] = [
+export const COTTAGES: Box[] = [
   { x: -68.2, z: -111.2, hx: 1.75, hz: 1.45 },
   { x: -59.4, z: -111.2, hx: 1.75, hz: 1.45 },
   { x: -66, z: -86.2, hx: 1.85, hz: 1.5 },

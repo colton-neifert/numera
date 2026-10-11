@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, fieldHeight, pondU, POND, WILD_POND, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids } from "./field";
-import { sampleH } from "./lush/grid";
+import { sampleH, setBareBoxes } from "./lush/grid";
+import { COTTAGES as TERRACE_COTTAGES } from "./terraces";
 import { pushAabb, HOUSES, houseSize, collideHouses } from "./house";
 import { live } from "./live";
 import { inVillage, PADDOCK, allFenceRuns, collideVillage } from "./village";
@@ -980,6 +981,17 @@ function seeded(n: number) {
     return (x - 1) / 2147483646;
   };
 }
+
+// No grass through house floors, terrace cottages or the keep and its wall foot. setBareBoxes existed but was
+// never called, so grass grew under (and, from inside, through) every meadow house.
+setBareBoxes([
+  ...HOUSES.filter((h) => h.world === "meadow" && h.id !== "yours").map((h) => {
+    const { w, d } = houseSize(h);
+    return { x: h.x, z: h.z, hx: w * 0.5 + 0.3, hz: d * 0.5 + 0.3 };
+  }),
+  ...TERRACE_COTTAGES.map((c) => ({ x: c.x, z: c.z, hx: c.hx + 0.3, hz: c.hz + 0.3 })),
+  { x: KEEP_COL.cx, z: KEEP_COL.cz, hx: KEEP_COL.hx + 2.5, hz: KEEP_COL.hz + 2.5 },
+]);
 
 export function MeadowGrass() {
   const geo = useDisposable(() => {
