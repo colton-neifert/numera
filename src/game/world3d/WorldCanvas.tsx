@@ -700,6 +700,9 @@ function stepSolids(
 }
 
 function collideFoe(nx: number, nz: number, worldId: WorldId) {
+  // Inside a temple only the temple's own walls count: the keep, village props and meadow trees/rocks below sit
+  // on top of temple floors (same coordinates) and used to stop foes on invisible posts there.
+  if (isDungeon(worldId)) return clampDungeon(nx, nz, worldId);
   let x = nx;
   let z = nz;
   const h = collideHouses(x, z, worldId);
