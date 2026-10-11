@@ -228,6 +228,21 @@ function elementBonus(kind: string, element: string) {
   return 0;
 }
 
+/** A house or keep wall between two points (village props, stalls and fences don't count: you talk over those). */
+function solidWallBetween(ax: number, az: number, bx: number, bz: number, worldId: WorldId) {
+  for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+    const x = ax + (bx - ax) * t;
+    const z = az + (bz - az) * t;
+    const h = collideHouses(x, z, worldId);
+    if (h && Math.hypot(h.x - x, h.z - z) > 0.05) return true;
+    if (worldId === "meadow") {
+      const k = collideKeep(x, z);
+      if (k && Math.hypot(k.x - x, k.z - z) > 0.05) return true;
+    }
+  }
+  return false;
+}
+
 /** A house/keep/village wall between a foe and the hero (no attacks or spit through walls). */
 function wallBetween(ax: number, az: number, bx: number, bz: number, worldId: WorldId) {
   for (let i = 1; i <= 4; i++) {
@@ -1816,7 +1831,7 @@ function Player({
     for (const n of people) {
       const p = live.npcPos[n.id] ?? { x: n.x, z: n.z };
       const d = Math.hypot(live.x - p.x, live.z - p.z);
-      if (d < nearestD) {
+      if (d < nearestD && (live.house || !solidWallBetween(live.x, live.z, p.x, p.z, worldId))) {
         nearestD = d;
         nearestNpc = n.id;
       }
@@ -1828,7 +1843,8 @@ function Player({
         const kind = npcById(id)?.kind;
         if (kind && kind !== "person") continue;
         const d = Math.hypot(live.x - p.x, live.z - p.z);
-        if (d < nearestD) {
+        // No Talk prompt (or talk) through a house or keep wall: someone indoors stays indoors.
+        if (d < nearestD && !solidWallBetween(live.x, live.z, p.x, p.z, worldId)) {
           nearestD = d;
           nearestNpc = id;
         }
