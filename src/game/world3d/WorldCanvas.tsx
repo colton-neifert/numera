@@ -236,6 +236,7 @@ function wallBetween(ax: number, az: number, bx: number, bz: number, worldId: Wo
     const z = az + (bz - az) * t;
     const h = collideHouses(x, z, worldId);
     if (h && Math.hypot(h.x - x, h.z - z) > 0.05) return true;
+    if (isDungeon(worldId)) continue;
     const k = collideKeep(x, z);
     if (k && Math.hypot(k.x - x, k.z - z) > 0.05) return true;
     const v = collideVillage(x, z, false);
@@ -412,6 +413,9 @@ function grantChestItem(item: string | undefined, coins: number) {
 }
 
 function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntime, skipBlock?: string | null) {
+  // Overworld-only colliders (village props, keep, temple gate rock, finds): their meadow coordinates overlap the
+  // temple floors, e.g. a village prop sat across the Sun Hollow hub at x~11-15 and walled off the east wing.
+  const ow = !isDungeon(worldId);
   let x = nx;
   let z = nz;
   if (live.house) {
@@ -452,7 +456,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     x = h.x;
     z = h.z;
   }
-  const k = collideKeep(x, z);
+  const k = ow ? collideKeep(x, z) : null;
   if (k) {
     x = k.x;
     z = k.z;
@@ -572,12 +576,12 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     x = region.x;
     z = region.z;
   }
-  const found = collideFinds(x, z);
+  const found = ow ? collideFinds(x, z) : null;
   if (found) {
     x = found.x;
     z = found.z;
   }
-  const wow = collideWow(x, z);
+  const wow = ow ? collideWow(x, z) : null;
   if (wow) {
     x = wow.x;
     z = wow.z;
@@ -587,17 +591,17 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     x = plains.x;
     z = plains.z;
   }
-  const alive = collideAlive(x, z);
+  const alive = ow ? collideAlive(x, z) : null;
   if (alive) {
     x = alive.x;
     z = alive.z;
   }
-  const v = collideVillage(x, z, live.vx > 2);
+  const v = ow ? collideVillage(x, z, live.vx > 2) : null;
   if (v) {
     x = v.x;
     z = v.z;
   }
-  const g = collideGates(x, z);
+  const g = ow ? collideGates(x, z) : null;
   if (g) {
     x = g.x;
     z = g.z;
