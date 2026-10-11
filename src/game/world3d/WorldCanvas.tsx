@@ -3593,7 +3593,8 @@ function FlyingArrows({
       ))}
       {Array.from({ length: 6 }, (_, i) => (
         <group key={`boom-${i}`} ref={(el) => { booms.current[i] = el; }} visible={false}>
-          <HeroBoom scale={1.15} />
+          {/* Flying boomerang: 1.15 made it ~1.9 m across; 0.5 keeps it bold but hand-sized (~0.8 m). */}
+          <HeroBoom scale={0.5} />
         </group>
       ))}
       {Array.from({ length: 10 }, (_, i) => (

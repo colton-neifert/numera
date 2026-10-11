@@ -1990,7 +1990,8 @@ export function Humanoid({
             ) : null}
             {hero ? (
               <group ref={boom} visible={false} position={[0.1, -0.32, 0.08]} rotation={[0.15, 0.55, 1.22]}>
-                <HeroBoom scale={1.72} />
+                {/* Was 1.72: the boomerang spanned ~1.6 m in hand, wider than the hero is tall. ~0.6 m now. */}
+                <HeroBoom scale={0.65} />
               </group>
             ) : null}
             {hero ? (
@@ -3117,10 +3118,14 @@ export function rupeeTintFor(n: number): RupeeTint {
   if (n >= 5) return "blue";
   return "green";
 }
+// A rupee is a long six-sided crystal, not the plain octahedron it was (which read as a small jewel).
+const RUPEE_GEO = new THREE.LatheGeometry(
+  [new THREE.Vector2(0, -0.3), new THREE.Vector2(0.13, -0.15), new THREE.Vector2(0.13, 0.15), new THREE.Vector2(0, 0.3)],
+  6,
+);
 export function RupeeMesh({ tint = "green", scale = 1, fog = true }: { tint?: RupeeTint; scale?: number; fog?: boolean }) {
   return (
-    <mesh scale={scale} castShadow>
-      <octahedronGeometry args={[0.22, 0]} />
+    <mesh scale={scale} castShadow geometry={RUPEE_GEO}>
       <meshLambertMaterial color={RUPEE_PALETTE[tint]} emissive={RUPEE_PALETTE[tint]} emissiveIntensity={0.35} fog={fog} />
     </mesh>
   );

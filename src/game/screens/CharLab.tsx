@@ -8,6 +8,11 @@ import { getStoryEnv } from "../world3d/mats";
 import { atmo } from "../world3d/lush/atmo";
 import { LushSky } from "../world3d/lush/sky";
 import { LushTree, LushTreeClock } from "../world3d/lush/trees";
+import { HeroSword, FireSword, IceSword, ThrowKnife, HeroShield, HeroBomb, HeroBoom, HeroSling, HeroPole } from "../world3d/heroes";
+import { RupeeMesh } from "../world3d/actors";
+import { LushGem } from "../world3d/lush/gems";
+import { TreasureChest } from "../world3d/secrets";
+import { sampleH } from "../world3d/lush/grid";
 
 /**
  * Character lab: the cast lined up on a patch of turf, lit exactly like the meadow at golden hour.
@@ -32,7 +37,7 @@ function Light() {
     live.charView = false;
     live.hasSword = true;
     live.hasShield = true;
-    live.holding = "sword";
+    live.holding = (new URLSearchParams(window.location.search).get("hold") as typeof live.holding) ?? "sword";
     live.grounded = true;
     const anim = new URLSearchParams(window.location.search).get("anim");
     live.speed = anim === "walk" ? 3 : anim === "run" ? 7 : 0;
@@ -98,6 +103,32 @@ function Cam({ cam }: { cam: string }) {
 const VILLAGER: HumanLook = { ...HERO_LOOK, tunic: "#8a3a38", shirt: "#efe6d4", kit: "dress", kerchief: "#c8b090", longHair: true, pants: "#8a3a38" };
 const FARMER: HumanLook = { ...HERO_LOOK, tunic: "#5a3a22", shirt: "#a83838", kit: "vest", hairStyle: "curly", pants: "#3a5a88" };
 
+/** /charlab?who=items — loose world/pickup models lined up beside the hero for scale (QA model sheet). */
+const ITEM_ROW: { key: string; y?: number; node: React.ReactNode }[] = [
+  { key: "sword", y: 0.05, node: <HeroSword /> },
+  { key: "fire", y: 0.05, node: <FireSword /> },
+  { key: "ice", y: 0.05, node: <IceSword /> },
+  { key: "knife", y: 0.05, node: <ThrowKnife /> },
+  { key: "shield", y: 0.45, node: <HeroShield /> },
+  { key: "bomb", y: 0.22, node: <HeroBomb /> },
+  { key: "boom", y: 0.1, node: <HeroBoom /> },
+  { key: "sling", y: 0.1, node: <HeroSling /> },
+  { key: "pole", y: 0.05, node: <HeroPole /> },
+  { key: "rupee", y: 0.4, node: <RupeeMesh /> },
+  { key: "rupeeB", y: 0.4, node: <RupeeMesh tint="blue" /> },
+  { key: "sun", y: 0.5, node: <LushGem color="#e07a28" /> },
+  { key: "fireJ", y: 0.5, node: <LushGem color="#c42828" /> },
+  { key: "waterJ", y: 0.5, node: <LushGem color="#2356e0" /> },
+];
+function ChestAt({ size, x }: { size: "big" | "small"; x: number }) {
+  // TreasureChest sits itself on sampleH(x, z); undo that so it stands on the lab's flat turf.
+  return (
+    <group position={[x - 40, -sampleH(40, 40), 0.8 - 40]}>
+      <TreasureChest id={`lab-${size}`} x={40} z={40} open={false} size={size} />
+    </group>
+  );
+}
+
 export function CharLab() {
   const q = useMemo(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search), []);
   const who = q.get("who") ?? "all";
@@ -113,6 +144,27 @@ export function CharLab() {
     { key: "foe2", node: <N64Foe kind="timesprout" seed={5} pose="idle" world="meadow" /> },
     { key: "boss", node: <N64Foe kind="remainder" seed={7} pose="idle" world="meadow" /> },
   ];
+  if (who === "items") {
+    return (
+      <div style={{ position: "fixed", inset: 0, background: "#f1d3a2" }}>
+        <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 30, near: 0.1, far: 2600, position: [0, 1.25, -4.6] }} gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }}>
+          <Light />
+          <LushSky />
+          <Cam cam={cam === "three" ? "custom" : cam} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <circleGeometry args={[60, 48]} />
+            <meshStandardMaterial color="#5c9230" roughness={0.96} />
+          </mesh>
+          <group position={[0, 0, 0.9]}><N64Hero /></group>
+          {ITEM_ROW.map((it, i) => (
+            <group key={it.key} position={[(i - (ITEM_ROW.length - 1) / 2) * -0.62, it.y ?? 0, -0.4]}>{it.node}</group>
+          ))}
+          <ChestAt size="small" x={2.2} />
+          <ChestAt size="big" x={-2.4} />
+        </Canvas>
+      </div>
+    );
+  }
   const shown = who === "all" ? cast : who === "duel" ? cast.filter((c) => c.key === "hero" || c.key === "foe") : cast.filter((c) => c.key === who);
   return (
     <div style={{ position: "fixed", inset: 0, background: "#f1d3a2" }}>
