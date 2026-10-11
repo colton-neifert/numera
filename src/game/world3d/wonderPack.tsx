@@ -167,31 +167,21 @@ function ReturnLoop() {
   return null;
 }
 
+// Run 14 audit: these banners used to promise things nothing spawns ("A bottle on the shore", "Mail. Someone
+// wrote you", "Dew rupees on the grass", "A chest on the lookout", balloons, a giant cucco...). Players went
+// looking for props that don't exist. Little wonders are now ambience only (nothing to find). Big wonders say
+// exactly what the event draws: the King flyover (odd hours) or the falling stars (even).
 const LITTLE = [
   "A star fell. Make a wish.",
   "Frogs started. The pond is loud.",
   "Someone is baking. You can smell it.",
-  "A sheep is stuck in the fence.",
-  "A bottle on the shore.",
-  "Butterflies. They know a way.",
-  "The wind has a kite.",
-  "A kid dropped a ball.",
-  "Dew rupees on the grass.",
-  "Mail. Someone wrote you.",
+  "The wind turns. The grass bends.",
+  "Bells from the keep. Far away.",
+  "Crickets. Then quiet.",
 ];
 
-const BIG = [
-  "The King is in the air. He is looking.",
-  "Stars are falling. The vale is gold.",
-  "A rainbow over the pond.",
-  "A chest on the lookout. It was not there.",
-  "The fairy ring is awake.",
-  "Balloons. A whole sky of them.",
-  "A giant cucco. It is not mad. Yet.",
-  "The moon is close. You could almost climb it.",
-  "A roar from the castle. The fangs froze.",
-  "Gold beetles. They do not bite. They shine.",
-];
+const BIG_KING = "The King is in the air. He is looking.";
+const BIG_STARS = "Stars are falling. The vale is gold.";
 
 function littleWonder(n: number) {
   banner(LITTLE[(n - 1) % LITTLE.length]!);
@@ -202,9 +192,10 @@ function littleWonder(n: number) {
 }
 
 function bigWonder(n: number) {
-  banner(BIG[(n - 1) % BIG.length]!);
+  const king = n % 2 === 1;
+  banner(king ? BIG_KING : BIG_STARS);
   pay(25, `hour-${n}`);
-  live.eventKind = n % 2 === 1 ? "king" : "stars";
+  live.eventKind = king ? "king" : "stars";
   live.eventT = 18;
   sfx.chime();
   sfx.ok();

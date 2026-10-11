@@ -185,3 +185,13 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
   - Dev hook `__gameTest.store()`.
   - Probe `_eatmenu.mjs`: 6/6 (button, ≥44 px, button → quiz, pass → menu/order, H → quiz, F → quiz). Shots: `screenshots/r14-eatery-ready.png`, `r14-eatery-menu.png`.
 - [x] Sweep crater/grave: not a bad warp. Both shots enter their temples (`enter("crater"|"grave")`) and land at the temple entry, which is (0,16.2) in every temple, the same as Blue Lake's. The shots show Cinder Pit and Night Grave at the entry (checked `sw-crater.png`, `sw-grave.png`). The sweep log line now prints the world, so this doesn't look like a misfire again.
+- [x] "Looks interactive but isn't" audit (`_interaudit.mjs` plus a code read):
+  - All 57 NPCs/signs/stones/notes return non-empty lines and none throw.
+  - No temple chest is empty (each has an item or coins).
+  - Every HOUSE except the manor opens; the manor is locked with a lockSay knock line.
+  - Decorative terrace cottages have no door mesh and no prompt.
+  - The waysigns carry their text on the board (no prompt needed).
+  - The shed door, doormat and knock in realPlay all work.
+  - Fixed: the eatery menu (above).
+  - Fixed: wonder banners that promised props nothing spawns ("A chest on the lookout", "A bottle on the shore", "Mail. Someone wrote you", "Dew rupees", balloons, a giant cucco, a rainbow...). Little wonders are now ambience-only lines. Big wonders name the event that actually draws: the King on odd hours, the stars on even ones.
+  - Noted dead, not wired: the `host` quiz branch in the store (the host phase advances by button).
