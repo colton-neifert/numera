@@ -166,3 +166,14 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
   - App.tsx now blocks `gesturestart`/`gesturechange` and multi-touch touchmove outside the canvas and pad buttons.
   - New probe `_gestures.mjs`: 7/7 PASS. It checks the meta, touch-action, overscroll, overflow, a CDP pinch (scale stays 1), drag down/up (no scroll, no reload) and a double tap (no zoom).
   - Caveat: Chrome's emulator honours the meta anyway, so the iOS-only part needs a real iPad check.
+- [x] Run 13 final checks at 8d7706f:
+  - tsc OK. npm test 270/273 (the 3 known og:image fails).
+  - qa-paddock-bridge RESULT ok. qa-save-roundtrip RESULT ok.
+  - `_touchprobe` 20/20 with 0 page errors. `_gestures` 7/7.
+  - `_sweep` 48 shots, no errors.
+  - Shots: `screenshots/h-ipad-listen.png`, `h-ipad-flute.png`, `anim/r13-lab.png` (door push + hurt).
+- Next:
+  - Check pinch and pull-to-refresh on a real iPad (the emulator honours the meta anyway).
+  - Sweep: crater and grave land at the lakeEdge spot (0,16.2). Check whether those warps are stale.
+  - The eatery H menu (`wantMenu`) is dead code.
+  - An in-game door shot from the real door spot.
