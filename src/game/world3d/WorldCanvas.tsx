@@ -2107,7 +2107,21 @@ function Player({
       const push = nearestBlock(rt, live.x, live.z, 1.45);
       let skip: string | null = null;
       if (push && Math.abs(live.speed) > 0.6) {
+        // Stones used to slide straight through temple walls and shut doors (only a +-66 box held them), so one
+        // could be lost behind a wall or in the next room. Now walls stop them and a shut door undoes the step.
+        // No permanent wedge: the shove follows the hero's motion, so walking away from a wall drags the stone
+        // back out, and re-entering the temple resets every stone (new runtime).
+        const ox = push.x, oz = push.z;
         shoveBlock(push, fx, fz, dt * 2.4);
+        if (isDungeon(worldId)) {
+          const c = clampDungeon(push.x, push.z, worldId);
+          push.x = c.x;
+          push.z = c.z;
+          if (collideDoors(rt, PUZZLES[worldId], push.x, push.z)) {
+            push.x = ox;
+            push.z = oz;
+          }
+        }
         skip = push.id;
       }
       const hit = stepSolids(live.x, live.z, nx, nz, worldId, rt, skip);
