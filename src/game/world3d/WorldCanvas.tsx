@@ -1485,6 +1485,7 @@ function Player({
 
   useEffect(() => {
     window.__controlsTest = {
+      getPuzzle: () => puzzle.current,
       getYaw: () => live.yaw,
       getSpeed: () => live.speed,
       getX: () => live.x,

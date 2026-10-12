@@ -492,6 +492,7 @@ declare global {
     webkitAudioContext?: typeof AudioContext;
     __controlsTest?: {
       getYaw: () => number;
+      getPuzzle?: () => unknown;
       getCamYaw?: () => number;
       getSwordDrawn?: () => boolean;
       getSpeed: () => number;
