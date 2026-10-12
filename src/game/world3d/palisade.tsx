@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { heightAt, VX, VZ } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { HOUSES, houseSize } from "./house";
 
 /**
  * A place wall: upright dirt-brown boards, house-fence tall, not a mountain.
@@ -34,9 +35,43 @@ function angDiff(a: number, b: number) {
   return d;
 }
 
+/**
+ * The rings were drawn as circles and ran straight through houses, with their collision band (±1.05 m) across
+ * front doors (oak4, Ash's hall). Wherever the ring passes inside a house (plus a 1.4 m margin) or its door apron
+ * (3.5 m out from the door side), the palisade simply stops: no boards, no collision.
+ */
+const CUT_STEPS = 720;
+const cuts = new Map<string, Uint8Array>();
+function houseCuts(ring: Ring) {
+  let c = cuts.get(ring.id);
+  if (c) return c;
+  c = new Uint8Array(CUT_STEPS);
+  const list = (HOUSES as { id: string; world?: string; kind?: string; x: number; z: number }[]).filter(
+    (h) => (h.world ?? "meadow") === "meadow" && h.kind !== "keep" && h.kind !== "tree" && h.kind !== "shrine",
+  );
+  for (let i = 0; i < CUT_STEPS; i++) {
+    const a = (i / CUT_STEPS) * Math.PI * 2 - Math.PI;
+    const x = ring.x + Math.cos(a) * ring.r;
+    const z = ring.z + Math.sin(a) * ring.r;
+    for (const h of list) {
+      const { w, d } = houseSize(h) as { w: number; d: number };
+      const inHouse = Math.abs(x - h.x) < w / 2 + 1.4 && Math.abs(z - h.z) < d / 2 + 1.4;
+      const inApron = Math.abs(x - h.x) < 2.2 && z > h.z && z < h.z + d / 2 + 3.5;
+      if (inHouse || inApron) {
+        c[i] = 1;
+        break;
+      }
+    }
+  }
+  cuts.set(ring.id, c);
+  return c;
+}
+
 function inGap(ring: Ring, ang: number) {
   for (const g of ring.gapAt) if (Math.abs(angDiff(ang, g)) < ring.gap) return true;
-  return false;
+  const a = angDiff(ang, 0);
+  const i = Math.min(CUT_STEPS - 1, Math.max(0, Math.round(((a + Math.PI) / (Math.PI * 2)) * CUT_STEPS) % CUT_STEPS));
+  return houseCuts(ring)[i] === 1;
 }
 
 export function collidePalisade(nx: number, nz: number): { x: number; z: number } | null {
