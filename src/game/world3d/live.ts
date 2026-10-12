@@ -228,6 +228,12 @@ export const live = {
   horseLean: 0,
   horseSettle: 0,
   mountT: 0,
+  /** 0..1 climb pose (0 = standing at her left side, 1 = seated); mountT also covers the walk to that side. */
+  mountPose: 0,
+  /** Mount bookkeeping: where the walk started, how long the whole thing takes, which fraction is the walk. */
+  mountFrom: null as null | { x: number; z: number; yaw: number; dur: number; walk: number; around: boolean },
+  /** 0..1 progress of the dismount (the mount played backwards); input is locked while > 0. */
+  dismountT: 0,
   mountCool: 0,
   throws: [] as {
     id: string;

@@ -236,6 +236,78 @@ function horseSpeedStep(speed: number, drive: number, dt: number, wantGallop: bo
   return { speed: v, msg };
 }
 
+/** Real mount: walk to her left side (round the rump if you came from the right), face along her, then climb:
+ *  foot in the stirrup, swing the right leg over, sit. Input is locked the whole way (it is in `freeze`), only a
+ *  warp can cut it short, and it always ends exactly on her (no snap of horse to hero). */
+function stepMount(dt: number) {
+  if (!live.mounted && live.mountT > 0 && (live.roomWarp || live.warpTo || live.realmWarp)) live.mountT = 0;
+  if (live.mounted || live.mountT <= 0) {
+    live.mountFrom = null;
+    live.mountPose = live.mounted ? 1 : 0;
+    if (!live.mounted) live.mountT = 0;
+    return;
+  }
+  const hx = live.horseX ?? live.x;
+  const hz = live.horseZ ?? live.z;
+  const hy = live.horseYaw ?? live.yaw;
+  const rx = Math.cos(hy);
+  const rz = -Math.sin(hy);
+  const bx = Math.sin(hy);
+  const bz = Math.cos(hy);
+  const sx = hx - rx * 0.95;
+  const sz = hz - rz * 0.95;
+  if (!live.mountFrom) {
+    const around = (live.x - hx) * rx + (live.z - hz) * rz > 0.15;
+    const walk = Math.min(0.32, Math.hypot(live.x - sx, live.z - sz) / 4.5) + (around ? 0.3 : 0);
+    const climb = 0.8;
+    live.mountFrom = { x: live.x, z: live.z, yaw: live.yaw, dur: walk + climb, walk: walk / (walk + climb), around };
+  }
+  const m = live.mountFrom;
+  live.speed = 0;
+  live.mountT = Math.min(1, live.mountT + dt / m.dur);
+  const t = live.mountT;
+  const sm = (u: number) => u * u * (3 - 2 * u);
+  if (m.walk > 0 && t < m.walk) {
+    const u = sm(t / m.walk);
+    if (m.around) {
+      // Behind the rump first, then up her left side.
+      const wx = hx + bx * 1.9 - rx * 0.5;
+      const wz = hz + bz * 1.9 - rz * 0.5;
+      if (u < 0.5) {
+        live.x = m.x + (wx - m.x) * (u / 0.5);
+        live.z = m.z + (wz - m.z) * (u / 0.5);
+      } else {
+        live.x = wx + (sx - wx) * ((u - 0.5) / 0.5);
+        live.z = wz + (sz - wz) * ((u - 0.5) / 0.5);
+      }
+    } else {
+      live.x = m.x + (sx - m.x) * u;
+      live.z = m.z + (sz - m.z) * u;
+    }
+    let d = hy - m.yaw;
+    d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2;
+    live.yaw = m.yaw + d * u;
+    live.mountPose = 0;
+  } else {
+    const c = m.walk >= 1 ? 1 : (t - m.walk) / (1 - m.walk);
+    live.mountPose = c;
+    live.yaw = hy;
+    // The body crosses over to the saddle while the right leg swings (pose 0.34..0.75).
+    const across = sm(Math.min(1, Math.max(0, (c - 0.3) / 0.45)));
+    live.x = sx + (hx - sx) * across;
+    live.z = sz + (hz - sz) * across;
+  }
+  if (t >= 1) {
+    live.x = hx;
+    live.z = hz;
+    live.yaw = hy;
+    live.mounted = true;
+    live.mountPose = 1;
+    live.mountFrom = null;
+    live.hint = "You're on.";
+  }
+}
+
 function foeBodyR(kind: string) {
   const inner = kind === "leftover" || kind === "warden" ? 2.05 : kind === "nag" ? 2.15 : kind === "remainder" ? 1.5 : 1.28;
   const outer = kind === "warden" || kind === "remainder" ? 1.55 : 1;
@@ -1998,7 +2070,10 @@ function Player({
       live.sit ||
       Boolean(live.chestOpen) ||
       Boolean(live.talking) ||
-      Boolean(live.bazaar);
+      Boolean(live.bazaar) ||
+      live.mountT > 0 ||
+      live.dismountT > 0;
+    if (!paused && !live.paused) stepMount(dt);
     if (live.talking && live.talkNpc) {
       const who = live.npcPos[live.talkNpc];
       if (who) {
@@ -2029,17 +2104,6 @@ function Player({
         live.mountT = 0.01;
         live.speed = 0;
         sfx.neigh();
-      }
-      if (live.mountT > 0 && !live.mounted) {
-        if (live.mountCool > 0) live.mountT = Math.max(0, live.mountT - dt / 0.85);
-        else {
-          live.mountT = Math.min(1, live.mountT + dt / 1.55);
-          live.speed = 0;
-          if (live.mountT >= 1) {
-            live.mounted = true;
-            live.hint = "You're on.";
-          }
-        }
       }
       if (live.cling > 0) live.speed = 0;
       if (live.mounted && (live.nearCave || live.nearGate || live.nearHouse)) {
@@ -2998,7 +3062,9 @@ function Player({
           }
           if (!best || Math.hypot(hit.x - hx, hit.z - hz) > Math.hypot(best.x - hx, best.z - hz)) best = { x: hit.x, z: hit.z };
         }
-        if (best && Math.hypot(best.x - hx, best.z - hz) > 0.5) dismount.current = { fx: live.x, fz: live.z, tx: best.x, tz: best.z, t: 0, lx: live.x, lz: live.z };
+        if (!best || Math.hypot(best.x - hx, best.z - hz) <= 0.5) best = { x: live.x, z: live.z };
+        dismount.current = { fx: live.x, fz: live.z, tx: best.x, tz: best.z, t: 0, lx: live.x, lz: live.z };
+        live.dismountT = 0.01;
       }
     }
     wasMounted.current = live.mounted;
@@ -3007,8 +3073,11 @@ function Player({
       // Anything else that moved the hero since our last step (a warp, a world change, a knockback) wins.
       if (live.mounted || live.roomWarp || live.warpTo || Math.hypot(live.x - dm.lx, live.z - dm.lz) > 1.0) dismount.current = null;
       else {
-        dm.t = Math.min(1, dm.t + dt / 0.32);
-        const e = dm.t * dm.t * (3 - 2 * dm.t);
+        // The mount played backwards (~0.8 s, input locked): swing the leg back over, then step down beside her.
+        dm.t = Math.min(1, dm.t + dt / 0.8);
+        live.dismountT = Math.max(0.01, dm.t);
+        const k = Math.min(1, Math.max(0, (dm.t - 0.25) / 0.45));
+        const e = k * k * (3 - 2 * k);
         live.x = dm.fx + (dm.tx - dm.fx) * e;
         live.z = dm.fz + (dm.tz - dm.fz) * e;
         live.speed = 0;
@@ -3017,6 +3086,7 @@ function Player({
         if (dm.t >= 1) dismount.current = null;
       }
     }
+    if (!dismount.current) live.dismountT = 0;
     // Steps follow the distance actually covered: pushing into a wall no longer plays footsteps on the spot,
     // and riding leaves the hoofbeats to the horse instead of layering boot steps under them.
     if (!freeze && live.grounded && !live.climbing && !live.zipping && !live.mounted && live.groundSpeed > 0.7 && Math.abs(live.speed) > 0.7) {
@@ -4781,6 +4851,7 @@ function HorseNear() {
     return (
       live.mounted ||
       live.mountT > 0 ||
+      live.dismountT > 0 ||
       live.horseCall ||
       Math.hypot(live.x - PADDOCK.x, live.z - PADDOCK.z) < 36 + pad ||
       Math.hypot(live.x - home.x, live.z - home.z) < 36 + pad

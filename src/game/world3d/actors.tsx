@@ -630,7 +630,7 @@ export function Humanoid({
   const blendRef = useRef<{ key: string; t: number; prev: Float32Array | null }>({ key: "", t: 0, prev: null });
   const blendPose = (dt: number) => {
     const b = blendRef.current;
-    const key = live.mounted || live.mountT > 0 ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : "base";
+    const key = live.mounted || live.mountT > 0 || live.dismountT > 0 ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : "base";
     if (b.key && key !== b.key) b.t = 0.26;
     b.key = key;
     const joints = [root.current, torso.current, head.current, lArm.current, rArm.current, lFore.current, rFore.current, lLeg.current, rLeg.current, lShin.current, rShin.current];
@@ -784,8 +784,8 @@ export function Humanoid({
       root.current.position.y = hopY.current;
     }
 
-    if (hero && (live.mounted || live.mountT > 0) && !live.zipping && !act) {
-      const t = live.mounted ? 1 : Math.min(1, live.mountT);
+    if (hero && (live.mounted || live.mountT > 0 || live.dismountT > 0) && !live.zipping && !act) {
+      const t = live.mounted ? 1 : live.dismountT > 0 ? 1 - Math.min(1, live.dismountT) : Math.min(1, live.mountPose);
       const reach = Math.min(1, t / 0.34);
       const rise = t < 0.34 ? 0 : Math.min(1, (t - 0.34) / 0.36);
       const settle = t < 0.7 ? 0 : (t - 0.7) / 0.3;
