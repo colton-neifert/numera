@@ -32,6 +32,7 @@ import {
   isJumpHeld,
   jumpHeldFor,
   isBrakeHeld,
+  isSlideHeld,
 } from "../input";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
@@ -208,6 +209,7 @@ export type WorldHooks = {
  */
 /** Seconds left on the current carrot gallop burst (one carrot = one burst, OoT style). */
 let horseBurst = 0;
+let slideWasHeld = false;
 
 /** Mounted speed rules: she eases up to a trot and down again (no instant start/stop), Slide spends a carrot
  *  on a gallop burst, carrots come back one by one at a trot or standstill, all six spent = winded until half
@@ -2245,9 +2247,10 @@ function Player({
       const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0.62 : 1) * (wading ? (lakeWade ? 0.76 : 0.58) : ice ? 0.82 : 1) * guard;
       const accel = ice ? 8 : wading ? 22 : Math.abs(drive) < 0.04 ? 62 : 82;
       if (live.mounted) {
-        const r = horseSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && consumeSlide(), !freeze && isBrakeHeld(), useGame.getState().horseFeed ?? 0, live);
+        const r = horseSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && (consumeSlide() || (isSlideHeld() && !slideWasHeld)), !freeze && isBrakeHeld(), useGame.getState().horseFeed ?? 0, live);
         live.speed = r.speed;
         if (r.msg) live.hint = r.msg;
+        slideWasHeld = isSlideHeld();
       } else live.speed += (want - live.speed) * (1 - Math.exp(-dt * accel));
       if (Math.abs(drive) < 0.04 && !live.mounted) {
         live.speed *= Math.max(0, 1 - dt * (ice ? 0.7 : 28));
