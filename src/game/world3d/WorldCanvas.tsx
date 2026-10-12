@@ -258,7 +258,7 @@ function stepMount(dt: number) {
   const sz = hz - rz * 0.95;
   if (!live.mountFrom) {
     const around = (live.x - hx) * rx + (live.z - hz) * rz > 0.15;
-    const walk = Math.min(0.32, Math.hypot(live.x - sx, live.z - sz) / 4.5) + (around ? 0.3 : 0);
+    const walk = Math.min(0.32, Math.hypot(live.x - sx, live.z - sz) / 4.5) + (around ? 0.6 : 0);
     const climb = 0.8;
     live.mountFrom = { x: live.x, z: live.z, yaw: live.yaw, dur: walk + climb, walk: walk / (walk + climb), around };
   }
@@ -2924,6 +2924,16 @@ function Player({
         live.mountT = 0.01;
         live.speed = 0;
         sfx.neigh();
+      } else if (
+        // In the saddle, F gets you off unless someone is right at your stirrup: Ash grazing past the paddock used
+        // to turn every dismount press into a chat.
+        live.mounted &&
+        live.nearHorse &&
+        !(live.nearNpc && live.npcPos[live.nearNpc] && Math.hypot(live.x - live.npcPos[live.nearNpc]!.x, live.z - live.npcPos[live.nearNpc]!.z) < 1.5)
+      ) {
+        live.mounted = false;
+        live.mountT = 0;
+        live.mountCool = 1.4;
       } else if (live.nearNpc) {
         useGame.getState().startDoorQuiz(live.nearNpc, "talk");
       } else if (live.nearHouse && !live.house) {
