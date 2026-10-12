@@ -310,6 +310,9 @@ function stepMount(dt: number) {
   }
 }
 
+/** How far a boss may stray from its spawn (a temple's last room is ~20 m across). */
+const BOSS_LEASH = 8.5;
+
 function foeBodyR(kind: string) {
   const inner = kind === "leftover" || kind === "warden" ? 2.05 : kind === "nag" ? 2.15 : kind === "remainder" ? 1.5 : 1.28;
   const outer = kind === "warden" || kind === "remainder" ? 1.55 : 1;
@@ -405,6 +408,13 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
     useGame.setState({ xp: useGame.getState().xp + def.xp });
   }
   live.hint = `${def?.name ?? "The fang"} falls.`;
+  if (kind === "warden" || kind === "remainder" || kind === "leftover") {
+    // Defeat reads as a defeat: banner, the boss bar goes, its stray shots vanish.
+    live.banner = `${def?.name ?? "The guardian"} is defeated.`;
+    live.bossTitle = null;
+    live.bossHp = 0;
+    live.foeShots.length = 0;
+  }
   live.aggroIds.delete(id);
   delete live.foeHp[id];
   delete live.foeHitT[id];
@@ -3925,6 +3935,9 @@ function FoeBody({
   const hopY = useRef(0);
   const orbitA = useRef(seed * 1.7);
   const lungeT = useRef(0.4 + seed * 0.05);
+  /** Boss: seconds left winded after a lunge (the vulnerable window). */
+  const recoverT = useRef(0);
+  const tele = useRef(false);
   const hideU = useRef(spot.kind === "glyphite" ? 1 : 0);
   const spitT = useRef(0.8 + seed * 0.2);
   const callT = useRef(1.6 + seed * 0.15);
@@ -4129,9 +4142,14 @@ function FoeBody({
             poseRef.current = "hiss";
           }
         }
-        if (boss) {
+        if (boss && recoverT.current > 0) {
+          // Vulnerable window: winded after the lunge, crouched and still, guard down.
+          recoverT.current -= dt;
+          poseRef.current = "sit";
+          hopY.current *= Math.max(0, 1 - dt * 8);
+        } else if (boss) {
           lungeT.current -= dt;
-          if (lungeT.current > 0.55) {
+          if (lungeT.current > 0.85) {
             orbitA.current += dt * 0.85;
             const hold = 4.4;
             const tx = live.x + Math.cos(orbitA.current) * hold;
@@ -4143,9 +4161,16 @@ function FoeBody({
             pos.current.z += (oz / od) * sp * dt;
             poseRef.current = "chase";
           } else if (lungeT.current > 0.18) {
+            // Telegraph (~0.67 s): rear up, hiss once, sparks at its feet so the lunge is readable.
             poseRef.current = "hiss";
             hopY.current = Math.max(hopY.current, 0.85);
+            if (!tele.current) {
+              tele.current = true;
+              sfx.thud();
+              sparkAt(pos.current.x, heightAt(pos.current.x, pos.current.z) + 0.2, pos.current.z, 8);
+            }
           } else if (lungeT.current > -0.12) {
+            tele.current = false;
             pos.current.x += (dx / (d || 1)) * sp * 3.1 * dt;
             pos.current.z += (dz / (d || 1)) * sp * 3.1 * dt;
             hopY.current = 0.08;
@@ -4169,8 +4194,9 @@ function FoeBody({
               }
             }
           } else {
-            lungeT.current = phase2 ? 1.05 : 2.6 + (seed % 3) * 0.2;
-            poseRef.current = "hiss";
+            lungeT.current = phase2 ? 1.6 : 2.9 + (seed % 3) * 0.2;
+            recoverT.current = phase2 ? 0.8 : 1.15;
+            poseRef.current = "sit";
           }
         } else if (lunge && d < 5.4) {
           lungeT.current -= dt;
@@ -4255,10 +4281,42 @@ function FoeBody({
         poseRef.current = "idle";
         if (spot.kind === "glyphite") hideU.current += (1 - hideU.current) * (1 - Math.exp(-dt * 3.2));
         else if (!boss && !stunned && kb.current.t <= 0) patrol();
+        else if (boss) {
+          // You left the arena: it walks back to the middle and waits.
+          const hx = spot.x - pos.current.x;
+          const hz = spot.z - pos.current.z;
+          const hd = Math.hypot(hx, hz);
+          if (hd > 0.4) {
+            pos.current.x += (hx / hd) * 2 * dt;
+            pos.current.z += (hz / hd) * 2 * dt;
+            yaw.current = Math.atan2(-hx, -hz);
+            poseRef.current = "walk";
+          }
+          recoverT.current = 0;
+        }
       }
       // Reach plus the body: bigger foes are hittable at their visual edge (see foeBodyR).
       const bodyR = foeBodyR(spot.kind);
-      if (live.slash && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) {
+      // Boss guard: outside its vulnerable window (winded after a lunge) a frontal sword hit glances off.
+      // Spin and jump attacks, and hits from behind, still land.
+      const bossGuard =
+        boss &&
+        recoverT.current <= 0 &&
+        !live.spinning &&
+        !live.jumpAtk &&
+        d > 0.01 &&
+        (-Math.sin(yaw.current) * dx + -Math.cos(yaw.current) * dz) / d > 0.2;
+      if (bossGuard && live.slash && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) {
+        if (live.playT - (live.foeHitT[`g-${spot.id}`] ?? -9) > 0.42) {
+          live.foeHitT[`g-${spot.id}`] = live.playT;
+          sfx.block();
+          sparkAt(pos.current.x, heightAt(pos.current.x, pos.current.z) + 1, pos.current.z, 5);
+          if (!live.smashed.bossguard) {
+            live.smashed.bossguard = true;
+            live.hint = "It blocks. Wait for the lunge, then strike while it's winded.";
+          }
+        }
+      } else if (live.slash && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) {
         const dmg = live.spinning || live.jumpAtk ? 2 : 1;
         const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z);
         if (r === "kill") {
@@ -4342,6 +4400,16 @@ function FoeBody({
       const wall = collideFoe(pos.current.x, pos.current.z, worldId);
       pos.current.x = wall.x;
       pos.current.z = wall.z;
+    }
+    if (spot.kind === "warden" || spot.kind === "remainder" || spot.kind === "leftover") {
+      // Arena leash: a boss never leaves its room (door gaps used to let it chase you down the dungeon).
+      const lx = pos.current.x - spot.x;
+      const lz = pos.current.z - spot.z;
+      const ld = Math.hypot(lx, lz);
+      if (ld > BOSS_LEASH) {
+        pos.current.x = spot.x + (lx / ld) * BOSS_LEASH;
+        pos.current.z = spot.z + (lz / ld) * BOSS_LEASH;
+      }
     }
     setFlash(live.playT - (live.foeHitT[spot.id] ?? -9) < 0.07);
     live.foeTrack[spot.id] = { x: pos.current.x, z: pos.current.z };
