@@ -284,3 +284,7 @@ Legend: done / partial / missing. "Code read" means not re-probed this run.
     - the jail exit is shut by the cell door by design.
   - With leg/support detection, a circular grid for the mill and the jail excluded: 0 fails on oak5/mill/inn/eatery. Every house passed ceiling and exit on the first pass. No game change needed. Shots: `screenshots/interiors/r16-*.png`, `r16-sheet.png`.
   - Caveat: the support rule is loose (any mesh rising from below to within 0.09 m counts).
+- [x] Run 16 transitions: on every world arrival the camera snaps behind the hero (orbit/camLookY reset; it used to face back at the door), grove/ridge exits land at their own secret mouths instead of Sun Hollow's.
+- [x] Run 16 arrows leave from the drawn bow's grip (`live.bowAt`, written by the hero rig each drawn frame; hand point is the fallback).
+- [x] Run 16 horse bolts away from any foe within 6 m; her threat sense now reads `live.foeTrack` (`live.foes` was never written, so the Run 15 alarm only fired on rushing). foeTrack is cleared on warps.
+- [x] Run 16 probe `screenshots/_gearprobe.mjs`: idle sword against a foe = no damage, real swing hits; bomb/bow/sling selected = that item fires and its count drops by one; arrow grip tracked; boomerang 5 throws in cavern corridors all return (one cut short by a wall at 6.2 m). 0 fails.
