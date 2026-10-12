@@ -6,6 +6,7 @@ import type { GradeBand, OutfitId, WeaponId, WorldId } from "./types";
 import { startRung, clampRung } from "./math";
 import { rollMystery, hashSeed, setMystery, type MysteryState } from "./mystery";
 import { live } from "./world3d/live";
+import { forgetRuntimes } from "./world3d/puzzles";
 import { horseSpotIsSafe, normalizeLook, placeIsSafe } from "./saveRules";
 import { clampPlayable, moatRing, onDrawbridge, standingInWater } from "./world3d/field";
 
@@ -175,10 +176,24 @@ export function readSlots(): FileSlot[] {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return migrateOld();
-    const parsed = JSON.parse(raw) as FileSlot[];
-    while (parsed.length < COUNT) parsed.push({ empty: true });
-    return parsed.slice(0, COUNT);
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) throw new Error("save file is not a slot list");
+    // A slot from an older or damaged file (null, no data, no hero) reads as empty instead of crashing load.
+    const slots = parsed.map((s): FileSlot => {
+      const o = s as { empty?: boolean; data?: unknown } | null;
+      if (!o || o.empty || !o.data || typeof o.data !== "object") return { empty: true };
+      return s as FileSlot;
+    });
+    while (slots.length < COUNT) slots.push({ empty: true });
+    return slots.slice(0, COUNT);
   } catch {
+    // Keep the unreadable file aside (once) so the next autosave can't erase the only copy.
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw && !localStorage.getItem(KEY + "-damaged")) localStorage.setItem(KEY + "-damaged", raw);
+    } catch {
+      /* storage full or blocked */
+    }
     return blankSlots();
   }
 }
@@ -345,7 +360,8 @@ export function loadSlot(i: number) {
   setActiveSlot(i);
   sessionSlot = i;
   const slot = readSlots()[i];
-  const data = !slot || slot.empty ? emptySave() : slot.data;
+  const data = !slot || slot.empty || !slot.data ? emptySave() : slot.data;
+  forgetRuntimes();
   useGame.setState({
     ...data,
     heroGender: data.heroGender === "girl" ? "girl" : "boy",
