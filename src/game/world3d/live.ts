@@ -658,6 +658,8 @@ export const live = {
   quality: "low" as "high" | "low",
   banner: "",
   bannerMs: 0,
+  /** How many dungeon beacons burn in the Oakstead square (for probes). */
+  beaconsLit: 0,
   region: "",
   eventDebug: false,
   /** Explicit world. Never inferred from x/z. "surface" is the overworld. */

@@ -185,6 +185,7 @@ export function collideVillage(nx: number, nz: number, _sprint = false): { x: nu
   apply(pushRing(x, z, WELL_AT.x, WELL_AT.z, 0.92));
   apply(pushRing(x, z, WELL_TWO.x, WELL_TWO.z, 0.92));
   apply(pushRing(x, z, FOUNTAIN.x, FOUNTAIN.z, 1.05));
+  for (const b of BEACONS) apply(pushRing(x, z, b.x, b.z, 0.62));
   apply(pushAabb(x, z, WAGON_AT.x, WAGON_AT.z, 1.15, 0.55, 0.28));
   apply(pushAabb(x, z, HAY.x, HAY.z, 0.7, 0.55, 0.28));
   for (const c of fireChairs) apply(pushRing(x, z, c.x, c.z, 0.32));
@@ -309,6 +310,54 @@ function VillageFire() {
         <circleGeometry args={[1.15, 8]} />
         {lamb("#5f8a38", { kind: "grass" })}
       </mesh>
+    </group>
+  );
+}
+
+/**
+ * One stone beacon per jewel temple around the fountain. Dark until that dungeon is finished; then it burns, with
+ * the temple's banner hung under the bowl, so the village visibly remembers each one.
+ */
+export const BEACONS = TEMPLE_GATES.map((g, i) => {
+  const a = Math.PI * 0.5 + (i - 1) * 1.15;
+  return { world: g.world, color: g.color, x: FOUNTAIN.x + Math.cos(a) * 3.6, z: FOUNTAIN.z + Math.sin(a) * 3.6 };
+});
+
+function DungeonBeacons() {
+  const cleared = useGame((s) => s.worldsCleared);
+  useFrame(() => {
+    live.beaconsLit = BEACONS.filter((b) => cleared.includes(b.world)).length;
+  });
+  return (
+    <group>
+      {BEACONS.map((b) => {
+        const lit = cleared.includes(b.world);
+        const y = heightAt(b.x, b.z);
+        return (
+          <group key={b.world} position={[b.x, y, b.z]} name={`beacon-${b.world}${lit ? "-lit" : ""}`}>
+            <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.28, 0.36, 1.1, 7]} />
+              {lamb("#8a8478", { kind: "stone" })}
+            </mesh>
+            <mesh position={[0, 1.2, 0]} castShadow>
+              <cylinderGeometry args={[0.48, 0.3, 0.26, 8]} />
+              {lamb(lit ? "#5a4a3a" : "#4a4640", { kind: "stone" })}
+            </mesh>
+            {lit ? (
+              <>
+                <group position={[0, 1.38, 0]}>
+                  <Flame scale={1.5} />
+                </group>
+                <pointLight position={[0, 1.9, 0]} color="#ffb060" intensity={3} distance={9} />
+                <mesh position={[0, 0.72, 0.31]}>
+                  <boxGeometry args={[0.5, 0.62, 0.03]} />
+                  {lamb(b.color, { kind: "cloth" })}
+                </mesh>
+              </>
+            ) : null}
+          </group>
+        );
+      })}
     </group>
   );
 }
@@ -840,6 +889,7 @@ export function Village({ worldId }: { worldId: WorldId }) {
       <ForestSkirt />
       <WoodArch />
       <OakFountain />
+      <DungeonBeacons />
       <N64Well x={WELL_AT.x} z={WELL_AT.z} />
       <N64Well x={WELL_TWO.x} z={WELL_TWO.z} />
       <PaddockRails />
