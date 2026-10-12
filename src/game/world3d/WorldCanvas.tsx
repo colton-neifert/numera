@@ -218,7 +218,7 @@ function horseSpeedStep(speed: number, drive: number, dt: number, wantGallop: bo
   let msg: string | null = null;
   if (wantGallop) {
     if (l.horseTired || l.horseStam < 1 / 6 - 1e-4) msg = "She's winded. Let her trot.";
-    else if (horseBurst < 0.25) {
+    else if (horseBurst < 1.0) {
       l.horseStam = Math.max(0, l.horseStam - 1 / 6);
       horseBurst = 1.5 + feed * 0.35;
     }
