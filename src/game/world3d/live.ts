@@ -219,6 +219,15 @@ export const live = {
   horsePhase: 0,
   /** Hero leg-swing phase (rad, legs = sin); heel strikes at π/2 + kπ drive footsteps. */
   footPhase: 0,
+  /** Swim stroke phase (rad): a hand enters the water every π (actors writes, waterFx reads). */
+  swimPhase: 0,
+  /** QA: hand entries / wading foot plants that threw water. */
+  swimStrokeN: 0,
+  waterPlantN: 0,
+  /** 0..1 how churned the water around the hero is; builds with motion, settles slowly. */
+  waterStir: 0,
+  /** QA: waterFx pool counters (set by WaterFxPools). */
+  wfx: null as null | Record<string, number>,
   /** Camera forward on xz (unit), for stereo panning. */
   /** Count of foe hit flashes started (QA probe). */
   foeFlashN: 0,

@@ -3140,9 +3140,7 @@ function Player({
         sfx.step(kind, running);
         if (kind === "grass" && running && Math.random() < 0.3) sfx.rustle();
         if (kind === "water") {
-          splashAt(live.x, live.z, live.y + 0.05, running);
-          if (live.ripples.length > 14) live.ripples.shift();
-          live.ripples.push({ x: live.x, y: live.y + 0.07, z: live.z, t: 0 });
+          // Speckles, droplets and rings for each plant come from waterFx (HeroWaterFx), synced to the same strike.
           if (running) sfx.splash();
         // Dust only on dry ground: dirt paths, and outdoor stone when running. Grass and temple floors stay clean.
         } else if ((kind === "dirt" && running) || (kind === "stone" && running && !isDungeon(worldId))) {
