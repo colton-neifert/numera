@@ -8,6 +8,8 @@ import { useDisposable } from "./useDisposable";
 import { glintNooks } from "./nooks";
 import { BootPrints, ClawTrail, type PrintPt } from "./footprints";
 import { standingInWater } from "./field";
+import { useGame } from "../store";
+import { sfx } from "../audio";
 
 /**
  * Subtle discovery tells (meadow). No arrows: a faint draft of dust motes leaking from rocks that hide a passage,
@@ -21,6 +23,7 @@ export function Clues() {
       <TreasureGlint />
       <BootPrints path={TO_PALE} color="#5a4630" opacity={0.42} stride={0.42} jitter={0.22} />
       <ClawTrail from={CLAW_TRAIL.from} to={CLAW_TRAIL.to} skip={standingInWater} />
+      <TrailBeast />
       <BootPrints path={TO_STUMP} color="#5a4630" opacity={0.42} stride={0.42} jitter={0.22} />
     </group>
   );
@@ -172,6 +175,90 @@ function TreasureGlint() {
         >
           <planeGeometry args={[1, 1]} />
           <meshBasicMaterial map={tex} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * What made the claw trail: a big moss-backed burrower curled against the grotto rock. From a distance it reads as
+ * a mossy mound. Come within 5 m and it uncurls, looks at you, sheds a few coins it was sitting on and squeezes
+ * under the rock (the grotto is down there). Once per file (quest "clawBeast"); afterwards only the tracks remain.
+ */
+function TrailBeast() {
+  const done = useGame((s) => (s.quests?.clawBeast ?? 0) > 0);
+  const root = useRef<THREE.Group>(null);
+  const head = useRef<THREE.Group>(null);
+  const st = useRef({ phase: "sleep" as "sleep" | "wake" | "go", t: 0 });
+  const rock = CLAW_TRAIL.to;
+  const dx = CLAW_TRAIL.from.x - rock.x;
+  const dz = CLAW_TRAIL.from.z - rock.z;
+  const dl = Math.hypot(dx, dz) || 1;
+  const at = { x: rock.x + (dx / dl) * 2.4, z: rock.z + (dz / dl) * 2.4 };
+  const y = heightAt(at.x, at.z);
+  useFrame((_, dt) => {
+    const g = root.current;
+    if (!g) return;
+    const s = st.current;
+    s.t += dt;
+    const near = !live.house && Math.hypot(live.x - at.x, live.z - at.z) < 5;
+    if (s.phase === "sleep") {
+      g.scale.set(1, 0.62 + Math.sin(s.t * 1.3) * 0.03, 1);
+      if (near) {
+        s.phase = "wake";
+        s.t = 0;
+        sfx.thud();
+        live.banner = "Something was sleeping here.";
+        live.bannerMs = 2200;
+      }
+    } else if (s.phase === "wake") {
+      const u = Math.min(1, s.t / 0.8);
+      g.scale.set(1, 0.62 + 0.38 * u, 1);
+      if (head.current) head.current.rotation.y = Math.atan2(live.x - at.x, live.z - at.z) - g.rotation.y;
+      if (s.t > 2.2) {
+        s.phase = "go";
+        s.t = 0;
+        const n = useGame.getState().addCoins(10);
+        if (n > 0) sfx.coin();
+        useGame.getState().setQuest("clawBeast", 1);
+        live.hint = "It squeezed under the rock. Something down there is hollow.";
+      }
+    } else {
+      const u = Math.min(1, s.t / 1.4);
+      g.position.set(at.x + (rock.x - at.x) * u, y - 1.6 * u, at.z + (rock.z - at.z) * u);
+      if (u >= 1) g.visible = false;
+    }
+  });
+  if (done) return null;
+  return (
+    <group ref={root} position={[at.x, y, at.z]} rotation={[0, Math.atan2(dx, dz), 0]} name="claw-beast">
+      <mesh position={[0, 0.75, 0]} scale={[1.25, 0.85, 1.6]} castShadow>
+        <sphereGeometry args={[0.9, 10, 8]} />
+        <meshLambertMaterial color="#4f5a34" flatShading />
+      </mesh>
+      {[-0.5, 0, 0.5].map((x) => (
+        <mesh key={x} position={[x, 1.45, -0.1 + Math.abs(x) * 0.3]} rotation={[0.3, 0, x]}>
+          <coneGeometry args={[0.16, 0.5, 5]} />
+          <meshLambertMaterial color="#6a7a3a" flatShading />
+        </mesh>
+      ))}
+      <group ref={head} position={[0, 0.85, 1.35]}>
+        <mesh scale={[0.8, 0.62, 0.9]} castShadow>
+          <sphereGeometry args={[0.5, 9, 7]} />
+          <meshLambertMaterial color="#5a6440" flatShading />
+        </mesh>
+        {[-0.2, 0.2].map((x) => (
+          <mesh key={x} position={[x, 0.12, 0.4]}>
+            <sphereGeometry args={[0.07, 6, 5]} />
+            <meshBasicMaterial color="#f0d070" />
+          </mesh>
+        ))}
+      </group>
+      {[[-0.75, 0.9], [0.75, 0.9], [-0.75, -0.8], [0.75, -0.8]].map(([x, z]) => (
+        <mesh key={`${x},${z}`} position={[x!, 0.22, z!]} castShadow>
+          <cylinderGeometry args={[0.22, 0.28, 0.44, 6]} />
+          <meshLambertMaterial color="#3e3a28" flatShading />
         </mesh>
       ))}
     </group>
