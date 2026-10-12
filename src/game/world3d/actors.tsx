@@ -2689,6 +2689,9 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
   const wasFast = useRef(false);
   // Smoothed gait so trot -> stop and walk -> gallop blend instead of snapping legs and bob.
   const gaitS = useRef({ move: 0, amp: 0.32, gait: 6.5, knee: 0.7, yaw: null as number | null, lean: 0, spd: 0, settle: 0, pitch: 0, trot: 0, gallop: 0 });
+  const ears = useRef<(THREE.Mesh | null)[]>([]);
+  // Idle life: which hind hoof is resting, weight sway, ear flicks, graze dips, alarm.
+  const idle = useRef({ shift: 0, shiftT: 0, hoof: 1, flick: [0, 0], flickT: [1.3, 2.4], graze: 0, grazeT: 4, alarm: 0, neighCool: 0 });
   const restReins = useRef<THREE.Group>(null);
   const reinSegs = useRef<(THREE.Mesh | null)[]>([]);
   useFrame((_, dtRaw) => {
@@ -2856,6 +2859,53 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       tail.current.rotation.x = 0.35 + wG * 0.25 + Math.sin(live.horsePhase * 0.8) * (0.06 + 0.1 * mv);
       tail.current.rotation.y = Math.sin(live.playT * 0.9) * 0.08 * (1 - mv) + Math.sin(live.horsePhase * 0.5) * 0.05 * mv;
     }
+    // Idle: weight shifts from one hind leg to the other (the resting hoof cocked), ears flick and swivel, and
+    // left alone she drops her head to graze. A foe within 9 m or you rushing her: head up, ears pinned, a neigh.
+    const id = idle.current;
+    const still = 1 - mv;
+    let threatD = 99;
+    for (const f of live.foes) threatD = Math.min(threatD, Math.hypot(f.x - hx, f.z - hz));
+    const threat = !live.talking && (threatD < 9 || live.horseFlee > 0.05);
+    id.alarm += ((threat ? 1 : 0) - id.alarm) * ease(threat ? 6 : 1.2);
+    id.neighCool = Math.max(0, id.neighCool - dt);
+    if (threat && id.alarm > 0.5 && id.neighCool <= 0) {
+      sfx.neigh();
+      id.neighCool = 7;
+    }
+    id.shiftT -= dt;
+    if (id.shiftT <= 0) {
+      id.hoof = -id.hoof;
+      id.shiftT = 3.5 + Math.random() * 4;
+    }
+    id.shift += (id.hoof - id.shift) * ease(1.6);
+    const heroNear = Math.hypot(live.x - hx, live.z - hz) < 4.5;
+    id.grazeT -= dt;
+    if (id.grazeT <= 0) id.grazeT = 7 + Math.random() * 6;
+    const wantGraze = still > 0.9 && !live.mounted && !heroNear && id.alarm < 0.2 && id.grazeT < 3.2;
+    id.graze += ((wantGraze ? 1 : 0) - id.graze) * ease(wantGraze ? 1.4 : 3);
+    if (still > 0.05 && rear < 0.15) {
+      // Rest the off hind: hip drops a touch, that knee bends, the body sways over the standing leg.
+      root.current.rotation.z += id.shift * 0.025 * still;
+      root.current.position.x += Math.cos(live.horseYaw ?? 0) * id.shift * 0.03 * still;
+      root.current.position.z += -Math.sin(live.horseYaw ?? 0) * id.shift * 0.03 * still;
+      if (lBk.current) lBk.current.rotation.x += Math.max(0, -id.shift) * 0.55 * still;
+      if (rBk.current) rBk.current.rotation.x += Math.max(0, id.shift) * 0.55 * still;
+    }
+    for (let i = 0; i < 2; i++) {
+      id.flickT[i]! -= dt;
+      if (id.flickT[i]! <= 0) {
+        id.flick[i] = 1;
+        id.flickT[i] = 1.5 + Math.random() * 3.5;
+      }
+      id.flick[i] = Math.max(0, id.flick[i]! - dt * 5);
+      const e = ears.current[i];
+      if (e) {
+        const sd = i === 0 ? -1 : 1;
+        // Pricked forward when alert, pinned back in alarm, a quick twitch now and then, swivel toward you.
+        const toward = heroNear && !live.mounted ? 0.35 : 0;
+        e.rotation.set(-0.25 + id.alarm * 0.75 - id.flick[i]! * 0.5 - toward * 0.2, sd * (0.15 * id.flick[i]!), sd * (0.22 + id.alarm * 0.35));
+      }
+    }
     if (neck.current) {
       const gx = live.x - hx;
       const gz = live.z - hz;
@@ -2865,7 +2915,9 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       while (wrapped > Math.PI) wrapped -= Math.PI * 2;
       while (wrapped < -Math.PI) wrapped += Math.PI * 2;
       neck.current.rotation.y = Math.max(-0.6, Math.min(0.6, wrapped)) * 0.7;
-      neck.current.rotation.x = rear * -0.55 - gs.settle * 0.2 + Math.sin(live.horsePhase * 0.5) * 0.08 * mv + Math.sin(live.playT * 1.2) * 0.03 * (1 - mv);
+      neck.current.rotation.x = rear * -0.55 - gs.settle * 0.2 + Math.sin(live.horsePhase * 0.5) * 0.08 * mv + Math.sin(live.playT * 1.2) * 0.03 * (1 - mv)
+      // Graze dip (head to the grass), alarm (head high, a little toss).
+      neck.current.rotation.x += id.graze * 0.85 * still - id.alarm * 0.22 + Math.sin(live.playT * 7) * 0.04 * id.alarm;
     }
     // Reins: from the bit rings to the rider's actual hands while mounted (two sagging segments a side);
     // otherwise the resting pair loops back to the saddle.
@@ -3085,7 +3137,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
           </group>
         ))}
         {[-1, 1].map((sd) => (
-          <mesh key={`ear${sd}`} position={[sd * 0.08, 0.77, -0.5]} rotation={[-0.25, 0, sd * 0.22]} castShadow>
+          <mesh key={`ear${sd}`} ref={(m) => { ears.current[sd < 0 ? 0 : 1] = m; }} position={[sd * 0.08, 0.77, -0.5]} rotation={[-0.25, 0, sd * 0.22]} castShadow>
             <coneGeometry args={[0.045, 0.17, 4]} />
             {lamb(coat)}
           </mesh>
