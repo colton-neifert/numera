@@ -210,6 +210,36 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
   - Take an in-game door-push shot from the real door spot.
   - Drop the THREE.Clock warning once R3F moves to THREE.Timer.
 
+## Brief 3 gaps (audit 11 Oct, run 15)
+Legend: done / partial / missing. "Code read" means not re-probed this run.
+| Requirement | Status | Evidence / what's left |
+|---|---|---|
+| Hero clothes: collar/neckline | done | laced V + cream collar ring (before), fold-over collar flaps (run 15); `screenshots/clothes/after2-close.png` |
+| Sleeves | done | set-in sleeve caps over cream undersleeves, bracers; sewn sleeve hem bands (run 15) |
+| Defined hem | done | lighter hem band (before), front vent (run 15) |
+| Folds | partial | 8 low-poly fold ridges on the skirt (run 15); no folds at elbows/back, nothing cloth-simulated |
+| Belt that wraps | done | full band + buckle (before); tail through buckle, keepers/rivets round the back (run 15) |
+| Boots with soles | done | dark sole slab, welt, instep strap (run 15); boots are still boxy |
+| Mount: correct side, climb, input lock, seated, hands on reins | done | `_mountprobe.mjs` 9/9; always mounts from the left (walks round the rump) |
+| Dismount = reverse, no teleport | done | 0.8 s reverse pose, steps off left (right if blocked); `_mountprobe` |
+| Horse idle weight shift, ears/head | done | run 15 (code + in-game render via the seated shots; no dedicated idle shot) |
+| Horse reacts to threats, neighs | partial | alarm pose + neigh on foe within 9 m / you rushing (run 15); she bolts only from you, not from foes |
+| Horse accel/decel | done | `horseSpeedStep`; `_rideprobe` ramp 1.6 -> 12.7 m/s over ~2 s, coast-down |
+| Gallop stamina with six carrots | done | burst per carrot, refill, winded at 0 (`_rideprobe`); the HUD meter now moves |
+| Enterable interiors: no sky through ceiling, furniture on floor, exits clear | partial | `_housecheck` 21/24 exact floors (10 Oct), door/exit audit (run 14); no ceiling-from-inside camera sweep per house yet |
+| Non-enterable buildings clearly not enterable | done | manor locked with knock line; decorative cottages have no door mesh/prompt (run 14) |
+| Region transitions: safe spawn, facing, camera not in geometry | partial | `_templereach` exits 4.5 m outside gates, `_dungeonwalk` EXIT 3/3, `_camcol`; facing on every arrival not checked |
+| Breakable pots | partial | temple pots in dungeonTraps (persist via smashed) + treehouse deck pot; none in the overworld/houses |
+| Cuttable grass | missing | GrassTerrain shader grass can't be cut; only the "cutgrass" coin secret counts swings |
+| Signs readable | done | waysign text on the board; signs/notes give a "Read" prompt (run 14) |
+| Bombs: readable fuse, limited radius | done | 2.35 s fuse, spark flicker speeds up + swell in the last 0.6 s (run 15), blast hits within 2.8 m; no radius decal on the ground |
+| Boomerang returns, never lost through walls | done | run 15: the step is tested before moving, it slides along walls home, caught if stuck 0.5 s or out 6.5 s; not probed against a real wall yet |
+| Arrows spawn from the bow | partial | spawn at the hand (`handPos()`) + 0.12 m, not at the bow nock; close enough at game scale |
+| Sword hits only in attack windows | partial (code read) | swingU phases drive the swing; `_combatprobe` 3/3. No probe that a foe touching an idle blade takes no damage |
+| Bosses: telegraphs, vulnerable windows, stay in arena | partial | `_foestates` (detect hiss/telegraph) for normal foes; boss arenas not audited this run |
+| Selected item matches activated item | done | `_itemswitch` 15 rapid taps end on the last pick (holding + shieldUp agree) |
+| Inventory counts change | done (code read) | arrows/seeds via spendArrow/spendSeed, bombs via the store; no per-item count probe |
+
 ## Run 15 (Brief 3)
 - [x] Horse speed + stamina (6e104ed). Found missing: `live.horseStam`/`horseTired`/`horseGallop`/`horseBrake` were never written, so the six-carrot meter sat full forever, "Slide gallop" and "X brake" did nothing, and the horse hit 20 m/s with the hero's 82/s accel (instant start/stop). Now `horseSpeedStep` (WorldCanvas): trot cap 13 m/s reached in ~1.8 s, coast-down ~1.5 s, Slide spends one carrot on a 1.5 s gallop burst to 20 m/s (+0.35 s per feed level), carrots refill one per 2.8 s (faster with feed) when not bursting, all spent = winded (cap 8.5) until 3 are back, brake held pulls her up at 3.4/s.
 - [x] Real mount/dismount (WorldCanvas `stepMount`, live `mountPose`/`mountFrom`/`dismountT`, actors ride pose). Before: a 1.55 s pose on the spot, then the horse snapped to the hero; dismount was a 0.32 s slide in a standing pose. Now: walk to her LEFT side (round the rump if you came from the right), turn along her, then the 0.8 s climb (foot in stirrup, swing over, sit); the body crosses to the saddle during the swing and it always ends exactly on her (horse never moves). Dismount is the same pose played backwards over 0.8 s, stepping down on the left (right if blocked). Input locked for both (in `freeze`), only a warp cancels a mount.
