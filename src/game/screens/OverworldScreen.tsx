@@ -396,7 +396,7 @@ export function OverworldScreen() {
       }
       live.hint = "";
       setKeys(live.keys);
-      setNear(live.nearNpc);
+      setNear(live.mounted || live.mountT > 0 || live.dismountT > 0 ? null : live.nearNpc);
       setHorse(live.nearHorse || live.mounted);
       setZip(live.nearZip || live.zipping);
       setRiding(live.mounted);

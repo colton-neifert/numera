@@ -2925,11 +2925,10 @@ function Player({
         live.speed = 0;
         sfx.neigh();
       } else if (
-        // In the saddle, F gets you off unless someone is right at your stirrup: Ash grazing past the paddock used
-        // to turn every dismount press into a chat.
+        // In the saddle, F always gets you off (talk once you're down): Ash standing at the paddock used to
+        // turn every dismount press into a chat quiz.
         live.mounted &&
-        live.nearHorse &&
-        !(live.nearNpc && live.npcPos[live.nearNpc] && Math.hypot(live.x - live.npcPos[live.nearNpc]!.x, live.z - live.npcPos[live.nearNpc]!.z) < 1.5)
+        live.nearHorse
       ) {
         live.mounted = false;
         live.mountT = 0;
