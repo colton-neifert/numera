@@ -715,6 +715,8 @@ button:focus-visible {
   bottom: 1rem;
   left: 1rem;
   max-width: 40rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   margin: 0 auto;
   padding: 0.9rem 1.1rem 0.75rem;
   text-align: left;
