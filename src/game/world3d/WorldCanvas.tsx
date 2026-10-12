@@ -4112,7 +4112,8 @@ function FoeBody({
         yaw.current = Math.atan2(-dx, -dz);
         poseRef.current = "hiss";
         hopY.current = Math.max(hopY.current, 0.18);
-      } else if (!stunned && d < aggroR && d > 1.18) {
+      } else if (!stunned && d < aggroR && (d > 1.18 || boss)) {
+        // Bosses keep their attack cycle even when you hug them (it used to freeze, guard up, forever).
         yaw.current = Math.atan2(-dx, -dz);
         const sp =
           spot.kind === "emberling" ? 3.55 : spot.kind === "glyphite" ? 1.18 : spot.kind === "timesprout" ? 1.82 : boss ? 2.55 : 2.22;
