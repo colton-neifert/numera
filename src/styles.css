@@ -677,6 +677,7 @@ button:focus-visible {
   .dialog-box {
     bottom: 10.5rem;
     max-width: min(40rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 12rem);
   }
   .sheet-lift {
     bottom: 12.5rem;
@@ -693,6 +694,9 @@ button:focus-visible {
   bottom: 1rem;
   left: 1rem;
   max-width: 40rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0 auto;
   padding: 1rem 1.15rem 0.9rem;
   text-align: left;
