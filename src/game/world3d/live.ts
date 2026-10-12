@@ -228,6 +228,8 @@ export const live = {
   horseLean: 0,
   horseSettle: 0,
   mountT: 0,
+  /** Long-grass tufts clipped this session (longGrass.tsx). */
+  grassCut: 0,
   /** 0..1 climb pose (0 = standing at her left side, 1 = seated); mountT also covers the walk to that side. */
   mountPose: 0,
   /** Mount bookkeeping: where the walk started, how long the whole thing takes, which fraction is the walk. */

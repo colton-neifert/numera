@@ -1,0 +1,164 @@
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { heightAt, pondU } from "./field";
+import { sampleGrass } from "./lush/grid";
+import { live } from "./live";
+import { sfx } from "../audio";
+import { useGame } from "../store";
+
+/** Long grass you can cut: a few patches of tall tufts across Sun Meadow (one InstancedMesh, ~150 tufts, plus a
+ *  pooled InstancedMesh of clippings). A sword slash or spin clips every tuft it reaches: a burst of green
+ *  clippings, the tuft drops to a stubble, and it grows back after ~45 s. One tuft in eight hides a coin.
+ *  The old "cutgrass" coin secret by the giant tree and the village (secrets.tsx CutGrass) is untouched. */
+const PATCHES: [number, number, number][] = [
+  [24, -46, 4.5],
+  [-4, -72, 4],
+  [42, -22, 5],
+  [64, -40, 4.5],
+  [72, -64, 4],
+  [-28, -42, 4.5],
+  [88, -12, 4],
+  [30, 6, 4.5],
+];
+const REGROW = 45;
+const CLIPS = 64;
+
+export type Tuft = { x: number; z: number; y: number; h: number; rot: number; cutAt: number };
+
+export function longGrassTufts(): Tuft[] {
+  const out: Tuft[] = [];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (const [cx, cz, r] of PATCHES) {
+    for (let i = 0; i < 40 && out.length < 400; i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = Math.sqrt(rnd()) * r;
+      const x = cx + Math.cos(a) * d;
+      const z = cz + Math.sin(a) * d;
+      if (Math.hypot(x - 14, z + 58) < 4) continue; // keep the spawn clear
+      if (pondU(x, z) > 0.05 || sampleGrass(x, z) < 0.55) continue;
+      out.push({ x, z, y: heightAt(x, z), h: 0.55 + rnd() * 0.35, rot: rnd() * Math.PI, cutAt: -1e9 });
+    }
+  }
+  return out;
+}
+
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _p = new THREE.Vector3();
+const _s = new THREE.Vector3();
+
+export function LongGrass() {
+  const tufts = useMemo(() => longGrassTufts(), []);
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const clipMesh = useRef<THREE.InstancedMesh>(null);
+  const clips = useRef(Array.from({ length: CLIPS }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: 9, r: 0 })));
+  const clipNext = useRef(0);
+  const dirty = useRef(true);
+  const geo = useMemo(() => {
+    // Three crossed blades, flat-shaded, pivot at the base.
+    const g = new THREE.ConeGeometry(0.16, 1, 4, 1, true);
+    g.translate(0, 0.5, 0);
+    return g;
+  }, []);
+  if (typeof window !== "undefined") (window as unknown as { __longGrass?: Tuft[] }).__longGrass = tufts;
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05);
+    const im = mesh.current;
+    if (!im) return;
+    if (live.house || (live.realm && live.realm !== "surface")) {
+      im.visible = false;
+      return;
+    }
+    im.visible = true;
+    const now = live.playT;
+    const hit = live.slash || live.spinning;
+    if (hit) {
+      const sx = live.spinning ? live.x : live.slash!.x;
+      const sz = live.spinning ? live.z : live.slash!.z;
+      const r = live.spinning ? 2.3 : Math.min(1.9, (live.slash?.r ?? 1.2) + 0.2);
+      let n = 0;
+      for (const t of tufts) {
+        if (now - t.cutAt < REGROW) continue;
+        if (Math.abs(t.x - sx) > r || Math.abs(t.z - sz) > r || Math.hypot(t.x - sx, t.z - sz) > r) continue;
+        t.cutAt = now;
+        n++;
+        dirty.current = true;
+        for (let k = 0; k < 4; k++) {
+          const c = clips.current[clipNext.current]!;
+          clipNext.current = (clipNext.current + 1) % CLIPS;
+          const a = Math.random() * Math.PI * 2;
+          c.x = t.x;
+          c.z = t.z;
+          c.y = t.y + 0.35;
+          c.vx = Math.cos(a) * (1 + Math.random() * 1.6);
+          c.vz = Math.sin(a) * (1 + Math.random() * 1.6);
+          c.vy = 2.2 + Math.random() * 1.8;
+          c.t = 0;
+          c.r = Math.random() * 6;
+        }
+        // One tuft in eight hides a coin (by position, so it's the same tufts every time).
+        if ((Math.round(t.x * 7 + t.z * 13) & 7) === 0) {
+          useGame.getState().addCoins(1);
+          live.hint = "A coin in the grass.";
+        }
+      }
+      if (n > 0) {
+        sfx.swing();
+        live.grassCut = (live.grassCut ?? 0) + n;
+      }
+    }
+    // Regrowth: refresh matrices a few times a second while anything is growing back (cheap).
+    let growing = false;
+    if (dirty.current || Math.floor(now * 4) !== Math.floor((now - dt) * 4)) {
+      for (let i = 0; i < tufts.length; i++) {
+        const t = tufts[i]!;
+        const since = now - t.cutAt;
+        const g = since >= REGROW ? 1 : since < 0.15 ? 0.12 : 0.12 + 0.88 * Math.max(0, (since - REGROW * 0.5) / (REGROW * 0.5));
+        if (since < REGROW) growing = true;
+        _p.set(t.x, t.y - 0.02, t.z);
+        _q.setFromEuler(_e.set(0, t.rot, 0));
+        _s.set(1, t.h * g, 1);
+        im.setMatrixAt(i, _m.compose(_p, _q, _s));
+      }
+      im.instanceMatrix.needsUpdate = true;
+      dirty.current = growing;
+    }
+    const cm = clipMesh.current;
+    if (cm) {
+      let any = false;
+      for (let i = 0; i < CLIPS; i++) {
+        const c = clips.current[i]!;
+        if (c.t < 1.1) {
+          c.t += dt;
+          c.vy -= 9 * dt;
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          c.z += c.vz * dt;
+          c.r += dt * 9;
+          any = true;
+        }
+        const on = c.t < 1.1;
+        _p.set(c.x, on ? Math.max(c.y, heightAt(c.x, c.z) + 0.03) : -999, c.z);
+        _q.setFromEuler(_e.set(c.r, c.r * 0.7, 0));
+        _s.setScalar(on ? 1 - c.t * 0.5 : 0.001);
+        cm.setMatrixAt(i, _m.compose(_p, _q, _s));
+      }
+      if (any || cm.userData.any) cm.instanceMatrix.needsUpdate = true;
+      cm.userData.any = any;
+    }
+  });
+  return (
+    <>
+      <instancedMesh ref={mesh} args={[geo, undefined, tufts.length]} frustumCulled={false} castShadow={false}>
+        <meshLambertMaterial color="#3f8a3a" flatShading side={THREE.DoubleSide} />
+      </instancedMesh>
+      <instancedMesh ref={clipMesh} args={[undefined, undefined, CLIPS]} frustumCulled={false}>
+        <planeGeometry args={[0.07, 0.16]} />
+        <meshLambertMaterial color="#5aa64a" side={THREE.DoubleSide} />
+      </instancedMesh>
+    </>
+  );
+}

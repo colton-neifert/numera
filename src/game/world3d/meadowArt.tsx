@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { LongGrass } from "./longGrass";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, fieldHeight, pondU, POND, WILD_POND, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids } from "./field";
@@ -2084,6 +2085,7 @@ export function MeadowArt() {
         <LushTreeClock />
         {/* Patchy, governor-thinned grass on every tier; the low tier is one short layer near the hero. */}
         <LushGrass />
+        <LongGrass />
         <MeadowKeep />
         <CastleMoat />
         <CastleYard />
