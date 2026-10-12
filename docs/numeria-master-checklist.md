@@ -288,3 +288,19 @@ Legend: done / partial / missing. "Code read" means not re-probed this run.
 - [x] Run 16 arrows leave from the drawn bow's grip (`live.bowAt`, written by the hero rig each drawn frame; hand point is the fallback).
 - [x] Run 16 horse bolts away from any foe within 6 m; her threat sense now reads `live.foeTrack` (`live.foes` was never written, so the Run 15 alarm only fired on rushing). foeTrack is cleared on warps.
 - [x] Run 16 probe `screenshots/_gearprobe.mjs`: idle sword against a foe = no damage, real swing hits; bomb/bow/sling selected = that item fires and its count drops by one; arrow grip tracked; boomerang 5 throws in cavern corridors all return (one cut short by a wall at 6.2 m). 0 fails.
+
+## Brief 4 gaps (Run 17 audit, code read 12 Oct)
+Legend: covered / gap / unverified. Order = brief priority.
+| Item | State | Evidence |
+|---|---|---|
+| Castle wall openings as controlled transitions | partial | The keep gate is a walk-through arch (banner latch `watchCastleGate`, blocker `collideCastleGate` while the bridge is up). `live.gateCross` (fade out/hold/in walker in WorldCanvas) exists but nothing ever sets it: dead code. Backside/arrival not probed. |
+| Drawbridge collision matches raised/lowered | covered (code) | `onDrawbridge` false below down 0.62, so no invisible deck; gate blocker until 0.72. Needs a probe. |
+| Oakstead: no purposeless stairs, every raised house has a path, no fake doors | unverified | _housecheck 21/24 and interiors audit (22 doors work); stairs and sealed-looking doors not audited. |
+| Footprint trails to a real destination, on terrain, jumpable, never trap | gap | `footprints.tsx` is only boot prints (`BootPrints`, decals sampled onto the ground). No large creature tracks, no destination. |
+| Children not mini adults; shopkeeper/farmer/guard placed by role | unverified | Kids = adult rig scaled 0.78 with the head scaled 1.12 (actors.tsx). The gate guard stands by the keep door; the shop and farm posts weren't checked. |
+| Dialogue boxes fit on an iPad | gap | `.dialog-box` has no max-height/overflow; on touch it sits 10.5rem up, so long text with picks can run off the top. |
+| Puzzle state persists across leaving a room | gap | `makeRuntime(worldId)` on every spawn: blocks, switches, key and unlocked door reset when you leave a dungeon and return. |
+| Saves: missing/outdated data safe; stuck recovery | partial | loadSlot defaults every field; placeIsSafe/horseSpotIsSafe. But a non-empty slot without `data` crashes loadSlot, and a corrupt file reads as blank and then gets overwritten. "Unstick" exists only in the DevPanel. |
+| Time skip and childhood NPCs preserved | covered (code) | years.tsx is still mounted (kidScale grown/young). Not touched this run. |
+| World acknowledges finished dungeons | partial | Some lines read gems/cleared/defeated (dialogue.ts 456, 1264). No world-space change found. |
+| Keep visible from spawn (line 109) | gap | Still open. |
