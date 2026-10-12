@@ -252,3 +252,18 @@ Legend: done / partial / missing. "Code read" means not re-probed this run.
 - [x] `_mountprobe.mjs left` 9/9 (start 1.1 m off; at 1.4 m Ash sometimes stands nearer than the horse and the "nearer one wins" rule rightly opens his talk). `_mountprobe right` 9/9 earlier.
 - [x] Run 15 final checks (on 08c9028 plus the whisper fix): tsc OK. npm test 270/273 (the 3 known og:image fails: #108, #115, #116). qa-paddock-bridge RESULT ok. qa-save-roundtrip RESULT ok. `_sweep` GFX=low: 48 shots, exit 0, no errors (shots not reviewed by eye). `_rideprobe` 8/8.
 - Next: bosses (telegraphs, vulnerable windows, arena bounds); cuttable grass; a ceiling check from the camera inside every house; arrival facing on every region transition; a boomerang-vs-wall probe; a probe that an idle sword deals no damage; the horse bolting from foes as well as from you; arrows leaving from the bow nock.
+
+## Run 16
+- [x] Boss audit (warden/remainder/leftover share one brain in WorldCanvas FieldFoe). Before:
+  - the telegraph was a 0.37 s hop;
+  - no vulnerable window: every swing landed, so it was a damage race;
+  - no arena: it chased through door gaps anywhere within 16.4 m and stood wherever you left it;
+  - standing closer than 1.18 m froze its whole AI (lunge timer stopped);
+  - on defeat you got only the generic "falls" hint, and its shots stayed in the air.
+  Now:
+  - a 0.67 s telegraph (rear up, thud, sparks at its feet);
+  - after each lunge it's winded for 1.15 s (0.8 s in phase 2), crouched and still, and that's the window. Outside it, frontal sword hits glance off (block sound, spark, a one-time hint). Spin/jump attacks and hits from behind still land;
+  - an 8.5 m arena leash from its spawn, and it walks home when you leave;
+  - it keeps its cycle at close range;
+  - defeat shows a banner, clears the boss bar and removes its shots.
+  - Probe `_bossprobe.mjs cavern`: stays in arena (max 8.5 m), 18 of 45 frontal swings landed (windows only), guard hint shown, walks home (first run, boss alive).
