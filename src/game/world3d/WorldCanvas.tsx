@@ -31,6 +31,7 @@ import {
   queueJump,
   isJumpHeld,
   jumpHeldFor,
+  isBrakeHeld,
 } from "../input";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
@@ -205,6 +206,36 @@ export type WorldHooks = {
  * N64Foe inner scale (1.28 normal, 1.5 royal, 2.05 champion, 2.15 nag) x the outer x1.55 for warden/remainder.
  * A normal foe's body is ~0.36 m in radius, so extra = 0.36 * (scale / 1.28 - 1).
  */
+/** Seconds left on the current carrot gallop burst (one carrot = one burst, OoT style). */
+let horseBurst = 0;
+
+/** Mounted speed rules: she eases up to a trot and down again (no instant start/stop), Slide spends a carrot
+ *  on a gallop burst, carrots come back one by one at a trot or standstill, all six spent = winded until half
+ *  are back. X/Ctrl/Brake pulls her up harder. Returns the speed after this frame. */
+function horseSpeedStep(speed: number, drive: number, dt: number, wantGallop: boolean, brake: boolean, feed: number, l: { horseStam: number; horseTired: boolean; horseGallop: boolean; horseBrake: boolean; hint?: string }) {
+  let msg: string | null = null;
+  if (wantGallop) {
+    if (l.horseTired || l.horseStam < 1 / 6 - 1e-4) msg = "She's winded. Let her trot.";
+    else if (horseBurst < 0.25) {
+      l.horseStam = Math.max(0, l.horseStam - 1 / 6);
+      horseBurst = 1.5 + feed * 0.35;
+    }
+  }
+  horseBurst = Math.max(0, horseBurst - dt);
+  if (horseBurst <= 0 && l.horseStam < 1) l.horseStam = Math.min(1, l.horseStam + dt / (6 * Math.max(1.6, 2.8 - feed * 0.5)));
+  if (l.horseStam < 0.02) l.horseTired = true;
+  else if (l.horseTired && l.horseStam >= 0.5) l.horseTired = false;
+  l.horseGallop = horseBurst > 0;
+  l.horseBrake = brake;
+  const cap = horseBurst > 0 ? 20 : l.horseTired ? 8.5 : 13;
+  const want = brake ? 0 : drive < 0 ? -3.2 * Math.min(1, -drive) : Math.min(1, Math.max(0, drive)) * cap;
+  // Rates per second: speeding up is gradual (~2 s to a trot), a burst kicks harder, coasting slows over ~1.5 s.
+  const rate = brake ? 3.4 : want > speed ? (horseBurst > 0 ? 2.6 : 1.3) : Math.abs(drive) < 0.04 ? 1.6 : 2.2;
+  let v = speed + (want - speed) * (1 - Math.exp(-dt * rate));
+  if (Math.abs(v) < 0.15 && Math.abs(want) < 0.01) v = 0;
+  return { speed: v, msg };
+}
+
 function foeBodyR(kind: string) {
   const inner = kind === "leftover" || kind === "warden" ? 2.05 : kind === "nag" ? 2.15 : kind === "remainder" ? 1.5 : 1.28;
   const outer = kind === "warden" || kind === "remainder" ? 1.55 : 1;
@@ -2149,8 +2180,12 @@ function Player({
       }
       const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0.62 : 1) * (wading ? (lakeWade ? 0.76 : 0.58) : ice ? 0.82 : 1) * guard;
       const accel = ice ? 8 : wading ? 22 : Math.abs(drive) < 0.04 ? 62 : 82;
-      live.speed += (want - live.speed) * (1 - Math.exp(-dt * accel));
-      if (Math.abs(drive) < 0.04) {
+      if (live.mounted) {
+        const r = horseSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && consumeSlide(), !freeze && isBrakeHeld(), useGame.getState().horseFeed ?? 0, live);
+        live.speed = r.speed;
+        if (r.msg) live.hint = r.msg;
+      } else live.speed += (want - live.speed) * (1 - Math.exp(-dt * accel));
+      if (Math.abs(drive) < 0.04 && !live.mounted) {
         live.speed *= Math.max(0, 1 - dt * (ice ? 0.7 : 28));
         if (Math.abs(live.speed) < 0.12) live.speed = 0;
       }
