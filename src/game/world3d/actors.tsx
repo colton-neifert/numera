@@ -520,6 +520,12 @@ function heroMove() {
   return Math.min(Math.abs(live.speed), live.groundSpeed);
 }
 
+/** Child build: legs 84% of an adult's (relative), narrower frame, overall a bit taller than the old 0.78 shrink. */
+const KID_LEG = 0.84;
+const KID_DROP = 0.52 * (1 - KID_LEG);
+const KID_TALL = 0.84;
+const KID_WIDE = 0.72;
+
 export function Humanoid({
   look,
   hero,
@@ -1804,10 +1810,13 @@ export function Humanoid({
   });
 
   return (
-    <group ref={root} scale={[kid ? 0.78 : hero ? 1.1 : bodyScale * bodyWide, kid ? 0.78 : hero ? 1.1 : bodyScale, kid ? 0.78 : hero ? 1.1 : bodyScale * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
+    <group ref={root} scale={[kid ? KID_WIDE : hero ? 1.1 : bodyScale * bodyWide, kid ? KID_TALL : hero ? 1.1 : bodyScale, kid ? KID_WIDE : hero ? 1.1 : bodyScale * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
       <group ref={blob}>
         <GroundBlob radius={hero ? 0.5 : 0.4} opacity={0.32} y={0.02} />
       </group>
+      {/* Kids: shorter legs (the whole body drops by what the legs lost), narrower build, a head that's only a
+          little big for the body. Not a shrunken adult. */}
+      <group position={[0, kid ? -KID_DROP : 0, 0]}>
       <group ref={torso} position={[0, 0.58, 0]}>
         <group ref={chest}>
           {/* One smooth garment from collar to hem instead of stacked cans. */}
@@ -1915,7 +1924,7 @@ export function Humanoid({
           <cylinderGeometry args={[0.068, 0.08, 0.16, 16]} />
           {lamb(look.skin, { kind: "skin" })}
         </mesh>
-        <group scale={kid ? 1.12 : hero ? 1.0 : 0.96} position={[0, kid ? 0.0 : hero ? -0.035 : -0.04, 0]} ref={head}>
+        <group scale={kid ? 1.05 : hero ? 1.0 : 0.96} position={[0, kid ? -0.01 : hero ? -0.035 : -0.04, 0]} ref={head}>
           {hero ? (
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
@@ -2133,7 +2142,7 @@ export function Humanoid({
           </group>
         ) : null}
       </group>
-      <group ref={lLeg} position={[-0.14, 0.52, 0]}>
+      <group ref={lLeg} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
         <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
@@ -2146,7 +2155,7 @@ export function Humanoid({
           </group>
         </group>
       </group>
-      <group ref={rLeg} position={[0.14, 0.52, 0]}>
+      <group ref={rLeg} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
         <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
@@ -2158,6 +2167,7 @@ export function Humanoid({
             <HeroBoot color={look.boots} />
           </group>
         </group>
+      </group>
       </group>
     </group>
   );
