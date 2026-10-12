@@ -9896,7 +9896,8 @@ function HorseWhisper() {
     if (live.house || live.mounted) return;
     if (live.horseX == null || live.horseZ == null) return;
     const d = Math.hypot(live.x - live.horseX, live.z - live.horseZ);
-    if (d < 1.8 && live.stillT > 1.6 && consumeTalk() && !live.smashed.horsewhisp) {
+    // smashed first: this used to eat every F press beside a still horse (even after paying), so you couldn't mount.
+    if (d < 1.8 && live.stillT > 1.6 && !live.smashed.horsewhisp && consumeTalk()) {
       pay(6, "You told the horse a secret. She already knew.", "horsewhisp");
     }
   });
