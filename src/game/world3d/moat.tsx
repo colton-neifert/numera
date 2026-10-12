@@ -42,17 +42,42 @@ export function collideCastleGate(nx: number, nz: number): { x: number; z: numbe
 }
 
 let gateLatch = false;
+let gateCoolUntil = 0;
+/**
+ * The keep gate is a controlled crossing: stepping into the gate mouth on foot (bridge down) fades out, walks you
+ * through the passage, and fades back in on the far side, clear of the mouth so it can't re-fire. A latch (until you
+ * leave the mouth) plus a 2 s cooldown stop any double trigger. Riders still pass straight through.
+ */
 function watchCastleGate() {
   const open = moatGate.down > 0.9;
   const inMouth = Math.abs(live.x) < GATE_PASS_HALF + 1.2 && live.z > HINGE_Z - 1.2 && live.z < HINGE_Z + 1.4;
-  if (!open || live.house) {
-    if (!inMouth) gateLatch = false;
+  if (!inMouth) gateLatch = false;
+  if (!open || live.house || !inMouth || gateLatch) return;
+  gateLatch = true;
+  if (live.mounted || live.swim || live.gateCross || live.roomWarp || live.realmWarp || live.playT < gateCoolUntil) {
+    if (live.mounted && live.z > HINGE_Z) {
+      live.banner = "The Keep";
+      live.bannerMs = 1200;
+    }
     return;
   }
-  if (!inMouth || gateLatch) return;
-  gateLatch = true;
-  live.banner = live.z > HINGE_Z ? "The Keep" : "";
-  live.bannerMs = 1200;
+  gateCoolUntil = live.playT + 2;
+  const inward = live.z < HINGE_Z + 0.1;
+  const x = Math.max(-1.2, Math.min(1.2, live.x));
+  live.gateCross = {
+    t: 0,
+    phase: "out",
+    x,
+    z: inward ? HINGE_Z + 2.9 : HINGE_Z - 3.4,
+    yaw: inward ? Math.PI : 0,
+    name: inward ? "The Keep" : "",
+    walkX: x,
+    walkZ: inward ? HINGE_Z + 1.2 : HINGE_Z - 1.2,
+  };
+  if (inward) {
+    live.banner = "The Keep";
+    live.bannerMs = 1600;
+  }
 }
 
 export function collideMoat(nx: number, nz: number): { x: number; z: number } | null {
