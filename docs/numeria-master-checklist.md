@@ -267,3 +267,10 @@ Legend: done / partial / missing. "Code read" means not re-probed this run.
   - it keeps its cycle at close range;
   - defeat shows a banner, clears the boss bar and removes its shots.
   - Probe `_bossprobe.mjs cavern`: stays in arena (max 8.5 m), 18 of 45 frontal swings landed (windows only), guard hint shown, walks home (first run, boss alive).
+- [x] `_bossprobe` rerun after the close-range fix: 0 fails, including the kill path (banner shown, boss bar cleared).
+- [x] Cuttable long grass (new `longGrass.tsx`, mounted in meadowArt). There are 139 tall tufts in 8 patches across the meadow, kept off the spawn, ponds, paths/floors (via the grass mask) and Oakstead's yards. They use one InstancedMesh plus a 64-instance pool of clippings.
+  - A slash or spin clips every tuft in reach: a burst of clippings, then stubble for half the regrow time, then the tuft grows back by 45 s.
+  - One tuft in eight (fixed by position) gives a coin.
+  - Matrices only refresh while something is regrowing (4×/s) or on a cut.
+  - The old `cutgrass` coin secret (secrets.tsx CutGrass) is untouched.
+  - Probe `_grassprobe.mjs` 5/5. Shots: `screenshots/grass/r16-before.png`, `r16-burst.png`, `r16-after.png`, `r16-sheet.png`. The clippings didn't show in the headless shot (too brief).
