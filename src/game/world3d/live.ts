@@ -250,7 +250,7 @@ export const live = {
     bits: { x: number; y: number; z: number; vx: number; vy: number; vz: number }[];
   }[],
   arrows: [] as { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; kind?: "arrow" | "seed" | "knife" }[],
-  booms: [] as { x: number; y: number; z: number; vx: number; vz: number; vy?: number; age: number; back: boolean; spin?: number; ox?: number; oz?: number; sx?: number; sz?: number; fx?: number; fz?: number }[],
+  booms: [] as { x: number; y: number; z: number; vx: number; vz: number; vy?: number; age: number; back: boolean; spin?: number; ox?: number; oz?: number; sx?: number; sz?: number; fx?: number; fz?: number; stuck?: number }[],
   bombs: [] as { x: number; y: number; z: number; vx: number; vy: number; vz: number; fuse: number; boom: boolean; spin: number; bounce: number }[],
   drops: [] as {
     id: string;

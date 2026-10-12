@@ -3578,21 +3578,42 @@ function FlyingArrows({
             continue;
           }
         }
-        b.x += b.vx * dt;
-        b.z += b.vz * dt;
-        b.y = heightAt(b.x, b.z) + 1.05 + Math.sin(b.age * 8) * 0.04;
-        if (solid(b.x, b.z)) {
+        // Never through a wall: test the step before taking it (half-steps so a fast throw can't skip a thin
+        // wall). Outbound it bounces back; on the way home it slides along the wall, and if it stays stuck for
+        // 0.5 s it is simply caught (back in your hand), so it can't be lost behind geometry.
+        const nxB = b.x + b.vx * dt;
+        const nzB = b.z + b.vz * dt;
+        const blockedB = solid((b.x + nxB) / 2, (b.z + nzB) / 2) || solid(nxB, nzB);
+        if (!blockedB) {
+          b.x = nxB;
+          b.z = nzB;
+          b.stuck = 0;
+        } else if (!b.back) {
           b.back = true;
           b.vx *= -0.2;
           b.vz *= -0.2;
+        } else {
+          if (!solid(nxB, b.z)) b.x = nxB;
+          else if (!solid(b.x, nzB)) b.z = nzB;
+          b.stuck = (b.stuck ?? 0) + dt;
+          if (b.stuck > 0.5) {
+            live.booms.splice(i, 1);
+            sfx.ok();
+            continue;
+          }
         }
+        b.y = heightAt(b.x, b.z) + 1.05 + Math.sin(b.age * 8) * 0.04;
         hitFoe(b.x, b.z, 0.95);
         for (const ch of PUZZLES[worldId].chests) {
           if (Math.hypot(b.x - ch.x, b.z - ch.z) < 0.9 && !chestAlreadyLooted(worldId, ch)) {
             live.nearChest = ch.id;
           }
         }
-        if (b.age > 6.5) live.booms.splice(i, 1);
+        // Out too long (lost the line home): it comes back to hand rather than vanishing in the field.
+        if (b.age > 6.5) {
+          live.booms.splice(i, 1);
+          sfx.ok();
+        }
       }
 
       for (let i = live.axes.length - 1; i >= 0; i--) {
