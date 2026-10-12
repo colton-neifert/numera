@@ -2071,7 +2071,7 @@ function Player({
       Boolean(live.chestOpen) ||
       Boolean(live.talking) ||
       Boolean(live.bazaar) ||
-      live.mountT > 0 ||
+      (live.mountT > 0 && !live.mounted) ||
       live.dismountT > 0;
     if (!paused && !live.paused) stepMount(dt);
     if (live.talking && live.talkNpc) {
