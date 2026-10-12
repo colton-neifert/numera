@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, pondU } from "./field";
+import { heightAt, pondU, VX, VZ, VR } from "./field";
 import { sampleGrass } from "./lush/grid";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -37,6 +37,7 @@ export function longGrassTufts(): Tuft[] {
       const x = cx + Math.cos(a) * d;
       const z = cz + Math.sin(a) * d;
       if (Math.hypot(x - 14, z + 58) < 4) continue; // keep the spawn clear
+      if (Math.hypot(x - VX, z - VZ) < VR + 6) continue; // not in Oakstead's yards
       if (pondU(x, z) > 0.05 || sampleGrass(x, z) < 0.55) continue;
       out.push({ x, z, y: heightAt(x, z), h: 0.55 + rnd() * 0.35, rot: rnd() * Math.PI, cutAt: -1e9 });
     }
