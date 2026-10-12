@@ -1404,8 +1404,9 @@ const NPCS_RAW: NpcDef[] = [
     id: "bramble",
     name: "Bramble",
     world: "meadow",
-    x: 54.2,
-    z: -96.4,
+    // At the south edge of his crop rows, pitchfork in hand (he used to stand inside the farmhouse walls).
+    x: 58.2,
+    z: -100.9,
     facing: 3.6,
     stay: true,
     look: L("#6a4a28", "#c9a227", { hair: "#4a3220", kit: "overalls", hat: "beret", prop: "pitchfork", shirt: "#efe6d4", kerchief: "#3a5a38" }),
