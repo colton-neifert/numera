@@ -209,3 +209,6 @@ Status: ok / wip / todo / bug. Verified: how (probe, screenshot, code read) and 
   - Check iPad gestures on a real device.
   - Take an in-game door-push shot from the real door spot.
   - Drop the THREE.Clock warning once R3F moves to THREE.Timer.
+
+## Run 15 (Brief 3)
+- [x] Horse speed + stamina (6e104ed). Found missing: `live.horseStam`/`horseTired`/`horseGallop`/`horseBrake` were never written, so the six-carrot meter sat full forever, "Slide gallop" and "X brake" did nothing, and the horse hit 20 m/s with the hero's 82/s accel (instant start/stop). Now `horseSpeedStep` (WorldCanvas): trot cap 13 m/s reached in ~1.8 s, coast-down ~1.5 s, Slide spends one carrot on a 1.5 s gallop burst to 20 m/s (+0.35 s per feed level), carrots refill one per 2.8 s (faster with feed) when not bursting, all spent = winded (cap 8.5) until 3 are back, brake held pulls her up at 3.4/s.
