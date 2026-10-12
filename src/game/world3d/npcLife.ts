@@ -3,6 +3,7 @@ import { FIRE_PIT, FOUNTAIN, HAY, MILL_AT, PADDOCK, STALL } from "./village";
 import { FARM_AT } from "./townLife";
 import { gameClock, live } from "./live";
 import { useGame } from "../store";
+import { HOUSES, houseSize } from "./house";
 
 type Spot = { x: number; z: number };
 
@@ -31,8 +32,31 @@ function townGather() {
   return Array.isArray(d) && d.includes("rook");
 }
 
+/**
+ * Never park a villager in a house or on its doorstep. "Home" is often the house centre; walking there left them
+ * pressed against the front wall, right in the doorway (Pell blocked the eatery door this way). Any errand spot
+ * inside a footprint or the door apron moves to a spot beside the door instead.
+ */
+function clearOfDoors(spot: Spot | null, id: string): Spot | null {
+  if (!spot) return spot;
+  for (const h of HOUSES as { world?: string; kind?: string; x: number; z: number }[]) {
+    if ((h.world ?? "meadow") !== "meadow" || h.kind === "keep" || h.kind === "tree" || h.kind === "shrine") continue;
+    const { w, d } = houseSize(h) as { w: number; d: number };
+    const inHouse = Math.abs(spot.x - h.x) < w / 2 + 0.6 && Math.abs(spot.z - h.z) < d / 2 + 0.6;
+    const onStep = Math.abs(spot.x - h.x) < 2 && spot.z > h.z && spot.z < h.z + d / 2 + 2.6;
+    if (!inHouse && !onStep) continue;
+    const side = id.charCodeAt(0) % 2 ? 1 : -1;
+    return { x: h.x + side * Math.min(w / 2 - 0.6, 3.2), z: h.z + d / 2 + 1.5 };
+  }
+  return spot;
+}
+
 /** Where an outdoor villager is walking right now. Night sends them home. */
 export function npcErrand(id: string | undefined, homeX: number, homeZ: number): Spot | null {
+  return clearOfDoors(errandRaw(id, homeX, homeZ), id ?? "");
+}
+
+function errandRaw(id: string | undefined, homeX: number, homeZ: number): Spot | null {
   if (!id) return null;
   const { t } = gameClock();
   const hour = Math.floor(t);
