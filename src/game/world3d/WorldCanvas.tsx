@@ -125,7 +125,7 @@ import { lastRoomZ } from "./dungeonLayout";
 import { DungeonShell, DungeonGem, clampDungeon, dungeonGemSpot } from "./dungeon";
 import {
   PUZZLES,
-  makeRuntime,
+  resumeRuntime,
   collideBlocks,
   collideDoors,
   nearestBlock,
@@ -1438,7 +1438,7 @@ function Player({
         live.yaw = Math.PI;
       }
       clearShots();
-      puzzle.current = makeRuntime(worldId);
+      puzzle.current = resumeRuntime(worldId);
       live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false };
       if (live.sleepFade > 0.35) {
         live.roomWarp = { to: worldId, x: live.x, z: live.z, t: 0, phase: "in" };
@@ -1463,7 +1463,7 @@ function Player({
     live.warpTo = null;
     vy.current = 0;
     clearShots();
-    puzzle.current = makeRuntime(worldId);
+    puzzle.current = resumeRuntime(worldId);
     live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false };
     const plat = heightAt(TREE_HOME.x, TREE_HOME.z) + TREE_HOUSE_H;
     const atHome = worldId === "meadow" && Math.hypot(p.x - TREE_HOME.x, p.z - TREE_HOME.z) < TREE_HW + 1.2;
@@ -4787,12 +4787,12 @@ function WorldScene({
   hooks: WorldHooks;
   paused: boolean;
 }) {
-  const puzzle = useRef<PuzzleRuntime>(makeRuntime(worldId));
+  const puzzle = useRef<PuzzleRuntime>(resumeRuntime(worldId));
   const [inside, setInside] = useState(false);
   const [houseId, setHouseId] = useState<string | null>(null);
   const tint = WORLD_TINT[worldId];
   useEffect(() => {
-    puzzle.current = makeRuntime(worldId);
+    puzzle.current = resumeRuntime(worldId);
     live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false };
   }, [worldId]);
   useFrame(() => {

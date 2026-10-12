@@ -617,6 +617,33 @@ export function makeRuntime(world: WorldId): PuzzleRuntime {
   };
 }
 
+/**
+ * Puzzle progress kept for this play session, per world, so leaving a dungeon (or warping out) and
+ * coming back finds blocks, switches, keys and opened doors where you left them. Cleared on file load.
+ */
+const kept = new Map<WorldId, PuzzleRuntime>();
+
+export function resumeRuntime(world: WorldId): PuzzleRuntime {
+  const old = kept.get(world);
+  if (old) {
+    // Drop only the in-flight bits (memory playback, debounce latches); keep every solved state.
+    old.memoryT = 0;
+    old.memoryI = -1;
+    old.memoryReady = old.memoryReady || !PUZZLES[world].memory;
+    old.lastPadId = null;
+    old.lastPadT = 0;
+    old.hitLatch = new Set();
+    return old;
+  }
+  const rt = makeRuntime(world);
+  kept.set(world, rt);
+  return rt;
+}
+
+export function forgetRuntimes() {
+  kept.clear();
+}
+
 export function platesSatisfied(rt: PuzzleRuntime, spec: PuzzleSpec): boolean {
   if (!spec.plates.length) return false;
   const used = new Set<string>();
