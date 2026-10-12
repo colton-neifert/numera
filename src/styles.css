@@ -663,11 +663,6 @@ button:focus-visible {
   .prompt-lift {
     bottom: 11.5rem;
   }
-  .dialog-box {
-    bottom: 10.5rem;
-    max-width: min(40rem, calc(100% - 2rem));
-    max-height: calc(100dvh - 12rem);
-  }
   .sheet-lift {
     bottom: 12.5rem;
     max-height: min(52vh, 28rem);
@@ -712,6 +707,14 @@ button:focus-visible {
   background: #000;
   border: 3px solid #111;
   color: #fff;
+}
+/* After the base rule: touch lifts the box above the pad (this used to sit before .dialog-box and lose). */
+@media (pointer: coarse) {
+  .dialog-box {
+    bottom: 10.5rem;
+    max-width: min(40rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 12rem);
+  }
 }
 .talk-box p,
 .talk-box button {
