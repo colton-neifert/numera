@@ -3670,7 +3670,10 @@ function FlyingArrows({
         m.rotation.set(b.spin * 0.7, b.spin, b.spin * 0.4);
         const fuse = m.children[1] as THREE.Mesh | undefined;
         if (fuse?.material && "emissiveIntensity" in fuse.material) {
-          (fuse.material as THREE.MeshLambertMaterial).emissiveIntensity = 0.6 + Math.sin(live.playT * 22) * 0.45;
+          // The spark flickers faster as the fuse burns down, and the last 0.6 s the bomb swells: you can read it.
+          const left = Math.max(0, b.fuse);
+          (fuse.material as THREE.MeshLambertMaterial).emissiveIntensity = 0.6 + Math.sin(live.playT * (left < 0.8 ? 55 : left < 1.5 ? 32 : 18)) * 0.5;
+          m.scale.setScalar(left < 0.6 ? 1 + (0.6 - left) * 0.35 + Math.max(0, Math.sin(live.playT * 40)) * 0.05 : 1);
         }
         const trail = m.children[2];
         if (trail) {
