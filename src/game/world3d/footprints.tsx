@@ -71,3 +71,59 @@ export function BootPrints({
   }, [path, color, opacity, stride, ground, jitter]);
   return <primitive object={mesh} />;
 }
+
+let clawGeo: THREE.ShapeGeometry | null = null;
+/** One big three-toed print, flat (XZ), toes toward -z, about 0.8 m long. */
+function clawPrintGeo() {
+  if (clawGeo) return clawGeo;
+  const pad = new THREE.Shape();
+  pad.absellipse(0, 0.12, 0.2, 0.24, 0, Math.PI * 2, false, 0);
+  const toes = [-0.2, 0, 0.2].map((x, i) => {
+    const t = new THREE.Shape();
+    t.absellipse(x * 1.1, -0.2 - (i === 1 ? 0.08 : 0), 0.07, 0.15, 0, Math.PI * 2, false, 0);
+    return t;
+  });
+  const g = new THREE.ShapeGeometry([pad, ...toes], 6);
+  g.rotateX(-Math.PI / 2);
+  clawGeo = g;
+  return g;
+}
+
+/**
+ * Large creature tracks: pressed flat onto the ground (decals, no collision, so you can walk, jump into or
+ * across them and never snag on an edge), long stride, from `from` to just short of `to`.
+ * Prints over water are skipped.
+ */
+export function ClawTrail({ from, to, skip }: { from: PrintPt; to: PrintPt; skip?: (x: number, z: number) => boolean }) {
+  const mesh = useMemo(() => {
+    const spots: { x: number; z: number; yaw: number }[] = [];
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const px = -dz / len;
+    const pz = dx / len;
+    let foot = 0;
+    for (let d = 0; d <= len - 2; d += 1.6) {
+      const side = foot++ % 2 ? 1 : -1;
+      const wave = Math.sin(d * 0.18) * 1.4;
+      const x = from.x + (dx / len) * d + px * (wave + side * 0.42);
+      const z = from.z + (dz / len) * d + pz * (wave + side * 0.42);
+      if (skip?.(x, z)) continue;
+      spots.push({ x, z, yaw: Math.atan2(-dx, -dz) + Math.cos(d * 0.18) * 0.25 });
+    }
+    const mat = new THREE.MeshLambertMaterial({ color: "#3e2e1e", transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const m = new THREE.InstancedMesh(clawPrintGeo(), mat, Math.max(1, spots.length));
+    const o = new THREE.Object3D();
+    spots.forEach((p, i) => {
+      o.position.set(p.x, sampleH(p.x, p.z) + 0.03, p.z);
+      o.rotation.set(0, p.yaw, 0);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    });
+    m.count = spots.length;
+    m.frustumCulled = false;
+    m.userData.clawTrail = spots.length;
+    return m;
+  }, [from, to, skip]);
+  return <primitive object={mesh} name="claw-trail" />;
+}

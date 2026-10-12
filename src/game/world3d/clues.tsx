@@ -6,7 +6,8 @@ import { MOUTH_ROCKS } from "./hidden";
 import { live } from "./live";
 import { useDisposable } from "./useDisposable";
 import { glintNooks } from "./nooks";
-import { BootPrints, type PrintPt } from "./footprints";
+import { BootPrints, ClawTrail, type PrintPt } from "./footprints";
+import { standingInWater } from "./field";
 
 /**
  * Subtle discovery tells (meadow). No arrows: a faint draft of dust motes leaking from rocks that hide a passage,
@@ -19,6 +20,7 @@ export function Clues() {
       <DraftMotes />
       <TreasureGlint />
       <BootPrints path={TO_PALE} color="#5a4630" opacity={0.42} stride={0.42} jitter={0.22} />
+      <ClawTrail from={CLAW_TRAIL.from} to={CLAW_TRAIL.to} skip={standingInWater} />
       <BootPrints path={TO_STUMP} color="#5a4630" opacity={0.42} stride={0.42} jitter={0.22} />
     </group>
   );
@@ -36,6 +38,17 @@ const TO_STUMP: PrintPt[] = [
   { x: -41.5, z: -124 },
   { x: -44.6, z: -126.6 },
 ];
+
+/** Big tracks from the south field to the grotto rock nearest spawn: the "something lives under there" clue. */
+export const CLAW_TRAIL = (() => {
+  const spawn = { x: 2, z: -130 };
+  const to = [...GROTTO_ROCKS].sort((a, b) => Math.hypot(a.x - spawn.x, a.z - spawn.z) - Math.hypot(b.x - spawn.x, b.z - spawn.z))[0] ?? { x: -30, z: -150 };
+  const dx = spawn.x - to.x;
+  const dz = spawn.z - to.z;
+  const d = Math.hypot(dx, dz) || 1;
+  const run = Math.min(28, d * 0.7);
+  return { from: { x: to.x + (dx / d) * run, z: to.z + (dz / d) * run }, to: { x: to.x, z: to.z } };
+})();
 
 const MOTES_PER = 6;
 const MAX_SPOTS = 6;
