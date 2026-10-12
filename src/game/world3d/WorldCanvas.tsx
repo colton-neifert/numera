@@ -1410,6 +1410,12 @@ function Player({
       live.z = p.z;
       live.y = heightAt(p.x, p.z);
       live.yaw = worldId === "meadow" ? Math.PI : 0;
+      // Arrive looking where you face: the orbit carried over from the last world used to leave the camera
+      // pointing back at the door you came out of (W then walked you straight back in).
+      orbit.current = 0;
+      camLookY.current = NaN;
+      camera.position.set(p.x + Math.sin(live.yaw) * 8.6, heightAt(p.x, p.z) + 2.72, p.z + Math.cos(live.yaw) * 8.6);
+      camera.lookAt(p.x, heightAt(p.x, p.z) + 1.2, p.z);
       live.speed = 0;
       live.vx = 0;
       live.house = null;
@@ -2969,7 +2975,11 @@ function Player({
       } else if (live.nearDungeonExit) {
         // Marsh and crater come out in front of their own gate (dry ground on the stone trail, 4.5 m out from the
         // mouth; the meadow spawn yaw faces +z, away from the arch). Every other temple keeps the cavern mouth.
-        const own = worldId === "marsh" || worldId === "crater" ? TEMPLE_GATES.find((t) => t.world === worldId) : null;
+        // Grove and ridge come out of their own secret mouths too (they used to drop you at Sun Hollow's mouth).
+        const own =
+          worldId === "marsh" || worldId === "crater"
+            ? TEMPLE_GATES.find((t) => t.world === worldId)
+            : SECRET_MOUTHS.find((t) => t.world === worldId) ?? null;
         if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, fieldActors(worldId).gate);
         else beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, fieldActors(worldId).gate);
       } else if (live.nearHorse && g.hasHorse && !live.mounted && live.mountT <= 0 && Math.abs(live.speed) < 7 && live.horseFlee < 0.08) {
