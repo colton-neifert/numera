@@ -117,7 +117,8 @@ export function allFenceRuns(): FenceSeg[] {
     { ax: 46.4, az: -104.2, bx: 58.6, bz: -104.2, gate: { t: 0.45, w: 2.4 } },
     { ax: 46.4, az: -104.2, bx: 46.4, bz: -91.6 },
     { ax: 58.6, az: -104.2, bx: 58.6, bz: -91.6 },
-    { ax: 46.4, az: -91.6, bx: 58.6, bz: -91.6, gate: { t: 0.5, w: 2.2 } },
+    // Gate lined up with the farmhouse door (x 50); it sat 2.5 m east of it.
+    { ax: 46.4, az: -91.6, bx: 58.6, bz: -91.6, gate: { t: 0.295, w: 2.4 } },
     { ax: 36.4, az: -57.8, bx: 48.2, bz: -57.8 },
     { ax: 36.4, az: -57.8, bx: 36.4, bz: -44.6, gate: { t: 0.62, w: 2.2 } },
     { ax: 48.2, az: -57.8, bx: 48.2, bz: -44.6 },
