@@ -488,6 +488,8 @@ function handPos() {
 }
 
 function clearShots() {
+  // Foe positions are rewritten every frame by live foes; drop the last world's (the horse reads these).
+  live.foeTrack = {};
   live.arrows.length = 0;
   live.booms.length = 0;
   live.bombs.length = 0;

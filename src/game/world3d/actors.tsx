@@ -2773,9 +2773,32 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       const dz = live.z - (live.horseZ ?? z);
       const d = Math.hypot(dx, dz) || 0.001;
       const rushing = Math.abs(live.speed) > 7.2;
-      if (d < 7 && rushing) live.horseFlee = Math.min(1.4, live.horseFlee + dt * 2);
+      // A foe close to her spooks her too: she bolts away from it (not just from you running at her).
+      const hx0 = live.horseX ?? x;
+      const hz0 = live.horseZ ?? z;
+      let foe: { x: number; z: number } | null = null;
+      let foeD = 6;
+      for (const f of Object.values(live.foeTrack)) {
+        if (!f) continue;
+        const fd = Math.hypot(f.x - hx0, f.z - hz0);
+        if (fd < foeD) {
+          foeD = fd;
+          foe = f;
+        }
+      }
+      if ((d < 7 && rushing) || foe) live.horseFlee = Math.min(1.4, live.horseFlee + dt * 2);
       else if (!rushing) live.horseFlee = Math.max(0, live.horseFlee - dt * 0.8);
-      if (live.horseFlee > 0.05 && d < 18) {
+      if (live.horseFlee > 0.05 && foe) {
+        live.horseCall = false;
+        const ax = hx0 - foe.x;
+        const az = hz0 - foe.z;
+        const ad = Math.hypot(ax, az) || 0.001;
+        const sp = 12 * dt;
+        live.horseX = hx0 + (ax / ad) * sp;
+        live.horseZ = hz0 + (az / ad) * sp;
+        live.horseYaw = Math.atan2(-ax, -az);
+        if (d < 8 && Math.random() < dt) live.hint = "She shies from the fang.";
+      } else if (live.horseFlee > 0.05 && d < 18) {
         live.horseCall = false;
         const sp = 12 * dt;
         live.horseX = (live.horseX ?? x) - (dx / d) * sp;
@@ -2912,7 +2935,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     const id = idle.current;
     const still = 1 - mv;
     let threatD = 99;
-    for (const f of live.foes) threatD = Math.min(threatD, Math.hypot(f.x - hx, f.z - hz));
+    for (const f of Object.values(live.foeTrack)) if (f) threatD = Math.min(threatD, Math.hypot(f.x - hx, f.z - hz));
     const threat = !live.talking && (threatD < 9 || live.horseFlee > 0.05);
     id.alarm += ((threat ? 1 : 0) - id.alarm) * ease(threat ? 6 : 1.2);
     id.neighCool = Math.max(0, id.neighCool - dt);
