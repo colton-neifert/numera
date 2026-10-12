@@ -1835,6 +1835,30 @@ export function Humanoid({
                   {lamb("#5a3a22", { kind: "leather" })}
                 </mesh>
               ))}
+              {/* Fold-over collar: two flaps lying open either side of the V, darker underside showing. */}
+              {[-1, 1].map((sd) => (
+                <mesh key={`collar${sd}`} position={[sd * 0.062, 0.515, -0.128]} rotation={[-0.75, sd * 0.35, sd * 0.55]} scale={[1, 1, 0.35]} castShadow>
+                  <coneGeometry args={[0.055, 0.12, 3]} />
+                  {lamb(tintHex(bodyCloth, -0.12), { kind: "cloth" })}
+                </mesh>
+              ))}
+              {/* Skirt folds: shallow ridges that run down the flare and catch light (low-poly creases). */}
+              {[0.5, 1.25, 2.0, 2.75, 3.55, 4.3, 5.05, 5.8].map((a) => (
+                <mesh
+                  key={`fold${a}`}
+                  position={[Math.sin(a) * 0.262 * 0.96, -0.11, -Math.cos(a) * 0.262 * 0.74 + 0.02]}
+                  rotation={[-Math.cos(a) * 0.42, a, Math.sin(a) * 0.42]}
+                  castShadow
+                >
+                  <boxGeometry args={[0.022, 0.15, 0.022]} />
+                  {lamb(tintHex(bodyCloth, -0.1), { kind: "cloth" })}
+                </mesh>
+              ))}
+              {/* Front vent: the skirt is split up from the hem so it reads as a cut garment. */}
+              <mesh position={[0, -0.155, -0.214]} rotation={[0.5, 0, 0]}>
+                <boxGeometry args={[0.014, 0.075, 0.01]} />
+                {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
+              </mesh>
               {/* baldric for the shield */}
               <mesh position={[0, 0.27, 0.02]} rotation={[Math.PI / 2, 0.6, 0]} scale={[1, 0.735, 1]}>
                 <torusGeometry args={[0.238, 0.016, 6, 28]} />
@@ -1931,6 +1955,15 @@ export function Humanoid({
           <mesh geometry={SLEEVE_GEO} position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} castShadow>
             {lamb(bodyCloth, { kind: "cloth" })}
           </mesh>
+          {hero ? (
+            // Sleeve hem: a lighter turned band so the sleeve ends in a sewn edge, not a cut tube.
+            <group position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]}>
+              <mesh position={[0, -0.147, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.118, 0.011, 4, 18]} />
+                {lamb(tintHex(bodyCloth, 0.22), { kind: "cloth" })}
+              </mesh>
+            </group>
+          ) : null}
           <group ref={lFore} position={[0, -0.28, 0.01]}>
             <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} castShadow>
               {lamb(hero ? CREAM_SHIRT : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" })}
@@ -1964,6 +1997,15 @@ export function Humanoid({
           <mesh geometry={SLEEVE_GEO} position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} castShadow>
             {lamb(bodyCloth, { kind: "cloth" })}
           </mesh>
+          {hero ? (
+            // Sleeve hem: a lighter turned band so the sleeve ends in a sewn edge, not a cut tube.
+            <group position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]}>
+              <mesh position={[0, -0.147, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.118, 0.011, 4, 18]} />
+                {lamb(tintHex(bodyCloth, 0.22), { kind: "cloth" })}
+              </mesh>
+            </group>
+          ) : null}
           <group ref={rFore} position={[0, -0.28, 0.01]}>
             <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} castShadow>
               {lamb(hero ? CREAM_SHIRT : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" })}

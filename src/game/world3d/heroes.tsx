@@ -470,6 +470,18 @@ export function HeroBelt({ gold = GOLD }: { gold?: string }) {
         <boxGeometry args={[0.048, 0.04, 0.012]} />
         {lamb("#6a4a20")}
       </mesh>
+      {/* The tail end comes through the buckle and is tucked down under the band, so the belt reads as one
+          strap wrapped round, not a painted ring. Keeper loops and stitch rivets go all the way round. */}
+      <mesh position={[0.075, -0.035, -0.176]} rotation={[0.08, 0, -0.12]} castShadow>
+        <boxGeometry args={[0.07, 0.06, 0.016]} />
+        {lamb(LEATHER, { kind: "leather" })}
+      </mesh>
+      {[0.9, 1.8, 2.6, 3.14, 3.68, 4.5, 5.4].map((a) => (
+        <mesh key={a} position={[Math.sin(a) * 0.246 * 0.96, 0, -Math.cos(a) * 0.246 * 0.74 + 0.02]} rotation={[0, a, 0]}>
+          <boxGeometry args={[0.018, a === 3.14 ? 0.09 : 0.02, 0.012]} />
+          {lamb(a === 3.14 ? shade(LEATHER, -0.2) : gold, { kind: a === 3.14 ? "leather" : "metal" })}
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -1667,6 +1679,20 @@ export function HeroBoot({ color }: { color: string }) {
       <mesh position={[0, -0.11, 0.02]}>
         <boxGeometry args={[0.15, 0.05, 0.1]} />
         {lamb(shade(color, -0.45), { kind: "leather" })}
+      </mesh>
+      {/* Sole: one dark slab under toe and heel with a lip proud of the upper, plus the welt line. */}
+      <mesh position={[0, -0.128, -0.09]} castShadow>
+        <boxGeometry args={[0.195, 0.032, 0.32]} />
+        {lamb("#2a1c12", { kind: "leather" })}
+      </mesh>
+      <mesh position={[0, -0.105, -0.1]}>
+        <boxGeometry args={[0.188, 0.012, 0.296]} />
+        {lamb(shade(color, 0.2), { kind: "leather" })}
+      </mesh>
+      {/* A strap across the instep. */}
+      <mesh position={[0, -0.03, -0.17]} rotation={[0.5, 0, 0]}>
+        <boxGeometry args={[0.19, 0.022, 0.06]} />
+        {lamb(shade(color, -0.3), { kind: "leather" })}
       </mesh>
       <mesh position={[0, 0.17, 0]}>
         <boxGeometry args={[0.18, 0.05, 0.18]} />
