@@ -4,7 +4,7 @@ import { GEM_META, GEM_ORDER } from "../content";
 import { live } from "../world3d/live";
 import { secretToast } from "../world3d/discovery";
 import { TEMPLE_GATES, VX, VZ } from "../world3d/village";
-import { spawnOnField, POND, vWorld, WILD_POND, KEEP_Z, ECHO_GLADE, LOOK_AT, RIDE_AT, TREE_HOME, WATCH_SPIRE, ELDER_OAK, HORN_PEAK } from "../world3d/field";
+import { POND, vWorld, WILD_POND, KEEP_Z, ECHO_GLADE, LOOK_AT, RIDE_AT, TREE_HOME, WATCH_SPIRE, ELDER_OAK, HORN_PEAK } from "../world3d/field";
 import { HUSH, seenHush } from "../world3d/hidden";
 import { askClue, type HintSnap } from "../askHint";
 import { useGame } from "../store";
@@ -322,25 +322,6 @@ export function AskClue({ hidden }: { hidden?: boolean }) {
               Ask
             </button>
           </div>
-          <button
-            type="button"
-            className="ask-clue-stuck"
-            onClick={() => {
-              // Recovery: back to this world's own entrance, a spot every world guarantees is dry, open ground.
-              const w = useGame.getState().currentWorld;
-              if (!w) return;
-              const p = spawnOnField(w, null);
-              live.warpTo = { x: p.x, z: p.z };
-              live.swim = false;
-              live.climbing = null;
-              sfx.select();
-              setOpen(false);
-              live.paused = false;
-              live.hint = "Back at a safe spot.";
-            }}
-          >
-            I’m stuck: take me to a safe spot
-          </button>
           {think ? <p className="mt-2 text-xs text-[#e8d48a]">Thinking…</p> : null}
           {a ? <p className="ask-clue-answer">{a}</p> : null}
         </div>

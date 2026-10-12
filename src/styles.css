@@ -393,17 +393,6 @@ button:focus-visible {
   text-transform: uppercase;
 }
 
-.ask-clue-stuck {
-  margin-top: 0.5rem;
-  min-height: 2.25rem;
-  width: 100%;
-  border: 1px solid #c9a22766;
-  border-radius: 8px;
-  background: #1c1a16;
-  color: #e8d48a;
-  font-size: 12px;
-}
-
 .ask-clue-answer {
   margin-top: 0.7rem;
   font-size: 0.86rem;
