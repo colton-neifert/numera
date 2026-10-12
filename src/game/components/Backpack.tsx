@@ -5,6 +5,7 @@ import { live } from "../world3d/live";
 import { writeActive } from "../saves";
 import { SONGS, completeSong } from "../songs";
 import { ValeMap } from "./Hud";
+import { spawnOnField } from "../world3d/field";
 import { isPad, moveAxes } from "../input";
 import { ItemArt } from "./ItemArt";
 
@@ -780,6 +781,25 @@ export function Backpack({ onClose }: { onClose: () => void }) {
             }}
           >
             {muted ? "Unmute all" : "Mute all"}
+          </button>
+          <button
+            type="button"
+            className="mt-3 min-h-11 rounded-lg border border-[#8a6a38] px-4 text-sm text-[#d8c8a8]"
+            style={{ background: "#1a1410" }}
+            onPointerDown={() => {
+              // Recovery for a stuck hero: back to this world's own entrance (dry, open ground in every world).
+              const w = useGame.getState().currentWorld;
+              if (!w) return;
+              const p = spawnOnField(w, null);
+              live.warpTo = { x: p.x, z: p.z };
+              live.swim = false;
+              live.climbing = null;
+              live.hint = "Back at a safe spot.";
+              sfx.select();
+              onClose();
+            }}
+          >
+            Stuck? Return to a safe spot
           </button>
         </div>
       </div>
