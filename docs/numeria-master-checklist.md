@@ -274,3 +274,13 @@ Legend: done / partial / missing. "Code read" means not re-probed this run.
   - Matrices only refresh while something is regrowing (4×/s) or on a cut.
   - The old `cutgrass` coin secret (secrets.tsx CutGrass) is untouched.
   - Probe `_grassprobe.mjs` 5/5. Shots: `screenshots/grass/r16-before.png`, `r16-burst.png`, `r16-after.png`, `r16-sheet.png`. The clippings didn't show in the headless shot (too brief).
+- [x] Interiors audit (`_interiors.mjs`, 22 enterable meadow houses, entered through the real doorUse). For each house:
+  - ceiling: a 5×5 grid of upward rays at head height plus one from the camera, all must hit a mesh;
+  - furniture: low meshes (bottom between floor+0.03 and floor+0.6) must rest on the floor or on a supporting mesh (legs/pot) within 0.09 m;
+  - exit: a straight walk from the arrival spot to the door, with interior and furniture collision, must get within 0.7 m.
+  - First pass, 20 fails, all probe artifacts after inspection:
+    - chair seats, tabletops, the bed frame and benches stand on legs too thin for a single centre ray;
+    - the mill is round, so the grid corners sat outside it;
+    - the jail exit is shut by the cell door by design.
+  - With leg/support detection, a circular grid for the mill and the jail excluded: 0 fails on oak5/mill/inn/eatery. Every house passed ceiling and exit on the first pass. No game change needed. Shots: `screenshots/interiors/r16-*.png`, `r16-sheet.png`.
+  - Caveat: the support rule is loose (any mesh rising from below to within 0.09 m counts).
