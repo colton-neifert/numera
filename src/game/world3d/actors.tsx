@@ -864,24 +864,54 @@ export function Humanoid({
         // Diving: a breaststroke. Both arms reach past the head together and sweep out, legs frog-kick.
         const sw = Math.max(0, e);
         setArms(-2.75 + sw * 0.55, 0.1, 0.22 + sw * 0.75, -2.75 + sw * 0.55, -0.1, -0.22 - sw * 0.75);
-      } else setArms(-1.15 + e * 0.7, 0.12, 0.62, -1.15 - e * 0.7, -0.12, -0.62);
-      if (lFore.current) lFore.current.rotation.set(-0.35, 0, 0.08);
-      if (rFore.current) rFore.current.rotation.set(-0.35, 0, -0.08);
-      if (lLeg.current) lLeg.current.rotation.set(0.45 + e * 0.7, 0, 0.08);
-      if (rLeg.current) rLeg.current.rotation.set(0.45 - e * 0.7, 0, -0.08);
-      if (lShin.current) lShin.current.rotation.x = 0.35 + Math.max(0, kick) * 0.7;
-      if (rShin.current) rShin.current.rotation.x = 0.35 + Math.max(0, -kick) * 0.7;
-      if (u > 0.5) {
+        if (lFore.current) lFore.current.rotation.set(-0.35, 0, 0.08);
+        if (rFore.current) rFore.current.rotation.set(-0.35, 0, -0.08);
         if (lLeg.current) lLeg.current.rotation.set(0.25 + Math.max(0, kick) * 0.5, 0, 0.3 + Math.max(0, kick) * 0.35);
         if (rLeg.current) rLeg.current.rotation.set(0.25 + Math.max(0, kick) * 0.5, 0, -0.3 - Math.max(0, kick) * 0.35);
         if (lShin.current) lShin.current.rotation.x = 0.25 + Math.max(0, kick) * 1.1;
         if (rShin.current) rShin.current.rotation.x = 0.25 + Math.max(0, kick) * 1.1;
+        if (torso.current) torso.current.rotation.set(0.05 + u * 0.1, 0, 0);
+        root.current.rotation.x = 0.42 + u * 0.9;
+        root.current.position.y = hopY.current + (1 - u) * 0.55 + u * (0.2 + Math.sin(phase.current * 0.5) * 0.04);
+        return;
       }
-      if (torso.current) torso.current.rotation.set(0.05 + u * 0.1, e * 0.08 * (1 - u), 0);
-      // Surface: pitched 0.42 and riding high with a bob so head and shoulders clear the water. Diving eases to
-      // nearly flat (head first, slightly down) and sinks to just over the bed.
-      root.current.rotation.x = 0.42 + u * 0.9;
-      root.current.position.y = hopY.current + (1 - u) * (0.55 + Math.sin(phase.current * 0.7) * 0.03) + u * (0.2 + Math.sin(phase.current * 0.5) * 0.04);
+      // Surface: front crawl blended with treading water by speed. live.swimPhase drives it; a hand enters the
+      // water every π (waterFx keys its entry sprays, kicks and bubbles off the same phase).
+      const spd = Math.abs(live.speed);
+      const m = Math.min(1, spd / 2.6); // 0 tread .. 1 crawl
+      live.swimPhase = (live.swimPhase ?? 0) + Math.min(dt, 0.1) * (1.1 + 3.1 * Math.min(1, spd / 6));
+      const sw = live.swimPhase;
+      const TAU = Math.PI * 2;
+      // Stroke: pull (catch -> push past the hip) takes 60% of the cycle, recovery over the top 40%.
+      const strokeA = (ph: number) => {
+        const t = (((ph % TAU) + TAU) % TAU) / TAU;
+        return t < 0.6 ? (t / 0.6) * Math.PI : Math.PI + ((t - 0.6) / 0.4) * Math.PI;
+      };
+      const aL = strokeA(sw), aR = strokeA(sw + Math.PI);
+      const recL = aL > Math.PI ? Math.sin(aL - Math.PI) : 0, recR = aR > Math.PI ? Math.sin(aR - Math.PI) : 0;
+      // Tread: old sculling pose.
+      const tl = -1.15 + e * 0.7, tr = -1.15 - e * 0.7;
+      setArms(tl + (-Math.PI + aL - tl) * m, 0.12, 0.62 + (0.18 + recL * 0.45 - 0.62) * m, tr + (-Math.PI + aR - tr) * m, -0.12, -0.62 + (-0.18 - recR * 0.45 + 0.62) * m);
+      // Elbows: long in the pull, bent high in the recovery.
+      if (lFore.current) lFore.current.rotation.set(-0.35 - recL * 1.1 * m, 0, 0.08);
+      if (rFore.current) rFore.current.rotation.set(-0.35 - recR * 1.1 * m, 0, -0.08);
+      // Flutter kick: quick, small, from the hip (3 beats per arm stroke); tread keeps the slow egg-beater.
+      const fk = Math.sin(sw * 3);
+      const kl = 0.15 + fk * 0.32, kr = 0.15 - fk * 0.32;
+      if (lLeg.current) lLeg.current.rotation.set(0.45 + e * 0.7 + (kl - 0.45 - e * 0.7) * m, 0, 0.08);
+      if (rLeg.current) rLeg.current.rotation.set(0.45 - e * 0.7 + (kr - 0.45 + e * 0.7) * m, 0, -0.08);
+      if (lShin.current) lShin.current.rotation.x = 0.35 + Math.max(0, kick) * 0.7 + (0.2 + Math.max(0, fk) * 0.3 - 0.35 - Math.max(0, kick) * 0.7) * m;
+      if (rShin.current) rShin.current.rotation.x = 0.35 + Math.max(0, -kick) * 0.7 + (0.2 + Math.max(0, -fk) * 0.3 - 0.35 - Math.max(0, -kick) * 0.7) * m;
+      // Body roll toward the pulling arm (about the spine), and a breath to the right every other stroke.
+      const roll = Math.sin(sw) * 0.4 * m;
+      if (torso.current) torso.current.rotation.set(0.05, e * 0.08 * (1 - m) + roll, 0);
+      const bt = (((sw % (TAU * 2)) + TAU * 2) % (TAU * 2)) / (TAU * 2);
+      const breathe = bt > 0.55 && bt < 0.85 ? Math.sin(((bt - 0.55) / 0.3) * Math.PI) : 0;
+      if (head.current) head.current.rotation.set(-0.35 * m, -breathe * 0.95 * m - roll * 0.5, breathe * 0.25 * m);
+      live.swimBreath = breathe * m;
+      // Flatter and higher when crawling, upright and lower when treading; gentle rise and fall with the stroke.
+      root.current.rotation.x = 0.42 + 0.6 * m;
+      root.current.position.y = hopY.current + 0.55 + 0.29 * m + Math.sin(phase.current * 0.7) * 0.03 * (1 - m) + Math.sin(sw * 2) * 0.035 * m;
       return;
     }
 

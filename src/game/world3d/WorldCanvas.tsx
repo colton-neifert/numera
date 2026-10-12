@@ -2263,7 +2263,7 @@ function Player({
         if (stickPush < 0.45) speedMag = walkCap * ((stickPush - 0.1) / 0.35);
         else speedMag = walkCap + (runCap - walkCap) * Math.min(1, (stickPush - 0.45) / 0.55);
       }
-      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0.62 : 1) * (wading ? (lakeWade ? 0.76 : 0.58) : ice ? 0.82 : 1) * guard;
+      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0.62 : 1) * (wading ? (lakeWade ? 0.76 : 0.58) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 : 1) * guard; // swimming ran at full sprint speed
       const accel = ice ? 8 : wading ? 22 : Math.abs(drive) < 0.04 ? 62 : 82;
       if (live.mounted) {
         const r = horseSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && (consumeSlide() || (isSlideHeld() && !slideWasHeld)), !freeze && isBrakeHeld(), useGame.getState().horseFeed ?? 0, live);

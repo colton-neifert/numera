@@ -223,6 +223,8 @@ export const live = {
   swimPhase: 0,
   /** QA: hand entries / wading foot plants that threw water. */
   swimStrokeN: 0,
+  /** 0..1 head turned to breathe (crawl). */
+  swimBreath: 0,
   waterPlantN: 0,
   /** 0..1 how churned the water around the hero is; builds with motion, settles slowly. */
   waterStir: 0,
