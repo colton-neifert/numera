@@ -357,6 +357,13 @@ function FieldMill() {
         <boxGeometry args={[0.95, 1.6, 0.14]} />
         {lamb("#5e3c22", { kind: "wood" })}
       </mesh>
+      {/* Boarded shut (this mill has no interior): two crossed planks so the door reads as sealed, not fake. */}
+      {[0.62, -0.62].map((r) => (
+        <mesh key={r} position={[0, 1.0, 2.07]} rotation={[0, 0, r]}>
+          <boxGeometry args={[1.25, 0.16, 0.06]} />
+          {lamb("#8a6a44", { kind: "wood" })}
+        </mesh>
+      ))}
       <mesh position={[0, 1.86, 2.0]}>
         <boxGeometry args={[1.15, 0.14, 0.18]} />
         {lamb("#7a7062", { kind: "stone" })}
