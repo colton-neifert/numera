@@ -1422,6 +1422,12 @@ export function Humanoid({
       if (lFore.current) lFore.current.rotation.set(dk[3], dk[4], 0.08);
       if (rFore.current) rFore.current.rotation.set(rfx, 0, 0);
       if (bow.current) bow.current.rotation.set(0.2 - (rax + rfx), 0, 0.4 - pull * 0.25);
+      // Where the arrow leaves from (WorldCanvas reads it on release): the bow grip in world space.
+      if (bow.current) {
+        bow.current.updateWorldMatrix(true, false);
+        _bowHand.setFromMatrixPosition(bow.current.matrixWorld);
+        live.bowAt = { x: _bowHand.x, y: _bowHand.y, z: _bowHand.z, t: live.playT };
+      }
       // String to the draw hand: find the left hand in the bow's frame and pull the nock toward it.
       if (bow.current && lHand.current && root.current) {
         root.current.updateMatrixWorld(true);

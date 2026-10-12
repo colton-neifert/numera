@@ -230,6 +230,8 @@ export const live = {
   mountT: 0,
   /** Long-grass tufts clipped this session (longGrass.tsx). */
   grassCut: 0,
+  /** World position of the held bow's grip, written each frame it's drawn (arrows leave from here). */
+  bowAt: null as null | { x: number; y: number; z: number; t: number },
   /** 0..1 climb pose (0 = standing at her left side, 1 = seated); mountT also covers the walk to that side. */
   mountPose: 0,
   /** Mount bookkeeping: where the walk started, how long the whole thing takes, which fraction is the walk. */

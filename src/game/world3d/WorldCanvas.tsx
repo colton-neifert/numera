@@ -2790,7 +2790,9 @@ function Player({
           const seed = live.holding === "sling";
           const spent = seed ? g.spendSeed() : g.spendArrow();
           if (spent) {
-            const h = handPos();
+            // From the bow itself when it was drawn this moment (before: a point by the right hand + 0.12 m).
+            const bw = live.bowAt && live.playT - live.bowAt.t < 0.2 ? live.bowAt : null;
+            const h = bw ? { x: bw.x, y: bw.y - 0.12, z: bw.z } : handPos();
             const fx = -Math.sin(live.yaw);
             const fz = -Math.cos(live.yaw);
             const speed = 14 + pull * 16;
