@@ -29,6 +29,7 @@ import { lamb as matLamb } from "./mats";
 import { capGeo, hairGeos, scalpAt, type HairStyle } from "./hairLocks";
 import { LushBlush, LushBrows, LushEyes, LushLids, LushMouth, LushSkull } from "./lush/face";
 import { useDisposable } from "./useDisposable";
+import { updateHeroFace } from "./heroFace";
 
 /** Shared storybook material — skin, cloth, metal, and wood react to light differently. */
 export function lamb(
@@ -715,10 +716,12 @@ export function pickFace(p: {
   if (p.hero && live.ocarina) return { mouth: "o", brows: "raised" };
   if (p.hero && live.getItem) return { mouth: "grin", brows: "raised" };
   if (p.hero && live.dizzyT > 0) return { mouth: "o", brows: "worried" };
+  if (p.hero && live.faceFx.t > 0) return live.faceFx.kind === "surprise" ? { mouth: "o", brows: "raised" } : { mouth: "grin", brows: "raised" };
   if (p.hero && live.house === "yours") return { mouth: "smile", brows: "neutral" };
   if (p.hero && live.night && !live.house) return { mouth: "line", brows: "worried" };
   if (p.hero && live.cave) return { mouth: "line", brows: "worried" };
-  if (p.hero && (live.jumpStretch > 0.35 || live.swim)) return { mouth: "o", brows: "raised" };
+  if (p.hero && live.swim) return live.swimBreath > 0.3 ? { mouth: "o", brows: "neutral" } : { mouth: "line", brows: "neutral" };
+  if (p.hero && live.jumpStretch > 0.35) return { mouth: "o", brows: "raised" };
   if (p.hero && live.rolling) return { mouth: "o", brows: "mad" };
   if (p.hero && live.knock && live.knock.t > 0) return { mouth: "frown", brows: "mad" };
   if (p.hero && live.balloonRide) return { mouth: "grin", brows: "raised" };
@@ -812,7 +815,8 @@ export function HeroHead({
         })
       : pickFace({ hero: true, talking: live.talking, sit: live.sit, baseMouth: look.mouth, baseBrows: look.brows });
   const [mood, setMood] = useState(face);
-  useFrame(() => {
+  useFrame((_, dt) => {
+    if (heroFace) updateHeroFace(Math.min(0.1, dt));
     const next = face();
     if (next.mouth !== mood.mouth || next.brows !== mood.brows) setMood(next);
   });
@@ -823,7 +827,7 @@ export function HeroHead({
       <LushBlush color={look.blush || "#e89088"} amount={heroFace ? Math.min(0.32, look.blushAmt ?? 0.14) : Math.min(0.4, look.blushAmt ?? 0.16)} />
       <group ref={whites}>
         <group visible={!asleep}>
-          <LushEyes color={look.eyes ?? "#4a2e18"} wide={wide} lashes={showLashes} />
+          <LushEyes color={look.eyes ?? "#4a2e18"} wide={wide} lashes={showLashes} gaze={heroFace} />
         </group>
       </group>
       <group ref={lids} visible={false}>

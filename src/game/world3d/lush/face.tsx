@@ -1,5 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { heroGaze } from "../heroFace";
 import { lamb } from "../mats";
 
 /**
@@ -272,10 +274,21 @@ function irisTones(hex: string) {
   return { rim: `#${rim.getHexString()}`, mid: `#${mid.getHexString()}`, low: `#${low.getHexString()}` };
 }
 
-export function LushEyes({ color, wide = 1, lashes }: { color: string; wide?: number; lashes?: boolean }) {
+export function LushEyes({ color, wide = 1, lashes, gaze }: { color: string; wide?: number; lashes?: boolean; gaze?: boolean }) {
   const tone = useMemo(() => irisTones(color), [color]);
   const rx = 0.058 * wide;
   const ry = 0.074 * wide;
+  // Hero: iris, pupil and catch-light slide together toward heroGaze (both eyes share one offset).
+  const irisL = useRef<THREE.Group>(null);
+  const irisR = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!gaze) return;
+    const ox = heroGaze.x * rx * 0.36, oy = heroGaze.y * ry * 0.28;
+    // Lift toward the viewer a hair as it slides so the inks never sink into the curved skull.
+    const oz = -0.0015 - Math.abs(ox) * 0.35;
+    irisL.current?.position.set(ox, oy, oz);
+    irisR.current?.position.set(ox, oy, oz);
+  });
   return (
     <group>
       {[-1, 1].map((sd) => {
@@ -285,9 +298,11 @@ export function LushEyes({ color, wide = 1, lashes }: { color: string; wide?: nu
         return (
           <group key={sd}>
             <Ink geo={ellipse(cx, EYE_Y, rx, ry, sd * -0.08, MM)} color="#fffdf8" layer={1} />
-            <Ink geo={ellipse(ix, iy, rx * 0.55, ry * 0.58, 0, MM * 2)} color={tone.mid} layer={2} />
-            <Ink geo={ellipse(ix, iy, rx * 0.28, ry * 0.32, 0, MM * 3, 12, 2)} color="#1a120e" layer={3} />
-            <Ink geo={ellipse(ix - sd * 0.012, iy + ry * 0.22, rx * 0.14, ry * 0.12, 0.2, MM * 4, 8, 1)} color="#ffffff" layer={4} />
+            <group ref={sd < 0 ? irisL : irisR}>
+              <Ink geo={ellipse(ix, iy, rx * 0.55, ry * 0.58, 0, MM * 2)} color={tone.mid} layer={2} />
+              <Ink geo={ellipse(ix, iy, rx * 0.28, ry * 0.32, 0, MM * 3, 12, 2)} color="#1a120e" layer={3} />
+              <Ink geo={ellipse(ix - sd * 0.012, iy + ry * 0.22, rx * 0.14, ry * 0.12, 0.2, MM * 4, 8, 1)} color="#ffffff" layer={4} />
+            </group>
             {/* upper lash line, heavier toward the outer corner */}
             <Ink
               geo={stroke(

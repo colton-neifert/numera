@@ -6,6 +6,7 @@ import { useGame } from "../store";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
 import { applesLeft, treeKey } from "./n64";
 import { live } from "./live";
+import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
 import { collideHouses, collideSheep } from "./house";
 import { collideVillage } from "./village";
@@ -1526,7 +1527,13 @@ export function Humanoid({
       let closed = false;
       if (blink.current <= 0) {
         closed = blink.current > -0.11;
-        if (blink.current <= -0.11) blink.current = 2.5 + Math.random() * 3.4;
+        if (blink.current <= -0.11) {
+          // Varied rhythm: mostly 1.5–6 s apart (skewed short), one in five a quick double blink, and a startle
+          // (surprise face) blinks straight away.
+          const r = Math.random();
+          blink.current = r < 0.2 ? 0.16 : 1.5 + Math.random() * Math.random() * 4.5;
+          if (hero) live.blinkN = (live.blinkN ?? 0) + 1;
+        }
       }
       lids.current.visible = closed;
       whites.current.visible = !closed;
@@ -1803,7 +1810,7 @@ export function Humanoid({
         const back = glance > 0 ? Math.sin((1 - glance / 0.9) * Math.PI) * 1.35 : 0;
         // The head leads a turn a little (looks where the body is about to go).
         const turnLead = hero && !live.mounted ? Math.max(-0.32, Math.min(0.32, live.yawRate * 0.07)) : 0;
-        const yaw = calm * (Math.sin(t * 0.37) * 0.2 + Math.sin(t * 0.91 + 1.3) * 0.08) - (torso.current ? torso.current.rotation.y * 0.7 : 0) + back + turnLead;
+        const yaw = (hero && !busy && !live.swim ? heroGaze.a : 0) + calm * (hero && heroGaze.target ? 0.3 : 1) * (Math.sin(t * 0.37) * 0.2 + Math.sin(t * 0.91 + 1.3) * 0.08) - (torso.current ? torso.current.rotation.y * 0.7 : 0) + back + turnLead;
         const pitch = calm * Math.sin(t * 0.53 + 0.7) * 0.05;
         const roll = calm * Math.sin(t * 0.29 + 2.1) * 0.04;
         _lookE.set(pitch, yaw, roll);

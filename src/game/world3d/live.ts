@@ -225,6 +225,13 @@ export const live = {
   swimStrokeN: 0,
   /** 0..1 head turned to breathe (crawl). */
   swimBreath: 0,
+  /** Short hero expression override: kind and seconds left (heroFace.ts sets, pickFace reads). */
+  faceFx: { kind: "" as "" | "surprise" | "smile", t: 0 },
+  /** QA: blinks the hero has done. */
+  blinkN: 0,
+  /** QA: what the hero's eyes are on (id or "") and the eye offset (-1..1, + = hero's right). */
+  gazeAt: "",
+  gazeX: 0,
   waterPlantN: 0,
   /** 0..1 how churned the water around the hero is; builds with motion, settles slowly. */
   waterStir: 0,
