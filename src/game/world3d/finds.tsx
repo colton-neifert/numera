@@ -1,3 +1,4 @@
+import { outsideMayGrant } from "../relics";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { heightAt, WELL_AT } from "./field";
@@ -79,13 +80,15 @@ function openTree(t: Tree) {
   sfx.secret();
   const g = useGame.getState();
   if (t.kind === "sling") {
-    if (!g.hasSling) {
+    // The sling is Sun Hollow's chest prize: before that temple this hollow pays coins instead.
+    const gave = !g.hasSling && outsideMayGrant("sling", g.worldsCleared);
+    if (gave) {
       g.grantSling();
       revealItem("sling", true);
     } else g.addCoins(20);
     if (!q("root-key")) {
       mark("root-key");
-      live.listen = "The roots kept a sling, and a key that is not a key for this room.";
+      live.listen = gave ? "The roots kept a sling, and a key that is not a key for this room." : "The roots kept twenty coins, and a key that is not a key for this room.";
     } else live.listen = "The hollow is already empty.";
   } else if (t.kind === "coins") {
     g.addCoins(9);

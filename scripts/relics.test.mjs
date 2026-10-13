@@ -35,3 +35,11 @@ test("breath drains only underwater without the suit and refills", () => {
   assert.ok(r.stepBreath(0, 0.1, true, false).air === 0);
   assert.ok(r.stepBreath(0, 1, false, false).air > 0);
 });
+
+test("a temple's chest item is never granted outside before that temple is cleared", () => {
+  assert.equal(r.outsideMayGrant("sling", []), false);
+  assert.equal(r.outsideMayGrant("sling", ["meadow", "keep"]), false);
+  assert.equal(r.outsideMayGrant("sling", ["cavern"]), true);
+  assert.equal(r.outsideMayGrant("bow", []), true);
+  assert.equal(r.outsideMayGrant("sling", undefined), false);
+});

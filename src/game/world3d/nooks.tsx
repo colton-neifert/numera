@@ -1,3 +1,4 @@
+import { outsideMayGrant } from "../relics";
 import { useRef, useState } from "react";
 import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
@@ -163,6 +164,14 @@ function pay(n: Nook) {
       sfx.chest();
     }
   } else if (n.pay === "sling") {
+    if (!g.hasSling && !outsideMayGrant("sling", g.worldsCleared)) {
+      // The sling is Sun Hollow's chest prize: never hand it out before that temple.
+      g.addCoins(40);
+      revealItem("coin");
+      sfx.chest();
+      live.listen = "Rupees, and a sling-shaped hollow in the dust. Whoever had it went to Sun Hollow.";
+      return;
+    }
     if (!g.hasSling) {
       g.grantSling();
       revealItem("sling", true);

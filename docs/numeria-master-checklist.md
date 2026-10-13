@@ -378,3 +378,9 @@ Legend: covered / gap / unverified. Order = brief priority.
   - The duplicate text labels (Key ×, V · Sword, R · Shield, Arrows/Seeds/Bombs n/m, O · Flute) are removed.
   - Display only, not tappable (iPad actions stay on the TouchPad).
   - `_r20cluster.mjs` ALL PASS at 1180x820 desktop, iPad landscape, iPad portrait 820x1180 and phone 844x390: on screen, overlaps no button, B/A/3 C, bow shows 17, carrots 3/6 while riding, keys ×2 in cavern. Shots `screenshots/hud/r20-cluster-{desk,ipad,ipadp,phone,ride,dungeon}.png`.
+- [x] Progression order (code read):
+  - Jewels and temple relics (Water Suit/Heat Suit/Lantern) are granted only in `onGate`, at the temple's end, and gems only there or in `clearWorld`.
+  - Temple chest items: only Sun Hollow (cavern) has one, the sling (`csling`), plus a compass and hearts. Two overworld secrets also handed out the sling with no order check: the root hollow in finds.tsx and the sling nook in nooks.tsx. That meant Sun Hollow's prize could arrive before Sun Hollow.
+  - Now `outsideMayGrant` (relics.ts, `TEMPLE_ITEM = { sling: "cavern" }`) lets those secrets give the sling only once Sun Hollow is cleared. That's a safety net if its chest was missed. Before that they pay their coins (20 / 40) with a line pointing at Sun Hollow.
+  - Unit test added to scripts/relics.test.mjs (4/4).
+  - The compass in the unreachable `LAND_CHESTS` (lands.ts, outside the ring) can't be reached, so it can't leak.

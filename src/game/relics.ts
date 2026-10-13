@@ -36,6 +36,17 @@ export function migrateRelics(p: Record<string, unknown> | null | undefined): Re
   return out;
 }
 
+/**
+ * Items that are a temple's own chest prize. An overworld secret may only hand one out once that temple is
+ * cleared (a safety net if its chest was missed); before that it pays coins, so no temple's prize arrives early.
+ */
+export const TEMPLE_ITEM: Record<string, string> = { sling: "cavern" };
+
+export function outsideMayGrant(item: string, cleared: readonly string[] | null | undefined) {
+  const w = TEMPLE_ITEM[item];
+  return !w || (cleared ?? []).includes(w);
+}
+
 /** Breath (seconds of air) for deep swimming. Gentle: refills fast, empty only costs a little health. */
 export const BREATH = { max: 20, refill: 4, hurtEvery: 2.5, hurt: 1 };
 
