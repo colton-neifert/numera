@@ -384,3 +384,8 @@ Legend: covered / gap / unverified. Order = brief priority.
   - Now `outsideMayGrant` (relics.ts, `TEMPLE_ITEM = { sling: "cavern" }`) lets those secrets give the sling only once Sun Hollow is cleared. That's a safety net if its chest was missed. Before that they pay their coins (20 / 40) with a line pointing at Sun Hollow.
   - Unit test added to scripts/relics.test.mjs (4/4).
   - The compass in the unreachable `LAND_CHESTS` (lands.ts, outside the ring) can't be reached, so it can't leak.
+- [x] Temple exits after completion (`_r20exits.mjs`, all 13 temples marked cleared: cavern, marsh, grove, crater, lake, grave, waste, echo, ridge, spire, fen, hollow, vault). For each: F at the gate goes to the meadow, the hero can walk away there, and no "Leave" prompt is left behind. ALL PASS (the first 11 ran in one go, then marsh/fen/hollow/vault in a second run).
+  - Bug fixed: `live.nearDungeonExit` was only ever written inside temples, so after walking out it stayed true in the meadow. The "Leave · F" prompt stayed on screen and the next F anywhere warped you back to the temple mouth. It's now cleared outside temples.
+  - Most temples (all but marsh, crater, grove and ridge) come out at Sun Hollow's mouth (22.6, 13), by design.
+  - The finishing-gate path (`onGate` -> `clearWorld`) goes to the hub screen; "Open the vale" then puts you at the default spawn (resumeAt is cleared). It works, but it isn't a walk-out. Not changed.
+  - Shots `screenshots/dungeons/r20-exit-*.png`.

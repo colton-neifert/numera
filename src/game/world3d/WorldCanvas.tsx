@@ -3449,6 +3449,9 @@ function Player({
       group.current.scale.set(wide, sq, wide);
     }
 
+    // Run 20: the flag was only ever written inside temples, so walking out left it true in the meadow: the
+    // "Leave · F" prompt stayed up and the next F anywhere warped you back to the temple mouth.
+    if (!isDungeon(worldId)) live.nearDungeonExit = false;
     if (worldId === "meadow") {
       const actors = fieldActors(worldId);
       if (Math.hypot(live.x - actors.gate.x, live.z - actors.gate.z) < 1.6 && g.worldsCleared.includes("meadow")) {
