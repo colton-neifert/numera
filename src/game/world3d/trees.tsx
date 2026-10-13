@@ -1,4 +1,5 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { registerTree } from "./ambientLife";
 import * as THREE from "three";
 import { fieldHeight } from "./field";
 import { sampleH } from "./lush/grid";
@@ -50,6 +51,8 @@ export function VolTree({
   const twist = r() * Math.PI * 2;
   const lean = (r() - 0.5) * 0.08;
   const k = kind === "pine" ? s * 1.3 : s * 1.15;
+  // Leafy trees shed the odd leaf (ambientLife); pines don't.
+  useEffect(() => (kind === "pine" ? undefined : registerTree(x, gy, z, k)), [x, gy, z, k, kind]);
   return (
     <LushTree
       kind={kind === "pine" ? "pine" : "oak"}

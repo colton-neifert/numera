@@ -235,6 +235,10 @@ export const live = {
   /** QA: hero skirt and hair secondary-motion magnitudes (rad-ish). */
   hemLag: 0,
   hairLag: 0,
+  /** QA: live ambient particles by kind. */
+  ambLeaves: 0,
+  ambMotes: 0,
+  ambMist: 0,
   waterPlantN: 0,
   /** 0..1 how churned the water around the hero is; builds with motion, settles slowly. */
   waterStir: 0,

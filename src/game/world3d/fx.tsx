@@ -8,6 +8,7 @@ import { sfx } from "../audio";
 import { LushWaterClock } from "./lush/water";
 import { atmo } from "./lush/atmo";
 import { WaterFxPools, HeroWaterFx } from "./waterFx";
+import { AmbientLife } from "./ambientLife";
 
 export function WorldPolish({ worldId: _worldId }: { worldId: string }) {
   const hi = live.quality === "high";
@@ -19,6 +20,7 @@ export function WorldPolish({ worldId: _worldId }: { worldId: string }) {
       <WaterRipples />
       <WaterFxPools />
       <HeroWaterFx />
+      <AmbientLife />
       <HitSparks />
     </group>
   );

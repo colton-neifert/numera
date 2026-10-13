@@ -347,3 +347,11 @@ Legend: covered / gap / unverified. Order = brief priority.
   - Off while swimming, riding or climbing. Helpers are hoisted, so nothing is allocated per frame.
   - `_secprobe.mjs` ALL PASS (stop 0.10, turn 0.24, land 0.06, all settle to 0). Shots `screenshots/npcs/r19-sec-{rest,stop,turn,land}.png`.
   - Note: the stop peak varies 0.04–0.10 between runs because of slow-renderer sampling.
+- [x] Ambient life (`ambientLife.tsx`): one 96-slot instanced quad pool with fixed arrays and swap-remove.
+  - Leaves: `LushForest`/`VolTree` register their leafy trees; a leaf leaves a canopy within 26 m every ~0.7 s (max 22 alive). It flutters and tumbles down, lies 2.5 s, then fades.
+  - Dust motes: up to 26 warm specks around the hero in daylight, twinkling; they go out at dusk.
+  - Dawn mist: 5:00–8:30, soft low puffs drift over water within 24 m (max 18).
+  - Everything clears indoors and in dungeons.
+  - `_ambientprobe.mjs` ALL PASS (motes 26 by day / 0 at night, leaves 13 in the creek woods, dawn mist 4–8, none at midday).
+  - Shots: `screenshots/grass/r19-ambient-{day,leaves}.png`, `screenshots/water/r19-dawn-mist.png`.
+  - UNVERIFIED VISUALLY: in the shots, the leaves (~0.15 m) are too small at chase distance and the mist (alpha 0.3) doesn't read; counts are confirmed only by the probe. The Oakstead square has no leafy tree within 26 m, so no leaves fall there.

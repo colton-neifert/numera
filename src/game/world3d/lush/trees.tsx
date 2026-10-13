@@ -5,6 +5,7 @@ import { fieldHeight } from "../field";
 import { live } from "../live";
 import { atmo } from "./atmo";
 import { seeded } from "./grid";
+import { registerTree } from "../ambientLife";
 
 /**
  * Key-art trees: chunky faceted canopies with sun-struck tops and deep blue-green undersides,
@@ -450,6 +451,16 @@ const CELL = 320;
 /** A whole forest in a handful of draw calls: instanced per variant, bucketed so far cells cull. */
 export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; castShadow?: boolean }) {
   const group = useRef<THREE.Group>(null);
+  // Leafy trees shed the odd leaf near the hero (ambientLife); pines and bushes don't.
+  useEffect(() => {
+    const offs: (() => void)[] = [];
+    for (const t of spots) {
+      if (t.kind === "pine" || t.kind === "bush") continue;
+      const off = registerTree(t.x, t.y ?? Number.NaN, t.z, t.s);
+      if (off) offs.push(off);
+    }
+    return () => offs.forEach((f) => f());
+  }, [spots]);
   const meshes = useMemo(() => {
     const buckets = new Map<string, { kind: TreeSpec["kind"]; variant: number; items: TreeSpec[]; cx: number; cz: number }>();
     spots.forEach((t, i) => {
