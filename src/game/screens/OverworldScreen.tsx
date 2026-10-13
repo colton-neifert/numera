@@ -228,6 +228,9 @@ export function OverworldScreen() {
   const [talkVol, setTalkVol] = useState(getTalkMix);
   const [saved, setSaved] = useState(false);
   const [whisper, setWhisper] = useState("");
+  const hintSeen = useRef(new Map<string, number>());
+  const hintBusy = useRef(0);
+  const hintT = useRef(0);
   const [listenCue, setListenCue] = useState(false);
   const [keys, setKeys] = useState(0);
   const [near, setNear] = useState<string | null>(null);
@@ -380,6 +383,7 @@ export function OverworldScreen() {
       const { currentWorld: worldId, combat } = useGame.getState();
       if (live.heartSay) {
         setWhisper(live.heartSay);
+        hintBusy.current = performance.now() + 7000;
         live.heartSay = "";
         window.setTimeout(() => setWhisper(""), 7000);
       }
@@ -390,9 +394,26 @@ export function OverworldScreen() {
         setListenCue(false);
         setWhisper(msg);
         window.setTimeout(() => setWhisper(""), 3600);
+        hintBusy.current = performance.now() + 3600;
       } else {
         const worth = Boolean(live.listen) && live.stillT > 0.9 && !live.talking;
         setListenCue(worth);
+      }
+      // Run 20: live.hint (hundreds of tutorial/feedback lines) was cleared here every tick and never drawn.
+      // Show it in the whisper slot: one at a time, the same line at most once per 30 s, never over a
+      // heart/listen whisper still on screen, and not while a dialogue box is open.
+      if (live.hint && !live.talking) {
+        const now = performance.now();
+        const text = live.hint;
+        const last = hintSeen.current.get(text) ?? -1e9;
+        if (now >= hintBusy.current && now - last > 30000) {
+          hintSeen.current.set(text, now);
+          const ms = Math.min(6000, 2600 + text.length * 35);
+          hintBusy.current = now + Math.min(ms, 2200);
+          setWhisper(text);
+          window.clearTimeout(hintT.current);
+          hintT.current = window.setTimeout(() => setWhisper((w) => (w === text ? "" : w)), ms);
+        }
       }
       live.hint = "";
       setKeys(live.keys);
