@@ -340,3 +340,10 @@ Legend: covered / gap / unverified. Order = brief priority.
   - Expressions: surprise ("o", raised brows) on a swim entry or the odd big running splash; a grin on a coin gain or pickup. The face is calm while swimming and the mouth opens on the breath.
   - `_faceprobe.mjs` ALL PASS (2 runs; one earlier run had a flaky fail). Close-ups `screenshots/npcs/r19-face-{glance,surprise,smile,neutral}.png` and sheet `r19-face-sheet2.png`, rendered from a throwaway camera via the dev `__gl`/`__scene` hooks.
   - Note: actor animation steps on raw frame dt (actors.tsx useFrame) while playT is clamped to 0.05 s, so in swiftshader blinks look ~6× too frequent in game-seconds. Real-time spacing is as coded; not timed on a device.
+- [x] Secondary motion (hero):
+  - The tunic is split at the belt into a bodice and a swinging skirt (lathe, hem band, folds, vent), overlapping under the belt so no seam shows.
+  - The hair hangs on a pivot at the head centre, so lag slides it over the skull instead of through it.
+  - Under-damped springs: a speed change kicks the skirt and hair the opposite way (a stop throws them forward), the skirt trails with speed, swings out and twists on turns (speed × yaw rate), and flares and bounces on landings after more than 0.15 s of air. Everything settles in about 1 s.
+  - Off while swimming, riding or climbing. Helpers are hoisted, so nothing is allocated per frame.
+  - `_secprobe.mjs` ALL PASS (stop 0.10, turn 0.24, land 0.06, all settle to 0). Shots `screenshots/npcs/r19-sec-{rest,stop,turn,land}.png`.
+  - Note: the stop peak varies 0.04–0.10 between runs because of slow-renderer sampling.

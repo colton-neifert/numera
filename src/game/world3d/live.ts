@@ -232,6 +232,9 @@ export const live = {
   /** QA: what the hero's eyes are on (id or "") and the eye offset (-1..1, + = hero's right). */
   gazeAt: "",
   gazeX: 0,
+  /** QA: hero skirt and hair secondary-motion magnitudes (rad-ish). */
+  hemLag: 0,
+  hairLag: 0,
   waterPlantN: 0,
   /** 0..1 how churned the water around the hero is; builds with motion, settles slowly. */
   waterStir: 0,

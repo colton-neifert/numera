@@ -433,6 +433,37 @@ const TUNIC_GEO = lathe([
   [0.292, -0.196],
   [0.262, -0.16],
 ]);
+/** The hero tunic in two parts so the skirt can swing on its own (secondary motion): bodice down to the belt,
+ *  skirt from just above the belt (the overlap hides under it) to the hem. Same profile as TUNIC_GEO. */
+const TUNIC_TOP_GEO = lathe([
+  [0.001, 0.575],
+  [0.09, 0.57],
+  [0.165, 0.535],
+  [0.212, 0.47],
+  [0.236, 0.37],
+  [0.236, 0.24],
+  [0.226, 0.1],
+  [0.229, 0.04],
+  [0.2, 0.0],
+]);
+const TUNIC_SKIRT_GEO = lathe([
+  [0.2, 0.11],
+  [0.226, 0.1],
+  [0.232, 0.03],
+  [0.258, -0.07],
+  [0.288, -0.14],
+  [0.306, -0.19],
+  [0.292, -0.196],
+  [0.262, -0.16],
+]);
+/** Waist pivot (chest space) the skirt swings about: the belt line. */
+const SKIRT_PIVOT_Y = 0.05;
+/** Head centre (head space) the hair rotates about, so the locks slide over the skull instead of through it. */
+const HAIR_PIVOT: [number, number, number] = [0, 0.8, 0.02];
+const secClamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+/** Damped spring velocity step (semi-implicit Euler). */
+const secSpring = (p: number, v: number, t: number, k: number, d: number, dt: number) => v + ((t - p) * k - v * d) * dt;
+
 /** Lighter band sewn round the hem. */
 const HEM_GEO = lathe([
   [0.291, -0.145],
@@ -604,6 +635,10 @@ export function Humanoid({
   const hopY = useRef(0);
   const armLerp = useRef(0);
   const blink = useRef(2.4);
+  const skirt = useRef<THREE.Group>(null);
+  const hairSwing = useRef<THREE.Group>(null);
+  // Secondary motion springs: skirt pitch/roll/twist/flare and hair pitch/roll (position, velocity pairs).
+  const sec = useRef({ sx: 0, vsx: 0, sz: 0, vsz: 0, sy: 0, vsy: 0, fl: 0, vfl: 0, hx: 0, vhx: 0, hz: 0, vhz: 0, sp: 0, land: 0, air: 0, wasG: true });
 
   const hatOn = Boolean(look.cap && look.cap !== "none");
   void hatOn;
@@ -1747,6 +1782,46 @@ export function Humanoid({
     poseFrame(dt);
     if (hero && root.current) blendPose(dt);
   });
+  // Secondary motion (hero): the skirt and hair lag behind accelerations, swing out on turns and bounce on
+  // landings, then settle on under-damped springs. Pure numbers on refs; no allocation.
+  useFrame((_, dtRaw) => {
+    if (!hero) return;
+    const dt = Math.min(dtRaw, 0.05);
+    if (dt <= 0) return;
+    const q = sec.current;
+    const sp = live.mounted ? 0 : live.speed;
+    // Momentum: a change of speed kicks the cloth and hair the other way (a stop throws them forward).
+    const dv = Math.max(-18, Math.min(18, sp - q.sp));
+    q.sp = sp;
+    const turn = Math.max(-6, Math.min(6, live.yawRate || 0));
+    const swim = live.swim || live.mounted || live.climbing;
+    // Landing: on the grounded edge after real air time, flare the skirt and bounce the hair.
+    if (!live.grounded) q.air += dt;
+    if (live.grounded && !q.wasG && q.air > 0.15 && !swim) { const k = Math.min(1, q.air / 0.6); q.vfl += 1.1 + 1.2 * k; q.vsx += 0.6 * k; q.vhx -= 0.9 + 0.8 * k; }
+    if (live.grounded) q.air = 0;
+    q.wasG = live.grounded;
+    if (!swim) { q.vsx -= 0.1 * dv; q.vhx += 0.045 * dv; }
+    // Targets: trail back with speed, swing forward on a stop (acc < 0), out on a turn (v x yaw rate).
+    const tsx = swim ? 0 : secClamp(-0.006 * sp, 0.26);
+    const tsz = swim ? 0 : secClamp(0.012 * turn * Math.abs(sp), 0.24);
+    const tsy = swim ? 0 : secClamp(-0.05 * turn, 0.18);
+    const thx = secClamp(-0.002 * sp, 0.09);
+    const thz = secClamp(-0.005 * turn * Math.abs(sp), 0.08);
+    q.vsx = secSpring(q.sx, q.vsx, tsx, 85, 8, dt); q.sx += q.vsx * dt;
+    q.vsz = secSpring(q.sz, q.vsz, tsz, 85, 8, dt); q.sz += q.vsz * dt;
+    q.vsy = secSpring(q.sy, q.vsy, tsy, 70, 8, dt); q.sy += q.vsy * dt;
+    q.vfl = secSpring(q.fl, q.vfl, 0, 110, 7, dt); q.fl += q.vfl * dt;
+    q.vhx = secSpring(q.hx, q.vhx, thx, 60, 6, dt); q.hx += q.vhx * dt;
+    q.vhz = secSpring(q.hz, q.vhz, thz, 60, 6, dt); q.hz += q.vhz * dt;
+    if (skirt.current) {
+      skirt.current.rotation.set(q.sx, q.sy, q.sz);
+      const f = 1 + Math.max(-0.05, Math.min(0.14, q.fl));
+      skirt.current.scale.set(f, 1 - (f - 1) * 0.35, f);
+    }
+    if (hairSwing.current) hairSwing.current.rotation.set(secClamp(q.hx, 0.12), 0, secClamp(q.hz, 0.1));
+    live.hemLag = Math.hypot(q.sx, q.sz, q.sy) + Math.abs(q.fl);
+    live.hairLag = Math.hypot(q.hx, q.hz);
+  });
 
   // Motion polish: the pose code above snaps joints straight to their targets. Ease every joint toward
   // its target so stance changes blend, then layer a little life on the head (idle glances, and staying
@@ -1863,7 +1938,7 @@ export function Humanoid({
               {lamb(pantsCol, { kind: "cloth" })}
             </mesh>
           ) : null}
-          <mesh geometry={dress ? DRESS_GEO : hero ? TUNIC_GEO : SHIRT_GEO} position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]} castShadow receiveShadow>
+          <mesh geometry={dress ? DRESS_GEO : hero ? TUNIC_TOP_GEO : SHIRT_GEO} position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]} castShadow receiveShadow>
             {lamb(dress ? look.tunic : bodyCloth, { kind: "cloth" })}
           </mesh>
           {dress ? (
@@ -1873,9 +1948,36 @@ export function Humanoid({
           ) : null}
           {hero && !dress ? (
             <>
-              <mesh geometry={HEM_GEO} position={[0, 0, 0.02]} scale={[0.965, 1, 0.745]}>
-                {lamb(tintHex(bodyCloth, 0.22), { kind: "cloth" })}
-              </mesh>
+              {/* Skirt: swings about the belt line on a spring (stops, turns, landings); see the secondary-motion frame. */}
+              <group position={[0, SKIRT_PIVOT_Y, 0]}>
+                <group ref={skirt}>
+                  <group position={[0, -SKIRT_PIVOT_Y, 0]}>
+                    <mesh geometry={TUNIC_SKIRT_GEO} position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]} castShadow receiveShadow>
+                      {lamb(bodyCloth, { kind: "cloth" })}
+                    </mesh>
+                    <mesh geometry={HEM_GEO} position={[0, 0, 0.02]} scale={[0.965, 1, 0.745]}>
+                      {lamb(tintHex(bodyCloth, 0.22), { kind: "cloth" })}
+                    </mesh>
+                      {/* Skirt folds: shallow ridges that run down the flare and catch light (low-poly creases). */}
+                      {[0.5, 1.25, 2.0, 2.75, 3.55, 4.3, 5.05, 5.8].map((a) => (
+                        <mesh
+                          key={`fold${a}`}
+                          position={[Math.sin(a) * 0.262 * 0.96, -0.11, -Math.cos(a) * 0.262 * 0.74 + 0.02]}
+                          rotation={[-Math.cos(a) * 0.42, a, Math.sin(a) * 0.42]}
+                          castShadow
+                        >
+                          <boxGeometry args={[0.022, 0.15, 0.022]} />
+                          {lamb(tintHex(bodyCloth, -0.1), { kind: "cloth" })}
+                        </mesh>
+                      ))}
+                      {/* Front vent: the skirt is split up from the hem so it reads as a cut garment. */}
+                      <mesh position={[0, -0.155, -0.214]} rotation={[0.5, 0, 0]}>
+                        <boxGeometry args={[0.014, 0.075, 0.01]} />
+                        {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
+                      </mesh>
+                  </group>
+                </group>
+              </group>
               {/* laced V-neck over the cream undershirt */}
               <mesh position={[0, 0.455, -0.158]} rotation={[-0.2, 0, Math.PI]} scale={[1, 1, 0.3]}>
                 <coneGeometry args={[0.06, 0.16, 3]} />
@@ -1894,23 +1996,6 @@ export function Humanoid({
                   {lamb(tintHex(bodyCloth, -0.12), { kind: "cloth" })}
                 </mesh>
               ))}
-              {/* Skirt folds: shallow ridges that run down the flare and catch light (low-poly creases). */}
-              {[0.5, 1.25, 2.0, 2.75, 3.55, 4.3, 5.05, 5.8].map((a) => (
-                <mesh
-                  key={`fold${a}`}
-                  position={[Math.sin(a) * 0.262 * 0.96, -0.11, -Math.cos(a) * 0.262 * 0.74 + 0.02]}
-                  rotation={[-Math.cos(a) * 0.42, a, Math.sin(a) * 0.42]}
-                  castShadow
-                >
-                  <boxGeometry args={[0.022, 0.15, 0.022]} />
-                  {lamb(tintHex(bodyCloth, -0.1), { kind: "cloth" })}
-                </mesh>
-              ))}
-              {/* Front vent: the skirt is split up from the hem so it reads as a cut garment. */}
-              <mesh position={[0, -0.155, -0.214]} rotation={[0.5, 0, 0]}>
-                <boxGeometry args={[0.014, 0.075, 0.01]} />
-                {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
-              </mesh>
               {/* baldric for the shield */}
               <mesh position={[0, 0.27, 0.02]} rotation={[Math.PI / 2, 0.6, 0]} scale={[1, 0.735, 1]}>
                 <torusGeometry args={[0.238, 0.016, 6, 28]} />
@@ -1965,7 +2050,13 @@ export function Humanoid({
           {hero ? (
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
-              <StoryHair hero color={look.hair} style={look.hairStyle || (girl ? "braid" : "wavy")} />
+              <group position={HAIR_PIVOT}>
+                <group ref={hairSwing}>
+                  <group position={[-HAIR_PIVOT[0], -HAIR_PIVOT[1], -HAIR_PIVOT[2]]}>
+                    <StoryHair hero color={look.hair} style={look.hairStyle || (girl ? "braid" : "wavy")} />
+                  </group>
+                </group>
+              </group>
             </>
           ) : (
             <>
