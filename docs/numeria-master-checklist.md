@@ -369,3 +369,12 @@ Legend: covered / gap / unverified. Order = brief priority.
   - `isSprintHeld` was unused (now read for wading).
   - Biggest half-built system: the hint channel. 474 `live.hint = ...` writes (tutorial lines like "Hit the dummies. V slashes. Hold V to spin.", the boss guard hint, horse, zip line, quests) were cleared by OverworldScreen every tick and drawn nowhere since the first commit.
 - [x] Hints reach the screen (OverworldScreen): `live.hint` now goes to the existing whisper slot (bottom-right on desktop, top-centre on iPad, padHint wording). One at a time, the same line at most once per 30 s (per-frame writers like the zip line show once), never over a heart/listen whisper or while a dialogue box is open, 2.6-6 s by length. `_r20hint.mjs` ALL PASS at 1180x820 (shown inside the viewport, clears, not repeated, per-frame spam shows once). No shot: in swiftshader the screenshot lands after the whisper has gone (the DOM box is checked instead). Not every one of the 474 lines has been read for tone or relevance; some old lines may now surface for the first time.
+- [x] HUD item-button cluster (new `components/ItemCluster.tsx`, mounted under the hearts panel in OverworldScreen). Gaps before: equipment, the selected item and its count, and keys were loose text labels (desktop only, and only with the HUD expanded); there were no coloured buttons. Now there's an OoT-style row:
+  - green B: the blade (sword/axe);
+  - blue A: the action, a horse while riding, and a heart with hp/max when health is at or below 25%;
+  - three yellow C buttons: the selected item with its count, shield, flute (dimmed when you don't have them).
+  - A 🥕 n/6 chip joins while riding (the six-carrot meter stays too), and a 🗝️ ×n badge is always shown in a temple, elsewhere only when you hold a key.
+  - Hearts stay in the panel directly above. Desktop key letters (V/R/O) only.
+  - The duplicate text labels (Key ×, V · Sword, R · Shield, Arrows/Seeds/Bombs n/m, O · Flute) are removed.
+  - Display only, not tappable (iPad actions stay on the TouchPad).
+  - `_r20cluster.mjs` ALL PASS at 1180x820 desktop, iPad landscape, iPad portrait 820x1180 and phone 844x390: on screen, overlaps no button, B/A/3 C, bow shows 17, carrots 3/6 while riding, keys ×2 in cavern. Shots `screenshots/hud/r20-cluster-{desk,ipad,ipadp,phone,ride,dungeon}.png`.

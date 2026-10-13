@@ -30,6 +30,7 @@ import { KING_FALL, KING_INTRO, ECHO_END, ECHO_OPEN, FALSE_DAWN, GROVE_OPEN, CRA
 import { roomZ } from "../world3d/dungeonLayout";
 import { VILLAGE_NAME } from "../world3d/village";
 import { isDungeon } from "../world3d/field";
+import { ItemCluster } from "../components/ItemCluster";
 import { WorldCanvas, type WorldHooks } from "../world3d/WorldCanvas";
 import { FightOverlay } from "./FightOverlay";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
@@ -1300,16 +1301,9 @@ export function OverworldScreen() {
               <Rupees n={coins} max={coinsMax ?? 100} />
               {clock ? <span className="text-xs tabular text-[#e8d48a]">{clock}</span> : null}
               {hasCompass ? <CompassRose /> : null}
-              {keys > 0 ? <span className="text-xs text-[#e8d48a]">Key ×{keys}</span> : null}
-              {hasSword && !padUi ? <span className="text-xs text-[#e8d48a]">V · Sword · 1</span> : null}
               {hasBombs && !padUi ? <span className="text-xs text-[#e8d48a]">B · Bomb</span> : null}
-              {hasShield && !padUi ? <span className="text-xs text-[#e8d48a]">R · Shield · 2</span> : null}
-              {holding === "bow" ? <span className="text-xs text-[#e8d48a]">Arrows {arrows ?? 0}/{arrowsMax ?? 20}</span> : null}
-              {holding === "sling" ? <span className="text-xs text-[#e8d48a]">Seeds {seeds ?? 0}/{seedsMax ?? 20}</span> : null}
-              {holding === "bomb" ? <span className="text-xs text-[#e8d48a]">Bombs {bombs ?? 0}/{bombsMax ?? 20}</span> : null}
               {holding === "boom" && !padUi ? <span className="text-xs text-[#e8d48a]">B · Boomerang</span> : null}
               {carry && !padUi ? <span className="text-xs text-[#e8d48a]">{live.heldWood ? "Z · Wood" : "Z · Rock"}</span> : null}
-              {hasOcarina && !padUi ? <span className="text-xs text-[#e8d48a]">O · Flute</span> : null}
               {buddy ? <span className="text-xs text-[#c8e8a0]">Ash is with you</span> : null}
               {aim && !padUi ? <span className="text-xs text-[#e8d48a]">L · Target</span> : null}
             </div>
@@ -1322,6 +1316,21 @@ export function OverworldScreen() {
               </div>
             )}
           </div>
+          <ItemCluster
+            holding={holding ?? "none"}
+            hasSword={Boolean(hasSword)}
+            hasShield={Boolean(hasShield)}
+            hasOcarina={Boolean(hasOcarina)}
+            count={holding === "bow" ? { n: arrows ?? 0, max: arrowsMax ?? 20 } : holding === "sling" ? { n: seeds ?? 0, max: seedsMax ?? 20 } : holding === "bomb" ? { n: bombs ?? 0, max: bombsMax ?? 20 } : null}
+            keys={keys}
+            inDungeon={Boolean(worldId && isDungeon(worldId))}
+            riding={riding}
+            carrots={Math.round(horseStam * 6)}
+            tired={horseTired}
+            hp={hp}
+            maxHp={maxHp}
+            pad={padUi}
+          />
           <Button
             variant="outline"
             size="sm"
