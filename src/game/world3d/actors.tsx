@@ -629,6 +629,7 @@ export function Humanoid({
   const rockG = useRef<THREE.Mesh>(null);
   const whites = useRef<THREE.Group>(null);
   const lids = useRef<THREE.Group>(null);
+  const blinkShown = useRef(false);
   const notes = useRef<THREE.Group>(null);
   const blob = useRef<THREE.Group>(null);
   const phase = useRef(0);
@@ -698,6 +699,28 @@ export function Humanoid({
   };
   const poseFrame = (dt: number) => {
     if (!root.current) return;
+    // Blinks run before any pose branch: swimming, climbing, talking, sitting, aiming and the rest all return
+    // early, and the eyes used to stay open (blink counter frozen) the whole time.
+    blink.current -= dt;
+    if (lids.current && whites.current) {
+      let closed = false;
+      if (blink.current <= 0) {
+        // At low frame rates one frame can step right over the 0.11 s closed window, so the lids never showed
+        // (the counter ticked, the eyes stayed open). Always show them for at least one frame.
+        closed = blink.current > -0.11 || !blinkShown.current;
+        if (closed) blinkShown.current = true;
+        else {
+          blinkShown.current = false;
+          // Varied rhythm: mostly 1.5–6 s apart (skewed short), one in five a quick double blink, and a startle
+          // (surprise face) blinks straight away.
+          const r = Math.random();
+          blink.current = r < 0.2 ? 0.16 : 1.5 + Math.random() * Math.random() * 4.5;
+          if (hero) live.blinkN = (live.blinkN ?? 0) + 1;
+        }
+      }
+      lids.current.visible = closed;
+      whites.current.visible = !closed;
+    }
     const riding = Boolean(hero && (live.mounted || live.zipping));
     const view = Boolean(hero && live.charView);
     const viewA = view ? live.viewerAnim : "";
@@ -1557,22 +1580,6 @@ export function Humanoid({
     }
     if (notes.current) notes.current.visible = false;
 
-    blink.current -= dt;
-    if (lids.current && whites.current) {
-      let closed = false;
-      if (blink.current <= 0) {
-        closed = blink.current > -0.11;
-        if (blink.current <= -0.11) {
-          // Varied rhythm: mostly 1.5–6 s apart (skewed short), one in five a quick double blink, and a startle
-          // (surprise face) blinks straight away.
-          const r = Math.random();
-          blink.current = r < 0.2 ? 0.16 : 1.5 + Math.random() * Math.random() * 4.5;
-          if (hero) live.blinkN = (live.blinkN ?? 0) + 1;
-        }
-      }
-      lids.current.visible = closed;
-      whites.current.visible = !closed;
-    }
 
     if (lFore.current) lFore.current.rotation.set(-0.18, 0, 0);
     if (rFore.current) rFore.current.rotation.set(-0.18, 0, 0);
