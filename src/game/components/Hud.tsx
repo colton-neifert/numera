@@ -444,16 +444,17 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
     road({ x: PELL.x, z: PELL.z }, { x: LOFT.x, z: LOFT.z }),
     road({ x: VX, z: VZ }, { x: MILL.x, z: MILL.z }),
     road({ x: MILL.x, z: MILL.z }, { x: PELL.x, z: PELL.z }),
-    road({ x: VX, z: VZ }, { x: WILD_POND.x, z: WILD_POND.z }),
+    // The wild pond and Echo Glade lie outside the Heartland ring (collideRidge); only chart them once visited.
+    ...((quests?.map_wild ?? 0) >= 1 ? [road({ x: VX, z: VZ }, { x: WILD_POND.x, z: WILD_POND.z })] : []),
   ];
   const blobs: { x: number; z: number; r: number; color: string }[] = [
     { x: VX, z: VZ, r: 42, color: "rgba(90,130,56,0.42)" },
     { x: 0, z: KEEP_Z, r: 22, color: "rgba(90,86,78,0.5)" },
     { x: POND.x, z: POND.z, r: 14, color: "rgba(48,110,140,0.48)" },
-    { x: WILD_POND.x, z: WILD_POND.z, r: 16, color: "rgba(48,110,140,0.38)" },
     { x: LOFT.x, z: LOFT.z, r: 10, color: "rgba(140,90,50,0.35)" },
-    { x: ECHO_GLADE.x, z: ECHO_GLADE.z, r: 18, color: "rgba(80,140,90,0.32)" },
   ];
+  if ((quests?.map_wild ?? 0) >= 1) blobs.push({ x: WILD_POND.x, z: WILD_POND.z, r: 16, color: "rgba(48,110,140,0.38)" });
+  if ((quests?.map_echo ?? 0) >= 1) blobs.push({ x: ECHO_GLADE.x, z: ECHO_GLADE.z, r: 18, color: "rgba(80,140,90,0.32)" });
   for (const g of found) blobs.push({ x: g.x, z: g.z, r: 16, color: `${g.color}55` });
   if (stain && HUSH.x >= x0 && HUSH.x <= x1 && HUSH.z >= z0 && HUSH.z <= z1) {
     blobs.push({ x: HUSH.x, z: HUSH.z, r: 20, color: "rgba(78,96,58,0.18)" });

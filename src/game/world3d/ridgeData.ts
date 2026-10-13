@@ -102,6 +102,7 @@ export function collideRidge(nx: number, nz: number): { x: number; z: number } |
   const outer = rad0 + RIDGE_THICK;
   if (dist > outer + 0.2) {
     const gate = OPENINGS.find((o) => o.kind !== "climb" && Math.abs(angDiff(a, o.a)) < o.half * 0.9);
+    // Through an opening the pocket ends at the rockfall drawn by ridges.tsx (Rockfall, POCKET = 20 m).
     const limit = gate ? outer + 20 : outer + 0.45;
     if (!gate || dist > limit) {
       const s = (limit - 0.3) / dist;

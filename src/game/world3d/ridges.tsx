@@ -259,6 +259,46 @@ function Beyond({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: 
   );
 }
 
+/**
+ * A walk through an opening ends in a short pocket (collideRidge stops you 20 m past the wall). That stop was an
+ * invisible line on open grass; now a rockfall closes the pocket, so the edge of the Heartland reads as rock.
+ */
+export const POCKET = 20;
+function Rockfall({ o }: { o: Opening }) {
+  const rocks = useMemo(() => {
+    if (o.kind === "climb") return [];
+    const out: { x: number; y: number; z: number; s: number; ry: number; c: string }[] = [];
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1) - 0.5;
+      const a = o.a + u * 2 * o.half * 1.05;
+      const r0 = ellipseR(a, RIDGE_RX, RIDGE_RZ) + RIDGE_THICK + POCKET + 1.2 + hash2(i, 7) * 1.4;
+      const x = RIDGE_C.x + Math.cos(a) * r0;
+      const z = RIDGE_C.z + Math.sin(a) * r0;
+      const edge = Math.abs(u) * 2;
+      const s = 2.6 + hash2(i, 3) * 1.6 + edge * 1.8;
+      out.push({ x, y: heightAt(x, z) + s * 0.45, z, s, ry: hash2(i, 9) * 6, c: hash2(i, 5) > 0.5 ? "#8d7b68" : "#a48c70" });
+      if (i % 2 === 0) {
+        const r1 = r0 + 2.4;
+        const x1 = RIDGE_C.x + Math.cos(a) * r1;
+        const z1 = RIDGE_C.z + Math.sin(a) * r1;
+        out.push({ x: x1, y: heightAt(x1, z1) + s * 1.1, z: z1, s: s * 0.8, ry: hash2(i, 11) * 6, c: "#7a6a58" });
+      }
+    }
+    return out;
+  }, [o]);
+  return (
+    <group>
+      {rocks.map((r, i) => (
+        <mesh key={i} position={[r.x, r.y, r.z]} rotation={[r.ry * 0.3, r.ry, 0.2]} scale={[1, 0.82, 1]} castShadow receiveShadow>
+          <dodecahedronGeometry args={[r.s, 0]} />
+          {lamb(r.c, { kind: "stone", flat: true })}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 const BACKDROP = [
   { a: 0.4, d: 690, h: 96 },
   { a: 1.1, d: 740, h: 120 },
@@ -318,6 +358,9 @@ export function Ridges() {
       ))}
       {OPENINGS.map((o) => (
         <Beyond key={`b${o.id}`} o={o} r={ellipseR(o.a, RIDGE_RX, RIDGE_RZ)} />
+      ))}
+      {OPENINGS.map((o) => (
+        <Rockfall key={`r${o.id}`} o={o} />
       ))}
       {BACKDROP.map((p) => (
         <mesh key={p.a} position={[Math.cos(p.a) * p.d, p.h * 0.35, Math.sin(p.a) * p.d]}>
