@@ -105,6 +105,14 @@ export function isSprintHeld(): boolean {
   return touchState.sprintHeld || isHeld("ShiftLeft") || isHeld("ShiftRight");
 }
 
+/**
+ * Wading: push through the water. Shift on a keyboard; on a touch stick, the stick pushed right to its rim
+ * (there is no sprint button on iPad, and a half-tilt is a steady wade).
+ */
+export function isWadePush(): boolean {
+  return isSprintHeld() || Math.hypot(touchState.stickX, touchState.stickY) > 0.97;
+}
+
 export function isSlideHeld(): boolean {
   if (live.mounted) return touchState.slideHeld || isHeld("ShiftLeft") || isHeld("ShiftRight") || isHeld("KeyC");
   return touchState.slideHeld || isHeld("KeyC");

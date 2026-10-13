@@ -21,6 +21,7 @@ import {
   consumeSlide,
   injectedKeys,
   isSprintHeld,
+  isWadePush,
   isShieldHeld,
   isBombHeld,
   isSwingHeld,
@@ -543,6 +544,18 @@ function grantChestItem(item: string | undefined, coins: number) {
   } else if (coins) {
     revealItem("coin", true);
   }
+}
+
+/**
+ * Water drag while wading (Run 20). It is deliberate: a steady wade is about half speed; pushing through
+ * (live.wadePush, Shift or a full stick) is clearly faster but still well short of a dry run. Each stride
+ * surges as the foot plants and drags as the leg comes through, so the pace reads as wading, not a slow jog.
+ */
+let wadeHinted = false;
+function wadeDrag(lake: boolean, footPhase: number) {
+  const base = live.wadePush ? (lake ? 0.86 : 0.74) : lake ? 0.62 : 0.46;
+  const surge = 1 + 0.12 * Math.cos(footPhase * 2);
+  return base * surge;
 }
 
 function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntime, skipBlock?: string | null) {
@@ -2250,6 +2263,15 @@ function Player({
       live.wade += ((lakeWade ? 1 : 0) - live.wade) * (1 - Math.exp(-dt * 5));
       const wading = (worldId === "meadow" && !live.house && standingInWater(live.x, live.z)) || lakeWade;
       const ice = onIce();
+      if (wading && !live.mounted && !live.swim && wish > 0.3) {
+        live.wadePush = isWadePush();
+        if (!wadeHinted) {
+          wadeHinted = true;
+          // live.hint is never drawn (OverworldScreen clears it each tick), so this one-time cue is a banner.
+          live.banner = "The water drags at your legs. Push hard to wade through.";
+          live.bannerMs = 2600;
+        }
+      } else live.wadePush = false;
       if (wading || live.swim) live.wetT = Math.max(live.wetT, live.swim ? 1.4 : 0.7);
       else live.wetT = Math.max(0, live.wetT - dt * 2.2);
       const guard = live.shieldUp && live.hasShield ? (live.shieldAge < 0.34 ? 0.86 : 0.7) : 1;
@@ -2263,7 +2285,7 @@ function Player({
         if (stickPush < 0.45) speedMag = walkCap * ((stickPush - 0.1) / 0.35);
         else speedMag = walkCap + (runCap - walkCap) * Math.min(1, (stickPush - 0.45) / 0.55);
       }
-      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0.62 : 1) * (wading ? (lakeWade ? 0.76 : 0.58) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 : 1) * guard; // swimming ran at full sprint speed
+      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0.62 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 : 1) * guard; // swimming ran at full sprint speed
       const accel = ice ? 8 : wading ? 22 : Math.abs(drive) < 0.04 ? 62 : 82;
       if (live.mounted) {
         const r = horseSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && (consumeSlide() || (isSlideHeld() && !slideWasHeld)), !freeze && isBrakeHeld(), useGame.getState().horseFeed ?? 0, live);
