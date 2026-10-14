@@ -243,22 +243,6 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
   );
 }
 
-function Beyond({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: number }) {
-  if (o.kind === "climb" || o.kind === "cave") return null;
-  const dist = r + thick + 16;
-  const x = RIDGE_C.x + Math.cos(o.a) * dist;
-  const z = RIDGE_C.z + Math.sin(o.a) * dist;
-  const y = heightAt(x, z);
-  // The river gate's water is a real carved brook now (WEST_BROOK); no flat blue sheets on the slope.
-  if (o.kind === "river") return null;
-  return (
-    <mesh position={[x, y + 2.2, z]} castShadow>
-      <coneGeometry args={[1.4, 4.4, 6]} />
-      {lamb("#2f6a34", { kind: "leaf", flat: true })}
-    </mesh>
-  );
-}
-
 /**
  * A walk through an opening ends in a short pocket (collideRidge stops you 20 m past the wall). That stop was an
  * invisible line on open grass; now a rockfall closes the pocket, so the edge of the Heartland reads as rock.
@@ -355,9 +339,6 @@ export function Ridges() {
       <SpringHead pts={WEST_BROOK} half={1.3} bank={0.35} sink />
       {OPENINGS.map((o) => (
         <Arch key={o.id} o={o} r={ellipseR(o.a, RIDGE_RX, RIDGE_RZ)} />
-      ))}
-      {OPENINGS.map((o) => (
-        <Beyond key={`b${o.id}`} o={o} r={ellipseR(o.a, RIDGE_RX, RIDGE_RZ)} />
       ))}
       {OPENINGS.map((o) => (
         <Rockfall key={`r${o.id}`} o={o} />
