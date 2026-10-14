@@ -232,6 +232,8 @@ export function OverworldScreen() {
   const hintSeen = useRef(new Map<string, number>());
   const hintBusy = useRef(0);
   const hintT = useRef(0);
+  /** Run 21: a one-shot hint that arrived while the slot was busy (heart/listen whisper, dialogue) waits here. */
+  const hintWait = useRef<{ text: string; at: number } | null>(null);
   const [listenCue, setListenCue] = useState(false);
   const [keys, setKeys] = useState(0);
   const [near, setNear] = useState<string | null>(null);
@@ -383,10 +385,12 @@ export function OverworldScreen() {
       // music bed fell back to "field" in the castle and every temple after the first world change).
       const { currentWorld: worldId, combat } = useGame.getState();
       if (live.heartSay) {
-        setWhisper(live.heartSay);
+        const said = live.heartSay;
+        setWhisper(said);
         hintBusy.current = performance.now() + 7000;
         live.heartSay = "";
-        window.setTimeout(() => setWhisper(""), 7000);
+        // Run 21: clear only our own line; an unconditional clear wiped the hint that took the slot as this ended.
+        window.setTimeout(() => setWhisper((w) => (w === said ? "" : w)), 7000);
       }
       if (consumeListen() && live.listen) {
         const msg = padHint(live.listen);
@@ -394,7 +398,7 @@ export function OverworldScreen() {
         live.hint = "";
         setListenCue(false);
         setWhisper(msg);
-        window.setTimeout(() => setWhisper(""), 3600);
+        window.setTimeout(() => setWhisper((w) => (w === msg ? "" : w)), 3600);
         hintBusy.current = performance.now() + 3600;
       } else {
         const worth = Boolean(live.listen) && live.stillT > 0.9 && !live.talking;
@@ -403,11 +407,22 @@ export function OverworldScreen() {
       // Run 20: live.hint (hundreds of tutorial/feedback lines) was cleared here every tick and never drawn.
       // Show it in the whisper slot: one at a time, the same line at most once per 30 s, never over a
       // heart/listen whisper still on screen, and not while a dialogue box is open.
-      if (live.hint && !live.talking) {
+      // Run 21: a line that lands while the slot is busy used to be dropped for good (tutorial lines are written once).
+      // The newest one now waits (up to 12 s, so a stale line never surfaces long after the moment).
+      {
         const now = performance.now();
-        const text = live.hint;
+        // Only a line that may show replaces the waiting one: a per-frame writer repeating a line already shown in
+        // the last 30 s used to displace a fresh one-shot, which was then lost.
+        if (live.hint && now - (hintSeen.current.get(live.hint) ?? -1e9) > 30000) hintWait.current = { text: live.hint, at: now };
+        if (hintWait.current && now - hintWait.current.at > 12000) hintWait.current = null;
+      }
+      if (hintWait.current && !live.talking) {
+        const now = performance.now();
+        const text = hintWait.current.text;
         const last = hintSeen.current.get(text) ?? -1e9;
-        if (now >= hintBusy.current && now - last > 30000) {
+        if (now - last <= 30000) hintWait.current = null;
+        else if (now >= hintBusy.current) {
+          hintWait.current = null;
           hintSeen.current.set(text, now);
           const ms = Math.min(6000, 2600 + text.length * 35);
           hintBusy.current = now + Math.min(ms, 2200);
