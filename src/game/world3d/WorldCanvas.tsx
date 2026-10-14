@@ -22,6 +22,7 @@ import {
   injectedKeys,
   isSprintHeld,
   isWadePush,
+  isPad,
   isShieldHeld,
   isBombHeld,
   isSwingHeld,
@@ -2267,9 +2268,8 @@ function Player({
         live.wadePush = isWadePush();
         if (!wadeHinted) {
           wadeHinted = true;
-          // live.hint is never drawn (OverworldScreen clears it each tick), so this one-time cue is a banner.
-          live.banner = "The water drags at your legs. Push hard to wade through.";
-          live.bannerMs = 2600;
+          // Run 21: a quiet whisper-slot hint, not a centre banner (hints are drawn since run 20).
+          live.hint = isPad() ? "The water drags at your legs. Push the stick all the way to wade through." : "The water drags at your legs. Hold Shift to push through.";
         }
       } else live.wadePush = false;
       if (wading || live.swim) live.wetT = Math.max(live.wetT, live.swim ? 1.4 : 0.7);
