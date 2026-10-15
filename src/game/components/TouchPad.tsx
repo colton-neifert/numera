@@ -21,6 +21,7 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
   const [listen, setListen] = useState(false);
   const [flute, setFlute] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [focusHeld, setFocusHeld] = useState(false);
 
   useEffect(() => {
     const go = () => {
@@ -38,6 +39,8 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
       setFlute(Boolean(live.ocarina));
       setTalkLabel(actionLabel() || (live.hint ? "Look" : ""));
       setLocked(Boolean(live.lock && live.lock.kind !== "focus"));
+      // A no-target focus lock is still a lock: show Unlock so the second tap reads right.
+      setFocusHeld(live.lock?.kind === "focus");
     }, 200);
     return () => {
       window.removeEventListener("resize", go);
@@ -172,7 +175,7 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
           ) : null}
         </div>
         <div className="flex items-end gap-2">
-          <Act label={locked ? "▼ Unlock" : "▼ Lock"} gold onDown={() => queueTarget()} onUp={() => {}} />
+          <Act label={locked || focusHeld ? "▼ Unlock" : "▼ Lock"} gold onDown={() => queueTarget()} onUp={() => {}} />
           {locked ? <Act label="Next ▸" onDown={() => queueTargetNext()} onUp={() => {}} /> : null}
           {carry ? <Act label="Throw" onDown={() => queueThrow()} onUp={() => {}} /> : null}
           {mounted ? (
