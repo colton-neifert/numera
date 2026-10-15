@@ -522,3 +522,10 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Items 14+ audited, already in place: dive/swim (`live.under`), Mount label, six songs with effects (`songs.ts` applySong), chests that don't duplicate, room-warp fades, saves.
 - [x] Suite: tsc clean; node 277 pass / 3 known og:image fails; paddock-bridge, save-roundtrip, save-damaged ok; build ok; mount 9/9; ride 8/8; GFX=low sweep 48 shots, 0 page errors.
 - [ ] Open: the meadow Sun Shrine stones (mb/mb2) couldn't be reached by the probe (the hero is held at x=-93.6 near them); not checked whether that predates this work. The song-driven puzzle sweep and the "can't use here" message are not done.
+
+## Run 30 (G1)
+- [x] Meadow Sun Shrine: stones sat inside the shrine collider + outdoor shove clamp at -66 + shrineOpen never set (pre-existing, confirmed on 6a5b305 :8091); stones/plates moved, outdoor shoves unbounded, plates or Oak's Song open it (saved flag). Probe _r30shrine2.
+- [x] "Can't use that here." for ranged items indoors / swimming / bombs+boomerang mounted. Probe _r30cantuse (indoor bow: hint, no arrow spent).
+- [x] Song puzzles end to end (_r30songs): Oak at shrine opens it; Storm at crag sets bombRock; Sun flips day + fills hearts; Lullaby hush 18; Oak at a temple mouth now warps in (gateUse was never consumed: fixed).
+- [x] iPad touch 1024x768 + 1180x820 (_r30ipad): all buttons on screen, ≥44px, none over the hero; Lock/Next/Unlock never swing; focus lock now shows "Unlock".
+- [x] Regression: boss math quiz (wrong keeps quiz, right clears), clearWorld → hub, save round-trip, boss arena probe.
