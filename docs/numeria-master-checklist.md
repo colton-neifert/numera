@@ -389,3 +389,16 @@ Legend: covered / gap / unverified. Order = brief priority.
   - Most temples (all but marsh, crater, grove and ridge) come out at Sun Hollow's mouth (22.6, 13), by design.
   - The finishing-gate path (`onGate` -> `clearWorld`) goes to the hub screen; "Open the vale" then puts you at the default spawn (resumeAt is cleared). It works, but it isn't a walk-out. Not changed.
   - Shots `screenshots/dungeons/r20-exit-*.png`.
+
+## Brief 5 gaps (Run 21 audit, code read 14 Oct)
+Legend: covered / partial / gap. Only items this brief adds beyond Briefs 3-4.
+| Item | State | Evidence |
+|---|---|---|
+| §4 Distinct NPC silhouettes | partial | `HumanLook` has build/kit/hat/beard/stoop/props, but only 8 of ~42 dialogue looks set a `build`; the rest shared one body. Faces: eyes/glance/blink vary (Run 19), facial structure (jaw/nose) does not. |
+| §4 NPCs move at different speeds | gap | Errand pace was 3 fixed values (kid / elder / everyone else 1.85). |
+| §4 Idle timing desynced | covered (code) | Blink 1.5-6 s random per actor; errand jitter is per id. |
+| §4 Guard holds post, reacts to player | partial | Gate guard is `stay`; no watching of the hero. |
+| §15 Themes per place, original | partial | score.ts: 12 themes built from one original motif (no borrowed melodies). Night shared the field theme; no sad/story theme. |
+| §15 Secret cue without replacing the bed | covered | `secretFound` -> `sfx.secretFound` sting, bed keeps playing. |
+| §16 Silent storytelling | partial | Cracked wall by the keep told you the answer in text ("A bang would open it."). Other listen lines not audited. |
+| §11 Math gameplay intact | covered | math-answers/math-world tests; no math code touched in Run 21. |
