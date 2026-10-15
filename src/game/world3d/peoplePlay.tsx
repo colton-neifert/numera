@@ -262,17 +262,40 @@ function CrackWall() {
   const y = heightAt(x, z);
   const gone = useRef(false);
   const g = useRef<THREE.Group>(null);
-  useFrame(() => {
+  const dust = useRef<THREE.Mesh>(null);
+  const gust = useRef(0);
+  const near = useRef(0);
+  useFrame((_, dtRaw) => {
     if (live.house || gone.current) return;
+    const dt = Math.min(dtRaw, 0.05);
     const d = Math.hypot(live.x - x, live.z - z);
     const boom = live.lastBoom && Math.hypot(live.lastBoom.x - x, live.lastBoom.z - z) < 3.2;
     if (boom || (live.slash && d < 1.4 && live.holding === "bomb")) {
       gone.current = true;
       pay(12, "crackwall");
-      live.listen = "The wall was cracked. Something was behind it.";
       if (g.current) g.current.visible = false;
+      return;
     }
-    if (d < 2.2) live.listen = live.listen || "A cracked wall. A bang would open it.";
+    // Brief 5 §16: the wall shows its secret instead of saying it. Air whistles through the crack now and then
+    // and a puff of dust drifts out. Only after lingering a while does a short, unexplained line appear.
+    gust.current -= dt;
+    if (d < 5 && gust.current <= 0) {
+      gust.current = 5.5 + Math.random() * 3;
+      sfx.wind();
+    }
+    const m = dust.current;
+    if (m) {
+      const p = 1 - Math.max(0, gust.current - 4) / 1.5;
+      const on = d < 9 && gust.current > 4;
+      m.visible = on;
+      if (on) {
+        m.position.set(0.2, 1.2 + p * 0.35, 0.3 + p * 0.7);
+        m.scale.setScalar(0.12 + p * 0.3);
+        (m.material as THREE.MeshBasicMaterial).opacity = 0.4 * (1 - p);
+      }
+    }
+    near.current = d < 2.2 ? near.current + dt : 0;
+    if (near.current > 6) live.listen = live.listen || "Cold air seeps through the crack.";
   });
   return (
     <group ref={g} position={[x, y, z]}>
@@ -283,6 +306,10 @@ function CrackWall() {
       <mesh position={[0.2, 1.2, 0.24]}>
         <boxGeometry args={[0.08, 1.4, 0.04]} />
         <meshLambertMaterial color="#2a2218" />
+      </mesh>
+      <mesh ref={dust} visible={false}>
+        <sphereGeometry args={[1, 8, 6]} />
+        <meshBasicMaterial color="#cbbba4" transparent opacity={0} depthWrite={false} />
       </mesh>
     </group>
   );
