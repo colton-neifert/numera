@@ -1420,6 +1420,7 @@ function Player({
   const moveT = useRef(0);
   const coyote = useRef(0);
   const lockLos = useRef(0);
+  const pullHintAt = useRef(-99);
   const swimSplashCd = useRef(0);
   const wasHome = useRef(true);
   const homeFor = useRef(0);
@@ -2434,13 +2435,26 @@ function Player({
       }
       const push = nearestBlock(rt, live.x, live.z, 1.45);
       let skip: string | null = null;
-      if (push && Math.abs(live.speed) > 0.6) {
+      // Brief 8 push/pull: moving toward a stone pushes it; moving away drags it only while F/E is held (a grab),
+      // which is also the way to pull a stone back off a wall. Walking away without a grab leaves it.
+      const mvx = nx - live.x, mvz = nz - live.z;
+      const towards = push ? mvx * (push.x - live.x) + mvz * (push.z - live.z) > 0 : false;
+      const grab = Boolean(push) && isTalkHeld() && !live.mounted;
+      live.pulling = Boolean(push && grab && !towards && Math.abs(live.speed) > 0.6);
+      if (push && !towards && !grab && Math.abs(live.speed) > 0.6 && live.playT - pullHintAt.current > 20) {
+        pullHintAt.current = live.playT;
+        live.hint = "Hold F to grab the stone and pull it.";
+      }
+      if (push && Math.abs(live.speed) > 0.6 && (towards || grab)) {
         // Stones used to slide straight through temple walls and shut doors (only a +-66 box held them), so one
         // could be lost behind a wall or in the next room. Now walls stop them and a shut door undoes the step.
         // No permanent wedge: the shove follows the hero's motion, so walking away from a wall drags the stone
         // back out, and re-entering the temple resets every stone (new runtime).
         const ox = push.x, oz = push.z;
-        shoveBlock(push, fx, fz, dt * 2.4);
+        {
+          const ml = Math.hypot(mvx, mvz) || 1;
+          shoveBlock(push, mvx / ml, mvz / ml, dt * 2.4);
+        }
         if (isDungeon(worldId)) {
           const c = clampDungeon(push.x, push.z, worldId);
           push.x = c.x;
@@ -3017,7 +3031,14 @@ function Player({
             });
             sfx.throw();
           }
-          const running = spd > 6.2 && live.grounded && !live.mounted;
+          // Jump attack: the running leap slash, and (Brief 8) the Z-targeted one: locked on a foe or boss and
+          // pushing toward it, B leaps in with a lunge whatever the speed.
+          const lockedLeap = Boolean(live.lock && (live.lock.kind === "foe" || live.lock.kind === "boss") && throttle > 0.5);
+          const running = (spd > 6.2 || lockedLeap) && live.grounded && !live.mounted && !live.hop;
+          if (running && lockedLeap) {
+            live.speed = Math.max(live.speed, 7.5);
+            live.jumpAttacks++;
+          }
           live.swingKind = running ? 3 : spd > 1.6 ? 1 : live.combo;
           live.combo = (live.combo + 1) % 3;
           live.swinging = true;

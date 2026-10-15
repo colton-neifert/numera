@@ -374,6 +374,12 @@ export const live = {
   /** QA: the last hop's ground displacement (m) and kind. */
   lastHop: null as null | { kind: string; dist: number; landed: boolean },
   sideHops: 0,
+  /** Grabbing a push-stone with F held and walking away from it. */
+  pulling: false,
+  /** QA: Z-targeted jump attacks started. */
+  jumpAttacks: 0,
+  /** QA: hearts found by cutting grass. */
+  grassHearts: 0,
   /** QA: auto-jumps off ledges. */
   ledgeHops: 0,
   fight: {
