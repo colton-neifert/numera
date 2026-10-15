@@ -1403,6 +1403,52 @@ export function Humanoid({
       return;
     }
 
+    // Brief 7 body language, driven by the same moods as the face (heroFace.ts cheer hooks, scares, talk).
+    const bodyMood = !hero && moodId && !walk && !act ? live.npcMood[moodId] : undefined;
+    // The thinking head-tilt eases back out once the mood ends.
+    if (!hero && head.current && bodyMood !== "curious" && bodyMood !== "confused") head.current.rotation.z *= 0.85;
+    if (bodyMood === "excited") {
+      // Celebrate: both fists up, pumping out of step, a little bounce in the chest.
+      const c = phase.current * 9;
+      if (rArm.current) rArm.current.rotation.set(-2.7 + Math.sin(c) * 0.25, 0, -0.32);
+      if (lArm.current) lArm.current.rotation.set(-2.7 + Math.sin(c + 1.6) * 0.25, 0, 0.32);
+      if (rFore.current) rFore.current.rotation.set(-0.5, 0, 0);
+      if (lFore.current) lFore.current.rotation.set(-0.5, 0, 0);
+      if (torso.current) torso.current.rotation.set(-0.08 + Math.abs(Math.sin(c)) * 0.04, 0, 0);
+      return;
+    }
+    if (bodyMood === "surprised" || bodyMood === "scared") {
+      // Startle: hands snap up in front of the chest, lean back.
+      if (rArm.current) rArm.current.rotation.set(-1.05, 0, -0.45);
+      if (lArm.current) lArm.current.rotation.set(-1.05, 0, 0.45);
+      if (rFore.current) rFore.current.rotation.set(-1.25, 0, 0);
+      if (lFore.current) lFore.current.rotation.set(-1.25, 0, 0);
+      if (torso.current) torso.current.rotation.set(-0.12, 0, 0);
+      return;
+    }
+    if (bodyMood === "curious" || bodyMood === "confused") {
+      // Thinking: hand to the chin, head tipped.
+      if (rArm.current) rArm.current.rotation.set(-1.1, 0, 0.25);
+      if (rFore.current) rFore.current.rotation.set(-1.75, 0, 0);
+      if (lArm.current) lArm.current.rotation.set(0.12, 0, 0.18);
+      if (head.current) head.current.rotation.z = bodyMood === "confused" ? -0.2 : 0.16;
+      return;
+    }
+    if (bodyMood === "happy" && !talking) {
+      // Greeting wave.
+      if (rArm.current) rArm.current.rotation.set(-2.15, 0.2, -0.15 + Math.sin(phase.current * 7) * 0.45);
+      if (lArm.current) lArm.current.rotation.set(0.15, 0, 0.22);
+      return;
+    }
+    if (!hero && talking && !walk && !act && !chore) {
+      // Talking: an open-hand gesture that rises and points out on the beats, the other hand relaxed.
+      const g = phase.current * 2.3;
+      const pt = Math.max(0, Math.sin(g * 0.5));
+      if (rArm.current) rArm.current.rotation.set(-0.7 - pt * 0.6 + Math.sin(g) * 0.12, -0.2 * pt, 0.22);
+      if (rFore.current) rFore.current.rotation.set(-0.6 + pt * 0.45, 0, 0);
+      if (lArm.current) lArm.current.rotation.set(0.1, 0, 0.16);
+    }
+
     if (wave?.current && !act) {
       if (rArm.current) rArm.current.rotation.set(-2.15, 0.2, -0.15 + Math.sin(phase.current * 7) * 0.45);
       if (lArm.current) lArm.current.rotation.set(0.15, 0, 0.22);
