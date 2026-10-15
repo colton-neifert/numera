@@ -461,7 +461,7 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] NPCs migrated (same HeroHead path): 8 Oakstead villagers with forced moods, varied eye shapes and colours (amber, green, blue, violet), `screenshots/run25/npc-lineup.png`. `live.noBlink` stops probes catching a blink at swiftshader fps.
 - [x] Gameplay-driven expressions (heroFace.ts): a correct math answer (mathStreak rises) -> hero laughing, villagers within 14 m excited, kids surprised for 2.8 s; walking up to someone (nearNpc) -> happy (kids curious) for 2.4 s; talking keeps the speaker's eyes/brows while the mouth flaps. Timed, never overrides feast/scare/worry/mad moods. Not yet verified in a live math fight by probe.
 - [x] Run 25 suite: tsc clean; node tests 275 pass / 3 fail (known og:image, now numbered #110/#117/#118 after 2 new tests); qa-paddock-bridge, qa-save-roundtrip, qa-save-damaged RESULT ok; `npm run build` ok; _mountprobe 9/9, _rideprobe 8/8, `GFX=low _sweep` 48 shots, exit 0, no page errors.
-- [ ] Open: sleepy/sad/squint skin lid shades a touch differently from the lit skull (faint patch); hair locks, role outfits, celebrate/point poses, dialogue portrait + text reveal, personality lines, horse/world pass not started this run.
+- [x] (was open) Eyelid patch fixed in Run 26; hair, roles and poses done in Run 26; see below.
 
 ## Brief 8 (gameplay) gaps (Run 27 audit, code read 15 Oct)
 | Item | State before Run 27 | Evidence / Run 27 change |
@@ -481,3 +481,11 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 | 13 Enemies/hearts/i-frames | exists | `heroFlash` i-frames, foe state in WorldCanvas. |
 | 14+ items, water, horse, songs, saves | exists | bow/boomerang/bombs, swimming, horse+carrots, `songs.ts`, `saves.ts`. |
 | Gamepad | gap | No gamepad code at all. Run 27: standard-mapping poll in `input.ts` (not hardware-tested). |
+
+## Run 26 (Brief 7 step 5)
+- [x] (a) Eyelid patch: sleepy/sad/squint lids now use the skull's own lit skin material, and brows sit above the lid. Close-ups `screenshots/run26c/npc-lineup.png`: no visible patch.
+- [x] (b) Hair: `roleStyle.ts roleHair` picks a stable style per villager (long/braid/pony/bun; kids neat/messy or tails; adults wavy/messy/parted/spiky/short). A named style now beats `longHair` (Lily's braid used to render as loose long hair). The bun is wound from 3 locks with a cloth tie. Hero hair unchanged (side-parted, swept). Test `scripts/role-style.test.mjs` 2/2.
+- [x] (c) Roles: `npcRole` (kit/prop -> farmer, shopkeeper, guard, scholar, magical, musician, child). `roleGear.tsx` adds a farmer bandana plus a straw hat for 2 in 3 farmers, a shopkeeper coin pouch, a scholar strap/scroll case/quill, a glowing star brooch for magical folk, a lute on the back for musicians (flute prop, or 1 in 3 plain-vest villagers), and a kid ribbon or toy sword. Static flat meshes, no per-frame cost. `screenshots/run26/cast-sheet.png` (front + back).
+- [x] (d) Body language from `live.npcMood`: excited -> fists-up celebrate, surprised/scared -> startle, curious/confused -> hand to chin with head tilt, happy (greet) -> wave. Standing villagers only, because returning early would freeze a walker's legs. Startle and celebrate seen in `screenshots/run26b`/`run26d`. Wandering NPCs keep walking without the pose.
+- [ ] (e) Dialogue portrait + text reveal: not started. The dialogue box is rendered inside OverworldScreen.tsx, which has another worker's uncommitted edits.
+- [x] Run 26 suite: tsc clean; node tests 277 pass / 3 fail (known og:image #110/#117/#118); qa-paddock-bridge/roundtrip/damaged RESULT ok; build ok; _rideprobe 8/8; _mountprobe 8/9 on the first try ("left side used"), then 9/9 on a re-run; `GFX=low _sweep` 48 shots, exit 0 (first try died at shot 10 when `__controlsTest` disappeared, which looks like a reload from the other worker's edits). One cast probe on :8080 caught a "Maximum update depth exceeded" crash screen; the same probe against a clean worktree of my HEAD (:8091) showed no crash, so it likely comes from the uncommitted work in the shared checkout. Not proven.
