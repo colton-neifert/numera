@@ -1130,9 +1130,14 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
   const style = look.hairStyle || (look.longHair ? "long" : look.beard ? "beard" : look.cap ? "cap" : (seed + color.length) % 5);
   const hat = look.hat || (look.cap && look.cap !== "none" ? "cap" : undefined);
   // Under a hat or kerchief only the side, nape and long locks are grown, so nothing pokes through the cloth.
-  const covered = Boolean(look.kerchief || (hat && hat !== "wide"));
+  const brim = hat === "wide" || hat === "straw";
+  const covered = Boolean(look.kerchief || (hat && !brim));
+  const bunStyle = style === "bun" || style === "greybun";
+  // A named style wins over the plain longHair flag (Lily's braid used to render as loose long hair).
   const hairStyle =
-    look.longHair || style === "long"
+    bunStyle
+      ? "wavy"
+      : style === "long" || (look.longHair && !["braid", "pony", "ponytail"].includes(String(style)))
       ? "long"
       : style === "braid"
         ? "braid"
@@ -1156,12 +1161,25 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
   const knotAt = useMemo(() => scalpAt(180, 4).toArray(), []);
   return (
     <group>
-      <HeroHair color={color} style={hairStyle} under={covered || hat === "wide"} />
+      <HeroHair color={color} style={hairStyle} under={covered || brim} />
       {bun && !covered ? (
-        <mesh position={[bunAt[0], bunAt[1] + 0.04, bunAt[2] + 0.06]} castShadow>
-          <icosahedronGeometry args={[0.105, 0]} />
-          {lamb(color, { kind: "hair", flat: true })}
-        </mesh>
+        // Bun from three wound locks around a core, with a cloth tie, so it reads as gathered hair, not a ball.
+        <group position={[bunAt[0], bunAt[1] + 0.04, bunAt[2] + 0.06]}>
+          <mesh castShadow scale={[1, 0.9, 0.9]}>
+            <icosahedronGeometry args={[0.085, 1]} />
+            {lamb(shade(color, -0.12), { kind: "hair", flat: true })}
+          </mesh>
+          {[0, 1, 2].map((k) => (
+            <mesh key={k} rotation={[0.4, (k * Math.PI * 2) / 3, 0.9]} position={[Math.cos(k * 2.1) * 0.03, 0.01, Math.sin(k * 2.1) * 0.03]} scale={[1, 0.42, 0.55]} castShadow>
+              <torusGeometry args={[0.07, 0.03, 5, 9, Math.PI * 1.3]} />
+              {lamb(k === 1 ? shade(color, 0.08) : color, { kind: "hair", flat: true })}
+            </mesh>
+          ))}
+          <mesh position={[0, -0.05, -0.05]} rotation={[0.9, 0, 0]}>
+            <torusGeometry args={[0.05, 0.014, 5, 10]} />
+            {lamb("#b8463a", { kind: "cloth", flat: true })}
+          </mesh>
+        </group>
       ) : null}
       {bowl && !covered ? (
         <mesh position={[0, 0.98, 0.02]} scale={[1.15, 0.55, 1.1]} castShadow>
@@ -1218,19 +1236,20 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
           ) : null}
         </group>
       ) : null}
-      {!look.kerchief && hat === "wide" ? (
+      {!look.kerchief && brim ? (
         <group>
+          {/* Farmers (Brief 7 roles) wear a straw sun hat; others the brown leather wide-brim. */}
           <mesh position={[0, 1.1, 0.02]} castShadow>
-            <cylinderGeometry args={[0.4, 0.42, 0.035, 10]} />
-            {lamb("#3a2a18", { kind: "leather", flat: true })}
+            <cylinderGeometry args={[hat === "straw" ? 0.44 : 0.4, hat === "straw" ? 0.46 : 0.42, 0.035, 12]} />
+            {lamb(hat === "straw" ? "#e0c070" : "#3a2a18", { kind: hat === "straw" ? "cloth" : "leather", flat: true })}
           </mesh>
-          <mesh position={[0, 1.22, 0.02]} castShadow>
-            <cylinderGeometry args={[0.2, 0.24, 0.2, 8]} />
-            {lamb("#3a2a18", { kind: "leather", flat: true })}
+          <mesh position={[0, 1.2, 0.02]} castShadow>
+            <cylinderGeometry args={[hat === "straw" ? 0.19 : 0.2, 0.24, hat === "straw" ? 0.16 : 0.2, 10]} />
+            {lamb(hat === "straw" ? "#d4b060" : "#3a2a18", { kind: hat === "straw" ? "cloth" : "leather", flat: true })}
           </mesh>
           <mesh position={[0, 1.13, 0.02]}>
-            <cylinderGeometry args={[0.245, 0.245, 0.04, 8]} />
-            {lamb("#8a3a28", { kind: "cloth", flat: true })}
+            <cylinderGeometry args={[0.245, 0.245, 0.04, 10]} />
+            {lamb(hat === "straw" ? "#3d7a48" : "#8a3a28", { kind: "cloth", flat: true })}
           </mesh>
           <mesh position={[-0.14, 1.26, 0.14]} rotation={[0.4, 0, -0.4]} castShadow>
             <boxGeometry args={[0.04, 0.12, 0.02]} />
