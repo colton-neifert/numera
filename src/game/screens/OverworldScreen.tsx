@@ -1259,31 +1259,6 @@ export function OverworldScreen() {
           style={{ background: `rgba(170, 12, 8, ${Math.min(0.58, hurtFlash * 0.62)})` }}
         />
       ) : null}
-      {locked ? (
-        <div className="pointer-events-none absolute inset-0 z-20" aria-hidden>
-          <div
-            className="absolute left-1/2 top-[32%] -translate-x-1/2"
-            style={{
-              width: 0,
-              height: 0,
-              borderLeft: "26px solid transparent",
-              borderRight: "26px solid transparent",
-              borderTop: "42px solid #ffe44a",
-              filter: "drop-shadow(0 0 14px #ffe44acc)",
-            }}
-          />
-          <div
-            className="absolute left-1/2 top-[34%] -translate-x-1/2"
-            style={{
-              width: 0,
-              height: 0,
-              borderLeft: "14px solid transparent",
-              borderRight: "14px solid transparent",
-              borderTop: "22px solid #fff8b0",
-            }}
-          />
-        </div>
-      ) : null}
       {wakeFade > 0.02 ? (
         <div
           className="pointer-events-none absolute inset-0 z-50 bg-black"
