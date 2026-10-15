@@ -462,3 +462,22 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Gameplay-driven expressions (heroFace.ts): a correct math answer (mathStreak rises) -> hero laughing, villagers within 14 m excited, kids surprised for 2.8 s; walking up to someone (nearNpc) -> happy (kids curious) for 2.4 s; talking keeps the speaker's eyes/brows while the mouth flaps. Timed, never overrides feast/scare/worry/mad moods. Not yet verified in a live math fight by probe.
 - [x] Run 25 suite: tsc clean; node tests 275 pass / 3 fail (known og:image, now numbered #110/#117/#118 after 2 new tests); qa-paddock-bridge, qa-save-roundtrip, qa-save-damaged RESULT ok; `npm run build` ok; _mountprobe 9/9, _rideprobe 8/8, `GFX=low _sweep` 48 shots, exit 0, no page errors.
 - [ ] Open: sleepy/sad/squint skin lid shades a touch differently from the lit skull (faint patch); hair locks, role outfits, celebrate/point poses, dialogue portrait + text reveal, personality lines, horse/world pass not started this run.
+
+## Brief 8 (gameplay) gaps (Run 27 audit, code read 15 Oct)
+| Item | State before Run 27 | Evidence / Run 27 change |
+|---|---|---|
+| 1 Z-targeting | partial | Z/L locked the nearest foe only (18 m), yellow ground ring, no LOS/angle, no cycling, no NPC/sign/chest targets, no gamepad. Run 27: `targeting.ts` ranking + green billboard triangle, Tab/touch Next, gamepad LB/LT. |
+| 2 Lock-on movement | partial | Faced target, back-walk (reversed gait phase in actors.tsx) and capped diagonal existed; lock strafe was inverted (A went right). Fixed. |
+| 3 Backflip / side jump / roll | gap / partial | `live.flip`, `sideHop`, `backflips` fields were dead; roll (C) exists; no jump attack. Run 27: backflip + side jumps. Jump attack still open. |
+| 4 Camera + ledges | partial | Camera collision (`_camcol`), lock framing and lerp existed; no ledge auto-jump, no hard-landing recovery. Run 27 adds both (ledge hop not probe-verified). |
+| 5 Contextual A / green B | partial | Touch button had a context label; desktop A was a static "A · Action"; signs said Talk. Run 27: shared `actionLabel()`, Read/Listen/Look for signs/stones/well. |
+| 6 Sword/shield/knockback/block | exists | `sfx.block`, `live.knock`, shield guard factor, combo swing timing in actors.tsx. Not re-verified. |
+| 7 Chests | exists | Chest open sequence, `chestAlreadyLooted`, rare-item fanfare, `getItemAloft.tsx`, `need` gates. Not re-verified this run. |
+| 8 Ladders/vines | exists | `climb.ts` ladders + `walls.ts` wall climb states. |
+| 9 Bombs/cracked rocks | exists | `bombRocks.tsx`, `crack.tsx`, `live.smashed` persistence. |
+| 10 Grass + drops | exists | `longGrass.tsx`, `lush/grass.tsx`. |
+| 11 Lift/carry/throw/push/pull | partial | lift/carry/throw (heldRock/heldWood/carry), push blocks (`shoveBlock`); pull not found. |
+| 12 Doors/keys/switches | exists | `puzzles.ts` doors/keys/switches, saves. |
+| 13 Enemies/hearts/i-frames | exists | `heroFlash` i-frames, foe state in WorldCanvas. |
+| 14+ items, water, horse, songs, saves | exists | bow/boomerang/bombs, swimming, horse+carrots, `songs.ts`, `saves.ts`. |
+| Gamepad | gap | No gamepad code at all. Run 27: standard-mapping poll in `input.ts` (not hardware-tested). |
