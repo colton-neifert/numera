@@ -409,3 +409,24 @@ Legend: covered / partial / gap. Only items this brief adds beyond Briefs 3-4.
 - [x] Silent storytelling, cracked wall by the keep (peoplePlay `CrackWall`): it no longer says "A bang would open it." Within 5 m air whistles through the crack every 5.5-8.5 s (`sfx.wind`) and a dust puff drifts out of it; only after 6 s standing at it does a hint-free line appear ("Cold air seeps through the crack."). Opening it plays the existing secret sting and sparks without a "something was behind it" line. Same wording still in hushPlay 159, questPlay 119, icePlay 120 (not changed). tsc only; no probe or shot of the dust.
 - [x] Guards watch the hero (actors `N64Person`): an NPC in the guard kit who is standing still (not walking, sitting or talking) turns to follow the hero within 9 m, through the existing capped turn (5.5 rad/s). Applies to Hal and the castle-yard guards. tsc only; not probed.
 - [x] Run 21 suite: tsc clean; node tests 272 pass / 3 fail (the known og:image #108/#115/#116); qa-paddock-bridge, qa-save-roundtrip, qa-save-damaged RESULT ok; `npm run build` ok; _mountprobe 9/9, _rideprobe 8/8, `GFX=low _sweep` ran to the end with no page errors (village shots `screenshots/overhaul/sw-npcs.png`, `sw-npcs2.png`).
+
+## Brief 6 gaps (Run 22 audit, code read 14 Oct)
+Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, not redone.
+| Item | State | Evidence |
+|---|---|---|
+| §2 Hero face/nose/hair/clothes | covered | `HeroHead` nose "hero", `StoryHair` swept; no freckle code anywhere in src. |
+| §2 Horse saddle pommel/cantle, reins, stirrups | covered | actors.tsx horse: raised front/back saddle boards, stirrups, girth; mount/dismount probes pass. |
+| §2 Hoof sounds, rare neighs, carrot meter | covered | `sfx.hoof/neigh/snort`; carrot meter in HUD (Run 18). |
+| §3 Oakstead roofs/chimneys/flower boxes | covered | house.tsx `Hut`: chimney flag, sill boxes with flowers under both windows, `CottageTrim`. |
+| §3 Drawbridge chains/hinges, moat | covered | moat.tsx (hinge + chains). |
+| §4 NPC faces distinct (from Brief 5) | gap -> fixed | Every villager skull shared proportions and a round nose; only eyes varied. |
+| §6 Distinct SFX chest/door/switch/pickup/damage/defeat/secret | covered | audio.ts `chest/chestRare/open/doorSlam/switch/plate/get/pick/ouch/foeDown/secretFound`. |
+| §6 Footsteps stop when stationary | covered (code) | WorldCanvas steps follow distance actually covered. |
+| §6 Sad/story theme | gap | score.ts has 13 themes, none sad; wiring a bed needs OverworldScreen.tsx, which has another agent's uncommitted edits, so left open. |
+| §6 Original music only | covered | score.ts themes all built from the original Numeria motif. |
+| §16 Answer-giving "A bang would..." lines | gap -> fixed | hushPlay 159, questPlay 119, icePlay 120. |
+| §4/§8 Lighting, fog, bloom, z-fighting, popping | unverified | Not re-audited this run beyond the sweep's page-error check. |
+
+## Run 22 (Brief 6)
+- [x] Silent storytelling: hush cracked boards, keep wall and ice-hill rock now describe what you sense ("Something hollow rings below.", "Cold air seeps through...", "Wind hums behind it.") instead of "A bang would open it." No "bang would" left in src. tsc only.
+- [x] NPC faces (`npcFace` in npcBody.ts, used by `HeroHead` for NPCs): stable per-id skull proportions (broad / long / deep / round, within ±5% so hair still fits) and nose kind (round / pointy / line). A look's own nose wins. Unit test added (npc-body 2/2).
