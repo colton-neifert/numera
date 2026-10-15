@@ -110,9 +110,10 @@ function applySong(id: SongId) {
     if (songGivesLoot()) g.healGrass();
     sfx.ok();
     const mouth = TEMPLE_GATES.find((t) => Math.hypot(live.x - t.x, live.z - t.z) < 6);
-    if (mouth && !live.house && !live.gateUse) {
+    if (mouth && !live.house && !live.warp) {
       live.dungeonExitAt = { x: mouth.x, z: mouth.z };
-      live.gateUse = { to: mouth.world, mx: mouth.x, mz: mouth.z, sx: 0, sz: 16.2, t: 0, dir: "in" };
+      // Nothing animates gateUse, so it only jammed secrets; warp straight in (same spot the gate walk-in used).
+      live.warp = { to: mouth.world, x: 0, z: 16.2 };
       live.hint = "Oak’s Song. The door knows you.";
     } else if (!live.house && g.currentWorld === "meadow" && Math.hypot(live.x - SHRINE.x, live.z - (SHRINE.z + 21)) < 14) {
       // Played at the Sun Shrine's front: the bars open (same saved flag as the stone plates).
