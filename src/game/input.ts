@@ -168,7 +168,38 @@ function movingNow() {
   );
 }
 
+/**
+ * Gamepad (Brief 8): standard mapping. Left stick moves, right stick turns the camera, A jump, B sword,
+ * X action (talk/open/read), Y cycles the Z-target, LB/LT lock-on (Z), RB/RT shield. Polled from moveAxes
+ * (once per frame); presses are edge-detected and feed the same queues as keyboard and touch.
+ */
+const padPrev: boolean[] = [];
+let padX = 0;
+let padY = 0;
+function pollPad() {
+  padX = 0;
+  padY = 0;
+  const pads = typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : [];
+  const gp = Array.from(pads ?? []).find((p) => p && p.connected && p.mapping === "standard");
+  if (!gp) return;
+  const dz = (v: number) => (Math.abs(v) < 0.18 ? 0 : v);
+  padX = dz(gp.axes[0] ?? 0);
+  padY = dz(gp.axes[1] ?? 0);
+  lookDrag.x -= dz(gp.axes[2] ?? 0) * 0.045;
+  const b = (i: number) => Boolean(gp.buttons[i]?.pressed);
+  const edge = (i: number) => b(i) && !padPrev[i];
+  if (edge(0)) queueJump();
+  if (edge(1)) queueSwing();
+  if (edge(2)) queueTalk();
+  if (edge(3) && live.lock) queueTargetNext();
+  if (edge(4) || edge(6)) queueTarget();
+  const shield = b(5) || b(7);
+  if (shield !== Boolean(padPrev[5] || padPrev[7])) touchState.shieldHeld = shield;
+  for (let i = 0; i < gp.buttons.length; i++) padPrev[i] = b(i);
+}
+
 export function moveAxes(): { steer: number; throttle: number } {
+  pollPad();
   let steer = 0;
   let throttle = 0;
   if (isHeld("KeyA") || isHeld("ArrowLeft") || touchState.left) steer += 1;
@@ -180,6 +211,12 @@ export function moveAxes(): { steer: number; throttle: number } {
     const n = Math.min(1, mag);
     steer -= (touchState.stickX / mag) * n;
     throttle += (-touchState.stickY / mag) * n;
+  }
+  const pm = Math.hypot(padX, padY);
+  if (pm > 0) {
+    const n = Math.min(1, pm);
+    steer -= (padX / pm) * n;
+    throttle += (-padY / pm) * n;
   }
   if (steer > 1) steer = 1;
   if (steer < -1) steer = -1;
