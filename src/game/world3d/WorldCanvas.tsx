@@ -18,6 +18,7 @@ import {
   consumeThrow,
   consumeCamAlign,
   consumeTarget,
+  consumeTargetNext,
   consumeSlide,
   injectedKeys,
   isSprintHeld,
@@ -37,6 +38,8 @@ import {
   isSlideHeld,
 } from "../input";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
+import { actionLabel } from "../actionLabel";
+import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind } from "./targeting";
 import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
@@ -1414,6 +1417,7 @@ function Player({
   const stepAcc = useRef(0);
   const moveT = useRef(0);
   const coyote = useRef(0);
+  const lockLos = useRef(0);
   const swimSplashCd = useRef(0);
   const wasHome = useRef(true);
   const homeFor = useRef(0);
@@ -1522,6 +1526,12 @@ function Player({
       getVx: () => live.vx,
       getHint: () => live.hint,
       getLock: () => Boolean(live.lock),
+      // Brief 8 QA: target id/kind/marker height, hop state, contextual A label.
+      getTarget: () => (live.lock ? { id: live.lock.id, kind: live.lock.kind, x: live.lock.x, z: live.lock.z, markY: live.markY, t: live.lockT } : null),
+      getHop: () => ({ hop: live.hop ? live.hop.kind : null, last: live.lastHop, flips: live.backflips, sides: live.sideHops }),
+      getAction: () => actionLabel(),
+      getNpcs: () => npcsIn(worldId).map((n) => ({ id: n.id, kind: n.kind ?? "person", x: live.npcPos[n.id]?.x ?? n.x, z: live.npcPos[n.id]?.z ?? n.z })),
+      getChests: () => PUZZLES[worldId].chests.map((c) => ({ id: c.id, x: c.x, z: c.z, looted: chestAlreadyLooted(worldId, c) || puzzle.current.opened.has(c.id) })),
       setKeys: (codes) => {
         injectedKeys.clear();
         for (const c of codes) injectedKeys.add(c);
@@ -2121,6 +2131,8 @@ function Player({
       Boolean(live.bazaar) ||
       (live.mountT > 0 && !live.mounted) ||
       live.dismountT > 0;
+    // A hop never survives a freeze (math fight, door, cutscene): it would hang mid-air with its clock stopped.
+    if (freeze && live.hop) live.hop = null;
     if (!paused && !live.paused) stepMount(dt);
     if (live.talking && live.talkNpc) {
       const who = live.npcPos[live.talkNpc];
@@ -2219,45 +2231,82 @@ function Player({
       if (shieldWant && !live.shieldUp) live.shieldAge = 0;
       live.shieldUp = shieldWant;
       live.shieldAge = shieldWant ? live.shieldAge + dt : 9;
-      if (consumeTarget()) {
-        if (live.lock) live.lock = null;
-        else {
-          const foes = fieldActors(worldId).enemies;
+      {
+        // Z-targeting (Brief 8): rank real targets (foes, bosses, people, signs, unopened chests) by distance,
+        // line of sight and camera angle. Z/L toggles (sticky lock), Tab or touch "Next" cycles. No target in
+        // view: a "focus" lock squares the camera behind the hero as before.
+        const wantLock = consumeTarget();
+        const wantNext = consumeTargetNext();
+        const gather = (): TargetCand[] => {
+          const out: TargetCand[] = [];
           const dead = useGame.getState().defeated[worldId] ?? [];
-          let best: { id: string; kind: string; x: number; z: number } | null = null;
-          let bestD = 18;
-          for (const f of foes) {
+          for (const f of fieldActors(worldId).enemies) {
             if (dead.includes(f.id)) continue;
             const p = live.foeTrack[f.id] ?? { x: f.x, z: f.z };
-            const d = Math.hypot(live.x - p.x, live.z - p.z);
-            if (d < bestD) {
-              bestD = d;
-              best = { id: f.id, kind: f.kind, x: p.x, z: p.z };
-            }
+            out.push({ id: f.id, kind: /boss|king|queen|lord|giant/i.test(f.kind) ? "boss" : "foe", x: p.x, z: p.z });
           }
-          if (!best) {
+          for (const n of npcsIn(worldId)) {
+            const p = live.npcPos[n.id] ?? { x: n.x, z: n.z };
+            const k = n.kind === "sign" || n.kind === "note" || n.kind === "stone" ? "sign" : n.kind === "well" ? null : "npc";
+            if (k) out.push({ id: n.id, kind: k, x: p.x, z: p.z });
+          }
+          for (const ch of spec.chests) {
+            if (chestAlreadyLooted(worldId, ch) || rt.opened.has(ch.id)) continue;
+            out.push({ id: ch.id, kind: "chest", x: ch.x, z: ch.z });
+          }
+          return out;
+        };
+        const clear = (x: number, z: number) => Boolean(live.house) || !solidWallBetween(live.x, live.z, x, z, worldId);
+        const view = live.yaw + (live.lock ? 0 : orbit.current);
+        if (wantLock && live.lock) {
+          live.lock = null;
+          lockLos.current = 0;
+          sfx.select();
+        } else if (wantLock || (wantNext && live.lock)) {
+          const ranked = rankTargets(gather(), live.x, live.z, view, clear);
+          let pick: TargetCand | null = wantNext && live.lock ? nextTarget(ranked, live.lock.id, live.x, live.z, view) : ranked[0] ?? null;
+          if (wantNext && !pick) pick = null;
+          if (pick) {
+            live.lock = { id: pick.id, kind: pick.kind, x: pick.x, z: pick.z };
+            live.lockT = 0;
+            lockLos.current = 0;
+            sfx.select();
+          } else if (wantLock) {
             const fx = -Math.sin(live.yaw);
             const fz = -Math.cos(live.yaw);
-            best = { id: "focus", kind: "focus", x: live.x + fx * 8, z: live.z + fz * 8 };
+            live.lock = { id: "focus", kind: "focus", x: live.x + fx * 8, z: live.z + fz * 8 };
+            live.lockT = 0;
+            sfx.select();
           }
-          live.lock = best;
-          if (best) sfx.select();
         }
       }
       if (live.lock) {
+        live.lockT += dt;
         if (live.lock.kind === "focus") {
           const fx = -Math.sin(live.yaw);
           const fz = -Math.cos(live.yaw);
           live.lock.x = live.x + fx * 8;
           live.lock.z = live.z + fz * 8;
         } else {
-          const p = live.foeTrack[live.lock.id] ?? live.npcPos[live.lock.id] ?? live.lock;
+          const ch = live.lock.kind === "chest" ? spec.chests.find((c) => c.id === live.lock!.id) : null;
+          const p = ch ?? live.foeTrack[live.lock.id] ?? live.npcPos[live.lock.id] ?? live.lock;
           live.lock.x = p.x;
           live.lock.z = p.z;
           const dx = p.x - live.x;
           const dz = p.z - live.z;
-          if (Math.hypot(dx, dz) > 22) live.lock = null;
-          else live.yaw = Math.atan2(-dx, -dz);
+          const brk = TARGET_BREAK[live.lock.kind as TargetKind] ?? 22;
+          const blind = !live.house && solidWallBetween(live.x, live.z, p.x, p.z, worldId);
+          lockLos.current = blind ? lockLos.current + dt : 0;
+          const gone = (ch && (rt.opened.has(ch.id) || chestAlreadyLooted(worldId, ch)));
+          if (Math.hypot(dx, dz) > brk || lockLos.current > 1.2 || gone) live.lock = null;
+          else if (!live.hop) {
+            // Turn to face the target smoothly (a snap read as a pop on lock-in).
+            const want = Math.atan2(-dx, -dz);
+            let d = want - live.yaw;
+            while (d > Math.PI) d -= Math.PI * 2;
+            while (d < -Math.PI) d += Math.PI * 2;
+            live.yaw += d * Math.min(1, dt * (live.lockT < 0.3 ? 12 : 20));
+          }
         }
       }
       let drive = throttle;
@@ -2315,10 +2364,15 @@ function Player({
       let fz = -Math.cos(live.yaw);
       let nx: number;
       let nz: number;
-      if (live.lock) {
+      if (live.hop) {
+        live.hop.t += dt;
+        nx = live.x + live.hop.vx * dt;
+        nz = live.z + live.hop.vz * dt;
+      } else if (live.lock) {
         const rx = Math.cos(live.yaw);
         const rz = -Math.sin(live.yaw);
-        const lat = steer * 8 * 0.78;
+        // steer is +1 for A/left (see moveAxes); rx points to the hero's right, so left strafe is -steer.
+        const lat = -steer * 8 * 0.78;
         // Forward and strafe used to add up (16.5 + 6.2 m/s diagonally); cap the sum at the larger of the two.
         let vxL = fx * live.speed + rx * lat;
         let vzL = fz * live.speed + rz * lat;
@@ -2534,6 +2588,10 @@ function Player({
       live.under = wantDive;
       live.diveU += ((wantDive ? 1 : 0) - live.diveU) * (1 - Math.exp(-dt * 5));
       if (!live.swim) live.diveU = 0;
+      live.hopRecover = Math.max(0, live.hopRecover - dt);
+      // No air spam: a jump pressed mid-hop or in the landing recovery is dropped, not buffered to fire on landing.
+      if (live.hop || live.hopRecover > 0) consumeJump();
+      if (live.hop && (live.hop.t > 1.6 || live.climbing || live.swim || live.mounted || live.house !== null && live.hop.t > 1.2)) live.hop = null;
       if (live.grounded) coyote.current = 0.14;
       else coyote.current = Math.max(0, coyote.current - dt);
       const canCrouch = live.grounded && !live.mounted && !live.cheatFly && !live.balloonRide && !live.climbing && !live.zipping && !live.talking && !live.swim;
@@ -2554,7 +2612,27 @@ function Player({
         live.pigRide = 0;
         vy.current = JUMP * 0.72;
         live.grounded = false;
-      } else if (!freeze && !live.balloonRide && !live.zipping && !live.crouch && consumeJump() && (live.grounded || coyote.current > 0) && !live.mounted && !live.swim && live.pigRide <= 0) {
+      } else if (!freeze && !live.balloonRide && !live.zipping && !live.crouch && live.lock && !live.hop && live.hopRecover <= 0 && live.grounded && !live.mounted && !live.swim && live.pigRide <= 0 && !live.climbing && (throttle < -0.35 || (Math.abs(steer) > 0.45 && Math.abs(throttle) < 0.45)) && consumeJump()) {
+        // Brief 8: target-relative hops. Back + jump while locked = backflip; left/right + jump = side jump.
+        // Each is its own ballistic arc carrying a fixed momentum until it lands (no air steering, no re-jump).
+        const back = throttle < -0.35;
+        const side = steer > 0 ? -1 : 1; // +1 = right; steer > 0 is A/left
+        const fxh = -Math.sin(live.yaw), fzh = -Math.cos(live.yaw);
+        const rxh = Math.cos(live.yaw), rzh = -Math.sin(live.yaw);
+        const hs = back ? 6.2 : 7.4;
+        live.hop = back
+          ? { kind: "back", vx: -fxh * hs, vz: -fzh * hs, t: 0, x0: live.x, z0: live.z, g: 26.4 }
+          : { kind: side > 0 ? "right" : "left", vx: rxh * hs * side, vz: rzh * hs * side, t: 0, x0: live.x, z0: live.z, g: 22.7 };
+        vy.current = back ? 7.26 : 4.77;
+        live.grounded = false;
+        coyote.current = 0;
+        live.jumpStretch = 1;
+        live.speed = 0;
+        if (back) live.backflips++;
+        else live.sideHops++;
+        live.lastHop = { kind: live.hop.kind, dist: 0, landed: false };
+        sfx.jump();
+      } else if (!freeze && !live.balloonRide && !live.zipping && !live.crouch && !live.hop && consumeJump() && (live.grounded || coyote.current > 0) && !live.mounted && !live.swim && live.pigRide <= 0) {
         vy.current = JUMP;
         live.grounded = false;
         coyote.current = 0;
@@ -2636,9 +2714,11 @@ function Player({
           }
         } else {
           live.gliding = false;
-          vy.current -= GRAV * dt;
-          if (!live.grounded && vy.current > 0.4 && !isJumpHeld()) vy.current *= Math.exp(-dt * 9.5);
-          if (!live.grounded && vy.current < 0) vy.current -= GRAV * 0.38 * dt;
+          // Hops fly their own, floatier ballistic arc (backflip ~0.55 s / 1 m, side jump ~0.42 s / 0.5 m).
+          vy.current -= (live.hop ? live.hop.g : GRAV) * dt;
+          // Hops (backflip/side jump) are fixed arcs: releasing jump early doesn't clip them.
+          if (!live.grounded && vy.current > 0.4 && !isJumpHeld() && !live.hop) vy.current *= Math.exp(-dt * 9.5);
+          if (!live.grounded && vy.current < 0 && !live.hop) vy.current -= GRAV * 0.38 * dt;
         }
         live.y += vy.current * dt;
         // A NaN ground (a lift or trap helper returning NaN) made "y <= floor" never true: the hero fell forever
@@ -2663,6 +2743,12 @@ function Player({
           vy.current = 0;
           live.grounded = true;
           live.horseJump = false;
+          if (live.hop && live.hop.t > 0.06) {
+            if (live.lastHop) live.lastHop = { kind: live.hop.kind, dist: Math.hypot(live.x - live.hop.x0, live.z - live.hop.z0), landed: true };
+            live.hop = null;
+            live.hopRecover = 0.16;
+            live.landSquash = Math.max(live.landSquash, 0.7);
+          }
         } else {
           live.grounded = false;
         }
@@ -3455,6 +3541,23 @@ function Player({
       const wantLean = leanGo ? Math.max(-0.16, Math.min(0.16, live.yawRate * Math.min(1, live.groundSpeed / 7) * 0.045)) : 0;
       lean.current += (wantLean - lean.current) * (1 - Math.exp(-dt * 7));
       group.current.rotation.z = lean.current;
+      // Brief 8 hops: a full backward somersault over the arc (pivot about the hips, not the feet), a sideways
+      // tuck lean for side jumps. Driven by the hop's own clock so it always completes by the landing.
+      group.current.rotation.order = "YXZ";
+      group.current.rotation.x = 0;
+      if (live.hop) {
+        const u = Math.min(1, live.hop.t / 0.55);
+        if (live.hop.kind === "back") {
+          const th = u * Math.PI * 2;
+          const h = 0.85;
+          group.current.rotation.x = th;
+          const oy = h - h * Math.cos(th);
+          const oz = -h * Math.sin(th);
+          group.current.position.x += Math.sin(live.yaw) * oz;
+          group.current.position.z += Math.cos(live.yaw) * oz;
+          group.current.position.y += oy;
+        } else group.current.rotation.z += (live.hop.kind === "right" ? -1 : 1) * 0.42 * Math.sin(Math.min(1, live.hop.t / 0.42) * Math.PI);
+      }
       // Squash and stretch keep volume (wider when squashed) and ease in, so take-off and landing never pop a frame.
       const squashT = live.grounded ? 1 - live.landSquash * 0.08 : 1 + live.jumpStretch * 0.08;
       const sq = group.current.scale.y + (squashT - group.current.scale.y) * (1 - Math.exp(-Math.min(dt, 0.05) * 34));
@@ -3487,33 +3590,57 @@ function Player({
   );
 }
 
+/**
+ * Z-target marker (Brief 8): a small bright green upside-down triangle hovering over the target. It billboards to
+ * the camera, bobs gently, and plays a lock-in (drops in from above, overshoot scale, quick spin) on acquire.
+ * "focus" (no target) shows nothing. Height sits above a head (foes/people) or a lid (chests/signs).
+ */
+const MARK_H: Record<string, number> = { foe: 2.25, boss: 3.6, npc: 2.55, sign: 1.9, chest: 1.35, switch: 1.2 };
 function LockReticle() {
   const g = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
+  const tri = useMemo(() => {
+    const geo = new THREE.BufferGeometry();
+    // Point-down triangle with a little depth so it reads from any angle.
+    const v = new Float32Array([-0.2, 0.18, 0, 0.2, 0.18, 0, 0, -0.18, 0]);
+    geo.setAttribute("position", new THREE.BufferAttribute(v, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }, []);
+  const rim = useMemo(() => {
+    const geo = new THREE.BufferGeometry();
+    const v = new Float32Array([-0.27, 0.235, 0, 0.27, 0.235, 0, 0, -0.27, 0]);
+    geo.setAttribute("position", new THREE.BufferAttribute(v, 3));
+    return geo;
+  }, []);
+  useFrame(({ clock, camera }) => {
     if (!g.current) return;
     const lock = live.lock;
-    if (!lock) {
+    if (!lock || lock.kind === "focus") {
       g.current.visible = false;
+      live.markY = null;
       return;
     }
     g.current.visible = true;
-    const bob = 0.02 + Math.sin(clock.elapsedTime * 4.6) * 0.04;
-    const y = heightAt(lock.x, lock.z) + bob;
+    const t = live.lockT;
+    const intro = Math.min(1, t / 0.28);
+    const ease = 1 - Math.pow(1 - intro, 3);
+    const bob = Math.sin(clock.elapsedTime * 3.4) * 0.09;
+    const drop = (1 - ease) * 1.1;
+    const y = heightAt(lock.x, lock.z) + (MARK_H[lock.kind] ?? 2.2) + bob + drop;
     g.current.position.set(lock.x, y, lock.z);
+    g.current.quaternion.copy(camera.quaternion);
+    const pop = intro < 1 ? 0.4 + ease * 0.85 : 1 + Math.sin(clock.elapsedTime * 3.4 + 1.2) * 0.04;
+    g.current.scale.setScalar(pop);
+    g.current.rotateZ((1 - ease) * Math.PI * 1.5);
+    live.markY = y;
   });
   return (
     <group ref={g} visible={false} renderOrder={40}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.34, 0.46, 22]} />
-        <meshBasicMaterial color="#ffe44a" transparent opacity={0.92} depthTest={false} />
+      <mesh geometry={rim} renderOrder={40} position={[0, 0, -0.01]}>
+        <meshBasicMaterial color="#0b3d12" transparent opacity={0.85} depthTest={false} side={THREE.DoubleSide} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <circleGeometry args={[0.1, 6]} />
-        <meshBasicMaterial color="#fff6c0" transparent opacity={0.88} depthTest={false} />
-      </mesh>
-      <mesh position={[0, 1.42, 0]}>
-        <sphereGeometry args={[0.07, 8, 6]} />
-        <meshBasicMaterial color="#ffe44a" depthTest={false} />
+      <mesh geometry={tri} renderOrder={41}>
+        <meshBasicMaterial color="#5dff4a" transparent opacity={0.97} depthTest={false} side={THREE.DoubleSide} toneMapped={false} />
       </mesh>
     </group>
   );

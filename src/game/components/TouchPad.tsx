@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { queueJump, queueRoll, queueSwing, queueTalk, queueThrow, queueTarget, queueBomb, queueSheathe, touchState, lookDrag, noteDown, noteUp } from "../input";
+import { queueJump, queueRoll, queueSwing, queueTalk, queueThrow, queueTarget, queueTargetNext, queueBomb, queueSheathe, touchState, lookDrag, noteDown, noteUp } from "../input";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
-import { HOUSES } from "../world3d/house";
+import { actionLabel } from "../actionLabel";
 import { sfx, stopOcarina, setMusicDuck } from "../audio";
 
 export function TouchPad({ hidden }: { hidden?: boolean }) {
@@ -20,6 +20,7 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
   const [drawn, setDrawn] = useState(false);
   const [listen, setListen] = useState(false);
   const [flute, setFlute] = useState(false);
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     const go = () => {
@@ -35,21 +36,8 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
       // Q (listen) had no touch path. Same rule as the "listen" whisper cue: something to hear and you stood still.
       setListen(Boolean(live.listen) && live.stillT > 0.9 && !live.talking);
       setFlute(Boolean(live.ocarina));
-      setTalkLabel(
-        live.carry === "cucco" ? "Drop" :
-        live.nearPet === "cucco" ? "Pick up" :
-        live.nearBed ? "Sleep" :
-        live.sit ? "Stand" :
-        live.nearChair && live.sitAt && live.playT - live.sitFresh < 0.25 ? "Sit" :
-        live.nearMail ? "Mail" :
-        live.nearPet ? "Pet" :
-        live.nearHouse ? (HOUSES.find((h) => h.id === live.nearHouse)?.locked ? "Knock" : "In") :
-        live.nearChest ? "Open" :
-        live.nearHorse && !live.mounted ? "Mount" :
-        live.nearNpc ? "Talk" :
-        live.hint ? "Look" :
-        "",
-      );
+      setTalkLabel(actionLabel() || (live.hint ? "Look" : ""));
+      setLocked(Boolean(live.lock && live.lock.kind !== "focus"));
     }, 200);
     return () => {
       window.removeEventListener("resize", go);
@@ -183,7 +171,8 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
           ) : null}
         </div>
         <div className="flex items-end gap-2">
-          <Act label="▼ Lock" gold onDown={() => queueTarget()} onUp={() => {}} />
+          <Act label={locked ? "▼ Unlock" : "▼ Lock"} gold onDown={() => queueTarget()} onUp={() => {}} />
+          {locked ? <Act label="Next ▸" onDown={() => queueTargetNext()} onUp={() => {}} /> : null}
           {carry ? <Act label="Throw" onDown={() => queueThrow()} onUp={() => {}} /> : null}
           {mounted ? (
             <Act

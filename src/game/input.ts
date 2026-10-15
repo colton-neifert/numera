@@ -59,6 +59,7 @@ export const touchState = {
   bombHeld: false,
   throwQueued: false,
   targetQueued: false,
+  targetNextQueued: false,
   camAlignQueued: false,
   sheathQueued: false,
   lookLeft: false,
@@ -145,6 +146,7 @@ export function clearQueuedInput() {
   touchState.bombQueued = false;
   touchState.throwQueued = false;
   touchState.targetQueued = false;
+  touchState.targetNextQueued = false;
   touchState.camAlignQueued = false;
 }
 
@@ -281,6 +283,17 @@ export function consumeThrow(): boolean {
 
 export function queueTarget() {
   touchState.targetQueued = true;
+}
+
+/** Cycle the Z-target to the next valid one (Tab / touch "Next"). */
+export function queueTargetNext() {
+  touchState.targetNextQueued = true;
+}
+
+export function consumeTargetNext(): boolean {
+  if (!touchState.targetNextQueued) return false;
+  touchState.targetNextQueued = false;
+  return true;
 }
 
 export function consumeTarget(): boolean {
@@ -457,6 +470,10 @@ export function bindGameKeys(): () => void {
         sfx.select();
       }
       if (e.code === "KeyL") queueTarget();
+      if (e.code === "Tab" && live.lock) {
+        queueTargetNext();
+        e.preventDefault();
+      }
       if (e.code === "KeyG" && !live.ocarina) {
         touchState.camAlignQueued = true;
         sfx.select();
@@ -511,6 +528,11 @@ declare global {
       getHeight?: (x: number, z: number) => number;
       getVx: () => number;
       getLock?: () => boolean;
+      getTarget?: () => { id: string; kind: string; x: number; z: number; markY: number | null; t: number } | null;
+      getHop?: () => { hop: string | null; last: { kind: string; dist: number; landed: boolean } | null; flips: number; sides: number };
+      getAction?: () => string;
+      getNpcs?: () => { id: string; kind: string; x: number; z: number }[];
+      getChests?: () => { id: string; x: number; z: number; looted: boolean }[];
       getHint?: () => string;
       getClimbing?: () => string | null;
       getClimbH?: () => number;

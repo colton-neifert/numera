@@ -363,6 +363,17 @@ export const live = {
   rockSpots: [] as { id: string; x: number; z: number }[],
   hover: null as { id: string; kind: string; x: number; z: number } | null,
   lock: null as { id: string; kind: string; x: number; z: number } | null,
+  /** Seconds since the current Z-target was acquired (marker lock-in animation). */
+  lockT: 0,
+  /** QA: world y of the Z-target marker this frame (null when hidden). */
+  markY: null as number | null,
+  /** Brief 8: a target-relative hop in flight (backflip / side jump), carrying its own momentum to the landing. */
+  hop: null as null | { kind: "back" | "left" | "right"; vx: number; vz: number; t: number; x0: number; z0: number; g: number },
+  /** After a hop lands: a short recovery so hops can't be chained in the air or spammed on landing. */
+  hopRecover: 0,
+  /** QA: the last hop's ground displacement (m) and kind. */
+  lastHop: null as null | { kind: string; dist: number; landed: boolean },
+  sideHops: 0,
   fight: {
     foeId: null as string | null,
     heroAct: "idle" as "idle" | "slash" | "jump" | "spin" | "hurt",
