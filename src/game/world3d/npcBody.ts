@@ -27,3 +27,22 @@ export function npcBody(id: string | undefined, look: { build?: NpcBuild; stoop?
   const pace = build === "heavy" ? base * 0.92 : build === "slim" ? base * 1.06 : base;
   return { build, stoop, pace };
 }
+
+/**
+ * Brief 6 §3/§4: villager faces only differed in the eyes; every skull had the same proportions and the
+ * same round nose. Give each id a stable face structure: head width/height/depth (long, broad, narrow,
+ * square jaw) and a nose kind. A look that names its own nose keeps it.
+ */
+const NOSES = ["round", "pointy", "round", "line", "pointy"];
+const HEADS: [number, number, number][] = [
+  [1, 1, 1],
+  [1.04, 0.97, 1.01], // broad
+  [0.95, 1.04, 0.99], // long
+  [0.97, 1.01, 1.04], // deep, strong brow
+  [1.03, 0.99, 0.97], // round, flat
+];
+export function npcFace(id: string | undefined, nose?: string): { nose: string; head: [number, number, number] } {
+  if (!id) return { nose: nose ?? "round", head: [1, 1, 1] };
+  const h = idHash(id + ":face");
+  return { nose: nose ?? NOSES[h % NOSES.length], head: HEADS[(h >>> 5) % HEADS.length] };
+}

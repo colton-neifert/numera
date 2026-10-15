@@ -1,3 +1,4 @@
+import { npcFace } from "./npcBody";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -821,9 +822,10 @@ export function HeroHead({
     if (next.mouth !== mood.mouth || next.brows !== mood.brows) setMood(next);
   });
   const asleep = mood.brows === "none" && mood.mouth === "line";
+  const nf = npcFace(npc?.moodId, look.nose);
   return (
-    <group scale={heroFace ? HERO_HEAD_SCALE : [1, 1, 1]}>
-      <LushSkull skin={look.skin} nose={heroFace ? "hero" : look.nose} />
+    <group scale={heroFace ? HERO_HEAD_SCALE : nf.head}>
+      <LushSkull skin={look.skin} nose={heroFace ? "hero" : nf.nose} />
       <LushBlush color={look.blush || "#e89088"} amount={heroFace ? Math.min(0.32, look.blushAmt ?? 0.14) : Math.min(0.4, look.blushAmt ?? 0.16)} />
       <group ref={whites}>
         <group visible={!asleep}>
