@@ -1404,6 +1404,7 @@ export function Humanoid({
     }
 
     // Brief 7 body language, driven by the same moods as the face (heroFace.ts cheer hooks, scares, talk).
+    // Standing villagers only: the leg stride is posed further down, so an early return here would freeze a walker.
     const bodyMood = !hero && moodId && !walk && !act ? live.npcMood[moodId] : undefined;
     // The thinking head-tilt eases back out once the mood ends.
     if (!hero && head.current && bodyMood !== "curious" && bodyMood !== "confused") head.current.rotation.z *= 0.85;
@@ -1440,15 +1441,6 @@ export function Humanoid({
       if (lArm.current) lArm.current.rotation.set(0.15, 0, 0.22);
       return;
     }
-    if (!hero && talking && !walk && !act && !chore) {
-      // Talking: an open-hand gesture that rises and points out on the beats, the other hand relaxed.
-      const g = phase.current * 2.3;
-      const pt = Math.max(0, Math.sin(g * 0.5));
-      if (rArm.current) rArm.current.rotation.set(-0.7 - pt * 0.6 + Math.sin(g) * 0.12, -0.2 * pt, 0.22);
-      if (rFore.current) rFore.current.rotation.set(-0.6 + pt * 0.45, 0, 0);
-      if (lArm.current) lArm.current.rotation.set(0.1, 0, 0.16);
-    }
-
     if (wave?.current && !act) {
       if (rArm.current) rArm.current.rotation.set(-2.15, 0.2, -0.15 + Math.sin(phase.current * 7) * 0.45);
       if (lArm.current) lArm.current.rotation.set(0.15, 0, 0.22);
