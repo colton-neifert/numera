@@ -439,3 +439,17 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Lighting pass probe `screenshots/_r23light.mjs` (+ `_r23stats.py` luminance): meadow day/dusk, Oakstead day/night, castle+moat, Green Forest, Sun Hollow, Blue Lake, Cinder Pit, Night Grave at gfx high. No clipped highlights (0% ≥250) anywhere, no heavy fog or bloom outdoors, 0 page/console errors. Green Forest was a flat green void (grass-colour floor with no texture, green walls, the cave's brown fog): now mossy flagstones (#7a8a5a), bark-stone walls and its own gold-green light and deep green haze (fog 12-56). Mean luma 24 -> 43, `screenshots/run23/light-grove.png`.
 - [x] Run 23 suite: tsc clean; node tests 273 pass / 3 fail (known og:image #108/#115/#116); qa-paddock-bridge, qa-save-roundtrip, qa-save-damaged RESULT ok; `npm run build` ok; _mountprobe 9/9, _rideprobe 8/8, `GFX=low _sweep` 48 shots, exit 0, no page errors. Still open: Sun Hollow / Cinder Pit / Night Grave are ~45% near-black (by design, unchanged); floating props and z-fighting only checked by eye in the probe shots; the unmounted peoplePlay/hushPlay/icePlay/realPlay/chainPlay and the gfx-low skip of HiddenSecrets need a decision.
 - [x] Overworld secrets on every gfx setting: `HiddenSecrets` was skipped whenever `live.quality !== "high"` (WorldCanvas.tsx), so at low (which is also what mid/iPad/unknown GPUs resolve to; only high/low exist) the keep crack wall and every overworld secret were gone. Now always mounted; only the secrets component, not peoplePlay/hushPlay/icePlay/etc. Probe `screenshots/_r24secrets.mjs` GFX=low and GFX=mid: crack wall dust mesh present, no page errors, `screenshots/run24/crackwall-low.png`.
+
+## Brief 7 gaps (Run 25 audit, code read 15 Oct)
+| Item | State | Evidence |
+|---|---|---|
+| Larger heads | gap | Head group scale hero 1.0 / NPC 0.96 (actors.tsx). |
+| Anime eyes, per-character shape/size/colour | partial | `LushEyes` has iris/pupil/one highlight; one shape for all, only `wide` and colour vary. |
+| Nose/mouth/blush/brows | covered | `LushSkull` noses, `LushMouth`, `LushBlush`, `LushBrows`; no freckles in src. |
+| 12 expression states | partial | `pickFace` only mouth+brows (smile/grin/o/line/frown/cat); eyes never change except blink/sleep; no excited/curious/confused/embarrassed/determined. |
+| Expressions driven by gameplay | partial | `live.npcMood` set by feast/pranks/scares/worried; no greet smile, no puzzle-solved celebration. |
+| Hair locks, varied styles, motion | partial | `StoryHair`/`NpcHair` styles exist; hero hair swings via `hairSwing`. Not re-audited for clumps. |
+| Role outfits/props | partial | `NpcOutfit`/`NpcProp` per look; not audited per role. |
+| Body language | partial | wave/sit/scare/mad poses exist; no celebrate/point. |
+| Dialogue face change + text reveal | unverified | Not audited this run. |
+| Horse/world style pass | gap | Later stage. |
