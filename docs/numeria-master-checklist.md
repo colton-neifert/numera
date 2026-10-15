@@ -500,3 +500,14 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Gamepad standard mapping in input.ts (not hardware-tested).
 - [x] Suite: tsc clean; node tests 277 pass / 3 fail (known og:image #110/#117/#118); qa-paddock-bridge, qa-save-roundtrip, qa-save-damaged RESULT ok; `npm run build` ok; _mountprobe 9/9 (first run 8/9, flaky, passed on two reruns); _rideprobe 8/8; `GFX=low _sweep` exit 0.
 - [ ] Open: the old screen-fixed yellow ▼ lock overlay in OverworldScreen.tsx still shows next to the new marker (file left alone, uncommitted work in it). Chest "Open" A label not probe-confirmed (meadow chests are pre-looted by test gear). No jump attack. Items 6-13 audited only, not changed.
+
+## Run 28 (Brief 8 G1 cont.)
+- [x] Removed the old screen-fixed yellow ▼ lock overlay from OverworldScreen.tsx. Only that hunk is committed; the other worker's uncommitted edits stay unstaged.
+- [x] "Maximum update depth exceeded": not reproduced on the cast probe (`_r26cast.mjs run28`, 9 NPCs, no errors). The likely cause in committed code: store selectors returned a fresh `[]` (`s.defeated[worldId] ?? []`, `s.collected[...] ?? []` in OverworldScreen and secrets TempleDigits). zustand 5 loops forever on unstable snapshots. Both now use a stable `NO_IDS`.
+- [x] Fixtures (`screenshots/_r28fixtures.mjs`): the real meadow axe chest is reset with `qaForgetChest`. A shows Open, F opens the chest math sheet, and the solved result grants the axe once. The opened state is saved, after which the prompt is gone and a second unlock gives nothing. Lid and major-treasure moment: `screenshots/run28/chest-reward.png`. Ledge: running off the upper village terrace auto-jumps once and lands with recovery; a flat run gives 0 hops. RESULT ok.
+- [x] Key chests (`need: "key"`) now need the small key. A stays blank and F says it's locked.
+- [x] Jump attack while Z-targeting a foe: forward + B leaps in. Probe `_r28combat.mjs`: kind-3 leap, foe hit (hp 5). `screenshots/run28/jump-attack.png`.
+- [x] Push/pull: a stone moves only when walked into, or when dragged with F held (grab-pull). Not probe-verified (needs a temple block room).
+- [x] Grass hearts: some tufts heal through the store's `healGrass`, and only when hurt. Not probe-verified.
+- [x] Items 6/8/9/12/13 re-read: hit window (swingU 0.14-0.82), foe knockback slide, foe 0.42 s i-frames, hitstop, hero `heroFlash` i-frames, shield block, ladder/wall climb states, bombed rocks persisted in `smashed`, door/key/switch runtime. These already existed, so no change.
+- [x] Suite: tsc clean; node 277 pass / 3 known og:image fails; paddock-bridge, save-roundtrip, save-damaged ok; build ok; mount 9/9; ride 8/8; GFX=low sweep 48 shots, 0 page errors.
