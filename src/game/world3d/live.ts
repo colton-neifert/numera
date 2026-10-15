@@ -374,6 +374,8 @@ export const live = {
   /** QA: the last hop's ground displacement (m) and kind. */
   lastHop: null as null | { kind: string; dist: number; landed: boolean },
   sideHops: 0,
+  /** QA: auto-jumps off ledges. */
+  ledgeHops: 0,
   fight: {
     foeId: null as string | null,
     heroAct: "idle" as "idle" | "slash" | "jump" | "spin" | "hurt",

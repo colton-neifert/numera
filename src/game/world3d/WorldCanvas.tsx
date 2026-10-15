@@ -1528,7 +1528,7 @@ function Player({
       getLock: () => Boolean(live.lock),
       // Brief 8 QA: target id/kind/marker height, hop state, contextual A label.
       getTarget: () => (live.lock ? { id: live.lock.id, kind: live.lock.kind, x: live.lock.x, z: live.lock.z, markY: live.markY, t: live.lockT } : null),
-      getHop: () => ({ hop: live.hop ? live.hop.kind : null, last: live.lastHop, flips: live.backflips, sides: live.sideHops }),
+      getHop: () => ({ hop: live.hop ? live.hop.kind : null, last: live.lastHop, flips: live.backflips, sides: live.sideHops, ledge: live.ledgeHops }),
       getAction: () => actionLabel(),
       getNpcs: () => npcsIn(worldId).map((n) => ({ id: n.id, kind: n.kind ?? "person", x: live.npcPos[n.id]?.x ?? n.x, z: live.npcPos[n.id]?.z ?? n.z })),
       getChests: () => PUZZLES[worldId].chests.map((c) => ({ id: c.id, x: c.x, z: c.z, looted: chestAlreadyLooted(worldId, c) || puzzle.current.opened.has(c.id) })),
@@ -2738,6 +2738,11 @@ function Player({
             }
             live.stompT = 0.28;
             live.landSquash = 1;
+            // Hard landing (a real fall): a beat of recovery, momentum mostly spent, no instant re-jump.
+            if (vy.current < -15 && !live.hop) {
+              live.hopRecover = Math.max(live.hopRecover, 0.28);
+              live.speed *= 0.35;
+            }
           }
           live.y = floor;
           vy.current = 0;
@@ -2750,6 +2755,15 @@ function Player({
             live.landSquash = Math.max(live.landSquash, 0.7);
           }
         } else {
+          // Brief 8 auto-jump: running off a real ledge (the floor drops > 0.7 m under a grounded hero moving
+          // > 5 m/s) launches a small hop that keeps the run's momentum. Flat ground, slopes and walls never do:
+          // they don't open a 0.7 m gap in one frame. Walking slowly off just drops.
+          if (live.grounded && vy.current <= 0 && live.y - floor > 0.7 + Math.abs(live.speed) * dt * 0.6 && Math.abs(live.speed) > 5 && !live.hop && !live.mounted && !live.swim && !live.gliding && !live.house && !live.climbing) {
+            vy.current = 4.6;
+            live.jumpStretch = 0.85;
+            live.ledgeHops++;
+            sfx.jump();
+          }
           live.grounded = false;
         }
         live.airVy = vy.current;

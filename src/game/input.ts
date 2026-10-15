@@ -529,7 +529,7 @@ declare global {
       getVx: () => number;
       getLock?: () => boolean;
       getTarget?: () => { id: string; kind: string; x: number; z: number; markY: number | null; t: number } | null;
-      getHop?: () => { hop: string | null; last: { kind: string; dist: number; landed: boolean } | null; flips: number; sides: number };
+      getHop?: () => { hop: string | null; last: { kind: string; dist: number; landed: boolean } | null; flips: number; sides: number; ledge?: number };
       getAction?: () => string;
       getNpcs?: () => { id: string; kind: string; x: number; z: number }[];
       getChests?: () => { id: string; x: number; z: number; looted: boolean }[];
