@@ -18,6 +18,7 @@ import { puffAt, splashAt } from "./fx";
 import { consumeTalk as consumeTalkRaw } from "../input";
 import { addTrapSpot } from "./dungeonTraps";
 import { FamilyPlay } from "./familyPlay";
+import { CrackWall } from "./peoplePlay";
 import { QuestPlay } from "./questPlay";
 import { SavePlay } from "./savePlay";
 import { FishPlay } from "./fishPlay";
@@ -88,6 +89,8 @@ export function HiddenSecrets({ worldId }: { worldId: WorldId }) {
       {worldId === "meadow" ? <QuestPlay /> : null}
       {worldId === "meadow" ? <SavePlay /> : null}
       {worldId === "meadow" ? <FishPlay /> : null}
+      {/* peoplePlay.tsx as a whole is not mounted; only the keep crack wall (Brief 5/6 §16) is wired in. */}
+      {worldId === "meadow" ? <CrackWall /> : null}
       {worldId === "cavern" ? <CavernDripGold /> : null}
       {worldId === "marsh" ? <MarshReedHeart /> : null}
       {isDeepDungeon(worldId) ? <TempleDigits worldId={worldId} /> : null}

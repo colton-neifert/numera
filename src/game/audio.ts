@@ -1130,6 +1130,7 @@ export const sfx = {
     window.setTimeout(() => tone(523, 0.4, "sine", 0.02), 420);
   },
   wind: () => {
+    count("wind");
     noise(0.55, 0.04, 360);
     window.setTimeout(() => noise(0.4, 0.03, 520), 180);
     window.setTimeout(() => noise(0.28, 0.022, 700), 360);

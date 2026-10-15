@@ -256,9 +256,11 @@ function CuccoRoof() {
   return null;
 }
 
-function CrackWall() {
-  const x = 4.2;
-  const z = KEEP_Z - 18;
+export function CrackWall() {
+  // Run 23: it sat at KEEP_Z - 18, inside the gate jamb, so nothing of it showed. Now it leans on the keep's
+  // front face beside the potion stall, crack facing the yard.
+  const x = 10.6;
+  const z = KEEP_Z - 8.55;
   const y = heightAt(x, z);
   const gone = useRef(false);
   const g = useRef<THREE.Group>(null);
@@ -291,20 +293,25 @@ function CrackWall() {
       if (on) {
         m.position.set(0.2, 1.2 + p * 0.35, 0.3 + p * 0.7);
         m.scale.setScalar(0.12 + p * 0.3);
-        (m.material as THREE.MeshBasicMaterial).opacity = 0.4 * (1 - p);
+        (m.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - p);
       }
     }
     near.current = d < 2.2 ? near.current + dt : 0;
     if (near.current > 6) live.listen = live.listen || "Cold air seeps through the crack.";
   });
   return (
-    <group ref={g} position={[x, y, z]}>
+    <group ref={g} position={[x, y, z]} rotation={[0, Math.PI, 0]}>
       <mesh position={[0, 1.1, 0]}>
         <boxGeometry args={[2.4, 2.2, 0.45]} />
-        <meshLambertMaterial color="#6a5a4c" />
+        {/* Patch of keep stone (it read as a black slab in the keep's shade at #6a5a4c). */}
+        <meshLambertMaterial color="#a89f8e" />
       </mesh>
-      <mesh position={[0.2, 1.2, 0.24]}>
-        <boxGeometry args={[0.08, 1.4, 0.04]} />
+      <mesh position={[0.26, 1.45, 0.24]} rotation={[0, 0, 0.14]}>
+        <boxGeometry args={[0.07, 0.9, 0.04]} />
+        <meshLambertMaterial color="#2a2218" />
+      </mesh>
+      <mesh position={[0.12, 0.78, 0.24]} rotation={[0, 0, -0.32]}>
+        <boxGeometry args={[0.06, 0.62, 0.04]} />
         <meshLambertMaterial color="#2a2218" />
       </mesh>
       <mesh ref={dust} visible={false}>
