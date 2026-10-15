@@ -132,6 +132,7 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
             big={Boolean(talkLabel)}
             faded={!talkLabel}
             pop={Boolean(talkLabel)}
+            tone={talkLabel ? "a" : undefined}
             onDown={() => {
               touchState.talkHeld = true;
               queueTalk();
@@ -154,9 +155,9 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
           ) : null}
           {hasSword ? (
             <Act
-              label="Sword"
+              label="B · Sword"
               big
-              primary
+              tone="b"
               onDown={() => {
                 queueSwing();
                 touchState.swingHeld = true;
@@ -299,6 +300,7 @@ function Act({
   gold,
   faded,
   pop,
+  tone,
 }: {
   label: string;
   onDown: (t: number) => void;
@@ -308,6 +310,8 @@ function Act({
   gold?: boolean;
   faded?: boolean;
   pop?: boolean;
+  /** OoT button colours: A blue (action), B green (sword). */
+  tone?: "a" | "b";
 }) {
   return (
     <button
@@ -318,7 +322,11 @@ function Act({
           ? "h-[4.6rem] min-w-[4.6rem] px-3 text-lg"
           : "h-14 min-w-14 px-2 text-xs"
       } ${
-        gold
+        tone === "a"
+          ? "border-[#a8c8ff] bg-[#2a5fb0] text-white"
+          : tone === "b"
+          ? "border-[#9fe0a0] bg-[#2f8a3a] text-white"
+          : gold
           ? "border-[#ffe44a] bg-[#f4d050] text-[#1a1410]"
           : primary
           ? "border-[#c9a227] bg-[#c9a227] text-[#1a1410]"
