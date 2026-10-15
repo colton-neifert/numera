@@ -4,6 +4,19 @@
  * (always inside a temple, elsewhere only when you hold one) and carrots join the cluster while riding. Hearts stay
  * in the panel directly above, so the cluster never repeats them. Compact: 2.5 rem buttons, one short row.
  */
+import { useEffect, useState } from "react";
+import { actionLabel } from "../actionLabel";
+
+/** The A button names the action F/E would perform right now (Brief 8); polled, cheap. */
+function useActionLabel() {
+  const [a, setA] = useState("");
+  useEffect(() => {
+    const t = window.setInterval(() => setA(actionLabel()), 150);
+    return () => window.clearInterval(t);
+  }, []);
+  return a;
+}
+
 type Props = {
   holding: string;
   hasSword: boolean;
@@ -52,10 +65,18 @@ export function ItemCluster(p: Props) {
   const blade = p.holding === "axe" || p.holding === "axes" ? "axe" : "sword";
   const sel = p.holding === "sword" || p.holding === "shield" || p.holding === "none" ? null : p.holding;
   const low = p.hp <= Math.max(1, p.maxHp * 0.25);
+  const act = useActionLabel();
   return (
     <div className="item-cluster pointer-events-none flex items-end gap-1.5 rounded-xl bg-[#120e0a]/45 px-2 pt-1.5 pb-2" data-testid="item-cluster">
       <Btn color="green" size="lg" icon={p.hasSword || blade === "axe" ? ICON[blade]! : ""} label={`B · ${p.hasSword || blade === "axe" ? NAME[blade] : "No blade"}`} keyName={p.pad ? undefined : "V"} dim={!p.hasSword && blade !== "axe"} />
-      <Btn color="blue" size="lg" icon={p.riding ? "🐎" : low ? "❤️" : "A"} label={p.riding ? "A · Riding" : low ? "A · Low health" : "A · Action"} sub={low ? `${Math.ceil(p.hp)}/${p.maxHp}` : undefined} />
+      <div className="relative flex flex-col items-center">
+        <Btn color="blue" size="lg" icon={p.riding && !act ? "🐎" : low && !act ? "❤️" : "A"} label={act ? `A · ${act}` : p.riding ? "A · Riding" : low ? "A · Low health" : "A · Action"} sub={low && !act ? `${Math.ceil(p.hp)}/${p.maxHp}` : undefined} keyName={p.pad || !act ? undefined : "F"} dim={!act && !p.riding && !low} />
+        {act ? (
+          <span key={act} data-testid="a-action" className="a-pop absolute -top-5 rounded-md border border-[#a8c8ff] bg-[#2a5fb0] px-1.5 text-[11px] leading-tight font-bold whitespace-nowrap text-white shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
+            {act}
+          </span>
+        ) : null}
+      </div>
       <div className="flex gap-1">
         <Btn color="yellow" icon={sel ? ICON[sel] ?? "•" : ""} label={`C · ${sel ? NAME[sel] ?? sel : "No item"}`} sub={p.count ? `${p.count.n}` : undefined} dim={!sel} />
         <Btn color="yellow" icon={p.hasShield ? ICON.shield! : ""} label={p.hasShield ? "C · Shield" : "C · No shield"} keyName={p.pad ? undefined : "R"} dim={!p.hasShield} />
