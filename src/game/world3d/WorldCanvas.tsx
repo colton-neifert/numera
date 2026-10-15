@@ -141,6 +141,8 @@ import {
   chestAlreadyLooted,
   chestKeyOk,
   qaForgetChest,
+  shrineOpened,
+  openShrine,
   chestSaveId,
   markChestOpen,
   chestTier,
@@ -1877,6 +1879,14 @@ function Player({
     const rt = puzzle.current;
     const spec = PUZZLES[worldId];
     if (platesSatisfied(rt, spec)) rt.platesOn = true;
+    if (worldId === "meadow") {
+      if (rt.platesOn && !shrineOpened()) {
+        openShrine();
+        live.hint = "Both stones down. The Sun Shrine's bars slide open.";
+        sfx.ok();
+      }
+      live.shrineOpen = shrineOpened();
+    }
 
     if (live.sleepPhase === "out") {
       live.sleepFade = Math.min(1, live.sleepFade + dt * 0.85);
@@ -2457,7 +2467,7 @@ function Player({
         const ox = push.x, oz = push.z;
         {
           const ml = Math.hypot(mvx, mvz) || 1;
-          shoveBlock(push, mvx / ml, mvz / ml, dt * 2.4);
+          shoveBlock(push, mvx / ml, mvz / ml, dt * 2.4, isDungeon(worldId));
         }
         if (isDungeon(worldId)) {
           const c = clampDungeon(push.x, push.z, worldId);

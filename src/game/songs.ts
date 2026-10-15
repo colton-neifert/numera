@@ -4,6 +4,7 @@ import { useGame } from "./store";
 import { live } from "./world3d/live";
 import { CLOCK_WOOD } from "./world3d/field";
 import { TEMPLE_GATES } from "./world3d/village";
+import { openShrine } from "./world3d/puzzles";
 
 export const NOTE_LETTER: Record<string, string> = {
   KeyA: "A",
@@ -100,6 +101,8 @@ function fillHearts() {
   useGame.setState({ hp: max });
 }
 
+const SHRINE = { x: -82, z: 12 };
+
 function applySong(id: SongId) {
   const g = useGame.getState();
   if (id === "oak") {
@@ -111,6 +114,11 @@ function applySong(id: SongId) {
       live.dungeonExitAt = { x: mouth.x, z: mouth.z };
       live.gateUse = { to: mouth.world, mx: mouth.x, mz: mouth.z, sx: 0, sz: 16.2, t: 0, dir: "in" };
       live.hint = "Oak’s Song. The door knows you.";
+    } else if (!live.house && g.currentWorld === "meadow" && Math.hypot(live.x - SHRINE.x, live.z - (SHRINE.z + 21)) < 14) {
+      // Played at the Sun Shrine's front: the bars open (same saved flag as the stone plates).
+      openShrine();
+      live.shrineOpen = true;
+      live.hint = "Oak’s Song. The Sun Shrine opens.";
     } else {
       live.hint = "Oak’s Song. The vale knows you.";
     }

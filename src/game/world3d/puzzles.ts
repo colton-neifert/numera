@@ -94,16 +94,19 @@ function prizeChests(p: string, coins: number, item?: ChestSpot["item"]): ChestS
 export const PUZZLES: Record<WorldId, PuzzleSpec> = {
   meadow: {
     hint: "A note on a tree. Then Mira’s song. Play it at the Sun Shrine — or push both stones onto the gold plates — and go in for the orange jewel.",
+    // Run 30: the stones and plates sat inside the Sun Shrine's footprint (x -93.2..-70.8, z -9..33), so the
+    // hero could never reach them. They now sit on the forecourt and are pushed south (-z) onto the plates; the
+    // plates open the shrine (WorldCanvas sets live.shrineOpen). The old "md" door was inside the walls: gone.
     blocks: [
-      { id: "mb", x: -87.8, z: 25.6 },
-      { id: "mb2", x: -76.2, z: 26.0 },
+      { id: "mb", x: -87.4, z: 41.6 },
+      { id: "mb2", x: -76.6, z: 41.6 },
     ],
     plates: [
-      { id: "mp", x: -87.8, z: 32.2 },
-      { id: "mp2", x: -76.2, z: 32.2 },
+      { id: "mp", x: -87.4, z: 35.6 },
+      { id: "mp2", x: -76.6, z: 35.6 },
     ],
     switches: [],
-    doors: [{ id: "md", x: -82, z: 30.1, w: 4.6, need: "plates" }],
+    doors: [],
     keys: [],
     chests: [
       { id: "msword", x: 18.6, z: -26.4, need: "none", coins: 0, item: "sword" },
@@ -584,6 +587,15 @@ export function chestKeyOk(rt: PuzzleRuntime, ch: ChestSpot) {
   return ch.need !== "key" || rt.hasKey || rt.unlocked;
 }
 
+/** The Sun Shrine stays open once its plates were pressed or the oak song was played there (saved). */
+export const SHRINE_FLAG = "meadow:shrine-open";
+export function shrineOpened() {
+  return isChestOpen(SHRINE_FLAG);
+}
+export function openShrine() {
+  if (!isChestOpen(SHRINE_FLAG)) markChestOpen(SHRINE_FLAG);
+}
+
 export function chestAlreadyLooted(world: WorldId, ch: ChestSpot) {
   const saveId = chestSaveId(world, ch.id);
   if (isChestOpen(saveId)) return true;
@@ -736,9 +748,12 @@ export function collideBlocks(rt: PuzzleRuntime, nx: number, nz: number, skipId?
   return null;
 }
 
-export function shoveBlock(b: Block, ux: number, uz: number, dist: number) {
+/** Temple stones stay inside the temple box; the meadow's forecourt stones (x ~ -87) were clamped to x=-66 on
+ * the first shove (Run 30), so pass bounded=false outdoors, where walls and the shrine already stop them. */
+export function shoveBlock(b: Block, ux: number, uz: number, dist: number, bounded = true) {
   b.x += ux * dist;
   b.z += uz * dist;
+  if (!bounded) return;
   b.x = Math.max(-66, Math.min(66, b.x));
   b.z = Math.max(-720, Math.min(36, b.z));
 }
