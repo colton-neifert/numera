@@ -169,7 +169,9 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
           ? "#545a6a"
           : worldId === "lake"
             ? "#4f8494"
-            : tint.grass;
+            : worldId === "grove"
+              ? "#7a8a5a"
+              : tint.grass;
   const wall = cave ? "#4a4038" : iWall(worldId, tint);
   const ceil = cave ? "#1c1814" : "#1a1410";
   const rooms = dungeonRoomCount(worldId);
@@ -192,7 +194,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
             emissiveIntensity={1}
             emissiveMap={basaltSlabs(floorSize[0] / 6, floorSize[1] / 6).glow}
           />
-        ) : darkWorld(worldId) || worldId === "hollow" || worldId === "lake" ? (
+        ) : darkWorld(worldId) || worldId === "hollow" || worldId === "lake" || worldId === "grove" ? (
           <meshLambertMaterial color={floor} map={flagstones(floorSize[0] / 5, floorSize[1] / 5)} />
         ) : (
           <meshLambertMaterial color={floor} />
@@ -583,7 +585,8 @@ function useMemoOnce<T>(make: () => T): T {
 
 function iWall(worldId: WorldId, tint: { grass: string; leaf: string }) {
   if (worldId === "marsh") return "#2a5a48";
-  if (worldId === "grove") return "#3a4a28";
+  // Bark-brown stone against the mossy floor, so the room edges read (it was green on green).
+  if (worldId === "grove") return "#4a3e2c";
   // Cinder Pit: dark basalt, so the lava cracks and pools are what glows.
   if (worldId === "crater") return "#3e3236";
   if (worldId === "lake") return "#2a4a68";

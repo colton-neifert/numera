@@ -1120,6 +1120,19 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         bgCol.current.set("#061820");
         fogNear = 14;
         fogFar = 70;
+      } else if (worldId === "grove") {
+        // Run 23, Green Forest: it shared the brown cave murk, so green floor, green walls and brown fog melted
+        // into one flat field. Now leaf-filtered, gold-green light over a mossy floor and a deep green haze.
+        sunI = 0.28;
+        hemiI = 0.5;
+        ambI = 0.22;
+        sunCol.current.set("#d8e09a");
+        hemiSky.current.set("#7a9a62");
+        hemiGnd.current.set("#1c2614");
+        fogCol.current.set("#0f1e12");
+        bgCol.current.set("#08120a");
+        fogNear = 12;
+        fogFar = 56;
       }
     }
     if (studio === "shade") {
