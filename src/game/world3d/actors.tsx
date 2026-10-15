@@ -705,7 +705,7 @@ export function Humanoid({
     blink.current -= dt;
     if (lids.current && whites.current) {
       let closed = false;
-      if (blink.current <= 0) {
+      if (blink.current <= 0 && !live.noBlink) {
         // At low frame rates one frame can step right over the 0.11 s closed window, so the lids never showed
         // (the counter ticked, the eyes stayed open). Always show them for at least one frame.
         closed = blink.current > -0.11 || !blinkShown.current;

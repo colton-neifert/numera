@@ -354,7 +354,7 @@ export function LushEyes({
             {mode === "half" || mode === "squint" ? (
               // Skin-coloured lid over the top of the eye: sleepy/sad droop or a flat angry/resolved top.
               <Ink
-                geo={ellipse(cx, EYE_Y + ry * (mode === "half" ? 0.62 : 0.95), rx * 1.12, ry * (mode === "half" ? 0.72 : 0.5), sd * (mode === "squint" ? 0.28 : -0.05), MM * 5, 20, 2)}
+                geo={ellipse(cx, EYE_Y + ry * (mode === "half" ? 0.55 : 0.9), rx * 1.08, ry * (mode === "half" ? 0.62 : 0.42), sd * (mode === "squint" ? 0.28 : -0.05), MM * 5, 20, 2)}
                 color={skin ?? "#f2c8a8"}
                 layer={5}
               />

@@ -230,6 +230,8 @@ export const live = {
   /** Short hero expression override: kind and seconds left (heroFace.ts sets, pickFace reads). */
   /** Brief 7: scripted hero expression (cutscenes, probes); "" = driven by gameplay. */
   heroExpr: "" as string,
+  /** Probes: hold eyes open so close-ups never catch a blink at swiftshader frame rates. */
+  noBlink: false,
   faceFx: { kind: "" as "" | "surprise" | "smile", t: 0 },
   /** QA: blinks the hero has done. */
   blinkN: 0,
