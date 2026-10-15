@@ -139,6 +139,8 @@ import {
   doorOpen,
   keyVisible,
   chestAlreadyLooted,
+  chestKeyOk,
+  qaForgetChest,
   chestSaveId,
   markChestOpen,
   chestTier,
@@ -1531,6 +1533,18 @@ function Player({
       getHop: () => ({ hop: live.hop ? live.hop.kind : null, last: live.lastHop, flips: live.backflips, sides: live.sideHops, ledge: live.ledgeHops }),
       getAction: () => actionLabel(),
       getNpcs: () => npcsIn(worldId).map((n) => ({ id: n.id, kind: n.kind ?? "person", x: live.npcPos[n.id]?.x ?? n.x, z: live.npcPos[n.id]?.z ?? n.z })),
+      qaForgetChest: (id: string) => {
+        const ch = PUZZLES[worldId].chests.find((c) => c.id === id);
+        if (!ch) return false;
+        qaForgetChest(chestSaveId(worldId, id));
+        puzzle.current.opened.delete(id);
+        const own: Record<string, string> = { sword: "hasSword", axe: "hasAxe", ocarina: "hasOcarina", bow: "hasBow", sling: "hasSling", boom: "hasBoom", bombs: "hasBombs", compass: "hasCompass" };
+        if (ch.item && own[ch.item]) useGame.setState({ [own[ch.item]!]: false } as never);
+        return true;
+      },
+      qaUnlockChest: (id: string) => {
+        live.chestUnlock = id;
+      },
       getChests: () => PUZZLES[worldId].chests.map((c) => ({ id: c.id, x: c.x, z: c.z, looted: chestAlreadyLooted(worldId, c) || puzzle.current.opened.has(c.id) })),
       setKeys: (codes) => {
         injectedKeys.clear();
@@ -2106,10 +2120,14 @@ function Player({
       }
     }
     live.nearChest = null;
+    live.nearChestLocked = false;
     if (!live.house) {
       for (const ch of spec.chests) {
         if (chestAlreadyLooted(worldId, ch) || rt.opened.has(ch.id)) continue;
-        if (Math.hypot(live.x - ch.x, live.z - ch.z) < 1.35 && !solidWallBetween(live.x, live.z, ch.x, ch.z, worldId)) live.nearChest = ch.id;
+        if (Math.hypot(live.x - ch.x, live.z - ch.z) < 1.35 && !solidWallBetween(live.x, live.z, ch.x, ch.z, worldId)) {
+          live.nearChest = ch.id;
+          live.nearChestLocked = !chestKeyOk(rt, ch);
+        }
       }
     }
 
@@ -3104,6 +3122,9 @@ function Player({
         }
       } else if (live.nearExit && live.house) {
         live.doorUse = { id: live.house, t: 0, dir: "out", opened: true };
+      } else if (live.nearChest && live.nearChestLocked) {
+        live.hint = "Locked tight. A small key would open it.";
+        sfx.block();
       } else if (live.nearChest) {
         useGame.getState().startDoorQuiz(live.nearChest, "chest");
       } else if (live.nearCave) {

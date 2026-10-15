@@ -569,6 +569,8 @@ declare global {
       getHop?: () => { hop: string | null; last: { kind: string; dist: number; landed: boolean } | null; flips: number; sides: number; ledge?: number };
       getAction?: () => string;
       getNpcs?: () => { id: string; kind: string; x: number; z: number }[];
+      qaForgetChest?: (id: string) => boolean;
+      qaUnlockChest?: (id: string) => void;
       getChests?: () => { id: string; x: number; z: number; looted: boolean }[];
       getHint?: () => string;
       getClimbing?: () => string | null;

@@ -17,7 +17,7 @@ export function actionLabel(): string {
   if (live.nearMail) return "Mail";
   if (live.nearPet) return "Pet";
   if (live.nearHouse) return HOUSES.find((h) => h.id === live.nearHouse)?.locked ? "Knock" : "Enter";
-  if (live.nearChest) return "Open";
+  if (live.nearChest) return live.nearChestLocked ? "" : "Open";
   if (live.nearHorse && !live.mounted) return "Mount";
   if (live.nearNpc) {
     const k = npcById(live.nearNpc)?.kind;

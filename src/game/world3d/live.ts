@@ -390,6 +390,8 @@ export const live = {
   doorCall: null as { house: string; phase: "bang" | "talk" | "shut" } | null,
   doorMath: false,
   chestUnlock: null as string | null,
+  /** The chest in reach needs a small key the hero doesn't have (A shows nothing; F explains). */
+  nearChestLocked: false,
   nearChest: null as string | null,
   chestLocked: false,
   strike: null as { id: string; dmg: number } | null,

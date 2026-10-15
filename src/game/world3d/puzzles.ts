@@ -572,6 +572,18 @@ export function markChestOpen(saveId: string) {
   useGame.getState().openChest(saveId);
 }
 
+/** QA fixture only: forget that a chest was opened (probe resets a real chest to test Open + one-time reward). */
+export function qaForgetChest(saveId: string) {
+  OPENED.delete(saveId);
+  const g = useGame.getState();
+  useGame.setState({ openedChests: (g.openedChests ?? []).filter((x) => x !== saveId) });
+}
+
+/** A key chest opens only with the temple's small key (or once the temple is unlocked). */
+export function chestKeyOk(rt: PuzzleRuntime, ch: ChestSpot) {
+  return ch.need !== "key" || rt.hasKey || rt.unlocked;
+}
+
 export function chestAlreadyLooted(world: WorldId, ch: ChestSpot) {
   const saveId = chestSaveId(world, ch.id);
   if (isChestOpen(saveId)) return true;
