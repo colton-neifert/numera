@@ -353,11 +353,10 @@ export function LushEyes({
             </group>
             {mode === "half" || mode === "squint" ? (
               // Skin-coloured lid over the top of the eye: sleepy/sad droop or a flat angry/resolved top.
-              <Ink
-                geo={ellipse(cx, EYE_Y + ry * (mode === "half" ? 0.55 : 0.9), rx * 1.08, ry * (mode === "half" ? 0.62 : 0.42), sd * (mode === "squint" ? 0.28 : -0.05), MM * 5, 20, 2)}
-                color={skin ?? "#f2c8a8"}
-                layer={5}
-              />
+              <mesh geometry={ellipse(cx, EYE_Y + ry * (mode === "half" ? 0.55 : 0.9), rx * 1.08, ry * (mode === "half" ? 0.62 : 0.42), sd * (mode === "squint" ? 0.28 : -0.05), MM * 5, 20, 2)} renderOrder={5}>
+                {/* Same lit skin material as the skull (rim light included), so the lid never shows as a patch. */}
+                {lamb(skin ?? "#f2c8a8", { kind: "skin", rim: true })}
+              </mesh>
             ) : null}
             {/* upper lash line, heavier toward the outer corner */}
             <Ink
@@ -510,7 +509,7 @@ export function LushBrows({ kind, girl, color = "#3a2416" }: { kind: string; gir
           const y = -u * u * 0.09;
           return [cx + x * Math.cos(t) - y * Math.sin(t), cy + x * Math.sin(t) + y * Math.cos(t)] as [number, number];
         });
-        return <Ink key={sd} geo={stroke(`brow${sd},${kind},${girl ? 1 : 0}`, line, (u) => (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI)), MM * 2)} color={color} layer={2} />;
+        return <Ink key={sd} geo={stroke(`brow${sd},${kind},${girl ? 1 : 0}`, line, (u) => (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI)), MM * 6)} color={color} layer={6} />;
       })}
     </group>
   );
