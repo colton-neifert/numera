@@ -570,6 +570,7 @@ declare global {
       getAction?: () => string;
       getNpcs?: () => { id: string; kind: string; x: number; z: number }[];
       qaForgetChest?: (id: string) => boolean;
+      getSpec?: () => { blocks: { id: string; x: number; z: number }[]; plates: { id: string; x: number; z: number }[]; world: string };
       qaUnlockChest?: (id: string) => void;
       getChests?: () => { id: string; x: number; z: number; looted: boolean }[];
       getHint?: () => string;

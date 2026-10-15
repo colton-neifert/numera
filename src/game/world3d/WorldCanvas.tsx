@@ -1543,6 +1543,10 @@ function Player({
         if (ch.item && own[ch.item]) useGame.setState({ [own[ch.item]!]: false } as never);
         return true;
       },
+      getSpec: () => {
+        const w = (useGame.getState().currentWorld ?? worldId) as WorldId;
+        return { blocks: PUZZLES[w].blocks, plates: PUZZLES[w].plates, world: w };
+      },
       qaUnlockChest: (id: string) => {
         live.chestUnlock = id;
       },
@@ -2464,8 +2468,14 @@ function Player({
             push.z = oz;
           }
         }
+        // The hero moves with the stone (same step, including a wall or shut door stopping it), so a push or
+        // grab-pull keeps contact instead of running through the stone at full speed.
+        nx = live.x + (push.x - ox);
+        nz = live.z + (push.z - oz);
+        live.speed = Math.sign(live.speed) * Math.min(Math.abs(live.speed), 2.4);
+        live.pushing = true;
         skip = push.id;
-      }
+      } else live.pushing = false;
       const hit = stepSolids(live.x, live.z, nx, nz, worldId, rt, skip);
       if (live.mounted) {
         // The rider is a point but the horse is ~2.2 m long: push the pair back by whatever the nose
@@ -2913,6 +2923,11 @@ function Player({
               });
               sfx.throw();
               live.bombFollow = 1;
+            } else {
+              // Brief 8 item feedback: an empty bag says so instead of doing nothing.
+              live.hint = "Out of bombs.";
+              live.itemEmptyN++;
+              sfx.block();
             }
             live.bombWind = 0;
           }
@@ -2979,6 +2994,10 @@ function Player({
             });
             if (seed) sfx.throw();
             else sfx.arrow();
+          } else {
+            live.hint = seed ? "Out of seeds." : "Out of arrows.";
+            live.itemEmptyN++;
+            sfx.block();
           }
         }
       }

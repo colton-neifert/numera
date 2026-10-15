@@ -376,6 +376,10 @@ export const live = {
   sideHops: 0,
   /** Grabbing a push-stone with F held and walking away from it. */
   pulling: false,
+  /** QA: times an empty item was used (out-of-ammo feedback). */
+  itemEmptyN: 0,
+  /** Moving a push-stone this frame (push or grab-pull). */
+  pushing: false,
   /** QA: Z-targeted jump attacks started. */
   jumpAttacks: 0,
   /** QA: hearts found by cutting grass. */
