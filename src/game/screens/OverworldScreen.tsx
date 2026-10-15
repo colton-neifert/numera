@@ -36,6 +36,10 @@ import { FightOverlay } from "./FightOverlay";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { Backpack } from "../components/Backpack";
 
+/** Stable empty list for store selectors: zustand 5 re-renders forever ("Maximum update depth exceeded") when a
+ * selector returns a fresh [] on every call (a world with nothing defeated/collected yet). */
+const NO_IDS: string[] = [];
+
 const CHEAT_PLACES: WorldId[] = [
   "cavern",
   "marsh",
@@ -153,8 +157,8 @@ function CoordsHud() {
 
 export function OverworldScreen() {
   const worldId = useGame((s) => s.currentWorld);
-  const defeated = useGame((s) => (worldId ? (s.defeated[worldId] ?? []) : []));
-  const collected = useGame((s) => (worldId ? (s.collected[worldId] ?? []) : []));
+  const defeated = useGame((s) => (worldId ? (s.defeated[worldId] ?? NO_IDS) : NO_IDS));
+  const collected = useGame((s) => (worldId ? (s.collected[worldId] ?? NO_IDS) : NO_IDS));
   const resumeAt = useGame((s) => s.resumeAt);
   const hp = useGame((s) => s.hp);
   const xp = useGame((s) => s.xp);

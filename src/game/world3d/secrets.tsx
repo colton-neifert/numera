@@ -24,6 +24,10 @@ import { SavePlay } from "./savePlay";
 import { FishPlay } from "./fishPlay";
 import { LushPond, pondLevel } from "./lush/water";
 
+/** Stable empty list for store selectors: zustand 5 re-renders forever ("Maximum update depth exceeded") when a
+ * selector returns a fresh [] on every call (a world with nothing defeated/collected yet). */
+const NO_IDS: string[] = [];
+
 function consumeTalk() {
   if (live.doorMath || live.doorUse || live.gateUse) return false;
   const busy =
@@ -1247,7 +1251,7 @@ function ScarecrowSong() {
 
 function TempleDigits({ worldId }: { worldId: WorldId }) {
   const spots = useMemo(() => fieldActors(worldId).crystals, [worldId]);
-  const taken = useGame((s) => s.collected[worldId] ?? []);
+  const taken = useGame((s) => s.collected[worldId] ?? NO_IDS);
   const spin = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     if (spin.current) spin.current.rotation.y = clock.elapsedTime * 1.4;
