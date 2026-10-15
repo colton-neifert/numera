@@ -511,3 +511,14 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Grass hearts: some tufts heal through the store's `healGrass`, and only when hurt. Not probe-verified.
 - [x] Items 6/8/9/12/13 re-read: hit window (swingU 0.14-0.82), foe knockback slide, foe 0.42 s i-frames, hitstop, hero `heroFlash` i-frames, shield block, ladder/wall climb states, bombed rocks persisted in `smashed`, door/key/switch runtime. These already existed, so no change.
 - [x] Suite: tsc clean; node 277 pass / 3 known og:image fails; paddock-bridge, save-roundtrip, save-damaged ok; build ok; mount 9/9; ride 8/8; GFX=low sweep 48 shots, 0 page errors.
+
+## Run 29 (Brief 8 G1 cont.)
+- [x] Push regression found and fixed: with the new push/pull rule the hero ran straight through a stone at run speed and moved it about 0.2 m. The hero now moves with the stone at 2.4 m/s, a wall or shut door stops both, and contact holds.
+- [x] Every temple push puzzle solves (`screenshots/_r29push.mjs`, stones lined up axis by axis, front stone first): cavern, marsh, grove, lake, waste, echo, ridge (straight rooms); crater, grave, spire (switch-first rooms, z leg then x leg). platesOn true in all 10.
+- [x] Grab-pull (`_r29pull.mjs`, Sun Hollow cb1): backing away without F leaves the stone (0 m); holding F pulls it 7.9 m. `screenshots/run29/grab-pull.png`.
+- [x] Grass hearts (`_r29grass.mjs`): a hurt hero (hp 116) gets 3 hearts from 36 tufts (hp 128); at full health 7 tufts give none. `screenshots/run29/grass-heart.png`.
+- [x] Item feedback: bombs, arrows and seeds now say "Out of …" with a block sound, instead of failing silently.
+- [x] Touch: blue A for the contextual action, green "B · Sword" (OoT colours).
+- [x] Items 14+ audited, already in place: dive/swim (`live.under`), Mount label, six songs with effects (`songs.ts` applySong), chests that don't duplicate, room-warp fades, saves.
+- [x] Suite: tsc clean; node 277 pass / 3 known og:image fails; paddock-bridge, save-roundtrip, save-damaged ok; build ok; mount 9/9; ride 8/8; GFX=low sweep 48 shots, 0 page errors.
+- [ ] Open: the meadow Sun Shrine stones (mb/mb2) couldn't be reached by the probe (the hero is held at x=-93.6 near them); not checked whether that predates this work. The song-driven puzzle sweep and the "can't use here" message are not done.
