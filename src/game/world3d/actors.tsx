@@ -2634,6 +2634,10 @@ export function N64Person({
     } else if (id && live.sit && !talking && Math.hypot(live.x - px, live.z - pz) < 3.4) {
       sitPose.current = true;
     }
+    // Brief 5 §4: a guard standing at a post watches the hero walk by (eased by the capped turn below).
+    if (!talking && !gait.current && !sitPose.current && look.kit === "guard" && !live.house && Math.hypot(live.x - px, live.z - pz) < 9) {
+      yaw.current = Math.atan2(-(live.x - px), -(live.z - pz));
+    }
     if (talking) yaw.current = Math.atan2(-(live.x - px), -(live.z - pz));
     if (live.bellT > 0) yaw.current = Math.atan2(-(BELL_AT.x - px), -(BELL_AT.z - pz));
     punch.current = Math.max(0, punch.current - dt);
