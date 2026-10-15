@@ -1,0 +1,24 @@
+// npcBody: stable per-id body/pace, explicit looks win, the cast isn't one body.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import ts from "typescript";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const dir = mkdtempSync(join(tmpdir(), "npcbody-"));
+writeFileSync(join(dir, "b.mjs"), ts.transpileModule(readFileSync("src/game/world3d/npcBody.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText);
+const b = await import(pathToFileURL(join(dir, "b.mjs")).href);
+
+test("deterministic, explicit build kept, varied cast", () => {
+  assert.deepEqual(b.npcBody("oak3", {}), b.npcBody("oak3", {}));
+  assert.equal(b.npcBody("oak3", { build: "tall" }).build, "tall");
+  assert.equal(b.npcBody("oak3", { stoop: 0.2 }).stoop, 0.2);
+  const ids = ["pax", "ash", "holt", "cobb", "finn", "fern", "tallow", "oak0", "oak1", "oak2", "oak3", "oak4", "oak5", "oak6", "dusk", "rook", "tuck", "pell", "hal", "vetch"];
+  const builds = new Set(ids.map((i) => String(b.npcBody(i, {}).build)));
+  const paces = ids.map((i) => b.npcBody(i, {}).pace);
+  assert.ok(builds.size >= 4, [...builds].join());
+  assert.ok(Math.max(...paces) - Math.min(...paces) > 0.15);
+  for (const p of paces) assert.ok(p > 0.75 && p < 1.25);
+});

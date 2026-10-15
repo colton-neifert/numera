@@ -8,6 +8,7 @@ import { applesLeft, treeKey } from "./n64";
 import { live } from "./live";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
+import { npcBody } from "./npcBody";
 import { collideHouses, collideSheep } from "./house";
 import { collideVillage } from "./village";
 import { gaitFor, hoofHits } from "../sfxSched";
@@ -2490,6 +2491,8 @@ export function N64Person({
   holdTray?: boolean;
 }) {
   const root = useRef<THREE.Group>(null);
+  const body = useMemo(() => npcBody(kid ? undefined : id, look), [id, kid, look]);
+  const shownLook = useMemo(() => (kid || !id ? look : { ...look, build: body.build, stoop: body.stoop }), [kid, id, look, body]);
   const pos = useRef(id && live.npcPos[id] ? { ...live.npcPos[id]! } : { x, z });
   // A remount (LOD/area swap) resumes the last shown heading, like pos, instead of snapping back to `facing`.
   const lastYaw = id ? live.npcPos[id]?.yaw : undefined;
@@ -2562,7 +2565,7 @@ export function N64Person({
         const d = Math.hypot(dx, dz);
         if (d > 0.9) {
           const elder = id === "oak4" || id === "oak5" || id === "nell" || id === "gran";
-          const sp = (kid ? 2.35 : elder ? 1.15 : 1.85) * dt;
+          const sp = (kid ? 2.35 : elder ? 1.15 : 1.85) * body.pace * dt;
           const step = Math.min(d, sp);
           const nx = px + (dx / d) * step;
           const nz = pz + (dz / d) * step;
@@ -2603,7 +2606,7 @@ export function N64Person({
       const dz = dest.current.z - pz;
       const d = Math.hypot(dx, dz);
       if (d > 0.35) {
-        const sp = 1.35 * dt;
+        const sp = 1.35 * body.pace * dt;
         px += (dx / d) * sp;
         pz += (dz / d) * sp;
         const hit = blockNpc(px, pz, id);
@@ -2848,7 +2851,7 @@ export function N64Person({
   return (
     <group ref={root}>
       <Humanoid
-        look={look}
+        look={shownLook}
         kid={kid}
         chore={chore}
         gait={gait}

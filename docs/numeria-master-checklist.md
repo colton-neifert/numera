@@ -402,3 +402,6 @@ Legend: covered / partial / gap. Only items this brief adds beyond Briefs 3-4.
 | §15 Secret cue without replacing the bed | covered | `secretFound` -> `sfx.secretFound` sting, bed keeps playing. |
 | §16 Silent storytelling | partial | Cracked wall by the keep told you the answer in text ("A bang would open it."). Other listen lines not audited. |
 | §11 Math gameplay intact | covered | math-answers/math-world tests; no math code touched in Run 21. |
+
+## Run 21 (Brief 5)
+- [x] NPC bodies and pace (new `world3d/npcBody.ts`, used by `N64Person`): a villager whose look sets no build gets a stable one from its id (tall/stocky/slim/heavy/plain), a small posture lean, and a walking pace 0.84-1.16× (heavy slower, slim quicker). Looks that name a build or stoop keep it; kids unchanged. Unit test `scripts/npc-body.test.mjs` (≥4 builds across 20 ids, pace spread > 0.15). Not yet eyeballed in a screenshot.
