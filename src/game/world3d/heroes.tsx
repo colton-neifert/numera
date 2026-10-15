@@ -1,3 +1,4 @@
+import { exprFace, moodExpr, npcEyes, npcIris, HERO_EYES, type Expression, type FaceParts } from "./expression";
 import { npcFace } from "./npcBody";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -709,49 +710,55 @@ export function pickFace(p: {
   seed?: number;
   baseMouth?: string;
   baseBrows?: string;
-}): { mouth: string; brows: string } {
+}): FaceParts {
   const id = p.id;
   const mood = id ? live.npcMood[id] : undefined;
   const anger = id ? live.npcMad[id] ?? 0 : 0;
-  if (p.hero && live.bed) return { mouth: "line", brows: "none" };
-  if (p.hero && live.ocarina) return { mouth: "o", brows: "raised" };
-  if (p.hero && live.getItem) return { mouth: "grin", brows: "raised" };
-  if (p.hero && live.dizzyT > 0) return { mouth: "o", brows: "worried" };
-  if (p.hero && live.faceFx.t > 0) return live.faceFx.kind === "surprise" ? { mouth: "o", brows: "raised" } : { mouth: "grin", brows: "raised" };
-  if (p.hero && live.house === "yours") return { mouth: "smile", brows: "neutral" };
-  if (p.hero && live.night && !live.house) return { mouth: "line", brows: "worried" };
-  if (p.hero && live.cave) return { mouth: "line", brows: "worried" };
-  if (p.hero && live.swim) return live.swimBreath > 0.3 ? { mouth: "o", brows: "neutral" } : { mouth: "line", brows: "neutral" };
-  if (p.hero && live.jumpStretch > 0.35) return { mouth: "o", brows: "raised" };
-  if (p.hero && live.rolling) return { mouth: "o", brows: "mad" };
-  if (p.hero && live.knock && live.knock.t > 0) return { mouth: "frown", brows: "mad" };
-  if (p.hero && live.balloonRide) return { mouth: "grin", brows: "raised" };
-  if (p.hero && live.carry === "cucco") return { mouth: "grin", brows: "neutral" };
-  if (p.hero && live.carry === "frog") return { mouth: "o", brows: "raised" };
-  if (p.hero && live.sit) return { mouth: "smile", brows: "neutral" };
-  if (p.hero && Math.abs(live.speed) > 14) return { mouth: "grin", brows: "mad" };
-  if (p.hero && live.wetT > 2.5) return { mouth: "frown", brows: "worried" };
-  if (p.talking || (p.id && live.talkNpc === p.id && live.talking) || mood === "talk") {
-    const open = Math.sin(live.playT * 7.4) > 0.15;
-    return { mouth: open ? "o" : "line", brows: "raised" };
+  const X = exprFace;
+  if (p.hero) {
+    if (live.heroExpr) return X(live.heroExpr as Expression);
+    if (live.bed) return X("sleepy");
+    if (live.ocarina) return { mouth: "o", brows: "raised", eyes: "happy" };
+    if (live.getItem) return X("excited");
+    if (live.dizzyT > 0) return X("confused");
+    if (live.faceFx.t > 0) return live.faceFx.kind === "surprise" ? X("surprised") : X("laughing");
+    if (live.house === "yours") return X("happy");
+    if (live.night && !live.house) return X("worried");
+    if (live.cave) return { ...X("curious"), mouth: "line" };
+    if (live.swim) return live.swimBreath > 0.3 ? { mouth: "o", brows: "neutral", eyes: "open" } : { mouth: "line", brows: "neutral", eyes: "open" };
+    if (live.jumpStretch > 0.35) return X("surprised");
+    if (live.rolling) return X("determined");
+    if (live.knock && live.knock.t > 0) return { mouth: "frown", brows: "mad", eyes: "closed" };
+    if (live.balloonRide) return X("excited");
+    if (live.carry === "cucco") return X("laughing");
+    if (live.carry === "frog") return X("surprised");
+    if (live.sit) return X("happy");
+    if (Math.abs(live.speed) > 14) return { mouth: "grin", brows: "mad", eyes: "open" };
+    if (live.wetT > 2.5) return X("sad");
   }
-  if (p.scare || mood === "scared") return { mouth: "o", brows: "worried" };
-  if (p.mad || anger > 0 || mood === "mad") return { mouth: "frown", brows: "mad" };
-  if (mood === "laugh") return { mouth: "grin", brows: "raised" };
-  if (mood === "smile" || p.wave) return { mouth: "smile", brows: "raised" };
-  if (mood === "sad" || mood === "worried") return { mouth: "frown", brows: "sad" };
-  if (mood === "sleep") return { mouth: "line", brows: "none" };
-  if (mood === "eat" || mood === "sip") return { mouth: Math.sin(live.playT * 10) > 0 ? "o" : "line", brows: "neutral" };
-  if (p.sit) return { mouth: "smile", brows: "neutral" };
+  const me = moodExpr(mood);
+  if (p.talking || (p.id && live.talkNpc === p.id && live.talking) || mood === "talk") {
+    // Talking: the mouth flaps, the eyes and brows keep the speaker's feeling (happy by default).
+    const open = Math.sin(live.playT * 7.4) > 0.15;
+    const base = X(me ?? (p.mad || anger > 0 ? "angry" : "happy"));
+    return { ...base, mouth: open ? "o" : "line", eyes: base.eyes === "happy" ? "open" : base.eyes };
+  }
+  if (p.scare || mood === "scared") return X("surprised");
+  if (p.mad || anger > 0) return X("angry");
+  if (me) return X(me);
+  if (p.wave) return X("happy");
+  if (mood === "eat" || mood === "sip") return { mouth: Math.sin(live.playT * 10) > 0 ? "o" : "line", brows: "neutral", eyes: mood === "sip" ? "happy" : "open" };
+  if (p.sit) return X("happy");
   const seed = p.seed ?? (id ? id.length * 3 : 0);
   const beat = Math.floor((live.playT + seed * 1.7) / 2.6) % 5;
   if (p.hero) {
     const cycle = ["smile", "smile", "line", "smile", "grin"] as const;
-    return { mouth: cycle[beat]!, brows: beat === 4 ? "raised" : beat === 2 ? "neutral" : "neutral" };
+    return { mouth: cycle[beat]!, brows: beat === 4 ? "raised" : "neutral", eyes: "open" };
   }
-  const cycle = ["smile", "line", "cat", "grin", "frown"] as const;
-  const brows = beat === 4 ? "sad" : beat === 3 ? "raised" : "neutral";
-  return { mouth: p.baseMouth && beat === 0 ? p.baseMouth : cycle[beat]!, brows: p.baseBrows && beat === 0 ? p.baseBrows : brows };
+  // Idle villagers drift through gentle states (never a fixed stare): neutral, curious, happy, a laugh, a look away.
+  const cycle: Expression[] = ["neutral", "curious", "happy", "laughing", "neutral"];
+  const e = X(cycle[beat]!);
+  return beat === 0 && (p.baseMouth || p.baseBrows) ? { ...e, mouth: p.baseMouth ?? e.mouth, brows: p.baseBrows ?? e.brows } : e;
 }
 
 export function ZeldaEar({
@@ -799,7 +806,7 @@ export function HeroHead({
   };
 }) {
   const heroFace = !npc;
-  const wide = heroFace ? 1.14 : look.eyeShape === "wide" ? 1.0 : look.eyeShape === "narrow" ? 0.84 : look.eyeShape === "sharp" ? 0.9 : 0.94;
+  const wide = heroFace ? 1.16 : look.eyeShape === "wide" ? 1.08 : look.eyeShape === "narrow" ? 0.9 : look.eyeShape === "sharp" ? 0.96 : 1.02;
   const showLashes = look.lashes ? look.lashes !== "none" : girl;
   const face = () =>
     npc
@@ -819,17 +826,19 @@ export function HeroHead({
   useFrame((_, dt) => {
     if (heroFace) updateHeroFace(Math.min(0.1, dt));
     const next = face();
-    if (next.mouth !== mood.mouth || next.brows !== mood.brows) setMood(next);
+    if (next.mouth !== mood.mouth || next.brows !== mood.brows || next.eyes !== mood.eyes) setMood(next);
   });
   const asleep = mood.brows === "none" && mood.mouth === "line";
+  const eyeStyle = heroFace ? HERO_EYES : npcEyes(npc?.moodId);
+  const eyeMode = mood.eyes ?? "open";
   const nf = npcFace(npc?.moodId, look.nose);
   return (
     <group scale={heroFace ? HERO_HEAD_SCALE : nf.head}>
       <LushSkull skin={look.skin} nose={heroFace ? "hero" : nf.nose} />
-      <LushBlush color={look.blush || "#e89088"} amount={heroFace ? Math.min(0.32, look.blushAmt ?? 0.14) : Math.min(0.4, look.blushAmt ?? 0.16)} />
+      <LushBlush color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? Math.min(0.32, look.blushAmt ?? 0.14) : Math.min(0.4, look.blushAmt ?? 0.16))} />
       <group ref={whites}>
         <group visible={!asleep}>
-          <LushEyes color={look.eyes ?? "#4a2e18"} wide={wide} lashes={showLashes} gaze={heroFace} />
+          <LushEyes color={heroFace ? look.eyes ?? "#4a2e18" : npcIris(npc?.moodId, look.eyes)} wide={wide} lashes={showLashes} gaze={heroFace} mode={eyeMode} style={eyeStyle} skin={look.skin} />
         </group>
       </group>
       <group ref={lids} visible={false}>

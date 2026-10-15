@@ -1,0 +1,97 @@
+/**
+ * Brief 7: one shared expression system for every face (hero and villagers).
+ * An expression is a named state; `exprFace` turns it into the three drawn parts: mouth, brows and eye mode.
+ * Eye modes: open (normal), happy (closed upward arcs), wide (small pupils, surprise), half (sleepy lids),
+ * squint (flattened top, anger/resolve), closed.
+ */
+import { idHash } from "./npcBody";
+
+export type Expression =
+  | "neutral"
+  | "happy"
+  | "curious"
+  | "worried"
+  | "surprised"
+  | "excited"
+  | "sad"
+  | "determined"
+  | "sleepy"
+  | "confused"
+  | "angry"
+  | "embarrassed"
+  | "laughing";
+
+export type EyeMode = "open" | "happy" | "wide" | "half" | "squint" | "closed";
+export type FaceParts = { mouth: string; brows: string; eyes: EyeMode; blush?: number };
+
+export const EXPRESSIONS: Expression[] = ["neutral", "happy", "curious", "worried", "surprised", "excited", "sad", "determined", "sleepy", "confused", "angry", "embarrassed", "laughing"];
+
+const TABLE: Record<Expression, FaceParts> = {
+  neutral: { mouth: "smile", brows: "neutral", eyes: "open" },
+  happy: { mouth: "smile", brows: "raised", eyes: "open" },
+  curious: { mouth: "line", brows: "quirk", eyes: "open" },
+  worried: { mouth: "frown", brows: "worried", eyes: "open" },
+  surprised: { mouth: "o", brows: "raised", eyes: "wide" },
+  excited: { mouth: "grin", brows: "raised", eyes: "wide" },
+  sad: { mouth: "frown", brows: "sad", eyes: "half" },
+  determined: { mouth: "line", brows: "mad", eyes: "squint" },
+  sleepy: { mouth: "line", brows: "neutral", eyes: "half" },
+  confused: { mouth: "cat", brows: "quirk", eyes: "open" },
+  angry: { mouth: "frown", brows: "mad", eyes: "squint" },
+  embarrassed: { mouth: "line", brows: "worried", eyes: "happy", blush: 0.42 },
+  laughing: { mouth: "grin", brows: "raised", eyes: "happy" },
+};
+
+export function exprFace(e: Expression): FaceParts {
+  return TABLE[e] ?? TABLE.neutral;
+}
+
+/** Old mood names (live.npcMood) mapped onto expressions. */
+export function moodExpr(mood: string | undefined): Expression | undefined {
+  switch (mood) {
+    case "laugh":
+      return "laughing";
+    case "mad":
+      return "angry";
+    case "scared":
+      return "surprised";
+    case "smile":
+      return "happy";
+    case "sleep":
+      return "sleepy";
+    case "worried":
+    case "sad":
+    case "excited":
+    case "curious":
+    case "surprised":
+    case "confused":
+    case "embarrassed":
+    case "determined":
+    case "happy":
+      return mood as Expression;
+    default:
+      return undefined;
+  }
+}
+
+/** Per-character eye design: stable from the id, so two neighbours rarely share eyes. */
+export type EyeStyle = { sx: number; sy: number; tilt: number; pupil: number; iris: number; spark2: boolean };
+const SHAPES: EyeStyle[] = [
+  { sx: 1, sy: 1, tilt: 0, pupil: 1, iris: 1, spark2: true }, // round
+  { sx: 1.08, sy: 0.86, tilt: 0.1, pupil: 0.9, iris: 1.05, spark2: false }, // almond, upturned
+  { sx: 0.94, sy: 1.1, tilt: 0, pupil: 1.08, iris: 1.06, spark2: true }, // tall, doe
+  { sx: 1.04, sy: 0.9, tilt: -0.1, pupil: 0.95, iris: 0.96, spark2: false }, // droopy, gentle
+  { sx: 0.98, sy: 0.96, tilt: 0.05, pupil: 0.85, iris: 0.92, spark2: true }, // small iris, bright
+];
+export const HERO_EYES: EyeStyle = { sx: 1, sy: 1.04, tilt: 0.04, pupil: 1, iris: 1.06, spark2: true };
+export function npcEyes(id: string | undefined): EyeStyle {
+  if (!id) return SHAPES[0]!;
+  return SHAPES[idHash(id + ":eyes") % SHAPES.length]!;
+}
+/** Eye colour for looks that name none: warm natural palette, not all brown. */
+const IRIS = ["#4a2e18", "#2f6a8a", "#3f7a3a", "#7a4a20", "#5a4a8a", "#2e5a5a", "#8a5a2a"];
+export function npcIris(id: string | undefined, own?: string): string {
+  if (own) return own;
+  if (!id) return IRIS[0]!;
+  return IRIS[idHash(id + ":iris") % IRIS.length]!;
+}

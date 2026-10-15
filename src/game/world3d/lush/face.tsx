@@ -3,6 +3,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heroGaze } from "../heroFace";
 import { lamb } from "../mats";
+import type { EyeMode, EyeStyle } from "../expression";
+const DEFAULT_EYES: EyeStyle = { sx: 1, sy: 1, tilt: 0, pupil: 1, iris: 1, spark2: false };
 
 /**
  * Storybook head + face that is actually *on* the head.
@@ -274,10 +276,32 @@ function irisTones(hex: string) {
   return { rim: `#${rim.getHexString()}`, mid: `#${mid.getHexString()}`, low: `#${low.getHexString()}` };
 }
 
-export function LushEyes({ color, wide = 1, lashes, gaze }: { color: string; wide?: number; lashes?: boolean; gaze?: boolean }) {
+export function LushEyes({
+  color,
+  wide = 1,
+  lashes,
+  gaze,
+  mode = "open",
+  style,
+  skin,
+}: {
+  color: string;
+  wide?: number;
+  lashes?: boolean;
+  gaze?: boolean;
+  /** Brief 7 eye state from the shared expression system. */
+  mode?: EyeMode;
+  /** Per-character eye design (shape, tilt, iris and pupil size). */
+  style?: EyeStyle;
+  skin?: string;
+}) {
   const tone = useMemo(() => irisTones(color), [color]);
-  const rx = 0.058 * wide;
-  const ry = 0.074 * wide;
+  const st = style ?? DEFAULT_EYES;
+  const rx = 0.058 * wide * st.sx;
+  const ry = 0.074 * wide * st.sy * (mode === "wide" ? 1.08 : 1);
+  const pupilK = st.pupil * (mode === "wide" ? 0.55 : 1);
+  const irisK = st.iris * (mode === "wide" ? 0.82 : 1);
+  const k = `${wide},${st.sx},${st.sy},${st.tilt},${mode}`;
   // Hero: iris, pupil and catch-light slide together toward heroGaze (both eyes share one offset).
   const irisL = useRef<THREE.Group>(null);
   const irisR = useRef<THREE.Group>(null);
@@ -289,6 +313,26 @@ export function LushEyes({ color, wide = 1, lashes, gaze }: { color: string; wid
     irisL.current?.position.set(ox, oy, oz);
     irisR.current?.position.set(ox, oy, oz);
   });
+  if (mode === "happy" || mode === "closed") {
+    // ^ ^ smiling arcs (happy) or a soft lash curve (closed); no white, so nothing can stare.
+    return (
+      <group>
+        {[-1, 1].map((sd) => (
+          <Ink
+            key={sd}
+            geo={stroke(
+              `${mode}${sd},${k}`,
+              mode === "happy" ? arc(sd * EYE_X, EYE_Y - 0.02, rx, ry * 0.55, Math.PI * 0.1, Math.PI * 0.9, 14) : arc(sd * EYE_X, EYE_Y + 0.012, rx, 0.03, Math.PI * 1.08, Math.PI * 1.92, 14),
+              (u) => 0.008 + 0.007 * Math.sin(u * Math.PI),
+              MM * 3,
+            )}
+            color="#1c100b"
+            layer={3}
+          />
+        ))}
+      </group>
+    );
+  }
   return (
     <group>
       {[-1, 1].map((sd) => {
@@ -297,17 +341,31 @@ export function LushEyes({ color, wide = 1, lashes, gaze }: { color: string; wid
         const iy = EYE_Y - 0.006;
         return (
           <group key={sd}>
-            <Ink geo={ellipse(cx, EYE_Y, rx, ry, sd * -0.08, MM)} color="#fffdf8" layer={1} />
+            <Ink geo={ellipse(cx, EYE_Y, rx, ry, sd * (-0.08 - st.tilt), MM)} color="#fffdf8" layer={1} />
             <group ref={sd < 0 ? irisL : irisR}>
-              <Ink geo={ellipse(ix, iy, rx * 0.55, ry * 0.58, 0, MM * 2)} color={tone.mid} layer={2} />
-              <Ink geo={ellipse(ix, iy, rx * 0.28, ry * 0.32, 0, MM * 3, 12, 2)} color="#1a120e" layer={3} />
-              <Ink geo={ellipse(ix - sd * 0.012, iy + ry * 0.22, rx * 0.14, ry * 0.12, 0.2, MM * 4, 8, 1)} color="#ffffff" layer={4} />
+              {/* Anime iris: dark rim ring, mid body, lighter lower crescent, pupil, big + small highlight. */}
+              <Ink geo={ellipse(ix, iy, rx * 0.62 * irisK, ry * 0.66 * irisK, 0, MM * 1.5)} color={tone.rim} layer={2} />
+              <Ink geo={ellipse(ix, iy, rx * 0.54 * irisK, ry * 0.58 * irisK, 0, MM * 2)} color={tone.mid} layer={2} />
+              <Ink geo={ellipse(ix, iy - ry * 0.2 * irisK, rx * 0.4 * irisK, ry * 0.3 * irisK, 0, MM * 2.5, 16, 2)} color={tone.low} layer={3} />
+              <Ink geo={ellipse(ix, iy, rx * 0.26 * pupilK, ry * 0.3 * pupilK, 0, MM * 3, 12, 2)} color="#1a120e" layer={3} />
+              <Ink geo={ellipse(ix - sd * 0.012, iy + ry * 0.22, rx * 0.17, ry * 0.14, 0.2, MM * 4, 8, 1)} color="#ffffff" layer={4} />
+              {st.spark2 ? <Ink geo={ellipse(ix + sd * 0.014, iy - ry * 0.26, rx * 0.07, ry * 0.06, 0, MM * 4, 6, 1)} color="#ffffff" layer={4} /> : null}
             </group>
+            {mode === "half" || mode === "squint" ? (
+              // Skin-coloured lid over the top of the eye: sleepy/sad droop or a flat angry/resolved top.
+              <Ink
+                geo={ellipse(cx, EYE_Y + ry * (mode === "half" ? 0.62 : 0.95), rx * 1.12, ry * (mode === "half" ? 0.72 : 0.5), sd * (mode === "squint" ? 0.28 : -0.05), MM * 5, 20, 2)}
+                color={skin ?? "#f2c8a8"}
+                layer={5}
+              />
+            ) : null}
             {/* upper lash line, heavier toward the outer corner */}
             <Ink
               geo={stroke(
-                `lid${sd},${wide}`,
-                arc(cx, EYE_Y, rx * 1.02, ry * 1.02, sd > 0 ? Math.PI * 0.94 : Math.PI * 0.06, sd > 0 ? Math.PI * 0.1 : Math.PI * 0.9, 16),
+                `lid${sd},${k}`,
+                mode === "half" || mode === "squint"
+                  ? [[cx - rx * 1.05, EYE_Y + ry * (mode === "half" ? -0.08 : 0.42 - sd * 0.25)], [cx, EYE_Y + ry * (mode === "half" ? -0.12 : 0.45)], [cx + rx * 1.05, EYE_Y + ry * (mode === "half" ? -0.08 : 0.42 + sd * 0.25)]].map(([x, y]) => [x, y] as [number, number])
+                  : arc(cx, EYE_Y, rx * 1.02, ry * 1.02, sd > 0 ? Math.PI * 0.94 : Math.PI * 0.06, sd > 0 ? Math.PI * 0.1 : Math.PI * 0.9, 16),
                 (u) => 0.006 + 0.012 * Math.pow(u, 1.4),
                 MM * 7,
               )}
@@ -319,7 +377,7 @@ export function LushEyes({ color, wide = 1, lashes, gaze }: { color: string; wid
                   <Ink
                     key={i}
                     geo={stroke(
-                      `lash${sd},${i},${wide}`,
+                      `lash${sd},${i},${k}`,
                       [
                         [cx + sd * Math.cos(Math.PI * a) * rx, EYE_Y + Math.sin(Math.PI * a) * ry],
                         [cx + sd * Math.cos(Math.PI * a) * rx * 1.42, EYE_Y + Math.sin(Math.PI * a) * ry * 1.32 + 0.006],
@@ -436,15 +494,16 @@ export function LushBrows({ kind, girl, color = "#3a2416" }: { kind: string; gir
     if (kind === "mad") return sd * -0.42;
     if (kind === "sad" || kind === "worried") return sd * 0.36;
     if (kind === "raised") return sd * 0.1;
+    if (kind === "quirk") return sd > 0 ? 0.16 : -0.04;
     return sd * (girl ? 0.14 : -0.06);
   };
-  const lift = kind === "raised" ? 0.014 : kind === "mad" ? -0.012 : 0;
+  const liftOf = (sd: number) => (kind === "raised" ? 0.014 : kind === "mad" ? -0.012 : kind === "quirk" ? (sd > 0 ? 0.02 : -0.004) : 0);
   return (
     <group>
       {[-1, 1].map((sd) => {
         const t = tilt(sd);
         const cx = sd * (EYE_X + 0.004);
-        const cy = EYE_Y + 0.112 + lift;
+        const cy = EYE_Y + 0.112 + liftOf(sd);
         const line = Array.from({ length: 9 }, (_, i) => {
           const u = i / 8 - 0.5;
           const x = u * 0.105;

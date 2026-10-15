@@ -228,6 +228,8 @@ export const live = {
   /** 0..1 head turned to breathe (crawl). */
   swimBreath: 0,
   /** Short hero expression override: kind and seconds left (heroFace.ts sets, pickFace reads). */
+  /** Brief 7: scripted hero expression (cutscenes, probes); "" = driven by gameplay. */
+  heroExpr: "" as string,
   faceFx: { kind: "" as "" | "surprise" | "smile", t: 0 },
   /** QA: blinks the hero has done. */
   blinkN: 0,
@@ -511,7 +513,7 @@ export const live = {
   dinner: null as null | { who: string; hour: number; arrived: boolean; left: boolean; all?: boolean },
   nearDesk: false,
   nearKitchen: false,
-  npcMood: {} as Record<string, "idle" | "eat" | "sip" | "laugh" | "mad" | "talk" | "scared" | "sleep" | "smile" | "worried" | "sad">,
+  npcMood: {} as Record<string, "idle" | "eat" | "sip" | "laugh" | "mad" | "talk" | "scared" | "sleep" | "smile" | "worried" | "sad" | "excited" | "curious" | "surprised" | "confused" | "embarrassed" | "determined" | "happy">,
   npcMad: {} as Record<string, number>,
   npcTarget: {} as Record<string, string>,
   npcBumps: {} as Record<string, number>,
