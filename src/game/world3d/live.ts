@@ -378,6 +378,8 @@ export const live = {
   pulling: false,
   /** QA: times an empty item was used (out-of-ammo feedback). */
   itemEmptyN: 0,
+  /** QA: times an item was refused ("Can't use that here"). */
+  cantUseN: 0,
   /** Moving a push-stone this frame (push or grab-pull). */
   pushing: false,
   /** QA: Z-targeted jump attacks started. */

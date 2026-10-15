@@ -2880,9 +2880,30 @@ function Player({
           live.swingU = 0;
         }
       }
-      const wantSwing = consumeSwing();
-      const wantBomb = consumeBomb();
-      const wantThrow = consumeThrow();
+      let wantSwing = consumeSwing();
+      let wantBomb = consumeBomb();
+      let wantThrow = consumeThrow();
+      {
+        // Brief 8: an item that can't work here says so (indoors: no bombs/arrows/boomerang/axes; swimming: no
+        // items at all; on horseback: no bombs or boomerang) instead of firing anyway or doing nothing.
+        const ranged = live.holding === "bomb" || live.holding === "bow" || live.holding === "sling" || live.holding === "boom" || live.holding === "axes";
+        const blocked = ranged && (Boolean(live.house) || live.swim || (live.mounted && (live.holding === "bomb" || live.holding === "boom")));
+        if (blocked && (wantSwing || wantBomb || (wantThrow && live.holding === "boom") || isSwingHeld())) {
+          if (wantSwing || wantBomb || wantThrow) {
+            live.hint = "Can't use that here.";
+            live.cantUseN++;
+            sfx.block();
+          }
+          wantSwing = false;
+          wantBomb = false;
+          if (live.holding === "boom") wantThrow = false;
+        }
+        // Every blocked frame: no half-drawn bow or wound bomb may fire on the release.
+        if (blocked) {
+          live.slingPull = 0;
+          live.bombWind = 0;
+        }
+      }
 
       if (live.holding === "axes" && g.hasThrowAxes && wantSwing) {
         const h = handPos();
