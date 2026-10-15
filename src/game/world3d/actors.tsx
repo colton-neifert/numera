@@ -1,3 +1,5 @@
+import { RoleGear } from "./roleGear";
+import { npcRole, roleHair, roleHat } from "./roleStyle";
 import { useMemo, useRef, useState, type RefObject } from "react";
 import { BOY_LOOK, GIRL_LOOK } from "../looks";
 import { useFrame } from "@react-three/fiber";
@@ -647,6 +649,9 @@ export function Humanoid({
   const girl = Boolean(look.longHair) || Boolean(hero && look.heroGirl);
   const dress = Boolean(look.longHair) || look.kit === "dress" || look.kit === "pinafore";
   const build = look.build ?? (look.elder ? "slim" : undefined);
+  // Brief 7: stable per-villager hairstyle and role (accessories, farmer straw hats); explicit look fields win.
+  const role = useMemo(() => npcRole(moodId, look, kid), [moodId, look, kid]);
+  const styled = useMemo(() => (hero ? look : { ...look, hairStyle: roleHair(moodId, look, kid), hat: roleHat(moodId, look, role) }), [hero, look, moodId, kid, role]);
   const bodyScale = kid
     ? 0.78
     : hero
@@ -2033,6 +2038,7 @@ export function Humanoid({
           )}
           {hero && girl ? <HeroScarf /> : null}
           {!hero ? <NpcOutfit look={look} /> : null}
+          {!hero ? <RoleGear role={role} part="torso" longHair={Boolean(look.longHair)} scarf={Boolean(look.scarf)} /> : null}
         </group>
         {/* Carried gear rides the torso, outside the breathing chest, so only the body breathes. */}
         {hero ? (
@@ -2076,7 +2082,8 @@ export function Humanoid({
                 lids={lids}
                 npc={{ talking, scare, mad, wave, sit: sitPose, moodId }}
               />
-              <NpcHair look={look} seed={(look.tunic?.length ?? 0) + (look.hair?.length ?? 0)} />
+              <NpcHair look={styled} seed={(look.tunic?.length ?? 0) + (look.hair?.length ?? 0)} />
+              <RoleGear role={role} part="head" longHair={Boolean(look.longHair)} />
             </>
           )}
           {hero ? (
