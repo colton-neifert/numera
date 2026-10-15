@@ -7,7 +7,16 @@ import { live } from "./live";
 import { useGame } from "../store";
 
 export const heroGaze = { x: 0, y: 0, tx: 0, ty: 0, a: 0, ta: 0, hold: 0, target: "" as string, kind: "" as string };
-const st = { coins: -1, drops: -1, swimN: -1, plantN: -1, cool: 0 };
+const st = { coins: -1, drops: -1, swimN: -1, plantN: -1, cool: 0, streak: -1, near: "" as string | null };
+/** Brief 7: moods this module set on villagers, with time left; only cleared if still ours. */
+const cheer: Record<string, { mood: string; t: number }> = {};
+function setCheer(id: string, mood: "excited" | "surprised" | "happy" | "curious", t: number, force: boolean) {
+  const cur = live.npcMood[id];
+  if (cur && !force && !cheer[id]) return; // someone else's mood (feast, scare, worry) wins
+  if (cur && cheer[id] === undefined && force && (cur === "mad" || cur === "sleep" || cur === "talk")) return;
+  live.npcMood[id] = mood;
+  cheer[id] = { mood, t };
+}
 
 function consider(kind: string, id: string, x: number, z: number, maxD: number, best: { d: number; a: number; id: string; kind: string }) {
   const dx = x - live.x, dz = z - live.z;
@@ -70,5 +79,26 @@ export function updateHeroFace(dt: number) {
   // A big running splash in the shallows startles too (now and then).
   const plants = live.waterPlantN ?? 0;
   if (st.plantN >= 0 && plants > st.plantN && Math.abs(live.speed) > 9 && st.cool <= 0 && Math.random() < 0.25) { fx.kind = "surprise"; fx.t = 0.6; st.cool = 3; }
+  // Solved a math puzzle: the hero beams, nearby villagers celebrate, kids look amazed.
+  const streak = useGame.getState().mathStreak ?? 0;
+  if (st.streak >= 0 && streak > st.streak) {
+    fx.kind = "smile"; fx.t = 1.6;
+    for (const id in live.npcPos) {
+      const p = live.npcPos[id]!;
+      if (Math.hypot(p.x - live.x, p.z - live.z) < 14) setCheer(id, p.kid ? "surprised" : "excited", 2.8, true);
+    }
+  }
+  st.streak = streak;
+  // Greeting: whoever the hero walks up to brightens (a shopkeeper smiles), curious kids perk up.
+  if (live.nearNpc !== st.near) {
+    if (live.nearNpc) setCheer(live.nearNpc, live.npcPos[live.nearNpc]?.kid ? "curious" : "happy", 2.4, false);
+    st.near = live.nearNpc;
+  }
+  for (const id in cheer) {
+    const c = cheer[id]!;
+    c.t -= dt;
+    if (c.t <= 0) { if (live.npcMood[id] === c.mood) delete live.npcMood[id]; delete cheer[id]; }
+    else if (live.npcMood[id] !== c.mood) delete cheer[id];
+  }
   st.coins = coins; st.drops = live.drops.length; st.swimN = swimN; st.plantN = plants;
 }
