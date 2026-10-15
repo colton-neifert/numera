@@ -101,9 +101,20 @@ export function LongGrass() {
           c.r = Math.random() * 6;
         }
         // One tuft in eight hides a coin (by position, so it's the same tufts every time).
-        if ((Math.round(t.x * 7 + t.z * 13) & 7) === 0) {
+        const seed = Math.round(t.x * 7 + t.z * 13);
+        if ((seed & 7) === 0) {
           useGame.getState().addCoins(1);
           live.hint = "A coin in the grass.";
+        } else if ((seed & 7) === 3) {
+          // Brief 8: some tufts hide a heart, and it only drops when you're hurt (real store hp, like OoT).
+          const g = useGame.getState();
+          const before = g.hp;
+          g.healGrass();
+          if (useGame.getState().hp > before) {
+            sfx.heart();
+            live.hint = "A heart in the grass.";
+            live.grassHearts = (live.grassHearts ?? 0) + 1;
+          }
         }
       }
       if (n > 0) {
