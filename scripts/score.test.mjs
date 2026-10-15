@@ -14,7 +14,7 @@ const s = await import(pathToFileURL(join(dir, "score.mjs")).href);
 test("area beds map to their themes", () => {
   const cases = [
     ["town", null, "oakstead"], ["shop", null, "oakstead"], ["cook", null, "oakstead"],
-    ["field", "meadow", "field"], ["ride", "meadow", "field"], ["night", "meadow", "field"],
+    ["field", "meadow", "field"], ["ride", "meadow", "field"], ["night", "meadow", "night"],
     ["forest", "grove", "forest"], ["chamber", "meadow", "clearing"], ["keep", "keep", "castle"],
     ["snow", "meadow", "snow"], ["battle", "meadow", "combat"], ["boss", "arena", "boss"], ["title", null, "title"],
     ["dungeon", "lake", "water"], ["dungeon", "marsh", "water"], ["dungeon", "crater", "fire"], ["dungeon", "waste", "fire"],
@@ -26,7 +26,9 @@ test("area beds map to their themes", () => {
 test("beds that share a theme never restart it (mount/dismount, stalls, dusk)", () => {
   assert.equal(s.themeForBed("ride", "meadow"), s.themeForBed("field", "meadow"));
   assert.equal(s.themeForBed("shop"), s.themeForBed("town"));
-  assert.equal(s.themeForBed("night"), s.themeForBed("field"));
+  // Night has its own theme (Run 21); dusk crossfades gently instead of sharing the field song.
+  assert.equal(s.themeForBed("night"), "night");
+  assert.ok(s.fadeSeconds("field", "night") >= 2.5);
 });
 
 test("equal-power crossfade: never two full-volume tracks, constant power", () => {

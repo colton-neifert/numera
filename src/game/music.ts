@@ -1017,7 +1017,8 @@ export function setScene(s: MusicScene) {
   let want = s.bed;
   // Hysteresis on the derived beds: dusk and the cook fire hover around their thresholds.
   const cur = pendingTheme ?? bed;
-  if (want === "field" && nightAmt > (cur === "night" ? 0.45 : 0.55)) want = "night";
+  // Riding at night stays on the night theme too, so mounting after dusk doesn't swap songs.
+  if ((want === "field" || want === "ride") && nightAmt > (cur === "night" ? 0.45 : 0.55)) want = "night";
   else if (want === "field" && fireAmt > (cur === "cook" ? 0.6 : 0.72)) want = "cook";
   // Dwell: a bed must be asked for steadily before the music changes. Walking the village edge, the snow line
   // or past a stall used to flip town/field every interval tick, and each flip faded out and restarted the phrase.

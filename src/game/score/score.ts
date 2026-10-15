@@ -9,7 +9,7 @@
 
 export type Inst = "flute" | "pluck" | "harp" | "bell" | "piano" | "pad" | "strings" | "brass" | "bass" | "kick" | "shaker" | "timp" | "snare";
 export type Ev = { t: number; midi: number; d: number; v: number; inst: Inst; minLoop?: number };
-export type ThemeId = "title" | "oakstead" | "field" | "forest" | "clearing" | "castle" | "water" | "fire" | "dark" | "snow" | "boss" | "combat";
+export type ThemeId = "title" | "oakstead" | "field" | "forest" | "night" | "clearing" | "castle" | "water" | "fire" | "dark" | "snow" | "boss" | "combat";
 export type Theme = { id: ThemeId; bpm: number; beats: number; events: Ev[]; gain: number; desc: string };
 
 // ---- Motif ---------------------------------------------------------------------------------------------
@@ -132,6 +132,17 @@ function forest(): Theme {
     events: [...melody(mode(frag, MODES.dorian), k + 12, "bell", 0.5), ...arp(ch, beats, k, "harp", 0.3, 1, [0, 2, 3, 1], -1), ...pads(ch, beats, k, "pad", 0.22)],
   };
 }
+function night(): Theme {
+  // Night in the vale: the motif slowed and in D dorian (the warm third turns wistful), a soft piano alone over
+  // a held pad and one low harp note per bar. Lots of space; crickets in the ambience fill the rests.
+  const k = D4, beats = 32;
+  const mel = mode(stretch(MOTIF, 2), MODES.dorian);
+  const ch: Chord[] = [[0, 0, MIN7], [8, -2, MAJ], [16, 5, MAJ7], [24, 7, SUS]];
+  return {
+    id: "night", bpm: 64, beats, gain: 1.3, desc: "Night. D dorian, 64 bpm. Piano carries the motif at half speed, slow pad, one low harp note per bar. Shares the field motif so dusk feels like the same place, quieter.",
+    events: [...melody(mel, k + 12, "piano", 0.42), ...pads(ch, beats, k, "pad", 0.2), ...arp(ch, beats, k, "harp", 0.22, 4, [0, 2], -1)],
+  };
+}
 function clearing(): Theme {
   const k = A4, beats = 24;
   return {
@@ -200,7 +211,7 @@ function combat(): Theme {
   };
 }
 
-const BUILDERS: Record<ThemeId, () => Theme> = { title, oakstead, field, forest, clearing, castle, water, fire, dark, snow, boss, combat };
+const BUILDERS: Record<ThemeId, () => Theme> = { title, oakstead, field, night, forest, clearing, castle, water, fire, dark, snow, boss, combat };
 const cache = new Map<ThemeId, Theme>();
 export function theme(id: ThemeId): Theme {
   let t = cache.get(id);
@@ -225,7 +236,8 @@ export function themeForBed(bed: string, world?: string | null): ThemeId | null 
     case "none": return null;
     case "title": case "files": case "ending": return "title";
     case "town": case "shop": case "cook": return "oakstead";
-    case "field": case "night": case "ride": return "field";
+    case "field": case "ride": return "field";
+    case "night": return "night";
     case "forest": return "forest";
     case "chamber": return "clearing";
     case "keep": return "castle";
