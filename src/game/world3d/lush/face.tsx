@@ -600,15 +600,23 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
         <mesh geometry={heroNoseGeo()} position={[bridge[0], bridge[1], bridge[2]]} castShadow>
           {lamb(tone(skin, -0.05), { kind: "skin", flat: true })}
         </mesh>
+      ) : // NPC noses (Run 23): a soft button, a forward-and-down point, or a narrow bridge. The old cone pointed
+      // up and out, so from the front it read as a dark speck rather than a nose.
+      nose === "line" ? (
+        <mesh position={[tip[0], tip[1] + 0.012, tip[2] - 0.004]} rotation={[0.18, 0, 0]} castShadow>
+          <boxGeometry args={[0.02, 0.07, 0.026]} />
+          {lamb(tone(skin, -0.04), { kind: "skin", flat: true })}
+        </mesh>
+      ) : nose === "pointy" ? (
+        <mesh position={[tip[0], tip[1] - 0.004, tip[2] - 0.014]} rotation={[-1.85, 0, 0]} castShadow>
+          <coneGeometry args={[0.024, 0.06, 5]} />
+          {lamb(tone(skin, -0.04), { kind: "skin", flat: true })}
+        </mesh>
       ) : (
-      <mesh
-        position={[tip[0], tip[1] - 0.008, tip[2] - 0.012]}
-        rotation={[-1.15, 0, 0]}
-        castShadow
-      >
-        <coneGeometry args={[nose === "line" ? 0.012 : 0.02, nose === "pointy" ? 0.055 : 0.04, 5]} />
-        {lamb(tone(skin, -0.08), { kind: "skin" })}
-      </mesh>
+        <mesh position={[tip[0], tip[1] - 0.006, tip[2] - 0.006]} scale={[1, 0.82, 0.78]} castShadow>
+          <icosahedronGeometry args={[0.027, 0]} />
+          {lamb(tone(skin, -0.04), { kind: "skin", flat: true })}
+        </mesh>
       )}
     </group>
   );

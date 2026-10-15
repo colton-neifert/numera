@@ -2853,7 +2853,7 @@ export function N64Person({
     root.current.rotation.y = shownYaw.current;
   });
   return (
-    <group ref={root}>
+    <group ref={root} name={id ? `npc-${id}` : undefined}>
       <Humanoid
         look={shownLook}
         kid={kid}
