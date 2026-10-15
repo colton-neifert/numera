@@ -4928,7 +4928,7 @@ function WorldScene({
           <Crystals worldId={worldId} collected={collected} hooks={hooks} />
           <PuzzleLayer worldId={worldId} puzzle={puzzle} />
           <FieldNpcs worldId={worldId} />
-          {cheap && !isDungeon(worldId) ? null : <HiddenSecrets worldId={worldId} />}
+          <HiddenSecrets worldId={worldId} />
           {cheap || isDungeon(worldId) ? null : <MysteryLayer worldId={worldId} />}
           <WorldPolish worldId={worldId} />
           {isDungeon(worldId) ? null : <AmbientBugs />}
