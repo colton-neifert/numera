@@ -156,7 +156,7 @@ function CrackFloor() {
       live.listen = "It was under the boards.";
     }
     if (!gone.current && Math.hypot(live.x - x, live.z - z) < 1.8)
-      live.listen = live.listen || "The ground is cracked. A bang would open it.";
+      live.listen = live.listen || "The boards are split. Something hollow rings below.";
   });
   return (
     <group>

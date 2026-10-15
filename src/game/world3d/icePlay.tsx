@@ -117,7 +117,7 @@ function BoulderCave() {
       live.z = rock.z + 1.4;
     }
     if (!gone.current && Math.hypot(live.x - rock.x, live.z - rock.z) < 2.2)
-      live.listen = live.listen || "A rock against the hill. A bang would move it.";
+      live.listen = live.listen || "A rock leans on the hill. Wind hums behind it.";
   });
   const ry = heightAt(rock.x, rock.z);
   const cy = heightAt(cave.x, cave.z);

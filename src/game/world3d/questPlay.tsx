@@ -116,7 +116,7 @@ function CrackKeep() {
       live.listen = "It was in the dark behind the bricks.";
     }
     if (!gone.current && Math.hypot(live.x - x, live.z - z) < 2.4)
-      live.listen = live.listen || "The keep wall is cracked. A bang would open it.";
+      live.listen = live.listen || "Cold air seeps through the cracked keep wall.";
   });
   return (
     <group>
