@@ -2054,7 +2054,8 @@ export function Humanoid({
           <cylinderGeometry args={[0.068, 0.08, 0.16, 16]} />
           {lamb(look.skin, { kind: "skin" })}
         </mesh>
-        <group scale={kid ? 1.05 : hero ? 1.0 : 0.96} position={[0, kid ? -0.01 : hero ? -0.035 : -0.04, 0]} ref={head}>
+        {/* Brief 7: slightly larger cartoon heads, grown about the neck so the chin still meets the collar. */}
+        <group scale={kid ? 1.1 : hero ? 1.07 : 1.02} position={[0, kid ? -0.038 : hero ? -0.074 : -0.073, 0]} ref={head}>
           {hero ? (
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
