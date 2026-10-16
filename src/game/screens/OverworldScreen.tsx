@@ -1,3 +1,5 @@
+import { HEARTS } from "../hearts";
+import { lineExpr } from "../world3d/expression";
 import { Component, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
@@ -7,7 +9,7 @@ import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
 import { testGearPatch, TEST_ALL_GEAR, completeGamePatch, COMPLETE_SAVE } from "../kit";
 import { entryKit } from "../saveRules";
-import { sfx, playTheme, setMusicDuck, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setMuted, setScene, setTalkMix, getTalkMix } from "../audio";
+import { sfx, playCue, playTheme, setMusicDuck, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setMuted, setScene, setTalkMix, getTalkMix } from "../audio";
 import { npcById, type TalkLine, type TalkPick } from "../dialogue";
 import { applyTalkAct, sealMemory } from "../chronicle";
 import { extraTalk } from "../mysteryTalk";
@@ -154,6 +156,9 @@ function CoordsHud() {
     </p>
   );
 }
+
+/** Run 32d: story cues already played this session (reunion per villager, sorrow per line). */
+const storyCues = new Set<string>();
 
 export function OverworldScreen() {
   const worldId = useGame((s) => s.currentWorld);
@@ -812,6 +817,16 @@ export function OverworldScreen() {
   // Run 32c: publish the line on screen so the speaker's face matches it (see lineExpr).
   useEffect(() => {
     live.talkLine = talkId ? lines[page]?.text ?? "" : "";
+    // Run 32d story music: the sorrow theme under a sad line (once per line), the reunion theme the first
+    // time each main villager is met after the three-year skip.
+    if (!talkId) return;
+    if (page === 0 && (useGame.getState().quests?.years ?? 0) >= 3 && HEARTS[talkId] && !storyCues.has(`r:${talkId}`)) {
+      storyCues.add(`r:${talkId}`);
+      playCue("reunion");
+    } else if (lineExpr(live.talkLine) === "sad" && !storyCues.has(`s:${talkId}:${live.talkLine}`)) {
+      storyCues.add(`s:${talkId}:${live.talkLine}`);
+      playCue("sorrow");
+    }
   }, [talkId, lines, page]);
 
   function advanceTalk() {

@@ -1103,7 +1103,7 @@ function spawnThemeBurst() {
   }
 }
 
-export function playCue(name: "oak" | "secret" | "home" | "fear" | "victory" | "ending" | "veyr" | "sword") {
+export function playCue(name: "oak" | "secret" | "home" | "fear" | "victory" | "ending" | "veyr" | "sword" | "sorrow" | "reunion") {
   if (muted) return;
   const audio = ac();
   if (!audio) return;
@@ -1119,8 +1119,18 @@ export function playCue(name: "oak" | "secret" | "home" | "fear" | "victory" | "
     ending: THEME.map(([t, f, d]) => [t * 0.45, f, d] as [number, number, number]),
     veyr: [[0, A3, 0.3], [0.3, D4, 0.35], [0.7, Fs4 * 0.94, 0.8]],
     sword: [[0, D4, 0.14], [0.14, A4, 0.16], [0.34, D5, 0.5]],
+    // Run 32d, original: a slow falling minor line for sad story moments (choir).
+    sorrow: [[0, D4, 0.6], [0.6, F4, 0.6], [1.2, E4, 0.4], [1.6, D4, 0.4], [2.0, A3, 1.0], [3.0, 233.08, 0.6], [3.6, A3, 0.6], [4.2, G3, 0.4], [4.6, A3, 1.4]],
+    // Run 32d, original: the home phrase grown up, rising to the high D, for meeting old friends again.
+    reunion: [[0, D4, 0.3], [0.3, Fs4, 0.3], [0.6, A4, 0.5], [1.1, G4, 0.3], [1.4, Fs4, 0.3], [1.7, E4, 0.4], [2.1, Fs4, 0.3], [2.4, A4, 0.3], [2.7, D5, 1.2]],
   };
-  for (const [t, f, d] of phrases[name] ?? []) spawn(audio, dest, f, now + t, d, name === "fear" || name === "veyr" ? "choir" : "lead", 0.05);
+  for (const [t, f, d] of phrases[name] ?? []) spawn(audio, dest, f, now + t, d, name === "fear" || name === "veyr" || name === "sorrow" ? "choir" : "lead", name === "sorrow" || name === "reunion" ? 0.04 : 0.05);
+  if (name === "sorrow" || name === "reunion") {
+    // A soft low drone under the line, and the field music ducks while it plays.
+    spawn(audio, dest, name === "sorrow" ? D3 : D3 * 2, now, name === "sorrow" ? 5.8 : 3.8, "choir", 0.022);
+    setMusicDuck(true);
+    window.setTimeout(() => setMusicDuck(false), name === "sorrow" ? 5600 : 3600);
+  }
 }
 
 function startAmbience() {
