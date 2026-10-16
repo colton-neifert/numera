@@ -1,4 +1,5 @@
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
+import { STYLE_ATMOS } from "./dungeonStyles";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -1144,28 +1145,6 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         fogNear = 12;
         fogFar = 58;
       }
-      // Run 39: each styled temple has its own light colour, so the architecture reads as its own place.
-      const STYLE_LIGHT: Partial<Record<WorldId, [string, string, string, string, number]>> = {
-        // [key light, hemi sky, hemi ground, fog, hemi intensity]
-        vault: ["#ffd890", "#e8d0a0", "#4a3a24", "#2a2014", 0.72],
-        spire: ["#ffc890", "#c8a882", "#3a2a1a", "#22180e", 0.66],
-        echo: ["#c8a8ff", "#9a80d8", "#241a3a", "#160e26", 0.62],
-        hollow: ["#ffd8a0", "#b89060", "#3a2814", "#1e140a", 0.62],
-        fen: ["#c8e0b0", "#8aa47a", "#22301a", "#121c10", 0.6],
-        marsh: ["#d0e8d8", "#7aa898", "#1a2a24", "#0e1a16", 0.62],
-      };
-      const sl = STYLE_LIGHT[worldId];
-      if (sl) {
-        sunI = Math.max(sunI, 0.3);
-        sunCol.current.set(sl[0]);
-        hemiSky.current.set(sl[1]);
-        hemiGnd.current.set(sl[2]);
-        fogCol.current.set(sl[3]);
-        bgCol.current.set(sl[3]);
-        hemiI = sl[4];
-        fogNear = Math.max(fogNear, 16);
-        fogFar = Math.max(fogFar, 72);
-      }
       if (worldId === "crater") {
         // Cinder Pit: an ember-lit cave. Warm red-orange bounce from below and a hot haze, instead of near-black.
         sunI = 0.3;
@@ -1204,6 +1183,20 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         bgCol.current.set("#08120a");
         fogNear = 12;
         fogFar = 56;
+      }
+      // Run 39/42: each styled temple has its own light (open-sky ones get daylight and a far sky haze).
+      const sa = STYLE_ATMOS[worldId];
+      if (sa) {
+        sunI = sa.sun;
+        hemiI = sa.hemi;
+        ambI = sa.amb;
+        sunCol.current.set(sa.key);
+        hemiSky.current.set(sa.sky);
+        hemiGnd.current.set(sa.gnd);
+        fogCol.current.set(sa.fog);
+        bgCol.current.set(sa.bg);
+        fogNear = sa.near;
+        fogFar = sa.far;
       }
     }
     if (studio === "shade") {
