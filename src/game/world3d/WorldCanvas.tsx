@@ -2218,7 +2218,12 @@ function Player({
         live.yaw += turn * Math.min(1, dt * 6);
       }
     }
-    const { steer: rawSteer, throttle } = moveAxes();
+    const axes = moveAxes();
+    // Run 34: after topping a vine wall the stick is ignored for a moment, so a held "up" doesn't walk
+    // straight off the back of the ledge you just climbed onto.
+    if (live.crestT > 0) live.crestT = Math.max(0, live.crestT - dt);
+    const throttle = live.crestT > 0 ? 0 : axes.throttle;
+    const rawSteer = live.crestT > 0 ? 0 : axes.steer;
     const steer = live.steerOverride != null ? live.steerOverride : rawSteer;
 
     if (!freeze) {

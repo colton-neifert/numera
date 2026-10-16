@@ -398,6 +398,8 @@ export const live = {
   grassHearts: 0,
   /** Brief 9: pots, crates and bushes broken (probe counter). */
   broken: 0,
+  /** Run 34: seconds of ignored stick after cresting a vine wall. */
+  crestT: 0,
   /** Brief 10: last time each ranged foe started its aim telegraph (probe). */
   foeAim: {} as Record<string, number>,
   /** QA: auto-jumps off ledges. */

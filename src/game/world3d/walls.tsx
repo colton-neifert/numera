@@ -257,6 +257,7 @@ function crest(f: Face) {
   live.climbV = 0;
   live.climbU = 0;
   live.climbCool = 0.4;
+  live.crestT = 0.45;
   live.grounded = true;
   live.speed = 0;
   live.vx = 0;
