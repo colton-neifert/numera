@@ -30,6 +30,8 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
   // Visible motion, not just a colour swap: plates sink when weighted, switch knobs press down when struck.
   const plateTops = useRef<(THREE.Group | null)[]>([]);
   const knobs = useRef<(THREE.Mesh | null)[]>([]);
+  const plateWas = useRef<boolean[]>([]);
+  const switchWas = useRef<boolean[]>([]);
 
   useFrame((_, dt) => {
     const rt = puzzle.current;
@@ -72,6 +74,11 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
         if (p.color && b.color && p.color !== b.color) return false;
         return true;
       });
+      // Run 34: a plate clicks as it sinks under the block (once per press).
+      if (filled !== Boolean(plateWas.current[i])) {
+        if (filled) sfx.plate();
+        plateWas.current[i] = filled;
+      }
       const top = plateTops.current[i];
       if (top) top.position.y += ((filled ? -0.035 : 0) - top.position.y) * Math.min(1, dt * 10);
       mat.color.set(filled ? (p.color ?? "#c9a227") : "#8a7a48");
@@ -82,6 +89,10 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
       const mat = switchMats.current[i];
       if (!mat) continue;
       const onSw = i === 0 ? rt.switchOn : rt.switch2On;
+      if (onSw !== Boolean(switchWas.current[i])) {
+        if (onSw) sfx.switch();
+        switchWas.current[i] = onSw;
+      }
       const knob = knobs.current[i];
       if (knob) knob.position.y += ((onSw ? 0.36 : 0.55) - knob.position.y) * Math.min(1, dt * 12);
       mat.color.set(onSw ? "#3d8a40" : "#a05038");
@@ -207,6 +218,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
 function DungeonDoor({ d, open }: { d: Door; open: boolean }) {
   const lift = useRef(open ? 4.4 : 0);
   const was = useRef(open);
+  const settled = useRef(true);
   const slab = useRef<THREE.Group>(null);
   const y = heightAt(d.x, d.z);
   const yaw = d.axis === "x" ? Math.PI / 2 : 0;
@@ -214,15 +226,26 @@ function DungeonDoor({ d, open }: { d: Door; open: boolean }) {
   useFrame((_, dt) => {
     if (open !== was.current) {
       if (open) {
-        sfx.thud();
+        // Run 34: the sound fits the door. Iron shortcut gates rattle up; wooden/stone doors creak and grind.
+        if (d.need === "shortcut") sfx.gate();
+        else {
+          sfx.creak();
+          sfx.grind();
+        }
         live.spark = Math.max(live.spark, 0.7);
         live.hitStop = Math.max(live.hitStop, 0.14);
       }
       was.current = open;
+      settled.current = false;
     }
     const want = open ? 4.45 : 0;
     lift.current += (want - lift.current) * (1 - Math.exp(-dt * 5.4));
-    if (Math.abs(lift.current - want) < 0.02) lift.current = want;
+    if (Math.abs(lift.current - want) < 0.02) {
+      lift.current = want;
+      // End stop: a heavy thud when it seats at the top.
+      if (!settled.current && open) sfx.thud();
+      settled.current = true;
+    }
     if (slab.current) slab.current.position.y = lift.current;
   });
   const wood = d.need === "boss" ? "#6a4a22" : d.need === "shortcut" ? "#3a3a42" : "#6a5440";
