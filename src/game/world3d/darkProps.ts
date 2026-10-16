@@ -1,4 +1,5 @@
 /** Night Grave (and other dark dungeon) room props: one layout shared by the renderer and collision. */
+import { STYLED } from "./dungeonStyles";
 import type { WorldId } from "../types";
 import { DUNGEON_ROOM, dungeonRoomCount, roomZ } from "./dungeonLayout";
 
@@ -82,7 +83,8 @@ function pushCircle(x: number, z: number, cx: number, cz: number, r: number) {
 
 /** Solid columns, fallen drums and gravestones. Fungus and roots stay walk-through. */
 export function collideDarkProps(worldId: WorldId, x: number, z: number, rad = 0.42): { x: number; z: number } | null {
-  if (!darkWorld(worldId)) return null;
+  // Run 39: styled temples draw their own architecture (their walls collide via dungeonWalls), not these props.
+  if (!darkWorld(worldId) || STYLED.includes(worldId)) return null;
   const n = dungeonRoomCount(worldId);
   if (!n) return null;
   // Only the room you are in (and its neighbours) can touch you.

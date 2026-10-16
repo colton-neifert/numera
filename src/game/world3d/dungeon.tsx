@@ -11,6 +11,7 @@ import { DOOR_W, WALL_T, DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan,
 import { CavernRooms } from "./cavernDungeon";
 import { Near } from "./nearMount";
 import { TorchPool } from "./torchPool";
+import { DungeonStyle, STYLED, styleWalls } from "./dungeonStyles";
 import { collideDarkProps, darkRoomLayout, darkWorld, hash, type DarkCol } from "./darkProps";
 
 export type Wall = { x: number; z: number; w: number; d: number };
@@ -56,6 +57,18 @@ function wallsFor(rooms: number) {
 
 export function dungeonWalls(world: WorldId): Wall[] {
   if (!isDungeon(world)) return [];
+  if (world === "cavern") return cavernWalls();
+  // Run 39: styled temples add their own room-shape walls (side bands only) to the base chain.
+  if (STYLED.includes(world)) {
+    let w = STYLED_WALLS.get(world);
+    if (!w) STYLED_WALLS.set(world, (w = [...wallsFor(dungeonRoomCount(world)), ...styleWalls(world)]));
+    return w;
+  }
+  return wallsFor(dungeonRoomCount(world));
+}
+const STYLED_WALLS = new Map<WorldId, Wall[]>();
+/** The plain outer/split walls only (what DungeonShell draws as boxes; style walls draw themselves). */
+function baseWalls(world: WorldId): Wall[] {
   if (world === "cavern") return cavernWalls();
   return wallsFor(dungeonRoomCount(world));
 }
@@ -158,7 +171,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
                       : cave
                         ? "#c88850"
                         : "#e08840";
-  const floor = cave
+  let floor = cave
     ? "#3a322c"
     : worldId === "marsh" || worldId === "fen"
       ? "#36604f" // Run 34c: was #1a3a32, which read as black under the fog; still a dark moss.
@@ -173,6 +186,9 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
             : worldId === "grove"
               ? "#7a8a5a"
               : tint.grass;
+  // Run 39: each styled temple has its own ground (planks, ruin flags, crystal, tower boards, polished stone, heartwood).
+  const STYLE_FLOOR: Partial<Record<WorldId, string>> = { fen: "#5e6a52", echo: "#3c3654", spire: "#7a5a3c", vault: "#d6cab0", hollow: "#8a6038", grave: floor };
+  floor = STYLE_FLOOR[worldId] ?? floor;
   const wall = cave ? "#4a4038" : iWall(worldId, tint);
   const ceil = cave ? "#1c1814" : "#1a1410";
   const rooms = dungeonRoomCount(worldId);
@@ -181,7 +197,8 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
   const floorW = worldId === "cavern" ? 148 : HALL_HALF * 2 + 8;
   const floorSize: [number, number] = [floorW, depth + 24];
   const centers = roomCenters(rooms);
-  const walls = dungeonWalls(worldId);
+  const walls = baseWalls(worldId);
+  const styled = STYLED.includes(worldId);
   return (
     <group>
       <mesh position={[0, -0.02, floorZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -197,7 +214,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
           />
         ) : darkWorld(worldId) || worldId === "hollow" || worldId === "lake" || worldId === "grove" ? (
           // Run 34c: night temples' flagstones lifted a touch toward grey so the joints read in the gloom.
-          <meshLambertMaterial color={darkWorld(worldId) ? new THREE.Color(floor).lerp(new THREE.Color("#9aa0b0"), 0.28) : floor} map={flagstones(floorSize[0] / 5, floorSize[1] / 5)} />
+          <meshLambertMaterial color={worldId === "grave" || (darkWorld(worldId) && !styled) ? new THREE.Color(floor).lerp(new THREE.Color("#9aa0b0"), 0.28) : floor} map={flagstones(floorSize[0] / 5, floorSize[1] / 5)} />
         ) : (
           <meshLambertMaterial color={floor} />
         )}
@@ -216,7 +233,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
         <CavernRooms />
       ) : (
         <>
-          {centers.map((z, i) => (
+          {styled ? <DungeonStyle worldId={worldId} /> : centers.map((z, i) => (
             <RoomDress key={i} worldId={worldId} z={z} i={i} tint={tint} cave={cave} />
           ))}
           {[-HALL_HALF + 2.2, HALL_HALF - 2.2].map((x) =>
