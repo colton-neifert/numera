@@ -190,6 +190,7 @@ import { collideGiant } from "./giantTreeData";
 import { Finds, collideFinds } from "./finds";
 import { BombRocks, collideRockHoles, collideGrotto, shatterRocks } from "./bombRocks";
 import { WowPlay, collideWow } from "./wowPlay";
+import { Breakables, collideBreakables } from "./breakables";
 import { AlivePlay, collideAlive } from "./alivePlay";
 import { LushRender } from "./lush/post";
 import { LowPolyClouds, LushSky } from "./lush/sky";
@@ -739,6 +740,11 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   if (wow) {
     x = wow.x;
     z = wow.z;
+  }
+  const brk = worldId === "meadow" ? collideBreakables(x, z) : null;
+  if (brk) {
+    x = brk.x;
+    z = brk.z;
   }
   const plains = worldId === "meadow" ? collidePlains(x, z) : null;
   if (plains) {
@@ -5128,6 +5134,7 @@ function WorldScene({
                   <Palisade />
                   <Finds />
                   <WowPlay />
+                  {worldId === "meadow" ? <Breakables /> : null}
                   <AlivePlay />
                   <FangBuddy />
                   <HeartPlay />

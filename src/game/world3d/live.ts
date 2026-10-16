@@ -386,6 +386,8 @@ export const live = {
   jumpAttacks: 0,
   /** QA: hearts found by cutting grass. */
   grassHearts: 0,
+  /** Brief 9: pots, crates and bushes broken (probe counter). */
+  broken: 0,
   /** QA: auto-jumps off ledges. */
   ledgeHops: 0,
   fight: {

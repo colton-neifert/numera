@@ -1,0 +1,212 @@
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { live } from "./live";
+import { lamb } from "./mats";
+import { heightAt } from "./field";
+import { isChestOpen, markChestOpen } from "./puzzles";
+import { sfx } from "../audio";
+import { useGame } from "../store";
+
+/**
+ * Brief 9: breakable pots and crates, cuttable bushes (meadow, around the spawn path and the village edge).
+ * Pots/crates shatter into low-poly shards on a sword hit, drop once (saved in openedChests, like chests),
+ * and leave no collision. Bushes burst into leaves, give a coin the first time, and regrow.
+ */
+type Kind = "pot" | "crate" | "bush";
+type Spot = { id: string; kind: Kind; x: number; z: number; drop: "coin" | "heart" | "arrows" | "seeds" };
+
+export const BREAKABLES: Spot[] = [
+  { id: "p1", kind: "pot", x: 18.2, z: -55.6, drop: "coin" },
+  { id: "p2", kind: "pot", x: 19.1, z: -54.9, drop: "heart" },
+  { id: "p3", kind: "pot", x: 19.4, z: -56.5, drop: "arrows" },
+  { id: "c1", kind: "crate", x: 9.4, z: -61.2, drop: "seeds" },
+  { id: "c2", kind: "crate", x: 9.6, z: -62.7, drop: "coin" },
+  { id: "p4", kind: "pot", x: -6.2, z: -30.4, drop: "coin" },
+  { id: "p5", kind: "pot", x: -5.3, z: -29.6, drop: "heart" },
+  { id: "b1", kind: "bush", x: 6.4, z: -53.8, drop: "coin" },
+  { id: "b2", kind: "bush", x: 7.5, z: -52.7, drop: "heart" },
+  { id: "b3", kind: "bush", x: 22.4, z: -62.2, drop: "coin" },
+  { id: "b4", kind: "bush", x: 23.5, z: -63.3, drop: "seeds" },
+];
+const R: Record<Kind, number> = { pot: 0.42, crate: 0.66, bush: 0 };
+const REGROW = 40;
+const saveId = (s: Spot) => `meadow:break-${s.id}`;
+const cutAt: Record<string, number> = {};
+
+function gone(s: Spot) {
+  if (s.kind === "bush") return cutAt[s.id] != null && live.playT - cutAt[s.id]! < REGROW;
+  return isChestOpen(saveId(s));
+}
+
+/** Solid only while whole: a broken pot leaves nothing to bump. */
+export function collideBreakables(nx: number, nz: number): { x: number; z: number } | null {
+  let x = nx;
+  let z = nz;
+  let hit = false;
+  for (const s of BREAKABLES) {
+    const r = R[s.kind] + 0.38;
+    if (!r || s.kind === "bush" || gone(s)) continue;
+    const dx = x - s.x;
+    const dz = z - s.z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < r * r && d2 > 1e-6) {
+      const d = Math.sqrt(d2);
+      x = s.x + (dx / d) * r;
+      z = s.z + (dz / d) * r;
+      hit = true;
+    }
+  }
+  return hit ? { x, z } : null;
+}
+
+function giveDrop(s: Spot) {
+  const g = useGame.getState();
+  if (s.drop === "heart") {
+    const before = g.hp;
+    g.healGrass();
+    if (useGame.getState().hp > before) {
+      sfx.heart();
+      live.hint = "A heart!";
+      return;
+    }
+  }
+  if (s.drop === "arrows" && g.hasBow) {
+    g.addArrows(5);
+    live.hint = "Five arrows.";
+  } else if (s.drop === "seeds" && g.hasSling) {
+    g.addSeeds(5);
+    live.hint = "Five seeds.";
+  } else {
+    g.addCoins(s.kind === "bush" ? 1 : 3);
+    live.hint = s.kind === "bush" ? "A coin in the bush." : "Three coins.";
+  }
+  sfx.coin();
+}
+
+const SHARDS = 96;
+type Shard = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; r: number; leaf: boolean };
+
+export function Breakables() {
+  const whole = useRef<Record<string, THREE.Group | null>>({});
+  const shardMesh = useRef<THREE.InstancedMesh>(null);
+  const leafMesh = useRef<THREE.InstancedMesh>(null);
+  const shards = useRef<Shard[]>(Array.from({ length: SHARDS }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: 9, r: 0, leaf: false })));
+  const next = useRef(0);
+  const m4 = useMemo(() => new THREE.Matrix4(), []);
+  const q = useMemo(() => new THREE.Quaternion(), []);
+  const e = useMemo(() => new THREE.Euler(), []);
+  const v = useMemo(() => new THREE.Vector3(), []);
+  const sc = useMemo(() => new THREE.Vector3(1, 1, 1), []);
+  const ys = useMemo(() => BREAKABLES.map((s) => heightAt(s.x, s.z)), []);
+
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.05);
+    const show = !live.house && (!live.realm || live.realm === "surface");
+    const hit = live.slash || live.spinning ? { x: live.spinning ? live.x : live.slash!.x, z: live.spinning ? live.z : live.slash!.z, r: live.spinning ? 2.3 : (live.slash?.r ?? 1.2) } : null;
+    BREAKABLES.forEach((s, i) => {
+      const g = whole.current[s.id];
+      const isGone = gone(s);
+      if (g) g.visible = show && !isGone;
+      if (!show || isGone || !hit) return;
+      if (Math.hypot(s.x - hit.x, s.z - hit.z) > hit.r + R[s.kind] + 0.2) return;
+      // Break.
+      if (s.kind === "bush") {
+        const first = !isChestOpen(saveId(s));
+        cutAt[s.id] = live.playT;
+        sfx.rustle();
+        if (first) {
+          markChestOpen(saveId(s));
+          giveDrop(s);
+        }
+      } else {
+        markChestOpen(saveId(s));
+        sfx.smash();
+        giveDrop(s);
+      }
+      live.broken = (live.broken ?? 0) + 1;
+      const n = s.kind === "bush" ? 10 : s.kind === "crate" ? 10 : 8;
+      for (let k = 0; k < n; k++) {
+        const sh = shards.current[next.current]!;
+        next.current = (next.current + 1) % SHARDS;
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.2 + Math.random() * 2;
+        Object.assign(sh, { x: s.x, y: ys[i]! + 0.4, z: s.z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.4 + Math.random() * 2.2, t: 0, r: Math.random() * 6, leaf: s.kind === "bush" });
+      }
+    });
+    // Shards: ballistic, bounce once, fade by shrinking (1.1 s).
+    const sm = shardMesh.current;
+    const lm = leafMesh.current;
+    if (!sm || !lm) return;
+    let si = 0;
+    let li = 0;
+    for (const sh of shards.current) {
+      if (sh.t > 1.1) continue;
+      sh.t += dt;
+      sh.vy -= 14 * dt;
+      sh.x += sh.vx * dt;
+      sh.z += sh.vz * dt;
+      sh.y += sh.vy * dt * (sh.leaf ? 0.6 : 1);
+      const floor = heightAt(sh.x, sh.z) + 0.04;
+      if (sh.y < floor) {
+        sh.y = floor;
+        sh.vy = Math.abs(sh.vy) * 0.3;
+        sh.vx *= 0.5;
+        sh.vz *= 0.5;
+      }
+      sh.r += dt * 8;
+      const s = Math.max(0, 1 - Math.max(0, sh.t - 0.6) / 0.5);
+      e.set(sh.r, sh.r * 0.7, 0);
+      q.setFromEuler(e);
+      v.set(sh.x, sh.y, sh.z);
+      sc.setScalar(s);
+      m4.compose(v, q, sc);
+      if (sh.leaf) lm.setMatrixAt(li++, m4);
+      else sm.setMatrixAt(si++, m4);
+    }
+    sm.count = si;
+    lm.count = li;
+    sm.instanceMatrix.needsUpdate = true;
+    lm.instanceMatrix.needsUpdate = true;
+  });
+
+  const clay = lamb("#b0623a");
+  const clayDark = lamb("#7a3e22");
+  const wood = lamb("#8a5a2e");
+  const woodDark = lamb("#5a3a1c");
+  const leaf = lamb("#3f8a2e");
+  const leafLight = lamb("#5aa63a");
+  return (
+    <group>
+      {BREAKABLES.map((s, i) => (
+        <group key={s.id} ref={(g) => { whole.current[s.id] = g; }} position={[s.x, ys[i]!, s.z]}>
+          {s.kind === "pot" ? (
+            <>
+              <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.3, 0.22, 0.6, 7]} />{clay}</mesh>
+              <mesh position={[0, 0.66, 0]}><cylinderGeometry args={[0.16, 0.26, 0.14, 7]} />{clayDark}</mesh>
+            </>
+          ) : s.kind === "crate" ? (
+            <>
+              <mesh position={[0, 0.45, 0]}><boxGeometry args={[0.9, 0.9, 0.9]} />{wood}</mesh>
+              <mesh position={[0, 0.45, 0.455]} rotation={[0, 0, Math.PI / 4]}><boxGeometry args={[1.12, 0.12, 0.02]} />{woodDark}</mesh>
+              <mesh position={[0, 0.45, -0.455]} rotation={[0, 0, -Math.PI / 4]}><boxGeometry args={[1.12, 0.12, 0.02]} />{woodDark}</mesh>
+            </>
+          ) : (
+            <>
+              <mesh position={[0, 0.38, 0]}><icosahedronGeometry args={[0.55, 0]} />{leaf}</mesh>
+              <mesh position={[0.22, 0.6, 0.1]}><icosahedronGeometry args={[0.32, 0]} />{leafLight}</mesh>
+            </>
+          )}
+        </group>
+      ))}
+      <instancedMesh ref={shardMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
+        <tetrahedronGeometry args={[0.13, 0]} />
+        {clay}
+      </instancedMesh>
+      <instancedMesh ref={leafMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
+        <planeGeometry args={[0.16, 0.1]} />
+        {leaf}
+      </instancedMesh>
+    </group>
+  );
+}
