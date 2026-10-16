@@ -814,7 +814,11 @@ export function OverworldScreen() {
     if (live.flyover) return;
     const cur = lines[page];
     if (cur?.picks?.length) return;
-    if (typedN < (cur?.text.length ?? 0)) return;
+    // Brief 9: a press while the line is still typing finishes it (skip), the next press advances.
+    if (typedN < (cur?.text.length ?? 0)) {
+      setTypedN(cur?.text.length ?? 0);
+      return;
+    }
     sfx.select();
     if (askAgain) {
       if (againYes) {
@@ -1020,7 +1024,8 @@ export function OverworldScreen() {
     let n = 0;
     const id = window.setInterval(() => {
       n += 1;
-      setTypedN(n);
+      // Max, so a skip (typedN set to the full length) isn't undone by the next tick.
+      setTypedN((prev) => Math.max(prev, n));
       if (n >= text.length) window.clearInterval(id);
     }, 32);
     return () => window.clearInterval(id);
