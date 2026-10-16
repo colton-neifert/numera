@@ -4791,7 +4791,8 @@ function FoeBody({
               live.hitStop = Math.max(live.hitStop, 0.08);
               swipeAt.current = live.playT + 0.4;
             }
-          } else if (touchingHero()) {
+          } else if (touchingHero() && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId)) {
+            // Brief 10: re-check the wall when the swipe lands (the hero may have stepped round a corner mid-windup).
             useGame.getState().hurtField(2);
             sfx.claw();
             sfx.ouch();
