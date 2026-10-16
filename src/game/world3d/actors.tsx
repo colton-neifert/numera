@@ -403,10 +403,39 @@ function limb(r0: number, r1: number, len: number, belly = 0.06) {
   return lathe(pts, 6);
 }
 
-const UPPER_ARM_GEO = limb(0.074, 0.058, 0.27, 0.1);
-const FOREARM_GEO = limb(0.06, 0.046, 0.24, 0.16);
-const THIGH_GEO = limb(0.118, 0.094, 0.3, 0.08);
-const SHIN_GEO = limb(0.096, 0.08, 0.28, 0.14);
+/**
+ * Run 40: limbs with real shape, smooth (16 sides, not 6). `pts` are [u (0 joint .. 1 far end), radius] keys,
+ * eased between, so a thigh swells at the quads and narrows to the knee, a shin has a calf, an arm a deltoid,
+ * bicep and a slim wrist. Rounded cap at the joint, rounded end. Hangs down from y = 0 like `limb`.
+ */
+function shapedLimb(len: number, pts: [number, number][]) {
+  const at = (u: number) => {
+    let i = 0;
+    while (i < pts.length - 2 && u > pts[i + 1]![0]) i++;
+    const [u0, r0] = pts[i]!, [u1, r1] = pts[i + 1]!;
+    const k = Math.min(1, Math.max(0, (u - u0) / (u1 - u0)));
+    return r0 + (r1 - r0) * k * k * (3 - 2 * k);
+  };
+  const r0 = pts[0]![1], rEnd = pts[pts.length - 1]![1];
+  const prof: [number, number][] = [];
+  for (let i = 0; i <= 5; i++) {
+    const a = (i / 5) * (Math.PI / 2);
+    prof.push([Math.max(0.001, Math.sin(a) * r0), r0 * 0.85 * Math.cos(a)]);
+  }
+  const n = 18;
+  for (let i = 1; i <= n; i++) prof.push([at(i / n), -len * (i / n)]);
+  prof.push([rEnd * 0.75, -len - rEnd * 0.3], [rEnd * 0.4, -len - rEnd * 0.5], [0.001, -len - rEnd * 0.56]);
+  return lathe(prof, 16);
+}
+/** Run 40: everything above the hips rides up this much so the longer legs (thigh +0.02, shin +0.02) still land. */
+const BODY_LIFT = 0.04;
+const THIGH_LEN = 0.32;
+const SHIN_LEN = 0.3;
+const UPPER_ARM_GEO = shapedLimb(0.27, [[0, 0.078], [0.14, 0.074], [0.42, 0.07], [0.78, 0.056], [1, 0.053]]);
+const FOREARM_GEO = shapedLimb(0.24, [[0, 0.054], [0.18, 0.061], [0.45, 0.054], [0.82, 0.041], [1, 0.042]]);
+const THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.116], [0.16, 0.121], [0.42, 0.11], [0.78, 0.088], [1, 0.08]]);
+const SHIN_GEO = shapedLimb(SHIN_LEN, [[0, 0.082], [0.12, 0.088], [0.3, 0.095], [0.6, 0.074], [0.86, 0.055], [1, 0.057]]);
+void limb;
 /** Short set-in sleeve: a soft cap that flares to an open cuff. */
 const SLEEVE_GEO = lathe(
   [
@@ -559,7 +588,7 @@ function heroMove() {
 
 /** Child build: legs 84% of an adult's (relative), narrower frame, overall a bit taller than the old 0.78 shrink. */
 const KID_LEG = 0.84;
-const KID_DROP = 0.52 * (1 - KID_LEG);
+const KID_DROP = (0.52 + 0.04) * (1 - KID_LEG);
 const KID_TALL = 0.84;
 const KID_WIDE = 0.72;
 
@@ -2069,7 +2098,7 @@ export function Humanoid({
       </group>
       {/* Kids: shorter legs (the whole body drops by what the legs lost), narrower build, a head that's only a
           little big for the body. Not a shrunken adult. */}
-      <group position={[0, kid ? -KID_DROP : 0, 0]}>
+      <group position={[0, BODY_LIFT - (kid ? KID_DROP : 0), 0]}>
       <group ref={torso} position={[0, 0.58, 0]}>
         <group ref={chest}>
           {/* One smooth garment from collar to hem instead of stacked cans. */}
@@ -2432,11 +2461,11 @@ export function Humanoid({
         <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
-        <group ref={lShin} position={[0, -0.3, 0]}>
+        <group ref={lShin} position={[0, -THIGH_LEN, 0]}>
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <group position={[0, -0.28, -0.02]}>
+          <group position={[0, -SHIN_LEN, -0.02]}>
             <HeroBoot color={look.boots} />
           </group>
         </group>
@@ -2445,11 +2474,11 @@ export function Humanoid({
         <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
-        <group ref={rShin} position={[0, -0.3, 0]}>
+        <group ref={rShin} position={[0, -THIGH_LEN, 0]}>
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <group position={[0, -0.28, -0.02]}>
+          <group position={[0, -SHIN_LEN, -0.02]}>
             <HeroBoot color={look.boots} />
           </group>
         </group>
