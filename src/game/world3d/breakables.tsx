@@ -3,7 +3,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { lamb } from "./mats";
-import { heightAt } from "./field";
+import { heightAt, pondSurfaceY, pondU } from "./field";
+import { waterEntry } from "./townPolish";
 import { isChestOpen, markChestOpen } from "./puzzles";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -168,7 +169,10 @@ export function Breakables() {
             }
           }
           if (foeHit) live.potHits.push({ x: f.x, z: f.z });
-          if (foeHit || f.y - 0.3 <= floor) {
+          // Into a pond: splash, ripple, and it breaks on the water.
+          const inPond = !foeHit && pondU(f.x, f.z) > 0.28 && f.y - 0.3 <= pondSurfaceY();
+          if (inPond) waterEntry(f.x, f.z, true);
+          if (foeHit || inPond || f.y - 0.3 <= floor) {
             flying = null;
             g.position.set(s.x, ys[i]!, s.z);
             g.rotation.set(0, 0, 0);

@@ -195,6 +195,7 @@ import { Finds, collideFinds } from "./finds";
 import { BombRocks, collideRockHoles, collideGrotto, shatterRocks } from "./bombRocks";
 import { WowPlay, collideWow } from "./wowPlay";
 import { Breakables, collideBreakables } from "./breakables";
+import { TownPolish } from "./townPolish";
 import { Landmarks, collideLandmarks, blastCrackWall } from "./landmarks";
 import { AlivePlay, collideAlive } from "./alivePlay";
 import { LushRender } from "./lush/post";
@@ -5349,6 +5350,7 @@ function WorldScene({
                   <Finds />
                   <WowPlay />
                   {worldId === "meadow" ? <Breakables /> : null}
+                  {worldId === "meadow" ? <TownPolish /> : null}
                   {worldId === "meadow" ? <Landmarks /> : null}
                   <AlivePlay />
                   <FangBuddy />
