@@ -10,6 +10,7 @@ import { sfx } from "../audio";
 import { DOOR_W, WALL_T, DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan, lastRoomZ, roomCenters, roomZ, splitZ, cavernWalls } from "./dungeonLayout";
 import { CavernRooms } from "./cavernDungeon";
 import { Near } from "./nearMount";
+import { TorchPool } from "./torchPool";
 import { collideDarkProps, darkRoomLayout, darkWorld, hash, type DarkCol } from "./darkProps";
 
 export type Wall = { x: number; z: number; w: number; d: number };
@@ -160,7 +161,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
   const floor = cave
     ? "#3a322c"
     : worldId === "marsh" || worldId === "fen"
-      ? "#1a3a32"
+      ? "#36604f" // Run 34c: was #1a3a32, which read as black under the fog; still a dark moss.
       : worldId === "crater"
         ? "#6a4436"
         : worldId === "hollow"
@@ -195,7 +196,8 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
             emissiveMap={basaltSlabs(floorSize[0] / 6, floorSize[1] / 6).glow}
           />
         ) : darkWorld(worldId) || worldId === "hollow" || worldId === "lake" || worldId === "grove" ? (
-          <meshLambertMaterial color={floor} map={flagstones(floorSize[0] / 5, floorSize[1] / 5)} />
+          // Run 34c: night temples' flagstones lifted a touch toward grey so the joints read in the gloom.
+          <meshLambertMaterial color={darkWorld(worldId) ? new THREE.Color(floor).lerp(new THREE.Color("#9aa0b0"), 0.28) : floor} map={flagstones(floorSize[0] / 5, floorSize[1] / 5)} />
         ) : (
           <meshLambertMaterial color={floor} />
         )}
@@ -652,6 +654,7 @@ function Torch({ x, z, color }: { x: number; z: number; color: string }) {
         <sphereGeometry args={[0.12, 6, 5]} />
         <meshLambertMaterial color="#e07038" emissive="#e07038" emissiveIntensity={1.4} />
       </mesh>
+      <TorchPool wx={x} wy={3.4} wz={z} inward={x > 0 ? -1 : 1} color={color} />
     </group>
   );
 }

@@ -1106,21 +1106,36 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       sunI *= 0.35;
     }
     if (isDungeon(worldId) || live.dungeon) {
-      sunI = 0.12;
-      hemiI = 0.28;
-      ambI = 0.16;
+      // Run 34c: the shared murk was ~80% near-black on screen. A little more fill and longer fog so walls
+      // and floors read, and each temple gets its own colour of dark (torch pools do the rest).
+      sunI = 0.2;
+      hemiI = 0.66;
+      ambI = 0.28;
       sunCol.current.set("#c88850");
-      hemiSky.current.set("#6a4a32");
-      hemiGnd.current.set("#241c14");
-      fogCol.current.set("#120e0a");
+      hemiSky.current.set("#7a5a3e");
+      hemiGnd.current.set("#2a2018");
+      fogCol.current.set("#16110c");
       bgCol.current.set("#0a0806");
-      fogNear = 6;
-      fogFar = 38;
+      fogNear = 14;
+      fogFar = 66;
+      const DARK_TINT: Partial<Record<WorldId, [string, string, string]>> = {
+        // [hemi sky, hemi ground, fog]
+        cavern: ["#8a6440", "#2c2016", "#1a120a"],
+        marsh: ["#4a7a72", "#14241e", "#0c1a16"],
+        fen: ["#5a8a86", "#14262a", "#0c1c1e"],
+        hollow: ["#7a5a7a", "#221624", "#160e18"],
+      };
+      const dt0 = DARK_TINT[worldId];
+      if (dt0) {
+        hemiSky.current.set(dt0[0]);
+        hemiGnd.current.set(dt0[1]);
+        fogCol.current.set(dt0[2]);
+      }
       if (darkWorld(worldId)) {
         // Night Grave & co.: cold moonlit fill instead of brown murk, and fog far enough to see the nave
         // columns; still dark at the edges, but readable on a tablet.
-        hemiI = 0.46;
-        ambI = 0.26;
+        hemiI = 0.56;
+        ambI = 0.3;
         sunCol.current.set("#8a9ac8");
         hemiSky.current.set("#5a6a90");
         hemiGnd.current.set("#1a1c24");

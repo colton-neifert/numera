@@ -1,3 +1,4 @@
+import { TorchPool } from "./torchPool";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -81,6 +82,7 @@ function WallTorch({ x, z }: { x: number; z: number }) {
         <sphereGeometry args={[0.11, 6, 5]} />
         <meshLambertMaterial color="#e07038" emissive="#e07038" emissiveIntensity={1.35} />
       </mesh>
+      <TorchPool wx={x} wy={3.15} wz={z} inward={x > 0 ? -1 : 1} />
     </group>
   );
 }
