@@ -54,7 +54,7 @@ export function hairline(aDeg: number, style: HairStyle) {
     style === "long" || style === "braid" || style === "pony"
       ? [[0, 42], [35, 33], [60, 18], [85, 6], [110, -6], [150, -20], [180, -24]]
       : // Run 32: short styles lift over the ears (85-110°) so the pointed ears show.
-        [[0, 41], [35, 33], [60, 22], [80, 22], [100, 20], [122, -4], [150, -20], [180, -26]];
+        [[0, 41], [35, 33], [62, 26], [80, 34], [100, 32], [124, -4], [150, -20], [180, -26]];
   for (let i = 0; i < pts.length - 1; i++) {
     const [a0, e0] = pts[i]!;
     const [a1, e1] = pts[i + 1]!;

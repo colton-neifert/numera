@@ -585,3 +585,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Listening villagers: NPCs within 5.5 m of a conversation turn their head toward it (eased, capped ~40 deg, never while walking). Shot run32/c-talk-wide.
 - [x] Hero idle looks: turns head/eyes toward a sound cue (explosions, the town bell) for ~1.4 s, and after 2.5 s standing still sometimes glances at a landmark in view (the Oak, the castle keep). Subtle; no new probe numbers yet.
 - [x] Run 32d: head-turn probe hooks (live.gazeA, live.npcListen) and idle glance limited to the current world's landmarks
+- [x] Run 32d: side hair lifted over the ear so the elf tip shows from the front; ear tip flares out (NPCs share the same skull/ears)
