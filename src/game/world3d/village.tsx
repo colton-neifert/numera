@@ -417,22 +417,95 @@ function PaddockRails() {
   );
 }
 
+function WagonWheel({ x, z }: { x: number; z: number }) {
+  // Run 42 (Payton): a real cart wheel: iron-shod rim, hub, eight spokes, so it reads as a wagon at a glance.
+  return (
+    <group position={[x, 0.46, z]}>
+      <mesh castShadow>
+        <torusGeometry args={[0.42, 0.06, 6, 18]} />
+        {lamb("#3a2614")}
+      </mesh>
+      <mesh>
+        <torusGeometry args={[0.46, 0.025, 4, 18]} />
+        {lamb("#4a4a50")}
+      </mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.09, 0.09, 0.16, 8]} />
+        {lamb("#2a1c10")}
+      </mesh>
+      {Array.from({ length: 8 }, (_, k) => (
+        <mesh key={k} rotation={[0, 0, (k * Math.PI) / 8]}>
+          <boxGeometry args={[0.05, 0.8, 0.04]} />
+          {lamb("#6a4424")}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function Wagon() {
   const y = heightAt(WAGON_AT.x, WAGON_AT.z);
+  const plank = "#8a5a2c";
   return (
     <group position={[WAGON_AT.x, y, WAGON_AT.z]}>
-      <mesh position={[0, 0.72, 0]} castShadow>
-        <boxGeometry args={[1.85, 0.55, 1.05]} />
-        {lamb("#6a3a18")}
-      </mesh>
-      {[-0.62, 0.62].flatMap((x) =>
-        [-0.48, 0.48].map((z) => (
-          <mesh key={`${x}${z}`} position={[x, 0.32, z]} rotation={[0, 0, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[0.28, 0.28, 0.12, 8]} />
-            {lamb("#3a2818")}
+      {/* Plank bed with visible boards. */}
+      {[-0.39, -0.13, 0.13, 0.39].map((z) => (
+        <mesh key={z} position={[0, 0.8, z]} castShadow receiveShadow>
+          <boxGeometry args={[2.0, 0.08, 0.24]} />
+          {lamb(z > 0 ? plank : "#7a4e26")}
+        </mesh>
+      ))}
+      {/* Side boards and end boards, with corner stakes. */}
+      {[-0.52, 0.52].map((z) => (
+        <mesh key={z} position={[0, 1.04, z]} castShadow>
+          <boxGeometry args={[2.0, 0.4, 0.06]} />
+          {lamb("#6a3e1c")}
+        </mesh>
+      ))}
+      {[-0.98, 0.98].map((x) => (
+        <mesh key={x} position={[x, 1.0, 0]} castShadow>
+          <boxGeometry args={[0.06, 0.32, 1.04]} />
+          {lamb("#6a3e1c")}
+        </mesh>
+      ))}
+      {[-0.98, 0.98].flatMap((x) =>
+        [-0.52, 0.52].map((z) => (
+          <mesh key={`${x}${z}`} position={[x, 1.08, z]}>
+            <boxGeometry args={[0.09, 0.52, 0.09]} />
+            {lamb("#4a2a12")}
           </mesh>
         )),
       )}
+      {/* Axles under the bed. */}
+      {[-0.62, 0.62].map((x) => (
+        <mesh key={x} position={[x, 0.46, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.045, 0.045, 1.3, 6]} />
+          {lamb("#3a3a40")}
+        </mesh>
+      ))}
+      {[-0.62, 0.62].flatMap((x) => [-0.6, 0.6].map((z) => <WagonWheel key={`${x}${z}`} x={x} z={z} />))}
+      {/* Tongue (shaft) with a cross handle, resting on the ground. */}
+      <mesh position={[1.75, 0.45, 0]} rotation={[0, 0, 0.22]} castShadow>
+        <boxGeometry args={[1.6, 0.08, 0.08]} />
+        {lamb("#6a4424")}
+      </mesh>
+      <mesh position={[2.52, 0.28, 0]}>
+        <boxGeometry args={[0.07, 0.07, 0.7]} />
+        {lamb("#6a4424")}
+      </mesh>
+      {/* Load: a crate and a heap of hay. */}
+      <mesh position={[-0.5, 1.12, 0.05]} rotation={[0, 0.2, 0]} castShadow>
+        <boxGeometry args={[0.6, 0.55, 0.6]} />
+        {lamb("#b08048")}
+      </mesh>
+      <mesh position={[-0.5, 1.12, 0.05]} rotation={[0, 0.2, 0]}>
+        <boxGeometry args={[0.62, 0.08, 0.62]} />
+        {lamb("#6a4424")}
+      </mesh>
+      <mesh position={[0.4, 1.02, 0]} scale={[1, 0.55, 0.85]} castShadow>
+        <sphereGeometry args={[0.55, 8, 6]} />
+        {lamb("#d8b450")}
+      </mesh>
     </group>
   );
 }
