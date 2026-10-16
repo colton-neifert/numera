@@ -533,3 +533,31 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 ## Run 32 (brief11)
 - [x] Mouth fix: removed the lip-roll relief mouth (the red "strawberry" ring) and flattened the skull groove/lip ridge; hero and NPCs now share a thin tapered brown-rose anime line with a faint lip tint. Close-ups run32/hx-neutral, npc-0-smile.
 - [x] Face polish: slightly pointier chin, smaller hero nose, pointed ear tips, blush varied per character (soft oval or three hatch lines, high under the eyes, away from the mouth). No freckles.
+
+## Brief 9 gaps (Run 31 audit, code read 16 Oct) — only what was still missing
+| Item | State before Run 31 | Run 31 |
+|---|---|---|
+| Breakable pots/crates | gap: no pots in the world (only quest/push crates) | `breakables.tsx`: 5 pots + 2 crates by spawn/village edge; sword/spin shatters into instanced shards, `sfx.smash`, drop once (saved `meadow:break-*`), collision only while whole. |
+| Cuttable bushes | gap: bushes decorative only | 4 bushes: leaf burst, `sfx.rustle`, first-cut drop saved, regrow 40 s, never solid. |
+| Dialogue skip | partial: typewriter existed, a press mid-line did nothing | Space/A mid-line completes it; next press advances. |
+| Region music | exists | field/town/night/forest/water/dungeon/keep/boss/battle/shop beds, dwell + same-theme rules, fanfares and `sfx.secretFound`; not changed. |
+| Footstep/impact variation | exists | `sfx.step` per-surface with per-step variation (`stepVoice`), `sfx.land` by surface. |
+| Shield block | exists | guard factor, `sfx.block`, boss guard probe passes. |
+| Game over / respawn | exists | `GameOverScreen` → continue last save. |
+| Lever | gap (no lever type) | not added; sword-hit switch knobs exist and stay on. |
+
+## Brief 10 gaps (Run 31 audit)
+| Item | State | Run 31 |
+|---|---|---|
+| 1 stale input after menus/talk | gap: the Space that closed talk/quiz could come back as a jump; queued presses survived | `flushInputs()` on talk/pause/quiz close (frame edge + store subscription); Space begun inside the box never jumps. Held-key repeat already ignored. |
+| 1 accel/turn/landing | exists (speed easing, turn rate `live.turnRate`, `sfx.land`, hop recovery) | not changed. |
+| 2 ladder/vine exits | exists (`climb.ts`, `walls.ts`) | not re-verified this run. |
+| 3 chest/switch/doors | exists (chest open sequence, `chestAlreadyLooted`, `rt.switchOn`, door meshes) | not re-verified. |
+| 4 enemy strategies / walls | partial | not done this run. |
+| 5 NPC face + stay still | exists (`actors.tsx` faces hero, wander gated by `talking`) | verified by code read. |
+| 6 landmark secret, 7 ambient zones, 8 scale audit | open | not done this run. |
+
+## Run 31
+- [x] Breakable pots/crates + bushes (843cc1c). Probe `_r31break`: collision while whole, 3 pots broke, coins +6, saved flags, no collision after, bush drop once.
+- [x] Dialogue skip (f2d46cf, OverworldScreen hunks staged alone). Probe `_r31skip`: text +100 chars on one Space mid-line.
+- [x] Stale input flush (0836159). Probe `_r31stale`: normal tap queues, stale tap doesn't, queued swing/talk dropped, quiz close flushes.
