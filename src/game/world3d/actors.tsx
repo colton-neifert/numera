@@ -2218,12 +2218,13 @@ export function Humanoid({
             <HeroSatchel />
           </group>
         ) : null}
-        <mesh position={[0, 0.58, 0]} castShadow>
-          <cylinderGeometry args={[0.068, 0.08, 0.16, 16]} />
+        {/* Run 40: a real neck. Slimmer, longer, with the head lifted onto it (below) so it shows above the collar. */}
+        <mesh position={[0, 0.6, 0.004]} scale={[1, 1, 0.92]} castShadow>
+          <cylinderGeometry args={[0.058, 0.074, 0.2, 16]} />
           {lamb(look.skin, { kind: "skin" })}
         </mesh>
         {/* Brief 7: slightly larger cartoon heads, grown about the neck so the chin still meets the collar. */}
-        <group scale={kid ? 1.1 : hero ? 1.07 : 1.02} position={[0, kid ? -0.038 : hero ? -0.074 : -0.073, 0]} ref={head}>
+        <group scale={kid ? 1.1 : hero ? 1.07 : 1.02} position={[0, kid ? -0.008 : hero ? -0.036 : -0.037, 0]} ref={head}>
           {hero ? (
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
