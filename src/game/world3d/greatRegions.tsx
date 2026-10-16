@@ -566,9 +566,7 @@ export function GreatRegions() {
         <SiteView key={id} s={site(id)} />
       ))}
       <Wagon />
-      <group position={[6, heightAt(6, KEEP_Z - 52), KEEP_Z - 52]}>
-        <Box p={[0, 1.1, 0]} a={[0.12, 2.2, 1.3]} c="#efe6d4" />
-      </group>
+      {/* Run 42 (Payton): a bare cream slab stood here with no purpose or label (a leftover marker); removed. */}
     </group>
   );
 }
