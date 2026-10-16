@@ -14,9 +14,11 @@ writeFileSync(join(dir, "e.mjs"), tr("src/game/world3d/expression.ts").replace('
 const e = await import(pathToFileURL(join(dir, "e.mjs")).href);
 
 test("every brief expression has distinct parts", () => {
-  assert.equal(e.EXPRESSIONS.length, 13);
+  assert.equal(e.EXPRESSIONS.length, 14); // Run 37 added "forced" (brave smile)
   const seen = new Set(e.EXPRESSIONS.map((x) => JSON.stringify(e.exprFace(x))));
-  assert.equal(seen.size, 13);
+  assert.equal(seen.size, 14);
+  assert.equal(e.lineExpr("I am fine. Really."), "forced");
+  assert.equal(e.lineExpr("The house is empty now."), "sad");
   assert.equal(e.moodExpr("laugh"), "laughing");
   assert.equal(e.moodExpr("idle"), undefined);
 });
