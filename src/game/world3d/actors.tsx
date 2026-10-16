@@ -1201,9 +1201,12 @@ export function Humanoid({
     // Run 34: a carried pot uses the same two-hands-overhead pose as a held bomb.
     if (hero && (hold === "bomb" || live.potHeld) && !act && !swing) {
       // bombWind runs 0..0.34 s; normalise so the wind-up reaches its full arc, then follow through.
-      const w0 = Math.min(1, Math.max(0, live.bombWind / 0.34));
+      // Run 34b: a carried pot ignores the bomb's wind/follow timers (a stale follow-through left the arms low)
+      // and lifts both hands a little higher, straight up under the pot.
+      const pot = Boolean(live.potHeld);
+      const w0 = pot ? 0 : Math.min(1, Math.max(0, live.bombWind / 0.34));
       const wind = w0 * w0 * (3 - 2 * w0);
-      const f = live.bombFollow;
+      const f = pot ? 0 : live.bombFollow;
       const ff = f * f * (3 - 2 * f);
       const mix = (a: number, b: number) => a + (b - a) * ff;
       if (lLeg.current) {
@@ -1216,7 +1219,8 @@ export function Humanoid({
       }
       if (lShin.current) lShin.current.rotation.x = walk ? 0.2 : mix(0.06 + wind * 0.12, 0.08);
       if (rShin.current) rShin.current.rotation.x = walk ? 0.2 : mix(0.06 + wind * 0.2, 0.32);
-      setArms(
+      if (pot) setArms(-3.0, 0.1, 0.34, -3.0, -0.1, -0.34);
+      else setArms(
         mix(-2.72 - wind * 0.28, -5.9),
         mix(0.12 + wind * 0.2, 0.2),
         mix(0.35 + wind * 0.45, 0.3),
@@ -1226,6 +1230,11 @@ export function Humanoid({
       );
       if (lFore.current) lFore.current.rotation.set(mix(-0.35 - wind * 0.15, -0.3), 0.15, 0.2);
       if (rFore.current) rFore.current.rotation.set(mix(-0.35 - wind * 0.55, -0.12), -0.15, mix(-0.2 - wind * 0.35, -0.06));
+      if (pot) {
+        // Elbows nearly straight so both hands visibly reach up to the pot.
+        if (lFore.current) lFore.current.rotation.set(-0.12, 0, 0.1);
+        if (rFore.current) rFore.current.rotation.set(-0.12, 0, -0.1);
+      }
       if (torso.current) {
         torso.current.position.y = 0.58;
         torso.current.rotation.set(mix(-0.08 - wind * 0.22, 0.22), mix(0, 0.12), mix(wind * 0.18, -0.06));
