@@ -5,20 +5,24 @@ import type { WorldId } from "../types";
 import { HALL_HALF, Z_MAX, dungeonRoomCount, splitZ, type Wall } from "./dungeonLayout";
 
 /**
- * Run 39: every temple gets its own architecture and room shapes (Colton: "they all look like the same cave").
+ * Run 39 / Run 42: every temple gets its own architecture, room shapes and ceiling (Colton: "they all look like
+ * the same cave"; then "bolder!").
  *
  * Gameplay safety: all puzzles, chests, keys, foes and doors in these temples sit within |x| <= 22.4 and the
- * room doors are at x = 0, so every new solid piece lives in the side bands |x| >= 24.5. Those pieces are
+ * room doors are at x = 0, so every new solid piece lives in the side bands |x| >= 24.6. Those pieces are
  * real walls (added to dungeonWalls, so hero, foes and shots collide with them) and change each room's
  * outline: long halls, round chambers, tiered rooms, open atria with pillar rings, cross-shaped halls.
- * Everything over the walkway is either flat (floor inlays) or high overhead (arches, beams, gears).
+ * Everything over the walkway is either flat (floor inlays) or high overhead (arches, vaults, gears, canopy).
  *
- * Rendering is instanced: one InstancedMesh per (shape, material) for the whole temple, so a temple is ~10-20
- * draw calls, unlit-cheap Lambert, no extra lights. Cavern is left as the one natural cave.
+ * Run 42 adds what the gameplay camera actually sees: a themed facade on every door wall, a ceiling of the
+ * temple's own (open sky, a clock-tower shaft, a growth-ring dome, a barrel vault, a water surface...), floor
+ * inlays that spell out the room shape under your feet, smooth curved walls in round rooms, and themes for
+ * grove, lake, waste and ridge. Rendering stays instanced/merged: ~20-40 draw calls a temple, Lambert only,
+ * no extra lights. Cavern is left as the one natural cave.
  */
 
 type Shape = "long" | "round" | "tiered" | "atrium" | "cross";
-export const STYLED: WorldId[] = ["marsh", "fen", "echo", "grave", "spire", "vault", "crater", "hollow"];
+export const STYLED: WorldId[] = ["marsh", "fen", "echo", "grave", "spire", "vault", "crater", "hollow", "grove", "lake", "waste", "ridge"];
 const SHAPES: Partial<Record<WorldId, Shape[]>> = {
   marsh: ["long", "atrium", "long", "round", "long", "atrium"],
   fen: ["tiered", "round", "atrium", "tiered", "cross"],
@@ -28,8 +32,58 @@ const SHAPES: Partial<Record<WorldId, Shape[]>> = {
   vault: ["cross", "long", "cross", "atrium"],
   crater: ["tiered", "long", "atrium", "round"],
   hollow: ["round", "round", "tiered", "atrium"],
+  grove: ["atrium", "round", "long", "atrium", "cross"],
+  lake: ["round", "long", "round", "tiered"],
+  waste: ["cross", "tiered", "long", "atrium"],
+  ridge: ["long", "atrium", "tiered", "round"],
 };
 const IN = 24.6; // nothing solid nearer the middle than this
+
+/** Ceiling kind and wall heights per temple. side = side/shape walls, cross = door walls, outer = x=±48 walls. */
+type Ceil = "sky" | "shaft" | "dome" | "barrel" | "coffer" | "broken" | "rock" | "canopy" | "water" | "crystal";
+const CFG: Record<string, { ceil: Ceil; side: number; cross: number; outer: number; top: number }> = {
+  marsh: { ceil: "sky", side: 0, cross: 6, outer: 0, top: 0 },
+  fen: { ceil: "broken", side: 7, cross: 9, outer: 7, top: 12 },
+  echo: { ceil: "crystal", side: 30, cross: 30, outer: 30, top: 30 },
+  grave: { ceil: "barrel", side: 8, cross: 15, outer: 8, top: 15 },
+  spire: { ceil: "shaft", side: 46, cross: 46, outer: 46, top: 46 },
+  vault: { ceil: "coffer", side: 12, cross: 12, outer: 12, top: 12 },
+  crater: { ceil: "rock", side: 18, cross: 18, outer: 18, top: 18 },
+  hollow: { ceil: "dome", side: 9, cross: 13, outer: 9, top: 23 },
+  grove: { ceil: "canopy", side: 6, cross: 7, outer: 6, top: 0 },
+  lake: { ceil: "water", side: 14, cross: 14, outer: 14, top: 14 },
+  waste: { ceil: "sky", side: 7, cross: 9, outer: 7, top: 0 },
+  ridge: { ceil: "sky", side: 3.2, cross: 7, outer: 3.2, top: 0 },
+};
+/** DungeonShell skips its flat ceiling and plain wall boxes for these (they draw their own). */
+export function styledShell(world: WorldId) {
+  return STYLED.includes(world);
+}
+
+/** Per-temple atmosphere (WorldCanvas): open-sky temples get daylight and a far, sky-coloured haze. */
+export type Atmos = { key: string; sky: string; gnd: string; fog: string; bg: string; hemi: number; sun: number; amb: number; near: number; far: number };
+export const STYLE_ATMOS: Partial<Record<WorldId, Atmos>> = {
+  marsh: { key: "#ffe0b0", sky: "#b8d8d0", gnd: "#24382e", fog: "#8fb0aa", bg: "#8fb0aa", hemi: 0.95, sun: 0.75, amb: 0.36, near: 30, far: 150 },
+  fen: { key: "#d8e8c0", sky: "#98b08a", gnd: "#22301a", fog: "#4a5a46", bg: "#4a5a46", hemi: 0.78, sun: 0.45, amb: 0.32, near: 22, far: 110 },
+  echo: { key: "#c8a8ff", sky: "#9a80d8", gnd: "#241a3a", fog: "#160e26", bg: "#160e26", hemi: 0.68, sun: 0.32, amb: 0.3, near: 20, far: 90 },
+  grave: { key: "#a8b8e0", sky: "#7080a8", gnd: "#1a1c24", fog: "#141824", bg: "#0e1018", hemi: 0.62, sun: 0.3, amb: 0.3, near: 16, far: 76 },
+  spire: { key: "#ffc890", sky: "#c8a882", gnd: "#3a2a1a", fog: "#24180e", bg: "#120c06", hemi: 0.7, sun: 0.34, amb: 0.3, near: 20, far: 95 },
+  vault: { key: "#ffd890", sky: "#e8d0a0", gnd: "#4a3a24", fog: "#2a2014", bg: "#2a2014", hemi: 0.78, sun: 0.34, amb: 0.32, near: 18, far: 84 },
+  crater: { key: "#ff9a50", sky: "#b08870", gnd: "#2e1c16", fog: "#3a140a", bg: "#1a0604", hemi: 0.56, sun: 0.32, amb: 0.26, near: 16, far: 80 },
+  hollow: { key: "#ffd8a0", sky: "#c09060", gnd: "#3a2814", fog: "#24180c", bg: "#1e140a", hemi: 0.68, sun: 0.32, amb: 0.3, near: 18, far: 84 },
+  grove: { key: "#f0f0b0", sky: "#b8e0a0", gnd: "#1c2a14", fog: "#7aa080", bg: "#9cc8d8", hemi: 0.9, sun: 0.7, amb: 0.34, near: 26, far: 130 },
+  lake: { key: "#a8e0f4", sky: "#70bcd8", gnd: "#12304a", fog: "#0e3a50", bg: "#1a5a78", hemi: 0.72, sun: 0.4, amb: 0.3, near: 18, far: 90 },
+  waste: { key: "#fff0c8", sky: "#f0dcb0", gnd: "#5a4024", fog: "#e0c89a", bg: "#e0c89a", hemi: 0.95, sun: 0.85, amb: 0.38, near: 34, far: 170 },
+  ridge: { key: "#fff8e8", sky: "#c8dcf0", gnd: "#3a4048", fog: "#a8c4dc", bg: "#a8c4dc", hemi: 0.95, sun: 0.85, amb: 0.38, near: 34, far: 180 },
+};
+/** Open-sky temples get a gradient sky dome with far scenery. [zenith, horizon] */
+const SKY: Partial<Record<WorldId, [string, string]>> = {
+  marsh: ["#5a8a9a", "#c8dcd0"],
+  fen: ["#3a4a40", "#6a7a64"],
+  grove: ["#4a90c8", "#c8e4e8"],
+  waste: ["#5aa0d8", "#f4e0b8"],
+  ridge: ["#3a7ad0", "#e0ecf8"],
+};
 
 function roomSpan(i: number): [number, number] {
   return [splitZ(i), i === 0 ? Z_MAX : splitZ(i - 1)];
@@ -47,6 +101,13 @@ function innerX(shape: Shape, t: number): number | null {
   if (shape === "cross") return t < 0.22 || t > 0.78 ? IN + 0.4 : 40;
   return null;
 }
+const ROUND_SLICES = 32; // Run 42: was 8 (blocky); collision now hugs the curve within ~1.9 m at the steep ends
+
+/** Spire: two spiral-stair towers per room, beside the far door, rising out of sight. */
+function spireTowers(i: number): [number, number][] {
+  const [a] = roomSpan(i);
+  return [-1, 1].map((s) => [s * 29, a + 9] as [number, number]);
+}
 
 const STYLE_WALLS = new Map<string, Wall[]>();
 export function styleWalls(world: WorldId): Wall[] {
@@ -63,7 +124,7 @@ export function styleWalls(world: WorldId): Wall[] {
         for (let z = a + 4.5; z < b - 3; z += 9) for (const s of [-1, 1]) out.push({ x: s * 26.2, z, w: 1.6, d: 1.6 });
         continue;
       }
-      const slices = shape === "round" ? 8 : shape === "cross" ? 3 : 1;
+      const slices = shape === "round" ? ROUND_SLICES : shape === "cross" ? 3 : 1;
       const cuts = shape === "cross" ? [0, 0.22, 0.78, 1] : Array.from({ length: slices + 1 }, (_, k) => k / slices);
       for (let k = 0; k < cuts.length - 1; k++) {
         const t0 = cuts[k]!;
@@ -78,17 +139,15 @@ export function styleWalls(world: WorldId): Wall[] {
         for (const s of [-1, 1]) out.push({ x: s * (xi + w / 2), z: (z0 + z1) / 2, w, d: z1 - z0 });
       }
     }
-  }
-  // Solid set pieces out in the wide parts of rooms (so you can't walk through them).
-  if (SHAPES[world]) {
-    const n = dungeonRoomCount(world);
+    // Solid set pieces out in the wide parts of rooms (so you can't walk through them).
     for (let i = 0; i < n; i++) {
       const [a, b] = roomSpan(i);
       const mid = (a + b) / 2;
       const shape = roomShape(world, i)!;
-      if (world === "spire" && shape === "round") out.push({ x: (i % 2 ? 1 : -1) * 38, z: mid, w: 7.4, d: 7.4 });
+      if (world === "spire" && i < n - 1) for (const [x, z] of spireTowers(i)) out.push({ x, z, w: 7.4, d: 7.4 });
       if (world === "marsh" && shape !== "long")
         for (const s of [-1, 1]) out.push({ x: s * 38, z: mid + (hash(i * 13 + 7 + s) - 0.5) * (b - a) * 0.4, w: 5.4, d: 5.4 });
+      if (world === "grove") for (const s of [-1, 1]) out.push({ x: s * 30, z: a + 6, w: 3.6, d: 3.6 });
     }
   }
   STYLE_WALLS.set(world, out);
@@ -96,19 +155,23 @@ export function styleWalls(world: WorldId): Wall[] {
 }
 
 // ---------- pieces ----------
-type G = "box" | "cyl" | "cone" | "ico" | "torus" | "arch";
+type G = "box" | "cyl" | "cone" | "ico" | "torus" | "arch" | "barrel" | "dome" | "gearG" | "plane" | "pyr";
 type Piece = { g: G; m: string; p: [number, number, number]; s: [number, number, number]; r?: [number, number, number] };
-type Pal = Record<string, { c: string; e?: string; ei?: number }>;
+type Pal = Record<string, { c: string; e?: string; ei?: number; o?: number; ds?: boolean; tex?: "rings" | "fall" | "ripple" | "tiles" | "plank" }>;
 
 const PAL: Partial<Record<WorldId, Pal>> = {
-  marsh: { wood: { c: "#7a5634" }, dark: { c: "#4a3420" }, water: { c: "#1e4a48", e: "#0e3a3a", ei: 0.5 }, reed: { c: "#5a7a3a" }, rope: { c: "#b8a070" }, lamp: { c: "#ffd27a", e: "#ffb040", ei: 1.4 } },
-  fen: { stone: { c: "#6a7064" }, moss: { c: "#4e6e3a" }, root: { c: "#5a4030" }, slab: { c: "#7c8274" }, glow: { c: "#9ad8a0", e: "#6ac08a", ei: 0.9 } },
-  echo: { crystal: { c: "#b89ae8", e: "#8a60e0", ei: 0.75 }, crystal2: { c: "#8ad0f0", e: "#40a0e0", ei: 0.7 }, rock: { c: "#3a344c" }, floor: { c: "#4a4260", e: "#2a2040", ei: 0.4 } },
-  grave: { stone: { c: "#7a7e8c" }, dark: { c: "#4c505c" }, tomb: { c: "#8a8c94" }, candle: { c: "#f4e0b0", e: "#ffcf70", ei: 1.3 }, iron: { c: "#2c2c32" } },
-  spire: { brass: { c: "#c8a050", e: "#5a4010", ei: 0.25 }, wood: { c: "#7a5636" }, stone: { c: "#8a8478" }, face: { c: "#efe6cc", e: "#5a5440", ei: 0.3 }, iron: { c: "#3a3a40" } },
-  vault: { stone: { c: "#c8bca4" }, gold: { c: "#e0b040", e: "#7a5410", ei: 0.45 }, dark: { c: "#5a4e40" }, floor: { c: "#d8ccb4" }, red: { c: "#8a2a2a" } },
-  crater: { iron: { c: "#3a3634" }, grate: { c: "#56504a" }, lava: { c: "#ff7a20", e: "#ff5a10", ei: 1.6 }, brick: { c: "#5a3428" }, glow: { c: "#ffb050", e: "#ff8020", ei: 1.2 } },
-  hollow: { bark: { c: "#6a4628" }, bark2: { c: "#83582f" }, ring: { c: "#b08458" }, leaf: { c: "#5a8a34" }, shroom: { c: "#f0d090", e: "#e0a040", ei: 0.9 }, vine: { c: "#3e6a2a" } },
+  marsh: { wood: { c: "#8a6238", tex: "plank" }, dark: { c: "#4a3420" }, water: { c: "#2a5a58", e: "#0e3a3a", ei: 0.45 }, reed: { c: "#6a8a42" }, rope: { c: "#b8a070" }, lamp: { c: "#ffd27a", e: "#ffb040", ei: 1.4 }, inlay: { c: "#5a3e22" }, far: { c: "#3a5a4e" } },
+  fen: { stone: { c: "#7a8274" }, moss: { c: "#4e7a3a" }, root: { c: "#5a4030" }, slab: { c: "#8a907e" }, glow: { c: "#9ad8a0", e: "#6ac08a", ei: 0.9 }, inlay: { c: "#3e5a32" }, far: { c: "#3a4a3a" } },
+  echo: { crystal: { c: "#c8a8f8", e: "#8a60e0", ei: 0.85 }, crystal2: { c: "#8ad0f0", e: "#40a0e0", ei: 0.8 }, rock: { c: "#3e3852", ds: true }, floor: { c: "#5a4a80", e: "#3a2860", ei: 0.5 }, inlay: { c: "#8a70d0", e: "#5a3aa0", ei: 0.5 } },
+  grave: { stone: { c: "#8a8e9c", ds: true }, dark: { c: "#4c505c" }, tomb: { c: "#9a9ca4" }, candle: { c: "#f4e0b0", e: "#ffcf70", ei: 1.3 }, iron: { c: "#2c2c32" }, glass: { c: "#8070c0", e: "#6a50c0", ei: 0.9 }, inlay: { c: "#3a3e4a" } },
+  spire: { brass: { c: "#d8b060", e: "#5a4010", ei: 0.3 }, wood: { c: "#8a6040" }, stone: { c: "#8a8478", ds: true }, face: { c: "#f4ecd4", e: "#6a6450", ei: 0.4 }, iron: { c: "#3a3a40" }, inlay: { c: "#c8a050", e: "#4a3008", ei: 0.25 } },
+  vault: { stone: { c: "#d0c4ac" }, gold: { c: "#e8b840", e: "#7a5410", ei: 0.5 }, dark: { c: "#6a5a48" }, panel: { c: "#8a2a2a", ds: true }, red: { c: "#9a2a2a" }, inlay: { c: "#e0b040", e: "#6a4808", ei: 0.35 } },
+  crater: { iron: { c: "#3a3634" }, grate: { c: "#56504a" }, lava: { c: "#ff7a20", e: "#ff5a10", ei: 1.6 }, brick: { c: "#6a3a2a" }, glow: { c: "#ffb050", e: "#ff8020", ei: 1.2 }, rock: { c: "#2a1a14", ds: true }, fall: { c: "#ff8a30", e: "#ff6010", ei: 1.8, tex: "fall" }, inlay: { c: "#ff7a20", e: "#ff4a00", ei: 0.9 } },
+  hollow: { bark: { c: "#6a4628" }, bark2: { c: "#83582f" }, ring: { c: "#c09060" }, leaf: { c: "#5a8a34" }, shroom: { c: "#f0d090", e: "#e0a040", ei: 0.9 }, vine: { c: "#3e6a2a" }, domeM: { c: "#ffffff", ds: true, tex: "rings" }, inlay: { c: "#c89a68" } },
+  grove: { trunk: { c: "#5a4028" }, hedge: { c: "#3e6a2e" }, leaf: { c: "#5a9a3a" }, leaf2: { c: "#78b048" }, flower: { c: "#f0a0c0", e: "#a04060", ei: 0.3 }, stone: { c: "#9a9a84" }, inlay: { c: "#6a7a4a" }, far: { c: "#3a6a40" } },
+  lake: { tile: { c: "#5aa0c0", tex: "tiles" }, deep: { c: "#2a6080" }, shell: { c: "#f0e0d0", e: "#806050", ei: 0.25 }, fall: { c: "#bfefff", e: "#60c0f0", ei: 0.9, o: 0.75, tex: "fall" }, surf: { c: "#9ad8f0", e: "#3a90c0", ei: 0.6, o: 0.55, ds: true, tex: "ripple" }, foam: { c: "#e8f8ff", e: "#a0d8f0", ei: 0.5 }, inlay: { c: "#f0e0b0" } },
+  waste: { sand: { c: "#d8b878" }, sand2: { c: "#c09858" }, gold: { c: "#f0c040", e: "#a06810", ei: 0.6 }, blue: { c: "#2a5aa0" }, inlay: { c: "#8a5a2a" }, far: { c: "#d8b07a" } },
+  ridge: { stone: { c: "#9aa0a8" }, dark: { c: "#5a606a" }, roof: { c: "#3a4a6a" }, banner: { c: "#c83a3a" }, snow: { c: "#f4f8ff", e: "#8090a0", ei: 0.25 }, inlay: { c: "#6a707a" }, far: { c: "#8a9ab0" } },
 };
 
 function hash(n: number) {
@@ -116,27 +179,68 @@ function hash(n: number) {
   return x - Math.floor(x);
 }
 
-function buildPieces(world: WorldId): Piece[] {
+type Ribbon = { m: string; pos: number[] };
+type Gear = { m: string; p: [number, number, number]; s: number; yaw: number; speed: number };
+
+function build(world: WorldId, base: Wall[]) {
   const P: Piece[] = [];
+  const R = new Map<string, number[]>();
+  const gears: Gear[] = [];
+  const cfg = CFG[world]!;
   const box = (m: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, r?: [number, number, number]) => P.push({ g: "box", m, p: [x, y, z], s: [sx, sy, sz], r });
   const cyl = (m: string, x: number, y: number, z: number, rad: number, h: number, r?: [number, number, number]) => P.push({ g: "cyl", m, p: [x, y, z], s: [rad * 2, h, rad * 2], r });
   const cone = (m: string, x: number, y: number, z: number, rad: number, h: number, r?: [number, number, number]) => P.push({ g: "cone", m, p: [x, y, z], s: [rad * 2, h, rad * 2], r });
+  const pyr = (m: string, x: number, y: number, z: number, rad: number, h: number) => P.push({ g: "pyr", m, p: [x, y, z], s: [rad * 2, h, rad * 2] });
   const ico = (m: string, x: number, y: number, z: number, sx: number, sy: number, sz: number) => P.push({ g: "ico", m, p: [x, y, z], s: [sx, sy, sz] });
   const torus = (m: string, x: number, y: number, z: number, rad: number, r?: [number, number, number]) => P.push({ g: "torus", m, p: [x, y, z], s: [rad, rad, rad], r });
+  const arch = (m: string, x: number, y: number, z: number, rx: number, ry: number, deep: number) => P.push({ g: "arch", m, p: [x, y, z], s: [rx, ry, deep] });
+  const plane = (m: string, x: number, y: number, z: number, w: number, h: number, r?: [number, number, number]) => P.push({ g: "plane", m, p: [x, y, z], s: [w, h, 1], r });
+  const gear = (m: string, x: number, y: number, z: number, s: number, yaw = 0, speed = 0.3) => gears.push({ m, p: [x, y, z], s, yaw, speed });
+  const rib = (m: string, q: number[]) => {
+    let a = R.get(m);
+    if (!a) R.set(m, (a = []));
+    a.push(...q);
+  };
+  /** Vertical curved wall face through points (x,z) from y0 to y1. */
+  const wallRibbon = (m: string, pts: [number, number][], y0: number, y1: number) => {
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [ax, az] = pts[k]!;
+      const [bx, bz] = pts[k + 1]!;
+      rib(m, [ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az]);
+    }
+  };
+  /** Flat strip on the floor along points, width w. */
+  const floorStrip = (m: string, pts: [number, number][], w: number, y = 0.028) => {
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [ax, az] = pts[k]!;
+      const [bx, bz] = pts[k + 1]!;
+      const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz) || 1;
+      const nx = (-dz / d) * (w / 2), nz = (dx / d) * (w / 2);
+      rib(m, [ax - nx, y, az - nz, bx - nx, y, bz - nz, bx + nx, y, bz + nz, ax - nx, y, az - nz, bx + nx, y, bz + nz, ax + nx, y, az + nz]);
+    }
+  };
 
   const walls = styleWalls(world);
   const n = dungeonRoomCount(world);
-  // Wall bodies, themed.
+  const wallMat: Record<string, string> = { fen: "stone", echo: "rock", grave: "stone", spire: "stone", vault: "stone", crater: "brick", hollow: "bark", grove: "hedge", lake: "tile", waste: "sand", ridge: "stone", marsh: "wood" };
+  const wm = wallMat[world]!;
+
+  // ---- Base walls (outer x=±48, end walls, door walls), at this temple's own height. ----
+  for (const w of base) {
+    const isSide = w.d > w.w;
+    const h = isSide ? cfg.outer : cfg.cross;
+    if (h <= 0) continue;
+    if (world === "marsh") continue; // the marsh draws palisades on its door walls below
+    box(wm, w.x, h / 2, w.z, w.w, h, w.d);
+    if (world === "ridge" && h < 6) for (let z = w.z - w.d / 2 + 1; z < w.z + w.d / 2; z += 2.4) box("stone", w.x, h + 0.55, z, w.w, 1.1, 1.2);
+  }
+
+  // ---- Shape walls in the side bands. Round rooms: smooth curved faces (collision boxes sit behind them). ----
   for (const w of walls) {
-    const tall = w.w > 3 ? 1 : 0;
-    const h = world === "marsh" ? 0 : world === "spire" || world === "echo" ? 10 : tall ? 9 : 8;
+    const h = cfg.side;
+    if (w.w < 3 || w.d < 3) continue; // pillars & set pieces handled below
+    const xi = w.x - Math.sign(w.x) * (w.w / 2);
     if (world === "marsh") {
-      // Water beyond a railing: posts + rails on the inner edge, reeds out on the water.
-      const xi = w.x - Math.sign(w.x) * (w.w / 2);
-      if (w.w < 3) {
-        cyl("wood", w.x, 1.4, w.z, 0.45, 2.8);
-        continue;
-      }
       for (let z = w.z - w.d / 2 + 0.6; z < w.z + w.d / 2; z += 3) cyl("dark", xi, 0.6, z, 0.12, 1.4);
       box("wood", xi, 1.15, w.z, 0.14, 0.12, w.d);
       box("wood", xi, 0.6, w.z, 0.1, 0.08, w.d);
@@ -147,40 +251,62 @@ function buildPieces(world: WorldId): Piece[] {
       }
       continue;
     }
+    // Round rooms draw a ribbon per room (below), so skip their slice boxes here.
+    if (w.d < 64 / ROUND_SLICES + 0.5) continue;
     if (world === "crater") {
       box("brick", w.x, h / 2, w.z, w.w, h, w.d);
-      const xi = w.x - Math.sign(w.x) * (w.w / 2);
-      box("lava", xi + Math.sign(w.x) * 1.4, 0.06, w.z, 1.8, 0.1, w.d - 0.4); // lava channel at the wall foot
+      box("lava", xi + Math.sign(w.x) * 1.4, 0.06, w.z, 1.8, 0.1, w.d - 0.4);
       box("iron", xi - Math.sign(w.x) * 0.15, 0.25, w.z, 0.3, 0.5, w.d);
       continue;
     }
     if (world === "hollow") {
       box("bark", w.x, h / 2, w.z, w.w, h, w.d);
-      const xi = w.x - Math.sign(w.x) * (w.w / 2);
       for (let z = w.z - w.d / 2 + 1; z < w.z + w.d / 2; z += 2.4) box("bark2", xi, h / 2, z, 0.5, h, 0.9, [0, 0, (hash(z) - 0.5) * 0.12]);
       continue;
     }
-    const mat = world === "fen" ? "stone" : world === "echo" ? "rock" : world === "grave" ? "dark" : world === "spire" ? "stone" : world === "vault" ? "stone" : "stone";
-    if (w.w < 3) {
-      // Free-standing pillar (atrium ring).
-      if (world === "grave" || world === "fen") {
-        cyl(mat, w.x, 4, w.z, 0.75, 8);
-        cyl("stone", w.x, 0.25, w.z, 1.0, 0.5);
-        cyl("stone", w.x, 7.8, w.z, 0.95, 0.4);
-      } else if (world === "vault") {
-        box(mat, w.x, 4, w.z, 1.5, 8, 1.5);
-        box("gold", w.x, 7.9, w.z, 1.8, 0.3, 1.8);
-        box("gold", w.x, 0.2, w.z, 1.8, 0.3, 1.8);
-      } else if (world === "echo") {
-        cone("crystal", w.x, 3.5, w.z, 0.9, 7);
-      } else if (world === "spire") {
-        cyl("brass", w.x, 4.5, w.z, 0.55, 9);
-      } else cyl(mat, w.x, 4, w.z, 0.8, 8);
+    // Tiered: the wall steps back in terraces (an amphitheatre), not one flat face.
+    if (Math.abs(xi) > 29.5 && Math.abs(xi) < 30.5) {
+      const s = Math.sign(w.x);
+      for (let k = 0; k < 4; k++) {
+        const x0 = 30 + k * 4.2;
+        box(wm, s * (x0 + (HALL_HALF - x0) / 2), (1.6 * (k + 1)) / 2, w.z, HALL_HALF - x0, 1.6 * (k + 1), w.d);
+        box("inlay" in (PAL[world] ?? {}) ? "inlay" : wm, s * (x0 + 0.15), 1.6 * (k + 1) + 0.08, w.z, 0.3, 0.16, w.d);
+      }
+      box(wm, s * (x0Last() + (HALL_HALF - x0Last()) / 2), h / 2, w.z, HALL_HALF - x0Last(), h, w.d);
       continue;
     }
-    box(mat, w.x, h / 2, w.z, w.w, h, w.d);
+    box(wm, w.x, h / 2, w.z, w.w, h, w.d);
+  }
+  function x0Last() {
+    return 30 + 4 * 4.2;
   }
 
+  // ---- Atrium pillars. ----
+  for (const w of walls) {
+    if (!(w.w < 3 && w.d < 3)) continue;
+    if (Math.abs(Math.abs(w.x) - 26.2) > 0.01) continue;
+    const ph = Math.min(cfg.side || 6, 12);
+    if (world === "marsh") cyl("wood", w.x, 1.4, w.z, 0.45, 2.8);
+    else if (world === "grave" || world === "fen" || world === "waste" || world === "ridge") {
+      cyl(wm === "sand" ? "sand" : "stone", w.x, ph / 2, w.z, 0.75, ph);
+      cyl(wm === "sand" ? "sand2" : "stone", w.x, 0.25, w.z, 1.0, 0.5);
+      cyl(wm === "sand" ? "gold" : "stone", w.x, ph - 0.2, w.z, 0.95, 0.4);
+    } else if (world === "vault") {
+      box("stone", w.x, 6, w.z, 1.5, 12, 1.5);
+      box("gold", w.x, 11.8, w.z, 1.8, 0.3, 1.8);
+      box("gold", w.x, 0.2, w.z, 1.8, 0.3, 1.8);
+    } else if (world === "echo") cone(hash(w.z) > 0.5 ? "crystal" : "crystal2", w.x, 5, w.z, 1.0, 10);
+    else if (world === "spire") cyl("brass", w.x, 8, w.z, 0.55, 16);
+    else if (world === "grove") {
+      cyl("trunk", w.x, 5, w.z, 0.8, 10);
+      ico("leaf", w.x, 10, w.z, 5, 3, 5);
+    } else if (world === "lake") {
+      cyl("tile", w.x, 7, w.z, 0.8, 14);
+      cyl("shell", w.x, 0.3, w.z, 1.1, 0.6);
+    } else cyl(wm, w.x, 4, w.z, 0.8, 8);
+  }
+
+  // ---- Per room. ----
   for (let i = 0; i < n; i++) {
     const [a, b] = roomSpan(i);
     const L = b - a;
@@ -188,11 +314,60 @@ function buildPieces(world: WorldId): Piece[] {
     const shape = roomShape(world, i)!;
     const edge = (t: number) => innerX(shape, t) ?? 26.2;
     const seed = i * 13 + 7;
+    const door = i < n - 1; // a real door wall at z = a
+    const fz = a + 0.62; // front face of that wall (the side you walk up to)
+
+    // Smooth round walls.
+    if (shape === "round" && world !== "marsh") {
+      for (const s of [-1, 1]) {
+        const pts: [number, number][] = [];
+        for (let k = 0; k <= 48; k++) {
+          const t = k / 48;
+          pts.push([s * innerX("round", t)!, a + t * L]);
+        }
+        wallRibbon(wm === "rock" || wm === "stone" || wm === "tile" ? wm : wm, pts, 0, cfg.side || 6);
+        // A top rail & a foot band so the curve reads.
+        floorStrip("inlay" in (PAL[world] ?? {}) ? "inlay" : wm, pts.map(([x, z]) => [x - s * 0.9, z] as [number, number]), 1.2, 0.03);
+      }
+    }
+
+    // Floor inlays that spell the room shape under your feet.
+    const im = "inlay";
+    if (world !== "marsh") {
+      if (shape === "round") {
+        for (const r of [5, 11, 17]) {
+          const pts: [number, number][] = [];
+          for (let k = 0; k <= 64; k++) pts.push([Math.cos((k / 64) * Math.PI * 2) * r, mid + Math.sin((k / 64) * Math.PI * 2) * r * Math.min(1, (L / 2 - 2) / 18)]);
+          floorStrip(im, pts, r === 17 ? 1.1 : 0.6);
+        }
+        for (let k = 0; k < 8; k++) {
+          const ang = (k / 8) * Math.PI * 2;
+          floorStrip(im, [[Math.cos(ang) * 5, mid + Math.sin(ang) * 5], [Math.cos(ang) * 17, mid + Math.sin(ang) * 17 * Math.min(1, (L / 2 - 2) / 18)]], 0.35);
+        }
+      } else if (shape === "long") {
+        for (const s of [-1, 1]) floorStrip(im, [[s * 7, a + 1], [s * 7, b - 1]], 0.8);
+        for (let z = a + 4; z < b - 2; z += 6) floorStrip(im, [[-7, z], [7, z]], 0.3);
+      } else if (shape === "cross") {
+        floorStrip(im, [[0, a + 1], [0, b - 1]], 6);
+        floorStrip(im, [[-37, a + L * 0.5], [37, a + L * 0.5]], 6);
+        floorStrip(im, [[-37, a + L * 0.22], [-37, a + L * 0.78]], 0.6);
+        floorStrip(im, [[37, a + L * 0.22], [37, a + L * 0.78]], 0.6);
+      } else if (shape === "tiered") {
+        for (let k = 0; k < 4; k++) {
+          const z0 = a + 2 + k * 1.6, z1 = b - 2 - k * 1.6;
+          floorStrip(im, [[-28 + k * 2, z0], [28 - k * 2, z0]], 0.7);
+          floorStrip(im, [[-28 + k * 2, z1], [28 - k * 2, z1]], 0.7);
+        }
+      } else if (shape === "atrium") {
+        for (let x = -24; x <= 24.1; x += 8) floorStrip(im, [[x, a + 2], [x, b - 2]], 0.3);
+        for (let z = a + 2; z <= b - 1.9; z += 8) floorStrip(im, [[-24, z], [24, z]], 0.3);
+      }
+    }
 
     if (world === "marsh") {
       // Boardwalk deck over dark water: planks across the walkway, stilts poking out of the water at the sides.
       for (let z = a + 0.7; z < b - 0.3; z += 1.4) box("wood", 0, 0.03, z, 2 * edge((z - a) / L), 0.06, 1.2);
-      box("water", 0, 0.015, mid, HALL_HALF * 2, 0.02, L);
+      box("water", 0, 0.015, mid, HALL_HALF * 2 + 300, 0.02, L);
       for (let k = 0; k < 6; k++) {
         const z = a + ((k + 0.5) / 6) * L;
         for (const s of [-1, 1]) {
@@ -200,7 +375,8 @@ function buildPieces(world: WorldId): Piece[] {
           cyl("dark", s * (edge((z - a) / L) - 0.4), 1.0, z, 0.08, 2);
         }
       }
-      // Stilt huts out on the water in wide rooms.
+      // Round marsh rooms: a ring of stilts marks the deck's curve.
+      if (shape === "round") for (let k = 0; k <= 24; k++) for (const s of [-1, 1]) cyl("dark", s * (innerX("round", k / 24)! - 0.3), 0.9, a + (k / 24) * L, 0.16, 1.8);
       if (shape !== "long") for (const s of [-1, 1]) {
         const z = mid + (hash(seed + s) - 0.5) * L * 0.4;
         const x = s * 38;
@@ -209,146 +385,470 @@ function buildPieces(world: WorldId): Piece[] {
         box("wood", x, 3.9, z, 4.2, 2.6, 4.2);
         cone("reed", x, 6.0, z, 3.8, 1.8);
       }
+      // Palisade door wall: sharpened logs, a timber gate frame with lanterns.
+      if (door) {
+        for (let x = -47.6; x <= 47.6; x += 0.95) {
+          if (Math.abs(x) < 4.7) continue;
+          const h = 5 + hash(x * 7 + i) * 1.4;
+          cyl(hash(x + i) > 0.5 ? "wood" : "dark", x, h / 2, a, 0.44, h);
+          cone("dark", x, h + 0.45, a, 0.44, 0.9);
+        }
+        for (const s of [-1, 1]) {
+          cyl("wood", s * 4.9, 4.2, a, 0.55, 8.4);
+          cyl("lamp", s * 3.6, 6.4, a + 0.6, 0.22, 0.5);
+        }
+        box("wood", 0, 8, a, 11.4, 0.7, 0.9);
+        box("dark", 0, 9.1, a, 4, 1.2, 0.3);
+      }
+      // Far shore: tree silhouettes beyond the water.
+      for (let k = 0; k < 6; k++) for (const s of [-1, 1]) {
+        const x = s * (70 + hash(seed + k * 5 + s) * 50);
+        const z = a + hash(seed * 3 + k + s) * L;
+        cyl("far", x, 5, z, 0.8, 10);
+        ico("far", x, 12, z, 9, 8, 9);
+      }
     } else if (world === "fen") {
-      // Sunken ruin: broken slabs tilted in the floor at the edges, roots curling over the walls, mossy lintels.
       for (let k = 0; k < 8; k++) {
         const t = (k + 0.5) / 8;
         const z = a + t * L;
         for (const s of [-1, 1]) {
           const x = s * (edge(t) + 0.2);
-          box("moss", x, 8.2, z, 1.4, 0.4, 3.2);
+          box("moss", x, cfg.side + 0.2, z, 1.4, 0.4, 3.2);
           cyl("root", x - s * 0.4, 4.5, z + 1.2, 0.28, 9, [0.25, 0, s * 0.3]);
           box("slab", s * (edge(t) - 2.5), 0.05, z, 3, 0.1, 2.2, [0, hash(seed + k) * 0.6, 0]);
         }
       }
-      if (shape === "tiered") for (const s of [-1, 1]) {
-        box("stone", s * 39, 0.55, mid, 18, 1.1, L - 2);
-        box("moss", s * 43, 1.65, mid, 10, 1.1, L - 2);
-        for (let k = 0; k < 5; k++) cyl("stone", s * 33, 1.8 + hash(seed + k) * 1.2, a + (k + 0.5) * (L / 5), 0.7, 2.4 + hash(k + seed) * 2.4);
-      }
       for (let k = 0; k < 4; k++) cyl("glow", (hash(seed + k) - 0.5) * 40, 0.12, a + hash(seed * 2 + k) * L, 0.18, 0.24);
+      // Broken roof: a few surviving beams and slabs high up, sky between them.
+      for (let k = 0; k < 5; k++) {
+        const z = a + (k + 0.5) * (L / 5);
+        if (hash(seed + k * 9) < 0.55) box("stone", (hash(seed + k) - 0.5) * 20, cfg.top, z, 30 + hash(k) * 30, 0.8, 2.2, [0, 0, (hash(seed - k) - 0.5) * 0.12]);
+        if (hash(seed + k * 4) < 0.35) box("slab", (hash(seed + k * 2) - 0.5) * 50, cfg.top + 0.6, z + 3, 14, 0.6, 9, [0.05, 0, 0.08]);
+      }
+      if (door) {
+        // Ruined wall: jagged courses, a cracked arch over the door, roots hanging.
+        for (let x = -46; x <= 46; x += 3.1) {
+          if (Math.abs(x) < 5) continue;
+          const h = cfg.cross - 1 + hash(x + i * 3) * 5;
+          box("stone", x, h / 2, a, 3.0, h, 1.4);
+          box("moss", x, h + 0.15, a, 3.1, 0.3, 1.5);
+        }
+        for (const s of [-1, 1]) box("stone", s * 5.4, 4.5, fz, 1.6, 9, 1.0);
+        arch("stone", 0, 9, fz, 5.4, 4, 26);
+        for (let k = 0; k < 7; k++) cyl("root", (k - 3) * 2.2, 10.5 - hash(k + i) * 2, fz + 0.3, 0.12, 3 + hash(k * 2 + i) * 3);
+      }
     } else if (world === "echo") {
-      // Tall crystal halls: clusters of crystal spires along the walls, a crystal vein down the floor, shards overhead.
       for (let k = 0; k < 10; k++) {
         const t = (k + 0.5) / 10;
         const z = a + t * L;
         for (const s of [-1, 1]) {
           const x = s * (edge(t) + 0.6);
-          const h = 6 + hash(seed + k + s) * 6;
-          cone(k % 2 ? "crystal" : "crystal2", x, h / 2, z, 1.1, h, [0, 0, -s * 0.12]);
+          const h = 8 + hash(seed + k + s) * 12;
+          cone(k % 2 ? "crystal" : "crystal2", x, h / 2, z, 1.4, h, [0, 0, -s * 0.12]);
           cone("crystal", x + s * 1.2, 1.6, z + 1.1, 0.5, 3.2, [0, 0, -s * 0.3]);
         }
-        cone("crystal2", (hash(seed + k) - 0.5) * 30, 10.6, z, 0.6, 1.6, [Math.PI, 0, 0]);
       }
       box("floor", 0, 0.02, mid, 2.4, 0.04, L - 1);
+      // High crystal ceiling: great shards hanging out of the dark.
+      box("rock", 0, cfg.top, mid, HALL_HALF * 2, 0.6, L);
+      for (let k = 0; k < 9; k++) cone(k % 2 ? "crystal" : "crystal2", (hash(seed + k) - 0.5) * 70, cfg.top - 4, a + hash(seed * 5 + k) * L, 1.5 + hash(k) * 1.5, 8 + hash(k + 3) * 6, [Math.PI, 0, 0]);
+      if (door) {
+        for (const s of [-1, 1]) {
+          // Leaning back against the wall so nothing juts over the floor near the door.
+          cone("crystal", s * 7.6, 8, fz + 0.5, 1.6, 16, [-0.06, 0, -s * 0.16]);
+          cone("crystal2", s * 11, 6.5, fz + 0.5, 1.2, 13, [-0.06, 0, -s * 0.28]);
+          cone("crystal", s * 14.5, 5, fz + 0.4, 0.9, 10, [-0.06, 0, -s * 0.36]);
+          for (const x of [22, 31, 40]) cone(x === 31 ? "crystal" : "crystal2", s * x, 9, fz + 0.5, 1.4, 18, [-0.05, 0, s * 0.06]);
+        }
+        for (let k = 0; k <= 8; k++) {
+          const ang = (k / 8) * Math.PI;
+          cone(k % 2 ? "crystal2" : "crystal", Math.cos(ang) * 6, 6 + Math.sin(ang) * 6, fz + 0.6, 0.6, 3, [0, 0, ang - Math.PI / 2]);
+        }
+      }
     } else if (world === "grave") {
-      // Crypt: arches spanning the nave on columns, sarcophagi in alcoves, candles.
       for (let z = a + 6; z < b - 4; z += 12) {
-        const x = edge((z - a) / L) - 0.6;
+        const x = Math.min(edge((z - a) / L), 30) - 0.6;
         for (const s of [-1, 1]) {
           cyl("stone", s * x, 4, z, 0.7, 8);
           cyl("tomb", s * x, 0.25, z, 0.95, 0.5);
         }
-        // A real arch: a half-ring springing from the two column tops.
-        P.push({ g: "arch", m: "stone", p: [0, 8, z], s: [x, 3.2, 14] });
-        box("dark", 0, 8.1, z, x * 2 + 1.6, 0.35, 1.2);
+        arch("stone", 0, 8, z, x, 6.4, 14);
       }
+      // Barrel vault over the nave.
+      P.push({ g: "barrel", m: "stone", p: [0, 8, mid], s: [Math.min(edge(0.5), 30) + 0.2, L, 6.6], r: [Math.PI / 2, 0, 0] });
       for (let k = 0; k < 4; k++) {
         const t = (k + 0.5) / 4;
         for (const s of [-1, 1]) {
-          const x = s * (edge(t) + 1.6);
+          const x = s * (Math.min(edge(t), 40) + 1.6);
           const z = a + t * L;
           box("tomb", x, 0.45, z, 1.4, 0.9, 2.6);
           box("stone", x, 0.95, z, 1.6, 0.14, 2.8);
           cyl("candle", x, 1.15, z + 1.6, 0.06, 0.3);
         }
       }
+      if (door) {
+        // Gothic portal and a rose window.
+        for (const s of [-1, 1]) cyl("stone", s * 5.2, 3.8, fz + 0.3, 0.55, 7.6);
+        arch("dark", 0, 7.6, fz + 0.3, 5.2, 3.4, 20);
+        torus("stone", 0, 12, fz + 0.2, 2.6);
+        P.push({ g: "cyl", m: "glass", p: [0, 12, fz + 0.1], s: [5.0, 0.1, 5.0], r: [Math.PI / 2, 0, 0] });
+        for (let k = 0; k < 8; k++) box("iron", 0, 12, fz + 0.25, 0.14, 5, 0.1, [0, 0, (k * Math.PI) / 8]);
+        for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+          const x = s * (14 + k * 10);
+          box("glass", x, 6, fz + 0.1, 2.2, 6, 0.1);
+          arch("stone", x, 9, fz + 0.15, 1.1, 1.2, 4);
+        }
+      }
     } else if (world === "spire") {
-      // Clock tower: brass gears on the walls, a spiral stair coiling up the room, a clock face high up.
       for (let k = 0; k < 6; k++) {
         const t = (k + 0.5) / 6;
         const z = a + t * L;
         for (const s of [-1, 1]) {
-          const x = s * (edge(t) + 0.15);
-          const r = 1.4 + hash(seed + k + s) * 1.6;
-          cyl("brass", x, 3 + hash(k + s + seed) * 4, z, r, 0.3, [0, 0, Math.PI / 2]);
-          cyl("iron", x - s * 0.1, 3 + hash(k + s + seed) * 4, z, r * 0.3, 0.45, [0, 0, Math.PI / 2]);
+          const x = s * (edge(t) - 0.3);
+          gear("brass", x, 4 + hash(k + s + seed) * 10, z, 1.6 + hash(seed + k + s) * 2.2, s * Math.PI / 2, (k % 2 ? 1 : -1) * 0.35);
         }
       }
-      // Spiral stair in a wide part of the room, against the wall (never on the walkway).
-      if (shape === "round") {
-        const s = i % 2 ? 1 : -1;
-        const cx = s * 38;
-        for (let k = 0; k < 16; k++) {
-          const ang = k * 0.55;
-          box("wood", cx + Math.cos(ang) * 3, 0.5 + k * 0.6, mid + Math.sin(ang) * 3, 2.6, 0.18, 1.0, [0, -ang, 0]);
+      // A tall shaft: beams across at every level, fading up into the dark.
+      for (const y of [14, 22, 30, 38]) for (let z = a + 8; z < b - 4; z += 16) box("wood", 0, y, z, HALL_HALF * 2, 0.7, 0.9);
+      box("iron", 0, cfg.top, mid, HALL_HALF * 2, 0.5, L);
+      if (door) {
+        // Spiral stair towers either side of the far door, climbing out of sight.
+        for (const [cx, cz] of spireTowers(i)) {
+          cyl("iron", cx, cfg.top / 2, cz, 0.45, cfg.top);
+          for (let k = 0; k < 80; k++) {
+            const ang = k * 0.5 + (cx > 0 ? Math.PI : 0);
+            box("wood", cx + Math.cos(ang) * 1.9, 0.4 + k * 0.5, cz + Math.sin(ang) * 1.9, 3.2, 0.2, 1.1, [0, -ang, 0]);
+            if (k % 2 === 0) cyl("iron", cx + Math.cos(ang) * 3.4, 1.0 + k * 0.5, cz + Math.sin(ang) * 3.4, 0.05, 1.2);
+          }
         }
-        cyl("iron", cx, 5.2, mid, 0.3, 10.4);
-        cyl("face", -s * 47.2, 7.5, mid, 3.2, 0.2, [0, 0, Math.PI / 2]);
-        box("iron", -s * 47, 7.5, mid, 0.1, 2.8, 0.2, [0.6, 0, 0]);
+        // Giant clock face over the door, with big turning gears.
+        P.push({ g: "cyl", m: "face", p: [0, 15, fz + 0.15], s: [12, 0.3, 12], r: [Math.PI / 2, 0, 0] });
+        torus("brass", 0, 15, fz + 0.35, 6.1);
+        for (let k = 0; k < 12; k++) {
+          const ang = (k / 12) * Math.PI * 2;
+          box("iron", Math.cos(ang) * 5.1, 15 + Math.sin(ang) * 5.1, fz + 0.35, 0.3, 1.0, 0.1, [0, 0, ang + Math.PI / 2]);
+        }
+        box("iron", 0, 16.6, fz + 0.45, 0.35, 3.4, 0.1, [0, 0, -0.3 * i]);
+        box("iron", 0, 15, fz + 0.5, 0.25, 4.8, 0.1, [0, 0, 1.1 + 0.9 * i]);
+        gear("brass", -11, 9, fz + 0.4, 4.6, 0, 0.22);
+        gear("brass", -17.4, 15.5, fz + 0.5, 2.8, 0, -0.36);
+        gear("brass", 11, 22, fz + 0.4, 4.0, 0, -0.25);
+        gear("iron", 18, 10, fz + 0.5, 3.2, 0, 0.3);
+        gear("brass", 6, 30, fz + 0.4, 3.0, 0, 0.4);
+        gear("iron", -8, 34, fz + 0.4, 5.0, 0, -0.18);
       }
-      // Overhead beams.
-      for (let z = a + 8; z < b - 4; z += 16) box("wood", 0, 10.4, z, HALL_HALF * 2, 0.6, 0.8);
     } else if (world === "vault") {
-      // Square carved halls: gold trim along wall tops and feet, square pilasters, a red runner with gold edges.
       for (let k = 0; k < 8; k++) {
         const t = (k + 0.5) / 8;
         const z = a + t * L;
         for (const s of [-1, 1]) {
           const x = s * (edge(t) - 0.2);
-          box("stone", x, 4, z, 1.2, 8, 1.2);
-          box("gold", x, 7.6, z, 1.5, 0.3, 1.5);
+          box("stone", x, 6, z, 1.2, 12, 1.2);
+          box("gold", x, 11.6, z, 1.5, 0.3, 1.5);
           box("gold", x, 0.15, z, 1.5, 0.3, 1.5);
         }
       }
       box("red", 0, 0.025, mid, 5, 0.05, L - 1);
       for (const s of [-1, 1]) box("gold", s * 2.6, 0.03, mid, 0.25, 0.06, L - 1);
-      for (let z = a + 4; z < b; z += 8) box("gold", 0, 0.03, z, 22, 0.05, 0.25);
+      // Coffered ceiling: deep red panels in a gold grid.
+      box("panel", 0, cfg.top + 0.4, mid, HALL_HALF * 2, 0.2, L);
+      for (let x = -46; x <= 46; x += 6) box("gold", x, cfg.top - 0.1, mid, 0.5, 0.8, L);
+      for (let z = a + 3; z < b; z += 6) box("gold", 0, cfg.top - 0.1, z, HALL_HALF * 2, 0.8, 0.5);
+      if (door) {
+        for (const s of [-1, 1]) {
+          box("gold", s * 5, 4, fz + 0.2, 0.9, 8, 0.6);
+          for (const x of [10, 18, 30, 40]) {
+            box("red", s * x, 7.5, fz + 0.1, 2.4, 6, 0.08);
+            box("gold", s * x, 10.6, fz + 0.15, 2.8, 0.3, 0.2);
+            pyr("gold", s * x, 4.2, fz + 0.15, 0.5, 0.8);
+          }
+        }
+        box("gold", 0, 8.2, fz + 0.2, 11, 0.9, 0.6);
+        pyr("gold", 0, 9.6, fz + 0.3, 1.4, 1.8);
+      }
     } else if (world === "crater") {
-      // Volcanic forge: iron grates over lava across the walkway (flat), chimneys and anvils at the sides.
       for (let k = 0; k < 3; k++) {
         const z = a + ((k + 0.5) / 3) * L;
-        box("lava", 0, 0.012, z, 2 * edge((z - a) / L), 0.02, 2.2);
-        for (let x = -edge(0.5) + 1; x < edge(0.5); x += 1.2) box("grate", x, 0.05, z, 0.18, 0.08, 2.4);
-        box("grate", 0, 0.05, z - 1.1, 2 * edge(0.5), 0.08, 0.2);
-        box("grate", 0, 0.05, z + 1.1, 2 * edge(0.5), 0.08, 0.2);
+        box("lava", 0, 0.012, z, 2 * Math.min(edge((z - a) / L), 40), 0.02, 2.2);
+        for (let x = -Math.min(edge(0.5), 40) + 1; x < Math.min(edge(0.5), 40); x += 1.2) box("grate", x, 0.05, z, 0.18, 0.08, 2.4);
+        box("grate", 0, 0.05, z - 1.1, 2 * Math.min(edge(0.5), 40), 0.08, 0.2);
+        box("grate", 0, 0.05, z + 1.1, 2 * Math.min(edge(0.5), 40), 0.08, 0.2);
       }
       for (const s of [-1, 1]) {
-        const x = s * (edge(0.5) + 4);
-        cyl("iron", x, 5.5, mid, 1.2, 11);
+        const x = s * (Math.min(edge(0.5), 40) + 4);
+        cyl("iron", x, cfg.top / 2, mid, 1.2, cfg.top);
         cyl("glow", x, 1.2, mid, 1.3, 0.6);
-        box("iron", s * (edge(0.3) + 2), 0.8, a + L * 0.3, 1.4, 0.7, 0.8);
+        box("iron", s * (Math.min(edge(0.3), 40) + 2), 0.8, a + L * 0.3, 1.4, 0.7, 0.8);
+      }
+      // Rock vault with hanging spikes.
+      box("rock", 0, cfg.top, mid, HALL_HALF * 2, 0.8, L);
+      for (let k = 0; k < 14; k++) cone("rock", (hash(seed + k) - 0.5) * 90, cfg.top - 2, a + hash(seed * 7 + k) * L, 1 + hash(k) * 1.6, 3 + hash(k + 2) * 4, [Math.PI, 0, 0]);
+      if (door) {
+        // Forge gate: iron frame, lava falls pouring down the wall.
+        for (const s of [-1, 1]) {
+          box("iron", s * 5, 4.5, fz + 0.3, 1, 9, 0.8);
+          for (const x of [8, 17, 32]) {
+            plane("fall", s * x, cfg.cross / 2, fz + 0.1, 2.2, cfg.cross);
+            box("lava", s * x, 0.05, fz + 0.75, 2.8, 0.1, 1.3);
+          }
+        }
+        box("iron", 0, 9.2, fz + 0.3, 11, 1, 0.8);
+        for (let k = -2; k <= 2; k++) cone("iron", k * 2, 10.4, fz + 0.3, 0.3, 1.2);
       }
     } else if (world === "hollow") {
-      // Inside a giant tree: growth rings on the floor, roots arching overhead, glowing shelf fungus, hanging vines.
       for (let r = 4; r < 22; r += 4.5) torus("ring", 0, 0.03, mid, r, [Math.PI / 2, 0, 0]);
       for (let z = a + 7; z < b - 4; z += 14) {
-        const x = edge((z - a) / L);
+        const x = Math.min(edge((z - a) / L), 30);
         for (const s of [-1, 1]) cyl("bark2", s * (x - 2), 5, z, 0.8, 11, [0, 0, s * 0.35]);
       }
       for (let k = 0; k < 10; k++) {
         const t = (k + 0.5) / 10;
         const z = a + t * L;
         for (const s of [-1, 1]) {
-          const x = s * (edge(t) - 0.1);
+          const x = s * (Math.min(edge(t), 40) - 0.1);
           box("shroom", x, 2 + hash(seed + k + s) * 5, z, 1.4, 0.16, 1.0);
-          cyl("vine", x - s * 1.2, 8.2, z + 1, 0.05, 6);
+          cyl("vine", x - s * 1.2, 12, z + 1, 0.05, 8);
         }
       }
-      for (let k = 0; k < 6; k++) ico("leaf", (hash(seed + k) - 0.5) * 60, 10.6, a + hash(seed + k * 3) * L, 3, 0.8, 3);
+      // Growth-ring dome.
+      P.push({ g: "dome", m: "domeM", p: [0, cfg.side - 0.5, mid], s: [HALL_HALF + 2, cfg.top - cfg.side, L / 2 + 6] });
+      if (door) {
+        for (let k = 0; k < 3; k++) arch(k % 2 ? "bark2" : "bark", 0, 6.5, fz + 0.4 + k * 0.3, 5.2 + k * 1.3, 4 + k * 1.2, 22 + k * 6);
+        for (const s of [-1, 1]) {
+          cyl("bark2", s * 5.6, 3.3, fz + 0.4, 0.7, 6.6, [0, 0, s * 0.08]);
+          for (let k = 0; k < 4; k++) box("shroom", s * (10 + k * 7), 3 + hash(k + i) * 6, fz + 0.5, 2.2, 0.2, 1.2);
+        }
+      }
+    } else if (world === "grove") {
+      // Forest temple: huge trunks, a leafy canopy with sky between, hedge walls with flowers.
+      for (let k = 0; k < 4; k++) {
+        const z = a + (k + 0.5) * (L / 4);
+        for (const s of [-1, 1]) {
+          const x = s * (Math.min(edge((z - a) / L), 40) + 2.2);
+          cyl("trunk", x, 9, z, 1.4, 18);
+          ico("leaf", x - s * 4, 18, z, 16, 6, 12);
+          ico("leaf2", x - s * 9, 20, z + 4, 12, 4, 10);
+        }
+      }
+      for (let k = 0; k < 7; k++) ico(k % 2 ? "leaf" : "leaf2", (hash(seed + k) - 0.5) * 30, 19 + hash(k) * 3, a + hash(seed * 3 + k) * L, 9, 3, 9);
+      for (let k = 0; k < 10; k++) ico("flower", (k % 2 ? 1 : -1) * (23.5 + hash(seed + k * 2) * 6), 0.3, a + hash(seed + k * 7) * L, 0.6, 0.4, 0.6);
+      for (const w of walls) if (w.w > 3 && w.d > 3 && Math.abs(w.z - mid) < L / 2) for (let z = w.z - w.d / 2 + 1.5; z < w.z + w.d / 2; z += 3) ico(hash(z) > 0.5 ? "leaf" : "leaf2", w.x - Math.sign(w.x) * (w.w / 2), cfg.side + 0.4, z, 2.6, 1.8, 2.6);
+      for (const s of [-1, 1]) {
+        cyl("trunk", s * 30, 10, a + 6, 1.7, 20);
+        ico("leaf", s * 30, 20, a + 6, 14, 6, 14);
+      }
+      if (door) {
+        for (const s of [-1, 1]) {
+          cyl("trunk", s * 6.3, 7, fz + 0.5, 1.2, 14, [0, 0, -s * 0.08]);
+          for (let x = 9; x < 47; x += 3) ico(hash(x + i) > 0.5 ? "leaf" : "leaf2", s * x, cfg.cross + 0.6, a, 3.4, 2.2, 3);
+        }
+        ico("leaf2", 0, 14, fz + 1, 16, 4, 6);
+        box("stone", 0, 7.4, fz + 0.4, 10, 0.8, 0.8);
+      }
+      for (let k = 0; k < 5; k++) for (const s of [-1, 1]) {
+        const x = s * (60 + hash(seed + k * 3 + s) * 60);
+        ico("far", x, 14, a + hash(seed + k + s * 2) * L, 18, 14, 18);
+      }
+    } else if (world === "lake") {
+      // Sunken water temple: tiled walls, waterfalls, shell arches, the lake surface overhead.
+      plane("surf", 0, cfg.top, mid, HALL_HALF * 2, L, [Math.PI / 2, 0, 0]);
+      for (let k = 0; k < 4; k++) {
+        const t = (k + 0.5) / 4;
+        const z = a + t * L;
+        for (const s of [-1, 1]) {
+          const x = s * (Math.min(edge(t), 40) - 0.15);
+          plane("fall", x, cfg.side / 2, z, 2.4, cfg.side, [0, -s * Math.PI / 2, 0]);
+          box("foam", x - s * 1, 0.12, z, 2, 0.24, 3);
+        }
+      }
+      if (door) {
+        for (const s of [-1, 1]) for (const x of [9, 20, 34]) {
+          plane("fall", s * x, cfg.cross / 2, fz + 0.12, 3, cfg.cross);
+          box("foam", s * x, 0.06, fz + 0.8, 3.6, 0.12, 1.2);
+        }
+        for (let k = 0; k < 2; k++) arch("shell", 0, 7, fz + 0.3 + k * 0.3, 5.2 + k * 1.2, 4 + k, 24);
+        for (const s of [-1, 1]) cyl("shell", s * 5.4, 3.5, fz + 0.4, 0.6, 7);
+        ico("shell", 0, 12, fz + 0.4, 2.6, 2, 0.6);
+      }
+    } else if (world === "waste") {
+      // Sun temple: sandstone, stepped pyramid tops, obelisks, a sun disc; open sky over dunes.
+      for (const w of walls) if (w.w > 3 && w.d > 3 && Math.abs(w.z - mid) < L / 2) {
+        const xi = w.x - Math.sign(w.x) * (w.w / 2);
+        box("blue", xi - Math.sign(w.x) * 0.05, cfg.side - 1.2, w.z, 0.1, 0.6, w.d);
+        box("sand2", xi + Math.sign(w.x) * 0.5, cfg.side + 0.3, w.z, 1.4, 0.6, w.d);
+      }
+      for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
+        const z = a + (k + 0.5) * (L / 3);
+        const x = s * (Math.min(edge((z - a) / L), 40) + 3);
+        box("sand2", x, 5, z, 1.6, 10, 1.6);
+        pyr("gold", x, 10.6, z, 1.15, 1.4);
+      }
+      if (door) {
+        for (let k = 0; k < 5; k++) box(k % 2 ? "sand2" : "sand", 0, cfg.cross + 0.9 + k * 1.8, a, 34 - k * 6.4, 1.8, 1.4);
+        P.push({ g: "cyl", m: "gold", p: [0, 13.4, fz + 0.5], s: [5.2, 0.3, 5.2], r: [Math.PI / 2, 0, 0] });
+        for (let k = 0; k < 12; k++) {
+          const ang = (k / 12) * Math.PI * 2;
+          box("gold", Math.cos(ang) * 3.7, 13.4 + Math.sin(ang) * 3.7, fz + 0.4, 0.3, 1.5, 0.15, [0, 0, ang + Math.PI / 2]);
+        }
+        for (const s of [-1, 1]) {
+          box("sand2", s * 5.2, 4, fz + 0.3, 1.2, 8, 0.8);
+          box("sand", s * 11, 6, fz + 0.8, 1.4, 12, 1.4);
+          pyr("gold", s * 11, 12.7, fz + 0.8, 1.0, 1.4);
+          for (const x of [18, 28, 38]) box("blue", s * x, 4.4, fz + 0.05, 3, 0.5, 0.08);
+        }
+        box("sand2", 0, 8.4, fz + 0.3, 11.6, 0.8, 0.8);
+      }
+      for (let k = 0; k < 4; k++) for (const s of [-1, 1]) {
+        const x = s * (70 + hash(seed + k * 3 + s) * 70);
+        ico("far", x, 0, a + hash(seed + k + s * 2) * L, 60, 14, 30);
+      }
+    } else if (world === "ridge") {
+      // Wind temple on a peak: low battlements with sky beyond, gate towers, banners, snowy peaks far off.
+      if (door) {
+        for (const s of [-1, 1]) {
+          cyl("stone", s * 7.4, 6.5, a, 2.4, 13);
+          cone("roof", s * 7.4, 14.6, a, 3.0, 3.4);
+          for (let x = 11; x < 47; x += 2.4) box("stone", s * x, cfg.cross + 0.55, a, 1.2, 1.1, 1.4);
+          for (const x of [16, 28, 40]) {
+            cyl("dark", s * x, 6, fz + 0.6, 0.1, 12);
+            box("banner", s * x + s * 1.1, 9.6, fz + 0.6, 2.2, 4.4, 0.06);
+          }
+        }
+        box("stone", 0, 8.2, a, 12, 2, 1.4);
+      }
+      for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
+        const x = s * (90 + hash(seed + k * 3 + s) * 80);
+        const z = a + hash(seed + k + s * 2) * L;
+        const h = 40 + hash(seed + k) * 40;
+        cone("far", x, h / 2 - 20, z, 26 + hash(k) * 10, h);
+        cone("snow", x, h - 20 - h * 0.12, z, (26 + hash(k) * 10) * 0.3, h * 0.3);
+      }
     }
   }
-  return P;
+
+  // Merge ribbons by material.
+  const ribbons: { m: string; geo: THREE.BufferGeometry }[] = [];
+  for (const [m, pos] of R) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    ribbons.push({ m, geo: g });
+  }
+  return { P, ribbons, gears };
+}
+
+function gearGeometry() {
+  const sh = new THREE.Shape();
+  const T = 14;
+  for (let k = 0; k < T * 4; k++) {
+    const ang = (k / (T * 4)) * Math.PI * 2;
+    const r = k % 4 === 0 || k % 4 === 1 ? 1 : 0.84;
+    if (k === 0) sh.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+    else sh.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+  }
+  sh.closePath();
+  const hole = new THREE.Path();
+  hole.absarc(0, 0, 0.22, 0, Math.PI * 2, true);
+  sh.holes.push(hole);
+  for (let k = 0; k < 5; k++) {
+    const h = new THREE.Path();
+    const c = (k / 5) * Math.PI * 2;
+    h.absarc(Math.cos(c) * 0.55, Math.sin(c) * 0.55, 0.16, 0, Math.PI * 2, true);
+    sh.holes.push(h);
+  }
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.22, bevelEnabled: false, curveSegments: 6 });
+  g.translate(0, 0, -0.11);
+  return g;
+}
+
+function domeGeometry() {
+  const g = new THREE.SphereGeometry(1, 36, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  // Planar UVs from above, so a radial ring texture reads as tree rings.
+  const p = g.attributes.position!;
+  const uv = g.attributes.uv!;
+  for (let k = 0; k < p.count; k++) uv.setXY(k, p.getX(k) * 0.5 + 0.5, p.getZ(k) * 0.5 + 0.5);
+  uv.needsUpdate = true;
+  return g;
 }
 
 const GEO: Record<G, THREE.BufferGeometry> = {
   box: new THREE.BoxGeometry(1, 1, 1),
-  cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
-  cone: new THREE.ConeGeometry(0.5, 1, 6),
+  cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 12),
+  cone: new THREE.ConeGeometry(0.5, 1, 7),
+  pyr: new THREE.ConeGeometry(0.5, 1, 4),
   ico: new THREE.IcosahedronGeometry(0.5, 0),
-  torus: new THREE.TorusGeometry(1, 0.06, 4, 28),
-  arch: new THREE.TorusGeometry(1, 0.05, 4, 20, Math.PI),
+  torus: new THREE.TorusGeometry(1, 0.06, 4, 32),
+  arch: new THREE.TorusGeometry(1, 0.05, 5, 24, Math.PI),
+  barrel: new THREE.CylinderGeometry(1, 1, 1, 28, 1, true, Math.PI / 2, Math.PI),
+  dome: domeGeometry(),
+  gearG: gearGeometry(),
+  plane: new THREE.PlaneGeometry(1, 1),
 };
+
+function canvasTex(kind: "rings" | "fall" | "ripple" | "tiles" | "plank"): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const x = c.getContext("2d")!;
+  if (kind === "rings") {
+    x.fillStyle = "#8a5a30";
+    x.fillRect(0, 0, 256, 256);
+    for (let r = 128; r > 0; r -= 5 + (r % 3)) {
+      x.beginPath();
+      x.arc(128 + Math.sin(r) * 2, 128 + Math.cos(r * 1.3) * 2, r, 0, Math.PI * 2);
+      x.strokeStyle = r % 2 ? "#5a3418" : "#b07a48";
+      x.lineWidth = 2 + (r % 4);
+      x.stroke();
+    }
+    x.fillStyle = "#4a2810";
+    x.beginPath();
+    x.arc(128, 128, 10, 0, Math.PI * 2);
+    x.fill();
+  } else if (kind === "fall") {
+    for (let k = 0; k < 256; k += 2) {
+      x.fillStyle = `rgba(255,255,255,${0.45 + 0.55 * Math.abs(Math.sin(k * 0.37) * Math.cos(k * 0.11))})`;
+      x.fillRect(k, 0, 2, 256);
+    }
+    for (let k = 0; k < 60; k++) {
+      x.fillStyle = "rgba(255,255,255,0.9)";
+      x.fillRect((k * 53) % 256, (k * 97) % 256, 2, 24);
+    }
+  } else if (kind === "ripple") {
+    x.fillStyle = "#808080";
+    x.fillRect(0, 0, 256, 256);
+    for (let k = 0; k < 40; k++) {
+      x.strokeStyle = `rgba(255,255,255,${0.2 + (k % 3) * 0.15})`;
+      x.lineWidth = 3;
+      x.beginPath();
+      x.ellipse((k * 71) % 256, (k * 113) % 256, 18 + (k % 5) * 6, 8 + (k % 4) * 3, 0, 0, Math.PI * 2);
+      x.stroke();
+    }
+  } else if (kind === "tiles") {
+    x.fillStyle = "#d8e8f0";
+    x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+      x.fillStyle = (i + j) % 3 === 0 ? "#b8d8e8" : (i * j) % 5 === 1 ? "#f0f8ff" : "#c8e0ec";
+      x.fillRect(i * 32 + 2, j * 32 + 2, 28, 28);
+    }
+  } else {
+    x.fillStyle = "#c8a070";
+    x.fillRect(0, 0, 256, 256);
+    for (let k = 0; k < 256; k += 32) {
+      x.fillStyle = "#7a5432";
+      x.fillRect(0, k, 256, 3);
+      for (let j = 0; j < 6; j++) {
+        x.fillStyle = "rgba(90,60,30,0.25)";
+        x.fillRect(0, k + 6 + j * 4, 256, 1);
+      }
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (kind === "tiles") t.repeat.set(4, 4);
+  if (kind === "ripple") t.repeat.set(6, 4);
+  if (kind === "fall") t.repeat.set(1, 2);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 function Batch({ g, mat, pieces }: { g: G; mat: THREE.Material; pieces: Piece[] }) {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -369,40 +869,130 @@ function Batch({ g, mat, pieces }: { g: G; mat: THREE.Material; pieces: Piece[] 
   return <instancedMesh ref={ref} args={[GEO[g], mat, pieces.length]} frustumCulled={false} receiveShadow />;
 }
 
-export function DungeonStyle({ worldId }: { worldId: WorldId }) {
+/** Turning gears: one InstancedMesh per material, matrices rotated each frame (only ~40-90 per temple). */
+function Gears({ mat, list }: { mat: THREE.Material; list: Gear[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const o = useMemo(() => new THREE.Object3D(), []);
+  useFrame(({ clock }) => {
+    const m = ref.current;
+    if (!m) return;
+    const t = clock.elapsedTime;
+    list.forEach((g, i) => {
+      o.position.set(...g.p);
+      o.rotation.set(0, g.yaw, t * g.speed, "YXZ");
+      o.scale.set(g.s, g.s, g.s * 1.6);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh ref={ref} args={[GEO.gearG, mat, list.length]} frustumCulled={false} />;
+}
+
+/** Open-sky temples: a gradient dome that rides with the camera (no fog), so the roof is really gone. */
+function SkyDome({ colors }: { colors: [string, string] }) {
+  const ref = useRef<THREE.Mesh>(null);
+  const geo = useMemo(() => {
+    const g = new THREE.SphereGeometry(420, 24, 12);
+    const top = new THREE.Color(colors[0]);
+    const hor = new THREE.Color(colors[1]);
+    const p = g.attributes.position!;
+    const col: number[] = [];
+    const c = new THREE.Color();
+    for (let k = 0; k < p.count; k++) {
+      const h = Math.max(0, p.getY(k) / 420);
+      c.copy(hor).lerp(top, Math.pow(h, 0.6));
+      col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    return g;
+  }, [colors]);
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }), []);
+  useFrame(({ camera }) => {
+    if (ref.current) ref.current.position.set(camera.position.x, 0, camera.position.z);
+  });
+  return <mesh ref={ref} geometry={geo} material={mat} renderOrder={-10} frustumCulled={false} />;
+}
+
+export function DungeonStyle({ worldId, base }: { worldId: WorldId; base: Wall[] }) {
   const pal = PAL[worldId];
+  const built = useMemo(() => (pal ? build(worldId, base) : null), [worldId, pal, base]);
   const groups = useMemo(() => {
-    if (!pal) return [];
+    if (!built) return [];
     const by = new Map<string, Piece[]>();
-    for (const p of buildPieces(worldId)) {
+    for (const p of built.P) {
       const k = `${p.g}|${p.m}`;
       let a = by.get(k);
       if (!a) by.set(k, (a = []));
       a.push(p);
     }
     return [...by.entries()];
-  }, [worldId, pal]);
+  }, [built]);
+  const gearGroups = useMemo(() => {
+    const by = new Map<string, Gear[]>();
+    for (const g of built?.gears ?? []) {
+      let a = by.get(g.m);
+      if (!a) by.set(g.m, (a = []));
+      a.push(g);
+    }
+    return [...by.entries()];
+  }, [built]);
   const mats = useMemo(() => {
     const out: Record<string, THREE.MeshLambertMaterial> = {};
-    if (pal) for (const [k, v] of Object.entries(pal)) out[k] = new THREE.MeshLambertMaterial({ color: v.c, emissive: v.e ?? "#000000", emissiveIntensity: v.ei ?? 0 });
+    if (pal)
+      for (const [k, v] of Object.entries(pal)) {
+        const map = v.tex ? canvasTex(v.tex) : null;
+        out[k] = new THREE.MeshLambertMaterial({
+          color: v.c,
+          emissive: v.e ?? "#000000",
+          emissiveIntensity: v.ei ?? 0,
+          map,
+          emissiveMap: v.tex === "fall" || v.tex === "ripple" ? map : null,
+          transparent: v.o !== undefined,
+          opacity: v.o ?? 1,
+          depthWrite: v.o === undefined,
+          side: v.ds ? THREE.DoubleSide : THREE.FrontSide,
+        });
+      }
+    if (out.inlay) out.inlay.side = THREE.DoubleSide;
     return out;
   }, [pal]);
-  // Living light: lava, crystals, lamps and fungus breathe a little.
+  // Living light: lava, crystals, lamps and fungus breathe; waterfalls and lava falls pour; the lake ripples.
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    for (const k of ["lava", "glow", "crystal", "crystal2", "lamp", "shroom", "candle"]) {
+    for (const k of ["lava", "glow", "crystal", "crystal2", "lamp", "shroom", "candle", "glass"]) {
       const m = mats[k];
-      const base = pal?.[k]?.ei;
-      if (m && base) m.emissiveIntensity = base * (0.85 + Math.sin(t * (k === "lava" ? 1.3 : 2.1) + k.length) * 0.15);
+      const base0 = pal?.[k]?.ei;
+      if (m && base0) m.emissiveIntensity = base0 * (0.85 + Math.sin(t * (k === "lava" ? 1.3 : 2.1) + k.length) * 0.15);
+    }
+    const f = mats.fall?.map;
+    if (f) f.offset.y = (t * 0.9) % 1;
+    const s = mats.surf?.map;
+    if (s) {
+      s.offset.x = Math.sin(t * 0.2) * 0.05;
+      s.offset.y = (t * 0.02) % 1;
     }
   });
-  if (!pal) return null;
+  if (!pal || !built) return null;
+  const sky = SKY[worldId];
   return (
     <group>
+      {sky ? <SkyDome colors={sky} /> : null}
       {groups.map(([k, pieces]) => {
         const [g, m] = k.split("|") as [G, string];
         return <Batch key={k} g={g} mat={mats[m]!} pieces={pieces} />;
       })}
+      {built.ribbons.map((r) => (
+        <mesh key={`rib-${r.m}`} geometry={r.geo} material={mats[r.m]!} receiveShadow />
+      ))}
+      {gearGroups.map(([m, list]) => (
+        <Gears key={`gear-${m}`} mat={mats[m]!} list={list} />
+      ))}
     </group>
   );
+}
+
+/** Ambient boost for open-sky temples (DungeonShell's own ambient light). */
+export function styleAmbient(world: WorldId): number | undefined {
+  return STYLE_ATMOS[world]?.amb;
 }
