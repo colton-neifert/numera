@@ -617,7 +617,7 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
       {[-1, 1].map((sd) => (
         <group key={sd} position={[sd * 0.286, 0.79, 0.05]} rotation={[0, sd * -0.5, sd * -0.12]}>
           {/* Elf ear (Run 32c): the lobe stretches up into a smooth tapered point, the whole ear leaning back. */}
-          <group rotation={[0.5, 0, sd * -0.42]}>
+          <group rotation={[0.5, 0, sd * -0.6]}>
             <mesh position={[0, 0.012, 0]} scale={[0.4, 1.25, 0.72]} castShadow>
               <sphereGeometry args={[0.068, 14, 12]} />
               {lamb(skin, { kind: "skin", rim: true })}
