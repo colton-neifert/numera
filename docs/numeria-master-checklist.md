@@ -587,3 +587,9 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Run 32d: head-turn probe hooks (live.gazeA, live.npcListen) and idle glance limited to the current world's landmarks
 - [x] Run 32d: side hair lifted over the ear so the elf tip shows from the front; ear tip flares out (NPCs share the same skull/ears)
 - [x] Run 32d: original sorrow (story) and reunion music cues; combat music near enemies already existed (battle bed + 2.6 s calm-down)
+
+### Run 34
+- [x] Alley vine top exit: the hero now lands on the ledge and stays grounded (y 7.35 = crest). The stick is ignored for 0.45 s after cresting so holding Up doesn't walk you off the back (5979ac7).
+- [x] Interaction feel: the chest lid hinge, reward reveal and door slide were already in place. Added a plate click as a plate sinks, a switch clack, and door sounds by material: wood/stone doors creak and grind, iron shortcut gates rattle, and each door thuds at its end stop. Probe _r34puzzle: plate 2, switch 1, gate 1 (5279e6f).
+- [x] Pots lift and throw: A/F lifts a pot (label "Lift"), you carry it overhead in the bomb pose ("Throw"), and A/F throws it on an arc. It shatters where it lands and drops its prize once. Probe _r34pot: held p4, broken 1, saved (1a115bd).
+- [x] Enemy polish: a sword hit already caused knockback and the defeat topple+poof was already in place. Arrows, seeds, boomerang and bombs now knock foes back too (3.6 m in the probe). Drops come from one place, a kill can only happen once (defeated check), so drops can't double (88e3947).
