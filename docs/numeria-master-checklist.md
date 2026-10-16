@@ -529,3 +529,7 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Song puzzles end to end (_r30songs): Oak at shrine opens it; Storm at crag sets bombRock; Sun flips day + fills hearts; Lullaby hush 18; Oak at a temple mouth now warps in (gateUse was never consumed: fixed).
 - [x] iPad touch 1024x768 + 1180x820 (_r30ipad): all buttons on screen, ≥44px, none over the hero; Lock/Next/Unlock never swing; focus lock now shows "Unlock".
 - [x] Regression: boss math quiz (wrong keeps quiz, right clears), clearWorld → hub, save round-trip, boss arena probe.
+
+## Run 32 (brief11)
+- [x] Mouth fix: removed the lip-roll relief mouth (the red "strawberry" ring) and flattened the skull groove/lip ridge; hero and NPCs now share a thin tapered brown-rose anime line with a faint lip tint. Close-ups run32/hx-neutral, npc-0-smile.
+- [x] Face polish: slightly pointier chin, smaller hero nose, pointed ear tips, blush varied per character (soft oval or three hatch lines, high under the eyes, away from the mouth). No freckles.

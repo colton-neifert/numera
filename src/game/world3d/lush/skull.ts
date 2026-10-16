@@ -12,7 +12,7 @@ export function sculpt(d: THREE.Vector3, out: THREE.Vector3) {
   let z = d.z;
   const low = Math.max(0, -y);
   // Jaw narrows to a small chin; cheeks stay full just under the eyes.
-  x *= 1 - 0.36 * Math.pow(low, 1.7);
+  x *= 1 - 0.42 * Math.pow(low, 1.9);
   const cheek = Math.exp(-((y + 0.36) * (y + 0.36)) / 0.05);
   x *= 1 + 0.085 * cheek * (z < 0 ? 1 : 0.4);
   // Flatter face plane, fuller back of the skull.
@@ -25,8 +25,8 @@ export function sculpt(d: THREE.Vector3, out: THREE.Vector3) {
     const gs = (q: number) => Math.exp(-q);
     const ax = Math.abs(d.x);
     z -= f * 0.07 * gs(((ax - 0.4) ** 2) / 0.018 + ((y + 0.3) ** 2) / 0.02);
-    z += f * 0.05 * gs((d.x * d.x) / 0.03 + ((y + 0.475) ** 2) / 0.0022);
-    z -= f * 0.042 * gs((d.x * d.x) / 0.02 + ((y + 0.55) ** 2) / 0.0018);
+    z += f * 0.018 * gs((d.x * d.x) / 0.03 + ((y + 0.475) ** 2) / 0.0022);
+    z -= f * 0.01 * gs((d.x * d.x) / 0.02 + ((y + 0.55) ** 2) / 0.0018);
     z -= f * 0.085 * gs((d.x * d.x) / 0.022 + ((y + 0.73) ** 2) / 0.007);
     // Jaw corner: a slightly squarer turn below the cheeks.
     x *= 1 + 0.05 * gs(((y + 0.62) ** 2) / 0.006) * (ax > 0.25 ? 1 : 0.4);

@@ -835,7 +835,7 @@ export function HeroHead({
   return (
     <group scale={heroFace ? HERO_HEAD_SCALE : nf.head}>
       <LushSkull skin={look.skin} nose={heroFace ? "hero" : nf.nose} />
-      <LushBlush color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? Math.min(0.32, look.blushAmt ?? 0.14) : Math.min(0.4, look.blushAmt ?? 0.16))} />
+      <LushBlush seed={heroFace ? "hero" : npc?.moodId ?? look.skin} color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? Math.min(0.32, look.blushAmt ?? 0.14) : Math.min(0.4, look.blushAmt ?? 0.16))} />
       <group ref={whites}>
         <group visible={!asleep}>
           <LushEyes color={heroFace ? look.eyes ?? "#4a2e18" : npcIris(npc?.moodId, look.eyes)} wide={wide} lashes={showLashes} gaze={heroFace} mode={eyeMode} style={eyeStyle} skin={look.skin} />

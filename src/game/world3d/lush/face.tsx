@@ -164,58 +164,6 @@ function stroke(key: string, line: [number, number][], width: (u: number) => num
   });
 }
 
-/**
- * Mouth crease as relief, not ink: across the line, five rows (skin edge, upper lip roll, dark valley, lower lip
- * roll, skin edge). The rolls stand proud of the skull and the valley sits low, so the light shades a real
- * groove. Vertex colours carry skin vs crease; normals come from the shape.
- */
-function crease(key: string, line: [number, number][], width: (u: number) => number, depth: number, skin: string, dark: string) {
-  return cached(`c${key},${depth},${skin}`, () => {
-    const rows: [number, number, number][] = [
-      [1.0, 0, 0],
-      [0.55, 1, 0],
-      [0, 0.25, 1],
-      [-0.6, 1.15, 0],
-      [-1.1, 0, 0],
-    ];
-    const pos: number[] = [];
-    const col: number[] = [];
-    const tris: number[] = [];
-    const cs = new THREE.Color(skin);
-    const cl = new THREE.Color(skin).lerp(new THREE.Color("#c86a5a"), 0.28);
-    const cd = new THREE.Color(dark);
-    line.forEach((p, i) => {
-      const a = line[Math.max(0, i - 1)]!;
-      const b = line[Math.min(line.length - 1, i + 1)]!;
-      const tx = b[0] - a[0];
-      const ty = b[1] - a[1];
-      const tl = Math.hypot(tx, ty) || 1;
-      const u = i / (line.length - 1);
-      const w = width(u) * 1.6;
-      const taper = Math.sin(u * Math.PI) ** 0.6;
-      for (const [o, lift, dk] of rows) {
-        const h = onFace(p[0] - (ty / tl) * w * o, p[1] + (tx / tl) * w * o);
-        const l = MM * 0.6 + depth * lift * taper;
-        pos.push(h[0] + h[3] * l, h[1] + h[4] * l, h[2] + h[5] * l);
-        const c = dk ? cd : lift > 0 && Math.abs(o) < 1 ? cl : cs;
-        col.push(c.r, c.g, c.b);
-      }
-      if (i < line.length - 1) {
-        const k = i * 5;
-        for (let r = 0; r < 4; r++) tris.push(k + r, k + r + 5, k + r + 1, k + r + 1, k + r + 5, k + r + 6);
-      }
-    });
-    const flip: number[] = [];
-    for (let i = 0; i < tris.length; i += 3) flip.push(tris[i]!, tris[i + 2]!, tris[i + 1]!);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-    g.setIndex(tris.concat(flip));
-    g.computeVertexNormals();
-    return g;
-  });
-}
-
 /** Closed shape between an upper and a lower curve (open mouths). */
 function lens(key: string, upper: [number, number][], lower: [number, number][], lift: number) {
   return cached(`l${key},${lift}`, () => {
@@ -555,24 +503,39 @@ export function LushMouth({ kind, skin }: { kind: string; skin?: string }) {
       return [u * 0.11, MOUTH_Y - 0.004 - Math.abs(Math.sin(u * Math.PI * 2)) * 0.016 + Math.abs(u) * 0.03] as [number, number];
     });
   else line = Array.from({ length: 13 }, (_, i) => [(i / 12 - 0.5) * 0.118, MOUTH_Y - 0.02 + ((i / 12 - 0.5) ** 2) * 0.13] as [number, number]);
-  const width = (u: number) => 0.0075 + 0.0075 * Math.sin(u * Math.PI);
-  if (skin) {
-    // Hero: the line is carved relief with lip rolls (lit geometry), sitting in the skull's mouth groove.
-    return (
-      <mesh geometry={crease(`mouth${kind}`, line, width, 0.0042, skin, dark)} renderOrder={2}>
-        <meshLambertMaterial vertexColors flatShading polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-4} />
-      </mesh>
-    );
-  }
-  return <Ink geo={stroke(`mouth${kind}`, line, width, MM * 4)} color={dark} layer={2} />;
-}
-
-export function LushBlush({ color, amount }: { color: string; amount: number }) {
+  // Clean anime line: thin, tapered, warm brown-rose (no lip-roll relief, which read as a red ring).
+  const width = (u: number) => 0.0022 + 0.0042 * Math.sin(u * Math.PI);
+  const lip = skin ? tone(skin, -0.12) : "#d9a08e";
   return (
     <group>
-      {[-1, 1].map((sd) => (
-        <Ink key={sd} geo={ellipse(sd * 0.168, 0.716, 0.05, 0.032, sd * 0.2, MM, 18, 2)} color={color} layer={1} opacity={Math.min(0.6, amount * 0.55)} />
-      ))}
+      <Ink geo={stroke(`mouth${kind}`, line, width, MM * 4)} color="#6b2f2a" layer={2} />
+      {kind === "smile" || kind === "line" ? (
+        <Ink geo={ellipse(0, MOUTH_Y - 0.016, 0.022, 0.006, 0, MM * 2, 14, 1)} color={lip} layer={1} opacity={0.35} />
+      ) : null}
+    </group>
+  );
+}
+
+export function LushBlush({ color, amount, seed = "" }: { color: string; amount: number; seed?: string }) {
+  // Varied per character (Run 32): a soft oval or three little anime hatch lines, always high under the eyes.
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
+  const lines = (h & 1) === 1;
+  const op = Math.min(0.6, amount * 0.55);
+  return (
+    <group>
+      {[-1, 1].map((sd) =>
+        lines ? (
+          <group key={sd}>
+            <Ink geo={ellipse(sd * 0.17, 0.722, 0.044, 0.022, sd * 0.2, MM, 16, 2)} color={color} layer={1} opacity={op * 0.55} />
+            {[-1, 0, 1].map((k) => (
+              <Ink key={k} geo={stroke(`bl${sd}${k}`, [[sd * 0.17 + k * 0.022 - 0.008, 0.712], [sd * 0.17 + k * 0.022 + 0.008, 0.73]], () => 0.0026, MM * 2)} color={tone(color, -0.18)} layer={2} opacity={Math.min(0.75, op * 1.3)} />
+            ))}
+          </group>
+        ) : (
+          <Ink key={sd} geo={ellipse(sd * 0.168, 0.72, 0.046, 0.026, sd * 0.2, MM, 18, 2)} color={color} layer={1} opacity={op} />
+        ),
+      )}
     </group>
   );
 }
@@ -650,12 +613,17 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
             <sphereGeometry args={[0.068, 10, 8]} />
             {lamb(tone(skin, -0.16), { kind: "skin" })}
           </mesh>
+          {/* Pointed tip (Run 32): the ear tapers up and back like an elf's. */}
+          <mesh position={[sd * 0.004, 0.072, 0.022]} rotation={[0.45, 0, sd * -0.32]} scale={[0.42, 1, 0.7]} castShadow>
+            <coneGeometry args={[0.04, 0.085, 8]} />
+            {lamb(skin, { kind: "skin", rim: true })}
+          </mesh>
         </group>
       ))}
       {nose === "hero" ? (
         // Faceted nose that grows out of the face: bridge from between the eyes, a ridge, a rounded tip and
         // two small wings, so it reads as a shape in profile instead of a pasted-on plank.
-        <mesh geometry={heroNoseGeo()} position={[bridge[0], bridge[1], bridge[2]]} castShadow>
+        <mesh geometry={heroNoseGeo()} position={[bridge[0], bridge[1] - 0.012, bridge[2]]} scale={[0.62, 0.72, 0.9]} castShadow>
           {lamb(tone(skin, -0.05), { kind: "skin", flat: true })}
         </mesh>
       ) : // NPC noses (Run 23): a soft button, a forward-and-down point, or a narrow bridge. The old cone pointed
