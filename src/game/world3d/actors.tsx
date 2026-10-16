@@ -754,8 +754,10 @@ export function Humanoid({
     const scared = Boolean(scare?.current && !act && !hero);
 
     const tumbling = Boolean(hero && live.rolling);
+    // Run 32: bracing on a push block puts the sword away (back sheath) so both palms are on the stone.
+    const braced = Boolean(hero && !riding && (live.pushBrace || (live.pushing && !live.pulling)));
     if (blade.current) {
-      blade.current.visible = Boolean(hero) && !riding && !tumbling && !live.ocarina && !live.getItem && hold === "sword";
+      blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && hold === "sword";
       const mode = live.blade === "fire" ? "fire" : live.blade === "ice" ? "ice" : live.blade === "knife" ? "knife" : "steel";
       for (const child of blade.current.children) child.visible = child.name === mode;
       // Default grip (blade up and forward from the fist); the spin attack swings it out along the arm.
@@ -768,7 +770,7 @@ export function Humanoid({
     if (bomb.current) bomb.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "bomb" && live.bombs.length === 0;
     if (poleG.current) poleG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "pole";
     if (sheath.current) {
-      sheath.current.visible = Boolean(hero && !tumbling && (riding || hold === "shield") && live.hasSword);
+      sheath.current.visible = Boolean(hero && !tumbling && (riding || hold === "shield" || (braced && hold === "sword")) && live.hasSword);
       // Riding: worn at the left hip, hilt forward and blade trailing back-down. The over-the-shoulder carry
       // put the hilt right in front of the face once the rider leaned into the reins.
       if (riding) {

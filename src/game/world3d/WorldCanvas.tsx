@@ -2498,7 +2498,13 @@ function Player({
         const side = ux > 0 ? "w" : ux < 0 ? "e" : uz > 0 ? "n" : "s";
         if (look > 0.82 && off < 0.62 && (!push.faces || push.faces.includes(side))) face = { ux, uz };
       }
+      const wasBraced = live.pushBrace;
       live.pushBrace = Boolean(push && grab && face && (towards || pushStep.current));
+      // Run 32: the sword goes to the back sheath while braced (actors hides it), with the matching sounds.
+      if (live.pushBrace !== wasBraced && live.holding === "sword" && useGame.getState().hasSword) {
+        if (live.pushBrace) sfx.swordSheath();
+        else sfx.swordDraw();
+      }
       live.pulling = Boolean(push && grab && !towards && !pushStep.current && Math.abs(live.speed) > 0.6);
       if (push && !grab && towards && Math.abs(live.speed) > 0.6 && live.playT - pullHintAt.current > 20) {
         pullHintAt.current = live.playT;
