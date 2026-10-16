@@ -602,3 +602,8 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Run 37: music cue probe log (window.__cueLog) + screenshots/run32/_cues.mjs
 - [x] Run 37: side hair lifted higher over the ear and ear tip flared wider so the point shows from the front; NPC side shots at a true 90°
 - [x] Run 37: emotion body cues: nervous side glances on worried lines, forced smile ("I am fine"), sad head/shoulder sink, small fist pump after big finds
+
+### Run 34c
+- [x] Carry arms: nothing overrode the pose. The arm z sign was wrong: +z on the left arm swung both hands inward into the head/hair, so they were hidden. Now arms -3.12 with z opening outward, and the pot rests on the hands (hand world y = hero +1.69, pot base +1.7) (ddae3da).
+- [x] Pots splash: probe _r34potsplash. The pot thrown into the meadow pond hit inPond at x -102.4 and waterEntry fired (window counter 1). Earlier 0 readings came from __gameTest.live() being a different module instance than the one the probe imported.
+- [x] Dungeon readability: torch pools + halos, more fill/fog range, per-temple tints, lighter marsh/fen moss and night-temple flagstones. _r34dng/_r34lum: average near-black 56% -> 28% (marsh 85->3, fen 85->3, echo 68->31, vault 77->47). Crater/hollow stay dark red by design.
