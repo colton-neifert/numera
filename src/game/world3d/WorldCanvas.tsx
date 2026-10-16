@@ -7,6 +7,7 @@ import { ENEMIES } from "../content";
 import { useGame } from "../store";
 import { revealItem } from "../items";
 import { footContacts } from "../sfxSched";
+import { soundCue } from "./heroFace";
 import { sfx } from "../audio";
 import { npcsIn, npcById, passerBy } from "../dialogue";
 import {
@@ -518,6 +519,7 @@ function explodeAt(x: number, y: number, z: number) {
   puffAt(x, z, y, true);
   crackAt(x, z);
   sfx.smash();
+  soundCue(x, z);
   live.blast = { x, z, t: 0.45 };
   live.spark = 1;
   shatterRocks(x, z);

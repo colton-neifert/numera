@@ -4,6 +4,7 @@
  * allocation; HeroHead calls updateHeroFace once a frame, LushEyes reads heroGaze, pickFace reads live.faceFx.
  */
 import { live } from "./live";
+import { BELL_AT, TREE_TRUNK } from "./field";
 import { useGame } from "../store";
 
 export const heroGaze = { x: 0, y: 0, tx: 0, ty: 0, a: 0, ta: 0, hold: 0, target: "" as string, kind: "" as string };
@@ -31,16 +32,50 @@ function consider(kind: string, id: string, x: number, z: number, maxD: number, 
 }
 const best = { d: 0, a: 0, id: "", kind: "" };
 
+/** Run 32c: a short-lived sound the hero turns to look at (explosions, the bell). Any direction but straight behind. */
+const cue = { x: 0, z: 0, t: 0 };
+export function soundCue(x: number, z: number) {
+  if (Math.hypot(x - live.x, z - live.z) > 40) return;
+  cue.x = x;
+  cue.z = z;
+  cue.t = 1.4;
+  heroGaze.hold = 0;
+}
+/** Landmarks an idle hero glances at now and then (meadow only): the Oak and the castle keep. */
+const LANDMARKS = [
+  { id: "oak", x: TREE_TRUNK.x, z: TREE_TRUNK.z },
+  { id: "keep", x: 0, z: 86 },
+];
+let stillT = 0;
+
 export function updateHeroFace(dt: number) {
   const g = heroGaze;
   g.hold -= dt;
-  if (g.hold <= 0) {
+  stillT = Math.abs(live.speed) < 0.3 && !live.talking ? stillT + dt : 0;
+  if (live.bellT > 0 && cue.t <= 0 && !live.house) soundCue(BELL_AT.x, BELL_AT.z);
+  if (cue.t > 0) {
+    cue.t -= dt;
+    const a = Math.atan2(-(cue.x - live.x), -(cue.z - live.z)) - live.yaw;
+    const w = Math.atan2(Math.sin(a), Math.cos(a));
+    if (Math.abs(w) < 2.4) {
+      g.tx = Math.max(-1, Math.min(1, -w / 0.9));
+      g.ty = 0;
+      g.ta = Math.max(-0.95, Math.min(0.95, w * 0.7));
+      g.target = "sound";
+      g.kind = "sound";
+      g.hold = Math.max(g.hold, 0.2);
+    }
+  } else if (g.hold <= 0) {
     best.d = 1e9; best.id = ""; best.kind = "";
     for (const id in live.npcPos) { const p = live.npcPos[id]!; consider("npc", id, p.x, p.z, 7, best); }
     for (const id in live.sheep) { const p = live.sheep[id]!; consider("animal", id, p.x, p.z, 6, best); }
     for (const id in live.chickens) { const p = live.chickens[id]!; consider("animal", id, p.x, p.z, 6, best); }
     for (let i = 0; i < live.drops.length; i++) { const p = live.drops[i]!; consider("pickup", p.id, p.x, p.z, 5, best); }
     if (live.horseX != null && live.horseZ != null && !live.mounted) consider("animal", "horse", live.horseX, live.horseZ, 8, best);
+    // Standing still a while with nothing near: sometimes look over at a landmark in view.
+    if (!best.id && stillT > 2.5 && !live.house && !live.dungeon && Math.random() < 0.35) {
+      for (const m of LANDMARKS) consider("landmark", m.id, m.x, m.z, 160, best);
+    }
     if (best.id) {
       // Eyes lead (left/right is screen-mirrored: +a is to the hero's left).
       g.tx = Math.max(-1, Math.min(1, -best.a / 0.9));
