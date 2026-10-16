@@ -1104,6 +1104,8 @@ function spawnThemeBurst() {
 }
 
 export function playCue(name: "oak" | "secret" | "home" | "fear" | "victory" | "ending" | "veyr" | "sword" | "sorrow" | "reunion") {
+  // Run 32e probe: every cue request, even muted or before audio unlocks.
+  if (typeof window !== "undefined") ((window as unknown as { __cueLog?: string[] }).__cueLog ??= []).push(name);
   if (muted) return;
   const audio = ac();
   if (!audio) return;

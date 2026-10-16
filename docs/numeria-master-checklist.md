@@ -599,3 +599,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Thrown pots shatter on a foe they fly into and hit it for 2, with knockback (683b55e). Probe _r34b: glyphite hp full → 8.
 - [x] Double-drop probe _r34b: drop roll forced, the kill overlapped with 2 pot hits + an arrow, then 5 more hits on the spot. Result: 1 drop, defeated once.
 - [x] Oakstead: chimney smoke and night window glow were already in. Added a timber roof, crank, rope and glinting water to both wells. Thrown rocks, arrows, bombs and pots splash and leave a ripple in ponds (2b7b883). Probe _r34water: waterHitN 0 → 1. No lights or shadows, so it stays cheap on low.
+- [x] Run 37: music cue probe log (window.__cueLog) + screenshots/run32/_cues.mjs
