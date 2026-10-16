@@ -2179,8 +2179,8 @@ export function Humanoid({
           </mesh>
           {hero ? (
             // Run 32: a soft bicep swell under the shirt below the sleeve, so the arm reads as an arm, not a tube.
-            <mesh position={[0, -0.185, 0.004]} scale={[1, 1.75, 1.06]} castShadow>
-              <sphereGeometry args={[0.064, 12, 10]} />
+            <mesh position={[0, -0.18, -0.008]} scale={[1, 1.7, 1.12]} castShadow>
+              <sphereGeometry args={[0.07, 12, 10]} />
               {lamb(CREAM_SHIRT, { kind: "cloth" })}
             </mesh>
           ) : null}
@@ -2228,8 +2228,8 @@ export function Humanoid({
           </mesh>
           {hero ? (
             // Run 32: a soft bicep swell under the shirt below the sleeve, so the arm reads as an arm, not a tube.
-            <mesh position={[0, -0.185, 0.004]} scale={[1, 1.75, 1.06]} castShadow>
-              <sphereGeometry args={[0.064, 12, 10]} />
+            <mesh position={[0, -0.18, -0.008]} scale={[1, 1.7, 1.12]} castShadow>
+              <sphereGeometry args={[0.07, 12, 10]} />
               {lamb(CREAM_SHIRT, { kind: "cloth" })}
             </mesh>
           ) : null}

@@ -589,7 +589,18 @@ function heroNoseGeo() {
     const f = a.clone().add(b).add(d).multiplyScalar(1 / 3).sub(c);
     if (n.dot(f) < 0) for (let k = 0; k < 3; k++) { const t = arr[i + 3 + k]!; arr[i + 3 + k] = arr[i + 6 + k]!; arr[i + 6 + k] = t; }
   }
-  g.computeVertexNormals();
+  // Run 32: soft radial normals (away from a point behind the tip) instead of per-facet ones; the facets facing
+  // down/sideways went almost black under the sun.
+  const nrm: number[] = [];
+  const q = new THREE.Vector3();
+  const cn = new THREE.Vector3(0, -0.02, 0.06);
+  for (let i = 0; i < arr.length; i += 3) {
+    q.set(arr[i]!, arr[i + 1]!, arr[i + 2]!).sub(cn).normalize();
+    q.z = Math.min(q.z, -0.35);
+    q.normalize();
+    nrm.push(q.x, q.y, q.z);
+  }
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
   NOSE = g;
   return g;
 }
@@ -624,7 +635,7 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
         // Faceted nose that grows out of the face: bridge from between the eyes, a ridge, a rounded tip and
         // two small wings, so it reads as a shape in profile instead of a pasted-on plank.
         <mesh geometry={heroNoseGeo()} position={[bridge[0], bridge[1] - 0.012, bridge[2]]} scale={[0.62, 0.72, 0.9]} castShadow>
-          {lamb(tone(skin, -0.05), { kind: "skin", flat: true })}
+          {lamb(tone(skin, 0.02), { kind: "skin" })}
         </mesh>
       ) : // NPC noses (Run 23): a soft button, a forward-and-down point, or a narrow bridge. The old cone pointed
       // up and out, so from the front it read as a dark speck rather than a nose.
