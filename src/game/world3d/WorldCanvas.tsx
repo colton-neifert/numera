@@ -14,6 +14,7 @@ import {
   consumeBomb,
   consumeJump,
   consumeSwing,
+  flushInputs,
   consumeTalk,
   consumeThrow,
   consumeCamAlign,
@@ -1600,11 +1601,26 @@ function Player({
     };
   }, []);
 
+  const wasBusy = useRef(false);
+  useEffect(
+    () =>
+      // The frame loop may not tick while a quiz covers the screen, so catch the quiz closing here too.
+      useGame.subscribe((st, prev) => {
+        if ((prev.doorQuiz && !st.doorQuiz) || (prev.combat && !st.combat)) flushInputs();
+      }),
+    [],
+  );
   useFrame((_, rawDt) => {
     const raw = Math.min(0.05, Math.max(0, rawDt));
     if (live.hitStop > 0) live.hitStop = Math.max(0, live.hitStop - raw);
     const dt = live.hitStop > 0 ? raw * 0.12 : raw;
     live.paused = paused || live.doorMath || Boolean(live.chestOpen);
+    {
+      // Brief 10: when talk / a menu / a quiz closes, drop stale queued presses (no jump from the closing Space).
+      const busy = Boolean(live.paused || live.talking);
+      if (wasBusy.current && !busy) flushInputs();
+      wasBusy.current = busy;
+    }
     live.playT += dt;
     {
       // Measure what actually happened last frame (after collision), not what the stick asked for.

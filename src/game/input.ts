@@ -81,8 +81,27 @@ export function noteSpaceDown(t?: number) {
   spaceAt = evAt(t);
 }
 
+/** When a talk/menu/quiz last ended: a Space press that began before then belongs to the menu, not a jump. */
+let busyEndAt = 0;
+/**
+ * Brief 10: called when talk, a menu or a quiz closes. Drops every queued action (the press that closed the box
+ * used to come back as a jump/swing/talk on the next frame) and releases one-shot holds.
+ */
+export function flushInputs() {
+  busyEndAt = performance.now();
+  (window as unknown as { __inputFlushAt?: number }).__inputFlushAt = busyEndAt;
+  for (const k of Object.keys(touchState) as (keyof typeof touchState)[]) {
+    if (k.endsWith("Queued")) (touchState as Record<string, unknown>)[k] = false;
+  }
+  touchState.swingHeld = false;
+  touchState.bombHeld = false;
+  touchState.jumpHeld = false;
+  touchState.talkHeld = false;
+}
+
 export function noteSpaceUp(t?: number) {
   const held = evAt(t) - spaceAt;
+  if (spaceAt <= busyEndAt) return;
   // A real tap is a jump even if a slow frame (iPad hitch) already pushed crouchHold past its threshold:
   // the crouch gate here used to swallow such taps.
   if (held < 160 && !live.talking && !live.doorMath && !live.paused) queueJump();
