@@ -96,7 +96,7 @@ export function styleWalls(world: WorldId): Wall[] {
 }
 
 // ---------- pieces ----------
-type G = "box" | "cyl" | "cone" | "ico" | "torus";
+type G = "box" | "cyl" | "cone" | "ico" | "torus" | "arch";
 type Piece = { g: G; m: string; p: [number, number, number]; s: [number, number, number]; r?: [number, number, number] };
 type Pal = Record<string, { c: string; e?: string; ei?: number }>;
 
@@ -249,8 +249,9 @@ function buildPieces(world: WorldId): Piece[] {
           cyl("stone", s * x, 4, z, 0.7, 8);
           cyl("tomb", s * x, 0.25, z, 0.95, 0.5);
         }
-        box("stone", 0, 8.4, z, x * 2 + 1.4, 0.9, 1.4);
-        torus("stone", 0, 8, z, 1, [0, 0, 0]);
+        // A real arch: a half-ring springing from the two column tops.
+        P.push({ g: "arch", m: "stone", p: [0, 8, z], s: [x, 3.2, 14] });
+        box("dark", 0, 8.1, z, x * 2 + 1.6, 0.35, 1.2);
       }
       for (let k = 0; k < 4; k++) {
         const t = (k + 0.5) / 4;
@@ -346,6 +347,7 @@ const GEO: Record<G, THREE.BufferGeometry> = {
   cone: new THREE.ConeGeometry(0.5, 1, 6),
   ico: new THREE.IcosahedronGeometry(0.5, 0),
   torus: new THREE.TorusGeometry(1, 0.06, 4, 28),
+  arch: new THREE.TorusGeometry(1, 0.05, 4, 20, Math.PI),
 };
 
 function Batch({ g, mat, pieces }: { g: G; mat: THREE.Material; pieces: Piece[] }) {
