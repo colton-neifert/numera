@@ -1436,6 +1436,8 @@ function Player({
   const coyote = useRef(0);
   const lockLos = useRef(0);
   const pullHintAt = useRef(-99);
+  const pushStep = useRef<{ id: string; ux: number; uz: number; sx: number; sz: number; done: number } | null>(null);
+  const pushPauseUntil = useRef(-99);
   const swimSplashCd = useRef(0);
   const wasHome = useRef(true);
   const homeFor = useRef(0);
@@ -2477,21 +2479,89 @@ function Player({
       }
       const push = nearestBlock(rt, live.x, live.z, 1.45);
       let skip: string | null = null;
-      // Brief 8 push/pull: moving toward a stone pushes it; moving away drags it only while F/E is held (a grab),
-      // which is also the way to pull a stone back off a wall. Walking away without a grab leaves it.
+      // Brief 8 push/pull: moving away drags a stone only while F/E is held (a grab).
+      // Run 32 (Zelda push): pushing needs A held while squarely facing one face of the block; the stone moves in
+      // 0.5 m steps along that axis with a 0.35 s pause between, aligned to its start grid. Release, a wall, a
+      // shut door or the wrong face stop it. Walking into a stone without A just leans on it.
       const mvx = nx - live.x, mvz = nz - live.z;
       const towards = push ? mvx * (push.x - live.x) + mvz * (push.z - live.z) > 0 : false;
       const grab = Boolean(push) && isTalkHeld() && !live.mounted;
-      live.pulling = Boolean(push && grab && !towards && Math.abs(live.speed) > 0.6);
-      if (push && !towards && !grab && Math.abs(live.speed) > 0.6 && live.playT - pullHintAt.current > 20) {
-        pullHintAt.current = live.playT;
-        live.hint = "Hold F to grab the stone and pull it.";
+      const st = pushStep.current;
+      if (st && (!push || st.id !== push.id)) pushStep.current = null;
+      let face: { ux: number; uz: number } | null = null;
+      if (push) {
+        const bx = push.x - live.x, bz = push.z - live.z;
+        const ux = Math.abs(bx) > Math.abs(bz) ? Math.sign(bx) : 0;
+        const uz = ux ? 0 : Math.sign(bz);
+        const off = ux ? Math.abs(bz) : Math.abs(bx);
+        const look = -Math.sin(live.yaw) * ux - Math.cos(live.yaw) * uz;
+        const side = ux > 0 ? "w" : ux < 0 ? "e" : uz > 0 ? "n" : "s";
+        if (look > 0.82 && off < 0.62 && (!push.faces || push.faces.includes(side))) face = { ux, uz };
       }
-      if (push && Math.abs(live.speed) > 0.6 && (towards || grab)) {
-        // Stones used to slide straight through temple walls and shut doors (only a +-66 box held them), so one
-        // could be lost behind a wall or in the next room. Now walls stop them and a shut door undoes the step.
-        // No permanent wedge: the shove follows the hero's motion, so walking away from a wall drags the stone
-        // back out, and re-entering the temple resets every stone (new runtime).
+      live.pushBrace = Boolean(push && grab && face && (towards || pushStep.current));
+      live.pulling = Boolean(push && grab && !towards && !pushStep.current && Math.abs(live.speed) > 0.6);
+      if (push && !grab && towards && Math.abs(live.speed) > 0.6 && live.playT - pullHintAt.current > 20) {
+        pullHintAt.current = live.playT;
+        live.hint = "Hold F to push or pull the stone.";
+      }
+      const cur = pushStep.current;
+      if (push && cur && !grab) {
+        // Released mid-step: settle on the nearest grid point of this step.
+        const k = cur.done > 0.25 ? 0.5 : 0;
+        push.x = cur.sx + cur.ux * k;
+        push.z = cur.sz + cur.uz * k;
+        pushStep.current = null;
+        live.pushU = 0;
+      } else if (push && (cur || (live.pushBrace && towards && live.playT >= pushPauseUntil.current))) {
+        const s0 = cur ?? { id: push.id, ux: face!.ux, uz: face!.uz, sx: push.x, sz: push.z, done: 0 };
+        if (!cur) {
+          pushStep.current = s0;
+          sfx.scrape(/wood|crate|log/i.test(push.id) ? "wood" : "stone");
+        }
+        const ox = push.x, oz = push.z;
+        const d = Math.min(0.5 - s0.done, dt * 1.55);
+        shoveBlock(push, s0.ux, s0.uz, d, isDungeon(worldId));
+        let blocked = false;
+        if (isDungeon(worldId)) {
+          const c = clampDungeon(push.x, push.z, worldId);
+          if (Math.abs(c.x - push.x) + Math.abs(c.z - push.z) > 1e-4) blocked = true;
+          if (collideDoors(rt, PUZZLES[worldId], push.x, push.z)) blocked = true;
+        }
+        // Wall test ahead of the stone's leading face.
+        const lx = push.x + s0.ux * 0.62, lz = push.z + s0.uz * 0.62;
+        const w = stepSolids(push.x, push.z, lx, lz, worldId, rt, push.id);
+        if (Math.hypot(w.x - lx, w.z - lz) > 0.05) blocked = true;
+        if (blocked) {
+          push.x = s0.sx;
+          push.z = s0.sz;
+          pushStep.current = null;
+          pushPauseUntil.current = live.playT + 0.6;
+          live.pushU = 0;
+          sfx.thud();
+          if (live.playT - pullHintAt.current > 6) {
+            pullHintAt.current = live.playT;
+            live.hint = "It won't budge that way.";
+          }
+        } else {
+          s0.done += d;
+          live.pushU = s0.done / 0.5;
+          if (s0.done >= 0.5 - 1e-4) {
+            push.x = s0.sx + s0.ux * 0.5;
+            push.z = s0.sz + s0.uz * 0.5;
+            pushStep.current = null;
+            pushPauseUntil.current = live.playT + 0.35;
+            live.pushU = 0;
+            live.pushSteps++;
+            if (PUZZLES[worldId].plates.some((p) => Math.hypot(p.x - push.x, p.z - push.z) < 0.7)) sfx.thud();
+          }
+        }
+        nx = live.x + (push.x - ox);
+        nz = live.z + (push.z - oz);
+        live.speed = Math.sign(live.speed) * Math.min(Math.abs(live.speed), 1.55);
+        live.pushing = true;
+        skip = push.id;
+      } else if (push && live.pulling) {
+        // Grab-pull (unchanged): the hero drags the stone back at pull speed, keeping contact.
         const ox = push.x, oz = push.z;
         {
           const ml = Math.hypot(mvx, mvz) || 1;
@@ -2506,14 +2576,19 @@ function Player({
             push.z = oz;
           }
         }
-        // The hero moves with the stone (same step, including a wall or shut door stopping it), so a push or
-        // grab-pull keeps contact instead of running through the stone at full speed.
         nx = live.x + (push.x - ox);
         nz = live.z + (push.z - oz);
         live.speed = Math.sign(live.speed) * Math.min(Math.abs(live.speed), 2.4);
         live.pushing = true;
         skip = push.id;
-      } else live.pushing = false;
+      } else {
+        live.pushing = false;
+        // Braced in the pause between steps: hold still against the stone.
+        if (live.pushBrace) {
+          nx = live.x;
+          nz = live.z;
+        }
+      }
       const hit = stepSolids(live.x, live.z, nx, nz, worldId, rt, skip);
       if (live.mounted) {
         // The rider is a point but the horse is ~2.2 m long: push the pair back by whatever the nose
@@ -2886,6 +2961,12 @@ function Player({
     live.hasShield = g.hasShield;
     live.hasHorse = g.hasHorse;
     if (g.holding) live.holding = g.holding;
+    // Run 32: draw / sheath sounds when the sword comes out or goes away.
+    if (live.holding !== heldPrev.current) {
+      if (g.hasSword && heldPrev.current !== "" && live.holding === "sword") sfx.swordDraw();
+      else if (g.hasSword && heldPrev.current === "sword") sfx.swordSheath();
+      heldPrev.current = live.holding ?? "";
+    }
 
     if (!freeze && !live.zipping && !live.climbing) {
       if (live.swinging) {
@@ -2893,7 +2974,7 @@ function Player({
         if (live.swingKind === 3) {
           if (live.swingU > 0.22 && slamCue.current < 1) {
             slamCue.current = 1;
-            sfx.swing();
+            sfx.swing(true);
           }
           if (live.swingU > 0.52 && slamCue.current < 2) {
             slamCue.current = 2;
@@ -3128,7 +3209,9 @@ function Player({
             sfx.hyah();
           } else if (live.blade === "fire") sfx.fireSwing();
           else if (live.blade === "ice") sfx.iceSwing();
-          else if (live.blade !== "knife") sfx.swing();
+          else if (live.blade !== "knife") sfx.swing(live.swingKind === 2);
+          swingStruck = false;
+          swingTap.current = false;
           if (!running && live.blade !== "knife" && Math.random() < (spd > 7 ? 0.7 : 0.4)) sfx.yah(spd > 7);
         }
       }

@@ -382,6 +382,11 @@ export const live = {
   cantUseN: 0,
   /** Moving a push-stone this frame (push or grab-pull). */
   pushing: false,
+  /** Run 32 Zelda push: braced against a block with A held (pose), and the current step's progress 0..1 (0 = pause). */
+  pushBrace: false,
+  pushU: 0,
+  /** QA: completed 0.5 m push steps. */
+  pushSteps: 0,
   /** QA: Z-targeted jump attacks started. */
   jumpAttacks: 0,
   /** QA: hearts found by cutting grass. */

@@ -2,7 +2,8 @@ import type { WorldId } from "../types";
 import { useGame } from "../store";
 import { lastRoomZ, roomZ, splitZ } from "./dungeonLayout";
 
-export type Block = { id: string; x: number; z: number; color?: string };
+/** faces: which sides can be pushed from (n = hero north of it pushing south, etc.); omitted = any face. */
+export type Block = { id: string; x: number; z: number; color?: string; faces?: ("n" | "s" | "e" | "w")[] };
 export type Plate = { id: string; x: number; z: number; color?: string };
 export type SwitchSpot = { id: string; x: number; z: number; ranged?: boolean };
 export type DoorNeed = "plates" | "switch" | "key" | "switch2" | "key2" | "boss" | "shortcut" | "pads" | "eyes" | "far";

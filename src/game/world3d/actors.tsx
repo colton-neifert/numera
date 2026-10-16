@@ -1055,6 +1055,34 @@ export function Humanoid({
       return;
     }
 
+    // Run 32 Zelda block push: braced lean, both palms flat on the stone, one leg planted back. Each 0.5 m step
+    // surges forward a touch; the pause between steps settles back into the brace.
+    if (hero && (live.pushBrace || (live.pushing && !live.pulling)) && !live.mounted && !act) {
+      const u = live.pushU;
+      const surge = Math.sin(Math.min(1, u) * Math.PI);
+      setArms(1.38, 0.08, 0.16, 1.42, -0.08, -0.16);
+      if (lFore.current) lFore.current.rotation.set(0.42 - surge * 0.1, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(0.42 - surge * 0.1, 0, 0);
+      if (torso.current) {
+        torso.current.position.y = 0.56;
+        torso.current.rotation.set(-0.34 - surge * 0.06, 0, 0);
+      }
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.13, 0.5, 0.04);
+        lLeg.current.rotation.set(-0.32 + surge * 0.2, 0, 0.03);
+      }
+      if (lShin.current) lShin.current.rotation.set(0.42, 0, 0);
+      if (rLeg.current) {
+        rLeg.current.position.set(0.13, 0.5, 0.04);
+        rLeg.current.rotation.set(0.62 - surge * 0.22, 0, -0.04);
+      }
+      if (rShin.current) rShin.current.rotation.set(0.12, 0, 0);
+      if (head.current) head.current.rotation.set(0.18, 0, 0);
+      root.current.rotation.x = -0.26;
+      root.current.position.y = -0.03;
+      return;
+    }
+
     // Crouch-grab for deliberate pickups (fallen apples, the tally board, the bread basket). Short, never locks input.
     if (hero && live.grabT > 0 && live.grounded && !live.mounted && Math.abs(live.speed) < 3 && !act) {
       const f = Math.sin(Math.min(1, 1 - live.grabT / 0.5) * Math.PI);
