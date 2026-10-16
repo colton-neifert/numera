@@ -508,10 +508,12 @@ export const sfx = {
   },
   /** One impact voice. Material picks the body of the sound. Strength picks the size. */
   material: (kind: "flesh" | "wood" | "stone" | "metal" | "grass" | "bat" = "flesh", heavy = false) => {
+    count(`mat-${kind}`);
     const g = heavy ? 1.4 : 1;
     // Blade impact layer: crack + body thump + short ring, under the material colour below.
     if (kind !== "grass") onBus((a, out, t) => V.swordImpact(a, out, t, heavy));
     if (kind === "metal") {
+      onBus(V.shieldClang);
       noise(0.07, 0.045 * g, 980);
       tone(310, 0.16, "triangle", 0.028 * g);
       tone(155, 0.22, "sine", 0.02);
@@ -541,10 +543,42 @@ export const sfx = {
     const notes = [196, 247, 220, 294, 262];
     tone(notes[step % notes.length]!, 0.2, "triangle", 0.026);
   },
-  swing: () => {
+  /** Run 32: air only. The old metal "shing" on every swing read as a hit even on a miss; it is now the draw.
+   * Light = short bright cut; heavy (combo finisher, jump slam) = longer, lower, fuller sweep. */
+  swing: (heavy = false) => {
     count("swing");
+    if (heavy) {
+      swish("heavy");
+      onBus((a, out, t) => V.swingWhoosh(a, out, t + 0.04, 0.5));
+    } else {
+      swish("short");
+      onBus((a, out, t) => V.swingWhoosh(a, out, t, 0.85));
+    }
+  },
+  /** Run 32 block push: one scrape per 0.5 m step. Stone = low gritty grind; wood = drier, higher, with creaks. */
+  scrape: (kind: "stone" | "wood" = "stone") => {
+    count(`scrape-${kind}`);
+    if (kind === "stone") {
+      noise(0.34, 0.05, 260);
+      noise(0.3, 0.02, 900);
+      tone(62, 0.3, "triangle", 0.018);
+    } else {
+      noise(0.3, 0.04, 620);
+      for (let i = 0; i < 3; i++) window.setTimeout(() => tone(240 + Math.random() * 90, 0.05, "triangle", 0.012), 40 + i * 90);
+    }
+  },
+  swordDraw: () => {
+    count("draw");
     shing();
-    onBus((a, out, t) => V.swingWhoosh(a, out, t, 0.8));
+    noise(0.12, 0.018, 1600);
+  },
+  swordSheath: () => {
+    count("sheath");
+    noise(0.14, 0.022, 1300);
+    window.setTimeout(() => {
+      tone(420, 0.04, "triangle", 0.02);
+      noise(0.03, 0.03, 900);
+    }, 130);
   },
   fireSwing: () => {
     swish("short");

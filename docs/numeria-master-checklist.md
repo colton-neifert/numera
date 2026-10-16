@@ -561,3 +561,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Breakable pots/crates + bushes (843cc1c). Probe `_r31break`: collision while whole, 3 pots broke, coins +6, saved flags, no collision after, bush drop once.
 - [x] Dialogue skip (f2d46cf, OverworldScreen hunks staged alone). Probe `_r31skip`: text +100 chars on one Space mid-line.
 - [x] Stale input flush (0836159). Probe `_r31stale`: normal tap queues, stale tap doesn't, queued swing/talk dropped, quiz close flushes.
+- [x] Sword audio: light vs heavy procedural whoosh (finisher/jump slam heavy); no metal "shing" on a miss; contact-frame world test (u 0.32, once per swing) plays stone/wood/metal(+clang, sparks) only when the tip meets a wall, stone or shut door, never in open air; foe hits keep strikeFoe material voices; draw/sheath sounds on holding change. Probe run32/_push.mjs: stone swing {swing,mat-stone}, air swing {swing} only.

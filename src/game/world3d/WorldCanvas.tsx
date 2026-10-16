@@ -386,6 +386,9 @@ function touchingHero() {
   return live.y < heightAt(live.x, live.z) + 2.15;
 }
 
+/** Run 32: set when a swing lands on a foe, so the world-contact probe never doubles it. */
+let swingStruck = false;
+
 function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: number, z: number, element = live.blade): "hit" | "kill" | false {
   const g = useGame.getState();
   if ((g.defeated[worldId] ?? []).includes(id)) return false;
@@ -405,6 +408,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
     /wood|stump|door/i.test(kind) ? "wood" :
     "flesh";
   sfx.material(mat, dmg > 1);
+  swingStruck = true;
   if (bonus > 0) {
     if (element === "fire") sfx.ember();
     else sfx.frost();
@@ -1419,6 +1423,8 @@ function Player({
   const talkLatch = useRef(false);
   const bombLatch = useRef(false);
   const slamCue = useRef(0);
+  const swingTap = useRef(true);
+  const heldPrev = useRef("");
   const throwLatch = useRef(false);
   const boot = useRef(false);
   const placed = useRef(false);
@@ -3137,6 +3143,23 @@ function Player({
             z: live.z + fz * (spin ? 0.35 : 1.55),
             r: live.blade === "knife" ? 0.35 : spin ? 2.5 : 2.25,
           };
+          // Run 32 contact frame: once per swing, as the blade crosses the front (u ~0.32), if no foe was struck,
+          // test the tip against walls, stones and doors and play that material. Open air plays nothing.
+          if (!swingTap.current && t > 0.32 && !spin) {
+            swingTap.current = true;
+            const tx = live.x + fx * 1.35, tz = live.z + fz * 1.35;
+            const end = stepSolids(live.x, live.z, tx, tz, worldId, rt);
+            if (!swingStruck && Math.hypot(end.x - tx, end.z - tz) > 0.18) {
+              const mat = collideDoors(rt, PUZZLES[worldId], tx, tz)
+                ? "metal"
+                : nearestBlock(rt, tx, tz, 1.1) || isDungeon(worldId)
+                  ? "stone"
+                  : "wood";
+              sfx.material(mat, live.swingKind >= 2);
+              if (mat !== "wood") sparkAt(end.x + fx * 0.3, live.y + 1.0, end.z + fz * 0.3, mat === "metal" ? 9 : 4);
+              live.hitStop = Math.max(live.hitStop, 0.05);
+            }
+          }
         } else {
           live.slash = null;
         }
