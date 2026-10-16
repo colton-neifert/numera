@@ -3952,6 +3952,12 @@ function FlyingArrows({
       return null;
     };
 
+    // Run 34b: a thrown pot that shattered on a foe (breakables.tsx) hits like a heavy blow.
+    while (live.potHits.length) {
+      const ph = live.potHits.pop()!;
+      if (!freeze) hitFoe(ph.x, ph.z, 1.3, 2);
+    }
+
     const solid = (x: number, z: number) => {
       const h = collideHouses(x, z, worldId);
       if (h && Math.hypot(h.x - x, h.z - z) > 0.01) return true;

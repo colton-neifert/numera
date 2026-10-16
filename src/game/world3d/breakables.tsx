@@ -156,7 +156,19 @@ export function Breakables() {
           g.position.set(f.x, f.y - 0.3, f.z);
           g.rotation.x += dt * 9;
           const floor = heightAt(f.x, f.z);
-          if (f.y - 0.3 <= floor) {
+          // Shatters on a foe it flies into (body height), and the hit is handed to the combat code.
+          let foeHit = false;
+          for (const id in live.foeTrack) {
+            const t = live.foeTrack[id];
+            if (!t || !Number.isFinite(t.x)) continue;
+            if ((live.foeHp[id] ?? 1) <= 0) continue;
+            if (Math.hypot(t.x - f.x, t.z - f.z) < 1.1 && f.y - floor < 2.8) {
+              foeHit = true;
+              break;
+            }
+          }
+          if (foeHit) live.potHits.push({ x: f.x, z: f.z });
+          if (foeHit || f.y - 0.3 <= floor) {
             flying = null;
             g.position.set(s.x, ys[i]!, s.z);
             g.rotation.set(0, 0, 0);

@@ -404,6 +404,8 @@ export const live = {
   potHeld: null as string | null,
   nearPot: false,
   potThrowT: 0,
+  /** Run 34b: where thrown pots shattered on a foe; WorldCanvas turns each into a hit. */
+  potHits: [] as { x: number; z: number }[],
   /** Brief 10: last time each ranged foe started its aim telegraph (probe). */
   foeAim: {} as Record<string, number>,
   /** QA: auto-jumps off ledges. */
