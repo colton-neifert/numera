@@ -364,6 +364,7 @@ function OldRoundShield() {
   return <HeroShield />;
 }
 
+const _listenQ = new THREE.Quaternion();
 const _lookE = new THREE.Euler();
 const _lookQ = new THREE.Quaternion();
 
@@ -1912,6 +1913,7 @@ export function Humanoid({
   // The hero's root (body lean, turn and hip height) was never eased, so leaving a swing, a spin or the
   // item pose snapped the whole body. Ease it too; yaw takes the short way round and follows a spin 1:1.
   const rootE = useRef<{ s: THREE.Vector4; t: THREE.Vector4; w: THREE.Vector4 } | null>(null);
+  const listenYaw = useRef(0);
   const lookSeed = useMemo(() => (look.hair?.length ?? 3) * 1.7 + (look.tunic?.charCodeAt(2) ?? 0) * 0.13, [look.hair, look.tunic]);
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -1967,9 +1969,25 @@ export function Humanoid({
         // The head leads a turn a little (looks where the body is about to go).
         const turnLead = hero && !live.mounted ? Math.max(-0.32, Math.min(0.32, live.yawRate * 0.07)) : 0;
         const yaw = (hero && !busy && !live.swim ? heroGaze.a : 0) + calm * (hero && heroGaze.target ? 0.3 : 1) * (Math.sin(t * 0.37) * 0.2 + Math.sin(t * 0.91 + 1.3) * 0.08) - (torso.current ? torso.current.rotation.y * 0.7 : 0) + back + turnLead;
+        // Run 32c: villagers standing near a conversation turn their head toward whoever is speaking (the
+        // hero when the villager talks, the villager when the hero does: both are a few metres apart anyway,
+        // so look at the nearer of the pair). Eased, capped at ~40°, never while walking.
+        let listen = 0;
+        if (!hero && moodId && !moving && live.talking && live.talkNpc && live.talkNpc !== moodId && r) {
+          const me = live.npcPos[moodId];
+          const spk = live.npcPos[live.talkNpc];
+          if (me && spk && Math.hypot(spk.x - me.x, spk.z - me.z) < 5.5) {
+            const tx = (spk.x + live.x) * 0.5, tz = (spk.z + live.z) * 0.5;
+            r.getWorldQuaternion(_listenQ);
+            _lookE.setFromQuaternion(_listenQ, "YXZ");
+            const want = Math.atan2(-(tx - me.x), -(tz - me.z)) - _lookE.y;
+            listen = Math.max(-0.7, Math.min(0.7, Math.atan2(Math.sin(want), Math.cos(want))));
+          }
+        }
+        listenYaw.current += (listen - listenYaw.current) * (1 - Math.exp(-dt * 3));
         const pitch = calm * Math.sin(t * 0.53 + 0.7) * 0.05;
         const roll = calm * Math.sin(t * 0.29 + 2.1) * 0.04;
-        _lookE.set(pitch, yaw, roll);
+        _lookE.set(pitch, yaw + listenYaw.current, roll);
         _lookQ.setFromEuler(_lookE);
         obj.quaternion.multiply(_lookQ);
       }
