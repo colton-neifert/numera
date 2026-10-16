@@ -1,4 +1,4 @@
-import { exprFace, moodExpr, npcEyes, npcIris, HERO_EYES, type Expression, type FaceParts } from "./expression";
+import { exprFace, lineExpr, moodExpr, npcEyes, npcIris, HERO_EYES, type Expression, type FaceParts } from "./expression";
 import { npcFace } from "./npcBody";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -740,7 +740,7 @@ export function pickFace(p: {
   if (p.talking || (p.id && live.talkNpc === p.id && live.talking) || mood === "talk") {
     // Talking: the mouth flaps, the eyes and brows keep the speaker's feeling (happy by default).
     const open = Math.sin(live.playT * 7.4) > 0.15;
-    const base = X(me ?? (p.mad || anger > 0 ? "angry" : "happy"));
+    const base = X(me ?? (p.mad || anger > 0 ? "angry" : lineExpr(live.talkLine) ?? "happy"));
     return { ...base, mouth: open ? "o" : "line", eyes: base.eyes === "happy" ? "open" : base.eyes };
   }
   if (p.scare || mood === "scared") return X("surprised");

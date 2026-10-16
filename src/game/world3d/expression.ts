@@ -95,3 +95,20 @@ export function npcIris(id: string | undefined, own?: string): string {
   if (!id) return IRIS[0]!;
   return IRIS[idHash(id + ":iris") % IRIS.length]!;
 }
+
+/**
+ * Run 32c: the speaker's feeling read from the line on screen, so a talking face matches what it says. Plain
+ * keyword cues only; null keeps the speaker's own mood (or happy). The mouth still flaps over the top.
+ */
+export function lineExpr(text: string): Expression | null {
+  const t = text.toLowerCase();
+  if (!t) return null;
+  if (/\b(afraid|scared|scary|fear|frighten|worried|worry|nightmare|hiss)/.test(t)) return "worried";
+  if (/\b(sorry|goodbye|miss you|empty|alone|lost|cold forge|gone)\b/.test(t)) return "sad";
+  if (/\b(angry|furious|thief|ruin)\b/.test(t)) return "angry";
+  if (/!!|\bha\b|haha|wonderful|hooray|yes!/.test(t)) return "excited";
+  if (/\b(hmm|maybe|wonder|strange|odd|guess|probably)\b/.test(t) || /\?\s*$/.test(t)) return "curious";
+  if (/\b(dream|one day|i want|i would like)\b/.test(t)) return "happy";
+  if (/\b(blush|embarrass|pretend i did not)\b/.test(t)) return "embarrassed";
+  return null;
+}

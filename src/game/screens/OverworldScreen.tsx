@@ -809,6 +809,11 @@ export function OverworldScreen() {
     setAskAgain(false);
   }
 
+  // Run 32c: publish the line on screen so the speaker's face matches it (see lineExpr).
+  useEffect(() => {
+    live.talkLine = talkId ? lines[page]?.text ?? "" : "";
+  }, [talkId, lines, page]);
+
   function advanceTalk() {
     if (!talkId || (!who && talkId !== "__letter__")) return;
     if (live.flyover) return;
