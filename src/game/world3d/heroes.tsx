@@ -1695,42 +1695,45 @@ export function HandFingers({ skin }: { skin: string }) {
 }
 
 export function HeroBoot({ color }: { color: string }) {
-  // A foot: shaft, cuff, block toe, and a heel that can sit on the ground.
+  // Run 40: a real shoe instead of stacked boxes. Round shaft that follows the ankle, a turned cuff, a foot that
+  // rounds into the toe, a heel, and a dark sole that follows the outline (bottom stays at y = -0.144).
   return (
     <group>
-      <mesh position={[0, 0.05, 0]} castShadow>
-        <boxGeometry args={[0.16, 0.26, 0.16]} />
+      <mesh position={[0, 0.06, 0.004]} scale={[1, 1, 0.94]} castShadow>
+        <cylinderGeometry args={[0.079, 0.068, 0.24, 16]} />
         {lamb(color, { kind: "leather" })}
       </mesh>
-      <mesh position={[0, -0.06, -0.1]} castShadow>
-        <boxGeometry args={[0.18, 0.1, 0.28]} />
-        {lamb(shade(color, -0.08), { kind: "leather" })}
+      <mesh position={[0, 0.172, 0.004]} scale={[1, 1, 0.94]} castShadow>
+        <cylinderGeometry args={[0.092, 0.086, 0.05, 16]} />
+        {lamb(shade(color, 0.12), { kind: "leather" })}
       </mesh>
-      <mesh position={[0, -0.1, -0.16]} castShadow>
-        <boxGeometry args={[0.16, 0.07, 0.12]} />
-        {lamb(shade(color, -0.16), { kind: "leather" })}
+      {/* Foot: ankle blends into an instep that rounds down to the toe. */}
+      <mesh position={[0, -0.072, -0.085]} scale={[0.92, 0.6, 1.72]} castShadow>
+        <sphereGeometry args={[0.095, 16, 12]} />
+        {lamb(shade(color, -0.06), { kind: "leather" })}
       </mesh>
-      <mesh position={[0, -0.11, 0.02]}>
-        <boxGeometry args={[0.15, 0.05, 0.1]} />
-        {lamb(shade(color, -0.45), { kind: "leather" })}
+      <mesh position={[0, -0.05, -0.01]} scale={[1, 0.9, 1.05]} castShadow>
+        <sphereGeometry args={[0.078, 14, 10]} />
+        {lamb(shade(color, -0.04), { kind: "leather" })}
       </mesh>
-      {/* Sole: one dark slab under toe and heel with a lip proud of the upper, plus the welt line. */}
-      <mesh position={[0, -0.128, -0.09]} castShadow>
-        <boxGeometry args={[0.195, 0.032, 0.32]} />
+      {/* Heel. */}
+      <mesh position={[0, -0.1, 0.035]} scale={[1, 1, 0.9]} castShadow>
+        <cylinderGeometry args={[0.07, 0.072, 0.07, 14]} />
+        {lamb(shade(color, -0.2), { kind: "leather" })}
+      </mesh>
+      {/* Sole: one rounded dark slab under heel and toe with a lip, plus a lighter welt line. */}
+      <mesh position={[0, -0.13, -0.07]} scale={[1, 1, 1.85]} castShadow>
+        <cylinderGeometry args={[0.096, 0.094, 0.028, 18]} />
         {lamb("#2a1c12", { kind: "leather" })}
       </mesh>
-      <mesh position={[0, -0.105, -0.1]}>
-        <boxGeometry args={[0.188, 0.012, 0.296]} />
+      <mesh position={[0, -0.113, -0.07]} scale={[1, 1, 1.82]}>
+        <cylinderGeometry args={[0.092, 0.092, 0.008, 18]} />
         {lamb(shade(color, 0.2), { kind: "leather" })}
       </mesh>
       {/* A strap across the instep. */}
-      <mesh position={[0, -0.03, -0.17]} rotation={[0.5, 0, 0]}>
-        <boxGeometry args={[0.19, 0.022, 0.06]} />
+      <mesh position={[0, -0.04, -0.12]} rotation={[0.9, 0, 0]} scale={[1, 1, 0.5]}>
+        <torusGeometry args={[0.075, 0.012, 6, 16, Math.PI]} />
         {lamb(shade(color, -0.3), { kind: "leather" })}
-      </mesh>
-      <mesh position={[0, 0.17, 0]}>
-        <boxGeometry args={[0.18, 0.05, 0.18]} />
-        {lamb(shade(color, 0.12), { kind: "leather" })}
       </mesh>
     </group>
   );
