@@ -2177,6 +2177,13 @@ export function Humanoid({
           <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} castShadow>
             {lamb(hero ? CREAM_SHIRT : sleeveCol, { kind: "cloth" })}
           </mesh>
+          {hero ? (
+            // Run 32: a soft bicep swell under the shirt below the sleeve, so the arm reads as an arm, not a tube.
+            <mesh position={[0, -0.185, 0.004]} scale={[1, 1.75, 1.06]} castShadow>
+              <sphereGeometry args={[0.064, 12, 10]} />
+              {lamb(CREAM_SHIRT, { kind: "cloth" })}
+            </mesh>
+          ) : null}
           <mesh geometry={SLEEVE_GEO} position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} castShadow>
             {lamb(bodyCloth, { kind: "cloth" })}
           </mesh>
@@ -2219,6 +2226,13 @@ export function Humanoid({
           <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} castShadow>
             {lamb(hero ? CREAM_SHIRT : sleeveCol, { kind: "cloth" })}
           </mesh>
+          {hero ? (
+            // Run 32: a soft bicep swell under the shirt below the sleeve, so the arm reads as an arm, not a tube.
+            <mesh position={[0, -0.185, 0.004]} scale={[1, 1.75, 1.06]} castShadow>
+              <sphereGeometry args={[0.064, 12, 10]} />
+              {lamb(CREAM_SHIRT, { kind: "cloth" })}
+            </mesh>
+          ) : null}
           <mesh geometry={SLEEVE_GEO} position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} castShadow>
             {lamb(bodyCloth, { kind: "cloth" })}
           </mesh>
