@@ -8,6 +8,7 @@ import { quietKept } from "./world3d/quietFlag";
 import { useGame } from "./store";
 import { weaveLife } from "./chronicle";
 import { sfx } from "./audio";
+import { addHeart } from "./hearts";
 
 export type TalkPick = { label: string; say: TalkLine[]; act?: string };
 export type TalkLine = { speaker: string; text: string; picks?: TalkPick[] };
@@ -1857,7 +1858,7 @@ function decorate(placed: NpcDef): NpcDef {
       if (extra && extra.text !== thank?.text) head.push(extra);
       if (horse) head.push(horse);
       const merged = !head.length ? lines : lines[0]?.text === head[0]?.text ? lines : [...head, ...lines];
-      return weaveLife(placed, ctx, merged);
+      return addHeart(placed, ctx, weaveLife(placed, ctx, merged));
     },
   };
 }
