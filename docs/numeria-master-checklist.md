@@ -593,3 +593,9 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Interaction feel: the chest lid hinge, reward reveal and door slide were already in place. Added a plate click as a plate sinks, a switch clack, and door sounds by material: wood/stone doors creak and grind, iron shortcut gates rattle, and each door thuds at its end stop. Probe _r34puzzle: plate 2, switch 1, gate 1 (5279e6f).
 - [x] Pots lift and throw: A/F lifts a pot (label "Lift"), you carry it overhead in the bomb pose ("Throw"), and A/F throws it on an arc. It shatters where it lands and drops its prize once. Probe _r34pot: held p4, broken 1, saved (1a115bd).
 - [x] Enemy polish: a sword hit already caused knockback and the defeat topple+poof was already in place. Arrows, seeds, boomerang and bombs now knock foes back too (3.6 m in the probe). Drops come from one place, a kill can only happen once (defeated check), so drops can't double (88e3947).
+
+### Run 34b
+- [~] Carry pose: the arm branch now ignores the stale bomb follow-through and the elbows straighten (e8dda13). The pot sits higher (latest commit). In the probe the arm joints read rot.x ≈ -2.9 (overhead), but from the chase camera the hands still look low. The rig needs a closer look.
+- [x] Thrown pots shatter on a foe they fly into and hit it for 2, with knockback (683b55e). Probe _r34b: glyphite hp full → 8.
+- [x] Double-drop probe _r34b: drop roll forced, the kill overlapped with 2 pot hits + an arrow, then 5 more hits on the spot. Result: 1 drop, defeated once.
+- [x] Oakstead: chimney smoke and night window glow were already in. Added a timber roof, crank, rope and glinting water to both wells. Thrown rocks, arrows, bombs and pots splash and leave a ripple in ponds (2b7b883). Probe _r34water: waterHitN 0 → 1. No lights or shadows, so it stays cheap on low.
