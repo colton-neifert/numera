@@ -4229,15 +4229,22 @@ function FlyingArrows({
   );
 }
 
-function FoeShots({ paused }: { paused: boolean }) {
+function FoeShots({ paused, worldId }: { paused: boolean; worldId: WorldId }) {
   const refs = useRef<(THREE.Mesh | null)[]>([]);
   useFrame((_, dt) => {
     if (paused || live.paused) return;
     const keep: typeof live.foeShots = [];
     for (const s of live.foeShots) {
       s.age += dt;
+      const ox = s.x;
+      const oz = s.z;
       s.x += s.vx * dt;
       s.z += s.vz * dt;
+      // Brief 10: shots break on walls instead of flying through houses.
+      if (wallBetween(ox - s.vx * dt * 2, oz - s.vz * dt * 2, s.x + s.vx * dt * 2, s.z + s.vz * dt * 2, worldId)) {
+        puffAt(s.x, s.z, s.y, false);
+        continue;
+      }
       s.y = heightAt(s.x, s.z) + 0.82;
       if (s.age > 2.2) continue;
       const d = Math.hypot(s.x - live.x, s.z - live.z);
@@ -4303,7 +4310,9 @@ function Foes({
   const spots = useMemo(() => {
     const base = fieldActors(worldId).enemies.filter((e) => !defeated.includes(e.id)).map((e) => {
       const snow = Math.hypot(e.x - SNOW_AT.x, e.z - SNOW_AT.z) < 100;
-      if (e.kind === "plusling" && !snow) return { ...e, kind: "timesprout" };
+      // Brief 10: away from the snow, every other plusling becomes a timesprout (the ranged kiter), so the field
+      // mixes chargers (plusling), shooters (timesprout) and post guards (glyphite) instead of one kind.
+      if (e.kind === "plusling" && !snow && Number(e.id.replace(/\D/g, "")) % 2 === 1) return { ...e, kind: "timesprout" };
       if (e.kind === "timesprout" && snow) return { ...e, kind: "plusling" };
       return e;
     });
@@ -4352,6 +4361,7 @@ function FoeBody({
   const tele = useRef(false);
   const hideU = useRef(spot.kind === "glyphite" ? 1 : 0);
   const spitT = useRef(0.8 + seed * 0.2);
+  const orbitDir = useRef<1 | -1>(seed % 2 ? 1 : -1);
   const callT = useRef(1.6 + seed * 0.15);
   const dying = useRef(0);
   /** Patrol: a slow amble round the spawn spot while you're out of range; leashed home after a chase. */
@@ -4534,15 +4544,25 @@ function FoeBody({
         const charge = spot.kind === "plusling" || spot.kind === "nag";
         const hop = spot.kind === "driplet";
         const hide = spot.kind === "glyphite";
-        const spitKind = spot.kind === "emberling" || hop || (boss && (live.foeHp[spot.id] ?? 6) <= 4);
+        const spitKind = spot.kind === "emberling" || hop || circle || (boss && (live.foeHp[spot.id] ?? 6) <= 4);
+        // Brief 9/10: the timesprout is the ranged one. It plants, glows and rears for 0.55 s before each shot.
+        let aiming = false;
         if (hide) {
           const want = d < 5.4 || hitAgo < 2.2 ? 0 : 1;
           hideU.current += (want - hideU.current) * (1 - Math.exp(-dt * 4.2));
         } else hideU.current += (0 - hideU.current) * (1 - Math.exp(-dt * 6));
         if (spitKind) {
           spitT.current -= dt;
-          if (spitT.current <= 0 && d > 2.2 && d < 11 && live.foeShots.length < 6 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId)) {
-            spitT.current = hop ? 1.85 : boss ? 1.15 : 2.4;
+          const aimOk = spitT.current < 0.55 && d > 2.2 && d < (circle ? 13 : 11) && live.foeShots.length < 6 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId);
+          if (circle && aimOk && spitT.current < 0.55 && spitT.current > 0) {
+            aiming = true;
+            poseRef.current = "hiss";
+            hopY.current = Math.max(hopY.current, 0.14);
+            live.foeAim = live.foeAim ?? {};
+            live.foeAim[spot.id] = live.playT;
+          }
+          if (spitT.current <= 0 && aimOk) {
+            spitT.current = hop ? 1.85 : boss ? 1.15 : circle ? 2.6 : 2.4;
             const n = d || 1;
             live.foeShots.push({
               x: pos.current.x,
@@ -4626,21 +4646,21 @@ function FoeBody({
             poseRef.current = "hiss";
           }
         } else if (circle) {
-          orbitA.current += dt * 1.12;
-          if (d > 2.7) {
-            pos.current.x += (dx / d) * sp * dt;
-            pos.current.z += (dz / d) * sp * dt;
-          } else {
-            const hold = 2.4;
-            const tx = live.x + Math.cos(orbitA.current) * hold;
-            const tz = live.z + Math.sin(orbitA.current) * hold;
-            const ox = tx - pos.current.x;
-            const oz = tz - pos.current.z;
-            const od = Math.hypot(ox, oz) || 1;
-            pos.current.x += (ox / od) * sp * dt;
-            pos.current.z += (oz / od) * sp * dt;
+          // Keeps its distance (6-9 m): backs off when you close in, strafes round you, stands still to shoot.
+          if (!aiming) {
+            const dir = orbitDir.current;
+            if (d < 6) {
+              pos.current.x -= (dx / d) * sp * 1.35 * dt;
+              pos.current.z -= (dz / d) * sp * 1.35 * dt;
+            } else if (d > 9) {
+              pos.current.x += (dx / d) * sp * dt;
+              pos.current.z += (dz / d) * sp * dt;
+            } else {
+              pos.current.x += (-dz / d) * dir * sp * 0.8 * dt;
+              pos.current.z += (dx / d) * dir * sp * 0.8 * dt;
+            }
+            poseRef.current = "walk";
           }
-          poseRef.current = d < 2.4 ? "guard" : "walk";
         } else if (hop) {
           lungeT.current -= dt;
           hopY.current = Math.max(hopY.current, Math.abs(Math.sin(live.playT * 7.2)) * 0.45);
@@ -4688,8 +4708,24 @@ function FoeBody({
           poseRef.current = d < 4 ? "chase" : "walk";
         }
         const wall = collideFoe(pos.current.x, pos.current.z, worldId);
+        const blockedBy = Math.hypot(wall.x - pos.current.x, wall.z - pos.current.z);
         pos.current.x = wall.x;
         pos.current.z = wall.z;
+        if (blockedBy > 0.001) {
+          // Never grind into a wall: a charge ends, the kiter turns the other way round.
+          if (charge && lungeT.current <= 0.38 && lungeT.current > -0.32) lungeT.current = -0.33;
+          if (circle) orbitDir.current = -orbitDir.current as 1 | -1;
+        }
+        if (spot.kind === "glyphite") {
+          // The guard holds its post (a narrow way): it never strays more than 3 m from home.
+          const hx = pos.current.x - spot.x;
+          const hz = pos.current.z - spot.z;
+          const hd = Math.hypot(hx, hz);
+          if (hd > 3) {
+            pos.current.x = spot.x + (hx / hd) * 3;
+            pos.current.z = spot.z + (hz / hd) * 3;
+          }
+        }
       } else if (d > aggroR) {
         poseRef.current = "idle";
         if (spot.kind === "glyphite") hideU.current += (1 - hideU.current) * (1 - Math.exp(-dt * 3.2));
@@ -4712,9 +4748,10 @@ function FoeBody({
       const bodyR = foeBodyR(spot.kind);
       // Boss guard: outside its vulnerable window (winded after a lunge) a frontal sword hit glances off.
       // Spin and jump attacks, and hits from behind, still land.
+      // The glyphite guard blocks frontal cuts too, except just after its own swipe (its opening).
+      const guardUp = spot.kind === "glyphite" && hideU.current < 0.35 && wind.current <= 0 && live.playT - swipeAt.current > 0.7;
       const bossGuard =
-        boss &&
-        recoverT.current <= 0 &&
+        ((boss && recoverT.current <= 0) || guardUp) &&
         !live.spinning &&
         !live.jumpAtk &&
         d > 0.01 &&
@@ -4724,9 +4761,9 @@ function FoeBody({
           live.foeHitT[`g-${spot.id}`] = live.playT;
           sfx.block();
           sparkAt(pos.current.x, heightAt(pos.current.x, pos.current.z) + 1, pos.current.z, 5);
-          if (!live.smashed.bossguard) {
-            live.smashed.bossguard = true;
-            live.hint = "It blocks. Wait for the lunge, then strike while it's winded.";
+          if (!live.smashed[boss ? "bossguard" : "glyphguard"]) {
+            live.smashed[boss ? "bossguard" : "glyphguard"] = true;
+            live.hint = boss ? "It blocks. Wait for the lunge, then strike while it's winded." : "It guards the way. Strike right after it swings, or from behind.";
           }
         }
       } else if (live.slash && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) {
@@ -5284,7 +5321,7 @@ function WorldScene({
           {isDungeon(worldId) ? <DungeonGem worldId={worldId} /> : null}
           <DungeonTraps worldId={worldId} />
           <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} />
-          <FoeShots paused={paused} />
+          <FoeShots paused={paused} worldId={worldId} />
           <ThrownAxes />
           <GetItemAloft />
           <SlashArc />

@@ -18,16 +18,16 @@ type Spot = { id: string; kind: Kind; x: number; z: number; drop: "coin" | "hear
 
 export const BREAKABLES: Spot[] = [
   { id: "p1", kind: "pot", x: 18.2, z: -55.6, drop: "coin" },
-  { id: "p2", kind: "pot", x: 19.1, z: -54.9, drop: "heart" },
-  { id: "p3", kind: "pot", x: 19.4, z: -56.5, drop: "arrows" },
+  { id: "p2", kind: "pot", x: 21.6, z: -54.6, drop: "heart" },
+  { id: "p3", kind: "pot", x: 18.4, z: -59.4, drop: "arrows" },
   { id: "c1", kind: "crate", x: 9.4, z: -61.2, drop: "seeds" },
-  { id: "c2", kind: "crate", x: 9.6, z: -62.7, drop: "coin" },
+  { id: "c2", kind: "crate", x: 9.8, z: -65.4, drop: "coin" },
   { id: "p4", kind: "pot", x: -6.2, z: -30.4, drop: "coin" },
-  { id: "p5", kind: "pot", x: -5.3, z: -29.6, drop: "heart" },
+  { id: "p5", kind: "pot", x: -5.6, z: -26.6, drop: "heart" },
   { id: "b1", kind: "bush", x: 6.4, z: -53.8, drop: "coin" },
-  { id: "b2", kind: "bush", x: 7.5, z: -52.7, drop: "heart" },
+  { id: "b2", kind: "bush", x: 6.8, z: -49.6, drop: "heart" },
   { id: "b3", kind: "bush", x: 22.4, z: -62.2, drop: "coin" },
-  { id: "b4", kind: "bush", x: 23.5, z: -63.3, drop: "seeds" },
+  { id: "b4", kind: "bush", x: 24.6, z: -66.0, drop: "seeds" },
 ];
 const R: Record<Kind, number> = { pot: 0.42, crate: 0.66, bush: 0 };
 const REGROW = 40;
