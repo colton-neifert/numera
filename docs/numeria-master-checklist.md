@@ -611,3 +611,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Run 38: elf ears point out to the side and slightly up (no longer swept back), hero and NPCs
 - [x] Run 40: shaped 16-sided limbs (quads, calf, deltoid/bicep, slim wrist), legs +0.04 longer with the upper body lifted to match (a little taller)
 - [x] Run 40: real shoes (round shaft, cuff, rounded toe, heel, outlined sole) replace the box boots
+- [x] Run 40: torso with a chest and a nipped waist (tunic, villager shirt, bodice), smooth 24-sided

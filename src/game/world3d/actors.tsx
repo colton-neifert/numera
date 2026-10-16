@@ -451,7 +451,8 @@ const SLEEVE_GEO = lathe(
   18,
 );
 
-/** Hero tunic: rounded shoulders, nipped waist, a skirt that kicks out over the hips. */
+/** Run 40: torso profiles (below) have a chest that swells under the shoulders and a waist that nips in above
+ *  the belt, 24 sides instead of 8. Hero tunic: rounded shoulders, nipped waist, a skirt that kicks out over the hips. */
 const TUNIC_GEO = lathe([
   [0.001, 0.575],
   [0.09, 0.57],
@@ -472,14 +473,16 @@ const TUNIC_GEO = lathe([
 const TUNIC_TOP_GEO = lathe([
   [0.001, 0.575],
   [0.09, 0.57],
-  [0.165, 0.535],
-  [0.212, 0.47],
-  [0.236, 0.37],
-  [0.236, 0.24],
-  [0.226, 0.1],
+  [0.165, 0.538],
+  [0.214, 0.478],
+  [0.244, 0.4],
+  [0.246, 0.33],
+  [0.228, 0.24],
+  [0.206, 0.15],
+  [0.21, 0.09],
   [0.229, 0.04],
   [0.2, 0.0],
-]);
+], 24);
 const TUNIC_SKIRT_GEO = lathe([
   [0.2, 0.11],
   [0.226, 0.1],
@@ -508,16 +511,18 @@ const HEM_GEO = lathe([
 const SHIRT_GEO = lathe([
   [0.001, 0.575],
   [0.09, 0.57],
-  [0.165, 0.535],
-  [0.212, 0.47],
-  [0.24, 0.37],
-  [0.242, 0.24],
-  [0.236, 0.1],
+  [0.165, 0.538],
+  [0.214, 0.478],
+  [0.246, 0.4],
+  [0.247, 0.32],
+  [0.23, 0.22],
+  [0.214, 0.13],
+  [0.228, 0.05],
   [0.244, 0.0],
   [0.262, -0.09],
   [0.25, -0.1],
   [0.22, -0.06],
-]);
+], 24);
 /** A-line dress. */
 const DRESS_GEO = lathe([
   [0.2, 0.2],
@@ -533,11 +538,11 @@ const BODICE_GEO = lathe([
   [0.001, 0.575],
   [0.09, 0.57],
   [0.165, 0.535],
-  [0.208, 0.47],
-  [0.228, 0.37],
-  [0.226, 0.24],
-  [0.218, 0.16],
-]);
+  [0.21, 0.478],
+  [0.236, 0.39],
+  [0.226, 0.27],
+  [0.208, 0.16],
+], 24);
 
 const BOW_R = 0.28;
 /** Draw-arm keys [pull, armX, armY, armZ, foreX, foreY]: rest, hand on the string, mid-arc, cheek anchor. */
