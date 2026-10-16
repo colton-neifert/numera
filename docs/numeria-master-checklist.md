@@ -608,3 +608,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Pots splash: probe _r34potsplash. The pot thrown into the meadow pond hit inPond at x -102.4 and waterEntry fired (window counter 1). Earlier 0 readings came from __gameTest.live() being a different module instance than the one the probe imported.
 - [x] Dungeon readability: torch pools + halos, more fill/fog range, per-temple tints, lighter marsh/fen moss and night-temple flagstones. _r34dng/_r34lum: average near-black 56% -> 28% (marsh 85->3, fen 85->3, echo 68->31, vault 77->47). Crater/hollow stay dark red by design.
 - [x] Run 38: expression test counts the new forced expression (14) and checks forced/sad line cues
+- [x] Run 38: elf ears point out to the side and slightly up (no longer swept back), hero and NPCs
