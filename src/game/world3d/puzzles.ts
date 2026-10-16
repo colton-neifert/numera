@@ -114,6 +114,8 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
       { id: "mocarina", x: 4.4, z: 10.2, need: "none", coins: 0, item: "ocarina" },
       { id: "maxe", x: -19.4, z: 8.2, need: "none", coins: 0, item: "axe" },
       { id: "hushheart", x: -246, z: -250, need: "none", coins: 7, item: "heart" },
+      // Run 33: behind the cracked face of the outcrop under the lone tree (landmarks.tsx); a bomb opens it.
+      { id: "crackchest", x: 54, z: -17.2, need: "none", coins: 50 },
     ],
   },
   keep: {

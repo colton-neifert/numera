@@ -586,6 +586,10 @@ export function heightAt(x: number, z: number): number {
     const deck = drawbridgeDeckY();
     if (!live.swim || live.y > deck - 0.35) return Math.max(ground, deck);
   }
+  if (onStreamBridge(x, z)) {
+    const deck = streamBridgeDeck(x);
+    if (!live.swim || live.y > deck - 0.35) return Math.max(ground, deck);
+  }
   const deck = live.deck;
   if (live.chainY != null) return Math.max(ground, live.chainY);
   if (deck && Math.hypot(x - deck.x, z - deck.z) < deck.r) return Math.max(ground, deck.y);
@@ -649,6 +653,19 @@ export function moatRing(x: number, z: number) {
   const mid = (MOAT_IN + MOAT_OUT) * 0.5;
   const half = (MOAT_OUT - MOAT_IN) * 0.5;
   return Math.max(0, Math.min(1, 1 - Math.abs(d - mid) / (half + 0.15)));
+}
+
+/** Run 33: arched stone bridge over the east stream (drawn in landmarks.tsx). */
+export const STREAM_BRIDGE = { z: -44, x0: 73.6, x1: 86.4, half: 1.45, arch: 0.7 };
+export function onStreamBridge(x: number, z: number) {
+  const B = STREAM_BRIDGE;
+  return Math.abs(z - B.z) < B.half && x > B.x0 && x < B.x1;
+}
+export function streamBridgeDeck(x: number) {
+  const B = STREAM_BRIDGE;
+  const ends = Math.max(fieldHeight(B.x0, B.z), fieldHeight(B.x1, B.z));
+  const t = (x - B.x0) / (B.x1 - B.x0);
+  return ends + 0.25 + Math.sin(Math.PI * Math.max(0, Math.min(1, t))) * B.arch;
 }
 
 /** Top of the lowered drawbridge planks (matches the rendered deck in moat.tsx). */

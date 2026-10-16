@@ -72,6 +72,8 @@ import {
   moatRing,
   onDrawbridge,
   drawbridgeDeckY,
+  onStreamBridge,
+  streamBridgeDeck,
   moatGate,
 } from "./field";
 import { GrassTerrain } from "./painted";
@@ -192,6 +194,7 @@ import { Finds, collideFinds } from "./finds";
 import { BombRocks, collideRockHoles, collideGrotto, shatterRocks } from "./bombRocks";
 import { WowPlay, collideWow } from "./wowPlay";
 import { Breakables, collideBreakables } from "./breakables";
+import { Landmarks, collideLandmarks, blastCrackWall } from "./landmarks";
 import { AlivePlay, collideAlive } from "./alivePlay";
 import { LushRender } from "./lush/post";
 import { LowPolyClouds, LushSky } from "./lush/sky";
@@ -518,6 +521,7 @@ function explodeAt(x: number, y: number, z: number) {
   live.blast = { x, z, t: 0.45 };
   live.spark = 1;
   shatterRocks(x, z);
+  blastCrackWall(x, z);
   const g = useGame.getState();
   if (Math.hypot(live.x - x, live.z - z) < 2.6 && live.y < y + 2.2) {
     g.hurtField(6, true);
@@ -745,6 +749,11 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   if (wow) {
     x = wow.x;
     z = wow.z;
+  }
+  const lmk = worldId === "meadow" && !live.house ? collideLandmarks(x, z) : null;
+  if (lmk) {
+    x = lmk.x;
+    z = lmk.z;
   }
   const brk = worldId === "meadow" ? collideBreakables(x, z) : null;
   if (brk) {
@@ -2823,6 +2832,8 @@ function Player({
           perch,
           // The lowered drawbridge is a floor of its own over the moat and through the gate passage.
           worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) ? drawbridgeDeckY() : 0,
+          // Run 33: the arched stone bridge over the east stream.
+          worldId === "meadow" && !live.house && onStreamBridge(live.x, live.z) ? streamBridgeDeck(live.x) : 0,
         ) + sink;
       if (!live.climbing && !live.zipping) {
         if (live.grottoPop || live.springPop) {
@@ -5301,6 +5312,7 @@ function WorldScene({
                   <Finds />
                   <WowPlay />
                   {worldId === "meadow" ? <Breakables /> : null}
+                  {worldId === "meadow" ? <Landmarks /> : null}
                   <AlivePlay />
                   <FangBuddy />
                   <HeartPlay />

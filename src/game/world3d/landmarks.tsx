@@ -1,0 +1,266 @@
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import type * as THREE from "three";
+import { live } from "./live";
+import { lamb } from "./mats";
+import { heightAt, fieldHeight, STREAM_BRIDGE } from "./field";
+import { isChestOpen, markChestOpen } from "./puzzles";
+import { sfx } from "../audio";
+import { secretFound } from "./discovery";
+
+/**
+ * Brief 9/Run 33: Sun Meadow landmarks you can steer by from far off, and one clued secret.
+ * - LONE_TREE: a single broad tree on the bare mound north-east of the spawn.
+ * - RUIN_TOWER: a broken stone watchtower on the hill west of the keep road.
+ * - STREAM_BRIDGE (field.ts): an arched stone bridge over the east stream; walkable (heightAt).
+ * - Secret: the rock outcrop under the lone tree has a pale, cracked face (the clue). A bomb opens it;
+ *   inside is the meadow chest "crackchest" (puzzles.ts, saved once like every chest).
+ */
+export const LONE_TREE = { x: 60, z: -31 };
+export const RUIN_TOWER = { x: 42, z: 10 };
+export const OUTCROP = { x: 54, z: -17.6 };
+export const CRACK_FLAG = "meadow:crack-wall";
+
+type Box = { x: number; z: number; hx: number; hz: number };
+const O = OUTCROP;
+// Outcrop: two cheeks and a back, leaving a 2.4 m alcove that opens south (-z) onto the cracked face.
+const ROCK_BOXES: Box[] = [
+  { x: O.x - 2.6, z: O.z, hx: 1.4, hz: 2.2 },
+  { x: O.x + 2.6, z: O.z, hx: 1.4, hz: 2.2 },
+  { x: O.x, z: O.z + 1.7, hx: 1.25, hz: 0.5 },
+];
+const WALL: Box = { x: O.x, z: O.z - 1.95, hx: 1.25, hz: 0.3 };
+
+export const crackOpen = () => isChestOpen(CRACK_FLAG);
+
+/** Called from explodeAt: a bomb within reach of the cracked face blows it open (saved). */
+export function blastCrackWall(x: number, z: number) {
+  if (crackOpen()) return;
+  if (Math.hypot(x - WALL.x, z - WALL.z) > 2.8) return;
+  markChestOpen(CRACK_FLAG);
+  sfx.grind();
+  sfx.secret();
+  secretFound(CRACK_FLAG);
+  live.listen = "The cracked stone falls in. Something glints inside.";
+}
+
+function pushBox(b: Box, x: number, z: number, pad: number) {
+  const dx = x - b.x;
+  const dz = z - b.z;
+  const ox = b.hx + pad - Math.abs(dx);
+  const oz = b.hz + pad - Math.abs(dz);
+  if (ox <= 0 || oz <= 0) return null;
+  if (ox < oz) return { x: b.x + Math.sign(dx || 1) * (b.hx + pad), z };
+  return { x, z: b.z + Math.sign(dz || 1) * (b.hz + pad) };
+}
+
+export function collideLandmarks(nx: number, nz: number): { x: number; z: number } | null {
+  let x = nx;
+  let z = nz;
+  let hit = false;
+  if (Math.hypot(x - O.x, z - O.z) < 8) {
+    for (const b of crackOpen() ? ROCK_BOXES : [...ROCK_BOXES, WALL]) {
+      const r = pushBox(b, x, z, 0.36);
+      if (r) {
+        x = r.x;
+        z = r.z;
+        hit = true;
+      }
+    }
+  }
+  for (const [cx, cz, r] of [
+    [LONE_TREE.x, LONE_TREE.z, 1.1],
+    [RUIN_TOWER.x, RUIN_TOWER.z, 2.9],
+  ] as const) {
+    const dx = x - cx;
+    const dz = z - cz;
+    const d = Math.hypot(dx, dz);
+    if (d < r && d > 1e-6) {
+      x = cx + (dx / d) * r;
+      z = cz + (dz / d) * r;
+      hit = true;
+    }
+  }
+  return hit ? { x, z } : null;
+}
+
+function LoneTree() {
+  const y = useMemo(() => heightAt(LONE_TREE.x, LONE_TREE.z), []);
+  const bark = lamb("#5a3a20");
+  const leaf = lamb("#3e7d2c");
+  const leaf2 = lamb("#55993a");
+  return (
+    <group position={[LONE_TREE.x, y - 0.2, LONE_TREE.z]}>
+      <mesh position={[0, 3.2, 0]} castShadow>
+        <cylinderGeometry args={[0.55, 0.95, 6.4, 7]} />
+        {bark}
+      </mesh>
+      <mesh position={[1.3, 5.6, 0.3]} rotation={[0, 0, -0.8]}>
+        <cylinderGeometry args={[0.22, 0.38, 3, 6]} />
+        {bark}
+      </mesh>
+      <mesh position={[0, 9, 0]} castShadow>
+        <icosahedronGeometry args={[5.2, 0]} />
+        {leaf}
+      </mesh>
+      <mesh position={[3.4, 7.6, 1.2]} castShadow>
+        <icosahedronGeometry args={[3.2, 0]} />
+        {leaf2}
+      </mesh>
+      <mesh position={[-3, 7.9, -1.4]} castShadow>
+        <icosahedronGeometry args={[3, 0]} />
+        {leaf2}
+      </mesh>
+    </group>
+  );
+}
+
+function RuinTower() {
+  const y = useMemo(() => heightAt(RUIN_TOWER.x, RUIN_TOWER.z), []);
+  const stone = lamb("#9a9184");
+  const dark = lamb("#6e675d");
+  const moss = lamb("#5d7a3a");
+  // Jagged broken top: merlons of uneven height, two missing.
+  const merlons = [5.2, 0, 6.6, 4.4, 0, 7.4, 6, 3.6];
+  return (
+    <group position={[RUIN_TOWER.x, y - 0.4, RUIN_TOWER.z]}>
+      <mesh position={[0, 4.2, 0]} castShadow>
+        <cylinderGeometry args={[2.3, 2.7, 8.4, 9]} />
+        {stone}
+      </mesh>
+      <mesh position={[0, 0.4, 0]}>
+        <cylinderGeometry args={[2.9, 3.1, 0.8, 9]} />
+        {dark}
+      </mesh>
+      {merlons.map((h, i) =>
+        h ? (
+          <mesh key={i} position={[Math.cos((i / 8) * Math.PI * 2) * 2.1, 8.4 + h * 0.12, Math.sin((i / 8) * Math.PI * 2) * 2.1]} rotation={[0, -(i / 8) * Math.PI * 2, 0]} castShadow>
+            <boxGeometry args={[0.9, h * 0.24 + 0.4, 0.7]} />
+            {stone}
+          </mesh>
+        ) : null,
+      )}
+      {/* Dark doorway and a slit window. */}
+      <mesh position={[0, 1.3, -2.62]}>
+        <boxGeometry args={[1.1, 2.2, 0.2]} />
+        <meshBasicMaterial color="#1a1612" />
+      </mesh>
+      <mesh position={[0, 5.6, -2.42]}>
+        <boxGeometry args={[0.3, 1, 0.2]} />
+        <meshBasicMaterial color="#1a1612" />
+      </mesh>
+      {/* Rubble and moss. */}
+      {[[3.4, 0.2, 1.2, 0.7], [-3.1, 0.2, -1.8, 0.55], [2.6, 0.2, -3, 0.45], [-1.8, 0.2, 3.3, 0.6]].map(([x, yy, z, s], i) => (
+        <mesh key={i} position={[x!, yy!, z!]} rotation={[0.3 * i, i, 0.2]}>
+          <dodecahedronGeometry args={[s!, 0]} />
+          {dark}
+        </mesh>
+      ))}
+      <mesh position={[1.2, 7.6, 1.9]} rotation={[0.4, 0.6, 0]}>
+        <boxGeometry args={[1.6, 0.4, 0.6]} />
+        {moss}
+      </mesh>
+    </group>
+  );
+}
+
+function StoneBridge() {
+  const B = STREAM_BRIDGE;
+  const stone = lamb("#a39a8a");
+  const dark = lamb("#7a7266");
+  const n = 9;
+  const segs = useMemo(() => {
+    const out: { x: number; y: number; rot: number }[] = [];
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n;
+      const t1 = (i + 1) / n;
+      const xa = B.x0 + (B.x1 - B.x0) * t0;
+      const xb = B.x0 + (B.x1 - B.x0) * t1;
+      const ya = streamBridgeY(xa);
+      const yb = streamBridgeY(xb);
+      out.push({ x: (xa + xb) / 2, y: (ya + yb) / 2, rot: Math.atan2(yb - ya, xb - xa) });
+    }
+    return out;
+  }, [B]);
+  const segW = (B.x1 - B.x0) / n + 0.06;
+  return (
+    <group>
+      {segs.map((s, i) => (
+        <group key={i} position={[s.x, s.y, B.z]} rotation={[0, 0, s.rot]}>
+          <mesh position={[0, -0.22, 0]} castShadow receiveShadow>
+            <boxGeometry args={[segW, 0.44, B.half * 2]} />
+            {stone}
+          </mesh>
+          <mesh position={[0, 0.3, B.half - 0.15]}>
+            <boxGeometry args={[segW, 0.6, 0.3]} />
+            {dark}
+          </mesh>
+          <mesh position={[0, 0.3, -B.half + 0.15]}>
+            <boxGeometry args={[segW, 0.6, 0.3]} />
+            {dark}
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** Deck height along the bridge: a gentle arch between the banks (mirrors field.ts streamBridgeDeck). */
+function streamBridgeY(x: number) {
+  const B = STREAM_BRIDGE;
+  const ends = Math.max(fieldHeight(B.x0, B.z), fieldHeight(B.x1, B.z));
+  const t = (x - B.x0) / (B.x1 - B.x0);
+  return ends + 0.25 + Math.sin(Math.PI * Math.max(0, Math.min(1, t))) * B.arch;
+}
+
+function Outcrop() {
+  const ref = useRef<THREE.Group>(null);
+  const rock = lamb("#857c6e");
+  const pale = lamb("#b5ab98");
+  const y = useMemo(() => Math.min(...ROCK_BOXES.map((b) => heightAt(b.x, b.z)), heightAt(WALL.x, WALL.z)) - 0.4, []);
+  useFrame(() => {
+    if (ref.current) ref.current.visible = !crackOpen();
+  });
+  // Zigzag crack lines across the pale face (the visible clue).
+  const cracks: [number, number, number, number][] = [
+    [-0.8, 2.6, -0.3, 1.9], [-0.3, 1.9, -0.6, 1.1], [-0.6, 1.1, 0.1, 0.5], [0.4, 2.8, 0.7, 2.0], [0.7, 2.0, 0.2, 1.4], [0.2, 1.4, 0.6, 0.6],
+  ];
+  return (
+    <group>
+      {ROCK_BOXES.map((b, i) => (
+        <mesh key={i} position={[b.x, y + 2.1, b.z]} castShadow>
+          <boxGeometry args={[b.hx * 2, 4.2 + (i === 2 ? 0.4 : 0), b.hz * 2]} />
+          {rock}
+        </mesh>
+      ))}
+      {/* Roof over the alcove. */}
+      <mesh position={[O.x, y + 3.9, O.z]} castShadow>
+        <boxGeometry args={[2.6, 0.9, 4.4]} />
+        {rock}
+      </mesh>
+      <group ref={ref} position={[WALL.x, y, WALL.z]}>
+        <mesh position={[0, 1.7, 0]}>
+          <boxGeometry args={[WALL.hx * 2, 3.4, WALL.hz * 2]} />
+          {pale}
+        </mesh>
+        {cracks.map(([x0, y0, x1, y1], i) => (
+          <mesh key={i} position={[(x0 + x1) / 2, (y0 + y1) / 2, -WALL.hz - 0.01]} rotation={[0, 0, Math.atan2(y1 - y0, x1 - x0)]}>
+            <boxGeometry args={[Math.hypot(x1 - x0, y1 - y0) + 0.05, 0.13, 0.03]} />
+            <meshBasicMaterial color="#2a241d" />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+export function Landmarks() {
+  return (
+    <group>
+      <LoneTree />
+      <RuinTower />
+      <StoneBridge />
+      <Outcrop />
+    </group>
+  );
+}
