@@ -977,6 +977,8 @@ export function OverworldScreen() {
   useEffect(() => {
     if (!got) return;
     const go = () => {
+      // Run 32e: a big find (not coins, arrows or snacks) ends with one small fist pump.
+      if (!/^(coin|arrow|seed|apple|mushroom|wood|fish|cooked)$/.test(String(live.getItem ?? ""))) live.cheerT = 0.9;
       live.getItem = null;
       setGot(null);
     };

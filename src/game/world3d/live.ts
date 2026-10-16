@@ -241,6 +241,9 @@ export const live = {
   /** Run 32d probe: hero head yaw toward the gaze target (rad), and each villager's listening head turn. */
   gazeA: 0,
   npcListen: {} as Record<string, number>,
+  /** Run 32e: per-villager talking-body cues (sad shoulder sink 0..1, nervous glance rad) and the hero's victory pump timer (s). */
+  npcBody: {} as Record<string, { sad: number; nerv: number }>,
+  cheerT: 0,
   /** QA: hero skirt and hair secondary-motion magnitudes (rad-ish). */
   hemLag: 0,
   hairLag: 0,

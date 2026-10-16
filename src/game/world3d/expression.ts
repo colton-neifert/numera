@@ -19,12 +19,13 @@ export type Expression =
   | "confused"
   | "angry"
   | "embarrassed"
-  | "laughing";
+  | "laughing"
+  | "forced";
 
 export type EyeMode = "open" | "happy" | "wide" | "half" | "squint" | "closed";
 export type FaceParts = { mouth: string; brows: string; eyes: EyeMode; blush?: number };
 
-export const EXPRESSIONS: Expression[] = ["neutral", "happy", "curious", "worried", "surprised", "excited", "sad", "determined", "sleepy", "confused", "angry", "embarrassed", "laughing"];
+export const EXPRESSIONS: Expression[] = ["neutral", "happy", "curious", "worried", "surprised", "excited", "sad", "determined", "sleepy", "confused", "angry", "embarrassed", "laughing", "forced"];
 
 const TABLE: Record<Expression, FaceParts> = {
   neutral: { mouth: "smile", brows: "neutral", eyes: "open" },
@@ -40,6 +41,8 @@ const TABLE: Record<Expression, FaceParts> = {
   angry: { mouth: "frown", brows: "mad", eyes: "squint" },
   embarrassed: { mouth: "line", brows: "worried", eyes: "happy", blush: 0.42 },
   laughing: { mouth: "grin", brows: "raised", eyes: "happy" },
+  // Run 32e: a brave face. The mouth smiles but the brows stay sad and the lids sit a little low.
+  forced: { mouth: "smile", brows: "sad", eyes: "half" },
 };
 
 export function exprFace(e: Expression): FaceParts {
@@ -103,6 +106,8 @@ export function npcIris(id: string | undefined, own?: string): string {
 export function lineExpr(text: string): Expression | null {
   const t = text.toLowerCase();
   if (!t) return null;
+  // Run 32e: "I am fine" said over something sad reads as a forced smile.
+  if (/\b(i'?m fine|i am fine|it'?s fine|it is fine|do(?:n'?t| not) worry about me|just in case)\b/.test(t)) return "forced";
   if (/\b(afraid|scared|scary|fear|frighten|worried|worry|nightmare|hiss)/.test(t)) return "worried";
   if (/\b(sorry|goodbye|miss you|empty|alone|lost|cold forge|gone)\b/.test(t)) return "sad";
   if (/\b(angry|furious|thief|ruin)\b/.test(t)) return "angry";

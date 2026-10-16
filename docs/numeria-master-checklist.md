@@ -601,3 +601,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Oakstead: chimney smoke and night window glow were already in. Added a timber roof, crank, rope and glinting water to both wells. Thrown rocks, arrows, bombs and pots splash and leave a ripple in ponds (2b7b883). Probe _r34water: waterHitN 0 → 1. No lights or shadows, so it stays cheap on low.
 - [x] Run 37: music cue probe log (window.__cueLog) + screenshots/run32/_cues.mjs
 - [x] Run 37: side hair lifted higher over the ear and ear tip flared wider so the point shows from the front; NPC side shots at a true 90°
+- [x] Run 37: emotion body cues: nervous side glances on worried lines, forced smile ("I am fine"), sad head/shoulder sink, small fist pump after big finds

@@ -8,6 +8,7 @@ import { useGame } from "../store";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
 import { applesLeft, treeKey } from "./n64";
 import { live } from "./live";
+import { lineExpr } from "./expression";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
 import { npcBody } from "./npcBody";
@@ -1924,6 +1925,9 @@ export function Humanoid({
   // item pose snapped the whole body. Ease it too; yaw takes the short way round and follows a spin 1:1.
   const rootE = useRef<{ s: THREE.Vector4; t: THREE.Vector4; w: THREE.Vector4 } | null>(null);
   const listenYaw = useRef(0);
+  // Run 32e: talking-body cues (sad shoulder drop, nervous glance) and the hero's small victory pump.
+  const sadAmt = useRef(0);
+  const armBase = useRef<[number, number] | null>(null);
   const lookSeed = useMemo(() => (look.hair?.length ?? 3) * 1.7 + (look.tunic?.charCodeAt(2) ?? 0) * 0.13, [look.hair, look.tunic]);
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -1996,13 +2000,39 @@ export function Humanoid({
         }
         listenYaw.current += (listen - listenYaw.current) * (1 - Math.exp(-dt * 3));
         if (!hero && moodId) live.npcListen[moodId] = listenYaw.current;
-        const pitch = calm * Math.sin(t * 0.53 + 0.7) * 0.05;
+        // Run 32e: the speaker's line also moves the body a little. Sad: head and shoulders sink. Worried
+        // ("nervous"): a quick glance off to the side every couple of seconds, then back.
+        const said = !hero && moodId && live.talking && live.talkNpc === moodId ? lineExpr(live.talkLine) : null;
+        sadAmt.current += ((said === "sad" || said === "forced" ? 1 : 0) - sadAmt.current) * (1 - Math.exp(-dt * 2.5));
+        const nerv = said === "worried" ? Math.pow(Math.max(0, Math.sin(t * 1.9)), 8) * 0.42 * (Math.sin(t * 0.7) > 0 ? 1 : -1) : 0;
+        if (moodId) live.npcBody[moodId] = { sad: sadAmt.current, nerv };
+        const cheer = hero && live.cheerT > 0 ? Math.sin((1 - live.cheerT / 0.9) * Math.PI) : 0;
+        const pitch = calm * Math.sin(t * 0.53 + 0.7) * 0.05 + sadAmt.current * 0.16 - cheer * 0.12;
         const roll = calm * Math.sin(t * 0.29 + 2.1) * 0.04;
-        _lookE.set(pitch, yaw + listenYaw.current, roll);
+        _lookE.set(pitch, yaw + listenYaw.current + nerv, roll);
         _lookQ.setFromEuler(_lookE);
         obj.quaternion.multiply(_lookQ);
       }
       j.written.copy(obj.quaternion);
+    }
+    // Run 32e: sad shoulders drop a touch; after a big find the hero gives one small fist pump.
+    if (lArm.current && rArm.current) {
+      if (!armBase.current) armBase.current = [lArm.current.position.y, rArm.current.position.y];
+      const drop = sadAmt.current * 0.03;
+      lArm.current.position.y = armBase.current[0] - drop;
+      rArm.current.position.y = armBase.current[1] - drop;
+      if (hero && live.cheerT > 0) {
+        const c = Math.sin((1 - live.cheerT / 0.9) * Math.PI);
+        live.cheerT = Math.max(0, live.cheerT - dt);
+        _lookE.set(-1.25 * c, 0, -0.25 * c);
+        _lookQ.setFromEuler(_lookE);
+        rArm.current.quaternion.multiply(_lookQ);
+        if (rFore.current) {
+          _lookE.set(-1.1 * c, 0, 0);
+          _lookQ.setFromEuler(_lookE);
+          rFore.current.quaternion.multiply(_lookQ);
+        }
+      }
     }
     if (hero) {
       // Publish the rider's hands (hero-group local) for the reins. Local to the hero group, so the horse can
