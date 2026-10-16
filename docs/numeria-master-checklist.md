@@ -584,3 +584,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Dialogue expressions: OverworldScreen publishes the on-screen line (live.talkLine); lineExpr reads plain cues (afraid/worry, sorry/goodbye, !!, questions, dreams) and the talking face uses it unless the villager already has a mood. Probe run32/_tl.mjs (Tallow "!!" line), shot c-talk-face.
 - [x] Listening villagers: NPCs within 5.5 m of a conversation turn their head toward it (eased, capped ~40 deg, never while walking). Shot run32/c-talk-wide.
 - [x] Hero idle looks: turns head/eyes toward a sound cue (explosions, the town bell) for ~1.4 s, and after 2.5 s standing still sometimes glances at a landmark in view (the Oak, the castle keep). Subtle; no new probe numbers yet.
+- [x] Run 32d: head-turn probe hooks (live.gazeA, live.npcListen) and idle glance limited to the current world's landmarks

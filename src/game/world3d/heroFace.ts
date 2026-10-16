@@ -42,9 +42,9 @@ export function soundCue(x: number, z: number) {
   heroGaze.hold = 0;
 }
 /** Landmarks an idle hero glances at now and then (meadow only): the Oak and the castle keep. */
-const LANDMARKS = [
-  { id: "oak", x: TREE_TRUNK.x, z: TREE_TRUNK.z },
-  { id: "keep", x: 0, z: 86 },
+const LANDMARKS: { id: string; world: string; x: number; z: number }[] = [
+  { id: "oak", world: "meadow", x: TREE_TRUNK.x, z: TREE_TRUNK.z },
+  { id: "keep", world: "meadow", x: 0, z: 86 },
 ];
 let stillT = 0;
 
@@ -74,7 +74,9 @@ export function updateHeroFace(dt: number) {
     if (live.horseX != null && live.horseZ != null && !live.mounted) consider("animal", "horse", live.horseX, live.horseZ, 8, best);
     // Standing still a while with nothing near: sometimes look over at a landmark in view.
     if (!best.id && stillT > 2.5 && !live.house && !live.dungeon && Math.random() < 0.35) {
-      for (const m of LANDMARKS) consider("landmark", m.id, m.x, m.z, 160, best);
+      // Only the current world's landmarks (the overworld meadow is currentWorld null).
+      const w = useGame.getState().currentWorld ?? "meadow";
+      for (const m of LANDMARKS) if (m.world === w) consider("landmark", m.id, m.x, m.z, 160, best);
     }
     if (best.id) {
       // Eyes lead (left/right is screen-mirrored: +a is to the hero's left).
@@ -100,6 +102,7 @@ export function updateHeroFace(dt: number) {
   g.a += (g.ta - g.a) * (1 - Math.exp(-dt * 4));
 
   live.gazeAt = g.target;
+  live.gazeA = g.a;
   live.gazeX = g.x;
   // Expressions.
   const fx = live.faceFx;

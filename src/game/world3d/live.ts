@@ -238,6 +238,9 @@ export const live = {
   /** QA: what the hero's eyes are on (id or "") and the eye offset (-1..1, + = hero's right). */
   gazeAt: "",
   gazeX: 0,
+  /** Run 32d probe: hero head yaw toward the gaze target (rad), and each villager's listening head turn. */
+  gazeA: 0,
+  npcListen: {} as Record<string, number>,
   /** QA: hero skirt and hair secondary-motion magnitudes (rad-ish). */
   hemLag: 0,
   hairLag: 0,

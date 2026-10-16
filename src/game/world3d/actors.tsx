@@ -1985,6 +1985,7 @@ export function Humanoid({
           }
         }
         listenYaw.current += (listen - listenYaw.current) * (1 - Math.exp(-dt * 3));
+        if (!hero && moodId) live.npcListen[moodId] = listenYaw.current;
         const pitch = calm * Math.sin(t * 0.53 + 0.7) * 0.05;
         const roll = calm * Math.sin(t * 0.29 + 2.1) * 0.04;
         _lookE.set(pitch, yaw + listenYaw.current, roll);
