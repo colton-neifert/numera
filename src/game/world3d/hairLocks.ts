@@ -255,6 +255,11 @@ function locksFor(style: HairStyle, under = false): Lock[] {
   });
   // A cowlick at the crown so the silhouette is never a smooth dome.
   if (!under) L.push({ a: 170, e: 80, a2: 182, e2: 66, w: 0.1, t: 0.06, shade: "lit", kick: 0.09, taper: 0.18 });
+  // Run 32c: lifted, pointed locks over the back of the head so it is not a dense dome from behind.
+  if (!under && !long) for (let k = 0; k < 6; k++) {
+    const a = 135 + k * 18 + j(4);
+    L.push({ a, e: 52 + j(4), a2: a + j(6), e2: 22 + (k % 2) * 8, w: 0.1, t: 0.06, shade: k % 2 ? "lit" : "base", kick: 0.075 + (k % 3) * 0.015, taper: 0.06 });
+  }
   if (messy) L.push({ a: 120, e: 72, a2: 132, e2: 52, w: 0.09, t: 0.06, shade: "base", kick: 0.08, taper: 0.18 });
 
   if (long) {

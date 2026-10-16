@@ -616,19 +616,21 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
       </mesh>
       {[-1, 1].map((sd) => (
         <group key={sd} position={[sd * 0.286, 0.79, 0.05]} rotation={[0, sd * -0.5, sd * -0.12]}>
-          <mesh scale={[0.4, 1, 0.72]} castShadow>
-            <sphereGeometry args={[0.068, 14, 12]} />
-            {lamb(skin, { kind: "skin", rim: true })}
-          </mesh>
-          <mesh position={[sd * 0.016, -0.004, -0.012]} scale={[0.22, 0.62, 0.42]}>
-            <sphereGeometry args={[0.068, 10, 8]} />
-            {lamb(tone(skin, -0.16), { kind: "skin" })}
-          </mesh>
-          {/* Pointed tip (Run 32): the ear tapers up and back like an elf's. */}
-          <mesh position={[sd * 0.012, 0.088, 0.03]} rotation={[0.55, 0, sd * -0.42]} scale={[0.42, 1, 0.75]} castShadow>
-            <coneGeometry args={[0.044, 0.12, 8]} />
-            {lamb(skin, { kind: "skin", rim: true })}
-          </mesh>
+          {/* Elf ear (Run 32c): the lobe stretches up into a smooth tapered point, the whole ear leaning back. */}
+          <group rotation={[0.5, 0, 0]}>
+            <mesh position={[0, 0.012, 0]} scale={[0.4, 1.25, 0.72]} castShadow>
+              <sphereGeometry args={[0.068, 14, 12]} />
+              {lamb(skin, { kind: "skin", rim: true })}
+            </mesh>
+            <mesh position={[0, 0.125, 0.004]} scale={[0.6, 1, 1]} castShadow>
+              <coneGeometry args={[0.045, 0.12, 12]} />
+              {lamb(skin, { kind: "skin", rim: true })}
+            </mesh>
+            <mesh position={[sd * 0.016, 0.0, -0.012]} scale={[0.22, 0.85, 0.42]}>
+              <sphereGeometry args={[0.068, 10, 8]} />
+              {lamb(tone(skin, -0.16), { kind: "skin" })}
+            </mesh>
+          </group>
         </group>
       ))}
       {nose === "hero" ? (
