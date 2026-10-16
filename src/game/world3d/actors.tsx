@@ -1220,7 +1220,8 @@ export function Humanoid({
       }
       if (lShin.current) lShin.current.rotation.x = walk ? 0.2 : mix(0.06 + wind * 0.12, 0.08);
       if (rShin.current) rShin.current.rotation.x = walk ? 0.2 : mix(0.06 + wind * 0.2, 0.32);
-      if (pot) setArms(-3.0, 0.1, 0.34, -3.0, -0.1, -0.34);
+      // Run 34c: z must open OUTWARD (left -, right +); the old +z on the left folded both hands into the head.
+      if (pot) setArms(-3.12, 0.1, -0.16, -3.12, -0.1, 0.16);
       else setArms(
         mix(-2.72 - wind * 0.28, -5.9),
         mix(0.12 + wind * 0.2, 0.2),

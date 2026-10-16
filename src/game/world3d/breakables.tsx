@@ -146,7 +146,7 @@ export function Breakables() {
       if (g && !isGone) {
         // Held overhead, flying, or at rest.
         if (live.potHeld === s.id) {
-          g.position.set(live.x, live.y + 2.25, live.z);
+          g.position.set(live.x, live.y + 1.7, live.z);
           g.rotation.set(0, live.yaw, 0);
         } else if (flying?.id === s.id) {
           const f = flying;
