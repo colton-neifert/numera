@@ -570,3 +570,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Hair: anime locks for every style (narrower, sharply pointed, lifted so the scalp shade separates each clump), layered mid tier (alternate locks stop higher), layered bangs (back tier under the front tier); hero keeps the side part and sweep. Short styles lift over the ears; ears moved out/flared with a longer pointed tip. Shots run32/hero-front, hero-side, hero-back, npc-hair-grid.
 - [x] Hero nose: soft radial normals and a lighter tone (facets no longer go dark); bicep swell a little larger/forward (still subtle). Close-up run32/hx-neutral.
 - [x] Push auto-sheathe: while braced the hand sword hides and the back sheath shows (sheath sound on brace, draw sound on release). Shot run32/push-pose.png.
+- [x] Dialogue: a 4-choice menu uses a compact row (still 44 px touch height) and the 4 key picks the fourth; hint shows the number range.

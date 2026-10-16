@@ -907,7 +907,7 @@ export function OverworldScreen() {
           setPickI((i) => (i + 1) % cur.picks!.length);
           return;
         }
-        if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3") {
+        if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3" || e.code === "Digit4") {
           const n = Number(e.code.slice(-1)) - 1;
           const pick = cur.picks[n];
           if (pick) {
@@ -2469,19 +2469,19 @@ export function OverworldScreen() {
           <p className="text-[11px] tracking-[0.16em] text-white/70 uppercase">{line.speaker}</p>
           <p className="mt-2 text-lg leading-snug text-white">{line.text.slice(0, typedN)}</p>
           {lineDone ? (
-          <div className="mt-3 space-y-1">
+          <div className={line.picks.length > 3 ? "mt-2 space-y-0.5" : "mt-3 space-y-1"}>
             {line.picks.map((p, i) => (
               <button
                 key={`${p.label}-${i}`}
                 type="button"
-                className={`block min-h-11 w-full rounded-md px-3 py-2 text-left text-white ${pickI === i ? "bg-white/15" : ""}`}
+                className={`block w-full rounded-md px-3 text-left text-white ${line.picks!.length > 3 ? "min-h-11 py-1.5 text-[15px] leading-tight" : "min-h-11 py-2"} ${pickI === i ? "bg-white/15" : ""}`}
                 onClick={() => choosePick(p)}
               >
                 {pickI === i ? "▸ " : "   "}
                 {p.label}
               </button>
             ))}
-            <p className="mt-3 text-[11px] text-white/50">{padUi ? "Tap an answer" : "W / S · A or Space to pick"}</p>
+            <p className="mt-3 text-[11px] text-white/50">{padUi ? "Tap an answer" : `W / S or 1-${Math.min(4, line.picks.length)} · A or Space to pick`}</p>
           </div>
           ) : <span className="mt-2 block h-7" />}
         </div>
