@@ -390,6 +390,9 @@ function touchingHero() {
   return live.y < heightAt(live.x, live.z) + 2.15;
 }
 
+/** Run 34: where a projectile/bomb hit a foe from, so its body can be knocked back away from that point. */
+const shotFrom: Record<string, { x: number; z: number }> = {};
+
 /** Run 32: set when a swing lands on a foe, so the world-contact probe never doubles it. */
 let swingStruck = false;
 
@@ -3942,7 +3945,7 @@ function FlyingArrows({
         if ((live.foeHp[f.id] ?? 1) <= 0) continue;
         const p = live.foeTrack[f.id] ?? f;
         if (Math.hypot(x - p.x, z - p.z) < r) {
-          strikeFoe(worldId, f.id, f.kind, dmg, p.x, p.z);
+          if (strikeFoe(worldId, f.id, f.kind, dmg, p.x, p.z) === "hit") shotFrom[f.id] = { x, z };
           return f.id;
         }
       }
@@ -4867,6 +4870,23 @@ function FoeBody({
       }
       if (live.playT - swipeAt.current < 0.35) poseRef.current = "swipe";
       else if (hitAgo < 0.62) poseRef.current = "hiss";
+    }
+    const shot = shotFrom[spot.id];
+    if (shot) {
+      // Arrows, seeds, boomerang and bombs knock a foe back too (half a sword's shove), away from the impact.
+      delete shotFrom[spot.id];
+      let sx = pos.current.x - shot.x;
+      let sz = pos.current.z - shot.z;
+      let sd = Math.hypot(sx, sz);
+      if (sd < 0.05) {
+        sx = pos.current.x - live.x;
+        sz = pos.current.z - live.z;
+        sd = Math.hypot(sx, sz) || 1;
+      }
+      if (spot.kind !== "warden" && spot.kind !== "remainder" && spot.kind !== "leftover") {
+        kb.current = { vx: (sx / sd) * 36, vz: (sz / sd) * 36, t: 0.2 };
+        hopY.current = Math.max(hopY.current, 0.32);
+      }
     }
     if (kb.current.t > 0) {
       const k = kb.current;
