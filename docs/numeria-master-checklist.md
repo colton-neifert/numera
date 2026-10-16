@@ -571,3 +571,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Hero nose: soft radial normals and a lighter tone (facets no longer go dark); bicep swell a little larger/forward (still subtle). Close-up run32/hx-neutral.
 - [x] Push auto-sheathe: while braced the hand sword hides and the back sheath shows (sheath sound on brace, draw sound on release). Shot run32/push-pose.png.
 - [x] Dialogue: a 4-choice menu uses a compact row (still 44 px touch height) and the 4 key picks the fourth; hint shows the number range.
+- [x] _r30shrine2 (untracked) holds W+F continuously (push now needs A); RESULT ok, both stones at z 35.6, shrine opens. Suite: tsc, node tests 277/3 (og:image), paddock-bridge, save-roundtrip, save-damaged, build, _mountprobe 9/9, _rideprobe 8/8.
