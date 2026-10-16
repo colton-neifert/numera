@@ -1,4 +1,4 @@
-import { ORCHARD_LADDER, ORCHARD_LADDER_YAW, LOOK_LADDER, LOOK_LADDER_YAW, SPIRE_LADDER, SPIRE_LADDER_YAW, TREE_LADDER, TREE_LADDER_YAW, TREE_HOUSE_H, TREE_HOME, TREE_HD, TREE_DECK_D, heightAt } from "./field";
+import { LOOK_AT, ORCHARD_LADDER, ORCHARD_LADDER_YAW, LOOK_LADDER, LOOK_LADDER_YAW, SPIRE_LADDER, SPIRE_LADDER_YAW, TREE_LADDER, TREE_LADDER_YAW, TREE_HOUSE_H, TREE_HOME, TREE_HD, TREE_DECK_D, heightAt } from "./field";
 import { HUSH_LADDER, HUSH_TOWER } from "./hidden";
 import { live } from "./live";
 
@@ -127,6 +127,13 @@ export function hopOffLadder(L: Ladder, back = 1.35) {
     live.x = TREE_HOME.x;
     live.grounded = true;
   }
+  if (ontoDeck && L.id === "lookout") {
+    // Run 33: the top exit used to set no height, so the hero dropped through the lookout deck to the ground.
+    live.x = LOOK_AT.x;
+    live.z = LOOK_AT.z - 0.35;
+    live.y = lookoutDeckY();
+    live.grounded = true;
+  }
   if (ontoDeck && L.id === "vine") {
     live.y = heightAt(L.x, L.z) + 5.55;
     live.grounded = true;
@@ -157,3 +164,20 @@ export function ladderById(id: string, extra?: Ladder[]): Ladder | null {
 export function bunkLadderAt(x: number, z: number): Ladder {
   return { id: "bunk", x, z, yaw: Math.PI / 2, h: 1.28, half: 0.48 };
 }
+
+/** Run 33: top of the lookout deck (secrets.tsx LookoutTower: 2.7 m board at +9.35, 0.16 thick). */
+export function lookoutDeckY() {
+  return heightAt(LOOK_AT.x, LOOK_AT.z) + 9.43;
+}
+
+/** Floor of a ladder-top deck the terrain doesn't know about (only once you're up there). */
+export function ladderDeckFloor(x: number, z: number, y: number): number {
+  if (Math.abs(x - LOOK_AT.x) < 1.35 && Math.abs(z - LOOK_AT.z) < 1.35) {
+    const top = lookoutDeckY();
+    if (y > top - 0.6) return top;
+  }
+  return 0;
+}
+
+/** Ladders with nothing to step onto at the top (the giant fork): the climb stops there instead of letting go. */
+export const NO_TOP_EXIT = new Set(["spire"]);

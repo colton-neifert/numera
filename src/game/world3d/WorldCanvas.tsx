@@ -158,7 +158,7 @@ import { MysteryLayer } from "./mysteryLayer";
 import { AmbientBugs } from "./ambientBugs";
 import { Clues } from "./clues";
 import { WorldPolish, puffAt, splashAt, crackAt, sparkAt } from "./fx";
-import { nearLadder, startClimb, hopOffLadder, fieldLadders, snapToLadder } from "./climb";
+import { nearLadder, startClimb, hopOffLadder, fieldLadders, snapToLadder, ladderDeckFloor, NO_TOP_EXIT } from "./climb";
 import { beginZip, stepZip } from "./zipPlay";
 import { FangBuddy } from "./fangBuddy";
 import { HeartPlay } from "./heartPlay";
@@ -2281,7 +2281,10 @@ function Player({
           live.grounded = false;
           live.speed = 0;
           live.vx = 0;
-          if (live.climbH >= Lad.h - 0.12) hopOffLadder(Lad);
+          if (live.climbH >= Lad.h - 0.12) {
+            if (NO_TOP_EXIT.has(Lad.id)) live.climbH = Lad.h - 0.12;
+            else hopOffLadder(Lad);
+          }
           else if (live.climbH <= 0.08 && throttle < -0.15) hopOffLadder(Lad, 1.15);
         } else {
           live.climbing = null;
@@ -2834,6 +2837,7 @@ function Player({
           worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) ? drawbridgeDeckY() : 0,
           // Run 33: the arched stone bridge over the east stream.
           worldId === "meadow" && !live.house && onStreamBridge(live.x, live.z) ? streamBridgeDeck(live.x) : 0,
+          worldId === "meadow" && !live.house ? ladderDeckFloor(live.x, live.z, live.y) : 0,
         ) + sink;
       if (!live.climbing && !live.zipping) {
         if (live.grottoPop || live.springPop) {
