@@ -9,6 +9,7 @@ import { useGame } from "./store";
 import { weaveLife } from "./chronicle";
 import { sfx } from "./audio";
 import { addHeart } from "./hearts";
+import { distinctLooks } from "./outfits";
 
 export type TalkPick = { label: string; say: TalkLine[]; act?: string };
 export type TalkLine = { speaker: string; text: string; picks?: TalkPick[] };
@@ -1863,7 +1864,7 @@ function decorate(placed: NpcDef): NpcDef {
   };
 }
 
-export const NPCS: NpcDef[] = NPCS_RAW.map((n) => {
+export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
   const placed =
     n.id === "ash" || n.worldAt
       ? n
