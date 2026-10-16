@@ -1198,7 +1198,8 @@ export function Humanoid({
       return;
     }
 
-    if (hero && hold === "bomb" && !act && !swing) {
+    // Run 34: a carried pot uses the same two-hands-overhead pose as a held bomb.
+    if (hero && (hold === "bomb" || live.potHeld) && !act && !swing) {
       // bombWind runs 0..0.34 s; normalise so the wind-up reaches its full arc, then follow through.
       const w0 = Math.min(1, Math.max(0, live.bombWind / 0.34));
       const wind = w0 * w0 * (3 - 2 * w0);

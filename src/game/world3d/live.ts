@@ -400,6 +400,10 @@ export const live = {
   broken: 0,
   /** Run 34: seconds of ignored stick after cresting a vine wall. */
   crestT: 0,
+  /** Run 34: id of the pot carried overhead, whether one is in reach, and a short throw-pose timer. */
+  potHeld: null as string | null,
+  nearPot: false,
+  potThrowT: 0,
   /** Brief 10: last time each ranged foe started its aim telegraph (probe). */
   foeAim: {} as Record<string, number>,
   /** QA: auto-jumps off ledges. */

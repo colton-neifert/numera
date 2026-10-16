@@ -7,6 +7,7 @@ import { heightAt } from "./field";
 import { isChestOpen, markChestOpen } from "./puzzles";
 import { sfx } from "../audio";
 import { useGame } from "../store";
+import { consumeTalkOrSpare } from "../input";
 
 /**
  * Brief 9: breakable pots and crates, cuttable bushes (meadow, around the spawn path and the village edge).
@@ -34,6 +35,15 @@ const REGROW = 40;
 const saveId = (s: Spot) => `meadow:break-${s.id}`;
 const cutAt: Record<string, number> = {};
 
+/**
+ * Run 34: lift and throw. Pots (only pots: crates are too heavy, bushes are rooted) can be picked up with
+ * A/F, carried overhead, and thrown with A/F again. A thrown pot flies a short arc and shatters where it
+ * lands, dropping its prize there (once, saved like a sword break).
+ */
+type Fly = { id: string; x: number; y: number; z: number; vx: number; vy: number; vz: number };
+let flying: Fly | null = null;
+const loose = (s: Spot) => live.potHeld === s.id || flying?.id === s.id;
+
 function gone(s: Spot) {
   if (s.kind === "bush") return cutAt[s.id] != null && live.playT - cutAt[s.id]! < REGROW;
   return isChestOpen(saveId(s));
@@ -46,7 +56,7 @@ export function collideBreakables(nx: number, nz: number): { x: number; z: numbe
   let hit = false;
   for (const s of BREAKABLES) {
     const r = R[s.kind] + 0.38;
-    if (!r || s.kind === "bush" || gone(s)) continue;
+    if (!r || s.kind === "bush" || gone(s) || loose(s)) continue;
     const dx = x - s.x;
     const dz = z - s.z;
     const d2 = dx * dx + dz * dz;
@@ -103,14 +113,66 @@ export function Breakables() {
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
     const show = !live.house && (!live.realm || live.realm === "surface");
+    // Pick up / throw.
+    if (show && !live.talking && !live.climbing && !live.swim && !live.mounted) {
+      if (live.potHeld) {
+        if (consumeTalkOrSpare()) {
+          const fx = -Math.sin(live.yaw);
+          const fz = -Math.cos(live.yaw);
+          flying = { id: live.potHeld, x: live.x + fx * 0.3, y: live.y + 1.75, z: live.z + fz * 0.3, vx: fx * 7.5, vy: 3.6, vz: fz * 7.5 };
+          live.potHeld = null;
+          live.potThrowT = 0.35;
+          sfx.throw();
+        }
+      } else if (flying) live.nearPot = false;
+      else if (!live.carry) {
+        const fx = -Math.sin(live.yaw);
+        const fz = -Math.cos(live.yaw);
+        const near = BREAKABLES.find((s) => s.kind === "pot" && !gone(s) && Math.hypot(s.x - live.x, s.z - live.z) < 1.25 && (s.x - live.x) * fx + (s.z - live.z) * fz > 0.1);
+        live.nearPot = Boolean(near);
+        if (near && consumeTalkOrSpare()) {
+          live.potHeld = near.id;
+          sfx.pick();
+        }
+      }
+    } else live.nearPot = false;
+    if (live.potThrowT > 0) live.potThrowT = Math.max(0, live.potThrowT - dt);
     const hit = live.slash || live.spinning ? { x: live.spinning ? live.x : live.slash!.x, z: live.spinning ? live.z : live.slash!.z, r: live.spinning ? 2.3 : (live.slash?.r ?? 1.2) } : null;
     BREAKABLES.forEach((s, i) => {
       const g = whole.current[s.id];
       const isGone = gone(s);
       if (g) g.visible = show && !isGone;
-      if (!show || isGone || !hit) return;
+      if (g && !isGone) {
+        // Held overhead, flying, or at rest.
+        if (live.potHeld === s.id) {
+          g.position.set(live.x, live.y + 1.95, live.z);
+          g.rotation.set(0, live.yaw, 0);
+        } else if (flying?.id === s.id) {
+          const f = flying;
+          f.vy -= 14 * dt;
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          f.z += f.vz * dt;
+          g.position.set(f.x, f.y - 0.3, f.z);
+          g.rotation.x += dt * 9;
+          const floor = heightAt(f.x, f.z);
+          if (f.y - 0.3 <= floor) {
+            flying = null;
+            g.position.set(s.x, ys[i]!, s.z);
+            g.rotation.set(0, 0, 0);
+            shatter(s, f.x, floor + 0.3, f.z);
+            return;
+          }
+        } else {
+          g.position.set(s.x, ys[i]!, s.z);
+          g.rotation.set(0, 0, 0);
+        }
+      }
+      if (!show || isGone || !hit || loose(s)) return;
       if (Math.hypot(s.x - hit.x, s.z - hit.z) > hit.r + R[s.kind] + 0.2) return;
-      // Break.
+      shatter(s, s.x, ys[i]! + 0.4, s.z);
+    });
+    function shatter(s: Spot, sx: number, sy: number, sz: number) {
       if (s.kind === "bush") {
         const first = !isChestOpen(saveId(s));
         cutAt[s.id] = live.playT;
@@ -131,9 +193,9 @@ export function Breakables() {
         next.current = (next.current + 1) % SHARDS;
         const a = Math.random() * Math.PI * 2;
         const sp = 1.2 + Math.random() * 2;
-        Object.assign(sh, { x: s.x, y: ys[i]! + 0.4, z: s.z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.4 + Math.random() * 2.2, t: 0, r: Math.random() * 6, leaf: s.kind === "bush" });
+        Object.assign(sh, { x: sx, y: sy, z: sz, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.4 + Math.random() * 2.2, t: 0, r: Math.random() * 6, leaf: s.kind === "bush" });
       }
-    });
+    }
     // Shards: ballistic, bounce once, fade by shrinking (1.1 s).
     const sm = shardMesh.current;
     const lm = leafMesh.current;
