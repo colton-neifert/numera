@@ -53,7 +53,8 @@ export function hairline(aDeg: number, style: HairStyle) {
   const pts: [number, number][] =
     style === "long" || style === "braid" || style === "pony"
       ? [[0, 42], [35, 33], [60, 18], [85, 6], [110, -6], [150, -20], [180, -24]]
-      : [[0, 41], [35, 33], [60, 20], [85, 10], [110, -4], [150, -20], [180, -26]];
+      : // Run 32: short styles lift over the ears (85-110°) so the pointed ears show.
+        [[0, 41], [35, 33], [60, 22], [80, 22], [100, 20], [122, -4], [150, -20], [180, -26]];
   for (let i = 0; i < pts.length - 1; i++) {
     const [a0, e0] = pts[i]!;
     const [a1, e1] = pts[i + 1]!;
@@ -215,9 +216,10 @@ function locksFor(style: HairStyle, under = false): Lock[] {
     L.push({ a, e: 84, a2: a + 28, e2: 54 + j(4), w: 0.17, t: 0.075, shade: shades[k % 5]!, kick: messy ? 0.03 : 0.012 });
   }
   // Mid tier: sides and back, flowing down to just past the hairline.
-  for (let k = 0; k < 11; k++) {
-    const a = (under ? 72 : 50) + k * ((under ? 216 : 260) / 10) + j(5);
-    const end = hairline(a, style) - (long ? 4 : 7);
+  for (let k = 0; k < 17; k++) {
+    const a = (under ? 72 : 50) + k * ((under ? 216 : 260) / 16) + j(5);
+    // Layered: every other lock stops a little higher, so the tiers read as separate pointed clumps.
+    const end = hairline(a, style) - (long ? 4 : 7) + (k % 2 ? 9 : 0);
     const back = a < 180 ? 1 : -1;
     L.push({ a, e: (under ? 38 : 62) + j(3), a2: a + back * (10 + j(6)), e2: end + j(3), w: 0.14, t: 0.07, shade: k % 3 === 0 ? "mid" : k % 3 === 1 ? "base" : "dark", kick: messy ? 0.045 : 0.022 });
   }
@@ -233,6 +235,11 @@ function locksFor(style: HairStyle, under = false): Lock[] {
   // Fringe: chunky locks swept to one side, ending above the brows.
   const sweep = style === "parted" ? -1 : 1;
   const fringe = style === "parted" ? [-34, -16, 4, 22, 40] : [-38, -18, 2, 22, 40];
+  // Run 32 layered bangs: a back tier of longer locks first, then the front tier (below) on top, offset.
+  if (!under) fringe.slice(0, 4).forEach((a0, i) => {
+    const a = a0 + 9;
+    L.push({ a: a - sweep * 4, e: 84, a2: a + sweep * 12, e2: Math.max(35, hairline(a, style)) - 1, w: 0.1, t: 0.06, shade: i % 2 ? "mid" : "dark", kick: 0.03 });
+  });
   if (!under) fringe.forEach((a, i) => {
     const end = Math.max(37, hairline(a + sweep * 16, style)) - (Math.abs(a) < 30 ? 2 : 0);
     L.push({
@@ -277,11 +284,19 @@ function locksFor(style: HairStyle, under = false): Lock[] {
       L.push({ a, e: 34, tip: [root.x * 0.4 + 0.04, root.y - 0.42, root.z + 0.16], w: 0.11, t: 0.09, shade: k === 1 ? "lit" : "base", taper: 0.35 });
     }
   }
-  // Side part: flatter, smoother clumps that lie along the skull (less kick, thinner, a little wider).
+  // Side part: still swept to one side, a touch flatter than the wild styles but spiky now (Run 32).
   if (style === "parted") for (const q of L) {
-    q.kick = (q.kick ?? 0) * 0.45;
-    q.t *= 0.78;
-    q.w *= 1.08;
+    q.kick = (q.kick ?? 0) * 0.8;
+    q.t *= 0.88;
+  }
+  // Run 32 anime locks: narrower, sharply pointed clumps with a little lift, so the scalp shade between them
+  // separates each lock (all styles). Hanging hair (tip) keeps its width, only the point sharpens.
+  for (const q of L) {
+    q.taper = Math.min(q.taper ?? 0.28, q.tip ? 0.16 : 0.08);
+    if (!q.tip) {
+      q.w *= 0.74;
+      q.kick = (q.kick ?? 0) + 0.018;
+    }
   }
   return L;
 }

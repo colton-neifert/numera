@@ -604,7 +604,7 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
         {lamb(skin, { kind: "skin", rim: true })}
       </mesh>
       {[-1, 1].map((sd) => (
-        <group key={sd} position={[sd * 0.272, 0.79, 0.05]} rotation={[0, sd * -0.35, sd * -0.12]}>
+        <group key={sd} position={[sd * 0.286, 0.79, 0.05]} rotation={[0, sd * -0.5, sd * -0.12]}>
           <mesh scale={[0.4, 1, 0.72]} castShadow>
             <sphereGeometry args={[0.068, 14, 12]} />
             {lamb(skin, { kind: "skin", rim: true })}
@@ -614,8 +614,8 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
             {lamb(tone(skin, -0.16), { kind: "skin" })}
           </mesh>
           {/* Pointed tip (Run 32): the ear tapers up and back like an elf's. */}
-          <mesh position={[sd * 0.004, 0.072, 0.022]} rotation={[0.45, 0, sd * -0.32]} scale={[0.42, 1, 0.7]} castShadow>
-            <coneGeometry args={[0.04, 0.085, 8]} />
+          <mesh position={[sd * 0.012, 0.088, 0.03]} rotation={[0.55, 0, sd * -0.42]} scale={[0.42, 1, 0.75]} castShadow>
+            <coneGeometry args={[0.044, 0.12, 8]} />
             {lamb(skin, { kind: "skin", rim: true })}
           </mesh>
         </group>

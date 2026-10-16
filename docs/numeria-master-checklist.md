@@ -567,3 +567,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Hero arm definition: soft bicep swell under the cream shirt below each sleeve (hero only). Shot run32/hero-front.png. Hair/locks not changed this run.
 - [x] Foe swipe re-checks the wall when it lands (22dc685); boss probe 0 fails.
 - [x] Run 31 suite: tsc ok; node tests 277/3 (known og:image); paddock/damaged ok, roundtrip ok on re-run (first run crashed mid-HMR from the shared checkout); build ok; mount 9/9; ride 8/8; GFX=low sweep exit 0.
+- [x] Hair: anime locks for every style (narrower, sharply pointed, lifted so the scalp shade separates each clump), layered mid tier (alternate locks stop higher), layered bangs (back tier under the front tier); hero keeps the side part and sweep. Short styles lift over the ears; ears moved out/flared with a longer pointed tip. Shots run32/hero-front, hero-side, hero-back, npc-hair-grid.
