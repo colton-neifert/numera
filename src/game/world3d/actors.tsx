@@ -48,6 +48,7 @@ import {
 } from "./heroes";
 import { GroundBlob } from "./mats";
 import { swingCurve } from "./swingCurve";
+import { chestReach, doorReach, CHEST_REACH_END } from "./reachPose";
 
 /** Run 50: can a villager at (ax, az) see the hero at (bx, bz)? False when a house wall sits between them
  *  (samples the line every ~0.5 m, skipping the ends) or the hero is indoors. Keeps heads from turning to stare through walls. */
@@ -834,7 +835,7 @@ export function Humanoid({
     // Run 32: bracing on a push block puts the sword away (back sheath) so both palms are on the stone.
     const braced = Boolean(hero && !riding && (live.pushBrace || (live.pushing && !live.pulling)));
     if (blade.current) {
-      blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && hold === "sword";
+      blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && !(live.chestOpen && live.chestOpen.t < CHEST_REACH_END) && hold === "sword";
       const mode = live.blade === "fire" ? "fire" : live.blade === "ice" ? "ice" : live.blade === "knife" ? "knife" : "steel";
       for (const child of blade.current.children) child.visible = child.name === mode;
       // Default grip (blade up and forward from the fist); the spin attack swings it out along the arm.
@@ -1135,13 +1136,29 @@ export function Humanoid({
       return;
     }
 
-    // Door push: both palms forward on the door as it swings (doorUse, walking in).
+    // Run 57: chest open — bend and reach down to the lid, then lift it with both hands; the hold-it-high
+    // pose (getItem, below) takes over once the lid is up.
+    if (hero && live.chestOpen && live.chestOpen.t < CHEST_REACH_END && !act) {
+      const c = chestReach(live.chestOpen.t);
+      setArms(c.arm, 0.06, 0.16, c.arm, -0.06, -0.16);
+      if (lFore.current) lFore.current.rotation.set(c.fore, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(c.fore, 0, 0);
+      if (torso.current) torso.current.rotation.set(c.lean, 0, 0);
+      if (head.current) head.current.rotation.set(c.lean * 0.6, 0, 0);
+      root.current.rotation.x = 0;
+      root.current.position.y = 0.02 - c.knee * 0.05;
+      return;
+    }
+
+    // Door push: both palms forward on the door as it swings (doorUse, walking in). Run 57: they rise to it
+    // over the first 0.25 s (doorReach) instead of snapping there.
     if (hero && live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9 && !act) {
-      setArms(-1.45, 0.05, 0.12, -1.5, -0.05, -0.12);
-      if (lFore.current) lFore.current.rotation.set(-0.25, 0, 0);
-      if (rFore.current) rFore.current.rotation.set(-0.25, 0, 0);
-      if (torso.current) torso.current.rotation.set(0.16, 0, 0);
-      root.current.rotation.x = 0.1;
+      const d = doorReach(live.doorUse.t);
+      setArms(d.arm, 0.05, 0.12, d.arm, -0.05, -0.12);
+      if (lFore.current) lFore.current.rotation.set(d.fore, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(d.fore, 0, 0);
+      if (torso.current) torso.current.rotation.set(d.lean, 0, 0);
+      root.current.rotation.x = d.lean * 0.62;
       root.current.position.y = 0.02;
       return;
     }
