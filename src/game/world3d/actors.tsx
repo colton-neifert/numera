@@ -1814,26 +1814,48 @@ export function Humanoid({
     if (rShin.current) rShin.current.rotation.x = hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.12 : 0.06 + land * 0.5;
     // Standing across a slope: sample the ground under each foot, drop the pelvis to the lower foot and bend the
     // uphill knee so neither boot hovers or sinks. Only on bare terrain (the hero's y is the terrain there).
+    // Run 42: also while walking (each foot sampled where the stride puts it), soles tilt part-way to the slope
+    // (clamped to 17 deg), and the contact shadow lies on the ground instead of cutting into hills.
     let pelvisDrop = 0;
-    if (hero && !walk && !hopping && !slam && live.grounded && !live.mounted && !live.swim && !live.climbing && !live.house && !live.dungeon) {
+    let onTerrain = false;
+    let gradX = 0;
+    let gradZ = 0;
+    if (hero && !hopping && !slam && live.grounded && !live.mounted && !live.swim && !live.climbing && !live.house && !live.dungeon) {
       const hc = heightAt(live.x, live.z);
       if (Math.abs(live.y - hc) < 0.06) {
+        onTerrain = true;
+        gradX = (heightAt(live.x + 0.25, live.z) - heightAt(live.x - 0.25, live.z)) / 0.5;
+        gradZ = (heightAt(live.x, live.z + 0.25) - heightAt(live.x, live.z - 0.25)) / 0.5;
         const rx = Math.cos(live.yaw) * 0.165;
         const rz = -Math.sin(live.yaw) * 0.165;
-        let dl = heightAt(live.x - rx, live.z - rz) - hc;
-        let dr = heightAt(live.x + rx, live.z + rz) - hc;
+        const fx = -Math.sin(live.yaw);
+        const fz = -Math.cos(live.yaw);
+        // Where each boot is along the facing: the thigh swings it forward/back (leg ~0.57 m at hero scale).
+        const lf = walk && lLeg.current ? -Math.sin(lLeg.current.rotation.x) * 0.57 : 0;
+        const rf = walk && rLeg.current ? -Math.sin(rLeg.current.rotation.x) * 0.57 : 0;
+        let dl = heightAt(live.x - rx + fx * lf, live.z - rz + fz * lf) - hc;
+        let dr = heightAt(live.x + rx + fx * rf, live.z + rz + fz * rf) - hc;
         if (Math.abs(dl) > 0.3 || Math.abs(dr) > 0.3) dl = dr = 0;
-        pelvisDrop = Math.max(0, -Math.min(dl, dr));
+        // A walking foot in the air only needs lifting if the ground under it would rise past its swing height.
+        const la = walk ? lAir * 0.12 : 0;
+        const ra = walk ? rAir * 0.12 : 0;
+        pelvisDrop = Math.max(0, -Math.min(dl - la, dr - ra));
         const bend = (rise: number) => Math.acos(Math.max(0.2, 1 - rise / 1.1 / 0.52));
-        if (pelvisDrop + dl > 0.01 && lLeg.current && lShin.current) {
-          const a = bend(pelvisDrop + dl);
+        if (pelvisDrop + dl - la > 0.01 && lLeg.current && lShin.current) {
+          const a = bend(pelvisDrop + dl - la);
           lLeg.current.rotation.x -= a;
           lShin.current.rotation.x += a * 2;
         }
-        if (pelvisDrop + dr > 0.01 && rLeg.current && rShin.current) {
-          const a = bend(pelvisDrop + dr);
+        if (pelvisDrop + dr - ra > 0.01 && rLeg.current && rShin.current) {
+          const a = bend(pelvisDrop + dr - ra);
           rLeg.current.rotation.x -= a;
           rShin.current.rotation.x += a * 2;
+        }
+        // Soles follow the slope along the facing, only part-way and clamped (about 17 degrees).
+        const pitch = Math.max(-0.3, Math.min(0.3, Math.atan(gradX * fx + gradZ * fz) * 0.6));
+        if (!walk && lShin.current && rShin.current) {
+          lShin.current.rotation.x -= pitch;
+          rShin.current.rotation.x -= pitch;
         }
       }
     }
@@ -1905,6 +1927,18 @@ export function Humanoid({
     root.current.rotation.y = 0;
     root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * 0.02;
     root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) - Math.min(lAir, rAir) * 0.02 : 0) - land * 0.08 - pelvisDrop;
+    // Run 42: the hero's contact shadow sits on the terrain (undo the body bob/drop/lean, tilt to the slope).
+    if (hero && blob.current) {
+      if (onTerrain) {
+        const sx = gradX * Math.cos(live.yaw) - gradZ * Math.sin(live.yaw);
+        const sz = gradX * Math.sin(live.yaw) + gradZ * Math.cos(live.yaw);
+        blob.current.position.y = -root.current.position.y / 1.1 + 0.02 + Math.min(0.12, Math.hypot(sx, sz) * 0.04);
+        blob.current.rotation.set(-root.current.rotation.x - Math.atan(sz), 0, -root.current.rotation.z + Math.atan(sx));
+      } else {
+        blob.current.position.y = 0;
+        blob.current.rotation.set(0, 0, 0);
+      }
+    }
   };
   useFrame((_, dt) => {
     poseFrame(dt);
