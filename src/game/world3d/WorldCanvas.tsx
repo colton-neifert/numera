@@ -3825,11 +3825,14 @@ function Player({
       if (pk < 0.999) {
         desired.x = live.x + (desired.x - live.x) * pk;
         desired.z = live.z + (desired.z - live.z) * pk;
-        if (camPull.current <= lk) desired.y += (1 - pk) * 0.6;
-        else {
+        // Run 65: riding, a trunk or wall pull lowers the camera too (it used to rise 0.6): by the wide oak the
+        // trunk pull (0.35) beat the leaf pull, and the height clamped over the far slope (8 m up) stayed, so the
+        // view was 54 degrees down into the leaves. Re-clamp over the ground at the pulled-in spot.
+        if (live.mounted) {
           const eye = live.y + 2.1;
-          desired.y = eye + (desired.y - eye) * lk;
-        }
+          desired.y = eye + (desired.y - eye) * pk;
+          desired.y = Math.max(desired.y, heightAt(desired.x, desired.z) + 1.62);
+        } else desired.y += (1 - pk) * 0.6;
       }
     }
     // Not underground (grottoes, hidden caves): the terrain above would read as an obstacle and lift the camera into rock.
@@ -3848,7 +3851,9 @@ function Player({
         const g = heightAt(px, pz) + 0.55;
         if (g > py) need = Math.max(need, (g - py) / t);
       }
-      need = Math.min(3.2, need);
+      // Run 65: pulled in for a tree, the lift is capped: on a slope it raised the short camera back up into the
+      // leaves it had just ducked under (wide oak at -26.4,-192). The camera point itself still stays 1.62 m over the ground.
+      need = Math.min(camLeaf.current < 0.98 ? 0.6 : 3.2, need);
       camLift.current += (need - camLift.current) * (1 - Math.exp(-dt * (need > camLift.current ? 9 : 1.6)));
       desired.y += camLift.current;
     } else camLift.current = 0;
