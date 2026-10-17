@@ -141,7 +141,8 @@ function WaterSpikeLog({ worldId }: { worldId: WorldId }) {
   const g = useRef<THREE.Group>(null);
   const water = useRef<THREE.Mesh>(null);
   const cool = useRef(0);
-  const wet = "#1e62c4";
+  // Run 43: marsh/fen pits are murky peat water, not bright pool blue (it read as a blue deck).
+  const wet = worldId === "marsh" || worldId === "fen" ? "#3c5a40" : "#1e62c4";
 
   useFrame((_, dt) => {
     cool.current = Math.max(0, cool.current - dt);
