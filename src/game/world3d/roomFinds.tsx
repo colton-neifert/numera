@@ -14,7 +14,7 @@ import { sfx } from "../audio";
  * - ROOM_FIND is one thing to look at with F: a clue to a real meadow secret, a small one-time reward
  *   (coins, saved by id like a chest so it can't be farmed), or a bit of story.
  * Local room coords are before the flip: the bunk is back-left, the table front-right, the door at +z.
- * Free zones: A back-centre (0.9,-4.1), B front-right corner (4.1,3.5), C left-middle (-4.45,-1.5).
+ * Free zones: A back-centre (0.9,-4.1), B right wall between basin and table (4.55,-1.5), C left-middle (-4.45,-1.5).
  * Pip's house ("home") is never flipped: its bunk is the one you sleep in (bunkSpots).
  */
 export const ROOM_FLIP: Record<string, 1 | -1> = {
@@ -52,22 +52,22 @@ const PROP_HALF: Partial<Record<PropKind, [number, number]>> = {
 };
 
 type Find = { x: number; z: number; look: "note" | "map" | "tin" | "board" | "book" | "flowers" | "purse" | "basket" | "carving"; hint: string; say: string; coins?: number };
-/** One find per house, at zone B (front-right corner) unless the table is in the way. */
+/** One find per house, at zone B (right wall, between the basin and the table: in clear view from the room middle). */
 const ROOM_FIND: Record<string, Find> = {
-  home: { x: 4.2, z: 3.5, look: "note", hint: "A child's drawing · F", say: "A child's drawing: the lone tree, a rock under it with a crack, and a big BOOM. Underneath: \"PIP WAS HERE.\"" },
-  cabin: { x: 4.2, z: 3.5, look: "tin", hint: "A tin by the door · F", say: "A tin marked FOR WHOEVER MENDS THE FENCE. Nana left it out for you.", coins: 5 },
-  oak0: { x: 4.2, z: 3.5, look: "book", hint: "Wren's bird notes · F", say: "Bird notes: \"Crows at the pond corner at dusk. They keep diving at something shiny by the falls.\"" },
-  oak1: { x: 4.2, z: 3.5, look: "map", hint: "A hand-drawn map · F", say: "A hand-drawn map of Oakstead. Someone circled the lookout roof: \"saw a glint up there. Too high for me.\"" },
-  oak2: { x: 4.2, z: 3.5, look: "carving", hint: "A loose floorboard · F", say: "Under a loose floorboard: Tess's treasure. Three coins and a note: \"DON'T TELL.\" You won't.", coins: 3 },
-  oak3: { x: 4.2, z: 3.5, look: "book", hint: "Brin's fishing log · F", say: "Fishing log: \"Biggest fish: three hands. Biggest lie: five hands. Lizards on the hill by the old watchtower again; fished elsewhere.\"" },
-  oak4: { x: 4.2, z: 3.5, look: "board", hint: "A tally board · F", say: "Oat's tally board: a mark for every sack milled. Rows and rows. At the bottom: \"The mill doesn't stop. Neither do I.\"" },
-  oak5: { x: 4.2, z: 3.5, look: "flowers", hint: "Pressed flowers · F", say: "Pressed flowers, each labelled. The last one: \"From the fairy ring past the knight. Don't step in without a song.\"" },
-  oak6: { x: 4.2, z: 3.5, look: "note", hint: "A note on the chopping block · F", say: "Reed's note: \"The big oak west of town has roots like a hand. Something blue sits between the fingers. Not my axe's business.\"" },
-  oak7: { x: 4.2, z: 3.5, look: "purse", hint: "A forgotten purse · F", say: "A crate packed for the far towns and never sent. A purse slipped down the side: four coins.", coins: 4 },
-  oak8: { x: 4.2, z: 3.5, look: "book", hint: "An old guard's journal · F", say: "Old guard's journal: \"The knight on the castle road faces the keep. Look behind him, not at him.\"" },
-  loft: { x: 4.2, z: 3.5, look: "note", hint: "A sketch · F", say: "A sketch of the stone bridge over the east stream. A tiny gem is drawn right on the top of the arch." },
-  smith: { x: 4.2, z: 3.5, look: "book", hint: "Flint's ledger · F", say: "Flint's ledger: \"Horseshoes for the carrot horse. Paid in carrots. Again.\"" },
-  farm: { x: 4.2, z: 3.5, look: "basket", hint: "An egg basket · F", say: "The egg basket. Under the straw, two coins and a feather. The hens are better savers than Bramble.", coins: 2 },
+  home: { x: 4.55, z: -1.5, look: "note", hint: "A child's drawing · F", say: "A child's drawing: the lone tree, a rock under it with a crack, and a big BOOM. Underneath: \"PIP WAS HERE.\"" },
+  cabin: { x: 4.55, z: -1.5, look: "tin", hint: "A tin on the stand · F", say: "A tin marked FOR WHOEVER MENDS THE FENCE. Nana left it out for you.", coins: 5 },
+  oak0: { x: 4.55, z: -1.5, look: "book", hint: "Wren's bird notes · F", say: "Bird notes: \"Crows at the pond corner at dusk. They keep diving at something shiny by the falls.\"" },
+  oak1: { x: 4.55, z: -1.5, look: "map", hint: "A hand-drawn map · F", say: "A hand-drawn map of Oakstead. Someone circled the lookout roof: \"saw a glint up there. Too high for me.\"" },
+  oak2: { x: 4.55, z: -1.5, look: "carving", hint: "A loose floorboard · F", say: "Under a loose floorboard: Tess's treasure. Three coins and a note: \"DON'T TELL.\" You won't.", coins: 3 },
+  oak3: { x: 4.55, z: -1.5, look: "book", hint: "Brin's fishing log · F", say: "Fishing log: \"Biggest fish: three hands. Biggest lie: five hands. Lizards on the hill by the old watchtower again; fished elsewhere.\"" },
+  oak4: { x: 4.55, z: -1.5, look: "board", hint: "A tally board · F", say: "Oat's tally board: a mark for every sack milled. Rows and rows. At the bottom: \"The mill doesn't stop. Neither do I.\"" },
+  oak5: { x: 4.55, z: -1.5, look: "flowers", hint: "Pressed flowers · F", say: "Pressed flowers, each labelled. The last one: \"From the fairy ring past the knight. Don't step in without a song.\"" },
+  oak6: { x: 4.55, z: -1.5, look: "note", hint: "A note on the chopping block · F", say: "Reed's note: \"The big oak west of town has roots like a hand. Something blue sits between the fingers. Not my axe's business.\"" },
+  oak7: { x: 4.55, z: -1.5, look: "purse", hint: "A forgotten purse · F", say: "A crate packed for the far towns and never sent. A purse slipped down the side: four coins.", coins: 4 },
+  oak8: { x: 4.55, z: -1.5, look: "book", hint: "An old guard's journal · F", say: "Old guard's journal: \"The knight on the castle road faces the keep. Look behind him, not at him.\"" },
+  loft: { x: 4.55, z: -1.5, look: "note", hint: "A sketch · F", say: "A sketch of the stone bridge over the east stream. A tiny gem is drawn right on the top of the arch." },
+  smith: { x: 4.55, z: -1.5, look: "book", hint: "Flint's ledger · F", say: "Flint's ledger: \"Horseshoes for the carrot horse. Paid in carrots. Again.\"" },
+  farm: { x: 4.55, z: -1.5, look: "basket", hint: "An egg basket · F", say: "The egg basket. Under the straw, two coins and a feather. The hens are better savers than Bramble.", coins: 2 },
 };
 export const roomFindFlag = (id: string) => `meadow:room-${id}`;
 
