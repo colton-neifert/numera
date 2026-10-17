@@ -395,6 +395,8 @@ export const live = {
   pushBrace: false,
   /** Run 55: squarely facing a push-stone face (the A label reads "Push"). */
   nearPushFace: false,
+  /** Run 60 QA: the last turn/stop accent applied to the hero pose (pitch/dip/twist/bank). */
+  turnStopFx: null as null | { pitch: number; dip: number; twist: number; bank: number },
   /** Run 32c: the dialogue line on screen (OverworldScreen writes it), so the speaker's face can match it. */
   talkLine: "",
   pushU: 0,

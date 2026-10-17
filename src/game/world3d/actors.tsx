@@ -49,6 +49,7 @@ import {
 import { GroundBlob } from "./mats";
 import { swingCurve } from "./swingCurve";
 import { chestReach, doorReach, CHEST_REACH_END } from "./reachPose";
+import { stepTurnStop, turnStopInit } from "./turnStop";
 
 /** Run 50: can a villager at (ax, az) see the hero at (bx, bz)? False when a house wall sits between them
  *  (samples the line every ~0.5 m, skipping the ends) or the hero is indoors. Keeps heads from turning to stare through walls. */
@@ -780,6 +781,7 @@ export function Humanoid({
     const j = h ? eased.current.get(h) : undefined;
     if (h && j?.pre && Math.abs(h.quaternion.dot(j.written)) > 1 - 1e-9) h.quaternion.copy(j.pre);
   };
+  const turnStop = useRef(turnStopInit());
   const poseFrame = (dt: number) => {
     if (!root.current) return;
     headPreLook();
@@ -1996,6 +1998,17 @@ export function Humanoid({
     root.current.rotation.y = 0;
     root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * 0.02;
     root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) - Math.min(lAir, rAir) * 0.02 : 0) - land * 0.08 - pelvisDrop;
+    // Run 60: turn and stop accents on top of the gait (visual only; see turnStop.ts).
+    if (hero && !hopping && !slam && live.grounded && !live.mounted && !live.swim && !live.climbing) {
+      const o = stepTurnStop(turnStop.current, Math.min(dt, 0.05), heroMove(), live.yawRate || 0);
+      root.current.rotation.x += o.pitch;
+      root.current.rotation.z += o.bank;
+      root.current.position.y -= o.dip;
+      if (torso.current) torso.current.rotation.y += o.twist;
+      if (lShin.current) lShin.current.rotation.x += o.dip * 3;
+      if (rShin.current) rShin.current.rotation.x += o.dip * 3;
+      live.turnStopFx = o;
+    }
     // Run 42: the hero's contact shadow sits on the terrain (undo the body bob/drop/lean, tilt to the slope).
     if (hero && blob.current) {
       if (onTerrain) {
@@ -3333,7 +3346,9 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         live.horseZ = hz;
       }
     }
-    const hy = heightAt(hx, hz);
+    // Run 58: ridden, she stands where the rider's ground is (bridge decks, terraces, mid-jump), not on bare terrain
+    // under it: the rider used to float up to 4 m over her after a crest or a jump while her hooves stayed on the grass.
+    const hy = live.mounted ? live.y : heightAt(hx, hz);
     const spd = live.mounted ? Math.abs(live.speed) : live.horseCall || live.horseFlee > 0.05 ? 8 : 0;
     const moving = spd > 0.45 && live.horseRear < 0.2 && !live.talking;
     if (live.mounted && wasFast.current && spd < 0.35 && Math.random() < 0.22) {
