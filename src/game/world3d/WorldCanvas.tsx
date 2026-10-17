@@ -2319,7 +2319,10 @@ function Player({
           live.climbH += live.climbV * dt;
           {
             const before = Math.floor(live.climbPhase / Math.PI);
-            live.climbPhase += dt * (Math.abs(live.climbV) > 0.12 ? 5.4 : 0);
+            // Run 52: limbs follow the body. One hand-over-hand (π) per 0.75 m climbed, about two rungs, so the hands
+            // and feet keep pace at any stick tilt (it was a fixed 5.4 rad/s: at full speed the body rose 2 m per step
+            // and the feet skated up the rails). Signed, so climbing down plays the cycle backward.
+            if (Math.abs(live.climbV) > 0.12) live.climbPhase += live.climbV * dt * (Math.PI / 0.75);
             if (Math.floor(live.climbPhase / Math.PI) !== before) sfx.climb();
           }
           live.y = heightAt(Lad.x, Lad.z) + live.climbH;
