@@ -1953,7 +1953,8 @@ export function Humanoid({
         rArm.current.rotation.set(walk ? ce * armAmp * 0.35 - 0.7 : -0.85, 0.05, -0.16);
       }
     } else if (rArm.current) {
-      rArm.current.rotation.z = kid && !hero ? 0.22 : 0.12;
+      // Run 63: walking or running with the sword drawn, the sword arm swings 0.1 further out so the blade clears the thigh.
+      rArm.current.rotation.z = kid && !hero ? 0.22 : hero && walk && hold === "sword" ? 0.22 : 0.12;
       rArm.current.rotation.y = -0.05;
       rArm.current.rotation.x = hopping ? -0.85 : slam ? 0.35 : walk ? ce * armAmp : 0.08 + Math.sin(phase.current * 0.55 + 0.6) * 0.035;
     }
