@@ -708,3 +708,9 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
   Probe `_r54rooms`: all 14 houses entered by the door, F read, rewards paid once. Shots run54/room-*.
 - [ ] Find wording is mine (environmental notes). The story/dialogue owner may want to restyle it.
 - [x] Ladder poses: side shots on the lookout and tree-house ladders (run54/ladder-*). Feet sit on the rungs, knees alternate, the hero is on the near side of the rails with the arms raised. Hand-on-rung contact isn't clear from the side.
+
+## Run 56 (verification, cottage finds, enemy variety)
+- [x] Full suite on HEAD after Run 54: node --test 278 pass / 3 fail (the expected og:image ones); build OK; qa-save-roundtrip RESULT ok. Nothing to fix.
+- [x] Cottage finds moved to the right wall between basin and table (local 4.55,-1.5), in clear view from the room middle; Nana's hint now "A tin on the stand". Probe `_r54rooms`: 14/14 read, the 4 rewards pay once. Shots run56/room-*-find.
+- [x] Enemy variety: each moved group is one species, with its own coat and fighting style (same save ids). Ruin = glyphites (stone-grey, half-buried, guard, 10 hits). North-west wood = timesprouts (green, spear, keep about 6 m away and shoot). Pond = bog lizards (teal, close in, 5 hits). East wood = emberlings (rust, fast lunges about 10 m/s, spit). Probe `_r56foes`: numbers from one short approach each, not a played fight. Shots run56/foes-*.
+- [ ] The original spawn-area foes and the lone foes are unchanged. Ruin glyphites are tougher than the pluslings they replaced (10 hits vs 8).
