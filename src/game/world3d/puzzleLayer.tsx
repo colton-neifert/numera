@@ -215,6 +215,19 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
   );
 }
 
+const DOOR_SAYS: Record<Door["need"], string> = {
+  key: "Locked. A small key opens it.",
+  key2: "Locked. A second small key opens it.",
+  boss: "A great lock. It needs the big key.",
+  plates: "Shut. Weigh down the plates in this room.",
+  switch: "Shut. A switch somewhere opens it.",
+  switch2: "Shut. Another switch opens it.",
+  shortcut: "Barred from the other side.",
+  pads: "Shut. The numbered pads open it.",
+  eyes: "Shut. The eyes are watching for something.",
+  far: "Shut. Something far off opens it.",
+};
+
 function DungeonDoor({ d, open }: { d: Door; open: boolean }) {
   const lift = useRef(open ? 4.4 : 0);
   const was = useRef(open);
@@ -247,6 +260,8 @@ function DungeonDoor({ d, open }: { d: Door; open: boolean }) {
       settled.current = true;
     }
     if (slab.current) slab.current.position.y = lift.current;
+    // Run 52: a closed door says what it is waiting for, so a lock reads at a glance (no guessing which puzzle).
+    if (!open && !live.house && Math.hypot(live.x - d.x, live.z - d.z) < 2.6) live.hint = DOOR_SAYS[d.need];
   });
   const wood = d.need === "boss" ? "#6a4a22" : d.need === "shortcut" ? "#3a3a42" : "#6a5440";
   const emblem =
@@ -295,10 +310,33 @@ function DungeonDoor({ d, open }: { d: Door; open: boolean }) {
           <meshLambertMaterial color={emblem} emissive={emblem} emissiveIntensity={open ? 0.12 : 0.5} />
         </mesh>
         {d.need === "key" || d.need === "key2" || d.need === "boss" ? (
-          <mesh position={[0, 1.5, 0.2]}>
-            <torusGeometry args={[0.09, 0.028, 6, 10]} />
-            <meshLambertMaterial color="#2a2018" />
-          </mesh>
+          <group>
+            <mesh position={[0, 1.5, 0.2]}>
+              <torusGeometry args={[0.09, 0.028, 6, 10]} />
+              <meshLambertMaterial color="#2a2018" />
+            </mesh>
+            {/* Run 52: crossed iron chains and a hanging padlock (gold and bigger on the boss door). */}
+            {[-1, 1].map((sgn) => (
+              <mesh key={sgn} position={[0, 1.55, 0.24]} rotation={[0, 0, sgn * 0.62]}>
+                <boxGeometry args={[Math.max(0.6, w - 0.4) * 1.1, 0.07, 0.05]} />
+                <meshLambertMaterial color="#3a3a40" />
+              </mesh>
+            ))}
+            <group position={[0, 1.2, 0.3]} scale={d.need === "boss" ? [1.5, 1.5, 1.5] : [1, 1, 1]}>
+              <mesh>
+                <boxGeometry args={[0.3, 0.26, 0.12]} />
+                <meshLambertMaterial color={d.need === "boss" ? "#d8b040" : "#7a7a84"} emissive={d.need === "boss" ? "#6a5010" : "#000000"} emissiveIntensity={0.3} />
+              </mesh>
+              <mesh position={[0, 0.17, 0]}>
+                <torusGeometry args={[0.1, 0.03, 6, 10, Math.PI]} />
+                <meshLambertMaterial color="#5a5a62" />
+              </mesh>
+              <mesh position={[0, -0.03, 0.065]}>
+                <boxGeometry args={[0.05, 0.1, 0.01]} />
+                <meshBasicMaterial color="#141210" />
+              </mesh>
+            </group>
+          </group>
         ) : d.need === "pads" ? (
           [-0.12, 0, 0.12].map((ox) => (
             <mesh key={ox} position={[ox, 1.5, 0.2]}>
