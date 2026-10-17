@@ -1054,6 +1054,21 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     const nNear = 52;
     const nFar = 380;
 
+    // Run 76: blue hour between the golden band and night (dusk ~0.72; ~20:00 and ~5:50). Golden went straight to
+    // night in RGB, so the whole world passed through a muddy brick-brown haze (fog #855a4e at 19:56 and 6:00).
+    // Now the haze cools to a violet-blue twilight with a lavender key, and fill stays up so it reads on an iPad.
+    const bAt = 0.72;
+    const bSun = 0.95;
+    const bHemi = 0.5;
+    const bAmb = 0.24;
+    const bSunC = "#e0b0c0";
+    const bSky = "#8a8cc8";
+    const bGnd = "#3c3a4c";
+    const bFog = "#5a5c94";
+    const bBg = "#454c88";
+    const bNear = 62;
+    const bFar = 420;
+
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
     const mix = (a: string, b: string, t: number, out: THREE.Color) => {
       tmpA.current.set(a);
@@ -1089,18 +1104,30 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       mix(dGnd, gGnd, k, hemiGnd.current);
       mix(dFog, gFog, k, fogCol.current);
       mix(dBg, gBg, k, bgCol.current);
+    } else if (dusk < bAt) {
+      const k = (dusk - 0.4) / (bAt - 0.4);
+      sunI = lerp(gSun, bSun, k);
+      hemiI = lerp(gHemi, bHemi, k);
+      ambI = lerp(gAmb, bAmb, k);
+      fogNear = lerp(gNear, bNear, k);
+      fogFar = lerp(gFar, bFar, k);
+      mix(gSunC, bSunC, k, sunCol.current);
+      mix(gSky, bSky, k, hemiSky.current);
+      mix(gGnd, bGnd, k, hemiGnd.current);
+      mix(gFog, bFog, k, fogCol.current);
+      mix(gBg, bBg, k, bgCol.current);
     } else {
-      const k = (dusk - 0.4) / 0.6;
-      sunI = lerp(gSun, nSun, k);
-      hemiI = lerp(gHemi, nHemi, k);
-      ambI = lerp(gAmb, nAmb, k);
-      fogNear = lerp(gNear, nNear, k);
-      fogFar = lerp(gFar, nFar, k);
-      mix(gSunC, nSunC, k, sunCol.current);
-      mix(gSky, nSky, k, hemiSky.current);
-      mix(gGnd, nGnd, k, hemiGnd.current);
-      mix(gFog, nFog, k, fogCol.current);
-      mix(gBg, nBg, k, bgCol.current);
+      const k = (dusk - bAt) / (1 - bAt);
+      sunI = lerp(bSun, nSun, k);
+      hemiI = lerp(bHemi, nHemi, k);
+      ambI = lerp(bAmb, nAmb, k);
+      fogNear = lerp(bNear, nNear, k);
+      fogFar = lerp(bFar, nFar, k);
+      mix(bSunC, nSunC, k, sunCol.current);
+      mix(bSky, nSky, k, hemiSky.current);
+      mix(bGnd, nGnd, k, hemiGnd.current);
+      mix(bFog, nFog, k, fogCol.current);
+      mix(bBg, nBg, k, bgCol.current);
     }
 
     if (live.house || studio === "interior") {
@@ -1293,12 +1320,14 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     atmo.dusk = dusk;
     atmo.horizon.copy(fogCol.current);
     {
-      const zen = dusk <= 0 ? "#4f8fd2" : dusk < 0.4 ? "#4c5aa2" : "#070d22";
+      // Run 76: a blue-hour step (dusk 0.4-0.8) between the sunset and night skies.
+      const blue = dusk >= 0.4 && dusk < 0.8;
+      const zen = dusk <= 0 ? "#4f8fd2" : dusk < 0.4 ? "#4c5aa2" : blue ? "#232c6a" : "#070d22";
       tmpA.current.set(zen);
       atmo.zenith.lerp(tmpA.current, 0.08);
-      tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? "#ffc888" : "#46507a");
+      tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? "#ffc888" : blue ? "#c8a0c0" : "#46507a");
       atmo.cloud.lerp(tmpA.current, 0.08);
-      tmpA.current.set(dusk <= 0.05 ? "#c3a491" : dusk < 0.4 ? "#a86a80" : "#1c2440");
+      tmpA.current.set(dusk <= 0.05 ? "#c3a491" : dusk < 0.4 ? "#a86a80" : blue ? "#4a4478" : "#1c2440");
       atmo.cloudShade.lerp(tmpA.current, 0.08);
     }
     if (fill.current) {
