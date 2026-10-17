@@ -714,3 +714,9 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Cottage finds moved to the right wall between basin and table (local 4.55,-1.5), in clear view from the room middle; Nana's hint now "A tin on the stand". Probe `_r54rooms`: 14/14 read, the 4 rewards pay once. Shots run56/room-*-find.
 - [x] Enemy variety: each moved group is one species, with its own coat and fighting style (same save ids). Ruin = glyphites (stone-grey, half-buried, guard, 10 hits). North-west wood = timesprouts (green, spear, keep about 6 m away and shoot). Pond = bog lizards (teal, close in, 5 hits). East wood = emberlings (rust, fast lunges about 10 m/s, spit). Probe `_r56foes`: numbers from one short approach each, not a played fight. Shots run56/foes-*.
 - [ ] The original spawn-area foes and the lone foes are unchanged. Ruin glyphites are tougher than the pluslings they replaced (10 hits vs 8).
+
+## Run 58 (horse polish)
+- [x] Rider no longer floats over the horse: ridden, she stands at the rider's height (terraces, bridge decks, jumps) instead of on the bare terrain under it (this hunk landed inside 1ff54ad). Roof perches are off while mounted (the rider was lifted 2.2 m at the west cottage, -54.5,-109.3). Shots run58/loop-stuck-1 (before), after-stuck-1 (after).
+- [x] A steep rise halts her and you stay in the saddle. At a full gallop on a slow frame the old rule in actors threw you off on the spawn hill (12.2,-39.4). Shots run58/north-after-thrown-1 (before), hill-halt.
+- [x] Mount probe right 9/9 and left 9/9 (one earlier left run gave 4/9, a rerun passed; no mount code changed). Ride probe 8/8. Each run alone. Carrots and stamina unchanged.
+- [ ] Still open: the camera goes into tree canopies while riding (run58/vis-far-ridden) and clips fence posts on the spawn-hill lane. The horse gets stuck in the fenced lane at about (12.9,-40.6). The mounted Space jump didn't fire from the probe, so the jump pose is untested.
