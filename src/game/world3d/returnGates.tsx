@@ -34,6 +34,13 @@ function pushOut(nx: number, nz: number, b: Box) {
   return { x: nx, z: b.z + Math.sign(dz || 1) * hz };
 }
 
+/** [x0, z0, x1, z1] centre lines of the courtyard walls (was: two 26 m side boxes and a 25.6 m back box). */
+const WALL_RUNS: [number, number, number, number][] = [
+  [-74.4, -35, -74.4, -9],
+  [-49.6, -35, -49.6, -9],
+  [-74.8, -9.2, -49.2, -9.2],
+];
+
 export function collideReturn(nx: number, nz: number): { x: number; z: number } | null {
   if (live.house) return null;
   const walls: Box[] = [
@@ -132,19 +139,34 @@ export function ReturnGates() {
           </mesh>
         ))}
       </group>
-      {[
-        [-74.4, -22, 0.9, 26],
-        [-49.6, -22, 0.9, 26],
-      ].map(([x, z, w, d], i) => (
-        <mesh key={i} position={[x!, sampleH(x!, z!) + 1.4, z!]} castShadow receiveShadow>
-          <boxGeometry args={[w, 2.8, d]} />
-          {lamb("#6a5348")}
-        </mesh>
-      ))}
-      <mesh position={[-62, sampleH(-62, -9.2) + 1.4, -9.2]} castShadow>
-        <boxGeometry args={[25.6, 2.8, 0.9]} />
-        {lamb("#6a5348")}
-      </mesh>
+      {/* Run 49: the three walls were single 26 m boxes set at their centre height, so on this slope they floated a
+          metre+ off the ground at one end (a dark slab hanging in the air from the pond). Now 2 m stone blocks, each
+          on its own ground height and sunk 0.8 m, with a lighter cap course so they read as a wall. */}
+      {WALL_RUNS.flatMap(([x0, z0, x1, z1], r) => {
+        const len = Math.hypot(x1 - x0, z1 - z0);
+        const n = Math.max(1, Math.round(len / 2));
+        const along = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+        return Array.from({ length: n }, (_, i) => {
+          const t = (i + 0.5) / n;
+          const x = x0 + (x1 - x0) * t;
+          const z = z0 + (z1 - z0) * t;
+          const g = Math.min(sampleH(x - (along ? len / n / 2 : 0), z - (along ? 0 : len / n / 2)), sampleH(x + (along ? len / n / 2 : 0), z + (along ? 0 : len / n / 2)));
+          const w = along ? len / n + 0.02 : 0.9;
+          const d = along ? 0.9 : len / n + 0.02;
+          return (
+            <group key={`${r}-${i}`} position={[x, g, z]}>
+              <mesh position={[0, 1.0, 0]} castShadow receiveShadow>
+                <boxGeometry args={[w, 3.6, d]} />
+                {lamb(i % 2 ? "#6a5348" : "#715a4e", { kind: "stone" })}
+              </mesh>
+              <mesh position={[0, 2.86, 0]}>
+                <boxGeometry args={[w + (along ? 0 : 0.14), 0.16, d + (along ? 0.14 : 0)]} />
+                {lamb("#8a7464", { kind: "stone" })}
+              </mesh>
+            </group>
+          );
+        });
+      })}
       <mesh ref={doorM} position={[DOOR.x, sampleH(DOOR.x, DOOR.z) + 1.3, DOOR.z]} castShadow>
         <boxGeometry args={[24, 2.6, 0.4]} />
         {lamb("#4a4038")}
