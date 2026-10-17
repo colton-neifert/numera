@@ -792,6 +792,37 @@ export function seqComplete(rt: PuzzleRuntime, spec: PuzzleSpec): boolean {
 
 export type PuzzleHit = { x: number; z: number; r: number };
 
+/** Room index along the temple (room i runs from splitZ(i - 1) down to splitZ(i)). */
+function roomOf(z: number) {
+  return Math.ceil((splitZ(0) - z) / (splitZ(0) - splitZ(1)));
+}
+
+/**
+ * Run 81: when the memory song may start. It used to start at 16 m from any eye, which reached through the room's
+ * south wall from the next room. Now you must be in the eyes' own room, within 16 m, and either see every eye past the
+ * mural plaque (4.6 m wide, plus a little), or stand at the plaque's face, which lights its circles along with the eyes
+ * (puzzleLayer), since from the middle of the room the follow camera can never frame all the eyes at once.
+ */
+export function memoryInView(spec: PuzzleSpec, px: number, pz: number): boolean {
+  const eyes = spec.eyes ?? [];
+  if (!eyes.length) return false;
+  if (!eyes.some((e) => Math.hypot(px - e.x, pz - e.z) < 16)) return false;
+  if (eyes.some((e) => roomOf(e.z) !== roomOf(pz))) return false;
+  const room = roomOf(eyes[0]!.z);
+  let blocked = false;
+  for (const m of spec.murals ?? []) {
+    if (roomOf(m.z) !== room) continue;
+    const ez = eyes[0]!.z;
+    if ((pz - m.z) * (ez - m.z) < 0 && Math.abs(pz - m.z) < 9 && Math.abs(px - m.x) < 6) return true;
+    for (const e of eyes) {
+      if ((pz - m.z) * (e.z - m.z) >= 0) continue;
+      const t = (m.z - pz) / (e.z - pz);
+      if (Math.abs(px + (e.x - px) * t - m.x) < 2.6) blocked = true;
+    }
+  }
+  return !blocked;
+}
+
 export function stepPuzzle(
   world: WorldId,
   rt: PuzzleRuntime,
@@ -855,7 +886,7 @@ export function stepPuzzle(
   }
 
   if (spec.memory && spec.eyes?.length && spec.eyeOrder?.length) {
-    const nearRoom = spec.eyes.some((e) => Math.hypot(px - e.x, pz - e.z) < 16);
+    const nearRoom = memoryInView(spec, px, pz);
     if (nearRoom && !rt.memoryReady && rt.memoryI < 0) {
       // memoryT < 0 is a short dark pause before a replay (Run 80); the first showing starts at once.
       rt.memoryT = Math.min(0, rt.memoryT + dt);

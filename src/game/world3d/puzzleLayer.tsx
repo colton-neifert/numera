@@ -209,7 +209,15 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
         <PuzzleTorch key={t.id} x={t.x} z={t.z} color={t.color ?? "#e07030"} lit={rt.torchSeq.includes(i)} />
       ))}
       {(spec.murals ?? []).map((m, i) => (
-        <Mural key={`mu${i}`} x={m.x} z={m.z} yaw={m.yaw} colors={m.colors} dots={m.dots} />
+        <Mural
+          key={`mu${i}`}
+          x={m.x}
+          z={m.z}
+          yaw={m.yaw}
+          colors={m.colors}
+          dots={m.dots}
+          lit={spec.memory && !rt.memoryReady && spec.eyeOrder && rt.memoryI >= 0 ? spec.eyeOrder[rt.memoryI] : undefined}
+        />
       ))}
     </group>
   );
@@ -524,7 +532,23 @@ function PuzzleTorch({ x, z, color, lit }: { x: number; z: number; color: string
   );
 }
 
-function Mural({ x, z, yaw, colors, dots }: { x: number; z: number; yaw: number; colors: string[]; dots?: number[] }) {
+/** `lit` (Run 81, memory rooms): the circle for the eye now singing glows and swells, so the song reads on the plaque
+ * too; its circles are the eyes left to right. */
+function Mural({
+  x,
+  z,
+  yaw,
+  colors,
+  dots,
+  lit,
+}: {
+  x: number;
+  z: number;
+  yaw: number;
+  colors: string[];
+  dots?: number[];
+  lit?: number;
+}) {
   return (
     <group position={[x, 2.1, z]} rotation={[0, yaw, 0]}>
       <mesh castShadow>
@@ -540,10 +564,10 @@ function Mural({ x, z, yaw, colors, dots }: { x: number; z: number; yaw: number;
         const px = (i - (n - 1) * 0.5) * (n > 3 ? 0.9 : 1.15);
         const count = dots?.[i] ?? 0;
         return (
-          <group key={i} position={[px, 0.1, 0.18]}>
+          <group key={i} position={[px, 0.1, 0.18]} scale={lit === i ? 1.3 : 1}>
             <mesh>
               <circleGeometry args={[count ? 0.42 : 0.32 + i * 0.08, 12]} />
-              <meshLambertMaterial color={c} emissive={c} emissiveIntensity={0.35} />
+              <meshLambertMaterial color={c} emissive={c} emissiveIntensity={lit === i ? 1.6 : lit != null ? 0.12 : 0.35} />
             </mesh>
             {count > 0
               ? Array.from({ length: Math.min(count, 9) }, (_, k) => {
