@@ -35,7 +35,8 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
       setMounted(Boolean(live.mounted));
       setDrawn(Boolean(live.swordDrawn));
       // Q (listen) had no touch path. Same rule as the "listen" whisper cue: something to hear and you stood still.
-      setListen(Boolean(live.listen) && live.stillT > 0.9 && !live.talking);
+      // Run 57: one prompt at a time — when the A button names an action, the round Listen button steps aside.
+      setListen(Boolean(live.listen) && live.stillT > 0.9 && !live.talking && !actionLabel());
       setFlute(Boolean(live.ocarina));
       setTalkLabel(actionLabel() || (live.hint ? "Look" : ""));
       setLocked(Boolean(live.lock && live.lock.kind !== "focus"));

@@ -539,7 +539,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
         </div>
 
         <div
-          className="relative mt-4 flex items-center gap-2"
+          className="relative mt-4 flex items-center gap-2 [@media(max-height:760px)]:mt-2!"
           onPointerDown={onSwipeDown}
           onPointerUp={onSwipeUp}
           onPointerCancel={() => {
@@ -562,11 +562,11 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           </button>
 
           <div
-            className="relative flex min-h-[10.5rem] flex-1 items-center justify-center overflow-hidden rounded-xl sm:min-h-[12.5rem]"
+            className="relative flex min-h-[10.5rem] flex-1 items-center justify-center overflow-hidden rounded-xl sm:min-h-[12.5rem] [@media(max-height:760px)]:min-h-[8.4rem]!"
             style={{ background: "#1c140e", border: "2px solid #6a5030" }}
           >
             <div
-              className="flex items-center justify-center gap-2 sm:gap-3"
+              className="flex items-center justify-center gap-2 sm:gap-3 [@media(max-height:760px)]:scale-[0.72]"
               style={{
                 transform: `translateX(${-shift * 18}%)`,
                 transition: shift !== 0 ? "transform 200ms ease" : "none",
@@ -701,9 +701,10 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           <p className="mt-2 text-center text-sm text-[#a89878]">Tapping a picture only selects it. Press Equip to hold it.</p>
         )}
 
-        <div className="mt-3 rounded-lg bg-black/25 p-3">
+        {/* Run 57: on a short screen (1024×700) the panel scrolled with no sign of it; the carousel and sound rows tighten so it fits. */}
+        <div className="mt-3 rounded-lg bg-black/25 p-3 [@media(max-height:760px)]:mt-2! [@media(max-height:760px)]:py-2!">
           <p className="text-xs tracking-[0.16em] text-[#e8d48a] uppercase">Sound</p>
-          <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4]">
+          <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4] [@media(max-height:760px)]:mt-1!">
             Music
             <input
               type="range"
@@ -720,7 +721,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
               }}
             />
           </label>
-          <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4]">
+          <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4] [@media(max-height:760px)]:mt-1!">
             Sounds
             <input
               type="range"
@@ -737,7 +738,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
               }}
             />
           </label>
-          <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4]">
+          <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4] [@media(max-height:760px)]:mt-1!">
             Voices
             <input
               type="range"
@@ -754,7 +755,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
               }}
             />
           </label>
-          <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4]">
+          <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4] [@media(max-height:760px)]:mt-1!">
             Ambient
             <input
               type="range"
