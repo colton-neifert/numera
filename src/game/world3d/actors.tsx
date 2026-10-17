@@ -47,6 +47,7 @@ import {
   lamb as heroLamb,
 } from "./heroes";
 import { GroundBlob } from "./mats";
+import { swingCurve } from "./swingCurve";
 
 /** Run 50: can a villager at (ax, az) see the hero at (bx, bz)? False when a house wall sits between them
  *  (samples the line every ~0.5 m, skipping the ends) or the hero is indoors. Keeps heads from turning to stare through walls. */
@@ -1335,9 +1336,8 @@ export function Humanoid({
     if (swing) {
       const t = viewA === "swing" && !live.swinging ? Math.sin(phase.current * 1.7) * 0.5 + 0.5 : live.swingU;
       const kind = viewA === "swing" && !live.swinging ? 0 : live.swingKind;
-      const wind = t < 0.24 ? t / 0.24 : Math.max(0, 1 - (t - 0.24) / 0.16);
-      const hit = t < 0.24 ? 0 : Math.min(1, (t - 0.24) / 0.32);
-      const ease = hit * hit * (3 - 2 * hit);
+      // Run 50: anticipation, cut, follow-through overshoot and recovery (see swingCurve).
+      const { wind, ease } = swingCurve(t);
       const flip = live.combo % 2 === 0 ? 1 : -1;
       if (kind === 3) {
         const up = t < 0.28 ? t / 0.28 : 1;
