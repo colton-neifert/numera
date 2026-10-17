@@ -79,8 +79,10 @@ export function ItemCluster(p: Props) {
       </div>
       <div className="flex gap-1">
         <Btn color="yellow" icon={sel ? ICON[sel] ?? "•" : ""} label={`C · ${sel ? NAME[sel] ?? sel : "No item"}`} sub={p.count ? `${p.count.n}` : undefined} dim={!sel} />
-        <Btn color="yellow" icon={p.hasShield ? ICON.shield! : ""} label={p.hasShield ? "C · Shield" : "C · No shield"} keyName={p.pad ? undefined : "R"} dim={!p.hasShield} />
-        <Btn color="yellow" icon={p.hasOcarina ? "🎵" : ""} label={p.hasOcarina ? "C · Flute" : "C · No flute"} keyName={p.pad ? undefined : "O"} dim={!p.hasOcarina} />
+        {/* Run 55: contextual HUD. Shield and flute buttons appear once you own them (an empty, dimmed slot for a
+            thing you haven't found just took space; pressing its key still says "No shield yet."). */}
+        {p.hasShield ? <Btn color="yellow" icon={ICON.shield!} label="C · Shield" keyName={p.pad ? undefined : "R"} /> : null}
+        {p.hasOcarina ? <Btn color="yellow" icon="🎵" label="C · Flute" keyName={p.pad ? undefined : "O"} /> : null}
       </div>
       {p.riding ? (
         <div className="flex flex-col items-center" aria-label={`Carrots ${p.carrots} of 6`} data-cbtn="carrots">
