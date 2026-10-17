@@ -429,6 +429,8 @@ function shapedLimb(len: number, pts: [number, number][]) {
 }
 /** Run 40: everything above the hips rides up this much so the longer legs (thigh +0.02, shin +0.02) still land. */
 const BODY_LIFT = 0.04;
+/** Run 41: short, snug sleeves so the shoulder and upper-arm shape shows below them. */
+const SLEEVE_TRIM: [number, number, number] = [0.9, 0.62, 0.9];
 const THIGH_LEN = 0.32;
 const SHIN_LEN = 0.3;
 const UPPER_ARM_GEO = shapedLimb(0.27, [[0, 0.08], [0.14, 0.072], [0.4, 0.071], [0.62, 0.06], [0.85, 0.049], [1, 0.05]]);
@@ -2332,12 +2334,12 @@ export function Humanoid({
               {lamb(CREAM_SHIRT, { kind: "cloth" })}
             </mesh>
           ) : null}
-          <mesh geometry={SLEEVE_GEO} position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} castShadow>
+          <mesh geometry={SLEEVE_GEO} position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} scale={SLEEVE_TRIM} castShadow>
             {lamb(bodyCloth, { kind: "cloth" })}
           </mesh>
           {hero ? (
             // Sleeve hem: a lighter turned band so the sleeve ends in a sewn edge, not a cut tube.
-            <group position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]}>
+            <group position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} scale={SLEEVE_TRIM}>
               <mesh position={[0, -0.147, 0]} rotation={[Math.PI / 2, 0, 0]}>
                 <torusGeometry args={[0.118, 0.011, 4, 18]} />
                 {lamb(tintHex(bodyCloth, 0.22), { kind: "cloth" })}
@@ -2381,12 +2383,12 @@ export function Humanoid({
               {lamb(CREAM_SHIRT, { kind: "cloth" })}
             </mesh>
           ) : null}
-          <mesh geometry={SLEEVE_GEO} position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} castShadow>
+          <mesh geometry={SLEEVE_GEO} position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} scale={SLEEVE_TRIM} castShadow>
             {lamb(bodyCloth, { kind: "cloth" })}
           </mesh>
           {hero ? (
             // Sleeve hem: a lighter turned band so the sleeve ends in a sewn edge, not a cut tube.
-            <group position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]}>
+            <group position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} scale={SLEEVE_TRIM}>
               <mesh position={[0, -0.147, 0]} rotation={[Math.PI / 2, 0, 0]}>
                 <torusGeometry args={[0.118, 0.011, 4, 18]} />
                 {lamb(tintHex(bodyCloth, 0.22), { kind: "cloth" })}
