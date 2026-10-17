@@ -1427,6 +1427,9 @@ function NightStars() {
   );
 }
 
+/** Run 59: hero centre to push-stone centre while braced: 0.45 m half-stone + the brace pose's hand reach. */
+const PUSH_REACH = 1.3;
+
 function Player({
   worldId,
   spawn,
@@ -2655,6 +2658,15 @@ function Player({
           nx = live.x;
           nz = live.z;
         }
+      }
+      // Run 59: braced, the hero stands at arm's reach from the stone (hands flat on its face). At the 0.95 m
+      // collision radius the brace pose's palms sank ~0.37 m into the stone. Only the distance along the pushed
+      // axis changes (eased, so taking hold is a small step back); the steps, pauses and stone motion don't.
+      if (push && live.pushBrace && face && !live.mounted) {
+        const k = 1 - Math.exp(-dt * 14);
+        if (face.ux) nx += (push.x - face.ux * PUSH_REACH - nx) * k;
+        else nz += (push.z - face.uz * PUSH_REACH - nz) * k;
+        skip = push.id;
       }
       const hit = stepSolids(live.x, live.z, nx, nz, worldId, rt, skip);
       if (live.mounted) {
