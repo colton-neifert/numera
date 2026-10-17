@@ -773,7 +773,8 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           </label>
           <button
             type="button"
-            className="mt-2 min-h-11 text-sm text-[#e8d48a]"
+            className="mt-2 mr-2 min-h-11 rounded-lg border border-[#8a6a38] px-4 text-sm text-[#e8d48a]"
+            style={{ background: "#1a1410" }}
             onPointerDown={() => {
               useGame.getState().toggleMute();
               setMuted(useGame.getState().muted);
@@ -784,7 +785,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           </button>
           <button
             type="button"
-            className="mt-3 min-h-11 rounded-lg border border-[#8a6a38] px-4 text-sm text-[#d8c8a8]"
+            className="mt-2 min-h-11 rounded-lg border border-[#8a6a38] px-4 text-sm text-[#d8c8a8]"
             style={{ background: "#1a1410" }}
             onPointerDown={() => {
               // Recovery for a stuck hero: back to this world's own entrance (dry, open ground in every world).
