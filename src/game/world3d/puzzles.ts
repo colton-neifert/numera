@@ -910,6 +910,15 @@ export function stepPuzzle(
   }
 
   const canHitEyes = !spec.memory || rt.memoryReady;
+  if (!canHitEyes && spec.eyes) {
+    // Run 83: while the song plays, a swing that touches an eye is held in the latch, so it can't count as a fresh
+    // (wrong) hit the frame the song ends and start the song over again; swing again once it has finished.
+    for (const e of spec.eyes) {
+      const latch = `e:${e.id}`;
+      if (hits.some((h) => Math.hypot(h.x - e.x, h.z - e.z) < h.r + 0.7)) rt.hitLatch.add(latch);
+      else rt.hitLatch.delete(latch);
+    }
+  }
   if (canHitEyes && spec.eyes && spec.eyeOrder && !rt.eyeOn) {
     for (let i = 0; i < spec.eyes.length; i++) {
       const e = spec.eyes[i]!;
