@@ -7,6 +7,7 @@ import { heightAt, fieldHeight, STREAM_BRIDGE } from "./field";
 import { isChestOpen, markChestOpen } from "./puzzles";
 import { sfx } from "../audio";
 import { secretFound } from "./discovery";
+import { consumeTalkOrSpare } from "../input";
 
 /**
  * Brief 9/Run 33: Sun Meadow landmarks you can steer by from far off, and one clued secret.
@@ -20,6 +21,8 @@ export const LONE_TREE = { x: 60, z: -31 };
 export const RUIN_TOWER = { x: 42, z: 10 };
 export const OUTCROP = { x: 54, z: -17.6 };
 export const CRACK_FLAG = "meadow:crack-wall";
+/** Run 51: a weathered knight statue on the castle approach, facing the keep (environmental story landmark). */
+export const KNIGHT_STATUE = { x: 52, z: 48 };
 
 type Box = { x: number; z: number; hx: number; hz: number };
 const O = OUTCROP;
@@ -71,6 +74,7 @@ export function collideLandmarks(nx: number, nz: number): { x: number; z: number
   for (const [cx, cz, r] of [
     [LONE_TREE.x, LONE_TREE.z, 1.1],
     [RUIN_TOWER.x, RUIN_TOWER.z, 2.9],
+    [KNIGHT_STATUE.x, KNIGHT_STATUE.z, 1.35],
   ] as const) {
     const dx = x - cx;
     const dz = z - cz;
@@ -254,6 +258,102 @@ function Outcrop() {
   );
 }
 
+/**
+ * A knight on a mossy plinth, worn smooth, looking at the keep with his sword point-down. His shield arm broke
+ * off long ago and lies in the grass; the plinth plaque can be read (F). Faceted stone, no textures.
+ */
+function KnightStatue() {
+  const K = KNIGHT_STATUE;
+  const y = useMemo(() => Math.min(heightAt(K.x - 1, K.z - 1), heightAt(K.x + 1, K.z + 1), heightAt(K.x, K.z)), [K.x, K.z]);
+  const face = Math.atan2(0 - K.x, 96 - K.z);
+  useFrame(() => {
+    if (live.house) return;
+    const d = Math.hypot(live.x - K.x, live.z - K.z);
+    if (d < 2.6) {
+      live.hint = "A worn plaque · F";
+      if (consumeTalkOrSpare()) live.listen = "\"He held the bridge for a night and a day. The keep still stands.\" The rest is worn away.";
+    }
+  });
+  const stone = lamb("#9a958a", { kind: "stone" });
+  const dark = lamb("#7c776c", { kind: "stone" });
+  const moss = lamb("#5f7a3a");
+  return (
+    <group position={[K.x, y, K.z]} rotation={[0, face, 0]}>
+      <mesh position={[0, 0.35, 0]} castShadow receiveShadow>
+        <boxGeometry args={[2.0, 1.2, 2.0]} />
+        {dark}
+      </mesh>
+      <mesh position={[0, 0.98, 0]} castShadow>
+        <boxGeometry args={[1.7, 0.16, 1.7]} />
+        {stone}
+      </mesh>
+      <mesh position={[0.62, 0.99, 0.5]} rotation={[0, 0.4, 0]}>
+        <boxGeometry args={[0.5, 0.06, 0.4]} />
+        {moss}
+      </mesh>
+      <mesh position={[0, 0.5, 1.01]}>
+        <boxGeometry args={[0.8, 0.4, 0.04]} />
+        {stone}
+      </mesh>
+      {/* Legs, body, head, helm crest */}
+      {[-0.2, 0.2].map((lx) => (
+        <mesh key={lx} position={[lx, 1.5, 0]} castShadow>
+          <cylinderGeometry args={[0.13, 0.16, 0.9, 6]} />
+          {stone}
+        </mesh>
+      ))}
+      <mesh position={[0, 2.3, 0]} castShadow>
+        <cylinderGeometry args={[0.36, 0.3, 0.9, 7]} />
+        {stone}
+      </mesh>
+      <mesh position={[0, 2.82, 0]} castShadow>
+        <boxGeometry args={[0.78, 0.2, 0.42]} />
+        {stone}
+      </mesh>
+      <mesh position={[0, 3.12, 0]} castShadow>
+        <dodecahedronGeometry args={[0.24, 0]} />
+        {stone}
+      </mesh>
+      <mesh position={[0, 3.36, -0.04]}>
+        <boxGeometry args={[0.06, 0.18, 0.36]} />
+        {dark}
+      </mesh>
+      {/* Sword arm down the front, hands on the pommel, blade point on the plinth */}
+      <mesh position={[0.24, 2.4, 0.26]} rotation={[0.5, 0, 0.15]} castShadow>
+        <cylinderGeometry args={[0.08, 0.09, 0.6, 5]} />
+        {stone}
+      </mesh>
+      <mesh position={[0.06, 1.62, 0.42]} castShadow>
+        <boxGeometry args={[0.1, 1.2, 0.04]} />
+        {stone}
+      </mesh>
+      <mesh position={[0.06, 2.24, 0.42]}>
+        <boxGeometry args={[0.4, 0.07, 0.07]} />
+        {dark}
+      </mesh>
+      {/* Broken shield arm: a stump at the shoulder, the arm and shield face-down in the grass */}
+      <mesh position={[-0.4, 2.62, 0]} castShadow>
+        <dodecahedronGeometry args={[0.12, 0]} />
+        {stone}
+      </mesh>
+      <group position={[-1.7, 0.08, 0.9]} rotation={[0, 0.7, 0]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.08, 0.09, 0.7, 5]} />
+          {stone}
+        </mesh>
+        <mesh position={[0.5, 0.04, 0.1]} rotation={[-Math.PI / 2, 0, 0.3]} castShadow>
+          <cylinderGeometry args={[0.4, 0.4, 0.08, 7]} />
+          {dark}
+        </mesh>
+        <mesh position={[0.5, 0.09, 0.1]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.28, 7]} />
+          {moss}
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 export function Landmarks() {
   return (
     <group>
@@ -261,6 +361,7 @@ export function Landmarks() {
       <RuinTower />
       <StoneBridge />
       <Outcrop />
+      <KnightStatue />
     </group>
   );
 }
