@@ -1,4 +1,4 @@
-import { JAIL_Z, KEEP_Z, TERRAIN_REV, VZ, fieldHeight, housePads, pathU, pondU, ROCKS, rockRadius, rockGone } from "../field";
+import { JAIL_Z, KEEP_Z, TERRAIN_REV, VZ, fieldHeight, housePads, onStreamBridge, pathU, pondU, ROCKS, rockRadius, rockGone } from "../field";
 import { LANDS, landW, riverU } from "../lands";
 import { waterU, creekU } from "./waterRuns";
 
@@ -154,6 +154,8 @@ function rocksNear(x: number, z: number) {
 export function grassBlock(x: number, z: number) {
   if (pathU(x, z) > 0.4) return 0;
   if (keepRoadU(x, z) > 0.5) return 0;
+  // Run 91: 21 blades stood under the east stream bridge and poked up through its low ends.
+  if (onStreamBridge(x, z)) return 0;
   if (bare) for (const b of bare) if (Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz) return 0;
   const B = rocksNear(x, z);
   const ix = Math.floor(x / 8);
