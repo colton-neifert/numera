@@ -618,3 +618,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Run 41: Body: shorter, slimmer tunic skirt so the legs show
 - [x] Run 41: Body: defined chest and shoulder blades under the garment
 - [x] Run 41: Body: shorter snug sleeves so the shoulder and upper arm show
+- [x] Run 41: chest/blades flatter, knee caps same colour as trousers
