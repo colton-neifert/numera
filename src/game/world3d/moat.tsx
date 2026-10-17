@@ -120,7 +120,7 @@ function MoatWater() {
   });
   return (
     <mesh ref={mesh} geometry={geo} position={[0, y, 0]} receiveShadow>
-      <primitive object={waterMaterial()} attach="material" />
+      <primitive object={waterMaterial("calm")} attach="material" />
     </mesh>
   );
 }

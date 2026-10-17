@@ -21,7 +21,12 @@ const shared = {
 /** Clock the water shaders share; falls and spray read it too. */
 export const waterTime = shared.uTime;
 
-let MAT: THREE.ShaderMaterial | null = null;
+const MATS: Partial<Record<WaterKind, THREE.ShaderMaterial>> = {};
+/**
+ * Run 52: "river" (default) is the lively running water; "calm" is still water (the village pond, small ponds,
+ * the castle moat): slower and smaller ripples, a glassier sky mirror, a tight sun spec and a deeper green-teal.
+ */
+export type WaterKind = "river" | "calm";
 
 /**
  * A pond disc with real rings, so aEdge stays 0 across the middle and only climbs at the rim.
@@ -64,9 +69,12 @@ export function pondDisc(rx: number, rz: number, shape: (a: number) => number = 
 }
 
 /** Painted water: teal depths, a bright shoreline, drifting ripples, a broken sun road. Land stays matte. */
-export function waterMaterial() {
-  if (MAT) return MAT;
-  MAT = new THREE.ShaderMaterial({
+export function waterMaterial(kind: WaterKind = "river") {
+  const have = MATS[kind];
+  if (have) return have;
+  const calm = kind === "calm";
+  const MAT = new THREE.ShaderMaterial({
+    defines: calm ? { CALM: 1 } : {},
     transparent: true,
     depthWrite: true,
     fog: true,
@@ -80,6 +88,9 @@ export function waterMaterial() {
       void main() {
         vec4 w = modelMatrix * vec4(position, 1.0);
         float wave = sin(w.x * 0.62 + uTime * 1.15) * 0.045 + sin(w.z * 0.48 - uTime * 0.85) * 0.035;
+        #ifdef CALM
+        wave *= 0.3;
+        #endif
         w.y += wave * (0.35 + aEdge * 0.2);
         vW = w.xyz;
         vEdge = aEdge;
@@ -99,26 +110,49 @@ export function waterMaterial() {
         return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
       }
       float height(vec2 p){
+        #ifdef CALM
+        // Still water: slow, broad swells; the fine chop mostly settles out.
+        return noise(p * 0.55 + vec2(uTime * 0.07, uTime * 0.03)) * 0.8 + noise(p * 1.6 - vec2(uTime * 0.1, -uTime * 0.05)) * 0.2;
+        #else
         return noise(p * 0.9 + vec2(uTime * 0.22, uTime * 0.09)) * 0.6 + noise(p * 2.3 - vec2(uTime * 0.31, -uTime * 0.17)) * 0.4;
+        #endif
       }
       void main() {
         vec2 p = vW.xz;
         float e = 0.18;
         float h0 = height(p);
+        #ifdef CALM
+        vec3 n = normalize(vec3(h0 - height(p + vec2(e, 0.0)), 1.6, h0 - height(p + vec2(0.0, e))));
+        #else
         vec3 n = normalize(vec3(h0 - height(p + vec2(e, 0.0)), 0.62, h0 - height(p + vec2(0.0, e))));
+        #endif
         vec3 V = normalize(cameraPosition - vW);
         float fres = pow(1.0 - max(dot(V, n), 0.0), 3.4);
         // Centre of a ribbon is deep; pond circles have aEdge=0 and stay mid-depth.
         float shore = clamp(vEdge, 0.0, 1.0);
         float shallow = smoothstep(0.25, 0.95, shore);
+        #ifdef CALM
+        vec3 deep = vec3(0.03, 0.24, 0.36);
+        vec3 mid = vec3(0.1, 0.44, 0.52);
+        vec3 pale = vec3(0.4, 0.7, 0.68);
+        #else
         vec3 deep = vec3(0.02, 0.28, 0.62);
         vec3 mid = vec3(0.08, 0.55, 0.82);
         vec3 pale = vec3(0.45, 0.82, 0.92);
+        #endif
         vec3 col = mix(deep, mix(mid, pale, h0 * 0.45), 0.35 + shallow * 0.65);
         vec3 sky = mix(uSky, uZen, 0.55);
+        #ifdef CALM
+        col = mix(col, sky, clamp(0.03 + fres * 0.42, 0.0, 0.36));
+        #else
         col = mix(col, sky, clamp(fres * 0.28, 0.0, 0.28));
+        #endif
         vec3 R = reflect(-V, n);
+        #ifdef CALM
+        float spec = pow(max(dot(R, uSunDir), 0.0), 320.0);
+        #else
         float spec = pow(max(dot(R, uSunDir), 0.0), 110.0);
+        #endif
         col += uSunColor * spec * (0.7 + 0.5 * (1.0 - shallow));
         {
           // Golden hour: the surface warms toward the sky and a wide path of glints sparkles toward the sun.
@@ -131,6 +165,9 @@ export function waterMaterial() {
           col += vec3(1.0, 0.42, 0.08) * (lane * 0.12 + (0.2 + lane) * spark * 0.6) * uGlow;
         }
         float crest = smoothstep(0.62, 0.66, h0) * (1.0 - smoothstep(0.66, 0.72, h0));
+        #ifdef CALM
+        crest *= 0.35;
+        #endif
         col += vec3(0.9, 0.97, 1.0) * crest * 0.16 * (1.0 - uGlow * 0.85);
         // Foam only on the bank, so grass never picks up a white sheen.
         float foam = smoothstep(0.84, 1.0, shore);
@@ -147,6 +184,7 @@ export function waterMaterial() {
     `,
   });
   (MAT.defaultAttributeValues as Record<string, number[]>).aEdge = [0];
+  MATS[kind] = MAT;
   return MAT;
 }
 
@@ -308,7 +346,7 @@ export function LushPond({ x, z, r }: { x: number; z: number; r: number; lift?: 
         <meshLambertMaterial color="#c4a56c" />
       </mesh>
       <mesh ref={water} geometry={geo} position={[0, y, 0]} receiveShadow>
-        <primitive object={waterMaterial()} attach="material" />
+        <primitive object={waterMaterial("calm")} attach="material" />
       </mesh>
     </group>
   );

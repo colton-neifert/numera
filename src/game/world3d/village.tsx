@@ -827,7 +827,7 @@ export function PondWater() {
   return (
     <group>
       <mesh ref={water} geometry={waterGeo} position={[0, pondSurfaceY(), 0]}>
-        <primitive object={waterMaterial()} attach="material" />
+        <primitive object={waterMaterial("calm")} attach="material" />
       </mesh>
       {/* The pond's outlet lives here, not in TownLife: that ring is 78 m round the square and never reached it. */}
       <LushRiver pts={TOWN_DRAIN} w={1.9} lift={0.12} bank={0.4} />
