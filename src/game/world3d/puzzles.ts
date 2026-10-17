@@ -528,7 +528,8 @@ function clockPads(p: string, z: number): PadSpot[] {
   const spots: { n: number; x: number; z: number }[] = [
     { n: 1, x: 0, z: z + 8 },
     { n: 2, x: 8, z },
-    { n: 3, x: 0, z: z - 8 },
+    // Run 86: was z - 8, inside the closed south door (splitZ(3)) that the clock opens, so 3 could never be stepped.
+    { n: 3, x: 0, z: z - 5 },
     { n: 4, x: -8, z },
   ];
   return spots.map((s) => ({ id: `${p}${s.n}`, x: s.x, z: s.z, n: s.n, color: s.n === 1 ? "#c9a227" : "#8090a8" }));
