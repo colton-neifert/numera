@@ -1503,7 +1503,8 @@ export function spawnOnField(
 }
 
 export type FieldSpot = { id: string; kind: string; x: number; z: number };
-export type CrystalSpot = { id: string; x: number; z: number };
+/** y (optional): the floor height for a crystal up on a landmark deck; ground crystals sit on heightAt. */
+export type CrystalSpot = { id: string; x: number; z: number; y?: number };
 
 export function fieldActors(world: WorldId): {
   enemies: FieldSpot[];

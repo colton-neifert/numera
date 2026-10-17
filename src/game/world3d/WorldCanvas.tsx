@@ -5028,7 +5028,8 @@ function Crystals({ worldId, collected, hooks }: { worldId: WorldId; collected: 
   useFrame(() => {
     if (live.house || live.paused) return;
     for (const c of spots) {
-      if (Math.hypot(live.x - c.x, live.z - c.z) < 1.05) hooks.onCollect(c.id);
+      // Run 54: a crystal up on a deck (c.y) is only taken from that deck, not from the ground below it.
+      if (Math.hypot(live.x - c.x, live.z - c.z) < 1.05 && (c.y === undefined || Math.abs(live.y - c.y) < 1.6)) hooks.onCollect(c.id);
     }
   });
   return (
@@ -5036,7 +5037,7 @@ function Crystals({ worldId, collected, hooks }: { worldId: WorldId; collected: 
       {spots.map((c, i) => {
         if (cheap && Math.hypot(live.x - c.x, live.z - c.z) > 70) return null;
         return (
-          <group key={c.id} position={[c.x, heightAt(c.x, c.z) + 0.95, c.z]}>
+          <group key={c.id} position={[c.x, (c.y ?? heightAt(c.x, c.z)) + 0.95, c.z]}>
             <LushGem color={GEM_TINTS[i % 3]} seed={i * 1.7} />
           </group>
         );
