@@ -3,7 +3,7 @@ import { gestureFor, isYes, talkPose, type GestureKind } from "./talkGesture";
 import { idleSeed } from "./idleSeed";
 import { StaticMerge } from "./staticMerge";
 import { npcRole, roleHair, roleHat } from "./roleStyle";
-import { useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { BOY_LOOK, GIRL_LOOK } from "../looks";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -549,6 +549,136 @@ function seamGeo(a: number) {
 const SEAM_GEOS = [Math.PI / 2, -Math.PI / 2, 0].map(seamGeo);
 /** Run 50: the hero wears brown leather gloves (the bracers already sit on the wrist). */
 const HERO_GLOVE = "#7b5232";
+
+/** Run 96: side-blown flute hold. The flute lies across the lips in the head frame (Run 85 placement); these arm,
+ *  forearm and wrist angles were solved offline (screenshots/run96/_solve.mjs, same rig numbers) so each fist's
+ *  grip lands on the flute (< 1 mm) with the knuckles along it and the fingers on top: the left hand near the
+ *  mouth end, the right further out. The head turns a touch to the left, as flute players do, and the left
+ *  shoulder comes 2.5 cm in and 5 cm forward so the crossing arm reaches. [arm xyz, fore xyz, hand xyz] */
+const FLUTE_HEAD_YAW = 0.28;
+const FLUTE_L_SHOULDER: [number, number] = [-0.26, -0.03];
+const FLUTE_L = [2.308, -0.26, 0.641, 0.761, -0.019, -0.016, -0.915, 0.285, -0.557];
+/** Right hand at two spots along the flute (s 0.11 and 0.19 from its middle); the pose slides between them. */
+const FLUTE_R_NEAR = [1.727, -0.105, -0.165, 1.328, 0.027, 0.005, -0.922, 0.014, 0.035];
+const FLUTE_R_FAR = [1.729, -0.064, 0.126, 1.298, -0.08, -0.042, -0.905, -0.088, -0.093];
+
+/** Run 96: a quaver (filled oval head, stem, one curled flag), about 10 cm tall, centred. Built once. */
+const QUAVER_GEO = (() => {
+  const head = new THREE.Shape();
+  head.absellipse(0, 0, 0.027, 0.019, 0, Math.PI * 2, false, 0.4);
+  const stem = new THREE.Shape();
+  stem.moveTo(0.017, 0.006);
+  stem.lineTo(0.027, 0.004);
+  stem.lineTo(0.027, 0.105);
+  stem.lineTo(0.017, 0.105);
+  stem.closePath();
+  const flag = new THREE.Shape();
+  flag.moveTo(0.02, 0.105);
+  flag.quadraticCurveTo(0.034, 0.08, 0.06, 0.066);
+  flag.quadraticCurveTo(0.072, 0.045, 0.06, 0.022);
+  flag.quadraticCurveTo(0.064, 0.05, 0.027, 0.074);
+  flag.closePath();
+  const g = new THREE.ShapeGeometry([head, stem, flag], 8);
+  g.translate(-0.022, -0.05, 0);
+  return g;
+})();
+const NOTE_COLS = ["#ffb3c7", "#9fd4ff", "#b4efb9", "#ffe08a", "#d6c1ff"];
+const NOTE_LIFE = 1.8;
+const _noteQ = new THREE.Quaternion();
+
+/** Run 96: little notes floating up off the far end of the flute while it is played, then fading. A fixed pool
+ *  of five (one material pair each, made once), billboarded to the camera; nothing allocated per frame. */
+function FluteNotes() {
+  const g = useRef<THREE.Group>(null);
+  const items = useRef<(THREE.Group | null)[]>([]);
+  const t = useRef(0);
+  const mats = useMemo(
+    () =>
+      NOTE_COLS.map((c) => ({
+        fill: new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+        edge: new THREE.MeshBasicMaterial({ color: "#3d2b44", transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+      })),
+    [],
+  );
+  useEffect(() => () => mats.forEach((m) => (m.fill.dispose(), m.edge.dispose())), [mats]);
+  useFrame(({ camera }, dt) => {
+    if (!g.current) return;
+    const on = live.ocarina;
+    g.current.visible = on;
+    if (!on) {
+      t.current = 0;
+      return;
+    }
+    t.current += Math.min(dt, 0.05);
+    g.current.getWorldQuaternion(_noteQ).invert().multiply(camera.quaternion);
+    for (let i = 0; i < NOTE_COLS.length; i++) {
+      const it = items.current[i];
+      if (!it) continue;
+      const age = t.current - i * (NOTE_LIFE / NOTE_COLS.length) - 0.25;
+      if (age < 0) {
+        it.visible = false;
+        continue;
+      }
+      const cyc = Math.floor(age / NOTE_LIFE);
+      const k = age / NOTE_LIFE - cyc;
+      const side = (((i * 3 + cyc * 2) % 5) - 2) * 0.025;
+      it.visible = true;
+      it.position.set(0.05 + k * 0.12 + side + Math.sin(k * 7 + i * 2) * 0.03, k * 0.55, 0);
+      it.quaternion.copy(_noteQ);
+      it.scale.setScalar(0.75 + Math.min(1, k * 5) * 0.55);
+      const op = k < 0.12 ? k / 0.12 : 1 - Math.pow((k - 0.12) / 0.88, 2);
+      mats[i]!.fill.opacity = op;
+      mats[i]!.edge.opacity = op * 0.85;
+    }
+  });
+  return (
+    <group ref={g} visible={false}>
+      {mats.map((m, i) => (
+        <group key={i} ref={(el) => void (items.current[i] = el)} visible={false}>
+          <mesh geometry={QUAVER_GEO} material={m.edge} scale={1.28} position={[0.002, -0.003, -0.002]} renderOrder={4} />
+          <mesh geometry={QUAVER_GEO} material={m.fill} renderOrder={5} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** Run 96: three fingers on top of the flute in each fist that lift off and press back down on their own
+ *  little rhythm while playing (hidden otherwise). Pivot at the knuckle; +x rotation lifts the tip. */
+function FluteFingers({ seed }: { seed: number }) {
+  const g = useRef<THREE.Group>(null);
+  const f = useRef<(THREE.Group | null)[]>([]);
+  const t = useRef(0);
+  useFrame((_, dt) => {
+    if (!g.current) return;
+    const on = live.ocarina;
+    g.current.visible = on;
+    if (!on) {
+      t.current = 0;
+      return;
+    }
+    t.current += Math.min(dt, 0.05);
+    const b = t.current / 0.36 + seed;
+    const beat = Math.floor(b);
+    const env = Math.sin(Math.min(1, (b - beat) * 1.3) * Math.PI);
+    for (let i = 0; i < 3; i++) {
+      const fi = f.current[i];
+      if (fi) fi.rotation.x = (beat * 5 + i * 3 + seed * 7) % 4 === 0 ? env * 0.95 : 0;
+    }
+  });
+  return (
+    <group ref={g} visible={false}>
+      {[-0.026, 0, 0.026].map((x, i) => (
+        <group key={x} ref={(el) => void (f.current[i] = el)} position={[x, -0.028, -0.05]}>
+          <mesh position={[0, -0.02, -0.004]}>
+            <boxGeometry args={[0.021, 0.042, 0.018]} />
+            {lamb(tintHex(HERO_GLOVE, -0.06), { kind: "leather" })}
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
 /** Waist pivot (chest space) the skirt swings about: the belt line. */
 const SKIRT_PIVOT_Y = 0.05;
 /** Head centre (head space) the hair rotates about, so the locks slide over the skull instead of through it. */
@@ -727,7 +857,8 @@ export function Humanoid({
   const whites = useRef<THREE.Group>(null);
   const lids = useRef<THREE.Group>(null);
   const blinkShown = useRef(false);
-  const notes = useRef<THREE.Group>(null);
+  const rHand = useRef<THREE.Group>(null);
+  const fluteT = useRef(0);
   const blob = useRef<THREE.Group>(null);
   const seed = useMemo(() => idleSeed(hero ? undefined : moodId), [hero, moodId]);
   const phase = useRef(seed.phase);
@@ -974,6 +1105,10 @@ export function Humanoid({
         torso.current.rotation.set(0, 0, 0);
       }
       if (head.current) head.current.rotation.set(0, 0, 0);
+      // Run 96: the flute hold bends the wrists and brings the left shoulder forward; undo both every frame.
+      if (lHand.current) lHand.current.rotation.set(0, 0, 0);
+      if (rHand.current) rHand.current.rotation.set(0, 0, 0);
+      if (lArm.current) (lArm.current.position.x = -0.285), (lArm.current.position.z = 0.02);
       root.current.rotation.set(0, 0, 0);
       root.current.position.y = hopY.current;
     }
@@ -1809,17 +1944,35 @@ export function Humanoid({
       return;
     }
 
+    // Run 96 (Payton): the flute floated in front of the face while the arms hung back at the chest (negative
+    // pitch is backward on this rig). Now both hands hold it (FLUTE_* above). The flute rides the head and the
+    // hands the torso, and neither moves against the other, so it can never float: the sway rocks the whole body,
+    // and the right hand slides between two solved spots along the flute every couple of seconds.
     if (hero && live.ocarina) {
-      const sway = Math.sin(phase.current * 1.15) * 0.08;
-      if (rArm.current) rArm.current.rotation.set(-0.55, -0.22, -1.12);
-      if (lArm.current) lArm.current.rotation.set(-0.28, 0.42, 1.18);
+      fluteT.current += dt;
+      const ft = fluteT.current;
+      const sway = Math.sin(ft * 1.7);
+      const u = 0.5 + 0.5 * Math.max(-1, Math.min(1, Math.sin(ft * 1.31) * 2.6));
+      const L = FLUTE_L, A = FLUTE_R_NEAR, B = FLUTE_R_FAR;
+      const r = (i: number) => A[i]! + (B[i]! - A[i]!) * u;
+      setArms(L[0]!, L[1]!, L[2]!, r(0), r(1), r(2));
+      if (lFore.current) lFore.current.rotation.set(L[3]!, L[4]!, L[5]!);
+      if (rFore.current) rFore.current.rotation.set(r(3), r(4), r(5));
+      if (lHand.current) lHand.current.rotation.set(L[6]!, L[7]!, L[8]!);
+      if (rHand.current) rHand.current.rotation.set(r(6), r(7), r(8));
+      if (lArm.current) (lArm.current.position.x = FLUTE_L_SHOULDER[0]), (lArm.current.position.z = FLUTE_L_SHOULDER[1]);
+      if (head.current) head.current.rotation.set(0, FLUTE_HEAD_YAW, 0);
       if (flute.current) flute.current.visible = true;
-      if (notes.current) notes.current.visible = true;
-      root.current.rotation.z = sway * 0.6;
-      root.current.rotation.x = 0.04;
+      if (torso.current) {
+        torso.current.rotation.z = sway * 0.05;
+        torso.current.position.y = 0.58 + Math.sin(ft * 3.4) * 0.004;
+      }
+      if (lLeg.current) lLeg.current.rotation.z = 0.035 + sway * 0.03;
+      if (rLeg.current) rLeg.current.rotation.z = -0.035 + sway * 0.03;
+      root.current.rotation.z = sway * 0.07;
       return;
     }
-    if (notes.current) notes.current.visible = false;
+    fluteT.current = 0;
 
 
     if (lFore.current) lFore.current.rotation.set(-0.18, 0, 0);
@@ -2447,22 +2600,16 @@ export function Humanoid({
             </>
           )}
           {hero ? (
-            <group ref={notes} visible={false} position={[0, 1.18, -0.05]}>
-              {[0, 1, 2, 3, 4].map((i) => (
-                <mesh key={i} position={[0, 0, 0]}>
-                  <sphereGeometry args={[0.045, 6, 5]} />
-                  {lamb("#1a1410")}
-                </mesh>
-              ))}
-            </group>
-          ) : null}
-          {hero ? (
             // Run 85: the flute stood almost upright beside the right cheek, half inside the head; it now lies across the lips (just under the nose, face front ~-0.27 here) and runs out to the right, a little down and back.
-            <group ref={flute} visible={false} position={[0.21, 0.7, -0.26]} rotation={[0, -0.16, -0.1]}>
+            <group ref={flute} name={hero ? "heroFlute" : undefined} visible={false} position={[0.21, 0.7, -0.26]} rotation={[0, -0.16, -0.1]}>
               <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
                 <cylinderGeometry args={[0.018, 0.015, 0.52, 10]} />
                 {lamb("#d8c48a")}
               </mesh>
+              {/* Run 96: notes leave the far end (the flute runs along its local x, half-length 0.26). */}
+              <group position={[0.27, 0.02, 0]}>
+                <FluteNotes />
+              </group>
             </group>
           ) : null}
           {/* Run 82: hats and masks sit on the head, lifted with it (see the head group below). */}
@@ -2505,6 +2652,7 @@ export function Humanoid({
             ) : null}
             <group ref={lHand} name={hero ? "heroHandL" : undefined} position={[0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
               <HandFingers skin={hero ? HERO_GLOVE : look.skin} glove={hero} />
+              {hero ? <FluteFingers seed={0.37} /> : null}
             </group>
             {hero ? (
               <mesh ref={rockG} visible={false} position={[0.02, -0.3, 0.06]} castShadow>
@@ -2550,8 +2698,9 @@ export function Humanoid({
                 <HeroBracer />
               </group>
             ) : null}
-            <group position={[-0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
+            <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
               <HandFingers skin={hero ? HERO_GLOVE : look.skin} glove={hero} />
+              {hero ? <FluteFingers seed={1.81} /> : null}
             </group>
             {hero ? (
               <group ref={axe} visible={false} position={[-0.026, -0.26, 0.05]} rotation={[0.35, 0.2, 0.45]}>
