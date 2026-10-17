@@ -656,7 +656,12 @@ export function resumeRuntime(world: WorldId): PuzzleRuntime {
     // Drop only the in-flight bits (memory playback, debounce latches); keep every solved state.
     old.memoryT = 0;
     old.memoryI = -1;
-    old.memoryReady = old.memoryReady || !PUZZLES[world].memory;
+    // Run 80: a memory room not yet solved plays its song again when you come back (it used to play once, ever).
+    old.memoryReady = old.eyeOn || !PUZZLES[world].memory;
+    if (!old.memoryReady) {
+      old.told.delete("watch");
+      old.told.delete("copy");
+    }
     old.lastPadId = null;
     old.lastPadT = 0;
     old.hitLatch = new Set();
@@ -852,9 +857,12 @@ export function stepPuzzle(
   if (spec.memory && spec.eyes?.length && spec.eyeOrder?.length) {
     const nearRoom = spec.eyes.some((e) => Math.hypot(px - e.x, pz - e.z) < 16);
     if (nearRoom && !rt.memoryReady && rt.memoryI < 0) {
-      rt.memoryI = 0;
-      rt.memoryT = 0;
-      say("watch", "Watch the lights. Then copy them.", "ok");
+      // memoryT < 0 is a short dark pause before a replay (Run 80); the first showing starts at once.
+      rt.memoryT = Math.min(0, rt.memoryT + dt);
+      if (rt.memoryT >= 0) {
+        rt.memoryI = 0;
+        say("watch", "Watch the lights. Then copy them.", "ok");
+      }
     }
     if (!rt.memoryReady && rt.memoryI >= 0) {
       rt.memoryT += dt;
@@ -891,6 +899,16 @@ export function stepPuzzle(
         say("seq", "That was it. The last door believed you.", "chime");
       } else if (res.ok) {
         blurt("That one was right. Keep going.", "ok");
+      } else if (spec.memory) {
+        // Run 80: the song played only once and the miss line sent you to a wall that shows the colours, not the
+        // order, so a forgotten song was a dead end. A miss now plays the same song again after a short pause.
+        rt.eyeSeq = [];
+        rt.memoryReady = false;
+        rt.memoryI = -1;
+        rt.memoryT = -0.9;
+        rt.told.delete("copy");
+        blurt("Not that one. Watch the song again.", "miss");
+        break;
       } else {
         blurt("Not that one. Look at the pictures on the wall.", "miss");
       }
