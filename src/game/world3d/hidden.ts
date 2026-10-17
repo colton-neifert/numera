@@ -84,7 +84,8 @@ export const WHISPER_END = { x: -104, z: -194 };
 export const DECOY_FALLS = { x: -228, z: -162 };
 export const SHELF = { x: 140, z: 276 };
 export const UNDER_BRIDGE = { x: -184, z: -221.4 };
-export const HAMLET = { x: -172, z: -252 };
+// Run 48: moved 30 m from (-172, -252), where the ground fell ~7 m across the ruin and buried its walls.
+export const HAMLET = { x: -152, z: -230 };
 
 /** Round room. The dark stone is last. Not a sign. */
 export const CAVE_PLATES: [number, number][] = [
