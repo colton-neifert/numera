@@ -74,7 +74,7 @@ function nearSlash(x: number, z: number, r: number) {
 
 export function ReturnGates() {
   const gateM = useRef<THREE.Group>(null);
-  const doorM = useRef<THREE.Mesh>(null);
+  const doorM = useRef<THREE.Group>(null);
   const pitIce = useRef<THREE.Mesh>(null);
   const pitGap = useRef<THREE.Mesh>(null);
   const prizeM = useRef<THREE.Mesh>(null);
@@ -167,10 +167,19 @@ export function ReturnGates() {
           );
         });
       })}
-      <mesh ref={doorM} position={[DOOR.x, sampleH(DOOR.x, DOOR.z) + 1.3, DOOR.z]} castShadow>
-        <boxGeometry args={[24, 2.6, 0.4]} />
-        {lamb("#4a4038")}
-      </mesh>
+      {/* Run 49: the 24 m root door was one box at its centre height; now 12 planks, each on its own ground. */}
+      <group ref={doorM}>
+        {Array.from({ length: 12 }, (_, i) => {
+          const x = DOOR.x - 11 + i * 2;
+          const g = Math.min(sampleH(x - 1, DOOR.z), sampleH(x + 1, DOOR.z));
+          return (
+            <mesh key={i} position={[x, g + 0.9, DOOR.z]} castShadow>
+              <boxGeometry args={[2.02, 3.4, 0.4]} />
+              {lamb(i % 2 ? "#4a4038" : "#544838", { kind: "wood" })}
+            </mesh>
+          );
+        })}
+      </group>
       <mesh ref={pitIce} visible={false} position={[PIT.x, sampleH(PIT.x, PIT.z) + 0.08, PIT.z]} receiveShadow>
         <boxGeometry args={[10, 0.12, 1.6]} />
         <meshLambertMaterial color="#e7f7ff" emissive="#b7e6ff" emissiveIntensity={0.25} />
