@@ -4541,6 +4541,23 @@ function FoeBody({
         const hearsYou = d < 1.5;
         if (!seesYou && !hearsYou) aggroR = 0;
       }
+      // Run 52: line of sight. A foe only notices you if nothing solid stands between you (walls, houses,
+      // trunks: the same solids that stop its feet), unless you're within earshot (2.2 m) or just hit it.
+      // Once it has you it keeps chasing while you stay in range, so ducking behind a tree can lose a fresh
+      // foe but not shake an angry one.
+      if (d < aggroR && !wasAggro.current && !boss && d > 2.2 && live.playT - (live.foeHitT[spot.id] ?? -9) > 1) {
+        const steps = Math.min(16, Math.ceil(d / 0.9));
+        for (let k = 1; k < steps; k++) {
+          const u = k / steps;
+          const px = pos.current.x + dx * u;
+          const pz = pos.current.z + dz * u;
+          const q = collideFoe(px, pz, worldId);
+          if (Math.abs(q.x - px) + Math.abs(q.z - pz) > 0.05) {
+            aggroR = 0;
+            break;
+          }
+        }
+      }
       if (d < aggroR) live.aggroIds.add(spot.id);
       else live.aggroIds.delete(spot.id);
       if (spot.kind === "sandwight" && d < aggroR && d > 3) {
