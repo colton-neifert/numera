@@ -423,6 +423,18 @@ export function OverworldScreen() {
       // The newest one now waits (up to 12 s, so a stale line never surfaces long after the moment).
       {
         const now = performance.now();
+        // Run 55: an item you don't have yet ("No flute yet.") is feedback for a key press: it jumps the queue,
+        // may cut a tutorial line short, and may repeat after 3 s (not 30).
+        if (live.noItemMsg) {
+          const msg = live.noItemMsg;
+          live.noItemMsg = "";
+          if (now - (hintSeen.current.get(msg) ?? -1e9) > 3000) {
+            hintSeen.current.delete(msg);
+            hintWait.current = { text: msg, at: now };
+            hintBusy.current = 0;
+            live.hint = "";
+          }
+        }
         // Only a line that may show replaces the waiting one: a per-frame writer repeating a line already shown in
         // the last 30 s used to displace a fresh one-shot, which was then lost.
         if (live.hint && now - (hintSeen.current.get(live.hint) ?? -1e9) > 30000) hintWait.current = { text: live.hint, at: now };

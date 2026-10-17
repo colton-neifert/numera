@@ -384,6 +384,9 @@ export const live = {
   pulling: false,
   /** QA: times an empty item was used (out-of-ammo feedback). */
   itemEmptyN: 0,
+  /** Run 55: "No flute yet." etc. from the input layer; the HUD hint pass promotes it to live.hint on its next tick
+   *  (a per-frame hint writer in the world loop would overwrite a hint set straight from a keydown). */
+  noItemMsg: "",
   /** QA: times an item was refused ("Can't use that here"). */
   cantUseN: 0,
   /** Moving a push-stone this frame (push or grab-pull). */

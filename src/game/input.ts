@@ -3,6 +3,19 @@ import { sfx, startOcarina, stopOcarina, setMusicDuck } from "./audio";
 import { useGame } from "./store";
 import { NOTE_FREQ, NOTE_LETTER, peekSong, completeSong, pushNote } from "./songs";
 
+/** Run 55: invalid-action feedback. A key for an item you haven't found yet gives a dull "nope" (at most every
+ *  0.4 s) and a one-line hint (the whisper slot shows each line at most once per 30 s), instead of nothing. */
+let noItemAt = -1e9;
+function noItem(msg: string) {
+  if (live.talking || live.paused || live.engaged) return;
+  const now = performance.now();
+  if (now - noItemAt < 400) return;
+  noItemAt = now;
+  live.noItemMsg = msg;
+  live.itemEmptyN++;
+  sfx.miss();
+}
+
 export function isPad(): boolean {
   if (typeof window === "undefined") return false;
   return window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -507,6 +520,8 @@ export function bindGameKeys(): () => void {
               sfx.equip();
             } else sfx.equip();
           }
+          if (e.code === "Digit1" && !g.hasSword) noItem("No sword yet.");
+          if (e.code === "Digit2" && !g.hasShield) noItem("No shield yet.");
           if (e.code === "Digit2" && g.hasShield) {
             g.holdTool("shield");
             live.holding = "shield";
@@ -515,6 +530,8 @@ export function bindGameKeys(): () => void {
           }
         }
       }
+      if (e.code === "KeyO" && !useGame.getState().hasOcarina) noItem("No flute yet.");
+      if (e.code === "KeyR" && !useGame.getState().hasShield) noItem("No shield yet.");
       if (e.code === "KeyO" && useGame.getState().hasOcarina) {
         live.ocarina = !live.ocarina;
         live.songBuf = "";
