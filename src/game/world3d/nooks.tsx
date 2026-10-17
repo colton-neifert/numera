@@ -288,9 +288,26 @@ function Mark({ n }: { n: Nook }) {
             <boxGeometry args={[0.08, 1.4, 0.08]} />
             {lamb("#5c4636")}
           </mesh>
-          <mesh position={[0, 1.5, 0]}>
-            <sphereGeometry args={[0.16, 7, 6]} />
+          {/* Run 43: arm + hanging flared bell (a ball on a post didn't read as a bell). */}
+          <mesh position={[0.2, 1.32, 0]}>
+            <boxGeometry args={[0.5, 0.07, 0.07]} />
+            {lamb("#5c4636")}
+          </mesh>
+          <mesh position={[0.38, 1.25, 0]}>
+            <cylinderGeometry args={[0.012, 0.012, 0.1, 4]} />
+            {lamb("#3a3028")}
+          </mesh>
+          <mesh position={[0.38, 1.08, 0]}>
+            <cylinderGeometry args={[0.07, 0.17, 0.26, 12, 1, true]} />
+            <meshLambertMaterial color="#e0b030" side={2} />
+          </mesh>
+          <mesh position={[0.38, 1.2, 0]}>
+            <sphereGeometry args={[0.07, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
             {lamb("#e0b030")}
+          </mesh>
+          <mesh position={[0.38, 0.95, 0]}>
+            <sphereGeometry args={[0.035, 6, 5]} />
+            {lamb("#7a5a20")}
           </mesh>
         </group>
       ) : null}
