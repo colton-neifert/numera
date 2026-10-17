@@ -431,10 +431,12 @@ function shapedLimb(len: number, pts: [number, number][]) {
 const BODY_LIFT = 0.04;
 const THIGH_LEN = 0.32;
 const SHIN_LEN = 0.3;
-const UPPER_ARM_GEO = shapedLimb(0.27, [[0, 0.078], [0.14, 0.074], [0.42, 0.07], [0.78, 0.056], [1, 0.053]]);
-const FOREARM_GEO = shapedLimb(0.24, [[0, 0.054], [0.18, 0.061], [0.45, 0.054], [0.82, 0.041], [1, 0.042]]);
-const THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.116], [0.16, 0.121], [0.42, 0.11], [0.78, 0.088], [1, 0.08]]);
-const SHIN_GEO = shapedLimb(SHIN_LEN, [[0, 0.082], [0.12, 0.088], [0.3, 0.095], [0.6, 0.074], [0.86, 0.055], [1, 0.057]]);
+const UPPER_ARM_GEO = shapedLimb(0.27, [[0, 0.08], [0.14, 0.072], [0.4, 0.071], [0.62, 0.06], [0.85, 0.049], [1, 0.05]]);
+const FOREARM_GEO = shapedLimb(0.24, [[0, 0.048], [0.16, 0.055], [0.45, 0.045], [0.82, 0.034], [1, 0.035]]);
+const THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.112], [0.2, 0.118], [0.5, 0.098], [0.84, 0.072], [1, 0.068]]);
+const SHIN_GEO = shapedLimb(SHIN_LEN, [[0, 0.07], [0.1, 0.078], [0.28, 0.09], [0.55, 0.068], [0.86, 0.047], [1, 0.05]]);
+/** Run 41: oval legs (narrower side to side than front to back) and a knee cap at the top of each shin. */
+const LEG_OVAL: [number, number, number] = [0.86, 1, 1.04];
 void limb;
 /** Short set-in sleeve: a soft cap that flares to an open cuff. */
 const SLEEVE_GEO = lathe(
@@ -2498,12 +2500,16 @@ export function Humanoid({
         ) : null}
       </group>
       <group ref={lLeg} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
-        <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} castShadow>
+        <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
         <group ref={lShin} position={[0, -THIGH_LEN, 0]}>
-          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} castShadow>
+          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
+          </mesh>
+          <mesh position={[0, 0.0, -0.058]} scale={[1, 1.1, 0.62]} castShadow>
+            <sphereGeometry args={[0.05, 12, 10]} />
+            {lamb(tintHex(pantsCol, 0.1), { kind: "cloth" })}
           </mesh>
           <group position={[0, -SHIN_LEN, -0.02]}>
             <HeroBoot color={look.boots} />
@@ -2511,12 +2517,16 @@ export function Humanoid({
         </group>
       </group>
       <group ref={rLeg} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
-        <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} castShadow>
+        <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
         <group ref={rShin} position={[0, -THIGH_LEN, 0]}>
-          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} castShadow>
+          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
+          </mesh>
+          <mesh position={[0, 0.0, -0.058]} scale={[1, 1.1, 0.62]} castShadow>
+            <sphereGeometry args={[0.05, 12, 10]} />
+            {lamb(tintHex(pantsCol, 0.1), { kind: "cloth" })}
           </mesh>
           <group position={[0, -SHIN_LEN, -0.02]}>
             <HeroBoot color={look.boots} />
