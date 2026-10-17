@@ -71,14 +71,16 @@ export function ItemCluster(p: Props) {
       <Btn color="green" size="lg" icon={p.hasSword || blade === "axe" ? ICON[blade]! : ""} label={`B · ${p.hasSword || blade === "axe" ? NAME[blade] : "No blade"}`} keyName={p.pad ? undefined : "V"} dim={!p.hasSword && blade !== "axe"} />
       <div className="relative flex flex-col items-center">
         <Btn color="blue" size="lg" icon={p.riding && !act ? "🐎" : low && !act ? "❤️" : "A"} label={act ? `A · ${act}` : p.riding ? "A · Riding" : low ? "A · Low health" : "A · Action"} sub={low && !act ? `${Math.ceil(p.hp)}/${p.maxHp}` : undefined} keyName={p.pad || !act ? undefined : "F"} dim={!act && !p.riding && !low} />
-        {act ? (
+        {/* Run 55: on iPad the big touch A button already says it; one prompt, not two. */}
+        {act && !p.pad ? (
           <span key={act} data-testid="a-action" className="a-pop absolute -top-6 rounded-md border border-[#a8c8ff] bg-[#2a5fb0] px-2 text-[13px] leading-tight font-bold whitespace-nowrap text-white shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
             {act}
           </span>
         ) : null}
       </div>
       <div className="flex gap-1">
-        <Btn color="yellow" icon={sel ? ICON[sel] ?? "•" : ""} label={`C · ${sel ? NAME[sel] ?? sel : "No item"}`} sub={p.count ? `${p.count.n}` : undefined} dim={!sel} />
+        {/* Run 55: on iPad the empty item slot is hidden (touch space is tight; desktop keeps it as the C anchor). */}
+        {sel || !p.pad ? <Btn color="yellow" icon={sel ? ICON[sel] ?? "•" : ""} label={`C · ${sel ? NAME[sel] ?? sel : "No item"}`} sub={p.count ? `${p.count.n}` : undefined} dim={!sel} /> : null}
         {/* Run 55: contextual HUD. Shield and flute buttons appear once you own them (an empty, dimmed slot for a
             thing you haven't found just took space; pressing its key still says "No shield yet."). */}
         {p.hasShield ? <Btn color="yellow" icon={ICON.shield!} label="C · Shield" keyName={p.pad ? undefined : "R"} /> : null}
