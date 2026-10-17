@@ -968,7 +968,10 @@ export function OverworldScreen() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [talkId, page, lines, pickI, askAgain, againYes, writeBack, letter]);
+    // Run 44: typedN too. Inside a pick's branch `lines` is the same array every render, so without it the
+    // handler kept the typedN from when the page opened (0) and every press "finished typing" again: the
+    // conversation stuck on the second line of an "About you?" reply.
+  }, [talkId, page, lines, pickI, askAgain, againYes, writeBack, letter, typedN]);
 
   useEffect(() => {
     setPickI(0);

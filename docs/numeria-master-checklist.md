@@ -631,3 +631,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] The bare cream slab near the caravan spot (greatRegions) is removed. The Oakstead wagon is rebuilt with spoked wheels, axles, a plank bed with side boards, a tongue, a crate and hay.
 - [x] Hero foot grounding: per-foot terrain samples while walking too, soles tilt part-way (at most about 17 degrees), and the contact shadow lies on the slope.
 - [ ] Broader Oakstead/Sun Meadow clutter audit not done yet.
+- [x] Run 44: dialogue key handler sees the current typing state (About-you replies no longer stick on their second line)
