@@ -106,3 +106,65 @@ export function waterCarve(x: number, z: number) {
   if (cu > 0) y = Math.max(y, cu * cu * 1.35);
   return y;
 }
+
+/**
+ * Run 93: the drawn river ribbons, so grass can tell when a blade would stand in the water itself. waterU only
+ * knows the centre-lines; the ribbon is smoothed and its height follows the banks, so 17 blades stood in the
+ * east stream while hundreds of bank blades with the same waterU were dry. LushRiver registers each ribbon here,
+ * and SpringHead its welling pool.
+ */
+const ribbons = new Map<string, { pos: number[]; idx: number[] }>();
+let ribbonCells: Map<string, [string, number][]> | null = null;
+const RC = 8;
+export function registerWaterRibbon(key: string, pos: ArrayLike<number>, idx: ArrayLike<number>, ox = 0, oy = 0, oz = 0) {
+  const p = Array.from(pos);
+  for (let i = 0; i < p.length; i += 3) {
+    p[i]! += ox;
+    p[i + 1]! += oy;
+    p[i + 2]! += oz;
+  }
+  ribbons.set(key, { pos: p, idx: Array.from(idx) });
+  ribbonCells = null;
+}
+function cellsOf() {
+  if (ribbonCells) return ribbonCells;
+  const m = new Map<string, [string, number][]>();
+  for (const [k, r] of ribbons) {
+    for (let t = 0; t < r.idx.length; t += 3) {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let j = 0; j < 3; j++) {
+        const v = r.idx[t + j]! * 3;
+        x0 = Math.min(x0, r.pos[v]!); x1 = Math.max(x1, r.pos[v]!);
+        z0 = Math.min(z0, r.pos[v + 2]!); z1 = Math.max(z1, r.pos[v + 2]!);
+      }
+      for (let i = Math.floor(x0 / RC); i <= Math.floor(x1 / RC); i++)
+        for (let j = Math.floor(z0 / RC); j <= Math.floor(z1 / RC); j++) {
+          const c = `${i},${j}`;
+          let l = m.get(c);
+          if (!l) m.set(c, (l = []));
+          l.push([k, t]);
+        }
+    }
+  }
+  return (ribbonCells = m);
+}
+/** Height of a drawn river surface over (x, z), or null if no ribbon covers the point. */
+export function waterSurfaceAt(x: number, z: number): number | null {
+  if (!ribbons.size) return null;
+  const list = cellsOf().get(`${Math.floor(x / RC)},${Math.floor(z / RC)}`);
+  if (!list) return null;
+  let best: number | null = null;
+  for (const [k, t] of list) {
+    const r = ribbons.get(k)!;
+    const a = r.idx[t]! * 3, b = r.idx[t + 1]! * 3, c = r.idx[t + 2]! * 3;
+    const ax = r.pos[a]!, az = r.pos[a + 2]!, bx = r.pos[b]!, bz = r.pos[b + 2]!, cx = r.pos[c]!, cz = r.pos[c + 2]!;
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (Math.abs(d) < 1e-9) continue;
+    const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+    const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    const y = u * r.pos[a + 1]! + v * r.pos[b + 1]! + (1 - u - v) * r.pos[c + 1]!;
+    if (best == null || y > best) best = y;
+  }
+  return best;
+}

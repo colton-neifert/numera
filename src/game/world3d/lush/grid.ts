@@ -1,6 +1,6 @@
 import { JAIL_Z, KEEP_Z, TERRAIN_REV, VZ, fieldHeight, housePads, onStreamBridge, pathU, pondU, ROCKS, rockRadius, rockGone } from "../field";
 import { LANDS, landW, riverU } from "../lands";
-import { waterU, creekU } from "./waterRuns";
+import { waterU, creekU, waterSurfaceAt } from "./waterRuns";
 
 /** World metres per height-grid cell. Terrain, grass and flowers all sample this one grid so they agree. */
 export const CELL = 1.5;
@@ -156,6 +156,9 @@ export function grassBlock(x: number, z: number) {
   if (keepRoadU(x, z) > 0.5) return 0;
   // Run 91: 21 blades stood under the east stream bridge and poked up through its low ends.
   if (onStreamBridge(x, z)) return 0;
+  // Run 93: no blade standing in a drawn river (its root would be under the surface).
+  const ws = waterSurfaceAt(x, z);
+  if (ws != null && ws > sampleH(x, z) - 0.02) return 0;
   if (bare) for (const b of bare) if (Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz) return 0;
   const B = rocksNear(x, z);
   const ix = Math.floor(x / 8);

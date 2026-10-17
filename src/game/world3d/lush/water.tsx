@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { fieldHeight, TERRAIN_REV } from "../field";
 import { atmo } from "./atmo";
-import { waterCarve } from "./waterRuns";
+import { registerWaterRibbon, waterCarve } from "./waterRuns";
 import { useDisposable } from "../useDisposable";
 
 const shared = {
@@ -273,6 +273,7 @@ export function LushRiver({
         idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3, a + 1, a + 2, a + 4, a + 2, a + 5, a + 4);
       }
     });
+    registerWaterRibbon(`${pts[0]![0]},${pts[0]![1]},${w}`, pos, idx);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute("aEdge", new THREE.Float32BufferAttribute(edge, 1));

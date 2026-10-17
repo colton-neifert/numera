@@ -6,7 +6,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { fieldHeight } from "./field";
-import { waterCarve } from "./lush/waterRuns";
+import { registerWaterRibbon, waterCarve } from "./lush/waterRuns";
 import { pondDisc, waterMaterial, waterTime } from "./lush/water";
 import { lamb } from "./mats";
 import { RIDGE_RX, RIDGE_RZ, ellipseR, ridgeAngle, ridgeDist } from "./ridgeData";
@@ -50,7 +50,12 @@ export function SpringHead({ pts, half, bank = 0.45, sink = false }: { pts: [num
     return out;
   }, [a, half, ux, uz]);
   const foam = useRef<THREE.Mesh>(null);
-  const pool = useMemo(() => pondDisc(half * 1.12, half * 1.12, (t) => 1 + 0.08 * Math.sin(t * 3), 24), [half]);
+  const pool = useMemo(() => {
+    const g = pondDisc(half * 1.12, half * 1.12, (t) => 1 + 0.08 * Math.sin(t * 3), 24);
+    // Run 93: so grass knows not to grow up through this pool (lush/grid grassBlock).
+    registerWaterRibbon(`spring${a[0]},${a[1]}`, g.getAttribute("position").array, g.index!.array, a[0], y, a[1]);
+    return g;
+  }, [half, a, y]);
   useFrame(({ clock }) => {
     if (!foam.current) return;
     const p = 1 + Math.sin(clock.elapsedTime * 2.2) * 0.08;
