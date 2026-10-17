@@ -2408,9 +2408,9 @@ function TravelerCamp() {
       live.sitAt = { x: x - 0.7, z: z + 0.55, yaw: 0.4 };
     }
     if (d < 2.2) {
-      live.hint = live.nearCook ? "Cook · F   Traveler · F" : "A traveler. Sit or talk · F";
+      live.hint = live.nearCook ? "Cook · F   Read the note · F" : "An empty camp. Sit or read the note · F";
       if (consumeTalk() && !live.nearCook) {
-        live.hint = "Traveler: stand still and a rabbit might sniff you. Follow it if it runs.";
+        live.hint = "Pinned to the tent: \"Gone to follow the rabbit. Stand still and it sniffs you. Coins in the pot for whoever keeps the fire.\"";
         sfx.ok();
         if (!live.smashed.camp) {
           live.smashed.camp = true;
@@ -2420,25 +2420,74 @@ function TravelerCamp() {
       }
     }
   });
+  // Run 51: an abandoned camp (environmental story) instead of a capsule "traveler": a sagging tent, a cold stone
+  // fire ring with half-burnt logs (embers glow at night), a bedroll, a pot with the coins, a log seat, a pinned note.
   return (
     <group position={[x, y, z]}>
-      <mesh position={[0.8, 0.15, 0.4]} castShadow>
-        <coneGeometry args={[0.9, 1.4, 5]} />
-        <meshLambertMaterial color="#6a4a28" />
-      </mesh>
-      <mesh position={[0, 0.35, 0]} castShadow>
-        <capsuleGeometry args={[0.16, 0.45, 4, 8]} />
-        <meshLambertMaterial color="#3a6a88" />
-      </mesh>
-      <mesh position={[0, 0.78, -0.02]} castShadow>
-        <sphereGeometry args={[0.14, 8, 6]} />
-        <meshLambertMaterial color="#c4a090" />
-      </mesh>
-      <mesh position={[0.2, 0.12, 0.2]}>
+      <group position={[1.6, 0, -0.8]} rotation={[0, 0.5, 0]}>
+        {[-1, 1].map((sd) => (
+          <mesh key={sd} position={[sd * 0.55, 0.62, 0]} rotation={[0, 0, sd * 0.72]} castShadow>
+            <boxGeometry args={[0.04, 1.62, 2.2]} />
+            <meshLambertMaterial color="#b8a47a" side={2} />
+          </mesh>
+        ))}
+        <mesh position={[0, 1.22, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.03, 0.03, 2.5, 5]} />
+          <meshLambertMaterial color="#5a4030" />
+        </mesh>
+        {[-1.15, 1.15].map((oz) => (
+          <mesh key={oz} position={[0, 0.6, oz]}>
+            <cylinderGeometry args={[0.03, 0.035, 1.25, 5]} />
+            <meshLambertMaterial color="#5a4030" />
+          </mesh>
+        ))}
+        <mesh position={[0.62, 0.24, 1.22]} rotation={[0.3, 0, 0.1]}>
+          <boxGeometry args={[0.24, 0.3, 0.01]} />
+          <meshLambertMaterial color="#efe6d4" />
+        </mesh>
+      </group>
+      {Array.from({ length: 9 }, (_, k) => {
+        const a = (k / 9) * Math.PI * 2;
+        return (
+          <mesh key={k} position={[0.2 + Math.cos(a) * 0.62, 0.08, 0.2 + Math.sin(a) * 0.62]} rotation={[k, k * 2, 0]} castShadow>
+            <dodecahedronGeometry args={[0.15, 0]} />
+            <meshLambertMaterial color={k % 2 ? "#7a7268" : "#8a8278"} />
+          </mesh>
+        );
+      })}
+      {[0.4, -0.5, 1.6].map((r, k) => (
+        <mesh key={r} position={[0.2, 0.08 + k * 0.03, 0.2]} rotation={[0, r, Math.PI / 2]}>
+          <cylinderGeometry args={[0.06, 0.07, 0.75, 6]} />
+          <meshLambertMaterial color={k === 1 ? "#2a2220" : "#4a3424"} />
+        </mesh>
+      ))}
+      <mesh position={[0.2, 0.08, 0.2]}>
         <sphereGeometry args={[0.12, 6, 5]} />
-        <meshLambertMaterial color="#c45c48" emissive="#c45c48" emissiveIntensity={0.4} />
+        <meshLambertMaterial color="#c45c48" emissive="#c45c48" emissiveIntensity={live.night ? 0.6 : 0.05} />
       </mesh>
-      <pointLight color="#ffb050" intensity={live.night ? 1.4 : 0.2} distance={6} position={[0.2, 0.4, 0.2]} />
+      <mesh position={[-0.9, 0.06, 1.5]} rotation={[0, 0.4, 0]} receiveShadow>
+        <boxGeometry args={[0.7, 0.1, 1.8]} />
+        <meshLambertMaterial color="#6a3a3a" />
+      </mesh>
+      <mesh position={[-0.9, 0.14, 0.75]} rotation={[0, 0.4, Math.PI / 2]}>
+        <cylinderGeometry args={[0.13, 0.13, 0.72, 8]} />
+        <meshLambertMaterial color="#7a4a4a" />
+      </mesh>
+      <mesh position={[-0.7, 0.2, 0.55]} rotation={[0, 0.4, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.2, 0.22, 1.4, 8]} />
+        <meshLambertMaterial color="#6a4a2c" />
+      </mesh>
+      <group position={[0.95, 0, 0.9]}>
+        <mesh position={[0, 0.16, 0]} castShadow>
+          <cylinderGeometry args={[0.16, 0.12, 0.26, 8]} />
+          <meshLambertMaterial color="#3a3836" />
+        </mesh>
+        <mesh position={[0, 0.3, 0]} rotation={[0, 0, 0]}>
+          <torusGeometry args={[0.14, 0.012, 4, 10]} />
+          <meshLambertMaterial color="#2a2826" />
+        </mesh>
+      </group>
+      <pointLight color="#ffb050" intensity={live.night ? 1.4 : 0} distance={6} position={[0.2, 0.4, 0.2]} />
     </group>
   );
 }
@@ -3910,6 +3959,7 @@ function ExtraWhimsy() {
       <RainDance />
       <HowlHill />
       <CountSheep />
+      <TravelerCamp />
       <CampMallow />
       <HiccupApple />
       <RainWorm />
