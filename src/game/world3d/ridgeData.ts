@@ -47,9 +47,13 @@ export function fieldBowl(x: number, z: number) {
   const start = rad - 78;
   if (d < start || d > rad + 6) return 0;
   if (Math.hypot(x, z + 108) < 88) return 0;
-  if (Math.hypot(x, z - 96) < 42) return 0;
+  // Run 76: the keep's clear circle used to cut the rise off at r=42, leaving a grassy cliff up to 2.1 m behind the
+  // castle (the "Too steep" stop at -21.5,130.9). It now fades in from r=42 to r=60, a slope the horse can ride.
+  const dk = Math.hypot(x, z - 96);
+  if (dk < 42) return 0;
+  const k = Math.min(1, (dk - 42) / 18);
   const u = Math.min(1, (d - start) / 78);
-  return u * u * 7;
+  return u * u * 7 * k * k * (3 - 2 * k);
 }
 
 function holeOn(a: number, openings: Opening[], thickPad: boolean) {
