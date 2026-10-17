@@ -605,6 +605,52 @@ function heroNoseGeo() {
   return g;
 }
 
+/**
+ * Run 41: elf ear in ear space (+Y out to the tip, +X the lower edge). Top edge straight from the tip back to the
+ * head; the lower edge also runs straight from the tip and only near the head curves down into a small rounded
+ * lobe that turns back up into the head. Medium thickness (soft bevel, not a pebble, not paper).
+ */
+const EAR_OUT: [number, number][] = [[-0.04, -0.004], [-0.004, 0.235], [0.05, 0.035]];
+let _ear: THREE.ExtrudeGeometry | null = null;
+function earGeo() {
+  if (_ear) return _ear;
+  const sh = new THREE.Shape();
+  sh.moveTo(...EAR_OUT[0]!);
+  sh.lineTo(...EAR_OUT[1]!);
+  sh.lineTo(...EAR_OUT[2]!);
+  sh.quadraticCurveTo(0.064, 0.0, 0.046, -0.04);
+  sh.quadraticCurveTo(0.03, -0.062, 0.012, -0.042);
+  sh.quadraticCurveTo(-0.006, -0.022, -0.04, -0.004);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 2, curveSegments: 10 });
+  g.translate(0, 0, -0.01);
+  g.computeVertexNormals();
+  _ear = g;
+  return g;
+}
+/** Inner ear: the darker concha (an inset of the outline, laid just inside the face so it reads as a hollow). */
+let _concha: THREE.ShapeGeometry | null = null;
+function conchaGeo() {
+  if (_concha) return _concha;
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.022, 0.012);
+  sh.lineTo(-0.004, 0.165);
+  sh.lineTo(0.03, 0.04);
+  sh.quadraticCurveTo(0.04, 0.0, 0.026, -0.018);
+  sh.quadraticCurveTo(0.004, -0.022, -0.022, 0.012);
+  _concha = new THREE.ShapeGeometry(sh, 8);
+  return _concha;
+}
+/** Helix rim (along the top edge round the tip and down) and a short antihelix fold inside the concha. */
+let _rims: THREE.TubeGeometry[] | null = null;
+function earRims() {
+  if (_rims) return _rims;
+  const V = (x: number, y: number) => new THREE.Vector3(x, y, 0);
+  const helix = new THREE.CatmullRomCurve3([V(-0.03, 0.01), V(-0.014, 0.12), V(-0.004, 0.205), V(0.012, 0.16), V(0.038, 0.05), V(0.044, 0.0), V(0.03, -0.03)]);
+  const fold = new THREE.CatmullRomCurve3([V(0.0, 0.11), V(0.012, 0.06), V(0.01, 0.015), V(-0.004, -0.004)]);
+  _rims = [new THREE.TubeGeometry(helix, 24, 0.0055, 6, false), new THREE.TubeGeometry(fold, 12, 0.0045, 6, false)];
+  return _rims;
+}
+
 /** Skull, small rounded ears and a button nose that grows out of the face rather than hovering on it. */
 export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: string }) {
   const tip = useMemo(() => onFace(0, 0.728), []);
@@ -618,18 +664,27 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
         <group key={sd} position={[sd * 0.286, 0.79, 0.05]} rotation={[0, sd * -0.15, sd * -0.12]}>
           {/* Elf ear (Run 32c): the lobe stretches up into a smooth tapered point, pointing out to the side and a little up (Run 38: no longer swept back). */}
           <group rotation={[0.06, 0, sd * -0.95]}>
-            <mesh position={[0, 0.012, 0]} scale={[0.4, 1.25, 0.72]} castShadow>
-              <sphereGeometry args={[0.068, 14, 12]} />
-              {lamb(skin, { kind: "skin", rim: true })}
-            </mesh>
-            <mesh position={[0, 0.125, 0.004]} scale={[0.6, 1, 1]} castShadow>
-              <coneGeometry args={[0.045, 0.12, 12]} />
-              {lamb(skin, { kind: "skin", rim: true })}
-            </mesh>
-            <mesh position={[sd * 0.016, 0.0, -0.012]} scale={[0.22, 0.85, 0.42]}>
-              <sphereGeometry args={[0.068, 10, 8]} />
-              {lamb(tone(skin, -0.16), { kind: "skin" })}
-            </mesh>
+            {/* Run 41: a thicker elf ear with a real outline (see earGeo): straight top edge, the lower edge swooping
+                down into a small lobe that curls up into the head. Turned on its long axis so it reads from the
+                front and the side. Mirrored per side so the straight edge is always on top. */}
+            <group rotation={[0, sd * 0.75, 0]} scale={[sd, 1, 1]}>
+              <mesh geometry={earGeo()} castShadow>
+                {lamb(skin, { kind: "skin", rim: true })}
+              </mesh>
+              {/* Both faces get the inner ear, so whichever side the camera sees reads as an ear. */}
+              {[1, -1].map((f) => (
+                <group key={f} scale={[1, 1, f]}>
+                  <mesh geometry={conchaGeo()} position={[0, 0, -0.0185]} scale={[1, 1, -1]}>
+                    {lamb(tone(skin, -0.3), { kind: "skin" })}
+                  </mesh>
+                  {earRims().map((g, k) => (
+                    <mesh key={k} geometry={g} position={[0, 0, -0.019]}>
+                      {lamb(tone(skin, k ? -0.04 : 0.03), { kind: "skin" })}
+                    </mesh>
+                  ))}
+                </group>
+              ))}
+            </group>
           </group>
         </group>
       ))}

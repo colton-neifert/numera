@@ -613,3 +613,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Run 40: real shoes (round shaft, cuff, rounded toe, heel, outlined sole) replace the box boots
 - [x] Run 40: torso with a chest and a nipped waist (tunic, villager shirt, bodice), smooth 24-sided
 - [x] Run 40: real neck (slimmer, longer) with the head lifted onto it
+- [x] Run 41: elf ear rebuilt as a medium-thick outline (straight top and lower edges from the tip, lower edge curling into a small up-turned lobe at the head), darker concha with helix rim and antihelix fold, hero and NPCs
