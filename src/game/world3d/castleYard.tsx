@@ -375,7 +375,7 @@ const COUNTER_TOP = 0.98;
 
 const SIGN_TEX = new Map<string, THREE.CanvasTexture>();
 /** Painted shop-name board: cream lettering on the shop colour, dark wood border. Six small textures total. */
-function signTex(name: string, color: string) {
+export function signTex(name: string, color: string) {
   const key = name + color;
   let t = SIGN_TEX.get(key);
   if (t) return t;

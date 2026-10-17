@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { signTex } from "./castleYard";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, pathU } from "./field";
@@ -90,6 +91,13 @@ export function OaksteadField() {
           <boxGeometry args={[0.12, 1.4, 0.9]} />
           {lamb("#efe6d4")}
         </mesh>
+        {/* Run 43: the board was blank; paint the field name on both faces. */}
+        {[1, -1].map((f) => (
+          <mesh key={f} position={[0.061 * f, 1.05, 0]} rotation={[0, (f * Math.PI) / 2, 0]}>
+            <planeGeometry args={[0.84, 0.18]} />
+            <meshBasicMaterial map={signTex("Oakstead Field", "#5a4630")} toneMapped={false} />
+          </mesh>
+        ))}
         <mesh position={[0, 0.35, 0]}>
           <boxGeometry args={[0.16, 0.7, 0.16]} />
           {lamb("#6a5340", { kind: "wood" })}
