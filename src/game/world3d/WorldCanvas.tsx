@@ -398,6 +398,10 @@ function touchingHero() {
 /** Run 34: where a projectile/bomb hit a foe from, so its body can be knocked back away from that point. */
 const shotFrom: Record<string, { x: number; z: number }> = {};
 
+/** Run 97: foes killed this visit, so the list keeps their body mounted long enough to topple and poof
+ *  (the store's defeated list updates at once and used to unmount the body: it just vanished). */
+const justKilled = new Map<string, number>();
+
 /** Run 32: set when a swing lands on a foe, so the world-contact probe never doubles it. */
 let swingStruck = false;
 
@@ -429,6 +433,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   live.hitStop = Math.max(live.hitStop, dmg > 1 ? 0.12 : 0.07);
   if (hp > 0) return "hit";
   const def = ENEMIES[kind];
+  justKilled.set(id, live.playT);
   g.markDefeated(worldId, id);
   if (def) {
     g.addCoins(def.coins);
@@ -4489,7 +4494,8 @@ function Foes({
   paused: boolean;
 }) {
   const spots = useMemo(() => {
-    const base = fieldActors(worldId).enemies.filter((e) => !defeated.includes(e.id)).map((e) => {
+    const gone = (id: string) => defeated.includes(id) && live.playT - (justKilled.get(id) ?? -99) > 3;
+    const base = fieldActors(worldId).enemies.filter((e) => !gone(e.id)).map((e) => {
       const snow = Math.hypot(e.x - SNOW_AT.x, e.z - SNOW_AT.z) < 100;
       // Brief 10: away from the snow, every other plusling becomes a timesprout (the ranged kiter), so the field
       // mixes chargers (plusling), shooters (timesprout) and post guards (glyphite) instead of one kind.
@@ -4503,7 +4509,7 @@ function Foes({
       { id: "snow-w2", kind: "plusling", x: SNOW_AT.x - 9, z: SNOW_AT.z + 2 },
       { id: "snow-w3", kind: "plusling", x: SNOW_AT.x + 2, z: SNOW_AT.z - 10 },
     ];
-    return base.concat(pack.filter((e) => !defeated.includes(e.id)));
+    return base.concat(pack.filter((e) => !gone(e.id)));
   }, [worldId, defeated]);
   return (
     <group>

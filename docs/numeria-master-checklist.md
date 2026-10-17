@@ -758,3 +758,6 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 
 ## Run 94 (grass, pots, chests, sword feedback)
 - [x] Tested with real V/F key presses. Cutting short grass now throws green clippings and makes a soft grass sound, once per swing. Coins and hearts only drop where grass really grows (the old roll ran every frame, so one swing could drop 3 coins, even on the road). Tall tufts use the grass sound instead of a second sword whoosh. Crates now break into wooden planks instead of clay bits. Pot and crate prizes pop out as coins or hearts you walk over. Broken pots and crates come back after 2 minutes once you are 12 m away; the first prize is still saved only once. Chest open, reward, save and reload checked: it stays open and gives no second axe. Shots and frames are in screenshots/run94.
+
+## Run 97 (enemy hits and defeat)
+- [x] Tested with real V presses on Bog Lizards and a Gray Fang. Hits already gave a white flash, a hop, a knock-back and a short stun. The worst gap was defeat: when a foe was beaten, the store's defeated list removed its body on the very next frame, so it just vanished (no topple, no poof, no defeat sound). Now a foe killed during this visit stays in the list for 3 s, so its topple, poof and defeat sound play out. Logs and frames are in screenshots/run97.
