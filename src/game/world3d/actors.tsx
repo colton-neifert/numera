@@ -1,4 +1,5 @@
 import { RoleGear } from "./roleGear";
+import { idleSeed } from "./idleSeed";
 import { StaticMerge } from "./staticMerge";
 import { npcRole, roleHair, roleHat } from "./roleStyle";
 import { useMemo, useRef, useState, type RefObject } from "react";
@@ -711,7 +712,8 @@ export function Humanoid({
   const blinkShown = useRef(false);
   const notes = useRef<THREE.Group>(null);
   const blob = useRef<THREE.Group>(null);
-  const phase = useRef(0);
+  const seed = useMemo(() => idleSeed(hero ? undefined : moodId), [hero, moodId]);
+  const phase = useRef(seed.phase);
   const hopY = useRef(0);
   const armLerp = useRef(0);
   const blink = useRef(2.4);
@@ -896,7 +898,7 @@ export function Humanoid({
       : scared
         ? 11.5
         : !walk
-          ? 1.45
+          ? 1.45 * seed.tempo
           : viewA === "sprint"
             ? 16
             : viewA === "run"
