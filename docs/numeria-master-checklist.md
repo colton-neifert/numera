@@ -650,3 +650,11 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Run 46: sorrow phrase plays at most once per 8 s (Ash's 'Sorry' line had played it twice)
 - [x] Run 46: N64Person honours tunic and trousers for hero-derived looks (years kid wears its green tunic)
 - [x] Run 46: kids get no chest pads; adult chest a touch flatter
+
+## Run 47–48
+- [x] Crater solve ALL PASS end to end (doors, plates, key, bowls, jewel + relic once, pedestal empty, save/continue), run on a /tmp copy dev server so HMR can't kill it.
+- [x] Shots: years kid (child + grown) and lantern posts by day (screenshots/run47).
+- [x] Hidden hamlet: ruined cottage (walls, chimney, fallen beam), moved 30 m to flat ground at (-152, -230).
+- [x] Castle road/gate/yard/side and mid-field audited: nothing unreadable found.
+- [ ] Far lands (Whisperwood, Silverrun, Stoneback, Goldwaste, Mirefen, White Crown, Old Numer) can't be reached: the hero is clamped at ~260 m from the vale, and LAND_TRIPS is defined but unused. Nothing built there to audit.
+- [ ] Years kid ignores the tunic colour (renders a white shirt).
