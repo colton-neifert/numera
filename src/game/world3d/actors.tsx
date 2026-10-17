@@ -2721,19 +2721,47 @@ function HeroHats() {
           <meshLambertMaterial color="#efe6d4" />
         </mesh>
       </group>
-      <group ref={mask} visible={false} position={[0, 0.82, -0.28]}>
-        <mesh castShadow>
-          <sphereGeometry args={[0.22, 8, 6]} />
-          <meshLambertMaterial color="#e8d48a" />
+      {/* Run 87: the festival mask was a skin-coloured ball; now a flat white face plate in front of the face (ears
+          poke out past it), fierce slanted eye holes, red and blue war-paint stripes, a stitched black grin and two little red horns. */}
+      <group ref={mask} visible={false} position={[0, 0.82, -0.19]}>
+        <mesh position={[0, 0, -0.05]} scale={[0.95, 1.15, 0.32]} castShadow>
+          <sphereGeometry args={[0.2, 10, 8]} />
+          <meshLambertMaterial color="#f6f2ea" />
         </mesh>
-        <mesh position={[-0.07, 0.02, -0.14]}>
-          <sphereGeometry args={[0.04, 6, 5]} />
-          <meshLambertMaterial color="#1a1410" />
+        {[-1, 1].map((sd) => (
+          <group key={sd}>
+            <mesh position={[sd * 0.075, 0.03, -0.1]} rotation={[0, 0, sd * -0.4]} scale={[1.3, 0.75, 0.4]}>
+              <sphereGeometry args={[0.045, 8, 6]} />
+              <meshLambertMaterial color="#120c0c" />
+            </mesh>
+            <mesh position={[sd * 0.11, -0.04, -0.1]} rotation={[0, sd * -0.5, sd * 0.3]}>
+              <boxGeometry args={[0.09, 0.022, 0.02]} />
+              <meshLambertMaterial color="#d2232a" />
+            </mesh>
+            <mesh position={[sd * 0.105, -0.075, -0.098]} rotation={[0, sd * -0.5, sd * 0.3]}>
+              <boxGeometry args={[0.08, 0.02, 0.02]} />
+              <meshLambertMaterial color="#2a6fd6" />
+            </mesh>
+            <mesh position={[sd * 0.1, 0.25, -0.04]} rotation={[0, 0, sd * -0.35]}>
+              <coneGeometry args={[0.035, 0.11, 6]} />
+              <meshLambertMaterial color="#c81e26" />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[0, 0.15, -0.095]} rotation={[-0.4, 0, 0]}>
+          <boxGeometry args={[0.035, 0.12, 0.02]} />
+          <meshLambertMaterial color="#d2232a" />
         </mesh>
-        <mesh position={[0.07, 0.02, -0.14]}>
-          <sphereGeometry args={[0.04, 6, 5]} />
-          <meshLambertMaterial color="#1a1410" />
+        <mesh position={[0, -0.09, -0.104]} rotation={[0, 0, Math.PI]} scale={[1, 1, 0.5]}>
+          <torusGeometry args={[0.07, 0.012, 4, 10, Math.PI]} />
+          <meshLambertMaterial color="#120c0c" />
         </mesh>
+        {[-0.05, -0.025, 0, 0.025, 0.05].map((x) => (
+          <mesh key={x} position={[x, -0.09 - Math.sqrt(0.0049 - x * x) * 0.92, -0.103]}>
+            <boxGeometry args={[0.008, 0.04, 0.012]} />
+            <meshLambertMaterial color="#120c0c" />
+          </mesh>
+        ))}
       </group>
       <group ref={pumpkin} visible={false} position={[0, 1.08, 0]}>
         <mesh scale={[1.15, 1, 1.1]} castShadow>
