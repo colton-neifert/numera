@@ -462,6 +462,8 @@ const SHIN_LEN = 0.3;
 const UPPER_ARM_GEO = shapedLimb(0.27, [[0, 0.08], [0.14, 0.072], [0.4, 0.071], [0.62, 0.06], [0.85, 0.049], [1, 0.05]]);
 const FOREARM_GEO = shapedLimb(0.24, [[0, 0.048], [0.16, 0.055], [0.45, 0.045], [0.82, 0.034], [1, 0.035]]);
 const THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.112], [0.2, 0.118], [0.5, 0.098], [0.84, 0.072], [1, 0.068]]);
+/** Run 99: the hero's hip end is 1.5 cm slimmer so it stays inside the belt and skirt (it poked out blue). */
+const HERO_THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.096], [0.2, 0.104], [0.5, 0.096], [0.84, 0.072], [1, 0.068]]);
 const SHIN_GEO = shapedLimb(SHIN_LEN, [[0, 0.07], [0.1, 0.078], [0.28, 0.09], [0.55, 0.068], [0.86, 0.047], [1, 0.05]]);
 /** Run 41: oval legs (narrower side to side than front to back) and a knee cap at the top of each shin. */
 const LEG_OVAL: [number, number, number] = [0.86, 1, 1.04];
@@ -529,15 +531,20 @@ const TUNIC_TOP_GEO = lathe([
   [0.229, 0.04],
   [0.2, 0.0],
 ], 24);
+/** Run 99 (Payton): blue jeans showed at the hips between the belt pouches and under the hem. The skirt now
+ *  flares out right under the belt (still inside the belt band above y 0.004) to clear the hips by ~2 cm, and
+ *  runs 4.5 cm longer (hem at -0.18). The hero's thighs are a touch slimmer at the hip (HERO_THIGH_GEO). */
 const TUNIC_SKIRT_GEO = lathe([
   [0.2, 0.11],
   [0.226, 0.1],
-  [0.23, 0.03],
-  [0.244, -0.04],
-  [0.258, -0.1],
-  [0.264, -0.13],
-  [0.252, -0.136],
-  [0.236, -0.11],
+  [0.232, 0.03],
+  [0.236, 0.004],
+  [0.262, -0.025],
+  [0.272, -0.07],
+  [0.282, -0.13],
+  [0.288, -0.175],
+  [0.276, -0.182],
+  [0.26, -0.155],
 ], 24);
 /** Run 50: stitched seams on the hero bodice (both sides and down the back) so the tunic reads as sewn panels,
  *  not one moulded shell. Each seam is a thin tube that follows TUNIC_TOP_GEO's profile at one angle, a hair proud. */
@@ -689,9 +696,9 @@ const secSpring = (p: number, v: number, t: number, k: number, d: number, dt: nu
 
 /** Lighter band sewn round the hem. */
 const HEM_GEO = lathe([
-  [0.256, -0.1],
-  [0.267, -0.13],
-  [0.258, -0.138],
+  [0.285, -0.145],
+  [0.293, -0.176],
+  [0.282, -0.185],
 ], 24);
 /** Villager shirt: same build, shorter hem. */
 const SHIRT_GEO = lathe([
@@ -2483,17 +2490,17 @@ export function Humanoid({
                       {[0.5, 1.25, 2.0, 2.75, 3.55, 4.3, 5.05, 5.8].map((a) => (
                         <mesh
                           key={`fold${a}`}
-                          position={[Math.sin(a) * 0.25 * 0.96, -0.07, -Math.cos(a) * 0.25 * 0.74 + 0.02]}
+                          position={[Math.sin(a) * 0.278 * 0.96, -0.1, -Math.cos(a) * 0.278 * 0.74 + 0.02]}
                           rotation={[-Math.cos(a) * 0.42, a, Math.sin(a) * 0.42]}
                           castShadow
                         >
-                          <boxGeometry args={[0.02, 0.1, 0.02]} />
+                          <boxGeometry args={[0.02, 0.12, 0.02]} />
                           {lamb(tintHex(bodyCloth, -0.1), { kind: "cloth" })}
                         </mesh>
                       ))}
                       {/* Front vent: the skirt is split up from the hem so it reads as a cut garment. */}
-                      <mesh position={[0, -0.105, -0.19]} rotation={[0.35, 0, 0]}>
-                        <boxGeometry args={[0.014, 0.075, 0.01]} />
+                      <mesh position={[0, -0.14, -0.199]} rotation={[0.2, 0, 0]}>
+                        <boxGeometry args={[0.014, 0.08, 0.01]} />
                         {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
                       </mesh>
                   </group>
@@ -2824,7 +2831,7 @@ export function Humanoid({
         ) : null}
       </group>
       <group ref={lLeg} name={hero ? "heroLegL" : undefined} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
-        <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
+        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
         <group ref={lShin} position={[0, -THIGH_LEN, 0]}>
@@ -2841,7 +2848,7 @@ export function Humanoid({
         </group>
       </group>
       <group ref={rLeg} name={hero ? "heroLegR" : undefined} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
-        <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
+        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
         <group ref={rShin} position={[0, -THIGH_LEN, 0]}>
