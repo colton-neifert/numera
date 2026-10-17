@@ -58,6 +58,15 @@ function LanternPost({ x, z }: { x: number; z: number }) {
         <boxGeometry args={[0.22, 0.08, 0.22]} />
         {lamb("#3a2a1c")}
       </mesh>
+      {/* Run 45: a lantern box on top, so by day it reads as a lamp post and not a bare black stick. */}
+      <mesh position={[0, 1.88, 0]}>
+        <boxGeometry args={[0.17, 0.22, 0.17]} />
+        <meshLambertMaterial color="#e6d29a" transparent opacity={0.55} />
+      </mesh>
+      <mesh position={[0, 2.05, 0]} rotation={[0, Math.PI / 4, 0]}>
+        <coneGeometry args={[0.16, 0.13, 4]} />
+        {lamb("#3a2a1c")}
+      </mesh>
       <mesh ref={flame} position={[0, 1.88, 0]} visible={false}>
         <sphereGeometry args={[0.1, 6, 5]} />
         <meshBasicMaterial color="#f0b060" />
