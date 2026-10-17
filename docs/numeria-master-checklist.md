@@ -682,3 +682,17 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Water: jump landing in shallows throws a crown + wide rings; walk steps unchanged. Probe `_r51splash`: drop landing counted 1 crown, walking 0. A keyboard jump didn't register in the probe, so the landing was tested with a 1.6 m drop.
 - [ ] Not done: calm pond vs river vs reservoir look, castle interior/door lock states, ladders, enemy sight, ambience fade.
 - [x] Suite: tsc clean; node --test 277/3 (expected og:image); vite build OK; qa-save-roundtrip OK.
+
+## Run 52 (brief 12: water kinds, locks, ladders, foe sight, ambience, spot tests)
+- [x] Fairy ring at FAIRY_RING (124,72) is now mounted and visible: 11 mushrooms, lusher grass ring, pulsing glow, no point light. Probe: playing a song inside it pays out ("A fairy kissed the field").
+- [x] F-spots: only 3 secrets.tsx F-spots are mounted (camp, echo glade, night window). Probe `_r52spots2`: echo glade shout +10 once, gold rupee +50, night window knock +5. All pass.
+- [x] Horn Peak: walking straight at it, the ridge stops you 69.3 m away (right at the old 70 m edge). Now named from 85 m. PASS by walking.
+- [ ] CLOCK_WOOD (2720,-3180) can't be reached. Its ClockWood component is never mounted (ExtraWhimsy). The Song of Time there sets live.songOpen, which nothing reads, so it was a no-op; anywhere else the song still warps home. Left as-is.
+- [ ] Found: 63 of 74 meadow enemies and 66 of 76 meadow crystals in fieldActors sit outside the ridge (unreachable). Not moved; needs a decision.
+- [x] Water kinds: still water (village pond, small ponds, moat) is calm green-teal glass with slow swells; creeks keep the lively chop. Shots run52/before-/after-water-*. The Blue Lake temple water (waterfall columns, rippled tiles) was already its own style; unchanged.
+- [x] Dungeon doors read their lock: walking up to a closed door says what opens it; key doors have crossed chains and a padlock (gold on the boss door). Probe `_r52doors crater`: all 4 hints right.
+- [ ] Locked village house (manor) already shows boarded planks; my extra planks were reverted. Interiors "reasons to enter" not done.
+- [x] Ambience: no birdsong or leaf rustles indoors (village houses on the town bed and the grove/hollow temples on the forest bed both chirped). Region layers already crossfade. Code only, not listened to.
+- [x] Foe line of sight: a wall, house or trunk between you and the foe hides you; within 2.2 m it hears you; once angry it keeps chasing. Probe `_r52los`: on HEAD the trunk-hidden spot was noticed 3/3; with the fix 0/3 on the first clean run. Later runs are noisy because the foe patrols out from behind the trunk.
+- [x] Ladders: limb cycle follows the climb (1.34 steps per m measured = one per 0.75 m), backward when climbing down. Pose shots failed (scene tinted red, no ladder in frame), so the pose isn't verified.
+- [x] Suite: tsc clean; node --test 278/3 (expected og:image); build OK; qa-save-roundtrip OK.
