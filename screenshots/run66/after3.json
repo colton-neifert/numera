@@ -1,0 +1,352 @@
+{
+ "spawn": {
+  "calls": 347,
+  "tris": 130268,
+  "shadowCalls": 0,
+  "all": [
+   1173,
+   271,
+   202,
+   347,
+   1737,
+   4266,
+   4436
+  ],
+  "mergedDraws": 14,
+  "saved": 48,
+  "uniqMats": 274,
+  "uniqGeos": 320,
+  "geosMem": 3986,
+  "tex": 22,
+  "progs": 101,
+  "byCalls": [
+   "(unnamed BufferGeometry): 44 calls 58680 tris",
+   "heroChest<heroTorso: 42 calls 3570 tris",
+   "(unnamed BoxGeometry): 36 calls 1860 tris",
+   "heroTorso: 32 calls 2604 tris",
+   "(unnamed InstancedBufferGeometry): 27 calls 367 tris",
+   "tree:pine: 15 calls 9180 tris",
+   "steel<heroBlade: 13 calls 676 tris",
+   "(unnamed CylinderGeometry): 12 calls 396 tris"
+  ],
+  "byTris": [
+   "(unnamed BufferGeometry): 58680 tris 44 calls",
+   "tree:pine: 9180 tris 15 calls",
+   "tree:oak: 7606 tris 6 calls",
+   "tree:tall: 5376 tris 7 calls",
+   "staticMerge<heroHead: 4872 tris 2 calls"
+  ],
+  "top5": [
+   {
+    "tri": 5992,
+    "k": "(unnamed BufferGeometry)",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "heroHead<heroTorso",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 2976,
+    "k": "(unnamed SphereGeometry)",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 2752,
+    "k": "(unnamed BufferGeometry)",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 2752,
+    "k": "staticMerge<heroHead",
+    "type": "BufferGeometry",
+    "n": 1
+   }
+  ]
+ },
+ "oakstead": {
+  "calls": 382,
+  "tris": 147384,
+  "shadowCalls": 0,
+  "all": [
+   834,
+   502,
+   411,
+   382,
+   363,
+   343,
+   357
+  ],
+  "mergedDraws": 18,
+  "saved": 60,
+  "uniqMats": 302,
+  "uniqGeos": 350,
+  "geosMem": 5808,
+  "tex": 27,
+  "progs": 104,
+  "byCalls": [
+   "heroChest<heroTorso: 42 calls 3570 tris",
+   "(unnamed BoxGeometry): 40 calls 1464 tris",
+   "(unnamed BufferGeometry): 39 calls 68746 tris",
+   "heroTorso: 32 calls 2604 tris",
+   "(unnamed InstancedBufferGeometry): 26 calls 358 tris",
+   "heroHead<heroTorso: 24 calls 5472 tris",
+   "(unnamed CylinderGeometry): 21 calls 488 tris",
+   "npc-tuck: 21 calls 8202 tris"
+  ],
+  "byTris": [
+   "(unnamed BufferGeometry): 68746 tris 39 calls",
+   "tree:pine: 9333 tris 16 calls",
+   "npc-tuck: 8202 tris 21 calls",
+   "tree:oak: 6154 tris 5 calls",
+   "tree:tall: 5632 tris 8 calls"
+  ],
+  "top5": [
+   {
+    "tri": 5992,
+    "k": "(unnamed BufferGeometry)",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "heroHead<heroTorso",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 2976,
+    "k": "(unnamed SphereGeometry)",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 2752,
+    "k": "(unnamed BufferGeometry)",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 2752,
+    "k": "staticMerge<heroHead",
+    "type": "BufferGeometry",
+    "n": 1
+   }
+  ]
+ },
+ "oakstead-gate": {
+  "calls": 2319,
+  "tris": 349732,
+  "shadowCalls": 0,
+  "all": [
+   2330,
+   2328,
+   2321,
+   2319,
+   2347,
+   2335,
+   2369
+  ],
+  "mergedDraws": 80,
+  "saved": 288,
+  "uniqMats": 2223,
+  "uniqGeos": 2082,
+  "geosMem": 5828,
+  "tex": 27,
+  "progs": 104,
+  "byCalls": [
+   "(unnamed BoxGeometry): 893 calls 13476 tris",
+   "(unnamed CylinderGeometry): 315 calls 7576 tris",
+   "(unnamed ConeGeometry): 114 calls 1666 tris",
+   "(unnamed BufferGeometry): 94 calls 90322 tris",
+   "(unnamed DodecahedronGeometry): 66 calls 2376 tris",
+   "npc-keep-shop-potion: 62 calls 16983 tris",
+   "(unnamed SphereGeometry): 58 calls 8430 tris",
+   "npc-keep-shop-adventure: 52 calls 16251 tris"
+  ],
+  "byTris": [
+   "(unnamed BufferGeometry): 90322 tris 94 calls",
+   "npc-keep-shop-potion: 16983 tris 62 calls",
+   "npc-keep-shop-adventure: 16251 tris 52 calls",
+   "npc-keep-shop-food: 16243 tris 52 calls",
+   "npc-keep-shop-arms: 16073 tris 45 calls"
+  ],
+  "top5": [
+   {
+    "tri": 5992,
+    "k": "(unnamed BufferGeometry)",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "heroHead<heroTorso",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "npc-keep-shop-arms",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "npc-keep-shop-shields",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "npc-keep-shop-adventure",
+    "type": "SphereGeometry",
+    "n": 1
+   }
+  ]
+ },
+ "castle": {
+  "calls": 2242,
+  "tris": 335860,
+  "shadowCalls": 0,
+  "all": [
+   2253,
+   2268,
+   2283,
+   2242,
+   2224,
+   2240,
+   2254
+  ],
+  "mergedDraws": 80,
+  "saved": 288,
+  "uniqMats": 2157,
+  "uniqGeos": 2025,
+  "geosMem": 5836,
+  "tex": 23,
+  "progs": 135,
+  "byCalls": [
+   "(unnamed BoxGeometry): 817 calls 12564 tris",
+   "(unnamed CylinderGeometry): 312 calls 7440 tris",
+   "(unnamed ConeGeometry): 107 calls 1614 tris",
+   "(unnamed BufferGeometry): 68 calls 79125 tris",
+   "npc-keep-shop-shields: 65 calls 16957 tris",
+   "npc-keep-shop-food: 64 calls 17093 tris",
+   "npc-keep-shop-odd: 59 calls 16977 tris",
+   "npc-keep-shop-adventure: 52 calls 16121 tris"
+  ],
+  "byTris": [
+   "(unnamed BufferGeometry): 79125 tris 68 calls",
+   "npc-keep-shop-food: 17093 tris 64 calls",
+   "npc-keep-shop-odd: 16977 tris 59 calls",
+   "npc-keep-shop-shields: 16957 tris 65 calls",
+   "npc-keep-shop-adventure: 16121 tris 52 calls"
+  ],
+  "top5": [
+   {
+    "tri": 5992,
+    "k": "(unnamed BufferGeometry)",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "heroHead<heroTorso",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "npc-keep-shop-arms",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "npc-keep-shop-shields",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "npc-keep-shop-adventure",
+    "type": "SphereGeometry",
+    "n": 1
+   }
+  ]
+ },
+ "temple": {
+  "calls": 1033,
+  "tris": 49111,
+  "shadowCalls": 0,
+  "all": [
+   1032,
+   1033,
+   1033,
+   1033,
+   1033,
+   1033,
+   1032
+  ],
+  "mergedDraws": 10,
+  "saved": 36,
+  "uniqMats": 1036,
+  "uniqGeos": 991,
+  "geosMem": 1845,
+  "tex": 24,
+  "progs": 90,
+  "byCalls": [
+   "(unnamed BoxGeometry): 258 calls 3096 tris",
+   "(unnamed CylinderGeometry): 220 calls 6616 tris",
+   "(unnamed PlaneGeometry): 138 calls 276 tris",
+   "(unnamed SphereGeometry): 93 calls 5392 tris",
+   "(unnamed ConeGeometry): 53 calls 530 tris",
+   "(unnamed CircleGeometry): 48 calls 638 tris",
+   "(unnamed BufferGeometry): 44 calls 191 tris",
+   "heroChest<heroTorso: 42 calls 3570 tris"
+  ],
+  "byTris": [
+   "(unnamed CylinderGeometry): 6616 tris 220 calls",
+   "heroHead<heroTorso: 5602 tris 24 calls",
+   "(unnamed SphereGeometry): 5392 tris 93 calls",
+   "staticMerge<heroHead: 4872 tris 2 calls",
+   "heroChest<heroTorso: 3570 tris 42 calls"
+  ],
+  "top5": [
+   {
+    "tri": 4128,
+    "k": "heroHead<heroTorso",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 2752,
+    "k": "staticMerge<heroHead",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 2120,
+    "k": "staticMerge<heroHead",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 860,
+    "k": "staticMerge<heroLegL",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 860,
+    "k": "staticMerge<heroLegR",
+    "type": "BufferGeometry",
+    "n": 1
+   }
+  ]
+ }
+}

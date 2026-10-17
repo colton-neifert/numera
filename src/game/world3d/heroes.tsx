@@ -1,4 +1,5 @@
 import { exprFace, lineExpr, moodExpr, npcEyes, npcIris, HERO_EYES, type Expression, type FaceParts } from "./expression";
+import { StaticMerge } from "./staticMerge";
 import { npcFace } from "./npcBody";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -1663,8 +1664,9 @@ export function HandFingers({ skin, glove = false }: { skin: string; glove?: boo
   const knuckle = shade(skin, glove ? -0.12 : -0.06);
   const crease = shade(skin, glove ? -0.3 : -0.16);
   const kind = glove ? "leather" : "skin";
+  // Run 66: the hand is static, so it bakes into one draw (vertex colours) instead of eight.
   return (
-    <group>
+    <StaticMerge>
       {/* wrist stub so the hand grows out of the cuff */}
       <mesh position={[0, -0.006, 0]} castShadow>
         <boxGeometry args={[0.07, 0.03, 0.064]} />
@@ -1691,15 +1693,16 @@ export function HandFingers({ skin, glove = false }: { skin: string; glove?: boo
         <boxGeometry args={[0.03, 0.03, 0.06]} />
         {lamb(skin, { kind, flat: true })}
       </mesh>
-    </group>
+    </StaticMerge>
   );
 }
 
 export function HeroBoot({ color }: { color: string }) {
   // Run 40: a real shoe instead of stacked boxes. Round shaft that follows the ankle, a turned cuff, a foot that
   // rounds into the toe, a heel, and a dark sole that follows the outline (bottom stays at y = -0.144).
+  // Run 66: static shoe, baked into one draw (vertex colours) instead of eight.
   return (
-    <group>
+    <StaticMerge>
       <mesh position={[0, 0.06, 0.004]} scale={[1, 1, 0.94]} castShadow>
         <cylinderGeometry args={[0.079, 0.068, 0.24, 16]} />
         {lamb(color, { kind: "leather" })}
@@ -1736,7 +1739,7 @@ export function HeroBoot({ color }: { color: string }) {
         <torusGeometry args={[0.075, 0.012, 6, 16, Math.PI]} />
         {lamb(shade(color, -0.3), { kind: "leather" })}
       </mesh>
-    </group>
+    </StaticMerge>
   );
 }
 

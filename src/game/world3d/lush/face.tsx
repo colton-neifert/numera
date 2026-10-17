@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { StaticMerge } from "../staticMerge";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heroGaze } from "../heroFace";
@@ -688,6 +689,8 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
       <mesh geometry={headGeo()} castShadow receiveShadow>
         {lamb(skin, { kind: "skin", rim: true })}
       </mesh>
+      {/* Run 66: both ears bake into one draw (vertex colours) instead of 14; they never move on their own. */}
+      <StaticMerge>
       {[-1, 1].map((sd) => (
         <group key={sd} position={[sd * 0.286, 0.79, 0.05]} rotation={[0, sd * -0.15, sd * -0.12]}>
           {/* Elf ear (Run 32c): the lobe stretches up into a smooth tapered point, pointing out to the side and a little up (Run 38: no longer swept back). */}
@@ -716,6 +719,7 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
           </group>
         </group>
       ))}
+      </StaticMerge>
       {nose === "hero" ? (
         // Faceted nose that grows out of the face: bridge from between the eyes, a ridge, a rounded tip and
         // two small wings, so it reads as a shape in profile instead of a pasted-on plank.

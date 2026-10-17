@@ -1,0 +1,142 @@
+{
+ "oakstead": {
+  "calls": 399,
+  "tris": 136828,
+  "shadowCalls": 0,
+  "all": [
+   655,
+   521,
+   441,
+   416,
+   399,
+   410,
+   396,
+   396,
+   411
+  ],
+  "uniqMats": 320,
+  "uniqGeos": 362,
+  "geosMem": 6682,
+  "tex": 27,
+  "progs": 103,
+  "byCalls": [
+   "npc-tuck: 47 calls 8650 tris",
+   "heroChest<heroTorso: 42 calls 3570 tris",
+   "(unnamed BufferGeometry): 36 calls 61834 tris",
+   "heroTorso: 32 calls 2604 tris",
+   "(unnamed BoxGeometry): 30 calls 1344 tris",
+   "(unnamed InstancedBufferGeometry): 28 calls 376 tris",
+   "heroHead<heroTorso: 24 calls 9352 tris",
+   "(unnamed CylinderGeometry): 19 calls 444 tris"
+  ],
+  "byTris": [
+   "(unnamed BufferGeometry): 61834 tris 36 calls",
+   "heroHead<heroTorso: 9352 tris 24 calls",
+   "tree:pine: 9333 tris 16 calls",
+   "npc-tuck: 8650 tris 47 calls",
+   "tree:oak: 6154 tris 5 calls"
+  ],
+  "top5": [
+   {
+    "tri": 5992,
+    "k": "(unnamed BufferGeometry)",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "heroHead<heroTorso",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 2976,
+    "k": "(unnamed SphereGeometry)",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 2752,
+    "k": "(unnamed BufferGeometry)",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 2422,
+    "k": "(unnamed BufferGeometry)",
+    "type": "BufferGeometry",
+    "n": 1
+   }
+  ]
+ },
+ "castle": {
+  "calls": 2530,
+  "tris": 336150,
+  "shadowCalls": 0,
+  "all": [
+   2504,
+   2518,
+   2532,
+   2504,
+   2530,
+   2518,
+   2518,
+   2531,
+   2490
+  ],
+  "uniqMats": 2443,
+  "uniqGeos": 2197,
+  "geosMem": 6716,
+  "tex": 23,
+  "progs": 132,
+  "byCalls": [
+   "(unnamed BoxGeometry): 816 calls 12552 tris",
+   "(unnamed CylinderGeometry): 312 calls 7440 tris",
+   "npc-keep-shop-shields: 111 calls 24269 tris",
+   "npc-keep-shop-potion: 108 calls 24295 tris",
+   "(unnamed ConeGeometry): 105 calls 1598 tris",
+   "npc-keep-shop-odd: 105 calls 24253 tris",
+   "npc-keep-shop-adventure: 98 calls 23563 tris",
+   "npc-keep-shop-food: 98 calls 23555 tris"
+  ],
+  "byTris": [
+   "(unnamed BufferGeometry): 79125 tris 68 calls",
+   "npc-keep-shop-potion: 24295 tris 108 calls",
+   "npc-keep-shop-shields: 24269 tris 111 calls",
+   "npc-keep-shop-odd: 24253 tris 105 calls",
+   "npc-keep-shop-adventure: 23563 tris 98 calls"
+  ],
+  "top5": [
+   {
+    "tri": 5992,
+    "k": "(unnamed BufferGeometry)",
+    "type": "BufferGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "heroHead<heroTorso",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "npc-keep-shop-arms",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "npc-keep-shop-shields",
+    "type": "SphereGeometry",
+    "n": 1
+   },
+   {
+    "tri": 4128,
+    "k": "npc-keep-shop-adventure",
+    "type": "SphereGeometry",
+    "n": 1
+   }
+  ]
+ }
+}
