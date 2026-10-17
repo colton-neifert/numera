@@ -827,8 +827,23 @@ function northRoadEase(x: number, z: number, y: number) {
   return y + (ramp - y) * w;
 }
 
+/**
+ * Run 75: a shallow ford across the east brook (both its channels, the stream at x~80-84 and the river at ~88-94),
+ * so the bridge at z=-44 isn't the only way over on horseback. The bed is carved to under a quarter of its usual
+ * depth across a 4.8 m band, easing back to the full bed by 5.5 m either side; stepping stones mark it (landmarks.tsx).
+ */
+export const EAST_FORD = { z: -6, x0: 76, x1: 97, half: 2.4, edge: 5.5 };
+function fordShallow(x: number, z: number) {
+  const F = EAST_FORD;
+  if (x < F.x0 || x > F.x1) return 1;
+  const d = Math.abs(z - F.z);
+  if (d >= F.edge) return 1;
+  const u = d <= F.half ? 1 : 1 - (d - F.half) / (F.edge - F.half);
+  return 1 - 0.78 * u * u * (3 - 2 * u);
+}
+
 function fieldHeightRaw(x: number, z: number): number {
-  let carve = waterCarve(x, z);
+  let carve = waterCarve(x, z) * fordShallow(x, z);
   if (carve > 0) {
     for (const p of housePads()) {
       if (Math.abs(x - p.x) < p.hx + 1.4 && Math.abs(z - p.z) < p.hz + 1.4) {

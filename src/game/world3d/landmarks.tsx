@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
 import { live } from "./live";
 import { lamb } from "./mats";
-import { heightAt, fieldHeight, STREAM_BRIDGE } from "./field";
+import { heightAt, fieldHeight, STREAM_BRIDGE, EAST_FORD, standingInWater } from "./field";
 import { isChestOpen, markChestOpen } from "./puzzles";
 import { sfx } from "../audio";
 import { secretFound } from "./discovery";
@@ -209,6 +209,72 @@ function StoneBridge() {
   );
 }
 
+/**
+ * Run 75: the east ford's markers. Flat stepping stones in two staggered rows across both channels (only where
+ * there is water), a pale gravel bar under them, and a small cairn on each bank so it reads from a way off.
+ */
+function FordStones() {
+  const F = EAST_FORD;
+  const stone = lamb("#9c9486");
+  const pale = lamb("#c2b8a2");
+  const dark = lamb("#6f685d");
+  const bits = useMemo(() => {
+    const stones: { x: number; y: number; z: number; s: number; r: number }[] = [];
+    const gravel: { x: number; y: number; z: number; s: number }[] = [];
+    let k = 0;
+    for (let x = F.x0; x <= F.x1; x += 0.95) {
+      for (const dz of [-0.55, 0.55]) {
+        const xx = x + (dz > 0 ? 0.47 : 0);
+        const z = F.z + dz + Math.sin(k * 2.3) * 0.12;
+        k++;
+        if (!standingInWater(xx, z)) continue;
+        stones.push({ x: xx, y: heightAt(xx, z) + 0.12, z, s: 0.36 + 0.08 * Math.sin(k * 1.7), r: k * 0.9 });
+      }
+      for (const dz of [-1.7, -1.2, 1.2, 1.7]) {
+        const z = F.z + dz + Math.cos(x * 1.3 + dz) * 0.25;
+        if (standingInWater(x, z)) gravel.push({ x: x + Math.sin(x * 3.1 + dz) * 0.3, y: heightAt(x, z) + 0.06, z, s: 0.14 + 0.05 * Math.cos(x * 2.1 + dz) });
+      }
+    }
+    const cairns = [
+      { x: F.x0 + 1.2, z: F.z + 2.9 },
+      { x: F.x1 - 1.2, z: F.z - 2.9 },
+    ].map((c) => ({ ...c, y: heightAt(c.x, c.z) }));
+    return { stones, gravel, cairns };
+  }, [F]);
+  return (
+    <group>
+      {bits.stones.map((b, i) => (
+        <mesh key={`s${i}`} position={[b.x, b.y, b.z]} rotation={[0, b.r, 0]} scale={[b.s, 0.13, b.s * 0.85]} castShadow receiveShadow>
+          <dodecahedronGeometry args={[1, 0]} />
+          {stone}
+        </mesh>
+      ))}
+      {bits.gravel.map((b, i) => (
+        <mesh key={`g${i}`} position={[b.x, b.y, b.z]} scale={[b.s, b.s * 0.5, b.s]}>
+          <dodecahedronGeometry args={[1, 0]} />
+          {pale}
+        </mesh>
+      ))}
+      {bits.cairns.map((c, i) => (
+        <group key={`c${i}`} position={[c.x, c.y, c.z]}>
+          <mesh position={[0, 0.2, 0]} scale={[0.55, 0.26, 0.5]} castShadow>
+            <dodecahedronGeometry args={[1, 0]} />
+            {dark}
+          </mesh>
+          <mesh position={[0.04, 0.58, 0]} rotation={[0, 0.7, 0]} scale={[0.4, 0.2, 0.36]} castShadow>
+            <dodecahedronGeometry args={[1, 0]} />
+            {stone}
+          </mesh>
+          <mesh position={[-0.02, 0.88, 0.02]} rotation={[0, 1.6, 0]} scale={[0.26, 0.15, 0.24]} castShadow>
+            <dodecahedronGeometry args={[1, 0]} />
+            {pale}
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 /** Deck height along the bridge: a gentle arch between the banks (mirrors field.ts streamBridgeDeck). */
 function streamBridgeY(x: number) {
   const B = STREAM_BRIDGE;
@@ -360,6 +426,7 @@ export function Landmarks() {
       <LoneTree />
       <RuinTower />
       <StoneBridge />
+      <FordStones />
       <Outcrop />
       <KnightStatue />
     </group>
