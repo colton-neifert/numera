@@ -278,7 +278,8 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     torches: [
       { id: "ft0", x: 10.2, z: roomZ(3), color: "#e8c040" },
       { id: "ft1", x: -10.2, z: roomZ(3), color: "#c42838" },
-      { id: "ft2", x: 0, z: roomZ(3) - 8, color: "#e07030" },
+      // Run 83: was roomZ(3) - 8, inside the closed south door it opens (hidden, reachable only by swinging at the door).
+      { id: "ft2", x: 0, z: roomZ(3) - 3, color: "#e07030" },
     ],
     torchOrder: [0, 2, 1],
     murals: [

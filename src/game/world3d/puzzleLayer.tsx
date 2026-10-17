@@ -206,7 +206,14 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
         <NumberPad key={p.id} pad={p} active={rt.padSeq.includes(p.n) && rt.padSeq.indexOf(p.n) < rt.padSeq.length} />
       ))}
       {(spec.torches ?? []).map((t, i) => (
-        <PuzzleTorch key={t.id} x={t.x} z={t.z} color={t.color ?? "#e07030"} lit={rt.torchSeq.includes(i)} />
+        <PuzzleTorch
+          key={t.id}
+          x={t.x}
+          z={t.z}
+          color={t.color ?? "#e07030"}
+          lit={rt.torchSeq.includes(i)}
+          count={(spec.torchOrder?.indexOf(i) ?? -1) + 1}
+        />
       ))}
       {(spec.murals ?? []).map((m, i) => (
         <Mural
@@ -510,7 +517,12 @@ function dieDots(n: number): [number, number][] {
   return map[Math.max(1, Math.min(9, n))] ?? [[0, 0]];
 }
 
-function PuzzleTorch({ x, z, color, lit }: { x: number; z: number; color: string; lit: boolean }) {
+/**
+ * Run 83: an unlit bowl used to be plain brown, so the wall's colours and flame counts (Crater: yellow 1, orange 2,
+ * red 3) matched nothing until you had guessed. Each bowl now wears its fire colour as a glowing rim and carries its
+ * count as embers on the rim (`count`: its place in the order, the same dots the wall shows).
+ */
+function PuzzleTorch({ x, z, color, lit, count = 0 }: { x: number; z: number; color: string; lit: boolean; count?: number }) {
   const flame = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     if (!flame.current) return;
@@ -523,6 +535,19 @@ function PuzzleTorch({ x, z, color, lit }: { x: number; z: number; color: string
         <cylinderGeometry args={[0.38, 0.48, 0.4, 8]} />
         <meshLambertMaterial color="#4a3220" />
       </mesh>
+      <mesh position={[0, 0.43, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.38, 0.06, 6, 16]} />
+        <meshLambertMaterial color={color} emissive={color} emissiveIntensity={lit ? 1 : 0.55} />
+      </mesh>
+      {Array.from({ length: count }, (_, k) => {
+        const a = (k / count) * Math.PI * 2 + Math.PI / 2;
+        return (
+          <mesh key={k} position={[Math.cos(a) * 0.24, 0.45, Math.sin(a) * 0.24]}>
+            <sphereGeometry args={[0.075, 6, 5]} />
+            <meshBasicMaterial color="#ffe8b0" />
+          </mesh>
+        );
+      })}
       <mesh ref={flame} position={[0, 0.7, 0]} visible={lit}>
         <sphereGeometry args={[0.22, 8, 6]} />
         <meshLambertMaterial color={color} emissive={color} emissiveIntensity={1.3} />
