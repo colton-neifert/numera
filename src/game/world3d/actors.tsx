@@ -879,9 +879,11 @@ export function Humanoid({
       }
       blockKick.current = Math.max(0, blockKick.current - dt * 5);
       const k = Math.sin(blockKick.current * Math.PI * 0.5);
-      shieldUpG.current.rotation.set(0.15 - k * 0.45, 0.15, 0.35 + k * 0.12);
+      // Run 92: solved in CharLab so the raised shield's face looks straight ahead (toward -z), tipped back a little and
+      // turned slightly out to the left; it used to face down and behind once the arm came forward.
+      shieldUpG.current.rotation.set(0.7 - k * 0.3, -0.69, 2.43 + k * 0.12);
       // Run 61: held 0.08 further out to the side (was x 0.02) so the raised rim no longer sinks into the chest.
-      shieldUpG.current.position.set(-0.06, -0.22 + k * 0.035, 0.12 + k * 0.05);
+      shieldUpG.current.position.set(-0.1, -0.31 + k * 0.035, -0.09 - k * 0.05); // Run 92: out in front of the fist
     }
     if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (!live.shieldUp || riding));
     if (flute.current) flute.current.visible = Boolean(hero && live.ocarina);
@@ -920,14 +922,16 @@ export function Humanoid({
     // Lower-body walk layer for upper-body actions (sword swing, charge): the action owns arms/torso, the legs
     // keep stepping with the ground speed. Before, the swing/charge poses set static legs, so attacking on the
     // move slid the hero along with planted feet.
+    // Run 92: shin pitch is NEGATIVE for a bent knee on this rig (the foot swings back, toward +z, behind the knee);
+    // every shin pose was written positive, which bent the knees backwards like a bird's. All negated.
     const walkLegs = () => {
       if (!hero || !walk) return;
       const st = Math.cos(phase.current);
       const amp = heroMove() > 5.4 ? 0.62 : 0.5;
       if (lLeg.current) lLeg.current.rotation.set(ce * amp, 0, 0.04);
       if (rLeg.current) rLeg.current.rotation.set(-ce * amp, 0, -0.04);
-      if (lShin.current) lShin.current.rotation.x = Math.max(0, st) * 0.75 + 0.08;
-      if (rShin.current) rShin.current.rotation.x = Math.max(0, -st) * 0.75 + 0.08;
+      if (lShin.current) lShin.current.rotation.x = -(Math.max(0, st) * 0.75 + 0.08);
+      if (rShin.current) rShin.current.rotation.x = -(Math.max(0, -st) * 0.75 + 0.08);
     };
     const setArms = (lx: number, ly: number, lz: number, rx: number, ry: number, rz: number) => {
       if (lArm.current) lArm.current.rotation.set(lx, ly, lz);
@@ -945,8 +949,8 @@ export function Humanoid({
         rLeg.current.position.set(0.15, 0.52, 0);
         rLeg.current.rotation.set(0.05, 0, -0.035);
       }
-      if (lShin.current) lShin.current.rotation.x = 0.06;
-      if (rShin.current) rShin.current.rotation.x = 0.06;
+      if (lShin.current) lShin.current.rotation.x = -0.06;
+      if (rShin.current) rShin.current.rotation.x = -0.06;
       if (lFore.current) lFore.current.rotation.set(-0.16, 0.04, 0.05);
       if (rFore.current) rFore.current.rotation.set(-0.16, -0.04, -0.05);
       if (torso.current) {
@@ -972,9 +976,10 @@ export function Humanoid({
       const settleBack = live.mounted ? live.horseSettle : 0;
       // Run 61: seated rein hands held a little further forward and less tucked in (were z ±0.63 seated, which put
       // the right fist inside the belly and the left in the hip once the torso turns 0.35 to the reins).
-      setArms(-0.15 - reach * 1.1, 0.25 + settle * 0.2, 0.35 + settle * 0.1, -0.15 - reach * 0.8, -0.3 - settle * 0.15, -0.35);
-      if (lFore.current) lFore.current.rotation.set(-0.2 - settle * 0.9, 0.08, 0.1);
-      if (rFore.current) rFore.current.rotation.set(-0.15 - reach * 0.4 - settle * 0.5, -0.08, -0.1);
+      // Run 92: mirrored front-to-back (the rig faces -z, so +pitch is forward): the rein hands were behind the shoulders.
+      setArms(0.15 + reach * 1.1, -0.25 - settle * 0.2, 0.35 + settle * 0.1, 0.15 + reach * 0.8, 0.3 + settle * 0.15, -0.35);
+      if (lFore.current) lFore.current.rotation.set(0.2 + settle * 0.9, -0.08, 0.1);
+      if (rFore.current) rFore.current.rotation.set(0.15 + reach * 0.4 + settle * 0.5, 0.08, -0.1);
       if (lLeg.current) {
         // Seated: thighs forward and splayed out around the barrel, shins hanging down the horse's sides.
         lLeg.current.position.set(-0.18 - settle * 0.03, 0.46, 0.04);
@@ -1015,8 +1020,8 @@ export function Humanoid({
         rLeg.current.position.set(0.12, 0.5, 0.04);
         rLeg.current.rotation.set(0.22 - e * 0.28, -0.08, -0.08);
       }
-      if (lShin.current) lShin.current.rotation.x = 0.18;
-      if (rShin.current) rShin.current.rotation.x = 0.18;
+      if (lShin.current) lShin.current.rotation.x = -0.18;
+      if (rShin.current) rShin.current.rotation.x = -0.18;
       if (torso.current) {
         torso.current.position.y = 0.58;
         torso.current.rotation.set(0.28, 0, 0);
@@ -1038,8 +1043,8 @@ export function Humanoid({
         if (rFore.current) rFore.current.rotation.set(-0.35, 0, -0.08);
         if (lLeg.current) lLeg.current.rotation.set(0.25 + Math.max(0, kick) * 0.5, 0, 0.3 + Math.max(0, kick) * 0.35);
         if (rLeg.current) rLeg.current.rotation.set(0.25 + Math.max(0, kick) * 0.5, 0, -0.3 - Math.max(0, kick) * 0.35);
-        if (lShin.current) lShin.current.rotation.x = 0.25 + Math.max(0, kick) * 1.1;
-        if (rShin.current) rShin.current.rotation.x = 0.25 + Math.max(0, kick) * 1.1;
+        if (lShin.current) lShin.current.rotation.x = -(0.25 + Math.max(0, kick) * 1.1);
+        if (rShin.current) rShin.current.rotation.x = -(0.25 + Math.max(0, kick) * 1.1);
         if (torso.current) torso.current.rotation.set(0.05 + u * 0.1, 0, 0);
         root.current.rotation.x = 0.42 + u * 0.9;
         root.current.position.y = hopY.current + (1 - u) * 0.55 + u * (0.2 + Math.sin(phase.current * 0.5) * 0.04);
@@ -1070,8 +1075,8 @@ export function Humanoid({
       const kl = 0.15 + fk * 0.32, kr = 0.15 - fk * 0.32;
       if (lLeg.current) lLeg.current.rotation.set(0.45 + e * 0.7 + (kl - 0.45 - e * 0.7) * m, 0, 0.08);
       if (rLeg.current) rLeg.current.rotation.set(0.45 - e * 0.7 + (kr - 0.45 + e * 0.7) * m, 0, -0.08);
-      if (lShin.current) lShin.current.rotation.x = 0.35 + Math.max(0, kick) * 0.7 + (0.2 + Math.max(0, fk) * 0.3 - 0.35 - Math.max(0, kick) * 0.7) * m;
-      if (rShin.current) rShin.current.rotation.x = 0.35 + Math.max(0, -kick) * 0.7 + (0.2 + Math.max(0, -fk) * 0.3 - 0.35 - Math.max(0, -kick) * 0.7) * m;
+      if (lShin.current) lShin.current.rotation.x = -(0.35 + Math.max(0, kick) * 0.7 + (0.2 + Math.max(0, fk) * 0.3 - 0.35 - Math.max(0, kick) * 0.7) * m);
+      if (rShin.current) rShin.current.rotation.x = -(0.35 + Math.max(0, -kick) * 0.7 + (0.2 + Math.max(0, -fk) * 0.3 - 0.35 - Math.max(0, -kick) * 0.7) * m);
       // Body roll toward the pulling arm (about the spine), and a breath to the right every other stroke.
       const roll = Math.sin(sw) * 0.4 * m;
       if (torso.current) torso.current.rotation.set(0.05, e * 0.08 * (1 - m) + roll, 0);
@@ -1100,8 +1105,8 @@ export function Humanoid({
         rLeg.current.position.set(0.12, 0.5, 0.08);
         rLeg.current.rotation.set(0.42 - reach * 1.12, -0.1, -0.1);
       }
-      if (lShin.current) lShin.current.rotation.x = 0.55 + Math.max(0, -reach) * 0.85;
-      if (rShin.current) rShin.current.rotation.x = 0.55 + Math.max(0, reach) * 0.85;
+      if (lShin.current) lShin.current.rotation.x = -(0.55 + Math.max(0, -reach) * 0.85);
+      if (rShin.current) rShin.current.rotation.x = -(0.55 + Math.max(0, reach) * 0.85);
       if (torso.current) {
         torso.current.position.y = 0.58 + (moving ? Math.abs(e) * 0.05 : 0);
         torso.current.rotation.set(0.22, reach * 0.12, 0);
@@ -1125,12 +1130,13 @@ export function Humanoid({
         rLeg.current.position.set(0.13, 0.5 - 0.12 * f, 0.04);
         rLeg.current.rotation.set(1.25 * f, -0.05, -0.06);
       }
+      // Run 92: negative pitch tips forward on this rig; the faint used to slump BACKWARD with the face to the sky.
       if (torso.current) {
         torso.current.position.y = 0.58 - 0.18 * f;
-        torso.current.rotation.set(0.5 * f, 0, 0.08 * f);
+        torso.current.rotation.set(-0.5 * f, 0, 0.08 * f);
       }
-      if (head.current) head.current.rotation.set(0.45 * f, 0.15 * f, 0);
-      root.current.rotation.x = 0.35 * f;
+      if (head.current) head.current.rotation.set(-0.3 * f, 0.15 * f, 0);
+      root.current.rotation.x = -0.15 * f;
       root.current.position.y = -0.32 * f;
       return;
     }
@@ -1192,12 +1198,12 @@ export function Humanoid({
         lLeg.current.position.set(-0.13, 0.5, 0.04);
         lLeg.current.rotation.set(-0.32 + surge * 0.2, 0, 0.03);
       }
-      if (lShin.current) lShin.current.rotation.set(0.42, 0, 0);
+      if (lShin.current) lShin.current.rotation.set(-0.42, 0, 0);
       if (rLeg.current) {
         rLeg.current.position.set(0.13, 0.5, 0.04);
         rLeg.current.rotation.set(0.62 - surge * 0.22, 0, -0.04);
       }
-      if (rShin.current) rShin.current.rotation.set(0.12, 0, 0);
+      if (rShin.current) rShin.current.rotation.set(-0.12, 0, 0);
       if (head.current) head.current.rotation.set(0.18, 0, 0);
       root.current.rotation.x = -0.26;
       root.current.position.y = -0.03;
@@ -1285,8 +1291,8 @@ export function Humanoid({
         rLeg.current.position.set(0.14, 0.46, 0.08);
         rLeg.current.rotation.set(-0.68, 0, -0.06);
       }
-      if (lShin.current) lShin.current.rotation.x = 0.35;
-      if (rShin.current) rShin.current.rotation.x = 0.35;
+      if (lShin.current) lShin.current.rotation.x = -0.35;
+      if (rShin.current) rShin.current.rotation.x = -0.35;
       if (torso.current) {
         torso.current.position.y = 0.4;
         torso.current.rotation.set(0.42, 0, 0);
@@ -1312,8 +1318,8 @@ export function Humanoid({
         rLeg.current.position.set(0.12, 0.42, 0.05);
         rLeg.current.rotation.set(1.35, 0, -0.12);
       }
-      if (lShin.current) lShin.current.rotation.x = 1.45;
-      if (rShin.current) rShin.current.rotation.x = 1.45;
+      if (lShin.current) lShin.current.rotation.x = -1.45;
+      if (rShin.current) rShin.current.rotation.x = -1.45;
       if (torso.current) {
         torso.current.position.y = 0.42;
         torso.current.rotation.set(0.85, 0, 0);
@@ -1343,8 +1349,8 @@ export function Humanoid({
         rLeg.current.position.set(0.14, 0.52, 0);
         rLeg.current.rotation.set(walk ? -Math.sin(phase.current) * 0.7 : mix(0.08 + wind * 0.22, 0.3), 0, -0.04);
       }
-      if (lShin.current) lShin.current.rotation.x = walk ? 0.2 : mix(0.06 + wind * 0.12, 0.08);
-      if (rShin.current) rShin.current.rotation.x = walk ? 0.2 : mix(0.06 + wind * 0.2, 0.32);
+      if (lShin.current) lShin.current.rotation.x = -(walk ? 0.2 : mix(0.06 + wind * 0.12, 0.08));
+      if (rShin.current) rShin.current.rotation.x = -(walk ? 0.2 : mix(0.06 + wind * 0.2, 0.32));
       // Run 34c: z must open OUTWARD (left -, right +); the old +z on the left folded both hands into the head.
       if (pot) setArms(-3.12, 0.1, -0.16, -3.12, -0.1, 0.16);
       else setArms(
@@ -1400,8 +1406,8 @@ export function Humanoid({
         if (lFore.current) lFore.current.rotation.set(-0.45, 0.08, 0.1);
         if (lLeg.current) lLeg.current.rotation.set(0.28 + ease * 0.5, 0.04, 0.06);
         if (rLeg.current) rLeg.current.rotation.set(-0.12 - ease * 0.62, -0.04, -0.05);
-        if (lShin.current) lShin.current.rotation.x = 0.12 + wind * 0.15;
-        if (rShin.current) rShin.current.rotation.x = 0.18 + ease * 0.4;
+        if (lShin.current) lShin.current.rotation.x = -(0.12 + wind * 0.15);
+        if (rShin.current) rShin.current.rotation.x = -(0.18 + ease * 0.4);
         if (torso.current) torso.current.rotation.set(0.06 + ease * 0.32, -0.4 + ease * 1.05, 0.04);
         root.current.rotation.y = -0.22 + ease * 0.62;
         root.current.rotation.x = 0.05 + ease * 0.14;
@@ -1412,8 +1418,8 @@ export function Humanoid({
         if (lFore.current) lFore.current.rotation.set(-0.4, 0.1, 0.08);
         if (lLeg.current) lLeg.current.rotation.set(0.12 + ease * 0.18, 0, 0.05);
         if (rLeg.current) rLeg.current.rotation.set(0.2 + wind * 0.15, 0, -0.04);
-        if (lShin.current) lShin.current.rotation.x = 0.16;
-        if (rShin.current) rShin.current.rotation.x = 0.22 + ease * 0.28;
+        if (lShin.current) lShin.current.rotation.x = -0.16;
+        if (rShin.current) rShin.current.rotation.x = -(0.22 + ease * 0.28);
         if (torso.current) torso.current.rotation.set(-0.28 + ease * 0.62, ease * 0.28, 0);
         root.current.rotation.y = ease * 0.18;
         root.current.rotation.x = -0.1 + ease * 0.26;
@@ -1424,8 +1430,8 @@ export function Humanoid({
         if (lFore.current) lFore.current.rotation.set(-0.38, 0, 0);
         if (lLeg.current) lLeg.current.rotation.set(0.1 + (flip > 0 ? ease * 0.22 : 0.06), 0, 0.05);
         if (rLeg.current) rLeg.current.rotation.set(0.08 + (flip < 0 ? ease * 0.22 : 0.06), 0, -0.05);
-        if (lShin.current) lShin.current.rotation.x = 0.14 + wind * 0.1;
-        if (rShin.current) rShin.current.rotation.x = 0.16;
+        if (lShin.current) lShin.current.rotation.x = -(0.14 + wind * 0.1);
+        if (rShin.current) rShin.current.rotation.x = -0.16;
         if (torso.current) torso.current.rotation.set(0.04, (-0.5 + ease * 1.15) * flip, 0.04 * flip);
         root.current.rotation.y = (-0.28 + ease * 0.78) * flip;
         root.current.rotation.x = 0.03;
@@ -1451,8 +1457,8 @@ export function Humanoid({
         rLeg.current.position.set(0.17, 0.52, 0);
         rLeg.current.rotation.set(-0.18, 0, -0.12);
       }
-      if (lShin.current) lShin.current.rotation.x = 0.36 + c * 0.12;
-      if (rShin.current) rShin.current.rotation.x = 0.22 + c * 0.08;
+      if (lShin.current) lShin.current.rotation.x = -(0.36 + c * 0.12);
+      if (rShin.current) rShin.current.rotation.x = -(0.22 + c * 0.08);
       if (torso.current) {
         torso.current.position.y = 0.55 - c * 0.02;
         torso.current.rotation.set(0.1, -0.3, 0);
@@ -1484,8 +1490,8 @@ export function Humanoid({
         rLeg.current.position.set(0.18, 0.52, 0);
         rLeg.current.rotation.set(-0.12, 0, -0.2 + settle * 0.08);
       }
-      if (lShin.current) lShin.current.rotation.x = 0.32;
-      if (rShin.current) rShin.current.rotation.x = 0.22;
+      if (lShin.current) lShin.current.rotation.x = -0.32;
+      if (rShin.current) rShin.current.rotation.x = -0.22;
       if (torso.current) {
         torso.current.position.y = 0.55;
         torso.current.rotation.set(0.14, 0, 0);
@@ -1509,8 +1515,8 @@ export function Humanoid({
         rLeg.current.position.set(0.13, 0.5, 0.02);
         rLeg.current.rotation.set(0.5 - e * 0.24, -0.1, -0.14);
       }
-      if (lShin.current) lShin.current.rotation.x = 0.55 + e * 0.16;
-      if (rShin.current) rShin.current.rotation.x = 0.62 - e * 0.14;
+      if (lShin.current) lShin.current.rotation.x = -(0.55 + e * 0.16);
+      if (rShin.current) rShin.current.rotation.x = -(0.62 - e * 0.14);
       if (torso.current) {
         torso.current.position.y = 0.58;
         torso.current.rotation.set(0.06, 0, e * 0.05);
@@ -1548,8 +1554,8 @@ export function Humanoid({
       if (rFore.current) rFore.current.rotation.set(-0.28, 0, -0.04);
       if (lLeg.current) lLeg.current.rotation.set(0.08, 0, 0.04);
       if (rLeg.current) rLeg.current.rotation.set(0.16, 0, -0.03);
-      if (lShin.current) lShin.current.rotation.x = 0.1;
-      if (rShin.current) rShin.current.rotation.x = 0.2;
+      if (lShin.current) lShin.current.rotation.x = -0.1;
+      if (rShin.current) rShin.current.rotation.x = -0.2;
       if (head.current) head.current.rotation.set(0.1 + nod, 0, 0);
       root.current.rotation.x = 0.04;
       return;
@@ -1567,8 +1573,8 @@ export function Humanoid({
       const g = talkPose(viewA === "talk" ? gestureFor(live.talkLine, lineExpr(live.talkLine)) : talkG.current.kind, viewA === "talk" ? phase.current : talkG.current.t, seed.phase, viewA !== "talk" && talkG.current.yes);
       if (lLeg.current) lLeg.current.rotation.set(0.08, 0, 0.04);
       if (rLeg.current) rLeg.current.rotation.set(0.14, 0, -0.02);
-      if (lShin.current) lShin.current.rotation.x = 0.1;
-      if (rShin.current) rShin.current.rotation.x = 0.18;
+      if (lShin.current) lShin.current.rotation.x = -0.1;
+      if (rShin.current) rShin.current.rotation.x = -0.18;
       if (rArm.current) rArm.current.rotation.set(...g.rArm);
       if (lArm.current) lArm.current.rotation.set(...g.lArm);
       if (rFore.current) rFore.current.rotation.set(...g.rFore);
@@ -1813,7 +1819,7 @@ export function Humanoid({
         rLeg.current.position.set(0.34, 0.5, 0.04);
         rLeg.current.rotation.set(0.98, -0.08, 0.78);
       }
-      setArms(-0.78 - rear * 0.4, 0.42, 0.12, -0.78 - rear * 0.4, -0.42, -0.12);
+      setArms(0.78 + rear * 0.4, -0.42, 0.12, 0.78 + rear * 0.4, 0.42, -0.12); // Run 92: reins in front (was mirrored behind)
       root.current.position.y = 0.82 + rear * 0.32;
       root.current.rotation.x = -0.12 - rear * 0.55;
       return;
@@ -1826,8 +1832,8 @@ export function Humanoid({
       if (rFore.current) rFore.current.rotation.set(-0.15, 0, -0.08);
       if (lLeg.current) lLeg.current.rotation.set(0.42, 0.04, 0.06);
       if (rLeg.current) rLeg.current.rotation.set(0.28, -0.04, -0.06);
-      if (lShin.current) lShin.current.rotation.x = 0.18;
-      if (rShin.current) rShin.current.rotation.x = 0.32;
+      if (lShin.current) lShin.current.rotation.x = -0.18;
+      if (rShin.current) rShin.current.rotation.x = -0.32;
       if (torso.current) {
         torso.current.position.y = 0.58;
         torso.current.rotation.set(-0.06, 0, bank);
@@ -1855,8 +1861,8 @@ export function Humanoid({
         rLeg.current.position.set(0.15, 0.52, 0);
         rLeg.current.rotation.set(launch ? 0.32 : up ? -0.05 : 0.48 - reach * 0.3, 0, -0.05);
       }
-      if (lShin.current) lShin.current.rotation.x = launch ? 0.12 : up ? 1.05 : 0.28 - reach * 0.12;
-      if (rShin.current) rShin.current.rotation.x = launch ? 0.3 : up ? 0.82 : 0.48 - reach * 0.22;
+      if (lShin.current) lShin.current.rotation.x = -(launch ? 0.12 : up ? 1.05 : 0.28 - reach * 0.12);
+      if (rShin.current) rShin.current.rotation.x = -(launch ? 0.3 : up ? 0.82 : 0.48 - reach * 0.22);
       if (torso.current) {
         torso.current.position.y = 0.58;
         torso.current.rotation.set(up ? -0.06 : 0.1, 0, 0);
@@ -1879,8 +1885,8 @@ export function Humanoid({
         rLeg.current.position.set(0.16, 0.48, 0.04);
         rLeg.current.rotation.set(0.95 - s * 0.2, 0, -0.08);
       }
-      if (lShin.current) lShin.current.rotation.x = 1.12 - Math.max(0, c) * 0.12;
-      if (rShin.current) rShin.current.rotation.x = 1.12 - Math.max(0, -c) * 0.12;
+      if (lShin.current) lShin.current.rotation.x = -(1.12 - Math.max(0, c) * 0.12);
+      if (rShin.current) rShin.current.rotation.x = -(1.12 - Math.max(0, -c) * 0.12);
       setArms(-0.62, 0.16, 0.38, -0.48, -0.12, -0.32);
       if (lFore.current) lFore.current.rotation.set(-0.45, 0, 0.06);
       if (rFore.current) rFore.current.rotation.set(-0.4, 0, -0.06);
@@ -1908,8 +1914,8 @@ export function Humanoid({
     const rAir = Math.max(0, -step);
     if (lLeg.current) lLeg.current.rotation.set(hopping ? -0.45 : slam ? 0.22 : walk ? ce * stride : 0.06 + Math.max(0, weight) * 0.08, 0, 0.035);
     if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? -ce * stride : 0.05 + Math.max(0, -weight) * 0.08, 0, -0.035);
-    if (lShin.current) lShin.current.rotation.x = hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.12 : 0.06 + land * 0.5;
-    if (rShin.current) rShin.current.rotation.x = hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.12 : 0.06 + land * 0.5;
+    if (lShin.current) lShin.current.rotation.x = -(hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.12 : 0.06 + land * 0.5);
+    if (rShin.current) rShin.current.rotation.x = -(hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.12 : 0.06 + land * 0.5);
     // Standing across a slope: sample the ground under each foot, drop the pelvis to the lower foot and bend the
     // uphill knee so neither boot hovers or sinks. Only on bare terrain (the hero's y is the terrain there).
     // Run 42: also while walking (each foot sampled where the stride puts it), soles tilt part-way to the slope
@@ -1928,9 +1934,11 @@ export function Humanoid({
         const rz = -Math.sin(live.yaw) * 0.165;
         const fx = -Math.sin(live.yaw);
         const fz = -Math.cos(live.yaw);
-        // Where each boot is along the facing: the thigh swings it forward/back (leg ~0.57 m at hero scale).
-        const lf = walk && lLeg.current ? -Math.sin(lLeg.current.rotation.x) * 0.57 : 0;
-        const rf = walk && rLeg.current ? -Math.sin(rLeg.current.rotation.x) * 0.57 : 0;
+        // Where each boot is along the facing: the thigh swings it forward/back (leg ~0.57 m at hero scale). Run 92: the
+        // foot-plant bend now folds the thigh forward and the shin back (it bent the knee backwards before).
+        // Run 92: +thigh pitch swings the boot FORWARD (toward -z, the facing), so the sign here is +.
+        const lf = walk && lLeg.current ? Math.sin(lLeg.current.rotation.x) * 0.57 : 0;
+        const rf = walk && rLeg.current ? Math.sin(rLeg.current.rotation.x) * 0.57 : 0;
         let dl = heightAt(live.x - rx + fx * lf, live.z - rz + fz * lf) - hc;
         let dr = heightAt(live.x + rx + fx * rf, live.z + rz + fz * rf) - hc;
         if (Math.abs(dl) > 0.3 || Math.abs(dr) > 0.3) dl = dr = 0;
@@ -1941,19 +1949,19 @@ export function Humanoid({
         const bend = (rise: number) => Math.acos(Math.max(0.2, 1 - rise / 1.1 / 0.52));
         if (pelvisDrop + dl - la > 0.01 && lLeg.current && lShin.current) {
           const a = bend(pelvisDrop + dl - la);
-          lLeg.current.rotation.x -= a;
-          lShin.current.rotation.x += a * 2;
+          lLeg.current.rotation.x += a;
+          lShin.current.rotation.x -= a * 2;
         }
         if (pelvisDrop + dr - ra > 0.01 && rLeg.current && rShin.current) {
           const a = bend(pelvisDrop + dr - ra);
-          rLeg.current.rotation.x -= a;
-          rShin.current.rotation.x += a * 2;
+          rLeg.current.rotation.x += a;
+          rShin.current.rotation.x -= a * 2;
         }
         // Soles follow the slope along the facing, only part-way and clamped (about 17 degrees).
         const pitch = Math.max(-0.3, Math.min(0.3, Math.atan(gradX * fx + gradZ * fz) * 0.6));
         if (!walk && lShin.current && rShin.current) {
-          lShin.current.rotation.x -= pitch;
-          rShin.current.rotation.x -= pitch;
+          lShin.current.rotation.x += pitch; // Run 92: +pitch lifts the toe (-z) on this rig
+          rShin.current.rotation.x += pitch;
         }
       }
     }
@@ -1987,8 +1995,9 @@ export function Humanoid({
       lArm.current.rotation.z = 0.4;
     }
     if (hero && live.shieldUp && !act && !live.heldRock && lArm.current) {
-      lArm.current.rotation.set(-1.35, 0.42, 0.08);
-      if (lFore.current) lFore.current.rotation.set(-0.85, 0.15, 0.2);
+      // Run 92: mirrored front-to-back: the raised shield was held up behind the shoulder.
+      lArm.current.rotation.set(1.35, -0.42, 0.08);
+      if (lFore.current) lFore.current.rotation.set(0.85, -0.15, 0.2);
       if (!walk && lLeg.current && rLeg.current) {
         lLeg.current.rotation.set(0.28, 0.04, 0.06);
         rLeg.current.rotation.set(0.08, -0.02, -0.04);
@@ -2033,8 +2042,8 @@ export function Humanoid({
       root.current.rotation.z += o.bank;
       root.current.position.y -= o.dip;
       if (torso.current) torso.current.rotation.y += o.twist;
-      if (lShin.current) lShin.current.rotation.x += o.dip * 3;
-      if (rShin.current) rShin.current.rotation.x += o.dip * 3;
+      if (lShin.current) lShin.current.rotation.x -= o.dip * 3;
+      if (rShin.current) rShin.current.rotation.x -= o.dip * 3;
       live.turnStopFx = o;
     }
     // Run 42: the hero's contact shadow sits on the terrain (undo the body bob/drop/lean, tilt to the slope).
@@ -2505,7 +2514,7 @@ export function Humanoid({
               </mesh>
             ) : null}
             {hero ? (
-              <group ref={shieldUpG} name="heroShieldUp" visible={false} position={[-0.06, -0.22, 0.12]} rotation={[0.15, 0.15, 0.35]} scale={0.62}>
+              <group ref={shieldUpG} name="heroShieldUp" visible={false} position={[-0.1, -0.31, -0.09]} rotation={[0.7, -0.69, 2.43]} scale={0.62}>
                 <HeroShield />
               </group>
             ) : null}
