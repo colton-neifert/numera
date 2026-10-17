@@ -688,7 +688,7 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] F-spots: only 3 secrets.tsx F-spots are mounted (camp, echo glade, night window). Probe `_r52spots2`: echo glade shout +10 once, gold rupee +50, night window knock +5. All pass.
 - [x] Horn Peak: walking straight at it, the ridge stops you 69.3 m away (right at the old 70 m edge). Now named from 85 m. PASS by walking.
 - [ ] CLOCK_WOOD (2720,-3180) can't be reached. Its ClockWood component is never mounted (ExtraWhimsy). The Song of Time there sets live.songOpen, which nothing reads, so it was a no-op; anywhere else the song still warps home. Left as-is.
-- [ ] Found: 63 of 74 meadow enemies and 66 of 76 meadow crystals in fieldActors sit outside the ridge (unreachable). Not moved; needs a decision.
+- [x] Found: 63 of 74 meadow enemies and 66 of 76 meadow crystals in fieldActors sit outside the ridge (unreachable). Run 54 brought 12 + 12 in (see below).
 - [x] Water kinds: still water (village pond, small ponds, moat) is calm green-teal glass with slow swells; creeks keep the lively chop. Shots run52/before-/after-water-*. The Blue Lake temple water (waterfall columns, rippled tiles) was already its own style; unchanged.
 - [x] Dungeon doors read their lock: walking up to a closed door says what opens it; key doors have crossed chains and a padlock (gold on the boss door). Probe `_r52doors crater`: all 4 hints right.
 - [ ] Locked village house (manor) already shows boarded planks; my extra planks were reverted. Interiors "reasons to enter" not done.
@@ -696,3 +696,15 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Foe line of sight: a wall, house or trunk between you and the foe hides you; within 2.2 m it hears you; once angry it keeps chasing. Probe `_r52los`: on HEAD the trunk-hidden spot was noticed 3/3; with the fix 0/3 on the first clean run. Later runs are noisy because the foe patrols out from behind the trunk.
 - [x] Ladders: limb cycle follows the climb (1.34 steps per m measured = one per 0.75 m), backward when climbing down. Pose shots failed (scene tinted red, no ladder in frame), so the pose isn't verified.
 - [x] Suite: tsc clean; node --test 278/3 (expected og:image); build OK; qa-save-roundtrip OK.
+
+## Run 54 (brief 12: far foes/crystals brought in, reasons to enter, ladder poses)
+- [x] 12 of the 63 out-of-reach meadow foes moved inside the ridge, by id (MEADOW_MOVE in field.ts), so defeated flags in saves still match. Kinds kept. Four groups of three, 5–10 m apart: the broken watchtower (e9, e4, e5), the north-west wood edge (e6, e10, e11), the pond corner in the south-west (e12–e14) and the east wood edge (e18–e20). All are 80 m+ from spawn and 120 m+ from the village centre. Probe `_r54spots`: all 12 show up at their new spots (foeTrack). Shots run54/foes-*.
+- [x] 12 of the 66 out-of-reach crystals moved in, by id (c8–c19), each 25 m+ from every other reachable crystal. Hidden corners: behind the knight plinth, the crown of the stone bridge, behind the camp tent, between the elder oak roots, behind the watch spire, the far edge of the echo glade, behind a glow-glade trunk, by the falls at the pond corner, and two at the ridge foot (NW, SE). Up on landmarks: the lookout deck (c16) and the tree-house porch (c17). CrystalSpot has an optional deck height `y`; a deck gem is only taken from the deck. Probes: all 10 ground gems collect (+2 coins each), the lookout gem collects when you top out the ladder, and the porch gem collects when you walk along the porch. Shots run54/crystal-*, deck-*, porch-gem.
+- [x] The other 51 foes and 54 crystals stay where they were.
+- [x] Reasons to enter (roomFinds.tsx): all 14 plain cottages (Pip, Nana, oak0–oak8, loft, smith, farm). Each has its own layout: the shared furniture is mirrored per house (Pip's never is, because its bunk is the sleep bunk), with two props of its own (toy box, spinning wheel, birdcage, bookshelf, fishing rods, flour sacks, potted plants, chopping block, dust sheets, armour stand, anvil, hay...). Collision follows the mirroring and the props. Each house also has one F find:
+  - 7 clues that point at real secrets (the crack under the lone tree, the falls gem, the lookout gem, the fairy ring, the oak-roots gem, the knight gem, the bridge gem).
+  - 4 small one-time coin rewards (5/3/4/2), saved by id like a chest. If your purse is full, the coins wait for later.
+  - 3 story bits.
+  Probe `_r54rooms`: all 14 houses entered by the door, F read, rewards paid once. Shots run54/room-*.
+- [ ] Find wording is mine (environmental notes). The story/dialogue owner may want to restyle it.
+- [x] Ladder poses: side shots on the lookout and tree-house ladders (run54/ladder-*). Feet sit on the rungs, knees alternate, the hero is on the near side of the rails with the arms raised. Hand-on-rung contact isn't clear from the side.
