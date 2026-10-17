@@ -3395,7 +3395,8 @@ function Player({
         const id = live.nearGate as WorldId;
         const mouth = TEMPLE_GATES.find((g) => g.world === id) ?? SECRET_MOUTHS.find((g) => g.world === id);
         beginRoomWarp(id, 0, 16.2, mouth ?? { x: live.x, z: live.z });
-      } else if (live.nearDungeonExit) {
+      } else if (live.nearDungeonExit && !(puzzle.current && nearestBlock(puzzle.current, live.x, live.z, 2.2))) {
+        // Run 43: F at a stone beside the exit grabs the stone instead of leaving the temple.
         // Marsh and crater come out in front of their own gate (dry ground on the stone trail, 4.5 m out from the
         // mouth; the meadow spawn yaw faces +z, away from the arch). Every other temple keeps the cavern mouth.
         // Grove and ridge come out of their own secret mouths too (they used to drop you at Sun Hollow's mouth).
@@ -3457,7 +3458,11 @@ function Player({
     }
     if (!freeze && !live.roomWarp && isDungeon(worldId)) {
       const gate = fieldActors(worldId).gate;
-      if (Math.hypot(live.x - gate.x, live.z - gate.z) < 1.18) {
+      // Run 43: walking out only counts heading back out (+z), and not while you're at a puzzle stone.
+      // Crater's plate row is 2.2 m from the exit spot, so rounding a stone there used to throw you out of the temple.
+      const outward = -Math.cos(live.yaw) > 0.3;
+      const stoneBy = Boolean(puzzle.current && nearestBlock(puzzle.current, live.x, live.z, 2.6));
+      if (Math.hypot(live.x - gate.x, live.z - gate.z) < 1.18 && outward && !stoneBy) {
         const secret = SECRET_MOUTHS.find((m) => m.world === worldId);
         const own = worldId === "marsh" || worldId === "crater" ? TEMPLE_GATES.find((t) => t.world === worldId) : null;
         // Marsh/crater: out in front of their own gate (see the talk-key exit above). Others unchanged.
