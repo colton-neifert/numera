@@ -19,8 +19,9 @@ export function chestReach(t: number) {
     arm: -0.15 + down * 1.1 + up * 1.15,
     /** Forearm bend: straight while reaching, a little bend as the lid comes up. */
     fore: -0.1 + up * 0.45,
-    /** Torso lean forward over the chest (negative pitch tips the top toward -z), straightening as it lifts. */
-    lean: -down * 0.26 * (1 - up * 0.8),
+    /** Torso lean forward over the chest (negative pitch tips the top toward -z), straightening as it lifts.
+     *  Run 98: a deeper bend (0.26 -> 0.34) so the reach reads clearly as forward and down into the lid. */
+    lean: -down * 0.34 * (1 - up * 0.8),
     /** Knee dip (0..0.4): actors lowers the body a little; legs stay planted (rotating them tipped the whole hero). */
     knee: down * 0.4 * (1 - up),
   };

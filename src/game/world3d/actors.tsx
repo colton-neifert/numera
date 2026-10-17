@@ -998,12 +998,15 @@ export function Humanoid({
       // Default grip (blade up and forward from the fist); the spin attack swings it out along the arm.
       blade.current.rotation.set(1.15, 0.05, 0.08);
     }
-    if (axe.current) axe.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "axe";
-    if (bow.current) bow.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "bow";
-    if (sling.current) sling.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "sling";
-    if (boom.current) boom.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "boom" && live.booms.length === 0;
-    if (bomb.current) bomb.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "bomb" && live.bombs.length === 0;
-    if (poleG.current) poleG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && hold === "pole";
+    // Run 98: every held item is stowed while the hands reach into a chest (the sword already was): the axe
+    // showed in the fist and got waved about once the item card was dismissed (getItem cleared mid-reach).
+    const stow = Boolean(live.chestOpen && live.chestOpen.t < CHEST_REACH_END);
+    if (axe.current) axe.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "axe";
+    if (bow.current) bow.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bow";
+    if (sling.current) sling.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "sling";
+    if (boom.current) boom.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "boom" && live.booms.length === 0;
+    if (bomb.current) bomb.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bomb" && live.bombs.length === 0;
+    if (poleG.current) poleG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "pole";
     if (sheath.current) {
       sheath.current.visible = Boolean(hero && !tumbling && (riding || hold === "shield" || (braced && hold === "sword")) && live.hasSword);
       // Riding: worn at the left hip, hilt forward and blade trailing back-down. The over-the-shoulder carry
@@ -2391,14 +2394,17 @@ export function Humanoid({
       const drop = sadAmt.current * 0.03;
       lArm.current.position.y = armBase.current[0] - drop;
       rArm.current.position.y = armBase.current[1] - drop;
-      if (hero && live.cheerT > 0) {
+      // Run 98: the pump was written with the old sign (negative pitch is BACKWARD on this rig), so the fist, and
+      // the axe in it, swung back behind the hero. Now it comes up in front. It waits until the hands are out of
+      // the chest (dismissing the item card mid-reach used to start it there).
+      if (hero && live.cheerT > 0 && !(live.chestOpen && live.chestOpen.t < CHEST_REACH_END)) {
         const c = Math.sin((1 - live.cheerT / 0.9) * Math.PI);
         live.cheerT = Math.max(0, live.cheerT - dt);
-        _lookE.set(-1.25 * c, 0, -0.25 * c);
+        _lookE.set(1.25 * c, 0, -0.25 * c);
         _lookQ.setFromEuler(_lookE);
         rArm.current.quaternion.multiply(_lookQ);
         if (rFore.current) {
-          _lookE.set(-1.1 * c, 0, 0);
+          _lookE.set(1.1 * c, 0, 0);
           _lookQ.setFromEuler(_lookE);
           rFore.current.quaternion.multiply(_lookQ);
         }
