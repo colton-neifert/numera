@@ -622,6 +622,16 @@ function cupGeo<T extends THREE.BufferGeometry>(g: T, sign: number) {
   g.computeVertexNormals();
   return g;
 }
+/** Run 61: thickness taper along the ear (1.12 at the root and lobe -> 0.7 at the tip) and the face height it gives. */
+const earTaper = (y: number) => 1.12 - 0.42 * Math.min(1, Math.max(0, y / 0.235));
+const earFaceZ = (y: number) => 0.022 * earTaper(y);
+/** Lift a flat face detail onto the tapered ear face: +dz is away from the ear's centre plane. */
+function onEarFace<T extends THREE.BufferGeometry>(g: T, lift: number) {
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + lift * (earFaceZ(p.getY(i)) + 0.0007));
+  p.needsUpdate = true;
+  return g;
+}
 let _ear: THREE.ExtrudeGeometry | null = null;
 function earGeo() {
   if (_ear) return _ear;
@@ -632,9 +642,14 @@ function earGeo() {
   sh.quadraticCurveTo(0.064, 0.0, 0.046, -0.04);
   sh.quadraticCurveTo(0.03, -0.062, 0.012, -0.042);
   sh.quadraticCurveTo(-0.006, -0.022, -0.04, -0.004);
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.008, bevelSegments: 4, curveSegments: 12 });
-  // Run 46: rounder back edge (deeper bevel) and a thicker rim so edge-on it reads as a rounded ear, not a plank.
-  g.translate(0, 0, -0.009);
+  // Run 61: same outline (bevelSize unchanged, so the front silhouette is identical) but a fuller, rounder section:
+  // most of the thickness is now a deep bevel (a lens edge rather than a slab with rounded corners), and it tapers
+  // from ~0.049 thick at the root to ~0.031 at the tip (was a flat 0.036), so edge-on and from above it reads as a
+  // rounded ear rather than a plank. Concha and rims follow the tapered face (earFaceZ).
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.017, bevelSize: 0.008, bevelSegments: 6, curveSegments: 12 });
+  g.translate(0, 0, -0.005);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * earTaper(p.getY(i)));
   cupGeo(g, -1);
   _ear = g;
   return g;
@@ -650,7 +665,7 @@ function conchaGeo(f: number) {
   sh.quadraticCurveTo(0.04, 0.0, 0.026, -0.018);
   sh.quadraticCurveTo(0.004, -0.022, -0.022, 0.012);
   // Mesh is z-flipped and sits on face f: its local z maps to -z there, so it bends the other way per face.
-  _concha[f] = cupGeo(new THREE.ShapeGeometry(sh, 8), f);
+  _concha[f] = cupGeo(onEarFace(new THREE.ShapeGeometry(sh, 8), 1), f);
   return _concha[f]!;
 }
 /** Helix rim (along the top edge round the tip and down) and a short antihelix fold inside the concha. */
@@ -660,7 +675,7 @@ function earRims(f: number) {
   const V = (x: number, y: number) => new THREE.Vector3(x, y, 0);
   const helix = new THREE.CatmullRomCurve3([V(-0.03, 0.01), V(-0.014, 0.12), V(-0.004, 0.205), V(0.012, 0.16), V(0.038, 0.05), V(0.044, 0.0), V(0.03, -0.03)]);
   const fold = new THREE.CatmullRomCurve3([V(0.0, 0.11), V(0.012, 0.06), V(0.01, 0.015), V(-0.004, -0.004)]);
-  _rims[f] = [cupGeo(new THREE.TubeGeometry(helix, 28, 0.0085, 8, false), -f), cupGeo(new THREE.TubeGeometry(fold, 14, 0.0055, 8, false), -f)];
+  _rims[f] = [cupGeo(onEarFace(new THREE.TubeGeometry(helix, 28, 0.0085, 8, false), -1), -f), cupGeo(onEarFace(new THREE.TubeGeometry(fold, 14, 0.0055, 8, false), -1), -f)];
   return _rims[f]!;
 }
 
@@ -687,11 +702,11 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
               {/* Both faces get the inner ear, so whichever side the camera sees reads as an ear. */}
               {[1, -1].map((f) => (
                 <group key={f} scale={[1, 1, f]}>
-                  <mesh geometry={conchaGeo(f)} position={[0, 0, -0.0186]} scale={[1, 1, -1]}>
+                  <mesh geometry={conchaGeo(f)} scale={[1, 1, -1]}>
                     {lamb(tone(skin, -0.42), { kind: "skin" })}
                   </mesh>
                   {earRims(f).map((g, k) => (
-                    <mesh key={k} geometry={g} position={[0, 0, -0.019]}>
+                    <mesh key={k} geometry={g}>
                       {lamb(tone(skin, k ? -0.02 : 0.08), { kind: "skin" })}
                     </mesh>
                   ))}
