@@ -160,6 +160,8 @@ import { MysteryLayer } from "./mysteryLayer";
 import { AmbientBugs } from "./ambientBugs";
 import { Clues } from "./clues";
 import { WorldPolish, puffAt, splashAt, crackAt, sparkAt } from "./fx";
+/** Run 50: when each bomb's next fuse crackle is due (playT seconds). */
+const fuseNext = new WeakMap<object, number>();
 import { nearLadder, startClimb, hopOffLadder, fieldLadders, snapToLadder, ladderDeckFloor, NO_TOP_EXIT } from "./climb";
 import { beginZip, stepZip } from "./zipPlay";
 import { FangBuddy } from "./fangBuddy";
@@ -4019,6 +4021,15 @@ function FlyingArrows({
         b.z += b.vz * dt;
         b.spin += dt * 9.4;
         b.fuse -= dt;
+        // Run 50: the fuse crackles, faster near the end. Sound budget: only the first live bomb in the list ticks.
+        if (b === live.bombs.find((o) => !o.boom) && b.fuse > 0) {
+          const gap = b.fuse < 0.8 ? 0.09 : b.fuse < 1.5 ? 0.17 : 0.28;
+          const next = fuseNext.get(b) ?? 0;
+          if (live.playT >= next) {
+            sfx.fuse(b.fuse < 0.8);
+            fuseNext.set(b, live.playT + gap);
+          }
+        }
         const gy = heightAt(b.x, b.z) + 0.18;
         if (b.y < gy) {
           b.y = gy;

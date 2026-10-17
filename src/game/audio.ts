@@ -696,6 +696,12 @@ export const sfx = {
     rumble(30, 0.25, 0.3);
     noise(0.1, 0.018, 600);
   },
+  /** Run 50: one crackle of a burning bomb fuse (the bomb loop calls it faster as the fuse runs down). */
+  fuse: (urgent = false) => {
+    count("fuse");
+    noise(0.05, urgent ? 0.014 : 0.009, urgent ? 3200 : 2600);
+    if (Math.random() < 0.5) noise(0.025, 0.006, 4200 + Math.random() * 800);
+  },
   sizzle: () => {
     noise(0.12, 0.016, 1400);
     noise(0.08, 0.01, 2200);
