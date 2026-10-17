@@ -2402,8 +2402,10 @@ export function Humanoid({
           <cylinderGeometry args={[0.058, 0.074, 0.2, 16]} />
           {lamb(look.skin, { kind: "skin" })}
         </mesh>
-        {/* Brief 7: slightly larger cartoon heads, grown about the neck so the chin still meets the collar. */}
-        <group scale={kid ? 1.1 : hero ? 1.07 : 1.02} position={[0, kid ? -0.008 : hero ? -0.036 : -0.037, 0]} ref={head} name={hero ? "heroHead" : undefined}>
+        {/* Brief 7: slightly larger cartoon heads, grown about the neck so the chin still meets the collar.
+            Run 82: the hero's sat 3.6 cm low, so from the front his chin rested on the collar and the Run 40 neck
+            never showed; lifted 4 cm so a short neck reads above the V-neck (same head, hair and ears). */}
+        <group scale={kid ? 1.1 : hero ? 1.07 : 1.02} position={[0, kid ? -0.008 : hero ? 0.004 : -0.037, 0]} ref={head} name={hero ? "heroHead" : undefined}>
           {hero ? (
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
@@ -2439,14 +2441,19 @@ export function Humanoid({
             </group>
           ) : null}
           {hero ? (
-            <group ref={flute} visible={false} position={[0.2, 0.78, -0.2]} rotation={[0.12, 0.08, 1.18]}>
+            <group ref={flute} visible={false} position={[0.2, 0.82, -0.2]} rotation={[0.12, 0.08, 1.18]}>
               <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
                 <cylinderGeometry args={[0.018, 0.015, 0.52, 10]} />
                 {lamb("#d8c48a")}
               </mesh>
             </group>
           ) : null}
-          {hero ? <HeroHats /> : null}
+          {/* Run 82: hats and masks sit on the head, lifted with it (see the head group below). */}
+          {hero ? (
+            <group position={[0, 0.04, 0]}>
+              <HeroHats />
+            </group>
+          ) : null}
         </group>
 
         <group ref={lArm} name={hero ? "heroArmL" : undefined} position={[-0.285, 0.41, 0.02]}>
