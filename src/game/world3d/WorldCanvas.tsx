@@ -885,6 +885,42 @@ function stepSolids(
   return { x, z };
 }
 
+/**
+ * Run 62: how far along head -> camera (0-1) the camera may sit before it enters a tree canopy. Canopies are not
+ * solid, so the riding camera (9.2 m back, 3.35 m up) sat inside the leaves by every wood. Each drawn trunk (treeSolids)
+ * stands for a leaf cylinder sized from the drawn geometry (per-kind leaf profiles, in trunk-solid units r: leaves reach
+ * 4-7.8 r out, start 0.1-0.3 of the way up, tops 7-19 r): radius 6.2 r, from 1.2 r to 18 r above the ground. A canopy
+ * the rider's head is already under is skipped (riding through a wood shouldn't pin the camera to the hero). It may pull
+ * in to 0.15 (about 1.5 m back): at 0.3 the camera still sat in a wide oak's leaves when you stopped by one.
+ */
+function canopyFree(hx: number, hy: number, hz: number, cam: THREE.Vector3) {
+  let free = 1;
+  const reach = Math.hypot(cam.x - hx, cam.z - hz) + 8;
+  for (const list of treeSolids.values()) {
+    for (const t of list) {
+      if (Math.abs(t.x - hx) > reach || Math.abs(t.z - hz) > reach) continue;
+      if (t.k && fallenTrees.has(t.k)) continue;
+      const rc = t.r * 6.2;
+      const g = heightAt(t.x, t.z);
+      const y0 = g + t.r * 1.2;
+      const y1 = g + t.r * 18;
+      if (Math.hypot(hx - t.x, hz - t.z) < rc && hy > y0 && hy < y1) continue;
+      for (let i = 1; i <= 12; i++) {
+        const k = 0.15 + (i / 12) * 0.85;
+        if (k >= free) break;
+        const px = hx + (cam.x - hx) * k;
+        const py = hy + (cam.y - hy) * k;
+        const pz = hz + (cam.z - hz) * k;
+        if (py > y0 && py < y1 && Math.hypot(px - t.x, pz - t.z) < rc) {
+          free = Math.max(0.15, k - 0.1);
+          break;
+        }
+      }
+    }
+  }
+  return free;
+}
+
 /** Pushes a point out of any drawn trunk (warp and spawn targets, or a stationary hero a tree registered on top of). */
 function outOfTrunks(x: number, z: number, pad = 0.3) {
   for (const list of treeSolids.values()) {
@@ -3758,8 +3794,11 @@ function Player({
       let free = 1;
       if (!live.house && !live.zipping) {
         const rtc = puzzle.current;
-        for (let i = 1; i <= 7; i++) {
-          const t = 0.18 + (i / 7) * 0.82;
+        // Run 62: riding, the camera sits 9.2 m back, so 7 samples were 1.3 m apart and stepped clean over a fence
+        // (0.84 m thick): it swung through the posts. 16 samples (~0.5 m) while mounted.
+        const ns = live.mounted ? 16 : 7;
+        for (let i = 1; i <= ns; i++) {
+          const t = 0.18 + (i / ns) * 0.82;
           const px = live.x + (desired.x - live.x) * t;
           const pz = live.z + (desired.z - live.z) * t;
           const hit = collideWorld(px, pz, worldId, rtc);
@@ -3769,6 +3808,7 @@ function Player({
           }
         }
       }
+      if (live.mounted && worldId === "meadow" && !live.house && !live.dungeon) free = Math.min(free, canopyFree(live.x, live.y + 2.3, live.z, desired));
       camPull.current += (free - camPull.current) * (1 - Math.exp(-dt * (free < camPull.current ? 12 : 2.2)));
       const pk = camPull.current;
       if (pk < 0.999) {
