@@ -72,6 +72,7 @@ export function HiddenSecrets({ worldId }: { worldId: WorldId }) {
       {/* Run 51: the abandoned camp + its marshmallow secret (both were never mounted, and sat outside the ridge). */}
       {worldId === "meadow" ? <TravelerCamp /> : null}
       {worldId === "meadow" ? <CampMallow /> : null}
+      {worldId === "meadow" ? <FairyRing /> : null}
       {worldId === "meadow" ? <PondGold /> : null}
       {worldId === "meadow" ? <NightWisp /> : null}
       {worldId === "meadow" ? <KeepBackChest /> : null}
@@ -1455,9 +1456,10 @@ function LonelyCow() {
 function FairyRing() {
   const { x, z } = FAIRY_RING;
   const got = useRef(secretHas("fairy-ring"));
-  const glow = useRef<THREE.PointLight>(null);
+  // Run 52: no point light (a new light recompiles every material); a pulsing glow disc on the grass instead.
+  const glow = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
-    if (glow.current) glow.current.intensity = 3.2 + Math.sin(clock.elapsedTime * 2.4) * 1.4;
+    if (glow.current) (glow.current.material as THREE.MeshBasicMaterial).opacity = 0.16 + Math.sin(clock.elapsedTime * 2.4) * 0.07;
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 2.4 && !live.house) {
       live.hint = got.current ? "The ring remembers you." : "A fairy ring. Play a song here.";
@@ -1474,10 +1476,12 @@ function FairyRing() {
   });
   return (
     <group position={[x, heightAt(x, z), z]}>
-      {Array.from({ length: 8 }, (_, i) => {
-        const a = (i / 8) * Math.PI * 2;
+      {Array.from({ length: 11 }, (_, i) => {
+        const a = (i / 11) * Math.PI * 2 + Math.sin(i * 3.1) * 0.12;
+        const r = 1.9 + Math.sin(i * 1.7) * 0.15;
+        const s = 1.1 + ((i * 7) % 4) * 0.18;
         return (
-          <group key={i} position={[Math.cos(a) * 1.55, 0, Math.sin(a) * 1.55]}>
+          <group key={i} position={[Math.cos(a) * r, 0, Math.sin(a) * r]} scale={[s, s, s]}>
             <mesh position={[0, 0.08, 0]} castShadow>
               <cylinderGeometry args={[0.05, 0.07, 0.16, 6]} />
               <meshLambertMaterial color="#efe6d4" />
@@ -1489,7 +1493,15 @@ function FairyRing() {
           </group>
         );
       })}
-      <pointLight ref={glow} position={[0, 0.8, 0]} color="#ffe8a0" intensity={3.4} distance={7} />
+      {/* Ring of darker, lusher grass the mushrooms stand on, and the faint glow inside it. */}
+      <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[1.6, 2.25, 28]} />
+        <meshLambertMaterial color="#47852e" />
+      </mesh>
+      <mesh ref={glow} position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[1.6, 24]} />
+        <meshBasicMaterial color="#fff2b0" transparent opacity={0.18} depthWrite={false} />
+      </mesh>
       <FairyMotes />
     </group>
   );
