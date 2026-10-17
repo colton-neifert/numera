@@ -660,6 +660,11 @@ export function resumeRuntime(world: WorldId): PuzzleRuntime {
     old.lastPadId = null;
     old.lastPadT = 0;
     old.hitLatch = new Set();
+    // Run 49 (no softlocks): coming back to a temple whose plate row isn't finished puts the stones back where they
+    // started (classic "leave the room to reset"), so a stone shoved into a corner can never lock the run.
+    // Solved plate rows keep their stones.
+    const spec = PUZZLES[world];
+    if (spec.plates.length && !old.platesOn && !platesSatisfied(old, spec)) old.blocks = makeRuntime(world).blocks;
     return old;
   }
   const rt = makeRuntime(world);
