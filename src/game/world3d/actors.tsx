@@ -554,6 +554,51 @@ function seamGeo(a: number) {
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.0045, 4, false);
 }
 const SEAM_GEOS = [Math.PI / 2, -Math.PI / 2, 0].map(seamGeo);
+/** Run 99 (Payton): a laced V-neck that looks cut into the shirt, not stuck on. Everything is built ON the
+ *  bodice's own front surface (TUNIC_TOP_GEO as drawn: x * 0.96, z * 0.74, shifted +0.02 z), so it lies flush:
+ *  a cream undershirt V 2 mm proud, a darker green edge along both sides of the cut, and two leather laces
+ *  criss-crossing the opening (two X's), each a thin tube a few mm proud. */
+const V_TOP = 0.538, V_BOT = 0.44, V_HALF = 0.045;
+function bodiceFront(x: number, y: number, off: number) {
+  const P: [number, number][] = [[0.09, 0.57], [0.165, 0.538], [0.214, 0.478], [0.244, 0.4]];
+  let r = P[P.length - 1]![0];
+  for (let i = 0; i < P.length - 1; i++) {
+    const [r0, y0] = P[i]!, [r1, y1] = P[i + 1]!;
+    if (y <= y0 && y >= y1) r = r0 + ((y0 - y) / (y0 - y1)) * (r1 - r0);
+  }
+  const c = Math.max(0, r * r - (x / 0.96) ** 2);
+  return new THREE.Vector3(x, y, 0.02 - 0.74 * Math.sqrt(c) - off);
+}
+const vHalf = (u: number) => V_HALF * Math.pow(1 - u, 0.92) + 0.003;
+const vAt = (u: number, side: number, inset: number, off: number) => bodiceFront(side * vHalf(u) * inset, V_TOP - u * (V_TOP - V_BOT), off);
+const VNECK_GEO = (() => {
+  const rows = 10, cols = 4, pos: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= rows; j++)
+    for (let k = 0; k <= cols; k++) {
+      const v = vAt(j / rows, (k / cols) * 2 - 1, 1, 0.002);
+      pos.push(v.x, v.y, v.z);
+    }
+  for (let j = 0; j < rows; j++)
+    for (let k = 0; k < cols; k++) {
+      const a = j * (cols + 1) + k, b = a + cols + 1;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+})();
+const VNECK_EDGE_GEOS = [-1, 1].map(
+  (sd) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => vAt(i / 8, sd, 1.08, 0.0035))), 16, 0.0042, 5, false),
+);
+const VNECK_LACE_GEOS = [[0.16, 0.46], [0.46, 0.76]].flatMap(([u0, u1]) =>
+  [-1, 1].map((sd) => {
+    const a = vAt(u0!, sd, 0.82, 0.005), b = vAt(u1!, -sd, 0.82, 0.005);
+    const mid = vAt((u0! + u1!) / 2, 0, 1, 0.0075);
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, mid, b]), 10, 0.0032, 5, false);
+  }),
+);
 /** Run 50: the hero wears brown leather gloves (the bracers already sit on the wrist). */
 const HERO_GLOVE = "#7b5232";
 
@@ -2516,6 +2561,20 @@ export function Humanoid({
               {/* Run 95 (Payton): the yoke-seam ring floated off the chest as a loose line, the laced V-neck read as a
                   white paper tag with sticks, and the fold-over collar flaps stuck out as dark spikes: all gone. The
                   cream neck ring below is the undershirt showing at the collar. */}
+              {/* Run 99: the laced V-neck is back, built flush on the bodice front (see VNECK_GEO). */}
+              <mesh geometry={VNECK_GEO}>
+                {lamb(CREAM_SHIRT, { kind: "cloth" })}
+              </mesh>
+              {VNECK_EDGE_GEOS.map((g, i) => (
+                <mesh key={`vedge${i}`} geometry={g}>
+                  {lamb(tintHex(bodyCloth, -0.3), { kind: "cloth" })}
+                </mesh>
+              ))}
+              {VNECK_LACE_GEOS.map((g, i) => (
+                <mesh key={`vlace${i}`} geometry={g}>
+                  {lamb("#5a3a22", { kind: "leather" })}
+                </mesh>
+              ))}
               {/* baldric for the shield */}
               {/* Run 95: the strap's ring cut into the torso along its slant (a tilted slice of the body is wider), so it
                   vanished and reappeared as loose bits. Stretched along the slant it lies on the cloth all the way round. */}
