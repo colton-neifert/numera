@@ -67,6 +67,9 @@ export function HiddenSecrets({ worldId }: { worldId: WorldId }) {
     <group>
       <HydrateSecrets />
       {worldId === "meadow" ? <GoldBehindMill /> : null}
+      {/* Run 51: the abandoned camp + its marshmallow secret (both were never mounted, and sat outside the ridge). */}
+      {worldId === "meadow" ? <TravelerCamp /> : null}
+      {worldId === "meadow" ? <CampMallow /> : null}
       {worldId === "meadow" ? <PondGold /> : null}
       {worldId === "meadow" ? <NightWisp /> : null}
       {worldId === "meadow" ? <KeepBackChest /> : null}
@@ -3959,7 +3962,6 @@ function ExtraWhimsy() {
       <RainDance />
       <HowlHill />
       <CountSheep />
-      <TravelerCamp />
       <CampMallow />
       <HiccupApple />
       <RainWorm />
