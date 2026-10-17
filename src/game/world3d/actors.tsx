@@ -2235,6 +2235,21 @@ export function Humanoid({
             </mesh>
           )}
           {hero && girl ? <HeroScarf /> : null}
+          {/* Run 41: a defined chest in front and shoulder blades behind, under the garment colour. */}
+          {!dress
+            ? [-1, 1].map((sd) => (
+                <group key={`build${sd}`}>
+                  <mesh position={[sd * 0.088, 0.39, -0.148]} rotation={[0.18, sd * 0.25, 0]} scale={[1.25, 0.78, 0.42]} castShadow>
+                    <sphereGeometry args={[0.085, 14, 10]} />
+                    {lamb(bodyCloth, { kind: "cloth" })}
+                  </mesh>
+                  <mesh position={[sd * 0.095, 0.41, 0.15]} rotation={[-0.2, sd * -0.3, sd * 0.2]} scale={[1.1, 1, 0.36]} castShadow>
+                    <sphereGeometry args={[0.08, 12, 10]} />
+                    {lamb(bodyCloth, { kind: "cloth" })}
+                  </mesh>
+                </group>
+              ))
+            : null}
           {!hero ? <NpcOutfit look={look} /> : null}
           {!hero ? <RoleGear role={role} part="torso" longHair={Boolean(look.longHair)} scarf={Boolean(look.scarf)} /> : null}
         </group>
