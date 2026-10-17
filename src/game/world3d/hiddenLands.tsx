@@ -233,6 +233,16 @@ function ValleyWater() {
   );
 }
 
+// [dx, dz, w, d, h] low broken wall runs round the ruined cottage footprint (gap on the south side for the door).
+const RUIN_WALLS: [number, number, number, number, number][] = [
+  [-0.4, -2.0, 4.2, 0.4, 0.75],
+  [-2.5, 0, 0.4, 3.6, 0.6],
+  [2.5, -0.8, 0.4, 2.0, 0.9],
+  [2.5, 1.4, 0.4, 0.9, 0.35],
+  [-1.6, 2.0, 1.4, 0.4, 0.5],
+  [1.7, 2.0, 1.0, 0.4, 0.3],
+];
+
 function Hamlet() {
   const spots = useMemo(
     () => [
@@ -244,14 +254,25 @@ function Hamlet() {
   );
   return (
     <group>
-      {spots.map((p, i) => (
-        <mesh key={i} position={[p.x, yAt(p.x, p.z) + 0.55 * p.s, p.z]} castShadow>
-          <boxGeometry args={[0.7 * p.s, 1.1 * p.s, 0.45 * p.s]} />
-          {lamb(i === 0 ? "#2a2420" : "#6a5a48", { kind: "stone" })}
+      {/* Run 47: the three lone boxes + floating plank didn't read. Now a roofless ruined cottage: broken low stone
+          walls round a 5 x 4 m footprint, a chimney stack at one corner and a fallen roof beam leaning on it. */}
+      {RUIN_WALLS.map(([dx, dz, w, d, h], i) => (
+        <mesh key={i} position={[HAMLET.x + dx, yAt(HAMLET.x + dx, HAMLET.z + dz) + h / 2 - 0.25, HAMLET.z + dz]} castShadow receiveShadow>
+          {/* +0.4 m sunk into the slope so the downhill end doesn't float and the uphill end still shows. */}
+          <boxGeometry args={[w, h + 0.4, d]} />
+          {lamb(i % 2 ? "#7a6c5a" : "#6a5a48", { kind: "stone" })}
         </mesh>
       ))}
-      <mesh position={[HAMLET.x - 2.2, yAt(HAMLET.x - 2.2, HAMLET.z - 1.2) + 1.35, HAMLET.z - 1.2]} rotation={[0.15, 0.4, 0.2]} castShadow>
-        <boxGeometry args={[1.5, 0.12, 0.7]} />
+      <mesh position={[spots[0]!.x, yAt(spots[0]!.x, spots[0]!.z) + 1.1, spots[0]!.z]} castShadow>
+        <boxGeometry args={[0.8, 2.2, 0.8]} />
+        {lamb("#6a5a48", { kind: "stone" })}
+      </mesh>
+      <mesh position={[spots[0]!.x, yAt(spots[0]!.x, spots[0]!.z) + 2.25, spots[0]!.z]}>
+        <boxGeometry args={[0.92, 0.14, 0.92]} />
+        {lamb("#2a2420", { kind: "stone" })}
+      </mesh>
+      <mesh position={[HAMLET.x - 0.6, yAt(HAMLET.x - 0.6, HAMLET.z - 1.2) + 1.05, HAMLET.z - 1.2]} rotation={[0, 0, -0.42]} castShadow>
+        <boxGeometry args={[3.4, 0.18, 0.2]} />
         {lamb("#3a3028", { kind: "wood" })}
       </mesh>
       <group position={[-178.5, yAt(-178.5, -246.2), -246.2]} rotation={[0, 0.6, 0.4]}>
