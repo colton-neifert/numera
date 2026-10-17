@@ -801,7 +801,27 @@ export function padRetainWalls() {
 }
 
 export function fieldHeight(x: number, z: number): number {
-  return settleHousePads(x, z, fieldHeightRaw(x, z));
+  return northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)));
+}
+
+/**
+ * Run 68: the north road out of Oakstead (x~0) climbed ~5 m between z -46 and -38 with a rise of up to 1.0 m per
+ * 1.15 m, over the horse's 0.8 limit, so she halted on the main road. Inside this corridor the ground is a straight
+ * ramp between the settled heights at its two ends (~0.56 m per 1.15 m), full across |x| < 3.5 and blending back to
+ * the natural slope by |x| = 7. The ends match the ground there, so nothing outside moves. Applied after the house-pad
+ * settle (pad centres still come from the raw ground).
+ */
+const NORTH_ROAD = { z0: -48, z1: -35, half: 3.5, edge: 7 };
+function northRoadEase(x: number, z: number, y: number) {
+  const r = NORTH_ROAD;
+  const ax = Math.abs(x);
+  if (ax >= r.edge || z <= r.z0 || z >= r.z1) return y;
+  const y0 = settleHousePads(x, r.z0, fieldHeightRaw(x, r.z0));
+  const y1 = settleHousePads(x, r.z1, fieldHeightRaw(x, r.z1));
+  const ramp = y0 + ((y1 - y0) * (z - r.z0)) / (r.z1 - r.z0);
+  const u = ax <= r.half ? 1 : 1 - (ax - r.half) / (r.edge - r.half);
+  const w = u * u * (3 - 2 * u);
+  return y + (ramp - y) * w;
 }
 
 function fieldHeightRaw(x: number, z: number): number {
