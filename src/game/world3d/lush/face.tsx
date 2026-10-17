@@ -611,6 +611,17 @@ function heroNoseGeo() {
  * lobe that turns back up into the head. Medium thickness (soft bevel, not a pebble, not paper).
  */
 const EAR_OUT: [number, number][] = [[-0.04, -0.004], [-0.004, 0.235], [0.05, 0.035]];
+/** Run 44: the ear cups slightly across its width (edges curl toward -z, growing toward the base), so from a
+ *  three-quarter view it reads as a curved ear, not a flat slab. Details on each face follow the same curve. */
+const EAR_CUP = 7;
+const cupZ = (x: number, y: number) => EAR_CUP * (x - 0.008) * (x - 0.008) * (1 - Math.min(1, Math.max(0, y / 0.24)) * 0.55);
+function cupGeo<T extends THREE.BufferGeometry>(g: T, sign: number) {
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + sign * cupZ(p.getX(i), p.getY(i)));
+  p.needsUpdate = true;
+  g.computeVertexNormals();
+  return g;
+}
 let _ear: THREE.ExtrudeGeometry | null = null;
 function earGeo() {
   if (_ear) return _ear;
@@ -623,32 +634,33 @@ function earGeo() {
   sh.quadraticCurveTo(-0.006, -0.022, -0.04, -0.004);
   const g = new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 2, curveSegments: 10 });
   g.translate(0, 0, -0.01);
-  g.computeVertexNormals();
+  cupGeo(g, -1);
   _ear = g;
   return g;
 }
 /** Inner ear: the darker concha (an inset of the outline, laid just inside the face so it reads as a hollow). */
-let _concha: THREE.ShapeGeometry | null = null;
-function conchaGeo() {
-  if (_concha) return _concha;
+const _concha: Record<number, THREE.ShapeGeometry> = {};
+function conchaGeo(f: number) {
+  if (_concha[f]) return _concha[f]!;
   const sh = new THREE.Shape();
   sh.moveTo(-0.022, 0.012);
   sh.lineTo(-0.004, 0.165);
   sh.lineTo(0.03, 0.04);
   sh.quadraticCurveTo(0.04, 0.0, 0.026, -0.018);
   sh.quadraticCurveTo(0.004, -0.022, -0.022, 0.012);
-  _concha = new THREE.ShapeGeometry(sh, 8);
-  return _concha;
+  // Mesh is z-flipped and sits on face f: its local z maps to -z there, so it bends the other way per face.
+  _concha[f] = cupGeo(new THREE.ShapeGeometry(sh, 8), f);
+  return _concha[f]!;
 }
 /** Helix rim (along the top edge round the tip and down) and a short antihelix fold inside the concha. */
-let _rims: THREE.TubeGeometry[] | null = null;
-function earRims() {
-  if (_rims) return _rims;
+const _rims: Record<number, THREE.TubeGeometry[]> = {};
+function earRims(f: number) {
+  if (_rims[f]) return _rims[f]!;
   const V = (x: number, y: number) => new THREE.Vector3(x, y, 0);
   const helix = new THREE.CatmullRomCurve3([V(-0.03, 0.01), V(-0.014, 0.12), V(-0.004, 0.205), V(0.012, 0.16), V(0.038, 0.05), V(0.044, 0.0), V(0.03, -0.03)]);
   const fold = new THREE.CatmullRomCurve3([V(0.0, 0.11), V(0.012, 0.06), V(0.01, 0.015), V(-0.004, -0.004)]);
-  _rims = [new THREE.TubeGeometry(helix, 24, 0.0055, 6, false), new THREE.TubeGeometry(fold, 12, 0.0045, 6, false)];
-  return _rims;
+  _rims[f] = [cupGeo(new THREE.TubeGeometry(helix, 24, 0.0055, 6, false), -f), cupGeo(new THREE.TubeGeometry(fold, 12, 0.0045, 6, false), -f)];
+  return _rims[f]!;
 }
 
 /** Skull, small rounded ears and a button nose that grows out of the face rather than hovering on it. */
@@ -674,12 +686,12 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
               {/* Both faces get the inner ear, so whichever side the camera sees reads as an ear. */}
               {[1, -1].map((f) => (
                 <group key={f} scale={[1, 1, f]}>
-                  <mesh geometry={conchaGeo()} position={[0, 0, -0.0185]} scale={[1, 1, -1]}>
-                    {lamb(tone(skin, -0.3), { kind: "skin" })}
+                  <mesh geometry={conchaGeo(f)} position={[0, 0, -0.0185]} scale={[1, 1, -1]}>
+                    {lamb(tone(skin, -0.42), { kind: "skin" })}
                   </mesh>
-                  {earRims().map((g, k) => (
+                  {earRims(f).map((g, k) => (
                     <mesh key={k} geometry={g} position={[0, 0, -0.019]}>
-                      {lamb(tone(skin, k ? -0.04 : 0.03), { kind: "skin" })}
+                      {lamb(tone(skin, k ? -0.02 : 0.08), { kind: "skin" })}
                     </mesh>
                   ))}
                 </group>

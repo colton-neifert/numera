@@ -638,3 +638,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Marsh: no planks under the pit; pit water murky green on marsh/fen.
 - [x] Oakstead audit: palisade stub boards, stray green decal, blank field sign (now labelled), lunch bell reshaped.
 - [ ] Foot tilt: follow-cam hill shots taken (run43/after-walk-*); a clean pure side view is still to do.
+- [x] Run 44: elf ear cups slightly across its width (details follow the curve), darker concha and lighter helix rim
