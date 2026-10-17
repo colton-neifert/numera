@@ -634,7 +634,7 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Run 44: dialogue key handler sees the current typing state (About-you replies no longer stick on their second line)
 
 ## Run 43
-- [x] Crater: talk/walk exit no longer fires while pushing stones by the gate (facing + stone guards). Solver passes both stone pushes and plates rows; full-run tail was cut off by HMR ("no controls").
+- [x] Crater: talk/walk exit no longer fires while pushing stones by the gate (facing + stone guards). Run 43 solver: both stones reached the north row and the red-orange one its plate; the run died (HMR "no controls") on the orange stone's push onto its plate, so plates/door 1+ were not re-verified that run.
 - [x] Marsh: no planks under the pit; pit water murky green on marsh/fen.
 - [x] Oakstead audit: palisade stub boards, stray green decal, blank field sign (now labelled), lunch bell reshaped.
 - [ ] Foot tilt: follow-cam hill shots taken (run43/after-walk-*); a clean pure side view is still to do.
