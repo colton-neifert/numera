@@ -15,7 +15,7 @@ import { npcsIn } from "../dialogue";
 import type { WorldId } from "../types";
 import { N64Person, RupeeMesh, HeartContainerMesh, HERO_LOOK, N64Sign } from "./actors";
 import { puffAt, splashAt } from "./fx";
-import { consumeTalk as consumeTalkRaw } from "../input";
+import { consumeTalkOrSpare as consumeTalkRaw } from "../input";
 import { addTrapSpot } from "./dungeonTraps";
 import { FamilyPlay } from "./familyPlay";
 import { CrackWall } from "./peoplePlay";
@@ -42,6 +42,8 @@ function consumeTalk() {
     live.nearRock ||
     live.nearMail;
   if (busy && !live.carry) return false;
+  // Run 51: take the controller's spare press too. The hero controller consumes every F first and only stamps
+  // live.spareTalkT, so secrets that ran after it never saw a press (the camp note never opened).
   return consumeTalkRaw();
 }
 
