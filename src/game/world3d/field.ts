@@ -1506,6 +1506,49 @@ export type FieldSpot = { id: string; kind: string; x: number; z: number };
 /** y (optional): the floor height for a crystal up on a landmark deck; ground crystals sit on heightAt. */
 export type CrystalSpot = { id: string; x: number; z: number; y?: number };
 
+/**
+ * Run 54: a sensible handful of the out-of-reach meadow foes and crystals, brought inside the ridge.
+ * Overrides by id, so save flags (defeated/collected) stay stable; kinds are kept; the rest stay where they are.
+ * Foes: four small groups of three on forest edges and by the ruin, well clear of the spawn and the village.
+ * Crystals: hidden corners (behind the knight plinth, the tent, the oak roots, the spire, the pond reeds...) and
+ * up on the lookout and the tree-house deck. Each is 25 m+ from every other reachable crystal.
+ */
+const MEADOW_MOVE: Record<string, { x: number; z: number; y?: number }> = {
+  // the broken watchtower on the hill
+  "meadow-e9": { x: 42, z: 20 },
+  "meadow-e4": { x: 33, z: 25.2 },
+  "meadow-e5": { x: 33, z: 14.8 },
+  // north-west wood edge
+  "meadow-e6": { x: -55, z: 55.2 },
+  "meadow-e10": { x: -55, z: 44.8 },
+  "meadow-e11": { x: -46.6, z: 58.4 },
+  // the reedy pond corner, south-west
+  "meadow-e12": { x: -120, z: -160 },
+  "meadow-e13": { x: -113, z: -153 },
+  "meadow-e14": { x: -127, z: -155 },
+  // the east wood edge
+  "meadow-e18": { x: 122, z: -74 },
+  "meadow-e19": { x: 113, z: -68.8 },
+  "meadow-e20": { x: 113, z: -79.2 },
+  // crystals: hidden corners
+  "meadow-c8": { x: 52, z: 46.2 },
+  "meadow-c9": { x: 80, z: -44 },
+  "meadow-c10": { x: -113, z: 22 },
+  "meadow-c11": { x: -79.2, z: -106.5 },
+  "meadow-c12": { x: 80.4, z: -116.4 },
+  "meadow-c13": { x: 144, z: 18 },
+  "meadow-c14": { x: -64, z: -49 },
+  "meadow-c15": { x: -115.6, z: -178 },
+  "meadow-c18": { x: -120, z: 110 },
+  "meadow-c19": { x: 150, z: -110 },
+  // crystals: up on the lookout deck and the tree-house porch (floor heights read by climbing each ladder in a probe)
+  "meadow-c16": { x: -32.5, z: -43.9, y: 14.74 },
+  "meadow-c17": { x: -23.7, z: -155.3, y: 9.11 },
+};
+function moveIn<T extends { id: string; x: number; z: number }>(list: T[]): T[] {
+  return list.map((s) => (MEADOW_MOVE[s.id] ? { ...s, ...MEADOW_MOVE[s.id] } : s));
+}
+
 export function fieldActors(world: WorldId): {
   enemies: FieldSpot[];
   crystals: CrystalSpot[];
@@ -1535,7 +1578,7 @@ export function fieldActors(world: WorldId): {
   }
   if (world === "meadow") {
     return {
-      enemies: [
+      enemies: moveIn([
         { id: "meadow-e0", kind: "timesprout", x: 18, z: -40 },
         { id: "meadow-e1", kind: "plusling", x: -16, z: -38 },
         { id: "meadow-e2", kind: "emberling", x: 88, z: -96 },
@@ -1610,8 +1653,8 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-e71", kind: "plusling", x: UMBRELLA_AT.x - 12, z: UMBRELLA_AT.z + 10 },
         { id: "meadow-e72", kind: "plusling", x: SLIDE_AT.x + 16, z: SLIDE_AT.z + 12 },
         { id: "meadow-e73", kind: "plusling", x: HAT_FAR.x - 10, z: HAT_FAR.z - 8 },
-      ],
-      crystals: [
+      ]),
+      crystals: moveIn([
         { id: "meadow-c0", x: 16.4, z: 24.2 },
         { id: "meadow-c1", x: -18.6, z: 20.4 },
         { id: "meadow-c2", x: 32.2, z: -8.6 },
@@ -1688,7 +1731,7 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-c73", x: UMBRELLA_AT.x + 5, z: UMBRELLA_AT.z - 3 },
         { id: "meadow-c74", x: SLIDE_AT.x + 6, z: SLIDE_AT.z - 4 },
         { id: "meadow-c75", x: HAT_FAR.x - 3, z: HAT_FAR.z + 4 },
-      ],
+      ]),
       gate: { x: 0, z: -70 },
     };
   }
