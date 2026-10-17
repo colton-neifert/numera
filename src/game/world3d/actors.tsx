@@ -2441,7 +2441,8 @@ export function Humanoid({
             </group>
           ) : null}
           {hero ? (
-            <group ref={flute} visible={false} position={[0.2, 0.82, -0.2]} rotation={[0.12, 0.08, 1.18]}>
+            // Run 85: the flute stood almost upright beside the right cheek, half inside the head; it now lies across the lips (just under the nose, face front ~-0.27 here) and runs out to the right, a little down and back.
+            <group ref={flute} visible={false} position={[0.21, 0.7, -0.26]} rotation={[0, -0.16, -0.1]}>
               <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
                 <cylinderGeometry args={[0.018, 0.015, 0.52, 10]} />
                 {lamb("#d8c48a")}
@@ -2772,7 +2773,9 @@ function HeroHats() {
           <meshLambertMaterial color="#5a4a38" />
         </mesh>
       </group>
-      <group ref={leaf} visible={false} position={[0, 1.08, 0.04]} rotation={[0.4, 0.2, 0.5]}>
+      {/* Run 85: the leaf and the flower sat inside the hair (its top is ~1.33 here), so neither showed; both now
+          rest on the hair: leaf on the crown, flower tucked at the front right. */}
+      <group ref={leaf} visible={false} position={[0, 1.3, 0.04]} rotation={[0.4, 0.2, 0.5]}>
         <mesh castShadow>
           <sphereGeometry args={[0.16, 6, 4]} />
           <meshLambertMaterial color="#3d8a42" />
@@ -2782,7 +2785,7 @@ function HeroHats() {
           <meshLambertMaterial color="#2e6a32" />
         </mesh>
       </group>
-      <group ref={bloom} visible={false} position={[0.08, 1.02, 0.06]}>
+      <group ref={bloom} visible={false} position={[0.1, 1.29, 0.08]}>
         <mesh>
           <sphereGeometry args={[0.07, 6, 5]} />
           <meshLambertMaterial color="#c45c38" />
