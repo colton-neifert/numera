@@ -306,10 +306,6 @@ function VillageFire() {
           {lamb("#5a4630", { kind: "wood" })}
         </mesh>
       </group>
-      <mesh position={[6.3, 0.05, 2.5]} rotation={[-Math.PI / 2, 0, 0.25]} receiveShadow>
-        <circleGeometry args={[1.15, 8]} />
-        {lamb("#5f8a38", { kind: "grass" })}
-      </mesh>
     </group>
   );
 }
