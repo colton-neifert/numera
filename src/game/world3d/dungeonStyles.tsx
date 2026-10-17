@@ -210,10 +210,12 @@ function build(world: WorldId, base: Wall[]) {
     }
   };
   /** Flat strip on the floor along points, width w. */
+  const pitWorld = world === "marsh" || world === "lake" || world === "fen";
   const floorStrip = (m: string, pts: [number, number][], w: number, y = 0.028) => {
     for (let k = 0; k < pts.length - 1; k++) {
       const [ax, az] = pts[k]!;
       const [bx, bz] = pts[k + 1]!;
+      if (pitWorld && y < 0.05 && Math.abs((az + bz) / 2 + 18) < 8.9) continue;
       const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz) || 1;
       const nx = (-dz / d) * (w / 2), nz = (dx / d) * (w / 2);
       rib(m, [ax - nx, y, az - nz, bx - nx, y, bz - nz, bx + nx, y, bz + nz, ax - nx, y, az - nz, bx + nx, y, bz + nz, ax + nx, y, az + nz]);
@@ -366,7 +368,8 @@ function build(world: WorldId, base: Wall[]) {
 
     if (world === "marsh") {
       // Boardwalk deck over dark water: planks across the walkway, stilts poking out of the water at the sides.
-      for (let z = a + 0.7; z < b - 0.3; z += 1.4) box("wood", 0, 0.03, z, 2 * edge((z - a) / L), 0.06, 1.2);
+      // Run 43: no deck over the water pit (dungeonTraps PIT: z -18 ± 8.2): planks under its water read as a blue deck.
+      for (let z = a + 0.7; z < b - 0.3; z += 1.4) if (Math.abs(z + 18) > 8.9) box("wood", 0, 0.03, z, 2 * edge((z - a) / L), 0.06, 1.2);
       box("water", 0, 0.015, mid, HALL_HALF * 2 + 300, 0.02, L);
       for (let k = 0; k < 6; k++) {
         const z = a + ((k + 0.5) / 6) * L;
