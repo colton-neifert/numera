@@ -481,6 +481,22 @@ const SLEEVE_GEO = lathe(
   18,
 );
 
+/** Run 95: the hero's sleeve hugs the upper arm (UPPER_ARM_GEO is r 0.08 at the joint, ~0.071 by the bicep):
+ *  a low cap over the joint, then a near-straight tube a few mm proud, ending above the elbow. */
+const HERO_SLEEVE_GEO = lathe(
+  [
+    [0.001, 0.074],
+    [0.045, 0.068],
+    [0.075, 0.045],
+    [0.088, 0.01],
+    [0.086, -0.05],
+    [0.08, -0.123],
+    [0.072, -0.126],
+    [0.068, -0.11],
+  ],
+  18,
+);
+
 /** Run 40: torso profiles (below) have a chest that swells under the shoulders and a waist that nips in above
  *  the belt, 24 sides instead of 8. Hero tunic: rounded shoulders, nipped waist, a skirt that kicks out over the hips. */
 const TUNIC_GEO = lathe([
@@ -2320,36 +2336,20 @@ export function Humanoid({
                 </group>
               </group>
               {/* Run 50: side and back seams plus a yoke seam across the shoulders, darker thread-green. */}
-              {SEAM_GEOS.map((g, i) => (
+              {/* Run 95: the back seam read as a stray crack down the back; only the side seams stay. */}
+              {SEAM_GEOS.slice(0, 2).map((g, i) => (
                 <mesh key={`seam${i}`} geometry={g} position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]}>
                   {lamb(tintHex(bodyCloth, -0.28), { kind: "cloth" })}
                 </mesh>
               ))}
-              <mesh position={[0, 0.455, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[0.96, 0.74, 1]}>
-                <torusGeometry args={[0.227, 0.0045, 4, 32]} />
-                {lamb(tintHex(bodyCloth, -0.28), { kind: "cloth" })}
-              </mesh>
-              {/* laced V-neck over the cream undershirt */}
-              <mesh position={[0, 0.455, -0.158]} rotation={[-0.2, 0, Math.PI]} scale={[1, 1, 0.3]}>
-                <coneGeometry args={[0.06, 0.16, 3]} />
-                {lamb(CREAM_SHIRT, { kind: "cloth" })}
-              </mesh>
-              {[0.49, 0.455, 0.42].map((y, i) => (
-                <mesh key={y} position={[0, y, -0.172 - i * 0.004]} rotation={[0, 0, i % 2 ? 0.5 : -0.5]}>
-                  <boxGeometry args={[0.06 - i * 0.014, 0.008, 0.006]} />
-                  {lamb("#5a3a22", { kind: "leather" })}
-                </mesh>
-              ))}
-              {/* Fold-over collar: two flaps lying open either side of the V, darker underside showing. */}
-              {[-1, 1].map((sd) => (
-                <mesh key={`collar${sd}`} position={[sd * 0.062, 0.515, -0.128]} rotation={[-0.75, sd * 0.35, sd * 0.55]} scale={[1, 1, 0.35]} castShadow>
-                  <coneGeometry args={[0.055, 0.12, 3]} />
-                  {lamb(tintHex(bodyCloth, -0.12), { kind: "cloth" })}
-                </mesh>
-              ))}
+              {/* Run 95 (Payton): the yoke-seam ring floated off the chest as a loose line, the laced V-neck read as a
+                  white paper tag with sticks, and the fold-over collar flaps stuck out as dark spikes: all gone. The
+                  cream neck ring below is the undershirt showing at the collar. */}
               {/* baldric for the shield */}
-              <mesh position={[0, 0.27, 0.02]} rotation={[Math.PI / 2, 0.6, 0]} scale={[1, 0.735, 1]}>
-                <torusGeometry args={[0.238, 0.016, 6, 28]} />
+              {/* Run 95: the strap's ring cut into the torso along its slant (a tilted slice of the body is wider), so it
+                  vanished and reappeared as loose bits. Stretched along the slant it lies on the cloth all the way round. */}
+              <mesh position={[0, 0.27, 0.02]} rotation={[Math.PI / 2, 0.6, 0]} scale={[1.2, 0.77, 1]}>
+                <torusGeometry args={[0.238, 0.014, 6, 32]} />
                 {lamb("#5a3a22", { kind: "leather" })}
               </mesh>
             </>
@@ -2378,7 +2378,8 @@ export function Humanoid({
           {/* Run 41: a defined chest in front and shoulder blades behind, under the garment colour. */}
           {/* Run 69 (iPad perf): a villager's chest build, outfit and role gear never move on their own: bake them. */}
           <NpcMerge on={!hero}>
-          {!dress && !kid
+          {/* Run 95 (Payton): on the hero these read as floating green teardrops on the chest and back; villagers keep them. */}
+          {!dress && !kid && !hero
             ? [-1, 1].map((sd) => (
                 <group key={`build${sd}`}>
                   <mesh position={[sd * 0.082, 0.36, -0.12]} rotation={[0.12, sd * 0.3, 0]} scale={[1.6, 0.66, 0.2]} castShadow>
@@ -2476,25 +2477,23 @@ export function Humanoid({
           <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} castShadow>
             {lamb(hero ? CREAM_SHIRT : sleeveCol, { kind: "cloth" })}
           </mesh>
+          {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
+              the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? (
-            // Run 32: a soft bicep swell under the shirt below the sleeve, so the arm reads as an arm, not a tube.
-            <mesh position={[0, -0.18, -0.008]} scale={[1, 1.7, 1.12]} castShadow>
-              <sphereGeometry args={[0.07, 12, 10]} />
-              {lamb(CREAM_SHIRT, { kind: "cloth" })}
-            </mesh>
-          ) : null}
-          <mesh geometry={SLEEVE_GEO} position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} scale={SLEEVE_TRIM} castShadow>
-            {lamb(bodyCloth, { kind: "cloth" })}
-          </mesh>
-          {hero ? (
-            // Sleeve hem: a lighter turned band so the sleeve ends in a sewn edge, not a cut tube.
-            <group position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} scale={SLEEVE_TRIM}>
-              <mesh position={[0, -0.147, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[0.118, 0.011, 4, 18]} />
-                {lamb(tintHex(bodyCloth, 0.22), { kind: "cloth" })}
+            <group rotation={[0.06, 0, 0.04]}>
+              <mesh geometry={HERO_SLEEVE_GEO} castShadow>
+                {lamb(bodyCloth, { kind: "cloth" })}
+              </mesh>
+              <mesh position={[0, -0.123, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.079, 0.009, 6, 20]} />
+                {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
               </mesh>
             </group>
-          ) : null}
+          ) : (
+            <mesh geometry={SLEEVE_GEO} position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} scale={SLEEVE_TRIM} castShadow>
+              {lamb(bodyCloth, { kind: "cloth" })}
+            </mesh>
+          )}
           <group ref={lFore} name={hero ? "heroForeL" : undefined} position={[0, -0.28, 0.01]}>
             <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} castShadow>
               {lamb(hero ? CREAM_SHIRT : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" })}
@@ -2525,25 +2524,23 @@ export function Humanoid({
           <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} castShadow>
             {lamb(hero ? CREAM_SHIRT : sleeveCol, { kind: "cloth" })}
           </mesh>
+          {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
+              the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? (
-            // Run 32: a soft bicep swell under the shirt below the sleeve, so the arm reads as an arm, not a tube.
-            <mesh position={[0, -0.18, -0.008]} scale={[1, 1.7, 1.12]} castShadow>
-              <sphereGeometry args={[0.07, 12, 10]} />
-              {lamb(CREAM_SHIRT, { kind: "cloth" })}
-            </mesh>
-          ) : null}
-          <mesh geometry={SLEEVE_GEO} position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} scale={SLEEVE_TRIM} castShadow>
-            {lamb(bodyCloth, { kind: "cloth" })}
-          </mesh>
-          {hero ? (
-            // Sleeve hem: a lighter turned band so the sleeve ends in a sewn edge, not a cut tube.
-            <group position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} scale={SLEEVE_TRIM}>
-              <mesh position={[0, -0.147, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[0.118, 0.011, 4, 18]} />
-                {lamb(tintHex(bodyCloth, 0.22), { kind: "cloth" })}
+            <group rotation={[0.06, 0, -0.04]}>
+              <mesh geometry={HERO_SLEEVE_GEO} castShadow>
+                {lamb(bodyCloth, { kind: "cloth" })}
+              </mesh>
+              <mesh position={[0, -0.123, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.079, 0.009, 6, 20]} />
+                {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
               </mesh>
             </group>
-          ) : null}
+          ) : (
+            <mesh geometry={SLEEVE_GEO} position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} scale={SLEEVE_TRIM} castShadow>
+              {lamb(bodyCloth, { kind: "cloth" })}
+            </mesh>
+          )}
           <group ref={rFore} name={hero ? "heroForeR" : undefined} position={[0, -0.28, 0.01]}>
             <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} castShadow>
               {lamb(hero ? CREAM_SHIRT : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" })}
