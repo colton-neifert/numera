@@ -20,3 +20,14 @@ Payton wants the whole game to feel finished and polished. This agent's slice is
 Not now: the far towns (question to Payton still open). Characters/faces/hair/body, dialogue/story, music, sword audio
 and pushing belong to the other agent. Keep spawn, KEEP_COL, TEST_ALL_GEAR, GrassTerrain segs, math logic, story,
 saves, the 3-year skip, horse carrots and regions as they are. Original music only, iPad playable, no Catholic content.
+
+Extra brief points (added Run 51):
+- Distant silhouettes that aren't cardboard.
+- Varied interiors with reasons to go in.
+- Door lock states readable.
+- Ripples and splashes that differ for walking and jumping.
+- Calm pond vs river vs dungeon reservoir read differently.
+- Ladder hand/foot coordination.
+- Enemy line of sight.
+- Regional ambience that fades between areas.
+- No birds in dungeons.
