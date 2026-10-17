@@ -647,3 +647,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Sun Meadow ridge "black stick" was an unlit lantern post: posts now carry a lantern box + cap.
 - [x] Foot tilt checked with true side-on shots (run43/r45-side-*): uphill soles follow the slope, no fix needed.
 - [ ] Crater solve: all 4 doors, plates, key and bowls PASS; the final jewel/relic walk died on an HMR "no controls" reload, so jewel/relic/save are unverified.
+- [x] Run 46: sorrow phrase plays at most once per 8 s (Ash's 'Sorry' line had played it twice)

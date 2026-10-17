@@ -159,6 +159,7 @@ function CoordsHud() {
 
 /** Run 32d: story cues already played this session (reunion per villager, sorrow per line). */
 const storyCues = new Set<string>();
+let lastSorrow = -1e9;
 
 export function OverworldScreen() {
   const worldId = useGame((s) => s.currentWorld);
@@ -823,8 +824,10 @@ export function OverworldScreen() {
     if (page === 0 && (useGame.getState().quests?.years ?? 0) >= 3 && HEARTS[talkId] && !storyCues.has(`r:${talkId}`)) {
       storyCues.add(`r:${talkId}`);
       playCue("reunion");
-    } else if (lineExpr(live.talkLine) === "sad" && !storyCues.has(`s:${talkId}:${live.talkLine}`)) {
+    } else if (lineExpr(live.talkLine) === "sad" && !storyCues.has(`s:${talkId}:${live.talkLine}`) && performance.now() - lastSorrow > 8000) {
+      // Run 46: at most one sorrow phrase per 8 s, so a re-render or a re-worded line can't play it twice.
       storyCues.add(`s:${talkId}:${live.talkLine}`);
+      lastSorrow = performance.now();
       playCue("sorrow");
     }
   }, [talkId, lines, page]);
