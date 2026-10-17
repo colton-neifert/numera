@@ -43,7 +43,8 @@ const FIRE_R = 2.45;
 export const fireChairs: { x: number; z: number; yaw: number }[] = [0.45, 2.55, 4.65].map((a) => ({
   x: FIRE_PIT.x + Math.sin(a) * FIRE_R,
   z: FIRE_PIT.z + Math.cos(a) * FIRE_R,
-  yaw: a + Math.PI,
+  // The rig faces -z, so yaw a looks back along (-sin a, -cos a): straight at the fire (a + PI sat you facing away).
+  yaw: a,
 }));
 
 export function inVillage(x: number, z: number) {
