@@ -269,8 +269,10 @@ function Studio() {
     const d = live.viewerDist;
     const yaw = live.viewerYaw;
     const pitch = live.viewerPitch;
-    camera.position.set(Math.sin(yaw) * d * Math.cos(pitch), 1.15 + Math.sin(pitch) * d, -Math.cos(yaw) * d * Math.cos(pitch));
-    camera.lookAt(0, 1.05, 0);
+    camera.position.set(Math.sin(yaw) * d * Math.cos(pitch), live.viewerLookY + 0.1 + Math.sin(pitch) * d, -Math.cos(yaw) * d * Math.cos(pitch));
+    camera.lookAt(0, live.viewerLookY, 0);
+    // DEV: probes measure clipping in the viewer scene (Run 61).
+    if (import.meta.env.DEV) (window as unknown as { __viewScene?: THREE.Scene }).__viewScene = scene;
     scene.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         const mats = Array.isArray(o.material) ? o.material : [o.material];

@@ -872,7 +872,8 @@ export function Humanoid({
       blockKick.current = Math.max(0, blockKick.current - dt * 5);
       const k = Math.sin(blockKick.current * Math.PI * 0.5);
       shieldUpG.current.rotation.set(0.15 - k * 0.45, 0.15, 0.35 + k * 0.12);
-      shieldUpG.current.position.set(0.02, -0.22 + k * 0.035, 0.12 + k * 0.05);
+      // Run 61: held 0.08 further out to the side (was x 0.02) so the raised rim no longer sinks into the chest.
+      shieldUpG.current.position.set(-0.06, -0.22 + k * 0.035, 0.12 + k * 0.05);
     }
     if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (!live.shieldUp || riding));
     if (flute.current) flute.current.visible = Boolean(hero && live.ocarina);
@@ -961,7 +962,9 @@ export function Humanoid({
       const rear = live.horseRear;
       const lean = live.mounted ? live.horseLean : 0;
       const settleBack = live.mounted ? live.horseSettle : 0;
-      setArms(-0.15 - reach * 1.05, 0.25 + settle * 0.2, 0.35 + settle * 0.28, -0.15 - reach * 0.7, -0.3 - settle * 0.15, -0.35 - settle * 0.28);
+      // Run 61: seated rein hands held a little further forward and less tucked in (were z ±0.63 seated, which put
+      // the right fist inside the belly and the left in the hip once the torso turns 0.35 to the reins).
+      setArms(-0.15 - reach * 1.1, 0.25 + settle * 0.2, 0.35 + settle * 0.1, -0.15 - reach * 0.8, -0.3 - settle * 0.15, -0.35);
       if (lFore.current) lFore.current.rotation.set(-0.2 - settle * 0.9, 0.08, 0.1);
       if (rFore.current) rFore.current.rotation.set(-0.15 - reach * 0.4 - settle * 0.5, -0.08, -0.1);
       if (lLeg.current) {
@@ -2233,8 +2236,8 @@ export function Humanoid({
       {/* Kids: shorter legs (the whole body drops by what the legs lost), narrower build, a head that's only a
           little big for the body. Not a shrunken adult. */}
       <group position={[0, BODY_LIFT - (kid ? KID_DROP : 0), 0]}>
-      <group ref={torso} position={[0, 0.58, 0]}>
-        <group ref={chest}>
+      <group ref={torso} name={hero ? "heroTorso" : undefined} position={[0, 0.58, 0]}>
+        <group ref={chest} name={hero ? "heroChest" : undefined}>
           {/* One smooth garment from collar to hem instead of stacked cans. */}
           {!dress ? (
             <mesh position={[0, -0.06, 0.02]} scale={[0.9, 1, 0.8]} castShadow>
@@ -2378,12 +2381,12 @@ export function Humanoid({
           {lamb(look.skin, { kind: "skin" })}
         </mesh>
         {/* Brief 7: slightly larger cartoon heads, grown about the neck so the chin still meets the collar. */}
-        <group scale={kid ? 1.1 : hero ? 1.07 : 1.02} position={[0, kid ? -0.008 : hero ? -0.036 : -0.037, 0]} ref={head}>
+        <group scale={kid ? 1.1 : hero ? 1.07 : 1.02} position={[0, kid ? -0.008 : hero ? -0.036 : -0.037, 0]} ref={head} name={hero ? "heroHead" : undefined}>
           {hero ? (
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
               <group position={HAIR_PIVOT}>
-                <group ref={hairSwing}>
+                <group ref={hairSwing} name={hero ? "heroHair" : undefined}>
                   <group position={[-HAIR_PIVOT[0], -HAIR_PIVOT[1], -HAIR_PIVOT[2]]}>
                     <StoryHair hero color={look.hair} style={look.hairStyle || (girl ? "braid" : "wavy")} />
                   </group>
@@ -2424,7 +2427,7 @@ export function Humanoid({
           {hero ? <HeroHats /> : null}
         </group>
 
-        <group ref={lArm} position={[-0.285, 0.41, 0.02]}>
+        <group ref={lArm} name={hero ? "heroArmL" : undefined} position={[-0.285, 0.41, 0.02]}>
           <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} castShadow>
             {lamb(hero ? CREAM_SHIRT : sleeveCol, { kind: "cloth" })}
           </mesh>
@@ -2447,7 +2450,7 @@ export function Humanoid({
               </mesh>
             </group>
           ) : null}
-          <group ref={lFore} position={[0, -0.28, 0.01]}>
+          <group ref={lFore} name={hero ? "heroForeL" : undefined} position={[0, -0.28, 0.01]}>
             <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} castShadow>
               {lamb(hero ? CREAM_SHIRT : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" })}
             </mesh>
@@ -2466,14 +2469,14 @@ export function Humanoid({
               </mesh>
             ) : null}
             {hero ? (
-              <group ref={shieldUpG} name="heroShieldUp" visible={false} position={[0.02, -0.22, 0.12]} rotation={[0.15, 0.15, 0.35]} scale={0.62}>
+              <group ref={shieldUpG} name="heroShieldUp" visible={false} position={[-0.06, -0.22, 0.12]} rotation={[0.15, 0.15, 0.35]} scale={0.62}>
                 <HeroShield />
               </group>
             ) : null}
           </group>
         </group>
 
-        <group ref={rArm} position={[0.285, 0.41, 0.02]}>
+        <group ref={rArm} name={hero ? "heroArmR" : undefined} position={[0.285, 0.41, 0.02]}>
           <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} castShadow>
             {lamb(hero ? CREAM_SHIRT : sleeveCol, { kind: "cloth" })}
           </mesh>
@@ -2496,7 +2499,7 @@ export function Humanoid({
               </mesh>
             </group>
           ) : null}
-          <group ref={rFore} position={[0, -0.28, 0.01]}>
+          <group ref={rFore} name={hero ? "heroForeR" : undefined} position={[0, -0.28, 0.01]}>
             <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} castShadow>
               {lamb(hero ? CREAM_SHIRT : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" })}
             </mesh>
@@ -2521,7 +2524,7 @@ export function Humanoid({
               </group>
             ) : null}
             {hero ? (
-              <group ref={blade} visible={false} position={[-0.006, -0.317, 0.012]} rotation={[1.15, 0.05, 0.08]}>
+              <group ref={blade} name={hero ? "heroBlade" : undefined} visible={false} position={[-0.006, -0.317, 0.012]} rotation={[1.15, 0.05, 0.08]}>
                 <group name="steel">
                   <HeroSword />
                 </group>
@@ -2617,7 +2620,7 @@ export function Humanoid({
           </group>
         ) : null}
       </group>
-      <group ref={lLeg} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
+      <group ref={lLeg} name={hero ? "heroLegL" : undefined} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
         <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
@@ -2634,7 +2637,7 @@ export function Humanoid({
           </group>
         </group>
       </group>
-      <group ref={rLeg} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
+      <group ref={rLeg} name={hero ? "heroLegR" : undefined} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
         <mesh geometry={THIGH_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>

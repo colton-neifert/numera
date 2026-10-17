@@ -746,6 +746,8 @@ export const live = {
   viewerYaw: 0,
   viewerPitch: 0.12,
   viewerDist: 4.6,
+  /** Height the viewer camera aims at (1.05 = body; ~1.6 for a head close-up). */
+  viewerLookY: 1.05,
   studioLight: "afternoon" as "afternoon" | "shade" | "sunset" | "night" | "interior",
   quality: "low" as "high" | "low",
   banner: "",
