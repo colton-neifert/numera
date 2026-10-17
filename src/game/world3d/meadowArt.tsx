@@ -113,6 +113,16 @@ function Tower({
 }) {
   const SIDES = 8;
   const fs = bigFlag ? 4.2 : 1; // banner and pole scale
+  const pf = bigFlag ? 1 : 1.7; // small pennants run longer than their pole so they read from the field
+  const flagRef = useRef<THREE.Group>(null);
+  const seed = x * 0.37 + z * 0.11;
+  useFrame(({ clock }) => {
+    const g = flagRef.current;
+    if (!g) return;
+    const t = clock.elapsedTime;
+    g.rotation.y = 0.5 + Math.sin(t * 0.9 + seed) * 0.35 + Math.sin(t * 2.3 + seed * 2) * 0.08;
+    g.rotation.z = Math.sin(t * 1.7 + seed) * 0.06;
+  });
   const crenR = r * 1.14;
   return (
     <group position={[x, 0, z]}>
@@ -170,10 +180,13 @@ function Tower({
         {lamb("#4a3a2a")}
       </mesh>
       {flag ? (
-        <mesh position={[0.5 * fs, h + 0.35 + roof + 0.9 * fs, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[fs, fs, 0.25 * fs]}>
-          <coneGeometry args={[0.28, 1.0, 3]} />
-          {lamb(flag, { flat: true })}
-        </mesh>
+        // Run 51: the pennant hangs from the pole and swings in the wind (was a rigid 1 m wedge that read as a dot).
+        <group ref={flagRef} position={[0, h + 0.35 + roof + 0.9 * fs, 0]}>
+          <mesh position={[0.5 * fs * pf, 0, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[fs * pf, fs * pf, 0.25 * fs]}>
+            <coneGeometry args={[0.28, 1.0, 3]} />
+            {lamb(flag, { flat: true })}
+          </mesh>
+        </group>
       ) : (
         <mesh position={[0, h + 0.35 + roof + 1.12, 0]}>
           <octahedronGeometry args={[0.16, 0]} />
