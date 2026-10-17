@@ -172,7 +172,7 @@ function StoneBridge() {
   const B = STREAM_BRIDGE;
   const stone = lamb("#a39a8a");
   const dark = lamb("#7a7266");
-  const n = 9;
+  const n = 14;
   const segs = useMemo(() => {
     const out: { x: number; y: number; rot: number }[] = [];
     for (let i = 0; i < n; i++) {
@@ -212,9 +212,9 @@ function StoneBridge() {
 /** Deck height along the bridge: a gentle arch between the banks (mirrors field.ts streamBridgeDeck). */
 function streamBridgeY(x: number) {
   const B = STREAM_BRIDGE;
-  const ends = Math.max(fieldHeight(B.x0, B.z), fieldHeight(B.x1, B.z));
-  const t = (x - B.x0) / (B.x1 - B.x0);
-  return ends + 0.25 + Math.sin(Math.PI * Math.max(0, Math.min(1, t))) * B.arch;
+  const t = Math.max(0, Math.min(1, (x - B.x0) / (B.x1 - B.x0)));
+  const ends = fieldHeight(B.x0, B.z) + (fieldHeight(B.x1, B.z) - fieldHeight(B.x0, B.z)) * t;
+  return ends + 0.25 + Math.sin(Math.PI * t) * B.arch;
 }
 
 function Outcrop() {

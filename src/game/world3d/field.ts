@@ -656,16 +656,19 @@ export function moatRing(x: number, z: number) {
 }
 
 /** Run 33: arched stone bridge over the east stream (drawn in landmarks.tsx). */
-export const STREAM_BRIDGE = { z: -44, x0: 73.6, x1: 86.4, half: 1.45, arch: 0.7 };
+/** Run 72: the east stream runs in two channels here (x~79-81 and ~87-91). The bridge used to end at 86.4 on the
+ * strip between them, 1.4 m above it: crossing east dropped you into the second channel and nobody could ride back
+ * up onto the deck. It now spans both and slopes from bank to bank (the banks differ by ~0.7 m). */
+export const STREAM_BRIDGE = { z: -44, x0: 73.6, x1: 94, half: 1.45, arch: 0.7 };
 export function onStreamBridge(x: number, z: number) {
   const B = STREAM_BRIDGE;
   return Math.abs(z - B.z) < B.half && x > B.x0 && x < B.x1;
 }
 export function streamBridgeDeck(x: number) {
   const B = STREAM_BRIDGE;
-  const ends = Math.max(fieldHeight(B.x0, B.z), fieldHeight(B.x1, B.z));
-  const t = (x - B.x0) / (B.x1 - B.x0);
-  return ends + 0.25 + Math.sin(Math.PI * Math.max(0, Math.min(1, t))) * B.arch;
+  const t = Math.max(0, Math.min(1, (x - B.x0) / (B.x1 - B.x0)));
+  const ends = fieldHeight(B.x0, B.z) + (fieldHeight(B.x1, B.z) - fieldHeight(B.x0, B.z)) * t;
+  return ends + 0.25 + Math.sin(Math.PI * t) * B.arch;
 }
 
 /** Top of the lowered drawbridge planks (matches the rendered deck in moat.tsx). */
