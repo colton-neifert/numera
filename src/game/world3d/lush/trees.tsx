@@ -31,6 +31,19 @@ const BARK = {
   mid: new THREE.Color("#6a472a"),
   dark: new THREE.Color("#45301f"),
 };
+// Run 51: birch — chalk-white bark with dark flecks (the random facet shade does the flecking), airy yellow-green leaves.
+const BIRCH_BARK = {
+  lit: new THREE.Color("#ece6d8"),
+  mid: new THREE.Color("#cfc8b8"),
+  dark: new THREE.Color("#3a3530"),
+};
+const BIRCH_LEAF = {
+  top: new THREE.Color("#d6dc6a"),
+  lit: new THREE.Color("#a9c94a"),
+  mid: new THREE.Color("#7ea83a"),
+  dark: new THREE.Color("#4f7a2c"),
+  deep: new THREE.Color("#365a26"),
+};
 
 type Buf = { pos: number[]; col: number[]; sway: number[] };
 
@@ -101,7 +114,7 @@ function finish(buf: Buf) {
   return g;
 }
 
-function trunkInto(buf: Buf, rnd: () => number, h: number, r0: number, r1: number, sides = 7) {
+function trunkInto(buf: Buf, rnd: () => number, h: number, r0: number, r1: number, sides = 7, bark: typeof BARK = BARK) {
   const rings = 4;
   const bend = (rnd() - 0.5) * 0.5;
   const bendA = rnd() * Math.PI * 2;
@@ -114,7 +127,7 @@ function trunkInto(buf: Buf, rnd: () => number, h: number, r0: number, r1: numbe
     const seg = new THREE.CylinderGeometry(rb, ra, h / rings, sides, 1, true);
     const off = (u: number) => Math.sin(u * Math.PI) * bend;
     m.makeTranslation(Math.cos(bendA) * off((u0 + u1) / 2), h * (u0 + u1) * 0.5, Math.sin(bendA) * off((u0 + u1) / 2));
-    pushFaces(buf, seg, m, BARK, rnd, 0);
+    pushFaces(buf, seg, m, bark, rnd, 0);
     seg.dispose();
   }
   return { bend, bendA };
@@ -318,7 +331,23 @@ function bushLite(seed: number) {
   return finish(buf);
 }
 
-export type TreeKind = "oak" | "pine" | "bush" | "tall" | "short" | "wide" | "crooked" | "young";
+/** Slender birch: a tall pale trunk and small airy clumps up the top half (lite: fewer clumps). */
+function birchGeo(seed: number, lite: boolean) {
+  const rnd = seeded(seed * 7919 + 13);
+  const buf: Buf = { pos: [], col: [], sway: [] };
+  const h = 4.0 + rnd() * 0.6;
+  trunkInto(buf, rnd, h, 0.22, 0.09, lite ? 5 : 6, BIRCH_BARK);
+  const n = lite ? 5 : 8;
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1);
+    const a = i * 2.4 + rnd() * 0.6;
+    const rad = (1 - u) * 0.75 + 0.15;
+    crownClump(buf, rnd, Math.cos(a) * rad, h * 0.55 + u * h * 0.55, Math.sin(a) * rad, 0.52 - u * 0.16, 1.4, BIRCH_LEAF);
+  }
+  return finish(buf);
+}
+
+export type TreeKind = "oak" | "pine" | "bush" | "tall" | "short" | "wide" | "crooked" | "young" | "birch";
 const geoCache = new Map<string, THREE.BufferGeometry>();
 export function treeGeo(kind: TreeKind, variant: number) {
   const lite = live.quality !== "high";
@@ -326,7 +355,8 @@ export function treeGeo(kind: TreeKind, variant: number) {
   let g = geoCache.get(k);
   if (!g) {
     const seed = variant + 1;
-    if (lite) g = kind === "pine" ? pineLite(seed) : kind === "bush" ? bushLite(seed) : kind === "oak" ? oakLite(seed) : shapedLite(kind, seed);
+    if (kind === "birch") g = birchGeo(seed, lite);
+    else if (lite) g = kind === "pine" ? pineLite(seed) : kind === "bush" ? bushLite(seed) : kind === "oak" ? oakLite(seed) : shapedLite(kind, seed);
     else g = kind === "pine" ? pineGeo(seed) : kind === "bush" ? bushGeo(seed) : kind === "oak" ? oakGeo(seed) : shapedGeo(kind, seed);
     geoCache.set(k, g);
   }
@@ -335,7 +365,7 @@ export function treeGeo(kind: TreeKind, variant: number) {
 export const OAK_VARIANTS = 5;
 /** Base trunk radius per silhouette at scale 1 (matches the trunkInto calls above). */
 export function trunkRadius(kind: TreeKind) {
-  return kind === "bush" ? 0 : kind === "oak" ? 0.36 : kind === "pine" ? 0.26 : kind === "tall" ? 0.42 : kind === "young" ? 0.2 : 0.34;
+  return kind === "bush" ? 0 : kind === "birch" ? 0.22 : kind === "oak" ? 0.36 : kind === "pine" ? 0.26 : kind === "tall" ? 0.42 : kind === "young" ? 0.2 : 0.34;
 }
 export const PINE_VARIANTS = 4;
 export const BUSH_VARIANTS = 3;
@@ -482,6 +512,7 @@ export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; ca
     for (const b of buckets.values()) {
       const geo = treeGeo(b.kind, b.variant);
       const im = new THREE.InstancedMesh(geo, mat, b.items.length);
+      im.name = `tree:${b.kind}`; // probes find a species by name
       const box = new THREE.Box3();
       b.items.forEach((t, i) => {
         const rnd = seeded(Math.round(t.x * 13 + t.z * 7) + 3);

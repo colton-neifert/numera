@@ -1584,7 +1584,7 @@ export function BroadTrees() {
       return false;
     };
     // Broadleaf spots get a silhouette of their own so the woods read as many trees, not one tree stamped.
-    const SHAPES: TreeSpec["kind"][] = ["oak", "wide", "tall", "oak", "crooked", "short", "oak", "young"];
+    const SHAPES: TreeSpec["kind"][] = ["oak", "wide", "tall", "birch", "crooked", "short", "oak", "young"]; // Run 51: one oak slot -> birch
     const push = (x: number, z: number, s: number, kind: "pine" | "oak", force = false) => {
       if (!force && blocked(x, z)) return;
       // Never on a road or inside a house footprint, even when forced.
