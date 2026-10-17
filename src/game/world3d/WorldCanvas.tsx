@@ -3404,8 +3404,10 @@ function Player({
       } else if (live.carry === "cucco" && !live.nearNpc && !live.nearHouse && !live.nearChest && !live.nearMail) {
         live.henToss = 1;
       } else if (
-        // Standing at the horse with a villager wandering past: the nearer one wins. Talk used to always
-        // win, so Ash strolling through the paddock swallowed the mount press.
+        // Standing at the horse with a villager wandering past: the horse wins, because the prompt says "Mount · F"
+        // whenever she's in reach. Talk used to always win, then the nearer one did, and on her left
+        // side Ash stands nearer: F opened his talk quiz under a Mount prompt (Run 65, the left-side mount probe
+        // flake). Step away from her to talk.
         live.nearNpc &&
         live.nearHorse &&
         useGame.getState().hasHorse &&
@@ -3413,9 +3415,7 @@ function Player({
         live.mountT <= 0 &&
         live.mountCool <= 0 &&
         live.horseFlee < 0.08 &&
-        Math.abs(live.speed) < 7 &&
-        Math.hypot(live.x - (live.horseX ?? PADDOCK.x), live.z - (live.horseZ ?? PADDOCK.z)) <
-          (live.npcPos[live.nearNpc] ? Math.hypot(live.x - live.npcPos[live.nearNpc]!.x, live.z - live.npcPos[live.nearNpc]!.z) : Infinity)
+        Math.abs(live.speed) < 7
       ) {
         live.mountT = 0.01;
         live.speed = 0;
