@@ -10,7 +10,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
  * on a white copy of the material (diffuse x vertex colour is the same colour, rim light included, since the rim
  * reads diffuseColor). Parts with glow, a texture or transparency only merge with identical colours. Nothing changes
  * on screen. Only wrap subtrees whose parts never move or toggle on their own;
- * the wrapper itself may move freely, since everything is baked relative to it.
+ * the wrapper itself may move freely, since everything is baked relative to it. Tag a moving part (door, glowing
+ * window, smoke) with userData={{ live: true }} and it is skipped.
  */
 export function StaticMerge({ children }: { children: ReactNode }) {
   const root = useRef<THREE.Group>(null);
@@ -21,7 +22,9 @@ export function StaticMerge({ children }: { children: ReactNode }) {
   });
   useLayoutEffect(() => {
     const st = state.current;
+    ALL.add(st);
     return () => {
+      ALL.delete(st);
       for (const m of st.merged) dropMerged(m);
     };
   }, []);
@@ -49,6 +52,9 @@ function matKey(m: THREE.Mesh) {
     a.vertexColors ? 1 : 0,
     a.depthWrite ? 1 : 0,
     a.specular?.getHexString() ?? "",
+    (a as unknown as Partial<THREE.MeshStandardMaterial>).roughness ?? "",
+    (a as unknown as Partial<THREE.MeshStandardMaterial>).metalness ?? "",
+    (a as unknown as Partial<THREE.MeshStandardMaterial>).envMapIntensity ?? "",
     a.shininess ?? "",
     a.customProgramCacheKey?.() ?? "",
     m.castShadow ? 1 : 0,
@@ -58,10 +64,29 @@ function matKey(m: THREE.Mesh) {
 }
 
 type St = { key: string; merged: THREE.Mesh[]; hidden: THREE.Mesh[] };
+/** DEV: every live wrapper, so a probe can switch baking off and on in one frame for a same-view before/after. */
+const ALL = new Set<St>();
+let enabled = true;
+if (import.meta.env.DEV && typeof window !== "undefined") {
+  (window as unknown as { __staticMerge?: (on: boolean) => number }).__staticMerge = (on: boolean) => {
+    enabled = on;
+    for (const st of ALL) {
+      for (const m of st.merged) m.visible = on;
+      for (const m of st.hidden) m.visible = !on;
+    }
+    return ALL.size;
+  };
+}
 const _m = new THREE.Matrix4();
 function dropMerged(m: THREE.Mesh) {
   m.geometry.dispose();
   if (m.userData.ownMat) (m.material as THREE.Material).dispose();
+}
+
+/** A part (or any group above it, up to the wrapper) tagged userData.live moves, toggles or recolours itself: leave it alone. */
+function isLive(root: THREE.Object3D, o: THREE.Object3D) {
+  for (let p: THREE.Object3D | null = o; p && p !== root; p = p.parent) if (p.userData.live) return true;
+  return false;
 }
 
 function localTo(root: THREE.Object3D, o: THREE.Object3D, out: THREE.Matrix4) {
@@ -77,7 +102,7 @@ function rebuild(root: THREE.Group, st: St) {
   const meshes: THREE.Mesh[] = [];
   const own = new Set<THREE.Object3D>(st.merged);
   root.traverse((o) => {
-    if (own.has(o)) return;
+    if (own.has(o) || isLive(root, o)) return;
     const m = o as THREE.Mesh;
     if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || (m as THREE.SkinnedMesh).isSkinnedMesh) return;
     if (Array.isArray(m.material) || m.morphTargetInfluences?.length) return;
@@ -88,7 +113,7 @@ function rebuild(root: THREE.Group, st: St) {
     .map((m) => `${m.geometry.uuid}:${matKey(m)}:${(m.material as Mat).color?.getHexString()}:${localTo(root, m, _m).elements.map((v) => v.toFixed(4)).join(",")}`)
     .join(";");
   if (key === st.key) {
-    for (const m of st.hidden) m.visible = false;
+    for (const m of st.hidden) m.visible = !enabled;
     return;
   }
   for (const m of st.merged) {
@@ -167,8 +192,9 @@ function rebuild(root: THREE.Group, st: St) {
     mesh.name = "staticMerge";
     root.add(mesh);
     st.merged.push(mesh);
+    mesh.visible = enabled;
     for (const m of list) {
-      m.visible = false;
+      m.visible = !enabled;
       st.hidden.push(m);
     }
   }

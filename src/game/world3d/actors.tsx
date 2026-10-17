@@ -1,4 +1,5 @@
 import { RoleGear } from "./roleGear";
+import { StaticMerge } from "./staticMerge";
 import { npcRole, roleHair, roleHat } from "./roleStyle";
 import { useMemo, useRef, useState, type RefObject } from "react";
 import { BOY_LOOK, GIRL_LOOK } from "../looks";
@@ -62,6 +63,11 @@ export function sightClear(ax: number, az: number, bx: number, bz: number) {
     if (collideHouses(ax + (bx - ax) * k, az + (bz - az) * k, "meadow", true)) return false;
   }
   return true;
+}
+
+/** Run 69: StaticMerge for villagers only; the hero's chest keeps separate meshes (sheath, pack, scarf toggles). */
+function NpcMerge({ on, children }: { on: boolean; children: React.ReactNode }) {
+  return on ? <StaticMerge>{children}</StaticMerge> : <>{children}</>;
 }
 
 function blockNpc(px: number, pz: number, selfId?: string) {
@@ -2343,6 +2349,8 @@ export function Humanoid({
           )}
           {hero && girl ? <HeroScarf /> : null}
           {/* Run 41: a defined chest in front and shoulder blades behind, under the garment colour. */}
+          {/* Run 69 (iPad perf): a villager's chest build, outfit and role gear never move on their own: bake them. */}
+          <NpcMerge on={!hero}>
           {!dress && !kid
             ? [-1, 1].map((sd) => (
                 <group key={`build${sd}`}>
@@ -2359,6 +2367,7 @@ export function Humanoid({
             : null}
           {!hero ? <NpcOutfit look={look} /> : null}
           {!hero ? <RoleGear role={role} part="torso" longHair={Boolean(look.longHair)} scarf={Boolean(look.scarf)} /> : null}
+          </NpcMerge>
         </group>
         {/* Carried gear rides the torso, outside the breathing chest, so only the body breathes. */}
         {hero ? (

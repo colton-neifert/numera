@@ -20,6 +20,7 @@ import { hasMailWaiting } from "../mail";
 import { NPCS } from "../dialogue";
 import { TreeHouse } from "./treeHouse";
 import { MagicYard } from "./magicYard";
+import { StaticMerge } from "./staticMerge";
 import { worldTex } from "./tex";
 import { OakCounterWares, WareRack } from "./shopWares";
 
@@ -1636,13 +1637,15 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 	const roofCol = ROOF_COLS[[...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7) % ROOF_COLS.length];
 	const wall = brick ? "#e4dcc8" : logs ? "#ead8bc" : "#f4ead8";
 	const map = brick ? worldTex("/game/world/stone.jpg", 3.2, 2.2) : logs ? worldTex("/game/world/wood.jpg", 2.4, 2) : worldTex("/game/world/plaster.jpg", 2.2, 1.8);
+	// Run 69 (iPad perf): the house shell, trim, roof and dressing bake into a few draws (StaticMerge); the door,
+	// the glowing windows, the chimney smoke and the magic yard stay live.
 	return _jsxs(_Fragment, { children: [_jsxs("group", {
 		position: [
 			x,
 			y,
 			z
 		],
-		children: [
+		children: [_jsxs(StaticMerge, { children: [
 			_jsxs("mesh", {
 				position: [
 					0,
@@ -1726,7 +1729,7 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 			}) : null,
 			_jsx(CottageTrim, { w: W, d: D }),
 			_jsx(RoleDress, { id, w: W, d: D }),
-			_jsx(MagicYard, { w: W, d: D, seed: id.length * 3 }),
+			_jsx("group", { userData: { live: true }, children: _jsx(MagicYard, { w: W, d: D, seed: id.length * 3 }) }),
 			_jsxs("mesh", {
 				position: [-.72, 1.15, D * .5 + .08],
 				castShadow: true,
@@ -1744,6 +1747,7 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 			}),
 			_jsxs("group", {
 				ref: door,
+				userData: { live: true },
 				position: [
 					-.55,
 					1.15,
@@ -1784,6 +1788,7 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 				})]
 			}),
 			_jsxs("mesh", {
+				userData: { live: true },
 				position: [
 					-W * .28,
 					1.85,
@@ -1851,6 +1856,7 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 				] }), _jsx("meshStandardMaterial", { color: "#3a2818" })]
 			}),
 			_jsxs("mesh", {
+				userData: { live: true },
 				position: [
 					W * .28,
 					1.85,
@@ -2000,8 +2006,8 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 			id === "eatery" ? _jsx(EaterySign, { d: D }) : null,
 			id === "inn" ? _jsx(InnSign, { d: D }) : null,
 			id === "loft" ? _jsx(LoftSign, { d: D }) : null,
-			chimney ? _jsx(Chimney, { seed: x, y: chimneyY(D) }) : null
-		]
+			chimney ? _jsx("group", { userData: { live: true }, children: _jsx(Chimney, { seed: x, y: chimneyY(D) }) }) : null
+		] })]
 	}), talking ? _jsx(N64Person, {
 		look: id === "home" ? {
 			tunic: "#c45c48",
