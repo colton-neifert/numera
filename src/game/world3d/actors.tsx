@@ -1,4 +1,5 @@
 import { RoleGear } from "./roleGear";
+import { gestureFor, isYes, talkPose, type GestureKind } from "./talkGesture";
 import { idleSeed } from "./idleSeed";
 import { StaticMerge } from "./staticMerge";
 import { npcRole, roleHair, roleHat } from "./roleStyle";
@@ -714,6 +715,7 @@ export function Humanoid({
   const blob = useRef<THREE.Group>(null);
   const seed = useMemo(() => idleSeed(hero ? undefined : moodId), [hero, moodId]);
   const phase = useRef(seed.phase);
+  const talkG = useRef<{ line: string; t: number; kind: GestureKind; yes: boolean }>({ line: "", t: 0, kind: "explain", yes: false });
   const hopY = useRef(0);
   const armLerp = useRef(0);
   const blink = useRef(2.4);
@@ -1547,18 +1549,26 @@ export function Humanoid({
       return;
     }
 
-    if ((talking || viewA === "talk") && !act) {
-      const t = phase.current;
-      const nod = Math.sin(t * 1.5) * 0.05;
+    // Run 71: read who is talking live each frame; the talking prop only refreshes when the parent re-renders.
+    const talkNow = Boolean(talking) || Boolean(!hero && moodId && live.talking && live.talkNpc === moodId);
+    if ((talkNow || viewA === "talk") && !act) {
+      // Run 71: the gesture follows the line being said (talkGesture.ts): hand to chest on a sad line, open
+      // hands on a happy one, a point for directions, clasped hands when worried, one explaining hand otherwise,
+      // with soft beats and nods. A new line eases in from rest.
+      const line = talkNow ? live.talkLine : "";
+      if (line !== talkG.current.line) talkG.current = { line, t: 0, kind: gestureFor(line, lineExpr(line)), yes: isYes(line) };
+      talkG.current.t += dt;
+      const g = talkPose(viewA === "talk" ? gestureFor(live.talkLine, lineExpr(live.talkLine)) : talkG.current.kind, viewA === "talk" ? phase.current : talkG.current.t, seed.phase, viewA !== "talk" && talkG.current.yes);
       if (lLeg.current) lLeg.current.rotation.set(0.08, 0, 0.04);
       if (rLeg.current) rLeg.current.rotation.set(0.14, 0, -0.02);
       if (lShin.current) lShin.current.rotation.x = 0.1;
       if (rShin.current) rShin.current.rotation.x = 0.18;
-      if (rArm.current) rArm.current.rotation.set(-0.7 + Math.sin(t * 2.05) * 0.16, 0.12, 0.26);
-      if (lArm.current) lArm.current.rotation.set(0.16, 0, -0.2);
-      if (rFore.current) rFore.current.rotation.set(-0.32, 0, 0.06);
-      if (head.current) head.current.rotation.set(-0.06 + nod, 0.1, 0);
-      root.current.rotation.x = (look.stoop ?? 0) + 0.04;
+      if (rArm.current) rArm.current.rotation.set(...g.rArm);
+      if (lArm.current) lArm.current.rotation.set(...g.lArm);
+      if (rFore.current) rFore.current.rotation.set(...g.rFore);
+      if (lFore.current) lFore.current.rotation.set(...g.lFore);
+      if (head.current) head.current.rotation.set(...g.head);
+      root.current.rotation.x = (look.stoop ?? 0) + g.lean;
       return;
     }
 
