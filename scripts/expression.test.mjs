@@ -19,6 +19,11 @@ test("every brief expression has distinct parts", () => {
   assert.equal(seen.size, 14);
   assert.equal(e.lineExpr("I am fine. Really."), "forced");
   assert.equal(e.lineExpr("The house is empty now."), "sad");
+  // Run 46: sad beats fear unless the line is about danger.
+  assert.equal(e.lineExpr("I am afraid of being like the house past the south rise. Empty, and nobody even wonders."), "sad");
+  assert.equal(e.lineExpr("I am scared the wolves will attack and we get lost."), "worried");
+  assert.equal(e.lineExpr("Cold forge. That is my nightmare."), "sad");
+  assert.equal(e.lineExpr("The thing I am scared of is freezing."), "worried");
   assert.equal(e.moodExpr("laugh"), "laughing");
   assert.equal(e.moodExpr("idle"), undefined);
 });

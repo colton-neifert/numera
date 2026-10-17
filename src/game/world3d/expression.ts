@@ -108,8 +108,13 @@ export function lineExpr(text: string): Expression | null {
   if (!t) return null;
   // Run 32e: "I am fine" said over something sad reads as a forced smile.
   if (/\b(i'?m fine|i am fine|it'?s fine|it is fine|do(?:n'?t| not) worry about me|just in case)\b/.test(t)) return "forced";
+  // Run 46: a clearly sad line wins over a fear word ("I am afraid of being ... Empty, and nobody even
+  // wonders." is sorrow, not nerves) unless the line is mainly about danger.
+  const sad = /\b(sorry|goodbye|miss|missed|missing|empty|alone|lost|cold forge|gone)\b/.test(t);
+  const danger = /\b(danger|dangerous|monsters?|attack|wolf|wolves|hiss|run|hide|fight|bite|claws?|teeth)\b/.test(t);
+  if (sad && !danger) return "sad";
   if (/\b(afraid|scared|scary|fear|frighten|worried|worry|nightmare|hiss)/.test(t)) return "worried";
-  if (/\b(sorry|goodbye|miss you|empty|alone|lost|cold forge|gone)\b/.test(t)) return "sad";
+  if (sad) return "sad";
   if (/\b(angry|furious|thief|ruin)\b/.test(t)) return "angry";
   if (/!!|\bha\b|haha|wonderful|hooray|yes!/.test(t)) return "excited";
   if (/\b(hmm|maybe|wonder|strange|odd|guess|probably)\b/.test(t) || /\?\s*$/.test(t)) return "curious";
