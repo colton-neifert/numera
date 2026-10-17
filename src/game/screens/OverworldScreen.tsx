@@ -1,4 +1,5 @@
 import { HEARTS } from "../hearts";
+import { setMusicFocus } from "../music";
 import { lineExpr } from "../world3d/expression";
 import { Component, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -593,6 +594,8 @@ export function OverworldScreen() {
         setPack(true);
         clearQueuedInput();
       }
+      // Run 53: puzzle focus, the score eases to half while a math door or quiz sheet is open.
+      setMusicFocus(Boolean(useGame.getState().doorQuiz || live.doorMath));
       if (live.story) {
         if (lastMusic.current !== "none") {
           lastMusic.current = "none";

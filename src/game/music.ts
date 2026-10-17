@@ -349,11 +349,24 @@ function ensureGraph(audio: AudioContext) {
   applyMix(audio.currentTime);
 }
 
+/** Run 53: puzzle focus. While a math door or quiz sheet is open the score eases down to half (slowly, over
+ *  ~1.5 s) so the area mood carries on quietly while you think, and eases back when the sheet closes. */
+let focus = false;
+export function setMusicFocus(on: boolean) {
+  if (on === focus) return;
+  focus = on;
+  if (typeof window !== "undefined" && import.meta.env?.DEV) (window as unknown as { __musicFocus?: boolean }).__musicFocus = on;
+  if (ctx && musicBus) {
+    musicBus.gain.cancelScheduledValues(ctx.currentTime);
+    musicBus.gain.setTargetAtTime(themeVol(), ctx.currentTime, 0.5);
+  }
+}
+
 function themeVol() {
   const hide = hidden ? 0.08 : 1;
   // Fanfares nearly silence the score; dialogue/ocarina only duck it so the area mood carries on underneath.
   const duck = typeof performance !== "undefined" && performance.now() < fanfareUntil ? 0.12 : ducked ? 0.32 : 1;
-  return Math.max(0.0002, masterMix * musicMix * hide * duck * (muted ? 0 : 1));
+  return Math.max(0.0002, masterMix * musicMix * hide * duck * (focus ? 0.5 : 1) * (muted ? 0 : 1));
 }
 
 function applyMix(now: number) {
