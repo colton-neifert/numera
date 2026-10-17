@@ -2415,7 +2415,7 @@ function TravelerCamp() {
     if (d < 2.2) {
       live.hint = live.nearCook ? "Cook · F   Read the note · F" : "An empty camp. Sit or read the note · F";
       if (consumeTalk() && !live.nearCook) {
-        live.hint = "Pinned to the tent: \"Gone to follow the rabbit. Stand still and it sniffs you. Coins in the pot for whoever keeps the fire.\"";
+        live.listen = "Pinned to the tent: \"Gone to follow the rabbit. Stand still and it sniffs you. Coins in the pot for whoever keeps the fire.\"";
         sfx.ok();
         if (!live.smashed.camp) {
           live.smashed.camp = true;
