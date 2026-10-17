@@ -48,6 +48,19 @@ import {
 } from "./heroes";
 import { GroundBlob } from "./mats";
 
+/** Run 50: can a villager at (ax, az) see the hero at (bx, bz)? False when a house wall sits between them
+ *  (samples the line every ~0.5 m, skipping the ends) or the hero is indoors. Keeps heads from turning to stare through walls. */
+export function sightClear(ax: number, az: number, bx: number, bz: number) {
+  if (live.house) return false;
+  const d = Math.hypot(bx - ax, bz - az);
+  const n = Math.ceil(d / 0.5);
+  for (let i = 1; i < n; i++) {
+    const k = i / n;
+    if (collideHouses(ax + (bx - ax) * k, az + (bz - az) * k, "meadow", true)) return false;
+  }
+  return true;
+}
+
 function blockNpc(px: number, pz: number, selfId?: string) {
   let x = px;
   let z = pz;
@@ -2082,6 +2095,16 @@ export function Humanoid({
             const want = Math.atan2(-(tx - me.x), -(tz - me.z)) - _lookE.y;
             listen = Math.max(-0.7, Math.min(0.7, Math.atan2(Math.sin(want), Math.cos(want))));
           }
+        } else if (!hero && moodId && !moving && !live.talking && r) {
+          // Run 50: react on approach. A standing villager turns their head to the hero walking up (within
+          // ~3.6 m), only with a clear line of sight, and lets go once the hero leaves.
+          const me = live.npcPos[moodId];
+          if (me && Math.hypot(live.x - me.x, live.z - me.z) < 3.6 && sightClear(me.x, me.z, live.x, live.z)) {
+            r.getWorldQuaternion(_listenQ);
+            _lookE.setFromQuaternion(_listenQ, "YXZ");
+            const want = Math.atan2(-(live.x - me.x), -(live.z - me.z)) - _lookE.y;
+            listen = Math.max(-0.7, Math.min(0.7, Math.atan2(Math.sin(want), Math.cos(want))));
+          }
         }
         listenYaw.current += (listen - listenYaw.current) * (1 - Math.exp(-dt * 3));
         if (!hero && moodId) live.npcListen[moodId] = listenYaw.current;
@@ -2909,7 +2932,7 @@ export function N64Person({
       sitPose.current = true;
     }
     // Brief 5 §4: a guard standing at a post watches the hero walk by (eased by the capped turn below).
-    if (!talking && !gait.current && !sitPose.current && look.kit === "guard" && !live.house && Math.hypot(live.x - px, live.z - pz) < 9) {
+    if (!talking && !gait.current && !sitPose.current && look.kit === "guard" && !live.house && Math.hypot(live.x - px, live.z - pz) < 9 && sightClear(px, pz, live.x, live.z)) {
       yaw.current = Math.atan2(-(live.x - px), -(live.z - pz));
     } else if (stay && !talking && look.kit === "guard" && live.bellT <= 0) {
       // Run 23: once the hero walks off, a posted guard turns back to his post instead of staring after them.
