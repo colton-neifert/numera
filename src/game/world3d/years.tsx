@@ -5,7 +5,10 @@ import { useGame } from "../store";
 import { sfx } from "../audio";
 import { touchState } from "../input";
 import { live } from "./live";
+import { N64Person, HERO_LOOK } from "./actors";
 import { heightAt, POND, setPondFrozen, VX, VZ } from "./field";
+
+const KID_LOOK = { ...HERO_LOOK, tunic: "#6a8f62", sash: "#8a6230", hair: "#5a3a20" };
 
 const GARDEN = { x: VX + 22, z: VZ - 12 };
 const DUMMY = { x: VX - 18, z: VZ + 12 };
@@ -304,21 +307,21 @@ export function YearsMark() {
   const wallOpen = useGame((s) => (s.quests?.housewall ?? 0) >= 1);
   const falseGone = useGame((s) => (s.quests?.falsewall ?? 0) >= 1);
   const beaten = useGame((s) => (s.quests?.houseboss ?? 0) >= 1);
-  const kidScale = grown ? 0.92 : 0.62;
   const iceY = heightAt(POND.x, POND.z) + 0.08;
 
   return (
     <group>
-      <group position={[VX - 6, heightAt(VX - 6, VZ + 4), VZ + 4]} scale={kidScale}>
-        <mesh position={[0, 0.7, 0]} castShadow>
-          <boxGeometry args={[0.4, 0.9, 0.28]} />
-          {lamb("#6a8f62")}
-        </mesh>
-        <mesh position={[0, 1.3, 0]}>
-          <boxGeometry args={[0.28, 0.28, 0.26]} />
-          {lamb("#c49674")}
-        </mesh>
-      </group>
+      {/* Run 45: a real villager kid (shared N64Person) instead of two green boxes; grown up after the years pass. */}
+      <N64Person
+        key={grown ? "grown" : "kid"}
+        look={KID_LOOK}
+        x={VX - 6}
+        z={VZ + 4}
+        seed={31}
+        facing={0.6}
+        kid={!grown}
+        stay
+      />
       <group ref={sprout}>
         <mesh position={[0, grown ? 2.2 : 0.45, 0]}>
           <boxGeometry args={[grown ? 0.35 : 0.12, grown ? 4.2 : 0.7, grown ? 0.35 : 0.12]} />
