@@ -30,7 +30,7 @@ const rt = new Float32Array(NR), rL = new Float32Array(NR), rR = new Float32Arra
 let rn = 0;
 
 /** QA counters: totals spawned (never reset), and peak live counts. */
-export const waterFxStats = { parts: 0, rings: 0, drops: 0, splashRings: 0, peakP: 0, peakR: 0, bubbles: 0, wake: 0 };
+export const waterFxStats = { parts: 0, rings: 0, drops: 0, splashRings: 0, peakP: 0, peakR: 0, bubbles: 0, wake: 0, jumpSplash: 0 };
 
 function spawnP(k: number, x: number, y: number, z: number, ux: number, uy: number, uz: number, life: number, w: number, h: number, a: number, ang: number, surf: number) {
   let i = pn;
@@ -243,7 +243,7 @@ export function WaterFxPools() {
 
 /** Stride- and stroke-synced emitters for the hero. Reads live; no allocation. */
 export function HeroWaterFx() {
-  const st = useRef({ lastStep: 0, lastStroke: 0, lastKick: 0, wakeT: 0, stir: 0, bubT: 0, px: 0, pz: 0, yaw: 0, wasSwim: false });
+  const st = useRef({ lastStep: 0, lastStroke: 0, lastKick: 0, wakeT: 0, stir: 0, bubT: 0, px: 0, pz: 0, yaw: 0, wasSwim: false, air: 0, wasGround: true });
   useFrame((_, dtRaw) => {
     const dt = Math.min(0.05, dtRaw);
     const s = st.current;
@@ -259,6 +259,29 @@ export function HeroWaterFx() {
     const target = live.swim ? Math.min(1, sp / 5) : wadeHere ? Math.min(1, sp / 9) : 0;
     s.stir += (target - s.stir) * (1 - Math.exp(-dt * (target > s.stir ? 3 : 0.7)));
     live.waterStir = s.stir;
+
+    // Run 51: a jump reads differently from a walk. Landing in shallow water throws a crown (tall ring of drops,
+    // two wide fast rings, a burst of speckles); leaving the water on a jump throws a smaller lift-off spray.
+    if (!live.grounded) s.air += dt;
+    if (!live.swim && standingInWater(live.x, live.z)) {
+      if (live.grounded && !s.wasGround && s.air > 0.12) {
+        const big = Math.min(1, (s.air - 0.12) / 0.5);
+        for (let q = 0; q < 10; q++) {
+          const a = (q / 10) * Math.PI * 2 + R() * 0.3;
+          droplets(live.x + Math.cos(a) * 0.3, W + 0.03, live.z + Math.sin(a) * 0.3, 2, 0.9 + big * 0.7, Math.cos(a) * 0.9, Math.sin(a) * 0.9, W);
+        }
+        speckles(live.x, W, live.z, 30 + Math.round(big * 20), 1.0 + big * 0.5, 0, 0);
+        ripple(live.x, W + 0.01, live.z, 1.6 + big * 0.8, 1.1, 0.6);
+        ripple(live.x, W + 0.011, live.z, 2.6 + big * 1.2, 1.9, 0.38);
+        ripple(live.x, W + 0.012, live.z, 0.8, 0.8, 0.5);
+        waterFxStats.jumpSplash++;
+      } else if (!live.grounded && s.wasGround) {
+        droplets(live.x, W + 0.02, live.z, 7, 0.7, fx * 0.3, fz * 0.3, W);
+        ripple(live.x, W + 0.01, live.z, 0.9, 0.9, 0.42);
+      }
+    }
+    if (live.grounded) s.air = 0;
+    s.wasGround = live.grounded;
 
     if (wadeHere) {
       // Foot plants: heel strikes at π/2 + kπ of live.footPhase (the same ones that drive footstep sounds).
