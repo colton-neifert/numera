@@ -2286,12 +2286,15 @@ function Player({
         sfx.neigh();
       }
       if (live.cling > 0) live.speed = 0;
-      if (live.mounted && (live.nearCave || live.nearGate || live.nearHouse)) {
+      // Run 67: a house door only says so. Galloping through Oakstead within 1.55 m of any door used to throw you off
+      // at full speed (12 drops on one ride from spawn to the pond). F still gets you off first, then F goes in.
+      // Cave and temple mouths still set you down: walking into them warps.
+      if (live.mounted && (live.nearCave || live.nearGate)) {
         live.mounted = false;
         live.mountCool = 1.6;
         live.speed = 0;
-        live.hint = live.nearHouse ? "She waits outside. Hop off here." : "Too narrow for the horse. Hop off here.";
-      }
+        live.hint = "Too narrow for the horse. Hop off here.";
+      } else if (live.mounted && live.nearHouse && !live.hint) live.hint = "She waits outside. Hop off to go in.";
       if (live.climbCool > 0) live.climbCool = Math.max(0, live.climbCool - dt);
       if (live.zipping) {
         const drop = consumeJump();
