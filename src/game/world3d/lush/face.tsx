@@ -669,6 +669,39 @@ function conchaGeo(f: number) {
   _concha[f] = cupGeo(onEarFace(new THREE.ShapeGeometry(sh, 8), 1), f);
   return _concha[f]!;
 }
+/**
+ * Run 95: the inner ear as its own small inset mesh (not baked, own material), so it reads from the front at eye
+ * level. A hollow that follows the ear outline: wide at the head, narrowing to the tip, curving down into the lobe.
+ * Laid ~9 mm proud of the ear's front face (just over the helix rim tubes, which hid it at 3-5 mm) (ear space -z: the cupped face that looks forward and up), following the
+ * taper and the cup so it hugs the surface.
+ */
+let _inner: THREE.ShapeGeometry | null = null;
+function innerEarGeo() {
+  if (_inner) return _inner;
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.024, 0.006);
+  sh.lineTo(-0.006, 0.185);
+  sh.quadraticCurveTo(0.004, 0.17, 0.034, 0.045);
+  sh.quadraticCurveTo(0.042, 0.0, 0.03, -0.024);
+  sh.quadraticCurveTo(0.012, -0.034, -0.008, -0.014);
+  sh.quadraticCurveTo(-0.018, -0.004, -0.024, 0.006);
+  const g = new THREE.ShapeGeometry(sh, 10);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) p.setZ(i, -(earFaceZ(p.getY(i)) + cupZ(p.getX(i), p.getY(i)) + 0.0095));
+  p.needsUpdate = true;
+  g.computeVertexNormals();
+  _inner = g;
+  return g;
+}
+const _innerMat: Record<string, THREE.MeshLambertMaterial> = {};
+function innerEarMat(skin: string) {
+  if (_innerMat[skin]) return _innerMat[skin]!;
+  // Darker, slightly pinkish tan from the wearer's skin; a little emissive so bright light can't wash it out.
+  const c = new THREE.Color(skin).lerp(new THREE.Color("#8a3a36"), 0.62).multiplyScalar(0.72);
+  _innerMat[skin] = new THREE.MeshLambertMaterial({ color: c, emissive: c.clone().multiplyScalar(0.3), side: THREE.DoubleSide });
+  return _innerMat[skin]!;
+}
+
 /** Helix rim (along the top edge round the tip and down) and a short antihelix fold inside the concha. */
 const _rims: Record<number, THREE.TubeGeometry[]> = {};
 function earRims(f: number) {
@@ -702,18 +735,10 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
               <mesh geometry={earGeo()} castShadow>
                 {lamb(skin, { kind: "skin", rim: true })}
               </mesh>
-              {/* Run 92 (Payton): the darker inner ear only on the face that looks forward and a little up (face f=1
-                  points toward -z, the way the face looks, on both ears); the back of the ear is plain skin. Both
-                  faces keep the light rims so the edge still reads from behind. The front concha sat flush with the ear face
-                  and lost the depth test (only the back one, which stood off the cupped face, ever showed), so it is
-                  lifted 4 mm off the face, and a shade darker because this face looks up into the light. */}
+              {/* Run 92/95 (Payton): no baked inner ear here any more (the back one showed through from behind and the
+                  front one never read); the inner ear is its own mesh below the merge. Both faces keep the light rims. */}
               {[1, -1].map((f) => (
                 <group key={f} scale={[1, 1, f]}>
-                  {f === 1 ? (
-                    <mesh geometry={conchaGeo(f)} position={[0, 0, -0.004]} scale={[1, 1, -1]}>
-                      {lamb(tone(skin, -0.58), { kind: "skin" })}
-                    </mesh>
-                  ) : null}
                   {earRims(f).map((g, k) => (
                     <mesh key={k} geometry={g}>
                       {lamb(tone(skin, k ? -0.02 : 0.08), { kind: "skin" })}
@@ -726,6 +751,16 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
         </group>
       ))}
       </StaticMerge>
+      {/* Run 95: the inner ear, outside the merge (own material), in the same ear frame as above. */}
+      {[-1, 1].map((sd) => (
+        <group key={sd} position={[sd * 0.286, 0.79, 0.05]} rotation={[0, sd * -0.15, sd * -0.12]}>
+          <group rotation={[0.06, 0, sd * -0.95]}>
+            <group rotation={[0, sd * 0.75, 0]} scale={[sd, 1, 1]}>
+              <mesh geometry={innerEarGeo()} material={innerEarMat(skin)} />
+            </group>
+          </group>
+        </group>
+      ))}
       {nose === "hero" ? (
         // Faceted nose that grows out of the face: bridge from between the eyes, a ridge, a rounded tip and
         // two small wings, so it reads as a shape in profile instead of a pasted-on plank.
