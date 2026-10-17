@@ -64,12 +64,13 @@ function houseCuts(ring: Ring) {
     }
   }
   // Run 43: a stub of only a few boards left between two cuts read as a stray floating plank by the houses.
-  // Any open run shorter than 4.5 m (gates included) is cut too, so the fence is whole runs or nothing.
+  // Any open run shorter than 7 m (gates included) is cut too, so the fence is whole runs or nothing.
+  // Run 45: 4.5 m still left a short run by the gate that read edge-on as a dark hovering slab.
   const open = (i: number) => {
     const a = (i / CUT_STEPS) * Math.PI * 2 - Math.PI;
     return c![i] === 0 && !ring.gapAt.some((g) => Math.abs(angDiff(a, g)) < ring.gap);
   };
-  const minSteps = Math.ceil((4.5 / (Math.PI * 2 * ring.r)) * CUT_STEPS);
+  const minSteps = Math.ceil((7 / (Math.PI * 2 * ring.r)) * CUT_STEPS);
   let start = -1;
   for (let k = 0; k < CUT_STEPS; k++) if (!open(k)) { start = k; break; }
   if (start >= 0) {
