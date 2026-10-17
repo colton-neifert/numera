@@ -3270,9 +3270,9 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       const fx = -Math.sin(live.yaw);
       const fz = -Math.cos(live.yaw);
       const rise = heightAt(live.x + fx * 1.15, live.z + fz * 1.15) - heightAt(live.x, live.z);
-      if (rise > 0.95) {
-        live.mounted = false;
-        live.mountT = 0;
+      // Run 58: she halts at a steep rise and you stay up (as in the Player's look-ahead). At a full gallop on a
+      // slow frame the look-ahead could be overrun and this threw you off mid-stride near the spawn hill.
+      if (rise > 0.95 && live.speed > 0) {
         live.speed = 0;
         live.hint = "Too steep for the horse. Hop off here.";
       }
