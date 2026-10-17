@@ -658,3 +658,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Castle road/gate/yard/side and mid-field audited: nothing unreadable found.
 - [ ] Far lands (Whisperwood, Silverrun, Stoneback, Goldwaste, Mirefen, White Crown, Old Numer) can't be reached: the hero is clamped at ~260 m from the vale, and LAND_TRIPS is defined but unused. Nothing built there to audit.
 - [x] Years kid tunic colour: fixed by the other agent in 053833a (not re-shot yet).
+- [x] Run 46: ear has a deeper rounded bevel (rounder back edge) and a thicker helix rim/fold

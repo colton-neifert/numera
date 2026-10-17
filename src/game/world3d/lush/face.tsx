@@ -632,8 +632,9 @@ function earGeo() {
   sh.quadraticCurveTo(0.064, 0.0, 0.046, -0.04);
   sh.quadraticCurveTo(0.03, -0.062, 0.012, -0.042);
   sh.quadraticCurveTo(-0.006, -0.022, -0.04, -0.004);
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 2, curveSegments: 10 });
-  g.translate(0, 0, -0.01);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.008, bevelSegments: 4, curveSegments: 12 });
+  // Run 46: rounder back edge (deeper bevel) and a thicker rim so edge-on it reads as a rounded ear, not a plank.
+  g.translate(0, 0, -0.009);
   cupGeo(g, -1);
   _ear = g;
   return g;
@@ -659,7 +660,7 @@ function earRims(f: number) {
   const V = (x: number, y: number) => new THREE.Vector3(x, y, 0);
   const helix = new THREE.CatmullRomCurve3([V(-0.03, 0.01), V(-0.014, 0.12), V(-0.004, 0.205), V(0.012, 0.16), V(0.038, 0.05), V(0.044, 0.0), V(0.03, -0.03)]);
   const fold = new THREE.CatmullRomCurve3([V(0.0, 0.11), V(0.012, 0.06), V(0.01, 0.015), V(-0.004, -0.004)]);
-  _rims[f] = [cupGeo(new THREE.TubeGeometry(helix, 24, 0.0055, 6, false), -f), cupGeo(new THREE.TubeGeometry(fold, 12, 0.0045, 6, false), -f)];
+  _rims[f] = [cupGeo(new THREE.TubeGeometry(helix, 28, 0.0085, 8, false), -f), cupGeo(new THREE.TubeGeometry(fold, 14, 0.0055, 8, false), -f)];
   return _rims[f]!;
 }
 
@@ -686,7 +687,7 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
               {/* Both faces get the inner ear, so whichever side the camera sees reads as an ear. */}
               {[1, -1].map((f) => (
                 <group key={f} scale={[1, 1, f]}>
-                  <mesh geometry={conchaGeo(f)} position={[0, 0, -0.0185]} scale={[1, 1, -1]}>
+                  <mesh geometry={conchaGeo(f)} position={[0, 0, -0.0186]} scale={[1, 1, -1]}>
                     {lamb(tone(skin, -0.42), { kind: "skin" })}
                   </mesh>
                   {earRims(f).map((g, k) => (
