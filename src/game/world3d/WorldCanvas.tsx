@@ -5360,7 +5360,10 @@ function WorldScene({
   hooks: WorldHooks;
   paused: boolean;
 }) {
-  const puzzle = useRef<PuzzleRuntime>(resumeRuntime(worldId));
+  // Run 59: lazy. useRef(resumeRuntime(...)) ran resumeRuntime on every render, and since Run 49 that puts an
+  // unsolved plate row's stones back — so any re-render (pause, a house door) snapped a stone mid-push home.
+  const [rt0] = useState(() => resumeRuntime(worldId));
+  const puzzle = useRef<PuzzleRuntime>(rt0);
   const [inside, setInside] = useState(false);
   const [houseId, setHouseId] = useState<string | null>(null);
   const tint = WORLD_TINT[worldId];
