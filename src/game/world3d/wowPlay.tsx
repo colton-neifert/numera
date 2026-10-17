@@ -447,8 +447,9 @@ function WowPlaces() {
       live.smashed.placeHill = true;
       live.banner = "Sunset Hill";
     }
-    // Run 51: the peak stands in the ridge; the closest you can walk is ~62 m, so name it from its foot (was 28 m).
-    if (Math.hypot(live.x - HORN_PEAK.x, live.z - HORN_PEAK.z) < 70 && !live.smashed.placeHorn) {
+    // Run 51/52: the peak stands in the ridge; walking straight at it stops 69.3 m away (probe _r52spots2), so
+    // name it from 85 m, before you're pressed against the wall (was 28 m, then 70 m).
+    if (Math.hypot(live.x - HORN_PEAK.x, live.z - HORN_PEAK.z) < 85 && !live.smashed.placeHorn) {
       live.smashed.placeHorn = true;
       live.banner = "Horn Peak";
     }
