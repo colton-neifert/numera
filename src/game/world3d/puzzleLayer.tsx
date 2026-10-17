@@ -520,7 +520,8 @@ function dieDots(n: number): [number, number][] {
 /**
  * Run 83: an unlit bowl used to be plain brown, so the wall's colours and flame counts (Crater: yellow 1, orange 2,
  * red 3) matched nothing until you had guessed. Each bowl now wears its fire colour as a glowing rim and carries its
- * count as embers on the rim (`count`: its place in the order, the same dots the wall shows).
+ * count as embers on the rim (`count`: its place in the order, the same dots the wall shows). Run 84: embers and
+ * rim made bigger and brighter so the count reads from a few metres away, not only up close.
  */
 function PuzzleTorch({ x, z, color, lit, count = 0 }: { x: number; z: number; color: string; lit: boolean; count?: number }) {
   const flame = useRef<THREE.Mesh>(null);
@@ -536,14 +537,14 @@ function PuzzleTorch({ x, z, color, lit, count = 0 }: { x: number; z: number; co
         <meshLambertMaterial color="#4a3220" />
       </mesh>
       <mesh position={[0, 0.43, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.38, 0.06, 6, 16]} />
-        <meshLambertMaterial color={color} emissive={color} emissiveIntensity={lit ? 1 : 0.55} />
+        <torusGeometry args={[0.38, 0.08, 6, 16]} />
+        <meshLambertMaterial color={color} emissive={color} emissiveIntensity={lit ? 1 : 0.8} />
       </mesh>
       {Array.from({ length: count }, (_, k) => {
         const a = (k / count) * Math.PI * 2 + Math.PI / 2;
         return (
-          <mesh key={k} position={[Math.cos(a) * 0.24, 0.45, Math.sin(a) * 0.24]}>
-            <sphereGeometry args={[0.075, 6, 5]} />
+          <mesh key={k} position={[Math.cos(a) * 0.22, 0.5, Math.sin(a) * 0.22]}>
+            <sphereGeometry args={[0.11, 6, 5]} />
             <meshBasicMaterial color="#ffe8b0" />
           </mesh>
         );
