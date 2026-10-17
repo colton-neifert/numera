@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { roomFlip, RoomSet, RoomFind, roomPropBoxes } from "./roomFinds";
 const CanvasTexture = THREE.CanvasTexture;
 const RepeatWrapping = THREE.RepeatWrapping;
 const NearestFilter = THREE.NearestFilter;
@@ -822,9 +823,11 @@ export function collideFurniture(nx, nz) {
 		return { x, z };
 	}
 	if (kind !== "shop" && kind !== "mill" && kind !== "inn" && kind !== "eatery" && hut.id !== "yours") {
-		bump(pushAabb(x, z, hut.x - 3.35, hut.z - 3.98, 1.82, 1.14, .42));
-		bump(pushAabb(x, z, hut.x + 2.35, hut.z + 1.15, .95, .58, .4));
-		bump(pushAabb(x, z, hut.x + 3.6, hut.z - 3.4, .42, .28, .38));
+		const fl = roomFlip(hut.id);
+		bump(pushAabb(x, z, hut.x - 3.35 * fl, hut.z - 3.98, 1.82, 1.14, .42));
+		bump(pushAabb(x, z, hut.x + 2.35 * fl, hut.z + 1.15, .95, .58, .4));
+		bump(pushAabb(x, z, hut.x + 3.6 * fl, hut.z - 3.4, .42, .28, .38));
+		for (const [bx, bz, bhx, bhz] of roomPropBoxes(hut.id, hut.x, hut.z)) bump(pushAabb(x, z, bx, bz, bhx, bhz, .36));
 	}
 	if (hut.id === "yours") {
 		bump(pushAabb(x, z, hut.x - 2.2, hut.z - 3.35, 1.2, 0.68, .32));
@@ -2048,11 +2051,11 @@ export function chairSpots(hut) {
 	}
 	if (hut.kind === "eatery") return EATERY_TABLES.flatMap((t) => seatsForTable(hut, t));
 	return [{
-		x: hut.x + 2.35,
+		x: hut.x + 2.35 * roomFlip(hut.id),
 		z: hut.z + 2.08,
 		yaw: 0
 	}, {
-		x: hut.x + 2.35,
+		x: hut.x + 2.35 * roomFlip(hut.id),
 		z: hut.z + .22,
 		yaw: Math.PI
 	}];
@@ -2979,7 +2982,8 @@ export function HouseInterior({ id }) {
 		children: _jsxs(RoomShell, {
 			logs,
 			openSouth: id === "yours",
-			children: [
+			// Run 54: each cottage mirrors the shared furniture its own way and adds its own props and find (roomFinds.tsx).
+			children: [_jsxs("group", { scale: [roomFlip(id), 1, 1], children: [
 				_jsx(Bunk, {
 					x: -5.35,
 					z: -5.12,
@@ -3011,6 +3015,9 @@ export function HouseInterior({ id }) {
 					yaw: Math.PI
 				}) : null,
 				id === "loft" ? _jsx(LoftStudio, {}) : null,
+				_jsx(RoomSet, { id }),
+				_jsx(RoomFind, { id, hx0: hut.x, hz0: hut.z }),
+			] }),
 				_jsx("pointLight", {
 					position: [
 						0,
