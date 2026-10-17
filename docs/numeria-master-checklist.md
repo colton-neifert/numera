@@ -668,3 +668,17 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Return-gate (Ashdoor) courtyard: three 26 m wall boxes and the 24 m root door were single boxes at centre height and floated off the slope; now 2 m blocks/planks on their own ground. Shots run49/before-pondW vs after-pondW, after-rootdoor.
 - [x] Float probe (qa-float-probe, 10 meadow spots): remaining flags are flower heads, castle upper storeys, smoke puffs and ridge arches (intended).
 - [ ] Not done yet: meadow landmark/grass/tree additions, village interiors, castle, water, ladders, enemies, ambience, lighting (most have earlier passes; see checklist above).
+
+## Run 51 (brief 12: meadow secrets, landmarks, grass/trees, castle, water)
+- [x] Brief points added to docs/brief12.txt (silhouettes, interiors, door locks, walk/jump splashes, pond/river/reservoir, ladder hands/feet, enemy sight, fading ambience, no dungeon birds).
+- [x] Secrets outside the ~260 m ridge: abandoned camp (-620,170) -> (-116,24), echo glade -> (136,12), fairy ring -> (124,72); same rewards/flags. Most other outside constants belong to components that were never mounted (moves undone).
+- [x] Abandoned camp: tent, fire ring, bedroll, pot, pinned note; mounted with the marshmallow secret. Probe `_r51camp`: F pays 5 coins once, flag saved.
+- [x] Secrets talk spots take the controller's spare F press (they never fired before). Tested via the camp only.
+- [ ] Horn Peak name trigger 28 -> 70 m: code only, not walked.
+- [x] Grass by zone: darker under trees, dry straw at path edges, richer near water (shots run51/after-zone-*).
+- [x] Landmark: weathered knight statue at (52,48) on the castle approach, broken shield arm in the grass, plaque (F). Shots run51/statue-*. Plaque text not probed.
+- [x] Tree variety: birch in the meadow forest mix (one oak slot). Shots run51/birch-*.
+- [x] Castle: keep pennants 1.7x longer and swinging. Shots run51/after-castle-*.
+- [x] Water: jump landing in shallows throws a crown + wide rings; walk steps unchanged. Probe `_r51splash`: drop landing counted 1 crown, walking 0. A keyboard jump didn't register in the probe, so the landing was tested with a 1.6 m drop.
+- [ ] Not done: calm pond vs river vs reservoir look, castle interior/door lock states, ladders, enemy sight, ambience fade.
+- [x] Suite: tsc clean; node --test 277/3 (expected og:image); vite build OK; qa-save-roundtrip OK.
