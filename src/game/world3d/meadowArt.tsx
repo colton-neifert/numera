@@ -2095,7 +2095,7 @@ export function MeadowArt() {
     <>
       <group ref={ref}>
         <LushTerrain />
-        <LushTreeClock />
+        <LushTreeClock fade />
         {/* Patchy, governor-thinned grass on every tier; the low tier is one short layer near the hero. */}
         <LushGrass />
         <LongGrass />

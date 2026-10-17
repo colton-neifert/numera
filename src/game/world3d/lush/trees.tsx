@@ -420,6 +420,9 @@ const uniforms = {
   uSunDir: { value: atmo.sunDir },
   uSunColor: { value: atmo.sunColor },
   uBack: { value: 1 },
+  // Run 67: leaves near the camera or on its sight line to the hero dither away (see LushTreeClock's fade prop).
+  uFadeOn: { value: 0 },
+  uFadeHero: { value: new THREE.Vector3() },
 };
 
 let sharedMat: THREE.MeshStandardMaterial | null = null;
@@ -451,7 +454,19 @@ export function treeMaterial() {
       )
       .replace("#include <worldpos_vertex>", `#include <worldpos_vertex>\nvLushW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#ifdef USE_INSTANCING\nvLushW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#endif`);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uBack; varying float vLushLeaf; varying vec3 vLushW;`)
+      .replace("#include <common>", `#include <common>\nuniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uBack; uniform float uFadeOn; uniform vec3 uFadeHero; varying float vLushLeaf; varying vec3 vLushW;`)
+      .replace(
+        "#include <clipping_planes_fragment>",
+        `#include <clipping_planes_fragment>
+        if (uFadeOn > 0.5 && vLushLeaf > 0.5) {
+          vec3 seg = uFadeHero - cameraPosition;
+          float t = clamp(dot(vLushW - cameraPosition, seg) / max(dot(seg, seg), 1e-4), 0.0, 1.0);
+          float line = (1.0 - smoothstep(1.3, 2.4, length(vLushW - (cameraPosition + seg * t)))) * (1.0 - smoothstep(0.8, 0.95, t));
+          float fade = max(line, 1.0 - smoothstep(1.8, 3.0, length(vLushW - cameraPosition)));
+          float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          if (noise < fade * 0.82) discard;
+        }`,
+      )
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
@@ -466,9 +481,13 @@ export function treeMaterial() {
   return m;
 }
 
-export function LushTreeClock() {
+/** fade: Run 67, in the world only (not the character lab): leaves the camera sits in, or that stand on its sight
+ *  line to the hero, dither to ~20% so a low wide canopy reads as see-through instead of a green wall. Trunks stay solid. */
+export function LushTreeClock({ fade = false }: { fade?: boolean }) {
   useFrame(({ clock }) => {
     uniforms.uTime.value = clock.elapsedTime;
+    uniforms.uFadeOn.value = fade && !live.house && !live.dungeon ? 1 : 0;
+    uniforms.uFadeHero.value.set(live.x, live.y + (live.mounted ? 2.2 : 1.3), live.z);
     uniforms.uBack.value = Math.max(0, 1 - atmo.dusk * 1.3) * Math.min(1.4, atmo.sunI);
   });
   return null;

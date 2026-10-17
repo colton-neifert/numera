@@ -885,42 +885,6 @@ function stepSolids(
   return { x, z };
 }
 
-/**
- * Run 62: how far along head -> camera (0-1) the camera may sit before it enters a tree canopy. Canopies are not
- * solid, so the riding camera (9.2 m back, 3.35 m up) sat inside the leaves by every wood. Each drawn trunk (treeSolids)
- * stands for a leaf cylinder sized from the drawn geometry (per-kind leaf profiles, in trunk-solid units r: leaves reach
- * 4-7.8 r out, start 0.1-0.3 of the way up, tops 7-19 r): radius 6.2 r, from 1.2 r to 18 r above the ground. A canopy
- * the rider's head is already under is skipped (riding through a wood shouldn't pin the camera to the hero). The caller
- * keeps it at least ~3.5 m back (Run 64).
- */
-function canopyFree(hx: number, hy: number, hz: number, cam: THREE.Vector3) {
-  let free = 1;
-  const reach = Math.hypot(cam.x - hx, cam.z - hz) + 8;
-  for (const list of treeSolids.values()) {
-    for (const t of list) {
-      if (Math.abs(t.x - hx) > reach || Math.abs(t.z - hz) > reach) continue;
-      if (t.k && fallenTrees.has(t.k)) continue;
-      const rc = t.r * 6.2;
-      const g = heightAt(t.x, t.z);
-      const y0 = g + t.r * 1.2;
-      const y1 = g + t.r * 18;
-      if (Math.hypot(hx - t.x, hz - t.z) < rc && hy > y0 && hy < y1) continue;
-      for (let i = 1; i <= 12; i++) {
-        const k = 0.15 + (i / 12) * 0.85;
-        if (k >= free) break;
-        const px = hx + (cam.x - hx) * k;
-        const py = hy + (cam.y - hy) * k;
-        const pz = hz + (cam.z - hz) * k;
-        if (py > y0 && py < y1 && Math.hypot(px - t.x, pz - t.z) < rc) {
-          free = Math.max(0.15, k - 0.1);
-          break;
-        }
-      }
-    }
-  }
-  return free;
-}
-
 /** Pushes a point out of any drawn trunk (warp and spawn targets, or a stationary hero a tree registered on top of). */
 function outOfTrunks(x: number, z: number, pad = 0.3) {
   for (const list of treeSolids.values()) {
@@ -1504,7 +1468,6 @@ function Player({
   /** Smoothed camera lift over terrain between the hero and the camera (rises fast, settles slowly). */
   const camLift = useRef(0);
   const camPull = useRef(1);
-  const camLeaf = useRef(1);
   /** Smoothed look-at height, so a curb or stair step doesn't jerk the view. NaN = snap next frame. */
   const camLookY = useRef(NaN);
   const shake = useRef(0);
@@ -3809,25 +3772,16 @@ function Player({
           }
         }
       }
-      // Run 64: a tree canopy pulls the riding camera in on its own track (camLeaf), and lowers it with the pull so the
-      // view stays behind the rider at the same angle: shrinking only the distance (as for walls) left it ~2 m back at
-      // full height, looking straight down on the hero. It never comes closer than ~3.5 m; a little leaf at the frame
-      // edge is the price.
-      let leaf = 1;
-      if (live.mounted && worldId === "meadow" && !live.house && !live.dungeon) {
-        const back = Math.hypot(desired.x - live.x, desired.z - live.z);
-        leaf = Math.max(canopyFree(live.x, live.y + 2.3, live.z, desired), back > 3.5 ? 3.5 / back : 1);
-      }
-      camLeaf.current += (leaf - camLeaf.current) * (1 - Math.exp(-dt * (leaf < camLeaf.current ? 8 : 2.2)));
+      // Run 67: tree canopies no longer pull the camera in (Runs 62-65 did, down to ~3.5 m): leaves near the camera or
+      // on its sight line to the hero dither see-through instead (lush/trees.tsx). Trunks and walls still pull.
       camPull.current += (free - camPull.current) * (1 - Math.exp(-dt * (free < camPull.current ? 12 : 2.2)));
-      const lk = camLeaf.current;
-      const pk = Math.min(camPull.current, lk);
+      const pk = camPull.current;
       if (pk < 0.999) {
         desired.x = live.x + (desired.x - live.x) * pk;
         desired.z = live.z + (desired.z - live.z) * pk;
         // Run 65: riding, a trunk or wall pull lowers the camera too (it used to rise 0.6): by the wide oak the
-        // trunk pull (0.35) beat the leaf pull, and the height clamped over the far slope (8 m up) stayed, so the
-        // view was 54 degrees down into the leaves. Re-clamp over the ground at the pulled-in spot.
+        // height clamped over the far slope (8 m up) stayed, so the view was 54 degrees down. Re-clamp over the
+        // ground at the pulled-in spot.
         if (live.mounted) {
           const eye = live.y + 2.1;
           desired.y = eye + (desired.y - eye) * pk;
@@ -3851,9 +3805,7 @@ function Player({
         const g = heightAt(px, pz) + 0.55;
         if (g > py) need = Math.max(need, (g - py) / t);
       }
-      // Run 65: pulled in for a tree, the lift is capped: on a slope it raised the short camera back up into the
-      // leaves it had just ducked under (wide oak at -26.4,-192). The camera point itself still stays 1.62 m over the ground.
-      need = Math.min(camLeaf.current < 0.98 ? 0.6 : 3.2, need);
+      need = Math.min(3.2, need);
       camLift.current += (need - camLift.current) * (1 - Math.exp(-dt * (need > camLift.current ? 9 : 1.6)));
       desired.y += camLift.current;
     } else camLift.current = 0;
