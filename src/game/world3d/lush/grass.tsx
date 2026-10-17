@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "../live";
+import { sfx } from "../../audio";
+import { spawnClippings } from "../longGrass";
 import { atmo, gfxLevel } from "./atmo";
 import { grassBlock, landMul, sampleGrass, sampleH, seeded, vnoise } from "./grid";
 import { GROUND, groundShade, turfColor, turfTint, turfWarm } from "./palette";
@@ -378,19 +380,26 @@ function LushGrassField({ low }: { low: boolean }) {
 
     // Sword swings mow a patch; it grows back over a minute.
     if (live.slash && live.slash !== lastSlash.current) {
+      // Run 94: live.slash is renewed every frame of a swing; the bits, sound and prize roll happen once per swing.
+      const fresh = lastSlash.current === null;
       lastSlash.current = live.slash;
       cuts.current.push({ x: live.slash.x, z: live.slash.z, t: 1 });
       if (cuts.current.length > MAX_CUTS) cuts.current.shift();
       live.cutN += 1;
-      if (!live.house && !live.dungeon && live.drops.length < 6 && Math.random() < 0.16) {
-        live.drops.push({
-          id: `cut-${live.playT.toFixed(3)}-${live.cutN}`,
-          kind: Math.random() < 0.22 ? "heart" : "coin",
-          x: live.slash.x + (Math.random() - 0.5) * 0.4,
-          y: 0.3,
-          z: live.slash.z + (Math.random() - 0.5) * 0.4,
-          n: 1,
-        });
+      const { x: sx, z: sz } = live.slash;
+      if (fresh && !live.house && !live.dungeon && sampleGrass(sx, sz) * grassBlock(sx, sz) > 0.35) {
+        spawnClippings(sx, sampleH(sx, sz) + 0.25, sz, 7);
+        sfx.material("grass");
+        if (live.drops.length < 6 && Math.random() < 0.18) {
+          live.drops.push({
+            id: `cut-${live.playT.toFixed(3)}-${live.cutN}`,
+            kind: Math.random() < 0.22 ? "heart" : "coin",
+            x: sx + (Math.random() - 0.5) * 0.4,
+            y: 0.3,
+            z: sz + (Math.random() - 0.5) * 0.4,
+            n: 1,
+          });
+        }
       }
     }
     if (!live.slash) lastSlash.current = null;

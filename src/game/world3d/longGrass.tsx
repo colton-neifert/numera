@@ -45,6 +45,26 @@ export function longGrassTufts(): Tuft[] {
   return out;
 }
 
+/** Run 94: one shared pool of grass clippings, so a cut in the short lush grass throws bits too (cheap: 64 quads). */
+const CLIP_POOL = Array.from({ length: CLIPS }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: 9, r: 0 }));
+let clipHead = 0;
+export function spawnClippings(x: number, y: number, z: number, n: number, spread = 1) {
+  for (let k = 0; k < n; k++) {
+    const c = CLIP_POOL[clipHead]!;
+    clipHead = (clipHead + 1) % CLIPS;
+    const a = Math.random() * Math.PI * 2;
+    const d = Math.random() * 0.5 * spread;
+    c.x = x + Math.cos(a) * d;
+    c.z = z + Math.sin(a) * d;
+    c.y = y;
+    c.vx = Math.cos(a) * (1 + Math.random() * 1.6);
+    c.vz = Math.sin(a) * (1 + Math.random() * 1.6);
+    c.vy = 2.2 + Math.random() * 1.8;
+    c.t = 0;
+    c.r = Math.random() * 6;
+  }
+}
+
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
@@ -55,8 +75,7 @@ export function LongGrass() {
   const tufts = useMemo(() => longGrassTufts(), []);
   const mesh = useRef<THREE.InstancedMesh>(null);
   const clipMesh = useRef<THREE.InstancedMesh>(null);
-  const clips = useRef(Array.from({ length: CLIPS }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: 9, r: 0 })));
-  const clipNext = useRef(0);
+  const clips = useRef(CLIP_POOL);
   const dirty = useRef(true);
   const geo = useMemo(() => {
     // Three crossed blades, flat-shaded, pivot at the base.
@@ -87,19 +106,7 @@ export function LongGrass() {
         t.cutAt = now;
         n++;
         dirty.current = true;
-        for (let k = 0; k < 4; k++) {
-          const c = clips.current[clipNext.current]!;
-          clipNext.current = (clipNext.current + 1) % CLIPS;
-          const a = Math.random() * Math.PI * 2;
-          c.x = t.x;
-          c.z = t.z;
-          c.y = t.y + 0.35;
-          c.vx = Math.cos(a) * (1 + Math.random() * 1.6);
-          c.vz = Math.sin(a) * (1 + Math.random() * 1.6);
-          c.vy = 2.2 + Math.random() * 1.8;
-          c.t = 0;
-          c.r = Math.random() * 6;
-        }
+        spawnClippings(t.x, t.y + 0.35, t.z, 4, 0);
         // One tuft in eight hides a coin (by position, so it's the same tufts every time).
         const seed = Math.round(t.x * 7 + t.z * 13);
         if ((seed & 7) === 0) {
@@ -118,7 +125,8 @@ export function LongGrass() {
         }
       }
       if (n > 0) {
-        sfx.swing();
+        // Run 94: a soft grass cut, not a second sword whoosh.
+        sfx.material("grass");
         live.grassCut = (live.grassCut ?? 0) + n;
       }
     }

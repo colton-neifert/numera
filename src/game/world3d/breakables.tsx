@@ -8,6 +8,7 @@ import { waterEntry } from "./townPolish";
 import { isChestOpen, markChestOpen } from "./puzzles";
 import { sfx } from "../audio";
 import { useGame } from "../store";
+import { playerMaxHp } from "../content";
 import { consumeTalkOrSpare } from "../input";
 
 /**
@@ -45,9 +46,30 @@ type Fly = { id: string; x: number; y: number; z: number; vx: number; vy: number
 let flying: Fly | null = null;
 const loose = (s: Spot) => live.potHeld === s.id || flying?.id === s.id;
 
+/** Run 94: a broken pot or crate comes back after a while (and only when you are not watching up close),
+ *  like pots in old adventure games. Its first prize is still saved once; a rebuilt one may hold a small treat. */
+const REBUILD = 120;
+const brokeAt: Record<string, number> = {};
 function gone(s: Spot) {
   if (s.kind === "bush") return cutAt[s.id] != null && live.playT - cutAt[s.id]! < REGROW;
-  return isChestOpen(saveId(s));
+  const t = brokeAt[s.id];
+  if (t == null) return false;
+  if (live.playT - t < REBUILD || Math.hypot(live.x - s.x, live.z - s.z) < 12) return true;
+  delete brokeAt[s.id];
+  return false;
+}
+
+function hurt() {
+  const g = useGame.getState();
+  return g.hp < playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
+}
+
+/** Coins and hearts pop out as pickups you walk over (shown in the world); arrows and seeds go straight to the bag. */
+let dropX = 0;
+let dropZ = 0;
+function dropAt(s: Spot, kind: "coin" | "heart", n: number) {
+  live.drops.push({ id: `break-${s.id}-${live.playT.toFixed(2)}`, kind, x: dropX + (Math.random() - 0.5) * 0.3, y: 0.3, z: dropZ + (Math.random() - 0.5) * 0.3, n });
+  sfx.coin();
 }
 
 /** Solid only while whole: a broken pot leaves nothing to bump. */
@@ -71,8 +93,22 @@ export function collideBreakables(nx: number, nz: number): { x: number; z: numbe
   return hit ? { x, z } : null;
 }
 
-function giveDrop(s: Spot) {
+function giveDrop(s: Spot, x = s.x, z = s.z) {
   const g = useGame.getState();
+  dropX = x;
+  dropZ = z;
+  if (s.kind !== "bush") {
+    if (isChestOpen(saveId(s))) {
+      // Already paid out once (this visit or an old save): a small, random treat.
+      const r = Math.random();
+      if (r < 0.35) dropAt(s, "coin", 1);
+      else if (r < 0.5 && hurt()) dropAt(s, "heart", 1);
+      return;
+    }
+    markChestOpen(saveId(s));
+    if (s.drop === "coin") return dropAt(s, "coin", 3);
+    if (s.drop === "heart") return hurt() ? dropAt(s, "heart", 1) : dropAt(s, "coin", 3);
+  }
   if (s.drop === "heart") {
     const before = g.hp;
     g.healGrass();
@@ -96,12 +132,13 @@ function giveDrop(s: Spot) {
 }
 
 const SHARDS = 96;
-type Shard = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; r: number; leaf: boolean };
+type Shard = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; r: number; leaf: boolean; wood?: boolean };
 
 export function Breakables() {
   const whole = useRef<Record<string, THREE.Group | null>>({});
   const shardMesh = useRef<THREE.InstancedMesh>(null);
   const leafMesh = useRef<THREE.InstancedMesh>(null);
+  const woodMesh = useRef<THREE.InstancedMesh>(null);
   const shards = useRef<Shard[]>(Array.from({ length: SHARDS }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: 9, r: 0, leaf: false })));
   const next = useRef(0);
   const m4 = useMemo(() => new THREE.Matrix4(), []);
@@ -198,9 +235,9 @@ export function Breakables() {
           giveDrop(s);
         }
       } else {
-        markChestOpen(saveId(s));
+        brokeAt[s.id] = live.playT;
         sfx.smash();
-        giveDrop(s);
+        giveDrop(s, sx, sz);
       }
       live.broken = (live.broken ?? 0) + 1;
       const n = s.kind === "bush" ? 10 : s.kind === "crate" ? 10 : 8;
@@ -209,15 +246,17 @@ export function Breakables() {
         next.current = (next.current + 1) % SHARDS;
         const a = Math.random() * Math.PI * 2;
         const sp = 1.2 + Math.random() * 2;
-        Object.assign(sh, { x: sx, y: sy, z: sz, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.4 + Math.random() * 2.2, t: 0, r: Math.random() * 6, leaf: s.kind === "bush" });
+        Object.assign(sh, { x: sx, y: sy, z: sz, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.4 + Math.random() * 2.2, t: 0, r: Math.random() * 6, leaf: s.kind === "bush", wood: s.kind === "crate" });
       }
     }
     // Shards: ballistic, bounce once, fade by shrinking (1.1 s).
     const sm = shardMesh.current;
     const lm = leafMesh.current;
-    if (!sm || !lm) return;
+    const wm = woodMesh.current;
+    if (!sm || !lm || !wm) return;
     let si = 0;
     let li = 0;
+    let wi = 0;
     for (const sh of shards.current) {
       if (sh.t > 1.1) continue;
       sh.t += dt;
@@ -240,12 +279,15 @@ export function Breakables() {
       sc.setScalar(s);
       m4.compose(v, q, sc);
       if (sh.leaf) lm.setMatrixAt(li++, m4);
+      else if (sh.wood) wm.setMatrixAt(wi++, m4);
       else sm.setMatrixAt(si++, m4);
     }
     sm.count = si;
     lm.count = li;
+    wm.count = wi;
     sm.instanceMatrix.needsUpdate = true;
     lm.instanceMatrix.needsUpdate = true;
+    wm.instanceMatrix.needsUpdate = true;
   });
 
   const clay = lamb("#b0623a");
@@ -280,6 +322,11 @@ export function Breakables() {
       <instancedMesh ref={shardMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
         <tetrahedronGeometry args={[0.13, 0]} />
         {clay}
+      </instancedMesh>
+      {/* Run 94: a crate breaks into wooden planks, not clay bits. */}
+      <instancedMesh ref={woodMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
+        <boxGeometry args={[0.34, 0.06, 0.12]} />
+        {wood}
       </instancedMesh>
       <instancedMesh ref={leafMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
         <planeGeometry args={[0.16, 0.1]} />
