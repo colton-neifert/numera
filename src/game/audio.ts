@@ -1085,7 +1085,11 @@ export const sfx = {
     window.setTimeout(() => numeriaChest("common"), 380);
   },
   climb: (wood = true) => onBus((a, out, t) => V.climbGrip(a, out, t, wood)),
-  chestRare: () => numeriaChest("rare"),
+  // Run 49: rare chests creak their hinge too (they used to skip the lid sound and only play the jingle).
+  chestRare: () => {
+    onBus((a, out, t) => V.chestLid(a, out, t));
+    window.setTimeout(() => numeriaChest("rare"), 380);
+  },
   secret: () => numeriaChest("secret"),
   /** "Secret found": a short rising G-major arpeggio with a soft high shimmer (original, ~0.6 s). */
   secretFound: () => {
