@@ -1278,12 +1278,17 @@ export function Humanoid({
       if (rFore.current) rFore.current.rotation.set(-0.2, 0, 0);
       if (lLeg.current) {
         lLeg.current.position.set(-0.13, 0.5 - 0.12 * f, 0.04);
-        lLeg.current.rotation.set(1.3 * f, 0.05, 0.06);
+        lLeg.current.rotation.set(0.75 * f, 0.05, 0.06);
       }
       if (rLeg.current) {
         rLeg.current.position.set(0.13, 0.5 - 0.12 * f, 0.04);
-        rLeg.current.rotation.set(1.25 * f, -0.05, -0.06);
+        rLeg.current.rotation.set(0.72 * f, -0.05, -0.06);
       }
+      // Run 98 (audit): the thighs went out flat (1.3) with straight shins and the body dropped 0.32, so both legs
+      // sank ~20 cm into the ground. Now a real kneel: thighs forward 0.75, shins folded back flat on the ground
+      // (shin pitch = -(pi/2 + thigh)), and the body only drops as far as the knees reach the ground.
+      if (lShin.current) lShin.current.rotation.x = -2.2 * f;
+      if (rShin.current) rShin.current.rotation.x = -2.17 * f;
       // Run 92: negative pitch tips forward on this rig; the faint used to slump BACKWARD with the face to the sky.
       if (torso.current) {
         torso.current.position.y = 0.58 - 0.18 * f;
@@ -1291,7 +1296,7 @@ export function Humanoid({
       }
       if (head.current) head.current.rotation.set(-0.3 * f, 0.15 * f, 0);
       root.current.rotation.x = -0.15 * f;
-      root.current.position.y = -0.32 * f;
+      root.current.position.y = Number((globalThis as { __faintY?: number }).__faintY ?? -0.1) * f;
       return;
     }
 
@@ -2562,8 +2567,9 @@ export function Humanoid({
             <HeroPack />
           </group>
         ) : null}
+        {/* Run 99 (Payton): the back shield sits 11 cm higher, up between the shoulder blades instead of on the hip. */}
         {hero ? (
-          <group ref={shield} visible={false} position={[-0.16, 0.08, 0.26]} rotation={[0.18, -0.35, 0.08]} scale={0.5}>
+          <group ref={shield} visible={false} position={[-0.16, 0.19, 0.26]} rotation={[0.18, -0.35, 0.08]} scale={0.5}>
             <HeroShield />
           </group>
         ) : null}
