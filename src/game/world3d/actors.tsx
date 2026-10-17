@@ -2240,10 +2240,10 @@ export function Humanoid({
           )}
           {hero && girl ? <HeroScarf /> : null}
           {/* Run 41: a defined chest in front and shoulder blades behind, under the garment colour. */}
-          {!dress
+          {!dress && !kid
             ? [-1, 1].map((sd) => (
                 <group key={`build${sd}`}>
-                  <mesh position={[sd * 0.085, 0.355, -0.128]} rotation={[0.12, sd * 0.3, 0]} scale={[1.55, 0.72, 0.26]} castShadow>
+                  <mesh position={[sd * 0.082, 0.36, -0.12]} rotation={[0.12, sd * 0.3, 0]} scale={[1.6, 0.66, 0.2]} castShadow>
                     <sphereGeometry args={[0.085, 14, 10]} />
                     {lamb(bodyCloth, { kind: "cloth" })}
                   </mesh>
