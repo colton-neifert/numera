@@ -488,13 +488,13 @@ const TUNIC_TOP_GEO = lathe([
 const TUNIC_SKIRT_GEO = lathe([
   [0.2, 0.11],
   [0.226, 0.1],
-  [0.232, 0.03],
-  [0.258, -0.07],
-  [0.288, -0.14],
-  [0.306, -0.19],
-  [0.292, -0.196],
-  [0.262, -0.16],
-]);
+  [0.23, 0.03],
+  [0.244, -0.04],
+  [0.258, -0.1],
+  [0.264, -0.13],
+  [0.252, -0.136],
+  [0.236, -0.11],
+], 24);
 /** Waist pivot (chest space) the skirt swings about: the belt line. */
 const SKIRT_PIVOT_Y = 0.05;
 /** Head centre (head space) the hair rotates about, so the locks slide over the skull instead of through it. */
@@ -505,10 +505,10 @@ const secSpring = (p: number, v: number, t: number, k: number, d: number, dt: nu
 
 /** Lighter band sewn round the hem. */
 const HEM_GEO = lathe([
-  [0.291, -0.145],
-  [0.309, -0.192],
-  [0.3, -0.2],
-]);
+  [0.256, -0.1],
+  [0.267, -0.13],
+  [0.258, -0.138],
+], 24);
 /** Villager shirt: same build, shorter hem. */
 const SHIRT_GEO = lathe([
   [0.001, 0.575],
@@ -2173,16 +2173,16 @@ export function Humanoid({
                       {[0.5, 1.25, 2.0, 2.75, 3.55, 4.3, 5.05, 5.8].map((a) => (
                         <mesh
                           key={`fold${a}`}
-                          position={[Math.sin(a) * 0.262 * 0.96, -0.11, -Math.cos(a) * 0.262 * 0.74 + 0.02]}
+                          position={[Math.sin(a) * 0.25 * 0.96, -0.07, -Math.cos(a) * 0.25 * 0.74 + 0.02]}
                           rotation={[-Math.cos(a) * 0.42, a, Math.sin(a) * 0.42]}
                           castShadow
                         >
-                          <boxGeometry args={[0.022, 0.15, 0.022]} />
+                          <boxGeometry args={[0.02, 0.1, 0.02]} />
                           {lamb(tintHex(bodyCloth, -0.1), { kind: "cloth" })}
                         </mesh>
                       ))}
                       {/* Front vent: the skirt is split up from the hem so it reads as a cut garment. */}
-                      <mesh position={[0, -0.155, -0.214]} rotation={[0.5, 0, 0]}>
+                      <mesh position={[0, -0.105, -0.19]} rotation={[0.35, 0, 0]}>
                         <boxGeometry args={[0.014, 0.075, 0.01]} />
                         {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
                       </mesh>

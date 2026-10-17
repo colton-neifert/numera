@@ -615,3 +615,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Run 40: real neck (slimmer, longer) with the head lifted onto it
 - [x] Run 41: elf ear rebuilt as a medium-thick outline (straight top and lower edges from the tip, lower edge curling into a small up-turned lobe at the head), darker concha with helix rim and antihelix fold, hero and NPCs
 - [x] Run 41: Body: oval thighs and calves with stronger shape, knee caps, slimmer forearms
+- [x] Run 41: Body: shorter, slimmer tunic skirt so the legs show
