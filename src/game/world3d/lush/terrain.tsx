@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { KEEP_Z, PATH_RUNS, TERRAIN_REV, VZ, housePads, pondU, pathU } from "../field";
+import { KEEP_Z, PATH_RUNS, TERRAIN_REV, TREES, VZ, housePads, pondU, pathU } from "../field";
 import { hushBank } from "../hidden";
 import { riverU } from "../lands";
 import { live } from "../live";
@@ -25,6 +25,56 @@ const VAST: Lod = { id: "v", size: N * CELL * 16, step: 16, ring: 1, drop: 60 };
 const LODS = [NEAR, FAR, VAST];
 
 const _c = new THREE.Color();
+
+// Run 51: grass by zone. Shade-dark turf under tree canopies, dry straw along the edges of paths, rich deep green
+// near water. Trees are bucketed once into 8 m cells so the per-vertex lookup stays a few distance checks.
+const ZONE_RICH = new THREE.Color("#2f7424");
+const ZONE_SHADE = new THREE.Color("#2c5a1c");
+const TREE_CELL = 8;
+let treeGrid: Map<string, { x: number; z: number; r: number }[]> | null = null;
+function treeShade(x: number, z: number) {
+  if (!treeGrid) {
+    treeGrid = new Map();
+    for (const t of TREES) {
+      const k = `${Math.floor(t.x / TREE_CELL)},${Math.floor(t.z / TREE_CELL)}`;
+      const list = treeGrid.get(k) ?? [];
+      list.push({ x: t.x, z: t.z, r: Math.max(2.4, t.r * 1.6 + 1.2) });
+      treeGrid.set(k, list);
+    }
+  }
+  const cx = Math.floor(x / TREE_CELL);
+  const cz = Math.floor(z / TREE_CELL);
+  let best = 0;
+  for (let i = -1; i <= 1; i++)
+    for (let j = -1; j <= 1; j++) {
+      const list = treeGrid.get(`${cx + i},${cz + j}`);
+      if (!list) continue;
+      for (const t of list) {
+        const u = 1 - Math.hypot(x - t.x, z - t.z) / t.r;
+        if (u > best) best = u;
+      }
+    }
+  return best;
+}
+function pathFringe(x: number, z: number) {
+  let best = 0;
+  for (const run of PATH_RUNS) {
+    const pts = run.pts;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i]!;
+      const b = pts[i + 1]!;
+      const vx = b[0] - a[0];
+      const vz = b[1] - a[1];
+      const l2 = vx * vx + vz * vz || 1;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / l2));
+      const d = Math.hypot(x - (a[0] + vx * t), z - (a[1] + vz * t)) - run.half;
+      if (d < 0 || d > 3.2) continue;
+      const u = 1 - d / 3.2;
+      if (u > best) best = u;
+    }
+  }
+  return best;
+}
 const _mul: [number, number, number] = [1, 1, 1];
 
 function groundColor(x: number, z: number, y: number, slope: number, out: THREE.Color) {
@@ -57,6 +107,14 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
   }
   const hb = hushBank(x, z);
   if (hb > 0.15) out.lerp(GROUND.sand, Math.min(1, (hb - 0.15) * 1.4) * 0.7);
+  if (!onPad) {
+    const wet = Math.max(pu, ru, wu, cu);
+    if (wet > 0.5 && wet <= 0.88) out.lerp(ZONE_RICH, Math.min(1, (wet - 0.5) / 0.25) * 0.5);
+    const sh = treeShade(x, z);
+    if (sh > 0) out.lerp(ZONE_SHADE, Math.min(1, sh * 1.6) * 0.55);
+    const fr = pathFringe(x, z);
+    if (fr > 0) out.lerp(GROUND.dry, fr * fr * 0.45);
+  }
   const pth = Math.max(pathU(x, z), keepRoadU(x, z));
   if (pth > 0.08) out.lerp(GROUND.dirt, Math.min(1, (pth - 0.08) / 0.45) * 0.94);
   landMul(x, z, _mul);
