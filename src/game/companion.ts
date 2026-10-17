@@ -12,6 +12,7 @@
  * The maps rewrite at display time, so an unknown or edited line stays quiet instead of leaking odd text.
  */
 import { useGame } from "./store";
+import { LISTEN_PLAIN, LISTEN_PLAIN_RX } from "./listenPlain";
 
 export type CompanionSay = { text: string; kind: "act" | "help" };
 
@@ -138,12 +139,15 @@ export function companionLine(raw: string): CompanionSay | null {
   return null;
 }
 
-/** Listen (Q) answers come only when you ask; these few odd ones get plain words. */
-const LISTEN_PLAIN: Record<string, string> = {
-  "They backed up. The chicken is judging them.": "They backed away from the chicken.",
-};
+/** Listen (Q) answers come only when you ask; odd or grown-up ones get plain words (listenPlain.ts, Run 90). */
 export function listenLine(raw: string) {
-  return LISTEN_PLAIN[raw] ?? raw;
+  const plain = LISTEN_PLAIN[raw];
+  if (plain) return plain;
+  for (const [rx, f] of LISTEN_PLAIN_RX) {
+    const m = raw.match(rx);
+    if (m) return f(m);
+  }
+  return raw;
 }
 
 /** How long help must wait after the last help line, and how often the same help line may come back. */
