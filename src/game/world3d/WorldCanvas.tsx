@@ -2709,7 +2709,8 @@ function Player({
       // started just holds her there.
       const wantX = nx - preX;
       const wantZ = nz - preZ;
-      if (live.mounted && (hit.x - preX) * wantX + (hit.z - preZ) * wantZ < -0.05 * Math.hypot(wantX, wantZ)) {
+      const heldBack = live.mounted && (hit.x - preX) * wantX + (hit.z - preZ) * wantZ < -0.05 * Math.hypot(wantX, wantZ);
+      if (heldBack) {
         hit.x = preX;
         hit.z = preZ;
       }
@@ -2718,16 +2719,15 @@ function Player({
         live.z = hit.z;
       }
       // Run 73: a ridden horse blocked by a wall, fence or house used to keep her full speed (and gallop cycle)
-      // while going nowhere. Her speed now follows the ground she actually covers; sliding along a wall at an angle
-      // keeps the share that still gets through.
+      // while going nowhere. Nearly head-on (under 30% of the move gets through) her speed now drops to what she
+      // actually covers, down to a stop. Run 75: only then. Scaling every partial slide compounded frame on frame,
+      // so a 45 degree slide along a wall crawled at 2 m/s; a glancing slide keeps her pace.
       if (live.mounted && live.speed > 0.5 && dt > 0) {
         const wanted = Math.hypot(nx - preX, nz - preZ);
-        // Progress along the wanted move, not distance: a bank collider (the vale creek) snaps her 1.5 m back.
-        const got = steep || wanted < 1e-4 ? 0 : Math.max(0, ((hit.x - preX) * (nx - preX) + (hit.z - preZ) * (nz - preZ)) / wanted);
-        if (wanted > 1e-4 && got < wanted * 0.85) {
-          const made = (got / dt) * 1.1;
-          live.speed += (Math.min(live.speed, made) - live.speed) * Math.min(1, dt * 12);
-          if (live.speed < 1.2 && got < wanted * 0.2) live.speed = 0;
+        const got = steep || heldBack ? 0 : step;
+        if (wanted > 1e-4 && got < wanted * 0.3) {
+          live.speed += (Math.min(live.speed, (got / dt) * 1.1) - live.speed) * Math.min(1, dt * 12);
+          if (live.speed < 1.2) live.speed = 0;
         }
       }
       live.vx = live.speed;

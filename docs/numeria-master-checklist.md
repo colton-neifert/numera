@@ -720,3 +720,26 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] A steep rise halts her and you stay in the saddle. At a full gallop on a slow frame the old rule in actors threw you off on the spawn hill (12.2,-39.4). Shots run58/north-after-thrown-1 (before), hill-halt.
 - [x] Mount probe right 9/9 and left 9/9 (one earlier left run gave 4/9, a rerun passed; no mount code changed). Ride probe 8/8. Each run alone. Carrots and stamina unchanged.
 - [ ] Still open: the camera goes into tree canopies while riding (run58/vis-far-ridden) and clips fence posts on the spawn-hill lane. The horse gets stuck in the fenced lane at about (12.9,-40.6). The mounted Space jump didn't fire from the probe, so the jump pose is untested.
+
+## Runs 62-65 (horse: lane, camera, mount)
+- [x] Riding camera: 16 collision samples while mounted. A wall or trunk pull also lowers the camera toward eye level and keeps it above the ground, so it stays a behind-the-rider view (48eff89, 7458517).
+- [x] Left-side mount flake was real: with Ash nearer, F under the Mount prompt opened his talk quiz. With the horse in reach and the prompt saying Mount, F now mounts (008bd26). Left mount probe 9/9 three times.
+- [ ] The castle "Too steep" spot (-21.5,130.9) was never looked at.
+
+## Run 67 (canopy fade, house doors)
+- [x] Low, wide canopies (the wide oak at -26.4,-192) fade with a dither when the camera is inside them or they block the view of the hero, instead of pulling the camera in (4aa79d6). Shots run67/trees-fade-*.
+- [x] Riding past a house door no longer throws you off (12 drops on one ride from spawn to Oakstead); it only hints. Cave and gate mouths still set you down (a430398).
+
+## Run 68 (north road)
+- [x] The north road out of Oakstead (z -48..-35) is a rideable ramp: max rise 0.69 per 1.15 m within |x| <= 4.5, was 1.0 (1ca68ca). Spawn unchanged. The chest at (7.8,-34.6) still sits on its plinth. Ride probe 8/8. Shots run68/road-z-*.
+
+## Runs 72-73 (east stream, wall blocks)
+- [x] The horse won't jump down a steep bank into a creek; she halts at the top with a hint (cd0f8db). She used to get trapped in the east stream bed near (80,-41).
+- [x] The east stream bridge spans both channels (x 73.6-94) and slopes bank to bank. It used to end 1.4 m above the strip between them (193478f). Ridden both ways.
+- [x] Ridden into a wall, fence or creek bank, the horse stops instead of galloping in place; the vale creek bank no longer bounces her 1.5 m back (0abc135). Shots run73/steps-wall.
+- [x] Ruin stuck spot (151.3,-69.2) is not a trap: the ruin opens east and through the arch.
+
+## Run 75 (east ford, verification)
+- [x] Shallow ford across the east brook at z=-6 (both channels), with stepping stones, a gravel bar and a cairn on each bank (d971177). Ridden east and west. Shots run75/ford-*.
+- [x] Angled wall slide: a 45 degree slide along the ruin wall crawled at about 2 m/s because the Run 73 speed cut compounded each frame. It now only cuts speed when nearly head-on; the slide holds about 7 m/s. Head-on at the keep wall and the vale creek bank still stops her.
+- [x] Full check: node --test 287/290 (the 3 expected og:image failures), build OK, qa-save-roundtrip RESULT ok, qa-paddock-bridge RESULT ok. Re-rode the drawbridge and the stream bridge after the speed change: no stops.
