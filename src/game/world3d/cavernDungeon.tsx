@@ -683,7 +683,7 @@ export function CavernCombine() {
       done.current = true;
       live.dungFlags.mix = true;
       sfx.chime();
-      live.listen = "Stone. Seed. Step. The last inner door believed you.";
+      live.listen = "Stone, seed and step are all done. The last door is open.";
       const n = useGame.getState().addCoins(12);
       if (n > 0) revealItem("coin");
     }

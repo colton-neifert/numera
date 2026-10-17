@@ -848,7 +848,7 @@ export function stepPuzzle(
   };
 
   if (platesSatisfied(rt, spec)) {
-    if (!rt.platesOn) say("plates", "Both stones sat down. A door moved.", "chime");
+    if (!rt.platesOn) say("plates", "Both stones are on the plates. A door opened.", "chime");
     rt.platesOn = true;
   }
 
@@ -860,7 +860,7 @@ export function stepPuzzle(
       if (!rt.farOn && projectile(s.x, s.z, 0.9)) {
         rt.farOn = true;
         rt.shortcut = true;
-        say("far", "The far eye went dark. A west mouth opened back at the hall.", "chime");
+        say("far", "You hit the far eye! A door opened back in the big hall.", "chime");
       }
       continue;
     }
@@ -868,7 +868,7 @@ export function stepPuzzle(
     if (second) continue;
     if (!rt.switchOn && struck(s.x, s.z, 0.85)) {
       rt.switchOn = true;
-      say("switch", "The eye went dark. Listen for a key.", "ok");
+      say("switch", "You hit the switch! A key came out.", "ok");
     }
   }
 
@@ -940,7 +940,7 @@ export function stepPuzzle(
       if (res.done) {
         rt.eyeOn = true;
         if (world !== "cavern") rt.switch2On = true;
-        say("seq", "That was it. The last door believed you.", "chime");
+        say("seq", "Done! The door is open.", "chime");
       } else if (res.ok) {
         blurt("That one was right. Keep going.", "ok");
       } else if (spec.memory) {
@@ -977,7 +977,7 @@ export function stepPuzzle(
       if (res.done) {
         rt.padOn = true;
         if (world !== "cavern") rt.switch2On = true;
-        say("seq", "The numbers sat down. A door moved.", "chime");
+        say("seq", "Done! The door is open.", "chime");
       } else if (res.ok) {
         blurt(rt.padSeq.length === 1 ? "A start. Next number." : "Good. Next.", "ok");
       } else {
@@ -1002,7 +1002,7 @@ export function stepPuzzle(
       rt.torchSeq = res.seq;
       if (res.done) {
         rt.switch2On = true;
-        say("seq", "All three fires. The door liked the count.", "chime");
+        say("seq", "Done! The door is open.", "chime");
       } else if (res.ok) {
         blurt("A fire caught. Next bowl.", "ok");
       } else {

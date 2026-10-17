@@ -40,6 +40,7 @@ import { WorldCanvas, type WorldHooks } from "../world3d/WorldCanvas";
 import { FightOverlay } from "./FightOverlay";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { Backpack } from "../components/Backpack";
+import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
 
 /** Stable empty list for store selectors: zustand 5 re-renders forever ("Maximum update depth exceeded") when a
  * selector returns a fresh [] on every call (a world with nothing defeated/collected yet). */
@@ -246,8 +247,8 @@ export function OverworldScreen() {
   const hintBusy = useRef(0);
   const hintT = useRef(0);
   /** Run 21: a one-shot hint that arrived while the slot was busy (heart/listen whisper, dialogue) waits here. */
-  const hintWait = useRef<{ text: string; at: number } | null>(null);
-  const [listenCue, setListenCue] = useState(false);
+  const hintWait = useRef<{ text: string; at: number; kind: "act" | "help" } | null>(null);
+  const helpAt = useRef(-1e9);
   /** Run 55: the A label (actionLabel). One prompt at a time: A label, else the bottom chip, else the listen cue. */
   const [aLbl, setALbl] = useState("");
   const [keys, setKeys] = useState(0);
@@ -400,58 +401,58 @@ export function OverworldScreen() {
       // music bed fell back to "field" in the castle and every temple after the first world change).
       const { currentWorld: worldId, combat } = useGame.getState();
       setALbl(actionLabel());
-      if (live.heartSay) {
-        const said = live.heartSay;
-        setWhisper(said);
-        hintBusy.current = performance.now() + 7000;
-        live.heartSay = "";
-        // Run 21: clear only our own line; an unconditional clear wiped the hint that took the slot as this ended.
-        window.setTimeout(() => setWhisper((w) => (w === said ? "" : w)), 7000);
+      // Run 89 (Payton): the helper bubble speaks rarely and plainly (see companion.ts). heartSay asides are dropped.
+      live.heartSay = "";
+      if (companion.tip) {
+        // A first-sighting enemy tip goes first and may cut any other line short.
+        const tip = companion.tip;
+        companion.tip = "";
+        hintWait.current = null;
+        setWhisper(tip);
+        hintBusy.current = performance.now() + 6000;
+        window.clearTimeout(hintT.current);
+        hintT.current = window.setTimeout(() => setWhisper((w) => (w === tip ? "" : w)), 6500);
       }
       if (consumeListen() && live.listen) {
-        const msg = padHint(live.listen);
+        // Listen (Q) only answers when you ask; there is no "Hit Q to listen" nudge any more.
+        const msg = listenLine(live.listen);
         live.listen = "";
         live.hint = "";
-        setListenCue(false);
         setWhisper(msg);
         window.setTimeout(() => setWhisper((w) => (w === msg ? "" : w)), 3600);
         hintBusy.current = performance.now() + 3600;
-      } else {
-        const worth = Boolean(live.listen) && live.stillT > 0.9 && !live.talking;
-        setListenCue(worth);
       }
-      // Run 20: live.hint (hundreds of tutorial/feedback lines) was cleared here every tick and never drawn.
-      // Show it in the whisper slot: one at a time, the same line at most once per 30 s, never over a
-      // heart/listen whisper still on screen, and not while a dialogue box is open.
-      // Run 21: a line that lands while the slot is busy used to be dropped for good (tutorial lines are written once).
-      // The newest one now waits (up to 12 s, so a stale line never surfaces long after the moment).
       {
         const now = performance.now();
         // Run 55: an item you don't have yet ("No flute yet.") is feedback for a key press: it jumps the queue,
-        // may cut a tutorial line short, and may repeat after 3 s (not 30).
+        // may cut a tutorial line short, and may repeat after 3 s.
         if (live.noItemMsg) {
           const msg = live.noItemMsg;
           live.noItemMsg = "";
           if (now - (hintSeen.current.get(msg) ?? -1e9) > 3000) {
             hintSeen.current.delete(msg);
-            hintWait.current = { text: msg, at: now };
+            hintWait.current = { text: msg, at: now, kind: "act" };
             hintBusy.current = 0;
             live.hint = "";
           }
         }
-        // Only a line that may show replaces the waiting one: a per-frame writer repeating a line already shown in
-        // the last 30 s used to displace a fresh one-shot, which was then lost.
-        if (live.hint && now - (hintSeen.current.get(live.hint) ?? -1e9) > 30000) hintWait.current = { text: live.hint, at: now };
+        // live.hint: only lines companion.ts knows (act: a reply to what you just did; help: plain, rare) get through.
+        const say = live.hint ? companionLine(live.hint) : null;
+        if (say) {
+          const again = say.kind === "act" ? 3000 : HELP_REPEAT_MS;
+          const fresh = now - (hintSeen.current.get(say.text) ?? -1e9) > again;
+          const spaced = say.kind === "act" || now - helpAt.current > HELP_GAP_MS;
+          if (fresh && spaced) hintWait.current = { text: say.text, at: now, kind: say.kind };
+        }
         if (hintWait.current && now - hintWait.current.at > 12000) hintWait.current = null;
       }
       if (hintWait.current && !live.talking) {
         const now = performance.now();
-        const text = hintWait.current.text;
-        const last = hintSeen.current.get(text) ?? -1e9;
-        if (now - last <= 30000) hintWait.current = null;
-        else if (now >= hintBusy.current) {
+        const { text, kind } = hintWait.current;
+        if (now >= hintBusy.current) {
           hintWait.current = null;
           hintSeen.current.set(text, now);
+          if (kind === "help") helpAt.current = now;
           const ms = Math.min(6000, 2600 + text.length * 35);
           hintBusy.current = now + Math.min(ms, 2200);
           setWhisper(text);
@@ -761,17 +762,17 @@ export function OverworldScreen() {
       addApple();
       revealItem("apple");
       sfx.pick();
-      setWhisper("Mira gave you an apple. Backpack — eat it for a heart.");
+      setWhisper("Mira gave you an apple! Eat it from the Backpack to get a heart back.");
     }
     if (whoId === "nana") {
       const q = useGame.getState().quests.tonic ?? 0;
       if (q < 1) {
         useGame.getState().setQuest("tonic", 2);
         revealItem("tonic");
-        setWhisper("Nana’s drink. Backpack — drink it. Every heart fills.");
+        setWhisper("Nana gave you a drink! Drink it from the Backpack to fill all your hearts.");
       } else if (q === 1 && useGame.getState().refillTonic()) {
         sfx.chime();
-        setWhisper("Nana filled the bottle. Ten rupees.");
+        setWhisper("Nana filled your bottle for ten rupees.");
       }
     }
     if (whoId === "tess") {
@@ -1040,7 +1041,7 @@ export function OverworldScreen() {
         live.story = null;
         setReel(null);
         if (reel.id === "king-fall" && worldId === "keep") {
-          setWhisper("Walk into the light. Green Forest is first.");
+          setWhisper("Walk into the light. Green Forest is next.");
           const cleared = useGame.getState().worldsCleared;
           if (!cleared.includes("keep")) useGame.setState({ worldsCleared: [...cleared, "keep"] });
           live.warp = { x: 0, z: -12.2, to: "grove" };
@@ -1050,13 +1051,13 @@ export function OverworldScreen() {
           live.hint = "He took the light. Go in the castle.";
           playTheme("keep");
         } else if (reel.id === "echo-end" && worldId === "echo") {
-          setWhisper("The leftover split again. Proof Ridge is first.");
+          setWhisper("The Last Shadow got away again. Go to Proof Ridge next.");
           const cleared = useGame.getState().worldsCleared;
           if (!cleared.includes("echo")) useGame.setState({ worldsCleared: [...cleared, "echo"] });
           live.hint = "Walk into the light. Proof Ridge is first.";
           playTheme("dungeon");
         } else if (reel.id === "vault-end" && worldId === "vault") {
-          setWhisper("The last scrap of magic is gone.");
+          setWhisper("The last bit of dark magic is gone!");
           window.setTimeout(() => clearWorld("vault"), 2200);
         } else if (worldId === "keep") playTheme("keep");
         else if (worldId && isDungeon(worldId)) playTheme("dungeon");
@@ -1144,22 +1145,22 @@ export function OverworldScreen() {
         return;
       }
       if (worldId === "keep") {
-        setWhisper("Walk into the light. Green Forest is first.");
+        setWhisper("Walk into the light. Green Forest is next.");
         window.setTimeout(() => clearWorld(worldId), 2800);
         return;
       }
       if (worldId === "echo") {
-        setWhisper("The leftover split again. Proof Ridge is first.");
+        setWhisper("The Last Shadow got away again. Go to Proof Ridge next.");
         const cleared = useGame.getState().worldsCleared;
         if (!cleared.includes("echo")) useGame.setState({ worldsCleared: [...cleared, "echo"] });
         return;
       }
       if (worldId === "vault") {
-        setWhisper("The last scrap is gone. The horse is in the meadow.");
+        setWhisper("The last bit of dark magic is gone! Your horse is in the meadow.");
         window.setTimeout(() => clearWorld(worldId), 4200);
         return;
       }
-      setWhisper("The field is proven. The stone remembers.");
+      setWhisper("You did it! This place is safe now.");
       clearWorld(worldId);
     },
   };
@@ -1432,7 +1433,7 @@ export function OverworldScreen() {
       <UnderTint />
       {/* On touch the bottom-right is the button cluster: the whisper sat on top of Sword. Top-centre there. */}
       <div className={`pointer-events-none absolute z-30 ${padUi ? "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16" : "right-4 bottom-24"}`}>
-        <QuestWhisper text={padHint(whisper || (listenCue && !aLbl && !chipOn && !doorQuiz ? "Hit Q to listen." : ""))} />
+        <QuestWhisper text={padHint(whisper)} />
       </div>
 
       {banner ? (
@@ -2587,7 +2588,7 @@ export function OverworldScreen() {
                       g.grantBombs();
                       g.setQuest("tessSkip", 2);
                       revealItem("bombs");
-                      setWhisper("Tess’s prize. Bombs. Equip them. Throw at the sealed crag.");
+                      setWhisper("Tess gave you bombs! Pick them in the Backpack. Throw one at the sealed crag.");
                     } else {
                       g.addCoins(12);
                       revealItem("coin");

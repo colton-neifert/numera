@@ -172,6 +172,7 @@ import { Moments } from "./moments";
 import { Terraces, terraceLift, collideTerrace, onTerraceStairs } from "./terraces";
 import { SecretCave, collideSecret } from "./secretCave";
 import { BladeAltars } from "./bladeAltars";
+import { noteFoe } from "../companion";
 import { ReturnGates, collideReturn } from "./returnGates";
 import { Nooks, collideNooks } from "./nooks";
 import { Curious } from "./curious";
@@ -4652,7 +4653,11 @@ function FoeBody({
           }
         }
       }
-      if (d < aggroR) live.aggroIds.add(spot.id);
+      if (d < aggroR) {
+        live.aggroIds.add(spot.id);
+        // Run 89: the first time a kind of enemy notices you, the helper bubble names it and says what beats it.
+        noteFoe(spot.kind);
+      }
       else live.aggroIds.delete(spot.id);
       if (spot.kind === "sandwight" && d < aggroR && d > 3) {
         callT.current -= dt;

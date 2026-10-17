@@ -5518,7 +5518,7 @@ function DuckSnack() {
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 2.4 && (live.smashed.bread || live.carry === "flower") && Math.abs(live.speed) > 1.5) {
       follow.current = true;
-      if (!live.smashed.ducksnack) pay(7, "The duck believed you had bread. It followed anyway.", "ducksnack");
+      if (!live.smashed.ducksnack) pay(7, "The duck hoped you had bread. It followed you anyway.", "ducksnack");
     }
     if (follow.current) {
       const tx = live.x + Math.sin(live.playT) * 0.8;
