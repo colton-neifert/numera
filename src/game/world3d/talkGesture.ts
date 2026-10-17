@@ -89,7 +89,21 @@ export function talkPose(kind: GestureKind, t: number, seed = 0, yes = false): T
       lFore = [-0.18, 0, 0];
       head = [-0.06 + nod, 0.1, 0];
   }
-  return { kind, rArm: mix(idleR, rArm), rFore: mix(idleF, rFore), lArm: mix(rest, lArm), lFore: mix([-0.18, 0, 0], lFore), head: mix([0, 0, 0], head), lean };
+  // Run 87: the hero and villagers face -z, so a negative shoulder pitch swings the hand BACK (Payton saw arms
+  // flung behind the body). The gestures above were written as if -x were forward; mirror them front-to-back
+  // (negate pitch and twist, keep the sideways lift) so hands come forward toward the listener. Arms left at rest
+  // and the shake's lowered fist stay as they are.
+  const fwd = (v: V3): V3 => [-v[0], -v[1], v[2]];
+  const rFwd = rArm !== rest, lFwd = lArm !== rest && kind !== "shake";
+  return {
+    kind,
+    rArm: mix(idleR, rFwd ? fwd(rArm) : rArm),
+    rFore: mix(idleF, rFwd ? fwd(rFore) : rFore),
+    lArm: mix(rest, lFwd ? fwd(lArm) : lArm),
+    lFore: mix([-0.18, 0, 0], lFwd ? fwd(lFore) : lFore),
+    head: mix([0, 0, 0], head),
+    lean,
+  };
 }
 
 export const isYes = (line: string) => /^\s*(yes|yep|yeah|right|of course|sure)\b/i.test(line);

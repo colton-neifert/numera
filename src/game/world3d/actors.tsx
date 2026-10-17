@@ -746,8 +746,6 @@ export function Humanoid({
               ? 0.92
               : 1;
   const bodyWide = build === "stocky" || build === "heavy" ? 1.14 : build === "slim" || look.elder ? 0.9 : 1;
-  const sit = (hero && live.sit) || Boolean(sitPose?.current);
-  const warming = sit && ((hero && Boolean(live.sitAt?.warm)) || Boolean(warm?.current));
   const shirtCol = hero ? look.tunic : look.shirt ?? look.tunic;
   const bodyCloth = shirtCol;
   const pantsCol = dress || hero || look.pantsOwn ? look.pants : "#3a5a88";
@@ -1225,11 +1223,19 @@ export function Humanoid({
       return;
     }
 
+    // Run 87: sit is read live each frame. It was read at render, so the hero who sat down on a seat kept standing
+    // (in the seat) until something else re-rendered him. The arms were also mirrored: the hero faces -z, so a
+    // negative shoulder pitch put the hands behind him, through the chair back. Hands now rest on the lap (or reach
+    // to the fire when it is warm), and the shins hang down from the knees instead of sticking out straight.
+    const sit = (hero && live.sit) || Boolean(sitPose?.current);
+    const warming = sit && ((hero && Boolean(live.sitAt?.warm)) || Boolean(warm?.current));
     if (sit && !act) {
-      if (warming) setArms(-1.05, 0.08, 0.22, -1.02, -0.08, -0.22);
-      else setArms(-0.22, 0.08, 0.32, -0.18, -0.08, -0.32);
-      if (lFore.current) lFore.current.rotation.set(-0.35, 0, 0);
-      if (rFore.current) rFore.current.rotation.set(-0.32, 0, 0);
+      if (warming) setArms(1.05, -0.08, 0.22, 1.02, 0.08, -0.22);
+      else setArms(0.38, -0.08, 0.2, 0.34, 0.08, -0.2);
+      if (lFore.current) lFore.current.rotation.set(warming ? 0.3 : 0.62, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(warming ? 0.28 : 0.6, 0, 0);
+      if (lShin.current) lShin.current.rotation.x = -1.1;
+      if (rShin.current) rShin.current.rotation.x = -1.08;
       if (lLeg.current) {
         lLeg.current.position.set(-0.13, 0.42, 0.06);
         lLeg.current.rotation.set(1.15, 0.06, 0.08);

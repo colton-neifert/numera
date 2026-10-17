@@ -14,14 +14,15 @@ const { chestReach, doorReach, CHEST_REACH_END } = await import(pathToFileURL(jo
 test("chest: hang, reach low to the lid, lift with it", () => {
   assert.ok(Math.abs(chestReach(0).arm + 0.15) < 1e-9);
   const low = chestReach(0.3);
-  assert.ok(Math.abs(low.arm + 0.95) < 1e-9 && low.lean > 0.25 && low.knee > 0.35);
+  // Run 87: forward is +pitch (the hero faces -z) and leaning over the lid is -pitch.
+  assert.ok(Math.abs(low.arm - 0.95) < 1e-9 && low.lean < -0.25 && low.knee > 0.35);
   const top = chestReach(CHEST_REACH_END);
-  assert.ok(top.arm < -2 && top.lean < 0.1 && top.knee === 0);
-  for (let t = 0; t < CHEST_REACH_END; t += 0.05) assert.ok(chestReach(t + 0.05).arm <= chestReach(t).arm + 1e-9, "arms only rise");
+  assert.ok(top.arm > 2 && top.lean > -0.1 && top.knee === 0);
+  for (let t = 0; t < CHEST_REACH_END; t += 0.05) assert.ok(chestReach(t + 0.05).arm >= chestReach(t).arm - 1e-9, "arms only rise");
 });
 
 test("door: palms rise to the old push pose", () => {
   assert.ok(Math.abs(doorReach(0).arm + 0.15) < 1e-9);
-  assert.ok(Math.abs(doorReach(0.25).arm + 1.47) < 1e-9);
-  assert.ok(doorReach(0.12).arm > -1.47 && doorReach(0.12).arm < -0.15);
+  assert.ok(Math.abs(doorReach(0.25).arm - 1.47) < 1e-9 && doorReach(0.25).lean < 0);
+  assert.ok(doorReach(0.12).arm < 1.47 && doorReach(0.12).arm > -0.15);
 });
