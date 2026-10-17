@@ -3395,8 +3395,8 @@ function Player({
         const id = live.nearGate as WorldId;
         const mouth = TEMPLE_GATES.find((g) => g.world === id) ?? SECRET_MOUTHS.find((g) => g.world === id);
         beginRoomWarp(id, 0, 16.2, mouth ?? { x: live.x, z: live.z });
-      } else if (live.nearDungeonExit && !(puzzle.current && nearestBlock(puzzle.current, live.x, live.z, 2.2))) {
-        // Run 43: F at a stone beside the exit grabs the stone instead of leaving the temple.
+      } else if (live.nearDungeonExit && -Math.cos(live.yaw) > 0.3 && !(puzzle.current && nearestBlock(puzzle.current, live.x, live.z, 2.2))) {
+        // Run 43: F leaves only facing back out (+z), and F at a stone beside the exit grabs the stone instead.
         // Marsh and crater come out in front of their own gate (dry ground on the stone trail, 4.5 m out from the
         // mouth; the meadow spawn yaw faces +z, away from the arch). Every other temple keeps the cavern mouth.
         // Grove and ridge come out of their own secret mouths too (they used to drop you at Sun Hollow's mouth).
