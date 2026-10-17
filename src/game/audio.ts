@@ -38,12 +38,14 @@ export {
 };
 
 import * as V from "./sfxVoices";
-import { landIntensity, type Surface } from "./sfxSched";
+import { landIntensity, stepVoice, type Surface } from "./sfxSched";
 
 let ctx: AudioContext | null = null;
 let muted = false;
 
 let blockN = 0;
+/** Run 53: which foot the last step was (-1 left, 1 right); steps alternate. */
+let stepSide = 1;
 /** Run 50: how many shield blocks have sounded so far; the hero rig watches it to kick the shield back on a deflect. */
 export function blockCount() {
   return blockN;
@@ -878,7 +880,9 @@ export const sfx = {
   /** Footfall on a surface; `heavy` = running. Per-step pitch/filter/level variation lives in stepVoice. */
   step: (kind: Surface = "grass", heavy = false) => {
     count("step");
-    onBus((a, out, t) => V.footstep(a, out, t, kind, heavy ? 1.3 : 0.9));
+    stepSide = -stepSide;
+    const side = stepSide;
+    onBus((a, out, t) => V.footstep(a, out, t, kind, heavy ? 1.3 : 0.9, stepVoice(kind, heavy ? 1.3 : 0.9, Math.random, side)));
   },
   /** Landing; `fallSpeed` (m/s) scales it from a soft hop to a heavy drop. */
   land: (kind: Surface = "grass", fallSpeed = 6) => {

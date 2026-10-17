@@ -59,5 +59,9 @@ test("gait from speed, landing scales with fall, steps vary but stay gentle", ()
   assert.ok(s.landIntensity(100) <= 1.5);
   const a = s.stepVoice("grass", 1), b = s.stepVoice("grass", 1);
   assert.notDeepEqual(a, b);
+  // Run 53: with the same random draw, the right foot is darker and softer than the left.
+  const fixed = () => 0.5;
+  const L = s.stepVoice("stone", 1, fixed, -1), R = s.stepVoice("stone", 1, fixed, 1);
+  assert.ok(R.bp < L.bp && R.lp < L.lp && R.gain < L.gain);
   for (const k of ["grass", "dirt", "stone", "wood", "snow", "water", "dungeon"]) for (let i = 0; i < 50; i++) assert.ok(s.stepVoice(k, 1.6).gain <= 0.16, k);
 });

@@ -59,7 +59,9 @@ const BASE: Record<Surface, StepVoice> = {
   water: { lp: 2200, bp: 700, q: 0.5, dur: 0.2, gain: 0.095, thump: 0.017, grit: 0, splash: true, crunch: 0, scuff: 0 },
   dungeon: { lp: 3400, bp: 1300, q: 1.8, dur: 0.07, gain: 0.084, thump: 0.050, grit: 0.12, splash: false, crunch: 0, scuff: 0 },
 };
-export function stepVoice(kind: Surface, intensity: number, rnd: () => number = Math.random): StepVoice {
+/** `side`: -1 left foot, 1 right foot, 0 either. Run 50/53: the two feet differ a touch (the right lands a
+ *  little darker and softer), so a walk reads as left-right-left instead of one sample repeated. */
+export function stepVoice(kind: Surface, intensity: number, rnd: () => number = Math.random, side = 0): StepVoice {
   const b = BASE[kind] ?? BASE.grass;
   const v = (x: number, spread: number) => x * (1 + (rnd() * 2 - 1) * spread);
   const k = Math.max(0.4, Math.min(1.6, intensity));
@@ -67,10 +69,10 @@ export function stepVoice(kind: Surface, intensity: number, rnd: () => number = 
   const run = k > 1.15;
   return {
     ...b,
-    lp: v(b.lp, 0.18) * (run ? 1.15 : 1),
-    bp: v(b.bp, 0.22) * (run ? 1.12 : 1),
+    lp: v(b.lp, 0.18) * (run ? 1.15 : 1) * (side > 0 ? 0.92 : 1),
+    bp: v(b.bp, 0.22) * (run ? 1.12 : 1) * (1 - side * 0.07),
     dur: v(b.dur, 0.15) * (run ? 0.8 : 0.85 + 0.15 * k),
-    gain: Math.min(0.16, v(b.gain, 0.2) * k),
+    gain: Math.min(0.16, v(b.gain, 0.2) * k * (side > 0 ? 0.9 : 1)),
     thump: Math.min(0.1, v(b.thump, 0.25) * k),
     scuff: run && !b.splash ? 0.5 : 0,
   };
