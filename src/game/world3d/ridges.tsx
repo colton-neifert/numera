@@ -186,6 +186,12 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
   const stone = o.kind === "brick" ? "#b9a48a" : o.kind === "hollow" ? "#6a5344" : "#8d7b68";
   const pier = open * 0.5 + 2.4;
   const capH = Math.max(8, crest - y - h);
+  // Run 91: the boulders past the arch used fixed heights (5.5 / 7.2 m), so where the ground falls away they hung in
+  // the air (one 3.8 m up, south of Oakstead). Sit each on the ground under it, about half buried; the middle one moves to
+  // the side by the pier line, since on the ground it would have stood in the walkway with nothing to bump into.
+  const ry = yawOut(o.a);
+  const sit = (lx: number, lz: number, rad: number) =>
+    heightAt(x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)) - y + rad * 0.45;
   return (
     <group position={[x, y, z]} rotation={[0, yawOut(o.a), 0]}>
       {[-1, 1].map((s) => (
@@ -216,12 +222,12 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
         );
       })}
       {[-1, 1].map((s) => (
-        <mesh key={`glen${s}`} position={[s * (open * 0.5 + 2.4), 5.5, depth * 0.35 + 7]} rotation={[0.2, s * 0.35, s * 0.18]} castShadow>
+        <mesh key={`glen${s}`} position={[s * (open * 0.5 + 2.4), sit(s * (open * 0.5 + 2.4), depth * 0.35 + 7, 3.6), depth * 0.35 + 7]} rotation={[0.2, s * 0.35, s * 0.18]} castShadow>
           <dodecahedronGeometry args={[3.6, 0]} />
           {lamb("#a48c70", { kind: "stone", flat: true })}
         </mesh>
       ))}
-      <mesh position={[0, 7.2, depth * 0.4 + 12]} rotation={[0.35, 0.1, 0]} castShadow>
+      <mesh position={[open * 0.5 + 2.4, sit(open * 0.5 + 2.4, depth * 0.4 + 12, 3.1), depth * 0.4 + 12]} rotation={[0.35, 0.1, 0]} castShadow>
         <dodecahedronGeometry args={[3.1, 0]} />
         {lamb("#8a7660", { kind: "stone", flat: true })}
       </mesh>
