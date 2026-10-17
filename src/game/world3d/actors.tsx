@@ -108,6 +108,8 @@ export type HumanLook = {
   build?: "tall" | "stocky" | "slim" | "heavy";
   beard?: boolean;
   shirt?: string;
+  /** Run 46: villager wears `pants` as given (villagers otherwise share the blue trousers). */
+  pantsOwn?: boolean;
   apron?: string;
   hairStyle?: string;
   /** The girl hero: girl face, scarf and satchel, her own long hairstyle, but tunic and trousers (not a dress). */
@@ -710,7 +712,7 @@ export function Humanoid({
   const warming = sit && ((hero && Boolean(live.sitAt?.warm)) || Boolean(warm?.current));
   const shirtCol = hero ? look.tunic : look.shirt ?? look.tunic;
   const bodyCloth = shirtCol;
-  const pantsCol = dress || hero ? look.pants : "#3a5a88";
+  const pantsCol = dress || hero || look.pantsOwn ? look.pants : "#3a5a88";
   const sleeveCol = look.shirt && look.shirt !== look.tunic ? look.shirt : bodyCloth;
   const longSleeve = !dress;
 
@@ -2738,7 +2740,13 @@ export function N64Person({
 }) {
   const root = useRef<THREE.Group>(null);
   const body = useMemo(() => npcBody(kid ? undefined : id, look), [id, kid, look]);
-  const shownLook = useMemo(() => (kid || !id ? look : { ...look, build: body.build, stoop: body.stoop }), [kid, id, look, body]);
+  const shownLook = useMemo(() => {
+    // Run 46: a look built from HERO_LOOK (e.g. the years kid) keeps the hero's cream undershirt as `shirt`, which a
+    // villager wears as its body colour, so the tunic colour was lost. Such a look wears its tunic and its own trousers.
+    const heroish = !look.kit && look.shirt === HERO_LOOK.shirt;
+    const base = heroish ? { ...look, shirt: look.tunic, pantsOwn: true } : look;
+    return kid || !id ? base : { ...base, build: body.build, stoop: body.stoop };
+  }, [kid, id, look, body]);
   const pos = useRef(id && live.npcPos[id] ? { ...live.npcPos[id]! } : { x, z });
   // A remount (LOD/area swap) resumes the last shown heading, like pos, instead of snapping back to `facing`.
   const lastYaw = id ? live.npcPos[id]?.yaw : undefined;

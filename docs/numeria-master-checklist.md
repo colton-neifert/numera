@@ -648,3 +648,4 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Foot tilt checked with true side-on shots (run43/r45-side-*): uphill soles follow the slope, no fix needed.
 - [ ] Crater solve: all 4 doors, plates, key and bowls PASS; the final jewel/relic walk died on an HMR "no controls" reload, so jewel/relic/save are unverified.
 - [x] Run 46: sorrow phrase plays at most once per 8 s (Ash's 'Sorry' line had played it twice)
+- [x] Run 46: N64Person honours tunic and trousers for hero-derived looks (years kid wears its green tunic)
