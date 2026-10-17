@@ -937,6 +937,17 @@ export function OverworldScreen() {
     const onKey = (e: KeyboardEvent) => {
       if (writeBack === "compose") return;
       const cur = lines[page];
+      // Run 77: F (or E), the key that opened the talk, also continues it; it used to do nothing, so a kid
+      // pressing F again was stuck until trying Space. One press per keydown, not the auto-repeat.
+      const talkKey = (e.code === "KeyF" || e.code === "KeyE") && !e.repeat;
+      const go = e.code === "Space" || e.code === "Enter" || e.code === "KeyA" || talkKey;
+      // Run 77: a press while a pick line is still typing finishes the line (as on plain lines); it used to be
+      // swallowed (choosePick waits for the full line), so pick lines could not be skipped.
+      if (go && cur?.picks?.length && !askAgain && writeBack !== "ask" && typedN < cur.text.length) {
+        e.preventDefault();
+        setTypedN(cur.text.length);
+        return;
+      }
       if (cur?.picks?.length && !askAgain && writeBack !== "ask") {
         if (e.code === "KeyW" || e.code === "ArrowUp") {
           e.preventDefault();
@@ -959,7 +970,7 @@ export function OverworldScreen() {
           }
           return;
         }
-        if (e.code === "Space" || e.code === "Enter" || e.code === "KeyA") {
+        if (go) {
           e.preventDefault();
           const pick = cur.picks[pickI] ?? cur.picks[0];
           if (pick) choosePick(pick);
@@ -975,7 +986,7 @@ export function OverworldScreen() {
         setAgainYes((v) => !v);
         return;
       }
-      if (writeBack === "ask" && (e.code === "Space" || e.code === "Enter" || e.code === "KeyA")) {
+      if (writeBack === "ask" && go) {
         e.preventDefault();
         sfx.select();
         if (againYes) {
@@ -984,7 +995,7 @@ export function OverworldScreen() {
         } else endTalk();
         return;
       }
-      if (e.code === "Space" || e.code === "Enter" || e.code === "KeyA") {
+      if (go) {
         e.preventDefault();
         advanceTalk();
       }
@@ -2517,7 +2528,12 @@ export function OverworldScreen() {
           <p className="mt-3 text-[13px] text-muted">{padUi ? "Tap Yes or No" : "W / S or up / down · A or Space to pick"}</p>
         </div>
       ) : line?.picks?.length ? (
-        <div className="dialog-box" style={{ background: "#000", color: "#fff", borderColor: "#1a1a1a" }}>
+        <div
+          className="dialog-box"
+          style={{ background: "#000", color: "#fff", borderColor: "#1a1a1a" }}
+          // Run 77: a tap on a pick line that is still typing finishes it, like the plain-line box.
+          onClick={lineDone ? undefined : () => setTypedN(Math.max(line.text.length, rawLine?.text.length ?? 0))}
+        >
           <p className="text-[13px] tracking-[0.16em] text-white/70 uppercase">{line.speaker}</p>
           <p className="mt-2 text-lg leading-snug text-white">{line.text.slice(0, typedN)}</p>
           {lineDone ? (
