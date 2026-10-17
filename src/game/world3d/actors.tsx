@@ -2241,11 +2241,11 @@ export function Humanoid({
           {!dress
             ? [-1, 1].map((sd) => (
                 <group key={`build${sd}`}>
-                  <mesh position={[sd * 0.088, 0.39, -0.148]} rotation={[0.18, sd * 0.25, 0]} scale={[1.25, 0.78, 0.42]} castShadow>
+                  <mesh position={[sd * 0.085, 0.355, -0.128]} rotation={[0.12, sd * 0.3, 0]} scale={[1.55, 0.72, 0.26]} castShadow>
                     <sphereGeometry args={[0.085, 14, 10]} />
                     {lamb(bodyCloth, { kind: "cloth" })}
                   </mesh>
-                  <mesh position={[sd * 0.095, 0.41, 0.15]} rotation={[-0.2, sd * -0.3, sd * 0.2]} scale={[1.1, 1, 0.36]} castShadow>
+                  <mesh position={[sd * 0.092, 0.39, 0.128]} rotation={[-0.15, sd * -0.3, sd * 0.2]} scale={[1.3, 1, 0.24]} castShadow>
                     <sphereGeometry args={[0.08, 12, 10]} />
                     {lamb(bodyCloth, { kind: "cloth" })}
                   </mesh>
@@ -2524,9 +2524,9 @@ export function Humanoid({
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <mesh position={[0, 0.0, -0.058]} scale={[1, 1.1, 0.62]} castShadow>
-            <sphereGeometry args={[0.05, 12, 10]} />
-            {lamb(tintHex(pantsCol, 0.1), { kind: "cloth" })}
+          <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
+            <sphereGeometry args={[0.048, 12, 10]} />
+            {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
           <group position={[0, -SHIN_LEN, -0.02]}>
             <HeroBoot color={look.boots} />
@@ -2541,9 +2541,9 @@ export function Humanoid({
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <mesh position={[0, 0.0, -0.058]} scale={[1, 1.1, 0.62]} castShadow>
-            <sphereGeometry args={[0.05, 12, 10]} />
-            {lamb(tintHex(pantsCol, 0.1), { kind: "cloth" })}
+          <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
+            <sphereGeometry args={[0.048, 12, 10]} />
+            {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
           <group position={[0, -SHIN_LEN, -0.02]}>
             <HeroBoot color={look.boots} />
