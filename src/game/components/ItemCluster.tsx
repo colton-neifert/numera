@@ -55,8 +55,8 @@ function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "g
       <div className={`${s} ${ring} ${dim ? "opacity-40" : ""} flex items-center justify-center rounded-full border-2 text-lg leading-none shadow-[0_2px_4px_rgba(0,0,0,0.55)]`}>
         <span className="drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]">{icon}</span>
       </div>
-      {sub ? <span className="absolute -bottom-1.5 rounded bg-[#120e0a]/90 px-1 text-[10px] leading-tight font-semibold tabular text-[#f6f1e6]">{sub}</span> : null}
-      {keyName ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-0.5 text-[9px] leading-tight text-[#e8d48a]">{keyName}</span> : null}
+      {sub ? <span className="absolute -bottom-1.5 rounded bg-[#120e0a]/90 px-1 text-[11px] leading-tight font-semibold tabular text-[#f6f1e6]">{sub}</span> : null}
+      {keyName ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-1 text-[11px] leading-tight font-semibold text-[#e8d48a]">{keyName}</span> : null}
     </div>
   );
 }
@@ -72,7 +72,7 @@ export function ItemCluster(p: Props) {
       <div className="relative flex flex-col items-center">
         <Btn color="blue" size="lg" icon={p.riding && !act ? "🐎" : low && !act ? "❤️" : "A"} label={act ? `A · ${act}` : p.riding ? "A · Riding" : low ? "A · Low health" : "A · Action"} sub={low && !act ? `${Math.ceil(p.hp)}/${p.maxHp}` : undefined} keyName={p.pad || !act ? undefined : "F"} dim={!act && !p.riding && !low} />
         {act ? (
-          <span key={act} data-testid="a-action" className="a-pop absolute -top-5 rounded-md border border-[#a8c8ff] bg-[#2a5fb0] px-1.5 text-[11px] leading-tight font-bold whitespace-nowrap text-white shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
+          <span key={act} data-testid="a-action" className="a-pop absolute -top-6 rounded-md border border-[#a8c8ff] bg-[#2a5fb0] px-2 text-[13px] leading-tight font-bold whitespace-nowrap text-white shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
             {act}
           </span>
         ) : null}
@@ -87,13 +87,13 @@ export function ItemCluster(p: Props) {
       {p.riding ? (
         <div className="flex flex-col items-center" aria-label={`Carrots ${p.carrots} of 6`} data-cbtn="carrots">
           <span className={`text-lg leading-none ${p.tired ? "opacity-40" : ""}`}>🥕</span>
-          <span className="text-[10px] font-semibold tabular text-[#f6c070]">{p.carrots}/6</span>
+          <span className="text-xs font-semibold tabular text-[#f6c070]">{p.carrots}/6</span>
         </div>
       ) : null}
       {p.inDungeon || p.keys > 0 ? (
         <div className="flex flex-col items-center" aria-label={`Small keys ${p.keys}`} data-cbtn="keys">
           <span className="text-lg leading-none">🗝️</span>
-          <span className="text-[10px] font-semibold tabular text-[#e8d48a]">×{p.keys}</span>
+          <span className="text-xs font-semibold tabular text-[#e8d48a]">×{p.keys}</span>
         </div>
       ) : null}
     </div>

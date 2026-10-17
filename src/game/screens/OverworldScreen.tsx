@@ -1354,7 +1354,7 @@ export function OverworldScreen() {
             ) : (
               <div className="mt-1 flex items-center justify-end gap-2">
                 <Rupees n={coins} max={coinsMax ?? 100} />
-                {clock ? <span className="text-[10px] tabular text-[#e8d48a]">{clock}</span> : null}
+                {clock ? <span className="text-xs tabular text-[#e8d48a]">{clock}</span> : null}
                 {hasCompass ? <CompassRose /> : null}
               </div>
             )}
@@ -2506,11 +2506,11 @@ export function OverworldScreen() {
               {!againYes ? "▸ " : "   "}No
             </button>
           </div>
-          <p className="mt-3 text-[11px] text-muted">{padUi ? "Tap Yes or No" : "W / S or up / down · A or Space to pick"}</p>
+          <p className="mt-3 text-[13px] text-muted">{padUi ? "Tap Yes or No" : "W / S or up / down · A or Space to pick"}</p>
         </div>
       ) : line?.picks?.length ? (
         <div className="dialog-box" style={{ background: "#000", color: "#fff", borderColor: "#1a1a1a" }}>
-          <p className="text-[11px] tracking-[0.16em] text-white/70 uppercase">{line.speaker}</p>
+          <p className="text-[13px] tracking-[0.16em] text-white/70 uppercase">{line.speaker}</p>
           <p className="mt-2 text-lg leading-snug text-white">{line.text.slice(0, typedN)}</p>
           {lineDone ? (
           <div className={line.picks.length > 3 ? "mt-2 space-y-0.5" : "mt-3 space-y-1"}>
@@ -2525,13 +2525,13 @@ export function OverworldScreen() {
                 {p.label}
               </button>
             ))}
-            <p className="mt-3 text-[11px] text-white/50">{padUi ? "Tap an answer" : `W / S or 1-${Math.min(4, line.picks.length)} · A or Space to pick`}</p>
+            <p className="mt-3 text-[13px] text-white/50">{padUi ? "Tap an answer" : `W / S or 1-${Math.min(4, line.picks.length)} · A or Space to pick`}</p>
           </div>
           ) : <span className="mt-2 block h-7" />}
         </div>
       ) : line ? (
         <button type="button" className="dialog-box" style={{ background: "#000", color: "#fff", borderColor: "#1a1a1a" }} onClick={advanceTalk}>
-          <p className="text-[11px] tracking-[0.16em] text-white/70 uppercase">{line.speaker}</p>
+          <p className="text-[13px] tracking-[0.16em] text-white/70 uppercase">{line.speaker}</p>
           <p className="mt-2 text-lg leading-snug text-white">{line.text.slice(0, typedN)}</p>
           {lineDone ? <span className="mt-2 block text-center text-lg text-[#3d9dff]">▼</span> : <span className="mt-2 block h-7" />}
         </button>
@@ -2539,7 +2539,7 @@ export function OverworldScreen() {
       {skip ? (
         <div className="pointer-events-auto absolute inset-x-0 bottom-8 z-40 flex justify-center px-4">
           <div className="dialog-box w-full max-w-md">
-            <p className="text-[11px] tracking-[0.16em] text-[#e8d48a] uppercase">Skip · Tess</p>
+            <p className="text-[13px] tracking-[0.16em] text-[#e8d48a] uppercase">Skip · Tess</p>
             <p className="font-display mt-1 text-lg">Tap when the pebble is in the green. {skip.hits}/3</p>
             <div className="relative mt-3 h-4 overflow-hidden rounded-full bg-[#2a2018]">
               <span className="absolute top-0 h-full bg-[#3d8a32]" style={{ left: "40%", width: "20%" }} />

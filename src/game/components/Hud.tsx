@@ -486,11 +486,11 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
           style={{ left: `${r.left}%`, top: `${r.top}%`, width: `${r.len}%`, transform: `rotate(${r.ang}deg)` }}
         />
       ))}
-      <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[9px] font-bold tracking-[0.28em] text-[#e8d48a]">WHERE YOU HAVE BEEN</span>
+      <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[10px] font-bold tracking-[0.28em] text-[#e8d48a]">WHERE YOU HAVE BEEN</span>
       {shown.map((m) => (
         <span
           key={m.id}
-          className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[8px] font-semibold leading-none text-[#f6f1e6] drop-shadow"
+          className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] font-semibold leading-none text-[#f6f1e6] drop-shadow"
           style={{ left: `${px(m.x)}%`, top: `${pz(m.z)}%` }}
         >
           {glyph(m.kind)} {m.label}
@@ -502,7 +502,7 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
         return (
           <span
             key={g.world}
-            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[7px] font-semibold leading-none drop-shadow"
+            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[9px] font-semibold leading-none drop-shadow"
             style={{ left: `${left}%`, top: `${top}%`, color: g.color }}
           >
             ▽ hole
@@ -517,7 +517,7 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
       >
         <span className="block h-0 w-0 border-l-[5px] border-r-[5px] border-b-[11px] border-l-transparent border-r-transparent border-b-[#e8c040] drop-shadow" />
       </span>
-      <span className="absolute right-1 bottom-1 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[8px] tracking-wide text-[#e8d48a]">
+      <span className="absolute right-1 bottom-1 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[10px] tracking-wide text-[#e8d48a]">
         you · gold
       </span>
     </div>

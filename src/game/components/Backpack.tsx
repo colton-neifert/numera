@@ -655,7 +655,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
                 }}
               >
                 {s.name}
-                <span className="ml-2 text-[10px] tracking-[0.16em] text-[#c9a227]/80">{s.notes.split("").join(" ")}</span>
+                <span className="ml-2 text-xs tracking-[0.16em] text-[#c9a227]/80">{s.notes.split("").join(" ")}</span>
               </button>
             ))}
           </div>
@@ -694,15 +694,15 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         {cur?.action !== "equip" ? (
-          <p className="mt-2 text-center text-xs text-[#a89878]">
+          <p className="mt-2 text-center text-sm text-[#a89878]">
             {cur?.action === "use" && cur.useWhy ? cur.useWhy : cur?.action === "use" ? "Use never happens just by tapping the picture." : "This stays in the pack. It cannot be equipped."}
           </p>
         ) : (
-          <p className="mt-2 text-center text-xs text-[#a89878]">Tapping a picture only selects it. Press Equip to hold it.</p>
+          <p className="mt-2 text-center text-sm text-[#a89878]">Tapping a picture only selects it. Press Equip to hold it.</p>
         )}
 
         <div className="mt-3 rounded-lg bg-black/25 p-3">
-          <p className="text-[10px] tracking-[0.16em] text-[#e8d48a] uppercase">Sound</p>
+          <p className="text-xs tracking-[0.16em] text-[#e8d48a] uppercase">Sound</p>
           <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4]">
             Music
             <input
