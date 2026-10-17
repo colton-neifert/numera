@@ -496,8 +496,10 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
       { id: "vtp1", x: -4.2, z: roomZ(3), n: 2, color: "#c9a227" },
       { id: "vtp2", x: 4.2, z: roomZ(3), n: 9, color: "#3a2848" },
       { id: "vtp3", x: 12.2, z: roomZ(3), n: 3, color: "#c9a227" },
-      { id: "vtp4", x: -8.2, z: roomZ(3) - 10, n: 5, color: "#c9a227" },
-      { id: "vtp5", x: 8.2, z: roomZ(3) - 10, n: 7, color: "#c9a227" },
+      // Run 84: were at roomZ(3) - 10, past the closed south door (splitZ(3)) that the pads open: 5 and 7 could not be
+      // stood on, so the vault could not be finished. Now in the room, in front of the door.
+      { id: "vtp4", x: -8.2, z: roomZ(3) - 5, n: 5, color: "#c9a227" },
+      { id: "vtp5", x: 8.2, z: roomZ(3) - 5, n: 7, color: "#c9a227" },
     ],
     padOrder: [2, 3, 5, 7],
     murals: [
