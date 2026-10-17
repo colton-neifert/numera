@@ -38,22 +38,39 @@ export function ellipseR(a: number, rx: number, rz: number) {
   return base * bend;
 }
 
-/** Ground rises gently toward the cliffs, so the middle of the valley stays the low open field. */
-export function fieldBowl(x: number, z: number) {
+/**
+ * Ground rises gently toward the cliffs, so the middle of the valley stays the low open field.
+ *
+ * `oakEase` (0-1, Run 78): Oakstead's clear circle (r 88 round (0,-108)) also cut the rise off hard, leaving grassy
+ * steps of 0.5-2.4 m out in the open fields east and south-west of the village. Where the ground is open (over ~30 m
+ * from the cliff wall) the rise now fades in from r 88 to r 106 like the keep's. Nearer the wall the cut stays: there it
+ * reads as the lower cliff tier (3-7 m). field.ts passes 0 at house pads and a few props so nothing moves.
+ */
+export function fieldBowl(x: number, z: number, oakEase = 0) {
   const dx = x - RIDGE_C.x;
   const dz = z - RIDGE_C.z;
   const d = Math.hypot(dx, dz);
   const rad = ellipseR(Math.atan2(dz, dx), RIDGE_RX, RIDGE_RZ);
   const start = rad - 78;
   if (d < start || d > rad + 6) return 0;
-  if (Math.hypot(x, z + 108) < 88) return 0;
+  const dO = Math.hypot(x, z + 108);
+  if (dO < 88) return 0;
+  let oak = 1;
+  if (oakEase > 0 && dO < 106) {
+    const sm = (a: number, b: number, v: number) => {
+      const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const open = sm(22, 32, rad - d) * oakEase;
+    oak = 1 + (sm(88, 106, dO) - 1) * open;
+  }
   // Run 76: the keep's clear circle used to cut the rise off at r=42, leaving a grassy cliff up to 2.1 m behind the
   // castle (the "Too steep" stop at -21.5,130.9). It now fades in from r=42 to r=60, a slope the horse can ride.
   const dk = Math.hypot(x, z - 96);
   if (dk < 42) return 0;
   const k = Math.min(1, (dk - 42) / 18);
   const u = Math.min(1, (d - start) / 78);
-  return u * u * 7 * k * k * (3 - 2 * k);
+  return u * u * 7 * k * k * (3 - 2 * k) * oak;
 }
 
 function holeOn(a: number, openings: Opening[], thickPad: boolean) {

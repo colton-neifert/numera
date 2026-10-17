@@ -842,6 +842,29 @@ function fordShallow(x: number, z: number) {
   return 1 - 0.78 * u * u * (3 - 2 * u);
 }
 
+/**
+ * Run 78: how much Oakstead's ring step may be eased here (see fieldBowl). A house's height comes from the raw ground
+ * at its pad centre (padHeight), so the ease is held off within 2 m of every pad centre (one, -55.1,-179.3, sits in the
+ * band) and no house moves; likewise round OAK_RING_KEEP; the rest of a pad is flattened to that height anyway.
+ */
+/** Run 78: things in the band set on ground sampled once: the "woods" vine wall (walls.tsx) and a tree; leave their feet as they were. */
+const OAK_RING_KEEP = [
+  { x: -70, z: -166 },
+  { x: -72.2, z: -160.4 },
+];
+function oakRingEase(x: number, z: number) {
+  const dO = Math.hypot(x, z + 108);
+  if (dO < 88 || dO >= 106) return 0;
+  let w = 1;
+  for (const p of [...housePads(), ...OAK_RING_KEEP]) {
+    const d = Math.hypot(x - p.x, z - p.z);
+    if (d >= 4) continue;
+    const t = Math.max(0, Math.min(1, (d - 2) / 2));
+    w = Math.min(w, t * t * (3 - 2 * t));
+  }
+  return w;
+}
+
 function fieldHeightRaw(x: number, z: number): number {
   let carve = waterCarve(x, z) * fordShallow(x, z);
   if (carve > 0) {
@@ -852,7 +875,7 @@ function fieldHeightRaw(x: number, z: number): number {
       }
     }
   }
-  let y = baseHeight(x, z) + moundLift(x, z) + lipLift(x, z) + hushDelta(x, z) + ridgeLift(x, z) + fieldBowl(x, z) + treeLift(x, z) + rangeLift(x, z) + canyonLift(x, z);
+  let y = baseHeight(x, z) + moundLift(x, z) + lipLift(x, z) + hushDelta(x, z) + ridgeLift(x, z) + fieldBowl(x, z, oakRingEase(x, z)) + treeLift(x, z) + rangeLift(x, z) + canyonLift(x, z);
   y = pondBasin(x, z, y) - carve;
   const mu = moatRing(x, z);
   if (mu > 0) y -= mu * mu * 1.65;
