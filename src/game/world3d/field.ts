@@ -1510,26 +1510,29 @@ export type CrystalSpot = { id: string; x: number; z: number; y?: number };
  * Run 54: a sensible handful of the out-of-reach meadow foes and crystals, brought inside the ridge.
  * Overrides by id, so save flags (defeated/collected) stay stable; kinds are kept; the rest stay where they are.
  * Foes: four small groups of three on forest edges and by the ruin, well clear of the spawn and the village.
+ * Run 56: each group is one species so you can tell them apart at a glance (coat + fighting style come with the kind):
+ * stone glyphites lurk in the ruin (half-buried, guard, tough), green timesprouts hold the wood edge (circle and
+ * shoot), teal bog lizards hop round the pond, rust emberlings roam the east wood (fast lunges, spit).
  * Crystals: hidden corners (behind the knight plinth, the tent, the oak roots, the spire, the pond reeds...) and
  * up on the lookout and the tree-house deck. Each is 25 m+ from every other reachable crystal.
  */
-const MEADOW_MOVE: Record<string, { x: number; z: number; y?: number }> = {
-  // the broken watchtower on the hill
-  "meadow-e9": { x: 42, z: 20 },
-  "meadow-e4": { x: 33, z: 25.2 },
-  "meadow-e5": { x: 33, z: 14.8 },
-  // north-west wood edge
-  "meadow-e6": { x: -55, z: 55.2 },
-  "meadow-e10": { x: -55, z: 44.8 },
-  "meadow-e11": { x: -46.6, z: 58.4 },
-  // the reedy pond corner, south-west
-  "meadow-e12": { x: -120, z: -160 },
-  "meadow-e13": { x: -113, z: -153 },
-  "meadow-e14": { x: -127, z: -155 },
-  // the east wood edge
-  "meadow-e18": { x: 122, z: -74 },
-  "meadow-e19": { x: 113, z: -68.8 },
-  "meadow-e20": { x: 113, z: -79.2 },
+const MEADOW_MOVE: Record<string, { x: number; z: number; y?: number; kind?: string }> = {
+  // the broken watchtower on the hill: glyphites
+  "meadow-e9": { x: 42, z: 20, kind: "glyphite" },
+  "meadow-e4": { x: 33, z: 25.2, kind: "glyphite" },
+  "meadow-e5": { x: 33, z: 14.8, kind: "glyphite" },
+  // north-west wood edge: timesprouts
+  "meadow-e6": { x: -55, z: 55.2, kind: "timesprout" },
+  "meadow-e10": { x: -55, z: 44.8, kind: "timesprout" },
+  "meadow-e11": { x: -46.6, z: 58.4, kind: "timesprout" },
+  // the reedy pond corner, south-west: bog lizards
+  "meadow-e12": { x: -120, z: -160, kind: "driplet" },
+  "meadow-e13": { x: -113, z: -153, kind: "driplet" },
+  "meadow-e14": { x: -127, z: -155, kind: "driplet" },
+  // the east wood edge: emberlings
+  "meadow-e18": { x: 122, z: -74, kind: "emberling" },
+  "meadow-e19": { x: 113, z: -68.8, kind: "emberling" },
+  "meadow-e20": { x: 113, z: -79.2, kind: "emberling" },
   // crystals: hidden corners
   "meadow-c8": { x: 52, z: 46.2 },
   "meadow-c9": { x: 80, z: -44 },
