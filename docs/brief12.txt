@@ -1,0 +1,22 @@
+Brief 12 — Payton (age 11): "135 — THE ULTIMATE COMPLETE GAME OVERHAUL" (27 parts). Short summary.
+
+Payton wants the whole game to feel finished and polished. This agent's slice is world and gameplay, in this order:
+ 1. Stability first (no crashes, softlocks, leaks).
+ 2. Player feel: acceleration and stopping, slopes, landing, camera that avoids walls without jitter, feet/shadows never sink.
+ 3. Sun Meadow: landmarks, far silhouettes, branching paths, little stories in the world (broken cart, abandoned camp,
+    statue, tracks), grass that changes by zone, more tree kinds, faceted rocks, cuttable grass with the odd reward,
+    breakable rocks that look breakable.
+ 4. Village: distinct house shapes, interiors that differ per house and give a reason to go in, readable door states.
+ 5. Castle: towers, battlements, flags, moat, a heavy chained drawbridge.
+ 6. Water: shorelines, ripples, splashes, different kinds of water.
+ 7. Chests: hinged lid, creak, stays open after a save, chest tiers.
+ 8. Ladders and vines: hands and feet move together.
+ 9. Enemies: wind-up telegraphs, line of sight, hit reactions.
+10. Horse: hoof sounds that change by surface.
+11. Ambient sound per region.
+12. Dungeon puzzles: fair, no softlocks, a reset.
+13. Lighting and performance (iPad).
+14. Bug hunt.
+Not now: the far towns (question to Payton still open). Characters/faces/hair/body, dialogue/story, music, sword audio
+and pushing belong to the other agent. Keep spawn, KEEP_COL, TEST_ALL_GEAR, GrassTerrain segs, math logic, story,
+saves, the 3-year skip, horse carrots and regions as they are. Original music only, iPad playable, no Catholic content.
