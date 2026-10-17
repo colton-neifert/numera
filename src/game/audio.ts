@@ -702,6 +702,13 @@ export const sfx = {
     rumble(30, 0.25, 0.3);
     noise(0.1, 0.018, 600);
   },
+  /** Run 50: waking at home after fainting. A soft breath of air and three rising notes (D, F#, A), quiet. */
+  respawn: () => {
+    count("respawn");
+    noise(0.5, 0.012, 500);
+    [294, 370, 440].forEach((f, i) => window.setTimeout(() => tone(f, 0.42 - i * 0.06, "sine", 0.026), 120 + i * 170));
+    window.setTimeout(() => tone(587, 0.6, "triangle", 0.014), 680);
+  },
   /** Run 50: one crackle of a burning bomb fuse (the bomb loop calls it faster as the fuse runs down). */
   fuse: (urgent = false) => {
     count("fuse");

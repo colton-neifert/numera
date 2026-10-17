@@ -1750,6 +1750,7 @@ function Player({
         live.wakeT = 0;
         live.knock = null;
         useGame.getState().healAll();
+        sfx.respawn();
         // From a temple, warpTo would be eaten by this (temple) frame before the meadow mounts, which then fell back
         // to the square (2,-130). The meadow mount honours resumeAt (spawnOnField) instead.
         if (worldId !== "meadow") {
