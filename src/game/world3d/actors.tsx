@@ -15,7 +15,7 @@ import { npcBody } from "./npcBody";
 import { collideHouses, collideSheep } from "./house";
 import { collideVillage } from "./village";
 import { gaitFor, hoofHits } from "../sfxSched";
-import { sfx } from "../audio";
+import { sfx, blockCount } from "../audio";
 import { revealItem } from "../items";
 import { HP_PER_HEART } from "../components/Hud";
 import { puffAt, splashAt } from "./fx";
@@ -692,6 +692,8 @@ export function Humanoid({
   const poleG = useRef<THREE.Group>(null);
   const shield = useRef<THREE.Group>(null);
   const shieldUpG = useRef<THREE.Group>(null);
+  const blockSeen = useRef(blockCount());
+  const blockKick = useRef(0);
   const sheath = useRef<THREE.Group>(null);
   const flute = useRef<THREE.Group>(null);
   const rockG = useRef<THREE.Mesh>(null);
@@ -856,6 +858,18 @@ export function Humanoid({
       }
     }
     if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !riding && !tumbling && live.hasShield && live.shieldUp);
+    if (hero && shieldUpG.current) {
+      // Run 50: block deflect feedback. Each shield clang knocks the raised shield back and up for ~0.2 s, then it settles.
+      const n = blockCount();
+      if (n !== blockSeen.current) {
+        blockSeen.current = n;
+        blockKick.current = 1;
+      }
+      blockKick.current = Math.max(0, blockKick.current - dt * 5);
+      const k = Math.sin(blockKick.current * Math.PI * 0.5);
+      shieldUpG.current.rotation.set(0.15 - k * 0.45, 0.15, 0.35 + k * 0.12);
+      shieldUpG.current.position.set(0.02, -0.22 + k * 0.035, 0.12 + k * 0.05);
+    }
     if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (!live.shieldUp || riding));
     if (flute.current) flute.current.visible = Boolean(hero && live.ocarina);
 
@@ -2422,7 +2436,7 @@ export function Humanoid({
               </mesh>
             ) : null}
             {hero ? (
-              <group ref={shieldUpG} visible={false} position={[0.02, -0.22, 0.12]} rotation={[0.15, 0.15, 0.35]} scale={0.62}>
+              <group ref={shieldUpG} name="heroShieldUp" visible={false} position={[0.02, -0.22, 0.12]} rotation={[0.15, 0.15, 0.35]} scale={0.62}>
                 <HeroShield />
               </group>
             ) : null}

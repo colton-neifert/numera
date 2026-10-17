@@ -43,6 +43,12 @@ import { landIntensity, type Surface } from "./sfxSched";
 let ctx: AudioContext | null = null;
 let muted = false;
 
+let blockN = 0;
+/** Run 50: how many shield blocks have sounded so far; the hero rig watches it to kick the shield back on a deflect. */
+export function blockCount() {
+  return blockN;
+}
+
 /** Dev counters per sound (probes read window.__sfxCount). */
 function count(k: string) {
   if (typeof window === "undefined" || !import.meta.env?.DEV) return;
@@ -1128,6 +1134,7 @@ export const sfx = {
   },
   block: () => {
     count("block");
+    blockN++;
     noise(0.09, 0.04, 220);
     onBus(V.shieldClang);
   },
