@@ -659,3 +659,12 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [ ] Far lands (Whisperwood, Silverrun, Stoneback, Goldwaste, Mirefen, White Crown, Old Numer) can't be reached: the hero is clamped at ~260 m from the vale, and LAND_TRIPS is defined but unused. Nothing built there to audit.
 - [x] Years kid tunic colour: fixed by the other agent in 053833a (not re-shot yet).
 - [x] Run 46: ear has a deeper rounded bevel (rounder back edge) and a thicker helix rim/fold
+
+## Run 49 (brief 12, world/gameplay)
+- [x] docs/brief12.txt: summary of Payton's "135 ultimate overhaul" (world/gameplay slice).
+- [x] Stability: tsc clean; node --test 277 pass / 3 fail (the expected og:image ones); vite build OK.
+- [x] Chests: rare chests now creak their hinge before the jingle (common ones already did). Lid hinge, persistent open and big/small tiers already existed. Audio not listened to (code change only).
+- [x] Puzzles (no softlocks): re-entering a temple whose plate row isn't solved puts the stones back where they started; solved rows keep theirs. Probe `_r49reset`: crater stone moved, out to meadow and back, stones at start, PASS. dungeon-puzzles tests 7/7.
+- [x] Return-gate (Ashdoor) courtyard: three 26 m wall boxes and the 24 m root door were single boxes at centre height and floated off the slope; now 2 m blocks/planks on their own ground. Shots run49/before-pondW vs after-pondW, after-rootdoor.
+- [x] Float probe (qa-float-probe, 10 meadow spots): remaining flags are flower heads, castle upper storeys, smoke puffs and ridge arches (intended).
+- [ ] Not done yet: meadow landmark/grass/tree additions, village interiors, castle, water, ladders, enemies, ambience, lighting (most have earlier passes; see checklist above).
