@@ -640,3 +640,10 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [ ] Foot tilt: follow-cam hill shots taken (run43/after-walk-*); a clean pure side view is still to do.
 - [x] Run 44: elf ear cups slightly across its width (details follow the curve), darker concha and lighter helix rim
 - [x] Run 46: sad words beat fear words in lineExpr unless the line is about danger (Nora's 'Empty...' line gets sorrow + sad pose); tests
+
+## Run 45
+- [x] Years kid is a shared N64Person kid (grows up after the years).
+- [x] Oakstead square "dark slab" was a gate-side palisade stub seen edge-on: runs under 7 m now cut.
+- [x] Sun Meadow ridge "black stick" was an unlit lantern post: posts now carry a lantern box + cap.
+- [x] Foot tilt checked with true side-on shots (run43/r45-side-*): uphill soles follow the slope, no fix needed.
+- [ ] Crater solve: all 4 doors, plates, key and bowls PASS; the final jewel/relic walk died on an HMR "no controls" reload, so jewel/relic/save are unverified.
