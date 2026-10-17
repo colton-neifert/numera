@@ -2533,13 +2533,22 @@ function Player({
       // The horse doesn't take the terrace stairs: she halts at the foot (nose ~1.1 m ahead) and says so once.
       // Same for a steep rise ahead (the old rule in actors threw you off mid-gallop): she halts, you stay up.
       const horseRise = live.mounted && live.speed > 0 ? heightAt(nx + fx * 1.15, nz + fz * 1.15) - heightAt(live.x, live.z) : 0;
-      if (live.mounted && (horseRise > 0.8 || (worldId === "meadow" && onTerraceStairs(nx, nz, 1.1) && !onTerraceStairs(live.x, live.z, 0.2)))) {
+      // Run 68: nor does she jump down a steep bank into a creek. Its far bank is just as steep, so she was trapped in
+      // the bed with no way up either side (east stream by the bridge at ~(80,-41)). Gentle fords still let her in.
+      const creekDrop =
+        live.mounted && horseRise < -0.8 && worldId === "meadow" && !live.house &&
+        (standingInWater(nx + fx * 1.15, nz + fz * 1.15) || standingInWater(nx + fx * 2.3, nz + fz * 2.3));
+      if (live.mounted && (horseRise > 0.8 || creekDrop || (worldId === "meadow" && onTerraceStairs(nx, nz, 1.1) && !onTerraceStairs(live.x, live.z, 0.2)))) {
         nx = live.x;
         nz = live.z;
         live.speed = 0;
         if (live.playT - horseSayAt.current > 4) {
           horseSayAt.current = live.playT;
-          live.hint = horseRise > 0.8 ? "Too steep for the horse. Hop off here." : "The horse won't take stairs. Hop off here.";
+          live.hint = creekDrop
+            ? "Too steep a bank for her. Find a bridge or a gentle ford."
+            : horseRise > 0.8
+              ? "Too steep for the horse. Hop off here."
+              : "The horse won't take stairs. Hop off here.";
           sfx.neigh();
         }
       }
