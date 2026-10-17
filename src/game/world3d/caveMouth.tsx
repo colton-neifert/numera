@@ -11,6 +11,9 @@ import { lamb } from "./mats";
  */
 export function CaveMouth() {
   const y = heightAt(CAVE_MOUTH.x, CAVE_MOUTH.z);
+  // Run 93: the ground in front of the door is up to 0.7 m higher than at the mouth's centre, so the wolves stood
+  // knee-deep, the dirt patches were hidden and the rocks were sunk. Each of those now sits on its own ground.
+  const lift = (lx: number, lz: number) => heightAt(CAVE_MOUTH.x + lx, CAVE_MOUTH.z + lz) - y;
   const glow = useRef<THREE.MeshBasicMaterial>(null);
   const flame = useRef<(THREE.Mesh | null)[]>([]);
   useFrame(({ clock }) => {
@@ -101,11 +104,11 @@ export function CaveMouth() {
         </group>
       ))}
       {/* Stone wolves — silent guards, not blobs. */}
-      <StoneWolf x={-3.35} z={-2.05} yaw={0.35} />
-      <StoneWolf x={3.35} z={-2.05} yaw={-0.35} />
+      <StoneWolf x={-3.35} z={-2.05} yaw={0.35} lift={lift(-3.35, -2.05)} />
+      <StoneWolf x={3.35} z={-2.05} yaw={-0.35} lift={lift(3.35, -2.05)} />
       {/* Worn dirt leading in. */}
       {[-1.15, 0, 1.15].map((s, i) => (
-        <mesh key={`d${i}`} position={[s * 0.55, 0.03, -2.15 - i * 0.35]} rotation={[-Math.PI / 2, 0, 0.12 * i]} receiveShadow>
+        <mesh key={`d${i}`} position={[s * 0.55, 0.03 + lift(s * 0.55, -2.15 - i * 0.35), -2.15 - i * 0.35]} rotation={[-Math.PI / 2, 0, 0.12 * i]} receiveShadow>
           <circleGeometry args={[0.55, 8]} />
           {lamb("#8a7048", { kind: "dirt" })}
         </mesh>
@@ -114,7 +117,7 @@ export function CaveMouth() {
       {[-4.6, 4.4, -3.8, 3.6, -2.2, 2.4].map((s, i) => (
         <mesh
           key={`r${i}`}
-          position={[s, 0.32 + (i % 3) * 0.12, -0.2 - (i % 2) * 0.85]}
+          position={[s, 0.32 + (i % 3) * 0.12 + lift(s, -0.2 - (i % 2) * 0.85), -0.2 - (i % 2) * 0.85]}
           rotation={[0.2, i * 0.7, 0.25]}
           scale={[1, 0.65, 0.85]}
           castShadow
@@ -127,9 +130,9 @@ export function CaveMouth() {
   );
 }
 
-function StoneWolf({ x, z, yaw }: { x: number; z: number; yaw: number }) {
+function StoneWolf({ x, z, yaw, lift = 0 }: { x: number; z: number; yaw: number; lift?: number }) {
   return (
-    <group position={[x, 0.02, z]} rotation={[0, yaw, 0]}>
+    <group position={[x, 0.02 + lift, z]} rotation={[0, yaw, 0]}>
       <mesh position={[0, 0.62, 0.06]} rotation={[0.12, 0, 0]} castShadow>
         <capsuleGeometry args={[0.22, 0.42, 4, 8]} />
         {lamb("#6a6258", { kind: "stone" })}

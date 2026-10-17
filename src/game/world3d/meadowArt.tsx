@@ -1010,6 +1010,8 @@ setBareBoxes([
   }),
   ...TERRACE_COTTAGES.map((c) => ({ x: c.x, z: c.z, hx: c.hx + 0.3, hz: c.hz + 0.3 })),
   { x: KEEP_COL.cx, z: KEEP_COL.cz, hx: KEEP_COL.hx + 2.5, hz: KEEP_COL.hz + 2.5 },
+  // Run 93: the plank walk through the Oakstead gate (palisade.tsx OakStairs).
+  { x: VX + 2, z: VZ - 18 + 10.7 + 4.1, hx: 1.8, hz: 4.2 },
 ]);
 
 export function MeadowGrass() {

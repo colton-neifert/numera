@@ -160,8 +160,9 @@ function wallBlocks(out: Block[], ox: number, oz: number, dirX: number, dirZ: nu
   profile.forEach((h, i) => {
     const lx = ox + dirX * (i + 0.5) * W;
     const lz = oz + dirZ * (i + 0.5) * W;
-    const base = sampleH(RUIN.x + lx, RUIN.z + lz) - sampleH(RUIN.x, RUIN.z) - 0.25;
     const rows = Math.max(1, Math.ceil(h / C));
+    // Run 93: a 0.2-0.3 m stub sunk the full 0.25 m vanished under the grass; low stubs sink less so they still show.
+    const base = sampleH(RUIN.x + lx, RUIN.z + lz) - sampleH(RUIN.x, RUIN.z) - (rows === 1 ? Math.min(0.25, h * 0.35) : 0.25);
     for (let r = 0; r < rows; r++) {
       const k = Math.sin(seed * 12.9 + i * 7.3 + r * 3.1) * 0.5 + 0.5;
       const top = r === rows - 1;
