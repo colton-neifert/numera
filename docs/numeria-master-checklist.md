@@ -619,3 +619,15 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 - [x] Run 41: Body: defined chest and shoulder blades under the garment
 - [x] Run 41: Body: shorter snug sleeves so the shoulder and upper arm show
 - [x] Run 41: chest/blades flatter, knee caps same colour as trousers
+
+## Run 42: bolder temples, Oakstead slab and wagon, foot grounding
+- [x] Every styled temple has its own ceiling or sky: open sky for marsh, waste and ridge; a broken roof for fen; a leaf canopy for grove; a 46 m clock shaft with turning gears and spiral-stair towers for spire; a tree-ring dome for hollow; a barrel vault for grave; gold coffers for vault; a rock vault for crater; a crystal roof for echo; a water surface for lake.
+- [x] Themed facade on every door wall, floor inlays that show each room's shape, and smooth curved round rooms (32 collision slices; they were 8 boxes).
+- [x] Grove, lake, waste and ridge are themed too. 12 temples are styled now; cavern stays the natural cave.
+- [x] Per-temple atmosphere table in WorldCanvas.
+- [x] Reach probe: no puzzle points blocked and no hits on the main path in all 12 styled temples.
+- [x] Marsh "wb1 won't move" was a test-script bug: since Run 32, pushing needs F held. `screenshots/_r42solve.mjs` holds F. Every marsh puzzle step passes. The one FAIL is the probe's "granted exactly once" counter, which read 0 after the grant had already happened.
+- [ ] Crater solve: door 0, the fire eye, door 1 and five pushes pass. On the last push the hero ended up back outside in the meadow. Not yet diagnosed.
+- [x] The bare cream slab near the caravan spot (greatRegions) is removed. The Oakstead wagon is rebuilt with spoked wheels, axles, a plank bed with side boards, a tongue, a crate and hay.
+- [x] Hero foot grounding: per-foot terrain samples while walking too, soles tilt part-way (at most about 17 degrees), and the contact shadow lies on the slope.
+- [ ] Broader Oakstead/Sun Meadow clutter audit not done yet.
