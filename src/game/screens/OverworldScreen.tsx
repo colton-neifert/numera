@@ -1,5 +1,6 @@
 import { HEARTS } from "../hearts";
 import { setMusicFocus } from "../music";
+import { SaveIndicator } from "../components/SaveIndicator";
 import { lineExpr } from "../world3d/expression";
 import { Component, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -2651,6 +2652,7 @@ export function OverworldScreen() {
         </button>
       </div>
       <CharViewer />
+      <SaveIndicator />
       <CoordsHud />
     </div>
   );

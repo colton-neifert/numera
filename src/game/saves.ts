@@ -354,7 +354,12 @@ export function writeActive(fresh = false) {
     slots[i] = metaFrom(data);
   }
   writeSlots(slots);
+  // Run 53: tell the HUD a save landed (the save indicator listens; it throttles itself).
+  if (data.heroName && typeof window !== "undefined") window.dispatchEvent(new Event(SAVED_EVENT));
 }
+
+/** Run 53: fired on window after every successful write of the active save slot. */
+export const SAVED_EVENT = "numeria:saved";
 
 export function loadSlot(i: number) {
   setActiveSlot(i);
