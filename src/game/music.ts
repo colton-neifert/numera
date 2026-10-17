@@ -266,6 +266,8 @@ let fireAmt = 0;
 let nightAmt = 0;
 let battleAmt = 0;
 let waterAmt = 0;
+/** Run 52: inside (a house, a dungeon) per setScene; one-shot birds and leaf rustles never play there. */
+let sceneIndoor = false;
 let ambTimer: number | null = null;
 let fanfareUntil = 0;
 let ceremonyUntil = 0;
@@ -990,6 +992,7 @@ export function setScene(s: MusicScene) {
   nightAmt = fin(s.night);
   waterAmt = fin(s.water);
   fireAmt = fin(s.fire);
+  sceneIndoor = Boolean(s.indoor);
   battleAmt = fin(s.combat);
   if (s.world) curWorld = s.world;
   const audio = ac();
@@ -1145,7 +1148,8 @@ function startAmbience() {
     const now = audio.currentTime;
     if (bed === "dungeon" && Math.random() < 0.5) playCaveDrip(1);
     const outside = bed === "town" || bed === "field" || bed === "forest" || bed === "night" || bed === "shop" || bed === "ride";
-    if (outside && nightAmt < 0.45 && Math.random() < 0.28) {
+    // The grove/hollow temples run the "forest" bed and village houses the "town" one: no birdsong indoors.
+    if (outside && !sceneIndoor && nightAmt < 0.45 && Math.random() < 0.28) {
       const o = audio.createOscillator();
       o.type = "sine";
       const f0 = 1400 + Math.random() * 500;
@@ -1160,7 +1164,7 @@ function startAmbience() {
       o.start(now);
       o.stop(now + 0.11);
     }
-    if ((bed === "forest" || bed === "field" || bed === "night") && Math.random() < 0.35) {
+    if ((bed === "forest" || bed === "field" || bed === "night") && !sceneIndoor && Math.random() < 0.35) {
       const src = audio.createBufferSource();
       src.buffer = noiseBuf(audio);
       const f = audio.createBiquadFilter();
