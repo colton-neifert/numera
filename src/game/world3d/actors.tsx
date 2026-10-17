@@ -768,8 +768,17 @@ export function Humanoid({
     }
     if (b.t > 0) b.t -= dt;
   };
+  /** Run 50: hand the pose code the head WITHOUT last frame's look turn. Some branches nudge the head relatively
+   *  (the villager roll decay `rotation.z *= 0.85`); acting on the looked head, that baked the look into the pose and
+   *  it compounded every frame, so a held head turn (listening, reacting to the hero) twisted the head right off. */
+  const headPreLook = () => {
+    const h = head.current;
+    const j = h ? eased.current.get(h) : undefined;
+    if (h && j?.pre && Math.abs(h.quaternion.dot(j.written)) > 1 - 1e-9) h.quaternion.copy(j.pre);
+  };
   const poseFrame = (dt: number) => {
     if (!root.current) return;
+    headPreLook();
     // Blinks run before any pose branch: swimming, climbing, talking, sitting, aiming and the rest all return
     // early, and the eyes used to stay open (blink counter frozen) the whole time.
     blink.current -= dt;
@@ -2018,7 +2027,7 @@ export function Humanoid({
   // its target so stance changes blend, then layer a little life on the head (idle glances, and staying
   // level against the torso's twist while walking). Reads the pose without changing what it means.
   const _rootV = useMemo(() => new THREE.Vector4(), []);
-  const eased = useRef(new Map<THREE.Object3D, { shown: THREE.Quaternion; target: THREE.Quaternion; written: THREE.Quaternion }>());
+  const eased = useRef(new Map<THREE.Object3D, { shown: THREE.Quaternion; target: THREE.Quaternion; written: THREE.Quaternion; pre?: THREE.Quaternion }>());
   // The hero's root (body lean, turn and hip height) was never eased, so leaving a swing, a spin or the
   // item pose snapped the whole body. Ease it too; yaw takes the short way round and follows a spin 1:1.
   const rootE = useRef<{ s: THREE.Vector4; t: THREE.Vector4; w: THREE.Vector4 } | null>(null);
@@ -2066,7 +2075,9 @@ export function Humanoid({
         eased.current.set(obj, j);
         continue;
       }
-      if (!obj.quaternion.equals(j.written)) j.target.copy(obj.quaternion);
+      // Run 50: "unchanged" within float noise (blendPose's Euler round trip nudges the quaternion ~1e-16). The head
+      // is compared with its pre-look pose, which poseFrame restores before the pose code runs (see headPreLook).
+      if (Math.abs(obj.quaternion.dot(j.pre ?? j.written)) < 1 - 1e-9) j.target.copy(obj.quaternion);
       j.shown.slerp(j.target, k);
       obj.quaternion.copy(j.shown);
       if (ref === head) {
@@ -2119,6 +2130,7 @@ export function Humanoid({
         const roll = calm * Math.sin(t * 0.29 + 2.1) * 0.04;
         _lookE.set(pitch, yaw + listenYaw.current + nerv, roll);
         _lookQ.setFromEuler(_lookE);
+        (j.pre ??= new THREE.Quaternion()).copy(obj.quaternion);
         obj.quaternion.multiply(_lookQ);
       }
       j.written.copy(obj.quaternion);
