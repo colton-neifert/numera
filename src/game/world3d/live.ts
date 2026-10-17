@@ -393,6 +393,8 @@ export const live = {
   pushing: false,
   /** Run 32 Zelda push: braced against a block with A held (pose), and the current step's progress 0..1 (0 = pause). */
   pushBrace: false,
+  /** Run 55: squarely facing a push-stone face (the A label reads "Push"). */
+  nearPushFace: false,
   /** Run 32c: the dialogue line on screen (OverworldScreen writes it), so the speaker's face can match it. */
   talkLine: "",
   pushU: 0,

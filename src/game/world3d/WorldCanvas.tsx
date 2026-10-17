@@ -2558,6 +2558,7 @@ function Player({
         const side = ux > 0 ? "w" : ux < 0 ? "e" : uz > 0 ? "n" : "s";
         if (look > 0.82 && off < 0.62 && (!push.faces || push.faces.includes(side))) face = { ux, uz };
       }
+      live.nearPushFace = Boolean(face) && !live.mounted;
       const wasBraced = live.pushBrace;
       live.pushBrace = Boolean(push && grab && face && (towards || pushStep.current));
       // Run 32: the sword goes to the back sheath while braced (actors hides it), with the matching sounds.

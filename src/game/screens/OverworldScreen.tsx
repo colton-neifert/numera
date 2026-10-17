@@ -1,4 +1,5 @@
 import { HEARTS } from "../hearts";
+import { actionLabel } from "../actionLabel";
 import { setMusicFocus } from "../music";
 import { SaveIndicator } from "../components/SaveIndicator";
 import { lineExpr } from "../world3d/expression";
@@ -247,6 +248,8 @@ export function OverworldScreen() {
   /** Run 21: a one-shot hint that arrived while the slot was busy (heart/listen whisper, dialogue) waits here. */
   const hintWait = useRef<{ text: string; at: number } | null>(null);
   const [listenCue, setListenCue] = useState(false);
+  /** Run 55: the A label (actionLabel). One prompt at a time: A label, else the bottom chip, else the listen cue. */
+  const [aLbl, setALbl] = useState("");
   const [keys, setKeys] = useState(0);
   const [near, setNear] = useState<string | null>(null);
   const [horse, setHorse] = useState(false);
@@ -396,6 +399,7 @@ export function OverworldScreen() {
       // This interval is created once; read world/combat fresh each tick (the render-time values were stale, so the
       // music bed fell back to "field" in the castle and every temple after the first world change).
       const { currentWorld: worldId, combat } = useGame.getState();
+      setALbl(actionLabel());
       if (live.heartSay) {
         const said = live.heartSay;
         setWhisper(said);
@@ -1244,6 +1248,9 @@ export function OverworldScreen() {
       : []),
   ];
 
+  /** Run 55: a bottom action chip is up (any branch of the prompt chain below); the listen cue waits behind it. */
+  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || door || chest || (songGate && !song) || swim || zip || horse);
+
   return (
     <div className="relative h-full w-full bg-[#3a4a28]">
       {worldId ? (
@@ -1414,7 +1421,7 @@ export function OverworldScreen() {
       <UnderTint />
       {/* On touch the bottom-right is the button cluster: the whisper sat on top of Sword. Top-centre there. */}
       <div className={`pointer-events-none absolute z-30 ${padUi ? "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16" : "right-4 bottom-24"}`}>
-        <QuestWhisper text={padHint(whisper || (listenCue ? "Hit Q to listen." : ""))} />
+        <QuestWhisper text={padHint(whisper || (listenCue && !aLbl && !chipOn ? "Hit Q to listen." : ""))} />
       </div>
 
       {banner ? (
@@ -1452,7 +1459,8 @@ export function OverworldScreen() {
           }}
         />
       ) : null}
-      {altar && !talkId ? (
+      {/* Run 55: the A label already names this action (and the mounted stamina panel lives in the horse branch). */}
+      {aLbl && !live.mounted ? null : altar && !talkId ? (
         <button
           type="button"
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
