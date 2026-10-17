@@ -702,12 +702,18 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
               <mesh geometry={earGeo()} castShadow>
                 {lamb(skin, { kind: "skin", rim: true })}
               </mesh>
-              {/* Both faces get the inner ear, so whichever side the camera sees reads as an ear. */}
+              {/* Run 92 (Payton): the darker inner ear only on the face that looks forward and a little up (face f=1
+                  points toward -z, the way the face looks, on both ears); the back of the ear is plain skin. Both
+                  faces keep the light rims so the edge still reads from behind. The front concha sat flush with the ear face
+                  and lost the depth test (only the back one, which stood off the cupped face, ever showed), so it is
+                  lifted 4 mm off the face, and a shade darker because this face looks up into the light. */}
               {[1, -1].map((f) => (
                 <group key={f} scale={[1, 1, f]}>
-                  <mesh geometry={conchaGeo(f)} scale={[1, 1, -1]}>
-                    {lamb(tone(skin, -0.42), { kind: "skin" })}
-                  </mesh>
+                  {f === 1 ? (
+                    <mesh geometry={conchaGeo(f)} position={[0, 0, -0.004]} scale={[1, 1, -1]}>
+                      {lamb(tone(skin, -0.58), { kind: "skin" })}
+                    </mesh>
+                  ) : null}
                   {earRims(f).map((g, k) => (
                     <mesh key={k} geometry={g}>
                       {lamb(tone(skin, k ? -0.02 : 0.08), { kind: "skin" })}
