@@ -1028,6 +1028,8 @@ export function setScene(s: MusicScene) {
       amb.drone.gain.setTargetAtTime(tg.drone, now, 1.2);
       amb.droneO.frequency.setTargetAtTime(tg.droneHz, now, 0.5);
       amb.droneF.frequency.setTargetAtTime(tg.droneBand, now, 0.5);
+      // Run 79 listen-check: the last scene's ambient layer targets, for probes (DEV only).
+      if (import.meta.env?.DEV && typeof window !== "undefined") (window as unknown as { __amb?: unknown }).__amb = { bed: s.bed, world: w, indoor: Boolean(s.indoor), night: +nightAmt.toFixed(2), water: +(waterAmt * 0.045).toFixed(4), fall: +(Math.max(0, fin(s.fall)) * 0.09).toFixed(4), ...tg };
     }
   }
   let want = s.bed;
@@ -1159,7 +1161,11 @@ function startAmbience() {
     const audio = ctx;
     ensureGraph(audio);
     const now = audio.currentTime;
-    if (bed === "dungeon" && Math.random() < 0.5) playCaveDrip(1);
+    const shots = import.meta.env?.DEV ? (((window as unknown as { __ambShots?: string[] }).__ambShots ??= [])) : null;
+    if (bed === "dungeon" && Math.random() < 0.5) {
+      playCaveDrip(1);
+      shots?.push(`drip:${curWorld ?? ""}`);
+    }
     const outside = bed === "town" || bed === "field" || bed === "forest" || bed === "night" || bed === "shop" || bed === "ride";
     // The grove/hollow temples run the "forest" bed and village houses the "town" one: no birdsong indoors.
     if (outside && !sceneIndoor && nightAmt < 0.45 && Math.random() < 0.28) {
@@ -1176,6 +1182,7 @@ function startAmbience() {
       g.connect(ambBus);
       o.start(now);
       o.stop(now + 0.11);
+      shots?.push(`bird:${bed}`);
     }
     if ((bed === "forest" || bed === "field" || bed === "night") && !sceneIndoor && Math.random() < 0.35) {
       const src = audio.createBufferSource();
@@ -1193,6 +1200,7 @@ function startAmbience() {
       g.connect(ambBus);
       src.start(now);
       src.stop(now + 1.15);
+      shots?.push(`rustle:${bed}`);
     }
     if (fireAmt > 0.45 && Math.random() < 0.4) {
       const src = audio.createBufferSource();
@@ -1208,6 +1216,7 @@ function startAmbience() {
       g.connect(ambBus);
       src.start(now);
       src.stop(now + 0.18);
+      shots?.push(`crackle:${bed}`);
     }
   }, 2600 + Math.floor(Math.random() * 1800));
 }

@@ -1,0 +1,10 @@
+audio function
+oak-day {"world":"meadow","area":"village","dusk":0,"bed":"town","indoor":false,"night":0,"water":0,"fall":0,"wind":0.009,"insects":0,"village":0.007,"fire":0,"drone":0,"droneHz":49,"droneBand":260,"shots":{"bird:town":2}}
+oak-night {"world":"meadow","area":"village","dusk":1,"bed":"town","indoor":false,"night":1,"water":0,"fall":0,"wind":0.0045,"insects":0.012,"village":0.0028000000000000004,"fire":0,"drone":0,"droneHz":49,"droneBand":260,"shots":{}}
+field-night {"world":"meadow","area":"field","dusk":1,"bed":"field","indoor":false,"night":1,"water":0,"fall":0,"wind":0.0045,"insects":0.012,"village":0,"fire":0,"drone":0,"droneHz":49,"droneBand":260,"shots":{"rustle:night":3}}
+field-day {"world":"meadow","area":"field","dusk":0,"bed":"field","indoor":false,"night":0,"water":0,"fall":0,"wind":0.009,"insects":0,"village":0,"fire":0,"drone":0,"droneHz":49,"droneBand":260,"shots":{"rustle:field":3,"bird:field":1}}
+marsh-day {"world":"marsh","area":"field","dusk":0,"bed":"dungeon","indoor":true,"night":0,"water":0,"fall":0,"wind":0,"insects":0,"village":0,"fire":0,"drone":0.012,"droneHz":62,"droneBand":700,"shots":{"drip:marsh":1}}
+marsh-night {"world":"marsh","area":"field","dusk":1,"bed":"dungeon","indoor":true,"night":1,"water":0,"fall":0,"wind":0,"insects":0,"village":0,"fire":0,"drone":0.012,"droneHz":62,"droneBand":700,"shots":{"drip:marsh":1}}
+cavern {"world":"cavern","area":"field","dusk":0,"bed":"dungeon","indoor":true,"night":0,"water":0,"fall":0,"wind":0,"insects":0,"village":0,"fire":0,"drone":0.01,"droneHz":49,"droneBand":260,"shots":{"drip:cavern":3}}
+ERR []
+exit 0
