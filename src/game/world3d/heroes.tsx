@@ -1659,36 +1659,37 @@ export function GoldTrim() {
  * FIST_CENTER. All skin: back of hand, a curled finger roll with knuckle steps, and a thumb laid over the top.
  */
 export const FIST_CENTER: [number, number, number] = [0, -0.042, 0.004];
-export function HandFingers({ skin }: { skin: string }) {
-  const knuckle = shade(skin, -0.06);
-  const crease = shade(skin, -0.16);
+export function HandFingers({ skin, glove = false }: { skin: string; glove?: boolean }) {
+  const knuckle = shade(skin, glove ? -0.12 : -0.06);
+  const crease = shade(skin, glove ? -0.3 : -0.16);
+  const kind = glove ? "leather" : "skin";
   return (
     <group>
       {/* wrist stub so the hand grows out of the cuff */}
       <mesh position={[0, -0.006, 0]} castShadow>
         <boxGeometry args={[0.07, 0.03, 0.064]} />
-        {lamb(skin, { kind: "skin", flat: true })}
+        {lamb(skin, { kind, flat: true })}
       </mesh>
       {/* back of the hand / palm block */}
       <mesh position={[0, -0.04, 0.012]} castShadow>
         <boxGeometry args={[0.094, 0.07, 0.07]} />
-        {lamb(skin, { kind: "skin", flat: true })}
+        {lamb(skin, { kind, flat: true })}
       </mesh>
       {/* curled finger roll in front of the grip */}
       <mesh position={[0, -0.05, -0.03]} rotation={[0.35, 0, 0]} castShadow>
         <boxGeometry args={[0.096, 0.056, 0.046]} />
-        {lamb(knuckle, { kind: "skin", flat: true })}
+        {lamb(knuckle, { kind, flat: true })}
       </mesh>
       {[-0.034, -0.011, 0.012, 0.034].map((x, i) => (
         <mesh key={x} position={[x, -0.073 + (i % 2) * 0.003, -0.044]} rotation={[0.5, 0, 0]}>
           <boxGeometry args={[0.02, 0.016, 0.03]} />
-          {lamb(crease, { kind: "skin", flat: true })}
+          {lamb(crease, { kind, flat: true })}
         </mesh>
       ))}
       {/* thumb across the top of the grip */}
       <mesh position={[0.026, -0.018, -0.03]} rotation={[0.2, 0.5, 0.35]} castShadow>
         <boxGeometry args={[0.03, 0.03, 0.06]} />
-        {lamb(skin, { kind: "skin", flat: true })}
+        {lamb(skin, { kind, flat: true })}
       </mesh>
     </group>
   );

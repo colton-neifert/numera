@@ -499,6 +499,16 @@ const TUNIC_SKIRT_GEO = lathe([
   [0.252, -0.136],
   [0.236, -0.11],
 ], 24);
+/** Run 50: stitched seams on the hero bodice (both sides and down the back) so the tunic reads as sewn panels,
+ *  not one moulded shell. Each seam is a thin tube that follows TUNIC_TOP_GEO's profile at one angle, a hair proud. */
+const TUNIC_PROFILE: [number, number][] = [[0.214, 0.478], [0.244, 0.4], [0.246, 0.33], [0.228, 0.24], [0.206, 0.15], [0.21, 0.09]];
+function seamGeo(a: number) {
+  const pts = TUNIC_PROFILE.map(([r, y]) => new THREE.Vector3(Math.sin(a) * (r + 0.004), y, Math.cos(a) * (r + 0.004)));
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.0045, 4, false);
+}
+const SEAM_GEOS = [Math.PI / 2, -Math.PI / 2, 0].map(seamGeo);
+/** Run 50: the hero wears brown leather gloves (the bracers already sit on the wrist). */
+const HERO_GLOVE = "#7b5232";
 /** Waist pivot (chest space) the skirt swings about: the belt line. */
 const SKIRT_PIVOT_Y = 0.05;
 /** Head centre (head space) the hair rotates about, so the locks slide over the skull instead of through it. */
@@ -2193,6 +2203,16 @@ export function Humanoid({
                   </group>
                 </group>
               </group>
+              {/* Run 50: side and back seams plus a yoke seam across the shoulders, darker thread-green. */}
+              {SEAM_GEOS.map((g, i) => (
+                <mesh key={`seam${i}`} geometry={g} position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]}>
+                  {lamb(tintHex(bodyCloth, -0.28), { kind: "cloth" })}
+                </mesh>
+              ))}
+              <mesh position={[0, 0.455, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[0.96, 0.74, 1]}>
+                <torusGeometry args={[0.227, 0.0045, 4, 32]} />
+                {lamb(tintHex(bodyCloth, -0.28), { kind: "cloth" })}
+              </mesh>
               {/* laced V-neck over the cream undershirt */}
               <mesh position={[0, 0.455, -0.158]} rotation={[-0.2, 0, Math.PI]} scale={[1, 1, 0.3]}>
                 <coneGeometry args={[0.06, 0.16, 3]} />
@@ -2358,7 +2378,7 @@ export function Humanoid({
               </group>
             ) : null}
             <group ref={lHand} name={hero ? "heroHandL" : undefined} position={[0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
-              <HandFingers skin={look.skin} />
+              <HandFingers skin={hero ? HERO_GLOVE : look.skin} glove={hero} />
             </group>
             {hero ? (
               <mesh ref={rockG} visible={false} position={[0.02, -0.3, 0.06]} castShadow>
@@ -2407,7 +2427,7 @@ export function Humanoid({
               </group>
             ) : null}
             <group position={[-0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
-              <HandFingers skin={look.skin} />
+              <HandFingers skin={hero ? HERO_GLOVE : look.skin} glove={hero} />
             </group>
             {hero ? (
               <group ref={axe} visible={false} position={[-0.026, -0.26, 0.05]} rotation={[0.35, 0.2, 0.45]}>
