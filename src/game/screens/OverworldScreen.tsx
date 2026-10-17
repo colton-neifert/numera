@@ -1421,7 +1421,7 @@ export function OverworldScreen() {
       <UnderTint />
       {/* On touch the bottom-right is the button cluster: the whisper sat on top of Sword. Top-centre there. */}
       <div className={`pointer-events-none absolute z-30 ${padUi ? "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16" : "right-4 bottom-24"}`}>
-        <QuestWhisper text={padHint(whisper || (listenCue && !aLbl && !chipOn ? "Hit Q to listen." : ""))} />
+        <QuestWhisper text={padHint(whisper || (listenCue && !aLbl && !chipOn && !doorQuiz ? "Hit Q to listen." : ""))} />
       </div>
 
       {banner ? (
