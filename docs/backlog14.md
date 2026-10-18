@@ -75,8 +75,9 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - Hunt: top-down ortho tiles of the ring (_r122top.mjs, run122/top_w_*.jpg, 12 x 160 m) + free-camera stills (_r122eye.mjs) + ray pick (_r122pick.mjs). Float re-scan (_r109float.mjs TAG=r122): 211 of 5181, top hits are the zip-line cable, tree canopies and the keep-road bridge: all deliberate.
 - FIXED 0eed0de: the secret cave west of the arch (-124,-56) was a bare grey 20 x 5.6 m walled box with a flat lid standing in open grass. Now a grassy barrow hill with a rock face, dark mouth and boulders (barrow.tsx, 3 draws, visual only; corridor and colliders untouched). Sheet run122/sheet-secret-cave.jpg.
 - FIXED b897b10: the field arch (-108,-56) stood side-on to nothing; turned 90 deg and moved to x -106 so it frames the cave mouth. Sheet run122/sheet-field-arch.jpg.
-- OPEN: the Sum Shrine (-81.6,12) is a 17 x 36 m flat-roofed shoebox, a blank 36 m wall from the west (run122/eye_dark_2.jpg, eye_b_1.jpg); wants a pitched roof/pediment (house.tsx is compiled JSX).
-- OPEN: the Oldroot cave mouth (MOUTH in realms, oldroot.tsx) is two brown boxes and a slab lintel (run122/eye_dark_1.jpg, eye_b_2.jpg); wants a rock-cluster mouth.
+- FIXED 4636518 (Run 123): Sun Shrine: pitched tile roof, gables with a gold sun, plinth, pilasters, 12 side + 2 back windows (shrineDress.tsx; door still reachable, run123/shrine-door.txt). Sheet run123/sheet-sun-shrine.jpg. 21daa92: its two brown boxes are the push blocks; now carved with gold rings (run123/sheet-push-blocks.jpg).
+- FIXED 67b4ae8 (Run 123): Oldroot mouth is a boulder crag with a dark throat (run123/sheet-oldroot-mouth.jpg). 3a5c836: walking straight in never opened the cave (collideMouth band shoved the hero to dx +1.7, outside the trigger); now enters (run123/oldroot-walkin.txt).
+- FIXED c8ab10b (Run 123): field arch is coursed stone with keystone and moss (run123/sheet-field-arch.jpg).
 
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
