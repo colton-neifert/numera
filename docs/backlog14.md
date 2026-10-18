@@ -55,8 +55,12 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 
 ### 10 Run 116: hush wood
 - FIXED 87111bb: the hush bowl was bare grass. hushWood.tsx: 64 instanced dark trunks (solid, treeSolids "hush") with drooping teal tiers, 240 ferns, glow caps at roots, flagstone + lantern path mouth -> pool -> falls. 7 instanced draws, shown within 150 m: calls 944/401/487 -> 952/421/386, tris +10k (sheet-hush-wood.jpg).
-- OPEN: cliff trail start sits in the ring wall band (reachable only through the hush overlap); south trail blocked by collideCanyon at (-194,-260).
-- OPEN (minor): at the bank spot a trunk can sit between chase camera and hero; glow caps small at chase distance.
+- FIXED e1f19f1 (Run 117): cliff trail now starts inside the ring and leaves through the Side Cave (was 0.03 rad off the hole, in the wall); south trail gets a notch in the gorge's north wall, a walkable fallen trunk over the river and a cleft in the south wall (the hush log still needs the axe). Sweeps: cliff 182 / south 119 samples, 0 blocked bar the log; real walks 8.0 / 8.3 game-s end to end (sheet-trails.jpg).
+- FIXED 331149e (Run 117): hush trees between chase camera and hero dither out (trunk 0.22, overhanging canopy 0.25), 0 extra draws; glow caps 0.13 -> 0.22 m (sheet-hush-fade.jpg).
+
+### 11 Run 117: east fields
+- FIXED 54a08ee: east fields were the barest stretch in the ring (6-spot survey). 38 boulders, 340 wildflower tufts, and the Sun Ring at (150,85): nine stones, day hint, at night the centre lights them and pays 30 coins once (quest sunRing). 7 draws, ~12k tris (sheet-east-fields.jpg).
+- OPEN: the other bare fields: north-west hill (-70,130) and north field (60,130) still flat green; Sun Ring stones are plain boxes (could taper/carve).
 
 
 ### 9 Small polish
