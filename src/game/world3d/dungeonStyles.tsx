@@ -64,7 +64,7 @@ export function styledShell(world: WorldId) {
 export type Atmos = { key: string; sky: string; gnd: string; fog: string; bg: string; hemi: number; sun: number; amb: number; near: number; far: number };
 export const STYLE_ATMOS: Partial<Record<WorldId, Atmos>> = {
   marsh: { key: "#ffe0b0", sky: "#b8d8d0", gnd: "#24382e", fog: "#8fb0aa", bg: "#8fb0aa", hemi: 0.95, sun: 0.75, amb: 0.36, near: 30, far: 150 },
-  fen: { key: "#d8e8c0", sky: "#98b08a", gnd: "#22301a", fog: "#4a5a46", bg: "#4a5a46", hemi: 0.78, sun: 0.45, amb: 0.32, near: 22, far: 110 },
+  fen: { key: "#f4fff0", sky: "#d8f0e4", gnd: "#2a3e2c", fog: "#b4d4c4", bg: "#cfe8dc", hemi: 0.95, sun: 0.7, amb: 0.38, near: 30, far: 150 },
   echo: { key: "#c8a8ff", sky: "#9a80d8", gnd: "#241a3a", fog: "#160e26", bg: "#160e26", hemi: 0.68, sun: 0.32, amb: 0.3, near: 20, far: 90 },
   grave: { key: "#a8b8e0", sky: "#7080a8", gnd: "#1a1c24", fog: "#141824", bg: "#0e1018", hemi: 0.62, sun: 0.3, amb: 0.3, near: 16, far: 76 },
   spire: { key: "#ffc890", sky: "#c8a882", gnd: "#3a2a1a", fog: "#24180e", bg: "#120c06", hemi: 0.7, sun: 0.34, amb: 0.3, near: 20, far: 95 },
@@ -79,7 +79,7 @@ export const STYLE_ATMOS: Partial<Record<WorldId, Atmos>> = {
 /** Open-sky temples get a gradient sky dome with far scenery. [zenith, horizon] */
 const SKY: Partial<Record<WorldId, [string, string]>> = {
   marsh: ["#5a8a9a", "#c8dcd0"],
-  fen: ["#3a4a40", "#6a7a64"],
+  fen: ["#8cc4dc", "#e4f2e8"],
   grove: ["#4a90c8", "#c8e4e8"],
   waste: ["#5aa0d8", "#f4e0b8"],
   ridge: ["#3a7ad0", "#e0ecf8"],
@@ -161,7 +161,7 @@ type Pal = Record<string, { c: string; e?: string; ei?: number; o?: number; ds?:
 
 const PAL: Partial<Record<WorldId, Pal>> = {
   marsh: { wood: { c: "#8a6238", tex: "plank" }, dark: { c: "#4a3420" }, water: { c: "#2a5a58", e: "#0e3a3a", ei: 0.45 }, reed: { c: "#6a8a42" }, rope: { c: "#b8a070" }, lamp: { c: "#ffd27a", e: "#ffb040", ei: 1.4 }, inlay: { c: "#5a3e22" }, far: { c: "#3a5a4e" } },
-  fen: { stone: { c: "#7a8274" }, moss: { c: "#4e7a3a" }, root: { c: "#5a4030" }, slab: { c: "#8a907e" }, glow: { c: "#9ad8a0", e: "#6ac08a", ei: 0.9 }, inlay: { c: "#3e5a32" }, far: { c: "#3a4a3a" } },
+  fen: { stone: { c: "#9a9a8a" }, moss: { c: "#5a9a44" }, root: { c: "#3a4a3e" }, slab: { c: "#a8ac98" }, glow: { c: "#c8f8d0", e: "#8ae0a8", ei: 1.0 }, inlay: { c: "#e8ece0" }, far: { c: "#5a7a60" }, frame: { c: "#eef2ea" }, glass: { c: "#d8f4ec", e: "#9ad8c0", ei: 0.25, o: 0.3, ds: true }, pot: { c: "#b06a40" }, lily: { c: "#4a9a48" } },
   echo: { crystal: { c: "#c8a8f8", e: "#8a60e0", ei: 0.85 }, crystal2: { c: "#8ad0f0", e: "#40a0e0", ei: 0.8 }, rock: { c: "#3e3852", ds: true }, floor: { c: "#5a4a80", e: "#3a2860", ei: 0.5 }, inlay: { c: "#8a70d0", e: "#5a3aa0", ei: 0.5 } },
   grave: { stone: { c: "#8a8e9c", ds: true }, dark: { c: "#4c505c" }, tomb: { c: "#9a9ca4" }, candle: { c: "#f4e0b0", e: "#ffcf70", ei: 1.3 }, iron: { c: "#2c2c32" }, glass: { c: "#8070c0", e: "#6a50c0", ei: 0.9 }, inlay: { c: "#3a3e4a" } },
   spire: { brass: { c: "#d8b060", e: "#5a4010", ei: 0.3 }, wood: { c: "#8a6040" }, stone: { c: "#8a8478", ds: true }, face: { c: "#f4ecd4", e: "#6a6450", ei: 0.4 }, iron: { c: "#3a3a40" }, inlay: { c: "#c8a050", e: "#4a3008", ei: 0.25 } },
@@ -224,7 +224,7 @@ function build(world: WorldId, base: Wall[]) {
 
   const walls = styleWalls(world);
   const n = dungeonRoomCount(world);
-  const wallMat: Record<string, string> = { fen: "stone", echo: "rock", grave: "stone", spire: "stone", vault: "stone", crater: "brick", hollow: "bark", grove: "hedge", lake: "tile", waste: "sand", ridge: "stone", marsh: "wood" };
+  const wallMat: Record<string, string> = { fen: "glass", echo: "rock", grave: "stone", spire: "stone", vault: "stone", crater: "brick", hollow: "bark", grove: "hedge", lake: "tile", waste: "sand", ridge: "stone", marsh: "wood" };
   const wm = wallMat[world]!;
 
   // ---- Base walls (outer x=±48, end walls, door walls), at this temple's own height. ----
@@ -411,34 +411,55 @@ function build(world: WorldId, base: Wall[]) {
         ico("far", x, 12, z, 9, 8, 9);
       }
     } else if (world === "fen") {
-      for (let k = 0; k < 8; k++) {
-        const t = (k + 0.5) / 8;
+      // Run 126: Glass Swamp is a drowned glasshouse, not a second ruined swamp temple (it read like the Reed Crypt):
+      // white-painted iron frames, pale glass walls over a low stone plinth, a pitched glass roof on iron ribs,
+      // hanging planters and glowing lilies on the water. Airy daylight (STYLE_ATMOS / SKY fen).
+      for (let k = 0; k <= 8; k++) {
+        const t = k / 8;
         const z = a + t * L;
         for (const s of [-1, 1]) {
-          const x = s * (edge(t) + 0.2);
-          box("moss", x, cfg.side + 0.2, z, 1.4, 0.4, 3.2);
-          cyl("root", x - s * 0.4, 4.5, z + 1.2, 0.28, 9, [0.25, 0, s * 0.3]);
-          box("slab", s * (edge(t) - 2.5), 0.05, z, 3, 0.1, 2.2, [0, hash(seed + k) * 0.6, 0]);
+          const x = s * (edge(Math.min(0.999, Math.max(0.001, t))) + 0.25);
+          box("frame", x, cfg.side / 2, z, 0.28, cfg.side, 0.28);
+          if (k < 8) {
+            const zc = a + (t + 0.5 / 8) * L;
+            const xc = s * (edge((k + 0.5) / 8) + 0.3);
+            box("stone", xc, 0.6, zc, 0.6, 1.2, L / 8);
+            box("glass", xc, 1.2 + (cfg.side - 1.2) / 2, zc, 0.1, cfg.side - 1.2, L / 8 - 0.3);
+            box("frame", xc, 1.25, zc, 0.22, 0.14, L / 8);
+            box("frame", xc, cfg.side * 0.62, zc, 0.16, 0.12, L / 8);
+            if (k % 2 === 0) {
+              // hanging planter off the frame
+              cyl("root", xc - s * 0.9, cfg.side - 1.4, zc, 0.03, 2.2);
+              cyl("pot", xc - s * 0.9, cfg.side - 2.7, zc, 0.42, 0.5);
+              ico("moss", xc - s * 0.9, cfg.side - 2.3, zc, 0.9, 0.6, 0.9);
+            }
+          }
         }
       }
-      for (let k = 0; k < 4; k++) cyl("glow", (hash(seed + k) - 0.5) * 40, 0.12, a + hash(seed * 2 + k) * L, 0.18, 0.24);
-      // Broken roof: a few surviving beams and slabs high up, sky between them.
-      for (let k = 0; k < 5; k++) {
-        const z = a + (k + 0.5) * (L / 5);
-        if (hash(seed + k * 9) < 0.55) box("stone", (hash(seed + k) - 0.5) * 20, cfg.top, z, 30 + hash(k) * 30, 0.8, 2.2, [0, 0, (hash(seed - k) - 0.5) * 0.12]);
-        if (hash(seed + k * 4) < 0.35) box("slab", (hash(seed + k * 2) - 0.5) * 50, cfg.top + 0.6, z + 3, 14, 0.6, 9, [0.05, 0, 0.08]);
+      for (let k = 0; k < 6; k++) {
+        const x = (hash(seed + k) - 0.5) * 40, z = a + hash(seed * 2 + k) * L;
+        cyl("lily", x, 0.07, z, 0.9 + hash(k) * 0.5, 0.06);
+        cyl("glow", x + 0.3, 0.18, z - 0.2, 0.16, 0.22);
       }
+      // Pitched glass roof on iron ribs: eaves on the outer walls, ridge over the walkway.
+      const eave = cfg.side, ridge = cfg.top + 4, run = HALL_HALF, ang = Math.atan2(ridge - eave, run), slope = Math.hypot(run, ridge - eave);
+      for (const s of [-1, 1]) {
+        box("glass", (s * run) / 2, (eave + ridge) / 2, mid, slope, 0.12, L, [0, 0, -s * ang]);
+        for (let z = a + 2; z < b; z += 4) box("frame", (s * run) / 2, (eave + ridge) / 2 - 0.15, z, slope, 0.22, 0.22, [0, 0, -s * ang]);
+      }
+      box("frame", 0, ridge + 0.05, mid, 0.5, 0.4, L);
       if (door) {
-        // Ruined wall: jagged courses, a cracked arch over the door, roots hanging.
-        for (let x = -46; x <= 46; x += 3.1) {
+        // Door wall: glass bays between white mullions on a stone plinth, and an iron arch frame over the door.
+        for (let x = -46.5; x <= 46.5; x += 3.1) {
           if (Math.abs(x) < 5) continue;
-          const h = cfg.cross - 1 + hash(x + i * 3) * 5;
-          box("stone", x, h / 2, a, 3.0, h, 1.4);
-          box("moss", x, h + 0.15, a, 3.1, 0.3, 1.5);
+          box("stone", x, 0.7, a, 3.1, 1.4, 1.2);
+          box("glass", x, 1.4 + (cfg.cross - 1.4) / 2, a, 3.0, cfg.cross - 1.4, 0.12);
+          box("frame", x + 1.55, cfg.cross / 2, a, 0.24, cfg.cross, 0.3);
         }
-        for (const s of [-1, 1]) box("stone", s * 5.4, 4.5, fz, 1.6, 9, 1.0);
-        arch("stone", 0, 9, fz, 5.4, 4, 26);
-        for (let k = 0; k < 7; k++) cyl("root", (k - 3) * 2.2, 10.5 - hash(k + i) * 2, fz + 0.3, 0.12, 3 + hash(k * 2 + i) * 3);
+        box("frame", 0, cfg.cross + 0.1, a, 96, 0.3, 0.34);
+        for (const s of [-1, 1]) box("frame", s * 5.2, 4.5, fz, 0.6, 9, 0.6);
+        arch("frame", 0, 9, fz, 5.4, 4, 26);
+        box("glass", 0, 11, a, 9.6, 3.6, 0.12);
       }
     } else if (world === "echo") {
       for (let k = 0; k < 10; k++) {
