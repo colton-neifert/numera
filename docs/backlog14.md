@@ -14,6 +14,13 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED 7aa4a27: broadleaf trees stood in the water (5 of 169 solid trunks, e.g. (88,51) in the east stream). Placement only avoided ponds. Now 0 of 164.
 - OPEN: the stream's splash ring next to a still hero is huge (about 3 m across) and reads as a target decal.
 
+### 4 Camera (Run 109; answers the [char] camera items)
+- FIXED b33a526: on foot the camera sat 8.6-9.7 m back, 2.72 m up; now 6.2 m, 2.35 m up, 0.75 m shoulder (hero clearly bigger, sheet-cam-before-after.jpg). Fang heeled on the camera line; now 1.2 m behind on the far side, and he moves if he sits in view. A head ray against the real scene pulls the camera in front of eaves and walls.
+- FIXED 9747dd7 + 1afac1c: small props in the lower and side frame out to 1.6 m short of the hero fade to 0.28 (the spawn well base is gone from the frame), and a big low blocker lifts the camera 1.25 m. 5e481f0: nothing within 1.3 m of the hero fades (push stone: 0/140 faded frames).
+- FIXED 8390ae0: ride 8.2 m / 3.1 m up -> 6.9-7.8 m (by speed) / 2.85 m (sheet-ride-before-after.jpg).
+- Checked, fine: doorways home/oak0/smith and the home room (4.2 m, line clear) with a settled camera.
+- OPEN: instanced props (toadstools, stumps) and baked yards never fade; a toadstool can still fill a corner of the frame (the 'well' spot).
+
 ### 5 World / exploration
 - OPEN: Gale's balloon position isn't saved; after landing far away it is back at its home on reload (fine, but say so in Gale's line).
 
