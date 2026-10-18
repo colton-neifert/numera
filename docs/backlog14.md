@@ -65,3 +65,23 @@ Status: FIXED (commit) / OPEN / PROPOSED. Depths are the lowest leg vertex compa
 
 ### 2 Major visual (tour, Run 107)
 - OPEN: the follow camera ends up inside hillsides on steep ground (tour shots mount, snow, river show a slope face filling the view); it needs a terrain-aware pull-in.
+
+## [char] Found (Runs 108-110, character agent)
+Probes and sheets in screenshots/run108 and screenshots/run110.
+
+### 3 Movement / controls / animation
+- FIXED 337e751: sword cut in sync (whoosh 0 -> 67 ms after the button; foe hits 34 -> 107 ms, they used to land during the wind-up; blade crossing 150 -> 134 ms).
+- FIXED 6efd9fa: block push moved the stone on the first braced frame with the hands 84 cm off it. Now a 0.22 s brace, palms on the face (2-3 cm) first, slow-fast-slow 0.5 m steps, grid-exact, one scrape per real step (no scrape into a wall).
+- FIXED f5722e5: horse hooves hovered (no hoof down in 25/30 walk, 29/30 trot frames; gallop beats 8-20 cm up, the gallop legs out of step with the hoofbeats). Now a hoof is down every walk/trot frame and on every beat (0..1 cm).
+- FIXED (previous section's OPEN) aedf4ac: sheath sound when a pull starts; no re-sheath when the pull pauses.
+
+### 4 Missing interactions
+- FIXED e11a796: chest reveal. The camera stayed behind him (his back hid the chest, face and find); now it swings to his front-side. Axe, flute, compass, key and hearts showed as a yellow gem over his head; each has a model now.
+
+### 2 Major visual
+- OPEN: from the ride camera (directly behind) the horse is mostly hidden by the rider; reads as a brown rump and legs (camera owner).
+- OPEN: horse rear (stopping from a gallop) not probed after the ground lock.
+- OPEN: during a pull pause the sword shows again for a moment (actors' braced flag follows live.pulling), silently.
+
+### 9 Small polish
+- CHECKED Run 110: villagers face the hero when talking (0 deg error, 2 villagers x 3 sides), no T-poses, idles move a little (tallow 6 cm in 1 s). The lowest-vertex feet metric read -15..-27 cm for all ten on the Oakstead street while the frames show feet on the grass: metric suspect (raised street ground or a hidden child mesh), not a confirmed bug.
