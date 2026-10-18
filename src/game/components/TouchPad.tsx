@@ -317,6 +317,27 @@ function Act({
   /** OoT button colours: A blue (action), B green (sword). */
   tone?: "a" | "b";
 }) {
+  // Run 113: a held button that unmounts never got its pointerup: holding the context button to talk hid the
+  // pad (the talk opens) and touchState.talkHeld stayed true through the talk and after it (a stuck F: the next
+  // stone you walked up to was grabbed). Same when the label changed under the finger and the button remounted.
+  // Release on unmount and on lost capture, once per press.
+  const held = useRef(false);
+  const upRef = useRef(onUp);
+  upRef.current = onUp;
+  useEffect(
+    () => () => {
+      if (held.current) {
+        held.current = false;
+        upRef.current(performance.now());
+      }
+    },
+    [],
+  );
+  const release = (t: number) => {
+    if (!held.current) return;
+    held.current = false;
+    onUp(t);
+  };
   return (
     <button
       type="button"
@@ -339,10 +360,12 @@ function Act({
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
+        held.current = true;
         onDown(e.timeStamp);
       }}
-      onPointerUp={(e) => onUp(e.timeStamp)}
-      onPointerCancel={(e) => onUp(e.timeStamp)}
+      onPointerUp={(e) => release(e.timeStamp)}
+      onPointerCancel={(e) => release(e.timeStamp)}
+      onLostPointerCapture={(e) => release(e.timeStamp)}
       onContextMenu={(e) => e.preventDefault()}
     >
       {label}
