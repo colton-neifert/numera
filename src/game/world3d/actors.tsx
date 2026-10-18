@@ -455,6 +455,8 @@ function shapedLimb(len: number, pts: [number, number][]) {
 }
 /** Run 40: everything above the hips rides up this much so the longer legs (thigh +0.02, shin +0.02) still land. */
 const BODY_LIFT = 0.04;
+/** Run 101: how far the body sinks at the bottom of the faint kneel (knees and shins just on the ground). */
+const FAINT_DROP = -0.11;
 /** Run 41: short, snug sleeves so the shoulder and upper-arm shape shows below them. */
 const SLEEVE_TRIM: [number, number, number] = [0.9, 0.62, 0.9];
 const THIGH_LEN = 0.32;
@@ -1336,9 +1338,10 @@ export function Humanoid({
         rLeg.current.position.set(0.13, 0.5 - 0.12 * f, 0.04);
         rLeg.current.rotation.set(0.72 * f, -0.05, -0.06);
       }
-      // Run 98 (audit): the thighs went out flat (1.3) with straight shins and the body dropped 0.32, so both legs
-      // sank ~20 cm into the ground. Now a real kneel: thighs forward 0.75, shins folded back flat on the ground
-      // (shin pitch = -(pi/2 + thigh)), and the body only drops as far as the knees reach the ground.
+      // Run 98/101 (audit): the thighs went out flat (1.3) with straight shins and the body dropped 0.32, so both
+      // legs sank 9-22 cm into the ground. Now a real kneel: thighs forward 0.75, shins folded back flat on the
+      // ground (shin pitch = -(pi/2 + thigh)), and the body drops only until the knees and shins touch the ground
+      // (FAINT_DROP, measured in game: lowest leg point within a few mm of the standing sole height).
       if (lShin.current) lShin.current.rotation.x = -2.2 * f;
       if (rShin.current) rShin.current.rotation.x = -2.17 * f;
       // Run 92: negative pitch tips forward on this rig; the faint used to slump BACKWARD with the face to the sky.
@@ -1348,7 +1351,7 @@ export function Humanoid({
       }
       if (head.current) head.current.rotation.set(-0.3 * f, 0.15 * f, 0);
       root.current.rotation.x = -0.15 * f;
-      root.current.position.y = Number((globalThis as { __faintY?: number }).__faintY ?? -0.1) * f;
+      root.current.position.y = FAINT_DROP * f;
       return;
     }
 
