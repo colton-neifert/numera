@@ -1661,6 +1661,7 @@ function Player({
   const camPitch = useRef(0);
   const camDist = useRef(5.8);
   const gateTilt = useRef(0);
+  const hpSeen = useRef<number | null>(null);
   const camDesired = useRef(new THREE.Vector3());
   const gateCam = useRef(0);
   /** Latch so the temple jewel's onGate fires once per visit. */
@@ -1955,6 +1956,17 @@ function Player({
     if (live.spark > 0) live.spark = Math.max(0, live.spark - dt * 2.4);
     if (live.heroFlash > 0) live.heroFlash = Math.max(0, live.heroFlash - dt * 3.2);
     if (live.grabT > 0) live.grabT = Math.max(0, live.grabT - dt);
+    // Run 135: every hit flinches. Only hurtField set hurtT; the years boss, relic burns, the canyon bridge and the
+    // outpost wolf take hearts with useGame.setState directly (some with only a red flash, some with nothing). Any
+    // drop in hearts while you play (not to 0: that is the faint) starts the flinch and a red flash here.
+    {
+      const hpNow = useGame.getState().hp;
+      if (hpSeen.current != null && hpNow < hpSeen.current && hpNow > 0 && !live.passedOut) {
+        if (live.hurtT < 0.2) live.hurtT = 0.35;
+        live.heroFlash = Math.max(live.heroFlash, 0.7);
+      }
+      hpSeen.current = hpNow;
+    }
     if (live.hurtT > 0) live.hurtT = Math.max(0, live.hurtT - dt);
     // Faint and wake at home. sendHomeFromDeath set passedOut/wakeHome since the first commit, but nothing ever
     // advanced wakeT: at 0 hp the hero just stood there forever. Now: ~1 s faint pose (controls frozen), fade to
