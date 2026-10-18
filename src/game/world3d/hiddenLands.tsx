@@ -13,6 +13,7 @@ import { revealItem } from "../items";
 import { puffAt } from "./fx";
 import { HushWood } from "./hushWood";
 import { EastFields } from "./eastFields";
+import { NorthFields } from "./northFields";
 import {
   CAVE_HEART,
   CAVE_PATH,
@@ -943,6 +944,7 @@ export function HiddenLands() {
       <HushWood />
       {/* Run 117: mounted here (meadow only, like the rest) to keep WorldCanvas untouched. */}
       <EastFields />
+      <NorthFields />
     </group>
   );
 }

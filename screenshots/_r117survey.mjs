@@ -9,6 +9,6 @@ for (const [x, z, yaw] of SP) {
   await page.waitForTimeout(20000);
   const info = await L(() => { const r = window.__three.gl.info.render; return { calls: r.calls, tris: r.triangles }; });
   console.log(TAG, x, z, JSON.stringify(info));
-  await page.screenshot({ path: `screenshots/run117/${TAG}_${x}_${z}.jpg`, quality: 70 });
+  await page.screenshot({ path: `screenshots/${process.env.DIR || "run117"}/${TAG}_${x}_${z}.jpg`, quality: 70 });
 }
 await browser.close();
