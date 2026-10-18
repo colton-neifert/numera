@@ -1,5 +1,5 @@
 import { canAskMath, noteMathAsked, signRead } from "../mathSpots";
-import { CalmHeartOffer, PackOffers } from "../components/MathOffers";
+import { CalmHeartOffer, PackOffers, TalkBonus } from "../components/MathOffers";
 import { HEARTS } from "../hearts";
 import { actionLabel } from "../actionLabel";
 import { setMusicFocus } from "../music";
@@ -1496,6 +1496,7 @@ export function OverworldScreen() {
         />
       ) : null}
       {pack && !doorQuiz ? <PackOffers closePack={() => setPack(false)} /> : null}
+      {talkId && talkId !== "__letter__" && !doorQuiz ? <TalkBonus key={talkId} id={talkId} /> : null}
       <CalmHeartOffer hidden={Boolean(pack || talkId || doorQuiz)} />
       {/* Run 55: the A label already names this action (and the mounted stamina panel lives in the horse branch). */}
       {aLbl && !live.mounted ? null : altar && !talkId ? (

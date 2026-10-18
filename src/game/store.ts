@@ -223,7 +223,7 @@ type GameStore = {
   startFishQuiz: () => void;
   startHarvestQuiz: (kind: "shake" | "shroom" | "talk" | "read" | "climb", id: string) => void;
   startPackQuiz: () => void;
-  startBonusQuiz: () => void;
+  startBonusQuiz: (from?: string) => void;
   cancelQuiz: () => void;
   solveDoor: (correct: boolean) => void;
   collectCrystal: (world: WorldId, id: string) => void;
@@ -931,11 +931,11 @@ export const useGame = create<GameStore>()(
         // "pack" quiz is now the optional bonus offered inside it (startBonusQuiz).
         live.openPack = true;
       },
-      startBonusQuiz: () => {
+      startBonusQuiz: (from = "bonus") => {
         if (get().doorQuiz) return;
         live.doorMath = true;
         live.paused = true;
-        set({ doorQuiz: { houseId: "bonus", tries: 2, kind: "pack" } });
+        set({ doorQuiz: { houseId: from, tries: 2, kind: "pack" } });
       },
       cancelQuiz: () => {
         const q = get().doorQuiz;
@@ -964,18 +964,20 @@ export const useGame = create<GameStore>()(
           return;
         }
         if (q.kind === "pack") {
-          // Run 143: the optional backpack bonus (5 rupees); the pack opens again either way.
+          // Run 143: the optional bonus (5 rupees): from the backpack (the pack opens again either way) or a
+          // stone/well ("stone:<id>", the talk box stays open).
+          const fromPack = q.houseId === "bonus";
           if (correct) {
             live.doorMath = false;
-            live.paused = true;
-            live.openPack = true;
+            live.paused = fromPack;
+            if (fromPack) live.openPack = true;
             set({ doorQuiz: null, coins: Math.min(get().coinsMax ?? 100, get().coins + 5) });
             live.hint = "Nice! You got 5 rupees.";
             sfx.open();
           } else if (q.tries <= 1) {
             live.doorMath = false;
-            live.paused = true;
-            live.openPack = true;
+            live.paused = fromPack;
+            if (fromPack) live.openPack = true;
             set({ doorQuiz: null });
             live.hint = "No bonus this time. Good try!";
             sfx.miss();

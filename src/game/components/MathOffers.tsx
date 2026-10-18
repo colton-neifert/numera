@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { sfx } from "../audio";
-import { heartOfferReady, noteMathAsked, packBonusReady, PACK_REWARD } from "../mathSpots";
+import { heartOfferReady, noteMathAsked, packBonusReady, PACK_REWARD, stoneBonusReady } from "../mathSpots";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
 
@@ -15,12 +15,14 @@ const btn = "min-h-12 rounded-lg px-4 text-base font-semibold shadow-md";
 export function PackOffers({ closePack }: { closePack: () => void }) {
   const [bonus] = useState(() => packBonusReady());
   const [heart] = useState(() => heartOfferReady());
-  const [gone, setGone] = useState(false);
+  const [skipped, setSkipped] = useState(false);
   useEffect(() => {
     // Shown once = the bonus cooldown starts, so it never comes back on every open.
     if (bonus) noteMathAsked("pack");
   }, [bonus]);
-  if (gone || (!bonus && !heart)) return null;
+  // Skip hides only the bonus; the free-heart offer stays.
+  const showBonus = bonus && !skipped;
+  if (!showBonus && !heart) return null;
   return (
     <div data-math-offer="pack" className="pointer-events-auto absolute inset-x-0 bottom-3 z-[45] flex justify-center px-3">
       <div className="w-full max-w-xl rounded-xl border-2 border-[#c9a227] bg-[#1a1410]/95 p-3 text-[#f6f1e6] shadow-xl">
@@ -42,7 +44,7 @@ export function PackOffers({ closePack }: { closePack: () => void }) {
             </button>
           </div>
         ) : null}
-        {bonus ? (
+        {showBonus ? (
           <div className={`flex flex-wrap items-center gap-3 ${heart ? "mt-3" : ""}`}>
             <p className="flex-1 text-base leading-snug">Bonus! Solve one problem for {PACK_REWARD} rupees.</p>
             <button
@@ -56,7 +58,7 @@ export function PackOffers({ closePack }: { closePack: () => void }) {
             >
               Solve
             </button>
-            <button type="button" className={`${btn} bg-white/15 text-white`} onClick={() => setGone(true)}>
+            <button type="button" className={`${btn} bg-white/15 text-white`} onClick={() => setSkipped(true)}>
               Skip
             </button>
           </div>
@@ -104,6 +106,37 @@ export function CalmHeartOffer({ hidden }: { hidden: boolean }) {
       >
         ×
       </button>
+    </div>
+  );
+}
+
+/** Stones and wells: an optional bonus problem offered over the talk box (use key={talkId}). */
+export function TalkBonus({ id }: { id: string }) {
+  const [ready] = useState(() => stoneBonusReady(id));
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (ready) noteMathAsked("stone");
+  }, [ready]);
+  if (!ready || gone) return null;
+  return (
+    <div data-math-offer="stone" className="pointer-events-auto absolute inset-x-0 top-24 z-[45] flex justify-center px-3">
+      <div className="flex w-full max-w-md flex-wrap items-center gap-3 rounded-xl border-2 border-[#c9a227] bg-[#1a1410]/95 p-3 text-[#f6f1e6] shadow-xl">
+        <p className="flex-1 text-base leading-snug">Bonus! Solve one problem for {PACK_REWARD} rupees.</p>
+        <button
+          type="button"
+          className={`${btn} bg-[#3d8b4a] text-white`}
+          onClick={() => {
+            sfx.select();
+            setGone(true);
+            useGame.getState().startBonusQuiz(`stone:${id}`);
+          }}
+        >
+          Solve
+        </button>
+        <button type="button" className={`${btn} bg-white/15 text-white`} onClick={() => setGone(true)}>
+          No thanks
+        </button>
+      </div>
     </div>
   );
 }
