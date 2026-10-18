@@ -150,6 +150,23 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
         >
           <boxGeometry args={[0.9, 0.9, 0.9]} />
           <meshLambertMaterial color={b.color ?? "#8a7460"} />
+          {/* Run 123: a carved push block, not a plain brown box: a rim cap and a gold ring on each face (the same ring as the plates it belongs on). */}
+          <mesh position={[0, 0.47, 0]}>
+            <boxGeometry args={[0.96, 0.08, 0.96]} />
+            <meshLambertMaterial color="#5e5244" />
+          </mesh>
+          <mesh position={[0, -0.41, 0]}>
+            <boxGeometry args={[0.96, 0.1, 0.96]} />
+            <meshLambertMaterial color="#5e5244" />
+          </mesh>
+          {[0, 1, 2, 3].map((k) => (
+            <group key={k} rotation={[0, (k * Math.PI) / 2, 0]}>
+              <mesh position={[0, 0.02, 0.456]}>
+                <ringGeometry args={[0.2, 0.29, 12]} />
+                <meshBasicMaterial color={b.color ? "#2a2018" : "#c9a227"} />
+              </mesh>
+            </group>
+          ))}
         </mesh>
       ))}
       {spec.switches.map((s, i) => (
