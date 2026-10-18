@@ -3789,9 +3789,17 @@ function Player({
       const dz = ch.z - live.z;
       const len = Math.hypot(dx, dz) || 1;
       const desired = camDesired.current;
-      desired.set(live.x - (dx / len) * 3.1, live.y + 2.05, live.z - (dz / len) * 3.1);
+      // Run 108: the camera stayed behind him the whole time, so his back hid the open chest, the item held up and
+      // his face. Over his shoulder for the lid and the reach, then it swings ~125 deg round to his front-side
+      // (eased, from chest t 0.75), back and up enough to look over the open chest at his face and the find.
+      const sw = Math.min(1, Math.max(0, (ch.t - 0.75) / 0.6));
+      const e = sw * sw * (3 - 2 * sw);
+      const a = e * 2.2;
+      const bx = -dx / len, bz = -dz / len;
+      const ox = bx * Math.cos(a) + bz * Math.sin(a), oz = -bx * Math.sin(a) + bz * Math.cos(a);
+      desired.set(live.x + ox * (3.1 + e * 1.1), live.y + 2.05 + e * 0.3, live.z + oz * (3.1 + e * 1.1));
       camera.position.lerp(desired, 1 - Math.exp(-dt * 4.2));
-      camera.lookAt((live.x + ch.x) * 0.5, live.y + 1.05, (live.z + ch.z) * 0.5);
+      camera.lookAt((live.x + ch.x) * 0.5 * (1 - e) + live.x * e, live.y + 1.05 + e * 0.35, (live.z + ch.z) * 0.5 * (1 - e) + live.z * e);
     } else if (!live.house && live.talking && live.talkNpc && live.npcPos[live.talkNpc]) {
       const who = live.npcPos[live.talkNpc]!;
       const mx = (live.x + who.x) * 0.5;
