@@ -1069,8 +1069,10 @@ const NPCS_RAW: NpcDef[] = [
     id: "shopkeep",
     name: "Bess",
     world: "meadow",
-    x: 18,
-    z: -52,
+    // Run 141: behind her counter, on the step (was 18, -52 in old village units: 16 m south of the stall, outside
+    // the room, so a counter talk showed only the wall). The stall sits outside the old village box, so world units.
+    ...vWorld(18, -44.2),
+    worldAt: true,
     facing: Math.PI,
     indoor: "shop",
     look: L("#3d6a48", "#c9a227", { hair: "#3a2418", kerchief: "#3a5a38", kit: "apron", apron: "#efe6d4", shirt: "#efe6d4", prop: "veggies", longHair: true }),

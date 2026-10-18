@@ -406,6 +406,8 @@ const FOE_KB_V = 20;
 const CAM_FOOT = 6.2;
 const _sightTo = new THREE.Vector3();
 const _talkTry = new THREE.Vector3();
+/** Run 141: NPCs standing on a step (m): Bess's step behind the stall counter (house.tsx). */
+const TALK_LIFT: Record<string, number> = { shopkeep: 0.5 };
 /** Run 139: indoors the shoulder shot is for a face-to-face talk; across a shop counter the room camera stays. */
 function talkNear(p: { x: number; z: number }) {
   return Math.hypot(live.x - p.x, live.z - p.z) < 4;
@@ -3996,8 +3998,10 @@ function Player({
       const hut = live.house ? HOUSES.find((h) => h.id === live.house) : null;
       const back = tc.back ?? (hut ? 1.4 : 1.5);
       const side = tc.side ?? (hut ? 1.45 : 1.75);
-      const up = tc.up ?? (hut ? 1.8 : 1.85);
-      const face = (hut ? live.y : heightAt(who.x, who.z)) + (who.kid ? 0.95 : 1.32);
+      // Run 141: someone on a step (Bess behind her counter) lifts the aim and the camera with her.
+      const lift = TALK_LIFT[live.talkNpc] ?? 0;
+      const up = (tc.up ?? (hut ? 1.8 : 1.85)) + lift;
+      const face = (hut ? live.y : heightAt(who.x, who.z)) + (who.kid ? 0.95 : 1.32) + lift;
       const desired = camDesired.current;
       let sd = 1;
       desired.set(live.x + ux * back + sx * side, live.y + up, live.z + uz * back + sz * side);
@@ -5713,7 +5717,7 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
             chore={n.chore ?? (n.id === "shopkeep" ? "wipe" : n.id === "mill-man" ? "hammer" : undefined)}
             kid={n.kid}
             stay={Boolean(n.indoor) || n.stay || n.id === "mira"}
-            floorY={n.indoor === "yours" ? plat : undefined}
+            floorY={n.indoor === "yours" ? plat : TALK_LIFT[n.id] ? heightAt(n.x, n.z) + TALK_LIFT[n.id]! : undefined}
           />
         );
       })}

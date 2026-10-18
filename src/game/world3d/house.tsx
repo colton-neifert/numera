@@ -835,7 +835,11 @@ export function collideFurniture(nx, nz) {
 		bump(pushAabb(x, z, hut.x - 4.15, hut.z + 0.15, 0.52, 1.12, .28));
 		bump(pushAabb(x, z, hut.x + 3.55, hut.z - 2.85, 0.74, 0.52, .28));
 	}
-	if (kind === "shop") bump(pushAabb(x, z, hut.x, hut.z - 2.4, 3.5, .7, .42));
+	if (kind === "shop") {
+		bump(pushAabb(x, z, hut.x, hut.z - 2.4, 3.5, .7, .42));
+		// Run 141: Bess's step behind the counter is hers (feet never sink into it).
+		bump(pushAabb(x, z, hut.x, hut.z - 4.15, 3.6, 1.1, .42));
+	}
 	if (kind === "mill") bump(pushAabb(x, z, hut.x, hut.z, .55, .55, .4));
 	if (kind === "inn") {
 		if (live.innInRoom) bump(pushAabb(x, z, hut.x - 1.25, hut.z - .7, 1.25, .8, .4));
@@ -2785,6 +2789,8 @@ export function HouseInterior({ id }) {
 				}),
 				_jsxs("mesh", { position: [0, 1.43, -2.4], castShadow: true, receiveShadow: true, children: [_jsx("boxGeometry", { args: [7.5, .07, 1.5] }), _jsx("meshStandardMaterial", { color: "#8a6440", flatShading: true })] }),
 				_jsx(OakCounterWares, { top: 1.465, z: -2.3, step: .95 }),
+				// Run 141: Bess's step behind the counter (0.5 m, TALK_LIFT in WorldCanvas), so she shows above the 1.43 m top.
+				_jsxs("mesh", { position: [0, .25, -4.15], receiveShadow: true, children: [_jsx("boxGeometry", { args: [7.2, .5, 2.2] }), _jsx("meshStandardMaterial", { color: "#6a4a2c", flatShading: true })] }),
 				_jsx("group", { position: [0, 0, -7.75], children: _jsx(WareRack, { w: 6.2, h: 2.6, d: .6, rows: 3, stock: [["oats", "oats", "bombBag", "seedBag", "oats", "bombBag"], ["apples", "jar", "red", "full", "jarRed", "apples", "jar"], ["shield", "quiver", "arrows", "shield", "goldQuiver", "arrows"]] }) }),
 				_jsx("group", { position: [-3.6, 0, .4], rotation: [0, Math.PI / 2, 0], children: _jsx(WareRack, { w: 1.8, h: 2.2, d: .6, rows: 3, stock: [["oats", "seedBag"], ["hearts", "linen", "hearts"], ["jar", "apples"]] }) }),
 				_jsx("group", { position: [3.6, 0, .4], rotation: [0, -Math.PI / 2, 0], children: _jsx(WareRack, { w: 1.8, h: 2.2, d: .6, rows: 3, stock: [["bombBag", "bombs"], ["quiver", "arrows"], ["red", "full", "red"]] }) }),
