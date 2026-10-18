@@ -1632,6 +1632,10 @@ function NightStars() {
 /** Run 59: hero centre to push-stone centre while braced: 0.45 m half-stone + the brace pose's hand reach. */
 const PUSH_REACH = 1.3;
 
+/** Run 137: finds too small for the item-get camera swing (the same list skips the fist pump). */
+const SMALL_FIND = /^(coin|arrow|seed|apple|mushroom|wood|fish|cooked)$/;
+const bigFind = () => Boolean(live.getItem) && !SMALL_FIND.test(String(live.getItem));
+
 function Player({
   worldId,
   spawn,
@@ -1662,6 +1666,8 @@ function Player({
   const camDist = useRef(5.8);
   const gateTilt = useRef(0);
   const hpSeen = useRef<number | null>(null);
+  /** Run 137: 0 behind him .. 1 at his front-left, for a big find outside a chest. */
+  const itemSwing = useRef(0);
   const camDesired = useRef(new THREE.Vector3());
   const gateCam = useRef(0);
   /** Latch so the temple jewel's onGate fires once per visit. */
@@ -3945,6 +3951,24 @@ function Player({
       desired.set(live.x + ox * (3.1 + e * 1.1), live.y + 2.05 + e * 0.3, live.z + oz * (3.1 + e * 1.1));
       camera.position.lerp(desired, 1 - Math.exp(-dt * 4.2));
       camera.lookAt((live.x + ch.x) * 0.5 * (1 - e) + live.x * e, live.y + 1.05 + e * 0.35, (live.z + ch.z) * 0.5 * (1 - e) + live.z * e);
+    } else if (!live.house && !live.mounted && !live.swim && (bigFind() || itemSwing.current > 0)) {
+      // Run 137: a big find that is not from a chest (a gift, a reward) left the chase camera behind him: you saw his
+      // back and two fists in the air, never his face or the find. Orbit (not a straight lerp, which ran through his
+      // head) round to his front-left, so the held-up find and his face read above the item card; orbit
+      // back behind him when the card closes (the chest path above does the same after the lid).
+      const want = bigFind() ? 1 : 0;
+      itemSwing.current += (want - itemSwing.current) * (1 - Math.exp(-dt * 3.2));
+      if (!want && itemSwing.current < 0.03) itemSwing.current = 0;
+      const u = itemSwing.current;
+      const e = u * u * (3 - 2 * u);
+      const fx = -Math.sin(live.yaw);
+      const fz = -Math.cos(live.yaw);
+      const a = Math.PI - e * (Math.PI - 0.6);
+      const ox = fx * Math.cos(a) - fz * Math.sin(a);
+      const oz = fx * Math.sin(a) + fz * Math.cos(a);
+      const r = camDist.current + (4.1 - camDist.current) * e;
+      camera.position.set(live.x + ox * r, live.y + 2.35 - 0.2 * e, live.z + oz * r);
+      camera.lookAt(live.x, live.y + 1.32 - 0.25 * e, live.z);
     } else if (!live.house && live.talking && live.talkNpc && live.npcPos[live.talkNpc]) {
       const who = live.npcPos[live.talkNpc]!;
       // Run 137: over the hero's shoulder onto the NPC. The old side-on two-shot (3.6 m out from the midpoint) put
