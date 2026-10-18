@@ -21,6 +21,9 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - Checked, fine: doorways home/oak0/smith and the home room (4.2 m, line clear) with a settled camera.
 - OPEN: instanced props (toadstools, stumps) and baked yards never fade; a toadstool can still fill a corner of the frame (the 'well' spot).
 
+### 2b Floating props (Run 109 scan, screenshots/_r109float.mjs on 8096)
+- OPEN: 201 of 5147 small meshes have their bottom 0.12-1.2 m over the highest ground under them with nothing under their centre. Most look intended (stall canopies, table tops, banners); not yet confirmed by eye. Worth a look first: the Oakstead row of r1.8 m cylinders at (0..5.5, -78..-96) up 1.1 m; a red box at (73.6, 537.7) up 1.14 m; dark boxes at (70, -108) and (54, -40) up 0.8-1.0 m. List: run109/float-before.json.
+
 ### 5 World / exploration
 - OPEN: Gale's balloon position isn't saved; after landing far away it is back at its home on reload (fine, but say so in Gale's line).
 
