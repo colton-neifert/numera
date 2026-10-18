@@ -3996,10 +3996,26 @@ function Player({
       if (!live.house && !live.zipping) {
         if (--camRayN.current <= 0) {
           camRayN.current = 4;
-          camRayFree.current = sightFree(camRay.current, camera, scene, group.current, live.x, live.y + 1.35, live.z, desired);
+          camRayFree.current = sightFree(camRay.current, camera, scene, group.current, live.x, live.y + 1.35, live.z, desired, fadeNow);
+          // Chest and knees, cast to where the camera would be without the prop lift (no see-saw): small props
+          // fade, a big low blocker (a baked yard, a well base) lifts the camera to look over it instead.
+          _camBase.copy(camera.position);
+          _camBase.y -= camPropLift.current;
+          const low = Math.min(
+            sightFree(camRay.current, camera, scene, group.current, live.x, live.y + 0.85, live.z, _camBase, fadeNow),
+            sightFree(camRay.current, camera, scene, group.current, live.x, live.y + 0.35, live.z, _camBase, fadeNow),
+          );
+          camPropNeed.current = low < 1 ? 1.25 : 0;
+          // Out to 1.6 m short of the hero, so props he stands beside stay solid.
+          nearFade(camRay.current, camera, scene, group.current, fadeNow, Math.max(2.4, camera.position.distanceTo(group.current?.position ?? camera.position) - 1.6));
+          applyFades();
         }
         free = Math.min(free, camRayFree.current);
-      } else camRayFree.current = 1;
+      } else {
+        camRayFree.current = 1;
+        camPropNeed.current = 0;
+        if (faded.size) applyFades();
+      }
       // Run 67: tree canopies no longer pull the camera in (Runs 62-65 did, down to ~3.5 m): leaves near the camera or
       // on its sight line to the hero dither see-through instead (lush/trees.tsx). Trunks and walls still pull.
       camPull.current += (free - camPull.current) * (1 - Math.exp(-dt * (free < camPull.current ? 12 : 2.2)));
