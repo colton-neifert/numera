@@ -33,8 +33,17 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - Measured (run107/tour.json, renderer calls per view; the box's software renderer runs at ~1/30 real time, so frame time is not meaningful here): Oakstead gate 3729 calls / 511k tris, drawbridge 2100-5200 / 300-940k, the Vale 2909 / 541k; the outer regions 190-440 calls. The castle/Oakstead side is the hot spot.
 - FIXED ad713db: castle keep 220 -> 31 draw items, gatehouse 153 -> 18 (shadow casters 133 -> 9, 97 -> 7), pixel-identical (sheet-keep-merge.jpg).
 - FIXED 3ba5205: the 19 cottage yards near the square 589 -> 76 draw items (shadow casters 133 -> 19), pixel-identical (sheet-yard-merge.jpg).
-- OPEN: ~660 untextured white Lambert meshes in view of the drawbridge (transparent flag on, no vertex colours), spread over many small groups; not yet traced to a component. Villagers are ~30 meshes each (Lathe/Sphere parts at (-8,5,83) and (-6,5,-104)); that is the character agent's area.
+- CHECKED 030ff5b (Run 112, run112/white.txt): re-counted from the drawbridge, the whole scene has 62 untextured pure-white meshes, not ~660 (the Run 107 count predates the keep/gatehouse/yard merges and geoSweep): 22 villager parts under hidden groups at (-8,5,83)/(-6,5,-104) (character area), 11 instanced, ~30 small camp props, 1 transparent. Nothing left to fix.
 - FIXED e2ba0c0 (Run 111): renderer geometry count climbed every lap (3269 -> 6862 over 7 Oakstead laps): r3f's idle-queue dispose never ran (0 of 5306 unmounted geometries disposed). geoSweep.tsx disposes removed geometries no longer in the scene: 3024 -> 3857, flat from lap 2.
+
+### 6 Run 112: softlocks, sound, water rings, ride camera
+- FIXED 867dbde: softlock audit over all 13 temples (screenshots/_r112lock.mjs, flood fill + progression to a fixed point): 12 complete; Sun Hollow's 'stone, seed and step' room could not be finished (its eye sat 4.4 m behind cdMix, the door it opens). Eye moved inside, crate clamp fixed; after: nothing unreachable in 13 of 13, real-input solve passes (run112/mix-*.jpg).
+- FIXED 0d14453: ride camera 3.7 m up, 2.6 m off the shoulder, looking 1.5 m ahead: the horse's head and neck show (run112/sheet-ride-horse.jpg).
+- FIXED 56f047f: footsteps by surface: 7 of 11 checked floors played the wrong sound (castle hall, drawbridge, stone stream bridge); now 10 of 11 (arena floor unknown). Drawbridge walk: 12 of 12 steps wood.
+- FIXED 78143a9: splash rings. Jump-landing outer ring 3.8 m radius -> 2.1 m, running-step ring 2.2 -> 1.3 m; fx.tsx WaterRipples froze at their render-time size and opacity (static decals); now 24 pooled rings grow and fade every frame (run112/sheet-ring.jpg).
+- CHECKED 14daf37 (run112/amb.json): village and drone ambience follow the place, nothing lingers after leaving.
+- OPEN (OverworldScreen.tsx owner): water ambience is 0 at the east stream and moat (only pond and creek feed it); fire ambience is 0 beside the campfire.
+- OPEN: no loudness pass yet.
 
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
