@@ -42,16 +42,21 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED 56f047f: footsteps by surface: 7 of 11 checked floors played the wrong sound (castle hall, drawbridge, stone stream bridge); now 10 of 11 (arena floor unknown). Drawbridge walk: 12 of 12 steps wood.
 - FIXED 78143a9: splash rings. Jump-landing outer ring 3.8 m radius -> 2.1 m, running-step ring 2.2 -> 1.3 m; fx.tsx WaterRipples froze at their render-time size and opacity (static decals); now 24 pooled rings grow and fade every frame (run112/sheet-ring.jpg).
 - CHECKED 14daf37 (run112/amb.json): village and drone ambience follow the place, nothing lingers after leaving.
-- OPEN (OverworldScreen.tsx owner): water ambience is 0 at the east stream and moat (only pond and creek feed the `water` amount handed to setScene). Fix belongs in OverworldScreen's scene block: add stream/moat distance like the creek.
+- FIXED 5e0f102 (Run 116): water ambience was 0 at the river, streams and moat; now waterSoundAt (waterRuns.runNear + moat ring) feeds setScene: river bank 0 -> 0.0225, 8 m off 0.0077, moat 0.0089, drawbridge 0.0135, pond unchanged 0.0131, Oakstead 0.
 - FIXED 2d70090 (Run 114): fire crackle by world fires (fireNear.tsx -> music.setFireNear): night fire pit 2 m 0.012 (was 0), 5 m 0.0072, 12 m 0, day 0.
 
 ### 7 Run 114: arena, loudness, alive world, region grade
-- FIXED 2b421b1: arena floor is packed sand on high gfx (plain green on low, BiomeDress is high-only): footsteps pinned to dirt within 38 m (sheet-arena-floor.jpg). Low-gfx arena showing green grass instead of sand is OPEN (visual).
+- FIXED 2b421b1: arena floor is packed sand on high gfx (plain green on low, BiomeDress is high-only): footsteps pinned to dirt within 38 m (sheet-arena-floor.jpg). Low-gfx arena green: FIXED 3aa2d0e (Run 116, BiomeDress kept for the arena on low + sand tint; sheet-arena-sand.jpg).
 - FIXED c953e13 / e68511f: loudness pass (screenshots/_r114loud.mjs, 140 sfx + 6 beds, loud-before/after.json): temple drone -40.5 -> -47.5 dB RMS, howl -7.5 dB, cry -4 dB, water step -2 dB; jump/thud/throw/chop/fire up ~12-16 dB from inaudible 220-280 Hz puffs.
 - FIXED ba46ad2: one ground-bird group on the open east green (60,-30); all groups flush at 5.5 m (sheet-birds.jpg).
 - FIXED 1e22b0b: marsh reeds sway (10 of 10 moving); grass, flowers, trees already swayed.
 - FIXED f9ad3bb: region grade: village warm, hush/forgotten woods murk (fog 16-212 m), castle clearer air (sheet-grade.jpg). Mild by design; castle shift least visible.
-- NOTE: the hush wood bowl pushes a teleported hero back out to around (-150,-186); probes must hold the spot every frame.
+- FIXED 36f2e75 (Run 116): hush pushback was a bug: the heartland ring (collideRidge) was laid over the hidden west and projected heroes to the nearest pocket (trace: move step -> (-172,-192)). New opening "The Deer Trail" + hiddenWest() zone; deer trail sweep 142 samples 0 blocked, real walk r200 -> hush mouth in 9 game-s (sheet-deer-gap.jpg).
+
+### 10 Run 116: hush wood
+- FIXED 87111bb: the hush bowl was bare grass. hushWood.tsx: 64 instanced dark trunks (solid, treeSolids "hush") with drooping teal tiers, 240 ferns, glow caps at roots, flagstone + lantern path mouth -> pool -> falls. 7 instanced draws, shown within 150 m: calls 944/401/487 -> 952/421/386, tris +10k (sheet-hush-wood.jpg).
+- OPEN: cliff trail start sits in the ring wall band (reachable only through the hush overlap); south trail blocked by collideCanyon at (-194,-260).
+- OPEN (minor): at the bank spot a trunk can sit between chase camera and hero; glow caps small at chase distance.
 
 
 ### 9 Small polish
