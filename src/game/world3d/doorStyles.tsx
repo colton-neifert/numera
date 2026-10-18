@@ -108,11 +108,11 @@ function faceParts(s: DoorStyle, sw: number): Part[] {
         { geo: box(sw, 0.12, 0.08), color: s.trim, list: [0.08, 1.55, 3.0].map((y) => ({ p: [0, y, 0.17] as [number, number, number] })) },
       ];
     case "slab":
-      // Grave: a sunken stone panel, a carved cross, iron studs down both edges.
+      // Grave: a sunken stone panel with a plain carved inset frame (Run 136: was a cross), iron studs down both edges.
       return [
         { geo: box(sw * 0.82, 2.6, 0.04), color: "#6a6e7a", list: [{ p: [0, 1.55, 0.16] }] },
-        { geo: box(0.16, 1.0, 0.04), color: s.trim, list: [{ p: [0, 2.2, 0.19] }] },
-        { geo: box(0.7, 0.16, 0.04), color: s.trim, list: [{ p: [0, 2.3, 0.19] }] },
+        { geo: box(1.2, 0.1, 0.04), color: s.trim, list: [{ p: [0, 2.75, 0.19] }, { p: [0, 1.95, 0.19] }] },
+        { geo: box(0.1, 0.9, 0.04), color: s.trim, list: [{ p: [-0.55, 2.35, 0.19] }, { p: [0.55, 2.35, 0.19] }] },
         { geo: new THREE.SphereGeometry(0.07, 6, 4), color: "#2c2c32", list: [-1, 1].flatMap((k) => [0.5, 1.5, 2.6].map((y) => ({ p: [k * sw * 0.44, y, 0.18] as [number, number, number] }))) },
       ];
     case "gear": {
