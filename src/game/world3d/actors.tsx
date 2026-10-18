@@ -3796,10 +3796,14 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     live.horseGallopW = live.mounted ? wG : 0;
     const TAU = Math.PI * 2;
     //               walk  trot  gallop
-    const offLF = TAU * (0.25 * wW + 0.0 * wT + 0.45 * wG);
-    const offRF = TAU * (0.75 * wW + 0.5 * wT + 0.35 * wG);
-    const offLB = TAU * (0.0 * wW + 0.5 * wT + 0.1 * wG);
-    const offRB = TAU * (0.5 * wW + 0.0 * wT + 0.0 * wG);
+    // Run 110: a hoof is down when its leg passes vertical (knee straight), at stride fraction 0.5 - offset. The
+    // gallop offsets put the hinds at 0.4/0.5 and the fores at 0.05/0.15 while the hoofbeats play at 0, 0.13, 0.26
+    // (hind, diagonal pair, leading fore): every gallop beat sounded with no hoof on the ground. Now RH 0, LH + RF
+    // 0.13, LF 0.26, on the beats.
+    const offLF = TAU * (0.25 * wW + 0.0 * wT + 0.24 * wG);
+    const offRF = TAU * (0.75 * wW + 0.5 * wT + 0.37 * wG);
+    const offLB = TAU * (0.0 * wW + 0.5 * wT + 0.37 * wG);
+    const offRB = TAU * (0.5 * wW + 0.0 * wT + 0.5 * wG);
     const step = (offset: number) => Math.sin(live.horsePhase + offset) * amp * mv + 0.05 * (1 - mv);
     const rear = Math.min(1, live.horseRear);
     // Walk: a small double nod; trot: a firm bounce on each diagonal; gallop: one long rise per stride.
@@ -3815,7 +3819,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     gs.pitch += (pitchT - gs.pitch) * ease(8);
     live.horseBob = live.mounted ? bob : 0;
     live.horseRock = live.mounted ? rock + gs.pitch : 0;
-    root.current.position.set(hx, hy + bob + rear * 0.18 - gs.settle * 0.05, hz);
+    root.current.position.set(hx, hy, hz);
     root.current.rotation.set(-rear * 0.7 - gs.settle * 0.07 + gs.pitch + rock, live.horseYaw, gs.lean);
     const knee = (offset: number) => {
       if (rear > 0.15) return 0.35;
@@ -3829,6 +3833,34 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     if (rFk.current) rFk.current.rotation.x = knee(offRF);
     if (lBk.current) lBk.current.rotation.x = knee(offLB);
     if (rBk.current) rBk.current.rotation.x = knee(offRB);
+    {
+      // Run 110: ground lock. The body sat at a fixed height plus a scripted bob, so a hoof only met the ground with
+      // its leg exactly vertical: at rest all four hovered 3-5 cm, at a trot no hoof was ever down, at a gallop the
+      // hooves were 9-20 cm up on the beats, and a rear (or settle) swung the hind hooves into the ground. Now the
+      // body sits so the lowest hoof (legs, knees and body pitch as posed this frame, over the slope) is on the
+      // ground; the trot bounce and gallop rise come from the legs themselves.
+      const P = root.current.rotation.x;
+      const cp = Math.cos(P);
+      const sp = Math.sin(P);
+      const slope = Math.tan(pitchT);
+      let minC = Infinity;
+      const legs = [[lF, lFk, 0.88, -0.46], [rF, rFk, 0.88, -0.46], [lB, lBk, 0.9, 0.5], [rB, rBk, 0.9, 0.5]] as const;
+      for (const [hip, kn, hipY, hipZ] of legs) {
+        const th = hip.current?.rotation.x ?? 0;
+        const tk = th + (kn.current?.rotation.x ?? 0);
+        const y = hipY - 0.36 * Math.cos(th) - 0.49 * Math.cos(tk);
+        const z = hipZ - 0.36 * Math.sin(th) - 0.49 * Math.sin(tk);
+        const wy = y * cp - z * sp;
+        const wz = y * sp + z * cp;
+        // The hoof's rim dips below its centre when the leg is angled.
+        minC = Math.min(minC, wy + slope * wz - 0.075 * Math.abs(Math.sin(tk + P)));
+      }
+      // Never sinks more than 6 cm below the rest height: with every leg swung out (the gallop's suspension, legs
+      // stretched fore and aft) the lowest hoof is high, and following it dropped her belly 30 cm toward the grass.
+      const lock = Number.isFinite(minC) ? Math.max(-0.06, -minC) : 0;
+      root.current.position.y = hy + lock;
+      live.horseBob = live.mounted ? lock : 0;
+    }
     // Tail: a lazy swish at rest, carried a little higher and streaming at speed (restrained).
     if (tail.current) {
       tail.current.rotation.x = 0.35 + wG * 0.25 + Math.sin(live.horsePhase * 0.8) * (0.06 + 0.1 * mv);
