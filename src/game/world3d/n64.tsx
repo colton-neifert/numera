@@ -409,14 +409,34 @@ function ChampionBody() {
           {lamb("#6a6044", { kind: "metal" })}
         </mesh>
       ))}
-      <mesh position={[0.08, 1.15, -0.22]} rotation={[0.15, 0, 0.15]} castShadow>
-        <boxGeometry args={[0.08, 1.15, 0.06]} />
-        {lamb("#2a241c")}
-      </mesh>
-      <mesh position={[0.08, 1.72, -0.16]} castShadow>
-        <boxGeometry args={[0.18, 0.55, 0.05]} />
-        {lamb("#d0d4da")}
-      </mesh>
+      {/* Run 130: a sheathed greatsword slung across the back, hilt over the left shoulder (it was a bare pale plank
+          standing up behind the head with no hilt, which read as a mystery shape). */}
+      <group position={[0, 1.1, -0.27]} rotation={[0, 0, 0.5]}>
+        <mesh castShadow>
+          <boxGeometry args={[0.15, 1.2, 0.06]} />
+          {lamb("#3a2a1e", { kind: "leather" })}
+        </mesh>
+        <mesh position={[0, -0.61, 0]}>
+          <boxGeometry args={[0.17, 0.08, 0.075]} />
+          {lamb("#c9a227", { kind: "metal" })}
+        </mesh>
+        <mesh position={[0, 0.57, 0]}>
+          <boxGeometry args={[0.18, 0.07, 0.08]} />
+          {lamb("#c9a227", { kind: "metal" })}
+        </mesh>
+        <mesh position={[0, 0.65, 0]} castShadow>
+          <boxGeometry args={[0.38, 0.06, 0.08]} />
+          {lamb("#c9a227", { kind: "metal" })}
+        </mesh>
+        <mesh position={[0, 0.81, 0]} castShadow>
+          <cylinderGeometry args={[0.032, 0.032, 0.26, 8]} />
+          {lamb("#2a1c14", { kind: "leather" })}
+        </mesh>
+        <mesh position={[0, 0.97, 0]} castShadow>
+          <sphereGeometry args={[0.055, 8, 6]} />
+          {lamb("#c9a227", { kind: "metal" })}
+        </mesh>
+      </group>
     </group>
   );
 }
