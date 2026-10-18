@@ -26,7 +26,7 @@ import { speakLine, stopSpeech } from "../speech";
 import { live, formatClock, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
 import { bazaarChoose, bazaarLeave, bazaarStock } from "../world3d/castleYard";
 import { WareBoard, WareRow, WareSlot } from "../components/ShopBoard";
-import { POND, TREE_HOME, heightAt, SNOW_AT, VX, VZ, waterSoundAt } from "../world3d/field";
+import { KEEP_Z, MOAT_IN, POND, TREE_HOME, heightAt, SNOW_AT, VX, VZ, waterSoundAt } from "../world3d/field";
 import { hiddenMood } from "../world3d/hidden";
 import { pickTableIndex, TOWN_PARTY, HOUSES } from "../world3d/house";
 import { writeTableTalk } from "@/lib/mailAi";
@@ -661,6 +661,8 @@ export function OverworldScreen() {
         else if (live.area === "village") bed = "town";
         else if (snowD < 78) bed = "snow";
         else if (worldId === "keep") bed = "keep";
+        // Run 120: inside the castle walls (yard, bazaar lanes, keep hall) the castle theme plays, not the field's.
+        else if (worldId === "meadow" && Math.hypot(live.x, live.z - KEEP_Z) < MOAT_IN + 1) bed = "keep";
         else if (worldId === "grove" || worldId === "hollow") bed = "forest";
         else if (worldId && isDungeon(worldId)) bed = "dungeon";
         else if (live.mounted) bed = "ride";
