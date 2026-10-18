@@ -397,6 +397,12 @@ function touchingHero() {
 
 /** Run 104: sword knockback start speed (slide = v0 * 0.2 / 2 = 2 m); shots knock half that. */
 const FOE_KB_V = 20;
+/** Run 107: deep enough that a land foe would be swimming: ponds, streams and creeks (not the bridge decks), the moat. */
+function foeWet(x: number, z: number) {
+  if (onStreamBridge(x, z)) return false;
+  if (moatRing(x, z) > 0.42 && !onDrawbridge(x, z)) return true;
+  return standingInWater(x, z);
+}
 /** Run 104: how far a foe follows you from its spot before it gives up and walks home. */
 const FOE_LEASH = 16;
 /** Run 34: where a projectile/bomb hit a foe from, so its body can be knocked back away from that point. */
@@ -4558,6 +4564,8 @@ function FoeBody({
   /** Patrol: a slow amble round the spawn spot while you're out of range; leashed home after a chase. */
   /** Run 104: true while it gives up a chase that dragged it too far from home; it walks back and ignores you. */
   const homing = useRef(false);
+  /** Run 107: last dry spot it stood on (null until it has stood on dry ground, so a foe placed in water can walk out). */
+  const dry = useRef<{ x: number; z: number } | null>(null);
   const roam = useRef({ x: spot.x, z: spot.z, t: 1 + (seed % 5) * 0.6 });
   /** Detect beat: the first moment it notices you it stops and hisses before coming. */
   const alertT = useRef(0);
@@ -5091,6 +5099,25 @@ function FoeBody({
       const wall = collideFoe(pos.current.x, pos.current.z, worldId);
       pos.current.x = wall.x;
       pos.current.z = wall.z;
+    }
+    if (worldId === "meadow" && spot.kind !== "driplet" && dying.current <= 0) {
+      // Run 107: land foes stop at the shoreline. A step (walk, charge or knockback) that ends in a pond, stream or
+      // the moat is undone; a patrol turns back home and a charge ends. Bog lizards (driplet) may wade.
+      if (foeWet(pos.current.x, pos.current.z)) {
+        const b = dry.current;
+        if (b) {
+          pos.current.x = b.x;
+          pos.current.z = b.z;
+          roam.current.x = spot.x;
+          roam.current.z = spot.z;
+          roam.current.t = 0.6;
+          if (lungeT.current <= 0.38 && lungeT.current > -0.32) lungeT.current = -0.33;
+          kb.current.t = 0;
+        }
+      } else if (dry.current) {
+        dry.current.x = pos.current.x;
+        dry.current.z = pos.current.z;
+      } else dry.current = { x: pos.current.x, z: pos.current.z };
     }
     if (spot.kind !== "warden" && spot.kind !== "remainder" && spot.kind !== "leftover" && dying.current <= 0) {
       // Run 104: hard outer leash. A charge or a shove can overshoot FOE_LEASH for a moment; never past +4 m.
