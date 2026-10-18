@@ -431,29 +431,42 @@ function Clouds() {
   );
 }
 
+/**
+ * Run 112: ripples used to be rebuilt only when their count changed, so each ring froze at the size and opacity
+ * it had at that moment: a ring sat still (often big, ~4 m across) next to a hero standing in the stream and read
+ * as a target decal. Now a fixed pool of rings sharing one unit geometry grows and fades every frame, out to
+ * ~2.7 m across.
+ */
+const RIPPLE_N = 24;
+const rippleGeo = new THREE.RingGeometry(0.94, 1, 18);
 function WaterRipples() {
-  const [, bump] = useState(0);
-  const n = useRef(0);
+  const rings = useRef<(THREE.Mesh | null)[]>([]);
   useFrame((_, dt) => {
     for (const r of live.ripples) r.t += dt;
     if (live.ripples.some((r) => r.t > 1.15)) live.ripples = live.ripples.filter((r) => r.t < 1.15);
-    if (live.ripples.length !== n.current) {
-      n.current = live.ripples.length;
-      bump((x) => x + 1);
+    for (let i = 0; i < RIPPLE_N; i++) {
+      const m = rings.current[i];
+      if (!m) continue;
+      const r = live.ripples[i];
+      if (!r) {
+        m.visible = false;
+        continue;
+      }
+      const u = r.t / 1.15;
+      const radius = 0.25 + u * 1.1;
+      m.visible = true;
+      m.position.set(r.x, r.y, r.z);
+      m.scale.setScalar(radius);
+      (m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.55 * (1 - u) * (1 - u));
     }
   });
   return (
     <group>
-      {live.ripples.map((r, i) => {
-        const u = r.t / 1.15;
-        const radius = 0.25 + u * 1.7;
-        return (
-          <mesh key={i} position={[r.x, r.y, r.z]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[radius, radius + 0.08, 14]} />
-            <meshBasicMaterial color="#e7f7ff" transparent opacity={Math.max(0, 0.55 * (1 - u))} depthWrite={false} />
-          </mesh>
-        );
-      })}
+      {Array.from({ length: RIPPLE_N }, (_, i) => (
+        <mesh key={i} ref={(el) => { rings.current[i] = el; }} geometry={rippleGeo} rotation={[-Math.PI / 2, 0, 0]} visible={false} userData={{ noCamHit: true }}>
+          <meshBasicMaterial color="#e7f7ff" transparent opacity={0} depthWrite={false} />
+        </mesh>
+      ))}
     </group>
   );
 }

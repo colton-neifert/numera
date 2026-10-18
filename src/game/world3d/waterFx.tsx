@@ -271,8 +271,9 @@ export function HeroWaterFx() {
           droplets(live.x + Math.cos(a) * 0.3, W + 0.03, live.z + Math.sin(a) * 0.3, 2, 0.9 + big * 0.7, Math.cos(a) * 0.9, Math.sin(a) * 0.9, W);
         }
         speckles(live.x, W, live.z, 30 + Math.round(big * 20), 1.0 + big * 0.5, 0, 0);
-        ripple(live.x, W + 0.01, live.z, 1.6 + big * 0.8, 1.1, 0.6);
-        ripple(live.x, W + 0.011, live.z, 2.6 + big * 1.2, 1.9, 0.38);
+        // Run 112: the outer ring reached 3.8 m radius (7.6 m across, wider than the stream) and read as a decal.
+        ripple(live.x, W + 0.01, live.z, 1.0 + big * 0.4, 1.1, 0.6);
+        ripple(live.x, W + 0.011, live.z, 1.5 + big * 0.6, 1.6, 0.38);
         ripple(live.x, W + 0.012, live.z, 0.8, 0.8, 0.5);
         waterFxStats.jumpSplash++;
       } else if (!live.grounded && s.wasGround) {
@@ -296,7 +297,7 @@ export function HeroWaterFx() {
         droplets(footX - fx * 0.1 * back, W + 0.02, footZ - fz * 0.1 * back, 2 + Math.round(run * 5), 0.4 + run * 0.5, -fx * back * 0.35, -fz * back * 0.35, W);
         ripple(footX, W + 0.01, footZ, 0.7 + run * 0.6 + R() * 0.2, 1.3 + run * 0.4, 0.5);
         ripple(footX + (R() - 0.5) * 0.12, W + 0.011, footZ + (R() - 0.5) * 0.12, 0.45 + R() * 0.3, 1.0, 0.4);
-        if (run > 0.3 || R() < 0.5) ripple(footX, W + 0.012, footZ, 1.2 + run, 1.8, 0.28);
+        if (run > 0.3 || R() < 0.5) ripple(footX, W + 0.012, footZ, 0.8 + run * 0.5, 1.5, 0.28); // was up to 2.2 m radius per step
         live.waterPlantN = (live.waterPlantN ?? 0) + 1;
       }
       s.lastStep = k;
