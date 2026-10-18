@@ -4085,7 +4085,8 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
             <cylinderGeometry args={[0.07, 0.082, 0.1, 6]} />
             {lamb(side > 0 && !front ? "#efe6d4" : dark)}
           </mesh>
-          <mesh name="horseHoof" position={[0, -0.445, 0.02]} castShadow>
+          {/* Run 133: 6 mm higher: the wider Run 131 hoof edge dipped to -2 cm on a tilted gallop frame. */}
+          <mesh name="horseHoof" position={[0, -0.439, 0.02]} castShadow>
             <cylinderGeometry args={[0.078, 0.092, 0.09, 6]} />
             {lamb(hoof)}
           </mesh>
