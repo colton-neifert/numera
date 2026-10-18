@@ -12,9 +12,9 @@ const out = await L(async (mods) => { const ent = performance.getEntriesByType("
   const walk = (pts) => { const res = { n: 0, blocked: [], maxRise: 0 }; let py = null;
     for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1]; const L = Math.hypot(bx - ax, bz - az);
       for (let s = 0; s < L; s += 1) { const x = ax + (bx - ax) * s / L, z = az + (bz - az) * s / L; res.n++; const m = movers(x, z); if (m.length && res.blocked.length < 6) res.blocked.push([x.toFixed(0), z.toFixed(0), m.join("+")]);
-        const y = F.heightAt(x, z); if (py !== null) res.maxRise = Math.max(res.maxRise, y - py); py = y; } }
+        const y = F.heightAt(x, z); if (py !== null) if (y - py > res.maxRise) { res.maxRise = y - py; res.at = [x.toFixed(0), z.toFixed(0)]; } py = y; } }
     res.maxRise = +res.maxRise.toFixed(2); return res; };
-  return { stuck: movers(-200, -222), deer: walk([...H.DEER_TRAIL, [-196, -226]]), cliff: walk(H.CLIFF_TRAIL), south: walk(H.SOUTH_TRAIL) };
+  return { stuck: movers(-200, -222), deer: walk([...H.DEER_TRAIL, [-196, -226]]), cliff: walk(H.CLIFF_TRAIL), south: walk(H.SOUTH_TRAIL), south0: [movers(-196, -272), movers(-197, -289)] };
 }, mods);
 console.log(JSON.stringify(out));
 await browser.close();

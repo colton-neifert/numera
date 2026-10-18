@@ -9,12 +9,14 @@ import { useGame } from "../store";
 import { sfx } from "../audio";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rockWallGeo, type FacetPaint, type WallRow } from "./rockWall";
-import { DECK, N_WALL, RIVER_Z, S_WALL, WALL_HALF, canyonLift } from "./canyonData";
+import { CLEFT_X, DECK, NOTCH_X, N_WALL, RIVER_Z, S_WALL, WALL_HALF, canyonLift } from "./canyonData";
 import { useDisposable } from "./useDisposable";
 
 function openAt(x: number, north: boolean) {
   if (Math.abs(x) < 8) return true;
   if (north && Math.abs(x + 180) < 8) return true;
+  if (north && Math.abs(x - NOTCH_X) < 8) return true; // Run 117: the south trail's notch
+  if (!north && Math.abs(x - CLEFT_X) < 7) return true; // and its cleft
   if (!north && Math.abs(x + 120) < 7) return true;
   if (!north && Math.abs(x - 170) < 6) return true;
   return false;
@@ -352,6 +354,17 @@ export function Canyon() {
           ))}
         </group>
       ))}
+      {/* Run 117: the fallen trunk the south trail crosses the river on. */}
+      <group position={[NOTCH_X, (heightAt(NOTCH_X, RIVER_Z - 5) + heightAt(NOTCH_X, RIVER_Z + 5)) / 2 + 0.2, RIVER_Z]} rotation={[Math.PI / 2 - Math.atan((heightAt(NOTCH_X, RIVER_Z + 5) - heightAt(NOTCH_X, RIVER_Z - 5)) / 10), 0, 0.04]}>
+        <mesh castShadow receiveShadow>
+          <cylinderGeometry args={[0.48, 0.58, 10.5, 8]} />
+          {lamb("#5a4632")}
+        </mesh>
+        <mesh position={[0.2, 4.6, 0.3]} rotation={[0, 0, 0.6]}>
+          <cylinderGeometry args={[0.12, 0.18, 1.6, 5]} />
+          {lamb("#4e3c2a")}
+        </mesh>
+      </group>
       <mesh position={[14, heightAt(14, RIVER_Z) + 0.35, RIVER_Z]}>
         <boxGeometry args={[0.7, 0.7, 0.7]} />
         {lamb("#e8d48a")}

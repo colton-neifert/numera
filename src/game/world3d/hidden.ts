@@ -40,18 +40,27 @@ export const DEER_TRAIL: [number, number][] = [
   [-168, -228],
 ];
 
+// Run 117: starts inside the ring and runs out through the Side Cave (a -2.35); it used to start in the ring wall.
 export const CLIFF_TRAIL: [number, number][] = [
-  [-164, -164],
+  [-146, -156],
+  [-156, -166],
+  [-170, -180],
+  [-188, -168],
   [-206, -152],
   [-258, -142],
   [-304, -144],
 ];
 
+// Run 117: the hush's south gap, past the log (axe), down the notch in the gorge's north wall, over the river on a
+// fallen trunk (x -197), out through a cleft in the south wall to the forgotten trunks.
 export const SOUTH_TRAIL: [number, number][] = [
   [-190, -248],
   [-196, -266],
-  [-196, -286],
-  [-214, -318],
+  [-197, -280],
+  [-197, -296],
+  [-208, -302],
+  [-211, -312],
+  [-216, -324],
   [-236, -348],
 ];
 
