@@ -1,0 +1,6 @@
+boss cavern door {"id":"cdBoss","x":0,"z":-631.6,"w":8.8,"need":"boss"}
+before: shut true hero [0,-625.6]
+step boss key hero [0,-616] hint 
+after: shut false hero [0,-625.6]
+walk: hero [0,-633.01] through true
+errors 0 []

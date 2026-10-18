@@ -1,0 +1,7 @@
+plain spire door {"id":"spd","x":0,"z":8.4,"w":8.8,"need":"switch"}
+before: shut true hero [0,14.4]
+step switch hero [22.4,18] hint 
+after: shut false hero [0,14.4]
+walk z trace [12.76,11.11,9.46,7.81,6.16,4.51,2.86,1.21,-0.44,-2.09,-3.74,-5.34,-6.8,-8.2,-9.58,-10.94,-12.3,-13.66] speed 8.76
+walk: hero [0,-15.05] through true
+errors 0 []

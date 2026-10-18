@@ -1,0 +1,7 @@
+locked marsh door {"id":"wd3","x":0,"z":-119.6,"w":8.8,"need":"key"}
+before: shut true hero [0,-113.6]
+step switch hero [18.4,-48] hint 
+step key hero [-22.4,-112] hint 
+after: shut false hero [0,-113.6]
+walk: hero [0,-121.01] through true
+errors 0 []
