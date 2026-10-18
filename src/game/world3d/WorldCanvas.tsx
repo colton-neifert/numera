@@ -5835,7 +5835,8 @@ function WorldScene({
               ) : null}
             </>
           ) : null}
-          {cheap ? null : <BiomeDress worldId={worldId} />}
+          {/* Run 116: the arena's sand floor is its ground (low graphics saw only the coarse terrain from below). */}
+          {cheap && worldId !== "arena" ? null : <BiomeDress worldId={worldId} />}
           {isDungeon(worldId) || worldId === "keep" ? <DungeonShell worldId={worldId} /> : null}
           {isDungeon(worldId) ? <DungeonGem worldId={worldId} /> : null}
           <DungeonTraps worldId={worldId} />

@@ -9,5 +9,5 @@ await L(() => { const l = window.__gameTest.live(); l.god = true; l.x = 6; l.z =
 await page.waitForTimeout(7000);
 const h = await L(async () => { const f = await import("/src/game/world3d/field.ts"); return [f.heightAt(0, 0).toFixed(2), f.heightAt(6, 20).toFixed(2), window.__gameTest.live().quality]; });
 console.log(q, "heightAt(0,0), (6,20), quality", h);
-await page.screenshot({ path: `screenshots/run114/arena-${q}.jpg`, quality: 70 });
+await page.screenshot({ path: `screenshots/${process.env.DIR || "run114"}/arena-${q}${process.env.SUF || ""}.jpg`, quality: 70 });
 await browser.close();

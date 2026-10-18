@@ -1912,5 +1912,6 @@ export const WORLD_TINT: Record<
   fen: { grass: "#3a6a58", leaf: "#2a4a48", fog: "#80c0c8", sky: [16, 48, 52] },
   hollow: { grass: "#4a2818", leaf: "#3a1810", fog: "#c07040", sky: [80, 28, 8] },
   vault: { grass: "#3a2a48", leaf: "#2a1a38", fog: "#6a5088", sky: [36, 12, 58] },
-  arena: { grass: "#6a7a48", leaf: "#4a6a30", fog: "#a8c090", sky: [40, 50, 18] },
+  // Run 116: sand ground (was meadow green), so low graphics, which skip the 38 m sand disc, still show sand.
+  arena: { grass: "#9c7634", leaf: "#4a6a30", fog: "#a8c090", sky: [40, 50, 18] },
 };
