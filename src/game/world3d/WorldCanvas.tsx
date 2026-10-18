@@ -42,6 +42,7 @@ import {
   isBrakeHeld,
   isSlideHeld,
 } from "../input";
+import { beginTalk, doorNeedsMath, noteMathAsked } from "../mathSpots";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { actionLabel } from "../actionLabel";
 import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind } from "./targeting";
@@ -3688,14 +3689,20 @@ function Player({
         live.mountT = 0;
         live.mountCool = 1.4;
       } else if (live.nearNpc) {
-        useGame.getState().startDoorQuiz(live.nearNpc, "talk");
+        // Run 143: a problem before the talk only sometimes (mathSpots.ts); it used to be every talk.
+        beginTalk(live.nearNpc);
       } else if (live.nearHouse && !live.house) {
         const hut = HOUSES.find((h) => h.id === live.nearHouse);
         if (hut && hut.locked) {
           live.listen = hut.lockSay || "The door is boarded.";
           sfx.thud();
-        } else {
+        } else if (doorNeedsMath(live.nearHouse)) {
+          noteMathAsked(`door:${live.nearHouse}`);
           useGame.getState().startDoorQuiz(live.nearHouse, "door");
+        } else {
+          // Run 143: solved once (saved), a free door, or foes near: the door just opens.
+          live.doorUse = { id: live.nearHouse, t: 0, dir: "in", opened: false };
+          live.doorReach = true;
         }
       } else if (live.nearExit && live.house) {
         live.doorUse = { id: live.house, t: 0, dir: "out", opened: true };
