@@ -1,0 +1,191 @@
+diff --git a/src/game/audio.ts b/src/game/audio.ts
+index 923b69d..4b8a7ee 100644
+--- a/src/game/audio.ts
++++ b/src/game/audio.ts
+@@ -668,6 +668,19 @@ export const sfx = {
+   hiss: () => {
+     noise(0.16, 0.03, 420);
+   },
++  /** Run 115: attack tells (0.3-0.4 s before the strike). Gray Fang: a low growl. Lizards: a throaty hiss-croak. */
++  growl: () => {
++    count("growl");
++    rumble(60, 0.42, 0.3);
++    tone(92, 0.32, "sawtooth", 0.012);
++    noise(0.26, 0.02, 240);
++  },
++  tell: () => {
++    count("tell");
++    noise(0.2, 0.024, 1100);
++    tone(260, 0.1, "square", 0.008);
++    window.setTimeout(() => tone(205, 0.12, "triangle", 0.012), 60);
++  },
+   lowHeart: () => {
+     pianoBeep(1760, 0.022, 0.07);
+   },
+diff --git a/src/game/world3d/WorldCanvas.tsx b/src/game/world3d/WorldCanvas.tsx
+index 9eab5a6..0dcdf5b 100644
+--- a/src/game/world3d/WorldCanvas.tsx
++++ b/src/game/world3d/WorldCanvas.tsx
+@@ -5023,7 +5023,20 @@ function FoeBody({
+             live.foeAim = live.foeAim ?? {};
+             live.foeAim[spot.id] = live.playT;
+           }
+-          if (spitT.current <= 0 && aimOk) {
++          // Run 115: the Bog Lizard spat with no warning (pose changed on the shot frame only): plant and tell 0.36 s first.
++          if (hop) {
++            // Held through brief aim dropouts (it hops in and out of 2.2 m, other shots in the air): cancelling on
++            // every dropout re-told it ~3 times a second. Given up only when you are far off or right on it.
++            if (tele.current && (d > 12 || d < 1.6)) tele.current = false;
++            else if (aimOk && spitT.current <= 0.36 && !tele.current) {
++              tele.current = true;
++              spitT.current = 0.36;
++              sfx.tell();
++            }
++            if (tele.current) aiming = true;
++          }
++          if (spitT.current <= 0 && aimOk && (!hop || tele.current)) {
++            if (hop) tele.current = false;
+             spitT.current = hop ? 1.85 : boss ? 1.15 : circle ? 2.6 : 2.4;
+             const n = d || 1;
+             live.foeShots.push({
+@@ -5125,8 +5138,13 @@ function FoeBody({
+           }
+         } else if (hop) {
+           lungeT.current -= dt;
+-          hopY.current = Math.max(hopY.current, Math.abs(Math.sin(live.playT * 7.2)) * 0.45);
+-          if (lungeT.current > 0) {
++          if (aiming) {
++            poseRef.current = "tell";
++            hopY.current *= Math.max(0, 1 - dt * 10);
++          } else hopY.current = Math.max(hopY.current, Math.abs(Math.sin(live.playT * 7.2)) * 0.45);
++          if (aiming) {
++            // planted for the spit tell
++          } else if (lungeT.current > 0) {
+             poseRef.current = "hiss";
+           } else {
+             pos.current.x += (dx / d) * sp * 1.65 * dt;
+@@ -5138,11 +5156,20 @@ function FoeBody({
+           lungeT.current -= dt;
+           if (lungeT.current > 0.38) {
+             poseRef.current = "hiss";
++            // Run 115: the last 0.4 s before the dash is the tell (crouch, glint, growl); it used to just back off.
++            if (lungeT.current < 0.78) {
++              poseRef.current = "tell";
++              if (!tele.current) {
++                tele.current = true;
++                sfx.growl();
++              }
++            }
+             if (d > 2.2) {
+               pos.current.x -= (dx / d) * sp * 0.35 * dt;
+               pos.current.z -= (dz / d) * sp * 0.35 * dt;
+             }
+           } else if (lungeT.current > -0.32) {
++            tele.current = false;
+             pos.current.x += (dx / d) * sp * 3.4 * dt;
+             pos.current.z += (dz / d) * sp * 3.4 * dt;
+             hopY.current = 0.02;
+@@ -5271,11 +5298,15 @@ function FoeBody({
+         pos.current.z = wall.z;
+       } else if (d < 1.42 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId) && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0) {
+         // Windup by kind (same damage): wolves telegraph longest, slimes snap quick.
+-        wind.current = spot.kind === "plusling" || spot.kind === "nag" || spot.kind === "grayfang" ? 0.34 : spot.kind === "driplet" ? 0.2 : 0.26;
++        // Run 115: every wind-up 0.32-0.4 s (Bog Lizard was 0.2, most 0.26) with a tell pose and sound.
++        const wolfish = spot.kind === "plusling" || spot.kind === "nag" || spot.kind === "grayfang" || spot.kind === "umbral";
++        wind.current = wolfish ? 0.4 : spot.kind === "driplet" ? 0.34 : 0.32;
++        if (wolfish) sfx.growl();
++        else sfx.tell();
+       }
+       if (wind.current > 0) {
+         wind.current -= dt;
+-        poseRef.current = "hiss";
++        poseRef.current = "tell";
+         yaw.current = Math.atan2(-dx, -dz);
+         if (wind.current <= 0) {
+           swipeAt.current = live.playT;
+diff --git a/src/game/world3d/n64.tsx b/src/game/world3d/n64.tsx
+index a67b9b1..1301405 100644
+--- a/src/game/world3d/n64.tsx
++++ b/src/game/world3d/n64.tsx
+@@ -17,7 +17,7 @@ function lamb(color: string, opts?: { emissive?: string; emit?: number; flat?: b
+ }
+ 
+ export type FighterAct = "idle" | "hop" | "slam" | "hurt";
+-export type FangPose = "walk" | "idle" | "yell" | "hiss" | "chase" | "gallop" | "swipe" | "guard" | "sit" | "lean" | "carry";
++export type FangPose = "walk" | "idle" | "yell" | "hiss" | "tell" | "chase" | "gallop" | "swipe" | "guard" | "sit" | "lean" | "carry";
+ export type FangArm = "claw" | "sword" | "spear";
+ 
+ export function fangArm(kind: string, seed: number, guard = false): FangArm {
+@@ -434,6 +434,9 @@ export function N64Foe({
+ }) {
+   const root = useRef<THREE.Group>(null);
+   const head = useRef<THREE.Group>(null);
++  const glint = useRef<THREE.Group>(null);
++  const tellU = useRef(0);
++  const tellT = useRef(0);
+   const lArm = useRef<THREE.Group>(null);
+   const rArm = useRef<THREE.Group>(null);
+   const lLeg = useRef<THREE.Group>(null);
+@@ -472,7 +475,18 @@ export function N64Foe({
+     const hurt = act === "hurt";
+     const sit = now === "sit";
+     const lean = now === "lean";
+-    const hiss = now === "hiss" || now === "yell";
++    const hiss = now === "hiss" || now === "yell" || now === "tell";
++    // Run 115: the attack tell. A deeper crouch (body down and pitched at you) and a glint over the head that pops
++    // and fades over ~0.35 s, so every common foe shows its wind-up the same way.
++    const tell = now === "tell";
++    tellU.current += ((tell ? 1 : 0) - tellU.current) * (1 - Math.exp(-dt * (tell ? 16 : 8)));
++    tellT.current = tell ? tellT.current + dt : 0;
++    if (glint.current) {
++      const u = Math.min(1, tellT.current / 0.35);
++      glint.current.visible = tell && u < 1;
++      glint.current.scale.setScalar(0.25 + Math.sin(u * Math.PI) * 1.1);
++      glint.current.rotation.z = u * 1.6;
++    }
+     const swipe = now === "swipe";
+     const gallop = now === "gallop";
+     const chase = now === "chase" || gallop;
+@@ -641,7 +655,7 @@ export function N64Foe({
+     }
+     if (root.current) {
+       const plant = !flying && (walking || chase) ? Math.abs(Math.sin(phase.current)) * (gallop ? 0.09 : chase ? 0.05 : 0.028) : 0;
+-      root.current.position.y = hopY.current + flyH.current - 0.08 - plant;
++      root.current.position.y = hopY.current + flyH.current - 0.08 - plant - tellU.current * 0.09;
+       root.current.rotation.x = hop
+         ? -0.08
+         : slam
+@@ -659,7 +673,7 @@ export function N64Foe({
+                   : now === "yell"
+                     ? -0.12
+                     : hiss
+-                      ? 0.22
++                      ? 0.22 + tellU.current * 0.16
+                       : gallop
+                         ? 0.48
+                         : chase
+@@ -763,6 +777,24 @@ export function N64Foe({
+         ) : null}
+         {royal && !champion ? <KingMantle /> : null}
+         <group ref={head} position={[0, wolf ? 0.96 : champion ? 1.72 : 1.56, wolf ? 0.5 : 0.1]}>
++          <group ref={glint} position={[0.1, 0.36, 0.12]} visible={false}>
++            <mesh rotation={[0, 0, Math.PI / 4]}>
++              <planeGeometry args={[0.05, 0.4]} />
++              <meshBasicMaterial color="#fff4b8" toneMapped={false} side={THREE.DoubleSide} />
++            </mesh>
++            <mesh rotation={[0, 0, -Math.PI / 4]}>
++              <planeGeometry args={[0.05, 0.4]} />
++              <meshBasicMaterial color="#fff4b8" toneMapped={false} side={THREE.DoubleSide} />
++            </mesh>
++            <mesh rotation={[0, Math.PI / 2, Math.PI / 4]}>
++              <planeGeometry args={[0.05, 0.4]} />
++              <meshBasicMaterial color="#fff4b8" toneMapped={false} side={THREE.DoubleSide} />
++            </mesh>
++            <mesh>
++              <octahedronGeometry args={[0.06, 0]} />
++              <meshBasicMaterial color="#ffffff" toneMapped={false} />
++            </mesh>
++          </group>
+           {champion ? (
+             <mesh position={[0, 0.02, 0.04]} castShadow>
+               <boxGeometry args={[0.36, 0.32, 0.36]} />
