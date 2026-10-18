@@ -14,6 +14,7 @@ import { puffAt } from "./fx";
 import { HushWood } from "./hushWood";
 import { EastFields } from "./eastFields";
 import { NorthFields } from "./northFields";
+import { CastleBanners } from "./castleBanners";
 import {
   CAVE_HEART,
   CAVE_PATH,
@@ -945,6 +946,7 @@ export function HiddenLands() {
       {/* Run 117: mounted here (meadow only, like the rest) to keep WorldCanvas untouched. */}
       <EastFields />
       <NorthFields />
+      <CastleBanners />
     </group>
   );
 }
