@@ -57,7 +57,11 @@ console.log("bazaar small", JSON.stringify(await fonts()));
 const slots = page.locator(".ware-pick");
 console.log("ware buttons", await slots.count());
 if (await slots.count()) {
-  const bb = await slots.nth(2).boundingBox();
+  let bb = null;
+  for (let k = 0; k < 4 && !bb; k++) {
+    bb = await slots.nth(2).boundingBox().catch(() => null);
+    if (!bb) { await page.keyboard.press("f"); await page.waitForTimeout(3000); }
+  }
   await Promise.race([page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2), new Promise((r) => setTimeout(r, 45000))]);
   await page.waitForTimeout(2500);
   console.log("after tap", await L(() => JSON.stringify({ i: window.__gameTest.live().bazaar?.index, name: window.__gameTest.live().bazaar?.name })));
