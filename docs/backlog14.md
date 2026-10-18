@@ -96,7 +96,8 @@ Status: FIXED (commit) / OPEN / PROPOSED. Depths are the lowest leg vertex compa
 - FIXED 41a3240: the faint ease-in put the legs 19.2 cm into the ground. Now worst -1.4 cm.
 - FIXED 9e996d4 / f226777 / 763671d: push brace feet (-4..-8 -> about 0), faint kneel (-9..-22 -> +0.6), hurt flinch elbows bent backwards.
 - FIXED c33ac9a: a short hop landing straight out of the tuck dipped the boots 4.6 cm for one or two frames. While the landing squash is on, the body is lifted by however far the lowest sole is under its standing height. Now worst -0.1 cm (run121/_jump.mjs, strip run121/landing-before-after.jpg).
-- OPEN: no sound when the sword goes to the sheath at the start of a pull (the sheath sound fires only for the push brace, in WorldCanvas).
+- STALE (Run 110 code, re-read in Run 124): no sheath sound at the start of a pull. WorldCanvas now stows on `live.pulling` too and plays sfx.swordSheath on the change; not re-probed by sound count.
+- FIXED 7623682 (Run 124): at the castle gate the chase camera showed only ~11-13 m up the gate wall, cutting off the towers. Within ~20 m of the drawbridge, facing the castle, it pulls back 1.4 m, sits lower and aims higher: 20-22 m (z50 13.2 -> 21.7, z58 11 -> 20). Sheet run124/sheet-gate-camera.jpg.
 
 ### 8 Performance / iPad
 - OPEN (camera, not in char files): from the normal gameplay camera at 1024x768 (run106/look-sheet.jpg) the hero is small, about 1/8 of the frame height at the start spot, and the well frame and Fang stand between the camera and him. Near Tuck the camera sits inside a roof edge and a pumpkin fills the foreground. Needs a camera-occlusion fade or pull-in, which lives in WorldCanvas.
