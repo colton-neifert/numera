@@ -89,6 +89,7 @@ Status: FIXED (commit) / OPEN / PROPOSED. Depths are the lowest leg vertex compa
 - FIXED 6deb9ba: climbing, the back thigh came out through the tunic skirt (worst 25.9 cm). Now worst 0.6 cm.
 - FIXED 54ca7a7: seated thighs poked through the skirt by 1.4-1.9 cm. Now 0.8-1.0 cm; walk 0.7, run clear.
 - FIXED e3d6827: forward thighs went through the longer skirt (sit 14.7, run 6.6, ride 5.4 cm). Now 1.6 / 3.2 / clear.
+- FIXED (Run 125): the scholar outfit's gold collar band sat at torso y 0.58, in front of the chin, and read as a gold bar across the mouth on every scholar (Cobb, Fern and three more). Now a slim band at the neck base (y 0.50); mouth clear. Found by raycast (run125/_pick.mjs); sheet run125/sheet-scholar-collar.jpg.
 
 ### 3 Movement / controls / animation
 - FIXED decde39: no pull pose. He walked away from the stone with arms swinging and the sword out. Now he faces it, leans back, hands on its top edge (8-11 cm off), backward steps, sword sheathed. Tested on a real stone; the earlier "pull crash" did not reproduce (61 pulling frames, no errors).

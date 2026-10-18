@@ -1401,8 +1401,10 @@ export function NpcOutfit({
               {lamb(look.tunic, { kind: "cloth" })}
             </mesh>
           ) : (
-            <mesh position={[0, 0.58, -0.16]} rotation={[0.3, 0, 0]} castShadow>
-              <boxGeometry args={[0.22, 0.06, 0.08]} />
+            // Run 125: the gold collar band sat at y 0.58, in front of the chin, and read as a gold bar over the mouth
+            // (Cobb, Fern). Now a slim band at the neck base, under the chin.
+            <mesh position={[0, 0.5, -0.13]} rotation={[0.2, 0, 0]} castShadow>
+              <boxGeometry args={[0.22, 0.035, 0.06]} />
               {lamb("#c9a227", { kind: "cloth" })}
             </mesh>
           )}
