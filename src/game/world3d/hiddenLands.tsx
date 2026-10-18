@@ -11,6 +11,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
 import { puffAt } from "./fx";
+import { HushWood } from "./hushWood";
 import {
   CAVE_HEART,
   CAVE_PATH,
@@ -938,6 +939,7 @@ export function HiddenLands() {
       <Veil />
       <Quiets />
       <Critters />
+      <HushWood />
     </group>
   );
 }
