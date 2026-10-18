@@ -208,6 +208,7 @@ import { GEM_TINTS, LushGem } from "./lush/gems";
 import { atmo, gfxLevel } from "./lush/atmo";
 import { sampleH } from "./lush/grid";
 import { Near } from "./nearMount";
+import { GeoSweep } from "./geoSweep";
 import { WonderPack } from "./wonderPack";
 import { CountStones } from "./countStones";
 import { NightLife } from "./nightLife";
@@ -5717,6 +5718,7 @@ function WorldScene({
   return (
     <>
       <DayNight worldId={worldId} />
+      <GeoSweep />
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />
