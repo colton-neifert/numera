@@ -1,0 +1,680 @@
+{
+ "sfx": {
+  "ok": {
+   "peak": -32.7,
+   "rms": -44.8
+  },
+  "miss": {
+   "peak": -30.9,
+   "rms": -48.1
+  },
+  "over": {
+   "peak": -25.1,
+   "rms": -35.7
+  },
+  "yelp": {
+   "peak": -28.3,
+   "rms": -42.3
+  },
+  "hit": {
+   "peak": -30.6,
+   "rms": -48
+  },
+  "material": {
+   "peak": -18.4,
+   "rms": -36.8
+  },
+  "doorSlam": {
+   "peak": -29.7,
+   "rms": -46
+  },
+  "plink": {
+   "peak": -32.3,
+   "rms": -49.3
+  },
+  "swing": {
+   "peak": -29.3,
+   "rms": -46.8
+  },
+  "scrape": {
+   "peak": -33.3,
+   "rms": -49.8
+  },
+  "swordDraw": {
+   "peak": -28,
+   "rms": -51.3
+  },
+  "swordSheath": {
+   "peak": -34.6,
+   "rms": -56.8
+  },
+  "fireSwing": {
+   "peak": -29.2,
+   "rms": -47.5
+  },
+  "iceSwing": {
+   "peak": -29.4,
+   "rms": -46.1
+  },
+  "ember": {
+   "peak": -33.2,
+   "rms": -52.5
+  },
+  "frost": {
+   "peak": -32.7,
+   "rms": -50
+  },
+  "slide": {
+   "peak": -36,
+   "rms": -59.8
+  },
+  "cry": {
+   "peak": -29.4,
+   "rms": -36.2
+  },
+  "yah": {
+   "peak": -35.9,
+   "rms": -55.4
+  },
+  "hyah": {
+   "peak": -29.7,
+   "rms": -50.1
+  },
+  "chain": {
+   "peak": -33,
+   "rms": -52.1
+  },
+  "bridgeSlam": {
+   "peak": -21.9,
+   "rms": -36.1
+  },
+  "gate": {
+   "peak": -31.6,
+   "rms": -49.8
+  },
+  "bladeGround": {
+   "peak": -31.2,
+   "rms": -51.2
+  },
+  "spin": {
+   "peak": -25.6,
+   "rms": -41.7
+  },
+  "caveOut": {
+   "peak": -27.9,
+   "rms": -39.3
+  },
+  "foeDown": {
+   "peak": -33.3,
+   "rms": -48.1
+  },
+  "enemy": {
+   "peak": -34,
+   "rms": -51.6
+  },
+  "hiss": {
+   "peak": -42.7,
+   "rms": -66.4
+  },
+  "claw": {
+   "peak": -31.8,
+   "rms": -53.3
+  },
+  "bark": {
+   "peak": -31,
+   "rms": -49.7
+  },
+  "ouch": {
+   "peak": -31.7,
+   "rms": -49
+  },
+  "chop": {
+   "peak": -32.7,
+   "rms": -60.8
+  },
+  "rustle": {
+   "peak": -44.7,
+   "rms": -66.5
+  },
+  "charge": {
+   "peak": -36.3,
+   "rms": -55.9
+  },
+  "fire": {
+   "peak": -38.6,
+   "rms": -62.1
+  },
+  "respawn": {
+   "peak": -31,
+   "rms": -41.2
+  },
+  "fuse": {
+   "peak": -45.2,
+   "rms": -72.3
+  },
+  "sizzle": {
+   "peak": -41.1,
+   "rms": -66
+  },
+  "cast": {
+   "peak": -29.1,
+   "rms": -42.2
+  },
+  "collect": {
+   "peak": -29.6,
+   "rms": -43.4
+  },
+  "coin": {
+   "peak": -31.4,
+   "rms": -51.1
+  },
+  "coinPile": {
+   "peak": -34.3,
+   "rms": -49.2
+  },
+  "buy": {
+   "peak": -30,
+   "rms": -42.5
+  },
+  "jump": {
+   "peak": -34.5,
+   "rms": -60.2
+  },
+  "hop": {
+   "peak": -31.3,
+   "rms": -50.3
+  },
+  "roll": {
+   "peak": -47.4,
+   "rms": -70.4
+  },
+  "hoofOn": {
+   "peak": -25.5,
+   "rms": -44.6
+  },
+  "hoof": {
+   "peak": -28.7,
+   "rms": -48.8
+  },
+  "hoot": {
+   "peak": -35.1,
+   "rms": -47.3
+  },
+  "neigh": {
+   "peak": -27,
+   "rms": -36.6
+  },
+  "snort": {
+   "peak": -25.1,
+   "rms": -41.8
+  },
+  "moo": {
+   "peak": -28.2,
+   "rms": -41.1
+  },
+  "meow": {
+   "peak": -33.1,
+   "rms": -49.6
+  },
+  "step:grass": {
+   "peak": -24,
+   "rms": -44.1
+  },
+  "step:dirt": {
+   "peak": -25.8,
+   "rms": -43.9
+  },
+  "step:stone": {
+   "peak": -23.8,
+   "rms": -45.3
+  },
+  "step:wood": {
+   "peak": -24.1,
+   "rms": -41
+  },
+  "step:water": {
+   "peak": -25.1,
+   "rms": -41.9
+  },
+  "land": {
+   "peak": -23.2,
+   "rms": -42.7
+  },
+  "bowDraw": {
+   "peak": -51.2,
+   "rms": -66.6
+  },
+  "arrow": {
+   "peak": -30.5,
+   "rms": -47
+  },
+  "menuMove": {
+   "peak": -37.4,
+   "rms": -58
+  },
+  "giggle": {
+   "peak": -30.7,
+   "rms": -46.5
+  },
+  "purr": {
+   "peak": -35.6,
+   "rms": -47.4
+  },
+  "chirp": {
+   "peak": -33.1,
+   "rms": -52.2
+  },
+  "buzz": {
+   "peak": -40.7,
+   "rms": -63.8
+  },
+  "quack": {
+   "peak": -27.3,
+   "rms": -48.2
+  },
+  "crow": {
+   "peak": -27.6,
+   "rms": -42.5
+  },
+  "pulse": {
+   "peak": -28.3,
+   "rms": -45.7
+  },
+  "whisper": {
+   "peak": -41,
+   "rms": -58.5
+  },
+  "pant": {
+   "peak": -28.7,
+   "rms": -48.1
+  },
+  "ribbit": {
+   "peak": -34.4,
+   "rms": -51.7
+  },
+  "chime": {
+   "peak": -35.1,
+   "rms": -46.8
+  },
+  "thud": {
+   "peak": -35.7,
+   "rms": -58.2
+  },
+  "cricket": {
+   "peak": -49.3,
+   "rms": -69
+  },
+  "stomp": {
+   "peak": -22.1,
+   "rms": -35.9
+  },
+  "axeSlam": {
+   "peak": -26.9,
+   "rms": -42
+  },
+  "kingFall": {
+   "peak": -25.3,
+   "rms": -36.9
+  },
+  "knock": {
+   "peak": -30.1,
+   "rms": -37.9
+  },
+  "heal": {
+   "peak": -28.6,
+   "rms": -40.1
+  },
+  "equip": {
+   "peak": -32.6,
+   "rms": -49.4
+  },
+  "select": {
+   "peak": -35.1,
+   "rms": -49.3
+  },
+  "laugh": {
+   "peak": -34.2,
+   "rms": -48.5
+  },
+  "lock": {
+   "peak": -30.7,
+   "rms": -47.2
+  },
+  "open": {
+   "peak": -32.4,
+   "rms": -46.9
+  },
+  "scratch": {
+   "peak": -40.8,
+   "rms": -69.3
+  },
+  "fairy": {
+   "peak": -33.2,
+   "rms": -49.5
+  },
+  "locked": {
+   "peak": -35.1,
+   "rms": -54.3
+  },
+  "push": {
+   "peak": -51.2,
+   "rms": -77.3
+  },
+  "plate": {
+   "peak": -29.2,
+   "rms": -43.6
+  },
+  "switch": {
+   "peak": -32.7,
+   "rms": -44.8
+  },
+  "key": {
+   "peak": -28.3,
+   "rms": -45.6
+  },
+  "chest": {
+   "peak": -20.5,
+   "rms": -32.9
+  },
+  "climb": {
+   "peak": -43.5,
+   "rms": -55.4
+  },
+  "chestRare": {
+   "peak": -18.8,
+   "rms": -31.8
+  },
+  "secret": {
+   "peak": -27.9,
+   "rms": -39.9
+  },
+  "secretFound": {
+   "peak": -29.9,
+   "rms": -39.2
+  },
+  "heart": {
+   "peak": -28.9,
+   "rms": -42.3
+  },
+  "pick": {
+   "peak": -29.9,
+   "rms": -43.5
+  },
+  "throw": {
+   "peak": -35.1,
+   "rms": -60.7
+  },
+  "smash": {
+   "peak": -28.7,
+   "rms": -46.2
+  },
+  "grind": {
+   "peak": -31.1,
+   "rms": -45.1
+  },
+  "block": {
+   "peak": -24.1,
+   "rms": -40.2
+  },
+  "get": {
+   "peak": -17.9,
+   "rms": -30.5
+  },
+  "rooster": {
+   "peak": -46.8,
+   "rms": -58.5
+  },
+  "splash": {
+   "peak": -30.5,
+   "rms": -48.5
+  },
+  "baa": {
+   "peak": -33.5,
+   "rms": -47.9
+  },
+  "creak": {
+   "peak": -35.4,
+   "rms": -52.3
+  },
+  "bubble": {
+   "peak": -35.7,
+   "rms": -52.7
+  },
+  "cluck": {
+   "peak": -45.8,
+   "rms": -70.8
+  },
+  "howl": {
+   "peak": -35.2,
+   "rms": -38.3
+  },
+  "save": {
+   "peak": -29.5,
+   "rms": -41.1
+  },
+  "warp": {
+   "peak": -30.9,
+   "rms": -42.6
+  },
+  "wind": {
+   "peak": -39.5,
+   "rms": -56.3
+  },
+  "sparkle": {
+   "peak": -34,
+   "rms": -50.2
+  },
+  "dive": {
+   "peak": -34.5,
+   "rms": -52.6
+  },
+  "echo": {
+   "peak": -30.7,
+   "rms": -43.3
+  },
+  "wish": {
+   "peak": -30.8,
+   "rms": -42.5
+  },
+  "tweet": {
+   "peak": -35.3,
+   "rms": -53.8
+  },
+  "fish": {
+   "peak": -38.7,
+   "rms": -58.4
+  },
+  "mill": {
+   "peak": -31.2,
+   "rms": -46.3
+  },
+  "crackle": {
+   "peak": -41.9,
+   "rms": -64.9
+  },
+  "flare": {
+   "peak": -30.1,
+   "rms": -46
+  },
+  "purse": {
+   "peak": -32.5,
+   "rms": -46.3
+  },
+  "joke": {
+   "peak": -34.5,
+   "rms": -49.1
+  },
+  "luck": {
+   "peak": -31.6,
+   "rms": -44.2
+  },
+  "shade": {
+   "peak": -31.6,
+   "rms": -44.2
+  },
+  "loaf": {
+   "peak": -31.9,
+   "rms": -45.2
+  },
+  "root": {
+   "peak": -31,
+   "rms": -44.3
+  },
+  "lamp": {
+   "peak": -31.4,
+   "rms": -45
+  },
+  "gong": {
+   "peak": -26.1,
+   "rms": -36.7
+  },
+  "tick": {
+   "peak": -39.1,
+   "rms": -61.1
+  },
+  "chalk": {
+   "peak": -37.4,
+   "rms": -53
+  },
+  "name": {
+   "peak": -33.3,
+   "rms": -46.3
+  },
+  "nest": {
+   "peak": -34.5,
+   "rms": -50
+  },
+  "drip": {
+   "peak": -180,
+   "rms": -180
+  },
+  "tide": {
+   "peak": -31.6,
+   "rms": -44.6
+  },
+  "breath": {
+   "peak": -30.9,
+   "rms": -43.8
+  },
+  "heat": {
+   "peak": -34.4,
+   "rms": -49.8
+  }
+ },
+ "amb": {
+  "wind": {
+   "peak": -48.8,
+   "rms": -60.8,
+   "targets": {
+    "bed": "none",
+    "world": "meadow",
+    "indoor": false,
+    "night": 0,
+    "water": 0,
+    "fall": 0,
+    "wind": 0.009,
+    "insects": 0,
+    "village": 0,
+    "fire": 0,
+    "drone": 0,
+    "droneHz": 49,
+    "droneBand": 260
+   }
+  },
+  "village": {
+   "peak": -44.4,
+   "rms": -56.3,
+   "targets": {
+    "bed": "none",
+    "world": "meadow",
+    "indoor": false,
+    "night": 0,
+    "water": 0,
+    "fall": 0,
+    "wind": 0.009,
+    "insects": 0,
+    "village": 0.007,
+    "fire": 0,
+    "drone": 0,
+    "droneHz": 49,
+    "droneBand": 260
+   }
+  },
+  "fire": {
+   "peak": -41.8,
+   "rms": -53.6,
+   "targets": {
+    "bed": "none",
+    "world": "meadow",
+    "indoor": false,
+    "night": 0,
+    "water": 0,
+    "fall": 0,
+    "wind": 0.009,
+    "insects": 0,
+    "village": 0,
+    "fire": 0.012,
+    "drone": 0,
+    "droneHz": 49,
+    "droneBand": 260
+   }
+  },
+  "insects": {
+   "peak": -45.3,
+   "rms": -60.8,
+   "targets": {
+    "bed": "none",
+    "world": "meadow",
+    "indoor": false,
+    "night": 1,
+    "water": 0,
+    "fall": 0,
+    "wind": 0.0045,
+    "insects": 0.012,
+    "village": 0,
+    "fire": 0,
+    "drone": 0,
+    "droneHz": 49,
+    "droneBand": 260
+   }
+  },
+  "water": {
+   "peak": -35.4,
+   "rms": -48.4,
+   "targets": {
+    "bed": "none",
+    "world": "meadow",
+    "indoor": false,
+    "night": 0,
+    "water": 0.045,
+    "fall": 0,
+    "wind": 0.009,
+    "insects": 0,
+    "village": 0,
+    "fire": 0,
+    "drone": 0,
+    "droneHz": 49,
+    "droneBand": 260
+   }
+  },
+  "drone": {
+   "peak": -40.8,
+   "rms": -47.5,
+   "targets": {
+    "bed": "dungeon",
+    "world": "marsh",
+    "indoor": false,
+    "night": 0,
+    "water": 0,
+    "fall": 0,
+    "wind": 0,
+    "insects": 0,
+    "village": 0,
+    "fire": 0,
+    "drone": 0.006,
+    "droneHz": 62,
+    "droneBand": 700
+   }
+  }
+ }
+}
