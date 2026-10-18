@@ -853,6 +853,11 @@ const KID_DROP = (0.52 + 0.04) * (1 - KID_LEG);
 const KID_TALL = 0.84;
 const KID_WIDE = 0.72;
 
+/** Run 115: the rider's pose ran before the horse's frame and sat on last frame's saddle height (the ground lock
+ *  moves it every frame), so at a gallop the hip-to-saddle gap swung 10 cm (-15..-5). The rider notes what it used
+ *  this frame; the horse, if it runs later in the same frame, corrects the rider by the difference. */
+const riderSync = { root: null as THREE.Group | null, t: -1, now: -2, bob: 0, rock: 0 };
+
 export function Humanoid({
   look,
   hero,
@@ -1237,6 +1242,7 @@ export function Humanoid({
       root.current.rotation.z = lean * 0.7;
       // Seat on the saddle (top ~1.41): low enough that the pelvis meets the leather with no air gap. Hero scale 1.1.
       root.current.position.y = rise * 0.54 + settle * 0.21 + bob;
+      if (live.mounted) Object.assign(riderSync, { root: root.current, t: riderSync.now, bob, rock: rideRock });
       return;
     }
 
@@ -2367,7 +2373,8 @@ export function Humanoid({
       }
     }
   };
-  useFrame((_, dt) => {
+  useFrame((st, dt) => {
+    if (hero) riderSync.now = st.clock.elapsedTime;
     poseFrame(dt);
     if (hero && root.current) blendPose(dt);
   });
@@ -3645,7 +3652,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
   const idle = useRef({ shift: 0, shiftT: 0, hoof: 1, flick: [0, 0], flickT: [1.3, 2.4], graze: 0, grazeT: 4, alarm: 0, neighCool: 0 });
   const restReins = useRef<THREE.Group>(null);
   const reinSegs = useRef<(THREE.Mesh | null)[]>([]);
-  useFrame((_, dtRaw) => {
+  useFrame((st, dtRaw) => {
     if (!root.current) return;
     const dt = Math.min(dtRaw, 0.05);
     if (live.horseX == null || live.horseZ == null) {
@@ -3872,6 +3879,14 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       root.current.position.y = hy + lock;
       // Run 113: the saddle (1.41 up, the rear pivot) also sinks by 1.41 (1 - cos) as she pitches; the rider follows it.
       live.horseBob = live.mounted ? lock - 1.41 * (1 - Math.cos(ra)) : 0;
+      // Run 115: rider already posed this frame with last frame's saddle: move it by the difference (see riderSync).
+      if (live.mounted && riderSync.root && riderSync.t === st.clock.elapsedTime) {
+        const nb = live.horseBob * 0.92;
+        riderSync.root.position.y += nb - riderSync.bob;
+        riderSync.root.rotation.x += live.horseRock - riderSync.rock;
+        riderSync.bob = nb;
+        riderSync.rock = live.horseRock;
+      }
     }
     // Tail: a lazy swish at rest, carried a little higher and streaming at speed (restrained).
     if (tail.current) {
