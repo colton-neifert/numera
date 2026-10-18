@@ -3,6 +3,7 @@
 import { boot } from "./_r26lib.mjs";
 const TAG = process.env.TAG || "after";
 const Q = process.env.GFX || "high";
+const DIR = process.env.DIR || "run116";
 const { browser, page, L } = await boot(Q, { width: 640, height: 480 });
 const yawTo = (fx, fz, tx, tz) => Math.atan2(-(tx - fx), -(tz - fz));
 const spots = [["mouth", -146, -229, yawTo(-146, -229, -196, -228)], ["mid", -172, -238, yawTo(-172, -238, -206, -228)], ["bank", -198, -246, yawTo(-198, -246, -200, -200)]];
@@ -12,6 +13,6 @@ for (const [name, x, z, yaw] of spots) {
   await page.waitForTimeout(9000);
   const info = await L(() => { const r = window.__three.gl.info.render; return { calls: r.calls, tris: r.triangles }; });
   console.log(TAG, Q, name, JSON.stringify(info));
-  await page.screenshot({ path: `screenshots/run116/wood-${name}-${Q}-${TAG}.jpg`, quality: 72 });
+  await page.screenshot({ path: `screenshots/${DIR}/wood-${name}-${Q}-${TAG}.jpg`, quality: 72 });
 }
 await browser.close();

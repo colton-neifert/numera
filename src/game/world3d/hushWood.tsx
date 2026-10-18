@@ -54,7 +54,7 @@ function free(x: number, z: number, pad: number) {
 const TRUNK = new THREE.CylinderGeometry(0.26, 0.44, 1, 6).translate(0, 0.5, 0);
 const TIER = new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0);
 const FERN = new THREE.ConeGeometry(0.55, 0.5, 5, 1, true).translate(0, 0.25, 0);
-const CAP = new THREE.SphereGeometry(0.13, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2);
+const CAP = new THREE.SphereGeometry(0.22, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2);
 const SLAB = new THREE.CylinderGeometry(0.55, 0.6, 0.08, 7);
 const POST = new THREE.BoxGeometry(0.12, 1.3, 0.12).translate(0, 0.65, 0);
 const LAMP = new THREE.BoxGeometry(0.26, 0.3, 0.26);
@@ -94,7 +94,7 @@ function useLayout() {
         const cr = 0.6 + rnd() * 0.7;
         const cx = x + Math.cos(ca) * cr;
         const cz = z + Math.sin(ca) * cr;
-        const cs = 0.7 + rnd() * 0.9;
+        const cs = 0.8 + rnd() * 0.7;
         caps.push({ x: cx, y: heightAt(cx, cz) + 0.02, z: cz, sx: cs, sy: cs * 0.8, sz: cs, ry: 0 });
       }
     }
@@ -164,6 +164,122 @@ function Instanced({ geo, list, color, basic, cast, lift = 0 }: { geo: THREE.Buf
   return <instancedMesh ref={ref} args={[geo, mat, list.length]} castShadow={cast} receiveShadow={!basic} />;
 }
 
+/** Lambert with a per-instance aFade (1 solid .. 0 gone), drawn as a screen-door dither so it stays in the opaque pass. */
+function fadeMat(color: string) {
+  const m = new THREE.MeshLambertMaterial({ color });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace("void main() {", "attribute float aFade;\nvarying float vFade;\nvoid main() {\n  vFade = aFade;")
+    sh.fragmentShader = sh.fragmentShader
+      .replace("void main() {", "varying float vFade;\nvoid main() {")
+      .replace(
+        "#include <clipping_planes_fragment>",
+        "#include <clipping_planes_fragment>\n  if (vFade < 0.99 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= vFade) discard;",
+      );
+  };
+  m.customProgramCacheKey = () => "hushfade";
+  return m;
+}
+
+/** Trees between the chase camera and the hero thin out to a dither (Run 117), so a trunk never hides him. */
+function FadeTrees({ trunks, tiers }: { trunks: Inst[]; tiers: Inst[] }) {
+  const tRef = useRef<THREE.InstancedMesh>(null);
+  const cRef = useRef<THREE.InstancedMesh>(null);
+  const { tGeo, cGeo, tA, cA, mats } = useMemo(() => {
+    const tGeo = TRUNK.clone();
+    const cGeo = TIER.clone();
+    const tA = new THREE.InstancedBufferAttribute(new Float32Array(trunks.length).fill(1), 1);
+    const cA = new THREE.InstancedBufferAttribute(new Float32Array(tiers.length).fill(1), 1);
+    tA.setUsage(THREE.DynamicDrawUsage);
+    cA.setUsage(THREE.DynamicDrawUsage);
+    tGeo.setAttribute("aFade", tA);
+    cGeo.setAttribute("aFade", cA);
+    return { tGeo, cGeo, tA, cA, mats: [fadeMat("#3a2e2a"), fadeMat("#ffffff")] as const };
+  }, [trunks, tiers]);
+  useEffect(
+    () => () => {
+      tGeo.dispose();
+      cGeo.dispose();
+      mats.forEach((m) => m.dispose());
+    },
+    [tGeo, cGeo, mats],
+  );
+  useEffect(() => {
+    const o = new THREE.Object3D();
+    const c = new THREE.Color();
+    const put = (m: THREE.InstancedMesh | null, list: Inst[]) => {
+      if (!m) return;
+      list.forEach((p, i) => {
+        o.position.set(p.x, p.y, p.z);
+        o.rotation.set(0, p.ry, 0);
+        o.scale.set(p.sx, p.sy, p.sz);
+        o.updateMatrix();
+        m.setMatrixAt(i, o.matrix);
+        if (p.c) m.setColorAt(i, c.set(p.c));
+      });
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      (m.material as THREE.Material).needsUpdate = true;
+      m.computeBoundingSphere();
+    };
+    put(tRef.current, trunks);
+    put(cRef.current, tiers);
+  }, [trunks, tiers]);
+  // [trunk fade, canopy fade] per tree, and the camera xz last used (QA).
+  const fade = useMemo(() => ({ t: new Float32Array(trunks.length).fill(1), c: new Float32Array(trunks.length).fill(1), cam: [0, 0] }), [trunks]);
+  useEffect(() => {
+    if (typeof window !== "undefined") (window as unknown as { __hushFade?: unknown }).__hushFade = { fade, trunks }; // QA probes
+  }, [fade, trunks]);
+  useFrame(({ camera }, dt) => {
+    const cx = camera.position.x;
+    const cz = camera.position.z;
+    fade.cam[0] = cx;
+    fade.cam[1] = cz;
+    const dx = live.x - cx;
+    const dz = live.z - cz;
+    const L2 = dx * dx + dz * dz || 1;
+    const k = Math.min(1, dt * 8);
+    const ease = (f: number, w: number) => (Math.abs(w - f) < 0.01 ? w : f + (w - f) * k);
+    let mt = false;
+    let mc = false;
+    for (let i = 0; i < trunks.length; i++) {
+      const p = trunks[i]!;
+      const t = ((p.x - cx) * dx + (p.z - cz) * dz) / L2;
+      let wT = 1;
+      if (t > -0.1 && t < 0.98) {
+        // Between camera and hero: the trunk and the low tier edge.
+        const d = Math.hypot(p.x - cx - dx * t, p.z - cz - dz * t);
+        const r = 1.4 * p.sx + 0.6;
+        if (d < r) wT = 0.22 + 0.78 * Math.max(0, (d - r * 0.55) / (r * 0.45));
+      }
+      // A canopy hanging over the hero hides him from the raised chase camera even with the trunk behind him.
+      const dh = Math.hypot(p.x - live.x, p.z - live.z);
+      const rc = 2.8 * p.sx + 1.2;
+      const wC = Math.min(wT + 0.1, dh < rc ? 0.25 + 0.75 * Math.max(0, (dh - rc * 0.6) / (rc * 0.4)) : 1, 1);
+      const nt = ease(fade.t[i]!, wT);
+      const nc = ease(fade.c[i]!, wC);
+      if (nt !== fade.t[i]) {
+        fade.t[i] = nt;
+        tA.setX(i, nt);
+        mt = true;
+      }
+      if (nc !== fade.c[i]) {
+        fade.c[i] = nc;
+        for (let j = 0; j < 3; j++) cA.setX(i * 3 + j, nc);
+        mc = true;
+      }
+    }
+    if (mt) tA.needsUpdate = true;
+    if (mc) cA.needsUpdate = true;
+  });
+  return (
+    <>
+      <instancedMesh ref={tRef} args={[tGeo, mats[0], trunks.length]} castShadow receiveShadow />
+      <instancedMesh ref={cRef} args={[cGeo, mats[1], tiers.length]} receiveShadow />
+    </>
+  );
+}
+
 export function HushWood() {
   const lay = useLayout();
   const group = useRef<THREE.Group>(null);
@@ -176,8 +292,7 @@ export function HushWood() {
   });
   return (
     <group ref={group}>
-      <Instanced geo={TRUNK} list={lay.trunks} color="#3a2e2a" cast />
-      <Instanced geo={TIER} list={lay.tiers} color="#ffffff" />
+      <FadeTrees trunks={lay.trunks} tiers={lay.tiers} />
       <Instanced geo={FERN} list={lay.ferns} color="#ffffff" />
       <Instanced geo={CAP} list={lay.caps} color="#9ff0dc" basic />
       <Instanced geo={SLAB} list={lay.slabs} color="#9c937e" />
