@@ -85,6 +85,13 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED a33fce9 (Run 129): the shared dark wooden door (puzzleLayer DungeonDoor). Each temple now has its own (doorStyles.tsx, instanced faces on the lifting slab): reeds, glass, grave slab, brass gear, iron portcullis, root curtain, red lacquer, crystal, scallop, sun disc, hedge, iron-strapped slate; cavern keeps the planks. Sheet run129/sheet-doors.jpg.
 - FIXED fd6874b (Run 129): Clock Tower black at spawn. biome.tsx also drew the castle keep's round hall there; its dark outer wall (r 17.75) runs through the spawn (0,16.2), so the chase camera sat outside it. The spire now draws no biome shell. Walk-in from the meadow verified (run129/sheet-spire-spawn.jpg, sheet-spire-walkin.jpg).
 
+### 15 Run 132: doors in play, cavern door, temple sound
+- CHECKED 6ca16a0: the Run 129 doors open in play (_r132open.mjs): Clock Tower switch door, Reed Crypt key door, Sun Hollow boss door: shut, then open, hero walks through (run132/sheet-doors-open.jpg, open_*.txt). Nothing broken.
+- FIXED e25ef81: Sun Hollow (cavern) had kept the planks; now a rough rock door with a gold sun ring (run132/sheet-cavern-door.jpg).
+- FIXED 81c4354: temple ambience was 5 shared beds plus the same cave drip everywhere; Clock Tower = Frost Ridge exactly. Spire: own machine hum + clock ticks; ridge: wind gusts; crater: lava bubbles (run132/ambience.txt).
+- OPEN: music is still shared by bed group (water x3, fire x2, snow x2, forest x2, dark x4); waste/fen/vault/echo/grave still use the cave drip.
+- OPEN (score.ts, not mine): temple to temple directly keeps the old temple's theme (playTheme returns early on the same "dungeon" bed). Only via debug enter; in play the overworld resets it.
+
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
 
