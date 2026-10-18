@@ -89,8 +89,8 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - CHECKED 6ca16a0: the Run 129 doors open in play (_r132open.mjs): Clock Tower switch door, Reed Crypt key door, Sun Hollow boss door: shut, then open, hero walks through (run132/sheet-doors-open.jpg, open_*.txt). Nothing broken.
 - FIXED e25ef81: Sun Hollow (cavern) had kept the planks; now a rough rock door with a gold sun ring (run132/sheet-cavern-door.jpg).
 - FIXED 81c4354: temple ambience was 5 shared beds plus the same cave drip everywhere; Clock Tower = Frost Ridge exactly. Spire: own machine hum + clock ticks; ridge: wind gusts; crater: lava bubbles (run132/ambience.txt).
-- OPEN: music is still shared by bed group (water x3, fire x2, snow x2, forest x2, dark x4); waste/fen/vault/echo/grave still use the cave drip.
-- OPEN (score.ts, not mine): temple to temple directly keeps the old temple's theme (playTheme returns early on the same "dungeon" bed). Only via debug enter; in play the overworld resets it.
+- FIXED 26d92f0 (Run 134): waste/fen/vault/echo/grave have their own accents (sand hiss, glass chimes, far coins/steps, crystal hum, low wind + creak), all under the old drip (run134/ambience.txt). 8f64752: every temple has its own theme (group variants: own key, lead, tempo; run134/music.txt).
+- FIXED 8f64752 (Run 134): temple to temple now re-picks the theme (music.ts setScene); hollow (forest bed) gets its own theme case.
 
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
