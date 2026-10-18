@@ -457,6 +457,18 @@ function shapedLimb(len: number, pts: [number, number][]) {
 const BODY_LIFT = 0.04;
 /** Run 101: how far the body sinks at the bottom of the faint kneel (knees and shins just on the ground). */
 const FAINT_DROP = -0.11;
+/** Run 103: share of the faint drop allowed at shin fold s (0..1), from the measured lowest leg point with no
+ * drop at all: the folding shins tip the toes down, so the body waits until s 0.57 and then sinks onto the knees. */
+const FAINT_SINK: [number, number][] = [[0.571, 0], [0.714, 0.1], [0.857, 0.48], [1, 1]];
+function faintSinkAt(s: number) {
+  if (s <= FAINT_SINK[0][0]) return 0;
+  for (let i = 1; i < FAINT_SINK.length; i++) {
+    const [s1, p1] = FAINT_SINK[i];
+    const [s0, p0] = FAINT_SINK[i - 1];
+    if (s <= s1) return p0 + ((s - s0) / (s1 - s0)) * (p1 - p0);
+  }
+  return 1;
+}
 /** Run 101: the push brace lifts the body so both feet stay planted on the ground instead of in it. */
 const PUSH_LIFT = 0.05;
 /** Run 41: short, snug sleeves so the shoulder and upper-arm shape shows below them. */
@@ -921,6 +933,8 @@ export function Humanoid({
   const talkG = useRef<{ line: string; t: number; kind: GestureKind; yes: boolean }>({ line: "", t: 0, kind: "explain", yes: false });
   const hopY = useRef(0);
   const armLerp = useRef(0);
+  /** Run 103: the faint's shin fold as shown (eased like the joints), which sets how far the body may drop. */
+  const faintSink = useRef(0);
   const blink = useRef(2.4);
   const skirt = useRef<THREE.Group>(null);
   const hairSwing = useRef<THREE.Group>(null);
@@ -996,6 +1010,7 @@ export function Humanoid({
   const poseFrame = (dt: number) => {
     if (!root.current) return;
     headPreLook();
+    if (!live.passedOut) faintSink.current = 0;
     // Blinks run before any pose branch: swimming, climbing, talking, sitting, aiming and the rest all return
     // early, and the eyes used to stay open (blink counter frozen) the whole time.
     blink.current -= dt;
@@ -1329,31 +1344,40 @@ export function Humanoid({
     // Faint: knees give, slump forward, arms limp. Holds while passedOut (controls are frozen in WorldCanvas).
     if (hero && live.passedOut && !act) {
       const f = Math.min(1, live.wakeT / 0.55);
+      // Run 103: going down, the toes went up to 19 cm into the ground (the shins folded back with the thighs and
+      // tipped the toes down, and the body dropped from the first frame). Now the thighs come forward first (done
+      // at f 0.6), the shins fold after (from f 0.3), and the body only drops as far as the folded shins allow
+      // (FAINT_SINK, measured lowest leg point per shin fold), so he goes down onto his toes, then his knees.
+      // The drop follows the shins as they are shown: eased like the joint slerp (rate 16, dt capped at 0.05).
+      const ft = Math.min(1, f / 0.6);
+      const fsh = Math.max(0, (f - 0.3) / 0.7);
+      faintSink.current += (fsh - faintSink.current) * (1 - Math.exp(-Math.min(dt, 0.05) * 16));
+      const p = faintSinkAt(faintSink.current);
       setArms(0.2 * f, 0.1, 0.25 * f, 0.2 * f, -0.1, -0.25 * f);
       if (lFore.current) lFore.current.rotation.set(-0.2, 0, 0);
       if (rFore.current) rFore.current.rotation.set(-0.2, 0, 0);
       if (lLeg.current) {
-        lLeg.current.position.set(-0.13, 0.5 - 0.12 * f, 0.04);
-        lLeg.current.rotation.set(0.75 * f, 0.05, 0.06);
+        lLeg.current.position.set(-0.13, 0.52 - 0.14 * p, 0.04);
+        lLeg.current.rotation.set(0.75 * ft, 0.05, 0.06);
       }
       if (rLeg.current) {
-        rLeg.current.position.set(0.13, 0.5 - 0.12 * f, 0.04);
-        rLeg.current.rotation.set(0.72 * f, -0.05, -0.06);
+        rLeg.current.position.set(0.13, 0.52 - 0.14 * p, 0.04);
+        rLeg.current.rotation.set(0.72 * ft, -0.05, -0.06);
       }
       // Run 98/101 (audit): the thighs went out flat (1.3) with straight shins and the body dropped 0.32, so both
       // legs sank 9-22 cm into the ground. Now a real kneel: thighs forward 0.75, shins folded back flat on the
       // ground (shin pitch = -(pi/2 + thigh)), and the body drops only until the knees and shins touch the ground
       // (FAINT_DROP, measured in game: lowest leg point within a few mm of the standing sole height).
-      if (lShin.current) lShin.current.rotation.x = -2.2 * f;
-      if (rShin.current) rShin.current.rotation.x = -2.17 * f;
+      if (lShin.current) lShin.current.rotation.x = -2.2 * fsh;
+      if (rShin.current) rShin.current.rotation.x = -2.17 * fsh;
       // Run 92: negative pitch tips forward on this rig; the faint used to slump BACKWARD with the face to the sky.
       if (torso.current) {
-        torso.current.position.y = 0.58 - 0.18 * f;
+        torso.current.position.y = 0.58 - 0.18 * p;
         torso.current.rotation.set(-0.5 * f, 0, 0.08 * f);
       }
       if (head.current) head.current.rotation.set(-0.3 * f, 0.15 * f, 0);
       root.current.rotation.x = -0.15 * f;
-      root.current.position.y = FAINT_DROP * f;
+      root.current.position.y = FAINT_DROP * p;
       return;
     }
 
