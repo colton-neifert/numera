@@ -1,3 +1,6 @@
+import { useMemo } from "react";
+import * as THREE from "three";
+import { Instanced, type Inst } from "./hushWood";
 import { sampleH } from "./lush/grid";
 import { live } from "./live";
 import { lamb } from "./mats";
@@ -212,6 +215,53 @@ function Bush({ x, z }: { x: number; z: number }) {
   );
 }
 
+/**
+ * Run 123: the field arch was two plain dark posts and a bar. Now dressed stone: a plinth, four coursed blocks and a
+ * capital per post (alternating tones, slightly offset), a three-block lintel with a raised keystone, and moss on
+ * the top and at the feet. Same 5.1 x 2.9 m outline and position. Two instanced draws (stone, moss).
+ */
+const ARCH_BOX = new THREE.BoxGeometry(1, 1, 1);
+function ArchStones() {
+  const { stones, moss } = useMemo(() => {
+    const stones: Inst[] = [];
+    const moss: Inst[] = [];
+    const tone = ["#9a9284", "#8a8476", "#a39b8c", "#918a7c"];
+    const put = (list: Inst[], x: number, y: number, z: number, sx: number, sy: number, sz: number, c: string, ry = 0) =>
+      list.push({ x, y, z, sx, sy, sz, ry, c });
+    for (const s of [-1, 1]) {
+      const x = s * 2.2;
+      put(stones, x, 0.14, 0, 1.0, 0.28, 1.0, "#7f786c"); // plinth
+      let y = 0.28;
+      const courses = [0.5, 0.46, 0.52, 0.44];
+      courses.forEach((h, i) => {
+        const w = i % 2 ? 0.74 : 0.8;
+        put(stones, x + (i % 2 ? 0.03 : -0.03) * s, y + h / 2, (i % 2 ? 0.02 : -0.02), w, h - 0.04, w, tone[(i + (s > 0 ? 1 : 0)) % 4]!, (i % 2 ? 0.05 : -0.04) * s);
+        y += h;
+      });
+      put(stones, x, y + 0.11, 0, 0.98, 0.22, 0.92, "#a8a090"); // capital
+      put(moss, x + 0.25 * s, 0.32, 0.42, 0.55, 0.16, 0.3, "#4f7a34"); // moss at the foot
+    }
+    // lintel: two springers, a centre block and a keystone that stands proud
+    const ly = 2.45;
+    put(stones, -1.55, ly + 0.08, 0, 2.0, 0.52, 0.78, "#958e80");
+    put(stones, 1.55, ly + 0.08, 0, 2.0, 0.52, 0.78, "#8c8578");
+    put(stones, 0, ly + 0.12, 0, 1.0, 0.6, 0.84, "#a39b8c");
+    put(stones, 0, ly + 0.2, 0, 0.62, 0.86, 0.94, "#b0a796");
+    put(stones, 0, ly + 0.66, 0, 4.9, 0.16, 0.66, "#837c70"); // cap course
+    // moss draped over the top
+    put(moss, -1.4, ly + 0.78, 0.05, 1.5, 0.12, 0.72, "#5a8a3c");
+    put(moss, 1.1, ly + 0.78, -0.02, 1.1, 0.12, 0.7, "#4f7a34");
+    put(moss, -2.15, ly + 0.5, 0.36, 0.5, 0.42, 0.12, "#4a7432");
+    return { stones, moss };
+  }, []);
+  return (
+    <group>
+      <Instanced geo={ARCH_BOX} list={stones} color="#ffffff" cast />
+      <Instanced geo={ARCH_BOX} list={moss} color="#ffffff" />
+    </group>
+  );
+}
+
 export function Terraces() {
   // Run 122: the field arch frames the barrow cave's mouth (barrow.tsx, 7.9 m west); it stood side-on, a gate to nowhere.
   const gate = sampleH(-106, -56);
@@ -244,16 +294,7 @@ export function Terraces() {
       <Bush x={-42} z={-40} />
       <Bush x={-74} z={-74} />
       <group position={[-106, gate, -56]} rotation={[0, Math.PI / 2, 0]}>
-        {[-2.2, 2.2].map((s) => (
-          <mesh key={s} position={[s, 1.3, 0]} castShadow>
-            <boxGeometry args={[0.7, 2.6, 0.7]} />
-            {lamb("#6e6860")}
-          </mesh>
-        ))}
-        <mesh position={[0, 2.45, 0]} castShadow>
-          <boxGeometry args={[5.1, 0.45, 0.7]} />
-          {lamb("#5e5954")}
-        </mesh>
+        <ArchStones />
         <mesh position={[0.8, 0.35, 1.6]} castShadow>
           <dodecahedronGeometry args={[0.45, 0]} />
           {lamb("#7a7368")}
