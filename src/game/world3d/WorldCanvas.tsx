@@ -1,4 +1,5 @@
 import { FireNear } from "./fireNear";
+import { regionEase } from "./regionGrade";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { STYLE_ATMOS } from "./dungeonStyles";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
@@ -1392,6 +1393,37 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       if (!live.smashed.rainonce) {
         live.smashed.rainonce = true;
         live.hint = "Rain on the hill. The path is still the path.";
+      }
+    }
+
+    if (worldId === "meadow" && !studio && !live.house && !live.dungeon && !live.charView) {
+      // Run 114: per-region grade (regionGrade.ts). Village warm, woods a close blue-green murk, castle clear air.
+      const rw = regionEase(live.x, live.z);
+      const dayK = 1 - Math.max(0, Math.min(1, (dusk - 0.3) / 0.4));
+      if (rw.village > 0.002) {
+        const w = rw.village;
+        fogCol.current.lerp(tmpA.current.set("#ecd2a6"), 0.45 * w * (0.5 + 0.5 * dayK));
+        fogNear += (80 - fogNear) * 0.6 * w;
+        sunCol.current.lerp(tmpA.current.set("#ffc677"), 0.5 * w * dayK);
+        hemiSky.current.lerp(tmpA.current.set("#f4d8a8"), 0.4 * w * dayK);
+        hemiGnd.current.lerp(tmpA.current.set("#8a7040"), 0.25 * w * dayK);
+        ambI += 0.05 * w;
+      }
+      if (rw.forest > 0.002) {
+        const w = rw.forest;
+        fogCol.current.lerp(tmpA.current.set(dayK > 0.5 ? "#8ea89e" : "#24343a"), 0.55 * w);
+        fogNear += (16 - fogNear) * w;
+        fogFar += (150 - fogFar) * w * 0.9;
+        sunI *= 1 - 0.35 * w;
+        hemiSky.current.lerp(tmpA.current.set("#9ab8b0"), 0.4 * w * dayK);
+        hemiGnd.current.lerp(tmpA.current.set("#2e4a30"), 0.3 * w);
+      }
+      if (rw.castle > 0.002) {
+        const w = rw.castle;
+        fogCol.current.lerp(tmpA.current.set("#cfdcec"), 0.3 * w * dayK);
+        fogNear += 60 * w;
+        fogFar += 220 * w;
+        sunI *= 1 + 0.12 * w * dayK;
       }
     }
 
