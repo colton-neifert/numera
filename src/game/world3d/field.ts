@@ -1036,6 +1036,8 @@ export const PATH_RUNS: { pts: [number, number][]; half: number }[] = (() => {
     door(1.28, [[0, -100], [20, -88], [cabin.x - 1.2, cabin.z + 4.6]]),
     door(1.2, [[spawn[0], spawn[1]], [-12, -92], [oak0.x, oak0.z + 4.2]]),
     door(1.18, [[-2, -124], [oak5.x, oak5.z + 4.2]]),
+    // Run 100: the way out of the gate (x 2) is packed dirt that joins the main road (was a plank slab).
+    door(1.35, [[VX + 2, VZ - 9], [VX + 1.2, VZ + 2]]),
     door(1.18, [[-2, -124], [oak4.x, oak4.z + 4.2]]),
     door(1.3, [[0, -100], [24, -98], [48, -96]]),
     door(1.25, [[-2, -124], [-26, -124], [-46, -120]]),

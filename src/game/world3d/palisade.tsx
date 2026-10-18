@@ -149,31 +149,8 @@ function BoardRing({ ring, shade }: { ring: Ring; shade: string }) {
   );
 }
 
-function OakStairs() {
-  // Run 93: the village was levelled here, so the tilted stair board (0.7 m down, 0.2 rad) ended up wholly under
-  // the grass and the hint talked about stairs nobody could see. It is now a plank walk through the gate that
-  // follows the ground from end to end (grass is kept off it in meadowArt's bare boxes).
-  const z0 = OAK.z + 10.7;
-  const len = 8.2;
-  const y0 = heightAt(OAK.x, z0);
-  const y1 = heightAt(OAK.x, z0 + len);
-  const tilt = Math.atan2(y1 - y0, len);
-  const lines = [0.9, 1.8, 2.7, 3.6, 4.5, 5.4, 6.3, 7.2];
-  return (
-    <group position={[OAK.x, y0, z0]} rotation={[-tilt, 0, 0]}>
-      <mesh position={[0, 0.05, len / 2]} receiveShadow castShadow>
-        <boxGeometry args={[3.4, 0.16, len]} />
-        {lamb("#8d6b45")}
-      </mesh>
-      {lines.map((z) => (
-        <mesh key={z} position={[0, 0.14, z]}>
-          <boxGeometry args={[3.15, 0.05, 0.08]} />
-          {lamb("#5a4030")}
-        </mesh>
-      ))}
-    </group>
-  );
-}
+// Run 100 (Payton): the Run 93 plank walk read as a wooden slab floating on the grass, running beside the real
+// road. It is gone; the way out through the gate is a packed-dirt path painted into the ground (field.ts PATH_RUNS).
 
 const stairZ = { z: 0, on: false };
 
@@ -187,7 +164,7 @@ function watchStairs() {
   const goingOut = z > prev + 0.001;
   const goingIn = z < prev - 0.001;
   if (Math.abs(live.speed) < 0.3) {
-    if (z > OAK.z + 8 && z < OAK.z + 16) live.hint = "This plank path goes out to the field.";
+    if (z > OAK.z + 8 && z < OAK.z + 16) live.hint = "This path goes out to the field.";
     return;
   }
   if (goingOut && z > OAK.z + 12.2 && z < OAK.z + 16.4) {
@@ -227,7 +204,6 @@ export function Palisade() {
           <BoardRing ring={ring} shade="#8a6844" />
         </group>
       ))}
-      <OakStairs />
     </group>
   );
 }
