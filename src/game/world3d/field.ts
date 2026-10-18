@@ -2,7 +2,7 @@ import type { WorldId } from "../types";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
 import { dungeonRoomCount, roomZ } from "./dungeonLayout";
-import { waterCarve, waterU, creekU } from "./lush/waterRuns";
+import { waterCarve, waterU, creekU, runNear } from "./lush/waterRuns";
 import { hushDelta, hushShallow, hushSwimU, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL, caveU, HUSH, FORGOT, VEIL } from "./hidden";
 import { ridgeLift, fieldBowl } from "./ridgeData";
 import { treeLift } from "./giantTreeData";
@@ -653,6 +653,28 @@ export function moatRing(x: number, z: number) {
   const mid = (MOAT_IN + MOAT_OUT) * 0.5;
   const half = (MOAT_OUT - MOAT_IN) * 0.5;
   return Math.max(0, Math.min(1, 1 - Math.abs(d - mid) / (half + 0.15)));
+}
+
+/**
+ * Run 116: water you can hear that is not the pond or the creek: the river, the east stream, the town drain, the
+ * west brook and the castle moat. `amt` is a ready ambience level (squared falloff like the pond), `x/z` the
+ * nearest water point for stereo pan.
+ */
+export function waterSoundAt(x: number, z: number): { amt: number; x: number; z: number } {
+  const r = runNear(x, z, 16);
+  let amt = r.u * r.u * r.level;
+  let sx = r.px;
+  let sz = r.pz;
+  const d = Math.hypot(x, z - KEEP_Z);
+  const off = d < MOAT_IN ? MOAT_IN - d : d > MOAT_OUT ? d - MOAT_OUT : 0;
+  const mu = Math.max(0, 1 - off / 16);
+  if (mu * mu * 0.3 > amt) {
+    amt = mu * mu * 0.3;
+    const k = d > 0.01 ? ((MOAT_IN + MOAT_OUT) * 0.5) / d : 0;
+    sx = x * k;
+    sz = KEEP_Z + (z - KEEP_Z) * k;
+  }
+  return { amt, x: sx, z: sz };
 }
 
 /** Run 33: arched stone bridge over the east stream (drawn in landmarks.tsx). */

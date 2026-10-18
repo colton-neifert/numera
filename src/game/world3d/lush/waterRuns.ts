@@ -88,6 +88,32 @@ export function waterU(x: number, z: number, reach = 2.4) {
   return Math.max(0, Math.min(1, best));
 }
 
+/**
+ * Run 116: nearest running water for the ambience: closeness 0..1 (1 within the banks, 0 at `reach` m past them),
+ * a level by run size (river > stream > drain/brook) and the nearest point (for stereo pan).
+ */
+export function runNear(x: number, z: number, reach = 16): { u: number; level: number; px: number; pz: number } {
+  let best = { u: 0, level: 0, px: x, pz: z };
+  for (const run of WATER_RUNS) {
+    const pts = run.pts;
+    const pad = run.half + reach;
+    const level = run.half > 3 ? 0.5 : run.half > 1.6 ? 0.42 : 0.3;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i]!;
+      const b = pts[i + 1]!;
+      if (x < Math.min(a[0], b[0]) - pad || x > Math.max(a[0], b[0]) + pad || z < Math.min(a[1], b[1]) - pad || z > Math.max(a[1], b[1]) + pad) continue;
+      const dx = b[0] - a[0];
+      const dz = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+      const px = a[0] + dx * t;
+      const pz = a[1] + dz * t;
+      const u = Math.max(0, Math.min(1, 1 - Math.max(0, Math.hypot(x - px, z - pz) - run.half) / reach));
+      if (u * level > best.u * best.level) best = { u, level, px, pz };
+    }
+  }
+  return best;
+}
+
 /** 1 in the creek channel, 0 on the grassy bank. */
 export function creekU(x: number, z: number) {
   const pad = CREEK.half + 1.15;

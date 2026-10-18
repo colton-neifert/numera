@@ -26,7 +26,7 @@ import { speakLine, stopSpeech } from "../speech";
 import { live, formatClock, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
 import { bazaarChoose, bazaarLeave, bazaarStock } from "../world3d/castleYard";
 import { WareBoard, WareRow, WareSlot } from "../components/ShopBoard";
-import { POND, TREE_HOME, heightAt, SNOW_AT, VX, VZ } from "../world3d/field";
+import { POND, TREE_HOME, heightAt, SNOW_AT, VX, VZ, waterSoundAt } from "../world3d/field";
 import { hiddenMood } from "../world3d/hidden";
 import { pickTableIndex, TOWN_PARTY, HOUSES } from "../world3d/house";
 import { writeTableTalk } from "@/lib/mailAi";
@@ -631,7 +631,9 @@ export function OverworldScreen() {
         const nearCreek = live.x > -36 && live.x < 4 && live.z < -128 && live.z > -146;
         const creekLin = nearCreek ? Math.max(0, 1 - Math.abs(live.z + 136.4) / 8) : 0;
         const pondLin = Math.max(0, 1 - pondD / 22);
-        const water = Math.max(pondLin * pondLin * 0.55, creekLin * creekLin * 0.4);
+        // Run 116: the river, east stream, drain, brook and castle moat murmur too (only pond and creek did).
+        const runW = worldId === "meadow" && !live.house ? waterSoundAt(live.x, live.z) : null;
+        const water = Math.max(pondLin * pondLin * 0.55, creekLin * creekLin * 0.4, runW?.amt ?? 0);
         const fire = live.sitAt?.warm || live.cookT > 0 ? 1 : live.area === "village" ? 0.15 : 0;
         // Stereo position of the water sources relative to the camera (right = +1).
         const panTo = (sx: number, sz: number) => {
@@ -641,7 +643,7 @@ export function OverworldScreen() {
           return Math.max(-0.85, Math.min(0.85, ((dx * -live.camFz + dz * live.camFx) / d) * Math.min(1, d / 6)));
         };
         const fallPan = panTo(fallX, fallZ);
-        const waterPan = panTo(POND.x, POND.z);
+        const waterPan = runW && runW.amt > pondLin * pondLin * 0.55 ? panTo(runW.x, runW.z) : panTo(POND.x, POND.z);
         const vD = Math.hypot(live.x - VX, live.z - VZ);
         const villageNear = Math.max(0, Math.min(1, (95 - vD) / 55));
         const combatN = live.rookFight || live.aggroIds.size > 0 ? Math.min(1, 0.45 + live.aggroIds.size * 0.18) : 0;

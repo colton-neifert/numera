@@ -1,0 +1,74 @@
+[
+ {
+  "name": "stream",
+  "water": 0.0225,
+  "bed": "battle",
+  "at": [
+   "84",
+   "47"
+  ]
+ },
+ {
+  "name": "stream+8m",
+  "water": 0.0077,
+  "bed": "field",
+  "at": [
+   "96",
+   "47"
+  ]
+ },
+ {
+  "name": "river",
+  "water": 0.0225,
+  "bed": "field",
+  "at": [
+   "88",
+   "-62"
+  ]
+ },
+ {
+  "name": "moat-bank",
+  "water": 0.0089,
+  "bed": "field",
+  "at": [
+   "0",
+   "59"
+  ]
+ },
+ {
+  "name": "drawbridge",
+  "water": 0.0135,
+  "bed": "field",
+  "at": [
+   "0",
+   "70"
+  ]
+ },
+ {
+  "name": "pond",
+  "water": 0.0131,
+  "bed": "field",
+  "at": [
+   "-98",
+   "-176"
+  ]
+ },
+ {
+  "name": "green",
+  "water": 0,
+  "bed": "field",
+  "at": [
+   "40",
+   "-20"
+  ]
+ },
+ {
+  "name": "oak-square",
+  "water": 0,
+  "bed": "town",
+  "at": [
+   "2",
+   "-126"
+  ]
+ }
+]
