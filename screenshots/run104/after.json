@@ -1,0 +1,1555 @@
+{
+ "grayfang": {
+  "id": "meadow-e16",
+  "label": "grayfang",
+  "swings": [
+   {
+    "pre": {
+     "x": 78.06,
+     "z": 52.64,
+     "hp": null,
+     "yaw": 0.092,
+     "rx": 0,
+     "gy": 0,
+     "flashN": 0,
+     "t": 1.6,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 78.29,
+      "z": 55.11,
+      "hp": null,
+      "yaw": 9.504,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 0,
+      "t": 2.7,
+      "dead": false
+     },
+     {
+      "x": 78.29,
+      "z": 55.11,
+      "hp": null,
+      "yaw": 9.504,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 0,
+      "t": 2.75,
+      "dead": false
+     },
+     {
+      "x": 78.29,
+      "z": 55.11,
+      "hp": null,
+      "yaw": 9.504,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 0,
+      "t": 2.8,
+      "dead": false
+     },
+     {
+      "x": 78.29,
+      "z": 55.11,
+      "hp": null,
+      "yaw": 9.504,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 0,
+      "t": 2.85,
+      "dead": false
+     },
+     {
+      "x": 78.29,
+      "z": 55.11,
+      "hp": null,
+      "yaw": 9.504,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 0,
+      "t": 2.9,
+      "dead": false
+     },
+     {
+      "x": 78.29,
+      "z": 55.11,
+      "hp": null,
+      "yaw": 9.504,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 0,
+      "t": 2.95,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "swing(false)",
+     "yah(false)",
+     "material(grass)"
+    ]
+   },
+   {
+    "pre": {
+     "x": 78.33,
+     "z": 67.42,
+     "hp": null,
+     "yaw": 9.428,
+     "rx": 0,
+     "gy": 0.02,
+     "flashN": 0,
+     "t": 3.25,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 78.29,
+      "z": 59.08,
+      "hp": 7,
+      "yaw": 0.001,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 4.51,
+      "dead": false
+     },
+     {
+      "x": 78.28,
+      "z": 46.86,
+      "hp": 7,
+      "yaw": 0.001,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 1,
+      "t": 4.56,
+      "dead": false
+     },
+     {
+      "x": 78.28,
+      "z": 46.86,
+      "hp": 7,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 4.61,
+      "dead": false
+     },
+     {
+      "x": 78.29,
+      "z": 59.46,
+      "hp": 7,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 1,
+      "t": 4.66,
+      "dead": false
+     },
+     {
+      "x": 78.29,
+      "z": 59.46,
+      "hp": 7,
+      "yaw": -6.282,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 4.71,
+      "dead": false
+     },
+     {
+      "x": 78.28,
+      "z": 47.43,
+      "hp": 7,
+      "yaw": -6.282,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 1,
+      "t": 4.76,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "swing(false)",
+     "material(grass)",
+     "material(flesh,false)"
+    ]
+   },
+   {
+    "pre": {
+     "x": 78.2,
+     "z": 65.97,
+     "hp": 7,
+     "yaw": 0.014,
+     "rx": 0,
+     "gy": 0,
+     "flashN": 1,
+     "t": 5.06,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 78.41,
+      "z": 63.75,
+      "hp": 7,
+      "yaw": -6.249,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 6.41,
+      "dead": false
+     },
+     {
+      "x": 78.41,
+      "z": 63.75,
+      "hp": 7,
+      "yaw": -6.249,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 6.46,
+      "dead": false
+     },
+     {
+      "x": 78.41,
+      "z": 63.75,
+      "hp": 7,
+      "yaw": -6.249,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 6.51,
+      "dead": false
+     },
+     {
+      "x": 78.41,
+      "z": 63.75,
+      "hp": 7,
+      "yaw": -6.249,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 6.56,
+      "dead": false
+     },
+     {
+      "x": 78.41,
+      "z": 63.75,
+      "hp": 7,
+      "yaw": -6.249,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 6.61,
+      "dead": false
+     },
+     {
+      "x": 78.41,
+      "z": 63.75,
+      "hp": 7,
+      "yaw": -6.249,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 6.66,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "swing(true)",
+     "yah(false)",
+     "material(grass)",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": 78.41,
+     "z": 63.75,
+     "hp": 7,
+     "yaw": -3.141,
+     "rx": 0,
+     "gy": 0,
+     "flashN": 1,
+     "t": 6.96,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 78.41,
+      "z": 61.75,
+      "hp": 6,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 2,
+      "t": 8.16,
+      "dead": false
+     },
+     {
+      "x": 78.41,
+      "z": 71.96,
+      "hp": 6,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 2,
+      "t": 8.21,
+      "dead": false
+     },
+     {
+      "x": 78.33,
+      "z": 68.13,
+      "hp": 6,
+      "yaw": -6.262,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 2,
+      "t": 8.26,
+      "dead": false
+     },
+     {
+      "x": 78.26,
+      "z": 64.46,
+      "hp": 6,
+      "yaw": -6.262,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 2,
+      "t": 8.31,
+      "dead": false
+     },
+     {
+      "x": 78.18,
+      "z": 60.83,
+      "hp": 6,
+      "yaw": -6.262,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 2,
+      "t": 8.36,
+      "dead": false
+     },
+     {
+      "x": 78.02,
+      "z": 52.9,
+      "hp": 6,
+      "yaw": -6.262,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 2,
+      "t": 8.46,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "swing(false)",
+     "material(grass)",
+     "material(flesh,false)",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": 78.1,
+     "z": 61.12,
+     "hp": 6,
+     "yaw": 0.011,
+     "rx": 0,
+     "gy": 0,
+     "flashN": 2,
+     "t": 8.76,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 78.1,
+      "z": 61.5,
+      "hp": 5,
+      "yaw": 0.011,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 9.97,
+      "dead": false
+     },
+     {
+      "x": 77.98,
+      "z": 50.55,
+      "hp": 5,
+      "yaw": 0.011,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 3,
+      "t": 10.02,
+      "dead": false
+     },
+     {
+      "x": 77.98,
+      "z": 50.55,
+      "hp": 5,
+      "yaw": 3.153,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 10.07,
+      "dead": false
+     },
+     {
+      "x": 78.1,
+      "z": 60.97,
+      "hp": 5,
+      "yaw": 3.153,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 3,
+      "t": 10.12,
+      "dead": false
+     },
+     {
+      "x": 78.1,
+      "z": 60.97,
+      "hp": 5,
+      "yaw": 0.011,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 10.17,
+      "dead": false
+     },
+     {
+      "x": 77.95,
+      "z": 48.28,
+      "hp": 5,
+      "yaw": 0.011,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 3,
+      "t": 10.22,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "coin",
+     "pick",
+     "swing(false)",
+     "material(grass)",
+     "material(flesh,false)"
+    ]
+   },
+   {
+    "pre": {
+     "x": 78,
+     "z": 51.97,
+     "hp": 5,
+     "yaw": 3.156,
+     "rx": 0,
+     "gy": 0,
+     "flashN": 3,
+     "t": 10.52,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 77.93,
+      "z": 54.6,
+      "hp": 5,
+      "yaw": 3.163,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 11.87,
+      "dead": false
+     },
+     {
+      "x": 77.93,
+      "z": 54.6,
+      "hp": 5,
+      "yaw": 3.163,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 11.92,
+      "dead": false
+     },
+     {
+      "x": 77.93,
+      "z": 54.6,
+      "hp": 5,
+      "yaw": 3.163,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 11.97,
+      "dead": false
+     },
+     {
+      "x": 77.93,
+      "z": 54.6,
+      "hp": 5,
+      "yaw": 3.163,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 12.02,
+      "dead": false
+     },
+     {
+      "x": 77.93,
+      "z": 54.6,
+      "hp": 5,
+      "yaw": 3.163,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 12.12,
+      "dead": false
+     },
+     {
+      "x": 77.93,
+      "z": 54.6,
+      "hp": 5,
+      "yaw": 3.163,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 12.17,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "swing(true)",
+     "yah(false)",
+     "material(grass)",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": 77.93,
+     "z": 54.6,
+     "hp": 5,
+     "yaw": 3.14,
+     "rx": 0,
+     "gy": 0,
+     "flashN": 3,
+     "t": 12.42,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 77.94,
+      "z": 52.6,
+      "hp": 4,
+      "yaw": 3.14,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 13.72,
+      "dead": false
+     },
+     {
+      "x": 77.92,
+      "z": 63.18,
+      "hp": 4,
+      "yaw": 3.14,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 4,
+      "t": 13.77,
+      "dead": false
+     },
+     {
+      "x": 77.92,
+      "z": 63.18,
+      "hp": 4,
+      "yaw": 6.281,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 13.82,
+      "dead": false
+     },
+     {
+      "x": 77.94,
+      "z": 52.13,
+      "hp": 4,
+      "yaw": 9.423,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 13.92,
+      "dead": false
+     },
+     {
+      "x": 77.92,
+      "z": 62.64,
+      "hp": 4,
+      "yaw": 9.423,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 4,
+      "t": 13.97,
+      "dead": false
+     },
+     {
+      "x": 77.92,
+      "z": 62.64,
+      "hp": 4,
+      "yaw": 12.564,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 14.02,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "swing(false)",
+     "material(grass)",
+     "material(flesh,false)"
+    ]
+   },
+   {
+    "pre": {
+     "x": 77.93,
+     "z": 53.84,
+     "hp": 4,
+     "yaw": 6.282,
+     "rx": 0,
+     "gy": 0.02,
+     "flashN": 4,
+     "t": 14.27,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 77.93,
+      "z": 54.69,
+      "hp": 3,
+      "yaw": -0.002,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 5,
+      "t": 15.63,
+      "dead": false
+     },
+     {
+      "x": 77.93,
+      "z": 54.69,
+      "hp": 3,
+      "yaw": -0.002,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 5,
+      "t": 15.68,
+      "dead": false
+     },
+     {
+      "x": 77.93,
+      "z": 54.69,
+      "hp": 3,
+      "yaw": -0.002,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 5,
+      "t": 15.73,
+      "dead": false
+     },
+     {
+      "x": 77.93,
+      "z": 54.69,
+      "hp": 3,
+      "yaw": -0.002,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 5,
+      "t": 15.78,
+      "dead": false
+     },
+     {
+      "x": 77.93,
+      "z": 54.69,
+      "hp": 3,
+      "yaw": -0.002,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 5,
+      "t": 15.83,
+      "dead": false
+     },
+     {
+      "x": 77.93,
+      "z": 54.69,
+      "hp": 3,
+      "yaw": -0.002,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 5,
+      "t": 15.88,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "swing(false)",
+     "material(grass)",
+     "material(flesh,false)",
+     "bark"
+    ]
+   }
+  ],
+  "home": {
+   "x": 78,
+   "z": 52,
+   "hp": null,
+   "yaw": 0,
+   "rx": 0,
+   "gy": 0,
+   "flashN": 0,
+   "t": 1.3,
+   "dead": false
+  },
+  "hitSaved": 1
+ },
+ "boglizard": {
+  "id": "meadow-e12",
+  "label": "boglizard",
+  "swings": [
+   {
+    "pre": {
+     "x": -116.45,
+     "z": -162.23,
+     "hp": null,
+     "yaw": -6.87,
+     "rx": 0,
+     "gy": 0.4,
+     "flashN": 5,
+     "t": 16.73,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": -118.43,
+      "z": -159.25,
+      "hp": 4,
+      "yaw": -3.728,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 6,
+      "t": 17.94,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -159.25,
+      "hp": 4,
+      "yaw": -3.728,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 6,
+      "t": 17.99,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -159.25,
+      "hp": 4,
+      "yaw": -3.728,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 6,
+      "t": 18.04,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -159.25,
+      "hp": 4,
+      "yaw": -3.728,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 6,
+      "t": 18.09,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -159.25,
+      "hp": 4,
+      "yaw": -3.728,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 6,
+      "t": 18.14,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -159.25,
+      "hp": 4,
+      "yaw": -3.728,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 6,
+      "t": 18.19,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "swing(true)",
+     "material(grass)",
+     "material(flesh,false)"
+    ]
+   },
+   {
+    "pre": {
+     "x": -118.43,
+     "z": -159.43,
+     "hp": 4,
+     "yaw": 0.002,
+     "rx": 0,
+     "gy": 0.41,
+     "flashN": 6,
+     "t": 18.49,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": -118.43,
+      "z": -157.7,
+      "hp": 3,
+      "yaw": 6.285,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 8,
+      "t": 19.7,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -157.7,
+      "hp": 3,
+      "yaw": 6.285,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 8,
+      "t": 19.75,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -157.7,
+      "hp": 3,
+      "yaw": 6.285,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 8,
+      "t": 19.8,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -157.7,
+      "hp": 3,
+      "yaw": 6.285,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 8,
+      "t": 19.85,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -157.7,
+      "hp": 3,
+      "yaw": 6.285,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 8,
+      "t": 19.9,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -157.7,
+      "hp": 3,
+      "yaw": 6.285,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 8,
+      "t": 19.95,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "swing(false)",
+     "material(grass)",
+     "material(flesh,false)",
+     "material(flesh,false)",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": -118.43,
+     "z": -157.61,
+     "hp": 3,
+     "yaw": 6.283,
+     "rx": 0,
+     "gy": 0.43,
+     "flashN": 8,
+     "t": 20.25,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": -118.43,
+      "z": -149.9,
+      "hp": 2,
+      "yaw": 3.141,
+      "rx": 0,
+      "gy": 0.24,
+      "flashN": 10,
+      "t": 21.46,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -154.92,
+      "hp": 2,
+      "yaw": -0.001,
+      "rx": 0,
+      "gy": 0.36,
+      "flashN": 10,
+      "t": 21.51,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -159.65,
+      "hp": 2,
+      "yaw": -0.001,
+      "rx": 0,
+      "gy": 0.43,
+      "flashN": 10,
+      "t": 21.56,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -154.66,
+      "hp": 2,
+      "yaw": 3.141,
+      "rx": 0,
+      "gy": 0.45,
+      "flashN": 10,
+      "t": 21.61,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -159.58,
+      "hp": 2,
+      "yaw": 6.283,
+      "rx": 0,
+      "gy": 0.41,
+      "flashN": 10,
+      "t": 21.66,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -154.68,
+      "hp": 2,
+      "yaw": 3.141,
+      "rx": 0,
+      "gy": 0.31,
+      "flashN": 10,
+      "t": 21.71,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "swing(false)",
+     "yah(false)",
+     "material(grass)",
+     "material(flesh,false)",
+     "material(flesh,false)"
+    ]
+   },
+   {
+    "pre": {
+     "x": -118.43,
+     "z": -155.35,
+     "hp": 2,
+     "yaw": 3.141,
+     "rx": 0,
+     "gy": 0.44,
+     "flashN": 10,
+     "t": 22.01,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": -118.43,
+      "z": -158.84,
+      "hp": 1,
+      "yaw": 6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 12,
+      "t": 23.32,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -158.84,
+      "hp": 1,
+      "yaw": 6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 12,
+      "t": 23.37,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -158.84,
+      "hp": 1,
+      "yaw": 6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 12,
+      "t": 23.42,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -158.84,
+      "hp": 1,
+      "yaw": 6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 12,
+      "t": 23.47,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -158.84,
+      "hp": 1,
+      "yaw": 6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 12,
+      "t": 23.52,
+      "dead": false
+     },
+     {
+      "x": -118.43,
+      "z": -158.84,
+      "hp": 1,
+      "yaw": 6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 12,
+      "t": 23.57,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "swing(true)",
+     "bark",
+     "material(grass)",
+     "material(flesh,false)",
+     "material(flesh,false)"
+    ]
+   },
+   {
+    "pre": {
+     "x": -118.43,
+     "z": -159.47,
+     "hp": 1,
+     "yaw": 0,
+     "rx": 0,
+     "gy": 0.35,
+     "flashN": 12,
+     "t": 23.87,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 13,
+      "t": 25.18,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 13,
+      "t": 25.23,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 13,
+      "t": 25.28,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 13,
+      "t": 25.38,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 13,
+      "t": 25.43,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 13,
+      "t": 25.48,
+      "dead": true
+     }
+    ],
+    "sfx": [
+     "swing(false)",
+     "yah(false)",
+     "material(grass)",
+     "material(flesh,false)",
+     "material(flesh,false)",
+     "coin",
+     "ok",
+     "bark",
+     "foeDown"
+    ]
+   }
+  ],
+  "home": {
+   "x": -120,
+   "z": -160,
+   "hp": null,
+   "yaw": 0,
+   "rx": 0,
+   "gy": 0,
+   "flashN": 5,
+   "t": 16.43,
+   "dead": false
+  },
+  "hitSaved": 1,
+  "deathSfx": [],
+  "drops": [
+   "coin1@78.3,58.7"
+  ],
+  "rootAfter": false
+ },
+ "leash": {
+  "id": "meadow-e8",
+  "home": {
+   "id": "meadow-e8",
+   "kind": "plusling",
+   "x": -92,
+   "z": -130
+  },
+  "track": [
+   {
+    "heroFromHome": 6,
+    "foeFromHome": 2.6,
+    "heroGap": 8
+   },
+   {
+    "heroFromHome": 6.8,
+    "foeFromHome": 8.4,
+    "heroGap": 1.6
+   },
+   {
+    "heroFromHome": 7.5,
+    "foeFromHome": 8.4,
+    "heroGap": 0.9
+   },
+   {
+    "heroFromHome": 8.3,
+    "foeFromHome": 8.4,
+    "heroGap": 0.4
+   },
+   {
+    "heroFromHome": 9,
+    "foeFromHome": 8.4,
+    "heroGap": 0.7
+   },
+   {
+    "heroFromHome": 9.8,
+    "foeFromHome": 18,
+    "heroGap": 8.4
+   },
+   {
+    "heroFromHome": 10.5,
+    "foeFromHome": 10.4,
+    "heroGap": 1.1
+   },
+   {
+    "heroFromHome": 11.3,
+    "foeFromHome": 3.3,
+    "heroGap": 8
+   },
+   {
+    "heroFromHome": 12,
+    "foeFromHome": 13.3,
+    "heroGap": 1.3
+   },
+   {
+    "heroFromHome": 12.8,
+    "foeFromHome": 3.1,
+    "heroGap": 9.7
+   },
+   {
+    "heroFromHome": 13.5,
+    "foeFromHome": 13.4,
+    "heroGap": 0.1
+   },
+   {
+    "heroFromHome": 14.3,
+    "foeFromHome": 13.4,
+    "heroGap": 0.9
+   },
+   {
+    "heroFromHome": 15,
+    "foeFromHome": 26.1,
+    "heroGap": 11.1
+   },
+   {
+    "heroFromHome": 15.8,
+    "foeFromHome": 18.2,
+    "heroGap": 2.4
+   },
+   {
+    "heroFromHome": 16.5,
+    "foeFromHome": 10.1,
+    "heroGap": 6.4
+   },
+   {
+    "heroFromHome": 17.3,
+    "foeFromHome": 2.1,
+    "heroGap": 15.1
+   },
+   {
+    "heroFromHome": 18,
+    "foeFromHome": 0.8,
+    "heroGap": 17.2
+   },
+   {
+    "heroFromHome": 18.8,
+    "foeFromHome": 0.8,
+    "heroGap": 18
+   },
+   {
+    "heroFromHome": 19.5,
+    "foeFromHome": 0.8,
+    "heroGap": 18.7
+   },
+   {
+    "heroFromHome": 20.3,
+    "foeFromHome": 0.8,
+    "heroGap": 19.5
+   },
+   {
+    "heroFromHome": 21,
+    "foeFromHome": 0.9,
+    "heroGap": 21.9
+   },
+   {
+    "heroFromHome": 21.8,
+    "foeFromHome": 0.9,
+    "heroGap": 22.6
+   },
+   {
+    "heroFromHome": 22.5,
+    "foeFromHome": 1.1,
+    "heroGap": 23.6
+   },
+   {
+    "heroFromHome": 23.3,
+    "foeFromHome": 1.1,
+    "heroGap": 24.4
+   },
+   {
+    "heroFromHome": 24,
+    "foeFromHome": 1.2,
+    "heroGap": 22.8
+   },
+   {
+    "heroFromHome": 24.8,
+    "foeFromHome": 1.2,
+    "heroGap": 23.6
+   },
+   {
+    "heroFromHome": 25.5,
+    "foeFromHome": 1.1,
+    "heroGap": 24.4
+   },
+   {
+    "heroFromHome": 26.3,
+    "foeFromHome": 1.1,
+    "heroGap": 25.1
+   },
+   {
+    "heroFromHome": 27,
+    "foeFromHome": 0.9,
+    "heroGap": 27.9
+   },
+   {
+    "heroFromHome": 27.8,
+    "foeFromHome": 0.9,
+    "heroGap": 28.6
+   },
+   {
+    "heroFromHome": 28.5,
+    "foeFromHome": 0.8,
+    "heroGap": 29.3
+   },
+   {
+    "heroFromHome": 29.3,
+    "foeFromHome": 0.8,
+    "heroGap": 30
+   },
+   {
+    "heroFromHome": 30,
+    "foeFromHome": 1,
+    "heroGap": 29
+   },
+   {
+    "heroFromHome": 30.8,
+    "foeFromHome": 1,
+    "heroGap": 29.8
+   },
+   {
+    "heroFromHome": 31.5,
+    "foeFromHome": 1,
+    "heroGap": 30.5
+   },
+   {
+    "heroFromHome": 32.3,
+    "foeFromHome": 1,
+    "heroGap": 31.3
+   },
+   {
+    "heroFromHome": 33,
+    "foeFromHome": 0.3,
+    "heroGap": 33.3
+   },
+   {
+    "heroFromHome": 33.8,
+    "foeFromHome": 1.7,
+    "heroGap": 35.4
+   },
+   {
+    "heroFromHome": 34.5,
+    "foeFromHome": 1.8,
+    "heroGap": 36.2
+   },
+   {
+    "heroFromHome": 35.3,
+    "foeFromHome": 3.5,
+    "heroGap": 38.5
+   },
+   {
+    "heroFromHome": 36,
+    "foeFromHome": 2,
+    "heroGap": 37.9
+   },
+   {
+    "heroFromHome": 36.8,
+    "foeFromHome": 2,
+    "heroGap": 38.7
+   },
+   {
+    "heroFromHome": 37.5,
+    "foeFromHome": 1.3,
+    "heroGap": 37.4
+   },
+   {
+    "heroFromHome": 38.3,
+    "foeFromHome": 1.3,
+    "heroGap": 38.2
+   },
+   {
+    "heroFromHome": 39,
+    "foeFromHome": 1.2,
+    "heroGap": 40.1
+   },
+   {
+    "heroFromHome": 39.8,
+    "foeFromHome": 1.2,
+    "heroGap": 40.8
+   },
+   {
+    "heroFromHome": 40.5,
+    "foeFromHome": 1.2,
+    "heroGap": 41.6
+   },
+   {
+    "heroFromHome": 41.3,
+    "foeFromHome": 1.2,
+    "heroGap": 42.4
+   },
+   {
+    "heroFromHome": 42,
+    "foeFromHome": 2.2,
+    "heroGap": 44.2
+   },
+   {
+    "heroFromHome": 42.8,
+    "foeFromHome": 2.2,
+    "heroGap": 44.9
+   },
+   {
+    "heroFromHome": 43.5,
+    "foeFromHome": 2.1,
+    "heroGap": 45.6
+   },
+   {
+    "heroFromHome": 44.3,
+    "foeFromHome": 2.1,
+    "heroGap": 46.3
+   },
+   {
+    "heroFromHome": 45,
+    "foeFromHome": 1,
+    "heroGap": 45.7
+   },
+   {
+    "heroFromHome": 45.8,
+    "foeFromHome": 1.8,
+    "heroGap": 47.6
+   },
+   {
+    "heroFromHome": 46.5,
+    "foeFromHome": 1.8,
+    "heroGap": 48.3
+   },
+   {
+    "heroFromHome": 47.3,
+    "foeFromHome": 1.8,
+    "heroGap": 49.1
+   },
+   {
+    "heroFromHome": 48,
+    "foeFromHome": 2.3,
+    "heroGap": 49.6
+   },
+   {
+    "heroFromHome": 48.8,
+    "foeFromHome": 2.3,
+    "heroGap": 50.4
+   },
+   {
+    "heroFromHome": 49.5,
+    "foeFromHome": 2.3,
+    "heroGap": 51.1
+   },
+   {
+    "heroFromHome": 50.3,
+    "foeFromHome": 2.3,
+    "heroGap": 51.9
+   },
+   {
+    "heroFromHome": 51,
+    "foeFromHome": 1.8,
+    "heroGap": 52.8
+   }
+  ],
+  "settle": 2.7
+ },
+ "barks": [
+  {
+   "t": 3.15,
+   "hs": 0,
+   "s": ":8096/src/game/world3d/fangBuddy.tsx?t=1792289272435:1150:8)"
+  },
+  {
+   "t": 5.356,
+   "hs": 0,
+   "s": ":8096/src/game/world3d/fangBuddy.tsx?t=1792289272435:1150:8)"
+  },
+  {
+   "t": 8.162,
+   "hs": 0,
+   "s": ":8096/src/game/world3d/fangBuddy.tsx?t=1792289272435:1150:8)"
+  },
+  {
+   "t": 10.718,
+   "hs": 0,
+   "s": ":8096/src/game/world3d/fangBuddy.tsx?t=1792289272435:1150:8)"
+  },
+  {
+   "t": 12.368,
+   "hs": 0,
+   "s": ":8096/src/game/world3d/fangBuddy.tsx?t=1792289272435:1150:8)"
+  },
+  {
+   "t": 15.18,
+   "hs": 0,
+   "s": ":8096/src/game/world3d/fangBuddy.tsx?t=1792289272435:1150:8)"
+  },
+  {
+   "t": 16.48,
+   "hs": 0,
+   "s": ":8096/src/game/world3d/fangBuddy.tsx?t=1792289272435:1150:8)"
+  },
+  {
+   "t": 19.298,
+   "hs": 0,
+   "s": ":8096/src/game/world3d/fangBuddy.tsx?t=1792289272435:1150:8)"
+  },
+  {
+   "t": 22.11,
+   "hs": 0,
+   "s": ":8096/src/game/world3d/fangBuddy.tsx?t=1792289272435:1150:8)"
+  },
+  {
+   "t": 24.084,
+   "hs": 0.02,
+   "s": ":8096/src/game/world3d/fangBuddy.tsx?t=1792289272435:1150:8)"
+  },
+  {
+   "t": 26.634,
+   "hs": 0,
+   "s": ":8096/src/game/world3d/fangBuddy.tsx?t=1792289272435:1150:8)"
+  }
+ ]
+}

@@ -395,6 +395,10 @@ function touchingHero() {
   return live.y < heightAt(live.x, live.z) + 2.15;
 }
 
+/** Run 104: sword knockback start speed (slide = v0 * 0.2 / 2 = 2 m); shots knock half that. */
+const FOE_KB_V = 20;
+/** Run 104: how far a foe follows you from its spot before it gives up and walks home. */
+const FOE_LEASH = 16;
 /** Run 34: where a projectile/bomb hit a foe from, so its body can be knocked back away from that point. */
 const shotFrom: Record<string, { x: number; z: number }> = {};
 
@@ -4552,6 +4556,8 @@ function FoeBody({
   const callT = useRef(1.6 + seed * 0.15);
   const dying = useRef(0);
   /** Patrol: a slow amble round the spawn spot while you're out of range; leashed home after a chase. */
+  /** Run 104: true while it gives up a chase that dragged it too far from home; it walks back and ignores you. */
+  const homing = useRef(false);
   const roam = useRef({ x: spot.x, z: spot.z, t: 1 + (seed % 5) * 0.6 });
   /** Detect beat: the first moment it notices you it stops and hisses before coming. */
   const alertT = useRef(0);
@@ -4659,6 +4665,14 @@ function FoeBody({
           }
         }
       }
+      if (!boss && spot.kind !== "glyphite") {
+        // Run 104 leash: a foe pulled more than FOE_LEASH from its spot drops the chase and walks home (brisk),
+        // ignoring you until it is back near home. It used to follow you anywhere while you stayed in range.
+        const homeD = Math.hypot(pos.current.x - spot.x, pos.current.z - spot.z);
+        if (homeD > FOE_LEASH) homing.current = true;
+        else if (homeD < 3.5) homing.current = false;
+        if (homing.current) aggroR = 0;
+      }
       if (d < aggroR) {
         live.aggroIds.add(spot.id);
         // Run 89: the first time a kind of enemy notices you, the helper bubble names it and says what beats it.
@@ -4711,7 +4725,7 @@ function FoeBody({
           const oz = r.z - pos.current.z;
           const od = Math.hypot(ox, oz);
           if (od > 0.35) {
-            const amble = spot.kind === "driplet" ? 0.7 : spot.kind === "timesprout" ? 0.55 : spot.kind === "plusling" || spot.kind === "nag" ? 1.05 : 0.85;
+            const amble = (spot.kind === "driplet" ? 0.7 : spot.kind === "timesprout" ? 0.55 : spot.kind === "plusling" || spot.kind === "nag" ? 1.05 : 0.85) * (homing.current ? 2.6 : 1);
             pos.current.x += (ox / od) * amble * dt;
             pos.current.z += (oz / od) * amble * dt;
             yaw.current = Math.atan2(-ox, -oz);
@@ -4986,8 +5000,9 @@ function FoeBody({
         if (r === "hit") {
           const nx = d > 0.001 ? dx / d : 0;
           const nz = d > 0.001 ? dz / d : 0;
-          // v0 decays linearly to 0 over 0.2 s: distance v0*T/2 = 7.2 m, as before.
-          kb.current = { vx: -nx * 72, vz: -nz * 72, t: 0.2 };
+          // v0 decays linearly to 0 over 0.2 s: distance v0*T/2. Run 104: 2 m (was 72 -> 7.2 m, a Gray Fang
+          // flew a car length per hit and drifted far from its home).
+          kb.current = { vx: -nx * FOE_KB_V, vz: -nz * FOE_KB_V, t: 0.2 };
           hopY.current = 0.52;
           wind.current = 0;
         }
@@ -5061,14 +5076,14 @@ function FoeBody({
         sd = Math.hypot(sx, sz) || 1;
       }
       if (spot.kind !== "warden" && spot.kind !== "remainder" && spot.kind !== "leftover") {
-        kb.current = { vx: (sx / sd) * 36, vz: (sz / sd) * 36, t: 0.2 };
+        kb.current = { vx: (sx / sd) * FOE_KB_V * 0.5, vz: (sz / sd) * FOE_KB_V * 0.5, t: 0.2 };
         hopY.current = Math.max(hopY.current, 0.32);
       }
     }
     if (kb.current.t > 0) {
       const k = kb.current;
       const step = Math.min(dt, k.t);
-      // Exact integral of the linear decay over this step, so the slide is 7.2 m at any frame rate.
+      // Exact integral of the linear decay over this step, so the slide is the same at any frame rate.
       const f = (k.t * k.t - (k.t - step) * (k.t - step)) / (2 * 0.2);
       pos.current.x += k.vx * f;
       pos.current.z += k.vz * f;
@@ -5076,6 +5091,18 @@ function FoeBody({
       const wall = collideFoe(pos.current.x, pos.current.z, worldId);
       pos.current.x = wall.x;
       pos.current.z = wall.z;
+    }
+    if (spot.kind !== "warden" && spot.kind !== "remainder" && spot.kind !== "leftover" && dying.current <= 0) {
+      // Run 104: hard outer leash. A charge or a shove can overshoot FOE_LEASH for a moment; never past +4 m.
+      const lx = pos.current.x - spot.x;
+      const lz = pos.current.z - spot.z;
+      const ld = Math.hypot(lx, lz);
+      const cap = FOE_LEASH + 4;
+      if (ld > cap) {
+        pos.current.x = spot.x + (lx / ld) * cap;
+        pos.current.z = spot.z + (lz / ld) * cap;
+        homing.current = true;
+      }
     }
     if (spot.kind === "warden" || spot.kind === "remainder" || spot.kind === "leftover") {
       // Arena leash: a boss never leaves its room (door gaps used to let it chase you down the dungeon).

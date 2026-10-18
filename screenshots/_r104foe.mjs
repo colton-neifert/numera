@@ -3,7 +3,7 @@ import { boot } from "./_r26lib.mjs";
 import { appModule, hookSfx, sfxLog, press, place, faceYaw, burst } from "./_r94lib.mjs";
 import fs from "fs";
 const TAG = process.env.TAG || "before";
-const FOES = (process.env.FOES || "meadow-e16:grayfang,meadow-e0:grovelizard,meadow-e12:boglizard").split(",").map((s) => s.split(":"));
+const FOES = (process.env.FOES || "meadow-e16:grayfang,meadow-e0:grovelizard,meadow-e12:boglizard").split(",").filter((s) => s !== "none").map((s) => s.split(":"));
 const LEASH = process.env.LEASH ?? "meadow-e8";
 const { browser, page, L, errors } = await boot("high", { width: 1024, height: 700 });
 await hookSfx(L);

@@ -1,0 +1,3248 @@
+{
+ "grayfang": {
+  "id": "meadow-e16",
+  "label": "grayfang",
+  "swings": [
+   {
+    "pre": {
+     "x": 91.79,
+     "z": 37.39,
+     "hp": null,
+     "yaw": 2.107,
+     "rx": 0,
+     "gy": 0,
+     "flashN": 0,
+     "t": 1.55,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 82.25,
+      "z": 43.06,
+      "hp": null,
+      "yaw": -1.034,
+      "rx": 0,
+      "gy": 0.05,
+      "flashN": 0,
+      "t": 2.9,
+      "dead": false
+     },
+     {
+      "x": 93.58,
+      "z": 36.32,
+      "hp": null,
+      "yaw": -1.034,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 0,
+      "t": 2.95,
+      "dead": false
+     },
+     {
+      "x": 93.58,
+      "z": 36.32,
+      "hp": null,
+      "yaw": -4.176,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 0,
+      "t": 3,
+      "dead": false
+     },
+     {
+      "x": 93.58,
+      "z": 36.32,
+      "hp": null,
+      "yaw": -4.176,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 0,
+      "t": 3.05,
+      "dead": false
+     },
+     {
+      "x": 93.58,
+      "z": 36.32,
+      "hp": null,
+      "yaw": -4.176,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 0,
+      "t": 3.1,
+      "dead": false
+     },
+     {
+      "x": 93.58,
+      "z": 36.32,
+      "hp": null,
+      "yaw": -4.176,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 0,
+      "t": 3.2,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "land(grass,12.336000000000004)",
+     "bark",
+     "swing(false)",
+     "bark",
+     "splash",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": 93.61,
+     "z": 47.37,
+     "hp": null,
+     "yaw": -3.138,
+     "rx": 0,
+     "gy": 0.02,
+     "flashN": 0,
+     "t": 3.45,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 93.6,
+      "z": 42.47,
+      "hp": 7,
+      "yaw": -6.28,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 4.71,
+      "dead": false
+     },
+     {
+      "x": 93.6,
+      "z": 42.47,
+      "hp": 7,
+      "yaw": -6.28,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 4.76,
+      "dead": false
+     },
+     {
+      "x": 93.6,
+      "z": 42.47,
+      "hp": 7,
+      "yaw": -6.28,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 4.81,
+      "dead": false
+     },
+     {
+      "x": 93.6,
+      "z": 42.47,
+      "hp": 7,
+      "yaw": -6.28,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 4.86,
+      "dead": false
+     },
+     {
+      "x": 93.6,
+      "z": 42.47,
+      "hp": 7,
+      "yaw": -6.28,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 4.96,
+      "dead": false
+     },
+     {
+      "x": 93.6,
+      "z": 42.47,
+      "hp": 7,
+      "yaw": -6.28,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 1,
+      "t": 5.01,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "swing(false)",
+     "bark",
+     "material(grass)",
+     "material(flesh,false)",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": 93.6,
+     "z": 42.47,
+     "hp": 7,
+     "yaw": -3.139,
+     "rx": 0,
+     "gy": 0,
+     "flashN": 1,
+     "t": 5.26,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 93.57,
+      "z": 35.27,
+      "hp": 6,
+      "yaw": -3.139,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 2,
+      "t": 6.46,
+      "dead": false
+     },
+     {
+      "x": 93.57,
+      "z": 35.27,
+      "hp": 6,
+      "yaw": -3.139,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 2,
+      "t": 6.51,
+      "dead": false
+     },
+     {
+      "x": 93.57,
+      "z": 35.27,
+      "hp": 6,
+      "yaw": -3.139,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 2,
+      "t": 6.56,
+      "dead": false
+     },
+     {
+      "x": 93.57,
+      "z": 35.27,
+      "hp": 6,
+      "yaw": -3.139,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 2,
+      "t": 6.61,
+      "dead": false
+     },
+     {
+      "x": 93.57,
+      "z": 35.27,
+      "hp": 6,
+      "yaw": -3.139,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 2,
+      "t": 6.66,
+      "dead": false
+     },
+     {
+      "x": 93.57,
+      "z": 35.27,
+      "hp": 6,
+      "yaw": -3.139,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 2,
+      "t": 6.71,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "bark",
+     "swing(true)",
+     "yah(false)",
+     "material(grass)",
+     "bark",
+     "material(flesh,false)"
+    ]
+   },
+   {
+    "pre": {
+     "x": 93.57,
+     "z": 35.27,
+     "hp": 6,
+     "yaw": -3.145,
+     "rx": 0,
+     "gy": 0,
+     "flashN": 2,
+     "t": 7.01,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 93.55,
+      "z": 42.89,
+      "hp": 5,
+      "yaw": -6.286,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 8.27,
+      "dead": false
+     },
+     {
+      "x": 93.58,
+      "z": 32.31,
+      "hp": 5,
+      "yaw": -6.286,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 3,
+      "t": 8.32,
+      "dead": false
+     },
+     {
+      "x": 93.58,
+      "z": 32.31,
+      "hp": 5,
+      "yaw": -9.428,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 8.37,
+      "dead": false
+     },
+     {
+      "x": 93.55,
+      "z": 41.86,
+      "hp": 5,
+      "yaw": -9.428,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 3,
+      "t": 8.42,
+      "dead": false
+     },
+     {
+      "x": 93.59,
+      "z": 29.98,
+      "hp": 5,
+      "yaw": -6.286,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 3,
+      "t": 8.52,
+      "dead": false
+     },
+     {
+      "x": 93.59,
+      "z": 29.98,
+      "hp": 5,
+      "yaw": -3.145,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 3,
+      "t": 8.57,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "swing(false)",
+     "material(grass)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": 92.05,
+     "z": 31.03,
+     "hp": 5,
+     "yaw": 2.551,
+     "rx": 0,
+     "gy": 0.06,
+     "flashN": 3,
+     "t": 8.82,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 93.38,
+      "z": 39.48,
+      "hp": 4,
+      "yaw": 6.44,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 10.17,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 39.48,
+      "hp": 4,
+      "yaw": 6.44,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 10.22,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 39.48,
+      "hp": 4,
+      "yaw": 6.44,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 10.32,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 39.48,
+      "hp": 4,
+      "yaw": 6.44,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 10.37,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 39.48,
+      "hp": 4,
+      "yaw": 6.44,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 10.42,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 39.48,
+      "hp": 4,
+      "yaw": 6.44,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 10.47,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "swing(false)",
+     "material(grass)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": 93.37,
+     "z": 51.19,
+     "hp": 4,
+     "yaw": 6.282,
+     "rx": 0,
+     "gy": 0,
+     "flashN": 4,
+     "t": 10.77,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 93.38,
+      "z": 41.29,
+      "hp": 4,
+      "yaw": 9.424,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 12.12,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 41.29,
+      "hp": 4,
+      "yaw": 9.424,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 12.17,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 41.29,
+      "hp": 4,
+      "yaw": 9.424,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 12.22,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 41.29,
+      "hp": 4,
+      "yaw": 9.424,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 12.27,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 41.29,
+      "hp": 4,
+      "yaw": 9.424,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 12.32,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 41.29,
+      "hp": 4,
+      "yaw": 9.424,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 4,
+      "t": 12.37,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "swing(true)",
+     "yah(false)",
+     "material(grass)",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": 93.38,
+     "z": 50.79,
+     "hp": 4,
+     "yaw": 9.425,
+     "rx": 0,
+     "gy": 0.02,
+     "flashN": 4,
+     "t": 12.67,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 93.38,
+      "z": 34.28,
+      "hp": 3,
+      "yaw": 3.142,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 5,
+      "t": 13.93,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 44.03,
+      "hp": 3,
+      "yaw": 3.142,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 5,
+      "t": 13.98,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 44.03,
+      "hp": 3,
+      "yaw": 0,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 5,
+      "t": 14.03,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 33.9,
+      "hp": 3,
+      "yaw": 0,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 5,
+      "t": 14.08,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 33.9,
+      "hp": 3,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 5,
+      "t": 14.13,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 43.57,
+      "hp": 3,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 5,
+      "t": 14.18,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "bark",
+     "swing(false)",
+     "material(grass)",
+     "material(flesh,false)",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": 93.38,
+     "z": 54.77,
+     "hp": 3,
+     "yaw": -3.142,
+     "rx": 0,
+     "gy": 0.02,
+     "flashN": 5,
+     "t": 14.48,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 93.38,
+      "z": 43.43,
+      "hp": 2,
+      "yaw": 3.141,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 6,
+      "t": 15.74,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 53.85,
+      "hp": 2,
+      "yaw": 3.141,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 6,
+      "t": 15.79,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 53.85,
+      "hp": 2,
+      "yaw": 0,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 6,
+      "t": 15.84,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 44,
+      "hp": 2,
+      "yaw": 0,
+      "rx": 0,
+      "gy": 0.02,
+      "flashN": 6,
+      "t": 15.89,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 44,
+      "hp": 2,
+      "yaw": 0,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 6,
+      "t": 15.94,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 44,
+      "hp": 2,
+      "yaw": 0,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 6,
+      "t": 15.99,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "swing(false)",
+     "bark",
+     "material(grass)",
+     "material(flesh,false)",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": 93.38,
+     "z": 53.79,
+     "hp": 2,
+     "yaw": -3.142,
+     "rx": 0,
+     "gy": 0.02,
+     "flashN": 6,
+     "t": 16.29,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": 93.38,
+      "z": 44.89,
+      "hp": 1,
+      "yaw": -3.142,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 7,
+      "t": 17.54,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 44.89,
+      "hp": 1,
+      "yaw": -3.142,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 7,
+      "t": 17.59,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 44.89,
+      "hp": 1,
+      "yaw": -3.142,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 7,
+      "t": 17.64,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 44.89,
+      "hp": 1,
+      "yaw": -3.142,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 7,
+      "t": 17.69,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 44.89,
+      "hp": 1,
+      "yaw": -3.142,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 7,
+      "t": 17.79,
+      "dead": false
+     },
+     {
+      "x": 93.38,
+      "z": 44.89,
+      "hp": 1,
+      "yaw": -3.142,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 7,
+      "t": 17.84,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "swing(true)",
+     "yah(false)",
+     "material(grass)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": 93.38,
+     "z": 55.14,
+     "hp": 1,
+     "yaw": -3.142,
+     "rx": 0,
+     "gy": 0.02,
+     "flashN": 7,
+     "t": 18.09,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 7,
+      "t": 19.45,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 7,
+      "t": 19.5,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 7,
+      "t": 19.55,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 7,
+      "t": 19.65,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 7,
+      "t": 19.7,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 7,
+      "t": 19.75,
+      "dead": true
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "swing(false)",
+     "bark",
+     "material(grass)",
+     "material(flesh,false)",
+     "coin",
+     "ok",
+     "foeDown"
+    ]
+   }
+  ],
+  "home": {
+   "x": 78,
+   "z": 52,
+   "hp": null,
+   "yaw": 0,
+   "rx": 0,
+   "gy": 0,
+   "flashN": 0,
+   "t": 1.25,
+   "dead": false
+  },
+  "hitSaved": 1,
+  "deathSfx": [],
+  "drops": [
+   "coin1@93.5,34.8",
+   "coin1@93.4,43.6",
+   "coin1@93.4,44.6"
+  ],
+  "rootAfter": false
+ },
+ "boglizard": {
+  "id": "meadow-e12",
+  "label": "boglizard",
+  "swings": [
+   {
+    "pre": {
+     "x": -121.84,
+     "z": -157.33,
+     "hp": null,
+     "yaw": 2.538,
+     "rx": 0,
+     "gy": 0,
+     "flashN": 7,
+     "t": 21.05,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": -121.16,
+      "z": -156.58,
+      "hp": 4,
+      "yaw": 7.019,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 9,
+      "t": 22.21,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -156.58,
+      "hp": 4,
+      "yaw": 7.019,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 9,
+      "t": 22.31,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -156.58,
+      "hp": 4,
+      "yaw": 7.019,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 9,
+      "t": 22.36,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -156.58,
+      "hp": 4,
+      "yaw": 7.019,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 9,
+      "t": 22.41,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -156.58,
+      "hp": 4,
+      "yaw": 7.019,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 9,
+      "t": 22.46,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -156.58,
+      "hp": 4,
+      "yaw": 7.019,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 9,
+      "t": 22.51,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "swing(false)",
+     "material(grass)",
+     "material(flesh,false)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": -121.17,
+     "z": -152.64,
+     "hp": 4,
+     "yaw": 15.705,
+     "rx": 0,
+     "gy": 0.34,
+     "flashN": 9,
+     "t": 22.81,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": -121.16,
+      "z": -155.26,
+      "hp": 3,
+      "yaw": 12.564,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 11,
+      "t": 23.97,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -155.26,
+      "hp": 3,
+      "yaw": 12.564,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 11,
+      "t": 24.07,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -155.26,
+      "hp": 3,
+      "yaw": 12.564,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 11,
+      "t": 24.12,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -155.26,
+      "hp": 3,
+      "yaw": 12.564,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 11,
+      "t": 24.17,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -155.26,
+      "hp": 3,
+      "yaw": 12.564,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 11,
+      "t": 24.22,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -155.26,
+      "hp": 3,
+      "yaw": 12.564,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 11,
+      "t": 24.27,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "bark",
+     "swing(true)",
+     "yah(false)",
+     "material(grass)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": -121.16,
+     "z": -151.65,
+     "hp": 3,
+     "yaw": 3.142,
+     "rx": 0,
+     "gy": 0.38,
+     "flashN": 11,
+     "t": 24.57,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": -121.16,
+      "z": -153.31,
+      "hp": 2,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 14,
+      "t": 25.79,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -153.31,
+      "hp": 2,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 14,
+      "t": 25.89,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -153.31,
+      "hp": 2,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 14,
+      "t": 25.94,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -153.31,
+      "hp": 2,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 14,
+      "t": 25.99,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -153.31,
+      "hp": 2,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 14,
+      "t": 26.04,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -153.31,
+      "hp": 2,
+      "yaw": -3.141,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 14,
+      "t": 26.09,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "bark",
+     "swing(false)",
+     "material(grass)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": -121.16,
+     "z": -153.4,
+     "hp": 2,
+     "yaw": -6.283,
+     "rx": 0,
+     "gy": 0.45,
+     "flashN": 14,
+     "t": 26.39,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": -121.16,
+      "z": -152.36,
+      "hp": 1,
+      "yaw": -6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 16,
+      "t": 27.65,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -152.36,
+      "hp": 1,
+      "yaw": -6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 16,
+      "t": 27.7,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -152.36,
+      "hp": 1,
+      "yaw": -6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 16,
+      "t": 27.75,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -152.36,
+      "hp": 1,
+      "yaw": -6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 16,
+      "t": 27.8,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -152.36,
+      "hp": 1,
+      "yaw": -6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 16,
+      "t": 27.85,
+      "dead": false
+     },
+     {
+      "x": -121.16,
+      "z": -152.36,
+      "hp": 1,
+      "yaw": -6.283,
+      "rx": 0,
+      "gy": 0,
+      "flashN": 16,
+      "t": 27.9,
+      "dead": false
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "land(grass,5.712000000000001)",
+     "bark",
+     "swing(false)",
+     "material(grass)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   },
+   {
+    "pre": {
+     "x": -121.16,
+     "z": -152.47,
+     "hp": 1,
+     "yaw": -6.283,
+     "rx": 0,
+     "gy": 0.41,
+     "flashN": 16,
+     "t": 28.2,
+     "dead": false
+    },
+    "track": [
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 17,
+      "t": 29.46,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 17,
+      "t": 29.51,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 17,
+      "t": 29.56,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 17,
+      "t": 29.61,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 17,
+      "t": 29.66,
+      "dead": true
+     },
+     {
+      "x": null,
+      "z": null,
+      "hp": null,
+      "yaw": null,
+      "rx": null,
+      "gy": null,
+      "flashN": 17,
+      "t": 29.71,
+      "dead": true
+     }
+    ],
+    "sfx": [
+     "bark",
+     "bark",
+     "bark",
+     "swing(true)",
+     "material(grass)",
+     "bark",
+     "material(flesh,false)",
+     "bark",
+     "material(flesh,false)",
+     "coin",
+     "ok",
+     "foeDown",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark",
+     "bark"
+    ]
+   }
+  ],
+  "home": {
+   "x": -120,
+   "z": -160,
+   "hp": null,
+   "yaw": 0,
+   "rx": 0,
+   "gy": 0,
+   "flashN": 7,
+   "t": 20.75,
+   "dead": false
+  },
+  "hitSaved": 1,
+  "deathSfx": [
+   "bark"
+  ],
+  "drops": [
+   "coin1@93.5,34.8",
+   "coin1@93.4,43.6",
+   "coin1@93.4,44.6",
+   "heart1@-121.2,-153.6",
+   "heart1@-121.2,-152.6"
+  ],
+  "rootAfter": false
+ },
+ "leash": {
+  "id": "meadow-e8",
+  "home": {
+   "id": "meadow-e8",
+   "kind": "plusling",
+   "x": -92,
+   "z": -130
+  },
+  "track": [
+   {
+    "heroFromHome": 6,
+    "foeFromHome": 6.5,
+    "heroGap": 0.5
+   },
+   {
+    "heroFromHome": 6.8,
+    "foeFromHome": 6.5,
+    "heroGap": 0.3
+   },
+   {
+    "heroFromHome": 7.5,
+    "foeFromHome": 6.5,
+    "heroGap": 1
+   },
+   {
+    "heroFromHome": 8.3,
+    "foeFromHome": 6.5,
+    "heroGap": 1.8
+   },
+   {
+    "heroFromHome": 9,
+    "foeFromHome": 16.7,
+    "heroGap": 7.7
+   },
+   {
+    "heroFromHome": 9.8,
+    "foeFromHome": 6.5,
+    "heroGap": 3.2
+   },
+   {
+    "heroFromHome": 10.5,
+    "foeFromHome": 16.6,
+    "heroGap": 6.1
+   },
+   {
+    "heroFromHome": 11.3,
+    "foeFromHome": 16.6,
+    "heroGap": 5.4
+   },
+   {
+    "heroFromHome": 12,
+    "foeFromHome": 6.4,
+    "heroGap": 5.6
+   },
+   {
+    "heroFromHome": 12.8,
+    "foeFromHome": 17,
+    "heroGap": 4.2
+   },
+   {
+    "heroFromHome": 13.5,
+    "foeFromHome": 6.5,
+    "heroGap": 7
+   },
+   {
+    "heroFromHome": 14.3,
+    "foeFromHome": 17.2,
+    "heroGap": 2.9
+   },
+   {
+    "heroFromHome": 15,
+    "foeFromHome": 6.8,
+    "heroGap": 8.2
+   },
+   {
+    "heroFromHome": 15.8,
+    "foeFromHome": 17.1,
+    "heroGap": 1.3
+   },
+   {
+    "heroFromHome": 16.5,
+    "foeFromHome": 16.6,
+    "heroGap": 0.1
+   },
+   {
+    "heroFromHome": 17.3,
+    "foeFromHome": 16.6,
+    "heroGap": 0.6
+   },
+   {
+    "heroFromHome": 18,
+    "foeFromHome": 16.6,
+    "heroGap": 1.4
+   },
+   {
+    "heroFromHome": 18.8,
+    "foeFromHome": 27.3,
+    "heroGap": 8.6
+   },
+   {
+    "heroFromHome": 19.5,
+    "foeFromHome": 27.5,
+    "heroGap": 8
+   },
+   {
+    "heroFromHome": 20.3,
+    "foeFromHome": 16.8,
+    "heroGap": 3.5
+   },
+   {
+    "heroFromHome": 21,
+    "foeFromHome": 28.4,
+    "heroGap": 7.4
+   },
+   {
+    "heroFromHome": 21.8,
+    "foeFromHome": 16.5,
+    "heroGap": 5.3
+   },
+   {
+    "heroFromHome": 22.5,
+    "foeFromHome": 28.1,
+    "heroGap": 5.6
+   },
+   {
+    "heroFromHome": 23.3,
+    "foeFromHome": 15.2,
+    "heroGap": 8.1
+   },
+   {
+    "heroFromHome": 24,
+    "foeFromHome": 27.5,
+    "heroGap": 3.5
+   },
+   {
+    "heroFromHome": 24.8,
+    "foeFromHome": 14.7,
+    "heroGap": 10.1
+   },
+   {
+    "heroFromHome": 25.5,
+    "foeFromHome": 27.5,
+    "heroGap": 2
+   },
+   {
+    "heroFromHome": 26.3,
+    "foeFromHome": 12.5,
+    "heroGap": 13.8
+   },
+   {
+    "heroFromHome": 27,
+    "foeFromHome": 8.8,
+    "heroGap": 18.2
+   },
+   {
+    "heroFromHome": 27.8,
+    "foeFromHome": 3.6,
+    "heroGap": 24.2
+   },
+   {
+    "heroFromHome": 28.5,
+    "foeFromHome": 0.5,
+    "heroGap": 28
+   },
+   {
+    "heroFromHome": 29.3,
+    "foeFromHome": 0.5,
+    "heroGap": 28.8
+   },
+   {
+    "heroFromHome": 30,
+    "foeFromHome": 0.4,
+    "heroGap": 29.6
+   },
+   {
+    "heroFromHome": 30.8,
+    "foeFromHome": 0.3,
+    "heroGap": 30.4
+   },
+   {
+    "heroFromHome": 31.5,
+    "foeFromHome": 1.5,
+    "heroGap": 32.7
+   },
+   {
+    "heroFromHome": 32.3,
+    "foeFromHome": 1.5,
+    "heroGap": 33.4
+   },
+   {
+    "heroFromHome": 33,
+    "foeFromHome": 2.8,
+    "heroGap": 34.9
+   },
+   {
+    "heroFromHome": 33.8,
+    "foeFromHome": 4.2,
+    "heroGap": 36.1
+   },
+   {
+    "heroFromHome": 34.5,
+    "foeFromHome": 1.2,
+    "heroGap": 34.4
+   },
+   {
+    "heroFromHome": 35.3,
+    "foeFromHome": 2.3,
+    "heroGap": 33.1
+   },
+   {
+    "heroFromHome": 36,
+    "foeFromHome": 2.3,
+    "heroGap": 33.9
+   },
+   {
+    "heroFromHome": 36.8,
+    "foeFromHome": 2.2,
+    "heroGap": 34.7
+   },
+   {
+    "heroFromHome": 37.5,
+    "foeFromHome": 1.3,
+    "heroGap": 36.3
+   },
+   {
+    "heroFromHome": 38.3,
+    "foeFromHome": 1.3,
+    "heroGap": 37
+   },
+   {
+    "heroFromHome": 39,
+    "foeFromHome": 1.3,
+    "heroGap": 37.7
+   },
+   {
+    "heroFromHome": 39.8,
+    "foeFromHome": 2.8,
+    "heroGap": 37.3
+   },
+   {
+    "heroFromHome": 40.5,
+    "foeFromHome": 2.8,
+    "heroGap": 38
+   },
+   {
+    "heroFromHome": 41.3,
+    "foeFromHome": 2.8,
+    "heroGap": 38.8
+   },
+   {
+    "heroFromHome": 42,
+    "foeFromHome": 2.8,
+    "heroGap": 39.5
+   },
+   {
+    "heroFromHome": 42.8,
+    "foeFromHome": 1.4,
+    "heroGap": 41.4
+   },
+   {
+    "heroFromHome": 43.5,
+    "foeFromHome": 1.4,
+    "heroGap": 42.1
+   },
+   {
+    "heroFromHome": 44.3,
+    "foeFromHome": 1.4,
+    "heroGap": 42.9
+   },
+   {
+    "heroFromHome": 45,
+    "foeFromHome": 1.4,
+    "heroGap": 43.6
+   },
+   {
+    "heroFromHome": 45.8,
+    "foeFromHome": 3,
+    "heroGap": 43.1
+   },
+   {
+    "heroFromHome": 46.5,
+    "foeFromHome": 1.7,
+    "heroGap": 44.8
+   },
+   {
+    "heroFromHome": 47.3,
+    "foeFromHome": 1.7,
+    "heroGap": 45.6
+   },
+   {
+    "heroFromHome": 48,
+    "foeFromHome": 1,
+    "heroGap": 48.9
+   },
+   {
+    "heroFromHome": 48.8,
+    "foeFromHome": 2.4,
+    "heroGap": 51.1
+   },
+   {
+    "heroFromHome": 49.5,
+    "foeFromHome": 2.4,
+    "heroGap": 51.8
+   },
+   {
+    "heroFromHome": 50.3,
+    "foeFromHome": 2.4,
+    "heroGap": 52.6
+   },
+   {
+    "heroFromHome": 51,
+    "foeFromHome": 3.7,
+    "heroGap": 54.6
+   }
+  ],
+  "settle": 0.8
+ },
+ "barks": [
+  {
+   "t": 1.55,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 1.65,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 1.75,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 1.8,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 1.9,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.1,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.15,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.25,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.3,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.35,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.45,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.55,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.6,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.7,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.75,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.85,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 2.9,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3.1,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3.2,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3.3,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3.4,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3.5,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3.556,
+   "hs": 0.02,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3.656,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3.706,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3.806,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3.856,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 3.956,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.056,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.106,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.206,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.256,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.356,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.406,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.506,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.556,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.656,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.706,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.806,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 4.906,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 5.006,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 5.106,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 5.206,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 5.256,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 5.356,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 6.962,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 7.062,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 7.162,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 7.268,
+   "hs": 0.02,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 7.318,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 7.418,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 7.518,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 7.618,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 7.718,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 7.818,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 7.968,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 8.068,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 8.168,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 8.268,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 8.368,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 8.468,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 8.568,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 8.718,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 8.968,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 9.024,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 9.174,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 9.324,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 9.424,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 9.524,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 9.624,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 9.724,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 9.824,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 9.924,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 10.024,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 10.174,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 10.324,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 10.424,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 10.524,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 10.624,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 10.724,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 10.874,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 11.074,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 11.174,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 11.274,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 11.374,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 11.524,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 11.674,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 11.774,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 11.874,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 11.924,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 12.024,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 12.074,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 12.174,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 12.324,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 12.474,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 12.574,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 12.724,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 13.43,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 13.53,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 13.63,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 13.78,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 14.03,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 14.23,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 14.33,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 14.43,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 14.53,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 14.586,
+   "hs": 0.02,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 14.686,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 14.786,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 14.886,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 14.986,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 15.136,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 15.236,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 15.336,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 15.436,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 15.536,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 15.636,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 15.736,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 15.836,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 15.986,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 16.136,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 16.286,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 16.436,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 16.942,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 17.042,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 17.242,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 17.342,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 17.442,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 17.542,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 17.692,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 17.792,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 17.892,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 17.992,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 18.092,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 18.192,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.048,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.154,
+   "hs": 0.02,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.21,
+   "hs": 0.02,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.26,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.36,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.41,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.51,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.61,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.71,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.81,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.91,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 21.96,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 22.06,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 22.11,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 22.21,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 22.31,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 22.41,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 22.51,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 22.61,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 22.71,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 22.81,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 22.91,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 22.966,
+   "hs": 0.02,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 23.022,
+   "hs": 0.02,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 23.122,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 23.222,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 23.322,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 23.422,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 23.522,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 23.622,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 23.722,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 23.822,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 23.922,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 24.022,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 24.122,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 24.272,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 24.372,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 24.472,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 24.572,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 24.672,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 24.728,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 24.784,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 24.84,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 24.94,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 25.04,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 25.14,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 25.24,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 25.34,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 25.44,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 25.54,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 25.64,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 25.74,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 25.79,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 25.89,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 25.99,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 26.09,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 26.19,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 26.29,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 26.39,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 26.49,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 26.546,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 26.602,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 26.702,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 26.802,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 26.902,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 27.002,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 27.102,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 27.202,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 27.302,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 27.352,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 27.452,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 27.552,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 27.652,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 27.752,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 27.852,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 27.952,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 28.052,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 28.152,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 28.252,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 28.352,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 28.408,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 28.464,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 28.564,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 28.664,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 28.764,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 28.864,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 28.964,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 29.064,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 29.164,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 29.264,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 29.364,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 29.464,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 29.564,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 29.664,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 29.764,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 29.864,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 29.964,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 30.064,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 30.164,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 30.264,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 30.364,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 30.464,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 30.914,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 31.014,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 31.114,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 31.214,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 31.314,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 31.414,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 31.514,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 31.614,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 31.714,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 31.814,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 31.914,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 32.014,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 32.114,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 32.214,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 32.414,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 32.614,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 32.714,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 32.814,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 32.914,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 33.014,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 33.114,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 33.214,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 33.314,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 33.414,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 33.514,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 33.614,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 33.714,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  },
+  {
+   "t": 33.914,
+   "hs": 0,
+   "s": "8096/src/game/world3d/fangBuddy.tsx?t=1792282914560:1156:11)"
+  }
+ ]
+}

@@ -1,0 +1,319 @@
+{
+ "leash": {
+  "id": "meadow-e8",
+  "home": {
+   "id": "meadow-e8",
+   "kind": "plusling",
+   "x": -92,
+   "z": -130
+  },
+  "track": [
+   {
+    "heroFromHome": 6,
+    "foeFromHome": 3.3,
+    "heroGap": 9.3
+   },
+   {
+    "heroFromHome": 6.8,
+    "foeFromHome": 10.1,
+    "heroGap": 3.3
+   },
+   {
+    "heroFromHome": 7.5,
+    "foeFromHome": 1.7,
+    "heroGap": 9.2
+   },
+   {
+    "heroFromHome": 8.3,
+    "foeFromHome": 9.1,
+    "heroGap": 0.9
+   },
+   {
+    "heroFromHome": 9,
+    "foeFromHome": 9.1,
+    "heroGap": 0.1
+   },
+   {
+    "heroFromHome": 9.8,
+    "foeFromHome": 9.1,
+    "heroGap": 0.6
+   },
+   {
+    "heroFromHome": 10.5,
+    "foeFromHome": 9.1,
+    "heroGap": 1.4
+   },
+   {
+    "heroFromHome": 11.3,
+    "foeFromHome": 15.9,
+    "heroGap": 4.7
+   },
+   {
+    "heroFromHome": 12,
+    "foeFromHome": 7.8,
+    "heroGap": 4.2
+   },
+   {
+    "heroFromHome": 12.8,
+    "foeFromHome": 0,
+    "heroGap": 12.8
+   },
+   {
+    "heroFromHome": 13.5,
+    "foeFromHome": 4.6,
+    "heroGap": 17.1
+   },
+   {
+    "heroFromHome": 14.3,
+    "foeFromHome": 4.6,
+    "heroGap": 17.9
+   },
+   {
+    "heroFromHome": 15,
+    "foeFromHome": 3.1,
+    "heroGap": 17.4
+   },
+   {
+    "heroFromHome": 15.8,
+    "foeFromHome": 3.5,
+    "heroGap": 19.2
+   },
+   {
+    "heroFromHome": 16.5,
+    "foeFromHome": 3.1,
+    "heroGap": 19
+   },
+   {
+    "heroFromHome": 17.3,
+    "foeFromHome": 3.1,
+    "heroGap": 19.7
+   },
+   {
+    "heroFromHome": 18,
+    "foeFromHome": 3.1,
+    "heroGap": 20.5
+   },
+   {
+    "heroFromHome": 18.8,
+    "foeFromHome": 3.1,
+    "heroGap": 21.4
+   },
+   {
+    "heroFromHome": 19.5,
+    "foeFromHome": 3.5,
+    "heroGap": 22.9
+   },
+   {
+    "heroFromHome": 20.3,
+    "foeFromHome": 3.6,
+    "heroGap": 23.7
+   },
+   {
+    "heroFromHome": 21,
+    "foeFromHome": 3.6,
+    "heroGap": 24.5
+   },
+   {
+    "heroFromHome": 21.8,
+    "foeFromHome": 3.6,
+    "heroGap": 25.3
+   },
+   {
+    "heroFromHome": 22.5,
+    "foeFromHome": 3.2,
+    "heroGap": 25.2
+   },
+   {
+    "heroFromHome": 23.3,
+    "foeFromHome": 3.2,
+    "heroGap": 26
+   },
+   {
+    "heroFromHome": 24,
+    "foeFromHome": 2.3,
+    "heroGap": 25.8
+   },
+   {
+    "heroFromHome": 24.8,
+    "foeFromHome": 2.3,
+    "heroGap": 26.5
+   },
+   {
+    "heroFromHome": 25.5,
+    "foeFromHome": 1.6,
+    "heroGap": 23.9
+   },
+   {
+    "heroFromHome": 26.3,
+    "foeFromHome": 1.6,
+    "heroGap": 24.7
+   },
+   {
+    "heroFromHome": 27,
+    "foeFromHome": 2.1,
+    "heroGap": 28.8
+   },
+   {
+    "heroFromHome": 27.8,
+    "foeFromHome": 2,
+    "heroGap": 29.5
+   },
+   {
+    "heroFromHome": 28.5,
+    "foeFromHome": 3.1,
+    "heroGap": 30.4
+   },
+   {
+    "heroFromHome": 29.3,
+    "foeFromHome": 3.2,
+    "heroGap": 31.1
+   },
+   {
+    "heroFromHome": 30,
+    "foeFromHome": 3.2,
+    "heroGap": 31.9
+   },
+   {
+    "heroFromHome": 30.8,
+    "foeFromHome": 4.4,
+    "heroGap": 32.7
+   },
+   {
+    "heroFromHome": 31.5,
+    "foeFromHome": 4.5,
+    "heroGap": 33.5
+   },
+   {
+    "heroFromHome": 32.3,
+    "foeFromHome": 4.5,
+    "heroGap": 34.3
+   },
+   {
+    "heroFromHome": 33,
+    "foeFromHome": 4.5,
+    "heroGap": 35
+   },
+   {
+    "heroFromHome": 33.8,
+    "foeFromHome": 3.4,
+    "heroGap": 35.6
+   },
+   {
+    "heroFromHome": 34.5,
+    "foeFromHome": 3.3,
+    "heroGap": 36.4
+   },
+   {
+    "heroFromHome": 35.3,
+    "foeFromHome": 3.2,
+    "heroGap": 37.1
+   },
+   {
+    "heroFromHome": 36,
+    "foeFromHome": 4.8,
+    "heroGap": 38
+   },
+   {
+    "heroFromHome": 36.8,
+    "foeFromHome": 4.8,
+    "heroGap": 38.8
+   },
+   {
+    "heroFromHome": 37.5,
+    "foeFromHome": 4.8,
+    "heroGap": 39.5
+   },
+   {
+    "heroFromHome": 38.3,
+    "foeFromHome": 4.7,
+    "heroGap": 40.2
+   },
+   {
+    "heroFromHome": 39,
+    "foeFromHome": 4.8,
+    "heroGap": 41
+   },
+   {
+    "heroFromHome": 39.8,
+    "foeFromHome": 3.2,
+    "heroGap": 41.6
+   },
+   {
+    "heroFromHome": 40.5,
+    "foeFromHome": 3.2,
+    "heroGap": 42.3
+   },
+   {
+    "heroFromHome": 41.3,
+    "foeFromHome": 3.2,
+    "heroGap": 43.1
+   },
+   {
+    "heroFromHome": 42,
+    "foeFromHome": 3.2,
+    "heroGap": 43.8
+   },
+   {
+    "heroFromHome": 42.8,
+    "foeFromHome": 4.8,
+    "heroGap": 44.7
+   },
+   {
+    "heroFromHome": 43.5,
+    "foeFromHome": 3.5,
+    "heroGap": 45.3
+   },
+   {
+    "heroFromHome": 44.3,
+    "foeFromHome": 3.5,
+    "heroGap": 46.1
+   },
+   {
+    "heroFromHome": 45,
+    "foeFromHome": 0.9,
+    "heroGap": 45.8
+   },
+   {
+    "heroFromHome": 45.8,
+    "foeFromHome": 4.2,
+    "heroGap": 45.2
+   },
+   {
+    "heroFromHome": 46.5,
+    "foeFromHome": 4.2,
+    "heroGap": 45.9
+   },
+   {
+    "heroFromHome": 47.3,
+    "foeFromHome": 4.1,
+    "heroGap": 46.7
+   },
+   {
+    "heroFromHome": 48,
+    "foeFromHome": 4.1,
+    "heroGap": 47.5
+   },
+   {
+    "heroFromHome": 48.8,
+    "foeFromHome": 2.5,
+    "heroGap": 48.6
+   },
+   {
+    "heroFromHome": 49.5,
+    "foeFromHome": 3.9,
+    "heroGap": 49
+   },
+   {
+    "heroFromHome": 50.3,
+    "foeFromHome": 2.4,
+    "heroGap": 49.7
+   },
+   {
+    "heroFromHome": 51,
+    "foeFromHome": 2.4,
+    "heroGap": 50.4
+   }
+  ],
+  "settle": 1.5
+ }
+}
