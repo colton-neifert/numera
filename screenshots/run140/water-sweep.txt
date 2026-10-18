@@ -1,0 +1,15 @@
+Run 140 water sweep (screenshots/_r140water.mjs, meadow, 8096). Every flat water-coloured / water-shader mesh: its world vertices
+(mostly the shore edge) against fieldHeight. float = water above the ground there (a lip or a sheet in the air), buried = under the bank.
+
+Fixed (before -> after):
+  canyon river west  -135,-289  230 m  y 12.33 -> 0.94   verts >0.3 m above ground 100% -> 0%   max float 12.97 -> 0.10   (1698885)
+  canyon river east    98,-289  155 m  y 12.33 -> 2.60   100% -> 0%                              max float 13.59 -> 0.10   (1698885)
+  falls plunge pool  -240,-289    8 m  y  1.26 -> 0.38   100% -> 0%                              max float  1.04 -> 0.16   (1698885)
+  giant-tree brook    270,  50   46 m  flat plane        50% -> 0%                               max float  2.02 -> 0.00   (carved channel)
+  (Run 136: Wild Pond 268,-448 was 1.65 m over flat grass -> basin, be3d4be)
+
+Looked at, left (visibly fine from eye height and top-down, run140/eye_moatbefore_*.jpg; edges are partly over lower bank):
+  moat                  0,  96   68 m  39% verts >0.3 m, max 1.63 (inner/outer ring edge on the sloping north bank; reads fine)
+  small pools          86,  54 / -16,-136 / -331,-148 / -104,-176: 0.9-1.7 m max at a few edge verts, mostly buried
+
+Full lists: before = all flat meshes /workspace/r140/flat.txt; after = sweep-after*.txt (box only).

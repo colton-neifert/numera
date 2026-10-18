@@ -899,7 +899,7 @@ function fieldHeightRaw(x: number, z: number, noWild = false): number {
   }
   let y = baseHeight(x, z) + moundLift(x, z) + lipLift(x, z) + hushDelta(x, z) + ridgeLift(x, z) + fieldBowl(x, z, oakRingEase(x, z)) + treeLift(x, z) + rangeLift(x, z) + canyonLift(x, z);
   y = pondBasin(x, z, y) - carve;
-  if (!noWild) y = wildPondBasin(x, z, y);
+  if (!noWild) y = brookChannel(x, z, wildPondBasin(x, z, y));
   const mu = moatRing(x, z);
   if (mu > 0) y -= mu * mu * 1.65;
   return y;
@@ -993,6 +993,41 @@ export function wildPondQ(x: number, z: number) {
   const wob = 1 + 0.1 * Math.sin(a * 2.7 + 0.6) + 0.07 * Math.cos(a * 4.3);
   return Math.hypot(dx, dz) / (WILD_R * wob);
 }
+/**
+ * Run 140: the giant tree's brook (giantTree.tsx) was one flat plane laid on a hillside: 2 m in the air at one end, buried at
+ * the other, and a flat-per-point version either hung over the low bank or sank under the high one. Give it a channel: along
+ * its line the ground takes a profile (bed 0.22 m under the natural centre line, bank rising 0.42 m by 1.9 m out, so the high
+ * side is cut and the low side gets a little berm), blending back to the natural ground by 3.2 m out and at the ends.
+ */
+export const BROOK = { x: 270, z: 50, a: 0.12, half: 23 };
+const BROOK_AX = Math.cos(BROOK.a);
+const BROOK_AZ = -Math.sin(BROOK.a);
+/** Bed of the brook t metres along it from its centre (water sits 0.2 m over this). */
+export function brookBedY(t: number) {
+  const c = Math.max(-BROOK.half, Math.min(BROOK.half, t));
+  return fieldHeightRaw(BROOK.x + c * BROOK_AX, BROOK.z + c * BROOK_AZ, true) - 0.22;
+}
+function inBrook(x: number, z: number) {
+  const dx = x - BROOK.x;
+  const dz = z - BROOK.z;
+  return Math.abs(dx * BROOK_AX + dz * BROOK_AZ) < BROOK.half && Math.abs(-dx * BROOK_AZ + dz * BROOK_AX) < 1.3;
+}
+function brookChannel(x: number, z: number, y: number) {
+  const dx = x - BROOK.x;
+  const dz = z - BROOK.z;
+  if (Math.abs(dx) > BROOK.half + 6 || Math.abs(dz) > 10) return y;
+  const t = dx * BROOK_AX + dz * BROOK_AZ;
+  const d = Math.abs(-dx * BROOK_AZ + dz * BROOK_AX);
+  if (d > 3.2 || Math.abs(t) > BROOK.half + 1.5) return y;
+  const sm = (v: number) => {
+    const k = Math.max(0, Math.min(1, v));
+    return k * k * (3 - 2 * k);
+  };
+  const target = brookBedY(t) + 0.42 * sm((d - 1.0) / 0.9);
+  const w = (1 - sm((d - 2.1) / 1.1)) * (1 - sm((Math.abs(t) - BROOK.half) / 1.5));
+  return y + (target - y) * w;
+}
+
 function wildPondBasin(x: number, z: number, y: number) {
   const dx = x - WILD_POND.x;
   const dz = z - WILD_POND.z;
@@ -1058,7 +1093,7 @@ function onMainPond(x: number, z: number) {
 export function standingInWater(x: number, z: number) {
   if (pondFrozen && onMainPond(x, z)) return false;
   // Run 136: the wild pond's shallow shelf is wading too (splash steps, wet feet), not just its deep middle.
-  return pondU(x, z) > 0.48 || waterU(x, z, 0.15) > 0.78 || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96;
+  return pondU(x, z) > 0.48 || waterU(x, z, 0.15) > 0.78 || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96 || inBrook(x, z);
 }
 
 export function footKind(x: number, z: number, indoor?: boolean, dungeon?: boolean): "grass" | "stone" | "dirt" | "wood" | "water" {

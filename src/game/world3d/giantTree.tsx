@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt } from "./field";
+import { brookBedY, heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { useGame } from "../store";
@@ -224,16 +224,38 @@ function ForestLane() {
           </group>
         );
       })}
-      <mesh position={[270, heightAt(270, 50) + 0.05, 50]} rotation={[-Math.PI / 2, 0, 0.12]}>
-        <planeGeometry args={[46, 3.2]} />
+      {/* Run 140: the brook follows the valley floor (it was one flat 46 m plane at the centre's height: ~2 m in the air at one end, buried at the other). */}
+      <mesh geometry={brookGeo()} position={[270, 0, 50]}>
         {lamb("#2a6aaa")}
       </mesh>
-      <mesh position={[270, heightAt(270, 50) + 0.25, 50]} castShadow>
+      <mesh position={[270, brookY(0) + 0.12, 50]} castShadow>
         <boxGeometry args={[1.4, 0.28, 4.2]} />
         {lamb("#6a5340", { kind: "wood" })}
       </mesh>
     </group>
   );
+}
+
+let brook: THREE.BufferGeometry | null = null;
+/** Brook surface t metres along it: 0.2 m over its carved bed (field.ts brookChannel). */
+function brookY(t: number) {
+  return brookBedY(t) + 0.2;
+}
+function brookGeo() {
+  if (brook) return brook;
+  const g = new THREE.PlaneGeometry(46, 3.0, 23, 1);
+  g.rotateZ(0.12);
+  g.rotateX(-Math.PI / 2);
+  const pos = g.attributes.position;
+  const ax = Math.cos(0.12);
+  const az = -Math.sin(0.12);
+  for (let i = 0; i < pos.count; i++) {
+    pos.setY(i, brookY(pos.getX(i) * ax + pos.getZ(i) * az));
+  }
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  brook = g;
+  return g;
 }
 
 export function GiantTree() {
