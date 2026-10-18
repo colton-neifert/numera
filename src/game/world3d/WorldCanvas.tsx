@@ -406,7 +406,7 @@ const _sightFrom = new THREE.Vector3();
  * Skips the hero, instanced meshes (grass, foliage), see-through materials, big surfaces (terrain, water: the
  * height lift handles hills) and anything tagged userData.noCamHit.
  */
-function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene, hero: THREE.Object3D | null, hx: number, hy: number, hz: number, to: THREE.Vector3) {
+function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene, hero: THREE.Object3D | null, hx: number, hy: number, hz: number, to: THREE.Vector3, fade?: Set<THREE.Mesh>) {
   _sightFrom.set(hx, hy, hz);
   _sightTo.copy(to).sub(_sightFrom);
   const len = _sightTo.length();
@@ -419,6 +419,10 @@ function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene
   for (const h of hits) {
     const o = h.object as THREE.Mesh;
     if (!o.isMesh || (o as THREE.InstancedMesh).isInstancedMesh) continue;
+    if (fade && faded.has(o)) {
+      fade.add(o);
+      continue;
+    }
     const m = o.material as THREE.Material;
     if (!m || Array.isArray(m) || m.transparent || !m.depthWrite) continue;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
@@ -431,9 +435,79 @@ function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene
       }
     }
     if (!ok) continue;
+    // Run 109: a small prop (well frame, toadstool, cart, fence post) fades instead of yanking the camera in.
+    if ((o.geometry.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis() < 2.6 && fade) {
+      fade.add(o);
+      continue;
+    }
     return Math.max(0.35, Math.min(1, (h.distance - 0.4) / len));
   }
   return 1;
+}
+
+/** Run 109: props between the camera and the hero, see-through for now (mesh -> its own material). */
+const _camBase = new THREE.Vector3();
+const _ndc = new THREE.Vector2();
+// Lower and side parts of the frame: props right in front of the lens (a well frame, a toadstool, a cart) fade.
+const NEAR_PTS: [number, number][] = [[0, -0.75], [-0.6, -0.6], [0.6, -0.6], [-0.75, 0], [0.75, 0], [0, -0.3]];
+function nearFade(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene, hero: THREE.Object3D | null, fade: Set<THREE.Mesh>, far: number) {
+  for (const [x, y] of NEAR_PTS) {
+    rc.setFromCamera(_ndc.set(x, y), camera);
+    rc.near = 0.05;
+    rc.far = far;
+    rc.camera = camera;
+    for (const h of rc.intersectObjects(scene.children, true)) {
+      const o = h.object as THREE.Mesh;
+      if (!o.isMesh || (o as THREE.InstancedMesh).isInstancedMesh) continue;
+      if (faded.has(o)) {
+        fade.add(o);
+        break;
+      }
+      const m = o.material as THREE.Material;
+      if (!m || Array.isArray(m) || m.transparent || !m.depthWrite) continue;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      const r = (o.geometry.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis();
+      if (r > 24) continue; // terrain, sky, water: look past
+      if (r > 2.6) break; // a house wall or baked yard is the scene, not clutter
+      let ok = true;
+      for (let p: THREE.Object3D | null = o; p; p = p.parent) {
+        if (!p.visible || p === hero || p.userData.noCamHit) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) fade.add(o);
+      break;
+    }
+  }
+}
+const faded = new Map<THREE.Mesh, THREE.Material>();
+const fadeMats = new WeakMap<THREE.Material, THREE.Material>();
+const fadeNow = new Set<THREE.Mesh>();
+function applyFades() {
+  for (const [m, orig] of faded) {
+    if (fadeNow.has(m)) continue;
+    if (m.material === fadeMats.get(orig)) m.material = orig;
+    faded.delete(m);
+  }
+  for (const m of fadeNow) {
+    if (faded.has(m)) continue;
+    const orig = m.material as THREE.Material;
+    let f = fadeMats.get(orig);
+    if (!f) {
+      f = orig.clone();
+      f.transparent = true;
+      f.opacity = 0.28;
+      f.depthWrite = false;
+      // clone() drops the shader patch (sun rim), keep it so the colour matches.
+      f.onBeforeCompile = orig.onBeforeCompile;
+      f.customProgramCacheKey = orig.customProgramCacheKey;
+      fadeMats.set(orig, f);
+    }
+    m.material = f;
+    faded.set(m, orig);
+  }
+  fadeNow.clear();
 }
 /** Run 107: deep enough that a land foe would be swimming: ponds, streams and creeks (not the bridge decks), the moat. */
 function foeWet(x: number, z: number) {
@@ -1556,6 +1630,8 @@ function Player({
   const camRay = useRef(new THREE.Raycaster());
   const camRayN = useRef(0);
   const camRayFree = useRef(1);
+  const camPropNeed = useRef(0);
+  const camPropLift = useRef(0);
   /** Smoothed look-at height, so a curb or stair step doesn't jerk the view. NaN = snap next frame. */
   const camLookY = useRef(NaN);
   const shake = useRef(0);
@@ -3960,6 +4036,10 @@ function Player({
       need = Math.min(3.2, need);
       camLift.current += (need - camLift.current) * (1 - Math.exp(-dt * (need > camLift.current ? 9 : 1.6)));
       desired.y += camLift.current;
+      // Run 109: looking over a low prop between camera and hero (see sightFree above).
+      const pn = camPropNeed.current;
+      camPropLift.current += (pn - camPropLift.current) * (1 - Math.exp(-dt * (pn > camPropLift.current ? 5 : 1.2)));
+      desired.y += camPropLift.current;
     } else camLift.current = 0;
     // Swimming: the hero floats at the surface, so keep the eye above it (the bed-based lift above let a low,
     // pitched-up camera dip under the water plane and show the pond from below).

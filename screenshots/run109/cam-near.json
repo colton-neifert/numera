@@ -1,0 +1,120 @@
+[
+ {
+  "name": "spawn",
+  "x": 14,
+  "z": -58,
+  "yaw": null,
+  "frac": 0.52,
+  "camDist": 6.25,
+  "camUp": 2.37,
+  "occ": [
+   {
+    "line": "head",
+    "blocked": false
+   },
+   {
+    "line": "chest",
+    "blocked": false
+   },
+   {
+    "line": "feet",
+    "blocked": true,
+    "at": 6.13,
+    "of": 6.61,
+    "what": "BufferGeometry|#ffffff|"
+   }
+  ]
+ },
+ {
+  "name": "well",
+  "x": -45.980000000000004,
+  "z": -78.28,
+  "yaw": 0,
+  "frac": 0.517,
+  "camDist": 6.24,
+  "camUp": 2.44,
+  "occ": [
+   {
+    "line": "head",
+    "blocked": false
+   },
+   {
+    "line": "chest",
+    "blocked": false
+   },
+   {
+    "line": "feet",
+    "blocked": false
+   }
+  ]
+ },
+ {
+  "name": "tuck",
+  "x": 6,
+  "z": -67.8,
+  "yaw": 0,
+  "frac": 0.657,
+  "camDist": 4.64,
+  "camUp": 2.51,
+  "occ": [
+   {
+    "line": "head",
+    "blocked": false
+   },
+   {
+    "line": "chest",
+    "blocked": false
+   },
+   {
+    "line": "feet",
+    "blocked": false
+   }
+  ]
+ },
+ {
+  "name": "field",
+  "x": 60,
+  "z": -30,
+  "yaw": 0.8,
+  "frac": 0.503,
+  "camDist": 6.42,
+  "camUp": 2.4,
+  "occ": [
+   {
+    "line": "head",
+    "blocked": false
+   },
+   {
+    "line": "chest",
+    "blocked": false
+   },
+   {
+    "line": "feet",
+    "blocked": false
+   }
+  ]
+ },
+ {
+  "name": "oak-street",
+  "x": 2,
+  "z": -112,
+  "yaw": 3.141592653589793,
+  "frac": 0.516,
+  "camDist": 6.25,
+  "camUp": 2.4,
+  "occ": [
+   {
+    "line": "head",
+    "blocked": false
+   },
+   {
+    "line": "chest",
+    "blocked": false
+   },
+   {
+    "line": "feet",
+    "blocked": false
+   }
+  ]
+ }
+]
