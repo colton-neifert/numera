@@ -56,7 +56,8 @@ const BASE: Record<Surface, StepVoice> = {
   stone: { lp: 5200, bp: 2200, q: 1.4, dur: 0.06, gain: 0.090, thump: 0.039, grit: 0.15, splash: false, crunch: 0, scuff: 0 },
   wood: { lp: 2400, bp: 420, q: 1.6, dur: 0.08, gain: 0.095, thump: 0.062, grit: 0.1, splash: false, crunch: 0, scuff: 0 },
   snow: { lp: 3800, bp: 1500, q: 0.6, dur: 0.16, gain: 0.084, thump: 0.022, grit: 0.6, splash: false, crunch: 4, scuff: 0 },
-  water: { lp: 2200, bp: 700, q: 0.5, dur: 0.2, gain: 0.095, thump: 0.017, grit: 0, splash: true, crunch: 0, scuff: 0 },
+  // Run 114 loudness pass: water steps measured ~5 dB over the other surfaces (long splashy body); -2 dB.
+  water: { lp: 2200, bp: 700, q: 0.5, dur: 0.2, gain: 0.075, thump: 0.017, grit: 0, splash: true, crunch: 0, scuff: 0 },
   dungeon: { lp: 3400, bp: 1300, q: 1.8, dur: 0.07, gain: 0.084, thump: 0.050, grit: 0.12, splash: false, crunch: 0, scuff: 0 },
 };
 /** `side`: -1 left foot, 1 right foot, 0 either. Run 50/53: the two feet differ a touch (the right lands a

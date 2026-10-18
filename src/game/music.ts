@@ -257,7 +257,9 @@ export function ambTargets(s: { world?: string; indoor?: boolean; night: number;
     village: out ? 0.007 * Math.min(1, s.village) * (0.4 + day * 0.6) : 0,
     fire: 0.012 * Math.min(1, s.fire > 0.5 ? s.fire : 0),
     // Temple beds: fire rumbles low, water flows mid, forest is a soft leafy hush, snow a thin high wind, dark a hollow breath.
-    drone: kind ? ({ fire: 0.016, water: 0.012, forest: 0.008, snow: 0.009, dark: 0.01 } as Record<string, number>)[kind] : 0,
+    // Run 114 loudness pass: the temple bed measured -40.5 dB RMS (peak -23.6), 13-20 dB over wind, village, fire
+    // and insects; halved (-6 dB).
+    drone: kind ? ({ fire: 0.008, water: 0.006, forest: 0.004, snow: 0.0045, dark: 0.005 } as Record<string, number>)[kind] : 0,
     droneHz: ({ fire: 40, water: 62, forest: 82, snow: 110, dark: 49 } as Record<string, number>)[kind] ?? 49,
     droneBand: ({ fire: 160, water: 700, forest: 1400, snow: 2600, dark: 260 } as Record<string, number>)[kind] ?? 260,
   };
@@ -386,6 +388,14 @@ function applyMix(now: number) {
   talkBus.gain.setTargetAtTime(muted ? 0.0002 : masterMix * talkMix, t, 0.03);
   if (ambBus) ambBus.gain.setTargetAtTime(muted || hidden ? 0.0002 : masterMix * ambMix, t, 0.05);
   master.gain.setTargetAtTime(muted ? 0.0002 : 1, t, 0.03);
+}
+
+/** Run 114 loudness probe (screenshots/_r114loud.mjs): the ambience bus, to measure the beds on their own. */
+export function getAmbBus(): GainNode | null {
+  const audio = ac();
+  if (!audio) return null;
+  ensureGraph(audio);
+  return ambBus;
 }
 
 export function getSfxBus(): GainNode | null {

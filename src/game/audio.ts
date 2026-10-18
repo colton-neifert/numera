@@ -455,9 +455,10 @@ function battleCry(mode: "spin" | "jump", high = false) {
     osc.start(now);
     osc.stop(now + dur + 0.04);
   };
-  voice("sawtooth", high ? 0.028 : 0.024, 0, high ? 980 : 720);
-  voice("sine", high ? 0.055 : 0.048, 0, high ? 1180 : 880);
-  voice("triangle", 0.028, high ? 190 : 130, high ? 1600 : 1200);
+  // Run 114 loudness pass: the spin/jump cry measured +16 dB over the median sfx (the swing under it +0); -4 dB.
+  voice("sawtooth", high ? 0.018 : 0.015, 0, high ? 980 : 720);
+  voice("sine", high ? 0.035 : 0.03, 0, high ? 1180 : 880);
+  voice("triangle", 0.018, high ? 190 : 130, high ? 1600 : 1200);
 }
 
 function yah(high = false) {
@@ -690,7 +691,7 @@ export const sfx = {
   },
   chop: () => {
     rumble(50, 0.4, 0.3);
-    noise(0.05, 0.016, 640);
+    noise(0.05, 0.08, 900); // Run 114: was -76 dB RMS
   },
   rustle: () => {
     noise(0.14, 0.022, 620);
@@ -702,7 +703,7 @@ export const sfx = {
   },
   fire: () => {
     rumble(30, 0.25, 0.3);
-    noise(0.1, 0.018, 600);
+    noise(0.1, 0.05, 700); // Run 114: was -72 dB RMS
   },
   /** Run 50: waking at home after fainting. A soft breath of air and three rising notes (D, F#, A), quiet. */
   respawn: () => {
@@ -748,7 +749,8 @@ export const sfx = {
   },
   jump: () => {
     rumble(22, 0.3, 0.2);
-    noise(0.07, 0.025, 220);
+    // Run 114 loudness pass: -74 dB RMS, a 220 Hz puff no iPad speaker plays; now ~-58.
+    noise(0.07, 0.12, 420);
   },
   hop: () => {
     rumble(16, 0.2, 0.18);
@@ -992,7 +994,7 @@ export const sfx = {
   },
   thud: () => {
     rumble(80, 0.7, 0.35);
-    noise(0.1, 0.024, 280);
+    noise(0.1, 0.11, 360); // Run 114: was -73 dB RMS
   },
   cricket: () => {
     const n = 1 + Math.floor(Math.random() * 3);
@@ -1129,7 +1131,7 @@ export const sfx = {
   pick: () => onBus((a, out, t) => V.pickup(a, out, t)),
   throw: () => {
     rumble(40, 0.45, 0.25);
-    noise(0.08, 0.018, 520);
+    noise(0.08, 0.06, 640); // Run 114: was -72 dB RMS
   },
   smash: () => {
     rumble(220, 0.9, 0.7);
@@ -1411,8 +1413,9 @@ function playHowl() {
   f.type = "lowpass";
   f.frequency.value = 1100;
   g.gain.setValueAtTime(0.0001, now);
-  g.gain.exponentialRampToValueAtTime(0.038, now + 0.22);
-  g.gain.setValueAtTime(0.032, now + 1.1);
+  // Run 114 loudness pass: a far-off night howl measured +17 dB over the median sfx, louder than a chest; -7.5 dB.
+  g.gain.exponentialRampToValueAtTime(0.016, now + 0.22);
+  g.gain.setValueAtTime(0.0135, now + 1.1);
   g.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
   osc.connect(f);
   f.connect(g);

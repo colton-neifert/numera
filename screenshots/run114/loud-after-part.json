@@ -1,0 +1,180 @@
+{
+ "sfx": {
+  "hit": {
+   "peak": -30.6,
+   "rms": -47.9
+  },
+  "swing": {
+   "peak": -30.4,
+   "rms": -47.7
+  },
+  "cry": {
+   "peak": -29.4,
+   "rms": -36.2
+  },
+  "chop": {
+   "peak": -32.2,
+   "rms": -60
+  },
+  "fire": {
+   "peak": -34.9,
+   "rms": -60.4
+  },
+  "coin": {
+   "peak": -31.4,
+   "rms": -51.1
+  },
+  "jump": {
+   "peak": -28.5,
+   "rms": -56.6
+  },
+  "step:grass": {
+   "peak": -25.3,
+   "rms": -42.7
+  },
+  "step:dirt": {
+   "peak": -25.1,
+   "rms": -40.2
+  },
+  "step:stone": {
+   "peak": -26.3,
+   "rms": -42.5
+  },
+  "step:wood": {
+   "peak": -25.2,
+   "rms": -39.7
+  },
+  "step:water": {
+   "peak": -28.4,
+   "rms": -46.2
+  },
+  "thud": {
+   "peak": -30.9,
+   "rms": -56.3
+  },
+  "throw": {
+   "peak": -34.8,
+   "rms": -61.4
+  },
+  "howl": {
+   "peak": -35.2,
+   "rms": -38.3
+  }
+ },
+ "amb": {
+  "wind": {
+   "peak": -46.3,
+   "rms": -57.8,
+   "targets": {
+    "bed": "none",
+    "world": "meadow",
+    "indoor": false,
+    "night": 0,
+    "water": 0,
+    "fall": 0,
+    "wind": 0.009,
+    "insects": 0,
+    "village": 0,
+    "fire": 0,
+    "drone": 0,
+    "droneHz": 49,
+    "droneBand": 260
+   }
+  },
+  "village": {
+   "peak": -45.7,
+   "rms": -58.4,
+   "targets": {
+    "bed": "none",
+    "world": "meadow",
+    "indoor": false,
+    "night": 0,
+    "water": 0,
+    "fall": 0,
+    "wind": 0.009,
+    "insects": 0,
+    "village": 0.007,
+    "fire": 0,
+    "drone": 0,
+    "droneHz": 49,
+    "droneBand": 260
+   }
+  },
+  "fire": {
+   "peak": -40.7,
+   "rms": -52,
+   "targets": {
+    "bed": "none",
+    "world": "meadow",
+    "indoor": false,
+    "night": 0,
+    "water": 0,
+    "fall": 0,
+    "wind": 0.009,
+    "insects": 0,
+    "village": 0,
+    "fire": 0.012,
+    "drone": 0,
+    "droneHz": 49,
+    "droneBand": 260
+   }
+  },
+  "insects": {
+   "peak": -46,
+   "rms": -60.8,
+   "targets": {
+    "bed": "none",
+    "world": "meadow",
+    "indoor": false,
+    "night": 1,
+    "water": 0,
+    "fall": 0,
+    "wind": 0.0045,
+    "insects": 0.012,
+    "village": 0,
+    "fire": 0,
+    "drone": 0,
+    "droneHz": 49,
+    "droneBand": 260
+   }
+  },
+  "water": {
+   "peak": -37.4,
+   "rms": -48.2,
+   "targets": {
+    "bed": "none",
+    "world": "meadow",
+    "indoor": false,
+    "night": 0,
+    "water": 0.045,
+    "fall": 0,
+    "wind": 0.009,
+    "insects": 0,
+    "village": 0,
+    "fire": 0,
+    "drone": 0,
+    "droneHz": 49,
+    "droneBand": 260
+   }
+  },
+  "drone": {
+   "peak": -42.6,
+   "rms": -47.5,
+   "targets": {
+    "bed": "dungeon",
+    "world": "marsh",
+    "indoor": false,
+    "night": 0,
+    "water": 0,
+    "fall": 0,
+    "wind": 0,
+    "insects": 0,
+    "village": 0,
+    "fire": 0,
+    "drone": 0.006,
+    "droneHz": 62,
+    "droneBand": 700
+   }
+  }
+ }
+}
