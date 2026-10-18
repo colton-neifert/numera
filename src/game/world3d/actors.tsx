@@ -4069,24 +4069,24 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     const ref = front ? (side < 0 ? lF : rF) : side < 0 ? lB : rB;
     const knee = front ? (side < 0 ? lFk : rFk) : side < 0 ? lBk : rBk;
     return (
-      <group key={`${front ? "f" : "b"}${side}`} ref={ref} position={[side * 0.2, front ? 0.88 : 0.9, front ? -0.46 : 0.5]}>
+      <group key={`${front ? "f" : "b"}${side}`} ref={ref} position={[side * 0.215, front ? 0.88 : 0.9, front ? -0.46 : 0.5]}>
         {/* Muscled upper leg: a tapered column that starts inside the body so the hip/shoulder never gaps. */}
         <mesh position={[0, -0.12, front ? 0 : 0.03]} castShadow>
-          <cylinderGeometry args={[front ? 0.105 : 0.125, 0.07, 0.5, 7]} />
+          <cylinderGeometry args={[front ? 0.13 : 0.15, 0.085, 0.5, 7]} />
           {lamb(coat)}
         </mesh>
         <group ref={knee} position={[0, -0.36, 0]}>
           <mesh position={[0, -0.19, 0.01]} castShadow>
-            <cylinderGeometry args={[0.055, 0.048, 0.38, 6]} />
+            <cylinderGeometry args={[0.068, 0.06, 0.38, 6]} />
             {lamb(dark)}
           </mesh>
           {/* White sock + feathering above the hoof. */}
           <mesh position={[0, -0.36, 0.01]}>
-            <cylinderGeometry args={[0.058, 0.07, 0.1, 6]} />
+            <cylinderGeometry args={[0.07, 0.082, 0.1, 6]} />
             {lamb(side > 0 && !front ? "#efe6d4" : dark)}
           </mesh>
-          <mesh position={[0, -0.445, 0.02]} castShadow>
-            <cylinderGeometry args={[0.065, 0.078, 0.09, 6]} />
+          <mesh name="horseHoof" position={[0, -0.445, 0.02]} castShadow>
+            <cylinderGeometry args={[0.078, 0.092, 0.09, 6]} />
             {lamb(hoof)}
           </mesh>
         </group>
@@ -4097,19 +4097,21 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     <group ref={root} position={[x, heightAt(x, z), z]} rotation={[0, 0.6, 0]}>
       <GroundBlob radius={0.9} opacity={0.28} y={0.02} />
       {/* Rounded barrel: a faceted cylinder between a deep chest and a round rump. */}
-      <mesh position={[0, 0.99, 0.04]} rotation={[Math.PI / 2, 0, 0]} scale={[0.95, 1, 0.92]} castShadow>
-        <cylinderGeometry args={[0.28, 0.29, 0.9, 9]} />
+      {/* Run 131: sturdier (she read as a foal under the big-headed rider): barrel 5 cm deeper, top kept under the
+          saddle so the seat does not move; fuller chest and rump, thicker neck, stronger legs and hooves. */}
+      <mesh position={[0, 0.94, 0.04]} rotation={[Math.PI / 2, 0, 0]} scale={[0.98, 1, 1.07]} castShadow>
+        <cylinderGeometry args={[0.29, 0.3, 0.9, 9]} />
         {lamb(coat)}
       </mesh>
-      <mesh position={[0, 0.98, -0.46]} scale={[0.84, 0.86, 0.9]} castShadow>
+      <mesh position={[0, 0.95, -0.48]} scale={[0.95, 0.98, 0.98]} castShadow>
         <dodecahedronGeometry args={[0.34, 0]} />
         {lamb(coat)}
       </mesh>
-      <mesh position={[0, 1.0, 0.5]} scale={[0.88, 0.84, 0.92]} castShadow>
+      <mesh position={[0, 0.98, 0.5]} scale={[0.95, 0.92, 0.95]} castShadow>
         <dodecahedronGeometry args={[0.35, 0]} />
         {lamb(coat)}
       </mesh>
-      <mesh position={[0, 0.82, 0.04]} rotation={[Math.PI / 2, 0, 0]} scale={[0.8, 1, 0.45]}>
+      <mesh position={[0, 0.76, 0.04]} rotation={[Math.PI / 2, 0, 0]} scale={[0.82, 1, 0.45]}>
         <cylinderGeometry args={[0.26, 0.26, 0.82, 8]} />
         {lamb(dark)}
       </mesh>
@@ -4164,7 +4166,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       <group ref={neck} position={[0, 1.18, -0.62]}>
         {/* Arched, tapered neck rising forward into the head. */}
         <mesh position={[0, 0.26, -0.2]} rotation={[-0.62, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.13, 0.22, 0.78, 8]} />
+          <cylinderGeometry args={[0.17, 0.28, 0.8, 8]} />
           {lamb(coat)}
         </mesh>
         {/* Mane: a ridge of flat tufts down the crest, plus a forelock. */}
