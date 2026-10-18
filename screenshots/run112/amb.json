@@ -1,0 +1,161 @@
+[
+ {
+  "name": "green",
+  "amb": {
+   "bed": "field",
+   "world": "meadow",
+   "indoor": false,
+   "night": 0,
+   "water": 0,
+   "fall": 0,
+   "wind": 0.009,
+   "insects": 0,
+   "village": 0,
+   "fire": 0,
+   "drone": 0,
+   "droneHz": 49,
+   "droneBand": 260
+  },
+  "sfx": {}
+ },
+ {
+  "name": "oak-square",
+  "amb": {
+   "bed": "town",
+   "world": "meadow",
+   "indoor": false,
+   "night": 0,
+   "water": 0,
+   "fall": 0,
+   "wind": 0.009,
+   "insects": 0,
+   "village": 0.007,
+   "fire": 0,
+   "drone": 0,
+   "droneHz": 49,
+   "droneBand": 260
+  },
+  "sfx": {
+   "land": 1
+  }
+ },
+ {
+  "name": "campfire",
+  "amb": {
+   "bed": "town",
+   "world": "meadow",
+   "indoor": false,
+   "night": 0,
+   "water": 0,
+   "fall": 0,
+   "wind": 0.009,
+   "insects": 0,
+   "village": 0.007,
+   "fire": 0,
+   "drone": 0,
+   "droneHz": 49,
+   "droneBand": 260
+  },
+  "sfx": {}
+ },
+ {
+  "name": "stream",
+  "amb": {
+   "bed": "battle",
+   "world": "meadow",
+   "indoor": false,
+   "night": 0,
+   "water": 0,
+   "fall": 0,
+   "wind": 0.009,
+   "insects": 0,
+   "village": 0,
+   "fire": 0,
+   "drone": 0,
+   "droneHz": 49,
+   "droneBand": 260
+  },
+  "sfx": {
+   "bark": 1,
+   "land": 1
+  }
+ },
+ {
+  "name": "green-again",
+  "amb": {
+   "bed": "field",
+   "world": "meadow",
+   "indoor": false,
+   "night": 0,
+   "water": 0,
+   "fall": 0,
+   "wind": 0.009,
+   "insects": 0,
+   "village": 0,
+   "fire": 0,
+   "drone": 0,
+   "droneHz": 49,
+   "droneBand": 260
+  },
+  "sfx": {}
+ },
+ {
+  "name": "in-keep",
+  "amb": {
+   "bed": "keep",
+   "world": "keep",
+   "indoor": false,
+   "night": 0,
+   "water": 0,
+   "fall": 0,
+   "wind": 0.009,
+   "insects": 0,
+   "village": 0,
+   "fire": 0,
+   "drone": 0,
+   "droneHz": 49,
+   "droneBand": 260
+  },
+  "sfx": {}
+ },
+ {
+  "name": "in-marsh",
+  "amb": {
+   "bed": "dungeon",
+   "world": "marsh",
+   "indoor": true,
+   "night": 0,
+   "water": 0,
+   "fall": 0,
+   "wind": 0,
+   "insects": 0,
+   "village": 0,
+   "fire": 0,
+   "drone": 0.012,
+   "droneHz": 62,
+   "droneBand": 700
+  },
+  "sfx": {
+   "land": 1
+  }
+ },
+ {
+  "name": "green-after-temple",
+  "amb": {
+   "bed": "field",
+   "world": "meadow",
+   "indoor": false,
+   "night": 0,
+   "water": 0,
+   "fall": 0,
+   "wind": 0.009,
+   "insects": 0,
+   "village": 0,
+   "fire": 0,
+   "drone": 0,
+   "droneHz": 49,
+   "droneBand": 260
+  },
+  "sfx": {}
+ }
+]
