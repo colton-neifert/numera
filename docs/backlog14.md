@@ -82,8 +82,8 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 ### 14 Run 126: dungeon identity
 - CHECKED: push-block rings in 13 dungeons (run126/sheet-push-blocks.jpg): coloured blocks with dark rings, plain ones gold; nothing odd.
 - FIXED cdc3f22: entrance survey (run126/sheet-entrances-before.jpg): Reed Crypt (marsh) and Glass Swamp (fen) were the closest pair (teal water floor, dark wall, green haze). Fen is now a drowned glasshouse with iron frames, glass walls and roof, planters, lilies and bright daylight (sheet-glass-swamp.jpg).
-- OPEN: the same dark wooden door with a lintel sits in nearly every entrance view (dungeon.tsx door); per-temple door styles would help most.
-- OPEN: Clock Tower (spire) entrance from the game camera is all black at spawn (dun_a_spire.jpg, 197 calls): camera probably inside the shaft wall or no light there.
+- FIXED a33fce9 (Run 129): the shared dark wooden door (puzzleLayer DungeonDoor). Each temple now has its own (doorStyles.tsx, instanced faces on the lifting slab): reeds, glass, grave slab, brass gear, iron portcullis, root curtain, red lacquer, crystal, scallop, sun disc, hedge, iron-strapped slate; cavern keeps the planks. Sheet run129/sheet-doors.jpg.
+- FIXED fd6874b (Run 129): Clock Tower black at spawn. biome.tsx also drew the castle keep's round hall there; its dark outer wall (r 17.75) runs through the spawn (0,16.2), so the chase camera sat outside it. The spire now draws no biome shell. Walk-in from the meadow verified (run129/sheet-spire-spawn.jpg, sheet-spire-walkin.jpg).
 
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
