@@ -1195,8 +1195,12 @@ const NPCS_RAW: NpcDef[] = [
     id: "wren",
     name: "Wren",
     world: "meadow",
-    ...vWorld(-6, -92),
-    facing: 0.2,
+    // Run 144: worldAt (the spread was applied twice: she stood 55 m south). Written spot is inside Nell's house
+    // (oak5), so she waits in its front yard beside the door, facing the street.
+    x: -7.9,
+    z: -118.7,
+    worldAt: true,
+    facing: 2.9,
     stay: true,
     look: L("#6a5030", "#c9a227", { hair: "#3a2418", mouth: "line", shirt: "#efe6d4" }),
     lines: ({ quests }) =>
@@ -1208,8 +1212,12 @@ const NPCS_RAW: NpcDef[] = [
     id: "odd",
     name: "Odd",
     world: "meadow",
-    ...vWorld(8, -94),
-    facing: -0.4,
+    // Run 144: worldAt (was converted twice, 56 m south). Written spot is 1 m inside Oat's house (oak4), so his
+    // doorstep instead, beside the door, facing the street.
+    x: 14.6,
+    z: -125.2,
+    worldAt: true,
+    facing: 2.7,
     stay: true,
     look: L("#4a5a48", "#c9a227", { hair: "#c8c0b4", kit: "cloak", stoop: 0.06 }),
     lines: ({ quests }) =>
@@ -1221,7 +1229,9 @@ const NPCS_RAW: NpcDef[] = [
     id: "nell",
     name: "Nell",
     world: "meadow",
+    // Run 144: worldAt (converted twice, she stood in the mill's wall 46 m south). Written spot, open ground.
     ...vWorld(2, -86),
+    worldAt: true,
     facing: 1.1,
     stay: true,
     look: L("#8a4058", "#c9a227", { hair: "#6a3a22", longHair: true, mouth: "smile", shirt: "#efe6d4" }),
@@ -1234,7 +1244,9 @@ const NPCS_RAW: NpcDef[] = [
     id: "brant",
     name: "Brant",
     world: "meadow",
+    // Run 144: worldAt (converted twice, 50 m south against a wall). Written spot, open ground.
     ...vWorld(-12, -88),
+    worldAt: true,
     facing: 0.6,
     stay: true,
     look: L("#3a4a68", "#c9a227", { hair: "#2a2018", mouth: "frown", shirt: "#d8d0c4" }),
