@@ -751,11 +751,28 @@ export function N64Foe({
             </mesh>
           </>
         )}
-        <mesh position={[0, 1.26, 0.05]} rotation={[0.22, 0, 0]} castShadow>
-          <capsuleGeometry args={[0.075, 0.18, 6, 10]} />
-          {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
-        </mesh>
-        {wolf ? <WolfFur fur={fur} dark={dark} shade={shade} /> : <BackSpikes color={belly} tip="#f0e6b8" />}
+        {wolf ? (
+          // Run 127: the wolf's torso is the upright capsule laid along +z (rotation x pi/2 about its centre), but the
+          // chest lump and the fur ruff were still placed for the upright body, so they hung 0.3-0.6 m above the
+          // back (a floating fur ball and a cloud of loose tufts over the Gray Fang). Lay them down the same way.
+          <group position={[0, 0.7, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
+            <group position={[0, -0.7, -0.04]}>
+              <mesh position={[0, 1.26, 0.05]} rotation={[0.22, 0, 0]} castShadow>
+                <capsuleGeometry args={[0.075, 0.18, 6, 10]} />
+                {lamb(fur, { kind: "wool" })}
+              </mesh>
+              <WolfFur fur={fur} dark={dark} shade={shade} />
+            </group>
+          </group>
+        ) : (
+          <>
+            <mesh position={[0, 1.26, 0.05]} rotation={[0.22, 0, 0]} castShadow>
+              <capsuleGeometry args={[0.075, 0.18, 6, 10]} />
+              {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
+            </mesh>
+            <BackSpikes color={belly} tip="#f0e6b8" />
+          </>
+        )}
         {!royal ? <FangInk seed={seed} /> : null}
           </>
         ) : (
