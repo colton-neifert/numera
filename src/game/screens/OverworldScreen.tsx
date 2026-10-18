@@ -1,3 +1,5 @@
+import { canAskMath, noteMathAsked, signRead } from "../mathSpots";
+import { CalmHeartOffer, PackOffers } from "../components/MathOffers";
 import { HEARTS } from "../hearts";
 import { actionLabel } from "../actionLabel";
 import { setMusicFocus } from "../music";
@@ -304,6 +306,9 @@ export function OverworldScreen() {
   const bannerT = useRef<number | undefined>(undefined);
   const gems = useGame((s) => s.gems);
   const [talkId, setTalkId] = useState<string | null>(null);
+  /** Run 143: this sign opened blurred (calm spot, not read yet); it sharpens once its problem is solved. */
+  const [signLock, setSignLock] = useState<string | null>(null);
+  const signsRead = useGame((s) => s.mathSpots?.signs);
   const [talkBranch, setTalkBranch] = useState<TalkLine[] | null>(null);
   const [pickI, setPickI] = useState(0);
   const [skip, setSkip] = useState<{ t: number; hits: number; flash: "ok" | "miss" | "" } | null>(null);
@@ -711,6 +716,7 @@ export function OverworldScreen() {
         if (climber) waitClimb.current = id;
         else {
           setTalkId(id);
+          setSignLock((npcById(id)?.kind === "sign" || npcById(id)?.kind === "note") && !signRead(id) && canAskMath(false) ? id : null);
           setPage(0);
           setAskAgain(false);
           setAgainYes(true);
@@ -737,6 +743,13 @@ export function OverworldScreen() {
   }, []);
 
   const who = talkId && talkId !== "__letter__" ? npcById(talkId) : undefined;
+  const signBlur = Boolean(talkId && signLock === talkId && !(signsRead ?? []).includes(talkId));
+  function askSign() {
+    if (!talkId || useGame.getState().doorQuiz) return;
+    sfx.select();
+    noteMathAsked(`sign:${talkId}`);
+    useGame.getState().startDoorQuiz(talkId, "read");
+  }
   const lines: TalkLine[] =
     talkBranch ??
     (talkId === "__letter__" && letter
@@ -860,6 +873,10 @@ export function OverworldScreen() {
 
   function advanceTalk() {
     if (!talkId || (!who && talkId !== "__letter__")) return;
+    if (signBlur) {
+      askSign();
+      return;
+    }
     if (live.flyover) return;
     const cur = lines[page];
     if (cur?.picks?.length) return;
@@ -942,6 +959,8 @@ export function OverworldScreen() {
     if (!talkId) return;
     const onKey = (e: KeyboardEvent) => {
       if (writeBack === "compose") return;
+      // Run 143: a quiz sheet over the talk box (sign problem) owns the keys.
+      if (useGame.getState().doorQuiz) return;
       const cur = lines[page];
       // Run 77: F (or E), the key that opened the talk, also continues it; it used to do nothing, so a kid
       // pressing F again was stuck until trying Space. One press per keydown, not the auto-repeat.
@@ -1476,6 +1495,8 @@ export function OverworldScreen() {
           }}
         />
       ) : null}
+      {pack && !doorQuiz ? <PackOffers closePack={() => setPack(false)} /> : null}
+      <CalmHeartOffer hidden={Boolean(pack || talkId || doorQuiz)} />
       {/* Run 55: the A label already names this action (and the mounted stamina panel lives in the horse branch). */}
       {aLbl && !live.mounted ? null : altar && !talkId ? (
         <button
@@ -1548,13 +1569,13 @@ export function OverworldScreen() {
           onClick={() => queueTalk()}
         >
           {npcById(near)?.kind === "stone"
-            ? padUi ? "Listen" : "Prove · F, then listen"
+            ? padUi ? "Listen" : "Listen · F"
             : npcById(near)?.kind === "note"
-              ? padUi ? "Read" : "Prove · F, then read"
+              ? padUi ? "Read" : "Read · F"
             : npcById(near)?.kind === "sign"
-              ? padUi ? "Read" : "Prove · F, then read"
+              ? padUi ? "Read" : "Read · F"
               : npcById(near)?.kind === "well"
-                ? padUi ? "Ask" : "Prove · F, then ask"
+                ? padUi ? "Ask" : "Ask · F"
             : padUi
                 ? "Talk"
                 : "Talk · F"}
@@ -2537,6 +2558,22 @@ export function OverworldScreen() {
             </button>
           </div>
           <p className="mt-3 text-[13px] text-muted">{padUi ? "Tap Yes or No" : "W / S or up / down · A or Space to pick"}</p>
+        </div>
+      ) : line && signBlur ? (
+        <div data-sign-blur={talkId ?? ""} className="dialog-box" style={{ background: "#000", color: "#fff", borderColor: "#1a1a1a" }}>
+          <p className="text-base font-semibold tracking-[0.14em] text-[#e8d48a] uppercase">{line.speaker}</p>
+          <p aria-hidden className="mt-2 text-lg leading-snug text-white select-none" style={{ filter: "blur(7px)" }}>
+            {line.text}
+          </p>
+          <p className="mt-3 text-base text-white/80">The words are blurry. Solve one problem to read it.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className="min-h-12 rounded-lg bg-[#3d8b4a] px-5 text-base font-semibold text-white" onClick={askSign}>
+              Solve to read
+            </button>
+            <button type="button" className="min-h-12 rounded-lg bg-white/15 px-5 text-base font-semibold text-white" onClick={() => endTalk()}>
+              Walk away
+            </button>
+          </div>
         </div>
       ) : line?.picks?.length ? (
         <div
