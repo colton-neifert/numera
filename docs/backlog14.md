@@ -44,6 +44,10 @@ Status: FIXED (commit) / OPEN / PROPOSED. Depths are the lowest leg vertex compa
 - OPEN: landing still dips about 4 cm for one or two frames when a short hop lands straight out of the tuck.
 - OPEN: no sound when the sword goes to the sheath at the start of a pull (the sheath sound fires only for the push brace, in WorldCanvas).
 
+### 8 Performance / iPad
+- OPEN (camera, not in char files): from the normal gameplay camera at 1024x768 (run106/look-sheet.jpg) the hero is small, about 1/8 of the frame height at the start spot, and the well frame and Fang stand between the camera and him. Near Tuck the camera sits inside a roof edge and a pumpkin fills the foreground. Needs a camera-occlusion fade or pull-in, which lives in WorldCanvas.
+- OPEN: page screenshots time out on the box, so the touch UI could not be shot this run; canvas-only views.
+
 ### 9 Small polish
 - OPEN: ride side-view probe camera frames the rider badly; ride skirt judged by numbers only.
 
