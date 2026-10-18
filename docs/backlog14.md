@@ -64,6 +64,12 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED 236c4a3 (Run 118): north-west hill and north field dressed: 44 boulders, 52 lush bushes, 352 wildflower tufts (the commit message says ~500; the scene count is 352). The Lookout (-70,132): cairn (12 coins), bench, old oak; the Hollow Oak (48,138): 20 coins in a hollow with a visible coin. Probe deltas [12, 20] (sheet-north-fields.jpg).
 - NOTE: React "final argument changed size" warning: not on a fresh page (_r118console.mjs, 5 spots, 0 errors/warnings); it came from HMR while effect dep lists in hushWood changed between edits.
 
+### 12 Run 120: castle approach, region music, keep road
+- FIXED ad91a1f: castle approach (chase-cam walk-up, sheet run120/sheet-castle-approach.jpg): moat, working drawbridge, chains and torches were already there; heraldry was the weak part. Four long hanging crown banners (two on the gatehouse towers inside the approach frame, two on the keep), 8 small meshes, gate calls 1640 -> 1717.
+- OPEN (camera, WorldCanvas owner): on the approach the chase camera's frame tops out around 12 m, so near the gate the towers are cut off and the castle reads less enormous than it is; a gentle upward pitch near big landmarks would help.
+- FIXED 08793ed: region music measured (_r120music.mjs, 100 ms sampler): oakstead / field / castle / forest / water-dungeon themes, equal-power crossfades, max 2 tracks only during fades (<= 1.1 s), no silent stretches. The outdoor castle yard played the field theme; now the castle theme inside the walls.
+- FIXED 943e69d: the keep-road 'broken span' (0.2,-10) was a brown table shape round the hero at the chase camera; now a plank footbridge with rails (one snapped) over a dry stony stream bed (sheet-road-bridge.jpg).
+
 
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
