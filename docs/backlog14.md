@@ -95,7 +95,7 @@ Status: FIXED (commit) / OPEN / PROPOSED. Depths are the lowest leg vertex compa
 - FIXED 79af4a7: landing put the boots 11.1 cm into the ground. Now worst -4.0 cm, only on the first grounded frames (headless low fps).
 - FIXED 41a3240: the faint ease-in put the legs 19.2 cm into the ground. Now worst -1.4 cm.
 - FIXED 9e996d4 / f226777 / 763671d: push brace feet (-4..-8 -> about 0), faint kneel (-9..-22 -> +0.6), hurt flinch elbows bent backwards.
-- OPEN: landing still dips about 4 cm for one or two frames when a short hop lands straight out of the tuck.
+- FIXED c33ac9a: a short hop landing straight out of the tuck dipped the boots 4.6 cm for one or two frames. While the landing squash is on, the body is lifted by however far the lowest sole is under its standing height. Now worst -0.1 cm (run121/_jump.mjs, strip run121/landing-before-after.jpg).
 - OPEN: no sound when the sword goes to the sheath at the start of a pull (the sheath sound fires only for the push brace, in WorldCanvas).
 
 ### 8 Performance / iPad
