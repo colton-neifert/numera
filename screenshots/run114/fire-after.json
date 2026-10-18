@@ -1,0 +1,34 @@
+[
+ {
+  "name": "night-2m",
+  "night": true,
+  "fire": 0.012,
+  "crackles": 0,
+  "bed": "town",
+  "shots": 0
+ },
+ {
+  "name": "night-5m",
+  "night": true,
+  "fire": 0.0072,
+  "crackles": 0,
+  "bed": "town",
+  "shots": 0
+ },
+ {
+  "name": "night-12m",
+  "night": true,
+  "fire": 0,
+  "crackles": 0,
+  "bed": "town",
+  "shots": 0
+ },
+ {
+  "name": "day-2m",
+  "night": false,
+  "fire": 0,
+  "crackles": 0,
+  "bed": "town",
+  "shots": 0
+ }
+]

@@ -263,6 +263,14 @@ export function ambTargets(s: { world?: string; indoor?: boolean; night: number;
   };
 }
 let fireAmt = 0;
+/**
+ * Run 114: closeness to a burning fire in the world (village fire pit at night, lit fires, lit beacons), 0..1, set
+ * by world3d/fireNear.tsx. Feeds only the crackle layer and crackle shots, never the cook music bed.
+ */
+let fireNear = 0;
+export function setFireNear(v: number) {
+  fireNear = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
+}
 let nightAmt = 0;
 let battleAmt = 0;
 let waterAmt = 0;
@@ -1020,7 +1028,7 @@ export function setScene(s: MusicScene) {
     ensureAmbLayers(audio);
     if (amb) {
       const w = s.world ?? curWorld ?? "";
-      const tg = ambTargets({ world: w, indoor: s.indoor, night: nightAmt, fire: fireAmt, village: fin(s.village), dungeon: s.bed === "dungeon" || (w !== "" && w !== "meadow" && w !== "keep" && w !== "arena"), snow: s.bed === "snow" });
+      const tg = ambTargets({ world: w, indoor: s.indoor, night: nightAmt, fire: Math.max(fireAmt, fireNear), village: fin(s.village), dungeon: s.bed === "dungeon" || (w !== "" && w !== "meadow" && w !== "keep" && w !== "arena"), snow: s.bed === "snow" });
       amb.wind.gain.setTargetAtTime(tg.wind, now, 0.8);
       amb.insects.gain.setTargetAtTime(tg.insects, now, 1.2);
       amb.village.gain.setTargetAtTime(tg.village, now, 0.8);
@@ -1202,14 +1210,15 @@ function startAmbience() {
       src.stop(now + 1.15);
       shots?.push(`rustle:${bed}`);
     }
-    if (fireAmt > 0.45 && Math.random() < 0.4) {
+    const crack = Math.max(fireAmt, fireNear);
+    if (crack > 0.45 && Math.random() < 0.4) {
       const src = audio.createBufferSource();
       src.buffer = noiseBuf(audio);
       const f = audio.createBiquadFilter();
       f.type = "lowpass";
       f.frequency.value = 900;
       const g = audio.createGain();
-      g.gain.setValueAtTime(0.004 * fireAmt, now);
+      g.gain.setValueAtTime(0.004 * crack, now);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
       src.connect(f);
       f.connect(g);

@@ -1,3 +1,4 @@
+import { FireNear } from "./fireNear";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { STYLE_ATMOS } from "./dungeonStyles";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
@@ -5742,6 +5743,7 @@ function WorldScene({
               <Near x={VX} z={VZ} r={70}>
                 <Campfires />
               </Near>
+              <FireNear worldId={worldId} />
               {worldId === "meadow" ? (
                 <>
                   <Near x={VX} z={VZ} r={92}>
