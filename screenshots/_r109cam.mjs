@@ -51,11 +51,11 @@ for (const s of spots) {
     return res;
   });
   const u = await L(() => { const st = window.__three; st.gl.render(st.scene, st.camera); return st.gl.domElement.toDataURL("image/jpeg", 0.85); });
-  fs.writeFileSync(`screenshots/run107/cam/${TAG}-${s.name}.jpg`, Buffer.from(u.split(",")[1], "base64"));
+  fs.writeFileSync(`screenshots/run109/${TAG}-${s.name}.jpg`, Buffer.from(u.split(",")[1], "base64"));
   await L(() => { window.__gameTest.live().paused = false; });
   const r = { ...s, ...m, occ };
   out.push(r);
   console.log(s.name, JSON.stringify({ frac: m.frac, camDist: m.camDist, camUp: m.camUp, blocked: occ.filter((o) => o.blocked).map((o) => `${o.line}:${o.what}@${o.at}/${o.of}`) }));
 }
-fs.writeFileSync(`screenshots/run107/cam-${TAG}.json`, JSON.stringify(out, null, 1));
+fs.writeFileSync(`screenshots/run109/cam-${TAG}.json`, JSON.stringify(out, null, 1));
 await browser.close();
