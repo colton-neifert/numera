@@ -129,7 +129,7 @@ Probes and sheets in screenshots/run113 and screenshots/run115.
 - FIXED dae5d69: stuck touch. Holding the touch Talk button opened the talk, the pad hid under the finger and talkHeld stayed true through and after the talk. Buttons now release on unmount and lost capture.
 - FIXED ad24b62 (previous OPEN): horse rear pitched her nose DOWN (dived onto her chest, hinds 3-17 cm up, rider 24 cm off the saddle). Now nose up, saddle pivot, hinds 0-1 cm, forelegs folded; root rotation YXZ so slope pitch no longer rolls her sideways at a 90 deg heading.
 - FIXED 1d90cef: rider used last frame's saddle height; hip-to-saddle range at a gallop 10 -> 1 cm (trot 5 -> 1).
-- OPEN: enemy attack tells. No tell sound for any foe, Bog Lizard spits with no wind-up, swipe wind-ups 0.2-0.34 s. WIP parked in screenshots/run115/telegraph-wip.patch (not applied): growl repeated ~4/s near a Gray Fang and the head glint did not show up close.
+- FIXED 33a3f37 (Run 119): enemy attack tells. Tell pose (crouch + head glint 0.35 s) and one growl/hiss per wind-up; swipe wind-ups 0.32-0.4 s; Bog Lizard tells 0.36 s before spitting. Gray Fang 3 growls in 3.45 s (WIP 13 in 3.4), Bog Lizards 2 tells in 3.45 s (WIP 44 in 4.5); no glint on far foes.
 
 ### 2 Major visual
 - FIXED 6085f54 (previous OPEN): sword showed during the pull pause; stays sheathed until A is released.
