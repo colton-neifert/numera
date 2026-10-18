@@ -2747,6 +2747,10 @@ function Player({
         if (live.pushBrace) sfx.swordSheath();
         else sfx.swordDraw();
       }
+      // Run 108: the first step started on the very frame he braced, with his hands still 84 cm off the stone. Brace
+      // first: a 0.22 s set, and no step until his palms are on its face (within 8 cm of arm's reach).
+      if (live.pushBrace && !wasBraced) pushPauseUntil.current = Math.max(pushPauseUntil.current, live.playT + 0.22);
+      const palmsOn = Boolean(push && face && Math.abs((face.ux ? (push.x - live.x) * face.ux : (push.z - live.z) * face.uz) - PUSH_REACH) < 0.08);
       live.pulling = Boolean(push && grab && !towards && !pushStep.current && Math.abs(live.speed) > 0.6);
       if (push && !grab && towards && Math.abs(live.speed) > 0.6 && live.playT - pullHintAt.current > 20) {
         pullHintAt.current = live.playT;
@@ -2760,14 +2764,12 @@ function Player({
         push.z = cur.sz + cur.uz * k;
         pushStep.current = null;
         live.pushU = 0;
-      } else if (push && (cur || (live.pushBrace && towards && live.playT >= pushPauseUntil.current))) {
+      } else if (push && (cur || (live.pushBrace && towards && palmsOn && live.playT >= pushPauseUntil.current))) {
         const s0 = cur ?? { id: push.id, ux: face!.ux, uz: face!.uz, sx: push.x, sz: push.z, done: 0 };
-        if (!cur) {
-          pushStep.current = s0;
-          sfx.scrape(/wood|crate|log/i.test(push.id) ? "wood" : "stone");
-        }
+        if (!cur) pushStep.current = s0;
         const ox = push.x, oz = push.z;
-        const d = Math.min(0.5 - s0.done, dt * 1.55);
+        // Run 108: a heave, not a conveyor: slow start, surge mid-step, eases into the stop (same ~0.32 s a step).
+        const d = Math.min(0.5 - s0.done, dt * 1.38 * (0.55 + 0.9 * Math.sin(Math.PI * Math.min(1, s0.done / 0.5))));
         shoveBlock(push, s0.ux, s0.uz, d, isDungeon(worldId));
         let blocked = false;
         if (isDungeon(worldId)) {
@@ -2791,6 +2793,8 @@ function Player({
             live.hint = "It won't budge that way.";
           }
         } else {
+          // Run 108: scrape once the step really moves (a stone against a wall played scrape + thud every 0.6 s).
+          if (s0.done === 0) sfx.scrape(/wood|crate|log/i.test(push.id) ? "wood" : "stone");
           s0.done += d;
           live.pushU = s0.done / 0.5;
           if (s0.done >= 0.5 - 1e-4) {
