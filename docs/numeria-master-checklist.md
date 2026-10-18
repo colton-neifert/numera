@@ -771,3 +771,6 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 
 ## Run 107 (land foes and water)
 - [x] Land foes stop at the shoreline. Any step (walk, charge, knockback) that ends in a pond, stream, creek or the moat is undone (bridges excluded), a patrol turns back home and a charge ends; Bog Lizards (driplet) may still wade. Gray Fang meadow-e16 lured across the east stream (4.25 m wide) with the hero on the far bank: before 15 of 108 sampled frames in the water and it reached 1.8 m from the hero; after 0 frames wet, it waits 7.6 m away on its own bank (`screenshots/_r107water.mjs`, `run107/sheet-water-before-after.jpg`). /tmp/r54copy (the 8096 server) resynced to the committed tree except the character agent's uncommitted files; qa-save-roundtrip RESULT ok.
+
+## Run 109 (gameplay camera)
+- [x] Gameplay camera at 1024x768: on foot 8.6 -> 6.2 m back, 2.72 -> 2.35 m up; ride 8.2 -> 6.9-7.8 m; Fang off the camera line; head-ray pull-in; foreground props fade (never what the hero is touching or pushing); low blockers lift the camera. Sheets: screenshots/run109/sheet-cam-near.jpg, sheet-ride-before-after.jpg. tsc clean, node --test 291/3 (the known og:image three), qa-save-roundtrip RESULT ok.
