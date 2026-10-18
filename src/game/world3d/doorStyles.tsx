@@ -8,11 +8,13 @@ import type { WorldId } from "../types";
  * with it and the doors work exactly as before; the lock chains, padlock and emblem are drawn over any face.
  * Repeated parts (reeds, bars, roots, leaves, crystals, rays, studs) are instanced: one draw call per part.
  */
-export type DoorKind = "planks" | "reeds" | "glass" | "slab" | "gear" | "bars" | "roots" | "panel" | "crystal" | "shell" | "sun" | "hedge" | "bands";
+export type DoorKind = "planks" | "rock" | "reeds" | "glass" | "slab" | "gear" | "bars" | "roots" | "panel" | "crystal" | "shell" | "sun" | "hedge" | "bands";
 export type DoorStyle = { post: string; lintel: string; slab: string; trim: string; kind: DoorKind; glow?: string; opacity?: number };
 
-const STYLES: Partial<Record<WorldId, DoorStyle>> = {
-  cavern: { post: "#4a4038", lintel: "#5a4a38", slab: "#6a5440", trim: "#4a3828", kind: "planks" },
+const STYLES: Partial<Record<WorldId | "planks", DoorStyle>> = {
+  // Run 132: Sun Hollow gets a rough cave-rock door with a carved sun ring (it kept the old planks in Run 129).
+  cavern: { post: "#5a4a3a", lintel: "#6a5844", slab: "#6e6252", trim: "#c9a227", kind: "rock", glow: "#6a4a10" },
+  planks: { post: "#4a4038", lintel: "#5a4a38", slab: "#6a5440", trim: "#4a3828", kind: "planks" },
   marsh: { post: "#5a4028", lintel: "#6a4a2c", slab: "#6a5434", trim: "#c8b078", kind: "reeds" },
   fen: { post: "#eef2ea", lintel: "#e4e8e0", slab: "#d8f4ec", trim: "#eef2ea", kind: "glass", opacity: 0.45 },
   grave: { post: "#5c606c", lintel: "#6c707c", slab: "#7a7e8a", trim: "#3a3e4a", kind: "slab" },
@@ -28,7 +30,7 @@ const STYLES: Partial<Record<WorldId, DoorStyle>> = {
 };
 
 export function doorStyle(world: WorldId): DoorStyle {
-  return STYLES[world] ?? STYLES.cavern!;
+  return STYLES[world] ?? STYLES.planks!;
 }
 
 type P = { p: [number, number, number]; rz?: number; c?: string };
@@ -78,6 +80,21 @@ type Part = { geo: THREE.BufferGeometry; list: P[]; color: string; glow?: string
 function faceParts(s: DoorStyle, sw: number): Part[] {
   const box = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z);
   switch (s.kind) {
+    case "rock": {
+      // Cavern: rough rock lumps over a stone slab, a gold sun ring carved in the middle.
+      const lumps: P[] = [];
+      for (let i = 0; i < 18; i++) {
+        const col = i % 6, rw = Math.floor(i / 6);
+        const x = (col / 5 - 0.5) * (sw - 1.0) + (rw % 2) * 0.35;
+        if (rw === 1 && (col === 2 || col === 3)) continue; // leave the middle clear for the sun ring
+        lumps.push({ p: [x, 0.55 + rw * 1.0, 0.12], rz: i * 1.7, c: ["#7a6e5c", "#665a4a", "#857862"][i % 3] });
+      }
+      return [
+        { geo: new THREE.DodecahedronGeometry(0.62, 0).scale(1.25, 0.85, 0.45), color: "#ffffff", list: lumps },
+        { geo: new THREE.TorusGeometry(0.62, 0.09, 6, 20), color: s.trim, glow: s.glow, list: [{ p: [0, 1.6, 0.2] }] },
+        { geo: box(0.13, 0.26, 0.06).translate(0, 0.86, 0), color: s.trim, glow: s.glow, list: Array.from({ length: 12 }, (_, i) => ({ p: [0, 1.6, 0.21] as [number, number, number], rz: (i / 12) * Math.PI * 2 })) },
+      ];
+    }
     case "reeds":
       // Reed-bundle door lashed with two pale rope bands.
       return [
