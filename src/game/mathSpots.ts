@@ -7,6 +7,7 @@ import { playerMaxHp } from "./content";
 import { npcById } from "./dialogue";
 import { normMathSpots, useGame } from "./store";
 import { live } from "./world3d/live";
+import { inVillage } from "./world3d/village";
 
 /** Spacing between optional prompts (talk, backpack bonus, free heart). Signs and doors ignore it. */
 export const MATH_GAP_MS = 45_000;
@@ -19,6 +20,8 @@ export const TALK_SAME_NPC_MS = 10 * 60_000;
 export const PACK_GAP_MS = 4 * 60_000;
 export const PACK_CHANCE = 0.5;
 export const PACK_REWARD = 5;
+/** Stones and wells: an optional bonus problem when you read/ask one, every 3 minutes at most. */
+export const STONE_GAP_MS = 3 * 60_000;
 /** Free heart: once every 3 minutes at most. */
 export const HEART_GAP_MS = 3 * 60_000;
 
@@ -47,7 +50,11 @@ export function mathBlockReason(): string {
   if (live.story || live.flyover || live.wantFly) return "cutscene";
   if (live.mounted || live.mountT > 0) return "horse";
   if (live.dine || live.skipGame) return "busy";
+  // Only foes that could actually come for you count. In the village a foe never notices you (WorldCanvas sets
+  // its aggro range to 0 when you or it are inside Oakstead), so those are not "near" for math.
+  const meTown = inVillage(live.x, live.z);
   for (const p of Object.values(live.foeTrack)) {
+    if (!p || meTown || inVillage(p.x, p.z)) continue;
     if (Math.hypot(p.x - live.x, p.z - live.z) < FOE_NEAR_M) return "foe near";
   }
   return "";
@@ -110,6 +117,10 @@ export function doorNeedsMath(id: string) {
 
 export function packBonusReady(roll = Math.random()) {
   return canAskMath() && since("pack") >= PACK_GAP_MS && roll < PACK_CHANCE;
+}
+export function stoneBonusReady(id: string) {
+  const k = npcById(id)?.kind;
+  return (k === "stone" || k === "well") && canAskMath() && since("stone") >= STONE_GAP_MS;
 }
 export function heartOfferReady() {
   const g = useGame.getState();
