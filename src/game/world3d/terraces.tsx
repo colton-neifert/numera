@@ -213,7 +213,8 @@ function Bush({ x, z }: { x: number; z: number }) {
 }
 
 export function Terraces() {
-  const gate = sampleH(-108, -56);
+  // Run 122: the field arch frames the barrow cave's mouth (barrow.tsx, 7.9 m west); it stood side-on, a gate to nowhere.
+  const gate = sampleH(-106, -56);
   return (
     <group>
       <Steps x0={-46} z0={-108.4} x1={-56} z1={-105.2} y0={0.16} y1={MID} n={14} along="x" />
@@ -242,7 +243,7 @@ export function Terraces() {
       <Bush x={-84} z={-40} />
       <Bush x={-42} z={-40} />
       <Bush x={-74} z={-74} />
-      <group position={[-108, gate, -56]}>
+      <group position={[-106, gate, -56]} rotation={[0, Math.PI / 2, 0]}>
         {[-2.2, 2.2].map((s) => (
           <mesh key={s} position={[s, 1.3, 0]} castShadow>
             <boxGeometry args={[0.7, 2.6, 0.7]} />
