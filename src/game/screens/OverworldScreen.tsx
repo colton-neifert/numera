@@ -2544,7 +2544,7 @@ export function OverworldScreen() {
           // Run 77: a tap on a pick line that is still typing finishes it, like the plain-line box.
           onClick={lineDone ? undefined : () => setTypedN(Math.max(line.text.length, rawLine?.text.length ?? 0))}
         >
-          <p className="text-[13px] tracking-[0.16em] text-white/70 uppercase">{line.speaker}</p>
+          <p className="text-base font-semibold tracking-[0.14em] text-[#e8d48a] uppercase">{line.speaker}</p>
           <p className="mt-2 text-lg leading-snug text-white">{line.text.slice(0, typedN)}</p>
           {lineDone ? (
           <div className={line.picks.length > 3 ? "mt-2 space-y-0.5" : "mt-3 space-y-1"}>
@@ -2565,7 +2565,7 @@ export function OverworldScreen() {
         </div>
       ) : line ? (
         <button type="button" className="dialog-box" style={{ background: "#000", color: "#fff", borderColor: "#1a1a1a" }} onClick={advanceTalk}>
-          <p className="text-[13px] tracking-[0.16em] text-white/70 uppercase">{line.speaker}</p>
+          <p className="text-base font-semibold tracking-[0.14em] text-[#e8d48a] uppercase">{line.speaker}</p>
           <p className="mt-2 text-lg leading-snug text-white">{line.text.slice(0, typedN)}</p>
           {lineDone ? <span className="mt-2 block text-center text-lg text-[#3d9dff]">▼</span> : <span className="mt-2 block h-7" />}
         </button>
