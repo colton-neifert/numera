@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt } from "./field";
+import { fieldHeight, heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { waterMaterial } from "./lush/water";
@@ -74,9 +74,26 @@ function Cliffs() {
   );
 }
 
+/**
+ * Run 140: the gorge river's surface at x. It used to be one flat height taken at x = 0, which is the bridge deck
+ * (canyonLift +13 m), so the whole river floated ~12 m over the gorge floor. Now it follows the floor: a hand over the
+ * lowest ground across the channel (the floor slopes across it in places), skipping the deck's footprint.
+ */
+export function riverY(x: number, w = 4.2) {
+  const sx = Math.abs(x) < 4.5 ? (x < 0 ? -4.5 : 4.5) : x;
+  let lo = Infinity;
+  for (const dz of [-w / 2, -w / 4, 0, w / 4, w / 2]) lo = Math.min(lo, fieldHeight(sx, RIVER_Z + dz));
+  return lo + 0.1;
+}
+
 function waterStrip(x0: number, x1: number, z: number, w: number) {
-  const g = new THREE.PlaneGeometry(Math.abs(x1 - x0), w, 18, 1);
+  const g = new THREE.PlaneGeometry(Math.abs(x1 - x0), w, Math.ceil(Math.abs(x1 - x0) / 4), 1);
   g.rotateX(-Math.PI / 2);
+  const cx = (x0 + x1) / 2;
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, riverY(cx + pos.getX(i), w));
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
   const edge = new Float32Array(g.attributes.position.count);
   edge.fill(0.25);
   g.setAttribute("aEdge", new THREE.BufferAttribute(edge, 1));
@@ -140,14 +157,13 @@ function Bridge() {
 
 function River() {
   const strips = useMemo(() => [waterStrip(-250, -20, RIVER_Z, 4.2), waterStrip(20, 175, RIVER_Z, 3.6)], []);
-  const y = heightAt(0, RIVER_Z) + 0.12;
   return (
     <group>
       {strips.map((s, i) => (
-        <mesh key={i} geometry={s.g} position={[s.x, y, s.z]} material={waterMaterial()} />
+        <mesh key={i} geometry={s.g} position={[s.x, 0, s.z]} material={waterMaterial()} />
       ))}
       {[-210, -150, -100, 40, 90, 140].map((x) => (
-        <mesh key={x} position={[x, y + 0.2, RIVER_Z + (x % 2 ? 0.8 : -0.6)]} castShadow>
+        <mesh key={x} position={[x, riverY(x) + 0.1, RIVER_Z + (x % 2 ? 0.8 : -0.6)]} castShadow>
           <dodecahedronGeometry args={[0.55, 0]} />
           {lamb("#6a6058", { kind: "stone" })}
         </mesh>
@@ -170,7 +186,8 @@ function Falls() {
   return (
     <group>
       <mesh geometry={geo} position={[x, y + 6, z]} material={waterMaterial()} />
-      <mesh position={[x, y + 0.15, RIVER_Z]} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* Plunge pool on the river (it took the cliff foot's height and floated ~1 m). */}
+      <mesh position={[x, riverY(x) + 0.03, RIVER_Z]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[4.2, 14]} />
         {lamb("#2a7090")}
       </mesh>
