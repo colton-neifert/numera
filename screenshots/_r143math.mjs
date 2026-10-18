@@ -185,7 +185,7 @@ await page.keyboard.press("Escape"); await page.waitForTimeout(300);
 if (await ev(() => Boolean(document.querySelector(".pack-panel")))) await tap(page.getByRole("button", { name: "Backpack", exact: true }).first());
 await page.waitForTimeout(600);
 await ev(() => { const s = window.__gameTest.state().mathSpots; window.__gameTest.set({ mathSpots: { ...s, at: {} } }); });
-let hb = false; t0 = Date.now(); while (Date.now() - t0 < 9000) { if (await ev(() => Boolean(document.querySelector('[data-math-offer="heart"]')))) { hb = true; break; } await page.waitForTimeout(200); }
+let hb = false; t0 = Date.now(); while (Date.now() - t0 < 30000) { if (await ev(() => Boolean(document.querySelector('[data-math-offer="heart"]')))) { hb = true; break; } await page.waitForTimeout(200); }
 rec("free heart: hurt + calm shows 'Solve for a free heart'", hb, {});
 await shot("6-free-heart-offer");
 const h0 = (await st()).hp;

@@ -228,3 +228,13 @@ Plan (each a small commit):
    no problem. No damage for a wrong answer.
 5. BACKPACK: opens straight away. Sometimes offers a skippable bonus problem for 5 rupees (cooldown).
 6. FREE HEART: hurt and calm = "Solve for a free heart" (backpack card + a small button). Right = 1 heart. Cooldown.
+Run 143 result (probe _r143math.mjs desktop 1280x800, sheets screenshots/run143/sheet-*.jpg):
+- DONE+TESTED signs: readable notes/signs (kind note|sign; the meadow has notes, no "sign" kind) open blurred (CSS blur 7px) with "Solve to read" / "Walk away" (48 px, 16 px); one right answer = sharp and saved in mathSpots.signs; second read has no problem.
+- DONE+TESTED talk: problem first only for met, non-story people, 1 in 3, same person 10 min, global 45 s gap (probe forces the dice); 2 wrong answers still open the talk, no damage; cooldown checked.
+- DONE+TESTED doors: first F at a calm house door (cabin) asks once, wrong costs no hearts, solved = saved, next time it just opens. oak4 has a timesprout 7 m from its door, so it never asks (fight test).
+- DONE+TESTED backpack: opens straight away; bonus card (50% after a 4 min gap, +5 rupees, Skip) -> 695 -> 700, not offered again right after.
+- DONE+TESTED free heart: card in the backpack + small field button when hurt and calm 3 s (3 min cooldown); right answer 120 -> 124 hp (1 heart). Probe's 9 s wait for the button was too short under swiftshader (button seen in the shot); now 30 s.
+- TESTED fight: foe within 20 m -> canAskMath false, no heart button, backpack with no offer, door with no problem.
+- TESTED saves: _r143save.mjs (mathSpots survives save/reload; a file without it loads empty); qa-save-roundtrip RESULT ok.
+- OPEN: iPad run of the probe not finished (the touch Talk button tap hung under swiftshader; buttons measured 48 px / 16 px on desktop only). Books (brief16 s17) are secrets.tsx one-line finds, not the talk box: not blurred.
+- NOTE: old probe _r21math.mjs expects "the lock bites" (hp drop) on a wrong door answer; that is gone on purpose.
