@@ -887,7 +887,7 @@ function oakRingEase(x: number, z: number) {
   return w;
 }
 
-function fieldHeightRaw(x: number, z: number): number {
+function fieldHeightRaw(x: number, z: number, noWild = false): number {
   let carve = waterCarve(x, z) * fordShallow(x, z);
   if (carve > 0) {
     for (const p of housePads()) {
@@ -899,6 +899,7 @@ function fieldHeightRaw(x: number, z: number): number {
   }
   let y = baseHeight(x, z) + moundLift(x, z) + lipLift(x, z) + hushDelta(x, z) + ridgeLift(x, z) + fieldBowl(x, z, oakRingEase(x, z)) + treeLift(x, z) + rangeLift(x, z) + canyonLift(x, z);
   y = pondBasin(x, z, y) - carve;
+  if (!noWild) y = wildPondBasin(x, z, y);
   const mu = moatRing(x, z);
   if (mu > 0) y -= mu * mu * 1.65;
   return y;
@@ -964,6 +965,56 @@ export function pondSurfaceY() {
  * low berm on the downhill side), and the bed dips under the surface. Streams carved afterwards still
  * cut through the rim, so the outlet stays open.
  */
+/**
+ * Run 136: the Wild Pond had no basin. Its dip lived only in the baked height grid (236 m cells), which averages a
+ * 16 m pond away, so the ground stayed flat and the water disc (drawn 1.65 m over the centre for the old dip) floated:
+ * invisible from eye height, a dark oval from above, and you "swam" on dry grass. Now a real basin: the surface sits
+ * just under the lowest natural rim point, a wavy shore, a wading shelf and a deep middle where you swim (pondU > 0.62).
+ */
+const WILD_R = 15.5;
+let wildY: number | null = null;
+let wildRev = -1;
+export function wildPondY() {
+  if (wildY != null && wildRev === TERRAIN_REV) return wildY;
+  let lo = Infinity;
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * Math.PI * 2;
+    lo = Math.min(lo, fieldHeightRaw(WILD_POND.x + Math.cos(a) * WILD_R * 1.08, WILD_POND.z + Math.sin(a) * WILD_R * 1.08, true));
+  }
+  wildY = lo - 0.06;
+  wildRev = TERRAIN_REV;
+  return wildY;
+}
+/** 0 at the wild pond's centre, 1 on its (wavy) shore line. */
+export function wildPondQ(x: number, z: number) {
+  const dx = x - WILD_POND.x;
+  const dz = z - WILD_POND.z;
+  const a = Math.atan2(dz, dx);
+  const wob = 1 + 0.1 * Math.sin(a * 2.7 + 0.6) + 0.07 * Math.cos(a * 4.3);
+  return Math.hypot(dx, dz) / (WILD_R * wob);
+}
+function wildPondBasin(x: number, z: number, y: number) {
+  const dx = x - WILD_POND.x;
+  const dz = z - WILD_POND.z;
+  if (Math.abs(dx) > WILD_R * 1.9 || Math.abs(dz) > WILD_R * 1.9) return y;
+  const q = wildPondQ(x, z);
+  if (q >= 1.55) return y;
+  const S = wildPondY();
+  const rim = S + 0.18;
+  if (q < 1) {
+    const d = Math.hypot(dx, dz);
+    const u0 = Math.max(0, Math.min(1, (9.5 - d) / 3.2)); // full depth by 6.3 m, where pondU passes 0.62 (swim)
+    const bed = S - 0.22 - 1.05 * u0 * u0 * (3 - 2 * u0);
+    const t = Math.max(0, Math.min(1, (1 - q) / 0.16));
+    return Math.min(y, rim + (bed - rim) * t);
+  }
+  // A soft bank easing from the rim back to natural ground: lowers the uphill side and, where the meadow
+  // falls away below the water line (east), raises a low grassy berm so the water never spills past its shore.
+  const k = (q - 1) / 0.55;
+  const s = k * k * (3 - 2 * k);
+  return rim + (y - rim) * s;
+}
+
 function pondBasin(x: number, z: number, y: number) {
   const dx = x - POND.x;
   const dz = z - POND.z;
@@ -1006,7 +1057,8 @@ function onMainPond(x: number, z: number) {
 /** True only where there is actually a pond, river, or creek — never the surrounding grass. */
 export function standingInWater(x: number, z: number) {
   if (pondFrozen && onMainPond(x, z)) return false;
-  return pondU(x, z) > 0.48 || waterU(x, z, 0.15) > 0.78 || creekU(x, z) > 0.58 || hushShallow(x, z);
+  // Run 136: the wild pond's shallow shelf is wading too (splash steps, wet feet), not just its deep middle.
+  return pondU(x, z) > 0.48 || waterU(x, z, 0.15) > 0.78 || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96;
 }
 
 export function footKind(x: number, z: number, indoor?: boolean, dungeon?: boolean): "grass" | "stone" | "dirt" | "wood" | "water" {

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { LongGrass } from "./longGrass";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, fieldHeight, pondU, POND, WILD_POND, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids, standingInWater, moatRing, onStreamBridge } from "./field";
+import { WildPondShore } from "./wildPond";
+import { heightAt, fieldHeight, pondU, POND, WILD_POND, wildPondY, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids, standingInWater, moatRing, onStreamBridge } from "./field";
 import { sampleH, setBareBoxes } from "./lush/grid";
 import { COTTAGES as TERRACE_COTTAGES } from "./terraces";
 import { pushAabb, HOUSES, houseSize, collideHouses } from "./house";
@@ -1987,18 +1988,36 @@ export function MeadowGround() {
 
 function MeadowPool() {
   const water = useRef<THREE.Mesh>(null);
-  const y = fieldHeight(WILD_POND.x, WILD_POND.z) + 1.65;
+  // Run 136: the surface of the pond's own basin (field.ts wildPondBasin); it used to float 1.65 m over flat grass.
+  const y = wildPondY();
+  // Water follows the wavy shore (wildPondQ = 1.06, just under the bank) instead of a circle that overhung the grass.
+  const geo = useMemo(() => {
+    const N = 56;
+    const pos: number[] = [0, 0, 0];
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const wob = 1 + 0.1 * Math.sin(a * 2.7 + 0.6) + 0.07 * Math.cos(a * 4.3);
+      const r = 15.5 * wob * 1.06;
+      pos.push(Math.cos(a) * r, 0, Math.sin(a) * r);
+    }
+    const idx: number[] = [];
+    for (let i = 1; i <= N; i++) idx.push(0, i + 1, i);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }, []);
   useFrame(({ clock }) => {
     if (water.current) water.current.position.y = y + Math.sin(clock.elapsedTime * 0.45) * 0.04;
   });
   return (
     <group>
-      <mesh ref={water} position={[WILD_POND.x, y, WILD_POND.z]} rotation={[-Math.PI / 2, 0, 0.2]} receiveShadow>
-        <circleGeometry args={[WILD_POND.r * 0.96, 28]} />
-        <meshLambertMaterial color="#3a5c58" emissive="#1a3030" emissiveIntensity={0.2} transparent opacity={0.88} />
+      <mesh ref={water} geometry={geo} position={[WILD_POND.x, y, WILD_POND.z]} receiveShadow>
+        <meshLambertMaterial color="#3e6a70" emissive="#14303a" emissiveIntensity={0.2} transparent opacity={0.86} />
       </mesh>
-      <mesh position={[WILD_POND.x - 2, y + 0.05, WILD_POND.z + 1]} rotation={[-Math.PI / 2, 0, 0.4]}>
-        <circleGeometry args={[WILD_POND.r * 0.5, 16]} />
+      <mesh position={[WILD_POND.x - 1, y + 0.03, WILD_POND.z + 0.5]} rotation={[-Math.PI / 2, 0, 0.4]}>
+        <circleGeometry args={[6.6, 20]} />
         <meshLambertMaterial color="#4a7068" transparent opacity={0.28} depthWrite={false} />
       </mesh>
     </group>
@@ -2134,6 +2153,7 @@ export function MeadowArt() {
         <PlainsLandmarks />
         <MeadowJail />
         <MeadowPool />
+        <WildPondShore />
         <MeadowRiver />
         <MeadowSheep />
         <MeadowChickens />

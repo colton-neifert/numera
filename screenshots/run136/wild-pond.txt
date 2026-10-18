@@ -1,0 +1,26 @@
+water 4.69
+d -24 gnd 5.35 depth -0.66 dry
+d -22 gnd 5.18 depth -0.50 dry
+d -20 gnd 5.01 depth -0.32 dry
+d -18 gnd 4.89 depth -0.21 dry
+d -16 gnd 4.77 depth -0.08 dry
+d -14 gnd 4.47 depth 0.22 dry
+d -12 gnd 4.47 depth 0.22 dry
+d -10 gnd 4.47 depth 0.22 dry
+d -8 gnd 3.99 depth 0.70 wade
+d -6 gnd 3.42 depth 1.27 SWIM
+d -4 gnd 3.42 depth 1.27 SWIM
+d -2 gnd 3.42 depth 1.27 SWIM
+d 0 gnd 3.42 depth 1.27 SWIM
+d 2 gnd 3.42 depth 1.27 SWIM
+d 4 gnd 3.42 depth 1.27 SWIM
+d 6 gnd 3.42 depth 1.27 SWIM
+d 8 gnd 3.99 depth 0.70 wade
+d 10 gnd 4.47 depth 0.22 dry
+d 12 gnd 4.47 depth 0.22 dry
+d 14 gnd 4.47 depth 0.22 dry
+d 16 gnd 4.66 depth 0.03 dry
+d 18 gnd 4.87 depth -0.18 dry
+d 20 gnd 4.85 depth -0.16 dry
+d 22 gnd 4.80 depth -0.11 dry
+d 24 gnd 4.73 depth -0.04 dry
