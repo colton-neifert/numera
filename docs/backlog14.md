@@ -92,6 +92,12 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED 26d92f0 (Run 134): waste/fen/vault/echo/grave have their own accents (sand hiss, glass chimes, far coins/steps, crystal hum, low wind + creak), all under the old drip (run134/ambience.txt). 8f64752: every temple has its own theme (group variants: own key, lead, tempo; run134/music.txt).
 - FIXED 8f64752 (Run 134): temple to temple now re-picks the theme (music.ts setScene); hollow (forest bed) gets its own theme case.
 
+### 16 Run 136: grave door, bazaar camera, Wild Pond
+- FIXED 39675c4: the Gravewatch door's carved cross is now a plain inset frame (run136/sheet-grave-door.jpg).
+- FIXED 399cdcb: the bazaar shop camera put the hero's head over the left quarter on iPad. It now sits 4.1 m out and 2.95 m up, with the hero 1.65 m aside; the board and wares are clear at 1024x768 and 1366x1024 (run136/sheet-bazaar-cam.jpg).
+- FIXED be3d4be: the Wild Pond (268,-448) was a water disc 1.65 m over flat grass, because the 236 m baked grid averaged its dip away. You saw a dark oval from above, nothing from eye height, and you swam on grass. It now has a real basin: a wavy shore, a 0.22 m wading shelf, a 1.27 m deep middle where swimming starts (pondU > 0.62), a berm on the falling east bank, water shaped to the shore, and instanced reeds, stones and lily pads (wildPond.tsx). Sheet run136/sheet-wild-pond.jpg, depth line run136/wild-pond.txt.
+- OPEN (probe): in the meadow, a mid-game teleport from a probe (live.x/z or warpTo) snaps back to (94.4,-170.7), so the wade/swim walk was checked with the field functions rather than by walking in. Owner of WorldCanvas.tsx.
+
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
 
