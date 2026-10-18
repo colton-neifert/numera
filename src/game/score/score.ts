@@ -9,7 +9,9 @@
 
 export type Inst = "flute" | "pluck" | "harp" | "bell" | "piano" | "pad" | "strings" | "brass" | "bass" | "kick" | "shaker" | "timp" | "snare";
 export type Ev = { t: number; midi: number; d: number; v: number; inst: Inst; minLoop?: number };
-export type ThemeId = "title" | "oakstead" | "field" | "forest" | "night" | "clearing" | "castle" | "water" | "fire" | "dark" | "snow" | "boss" | "combat";
+export type ThemeId = "title" | "oakstead" | "field" | "forest" | "night" | "clearing" | "castle" | "water" | "fire" | "dark" | "snow" | "boss" | "combat" | TempleTheme;
+/** Run 134: per-temple variants of the shared temple themes (same motif, own key, lead and tempo). */
+export type TempleTheme = "water_reed" | "water_glass" | "fire_sand" | "snow_clock" | "forest_root" | "dark_grave" | "dark_echo" | "dark_vault";
 export type Theme = { id: ThemeId; bpm: number; beats: number; events: Ev[]; gain: number; desc: string };
 
 // ---- Motif ---------------------------------------------------------------------------------------------
@@ -211,7 +213,39 @@ function combat(): Theme {
   };
 }
 
-const BUILDERS: Record<ThemeId, () => Theme> = { title, oakstead, field, night, forest, clearing, castle, water, fire, dark, snow, boss, combat };
+/**
+ * Run 134: temples in a group (water, fire, snow, forest, dark) all played one identical theme. Each extra temple
+ * now gets a variant of its group's theme: transposed to its own key, the lead (and some accompaniment) on another
+ * instrument, its own tempo. Same original motif, so the family still holds.
+ */
+type Variant = { base: () => Theme; semi: number; bpm: number; swap: Partial<Record<Inst, Inst>>; desc: string };
+const VARIANTS: Record<TempleTheme, Variant> = {
+  water_reed: { base: water, semi: -2, bpm: 78, swap: { bell: "flute", harp: "pluck" }, desc: "Reed Crypt. G aeolian, 78 bpm. The water motif on a breathy flute over plucked ripples." },
+  water_glass: { base: water, semi: 3, bpm: 90, swap: { bell: "piano" }, desc: "Glass Swamp. C aeolian, 90 bpm. Bright piano carries the motif over the harp ripples." },
+  fire_sand: { base: fire, semi: 2, bpm: 104, swap: { brass: "flute", snare: "shaker" }, desc: "Sun Waste. D phrygian, 104 bpm. A desert flute on the motif, shaker instead of snare." },
+  snow_clock: { base: snow, semi: -4, bpm: 80, swap: { bell: "pluck", piano: "harp" }, desc: "Clock Tower. C lydian, 80 bpm. Plucked, clockwork-like motif over harp; a touch quicker than the ridge." },
+  forest_root: { base: forest, semi: -5, bpm: 70, swap: { bell: "flute", harp: "pluck" }, desc: "Rootdeep Hollow. B dorian, 70 bpm. Low flute fragments, plucked roots, the same airy pad." },
+  dark_grave: { base: dark, semi: -3, bpm: 50, swap: { bell: "strings" }, desc: "Gravewatch. G# harmonic minor, 50 bpm. The shards on soft low strings, slower and gentler." },
+  dark_echo: { base: dark, semi: 5, bpm: 58, swap: { bell: "harp" }, desc: "Echo Caves. E harmonic minor, 58 bpm. The shards on a ringing harp, a fourth higher." },
+  dark_vault: { base: dark, semi: 2, bpm: 62, swap: { bell: "piano" }, desc: "Gold Vault. C# harmonic minor, 62 bpm. The shards on piano, a little brisker." },
+};
+function variant(id: TempleTheme): Theme {
+  const v = VARIANTS[id];
+  const b = v.base();
+  return {
+    id,
+    bpm: v.bpm,
+    beats: b.beats,
+    gain: b.gain,
+    desc: v.desc,
+    events: b.events.map((e) => ({ ...e, inst: v.swap[e.inst] ?? e.inst, midi: e.midi ? e.midi + v.semi : e.midi })),
+  };
+}
+
+const BUILDERS: Record<ThemeId, () => Theme> = {
+  title, oakstead, field, night, forest, clearing, castle, water, fire, dark, snow, boss, combat,
+  ...(Object.fromEntries((Object.keys(VARIANTS) as TempleTheme[]).map((id) => [id, () => variant(id)])) as Record<TempleTheme, () => Theme>),
+};
 const cache = new Map<ThemeId, Theme>();
 export function theme(id: ThemeId): Theme {
   let t = cache.get(id);
@@ -229,6 +263,8 @@ void D5; void G4;
 const WATER_WORLDS = new Set(["lake", "marsh", "fen"]);
 const FIRE_WORLDS = new Set(["crater", "waste"]);
 const SNOW_WORLDS = new Set(["ridge", "spire"]);
+/** Run 134: temples with their own variant of the group theme (lake, crater, ridge, grove, cavern keep the base). */
+const TEMPLE_THEME: Record<string, TempleTheme> = { marsh: "water_reed", fen: "water_glass", waste: "fire_sand", spire: "snow_clock", hollow: "forest_root", grave: "dark_grave", echo: "dark_echo", vault: "dark_vault" };
 
 /** Which theme a music bed plays. Beds that share a theme (ride/field/night, town/shop/cook) never restart. */
 export function themeForBed(bed: string, world?: string | null): ThemeId | null {
@@ -238,7 +274,7 @@ export function themeForBed(bed: string, world?: string | null): ThemeId | null 
     case "town": case "shop": case "cook": return "oakstead";
     case "field": case "ride": return "field";
     case "night": return "night";
-    case "forest": return "forest";
+    case "forest": return world === "hollow" ? "forest_root" : "forest"; // grove/hollow temples run the forest bed
     case "chamber": return "clearing";
     case "keep": return "castle";
     case "snow": return "snow";
@@ -246,6 +282,7 @@ export function themeForBed(bed: string, world?: string | null): ThemeId | null 
     case "battle": return "combat";
     case "boss": return "boss";
     case "dungeon":
+      if (world && TEMPLE_THEME[world]) return TEMPLE_THEME[world];
       if (world && WATER_WORLDS.has(world)) return "water";
       if (world && FIRE_WORLDS.has(world)) return "fire";
       if (world && SNOW_WORLDS.has(world)) return "snow";

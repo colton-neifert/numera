@@ -1,0 +1,24 @@
+Run 134 temple music: one theme per temple (score.ts VARIANTS + themeForBed; probe screenshots/_r132amb.mjs, temple to temple on 8096)
+Before: five groups each shared one identical theme. After: the first temple of each group keeps the base theme, the
+others play a variant of it: same original motif, own key (transposed), own lead/accompaniment instrument, own tempo.
+
+group   temple   before   after          key / tempo                lead and parts
+water   lake     water    water          A aeolian, 84 bpm         bell motif, harp ripples (base, unchanged)
+water   marsh    water    water_reed     G aeolian, 78 bpm         flute motif, plucked ripples
+water   fen      water    water_glass    C aeolian, 90 bpm         piano motif, harp ripples
+fire    crater   fire     fire           C phrygian, 118 bpm       brass motif, kick + snare (base)
+fire    waste    fire     fire_sand      D phrygian, 104 bpm       flute motif, shaker instead of snare
+snow    ridge    snow     snow           E lydian, 66 bpm          bells + piano sparkles (base)
+snow    spire    snow     snow_clock     C lydian, 80 bpm          plucked clockwork motif over harp
+forest  grove    forest   forest         E dorian, 76 bpm          bell fragments, harp (base)
+forest  hollow   forest   forest_root    B dorian, 70 bpm          low flute fragments, plucked roots
+dark    cavern   dark     dark           B harmonic minor, 54 bpm  low bell shards (base)
+dark    grave    dark     dark_grave     G# harmonic minor, 50 bpm soft low strings (no organ or choir)
+dark    echo     dark     dark_echo      E harmonic minor, 58 bpm  ringing harp, a fourth higher
+dark    vault    dark     dark_vault     C# harmonic minor, 62 bpm piano, a little brisker
+
+Probe (in game): lake water, marsh water_reed, fen water_glass, crater fire, waste fire_sand, ridge snow, spire snow_clock,
+grove forest, hollow forest_root, cavern dark, grave dark_grave, echo dark_echo, vault dark_vault. 0 page errors.
+Fixes on the way: grove/hollow run the "forest" bed, so hollow needed its own case there. Going straight from one temple to
+another (same bed) never re-picked the theme (Run 132 note); music.ts now re-picks when the world changes inside a
+temple bed. score.test.mjs: the mapping expectations updated, plus a test that all 13 temples get distinct, valid themes.

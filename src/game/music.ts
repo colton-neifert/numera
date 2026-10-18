@@ -1026,6 +1026,11 @@ export function setScene(s: MusicScene) {
   fireAmt = fin(s.fire);
   sceneIndoor = Boolean(s.indoor);
   battleAmt = fin(s.combat);
+  if (s.world && s.world !== curWorld && (bed === "dungeon" || bed === "forest") && !muted && player?.current) {
+    // Run 134: temple to temple (same "dungeon" bed) never re-picked the theme; each temple has its own now.
+    curWorld = s.world;
+    player.play(themeForBed(bed, curWorld));
+  }
   if (s.world) curWorld = s.world;
   const audio = ac();
   if (audio) {

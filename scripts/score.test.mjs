@@ -15,12 +15,19 @@ test("area beds map to their themes", () => {
   const cases = [
     ["town", null, "oakstead"], ["shop", null, "oakstead"], ["cook", null, "oakstead"],
     ["field", "meadow", "field"], ["ride", "meadow", "field"], ["night", "meadow", "night"],
-    ["forest", "grove", "forest"], ["chamber", "meadow", "clearing"], ["keep", "keep", "castle"],
+    ["forest", "grove", "forest"], ["forest", "hollow", "forest_root"], ["forest", "meadow", "forest"], ["chamber", "meadow", "clearing"], ["keep", "keep", "castle"],
     ["snow", "meadow", "snow"], ["battle", "meadow", "combat"], ["boss", "arena", "boss"], ["title", null, "title"],
-    ["dungeon", "lake", "water"], ["dungeon", "marsh", "water"], ["dungeon", "crater", "fire"], ["dungeon", "waste", "fire"],
-    ["dungeon", "grave", "dark"], ["dungeon", "vault", "dark"], ["dungeon", "echo", "dark"], ["none", null, null],
+    ["dungeon", "lake", "water"], ["dungeon", "marsh", "water_reed"], ["dungeon", "crater", "fire"], ["dungeon", "waste", "fire_sand"],
+    ["dungeon", "grave", "dark_grave"], ["dungeon", "vault", "dark_vault"], ["dungeon", "echo", "dark_echo"], ["dungeon", "cavern", "dark"], ["none", null, null],
   ];
   for (const [bed, world, want] of cases) assert.equal(s.themeForBed(bed, world), want, `${bed}/${world}`);
+});
+
+test("Run 134: every temple in a shared group has its own theme", () => {
+  const temples = ["cavern", "marsh", "grove", "crater", "lake", "grave", "waste", "echo", "ridge", "spire", "fen", "hollow", "vault"];
+  const ids = temples.map((w) => s.themeForBed(w === "grove" || w === "hollow" ? "forest" : "dungeon", w));
+  assert.equal(new Set(ids).size, temples.length, ids.join(","));
+  for (const id of ids) assert.ok(s.THEME_IDS.includes(id), id);
 });
 
 test("beds that share a theme never restart it (mount/dismount, stalls, dusk)", () => {
