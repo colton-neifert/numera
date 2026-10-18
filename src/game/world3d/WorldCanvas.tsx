@@ -4788,6 +4788,9 @@ function FoeBody({
   /** Boss: seconds left winded after a lunge (the vulnerable window). */
   const recoverT = useRef(0);
   const tele = useRef(false);
+  /** Run 119: last frame's pose was the attack tell (edge trigger for its sound). */
+  const wasTell = useRef(false);
+  const tellSaid = useRef(-9);
   const hideU = useRef(spot.kind === "glyphite" ? 1 : 0);
   const spitT = useRef(0.8 + seed * 0.2);
   const orbitDir = useRef<1 | -1>(seed % 2 ? 1 : -1);
@@ -5023,7 +5026,19 @@ function FoeBody({
             live.foeAim = live.foeAim ?? {};
             live.foeAim[spot.id] = live.playT;
           }
-          if (spitT.current <= 0 && aimOk) {
+          // Run 115: the Bog Lizard spat with no warning (pose changed on the shot frame only): plant and tell 0.36 s first.
+          if (hop) {
+            // Held through brief aim dropouts (it hops in and out of 2.2 m, other shots in the air): cancelling on
+            // every dropout re-told it ~3 times a second. Given up only when you are far off or right on it.
+            if (tele.current && (d > 12 || d < 1.6)) tele.current = false;
+            else if (aimOk && spitT.current <= 0.36 && !tele.current) {
+              tele.current = true;
+              spitT.current = 0.36;
+            }
+            if (tele.current) aiming = true;
+          }
+          if (spitT.current <= 0 && aimOk && (!hop || tele.current)) {
+            if (hop) tele.current = false;
             spitT.current = hop ? 1.85 : boss ? 1.15 : circle ? 2.6 : 2.4;
             const n = d || 1;
             live.foeShots.push({
@@ -5125,8 +5140,13 @@ function FoeBody({
           }
         } else if (hop) {
           lungeT.current -= dt;
-          hopY.current = Math.max(hopY.current, Math.abs(Math.sin(live.playT * 7.2)) * 0.45);
-          if (lungeT.current > 0) {
+          if (aiming) {
+            poseRef.current = "tell";
+            hopY.current *= Math.max(0, 1 - dt * 10);
+          } else hopY.current = Math.max(hopY.current, Math.abs(Math.sin(live.playT * 7.2)) * 0.45);
+          if (aiming) {
+            // planted for the spit tell
+          } else if (lungeT.current > 0) {
             poseRef.current = "hiss";
           } else {
             pos.current.x += (dx / d) * sp * 1.65 * dt;
@@ -5138,11 +5158,17 @@ function FoeBody({
           lungeT.current -= dt;
           if (lungeT.current > 0.38) {
             poseRef.current = "hiss";
+            // Run 115: the last 0.4 s before the dash is the tell (crouch, glint, growl); it used to just back off.
+            if (lungeT.current < 0.78) {
+              poseRef.current = "tell";
+              tele.current = true;
+            }
             if (d > 2.2) {
               pos.current.x -= (dx / d) * sp * 0.35 * dt;
               pos.current.z -= (dz / d) * sp * 0.35 * dt;
             }
           } else if (lungeT.current > -0.32) {
+            tele.current = false;
             pos.current.x += (dx / d) * sp * 3.4 * dt;
             pos.current.z += (dz / d) * sp * 3.4 * dt;
             hopY.current = 0.02;
@@ -5271,11 +5297,13 @@ function FoeBody({
         pos.current.z = wall.z;
       } else if (d < 1.42 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId) && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0) {
         // Windup by kind (same damage): wolves telegraph longest, slimes snap quick.
-        wind.current = spot.kind === "plusling" || spot.kind === "nag" || spot.kind === "grayfang" ? 0.34 : spot.kind === "driplet" ? 0.2 : 0.26;
+        // Run 115: every wind-up 0.32-0.4 s (Bog Lizard was 0.2, most 0.26) with a tell pose and sound.
+        const wolfish = spot.kind === "plusling" || spot.kind === "nag" || spot.kind === "grayfang" || spot.kind === "umbral";
+        wind.current = wolfish ? 0.4 : spot.kind === "driplet" ? 0.34 : 0.32;
       }
       if (wind.current > 0) {
         wind.current -= dt;
-        poseRef.current = "hiss";
+        poseRef.current = "tell";
         yaw.current = Math.atan2(-dx, -dz);
         if (wind.current <= 0) {
           swipeAt.current = live.playT;
@@ -5302,6 +5330,20 @@ function FoeBody({
       }
       if (live.playT - swipeAt.current < 0.35) poseRef.current = "swipe";
       else if (hitAgo < 0.62) poseRef.current = "hiss";
+      // Run 119: the tell sound is edge-triggered on the frame the final pose turns into "tell" (once per wind-up),
+      // whichever attack started it (swipe, Gray Fang charge, Bog Lizard spit).
+      const telling = poseRef.current === "tell";
+      if (telling && !wasTell.current && live.playT - tellSaid.current > 0.9) {
+        // Debounced 0.9 s (attacks are >= 1.08 s apart): a hopping lizard drops in and out of the tell pose mid-wind-up.
+        tellSaid.current = live.playT;
+        if (spot.kind === "plusling" || spot.kind === "nag" || spot.kind === "grayfang" || spot.kind === "umbral") sfx.growl();
+        else sfx.tell();
+        if (import.meta.env.DEV) {
+          const w = window as unknown as { __tells?: [string, number][] };
+          (w.__tells ??= []).push([spot.id, +live.playT.toFixed(2)]);
+        }
+      }
+      wasTell.current = telling;
     }
     const shot = shotFrom[spot.id];
     if (shot) {
