@@ -24,7 +24,7 @@ import { AirMeter, UnderTint } from "../components/AirMeter";
 import { SONGS, TEACH, completeSong, notePhrase } from "../songs";
 import { speakLine, stopSpeech } from "../speech";
 import { live, formatClock, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
-import { bazaarChoose, bazaarLeave, bazaarStock } from "../world3d/castleYard";
+import { bazaarChoose, bazaarLeave, bazaarPick, bazaarStock } from "../world3d/castleYard";
 import { WareBoard, WareRow, WareSlot } from "../components/ShopBoard";
 import { KEEP_Z, MOAT_IN, POND, TREE_HOME, heightAt, SNOW_AT, VX, VZ, waterSoundAt } from "../world3d/field";
 import { hiddenMood } from "../world3d/hidden";
@@ -1716,7 +1716,10 @@ export function OverworldScreen() {
           <WareBoard title={bazaar.shopName}>
             <div className="ware-strip">
               {bazaarStock(bazaar.shop).map((w, i) => (
-                <WareSlot key={`${w.id}${i}`} id={w.id} on={i === bazaar.index} />
+                // Run 133: each ware is a button (on iPad there was no way to look at one but the stick).
+                <button key={`${w.id}${i}`} type="button" className="ware-pick" aria-label={w.name} onClick={() => bazaarPick(i)}>
+                  <WareSlot id={w.id} on={i === bazaar.index} />
+                </button>
               ))}
             </div>
             <div className="text-center">
@@ -1724,13 +1727,15 @@ export function OverworldScreen() {
               <p className="mt-0.5 text-sm text-[#e8dcc4]">{bazaar.blurb}</p>
               <p className="mt-1.5 text-sm">
                 <span className="ware-tag tabular">{bazaar.price}</span>
-                <span className="ml-2 text-xs text-[#c8b090]">you have {coins}</span>
+                <span className="ml-2 text-sm text-[#c8b090]">you have {coins}</span>
               </p>
               {bazaar.note ? <p className="mt-1 text-sm text-[#ffd54a]">{bazaar.note}</p> : null}
               {bazaar.ask ? (
                 <p className="mt-1.5 text-sm">{bazaar.yes ? "Buy this?" : "Leave it?"}</p>
               ) : (
-                <p className="mt-1.5 text-xs text-[#c8b090]">Left / right to look. The gold ring is the one you’re on.</p>
+                <p className="mt-1.5 text-sm text-[#c8b090]">
+                  {padUi ? "Tap a ware to look at it." : "Left / right or click to look. The gold ring is the one you’re on."}
+                </p>
               )}
             </div>
             <div className="ware-btns">

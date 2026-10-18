@@ -840,6 +840,20 @@ button:focus-visible {
   gap: 0.85rem;
   margin: 0.2rem 0 0.6rem;
 }
+/* Run 133: a ware slot you can tap (iPad). No button chrome; the slot is the target. */
+.ware-pick {
+  display: inline-grid;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ware-pick:focus-visible {
+  outline: 2px solid #ffd54a;
+  outline-offset: 4px;
+}
 .ware-list {
   display: flex;
   flex-direction: column;

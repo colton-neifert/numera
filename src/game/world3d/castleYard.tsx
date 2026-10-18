@@ -296,6 +296,15 @@ export function stepCastleShop(talk: boolean) {
   return true;
 }
 
+/** Run 133: tap a ware on the board (iPad: the slots were pictures only; the stick was the one way to look). */
+export function bazaarPick(index: number) {
+  if (!live.bazaar) return;
+  const shop = shopById(live.bazaar.shop);
+  if (index < 0 || index >= shop.items.length || (index === live.bazaar.index && !live.bazaar.ask)) return;
+  showItem(shop, index);
+  sfx.tick();
+}
+
 export function bazaarLeave() {
   live.bazaar = null;
   live.shotCam = null;
