@@ -1,5 +1,6 @@
 import { heightAt, KEEP_Z, VX, VZ } from "./field";
 import { HOUSES, houseSize } from "./house";
+import { StaticMerge } from "./staticMerge";
 import { OakMark } from "./oakMark";
 
 type Mark = "oak" | "coin" | "mug" | "hammer" | "wheat" | "wheel" | "bowl" | "sword" | "sun" | "castle" | "bars";
@@ -198,8 +199,9 @@ function PostSign({ x, z, kind, yaw = 0, tall = false }: { x: number; z: number;
 
 /** Physical shop, inn, forge, and landmark boards. Not UI labels. */
 export function TownSigns() {
+  // Run 140 (iPad): 17 posts of ~12 parts each (~50 draws a view from the village); they never move, so bake them.
   return (
-    <group>
+    <StaticMerge>
       <PostSign x={VX} z={VZ - 10} kind="oak" tall />
       <PostSign x={VX - 7.2} z={VZ + 5.5} kind="oak" yaw={0.5} />
       <PostSign x={VX + 7.6} z={VZ + 18} kind="castle" yaw={Math.PI} />
@@ -211,6 +213,6 @@ export function TownSigns() {
         const front = h.id === "keep-hall" ? -d * 0.5 - 4 : h.id === "jail" ? d * 0.5 + 1.4 : d * 0.5 + 2.2;
         return <PostSign key={h.id} x={h.x + side} z={h.z + front} kind={HOUSE_MARK[h.id]!} yaw={h.id === "keep-hall" ? Math.PI : 0} />;
       })}
-    </group>
+    </StaticMerge>
   );
 }

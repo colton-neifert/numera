@@ -356,7 +356,8 @@ function Marble() {
         <boxGeometry args={[0.2, 0.06, 0.2]} />
         {lamb("#6a2a48", { kind: "cloth" })}
       </mesh>
-      <mesh ref={m} position={[0, 0.13, 0]} castShadow>
+      {/* Spins on its own: kept out of StaticMerge bakes (castleYard stalls). */}
+      <mesh ref={m} position={[0, 0.13, 0]} castShadow userData={{ live: true }}>
         <icosahedronGeometry args={[0.07, 1]} />
         {lamb("#8060c0", { flat: true, emissive: "#8060c0", emit: 0.45 })}
       </mesh>

@@ -1,0 +1,54 @@
+Run 140 iPad perf: overworld draw-call hotspots, before/after StaticMerge of static props.
+Probe screenshots/_r140spots.mjs (8096, gfx high, 1024x768): own camera 1.7 m over the ground, 4 headings, one gl.render each,
+gl.info calls/triangles averaged (main pass + shadow). A = HEAD code, B = with the merge; same build otherwise (only the 4 files swapped).
+Owner probe screenshots/_r140owners.mjs: main-pass draws attributed to the component group (bazaar, keep, village, south edge views).
+
+Hotspots found (main-pass draws/view, A):
+  1  castle bazaar stalls (castleYard.tsx Stall x6)          224.5 -> 142.3   (rest is the 7 animated keepers/guard, char-owned)
+  2  town signposts (signs.tsx TownSigns, 17 posts x ~12)     47.1 -> gone from top 30
+  3  canyon bridge/ledges/cacti/far pines (canyon.tsx)        46.1 -> gone from top 30
+  total main-pass draws/view                                  1820 -> 1652 (-9.2%)
+
+How: <StaticMerge> around the static parts (one draw per material setup); moving parts tagged userData.live and left alone
+(counter stock that scales/spins when picked, the gold pick ring, the spinning marble ware in shopWares.tsx). Water, birds,
+the quest slab/rock and the already-merged cliffs stay outside. No visible loss: same-frame merge off/on renders
+(screenshots/_r140merge.mjs, sheet run140/sheet-perf-merge.jpg) differ only where things animate (keepers, clouds, leaves);
+canyon views 0 and 2 pixels of 614400.
+
+Per spot (all passes), A -> B:
+  g0,-800      drawCalls  2015 ->  1828 ( -9.3%)   tris  335068 ->  336822 ( +0.5%)
+  g0,800       drawCalls  2010 ->  1822 ( -9.4%)   tris  330504 ->  332258 ( +0.5%)
+  g800,0       drawCalls  2006 ->  1819 ( -9.3%)   tris  333681 ->  335434 ( +0.5%)
+  g-800,0      drawCalls  2000 ->  1812 ( -9.4%)   tris  329790 ->  331544 ( +0.5%)
+  g400,0       drawCalls  1931 ->  1770 ( -8.3%)   tris  338981 ->  341626 ( +0.8%)
+  g0,400       drawCalls  1930 ->  1743 ( -9.7%)   tris  330844 ->  332597 ( +0.5%)
+  g0,-400      drawCalls  1899 ->  1727 ( -9.1%)   tris  335820 ->  336609 ( +0.2%)
+  g-800,-400   drawCalls  1897 ->  1710 ( -9.9%)   tris  327095 ->  328849 ( +0.5%)
+  g400,800     drawCalls  1870 ->  1683 (-10.0%)   tris  316926 ->  318679 ( +0.6%)
+  g800,-400    drawCalls  1866 ->  1679 (-10.0%)   tris  331469 ->  333222 ( +0.5%)
+  bazaar       drawCalls  1865 ->  1680 ( -9.9%)   tris  359818 ->  363974 ( +1.2%)
+  keep         drawCalls  1863 ->  1677 (-10.0%)   tris  352595 ->  356742 ( +1.2%)
+  g-400,0      drawCalls  1862 ->  1717 ( -7.8%)   tris  335244 ->  337951 ( +0.8%)
+  g-400,800    drawCalls  1860 ->  1673 (-10.1%)   tris  319391 ->  321144 ( +0.5%)
+  bridge       drawCalls  1830 ->  1634 (-10.7%)   tris  340900 ->  338352 ( -0.7%)
+  g0,0         drawCalls  1788 ->  1627 ( -9.0%)   tris  350786 ->  359396 ( +2.5%)
+  giantTree    drawCalls  1722 ->  1586 ( -7.9%)   tris  305573 ->  308288 ( +0.9%)
+  g-400,-800   drawCalls  1641 ->  1490 ( -9.2%)   tris  274067 ->  275900 ( +0.7%)
+  village      drawCalls  1563 ->  1412 ( -9.7%)   tris  312389 ->  318525 ( +2.0%)
+  g400,-800    drawCalls  1483 ->  1348 ( -9.1%)   tris  263303 ->  266452 ( +1.2%)
+  farPond      drawCalls  1143 ->  1072 ( -6.2%)   tris  212973 ->  210840 ( -1.0%)
+  g-800,400    drawCalls  1090 ->   974 (-10.6%)   tris  168810 ->  172509 ( +2.2%)
+  g800,400     drawCalls  1076 ->   950 (-11.7%)   tris  176433 ->  174918 ( -0.9%)
+  wildPond     drawCalls   865 ->   715 (-17.3%)   tris  152549 ->  150842 ( -1.1%)
+  g400,-400    drawCalls   631 ->   577 ( -8.6%)   tris  120800 ->  120030 ( -0.6%)
+  mirrorLake   drawCalls   569 ->   466 (-18.1%)   tris   89599 ->   89110 ( -0.5%)
+  g-400,400    drawCalls   481 ->   437 ( -9.1%)   tris   80746 ->   80522 ( -0.3%)
+  g-400,-400   drawCalls   465 ->   415 (-10.8%)   tris  114054 ->  113510 ( -0.5%)
+  g400,400     drawCalls   342 ->   315 ( -7.9%)   tris   67344 ->   67915 ( +0.8%)
+  g800,-800    drawCalls   250 ->   222 (-11.2%)   tris   56767 ->   56386 ( -0.7%)
+  g-800,800    drawCalls   209 ->   201 ( -3.8%)   tris   48464 ->   48222 ( -0.5%)
+  g-800,-800   drawCalls   108 ->    96 (-11.1%)   tris   40168 ->   39982 ( -0.5%)
+  g800,800     drawCalls   104 ->   104 ( +0.0%)   tris   35499 ->   34923 ( -1.6%)
+
+Note: there is no distance culling; every edge view looking inward draws ~2000 calls (the whole map behind fog). That is the
+next big lever (camera far / per-region visibility) but it lives in WorldCanvas.tsx, so not touched here.

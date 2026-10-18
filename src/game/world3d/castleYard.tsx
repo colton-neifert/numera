@@ -11,6 +11,7 @@ import { playerMaxHp } from "../content";
 import { touchState, isHeld } from "../input";
 import { sfx } from "../audio";
 import { GoldPick, Ware } from "./shopWares";
+import { StaticMerge } from "./staticMerge";
 
 const GAP = 0.13;
 
@@ -463,6 +464,9 @@ function Stall({ shop, y }: { shop: Shop; y: number }) {
   const stripes = 6;
   return (
     <group position={[shop.x, y, shop.z]}>
+      {/* Run 140 (iPad): the six stalls were ~1/8 of all overworld draw calls from the yard (dozens of little boxes each).
+          The stall never moves, so bake it; the counter stock and the pick ring move and stay live. */}
+      <StaticMerge>
       {/* counter */}
       <mesh position={[0, 0.47, COUNTER_Z]} castShadow receiveShadow>
         <boxGeometry args={[2.3, 0.94, 0.72]} />
@@ -576,14 +580,15 @@ function Stall({ shop, y }: { shop: Shop; y: number }) {
         <LanternGlow />
       </group>
       {/* stock on the counter + the gold pick ring */}
-      <group ref={pick} position={[0, COUNTER_TOP, COUNTER_Z]} visible={false}>
+      <group ref={pick} position={[0, COUNTER_TOP, COUNTER_Z]} visible={false} userData={{ live: true }}>
         <GoldPick radius={0.28} />
       </group>
       {shop.items.map((item, i) => (
-        <group key={item.id} ref={(n) => (items.current[i] = n)} position={[(i - (shop.items.length - 1) / 2) * 0.7, COUNTER_TOP, COUNTER_Z]}>
+        <group key={item.id} ref={(n) => (items.current[i] = n)} position={[(i - (shop.items.length - 1) / 2) * 0.7, COUNTER_TOP, COUNTER_Z]} userData={{ live: true }}>
           <Ware kind={WARE_OF[item.id] ?? item.id} />
         </group>
       ))}
+      </StaticMerge>
     </group>
   );
 }

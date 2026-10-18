@@ -11,6 +11,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { rockWallGeo, type FacetPaint, type WallRow } from "./rockWall";
 import { CLEFT_X, DECK, NOTCH_X, N_WALL, RIVER_Z, S_WALL, WALL_HALF, canyonLift } from "./canyonData";
 import { useDisposable } from "./useDisposable";
+import { StaticMerge } from "./staticMerge";
 
 function openAt(x: number, north: boolean) {
   if (Math.abs(x) < 8) return true;
@@ -344,10 +345,16 @@ export function Canyon() {
   return (
     <group>
       <Cliffs />
-      <Bridge />
+      {/* Run 140 (iPad): bridge slabs, ledge pads, cacti, far-side pines and lookout are ~200 little static meshes; bake them. */}
+      <StaticMerge>
+        <Bridge />
+        <Shelf />
+        <FarSide />
+        <NearSide />
+        <Lookout />
+      </StaticMerge>
       <River />
       <Falls />
-      <Shelf />
       <Life />
       <mesh ref={slab} position={[-40, heightAt(-40, RIVER_Z) - 1.2, RIVER_Z]} receiveShadow>
         <boxGeometry args={[3.2, 0.4, 4.4]} />
@@ -386,9 +393,6 @@ export function Canyon() {
         <boxGeometry args={[0.7, 0.7, 0.7]} />
         {lamb("#e8d48a")}
       </mesh>
-      <FarSide />
-      <NearSide />
-      <Lookout />
       <mesh position={[-2, heightAt(-2, S_WALL - 26) + 16, S_WALL - 26]} castShadow>
         <boxGeometry args={[14, 32, 5]} />
         {lamb("#6a5644", { kind: "stone" })}
