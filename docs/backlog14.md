@@ -60,7 +60,9 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 
 ### 11 Run 117: east fields
 - FIXED 54a08ee: east fields were the barest stretch in the ring (6-spot survey). 38 boulders, 340 wildflower tufts, and the Sun Ring at (150,85): nine stones, day hint, at night the centre lights them and pays 30 coins once (quest sunRing). 7 draws, ~12k tris (sheet-east-fields.jpg).
-- OPEN: the other bare fields: north-west hill (-70,130) and north field (60,130) still flat green; Sun Ring stones are plain boxes (could taper/carve).
+- FIXED 1ae5870 (Run 118): Sun Ring stones are tapered, faceted, leaning standing stones with moss and a carved sun on each inner face, and a big carved sun on the centre stone that warms at dusk (sheet run118/sheet-sun-stones.jpg). The 6 "extra" coins were wonderPack's once-a-day dusk gift (pay(6, dusk-<day>)) set off by the probe's clock jump, not a double grant.
+- FIXED 236c4a3 (Run 118): north-west hill and north field dressed: 44 boulders, 52 lush bushes, 352 wildflower tufts (the commit message says ~500; the scene count is 352). The Lookout (-70,132): cairn (12 coins), bench, old oak; the Hollow Oak (48,138): 20 coins in a hollow with a visible coin. Probe deltas [12, 20] (sheet-north-fields.jpg).
+- NOTE: React "final argument changed size" warning: not on a fresh page (_r118console.mjs, 5 spots, 0 errors/warnings); it came from HMR while effect dep lists in hushWood changed between edits.
 
 
 ### 9 Small polish
