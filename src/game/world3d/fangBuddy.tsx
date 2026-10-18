@@ -227,13 +227,20 @@ function Mound({ id, x, z }: { id: string; x: number; z: number }) {
   );
 }
 
+/** Run 104: seconds between barks while a fight goes on (game time). */
+const FIGHT_BARK = 2.8;
+
 export function FangBuddy() {
   const g = useRef<THREE.Group>(null);
   const pos = useRef({ x: TREE_HOME.x + 2.4, z: TREE_HOME.z + 3.2, y: 0, yaw: 0 });
   const phase = useRef(0);
   const sit = useRef(0);
   const look = useRef(0);
-  const barkT = useRef(0);
+  // Run 104: barks are timed on the game clock (live.playT). The old countdown ran on the raw frame delta, so a
+  // slow or hitchy frame (a 2.6 s frame on the probe box, a stall on iPad) let him bark every frame in a fight.
+  const lastBark = useRef(-99);
+  /** Foes he has already barked at this fight: a new one gets a quick bark, then at most one per FIGHT_BARK. */
+  const barkedAt = useRef(new Set<string>());
   const mode = useRef<"follow" | "sit" | "alert" | "scout" | "play">("follow");
   const playA = useRef(0);
   const wasHouse = useRef(false);
@@ -332,12 +339,15 @@ export function FangBuddy() {
       p.yaw += Math.atan2(Math.sin(face - p.yaw), Math.cos(face - p.yaw)) * Math.min(1, dt * 3.2);
     }
     let alert = false;
-    barkT.current = Math.max(0, barkT.current - dt);
+    const bark = (gap: number) => {
+      if (live.playT - lastBark.current < gap) return false;
+      lastBark.current = live.playT;
+      sfx.bark();
+      return true;
+    };
+    for (const id of barkedAt.current) if (!live.aggroIds.has(id)) barkedAt.current.delete(id);
     if (!house) {
-      if (live.flyover && barkT.current <= 0 && live.smashed.valeLook) {
-        barkT.current = 4.2;
-        sfx.bark();
-      }
+      if (live.flyover && live.smashed.valeLook) bark(4.2);
       for (const id of live.aggroIds) {
         const f = live.foeTrack[id];
         if (!f) continue;
@@ -345,10 +355,11 @@ export function FangBuddy() {
         if (fd < 11) {
           alert = true;
           p.yaw = Math.atan2(-(f.x - p.x), -(f.z - p.z));
-          if (barkT.current <= 0) {
-            barkT.current = 2.6;
-            sfx.bark();
-          }
+          // First sight of this foe: bark (unless he barked a second ago). Then at most once per FIGHT_BARK.
+          if (!barkedAt.current.has(id)) {
+            barkedAt.current.add(id);
+            bark(1);
+          } else bark(FIGHT_BARK);
           break;
         }
       }
@@ -362,10 +373,7 @@ export function FangBuddy() {
       const at = Math.hypot(p.x - sniff.x, p.z - sniff.z);
       const playerNear = Math.hypot(live.x - sniff.x, live.z - sniff.z) < 3.6;
       if (at < 1.15 && playerNear) {
-        if (barkT.current <= 0) {
-          barkT.current = 2.8;
-          sfx.bark();
-        }
+        bark(2.8);
         if (live.stillT > 1.05 && !live.smashed[sniff.id]) {
           live.smashed[sniff.id] = true;
           const n = useGame.getState().addCoins(sniff.coins);
@@ -376,10 +384,7 @@ export function FangBuddy() {
     }
     if (notice && !house) {
       const at = Math.hypot(p.x - notice.x, p.z - notice.z);
-      if (at < 1.6 && barkT.current <= 0) {
-        barkT.current = 3.4;
-        sfx.bark();
-      }
+      if (at < 1.6) bark(3.4);
     }
     p.y = home ? plat : heightAt(p.x, p.z);
     live.fangX = p.x;

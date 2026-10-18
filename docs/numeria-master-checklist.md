@@ -764,3 +764,6 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 
 ## Run 100 (Payton: gate path, hot air balloon)
 - [x] Gale's balloon rebuilt and moved out of Oakstead to the open east-field meadow by the old ruin (148,-40, flat, clear, seen from Oakstead). About 1.6x bigger, ten gores (red, gold, sky blue, green, purple), crown ring, mouth ring, four ropes, wicker basket with a padded rim and a small burner; all static parts are one merged vertex-coloured mesh (plus the flame). Gale, the rope stake, the sign and the 'Hit F.' hint move with RIDE_AT; the old Oakstead hill, timesprout e57 and crystal c59 keep their old spots. It was mounted twice (z-fighting); now once. Real-input ride: paid Gale 8 rupees, boarded with F, flew, landed with 'Land here.' Shots in screenshots/run100.
+
+## Run 104 (knockback, leash, bark)
+- [x] Fang's bark was timed on the raw frame delta, so any slow frame (every frame on the probe box, a stall on iPad) let him bark each frame in a fight: 267 barks, gaps 0.05-0.1 s of game time. Now on the game clock: one bark when he first sees a foe (if he hasn't barked in the last second), then at most one every 2.8 s; measured 11 barks over 23.5 game s, gaps 1.3-2.8 s (`screenshots/_r104foe.mjs`, `/run104/after.json`).
