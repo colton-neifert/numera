@@ -23,7 +23,10 @@ export function BiomeDress({ worldId }: { worldId: WorldId }) {
   if (worldId === "ridge") return <GroveBits />;
   if (worldId === "fen") return <MarshBits />;
   if (worldId === "hollow") return <CraterBits />;
-  if (worldId === "spire") return <KeepYard />;
+  // Run 129: the Clock Tower drew the castle keep's round hall (r 16.4, dark outer wall r 17.75 round the origin);
+  // the spawn (0, 16.2) sits on its rim and the chase camera behind it ended up outside that wall: a black screen.
+  // The tower has its own shaft and gears (dungeonStyles), so no biome shell here.
+  if (worldId === "spire") return null;
   if (worldId === "keep") return <KeepYard />;
   if (worldId === "arena") return <ArenaBits />;
   if (worldId === "cavern") return <CavernBits />;
