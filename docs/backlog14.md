@@ -79,6 +79,12 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED 67b4ae8 (Run 123): Oldroot mouth is a boulder crag with a dark throat (run123/sheet-oldroot-mouth.jpg). 3a5c836: walking straight in never opened the cave (collideMouth band shoved the hero to dx +1.7, outside the trigger); now enters (run123/oldroot-walkin.txt).
 - FIXED c8ab10b (Run 123): field arch is coursed stone with keystone and moss (run123/sheet-field-arch.jpg).
 
+### 14 Run 126: dungeon identity
+- CHECKED: push-block rings in 13 dungeons (run126/sheet-push-blocks.jpg): coloured blocks with dark rings, plain ones gold; nothing odd.
+- FIXED cdc3f22: entrance survey (run126/sheet-entrances-before.jpg): Reed Crypt (marsh) and Glass Swamp (fen) were the closest pair (teal water floor, dark wall, green haze). Fen is now a drowned glasshouse with iron frames, glass walls and roof, planters, lilies and bright daylight (sheet-glass-swamp.jpg).
+- OPEN: the same dark wooden door with a lintel sits in nearly every entrance view (dungeon.tsx door); per-temple door styles would help most.
+- OPEN: Clock Tower (spire) entrance from the game camera is all black at spawn (dun_a_spire.jpg, 197 calls): camera probably inside the shaft wall or no light there.
+
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
 
