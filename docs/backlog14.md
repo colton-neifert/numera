@@ -42,8 +42,17 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED 56f047f: footsteps by surface: 7 of 11 checked floors played the wrong sound (castle hall, drawbridge, stone stream bridge); now 10 of 11 (arena floor unknown). Drawbridge walk: 12 of 12 steps wood.
 - FIXED 78143a9: splash rings. Jump-landing outer ring 3.8 m radius -> 2.1 m, running-step ring 2.2 -> 1.3 m; fx.tsx WaterRipples froze at their render-time size and opacity (static decals); now 24 pooled rings grow and fade every frame (run112/sheet-ring.jpg).
 - CHECKED 14daf37 (run112/amb.json): village and drone ambience follow the place, nothing lingers after leaving.
-- OPEN (OverworldScreen.tsx owner): water ambience is 0 at the east stream and moat (only pond and creek feed it); fire ambience is 0 beside the campfire.
-- OPEN: no loudness pass yet.
+- OPEN (OverworldScreen.tsx owner): water ambience is 0 at the east stream and moat (only pond and creek feed the `water` amount handed to setScene). Fix belongs in OverworldScreen's scene block: add stream/moat distance like the creek.
+- FIXED 2d70090 (Run 114): fire crackle by world fires (fireNear.tsx -> music.setFireNear): night fire pit 2 m 0.012 (was 0), 5 m 0.0072, 12 m 0, day 0.
+
+### 7 Run 114: arena, loudness, alive world, region grade
+- FIXED 2b421b1: arena floor is packed sand on high gfx (plain green on low, BiomeDress is high-only): footsteps pinned to dirt within 38 m (sheet-arena-floor.jpg). Low-gfx arena showing green grass instead of sand is OPEN (visual).
+- FIXED c953e13 / e68511f: loudness pass (screenshots/_r114loud.mjs, 140 sfx + 6 beds, loud-before/after.json): temple drone -40.5 -> -47.5 dB RMS, howl -7.5 dB, cry -4 dB, water step -2 dB; jump/thud/throw/chop/fire up ~12-16 dB from inaudible 220-280 Hz puffs.
+- FIXED ba46ad2: one ground-bird group on the open east green (60,-30); all groups flush at 5.5 m (sheet-birds.jpg).
+- FIXED 1e22b0b: marsh reeds sway (10 of 10 moving); grass, flowers, trees already swayed.
+- FIXED f9ad3bb: region grade: village warm, hush/forgotten woods murk (fog 16-212 m), castle clearer air (sheet-grade.jpg). Mild by design; castle shift least visible.
+- NOTE: the hush wood bowl pushes a teleported hero back out to around (-150,-186); probes must hold the spot every frame.
+
 
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
