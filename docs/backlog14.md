@@ -23,6 +23,8 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 
 ### 2b Floating props (Run 109 scan, screenshots/_r109float.mjs on 8096)
 - OPEN: 201 of 5147 small meshes have their bottom 0.12-1.2 m over the highest ground under them with nothing under their centre. Most look intended (stall canopies, table tops, banners); not yet confirmed by eye. Worth a look first: the Oakstead row of r1.8 m cylinders at (0..5.5, -78..-96) up 1.1 m; a red box at (73.6, 537.7) up 1.14 m; dark boxes at (70, -108) and (54, -40) up 0.8-1.0 m. List: run109/float-before.json.
+- CHECKED (Run 111, run111/before-*-a/b.jpg): the Oakstead row is 2.8 cm ropes 1.1 m up; the dark/yellow boxes are chests on rocks, carts, bombs on rocks. All deliberate; nothing grounded.
+- FIXED e04ea13 (Run 111, camera): the run107 'camera inside hillsides' tour shots were a probe artifact (spots outside the meadow, shot mid-flight after an 800 m teleport). On real crests (grade 1.1) a slope hid him from the waist down; now feet visible at 3/3 (sheet-hill-before-after.jpg).
 
 ### 5 World / exploration
 - OPEN: Gale's balloon position isn't saved; after landing far away it is back at its home on reload (fine, but say so in Gale's line).
@@ -32,7 +34,7 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED ad713db: castle keep 220 -> 31 draw items, gatehouse 153 -> 18 (shadow casters 133 -> 9, 97 -> 7), pixel-identical (sheet-keep-merge.jpg).
 - FIXED 3ba5205: the 19 cottage yards near the square 589 -> 76 draw items (shadow casters 133 -> 19), pixel-identical (sheet-yard-merge.jpg).
 - OPEN: ~660 untextured white Lambert meshes in view of the drawbridge (transparent flag on, no vertex colours), spread over many small groups; not yet traced to a component. Villagers are ~30 meshes each (Lathe/Sphere parts at (-8,5,83) and (-6,5,-104)); that is the character agent's area.
-- OPEN: renderer geometry count climbs 3984 -> 7490 over one tour of the regions and never drops; check for geometries that are never disposed.
+- FIXED e2ba0c0 (Run 111): renderer geometry count climbed every lap (3269 -> 6862 over 7 Oakstead laps): r3f's idle-queue dispose never ran (0 of 5306 unmounted geometries disposed). geoSweep.tsx disposes removed geometries no longer in the scene: 3024 -> 3857, flat from lap 2.
 
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
