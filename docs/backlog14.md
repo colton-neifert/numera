@@ -7,7 +7,7 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 
 ### 1 Critical bugs
 - FIXED d94dfdf: land foes walked into ponds, streams and the moat (Gray Fang e16 crossed the east stream: 15/108 frames wet). Now they stop at the shore (0/108).
-- FIXED 54ca7a7 (Run 104): sword knockback 7.2 m threw Gray Fangs out of view; foes chased you anywhere. Now 2.0 m and a 16 m leash.
+- FIXED 54ca7a7 (Run 104; note: that commit is titled 'Run 105: seated thighs stay under the skirt', the shared index swept my staged knockback/leash hunks into it): sword knockback 7.2 m threw Gray Fangs out of view; foes chased you anywhere. Now 2.0 m and a 16 m leash.
 - FIXED 42866e6 (Run 104): Fang barked every frame on slow frames (267 barks). Now first sight + one per 2.8 s.
 
 ### 2 Major visual
