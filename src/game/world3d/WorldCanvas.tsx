@@ -100,6 +100,7 @@ import {
 import {
   HOUSES,
   houseSize,
+  interiorHalf,
   tryHouse,
   collideHouses,
   camNudge,
@@ -404,6 +405,11 @@ const FOE_KB_V = 20;
 /** Run 107: gameplay follow distance on foot (was 8.6). */
 const CAM_FOOT = 6.2;
 const _sightTo = new THREE.Vector3();
+const _talkTry = new THREE.Vector3();
+/** Run 139: indoors the shoulder shot is for a face-to-face talk; across a shop counter the room camera stays. */
+function talkNear(p: { x: number; z: number }) {
+  return Math.hypot(live.x - p.x, live.z - p.z) < 4;
+}
 const _sightFrom = new THREE.Vector3();
 /**
  * Run 107: share of the hero->camera line that is clear of real scene meshes (props, eaves, frames), 0.35..1.
@@ -1681,6 +1687,7 @@ function Player({
   // Run 107: sight-line check against the real scene (well frames, eaves, carts, pumpkins: props the solid grid
   // doesn't know), every few frames; the camera pulls in front of the first one.
   const camRay = useRef(new THREE.Raycaster());
+  const talkPick = useRef({ key: "", sg: 1, k: 1 });
   const camRayN = useRef(0);
   const camRayFree = useRef(1);
   const camPropNeed = useRef(0);
@@ -3969,7 +3976,7 @@ function Player({
       const r = camDist.current + (4.1 - camDist.current) * e;
       camera.position.set(live.x + ox * r, live.y + 2.35 - 0.2 * e, live.z + oz * r);
       camera.lookAt(live.x, live.y + 1.32 - 0.25 * e, live.z);
-    } else if (!live.house && live.talking && live.talkNpc && live.npcPos[live.talkNpc]) {
+    } else if (live.talking && live.talkNpc && live.npcPos[live.talkNpc] && (!live.house || talkNear(live.npcPos[live.talkNpc]!))) {
       const who = live.npcPos[live.talkNpc]!;
       // Run 137: over the hero's shoulder onto the NPC. The old side-on two-shot (3.6 m out from the midpoint) put
       // the hero's big head over a third of a 4:3 iPad frame and the NPC low, half behind the talk box. Now the
@@ -3984,16 +3991,52 @@ function Player({
       const sx = -uz;
       const sz = ux;
       const tc = (import.meta.env.DEV ? (window as unknown as { __talkCam?: Record<string, number> }).__talkCam : null) ?? {};
-      const back = tc.back ?? 1.5;
-      const side = tc.side ?? 1.75;
-      const up = tc.up ?? 1.85;
-      const face = heightAt(who.x, who.z) + (who.kid ? 0.95 : 1.32);
+      // Run 139: indoors too (the house chase camera showed Pip from behind, past a wall). A tighter shoulder shot
+      // there, kept inside the room's walls.
+      const hut = live.house ? HOUSES.find((h) => h.id === live.house) : null;
+      const back = tc.back ?? (hut ? 1.4 : 1.5);
+      const side = tc.side ?? (hut ? 1.45 : 1.75);
+      const up = tc.up ?? (hut ? 1.8 : 1.85);
+      const face = (hut ? live.y : heightAt(who.x, who.z)) + (who.kid ? 0.95 : 1.32);
       const desired = camDesired.current;
+      let sd = 1;
       desired.set(live.x + ux * back + sx * side, live.y + up, live.z + uz * back + sz * side);
+      if (hut) {
+        // Inside the walls and clear of furniture (a wardrobe swallowed the camera at Pip's): try this shoulder,
+        // the other one, then both a little closer. Picked once per talk (a few rays), not every frame.
+        const key = live.talkNpc + "@" + hut.id + "@" + Math.round(live.x * 2) + "," + Math.round(live.z * 2);
+        if (talkPick.current.key !== key) {
+          const { hx, hz } = interiorHalf(hut);
+          const inside = (x: number, z: number) => Math.abs(x - hut.x) < hx - 0.35 && Math.abs(z - hut.z) < hz - 0.35;
+          let best: [number, number, number] = [1, 1, -1];
+          for (const k of [1, 0.75, 0.5, 0.3]) {
+            for (const sg of [1, -1]) {
+              const cx = live.x + ux * back * k + sx * side * sg;
+              const cz = live.z + uz * back * k + sz * side * sg;
+              if (!inside(cx, cz)) continue;
+              _talkTry.set(cx, live.y + up, cz);
+              const free = Math.min(
+                sightFree(camRay.current, camera, scene, group.current, live.x, live.y + 1.35, live.z, _talkTry),
+                sightFree(camRay.current, camera, scene, group.current, who.x, face, who.z, _talkTry),
+              );
+              if (free > best[2] + 0.01) best = [sg, k, free];
+              if (free >= 1) break;
+            }
+            if (best[2] >= 1) break;
+          }
+          talkPick.current = { key, sg: best[0], k: best[1] };
+        }
+        const { sg, k } = talkPick.current;
+        sd = sg;
+        desired.set(live.x + ux * back * k + sx * side * sg, live.y + up, live.z + uz * back * k + sz * side * sg);
+        const { hx, hz } = interiorHalf(hut);
+        desired.x = Math.max(hut.x - hx + 0.35, Math.min(hut.x + hx - 0.35, desired.x));
+        desired.z = Math.max(hut.z - hz + 0.35, Math.min(hut.z + hz - 0.35, desired.z));
+      }
       camera.position.lerp(desired, 1 - Math.exp(-dt * 3.4));
       const tx = tc.tx ?? 0.52;
       const ty = tc.ty ?? 0.38;
-      camera.lookAt(who.x + sx * tx, face - ty, who.z + sz * tx);
+      camera.lookAt(who.x + sx * tx * sd, face - ty, who.z + sz * tx * sd);
     } else {
     const lookAmt = lookAxes();
     orbit.current += lookAmt * dt * 1.6 + lookDrag.x;
@@ -5653,6 +5696,8 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
   return (
     <group>
       {shown.map((n) => {
+        // Run 139: Pip and Nana are drawn in their rooms by house.tsx (one each, at their room spots).
+        if (n.id === "pip" || n.id === "nana") return null;
         if (n.kind === "sign") return <N64Sign key={n.id} x={n.x} z={n.z} />;
         if (n.kind === "note") return <N64Note key={n.id} x={n.x} z={n.z} />;
         if (n.kind === "stone") return <N64Gossip key={n.id} x={n.x} z={n.z} />;

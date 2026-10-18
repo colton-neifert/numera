@@ -3038,19 +3038,24 @@ export function HouseInterior({ id }) {
 			]
 		})
 	}), id === "home" ? _jsx(N64Person, {
-		look: pipLook,
+		// Run 139: the one Pip (her dialogue look: dress, lamb), standing at her room spot. A second Pip from the
+		// villager list used to stand on the door spot too.
+		look: NPCS.find((n) => n.id === "pip")?.look ?? pipLook,
 		x: hut.x + 1.15,
 		z: hut.z + .35,
 		seed: 2,
 		facing: 2.4,
-		id: "pip"
+		id: "pip",
+		kid: true,
+		stay: true
 	}) : id === "cabin" ? _jsx(N64Person, {
-		look: nanaLook,
+		look: NPCS.find((n) => n.id === "nana")?.look ?? nanaLook,
 		x: hut.x - .4,
 		z: hut.z + .9,
 		seed: 4,
 		facing: .4,
-		id: "nana"
+		id: "nana",
+		stay: true
 	}) : null] });
 }
 function MillGrain({ hut }) {

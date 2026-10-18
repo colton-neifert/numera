@@ -15,7 +15,7 @@ import { lineExpr } from "./expression";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
 import { npcBody } from "./npcBody";
-import { collideHouses, collideSheep } from "./house";
+import { collideHouses, collideSheep, HOUSES, interiorHalf } from "./house";
 import { collideVillage } from "./village";
 import { gaitFor, hoofHits } from "../sfxSched";
 import { sfx, blockCount } from "../audio";
@@ -75,7 +75,12 @@ function NpcMerge({ on, children }: { on: boolean; children: React.ReactNode }) 
 function blockNpc(px: number, pz: number, selfId?: string) {
   let x = px;
   let z = pz;
-  const h = collideHouses(x, z, "meadow", true);
+  // Run 139: someone standing inside the room you are in (Pip at home, Nana in the cabin) is not pushed out of
+  // that house's walls; the outside footprint push had shoved both Pips into the wall, behind the back door.
+  const room = live.house ? HOUSES.find((r) => r.id === live.house) : null;
+  const ri = room ? interiorHalf(room) : null;
+  const inRoom = Boolean(room && ri && Math.abs(x - room.x) < ri.hx && Math.abs(z - room.z) < ri.hz);
+  const h = inRoom ? null : collideHouses(x, z, "meadow", true);
   if (h) {
     x = h.x;
     z = h.z;
