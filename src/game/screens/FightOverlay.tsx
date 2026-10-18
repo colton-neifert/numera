@@ -135,7 +135,7 @@ export function FightOverlay() {
 
       {phase === "solve" ? (
         <div className={`scratch-veil pointer-events-auto absolute inset-0 z-50 flex flex-col bg-[#f6f1e6] ${flash === "ok" ? "ring-8 ring-[#6a9b6e]/70" : flash === "miss" ? "ring-8 ring-[#c45c4a]/40" : ""}`}>
-          <p className="pointer-events-none absolute top-4 left-1/2 z-40 w-[min(72vw,40rem)] -translate-x-1/2 px-4 text-center text-[13px] leading-tight tracking-[0.14em] text-stone-600 uppercase">
+          <p className="pointer-events-none absolute top-4 left-1/2 z-40 w-[min(72vw,40rem)] -translate-x-1/2 px-4 text-center text-base leading-tight tracking-[0.12em] text-stone-700 uppercase">
             {doorQuiz?.kind === "heart"
               ? "Prove a heart"
               : doorQuiz?.kind === "pack"
