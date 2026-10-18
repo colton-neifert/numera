@@ -223,6 +223,7 @@ type GameStore = {
   startFishQuiz: () => void;
   startHarvestQuiz: (kind: "shake" | "shroom" | "talk" | "read" | "climb", id: string) => void;
   startPackQuiz: () => void;
+  startBonusQuiz: () => void;
   cancelQuiz: () => void;
   solveDoor: (correct: boolean) => void;
   collectCrystal: (world: WorldId, id: string) => void;
@@ -926,15 +927,26 @@ export const useGame = create<GameStore>()(
       startPackQuiz: () => {
         if (get().doorQuiz) return;
         if (live.talking || live.doorMath) return;
+        // Run 143 (Payton): the backpack opens straight away; it used to ask a problem every single time. The
+        // "pack" quiz is now the optional bonus offered inside it (startBonusQuiz).
+        live.openPack = true;
+      },
+      startBonusQuiz: () => {
+        if (get().doorQuiz) return;
         live.doorMath = true;
         live.paused = true;
-        set({ doorQuiz: { houseId: "pack", tries: 2, kind: "pack" } });
+        set({ doorQuiz: { houseId: "bonus", tries: 2, kind: "pack" } });
       },
       cancelQuiz: () => {
         const q = get().doorQuiz;
         live.doorMath = false;
         live.paused = false;
         set({ doorQuiz: null });
+        // Run 143: closing a talk problem still lets the talk go on (never blocks a person).
+        if (q?.kind === "talk") {
+          live.pendingTalk = q.houseId;
+          live.talking = true;
+        }
         if (q?.kind === "boss") {
           get().hurtField(12, true);
           live.hint = "Rook does not wait.";
@@ -952,17 +964,20 @@ export const useGame = create<GameStore>()(
           return;
         }
         if (q.kind === "pack") {
+          // Run 143: the optional backpack bonus (5 rupees); the pack opens again either way.
           if (correct) {
             live.doorMath = false;
             live.paused = true;
             live.openPack = true;
-            set({ doorQuiz: null });
+            set({ doorQuiz: null, coins: Math.min(get().coinsMax ?? 100, get().coins + 5) });
+            live.hint = "Nice! You got 5 rupees.";
             sfx.open();
           } else if (q.tries <= 1) {
             live.doorMath = false;
-            live.paused = false;
+            live.paused = true;
+            live.openPack = true;
             set({ doorQuiz: null });
-            live.hint = "The backpack stays shut.";
+            live.hint = "No bonus this time. Good try!";
             sfx.miss();
           } else {
             set({ doorQuiz: { houseId: q.houseId, tries: q.tries - 1, kind: "pack" } });
@@ -1114,20 +1129,39 @@ export const useGame = create<GameStore>()(
           }
           return;
         }
-        if (q.kind === "talk" || q.kind === "read") {
+        if (q.kind === "read") {
+          // Run 143: a blurred sign. Right = it stays sharp for good (saved by sign id); the talk box is still open.
+          live.doorMath = false;
+          live.paused = false;
           if (correct) {
+            const ms = normMathSpots(get().mathSpots);
+            set({ doorQuiz: null, mathSpots: ms.signs.includes(q.houseId) ? ms : { ...ms, signs: [...ms.signs, q.houseId] } });
+            if (live.talkNpc !== q.houseId) {
+              live.pendingTalk = q.houseId;
+              live.talking = true;
+            }
+            live.hint = "Now you can read it!";
+            sfx.ok();
+          } else if (q.tries <= 1) {
+            set({ doorQuiz: null });
+            live.hint = "Still blurry. Try again any time.";
+            sfx.miss();
+          } else {
+            live.doorMath = true;
+            set({ doorQuiz: { houseId: q.houseId, tries: q.tries - 1, kind: "read" } });
+          }
+          return;
+        }
+        if (q.kind === "talk") {
+          // Run 143: right or wrong, the talk goes on (one friendly retry first). No punishment.
+          if (correct || q.tries <= 1) {
             live.doorMath = false;
             live.paused = false;
             set({ doorQuiz: null });
             live.pendingTalk = q.houseId;
             live.talking = true;
-            sfx.select();
-          } else if (q.tries <= 1) {
-            live.doorMath = false;
-            live.paused = false;
-            set({ doorQuiz: null });
-            live.hint = q.kind === "read" ? "The words stay shut." : "They wait until you prove it.";
-            sfx.miss();
+            if (correct) sfx.select();
+            else live.hint = "Good try! Let's talk anyway.";
           } else {
             set({ doorQuiz: { houseId: q.houseId, tries: q.tries - 1, kind: q.kind } });
           }
@@ -1181,7 +1215,10 @@ export const useGame = create<GameStore>()(
           } else {
             live.doorUse = { id: q.houseId, t: 0, dir: "in", opened: false };
             live.doorReach = true;
-            live.hint = "The lock yields.";
+            live.hint = "The door opens. It stays open now.";
+            // Run 143: solved once, this door never asks again (saved).
+            const ms = normMathSpots(get().mathSpots);
+            if (q.kind === "door" && !ms.doors.includes(q.houseId)) set({ mathSpots: { ...ms, doors: [...ms.doors, q.houseId] } });
           }
           set({ doorQuiz: null });
           return;
@@ -1189,12 +1226,13 @@ export const useGame = create<GameStore>()(
         const tries = q.tries - 1;
         if (tries <= 0) {
           live.doorMath = false;
-          live.hint = q.kind === "chest" ? "The chest stays shut. Try again." : "The door stays shut. Try again.";
+          live.hint = q.kind === "chest" ? "The chest stays shut. Try again." : "The door stays shut. Try again when you're ready.";
           set({ doorQuiz: null });
           return;
         }
-        live.hint = q.kind === "chest" ? "Wrong. The chest bites back." : "Wrong. The lock bites.";
-        get().hurtField(4, true);
+        live.hint = q.kind === "chest" ? "Wrong. The chest bites back." : q.kind === "door" ? "Not quite. Try once more." : "Wrong. The lock bites.";
+        // Run 143: a door is a calm spot; a wrong answer costs nothing there.
+        if (q.kind !== "door") get().hurtField(4, true);
         set({ doorQuiz: { houseId: q.houseId, tries, kind: q.kind } });
       },
       startEncounter: () => {

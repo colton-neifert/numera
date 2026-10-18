@@ -137,9 +137,9 @@ export function FightOverlay() {
         <div className={`scratch-veil pointer-events-auto absolute inset-0 z-50 flex flex-col bg-[#f6f1e6] ${flash === "ok" ? "ring-8 ring-[#6a9b6e]/70" : flash === "miss" ? "ring-8 ring-[#c45c4a]/40" : ""}`}>
           <p className="pointer-events-none absolute top-4 left-1/2 z-40 w-[min(72vw,40rem)] -translate-x-1/2 px-4 text-center text-base leading-tight tracking-[0.12em] text-stone-700 uppercase">
             {doorQuiz?.kind === "heart"
-              ? "Prove a heart"
+              ? "Solve for a free heart"
               : doorQuiz?.kind === "pack"
-                ? "Prove you can open the backpack"
+                ? "Bonus problem"
               : doorQuiz?.kind === "fish"
                 ? "A nibble on the line"
               : doorQuiz?.kind === "shake"
@@ -147,9 +147,7 @@ export function FightOverlay() {
               : doorQuiz?.kind === "shroom"
                 ? "Prove you can pick"
               : doorQuiz?.kind === "talk"
-                ? doorQuiz.need && doorQuiz.need > 1
-                  ? `They wait — ${doorQuiz.need} proofs`
-                  : "They wait for a proof"
+                ? "Quick math before you talk"
               : doorQuiz?.kind === "boss"
                 ? doorQuiz.need && doorQuiz.need > 1
                   ? `Rook waits — ${doorQuiz.need} proofs`
@@ -157,7 +155,7 @@ export function FightOverlay() {
               : doorQuiz?.kind === "host"
                 ? "Pell waits for a proof"
               : doorQuiz?.kind === "read"
-                ? "The writing waits for a proof"
+                ? "Solve this to read the sign"
               : doorQuiz?.kind === "climb"
                 ? doorQuiz.need && doorQuiz.need > 1
                   ? `The light waits — ${doorQuiz.need} proofs`
@@ -170,20 +168,24 @@ export function FightOverlay() {
                 ? doorQuiz.need && doorQuiz.need > 1
                   ? `The chest waits — ${doorQuiz.need} proofs`
                   : "The chest waits for a proof"
+                : doorQuiz?.kind === "door"
+                  ? "Solve once to open this door"
                 : doorQuiz
                   ? doorQuiz.need && doorQuiz.need > 1
                     ? `The door waits — ${doorQuiz.need} proofs`
                     : "The door waits for a proof"
                   : problem.topic}
             {doorQuiz?.kind === "heart"
-              ? " · right for a heart. Wrong — try again"
+              ? " · get it right for 1 heart"
               : doorQuiz?.kind === "pack"
-                ? " · two tries. Then the pack opens"
+                ? " · get it right for 5 rupees"
+              : doorQuiz?.kind === "talk"
+                ? " · wrong is OK too"
               : doorQuiz?.kind === "fish"
                 ? " · right to catch. Wrong — it may get away"
                 : doorQuiz?.kind === "shake" || doorQuiz?.kind === "shroom"
                   ? " · right first. Then hit F again"
-                  : doorQuiz?.kind === "talk" || doorQuiz?.kind === "read" || doorQuiz?.kind === "climb" || doorQuiz?.kind === "mail" || doorQuiz?.kind === "menu" || doorQuiz?.kind === "host" || doorQuiz?.kind === "boss"
+                  : doorQuiz?.kind === "read" || doorQuiz?.kind === "climb" || doorQuiz?.kind === "mail" || doorQuiz?.kind === "menu" || doorQuiz?.kind === "host" || doorQuiz?.kind === "boss"
                     ? " · two tries"
                     : ` · try ${3 - triesLeft} of 2`}
           </p>
@@ -198,7 +200,8 @@ export function FightOverlay() {
           doorQuiz?.kind === "mail" ||
           doorQuiz?.kind === "menu" ||
           doorQuiz?.kind === "host" ||
-          doorQuiz?.kind === "boss" ? (
+          doorQuiz?.kind === "boss" ||
+          doorQuiz?.kind === "door" ? (
             <button
               type="button"
               className="quiz-key absolute top-3 left-3 z-50 flex h-12 w-12 items-center justify-center rounded-md pt-1 text-3xl leading-none font-bold shadow-lg"
