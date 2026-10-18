@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { LongGrass } from "./longGrass";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, fieldHeight, pondU, POND, WILD_POND, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids } from "./field";
+import { heightAt, fieldHeight, pondU, POND, WILD_POND, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids, standingInWater, moatRing, onStreamBridge } from "./field";
 import { sampleH, setBareBoxes } from "./lush/grid";
 import { COTTAGES as TERRACE_COTTAGES } from "./terraces";
 import { pushAabb, HOUSES, houseSize, collideHouses } from "./house";
@@ -37,6 +37,17 @@ import { useGame } from "../store";
 import { puffAt } from "./fx";
 import { Boulder } from "./n64";
 import { useDisposable } from "./useDisposable";
+
+/** Run 107: a tree trunk (about 0.6 m round) would stand in a stream, creek, pond or the moat. */
+function treeWet(x: number, z: number) {
+  for (const [ox, oz] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const) {
+    const px = x + ox;
+    const pz = z + oz;
+    if (onStreamBridge(px, pz)) continue;
+    if (standingInWater(px, pz) || moatRing(px, pz) > 0.42) return true;
+  }
+  return false;
+}
 
 /** Keep collision — visual towers stay inside this AABB. Do not move. */
 export const KEEP_COL = { cx: 0, cz: KEEP_Z, hx: 12.4, hz: 9.2 };
@@ -1585,11 +1596,15 @@ export function BroadTrees() {
     };
     // Broadleaf spots get a silhouette of their own so the woods read as many trees, not one tree stamped.
     const SHAPES: TreeSpec["kind"][] = ["oak", "wide", "tall", "birch", "crooked", "short", "oak", "young"]; // Run 51: one oak slot -> birch
+    let slot = 0;
     const push = (x: number, z: number, s: number, kind: "pine" | "oak", force = false) => {
       if (!force && blocked(x, z)) return;
       // Never on a road or inside a house footprint, even when forced.
       if (pathU(x, z) > 0.3 || inHouse(x, z)) return;
-      const i = list.length;
+      // Run 107: slot counts every tree that passed the old checks, so skipping a wet one doesn't reshuffle the rest.
+      const i = slot++;
+      // Never in the water: blocked() only knew the ponds, so trunks stood in the east stream, creeks and the moat.
+      if (treeWet(x, z)) return;
       const k = kind === "pine" ? (i % 5 === 2 ? "tall" : "pine") : SHAPES[(i * 7 + Math.round(Math.abs(x + z))) % SHAPES.length]!;
       const shapeScale = k === "young" ? 1.25 : k === "short" ? 1.15 : k === "wide" ? 1.05 : k === "tall" ? 0.95 : k === "crooked" ? 1.1 : 1;
       // The rendered ground, minus a little so the trunk flare sinks into it.
