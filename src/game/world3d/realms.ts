@@ -31,7 +31,9 @@ export function collideMouth(nx: number, nz: number) {
   const dx = nx - MOUTH.x;
   const dz = nz - MOUTH.z;
   if (dz > 2 || dz < -12.5 || Math.abs(dx) > 6) return null;
-  if (Math.abs(dx) < 1.7 && dz < 0.4) return null;
+  // Run 123: the open slot reaches the front face (0.6); a 0.4 cut left a 0.2 m band that shoved a hero walking
+  // straight in to dx +1.7, just outside the realm trigger (|dx| < 1.7), so the walk-in never opened the cave.
+  if (Math.abs(dx) < 1.7 && dz < 0.6) return null;
   if (dz < 0.6 && Math.abs(dx) < 5.2) return { x: MOUTH.x + Math.sign(dx || 1) * 1.7, z: nz };
   if (Math.abs(dx) < 5 && dz < -11.6) return { x: nx, z: MOUTH.z - 11.4 };
   return null;
