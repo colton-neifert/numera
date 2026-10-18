@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { atmo } from "./lush/atmo";
+import { StaticMerge } from "./staticMerge";
 
 /** A big storybook toadstool: red cap, white spots, thick stalk. */
 export function SpottedMushroom({
@@ -51,8 +52,10 @@ export function MagicYard({ w, d, seed = 1 }: { w: number; d: number; seed?: num
     if (glow.current) glow.current.intensity = 1.6 + Math.sin(clock.elapsedTime * 2.2 + seed) * 0.35;
   });
   const z = d * 0.5 + 0.2;
+  // Run 107 (iPad perf): every part here is static (only the lantern light breathes), but the house bake skips the
+  // yard (tagged live in house.tsx), so its ~33 meshes cost ~33 draws per house. Baked here: a handful.
   return (
-    <group>
+    <StaticMerge>
       <mesh position={[-w * 0.22, 2.35, z]} rotation={[0, 0, 0.7]}>
         <boxGeometry args={[0.1, 1.35, 0.08]} />
         <meshLambertMaterial color="#4a301c" />
@@ -85,7 +88,7 @@ export function MagicYard({ w, d, seed = 1 }: { w: number; d: number; seed?: num
       <SpottedMushroom position={[-w * 0.42, 0.05, z + 0.35]} scale={1.35} />
       <SpottedMushroom position={[w * 0.48, 0.05, z + 0.15]} scale={0.85} color="#c43a58" />
       <SpottedMushroom position={[-w * 0.15, 0.05, -d * 0.48]} scale={1.05} color="#e06830" />
-    </group>
+    </StaticMerge>
   );
 }
 

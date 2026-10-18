@@ -1,0 +1,12 @@
+{
+ "unbaked": {
+  "yards": 19,
+  "drawItems": 589,
+  "shadowCasters": 133
+ },
+ "baked": {
+  "yards": 19,
+  "drawItems": 76,
+  "shadowCasters": 19
+ }
+}
