@@ -186,3 +186,21 @@ Probes and sheets in screenshots/run113 and screenshots/run115.
 - FIXED 68cab2e: iPad HUD text. Compass letters 5.7-6.4 -> 13.1 px on screen, heading 9.8 -> 13.1 px, quiz subtitle 11 -> 13 px on one line. HUD panel 16 px taller.
 - CHECKED Run 113: touch buttons >= 56 px, gaps 8 px, no page scroll or text select, prompts only near something usable (1024x768, 1180x820).
 - OPEN: the dev Cheats panel's "Home" is 11 px (OverworldScreen, dev only).
+
+## [math] Calm-spot math (Run 143, math agent)
+Payton: lots of math, but only in calm spots, never mid-fight, never every single time.
+Found: the quiz sheet (FightOverlay + makeProblem/answersMatch in math.ts, graded there) is reused as is; only
+the places that open it change. Before this run EVERY talk, EVERY house door and EVERY backpack open asked a problem.
+
+Plan (each a small commit):
+1. `src/game/mathSpots.ts`: `canAskMath()` central guard (no aggro foe, no live foe within 20 m, no boss, no
+   cutscene/flyover, not on the horse, no quiz/talk/combat/dinner already open) + a global gap between optional
+   prompts. Save field `mathSpots` { signs, doors, at } (missing in old saves = empty).
+2. SIGNS: sign text shows blurred (CSS blur) with "Solve to read"; one right answer and that sign stays sharp for
+   good (saved by sign id). Unsafe spot = the sign just reads plain.
+3. TALK: a short problem first only sometimes (met before, not a story person, 1 in 3, same person at most once
+   per 10 min, global gap). Wrong or closed still goes on to the talk. No damage.
+4. DOORS: town house doors ask once per door, then stay open (saved). Your home and the shop never ask. Foes near =
+   no problem. No damage for a wrong answer.
+5. BACKPACK: opens straight away. Sometimes offers a skippable bonus problem for 5 rupees (cooldown).
+6. FREE HEART: hurt and calm = "Solve for a free heart" (backpack card + a small button). Right = 1 heart. Cooldown.
