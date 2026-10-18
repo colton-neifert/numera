@@ -1,0 +1,226 @@
+[
+ {
+  "name": "oak-square",
+  "x": 2,
+  "z": -126,
+  "yaw": 0,
+  "calls": 316,
+  "tris": 128147,
+  "geos": 3984,
+  "tex": 25,
+  "gameRate": 0.033,
+  "at": [
+   2,
+   -126
+  ],
+  "swim": false
+ },
+ {
+  "name": "oak-gate",
+  "x": 2,
+  "z": -104,
+  "yaw": 3.141592653589793,
+  "calls": 3729,
+  "tris": 511307,
+  "geos": 5143,
+  "tex": 28,
+  "gameRate": 0.022,
+  "at": [
+   2,
+   -104
+  ],
+  "swim": false
+ },
+ {
+  "name": "castle-approach",
+  "x": 2,
+  "z": 30,
+  "yaw": 0,
+  "calls": 1918,
+  "tris": 323184,
+  "geos": 5243,
+  "tex": 23,
+  "gameRate": 0.054,
+  "at": [
+   2,
+   30
+  ],
+  "swim": false
+ },
+ {
+  "name": "drawbridge",
+  "x": 0,
+  "z": 14,
+  "yaw": 0,
+  "calls": 5156,
+  "tris": 940342,
+  "geos": 6547,
+  "tex": 25,
+  "gameRate": 0.039,
+  "at": [
+   0,
+   14
+  ],
+  "swim": false
+ },
+ {
+  "name": "stream-bridge",
+  "x": 70,
+  "z": -44,
+  "yaw": -1.5707963267948966,
+  "calls": 741,
+  "tris": 184189,
+  "geos": 6864,
+  "tex": 25,
+  "gameRate": 0.049,
+  "at": [
+   70,
+   -44
+  ],
+  "swim": false
+ },
+ {
+  "name": "balloon",
+  "x": 140,
+  "z": -34,
+  "yaw": -2.356194490192345,
+  "calls": 666,
+  "tris": 178651,
+  "geos": 6492,
+  "tex": 25,
+  "gameRate": 0.067,
+  "at": [
+   140,
+   -34
+  ],
+  "swim": false
+ },
+ {
+  "name": "vale",
+  "x": 6,
+  "z": -102,
+  "yaw": 0.6,
+  "calls": 2909,
+  "tris": 541072,
+  "geos": 7403,
+  "tex": 30,
+  "gameRate": 0.034,
+  "at": [
+   6,
+   -102
+  ],
+  "swim": false
+ },
+ {
+  "name": "forest",
+  "x": -914,
+  "z": -54,
+  "yaw": 0.6,
+  "calls": 245,
+  "tris": 81766,
+  "geos": 7416,
+  "tex": 25,
+  "gameRate": 0.098,
+  "at": [
+   -259.7,
+   -21.1
+  ],
+  "swim": false
+ },
+ {
+  "name": "river",
+  "x": 826,
+  "z": -64,
+  "yaw": 0.6,
+  "calls": 263,
+  "tris": 134926,
+  "geos": 7490,
+  "tex": 25,
+  "gameRate": 0.054,
+  "at": [
+   253.9,
+   -25.2
+  ],
+  "swim": false
+ },
+ {
+  "name": "mount",
+  "x": 36,
+  "z": 786,
+  "yaw": 0.6,
+  "calls": 251,
+  "tris": 138921,
+  "geos": 7441,
+  "tex": 25,
+  "gameRate": 0.056,
+  "at": [
+   9.6,
+   203.6
+  ],
+  "swim": false
+ },
+ {
+  "name": "desert",
+  "x": 1186,
+  "z": -774,
+  "yaw": 0.6,
+  "calls": 229,
+  "tris": 142245,
+  "geos": 7334,
+  "tex": 25,
+  "gameRate": 0.078,
+  "at": [
+   185.7,
+   -127.9
+  ],
+  "swim": false
+ },
+ {
+  "name": "swamp",
+  "x": -1014,
+  "z": -814,
+  "yaw": 0.6,
+  "calls": 442,
+  "tris": 159514,
+  "geos": 7406,
+  "tex": 25,
+  "gameRate": 0.052,
+  "at": [
+   -183.2,
+   -153.6
+  ],
+  "swim": false
+ },
+ {
+  "name": "snow",
+  "x": -44,
+  "z": 1586,
+  "yaw": 0.6,
+  "calls": 194,
+  "tris": 77626,
+  "geos": 7305,
+  "tex": 25,
+  "gameRate": 0.062,
+  "at": [
+   -5.9,
+   205.5
+  ],
+  "swim": false
+ },
+ {
+  "name": "ruins",
+  "x": 46,
+  "z": -1374,
+  "yaw": 0.6,
+  "calls": 437,
+  "tris": 138504,
+  "geos": 7105,
+  "tex": 25,
+  "gameRate": 0.054,
+  "at": [
+   6.8,
+   -210.3
+  ],
+  "swim": false
+ }
+]

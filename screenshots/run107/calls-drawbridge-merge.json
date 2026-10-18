@@ -1,0 +1,684 @@
+{
+ "unbaked": {
+  "meshes": 6374,
+  "tris": 842407,
+  "kinds": 842,
+  "top": [
+   {
+    "k": "SphereGeometry|#fffaf2",
+    "n": 229,
+    "tris": 10992,
+    "at": [
+     -43.3,
+     5.2,
+     -76.5
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#b68b6b",
+    "n": 176,
+    "tris": 2112,
+    "at": [
+     -38.8,
+     6.4,
+     -105.9
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#4a3220",
+    "n": 139,
+    "tris": 1668,
+    "at": [
+     -38.9,
+     5.3,
+     -77.2
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#c49674",
+    "n": 132,
+    "tris": 1584,
+    "at": [
+     -38.7,
+     6.4,
+     -105.9
+    ],
+    "name": ""
+   },
+   {
+    "k": "I:BufferGeometry|#ffffff",
+    "n": 113,
+    "tris": 53750,
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "name": "tree:oak"
+   },
+   {
+    "k": "BoxGeometry|#3a2818",
+    "n": 109,
+    "tris": 1308,
+    "at": [
+     -38.9,
+     5.4,
+     -77.2
+    ],
+    "name": ""
+   },
+   {
+    "k": "BufferGeometry|#d79384",
+    "n": 96,
+    "tris": 384,
+    "at": [
+     -6,
+     5,
+     -104
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#1c1814",
+    "n": 88,
+    "tris": 1056,
+    "at": [
+     14.5,
+     15.5,
+     -17.9
+    ],
+    "name": ""
+   },
+   {
+    "k": "TubeGeometry|#caa287",
+    "n": 88,
+    "tris": 39424,
+    "at": [
+     -38.5,
+     7.2,
+     -105.8
+    ],
+    "name": ""
+   },
+   {
+    "k": "TubeGeometry|#c39573",
+    "n": 88,
+    "tris": 19712,
+    "at": [
+     -38.5,
+     7.2,
+     -105.8
+    ],
+    "name": ""
+   },
+   {
+    "k": "SphereGeometry|#39271f",
+    "n": 84,
+    "tris": 25368,
+    "at": [
+     -38.7,
+     5.8,
+     -105.9
+    ],
+    "name": ""
+   },
+   {
+    "k": "LatheGeometry|#3a5a88",
+    "n": 79,
+    "tris": 64312,
+    "at": [
+     -6.1,
+     5,
+     -103.9
+    ],
+    "name": ""
+   },
+   {
+    "k": "BufferGeometry|#ffffff",
+    "n": 78,
+    "tris": 80725,
+    "at": [
+     1.6,
+     0,
+     18.2
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#5a3d24",
+    "n": 78,
+    "tris": 936,
+    "at": [
+     -44.2,
+     5.8,
+     -77.3
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#e4d2a4",
+    "n": 70,
+    "tris": 840,
+    "at": [
+     -195.2,
+     16.4,
+     -180
+    ],
+    "name": ""
+   },
+   {
+    "k": "LatheGeometry|#efe6d4",
+    "n": 64,
+    "tris": 37648,
+    "at": [
+     -0.3,
+     12,
+     14
+    ],
+    "name": "heroArmL"
+   },
+   {
+    "k": "SphereGeometry|#f6f0e6",
+    "n": 64,
+    "tris": 6336,
+    "at": [
+     32.2,
+     5.3,
+     -87.4
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#6a3a18",
+    "n": 57,
+    "tris": 684,
+    "at": [
+     -42.3,
+     6.1,
+     -77.2
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#5a3a22",
+    "n": 54,
+    "tris": 648,
+    "at": [
+     0,
+     12.1,
+     13.8
+    ],
+    "name": "heroChest"
+   },
+   {
+    "k": "BufferGeometry|#1c100b",
+    "n": 54,
+    "tris": 2712,
+    "at": [
+     0,
+     11.5,
+     14
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#8a8478",
+    "n": 54,
+    "tris": 648,
+    "at": [
+     -38.9,
+     4,
+     -82.1
+    ],
+    "name": ""
+   },
+   {
+    "k": "SphereGeometry|#c9a227",
+    "n": 52,
+    "tris": 3910,
+    "at": [
+     0.3,
+     11.4,
+     14.2
+    ],
+    "name": ""
+   },
+   {
+    "k": "CylinderGeometry|#2a1c12",
+    "n": 50,
+    "tris": 3600,
+    "at": [
+     -0.1,
+     10.7,
+     13.9
+    ],
+    "name": ""
+   },
+   {
+    "k": "SphereGeometry|#e8d48a",
+    "n": 50,
+    "tris": 2400,
+    "at": [
+     -35.9,
+     5.6,
+     -76.9
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#efe6d2",
+    "n": 50,
+    "tris": 600,
+    "at": [
+     -39.6,
+     5.4,
+     -77.2
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#9a9488",
+    "n": 48,
+    "tris": 576,
+    "at": [
+     -44.4,
+     4.5,
+     -82.5
+    ],
+    "name": ""
+   },
+   {
+    "k": "BufferGeometry|#e8a090",
+    "n": 48,
+    "tris": 2400,
+    "at": [
+     -6,
+     5,
+     -104
+    ],
+    "name": ""
+   },
+   {
+    "k": "CylinderGeometry|#f3e6d0",
+    "n": 46,
+    "tris": 1472,
+    "at": [
+     -43.4,
+     4.7,
+     -76.7
+    ],
+    "name": ""
+   },
+   {
+    "k": "CircleGeometry|#f4efe4",
+    "n": 46,
+    "tris": 460,
+    "at": [
+     -43.4,
+     5.1,
+     -76.7
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#6e624e",
+    "n": 44,
+    "tris": 528,
+    "at": [
+     -3.5,
+     3.3,
+     -253.2
+    ],
+    "name": ""
+   }
+  ],
+  "info": {
+   "calls": 6308,
+   "tris": 808795
+  }
+ },
+ "baked": {
+  "meshes": 5043,
+  "tris": 908165,
+  "kinds": 740,
+  "top": [
+   {
+    "k": "BufferGeometry|#ffffff",
+    "n": 393,
+    "tris": 249141,
+    "at": [
+     1.2,
+     0,
+     22.3
+    ],
+    "name": ""
+   },
+   {
+    "k": "SphereGeometry|#fffaf2",
+    "n": 275,
+    "tris": 13200,
+    "at": [
+     -43.3,
+     5.2,
+     -76.5
+    ],
+    "name": ""
+   },
+   {
+    "k": "I:BufferGeometry|#ffffff",
+    "n": 113,
+    "tris": 53750,
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "name": "tree:oak"
+   },
+   {
+    "k": "BufferGeometry|#d79384",
+    "n": 102,
+    "tris": 408,
+    "at": [
+     -6,
+     5,
+     -104
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#1c1814",
+    "n": 99,
+    "tris": 1188,
+    "at": [
+     14.5,
+     15.5,
+     -17.9
+    ],
+    "name": ""
+   },
+   {
+    "k": "LatheGeometry|#3a5a88",
+    "n": 87,
+    "tris": 70968,
+    "at": [
+     -6.1,
+     5,
+     -103.9
+    ],
+    "name": ""
+   },
+   {
+    "k": "LatheGeometry|#efe6d4",
+    "n": 78,
+    "tris": 46464,
+    "at": [
+     -0.3,
+     12,
+     14
+    ],
+    "name": "heroArmL"
+   },
+   {
+    "k": "SphereGeometry|#f6f0e6",
+    "n": 64,
+    "tris": 6336,
+    "at": [
+     32.2,
+     5.3,
+     -87.4
+    ],
+    "name": ""
+   },
+   {
+    "k": "BufferGeometry|#1c100b",
+    "n": 58,
+    "tris": 2936,
+    "at": [
+     0,
+     11.5,
+     14
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#e4d2a4",
+    "n": 56,
+    "tris": 672,
+    "at": [
+     -195.2,
+     16.4,
+     -180
+    ],
+    "name": ""
+   },
+   {
+    "k": "CylinderGeometry|#f3e6d0",
+    "n": 55,
+    "tris": 1760,
+    "at": [
+     -43.4,
+     4.7,
+     -76.7
+    ],
+    "name": ""
+   },
+   {
+    "k": "CircleGeometry|#f4efe4",
+    "n": 55,
+    "tris": 550,
+    "at": [
+     -43.4,
+     5.1,
+     -76.7
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#3a2818",
+    "n": 53,
+    "tris": 636,
+    "at": [
+     -38.9,
+     5.4,
+     -77.2
+    ],
+    "name": ""
+   },
+   {
+    "k": "BufferGeometry|#e8a090",
+    "n": 52,
+    "tris": 2604,
+    "at": [
+     -6,
+     5,
+     -104
+    ],
+    "name": ""
+   },
+   {
+    "k": "ShapeGeometry|#8d5a48",
+    "n": 48,
+    "tris": 1872,
+    "at": [
+     -38.5,
+     7.2,
+     -105.8
+    ],
+    "name": ""
+   },
+   {
+    "k": "BufferGeometry|#b68b6b",
+    "n": 48,
+    "tris": 2304,
+    "at": [
+     -38.7,
+     6.4,
+     -105.9
+    ],
+    "name": "staticMerge"
+   },
+   {
+    "k": "BoxGeometry|#6e624e",
+    "n": 44,
+    "tris": 528,
+    "at": [
+     -3.5,
+     3.3,
+     -253.2
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#5a3a22",
+    "n": 43,
+    "tris": 516,
+    "at": [
+     0,
+     12.1,
+     13.8
+    ],
+    "name": "heroChest"
+   },
+   {
+    "k": "SphereGeometry|#c9a227",
+    "n": 42,
+    "tris": 3078,
+    "at": [
+     0.3,
+     11.4,
+     14.3
+    ],
+    "name": ""
+   },
+   {
+    "k": "SphereGeometry|#c4bdb2",
+    "n": 40,
+    "tris": 2800,
+    "at": [
+     -36.7,
+     12.4,
+     -83.4
+    ],
+    "name": ""
+   },
+   {
+    "k": "SphereGeometry|#efe4d2",
+    "n": 40,
+    "tris": 3312,
+    "at": [
+     32.4,
+     5.5,
+     -87.8
+    ],
+    "name": ""
+   },
+   {
+    "k": "SphereGeometry|#3a5a88",
+    "n": 40,
+    "tris": 8640,
+    "at": [
+     -6.1,
+     4.8,
+     -104
+    ],
+    "name": ""
+   },
+   {
+    "k": "CircleGeometry|#1a140c",
+    "n": 38,
+    "tris": 532,
+    "at": [
+     0,
+     10.9,
+     14
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#4a301c",
+    "n": 37,
+    "tris": 444,
+    "at": [
+     -41.3,
+     6.6,
+     -77.1
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#f0d090",
+    "n": 37,
+    "tris": 444,
+    "at": [
+     -41.9,
+     6.1,
+     -77.2
+    ],
+    "name": ""
+   },
+   {
+    "k": "BoxGeometry|#4a3220",
+    "n": 36,
+    "tris": 432,
+    "at": [
+     -38.9,
+     6,
+     -77.2
+    ],
+    "name": ""
+   },
+   {
+    "k": "ConeGeometry|#7a746c",
+    "n": 36,
+    "tris": 292,
+    "at": [
+     -23.1,
+     8.2,
+     -34.4
+    ],
+    "name": ""
+   },
+   {
+    "k": "ConeGeometry|#4e4840",
+    "n": 36,
+    "tris": 288,
+    "at": [
+     -23,
+     8.3,
+     -34.3
+    ],
+    "name": ""
+   },
+   {
+    "k": "InstancedBufferGeometry|#ffffff",
+    "n": 35,
+    "tris": 445,
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "name": ""
+   },
+   {
+    "k": "SphereGeometry|#1a1410",
+    "n": 35,
+    "tris": 1696,
+    "at": [
+     31.4,
+     4.9,
+     -88.5
+    ],
+    "name": ""
+   }
+  ],
+  "info": {
+   "calls": 4982,
+   "tris": 877134
+  }
+ }
+}

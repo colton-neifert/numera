@@ -1,0 +1,341 @@
+{
+ "meshes": 2104,
+ "tris": 285944,
+ "kinds": 345,
+ "top": [
+  {
+   "k": "BufferGeometry|#ffffff",
+   "n": 128,
+   "tris": 92035,
+   "at": [
+    3.1,
+    0,
+    2
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#c4b496",
+   "n": 88,
+   "tris": 1056,
+   "at": [
+    -10.6,
+    16.8,
+    103.5
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#2a2418",
+   "n": 79,
+   "tris": 948,
+   "at": [
+    -7.9,
+    7.4,
+    88.3
+   ],
+   "name": ""
+  },
+  {
+   "k": "LatheGeometry|#efe6d4",
+   "n": 53,
+   "tris": 34184,
+   "at": [
+    -0.3,
+    12,
+    14
+   ],
+   "name": "heroArmL"
+  },
+  {
+   "k": "TorusGeometry|#3a3e44",
+   "n": 36,
+   "tris": 2304,
+   "at": [
+    -3.3,
+    10.3,
+    78.2
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#5c4a3c",
+   "n": 36,
+   "tris": 432,
+   "at": [
+    -13.6,
+    5.5,
+    258
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#4a3220",
+   "n": 32,
+   "tris": 384,
+   "at": [
+    -6.8,
+    5.8,
+    59.6
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#4e3824",
+   "n": 31,
+   "tris": 372,
+   "at": [
+    0,
+    4.5,
+    77.9
+   ],
+   "name": ""
+  },
+  {
+   "k": "CylinderGeometry|#c4a06a",
+   "n": 29,
+   "tris": 560,
+   "at": [
+    -0.2,
+    11.6,
+    14.3
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#efe6d4",
+   "n": 29,
+   "tris": 348,
+   "at": [
+    -9.3,
+    6.4,
+    83.2
+   ],
+   "name": ""
+  },
+  {
+   "k": "CylinderGeometry|#4a3220",
+   "n": 28,
+   "tris": 576,
+   "at": [
+    -9.8,
+    5.3,
+    84.3
+   ],
+   "name": ""
+  },
+  {
+   "k": "LatheGeometry|#3a5a88",
+   "n": 28,
+   "tris": 23296,
+   "at": [
+    -8.4,
+    4.8,
+    83.1
+   ],
+   "name": ""
+  },
+  {
+   "k": "ConeGeometry|#8a9098",
+   "n": 25,
+   "tris": 200,
+   "at": [
+    -8.8,
+    5.8,
+    82.6
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#e8e0d0",
+   "n": 25,
+   "tris": 300,
+   "at": [
+    -8.8,
+    5.5,
+    82.6
+   ],
+   "name": ""
+  },
+  {
+   "k": "BufferGeometry|#d7857d",
+   "n": 24,
+   "tris": 96,
+   "at": [
+    -5,
+    4.8,
+    84.6
+   ],
+   "name": ""
+  },
+  {
+   "k": "CylinderGeometry|#a89880",
+   "n": 22,
+   "tris": 704,
+   "at": [
+    -11.4,
+    8.6,
+    101.7
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#4a3c32",
+   "n": 21,
+   "tris": 252,
+   "at": [
+    -6,
+    10,
+    258
+   ],
+   "name": ""
+  },
+  {
+   "k": "CylinderGeometry|#efe6d4",
+   "n": 20,
+   "tris": 280,
+   "at": [
+    -9.7,
+    6.1,
+    84.1
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#b7a78e",
+   "n": 20,
+   "tris": 240,
+   "at": [
+    -4.1,
+    7.5,
+    67.7
+   ],
+   "name": ""
+  },
+  {
+   "k": "BufferGeometry|#e89088",
+   "n": 16,
+   "tris": 816,
+   "at": [
+    0,
+    11.5,
+    14
+   ],
+   "name": ""
+  },
+  {
+   "k": "BufferGeometry|#1c100b",
+   "n": 16,
+   "tris": 928,
+   "at": [
+    0,
+    11.5,
+    14
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#2e8a38",
+   "n": 16,
+   "tris": 192,
+   "at": [
+    -97.4,
+    7.6,
+    141.7
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#4aba50",
+   "n": 16,
+   "tris": 192,
+   "at": [
+    -97.4,
+    8.8,
+    141.7
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#9a9080",
+   "n": 15,
+   "tris": 180,
+   "at": [
+    -2.6,
+    4.5,
+    72
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#c9a227",
+   "n": 14,
+   "tris": 168,
+   "at": [
+    0,
+    11.6,
+    13.8
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#3a2818",
+   "n": 14,
+   "tris": 168,
+   "at": [
+    0,
+    6.4,
+    104
+   ],
+   "name": ""
+  },
+  {
+   "k": "ShapeGeometry|#996856",
+   "n": 14,
+   "tris": 546,
+   "at": [
+    -8.5,
+    5.8,
+    83.2
+   ],
+   "name": ""
+  },
+  {
+   "k": "BufferGeometry|#d0a385",
+   "n": 14,
+   "tris": 672,
+   "at": [
+    -8.6,
+    4.7,
+    83.2
+   ],
+   "name": "staticMerge"
+  },
+  {
+   "k": "SphereGeometry|#3a5a88",
+   "n": 14,
+   "tris": 3024,
+   "at": [
+    -8.4,
+    4.5,
+    83
+   ],
+   "name": ""
+  },
+  {
+   "k": "BoxGeometry|#2a2018",
+   "n": 13,
+   "tris": 156,
+   "at": [
+    0,
+    9,
+    103.9
+   ],
+   "name": ""
+  }
+ ],
+ "info": {
+  "calls": 2151,
+  "tris": 302323
+ }
+}

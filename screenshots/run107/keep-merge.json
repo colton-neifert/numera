@@ -1,0 +1,26 @@
+{
+ "unbaked": {
+  "keep": {
+   "drawItems": 220,
+   "shadowCasters": 133,
+   "tris": 4754
+  },
+  "gatehouse": {
+   "drawItems": 153,
+   "shadowCasters": 97,
+   "tris": 2840
+  }
+ },
+ "baked": {
+  "keep": {
+   "drawItems": 31,
+   "shadowCasters": 9,
+   "tris": 4754
+  },
+  "gatehouse": {
+   "drawItems": 18,
+   "shadowCasters": 7,
+   "tris": 2840
+  }
+ }
+}

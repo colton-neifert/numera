@@ -37,6 +37,7 @@ import { useGame } from "../store";
 import { puffAt } from "./fx";
 import { Boulder } from "./n64";
 import { useDisposable } from "./useDisposable";
+import { StaticMerge } from "./staticMerge";
 
 /** Run 107: a tree trunk (about 0.6 m round) would stand in a stream, creek, pond or the moat. */
 function treeWet(x: number, z: number) {
@@ -192,7 +193,7 @@ function Tower({
       </mesh>
       {flag ? (
         // Run 51: the pennant hangs from the pole and swings in the wind (was a rigid 1 m wedge that read as a dot).
-        <group ref={flagRef} position={[0, h + 0.35 + roof + 0.9 * fs, 0]}>
+        <group ref={flagRef} userData={{ live: true }} position={[0, h + 0.35 + roof + 0.9 * fs, 0]}>
           <mesh position={[0.5 * fs * pf, 0, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[fs * pf, fs * pf, 0.25 * fs]}>
             <coneGeometry args={[0.28, 1.0, 3]} />
             {lamb(flag, { flat: true })}
@@ -266,6 +267,8 @@ export function MeadowKeep() {
   });
   return (
     <group ref={keep} position={[0, y, KEEP_Z]} scale={[0.92, 0.92, 0.92]}>
+      {/* Run 107 (iPad perf): the keep's ~300 static parts bake into a few draw calls; flags and torches stay live. */}
+      <StaticMerge>
       {[-10.2, -2.3, 2.3, 10.2].map((x) => (
         <WallTorch key={`wt${x}`} x={x} y={4.7} z={-8.2} />
       ))}
@@ -353,7 +356,7 @@ export function MeadowKeep() {
         ),
       )}
       {[-1, 1].map((s, i) => (
-        <group key={i} position={[s * 2.4, 5.4, 6.85]}>
+        <group key={i} position={[s * 2.4, 5.4, 6.85]} userData={{ live: true }}>
           <mesh ref={(el) => { flags.current[i] = el; }}>
             <planeGeometry args={[1.15, 1.55]} />
             <meshLambertMaterial color={i ? "#3a5a88" : "#c45c38"} side={THREE.DoubleSide} />
@@ -399,6 +402,7 @@ export function MeadowKeep() {
       <pointLight position={[0, 6.2, 7.0]} color="#e8a050" intensity={4.2} distance={16} />
       <pointLight position={[-8.4, 11.2, 5.4]} color="#e09040" intensity={3.2} distance={10} />
       <pointLight position={[8.4, 11.2, 5.4]} color="#e09040" intensity={3.2} distance={10} />
+      </StaticMerge>
     </group>
   );
 }
@@ -467,7 +471,7 @@ function WallTorch({ x, y, z }: { x: number; y: number; z: number }) {
     if (wash.current) wash.current.opacity = n * (0.55 + Math.sin(t * 9) * 0.05);
   });
   return (
-    <group position={[x, y, z]}>
+    <group position={[x, y, z]} userData={{ live: true }}>
       <mesh position={[0, -0.05, -0.32]} rotation={[-0.5, 0, 0]} userData={{ noGrade: true }}>
         <boxGeometry args={[0.1, 0.1, 0.6]} />
         {lamb("#2a2622")}
@@ -580,6 +584,7 @@ export function MeadowJail() {
   };
   return (
     <group ref={jail} position={[0, y, JAIL_Z]}>
+      <StaticMerge>
       {wing(-1)}
       {wing(1)}
       {[-(PASS + 1.7), PASS + 1.7].map((x) => (
@@ -612,6 +617,7 @@ export function MeadowJail() {
           {lamb("#b8a888", { kind: "stone", flat: true })}
         </mesh>
       ))}
+      </StaticMerge>
     </group>
   );
 }
