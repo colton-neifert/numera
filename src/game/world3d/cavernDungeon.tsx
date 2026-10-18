@@ -639,7 +639,10 @@ export function CavernCombine() {
   const z = roomZ(8);
   const crate = useRef({ x: -8.4, z: z + 4, vx: 0, vz: 0 });
   const plate = { x: 8.4, z };
-  const eye = { x: 0, z: z - 12 };
+  // Run 112 (softlock): the eye sat at z - 12, 4.4 m past this room's north wall (splitZ(8) = z - 7.6), behind
+  // the very door it opens (cdMix): sword slashes couldn't reach it and seeds die on closed doors, so the last
+  // door never opened. It now watches from just inside the room, 2.6 m in front of that door.
+  const eye = { x: 0, z: z - 5 };
   const g = useRef<THREE.Group>(null);
   const eyeMat = useRef<THREE.MeshLambertMaterial>(null);
   const plateMat = useRef<THREE.MeshLambertMaterial>(null);
@@ -651,6 +654,7 @@ export function CavernCombine() {
 
   useFrame((_, dt) => {
     const c = crate.current;
+    if (import.meta.env.DEV) (window as unknown as { __mixRoom?: object }).__mixRoom = { crate: c, onCrate: onCrate.current, onEye: onEye.current, onPad: onPad.current, done: done.current };
     const d = Math.hypot(live.x - c.x, live.z - c.z);
     if (!live.mounted && Math.abs(live.speed) > 0.7 && d < 1.12) {
       const fx = -Math.sin(live.yaw);
@@ -663,7 +667,8 @@ export function CavernCombine() {
     c.vx *= Math.exp(-dt * 3.2);
     c.vz *= Math.exp(-dt * 3.2);
     c.x = Math.max(-16, Math.min(16, c.x));
-    c.z = Math.max(z - 14, Math.min(z + 14, c.z));
+    // Run 112: z - 14 let the crate slide through the north wall and the closed door (unreachable); stop it 1 m short.
+    c.z = Math.max(z - 6.6, Math.min(z + 14, c.z));
     if (g.current) g.current.position.set(c.x, 0.48, c.z);
 
     onCrate.current = Math.hypot(c.x - plate.x, c.z - plate.z) < 1.05;

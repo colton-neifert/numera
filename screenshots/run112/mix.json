@@ -1,0 +1,53 @@
+[
+ {
+  "step": "crate",
+  "x": 8.89,
+  "z": -496.12,
+  "listen": "Day 1. The vale kept a seat for you.",
+  "hint": "",
+  "mix": false,
+  "room": {
+   "cx": 9.09,
+   "cz": -496.16,
+   "onCrate": true,
+   "onEye": false,
+   "onPad": false
+  },
+  "sw2": false,
+  "doors": "8.4,-119.6,-112.0,-247.6,-311.6,-439.6,-503.6,-567.6,-631.6"
+ },
+ {
+  "step": "eye",
+  "x": -0.32,
+  "z": -499.52,
+  "listen": "Day 1. The vale kept a seat for you.",
+  "hint": "",
+  "mix": false,
+  "room": {
+   "cx": 8.63,
+   "cz": -496.33,
+   "onCrate": true,
+   "onEye": true,
+   "onPad": false
+  },
+  "sw2": false,
+  "doors": "8.4,-119.6,-112.0,-247.6,-311.6,-439.6,-503.6,-567.6,-631.6"
+ },
+ {
+  "step": "pad",
+  "x": -0.02,
+  "z": -488.61,
+  "listen": "Stone, seed and step are all done. The last door is open.",
+  "hint": "",
+  "mix": true,
+  "room": {
+   "cx": 8.63,
+   "cz": -496.33,
+   "onCrate": true,
+   "onEye": true,
+   "onPad": true
+  },
+  "sw2": true,
+  "doors": "8.4,-119.6,-112.0,-247.6,-311.6,-439.6,-567.6,-631.6"
+ }
+]

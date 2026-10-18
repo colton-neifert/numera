@@ -1,0 +1,192 @@
+{
+ "cavern": {
+  "cells": 373837,
+  "order": [
+   "plates",
+   "switch",
+   "key:ck/small",
+   "chest:csling/sling",
+   "chest:ccompass/compass",
+   "far-eye",
+   "pads",
+   "eyes",
+   "key:ck2/key2",
+   "chest:cheart/heart",
+   "mix",
+   "key:ckb/boss",
+   "chest:ccoin"
+  ],
+  "miss": [
+   "mixdbg z8=-496 1111"
+  ],
+  "ranged": true
+ },
+ "marsh": {
+  "cells": 203792,
+  "order": [
+   "plates",
+   "switch",
+   "key:wk",
+   "eyes",
+   "chest:wc/heart",
+   "chest:wc2/heart",
+   "chest:wc3"
+  ],
+  "miss": [],
+  "ranged": false
+ },
+ "grove": {
+  "cells": 255654,
+  "order": [
+   "plates",
+   "switch",
+   "key:gk",
+   "pads",
+   "chest:gc/bow",
+   "chest:gc2/heart",
+   "chest:gc3"
+  ],
+  "miss": [],
+  "ranged": true
+ },
+ "crater": {
+  "cells": 232349,
+  "order": [
+   "switch",
+   "plates",
+   "key:fk",
+   "torches",
+   "chest:fc",
+   "chest:fc2/heart",
+   "chest:fc3"
+  ],
+  "miss": [],
+  "ranged": false
+ },
+ "lake": {
+  "cells": 218046,
+  "order": [
+   "plates",
+   "switch",
+   "key:lk",
+   "pads",
+   "chest:lc/boom",
+   "chest:lc2/heart",
+   "chest:lc3"
+  ],
+  "miss": [],
+  "ranged": true
+ },
+ "grave": {
+  "cells": 225261,
+  "order": [
+   "switch",
+   "plates",
+   "key:nk",
+   "eyes",
+   "chest:nc",
+   "chest:nc2/heart",
+   "chest:nc3"
+  ],
+  "miss": [],
+  "ranged": false
+ },
+ "waste": {
+  "cells": 231176,
+  "order": [
+   "plates",
+   "switch",
+   "key:sk",
+   "pads",
+   "chest:sc",
+   "chest:sc2/heart",
+   "chest:sc3"
+  ],
+  "miss": [],
+  "ranged": false
+ },
+ "echo": {
+  "cells": 224673,
+  "order": [
+   "plates",
+   "switch",
+   "key:ek",
+   "eyes",
+   "chest:ec",
+   "chest:ec2/heart",
+   "chest:ec3"
+  ],
+  "miss": [],
+  "ranged": false
+ },
+ "ridge": {
+  "cells": 242483,
+  "order": [
+   "plates",
+   "switch",
+   "key:rdk",
+   "pads",
+   "chest:rdc",
+   "chest:rdc2/heart",
+   "chest:rdc3"
+  ],
+  "miss": [],
+  "ranged": false
+ },
+ "spire": {
+  "cells": 257856,
+  "order": [
+   "switch",
+   "plates",
+   "key:spk",
+   "pads",
+   "chest:spc",
+   "chest:spc2/heart",
+   "chest:spc3"
+  ],
+  "miss": [],
+  "ranged": false
+ },
+ "fen": {
+  "cells": 245133,
+  "order": [
+   "plates",
+   "switch",
+   "key:fnk",
+   "pads",
+   "chest:fnc",
+   "chest:fnc2/heart",
+   "chest:fnc3"
+  ],
+  "miss": [],
+  "ranged": false
+ },
+ "hollow": {
+  "cells": 254742,
+  "order": [
+   "switch",
+   "plates",
+   "key:hlk",
+   "eyes",
+   "chest:hlc",
+   "chest:hlc2/heart",
+   "chest:hlc3"
+  ],
+  "miss": [],
+  "ranged": false
+ },
+ "vault": {
+  "cells": 233803,
+  "order": [
+   "plates",
+   "switch",
+   "key:vtk",
+   "pads",
+   "chest:vtc",
+   "chest:vtc2/heart",
+   "chest:vtc3"
+  ],
+  "miss": [],
+  "ranged": false
+ }
+}

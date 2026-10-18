@@ -1,0 +1,3 @@
+Before (cavern eye at z-12), screenshots/_r112lock.mjs:
+cavern | order: plates > switch > key:ck/small > chest:csling/sling > chest:ccompass/compass > far-eye > pads > eyes > key:ck2/key2 > chest:cheart/heart | UNREACHED: prize(0,-692.5), key:ckb/boss, chest:ccoin, door:cdMix(need switch2)@-503.6, door:cdBoss(need boss)@-631.6
+marsh grove crater lake grave waste echo ridge spire fen hollow vault: UNREACHED none
