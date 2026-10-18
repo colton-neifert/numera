@@ -2333,8 +2333,14 @@ export function Humanoid({
     q.vhx = secSpring(q.hx, q.vhx, thx, 60, 6, dt); q.hx += q.vhx * dt;
     q.vhz = secSpring(q.hz, q.vhz, thz, 60, 6, dt); q.hz += q.vhz * dt;
     if (skirt.current) {
-      skirt.current.rotation.set(q.sx, q.sy, q.sz);
-      const f = 1 + Math.max(-0.05, Math.min(0.14, q.fl));
+      // Run 102: a thigh swung forward (stride, sitting, riding) pushed straight through the longer skirt. The
+      // forward thigh now lifts the skirt: it tips forward (+x swings the hem toward -z, the front) and flares a
+      // little with the leg, as cloth would ride up over a knee. In the saddle the legs splay to the sides, so
+      // there it only flares.
+      const thigh = Math.max(0, lLeg.current ? lLeg.current.rotation.x : 0, rLeg.current ? rLeg.current.rotation.x : 0);
+      const lift = live.mounted ? 0 : Math.min(0.5, thigh * 0.34);
+      skirt.current.rotation.set(q.sx + lift, q.sy, q.sz);
+      const f = 1 + Math.max(-0.05, Math.min(0.14, q.fl)) + (live.mounted ? 0.2 : Math.min(0.18, thigh * 0.12));
       skirt.current.scale.set(f, 1 - (f - 1) * 0.35, f);
     }
     if (hairSwing.current) hairSwing.current.rotation.set(secClamp(q.hx, 0.12), 0, secClamp(q.hz, 0.1));
