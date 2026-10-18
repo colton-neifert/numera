@@ -103,3 +103,20 @@ Probes and sheets in screenshots/run108 and screenshots/run110.
 
 ### 9 Small polish
 - CHECKED Run 110: villagers face the hero when talking (0 deg error, 2 villagers x 3 sides), no T-poses, idles move a little (tallow 6 cm in 1 s). The lowest-vertex feet metric read -15..-27 cm for all ten on the Oakstead street while the frames show feet on the grass: metric suspect (raised street ground or a hidden child mesh), not a confirmed bug.
+
+## [char] Found (Runs 113-115, character agent)
+Probes and sheets in screenshots/run113 and screenshots/run115.
+
+### 3 Movement / controls / animation
+- CHECKED 62c758b: React hook-order errors not reproducible on a clean load (0 page/console errors through ride, pull, chest, talk); the Run 110 ones came from an HMR edit of nearMount.tsx mid-run.
+- FIXED dae5d69: stuck touch. Holding the touch Talk button opened the talk, the pad hid under the finger and talkHeld stayed true through and after the talk. Buttons now release on unmount and lost capture.
+- FIXED ad24b62 (previous OPEN): horse rear pitched her nose DOWN (dived onto her chest, hinds 3-17 cm up, rider 24 cm off the saddle). Now nose up, saddle pivot, hinds 0-1 cm, forelegs folded; root rotation YXZ so slope pitch no longer rolls her sideways at a 90 deg heading.
+- FIXED 1d90cef: rider used last frame's saddle height; hip-to-saddle range at a gallop 10 -> 1 cm (trot 5 -> 1).
+
+### 2 Major visual
+- FIXED 6085f54 (previous OPEN): sword showed during the pull pause; stays sheathed until A is released.
+
+### 9 Small polish
+- FIXED 68cab2e: iPad HUD text. Compass letters 5.7-6.4 -> 13.1 px on screen, heading 9.8 -> 13.1 px, quiz subtitle 11 -> 13 px on one line. HUD panel 16 px taller.
+- CHECKED Run 113: touch buttons >= 56 px, gaps 8 px, no page scroll or text select, prompts only near something usable (1024x768, 1180x820).
+- OPEN: the dev Cheats panel's "Home" is 11 px (OverworldScreen, dev only).
