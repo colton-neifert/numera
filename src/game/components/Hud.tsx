@@ -123,7 +123,11 @@ export const CompassRose = memo(function CompassRose() {
       aria-label="Compass. White arrow is the way you face. Gold mark finds Oakstead. North stays at the top."
       title="White arrow · the way you face · gold · Oakstead"
     >
-      <svg viewBox="0 0 72 72" className="h-14 w-14 shrink-0 drop-shadow" aria-hidden>
+      {/* Run 115: N/S/E/W were 9-10 units in a 56 px rose: 5.7-6.4 px on screen in the collapsed (0.82) HUD on an iPad.
+          Now 16 units in a 72 px box (13.1 px collapsed, 16 px open), with the rose drawn at 0.76 so the letters sit
+          outside its rim. */}
+      <svg viewBox="0 0 72 72" className="h-[4.5rem] w-[4.5rem] shrink-0 drop-shadow" aria-hidden>
+        <g transform="translate(36 36) scale(0.76) translate(-36 -36)">
         <circle cx="36" cy="36" r="23.5" fill="#1a2418" stroke="#c9a227" strokeWidth="2.4" />
         <circle cx="36" cy="36" r="20.4" fill="none" stroke="#3d4a32" strokeWidth="0.7" />
         {Array.from({ length: 8 }, (_, i) => {
@@ -147,18 +151,20 @@ export const CompassRose = memo(function CompassRose() {
             />
           );
         })}
-        <text x="36" y="11" textAnchor="middle" fill="#e8d48a" fontSize="10" fontWeight="700" fontFamily="ui-sans-serif, system-ui, sans-serif">
+        </g>
+        <text x="36" y="13" textAnchor="middle" fill="#e8d48a" fontSize="16" fontWeight="700" fontFamily="ui-sans-serif, system-ui, sans-serif">
           N
         </text>
-        <text x="36" y="70" textAnchor="middle" fill="#b0a490" fontSize="9" fontWeight="700" fontFamily="ui-sans-serif, system-ui, sans-serif">
+        <text x="36" y="71" textAnchor="middle" fill="#c8bca8" fontSize="16" fontWeight="700" fontFamily="ui-sans-serif, system-ui, sans-serif">
           S
         </text>
-        <text x="67" y="39.5" textAnchor="middle" fill="#b0a490" fontSize="9" fontWeight="700" fontFamily="ui-sans-serif, system-ui, sans-serif">
+        <text x="65.5" y="41.8" textAnchor="middle" fill="#c8bca8" fontSize="16" fontWeight="700" fontFamily="ui-sans-serif, system-ui, sans-serif">
           E
         </text>
-        <text x="5" y="39.5" textAnchor="middle" fill="#b0a490" fontSize="9" fontWeight="700" fontFamily="ui-sans-serif, system-ui, sans-serif">
+        <text x="6.5" y="41.8" textAnchor="middle" fill="#c8bca8" fontSize="16" fontWeight="700" fontFamily="ui-sans-serif, system-ui, sans-serif">
           W
         </text>
+        <g transform="translate(36 36) scale(0.76) translate(-36 -36)">
         <g ref={face}>
           <polygon
             points="36,11.4 41.6,24.2 37.2,21.6 37.2,49.2 36,55.2 34.8,49.2 34.8,21.6 30.4,24.2"
@@ -172,8 +178,9 @@ export const CompassRose = memo(function CompassRose() {
           <polygon points="36,14.6 38.6,20.4 36,18.8 33.4,20.4" fill="#e8c040" stroke="#5a4010" strokeWidth="0.45" />
         </g>
         <circle cx="36" cy="36" r="2.5" fill="#c9a227" stroke="#1a1410" strokeWidth="0.6" />
+        </g>
       </svg>
-      <span ref={label} className="min-w-[1.4em] text-center text-[12px] font-bold leading-none tracking-wide text-[#e8d48a]">
+      <span ref={label} className="min-w-[1.4em] text-center text-[16px] font-bold leading-none tracking-wide text-[#e8d48a]">
         N
       </span>
     </div>
