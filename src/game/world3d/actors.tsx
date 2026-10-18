@@ -457,6 +457,8 @@ function shapedLimb(len: number, pts: [number, number][]) {
 const BODY_LIFT = 0.04;
 /** Run 101: how far the body sinks at the bottom of the faint kneel (knees and shins just on the ground). */
 const FAINT_DROP = -0.11;
+/** Run 101: the push brace lifts the body so both feet stay planted on the ground instead of in it. */
+const PUSH_LIFT = 0.05;
 /** Run 41: short, snug sleeves so the shoulder and upper-arm shape shows below them. */
 const SLEEVE_TRIM: [number, number, number] = [0.9, 0.62, 0.9];
 const THIGH_LEN = 0.32;
@@ -1412,7 +1414,8 @@ export function Humanoid({
         lLeg.current.position.set(-0.13, 0.5, 0.04);
         lLeg.current.rotation.set(-0.32 + surge * 0.2, 0, 0.03);
       }
-      if (lShin.current) lShin.current.rotation.set(-0.42, 0, 0);
+      // Run 101: the back knee folds a little more on each surge, so that toe stays on the ground too.
+      if (lShin.current) lShin.current.rotation.set(-0.42 - surge * 0.25, 0, 0);
       if (rLeg.current) {
         rLeg.current.position.set(0.13, 0.5, 0.04);
         rLeg.current.rotation.set(0.62 - surge * 0.22, 0, -0.04);
@@ -1420,7 +1423,7 @@ export function Humanoid({
       if (rShin.current) rShin.current.rotation.set(-0.12, 0, 0);
       if (head.current) head.current.rotation.set(0.18, 0, 0);
       root.current.rotation.x = -0.26;
-      root.current.position.y = -0.03;
+      root.current.position.y = -0.03 + PUSH_LIFT;
       return;
     }
 
