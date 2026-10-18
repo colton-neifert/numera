@@ -668,6 +668,19 @@ export const sfx = {
   hiss: () => {
     noise(0.16, 0.03, 420);
   },
+  /** Run 115: attack tells (0.3-0.4 s before the strike). Gray Fang: a low growl. Lizards: a throaty hiss-croak. */
+  growl: () => {
+    count("growl");
+    rumble(60, 0.42, 0.3);
+    tone(92, 0.32, "sawtooth", 0.012);
+    noise(0.26, 0.02, 240);
+  },
+  tell: () => {
+    count("tell");
+    noise(0.2, 0.024, 1100);
+    tone(260, 0.1, "square", 0.008);
+    window.setTimeout(() => tone(205, 0.12, "triangle", 0.012), 60);
+  },
   lowHeart: () => {
     pianoBeep(1760, 0.022, 0.07);
   },
