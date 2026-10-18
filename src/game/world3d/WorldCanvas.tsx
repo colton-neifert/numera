@@ -5100,6 +5100,18 @@ function FoeBody({
       pos.current.x = wall.x;
       pos.current.z = wall.z;
     }
+    if (spot.kind !== "warden" && spot.kind !== "remainder" && spot.kind !== "leftover" && dying.current <= 0) {
+      // Run 104: hard outer leash. A charge or a shove can overshoot FOE_LEASH for a moment; never past +4 m.
+      const lx = pos.current.x - spot.x;
+      const lz = pos.current.z - spot.z;
+      const ld = Math.hypot(lx, lz);
+      const cap = FOE_LEASH + 4;
+      if (ld > cap) {
+        pos.current.x = spot.x + (lx / ld) * cap;
+        pos.current.z = spot.z + (lz / ld) * cap;
+        homing.current = true;
+      }
+    }
     if (worldId === "meadow" && spot.kind !== "driplet" && dying.current <= 0) {
       // Run 107: land foes stop at the shoreline. A step (walk, charge or knockback) that ends in a pond, stream or
       // the moat is undone; a patrol turns back home and a charge ends. Bog lizards (driplet) may wade.
@@ -5118,18 +5130,6 @@ function FoeBody({
         dry.current.x = pos.current.x;
         dry.current.z = pos.current.z;
       } else dry.current = { x: pos.current.x, z: pos.current.z };
-    }
-    if (spot.kind !== "warden" && spot.kind !== "remainder" && spot.kind !== "leftover" && dying.current <= 0) {
-      // Run 104: hard outer leash. A charge or a shove can overshoot FOE_LEASH for a moment; never past +4 m.
-      const lx = pos.current.x - spot.x;
-      const lz = pos.current.z - spot.z;
-      const ld = Math.hypot(lx, lz);
-      const cap = FOE_LEASH + 4;
-      if (ld > cap) {
-        pos.current.x = spot.x + (lx / ld) * cap;
-        pos.current.z = spot.z + (lz / ld) * cap;
-        homing.current = true;
-      }
     }
     if (spot.kind === "warden" || spot.kind === "remainder" || spot.kind === "leftover") {
       // Arena leash: a boss never leaves its room (door gaps used to let it chase you down the dungeon).
