@@ -1664,6 +1664,8 @@ function Player({
   const lockLos = useRef(0);
   const pullHintAt = useRef(-99);
   const pushStep = useRef<{ id: string; ux: number; uz: number; sx: number; sz: number; done: number } | null>(null);
+  /** Run 110: sword stowed for a push or pull; stays stowed while F is held at the stone (a pull pauses between steps). */
+  const gripStow = useRef(false);
   const pushPauseUntil = useRef(-99);
   const swimSplashCd = useRef(0);
   const wasHome = useRef(true);
@@ -2752,16 +2754,20 @@ function Player({
       live.nearPushFace = Boolean(face) && !live.mounted;
       const wasBraced = live.pushBrace;
       live.pushBrace = Boolean(push && grab && face && (towards || pushStep.current));
-      // Run 32: the sword goes to the back sheath while braced (actors hides it), with the matching sounds.
-      if (live.pushBrace !== wasBraced && live.holding === "sword" && useGame.getState().hasSword) {
-        if (live.pushBrace) sfx.swordSheath();
-        else sfx.swordDraw();
-      }
       // Run 108: the first step started on the very frame he braced, with his hands still 84 cm off the stone. Brace
       // first: a 0.22 s set, and no step until his palms are on its face (within 8 cm of arm's reach).
       if (live.pushBrace && !wasBraced) pushPauseUntil.current = Math.max(pushPauseUntil.current, live.playT + 0.22);
       const palmsOn = Boolean(push && face && Math.abs((face.ux ? (push.x - live.x) * face.ux : (push.z - live.z) * face.uz) - PUSH_REACH) < 0.08);
       live.pulling = Boolean(push && grab && !towards && !pushStep.current && Math.abs(live.speed) > 0.6);
+      // Run 32: the sword goes to the back sheath while braced (actors hides it), with the matching sounds.
+      // Run 110: a grab-pull stows it too but was silent; the stow now holds while F stays held at the stone, so a
+      // pull pausing between steps doesn't draw and sheathe again.
+      const stow = live.pushBrace || live.pulling || (gripStow.current && grab);
+      if (stow !== gripStow.current && live.holding === "sword" && useGame.getState().hasSword) {
+        if (stow) sfx.swordSheath();
+        else sfx.swordDraw();
+      }
+      gripStow.current = stow;
       if (push && !grab && towards && Math.abs(live.speed) > 0.6 && live.playT - pullHintAt.current > 20) {
         pullHintAt.current = live.playT;
         live.hint = "Hold F to push or pull the stone.";
