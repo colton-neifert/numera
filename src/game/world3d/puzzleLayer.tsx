@@ -18,6 +18,7 @@ import {
   type Door,
 } from "./puzzles";
 import { TreasureChest } from "./secrets";
+import { doorStyle, DoorFace } from "./doorStyles";
 
 export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: MutableRefObject<PuzzleRuntime> }) {
   const spec = PUZZLES[worldId];
@@ -189,7 +190,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
         </group>
       ))}
       {spec.doors.map((d) => (
-        <DungeonDoor key={d.id} d={d} open={doorOpen(rt, d)} />
+        <DungeonDoor key={d.id} d={d} open={doorOpen(rt, d)} world={worldId} />
       ))}
       {spec.keys.map((k) =>
         keyVisible(rt, k) ? (
@@ -260,7 +261,10 @@ const DOOR_SAYS: Record<Door["need"], string> = {
   far: "Shut. Something far off opens it.",
 };
 
-function DungeonDoor({ d, open }: { d: Door; open: boolean }) {
+function DungeonDoor({ d, open, world }: { d: Door; open: boolean; world: WorldId }) {
+  // Run 129: each temple has its own door (doorStyles.tsx); the boss door keeps its gold-brown, the shortcut its iron.
+  const st = doorStyle(world);
+  const glassy = st.opacity !== undefined && d.need !== "boss" && d.need !== "shortcut";
   const lift = useRef(open ? 4.4 : 0);
   const was = useRef(open);
   const settled = useRef(true);
@@ -295,7 +299,7 @@ function DungeonDoor({ d, open }: { d: Door; open: boolean }) {
     // Run 52: a closed door says what it is waiting for, so a lock reads at a glance (no guessing which puzzle).
     if (!open && !live.house && Math.hypot(live.x - d.x, live.z - d.z) < 2.6) live.hint = DOOR_SAYS[d.need];
   });
-  const wood = d.need === "boss" ? "#6a4a22" : d.need === "shortcut" ? "#3a3a42" : "#6a5440";
+  const wood = d.need === "boss" ? "#6a4a22" : d.need === "shortcut" ? "#3a3a42" : st.slab;
   const emblem =
     d.need === "key" || d.need === "key2"
       ? "#c9a227"
@@ -312,15 +316,15 @@ function DungeonDoor({ d, open }: { d: Door; open: boolean }) {
     <group position={[d.x, y, d.z]} rotation={[0, yaw, 0]}>
       <mesh position={[-(w * 0.5 + 0.24), 1.72, 0]} castShadow>
         <boxGeometry args={[0.5, 3.45, 0.78]} />
-        <meshLambertMaterial color="#4a4038" />
+        <meshLambertMaterial color={st.post} />
       </mesh>
       <mesh position={[w * 0.5 + 0.24, 1.72, 0]} castShadow>
         <boxGeometry args={[0.5, 3.45, 0.78]} />
-        <meshLambertMaterial color="#4a4038" />
+        <meshLambertMaterial color={st.post} />
       </mesh>
       <mesh position={[0, 3.52, 0]} castShadow>
         <boxGeometry args={[w + 1.15, 0.52, 0.88]} />
-        <meshLambertMaterial color="#5a4a38" />
+        <meshLambertMaterial color={st.lintel} />
       </mesh>
       <mesh position={[0, 3.82, 0]}>
         <boxGeometry args={[1.15, 0.28, 0.4]} />
@@ -329,14 +333,9 @@ function DungeonDoor({ d, open }: { d: Door; open: boolean }) {
       <group ref={slab}>
         <mesh position={[0, 1.55, 0]} castShadow>
           <boxGeometry args={[Math.max(0.6, w - 0.18), 3.08, 0.3]} />
-          <meshLambertMaterial color={wood} />
+          <meshLambertMaterial color={wood} transparent={glassy} opacity={glassy ? st.opacity : 1} depthWrite={!glassy} />
         </mesh>
-        {[-0.28, 0, 0.28].map((t) => (
-          <mesh key={t} position={[t * w * 0.28, 1.55, 0.16]}>
-            <boxGeometry args={[0.05, 2.72, 0.04]} />
-            <meshLambertMaterial color="#4a3828" />
-          </mesh>
-        ))}
+        <DoorFace s={st} w={w} />
         <mesh position={[0, 1.62, 0.17]} rotation={[0, 0, 0]}>
           <circleGeometry args={[0.26, 10]} />
           <meshLambertMaterial color={emblem} emissive={emblem} emissiveIntensity={open ? 0.12 : 0.5} />
