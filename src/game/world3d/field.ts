@@ -154,8 +154,8 @@ export const NEEDLE_AT = { x: 2760, z: 2080 };
 export const CLOUD_PIER = { x: -160, z: 3460 };
 export const ICE_CROWN = { x: -60, z: -3360 };
 export const SAND_SHIP = { x: 3380, z: -400 };
-/** Gale's balloon on the south green. */
-export const RIDE_AT = { x: VX + 2.2, z: VZ - 12 };
+/** Gale's balloon. Run 100: moved from Oakstead (VX + 2.2, VZ - 12) out to the open meadow of the east field (by the old ruin), seen from Oakstead and the spawn. */
+export const RIDE_AT = { x: 148, z: -40 };
 export const BALLOON_TRIPS: { name: string; x: number; z: number; cost: number }[] = [
   { name: "the fork", x: SPIRE_AT.x, z: SPIRE_AT.z, cost: 10 },
   { name: "the lookout", x: LOOK_AT.x, z: LOOK_AT.z, cost: 8 },
@@ -339,7 +339,7 @@ function terrainY(x: number, z: number): number {
   y += hill(CLOUD_PIER.x, CLOUD_PIER.z, 64, 24.0);
   y += hill(ICE_CROWN.x, ICE_CROWN.z, 70, 20.4);
   y += hill(SAND_SHIP.x, SAND_SHIP.z, 52, 6.8);
-  y += hill(RIDE_AT.x, RIDE_AT.z, 7, 0.55);
+  y += hill(VX + 2.2, VZ - 12, 7, 0.55); // the old balloon green in Oakstead (kept, the town sits on it)
   y += hill(SOCK_PEAK.x, SOCK_PEAK.z, 88, 26.0);
   y += hill(CLOCK_WOOD.x, CLOCK_WOOD.z, 58, 14.4);
   y += hill(FLOWER_SEA.x, FLOWER_SEA.z, 90, 8.2);
@@ -1702,7 +1702,7 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-e54", kind: "plusling", x: ANT_TABLE.x + 14, z: ANT_TABLE.z + 10 },
         { id: "meadow-e55", kind: "plusling", x: BIRD_STACK.x - 20, z: BIRD_STACK.z + 12 },
         { id: "meadow-e56", kind: "plusling", x: LOST_SHOE.x + 16, z: LOST_SHOE.z - 8 },
-        { id: "meadow-e57", kind: "timesprout", x: RIDE_AT.x + 8, z: RIDE_AT.z - 6 },
+        { id: "meadow-e57", kind: "timesprout", x: VX + 10.2, z: VZ - 18 },
         { id: "meadow-e58", kind: "plusling", x: BREAD_HILL.x + 24, z: BREAD_HILL.z - 14 },
         { id: "meadow-e59", kind: "plusling", x: EDGE_MAIL.x + 12, z: EDGE_MAIL.z - 10 },
         { id: "meadow-e60", kind: "plusling", x: STAIR_NONE.x - 16, z: STAIR_NONE.z + 12 },
@@ -1780,7 +1780,7 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-c56", x: ANT_TABLE.x - 3, z: ANT_TABLE.z + 3 },
         { id: "meadow-c57", x: BIRD_STACK.x + 5, z: BIRD_STACK.z - 4 },
         { id: "meadow-c58", x: LOST_SHOE.x - 4, z: LOST_SHOE.z + 5 },
-        { id: "meadow-c59", x: RIDE_AT.x - 2, z: RIDE_AT.z + 3 },
+        { id: "meadow-c59", x: VX + 0.2, z: VZ - 9 },
         { id: "meadow-c60", x: BREAD_HILL.x + 6, z: BREAD_HILL.z - 4 },
         { id: "meadow-c61", x: EDGE_MAIL.x - 3, z: EDGE_MAIL.z + 2 },
         { id: "meadow-c62", x: STAIR_NONE.x + 4, z: STAIR_NONE.z - 3 },

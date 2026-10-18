@@ -761,3 +761,6 @@ Legend: covered / partial / gap. Items done in Runs 1-21 were verified in code, 
 
 ## Run 97 (enemy hits and defeat)
 - [x] Tested with real V presses on Bog Lizards and a Gray Fang. Hits already gave a white flash, a hop, a knock-back and a short stun. The worst gap was defeat: when a foe was beaten, the store's defeated list removed its body on the very next frame, so it just vanished (no topple, no poof, no defeat sound). Now a foe killed during this visit stays in the list for 3 s, so its topple, poof and defeat sound play out. Logs and frames are in screenshots/run97.
+
+## Run 100 (Payton: gate path, hot air balloon)
+- [x] Gale's balloon rebuilt and moved out of Oakstead to the open east-field meadow by the old ruin (148,-40, flat, clear, seen from Oakstead). About 1.6x bigger, ten gores (red, gold, sky blue, green, purple), crown ring, mouth ring, four ropes, wicker basket with a padded rim and a small burner; all static parts are one merged vertex-coloured mesh (plus the flame). Gale, the rope stake, the sign and the 'Hit F.' hint move with RIDE_AT; the old Oakstead hill, timesprout e57 and crystal c59 keep their old spots. It was mounted twice (z-fighting); now once. Real-input ride: paid Gale 8 rupees, boarded with F, flew, landed with 'Land here.' Shots in screenshots/run100.

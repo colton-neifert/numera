@@ -1953,7 +1953,7 @@ const TALES: Record<string, string> = {
   bramble: "Bramble’s scarecrow is losing to crows. A swing would help.",
   fern: "Fern pins Oakstead’s whispers to the board by the fire.",
   finn: "Finn sits the pond dock and sells the catch to Pax.",
-  gale: "Gale keeps a balloon on the south green. Eight rupees, then the rope.",
+  gale: "Gale keeps a balloon out in the east field, by the old ruin. Eight rupees, then the rope.",
   ivy: "Wren's cousin Ivy did not go to the low towns. She still sets two bowls.",
   quill: "Quill watches the castle as a tooth of stone and will not finish the tower's story.",
   silo: "Silo lives in the crack of a cup that used to hold the sun.",

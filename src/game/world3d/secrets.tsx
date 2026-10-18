@@ -18,6 +18,7 @@ import { puffAt, splashAt } from "./fx";
 import { consumeTalkOrSpare as consumeTalkRaw } from "../input";
 import { addTrapSpot } from "./dungeonTraps";
 import { FamilyPlay } from "./familyPlay";
+import { TownBalloon } from "./balloon";
 import { CrackWall } from "./peoplePlay";
 import { QuestPlay } from "./questPlay";
 import { SavePlay } from "./savePlay";
@@ -3999,8 +4000,7 @@ function ExtraWhimsy() {
       <SplashHorse />
       <BowToOwl />
       <CountClouds />
-      <TownBalloon />
-      <BalloonSign />
+      {/* Run 100: TownBalloon and BalloonSign were mounted here AND in WildToys: two balloons in one spot (z-fighting rings). */}
       <TownSock />
       <WellStomp />
       <HugTree />
@@ -7359,98 +7359,7 @@ function CountClouds() {
   return null;
 }
 
-function TownBalloon() {
-  const g = useRef<THREE.Group>(null);
-  const flame = useRef<THREE.Mesh>(null);
-  const stake = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    const x = live.balloonRide ? live.x : live.balloonX;
-    const z = live.balloonRide ? live.z : live.balloonZ;
-    const y0 = heightAt(x, z);
-    const parked = 0.02 + Math.sin(clock.elapsedTime * 0.7) * 0.035;
-    const h = live.balloonRide ? live.balloonH : parked;
-    if (g.current) g.current.position.set(x, y0 + h, z);
-    if (flame.current) {
-      const w = 0.85 + Math.sin(clock.elapsedTime * 16) * 0.16;
-      flame.current.scale.set(w, 0.75 + Math.sin(clock.elapsedTime * 21) * 0.28, w);
-    }
-    if (stake.current) {
-      stake.current.visible = !live.balloonRide;
-      const sy = heightAt(live.balloonX, live.balloonZ);
-      stake.current.position.set(live.balloonX + 1.45, sy, live.balloonZ + 0.15);
-    }
-    if (!live.balloonRide && !live.house && !live.talking) {
-      const d = Math.hypot(live.x - x, live.z - z);
-      if (d < 1.8) live.hint = live.balloonTicket ? "Hit F." : "Pay Gale first.";
-    }
-  });
-  const ropes: [number, number][] = [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ];
-  return (
-    <>
-      <group ref={g} position={[live.balloonX, heightAt(live.balloonX, live.balloonZ), live.balloonZ]}>
-        <mesh position={[0, 4.2, 0]} scale={[1, 1.16, 1]} castShadow>
-          <sphereGeometry args={[1.72, 14, 10]} />
-          <meshLambertMaterial color="#c45c48" />
-        </mesh>
-        <mesh position={[0, 4.55, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[1.48, 0.07, 5, 16]} />
-          <meshLambertMaterial color="#efe6d4" />
-        </mesh>
-        <mesh position={[0, 3.55, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[1.58, 0.06, 5, 16]} />
-          <meshLambertMaterial color="#3a6a88" />
-        </mesh>
-        <mesh position={[0, 2.55, 0]} castShadow>
-          <cylinderGeometry args={[0.22, 0.48, 0.42, 8]} />
-          <meshLambertMaterial color="#8a3a30" />
-        </mesh>
-        {ropes.map(([sx, sz], i) => (
-          <mesh key={i} position={[sx * 0.28, 1.55, sz * 0.28]}>
-            <cylinderGeometry args={[0.016, 0.016, 1.9, 4]} />
-            <meshLambertMaterial color="#3a2a18" />
-          </mesh>
-        ))}
-        <mesh position={[0, 0.34, 0]} castShadow>
-          <boxGeometry args={[1.08, 0.64, 1.08]} />
-          <meshLambertMaterial color="#c4a36e" />
-        </mesh>
-        <mesh position={[0, 0.68, 0]}>
-          <boxGeometry args={[1.18, 0.08, 1.18]} />
-          <meshLambertMaterial color="#5a3a22" />
-        </mesh>
-        {[-0.38, 0, 0.38].map((px) => (
-          <mesh key={`slat${px}`} position={[px, 0.34, 0.55]}>
-            <boxGeometry args={[0.07, 0.6, 0.04]} />
-            <meshLambertMaterial color="#8a5a32" />
-          </mesh>
-        ))}
-        <mesh ref={flame} position={[0, 1.02, 0]}>
-          <coneGeometry args={[0.11, 0.36, 6]} />
-          <meshLambertMaterial color="#ffb04a" emissive="#ff8a20" emissiveIntensity={1.5} />
-        </mesh>
-        <mesh position={[0.68, 0.22, 0.1]} castShadow>
-          <sphereGeometry args={[0.13, 8, 6]} />
-          <meshLambertMaterial color="#6a5438" />
-        </mesh>
-      </group>
-      <group ref={stake}>
-        <mesh position={[0, 0.42, 0]} castShadow>
-          <cylinderGeometry args={[0.05, 0.08, 0.84, 6]} />
-          <meshLambertMaterial color="#4a3018" />
-        </mesh>
-        <mesh position={[-0.7, 0.7, -0.05]} rotation={[0, 0, 0.55]}>
-          <cylinderGeometry args={[0.02, 0.02, 1.55, 4]} />
-          <meshLambertMaterial color="#c4a36e" />
-        </mesh>
-      </group>
-    </>
-  );
-}
+// Run 100: TownBalloon moved to balloon.tsx (rebuilt, out on the field).
 
 function BalloonSign() {
   return <N64Sign x={RIDE_AT.x - 5.2} z={RIDE_AT.z + 3.2} />;
