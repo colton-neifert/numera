@@ -1,5 +1,6 @@
 /** Heartland mountain ring. The rock is the wall. Openings are the only ways through. */
 import { live } from "./live";
+import { HUSH, HAMLET, FORGOT, VEIL, CRACK, DECOY_FALLS, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL, caveU } from "./hidden";
 
 export const RIDGE_C = { x: 0, z: -8 };
 export const RIDGE_R = 196;
@@ -16,7 +17,34 @@ export const OPENINGS: Opening[] = [
   { id: "south", a: -1.35, half: 0.058, name: "The Hollow", kind: "hollow" },
   { id: "west", a: Math.PI * 0.92, half: 0.05, name: "The West Gate", kind: "river" },
   { id: "secret", a: -2.35, half: 0.04, name: "The Side Cave", kind: "cave" },
+  // Run 116: the deer trail from the west fields to the hush wood crossed the ring with no way through.
+  { id: "deer", a: -2.05, half: 0.062, name: "The Deer Trail", kind: "cave" },
 ];
+
+/**
+ * Run 116: the hidden west (hush wood, hamlet, the cave, the forgotten trunks, the veil pool and the trails between
+ * them) lies past the ring, between it and the outer range. It was built before the ring and became unreachable:
+ * the cave openings' 20 m pockets ended in rockfall. Their trails now lead on into this ground.
+ */
+function nearTrail(x: number, z: number, pts: [number, number][], r: number) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i]!;
+    const b = pts[i + 1]!;
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < r) return true;
+  }
+  return false;
+}
+export function hiddenWest(x: number, z: number) {
+  if (x > -60 || z > -100) return false;
+  const h = (p: { x: number; z: number }, r: number) => Math.hypot(x - p.x, z - p.z) < r;
+  return (
+    h(HUSH, 64) || h(HAMLET, 28) || h(FORGOT, 42) || h(VEIL, VEIL.r + 10) || h(CRACK, 12) || h(DECOY_FALLS, 12) ||
+    nearTrail(x, z, DEER_TRAIL, 9) || nearTrail(x, z, CLIFF_TRAIL, 9) || nearTrail(x, z, SOUTH_TRAIL, 9) || caveU(x, z) > 0.05
+  );
+}
 
 export const OUTER_R = 470;
 export const OUTER_THICK = 20;
@@ -122,6 +150,9 @@ export function collideRidge(nx: number, nz: number): { x: number; z: number } |
   const rad0 = ellipseR(a, RIDGE_RX, RIDGE_RZ);
   const outer = rad0 + RIDGE_THICK;
   if (dist > outer + 0.2) {
+    if (hiddenWest(nx, nz)) return null;
+    // Out of the hidden west onto ground past the ring that leads nowhere: stop at its edge, don't fling.
+    if (hiddenWest(live.x, live.z)) return { x: live.x, z: live.z };
     const gate = OPENINGS.find((o) => o.kind !== "climb" && Math.abs(angDiff(a, o.a)) < o.half * 0.9);
     // Through an opening the pocket ends at the rockfall drawn by ridges.tsx (Rockfall, POCKET = 20 m).
     const limit = gate ? outer + 20 : outer + 0.45;

@@ -346,7 +346,8 @@ export function Ridges() {
       {OPENINGS.map((o) => (
         <Arch key={o.id} o={o} r={ellipseR(o.a, RIDGE_RX, RIDGE_RZ)} />
       ))}
-      {OPENINGS.map((o) => (
+      {/* Run 116: the cave openings lead on into the hidden west (ridgeData.hiddenWest), no rockfall there. */}
+      {OPENINGS.filter((o) => o.kind !== "cave").map((o) => (
         <Rockfall key={`r${o.id}`} o={o} />
       ))}
       {BACKDROP.map((p) => (
