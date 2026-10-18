@@ -1,0 +1,23 @@
+Run 142: distance/fog + sub-pixel culling for static overworld props (src/game/world3d/fogCull.tsx, mounted in meadowArt.tsx; no WorldCanvas change)
+Same build, same frame: __fogCull.enable(false) vs enable(true)+at(eye). Main pass, meadow, day (fog.far 760). Probe: screenshots/_r142spots.mjs
+
+spot           off    on    (meshes hidden)
+village       1412  1334   (721)
+keep          1678  1366   (2850)
+bridge        1649  1331   (2904)
+giantTree     1587  1097   (4375)
+wildPond       714   554   (5150)
+edge0,-800    1834   863   (6824)
+
+Rules: hide once the bounds are fully past fog.far+40 m (show again at +20 m), or beyond 80 m and under 1.0 px across (show again at 1.6 px).
+Never hidden: radius > 30 m, top > 18 m over ground, sky/fog:false/shader materials, skinned meshes, userData.noCull,
+and anything in the landmark zones (castle keep, Sun Ring, balloon, giant tree, spire, mill, lighthouse, Star Hill, giant).
+Hidden through layer 0, so game .visible toggles and StaticMerge are untouched; 1200 meshes checked per frame, rescan every 3 s.
+Dusk/night fog (far 380-430) culls more than the day numbers above.
+
+Popping check: 6 eye-height views across the map (castle from 400 m, Sun Ring from 350 m, balloon from 400 m, castle from the wild pond 581 m,
+castle from the giant tree 281 m, village road), off/on rendered in the same frame -> eye_cull_<i>_off/_on.png, sheet-fogcull.jpg
+changed pixels (>8/255): 0, 2, 0, 0, 0, 12 of 614400 (sub-pixel specks only).
+Bug found and fixed on the way: instanced bounds taken before the instances were filled hid near flower heads; bounds now re-taken when the instances change, and the pixel rule is off inside 80 m.
+Note: views 0 (canyon walls) and 4 (a tree) are partly blocked at eye height; 1, 2, 3 (mountain ridge), 5 (village + far hills) look across the map.
+Tested: tsc, node --test, qa-save-roundtrip, 8080 console, same-frame off/on pixel diff. Not tested: a real iPad, frame time (draw calls only), a walk-in hysteresis video.
