@@ -1209,7 +1209,162 @@ function blip(audio: AudioContext, dest: AudioNode, when: number, f0: number, f1
   o.stop(when + dur + 0.02);
 }
 
+/** A swell of looped, filtered noise (wind, sand, hiss) whose band glides from hz0 to hz1 and on to hz2. */
+function noiseSwell(audio: AudioContext, dest: AudioNode, now: number, dur: number, gain: number, type: BiquadFilterType, q: number, hz0: number, hz1: number, hz2: number) {
+  const src = audio.createBufferSource();
+  src.buffer = noiseBuf(audio);
+  src.loop = true;
+  const f = audio.createBiquadFilter();
+  f.type = type;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(hz0, now);
+  f.frequency.linearRampToValueAtTime(hz1, now + dur * 0.42);
+  f.frequency.linearRampToValueAtTime(hz2, now + dur);
+  const g = audio.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(gain, now + dur * 0.4);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  src.connect(f);
+  f.connect(g);
+  g.connect(dest);
+  src.start(now, Math.random() * 0.25);
+  src.stop(now + dur + 0.05);
+}
+
+/** A bell-like sine with a long soft tail (glass, crystal, coins). */
+function ring(audio: AudioContext, dest: AudioNode, when: number, hz: number, dur: number, gain: number, attack = 0.006) {
+  const o = audio.createOscillator();
+  o.type = "sine";
+  o.frequency.value = hz;
+  const g = audio.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(gain, when + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g);
+  g.connect(dest);
+  o.start(when);
+  o.stop(when + dur + 0.02);
+}
+
+/** A short feedback echo into dest, for sounds that should feel far off in a big room; torn down after `life` s. */
+function roomEcho(audio: AudioContext, dest: AudioNode, delay: number, fb: number, life: number): AudioNode {
+  const d = audio.createDelay(1);
+  d.delayTime.value = delay;
+  const f = audio.createGain();
+  f.gain.value = fb;
+  const lp = audio.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 2200;
+  d.connect(lp);
+  lp.connect(f);
+  f.connect(d);
+  lp.connect(dest);
+  window.setTimeout(() => {
+    d.disconnect();
+    f.disconnect();
+    lp.disconnect();
+  }, life * 1000);
+  return d;
+}
+
+const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+
 const ACCENTS: Record<string, Accent> = {
+  // Run 134: the last five cave-drip temples get their own accents too (all under the old drip's level).
+  // Sun Waste: a dry sand hiss blowing past, high and thin (the ridge gust is low and broad).
+  waste: {
+    name: "sand",
+    chance: 0.45,
+    play: (audio, dest, now) => {
+      const up = 3200 + Math.random() * 1400;
+      noiseSwell(audio, dest, now, 2.2 + Math.random() * 1.2, 0.024, "bandpass", 0.9, up * 0.8, up, up * 0.7);
+    },
+  },
+  // Glass Swamp: two to four glass chimes on a bright scale, now and then a small water plip.
+  fen: {
+    name: "chime",
+    chance: 0.5,
+    play: (audio, dest, now) => {
+      const n = 2 + Math.floor(Math.random() * 3);
+      let t = now;
+      for (let i = 0; i < n; i++) {
+        const hz = pick([1568, 1760, 2093, 2349, 2637, 3136]);
+        ring(audio, dest, t, hz, 1.3, 0.006);
+        ring(audio, dest, t, hz * 2.76, 0.4, 0.0015);
+        t += 0.14 + Math.random() * 0.3;
+      }
+      if (Math.random() < 0.45) blip(audio, dest, t + 0.2, 520 + Math.random() * 200, 1400, 0.07, 0.006);
+    },
+  },
+  // Gold Vault: far-off coins settling (two or three metal clinks), or slow footsteps in another hall; both echo.
+  vault: {
+    name: "vault",
+    chance: 0.45,
+    play: (audio, dest, now) => {
+      const echo = roomEcho(audio, dest, 0.31, 0.35, 3.5);
+      if (Math.random() < 0.55) {
+        const n = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < n; i++) {
+          const t = now + i * (0.09 + Math.random() * 0.14);
+          const hz = 3000 + Math.random() * 900;
+          for (const out of [dest, echo]) {
+            ring(audio, out, t, hz, 0.16, out === dest ? 0.022 : 0.015, 0.002);
+            ring(audio, out, t, hz * 1.47, 0.1, out === dest ? 0.013 : 0.009, 0.002);
+          }
+        }
+      } else {
+        const n = 3 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) {
+          const t = now + i * 0.56;
+          const fade = 1 - i / (n + 1);
+          noiseHit(audio, dest, t, 0.09, 0.045 * fade, "lowpass", 320);
+          noiseHit(audio, echo, t, 0.09, 0.035 * fade, "lowpass", 320);
+        }
+      }
+    },
+  },
+  // Echo Caves: a crystal humming up and fading, two close tones beating slowly, with a faint fifth above.
+  echo: {
+    name: "hum",
+    chance: 0.4,
+    play: (audio, dest, now) => {
+      const hz = pick([660, 740, 880, 990]);
+      const dur = 3 + Math.random() * 1.5;
+      ring(audio, dest, now, hz, dur, 0.0035, 0.8);
+      ring(audio, dest, now, hz + 2.5 + Math.random() * 2, dur, 0.0035, 0.8);
+      ring(audio, dest, now + 0.3, hz * 1.5, dur * 0.7, 0.0012, 0.6);
+    },
+  },
+  // Gravewatch: a low wind through the halls, sometimes an old beam or door creaking (short and woody).
+  grave: {
+    name: "creak",
+    chance: 0.45,
+    play: (audio, dest, now) => {
+      noiseSwell(audio, dest, now, 2.6 + Math.random(), 0.035, "bandpass", 1.1, 220, 420 + Math.random() * 120, 260);
+      if (Math.random() < 0.35) {
+        const t = now + 0.6 + Math.random() * 0.8;
+        const o = audio.createOscillator();
+        o.type = "sawtooth";
+        const f0 = 120 + Math.random() * 50;
+        o.frequency.setValueAtTime(f0, t);
+        o.frequency.linearRampToValueAtTime(f0 * 0.8, t + 0.25);
+        o.frequency.linearRampToValueAtTime(f0 * 0.9, t + 0.45);
+        const bp = audio.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 900;
+        bp.Q.value = 2.5;
+        const g = audio.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.006, t + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        o.connect(bp);
+        bp.connect(g);
+        g.connect(dest);
+        o.start(t);
+        o.stop(t + 0.52);
+      }
+    },
+  },
   // A run of 4-7 tick-tocks (high/low clicks at a clock's half second), now and then a low gear chime.
   spire: {
     name: "tick",

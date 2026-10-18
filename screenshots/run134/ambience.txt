@@ -1,0 +1,18 @@
+Run 134 ambience: the last five cave-drip temples (probe screenshots/_r132amb.mjs, 30 s in each temple on 8096;
+loudness screenshots/_r134loud.mjs, two runs each, dBFS on the ambience bus, peak / loudest 300 ms RMS).
+All original synthesized one-shots in music.ts (ACCENTS); each fires with a chance per ambience tick (2.6-4.4 s),
+with random count/pitch/length, so nothing repeats on a beat. The temple drone beds are unchanged.
+
+temple  before (Run 132)        after                                                        30 s sample   loudness
+waste   cave drip (shared)      sand: high thin hiss blowing past (3-4.6 kHz band, 2.2-3.4 s)  sand x7      -33.4..-34.5 / -45.6..-46.5
+fen     cave drip (shared)      chime: 2-4 glass chimes on a bright scale, sometimes a plip  chime x5     -40.0..-40.9 / -48.3..-50.5
+vault   cave drip (shared)      vault: far coins settling (2-3 clinks) or slow footsteps in   vault x3     clinks -39..-43 / -60..-63,
+                                another hall, both with a room echo                                         steps -29.5 / -45.7
+echo    cave drip (shared)      hum: a crystal humming up and fading, two close tones beating hum x4       -42.8..-43.4 / -50.0..-50.6
+grave   cave drip (shared)      creak: low wind through the halls, sometimes a short woody    creak x6     -38.5..-38.8 / -51.4..-52.4
+                                beam/door creak (no bells, organ or choir)
+old drip (still in cavern only)                                                               drip x5      -23.1..-24.4 / -39.0..-39.9
+
+Every new accent is under the old drip (peak 5-20 dB lower, RMS 6-24 dB lower).
+Now every temple has its own accent: cavern drip, spire ticks, ridge gusts, crater bubbles (Run 132), plus the five above.
+grove/hollow keep the forest bed's rustles (no drip).
