@@ -3820,20 +3820,28 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     gs.pitch += (pitchT - gs.pitch) * ease(8);
     live.horseBob = live.mounted ? bob : 0;
     live.horseRock = live.mounted ? rock + gs.pitch : 0;
-    root.current.position.set(hx, hy, hz);
-    root.current.rotation.set(-rear * 0.7 - gs.settle * 0.07 + gs.pitch + rock, live.horseYaw, gs.lean);
-    const knee = (offset: number) => {
-      if (rear > 0.15) return 0.35;
-      return Math.max(0, Math.sin(live.horsePhase + offset)) * gs.knee * mv + 0.12 * (1 - mv);
-    };
-    if (lF.current) lF.current.rotation.x = rear > 0.15 ? -1.15 : step(offLF);
-    if (rF.current) rF.current.rotation.x = rear > 0.15 ? -1.05 : step(offRF);
-    if (lB.current) lB.current.rotation.x = step(offLB);
-    if (rB.current) rB.current.rotation.x = step(offRB);
-    if (lFk.current) lFk.current.rotation.x = knee(offLF);
-    if (rFk.current) rFk.current.rotation.x = knee(offRF);
-    if (lBk.current) lBk.current.rotation.x = knee(offLB);
-    if (rBk.current) rBk.current.rotation.x = knee(offRB);
+    // Run 113: the rear after a gallop stop pitched her nose DOWN 0.7 rad (the rig faces -z, so + is nose up): she
+    // dived onto her chest with the forelegs swept back and the hinds 15-17 cm in the air, the rider 24 cm off the
+    // saddle. Now nose up, pivoting at the saddle (shifted back along her heading) so the rider stays seated, forelegs
+    // folded, hinds under her; blended in by rear instead of snapping at 0.15. Order YXZ so pitch and lean are in
+    // her own frame (XYZ pitched about world X: at a 90 degree heading the slope pitch and the rear rolled her sideways).
+    const ra = rear * 0.7;
+    const rw = Math.min(1, rear * 1.5);
+    const sy = Math.sin(live.horseYaw ?? 0);
+    const cy = Math.cos(live.horseYaw ?? 0);
+    root.current.position.set(hx - 1.41 * Math.sin(ra) * sy, hy, hz - 1.41 * Math.sin(ra) * cy);
+    root.current.rotation.order = "YXZ";
+    root.current.rotation.set(ra - gs.settle * 0.07 + gs.pitch + rock, live.horseYaw, gs.lean);
+    const knee = (offset: number) => Math.max(0, Math.sin(live.horsePhase + offset)) * gs.knee * mv + 0.12 * (1 - mv);
+    const mixR = (a: number, b: number) => a + (b - a) * rw;
+    if (lF.current) lF.current.rotation.x = mixR(step(offLF), 0.25);
+    if (rF.current) rF.current.rotation.x = mixR(step(offRF), 0.12);
+    if (lB.current) lB.current.rotation.x = mixR(step(offLB), -ra - 0.22);
+    if (rB.current) rB.current.rotation.x = mixR(step(offRB), -ra - 0.3);
+    if (lFk.current) lFk.current.rotation.x = mixR(knee(offLF), -1.75);
+    if (rFk.current) rFk.current.rotation.x = mixR(knee(offRF), -1.55);
+    if (lBk.current) lBk.current.rotation.x = mixR(knee(offLB), 0.25);
+    if (rBk.current) rBk.current.rotation.x = mixR(knee(offRB), 0.3);
     {
       // Run 110: ground lock. The body sat at a fixed height plus a scripted bob, so a hoof only met the ground with
       // its leg exactly vertical: at rest all four hovered 3-5 cm, at a trot no hoof was ever down, at a gallop the
@@ -3858,9 +3866,12 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       }
       // Never sinks more than 6 cm below the rest height: with every leg swung out (the gallop's suspension, legs
       // stretched fore and aft) the lowest hoof is high, and following it dropped her belly 30 cm toward the grass.
-      const lock = Number.isFinite(minC) ? Math.max(-0.06, -minC) : 0;
+      // Run 113: rearing pitches her back 0.7 rad on the hinds, which lifts both hind hooves 15-17 cm (probe after a
+      // gallop stop); the -6 cm floor kept her hovering on them, so a rear may drop as far as the hinds need.
+      const lock = Number.isFinite(minC) ? Math.max(-0.06 - 0.3 * rear, -minC) : 0;
       root.current.position.y = hy + lock;
-      live.horseBob = live.mounted ? lock : 0;
+      // Run 113: the saddle (1.41 up, the rear pivot) also sinks by 1.41 (1 - cos) as she pitches; the rider follows it.
+      live.horseBob = live.mounted ? lock - 1.41 * (1 - Math.cos(ra)) : 0;
     }
     // Tail: a lazy swish at rest, carried a little higher and streaming at speed (restrained).
     if (tail.current) {
