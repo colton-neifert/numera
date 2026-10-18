@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
+import { AdditiveBlending } from "three";
 import { live } from "./live";
-import { HeroSword, FireSword, IceSword, HeroBoom, HeroBomb, HeroSling, HeroShield, lamb } from "./heroes";
+import { HeroSword, FireSword, IceSword, HeroBoom, HeroSling, HeroShield, lamb } from "./heroes";
 import { RupeeMesh } from "./actors";
 import { LushGem } from "./lush/gems";
 
@@ -119,13 +120,195 @@ function AloftKey() {
   );
 }
 
+/** Run 139: a soft additive halo (glow you can see in daylight, no light source: iPad-cheap). */
+function Halo({ r, color, opacity = 0.35 }: { r: number; color: string; opacity?: number }) {
+  return (
+    <mesh renderOrder={2}>
+      <sphereGeometry args={[r, 12, 8]} />
+      <meshBasicMaterial color={color} transparent opacity={opacity} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+/** Run 139: held up, the belt bomb (an icosahedron in dark stone grey) read as a dark grey blob. Now a round navy
+ * bomb with a shine, a brass cap, a curled fuse and a flickering spark. */
+function AloftBomb() {
+  const spark = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const n = spark.current;
+    if (!n) return;
+    const t = clock.elapsedTime;
+    n.scale.setScalar(0.8 + Math.abs(Math.sin(t * 17)) * 0.35 + Math.sin(t * 5.3) * 0.08);
+    n.rotation.z = t * 6;
+  });
+  return (
+    <group scale={1.25}>
+      <mesh>
+        <sphereGeometry args={[0.22, 14, 10]} />
+        {lamb("#26408a", { kind: "metal" })}
+      </mesh>
+      <mesh position={[-0.08, 0.09, 0.15]}>
+        <sphereGeometry args={[0.045, 8, 6]} />
+        {lamb("#cfe0ff", { emissive: "#cfe0ff", emit: 0.6 })}
+      </mesh>
+      <mesh position={[0, 0.21, 0]}>
+        <cylinderGeometry args={[0.065, 0.075, 0.07, 10]} />
+        {lamb("#c9a227", { kind: "metal" })}
+      </mesh>
+      <mesh position={[0.03, 0.3, 0]} rotation={[0, 0, -0.45]}>
+        <cylinderGeometry args={[0.014, 0.014, 0.13, 5]} />
+        {lamb("#e8dcc0")}
+      </mesh>
+      <mesh position={[0.1, 0.37, 0]} rotation={[0, 0, -1.1]}>
+        <cylinderGeometry args={[0.014, 0.014, 0.1, 5]} />
+        {lamb("#e8dcc0")}
+      </mesh>
+      <group ref={spark} position={[0.15, 0.4, 0]}>
+        <mesh>
+          <sphereGeometry args={[0.035, 8, 6]} />
+          <meshBasicMaterial color="#fff2a0" toneMapped={false} />
+        </mesh>
+        {[0, 1, 2, 3].map((k) => (
+          <mesh key={k} rotation={[0, 0, (k * Math.PI) / 4]}>
+            <boxGeometry args={[0.16, 0.014, 0.014]} />
+            <meshBasicMaterial color="#ffb030" toneMapped={false} />
+          </mesh>
+        ))}
+        <Halo r={0.09} color="#ff9a30" opacity={0.45} />
+      </group>
+    </group>
+  );
+}
+/** Run 139: the lantern fell through to the yellow gem. A brass hand lantern with glowing panes and a warm halo. */
+function AloftLantern() {
+  return (
+    <group scale={1.2}>
+      <mesh>
+        <boxGeometry args={[0.16, 0.2, 0.16]} />
+        {lamb("#ffd060", { emissive: "#ffb830", emit: 1.3 })}
+      </mesh>
+      {[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => (
+        <mesh key={`${a}${b}`} position={[a * 0.085, 0, b * 0.085]}>
+          <boxGeometry args={[0.025, 0.24, 0.025]} />
+          {lamb("#8a6a2a", { kind: "metal" })}
+        </mesh>
+      ))}
+      <mesh position={[0, -0.125, 0]}>
+        <boxGeometry args={[0.21, 0.04, 0.21]} />
+        {lamb("#a07a30", { kind: "metal" })}
+      </mesh>
+      <mesh position={[0, 0.14, 0]}>
+        <coneGeometry args={[0.14, 0.09, 4]} />
+        {lamb("#a07a30", { kind: "metal" })}
+      </mesh>
+      <mesh position={[0, 0.23, 0]}>
+        <torusGeometry args={[0.05, 0.012, 5, 10]} />
+        {lamb("#a07a30", { kind: "metal" })}
+      </mesh>
+      <Halo r={0.3} color="#ffb040" opacity={0.3} />
+    </group>
+  );
+}
+/** Run 139: Nana's drink fell through to the gem. A round glass bottle of red drink with a cork. */
+function AloftTonic() {
+  return (
+    <group scale={1.2}>
+      <mesh position={[0, -0.04, 0]}>
+        <sphereGeometry args={[0.105, 12, 9]} />
+        {lamb("#e03048", { emissive: "#c02040", emit: 0.45 })}
+      </mesh>
+      <mesh position={[0, -0.03, 0]}>
+        <sphereGeometry args={[0.13, 12, 9]} />
+        <meshBasicMaterial color="#d8f0ff" transparent opacity={0.28} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0.13, 0]}>
+        <cylinderGeometry args={[0.045, 0.06, 0.1, 10]} />
+        <meshBasicMaterial color="#d8f0ff" transparent opacity={0.4} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0.2, 0]}>
+        <cylinderGeometry args={[0.04, 0.035, 0.06, 8]} />
+        {lamb("#a8784a", { kind: "wood" })}
+      </mesh>
+      <mesh position={[-0.05, 0.02, 0.1]}>
+        <sphereGeometry args={[0.022, 6, 5]} />
+        <meshBasicMaterial color="#ffffff" toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+/** Run 139: a caught fish fell through to the gem. A silver-blue fish, head up, tail and fins. */
+function AloftFish() {
+  return (
+    <group rotation={[0, 0, Math.PI / 2 - 0.25]} scale={1.2}>
+      <mesh scale={[1, 0.42, 0.26]}>
+        <sphereGeometry args={[0.2, 12, 8]} />
+        {lamb("#7a9cc0", { kind: "metal" })}
+      </mesh>
+      <mesh position={[0, -0.04, 0]} scale={[0.9, 0.22, 0.24]}>
+        <sphereGeometry args={[0.19, 10, 6]} />
+        {lamb("#e8eef4")}
+      </mesh>
+      <mesh position={[-0.24, 0, 0]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.3]}>
+        <coneGeometry args={[0.1, 0.14, 6]} />
+        {lamb("#5a7aa0")}
+      </mesh>
+      <mesh position={[0.02, 0.09, 0]} rotation={[0, 0, -0.5]} scale={[1, 1, 0.25]}>
+        <coneGeometry args={[0.05, 0.1, 5]} />
+        {lamb("#5a7aa0")}
+      </mesh>
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[0.13, 0.02, sd * 0.045]}>
+          <sphereGeometry args={[0.02, 6, 5]} />
+          {lamb("#141414")}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Run 139: the belt pole (an 18 mm tube) vanished behind his head. A stout rod with a cork grip, a reel and a
+ * red-and-white float on the line. */
+function AloftPole() {
+  return (
+    <group rotation={[0, 0, -0.35]} position={[0, -0.15, 0]}>
+      <mesh position={[0, 0.25, 0]}>
+        <cylinderGeometry args={[0.018, 0.03, 0.9, 6]} />
+        {lamb("#8a5a2a", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, -0.14, 0]}>
+        <cylinderGeometry args={[0.04, 0.04, 0.2, 8]} />
+        {lamb("#c8a070", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0.045, -0.02, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <cylinderGeometry args={[0.05, 0.05, 0.035, 10]} />
+        {lamb("#9aa0a8", { kind: "metal" })}
+      </mesh>
+      <mesh position={[0.1, 0.42, 0]} rotation={[0, 0, 0.35]}>
+        <cylinderGeometry args={[0.004, 0.004, 0.5, 3]} />
+        <meshBasicMaterial color="#f4f4f4" />
+      </mesh>
+      <mesh position={[0.17, 0.22, 0]}>
+        <sphereGeometry args={[0.04, 8, 6]} />
+        {lamb("#e02a2a")}
+      </mesh>
+      <mesh position={[0.17, 0.18, 0]}>
+        <sphereGeometry args={[0.032, 8, 6]} />
+        {lamb("#f4f4f4")}
+      </mesh>
+    </group>
+  );
+}
+
 function Model({ id }: { id: string }) {
   switch (id) {
     case "sword": return <group rotation={[Math.PI, 0, 0]} position={[0, -0.3, 0]}><HeroSword /></group>;
     case "fire": return <group rotation={[Math.PI, 0, 0]} position={[0, -0.3, 0]}><FireSword /></group>;
     case "ice": return <group rotation={[Math.PI, 0, 0]} position={[0, -0.3, 0]}><IceSword /></group>;
     case "boom": return <HeroBoom scale={0.6} />;
-    case "bombs": return <HeroBomb scale={1.6} />;
+    case "bombs": return <AloftBomb />;
+    case "lantern": return <AloftLantern />;
+    case "tonic": return <AloftTonic />;
+    case "fish": return <AloftFish />;
+    case "pole": return <AloftPole />;
     case "sling": return <HeroSling />;
     case "shield": return <HeroShield />;
     case "coin": return <RupeeMesh />;
@@ -155,7 +338,8 @@ export function GetItemAloft() {
     if (!cur) return;
     const fx = -Math.sin(live.yaw) * 0.08;
     const fz = -Math.cos(live.yaw) * 0.08;
-    n.position.set(live.x + fx, live.y + 1.72 + Math.sin(clock.elapsedTime * 3) * 0.03, live.z + fz);
+    // Run 139: 1.95 m (was 1.72, inside the top of his big head: a held-up bottle or pole hid behind it).
+    n.position.set(live.x + fx, live.y + 1.95 + Math.sin(clock.elapsedTime * 3) * 0.03, live.z + fz);
     n.rotation.y = clock.elapsedTime * 1.2;
   });
   return <group ref={g} visible={false}>{id ? <Model id={id} /> : null}</group>;
