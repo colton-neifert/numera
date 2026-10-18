@@ -144,85 +144,73 @@ function WolfTail({
   shade: string;
   sway: RefObject<THREE.Group | null>;
 }) {
+  // Run 128: a bushy brush (fat in the middle, dark tip) with a few long tufts swept toward the tip, instead of a
+  // thin rod ringed with 42 quills. The tail hangs along -y of this group.
   const bits = useMemo(() => {
     const samples: { x: number; y: number; z: number; nx: number; ny: number; nz: number; h: number; w: number; col: string }[] = [];
-    const cols = [fur, shade, dark, fur, shade];
-    for (let i = 0; i < 7; i++) {
-      const u = i / 6;
-      const y = -0.08 - u * 0.82;
-      const r = 0.12 * (1 - u * 0.55);
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2 + i * 0.31;
-        const x = Math.sin(a) * r;
-        const z = Math.cos(a) * r * 0.85;
-        samples.push({
-          x,
-          y,
-          z,
-          nx: Math.sin(a) * 0.85,
-          ny: -0.35 - u * 0.2,
-          nz: Math.cos(a) * 0.85,
-          h: 0.14 + (1 - u) * 0.08 + (k % 3) * 0.02,
-          w: 0.05 + (k % 2) * 0.012,
-          col: cols[(i + k) % cols.length]!,
-        });
+    for (const [y, r, n] of [[-0.3, 0.1, 5], [-0.55, 0.1, 5]] as const) {
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2 + y * 3;
+        samples.push({ x: Math.sin(a) * r, y, z: Math.cos(a) * r, nx: Math.sin(a) * 0.12, ny: -1, nz: Math.cos(a) * 0.12, h: 0.17, w: 0.18, col: k % 2 ? shade : fur });
       }
     }
     return tuftBits(samples);
-  }, [fur, dark, shade]);
+  }, [fur, shade]);
   return (
     <group ref={sway} position={[0, 0.78, -0.28]} rotation={[1.05, 0, 0]}>
-      <mesh position={[0, -0.38, 0]} rotation={[0.08, 0, 0]} castShadow>
-        <capsuleGeometry args={[0.07, 0.72, 5, 8]} />
+      <mesh position={[0, -0.14, 0]} scale={[0.8, 1.4, 0.8]} castShadow>
+        <sphereGeometry args={[0.08, 10, 8]} />
         {lamb(fur, { kind: "wool" })}
       </mesh>
-      <mesh position={[0, -0.78, -0.02]} scale={[0.85, 1.15, 0.9]} castShadow>
-        <sphereGeometry args={[0.055, 7, 6]} />
-        {lamb(shade, { kind: "wool" })}
+      <mesh position={[0, -0.42, 0]} scale={[1, 1.9, 0.95]} castShadow>
+        <sphereGeometry args={[0.12, 10, 8]} />
+        {lamb(fur, { kind: "wool" })}
+      </mesh>
+      <mesh position={[0, -0.74, -0.01]} scale={[0.85, 1.3, 0.85]} castShadow>
+        <sphereGeometry args={[0.085, 10, 8]} />
+        {lamb(dark, { kind: "wool" })}
       </mesh>
       <FurTufts bits={bits} />
     </group>
   );
 }
 
-function WolfFur({ fur, dark, shade }: { fur: string; dark: string; shade: string }) {
+function WolfFur({ fur, dark, shade, belly }: { fur: string; dark: string; shade: string; belly: string }) {
+  // Run 128: fewer, bigger tufts that lie back along the body toward the tail (they radiated out like quills and
+  // the Gray Fang read as a porcupine). Authored in the lying torso's frame: capsule centre (0, 0.7, 0.04), radius
+  // 0.2, head end +z, tail end -z. Roots sit just under the surface; each blade points mostly -z, a little outward.
   const bits = useMemo(() => {
     const samples: { x: number; y: number; z: number; nx: number; ny: number; nz: number; h: number; w: number; col: string }[] = [];
-    const cols = [fur, shade, dark, fur, shade, fur];
-    const push = (
-      x: number,
-      y: number,
-      z: number,
-      nx: number,
-      ny: number,
-      nz: number,
-      h: number,
-      w: number,
-      col: string,
-    ) => samples.push({ x, y, z, nx, ny, nz, h, w, col });
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2 + 0.11;
-      const y = 1.28 + Math.sin(i * 1.9) * 0.05;
-      const r = 0.27 + (i % 4) * 0.018;
-      push(Math.sin(a) * r, y, Math.cos(a) * r * 0.78, Math.sin(a), 0.55 + (i % 5) * 0.08, Math.cos(a), 0.15 + (i % 4) * 0.035, 0.048 + (i % 3) * 0.01, cols[i % cols.length]!);
+    const push = (x: number, y: number, z: number, nx: number, ny: number, nz: number, h: number, w: number, col: string) =>
+      samples.push({ x, y, z, nx, ny, nz, h, w, col });
+    // Coat: a few broad tufts on the shoulders and haunches, lying nearly flat toward the tail (no tufts on the
+    // spine: they made a saw-tooth ridge; small ones everywhere read as quills).
+    for (const [z, a, col] of [[0.3, 1.15, fur], [0.3, 1.75, shade], [-0.26, 1.15, fur], [-0.26, 1.75, shade]] as const) {
+      for (const sd of [-1, 1]) {
+        const rr = 0.16;
+        push(sd * Math.sin(a) * rr, 0.7 + Math.cos(a) * rr, z, sd * Math.sin(a) * 0.06, Math.cos(a) * 0.05, -1, 0.21, 0.2, col);
+      }
     }
-    for (let i = 0; i < 10; i++) {
-      const u = i / 9;
-      push((i % 2 ? -1 : 1) * 0.04, 1.18 - u * 0.42, -0.22 - u * 0.04, 0, 0.2, -1, 0.16 + (1 - u) * 0.06, 0.055, i % 2 ? dark : shade);
+    // Neck ruff: a full collar round the neck, swept back over the shoulders.
+    for (let k = 0; k < 11; k++) {
+      const a = -2.5 + (k / 10) * 5;
+      push(Math.sin(a) * 0.17, 0.86 + Math.cos(a) * 0.16, 0.5, Math.sin(a) * 0.4, Math.cos(a) * 0.3 + 0.05, -0.85,
+        0.23, 0.17, k % 3 === 1 ? shade : fur);
     }
-    for (const sd of [-1, 1]) {
-      push(sd * 0.24, 1.14, 0.08, sd, 0.4, 0.35, 0.16, 0.055, fur);
-      push(sd * 0.22, 1.04, 0.16, sd * 0.7, 0.15, 0.7, 0.14, 0.05, shade);
-      push(sd * 0.2, 0.94, -0.12, sd * 0.5, 0.1, -0.8, 0.15, 0.05, dark);
-      push(sd * 0.18, 0.82, 0.1, sd, 0.05, 0.4, 0.12, 0.045, fur);
-    }
-    for (let i = 0; i < 8; i++) {
-      const a = -0.8 + (i / 7) * 1.6;
-      push(Math.sin(a) * 0.16, 1.34, 0.1 + Math.cos(a) * 0.08, Math.sin(a) * 0.4, 1, 0.2, 0.11 + (i % 3) * 0.02, 0.04, i % 2 ? shade : fur);
-    }
+    // Chest bib under the jaw, pale like the belly.
+    for (const x of [-0.07, 0, 0.07]) push(x, 0.66, 0.6, x * 2, -0.7, -0.5, 0.17, 0.15, belly);
     return tuftBits(samples);
-  }, [fur, dark, shade]);
-  return <FurTufts bits={bits} />;
+  }, [fur, dark, shade, belly]);
+  return (
+    <group>
+      {/* Dark saddle down the back, the wolf marking (one draw). */}
+      <mesh position={[0, 0.85, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[1.1, 1, 0.55]} castShadow>
+        <capsuleGeometry args={[0.13, 0.62, 4, 10]} />
+        {lamb(dark, { kind: "wool" })}
+      </mesh>
+      <FurTufts bits={bits} />
+    </group>
+  );
 }
 
 function BackSpikes({ color, tip }: { color: string; tip: string }) {
@@ -752,18 +740,8 @@ export function N64Foe({
           </>
         )}
         {wolf ? (
-          // Run 127: the wolf's torso is the upright capsule laid along +z (rotation x pi/2 about its centre), but the
-          // chest lump and the fur ruff were still placed for the upright body, so they hung 0.3-0.6 m above the
-          // back (a floating fur ball and a cloud of loose tufts over the Gray Fang). Lay them down the same way.
-          <group position={[0, 0.7, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
-            <group position={[0, -0.7, -0.04]}>
-              <mesh position={[0, 1.26, 0.05]} rotation={[0.22, 0, 0]} castShadow>
-                <capsuleGeometry args={[0.075, 0.18, 6, 10]} />
-                {lamb(fur, { kind: "wool" })}
-              </mesh>
-              <WolfFur fur={fur} dark={dark} shade={shade} />
-            </group>
-          </group>
+          // Run 127/128: the old upright chest lump and quill ruff are gone; the coat is authored for the lying torso.
+          <WolfFur fur={fur} dark={dark} shade={shade} belly={belly} />
         ) : (
           <>
             <mesh position={[0, 1.26, 0.05]} rotation={[0.22, 0, 0]} castShadow>
@@ -842,8 +820,9 @@ export function N64Foe({
                 {lamb("#1a1410")}
               </mesh>
               {[-1, 1].map((sd) => (
-                <group key={`we${sd}`} position={[sd * 0.1, 0.16, -0.06]} rotation={[0.12, sd * 0.22, sd * 0.38]}>
-                  <mesh scale={[0.48, 1, 0.22]} castShadow>
+                <group key={`we${sd}`} position={[sd * 0.095, 0.17, -0.05]} rotation={[-0.08, sd * 0.2, sd * 0.12]}>
+                  {/* Run 128: upright, pointed wolf ears (they splayed sideways at 0.38 rad). */}
+                  <mesh scale={[0.85, 1.0, 0.32]} castShadow>
                     <coneGeometry args={[0.1, 0.26, 5]} />
                     {lamb(fur, { kind: "wool" })}
                   </mesh>
@@ -851,7 +830,7 @@ export function N64Foe({
                     <coneGeometry args={[0.1, 0.24, 5]} />
                     {lamb("#c4a090")}
                   </mesh>
-                  <mesh position={[0, 0.12, 0]} rotation={[0.2, 0, 0]} scale={[0.35, 0.45, 0.18]}>
+                  <mesh position={[0, 0.06, 0.004]} rotation={[0.1, 0, 0]} scale={[0.62, 0.5, 0.36]}>
                     <coneGeometry args={[0.08, 0.1, 4]} />
                     {lamb(shade, { kind: "wool" })}
                   </mesh>

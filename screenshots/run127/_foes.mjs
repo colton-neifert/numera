@@ -19,7 +19,7 @@ for (const k of KINDS) for (const pose of POSES) {
     await p.evaluate(([pp, h]) => { const u = new URL(location.href); u.searchParams.set("p", pp.join(",")); u.searchParams.set("t", `0,${h},0`); history.replaceState(null, "", u); }, [P, H]);
     await p.waitForTimeout(4000);
     // Page screenshot (the lab has no DOM overlay): canvas toDataURL kept handing back the first view.
-    await p.screenshot({ path: `screenshots/run127/${TAG}-${k}-${pose}-${cam}.jpg`, quality: 85 });
+    await p.screenshot({ path: `screenshots/${process.env.OUT || "run127"}/${TAG}-${k}-${pose}-${cam}.jpg`, quality: 85 });
   }
   console.log(k, pose, "ok");
 }
