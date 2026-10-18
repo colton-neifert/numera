@@ -101,7 +101,8 @@ function SlimTail({
 }
 
 const TUFT_GEO = (() => {
-  const g = new THREE.ConeGeometry(1, 1, 4);
+  // Run 130: 6 sides (was 4) so a tuft reads as a soft lock, not a flat blade.
+  const g = new THREE.ConeGeometry(1, 1, 6);
   g.translate(0, 0.5, 0);
   return g;
 })();
@@ -151,7 +152,7 @@ function WolfTail({
     for (const [y, r, n] of [[-0.3, 0.1, 5], [-0.55, 0.1, 5]] as const) {
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2 + y * 3;
-        samples.push({ x: Math.sin(a) * r, y, z: Math.cos(a) * r, nx: Math.sin(a) * 0.12, ny: -1, nz: Math.cos(a) * 0.12, h: 0.17, w: 0.18, col: k % 2 ? shade : fur });
+        samples.push({ x: Math.sin(a) * r, y, z: Math.cos(a) * r, nx: Math.sin(a) * 0.12, ny: -1, nz: Math.cos(a) * 0.12, h: 0.13, w: 0.2, col: k % 2 ? shade : fur });
       }
     }
     return tuftBits(samples);
@@ -188,14 +189,14 @@ function WolfFur({ fur, dark, shade, belly }: { fur: string; dark: string; shade
     for (const [z, a, col] of [[0.3, 1.15, fur], [0.3, 1.75, shade], [-0.26, 1.15, fur], [-0.26, 1.75, shade]] as const) {
       for (const sd of [-1, 1]) {
         const rr = 0.16;
-        push(sd * Math.sin(a) * rr, 0.7 + Math.cos(a) * rr, z, sd * Math.sin(a) * 0.06, Math.cos(a) * 0.05, -1, 0.21, 0.2, col);
+        push(sd * Math.sin(a) * rr, 0.7 + Math.cos(a) * rr, z, sd * Math.sin(a) * 0.06, Math.cos(a) * 0.05, -1, 0.16, 0.22, col);
       }
     }
     // Neck ruff: a full collar round the neck, swept back over the shoulders.
     for (let k = 0; k < 11; k++) {
       const a = -2.5 + (k / 10) * 5;
       push(Math.sin(a) * 0.17, 0.86 + Math.cos(a) * 0.16, 0.5, Math.sin(a) * 0.4, Math.cos(a) * 0.3 + 0.05, -0.85,
-        0.23, 0.17, k % 3 === 1 ? shade : fur);
+        0.2, 0.18, k % 3 === 1 ? shade : fur);
     }
     // Chest bib under the jaw, pale like the belly.
     for (const x of [-0.07, 0, 0.07]) push(x, 0.66, 0.6, x * 2, -0.7, -0.5, 0.17, 0.15, belly);
@@ -835,16 +836,22 @@ export function N64Foe({
           ) : null}
           {wolf ? (
             <>
-              <mesh name="wolfSnout" position={[0, -0.03, 0.3]} rotation={[Math.PI / 2 + 0.1, 0, 0]} castShadow>
-                <capsuleGeometry args={[0.058, 0.38, 6, 12]} />
+              {/* Run 130: a tapered wolf muzzle (it was a 0.5 m straight rod): thick where it meets the brow, narrowing to
+                  a dark nose, a little shorter, with a pale lower jaw under it and a brow lump joining it to the skull. */}
+              <mesh position={[0, 0.035, 0.14]} scale={[1.1, 0.72, 1.15]} castShadow>
+                <sphereGeometry args={[0.1, 12, 8]} />
+                {lamb(fur, { kind: "wool" })}
+              </mesh>
+              <mesh name="wolfSnout" position={[0, -0.025, 0.3]} rotation={[Math.PI / 2 + 0.12, 0, 0]} scale={[1, 1, 0.82]} castShadow>
+                <cylinderGeometry args={[0.045, 0.098, 0.32, 10]} />
                 {lamb(snout, { kind: "wool" })}
               </mesh>
-              <mesh position={[0, -0.04, 0.26]} rotation={[Math.PI / 2 + 0.18, 0, 0]}>
-                <capsuleGeometry args={[0.042, 0.18, 6, 14]} />
+              <mesh position={[0, -0.088, 0.27]} rotation={[Math.PI / 2 + 0.24, 0, 0]} scale={[1, 1, 0.55]} castShadow>
+                <cylinderGeometry args={[0.032, 0.075, 0.26, 8]} />
                 {lamb(belly, { kind: "wool" })}
               </mesh>
-              <mesh position={[0, 0.0, 0.46]} scale={[1.15, 0.72, 0.9]} castShadow>
-                <sphereGeometry args={[0.042, 16, 12]} />
+              <mesh position={[0, -0.01, 0.455]} scale={[1.2, 0.85, 0.95]} castShadow>
+                <sphereGeometry args={[0.04, 12, 8]} />
                 {lamb("#1a1410")}
               </mesh>
               {[-1, 1].map((sd) => (
@@ -891,7 +898,7 @@ export function N64Foe({
                 </group>
               ))}
               {[-1, 1].map((sd) => (
-                <mesh key={`wf${sd}`} name="wolfFang" position={[sd * 0.032, -0.07, 0.4]} rotation={[Math.PI * 0.95, 0, sd * 0.18]} castShadow>
+                <mesh key={`wf${sd}`} name="wolfFang" position={[sd * 0.03, -0.075, 0.38]} rotation={[Math.PI * 0.95, 0, sd * 0.18]} castShadow>
                   <coneGeometry args={[0.014, 0.08, 5]} />
                   {lamb("#f4eee6")}
                 </mesh>
