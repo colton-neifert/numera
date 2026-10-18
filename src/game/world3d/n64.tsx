@@ -373,24 +373,41 @@ function KingMantle() {
 }
 
 function ChampionBody() {
+  // Run 128: the Temple Warden was a stack of plain boxes (no neck: the head floated 13 cm over the torso; the
+  // arms sat inside the torso, so only two flat stubs showed). Now an armoured temple knight: tapered breastplate
+  // with a gold sun, gorget, brass pauldrons, belt and buckle, a red tabard; the greatsword stays on the back.
   return (
     <group>
-      <mesh position={[0, 1.02, 0.02]} castShadow>
-        <boxGeometry args={[0.78, 0.82, 0.4]} />
-        {lamb("#454a54")}
+      <mesh position={[0, 1.04, 0.02]} scale={[1, 1, 0.62]} castShadow>
+        <cylinderGeometry args={[0.4, 0.3, 0.82, 8]} />
+        {lamb("#5c6270", { kind: "metal" })}
+      </mesh>
+      <mesh position={[0, 1.5, 0.02]} castShadow>
+        <cylinderGeometry args={[0.15, 0.22, 0.18, 8]} />
+        {lamb("#4a505c", { kind: "metal" })}
+      </mesh>
+      <mesh position={[0, 1.14, 0.25]} rotation={[0, 0, Math.PI / 4]} scale={[1, 1, 0.35]}>
+        <octahedronGeometry args={[0.11, 0]} />
+        {lamb("#e0b83a", { kind: "metal", emissive: "#c08020", emit: 0.35 })}
       </mesh>
       <mesh position={[0, 0.62, 0.02]} castShadow>
-        <boxGeometry args={[0.52, 0.22, 0.34]} />
-        {lamb("#2e2824")}
+        <boxGeometry args={[0.56, 0.16, 0.38]} />
+        {lamb("#2e2824", { kind: "leather" })}
       </mesh>
-      <mesh position={[-0.46, 1.28, 0.02]} castShadow>
-        <boxGeometry args={[0.32, 0.16, 0.34]} />
-        {lamb("#6a6044")}
+      <mesh position={[0, 0.62, 0.21]}>
+        <boxGeometry args={[0.12, 0.12, 0.04]} />
+        {lamb("#c9a227", { kind: "metal" })}
       </mesh>
-      <mesh position={[0.46, 1.28, 0.02]} castShadow>
-        <boxGeometry args={[0.32, 0.16, 0.34]} />
-        {lamb("#6a6044")}
+      <mesh position={[0, 0.34, 0.17]} rotation={[-0.06, 0, 0]} castShadow>
+        <boxGeometry args={[0.32, 0.46, 0.03]} />
+        {lamb("#7a2430", { kind: "cloth" })}
       </mesh>
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[sd * 0.44, 1.34, 0.02]} scale={[1.1, 0.75, 1.05]} castShadow>
+          <sphereGeometry args={[0.19, 10, 8]} />
+          {lamb("#6a6044", { kind: "metal" })}
+        </mesh>
+      ))}
       <mesh position={[0.08, 1.15, -0.22]} rotation={[0.15, 0, 0.15]} castShadow>
         <boxGeometry args={[0.08, 1.15, 0.06]} />
         {lamb("#2a241c")}
@@ -794,10 +811,21 @@ export function N64Foe({
             </mesh>
           </group>
           {champion ? (
-            <mesh position={[0, 0.02, 0.04]} castShadow>
-              <boxGeometry args={[0.36, 0.32, 0.36]} />
-              {lamb("#3c4250")}
-            </mesh>
+            // Great helm: barrel, rounded crown and a red crest (was a plain box).
+            <group>
+              <mesh position={[0, 0, 0.03]} castShadow>
+                <cylinderGeometry args={[0.18, 0.19, 0.34, 8]} />
+                {lamb("#5c6270", { kind: "metal" })}
+              </mesh>
+              <mesh position={[0, 0.17, 0.03]} scale={[1, 0.6, 1]} castShadow>
+                <sphereGeometry args={[0.18, 8, 6]} />
+                {lamb("#5c6270", { kind: "metal" })}
+              </mesh>
+              <mesh position={[0, 0.3, 0]} castShadow>
+                <boxGeometry args={[0.05, 0.14, 0.36]} />
+                {lamb("#7a2430", { kind: "cloth" })}
+              </mesh>
+            </group>
           ) : null}
           {wolf ? (
             <mesh castShadow scale={[1.18, 0.78, 1.05]}>
@@ -871,14 +899,17 @@ export function N64Foe({
             </>
           ) : champion ? (
             <group>
-              <mesh position={[-0.08, 0.02, 0.18]}>
-                <boxGeometry args={[0.07, 0.035, 0.04]} />
-                {lamb("#1a1c22")}
+              {/* Visor slit with two amber eyes glowing in it. */}
+              <mesh position={[0, 0.03, 0.205]}>
+                <boxGeometry args={[0.27, 0.055, 0.04]} />
+                {lamb("#14161a")}
               </mesh>
-              <mesh position={[0.08, 0.02, 0.18]}>
-                <boxGeometry args={[0.07, 0.035, 0.04]} />
-                {lamb("#1a1c22")}
-              </mesh>
+              {[-0.065, 0.065].map((x) => (
+                <mesh key={x} position={[x, 0.03, 0.222]}>
+                  <boxGeometry args={[0.05, 0.026, 0.012]} />
+                  {lamb("#ffc850", { emissive: "#ffb030", emit: 1.4 })}
+                </mesh>
+              ))}
             </group>
           ) : (
             <LizardHead coat={coat} royal={royal} />
@@ -929,10 +960,17 @@ export function N64Foe({
           ))}
             </>
           ) : champion ? (
-            <mesh position={[0, -0.28, 0.02]} castShadow>
-              <capsuleGeometry args={[0.11, 0.42, 4, 8]} />
-              {lamb("#3a342c")}
-            </mesh>
+            // Out from under the breastplate (the arm pivots sit inside its 0.4 m half-width), steel with a gauntlet.
+            <group position={[-0.2, 0, 0]}>
+              <mesh position={[0, -0.3, 0.02]} castShadow>
+                <capsuleGeometry args={[0.1, 0.42, 4, 8]} />
+                {lamb("#4a505c", { kind: "metal" })}
+              </mesh>
+              <mesh position={[0, -0.62, 0.04]} castShadow>
+                <boxGeometry args={[0.17, 0.16, 0.18]} />
+                {lamb("#3a342c", { kind: "leather" })}
+              </mesh>
+            </group>
           ) : (
             <group rotation={[0, 0, -0.5]}>
               <LizardArm coat={coat} side={-1} pauldron={seed % 2 === 0} />
@@ -962,10 +1000,17 @@ export function N64Foe({
           ))}
             </>
           ) : champion ? (
-            <mesh position={[0, -0.28, 0.02]} castShadow>
-              <capsuleGeometry args={[0.11, 0.42, 4, 8]} />
-              {lamb("#3a342c")}
-            </mesh>
+            // Out from under the breastplate (the arm pivots sit inside its 0.4 m half-width), steel with a gauntlet.
+            <group position={[0.2, 0, 0]}>
+              <mesh position={[0, -0.3, 0.02]} castShadow>
+                <capsuleGeometry args={[0.1, 0.42, 4, 8]} />
+                {lamb("#4a505c", { kind: "metal" })}
+              </mesh>
+              <mesh position={[0, -0.62, 0.04]} castShadow>
+                <boxGeometry args={[0.17, 0.16, 0.18]} />
+                {lamb("#3a342c", { kind: "leather" })}
+              </mesh>
+            </group>
           ) : (
             <group rotation={[0, 0, 0.5]}>
               <LizardArm coat={coat} side={1} pauldron={seed % 3 === 0} />
@@ -1031,10 +1076,17 @@ export function N64Foe({
           </group>
             </>
           ) : champion ? (
-            <mesh position={[0, -0.45, 0.02]} castShadow>
-              <capsuleGeometry args={[0.11, 0.7, 4, 8]} />
-              {lamb("#2a2622")}
-            </mesh>
+            <group>
+              <mesh position={[0, -0.42, 0.02]} castShadow>
+                <capsuleGeometry args={[0.11, 0.64, 4, 8]} />
+                {lamb("#4a505c", { kind: "metal" })}
+              </mesh>
+              {/* Boot: same sole height as the old leg capsule (-0.91), so the feet stay on the floor. */}
+              <mesh position={[0, -0.84, 0.06]} castShadow>
+                <boxGeometry args={[0.22, 0.14, 0.3]} />
+                {lamb("#2a2622", { kind: "leather" })}
+              </mesh>
+            </group>
           ) : (
             <LizardLeg coat={coat} side={-1} />
           )}
@@ -1062,10 +1114,17 @@ export function N64Foe({
           </group>
             </>
           ) : champion ? (
-            <mesh position={[0, -0.45, 0.02]} castShadow>
-              <capsuleGeometry args={[0.11, 0.7, 4, 8]} />
-              {lamb("#2a2622")}
-            </mesh>
+            <group>
+              <mesh position={[0, -0.42, 0.02]} castShadow>
+                <capsuleGeometry args={[0.11, 0.64, 4, 8]} />
+                {lamb("#4a505c", { kind: "metal" })}
+              </mesh>
+              {/* Boot: same sole height as the old leg capsule (-0.91), so the feet stay on the floor. */}
+              <mesh position={[0, -0.84, 0.06]} castShadow>
+                <boxGeometry args={[0.22, 0.14, 0.3]} />
+                {lamb("#2a2622", { kind: "leather" })}
+              </mesh>
+            </group>
           ) : (
             <LizardLeg coat={coat} side={1} />
           )}
