@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt } from "./field";
@@ -7,29 +7,74 @@ import { lamb } from "./mats";
 import { useGame } from "../store";
 import { sfx, setMusicDuck } from "../audio";
 import { CAVE_AT, MOUTH, onSurface } from "./realms";
+import { Instanced, type Inst } from "./hushWood";
+
+/**
+ * Run 123: the mouth was two brown boxes under a slab. Now a crag of big rough boulders with a dark throat:
+ * thin dark throat walls and roof (0.7 m, inner faces where the boxes' were), boulders flank and roof the opening
+ * and moss sits on the top stones. Same footprint as collideMouth (|dx| < 5.2, dz -12.5..0.6); the walk-in slot
+ * (|dx| < 1.6, under 5 m) stays clear. 4 draws (throat, back, rocks, moss).
+ */
+const ROCK_GEO = new THREE.DodecahedronGeometry(1, 0);
+function useCrag() {
+  return useMemo(() => {
+    const y0 = heightAt(MOUTH.x, MOUTH.z);
+    const gl = (x: number, z: number) => heightAt(MOUTH.x + x, MOUTH.z + z) - y0;
+    const rocks: Inst[] = [];
+    const moss: Inst[] = [];
+    const cols = ["#5e5348", "#6a5e50", "#544a40", "#73685a", "#4c443a"];
+    let k = 0;
+    const rock = (x: number, y: number | null, z: number, r: number, sy = 0.85, sx = 1) => {
+      const yy = y ?? gl(x, z) + r * sy * 0.45;
+      rocks.push({ x: MOUTH.x + x, y: y0 + yy, z: MOUTH.z + z, sx: r * sx, sy: r * sy, sz: r, ry: (k * 1.37) % 6.28, c: cols[k++ % cols.length] });
+    };
+    // front ring round the opening (the hole is |x| < 1.6, up to ~5 m)
+    for (const s of [-1, 1]) {
+      rock(s * 2.75, null, 0.2, 1.3, 1.0, 0.85);
+      rock(s * 2.6, 3.0, 0.25, 1.2, 1.1, 0.8);
+      rock(s * 2.3, 5.0, 0.3, 1.15, 0.9, 0.9);
+      rock(s * 4.3, null, -0.4, 1.5, 0.9);
+    }
+    rock(0, 6.25, 0.25, 1.55, 0.75, 1.3); // capstone over the mouth
+    // flanks and roof: the bulk of the crag, inside the collider footprint
+    for (const s of [-1, 1])
+      for (const z of [-2.4, -6.2, -10.0]) {
+        rock(s * 3.75, null, z, 2.1, 1.25);
+        rock(s * 3.2, 4.7, z - 0.7, 1.85, 0.85);
+      }
+    for (const z of [-2.0, -5.6, -9.2]) rock(0, 6.7, z, 2.3, 0.72, 1.3);
+    rock(0, 2.0, -12.0, 2.2, 1.2, 1.4); // back of the crag
+    // rubble at the foot
+    for (const [x, z, r] of [[-5.4, 1.2, 0.55], [5.0, 1.4, 0.5], [-3.6, 2.0, 0.4], [3.4, 1.9, 0.35], [-5.8, -5, 0.7], [5.6, -8, 0.65]] as const) rock(x, null, z, r, 0.7);
+    // moss on the top stones
+    for (const [x, z, r] of [[0, 0.2, 1.1], [-1.4, -3, 1.4], [1.6, -6.6, 1.5], [-0.8, -9.6, 1.3], [-3.3, -4.4, 1.0], [3.4, -9, 1.0]] as const)
+      moss.push({ x: MOUTH.x + x, y: y0 + (z > -1 ? 7.25 : Math.abs(x) > 2.5 ? 6.55 : 8.25), z: MOUTH.z + z, sx: r, sy: 0.22, sz: r * 0.9, ry: x, c: x > 0 ? "#4f7a34" : "#5a8a3c" });
+    return { y0, rocks, moss };
+  }, []);
+}
 
 function Mouth() {
-  const y = heightAt(MOUTH.x, MOUTH.z);
+  const { y0, rocks, moss } = useCrag();
   return (
-    <group position={[MOUTH.x, y, MOUTH.z]}>
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * 3.2, 3.2, -5]} castShadow receiveShadow>
-          <boxGeometry args={[3.2, 6.4, 12]} />
-          {lamb("#5c4e42", { kind: "stone" })}
+    <group>
+      <group position={[MOUTH.x, y0, MOUTH.z]}>
+        {[-1, 1].map((s) => (
+          <mesh key={s} position={[s * 1.95, 2.4, -5.4]} receiveShadow>
+            <boxGeometry args={[0.7, 6.4, 11.2]} />
+            {lamb("#2e2822", { kind: "stone" })}
+          </mesh>
+        ))}
+        <mesh position={[0, 5.6, -5.4]}>
+          <boxGeometry args={[4.6, 1.2, 11.2]} />
+          {lamb("#26201b", { kind: "stone" })}
         </mesh>
-      ))}
-      <mesh position={[0, 6.2, -5]} castShadow>
-        <boxGeometry args={[9, 2.2, 12]} />
-        {lamb("#4a3e34", { kind: "stone" })}
-      </mesh>
-      <mesh position={[0, 2.2, -10.6]}>
-        <boxGeometry args={[3.2, 4, 1.2]} />
-        {lamb("#141210")}
-      </mesh>
-      <mesh position={[1.4, 3.4, -2]}>
-        <boxGeometry args={[0.28, 2.4, 0.22]} />
-        {lamb("#2f6a34")}
-      </mesh>
+        <mesh position={[0, 2.7, -10.6]}>
+          <boxGeometry args={[3.4, 5.6, 1.2]} />
+          {lamb("#141210")}
+        </mesh>
+      </group>
+      <Instanced geo={ROCK_GEO} list={rocks} color="#ffffff" cast />
+      <Instanced geo={ROCK_GEO} list={moss} color="#ffffff" />
     </group>
   );
 }
