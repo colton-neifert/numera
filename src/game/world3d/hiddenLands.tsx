@@ -15,6 +15,7 @@ import { HushWood } from "./hushWood";
 import { EastFields } from "./eastFields";
 import { NorthFields } from "./northFields";
 import { CastleBanners } from "./castleBanners";
+import { Barrow } from "./barrow";
 import {
   CAVE_HEART,
   CAVE_PATH,
@@ -947,6 +948,7 @@ export function HiddenLands() {
       <EastFields />
       <NorthFields />
       <CastleBanners />
+      <Barrow />
     </group>
   );
 }
