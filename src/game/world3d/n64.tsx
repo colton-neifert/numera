@@ -411,7 +411,12 @@ function ChampionBody() {
       ))}
       {/* Run 130: a sheathed greatsword slung across the back, hilt over the left shoulder (it was a bare pale plank
           standing up behind the head with no hilt, which read as a mystery shape). */}
-      <group position={[0, 1.1, -0.27]} rotation={[0, 0, 0.5]}>
+      {/* Run 131: flat on the back plate (it stood 4 cm off it), leaning with the plate's taper, held by a strap. */}
+      <mesh position={[0, 1.05, 0.245]} rotation={[0, 0, -0.5]}>
+        <boxGeometry args={[0.06, 0.95, 0.02]} />
+        {lamb("#3a2a1e", { kind: "leather" })}
+      </mesh>
+      <group position={[0, 1.1, -0.225]} rotation={[-0.07, 0, 0.5]}>
         <mesh castShadow>
           <boxGeometry args={[0.15, 1.2, 0.06]} />
           {lamb("#3a2a1e", { kind: "leather" })}
@@ -670,7 +675,8 @@ export function N64Foe({
 
     flick.current -= dt;
     if (tongue.current) {
-      if (wolf) {
+      // Run 131: no lizard tongue flicking out through the Warden's visor (a thin red sliver in front of the helm).
+      if (wolf || champion) {
         tongue.current.visible = false;
       } else {
         if (flick.current <= 0 && Math.random() < dt * 0.35) flick.current = 0.14;
