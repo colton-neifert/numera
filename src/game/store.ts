@@ -138,6 +138,8 @@ type GameStore = {
   gems: Record<GemId, boolean>;
   gemsPlaced: GemId[];
   openedChests: string[];
+  /** Run 143 calm-spot math: signs read and doors opened by a solved problem (ids), and when each prompt last showed (ms). */
+  mathSpots?: MathSpotsSave;
   heartsExtra: number;
   heartsFrom: string[];
   quests: Record<string, number>;
@@ -280,6 +282,17 @@ function sendHomeFromDeath() {
   sfx.over();
 }
 
+export type MathSpotsSave = { signs: string[]; doors: string[]; at: Record<string, number> };
+
+/** Old saves have no mathSpots; junk is dropped. */
+export function normMathSpots(v: unknown): MathSpotsSave {
+  const o = (v && typeof v === "object" ? v : {}) as Partial<MathSpotsSave>;
+  const ids = (a: unknown) => (Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : []);
+  const at: Record<string, number> = {};
+  if (o.at && typeof o.at === "object") for (const [k, n] of Object.entries(o.at)) if (typeof n === "number" && Number.isFinite(n)) at[k] = n;
+  return { signs: ids(o.signs), doors: ids(o.doors), at };
+}
+
 export const useGame = create<GameStore>()(
   persist(
     (set, get) => ({
@@ -383,6 +396,7 @@ export const useGame = create<GameStore>()(
       gems: { emerald: false, ruby: false, sapphire: false },
       gemsPlaced: [],
       openedChests: [],
+      mathSpots: { signs: [], doors: [], at: {} },
       heartsExtra: 0,
       heartsFrom: [],
       quests: {},
@@ -1514,6 +1528,7 @@ export const useGame = create<GameStore>()(
         gems: s.gems,
         gemsPlaced: s.gemsPlaced,
         openedChests: s.openedChests,
+        mathSpots: s.mathSpots,
         heartsExtra: s.heartsExtra,
         heartsFrom: s.heartsFrom,
         quests: s.quests,
@@ -1538,6 +1553,7 @@ export const useGame = create<GameStore>()(
           horseName: typeof p.horseName === "string" ? p.horseName : "",
           hasHorse: Boolean(p.horseName),
           ...migrateRelics(p as unknown as Record<string, unknown>),
+          mathSpots: normMathSpots(p.mathSpots),
         };
       },
     },

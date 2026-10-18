@@ -1,7 +1,7 @@
 import { migrateRelics, type SuitWear } from "./relics";
 import { DEFAULT_OUTFIT, DEFAULT_WEAPON, playerMaxHp, type GemId } from "./content";
 import { DEFAULT_LOOK, type HeroLookPick } from "./looks";
-import { useGame } from "./store";
+import { normMathSpots, useGame, type MathSpotsSave } from "./store";
 import type { GradeBand, OutfitId, WeaponId, WorldId } from "./types";
 import { startRung, clampRung } from "./math";
 import { rollMystery, hashSeed, setMystery, type MysteryState } from "./mystery";
@@ -64,6 +64,8 @@ export type SaveData = {
   gems: Record<GemId, boolean>;
   gemsPlaced: GemId[];
   openedChests?: string[];
+  /** Run 143: signs/doors opened by a solved problem and prompt times; missing in old files. */
+  mathSpots?: MathSpotsSave;
   quests?: Record<string, number>;
   mailGot?: string[];
   mailSent?: string[];
@@ -298,6 +300,7 @@ export function snapshotSave(): SaveData {
     gems: s.gems ?? { emerald: false, ruby: false, sapphire: false },
     gemsPlaced: s.gemsPlaced ?? [],
     openedChests: s.openedChests ?? [],
+    mathSpots: normMathSpots(s.mathSpots),
     quests: s.quests ?? {},
     mailGot: s.mailGot ?? [],
     mailSent: s.mailSent ?? [],
@@ -410,6 +413,7 @@ export function loadSlot(i: number) {
     gems: data.gems ?? { emerald: false, ruby: false, sapphire: false },
     gemsPlaced: data.gemsPlaced ?? [],
     openedChests: data.openedChests ?? [],
+    mathSpots: normMathSpots(data.mathSpots),
     quests: data.quests ?? {},
     mathRung: clampRung(data.grade ?? "g23", typeof data.mathRung === "number" ? data.mathRung : undefined),
     mathStreak: typeof data.mathStreak === "number" ? data.mathStreak : 0,
@@ -495,6 +499,7 @@ export function continueSlot() {
     gems: data.gems ?? { emerald: false, ruby: false, sapphire: false },
     gemsPlaced: data.gemsPlaced ?? [],
     openedChests: data.openedChests ?? [],
+    mathSpots: normMathSpots(data.mathSpots),
     quests: data.quests ?? {},
     mathRung: clampRung(data.grade ?? "g23", typeof data.mathRung === "number" ? data.mathRung : undefined),
     mathStreak: typeof data.mathStreak === "number" ? data.mathStreak : 0,
