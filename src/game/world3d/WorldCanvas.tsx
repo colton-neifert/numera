@@ -1660,6 +1660,7 @@ function Player({
   const orbit = useRef(0);
   const camPitch = useRef(0);
   const camDist = useRef(5.8);
+  const gateTilt = useRef(0);
   const camDesired = useRef(new THREE.Vector3());
   const gateCam = useRef(0);
   /** Latch so the temple jewel's onGate fires once per visit. */
@@ -3962,12 +3963,18 @@ function Player({
     // widening halved), a touch lower, so the hero reads at about 1/5 like a third-person adventure camera.
     // Run 109: on horseback 8.2 m left the rider ~1/6 of the frame at 1024x768; closer at a walk, opening a little at a gallop.
     camDist.current += ((live.mounted ? 6.9 + Math.min(1, Math.abs(live.speed) / 14) * 0.9 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * 4.6));
+    // Run 124: at the castle gate the chase camera framed only ~12 m up, so the towers were cut off. Within ~20 m of
+    // the drawbridge's outer end (KEEP_Z - MOAT_OUT, z 62), facing the castle, pull back a little, sit lower and aim higher: the castle reads huge.
+    const gateW = worldId === "meadow" && !live.house && !live.dungeon && !live.zipping && !lockOn && !inCave && !wide
+      ? Math.max(0, Math.min(1, (22 - Math.hypot(live.x, live.z - (KEEP_Z - 34))) / 8)) * Math.max(0, Math.min(1, fz * 2.5 - 0.5))
+      : 0;
+    gateTilt.current += (gateW - gateTilt.current) * (1 - Math.exp(-dt * 3));
     // Run 112: at 2.85 m straight behind, the rider hid the horse; higher and off the shoulder her head and back show.
     const height = live.mounted ? 3.7 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 2.15 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35;
-    const dist = live.zipping ? camDist.current : live.house === "yours" ? camDist.current : live.house ? 4.2 : camDist.current;
+    const dist = live.zipping ? camDist.current : live.house === "yours" ? camDist.current : live.house ? 4.2 : camDist.current + gateTilt.current * 1.4;
     const lead = live.house || live.dungeon ? 0 : Math.min(2.2, Math.abs(live.speed) * 0.075);
     const desired = camDesired.current;
-    desired.set(live.x + fx * -dist + fx * lead, live.y + height + camPitch.current * 1.6 + (live.rolling ? 1.15 : 0), live.z + fz * -dist + fz * lead);
+    desired.set(live.x + fx * -dist + fx * lead, live.y + height - gateTilt.current * 0.55 + camPitch.current * 1.6 + (live.rolling ? 1.15 : 0), live.z + fz * -dist + fz * lead);
     if (live.rolling) {
       desired.x -= fx * 1.6;
       desired.z -= fz * 1.6;
@@ -4157,7 +4164,7 @@ function Player({
     } else if (lockOn && live.lock) {
       camera.lookAt((live.x + live.lock.x) * 0.5, live.y + 1.12, (live.z + live.lock.z) * 0.5);
     } else {
-      const lookT = live.y + 1.32 - camPitch.current * 2.4;
+      const lookT = live.y + 1.32 + gateTilt.current * 1.7 - camPitch.current * 2.4;
       if (!Number.isFinite(camLookY.current) || Math.abs(lookT - camLookY.current) > 2.5) camLookY.current = lookT;
       else {
         // Soft for small steps (stairs, curbs), firm for real motion (a fall), so the hero never leaves frame.
