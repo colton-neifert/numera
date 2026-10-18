@@ -18,6 +18,6 @@ if (process.env.ARENA) {
   await L(() => window.__gameTest.enter("arena"));
   await page.waitForFunction(() => window.__gameTest.get().world === "arena" && !window.__gameTest.live().roomWarp, null, { timeout: 90000 }).catch(() => {});
   await page.waitForTimeout(6000);
-  await page.screenshot({ path: "screenshots/run114/arena-floor.jpg", quality: 70 });
+  await page.screenshot({ path: "screenshots/run114/arena-low.jpg", quality: 70 });
 }
 await browser.close();

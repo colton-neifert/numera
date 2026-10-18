@@ -15,7 +15,7 @@ const r = await L(async (u) => {
   const spots = [
     ["drawbridge", 0, mid, "meadow", false, "wood"], ["drawbridge-edge", 3, kz - F.MOAT_IN - 1, "meadow", false, "wood"],
     ["stream-bridge", 84, -44, "meadow", false, "stone"], ["stream-bridge-west", 75, -44, "meadow", false, "stone"],
-    ["keep-hall", 0, 0, "keep", false, "stone"], ["keep-hall-2", 6, -8, "keep", false, "stone"], ["arena", 0, 4, "arena", false, "stone"],
+    ["keep-hall", 0, 0, "keep", false, "stone"], ["keep-hall-2", 6, -8, "keep", false, "stone"], ["arena", 0, 4, "arena", false, "dirt"], ["arena-edge", 20, -10, "arena", false, "dirt"],
     ["cottage", 2, -126, "meadow", true, "wood"], ["temple", 0, 0, "marsh", false, "stone"],
     ["road", 0, -46, "meadow", false, "dirt"], ["green", 60, -30, "meadow", false, "grass"],
   ];
@@ -23,5 +23,5 @@ const r = await L(async (u) => {
 }, u);
 let bad = 0; for (const s of r) { if (s.got !== s.want) bad++; console.log(s.got === s.want ? "ok  " : "BAD ", s.n, "want", s.want, "got", s.got); }
 console.log("wrong", bad, "of", r.length);
-fs.writeFileSync(`screenshots/run112/foot-${TAG}.json`, JSON.stringify(r, null, 1));
+fs.writeFileSync(`screenshots/${process.env.DIR || "run112"}/foot-${TAG}.json`, JSON.stringify(r, null, 1));
 await browser.close();
