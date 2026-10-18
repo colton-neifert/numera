@@ -471,6 +471,8 @@ function faintSinkAt(s: number) {
 }
 /** Run 101: the push brace lifts the body so both feet stay planted on the ground instead of in it. */
 const PUSH_LIFT = 0.05;
+/** Run 106: how far the pulling body sits back toward the stone (m, along the controller's back). */
+const PULL_REACH = 0.34;
 /** Run 41: short, snug sleeves so the shoulder and upper-arm shape shows below them. */
 const SLEEVE_TRIM: [number, number, number] = [0.9, 0.62, 0.9];
 const THIGH_LEN = 0.32;
@@ -935,6 +937,7 @@ export function Humanoid({
   const armLerp = useRef(0);
   /** Run 103: the faint's shin fold as shown (eased like the joints), which sets how far the body may drop. */
   const faintSink = useRef(0);
+  const pullZ = useRef(0);
   const blink = useRef(2.4);
   const skirt = useRef<THREE.Group>(null);
   const hairSwing = useRef<THREE.Group>(null);
@@ -1061,7 +1064,8 @@ export function Humanoid({
 
     const tumbling = Boolean(hero && live.rolling);
     // Run 32: bracing on a push block puts the sword away (back sheath) so both palms are on the stone.
-    const braced = Boolean(hero && !riding && (live.pushBrace || (live.pushing && !live.pulling)));
+    // Run 106: also while pulling (both hands are on the stone), so the sword goes to the back sheath.
+    const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling));
     if (blade.current) {
       blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && !(live.chestOpen && live.chestOpen.t < CHEST_REACH_END) && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
       const mode = live.blade === "fire" ? "fire" : live.blade === "ice" ? "ice" : live.blade === "knife" ? "knife" : "steel";
@@ -1185,6 +1189,9 @@ export function Humanoid({
       if (lArm.current) (lArm.current.position.x = -0.285), (lArm.current.position.z = 0.02);
       root.current.rotation.set(0, 0, 0);
       root.current.position.y = hopY.current;
+      // Run 106: the pull shifts the body back toward the stone (the controller keeps him a stride off its face).
+      pullZ.current += ((live.pulling && live.grounded && !live.mounted ? PULL_REACH : 0) - pullZ.current) * (1 - Math.exp(-Math.min(dt, 0.05) * 10));
+      root.current.position.z = pullZ.current;
     }
 
     if (hero && (live.mounted || live.mountT > 0 || live.dismountT > 0) && !live.zipping && !act) {
@@ -1451,6 +1458,37 @@ export function Humanoid({
       if (head.current) head.current.rotation.set(0.18, 0, 0);
       root.current.rotation.x = -0.26;
       root.current.position.y = -0.03 + PUSH_LIFT;
+      return;
+    }
+
+    // Run 106: grab-pull. The controller turns the hero to face where he walks, so pulling had him walk away from
+    // the stone with swinging arms, nothing in his hands. The body now turns back to face the stone (root yaw pi,
+    // eased), leans back against it, both hands forward on its top edge, and takes short steps backwards.
+    if (hero && live.pulling && live.grounded && !live.mounted && !act) {
+      const st = Math.sin(phase.current);
+      const lift = Math.cos(phase.current);
+      setArms(1.05, 0.06, 0.12, 1.05, -0.06, -0.12);
+      if (lFore.current) lFore.current.rotation.set(0.06 - st * 0.04, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(0.06 + st * 0.04, 0, 0);
+      if (torso.current) {
+        torso.current.position.y = 0.56;
+        torso.current.rotation.set(0.1, 0, 0);
+      }
+      if (head.current) head.current.rotation.set(-0.12, 0, 0);
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.14, 0.5, 0.02);
+        lLeg.current.rotation.set(0.28 + st * 0.22, 0, 0.04);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.14, 0.5, 0.02);
+        rLeg.current.rotation.set(0.28 - st * 0.22, 0, -0.04);
+      }
+      if (lShin.current) lShin.current.rotation.x = -(0.22 + Math.max(0, lift) * 0.45);
+      if (rShin.current) rShin.current.rotation.x = -(0.22 + Math.max(0, -lift) * 0.45);
+      root.current.rotation.y = Math.PI;
+      // Euler XYZ: x tips in the controller's frame, which faces away from the stone here, so -x leans back.
+      root.current.rotation.x = -0.2;
+      root.current.position.y = 0.035;
       return;
     }
 
