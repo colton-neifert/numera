@@ -18,6 +18,10 @@ const CANDIDATES: [number, number][] = [
   [40, -70],
   [-30, -130],
   [36, -92],
+  // Run 114: one more group out on the open east green, where the meadow had none (the three above that pass
+  // the open-ground test all sit round Oakstead).
+  [60, -30],
+  [62, 4],
 ];
 /** Open ground only: no house, wall, palisade or keep within 3 m, away from the pond, not on a steep slope. */
 function open(x: number, z: number) {
@@ -38,7 +42,11 @@ WING.translate(0.08, 0, 0);
 const MAT = new THREE.MeshLambertMaterial({ color: "#6a5240" });
 const WMAT = new THREE.MeshLambertMaterial({ color: "#4a3a2e", side: THREE.DoubleSide });
 
-export const birdSpots = () => CANDIDATES.filter(([x, z]) => open(x, z)).slice(0, 3);
+export const birdSpots = () => {
+  const ok = CANDIDATES.filter(([x, z]) => open(x, z));
+  const green = ok.filter(([x]) => x >= 55);
+  return [...ok.filter(([x]) => x < 55).slice(0, 3), ...green.slice(0, 1)];
+};
 
 export function GroundBirds() {
   const birds = useRef<Bird[]>(
