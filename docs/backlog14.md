@@ -189,6 +189,16 @@ Probes and sheets in screenshots/run113 and screenshots/run115.
 - CHECKED Run 113: touch buttons >= 56 px, gaps 8 px, no page scroll or text select, prompts only near something usable (1024x768, 1180x820).
 - OPEN: the dev Cheats panel's "Home" is 11 px (OverworldScreen, dev only).
 
+## [char] Brief 15 queue (Run 146, character agent)
+
+From docs/brief15.txt (Payton, 2026-10-18). Order set by Payton/parent:
+- OPEN Gray Fang must read as a real wolf: long narrow muzzle, deep chest and narrow waist, long legs, bushy tail held low, upright pointed ears, thick neck ruff, grey with lighter belly and face markings; soft layered fur, not spikes (the cone tufts read as spikes).
+- OPEN NPC brow/lid clipping into the eye during a talk (Payton's screenshot of Lila: a dark line across the middle of one eye). Clamp brows above the eye top on every NPC and expression; check the half/squint lid lines too.
+- OPEN Hero hair: Ocarina-of-Time Link-style CENTER part (overrides the old side-part rule): bangs swept left and right from the middle, framing the face to about the cheek/jaw, short overall; keep hat, ears, face, no freckles.
+- OPEN Books: varied covers, a few with an embossed cross that follows the cover's perspective, others math diagrams, maps, patterns or plain leather.
+- OPEN One family home gets a small plain cross on a shelf or wall; ONE fitting NPC wears a small plain cross pendant that moves with them. Protestant plain crosses only: no crucifix, rosary, saints or Catholic imagery. Real depth/material, not decals. Never invent Bible verses.
+- OPEN Then own picks from brief 15's character side: NPC individuality (angular anime faces, defined nose, subtle blush, no freckles, no red mouth rings, no floaty idle bob), sword hit sounds/FX by surface (grass/stone/armor/enemy, hitbox matches swing), movement feel (accel/decel, anim matches speed, landing, dust, footsteps, iPad touch).
+
 ## [math] Calm-spot math (Run 143, math agent)
 Payton: lots of math, but only in calm spots, never mid-fight, never every single time.
 Found: the quiz sheet (FightOverlay + makeProblem/answersMatch in math.ts, graded there) is reused as is; only
