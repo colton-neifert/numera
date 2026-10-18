@@ -21,7 +21,7 @@ export const HUSH_PATH: [number, number][] = [
   [-214, -233.5],
 ];
 
-function seeded(n: number) {
+export function seeded(n: number) {
   let s = n;
   return () => {
     s = (s * 16807) % 2147483647;
@@ -59,7 +59,7 @@ const SLAB = new THREE.CylinderGeometry(0.55, 0.6, 0.08, 7);
 const POST = new THREE.BoxGeometry(0.12, 1.3, 0.12).translate(0, 0.65, 0);
 const LAMP = new THREE.BoxGeometry(0.26, 0.3, 0.26);
 
-type Inst = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; c?: string };
+export type Inst = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; c?: string };
 
 function useLayout() {
   return useMemo(() => {
@@ -136,7 +136,7 @@ function useLayout() {
   }, []);
 }
 
-function Instanced({ geo, list, color, basic, cast, lift = 0 }: { geo: THREE.BufferGeometry; list: Inst[]; color: string; basic?: boolean; cast?: boolean; lift?: number }) {
+export function Instanced({ geo, list, color, basic, cast, lift = 0 }: { geo: THREE.BufferGeometry; list: Inst[]; color: string; basic?: boolean; cast?: boolean; lift?: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const mat = useMemo(() => (basic ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color })), [basic, color]);
   useEffect(() => () => mat.dispose(), [mat]);
