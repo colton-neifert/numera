@@ -2770,6 +2770,7 @@ function Player({
         else sfx.swordDraw();
       }
       gripStow.current = stow;
+      live.gripStow = Boolean(stow);
       if (push && !grab && towards && Math.abs(live.speed) > 0.6 && live.playT - pullHintAt.current > 20) {
         pullHintAt.current = live.playT;
         live.hint = "Hold F to push or pull the stone.";

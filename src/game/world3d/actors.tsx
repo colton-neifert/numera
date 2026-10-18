@@ -1065,7 +1065,8 @@ export function Humanoid({
     const tumbling = Boolean(hero && live.rolling);
     // Run 32: bracing on a push block puts the sword away (back sheath) so both palms are on the stone.
     // Run 106: also while pulling (both hands are on the stone), so the sword goes to the back sheath.
-    const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling));
+    const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling || live.gripStow));
+    // Run 113: gripStow covers the grab pause between pull steps (pulling is false there; the blade flashed).
     if (blade.current) {
       blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && !(live.chestOpen && live.chestOpen.t < CHEST_REACH_END) && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
       const mode = live.blade === "fire" ? "fire" : live.blade === "ice" ? "ice" : live.blade === "knife" ? "knife" : "steel";

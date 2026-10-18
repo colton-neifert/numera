@@ -393,6 +393,8 @@ export const live = {
   pushing: false,
   /** Run 32 Zelda push: braced against a block with A held (pose), and the current step's progress 0..1 (0 = pause). */
   pushBrace: false,
+  /** Run 113: hands on a stone with A held (brace, pull, or the grab pause between pull steps): sword stays sheathed. */
+  gripStow: false,
   /** Run 55: squarely facing a push-stone face (the A label reads "Push"). */
   nearPushFace: false,
   /** Run 60 QA: the last turn/stop accent applied to the hero pose (pitch/dip/twist/bank). */
