@@ -1362,11 +1362,14 @@ export function Humanoid({
     if (hero && live.hurtT > 0 && !live.mounted && !live.swim && !act) {
       const f = Math.min(1, live.hurtT / 0.1);
       setArms(-0.9 * f, 0.2, 0.7 * f, -0.8 * f, -0.2, -0.7 * f);
-      if (lFore.current) lFore.current.rotation.set(-0.5 * f, 0, 0);
-      if (rFore.current) rFore.current.rotation.set(-0.5 * f, 0, 0);
-      if (torso.current) torso.current.rotation.set(0.32 * f, 0, 0);
-      if (head.current) head.current.rotation.set(0.38 * f, 0, 0);
-      root.current.rotation.x = 0.22 * f;
+      // Run 102 (audit): the forearms were bent -0.5, which hyperextends the elbows backwards, and root + torso +
+      // head tipped back 0.92 in all, so the head lay almost flat. Now the elbows bend forward and it is a short
+      // flinch: the body rocks back a little and the head only a little more.
+      if (lFore.current) lFore.current.rotation.set(0.5 * f, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(0.5 * f, 0, 0);
+      if (torso.current) torso.current.rotation.set(0.18 * f, 0, 0);
+      if (head.current) head.current.rotation.set(0.12 * f, 0, 0);
+      root.current.rotation.x = 0.1 * f;
       root.current.position.y = 0.02;
       return;
     }
