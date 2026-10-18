@@ -216,7 +216,24 @@ function NightOwl() {
   );
 }
 
+/** Run 114: reeds lean in the wind (one frame callback for the whole bed, a travelling gust like the grass). */
+function useReedSway() {
+  const refs = useRef<(THREE.Group | null)[]>([]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    for (let i = 0; i < refs.current.length; i++) {
+      const g = refs.current[i];
+      if (!g) continue;
+      const ph = t * 1.1 - g.position.x * 0.13 - g.position.z * 0.09;
+      g.rotation.z = (Math.sin(ph) * 0.7 + Math.sin(ph * 2.3 + i) * 0.3) * 0.09;
+      g.rotation.x = Math.sin(ph * 0.8 + i * 0.7) * 0.035;
+    }
+  });
+  return refs;
+}
+
 function MarshBits() {
+  const reeds = useReedSway();
   return (
     <group>
       <mesh position={[0, 0.08, 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -224,7 +241,7 @@ function MarshBits() {
         <meshLambertMaterial color="#3a7a68" transparent opacity={0.72} />
       </mesh>
       {REEDS.map((r, i) => (
-        <Reed key={i} x={r[0]} z={r[1]} h={r[2]} />
+        <Reed key={i} x={r[0]} z={r[1]} h={r[2]} gref={(el) => void (reeds.current[i] = el)} />
       ))}
       {[[-6, 4], [8, -3], [-3, -8], [11, 9]].map(([x, z], i) => (
         <mesh key={i} position={[x, 0.12, z]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -318,10 +335,10 @@ function MarshMist() {
   );
 }
 
-function Reed({ x, z, h }: { x: number; z: number; h: number }) {
+function Reed({ x, z, h, gref }: { x: number; z: number; h: number; gref?: (el: THREE.Group | null) => void }) {
   const y = heightAt(x, z);
   return (
-    <group position={[x, y, z]}>
+    <group position={[x, y, z]} ref={gref}>
       {[0, 0.12, -0.1].map((dx, i) => (
         <mesh key={i} position={[dx, h * 0.45, i * 0.08]} rotation={[0.08, 0, dx * 0.4]}>
           <cylinderGeometry args={[0.03, 0.05, h, 4]} />
