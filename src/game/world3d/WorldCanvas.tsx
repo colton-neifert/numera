@@ -3918,8 +3918,9 @@ function Player({
     const openWide = openField ? 0.35 + Math.min(1, live.groundSpeed / 14) * 0.75 : 0;
     // Run 107 (Payton, iPad 1024x768): on foot the hero was ~1/8 of the frame height at 8.6 m. Now 6.2 m (field
     // widening halved), a touch lower, so the hero reads at about 1/5 like a third-person adventure camera.
-    camDist.current += ((live.mounted ? 8.2 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * 4.6));
-    const height = live.mounted ? 3.1 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 2.15 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35;
+    // Run 109: on horseback 8.2 m left the rider ~1/6 of the frame at 1024x768; closer at a walk, opening a little at a gallop.
+    camDist.current += ((live.mounted ? 6.9 + Math.min(1, Math.abs(live.speed) / 14) * 0.9 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * 4.6));
+    const height = live.mounted ? 2.85 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 2.15 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35;
     const dist = live.zipping ? camDist.current : live.house === "yours" ? camDist.current : live.house ? 4.2 : camDist.current;
     const lead = live.house || live.dungeon ? 0 : Math.min(2.2, Math.abs(live.speed) * 0.075);
     const desired = camDesired.current;
