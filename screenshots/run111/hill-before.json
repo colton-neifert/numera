@@ -1,0 +1,60 @@
+[
+ {
+  "name": "mount",
+  "x": 36,
+  "z": 786,
+  "at": [
+   9.6,
+   203.6
+  ],
+  "heroOverH": 0,
+  "camDist": 1.93,
+  "camOverH": 4.06,
+  "region": "The Keep",
+  "hits": []
+ },
+ {
+  "name": "snow",
+  "x": -44,
+  "z": 1586,
+  "at": [
+   -5.9,
+   205.5
+  ],
+  "heroOverH": 0,
+  "camDist": 1.93,
+  "camOverH": 4.04,
+  "region": "The Keep",
+  "hits": [
+   "1.25/3.33 r3 DodecahedronGeometry #a48c70 instfalse Mesh<Group<Group<Group<Scene ud{}"
+  ]
+ },
+ {
+  "name": "river",
+  "x": 826,
+  "z": -64,
+  "at": [
+   253.9,
+   -25.2
+  ],
+  "heroOverH": 0,
+  "camDist": 1.93,
+  "camOverH": 2.86,
+  "region": "The Keep",
+  "hits": []
+ },
+ {
+  "name": "vale",
+  "x": 6,
+  "z": -102,
+  "at": [
+   6,
+   -102
+  ],
+  "heroOverH": 0,
+  "camDist": 6.24,
+  "camOverH": 2.39,
+  "region": "Oakstead",
+  "hits": []
+ }
+]

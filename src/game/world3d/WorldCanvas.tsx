@@ -3955,7 +3955,10 @@ function Player({
       desired.z = TREE_HOME.z - fz * 1.05;
       desired.y = plat + 2.52;
     } else if (!live.house) {
-      const gy = heightAt(desired.x, desired.z) + 1.62;
+      // Run 111: facing downhill the camera sat 1.6 m over the slope behind him and the hillside filled the
+      // lower half of the frame; the higher its ground is above his feet, the more clearance it keeps.
+      const gc = heightAt(desired.x, desired.z);
+      const gy = gc + 1.62 + Math.min(1.6, Math.max(0, gc - live.y) * 0.45);
       if (desired.y < gy) desired.y = gy;
       const away = camNudge(desired.x, desired.z, desired.y, worldId);
       desired.x = away.x;
@@ -4059,7 +4062,9 @@ function Player({
       // Terrain between hero and camera: walk the sight line and lift the camera just enough to see over the
       // highest bump (a hill behind the hero, a bank). Smoothed: rises quickly, settles back slowly, never snaps.
       const ex = live.x;
-      const ey = live.y + 1.3;
+      // Run 111: walk the line to his knees, not his head: on a crest the head line cleared and the slope still hid
+      // him from the waist down.
+      const ey = live.y + 0.6;
       const ez = live.z;
       let need = 0;
       for (let i = 1; i <= 6; i++) {

@@ -1,0 +1,50 @@
+[
+ {
+  "name": "slope2",
+  "x": -48,
+  "z": -30,
+  "g": 1.12,
+  "yaw": -0.10979667958729004,
+  "at": [
+   -48,
+   -30
+  ],
+  "heroOverH": 0,
+  "camDist": 6.42,
+  "camOverH": 3.23,
+  "region": "Ashdoor",
+  "hits": []
+ },
+ {
+  "name": "slope3",
+  "x": -84,
+  "z": -108,
+  "g": 1.08,
+  "yaw": -1.5288459536206838,
+  "at": [
+   -84,
+   -108
+  ],
+  "heroOverH": 0,
+  "camDist": 6.42,
+  "camOverH": 2.92,
+  "region": "Ashdoor",
+  "hits": []
+ },
+ {
+  "name": "slope4",
+  "x": -174,
+  "z": -180,
+  "g": 1.07,
+  "yaw": -2.7116536243225005,
+  "at": [
+   -174,
+   -180
+  ],
+  "heroOverH": 0,
+  "camDist": 6.42,
+  "camOverH": 3.22,
+  "region": "Ashdoor",
+  "hits": []
+ }
+]
