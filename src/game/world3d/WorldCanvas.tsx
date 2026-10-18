@@ -1519,6 +1519,8 @@ function Player({
   const talkLatch = useRef(false);
   const bombLatch = useRef(false);
   const slamCue = useRef(0);
+  /** Run 108: the light/combo cut's whoosh waits for the wind-up to end (see the swing update). */
+  const cutCue = useRef(0);
   const swingTap = useRef(true);
   const heldPrev = useRef("");
   const throwLatch = useRef(false);
@@ -3135,6 +3137,15 @@ function Player({
     if (!freeze && !live.zipping && !live.climbing) {
       if (live.swinging) {
         live.swingU += dt * (live.swingKind === 3 ? 1.7 : 4.1);
+        // Run 108: the whoosh played on the button, ~150 ms before the blade was seen crossing the front (the
+        // wind-up runs to u 0.24 and the joints ease in behind the pose). It now starts as the cut does, so its
+        // peak (~80 ms in) lands with the blade.
+        if (live.swingKind !== 3 && cutCue.current === 0 && live.swingU >= 0.24) {
+          cutCue.current = 1;
+          if (live.blade === "fire") sfx.fireSwing();
+          else if (live.blade === "ice") sfx.iceSwing();
+          else if (live.blade !== "knife") sfx.swing(live.swingKind === 2);
+        }
         if (live.swingKind === 3) {
           if (live.swingU > 0.22 && slamCue.current < 1) {
             slamCue.current = 1;
@@ -3371,9 +3382,7 @@ function Player({
             vy.current = 5.4;
             live.grounded = false;
             sfx.hyah();
-          } else if (live.blade === "fire") sfx.fireSwing();
-          else if (live.blade === "ice") sfx.iceSwing();
-          else if (live.blade !== "knife") sfx.swing(live.swingKind === 2);
+          } else cutCue.current = 0;
           swingStruck = false;
           swingTap.current = false;
           if (!running && live.blade !== "knife" && Math.random() < (spd > 7 ? 0.7 : 0.4)) sfx.yah(spd > 7);
@@ -3381,7 +3390,9 @@ function Player({
       }
       if (live.swinging && live.holding === "sword" && g.hasSword && !live.spinning) {
         const t = live.swingU;
-        if (t > 0.14 && t < 0.82) {
+        // Run 108: foes were hit (impact sound, hit-stop) from u 0.14, during the wind-up, ~100 ms before the
+        // blade was seen in front. Now from u 0.44, when the shown blade is well into the cut.
+        if (t > 0.44 && t < 0.82) {
           const fx = -Math.sin(live.yaw);
           const fz = -Math.cos(live.yaw);
           const spin = live.spinning;
@@ -3392,7 +3403,7 @@ function Player({
           };
           // Run 32 contact frame: once per swing, as the blade crosses the front (u ~0.32), if no foe was struck,
           // test the tip against walls, stones and doors and play that material. Open air plays nothing.
-          if (!swingTap.current && t > 0.32 && !spin) {
+          if (!swingTap.current && t > 0.5 && !spin) {
             swingTap.current = true;
             const tx = live.x + fx * 1.35, tz = live.z + fz * 1.35;
             const end = stepSolids(live.x, live.z, tx, tz, worldId, rt);

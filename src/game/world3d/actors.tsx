@@ -2437,7 +2437,9 @@ export function Humanoid({
     const dt = Math.min(dtRaw, 0.05);
     const snappy = Boolean(hero && (live.rolling || live.spinning || live.knock));
     const striking = Boolean(hero && live.swinging);
-    const k = 1 - Math.exp(-dt * (snappy ? 36 : striking ? 14 : 16));
+    // Run 108: striking eased at 14, so the shown blade crossed the front ~150 ms after the button and never got
+    // past ~75% of its follow-through before the recovery pulled it back. 22: front at ~134 ms, full arc.
+    const k = 1 - Math.exp(-dt * (snappy ? 36 : striking ? 22 : 16));
     // Run 105: on touchdown the legs leave the air tuck (shins folded back, toes pointing down) fast, so the boots
     // are under him by the time the squash lands instead of toe-first in the ground for three or four frames.
     const kLeg = hero && live.grounded && live.landSquash > 0.05 ? 1 - Math.exp(-dt * 40) : k;
