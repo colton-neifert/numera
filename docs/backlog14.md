@@ -98,6 +98,18 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED be3d4be: the Wild Pond (268,-448) was a water disc 1.65 m over flat grass, because the 236 m baked grid averaged its dip away. You saw a dark oval from above, nothing from eye height, and you swam on grass. It now has a real basin: a wavy shore, a 0.22 m wading shelf, a 1.27 m deep middle where swimming starts (pondU > 0.62), a berm on the falling east bank, water shaped to the shore, and instanced reeds, stones and lily pads (wildPond.tsx). Sheet run136/sheet-wild-pond.jpg, depth line run136/wild-pond.txt.
 - OPEN (probe): in the meadow, a mid-game teleport from a probe (live.x/z or warpTo) snaps back to (94.4,-170.7), so the wade/swim walk was checked with the field functions rather than by walking in. Owner of WorldCanvas.tsx.
 
+### 17 Runs 140-145: water, iPad perf, moat
+- FIXED 1698885 / 12dbd8b (Run 140): canyon river and plunge pool followed the ground (were up to 13 m in the air); the giant-tree brook has a carved channel (run140/water-sweep.txt).
+- FIXED a40e66d (Run 140): more StaticMerge (castle-yard stalls, town signs, canyon bridge/shelves), about 170 fewer draw calls (run140/perf.txt).
+- FIXED 4ac1c3e (Run 142): FogCull (fogCull.tsx) hides static props past fog + 40 m or under 1 px beyond 80 m, with hysteresis; landmarks never hidden. keep 1678->1366, giantTree 1587->1097, edge 1834->863 draws; same-frame off/on shots 0-12 px (run142/perf.txt, sheet-fogcull.jpg).
+- FIXED 13c5679 (Run 145): moat water sank up to 0.34 m on the east/SE where the outer bank was below it; clean edge (run145/sheet-moat.jpg). A Run 142 bank levee was tried and dropped (jagged edge).
+- OPEN: small pools 86,54 / -16,-136 / -331,-148 / -104,-176 have a few edge vertices 0.9-1.6 m over the ground (run140 sweep).
+
+### 18 Brief 15 (docs/brief15.txt), world order
+1. Trees (top priority, Payton): eye-height survey of every kind on high and low (iPad = low = the lite builders); root flare, branches, clustered clumps, 2-3 greens, per-instance size/turn/tint, oak/pine/birch; keep FogCull/StaticMerge, perf before/after; run148/sheet-trees.jpg.
+2. Christian details (Protestant plain crosses only: no crucifixes, rosaries, saints; no invented Bible verses; fictional inscriptions clearly fictional): varied graves (some weathered stone or modest wooden crosses, others names/dates/flowers/moss); a carved cross with real depth in an old chapel/memorial if one fits; one memorial to someone who sacrificed to protect others, consistent with the story (check lore first); run149/sheet-crosses.jpg. Note: this replaces the earlier "nothing churchy" rule for plain crosses. The Run 136 Gravewatch door stays plain unless asked.
+3. Then own picks from brief 15: grass cutting feel (and no grass through floors/rocks), faceted rocks and readable cliffs, building identity (roof thickness, beams, chimneys, shutters, no gaps/floating), Sun Meadow from every angle (castle silhouette, distinct cottages, fountain landmark, living sheep), logs/mushrooms, water motion/highlights.
+
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
 
