@@ -420,7 +420,7 @@ function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene
     const o = h.object as THREE.Mesh;
     if (!o.isMesh || (o as THREE.InstancedMesh).isInstancedMesh) continue;
     if (fade && faded.has(o)) {
-      fade.add(o);
+      if (!heroAgainst(o, hx, hz)) fade.add(o);
       continue;
     }
     const m = o.material as THREE.Material;
@@ -437,7 +437,7 @@ function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene
     if (!ok) continue;
     // Run 109: a small prop (well frame, toadstool, cart, fence post) fades instead of yanking the camera in.
     if ((o.geometry.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis() < 2.6 && fade) {
-      fade.add(o);
+      if (!heroAgainst(o, hx, hz)) fade.add(o);
       continue;
     }
     return Math.max(0.35, Math.min(1, (h.distance - 0.4) / len));
@@ -447,6 +447,16 @@ function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene
 
 /** Run 109: props between the camera and the hero, see-through for now (mesh -> its own material). */
 const _camBase = new THREE.Vector3();
+const _fadeC = new THREE.Vector3();
+/** Run 109: never fade what the hero is touching, holding or pushing (the meadow block during a push, a carried
+ *  pot): anything whose bounds come within 1.3 m of him, or tagged userData.noCamFade, stays solid. */
+function heroAgainst(o: THREE.Mesh, hx: number, hz: number) {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData.noCamFade || p.userData.pushable) return true;
+  const bs = o.geometry.boundingSphere;
+  if (!bs) return false;
+  _fadeC.copy(bs.center).applyMatrix4(o.matrixWorld);
+  return Math.hypot(_fadeC.x - hx, _fadeC.z - hz) < bs.radius * o.matrixWorld.getMaxScaleOnAxis() + 1.3;
+}
 const _ndc = new THREE.Vector2();
 // Lower and side parts of the frame: props right in front of the lens (a well frame, a toadstool, a cart) fade.
 const NEAR_PTS: [number, number][] = [[0, -0.75], [-0.6, -0.6], [0.6, -0.6], [-0.75, 0], [0.75, 0], [0, -0.3]];
@@ -460,7 +470,7 @@ function nearFade(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene,
       const o = h.object as THREE.Mesh;
       if (!o.isMesh || (o as THREE.InstancedMesh).isInstancedMesh) continue;
       if (faded.has(o)) {
-        fade.add(o);
+        if (!(hero && heroAgainst(o, hero.position.x, hero.position.z))) fade.add(o);
         break;
       }
       const m = o.material as THREE.Material;
@@ -476,7 +486,7 @@ function nearFade(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene,
           break;
         }
       }
-      if (ok) fade.add(o);
+      if (ok && !(hero && heroAgainst(o, hero.position.x, hero.position.z))) fade.add(o);
       break;
     }
   }
