@@ -996,6 +996,21 @@ export function footKind(x: number, z: number, indoor?: boolean, dungeon?: boole
   return "grass";
 }
 
+/**
+ * Run 112: the surface a footstep plays, by world. footKind() alone read meadow ground everywhere outside temples:
+ * the castle hall (keep world, laid out round the origin) played the meadow road and grass under the stone floor,
+ * the drawbridge planks played dirt/grass and the arched stone stream bridge grass.
+ */
+export function footCall(x: number, z: number, world: WorldId, indoor?: boolean): "grass" | "stone" | "dirt" | "wood" | "water" {
+  if (indoor) return "wood";
+  if (world === "keep") return "stone";
+  if (world === "meadow") {
+    if (onDrawbridge(x, z)) return "wood";
+    if (onStreamBridge(x, z)) return "stone";
+  }
+  return footKind(x, z, false, isDungeon(world));
+}
+
 function distSeg(x: number, z: number, ax: number, az: number, bx: number, bz: number) {
   const dx = bx - ax;
   const dz = bz - az;

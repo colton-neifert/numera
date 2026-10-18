@@ -51,6 +51,7 @@ import {
   pondU,
   standingInWater,
   footKind,
+  footCall,
   spawnOnField,
   fieldActors,
   isDungeon,
@@ -3193,7 +3194,7 @@ function Player({
               sfx.splash();
               splashAt(live.x, live.z, floor + 0.06);
             } else {
-              const lk = footKind(live.x, live.z, Boolean(live.house), live.dungeon);
+              const lk = footCall(live.x, live.z, worldId, Boolean(live.house));
               sfx.land(live.dungeon && lk === "stone" ? "dungeon" : lk, -vy.current);
               puffAt(live.x, live.z, floor + 0.04, false);
             }
@@ -3809,7 +3810,7 @@ function Player({
       const contacts = moveT.current > 0.2 ? footContacts(stepAcc.current, live.footPhase, live.groundSpeed) : 0;
       stepAcc.current = live.footPhase;
       if (contacts > 0) {
-        const base = footKind(live.x, live.z, Boolean(live.house), live.dungeon);
+        const base = footCall(live.x, live.z, worldId, Boolean(live.house));
         const kind = live.dungeon && base === "stone" ? "dungeon" : base === "grass" && Math.hypot(live.x - SNOW_AT.x, live.z - SNOW_AT.z) < 70 ? "snow" : base;
         const running = spd > 8.2;
         sfx.step(kind, running);

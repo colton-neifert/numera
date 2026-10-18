@@ -1,0 +1,57 @@
+[
+ {
+  "n": "drawbridge",
+  "want": "wood",
+  "got": "dirt"
+ },
+ {
+  "n": "drawbridge-edge",
+  "want": "wood",
+  "got": "grass"
+ },
+ {
+  "n": "stream-bridge",
+  "want": "stone",
+  "got": "grass"
+ },
+ {
+  "n": "stream-bridge-west",
+  "want": "stone",
+  "got": "grass"
+ },
+ {
+  "n": "keep-hall",
+  "want": "stone",
+  "got": "dirt"
+ },
+ {
+  "n": "keep-hall-2",
+  "want": "stone",
+  "got": "grass"
+ },
+ {
+  "n": "arena",
+  "want": "stone",
+  "got": "dirt"
+ },
+ {
+  "n": "cottage",
+  "want": "wood",
+  "got": "wood"
+ },
+ {
+  "n": "temple",
+  "want": "stone",
+  "got": "stone"
+ },
+ {
+  "n": "road",
+  "want": "dirt",
+  "got": "dirt"
+ },
+ {
+  "n": "green",
+  "want": "grass",
+  "got": "grass"
+ }
+]
