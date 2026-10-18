@@ -17,7 +17,7 @@ function lamb(color: string, opts?: { emissive?: string; emit?: number; flat?: b
 }
 
 export type FighterAct = "idle" | "hop" | "slam" | "hurt";
-export type FangPose = "walk" | "idle" | "yell" | "hiss" | "chase" | "gallop" | "swipe" | "guard" | "sit" | "lean" | "carry";
+export type FangPose = "walk" | "idle" | "yell" | "hiss" | "tell" | "chase" | "gallop" | "swipe" | "guard" | "sit" | "lean" | "carry";
 export type FangArm = "claw" | "sword" | "spear";
 
 export function fangArm(kind: string, seed: number, guard = false): FangArm {
@@ -434,6 +434,9 @@ export function N64Foe({
 }) {
   const root = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
+  const glint = useRef<THREE.Group>(null);
+  const tellU = useRef(0);
+  const tellT = useRef(0);
   const lArm = useRef<THREE.Group>(null);
   const rArm = useRef<THREE.Group>(null);
   const lLeg = useRef<THREE.Group>(null);
@@ -472,7 +475,21 @@ export function N64Foe({
     const hurt = act === "hurt";
     const sit = now === "sit";
     const lean = now === "lean";
-    const hiss = now === "hiss" || now === "yell";
+    const hiss = now === "hiss" || now === "yell" || now === "tell";
+    // Run 115: the attack tell. A deeper crouch (body down and pitched at you) and a glint over the head that pops
+    // and fades over ~0.35 s, so every common foe shows its wind-up the same way.
+    const tell = now === "tell";
+    // Run 119: clamped like the game clock: a long frame (tab hitch, slow device) jumped tellT past the 0.35 s
+    // window on the tell's first frame, so the glint never showed.
+    const dtT = Math.min(dt, 0.05);
+    tellU.current += ((tell ? 1 : 0) - tellU.current) * (1 - Math.exp(-dtT * (tell ? 16 : 8)));
+    tellT.current = tell ? tellT.current + dtT : 0;
+    if (glint.current) {
+      const u = Math.min(1, tellT.current / 0.35);
+      glint.current.visible = tell && u < 1;
+      glint.current.scale.setScalar(0.25 + Math.sin(u * Math.PI) * 1.1);
+      glint.current.rotation.z = u * 1.6;
+    }
     const swipe = now === "swipe";
     const gallop = now === "gallop";
     const chase = now === "chase" || gallop;
@@ -641,7 +658,7 @@ export function N64Foe({
     }
     if (root.current) {
       const plant = !flying && (walking || chase) ? Math.abs(Math.sin(phase.current)) * (gallop ? 0.09 : chase ? 0.05 : 0.028) : 0;
-      root.current.position.y = hopY.current + flyH.current - 0.08 - plant;
+      root.current.position.y = hopY.current + flyH.current - 0.08 - plant - tellU.current * 0.09;
       root.current.rotation.x = hop
         ? -0.08
         : slam
@@ -659,7 +676,7 @@ export function N64Foe({
                   : now === "yell"
                     ? -0.12
                     : hiss
-                      ? 0.22
+                      ? 0.22 + tellU.current * 0.16
                       : gallop
                         ? 0.48
                         : chase
@@ -763,6 +780,24 @@ export function N64Foe({
         ) : null}
         {royal && !champion ? <KingMantle /> : null}
         <group ref={head} position={[0, wolf ? 0.96 : champion ? 1.72 : 1.56, wolf ? 0.5 : 0.1]}>
+          <group ref={glint} name="foeTellGlint" position={[0.1, 0.36, 0.12]} visible={false}>
+            <mesh rotation={[0, 0, Math.PI / 4]}>
+              <planeGeometry args={[0.05, 0.4]} />
+              <meshBasicMaterial color="#fff4b8" toneMapped={false} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh rotation={[0, 0, -Math.PI / 4]}>
+              <planeGeometry args={[0.05, 0.4]} />
+              <meshBasicMaterial color="#fff4b8" toneMapped={false} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh rotation={[0, Math.PI / 2, Math.PI / 4]}>
+              <planeGeometry args={[0.05, 0.4]} />
+              <meshBasicMaterial color="#fff4b8" toneMapped={false} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh>
+              <octahedronGeometry args={[0.06, 0]} />
+              <meshBasicMaterial color="#ffffff" toneMapped={false} />
+            </mesh>
+          </group>
           {champion ? (
             <mesh position={[0, 0.02, 0.04]} castShadow>
               <boxGeometry args={[0.36, 0.32, 0.36]} />
