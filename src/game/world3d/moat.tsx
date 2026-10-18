@@ -93,6 +93,35 @@ export function collideMoat(nx: number, nz: number): { x: number; z: number } | 
   return { x: dx * s, z: KEEP_Z + dz * s };
 }
 
+/**
+ * Run 145: the water is one flat ring at the keep's ground - 0.55, but on the east/south-east side the outer bank
+ * dips up to 0.24 m below that, so the water's edge sat on nothing. Rather than reshape the bank, the surface
+ * sinks there: per angle, the lowest outer-bank ground (just inside the edge to 2.5 m out) minus 0.1 m, min-filtered
+ * then blurred round the ring so it eases over ~40 degrees. Up to 0.34 m on the east, 0 where the bank is high.
+ * The inner bank stays at least 0.14 m over the original level, so it only shows a little more there.
+ */
+const MOAT_STEPS = 72;
+export function moatDrops(waterY: number) {
+  const raw: number[] = [];
+  for (let k = 0; k < MOAT_STEPS; k++) {
+    const b = (k / MOAT_STEPS) * Math.PI * 2;
+    let m = Infinity;
+    for (let r = MOAT_OUT - 0.3; r <= MOAT_OUT + 2.5; r += 0.25) m = Math.min(m, fieldHeight(Math.sin(b) * r, KEEP_Z - Math.cos(b) * r));
+    raw.push(Math.min(0, m - waterY - 0.1));
+  }
+  const at = (a: number[], k: number) => a[((k % MOAT_STEPS) + MOAT_STEPS) % MOAT_STEPS]!;
+  // Widen the dip first (min over +-3 steps) so the blur below never makes it shallower than needed.
+  let d = raw.map((_, k) => Math.min(at(raw, k - 3), at(raw, k - 2), at(raw, k - 1), at(raw, k), at(raw, k + 1), at(raw, k + 2), at(raw, k + 3)));
+  for (let pass = 0; pass < 2; pass++) d = d.map((_, k) => (at(d, k - 2) + at(d, k - 1) + at(d, k) + at(d, k + 1) + at(d, k + 2)) / 5);
+  return d;
+}
+function moatDropAt(drops: number[], b: number) {
+  const f = (((b / (Math.PI * 2)) % 1) + 1) % 1 * MOAT_STEPS;
+  const k = Math.floor(f);
+  const t = f - k;
+  return drops[k % MOAT_STEPS]! * (1 - t) + drops[(k + 1) % MOAT_STEPS]! * t;
+}
+
 function MoatWater() {
   const mesh = useRef<THREE.Mesh>(null);
   const y = fieldHeight(0, KEEP_Z) - 0.55;
@@ -104,15 +133,19 @@ function MoatWater() {
     const edge = new Float32Array(pos.count);
     const mid = (MOAT_IN + MOAT_OUT) * 0.5;
     const half = (MOAT_OUT - MOAT_IN) * 0.5;
+    const drops = moatDrops(y);
     for (let i = 0; i < pos.count; i++) {
       const px = pos.getX(i);
       const pz = pos.getZ(i);
+      pos.setY(i, moatDropAt(drops, Math.atan2(px, -pz)));
       // Squared so most of the moat reads deep and only the last metre near the bank goes pale.
       edge[i] = Math.pow(Math.min(1, Math.abs(Math.hypot(px, pz) - mid) / half), 2.2);
       pos.setX(i, px);
       pos.setZ(i, KEEP_Z + pz);
     }
     g.setAttribute("aEdge", new THREE.BufferAttribute(edge, 1));
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
     return g;
   }, []);
   useFrame(({ clock }) => {
