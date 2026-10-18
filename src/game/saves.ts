@@ -8,7 +8,7 @@ import { rollMystery, hashSeed, setMystery, type MysteryState } from "./mystery"
 import { live } from "./world3d/live";
 import { forgetRuntimes } from "./world3d/puzzles";
 import { horseSpotIsSafe, normalizeLook, placeIsSafe } from "./saveRules";
-import { clampPlayable, moatRing, onDrawbridge, standingInWater } from "./world3d/field";
+import { RIDE_AT, clampPlayable, moatRing, onDrawbridge, standingInWater } from "./world3d/field";
 
 export type SaveData = {
   grade: GradeBand;
@@ -73,6 +73,8 @@ export type SaveData = {
   place?: { world: WorldId; x: number; z: number; house: string | null } | null;
   /** Where the horse was left away from her paddock; null/missing = at home in the paddock. */
   horse?: { x: number; z: number } | null;
+  /** Run 122: where Gale's balloon was parked (after a ride); null/missing = its home field (RIDE_AT). */
+  balloon?: { x: number; z: number } | null;
   /** Finished-game/dev kit already granted to this file. */
   kitGiven?: boolean;
 };
@@ -304,6 +306,7 @@ export function snapshotSave(): SaveData {
     mystery: s.mystery ?? null,
     place: placeIsSafe(live.place, dryGround) ? live.place : null,
     horse: horseSpotIsSafe(live.horseLeft, horseGround) ? { x: live.horseLeft!.x, z: live.horseLeft!.z } : null,
+    balloon: balloonSpot(),
     kitGiven: Boolean(s.kitGiven),
   };
 }
@@ -326,6 +329,21 @@ function horseGround(x: number, z: number) {
   if (Math.abs(c.x - x) > 0.01 || Math.abs(c.z - z) > 0.01) return false;
   if (onDrawbridge(x, z)) return false;
   return dryGround("meadow", x, z);
+}
+
+/** Run 122: the balloon is saved where it was parked. Mid-ride, or anywhere unsafe, it goes home (Gale goes with it). */
+function balloonSpot(): { x: number; z: number } | null {
+  if (live.balloonRide) return null;
+  const spot = { x: live.balloonX, z: live.balloonZ };
+  if (Math.hypot(spot.x - RIDE_AT.x, spot.z - RIDE_AT.z) < 0.5) return null;
+  return horseSpotIsSafe(spot, horseGround) ? { x: +spot.x.toFixed(2), z: +spot.z.toFixed(2) } : null;
+}
+function restoreBalloon(spot: { x: number; z: number } | null | undefined) {
+  const ok = horseSpotIsSafe(spot, horseGround);
+  live.balloonRide = false;
+  live.balloonH = 0;
+  live.balloonX = ok ? spot!.x : RIDE_AT.x;
+  live.balloonZ = ok ? spot!.z : RIDE_AT.z;
 }
 
 function restoreHorse(spot: { x: number; z: number } | null | undefined) {
@@ -412,6 +430,7 @@ export function loadSlot(i: number) {
   });
   live.place = data.place ?? null;
   restoreHorse(data.horse);
+  restoreBalloon(data.balloon);
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;
@@ -497,6 +516,7 @@ export function continueSlot() {
   });
   live.place = data.place ?? null;
   restoreHorse(data.horse);
+  restoreBalloon(data.balloon);
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;
@@ -522,6 +542,7 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
   });
   live.place = null;
   restoreHorse(null);
+  restoreBalloon(null);
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;

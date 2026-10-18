@@ -1,0 +1,7 @@
+ok   new game: balloon at home {"x":148,"z":-40,"ride":false}
+ok   save holds the parked spot {"x":60,"z":-30}
+ok   reload: balloon where it was parked {"x":60,"z":-30,"ride":false}
+ok   mid-ride save stores no spot null
+ok   moat spot falls back home {"x":148,"z":-40,"ride":false}
+ok   old save (no field) → home {"x":148,"z":-40,"ride":false}
+RESULT ok
