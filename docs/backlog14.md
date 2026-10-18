@@ -11,17 +11,21 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED 42866e6 (Run 104): Fang barked every frame on slow frames (267 barks). Now first sight + one per 2.8 s.
 
 ### 2 Major visual
-- OPEN: broadleaf trees stand in the east stream (a trunk in the water at about (86,52), see run107/sheet-water-before-after.jpg). Tree placement only avoids ponds, not streams, creeks or the moat.
+- FIXED 7aa4a27: broadleaf trees stood in the water (5 of 169 solid trunks, e.g. (88,51) in the east stream). Placement only avoided ponds. Now 0 of 164.
 - OPEN: the stream's splash ring next to a still hero is huge (about 3 m across) and reads as a target decal.
 
 ### 5 World / exploration
 - OPEN: Gale's balloon position isn't saved; after landing far away it is back at its home on reload (fine, but say so in Gale's line).
 
 ### 8 Performance / iPad
-- OPEN: the box's software renderer runs about 1/50 real time, so frame timing can't be judged here; draw calls and triangles per region are measured instead (run107/tour.json).
+- Measured (run107/tour.json, renderer calls per view; the box's software renderer runs at ~1/30 real time, so frame time is not meaningful here): Oakstead gate 3729 calls / 511k tris, drawbridge 2100-5200 / 300-940k, the Vale 2909 / 541k; the outer regions 190-440 calls. The castle/Oakstead side is the hot spot.
+- FIXED ad713db: castle keep 220 -> 31 draw items, gatehouse 153 -> 18 (shadow casters 133 -> 9, 97 -> 7), pixel-identical (sheet-keep-merge.jpg).
+- FIXED 3ba5205: the 19 cottage yards near the square 589 -> 76 draw items (shadow casters 133 -> 19), pixel-identical (sheet-yard-merge.jpg).
+- OPEN: ~660 untextured white Lambert meshes in view of the drawbridge (transparent flag on, no vertex colours), spread over many small groups; not yet traced to a component. Villagers are ~30 meshes each (Lathe/Sphere parts at (-8,5,83) and (-6,5,-104)); that is the character agent's area.
+- OPEN: renderer geometry count climbs 3984 -> 7490 over one tour of the regions and never drops; check for geometries that are never disposed.
 
 ### 9 Small polish
-- OPEN: the hard 20 m foe leash runs before the shoreline check, so in theory it could pull a foe into water.
+- FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
 
 ## [char] Found (Runs 101-106, character agent)
 Status: FIXED (commit) / OPEN / PROPOSED. Depths are the lowest leg vertex compared with the standing sole (cm, < 0 = in the ground); skirt pokes are thigh vertices compared with the skirt's own surface. All from in-game probes (scripts in screenshots/run10x/).
@@ -42,3 +46,6 @@ Status: FIXED (commit) / OPEN / PROPOSED. Depths are the lowest leg vertex compa
 
 ### 9 Small polish
 - OPEN: ride side-view probe camera frames the rider badly; ride skirt judged by numbers only.
+
+### 2 Major visual (tour, Run 107)
+- OPEN: the follow camera ends up inside hillsides on steep ground (tour shots mount, snow, river show a slope face filling the view); it needs a terrain-aware pull-in.
