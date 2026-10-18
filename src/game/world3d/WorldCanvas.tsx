@@ -3927,7 +3927,8 @@ function Player({
     // widening halved), a touch lower, so the hero reads at about 1/5 like a third-person adventure camera.
     // Run 109: on horseback 8.2 m left the rider ~1/6 of the frame at 1024x768; closer at a walk, opening a little at a gallop.
     camDist.current += ((live.mounted ? 6.9 + Math.min(1, Math.abs(live.speed) / 14) * 0.9 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * 4.6));
-    const height = live.mounted ? 2.85 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 2.15 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35;
+    // Run 112: at 2.85 m straight behind, the rider hid the horse; higher and off the shoulder her head and back show.
+    const height = live.mounted ? 3.7 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 2.15 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35;
     const dist = live.zipping ? camDist.current : live.house === "yours" ? camDist.current : live.house ? 4.2 : camDist.current;
     const lead = live.house || live.dungeon ? 0 : Math.min(2.2, Math.abs(live.speed) * 0.075);
     const desired = camDesired.current;
@@ -3946,7 +3947,7 @@ function Player({
     }
     if (!live.house) {
       const yaw = live.yaw + orbit.current;
-      const shoulder = lockOn ? 0.45 : live.dungeon ? 0.4 : 0.75;
+      const shoulder = lockOn ? 0.45 : live.dungeon ? 0.4 : live.mounted ? 2.6 : 0.75;
       desired.x += Math.cos(yaw) * shoulder;
       desired.z += -Math.sin(yaw) * shoulder;
     }
@@ -4128,7 +4129,9 @@ function Player({
         const gap = Math.abs(lookT - camLookY.current);
         camLookY.current += (lookT - camLookY.current) * (1 - Math.exp(-dt * (11 + Math.max(0, gap - 0.3) * 24)));
       }
-      camera.lookAt(live.x, camLookY.current, live.z);
+      // Run 112: riding, aim at the horse's shoulders (1.5 m ahead of the saddle) so her head and neck are in frame.
+      const ahead = live.mounted ? 1.5 : 0;
+      camera.lookAt(live.x + fx * ahead, camLookY.current, live.z + fz * ahead);
     }
     // Listener heading for stereo panning of world sounds (unit xz forward of the camera).
     {
