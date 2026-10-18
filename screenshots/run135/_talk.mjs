@@ -24,10 +24,13 @@ if (only.includes("bubble")) {
   await L(() => { window.__gameTest.live().hint = "Hit the dummies. V slashes. Hold V to spin."; });
   let seen = null;
   for (let i = 0; i < 60 && !seen; i++) {
-    seen = await L(() => { const p = [...document.querySelectorAll("p")].find((e) => /dummies|swing|Sword/i.test(e.innerText) && e.closest(".pointer-events-none")); return p ? p.innerText : null; });
+    seen = await L(() => { const p = [...document.querySelectorAll("p")].find((e) => /dummies|swing|Sword/i.test(e.innerText) && e.closest(".pointer-events-none")); if (!p) return null; const r = p.parentElement.getBoundingClientRect(); return [p.innerText, parseFloat(getComputedStyle(p).fontSize), Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; });
     if (!seen) await page.waitForTimeout(300);
   }
   console.log("bubble seen", JSON.stringify(seen));
+  // The bubble times out (real-time ms) before a screenshot finishes on this slow box: freeze a copy in place.
+  if (seen) await L(() => { const p = [...document.querySelectorAll("p")].find((e) => /dummies|swing|Sword/i.test(e.innerText) && e.closest(".pointer-events-none")); const holder = p.parentElement.parentElement; const c = holder.cloneNode(true); c.id = "bubble-freeze"; holder.parentElement.appendChild(c); });
+  if (seen) await page.screenshot({ path: `screenshots/run135/${tag}-3-bubble-clip.png`, clip: { x: Math.max(0, seen[2] - 220), y: Math.max(0, seen[3] - 80), width: Math.min(1024, seen[4] + 440), height: seen[5] + 160 }, timeout: 120000 }).catch((e) => console.log("clip", e.message.slice(0, 60)));
   await shot("3-bubble");
   console.log("bubble", JSON.stringify(await L(() => [...document.querySelectorAll("p")].filter((e) => /dummies|swing/i.test(e.innerText)).map((e) => [parseFloat(getComputedStyle(e).fontSize), e.getBoundingClientRect().width | 0, e.innerText]))));
 }

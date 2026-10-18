@@ -453,7 +453,8 @@ export function OverworldScreen() {
           hintWait.current = null;
           hintSeen.current.set(text, now);
           if (kind === "help") helpAt.current = now;
-          const ms = Math.min(6000, 2600 + text.length * 35);
+          // Run 135: a little longer on screen (a 12-word tip was up 4.6 s; an 11-year-old reads slower than that).
+          const ms = Math.min(7000, 3000 + text.length * 45);
           hintBusy.current = now + Math.min(ms, 2200);
           setWhisper(text);
           window.clearTimeout(hintT.current);

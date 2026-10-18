@@ -199,7 +199,8 @@ export function FairyHint({ text }: { text: string }) {
 export function QuestWhisper({ text }: { text: string }) {
   if (!text) return null;
   return (
-    <div className="pointer-events-none max-w-xs rounded-lg border border-[#c9a227]/40 bg-[#120e0a]/80 px-3 py-2 text-sm text-[#f6f1e6]">
+    // Run 135: 16 px on touch (14 px read small over the field on iPad), a little wider so a tip stays two lines.
+    <div className="pointer-events-none max-w-xs rounded-lg border border-[#c9a227]/40 bg-[#120e0a]/80 px-3 py-2 text-sm text-[#f6f1e6] [@media(pointer:coarse)]:max-w-sm [@media(pointer:coarse)]:text-base">
       <p>{text}</p>
     </div>
   );
