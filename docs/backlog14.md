@@ -12,7 +12,7 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 
 ### 2 Major visual
 - FIXED 7aa4a27: broadleaf trees stood in the water (5 of 169 solid trunks, e.g. (88,51) in the east stream). Placement only avoided ponds. Now 0 of 164.
-- OPEN: the stream's splash ring next to a still hero is huge (about 3 m across) and reads as a target decal.
+- FIXED 78143a9 (Run 112, re-checked Run 122): the stream's splash ring next to a still hero was huge (about 3 m across) and read as a target decal; rings now grow 0.25 -> 1.35 m and fade (fx.tsx WaterRipples).
 
 ### 4 Camera (Run 109; answers the [char] camera items)
 - FIXED b33a526: on foot the camera sat 8.6-9.7 m back, 2.72 m up; now 6.2 m, 2.35 m up, 0.75 m shoulder (hero clearly bigger, sheet-cam-before-after.jpg). Fang heeled on the camera line; now 1.2 m behind on the far side, and he moves if he sits in view. A head ray against the real scene pulls the camera in front of eaves and walls.
@@ -27,7 +27,7 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED e04ea13 (Run 111, camera): the run107 'camera inside hillsides' tour shots were a probe artifact (spots outside the meadow, shot mid-flight after an 800 m teleport). On real crests (grade 1.1) a slope hid him from the waist down; now feet visible at 3/3 (sheet-hill-before-after.jpg).
 
 ### 5 World / exploration
-- OPEN: Gale's balloon position isn't saved; after landing far away it is back at its home on reload (fine, but say so in Gale's line).
+- FIXED d2f3c21 (Run 122): Gale's balloon position is saved (saves.ts `balloon`, same safe-ground rule as the horse). Parked spot survives save -> reload -> Continue; mid-ride, wet/out-of-field or missing (old files) go home to RIDE_AT (148,-40). Probe _r122balloon.mjs 6/6 ok (run122/balloon-save.txt); qa-save-roundtrip RESULT ok.
 
 ### 8 Performance / iPad
 - Measured (run107/tour.json, renderer calls per view; the box's software renderer runs at ~1/30 real time, so frame time is not meaningful here): Oakstead gate 3729 calls / 511k tris, drawbridge 2100-5200 / 300-940k, the Vale 2909 / 541k; the outer regions 190-440 calls. The castle/Oakstead side is the hot spot.
@@ -70,6 +70,13 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 - FIXED 08793ed: region music measured (_r120music.mjs, 100 ms sampler): oakstead / field / castle / forest / water-dungeon themes, equal-power crossfades, max 2 tracks only during fades (<= 1.1 s), no silent stretches. The outdoor castle yard played the field theme; now the castle theme inside the walls.
 - FIXED 943e69d: the keep-road 'broken span' (0.2,-10) was a brown table shape round the hero at the chase camera; now a plank footbridge with rails (one snapped) over a dry stony stream bed (sheet-road-bridge.jpg).
 
+
+### 13 Run 122: balloon save, mystery-shape hunt
+- Hunt: top-down ortho tiles of the ring (_r122top.mjs, run122/top_w_*.jpg, 12 x 160 m) + free-camera stills (_r122eye.mjs) + ray pick (_r122pick.mjs). Float re-scan (_r109float.mjs TAG=r122): 211 of 5181, top hits are the zip-line cable, tree canopies and the keep-road bridge: all deliberate.
+- FIXED 0eed0de: the secret cave west of the arch (-124,-56) was a bare grey 20 x 5.6 m walled box with a flat lid standing in open grass. Now a grassy barrow hill with a rock face, dark mouth and boulders (barrow.tsx, 3 draws, visual only; corridor and colliders untouched). Sheet run122/sheet-secret-cave.jpg.
+- FIXED b897b10: the field arch (-108,-56) stood side-on to nothing; turned 90 deg and moved to x -106 so it frames the cave mouth. Sheet run122/sheet-field-arch.jpg.
+- OPEN: the Sum Shrine (-81.6,12) is a 17 x 36 m flat-roofed shoebox, a blank 36 m wall from the west (run122/eye_dark_2.jpg, eye_b_1.jpg); wants a pitched roof/pediment (house.tsx is compiled JSX).
+- OPEN: the Oldroot cave mouth (MOUTH in realms, oldroot.tsx) is two brown boxes and a slab lintel (run122/eye_dark_1.jpg, eye_b_2.jpg); wants a rock-cluster mouth.
 
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
