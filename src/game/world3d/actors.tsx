@@ -2171,13 +2171,17 @@ export function Humanoid({
     const kneeLift = walk ? (sprinting ? 1.05 : running ? 0.78 : kid ? 0.62 : 0.72) + surfKnee : 0;
     const step = Math.cos(phase.current);
     const land = hero ? live.landSquash : 0;
+    // Run 105 (audit): the landing squash dropped the body 8 cm and only bent the shins back (toes down), so the
+    // boots went 11.6 cm into the ground on touchdown (walking landings too, with no bend at all). Now the knees
+    // come forward (thighs +0.3, shins -0.6), and the body drops only the 3 cm the bend makes room for (none while
+    // walking): lowest leg point -0.8 cm at full squash, measured.
     const weight = walk ? 0 : Math.sin(phase.current * 0.32);
     const lAir = Math.max(0, step);
     const rAir = Math.max(0, -step);
-    if (lLeg.current) lLeg.current.rotation.set(hopping ? -0.45 : slam ? 0.22 : walk ? ce * stride : 0.06 + Math.max(0, weight) * 0.08, 0, 0.035);
-    if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? -ce * stride : 0.05 + Math.max(0, -weight) * 0.08, 0, -0.035);
-    if (lShin.current) lShin.current.rotation.x = -(hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.12 : 0.06 + land * 0.5);
-    if (rShin.current) rShin.current.rotation.x = -(hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.12 : 0.06 + land * 0.5);
+    if (lLeg.current) lLeg.current.rotation.set(hopping ? -0.45 : slam ? 0.22 : walk ? ce * stride : 0.06 + Math.max(0, weight) * 0.08 + land * 0.3, 0, 0.035);
+    if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? -ce * stride : 0.05 + Math.max(0, -weight) * 0.08 + land * 0.3, 0, -0.035);
+    if (lShin.current) lShin.current.rotation.x = -(hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.12 : 0.06 + land * 0.6);
+    if (rShin.current) rShin.current.rotation.x = -(hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.12 : 0.06 + land * 0.6);
     // Standing across a slope: sample the ground under each foot, drop the pelvis to the lower foot and bend the
     // uphill knee so neither boot hovers or sinks. Only on bare terrain (the hero's y is the terrain there).
     // Run 42: also while walking (each foot sampled where the stride puts it), soles tilt part-way to the slope
@@ -2296,7 +2300,7 @@ export function Humanoid({
     root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? (running ? -0.1 : -0.04) : Math.sin(phase.current * 0.5) * 0.015);
     root.current.rotation.y = 0;
     root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * 0.02;
-    root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) - Math.min(lAir, rAir) * 0.02 : 0) - land * 0.08 - pelvisDrop;
+    root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) - Math.min(lAir, rAir) * 0.02 : 0) - (walk ? 0 : land * 0.03) - pelvisDrop;
     // Run 60: turn and stop accents on top of the gait (visual only; see turnStop.ts).
     if (hero && !hopping && !slam && live.grounded && !live.mounted && !live.swim && !live.climbing) {
       const o = stepTurnStop(turnStop.current, Math.min(dt, 0.05), heroMove(), live.yawRate || 0);
@@ -2390,6 +2394,9 @@ export function Humanoid({
     const snappy = Boolean(hero && (live.rolling || live.spinning || live.knock));
     const striking = Boolean(hero && live.swinging);
     const k = 1 - Math.exp(-dt * (snappy ? 36 : striking ? 14 : 16));
+    // Run 105: on touchdown the legs leave the air tuck (shins folded back, toes pointing down) fast, so the boots
+    // are under him by the time the squash lands instead of toe-first in the ground for three or four frames.
+    const kLeg = hero && live.grounded && live.landSquash > 0.05 ? 1 - Math.exp(-dt * 40) : k;
     const r = root.current;
     if (hero && r) {
       const cur = _rootV.set(r.rotation.x, r.rotation.y, r.rotation.z, r.position.y);
@@ -2427,7 +2434,7 @@ export function Humanoid({
       // Run 50: "unchanged" within float noise (blendPose's Euler round trip nudges the quaternion ~1e-16). The head
       // is compared with its pre-look pose, which poseFrame restores before the pose code runs (see headPreLook).
       if (Math.abs(obj.quaternion.dot(j.pre ?? j.written)) < 1 - 1e-9) j.target.copy(obj.quaternion);
-      j.shown.slerp(j.target, k);
+      j.shown.slerp(j.target, ref === lLeg || ref === rLeg || ref === lShin || ref === rShin ? kLeg : k);
       obj.quaternion.copy(j.shown);
       if (ref === head) {
         const moving = hero ? heroMove() > 0.4 : Boolean(gait?.current);
