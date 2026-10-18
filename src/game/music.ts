@@ -248,7 +248,7 @@ export function ambTargets(s: { world?: string; indoor?: boolean; night: number;
   const out = !s.indoor && !s.dungeon;
   const day = 1 - Math.min(1, Math.max(0, s.night));
   const w = s.world ?? "";
-  const kind = !s.dungeon ? "" : ["lake", "marsh", "fen"].includes(w) ? "water" : ["crater", "waste"].includes(w) ? "fire" : ["grove", "hollow"].includes(w) ? "forest" : ["ridge", "spire"].includes(w) ? "snow" : "dark";
+  const kind = !s.dungeon ? "" : ["lake", "marsh", "fen"].includes(w) ? "water" : ["crater", "waste"].includes(w) ? "fire" : ["grove", "hollow"].includes(w) ? "forest" : w === "spire" ? "clock" : w === "ridge" ? "snow" : "dark";
   // Insects only once the birds have stopped (birds sing below night 0.45): no dusk overlap.
   const deep = Math.max(0, Math.min(1, (s.night - 0.55) / 0.25));
   return {
@@ -259,9 +259,10 @@ export function ambTargets(s: { world?: string; indoor?: boolean; night: number;
     // Temple beds: fire rumbles low, water flows mid, forest is a soft leafy hush, snow a thin high wind, dark a hollow breath.
     // Run 114 loudness pass: the temple bed measured -40.5 dB RMS (peak -23.6), 13-20 dB over wind, village, fire
     // and insects; halved (-6 dB).
-    drone: kind ? ({ fire: 0.008, water: 0.006, forest: 0.004, snow: 0.0045, dark: 0.005 } as Record<string, number>)[kind] : 0,
-    droneHz: ({ fire: 40, water: 62, forest: 82, snow: 110, dark: 49 } as Record<string, number>)[kind] ?? 49,
-    droneBand: ({ fire: 160, water: 700, forest: 1400, snow: 2600, dark: 260 } as Record<string, number>)[kind] ?? 260,
+    // Run 132: the Clock Tower shared the ridge's snow wind; it now hums like a warm machine room.
+    drone: kind ? ({ fire: 0.008, water: 0.006, forest: 0.004, snow: 0.0045, dark: 0.005, clock: 0.004 } as Record<string, number>)[kind] : 0,
+    droneHz: ({ fire: 40, water: 62, forest: 82, snow: 110, dark: 49, clock: 73 } as Record<string, number>)[kind] ?? 49,
+    droneBand: ({ fire: 160, water: 700, forest: 1400, snow: 2600, dark: 260, clock: 520 } as Record<string, number>)[kind] ?? 260,
   };
 }
 let fireAmt = 0;
@@ -1171,6 +1172,103 @@ export function playCue(name: "oak" | "secret" | "home" | "fear" | "victory" | "
   }
 }
 
+type Accent = { name: string; chance: number; play: (audio: AudioContext, dest: AudioNode, now: number) => void };
+
+/** One short filtered-noise burst (clicks, puffs) into dest. */
+function noiseHit(audio: AudioContext, dest: AudioNode, when: number, dur: number, gain: number, type: BiquadFilterType, hz: number, q = 1) {
+  const src = audio.createBufferSource();
+  src.buffer = noiseBuf(audio);
+  const f = audio.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = hz;
+  f.Q.value = q;
+  const g = audio.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), when + Math.min(0.01, dur * 0.3));
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  src.connect(f);
+  f.connect(g);
+  g.connect(dest);
+  src.start(when, Math.random() * 0.2);
+  src.stop(when + dur + 0.02);
+}
+
+/** A soft sine blip with a pitch glide (bubbles, gear chimes). */
+function blip(audio: AudioContext, dest: AudioNode, when: number, f0: number, f1: number, dur: number, gain: number) {
+  const o = audio.createOscillator();
+  o.type = "sine";
+  o.frequency.setValueAtTime(f0, when);
+  o.frequency.exponentialRampToValueAtTime(f1, when + dur);
+  const g = audio.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(gain, when + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g);
+  g.connect(dest);
+  o.start(when);
+  o.stop(when + dur + 0.02);
+}
+
+const ACCENTS: Record<string, Accent> = {
+  // A run of 4-7 tick-tocks (high/low clicks at a clock's half second), now and then a low gear chime.
+  spire: {
+    name: "tick",
+    chance: 0.6,
+    play: (audio, dest, now) => {
+      const n = 4 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < n; i++) noiseHit(audio, dest, now + i * 0.5, 0.035, 0.03, "bandpass", i % 2 ? 1700 : 2500, 4);
+      if (Math.random() < 0.2) {
+        blip(audio, dest, now + n * 0.5, 196, 194, 1.4, 0.0035);
+        blip(audio, dest, now + n * 0.5 + 0.02, 294, 292, 1.1, 0.002);
+      }
+    },
+  },
+  // A gust: band-passed noise that swells and its pitch rises then falls over ~2.5 s.
+  ridge: {
+    name: "gust",
+    chance: 0.4,
+    play: (audio, dest, now) => {
+      const src = audio.createBufferSource();
+      src.buffer = noiseBuf(audio);
+      src.loop = true;
+      const f = audio.createBiquadFilter();
+      f.type = "bandpass";
+      f.Q.value = 1.4;
+      f.frequency.setValueAtTime(420, now);
+      f.frequency.linearRampToValueAtTime(1100 + Math.random() * 400, now + 1.1);
+      f.frequency.linearRampToValueAtTime(520, now + 2.6);
+      const g = audio.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.04, now + 1.0);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 2.7);
+      src.connect(f);
+      f.connect(g);
+      g.connect(dest);
+      src.start(now, Math.random() * 0.25);
+      src.stop(now + 2.75);
+    },
+  },
+  // One to three thick lava bubbles: a low rising blip with a soft dull pop.
+  crater: {
+    name: "bubble",
+    chance: 0.55,
+    play: (audio, dest, now) => {
+      const n = 1 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        const t = now + i * (0.18 + Math.random() * 0.25);
+        const f0 = 70 + Math.random() * 40;
+        blip(audio, dest, t, f0, f0 * 2.2, 0.16, 0.02);
+        noiseHit(audio, dest, t + 0.13, 0.06, 0.012, "lowpass", 500);
+      }
+    },
+  },
+};
+
+/** The temple's own ambient accent (replaces the shared cave drip), if it has one. */
+export function templeAccent(world: string | null | undefined): Accent | null {
+  return (world && ACCENTS[world]) || null;
+}
+
 function startAmbience() {
   if (ambTimer != null || typeof window === "undefined") return;
   ambTimer = window.setInterval(() => {
@@ -1180,7 +1278,16 @@ function startAmbience() {
     ensureGraph(audio);
     const now = audio.currentTime;
     const shots = import.meta.env?.DEV ? (((window as unknown as { __ambShots?: string[] }).__ambShots ??= [])) : null;
-    if (bed === "dungeon" && Math.random() < 0.5) {
+    // Run 132: every temple dripped the same cave drip. Three now have their own quiet accent instead
+    // (irregular bursts, never a steady loop): clock ticks in the spire, wind gusts on the ridge, lava bubbles in the crater.
+    // Gains are set so the band-passed bursts land a few dB under the old drip ping (0.055 sine).
+    const accent = bed === "dungeon" ? templeAccent(curWorld) : null;
+    if (accent) {
+      if (Math.random() < accent.chance) {
+        accent.play(audio, ambBus, now);
+        shots?.push(`${accent.name}:${curWorld ?? ""}`);
+      }
+    } else if (bed === "dungeon" && Math.random() < 0.5) {
       playCaveDrip(1);
       shots?.push(`drip:${curWorld ?? ""}`);
     }

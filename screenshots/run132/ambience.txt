@@ -1,0 +1,36 @@
+Run 132 ambience per temple (probe screenshots/_r132amb.mjs, 24-30 s inside each temple on 8096; loudness _r132loud.mjs)
+Music theme = themeForBed (score.ts), unchanged this run. Bed = temple drone in ambTargets (music.ts). Accent = the one-shot layer fired every 2.6-4.4 s.
+
+BEFORE (5 shared beds, and the same cave drip in every temple except grove/hollow, which run the forest bed):
+temple   music   bed (gain / Hz / band)      accent in 24 s
+cavern   dark    dark   0.005 / 49 / 260     drip x4
+grave    dark    dark   0.005 / 49 / 260     drip x5
+echo     dark    dark   0.005 / 49 / 260     drip x2
+vault    dark    dark   0.005 / 49 / 260     drip x3
+marsh    water   water  0.006 / 62 / 700     drip x5
+lake     water   water  0.006 / 62 / 700     drip x3
+fen      water   water  0.006 / 62 / 700     drip x3
+crater   fire    fire   0.008 / 40 / 160     drip x4
+waste    fire    fire   0.008 / 40 / 160     drip x3
+ridge    snow    snow   0.0045 / 110 / 2600  drip x5
+spire    snow    snow   0.0045 / 110 / 2600  drip x5     <- Clock Tower = Frost Ridge exactly (bed + drip)
+grove    forest  forest 0.004 / 82 / 1400    (rustles/birds of the forest bed)
+hollow   forest  forest 0.004 / 82 / 1400    (same)
+
+AFTER (changed rows only; the rest are as above):
+spire    snow    clock  0.004 / 73 / 520     tick x5 (runs of 4-7 tick-tocks at 0.5 s, 20% a low gear chime) - no drip, no snow wind
+ridge    snow    snow   0.0045 / 110 / 2600  gust x3 (band-passed wind swell, ~2.7 s) - no drip
+crater   fire    fire   0.008 / 40 / 160     bubble x5 (1-3 low lava bubbles with a dull pop) - no drip
+Bursts are random in timing and count (chance 0.4-0.6 per tick), so nothing loops on a fixed beat.
+
+Loudness on the ambience bus (dBFS, peak / loudest 300 ms RMS):
+drip (shared, still used by the other 8 cave temples)   -26.5 / -42.1
+tick (spire)    -29.5..-37.6 / -68  (short clicks)
+gust (ridge)    -34.8 / -47.8
+bubble (crater) -35.6 / -50.7
+All under the drip they replace: quiet.
+
+Noted, not changed (music, score.ts): going straight from one temple to another (debug enter) keeps the previous
+temple's theme, because playTheme("dungeon") returns early when the bed is already "dungeon" (probe saw lake/grave
+playing "fire", crater playing "snow"). In play you always pass through the overworld (bed field), so it re-picks.
+Still shared music: lake/marsh/fen (water), crater/waste (fire), ridge/spire (snow), grove/hollow (forest), rest dark.
