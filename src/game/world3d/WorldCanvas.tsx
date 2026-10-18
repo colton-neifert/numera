@@ -3947,15 +3947,29 @@ function Player({
       camera.lookAt((live.x + ch.x) * 0.5 * (1 - e) + live.x * e, live.y + 1.05 + e * 0.35, (live.z + ch.z) * 0.5 * (1 - e) + live.z * e);
     } else if (!live.house && live.talking && live.talkNpc && live.npcPos[live.talkNpc]) {
       const who = live.npcPos[live.talkNpc]!;
-      const mx = (live.x + who.x) * 0.5;
-      const mz = (live.z + who.z) * 0.5;
+      // Run 137: over the hero's shoulder onto the NPC. The old side-on two-shot (3.6 m out from the midpoint) put
+      // the hero's big head over a third of a 4:3 iPad frame and the NPC low, half behind the talk box. Now the
+      // camera stands behind and to the side of the hero and aims a little past and below the NPC's face, so the
+      // face sits in the upper middle, clear of the box, and the hero's head and shoulder stay at the frame edge.
       const dx = live.x - who.x;
       const dz = live.z - who.z;
       const len = Math.hypot(dx, dz) || 1;
+      const ux = dx / len;
+      const uz = dz / len;
+      // Same side as the old two-shot.
+      const sx = -uz;
+      const sz = ux;
+      const tc = (import.meta.env.DEV ? (window as unknown as { __talkCam?: Record<string, number> }).__talkCam : null) ?? {};
+      const back = tc.back ?? 1.5;
+      const side = tc.side ?? 1.75;
+      const up = tc.up ?? 1.85;
+      const face = heightAt(who.x, who.z) + (who.kid ? 0.95 : 1.32);
       const desired = camDesired.current;
-      desired.set(mx + (-dz / len) * 3.6, live.y + 1.85, mz + (dx / len) * 3.6);
+      desired.set(live.x + ux * back + sx * side, live.y + up, live.z + uz * back + sz * side);
       camera.position.lerp(desired, 1 - Math.exp(-dt * 3.4));
-      camera.lookAt(mx, live.y + 1.28, mz);
+      const tx = tc.tx ?? 0.52;
+      const ty = tc.ty ?? 0.38;
+      camera.lookAt(who.x + sx * tx, face - ty, who.z + sz * tx);
     } else {
     const lookAmt = lookAxes();
     orbit.current += lookAmt * dt * 1.6 + lookDrag.x;
