@@ -1,0 +1,90 @@
+{
+ "log": [
+  [
+   "1",
+   "debug",
+   "[vite] connecting..."
+  ],
+  [
+   "1",
+   "debug",
+   "[vite] connected."
+  ],
+  [
+   "2",
+   "STAGE",
+   "boot"
+  ],
+  [
+   "2",
+   "warning",
+   "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ],
+  [
+   "5",
+   "STAGE",
+   "overworld"
+  ],
+  [
+   "5",
+   "warning",
+   "THREE.WebGLShadowMap: PCFSoftShadowMap has been deprecated. Using PCFShadowMap instead."
+  ],
+  [
+   "11",
+   "warning",
+   "[.WebGL-0xc1c0013f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+  ],
+  [
+   "14",
+   "warning",
+   "[.WebGL-0xc1c0013f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+  ],
+  [
+   "17",
+   "STAGE",
+   "mounted"
+  ],
+  [
+   "28",
+   "warning",
+   "[.WebGL-0xc1c0013f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+  ],
+  [
+   "42",
+   "warning",
+   "[.WebGL-0xc1c0013f400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  [
+   "87",
+   "STAGE",
+   "dismount"
+  ],
+  [
+   "109",
+   "STAGE",
+   "mount"
+  ],
+  [
+   "153",
+   "STAGE",
+   "pull"
+  ],
+  [
+   "199",
+   "STAGE",
+   "chest"
+  ],
+  [
+   "279",
+   "STAGE",
+   "talk"
+  ],
+  [
+   "354",
+   "STAGE",
+   "end"
+  ]
+ ],
+ "changed": ""
+}

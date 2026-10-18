@@ -1,0 +1,45 @@
+// Run 113: hook-order error repro on a clean load. Logs every console message (incl. [vite] HMR lines) and page
+// errors with time, plus which src files changed during the run (mtime), through: boot, ride (mount pinned, walk,
+// gallop), dismount, mount, pull at stone mb, chest open (QA hooks), talk to a villager.
+import { chromium } from "playwright";
+import fs from "fs";
+import { execSync } from "child_process";
+const snap = () => execSync("find src -type f -newer /tmp/hooks-start -printf '%p %TT\\n'").toString().trim();
+fs.writeFileSync("/tmp/hooks-start", "");
+const t0 = Date.now(); const log = [];
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] });
+const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+page.on("pageerror", (e) => log.push([((Date.now() - t0) / 1000).toFixed(0), "PAGEERROR", e.message.slice(0, 300), (e.stack || "").slice(0, 600)]));
+page.on("console", (m) => { const t = m.text(); if (m.type() === "error" || m.type() === "warning" || /vite|hmr|hook/i.test(t)) log.push([((Date.now() - t0) / 1000).toFixed(0), m.type(), t.slice(0, 600)]); });
+const stage = (s) => log.push([((Date.now() - t0) / 1000).toFixed(0), "STAGE", s]);
+await page.goto(`http://127.0.0.1:8080/?gfx=high`, { waitUntil: "domcontentloaded" });
+await page.waitForTimeout(1500);
+const skip = page.getByRole("button", { name: /skip/i }).first(); if (await skip.count()) await skip.click({ force: true }).catch(() => {});
+await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 60000 });
+stage("boot"); await page.evaluate(() => window.__gameTest.boot());
+await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__three, null, { timeout: 90000 });
+const L = (fn, a) => page.evaluate(fn, a);
+const frames = (n) => L(async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r)); }, n);
+stage("overworld");
+await L(() => { window.__gameTest.set({ hasHorse: true, hasSword: true }); const l = window.__gameTest.live(); l.god = true; l.warpTo = { x: -140, z: 50 }; });
+await page.waitForTimeout(3000);
+stage("mounted");
+await L(() => { const l = window.__gameTest.live(); l.horseX = l.x; l.horseZ = l.z; l.yaw = 0; l.horseYaw = 0; l.mounted = true; l.mountT = 1; l.speed = 3; });
+await frames(20);
+await L(() => { const l = window.__gameTest.live(); l.speed = 14; }); await frames(20);
+stage("dismount"); await L(() => { const l = window.__gameTest.live(); l.speed = 0; l.mountT = 0; l.mounted = false; }); await frames(25);
+stage("mount"); await L(() => { const l = window.__gameTest.live(); l.mountCool = 0; l.mountT = 0.01; }); await frames(45);
+stage("pull"); await L(() => { const l = window.__gameTest.live(); l.mounted = false; l.mountT = 0; l.warpTo = { x: -87.4, z: 42.75 }; }); await page.waitForTimeout(3000);
+await L(async () => { const pick = (f) => performance.getEntriesByType("resource").map((r) => r.name).filter((n) => n.includes(f)).pop(); const inp = await import(pick("/src/game/input.ts")); const ts = inp.touchState; const l = window.__gameTest.live(); l.yaw = 0; ts.talkHeld = true;
+  for (let i = 0; i < 20; i++) { ts.stickY = 0.6; await new Promise((r) => requestAnimationFrame(r)); } ts.stickY = 0; ts.talkHeld = false; });
+stage("chest"); await L(() => { const l = window.__gameTest.live(); window.__controlsTest.qaForgetChest("maxe"); l.warpTo = { x: -19.4, z: 9.35 }; }); await page.waitForTimeout(3000);
+await L(() => window.__controlsTest.qaUnlockChest("maxe")); await frames(40);
+stage("talk"); await L(() => { const l = window.__gameTest.live(); l.warpTo = { x: 2, z: -112 }; }); await page.waitForTimeout(3000);
+await L(() => { const l = window.__gameTest.live(); const id = Object.keys(l.npcPos)[0]; l.talkNpc = id; l.talking = true; }); await frames(20);
+await L(() => { const l = window.__gameTest.live(); l.talking = false; l.talkNpc = null; }); await frames(10);
+stage("end");
+const changed = snap();
+fs.writeFileSync("screenshots/run113/hooks-log.json", JSON.stringify({ log, changed }, null, 1));
+for (const e of log) console.log(e.join(" | ").slice(0, 400));
+console.log("SRC CHANGED DURING RUN:\n" + (changed || "(none)"));
+await browser.close();
