@@ -392,6 +392,10 @@ function OldRoundShield() {
 }
 
 const _listenQ = new THREE.Quaternion();
+const _soleV = new THREE.Vector3();
+const _soleS = new THREE.Vector3();
+/** Run 121: lowest hero sole vertex vs live.y standing still (m). */
+const HERO_SOLE_REST = -0.223;
 const _lookE = new THREE.Euler();
 const _lookQ = new THREE.Quaternion();
 
@@ -2591,6 +2595,50 @@ export function Humanoid({
         }
       }
       live.reinOk = ok;
+    }
+  });
+  // Run 121: soles never below the ground on a landing. Easing out of the air tuck, the shins swing past the
+  // thighs for a frame or two (toes down) while the squash drops the body: a short hop dipped the boots 4.6 cm
+  // into the grass. While landing, lift the body by however far the lowest sole is under where it stands still.
+  useFrame(() => {
+    if (!hero || !root.current || !lLeg.current || !rLeg.current || live.landSquash <= 0.01) return;
+    if (!live.grounded || live.mounted || live.swim || live.climbing || live.crouch || live.sit || live.bed || live.passedOut || act) return;
+    const hc = heightAt(live.x, live.z);
+    const onTerrain = Math.abs(live.y - hc) < 0.06;
+    let worst = Infinity;
+    for (const leg of [lLeg.current, rLeg.current]) {
+      leg.updateWorldMatrix(true, true);
+      let low = Infinity;
+      let lx = 0;
+      let lz = 0;
+      leg.traverse((q) => {
+        const m = q as THREE.Mesh;
+        if (!m.isMesh || !m.visible) return;
+        // Real vertices (the box corners of a tilted boot sit up to 1.5 cm off its lowest point); landing frames only.
+        const pos = m.geometry.attributes.position;
+        for (let c = 0; c < pos.count; c++) {
+          _soleV.fromBufferAttribute(pos, c).applyMatrix4(m.matrixWorld);
+          if (_soleV.y < low) {
+            low = _soleV.y;
+            lx = _soleV.x;
+            lz = _soleV.z;
+          }
+        }
+      });
+      // The hero's own floor plus the slope under that foot (heightAt can sit a few cm off live.y even on terrain).
+      const ground = live.y + (onTerrain ? heightAt(lx, lz) - hc : 0);
+      worst = Math.min(worst, low - ground);
+    }
+    // Standing still the lowest sole vertex is 22.3 cm under live.y on this rig (hero scale 1.1, measured on flat
+    // grass); learning it at runtime picked up warp/house frames (-2.2 m) and the idle weight shift (-0.9 cm).
+    const sink = HERO_SOLE_REST - worst;
+    if (import.meta.env.DEV) (window as unknown as { __sole?: number[] }).__sole = [HERO_SOLE_REST, worst, sink];
+    if (sink > 0.002 && root.current.parent) {
+      root.current.parent.getWorldScale(_soleS);
+      root.current.position.y += sink / (_soleS.y || 1);
+      root.current.updateMatrixWorld(true);
+      const e = rootE.current;
+      if (e) e.w.w = root.current.position.y;
     }
   });
 
