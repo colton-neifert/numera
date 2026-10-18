@@ -611,6 +611,10 @@ export function stallAvoid(x: number, z: number, r = 0.35): { x: number; z: numb
   return null;
 }
 
+const BAZ_CAM_R = 4.1;
+const BAZ_CAM_UP = 2.95;
+const BAZ_SIDE = 1.65;
+
 /** First offset from the stall that sits clear of the keep's tower skirts (camera and hero both). */
 function clearSpot(s: Shop, offs: [number, number][], pad: number): [number, number] | null {
   for (const [ox, oz] of offs) {
@@ -635,15 +639,17 @@ export function CastleYard() {
         // Step up to the counter, off to one side, so the wares stay in view past your shoulder.
         // Swing the camera around the counter until it clears the keep's tower skirts, then stand the hero
         // a step to the side of that sightline so the wares stay in view.
+        // Run 136: on an iPad (4:3) the camera 3.2 m out and 2.2 m up sat 2 m behind the hero's head, so head and
+        // shoulder filled the left quarter. Now further out and higher (BAZ_CAM_R / BAZ_CAM_UP), hero a little wider.
         let placed = false;
         for (const deg of [0, 30, -30, 50, -50, 65, -65]) {
           const th = (deg * Math.PI) / 180;
-          const cx = s.x + Math.sin(th) * 3.2;
-          const cz = s.z + COUNTER_Z + Math.cos(th) * 3.2;
+          const cx = s.x + Math.sin(th) * BAZ_CAM_R;
+          const cz = s.z + COUNTER_Z + Math.cos(th) * BAZ_CAM_R;
           if (!clearSpot(s, [[cx - s.x, cz - s.z]], 0.45)) continue;
           const lineX = s.x + Math.sin(th) * 1.15;
           const hz = s.z + 1.65;
-          const side = [-1.05, 1.05].find((o) => clearSpot(s, [[lineX + o - s.x, hz - s.z]], 0.35));
+          const side = [-BAZ_SIDE, BAZ_SIDE].find((o) => clearSpot(s, [[lineX + o - s.x, hz - s.z]], 0.35));
           if (side == null) continue;
           live.x = lineX + side;
           live.z = hz;
@@ -660,7 +666,7 @@ export function CastleYard() {
         }
         live.yaw = 0;
       }
-      live.shotCam = { x: bazCam.x, y: y + 2.2, z: bazCam.z, lx: s.x, ly: y + 0.55, lz: s.z + COUNTER_Z - 0.2 };
+      live.shotCam = { x: bazCam.x, y: y + BAZ_CAM_UP, z: bazCam.z, lx: s.x, ly: y + 0.75, lz: s.z + COUNTER_Z - 0.2 };
       camOwned.current = true;
       live.speed = 0;
     } else if (camOwned.current) {
