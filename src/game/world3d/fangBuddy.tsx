@@ -277,8 +277,10 @@ export function FangBuddy() {
       tx = yardHomeX;
       tz = yardHomeZ;
     } else {
-      const behind = 2.8;
-      const side = 1.15;
+      // Run 107: he heeled 2.8 m behind on the camera's shoulder side, i.e. right on the camera->hero line, and
+      // filled the frame. Now at the hero's other side, a little behind, out of the follow camera's view line.
+      const behind = 1.2;
+      const side = -1.7;
       tx = live.x + Math.sin(live.yaw) * behind + Math.cos(live.yaw) * side;
       tz = live.z + Math.cos(live.yaw) * behind - Math.sin(live.yaw) * side;
     }
@@ -299,7 +301,12 @@ export function FangBuddy() {
     }
     const chasingStick = Boolean(live.stickFly && !live.stickFly.held);
     const heel = !house && !chasingStick && !live.stickFly?.held;
-    const moving = !house && (chasingStick ? d > 0.45 : heel && d > 1.7);
+    // Sitting in the camera's view of the hero (behind the hero, near the sight line) also gets him up.
+    const rx = p.x - live.x;
+    const rz = p.z - live.z;
+    const back = -(rx * live.camFx + rz * live.camFz);
+    const inView = back > 0.3 && back < 7 && Math.abs(rx * live.camFz - rz * live.camFx) < 1.1;
+    const moving = !house && (chasingStick ? d > 0.45 : heel && (d > 1.7 || (inView && d > 0.4)));
     if (moving) {
       const sp = Math.min(d, (d > 8 ? 11 : chasingStick ? 9 : 4.6) * dt);
       if (d > 0.05) {

@@ -397,6 +397,44 @@ function touchingHero() {
 
 /** Run 104: sword knockback start speed (slide = v0 * 0.2 / 2 = 2 m); shots knock half that. */
 const FOE_KB_V = 20;
+/** Run 107: gameplay follow distance on foot (was 8.6). */
+const CAM_FOOT = 6.2;
+const _sightTo = new THREE.Vector3();
+const _sightFrom = new THREE.Vector3();
+/**
+ * Run 107: share of the hero->camera line that is clear of real scene meshes (props, eaves, frames), 0.35..1.
+ * Skips the hero, instanced meshes (grass, foliage), see-through materials, big surfaces (terrain, water: the
+ * height lift handles hills) and anything tagged userData.noCamHit.
+ */
+function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene, hero: THREE.Object3D | null, hx: number, hy: number, hz: number, to: THREE.Vector3) {
+  _sightFrom.set(hx, hy, hz);
+  _sightTo.copy(to).sub(_sightFrom);
+  const len = _sightTo.length();
+  if (len < 1) return 1;
+  rc.set(_sightFrom, _sightTo.multiplyScalar(1 / len));
+  rc.near = 0.7;
+  rc.far = len + 0.3;
+  rc.camera = camera;
+  const hits = rc.intersectObjects(scene.children, true);
+  for (const h of hits) {
+    const o = h.object as THREE.Mesh;
+    if (!o.isMesh || (o as THREE.InstancedMesh).isInstancedMesh) continue;
+    const m = o.material as THREE.Material;
+    if (!m || Array.isArray(m) || m.transparent || !m.depthWrite) continue;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    if ((o.geometry.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis() > 24) continue;
+    let ok = true;
+    for (let p: THREE.Object3D | null = o; p; p = p.parent) {
+      if (!p.visible || p === hero || p.userData.noCamHit) {
+        ok = false;
+        break;
+      }
+    }
+    if (!ok) continue;
+    return Math.max(0.35, Math.min(1, (h.distance - 0.4) / len));
+  }
+  return 1;
+}
 /** Run 107: deep enough that a land foe would be swimming: ponds, streams and creeks (not the bridge decks), the moat. */
 function foeWet(x: number, z: number) {
   if (onStreamBridge(x, z)) return false;
@@ -1513,6 +1551,11 @@ function Player({
   /** Smoothed camera lift over terrain between the hero and the camera (rises fast, settles slowly). */
   const camLift = useRef(0);
   const camPull = useRef(1);
+  // Run 107: sight-line check against the real scene (well frames, eaves, carts, pumpkins: props the solid grid
+  // doesn't know), every few frames; the camera pulls in front of the first one.
+  const camRay = useRef(new THREE.Raycaster());
+  const camRayN = useRef(0);
+  const camRayFree = useRef(1);
   /** Smoothed look-at height, so a curb or stair step doesn't jerk the view. NaN = snap next frame. */
   const camLookY = useRef(NaN);
   const shake = useRef(0);
@@ -3775,8 +3818,10 @@ function Player({
     // Out in the open fields (not the village, a cave or a lock-on) the frame widens a touch at speed.
     const openField = worldId === "meadow" && live.area === "field" && !live.house && !live.dungeon && !inCave && !wide && !lockOn && !live.mounted;
     const openWide = openField ? 0.35 + Math.min(1, live.groundSpeed / 14) * 0.75 : 0;
-    camDist.current += ((live.mounted ? 9.2 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 7.6 : inCave ? 4.4 : wide ? 11 : lockOn ? 8.4 : 8.6 + openWide) - camDist.current) * (1 - Math.exp(-dt * 4.6));
-    const height = live.mounted ? 3.35 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 2.15 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.45 : 2.72;
+    // Run 107 (Payton, iPad 1024x768): on foot the hero was ~1/8 of the frame height at 8.6 m. Now 6.2 m (field
+    // widening halved), a touch lower, so the hero reads at about 1/5 like a third-person adventure camera.
+    camDist.current += ((live.mounted ? 8.2 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * 4.6));
+    const height = live.mounted ? 3.1 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 2.15 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35;
     const dist = live.zipping ? camDist.current : live.house === "yours" ? camDist.current : live.house ? 4.2 : camDist.current;
     const lead = live.house || live.dungeon ? 0 : Math.min(2.2, Math.abs(live.speed) * 0.075);
     const desired = camDesired.current;
@@ -3795,7 +3840,7 @@ function Player({
     }
     if (!live.house) {
       const yaw = live.yaw + orbit.current;
-      const shoulder = lockOn ? 0.55 : live.dungeon ? 0.5 : 1.15;
+      const shoulder = lockOn ? 0.45 : live.dungeon ? 0.4 : 0.75;
       desired.x += Math.cos(yaw) * shoulder;
       desired.z += -Math.sin(yaw) * shoulder;
     }
@@ -3864,6 +3909,13 @@ function Player({
           }
         }
       }
+      if (!live.house && !live.zipping) {
+        if (--camRayN.current <= 0) {
+          camRayN.current = 4;
+          camRayFree.current = sightFree(camRay.current, camera, scene, group.current, live.x, live.y + 1.35, live.z, desired);
+        }
+        free = Math.min(free, camRayFree.current);
+      } else camRayFree.current = 1;
       // Run 67: tree canopies no longer pull the camera in (Runs 62-65 did, down to ~3.5 m): leaves near the camera or
       // on its sight line to the hero dither see-through instead (lush/trees.tsx). Trunks and walls still pull.
       camPull.current += (free - camPull.current) * (1 - Math.exp(-dt * (free < camPull.current ? 12 : 2.2)));
