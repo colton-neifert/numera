@@ -1,0 +1,4 @@
+start {"x":-82,"z":33.42,"house":null,"near":"sum-shrine","door":false,"open":true,"dress":true}
+inside {"x":-82,"z":33.42,"house":"sum-shrine","near":null,"door":false,"open":true,"dress":null}
+out again {"x":-82,"z":33.42,"house":null,"near":"sum-shrine","door":false,"open":true,"dress":true}
+errors 0 []

@@ -16,6 +16,7 @@ import { EastFields } from "./eastFields";
 import { NorthFields } from "./northFields";
 import { CastleBanners } from "./castleBanners";
 import { Barrow } from "./barrow";
+import { ShrineDress } from "./shrineDress";
 import {
   CAVE_HEART,
   CAVE_PATH,
@@ -949,6 +950,7 @@ export function HiddenLands() {
       <NorthFields />
       <CastleBanners />
       <Barrow />
+      <ShrineDress />
     </group>
   );
 }
