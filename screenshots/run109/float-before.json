@@ -1,0 +1,2015 @@
+{
+ "n": 5147,
+ "out": [
+  {
+   "x": -0.4,
+   "z": -95.6,
+   "up": 1.18,
+   "r": 1.79,
+   "geo": "CylinderGeometry",
+   "col": "c8b090",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -239.6,
+   "z": -364.7,
+   "up": 1.16,
+   "r": 0.11,
+   "geo": "ConeGeometry",
+   "col": "4a3828",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -239.5,
+   "z": -364.8,
+   "up": 1.15,
+   "r": 0.11,
+   "geo": "ConeGeometry",
+   "col": "4a3828",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -19.4,
+   "z": 7.4,
+   "up": 1.15,
+   "r": 0.22,
+   "geo": "BoxGeometry",
+   "col": "e8d48a",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 73.6,
+   "z": 537.7,
+   "up": 1.14,
+   "r": 1.22,
+   "geo": "BoxGeometry",
+   "col": "8a3030",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -63.4,
+   "z": -159.2,
+   "up": 1.14,
+   "r": 1.25,
+   "geo": "SphereGeometry",
+   "col": "3d7a40",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 2,
+   "z": -88.8,
+   "up": 1.1,
+   "r": 1.79,
+   "geo": "CylinderGeometry",
+   "col": "c8b090",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 0.8,
+   "z": -92.2,
+   "up": 1.08,
+   "r": 1.79,
+   "geo": "CylinderGeometry",
+   "col": "a89878",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 5.5,
+   "z": -78.6,
+   "up": 1.08,
+   "r": 1.79,
+   "geo": "CylinderGeometry",
+   "col": "a89878",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -234,
+   "z": -346.5,
+   "up": 1.07,
+   "r": 0.15,
+   "geo": "TorusGeometry",
+   "col": "efe6d4",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 69.7,
+   "z": -107.8,
+   "up": 1.04,
+   "r": 0.22,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 4.3,
+   "z": -82,
+   "up": 1.04,
+   "r": 1.79,
+   "geo": "CylinderGeometry",
+   "col": "c8b090",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 70,
+   "z": -107.9,
+   "up": 1.02,
+   "r": 0.22,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 4.4,
+   "z": 9.4,
+   "up": 1.02,
+   "r": 0.22,
+   "geo": "BoxGeometry",
+   "col": "e8d48a",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -71.5,
+   "z": -160.2,
+   "up": 1.01,
+   "r": 1.1,
+   "geo": "SphereGeometry",
+   "col": "2a6234",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -122,
+   "z": -213.9,
+   "up": 1,
+   "r": 0.22,
+   "geo": "PlaneGeometry",
+   "col": "efe6d4",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -238,
+   "z": -351.9,
+   "up": 1,
+   "r": 0.22,
+   "geo": "PlaneGeometry",
+   "col": "efe6d4",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 2,
+   "z": -122.4,
+   "up": 0.99,
+   "r": 0.5,
+   "geo": "CylinderGeometry",
+   "col": "5a4a3a",
+   "name": "",
+   "chain": "beacon-marsh-lit<Group<Group"
+  },
+  {
+   "x": -239.6,
+   "z": -364.7,
+   "up": 0.99,
+   "r": 0.13,
+   "geo": "SphereGeometry",
+   "col": "7a5a38",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 70.2,
+   "z": -108,
+   "up": 0.92,
+   "r": 0.22,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -234,
+   "z": -346.5,
+   "up": 0.91,
+   "r": 0.38,
+   "geo": "SphereGeometry",
+   "col": "c49674",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 54.2,
+   "z": -40,
+   "up": 0.89,
+   "r": 0.21,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 19.5,
+   "z": -27,
+   "up": 0.89,
+   "r": 0.21,
+   "geo": "BoxGeometry",
+   "col": "5a554c",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -109.9,
+   "z": 258.6,
+   "up": 0.88,
+   "r": 0.17,
+   "geo": "BoxGeometry",
+   "col": "2e8a38",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -234,
+   "z": -346.5,
+   "up": 0.88,
+   "r": 0.2,
+   "geo": "BufferGeometry",
+   "col": "b8463a",
+   "name": "staticMerge",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 4,
+   "z": -86,
+   "up": 0.85,
+   "r": 0.41,
+   "geo": "BoxGeometry",
+   "col": "6a4a28",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -108.4,
+   "z": 258.6,
+   "up": 0.84,
+   "r": 0.17,
+   "geo": "BoxGeometry",
+   "col": "2e8a38",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 52.1,
+   "z": -174.7,
+   "up": 0.82,
+   "r": 0.56,
+   "geo": "BoxGeometry",
+   "col": "4a3424",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -107.6,
+   "z": 258.6,
+   "up": 0.82,
+   "r": 0.17,
+   "geo": "BoxGeometry",
+   "col": "2e8a38",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 54,
+   "z": -39.9,
+   "up": 0.81,
+   "r": 0.22,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 74.3,
+   "z": 538.8,
+   "up": 0.79,
+   "r": 0.44,
+   "geo": "BoxGeometry",
+   "col": "e0b090",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -106.2,
+   "z": 258.6,
+   "up": 0.78,
+   "r": 0.17,
+   "geo": "BoxGeometry",
+   "col": "2e8a38",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 4.6,
+   "z": -86,
+   "up": 0.77,
+   "r": 0.46,
+   "geo": "BoxGeometry",
+   "col": "ffffff",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -36.3,
+   "z": -45.9,
+   "up": 0.76,
+   "r": 0.18,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 52.1,
+   "z": -172.9,
+   "up": 0.76,
+   "r": 0.56,
+   "geo": "BoxGeometry",
+   "col": "4a3424",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 53.7,
+   "z": -39.7,
+   "up": 0.75,
+   "r": 0.21,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 52.1,
+   "z": -173.8,
+   "up": 0.73,
+   "r": 0.56,
+   "geo": "BoxGeometry",
+   "col": "6a4830",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 67.5,
+   "z": -108.3,
+   "up": 0.72,
+   "r": 0.3,
+   "geo": "ConeGeometry",
+   "col": "6a7a3a",
+   "name": "",
+   "chain": "claw-beast<Group<Scene"
+  },
+  {
+   "x": 4.3,
+   "z": 76.9,
+   "up": 0.7,
+   "r": 2.4,
+   "geo": "BoxGeometry",
+   "col": "c9a24a",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -776,
+   "z": 1674,
+   "up": 0.69,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -4.3,
+   "z": 76.9,
+   "up": 0.67,
+   "r": 2.4,
+   "geo": "BoxGeometry",
+   "col": "c9a24a",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 1180,
+   "z": -480,
+   "up": 0.67,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -94,
+   "z": -158,
+   "up": 0.66,
+   "r": 1.7,
+   "geo": "SphereGeometry",
+   "col": "3d6a32",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -4794,
+   "z": 916,
+   "up": 0.66,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -5384,
+   "z": -1177,
+   "up": 0.66,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -234,
+   "z": -346.5,
+   "up": 0.66,
+   "r": 0.33,
+   "geo": "LatheGeometry",
+   "col": "efe6d4",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 8.6,
+   "z": 82.6,
+   "up": 0.65,
+   "r": 1.17,
+   "geo": "BoxGeometry",
+   "col": "8a6440",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -340,
+   "z": 640,
+   "up": 0.65,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 914,
+   "z": 1088,
+   "up": 0.65,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 4186,
+   "z": 1536,
+   "up": 0.65,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -1072,
+   "z": 84,
+   "up": 0.64,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 123,
+   "z": 7898,
+   "up": 0.64,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -48.5,
+   "z": -106.8,
+   "up": 0.63,
+   "r": 1.64,
+   "geo": "BoxGeometry",
+   "col": "8d877c",
+   "name": "",
+   "chain": "Group<Scene"
+  },
+  {
+   "x": -915,
+   "z": -864,
+   "up": 0.63,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -4092,
+   "z": -2366,
+   "up": 0.63,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -6196,
+   "z": 1797,
+   "up": 0.63,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 286,
+   "z": -8804,
+   "up": 0.63,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -84,
+   "z": -176.3,
+   "up": 0.62,
+   "r": 1.45,
+   "geo": "DodecahedronGeometry",
+   "col": "5a5044",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -19.2,
+   "z": -38.2,
+   "up": 0.62,
+   "r": 0.31,
+   "geo": "SphereGeometry",
+   "col": "7a746c",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -720,
+   "z": 40,
+   "up": 0.62,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 72,
+   "z": -1714,
+   "up": 0.62,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -3170,
+   "z": 874,
+   "up": 0.62,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 4556,
+   "z": -715,
+   "up": 0.62,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 8796,
+   "z": 803,
+   "up": 0.62,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 56.8,
+   "z": -174.4,
+   "up": 0.61,
+   "r": 1.29,
+   "geo": "BoxGeometry",
+   "col": "6a4830",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 1585,
+   "z": 175,
+   "up": 0.61,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -2108,
+   "z": 1326,
+   "up": 0.61,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -65,
+   "z": -3354,
+   "up": 0.6,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -3523,
+   "z": -2677,
+   "up": 0.6,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 17.7,
+   "z": -27,
+   "up": 0.6,
+   "r": 0.21,
+   "geo": "BoxGeometry",
+   "col": "5a554c",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 3388,
+   "z": -404,
+   "up": 0.59,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -2188,
+   "z": -188,
+   "up": 0.58,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 5604,
+   "z": 2097,
+   "up": 0.58,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -49.6,
+   "z": -28,
+   "up": 0.57,
+   "r": 1.14,
+   "geo": "BoxGeometry",
+   "col": "8a7464",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 67.8,
+   "z": -108.7,
+   "up": 0.57,
+   "r": 0.3,
+   "geo": "ConeGeometry",
+   "col": "6a7a3a",
+   "name": "",
+   "chain": "claw-beast<Group<Scene"
+  },
+  {
+   "x": 4.6,
+   "z": -84,
+   "up": 0.57,
+   "r": 0.98,
+   "geo": "BoxGeometry",
+   "col": "5a3d24",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -239.2,
+   "z": -364.5,
+   "up": 0.57,
+   "r": 0.47,
+   "geo": "CapsuleGeometry",
+   "col": "8d6a42",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -1080,
+   "z": 160,
+   "up": 0.57,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 180,
+   "z": 1040,
+   "up": 0.57,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -47.8,
+   "z": -106.8,
+   "up": 0.56,
+   "r": 1.64,
+   "geo": "BoxGeometry",
+   "col": "9a9488",
+   "name": "",
+   "chain": "Group<Scene"
+  },
+  {
+   "x": 150,
+   "z": -110,
+   "up": 0.56,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 1544,
+   "z": 4180,
+   "up": 0.56,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -18,
+   "z": -37,
+   "up": 0.54,
+   "r": 1,
+   "geo": "CylinderGeometry",
+   "col": "4a3220",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -18.8,
+   "z": -38.4,
+   "up": 0.54,
+   "r": 0.38,
+   "geo": "CapsuleGeometry",
+   "col": "c4bbb2",
+   "name": "wolfSnout",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 254,
+   "z": -1115,
+   "up": 0.54,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 426,
+   "z": 2480,
+   "up": 0.54,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -1685,
+   "z": 5384,
+   "up": 0.54,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -7206,
+   "z": -2196,
+   "up": 0.54,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -74.4,
+   "z": -28,
+   "up": 0.53,
+   "r": 1.14,
+   "geo": "BoxGeometry",
+   "col": "8a7464",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 1020,
+   "z": 200,
+   "up": 0.53,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 5085,
+   "z": -2583,
+   "up": 0.53,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 740,
+   "z": 80,
+   "up": 0.52,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -160,
+   "z": -1100,
+   "up": 0.52,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 1486,
+   "z": -224,
+   "up": 0.52,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 545,
+   "z": 4556,
+   "up": 0.52,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 33,
+   "z": 6682,
+   "up": 0.52,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 6404,
+   "z": 4197,
+   "up": 0.52,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -8795,
+   "z": 397,
+   "up": 0.52,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 92,
+   "z": 404,
+   "up": 0.51,
+   "r": 0.74,
+   "geo": "BoxGeometry",
+   "col": "efe6d4",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -120,
+   "z": 110,
+   "up": 0.51,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -1550,
+   "z": 372,
+   "up": 0.51,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -166,
+   "z": 3464,
+   "up": 0.51,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -234,
+   "z": -346.5,
+   "up": 0.51,
+   "r": 0.27,
+   "geo": "CylinderGeometry",
+   "col": "6a8a48",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -170,
+   "z": -275.7,
+   "up": 0.5,
+   "r": 1.62,
+   "geo": "BoxGeometry",
+   "col": "2a6a30",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -48.2,
+   "z": 6.4,
+   "up": 0.5,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 1074,
+   "z": 728,
+   "up": 0.5,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -176,
+   "z": -275.7,
+   "up": 0.49,
+   "r": 1.62,
+   "geo": "BoxGeometry",
+   "col": "3e8a42",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 2715,
+   "z": -3176,
+   "up": 0.49,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -2928,
+   "z": 3186,
+   "up": 0.49,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 7196,
+   "z": -1397,
+   "up": 0.49,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 67.8,
+   "z": -109.2,
+   "up": 0.48,
+   "r": 0.3,
+   "geo": "ConeGeometry",
+   "col": "6a7a3a",
+   "name": "",
+   "chain": "claw-beast<Group<Scene"
+  },
+  {
+   "x": 1676,
+   "z": 526,
+   "up": 0.48,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 2764,
+   "z": 2075,
+   "up": 0.48,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -283,
+   "z": 9204,
+   "up": 0.48,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 66.4,
+   "z": -109.2,
+   "up": 0.47,
+   "r": 0.46,
+   "geo": "SphereGeometry",
+   "col": "5a6440",
+   "name": "",
+   "chain": "Group<claw-beast<Group"
+  },
+  {
+   "x": 2095,
+   "z": -856,
+   "up": 0.47,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -5.6,
+   "z": -26.6,
+   "up": 0.46,
+   "r": 0.28,
+   "geo": "CylinderGeometry",
+   "col": "7a3e22",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -1140,
+   "z": -620,
+   "up": 0.46,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "2356e0",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 2783,
+   "z": 5176,
+   "up": 0.46,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -331.9,
+   "z": -144.2,
+   "up": 0.46,
+   "r": 0.27,
+   "geo": "CylinderGeometry",
+   "col": "c9a227",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -112.6,
+   "z": -188.8,
+   "up": 0.45,
+   "r": 0.37,
+   "geo": "BoxGeometry",
+   "col": "c9a227",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -6.2,
+   "z": -30.4,
+   "up": 0.45,
+   "r": 0.28,
+   "geo": "CylinderGeometry",
+   "col": "7a3e22",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -28.4,
+   "z": -22.2,
+   "up": 0.45,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 360,
+   "z": -500,
+   "up": 0.45,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -20.2,
+   "z": -37.4,
+   "up": 0.44,
+   "r": 0.29,
+   "geo": "SphereGeometry",
+   "col": "7a746c",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -331.8,
+   "z": -144.7,
+   "up": 0.42,
+   "r": 0.14,
+   "geo": "CylinderGeometry",
+   "col": "efe6d4",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -47.1,
+   "z": -106.8,
+   "up": 0.41,
+   "r": 1.64,
+   "geo": "BoxGeometry",
+   "col": "8d877c",
+   "name": "",
+   "chain": "Group<Scene"
+  },
+  {
+   "x": 97,
+   "z": 407.1,
+   "up": 0.4,
+   "r": 0.78,
+   "geo": "BoxGeometry",
+   "col": "6a7a88",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -227.7,
+   "z": -162,
+   "up": 0.4,
+   "r": 2.4,
+   "geo": "CircleGeometry",
+   "col": "eef6f8",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 5.3,
+   "z": 10.8,
+   "up": 0.39,
+   "r": 0.21,
+   "geo": "BoxGeometry",
+   "col": "5a554c",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -331.9,
+   "z": -144.7,
+   "up": 0.38,
+   "r": 0.17,
+   "geo": "LatheGeometry",
+   "col": "d9d3c4",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -95.3,
+   "z": -114,
+   "up": 0.37,
+   "r": 1.38,
+   "geo": "BoxGeometry",
+   "col": "6a5038",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -35,
+   "z": -40,
+   "up": 0.37,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -6.1,
+   "z": -40,
+   "up": 0.36,
+   "r": 0.09,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 2,
+   "z": -122.1,
+   "up": 0.36,
+   "r": 0.4,
+   "geo": "BoxGeometry",
+   "col": "2a6ad8",
+   "name": "",
+   "chain": "beacon-marsh-lit<Group<Group"
+  },
+  {
+   "x": -6,
+   "z": -40,
+   "up": 0.35,
+   "r": 0.09,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 139.2,
+   "z": 276.1,
+   "up": 0.35,
+   "r": 0.57,
+   "geo": "BoxGeometry",
+   "col": "5a4030",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -18.6,
+   "z": 20.4,
+   "up": 0.35,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "f2b316",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -182,
+   "z": -275.7,
+   "up": 0.34,
+   "r": 1.62,
+   "geo": "BoxGeometry",
+   "col": "2a6a30",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -49.6,
+   "z": -30,
+   "up": 0.34,
+   "r": 1.14,
+   "geo": "BoxGeometry",
+   "col": "8a7464",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 54.6,
+   "z": 12.8,
+   "up": 0.34,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -115.6,
+   "z": -178,
+   "up": 0.34,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -331.9,
+   "z": -144.2,
+   "up": 0.34,
+   "r": 0.46,
+   "geo": "LatheGeometry",
+   "col": "d9d3c4",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -331.7,
+   "z": -144.8,
+   "up": 0.34,
+   "r": 0.09,
+   "geo": "BufferGeometry",
+   "col": "ffffff",
+   "name": "staticMerge",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -164,
+   "z": -275.7,
+   "up": 0.33,
+   "r": 1.62,
+   "geo": "BoxGeometry",
+   "col": "3e8a42",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -18.2,
+   "z": -37.9,
+   "up": 0.33,
+   "r": 0.86,
+   "geo": "BufferGeometry",
+   "col": "ffffff",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 32,
+   "z": 17.6,
+   "up": 0.32,
+   "r": 1.57,
+   "geo": "BoxGeometry",
+   "col": "6a645c",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -74.4,
+   "z": -30,
+   "up": 0.3,
+   "r": 1.14,
+   "geo": "BoxGeometry",
+   "col": "8a7464",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -332,
+   "z": -144.2,
+   "up": 0.3,
+   "r": 0.24,
+   "geo": "CylinderGeometry",
+   "col": "3a5a88",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 92,
+   "z": -100,
+   "up": 0.28,
+   "r": 0.08,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -5.9,
+   "z": -39.9,
+   "up": 0.28,
+   "r": 0.09,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 2.2,
+   "z": -326.8,
+   "up": 0.28,
+   "r": 0.31,
+   "geo": "BoxGeometry",
+   "col": "c4a060",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 18,
+   "z": -28,
+   "up": 0.27,
+   "r": 0.09,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 2.2,
+   "z": -259.6,
+   "up": 0.27,
+   "r": 0.31,
+   "geo": "BoxGeometry",
+   "col": "c4a060",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -19.4,
+   "z": 7.5,
+   "up": 0.27,
+   "r": 0.76,
+   "geo": "BoxGeometry",
+   "col": "c9a227",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 18.1,
+   "z": -28,
+   "up": 0.26,
+   "r": 0.09,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -46.4,
+   "z": -106.8,
+   "up": 0.26,
+   "r": 1.64,
+   "geo": "BoxGeometry",
+   "col": "9a9488",
+   "name": "",
+   "chain": "Group<Scene"
+  },
+  {
+   "x": 66.6,
+   "z": -108.3,
+   "up": 0.26,
+   "r": 0.36,
+   "geo": "CylinderGeometry",
+   "col": "3e3a28",
+   "name": "",
+   "chain": "claw-beast<Group<Scene"
+  },
+  {
+   "x": 12,
+   "z": -58.5,
+   "up": 0.25,
+   "r": 1.7,
+   "geo": "BoxGeometry",
+   "col": "8a5a28",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -20.3,
+   "z": 8.8,
+   "up": 0.25,
+   "r": 0.21,
+   "geo": "BoxGeometry",
+   "col": "5a554c",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -331.8,
+   "z": -144.4,
+   "up": 0.25,
+   "r": 0.44,
+   "geo": "BoxGeometry",
+   "col": "5a3a22",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 17.9,
+   "z": -28,
+   "up": 0.24,
+   "r": 0.09,
+   "geo": "BoxGeometry",
+   "col": "1c1814",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 12,
+   "z": -61.5,
+   "up": 0.24,
+   "r": 1.7,
+   "geo": "BoxGeometry",
+   "col": "8a5a28",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -20.4,
+   "z": -37.4,
+   "up": 0.24,
+   "r": 0.25,
+   "geo": "SphereGeometry",
+   "col": "7a746c",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -19.4,
+   "z": 7.5,
+   "up": 0.24,
+   "r": 0.86,
+   "geo": "BoxGeometry",
+   "col": "9a642c",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -331.9,
+   "z": -144.3,
+   "up": 0.24,
+   "r": 0.54,
+   "geo": "BufferGeometry",
+   "col": "ffffff",
+   "name": "staticMerge",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -152.6,
+   "z": -231.2,
+   "up": 0.23,
+   "r": 1.71,
+   "geo": "BoxGeometry",
+   "col": "3a3028",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 259.9,
+   "z": -12.1,
+   "up": 0.22,
+   "r": 0.15,
+   "geo": "PlaneGeometry",
+   "col": "4a6a30",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -84.2,
+   "z": -172.8,
+   "up": 0.22,
+   "r": 0.44,
+   "geo": "CircleGeometry",
+   "col": "8a7a64",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 22,
+   "z": -18,
+   "up": 0.22,
+   "r": 0.27,
+   "geo": "BoxGeometry",
+   "col": "9a9894",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -20.6,
+   "z": -37.1,
+   "up": 0.22,
+   "r": 0.66,
+   "geo": "CapsuleGeometry",
+   "col": "7a746c",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 80.4,
+   "z": -116.4,
+   "up": 0.22,
+   "r": 0.38,
+   "geo": "BufferGeometry",
+   "col": "e0262e",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -188.2,
+   "z": -244.6,
+   "up": 0.21,
+   "r": 0.68,
+   "geo": "BoxGeometry",
+   "col": "6a5340",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -246,
+   "z": -250,
+   "up": 0.21,
+   "r": 0.67,
+   "geo": "BoxGeometry",
+   "col": "6a4a24",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 180,
+   "z": 40,
+   "up": 0.2,
+   "r": 2.37,
+   "geo": "CylinderGeometry",
+   "col": "9a9080",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -239,
+   "z": -364.3,
+   "up": 0.2,
+   "r": 0.21,
+   "geo": "CylinderGeometry",
+   "col": "5c4632",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -234,
+   "z": -346.5,
+   "up": 0.2,
+   "r": 0.53,
+   "geo": "BufferGeometry",
+   "col": "4a5a38",
+   "name": "staticMerge",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -239.3,
+   "z": -364.5,
+   "up": 0.19,
+   "r": 0.21,
+   "geo": "CylinderGeometry",
+   "col": "5c4632",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -19.8,
+   "z": -37.7,
+   "up": 0.19,
+   "r": 0.55,
+   "geo": "CapsuleGeometry",
+   "col": "d8d0c4",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 4.4,
+   "z": 10.2,
+   "up": 0.19,
+   "r": 0.89,
+   "geo": "BoxGeometry",
+   "col": "c9a227",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 73.6,
+   "z": 537.9,
+   "up": 0.18,
+   "r": 1.53,
+   "geo": "BoxGeometry",
+   "col": "6a4030",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -239.3,
+   "z": -364.7,
+   "up": 0.18,
+   "r": 0.21,
+   "geo": "CylinderGeometry",
+   "col": "5c4632",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -239,
+   "z": -364.5,
+   "up": 0.18,
+   "r": 0.21,
+   "geo": "CylinderGeometry",
+   "col": "5c4632",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -18,
+   "z": 12,
+   "up": 0.18,
+   "r": 0.27,
+   "geo": "BoxGeometry",
+   "col": "9a9894",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -188,
+   "z": -275.7,
+   "up": 0.17,
+   "r": 1.62,
+   "geo": "BoxGeometry",
+   "col": "3e8a42",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -237.2,
+   "z": -349.5,
+   "up": 0.17,
+   "r": 1.92,
+   "geo": "BoxGeometry",
+   "col": "5c4a38",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -20.2,
+   "z": -37.2,
+   "up": 0.17,
+   "r": 0.25,
+   "geo": "SphereGeometry",
+   "col": "7a746c",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -83.7,
+   "z": -173.7,
+   "up": 0.16,
+   "r": 0.44,
+   "geo": "CircleGeometry",
+   "col": "8a7a64",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -183.8,
+   "z": -221.3,
+   "up": 0.16,
+   "r": 0.4,
+   "geo": "BoxGeometry",
+   "col": "8a6848",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -90.9,
+   "z": -172.2,
+   "up": 0.16,
+   "r": 0.15,
+   "geo": "BoxGeometry",
+   "col": "5a554c",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -246,
+   "z": -250,
+   "up": 0.15,
+   "r": 0.66,
+   "geo": "BoxGeometry",
+   "col": "c9a227",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 34.9,
+   "z": 96.1,
+   "up": 0.14,
+   "r": 0.15,
+   "geo": "ConeGeometry",
+   "col": "e8d060",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -7.3,
+   "z": 111.5,
+   "up": 0.14,
+   "r": 0.15,
+   "geo": "ConeGeometry",
+   "col": "e090a8",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -31.1,
+   "z": 111.1,
+   "up": 0.14,
+   "r": 0.15,
+   "geo": "ConeGeometry",
+   "col": "e8d060",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": 21.8,
+   "z": 69,
+   "up": 0.14,
+   "r": 0.15,
+   "geo": "ConeGeometry",
+   "col": "e090a8",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -332.2,
+   "z": -144.9,
+   "up": 0.14,
+   "r": 0.81,
+   "geo": "BoxGeometry",
+   "col": "6a7380",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -228.6,
+   "z": -197.8,
+   "up": 0.14,
+   "r": 0.77,
+   "geo": "CapsuleGeometry",
+   "col": "8a8478",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": 8.4,
+   "z": -35.1,
+   "up": 0.14,
+   "r": 0.15,
+   "geo": "BoxGeometry",
+   "col": "5a554c",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -36.3,
+   "z": -46.9,
+   "up": 0.13,
+   "r": 0.1,
+   "geo": "DodecahedronGeometry",
+   "col": "8c8576",
+   "name": "",
+   "chain": "Group<Group<Scene"
+  },
+  {
+   "x": -196,
+   "z": -183.3,
+   "up": 0.13,
+   "r": 0.21,
+   "geo": "BoxGeometry",
+   "col": "6a4e34",
+   "name": "",
+   "chain": "Group<Group<Group"
+  },
+  {
+   "x": -18.2,
+   "z": -37.4,
+   "up": 0.13,
+   "r": 0.64,
+   "geo": "BufferGeometry",
+   "col": "ffffff",
+   "name": "",
+   "chain": "Group<Group<Group"
+  }
+ ]
+}
