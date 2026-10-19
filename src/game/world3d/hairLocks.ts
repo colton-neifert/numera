@@ -24,6 +24,8 @@ type Lock = {
   a2?: number;
   e2?: number;
   tip?: [number, number, number];
+  /** Free root point (off the scalp), for the hero's lifted arch locks. */
+  root?: [number, number, number];
   w: number;
   t: number;
   shade: HairShade;
@@ -53,10 +55,7 @@ export function hairline(aDeg: number, style: HairStyle) {
   const pts: [number, number][] =
     style === "long" || style === "braid" || style === "pony"
       ? [[0, 42], [35, 33], [60, 18], [85, 6], [110, -6], [150, -20], [180, -24]]
-      : style === "center"
-        ? // Run 147b: Link's center part, a V of forehead with its point at the top of the parting.
-          [[0, 66], [6, 52], [13, 38], [35, 33], [62, 26], [80, 40], [100, 38], [124, -4], [150, -20], [180, -26]]
-        : // Run 32: short styles lift over the ears (85-110°) so the pointed ears show.
+      : // Run 32: short styles lift over the ears (85-110°) so the pointed ears show.
         [[0, 41], [35, 33], [62, 26], [80, 40], [100, 38], [124, -4], [150, -20], [180, -26]];
   for (let i = 0; i < pts.length - 1; i++) {
     const [a0, e0] = pts[i]!;
@@ -133,7 +132,8 @@ function placeLock(L: Lock, out: number[], depth = 0) {
     placeLock({ ...L, a: am, e: em, w: L.w * 0.92, kick: (L.kick ?? 0) * 0.55 }, out, 1);
     return;
   }
-  scalpAt(L.a, L.e, _root);
+  if (L.root) _root.set(L.root[0], L.root[1], L.root[2]);
+  else scalpAt(L.a, L.e, _root);
   if (L.tip) _tip.set(L.tip[0], L.tip[1], L.tip[2]);
   else scalpAt(L.a2 ?? L.a, L.e2 ?? L.e, _tip);
   // Outward normal at the middle of the lock.
@@ -237,26 +237,37 @@ function locksFor(style: HairStyle, under = false): Lock[] {
   for (const sd of under ? [] : [-1, 1]) {
     L.push({ a: sd * 66, e: 40, a2: sd * 74, e2: 8, w: 0.075, t: 0.05, shade: "dark", taper: 0.45, kick: 0.004 });
   }
-  // Run 147b: the hero's Link-style CENTER part. The parting opens into a V of forehead (point at the top of the
-  // part, see hairline); either side of it the bangs hang DOWN over the forehead and temples in soft chunky locks
-  // with some volume, the outer ones framing the face to about the jaw. Short everywhere else.
+  // Run 147c: the hero's Link-style CENTER part (Payton). Each bang starts AT the parting, lifts UP off it (a
+  // little arch of volume right at the part), then swoops out and DOWN over the forehead and temples, ending
+  // above the brows. From the front the bangs make a roof shape, highest at the part, falling to either side.
   if (style === "center" && !under) {
+    const off = (a: number, e: number, d: number): [number, number, number] => {
+      const p = scalpAt(a, e, new THREE.Vector3());
+      const n = p.clone().sub(SKULL_C).normalize();
+      p.addScaledVector(n, d);
+      return [p.x, p.y, p.z];
+    };
     for (const sd of [-1, 1]) {
-      // Back tier just off the parting, under the bangs, so nothing reads bald.
+      // Back tier just off the parting, under the arch, so nothing reads bald.
       [16, 27, 38].forEach((a0, i) =>
         L.push({ a: sd * a0, e: 84, a2: sd * (a0 + 10), e2: Math.max(42, hairline(sd * (a0 + 10), style)) + 3, w: 0.12, t: 0.06, shade: i % 2 ? "mid" : "dark", kick: 0.02 }),
       );
-      // Bangs: rooted along the V and behind it, hanging down (small outward drift) to just above the brows in
-      // the middle and lower over the temples.
-      for (const [a0, e0, a1, e1, w, sh] of [
-        [5, 80, 10, 33, 0.13, "lit"],
-        [11, 82, 18, 30, 0.14, "base"],
-        [19, 80, 28, 30, 0.145, "lit"],
-        [29, 76, 41, 29.5, 0.14, "mid"],
-        [45, 66, 60, 16, 0.125, "base"],
-      ] as const) {
-        L.push({ a: sd * a0, e: e0, a2: sd * (a1 + j(1.5)), e2: e1 + j(1), w, t: 0.08, shade: sh, kick: 0.034 });
-      }
+      // Arch bangs: root at the part -> lifted crest -> shoulder -> tip over the forehead / temple.
+      ([
+        [9, 38, 0.13, "lit"],
+        [19, 34, 0.135, "base"],
+        [29, 33, 0.14, "lit"],
+        [41, 32.5, 0.135, "mid"],
+        [58, 19, 0.12, "base"],
+      ] as const).forEach(([a1, e1, w, sh], i) => {
+        const r0 = off(sd * (2 + i * 1.5), 86 - i * 0.8, 0.0);
+        const crest = off(sd * (8 + i * 3.8), 80 - i * 2.6, 0.066 - i * 0.006);
+        const shoulder = off(sd * (a1 * 0.78 + 3), e1 + (80 - e1) * 0.45, 0.044 - i * 0.004);
+        const tip = off(sd * (a1 + j(1.2)), e1 + j(0.8), 0.014);
+        L.push({ a: 0, e: 0, root: r0, tip: crest, w: w * 0.9, t: 0.075, shade: sh, taper: 0.95 });
+        L.push({ a: 0, e: 0, root: crest, tip: shoulder, w, t: 0.08, shade: sh, taper: 0.9 });
+        L.push({ a: 0, e: 0, root: shoulder, tip, w: w * 0.95, t: 0.075, shade: sh, taper: 0.3 });
+      });
       // Face-framing bangs: hang beside the cheeks, outside the face, down to about the jaw.
       for (const [a, e, drop, w, sh] of [[52, 40, 0.25, 0.12, "lit"], [63, 34, 0.29, 0.125, "base"]] as const) {
         const root = scalpAt(sd * a, e, new THREE.Vector3());
@@ -332,6 +343,7 @@ function locksFor(style: HairStyle, under = false): Lock[] {
   // Run 32 anime locks: narrower, sharply pointed clumps with a little lift, so the scalp shade between them
   // separates each lock (all styles). Hanging hair (tip) keeps its width, only the point sharpens.
   for (const q of L) {
+    if (q.root) continue; // the hero's arch segments keep their own widths/tapers so the chain stays joined
     q.taper = Math.min(q.taper ?? 0.28, q.tip ? 0.16 : 0.08);
     if (!q.tip) {
       q.w *= 0.74;
