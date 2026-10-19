@@ -244,3 +244,8 @@ Run 143 result (probe _r143math.mjs desktop 1280x800, sheets screenshots/run143/
 - TESTED saves: _r143save.mjs (mathSpots survives save/reload; a file without it loads empty); qa-save-roundtrip RESULT ok.
 - OPEN: iPad run of the probe not finished (the touch Talk button tap hung under swiftshader; buttons measured 48 px / 16 px on desktop only). Books (brief16 s17) are secrets.tsx one-line finds, not the talk box: not blurred.
 - NOTE: old probe _r21math.mjs expects "the lock bites" (hp drop) on a wrong door answer; that is gone on purpose.
+Run 143 follow-ups:
+- FIXED 2f862e8: the spawn (14,-58) "foe near" was timesprout meadow-e0 at (18,-40), a hostile shooter placed inside Oakstead. In the village no foe can aggro (WorldCanvas aggro range 0 when you or it are in town), so village foes no longer block math. Foes outside town within 20 m still do (fight test: glyphite meadow-e5 -> blocked).
+- DONE 900ee06: stones and wells offer an optional bonus problem (5 rupees, 3 min cooldown, the talk stays open). Backpack Skip now hides only the bonus.
+- FIXED 16c6701: the new feedback lines were dropped by the companion.ts whitelist; added.
+- TESTED _r143b.mjs desktop + iPad 1024x768 touch (page.touchscreen.tap): ALL PASS 15/15 (sheet-ipad.jpg, sheet-village-stone.jpg). _r21math.mjs updated to the no-heart-cost door rule: ALL PASS.
