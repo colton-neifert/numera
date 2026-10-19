@@ -71,6 +71,15 @@ const ACT: Record<string, string> = {
   "The hole stays shut. Try again.": "Not quite. Try again.",
   "The lock yields.": "Right! It opened.",
   "One more proof.": "One more!",
+  // Run 143 calm-spot math (signs, talk, doors, bonus problems)
+  "Not quite. Try once more.": "Not quite. Try once more.",
+  "The door stays shut. Try again when you're ready.": "The door stays shut. Try again when you're ready.",
+  "The door opens. It stays open now.": "Right! The door stays open now.",
+  "Now you can read it!": "Right! Now you can read it.",
+  "Still blurry. Try again any time.": "Still blurry. Try again any time.",
+  "Good try! Let's talk anyway.": "Good try! Let's talk anyway.",
+  "Nice! You got 5 rupees.": "Nice! You got 5 rupees.",
+  "No bonus this time. Good try!": "No bonus this time. Good try!",
 };
 
 const HELP: Record<string, string> = {
