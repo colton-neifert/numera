@@ -126,7 +126,10 @@ function BoardRing({ ring, shade }: { ring: Ring; shade: string }) {
       const a = (i / n) * Math.PI * 2;
       if (inGap(ring, a)) continue;
       if ((i % 2 === 0) !== (shade === "#6b4e32")) continue;
-      const h = 2.15 + (i % 5) * 0.12;
+      // Run 151 (Payton: "things hiding me"): 2.15-2.6 m boards were a wall at the follow camera's own height
+      // (2.35 m) all round a 24 m ring, so near it the hero vanished behind them. Waist-to-chest high now: the
+      // camera looks over, the ring still reads as the village edge. Collision band unchanged.
+      const h = 1.2 + (i % 5) * 0.07 + ((i * 7) % 3) * 0.04;
       const x = ring.x + Math.cos(a) * ring.r;
       const z = ring.z + Math.sin(a) * ring.r;
       const y = heightAt(x, z) + h * 0.5;
