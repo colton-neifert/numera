@@ -34,6 +34,19 @@ const ROCK_BOXES: Box[] = [
 ];
 const WALL: Box = { x: O.x, z: O.z - 1.95, hx: 1.25, hz: 0.3 };
 
+/** Run 151: the rocks that dress the outcrop (x, z, half-widths sx/sz, height h). They cover ROCK_BOXES and the old roof. */
+const OUTCROP_LUMPS: { x: number; z: number; sx: number; sz: number; h: number; y0?: number }[] = [
+  { x: O.x - 2.65, z: O.z - 1.1, sx: 1.45, sz: 1.35, h: 4.0 },
+  { x: O.x - 2.8, z: O.z + 1.2, sx: 1.5, sz: 1.4, h: 3.3 },
+  { x: O.x - 3.7, z: O.z - 0.2, sx: 0.9, sz: 1.1, h: 2.2 },
+  { x: O.x + 2.65, z: O.z - 1.0, sx: 1.45, sz: 1.35, h: 4.2 },
+  { x: O.x + 2.8, z: O.z + 1.3, sx: 1.45, sz: 1.35, h: 3.5 },
+  { x: O.x + 3.8, z: O.z + 0.1, sx: 0.85, sz: 1.0, h: 2.0 },
+  { x: O.x, z: O.z + 2.05, sx: 1.6, sz: 0.85, h: 4.4 },
+  // Roof slab over the alcove (bottom 3.45 m up, the old roof box's underside), so the alcove stays open.
+  { x: O.x, z: O.z - 0.1, sx: 1.75, sz: 2.25, h: 1.25, y0: 3.45 },
+];
+
 export const crackOpen = () => isChestOpen(CRACK_FLAG);
 
 /** Called from explodeAt: a bomb within reach of the cracked face blows it open (saved). */
@@ -285,7 +298,9 @@ function streamBridgeY(x: number) {
 
 function Outcrop() {
   const ref = useRef<THREE.Group>(null);
-  const rock = lamb("#857c6e");
+  const rock = lamb("#8f877a", { kind: "stone" });
+  const rock2 = lamb("#7d766b", { kind: "stone" });
+  const moss = lamb("#5f8a3a");
   const pale = lamb("#b5ab98");
   const y = useMemo(() => Math.min(...ROCK_BOXES.map((b) => heightAt(b.x, b.z)), heightAt(WALL.x, WALL.z)) - 0.4, []);
   useFrame(() => {
@@ -297,17 +312,21 @@ function Outcrop() {
   ];
   return (
     <group>
-      {ROCK_BOXES.map((b, i) => (
-        <mesh key={i} position={[b.x, y + 2.1, b.z]} castShadow>
-          <boxGeometry args={[b.hx * 2, 4.2 + (i === 2 ? 0.4 : 0), b.hz * 2]} />
-          {rock}
-        </mesh>
+      {/* Run 151: the cheeks, back and roof were four plain 4.2 m boxes that read as a black slab from the shaded
+          side right beside the meadow road. Now weathered faceted rocks (same footprint as ROCK_BOXES, which still do
+          the collision) with moss on top, lower at the outer edges so the outcrop steps up to the alcove. */}
+      {OUTCROP_LUMPS.map((l, i) => (
+        <group key={i}>
+          <mesh position={[l.x, y + (l.y0 ?? 0) + l.h * 0.5, l.z]} rotation={[0.1 * (i % 3), i * 1.7, 0.08 * ((i % 2) * 2 - 1)]} scale={[l.sx, l.h * 0.5, l.sz]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[1, 0]} />
+            {i % 2 ? rock2 : rock}
+          </mesh>
+          <mesh position={[l.x, y + (l.y0 ?? 0) + l.h * 0.94, l.z]} rotation={[0, i * 1.7 + 0.4, 0]} scale={[l.sx * 0.72, 0.16, l.sz * 0.72]}>
+            <dodecahedronGeometry args={[1, 0]} />
+            {moss}
+          </mesh>
+        </group>
       ))}
-      {/* Roof over the alcove. */}
-      <mesh position={[O.x, y + 3.9, O.z]} castShadow>
-        <boxGeometry args={[2.6, 0.9, 4.4]} />
-        {rock}
-      </mesh>
       <group ref={ref} position={[WALL.x, y, WALL.z]}>
         <mesh position={[0, 1.7, 0]}>
           <boxGeometry args={[WALL.hx * 2, 3.4, WALL.hz * 2]} />
