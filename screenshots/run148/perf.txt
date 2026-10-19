@@ -1,0 +1,17 @@
+Run 148 trees (src/game/world3d/lush/trees.tsx). Triangles per tree geometry (screenshots/_r148lineup.mjs prints them):
+
+kind      high before -> after     low (iPad default) before -> after
+oak            726 ->  996              1668 -> 220
+wide           248 -> 1086               218 -> 240
+tall           256 ->  986               188 -> 220
+crooked        218 ->  906               188 -> 220
+short          188 ->  826               188 -> 200
+young          158 ->  656               158 -> 180
+birch          208 ->  960               140 -> 212
+pine           153 ->  169                83 ->  95
+bush           240 ->  240                20 ->  20
+
+Draw calls: unchanged by construction. LushForest still makes one InstancedMesh per (320 m cell, kind, variant) bucket;
+the per-tree tint is an instanceColor attribute on the same draw. FogCull still sees the same meshes (MeshStandardMaterial, fog on).
+iPad ("low", the default quality): the oak, the most common broadleaf, drops 7.6x; every other kind is within +/-35 tris.
+"high" (desktop) crowns are detail-1 clumps and cost more (about 1k tris per broadleaf).

@@ -62,6 +62,7 @@ function pushFaces(
   rnd: () => number,
   sway: number,
   swayBase = 0,
+  bias = 0,
 ) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const p = g.getAttribute("position");
@@ -73,7 +74,7 @@ function pushFaces(
     // Painted light: up-facing and sun-side facets go bright, undersides go deep and cool.
     const up = _n.y;
     const side = _n.x * -0.55 + _n.z * 0.6;
-    let v = up * 0.62 + side * 0.3 + (rnd() - 0.5) * 0.42;
+    let v = up * 0.62 + side * 0.3 + (rnd() - 0.5) * 0.42 + bias;
     v = Math.max(-1, Math.min(1, v));
     if (v > 0.5 && pal.top) _col.copy(pal.lit).lerp(pal.top, (v - 0.5) * 2);
     else if (v > 0) _col.copy(pal.mid).lerp(pal.lit, v * 2);
@@ -114,9 +115,9 @@ function finish(buf: Buf) {
   return g;
 }
 
-function trunkInto(buf: Buf, rnd: () => number, h: number, r0: number, r1: number, sides = 7, bark: typeof BARK = BARK) {
+function trunkInto(buf: Buf, rnd: () => number, h: number, r0: number, r1: number, sides = 7, bark: typeof BARK = BARK, bendK = 0.5) {
   const rings = 4;
-  const bend = (rnd() - 0.5) * 0.5;
+  const bend = (rnd() - 0.5) * bendK;
   const bendA = rnd() * Math.PI * 2;
   const m = new THREE.Matrix4();
   for (let k = 0; k < rings; k++) {
@@ -130,46 +131,81 @@ function trunkInto(buf: Buf, rnd: () => number, h: number, r0: number, r1: numbe
     pushFaces(buf, seg, m, bark, rnd, 0);
     seg.dispose();
   }
-  return { bend, bendA };
+  const top = Math.sin(0.875 * Math.PI) * bend;
+  return { bend, bendA, tip: new THREE.Vector3(Math.cos(bendA) * top, h, Math.sin(bendA) * top) };
 }
 
-/** Broad-leaf tree, ~6.4 units tall at scale 1. */
-export function oakGeo(seed: number) {
-  const rnd = seeded(seed * 7919 + 13);
-  const buf: Buf = { pos: [], col: [], sway: [] };
-  const h = 2.9 + rnd() * 0.7;
-  trunkInto(buf, rnd, h, 0.36, 0.2);
+/**
+ * Run 148: root flare. Open 4-sided wedges from a little up the trunk, out and down into the ground (the instance
+ * sits 0.12 x scale low, so the tips are buried), so the trunk grows out of the ground instead of standing on it.
+ */
+function rootsInto(buf: Buf, rnd: () => number, r0: number, n: number, bark: typeof BARK = BARK) {
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
-  const crownY = h + 1.15;
-  const n = 7 + Math.floor(rnd() * 3);
+  const up = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < n; i++) {
-    const main = i === 0;
-    const a = (i / (n - 1)) * Math.PI * 2 + rnd() * 0.7;
-    const rad = main ? 0 : 1.15 + rnd() * 0.75;
-    const r = main ? 1.95 + rnd() * 0.25 : 1.05 + rnd() * 0.55;
-    const y = main ? crownY + 0.35 : crownY - 0.55 + rnd() * 1.25;
-    const g = blob(1, 1, rnd, 0.16);
-    e.set(rnd() * 3, rnd() * 3, rnd() * 3);
-    q.setFromEuler(e);
-    m.compose(new THREE.Vector3(Math.cos(a) * rad, y, Math.sin(a) * rad), q, new THREE.Vector3(r * 1.12, r * 0.86, r * 1.12));
-    pushFaces(buf, g, m, LEAF, rnd, 0.5 + rnd() * 0.5, 0.2);
+    const a = (i / n) * Math.PI * 2 + rnd() * 0.9;
+    const len = r0 * (2.3 + rnd() * 1.3);
+    const dir = new THREE.Vector3(Math.cos(a), -0.42 - rnd() * 0.22, Math.sin(a)).normalize();
+    const start = new THREE.Vector3(Math.cos(a) * r0 * 0.5, r0 * (0.95 + rnd() * 0.5), Math.sin(a) * r0 * 0.5);
+    // Cone apex is +y: point it along dir so the thick end is at the trunk.
+    q.setFromUnitVectors(up, dir);
+    m.compose(start.addScaledVector(dir, len * 0.5), q, new THREE.Vector3(1, 1, 1));
+    const g = new THREE.ConeGeometry(r0 * (0.38 + rnd() * 0.12), len, 4, 1, true);
+    pushFaces(buf, g, m, bark, rnd, 0);
     g.dispose();
-    if (!main && i % 2 === 0) {
-      // A limb reaching into the clump.
-      const limb = new THREE.CylinderGeometry(0.07, 0.13, 1, 5, 1, true);
-      const from = new THREE.Vector3(0, h * 0.78, 0);
-      const to = new THREE.Vector3(Math.cos(a) * rad * 0.8, y - r * 0.35, Math.sin(a) * rad * 0.8);
-      const dir = to.clone().sub(from);
-      const len = dir.length();
-      q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-      m.compose(from.clone().add(to).multiplyScalar(0.5), q, new THREE.Vector3(1, len, 1));
-      pushFaces(buf, limb, m, BARK, rnd, 0);
-      limb.dispose();
+  }
+}
+
+/** One leaf clump: a jittered icosahedron, lit by where it sits in the crown (bias). */
+function clump(buf: Buf, rnd: () => number, x: number, y: number, z: number, rx: number, ry: number, pal: typeof LEAF, detail: number, bias: number) {
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const g = blob(1, detail, rnd, detail ? 0.16 : 0.22);
+  q.setFromEuler(new THREE.Euler(rnd() * 2.4, rnd() * 6, rnd() * 2.4));
+  m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(rx * (0.92 + rnd() * 0.16), ry, rx * (0.92 + rnd() * 0.16)));
+  pushFaces(buf, g, m, pal, rnd, 0.5 + rnd() * 0.5, 0.2, bias);
+  g.dispose();
+}
+
+/**
+ * Run 148: a crown made of clustered clumps. A centre fill (so you never see sky through the middle), then n clumps
+ * spread over the upper ~80% of an ellipsoid (golden-angle spiral) of radius R and half-height H. Top clumps are
+ * painted lighter and bottom ones darker; `limbs` bark limbs run from the trunk tip out to the lowest clumps.
+ */
+function canopy(
+  buf: Buf,
+  rnd: () => number,
+  c: THREE.Vector3,
+  R: number,
+  H: number,
+  n: number,
+  opt: { pal?: typeof LEAF; detail?: number; size?: number; limbs?: number; from?: THREE.Vector3; limbR?: number; bark?: typeof BARK } = {},
+) {
+  const pal = opt.pal ?? LEAF;
+  const detail = opt.detail ?? 1;
+  const size = opt.size ?? 0.5;
+  clump(buf, rnd, c.x, c.y - H * 0.08, c.z, R * 0.66, H * 0.72, pal, detail, -0.1);
+  const low: THREE.Vector3[] = [];
+  const turn = rnd() * Math.PI * 2;
+  for (let i = 0; i < n; i++) {
+    const yy = 1 - ((i + 0.5) / n) * 1.6; // 1 (top) .. -0.6
+    const rr = Math.sqrt(Math.max(0, 1 - yy * yy));
+    const th = turn + i * 2.39996 + (rnd() - 0.5) * 0.5;
+    const r = R * (size + rnd() * 0.18) * (yy > 0.75 ? 0.85 : 1);
+    const p = new THREE.Vector3(c.x + Math.cos(th) * rr * R * 0.74, c.y + yy * H * 0.7, c.z + Math.sin(th) * rr * R * 0.74);
+    clump(buf, rnd, p.x, p.y, p.z, r, r * (0.78 + rnd() * 0.14), pal, detail, yy * 0.32);
+    if (yy < 0.1) low.push(p);
+  }
+  const from = opt.from;
+  if (from && opt.limbs) {
+    for (let j = 0; j < Math.min(opt.limbs, low.length); j++) {
+      const p = low[Math.floor((j * low.length) / opt.limbs)]!;
+      const to = new THREE.Vector3().lerpVectors(c, p, 0.82);
+      to.y -= H * 0.12;
+      limbBetween(buf, rnd, from, to, opt.limbR ?? 0.1, (opt.limbR ?? 0.1) * 0.45, opt.bark);
     }
   }
-  return finish(buf);
 }
 
 /** Conifer: stacked skirts of faceted cones, ~7.5 units tall at scale 1. */
@@ -178,6 +214,7 @@ export function pineGeo(seed: number) {
   const buf: Buf = { pos: [], col: [], sway: [] };
   const h = 7 + rnd() * 1.4;
   trunkInto(buf, rnd, h * 0.42, 0.26, 0.14, 6);
+  rootsInto(buf, rnd, 0.26, 4);
   const tiers = 4 + Math.floor(rnd() * 2);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -200,7 +237,8 @@ export function pineGeo(seed: number) {
     }
     q.setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.1, rnd() * 6, (rnd() - 0.5) * 0.1));
     m.compose(new THREE.Vector3(0, y + th * 0.5, 0), q, new THREE.Vector3(1, 1, 1));
-    pushFaces(buf, cone, m, PINE, rnd, 0.3 + u * 0.7, 0.1);
+    // Run 148: lower skirts darker, the top lighter, so a pine is not one flat green.
+    pushFaces(buf, cone, m, PINE, rnd, 0.3 + u * 0.7, 0.1, (u - 0.55) * 0.42);
     cone.dispose();
   }
   return finish(buf);
@@ -226,7 +264,7 @@ export function bushGeo(seed: number) {
   return finish(buf);
 }
 
-function limbBetween(buf: Buf, rnd: () => number, from: THREE.Vector3, to: THREE.Vector3, r0: number, r1: number) {
+function limbBetween(buf: Buf, rnd: () => number, from: THREE.Vector3, to: THREE.Vector3, r0: number, r1: number, bark: typeof BARK = BARK) {
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const dir = to.clone().sub(from);
@@ -234,69 +272,15 @@ function limbBetween(buf: Buf, rnd: () => number, from: THREE.Vector3, to: THREE
   q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
   m.compose(from.clone().add(to).multiplyScalar(0.5), q, new THREE.Vector3(1, len, 1));
   const cyl = new THREE.CylinderGeometry(r1, r0, 1, 5, 1, true);
-  pushFaces(buf, cyl, m, BARK, rnd, 0);
+  pushFaces(buf, cyl, m, bark, rnd, 0);
   cyl.dispose();
-}
-
-function crownClump(buf: Buf, rnd: () => number, x: number, y: number, z: number, r: number, sy: number, pal: typeof LEAF) {
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const g = blob(1, 0, rnd, 0.24);
-  q.setFromEuler(new THREE.Euler(rnd() * 2.4, rnd() * 6, rnd() * 2.4));
-  m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(r * (0.9 + rnd() * 0.25), r * sy, r * (0.9 + rnd() * 0.2)));
-  pushFaces(buf, g, m, pal, rnd, 0.45 + rnd() * 0.4, 0.15);
-  g.dispose();
-}
-
-function webBranch(
-  buf: Buf,
-  rnd: () => number,
-  from: THREE.Vector3,
-  dir: THREE.Vector3,
-  length: number,
-  thick: number,
-  depth: number,
-) {
-  const bends = 3;
-  let a = from.clone();
-  let heading = dir.clone().normalize();
-  for (let i = 0; i < bends; i++) {
-    const step = length / bends;
-    const kink = new THREE.Vector3((rnd() - 0.5) * 1.3, (rnd() - 0.35) * 0.7, (rnd() - 0.5) * 1.3);
-    heading = heading.clone().add(kink).normalize();
-    const b = a.clone().addScaledVector(heading, step);
-    limbBetween(buf, rnd, a, b, thick, thick * 0.62);
-    if (i > 0) crownClump(buf, rnd, b.x, b.y, b.z, 0.28 + rnd() * 0.18, 0.7, LEAF);
-    if (depth > 0 && i === bends - 1) {
-      const side = new THREE.Vector3(-heading.z, 0.15, heading.x).normalize();
-      webBranch(buf, rnd, b, heading.clone().add(side).normalize(), length * 0.62, thick * 0.55, depth - 1);
-      webBranch(buf, rnd, b, heading.clone().sub(side).normalize(), length * 0.55, thick * 0.5, depth - 1);
-    }
-    a = b;
-  }
-  crownClump(buf, rnd, a.x, a.y, a.z, 0.42 + rnd() * 0.2, 0.75, LEAF);
-}
-
-function oakLite(seed: number) {
-  const rnd = seeded(seed * 7919 + 13);
-  const buf: Buf = { pos: [], col: [], sway: [] };
-  const h = 1.7 + rnd() * 0.35;
-  trunkInto(buf, rnd, h, 0.34, 0.16, 6);
-  const n = 6;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rnd() * 0.4;
-    const up = 0.35 + rnd() * 0.85;
-    const dir = new THREE.Vector3(Math.cos(a), up, Math.sin(a));
-    const from = new THREE.Vector3(Math.cos(a) * 0.08, h * (0.72 + (i % 3) * 0.08), Math.sin(a) * 0.08);
-    webBranch(buf, rnd, from, dir, 1.15 + rnd() * 0.45, 0.09, 1);
-  }
-  return finish(buf);
 }
 
 function pineLite(seed: number) {
   const rnd = seeded(seed * 7919 + 13);
   const buf: Buf = { pos: [], col: [], sway: [] };
   trunkInto(buf, rnd, 2.4, 0.28, 0.12, 6);
+  rootsInto(buf, rnd, 0.28, 3);
   const m = new THREE.Matrix4();
   const tiers = 5;
   for (let i = 0; i < tiers; i++) {
@@ -314,7 +298,7 @@ function pineLite(seed: number) {
       p.setXYZ(k, x * j, yy + droop, z * j);
     }
     m.makeTranslation((rnd() - 0.5) * 0.08, 1.7 + i * 0.72, (rnd() - 0.5) * 0.08);
-    pushFaces(buf, g, m, PINE, rnd, 0.25 + u * 0.35, 0.08);
+    pushFaces(buf, g, m, PINE, rnd, 0.25 + u * 0.35, 0.08, (u - 0.55) * 0.42);
     g.dispose();
   }
   return finish(buf);
@@ -331,19 +315,61 @@ function bushLite(seed: number) {
   return finish(buf);
 }
 
-/** Slender birch: a tall pale trunk and small airy clumps up the top half (lite: fewer clumps). */
+/**
+ * Run 148: every broadleaf silhouette from one builder. Tapered, slightly bent trunk with a root flare; a crown of
+ * clustered clumps (canopy) sitting on the trunk tip, limbs reaching into its underside. lite (iPad) = fewer, lower-detail
+ * clumps (the old lite oak was ~1670 tris of tiny clumps on sticks; this is ~250).
+ * Sizes at scale 1 roughly match the old shapes so BroadTrees' per-shape scales and trunk collision still fit.
+ */
+const BROAD: Record<string, { h: [number, number]; r0: number; R: number; H: number; up: number; n: number; nl: number; bend: number; limbs: number; side?: number }> = {
+  oak: { h: [2.7, 0.6], r0: 0.36, R: 2.35, H: 1.75, up: 1.25, n: 10, nl: 6, bend: 0.5, limbs: 4 },
+  wide: { h: [2.0, 0.3], r0: 0.34, R: 3.0, H: 1.3, up: 0.9, n: 11, nl: 7, bend: 0.4, limbs: 5 },
+  tall: { h: [3.7, 0.4], r0: 0.42, R: 1.75, H: 2.5, up: 1.7, n: 10, nl: 6, bend: 0.3, limbs: 3 },
+  crooked: { h: [2.5, 0.4], r0: 0.34, R: 2.0, H: 1.5, up: 1.05, n: 9, nl: 6, bend: 1.6, limbs: 3, side: 0.9 },
+  short: { h: [1.4, 0.2], r0: 0.34, R: 1.75, H: 1.3, up: 0.95, n: 8, nl: 5, bend: 0.4, limbs: 3 },
+  young: { h: [1.35, 0.2], r0: 0.2, R: 1.0, H: 1.05, up: 0.75, n: 6, nl: 4, bend: 0.5, limbs: 2 },
+};
+function broadGeo(kind: string, seed: number, lite: boolean) {
+  const P = BROAD[kind] ?? BROAD.oak!;
+  const rnd = seeded(seed * 7919 + 13);
+  const buf: Buf = { pos: [], col: [], sway: [] };
+  const h = P.h[0] + rnd() * P.h[1];
+  const { tip, bendA } = trunkInto(buf, rnd, h, P.r0, P.r0 * 0.42, lite ? 6 : 7, BARK, P.bend);
+  rootsInto(buf, rnd, P.r0, lite ? 3 : 5);
+  const c = tip.clone();
+  c.y += P.up;
+  if (P.side) {
+    c.x += Math.cos(bendA) * P.side;
+    c.z += Math.sin(bendA) * P.side;
+  }
+  const from = new THREE.Vector3(tip.x * 0.8, h * 0.82, tip.z * 0.8);
+  canopy(buf, rnd, c, P.R * (0.92 + rnd() * 0.16), P.H * (0.9 + rnd() * 0.2), lite ? P.nl : P.n, {
+    detail: lite ? 0 : 1,
+    size: lite ? 0.56 : 0.5,
+    limbs: lite ? Math.min(2, P.limbs) : P.limbs,
+    from,
+    limbR: P.r0 * 0.36,
+  });
+  return finish(buf);
+}
+
+/**
+ * Run 148: birch. A slender tapering chalk trunk (slight bend), roots, two thin upswept branches, and an upright airy
+ * crown of small yellow-green clumps over the top half instead of a few balls stuck to a pole.
+ */
 function birchGeo(seed: number, lite: boolean) {
   const rnd = seeded(seed * 7919 + 13);
   const buf: Buf = { pos: [], col: [], sway: [] };
   const h = 4.0 + rnd() * 0.6;
-  trunkInto(buf, rnd, h, 0.22, 0.09, lite ? 5 : 6, BIRCH_BARK);
-  const n = lite ? 5 : 8;
-  for (let i = 0; i < n; i++) {
-    const u = i / (n - 1);
-    const a = i * 2.4 + rnd() * 0.6;
-    const rad = (1 - u) * 0.75 + 0.15;
-    crownClump(buf, rnd, Math.cos(a) * rad, h * 0.55 + u * h * 0.55, Math.sin(a) * rad, 0.52 - u * 0.16, 1.4, BIRCH_LEAF);
+  const { tip } = trunkInto(buf, rnd, h, 0.22, 0.07, lite ? 5 : 6, BIRCH_BARK, 0.45);
+  rootsInto(buf, rnd, 0.2, 3, BIRCH_BARK);
+  for (let i = 0; i < 2; i++) {
+    const a = rnd() * Math.PI * 2;
+    const from = new THREE.Vector3(tip.x * 0.5, h * (0.5 + i * 0.12), tip.z * 0.5);
+    limbBetween(buf, rnd, from, from.clone().add(new THREE.Vector3(Math.cos(a) * 0.8, 1.0, Math.sin(a) * 0.8)), 0.06, 0.03, BIRCH_BARK);
   }
+  const c = new THREE.Vector3(tip.x, h * 0.9, tip.z);
+  canopy(buf, rnd, c, 1.2, 1.9, lite ? 6 : 10, { pal: BIRCH_LEAF, detail: lite ? 0 : 1, size: 0.4 });
   return finish(buf);
 }
 
@@ -356,8 +382,9 @@ export function treeGeo(kind: TreeKind, variant: number) {
   if (!g) {
     const seed = variant + 1;
     if (kind === "birch") g = birchGeo(seed, lite);
-    else if (lite) g = kind === "pine" ? pineLite(seed) : kind === "bush" ? bushLite(seed) : kind === "oak" ? oakLite(seed) : shapedLite(kind, seed);
-    else g = kind === "pine" ? pineGeo(seed) : kind === "bush" ? bushGeo(seed) : kind === "oak" ? oakGeo(seed) : shapedGeo(kind, seed);
+    else if (kind === "pine") g = lite ? pineLite(seed) : pineGeo(seed);
+    else if (kind === "bush") g = lite ? bushLite(seed) : bushGeo(seed);
+    else g = broadGeo(kind, seed, lite);
     geoCache.set(k, g);
   }
   return g;
@@ -370,50 +397,6 @@ export function trunkRadius(kind: TreeKind) {
 export const PINE_VARIANTS = 4;
 export const BUSH_VARIANTS = 3;
 export const SHAPE_VARIANTS = 3;
-
-/** A tree with a chosen silhouette, still one merged mesh and still cached. */
-function shapedGeo(kind: TreeKind, seed: number) {
-  const rnd = seeded(seed * 7919 + 13);
-  const buf: Buf = { pos: [], col: [], sway: [] };
-  const lean = kind === "crooked" ? 1.1 : 0.25;
-  const h = kind === "tall" ? 4.6 : kind === "short" ? 1.6 : kind === "young" ? 1.35 : kind === "wide" ? 2.2 : 2.6 + rnd() * 0.4;
-  const base = kind === "tall" ? 0.42 : kind === "young" ? 0.2 : 0.34;
-  const { bend, bendA } = trunkInto(buf, rnd, h, base, base * 0.55, kind === "tall" ? 7 : 6);
-  const tip = new THREE.Vector3(Math.cos(bendA) * Math.sin(1) * bend, h, Math.sin(bendA) * Math.sin(1) * bend);
-  const arms = kind === "wide" ? 6 : kind === "short" ? 4 : kind === "young" ? 3 : kind === "tall" ? 6 : 5;
-  for (let i = 0; i < arms; i++) {
-    const a = (i / arms) * Math.PI * 2 + rnd() * 0.5 + (kind === "crooked" ? lean : 0);
-    const reach = kind === "wide" ? 2.4 : kind === "short" ? 1.2 : kind === "young" ? 0.9 : kind === "tall" ? 1.6 : 1.7;
-    const up = kind === "wide" ? 0.15 : kind === "short" ? 0.55 : kind === "tall" ? 0.9 : 0.45;
-    const from = tip.clone().multiplyScalar(0.72 + (i % 2) * 0.12);
-    const to = from.clone().add(new THREE.Vector3(Math.cos(a) * reach, up + rnd() * 0.6, Math.sin(a) * reach));
-    limbBetween(buf, rnd, from, to, kind === "young" ? 0.05 : 0.1, 0.045);
-    const sy = kind === "tall" ? 1.15 : kind === "wide" ? 0.62 : 0.8;
-    const r = kind === "wide" ? 1.35 : kind === "young" ? 0.55 : kind === "short" ? 0.8 : 0.95;
-    crownClump(buf, rnd, to.x, to.y, to.z, r, sy, LEAF);
-  }
-  // A crown at the tip so the top is never bare sticks.
-  crownClump(buf, rnd, tip.x, tip.y + 0.4, tip.z, kind === "wide" ? 1.5 : kind === "young" ? 0.6 : 1.1, kind === "tall" ? 1.3 : 0.85, LEAF);
-  return finish(buf);
-}
-
-function shapedLite(kind: TreeKind, seed: number) {
-  const rnd = seeded(seed * 7919 + 13);
-  const buf: Buf = { pos: [], col: [], sway: [] };
-  const h = kind === "tall" ? 3.6 : kind === "short" ? 1.4 : kind === "young" ? 1.2 : kind === "wide" ? 1.9 : 2.2;
-  trunkInto(buf, rnd, h, kind === "young" ? 0.18 : 0.3, 0.14, 6);
-  const arms = kind === "young" ? 3 : kind === "wide" ? 5 : 4;
-  for (let i = 0; i < arms; i++) {
-    const a = (i / arms) * Math.PI * 2 + (kind === "crooked" ? 0.9 : 0);
-    const reach = kind === "wide" ? 1.9 : kind === "young" ? 0.7 : 1.2;
-    const from = new THREE.Vector3(0, h * 0.7, 0);
-    const to = new THREE.Vector3(Math.cos(a) * reach, h * 0.7 + (kind === "tall" ? 1.1 : 0.4), Math.sin(a) * reach);
-    limbBetween(buf, rnd, from, to, 0.07, 0.04);
-    crownClump(buf, rnd, to.x, to.y, to.z, kind === "wide" ? 1.1 : 0.75, kind === "tall" ? 1.2 : 0.75, LEAF);
-  }
-  crownClump(buf, rnd, 0, h + 0.5, 0, kind === "young" ? 0.5 : 0.9, 0.8, LEAF);
-  return finish(buf);
-}
 
 const uniforms = {
   uTime: { value: 0 },
@@ -496,6 +479,7 @@ export function LushTreeClock({ fade = false }: { fade?: boolean }) {
 export type TreeSpec = { x: number; z: number; s: number; kind: TreeKind; y?: number; seed?: number };
 
 const CELL = 320;
+const WHITE = new THREE.Color(1, 1, 1);
 
 /** A whole forest in a handful of draw calls: instanced per variant, bucketed so far cells cull. */
 export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; castShadow?: boolean }) {
@@ -528,6 +512,7 @@ export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; ca
     const mat = treeMaterial();
     const dummy = new THREE.Object3D();
     const out: THREE.InstancedMesh[] = [];
+    const tint = new THREE.Color();
     for (const b of buckets.values()) {
       const geo = treeGeo(b.kind, b.variant);
       const im = new THREE.InstancedMesh(geo, mat, b.items.length);
@@ -539,12 +524,19 @@ export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; ca
         dummy.position.set(t.x, y - 0.12 * t.s, t.z);
         dummy.rotation.set((rnd() - 0.5) * 0.06, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.06);
         const sy = t.s * (0.92 + rnd() * 0.2);
-        dummy.scale.set(t.s, sy, t.s);
+        // Run 148: copies of one variant differ: a little wider or narrower, and a slight per-tree tint
+        // (greener / more olive, lighter / darker) so a grove is not one stamp repeated.
+        const sw = t.s * (0.9 + rnd() * 0.2);
+        dummy.scale.set(sw, sy, sw * (0.94 + rnd() * 0.12));
         dummy.updateMatrix();
         im.setMatrixAt(i, dummy.matrix);
+        tint.setHSL(0.25 + (rnd() - 0.5) * 0.08, 0.35 + rnd() * 0.3, 0.5);
+        tint.lerp(WHITE, 0.72).multiplyScalar(0.9 + rnd() * 0.2);
+        im.setColorAt(i, tint);
         box.expandByPoint(new THREE.Vector3(t.x, y, t.z));
       });
       im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
       box.expandByScalar(16);
       im.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
       im.castShadow = castShadow;
