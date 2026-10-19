@@ -14,10 +14,31 @@ import { live } from "./live";
  * out of rendering by its layer mask (its owner still turns it on and off, flickers and moves it as before), and each
  * frame the pool copies the nearest active sources. A slot that changes source fades out and back in (~0.2 s), so
  * nothing pops. Shadow-casting lights are left alone. Unmount restores everything.
+ *
+ * New lights are caught before their first frame: a light that mounts later (walking up to a house, a fire) used to be
+ * drawn for up to a second until the rescan found it, and that moment of 6 lights instead of 4 recompiled ~30 shaders
+ * at once (measured at the south Oakstead road). PointLight's matrix update, which the renderer runs before it gathers
+ * lights, hands any light it has not seen yet to the budget in the same frame.
  */
 const FADE = 6;
 const RESCAN = 1.0;
 type Slot = { light: THREE.PointLight; src: THREE.PointLight | null; k: number };
+
+let adopt: ((l: THREE.PointLight) => void) | null = null;
+let hooked = false;
+function hookNewLights() {
+  if (hooked) return;
+  hooked = true;
+  const proto = THREE.PointLight.prototype;
+  const orig = proto.updateMatrixWorld;
+  proto.updateMatrixWorld = function (this: THREE.PointLight, force?: boolean) {
+    if (adopt && !this.userData.lightBudgetSeen) {
+      this.userData.lightBudgetSeen = true;
+      adopt(this);
+    }
+    orig.call(this, force);
+  };
+}
 
 function active(l: THREE.PointLight) {
   if (l.intensity <= 0) return false;
@@ -42,11 +63,21 @@ export function LightBudget() {
   }, [n]);
 
   useEffect(() => {
+    hookNewLights();
+    adopt = (l) => {
+      if (l.userData.lightBudgetPool || l.castShadow || pool.managed.has(l)) return;
+      pool.managed.add(l);
+      l.layers.disable(0);
+    };
     scene.add(pool.g);
     if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__lightBudget = { count: () => pool.managed.size, slots: () => pool.slots.map((s) => [s.src?.name ?? (s.src ? "light" : "-"), +s.k.toFixed(2)]) };
     return () => {
+      adopt = null;
       scene.remove(pool.g);
-      for (const l of pool.managed) l.layers.enable(0);
+      for (const l of pool.managed) {
+        l.layers.enable(0);
+        delete l.userData.lightBudgetSeen;
+      }
       pool.managed.clear();
     };
   }, [scene, pool]);
@@ -67,7 +98,10 @@ export function LightBudget() {
           l.layers.disable(0);
         }
       });
-      for (const l of pool.managed) if (!seen.has(l)) pool.managed.delete(l);
+      for (const l of pool.managed) if (!seen.has(l)) {
+        pool.managed.delete(l);
+        delete l.userData.lightBudgetSeen;
+      }
     }
     // Rank active sources by camera distance; ignore ones whose range ends well before the camera's surroundings.
     cand.length = 0;
