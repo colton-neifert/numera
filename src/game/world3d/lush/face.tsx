@@ -288,6 +288,16 @@ export function LushEyes({
         const cx = sd * EYE_X;
         const ix = cx - sd * 0.006;
         const iy = EYE_Y - 0.006;
+        // Run 147: the half/squint lid. Its lower edge IS the lash line (the line used to sit across the middle of the
+        // eye with the lashes left floating at the open-eye top, so it read as a brow fallen into the eye). A sad/sleepy
+        // "half" now only droops over the top third.
+        const lid = mode === "half" ? { y: EYE_Y + ry * 0.86, rx: rx * 1.12, ry: ry * 0.54, rot: sd * -0.05 } : { y: EYE_Y + ry * 0.92, rx: rx * 1.12, ry: ry * 0.44, rot: sd * 0.28 };
+        const lidPt = (a: number): [number, number] => {
+          const px = Math.cos(a) * lid.rx, py = Math.sin(a) * lid.ry;
+          return [cx + px * Math.cos(lid.rot) - py * Math.sin(lid.rot), lid.y + px * Math.sin(lid.rot) + py * Math.cos(lid.rot)];
+        };
+        const lidLine = Array.from({ length: 14 }, (_, i) => lidPt(Math.PI * (sd > 0 ? 1.12 + (0.76 * i) / 13 : 1.88 - (0.76 * i) / 13)));
+        const lidded = mode === "half" || mode === "squint";
         return (
           <group key={sd}>
             <Ink geo={ellipse(cx, EYE_Y, rx, ry, sd * (-0.08 - st.tilt), MM)} color="#fffdf8" layer={1} />
@@ -302,7 +312,7 @@ export function LushEyes({
             </group>
             {mode === "half" || mode === "squint" ? (
               // Skin-coloured lid over the top of the eye: sleepy/sad droop or a flat angry/resolved top.
-              <mesh geometry={ellipse(cx, EYE_Y + ry * (mode === "half" ? 0.55 : 0.9), rx * 1.08, ry * (mode === "half" ? 0.62 : 0.42), sd * (mode === "squint" ? 0.28 : -0.05), MM * 5, 20, 2)} renderOrder={5}>
+              <mesh geometry={ellipse(cx, lid.y, lid.rx, lid.ry, lid.rot, MM * 5, 20, 2)} renderOrder={5}>
                 {/* Same lit skin material as the skull (rim light included), so the lid never shows as a patch. */}
                 {lamb(skin ?? "#f2c8a8", { kind: "skin", rim: true })}
               </mesh>
@@ -311,8 +321,8 @@ export function LushEyes({
             <Ink
               geo={stroke(
                 `lid${sd},${k}`,
-                mode === "half" || mode === "squint"
-                  ? [[cx - rx * 1.05, EYE_Y + ry * (mode === "half" ? -0.08 : 0.42 - sd * 0.25)], [cx, EYE_Y + ry * (mode === "half" ? -0.12 : 0.45)], [cx + rx * 1.05, EYE_Y + ry * (mode === "half" ? -0.08 : 0.42 + sd * 0.25)]].map(([x, y]) => [x, y] as [number, number])
+                lidded
+                  ? lidLine
                   : arc(cx, EYE_Y, rx * 1.02, ry * 1.02, sd > 0 ? Math.PI * 0.94 : Math.PI * 0.06, sd > 0 ? Math.PI * 0.1 : Math.PI * 0.9, 16),
                 (u) => 0.006 + 0.012 * Math.pow(u, 1.4),
                 MM * 7,
@@ -326,10 +336,19 @@ export function LushEyes({
                     key={i}
                     geo={stroke(
                       `lash${sd},${i},${k}`,
-                      [
-                        [cx + sd * Math.cos(Math.PI * a) * rx, EYE_Y + Math.sin(Math.PI * a) * ry],
-                        [cx + sd * Math.cos(Math.PI * a) * rx * 1.42, EYE_Y + Math.sin(Math.PI * a) * ry * 1.32 + 0.006],
-                      ],
+                      lidded
+                        ? (() => {
+                            // Run 147: lashes ride the lowered lid's outer end instead of floating at the open-eye top.
+                            const [ox, oy] = lidLine[lidLine.length - 1 - i * 2];
+                            return [
+                              [ox, oy],
+                              [ox + sd * rx * 0.4, oy + ry * 0.2 + i * 0.01],
+                            ] as [number, number][];
+                          })()
+                        : [
+                            [cx + sd * Math.cos(Math.PI * a) * rx, EYE_Y + Math.sin(Math.PI * a) * ry],
+                            [cx + sd * Math.cos(Math.PI * a) * rx * 1.42, EYE_Y + Math.sin(Math.PI * a) * ry * 1.32 + 0.006],
+                          ],
                       (u) => 0.011 * (1 - u * 0.8),
                       MM * 7,
                     )}
@@ -436,7 +455,7 @@ export function LushWrinkles() {
   );
 }
 
-export function LushBrows({ kind, girl, color = "#3a2416" }: { kind: string; girl?: boolean; color?: string }) {
+export function LushBrows({ kind, girl, color = "#3a2416", eyeTop = 0.08 }: { kind: string; girl?: boolean; color?: string; /** Eye half-height above EYE_Y. */ eyeTop?: number }) {
   if (kind === "none") return null;
   const tilt = (sd: number) => {
     if (kind === "mad") return sd * -0.42;
@@ -452,13 +471,19 @@ export function LushBrows({ kind, girl, color = "#3a2416" }: { kind: string; gir
         const t = tilt(sd);
         const cx = sd * (EYE_X + 0.004);
         const cy = EYE_Y + 0.112 + liftOf(sd);
-        const line = Array.from({ length: 9 }, (_, i) => {
+        const width = (u: number) => (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI));
+        const raw = Array.from({ length: 9 }, (_, i) => {
           const u = i / 8 - 0.5;
           const x = u * 0.105;
           const y = -u * u * 0.09;
           return [cx + x * Math.cos(t) - y * Math.sin(t), cy + x * Math.sin(t) + y * Math.cos(t)] as [number, number];
         });
-        return <Ink key={sd} geo={stroke(`brow${sd},${kind},${girl ? 1 : 0}`, line, (u) => (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI)), MM * 6)} color={color} layer={6} />;
+        // Run 147: never let a brow (its lower edge) dip onto the eye: a tilted mad/sad/worried brow on a big NPC eye
+        // reached about 0.03 m into the white. Lift the whole stroke so it clears the eye top by a hair.
+        const low = Math.min(...raw.map(([, y], i) => y - width(i / 8) * 0.5));
+        const up = Math.max(0, EYE_Y + eyeTop + 0.012 - low);
+        const line = raw.map(([x, y]) => [x, y + up] as [number, number]);
+        return <Ink key={sd} geo={stroke(`brow${sd},${kind},${girl ? 1 : 0},${up.toFixed(4)}`, line, width, MM * 6)} color={color} layer={6} />;
       })}
     </group>
   );
