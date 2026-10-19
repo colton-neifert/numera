@@ -110,6 +110,12 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 2. Christian details (Protestant plain crosses only: no crucifixes, rosaries, saints; no invented Bible verses; fictional inscriptions clearly fictional): varied graves (some weathered stone or modest wooden crosses, others names/dates/flowers/moss); a carved cross with real depth in an old chapel/memorial if one fits; one memorial to someone who sacrificed to protect others, consistent with the story (check lore first); run149/sheet-crosses.jpg. Note: this replaces the earlier "nothing churchy" rule for plain crosses. The Run 136 Gravewatch door stays plain unless asked.
 3. Then own picks from brief 15: grass cutting feel (and no grass through floors/rocks), faceted rocks and readable cliffs, building identity (roof thickness, beams, chimneys, shutters, no gaps/floating), Sun Meadow from every angle (castle silhouette, distinct cottages, fountain landmark, living sheep), logs/mushrooms, water motion/highlights.
 
+### 19 Runs 148-149: trees, graves (brief 15/16)
+- FIXED 941ff84 (Run 148): trees overhaul (lush/trees.tsx): root flares, clustered crowns with lighter tops and darker undersides, limbs, a real birch, shaded pines, per-tree tint and width. iPad oak 1668->220 tris (run148/sheet-trees.jpg, perf.txt).
+- OPEN (trees, brief16 s10): logs/fallen branches/mushrooms under trees; "ancient" and landmark families; check leaves against buildings.
+- OPEN (probe): the Whispering Woods sometimes rendered as teal ground with ball-on-pole trees for a few seconds after the hero arrives (the far stand-in before near content mounts?). Seen once in a probe; check in play.
+- Brief16 world checklist pulled in: s7 Sun Meadow lived-in, s8 terrain/paths, s9 grass (no grass through floors/rocks), s11 rocks/caves/cliffs/ruins, s12 buildings (roof thickness, beams, chimneys, shutters, no gaps), s17 books (some crosses, others maps/math/plain), s18 graves (varied, not gloomy), s40 environmental life, s51/53 visual defect hunt and cohesion audit, s56-59 props, small animations, landmarks, discoveries.
+
 ### 9 Small polish
 - FIXED ce655cf: the hard 20 m foe leash used to run after the shoreline check and could pull a foe into water.
 
