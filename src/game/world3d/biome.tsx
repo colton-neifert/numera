@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Gravestone } from "./graveStones";
 import { LushTree } from "./lush/trees";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -871,21 +872,10 @@ function LavaBubbles() {
 function GraveBits() {
   return (
     <group>
+      {/* Run 149: the nine stones differ (headstones with carved names, moss or flowers, a ledger slab, two weathered
+          stone crosses and one wooden one) instead of nine identical slabs; see graveStones.tsx. */}
       {STONES.map((s, i) => (
-        <group key={i} position={[s[0], heightAt(s[0], s[1]) + 0.55, s[1]]} rotation={[0, s[2], 0.04]}>
-          <mesh castShadow>
-            <boxGeometry args={[0.55, 1.1, 0.18]} />
-            <meshLambertMaterial color="#8a8e94" />
-          </mesh>
-          <mesh position={[0, 0.58, 0]} scale={[1.15, 0.28, 1.2]}>
-            <sphereGeometry args={[0.28, 6, 5]} />
-            <meshLambertMaterial color="#f2f6fa" />
-          </mesh>
-          <mesh position={[0, 0.62, 0]}>
-            <boxGeometry args={[0.42, 0.22, 0.16]} />
-            <meshLambertMaterial color="#7a7e84" />
-          </mesh>
-        </group>
+        <Gravestone key={i} x={s[0]} y={heightAt(s[0], s[1])} z={s[1]} seed={i * 7 + 11} turn={s[2]} />
       ))}
       {/* Low crypt blocks, sat on the floor at the hall sides (they used to hang at 2–4 m in mid-air). */}
       {[[-34, -20], [32, -26], [-32, 20]].map(([x, z], i) => (
