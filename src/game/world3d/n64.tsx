@@ -378,9 +378,10 @@ function WolfFur({ fur, dark, shade, belly }: { fur: string; dark: string; shade
       const a = -2.3 + (k / 8) * 4.6;
       push(Math.sin(a) * 0.12, 0.95 + Math.cos(a) * 0.12, 0.5, Math.sin(a) * 0.32, Math.cos(a) * 0.22, -1, 0.24, 0.17, k % 2 ? shade : fur);
     }
-    // Hackles: a dark crest down the spine from the withers, plus a lock either side over the shoulder blades.
-    for (const [z, y] of [[0.42, 1.0], [0.28, 1.0], [0.14, 0.96], [0.0, 0.92]] as const) push(0, y - 0.02, z, 0, 0.22, -1, 0.21, 0.15, dark);
-    for (const sd of [-1, 1]) push(sd * 0.1, 0.96, 0.34, sd * 0.32, 0.12, -1, 0.2, 0.15, dark);
+    // Hackles: soft locks lying almost flat down the spine from the withers (sunk into the coat, the saddle's own
+    // shade so they read as fur, not a row of dark bumps), plus one either side over the shoulder blades.
+    for (const [z, y] of [[0.42, 1.0], [0.27, 0.99], [0.12, 0.95]] as const) push(0, y - 0.045, z, 0, 0.06, -1, 0.2, 0.17, shade);
+    for (const sd of [-1, 1]) push(sd * 0.09, 0.95, 0.34, sd * 0.3, 0.04, -1, 0.19, 0.15, shade);
     // Pale bib under the throat.
     for (const x of [-0.045, 0.045]) push(x, 0.8, 0.55, x * 3, -1, -0.3, 0.18, 0.13, belly);
     return tuftBits(samples);
@@ -816,7 +817,8 @@ export function N64Foe({
       if (rShin.current) rShin.current.rotation.x = Math.max(0, -c) * 1.15;
       if (lArm.current) lArm.current.rotation.set(s * 0.95 - 1.05, 0, 0.15);
       if (rArm.current) rArm.current.rotation.set(-s * 0.95 - 1.05, 0, -0.15);
-      if (head.current) head.current.rotation.set(0.42, s * 0.06, 0);
+      // Run 146b: the wolf's head dips less at the gallop (at 0.42 the long muzzle nearly touched the ground).
+      if (head.current) head.current.rotation.set(wolf ? 0.22 : 0.42, s * 0.06, 0);
     } else if (chase) {
       const s = Math.sin(phase.current);
       const c = Math.cos(phase.current);
@@ -885,7 +887,9 @@ export function N64Foe({
                     : hiss
                       ? 0.22 + tellU.current * 0.16
                       : gallop
-                        ? 0.48
+                        ? wolf
+                          ? 0.14 // Run 146b: a level wolf body barely pitches (0.48 drove the muzzle into the grass).
+                          : 0.48
                         : chase
                         ? wolf
                           ? 0.28
