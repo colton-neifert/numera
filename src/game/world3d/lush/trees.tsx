@@ -33,9 +33,9 @@ const BARK = {
 };
 // Run 51: birch — chalk-white bark with dark flecks (the random facet shade does the flecking), airy yellow-green leaves.
 const BIRCH_BARK = {
-  lit: new THREE.Color("#ece6d8"),
-  mid: new THREE.Color("#cfc8b8"),
-  dark: new THREE.Color("#3a3530"),
+  lit: new THREE.Color("#f1ece0"),
+  mid: new THREE.Color("#dcd6c8"),
+  dark: new THREE.Color("#a9a294"),
 };
 const BIRCH_LEAF = {
   top: new THREE.Color("#d6dc6a"),
@@ -45,7 +45,21 @@ const BIRCH_LEAF = {
   deep: new THREE.Color("#365a26"),
 };
 
-type Buf = { pos: number[]; col: number[]; sway: number[] };
+/** Run 148 pass 2: the dark bands and flecks on a birch trunk. */
+const BIRCH_MARK = new THREE.Color("#2f2a25");
+
+type Pal = { top?: THREE.Color; lit: THREE.Color; mid: THREE.Color; dark: THREE.Color; deep?: THREE.Color };
+/** Painted light: v in -1..1 picks deep .. dark .. mid .. lit .. top. */
+function shade(v: number, pal: Pal) {
+  v = Math.max(-1, Math.min(1, v));
+  if (v > 0.5 && pal.top) _col.copy(pal.lit).lerp(pal.top, (v - 0.5) * 2);
+  else if (v > 0) _col.copy(pal.mid).lerp(pal.lit, Math.min(1, v * 2));
+  else if (v > -0.5 || !pal.deep) _col.copy(pal.mid).lerp(pal.dark, Math.min(1, -v * 2));
+  else _col.copy(pal.dark).lerp(pal.deep, (-v - 0.5) * 2);
+  return _col;
+}
+
+type Buf = { pos: number[]; col: number[]; sway: number[]; nrm: number[] };
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -58,11 +72,12 @@ function pushFaces(
   buf: Buf,
   geo: THREE.BufferGeometry,
   m: THREE.Matrix4,
-  pal: { top?: THREE.Color; lit: THREE.Color; mid: THREE.Color; dark: THREE.Color; deep?: THREE.Color },
+  pal: Pal,
   rnd: () => number,
   sway: number,
   swayBase = 0,
   bias = 0,
+  marks = 0,
 ) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const p = g.getAttribute("position");
@@ -74,14 +89,11 @@ function pushFaces(
     // Painted light: up-facing and sun-side facets go bright, undersides go deep and cool.
     const up = _n.y;
     const side = _n.x * -0.55 + _n.z * 0.6;
-    let v = up * 0.62 + side * 0.3 + (rnd() - 0.5) * 0.42 + bias;
-    v = Math.max(-1, Math.min(1, v));
-    if (v > 0.5 && pal.top) _col.copy(pal.lit).lerp(pal.top, (v - 0.5) * 2);
-    else if (v > 0) _col.copy(pal.mid).lerp(pal.lit, v * 2);
-    else if (v > -0.5 || !pal.deep) _col.copy(pal.mid).lerp(pal.dark, Math.min(1, -v * 2));
-    else _col.copy(pal.dark).lerp(pal.deep, (-v - 0.5) * 2);
+    shade(up * 0.62 + side * 0.3 + (rnd() - 0.5) * 0.42 + bias, pal);
+    if (marks && rnd() < marks) _col.copy(BIRCH_MARK).lerp(pal.mid, rnd() * 0.25);
     for (const q of [_a, _b, _c]) {
       buf.pos.push(q.x, q.y, q.z);
+      buf.nrm.push(_n.x, _n.y, _n.z);
       buf.col.push(_col.r, _col.g, _col.b);
       buf.sway.push(swayBase + sway);
     }
@@ -89,33 +101,19 @@ function pushFaces(
   if (g !== geo) g.dispose();
 }
 
-function blob(r: number, detail: number, rnd: () => number, jitter: number) {
-  const g = new THREE.IcosahedronGeometry(r, detail);
-  // Icosahedron is non-indexed: jitter by position hash so shared corners stay welded.
-  const p = g.getAttribute("position");
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i);
-    const y = p.getY(i);
-    const z = p.getZ(i);
-    const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
-    const k = 1 + ((h - Math.floor(h)) - 0.5) * 2 * jitter;
-    p.setXYZ(i, x * k, y * k, z * k);
-  }
-  void rnd;
-  return g;
-}
-
 function finish(buf: Buf) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(buf.pos, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(buf.col, 3));
   g.setAttribute("aSway", new THREE.Float32BufferAttribute(buf.sway, 1));
-  g.computeVertexNormals();
+  // Run 148 pass 2: normals come from the builders (face normals for bark and pine skirts, soft ellipsoid normals for
+  // broadleaf lobes), so the material is no longer flatShaded.
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(buf.nrm, 3));
   g.computeBoundingSphere();
   return g;
 }
 
-function trunkInto(buf: Buf, rnd: () => number, h: number, r0: number, r1: number, sides = 7, bark: typeof BARK = BARK, bendK = 0.5) {
+function trunkInto(buf: Buf, rnd: () => number, h: number, r0: number, r1: number, sides = 7, bark: typeof BARK = BARK, bendK = 0.5, marks = 0, hseg = 1) {
   const rings = 4;
   const bend = (rnd() - 0.5) * bendK;
   const bendA = rnd() * Math.PI * 2;
@@ -125,10 +123,10 @@ function trunkInto(buf: Buf, rnd: () => number, h: number, r0: number, r1: numbe
     const u1 = (k + 1) / rings;
     const ra = r0 + (r1 - r0) * Math.pow(u0, 0.7) + (k === 0 ? r0 * 0.55 : 0);
     const rb = r0 + (r1 - r0) * Math.pow(u1, 0.7);
-    const seg = new THREE.CylinderGeometry(rb, ra, h / rings, sides, 1, true);
+    const seg = new THREE.CylinderGeometry(rb, ra, h / rings, sides, hseg, true);
     const off = (u: number) => Math.sin(u * Math.PI) * bend;
     m.makeTranslation(Math.cos(bendA) * off((u0 + u1) / 2), h * (u0 + u1) * 0.5, Math.sin(bendA) * off((u0 + u1) / 2));
-    pushFaces(buf, seg, m, bark, rnd, 0);
+    pushFaces(buf, seg, m, bark, rnd, 0, 0, 0, marks);
     seg.dispose();
   }
   const top = Math.sin(0.875 * Math.PI) * bend;
@@ -157,61 +155,85 @@ function rootsInto(buf: Buf, rnd: () => number, r0: number, n: number, bark: typ
   }
 }
 
-/** One leaf clump: a jittered icosahedron, lit by where it sits in the crown (bias). */
-function clump(buf: Buf, rnd: () => number, x: number, y: number, z: number, rx: number, ry: number, pal: typeof LEAF, detail: number, bias: number) {
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const g = blob(1, detail, rnd, detail ? 0.16 : 0.22);
-  q.setFromEuler(new THREE.Euler(rnd() * 2.4, rnd() * 6, rnd() * 2.4));
-  m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(rx * (0.92 + rnd() * 0.16), ry, rx * (0.92 + rnd() * 0.16)));
-  pushFaces(buf, g, m, pal, rnd, 0.5 + rnd() * 0.5, 0.2, bias);
+/**
+ * Run 148 pass 2: one soft leaf lobe. A low-res ellipsoid with a gentle low-frequency wobble (not per-vertex jitter,
+ * which read as cut gems) and SMOOTH normals: half the lobe's own ellipsoid normal, half the whole crown's, so the
+ * lobes shade as one connected form and only the silhouette shows the bumps. Colour is per vertex from the same
+ * blended normal: sun-side top light, underside dark.
+ */
+function lobeInto(
+  buf: Buf,
+  rnd: () => number,
+  lc: THREE.Vector3,
+  rx: number,
+  ry: number,
+  crown: { c: THREE.Vector3; R: number; H: number },
+  pal: Pal,
+  segs: [number, number],
+  sway: number,
+  bias: number,
+) {
+  const g = new THREE.SphereGeometry(1, segs[0], segs[1]);
+  const ng = g.toNonIndexed();
   g.dispose();
+  const p = ng.getAttribute("position");
+  const ph = rnd() * 6.28;
+  const ph2 = rnd() * 6.28;
+  const rz = rx * (0.9 + rnd() * 0.2);
+  const u = new THREE.Vector3();
+  const nl = new THREE.Vector3();
+  const nc = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    u.fromBufferAttribute(p, i);
+    const k = 1 + 0.08 * Math.sin(u.x * 2.6 + ph) * Math.cos(u.z * 2.2 + ph2) + 0.05 * Math.sin(u.y * 2.4 + ph2);
+    // A slightly flatter underside, as leaf masses hang.
+    const yk = u.y < 0 ? 0.86 : 1;
+    const qx = lc.x + u.x * rx * k;
+    const qy = lc.y + u.y * ry * k * yk;
+    const qz = lc.z + u.z * rz * k;
+    nl.set(u.x / rx, (u.y / ry) * (u.y < 0 ? 1.15 : 1), u.z / rz).normalize();
+    nc.set((qx - crown.c.x) / (crown.R * crown.R), (qy - crown.c.y) / (crown.H * crown.H), (qz - crown.c.z) / (crown.R * crown.R)).normalize();
+    nl.multiplyScalar(0.55).addScaledVector(nc, 0.45).normalize();
+    const hsh = Math.sin(qx * 12.9898 + qy * 78.233 + qz * 37.719) * 43758.5453;
+    const v = nl.y * 0.72 + (nl.x * -0.55 + nl.z * 0.6) * 0.22 + ((hsh - Math.floor(hsh)) - 0.5) * 0.08 + bias;
+    shade(v, pal);
+    buf.pos.push(qx, qy, qz);
+    buf.nrm.push(nl.x, nl.y, nl.z);
+    buf.col.push(_col.r, _col.g, _col.b);
+    buf.sway.push(0.2 + sway);
+  }
+  ng.dispose();
 }
 
 /**
- * Run 148: a crown made of clustered clumps. A centre fill (so you never see sky through the middle), then n clumps
- * spread over the upper ~80% of an ellipsoid (golden-angle spiral) of radius R and half-height H. Top clumps are
- * painted lighter and bottom ones darker; `limbs` bark limbs run from the trunk tip out to the lowest clumps.
+ * Run 148 pass 2: a broadleaf crown of n (3-5) big lobes that clearly overlap: a core lobe, a ring of side lobes set
+ * well inside the core's radius, and (n >= 4) a top lobe. Returns the side-lobe centres so limbs can reach into them.
  */
-function canopy(
-  buf: Buf,
-  rnd: () => number,
-  c: THREE.Vector3,
-  R: number,
-  H: number,
-  n: number,
-  opt: { pal?: typeof LEAF; detail?: number; size?: number; limbs?: number; from?: THREE.Vector3; limbR?: number; bark?: typeof BARK } = {},
-) {
-  const pal = opt.pal ?? LEAF;
-  const detail = opt.detail ?? 1;
-  const size = opt.size ?? 0.5;
-  clump(buf, rnd, c.x, c.y - H * 0.08, c.z, R * 0.66, H * 0.72, pal, detail, -0.1);
-  const low: THREE.Vector3[] = [];
+function crownInto(buf: Buf, rnd: () => number, c: THREE.Vector3, R: number, H: number, n: number, pal: Pal, segs: [number, number]) {
+  const crown = { c, R, H };
+  lobeInto(buf, rnd, new THREE.Vector3(c.x, c.y - H * 0.06, c.z), R * 0.8, H * 0.8, crown, pal, segs, 0.45, 0);
+  const sides: THREE.Vector3[] = [];
+  const ring = n >= 4 ? n - 2 : n - 1;
   const turn = rnd() * Math.PI * 2;
-  for (let i = 0; i < n; i++) {
-    const yy = 1 - ((i + 0.5) / n) * 1.6; // 1 (top) .. -0.6
-    const rr = Math.sqrt(Math.max(0, 1 - yy * yy));
-    const th = turn + i * 2.39996 + (rnd() - 0.5) * 0.5;
-    const r = R * (size + rnd() * 0.18) * (yy > 0.75 ? 0.85 : 1);
-    const p = new THREE.Vector3(c.x + Math.cos(th) * rr * R * 0.74, c.y + yy * H * 0.7, c.z + Math.sin(th) * rr * R * 0.74);
-    clump(buf, rnd, p.x, p.y, p.z, r, r * (0.78 + rnd() * 0.14), pal, detail, yy * 0.32);
-    if (yy < 0.1) low.push(p);
+  for (let i = 0; i < ring; i++) {
+    const a = turn + (i / ring) * Math.PI * 2 + (rnd() - 0.5) * 0.8;
+    const d = R * (0.46 + rnd() * 0.1);
+    const lc = new THREE.Vector3(c.x + Math.cos(a) * d, c.y + H * (-0.14 + rnd() * 0.3), c.z + Math.sin(a) * d);
+    lobeInto(buf, rnd, lc, R * (0.56 + rnd() * 0.1), H * (0.56 + rnd() * 0.1), crown, pal, segs, 0.55 + rnd() * 0.25, (rnd() - 0.5) * 0.1);
+    sides.push(lc);
   }
-  const from = opt.from;
-  if (from && opt.limbs) {
-    for (let j = 0; j < Math.min(opt.limbs, low.length); j++) {
-      const p = low[Math.floor((j * low.length) / opt.limbs)]!;
-      const to = new THREE.Vector3().lerpVectors(c, p, 0.82);
-      to.y -= H * 0.12;
-      limbBetween(buf, rnd, from, to, opt.limbR ?? 0.1, (opt.limbR ?? 0.1) * 0.45, opt.bark);
-    }
+  if (n >= 4) {
+    const a = rnd() * Math.PI * 2;
+    const lc = new THREE.Vector3(c.x + Math.cos(a) * R * 0.14, c.y + H * 0.4, c.z + Math.sin(a) * R * 0.14);
+    lobeInto(buf, rnd, lc, R * 0.56, H * 0.52, crown, pal, segs, 0.8, 0.04);
   }
+  return sides;
 }
 
 /** Conifer: stacked skirts of faceted cones, ~7.5 units tall at scale 1. */
 export function pineGeo(seed: number) {
   const rnd = seeded(seed * 4157 + 5);
-  const buf: Buf = { pos: [], col: [], sway: [] };
+  const buf: Buf = { pos: [], col: [], sway: [], nrm: [] };
   const h = 7 + rnd() * 1.4;
   trunkInto(buf, rnd, h * 0.42, 0.26, 0.14, 6);
   rootsInto(buf, rnd, 0.26, 4);
@@ -220,8 +242,9 @@ export function pineGeo(seed: number) {
   const q = new THREE.Quaternion();
   for (let i = 0; i < tiers; i++) {
     const u = i / (tiers - 1);
-    const r = (2.05 - u * 1.45) * (0.9 + rnd() * 0.2);
-    const th = (2.5 - u * 0.7) * (0.9 + rnd() * 0.2);
+    // Pass 2: a little narrower and taller per skirt, so tiers overlap more and read less flat.
+    const r = (1.9 - u * 1.35) * (0.9 + rnd() * 0.2);
+    const th = (2.85 - u * 0.75) * (0.9 + rnd() * 0.2);
     const y = h * 0.24 + u * h * 0.62;
     const cone = new THREE.ConeGeometry(r, th, 7, 2, true);
     const p = cone.getAttribute("position");
@@ -247,20 +270,13 @@ export function pineGeo(seed: number) {
 /** Low rounded shrub. */
 export function bushGeo(seed: number) {
   const rnd = seeded(seed * 3301 + 29);
-  const buf: Buf = { pos: [], col: [], sway: [] };
+  const buf: Buf = { pos: [], col: [], sway: [], nrm: [] };
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
-  const n = 3 + Math.floor(rnd() * 2);
-  for (let i = 0; i < n; i++) {
-    const a = rnd() * Math.PI * 2;
-    const rad = i === 0 ? 0 : 0.35 + rnd() * 0.3;
-    const r = i === 0 ? 0.62 : 0.4 + rnd() * 0.2;
-    const g = blob(1, 1, rnd, 0.18);
-    q.setFromEuler(new THREE.Euler(rnd() * 3, rnd() * 3, rnd() * 3));
-    m.compose(new THREE.Vector3(Math.cos(a) * rad, r * 0.7, Math.sin(a) * rad), q, new THREE.Vector3(r * 1.15, r * 0.85, r * 1.15));
-    pushFaces(buf, g, m, LEAF, rnd, 0.4, 0.1);
-    g.dispose();
-  }
+  void m;
+  void q;
+  // Pass 2: soft merged lobes like the tree crowns.
+  crownInto(buf, rnd, new THREE.Vector3(0, 0.55, 0), 0.95, 0.6, 3 + Math.floor(rnd() * 2), LEAF, [8, 6]);
   return finish(buf);
 }
 
@@ -278,15 +294,15 @@ function limbBetween(buf: Buf, rnd: () => number, from: THREE.Vector3, to: THREE
 
 function pineLite(seed: number) {
   const rnd = seeded(seed * 7919 + 13);
-  const buf: Buf = { pos: [], col: [], sway: [] };
+  const buf: Buf = { pos: [], col: [], sway: [], nrm: [] };
   trunkInto(buf, rnd, 2.4, 0.28, 0.12, 6);
   rootsInto(buf, rnd, 0.28, 3);
   const m = new THREE.Matrix4();
   const tiers = 5;
   for (let i = 0; i < tiers; i++) {
     const u = i / (tiers - 1);
-    const r = 1.55 - u * 1.05;
-    const th = 1.55 - u * 0.25;
+    const r = 1.45 - u * 1.0;
+    const th = 1.75 - u * 0.25;
     const g = new THREE.ConeGeometry(r, th, 7, 1, true);
     const p = g.getAttribute("position");
     for (let k = 0; k < p.count; k++) {
@@ -306,12 +322,8 @@ function pineLite(seed: number) {
 
 function bushLite(seed: number) {
   const rnd = seeded(seed * 7919 + 13);
-  const buf: Buf = { pos: [], col: [], sway: [] };
-  const m = new THREE.Matrix4();
-  const g = blob(0.7, 0, rnd, 0.14);
-  m.makeTranslation(0, 0.55, 0);
-  pushFaces(buf, g, m, LEAF, rnd, 0.3, 0.08);
-  g.dispose();
+  const buf: Buf = { pos: [], col: [], sway: [], nrm: [] };
+  crownInto(buf, rnd, new THREE.Vector3(0, 0.55, 0), 0.9, 0.58, 3, LEAF, [6, 4]);
   return finish(buf);
 }
 
@@ -322,19 +334,19 @@ function bushLite(seed: number) {
  * Sizes at scale 1 roughly match the old shapes so BroadTrees' per-shape scales and trunk collision still fit.
  */
 const BROAD: Record<string, { h: [number, number]; r0: number; R: number; H: number; up: number; n: number; nl: number; bend: number; limbs: number; side?: number }> = {
-  oak: { h: [2.7, 0.6], r0: 0.36, R: 2.35, H: 1.75, up: 1.25, n: 10, nl: 6, bend: 0.5, limbs: 4 },
-  wide: { h: [2.0, 0.3], r0: 0.34, R: 3.0, H: 1.3, up: 0.9, n: 11, nl: 7, bend: 0.4, limbs: 5 },
-  tall: { h: [3.7, 0.4], r0: 0.42, R: 1.75, H: 2.5, up: 1.7, n: 10, nl: 6, bend: 0.3, limbs: 3 },
-  crooked: { h: [2.5, 0.4], r0: 0.34, R: 2.0, H: 1.5, up: 1.05, n: 9, nl: 6, bend: 1.6, limbs: 3, side: 0.9 },
-  short: { h: [1.4, 0.2], r0: 0.34, R: 1.75, H: 1.3, up: 0.95, n: 8, nl: 5, bend: 0.4, limbs: 3 },
-  young: { h: [1.35, 0.2], r0: 0.2, R: 1.0, H: 1.05, up: 0.75, n: 6, nl: 4, bend: 0.5, limbs: 2 },
+  oak: { h: [2.7, 0.6], r0: 0.4, R: 2.45, H: 1.85, up: 1.1, n: 5, nl: 4, bend: 0.7, limbs: 3 },
+  wide: { h: [2.0, 0.3], r0: 0.38, R: 3.0, H: 1.4, up: 0.8, n: 5, nl: 4, bend: 0.5, limbs: 3 },
+  tall: { h: [3.7, 0.4], r0: 0.44, R: 1.8, H: 2.5, up: 1.5, n: 5, nl: 4, bend: 0.4, limbs: 3 },
+  crooked: { h: [2.5, 0.4], r0: 0.38, R: 2.05, H: 1.55, up: 0.95, n: 4, nl: 4, bend: 1.6, limbs: 2, side: 0.9 },
+  short: { h: [1.4, 0.2], r0: 0.36, R: 1.8, H: 1.35, up: 0.85, n: 4, nl: 3, bend: 0.5, limbs: 2 },
+  young: { h: [1.35, 0.2], r0: 0.22, R: 1.05, H: 1.1, up: 0.7, n: 3, nl: 3, bend: 0.6, limbs: 2 },
 };
 function broadGeo(kind: string, seed: number, lite: boolean) {
   const P = BROAD[kind] ?? BROAD.oak!;
   const rnd = seeded(seed * 7919 + 13);
-  const buf: Buf = { pos: [], col: [], sway: [] };
+  const buf: Buf = { pos: [], col: [], sway: [], nrm: [] };
   const h = P.h[0] + rnd() * P.h[1];
-  const { tip, bendA } = trunkInto(buf, rnd, h, P.r0, P.r0 * 0.42, lite ? 6 : 7, BARK, P.bend);
+  const { tip, bendA } = trunkInto(buf, rnd, h, P.r0, P.r0 * 0.36, lite ? 6 : 7, BARK, P.bend);
   rootsInto(buf, rnd, P.r0, lite ? 3 : 5);
   const c = tip.clone();
   c.y += P.up;
@@ -342,14 +354,16 @@ function broadGeo(kind: string, seed: number, lite: boolean) {
     c.x += Math.cos(bendA) * P.side;
     c.z += Math.sin(bendA) * P.side;
   }
-  const from = new THREE.Vector3(tip.x * 0.8, h * 0.82, tip.z * 0.8);
-  canopy(buf, rnd, c, P.R * (0.92 + rnd() * 0.16), P.H * (0.9 + rnd() * 0.2), lite ? P.nl : P.n, {
-    detail: lite ? 0 : 1,
-    size: lite ? 0.56 : 0.5,
-    limbs: lite ? Math.min(2, P.limbs) : P.limbs,
-    from,
-    limbR: P.r0 * 0.36,
-  });
+  const H = P.H * (0.9 + rnd() * 0.2);
+  const sides = crownInto(buf, rnd, c, P.R * (0.92 + rnd() * 0.16), H, lite ? P.nl : P.n, LEAF, lite ? [7, 5] : [10, 7]);
+  // Pass 2: 2-3 thick limbs fork off the upper trunk and run up INTO the side lobes (ending inside them, never past).
+  const nLimb = Math.min(lite ? 2 : P.limbs, sides.length);
+  for (let j = 0; j < nLimb; j++) {
+    const to = new THREE.Vector3().lerpVectors(c, sides[j]!, 0.75);
+    to.y -= H * 0.15;
+    const from = new THREE.Vector3(tip.x * (0.6 + j * 0.1), h * (0.62 + j * 0.08), tip.z * (0.6 + j * 0.1));
+    limbBetween(buf, rnd, from, to, P.r0 * 0.55, P.r0 * 0.22);
+  }
   return finish(buf);
 }
 
@@ -359,17 +373,44 @@ function broadGeo(kind: string, seed: number, lite: boolean) {
  */
 function birchGeo(seed: number, lite: boolean) {
   const rnd = seeded(seed * 7919 + 13);
-  const buf: Buf = { pos: [], col: [], sway: [] };
+  const buf: Buf = { pos: [], col: [], sway: [], nrm: [] };
   const h = 4.0 + rnd() * 0.6;
-  const { tip } = trunkInto(buf, rnd, h, 0.22, 0.07, lite ? 5 : 6, BIRCH_BARK, 0.45);
-  rootsInto(buf, rnd, 0.2, 3, BIRCH_BARK);
-  for (let i = 0; i < 2; i++) {
+  // Pass 2: white trunk with dark bark marks (single facets painted near-black), more taper.
+  const { tip } = trunkInto(buf, rnd, h, 0.24, 0.08, lite ? 5 : 6, BIRCH_BARK, 0.45, 0.2, lite ? 2 : 3);
+  rootsInto(buf, rnd, 0.22, 3, BIRCH_BARK);
+  // Tall oval crown of stacked lobes that merge: a wide lower lobe, a fuller middle, a narrower top, plus one or two
+  // offset side lobes (high) so the outline is not a pill.
+  const c = new THREE.Vector3(tip.x, h * 0.92, tip.z);
+  const R = 1.2 * (0.92 + rnd() * 0.16);
+  const H = 2.2 * (0.92 + rnd() * 0.16);
+  const crown = { c, R, H };
+  const segs: [number, number] = lite ? [7, 5] : [9, 7];
+  const stack: [number, number, number][] = [
+    [-0.36, 0.84, 0.5],
+    [0.02, 0.92, 0.56],
+    [0.4, 0.64, 0.48],
+  ];
+  const low: THREE.Vector3[] = [];
+  stack.forEach(([dy, rx, ry], i) => {
     const a = rnd() * Math.PI * 2;
-    const from = new THREE.Vector3(tip.x * 0.5, h * (0.5 + i * 0.12), tip.z * 0.5);
-    limbBetween(buf, rnd, from, from.clone().add(new THREE.Vector3(Math.cos(a) * 0.8, 1.0, Math.sin(a) * 0.8)), 0.06, 0.03, BIRCH_BARK);
+    const lc = new THREE.Vector3(c.x + Math.cos(a) * R * 0.12, c.y + dy * H, c.z + Math.sin(a) * R * 0.12);
+    lobeInto(buf, rnd, lc, R * rx, H * ry, crown, BIRCH_LEAF, segs, 0.5 + i * 0.15, 0);
+    if (i === 0) low.push(lc);
+  });
+  if (!lite) {
+    for (let i = 0; i < 2; i++) {
+      const a = rnd() * Math.PI * 2;
+      const lc = new THREE.Vector3(c.x + Math.cos(a) * R * 0.45, c.y + H * (-0.2 + i * 0.35), c.z + Math.sin(a) * R * 0.45);
+      lobeInto(buf, rnd, lc, R * 0.5, H * 0.34, crown, BIRCH_LEAF, segs, 0.7, (rnd() - 0.5) * 0.1);
+      low.push(lc);
+    }
   }
-  const c = new THREE.Vector3(tip.x, h * 0.9, tip.z);
-  canopy(buf, rnd, c, 1.2, 1.9, lite ? 6 : 10, { pal: BIRCH_LEAF, detail: lite ? 0 : 1, size: 0.4 });
+  for (let i = 0; i < 2; i++) {
+    const to = new THREE.Vector3().lerpVectors(c, low[i % low.length]!, 0.7);
+    to.y -= H * 0.1;
+    const from = new THREE.Vector3(tip.x * 0.5, h * (0.55 + i * 0.1), tip.z * 0.5);
+    limbBetween(buf, rnd, from, to, 0.08, 0.035, BIRCH_BARK);
+  }
   return finish(buf);
 }
 
@@ -392,7 +433,7 @@ export function treeGeo(kind: TreeKind, variant: number) {
 export const OAK_VARIANTS = 5;
 /** Base trunk radius per silhouette at scale 1 (matches the trunkInto calls above). */
 export function trunkRadius(kind: TreeKind) {
-  return kind === "bush" ? 0 : kind === "birch" ? 0.22 : kind === "oak" ? 0.36 : kind === "pine" ? 0.26 : kind === "tall" ? 0.42 : kind === "young" ? 0.2 : 0.34;
+  return kind === "bush" ? 0 : kind === "birch" ? 0.24 : kind === "oak" ? 0.4 : kind === "pine" ? 0.26 : kind === "tall" ? 0.44 : kind === "young" ? 0.22 : 0.38;
 }
 export const PINE_VARIANTS = 4;
 export const BUSH_VARIANTS = 3;
@@ -412,7 +453,7 @@ let sharedMat: THREE.MeshStandardMaterial | null = null;
 /** One material for every lush tree. Leaves sway; canopy edges glow toward a low sun. */
 export function treeMaterial() {
   if (sharedMat) return sharedMat;
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.82, metalness: 0, envMapIntensity: 0.1 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, envMapIntensity: 0.1 });
   m.customProgramCacheKey = () => "lush-tree";
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
@@ -520,10 +561,16 @@ export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; ca
       const box = new THREE.Box3();
       b.items.forEach((t, i) => {
         const rnd = seeded(Math.round(t.x * 13 + t.z * 7) + 3);
-        const y = t.y ?? fieldHeight(t.x, t.z);
+        const y0 = t.y ?? fieldHeight(t.x, t.z);
+        // Pass 2: on a slope, sink to (most of) the lowest ground under the root spread, so the downhill roots
+        // are in the earth instead of over it.
+        const rr = 0.9 * t.s;
+        const lo = Math.min(fieldHeight(t.x + rr, t.z), fieldHeight(t.x - rr, t.z), fieldHeight(t.x, t.z + rr), fieldHeight(t.x, t.z - rr));
+        const y = y0 - Math.max(0, Math.min(0.8 * t.s, (fieldHeight(t.x, t.z) - lo) * 0.85));
         dummy.position.set(t.x, y - 0.12 * t.s, t.z);
-        dummy.rotation.set((rnd() - 0.5) * 0.06, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.06);
-        const sy = t.s * (0.92 + rnd() * 0.2);
+        // Pass 2: a visible lean per tree (up to ~4 degrees) and more height/squash spread.
+        dummy.rotation.set((rnd() - 0.5) * 0.14, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.14);
+        const sy = t.s * (0.86 + rnd() * 0.3);
         // Run 148: copies of one variant differ: a little wider or narrower, and a slight per-tree tint
         // (greener / more olive, lighter / darker) so a grove is not one stamp repeated.
         const sw = t.s * (0.9 + rnd() * 0.2);
