@@ -53,7 +53,10 @@ export function hairline(aDeg: number, style: HairStyle) {
   const pts: [number, number][] =
     style === "long" || style === "braid" || style === "pony"
       ? [[0, 42], [35, 33], [60, 18], [85, 6], [110, -6], [150, -20], [180, -24]]
-      : // Run 32: short styles lift over the ears (85-110°) so the pointed ears show.
+      : style === "center"
+        ? // Run 147b: Link's center part, a V of forehead with its point at the top of the parting.
+          [[0, 66], [6, 52], [13, 38], [35, 33], [62, 26], [80, 40], [100, 38], [124, -4], [150, -20], [180, -26]]
+        : // Run 32: short styles lift over the ears (85-110°) so the pointed ears show.
         [[0, 41], [35, 33], [62, 26], [80, 40], [100, 38], [124, -4], [150, -20], [180, -26]];
   for (let i = 0; i < pts.length - 1; i++) {
     const [a0, e0] = pts[i]!;
@@ -213,6 +216,8 @@ function locksFor(style: HairStyle, under = false): Lock[] {
   // Crown: a loose whorl of broad locks (skipped under a hat or kerchief).
   for (let k = 0; k < (under ? 0 : 7); k++) {
     const a = k * (360 / 7) + 20 + j(8);
+    // Center part: no crown lock lies across the front of the parting.
+    if (style === "center" && (((a % 360) + 360) % 360 < 34 || ((a % 360) + 360) % 360 > 326)) continue;
     L.push({ a, e: 84, a2: a + 28, e2: 54 + j(4), w: 0.17, t: 0.075, shade: shades[k % 5]!, kick: messy ? 0.03 : 0.012 });
   }
   // Mid tier: sides and back, flowing down to just past the hairline.
@@ -232,19 +237,26 @@ function locksFor(style: HairStyle, under = false): Lock[] {
   for (const sd of under ? [] : [-1, 1]) {
     L.push({ a: sd * 66, e: 40, a2: sd * 74, e2: 8, w: 0.075, t: 0.05, shade: "dark", taper: 0.45, kick: 0.004 });
   }
-  // Run 147: the hero's Ocarina-style CENTER part. Bangs fall away from a parting down the middle (left ones swept
-  // left, right ones swept right), the outer ones frame the face down beside the cheeks to about the jaw; the
-  // rest stays short (same short sides, nape and back as the other boy styles).
+  // Run 147b: the hero's Link-style CENTER part. The parting opens into a V of forehead (point at the top of the
+  // part, see hairline); either side of it the bangs hang DOWN over the forehead and temples in soft chunky locks
+  // with some volume, the outer ones framing the face to about the jaw. Short everywhere else.
   if (style === "center" && !under) {
     for (const sd of [-1, 1]) {
-      // Back tier at the parting, so the part reads as a clean line, not a bald strip.
-      [5, 18, 32].forEach((a0, i) =>
-        L.push({ a: sd * a0, e: 88, a2: sd * (a0 + 14), e2: Math.max(42, hairline(sd * (a0 + 14), style)) + 3, w: 0.12, t: 0.06, shade: i % 2 ? "mid" : "dark", kick: 0.02 }),
+      // Back tier just off the parting, under the bangs, so nothing reads bald.
+      [16, 27, 38].forEach((a0, i) =>
+        L.push({ a: sd * a0, e: 84, a2: sd * (a0 + 10), e2: Math.max(42, hairline(sd * (a0 + 10), style)) + 3, w: 0.12, t: 0.06, shade: i % 2 ? "mid" : "dark", kick: 0.02 }),
       );
-      // Front tier: bangs swept outward from the part, ending above the brows.
-      [6, 19, 32, 44].forEach((a0, i) =>
-        L.push({ a: sd * (a0 - 4), e: 84 + j(2), a2: sd * (a0 + 9 + j(2)), e2: 38.5 + i * 0.5, w: 0.135 - i * 0.006, t: 0.074, shade: i % 2 ? "base" : "lit", kick: 0.02 }),
-      );
+      // Bangs: rooted along the V and behind it, hanging down (small outward drift) to just above the brows in
+      // the middle and lower over the temples.
+      for (const [a0, e0, a1, e1, w, sh] of [
+        [5, 80, 10, 33, 0.13, "lit"],
+        [11, 82, 18, 30, 0.14, "base"],
+        [19, 80, 28, 30, 0.145, "lit"],
+        [29, 76, 41, 29.5, 0.14, "mid"],
+        [45, 66, 60, 16, 0.125, "base"],
+      ] as const) {
+        L.push({ a: sd * a0, e: e0, a2: sd * (a1 + j(1.5)), e2: e1 + j(1), w, t: 0.08, shade: sh, kick: 0.034 });
+      }
       // Face-framing bangs: hang beside the cheeks, outside the face, down to about the jaw.
       for (const [a, e, drop, w, sh] of [[52, 40, 0.25, 0.12, "lit"], [63, 34, 0.29, 0.125, "base"]] as const) {
         const root = scalpAt(sd * a, e, new THREE.Vector3());
@@ -312,8 +324,8 @@ function locksFor(style: HairStyle, under = false): Lock[] {
     }
   }
   // Side part: still swept to one side, a touch flatter than the wild styles but spiky now (Run 32).
-  // Center part: as neat and flat, so it stays short and boyish.
-  if (style === "parted" || style === "center") for (const q of L) {
+  // (Center part keeps its full volume: Link's hair is short but not slicked flat.)
+  if (style === "parted") for (const q of L) {
     q.kick = (q.kick ?? 0) * 0.8;
     q.t *= 0.88;
   }

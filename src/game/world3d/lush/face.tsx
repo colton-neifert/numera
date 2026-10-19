@@ -722,8 +722,9 @@ const _innerMat: Record<string, THREE.MeshLambertMaterial> = {};
 function innerEarMat(skin: string) {
   if (_innerMat[skin]) return _innerMat[skin]!;
   // Darker, slightly pinkish tan from the wearer's skin; a little emissive so bright light can't wash it out.
-  const c = new THREE.Color(skin).lerp(new THREE.Color("#8a3a36"), 0.62).multiplyScalar(0.72);
-  _innerMat[skin] = new THREE.MeshLambertMaterial({ color: c, emissive: c.clone().multiplyScalar(0.3), side: THREE.DoubleSide });
+  // Run 147b (Payton): clearly darker than the ear so the shaped hollow reads at a glance (all elves share it).
+  const c = new THREE.Color(skin).lerp(new THREE.Color("#5a1e22"), 0.78).multiplyScalar(0.5);
+  _innerMat[skin] = new THREE.MeshLambertMaterial({ color: c, emissive: c.clone().multiplyScalar(0.12), side: THREE.DoubleSide });
   return _innerMat[skin]!;
 }
 
