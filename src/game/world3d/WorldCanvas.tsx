@@ -119,6 +119,7 @@ import {
   roofAt,
   GATE_PASS_HALF,
 } from "./house";
+import { camPitchCap, camWall } from "./camTerrain";
 import {
   Village,
   DungeonMouths,
@@ -4105,6 +4106,8 @@ function Player({
     } else if (!live.house) {
       // Run 111: facing downhill the camera sat 1.6 m over the slope behind him and the hillside filled the
       // lower half of the frame; the higher its ground is above his feet, the more clearance it keeps.
+      // Run 150: a cliff/terrace face behind him keeps the camera on his side of it (camTerrain.ts).
+      if (!live.zipping) camWall(live.x, live.y, live.z, desired, dt);
       const gc = heightAt(desired.x, desired.z);
       const gy = gc + 1.62 + Math.min(1.6, Math.max(0, gc - live.y) * 0.45);
       if (desired.y < gy) desired.y = gy;
@@ -4242,6 +4245,8 @@ function Player({
         desired.z = live.z + (desired.z - live.z) * (1 - u * 0.35);
       }
     }
+    // Run 150: on foot, never a top-down view of the hero (pull-ins near trunks and slopes used to leave it 9 m up).
+    if (!live.house && !live.mounted && !live.zipping && !live.swim && !lockOn) camPitchCap(live.x, live.y, live.z, desired);
     if (shake.current > 0.02) {
       desired.x += (Math.random() - 0.5) * shake.current * 0.35;
       desired.y += (Math.random() - 0.5) * shake.current * 0.22;

@@ -267,3 +267,5 @@ Run 143 follow-ups:
 - OPEN (P21): waterfall mist, subtle collectible sparkle, particles that clean up, no z-fighting/transparency sort errors.
 - OPEN (P23): props hovering/sinking, chests in walls, horse through buildings, collider sizes.
 - OPEN (P24): iPad perf: per-frame allocations, undisposed resources; measure before cutting.
+- Brief 18 [world] (overlaps 16/17): varied trees per region; trees planted properly in the ground; flower clusters; castle hill with a strong silhouette, a destination; small lived-in details that serve the atmosphere (no clutter); little paths that lead somewhere; water you can't walk through; camera around trees, walls and doorways (Run 150 camTerrain: cliff faces + no top-down pitch).
+- PRIORITY (Payton, run 151): "way too glitchy, people going through things, people hiding me, it's all cluttery". 1) declutter Oakstead/spawn/plaza/Sun Meadow/castle approach from the gameplay camera; 2) camera top-down/jitter, props+trees between camera and hero fade (NPCs: other executor); 3) iPad hitches (shader compiles, GC, fogCull swaps, LOD pops), frame times before/after.
