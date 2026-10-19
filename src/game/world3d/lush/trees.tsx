@@ -482,11 +482,16 @@ export function treeMaterial() {
       .replace(
         "#include <clipping_planes_fragment>",
         `#include <clipping_planes_fragment>
-        if (uFadeOn > 0.5 && vLushLeaf > 0.5) {
+        if (uFadeOn > 0.5) {
           vec3 seg = uFadeHero - cameraPosition;
           float t = clamp(dot(vLushW - cameraPosition, seg) / max(dot(seg, seg), 1e-4), 0.0, 1.0);
-          float line = (1.0 - smoothstep(1.3, 2.4, length(vLushW - (cameraPosition + seg * t)))) * (1.0 - smoothstep(0.8, 0.95, t));
-          float fade = max(line, 1.0 - smoothstep(1.8, 3.0, length(vLushW - cameraPosition)));
+          float off = length(vLushW - (cameraPosition + seg * t));
+          float ends = 1.0 - smoothstep(0.8, 0.95, t);
+          // Run 151: trunks too, in a narrower band (only the bit right on the sight line, or one the camera is
+          // nearly touching), so a trunk between the camera and the hero no longer hides him.
+          float line = vLushLeaf > 0.5 ? (1.0 - smoothstep(1.3, 2.4, off)) * ends : (1.0 - smoothstep(0.45, 0.9, off)) * ends;
+          float near = vLushLeaf > 0.5 ? 1.0 - smoothstep(1.8, 3.0, length(vLushW - cameraPosition)) : 1.0 - smoothstep(0.9, 1.6, length(vLushW - cameraPosition));
+          float fade = max(line, near);
           float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
           if (noise < fade * 0.82) discard;
         }`,
@@ -506,7 +511,8 @@ export function treeMaterial() {
 }
 
 /** fade: Run 67, in the world only (not the character lab): leaves the camera sits in, or that stand on its sight
- *  line to the hero, dither to ~20% so a low wide canopy reads as see-through instead of a green wall. Trunks stay solid. */
+ *  line to the hero, dither to ~20% so a low wide canopy reads as see-through instead of a green wall. Trunks dither only
+ *  where they sit right on that line (Run 151). */
 export function LushTreeClock({ fade = false }: { fade?: boolean }) {
   useFrame(({ clock }) => {
     uniforms.uTime.value = clock.elapsedTime;
