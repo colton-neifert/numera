@@ -251,3 +251,19 @@ Run 143 follow-ups:
 - DONE 900ee06: stones and wells offer an optional bonus problem (5 rupees, 3 min cooldown, the talk stays open). Backpack Skip now hides only the bonus.
 - FIXED 16c6701: the new feedback lines were dropped by the companion.ts whitelist; added.
 - TESTED _r143b.mjs desktop + iPad 1024x768 touch (page.touchscreen.tap): ALL PASS 15/15 (sheet-ipad.jpg, sheet-village-stone.jpg). _r21math.mjs updated to the no-heart-cost door rule: ALL PASS.
+
+### 20 Brief 17 [world] (Parts 2, 4, 5, 11, 14, 18, 20, 21, 23, 24, 28), look/visual first
+- OPEN (camera, P2 "check from the gameplay camera"): follow camera swings top-down near slopes/trunks (seen run148 probe). Check whether players see it; fix if real.
+- OPEN (P2/P28 defect hunt): from the gameplay camera, walk Sun Meadow, Oakstead, castle approach, forest, caves; list floating/intersecting props, gaps, flat-should-have-depth, repeated stamps, odd colours; fix the worst first.
+- OPEN (P4 Sun Meadow): castle reads as important from afar; small gardens, gates, laundry lines, low stone walls, carts; winding footpaths.
+- OPEN (P4 village): clear streets, varied roof heights/chimneys, a gathering space, small secrets.
+- OPEN (P4 castle): towers/battlements/flags/beams; no featureless cubes. P4 boundaries: natural-feeling barriers, collision.
+- OPEN (P4 caves/entrances): rock framing, wooden supports, moss/roots; never a black void on transition.
+- OPEN (P5): grass not a flat carpet (clumps/variety, not through floors/rocks); flowers along paths; denser forest edges; a few landmark trees; cut grass (blade-contact, sound, particles, no ugly holes, one reward per patch); bushes rustle.
+- OPEN (P11): dungeon moods differ (damp/hot/dark/ancient); water surface distinct, shorelines; torches/embers; darkness readable.
+- OPEN (P14): books (some cross covers, others patterns/emblems/titles); a peaceful chapel or roadside memorial if one fits; ruins with clues. (Graves + knight memorial done run 149.)
+- OPEN (P18): clue-led secrets (behind waterfall, under bridges, unusual tree, suspicious wall) with a clear rhythm; nothing critical behind an obscure secret.
+- OPEN (P20): lighting audit per region (warm fields, cool mysterious places, no grey fields/metal-looking wood/harsh black shadows), times of day.
+- OPEN (P21): waterfall mist, subtle collectible sparkle, particles that clean up, no z-fighting/transparency sort errors.
+- OPEN (P23): props hovering/sinking, chests in walls, horse through buildings, collider sizes.
+- OPEN (P24): iPad perf: per-frame allocations, undisposed resources; measure before cutting.
