@@ -8,6 +8,8 @@ const SPEED = +(process.env.SPEED || 7), TAG = process.env.TAG || "v";
 const { browser, page, L } = await boot(process.env.GFX || "low", { width: 1024, height: 768 });
 await L((r) => { const l = window.__gameTest.live(); l.x = r[0][0]; l.z = r[0][1]; }, ROUTE);
 await page.waitForTimeout(12000);
+// GOV=n forces the iPad quality ladder (lush/post.tsx LOW_STEPS) to step n for the walk.
+if (process.env.GOV) { await L((n) => window.__gov?.set(n), +process.env.GOV); await page.waitForTimeout(5000); }
 const res = await L(async ([R, SPEED]) => {
   const { gl } = window.__three;
   const long = [];

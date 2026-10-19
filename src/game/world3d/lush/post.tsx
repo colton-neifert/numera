@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { fieldHeight } from "../field";
 import { live } from "../live";
 import { atmo, gfxLevel } from "./atmo";
+import { cullPx } from "../fogCull";
 
 /**
  * Owns the frame (other systems use positive-priority useFrame, which turns off r3f's auto-render).
@@ -30,20 +31,37 @@ export function LushRender() {
     };
   }, [gl, scene, camera]);
 
-  const gov = useRef({ t: 0, n: 0, dpr: 1, cool: 0 });
+  const gov = useRef({ t: 0, n: 0, dpr: 1, cool: 0, worst: 0 });
+  /** Low tier (iPad) ladder, see LOW_STEPS. */
+  const low = useRef({ level: 0, slow: 0, fast: 0, recovered: false, locked: false, base: 0, dpr: 1, forced: -1 });
+  useEffect(() => {
+    if (!import.meta.env.DEV || high) return;
+    (window as unknown as Record<string, unknown>).__gov = {
+      get: () => ({ ...low.current, grass: atmo.grass }),
+      set: (lv: number) => {
+        low.current.forced = lv;
+      },
+    };
+  }, [high]);
   useFrame((state, dt) => {
     if (live.shotCam || document.hidden) return;
     const g = gov.current;
     g.t += dt;
     g.n += 1;
+    g.worst = Math.max(g.worst, dt);
     if (g.t < 1.2) return;
     const fps = g.n / g.t;
+    // A window that was mostly one long frame is a hitch (a load, a compile), not a slow GPU: don't count it.
+    const hitch = g.worst > g.t * 0.35;
     g.t = 0;
     g.n = 0;
+    g.worst = 0;
+    if (!high) lowLadder(low.current, hitch ? -1 : fps);
     if (g.cool > 0) {
       g.cool -= 1;
       return;
     }
+    if (hitch) return;
     if (fps < 28) {
       if (gl.shadowMap.enabled) {
         gl.shadowMap.enabled = false;
@@ -73,9 +91,67 @@ export function LushRender() {
     }
   });
 
-  useFrame(() => {
+  useFrame((state) => {
+    if (!high) {
+      // Apply the low-tier ladder: FogCull's speck threshold, then resolution.
+      const L = low.current;
+      const lv = L.forced >= 0 ? L.forced : L.level;
+      const st = LOW_STEPS[Math.min(lv, LOW_STEPS.length - 1)]!;
+      cullPx.scale = st.px;
+      // Resolution is a share of whatever pixel ratio the tier started with (the Canvas prop wins over onCreated, so it is 1).
+      if (!L.base) L.base = gl.getPixelRatio();
+      if (st.dpr !== L.dpr && !live.shotCam) {
+        L.dpr = st.dpr;
+        state.setDpr(L.base * st.dpr);
+      }
+    }
     gl.render(scene, camera);
   }, 1000);
 
   return null;
+}
+
+/**
+ * Run 151 (Payton on iPad: "slow AND jumpy"). The low tier already starts with no shadows and half resolution, and the
+ * old governor's only move was dropping the grass. When it is still slow, this ladder steps further. What costs an iPad
+ * here is draw calls (1400-2900 a frame on the main route, most of them props within 200 m), so the steps raise
+ * FogCull's speck threshold (props under 1.5 px -> 2.4 px -> 3.6 px from 45 m out are skipped; measured ~35% -> ~50% ->
+ * ~65% fewer calls), then take a little resolution. Each step needs two slow windows in a row; it climbs back one step
+ * after ~6 s of smooth frames, and once it has bounced (dropped, recovered, dropped again) it stays put, so it never
+ * ping-pongs. No step touches shadows or lights, so none of them recompiles shaders. (Pulling the fog in was tried and
+ * dropped: nearly everything past 200 m is a big or tall landmark FogCull keeps anyway, so it only hazed the view.)
+ * Steps past grass are skipped under automation (navigator.webdriver: the box's software renderer would always sit
+ * at the bottom and change every probe sheet); probes can force a level with window.__gov.set(n) in dev.
+ */
+const LOW_STEPS: { px: number; dpr: number }[] = [
+  { px: 1, dpr: 1 }, // as before (the old rule drops grass on the first slow window)
+  { px: 1, dpr: 1 }, // grass gone
+  { px: 1.6, dpr: 1 },
+  { px: 2.4, dpr: 1 },
+  { px: 2.4, dpr: 0.8 },
+];
+const AUTOMATED = typeof navigator !== "undefined" && !!navigator.webdriver;
+
+type Low = { level: number; slow: number; fast: number; recovered: boolean; locked: boolean };
+function lowLadder(L: Low, fps: number) {
+  if (fps < 0) return;
+  const top = AUTOMATED ? 1 : LOW_STEPS.length - 1;
+  if (fps < 28) {
+    L.fast = 0;
+    if (++L.slow >= 2 && L.level < top) {
+      if (L.recovered) L.locked = true;
+      L.level++;
+      L.slow = 0;
+    }
+  } else if (fps > 48) {
+    L.slow = 0;
+    if (!L.locked && ++L.fast >= 5 && L.level > 1) {
+      L.level--;
+      L.recovered = true;
+      L.fast = 0;
+    }
+  } else {
+    L.slow = 0;
+    L.fast = 0;
+  }
 }
