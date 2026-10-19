@@ -43,6 +43,7 @@ import {
   isSlideHeld,
 } from "../input";
 import { beginTalk, doorNeedsMath, noteMathAsked } from "../mathSpots";
+import { setNpcSolid } from "./npcSolid";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { actionLabel } from "../actionLabel";
 import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind } from "./targeting";
@@ -737,7 +738,7 @@ function wadeDrag(lake: boolean, footPhase: number) {
   return base * surge;
 }
 
-function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntime, skipBlock?: string | null) {
+function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntime, skipBlock?: string | null, people = true) {
   // Overworld-only colliders (village props, keep, temple gate rock, finds): their meadow coordinates overlap the
   // temple floors, e.g. a village prop sat across the Sun Hollow hub at x~11-15 and walled off the east wing.
   const ow = !isDungeon(worldId);
@@ -982,7 +983,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
       z = r.z + (dz / d) * rad;
     }
   }
-  for (const p of ow ? Object.values(live.npcPos) : []) {
+  for (const p of ow && people ? Object.values(live.npcPos) : []) {
     if (!p) continue;
     const dx = x - p.x;
     const dz = z - p.z;
@@ -5905,6 +5906,12 @@ function WorldScene({
   useEffect(() => {
     puzzle.current = resumeRuntime(worldId);
     live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false };
+  }, [worldId]);
+  // Run 150: villagers test their steps against the hero's outdoor solids (npcSolid.ts). Meadow only, outdoors.
+  useEffect(() => {
+    if (worldId !== "meadow") return;
+    setNpcSolid((x, z) => (live.house || !onSurface() ? null : collideWorld(x, z, worldId, puzzle.current, null, false)));
+    return () => setNpcSolid(null);
   }, [worldId]);
   useFrame(() => {
     const v = Boolean(live.house) && live.house !== "yours" && !live.doorUse;

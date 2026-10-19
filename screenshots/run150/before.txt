@@ -1,0 +1,4 @@
+before: samples 140, frames with a villager inside a solid 19 (13.6%), frames with a villager on the camera ray 3 (2.1%), frames with a villager < 1.2 m 19
+clipping: {"oak1":{"id":"oak1","x":-10.2,"z":-74.3,"push":0.07},"oak2":{"id":"oak2","x":-31.8,"z":-84.1,"push":0.51},"rook":{"id":"rook","x":9.2,"z":-115.5,"push":0.11},"oak0":{"id":"oak0","x":-20.9,"z":-90.5,"push":0.03},"oak6":{"id":"oak6","x":13.4,"z":-121.7,"push":0.62},"oak3":{"id":"oak3","x":-38.9,"z":-113.2,"push":0.07},"pax":{"id":"pax","x":-33.1,"z":-81.9,"push":0.05}}
+blocking: {"rook":2,"odd":1}
+errors: 0

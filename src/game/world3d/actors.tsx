@@ -49,6 +49,7 @@ import {
   CREAM_SHIRT,
   lamb as heroLamb,
 } from "./heroes";
+import { npcSolidAt } from "./npcSolid";
 import { GroundBlob } from "./mats";
 import { swingCurve } from "./swingCurve";
 import { chestReach, doorReach, CHEST_REACH_END } from "./reachPose";
@@ -72,7 +73,10 @@ function NpcMerge({ on, children }: { on: boolean; children: React.ReactNode }) 
   return on ? <StaticMerge>{children}</StaticMerge> : <>{children}</>;
 }
 
-function blockNpc(px: number, pz: number, selfId?: string) {
+/** Run 150: how close (m) a villager lets the hero come before stepping aside. */
+const NPC_HERO_GAP = 0.95;
+
+function blockNpc(px: number, pz: number, selfId?: string, solid = true) {
   let x = px;
   let z = pz;
   // Run 139: someone standing inside the room you are in (Pip at home, Nana in the cabin) is not pushed out of
@@ -94,6 +98,25 @@ function blockNpc(px: number, pz: number, selfId?: string) {
   if (sh) {
     x = sh.x;
     z = sh.z;
+  }
+  // Run 150: the hero's own outdoor solids too (trees, fences, stalls, carts, fountain, rocks...). Villagers used to
+  // check only houses, village props and sheep, so they walked through everything else.
+  if (solid && !inRoom && !live.house) {
+    const w = npcSolidAt(x, z);
+    if (w) {
+      x = w.x;
+      z = w.z;
+    }
+  }
+  // Run 150: keep a polite gap from the hero (outdoors, not the one you're talking to or carrying).
+  if (!live.house && selfId && live.talkNpc !== selfId && live.carryKid !== selfId) {
+    const hx = x - live.x;
+    const hz = z - live.z;
+    const hd = Math.hypot(hx, hz);
+    if (hd < NPC_HERO_GAP && hd > 1e-4) {
+      x = live.x + (hx / hd) * NPC_HERO_GAP;
+      z = live.z + (hz / hd) * NPC_HERO_GAP;
+    }
   }
   for (const [oid, p] of Object.entries(live.npcPos)) {
     if (!p || oid === selfId) continue;
@@ -3316,10 +3339,21 @@ export function N64Person({
   const dest = useRef({ x, z });
   const punch = useRef(0);
   const tag = useRef(0);
-  useFrame((_, dt) => {
+  const farAcc = useRef(0);
+  const farN = useRef(seed % 4);
+  useFrame((_, dt0) => {
     if (!root.current) return;
-    sitPose.current = Boolean(sit);
+    let dt = dt0;
     const talking = Boolean(id && live.talkNpc === id && live.talking);
+    // Run 150: villagers far from the hero (>55 m) think every 4th frame with the summed dt (cheap on iPad).
+    if (!talking && live.carryKid !== id && id !== "gale" && Math.hypot(live.x - pos.current.x, live.z - pos.current.z) > 55) {
+      farAcc.current += dt0;
+      farN.current = (farN.current + 1) % 4;
+      if (farN.current) return;
+      dt = Math.min(0.25, farAcc.current);
+      farAcc.current = 0;
+    } else farAcc.current = 0;
+    sitPose.current = Boolean(sit);
     let px = stay ? x : pos.current.x;
     let pz = stay ? z : pos.current.z;
     if (id === "bram" && !live.house && live.carryKid !== "bram") {
@@ -3490,12 +3524,15 @@ export function N64Person({
       if (kid && pd < 3.4 && Math.abs(live.speed) > 15 && tag.current <= 0) {
         tag.current = 12;
       }
-      if (pd < 0.85 && Math.abs(live.speed) > 2.4 && !live.mounted && !live.sit) {
+      if (pd < 1.1 && Math.abs(live.speed) > 2.4 && !live.mounted && !live.sit) {
+        // Run 150: step aside smoothly (sideways off the hero's path, ~3 m/s) instead of a 0.48 m shove every frame,
+        // which made villagers jump and skid through walls. Annoyance builds 5x slower than before.
         const fx = -Math.sin(live.yaw);
         const fz = -Math.cos(live.yaw);
-        px += fx * 0.48;
-        pz += fz * 0.48;
-        live.npcBumps[id] = (live.npcBumps[id] ?? 0) + dt * 5;
+        const side = (px - live.x) * fz - (pz - live.z) * fx >= 0 ? 1 : -1;
+        px += (fz * side * 0.8 + fx * 0.6) * 3 * dt;
+        pz += (-fx * side * 0.8 + fz * 0.6) * 3 * dt;
+        live.npcBumps[id] = (live.npcBumps[id] ?? 0) + dt;
         if (pondU(px, pz) > 0.36) {
           live.npcMad[id] = Math.max(live.npcMad[id] ?? 0, 7);
           live.npcMood[id] = "mad";
@@ -3575,10 +3612,10 @@ export function N64Person({
           yaw.current = Math.atan2(-dx, -dz);
           gait.current = true;
         } else if (!kid && tid === "hero" && punch.current <= 0 && pd < 1.2) {
+          // Run 150: a cross villager only shoves the air now (no damage); 2-hp punches from a bumped villager read
+          // as a glitch (Payton). Starting a real fight (sword) still makes them cross and chase.
           punch.current = 0.75;
-          useGame.getState().hurtField(2, true);
           sfx.thud();
-          live.hint = "They punched you. Fair.";
         } else if (!kid && other && d < 0.9) {
           live.hint = "They are arguing about the bomb.";
         }
@@ -3629,7 +3666,8 @@ export function N64Person({
       } else if (anger <= 0) wave.current = false;
       if (live.swim && pd < 2.2) live.hint = "You're dripping on them.";
     }
-    const stuck = blockNpc(px, pz, id);
+    // Posted people (stall keepers behind counters, guards) stay where they were placed; only movers get the solids.
+    const stuck = blockNpc(px, pz, id, !stay);
     if (stuck) {
       px = stuck.x;
       pz = stuck.z;

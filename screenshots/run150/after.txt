@@ -1,0 +1,4 @@
+after: samples 140, frames with a villager inside a solid 0 (0.0%), frames with a villager on the camera ray 2 (1.4%), frames with a villager < 1.2 m 1
+clipping: {}
+blocking: {"tuck":1,"odd":1}
+errors: 0
