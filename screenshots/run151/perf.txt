@@ -1,0 +1,13 @@
+Run 151 perf (box = software GPU, so absolute ms are not iPad ms; same route, same settings, before vs after).
+Probe: screenshots/_r151walk.mjs GFX=low (iPad build), 1024x768, hero runs 7 m/s spawn(14,-58) -> plaza -> Oakstead -> Sun Meadow -> castle approach, 510 frames.
+
+Light budget (lightBudget.tsx): Oakstead had ~43 point lights rendered at once, count changing as you walk (43/38/27/29).
+                          before (73d8773)   after (light budget)
+frame p50                 750 ms             283 ms   (2.6x)
+frame p95                 1283 ms            667 ms
+frame p99                 5083 ms            933 ms
+worst frame               7933 ms            4166 ms
+route time                440 s              176 s
+shaders compiled on walk  203 (123->326)     55 (96->151)
+rendered point lights     27-43, varying     4, constant
+teleport probe programs   199 at end         116 at end
