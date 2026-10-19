@@ -20,6 +20,8 @@ for (const [vn, w, h, mob] of (process.env.ONLY === "desktop" ? [["desktop", 128
   await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld", null, { timeout: 90000 });
   await page.waitForTimeout(3500);
   await ev(() => window.__gameTest.set({ mathSpots: { signs: [], doors: [], at: {} } }));
+  // HURT=1: log every hurtField call (args, caller, hint, position) to find unexplained damage.
+  if (process.env.HURT) await ev(() => { window.__hurts = []; const orig = window.__gameTest.state().hurtField; window.__gameTest.set({ hurtField: (...a) => { const l = window.__gameTest.live(); window.__hurts.push({ a, at: new Error().stack.split("\n").slice(2, 5).map((q) => q.trim().replace(/https?:\/\/[^/]+/, "")).join(" | "), hint: l.hint, x: +l.x.toFixed(1), z: +l.z.toFixed(1), t: +l.playT.toFixed(1) }); return orig(...a); } }); });
   await ev(() => { window.__seen = new Set(); new MutationObserver(() => { for (const p of document.querySelectorAll("p")) window.__seen.add(p.textContent.trim()); }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
   const st = () => ev(() => { const s = window.__gameTest.get(); const l = window.__gameTest.live(); return { hp: s.hp, scr: s.screen, streak: s.mathStreak, rung: s.mathRung, quiz: s.quiz ? { kind: s.doorKind, tries: s.quizTries } : null, house: l.house, near: l.nearHouse, doorUse: Boolean(l.doorUse), ...({ dt: l.doorUse ? +l.doorUse.t.toFixed(2) : null, pt: +l.playT.toFixed(1), paused: l.paused, dm: l.doorMath, warp: Boolean(l.roomWarp || l.warp || l.gateCross), fade: +(l.sleepFade||0).toFixed(2), sp: l.sleepPhase || null }) }; });
   const door = await ev(async (id) => { const H = await import("/src/game/world3d/house.tsx"); const h = H.HOUSES.find((q) => q.id === id); const s = H.houseSize(h); return { x: h.x, z: h.z + s.d / 2 + 0.2 }; }, HOUSE);
@@ -86,9 +88,10 @@ for (const [vn, w, h, mob] of (process.env.ONLY === "desktop" ? [["desktop", 128
   await ev(() => { const l = window.__gameTest.live(); l.house = null; const s = window.__gameTest.state().mathSpots; window.__gameTest.set({ mathSpots: { ...s, doors: [], at: {} } }); });
   await approach();
   await page.keyboard.press("f"); await page.waitForSelector(".scratch-veil", { timeout: 15000 }).catch(() => {});
-  for (let i = 0; i < 2; i++) { const q = await answer(); await typeIn(q.a === "7" ? "8" : "7"); await page.waitForFunction((p) => { const v = document.querySelector('.scratch-veil'); return !v || (!v.textContent.includes('The answer was') && !v.textContent.includes(p)); }, q.p, { timeout: 30000, polling: 250 }).catch(() => {}); await page.waitForTimeout(800); }
+  for (let i = 0; i < 2; i++) { await page.waitForFunction(() => document.querySelector(".scratch-veil"), null, { timeout: 30000, polling: 250 }).catch(() => {}); await page.waitForTimeout(600); const q = await answer(); if (!q) break; await typeIn(q.a === "7" ? "8" : "7"); await page.waitForFunction((p) => { const v = document.querySelector('.scratch-veil'); return !v || (!v.textContent.includes('The answer was') && !v.textContent.includes(p)); }, q.p, { timeout: 30000, polling: 250 }).catch(() => {}); await page.waitForTimeout(800); }
   const s3 = await st();
   rec(`${vn}: two wrongs keep the door shut and you outside`, !s3.quiz && !s3.house && !s3.doorUse, { s3 });
+  if (process.env.HURT) console.log("HURTS", JSON.stringify(await ev(() => window.__hurts), null, 1));
   rec(`${vn}: no page errors`, errs.length === 0, errs.slice(0, 3));
   await ctx.close();
 }
