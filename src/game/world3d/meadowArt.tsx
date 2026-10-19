@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { WildPondShore } from "./wildPond";
 import { FogCull } from "./fogCull";
 import { LightBudget } from "./lightBudget";
+import { ShaderWarm } from "./shaderWarm";
 import { heightAt, fieldHeight, pondU, POND, WILD_POND, wildPondY, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids, standingInWater, moatRing, onStreamBridge } from "./field";
 import { sampleH, setBareBoxes } from "./lush/grid";
 import { COTTAGES as TERRACE_COTTAGES } from "./terraces";
@@ -2158,6 +2159,7 @@ export function MeadowArt() {
         <WildPondShore />
         <FogCull />
         <LightBudget />
+        <ShaderWarm />
         <MeadowRiver />
         <MeadowSheep />
         <MeadowChickens />
