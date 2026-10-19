@@ -343,6 +343,7 @@ function KnightStatue() {
   const stone = lamb("#9a958a", { kind: "stone" });
   const dark = lamb("#7c776c", { kind: "stone" });
   const moss = lamb("#5f7a3a");
+  const deep = lamb("#5e5a52", { kind: "stone" });
   return (
     <group position={[K.x, y, K.z]} rotation={[0, face, 0]}>
       <mesh position={[0, 0.35, 0]} castShadow receiveShadow>
@@ -361,6 +362,32 @@ function KnightStatue() {
         <boxGeometry args={[0.8, 0.4, 0.04]} />
         {stone}
       </mesh>
+      {/* Run 149: on the side you walk up to, a recessed panel with a plain cross standing out of it in relief
+          (carved, not painted on), and fresh flowers at its foot: the village still remembers him. */}
+      <mesh position={[0, 0.4, -1.0]}>
+        <boxGeometry args={[0.66, 0.74, 0.03]} />
+        {deep}
+      </mesh>
+      <mesh position={[0, 0.4, -1.03]} castShadow>
+        <boxGeometry args={[0.11, 0.56, 0.06]} />
+        {stone}
+      </mesh>
+      <mesh position={[0, 0.52, -1.03]} castShadow>
+        <boxGeometry args={[0.38, 0.1, 0.06]} />
+        {stone}
+      </mesh>
+      {[[-0.34, 0], [-0.16, 1], [0.12, 2], [0.3, 3]].map(([fx, i]) => (
+        <group key={i} position={[fx!, -0.02, -1.22 - (i! % 2) * 0.1]} rotation={[-0.3 + i! * 0.15, i! * 1.2, 0.2 - i! * 0.12]}>
+          <mesh position={[0, 0.12, 0]}>
+            <cylinderGeometry args={[0.012, 0.012, 0.24, 4]} />
+            <meshLambertMaterial color="#4e6e34" />
+          </mesh>
+          <mesh position={[0, 0.25, 0]}>
+            <icosahedronGeometry args={[0.055, 0]} />
+            <meshLambertMaterial color={i! % 2 ? "#f2eee0" : "#e0b840"} />
+          </mesh>
+        </group>
+      ))}
       {/* Legs, body, head, helm crest */}
       {[-0.2, 0.2].map((lx) => (
         <mesh key={lx} position={[lx, 1.5, 0]} castShadow>

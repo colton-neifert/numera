@@ -588,6 +588,15 @@ function Forgotten({ broke }: { broke: boolean }) {
         <boxGeometry args={[0.55, 0.6, 0.14]} />
         {lamb("#8d877c", { kind: "stone" })}
       </mesh>
+      {/* Run 149: what the line says is there: the tin cup at the stone's foot, and a weeded patch of bare earth. */}
+      <mesh position={[-246.62, yAt(-246.62, -354.5) + 0.07, -354.5]} castShadow>
+        <cylinderGeometry args={[0.06, 0.05, 0.13, 8, 1, true]} />
+        <meshStandardMaterial color="#9aa0a4" metalness={0.6} roughness={0.45} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[-246.8, yAt(-246.8, -354.62) + 0.025, -354.62]} rotation={[-Math.PI / 2, 0, 0.2]} scale={[0.75, 1, 1]}>
+        <circleGeometry args={[0.38, 8]} />
+        {lamb("#6e5a42")}
+      </mesh>
       {broke ? null : (
         <group position={[HUSH_LOG.x, yAt(HUSH_LOG.x, HUSH_LOG.z) + 0.42, HUSH_LOG.z]} rotation={[0, 0, Math.PI / 2]}>
           <mesh castShadow>
