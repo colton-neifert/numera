@@ -112,6 +112,8 @@ Status: FIXED (commit) / OPEN / PROPOSED. Numbers come from real-input probes on
 
 ### 19 Runs 148-149: trees, graves (brief 15/16)
 - FIXED 941ff84 (Run 148): trees overhaul (lush/trees.tsx): root flares, clustered crowns with lighter tops and darker undersides, limbs, a real birch, shaded pines, per-tree tint and width. iPad oak 1668->220 tris (run148/sheet-trees.jpg, perf.txt).
+- FIXED 4c68bbd (Run 148 pass 2): soft merged-lobe crowns (no faceted icosphere clumps), white birch with bark marks and an oval merged crown, limbs into the crown, steeper pines, lean/squash/hue per tree, roots sunk on slopes; iPad oak 304 tris, high 706 (run148/sheet-trees2.jpg, gameplay camera).
+- OPEN (probe): the follow camera goes top-down when the hero is held near slopes/trunks, so _r148play.mjs only gives clean shots on open ground.
 - OPEN (trees, brief16 s10): logs/fallen branches/mushrooms under trees; "ancient" and landmark families; check leaves against buildings.
 - OPEN (probe): the Whispering Woods sometimes rendered as teal ground with ball-on-pole trees for a few seconds after the hero arrives (the far stand-in before near content mounts?). Seen once in a probe; check in play.
 - Brief16 world checklist pulled in: s7 Sun Meadow lived-in, s8 terrain/paths, s9 grass (no grass through floors/rocks), s11 rocks/caves/cliffs/ruins, s12 buildings (roof thickness, beams, chimneys, shutters, no gaps), s17 books (some crosses, others maps/math/plain), s18 graves (varied, not gloomy), s40 environmental life, s51/53 visual defect hunt and cohesion audit, s56-59 props, small animations, landmarks, discoveries.
