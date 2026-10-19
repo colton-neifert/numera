@@ -3669,8 +3669,15 @@ export function N64Person({
     // Posted people (stall keepers behind counters, guards) stay where they were placed; only movers get the solids.
     const stuck = blockNpc(px, pz, id, !stay);
     if (stuck) {
-      px = stuck.x;
-      pz = stuck.z;
+      // Run 150: ease out of a solid (at most ~4 m/s) instead of snapping metres in one frame (a big collider's
+      // push-out read as a teleport).
+      const sx = stuck.x - px;
+      const sz = stuck.z - pz;
+      const sd = Math.hypot(sx, sz);
+      const cap = Math.max(0.06, 4 * dt);
+      const k = sd > cap ? cap / sd : 1;
+      px += sx * k;
+      pz += sz * k;
     }
     if (id && live.carryKid === id) {
       const back = live.mounted ? 0.48 : 0.05;
