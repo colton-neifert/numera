@@ -101,9 +101,13 @@ function SlimTail({
 }
 
 const TUFT_GEO = (() => {
-  // Run 130: 6 sides (was 4) so a tuft reads as a soft lock, not a flat blade.
-  const g = new THREE.ConeGeometry(1, 1, 6);
-  g.translate(0, 0.5, 0);
+  // Run 146: a rounded teardrop lock (fat soft root, curved taper, blunt tip) turned on a lathe, 6 sides: a cone's
+  // straight sides and needle tip read as spikes. Same unit height (root at 0, tip at 1).
+  const prof = [[0, 0], [0.5, 0.06], [0.86, 0.2], [0.92, 0.34], [0.78, 0.52], [0.52, 0.72], [0.26, 0.9], [0.08, 0.99], [0, 1]].map(
+    ([r, y]) => new THREE.Vector2(r, y),
+  );
+  const g = new THREE.LatheGeometry(prof, 6);
+  g.computeVertexNormals();
   return g;
 })();
 
@@ -149,26 +153,28 @@ function WolfTail({
   // thin rod ringed with 42 quills. The tail hangs along -y of this group.
   const bits = useMemo(() => {
     const samples: { x: number; y: number; z: number; nx: number; ny: number; nz: number; h: number; w: number; col: string }[] = [];
-    for (const [y, r, n] of [[-0.3, 0.1, 5], [-0.55, 0.1, 5]] as const) {
+    // Run 146: two layers of soft locks lying down the brush toward the tip.
+    for (const [y, r, n, h] of [[-0.2, 0.1, 6, 0.17], [-0.46, 0.12, 6, 0.19]] as const) {
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2 + y * 3;
-        samples.push({ x: Math.sin(a) * r, y, z: Math.cos(a) * r, nx: Math.sin(a) * 0.12, ny: -1, nz: Math.cos(a) * 0.12, h: 0.13, w: 0.2, col: k % 2 ? shade : fur });
+        samples.push({ x: Math.sin(a) * r * 0.9, y, z: Math.cos(a) * r * 0.9, nx: Math.sin(a) * 0.3, ny: -1, nz: Math.cos(a) * 0.3, h: h * 0.85, w: 0.12, col: k % 2 ? shade : fur });
       }
     }
     return tuftBits(samples);
   }, [fur, shade]);
   return (
-    <group ref={sway} position={[0, 0.78, -0.28]} rotation={[1.05, 0, 0]}>
-      <mesh position={[0, -0.14, 0]} scale={[0.8, 1.4, 0.8]} castShadow>
-        <sphereGeometry args={[0.08, 10, 8]} />
-        {lamb(fur, { kind: "wool" })}
-      </mesh>
-      <mesh position={[0, -0.42, 0]} scale={[1, 1.9, 0.95]} castShadow>
-        <sphereGeometry args={[0.12, 10, 8]} />
-        {lamb(fur, { kind: "wool" })}
-      </mesh>
-      <mesh position={[0, -0.74, -0.01]} scale={[0.85, 1.3, 0.85]} castShadow>
+    // Run 146: held low (a wolf's tail hangs toward the hocks; it was swept up at 60 degrees) and fuller.
+    <group ref={sway} position={[0, 0.86, -0.5]} rotation={[0.62, 0, 0]}>
+      <mesh position={[0, -0.12, 0]} scale={[0.85, 1.4, 0.85]} castShadow>
         <sphereGeometry args={[0.085, 10, 8]} />
+        {lamb(fur, { kind: "wool" })}
+      </mesh>
+      <mesh position={[0, -0.42, 0]} scale={[1.1, 2.1, 1.05]} castShadow>
+        <sphereGeometry args={[0.13, 10, 8]} />
+        {lamb(fur, { kind: "wool" })}
+      </mesh>
+      <mesh position={[0, -0.76, -0.01]} scale={[0.9, 1.35, 0.9]} castShadow>
+        <sphereGeometry args={[0.09, 10, 8]} />
         {lamb(dark, { kind: "wool" })}
       </mesh>
       <FurTufts bits={bits} />
@@ -184,29 +190,32 @@ function WolfFur({ fur, dark, shade, belly }: { fur: string; dark: string; shade
     const samples: { x: number; y: number; z: number; nx: number; ny: number; nz: number; h: number; w: number; col: string }[] = [];
     const push = (x: number, y: number, z: number, nx: number, ny: number, nz: number, h: number, w: number, col: string) =>
       samples.push({ x, y, z, nx, ny, nz, h, w, col });
-    // Coat: a few broad tufts on the shoulders and haunches, lying nearly flat toward the tail (no tufts on the
-    // spine: they made a saw-tooth ridge; small ones everywhere read as quills).
-    for (const [z, a, col] of [[0.3, 1.15, fur], [0.3, 1.75, shade], [-0.26, 1.15, fur], [-0.26, 1.75, shade]] as const) {
-      for (const sd of [-1, 1]) {
-        const rr = 0.16;
-        push(sd * Math.sin(a) * rr, 0.7 + Math.cos(a) * rr, z, sd * Math.sin(a) * 0.06, Math.cos(a) * 0.05, -1, 0.16, 0.22, col);
+    // Run 146: authored for the new torso (deep chest centre (0, 0.76, 0.28) about 0.18 x 0.26 x 0.29, narrow waist at
+    // z -0.1, hips at z -0.36). Soft locks in overlapping rows, lying back toward the tail, a touch outward.
+    for (const [z, cy, ry, rx, rows] of [[0.34, 0.76, 0.25, 0.17, [1.0, 1.45, 1.9]], [0.12, 0.76, 0.22, 0.155, [1.1, 1.6]], [-0.36, 0.77, 0.15, 0.15, [1.15, 1.7]]] as const) {
+      rows.forEach((a, j) => {
+        for (const sd of [-1, 1]) {
+          const col = j === 0 ? fur : j === 1 ? shade : fur;
+          push(sd * Math.sin(a) * rx * 0.96, cy + Math.cos(a) * ry * 0.96, z, sd * Math.sin(a) * 0.3, Math.cos(a) * 0.2, -1, 0.15, 0.13, col);
+        }
+      });
+    }
+    // Neck ruff: two thick rings round the neck, swept back over the shoulders.
+    for (const [z, cy, r, n, h] of [[0.52, 0.97, 0.14, 13, 0.2], [0.42, 0.92, 0.18, 15, 0.23]] as const) {
+      for (let k = 0; k < n; k++) {
+        const a = -2.6 + (k / (n - 1)) * 5.2;
+        push(Math.sin(a) * r, cy + Math.cos(a) * r * 0.95, z, Math.sin(a) * 0.5, Math.cos(a) * 0.36 + 0.05, -0.8, h, 0.15, k % 3 === 1 ? shade : fur);
       }
     }
-    // Neck ruff: a full collar round the neck, swept back over the shoulders.
-    for (let k = 0; k < 11; k++) {
-      const a = -2.5 + (k / 10) * 5;
-      push(Math.sin(a) * 0.17, 0.86 + Math.cos(a) * 0.16, 0.5, Math.sin(a) * 0.4, Math.cos(a) * 0.3 + 0.05, -0.85,
-        0.2, 0.18, k % 3 === 1 ? shade : fur);
-    }
-    // Chest bib under the jaw, pale like the belly.
-    for (const x of [-0.07, 0, 0.07]) push(x, 0.66, 0.6, x * 2, -0.7, -0.5, 0.17, 0.15, belly);
+    // Pale chest bib under the throat.
+    for (const x of [-0.06, 0, 0.06]) push(x, 0.8, 0.56, x * 2, -1, -0.25, 0.17, 0.12, belly);
     return tuftBits(samples);
   }, [fur, dark, shade, belly]);
   return (
     <group>
-      {/* Dark saddle down the back, the wolf marking (one draw). */}
-      <mesh position={[0, 0.85, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[1.1, 1, 0.55]} castShadow>
-        <capsuleGeometry args={[0.13, 0.62, 4, 10]} />
+      {/* Dark saddle over the shoulders and back, the wolf marking. */}
+      <mesh position={[0, 0.9, 0.14]} scale={[0.8, 0.42, 1.4]} castShadow>
+        <sphereGeometry args={[0.2, 12, 8]} />
         {lamb(dark, { kind: "wool" })}
       </mesh>
       <FurTufts bits={bits} />
@@ -576,10 +585,11 @@ export function N64Foe({
     if (spear.current) spear.current.visible = arm === "spear";
     if (blade.current) blade.current.visible = arm === "sword" && now !== "sit";
     if (wolf) {
-      if (lLeg.current) lLeg.current.position.set(-0.16, 0.5, -0.36);
-      if (rLeg.current) rLeg.current.position.set(0.16, 0.5, -0.36);
-      if (lArm.current) lArm.current.position.set(-0.15, 0.54, 0.38);
-      if (rArm.current) rArm.current.position.set(0.15, 0.54, 0.38);
+      // Run 146: longer legs (pivots 0.1 m higher, paws still on the ground).
+      if (lLeg.current) lLeg.current.position.set(-0.13, 0.6, -0.36);
+      if (rLeg.current) rLeg.current.position.set(0.13, 0.6, -0.36);
+      if (lArm.current) lArm.current.position.set(-0.12, 0.62, 0.34);
+      if (rArm.current) rArm.current.position.set(0.12, 0.62, 0.34);
     } else {
       if (lLeg.current) lLeg.current.position.set(-0.18, sit ? 0.62 : 0.80, sit ? 0.16 : 0.04);
       if (rLeg.current) rLeg.current.position.set(0.18, sit ? 0.62 : 0.80, sit ? 0.16 : 0.04);
@@ -747,12 +757,22 @@ export function N64Foe({
       <group ref={root}>
         {wolf ? (
           <>
-        <mesh position={[0, 0.7, 0.04]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <capsuleGeometry args={[0.2, 0.78, 6, 12]} />
+        {/* Run 146: a deep chest, a narrow tucked waist and lean hips (it was one 0.4 m tube), with a pale
+            underside that tucks up toward the waist. */}
+        <mesh position={[0, 0.76, 0.28]} scale={[0.82, 1.18, 1.32]} castShadow>
+          <sphereGeometry args={[0.22, 14, 10]} />
           {lamb(fur, { kind: "wool" })}
         </mesh>
-        <mesh position={[0, 0.62, 0.06]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <capsuleGeometry args={[0.13, 0.46, 5, 10]} />
+        <mesh position={[0, 0.8, -0.1]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.95]} castShadow>
+          <capsuleGeometry args={[0.12, 0.34, 5, 10]} />
+          {lamb(fur, { kind: "wool" })}
+        </mesh>
+        <mesh position={[0, 0.6, 0.26]} scale={[0.72, 0.62, 1.2]} castShadow>
+          <sphereGeometry args={[0.17, 12, 8]} />
+          {lamb(belly, { kind: "wool" })}
+        </mesh>
+        <mesh position={[0, 0.72, -0.08]} rotation={[Math.PI / 2 + 0.25, 0, 0]} castShadow>
+          <capsuleGeometry args={[0.07, 0.22, 4, 8]} />
           {lamb(belly, { kind: "wool" })}
         </mesh>
         {wolf ? null : (
@@ -767,8 +787,9 @@ export function N64Foe({
             </mesh>
           </>
         )}
-        <mesh position={[0, 0.88, 0.34]} rotation={[0.7, 0, 0]} castShadow>
-          <capsuleGeometry args={[0.07, 0.16, 5, 8]} />
+        {/* Run 146: a thick neck carrying the head up and forward of the chest. */}
+        <mesh position={[0, 0.94, 0.5]} rotation={[0.8, 0, 0]} castShadow>
+          <capsuleGeometry args={[0.11, 0.2, 5, 10]} />
           {lamb(fur, { kind: "wool" })}
         </mesh>
         {wolf ? null : (
@@ -795,7 +816,7 @@ export function N64Foe({
             <BackSpikes color={belly} tip="#f0e6b8" />
           </>
         )}
-        {!royal ? <FangInk seed={seed} /> : null}
+        {/* Run 146: no war-paint marks on a wolf (they floated off the old torso). */}
           </>
         ) : (
           <>
@@ -818,7 +839,7 @@ export function N64Foe({
           </>
         ) : null}
         {royal && !champion ? <KingMantle /> : null}
-        <group ref={head} position={[0, wolf ? 0.96 : champion ? 1.72 : 1.56, wolf ? 0.5 : 0.1]}>
+        <group ref={head} position={[0, wolf ? 1.08 : champion ? 1.72 : 1.56, wolf ? 0.64 : 0.1]}>
           <group ref={glint} name="foeTellGlint" position={[0.1, 0.36, 0.12]} visible={false}>
             <mesh rotation={[0, 0, Math.PI / 4]}>
               <planeGeometry args={[0.05, 0.4]} />
@@ -868,23 +889,35 @@ export function N64Foe({
                 <sphereGeometry args={[0.1, 12, 8]} />
                 {lamb(fur, { kind: "wool" })}
               </mesh>
-              <mesh name="wolfSnout" position={[0, -0.025, 0.3]} rotation={[Math.PI / 2 + 0.12, 0, 0]} scale={[1, 1, 0.82]} castShadow>
-                <cylinderGeometry args={[0.045, 0.098, 0.32, 10]} />
+              {/* Run 146: a long narrow muzzle (0.4 m, was 0.32 and wide) with a pale underside and a dark nose. */}
+              <mesh name="wolfSnout" position={[0, -0.03, 0.34]} rotation={[Math.PI / 2 + 0.1, 0, 0]} scale={[0.92, 1, 0.8]} castShadow>
+                <cylinderGeometry args={[0.042, 0.1, 0.36, 10]} />
+                {lamb(fur, { kind: "wool" })}
+              </mesh>
+              <mesh position={[0, -0.06, 0.33]} rotation={[Math.PI / 2 + 0.12, 0, 0]} scale={[1.02, 1, 0.62]} castShadow>
+                <cylinderGeometry args={[0.042, 0.098, 0.33, 10]} />
                 {lamb(snout, { kind: "wool" })}
               </mesh>
-              <mesh position={[0, -0.088, 0.27]} rotation={[Math.PI / 2 + 0.24, 0, 0]} scale={[1, 1, 0.55]} castShadow>
-                <cylinderGeometry args={[0.032, 0.075, 0.26, 8]} />
+              <mesh position={[0, -0.095, 0.3]} rotation={[Math.PI / 2 + 0.2, 0, 0]} scale={[1, 1, 0.5]} castShadow>
+                <cylinderGeometry args={[0.028, 0.068, 0.32, 8]} />
                 {lamb(belly, { kind: "wool" })}
               </mesh>
-              <mesh position={[0, -0.01, 0.455]} scale={[1.2, 0.85, 0.95]} castShadow>
-                <sphereGeometry args={[0.04, 12, 8]} />
+              <mesh position={[0, -0.012, 0.52]} scale={[1.2, 0.85, 0.95]} castShadow>
+                <sphereGeometry args={[0.038, 12, 8]} />
                 {lamb("#1a1410")}
               </mesh>
+              {/* Pale brow spots over the eyes, the wolf face mask. */}
               {[-1, 1].map((sd) => (
-                <group key={`we${sd}`} position={[sd * 0.095, 0.17, -0.05]} rotation={[-0.08, sd * 0.2, sd * 0.12]}>
+                <mesh key={`wb${sd}`} position={[sd * 0.075, 0.105, 0.13]} scale={[1.2, 0.55, 0.7]}>
+                  <sphereGeometry args={[0.032, 8, 6]} />
+                  {lamb(belly, { kind: "wool" })}
+                </mesh>
+              ))}
+              {[-1, 1].map((sd) => (
+                <group key={`we${sd}`} position={[sd * 0.095, 0.18, -0.04]} rotation={[-0.08, sd * 0.2, sd * 0.12]}>
                   {/* Run 128: upright, pointed wolf ears (they splayed sideways at 0.38 rad). */}
-                  <mesh scale={[0.85, 1.0, 0.32]} castShadow>
-                    <coneGeometry args={[0.1, 0.26, 5]} />
+                  <mesh scale={[1.05, 1.0, 0.42]} castShadow>
+                    <coneGeometry args={[0.1, 0.27, 5]} />
                     {lamb(fur, { kind: "wool" })}
                   </mesh>
                   <mesh position={[0, 0.02, 0.018]} scale={[0.28, 0.82, 0.08]}>
@@ -898,9 +931,9 @@ export function N64Foe({
                 </group>
               ))}
               {[-1, 1].map((sd) => (
-                <mesh key={`chk${sd}`} position={[sd * 0.13, -0.01, 0.08]} scale={[0.95, 0.62, 0.85]} castShadow>
+                <mesh key={`chk${sd}`} position={[sd * 0.125, -0.035, 0.1]} scale={[0.9, 0.62, 0.95]} castShadow>
                   <sphereGeometry args={[0.075, 16, 12]} />
-                  {lamb(fur, { kind: "wool" })}
+                  {lamb(belly, { kind: "wool" })}
                 </mesh>
               ))}
               {[-1, 1].map((sd) => (
@@ -924,7 +957,7 @@ export function N64Foe({
                 </group>
               ))}
               {[-1, 1].map((sd) => (
-                <mesh key={`wf${sd}`} name="wolfFang" position={[sd * 0.03, -0.075, 0.38]} rotation={[Math.PI * 0.95, 0, sd * 0.18]} castShadow>
+                <mesh key={`wf${sd}`} name="wolfFang" position={[sd * 0.028, -0.085, 0.46]} rotation={[Math.PI * 0.95, 0, sd * 0.18]} castShadow>
                   <coneGeometry args={[0.014, 0.08, 5]} />
                   {lamb("#f4eee6")}
                 </mesh>
@@ -961,7 +994,7 @@ export function N64Foe({
               ))}
             </group>
           ) : null}
-          <group ref={tongue} visible={false} position={[0, -0.06, wolf ? 0.32 : royal ? 0.52 : 0.46]}>
+          <group ref={tongue} visible={false} position={[0, -0.075, wolf ? 0.4 : royal ? 0.52 : 0.46]}>
             {[-1, 1].map((sd) => (
               <mesh key={sd} position={[sd * 0.012, 0, 0.05]} rotation={[Math.PI / 2, 0, sd * -0.22]}>
                 <coneGeometry args={[0.009, 0.2, 4]} />
@@ -973,20 +1006,21 @@ export function N64Foe({
         <group ref={lArm} position={[-0.28, 1.1, 0.02]}>
           {wolf ? (
             <>
-          <mesh position={[0, -0.1, 0.03]} scale={[1.15, 0.7, 1.05]} castShadow>
-            <sphereGeometry args={[0.078, 16, 12]} />
+          {/* Run 146: a long slim foreleg (shoulder, forearm, wrist, paw flat on the ground). */}
+          <mesh position={[0, -0.05, 0]} scale={[0.95, 1.4, 1.15]} castShadow>
+            <sphereGeometry args={[0.085, 12, 10]} />
             {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
           </mesh>
-          <mesh position={[0, -0.24, 0.02]} rotation={[0.15, 0, 0.18]} castShadow>
-            <capsuleGeometry args={[0.068, 0.28, 6, 10]} />
+          <mesh position={[0, -0.3, 0.012]} castShadow>
+            <capsuleGeometry args={[0.06, 0.4, 5, 10]} />
             {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
           </mesh>
-          <mesh position={[0, -0.5, 0.06]} castShadow>
-            <sphereGeometry args={[0.068, 16, 12]} />
+          <mesh position={[0, -0.578, 0.045]} scale={[1.15, 0.68, 1.5]} castShadow>
+            <sphereGeometry args={[0.062, 12, 8]} />
             {lamb(paw)}
           </mesh>
-          {[-0.03, 0.03].map((x) => (
-            <mesh key={`lc${x}`} position={[x, -0.56, 0.1]} rotation={[1.2, 0, 0]}>
+          {[-0.025, 0.025].map((x) => (
+            <mesh key={`lc${x}`} position={[x, -0.6, 0.12]} rotation={[1.35, 0, 0]}>
               <coneGeometry args={[0.012, 0.06, 5]} />
               {lamb("#e8e0d4")}
             </mesh>
@@ -1013,20 +1047,21 @@ export function N64Foe({
         <group ref={rArm} position={[0.28, 1.1, 0.02]}>
           {wolf ? (
             <>
-          <mesh position={[0, -0.1, 0.03]} scale={[1.15, 0.7, 1.05]} castShadow>
-            <sphereGeometry args={[0.078, 16, 12]} />
+          {/* Run 146: a long slim foreleg (shoulder, forearm, wrist, paw flat on the ground). */}
+          <mesh position={[0, -0.05, 0]} scale={[0.95, 1.4, 1.15]} castShadow>
+            <sphereGeometry args={[0.085, 12, 10]} />
             {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
           </mesh>
-          <mesh position={[0, -0.24, 0.02]} rotation={[0.15, 0, -0.18]} castShadow>
-            <capsuleGeometry args={[0.068, 0.28, 6, 10]} />
+          <mesh position={[0, -0.3, 0.012]} castShadow>
+            <capsuleGeometry args={[0.06, 0.4, 5, 10]} />
             {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
           </mesh>
-          <mesh position={[0, -0.5, 0.06]} castShadow>
-            <sphereGeometry args={[0.068, 16, 12]} />
+          <mesh position={[0, -0.578, 0.045]} scale={[1.15, 0.68, 1.5]} castShadow>
+            <sphereGeometry args={[0.062, 12, 8]} />
             {lamb(paw)}
           </mesh>
-          {[-0.03, 0.03].map((x) => (
-            <mesh key={`rc${x}`} position={[x, -0.56, 0.1]} rotation={[1.2, 0, 0]}>
+          {[-0.025, 0.025].map((x) => (
+            <mesh key={`rc${x}`} position={[x, -0.6, 0.12]} rotation={[1.35, 0, 0]}>
               <coneGeometry args={[0.012, 0.06, 5]} />
               {lamb("#e8e0d4")}
             </mesh>
@@ -1081,7 +1116,7 @@ export function N64Foe({
           </group>
         </group>
         {wolf ? (
-        <mesh position={[0, 0.68, -0.32]} scale={[1.05, 0.82, 1.2]} castShadow>
+        <mesh position={[0, 0.78, -0.36]} scale={[0.95, 0.95, 1.12]} castShadow>
           <sphereGeometry args={[0.16, 12, 10]} />
           {lamb(fur, { kind: "wool" })}
         </mesh>
@@ -1089,21 +1124,23 @@ export function N64Foe({
         <group ref={lLeg} position={[-0.18, 0.80, 0.04]}>
           {wolf ? (
             <>
-          <mesh position={[0.06, 0.06, -0.02]} scale={[wolf ? 1.05 : 1.2, 1.05, wolf ? 1.1 : 1.15]} castShadow>
-            <sphereGeometry args={[0.15, 16, 12]} />
+          {/* Run 146: a muscled thigh, a slim hock angled back, the paw flat on the ground (was a fat leg with the paw
+              floating off its end). */}
+          <mesh position={[0, -0.07, 0.01]} scale={[0.78, 1.35, 1.1]} castShadow>
+            <sphereGeometry args={[0.12, 12, 10]} />
             {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
           </mesh>
-          <mesh position={[0.03, -0.20, 0.05]} rotation={[0.32, 0, 0.06]} castShadow>
-            <capsuleGeometry args={[0.095, 0.24, 6, 10]} />
+          <mesh position={[0, -0.22, 0.02]} rotation={[-0.2, 0, 0]} castShadow>
+            <capsuleGeometry args={[0.078, 0.16, 5, 10]} />
             {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
           </mesh>
-          <group ref={lShin} position={[0.02, -0.34, 0.08]}>
-            <mesh position={[0, -0.14, 0.06]} rotation={[0.42, 0, 0.03]} castShadow>
-              <capsuleGeometry args={[0.078, 0.22, 6, 14]} />
+          <group ref={lShin} position={[0, -0.33, -0.01]}>
+            <mesh position={[0, -0.12, 0.01]} rotation={[0.22, 0, 0]} castShadow>
+              <capsuleGeometry args={[0.052, 0.18, 5, 10]} />
               {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
             </mesh>
-            <mesh position={[-0.01, -0.38, 0.14]} scale={[wolf ? 1.55 : 1.3, wolf ? 0.85 : 0.72, wolf ? 1.85 : 1.55]} castShadow>
-              <sphereGeometry args={[0.095, 16, 12]} />
+            <mesh position={[0, -0.231, 0.04]} scale={[1.1, 0.68, 1.5]} castShadow>
+              <sphereGeometry args={[0.058, 12, 8]} />
               {lamb(paw)}
             </mesh>
           </group>
@@ -1127,21 +1164,23 @@ export function N64Foe({
         <group ref={rLeg} position={[0.18, 0.80, 0.04]}>
           {wolf ? (
             <>
-          <mesh position={[-0.06, 0.06, -0.02]} scale={[wolf ? 1.05 : 1.2, 1.05, wolf ? 1.1 : 1.15]} castShadow>
-            <sphereGeometry args={[0.15, 16, 12]} />
+          {/* Run 146: a muscled thigh, a slim hock angled back, the paw flat on the ground (was a fat leg with the paw
+              floating off its end). */}
+          <mesh position={[0, -0.07, 0.01]} scale={[0.78, 1.35, 1.1]} castShadow>
+            <sphereGeometry args={[0.12, 12, 10]} />
             {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
           </mesh>
-          <mesh position={[-0.03, -0.20, 0.05]} rotation={[0.32, 0, -0.06]} castShadow>
-            <capsuleGeometry args={[0.095, 0.24, 6, 10]} />
+          <mesh position={[0, -0.22, 0.02]} rotation={[-0.2, 0, 0]} castShadow>
+            <capsuleGeometry args={[0.078, 0.16, 5, 10]} />
             {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
           </mesh>
-          <group ref={rShin} position={[-0.02, -0.34, 0.08]}>
-            <mesh position={[0, -0.14, 0.06]} rotation={[0.42, 0, -0.03]} castShadow>
-              <capsuleGeometry args={[0.078, 0.22, 6, 14]} />
+          <group ref={rShin} position={[0, -0.33, -0.01]}>
+            <mesh position={[0, -0.12, 0.01]} rotation={[0.22, 0, 0]} castShadow>
+              <capsuleGeometry args={[0.052, 0.18, 5, 10]} />
               {lamb(fur, { kind: coat.scaled ? "scale" : "wool" })}
             </mesh>
-            <mesh position={[0.01, -0.38, 0.14]} scale={[wolf ? 1.55 : 1.3, wolf ? 0.85 : 0.72, wolf ? 1.85 : 1.55]} castShadow>
-              <sphereGeometry args={[0.095, 16, 12]} />
+            <mesh position={[0, -0.231, 0.04]} scale={[1.1, 0.68, 1.5]} castShadow>
+              <sphereGeometry args={[0.058, 12, 8]} />
               {lamb(paw)}
             </mesh>
           </group>
