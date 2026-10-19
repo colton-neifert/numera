@@ -14,6 +14,7 @@ import { GetItemAloft } from "../world3d/getItemAloft";
 import { LushGem } from "../world3d/lush/gems";
 import { TreasureChest } from "../world3d/secrets";
 import { sampleH } from "../world3d/lush/grid";
+import { NPCS } from "../dialogue";
 
 /**
  * Character lab: the cast lined up on a patch of turf, lit exactly like the meadow at golden hour.
@@ -169,6 +170,17 @@ export function CharLab() {
     { key: "foe2", node: <N64Foe kind="timesprout" seed={5} pose="idle" world="meadow" /> },
     { key: "boss", node: <N64Foe kind="remainder" seed={7} pose="idle" world="meadow" /> },
   ];
+  // Run 147: ?who=npc&npc=lila&mood=sad&talk=1 shows a real villager's look with a mood (and a talking mouth).
+  const labNpc = who === "npc" ? NPCS.find((n) => n.id === (q.get("npc") ?? "lila")) : undefined;
+  if (labNpc) {
+    const mood = q.get("mood");
+    if (mood) live.npcMood[labNpc.id] = mood as (typeof live.npcMood)[string];
+    if (q.get("talk")) {
+      live.talking = true;
+      live.talkNpc = labNpc.id;
+    }
+    cast.push({ key: "npc", node: <Humanoid look={labNpc.look as HumanLook} talking={Boolean(q.get("talk"))} moodId={labNpc.id} /> });
+  }
   if (who === "items") {
     return (
       <div style={{ position: "fixed", inset: 0, background: "#f1d3a2" }}>
