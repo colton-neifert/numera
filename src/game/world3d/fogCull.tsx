@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { BALLOON_AT, GIANT_AT, KEEP_Z, LIGHT_AT, MILL_AT, SPIRE_AT, STAR_HILL, fieldHeight } from "./field";
 import { TREE } from "./giantTreeData";
 import { SUN_RING } from "./eastFields";
+import { live } from "./live";
 
 /**
  * Run 142 (iPad): distance culling past the fog. The overworld had no distance culling, so a view across the map drew ~2000
@@ -23,6 +24,20 @@ const PX_HIDE = 1.0;
 const PX_SHOW = 1.6;
 /** The pixel rule never applies closer than this (m). */
 const PX_NEAR = 80;
+/**
+ * Run 151 (iPad "slow"): on the low tier about a third of all draw calls were specks under 1.5 px (bounding-sphere
+ * diameter, so the real thing is smaller), many of them inside landmark zones (every shopkeeper at the castle keep is
+ * ~30 meshes, drawn as dots from across the map). The low tier hides under 1.5 px from 45 m out, inside zones too
+ * (zones still keep the fog rule off, so landmark silhouettes stay), and the frame governor (lush/post.tsx) can scale
+ * the threshold up when the frame rate is still low. High tier unchanged.
+ */
+export const cullPx = { hide: PX_HIDE, show: PX_SHOW, near: PX_NEAR, zones: false, scale: 1 };
+function lowTierPx() {
+  cullPx.hide = 1.5;
+  cullPx.show = 2.2;
+  cullPx.near = 45;
+  cullPx.zones = true;
+}
 const SHOW = 20;
 const BIG = 30;
 const TALL = 18;
@@ -103,9 +118,11 @@ function collect(scene: THREE.Scene, out: Item[], known: Map<THREE.Object3D, Ite
 }
 
 /** Never-cull tests that depend on where the mesh is now (it may move). */
-function exempt(wx: number, wy: number, wz: number, wr: number) {
+function exemptSize(wx: number, wy: number, wz: number, wr: number) {
   if (wr > BIG) return true;
-  if (wy + wr - fieldHeight(wx, wz) > TALL) return true;
+  return wy + wr - fieldHeight(wx, wz) > TALL;
+}
+function inZone(wx: number, wz: number, wr: number) {
   for (const zn of ZONES) if (Math.hypot(wx - zn.x, wz - zn.z) < zn.r + wr) return true;
   return false;
 }
@@ -121,9 +138,9 @@ function check(it: Item, cam: THREE.Vector3, far: number, pxPerM: number) {
   const d = dc - wr;
   // Pixels across the bounding sphere at this distance (pxPerM = viewport px per metre at 1 m).
   const px = (2 * wr * pxPerM) / Math.max(1, dc);
-  const tiny = dc > PX_NEAR && (it.hidden ? px < PX_SHOW : px < PX_HIDE);
-  const want = it.hidden ? d > far + SHOW || tiny : d > far + HIDE || tiny;
-  const hide = want && !exempt(v.x, v.y, v.z, wr);
+  const tiny = dc > cullPx.near && (it.hidden ? px < cullPx.show * cullPx.scale : px < cullPx.hide * cullPx.scale);
+  const fogged = it.hidden ? d > far + SHOW : d > far + HIDE;
+  const hide = (fogged || tiny) && !exemptSize(v.x, v.y, v.z, wr) && ((tiny && cullPx.zones) || !inZone(v.x, v.z, wr));
   if (hide !== it.hidden) {
     it.hidden = hide;
     if (hide) o.layers.disable(0);
@@ -143,6 +160,7 @@ export function FogCull() {
   const { scene, camera, gl } = useThree();
   const st = useRef({ items: [] as Item[], known: new Map<THREE.Object3D, Item>(), i: 0, t: RESCAN, off: false });
   useEffect(() => {
+    if (live.quality !== "high") lowTierPx();
     const s = st.current;
     const restore = () => {
       for (const it of s.items) if (it.hidden) {
