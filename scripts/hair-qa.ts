@@ -4,7 +4,7 @@ import { hairGeos, faceIntrusions, scalpAt } from "../src/game/world3d/hairLocks
 import { SKULL_C, skullPoint } from "../src/game/world3d/lush/skull";
 // inside-skull test: radial distance vs skull surface along same dir
 const inside = (p: THREE.Vector3) => { const d = p.clone().sub(SKULL_C); const s = skullPoint(d.clone()); return d.length() < s.clone().sub(SKULL_C).length() - 0.0005; };
-for (const st of ["wavy","messy","parted","long","pony","braid"] as const) {
+for (const st of ["wavy","messy","parted","center","long","pony","braid"] as const) {
   const g = hairGeos(st);
   let tris = 0, vin = 0, vtot = 0, buried = 0, maxOut = 0, floating = 0;
   for (const k of ["dark","mid","base","lit"] as const) {

@@ -69,7 +69,7 @@ export function lookForGender(g: "boy" | "girl"): HeroLookPick {
 }
 
 export const HAIR_STYLES: { id: HairStyleId; name: string }[] = [
-  { id: "parted", name: "Side part" },
+  { id: "parted", name: "Center part" },
   { id: "wavy", name: "Wavy" },
   { id: "fluffy", name: "Fluffy" },
   { id: "spiky", name: "Spiky" },

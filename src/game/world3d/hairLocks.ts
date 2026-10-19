@@ -14,7 +14,7 @@ import { SKULL_C, skullPoint } from "./lush/skull";
  */
 
 export type HairShade = "dark" | "mid" | "base" | "lit";
-export type HairStyle = "wavy" | "messy" | "parted" | "long" | "pony" | "braid";
+export type HairStyle = "wavy" | "messy" | "parted" | "center" | "long" | "pony" | "braid";
 
 type Lock = {
   /** Root on the skull. */
@@ -232,15 +232,37 @@ function locksFor(style: HairStyle, under = false): Lock[] {
   for (const sd of under ? [] : [-1, 1]) {
     L.push({ a: sd * 66, e: 40, a2: sd * 74, e2: 8, w: 0.075, t: 0.05, shade: "dark", taper: 0.45, kick: 0.004 });
   }
+  // Run 147: the hero's Ocarina-style CENTER part. Bangs fall away from a parting down the middle (left ones swept
+  // left, right ones swept right), the outer ones frame the face down beside the cheeks to about the jaw; the
+  // rest stays short (same short sides, nape and back as the other boy styles).
+  if (style === "center" && !under) {
+    for (const sd of [-1, 1]) {
+      // Back tier at the parting, so the part reads as a clean line, not a bald strip.
+      [5, 18, 32].forEach((a0, i) =>
+        L.push({ a: sd * a0, e: 88, a2: sd * (a0 + 14), e2: Math.max(42, hairline(sd * (a0 + 14), style)) + 3, w: 0.12, t: 0.06, shade: i % 2 ? "mid" : "dark", kick: 0.02 }),
+      );
+      // Front tier: bangs swept outward from the part, ending above the brows.
+      [6, 19, 32, 44].forEach((a0, i) =>
+        L.push({ a: sd * (a0 - 4), e: 84 + j(2), a2: sd * (a0 + 9 + j(2)), e2: 38.5 + i * 0.5, w: 0.135 - i * 0.006, t: 0.074, shade: i % 2 ? "base" : "lit", kick: 0.02 }),
+      );
+      // Face-framing bangs: hang beside the cheeks, outside the face, down to about the jaw.
+      for (const [a, e, drop, w, sh] of [[52, 40, 0.25, 0.12, "lit"], [63, 34, 0.29, 0.125, "base"]] as const) {
+        const root = scalpAt(sd * a, e, new THREE.Vector3());
+        const n = root.clone().sub(SKULL_C).normalize();
+        root.addScaledVector(n, 0.025);
+        L.push({ a: sd * a, e, tip: [root.x * 1.12, root.y - drop, root.z + 0.01], w, t: 0.07, shade: sh, taper: 0.32 });
+      }
+    }
+  }
   // Fringe: chunky locks swept to one side, ending above the brows.
   const sweep = style === "parted" ? -1 : 1;
   const fringe = style === "parted" ? [-34, -16, 4, 22, 40] : [-38, -18, 2, 22, 40];
   // Run 32 layered bangs: a back tier of longer locks first, then the front tier (below) on top, offset.
-  if (!under) fringe.slice(0, 4).forEach((a0, i) => {
+  if (!under && style !== "center") fringe.slice(0, 4).forEach((a0, i) => {
     const a = a0 + 9;
     L.push({ a: a - sweep * 4, e: 84, a2: a + sweep * 12, e2: Math.max(35, hairline(a, style)) - 1, w: 0.1, t: 0.06, shade: i % 2 ? "mid" : "dark", kick: 0.03 });
   });
-  if (!under) fringe.forEach((a, i) => {
+  if (!under && style !== "center") fringe.forEach((a, i) => {
     const end = Math.max(37, hairline(a + sweep * 16, style)) - (Math.abs(a) < 30 ? 2 : 0);
     L.push({
       a: a - sweep * 6,
@@ -290,7 +312,8 @@ function locksFor(style: HairStyle, under = false): Lock[] {
     }
   }
   // Side part: still swept to one side, a touch flatter than the wild styles but spiky now (Run 32).
-  if (style === "parted") for (const q of L) {
+  // Center part: as neat and flat, so it stays short and boyish.
+  if (style === "parted" || style === "center") for (const q of L) {
     q.kick = (q.kick ?? 0) * 0.8;
     q.t *= 0.88;
   }

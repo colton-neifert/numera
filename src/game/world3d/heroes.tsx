@@ -875,7 +875,9 @@ const HAIR_STYLES: Record<string, HairStyle> = {
  * villagers costs five draw calls a head.
  */
 export function HeroHair({ color, style, hero, under }: { color: string; style?: string; hero?: boolean; under?: boolean }) {
-  const id: HairStyle = HAIR_STYLES[style ?? "wavy"] ?? "wavy";
+  const base: HairStyle = HAIR_STYLES[style ?? "wavy"] ?? "wavy";
+  // Run 147: the hero's "parted" look is Payton's Link-style center part (villagers keep the side part).
+  const id: HairStyle = hero && base === "parted" ? "center" : base;
   const g = hairGeos(id, under);
   const cols = useMemo(() => {
     // Highlights go warm (sunlit), never toward white, so brown hair does not turn grey.
