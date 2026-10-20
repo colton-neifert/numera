@@ -250,9 +250,9 @@ function locksFor(style: HairStyle, under = false): Lock[] {
       return [p.x, p.y, p.z];
     };
     const lock = (root: [number, number, number], tip: [number, number, number], w: number, t: number, shade: HairShade, taper = 0.14) =>
-      L.push({ a: 0, e: 0, root, tip, w, t, shade, taper });
+      L.push({ a: 0, e: 0, root, tip, w, t, shade, taper: Math.max(taper, 0.45) }); // Run 147e: blunt tips = soft rounded tufts
     for (const sd of [-1, 1]) {
-      const pk = (dx: number, dy: number, dz: number): [number, number, number] => [sd * (0.185 + dx), 1.25 + dy, -0.05 + dz];
+      const pk = (dx: number, dy: number, dz: number): [number, number, number] => [sd * (0.19 + dx), 1.195 + dy * 0.6, -0.05 + dz];
       // Fill along the parting and over the top: low at the part (the V dip), rising to the peak.
       ([[2, 88, 0.03, 0.01, 0.07], [2, 74, 0.0, 0.0, 0.0], [3, 60, -0.01, -0.02, -0.05], [22, 84, 0.025, -0.01, 0.06], [40, 80, 0.035, -0.03, 0.09]] as const).forEach(([a, e, dx, dy, dz], i) =>
         lock(off(sd * a, e, 0.012), pk(dx, dy, dz), 0.15, 0.07, i % 2 ? "mid" : "base", 0.12),
@@ -262,7 +262,7 @@ function locksFor(style: HairStyle, under = false): Lock[] {
         lock(off(sd * a, e, 0.02), pk(dx - 0.01, -0.01 * i, -0.012), 0.15, 0.075, sh),
       );
       // Outer slopes "/" and "\": wide roots low beside the temples, flaring a little past the head, up to the peak.
-      ([[0.25, 0.96, -0.14, "lit"], [0.29, 0.9, -0.09, "base"], [0.315, 0.89, -0.01, "mid"], [0.28, 0.93, 0.08, "dark"]] as const).forEach(([x, y, z, sh], i) =>
+      ([[0.265, 0.8, -0.12, "lit"], [0.305, 0.76, -0.07, "base"], [0.325, 0.76, 0.0, "mid"], [0.3, 0.8, 0.08, "dark"]] as const).forEach(([x, y, z, sh], i) =>
         lock([sd * x, y, z], pk(0.01 + i * 0.006, -0.012 * i, 0.02 * i), 0.15, 0.08, sh, 0.12),
       );
       // Back of the peak, so it has mass seen from the side and behind.
