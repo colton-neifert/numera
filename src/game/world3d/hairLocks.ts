@@ -237,10 +237,10 @@ function locksFor(style: HairStyle, under = false): Lock[] {
   for (const sd of under ? [] : [-1, 1]) {
     L.push({ a: sd * 66, e: 40, a2: sd * 74, e2: 8, w: 0.075, t: 0.05, shade: "dark", taper: 0.45, kick: 0.004 });
   }
-  // Run 147f: the hero's center part from Payton's hand sketch (run147/hair-v-sketch3.jpg). Flat, wide crown with
-  // only a shallow notch at the part; either side an inner bang clump hangs over the forehead in 2-3 sharp anime
-  // points ending above the brows (a gap down the middle, nothing from the notch); the outer side locks are longer,
-  // flaring a little to several sharp tips at cheek/jaw level. Short at the back.
+  // Run 147g: the hero's center part from Payton's sketch4 (run147/hair-sketch4-M.jpg / -face.jpg): an M of two big
+  // THICK slabs meeting at a small dark V notch at the part, flat on top; each slab drops almost straight down
+  // beside the face to about the jaw, outer edge flaring a little, with jagged spikes on the bottom and outer edge.
+  // The slabs stay beside / above the eyes (face zone untouched). Short at the back.
   if (style === "center" && !under) {
     const off = (a: number, e: number, d: number): [number, number, number] => {
       const p = scalpAt(a, e, new THREE.Vector3());
@@ -248,20 +248,23 @@ function locksFor(style: HairStyle, under = false): Lock[] {
       p.addScaledVector(n, d);
       return [p.x, p.y, p.z];
     };
-    const lock = (root: [number, number, number], tip: [number, number, number], w: number, t: number, shade: HairShade, taper = 0.1) =>
+    const lock = (root: [number, number, number], tip: [number, number, number], w: number, t: number, shade: HairShade, taper: number) =>
       L.push({ a: 0, e: 0, root, tip, w, t, shade, taper });
     for (const sd of [-1, 1]) {
-      // Flat crown: broad locks lying close over the top, from the part outward (a slight lift = the shallow notch).
-      ([[3, 88, 30, 78], [3, 76, 34, 66], [20, 86, 55, 70], [45, 82, 80, 62], [70, 80, 110, 60]] as const).forEach(([a0, e0, a1, e1], i) =>
-        lock(off(sd * a0, e0, 0.03), off(sd * a1, e1, 0.045), 0.17, 0.07, i % 2 ? "mid" : "base", 0.6),
+      // Dark inner faces of the notch, so the part reads as a shadowed V (no scalp).
+      lock(off(sd * 2, 86, 0.02), off(sd * 2, 48, 0.03), 0.07, 0.05, "dark", 0.9);
+      // Flat tops: broad slabs lying across the head from the part outward.
+      ([[4, 84, 62, 70, 0.07], [4, 66, 58, 54, 0.075], [10, 88, 90, 74, 0.06], [20, 86, 120, 70, 0.05]] as const).forEach(([a0, e0, a1, e1, d], i) =>
+        lock(off(sd * a0, e0, d), off(sd * a1, e1, d), 0.2, 0.11, i === 1 ? "lit" : i % 2 ? "mid" : "base", 0.95),
       );
-      // Inner bang clump: 3 spikes from the front of the crown down over the forehead, tips above the brows.
-      ([[6, 70, 9, 36.5, "lit"], [13, 68, 17, 35, "base"], [21, 66, 27, 34, "lit"]] as const).forEach(([a0, e0, a1, e1, sh]) =>
-        lock(off(sd * a0, e0, 0.045), off(sd * a1, e1, 0.03), 0.12, 0.07, sh),
-      );
-      // Outer side locks: longer, flaring slightly, sharp tips at cheek/jaw level.
-      ([[32, 60, 0.255, 0.8, -0.13, "lit"], [42, 58, 0.29, 0.74, -0.08, "base"], [55, 56, 0.315, 0.72, -0.02, "mid"], [68, 54, 0.31, 0.76, 0.05, "base"], [82, 52, 0.29, 0.8, 0.11, "dark"]] as const).forEach(
-        ([a0, e0, x, y, z, sh]) => lock(off(sd * a0, e0, 0.04), [sd * x, y, z], 0.13, 0.075, sh),
+      // Forehead edge of the slab: thick band from the part to the temple, its lower edge above the brows.
+      lock(off(sd * 3, 52, 0.05), off(sd * 40, 46, 0.05), 0.13, 0.1, "lit", 0.9);
+      // The hanging slab: one solid chunk beside the face down to the jaw, outer edge sloping out a little.
+      lock(off(sd * 50, 60, 0.07), [sd * 0.3, 0.76, -0.1], 0.18, 0.12, "base", 0.85);
+      lock(off(sd * 64, 60, 0.07), [sd * 0.33, 0.77, -0.02], 0.18, 0.11, "mid", 0.85);
+      // Jagged anime spikes along the bottom and the outer edge.
+      ([[0.255, 0.78, -0.12, 0.25, 0.69, -0.13], [0.3, 0.77, -0.09, 0.31, 0.66, -0.1], [0.335, 0.78, -0.05, 0.36, 0.68, -0.05], [0.345, 0.79, 0.0, 0.38, 0.71, 0.01]] as const).forEach(([x0, y0, z0, x1, y1, z1], i) =>
+        lock([sd * x0, y0, z0], [sd * x1, y1, z1], 0.07, 0.07, i % 2 ? "mid" : "base", 0.05),
       );
     }
   }
