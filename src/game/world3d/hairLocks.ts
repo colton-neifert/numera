@@ -237,11 +237,10 @@ function locksFor(style: HairStyle, under = false): Lock[] {
   for (const sd of under ? [] : [-1, 1]) {
     L.push({ a: sd * 66, e: 40, a2: sd * 74, e2: 8, w: 0.075, t: 0.05, shade: "dark", taper: 0.45, kick: 0.004 });
   }
-  // Run 147d: the hero's center part as Payton drew it, /V\ from the front (run147/hair-v-sketch2.png). The hair
-  // rises to a peak either side of the parting; between the peaks the top dips in a V down to the part (hair, not
-  // scalp, all the way); from each peak it slopes down and a little outward past the temples toward the ears. A
-  // short band covers the top of the forehead; nothing hangs into the middle. Every lock here is tip-at-the-peak,
-  // so the peaks come to clean points and the wide roots sit on the hairline / sides.
+  // Run 147f: the hero's center part from Payton's hand sketch (run147/hair-v-sketch3.jpg). Flat, wide crown with
+  // only a shallow notch at the part; either side an inner bang clump hangs over the forehead in 2-3 sharp anime
+  // points ending above the brows (a gap down the middle, nothing from the notch); the outer side locks are longer,
+  // flaring a little to several sharp tips at cheek/jaw level. Short at the back.
   if (style === "center" && !under) {
     const off = (a: number, e: number, d: number): [number, number, number] => {
       const p = scalpAt(a, e, new THREE.Vector3());
@@ -249,24 +248,21 @@ function locksFor(style: HairStyle, under = false): Lock[] {
       p.addScaledVector(n, d);
       return [p.x, p.y, p.z];
     };
-    const lock = (root: [number, number, number], tip: [number, number, number], w: number, t: number, shade: HairShade, taper = 0.14) =>
-      L.push({ a: 0, e: 0, root, tip, w, t, shade, taper: Math.max(taper, 0.45) }); // Run 147e: blunt tips = soft rounded tufts
+    const lock = (root: [number, number, number], tip: [number, number, number], w: number, t: number, shade: HairShade, taper = 0.1) =>
+      L.push({ a: 0, e: 0, root, tip, w, t, shade, taper });
     for (const sd of [-1, 1]) {
-      const pk = (dx: number, dy: number, dz: number): [number, number, number] => [sd * (0.19 + dx), 1.195 + dy * 0.6, -0.05 + dz];
-      // Fill along the parting and over the top: low at the part (the V dip), rising to the peak.
-      ([[2, 88, 0.03, 0.01, 0.07], [2, 74, 0.0, 0.0, 0.0], [3, 60, -0.01, -0.02, -0.05], [22, 84, 0.025, -0.01, 0.06], [40, 80, 0.035, -0.03, 0.09]] as const).forEach(([a, e, dx, dy, dz], i) =>
-        lock(off(sd * a, e, 0.012), pk(dx, dy, dz), 0.15, 0.07, i % 2 ? "mid" : "base", 0.12),
+      // Flat crown: broad locks lying close over the top, from the part outward (a slight lift = the shallow notch).
+      ([[3, 88, 30, 78], [3, 76, 34, 66], [20, 86, 55, 70], [45, 82, 80, 62], [70, 80, 110, 60]] as const).forEach(([a0, e0, a1, e1], i) =>
+        lock(off(sd * a0, e0, 0.03), off(sd * a1, e1, 0.045), 0.17, 0.07, i % 2 ? "mid" : "base", 0.6),
       );
-      // Front face: wide roots on the forehead band, tips to the peak; the innermost one is the V's inner arm.
-      ([[3, 47, "lit", 0.0], [13, 46, "base", 0.01], [24, 44, "lit", 0.02], [35, 41, "mid", 0.025]] as const).forEach(([a, e, sh, dx], i) =>
-        lock(off(sd * a, e, 0.02), pk(dx - 0.01, -0.01 * i, -0.012), 0.15, 0.075, sh),
+      // Inner bang clump: 3 spikes from the front of the crown down over the forehead, tips above the brows.
+      ([[6, 70, 9, 36.5, "lit"], [13, 68, 17, 35, "base"], [21, 66, 27, 34, "lit"]] as const).forEach(([a0, e0, a1, e1, sh]) =>
+        lock(off(sd * a0, e0, 0.045), off(sd * a1, e1, 0.03), 0.12, 0.07, sh),
       );
-      // Outer slopes "/" and "\": wide roots low beside the temples, flaring a little past the head, up to the peak.
-      ([[0.265, 0.8, -0.12, "lit"], [0.305, 0.76, -0.07, "base"], [0.325, 0.76, 0.0, "mid"], [0.3, 0.8, 0.08, "dark"]] as const).forEach(([x, y, z, sh], i) =>
-        lock([sd * x, y, z], pk(0.01 + i * 0.006, -0.012 * i, 0.02 * i), 0.15, 0.08, sh, 0.12),
+      // Outer side locks: longer, flaring slightly, sharp tips at cheek/jaw level.
+      ([[32, 60, 0.255, 0.8, -0.13, "lit"], [42, 58, 0.29, 0.74, -0.08, "base"], [55, 56, 0.315, 0.72, -0.02, "mid"], [68, 54, 0.31, 0.76, 0.05, "base"], [82, 52, 0.29, 0.8, 0.11, "dark"]] as const).forEach(
+        ([a0, e0, x, y, z, sh]) => lock(off(sd * a0, e0, 0.04), [sd * x, y, z], 0.13, 0.075, sh),
       );
-      // Back of the peak, so it has mass seen from the side and behind.
-      ([[70, 60], [100, 66], [130, 70]] as const).forEach(([a, e], i) => lock(off(sd * a, e, 0.012), pk(0.015, -0.03 - i * 0.02, 0.08 + i * 0.04), 0.15, 0.07, i % 2 ? "dark" : "mid", 0.12));
     }
   }
   // Fringe: chunky locks swept to one side, ending above the brows.
