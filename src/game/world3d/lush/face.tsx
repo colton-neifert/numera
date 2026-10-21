@@ -53,6 +53,31 @@ export function headGeo() {
   return g;
 }
 
+let HERO_HEAD: THREE.BufferGeometry | null = null;
+/** Run 147m: the hero's own head (Payton's ref mannequin): same cranium and upper face as the elf egg (so every
+ *  projected feature still sits on it), but the cheeks taper in straight planes to a slightly pointed chin. */
+export function heroHeadGeo() {
+  if (HERO_HEAD) return HERO_HEAD;
+  const g = headGeo().clone();
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const t = Math.min(1, Math.max(0, (0.76 - y) / 0.28));
+    const wf = Math.min(1, Math.max(0, (0.18 - z) / 0.3));
+    x *= 1 - 0.24 * t * (0.4 + 0.6 * t) * wf;
+    if (y < 0.58) {
+      const k = Math.min(1, (0.58 - y) / 0.1) * Math.max(0, 1 - Math.abs(x) / 0.13) * wf;
+      y -= 0.03 * k;
+      z -= 0.014 * k;
+    }
+    p.setXYZ(i, x, y, z);
+  }
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  HERO_HEAD = g;
+  return g;
+}
+
 const ray = new THREE.Raycaster();
 const from = new THREE.Vector3();
 const dir = new THREE.Vector3(0, 0, 1);
@@ -741,11 +766,13 @@ function earRims(f: number) {
 
 /** Skull, small rounded ears and a button nose that grows out of the face rather than hovering on it. */
 export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: string }) {
+  // Run 147m: the hero's ears measured against the ref mannequin: ~20% shorter, base ~25% broader (scaled in the ear's own frame so its angle stays).
+  const earScale: [number, number, number] = nose === "hero" ? [1.25, 0.8, 1.1] : [1, 1, 1];
   const tip = useMemo(() => onFace(0, 0.728), []);
   const bridge = useMemo(() => onFace(0, 0.772), []);
   return (
     <group>
-      <mesh geometry={headGeo()} castShadow receiveShadow>
+      <mesh geometry={nose === "hero" ? heroHeadGeo() : headGeo()} castShadow receiveShadow>
         {lamb(skin, { kind: "skin", rim: true })}
       </mesh>
       {/* Run 66: both ears bake into one draw (vertex colours) instead of 14; they never move on their own. */}
@@ -757,7 +784,7 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
             {/* Run 41: a thicker elf ear with a real outline (see earGeo): straight top edge, the lower edge swooping
                 down into a small lobe that curls up into the head. Turned on its long axis so it reads from the
                 front and the side. Mirrored per side so the straight edge is always on top. */}
-            <group rotation={[0, sd * 0.75, 0]} scale={[sd, 1, 1]}>
+            <group rotation={[0, sd * 0.75, 0]} scale={[sd * earScale[0], earScale[1], earScale[2]]}>
               <mesh geometry={earGeo()} castShadow>
                 {lamb(skin, { kind: "skin", rim: true })}
               </mesh>
@@ -781,7 +808,7 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
       {[-1, 1].map((sd) => (
         <group key={sd} position={[sd * 0.286, 0.79, 0.05]} rotation={[0, sd * -0.15, sd * -0.12]}>
           <group rotation={[0.06, 0, sd * -0.95]}>
-            <group rotation={[0, sd * 0.75, 0]} scale={[sd, 1, 1]}>
+            <group rotation={[0, sd * 0.75, 0]} scale={[sd * earScale[0], earScale[1], earScale[2]]}>
               <mesh geometry={innerEarGeo()} material={innerEarMat(skin)} />
             </group>
           </group>
