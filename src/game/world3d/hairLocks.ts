@@ -237,10 +237,10 @@ function locksFor(style: HairStyle, under = false): Lock[] {
   for (const sd of under ? [] : [-1, 1]) {
     L.push({ a: sd * 66, e: 40, a2: sd * 74, e2: 8, w: 0.075, t: 0.05, shade: "dark", taper: 0.45, kick: 0.004 });
   }
-  // Run 147g: the hero's center part from Payton's sketch4 (run147/hair-sketch4-M.jpg / -face.jpg): an M of two big
-  // THICK slabs meeting at a small dark V notch at the part, flat on top; each slab drops almost straight down
-  // beside the face to about the jaw, outer edge flaring a little, with jagged spikes on the bottom and outer edge.
-  // The slabs stay beside / above the eyes (face zone untouched). Short at the back.
+  // Run 147h: the hero's center part as OoT young Link (Payton's named reference). Smooth rounded crown (the shared
+  // crown/mid/nape tiers, short at the back); from the part two thick bang chunks per side sweep down and outward
+  // over the forehead in a soft /V\, ending above the brows in chunky points; long sidelocks in front of each ear
+  // hang straight down to about the jaw, slightly pointed, framing the face.
   if (style === "center" && !under) {
     const off = (a: number, e: number, d: number): [number, number, number] => {
       const p = scalpAt(a, e, new THREE.Vector3());
@@ -251,21 +251,19 @@ function locksFor(style: HairStyle, under = false): Lock[] {
     const lock = (root: [number, number, number], tip: [number, number, number], w: number, t: number, shade: HairShade, taper: number) =>
       L.push({ a: 0, e: 0, root, tip, w, t, shade, taper });
     for (const sd of [-1, 1]) {
-      // Dark inner faces of the notch, so the part reads as a shadowed V (no scalp).
-      lock(off(sd * 2, 86, 0.02), off(sd * 2, 48, 0.03), 0.07, 0.05, "dark", 0.9);
-      // Flat tops: broad slabs lying across the head from the part outward.
-      ([[4, 84, 62, 70, 0.07], [4, 66, 58, 54, 0.075], [10, 88, 90, 74, 0.06], [20, 86, 120, 70, 0.05]] as const).forEach(([a0, e0, a1, e1, d], i) =>
-        lock(off(sd * a0, e0, d), off(sd * a1, e1, d), 0.2, 0.11, i === 1 ? "lit" : i % 2 ? "mid" : "base", 0.95),
+      // Fill beside the part so no scalp shows between the bangs' roots.
+      lock(off(sd * 3, 88, 0.025), off(sd * 30, 70, 0.035), 0.17, 0.08, "base", 0.8);
+      // Bang chunks: part -> soft lifted shoulder -> chunky point above the brow.
+      ([[3, 80, 13, 62, 15, 37, 0.17, "lit"], [8, 76, 24, 58, 29, 34.5, 0.17, "base"], [20, 72, 36, 54, 43, 33, 0.15, "mid"]] as const).forEach(
+        ([a0, e0, am, em, a1, e1, w, sh]) => {
+          const mid = off(sd * am, em, 0.05);
+          lock(off(sd * a0, e0, 0.03), mid, w, 0.1, sh, 0.92);
+          lock(mid, off(sd * a1, e1, 0.03), w, 0.1, sh, 0.18);
+        },
       );
-      // Forehead edge of the slab: thick band from the part to the temple, its lower edge above the brows.
-      lock(off(sd * 3, 52, 0.05), off(sd * 40, 46, 0.05), 0.13, 0.1, "lit", 0.9);
-      // The hanging slab: one solid chunk beside the face down to the jaw, outer edge sloping out a little.
-      lock(off(sd * 50, 60, 0.07), [sd * 0.3, 0.76, -0.1], 0.18, 0.12, "base", 0.85);
-      lock(off(sd * 64, 60, 0.07), [sd * 0.33, 0.77, -0.02], 0.18, 0.11, "mid", 0.85);
-      // Jagged anime spikes along the bottom and the outer edge.
-      ([[0.255, 0.78, -0.12, 0.25, 0.69, -0.13], [0.3, 0.77, -0.09, 0.31, 0.66, -0.1], [0.335, 0.78, -0.05, 0.36, 0.68, -0.05], [0.345, 0.79, 0.0, 0.38, 0.71, 0.01]] as const).forEach(([x0, y0, z0, x1, y1, z1], i) =>
-        lock([sd * x0, y0, z0], [sd * x1, y1, z1], 0.07, 0.07, i % 2 ? "mid" : "base", 0.05),
-      );
+      // OoT sidelocks: in front of the ear, straight down to about the jaw, slightly pointed.
+      lock(off(sd * 62, 52, 0.04), [sd * 0.285, 0.64, -0.1], 0.16, 0.1, "lit", 0.3);
+      lock(off(sd * 72, 50, 0.04), [sd * 0.3, 0.67, -0.04], 0.15, 0.09, "base", 0.3);
     }
   }
   // Fringe: chunky locks swept to one side, ending above the brows.
