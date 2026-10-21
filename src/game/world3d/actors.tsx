@@ -795,6 +795,21 @@ const HEM_GEO = lathe([
   [0.293, -0.176],
   [0.282, -0.185],
 ], 24);
+/** Run 147l (Payton's ref sheet): the hero's hem is only SLIGHTLY ragged, a few small V notches cut up into the
+ *  skirt and its hem band (every 6th lathe segment, ~2.4 cm). */
+function notchHem(g: THREE.BufferGeometry, below: number) {
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    if (y > below) continue;
+    const seg = Math.round(((Math.atan2(p.getX(i), p.getZ(i)) + Math.PI * 2) % (Math.PI * 2)) / ((Math.PI * 2) / 24));
+    if (seg % 6 === 3) p.setY(i, y + 0.024);
+  }
+  p.needsUpdate = true;
+  g.computeVertexNormals();
+}
+notchHem(TUNIC_SKIRT_GEO, -0.168);
+notchHem(HEM_GEO, -0.168);
 /** Villager shirt: same build, shorter hem. */
 const SHIRT_GEO = lathe([
   [0.001, 0.575],
