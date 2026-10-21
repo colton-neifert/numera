@@ -227,7 +227,9 @@ function heroShell(out: number[]) {
     const e = 90 - (j / H) * (90 - lo);
     const p = scalpAt(a, e, new THREE.Vector3());
     const n = p.clone().sub(SKULL_C).normalize();
-    return p.addScaledVector(n, 0.05 - (j / H) * 0.012);
+    // Run 147n: real volume like the ref - the hair stands well off the skull, most at the back.
+    const back = (1 - Math.cos((a * Math.PI) / 180)) / 2;
+    return p.addScaledVector(n, 0.078 + 0.04 * back - (j / H) * 0.016);
   };
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
@@ -245,11 +247,11 @@ function heroBang(sd: number, out: number[]) {
     return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), d);
   };
   // Outline (azimuth, elevation) clockwise from the top of the part; the tip is a free point.
-  const ring: [number, number][] = [[2, 88], [3, 76], [6, 66], [11, 57], [18, 50], [28, 44], [40, 38], [-1, -1], [54, 36], [60, 50], [52, 70], [32, 84], [14, 90]];
-  const tip = new THREE.Vector3(sd * 0.22, 0.8, -0.19);
-  const front = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, e >= 80 ? 0.05 : 0.062)));
-  const back = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, 0.018)));
-  const c = P(28, 64, 0.075);
+  const ring: [number, number][] = [[2, 88], [3, 76], [6, 66], [11, 57], [18, 50], [28, 44], [40, 38], [-1, -1], [64, 30], [76, 48], [64, 70], [36, 86], [14, 90]];
+  const tip = new THREE.Vector3(sd * 0.25, 0.74, -0.17);
+  const front = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, e >= 80 ? 0.082 : 0.1)));
+  const back = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, 0.03)));
+  const c = P(30, 62, 0.115);
   const n0 = out.length;
   const tri = (A: THREE.Vector3, B: THREE.Vector3, C: THREE.Vector3) => out.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z);
   for (let i = 0; i < ring.length; i++) {
@@ -265,7 +267,7 @@ function heroBang(sd: number, out: number[]) {
 function heroSeam(out: number[]) {
   const pts = [[0, 62], [0, 76], [0, 90], [180, 76], [180, 56], [180, 34]].map(([a, e]) => {
     const p = scalpAt(a!, e!, new THREE.Vector3());
-    return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), 0.055);
+    return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), 0.081 + (a === 180 ? 0.02 : 0));
   });
   const n0 = out.length;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -327,14 +329,14 @@ function locksFor(style: HairStyle, under = false): Lock[] {
       lock(off(a * 0.15, 90, 0.02), off(a, Math.abs(a) > 130 ? 10 : Math.abs(a) > 90 ? 22 : 46, 0.04), 0.4, 0.07, Math.abs(a) === 105 || a === 180 ? "mid" : "base", 0.9);
     // Nape: a row of downward-pointing tapered locks (the back's jagged edge).
     for (const a of [-160, -140, -120, 120, 140, 160, 180])
-      lock(off(a, Math.abs(a) > 130 ? -14 : -4, 0.045), off(a + (a > 0 ? 2 : -2), (a === 180 || Math.abs(a) === 140 ? -42 : -34) + (Math.abs(a) < 130 ? 8 : 0), -0.012), 0.15, 0.06, Math.abs(a) === 140 ? "mid" : "base", 0.02);
+      lock(off(a, Math.abs(a) > 130 ? -14 : -4, 0.1), off(a + (a > 0 ? 2 : -2), (a === 180 || Math.abs(a) === 140 ? -42 : -34) + (Math.abs(a) < 130 ? 8 : 0), 0.03), 0.15, 0.06, Math.abs(a) === 140 ? "mid" : "base", 0.02);
     for (const sd of [-1, 1]) {
       // Side panels over the top of the ear, ending in two short points behind it.
       // Run 147m: no separate points behind the ear - the cap sweeps smoothly over it (ref side view).
       // Bang section: one solid faceted shape per side (heroBang, built in hairGeos).
       // Long narrow side locks in front of the ear to the jaw.
       // Run 147m: one narrow sidelock per side, set back in front of the ear so the bang point shows beside the eye.
-      lock(off(sd * 74, 50, 0.04), [sd * 0.3, 0.64, -0.03], 0.11, 0.085, "base", 0.12);
+      lock(off(sd * 74, 50, 0.08), [sd * 0.33, 0.56, -0.04], 0.15, 0.09, "base", 0.12);
     }
   }
   // Fringe: chunky locks swept to one side, ending above the brows.

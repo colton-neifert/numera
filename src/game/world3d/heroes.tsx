@@ -853,7 +853,8 @@ export function HeroHead({
 }
 
 /** The hero's skull is stretched a touch taller than villagers'; hair and hats must wear the same fit. */
-export const HERO_HEAD_SCALE: [number, number, number] = [0.92, 1.08, 0.97];
+export const HERO_HAIR_VOL: [number, number, number] = [1.2, 1.1, 1.15];
+export const HERO_HEAD_SCALE: [number, number, number] = [0.86, 1.1, 0.95]; // Run 147n: narrower oval face (ref)
 
 export function HeroPartedHair({ color, hero }: { color: string; hero?: boolean }) {
   return <HeroHair color={color} style="parted" hero={hero} />;
@@ -891,6 +892,8 @@ export function HeroHair({ color, style, hero, under }: { color: string; style?:
   }, [id]);
   return (
     <group scale={hero ? HERO_HEAD_SCALE : undefined}>
+      {/* Run 147n: the hero's hair has the ref's volume - grown about the skull centre (0, 0.8, 0.02). */}
+      <group position={id === "center" ? [0, 0.8 * (1 - HERO_HAIR_VOL[1]), 0.02 * (1 - HERO_HAIR_VOL[2])] : undefined} scale={id === "center" ? HERO_HAIR_VOL : undefined}>
       <mesh geometry={g.scalp}>{lamb(cols.scalp, { kind: "hair", flat: true })}</mesh>
       {(["dark", "mid", "base", "lit"] as const).map((k) => (
         <mesh key={k} geometry={g[k]} castShadow>
@@ -911,6 +914,7 @@ export function HeroHair({ color, style, hero, under }: { color: string; style?:
             </mesh>
           ))
         : null}
+      </group>
     </group>
   );
 }
