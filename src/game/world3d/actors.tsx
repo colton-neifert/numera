@@ -2837,7 +2837,7 @@ export function Humanoid({
         ) : null}
         {/* Run 40: a real neck. Slimmer, longer, with the head lifted onto it (below) so it shows above the collar. */}
         <mesh position={[0, 0.6, 0.004]} scale={[1, 1, 0.92]} castShadow>
-          <cylinderGeometry args={[0.058, 0.074, 0.2, 16]} />
+          <cylinderGeometry args={hero ? [0.048, 0.07, 0.2, 12] : [0.058, 0.074, 0.2, 16]} />{/* Run 147n: hero neck slimmer, tapered (ref) */}
           {lamb(look.skin, { kind: "skin" })}
         </mesh>
         {/* Brief 7: slightly larger cartoon heads, grown about the neck so the chin still meets the collar.
