@@ -64,7 +64,7 @@ export function heroHeadGeo() {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const t = Math.min(1, Math.max(0, (0.76 - y) / 0.28));
     const wf = Math.min(1, Math.max(0, (0.18 - z) / 0.3));
-    x *= 1 - 0.24 * t * (0.4 + 0.6 * t) * wf;
+    x *= 1 - 0.32 * t * (0.4 + 0.6 * t) * wf;
     if (y < 0.58) {
       const k = Math.min(1, (0.58 - y) / 0.1) * Math.max(0, 1 - Math.abs(x) / 0.13) * wf;
       y -= 0.03 * k;
@@ -767,7 +767,7 @@ function earRims(f: number) {
 /** Skull, small rounded ears and a button nose that grows out of the face rather than hovering on it. */
 export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: string }) {
   // Run 147m: the hero's ears measured against the ref mannequin: ~20% shorter, base ~25% broader (scaled in the ear's own frame so its angle stays).
-  const earScale: [number, number, number] = nose === "hero" ? [1.25, 0.8, 1.1] : [1, 1, 1];
+  const earScale: [number, number, number] = nose === "hero" ? [1.45, 0.85, 1.15] : [1, 1, 1];
   const tip = useMemo(() => onFace(0, 0.728), []);
   const bridge = useMemo(() => onFace(0, 0.772), []);
   return (
