@@ -838,7 +838,7 @@ export function HeroHead({
   return (
     <group scale={heroFace ? HERO_HEAD_SCALE : nf.head}>
       <LushSkull skin={look.skin} nose={heroFace ? "hero" : nf.nose} />
-      <LushBlush seed={heroFace ? "hero" : npc?.moodId ?? look.skin} color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? Math.min(0.32, look.blushAmt ?? 0.14) : Math.min(0.4, look.blushAmt ?? 0.16))} />
+      <LushBlush seed={heroFace ? "hero" : npc?.moodId ?? look.skin} color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? 0 : Math.min(0.4, look.blushAmt ?? 0.16))} />
       <group ref={whites}>
         <group visible={!asleep}>
           <LushEyes color={heroFace ? look.eyes ?? "#4a2e18" : npcIris(npc?.moodId, look.eyes)} wide={wide} lashes={showLashes} gaze={heroFace} mode={eyeMode} style={eyeStyle} skin={look.skin} />
@@ -855,8 +855,8 @@ export function HeroHead({
 }
 
 /** The hero's skull is stretched a touch taller than villagers'; hair and hats must wear the same fit. */
-export const HERO_HAIR_VOL: [number, number, number] = [1.2, 1.0, 1.15]; // Run 147p: head is taller now, hair not
-export const HERO_HEAD_SCALE: [number, number, number] = [0.84, 1.16, 0.95]; // Run 147p: longer narrow face (ref)
+export const HERO_HAIR_VOL: [number, number, number] = [1.08, 1.06, 1.1]; // Run 147q: narrower hair; height kept on the shorter head
+export const HERO_HEAD_SCALE: [number, number, number] = [0.9, 1.06, 0.95]; // Run 147q: short, wide-ish face (ref: eye-to-chin / width ~0.62)
 
 export function HeroPartedHair({ color, hero }: { color: string; hero?: boolean }) {
   return <HeroHair color={color} style="parted" hero={hero} />;
