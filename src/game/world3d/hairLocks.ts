@@ -237,6 +237,45 @@ function heroShell(out: number[]) {
   }
 }
 
+/** Run 147l: one bang section of the ref mannequin as a single solid faceted shape: from the part it covers the
+ *  front of the head, its inner edge draws the forehead arch and it ends in one long point beside the eye. */
+function heroBang(sd: number, out: number[]) {
+  const P = (a: number, e: number, d: number) => {
+    const p = scalpAt(sd * a, e, new THREE.Vector3());
+    return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), d);
+  };
+  // Outline (azimuth, elevation) clockwise from the top of the part; the tip is a free point.
+  const ring: [number, number][] = [[2, 88], [3, 76], [6, 66], [11, 57], [18, 50], [28, 44], [40, 38], [-1, -1], [54, 36], [60, 50], [52, 70], [32, 84], [14, 90]];
+  const tip = new THREE.Vector3(sd * 0.24, 0.78, -0.165);
+  const front = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, 0.062)));
+  const back = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, 0.018)));
+  const c = P(28, 64, 0.075);
+  const n0 = out.length;
+  const tri = (A: THREE.Vector3, B: THREE.Vector3, C: THREE.Vector3) => out.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z);
+  for (let i = 0; i < ring.length; i++) {
+    const j = (i + 1) % ring.length;
+    tri(c, front[i]!, front[j]!);
+    tri(front[i]!, back[i]!, back[j]!);
+    tri(front[i]!, back[j]!, front[j]!);
+  }
+  orient(out, n0, SKULL_C);
+}
+
+/** Run 147l: the dark center seam of the part over the top of the hero's cap (ref mannequin, top view). */
+function heroSeam(out: number[]) {
+  const pts = [[0, 62], [0, 76], [0, 90], [180, 76], [180, 56], [180, 34]].map(([a, e]) => {
+    const p = scalpAt(a!, e!, new THREE.Vector3());
+    return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), 0.055);
+  });
+  const n0 = out.length;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const A = pts[i]!, B = pts[i + 1]!;
+    const w = 0.012;
+    out.push(A.x - w, A.y, A.z, B.x - w, B.y, B.z, B.x + w, B.y, B.z, A.x - w, A.y, A.z, B.x + w, B.y, B.z, A.x + w, A.y, A.z);
+  }
+  orient(out, n0, SKULL_C);
+}
+
 function locksFor(style: HairStyle, under = false): Lock[] {
   const r = rng(style.length * 31 + style.charCodeAt(0) + (under ? 7 : 0));
   const j = (n: number) => (r() - 0.5) * 2 * n;
@@ -291,17 +330,8 @@ function locksFor(style: HairStyle, under = false): Lock[] {
       lock(off(a, Math.abs(a) > 130 ? -14 : -4, 0.045), off(a + (a > 0 ? 2 : -2), (a === 180 || Math.abs(a) === 140 ? -42 : -34) + (Math.abs(a) < 130 ? 8 : 0), 0.03), 0.15, 0.06, Math.abs(a) === 140 ? "mid" : "base", 0.02);
     for (const sd of [-1, 1]) {
       // Side panels over the top of the ear, ending in two short points behind it.
-      lock(off(sd * 60, 72, 0.025), off(sd * 92, 34, 0.045), 0.28, 0.08, "base", 0.7);
       lock(off(sd * 98, 40, 0.04), off(sd * 102, 4, 0.035), 0.12, 0.07, "mid", 0.06);
-      // Bang section: from the part, swelling forward over the forehead edge, down to a long point beside the eye.
-      const m1 = off(sd * 14, 66, 0.05);
-      const m2 = off(sd * 34, 46, 0.05);
-      lock(off(sd * 2, 84, 0.025), m1, 0.25, 0.09, "lit", 0.95);
-      lock(m1, m2, 0.26, 0.09, "lit", 0.85);
-      lock(m2, [sd * 0.25, 0.8, -0.14], 0.2, 0.09, "lit", 0.05);
-      // Inner point of the bang (the forehead arch's edge) and an outer point over the temple.
-      lock(off(sd * 12, 58, 0.045), off(sd * 15, 41, 0.03), 0.12, 0.08, "base", 0.06);
-      lock(off(sd * 44, 54, 0.045), off(sd * 54, 26, 0.035), 0.13, 0.08, "mid", 0.06);
+      // Bang section: one solid faceted shape per side (heroBang, built in hairGeos).
       // Long narrow side locks in front of the ear to the jaw.
       lock(off(sd * 62, 52, 0.04), [sd * 0.285, 0.64, -0.1], 0.11, 0.085, "lit", 0.12);
       lock(off(sd * 72, 50, 0.04), [sd * 0.3, 0.68, -0.04], 0.1, 0.08, "base", 0.12);
@@ -398,6 +428,8 @@ export function hairGeos(style: HairStyle, under = false): HairGeos {
     const n0 = buckets.base.length;
     heroShell(buckets.base);
     orient(buckets.base, n0, SKULL_C);
+    for (const sd of [-1, 1]) heroBang(sd, sd < 0 ? buckets.lit : buckets.base);
+    heroSeam(buckets.dark);
   }
   const out = {} as HairGeos;
   for (const k of Object.keys(buckets) as (keyof HairGeos)[]) {
