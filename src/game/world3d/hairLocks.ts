@@ -247,12 +247,12 @@ function heroBang(sd: number, out: number[]) {
     return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), d);
   };
   // Outline (azimuth, elevation) clockwise from the top of the part; the tip is a free point.
-  const ring: [number, number][] = [[1, 90], [2, 80], [4, 70], [9, 58], [17, 48], [28, 40], [40, 34], [-1, -1], [72, 26], [84, 46], [70, 70], [38, 88], [14, 92]];
+  const ring: [number, number][] = [[1, 90], [2, 78], [4, 64], [9, 52], [17, 42], [28, 36], [42, 32], [-1, -1], [72, 26], [84, 46], [70, 66], [38, 84], [14, 90]];
   // Run 147o: the wing flares out wide past the cheek (ref front view: upside-down V notch, big swept wings).
   const tip = new THREE.Vector3(sd * 0.34, 0.7, -0.13);
   const front = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, e >= 80 ? 0.085 : 0.1 + 0.05 * Math.min(1, a / 70))));
-  const back = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, 0.03)));
-  const c = P(34, 60, 0.15);
+  const back = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, 0.005))); // Run 147p: thick solid bang (back face sits on the skull)
+  const c = P(34, 58, 0.16);
   const n0 = out.length;
   const tri = (A: THREE.Vector3, B: THREE.Vector3, C: THREE.Vector3) => out.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z);
   for (let i = 0; i < ring.length; i++) {
@@ -329,21 +329,16 @@ function locksFor(style: HairStyle, under = false): Lock[] {
     for (const a of [] as number[])
       lock(off(a * 0.15, 90, 0.02), off(a, Math.abs(a) > 130 ? 10 : Math.abs(a) > 90 ? 22 : 46, 0.04), 0.4, 0.07, Math.abs(a) === 105 || a === 180 ? "mid" : "base", 0.9);
     // Nape: a row of downward-pointing tapered locks (the back's jagged edge).
-    // Run 147o: jagged, layered spiky back hem (ref back view): an upper tier of short points over a lower tier of
-    // long ones, alternating lengths so the edge reads as separate spikes.
-    for (let a = 120; a <= 240; a += 15) {
-      const b = a > 180 ? a - 360 : a;
-      const k = Math.round((a - 120) / 15);
-      lock(off(b, Math.abs(b) > 140 ? -16 : -6, 0.09), off(b + (k % 2 ? 4 : -4), (k % 2 ? -60 : -44) + (Math.abs(b) < 140 ? 8 : 0), 0.0), 0.2, 0.05, k % 3 === 1 ? "mid" : "base", 0.02);
+    // Run 147p: the back is built from five big separate faceted chunks that run from the crown all the way down,
+    // each ending in one big spike (ref back view: bigger, fewer spikes).
+    for (const a of [124, 152, 180, -152, -124]) {
+      const c = Math.abs(a) === 152;
+      lock(off(a * 0.75, 66, 0.07), off(a + (a > 0 ? 3 : -3), c ? -54 : Math.abs(a) === 180 ? -44 : -36, 0.02), 0.34, 0.12, c ? "mid" : "base", 0.08);
     }
-    for (let a = 128; a <= 232; a += 26) {
-      const b = a > 180 ? a - 360 : a;
-      lock(off(b, -4, 0.1), off(b, -40, 0.03), 0.24, 0.05, "mid", 0.02);
-    }
-    // Run 147o: much more hair behind the ears, down to the neck (ref side view).
+    // Run 147p: solid chunks behind the ears, down to the neck (ref side view).
     for (const sd of [-1, 1]) {
-      lock(off(sd * 104, 30, 0.09), off(sd * 110, -38, 0.0), 0.22, 0.06, "base", 0.05);
-      lock(off(sd * 118, 20, 0.09), off(sd * 124, -44, -0.01), 0.2, 0.05, "mid", 0.03);
+      lock(off(sd * 114, 40, 0.08), off(sd * 120, -32, -0.01), 0.26, 0.12, "base", 0.1);
+      lock(off(sd * 130, 34, 0.08), off(sd * 136, -42, -0.01), 0.24, 0.11, "mid", 0.08);
     }
     for (const sd of [-1, 1]) {
       // Side panels over the top of the ear, ending in two short points behind it.
