@@ -211,7 +211,7 @@ function scalp(style: HairStyle, out: number[]) {
 function heroShell(out: number[]) {
   const W = 14;
   const H = 8;
-  const cut: [number, number][] = [[0, 60], [40, 54], [70, 38], [100, 14], [140, -14], [180, -22]];
+  const cut: [number, number][] = [[0, 60], [40, 54], [70, 34], [100, 6], [140, -14], [180, -22]];
   const cutE = (a: number) => {
     const x = Math.abs(((((a + 180) % 360) + 360) % 360) - 180);
     for (let i = 0; i < cut.length - 1; i++) {
@@ -246,8 +246,8 @@ function heroBang(sd: number, out: number[]) {
   };
   // Outline (azimuth, elevation) clockwise from the top of the part; the tip is a free point.
   const ring: [number, number][] = [[2, 88], [3, 76], [6, 66], [11, 57], [18, 50], [28, 44], [40, 38], [-1, -1], [54, 36], [60, 50], [52, 70], [32, 84], [14, 90]];
-  const tip = new THREE.Vector3(sd * 0.24, 0.78, -0.165);
-  const front = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, 0.062)));
+  const tip = new THREE.Vector3(sd * 0.22, 0.8, -0.19);
+  const front = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, e >= 80 ? 0.05 : 0.062)));
   const back = ring.map(([a, e]) => (a < 0 ? tip.clone() : P(a, e, 0.018)));
   const c = P(28, 64, 0.075);
   const n0 = out.length;
@@ -327,14 +327,14 @@ function locksFor(style: HairStyle, under = false): Lock[] {
       lock(off(a * 0.15, 90, 0.02), off(a, Math.abs(a) > 130 ? 10 : Math.abs(a) > 90 ? 22 : 46, 0.04), 0.4, 0.07, Math.abs(a) === 105 || a === 180 ? "mid" : "base", 0.9);
     // Nape: a row of downward-pointing tapered locks (the back's jagged edge).
     for (const a of [-160, -140, -120, 120, 140, 160, 180])
-      lock(off(a, Math.abs(a) > 130 ? -14 : -4, 0.045), off(a + (a > 0 ? 2 : -2), (a === 180 || Math.abs(a) === 140 ? -42 : -34) + (Math.abs(a) < 130 ? 8 : 0), 0.03), 0.15, 0.06, Math.abs(a) === 140 ? "mid" : "base", 0.02);
+      lock(off(a, Math.abs(a) > 130 ? -14 : -4, 0.045), off(a + (a > 0 ? 2 : -2), (a === 180 || Math.abs(a) === 140 ? -42 : -34) + (Math.abs(a) < 130 ? 8 : 0), -0.012), 0.15, 0.06, Math.abs(a) === 140 ? "mid" : "base", 0.02);
     for (const sd of [-1, 1]) {
       // Side panels over the top of the ear, ending in two short points behind it.
-      lock(off(sd * 98, 40, 0.04), off(sd * 102, 4, 0.035), 0.12, 0.07, "mid", 0.06);
+      // Run 147m: no separate points behind the ear - the cap sweeps smoothly over it (ref side view).
       // Bang section: one solid faceted shape per side (heroBang, built in hairGeos).
       // Long narrow side locks in front of the ear to the jaw.
-      lock(off(sd * 62, 52, 0.04), [sd * 0.285, 0.64, -0.1], 0.11, 0.085, "lit", 0.12);
-      lock(off(sd * 72, 50, 0.04), [sd * 0.3, 0.68, -0.04], 0.1, 0.08, "base", 0.12);
+      // Run 147m: one narrow sidelock per side, set back in front of the ear so the bang point shows beside the eye.
+      lock(off(sd * 74, 50, 0.04), [sd * 0.3, 0.64, -0.03], 0.11, 0.085, "base", 0.12);
     }
   }
   // Fringe: chunky locks swept to one side, ending above the brows.
@@ -359,9 +359,9 @@ function locksFor(style: HairStyle, under = false): Lock[] {
     });
   });
   // A cowlick at the crown so the silhouette is never a smooth dome.
-  if (!under) L.push({ a: 170, e: 80, a2: 182, e2: 66, w: 0.1, t: 0.06, shade: "lit", kick: 0.09, taper: 0.18 });
+  if (!under && style !== "center") L.push({ a: 170, e: 80, a2: 182, e2: 66, w: 0.1, t: 0.06, shade: "lit", kick: 0.09, taper: 0.18 });
   // Run 32c: lifted, pointed locks over the back of the head so it is not a dense dome from behind.
-  if (!under && !long) for (let k = 0; k < 6; k++) {
+  if (!under && !long && style !== "center") for (let k = 0; k < 6; k++) { // Run 147m: not on the hero's smooth cap
     const a = 135 + k * 18 + j(4);
     L.push({ a, e: 52 + j(4), a2: a + j(6), e2: 22 + (k % 2) * 8, w: 0.1, t: 0.06, shade: k % 2 ? "lit" : "base", kick: 0.075 + (k % 3) * 0.015, taper: 0.06 });
   }
