@@ -736,6 +736,8 @@ export function pickFace(p: {
     if (live.sit) return X("happy");
     if (Math.abs(live.speed) > 14) return { mouth: "grin", brows: "mad", eyes: "open" };
     if (live.wetT > 2.5) return X("sad");
+    // Run 147p: the ref's resting face - level determined brows, small straight mouth.
+    if (!p.talking && !live.talking) return { mouth: "line", brows: "mad", eyes: "open" };
   }
   const me = moodExpr(mood);
   if (p.talking || (p.id && live.talkNpc === p.id && live.talking) || mood === "talk") {
@@ -853,8 +855,8 @@ export function HeroHead({
 }
 
 /** The hero's skull is stretched a touch taller than villagers'; hair and hats must wear the same fit. */
-export const HERO_HAIR_VOL: [number, number, number] = [1.2, 1.1, 1.15];
-export const HERO_HEAD_SCALE: [number, number, number] = [0.86, 1.1, 0.95]; // Run 147n: narrower oval face (ref)
+export const HERO_HAIR_VOL: [number, number, number] = [1.2, 1.0, 1.15]; // Run 147p: head is taller now, hair not
+export const HERO_HEAD_SCALE: [number, number, number] = [0.84, 1.16, 0.95]; // Run 147p: longer narrow face (ref)
 
 export function HeroPartedHair({ color, hero }: { color: string; hero?: boolean }) {
   return <HeroHair color={color} style="parted" hero={hero} />;

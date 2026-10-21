@@ -64,10 +64,10 @@ export function heroHeadGeo() {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const t = Math.min(1, Math.max(0, (0.76 - y) / 0.28));
     const wf = Math.min(1, Math.max(0, (0.18 - z) / 0.3));
-    x *= 1 - 0.32 * t * (0.4 + 0.6 * t) * wf;
+    x *= 1 - 0.36 * t * (0.4 + 0.6 * t) * wf;
     if (y < 0.58) {
       const k = Math.min(1, (0.58 - y) / 0.1) * Math.max(0, 1 - Math.abs(x) / 0.13) * wf;
-      y -= 0.03 * k;
+      y -= 0.04 * k; // Run 147p: longer, sharper chin (ref)
       z -= 0.014 * k;
     }
     p.setXYZ(i, x, y, z);
