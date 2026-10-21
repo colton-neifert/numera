@@ -26,7 +26,7 @@ export type HeroLookPick = {
 
 /** Official boy hero — dirty-blond hair, blue jeans. */
 export const BOY_LOOK: HeroLookPick = {
-  hair: "#c6a24e",
+  hair: "#cf9e46", // Run 147j: sampled from Payton's ref mannequin (run147/ref-link-hair6.png)
   skin: "#e8b898",
   eyes: "#6a3a18",
   eyeShape: "round",

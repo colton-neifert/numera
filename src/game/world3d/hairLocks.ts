@@ -217,11 +217,12 @@ function locksFor(style: HairStyle, under = false): Lock[] {
   for (let k = 0; k < (under ? 0 : 7); k++) {
     const a = k * (360 / 7) + 20 + j(8);
     // Center part: no crown lock lies across the front of the parting.
-    if (style === "center" && (((a % 360) + 360) % 360 < 34 || ((a % 360) + 360) % 360 > 326)) continue;
+    if (style === "center") continue; // Run 147i: the hero's crown is a few big smooth pieces (center block)
     L.push({ a, e: 84, a2: a + 28, e2: 54 + j(4), w: 0.17, t: 0.075, shade: shades[k % 5]!, kick: messy ? 0.03 : 0.012 });
   }
   // Mid tier: sides and back, flowing down to just past the hairline.
-  for (let k = 0; k < 17; k++) {
+  const own = style === "center" && !under; // Run 147j: the hero builds every lock itself (ref mannequin)
+  for (let k = 0; k < (own ? 0 : 17); k++) {
     const a = (under ? 72 : 50) + k * ((under ? 216 : 260) / 16) + j(5);
     // Layered: every other lock stops a little higher, so the tiers read as separate pointed clumps.
     const end = hairline(a, style) - (long ? 4 : 7) + (k % 2 ? 9 : 0);
@@ -229,18 +230,18 @@ function locksFor(style: HairStyle, under = false): Lock[] {
     L.push({ a, e: (under ? 38 : 62) + j(3), a2: a + back * (10 + j(6)), e2: end + j(3), w: 0.14, t: 0.07, shade: k % 3 === 0 ? "mid" : k % 3 === 1 ? "base" : "dark", kick: messy ? 0.045 : 0.022 });
   }
   // Nape tier: short locks at the back so the back of the head is fully covered.
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < (own ? 0 : 6); k++) {
     const a = 108 + k * (144 / 5) + j(4);
     L.push({ a, e: 24 + j(3), a2: a + j(8), e2: hairline(a, style) - 5, w: 0.16, t: 0.06, shade: k % 2 ? "dark" : "mid", kick: messy ? 0.04 : 0.018, taper: 0.4 });
   }
   // Sideburns in front of the ears.
-  for (const sd of under ? [] : [-1, 1]) {
+  for (const sd of under || own ? [] : [-1, 1]) {
     L.push({ a: sd * 66, e: 40, a2: sd * 74, e2: 8, w: 0.075, t: 0.05, shade: "dark", taper: 0.45, kick: 0.004 });
   }
-  // Run 147h: the hero's center part as OoT young Link (Payton's named reference). Smooth rounded crown (the shared
-  // crown/mid/nape tiers, short at the back); from the part two thick bang chunks per side sweep down and outward
-  // over the forehead in a soft /V\, ending above the brows in chunky points; long sidelocks in front of each ear
-  // hang straight down to about the jaw, slightly pointed, framing the face.
+  // Run 147j: the hero's hair copied from Payton's six-view mannequin (run147/ref-link-hair6.png): a smooth faceted
+  // crown that flows into two big pointed bang sections from a center part (the forehead shows as an arch between
+  // them), long narrow side locks in front of the ears to the jaw, and a back ending in a row of downward-pointing
+  // tapered locks at the nape. Big flat pieces, shadowed gaps between locks.
   if (style === "center" && !under) {
     const off = (a: number, e: number, d: number): [number, number, number] => {
       const p = scalpAt(a, e, new THREE.Vector3());
@@ -250,20 +251,29 @@ function locksFor(style: HairStyle, under = false): Lock[] {
     };
     const lock = (root: [number, number, number], tip: [number, number, number], w: number, t: number, shade: HairShade, taper: number) =>
       L.push({ a: 0, e: 0, root, tip, w, t, shade, taper });
+    // Crown and back: big smooth panels radiating from the crown down to the nape line.
+    for (const a of [-160, -125, -95, -65, 65, 95, 125, 160, 180])
+      lock(off(a * 0.25, 89, 0.02), off(a, Math.abs(a) > 140 ? 2 : Math.abs(a) > 110 ? 12 : Math.abs(a) > 80 ? 30 : 46, 0.04), 0.3, 0.08, Math.abs(a) % 2 ? "base" : "mid", 0.8);
+    // Nape: a row of downward-pointing tapered locks (the back's jagged edge).
+    for (const a of [-150, -132, -114, 114, 132, 150, 168, -168])
+      lock(off(a, 14, 0.045), off(a + (a > 0 ? 3 : -3), -26 + (Math.abs(a) % 36 === 0 ? 4 : 0), 0.03), 0.12, 0.07, Math.abs(a) % 4 ? "base" : "mid", 0.05);
+    lock(off(180, 14, 0.045), off(180, -30, 0.03), 0.12, 0.07, "mid", 0.05);
     for (const sd of [-1, 1]) {
-      // Fill beside the part so no scalp shows between the bangs' roots.
-      lock(off(sd * 3, 88, 0.025), off(sd * 30, 70, 0.035), 0.17, 0.08, "base", 0.8);
-      // Bang chunks: part -> soft lifted shoulder -> chunky point above the brow.
-      ([[3, 80, 13, 62, 15, 37, 0.17, "lit"], [8, 76, 24, 58, 29, 34.5, 0.17, "base"], [20, 72, 36, 54, 43, 33, 0.15, "mid"]] as const).forEach(
-        ([a0, e0, am, em, a1, e1, w, sh]) => {
-          const mid = off(sd * am, em, 0.05);
-          lock(off(sd * a0, e0, 0.03), mid, w, 0.1, sh, 0.92);
-          lock(mid, off(sd * a1, e1, 0.03), w, 0.1, sh, 0.18);
-        },
-      );
-      // OoT sidelocks: in front of the ear, straight down to about the jaw, slightly pointed.
-      lock(off(sd * 62, 52, 0.04), [sd * 0.285, 0.64, -0.1], 0.16, 0.1, "lit", 0.3);
-      lock(off(sd * 72, 50, 0.04), [sd * 0.3, 0.67, -0.04], 0.15, 0.09, "base", 0.3);
+      // Side panels over the top of the ear, ending in two short points behind it.
+      lock(off(sd * 60, 72, 0.025), off(sd * 92, 34, 0.045), 0.28, 0.08, "base", 0.7);
+      lock(off(sd * 98, 40, 0.04), off(sd * 102, 4, 0.035), 0.12, 0.07, "mid", 0.06);
+      // Bang section: from the part, swelling forward over the forehead edge, down to a long point beside the eye.
+      const m1 = off(sd * 14, 66, 0.05);
+      const m2 = off(sd * 34, 46, 0.05);
+      lock(off(sd * 2, 84, 0.025), m1, 0.25, 0.09, "lit", 0.95);
+      lock(m1, m2, 0.26, 0.09, "lit", 0.85);
+      lock(m2, [sd * 0.25, 0.8, -0.14], 0.2, 0.09, "lit", 0.05);
+      // Inner point of the bang (the forehead arch's edge) and an outer point over the temple.
+      lock(off(sd * 12, 58, 0.045), off(sd * 15, 41, 0.03), 0.12, 0.08, "base", 0.06);
+      lock(off(sd * 44, 54, 0.045), off(sd * 54, 26, 0.035), 0.13, 0.08, "mid", 0.06);
+      // Long narrow side locks in front of the ear to the jaw.
+      lock(off(sd * 62, 52, 0.04), [sd * 0.285, 0.64, -0.1], 0.11, 0.085, "lit", 0.12);
+      lock(off(sd * 72, 50, 0.04), [sd * 0.3, 0.68, -0.04], 0.1, 0.08, "base", 0.12);
     }
   }
   // Fringe: chunky locks swept to one side, ending above the brows.
