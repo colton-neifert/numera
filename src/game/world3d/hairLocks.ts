@@ -206,6 +206,37 @@ function scalp(style: HairStyle, out: number[]) {
   }
 }
 
+/** Run 147k: the hero's smooth faceted cap of hair (ref mannequin): one low-poly shell over the crown and back,
+ *  cut above the bangs at the front, over the ears at the sides and just above the nape points at the back. */
+function heroShell(out: number[]) {
+  const W = 14;
+  const H = 8;
+  const cut: [number, number][] = [[0, 60], [40, 54], [70, 38], [100, 14], [140, -14], [180, -22]];
+  const cutE = (a: number) => {
+    const x = Math.abs(((((a + 180) % 360) + 360) % 360) - 180);
+    for (let i = 0; i < cut.length - 1; i++) {
+      const [a0, e0] = cut[i]!;
+      const [a1, e1] = cut[i + 1]!;
+      if (x <= a1) return e0 + ((e1 - e0) * (x - a0)) / (a1 - a0);
+    }
+    return 4;
+  };
+  const pt = (i: number, j: number) => {
+    const a = (i / W) * 360 - 180;
+    const lo = cutE(a);
+    const e = 90 - (j / H) * (90 - lo);
+    const p = scalpAt(a, e, new THREE.Vector3());
+    const n = p.clone().sub(SKULL_C).normalize();
+    return p.addScaledVector(n, 0.05 - (j / H) * 0.012);
+  };
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const A = pt(i, j), B = pt(i + 1, j), C = pt(i + 1, j + 1), D2 = pt(i, j + 1);
+      out.push(A.x, A.y, A.z, C.x, C.y, C.z, B.x, B.y, B.z, A.x, A.y, A.z, D2.x, D2.y, D2.z, C.x, C.y, C.z);
+    }
+  }
+}
+
 function locksFor(style: HairStyle, under = false): Lock[] {
   const r = rng(style.length * 31 + style.charCodeAt(0) + (under ? 7 : 0));
   const j = (n: number) => (r() - 0.5) * 2 * n;
@@ -252,12 +283,12 @@ function locksFor(style: HairStyle, under = false): Lock[] {
     const lock = (root: [number, number, number], tip: [number, number, number], w: number, t: number, shade: HairShade, taper: number) =>
       L.push({ a: 0, e: 0, root, tip, w, t, shade, taper });
     // Crown and back: big smooth panels radiating from the crown down to the nape line.
-    for (const a of [-160, -125, -95, -65, 65, 95, 125, 160, 180])
-      lock(off(a * 0.25, 89, 0.02), off(a, Math.abs(a) > 140 ? 2 : Math.abs(a) > 110 ? 12 : Math.abs(a) > 80 ? 30 : 46, 0.04), 0.3, 0.08, Math.abs(a) % 2 ? "base" : "mid", 0.8);
+    // Run 147k: fewer, larger smooth panels that run right down to the nape row (no shingled bumps).
+    for (const a of [] as number[])
+      lock(off(a * 0.15, 90, 0.02), off(a, Math.abs(a) > 130 ? 10 : Math.abs(a) > 90 ? 22 : 46, 0.04), 0.4, 0.07, Math.abs(a) === 105 || a === 180 ? "mid" : "base", 0.9);
     // Nape: a row of downward-pointing tapered locks (the back's jagged edge).
-    for (const a of [-150, -132, -114, 114, 132, 150, 168, -168])
-      lock(off(a, 14, 0.045), off(a + (a > 0 ? 3 : -3), -26 + (Math.abs(a) % 36 === 0 ? 4 : 0), 0.03), 0.12, 0.07, Math.abs(a) % 4 ? "base" : "mid", 0.05);
-    lock(off(180, 14, 0.045), off(180, -30, 0.03), 0.12, 0.07, "mid", 0.05);
+    for (const a of [-160, -140, -120, 120, 140, 160, 180])
+      lock(off(a, Math.abs(a) > 130 ? -14 : -4, 0.045), off(a + (a > 0 ? 2 : -2), (a === 180 || Math.abs(a) === 140 ? -42 : -34) + (Math.abs(a) < 130 ? 8 : 0), 0.03), 0.15, 0.06, Math.abs(a) === 140 ? "mid" : "base", 0.02);
     for (const sd of [-1, 1]) {
       // Side panels over the top of the ear, ending in two short points behind it.
       lock(off(sd * 60, 72, 0.025), off(sd * 92, 34, 0.045), 0.28, 0.08, "base", 0.7);
@@ -363,6 +394,11 @@ export function hairGeos(style: HairStyle, under = false): HairGeos {
   for (const L of locksFor(style, under)) placeLock(L, buckets[L.shade]);
   scalp(style, buckets.scalp);
   orient(buckets.scalp, 0, SKULL_C);
+  if (style === "center" && !under) {
+    const n0 = buckets.base.length;
+    heroShell(buckets.base);
+    orient(buckets.base, n0, SKULL_C);
+  }
   const out = {} as HairGeos;
   for (const k of Object.keys(buckets) as (keyof HairGeos)[]) {
     const g = new THREE.BufferGeometry();
