@@ -803,7 +803,7 @@ function notchHem(g: THREE.BufferGeometry, below: number) {
     const y = p.getY(i);
     if (y > below) continue;
     const seg = Math.round(((Math.atan2(p.getX(i), p.getZ(i)) + Math.PI * 2) % (Math.PI * 2)) / ((Math.PI * 2) / 24));
-    if (seg % 6 === 3) p.setY(i, y + 0.024);
+    if (seg % 3 === 1) p.setY(i, y + 0.04); // Run 147o: 8 visible notches, ~4 cm
   }
   p.needsUpdate = true;
   g.computeVertexNormals();
