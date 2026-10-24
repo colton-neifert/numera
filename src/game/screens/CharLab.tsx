@@ -15,6 +15,7 @@ import { LushGem } from "../world3d/lush/gems";
 import { TreasureChest } from "../world3d/secrets";
 import { sampleH } from "../world3d/lush/grid";
 import { NPCS } from "../dialogue";
+import { heroLab } from "../world3d/hairLocks";
 
 /**
  * Character lab: the cast lined up on a patch of turf, lit exactly like the meadow at golden hour.
@@ -160,6 +161,7 @@ export function CharLab() {
   const who = q.get("who") ?? "all";
   const cam = q.get("cam") ?? (who === "all" ? "wide" : "three");
   const foe = q.get("foe") ?? "plusling";
+  heroLab.noCap = Boolean(q.get("nocap")); // Run 147u: hair-only six-view renders
   // Characters face -Z, toward the camera.
   const cast: { key: string; node: React.ReactNode }[] = [
     { key: "hero", node: <N64Hero /> },

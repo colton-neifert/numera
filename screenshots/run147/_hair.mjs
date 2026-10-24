@@ -5,7 +5,7 @@ const H = Number(process.env.H || 1.45), D = Number(process.env.D || 1.5);
 const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 const p = await b.newPage({ viewport: { width: 400, height: 400 } });
 const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-await p.goto(`http://127.0.0.1:8080/charlab?who=hero&cam=custom&p=0,${H},-${D}&t=0,${H},0&fov=30`, { waitUntil: "domcontentloaded" });
+await p.goto(`http://127.0.0.1:8080/charlab?who=hero&cam=custom&p=0,${H},-${D}&t=0,${H},0&fov=30${process.env.NOCAP ? "&nocap=1" : ""}`, { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => document.querySelector("canvas"), null, { timeout: 120000 });
 await p.waitForTimeout(9000);
 const s = Math.SQRT1_2;
