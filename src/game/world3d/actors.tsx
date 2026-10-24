@@ -526,6 +526,8 @@ const collarPt = (sd: number) => {
 };
 const COLLAR_PT_R = collarPt(1);
 const COLLAR_PT_L = collarPt(-1);
+/** Run 147z18 HERO_STANCE (ref front view): at rest the hero stands with his feet apart (legs open ~3 deg each). */
+const HERO_STANCE = -0.055;
 /** Run 147z5 HERO_ELBOW: the hero forearm has no bulge under the elbow, so the arm reads as one smooth limb (ref). */
 const HERO_FOREARM_GEO = shapedLimb(0.24, [[0, 0.05], [0.2, 0.05], [0.5, 0.044], [0.82, 0.035], [1, 0.035]]);
 const THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.112], [0.2, 0.118], [0.5, 0.098], [0.84, 0.072], [1, 0.068]]);
@@ -2325,8 +2327,8 @@ export function Humanoid({
     const weight = walk ? 0 : Math.sin(phase.current * 0.32);
     const lAir = Math.max(0, step);
     const rAir = Math.max(0, -step);
-    if (lLeg.current) lLeg.current.rotation.set(hopping ? -0.45 : slam ? 0.22 : walk ? ce * stride : 0.06 + Math.max(0, weight) * 0.08 + land * 0.3, 0, 0.035);
-    if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? -ce * stride : 0.05 + Math.max(0, -weight) * 0.08 + land * 0.3, 0, -0.035);
+    if (lLeg.current) lLeg.current.rotation.set(hopping ? -0.45 : slam ? 0.22 : walk ? ce * stride : 0.06 + Math.max(0, weight) * 0.08 + land * 0.3, 0, hero && !walk ? HERO_STANCE : 0.035);
+    if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? -ce * stride : 0.05 + Math.max(0, -weight) * 0.08 + land * 0.3, 0, hero && !walk ? -HERO_STANCE : -0.035);
     if (lShin.current) lShin.current.rotation.x = -(hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.12 : 0.06 + land * 0.6);
     if (rShin.current) rShin.current.rotation.x = -(hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.12 : 0.06 + land * 0.6);
     // Standing across a slope: sample the ground under each foot, drop the pelvis to the lower foot and bend the
@@ -2382,7 +2384,7 @@ export function Humanoid({
     if (lFore.current) lFore.current.rotation.set(walk ? -0.22 - Math.max(0, ce) * 0.38 : -0.16, 0.04, 0.05);
     if (rFore.current) rFore.current.rotation.set(walk ? -0.22 - Math.max(0, -ce) * 0.38 : -0.16, -0.04, -0.05);
     if (lArm.current) {
-      lArm.current.rotation.z = kid && !hero ? -0.22 : -0.12;
+      lArm.current.rotation.z = kid && !hero ? -0.22 : hero && !walk ? -0.18 : -0.12; // Run 147z18 HERO_STANCE: arms a little out at rest (ref)
       lArm.current.rotation.y = 0.05;
       lArm.current.rotation.x = hopping ? -0.85 : slam ? 0.35 : walk ? -ce * armAmp : 0.08 + Math.sin(phase.current * 0.55) * 0.035;
     }
@@ -2399,7 +2401,7 @@ export function Humanoid({
       }
     } else if (rArm.current) {
       // Run 63: walking or running with the sword drawn, the sword arm swings 0.1 further out so the blade clears the thigh.
-      rArm.current.rotation.z = kid && !hero ? 0.22 : hero && walk && hold === "sword" ? 0.22 : 0.12;
+      rArm.current.rotation.z = kid && !hero ? 0.22 : hero && walk && hold === "sword" ? 0.22 : hero && !walk ? 0.18 /* Run 147z18 HERO_STANCE */ : 0.12;
       rArm.current.rotation.y = -0.05;
       rArm.current.rotation.x = hopping ? -0.85 : slam ? 0.35 : walk ? ce * armAmp : 0.08 + Math.sin(phase.current * 0.55 + 0.6) * 0.035;
     }
