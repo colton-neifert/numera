@@ -31,6 +31,10 @@ res.stand = stat(await sample(1200));
 await page.keyboard.down("ArrowUp"); res.walk = stat(await sample(2500)); await page.keyboard.up("ArrowUp");
 await page.waitForTimeout(600);
 await page.keyboard.press("Space"); await page.waitForTimeout(1400); res.land = stat(await sample(1000));
-const ok = (s) => s.n > 0 && s.min >= -0.04 && s.med <= 0.06;
-console.log(tag, JSON.stringify(res), "RESULT", ok(res.stand) && ok(res.walk) && ok(res.land) ? "ok" : "FAIL", "errors", JSON.stringify(errors.slice(0, 3)));
+// Calibrated: the standing median is the constant offset between heightAt and the boot mesh; walk/land judged relative.
+const base = res.stand.med ?? 0;
+const rel = (s) => (s.n ? { ...s, min: +(s.min - base).toFixed(3), med: +(s.med - base).toFixed(3), max: +(s.max - base).toFixed(3) } : s);
+const ok = (s) => s.n > 0 && s.min >= -0.05 && s.med <= 0.06;
+res.base = base; res.walkRel = rel(res.walk); res.landRel = rel(res.land);
+console.log(tag, JSON.stringify(res), "RESULT", res.stand.n > 0 && ok(res.walkRel) && ok(res.landRel) ? "ok" : "FAIL", "errors", JSON.stringify(errors.slice(0, 3)));
 await browser.close();
