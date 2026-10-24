@@ -517,6 +517,8 @@ const HERO_THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.096], [0.2, 0.104], [0.5, 0.
 const SHIN_GEO = shapedLimb(SHIN_LEN, [[0, 0.07], [0.1, 0.078], [0.28, 0.09], [0.55, 0.068], [0.86, 0.047], [1, 0.05]]);
 /** Run 41: oval legs (narrower side to side than front to back) and a knee cap at the top of each shin. */
 const LEG_OVAL: [number, number, number] = [0.86, 1, 1.04];
+/** Run 147u: the hero's legs a little thinner (ref); lengths unchanged so foot contact and landings stay exact. */
+const HERO_LEG_OVAL: [number, number, number] = [0.76, 1, 0.92];
 void limb;
 /** Short set-in sleeve: a soft cap that flares to an open cuff. */
 const SLEEVE_GEO = lathe(
@@ -591,11 +593,12 @@ const TUNIC_SKIRT_GEO = lathe([
   [0.236, 0.004],
   [0.262, -0.025],
   [0.272, -0.07],
-  [0.282, -0.13],
-  [0.288, -0.175],
-  [0.276, -0.182],
-  [0.26, -0.155],
-], 24);
+  [0.29, -0.13],
+  [0.312, -0.2],
+  [0.33, -0.27],
+  [0.318, -0.278],
+  [0.296, -0.25],
+], 24); // Run 147s: tunic skirt longer and more flared, to mid-thigh (ref)
 /** Run 50: stitched seams on the hero bodice (both sides and down the back) so the tunic reads as sewn panels,
  *  not one moulded shell. Each seam is a thin tube that follows TUNIC_TOP_GEO's profile at one angle, a hair proud. */
 const TUNIC_PROFILE: [number, number][] = [[0.214, 0.478], [0.244, 0.4], [0.246, 0.33], [0.228, 0.24], [0.206, 0.15], [0.21, 0.09]];
@@ -808,8 +811,8 @@ function notchHem(g: THREE.BufferGeometry, below: number) {
   p.needsUpdate = true;
   g.computeVertexNormals();
 }
-notchHem(TUNIC_SKIRT_GEO, -0.168);
-notchHem(HEM_GEO, -0.168);
+notchHem(TUNIC_SKIRT_GEO, -0.262);
+notchHem(HEM_GEO, -0.262);
 /** Villager shirt: same build, shorter hem. */
 const SHIRT_GEO = lathe([
   [0.001, 0.575],
@@ -2891,7 +2894,7 @@ export function Humanoid({
 
         <group ref={lArm} name={hero ? "heroArmL" : undefined} position={[-0.285, 0.41, 0.02]}>
           <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} castShadow>
-            {lamb(hero ? CREAM_SHIRT : sleeveCol, { kind: "cloth" })}
+            {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
           </mesh>
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
@@ -2912,15 +2915,15 @@ export function Humanoid({
           )}
           <group ref={lFore} name={hero ? "heroForeL" : undefined} position={[0, -0.28, 0.01]}>
             <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} castShadow>
-              {lamb(hero ? CREAM_SHIRT : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" })}
+              {lamb(hero ? look.skin : longSleeve ? sleeveCol : look.skin, { kind: longSleeve && !hero ? "cloth" : "skin" }) /* Run 147s: bare forearms (ref) */}
             </mesh>
             {hero ? (
               <group position={[0, -0.155, -0.011]}>
-                <HeroBracer />
+                <group visible={false} /* Run 147t: no wrist bands (ref) */><HeroBracer /></group>
               </group>
             ) : null}
             <group ref={lHand} name={hero ? "heroHandL" : undefined} position={[0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
-              <HandFingers skin={hero ? HERO_GLOVE : look.skin} glove={hero} />
+              <HandFingers skin={look.skin} /* Run 147s: bare hands (ref) */ />
               {hero ? <FluteFingers seed={0.37} /> : null}
             </group>
             {hero ? (
@@ -2939,7 +2942,7 @@ export function Humanoid({
 
         <group ref={rArm} name={hero ? "heroArmR" : undefined} position={[0.285, 0.41, 0.02]}>
           <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} castShadow>
-            {lamb(hero ? CREAM_SHIRT : sleeveCol, { kind: "cloth" })}
+            {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
           </mesh>
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
@@ -2960,15 +2963,15 @@ export function Humanoid({
           )}
           <group ref={rFore} name={hero ? "heroForeR" : undefined} position={[0, -0.28, 0.01]}>
             <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} castShadow>
-              {lamb(hero ? CREAM_SHIRT : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" })}
+              {lamb(hero ? look.skin : longSleeve ? sleeveCol : look.skin, { kind: longSleeve && !hero ? "cloth" : "skin" }) /* Run 147s: bare forearms (ref) */}
             </mesh>
             {hero ? (
               <group position={[0, -0.155, -0.011]}>
-                <HeroBracer />
+                <group visible={false} /* Run 147t: no wrist bands (ref) */><HeroBracer /></group>
               </group>
             ) : null}
             <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
-              <HandFingers skin={hero ? HERO_GLOVE : look.skin} glove={hero} />
+              <HandFingers skin={look.skin} /* Run 147s: bare hands (ref) */ />
               {hero ? <FluteFingers seed={1.81} /> : null}
             </group>
             {hero ? (
@@ -3081,11 +3084,11 @@ export function Humanoid({
         ) : null}
       </group>
       <group ref={lLeg} name={hero ? "heroLegL" : undefined} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
-        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
+        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
         <group ref={lShin} position={[0, -THIGH_LEN, 0]}>
-          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
+          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
           <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
@@ -3098,11 +3101,11 @@ export function Humanoid({
         </group>
       </group>
       <group ref={rLeg} name={hero ? "heroLegR" : undefined} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
-        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
+        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
         <group ref={rShin} position={[0, -THIGH_LEN, 0]}>
-          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={LEG_OVAL} castShadow>
+          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
           <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
