@@ -347,12 +347,12 @@ export function heroCapGeo() {
     });
   const rings: THREE.Vector3[][] = [shell(38, 18, 0.105), shell(58, 44, 0.135), shell(74, 64, 0.135)] // Run 147w: brim hugs the forehead, lower dome;
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 1.16, 0.16),
-    new THREE.Vector3(0.02, 1.18, 0.4),
-    new THREE.Vector3(0.04, 1.18, 0.62),
-    new THREE.Vector3(0.06, 0.94, 0.72),
-    new THREE.Vector3(0.08, 0.66, 0.68),
-  ]);
+    new THREE.Vector3(0, 1.15, 0.16),
+    new THREE.Vector3(0.03, 1.1, 0.4),
+    new THREE.Vector3(0.08, 0.94, 0.6),
+    new THREE.Vector3(0.15, 0.76, 0.7),
+    new THREE.Vector3(0.22, 0.62, 0.72),
+  ]); // Run 147x: tail shorter and held off the back hair so the 5 back spikes read with the cap on
   const T = 10;
   const k = 8;
   for (let s = 0; s <= T; s++) {
@@ -361,7 +361,7 @@ export function heroCapGeo() {
     const tan = curve.getTangentAt(t);
     const u = new THREE.Vector3(1, 0, 0).sub(tan.clone().multiplyScalar(tan.x)).normalize();
     const v = tan.clone().cross(u).normalize();
-    const r = s === T ? 0.004 : 0.17 * Math.pow(1 - t, 1.1) + 0.012;
+    const r = s === T ? 0.004 : 0.17 * Math.pow(1 - t, 1.3) + 0.01; // Run 147x: tapers sooner
     rings.push(Array.from({ length: k }, (_, i) => {
       const q = (i / k) * Math.PI * 2;
       return c.clone().addScaledVector(u, Math.cos(q) * r).addScaledVector(v, Math.sin(q) * r);
