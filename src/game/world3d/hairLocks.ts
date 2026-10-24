@@ -234,7 +234,7 @@ function heroShell(out: number[], rim?: number[]) {
     // Run 147z19: around the ear root the shell hugs the skull, so the ear sits in front of the hair (ref side view).
     const aa = Math.abs(a);
     const earK = Math.max(0, 1 - Math.abs(aa - 95) / 25) * Math.min(1, Math.max(0, (40 - e) / 20));
-    return p.addScaledVector(n, (0.078 + 0.02 * back - (j / H) * 0.016 + 0.035 * back * (j / H) ** 2) * (1 - 0.75 * earK)); // Run 147z18: softer rim (0.06 flared like a mushroom from behind). Run 147z6: dome bulges out at its back rim (overhang)
+    return p.addScaledVector(n, (0.078 + 0.014 * back - (j / H) * 0.016 + 0.018 * back * (j / H) ** 2) * (1 - 0.75 * earK)); // Run 147z23: less boxy from behind (ref rounder). Run 147z18: softer rim (0.06 flared like a mushroom from behind). Run 147z6: dome bulges out at its back rim (overhang)
   };
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
