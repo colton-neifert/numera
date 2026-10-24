@@ -4009,8 +4009,9 @@ function Player({
       const side = tc.side ?? (hut ? 1.45 : 1.75);
       // Run 141: someone on a step (Bess behind her counter) lifts the aim and the camera with her.
       const lift = TALK_LIFT[live.talkNpc] ?? 0;
-      const up = (tc.up ?? (hut ? 1.8 : 1.85)) + lift;
-      const face = (hut ? live.y : heightAt(who.x, who.z)) + (who.kid ? 0.95 : 1.32) + lift;
+      // Run 147z: hero and villagers now stand on the ground (were ~0.22 m sunk), so camera and aim come up with them.
+      const up = (tc.up ?? (hut ? 1.8 : 1.85)) + lift + 0.22;
+      const face = (hut ? live.y : heightAt(who.x, who.z)) + (who.kid ? 0.95 + 0.17 : 1.32 + 0.21) + lift;
       const desired = camDesired.current;
       let sd = 1;
       desired.set(live.x + ux * back + sx * side, live.y + up, live.z + uz * back + sz * side);

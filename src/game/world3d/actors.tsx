@@ -1216,9 +1216,15 @@ export function Humanoid({
       bodyLift.current.position.y = BODY_LIFT - (kid ? KID_DROP : 0) + (npcSit ? 0 : kid ? NPC_KID_LIFT : NPC_LIFT);
     }
     if (hero && standLift.current) {
-      const offFoot = live.mounted || live.mountT > 0 || live.dismountT > 0 || live.zipping || live.swim || live.climbing || live.passedOut || live.sit || live.bed;
+      // Run 147z: on the horse the lift follows the mount pose blend (0 standing beside her .. 1 seated), so the walk
+      // to the stirrup and the step down stay on the ground instead of sinking 25 cm the moment the mount starts.
+      const riding = live.mounted || live.mountT > 0 || live.dismountT > 0;
+      const rideT = live.mounted ? 1 : live.dismountT > 0 ? 1 - Math.min(1, live.dismountT) : live.mountT > 0 ? Math.min(1, live.mountPose) : 0;
+      const offFoot = live.zipping || live.swim || live.climbing || live.passedOut || live.sit || live.bed;
+      const want = offFoot ? 0 : HERO_STAND_LIFT * (1 - rideT);
       const sl = standLift.current.position;
-      sl.y += ((offFoot ? 0 : HERO_STAND_LIFT) - sl.y) * (1 - Math.exp(-Math.min(dt, 0.05) * 12));
+      if (riding && !offFoot) sl.y = want;
+      else sl.y += (want - sl.y) * (1 - Math.exp(-Math.min(dt, 0.05) * 12));
     }
     const wantArm = hopping ? -2.35 : slam ? 1.25 : hurt ? 0.4 : ce * 1.05;
     armLerp.current += (wantArm - armLerp.current) * (1 - Math.exp(-dt * 16));
