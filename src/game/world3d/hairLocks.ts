@@ -348,11 +348,11 @@ export function heroCapGeo() {
   const rings: THREE.Vector3[][] = [shell(38, 18, 0.105), shell(58, 44, 0.135), shell(74, 64, 0.135)] // Run 147w: brim hugs the forehead, lower dome;
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 1.15, 0.16),
-    new THREE.Vector3(0.03, 1.1, 0.4),
-    new THREE.Vector3(0.08, 0.94, 0.6),
-    new THREE.Vector3(0.12, 0.78, 0.7),
-    new THREE.Vector3(0.15, 0.66, 0.7), // Run 147y: tip tucked inside the hair silhouette (was poking past it)
-  ]); // Run 147x: tail shorter and held off the back hair so the 5 back spikes read with the cap on
+    new THREE.Vector3(0.01, 1.06, 0.4),
+    new THREE.Vector3(0.02, 0.9, 0.56),
+    new THREE.Vector3(0.03, 0.76, 0.62),
+    new THREE.Vector3(0.04, 0.66, 0.62),
+  ]); // Run 147y (ref sheet back/side views): a long sock down the middle of the back of the head, ending above the spike tips
   const T = 10;
   const k = 8;
   for (let s = 0; s <= T; s++) {
@@ -376,6 +376,14 @@ export function heroCapGeo() {
       tri(a0, b0, b1);
       tri(a0, b1, a1);
     }
+  }
+  // Run 147y: close the crown. The top dome ring was open (the tail's first ring stands upright), so from above the
+  // hair showed through a hole in the cap. A slightly domed fan over the last dome ring seals it.
+  {
+    const top = rings[2]!;
+    const mid = top.reduce((acc, q) => acc.add(q), new THREE.Vector3()).multiplyScalar(1 / top.length);
+    mid.y += 0.03;
+    for (let i = 0; i < top.length; i++) tri(mid, top[(i + 1) % top.length]!, top[i]!);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(out, 3));

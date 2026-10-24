@@ -906,7 +906,7 @@ export function HeroHair({ color, style, hero, under }: { color: string; style?:
       {id === "center" && hero && !under && !heroLab.noCap ? (
         // Run 147t: the hero's green cap (ref), over the custom hair rather than swapping it for the villager set.
         <mesh geometry={HERO_CAP_GEO} castShadow>
-          {lamb("#3f8a3a", { kind: "cloth", flat: true })}
+          {lamb("#3f8a3a", { kind: "cloth", flat: true, side: THREE.DoubleSide })}
         </mesh>
       ) : null}
       {tieAt ? (
