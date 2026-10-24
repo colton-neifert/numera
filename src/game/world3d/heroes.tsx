@@ -466,7 +466,7 @@ export function HeroBelt({ gold = "#957436" }: { gold?: string }) {
   return (
     <group>
       <mesh position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]}>
-        <cylinderGeometry args={[0.242, 0.248, 0.1, 28, 1, true]} />
+        <cylinderGeometry args={[0.242, 0.25, 0.115, 28, 1, true]} /* Run 147z27: wider band (ref) */ />
         {lamb(BELT_DARK, { kind: "leather", side: THREE.DoubleSide })}
       </mesh>
       <mesh position={[0, 0.005, -0.168]} castShadow>

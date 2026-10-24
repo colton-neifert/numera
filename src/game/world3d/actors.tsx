@@ -542,7 +542,7 @@ const HERO_LEG_OVAL: [number, number, number] = [0.66, 1, 0.84]; // Run 147z3: s
 /** Run 147z4: smaller hero head (ref proportions; was 1.07). Hair and cap scale with it; the chin stays on the neck. */
 const HERO_HEAD_K = 0.93;
 const HERO_CHIN_Y = 0.55;
-const HERO_ARM_SLIM: [number, number, number] = [0.8, 1.12, 0.8]; // Run 147z5: 1.12 long so the wrist reaches the hand (was a 3 cm gap)
+const HERO_ARM_SLIM: [number, number, number] = [0.88, 1.12, 0.88]; // Run 147z27: fuller forearms (ref). Run 147z5: 1.12 long so the wrist reaches the hand (was a 3 cm gap)
 /** Run 147z3: longer hero upper arms (ref: hands hang to mid-thigh); the elbow moves down 4 cm with it. */
 const HERO_UPPER_ARM: [number, number, number] = [0.8, 1.15, 0.8];
 /** Run 147x: hero shins 3 cm longer (Payton: longer legs); the stand lift grows to match. */
