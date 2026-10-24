@@ -2813,10 +2813,12 @@ export function Humanoid({
               {/* baldric for the shield */}
               {/* Run 95: the strap's ring cut into the torso along its slant (a tilted slice of the body is wider), so it
                   vanished and reappeared as loose bits. Stretched along the slant it lies on the cloth all the way round. */}
-              <mesh position={[0, 0.27, 0.02]} rotation={[Math.PI / 2, 0.6, 0]} scale={[1.2, 0.77, 1]}>
-                <torusGeometry args={[0.238, 0.024, 6, 32]} /* Run 147z12 HERO_STRAP: thicker, darker baldric (ref) */ />
-                {lamb("#3a2214", { kind: "leather" })}
-              </mesh>
+              <group position={[0, 0.27, 0.02]} rotation={[Math.PI / 2, 0.6, 0]} scale={[1.2, 0.77, 1]}>
+                <mesh rotation={[Math.PI / 2, 0, 0]} /* Run 147z13 HERO_STRAP: a flat leather band lying on the cloth (ref) */>
+                  <cylinderGeometry args={[0.247, 0.247, 0.055, 32, 1, true]} />
+                  {lamb("#3a2214", { kind: "leather" })}
+                </mesh>
+              </group>
             </>
           ) : null}
           {hero && !dress
@@ -2833,6 +2835,14 @@ export function Humanoid({
               {lamb("#f3ecd8", { kind: "cloth" })}
             </mesh>
           ) : null}
+          {hero
+            ? [-1, 1].map((sd) => (
+                <mesh key={`collar${sd}`} position={[sd * 0.05, 0.52, -0.118]} rotation={[-0.35, 0, sd * 0.55]} castShadow /* Run 147z13 HERO_COLLAR_FOLD: light fold-over collar points (ref) */>
+                  <boxGeometry args={[0.075, 0.05, 0.012]} />
+                  {lamb("#f3ecd8", { kind: "cloth" })}
+                </mesh>
+              ))
+            : null}
           {hero ? <group position={[0, 0.04, 0]}><HeroBelt /></group> : (
             <mesh position={[0, 0.05, 0.02]} scale={[0.96, 1, 0.74]}>
               <cylinderGeometry args={[0.236, 0.242, 0.07, 24, 1, true]} />
@@ -2937,6 +2947,12 @@ export function Humanoid({
           <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
             {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
           </mesh>
+          {hero ? (
+            <mesh position={[0, -0.15, -0.008]} scale={[0.9, 1.7, 1]} castShadow /* Run 147z13 HERO_BICEP: a little bicep under the sleeve (ref) */>
+              <sphereGeometry args={[0.05, 10, 8]} />
+              {lamb(look.skin, { kind: "skin" })}
+            </mesh>
+          ) : null}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? (
@@ -2991,6 +3007,12 @@ export function Humanoid({
           <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
             {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
           </mesh>
+          {hero ? (
+            <mesh position={[0, -0.15, -0.008]} scale={[0.9, 1.7, 1]} castShadow /* Run 147z13 HERO_BICEP: a little bicep under the sleeve (ref) */>
+              <sphereGeometry args={[0.05, 10, 8]} />
+              {lamb(look.skin, { kind: "skin" })}
+            </mesh>
+          ) : null}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? (
