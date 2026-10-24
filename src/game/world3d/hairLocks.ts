@@ -234,7 +234,7 @@ function heroShell(out: number[], rim?: number[]) {
     // Run 147z19: around the ear root the shell hugs the skull, so the ear sits in front of the hair (ref side view).
     const aa = Math.abs(a);
     const earK = Math.max(0, 1 - Math.abs(aa - 95) / 25) * Math.min(1, Math.max(0, (40 - e) / 20));
-    return p.addScaledVector(n, (0.078 + 0.014 * back - (j / H) * 0.016 + 0.018 * back * (j / H) ** 2) * (1 - 0.75 * earK)); // Run 147z23: less boxy from behind (ref rounder). Run 147z18: softer rim (0.06 flared like a mushroom from behind). Run 147z6: dome bulges out at its back rim (overhang)
+    return p.addScaledVector(n, (0.078 + 0.012 * back - (j / H) * 0.016 + 0.008 * back * (j / H) ** 2) /* Run 147z29: less flare */ * (1 - 0.75 * earK)); // Run 147z23: less boxy from behind (ref rounder). Run 147z18: softer rim (0.06 flared like a mushroom from behind). Run 147z6: dome bulges out at its back rim (overhang)
   };
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
@@ -326,7 +326,7 @@ function heroChunks(base: number[], mid: number[], dark?: number[]) {
   };
   // Run 147z6 (ref back view): under the dome's ledge, a row of seven separate pointed locks in two layers (alternate
   // ones sit further out and end lower) so the back reads as faceted chunks with depth, not one sheet.
-  const nape: [number, number, number][] = [[180, -92, 0.17], [154, -80, 0.14], [206, -80, 0.14], [129, -86, 0.11], [231, -86, 0.11], [116, -62, 0.05], [244, -62, 0.05]] /* Run 147z24: longer, spikier tips (ref) */ /* Run 147z22 */ /* Run 147z20: side locks flatter so the ear stays clear in side view */ /* Run 147z8: outer pair tucked in toward the ears */;
+  const nape: [number, number, number][] = [[180, -92, 0.17], [154, -80, 0.14], [206, -80, 0.14], [167, -76, 0.155], [193, -76, 0.155] /* Run 147z29: fill the centre nape gap */, [129, -86, 0.11], [231, -86, 0.11], [116, -62, 0.05], [244, -62, 0.05]] /* Run 147z24: longer, spikier tips (ref) */ /* Run 147z22 */ /* Run 147z20: side locks flatter so the ear stays clear in side view */ /* Run 147z8: outer pair tucked in toward the ears */;
   nape.forEach(([a, tipE, d], k) => {
     const w = 19;
     heroChunk([[a - w, 8], [a + w, 8], [a + w * 0.4, -24], V(a, tipE, 0.06), [a - w * 0.4, -24]] /* Run 147z24: narrower toward the tip */, d, 0.06, k % 2 === 0 ? base : dark ?? mid); // inner layer in the shadow tone
