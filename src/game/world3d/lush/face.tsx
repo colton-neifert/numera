@@ -778,7 +778,7 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
   const earScale: [number, number, number] = nose === "hero" ? [1.45, 1.02, 1.15] : [1, 1, 1];
   // Run 147s: hero ears sit higher and stick out more (ref).
   const earY = nose === "hero" ? 0.83 : 0.79;
-  const earTilt = nose === "hero" ? -0.82 : -0.95;
+  const earTilt = nose === "hero" ? -0.98 : -0.95; // Run 147z25: hero ears point more outward (ref front)
   const tip = useMemo(() => onFace(0, 0.728), []);
   const bridge = useMemo(() => onFace(0, 0.772), []);
   return (
