@@ -480,23 +480,27 @@ export function LushWrinkles() {
   );
 }
 
-export function LushBrows({ kind, girl, color = "#3a2416", eyeTop = 0.08, hero }: { kind: string; girl?: boolean; color?: string; /** Eye half-height above EYE_Y. */ eyeTop?: number; /** Run 147r: ref brows - thick, straight, steep. */ hero?: boolean }) {
+/** Run 147z17: lab override (charlab ?brow=mad) to check the hero's brows in each expression. */
+export const browLab = { kind: "" };
+
+export function LushBrows({ kind: kind0, girl, color = "#3a2416", eyeTop = 0.08, hero }: { kind: string; girl?: boolean; color?: string; /** Eye half-height above EYE_Y. */ eyeTop?: number; /** Run 147r: ref brows - thick, straight, steep. */ hero?: boolean }) {
+  const kind = hero && browLab.kind ? browLab.kind : kind0;
   if (kind === "none") return null;
   const tilt = (sd: number) => {
     if (kind === "mad") return sd * -0.42;
     if (kind === "sad" || kind === "worried") return sd * 0.36;
     if (kind === "raised") return sd * 0.1;
     if (kind === "quirk") return sd > 0 ? 0.16 : -0.04;
-    return sd * (hero ? -0.2 : girl ? 0.14 : -0.06); // Run 147z16: hero brows angle down toward the nose (ref)
+    return sd * (hero ? -0.26 : girl ? 0.14 : -0.06); // Run 147z16/z17: hero brows angle down toward the nose (ref)
   };
-  const liftOf = (sd: number) => (kind === "raised" ? 0.014 : kind === "mad" ? -0.012 : kind === "quirk" ? (sd > 0 ? 0.02 : -0.004) : 0);
+  const liftOf = (sd: number) => (kind === "raised" ? (hero ? 0.003 : 0.014) /* Run 147z17: hero raised brows stay below the bangs */ : kind === "mad" ? -0.012 : kind === "quirk" ? (sd > 0 ? (hero ? 0.006 : 0.02) : -0.004) : 0);
   return (
     <group>
       {[-1, 1].map((sd) => {
         const t = hero && kind === "mad" ? sd * 0.42 : tilt(sd);
         const cx = sd * (EYE_X + 0.004);
         const cy = EYE_Y + (hero ? 0.13 : 0.112) /* Run 147z15: up with the larger eyes */ + liftOf(sd); // Run 147z2: hero brows higher, up under the bangs (ref face close-up)
-        const width = (u: number) => (hero ? 0.034 /* Run 147z16: thicker (ref) */ * (0.7 + 0.3 * (sd > 0 ? 1 - u : u)) : (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI)));
+        const width = (u: number) => (hero ? 0.042 /* Run 147z17 (ref close-up): a wedge - broad at the temple end, tapering to a point at the nose */ * (0.18 + 0.82 * (sd > 0 ? u : 1 - u)) : (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI)));
         const raw = Array.from({ length: 9 }, (_, i) => {
           const u = i / 8 - 0.5;
           const x = u * (hero ? 0.13 : 0.105);

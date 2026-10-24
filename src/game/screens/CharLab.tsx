@@ -17,6 +17,9 @@ import { TreasureChest } from "../world3d/secrets";
 import { sampleH } from "../world3d/lush/grid";
 import { NPCS } from "../dialogue";
 import { heroLab } from "../world3d/hairLocks";
+import { browLab } from "../world3d/lush/face";
+// Run 147z17: ?brow=mad|sad|... forces the hero brow expression (QA of each brow shape).
+if (typeof window !== "undefined") browLab.kind = new URLSearchParams(window.location.search).get("brow") ?? "";
 
 /**
  * Character lab: the cast lined up on a patch of turf, lit exactly like the meadow at golden hour.
