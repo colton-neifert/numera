@@ -612,12 +612,12 @@ const TUNIC_SKIRT_GEO = lathe([
   [0.236, 0.004],
   [0.262, -0.025],
   [0.272, -0.07],
-  [0.29, -0.13],
-  [0.312, -0.2],
-  [0.33, -0.3],
-  [0.318, -0.308],
-  [0.296, -0.28],
-], 24); // Run 147x: 3 cm longer with the longer legs. Run 147s: tunic skirt longer and more flared, to mid-thigh (ref)
+  [0.292, -0.12],
+  [0.33, -0.18],
+  [0.356, -0.25],
+  [0.344, -0.258],
+  [0.312, -0.23],
+], 24); // Run 147z9: 5 cm shorter, A-line flare at the hem so the cream shorts show (ref). Run 147x: 3 cm longer with the longer legs. Run 147s: tunic skirt longer and more flared, to mid-thigh (ref)
 /** Run 50: stitched seams on the hero bodice (both sides and down the back) so the tunic reads as sewn panels,
  *  not one moulded shell. Each seam is a thin tube that follows TUNIC_TOP_GEO's profile at one angle, a hair proud. */
 const TUNIC_PROFILE: [number, number][] = [[0.214, 0.478], [0.244, 0.4], [0.246, 0.33], [0.228, 0.24], [0.206, 0.15], [0.21, 0.09]];
@@ -813,10 +813,10 @@ const secSpring = (p: number, v: number, t: number, k: number, d: number, dt: nu
 
 /** Lighter band sewn round the hem. */
 const HEM_GEO = lathe([
-  [0.324, -0.27],
-  [0.334, -0.301],
-  [0.322, -0.31],
-], 24);
+  [0.346, -0.222],
+  [0.357, -0.251],
+  [0.345, -0.26],
+], 24); // Run 147z9: follows the shorter, flared skirt
 /** Run 147l (Payton's ref sheet): the hero's hem is only SLIGHTLY ragged, a few small V notches cut up into the
  *  skirt and its hem band (every 6th lathe segment, ~2.4 cm). */
 function notchHem(g: THREE.BufferGeometry, below: number) {
@@ -825,13 +825,13 @@ function notchHem(g: THREE.BufferGeometry, below: number) {
     const y = p.getY(i);
     if (y > below) continue;
     const seg = Math.round(((Math.atan2(p.getX(i), p.getZ(i)) + Math.PI * 2) % (Math.PI * 2)) / ((Math.PI * 2) / 24));
-    if (seg % 3 === 1) p.setY(i, y + 0.04); // Run 147o: 8 visible notches, ~4 cm
+    if (seg % 3 === 1) p.setY(i, y + 0.025); // Run 147z9: tiny notches (~2.5 cm). Run 147o: 8 notches
   }
   p.needsUpdate = true;
   g.computeVertexNormals();
 }
-notchHem(TUNIC_SKIRT_GEO, -0.292);
-notchHem(HEM_GEO, -0.292); // Run 147x: follows the 3 cm longer hem
+notchHem(TUNIC_SKIRT_GEO, -0.242);
+notchHem(HEM_GEO, -0.242); // Run 147z9: follows the shorter hem
 /** Villager shirt: same build, shorter hem. */
 const SHIRT_GEO = lathe([
   [0.001, 0.575],
@@ -3140,6 +3140,12 @@ export function Humanoid({
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
+        {hero ? (
+          <mesh position={[0, -0.15, 0.005]} scale={[0.92, 1, 1]} castShadow /* Run 147z9 HERO_SHORTS: baggy cream shorts peeking below the tunic (ref) */>
+            <cylinderGeometry args={[0.098, 0.115, 0.24, 10]} />
+            {lamb(tintHex(pantsCol, -0.06), { kind: "cloth" })}
+          </mesh>
+        ) : null}
         <group ref={lShin} position={[0, -THIGH_LEN, 0]}>
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
@@ -3157,6 +3163,12 @@ export function Humanoid({
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
+        {hero ? (
+          <mesh position={[0, -0.15, 0.005]} scale={[0.92, 1, 1]} castShadow /* Run 147z9 HERO_SHORTS: baggy cream shorts peeking below the tunic (ref) */>
+            <cylinderGeometry args={[0.098, 0.115, 0.24, 10]} />
+            {lamb(tintHex(pantsCol, -0.06), { kind: "cloth" })}
+          </mesh>
+        ) : null}
         <group ref={rShin} position={[0, -THIGH_LEN, 0]}>
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}

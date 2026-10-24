@@ -353,8 +353,8 @@ export function heroCapGeo() {
     new THREE.Vector3(0, 1.12, 0.2),
     new THREE.Vector3(0.01, 1.0, 0.42),
     new THREE.Vector3(0.02, 0.86, 0.54),
-    new THREE.Vector3(0.03, 0.72, 0.58),
-    new THREE.Vector3(0.04, 0.6, 0.56),
+    new THREE.Vector3(0.03, 0.7, 0.58),
+    new THREE.Vector3(0.04, 0.52, 0.54), // Run 147z9: droops further (ref side view)
   ]); // Run 147y (ref sheet back/side views): a long sock down the middle of the back of the head, ending above the spike tips
   const T = 10;
   const k = 8;
