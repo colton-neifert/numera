@@ -310,7 +310,7 @@ function heroBangs(base: number[], lit: number[], mid: number[]) {
     // Run 147z2 (ref face close-up): heavier bangs - the centre V is narrower (skin only down to ~e40 at the part), a
     // middle point at the brows, and a thicker chunk.
     // Run 147z19 (ref front): a deep, high centre-part V - skin shows up to e60 at the part, widening to the brows.
-    heroChunk([V(sd * 2, 88, 0.06), V(sd * 2, 74, 0.04), V(sd * 7, 56, 0.045), V(sd * 18, 24, 0.075), V(sd * 24, 20.5, 0.08), V(sd * 36, 14, 0.085), A(48, 32), V(sd * 30, 82, 0.128)], 0.12, 0.03, sd < 0 ? mid : own);
+    heroChunk([V(sd * 2, 88, 0.06), V(sd * 2, 74, 0.04), V(sd * 6, 55, 0.045), V(sd * 15, 27, 0.075), V(sd * 21, 23, 0.08) /* Run 147z33: bangs reach further in over the forehead (ref) */, V(sd * 36, 14, 0.085), A(48, 32), V(sd * 30, 82, 0.128)], 0.12, 0.03, sd < 0 ? mid : own);
     heroChunk([A(42, 84), A(46, 36), new THREE.Vector3(sd * 0.32, 0.79, -0.15), A(74, 44), A(86, 58), A(70, 72)], 0.1, 0.035, own);
     // Top half: from the part over the crown to the back.
     // Run 147z20 (ref front): the top dips into an M at the part - low at the part, a raised peak each side.
