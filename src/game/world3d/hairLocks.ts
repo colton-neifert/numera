@@ -229,7 +229,7 @@ function heroShell(out: number[]) {
     const n = p.clone().sub(SKULL_C).normalize();
     // Run 147n: real volume like the ref - the hair stands well off the skull, most at the back.
     const back = (1 - Math.cos((a * Math.PI) / 180)) / 2;
-    return p.addScaledVector(n, 0.078 + 0.04 * back - (j / H) * 0.016);
+    return p.addScaledVector(n, 0.078 + 0.02 * back - (j / H) * 0.016);
   };
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
@@ -262,6 +262,121 @@ function heroBang(sd: number, out: number[]) {
     tri(front[i]!, back[j]!, front[j]!);
   }
   orient(out, n0, SKULL_C);
+}
+
+/** Run 147r: one closed faceted chunk of hair (built like heroBang): outline points (azimuth, elevation) on the scalp,
+ *  free points given as [x, y, z] vectors (spike tips), an outer face lifted d off the skull plus a raised centre. */
+function heroChunk(ring: ([number, number] | THREE.Vector3)[], d: number, lift: number, out: number[], dIn = 0.01) {
+  const P = (a: number, e: number, k: number) => {
+    const p = scalpAt(a, e, new THREE.Vector3());
+    return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), k);
+  };
+  const front = ring.map((r) => (r instanceof THREE.Vector3 ? r.clone() : P(r[0], r[1], d)));
+  const back = ring.map((r) => (r instanceof THREE.Vector3 ? r.clone() : P(r[0], r[1], dIn)));
+  const avg = front.reduce((m, p) => m.add(p), new THREE.Vector3()).multiplyScalar(1 / front.length);
+  const c = avg.clone().addScaledVector(avg.clone().sub(SKULL_C).normalize(), lift);
+  const cb = back.reduce((m, p) => m.add(p), new THREE.Vector3()).multiplyScalar(1 / back.length);
+  const n0 = out.length;
+  const tri = (A: THREE.Vector3, B: THREE.Vector3, C: THREE.Vector3) => out.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z);
+  for (let i = 0; i < ring.length; i++) {
+    const j = (i + 1) % ring.length;
+    tri(c, front[i]!, front[j]!);
+    tri(front[i]!, back[i]!, back[j]!);
+    tri(front[i]!, back[j]!, front[j]!);
+    tri(cb, back[j]!, back[i]!);
+  }
+  orient(out, n0, SKULL_C);
+}
+
+/** Run 147s: bangs as pointed chunks per side from the centre part (sharp upside-down V), the outer one a wing
+ *  sweeping down beside the eye; plus the top as two faceted halves split by the part. */
+function heroBangs(base: number[], lit: number[], mid: number[]) {
+  const V = (a: number, e: number, k: number) => {
+    const p = scalpAt(a, e, new THREE.Vector3());
+    return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), k);
+  };
+  for (const sd of [-1, 1]) {
+    const A = (a: number, e: number): [number, number] => [sd * a, e];
+    const own = sd < 0 ? lit : base;
+    // Run 147u: fewer, bigger chunks - one broad bang per side beside the V, then the wing.
+    heroChunk([A(2, 90), A(3, 60), V(sd * 7, 23, 0.075), V(sd * 22, 21, 0.08), V(sd * 36, 23, 0.085), A(48, 32), A(42, 86)], 0.1, 0.03, sd < 0 ? mid : own);
+    heroChunk([A(42, 84), A(46, 36), new THREE.Vector3(sd * 0.32, 0.79, -0.15), A(74, 44), A(86, 58), A(70, 72)], 0.1, 0.035, own);
+    // Top half: from the part over the crown to the back.
+    heroChunk([A(1, 92), A(2, 76), A(30, 76), A(80, 70), A(130, 70), A(178, 74), A(179, 92)], 0.105, 0.0, own);
+  }
+}
+
+/** Run 147r: the hero's back and side chunks (ref mannequin back/side views). */
+function heroChunks(base: number[], mid: number[]) {
+  const V = (a: number, e: number, k: number) => {
+    const p = scalpAt(a, e, new THREE.Vector3());
+    return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), k);
+  };
+  // Back panels: overlapping, each ending in one big spike.
+  const panels: [number, number, number][] = [[180, -58, 16], [150, -56, 16], [-150, -56, 16], [120, -48, 16], [-120, -48, 16]];
+  panels.forEach(([a, tipE, w], k) => {
+    heroChunk([[a, 56], [a + w, 50], [a + w, -10], V(a, tipE, 0.03), [a - w, -10], [a - w, 50]], 0.115, 0.04, k % 3 === 1 ? mid : base);
+  });
+  // Run 147v: an upper row of separate chunks over the panels so the back reads as distinct pieces (ref back view).
+  for (const a of [135, 165, -165, -135]) heroChunk([[a - 13, 52], [a + 13, 52], [a + 14, 16], V(a + (a > 0 ? 4 : -4), -14, 0.08), [a - 14, 16]], 0.14, 0.04, Math.abs(a) === 165 ? base : mid);
+  // Side locks in front of the ear down to the jaw (ref front view), narrow so the ear still shows.
+  for (const sd of [-1, 1]) heroChunk([[sd * 60, 54], [sd * 74, 52], [sd * 74, 22], new THREE.Vector3(sd * 0.28, 0.56, -0.12), [sd * 62, 26]], 0.07, 0.02, mid);
+  // Solid locks behind the ears, down to the neck; the ear stays clear.
+  for (const sd of [-1, 1]) heroChunk([[sd * 110, 54], [sd * 134, 50], [sd * 136, -8], V(sd * 122, -44, 0.03), [sd * 112, 0]], 0.09, 0.03, base);
+}
+
+/** Run 147u: lab switch (charlab ?nocap=1) to view the hero's hair without the cap for the six-view hair ref. */
+export const heroLab = { noCap: false };
+
+export function heroCapGeo() {
+  // Run 147v: a faceted dome lofted from a low brim (over the bang roots, like the ref) up to the crown,
+  // flowing into a long soft tail: rings along a drooping curve, tapering to a point behind the shoulders.
+  const out: number[] = [];
+  const n = 16;
+  const tri = (A: THREE.Vector3, B: THREE.Vector3, C: THREE.Vector3) => out.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z);
+  const shell = (eF: number, eB: number, d: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * 360 - 180;
+      const back = (1 - Math.cos((a * Math.PI) / 180)) / 2;
+      const p = scalpAt(a, eF + (eB - eF) * back, new THREE.Vector3());
+      return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), d);
+    });
+  const rings: THREE.Vector3[][] = [shell(42, 18, 0.125), shell(60, 44, 0.15), shell(74, 64, 0.15)];
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 1.2, 0.16),
+    new THREE.Vector3(0.02, 1.22, 0.4),
+    new THREE.Vector3(0.04, 1.18, 0.62),
+    new THREE.Vector3(0.06, 0.94, 0.72),
+    new THREE.Vector3(0.08, 0.66, 0.68),
+  ]);
+  const T = 10;
+  const k = 8;
+  for (let s = 0; s <= T; s++) {
+    const t = s / T;
+    const c = curve.getPointAt(t);
+    const tan = curve.getTangentAt(t);
+    const u = new THREE.Vector3(1, 0, 0).sub(tan.clone().multiplyScalar(tan.x)).normalize();
+    const v = tan.clone().cross(u).normalize();
+    const r = s === T ? 0.004 : 0.17 * Math.pow(1 - t, 1.1) + 0.012;
+    rings.push(Array.from({ length: k }, (_, i) => {
+      const q = (i / k) * Math.PI * 2;
+      return c.clone().addScaledVector(u, Math.cos(q) * r).addScaledVector(v, Math.sin(q) * r);
+    }));
+  }
+  for (let s = 0; s < rings.length - 1; s++) {
+    const A = rings[s]!, B = rings[s + 1]!;
+    const m = Math.max(A.length, B.length);
+    for (let i = 0; i < m; i++) {
+      const a0 = A[Math.floor((i * A.length) / m)]!, a1 = A[Math.floor((((i + 1) % m) * A.length) / m)]!;
+      const b0 = B[Math.floor((i * B.length) / m)]!, b1 = B[Math.floor((((i + 1) % m) * B.length) / m)]!;
+      tri(a0, b0, b1);
+      tri(a0, b1, a1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(out, 3));
+  g.computeVertexNormals();
+  return g;
 }
 
 /** Run 147l: the dark center seam of the part over the top of the hero's cap (ref mannequin, top view). */
@@ -328,29 +443,7 @@ function locksFor(style: HairStyle, under = false): Lock[] {
     // Run 147k: fewer, larger smooth panels that run right down to the nape row (no shingled bumps).
     for (const a of [] as number[])
       lock(off(a * 0.15, 90, 0.02), off(a, Math.abs(a) > 130 ? 10 : Math.abs(a) > 90 ? 22 : 46, 0.04), 0.4, 0.07, Math.abs(a) === 105 || a === 180 ? "mid" : "base", 0.9);
-    // Nape: a row of downward-pointing tapered locks (the back's jagged edge).
-    // Run 147q: the top is faceted chunks too (no smooth cap showing): thick wedges from the crown outward.
-    for (const a of [-135, -70, 70, 135])
-      lock(off(a * 0.3, 86, 0.085), off(a, 46, 0.09), 0.42, 0.07, Math.abs(a) === 105 ? "mid" : "base", 0.7);
-    // Run 147p: the back is built from five big separate faceted chunks that run from the crown all the way down,
-    // each ending in one big spike (ref back view: bigger, fewer spikes).
-    for (const a of [124, 152, 180, -152, -124]) {
-      const c = Math.abs(a) === 152;
-      lock(off(a * 0.85, 60, 0.07), off(a + (a > 0 ? 3 : -3), c ? -54 : Math.abs(a) === 180 ? -44 : -36, 0.02), 0.3, 0.14, c ? "mid" : "base", 0.08);
-    }
-    // Run 147p: solid chunks behind the ears, down to the neck (ref side view).
-    for (const sd of [-1, 1]) {
-      lock(off(sd * 114, 40, 0.08), off(sd * 120, -32, -0.01), 0.22, 0.14, "base", 0.1);
-      lock(off(sd * 130, 34, 0.08), off(sd * 136, -42, -0.01), 0.2, 0.13, "mid", 0.08);
-    }
-    for (const sd of [-1, 1]) {
-      // Side panels over the top of the ear, ending in two short points behind it.
-      // Run 147m: no separate points behind the ear - the cap sweeps smoothly over it (ref side view).
-      // Bang section: one solid faceted shape per side (heroBang, built in hairGeos).
-      // Long narrow side locks in front of the ear to the jaw.
-      // Run 147m: one narrow sidelock per side, set back in front of the ear so the bang point shows beside the eye.
-      lock(off(sd * 104, 46, 0.08), [sd * 0.33, 0.56, 0.1], 0.15, 0.1, "base", 0.12); // Run 147q: behind the ear
-    }
+    // Run 147r: everything else is built as closed faceted shells (heroChunk in hairGeos) - no thin lock pieces.
   }
   // Fringe: chunky locks swept to one side, ending above the brows.
   const sweep = style === "parted" ? -1 : 1;
@@ -443,7 +536,8 @@ export function hairGeos(style: HairStyle, under = false): HairGeos {
     const n0 = buckets.base.length;
     heroShell(buckets.base);
     orient(buckets.base, n0, SKULL_C);
-    for (const sd of [-1, 1]) heroBang(sd, sd < 0 ? buckets.lit : buckets.base);
+    heroBangs(buckets.base, buckets.lit, buckets.mid);
+    heroChunks(buckets.base, buckets.mid);
     heroSeam(buckets.dark);
   }
   const out = {} as HairGeos;
@@ -527,7 +621,9 @@ export function faceIntrusions(style: HairStyle) {
       const x = p.getX(i);
       const y = p.getY(i);
       const z = p.getZ(i);
-      if (z < -0.12 && Math.abs(x) < 0.19 && y < 0.965 && y > 0.55) bad.push([x, y, z]);
+      // Run 147s: the hero's head is scaled taller than its hair (HERO_HEAD_SCALE about the origin), so its bangs may
+      // reach a little lower in hair space and still end on the brows, clear of the eyes.
+      if (z < -0.12 && Math.abs(x) < 0.19 && y < (style === "center" ? 0.945 : 0.965) && y > 0.55) bad.push([x, y, z]);
     }
   }
   return bad;
