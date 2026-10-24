@@ -313,12 +313,12 @@ function heroChunks(base: number[], mid: number[]) {
     return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), k);
   };
   // Back panels: overlapping, each ending in one big spike.
-  const panels: [number, number, number][] = [[180, -58, 16], [150, -56, 16], [-150, -56, 16], [120, -48, 16], [-120, -48, 16]];
+  const panels: [number, number, number][] = [[180, -56, 24], [-140, -50, 24], [140, -50, 24]] // Run 147w: fewer, larger, cleaner panels;
   panels.forEach(([a, tipE, w], k) => {
     heroChunk([[a, 56], [a + w, 50], [a + w, -10], V(a, tipE, 0.03), [a - w, -10], [a - w, 50]], 0.115, 0.04, k % 3 === 1 ? mid : base);
   });
   // Run 147v: an upper row of separate chunks over the panels so the back reads as distinct pieces (ref back view).
-  for (const a of [135, 165, -165, -135]) heroChunk([[a - 13, 52], [a + 13, 52], [a + 14, 16], V(a + (a > 0 ? 4 : -4), -14, 0.08), [a - 14, 16]], 0.14, 0.04, Math.abs(a) === 165 ? base : mid);
+  // Run 147w: upper row removed (too busy); three big panels carry the back.
   // Side locks in front of the ear down to the jaw (ref front view), narrow so the ear still shows.
   for (const sd of [-1, 1]) heroChunk([[sd * 60, 54], [sd * 74, 52], [sd * 74, 22], new THREE.Vector3(sd * 0.28, 0.56, -0.12), [sd * 62, 26]], 0.07, 0.02, mid);
   // Solid locks behind the ears, down to the neck; the ear stays clear.
@@ -341,10 +341,10 @@ export function heroCapGeo() {
       const p = scalpAt(a, eF + (eB - eF) * back, new THREE.Vector3());
       return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), d);
     });
-  const rings: THREE.Vector3[][] = [shell(42, 18, 0.125), shell(60, 44, 0.15), shell(74, 64, 0.15)];
+  const rings: THREE.Vector3[][] = [shell(38, 18, 0.105), shell(58, 44, 0.135), shell(74, 64, 0.135)] // Run 147w: brim hugs the forehead, lower dome;
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 1.2, 0.16),
-    new THREE.Vector3(0.02, 1.22, 0.4),
+    new THREE.Vector3(0, 1.16, 0.16),
+    new THREE.Vector3(0.02, 1.18, 0.4),
     new THREE.Vector3(0.04, 1.18, 0.62),
     new THREE.Vector3(0.06, 0.94, 0.72),
     new THREE.Vector3(0.08, 0.66, 0.68),
