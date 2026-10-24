@@ -470,11 +470,11 @@ export function HeroBelt({ gold = "#957436" }: { gold?: string }) {
         {lamb(BELT_DARK, { kind: "leather", side: THREE.DoubleSide })}
       </mesh>
       <mesh position={[0, 0.005, -0.168]} castShadow>
-        <boxGeometry args={[0.13, 0.115, 0.035]} />
-        {lamb(gold, { kind: "leather" }) /* matte, so it does not blow out white in the sun */}
+        <boxGeometry args={[0.155, 0.13, 0.035]} /* Run 147z36: larger, gold (ref) */ />
+        {lamb("#c99a3a", { kind: "leather" }) /* matte, so it does not blow out white in the sun */}
       </mesh>
       <mesh position={[0, 0.005, -0.186]}>
-        <boxGeometry args={[0.08, 0.065, 0.012]} />
+        <boxGeometry args={[0.095, 0.075, 0.012]} />
         {lamb(BELT_DARK)}
       </mesh>
       {/* The tail end comes through the buckle and is tucked down under the band, so the belt reads as one

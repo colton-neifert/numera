@@ -2830,6 +2830,19 @@ export function Humanoid({
                   <cylinderGeometry args={[0.247, 0.247, 0.068, 32, 1, true]} /* Run 147z35: wider band (ref) */ />
                   {lamb("#3a2214", { kind: "leather" })}
                 </mesh>
+                {/* Run 147z36 HERO_STRAP_BUCKLE: gold buckle on the chest (ref) */}
+                {[300].map((d) => (
+                  <group key={`sbk${d}`} rotation={[0, 0, (d * Math.PI) / 180]}>
+                    <mesh position={[0.254, 0, 0]}>
+                      <boxGeometry args={[0.012, 0.075, 0.09]} />
+                      {lamb("#c99a3a", { kind: "leather" }) /* matte gold, matches the belt buckle */}
+                    </mesh>
+                    <mesh position={[0.259, 0, 0]}>
+                      <boxGeometry args={[0.006, 0.045, 0.055]} />
+                      {lamb("#3a2214", { kind: "leather" })}
+                    </mesh>
+                  </group>
+                ))}
               </group>
             </>
           ) : null}
