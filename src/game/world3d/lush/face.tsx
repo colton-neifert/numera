@@ -775,7 +775,7 @@ function earRims(f: number) {
 /** Skull, small rounded ears and a button nose that grows out of the face rather than hovering on it. */
 export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: string }) {
   // Run 147m: the hero's ears measured against the ref mannequin: ~20% shorter, base ~25% broader (scaled in the ear's own frame so its angle stays).
-  const earScale: [number, number, number] = nose === "hero" ? [1.45, 1.02, 1.15] : [1, 1, 1];
+  const earScale: [number, number, number] = nose === "hero" ? [1.45, 1.12, 1.15] /* Run 147z26: ~10% longer (ref) */ : [1, 1, 1];
   // Run 147s: hero ears sit higher and stick out more (ref).
   const earY = nose === "hero" ? 0.83 : 0.79;
   const earTilt = nose === "hero" ? -0.98 : -0.95; // Run 147z25: hero ears point more outward (ref front)
