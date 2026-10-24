@@ -348,10 +348,10 @@ export function heroCapGeo() {
   const rings: THREE.Vector3[][] = [shell(38, 18, 0.105), shell(58, 44, 0.135), shell(74, 64, 0.135)] // Run 147w: brim hugs the forehead, lower dome;
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 1.15, 0.16),
-    new THREE.Vector3(0.01, 1.06, 0.4),
-    new THREE.Vector3(0.02, 0.9, 0.56),
-    new THREE.Vector3(0.03, 0.76, 0.62),
-    new THREE.Vector3(0.04, 0.66, 0.62),
+    new THREE.Vector3(0.01, 1.07, 0.36),
+    new THREE.Vector3(0.02, 0.95, 0.48),
+    new THREE.Vector3(0.03, 0.81, 0.52),
+    new THREE.Vector3(0.04, 0.69, 0.52),
   ]); // Run 147y (ref sheet back/side views): a long sock down the middle of the back of the head, ending above the spike tips
   const T = 10;
   const k = 8;

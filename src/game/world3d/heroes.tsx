@@ -1721,12 +1721,12 @@ export function HeroBoot({ color, hero }: { color: string; hero?: boolean }) {
   return (
     <StaticMerge>
       {/* Run 147s: taller shaft to mid-shin and a big folded cuff (ref boots). */}
-      <mesh position={[0, 0.1, 0.004]} scale={[1, 1, 0.94]} castShadow>
-        <cylinderGeometry args={hero ? [0.09, 0.074, 0.32, 16] : [0.08, 0.068, 0.32, 16]} />
+      <mesh position={[0, hero ? 0.12 : 0.1, 0.004]} scale={[1, 1, 0.94]} castShadow>
+        <cylinderGeometry args={hero ? [0.09, 0.074, 0.36, 16] : [0.08, 0.068, 0.32, 16]} />
         {lamb(color, { kind: "leather" })}
       </mesh>
       {/* Run 147z (ref-link-full boots): the hero's cuff is a chunky turned-down roll, wider and deeper. */}
-      <mesh position={[0, hero ? 0.235 : 0.24, 0.004]} scale={[1, 1, 0.94]} castShadow>
+      <mesh position={[0, hero ? 0.26 : 0.24, 0.004]} scale={[1, 1, 0.94]} castShadow>
         <cylinderGeometry args={hero ? [0.128, 0.112, 0.12, 16] : [0.1, 0.09, 0.08, 16]} />
         {lamb(shade(color, 0.12), { kind: "leather" })}
       </mesh>
