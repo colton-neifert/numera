@@ -229,7 +229,7 @@ function heroShell(out: number[], rim?: number[]) {
     const n = p.clone().sub(SKULL_C).normalize();
     // Run 147n: real volume like the ref - the hair stands well off the skull, most at the back.
     const back = (1 - Math.cos((a * Math.PI) / 180)) / 2;
-    return p.addScaledVector(n, 0.078 + 0.02 * back - (j / H) * 0.016 + 0.06 * back * (j / H) ** 2); // Run 147z6: dome bulges out at its back rim (overhang)
+    return p.addScaledVector(n, 0.078 + 0.02 * back - (j / H) * 0.016 + 0.035 * back * (j / H) ** 2); // Run 147z18: softer rim (0.06 flared like a mushroom from behind). Run 147z6: dome bulges out at its back rim (overhang)
   };
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
@@ -329,7 +329,7 @@ function heroChunks(base: number[], mid: number[], dark?: number[]) {
   // Run 147z14 (ref face close-up): finer cheek-framing strands - two thin pointed locks per side layered over the side lock.
   for (const sd of [-1, 1]) {
     heroChunk([[sd * 56, 50], [sd * 64, 50], [sd * 64, 28], new THREE.Vector3(sd * 0.26, 0.6, -0.15), [sd * 57, 30]], 0.085, 0.02, base);
-    heroChunk([[sd * 66, 48], [sd * 76, 46], [sd * 77, 18], new THREE.Vector3(sd * 0.3, 0.52, -0.09), [sd * 68, 20]], 0.08, 0.02, base);
+    heroChunk([[sd * 63, 48], [sd * 71, 46], [sd * 71, 18], new THREE.Vector3(sd * 0.29, 0.52, -0.12), [sd * 64, 20]], 0.075, 0.02, base); // Run 147z18: moved forward off the ear (the ear poked through it)
   }
   // Solid locks behind the ears, down to the neck; the ear stays clear.
   for (const sd of [-1, 1]) heroChunk([[sd * 110, 54], [sd * 134, 50], [sd * 136, -8], V(sd * 122, -44, 0.02), [sd * 112, 0]], 0.07, 0.02, base); // Run 147z8: tucked closer to the head
