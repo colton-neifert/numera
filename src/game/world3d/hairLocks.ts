@@ -314,8 +314,10 @@ function heroChunks(base: number[], mid: number[]) {
   };
   // Back panels: overlapping, each ending in one big spike.
   const panels: [number, number, number][] = [[180, -56, 24], [-140, -50, 24], [140, -50, 24]] // Run 147w: fewer, larger, cleaner panels;
+  // Run 147x: the centre panel ends in one spike, each side panel in two - about five big spikes like the ref.
   panels.forEach(([a, tipE, w], k) => {
-    heroChunk([[a, 56], [a + w, 50], [a + w, -10], V(a, tipE, 0.03), [a - w, -10], [a - w, 50]], 0.115, 0.04, k % 3 === 1 ? mid : base);
+    const tips = a === 180 ? [V(a, tipE, 0.03)] : [V(a + w * 0.45, tipE + 6, 0.03), V(a - w * 0.45, tipE, 0.03)];
+    heroChunk([[a, 56], [a + w, 50], [a + w, -10], ...tips, [a - w, -10], [a - w, 50]], 0.115, 0.04, k % 3 === 1 ? mid : base);
   });
   // Run 147v: an upper row of separate chunks over the panels so the back reads as distinct pieces (ref back view).
   // Run 147w: upper row removed (too busy); three big panels carry the back.
@@ -339,7 +341,9 @@ export function heroCapGeo() {
       const a = (i / n) * 360 - 180;
       const back = (1 - Math.cos((a * Math.PI) / 180)) / 2;
       const p = scalpAt(a, eF + (eB - eF) * back, new THREE.Vector3());
-      return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), d);
+      // Run 147x: pulled in at the sides so the brim does not flare over the ears.
+      const side = Math.sin((a * Math.PI) / 180) ** 2;
+      return p.addScaledVector(p.clone().sub(SKULL_C).normalize(), d - 0.03 * side);
     });
   const rings: THREE.Vector3[][] = [shell(38, 18, 0.105), shell(58, 44, 0.135), shell(74, 64, 0.135)] // Run 147w: brim hugs the forehead, lower dome;
   const curve = new THREE.CatmullRomCurve3([
