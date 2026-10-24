@@ -335,11 +335,11 @@ function heroChunks(base: number[], mid: number[], dark?: number[]) {
   for (const sd of [-1, 1]) heroChunk([[sd * 60, 54], [sd * 74, 52], [sd * 74, 22], new THREE.Vector3(sd * 0.28, 0.56, -0.12), [sd * 62, 26]], 0.07, 0.02, mid);
   // Run 147z14 (ref face close-up): finer cheek-framing strands - two thin pointed locks per side layered over the side lock.
   for (const sd of [-1, 1]) {
-    heroChunk([[sd * 56, 50], [sd * 64, 50], [sd * 64, 28], new THREE.Vector3(sd * 0.26, 0.6, -0.15), [sd * 57, 30]], 0.085, 0.02, base);
-    heroChunk([[sd * 63, 48], [sd * 71, 46], [sd * 71, 18], new THREE.Vector3(sd * 0.29, 0.52, -0.12), [sd * 64, 20]], 0.075, 0.02, base); // Run 147z18: moved forward off the ear (the ear poked through it)
+    heroChunk([[sd * 56, 50], [sd * 64, 50], [sd * 64, 28], new THREE.Vector3(sd * 0.255, 0.46, -0.16), [sd * 57, 26]], 0.085 /* Run 147z21: longer, runs down beside the face (ref) */, 0.02, base);
+    heroChunk([[sd * 60, 48], [sd * 67, 46], [sd * 67, 20], new THREE.Vector3(sd * 0.27, 0.5, -0.14), [sd * 61, 22]], 0.07 /* Run 147z21: off the lower ear */, 0.02, base); // Run 147z18: moved forward off the ear (the ear poked through it)
   }
   // Solid locks behind the ears, down to the neck; the ear stays clear.
-  for (const sd of [-1, 1]) heroChunk([[sd * 110, 54], [sd * 134, 50], [sd * 136, -8], V(sd * 122, -44, 0.02), [sd * 112, 0]], 0.07, 0.02, base); // Run 147z8: tucked closer to the head
+  for (const sd of [-1, 1]) heroChunk([[sd * 110, 54], [sd * 134, 50], [sd * 136, -8], V(sd * 122, -44, 0.015), [sd * 112, 0]], 0.05, 0.01, base) /* Run 147z21: slimmer side panel */; // Run 147z8: tucked closer to the head
 }
 
 /** Run 147u: lab switch (charlab ?nocap=1) to view the hero's hair without the cap for the six-view hair ref. */
