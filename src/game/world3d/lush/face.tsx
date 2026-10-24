@@ -487,7 +487,7 @@ export function LushBrows({ kind, girl, color = "#3a2416", eyeTop = 0.08, hero }
     if (kind === "sad" || kind === "worried") return sd * 0.36;
     if (kind === "raised") return sd * 0.1;
     if (kind === "quirk") return sd > 0 ? 0.16 : -0.04;
-    return sd * (girl ? 0.14 : -0.06);
+    return sd * (hero ? -0.2 : girl ? 0.14 : -0.06); // Run 147z16: hero brows angle down toward the nose (ref)
   };
   const liftOf = (sd: number) => (kind === "raised" ? 0.014 : kind === "mad" ? -0.012 : kind === "quirk" ? (sd > 0 ? 0.02 : -0.004) : 0);
   return (
@@ -496,10 +496,10 @@ export function LushBrows({ kind, girl, color = "#3a2416", eyeTop = 0.08, hero }
         const t = hero && kind === "mad" ? sd * 0.42 : tilt(sd);
         const cx = sd * (EYE_X + 0.004);
         const cy = EYE_Y + (hero ? 0.13 : 0.112) /* Run 147z15: up with the larger eyes */ + liftOf(sd); // Run 147z2: hero brows higher, up under the bangs (ref face close-up)
-        const width = (u: number) => (hero ? 0.026 * (0.7 + 0.3 * (sd > 0 ? 1 - u : u)) : (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI)));
+        const width = (u: number) => (hero ? 0.034 /* Run 147z16: thicker (ref) */ * (0.7 + 0.3 * (sd > 0 ? 1 - u : u)) : (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI)));
         const raw = Array.from({ length: 9 }, (_, i) => {
           const u = i / 8 - 0.5;
-          const x = u * (hero ? 0.12 : 0.105);
+          const x = u * (hero ? 0.13 : 0.105);
           const y = -u * u * (hero ? 0.03 : 0.09);
           return [cx + x * Math.cos(t) - y * Math.sin(t), cy + x * Math.sin(t) + y * Math.cos(t)] as [number, number];
         });
