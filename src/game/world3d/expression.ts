@@ -78,7 +78,7 @@ export function moodExpr(mood: string | undefined): Expression | undefined {
 }
 
 /** Per-character eye design: stable from the id, so two neighbours rarely share eyes. */
-export type EyeStyle = { sx: number; sy: number; tilt: number; pupil: number; iris: number; spark2: boolean };
+export type EyeStyle = { sx: number; sy: number; tilt: number; pupil: number; iris: number; spark2: boolean; /** Run 147u: main highlight size (1 = default). */ hl?: number };
 const SHAPES: EyeStyle[] = [
   { sx: 1, sy: 1, tilt: 0, pupil: 1, iris: 1, spark2: true }, // round
   { sx: 1.08, sy: 0.86, tilt: 0.1, pupil: 0.9, iris: 1.05, spark2: false }, // almond, upturned
@@ -86,7 +86,7 @@ const SHAPES: EyeStyle[] = [
   { sx: 1.04, sy: 0.9, tilt: -0.1, pupil: 0.95, iris: 0.96, spark2: false }, // droopy, gentle
   { sx: 0.98, sy: 0.96, tilt: 0.05, pupil: 0.85, iris: 0.92, spark2: true }, // small iris, bright
 ];
-export const HERO_EYES: EyeStyle = { sx: 0.84, sy: 0.68, tilt: 0.14, pupil: 1, iris: 1.08, spark2: true } // Run 147p: almond, slanted (ref);
+export const HERO_EYES: EyeStyle = { sx: 0.76, sy: 0.43, tilt: 0.2, pupil: 1, iris: 1.08, spark2: true, hl: 1.7 } // Run 147p: almond, slanted (ref);
 export function npcEyes(id: string | undefined): EyeStyle {
   if (!id) return SHAPES[0]!;
   return SHAPES[idHash(id + ":eyes") % SHAPES.length]!;

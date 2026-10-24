@@ -64,7 +64,7 @@ export function heroHeadGeo() {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const t = Math.min(1, Math.max(0, (0.76 - y) / 0.28));
     const wf = Math.min(1, Math.max(0, (0.18 - z) / 0.3));
-    x *= 1 - 0.3 * t * (0.4 + 0.6 * t) * wf;
+    x *= 1 - 0.34 * t * (0.4 + 0.6 * t) * wf;
     if (y < 0.58) {
       const k = Math.min(1, (0.58 - y) / 0.1) * Math.max(0, 1 - Math.abs(x) / 0.13) * wf;
       y -= 0.03 * k; // Run 147q: only a small point // Run 147p: longer, sharper chin (ref)
@@ -332,7 +332,7 @@ export function LushEyes({
               <Ink geo={ellipse(ix, iy, rx * 0.54 * irisK, ry * 0.58 * irisK, 0, MM * 2)} color={tone.mid} layer={2} />
               <Ink geo={ellipse(ix, iy - ry * 0.2 * irisK, rx * 0.4 * irisK, ry * 0.3 * irisK, 0, MM * 2.5, 16, 2)} color={tone.low} layer={3} />
               <Ink geo={ellipse(ix, iy, rx * 0.26 * pupilK, ry * 0.3 * pupilK, 0, MM * 3, 12, 2)} color="#1a120e" layer={3} />
-              <Ink geo={ellipse(ix - sd * 0.012, iy + ry * 0.22, rx * 0.17, ry * 0.14, 0.2, MM * 4, 8, 1)} color="#ffffff" layer={4} />
+              <Ink geo={ellipse(ix - sd * 0.012, iy + ry * 0.22, rx * 0.17 * (st.hl ?? 1), ry * 0.14 * (st.hl ?? 1), 0.2, MM * 4, 8, 1)} color="#ffffff" layer={4} />
               {st.spark2 ? <Ink geo={ellipse(ix + sd * 0.014, iy - ry * 0.26, rx * 0.07, ry * 0.06, 0, MM * 4, 6, 1)} color="#ffffff" layer={4} /> : null}
             </group>
             {mode === "half" || mode === "squint" ? (
@@ -480,7 +480,7 @@ export function LushWrinkles() {
   );
 }
 
-export function LushBrows({ kind, girl, color = "#3a2416", eyeTop = 0.08 }: { kind: string; girl?: boolean; color?: string; /** Eye half-height above EYE_Y. */ eyeTop?: number }) {
+export function LushBrows({ kind, girl, color = "#3a2416", eyeTop = 0.08, hero }: { kind: string; girl?: boolean; color?: string; /** Eye half-height above EYE_Y. */ eyeTop?: number; /** Run 147r: ref brows - thick, straight, steep. */ hero?: boolean }) {
   if (kind === "none") return null;
   const tilt = (sd: number) => {
     if (kind === "mad") return sd * -0.42;
@@ -493,22 +493,22 @@ export function LushBrows({ kind, girl, color = "#3a2416", eyeTop = 0.08 }: { ki
   return (
     <group>
       {[-1, 1].map((sd) => {
-        const t = tilt(sd);
+        const t = hero && kind === "mad" ? sd * 0.42 : tilt(sd);
         const cx = sd * (EYE_X + 0.004);
         const cy = EYE_Y + 0.112 + liftOf(sd);
-        const width = (u: number) => (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI));
+        const width = (u: number) => (hero ? 0.026 * (0.7 + 0.3 * (sd > 0 ? 1 - u : u)) : (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI)));
         const raw = Array.from({ length: 9 }, (_, i) => {
           const u = i / 8 - 0.5;
-          const x = u * 0.105;
-          const y = -u * u * 0.09;
+          const x = u * (hero ? 0.12 : 0.105);
+          const y = -u * u * (hero ? 0.03 : 0.09);
           return [cx + x * Math.cos(t) - y * Math.sin(t), cy + x * Math.sin(t) + y * Math.cos(t)] as [number, number];
         });
         // Run 147: never let a brow (its lower edge) dip onto the eye: a tilted mad/sad/worried brow on a big NPC eye
         // reached about 0.03 m into the white. Lift the whole stroke so it clears the eye top by a hair.
         const low = Math.min(...raw.map(([, y], i) => y - width(i / 8) * 0.5));
-        const up = Math.max(0, EYE_Y + eyeTop + 0.012 - low);
+        const up = Math.max(0, EYE_Y + eyeTop + (hero ? 0.008 : 0.012) - low);
         const line = raw.map(([x, y]) => [x, y + up] as [number, number]);
-        return <Ink key={sd} geo={stroke(`brow${sd},${kind},${girl ? 1 : 0},${up.toFixed(4)}`, line, width, MM * 6)} color={color} layer={6} />;
+        return <Ink key={sd} geo={stroke(`brow${sd},${kind},${girl ? 1 : 0}${hero ? "h" : ""},${up.toFixed(4)}`, line, width, MM * 6)} color={color} layer={6} />;
       })}
     </group>
   );
@@ -767,7 +767,10 @@ function earRims(f: number) {
 /** Skull, small rounded ears and a button nose that grows out of the face rather than hovering on it. */
 export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: string }) {
   // Run 147m: the hero's ears measured against the ref mannequin: ~20% shorter, base ~25% broader (scaled in the ear's own frame so its angle stays).
-  const earScale: [number, number, number] = nose === "hero" ? [1.45, 0.85, 1.15] : [1, 1, 1];
+  const earScale: [number, number, number] = nose === "hero" ? [1.45, 1.02, 1.15] : [1, 1, 1];
+  // Run 147s: hero ears sit higher and stick out more (ref).
+  const earY = nose === "hero" ? 0.83 : 0.79;
+  const earTilt = nose === "hero" ? -0.82 : -0.95;
   const tip = useMemo(() => onFace(0, 0.728), []);
   const bridge = useMemo(() => onFace(0, 0.772), []);
   return (
@@ -778,9 +781,9 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
       {/* Run 66: both ears bake into one draw (vertex colours) instead of 14; they never move on their own. */}
       <StaticMerge>
       {[-1, 1].map((sd) => (
-        <group key={sd} position={[sd * 0.286, 0.79, 0.05]} rotation={[0, sd * -0.15, sd * -0.12]}>
+        <group key={sd} position={[sd * 0.286, earY, 0.05]} rotation={[0, sd * -0.15, sd * -0.12]}>
           {/* Elf ear (Run 32c): the lobe stretches up into a smooth tapered point, pointing out to the side and a little up (Run 38: no longer swept back). */}
-          <group rotation={[0.06, 0, sd * -0.95]}>
+          <group rotation={[0.06, 0, sd * earTilt]}>
             {/* Run 41: a thicker elf ear with a real outline (see earGeo): straight top edge, the lower edge swooping
                 down into a small lobe that curls up into the head. Turned on its long axis so it reads from the
                 front and the side. Mirrored per side so the straight edge is always on top. */}
@@ -806,8 +809,8 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
       </StaticMerge>
       {/* Run 95: the inner ear, outside the merge (own material), in the same ear frame as above. */}
       {[-1, 1].map((sd) => (
-        <group key={sd} position={[sd * 0.286, 0.79, 0.05]} rotation={[0, sd * -0.15, sd * -0.12]}>
-          <group rotation={[0.06, 0, sd * -0.95]}>
+        <group key={sd} position={[sd * 0.286, earY, 0.05]} rotation={[0, sd * -0.15, sd * -0.12]}>
+          <group rotation={[0.06, 0, sd * earTilt]}>
             <group rotation={[0, sd * 0.75, 0]} scale={[sd * earScale[0], earScale[1], earScale[2]]}>
               <mesh geometry={innerEarGeo()} material={innerEarMat(skin)} />
             </group>
