@@ -2814,8 +2814,8 @@ export function Humanoid({
               {/* Run 95: the strap's ring cut into the torso along its slant (a tilted slice of the body is wider), so it
                   vanished and reappeared as loose bits. Stretched along the slant it lies on the cloth all the way round. */}
               <mesh position={[0, 0.27, 0.02]} rotation={[Math.PI / 2, 0.6, 0]} scale={[1.2, 0.77, 1]}>
-                <torusGeometry args={[0.238, 0.014, 6, 32]} />
-                {lamb("#5a3a22", { kind: "leather" })}
+                <torusGeometry args={[0.238, 0.024, 6, 32]} /* Run 147z12 HERO_STRAP: thicker, darker baldric (ref) */ />
+                {lamb("#3a2214", { kind: "leather" })}
               </mesh>
             </>
           ) : null}
@@ -2828,9 +2828,9 @@ export function Humanoid({
               ))
             : null}
           {hero ? (
-            <mesh position={[0, 0.548, 0.0]} rotation={[Math.PI / 2 + 0.1, 0, 0]} scale={[1, 0.82, 0.55]}>
-              <torusGeometry args={[0.1, 0.032, 8, 20]} />
-              {lamb(CREAM_SHIRT, { kind: "cloth" })}
+            <mesh position={[0, 0.552, 0.0]} rotation={[Math.PI / 2 + 0.1, 0, 0]} scale={[1.06, 0.86, 0.75]} /* Run 147z12 HERO_COLLAR: fuller, lighter undershirt collar (ref) */>
+              <torusGeometry args={[0.1, 0.04, 8, 20]} />
+              {lamb("#f3ecd8", { kind: "cloth" })}
             </mesh>
           ) : null}
           {hero ? <group position={[0, 0.04, 0]}><HeroBelt /></group> : (
