@@ -495,7 +495,7 @@ export function LushBrows({ kind, girl, color = "#3a2416", eyeTop = 0.08, hero }
       {[-1, 1].map((sd) => {
         const t = hero && kind === "mad" ? sd * 0.42 : tilt(sd);
         const cx = sd * (EYE_X + 0.004);
-        const cy = EYE_Y + (hero ? 0.122 : 0.112) + liftOf(sd); // Run 147z2: hero brows higher, up under the bangs (ref face close-up)
+        const cy = EYE_Y + (hero ? 0.13 : 0.112) /* Run 147z15: up with the larger eyes */ + liftOf(sd); // Run 147z2: hero brows higher, up under the bangs (ref face close-up)
         const width = (u: number) => (hero ? 0.026 * (0.7 + 0.3 * (sd > 0 ? 1 - u : u)) : (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI)));
         const raw = Array.from({ length: 9 }, (_, i) => {
           const u = i / 8 - 0.5;

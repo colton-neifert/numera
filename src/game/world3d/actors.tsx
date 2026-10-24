@@ -516,6 +516,16 @@ const THIGH_LEN = 0.32;
 const SHIN_LEN = 0.3;
 const UPPER_ARM_GEO = shapedLimb(0.27, [[0, 0.08], [0.14, 0.072], [0.4, 0.071], [0.62, 0.06], [0.85, 0.049], [1, 0.05]]);
 const FOREARM_GEO = shapedLimb(0.24, [[0, 0.048], [0.16, 0.055], [0.45, 0.045], [0.82, 0.034], [1, 0.035]]);
+/** Run 147z15 HERO_COLLAR_FOLD: one fold-over collar point (flat triangle, tip down and out); L is the mirror. */
+const collarPt = (sd: number) => {
+  const g = new THREE.BufferGeometry();
+  const v = [0, 0, 0, sd * 0.085, 0, 0, sd * 0.06, -0.075, 0];
+  g.setAttribute("position", new THREE.Float32BufferAttribute(sd > 0 ? v : [v[0], v[1], v[2], v[6], v[7], v[8], v[3], v[4], v[5]], 3));
+  g.computeVertexNormals();
+  return g;
+};
+const COLLAR_PT_R = collarPt(1);
+const COLLAR_PT_L = collarPt(-1);
 /** Run 147z5 HERO_ELBOW: the hero forearm has no bulge under the elbow, so the arm reads as one smooth limb (ref). */
 const HERO_FOREARM_GEO = shapedLimb(0.24, [[0, 0.05], [0.2, 0.05], [0.5, 0.044], [0.82, 0.035], [1, 0.035]]);
 const THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.112], [0.2, 0.118], [0.5, 0.098], [0.84, 0.072], [1, 0.068]]);
@@ -2837,8 +2847,7 @@ export function Humanoid({
           ) : null}
           {hero
             ? [-1, 1].map((sd) => (
-                <mesh key={`collar${sd}`} position={[sd * 0.058, 0.515, -0.124]} rotation={[-0.62, 0, sd * 0.6]} castShadow /* Run 147z13 HERO_COLLAR_FOLD: light fold-over collar points (ref). Run 147z14: larger, flatter */>
-                  <boxGeometry args={[0.1, 0.066, 0.008]} />
+                <mesh key={`collar${sd}`} geometry={sd > 0 ? COLLAR_PT_R : COLLAR_PT_L} position={[sd * 0.008, 0.535, -0.128]} rotation={[-0.55, 0, 0]} castShadow /* Run 147z13 HERO_COLLAR_FOLD: light fold-over collar points (ref). Run 147z15: shaped points, tip down and out */>
                   {lamb("#f3ecd8", { kind: "cloth" })}
                 </mesh>
               ))

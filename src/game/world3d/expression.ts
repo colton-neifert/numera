@@ -86,7 +86,7 @@ const SHAPES: EyeStyle[] = [
   { sx: 1.04, sy: 0.9, tilt: -0.1, pupil: 0.95, iris: 0.96, spark2: false }, // droopy, gentle
   { sx: 0.98, sy: 0.96, tilt: 0.05, pupil: 0.85, iris: 0.92, spark2: true }, // small iris, bright
 ];
-export const HERO_EYES: EyeStyle = { sx: 0.8, sy: 0.43, /* Run 147z14: a bit larger (ref close-up) */ tilt: 0.2, pupil: 1, iris: 1.38, spark2: true, hl: 1.7 } // Run 147p: almond, slanted (ref);
+export const HERO_EYES: EyeStyle = { sx: 0.88, sy: 0.48, /* Run 147z15: larger again (ref close-up). Run 147z14 */ tilt: 0.2, pupil: 1, iris: 1.24 /* Run 147z15: relatively smaller iris, more white beside it (ref) */, spark2: true, hl: 1.7 } // Run 147p: almond, slanted (ref);
 export function npcEyes(id: string | undefined): EyeStyle {
   if (!id) return SHAPES[0]!;
   return SHAPES[idHash(id + ":eyes") % SHAPES.length]!;
