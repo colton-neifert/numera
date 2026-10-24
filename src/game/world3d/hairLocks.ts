@@ -326,6 +326,11 @@ function heroChunks(base: number[], mid: number[], dark?: number[]) {
   });
   // Side locks in front of the ear down to the jaw (ref front view), narrow so the ear still shows.
   for (const sd of [-1, 1]) heroChunk([[sd * 60, 54], [sd * 74, 52], [sd * 74, 22], new THREE.Vector3(sd * 0.28, 0.56, -0.12), [sd * 62, 26]], 0.07, 0.02, mid);
+  // Run 147z14 (ref face close-up): finer cheek-framing strands - two thin pointed locks per side layered over the side lock.
+  for (const sd of [-1, 1]) {
+    heroChunk([[sd * 56, 50], [sd * 64, 50], [sd * 64, 28], new THREE.Vector3(sd * 0.26, 0.6, -0.15), [sd * 57, 30]], 0.085, 0.02, base);
+    heroChunk([[sd * 66, 48], [sd * 76, 46], [sd * 77, 18], new THREE.Vector3(sd * 0.3, 0.52, -0.09), [sd * 68, 20]], 0.08, 0.02, base);
+  }
   // Solid locks behind the ears, down to the neck; the ear stays clear.
   for (const sd of [-1, 1]) heroChunk([[sd * 110, 54], [sd * 134, 50], [sd * 136, -8], V(sd * 122, -44, 0.02), [sd * 112, 0]], 0.07, 0.02, base); // Run 147z8: tucked closer to the head
 }

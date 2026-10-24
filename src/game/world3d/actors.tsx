@@ -2837,8 +2837,8 @@ export function Humanoid({
           ) : null}
           {hero
             ? [-1, 1].map((sd) => (
-                <mesh key={`collar${sd}`} position={[sd * 0.05, 0.52, -0.118]} rotation={[-0.35, 0, sd * 0.55]} castShadow /* Run 147z13 HERO_COLLAR_FOLD: light fold-over collar points (ref) */>
-                  <boxGeometry args={[0.075, 0.05, 0.012]} />
+                <mesh key={`collar${sd}`} position={[sd * 0.058, 0.515, -0.124]} rotation={[-0.62, 0, sd * 0.6]} castShadow /* Run 147z13 HERO_COLLAR_FOLD: light fold-over collar points (ref). Run 147z14: larger, flatter */>
+                  <boxGeometry args={[0.1, 0.066, 0.008]} />
                   {lamb("#f3ecd8", { kind: "cloth" })}
                 </mesh>
               ))
