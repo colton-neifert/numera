@@ -526,6 +526,8 @@ const LEG_OVAL: [number, number, number] = [0.86, 1, 1.04];
 const HERO_LEG_OVAL: [number, number, number] = [0.66, 1, 0.84]; // Run 147z3: slimmer (ref) - was [0.76, 1, 0.92]
 /** Run 147z3: slimmer hero arms (ref-link-full: thin arms); hands keep their size so grips are unchanged. */
 const HERO_ARM_SLIM: [number, number, number] = [0.8, 1, 0.8];
+/** Run 147z3: longer hero upper arms (ref: hands hang to mid-thigh); the elbow moves down 4 cm with it. */
+const HERO_UPPER_ARM: [number, number, number] = [0.8, 1.15, 0.8];
 /** Run 147x: hero shins 3 cm longer (Payton: longer legs); the stand lift grows to match. */
 const HERO_SHIN_EXTRA = 0.03;
 /** Run 147z: bigger hero boots (ref-link-full): wider and longer, same height so the sole stays where it was. */
@@ -2927,7 +2929,7 @@ export function Humanoid({
         </group>
 
         <group ref={lArm} name={hero ? "heroArmL" : undefined} position={[-0.285, 0.41, 0.02]}>
-          <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
+          <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
             {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
           </mesh>
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
@@ -2947,7 +2949,7 @@ export function Humanoid({
               {lamb(bodyCloth, { kind: "cloth" })}
             </mesh>
           )}
-          <group ref={lFore} name={hero ? "heroForeL" : undefined} position={[0, -0.28, 0.01]}>
+          <group ref={lFore} name={hero ? "heroForeL" : undefined} position={[0, hero ? -0.32 : -0.28, 0.01]}>
             <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
               {lamb(hero ? look.skin : longSleeve ? sleeveCol : look.skin, { kind: longSleeve && !hero ? "cloth" : "skin" }) /* Run 147s: bare forearms (ref) */}
             </mesh>
@@ -2975,7 +2977,7 @@ export function Humanoid({
         </group>
 
         <group ref={rArm} name={hero ? "heroArmR" : undefined} position={[0.285, 0.41, 0.02]}>
-          <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
+          <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
             {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
           </mesh>
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
@@ -2995,7 +2997,7 @@ export function Humanoid({
               {lamb(bodyCloth, { kind: "cloth" })}
             </mesh>
           )}
-          <group ref={rFore} name={hero ? "heroForeR" : undefined} position={[0, -0.28, 0.01]}>
+          <group ref={rFore} name={hero ? "heroForeR" : undefined} position={[0, hero ? -0.32 : -0.28, 0.01]}>
             <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
               {lamb(hero ? look.skin : longSleeve ? sleeveCol : look.skin, { kind: longSleeve && !hero ? "cloth" : "skin" }) /* Run 147s: bare forearms (ref) */}
             </mesh>
