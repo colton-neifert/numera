@@ -2940,7 +2940,7 @@ export function Humanoid({
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? (
-            <group rotation={[0.06, 0, 0.04]}>
+            <group rotation={[0.06, 0, 0.04]} scale={[0.84, 1, 0.84]} /* Run 147z10 HERO_SLEEVE_FLAT: hugs the slimmer arm (ref sleeves are flat) */>
               <mesh geometry={HERO_SLEEVE_GEO} castShadow>
                 {lamb(bodyCloth, { kind: "cloth" })}
               </mesh>
@@ -2994,7 +2994,7 @@ export function Humanoid({
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? (
-            <group rotation={[0.06, 0, -0.04]}>
+            <group rotation={[0.06, 0, -0.04]} scale={[0.84, 1, 0.84]} /* Run 147z10 HERO_SLEEVE_FLAT: hugs the slimmer arm (ref sleeves are flat) */>
               <mesh geometry={HERO_SLEEVE_GEO} castShadow>
                 {lamb(bodyCloth, { kind: "cloth" })}
               </mesh>
