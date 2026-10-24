@@ -350,8 +350,8 @@ export function heroCapGeo() {
     new THREE.Vector3(0, 1.15, 0.16),
     new THREE.Vector3(0.03, 1.1, 0.4),
     new THREE.Vector3(0.08, 0.94, 0.6),
-    new THREE.Vector3(0.15, 0.76, 0.7),
-    new THREE.Vector3(0.22, 0.62, 0.72),
+    new THREE.Vector3(0.12, 0.78, 0.7),
+    new THREE.Vector3(0.15, 0.66, 0.7), // Run 147y: tip tucked inside the hair silhouette (was poking past it)
   ]); // Run 147x: tail shorter and held off the back hair so the 5 back spikes read with the cap on
   const T = 10;
   const k = 8;

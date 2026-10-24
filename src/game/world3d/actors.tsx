@@ -423,7 +423,7 @@ const _listenQ = new THREE.Quaternion();
 const _soleV = new THREE.Vector3();
 const _soleS = new THREE.Vector3();
 /** Run 121: lowest hero sole vertex vs live.y standing still (m). */
-const HERO_SOLE_REST = -0.223;
+const HERO_SOLE_REST = -0.223 - 0.03 * 1.1; // Run 147y: + the 3 cm longer hero shins (was leaving a 3 cm walking hover)
 const _lookE = new THREE.Euler();
 const _lookQ = new THREE.Quaternion();
 
