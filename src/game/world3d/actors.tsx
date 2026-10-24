@@ -2827,7 +2827,7 @@ export function Humanoid({
                   vanished and reappeared as loose bits. Stretched along the slant it lies on the cloth all the way round. */}
               <group position={[0, 0.27, 0.02]} rotation={[Math.PI / 2, 0.6, 0]} scale={[1.2, 0.77, 1]}>
                 <mesh rotation={[Math.PI / 2, 0, 0]} /* Run 147z13 HERO_STRAP: a flat leather band lying on the cloth (ref) */>
-                  <cylinderGeometry args={[0.247, 0.247, 0.055, 32, 1, true]} />
+                  <cylinderGeometry args={[0.247, 0.247, 0.068, 32, 1, true]} /* Run 147z35: wider band (ref) */ />
                   {lamb("#3a2214", { kind: "leather" })}
                 </mesh>
               </group>
