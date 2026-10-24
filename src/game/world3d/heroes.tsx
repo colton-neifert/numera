@@ -851,7 +851,7 @@ export function HeroHead({
         <LushLids wide={wide} />
       </group>
       {asleep ? <LushLids wide={wide} /> : null}
-      <LushBrows kind={mood.brows} girl={girl} hero={heroFace} color={heroFace ? "#86602c" /* Run 147z17: gold-brown from the ref brows (117,85,39), a touch lighter since ink renders darker */ : shade(look.hair ?? "#3a2416", -0.35)} eyeTop={0.074 * wide * eyeStyle.sy * (eyeMode === "wide" ? 1.08 : 1)} />
+      <LushBrows kind={mood.brows} girl={girl} hero={heroFace} color={heroFace ? "#a07834" /* Run 147z28: lighter gold (ref brows read blond).  Run 147z17: gold-brown from the ref brows (117,85,39), a touch lighter since ink renders darker */ : shade(look.hair ?? "#3a2416", -0.35)} eyeTop={0.074 * wide * eyeStyle.sy * (eyeMode === "wide" ? 1.08 : 1)} />
       <LushMouth kind={mood.mouth} skin={heroFace ? look.skin : undefined} />
     </group>
   );
