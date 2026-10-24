@@ -46,6 +46,8 @@ function Light() {
     const anim = new URLSearchParams(window.location.search).get("anim");
     live.speed = anim === "walk" ? 3 : anim === "run" ? 7 : 0;
     live.swinging = anim === "swing";
+    // &guard=1: hold the shield-up guard pose (QA shot of the shield in hand).
+    live.shieldUp = Boolean(new URLSearchParams(window.location.search).get("guard"));
     // &door=1 / &hurt=1: hold the door-push or hurt-flinch pose (QA pose shots; in-game the door camera owns the view).
     {
       const q = new URLSearchParams(window.location.search);

@@ -516,6 +516,8 @@ const THIGH_LEN = 0.32;
 const SHIN_LEN = 0.3;
 const UPPER_ARM_GEO = shapedLimb(0.27, [[0, 0.08], [0.14, 0.072], [0.4, 0.071], [0.62, 0.06], [0.85, 0.049], [1, 0.05]]);
 const FOREARM_GEO = shapedLimb(0.24, [[0, 0.048], [0.16, 0.055], [0.45, 0.045], [0.82, 0.034], [1, 0.035]]);
+/** Run 147z5 HERO_ELBOW: the hero forearm has no bulge under the elbow, so the arm reads as one smooth limb (ref). */
+const HERO_FOREARM_GEO = shapedLimb(0.24, [[0, 0.05], [0.2, 0.05], [0.5, 0.044], [0.82, 0.035], [1, 0.035]]);
 const THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.112], [0.2, 0.118], [0.5, 0.098], [0.84, 0.072], [1, 0.068]]);
 /** Run 99: the hero's hip end is 1.5 cm slimmer so it stays inside the belt and skirt (it poked out blue). */
 const HERO_THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.096], [0.2, 0.104], [0.5, 0.096], [0.84, 0.072], [1, 0.068]]);
@@ -528,7 +530,7 @@ const HERO_LEG_OVAL: [number, number, number] = [0.66, 1, 0.84]; // Run 147z3: s
 /** Run 147z4: smaller hero head (ref proportions; was 1.07). Hair and cap scale with it; the chin stays on the neck. */
 const HERO_HEAD_K = 0.93;
 const HERO_CHIN_Y = 0.55;
-const HERO_ARM_SLIM: [number, number, number] = [0.8, 1, 0.8];
+const HERO_ARM_SLIM: [number, number, number] = [0.8, 1.12, 0.8]; // Run 147z5: 1.12 long so the wrist reaches the hand (was a 3 cm gap)
 /** Run 147z3: longer hero upper arms (ref: hands hang to mid-thigh); the elbow moves down 4 cm with it. */
 const HERO_UPPER_ARM: [number, number, number] = [0.8, 1.15, 0.8];
 /** Run 147x: hero shins 3 cm longer (Payton: longer legs); the stand lift grows to match. */
@@ -2953,7 +2955,13 @@ export function Humanoid({
             </mesh>
           )}
           <group ref={lFore} name={hero ? "heroForeL" : undefined} position={[0, hero ? -0.32 : -0.28, 0.01]}>
-            <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
+            {hero ? (
+              <mesh position={[0, 0.012, 0.0]} scale={[0.85, 1.3, 0.95]} castShadow /* Run 147z5 HERO_ELBOW: rounds the elbow joint */>
+                <sphereGeometry args={[0.046, 10, 8]} />
+                {lamb(look.skin, { kind: "skin" })}
+              </mesh>
+            ) : null}
+            <mesh geometry={hero ? HERO_FOREARM_GEO : FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
               {lamb(hero ? look.skin : longSleeve ? sleeveCol : look.skin, { kind: longSleeve && !hero ? "cloth" : "skin" }) /* Run 147s: bare forearms (ref) */}
             </mesh>
             {hero ? (
@@ -3001,7 +3009,13 @@ export function Humanoid({
             </mesh>
           )}
           <group ref={rFore} name={hero ? "heroForeR" : undefined} position={[0, hero ? -0.32 : -0.28, 0.01]}>
-            <mesh geometry={FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
+            {hero ? (
+              <mesh position={[0, 0.012, 0.0]} scale={[0.85, 1.3, 0.95]} castShadow /* Run 147z5 HERO_ELBOW: rounds the elbow joint */>
+                <sphereGeometry args={[0.046, 10, 8]} />
+                {lamb(look.skin, { kind: "skin" })}
+              </mesh>
+            ) : null}
+            <mesh geometry={hero ? HERO_FOREARM_GEO : FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
               {lamb(hero ? look.skin : longSleeve ? sleeveCol : look.skin, { kind: longSleeve && !hero ? "cloth" : "skin" }) /* Run 147s: bare forearms (ref) */}
             </mesh>
             {hero ? (
