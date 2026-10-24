@@ -3009,7 +3009,7 @@ export function Humanoid({
                 <group visible={false} /* Run 147t: no wrist bands (ref) */><HeroBracer /></group>
               </group>
             ) : null}
-            <group ref={lHand} name={hero ? "heroHandL" : undefined} position={[0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
+            <group ref={lHand} name={hero ? "heroHandL" : undefined} position={[0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
               <HandFingers skin={look.skin} /* Run 147s: bare hands (ref) */ />
               {hero ? <FluteFingers seed={0.37} /> : null}
             </group>
@@ -3069,7 +3069,7 @@ export function Humanoid({
                 <group visible={false} /* Run 147t: no wrist bands (ref) */><HeroBracer /></group>
               </group>
             ) : null}
-            <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.04 : 0.94}>
+            <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
               <HandFingers skin={look.skin} /* Run 147s: bare hands (ref) */ />
               {hero ? <FluteFingers seed={1.81} /> : null}
             </group>
