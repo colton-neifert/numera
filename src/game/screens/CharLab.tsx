@@ -1,3 +1,4 @@
+import { ForgeCinema } from "../intro/ForgeCinema";
 import { useEffect, useMemo } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -157,6 +158,8 @@ function ChestAt({ size, x }: { size: "big" | "small"; x: number }) {
 }
 
 export function CharLab() {
+  // Run 147z2: ?cinema=1 plays the intro ForgeCinema on its own (QA shots of the hero after the stand lift).
+  if (new URLSearchParams(window.location.search).get("cinema")) return <ForgeCinema onDone={() => {}} />;
   const q = useMemo(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search), []);
   const who = q.get("who") ?? "all";
   const cam = q.get("cam") ?? (who === "all" ? "wide" : "three");

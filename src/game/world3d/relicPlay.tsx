@@ -135,14 +135,17 @@ export function HipLantern({ worldId }: { worldId: WorldId }) {
   const has = useGame((s) => s.hasLantern);
   const glass = useRef<THREE.MeshLambertMaterial>(null);
   const g = useRef<THREE.Group>(null);
+  const hip = useRef<THREE.Group>(null);
   const lit = lanternWorld(worldId);
   useFrame(({ clock }) => {
+    if (hip.current) hip.current.position.y = 0.98 + live.standLift;
     if (g.current) g.current.rotation.x = Math.sin(clock.elapsedTime * 6) * Math.min(0.35, Math.abs(live.groundSpeed) * 0.04);
     if (glass.current) glass.current.emissiveIntensity = lit ? 1.4 + Math.sin(clock.elapsedTime * 11) * 0.12 : 0.05;
   });
   if (!has) return null;
+  // Run 147z2: hip height follows the hero's stand lift (live.standLift; he no longer stands 25 cm into the ground).
   return (
-    <group position={[-0.3, 0.98, 0.06]}>
+    <group ref={hip} position={[-0.3, 0.98, 0.06]}>
       <group ref={g} name="hipLantern">
         <mesh position={[0, -0.02, 0]}>
           <torusGeometry args={[0.035, 0.008, 4, 8]} />

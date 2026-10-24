@@ -4360,7 +4360,7 @@ function Player({
  * the camera, bobs gently, and plays a lock-in (drops in from above, overshoot scale, quick spin) on acquire.
  * "focus" (no target) shows nothing. Height sits above a head (foes/people) or a lid (chests/signs).
  */
-const MARK_H: Record<string, number> = { foe: 2.25, boss: 3.6, npc: 2.55, sign: 1.9, chest: 1.35, switch: 1.2 };
+const MARK_H: Record<string, number> = { foe: 2.25, boss: 3.6, npc: 2.76, /* Run 147z2: villagers stand 0.21 higher */ sign: 1.9, chest: 1.35, switch: 1.2 };
 function LockReticle() {
   const g = useRef<THREE.Group>(null);
   const tri = useMemo(() => {

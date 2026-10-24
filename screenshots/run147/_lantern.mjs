@@ -1,0 +1,10 @@
+import { boot } from "../run55/_lib.mjs";
+const { browser, page, L } = await boot("low", { width: 640, height: 480 }, false);
+await L(() => { const l = window.__gameTest.live(); l.god = true; l.warpTo = { x: 14, z: -58 }; });
+await page.waitForTimeout(9000);
+const ok = await L(async () => { const m = await import("/src/game/store.ts").catch(() => null) ?? await import("/src/game/state.ts").catch(() => null); const s = m?.useGame?.getState?.(); if (!s) return "nostore"; m.useGame.setState({ hasLantern: true }); return "ok"; });
+await page.waitForTimeout(3000);
+const r = await L(() => { const s = window.__scene; const v = s.position.clone(); const h = s.getObjectByName("hipLantern"); const t = s.getObjectByName("heroTorso"); const b = s.getObjectByName("heroLegL"); if (!h) return "nolantern"; return { lantern: +h.getWorldPosition(v.clone()).y.toFixed(3), hip: +b.getWorldPosition(v.clone()).y.toFixed(3), torso: +t.getWorldPosition(v.clone()).y.toFixed(3) }; });
+console.log(ok, JSON.stringify(r));
+await page.screenshot({ path: "screenshots/run147/lantern.jpg", quality: 80 });
+await browser.close();

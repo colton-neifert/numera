@@ -299,7 +299,9 @@ function heroBangs(base: number[], lit: number[], mid: number[]) {
     const A = (a: number, e: number): [number, number] => [sd * a, e];
     const own = sd < 0 ? lit : base;
     // Run 147u: fewer, bigger chunks - one broad bang per side beside the V, then the wing.
-    heroChunk([A(2, 90), A(3, 60), V(sd * 7, 23, 0.075), V(sd * 22, 21, 0.08), V(sd * 36, 23, 0.085), A(48, 32), A(42, 86)], 0.1, 0.03, sd < 0 ? mid : own);
+    // Run 147z2 (ref face close-up): heavier bangs - the centre V is narrower (skin only down to ~e40 at the part), a
+    // middle point at the brows, and a thicker chunk.
+    heroChunk([A(2, 90), A(2, 42), V(sd * 4, 21.5, 0.07), V(sd * 12, 20.5, 0.075), V(sd * 24, 20.5, 0.08), V(sd * 36, 14, 0.085), A(48, 32), A(42, 86)], 0.12, 0.03, sd < 0 ? mid : own);
     heroChunk([A(42, 84), A(46, 36), new THREE.Vector3(sd * 0.32, 0.79, -0.15), A(74, 44), A(86, 58), A(70, 72)], 0.1, 0.035, own);
     // Top half: from the part over the crown to the back.
     heroChunk([A(1, 92), A(2, 76), A(30, 76), A(80, 70), A(130, 70), A(178, 74), A(179, 92)], 0.105, 0.0, own);

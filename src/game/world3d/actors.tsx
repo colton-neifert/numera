@@ -1225,6 +1225,7 @@ export function Humanoid({
       const sl = standLift.current.position;
       if (riding && !offFoot) sl.y = want;
       else sl.y += (want - sl.y) * (1 - Math.exp(-Math.min(dt, 0.05) * 12));
+      live.standLift = sl.y;
     }
     const wantArm = hopping ? -2.35 : slam ? 1.25 : hurt ? 0.4 : ce * 1.05;
     armLerp.current += (wantArm - armLerp.current) * (1 - Math.exp(-dt * 16));

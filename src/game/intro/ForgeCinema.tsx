@@ -435,7 +435,8 @@ function ForgeScene({
         <NightVale />
         <group ref={heroRun} visible={false}>
           <Humanoid look={HERO_LOOK} hero gait={gait} />
-          <mesh position={[0.22, 1.12, 0.18]}>
+          {/* Run 147z2: +0.25 with the hero's stand lift (he no longer stands 25 cm into the ground). */}
+          <mesh position={[0.22, 1.37, 0.18]}>
             <octahedronGeometry args={[0.14, 0]} />
             <meshLambertMaterial color="#3ecf6a" emissive="#3ecf6a" emissiveIntensity={1.2} />
           </mesh>

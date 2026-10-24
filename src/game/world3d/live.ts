@@ -219,6 +219,8 @@ export const live = {
   horsePhase: 0,
   /** Hero leg-swing phase (rad, legs = sin); heel strikes at π/2 + kπ drive footsteps. */
   footPhase: 0,
+  /** Run 147z2: the hero's current stand lift (m, world): 0.25 on foot, 0 seated/riding/swimming. Read by hip gear. */
+  standLift: 0,
   /** Wading and pushing through the water (Shift / full stick); see wadeDrag in WorldCanvas. */
   wadePush: false,
   /** Swim stroke phase (rad): a hand enters the water every π (actors writes, waterFx reads). */
