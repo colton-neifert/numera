@@ -487,6 +487,9 @@ function shapedLimb(len: number, pts: [number, number][]) {
 }
 /** Run 40: everything above the hips rides up this much so the longer legs (thigh +0.02, shin +0.02) still land. */
 const BODY_LIFT = 0.04;
+/** Run 147x: the hero's soles sat ~23 cm under the ground (hip 0.56 - legs 0.64 - sole 0.14, x1.1), in charlab and
+ * in the world. On foot the whole hero is lifted to stand on the ground; ride/zip/swim/climb/faint keep their tuned heights. */
+const HERO_STAND_LIFT = 0.22;
 /** Run 101: how far the body sinks at the bottom of the faint kneel (knees and shins just on the ground). */
 const FAINT_DROP = -0.11;
 /** Run 103: share of the faint drop allowed at shin fold s (0..1), from the measured lowest leg point with no
@@ -950,6 +953,7 @@ export function Humanoid({
   offer?: boolean;
 }) {
   const root = useRef<THREE.Group>(null);
+  const standLift = useRef<THREE.Group>(null);
   const torso = useRef<THREE.Group>(null);
   const chest = useRef<THREE.Group>(null);
   const lArm = useRef<THREE.Group>(null);
@@ -1197,6 +1201,11 @@ export function Humanoid({
     const slam = act === "slam" || viewA === "land";
     const hurt = act === "hurt" || Boolean(hero && live.heroFlash > 0.4) || viewA === "hurt";
     hopY.current += ((hopping ? 0.92 : slam ? 0 : hurt ? 0.08 : 0) - hopY.current) * (1 - Math.exp(-dt * (slam ? 22 : 10)));
+    if (hero && standLift.current) {
+      const offFoot = live.mounted || live.mountT > 0 || live.dismountT > 0 || live.zipping || live.swim || live.climbing || live.passedOut;
+      const sl = standLift.current.position;
+      sl.y += ((offFoot ? 0 : HERO_STAND_LIFT) - sl.y) * (1 - Math.exp(-Math.min(dt, 0.05) * 12));
+    }
     const wantArm = hopping ? -2.35 : slam ? 1.25 : hurt ? 0.4 : ce * 1.05;
     armLerp.current += (wantArm - armLerp.current) * (1 - Math.exp(-dt * 16));
 
@@ -2415,10 +2424,10 @@ export function Humanoid({
       if (onTerrain) {
         const sx = gradX * Math.cos(live.yaw) - gradZ * Math.sin(live.yaw);
         const sz = gradX * Math.sin(live.yaw) + gradZ * Math.cos(live.yaw);
-        blob.current.position.y = -root.current.position.y / 1.1 + 0.02 + Math.min(0.12, Math.hypot(sx, sz) * 0.04);
+        blob.current.position.y = -(root.current.position.y + (standLift.current?.position.y ?? 0)) / 1.1 + 0.02 + Math.min(0.12, Math.hypot(sx, sz) * 0.04);
         blob.current.rotation.set(-root.current.rotation.x - Math.atan(sz), 0, -root.current.rotation.z + Math.atan(sx));
       } else {
-        blob.current.position.y = 0;
+        blob.current.position.y = -(standLift.current?.position.y ?? 0) / 1.1;
         blob.current.rotation.set(0, 0, 0);
       }
     }
@@ -2647,7 +2656,8 @@ export function Humanoid({
   // thighs for a frame or two (toes down) while the squash drops the body: a short hop dipped the boots 4.6 cm
   // into the grass. While landing, lift the body by however far the lowest sole is under where it stands still.
   useFrame(() => {
-    if (!hero || !root.current || !lLeg.current || !rLeg.current || live.landSquash <= 0.01) return;
+    // Run 147x: also while moving on foot (a planted stride dipped the soles up to 15 cm on flat grass).
+    if (!hero || !root.current || !lLeg.current || !rLeg.current || (live.landSquash <= 0.01 && Math.abs(live.groundSpeed ?? 0) < 0.3)) return;
     if (!live.grounded || live.mounted || live.swim || live.climbing || live.crouch || live.sit || live.bed || live.passedOut || act) return;
     const hc = heightAt(live.x, live.z);
     const onTerrain = Math.abs(live.y - hc) < 0.06;
@@ -2677,7 +2687,7 @@ export function Humanoid({
     }
     // Standing still the lowest sole vertex is 22.3 cm under live.y on this rig (hero scale 1.1, measured on flat
     // grass); learning it at runtime picked up warp/house frames (-2.2 m) and the idle weight shift (-0.9 cm).
-    const sink = HERO_SOLE_REST - worst;
+    const sink = HERO_SOLE_REST + (standLift.current?.position.y ?? 0) - worst; // Run 147x: rest moves up with the stand lift
     if (import.meta.env.DEV) (window as unknown as { __sole?: number[] }).__sole = [HERO_SOLE_REST, worst, sink];
     if (sink > 0.002 && root.current.parent) {
       root.current.parent.getWorldScale(_soleS);
@@ -2689,6 +2699,7 @@ export function Humanoid({
   });
 
   return (
+    <group ref={standLift}>
     <group ref={root} scale={[kid ? KID_WIDE : hero ? 1.1 : bodyScale * bodyWide, kid ? KID_TALL : hero ? 1.1 : bodyScale, kid ? KID_WIDE : hero ? 1.1 : bodyScale * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
       <group ref={blob}>
         <GroundBlob radius={hero ? 0.5 : 0.4} opacity={0.32} y={0.02} />
@@ -3118,6 +3129,7 @@ export function Humanoid({
         </group>
       </group>
       </group>
+    </group>
     </group>
   );
 }
