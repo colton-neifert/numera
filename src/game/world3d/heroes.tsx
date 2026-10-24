@@ -885,7 +885,7 @@ export function HeroHair({ color, style, hero, under }: { color: string; style?:
   const g = hairGeos(id, under);
   const cols = useMemo(() => {
     // Highlights go warm (sunlit), never toward white, so brown hair does not turn grey.
-    const lit = new THREE.Color(color).lerp(new THREE.Color("#e0a860"), 0.24);
+    const lit = new THREE.Color(color).lerp(new THREE.Color(hero ? "#e8c470" : "#e0a860"), 0.24); // Run 147z7: hero highlight golden, not orange
     return { scalp: shade(color, -0.36), dark: shade(color, -0.24), mid: shade(color, -0.1), base: color, lit: `#${lit.getHexString()}` };
   }, [color]);
   const tieAt = useMemo(() => {
@@ -900,7 +900,9 @@ export function HeroHair({ color, style, hero, under }: { color: string; style?:
       <mesh geometry={g.scalp}>{lamb(cols.scalp, { kind: "hair", flat: true })}</mesh>
       {(["dark", "mid", "base", "lit"] as const).map((k) => (
         <mesh key={k} geometry={g[k]} castShadow>
-          {lamb(cols[k], { kind: "hair", flat: true })}
+          {id === "center" && hero
+            ? lamb(cols[k], { kind: "hair", flat: true, emissive: "#dcb860", emit: 0.07 }) /* Run 147z7: a soft golden self-light so the shaded back reads golden like the ref, not orange */
+            : lamb(cols[k], { kind: "hair", flat: true })}
         </mesh>
       ))}
       {id === "center" && hero && !under && !heroLab.noCap ? (

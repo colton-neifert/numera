@@ -208,7 +208,7 @@ function scalp(style: HairStyle, out: number[]) {
 
 /** Run 147k: the hero's smooth faceted cap of hair (ref mannequin): one low-poly shell over the crown and back,
  *  cut above the bangs at the front, over the ears at the sides and just above the nape points at the back. */
-function heroShell(out: number[]) {
+function heroShell(out: number[], rim?: number[]) {
   const W = 10; // Run 147z6: bigger facets like the ref dome (was 14 x 8)
   const H = 5;
   const cut: [number, number][] = [[0, 60], [40, 54], [70, 34], [100, 6], [140, -4], [180, -8]]; // Run 147z6: back edge raised to a ledge over the nape locks
@@ -234,7 +234,10 @@ function heroShell(out: number[]) {
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
       const A = pt(i, j), B = pt(i + 1, j), C = pt(i + 1, j + 1), D2 = pt(i, j + 1);
-      out.push(A.x, A.y, A.z, C.x, C.y, C.z, B.x, B.y, B.z, A.x, A.y, A.z, D2.x, D2.y, D2.z, C.x, C.y, C.z);
+      // Run 147z7: the bottom row at the back (the ledge's rolled-under rim) in the shadow tone so the ledge reads.
+      const a0 = (i / W) * 360 - 180;
+      const dst = rim && j === H - 1 && Math.abs(a0 + 18) > 90 ? rim : out;
+      dst.push(A.x, A.y, A.z, C.x, C.y, C.z, B.x, B.y, B.z, A.x, A.y, A.z, D2.x, D2.y, D2.z, C.x, C.y, C.z);
     }
   }
 }
@@ -316,10 +319,10 @@ function heroChunks(base: number[], mid: number[], dark?: number[]) {
   };
   // Run 147z6 (ref back view): under the dome's ledge, a row of seven separate pointed locks in two layers (alternate
   // ones sit further out and end lower) so the back reads as faceted chunks with depth, not one sheet.
-  const nape: [number, number, number][] = [[180, -74, 0.15], [154, -62, 0.12], [206, -62, 0.12], [129, -68, 0.145], [231, -68, 0.145], [106, -46, 0.11], [254, -46, 0.11]];
+  const nape: [number, number, number][] = [[180, -82, 0.17], [154, -70, 0.14], [206, -70, 0.14], [129, -77, 0.165], [231, -77, 0.165], [106, -58, 0.12], [254, -58, 0.12]];
   nape.forEach(([a, tipE, d], k) => {
     const w = 19;
-    heroChunk([[a - w, 8], [a + w, 8], [a + w * 0.75, -20], V(a, tipE, 0.04), [a - w * 0.75, -20]], d, 0.06, k % 2 === 0 ? base : dark ?? mid); // inner layer in the shadow tone
+    heroChunk([[a - w, 8], [a + w, 8], [a + w * 0.55, -24], V(a, tipE, 0.075), [a - w * 0.55, -24]], d, 0.06, k % 2 === 0 ? base : dark ?? mid); // inner layer in the shadow tone
   });
   // Side locks in front of the ear down to the jaw (ref front view), narrow so the ear still shows.
   for (const sd of [-1, 1]) heroChunk([[sd * 60, 54], [sd * 74, 52], [sd * 74, 22], new THREE.Vector3(sd * 0.28, 0.56, -0.12), [sd * 62, 26]], 0.07, 0.02, mid);
@@ -546,8 +549,10 @@ export function hairGeos(style: HairStyle, under = false): HairGeos {
   orient(buckets.scalp, 0, SKULL_C);
   if (style === "center" && !under) {
     const n0 = buckets.base.length;
-    heroShell(buckets.base);
+    const m0 = buckets.mid.length;
+    heroShell(buckets.base, buckets.mid);
     orient(buckets.base, n0, SKULL_C);
+    orient(buckets.mid, m0, SKULL_C);
     heroBangs(buckets.base, buckets.lit, buckets.mid);
     heroChunks(buckets.base, buckets.mid, buckets.dark);
     heroSeam(buckets.dark);
