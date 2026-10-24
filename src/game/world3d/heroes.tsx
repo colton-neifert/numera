@@ -460,26 +460,28 @@ export function HeroScarf() {
   );
 }
 
-export function HeroBelt({ gold = GOLD }: { gold?: string }) {
+/** Run 147z11 (ref-link-full): a wider, darker belt band and a bigger dull-brass square buckle. */
+const BELT_DARK = "#3a2214";
+export function HeroBelt({ gold = "#957436" }: { gold?: string }) {
   return (
     <group>
       <mesh position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]}>
-        <cylinderGeometry args={[0.24, 0.246, 0.075, 28, 1, true]} />
-        {lamb(LEATHER, { kind: "leather", side: THREE.DoubleSide })}
+        <cylinderGeometry args={[0.242, 0.248, 0.1, 28, 1, true]} />
+        {lamb(BELT_DARK, { kind: "leather", side: THREE.DoubleSide })}
       </mesh>
       <mesh position={[0, 0.005, -0.168]} castShadow>
-        <boxGeometry args={[0.1, 0.085, 0.035]} />
-        {lamb(gold, { kind: "metal" })}
+        <boxGeometry args={[0.13, 0.115, 0.035]} />
+        {lamb(gold, { kind: "leather" }) /* matte, so it does not blow out white in the sun */}
       </mesh>
       <mesh position={[0, 0.005, -0.186]}>
-        <boxGeometry args={[0.048, 0.04, 0.012]} />
-        {lamb("#6a4a20")}
+        <boxGeometry args={[0.08, 0.065, 0.012]} />
+        {lamb(BELT_DARK)}
       </mesh>
       {/* The tail end comes through the buckle and is tucked down under the band, so the belt reads as one
           strap wrapped round, not a painted ring. Keeper loops and stitch rivets go all the way round. */}
       <mesh position={[0.075, -0.035, -0.176]} rotation={[0.08, 0, -0.12]} castShadow>
-        <boxGeometry args={[0.07, 0.06, 0.016]} />
-        {lamb(LEATHER, { kind: "leather" })}
+        <boxGeometry args={[0.07, 0.07, 0.016]} />
+        {lamb(BELT_DARK, { kind: "leather" })}
       </mesh>
       {[0.9, 1.8, 2.6, 3.14, 3.68, 4.5, 5.4].map((a) => (
         <mesh key={a} position={[Math.sin(a) * 0.246 * 0.96, 0, -Math.cos(a) * 0.246 * 0.74 + 0.02]} rotation={[0, a, 0]}>
@@ -1728,9 +1730,9 @@ export function HeroBoot({ color, hero }: { color: string; hero?: boolean }) {
         {lamb(color, { kind: "leather" })}
       </mesh>
       {/* Run 147z (ref-link-full boots): the hero's cuff is a chunky turned-down roll, wider and deeper. */}
-      <mesh position={[0, hero ? 0.26 : 0.24, 0.004]} scale={[1, 1, 0.94]} castShadow>
-        <cylinderGeometry args={hero ? [0.128, 0.112, 0.12, 16] : [0.1, 0.09, 0.08, 16]} />
-        {lamb(shade(color, 0.12), { kind: "leather" })}
+      <mesh position={[0, hero ? 0.245 : 0.24, 0.004]} scale={[1, 1, 0.94]} castShadow /* Run 147z11: deeper fold-over cuff that flares out at its lip (ref) */>
+        <cylinderGeometry args={hero ? [0.128, 0.138, 0.15, 16] : [0.1, 0.09, 0.08, 16]} />
+        {lamb(shade(color, hero ? 0.04 : 0.12), { kind: "leather" })}
       </mesh>
       {/* Foot: ankle blends into an instep that rounds down to the toe. */}
       <mesh position={[0, -0.072, -0.085]} scale={[0.92, 0.6, 1.72]} castShadow>

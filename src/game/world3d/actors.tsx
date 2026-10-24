@@ -558,17 +558,17 @@ const SLEEVE_GEO = lathe(
  *  a low cap over the joint, then a near-straight tube a few mm proud, ending above the elbow. */
 const HERO_SLEEVE_GEO = lathe(
   [
-    [0.001, 0.074],
-    [0.045, 0.068],
-    [0.075, 0.045],
-    [0.088, 0.01],
+    [0.001, 0.058],
+    [0.05, 0.054],
+    [0.078, 0.034],
+    [0.088, 0.004],
     [0.086, -0.05],
-    [0.08, -0.123],
-    [0.072, -0.126],
-    [0.068, -0.11],
+    [0.082, -0.09],
+    [0.074, -0.093],
+    [0.07, -0.08],
   ],
   18,
-);
+); // Run 147z11 HERO_SLEEVE_SHORT: 3 cm shorter, lower and flatter over the shoulder (ref)
 
 /** Run 40: torso profiles (below) have a chest that swells under the shoulders and a waist that nips in above
  *  the belt, 24 sides instead of 8. Hero tunic: rounded shoulders, nipped waist, a skirt that kicks out over the hips. */
@@ -2944,8 +2944,8 @@ export function Humanoid({
               <mesh geometry={HERO_SLEEVE_GEO} castShadow>
                 {lamb(bodyCloth, { kind: "cloth" })}
               </mesh>
-              <mesh position={[0, -0.123, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[0.079, 0.009, 6, 20]} />
+              <mesh position={[0, -0.09, 0]} rotation={[Math.PI / 2, 0, 0]} /* Run 147z11 HERO_SLEEVE_SHORT */>
+                <torusGeometry args={[0.081, 0.009, 6, 20]} />
                 {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
               </mesh>
             </group>
@@ -2998,8 +2998,8 @@ export function Humanoid({
               <mesh geometry={HERO_SLEEVE_GEO} castShadow>
                 {lamb(bodyCloth, { kind: "cloth" })}
               </mesh>
-              <mesh position={[0, -0.123, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[0.079, 0.009, 6, 20]} />
+              <mesh position={[0, -0.09, 0]} rotation={[Math.PI / 2, 0, 0]} /* Run 147z11 HERO_SLEEVE_SHORT */>
+                <torusGeometry args={[0.081, 0.009, 6, 20]} />
                 {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
               </mesh>
             </group>
