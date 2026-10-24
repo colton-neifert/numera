@@ -353,7 +353,7 @@ export function LushEyes({
                 lidded
                   ? lidLine
                   : arc(cx, EYE_Y, rx * 1.02, ry * 1.02, sd > 0 ? Math.PI * 0.94 : Math.PI * 0.06, sd > 0 ? Math.PI * 0.1 : Math.PI * 0.9, 16),
-                (u) => 0.006 + 0.012 * Math.pow(u, 1.4),
+                (u) => (gaze ? 1.6 : 1) /* Run 147z30: hero lash line heavier (ref) */ * (0.006 + 0.012 * Math.pow(u, 1.4)),
                 MM * 7,
               )}
               color="#1c100b"
