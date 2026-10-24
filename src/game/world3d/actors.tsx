@@ -525,6 +525,9 @@ const LEG_OVAL: [number, number, number] = [0.86, 1, 1.04];
 /** Run 147u: the hero's legs a little thinner (ref); lengths unchanged so foot contact and landings stay exact. */
 const HERO_LEG_OVAL: [number, number, number] = [0.66, 1, 0.84]; // Run 147z3: slimmer (ref) - was [0.76, 1, 0.92]
 /** Run 147z3: slimmer hero arms (ref-link-full: thin arms); hands keep their size so grips are unchanged. */
+/** Run 147z4: smaller hero head (ref proportions; was 1.07). Hair and cap scale with it; the chin stays on the neck. */
+const HERO_HEAD_K = 0.93;
+const HERO_CHIN_Y = 0.55;
 const HERO_ARM_SLIM: [number, number, number] = [0.8, 1, 0.8];
 /** Run 147z3: longer hero upper arms (ref: hands hang to mid-thigh); the elbow moves down 4 cm with it. */
 const HERO_UPPER_ARM: [number, number, number] = [0.8, 1.15, 0.8];
@@ -2882,7 +2885,7 @@ export function Humanoid({
         {/* Brief 7: slightly larger cartoon heads, grown about the neck so the chin still meets the collar.
             Run 82: the hero's sat 3.6 cm low, so from the front his chin rested on the collar and the Run 40 neck
             never showed; lifted 4 cm so a short neck reads above the V-neck (same head, hair and ears). */}
-        <group scale={kid ? 1.1 : hero ? 1.07 : 1.02} position={[0, kid ? -0.008 : hero ? 0.004 : -0.037, 0]} ref={head} name={hero ? "heroHead" : undefined}>
+        <group scale={kid ? 1.1 : hero ? HERO_HEAD_K : 1.02} position={[0, kid ? -0.008 : hero ? 0.004 + (1.07 - HERO_HEAD_K) * HERO_CHIN_Y : -0.037, 0]} ref={head} name={hero ? "heroHead" : undefined}>
           {hero ? (
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
