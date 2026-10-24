@@ -29,7 +29,8 @@ type HairLook = {
 };
 
 import { lamb as matLamb } from "./mats";
-import { capGeo, hairGeos, scalpAt, type HairStyle } from "./hairLocks";
+import { capGeo, hairGeos, heroCapGeo, heroLab, scalpAt, type HairStyle } from "./hairLocks";
+const HERO_CAP_GEO = heroCapGeo();
 import { LushBlush, LushBrows, LushEyes, LushLids, LushMouth, LushSkull } from "./lush/face";
 import { useDisposable } from "./useDisposable";
 import { updateHeroFace } from "./heroFace";
@@ -848,7 +849,7 @@ export function HeroHead({
         <LushLids wide={wide} />
       </group>
       {asleep ? <LushLids wide={wide} /> : null}
-      <LushBrows kind={mood.brows} girl={girl} color={shade(look.hair ?? "#3a2416", -0.35)} eyeTop={0.074 * wide * eyeStyle.sy * (eyeMode === "wide" ? 1.08 : 1)} />
+      <LushBrows kind={mood.brows} girl={girl} hero={heroFace} color={shade(look.hair ?? "#3a2416", heroFace ? -0.3 : -0.35)} eyeTop={0.074 * wide * eyeStyle.sy * (eyeMode === "wide" ? 1.08 : 1)} />
       <LushMouth kind={mood.mouth} skin={heroFace ? look.skin : undefined} />
     </group>
   );
@@ -902,6 +903,12 @@ export function HeroHair({ color, style, hero, under }: { color: string; style?:
           {lamb(cols[k], { kind: "hair", flat: true })}
         </mesh>
       ))}
+      {id === "center" && hero && !under && !heroLab.noCap ? (
+        // Run 147t: the hero's green cap (ref), over the custom hair rather than swapping it for the villager set.
+        <mesh geometry={HERO_CAP_GEO} castShadow>
+          {lamb("#3f8a3a", { kind: "cloth", flat: true })}
+        </mesh>
+      ) : null}
       {tieAt ? (
         <mesh position={[tieAt[0], tieAt[1] - 0.02, tieAt[2] + 0.03]} rotation={[0.5, 0, 0]} castShadow>
           <cylinderGeometry args={[0.05, 0.05, 0.05, 6]} />
@@ -1713,12 +1720,13 @@ export function HeroBoot({ color }: { color: string }) {
   // Run 66: static shoe, baked into one draw (vertex colours) instead of eight.
   return (
     <StaticMerge>
-      <mesh position={[0, 0.06, 0.004]} scale={[1, 1, 0.94]} castShadow>
-        <cylinderGeometry args={[0.079, 0.068, 0.24, 16]} />
+      {/* Run 147s: taller shaft to mid-shin and a big folded cuff (ref boots). */}
+      <mesh position={[0, 0.1, 0.004]} scale={[1, 1, 0.94]} castShadow>
+        <cylinderGeometry args={[0.08, 0.068, 0.32, 16]} />
         {lamb(color, { kind: "leather" })}
       </mesh>
-      <mesh position={[0, 0.172, 0.004]} scale={[1, 1, 0.94]} castShadow>
-        <cylinderGeometry args={[0.092, 0.086, 0.05, 16]} />
+      <mesh position={[0, 0.24, 0.004]} scale={[1, 1, 0.94]} castShadow>
+        <cylinderGeometry args={[0.1, 0.09, 0.08, 16]} />
         {lamb(shade(color, 0.12), { kind: "leather" })}
       </mesh>
       {/* Foot: ankle blends into an instep that rounds down to the toe. */}
