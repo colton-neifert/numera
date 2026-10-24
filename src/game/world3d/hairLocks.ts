@@ -326,10 +326,10 @@ function heroChunks(base: number[], mid: number[], dark?: number[]) {
   };
   // Run 147z6 (ref back view): under the dome's ledge, a row of seven separate pointed locks in two layers (alternate
   // ones sit further out and end lower) so the back reads as faceted chunks with depth, not one sheet.
-  const nape: [number, number, number][] = [[180, -82, 0.17], [154, -70, 0.14], [206, -70, 0.14], [129, -77, 0.11], [231, -77, 0.11], [116, -56, 0.05], [244, -56, 0.05]] /* Run 147z22 */ /* Run 147z20: side locks flatter so the ear stays clear in side view */ /* Run 147z8: outer pair tucked in toward the ears */;
+  const nape: [number, number, number][] = [[180, -92, 0.17], [154, -80, 0.14], [206, -80, 0.14], [129, -86, 0.11], [231, -86, 0.11], [116, -62, 0.05], [244, -62, 0.05]] /* Run 147z24: longer, spikier tips (ref) */ /* Run 147z22 */ /* Run 147z20: side locks flatter so the ear stays clear in side view */ /* Run 147z8: outer pair tucked in toward the ears */;
   nape.forEach(([a, tipE, d], k) => {
     const w = 19;
-    heroChunk([[a - w, 8], [a + w, 8], [a + w * 0.55, -24], V(a, tipE, 0.075), [a - w * 0.55, -24]], d, 0.06, k % 2 === 0 ? base : dark ?? mid); // inner layer in the shadow tone
+    heroChunk([[a - w, 8], [a + w, 8], [a + w * 0.4, -24], V(a, tipE, 0.06), [a - w * 0.4, -24]] /* Run 147z24: narrower toward the tip */, d, 0.06, k % 2 === 0 ? base : dark ?? mid); // inner layer in the shadow tone
   });
   // Side locks in front of the ear down to the jaw (ref front view), narrow so the ear still shows.
   for (const sd of [-1, 1]) heroChunk([[sd * 60, 54], [sd * 74, 52], [sd * 74, 22], new THREE.Vector3(sd * 0.28, 0.56, -0.12), [sd * 62, 26]], 0.07, 0.02, mid);
