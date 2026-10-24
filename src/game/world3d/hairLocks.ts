@@ -55,7 +55,9 @@ export function hairline(aDeg: number, style: HairStyle) {
   const pts: [number, number][] =
     style === "long" || style === "braid" || style === "pony"
       ? [[0, 42], [35, 33], [60, 18], [85, 6], [110, -6], [150, -20], [180, -24]]
-      : // Run 32: short styles lift over the ears (85-110°) so the pointed ears show.
+      : style === "center"
+        ? [[0, 70], [8, 58], [18, 40], [35, 33], [62, 26], [80, 40], [100, 38], [124, -4], [150, -20], [180, -26]] // Run 147z19: scalp clears the hero's part V
+        : // Run 32: short styles lift over the ears (85-110°) so the pointed ears show.
         [[0, 41], [35, 33], [62, 26], [80, 40], [100, 38], [124, -4], [150, -20], [180, -26]];
   for (let i = 0; i < pts.length - 1; i++) {
     const [a0, e0] = pts[i]!;
@@ -211,7 +213,7 @@ function scalp(style: HairStyle, out: number[]) {
 function heroShell(out: number[], rim?: number[]) {
   const W = 10; // Run 147z6: bigger facets like the ref dome (was 14 x 8)
   const H = 5;
-  const cut: [number, number][] = [[0, 60], [40, 54], [70, 34], [100, 6], [140, -4], [180, -8]]; // Run 147z6: back edge raised to a ledge over the nape locks
+  const cut: [number, number][] = [[0, 72], [20, 60], [40, 54], /* Run 147z19: shell clears the part V */ [70, 34], [100, 6], [140, -4], [180, -8]]; // Run 147z6: back edge raised to a ledge over the nape locks
   const cutE = (a: number) => {
     const x = Math.abs(((((a + 180) % 360) + 360) % 360) - 180);
     for (let i = 0; i < cut.length - 1; i++) {
@@ -229,7 +231,10 @@ function heroShell(out: number[], rim?: number[]) {
     const n = p.clone().sub(SKULL_C).normalize();
     // Run 147n: real volume like the ref - the hair stands well off the skull, most at the back.
     const back = (1 - Math.cos((a * Math.PI) / 180)) / 2;
-    return p.addScaledVector(n, 0.078 + 0.02 * back - (j / H) * 0.016 + 0.035 * back * (j / H) ** 2); // Run 147z18: softer rim (0.06 flared like a mushroom from behind). Run 147z6: dome bulges out at its back rim (overhang)
+    // Run 147z19: around the ear root the shell hugs the skull, so the ear sits in front of the hair (ref side view).
+    const aa = Math.abs(a);
+    const earK = Math.max(0, 1 - Math.abs(aa - 95) / 25) * Math.min(1, Math.max(0, (40 - e) / 20));
+    return p.addScaledVector(n, (0.078 + 0.02 * back - (j / H) * 0.016 + 0.035 * back * (j / H) ** 2) * (1 - 0.75 * earK)); // Run 147z18: softer rim (0.06 flared like a mushroom from behind). Run 147z6: dome bulges out at its back rim (overhang)
   };
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
@@ -304,7 +309,8 @@ function heroBangs(base: number[], lit: number[], mid: number[]) {
     // Run 147u: fewer, bigger chunks - one broad bang per side beside the V, then the wing.
     // Run 147z2 (ref face close-up): heavier bangs - the centre V is narrower (skin only down to ~e40 at the part), a
     // middle point at the brows, and a thicker chunk.
-    heroChunk([A(2, 90), A(2, 42), V(sd * 4, 21.5, 0.07), V(sd * 12, 20.5, 0.075), V(sd * 24, 20.5, 0.08), V(sd * 36, 14, 0.085), A(48, 32), A(42, 86)], 0.12, 0.03, sd < 0 ? mid : own);
+    // Run 147z19 (ref front): a deep, high centre-part V - skin shows up to e60 at the part, widening to the brows.
+    heroChunk([A(2, 90), V(sd * 2, 74, 0.04), V(sd * 7, 56, 0.045), V(sd * 18, 24, 0.075), V(sd * 24, 20.5, 0.08), V(sd * 36, 14, 0.085), A(48, 32), A(42, 86)], 0.12, 0.03, sd < 0 ? mid : own);
     heroChunk([A(42, 84), A(46, 36), new THREE.Vector3(sd * 0.32, 0.79, -0.15), A(74, 44), A(86, 58), A(70, 72)], 0.1, 0.035, own);
     // Top half: from the part over the crown to the back.
     heroChunk([A(1, 92), A(2, 76), A(30, 76), A(80, 70), A(130, 70), A(178, 74), A(179, 92)], 0.105, 0.0, own);

@@ -65,8 +65,12 @@ export function heroHeadGeo() {
     const t = Math.min(1, Math.max(0, (0.76 - y) / 0.28));
     const wf = Math.min(1, Math.max(0, (0.18 - z) / 0.3));
     x *= 1 - 0.34 * t * (0.4 + 0.6 * t) * wf;
+    // Run 147z19: narrower jaw (extra taper only below the cheekbones, so eye-line width and face length hold).
+    const jt = Math.min(1, Math.max(0, (0.7 - y) / 0.2));
+    x *= 1 - 0.12 * jt * wf;
     if (y < 0.58) {
       const k = Math.min(1, (0.58 - y) / 0.1) * Math.max(0, 1 - Math.abs(x) / 0.13) * wf;
+      x *= 1 - 0.22 * Math.min(1, (0.58 - y) / 0.1) * wf; // Run 147z19: sharper chin point (narrower, not lower)
       y -= 0.03 * k; // Run 147q: only a small point // Run 147p: longer, sharper chin (ref)
       z -= 0.014 * k;
     }
