@@ -489,7 +489,7 @@ function shapedLimb(len: number, pts: [number, number][]) {
 const BODY_LIFT = 0.04;
 /** Run 147x: the hero's soles sat ~23 cm under the ground (hip 0.56 - legs 0.64 - sole 0.14, x1.1), in charlab and
  * in the world. On foot the whole hero is lifted to stand on the ground; ride/zip/swim/climb/faint keep their tuned heights. */
-const HERO_STAND_LIFT = 0.22;
+const HERO_STAND_LIFT = 0.22 + 0.03 * 1.1; // + HERO_SHIN_EXTRA (3 cm, x1.1 hero scale)
 /** Run 101: how far the body sinks at the bottom of the faint kneel (knees and shins just on the ground). */
 const FAINT_DROP = -0.11;
 /** Run 103: share of the faint drop allowed at shin fold s (0..1), from the measured lowest leg point with no
@@ -522,6 +522,9 @@ const SHIN_GEO = shapedLimb(SHIN_LEN, [[0, 0.07], [0.1, 0.078], [0.28, 0.09], [0
 const LEG_OVAL: [number, number, number] = [0.86, 1, 1.04];
 /** Run 147u: the hero's legs a little thinner (ref); lengths unchanged so foot contact and landings stay exact. */
 const HERO_LEG_OVAL: [number, number, number] = [0.76, 1, 0.92];
+/** Run 147x: hero shins 3 cm longer (Payton: longer legs); the stand lift grows to match. */
+const HERO_SHIN_EXTRA = 0.03;
+const HERO_SHIN_OVAL: [number, number, number] = [0.76, (SHIN_LEN + HERO_SHIN_EXTRA) / SHIN_LEN, 0.92];
 void limb;
 /** Short set-in sleeve: a soft cap that flares to an open cuff. */
 const SLEEVE_GEO = lathe(
@@ -598,10 +601,10 @@ const TUNIC_SKIRT_GEO = lathe([
   [0.272, -0.07],
   [0.29, -0.13],
   [0.312, -0.2],
-  [0.33, -0.27],
-  [0.318, -0.278],
-  [0.296, -0.25],
-], 24); // Run 147s: tunic skirt longer and more flared, to mid-thigh (ref)
+  [0.33, -0.3],
+  [0.318, -0.308],
+  [0.296, -0.28],
+], 24); // Run 147x: 3 cm longer with the longer legs. Run 147s: tunic skirt longer and more flared, to mid-thigh (ref)
 /** Run 50: stitched seams on the hero bodice (both sides and down the back) so the tunic reads as sewn panels,
  *  not one moulded shell. Each seam is a thin tube that follows TUNIC_TOP_GEO's profile at one angle, a hair proud. */
 const TUNIC_PROFILE: [number, number][] = [[0.214, 0.478], [0.244, 0.4], [0.246, 0.33], [0.228, 0.24], [0.206, 0.15], [0.21, 0.09]];
@@ -797,9 +800,9 @@ const secSpring = (p: number, v: number, t: number, k: number, d: number, dt: nu
 
 /** Lighter band sewn round the hem. */
 const HEM_GEO = lathe([
-  [0.285, -0.145],
-  [0.293, -0.176],
-  [0.282, -0.185],
+  [0.324, -0.27],
+  [0.334, -0.301],
+  [0.322, -0.31],
 ], 24);
 /** Run 147l (Payton's ref sheet): the hero's hem is only SLIGHTLY ragged, a few small V notches cut up into the
  *  skirt and its hem band (every 6th lathe segment, ~2.4 cm). */
@@ -814,8 +817,8 @@ function notchHem(g: THREE.BufferGeometry, below: number) {
   p.needsUpdate = true;
   g.computeVertexNormals();
 }
-notchHem(TUNIC_SKIRT_GEO, -0.262);
-notchHem(HEM_GEO, -0.262);
+notchHem(TUNIC_SKIRT_GEO, -0.292);
+notchHem(HEM_GEO, -0.292); // Run 147x: follows the 3 cm longer hem
 /** Villager shirt: same build, shorter hem. */
 const SHIRT_GEO = lathe([
   [0.001, 0.575],
@@ -3099,14 +3102,14 @@ export function Humanoid({
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
         <group ref={lShin} position={[0, -THIGH_LEN, 0]}>
-          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
+          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
           <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
             <sphereGeometry args={[0.048, 12, 10]} />
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <group position={[0, -SHIN_LEN, -0.02]}>
+          <group position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]}>
             <HeroBoot color={look.boots} />
           </group>
         </group>
@@ -3116,14 +3119,14 @@ export function Humanoid({
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
         <group ref={rShin} position={[0, -THIGH_LEN, 0]}>
-          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
+          <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
           <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
             <sphereGeometry args={[0.048, 12, 10]} />
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <group position={[0, -SHIN_LEN, -0.02]}>
+          <group position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]}>
             <HeroBoot color={look.boots} />
           </group>
         </group>
