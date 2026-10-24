@@ -1714,7 +1714,7 @@ export function HandFingers({ skin, glove = false }: { skin: string; glove?: boo
   );
 }
 
-export function HeroBoot({ color }: { color: string }) {
+export function HeroBoot({ color, hero }: { color: string; hero?: boolean }) {
   // Run 40: a real shoe instead of stacked boxes. Round shaft that follows the ankle, a turned cuff, a foot that
   // rounds into the toe, a heel, and a dark sole that follows the outline (bottom stays at y = -0.144).
   // Run 66: static shoe, baked into one draw (vertex colours) instead of eight.
@@ -1722,11 +1722,12 @@ export function HeroBoot({ color }: { color: string }) {
     <StaticMerge>
       {/* Run 147s: taller shaft to mid-shin and a big folded cuff (ref boots). */}
       <mesh position={[0, 0.1, 0.004]} scale={[1, 1, 0.94]} castShadow>
-        <cylinderGeometry args={[0.08, 0.068, 0.32, 16]} />
+        <cylinderGeometry args={hero ? [0.09, 0.074, 0.32, 16] : [0.08, 0.068, 0.32, 16]} />
         {lamb(color, { kind: "leather" })}
       </mesh>
-      <mesh position={[0, 0.24, 0.004]} scale={[1, 1, 0.94]} castShadow>
-        <cylinderGeometry args={[0.1, 0.09, 0.08, 16]} />
+      {/* Run 147z (ref-link-full boots): the hero's cuff is a chunky turned-down roll, wider and deeper. */}
+      <mesh position={[0, hero ? 0.235 : 0.24, 0.004]} scale={[1, 1, 0.94]} castShadow>
+        <cylinderGeometry args={hero ? [0.128, 0.112, 0.12, 16] : [0.1, 0.09, 0.08, 16]} />
         {lamb(shade(color, 0.12), { kind: "leather" })}
       </mesh>
       {/* Foot: ankle blends into an instep that rounds down to the toe. */}

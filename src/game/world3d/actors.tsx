@@ -526,6 +526,8 @@ const LEG_OVAL: [number, number, number] = [0.86, 1, 1.04];
 const HERO_LEG_OVAL: [number, number, number] = [0.76, 1, 0.92];
 /** Run 147x: hero shins 3 cm longer (Payton: longer legs); the stand lift grows to match. */
 const HERO_SHIN_EXTRA = 0.03;
+/** Run 147z: bigger hero boots (ref-link-full): wider and longer, same height so the sole stays where it was. */
+const HERO_BOOT_SCALE: [number, number, number] = [1.15, 1, 1.12];
 const HERO_SHIN_OVAL: [number, number, number] = [0.76, (SHIN_LEN + HERO_SHIN_EXTRA) / SHIN_LEN, 0.92];
 void limb;
 /** Short set-in sleeve: a soft cap that flares to an open cuff. */
@@ -3118,8 +3120,8 @@ export function Humanoid({
             <sphereGeometry args={[0.048, 12, 10]} />
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <group position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]}>
-            <HeroBoot color={look.boots} />
+          <group position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]} scale={hero ? HERO_BOOT_SCALE : undefined}>
+            <HeroBoot color={look.boots} hero={hero} />
           </group>
         </group>
       </group>
@@ -3135,8 +3137,8 @@ export function Humanoid({
             <sphereGeometry args={[0.048, 12, 10]} />
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <group position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]}>
-            <HeroBoot color={look.boots} />
+          <group position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]} scale={hero ? HERO_BOOT_SCALE : undefined}>
+            <HeroBoot color={look.boots} hero={hero} />
           </group>
         </group>
       </group>
