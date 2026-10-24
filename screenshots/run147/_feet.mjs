@@ -3,7 +3,7 @@
 import { boot } from "../run55/_lib.mjs";
 const tag = process.argv[2] || "feet";
 const { browser, page, errors, L } = await boot("low", { width: 640, height: 480 }, false);
-const W = { x: Number(process.env.FX ?? -40), z: Number(process.env.FZ ?? -82) };
+const W = { x: Number(process.env.FX ?? -60), z: Number(process.env.FZ ?? -100) };
 await L((W) => { const l = window.__gameTest.live(); l.god = true; l.day = 0.42; l.warpTo = W; }, W);
 await page.waitForTimeout(12000);
 await page.mouse.click(320, 240).catch(() => {});

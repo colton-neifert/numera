@@ -489,6 +489,8 @@ function shapedLimb(len: number, pts: [number, number][]) {
 const BODY_LIFT = 0.04;
 /** Run 147x: the hero's soles sat ~23 cm under the ground (hip 0.56 - legs 0.64 - sole 0.14, x1.1), in charlab and
  * in the world. On foot the whole hero is lifted to stand on the ground; ride/zip/swim/climb/faint keep their tuned heights. */
+const NPC_LIFT = 0.214;
+const NPC_KID_LIFT = 0.178;
 const HERO_STAND_LIFT = 0.22 + 0.03 * 1.1; // + HERO_SHIN_EXTRA (3 cm, x1.1 hero scale)
 /** Run 101: how far the body sinks at the bottom of the faint kneel (knees and shins just on the ground). */
 const FAINT_DROP = -0.11;
@@ -957,6 +959,7 @@ export function Humanoid({
 }) {
   const root = useRef<THREE.Group>(null);
   const standLift = useRef<THREE.Group>(null);
+  const bodyLift = useRef<THREE.Group>(null);
   const torso = useRef<THREE.Group>(null);
   const chest = useRef<THREE.Group>(null);
   const lArm = useRef<THREE.Group>(null);
@@ -1204,8 +1207,14 @@ export function Humanoid({
     const slam = act === "slam" || viewA === "land";
     const hurt = act === "hurt" || Boolean(hero && live.heroFlash > 0.4) || viewA === "hurt";
     hopY.current += ((hopping ? 0.92 : slam ? 0 : hurt ? 0.08 : 0) - hopY.current) * (1 - Math.exp(-dt * (slam ? 22 : 10)));
+    // Run 147y: villagers share the skeleton, so their soles sat under the ground too (adult -22.4, kid -18.8 cm local).
+    // Standing/walking they are lifted inside the root (scales with body size); seated poses keep their tuned height.
+    if (!hero && bodyLift.current) {
+      const npcSit = Boolean(sitPose?.current);
+      bodyLift.current.position.y = BODY_LIFT - (kid ? KID_DROP : 0) + (npcSit ? 0 : kid ? NPC_KID_LIFT : NPC_LIFT);
+    }
     if (hero && standLift.current) {
-      const offFoot = live.mounted || live.mountT > 0 || live.dismountT > 0 || live.zipping || live.swim || live.climbing || live.passedOut;
+      const offFoot = live.mounted || live.mountT > 0 || live.dismountT > 0 || live.zipping || live.swim || live.climbing || live.passedOut || live.sit || live.bed;
       const sl = standLift.current.position;
       sl.y += ((offFoot ? 0 : HERO_STAND_LIFT) - sl.y) * (1 - Math.exp(-Math.min(dt, 0.05) * 12));
     }
@@ -2709,7 +2718,7 @@ export function Humanoid({
       </group>
       {/* Kids: shorter legs (the whole body drops by what the legs lost), narrower build, a head that's only a
           little big for the body. Not a shrunken adult. */}
-      <group position={[0, BODY_LIFT - (kid ? KID_DROP : 0), 0]}>
+      <group ref={bodyLift} position={[0, BODY_LIFT - (kid ? KID_DROP : 0), 0]}>
       <group ref={torso} name={hero ? "heroTorso" : undefined} position={[0, 0.58, 0]}>
         <group ref={chest} name={hero ? "heroChest" : undefined}>
           {/* One smooth garment from collar to hem instead of stacked cans. */}
@@ -3097,7 +3106,7 @@ export function Humanoid({
           </group>
         ) : null}
       </group>
-      <group ref={lLeg} name={hero ? "heroLegL" : undefined} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
+      <group ref={lLeg} name={hero ? "heroLegL" : "npcLegL"} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
@@ -3114,7 +3123,7 @@ export function Humanoid({
           </group>
         </group>
       </group>
-      <group ref={rLeg} name={hero ? "heroLegR" : undefined} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
+      <group ref={rLeg} name={hero ? "heroLegR" : "npcLegR"} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
