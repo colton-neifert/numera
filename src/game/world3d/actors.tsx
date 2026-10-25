@@ -4107,6 +4107,28 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
           const hx0 = live.horseX ?? x;
           const hz0 = live.horseZ ?? z;
           live.horseLeft = Math.hypot(hx0 - x, hz0 - z) > lim + 2 ? { x: hx0, z: hz0 } : null;
+          // Run 148 CALL_FACE: she arrived nose-first wherever she came from (once into a fence row, so riding straight
+          // off went nowhere). Of 16 headings she turns to the one with the longest clear run (to 6 m), preferring
+          // her own heading on a tie, so a mount rides straight out into open ground.
+          let bestYaw = live.horseYaw ?? 0;
+          let bestRun = -1;
+          for (let k = 0; k < 16; k++) {
+            const yaw = (live.horseYaw ?? 0) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8);
+            const fx = -Math.sin(yaw);
+            const fz = -Math.cos(yaw);
+            let run = 0;
+            for (let m = 1; m <= 6; m++) {
+              if (blockNpc(hx0 + fx * m, hz0 + fz * m, undefined, true)) break;
+              // A rise she refuses ("Too steep for the horse", > 0.95 per 1.15 m) counts as blocked too.
+              if (heightAt(hx0 + fx * m, hz0 + fz * m) - heightAt(hx0 + fx * (m - 1), hz0 + fz * (m - 1)) > 0.7) break;
+              run = m;
+            }
+            if (run > bestRun) {
+              bestRun = run;
+              bestYaw = yaw;
+            }
+          }
+          live.horseYaw = bestYaw;
           sfx.neigh();
           live.hint = "Bramble. She's here.";
         } else {
