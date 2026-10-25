@@ -4112,7 +4112,11 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       const dxp = hx - cx;
       const dzp = hz - cz;
       const pen = Math.hypot(dxp, dzp);
-      if (pen > lim) {
+      if (pen > lim + 2) {
+        // Run 148 HORSE_STAY (touch playtest): a spook (a meadow foe near her) cancelled a call 4 m from you and this
+        // leash snapped her 35 m home in one frame, so Call never got her to you. Out past the pen, she waits there.
+        live.horseLeft = { x: hx, z: hz };
+      } else if (pen > lim) {
         hx = cx + (dxp / pen) * lim;
         hz = cz + (dzp / pen) * lim;
         live.horseX = hx;
