@@ -4060,7 +4060,8 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       let foe: { x: number; z: number } | null = null;
       // Run 148 CALL_BRAVE: with you at her side she only shies from a foe nearly touching her, so you can get up and
       // ride off (a foe 5 m off kept her bolting, Mount never showed).
-      let foeD = d < 4 ? 2.5 : 6;
+      // Run 148 CALL_CALM: 2.5 still let a foe at your side (1.1 m from you, FOE_GAP) spook her right after she came.
+      let foeD = d < 4 ? 1.0 : 6;
       for (const f of Object.values(live.foeTrack)) {
         if (!f) continue;
         const fd = Math.hypot(f.x - hx0, f.z - hz0);
