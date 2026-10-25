@@ -529,6 +529,8 @@ const COLLAR_PT_L = collarPt(-1);
 /** Run 147z18 HERO_STANCE (ref front view): at rest the hero stands with his feet apart (legs open ~3 deg each). */
 const HERO_STANCE = -0.055;
 const _npcP = new THREE.Vector3(); // Run 148 NPC_CADENCE
+/** Run 148 SONG_PROPS: these teachers play an ocarina (the rest a flute). */
+const OCARINA_TEACHERS = new Set(["nana", "willow", "hal"]);
 /** Run 147z5 HERO_ELBOW: the hero forearm has no bulge under the elbow, so the arm reads as one smooth limb (ref). */
 const HERO_FOREARM_GEO = shapedLimb(0.24, [[0, 0.05], [0.2, 0.05], [0.5, 0.044], [0.82, 0.035], [1, 0.035]]);
 const THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.112], [0.2, 0.118], [0.5, 0.098], [0.84, 0.072], [1, 0.068]]);
@@ -1023,6 +1025,8 @@ export function Humanoid({
   const phase = useRef(seed.phase);
   const npcMove = useRef({ x: 0, z: 0, v: 0, ok: false }); // Run 148 NPC_CADENCE
   const teachWas = useRef(false); // Run 148 SONG_LESSON
+  const npcPropG = useRef<THREE.Group>(null); // Run 148 SONG_PROPS
+  const ocarinaG = useRef<THREE.Group>(null); // Run 148 SONG_PROPS
   const talkG = useRef<{ line: string; t: number; kind: GestureKind; yes: boolean }>({ line: "", t: 0, kind: "explain", yes: false });
   const hopY = useRef(0);
   const armLerp = useRef(0);
@@ -1209,7 +1213,11 @@ export function Humanoid({
     if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (!live.shieldUp || riding));
     // Run 148 SONG_LESSON: the teacher plays while teaching (and when a wrong note makes him play it again).
     const teaching = Boolean(!hero && moodId && live.lesson && live.lesson.teacher === moodId && (live.lesson.phase === "teach" || live.lesson.phase === "wrong"));
-    if (flute.current) flute.current.visible = Boolean((hero && live.ocarina) || teaching);
+    // Run 148 SONG_PROPS: some teachers play an ocarina instead of the flute, and anything they carry is put down.
+    const oca = teaching && Boolean(moodId && OCARINA_TEACHERS.has(moodId));
+    if (flute.current) flute.current.visible = Boolean((hero && live.ocarina) || (teaching && !oca));
+    if (ocarinaG.current) ocarinaG.current.visible = oca;
+    if (npcPropG.current) npcPropG.current.visible = !teaching;
 
     // Per-surface gait (subtle): wading and snow lift the knees and slow the cadence a touch; stone and boards
     // are crisper with less bob.
@@ -1307,7 +1315,7 @@ export function Humanoid({
       if (lArm.current) (lArm.current.position.x = FLUTE_L_SHOULDER[0]), (lArm.current.position.z = FLUTE_L_SHOULDER[1]);
       // Run 148 SONG_LESSON: eyes shut, he leans into the phrase: a slow nod and the head tips with the sway.
       if (head.current) head.current.rotation.set(Math.sin(ft * 1.1) * 0.05, FLUTE_HEAD_YAW, sway * 0.06);
-      if (flute.current) flute.current.visible = true;
+      if (flute.current) flute.current.visible = !(ocarinaG.current?.visible); // SONG_PROPS
       if (torso.current) {
         torso.current.rotation.z = sway * 0.05;
         torso.current.position.y = 0.58 + Math.sin(ft * 3.4) * 0.004;
@@ -3019,6 +3027,25 @@ export function Humanoid({
               ) : null}
             </group>
           ) : null}
+          {!hero && moodId ? (
+            // Run 148 SONG_PROPS: a clay ocarina at the lips (egg body, mouthpiece, finger holes).
+            <group ref={ocarinaG} visible={false} position={[0.04, 0.6, -0.3]} rotation={[0.2, 0, 0]}>
+              <mesh scale={[1.25, 0.8, 0.95]} castShadow>
+                <sphereGeometry args={[0.07, 12, 9]} />
+                {lamb("#5b7fa8")}
+              </mesh>
+              <mesh position={[0.075, 0.02, 0.0]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.018, 0.022, 0.06, 8]} />
+                {lamb("#4a6a90")}
+              </mesh>
+              {[-0.04, -0.012, 0.016, 0.044].map((x) => (
+                <mesh key={x} position={[x, 0.052, -0.02]}>
+                  <sphereGeometry args={[0.009, 6, 4]} />
+                  {lamb("#1d2430")}
+                </mesh>
+              ))}
+            </group>
+          ) : null}
           {/* Run 82: hats and masks sit on the head, lifted with it (see the head group below). */}
           {hero ? (
             <group position={[0, 0.04, 0]}>
@@ -3225,7 +3252,9 @@ export function Humanoid({
                 <HeroBomb scale={1.45} />
               </group>
             ) : (
-              <NpcProp kind={look.prop} />
+              <group ref={npcPropG} /* Run 148 SONG_PROPS: put down while teaching a song */>
+                <NpcProp kind={look.prop} />
+              </group>
             )}
           </group>
         </group>
@@ -3506,6 +3535,7 @@ export function N64Person({
   holdTray?: boolean;
 }) {
   const root = useRef<THREE.Group>(null);
+  const climbDown = useRef(0); // Run 148 MIRA_CLIMB
   const body = useMemo(() => npcBody(kid ? undefined : id, look), [id, kid, look]);
   const shownLook = useMemo(() => {
     // Run 46: a look built from HERO_LOOK (e.g. the years kid) keeps the hero's cream undershirt as `shirt`, which a
@@ -3882,7 +3912,15 @@ export function N64Person({
     const gy = id && live.carryKid === id
       ? live.y + (live.mounted ? 0.78 : 1.18)
       : id === "gale" && live.balloonRide ? live.y : (floorY ?? heightAt(px, pz));
-    const climbY = id === "mira" && chore === "pick" ? 1.85 : 0;
+    // Run 148 MIRA_CLIMB: talking to Mira waited on live.climbed, which nothing ever set, so her talk never opened
+    // (the TALK prompt hung). She now hops down from the apple ledge first (0.5 s), then the talk opens.
+    let climbY = id === "mira" && chore === "pick" ? 1.85 : 0;
+    if (climbY > 0) {
+      const down = live.talking && live.talkNpc === id;
+      climbDown.current = Math.max(0, Math.min(1, climbDown.current + (down ? dt : -dt) * 2));
+      climbY *= 1 - climbDown.current;
+      if (down && climbDown.current >= 1) live.climbed = true;
+    }
     root.current.position.set(px, gy + (sitPose.current && live.carryKid !== id ? 0.28 : 0) + climbY, pz);
     // Turn toward the wanted heading at a capped rate (short way round): no snapping to face you when a
     // talk starts, or back to the errand when it ends. A carried kid rides your yaw 1:1.
