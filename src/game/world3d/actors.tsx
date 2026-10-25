@@ -2916,6 +2916,7 @@ export function Humanoid({
                   </group>
                 ))}
               </group>
+              </StaticMerge>
             </>
           ) : null}
           {hero && !dress
