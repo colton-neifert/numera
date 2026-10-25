@@ -1259,7 +1259,10 @@ const NPCS_RAW: NpcDef[] = [
     id: "hal",
     name: "Hal",
     world: "meadow",
-    x: 0,
+    // Run 148 TEACHERS_SHOWN: Hal stands guard at the top of the castle road. He was outside the village ring, so
+    // he was never drawn (and Bramble's Call could not be learned). worldAt: this is a world spot, roadside.
+    worldAt: true,
+    x: 3.4,
     z: -20,
     facing: 0,
     look: L("#3a5a88", "#c9a227", { hair: "#3a2820", kit: "guard", hat: "helm", shirt: "#efe6d4", prop: "spear", mouth: "frown", build: "tall" }),

@@ -5780,6 +5780,9 @@ function PuzzleBits({ worldId, puzzle }: { worldId: WorldId; puzzle: MutableRefO
   );
 }
 
+/** Run 148 TEACHERS_SHOWN: people who teach a song (see songs.ts). */
+const SONG_TEACHERS = new Set(["mira", "tallow", "hal", "bram", "nana", "willow"]);
+
 function FieldNpcs({ worldId }: { worldId: WorldId }) {
   const [inside, setInside] = useState(false);
   const [at, setAt] = useState({ x: live.x, z: live.z });
@@ -5807,6 +5810,12 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
           Math.hypot((a.x ?? 0) - at.x, (a.z ?? 0) - at.z) - Math.hypot((b.x ?? 0) - at.x, (b.z ?? 0) - at.z),
       )
       .slice(0, 6);
+    // Run 148 TEACHERS_SHOWN: a song teacher within 40 m is always drawn, even past the six-nearest cap (Tallow
+    // in a crowded square never showed on iPad, so his song could not be learned there).
+    for (const n of list) {
+      if (!SONG_TEACHERS.has(n.id) || family.includes(n) || rest.includes(n)) continue;
+      if (Math.hypot((n.x ?? 0) - at.x, (n.z ?? 0) - at.z) < 40) rest.push(n);
+    }
     return [...family, ...rest];
   })();
   return (

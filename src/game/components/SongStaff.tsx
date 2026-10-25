@@ -7,6 +7,8 @@ import { live } from "../world3d/live";
 
 const ROW: Record<string, number> = { A: 5, S: 4, D: 3, F: 2, G: 1, H: 0 };
 
+const lessonAt = new WeakMap<object, { x: number; z: number }>();
+
 type View = { title: string; sub: string; notes: string; bad: boolean; key: string } | null;
 
 function readView(): View {
@@ -36,9 +38,11 @@ export function SongStaff() {
       // Walked off or put the flute away mid-lesson: the teacher stops.
       const L = live.lesson;
       if (L) {
-        const t = live.npcPos[L.teacher];
+        // Run 148: measured from where the lesson began (a teacher's npcPos can lag or belong to a twin drawn elsewhere).
+        const at = lessonAt.get(L) ?? { x: live.x, z: live.z };
+        lessonAt.set(L, at);
         if (L.phase === "repeat" && !live.ocarina) cancelLesson("Talk to them again to learn it.");
-        else if (t && Math.hypot(live.x - t.x, live.z - t.z) > 9 && L.phase !== "done") cancelLesson("Too far away. Talk to them again.");
+        else if (Math.hypot(live.x - at.x, live.z - at.z) > 9 && L.phase !== "done") cancelLesson("Too far away. Talk to them again.");
       }
       const nv = readView();
       const sig = nv ? `${nv.title}|${nv.notes}|${nv.bad}|${nv.sub}` : "";
