@@ -187,7 +187,7 @@ import { ClimbWalls, collideWalls, grabWall, startWall, stepWall, dropWall, ledg
 import { Palisade, collidePalisade } from "./palisade";
 import { collideMoat, collideCastleGate } from "./moat";
 import { collidePlains } from "./plainsArt";
-import { collideCastle, stepCastleShop } from "./castleYard";
+import { stallCamProbe, collideCastle, stepCastleShop } from "./castleYard";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { collideFieldProps } from "./oakField";
@@ -485,7 +485,11 @@ function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene
     }
     if (!ok) continue;
     // Run 109: a small prop (well frame, toadstool, cart, fence post) fades instead of yanking the camera in.
-    if ((o.geometry.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis() < 2.6 && fade) {
+    // Run 148 STALL_CAM: a subtree tagged userData.camFade (keep-yard stalls: their awnings sat on the camera line down
+    // the aisle and pulled it to 1.7 m) fades like a small prop instead of pulling the camera in.
+    let camFade = false;
+    for (let p: THREE.Object3D | null = o; p && !camFade; p = p.parent) camFade = Boolean(p.userData.camFade);
+    if (((o.geometry.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis() < 2.6 || camFade) && fade) {
       if (!heroAgainst(o, hx, hz)) fade.add(o);
       continue;
     }
@@ -4244,6 +4248,12 @@ function Player({
         desired.y += 1.6 * bw;
         desired.x += (desired.x - live.x) * 0.12 * bw;
         desired.z += (desired.z - live.z) * 0.12 * bw;
+        // Run 148 STALL_CAM: in the aisle up to the keep door (x -1.2 … 1.6) keep the camera over the aisle too, behind
+        // him, not over a stall with its keeper's head in the lens.
+        if (Math.abs(live.x - 0.2) < 1.7 && live.z > KEEP_Z - 14 && desired.z < live.z) {
+          const cx = Math.max(-0.7, Math.min(1.1, desired.x));
+          desired.x += (cx - desired.x) * bw;
+        }
       }
     }
     // Camera collision: march the hero->camera line (xz) through the same solids the hero collides with and pull
@@ -4255,16 +4265,19 @@ function Player({
         // Run 62: riding, the camera sits 9.2 m back, so 7 samples were 1.3 m apart and stepped clean over a fence
         // (0.84 m thick): it swung through the posts. 16 samples (~0.5 m) while mounted.
         const ns = live.mounted ? 16 : 7;
+        stallCamProbe.on = true; // Run 148 STALL_CAM
         for (let i = 1; i <= ns; i++) {
           const t = 0.18 + (i / ns) * 0.82;
           const px = live.x + (desired.x - live.x) * t;
           const pz = live.z + (desired.z - live.z) * t;
-          const hit = collideWorld(px, pz, worldId, rtc);
+          // Run 148 STALL_CAM: people don't pull the camera (a shopkeeper beside the keep aisle held it at 1.7 m).
+          const hit = collideWorld(px, pz, worldId, rtc, null, false);
           if (hit && (Math.abs(hit.x - px) > 0.06 || Math.abs(hit.z - pz) > 0.06)) {
             free = Math.max(0.3, t - 0.14);
             break;
           }
         }
+        stallCamProbe.on = false;
       }
       if (!live.house && !live.zipping) {
         if (--camRayN.current <= 0) {

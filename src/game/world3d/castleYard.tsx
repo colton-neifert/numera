@@ -335,6 +335,9 @@ const TOWER_COLS = [
   { x: 0, z: -7.15, r: 2.82 },
 ].map((t) => ({ x: t.x * KEEP_S, z: KEEP_Z + t.z * KEEP_S, r: t.r * 1.08 * KEEP_S + 0.3 }));
 
+/** Run 148 STALL_CAM: set while the camera marches its line through collideWorld. */
+export const stallCamProbe = { on: false };
+
 export function collideCastle(nx: number, nz: number): { x: number; z: number } | null {
   if (live.house || live.doorUse) return null;
   if (Math.abs(nz - KEEP_Z) > 16 || Math.abs(nx) > 18) return null;
@@ -352,9 +355,15 @@ export function collideCastle(nx: number, nz: number): { x: number; z: number } 
     hit = true;
   }
   // Stall counters and back racks are solid (the keeper's nook between them is part of the box).
-  if (Math.abs(z - ROW) < 4.5) {
+  // Run 148 STALL_CAM: not for the camera's wall march: stalls are under 3 m and the camera rides over them (the
+  // sight ray fades them instead), so walking the aisle no longer pulls the view to 1.7 m.
+  if (Math.abs(z - ROW) < 4.5 && !stallCamProbe.on) {
     for (const s of SHOPS) {
-      const p = pushAabb(x, z, s.x, s.z + STALL_Z0 + STALL_D / 2, STALL_HW, STALL_D / 2, 0.3);
+      // Run 148 STALL_GAP (playtest): the box now runs on to the keep facade (z 86.8). The strip behind the front-row
+      // stalls was a dead-end pocket: you slid in beside the aisle and the camera, behind you, was inside the stall.
+      const z0 = s.z + STALL_Z0;
+      const z1 = Math.max(s.z + STALL_Z0 + STALL_D, KEEP_FACE_Z);
+      const p = pushAabb(x, z, s.x, (z0 + z1) / 2, STALL_HW, (z1 - z0) / 2, 0.3);
       if (p) {
         x = p.x;
         z = p.z;
@@ -369,6 +378,8 @@ export function collideCastle(nx: number, nz: number): { x: number; z: number } 
 const STALL_HW = 1.2;
 const STALL_Z0 = -1.15;
 const STALL_D = 2.0;
+/** Run 148 STALL_GAP: the keep facade line behind the stall row (collideKeep stops you at z 86.55). */
+const KEEP_FACE_Z = KEEP_Z - 9.2;
 
 
 const SHELF: Record<string, string[]> = {
@@ -463,7 +474,7 @@ function Stall({ shop, y }: { shop: Shop; y: number }) {
   const shelf = SHELF[shop.id] ?? [];
   const stripes = 6;
   return (
-    <group position={[shop.x, y, shop.z]}>
+    <group position={[shop.x, y, shop.z]} userData={{ camFade: true }} /* Run 148 STALL_CAM */>
       {/* Run 140 (iPad): the six stalls were ~1/8 of all overworld draw calls from the yard (dozens of little boxes each).
           The stall never moves, so bake it; the counter stock and the pick ring move and stay live. */}
       <StaticMerge>
