@@ -2,7 +2,7 @@ import { FireNear } from "./fireNear";
 import { regionEase } from "./regionGrade";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { STYLE_ATMOS } from "./dungeonStyles";
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Encounter, WorldId } from "../types";
@@ -6032,6 +6032,8 @@ function WorldScene({
   );
 }
 
+const WorldSceneMemo = memo(WorldScene);
+
 export function WorldCanvas({
   worldId,
   defeated,
@@ -6048,6 +6050,19 @@ export function WorldCanvas({
   paused?: boolean;
 }) {
   useEffect(() => bindGameKeys(), []);
+  // Run 148 (iPad perf): the screen above re-renders a few times a second (HUD state) and handed down a fresh hooks
+  // object each time, so the whole 3D tree (every villager's face inks, every prop) re-rendered with it. The scene
+  // now gets one stable hooks object that forwards to the latest callbacks, and WorldScene is memoised.
+  const hooksRef = useRef(hooks);
+  hooksRef.current = hooks;
+  const stableHooks = useMemo<WorldHooks>(
+    () => ({
+      onEncounter: (e, at) => hooksRef.current.onEncounter(e, at),
+      onCollect: (id) => hooksRef.current.onCollect(id),
+      onGate: () => hooksRef.current.onGate(),
+    }),
+    [],
+  );
   return (
     <Canvas
       className={`h-full w-full ${paused ? "pointer-events-none" : ""}`}
@@ -6075,12 +6090,12 @@ export function WorldCanvas({
         if (import.meta.env.DEV) (window as unknown as { __gfx?: string }).__gfx = live.quality;
       }}
     >
-      <WorldScene
+      <WorldSceneMemo
         worldId={worldId}
         defeated={defeated}
         collected={collected}
         spawn={spawn}
-        hooks={hooks}
+        hooks={stableHooks}
         paused={paused}
       />
     </Canvas>
