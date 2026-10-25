@@ -343,7 +343,8 @@ function heroChunks(base: number[], mid: number[], dark?: number[]) {
 }
 
 /** Run 147u: lab switch (charlab ?nocap=1) to view the hero's hair without the cap for the six-view hair ref. */
-export const heroLab = { noCap: false };
+/** Run 147z40 (Payton): the hero goes bare-headed everywhere by default; charlab ?cap=1 still shows the cap. */
+export const heroLab = { noCap: true };
 
 export function heroCapGeo() {
   // Run 147v: a faceted dome lofted from a low brim (over the bang roots, like the ref) up to the crown,

@@ -169,7 +169,7 @@ export function CharLab() {
   const who = q.get("who") ?? "all";
   const cam = q.get("cam") ?? (who === "all" ? "wide" : "three");
   const foe = q.get("foe") ?? "plusling";
-  heroLab.noCap = Boolean(q.get("nocap")); // Run 147u: hair-only six-view renders
+  heroLab.noCap = !q.get("cap"); /* Run 147z40: bare-headed by default, ?cap=1 to show it */ // Run 147u: hair-only six-view renders
   // Characters face -Z, toward the camera.
   const cast: { key: string; node: React.ReactNode }[] = [
     { key: "hero", node: <N64Hero /> },
