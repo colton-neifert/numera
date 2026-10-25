@@ -2,6 +2,7 @@ import { live } from "./world3d/live";
 import { sfx, startOcarina, stopOcarina, setMusicDuck } from "./audio";
 import { useGame } from "./store";
 import { NOTE_FREQ, NOTE_LETTER, peekSong, completeSong, pushNote } from "./songs";
+import { lessonNote } from "./songLesson";
 
 /** Run 55: invalid-action feedback. A key for an item you haven't found yet gives a dull "nope" (at most every
  *  0.4 s) and a one-line hint (the whisper slot shows each line at most once per 30 s), instead of nothing. */
@@ -391,6 +392,15 @@ let heldNote: string | null = null;
 /** One flute note down (keyboard A S D F G H, or the touch note row). */
 export function noteDown(letter: string) {
   if (!live.ocarina || live.songLock) return;
+  // Run 148 SONG_LESSON: while a teacher waits for the song back, the notes go to the lesson.
+  if (live.lesson && live.lesson.phase !== "done") {
+    if (live.lesson.phase !== "repeat") return;
+    heldNote = letter;
+    startOcarina(NOTE_FREQ[letter] ?? 440);
+    pushNote(letter);
+    lessonNote(letter);
+    return;
+  }
   const hit = peekSong(letter);
   heldNote = letter;
   startOcarina(NOTE_FREQ[letter] ?? 440);

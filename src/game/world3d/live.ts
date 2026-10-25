@@ -355,6 +355,8 @@ export const live = {
   pickWood: false,
   ocarina: false,
   songBuf: "",
+  /** Run 148 SONG_LESSON: an NPC teaching a song (teach -> repeat -> done; wrong replays). Not saved. */
+  lesson: null as null | { song: string; teacher: string; phase: "teach" | "repeat" | "wrong" | "done"; shown: number; played: string; tries: number },
   songOk: null as string | null,
   songOpen: false,
   songLock: false,

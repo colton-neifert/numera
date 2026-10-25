@@ -24,6 +24,8 @@ import type { WorldId } from "../types";
 import { GETS, revealItem, type GetId } from "../items";
 import { AirMeter, UnderTint } from "../components/AirMeter";
 import { SONGS, TEACH, completeSong, notePhrase } from "../songs";
+import { startLesson } from "../songLesson"; // Run 148 SONG_LESSON
+import { SongStaff } from "../components/SongStaff"; // Run 148 SONG_LESSON
 import { speakLine, stopSpeech } from "../speech";
 import { live, formatClock, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
 import { bazaarChoose, bazaarLeave, bazaarPick, bazaarStock } from "../world3d/castleYard";
@@ -934,6 +936,11 @@ export function OverworldScreen() {
     if (taught && hasOcarina) {
       if (taught === "horse" && !hasHorse) {
         /* wait */
+      } else if (!(useGame.getState().songs ?? []).includes(taught) && talkId) {
+        // Run 148 SONG_LESSON: the teacher plays it on a flute first and the hero plays it back (see songLesson.ts).
+        endTalk();
+        startLesson(taught, talkId);
+        return;
       } else {
         learnSong(taught);
         const song = SONGS.find((s) => s.id === taught);
@@ -2413,6 +2420,7 @@ export function OverworldScreen() {
           </div>
         </div>
       ) : null}
+      <SongStaff /* Run 148 SONG_LESSON */ />
       {got && GETS[got] ? (
         <div className="dialog-box pointer-events-none">
           <p className="text-[11px] tracking-[0.22em] text-[#e8d48a] uppercase">Item</p>

@@ -1022,6 +1022,7 @@ export function Humanoid({
   const seed = useMemo(() => idleSeed(hero ? undefined : moodId), [hero, moodId]);
   const phase = useRef(seed.phase);
   const npcMove = useRef({ x: 0, z: 0, v: 0, ok: false }); // Run 148 NPC_CADENCE
+  const teachWas = useRef(false); // Run 148 SONG_LESSON
   const talkG = useRef<{ line: string; t: number; kind: GestureKind; yes: boolean }>({ line: "", t: 0, kind: "explain", yes: false });
   const hopY = useRef(0);
   const armLerp = useRef(0);
@@ -1123,6 +1124,8 @@ export function Humanoid({
           if (hero) live.blinkN = (live.blinkN ?? 0) + 1;
         }
       }
+      // Run 148 SONG_LESSON: eyes shut while playing the flute (hero, or a villager teaching).
+      if ((hero && live.ocarina) || (!hero && moodId && live.lesson?.teacher === moodId && live.lesson.phase === "teach")) closed = true;
       lids.current.visible = closed;
       whites.current.visible = !closed;
     }
@@ -1204,7 +1207,9 @@ export function Humanoid({
       shieldUpG.current.position.set(-0.1, -0.31 + k * 0.035, -0.09 - k * 0.05); // Run 92: out in front of the fist
     }
     if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (!live.shieldUp || riding));
-    if (flute.current) flute.current.visible = Boolean(hero && live.ocarina);
+    // Run 148 SONG_LESSON: the teacher plays while teaching (and when a wrong note makes him play it again).
+    const teaching = Boolean(!hero && moodId && live.lesson && live.lesson.teacher === moodId && (live.lesson.phase === "teach" || live.lesson.phase === "wrong"));
+    if (flute.current) flute.current.visible = Boolean((hero && live.ocarina) || teaching);
 
     // Per-surface gait (subtle): wading and snow lift the knees and slow the cadence a touch; stone and boards
     // are crisper with less bob.
@@ -1286,6 +1291,43 @@ export function Humanoid({
       if (lArm.current) lArm.current.rotation.set(lx, ly, lz);
       if (rArm.current) rArm.current.rotation.set(rx, ry, rz);
     };
+    // Run 148 SONG_LESSON: the flute hold (hero playing, or a villager teaching a song), shared by both.
+    const fluteHold = () => {
+      fluteT.current += dt;
+      const ft = fluteT.current;
+      const sway = Math.sin(ft * 1.7);
+      const u = 0.5 + 0.5 * Math.max(-1, Math.min(1, Math.sin(ft * 1.31) * 2.6));
+      const L = FLUTE_L, A = FLUTE_R_NEAR, B = FLUTE_R_FAR;
+      const r = (i: number) => A[i]! + (B[i]! - A[i]!) * u;
+      setArms(L[0]!, L[1]!, L[2]!, r(0), r(1), r(2));
+      if (lFore.current) lFore.current.rotation.set(L[3]!, L[4]!, L[5]!);
+      if (rFore.current) rFore.current.rotation.set(r(3), r(4), r(5));
+      if (lHand.current) lHand.current.rotation.set(L[6]!, L[7]!, L[8]!);
+      if (rHand.current) rHand.current.rotation.set(r(6), r(7), r(8));
+      if (lArm.current) (lArm.current.position.x = FLUTE_L_SHOULDER[0]), (lArm.current.position.z = FLUTE_L_SHOULDER[1]);
+      // Run 148 SONG_LESSON: eyes shut, he leans into the phrase: a slow nod and the head tips with the sway.
+      if (head.current) head.current.rotation.set(Math.sin(ft * 1.1) * 0.05, FLUTE_HEAD_YAW, sway * 0.06);
+      if (flute.current) flute.current.visible = true;
+      if (torso.current) {
+        torso.current.rotation.z = sway * 0.05;
+        torso.current.position.y = 0.58 + Math.sin(ft * 3.4) * 0.004;
+      }
+      if (lLeg.current) lLeg.current.rotation.z = 0.035 + sway * 0.03;
+      if (rLeg.current) rLeg.current.rotation.z = -0.035 + sway * 0.03;
+      if (root.current) root.current.rotation.z = sway * 0.07;
+    };
+    if (!hero && teachWas.current && !teaching) {
+      // The teacher lowers the flute: undo the wrist bend and the shoulder shift (villagers have no per-frame reset).
+      if (lHand.current) lHand.current.rotation.set(0, 0, 0);
+      if (rHand.current) rHand.current.rotation.set(0, 0, 0);
+      if (lArm.current) (lArm.current.position.x = -0.285), (lArm.current.position.z = 0.02);
+      fluteT.current = 0;
+    }
+    teachWas.current = teaching;
+    if (teaching) {
+      fluteHold();
+      return;
+    }
 
     if (hero) {
       // Neutral baseline every frame: a pose branch that only sets some joints (item, charge, spin)
@@ -2215,28 +2257,8 @@ export function Humanoid({
     // pitch is backward on this rig). Now both hands hold it (FLUTE_* above). The flute rides the head and the
     // hands the torso, and neither moves against the other, so it can never float: the sway rocks the whole body,
     // and the right hand slides between two solved spots along the flute every couple of seconds.
-    if (hero && live.ocarina) {
-      fluteT.current += dt;
-      const ft = fluteT.current;
-      const sway = Math.sin(ft * 1.7);
-      const u = 0.5 + 0.5 * Math.max(-1, Math.min(1, Math.sin(ft * 1.31) * 2.6));
-      const L = FLUTE_L, A = FLUTE_R_NEAR, B = FLUTE_R_FAR;
-      const r = (i: number) => A[i]! + (B[i]! - A[i]!) * u;
-      setArms(L[0]!, L[1]!, L[2]!, r(0), r(1), r(2));
-      if (lFore.current) lFore.current.rotation.set(L[3]!, L[4]!, L[5]!);
-      if (rFore.current) rFore.current.rotation.set(r(3), r(4), r(5));
-      if (lHand.current) lHand.current.rotation.set(L[6]!, L[7]!, L[8]!);
-      if (rHand.current) rHand.current.rotation.set(r(6), r(7), r(8));
-      if (lArm.current) (lArm.current.position.x = FLUTE_L_SHOULDER[0]), (lArm.current.position.z = FLUTE_L_SHOULDER[1]);
-      if (head.current) head.current.rotation.set(0, FLUTE_HEAD_YAW, 0);
-      if (flute.current) flute.current.visible = true;
-      if (torso.current) {
-        torso.current.rotation.z = sway * 0.05;
-        torso.current.position.y = 0.58 + Math.sin(ft * 3.4) * 0.004;
-      }
-      if (lLeg.current) lLeg.current.rotation.z = 0.035 + sway * 0.03;
-      if (rLeg.current) rLeg.current.rotation.z = -0.035 + sway * 0.03;
-      root.current.rotation.z = sway * 0.07;
+    if ((hero && live.ocarina) || teaching) { // Run 148 SONG_LESSON: same hold for a teaching villager
+      fluteHold();
       return;
     }
     fluteT.current = 0;
@@ -2982,17 +3004,19 @@ export function Humanoid({
               <RoleGear role={role} part="head" longHair={Boolean(look.longHair)} />
             </>
           )}
-          {hero ? (
+          {hero || moodId /* Run 148 SONG_LESSON: villagers who teach a song take out a flute too */ ? (
             // Run 85: the flute stood almost upright beside the right cheek, half inside the head; it now lies across the lips (just under the nose, face front ~-0.27 here) and runs out to the right, a little down and back.
-            <group ref={flute} name={hero ? "heroFlute" : undefined} visible={false} position={[0.21, 0.7, -0.26]} rotation={[0, -0.16, -0.1]}>
+            <group ref={flute} name={hero ? "heroFlute" : undefined} visible={false} position={hero ? [0.21, 0.7, -0.26] : [0.21, 0.62, -0.27] /* Run 148 SONG_LESSON: at a villager's lips */} rotation={[0, -0.16, -0.1]}>
               <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
                 <cylinderGeometry args={[0.018, 0.015, 0.52, 10]} />
                 {lamb("#d8c48a")}
               </mesh>
               {/* Run 96: notes leave the far end (the flute runs along its local x, half-length 0.26). */}
-              <group position={[0.27, 0.02, 0]}>
-                <FluteNotes />
-              </group>
+              {hero ? (
+                <group position={[0.27, 0.02, 0]}>
+                  <FluteNotes />
+                </group>
+              ) : null}
             </group>
           ) : null}
           {/* Run 82: hats and masks sit on the head, lifted with it (see the head group below). */}
