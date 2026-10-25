@@ -708,6 +708,8 @@ export const useGame = create<GameStore>()(
       },
       hurtField: (n, raw = false) => {
         if (live.god) return;
+        // Run 148 HERO_ALOFT (Payton): nothing can hurt him in the balloon, on a zip line or flying.
+        if (live.balloonRide || live.zipping || live.cheatFly) return;
         if (!raw && live.watch > 0) {
           live.watch = 0;
           sfx.block();
