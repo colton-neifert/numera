@@ -421,6 +421,37 @@ const _sightFrom = new THREE.Vector3();
  * Skips the hero, instanced meshes (grass, foliage), see-through materials, big surfaces (terrain, water: the
  * height lift handles hills) and anything tagged userData.noCamHit.
  */
+/**
+ * Run 148 (iPad perf): the camera rays (3 sight lines + 6 near-lens rays every 4th frame) each walked the whole scene
+ * (~8000 meshes, a bounding-sphere test apiece). They only ever care about opaque, non-instanced meshes near the hero
+ * and camera, so those are gathered twice a second (or after a 4 m move) within CAM_CAND_R and the rays test just them.
+ */
+const CAM_CAND_R = 22;
+const camCand = { list: [] as THREE.Object3D[], t: -1, x: 1e9, z: 1e9, scene: null as THREE.Scene | null };
+const _ccP = new THREE.Vector3();
+function camCands(scene: THREE.Scene, hx: number, hz: number) {
+  const now = performance.now();
+  if (camCand.scene === scene && now - camCand.t < 500 && Math.hypot(hx - camCand.x, hz - camCand.z) < 4) return camCand.list;
+  camCand.scene = scene;
+  camCand.t = now;
+  camCand.x = hx;
+  camCand.z = hz;
+  const out: THREE.Object3D[] = [];
+  scene.traverseVisible((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || !m.geometry) return;
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    const bs = m.geometry.boundingSphere!;
+    const r = bs.radius * m.matrixWorld.getMaxScaleOnAxis();
+    if (r > 24) return;
+    _ccP.copy(bs.center).applyMatrix4(m.matrixWorld);
+    if (Math.hypot(_ccP.x - hx, _ccP.z - hz) - r > CAM_CAND_R) return;
+    out.push(m);
+  });
+  camCand.list = out;
+  return out;
+}
+
 function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene, hero: THREE.Object3D | null, hx: number, hy: number, hz: number, to: THREE.Vector3, fade?: Set<THREE.Mesh>) {
   _sightFrom.set(hx, hy, hz);
   _sightTo.copy(to).sub(_sightFrom);
@@ -430,7 +461,7 @@ function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene
   rc.near = 0.7;
   rc.far = len + 0.3;
   rc.camera = camera;
-  const hits = rc.intersectObjects(scene.children, true);
+  const hits = rc.intersectObjects(camCands(scene, hx, hz), false);
   for (const h of hits) {
     const o = h.object as THREE.Mesh;
     if (!o.isMesh || (o as THREE.InstancedMesh).isInstancedMesh) continue;
@@ -481,7 +512,7 @@ function nearFade(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene,
     rc.near = 0.05;
     rc.far = far;
     rc.camera = camera;
-    for (const h of rc.intersectObjects(scene.children, true)) {
+    for (const h of rc.intersectObjects(camCands(scene, hero?.position.x ?? camera.position.x, hero?.position.z ?? camera.position.z), false)) {
       const o = h.object as THREE.Mesh;
       if (!o.isMesh || (o as THREE.InstancedMesh).isInstancedMesh) continue;
       if (faded.has(o)) {
