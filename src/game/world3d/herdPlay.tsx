@@ -1,3 +1,4 @@
+import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
 import { useRef } from "react";
 import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
@@ -115,14 +116,10 @@ function SheepPen() {
         <meshLambertMaterial color="#6a4a28" />
       </mesh>
       <group ref={g}>
-        <mesh>
-          <sphereGeometry args={[0.22, 7, 5]} />
-          <meshLambertMaterial color="#efe6d4" />
-        </mesh>
-        <mesh position={[0.2, 0.08, 0.04]}>
-          <sphereGeometry args={[0.1, 5, 4]} />
-          <meshLambertMaterial color="#2a2420" />
-        </mesh>
+        {/* Run 148 SHEEP_MODEL: the meadow sheep look; head toward +x as before, feet on the ground (the group rides 0.22 up). */}
+        <group position={[0, -0.22, 0]} rotation={[0, Math.PI / 2, 0]} scale={0.55}>
+          <SheepModel />
+        </group>
       </group>
     </group>
   );

@@ -1,3 +1,4 @@
+import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
 import { useMemo, useRef, useState } from "react";
 import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
@@ -2569,15 +2570,11 @@ function SheepFlock() {
   return (
     <group ref={g}>
       {flock.current.map((s, i) => (
-        <group key={i} position={[s.x, heightAt(s.x, s.z), s.z]} scale={[1.05, 0.95, 1.15]}>
-          <mesh position={[0, 0.28, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <capsuleGeometry args={[0.2, 0.28, 4, 8]} />
-            <meshLambertMaterial color="#efe6d4" />
-          </mesh>
-          <mesh position={[0, 0.32, -0.28]} castShadow>
-            <sphereGeometry args={[0.12, 7, 6]} />
-            <meshLambertMaterial color="#3a2818" />
-          </mesh>
+        <group key={i} position={[s.x, heightAt(s.x, s.z), s.z]}>
+          {/* Run 148 SHEEP_MODEL: the meadow sheep look (this flock faces -z). */}
+          <group rotation={[0, Math.PI, 0]} scale={0.62}>
+            <SheepModel />
+          </group>
         </group>
       ))}
     </group>
@@ -9079,14 +9076,10 @@ function SheepRun() {
     <group ref={g}>
       {pack.current.map((sh, i) => (
         <group key={i} position={[sh.x, 0, sh.z]}>
-          <mesh position={[0, 0.42, 0]} castShadow>
-            <sphereGeometry args={[0.38, 7, 5]} />
-            <meshLambertMaterial color="#efe6d4" />
-          </mesh>
-          <mesh position={[0, 0.52, 0.38]}>
-            <sphereGeometry args={[0.16, 6, 5]} />
-            <meshLambertMaterial color="#3a2a18" />
-          </mesh>
+          {/* Run 148 SHEEP_MODEL: the meadow sheep look (faces +z like this run). */}
+          <group scale={0.82}>
+            <SheepModel />
+          </group>
         </group>
       ))}
     </group>
