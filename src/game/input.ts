@@ -423,7 +423,8 @@ export function bindGameKeys(): () => void {
       (el instanceof HTMLElement &&
         (el.isContentEditable || /input|textarea|select/i.test(el.tagName)));
     if (typing) return;
-    if (e.code === "KeyG" && live.house && !e.repeat) {
+    // Run 148 INDOOR_G: G is also a flute note, so while a teacher waits for the song back it plays, not puts it away.
+    if (e.code === "KeyG" && live.house && !e.repeat && !(live.ocarina && live.lesson)) {
       if (live.ocarina) {
         live.ocarina = false;
         live.songBuf = "";

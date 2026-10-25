@@ -11,7 +11,7 @@ const wool2 = "#efe4d2";
 
 export function SheepModel({ headRef, legsRef }: { headRef?: RefObject<THREE.Group | null>; legsRef?: RefObject<THREE.Group | null> }) {
   return (
-    <>
+    <group name="sheep-model">
       <StaticMerge>
       <mesh position={[0, 0.52, 0]} castShadow scale={[1.15, 0.92, 1.48]}>
         <sphereGeometry args={[0.46, 12, 10]} />
@@ -99,6 +99,6 @@ export function SheepModel({ headRef, legsRef }: { headRef?: RefObject<THREE.Gro
           </group>
         ))}
       </group>
-    </>
+    </group>
   );
 }
