@@ -528,6 +528,7 @@ const COLLAR_PT_R = collarPt(1);
 const COLLAR_PT_L = collarPt(-1);
 /** Run 147z18 HERO_STANCE (ref front view): at rest the hero stands with his feet apart (legs open ~3 deg each). */
 const HERO_STANCE = -0.055;
+const _npcP = new THREE.Vector3(); // Run 148 NPC_CADENCE
 /** Run 147z5 HERO_ELBOW: the hero forearm has no bulge under the elbow, so the arm reads as one smooth limb (ref). */
 const HERO_FOREARM_GEO = shapedLimb(0.24, [[0, 0.05], [0.2, 0.05], [0.5, 0.044], [0.82, 0.035], [1, 0.035]]);
 const THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.112], [0.2, 0.118], [0.5, 0.098], [0.84, 0.072], [1, 0.068]]);
@@ -1020,6 +1021,7 @@ export function Humanoid({
   const blob = useRef<THREE.Group>(null);
   const seed = useMemo(() => idleSeed(hero ? undefined : moodId), [hero, moodId]);
   const phase = useRef(seed.phase);
+  const npcMove = useRef({ x: 0, z: 0, v: 0, ok: false }); // Run 148 NPC_CADENCE
   const talkG = useRef<{ line: string; t: number; kind: GestureKind; yes: boolean }>({ line: "", t: 0, kind: "explain", yes: false });
   const hopY = useRef(0);
   const armLerp = useRef(0);
@@ -1210,7 +1212,20 @@ export function Humanoid({
     const surfCad = surf === "water" ? 0.86 : surf === "snow" ? 0.93 : 1;
     const surfKnee = surf === "water" ? 0.36 : surf === "snow" ? 0.2 : 0;
     const surfBob = surf === "stone" || surf === "wood" ? 0.8 : surf === "water" ? 0.7 : 1;
-    const mover = hero ? heroMove() : walk ? (kid ? 3.2 : 2.5) : 0;
+    // Run 148 NPC_CADENCE (Payton: "real movement"): a walking villager's steps follow how fast they actually move
+    // over the ground (measured from the root's world position, smoothed), so feet stop sliding at slow or fast paces.
+    let npcV = kid ? 3.2 : 2.5;
+    if (!hero && root.current) {
+      const m = npcMove.current;
+      root.current.getWorldPosition(_npcP);
+      if (m.ok && dt > 0) {
+        const v = Math.min(12, Math.hypot(_npcP.x - m.x, _npcP.z - m.z) / dt);
+        m.v += (v - m.v) * (1 - Math.exp(-dt * 6));
+      }
+      m.x = _npcP.x; m.z = _npcP.z; m.ok = true;
+      if (walk && m.v > 0.3) npcV = Math.min(8, m.v);
+    }
+    const mover = hero ? heroMove() : walk ? npcV : 0;
     const cadence = riding
       ? 10.8
       : scared
@@ -2394,8 +2409,13 @@ export function Humanoid({
       }
     }
     const armAmp = walk ? (sprinting ? 0.95 : running ? 0.72 : kid ? 0.7 : 0.48) : 0;
-    if (lFore.current) lFore.current.rotation.set(walk ? -0.22 - Math.max(0, ce) * 0.38 : -0.16, 0.04, 0.05);
-    if (rFore.current) rFore.current.rotation.set(walk ? -0.22 - Math.max(0, -ce) * 0.38 : -0.16, -0.04, -0.05);
+    // Run 148 NATURAL_ELBOW (Payton: "real movement"): + bends the elbow forward on this rig (see the hurt flinch);
+    // the gait used -0.22..-0.6, which bent every walker's elbows backwards. Now a soft bend at rest, more as the
+    // arm swings forward, and runners carry their forearms high.
+    const elbowBase = walk ? (sprinting ? 1.15 : running ? 0.95 : 0.3) : 0.14;
+    const elbowSw = walk ? (running ? 0.35 : 0.42) : 0;
+    if (lFore.current) lFore.current.rotation.set(elbowBase + Math.max(0, -ce) * elbowSw, 0.04, 0.05);
+    if (rFore.current) rFore.current.rotation.set(elbowBase + Math.max(0, ce) * elbowSw, -0.04, -0.05);
     if (lArm.current) {
       lArm.current.rotation.z = kid && !hero ? -0.22 : hero && !walk ? -0.18 : -0.12; // Run 147z18 HERO_STANCE: arms a little out at rest (ref)
       lArm.current.rotation.y = 0.05;
