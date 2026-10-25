@@ -1153,7 +1153,9 @@ export function Humanoid({
     const tumbling = Boolean(hero && live.rolling);
     // Run 32: bracing on a push block puts the sword away (back sheath) so both palms are on the stone.
     // Run 106: also while pulling (both hands are on the stone), so the sword goes to the back sheath.
-    const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling || live.gripStow));
+    // Run 148 HERO_SIT_STOW (Payton): seated, the sword goes back in its sheath and the hands are empty (it lay
+    // across the lap through the hands and skirt).
+    const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling || live.gripStow || live.sit));
     // Run 113: gripStow covers the grab pause between pull steps (pulling is false there; the blade flashed).
     if (blade.current) {
       blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && !(live.chestOpen && live.chestOpen.t < CHEST_REACH_END) && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
@@ -1164,7 +1166,7 @@ export function Humanoid({
     }
     // Run 98: every held item is stowed while the hands reach into a chest (the sword already was): the axe
     // showed in the fist and got waved about once the item card was dismissed (getItem cleared mid-reach).
-    const stow = Boolean(live.chestOpen && live.chestOpen.t < CHEST_REACH_END);
+    const stow = Boolean((live.chestOpen && live.chestOpen.t < CHEST_REACH_END) || live.sit); // Run 148 HERO_SIT_STOW
     if (axe.current) axe.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "axe";
     if (bow.current) bow.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bow";
     if (sling.current) sling.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "sling";
@@ -1627,18 +1629,20 @@ export function Humanoid({
     const warming = sit && ((hero && Boolean(live.sitAt?.warm)) || Boolean(warm?.current));
     if (sit && !act) {
       if (warming) setArms(1.05, -0.08, 0.22, 1.02, 0.08, -0.22);
-      else setArms(0.38, -0.08, 0.2, 0.34, 0.08, -0.2);
-      if (lFore.current) lFore.current.rotation.set(warming ? 0.3 : 0.62, 0, 0);
-      if (rFore.current) rFore.current.rotation.set(warming ? 0.28 : 0.6, 0, 0);
-      if (lShin.current) lShin.current.rotation.x = -1.1;
-      if (rShin.current) rShin.current.rotation.x = -1.08;
+      // Run 148 HERO_SIT_POSE (Payton): thighs level and forward, shins straight down, feet a little apart; the
+      // hands rest on the thighs near the knees instead of hanging as fists in the lap.
+      else setArms(0.5, -0.06, 0.16, 0.48, 0.06, -0.16);
+      if (lFore.current) lFore.current.rotation.set(warming ? 0.3 : 0.55, 0, 0.05);
+      if (rFore.current) rFore.current.rotation.set(warming ? 0.28 : 0.53, 0, -0.05);
+      if (lShin.current) lShin.current.rotation.x = -1.42;
+      if (rShin.current) rShin.current.rotation.x = -1.38;
       if (lLeg.current) {
         lLeg.current.position.set(-0.13, 0.42, 0.06);
-        lLeg.current.rotation.set(1.15, 0.06, 0.08);
+        lLeg.current.rotation.set(1.42, 0.1, 0.06);
       }
       if (rLeg.current) {
         rLeg.current.position.set(0.13, 0.42, 0.06);
-        rLeg.current.rotation.set(1.12, -0.06, -0.08);
+        rLeg.current.rotation.set(1.38, -0.1, -0.06);
       }
       if (torso.current) torso.current.position.y = 0.36;
       root.current.rotation.x = 0.12;
