@@ -1,3 +1,5 @@
+import { regionAt } from "./regionGrade"; // Run 148 REGION_TREES
+import { CastleWay } from "./castleWay"; // Run 148 CASTLE_WAY
 import { useEffect, useMemo, useRef } from "react";
 import { LongGrass } from "./longGrass";
 import { useFrame } from "@react-three/fiber";
@@ -748,25 +750,41 @@ function Sheep({ s: sh, seed }: { s: SheepBrain; seed: number }) {
           {lamb(i % 2 ? wool2 : wool, { kind: "wool" })}
         </mesh>
       ))}
+      {/* Run 148 SHEEP_REAL (Payton: "real sheep"): a woolly neck into a long dark face (Suffolk-like), a wool
+          topknot, flat dark ears held out sideways, a muzzle with nostrils; thin dark legs with hooves. */}
+      <mesh position={[0, 0.6, 0.5]} scale={[0.8, 0.85, 0.9]} castShadow>
+        <sphereGeometry args={[0.24, 9, 8]} />
+        {lamb(wool2, { kind: "wool" })}
+      </mesh>
       <group ref={head} position={[0, 0.58, 0.62]}>
-        <mesh castShadow>
-          <sphereGeometry args={[0.18, 9, 8]} />
-          {lamb("#d4c09a")}
+        <mesh position={[0, 0.0, 0.05]} rotation={[0.35, 0, 0]} scale={[0.78, 0.9, 1.45]} castShadow>
+          <sphereGeometry args={[0.15, 10, 8]} />
+          {lamb("#2f2722")}
         </mesh>
-        <mesh position={[0, -0.03, 0.14]} scale={[0.72, 0.55, 0.9]}>
-          <sphereGeometry args={[0.12, 7, 6]} />
-          {lamb("#c4a888")}
+        <mesh position={[0, -0.07, 0.22]} rotation={[0.35, 0, 0]} scale={[0.8, 0.7, 1]}>
+          <sphereGeometry args={[0.085, 8, 6]} />
+          {lamb("#3a302a")}
         </mesh>
-        {[-0.11, 0.11].map((s) => (
-          <mesh key={s} position={[s, 0.06, 0.14]}>
-            <sphereGeometry args={[0.032, 6, 5]} />
-            {lamb("#1a1410")}
+        {[-0.03, 0.03].map((s) => (
+          <mesh key={`n${s}`} position={[s, -0.06, 0.3]}>
+            <sphereGeometry args={[0.012, 5, 4]} />
+            {lamb("#0d0a08")}
           </mesh>
         ))}
-        {[-0.14, 0.14].map((s) => (
-          <mesh key={`e${s}`} position={[s, 0.14, -0.02]} rotation={[0.2, 0, s > 0 ? -0.7 : 0.7]} castShadow>
-            <sphereGeometry args={[0.07, 6, 5]} />
-            {lamb(wool, { kind: "wool" })}
+        <mesh position={[0, 0.12, -0.02]} scale={[1, 0.7, 1]} castShadow>
+          <sphereGeometry args={[0.11, 8, 6]} />
+          {lamb(wool, { kind: "wool" })}
+        </mesh>
+        {[-0.1, 0.1].map((s) => (
+          <mesh key={s} position={[s, 0.05, 0.1]}>
+            <sphereGeometry args={[0.022, 6, 5]} />
+            {lamb("#0d0a08")}
+          </mesh>
+        ))}
+        {[-1, 1].map((s) => (
+          <mesh key={`e${s}`} position={[s * 0.15, 0.07, -0.01]} rotation={[0, s * 0.3, s * -0.35]} scale={[1.6, 0.35, 0.8]} castShadow>
+            <sphereGeometry args={[0.06, 7, 5]} />
+            {lamb("#2a221d")}
           </mesh>
         ))}
       </group>
@@ -783,12 +801,12 @@ function Sheep({ s: sh, seed }: { s: SheepBrain; seed: number }) {
         ].map(([lx, lz], i) => (
           <group key={i} position={[lx, 0.18, lz]}>
             <mesh position={[0, -0.02, 0]} castShadow>
-              <cylinderGeometry args={[0.05, 0.06, 0.36, 6]} />
-              {lamb("#4a3a28")}
+              <cylinderGeometry args={[0.032, 0.026, 0.38, 6]} />
+              {lamb("#2f2722")}
             </mesh>
-            <mesh position={[0, -0.18, 0.03]}>
-              <boxGeometry args={[0.08, 0.045, 0.12]} />
-              {lamb("#3a2818")}
+            <mesh position={[0, -0.195, 0.012]} scale={[1, 0.6, 1.2]}>
+              <sphereGeometry args={[0.038, 6, 4]} />
+              {lamb("#15100c")}
             </mesh>
           </group>
         ))}
@@ -1615,7 +1633,21 @@ export function BroadTrees() {
       const i = slot++;
       // Never in the water: blocked() only knew the ponds, so trunks stood in the east stream, creeks and the moat.
       if (treeWet(x, z)) return;
-      const k = kind === "pine" ? (i % 5 === 2 ? "tall" : "pine") : SHAPES[(i * 7 + Math.round(Math.abs(x + z))) % SHAPES.length]!;
+      // Run 148 REGION_TREES (Payton: trees that differ by region): the woods by the hush/forgotten groves are dark
+      // pines and tall spires, the castle approach has tidy round oaks and birches, Oakstead's edge fruit-tree
+      // rounds, and the open plains wide, wind-bent shapes. Same instanced variants, so no extra draws.
+      const rg = regionAt(x, z);
+      const pick = (xs: TreeSpec["kind"][]) => xs[(i * 7 + Math.round(Math.abs(x + z))) % xs.length]!;
+      const k =
+        kind === "pine"
+          ? rg.castle > 0.5 ? (i % 2 ? "birch" : "tall") : i % 5 === 2 ? "tall" : "pine"
+          : rg.forest > 0.4
+            ? pick(["pine", "tall", "pine", "crooked", "tall"])
+            : rg.castle > 0.45
+              ? pick(["oak", "birch", "young", "oak", "birch"])
+              : rg.village > 0.4
+                ? pick(["short", "oak", "young", "short", "oak"])
+                : pick(["wide", "crooked", "oak", "wide", "birch", "short"]);
       const shapeScale = k === "young" ? 1.25 : k === "short" ? 1.15 : k === "wide" ? 1.05 : k === "tall" ? 0.95 : k === "crooked" ? 1.1 : 1;
       // The rendered ground, minus a little so the trunk flare sinks into it.
       list.push({ x, z, s: s * shapeScale, kind: k, y: sampleH(x, z) - 0.05, seed: i * 17 + 3 });
@@ -2164,6 +2196,7 @@ export function MeadowArt() {
         <MeadowSheep />
         <MeadowChickens />
         <BroadTrees />
+        <CastleWay /* Run 148 CASTLE_WAY */ />
         <MeadowBlooms />
       </group>
       <GrottoRoom />
