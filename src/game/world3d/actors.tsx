@@ -1742,7 +1742,7 @@ export function Humanoid({
         torso.current.position.y = 0.61;
         torso.current.rotation.set(-0.14, 0, 0);
       }
-      if (head.current) head.current.rotation.set(-0.32, 0, 0);
+      if (head.current) head.current.rotation.set(0.3, 0, 0); // Run 148 GET_LOOKUP: chin up at the held item (-0.32 bowed it to the ground)
       root.current.rotation.x = -0.1;
       root.current.position.y = 0.02;
       return;
