@@ -22,12 +22,16 @@ export function ShaderWarm() {
         if (dead || live.house) return;
         const t0 = performance.now();
         const before = gl.info.programs?.length ?? 0;
-        gl.compileAsync(scene, camera)
-          .then(() => {
-            if (import.meta.env.DEV)
-              (window as unknown as Record<string, unknown>).__shaderWarm = { ms: Math.round(performance.now() - t0), before, after: gl.info.programs?.length ?? 0 };
-          })
-          .catch(() => {});
+        // Run 148 WARM_SAFE: compile() only. compileAsync() did the same compile and then polled every material's
+        // program from a timer; a material disposed meanwhile (house entry, warp, a StaticMerge rebuild) threw
+        // "reading 'isReady'" inside three's timer, out of reach of .catch. The compile is the warm-up; the wait isn't needed.
+        try {
+          gl.compile(scene, camera);
+        } catch {
+          return;
+        }
+        if (import.meta.env.DEV)
+          (window as unknown as Record<string, unknown>).__shaderWarm = { ms: Math.round(performance.now() - t0), before, after: gl.info.programs?.length ?? 0 };
       }, ms),
     );
     return () => {
