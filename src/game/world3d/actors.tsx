@@ -1626,14 +1626,23 @@ export function Humanoid({
     // negative shoulder pitch put the hands behind him, through the chair back. Hands now rest on the lap (or reach
     // to the fire when it is warm), and the shins hang down from the knees instead of sticking out straight.
     const sit = (hero && live.sit) || Boolean(sitPose?.current);
+    // Run 148 HERO_SIT_KNEE: the kneecaps hide while seated (they poked up through the skirt); toggled on change only.
+    if (hero && lShin.current && lShin.current.userData.kneeHid !== (sit && !act)) {
+      const hid = sit && !act;
+      for (const lg of [lShin.current, rShin.current]) { if (!lg) continue; lg.userData.kneeHid = hid; const k = lg.getObjectByName("heroKnee"); if (k) k.visible = !hid; }
+      for (const lg of [lLeg.current, rLeg.current]) { const k = lg?.getObjectByName("heroShorts"); if (k) k.visible = !hid; }
+    }
     const warming = sit && ((hero && Boolean(live.sitAt?.warm)) || Boolean(warm?.current));
     if (sit && !act) {
       if (warming) setArms(1.05, -0.08, 0.22, 1.02, 0.08, -0.22);
       // Run 148 HERO_SIT_POSE (Payton): thighs level and forward, shins straight down, feet a little apart; the
       // hands rest on the thighs near the knees instead of hanging as fists in the lap.
-      else setArms(0.5, -0.06, 0.16, 0.48, 0.06, -0.16);
-      if (lFore.current) lFore.current.rotation.set(warming ? 0.3 : 0.55, 0, 0.05);
-      if (rFore.current) rFore.current.rotation.set(warming ? 0.28 : 0.53, 0, -0.05);
+      else setArms(0.3, -0.08, 0.2, 0.28, 0.08, -0.2);
+      if (lFore.current) lFore.current.rotation.set(warming ? 0.3 : 1.05, 0, 0.05);
+      if (rFore.current) rFore.current.rotation.set(warming ? 0.28 : 1.02, 0, -0.05);
+      // HERO_SIT_POSE: wrists bend so the hands lie flat on the thighs, fingers toward the knees (not fists end-on).
+      if (!warming && lHand.current) lHand.current.rotation.set(0.55, 0, 0);
+      if (!warming && rHand.current) rHand.current.rotation.set(0.55, 0, 0);
       if (lShin.current) lShin.current.rotation.x = -1.42;
       if (rShin.current) rShin.current.rotation.x = -1.38;
       if (lLeg.current) {
@@ -2522,11 +2531,13 @@ export function Humanoid({
       const thigh = Math.max(0, lLeg.current ? lLeg.current.rotation.x : 0, rLeg.current ? rLeg.current.rotation.x : 0);
       // Run 106: climbing, one thigh is far forward while the other is back, so tipping the skirt forward pushed
       // the back thigh through it (up to 26 cm). On the wall it hangs straight and only flares (0.26), like the saddle.
-      const lift = live.mounted || live.climbing ? 0 : Math.min(0.5, thigh * 0.34);
+      // Run 148 HERO_SIT_SKIRT (Payton): seated, the skirt front lies over the level thighs instead of the knees and
+      // cream shorts poking through it.
+      const lift = live.mounted || live.climbing ? 0 : live.sit ? 0.66 : Math.min(0.5, thigh * 0.34);
       skirt.current.rotation.set(q.sx + lift, q.sy, q.sz);
       // Run 105: flare 0.12 -> 0.155 per radian of thigh: seated thighs poked 1.6-1.9 cm through, now 0.8-1.0.
-      const f = 1 + Math.max(-0.05, Math.min(0.14, q.fl)) + (live.mounted ? 0.2 : live.climbing ? 0.26 : Math.min(0.18, thigh * 0.155));
-      skirt.current.scale.set(f, 1 - (f - 1) * 0.35, f);
+      const f = 1 + Math.max(-0.05, Math.min(0.14, q.fl)) + (live.mounted ? 0.2 : live.climbing ? 0.26 : live.sit ? 0.16 : Math.min(0.18, thigh * 0.155)); // HERO_SIT_SKIRT
+      skirt.current.scale.set(f, live.sit ? 0.86 : 1 - (f - 1) * 0.35, f); // HERO_SIT_SKIRT: seated cloth bunches up on the lap
     }
     if (hairSwing.current) hairSwing.current.rotation.set(secClamp(q.hx, 0.12), 0, secClamp(q.hz, 0.1));
     live.hemLag = Math.hypot(q.sx, q.sz, q.sy) + Math.abs(q.fl);
@@ -3192,7 +3203,7 @@ export function Humanoid({
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
         {hero ? (
-          <mesh position={[0, -0.15, 0.005]} scale={[0.92, 1, 1]} castShadow /* Run 147z9 HERO_SHORTS: baggy cream shorts peeking below the tunic (ref) */>
+          <mesh name="heroShorts" position={[0, -0.15, 0.005]} scale={[0.92, 1, 1]} castShadow /* Run 148 HERO_SIT_KNEE hides it seated. Run 147z9 HERO_SHORTS: baggy cream shorts peeking below the tunic (ref) */>
             <cylinderGeometry args={[0.098, 0.115, 0.24, 10]} />
             {lamb(tintHex(pantsCol, -0.06), { kind: "cloth" })}
           </mesh>
@@ -3201,7 +3212,7 @@ export function Humanoid({
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
+          <mesh name={hero ? "heroKnee" : undefined} position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow /* Run 148 HERO_SIT_KNEE: hidden seated, it poked up through the skirt */>
             <sphereGeometry args={[0.048, 12, 10]} />
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
@@ -3215,7 +3226,7 @@ export function Humanoid({
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
         {hero ? (
-          <mesh position={[0, -0.15, 0.005]} scale={[0.92, 1, 1]} castShadow /* Run 147z9 HERO_SHORTS: baggy cream shorts peeking below the tunic (ref) */>
+          <mesh name="heroShorts" position={[0, -0.15, 0.005]} scale={[0.92, 1, 1]} castShadow /* Run 148 HERO_SIT_KNEE hides it seated. Run 147z9 HERO_SHORTS: baggy cream shorts peeking below the tunic (ref) */>
             <cylinderGeometry args={[0.098, 0.115, 0.24, 10]} />
             {lamb(tintHex(pantsCol, -0.06), { kind: "cloth" })}
           </mesh>
@@ -3224,7 +3235,7 @@ export function Humanoid({
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
+          <mesh name={hero ? "heroKnee" : undefined} position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow /* Run 148 HERO_SIT_KNEE: hidden seated, it poked up through the skirt */>
             <sphereGeometry args={[0.048, 12, 10]} />
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
