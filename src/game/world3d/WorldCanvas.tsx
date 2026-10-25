@@ -4048,7 +4048,7 @@ function Player({
       // Run 148 GEM_FRAME: from 2.55 m up at 2.15 m the raised jewel sat behind his head at the top edge; lower and
       // a little further, aimed higher, the held-up jewel shows over him.
       camera.position.set(live.x + fx * 2.7, live.y + 1.55, live.z + fz * 2.7);
-      camera.lookAt(live.x - fx * 0.15, live.y + 1.75, live.z - fz * 0.15);
+      camera.lookAt(live.x - fx * 0.15, live.y + 2.0, live.z - fz * 0.15);
       live.getItem = u > 0.35 && u < 0.82 ? (live.ceremony.gem === "all" ? "emerald" : live.ceremony.gem) : null;
       if (live.ceremony.t > 9.2) {
         live.ceremony = null;

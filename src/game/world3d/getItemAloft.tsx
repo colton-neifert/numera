@@ -339,7 +339,10 @@ export function GetItemAloft() {
     const fx = -Math.sin(live.yaw) * 0.08;
     const fz = -Math.cos(live.yaw) * 0.08;
     // Run 139: 1.95 m (was 1.72, inside the top of his big head: a held-up bottle or pole hid behind it).
-    n.position.set(live.x + fx, live.y + 1.95 + Math.sin(clock.elapsedTime * 3) * 0.03, live.z + fz);
+    // Run 148 JEWEL_LIFT: in the jewel ceremony the jewel at 1.95 m sat inside his hair (measured: centre 2.0 m up, not
+    // a pixel showing); raised clear over the hair there. Other finds keep 1.95 m, held in the raised hand.
+    const up = live.ceremony ? 2.72 : 1.95;
+    n.position.set(live.x + fx, live.y + up + Math.sin(clock.elapsedTime * 3) * 0.03, live.z + fz);
     n.rotation.y = clock.elapsedTime * 1.2;
   });
   return <group ref={g} visible={false}>{id ? <Model id={id} /> : null}</group>;
