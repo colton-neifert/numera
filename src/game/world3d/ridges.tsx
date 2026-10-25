@@ -65,7 +65,9 @@ export function ridgeGeo() {
   // to its wall top (same radial jitter, near-same height) so ledges read as level shelves, not random facets.
   // The feet are unchanged (inner foot on the collision line), so walking bounds don't move.
   const ROWS: { d: number; k: number; pair?: number; jy: number }[] = [
-    { d: -T - 1.4, k: -0.08, jy: 0 },
+    // Run 148 RIDGE_FOOT (playtest): the foot sat 0.8 m inside the collision line (rad - T - 0.6), so the face was already
+    // 2-3 m tall where the hero stops and he walked half into the rock (east of the castle). Foot on his front edge now.
+    { d: -T - 0.2, k: -0.08, jy: 0 },
     { d: -T * 0.84, k: 0.4, jy: 0.5 },
     { d: -T * 0.62, k: 0.44, pair: 1, jy: 0.2 },
     { d: -T * 0.46, k: 0.76, jy: 0.5 },

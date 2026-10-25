@@ -85,7 +85,7 @@ function Rocks() {
 }
 
 function Ribs({ pts, half, tall }: { pts: { x: number; z: number }[]; half: number; tall: number }) {
-  const ribs = [];
+  const ribs: { x: number; z: number; y: number }[] = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i]!;
     const b = pts[i + 1]!;
@@ -95,10 +95,14 @@ function Ribs({ pts, half, tall }: { pts: { x: number; z: number }[]; half: numb
       ribs.push({ x, z, y: heightAt(x, z) });
     }
   }
-  // Run 148 PERF_MERGE (iPad): every rib was 3-4 draws (~140 across the passes, drawn from the village); bake them.
+  // Run 148 PERF_MERGE (iPad): every rib was 3-4 draws (~140 across the passes, drawn from the village); bake them,
+  // three ribs (one span) per bake: a whole-pass bake was over the camera's 24 m "too big to be a wall" cut, so the
+  // camera stopped pulling in front of the ribs (CAM_RIBS).
   return (
-    <StaticMerge>
-      {ribs.map((r, i) => (
+    <group>
+      {Array.from({ length: Math.ceil(ribs.length / 3) }, (_, ci) => (
+      <StaticMerge key={ci}>
+      {ribs.slice(ci * 3, ci * 3 + 3).map((r, k) => { const i = ci * 3 + k; return (
         <group key={i} position={[r.x, r.y, r.z]}>
           <mesh position={[-(half + 1.4), tall * 0.45, 0]} castShadow receiveShadow>
             <boxGeometry args={[2.6, tall, 3.2]} />
@@ -119,8 +123,10 @@ function Ribs({ pts, half, tall }: { pts: { x: number; z: number }[]; half: numb
             </mesh>
           ) : null}
         </group>
+      ); })}
+      </StaticMerge>
       ))}
-    </StaticMerge>
+    </group>
   );
 }
 
