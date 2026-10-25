@@ -4417,9 +4417,18 @@ function Player({
           mx /= md;
           mz /= md;
         }
-        desired.x = live.x + mx * MIN;
-        desired.z = live.z + mz * MIN;
-        desired.y = Math.max(desired.y, live.y + 2.35 + (MIN - md) * 0.9);
+        const ox = live.x + mx * MIN;
+        const oz = live.z + mz * MIN;
+        const wall = collideWorld(ox, oz, worldId, puzzle.current, null, false);
+        if (wall && (Math.abs(wall.x - ox) > 0.06 || Math.abs(wall.z - oz) > 0.06)) {
+          // Run 148 CAM_MIN_WALL: pushing back out would put the lens inside the wall (keep yard: half the frame grey
+          // stone); stay this side of it and rise to look down over him instead.
+          desired.y = Math.max(desired.y, live.y + 2.35 + (MIN - md) * 1.5);
+        } else {
+          desired.x = ox;
+          desired.z = oz;
+          desired.y = Math.max(desired.y, live.y + 2.35 + (MIN - md) * 0.9);
+        }
       }
     }
     if (shake.current > 0.02) {
@@ -4441,8 +4450,13 @@ function Player({
       const cz = camera.position.z - live.z;
       const cd = Math.hypot(cx, cz);
       if (cd < 1.8 && cd > 0.05) {
-        camera.position.x = live.x + (cx / cd) * 1.8;
-        camera.position.z = live.z + (cz / cd) * 1.8;
+        const ox = live.x + (cx / cd) * 1.8;
+        const oz = live.z + (cz / cd) * 1.8;
+        const wall = collideWorld(ox, oz, worldId, puzzle.current, null, false);
+        if (!wall || (Math.abs(wall.x - ox) <= 0.06 && Math.abs(wall.z - oz) <= 0.06)) {
+          camera.position.x = ox;
+          camera.position.z = oz;
+        }
       }
     }
     const calling = Boolean(live.horseCall && !live.mounted && live.horseX != null && !live.house);
