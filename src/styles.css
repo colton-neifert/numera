@@ -716,6 +716,17 @@ button:focus-visible {
     max-height: calc(100dvh - 12rem);
   }
 }
+/* Run 148 GET_CARD: the "You got..." card sat at mid-height over the hero's face and chest (the stick is hidden while
+   it shows, so nothing needs the lift). Bottom edge and compact, like the item text in OoT. */
+.dialog-box.get-card {
+  bottom: 0.75rem;
+  max-width: min(34rem, calc(100% - 2rem));
+  padding: 0.6rem 1rem 0.65rem;
+}
+.dialog-box.get-card .font-display {
+  margin-top: 0.15rem;
+  font-size: 1.3rem;
+}
 .talk-box p,
 .talk-box button {
   color: #fff;

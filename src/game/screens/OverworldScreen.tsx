@@ -2434,7 +2434,7 @@ export function OverworldScreen() {
       ) : null}
       <SongStaff /* Run 148 SONG_LESSON */ />
       {got && GETS[got] ? (
-        <div className="dialog-box pointer-events-none">
+        <div className="dialog-box get-card pointer-events-none" /* Run 148 GET_CARD */>
           <p className="text-[11px] tracking-[0.22em] text-[#e8d48a] uppercase">Item</p>
           <p className="font-display mt-2 text-2xl leading-snug">{GETS[got].title}</p>
           <p className="mt-2 text-sm text-muted">{padHint(GETS[got].blurb)}</p>
