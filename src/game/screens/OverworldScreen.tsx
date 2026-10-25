@@ -1694,13 +1694,9 @@ export function OverworldScreen() {
                 ? padUi
                   ? "Name her"
                   : "Name her · F"
-                : (apples ?? 0) > 0
-                  ? padUi
-                    ? "Feed"
-                    : "Feed · F"
-                  : padUi
-                    ? "Ride"
-                    : "Ride · F"}
+                : padUi
+                  ? "Ride"
+                  : "Ride · F"}
           </button>
         </div>
       ) : null}

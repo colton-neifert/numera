@@ -27,7 +27,8 @@ export function actionLabel(): string {
   if (live.nearHorse && !live.mounted) {
     // Run 55: match what F really does here (the bottom chip used to say it; now this label is the one prompt).
     const g = useGame.getState();
-    return !g.horseName ? "Name her" : (g.apples ?? 0) > 0 ? "Feed" : "Mount";
+    // Run 148 RIDE_LABEL: there is no horse feeding; F/tap mounts, so "Feed" (shown whenever you carried an apple) misled.
+    return !g.horseName ? "Name her" : "Mount";
   }
   if (live.nearNpc) {
     const k = npcById(live.nearNpc)?.kind;

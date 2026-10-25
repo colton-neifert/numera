@@ -4058,7 +4058,9 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       const hx0 = live.horseX ?? x;
       const hz0 = live.horseZ ?? z;
       let foe: { x: number; z: number } | null = null;
-      let foeD = 6;
+      // Run 148 CALL_BRAVE: with you at her side she only shies from a foe nearly touching her, so you can get up and
+      // ride off (a foe 5 m off kept her bolting, Mount never showed).
+      let foeD = d < 4 ? 2.5 : 6;
       for (const f of Object.values(live.foeTrack)) {
         if (!f) continue;
         const fd = Math.hypot(f.x - hx0, f.z - hz0);
@@ -4066,6 +4068,16 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
           foeD = fd;
           foe = f;
         }
+      }
+      // Run 148 CALL_BRAVE: answering a call she keeps coming past a foe (one shy whinny), instead of bolting and
+      // dropping the call; a foe right by you used to make Call fail every time.
+      if (!live.horseCall) live.horseShied = false;
+      if (foe && live.horseCall) {
+        if (!live.horseShied) {
+          live.horseShied = true;
+          live.hint = "She shies, but keeps coming.";
+        }
+        foe = null;
       }
       if ((d < 7 && rushing) || foe) live.horseFlee = Math.min(1.4, live.horseFlee + dt * 2);
       else if (!rushing) live.horseFlee = Math.max(0, live.horseFlee - dt * 0.8);

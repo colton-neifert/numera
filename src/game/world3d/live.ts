@@ -211,6 +211,8 @@ export const live = {
   horseLeft: null as null | { x: number; z: number },
   horseYaw: 0.55,
   horseCall: false,
+  /** Run 148 CALL_BRAVE: she already shied at a foe on this call (hint once). */
+  horseShied: false,
   horseFlee: 0,
   horseJump: false,
   horseWet: false,
