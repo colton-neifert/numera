@@ -108,8 +108,10 @@ const BLADE_GEO = (() => {
 })();
 
 export function HeroSword({ scale = 1 }: { scale?: number }) {
+  // Run 148 HERO_MERGE (iPad): blade, guard, grip and pommel are one rigid piece; bake per look.
   return (
     <group scale={scale}>
+      <StaticMerge>
       <mesh geometry={BLADE_GEO} castShadow>
         {lamb(STEEL, { kind: "metal", side: THREE.DoubleSide })}
       </mesh>
@@ -149,6 +151,7 @@ export function HeroSword({ scale = 1 }: { scale?: number }) {
         <sphereGeometry args={[0.04, 12, 10]} />
         {lamb(GOLD, { kind: "metal" })}
       </mesh>
+      </StaticMerge>
     </group>
   );
 }
@@ -463,8 +466,9 @@ export function HeroScarf() {
 /** Run 147z11 (ref-link-full): a wider, darker belt band and a bigger dull-brass square buckle. */
 const BELT_DARK = "#3a2214";
 export function HeroBelt({ gold = "#957436" }: { gold?: string }) {
+  // Run 148 HERO_MERGE (iPad): the belt's ~19 parts never move against each other; bake them per look.
   return (
-    <group>
+    <StaticMerge>
       <mesh position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]}>
         <cylinderGeometry args={[0.242, 0.25, 0.115, 28, 1, true]} /* Run 147z27: wider band (ref) */ />
         {lamb(BELT_DARK, { kind: "leather", side: THREE.DoubleSide })}
@@ -489,7 +493,7 @@ export function HeroBelt({ gold = "#957436" }: { gold?: string }) {
           {lamb(a === 3.14 ? shade(LEATHER, -0.2) : gold, { kind: a === 3.14 ? "leather" : "metal" })}
         </mesh>
       ))}
-    </group>
+    </StaticMerge>
   );
 }
 

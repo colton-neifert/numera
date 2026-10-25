@@ -2837,6 +2837,8 @@ export function Humanoid({
               {/* Skirt: swings about the belt line on a spring (stops, turns, landings); see the secondary-motion frame. */}
               <group position={[0, SKIRT_PIVOT_Y, 0]}>
                 <group ref={skirt}>
+                  {/* Run 148 HERO_MERGE (iPad): skirt, hem, folds and vent swing as one; one draw per look. */}
+                  <StaticMerge>
                   <group position={[0, -SKIRT_PIVOT_Y, 0]}>
                     <mesh geometry={TUNIC_SKIRT_GEO} position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]} castShadow receiveShadow>
                       {lamb(bodyCloth, { kind: "cloth" })}
@@ -2862,8 +2864,11 @@ export function Humanoid({
                         {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
                       </mesh>
                   </group>
+                  </StaticMerge>
                 </group>
               </group>
+              {/* Run 148 HERO_MERGE (iPad): seams, V-neck, collar edges and the baldric never move on the chest. */}
+              <StaticMerge>
               {/* Run 50: side and back seams plus a yoke seam across the shoulders, darker thread-green. */}
               {/* Run 95: the back seam read as a stray crack down the back; only the side seams stay. */}
               {SEAM_GEOS.slice(0, 2).map((g, i) => (
@@ -2966,13 +2971,13 @@ export function Humanoid({
         {/* Carried gear rides the torso, outside the breathing chest, so only the body breathes. */}
         {hero ? (
           <group position={[0.1, 0.02, 0.22]} rotation={[-0.18, 0.08, 0]} scale={0.7}>
-            <HeroPack />
+            <StaticMerge>{/* Run 148 HERO_MERGE: the pack is rigid */}<HeroPack /></StaticMerge>
           </group>
         ) : null}
         {/* Run 99 (Payton): the back shield sits 11 cm higher, up between the shoulder blades instead of on the hip. */}
         {hero ? (
           <group ref={shield} visible={false} position={[-0.16, 0.19, 0.26]} rotation={[0.18, -0.35, 0.08]} scale={0.5}>
-            <HeroShield />
+            <StaticMerge>{/* Run 148 HERO_MERGE: the back shield is rigid (its group still toggles) */}<HeroShield /></StaticMerge>
           </group>
         ) : null}
         {hero && girl ? (

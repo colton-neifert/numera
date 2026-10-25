@@ -585,7 +585,8 @@ function Stall({ shop, y }: { shop: Shop; y: number }) {
       </group>
       {shop.items.map((item, i) => (
         <group key={item.id} ref={(n) => (items.current[i] = n)} position={[(i - (shop.items.length - 1) / 2) * 0.7, COUNTER_TOP, COUNTER_Z]} userData={{ live: true }}>
-          <Ware kind={WARE_OF[item.id] ?? item.id} />
+          {/* Run 148 PERF_MERGE (iPad): each ware bakes on its own (the item group still bobs when picked). */}
+          <StaticMerge><Ware kind={WARE_OF[item.id] ?? item.id} /></StaticMerge>
         </group>
       ))}
       </StaticMerge>
