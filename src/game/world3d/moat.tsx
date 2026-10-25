@@ -10,6 +10,7 @@ import { puffAt } from "./fx";
 import { waterMaterial } from "./lush/water";
 import { GATE_PASS_HALF } from "./house";
 import { useDisposable } from "./useDisposable";
+import { StaticMerge } from "./staticMerge"; // Run 148 PERF_MERGE
 
 const _end = new THREE.Vector3();
 const _post = new THREE.Vector3();
@@ -209,8 +210,9 @@ function BankBits() {
 function BridgeSpan({ len }: { len: number }) {
   const straps = len > 8 ? [0.12, 0.38, 0.64, 0.9] : [0.25, 0.75];
   const bolts = len > 8 ? [0.2, 0.5, 0.8] : [0.3, 0.7];
+  // Run 148 PERF_MERGE (iPad): ~45 static parts (seams, straps, bolts) baked per look; the span moves as one.
   return (
-    <group>
+    <StaticMerge>
       <mesh position={[0, 0, -len * 0.5]} castShadow receiveShadow>
         <boxGeometry args={[BRIDGE_W, 0.38, len]} />
         {lamb("#8a6844", { kind: "wood" })}
@@ -254,7 +256,7 @@ function BridgeSpan({ len }: { len: number }) {
         <boxGeometry args={[BRIDGE_W - 0.1, 0.12, 0.2]} />
         {lamb("#4a3428", { kind: "wood" })}
       </mesh>
-    </group>
+    </StaticMerge>
   );
 }
 
@@ -265,12 +267,15 @@ const DOOR_W = GATE_PASS_HALF + 0.85;
 const ChainLinks = forwardRef<THREE.Group>(function ChainLinks(_, ref) {
   return (
     <group ref={ref}>
+      {/* Run 148 PERF_MERGE: the links never move against each other (the group is scaled), so one draw per chain. */}
+      <StaticMerge>
       {Array.from({ length: LINKS }, (_, i) => (
         <mesh key={i} position={[0, -0.5 + (i + 0.5) / LINKS, 0]} rotation={[0, i % 2 ? Math.PI / 2 : 0, 0]} scale={[1, 1 / LINKS / 0.36, 1]}>
           <torusGeometry args={[0.13, 0.05, 4, 8]} />
           {lamb("#3a3e44", { kind: "metal" })}
         </mesh>
       ))}
+      </StaticMerge>
     </group>
   );
 });

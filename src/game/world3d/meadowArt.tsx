@@ -533,8 +533,9 @@ function glowTex() {
 
 function GateMouth({ z }: { z: number }) {
   const stones = 9;
+  // Run 148 PERF_MERGE: the gate arch never moves; bake it.
   return (
-    <group>
+    <StaticMerge>
       {[-1, 1].map((s) => (
         <mesh key={`jamb${s}`} position={[s * (PASS + 0.42), 3.0, z]} castShadow>
           <boxGeometry args={[0.9, 6.0, 1.0]} />
@@ -559,7 +560,7 @@ function GateMouth({ z }: { z: number }) {
           {lamb("#6e5038", { kind: "wood", flat: true })}
         </mesh>
       ))}
-    </group>
+    </StaticMerge>
   );
 }
 
@@ -1678,6 +1679,8 @@ function Cottage({
   const rise = 3.15;
   return (
     <group position={[x, y, z]} rotation={[0, yaw, 0]} scale={s}>
+      {/* Run 148 PERF_MERGE (iPad): a cottage was ~60 draws; its parts never move, so bake them per look. */}
+      <StaticMerge>
       <mesh position={[0, 0.28, 0]} castShadow receiveShadow>
         <boxGeometry args={[5.7, 0.58, 4.9]} />
         {lamb("#9a9488", { kind: "stone" })}
@@ -1809,6 +1812,7 @@ function Cottage({
           ) : null}
         </group>
       ))}
+      </StaticMerge>
       <pointLight position={[0, 2.15, 1.5]} color="#e8a050" intensity={2.8} distance={8} />
     </group>
   );

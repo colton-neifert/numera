@@ -31,7 +31,7 @@ const PX_NEAR = 80;
  * (zones still keep the fog rule off, so landmark silhouettes stay), and the frame governor (lush/post.tsx) can scale
  * the threshold up when the frame rate is still low. High tier unchanged.
  */
-export const cullPx = { hide: PX_HIDE, show: PX_SHOW, near: PX_NEAR, zones: false, scale: 1, npc: 1, npcNear: PX_NEAR };
+export const cullPx = { hide: PX_HIDE, show: PX_SHOW, near: PX_NEAR, zones: false, scale: 1, npc: 1, npcNear: PX_NEAR, npcFar: Infinity };
 function lowTierPx() {
   cullPx.hide = 1.5;
   cullPx.show = 2.2;
@@ -39,6 +39,9 @@ function lowTierPx() {
   cullPx.zones = true;
   cullPx.npc = 4; // Run 148
   cullPx.npcNear = 30;
+  // Run 148 PERF_NPCFAR (iPad): a whole figure past 130 m is a few px tall but 8-18 draws (the six keep shopkeepers
+  // cost ~65 calls seen from the village); low tier drops them past 130 m, back inside 118 m.
+  cullPx.npcFar = 130;
 }
 const SHOW = 20;
 const BIG = 30;
@@ -145,8 +148,9 @@ function check(it: Item, cam: THREE.Vector3, far: number, pxPerM: number) {
   // speck size from npcNear out (the body, head and hair stay, so the figure still reads).
   const nk = it.npc ? cullPx.npc : 1;
   const tiny = dc > (it.npc ? cullPx.npcNear : cullPx.near) && (it.hidden ? px < cullPx.show * cullPx.scale * nk : px < cullPx.hide * cullPx.scale * nk);
-  const fogged = it.hidden ? d > far + SHOW : d > far + HIDE;
-  const hide = (fogged || tiny) && !exemptSize(v.x, v.y, v.z, wr) && ((tiny && cullPx.zones) || !inZone(v.x, v.z, wr));
+  const npcGone = it.npc && dc > (it.hidden ? cullPx.npcFar - 12 : cullPx.npcFar);
+  const fogged = (it.hidden ? d > far + SHOW : d > far + HIDE) || npcGone;
+  const hide = (fogged || tiny) && !exemptSize(v.x, v.y, v.z, wr) && ((tiny && cullPx.zones) || npcGone || !inZone(v.x, v.z, wr));
   if (hide !== it.hidden) {
     it.hidden = hide;
     if (hide) o.layers.disable(0);

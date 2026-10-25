@@ -1,3 +1,4 @@
+import { StaticMerge } from "./staticMerge"; // Run 148 PERF_MERGE
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -94,8 +95,9 @@ function Ribs({ pts, half, tall }: { pts: { x: number; z: number }[]; half: numb
       ribs.push({ x, z, y: heightAt(x, z) });
     }
   }
+  // Run 148 PERF_MERGE (iPad): every rib was 3-4 draws (~140 across the passes, drawn from the village); bake them.
   return (
-    <group>
+    <StaticMerge>
       {ribs.map((r, i) => (
         <group key={i} position={[r.x, r.y, r.z]}>
           <mesh position={[-(half + 1.4), tall * 0.45, 0]} castShadow receiveShadow>
@@ -118,7 +120,7 @@ function Ribs({ pts, half, tall }: { pts: { x: number; z: number }[]; half: numb
           ) : null}
         </group>
       ))}
-    </group>
+    </StaticMerge>
   );
 }
 
