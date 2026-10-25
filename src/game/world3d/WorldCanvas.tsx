@@ -4316,7 +4316,12 @@ function Player({
           const eye = live.y + 2.1;
           desired.y = eye + (desired.y - eye) * pk;
           desired.y = Math.max(desired.y, heightAt(desired.x, desired.z) + 1.62);
-        } else desired.y += (1 - pk) * 0.6;
+        } else {
+          // Run 148 CAM_CLOSE (playtest, temple rooms): walking back toward a wall pulled the camera to ~1 m at head
+          // height, inside his hair. Pulled in hard, it now rises over him and looks down instead (0.6 m lift at
+          // most before; 0.6 + up to 3.4 m more once under 55% of the follow distance).
+          desired.y += (1 - pk) * 0.6 + Math.max(0, Math.min(1, (0.55 - pk) / 0.25)) * 3.4;
+        }
       }
     }
     // Not underground (grottoes, hidden caves): the terrain above would read as an obstacle and lift the camera into rock.
