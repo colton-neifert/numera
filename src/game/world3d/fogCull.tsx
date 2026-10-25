@@ -31,12 +31,14 @@ const PX_NEAR = 80;
  * (zones still keep the fog rule off, so landmark silhouettes stay), and the frame governor (lush/post.tsx) can scale
  * the threshold up when the frame rate is still low. High tier unchanged.
  */
-export const cullPx = { hide: PX_HIDE, show: PX_SHOW, near: PX_NEAR, zones: false, scale: 1 };
+export const cullPx = { hide: PX_HIDE, show: PX_SHOW, near: PX_NEAR, zones: false, scale: 1, npc: 1, npcNear: PX_NEAR };
 function lowTierPx() {
   cullPx.hide = 1.5;
   cullPx.show = 2.2;
   cullPx.near = 45;
   cullPx.zones = true;
+  cullPx.npc = 4; // Run 148
+  cullPx.npcNear = 30;
 }
 const SHOW = 20;
 const BIG = 30;
@@ -55,7 +57,7 @@ const ZONES: { x: number; z: number; r: number }[] = [
   { x: GIANT_AT.x, z: GIANT_AT.z, r: 30 },
 ];
 
-type Item = { o: THREE.Mesh; r: number; c: THREE.Vector3; hidden: boolean; g: unknown; ver: number };
+type Item = { o: THREE.Mesh; r: number; c: THREE.Vector3; hidden: boolean; g: unknown; ver: number; npc: boolean };
 
 /** (Re)measure the local bounding sphere. Instanced bounds are re-taken whenever the instance matrices change
  *  (they are often filled after mount, so a first-scan sphere can be a tiny single instance). */
@@ -91,21 +93,22 @@ function fogSafe(m: THREE.Material | THREE.Material[]) {
 
 function collect(scene: THREE.Scene, out: Item[], known: Map<THREE.Object3D, Item>) {
   const seen = new Set<THREE.Object3D>();
-  const walk = (o: THREE.Object3D) => {
+  const walk = (o: THREE.Object3D, npc: boolean) => {
     if (o.userData.noCull) return;
+    npc = npc || o.name.startsWith("npc-");
     const m = o as THREE.Mesh;
     if (m.isMesh && !(m as unknown as THREE.SkinnedMesh).isSkinnedMesh) {
       seen.add(m);
       if (!known.has(m) && fogSafe(m.material)) {
-        const it: Item = { o: m, r: 0, c: new THREE.Vector3(), hidden: false, g: null, ver: -1 };
+        const it: Item = { o: m, r: 0, c: new THREE.Vector3(), hidden: false, g: null, ver: -1, npc };
         measure(it);
         known.set(m, it);
         out.push(it);
       }
     }
-    for (const ch of o.children) walk(ch);
+    for (const ch of o.children) walk(ch, npc);
   };
-  walk(scene);
+  walk(scene, false);
   // Drop unmounted meshes (and make sure they leave on layer 0).
   for (let i = out.length - 1; i >= 0; i--) {
     const it = out[i]!;
@@ -138,7 +141,10 @@ function check(it: Item, cam: THREE.Vector3, far: number, pxPerM: number) {
   const d = dc - wr;
   // Pixels across the bounding sphere at this distance (pxPerM = viewport px per metre at 1 m).
   const px = (2 * wr * pxPerM) / Math.max(1, dc);
-  const tiny = dc > cullPx.near && (it.hidden ? px < cullPx.show * cullPx.scale : px < cullPx.hide * cullPx.scale);
+  // Run 148 (iPad): a far villager's buttons, eyes and buckles are a few px; on the low tier NPC parts go at 4x the
+  // speck size from npcNear out (the body, head and hair stay, so the figure still reads).
+  const nk = it.npc ? cullPx.npc : 1;
+  const tiny = dc > (it.npc ? cullPx.npcNear : cullPx.near) && (it.hidden ? px < cullPx.show * cullPx.scale * nk : px < cullPx.hide * cullPx.scale * nk);
   const fogged = it.hidden ? d > far + SHOW : d > far + HIDE;
   const hide = (fogged || tiny) && !exemptSize(v.x, v.y, v.z, wr) && ((tiny && cullPx.zones) || !inZone(v.x, v.z, wr));
   if (hide !== it.hidden) {

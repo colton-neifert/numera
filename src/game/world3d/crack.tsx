@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 type Seg = { p: [number, number, number]; q: [number, number, number]; l: number };
 
@@ -55,15 +56,24 @@ export function RockCrack({
   steps?: number;
   color?: string;
 }) {
-  const segs = useMemo(() => crackSegs(r, tilt, from, to, steps), [r, tilt, from, to, steps]);
-  return (
-    <group>
-      {segs.map((s, i) => (
-        <mesh key={i} position={s.p} rotation={s.q}>
-          <boxGeometry args={[w, w, s.l]} />
-          <meshBasicMaterial color={color} />
-        </mesh>
-      ))}
-    </group>
-  );
+  // Run 148 (iPad perf): one merged mesh per crack instead of one box (draw call) per segment; the village alone
+  // drew ~260 crack boxes. Same boxes, same flat colour, one shared material per colour.
+  const geo = useMemo(() => {
+    const parts = crackSegs(r, tilt, from, to, steps).map((sg) => {
+      const g = new THREE.BoxGeometry(w, w, sg.l);
+      g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...sg.p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...sg.q)), new THREE.Vector3(1, 1, 1)));
+      return g;
+    });
+    const m = mergeGeometries(parts, false)!;
+    parts.forEach((g) => g.dispose());
+    return m;
+  }, [r, tilt, from, to, steps, w]);
+  return <mesh geometry={geo} material={crackMat(color)} />;
+}
+
+const CRACK_MATS = new Map<string, THREE.MeshBasicMaterial>();
+function crackMat(color: string) {
+  let m = CRACK_MATS.get(color);
+  if (!m) CRACK_MATS.set(color, (m = new THREE.MeshBasicMaterial({ color })));
+  return m;
 }
