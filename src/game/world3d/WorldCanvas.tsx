@@ -5749,6 +5749,18 @@ function FoeBody({
         pos.current.z = spot.z + (lz / ld) * BOSS_LEASH;
       }
     }
+    {
+      // Run 148 FOE_GAP (touch playtest): a foe walking or lunging in stood inside the hero (meadow lizalfos, body
+      // through his chest). It now stops at body contact: 1.1 m (the spiked brute is ~1 m wide; swipes reach 1.42) plus its extra size, on the same level as him.
+      const gx = pos.current.x - live.x;
+      const gz = pos.current.z - live.z;
+      const gd = Math.hypot(gx, gz);
+      const gap = 1.1 + foeBodyR(spot.kind);
+      if (gd < gap && gd > 1e-4 && !live.mounted && Math.abs(heightAt(pos.current.x, pos.current.z) - live.y) < 1.2) {
+        pos.current.x = live.x + (gx / gd) * gap;
+        pos.current.z = live.z + (gz / gd) * gap;
+      }
+    }
     setFlash(live.playT - (live.foeHitT[spot.id] ?? -9) < 0.07);
     live.foeTrack[spot.id] = { x: pos.current.x, z: pos.current.z };
     const bury = hideU.current;
