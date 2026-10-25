@@ -4100,7 +4100,9 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         if (d < 5) live.hint = "She bolts. Walk, don't run.";
       } else if (live.horseCall) {
         live.horseYaw = Math.atan2(-dx, -dz);
-        if (d < 2.15) {
+        // Run 148 CALL_REACH: she stopped at 2.15 m but the Mount prompt needs 2.05 (WorldCanvas nearHorse), so a called
+        // horse parked just out of reach with no prompt. She comes to 1.8 m now.
+        if (d < 1.8) {
           live.horseCall = false;
           const hx0 = live.horseX ?? x;
           const hz0 = live.horseZ ?? z;
