@@ -4401,6 +4401,27 @@ function Player({
     }
     // Run 150: on foot, never a top-down view of the hero (pull-ins near trunks and slopes used to leave it 9 m up).
     if (!live.house && !live.mounted && !live.zipping && !live.swim && !lockOn) camPitchCap(live.x, live.y, live.z, desired);
+    // Run 148 CAM_MIN (playtest: smith wall, the big trunk): wall and trunk pulls could leave the camera 0.8 m from him,
+    // inside his hair. On foot outdoors it keeps at least 2.1 m (xz) and rises over him as it would have come closer;
+    // whatever it then sits behind is dithered out by the near fade.
+    if (!live.house && !live.mounted && !live.zipping && !live.swim && !lockOn && !live.dungeon) {
+      const MIN = 2.1;
+      let mx = desired.x - live.x;
+      let mz = desired.z - live.z;
+      const md = Math.hypot(mx, mz);
+      if (md < MIN) {
+        if (md < 0.05) {
+          mx = -fx;
+          mz = -fz;
+        } else {
+          mx /= md;
+          mz /= md;
+        }
+        desired.x = live.x + mx * MIN;
+        desired.z = live.z + mz * MIN;
+        desired.y = Math.max(desired.y, live.y + 2.35 + (MIN - md) * 0.9);
+      }
+    }
     if (shake.current > 0.02) {
       desired.x += (Math.random() - 0.5) * shake.current * 0.35;
       desired.y += (Math.random() - 0.5) * shake.current * 0.22;
@@ -4412,6 +4433,17 @@ function Player({
       const camLerp = lockOn ? 10.2 : live.house ? 10.2 : wide || inCave ? 1.8 : 6.2;
       camera.position.lerp(desired, 1 - Math.exp(-dt * camLerp));
       boot.current = false;
+    }
+    // Run 148 CAM_MIN: running at the camera he could outrun its lag and stop 1.2 m from it; the lens itself keeps
+    // 1.8 m (xz) on foot outdoors, carried along with him so it never pops.
+    if (!live.house && !live.mounted && !live.zipping && !live.swim && !lockOn && !live.dungeon) {
+      const cx = camera.position.x - live.x;
+      const cz = camera.position.z - live.z;
+      const cd = Math.hypot(cx, cz);
+      if (cd < 1.8 && cd > 0.05) {
+        camera.position.x = live.x + (cx / cd) * 1.8;
+        camera.position.z = live.z + (cz / cd) * 1.8;
+      }
     }
     const calling = Boolean(live.horseCall && !live.mounted && live.horseX != null && !live.house);
     if (calling) {
