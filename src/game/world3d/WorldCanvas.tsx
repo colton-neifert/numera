@@ -4278,6 +4278,26 @@ function Player({
           }
         }
         stallCamProbe.on = false;
+        // Run 148 CAM_TURN (playtest, Sun Hollow): backed against a wall on foot, the camera was pinned 1-2 m behind
+        // him. While pulled in, test the line a little to either side and swing the view (up to ~90 deg/s) toward the
+        // side with more room, so it turns away from the wall instead of staying in his hair.
+        if (!lockOn && !live.mounted && camPull.current < 0.7) {
+          const view = live.yaw + orbit.current;
+          const reach = (off: number) => {
+            for (let i = 1; i <= 6; i++) {
+              const t = 0.18 + (i / 6) * 0.82;
+              const px = live.x + Math.sin(view + off) * dist * t;
+              const pz = live.z + Math.cos(view + off) * dist * t;
+              const h = collideWorld(px, pz, worldId, rtc, null, false);
+              if (h && (Math.abs(h.x - px) > 0.06 || Math.abs(h.z - pz) > 0.06)) return t - 0.14;
+            }
+            return 1;
+          };
+          const l = Math.max(reach(0.6), reach(1.2) - 0.05, reach(1.7) - 0.1);
+          const r = Math.max(reach(-0.6), reach(-1.2) - 0.05, reach(-1.7) - 0.1);
+          const best = Math.max(l, r);
+          if (best > free + 0.15) orbit.current += (l >= r ? 1 : -1) * Math.min(1, (best - free) * 2) * dt * 1.6;
+        }
       }
       if (!live.house && !live.zipping) {
         if (--camRayN.current <= 0) {
