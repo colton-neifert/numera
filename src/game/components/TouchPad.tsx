@@ -13,6 +13,8 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
   const hasShield = useGame((s) => s.hasShield);
   const hasOcarina = useGame((s) => s.hasOcarina);
   const hasHorse = useGame((s) => s.hasHorse);
+  // Run 148 CINE_HUD: the stick and buttons stayed over the Vale flyover and the gem ceremony.
+  const [cine, setCine] = useState(false);
   const [show, setShow] = useState(false);
   const [carry, setCarry] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -38,6 +40,7 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
       // Run 57: one prompt at a time — when the A button names an action, the round Listen button steps aside.
       setListen(Boolean(live.listen) && live.stillT > 0.9 && !live.talking && !actionLabel());
       setFlute(Boolean(live.ocarina));
+      setCine(Boolean(live.flyover || live.ceremony)); // Run 148 CINE_HUD
       setTalkLabel(actionLabel() || (live.hint ? "Look" : ""));
       setLocked(Boolean(live.lock && live.lock.kind !== "focus"));
       // A no-target focus lock is still a lock: show Unlock so the second tap reads right.
@@ -63,7 +66,7 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
     [],
   );
 
-  if (!show || hidden || doorQuiz || combat?.phase === "solve") return null;
+  if (!show || hidden || cine || doorQuiz || combat?.phase === "solve") return null;
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
