@@ -1785,6 +1785,17 @@ export function OverworldScreen() {
       {shop ? (
         <div className="pointer-events-auto sheet-lift absolute left-1/2 z-30 w-[min(92vw,21rem)] -translate-x-1/2 sm:top-24 sm:bottom-auto sm:left-4 sm:translate-x-0">
           <WareBoard title="Oakstead stall" sub="Hearts, bags, a shield. Oats for the horse.">
+            {/* Run 148 SHOP_LEAVE: touch players had no way out (the stick was hidden while the stall was open). Above the list, which scrolls. */}
+            <Button
+              size="sm"
+              variant="outline"
+              className="mb-2 w-full"
+              onClick={() => {
+                if (!live.doorUse) live.doorUse = { id: "shop", t: 0, dir: "out", opened: true };
+              }}
+            >
+              Leave
+            </Button>
             <div className="ware-list">
               {oakRows.map((r) => (
                 <WareRow
@@ -1806,7 +1817,8 @@ export function OverworldScreen() {
         </div>
       ) : null}
       {innDesk && !talkId && !doorQuiz ? (
-        <div className="pointer-events-auto sheet-lift absolute left-1/2 z-30 w-[min(92vw,22rem)] -translate-x-1/2">
+        // Run 148 INN_LEAVE: on a tablet the desk card sat over the door's Leave button; it now sits top-left like the stall.
+        <div className="pointer-events-auto sheet-lift absolute left-1/2 z-30 w-[min(92vw,22rem)] -translate-x-1/2 sm:top-24 sm:bottom-auto sm:left-4 sm:translate-x-0">
           <div className="panel rounded-xl px-4 py-3">
             <p className="text-[11px] tracking-[0.16em] text-[#e8d48a] uppercase">Lila’s inn</p>
             <p className="mt-1 text-sm text-muted">Pay, then take the stairs. Your room is the one that opens. The board is one, three, and five.</p>
@@ -2682,7 +2694,7 @@ export function OverworldScreen() {
         </div>
       ) : null}
       <FightOverlay />
-      <TouchPad hidden={Boolean(coach || pack || talkId || shop || innDesk || dinePhase || mailSend || got || nameHorse || skip)} />
+      <TouchPad hidden={Boolean(coach || pack || talkId || dinePhase || mailSend || got || nameHorse || skip)} />
       <DevPanel />
       <div
         className="pointer-events-auto absolute bottom-3 left-3 z-[70]"
