@@ -625,11 +625,11 @@ const TUNIC_SKIRT_GEO = lathe([
   [0.262, -0.025],
   [0.272, -0.07],
   [0.292, -0.12],
-  [0.33, -0.18],
-  [0.356, -0.25],
-  [0.344, -0.258],
-  [0.312, -0.23],
-], 24); // Run 147z9: 5 cm shorter, A-line flare at the hem so the cream shorts show (ref). Run 147x: 3 cm longer with the longer legs. Run 147s: tunic skirt longer and more flared, to mid-thigh (ref)
+  [0.335, -0.2],
+  [0.362, -0.3],
+  [0.35, -0.308],
+  [0.318, -0.28],
+], 24); // Run 147z39 HERO_TUNIC_LEN (Payton): 5 cm longer, to mid-thigh like the ref. Run 147z9: 5 cm shorter, A-line flare at the hem so the cream shorts show (ref). Run 147x: 3 cm longer with the longer legs. Run 147s: tunic skirt longer and more flared, to mid-thigh (ref)
 /** Run 50: stitched seams on the hero bodice (both sides and down the back) so the tunic reads as sewn panels,
  *  not one moulded shell. Each seam is a thin tube that follows TUNIC_TOP_GEO's profile at one angle, a hair proud. */
 const TUNIC_PROFILE: [number, number][] = [[0.214, 0.478], [0.244, 0.4], [0.246, 0.33], [0.228, 0.24], [0.206, 0.15], [0.21, 0.09]];
@@ -642,7 +642,7 @@ const SEAM_GEOS = [Math.PI / 2, -Math.PI / 2, 0].map(seamGeo);
  *  bodice's own front surface (TUNIC_TOP_GEO as drawn: x * 0.96, z * 0.74, shifted +0.02 z), so it lies flush:
  *  a cream undershirt V 2 mm proud, a darker green edge along both sides of the cut, and two leather laces
  *  criss-crossing the opening (two X's), each a thin tube a few mm proud. */
-const V_TOP = 0.538, V_BOT = 0.44, V_HALF = 0.045;
+const V_TOP = 0.538, V_BOT = 0.39, V_HALF = 0.066; // Run 147z38 HERO_VCOLLAR: deeper, wider cream V (ref)
 function bodiceFront(x: number, y: number, off: number) {
   const P: [number, number][] = [[0.09, 0.57], [0.165, 0.538], [0.214, 0.478], [0.244, 0.4]];
   let r = P[P.length - 1]![0];
@@ -825,10 +825,10 @@ const secSpring = (p: number, v: number, t: number, k: number, d: number, dt: nu
 
 /** Lighter band sewn round the hem. */
 const HEM_GEO = lathe([
-  [0.346, -0.222],
-  [0.357, -0.251],
-  [0.345, -0.26],
-], 24); // Run 147z9: follows the shorter, flared skirt
+  [0.352, -0.272],
+  [0.363, -0.301],
+  [0.351, -0.31],
+], 24); // Run 147z39 HERO_TUNIC_LEN: follows the longer skirt. Run 147z9: follows the shorter, flared skirt
 /** Run 147l (Payton's ref sheet): the hero's hem is only SLIGHTLY ragged, a few small V notches cut up into the
  *  skirt and its hem band (every 6th lathe segment, ~2.4 cm). */
 function notchHem(g: THREE.BufferGeometry, below: number) {
@@ -842,8 +842,8 @@ function notchHem(g: THREE.BufferGeometry, below: number) {
   p.needsUpdate = true;
   g.computeVertexNormals();
 }
-notchHem(TUNIC_SKIRT_GEO, -0.242);
-notchHem(HEM_GEO, -0.242); // Run 147z9: follows the shorter hem
+notchHem(TUNIC_SKIRT_GEO, -0.292); // Run 147z39 HERO_TUNIC_LEN
+notchHem(HEM_GEO, -0.292); // Run 147z9: follows the shorter hem
 /** Villager shirt: same build, shorter hem. */
 const SHIRT_GEO = lathe([
   [0.001, 0.575],
@@ -2813,11 +2813,12 @@ export function Humanoid({
                 {lamb(CREAM_SHIRT, { kind: "cloth" })}
               </mesh>
               {VNECK_EDGE_GEOS.map((g, i) => (
-                <mesh key={`vedge${i}`} geometry={g}>
-                  {lamb(tintHex(bodyCloth, -0.3), { kind: "cloth" })}
+                <mesh key={`vedge${i}`} geometry={g} scale={[1, 1, 1]} /* Run 147z38 HERO_VCOLLAR */>
+                  {lamb(tintHex(bodyCloth, -0.12), { kind: "cloth" })}
                 </mesh>
               ))}
-              {VNECK_LACE_GEOS.map((g, i) => (
+              {/* Run 147z38 HERO_VCOLLAR (Payton): no laces; the green collar frames a plain cream V (ref). */}
+              {VNECK_LACE_GEOS.filter(() => false).map((g, i) => (
                 <mesh key={`vlace${i}`} geometry={g}>
                   {lamb("#5a3a22", { kind: "leather" })}
                 </mesh>
@@ -2857,13 +2858,13 @@ export function Humanoid({
           {hero ? (
             <mesh position={[0, 0.552, 0.0]} rotation={[Math.PI / 2 + 0.1, 0, 0]} scale={[1.06, 0.86, 0.75]} /* Run 147z12 HERO_COLLAR: fuller, lighter undershirt collar (ref) */>
               <torusGeometry args={[0.1, 0.04, 8, 20]} />
-              {lamb("#f3ecd8", { kind: "cloth" })}
+              {lamb(tintHex(bodyCloth, -0.06), { kind: "cloth" }) /* Run 147z38 HERO_VCOLLAR: green collar band (ref), was cream */}
             </mesh>
           ) : null}
           {hero
             ? [-1, 1].map((sd) => (
                 <mesh key={`collar${sd}`} geometry={sd > 0 ? COLLAR_PT_R : COLLAR_PT_L} position={[sd * 0.008, 0.535, -0.128]} rotation={[-0.55, 0, 0]} castShadow /* Run 147z13 HERO_COLLAR_FOLD: light fold-over collar points (ref). Run 147z15: shaped points. Run 147z16: bigger, thicker */>
-                  {lamb("#f3ecd8", { kind: "cloth" })}
+                  {lamb(tintHex(bodyCloth, -0.06), { kind: "cloth" }) /* Run 147z38 HERO_VCOLLAR: green lapels (ref) */}
                 </mesh>
               ))
             : null}
