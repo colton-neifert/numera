@@ -432,6 +432,12 @@ const _sightFrom = new THREE.Vector3();
 const CAM_CAND_R = 22;
 const camCand = { list: [] as THREE.Object3D[], t: -1, x: 1e9, z: 1e9, scene: null as THREE.Scene | null };
 const _ccP = new THREE.Vector3();
+/** Run 148 SIGN_FADE: a subtree tagged userData.camFade fades when it blocks the view, whatever its size (the town
+ *  signs are baked into one mesh spanning the village, so the size rules would treat it as terrain). */
+function camFadeTag(o: THREE.Object3D) {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData.camFade) return true;
+  return false;
+}
 function camCands(scene: THREE.Scene, hx: number, hz: number) {
   const now = performance.now();
   if (camCand.scene === scene && now - camCand.t < 500 && Math.hypot(hx - camCand.x, hz - camCand.z) < 4) return camCand.list;
@@ -446,7 +452,11 @@ function camCands(scene: THREE.Scene, hx: number, hz: number) {
     if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
     const bs = m.geometry.boundingSphere!;
     const r = bs.radius * m.matrixWorld.getMaxScaleOnAxis();
-    if (r > 24) return;
+    if (r > 24 && !camFadeTag(m)) return;
+    if (r > 24) {
+      out.push(m);
+      return;
+    }
     _ccP.copy(bs.center).applyMatrix4(m.matrixWorld);
     if (Math.hypot(_ccP.x - hx, _ccP.z - hz) - r > CAM_CAND_R) return;
     out.push(m);
@@ -475,7 +485,8 @@ function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene
     const m = o.material as THREE.Material;
     if (!m || Array.isArray(m) || m.transparent || !m.depthWrite) continue;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-    if ((o.geometry.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis() > 24) continue;
+    const tagged = camFadeTag(o);
+    if (!tagged && (o.geometry.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis() > 24) continue;
     let ok = true;
     for (let p: THREE.Object3D | null = o; p; p = p.parent) {
       if (!p.visible || p === hero || p.userData.noCamHit) {
@@ -487,10 +498,9 @@ function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene
     // Run 109: a small prop (well frame, toadstool, cart, fence post) fades instead of yanking the camera in.
     // Run 148 STALL_CAM: a subtree tagged userData.camFade (keep-yard stalls: their awnings sat on the camera line down
     // the aisle and pulled it to 1.7 m) fades like a small prop instead of pulling the camera in.
-    let camFade = false;
-    for (let p: THREE.Object3D | null = o; p && !camFade; p = p.parent) camFade = Boolean(p.userData.camFade);
+    const camFade = tagged;
     if (((o.geometry.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis() < 2.6 || camFade) && fade) {
-      if (!heroAgainst(o, hx, hz)) fade.add(o);
+      if (!heroAgainst(o, hx, hz, camFade)) fade.add(o);
       continue;
     }
     return Math.max(0.35, Math.min(1, (h.distance - 0.4) / len));
@@ -503,10 +513,12 @@ const _camBase = new THREE.Vector3();
 const _fadeC = new THREE.Vector3();
 /** Run 109: never fade what the hero is touching, holding or pushing (the meadow block during a push, a carried
  *  pot): anything whose bounds come within 1.3 m of him, or tagged userData.noCamFade, stays solid. */
-function heroAgainst(o: THREE.Mesh, hx: number, hz: number) {
+function heroAgainst(o: THREE.Mesh, hx: number, hz: number, tagged = false) {
   for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData.noCamFade || p.userData.pushable) return true;
   const bs = o.geometry.boundingSphere;
   if (!bs) return false;
+  // Run 148 SIGN_FADE: a baked group's sphere spans the village, so "is he against it" can't come from the sphere.
+  if (tagged && bs.radius * o.matrixWorld.getMaxScaleOnAxis() > 2.6) return false;
   _fadeC.copy(bs.center).applyMatrix4(o.matrixWorld);
   return Math.hypot(_fadeC.x - hx, _fadeC.z - hz) < bs.radius * o.matrixWorld.getMaxScaleOnAxis() + 1.3;
 }
@@ -530,8 +542,9 @@ function nearFade(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene,
       if (!m || Array.isArray(m) || m.transparent || !m.depthWrite) continue;
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const r = (o.geometry.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis();
-      if (r > 24) continue; // terrain, sky, water: look past
-      if (r > 2.6) break; // a house wall or baked yard is the scene, not clutter
+      const tagged = camFadeTag(o);
+      if (r > 24 && !tagged) continue; // terrain, sky, water: look past
+      if (r > 2.6 && !tagged) break; // a house wall or baked yard is the scene, not clutter
       let ok = true;
       for (let p: THREE.Object3D | null = o; p; p = p.parent) {
         if (!p.visible || p === hero || p.userData.noCamHit) {
@@ -539,7 +552,7 @@ function nearFade(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene,
           break;
         }
       }
-      if (ok && !(hero && heroAgainst(o, hero.position.x, hero.position.z))) fade.add(o);
+      if (ok && !(hero && heroAgainst(o, hero.position.x, hero.position.z, tagged))) fade.add(o);
       break;
     }
   }

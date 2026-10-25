@@ -200,19 +200,22 @@ function PostSign({ x, z, kind, yaw = 0, tall = false }: { x: number; z: number;
 /** Physical shop, inn, forge, and landmark boards. Not UI labels. */
 export function TownSigns() {
   // Run 140 (iPad): 17 posts of ~12 parts each (~50 draws a view from the village); they never move, so bake them.
+  // Run 148 SIGN_FADE: tagged so the baked signs dither out when one stands between him and the camera.
   return (
-    <StaticMerge>
-      <PostSign x={VX} z={VZ - 10} kind="oak" tall />
-      <PostSign x={VX - 7.2} z={VZ + 5.5} kind="oak" yaw={0.5} />
-      <PostSign x={VX + 7.6} z={VZ + 18} kind="castle" yaw={Math.PI} />
-      <PostSign x={0} z={-18} kind="castle" yaw={Math.PI} />
-      <PostSign x={0} z={KEEP_Z - 28} kind="oak" yaw={0} />
-      {HOUSES.filter((h) => h.world === "meadow" && HOUSE_MARK[h.id]).map((h) => {
-        const { w, d } = houseSize(h);
-        const side = h.id === "keep-hall" ? 0 : h.id === "jail" ? 7.2 : w * 0.42;
-        const front = h.id === "keep-hall" ? -d * 0.5 - 4 : h.id === "jail" ? d * 0.5 + 1.4 : d * 0.5 + 2.2;
-        return <PostSign key={h.id} x={h.x + side} z={h.z + front} kind={HOUSE_MARK[h.id]!} yaw={h.id === "keep-hall" ? Math.PI : 0} />;
-      })}
-    </StaticMerge>
+    <group userData={{ camFade: true }}>
+      <StaticMerge>
+        <PostSign x={VX} z={VZ - 10} kind="oak" tall />
+        <PostSign x={VX - 7.2} z={VZ + 5.5} kind="oak" yaw={0.5} />
+        <PostSign x={VX + 7.6} z={VZ + 18} kind="castle" yaw={Math.PI} />
+        <PostSign x={0} z={-18} kind="castle" yaw={Math.PI} />
+        <PostSign x={0} z={KEEP_Z - 28} kind="oak" yaw={0} />
+        {HOUSES.filter((h) => h.world === "meadow" && HOUSE_MARK[h.id]).map((h) => {
+          const { w, d } = houseSize(h);
+          const side = h.id === "keep-hall" ? 0 : h.id === "jail" ? 7.2 : w * 0.42;
+          const front = h.id === "keep-hall" ? -d * 0.5 - 4 : h.id === "jail" ? d * 0.5 + 1.4 : d * 0.5 + 2.2;
+          return <PostSign key={h.id} x={h.x + side} z={h.z + front} kind={HOUSE_MARK[h.id]!} yaw={h.id === "keep-hall" ? Math.PI : 0} />;
+        })}
+      </StaticMerge>
+    </group>
   );
 }
