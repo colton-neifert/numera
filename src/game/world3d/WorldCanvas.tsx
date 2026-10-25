@@ -4045,8 +4045,10 @@ function Player({
       const u = Math.min(1, live.ceremony.t / 8.4);
       const fx = -Math.sin(live.yaw);
       const fz = -Math.cos(live.yaw);
-      camera.position.set(live.x + fx * 2.15, live.y + 2.55, live.z + fz * 2.15);
-      camera.lookAt(live.x - fx * 0.15, live.y + 1.5, live.z - fz * 0.15);
+      // Run 148 GEM_FRAME: from 2.55 m up at 2.15 m the raised jewel sat behind his head at the top edge; lower and
+      // a little further, aimed higher, the held-up jewel shows over him.
+      camera.position.set(live.x + fx * 2.7, live.y + 1.55, live.z + fz * 2.7);
+      camera.lookAt(live.x - fx * 0.15, live.y + 1.75, live.z - fz * 0.15);
       live.getItem = u > 0.35 && u < 0.82 ? (live.ceremony.gem === "all" ? "emerald" : live.ceremony.gem) : null;
       if (live.ceremony.t > 9.2) {
         live.ceremony = null;
@@ -4202,9 +4204,22 @@ function Player({
     }
     if (live.house === "yours") {
       const plat = heightAt(TREE_HOME.x, TREE_HOME.z) + TREE_HOUSE_H;
-      desired.x = TREE_HOME.x - fx * 1.05;
-      desired.z = TREE_HOME.z - fz * 1.05;
-      desired.y = plat + 2.52;
+      // Run 148 HOME_CAM (cutscene pass: waking up, the three-year skip): the camera sat 1.05 m off the room's centre,
+      // so with him standing there it was inside his hair. It now sits 3.6 m from him on the far side of the centre
+      // (behind him when he's at the middle), kept 0.6 m inside the walls, a little higher.
+      let hx = TREE_HOME.x - live.x;
+      let hz = TREE_HOME.z - live.z;
+      const hl = Math.hypot(hx, hz);
+      if (hl < 1.2) {
+        hx = -fx;
+        hz = -fz;
+      } else {
+        hx /= hl;
+        hz /= hl;
+      }
+      desired.x = Math.max(TREE_HOME.x - TREE_HW + 0.6, Math.min(TREE_HOME.x + TREE_HW - 0.6, live.x + hx * 3.6));
+      desired.z = Math.max(TREE_HOME.z - TREE_HD + 0.6, Math.min(TREE_HOME.z + TREE_HD - 0.6, live.z + hz * 3.6));
+      desired.y = plat + 2.75;
     } else if (!live.house) {
       // Run 111: facing downhill the camera sat 1.6 m over the slope behind him and the hillside filled the
       // lower half of the frame; the higher its ground is above his feet, the more clearance it keeps.
