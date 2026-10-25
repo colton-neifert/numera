@@ -4312,7 +4312,10 @@ function Player({
         // Run 148 CAM_TURN_GATE: only while he faces back toward the camera (walking or stopped there); walking along or
         // away from a wall (castle yard: 48 deg of bent steering) the turn would fight the player's thumb.
         const backing = Math.cos(orbit.current) < -0.3;
-        if (!lockOn && !live.mounted && backing && camPull.current < 0.7) {
+        // Run 148 TURN_IDLE (drift probe, 2 runs each way): the view swing changed which way a held, camera-relative
+        // stick walked him, so the same route ended 270 m apart with it on (2.5 m apart off). Swing only while the stick is idle.
+        const stickIdle = Math.hypot(throttle, rawSteer) < 0.15;
+        if (stickIdle && !lockOn && !live.mounted && backing && camPull.current < 0.7) {
           const view = live.yaw + orbit.current;
           const reach = (off: number) => {
             for (let i = 1; i <= 6; i++) {
