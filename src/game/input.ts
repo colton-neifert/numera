@@ -423,17 +423,9 @@ export function bindGameKeys(): () => void {
       (el instanceof HTMLElement &&
         (el.isContentEditable || /input|textarea|select/i.test(el.tagName)));
     if (typing) return;
-    // Run 148 INDOOR_G: G is also a flute note, so while a teacher waits for the song back it plays, not puts it away.
-    if (e.code === "KeyG" && live.house && !e.repeat && !(live.ocarina && live.lesson)) {
-      if (live.ocarina) {
-        live.ocarina = false;
-        live.songBuf = "";
-        live.songOk = null;
-        live.songLock = false;
-        heldNote = null;
-        stopOcarina();
-        setMusicDuck(false);
-      }
+    // Run 148 INDOOR_G: G is also a flute note, so with the flute out it plays (indoors too). The flute goes away with
+    // O (the same key that takes it out, everywhere) or the touch Song button; G indoors only re-aligns the camera.
+    if (e.code === "KeyG" && live.house && !e.repeat && !live.ocarina) {
       touchState.camAlignQueued = true;
       sfx.select();
       e.preventDefault();

@@ -1164,7 +1164,8 @@ export function Humanoid({
     // Run 106: also while pulling (both hands are on the stone), so the sword goes to the back sheath.
     // Run 148 HERO_SIT_STOW (Payton): seated, the sword goes back in its sheath and the hands are empty (it lay
     // across the lap through the hands and skirt).
-    const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling || live.gripStow || live.sit));
+    // Run 148 LESSON_STOW: through a song lesson the sword sits in its back sheath (it stayed in the fist at Bram's).
+    const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling || live.gripStow || live.sit || live.lesson));
     // Run 113: gripStow covers the grab pause between pull steps (pulling is false there; the blade flashed).
     if (blade.current) {
       blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && !(live.chestOpen && live.chestOpen.t < CHEST_REACH_END) && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
@@ -1175,7 +1176,7 @@ export function Humanoid({
     }
     // Run 98: every held item is stowed while the hands reach into a chest (the sword already was): the axe
     // showed in the fist and got waved about once the item card was dismissed (getItem cleared mid-reach).
-    const stow = Boolean((live.chestOpen && live.chestOpen.t < CHEST_REACH_END) || live.sit); // Run 148 HERO_SIT_STOW
+    const stow = Boolean((live.chestOpen && live.chestOpen.t < CHEST_REACH_END) || live.sit || live.lesson); // Run 148 HERO_SIT_STOW, LESSON_STOW
     if (axe.current) axe.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "axe";
     if (bow.current) bow.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bow";
     if (sling.current) sling.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "sling";
