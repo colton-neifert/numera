@@ -3559,9 +3559,15 @@ export function N64Person({
   const dest = useRef({ x, z });
   const punch = useRef(0);
   const tag = useRef(0);
+  const detour = useRef(seed % 2 ? 1 : -1);
+  const detA = useRef(0);
+  const detT = useRef(0);
+  const prog = useRef({ d: Infinity, t: 0 });
+  const flips = useRef(0);
+  const parked = useRef<{ x: number; z: number } | null>(null);
   const farAcc = useRef(0);
   const farN = useRef(seed % 4);
-  useFrame((_, dt0) => {
+  useFrame((st, dt0) => {
     if (!root.current) return;
     let dt = dt0;
     const talking = Boolean(id && live.talkNpc === id && live.talking);
@@ -3899,6 +3905,20 @@ export function N64Person({
       px += sx * k;
       pz += sz * k;
     }
+    // Run 148 NPC_SPACE (Payton: iPad playability): walkers keep ~1.3 m from the hero instead of brushing through or
+    // parking against him (blocking his path and filling the camera). Eased (<= 2.5 m/s), never for the one he is
+    // talking to, a carried kid, or posted people.
+    if (id && !stay && live.carryKid !== id && !(live.talking && live.talkNpc === id) && !live.house) {
+      const ox = px - live.x, oz = pz - live.z;
+      const od = Math.hypot(ox, oz);
+      const R = kid ? 1.05 : 1.3;
+      if (od < R) {
+        const step = Math.min(R - od, 2.5 * dt);
+        const nx = od > 1e-3 ? ox / od : Math.sin(seed * 7.1), nz = od > 1e-3 ? oz / od : Math.cos(seed * 7.1);
+        px += nx * step;
+        pz += nz * step;
+      }
+    }
     if (id && live.carryKid === id) {
       const back = live.mounted ? 0.48 : 0.05;
       px = live.x + Math.sin(live.yaw) * back;
@@ -3922,6 +3942,24 @@ export function N64Person({
       if (down && climbDown.current >= 1) live.climbed = true;
     }
     root.current.position.set(px, gy + (sitPose.current && live.carryKid !== id ? 0.28 : 0) + climbY, pz);
+    // Run 148 NPC_SPACE: a villager standing between the camera and the hero (and near the camera) hides, so he never
+    // fills the screen or covers the hero on iPad. Not the one being talked to. (Fog culling uses layers, so .visible is ours.)
+    {
+      let hide = false;
+      if (id && !(live.talking && live.talkNpc === id) && live.carryKid !== id) {
+        const c = st.camera.position;
+        const hx = live.x - c.x, hz = live.z - c.z;
+        const L2 = hx * hx + hz * hz;
+        if (L2 > 1) {
+          const t = ((px - c.x) * hx + (pz - c.z) * hz) / L2;
+          if (t > -0.05 && t < 0.88) {
+            const qx = c.x + hx * t - px, qz = c.z + hz * t - pz;
+            hide = qx * qx + qz * qz < 0.6 * 0.6;
+          }
+        }
+      }
+      root.current.visible = !hide;
+    }
     // Turn toward the wanted heading at a capped rate (short way round): no snapping to face you when a
     // talk starts, or back to the errand when it ends. A carried kid rides your yaw 1:1.
     if (id && live.carryKid === id) shownYaw.current = yaw.current;
