@@ -238,6 +238,9 @@ export type WorldHooks = {
 /** Seconds left on the current carrot gallop burst (one carrot = one burst, OoT style). */
 let horseBurst = 0;
 let slideWasHeld = false;
+let brakeWasHeld = false;
+let brakeTapAt = -9;
+let horseBreathT = 3;
 
 /** Mounted speed rules: she eases up to a trot and down again (no instant start/stop), Slide spends a carrot
  *  on a gallop burst, carrots come back one by one at a trot or standstill, all six spent = winded until half
@@ -1716,6 +1719,7 @@ function Player({
   const gemTaken = useRef(false);
   /** Last time the horse said she can't go somewhere (cooldown for the hint). */
   const horseSayAt = useRef(-99);
+  const horseApproachRef = useRef({ v: -1 });
   const bazCam = useRef(0);
   /** Smoothed camera lift over terrain between the hero and the camera (rises fast, settles slowly). */
   const camLift = useRef(0);
@@ -2758,6 +2762,34 @@ function Player({
         live.speed = r.speed;
         if (r.msg) live.hint = r.msg;
         slideWasHeld = isSlideHeld();
+        // Run 148 HORSE_REAR (Payton): double-tap Brake (iPad button, or X / Ctrl) to rear up and neigh.
+        const brakeNow = !freeze && isBrakeHeld();
+        if (brakeNow && !brakeWasHeld) {
+          if (live.playT - brakeTapAt < 0.38 && live.horseRear < 0.3 && Math.abs(live.speed) < 6) {
+            live.horseRear = 1;
+            sfx.neigh();
+            brakeTapAt = -9;
+          } else brakeTapAt = live.playT;
+        }
+        brakeWasHeld = brakeNow;
+        if (live.horseRear > 0.3) live.speed *= Math.exp(-dt * 6);
+        // Run 148 HORSE_SOUND: breathing that follows the effort (a huff per gallop stride, softer at a trot) and
+        // the odd snort standing still.
+        horseBreathT -= dt;
+        const hs = Math.abs(live.speed);
+        if (horseBreathT <= 0) {
+          if (hs > 11) {
+            sfx.horseBreath(1);
+            horseBreathT = 0.42;
+          } else if (hs > 4.2) {
+            sfx.horseBreath(0.55);
+            horseBreathT = 0.9;
+          } else {
+            if (Math.random() < 0.5) sfx.snort();
+            else sfx.horseBreath(0.3);
+            horseBreathT = 5 + Math.random() * 7;
+          }
+        }
       } else live.speed += (want - live.speed) * (1 - Math.exp(-dt * accel));
       if (Math.abs(drive) < 0.04 && !live.mounted) {
         live.speed *= Math.max(0, 1 - dt * (ice ? 0.7 : 28));
@@ -2807,23 +2839,56 @@ function Player({
       }
       // The horse doesn't take the terrace stairs: she halts at the foot (nose ~1.1 m ahead) and says so once.
       // Same for a steep rise ahead (the old rule in actors threw you off mid-gallop): she halts, you stay up.
-      const horseRise = live.mounted && live.speed > 0 ? heightAt(nx + fx * 1.15, nz + fz * 1.15) - heightAt(live.x, live.z) : 0;
-      // Run 68: nor does she jump down a steep bank into a creek. Its far bank is just as steep, so she was trapped in
-      // the bed with no way up either side (east stream by the bridge at ~(80,-41)). Gentle fords still let her in.
-      const creekDrop =
-        live.mounted && horseRise < -0.8 && worldId === "meadow" && !live.house &&
-        (standingInWater(nx + fx * 1.15, nz + fz * 1.15) || standingInWater(nx + fx * 2.3, nz + fz * 2.3));
-      if (live.mounted && (horseRise > 0.8 || creekDrop || (worldId === "meadow" && onTerraceStairs(nx, nz, 1.1) && !onTerraceStairs(live.x, live.z, 0.2)))) {
+      // Run 148 HORSE_HALT (Payton): she reads the ground several metres ahead and slows to a halt OoT-style instead
+      // of stopping dead at the nose; deep water (the pond, the moat) is refused too. Coming in fast she rears.
+      const horseBlock = (px: number, pz: number, bx: number, bz: number): "rise" | "creek" | "stairs" | "deep" | null => {
+        const rise = heightAt(px, pz) - heightAt(bx, bz);
+        if (rise > 0.8) return "rise";
+        if (worldId !== "meadow" || live.house) return null;
+        if (rise < -0.8 && standingInWater(px, pz)) return "creek";
+        if (onTerraceStairs(px, pz, 0.1) && !onTerraceStairs(live.x, live.z, 0.2)) return "stairs";
+        if ((pondU(px, pz) > 0.4 || (moatRing(px, pz) > 0.42 && !onDrawbridge(px, pz))) && !(pondU(live.x, live.z) > 0.4)) return "deep";
+        return null;
+      };
+      let horseWhy: ReturnType<typeof horseBlock> = null;
+      const horseApproach = horseApproachRef.current;
+      if (live.mounted && live.speed > 0) {
+        let seen = false;
+        let prevX = live.x, prevZ = live.z;
+        for (const d of [1.15, 2.3, 3.45, 4.6, 6, 7.5, 9.5, 12]) {
+          const px = nx + fx * d, pz = nz + fz * d;
+          const why = horseBlock(px, pz, prevX, prevZ);
+          prevX = px;
+          prevZ = pz;
+          if (!why) continue;
+          // Room to stop: full stop with the nose at 1.15 m; a gentle ~6 m/s^2 brake before that.
+          const room = Math.max(0, d - 1.15);
+          const vmax = Math.sqrt(2 * 6 * room);
+          if (horseApproach.v < 0) horseApproach.v = live.speed;
+          if (live.speed > vmax) live.speed = vmax;
+          if (d <= 1.15) horseWhy = why;
+          seen = true;
+          break;
+        }
+        if (!seen) horseApproach.v = -1;
+      }
+      if (live.mounted && horseWhy) {
         nx = live.x;
         nz = live.z;
+        // Came in at a gallop: she pulls up hard at the edge, rears and neighs.
+        if ((live.speed > 5 || horseApproach.v > 10.5) && live.horseRear < 0.3) live.horseRear = 1;
+        horseApproach.v = -1;
         live.speed = 0;
         if (live.playT - horseSayAt.current > 4) {
           horseSayAt.current = live.playT;
-          live.hint = creekDrop
-            ? "Too steep a bank for her. Find a bridge or a gentle ford."
-            : horseRise > 0.8
-              ? "Too steep for the horse. Hop off here."
-              : "The horse won't take stairs. Hop off here.";
+          live.hint =
+            horseWhy === "creek"
+              ? "Too steep a bank for her. Find a bridge or a gentle ford."
+              : horseWhy === "rise"
+                ? "Too steep for the horse. Hop off here."
+                : horseWhy === "deep"
+                  ? "Too deep for her. Find a ford or hop off."
+                  : "The horse won't take stairs. Hop off here.";
           sfx.neigh();
         }
       }
@@ -5040,6 +5105,8 @@ function FoeBody({
         const hearsYou = d < 1.5;
         if (!seesYou && !hearsYou) aggroR = 0;
       }
+      // Run 148 HERO_ALOFT (Payton): up in the balloon, on a zip line or flying, foes don't notice or chase him.
+      if (live.balloonRide || live.zipping || live.cheatFly) aggroR = 0;
       // Run 52: line of sight. A foe only notices you if nothing solid stands between you (walls, houses,
       // trunks: the same solids that stop its feet), unless you're within earshot (2.2 m) or just hit it.
       // Once it has you it keeps chasing while you stay in range, so ducking behind a tree can lose a fresh

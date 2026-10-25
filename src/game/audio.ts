@@ -809,42 +809,94 @@ export const sfx = {
     tone(392, 0.18, "sine", 0.018);
     window.setTimeout(() => tone(330, 0.28, "sine", 0.016), 160);
   },
+  /** Run 148 HORSE_SOUND: a whinny - a bright rising call that breaks into four falling, shaking pulses, through
+   *  two vocal-tract formants, with breath noise under it and a nasal flutter at the end. */
   neigh: () => {
     if (muted) return;
     const audio = ac();
     if (!audio) return;
     const now = audio.currentTime;
+    const out = audio.createGain();
+    out.gain.value = 0.9;
+    tapSfx(out, audio);
     const osc = audio.createOscillator();
     osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(420, now);
-    osc.frequency.linearRampToValueAtTime(680, now + 0.1);
-    osc.frequency.linearRampToValueAtTime(340, now + 0.38);
-    osc.frequency.linearRampToValueAtTime(250, now + 0.7);
+    const f = osc.frequency;
+    f.setValueAtTime(520, now);
+    f.exponentialRampToValueAtTime(1080, now + 0.16);
+    // Falling shaky pulses ("hee-hee-hee-hee").
+    const pulses = 5;
+    for (let i = 0; i < pulses; i++) {
+      const t0 = now + 0.2 + i * 0.13;
+      const top = 980 - i * 120;
+      f.setValueAtTime(top, t0);
+      f.exponentialRampToValueAtTime(top * 0.78, t0 + 0.11);
+    }
+    f.exponentialRampToValueAtTime(260, now + 0.2 + pulses * 0.13 + 0.25);
     const vib = audio.createOscillator();
-    vib.type = "sine";
-    vib.frequency.value = 18;
+    vib.frequency.value = 27;
     const vibG = audio.createGain();
-    vibG.gain.value = 22;
+    vibG.gain.value = 38;
     vib.connect(vibG);
-    vibG.connect(osc.frequency);
-    const filter = audio.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(900, now);
-    filter.frequency.linearRampToValueAtTime(520, now + 0.7);
-    filter.Q.value = 1.4;
-    const g = audio.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.07, now + 0.04);
-    g.gain.exponentialRampToValueAtTime(0.04, now + 0.28);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
-    osc.connect(filter);
-    filter.connect(g);
-    tapSfx(g, audio);
+    vibG.connect(f);
+    const amp = audio.createGain();
+    amp.gain.setValueAtTime(0.0001, now);
+    amp.gain.exponentialRampToValueAtTime(0.06, now + 0.05);
+    amp.gain.setValueAtTime(0.06, now + 0.18);
+    for (let i = 0; i < pulses; i++) {
+      const t0 = now + 0.2 + i * 0.13;
+      amp.gain.setValueAtTime(0.055 - i * 0.006, t0);
+      amp.gain.exponentialRampToValueAtTime(0.018, t0 + 0.11);
+    }
+    const end = now + 0.2 + pulses * 0.13 + 0.3;
+    amp.gain.exponentialRampToValueAtTime(0.0001, end);
+    for (const [fc, q, g] of [[1100, 3, 1], [2600, 4, 0.55]] as [number, number, number][]) {
+      const bp = audio.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = fc;
+      bp.Q.value = q;
+      const gg = audio.createGain();
+      gg.gain.value = g;
+      amp.connect(bp);
+      bp.connect(gg);
+      gg.connect(out);
+    }
+    osc.connect(amp);
     osc.start(now);
     vib.start(now);
-    osc.stop(now + 0.82);
-    vib.stop(now + 0.82);
-    noise(0.18, 0.018, 1400);
+    osc.stop(end + 0.05);
+    vib.stop(end + 0.05);
+    noise(0.25, 0.02, 1800);
+    window.setTimeout(() => sfx.snort(), Math.round((end - now) * 1000) - 60);
+  },
+  /** Run 148 HORSE_SOUND: one breath out through the nostrils (effort 0..1: a gallop huff is short and strong). */
+  horseBreath: (effort = 0.5) => {
+    if (muted) return;
+    const audio = ac();
+    if (!audio) return;
+    const now = audio.currentTime;
+    const dur = 0.16 + (1 - effort) * 0.3;
+    const len = Math.max(1, Math.floor(audio.sampleRate * dur));
+    const buf = audio.createBuffer(1, len, audio.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const t = i / audio.sampleRate;
+      const env = Math.min(1, t * 30) * Math.pow(1 - t / dur, 1.6);
+      d[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = audio.createBufferSource();
+    src.buffer = buf;
+    const bp = audio.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(520 + effort * 300, now);
+    bp.frequency.exponentialRampToValueAtTime(340, now + dur);
+    bp.Q.value = 0.9;
+    const g = audio.createGain();
+    g.gain.value = 0.05 + effort * 0.07;
+    src.connect(bp);
+    bp.connect(g);
+    tapSfx(g, audio);
+    src.start(now);
   },
   snort: () => {
     if (muted) return;
