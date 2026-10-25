@@ -5629,7 +5629,7 @@ function FoeBody({
         const wall = collideFoe(pos.current.x, pos.current.z, worldId);
         pos.current.x = wall.x;
         pos.current.z = wall.z;
-      } else if (d < 1.42 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId) && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0) {
+      } else if (d < 1.42 + foeBodyR(spot.kind) * 1.6 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId) && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0) {
         // Windup by kind (same damage): wolves telegraph longest, slimes snap quick.
         // Run 115: every wind-up 0.32-0.4 s (Bog Lizard was 0.2, most 0.26) with a tell pose and sound.
         const wolfish = spot.kind === "plusling" || spot.kind === "nag" || spot.kind === "grayfang" || spot.kind === "umbral";
@@ -5750,12 +5750,14 @@ function FoeBody({
       }
     }
     {
+      // Run 148 FOE_REACH: the swipe range grows by the same body size, or the warden (gap 1.63) could never swipe.
       // Run 148 FOE_GAP (touch playtest): a foe walking or lunging in stood inside the hero (meadow lizalfos, body
       // through his chest). It now stops at body contact: 1.1 m (the spiked brute is ~1 m wide; swipes reach 1.42) plus its extra size, on the same level as him.
       const gx = pos.current.x - live.x;
       const gz = pos.current.z - live.z;
       const gd = Math.hypot(gx, gz);
-      const gap = 1.1 + foeBodyR(spot.kind);
+      // Big foes: x1.6 the body size (the warden's snout reaches ~2 m ahead of its middle and crossed his shoulder).
+      const gap = 1.1 + foeBodyR(spot.kind) * 1.6;
       if (gd < gap && gd > 1e-4 && !live.mounted && Math.abs(heightAt(pos.current.x, pos.current.z) - live.y) < 1.2) {
         pos.current.x = live.x + (gx / gd) * gap;
         pos.current.z = live.z + (gz / gd) * gap;
