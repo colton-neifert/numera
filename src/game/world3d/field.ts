@@ -826,7 +826,24 @@ export function padRetainWalls() {
 }
 
 export function fieldHeight(x: number, z: number): number {
-  return northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)));
+  return eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z))));
+}
+
+/**
+ * Run 148 EAST_BANK (playtest): north-east of Oakstead the village floor met the field in a grassy bank up to 1.5 m
+ * per m (x 12-30, z -32..-23), too steep to walk, so the hero stuck at (16.5,-27.6). Same idea as NORTH_ROAD: a
+ * straight ramp between the ground at z -33 and -16 (~0.6 m per m), full across x 12-44, blending out by x 6 and 50.
+ */
+const EAST_BANK = { z0: -33, z1: -16, x0: 12, x1: 44, edge: 6 };
+function eastBankEase(x: number, z: number, y: number) {
+  const r = EAST_BANK;
+  if (x <= r.x0 - r.edge || x >= r.x1 + r.edge || z <= r.z0 || z >= r.z1) return y;
+  const y0 = northRoadEase(x, r.z0, settleHousePads(x, r.z0, fieldHeightRaw(x, r.z0)));
+  const y1 = northRoadEase(x, r.z1, settleHousePads(x, r.z1, fieldHeightRaw(x, r.z1)));
+  const ramp = y0 + ((y1 - y0) * (z - r.z0)) / (r.z1 - r.z0);
+  const u = x < r.x0 ? (x - (r.x0 - r.edge)) / r.edge : x > r.x1 ? (r.x1 + r.edge - x) / r.edge : 1;
+  const w = u * u * (3 - 2 * u);
+  return y + (ramp - y) * w;
 }
 
 /**
