@@ -2652,7 +2652,8 @@ export function Humanoid({
     const striking = Boolean(hero && live.swinging);
     // Run 108: striking eased at 14, so the shown blade crossed the front ~150 ms after the button and never got
     // past ~75% of its follow-through before the recovery pulled it back. 22: front at ~134 ms, full arc.
-    const k = 1 - Math.exp(-dt * (snappy ? 36 : striking ? 22 : 16));
+    // Run 148 HERO_SNAP: OoT-style snappier hero joints (16 -> 22 base, 22 -> 28 striking); villagers keep 16.
+    const k = 1 - Math.exp(-dt * (snappy ? 36 : striking ? (hero ? 28 : 22) : hero ? 22 : 16));
     // Run 105: on touchdown the legs leave the air tuck (shins folded back, toes pointing down) fast, so the boots
     // are under him by the time the squash lands instead of toe-first in the ground for three or four frames.
     const kLeg = hero && live.grounded && live.landSquash > 0.05 ? 1 - Math.exp(-dt * 40) : k;
@@ -2665,7 +2666,7 @@ export function Humanoid({
         rootE.current = e;
       } else {
         if (!cur.equals(e.w)) e.t.copy(cur);
-        const kr = 1 - Math.exp(-dt * (striking ? 34 : 22));
+        const kr = 1 - Math.exp(-dt * (striking ? 38 : 28));
         const kp = 1 - Math.exp(-dt * 40);
         e.s.x += (e.t.x - e.s.x) * kr;
         e.s.z += (e.t.z - e.s.z) * kr;
