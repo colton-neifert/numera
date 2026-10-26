@@ -54,24 +54,40 @@ export function SongStaff() {
   }, []);
   if (!v) return null;
   const slots = 8;
-  const W = 420, H = 118, x0 = 34, dx = (W - x0 - 22) / slots, top = 30, gap = 11;
+  // Run 148 STAFF_OOT: an OoT-like ocarina staff, all our own drawing. Five red lines on a soft dark band (no boxed
+  // panel), a hand-drawn clef, and each note sitting on a line or in a space: A on the bottom line up to H in the
+  // top space (the old spacing let A drop off the bottom edge and notes floated between nothing).
+  const W = 470, H = 112, x0 = 70, dx = (W - x0 - 24) / slots, line0 = 26, lg = 17;
+  const bottom = line0 + lg * 4;
   return (
     <div className="pointer-events-none absolute left-1/2 z-40 -translate-x-1/2" style={{ bottom: "calc(max(1rem, env(safe-area-inset-bottom)) + 76px)" }} data-song-staff>
-      <div className="rounded-xl border border-[#c9a227]/70 bg-black/70 px-3 pt-2 pb-1 shadow-lg" style={{ width: W + 24 }}>
-        <p className="font-display text-center text-base text-[#e8d48a]">{v.title}</p>
-        {v.sub ? <p className="text-center text-[11px] text-white/70">{v.sub}</p> : null}
+      <div
+        className="px-4 pt-1.5 pb-1"
+        style={{ width: W + 32, background: "linear-gradient(90deg, rgba(10,6,18,0) 0%, rgba(10,6,18,.72) 12%, rgba(10,6,18,.72) 88%, rgba(10,6,18,0) 100%)" }}
+      >
+        <p className="font-display text-center text-base text-white" style={{ textShadow: "0 2px 0 #000, 0 0 6px rgba(0,0,0,.8)" }}>{v.title}</p>
+        {v.sub ? <p className="text-center text-[11px] text-white/80" style={{ textShadow: "0 1px 0 #000" }}>{v.sub}</p> : null}
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
           {[0, 1, 2, 3, 4].map((i) => (
-            <line key={i} x1={8} x2={W - 8} y1={top + i * gap * 2 - 6} y2={top + i * gap * 2 - 6} stroke="#e8d48a" strokeOpacity={0.55} strokeWidth={1.5} />
+            <line key={i} x1={10} x2={W - 10} y1={line0 + i * lg} y2={line0 + i * lg} stroke="#d2343c" strokeWidth={2.2} strokeLinecap="round" />
           ))}
+          {/* Clef: our own simple curl and stem. */}
+          <g fill="none" stroke="#f2ead8" strokeWidth={3.2} strokeLinecap="round">
+            <path d={`M34 ${bottom + 12} L34 ${line0 - 14}`} />
+            <path d={`M34 ${line0 - 14} C48 ${line0 - 6}, 46 ${line0 + 18}, 28 ${line0 + 34} C16 ${line0 + 46}, 22 ${bottom - 6}, 36 ${bottom - 8} C50 ${bottom - 10}, 50 ${line0 + 40}, 36 ${line0 + 40} C26 ${line0 + 40}, 24 ${line0 + 52}, 32 ${line0 + 56}`} />
+            <circle cx={28} cy={bottom + 12} r={3.4} fill="#f2ead8" />
+          </g>
           {v.notes.split("").slice(-slots).map((n, i, arr) => {
             const bad = v.bad && i === arr.length - 1;
-            const cy = top - 6 + (ROW[n] ?? 3) * gap * 1.45 + 4;
-            const cx = x0 + 20 + i * dx;
+            const row = 5 - (ROW[n] ?? 2);
+            const cy = bottom - row * (lg / 2) - (row > 0 ? 0 : 0);
+            const cx = x0 + 22 + i * dx;
             return (
               <g key={`${v.key}-${i}-${n}`} className="song-note-pop">
-                <circle cx={cx} cy={cy} r={15} fill={bad ? "#d8463a" : "#f7d33c"} stroke="#000" strokeWidth={2} />
-                <text x={cx} y={cy + 6} textAnchor="middle" fontSize={17} fontWeight={800} fill="#000" fontFamily="system-ui, sans-serif">{n}</text>
+                <circle cx={cx + 1.5} cy={cy + 2.5} r={14} fill="#000" opacity={0.45} />
+                <circle cx={cx} cy={cy} r={14} fill={bad ? "#d8463a" : "#f7d33c"} stroke="#000" strokeWidth={2.2} />
+                <circle cx={cx - 4} cy={cy - 5} r={4} fill="#fff" opacity={0.55} />
+                <text x={cx} y={cy + 6} textAnchor="middle" fontSize={16} fontWeight={900} fill="#000" fontFamily="system-ui, sans-serif">{n}</text>
               </g>
             );
           })}
