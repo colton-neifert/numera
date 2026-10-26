@@ -6289,6 +6289,10 @@ export function WorldCanvas({
   paused?: boolean;
 }) {
   useEffect(() => bindGameKeys(), []);
+  // Run 148 GROUND_FLAG: set the dungeon flag before the scene mounts. It used to flip only in the spawn effect,
+  // after every prop had already read heightAt() with the previous world's ground, so on a direct entry plates,
+  // pads, traps, chests, reeds and graves in every temple floated 2-16 m up (and meadow props sank on the way out).
+  live.dungeon = isDungeon(worldId);
   // Run 148 (iPad perf): the screen above re-renders a few times a second (HUD state) and handed down a fresh hooks
   // object each time, so the whole 3D tree (every villager's face inks, every prop) re-rendered with it. The scene
   // now gets one stable hooks object that forwards to the latest callbacks, and WorldScene is memoised.
