@@ -1631,7 +1631,7 @@ export function Humanoid({
       // Run 148 PUSH_STEP (OoT block push): the legs stood in one fixed stagger for the whole shove. Now each push
       // stroke trades the feet (the back foot comes through as the block slides), knee lifted mid-step.
       const ps = pushStep.current;
-      if (live.pushing && u < ps.u - 0.3) ps.par = 1 - ps.par;
+      if (u < ps.u - 0.3) ps.par = 1 - ps.par; // stroke ended (pushU resets between strokes, while pushing is off)
       ps.u = u;
       const k = live.pushing ? Math.min(1, Math.max(0, u)) : 0;
       const sm = k * k * (3 - 2 * k);
