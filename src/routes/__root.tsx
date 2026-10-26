@@ -10,6 +10,20 @@ function WandMount() {
     } catch {
       setOn(false);
     }
+    // No-URL switch (home-screen iPad apps drop ?wand=1): tap the top-left corner 5 times within 3 s.
+    let taps: number[] = [];
+    const h = (e: PointerEvent) => {
+      if (e.clientX > 70 || e.clientY > 70) return;
+      const t = performance.now();
+      taps = [...taps.filter((x) => t - x < 3000), t];
+      if (taps.length >= 5) {
+        taps = [];
+        try { window.localStorage.setItem("numera.wand", "1"); } catch { /* private mode */ }
+        setOn(true);
+      }
+    };
+    window.addEventListener("pointerdown", h, true);
+    return () => window.removeEventListener("pointerdown", h, true);
   }, []);
   return on ? (
     <Suspense fallback={null}>
