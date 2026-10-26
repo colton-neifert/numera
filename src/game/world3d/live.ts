@@ -114,7 +114,7 @@ export const live = {
   axeSpin: 0,
   axeSlam: false,
   slamU: 0,
-  holding: "sword" as "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "bottle" | "none",
+  holding: "sword" as "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "bottle" | "hook" | "none",
   blade: "steel" as "steel" | "fire" | "ice" | "knife",
   gliding: false,
   secretGot: 0,
@@ -317,6 +317,10 @@ export const live = {
   reviveT: 0,
   /** Run 152: seconds left of the bottle's scoop swing. */
   bottleSwish: 0,
+  /** Run 152 GRAPPLE: the hook in flight / pulling (hookshot.tsx). */
+  hook: null as null | { phase: "out" | "pull" | "back"; t: number; x: number; z: number; d: number; wood: boolean; foe: string | null; tip: number },
+  /** Run 152: spot kinds by id, for the hook's hit. */
+  foeKind: {} as Record<string, string>,
   /** Run 150 SHIELD_KNEEL: kneeling behind the raised shield; tilt -1 (low) .. 1 (high). */
   shieldKneel: false,
   /** Run 150 SPIN_LEVELS: charge level while holding (0 none, 1 blue, 2 yellow, 3 red) and the level of the spin. */

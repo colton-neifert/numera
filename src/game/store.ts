@@ -108,7 +108,7 @@ type GameStore = {
   hasBombs: boolean;
   wood: number;
   houseWood: number;
-  holding: "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "bottle" | "none";
+  holding: "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "bottle" | "hook" | "none";
   mushrooms: number;
   apples: number;
   rocks: number;

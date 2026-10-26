@@ -1,0 +1,247 @@
+import { useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { live } from "./live";
+import { sfx } from "../audio";
+import { heightAt, ROCKS, treeSolids } from "./field";
+import { INNER_TREES, WALL_TREES } from "./forestPocket";
+
+/**
+ * Run 152 GRAPPLE (Payton, item E): the grapple hook. While it's out a red laser shows where it would go; the dot
+ * swells gold when it is on wood. Fire: the hook flies out (22 m). It sticks only to wood (tree trunks and the
+ * wooden hook posts) and pulls you there. On anything else it clinks and comes back. An enemy in the way is hit.
+ */
+export const HOOK_RANGE = 22;
+/** Wooden target posts (bullseye) in the meadow: across the east stream and by the home field. */
+export const HOOK_POSTS = [
+  { x: 86, z: 4 },
+  { x: 86, z: 18 },
+  { x: 62, z: 34 },
+];
+const WOOD_KEYS = ["grove", "broad", "hush"];
+const AIM_Y = 1.25;
+
+type Circle = { x: number; z: number; r: number; wood: boolean };
+function solidsNear(x: number, z: number): Circle[] {
+  const out: Circle[] = [];
+  const near = (c: { x: number; z: number }) => Math.abs(c.x - x) < HOOK_RANGE + 4 && Math.abs(c.z - z) < HOOK_RANGE + 4;
+  for (const [k, list] of treeSolids) {
+    const wood = WOOD_KEYS.includes(k);
+    for (const t of list) if (near(t)) out.push({ x: t.x, z: t.z, r: Math.max(0.25, t.r), wood });
+  }
+  for (const t of [...INNER_TREES, ...WALL_TREES]) if (near(t)) out.push({ x: t.x, z: t.z, r: t.r * 0.5, wood: true });
+  for (const p of HOOK_POSTS) if (near(p)) out.push({ x: p.x, z: p.z, r: 0.3, wood: true });
+  for (const r of ROCKS) if (near(r)) out.push({ x: r.x, z: r.z, r: r.r, wood: false });
+  return out;
+}
+
+/** First solid along the aim (2D ray), the foe in the way (if nearer), else the end of the range. */
+export function hookAim(): { x: number; z: number; d: number; wood: boolean; foe: string | null } {
+  let yaw = live.yaw;
+  const lk = live.lock as { x?: number; z?: number } | null;
+  if (lk && typeof lk.x === "number" && typeof lk.z === "number") yaw = Math.atan2(-(lk.x - live.x), -(lk.z - live.z));
+  const fx = -Math.sin(yaw);
+  const fz = -Math.cos(yaw);
+  let best = HOOK_RANGE;
+  let wood = false;
+  for (const c of solidsNear(live.x, live.z)) {
+    const ox = c.x - live.x;
+    const oz = c.z - live.z;
+    const along = ox * fx + oz * fz;
+    if (along <= 0.2) continue;
+    const perp2 = ox * ox + oz * oz - along * along;
+    if (perp2 > c.r * c.r) continue;
+    const hit = along - Math.sqrt(c.r * c.r - perp2);
+    if (hit > 0.2 && hit < best) {
+      best = hit;
+      wood = c.wood;
+    }
+  }
+  let foe: string | null = null;
+  for (const [id, p] of Object.entries(live.foeTrack)) {
+    const ox = p.x - live.x;
+    const oz = p.z - live.z;
+    const along = ox * fx + oz * fz;
+    if (along <= 0.3 || along > best) continue;
+    if (ox * ox + oz * oz - along * along > 0.8 * 0.8) continue;
+    best = along;
+    foe = id;
+    wood = false;
+  }
+  return { x: live.x + fx * best, z: live.z + fz * best, d: best, wood, foe };
+}
+
+export function fireHook() {
+  if (live.hook) return;
+  const a = hookAim();
+  live.hook = { phase: "out", t: 0, x: a.x, z: a.z, d: a.d, wood: a.wood, foe: a.foe, tip: 0 };
+  sfx.throw();
+}
+
+/** Each frame. Returns a foe id to strike once (the hook reached it). */
+export function tickHook(dt: number): string | null {
+  const h = live.hook;
+  if (!h) return null;
+  h.t += dt;
+  let strike: string | null = null;
+  if (h.phase === "out") {
+    h.tip = Math.min(h.d, h.tip + dt * 34);
+    if (h.tip >= h.d) {
+      if (h.foe) {
+        strike = h.foe;
+        h.phase = "back";
+      } else if (h.wood) {
+        h.phase = "pull";
+        sfx.material("wood", true);
+      } else {
+        h.phase = "back";
+        sfx.block();
+      }
+    }
+  } else if (h.phase === "pull") {
+    const dx = h.x - live.x;
+    const dz = h.z - live.z;
+    const d = Math.hypot(dx, dz);
+    const stop = 0.95;
+    const step = Math.min(Math.max(0, d - stop), dt * 20);
+    live.x += (dx / (d || 1)) * step;
+    live.z += (dz / (d || 1)) * step;
+    live.y = Math.max(heightAt(live.x, live.z), live.y);
+    live.speed = 0;
+    h.tip = Math.hypot(h.x - live.x, h.z - live.z);
+    if (d - stop < 0.02 || h.t > 3) {
+      live.hook = null;
+      return null;
+    }
+  } else {
+    h.tip = Math.max(0, h.tip - dt * 40);
+    if (h.tip <= 0) live.hook = null;
+  }
+  return strike;
+}
+
+/** Laser + dot while the hook is out and idle; chain + hook head while it flies. */
+export function HookFx() {
+  const laser = useRef<THREE.Mesh>(null);
+  const dot = useRef<THREE.Mesh>(null);
+  const dotMat = useRef<THREE.MeshBasicMaterial>(null);
+  const chain = useRef<THREE.Mesh>(null);
+  const tip = useRef<THREE.Group>(null);
+  const v = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  useFrame(() => {
+    if (!laser.current || !dot.current || !dotMat.current || !chain.current || !tip.current) return;
+    const out = live.holding === "hook" && !live.itemsAway && !live.mounted && !live.swim;
+    const h = live.hook;
+    const y0 = live.y + AIM_Y;
+    // 3D: from the hand to the target at its own ground height (slopes don't bury the laser).
+    const span = (mesh: THREE.Object3D, x1: number, z1: number, len: number) => {
+      const full = Math.hypot(x1 - live.x, z1 - live.z) || 1;
+      const u = Math.min(1, len / full);
+      const y1 = heightAt(x1, z1) + AIM_Y;
+      v.set((x1 - live.x) * u, (y1 - y0) * u, (z1 - live.z) * u);
+      const l = v.length();
+      mesh.position.set(live.x + v.x * 0.5, y0 + v.y * 0.5, live.z + v.z * 0.5);
+      q.setFromUnitVectors(up, v.clone().normalize());
+      mesh.quaternion.copy(q);
+      mesh.scale.set(1, Math.max(0.01, l), 1);
+      return { x: live.x + v.x, y: y0 + v.y, z: live.z + v.z };
+    };
+    laser.current.visible = out && !h;
+    dot.current.visible = out && !h;
+    chain.current.visible = Boolean(h);
+    tip.current.visible = Boolean(h);
+    if (out && !h) {
+      const a = hookAim();
+      const e = span(laser.current, a.x, a.z, a.d);
+      dot.current.position.set(e.x, e.y, e.z);
+      dot.current.scale.setScalar(a.wood ? 1.8 : 1);
+      dotMat.current.color.set(a.wood ? "#ffd040" : "#ff2a2a");
+    }
+    if (h) {
+      const e = span(chain.current, h.x, h.z, h.tip);
+      tip.current.position.set(e.x, e.y, e.z);
+      tip.current.rotation.set(0, Math.atan2(h.x - live.x, h.z - live.z), 0);
+    }
+  });
+  return (
+    <>
+      <mesh ref={laser} visible={false}>
+        <cylinderGeometry args={[0.012, 0.012, 1, 5]} />
+        <meshBasicMaterial color="#ff1a1a" transparent opacity={0.8} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh ref={dot} visible={false}>
+        <sphereGeometry args={[0.07, 10, 8]} />
+        <meshBasicMaterial ref={dotMat} color="#ff2a2a" toneMapped={false} />
+      </mesh>
+      <mesh ref={chain} visible={false}>
+        <cylinderGeometry args={[0.018, 0.018, 1, 5]} />
+        <meshStandardMaterial color="#8a8e98" metalness={0.8} roughness={0.35} />
+      </mesh>
+      <group ref={tip} visible={false}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.07, 0.24, 6]} />
+          <meshStandardMaterial color="#c8ccd6" metalness={0.85} roughness={0.25} />
+        </mesh>
+        {[-1, 1].map((s) => (
+          <mesh key={s} position={[s * 0.07, 0, -0.06]} rotation={[0, 0, s * 0.6]}>
+            <boxGeometry args={[0.03, 0.12, 0.03]} />
+            <meshStandardMaterial color="#c8ccd6" metalness={0.85} roughness={0.25} />
+          </mesh>
+        ))}
+      </group>
+    </>
+  );
+}
+
+/** Hook posts: a wooden post with a red-and-white bullseye, so there's always wood to aim at in the open. */
+export function HookPosts() {
+  return (
+    <>
+      {HOOK_POSTS.map((p) => {
+        const y = heightAt(p.x, p.z);
+        return (
+          <group key={`${p.x},${p.z}`} position={[p.x, y, p.z]}>
+            <mesh position={[0, 1.1, 0]} castShadow>
+              <cylinderGeometry args={[0.22, 0.26, 2.2, 8]} />
+              <meshLambertMaterial color="#8a5a32" />
+            </mesh>
+            {[0, Math.PI / 2, Math.PI, -Math.PI / 2].map((a) => (
+              <group key={a} rotation={[0, a, 0]}>
+                <mesh position={[0, 1.3, 0.225]}>
+                  <circleGeometry args={[0.2, 16]} />
+                  <meshLambertMaterial color="#f4f0e4" />
+                </mesh>
+                <mesh position={[0, 1.3, 0.228]}>
+                  <ringGeometry args={[0.08, 0.14, 16]} />
+                  <meshLambertMaterial color="#c42a2a" />
+                </mesh>
+              </group>
+            ))}
+          </group>
+        );
+      })}
+    </>
+  );
+}
+
+/** The hook in his hand (and on the item card): grip, drum and spike. */
+export function HookModel({ scale = 1 }: { scale?: number }) {
+  return (
+    <group scale={scale}>
+      <mesh position={[0, -0.04, 0]}>
+        <boxGeometry args={[0.05, 0.14, 0.06]} />
+        <meshLambertMaterial color="#6a3e22" />
+      </mesh>
+      <mesh position={[0, 0.06, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.055, 0.055, 0.08, 10]} />
+        <meshStandardMaterial color="#8a8e98" metalness={0.8} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, 0.17, 0]}>
+        <coneGeometry args={[0.04, 0.14, 6]} />
+        <meshStandardMaterial color="#c8ccd6" metalness={0.85} roughness={0.25} />
+      </mesh>
+    </group>
+  );
+}

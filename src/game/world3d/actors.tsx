@@ -8,6 +8,7 @@ import { BOY_LOOK, GIRL_LOOK } from "../looks";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store";
+import { HookModel } from "./hookshot";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
 import { applesLeft, treeKey } from "./n64";
 import { live } from "./live";
@@ -1020,6 +1021,7 @@ export function Humanoid({
   const bomb = useRef<THREE.Group>(null);
   const poleG = useRef<THREE.Group>(null);
   const bottleG = useRef<THREE.Group>(null);
+  const hookG = useRef<THREE.Group>(null);
   const bottleIn = useRef<(THREE.Object3D | null)[]>([]);
   const shield = useRef<THREE.Group>(null);
   const shieldUpG = useRef<THREE.Group>(null);
@@ -1197,6 +1199,7 @@ export function Humanoid({
     if (boom.current) boom.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "boom" && live.booms.length === 0;
     if (bomb.current) bomb.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bomb" && live.bombs.length === 0;
     if (poleG.current) poleG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "pole";
+    if (hookG.current) hookG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "hook";
     // Run 152 BOTTLE_HAND: the bottle in his fist, showing what's in it; a quick scoop on each swing.
     if (bottleG.current) {
       const on = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bottle";
@@ -3440,6 +3443,11 @@ export function Humanoid({
                 <group name="knife">
                   <ThrowKnife />
                 </group>
+              </group>
+            ) : null}
+            {hero ? (
+              <group ref={hookG} visible={false} position={[0.03, -0.12, 0.05]} rotation={[1.2, 0, 0]} scale={1.3}>
+                <HookModel />
               </group>
             ) : null}
             {hero ? (

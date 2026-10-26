@@ -2,6 +2,7 @@ import { FireNear } from "./fireNear";
 import { regionEase } from "./regionGrade";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
+import { fireHook, tickHook, HookFx, HookPosts } from "./hookshot";
 import { STYLE_ATMOS } from "./dungeonStyles";
 import { memo, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -780,6 +781,9 @@ function grantChestItem(item: string | undefined, coins: number) {
   } else if (item === "bombs") {
     g.grantBombs();
     revealItem("bombs", true);
+  } else if (item === "hook") {
+    g.setQuest("hook", 1);
+    revealItem("hook", true);
   } else if (item === "compass") {
     g.grantCompass();
     revealItem("compass", true);
@@ -2610,8 +2614,17 @@ function Player({
       }
     }
 
+    // Run 152 GRAPPLE: fly / pull / reel in; the hook hits the foe in its way once.
+    if (!paused) {
+      const struck = tickHook(dt);
+      if (struck) {
+        const p = live.foeTrack[struck];
+        if (p) strikeFoe(worldId, struck, live.foeKind[struck] ?? "plusling", 1, p.x, p.z, "steel");
+      }
+    }
     const freeze =
       paused ||
+      live.hook?.phase === "pull" ||
       live.passedOut ||
       live.reviveT > 0 ||
       live.doorMath ||
@@ -3628,6 +3641,7 @@ function Player({
       }
 
       if (live.holding === "bottle" && wantSwing) bottleUse();
+      if (live.holding === "hook" && wantSwing && !live.mounted && !live.swim) fireHook();
 
       if (wantThrow && live.carry === "cucco") live.henToss = 1;
 
@@ -5897,6 +5911,7 @@ function FoeBody({
     }
     setFlash(live.playT - (live.foeHitT[spot.id] ?? -9) < 0.07);
     live.foeTrack[spot.id] = { x: pos.current.x, z: pos.current.z };
+    live.foeKind[spot.id] = spot.kind;
     const bury = hideU.current;
     root.current.position.set(pos.current.x, heightAt(pos.current.x, pos.current.z) + hopY.current - bury * 0.42, pos.current.z);
     {
@@ -6386,6 +6401,8 @@ function WorldScene({
                   <AlivePlay />
                   <SpinGlow />
                   <ReviveHeart />
+                  <HookFx />
+                  {worldId === "meadow" ? <HookPosts /> : null}
                   {/* Run 150 (Payton): the dog companion (FangBuddy) no longer spawns or follows. File kept; nothing saved depends on it. */}
                   <HeartPlay />
                   <WonderPack />

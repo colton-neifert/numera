@@ -21,7 +21,7 @@ export type ChestSpot = {
   z: number;
   need: "key" | "plates" | "none";
   coins: number;
-  item?: "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "heart" | "compass";
+  item?: "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "heart" | "compass" | "hook";
 };
 export type EyeSpot = { id: string; x: number; z: number; color: string; size?: number };
 export type MuralSpot = { x: number; z: number; yaw: number; colors: string[]; caption: string; dots?: number[] };
@@ -162,6 +162,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
       { id: "cheart", x: 14, z: roomZ(3) + 8, need: "none", coins: 0, item: "heart" },
       { id: "ccompass", x: 60, z: roomZ(2), need: "none", coins: 18, item: "compass" },
       { id: "ccoin", x: -8, z: roomZ(9) + 4, need: "none", coins: 24 },
+      { id: "chook", x: 8, z: roomZ(8) + 4, need: "none", coins: 0, item: "hook" },
     ],
     eyes: [
       { id: "ce0", x: -10.2, z: roomZ(5) - 2, color: "#c42838", size: 1.35 },
@@ -615,6 +616,7 @@ export function chestAlreadyLooted(world: WorldId, ch: ChestSpot) {
   if (ch.item === "boom" && g.hasBoom) return true;
   if (ch.item === "bombs" && g.hasBombs) return true;
   if (ch.item === "compass" && g.hasCompass) return true;
+  if (ch.item === "hook" && (g.quests?.hook ?? 0) >= 1) return true;
   return false;
 }
 

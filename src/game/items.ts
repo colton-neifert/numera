@@ -2,7 +2,7 @@ import { playFanfare } from "./audio";
 import { useGame } from "./store";
 import { live } from "./world3d/live";
 
-export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic" | "waterSuit" | "heatSuit" | "lantern";
+export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic" | "waterSuit" | "heatSuit" | "lantern" | "hook";
 
 export const GETS: Record<GetId, { title: string; blurb: string }> = {
   waterSuit: { title: "You got the Water Suit!", blurb: "Blue-green scales. Swim as deep and as long as you like." },
@@ -34,6 +34,7 @@ export const GETS: Record<GetId, { title: string; blurb: string }> = {
   pole: { title: "You got a Fishing Pole!", blurb: "Hold it. Stand still by the pond. The line goes in. Pull when it bites." },
   fish: { title: "You caught a Fish!", blurb: "Eat it raw for one heart, or cook it on a fire — up to three at a time — for two hearts each." },
   cooked: { title: "You cooked a Fish!", blurb: "Eat it from the backpack — two hearts." },
+  hook: { title: "You got the Grapple Hook!", blurb: "Put it on a C button. Aim the red laser at wood and fire: it pulls you there. It hurts enemies too." },
   tonic: { title: "You got Nana’s Drink!", blurb: "Drink it from the backpack. Every heart fills. Nana refills it for ten rupees." },
 };
 

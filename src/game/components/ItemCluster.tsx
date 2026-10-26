@@ -10,8 +10,8 @@ import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { C_DIRS, C_ITEMS, assignC, bottleIcon, cSlots, ownsC, pressC, type CItem } from "../cButtons";
 
-const C_ICON: Record<CItem, string> = { axe: "🪓", bow: "🏹", sling: "🌰", boom: "🪃", bomb: "💣", pole: "🎣", bottle: "🫙", ocarina: "🎵" };
-const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute" };
+const C_ICON: Record<CItem, string> = { axe: "🪓", bow: "🏹", sling: "🌰", boom: "🪃", bomb: "💣", pole: "🎣", bottle: "🫙", ocarina: "🎵", hook: "🪝" };
+const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute", hook: "Grapple Hook" };
 const TRI: Record<string, string> = {
   up: "border-x-[7px] border-b-[10px] border-x-transparent border-b-[#8a6a08]",
   down: "border-x-[7px] border-t-[10px] border-x-transparent border-t-[#8a6a08]",

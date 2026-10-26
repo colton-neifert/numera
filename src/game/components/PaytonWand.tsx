@@ -45,6 +45,7 @@ const LOOT: { item: string; coins: number }[] = [
   { item: "boom", coins: 0 },
   { item: "sling", coins: 0 },
   { item: "compass", coins: 0 },
+  { item: "hook", coins: 0 },
 ];
 
 function regionName() {

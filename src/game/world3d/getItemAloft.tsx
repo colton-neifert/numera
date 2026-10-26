@@ -1,3 +1,4 @@
+import { HookModel } from "./hookshot";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
@@ -318,6 +319,7 @@ function Model({ id }: { id: string }) {
     case "axe": return <AloftAxe />;
     case "ocarina": return <AloftFlute />;
     case "compass": return <AloftCompass />;
+    case "hook": return <HookModel scale={2.2} />;
     case "key": return <AloftKey />;
     case "heart": return <AloftHeart color="#ff3a5a" />;
     case "container": return <AloftHeart color="#ffc23a" />;

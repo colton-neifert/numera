@@ -10,7 +10,7 @@ import { sfx } from "./audio";
 import { drawItem, noteHold, putAway } from "./world3d/itemStow";
 import { queueSwing } from "./input";
 
-export const C_ITEMS = ["axe", "bow", "sling", "boom", "bomb", "pole", "bottle", "ocarina"] as const;
+export const C_ITEMS = ["axe", "bow", "sling", "boom", "bomb", "pole", "bottle", "ocarina", "hook"] as const;
 export type CItem = (typeof C_ITEMS)[number];
 export const C_DIRS = ["up", "right", "down", "left"] as const;
 
@@ -25,6 +25,7 @@ export function ownsC(g: G, it: CItem): boolean {
     case "pole": return !!g.hasPole;
     case "bottle": return (g.quests?.tonic ?? 0) >= 1;
     case "ocarina": return !!g.hasOcarina;
+    case "hook": return (g.quests?.hook ?? 0) >= 1;
   }
 }
 export function cSlots(g: G): (CItem | null)[] {
@@ -63,7 +64,7 @@ export function pressC(i: number) {
     queueSwing();
     return;
   }
-  if (it === "bottle") useGame.setState({ holding: "bottle" });
+  if (it === "bottle" || it === "hook") useGame.setState({ holding: it });
   else g.holdTool(it === "bomb" ? "bomb" : it);
   if (live.holding !== it) putAway(true);
   live.holding = it;

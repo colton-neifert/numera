@@ -278,7 +278,7 @@ export function snapshotSave(): SaveData {
     hasBombs: Boolean(s.hasBombs),
     wood: s.wood,
     houseWood: s.houseWood ?? 0,
-    holding: s.holding === "bottle" ? "none" : s.holding,
+    holding: s.holding === "bottle" || s.holding === "hook" ? "none" : s.holding,
     mushrooms: s.mushrooms,
     apples: s.apples,
     rocks: s.rocks,
