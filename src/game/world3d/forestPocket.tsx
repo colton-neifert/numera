@@ -181,6 +181,19 @@ function Dapple() {
     }
     return out;
   }, []);
+  // Run 149 DECLUTTER: hard-edged flat 10-gons read as random circles on the floor; a soft radial fleck instead.
+  const soft = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const x = c.getContext("2d")!;
+    const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,1)");
+    gr.addColorStop(0.45, "rgba(255,255,255,0.55)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  }, []);
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
     if (g.current) g.current.visible = live.inForest && !live.night;
@@ -189,8 +202,8 @@ function Dapple() {
     <group ref={g}>
       {flecks.map((f, i) => (
         <mesh key={i} position={[f.x, heightAt(f.x, f.z) + 0.05, f.z]} rotation={[-Math.PI / 2, 0, hash(i) * 3]} scale={[f.s, f.s * 0.7, 1]}>
-          <circleGeometry args={[1, 10]} />
-          <meshBasicMaterial color="#fff2b0" transparent opacity={0.22} depthWrite={false} />
+          <planeGeometry args={[2, 2]} />
+          <meshBasicMaterial color="#fff2b0" map={soft} transparent opacity={0.2} depthWrite={false} />
         </mesh>
       ))}
       {[0, 1, 2].map((i) => {

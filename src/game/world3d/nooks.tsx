@@ -317,10 +317,36 @@ function Mark({ n }: { n: Nook }) {
           {lamb("#9aa3a8")}
         </mesh>
       ) : null}
-      {n.shape === "leaf" || n.shape === "dirt" || n.shape === "tile" ? (
-        <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.55, 8]} />
-          {lamb(n.shape === "leaf" ? "#6a7a32" : n.shape === "tile" ? "#b7a48a" : "#8a6240")}
+      {/* Run 149 DECLUTTER (Payton: "a random circle on the floor"): the flat 8-gon marks became a low dug mound,
+          a leaf pile and a sunk flagstone. Same spots, same finds. Was: circleGeometry 0.55 flat, #8a6240/#6a7a32/#b7a48a. */}
+      {n.shape === "dirt" ? (
+        <group>
+          <mesh position={[0, 0.02, 0]} scale={[1, 0.28, 0.85]}>
+            <sphereGeometry args={[0.5, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            {lamb("#7a5634", { kind: "dirt" })}
+          </mesh>
+          {[0, 1, 2].map((k) => (
+            <mesh key={k} position={[Math.cos(k * 2.1) * 0.42, 0.05, Math.sin(k * 2.1) * 0.36]}>
+              <dodecahedronGeometry args={[0.07, 0]} />
+              {lamb("#8a8070", { kind: "stone" })}
+            </mesh>
+          ))}
+        </group>
+      ) : null}
+      {n.shape === "leaf" ? (
+        <group>
+          {[0, 1, 2, 3, 4].map((k) => (
+            <mesh key={k} position={[Math.cos(k * 1.3) * 0.22, 0.05 + k * 0.035, Math.sin(k * 1.3) * 0.18]} rotation={[-Math.PI / 2 + 0.2 * Math.sin(k), 0, k]} scale={[1, 0.55, 1]}>
+              <circleGeometry args={[0.24, 5]} />
+              {lamb(k % 2 ? "#6a7a32" : "#8a7a2a", { kind: "leaf" })}
+            </mesh>
+          ))}
+        </group>
+      ) : null}
+      {n.shape === "tile" ? (
+        <mesh position={[0, 0.03, 0]} rotation={[0, 0.3, 0]}>
+          <boxGeometry args={[0.8, 0.06, 0.62]} />
+          {lamb("#b7a48a", { kind: "stone" })}
         </mesh>
       ) : null}
       {n.shape === "shroom" ? (
