@@ -3347,7 +3347,8 @@ function Player({
       const canCrouch = live.grounded && !live.mounted && !live.cheatFly && !live.balloonRide && !live.climbing && !live.zipping && !live.talking && !live.swim;
       // Crouch is intentional: jump held >= 0.2 s by wall clock (see jumpHeldFor). Each frame may add at most
       // the real time the button has been down, so a hitch frame before the press cannot count.
-      if (isJumpHeld() && canCrouch) live.crouchHold = Math.min(0.4, live.crouchHold + dt, jumpHeldFor());
+      // Run 152 (Payton): holding jump no longer crouches (it read as a bug). canCrouch kept for the sneak rules.
+      if (false && isJumpHeld() && canCrouch) live.crouchHold = Math.min(0.4, live.crouchHold + dt, jumpHeldFor());
       else if (!isJumpHeld()) live.crouchHold = 0;
       else live.crouchHold = Math.max(0, live.crouchHold - dt);
       live.crouch = live.crouchHold > 0.2;

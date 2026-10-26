@@ -93,6 +93,8 @@ function evAt(t?: number) {
 // the handlers, which made a quick tap during a hitch measure as a hold (no jump, then a crouch).
 export function noteSpaceDown(t?: number) {
   spaceAt = evAt(t);
+  // Run 152 JUMP (Payton): Space jumps on press. Holding it no longer crouches.
+  if (!live.talking && !live.doorMath && !live.paused && performance.now() - busyEndAt > 150) queueJump();
 }
 
 /** When a talk/menu/quiz last ended: a Space press that began before then belongs to the menu, not a jump. */
@@ -118,7 +120,7 @@ export function noteSpaceUp(t?: number) {
   if (spaceAt <= busyEndAt) return;
   // A real tap is a jump even if a slow frame (iPad hitch) already pushed crouchHold past its threshold:
   // the crouch gate here used to swallow such taps.
-  if (held < 160 && !live.talking && !live.doorMath && !live.paused) queueJump();
+  void held; // Run 152 JUMP: the jump now fires on key DOWN (noteSpaceDown); release does nothing.
 }
 
 export function queueJump() {
@@ -148,8 +150,9 @@ export function isWadePush(): boolean {
 }
 
 export function isSlideHeld(): boolean {
-  if (live.mounted) return touchState.slideHeld || isHeld("ShiftLeft") || isHeld("ShiftRight") || isHeld("KeyC");
-  return touchState.slideHeld || isHeld("KeyC");
+  // Run 152 (Payton): C no longer slides/rolls (it read as a C-button press). Mounted slide stays on Shift.
+  if (live.mounted) return touchState.slideHeld || isHeld("ShiftLeft") || isHeld("ShiftRight");
+  return touchState.slideHeld;
 }
 
 /**
@@ -490,7 +493,6 @@ export function bindGameKeys(): () => void {
         live.wantPause = true;
       }
       if (e.code === "Space" && !e.repeat) noteSpaceDown(e.timeStamp);
-      if (e.code === "KeyC") queueRoll();
       if (e.code === "KeyQ") touchState.listenQueued = true;
       // At Pell's table the panel says "H or F to look at the menu": F asks for the menu there, not a talk.
       if ((e.code === "KeyF" || e.code === "KeyE") && live.house === "eatery" && (live.dine?.phase === "ready" || live.dine?.phase === "menu")) live.wantMenu = true;

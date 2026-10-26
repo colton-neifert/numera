@@ -121,12 +121,12 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
               touchState.jumpHeld = true;
               // Event time, not handler time (a hitch delays the handler; see input.ts noteSpaceDown).
               touchState.jumpAt = t > 0 && t <= performance.now() + 5 ? t : performance.now();
+              // Run 152 JUMP (Payton): jump the moment the button goes down (it used to wait for release, and a
+              // press longer than 0.16 s crouched instead).
+              if (!live.talking) queueJump();
             }}
-            onUp={(t) => {
-              const held = (t > 0 && t <= performance.now() + 5 ? t : performance.now()) - (touchState.jumpAt || 0);
+            onUp={() => {
               touchState.jumpHeld = false;
-              // Same rule as the keyboard: a real tap jumps even if a hitch frame already set crouch.
-              if (held < 160 && !live.talking) queueJump();
             }}
           />
         </div>
