@@ -942,6 +942,9 @@ const KID_WIDE = 0.72;
  *  this frame; the horse, if it runs later in the same frame, corrects the rider by the difference. */
 const riderSync = { root: null as THREE.Group | null, t: -1, now: -2, bob: 0, rock: 0 };
 
+/** Run 148 SIT_HUG: seconds the hero has sat still (drives the knees-up hug). */
+let heroSitT = 0;
+
 export function Humanoid({
   look,
   hero,
@@ -1722,8 +1725,31 @@ export function Humanoid({
       if (torso.current) torso.current.position.y = 0.36;
       root.current.rotation.x = 0.12;
       root.current.position.y = 0.02;
+      // Run 148 SIT_HUG (Payton: natural sitting, knees up / hugging knees): sat still a few seconds (not warming
+      // at the fire), the hero draws his knees up to his chest and wraps his arms round his shins, chin down, the
+      // way a kid sits on a low stump. Eased in over ~0.8 s; standing up drops it.
+      if (hero && !warming) {
+        heroSitT += Math.min(dt, 0.05);
+        const u = Math.max(0, Math.min(1, (heroSitT - 4) / 0.8));
+        const e = u * u * (3 - 2 * u);
+        if (e > 0) {
+          const mix = (a0: number, a1: number) => a0 + (a1 - a0) * e;
+          if (lLeg.current) lLeg.current.rotation.set(mix(1.42, 2.0), 0.1, mix(0.06, 0.1));
+          if (rLeg.current) rLeg.current.rotation.set(mix(1.38, 1.98), -0.1, mix(-0.06, -0.1));
+          if (lShin.current) lShin.current.rotation.x = mix(-1.42, -2.02);
+          if (rShin.current) rShin.current.rotation.x = mix(-1.38, -2.0);
+          setArms(mix(0.3, 1.25), mix(-0.08, -0.3), mix(0.2, 0.1), mix(0.28, 1.25), mix(0.08, 0.3), mix(-0.2, -0.1));
+          if (lFore.current) lFore.current.rotation.set(mix(1.05, 0.55), mix(0, 0.6), 0.05);
+          if (rFore.current) rFore.current.rotation.set(mix(1.02, 0.55), mix(0, -0.6), -0.05);
+          if (lHand.current) lHand.current.rotation.set(mix(0.55, 0.2), 0, 0);
+          if (rHand.current) rHand.current.rotation.set(mix(0.55, 0.2), 0, 0);
+          if (head.current) head.current.rotation.x += -0.18 * e;
+          root.current.rotation.x = mix(0.12, 0.3);
+        }
+      }
       return;
     }
+    if (hero) heroSitT = 0;
 
     if ((hero && live.getItem && !act) || viewA === "item") {
       // Hold it high: feet planted apart, chest lifted, a small arch instead of tipping over backwards.
