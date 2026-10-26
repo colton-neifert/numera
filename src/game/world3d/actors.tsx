@@ -73,6 +73,10 @@ function NpcMerge({ on, children }: { on: boolean; children: React.ReactNode }) 
   return on ? <StaticMerge>{children}</StaticMerge> : <>{children}</>;
 }
 
+/** Run 148 NPC_STARTLE: a startled villager's little hop (m), written by its Humanoid, applied by N64Person. */
+const npcHop: Record<string, number> = {};
+if (typeof window !== "undefined") (window as unknown as { __npcHop?: unknown }).__npcHop = npcHop;
+
 /** Run 150: how close (m) a villager lets the hero come before stepping aside. */
 const NPC_HERO_GAP = 0.95;
 
@@ -2639,6 +2643,7 @@ export function Humanoid({
   const sadAmt = useRef(0);
   const armBase = useRef<[number, number] | null>(null);
   const startleT = useRef(0);
+  const lookHold = useRef(0);
   const headAdd = useRef(new THREE.Vector3());
   const lookSeed = useMemo(() => (look.hair?.length ?? 3) * 1.7 + (look.tunic?.charCodeAt(2) ?? 0) * 0.13, [look.hair, look.tunic]);
   useFrame(({ clock }, dtRaw) => {
@@ -2720,14 +2725,18 @@ export function Humanoid({
           // Run 50: react on approach. A standing villager turns their head to the hero walking up (within
           // ~3.6 m), only with a clear line of sight, and lets go once the hero leaves.
           const me = live.npcPos[moodId];
-          if (me && Math.hypot(live.x - me.x, live.z - me.z) < (Math.abs(live.speed) > 4 ? 6 : 3.6) && sightClear(me.x, me.z, live.x, live.z)) {
+          const dh = me ? Math.hypot(live.x - me.x, live.z - me.z) : 99;
+          // Run 148: a hero running past within 6 m gets a quick look that follows him for a second after.
+          if (me && Math.abs(live.speed) > 4 && dh < 6) lookHold.current = 1.1;
+          lookHold.current = Math.max(0, lookHold.current - dt);
+          if (me && (dh < 3.6 || (lookHold.current > 0 && dh < 10)) && sightClear(me.x, me.z, live.x, live.z)) {
             r.getWorldQuaternion(_listenQ);
             _lookE.setFromQuaternion(_listenQ, "YXZ");
             const want = Math.atan2(-(live.x - me.x), -(live.z - me.z)) - _lookE.y;
             listen = Math.max(-0.7, Math.min(0.7, Math.atan2(Math.sin(want), Math.cos(want))));
           }
         }
-        listenYaw.current += (listen - listenYaw.current) * (1 - Math.exp(-dt * 3));
+        listenYaw.current += (listen - listenYaw.current) * (1 - Math.exp(-dt * (lookHold.current > 0 ? 9 : 3)));
         if (!hero && moodId) live.npcListen[moodId] = listenYaw.current;
         // Run 32e: the speaker's line also moves the body a little. Sad: head and shoulders sink. Worried
         // ("nervous"): a quick glance off to the side every couple of seconds, then back.
@@ -2775,20 +2784,23 @@ export function Humanoid({
     if (!hero && moodId && !talking && !sitPose?.current && lArm.current && rArm.current) {
       const me = live.npcPos[moodId];
       const d = me ? Math.hypot(live.x - me.x, live.z - me.z) : 99;
-      if (startleT.current <= 0 && d < 1.9 && (live.rolling || Math.abs(live.speed) > 6.5) && !live.mounted) startleT.current = 0.75;
+      if (startleT.current <= 0 && d < 1.9 && (live.rolling || live.sprinting || Math.abs(live.speed) > 6.5) && !live.mounted) startleT.current = 0.75;
+      if (startleT.current <= 0) npcHop[moodId] = 0;
       if (startleT.current > 0) {
         startleT.current = Math.max(0, startleT.current - dt);
         const u = 1 - startleT.current / 0.75;
         const w = Math.sin(Math.min(1, u * 4) * Math.PI * 0.5) * (1 - u * u);
-        headAdd.current.x += -0.25 * w;
-        _lookE.set(1.7 * w, 0, 0.35 * w);
+        headAdd.current.x += 0.35 * w; // chin up and back (+x is chin up)
+        headAdd.current.z += 0.12 * w;
+        npcHop[moodId] = Math.max(0, Math.sin(Math.min(1, u * 2) * Math.PI)) * 0.14;
+        _lookE.set(2.3 * w, 0, 0.6 * w);
         _lookQ.setFromEuler(_lookE);
         lArm.current.quaternion.multiply(_lookQ);
-        _lookE.set(1.7 * w, 0, -0.35 * w);
+        _lookE.set(2.3 * w, 0, -0.6 * w);
         _lookQ.setFromEuler(_lookE);
         rArm.current.quaternion.multiply(_lookQ);
         if (lFore.current && rFore.current) {
-          _lookE.set(1.2 * w, 0, 0);
+          _lookE.set(1.5 * w, 0, 0);
           _lookQ.setFromEuler(_lookE);
           lFore.current.quaternion.multiply(_lookQ);
           rFore.current.quaternion.multiply(_lookQ);
@@ -4048,7 +4060,7 @@ export function N64Person({
       climbY *= 1 - climbDown.current;
       if (down && climbDown.current >= 1) live.climbed = true;
     }
-    root.current.position.set(px, gy + (sitPose.current && live.carryKid !== id ? 0.28 : 0) + climbY, pz);
+    root.current.position.set(px, gy + (sitPose.current && live.carryKid !== id ? 0.28 : 0) + climbY + (id ? npcHop[id] ?? 0 : 0), pz);
     // Run 148 NPC_SPACE: a villager standing between the camera and the hero (and near the camera) hides, so he never
     // fills the screen or covers the hero on iPad. Not the one being talked to. (Fog culling uses layers, so .visible is ours.)
     {
