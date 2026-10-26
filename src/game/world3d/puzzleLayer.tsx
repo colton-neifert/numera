@@ -269,6 +269,7 @@ function DungeonDoor({ d, open, world }: { d: Door; open: boolean; world: WorldI
   const was = useRef(open);
   const settled = useRef(true);
   const slab = useRef<THREE.Group>(null);
+  const base = useRef<THREE.Group>(null);
   const y = heightAt(d.x, d.z);
   const yaw = d.axis === "x" ? Math.PI / 2 : 0;
   const w = d.w;
@@ -296,6 +297,9 @@ function DungeonDoor({ d, open, world }: { d: Door; open: boolean; world: WorldI
       settled.current = true;
     }
     if (slab.current) slab.current.position.y = lift.current;
+    // Run 148 GATE_Y: the ground height was read once at mount; entering a temple straight from the meadow mounts the
+    // doors before the temple's height field is live, so High Ridge's gates sat ~13 m up in the sky. Re-read it.
+    if (base.current) base.current.position.y = heightAt(d.x, d.z);
     // Run 52: a closed door says what it is waiting for, so a lock reads at a glance (no guessing which puzzle).
     if (!open && !live.house && Math.hypot(live.x - d.x, live.z - d.z) < 2.6) live.hint = DOOR_SAYS[d.need];
   });
@@ -313,7 +317,7 @@ function DungeonDoor({ d, open, world }: { d: Door; open: boolean; world: WorldI
               ? "#c9a227"
               : "#8a7050";
   return (
-    <group position={[d.x, y, d.z]} rotation={[0, yaw, 0]}>
+    <group ref={base} position={[d.x, y, d.z]} rotation={[0, yaw, 0]}>
       <mesh position={[-(w * 0.5 + 0.24), 1.72, 0]} castShadow>
         <boxGeometry args={[0.5, 3.45, 0.78]} />
         <meshLambertMaterial color={st.post} />
