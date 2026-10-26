@@ -1697,7 +1697,8 @@ export function spawnOnField(
     ) {
       return { x: resume.x, z: resume.y };
     }
-    return { x: VX + 2, z: VZ - 22 };
+    // Run 148 FOREST_POCKET: new games (and unreadable resumes) start in the home wood, below the tree-house ladder.
+    return { x: TREE_LADDER.x, z: TREE_LADDER.z + 2.2 };
   }
   if (resume && Number.isFinite(resume.x) && Number.isFinite(resume.y) && Math.abs(resume.x) < 15000 && Math.abs(resume.y) < 16000) {
     return { x: resume.x, z: resume.y };

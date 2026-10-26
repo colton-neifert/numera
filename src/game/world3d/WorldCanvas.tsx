@@ -45,6 +45,7 @@ import {
 import { beginTalk, doorNeedsMath, noteMathAsked } from "../mathSpots";
 import { setNpcSolid } from "./npcSolid";
 import { WandChest } from "./wandChest";
+import { ForestPocket, clampForestCam } from "./forestPocket";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { actionLabel } from "../actionLabel";
 import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind } from "./targeting";
@@ -1566,6 +1567,16 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         fogNear += (Math.min(fogNear, 75) - fogNear) * k; // 50 ghosted trees ~120 m out in open fields
       }
     }
+    if (worldId === "meadow" && live.inForest && !live.house) {
+      // Run 148 FOREST_POCKET: under the canopy. Dim green-brown air that hides everything past the tree wall.
+      const dk = live.night ? 0.5 : 1;
+      fogCol.current.lerp(tmpA.current.set(live.night ? "#0c140e" : "#2a3a24"), 0.85);
+      fogNear = Math.min(fogNear, 9);
+      fogFar = Math.min(fogFar, 42);
+      sunI *= 0.5 + 0.1 * (1 - dk);
+      hemiI *= 0.68;
+      ambI *= 0.68;
+    }
     atmo.horizon.copy(fogCol.current);
     {
       // Run 76: a blue-hour step (dusk 0.4-0.8) between the sunset and night skies.
@@ -2310,7 +2321,7 @@ function Player({
     // Run 148 DOOR_CINE (Payton: "when you open a door the controls go away"): OoT-style, the HUD and touch
     // controls fade out for the whole door push / walk / fade and come back once he is through (styles.css .cine).
     if (typeof document !== "undefined") {
-      const cine = Boolean(live.doorUse);
+      const cine = Boolean(live.doorUse) || Boolean(live.tunnel);
       if (document.body.classList.contains("cine") !== cine) document.body.classList.toggle("cine", cine);
     }
     if (live.doorUse) {
@@ -4494,6 +4505,7 @@ function Player({
         }
       }
     }
+    if (worldId === "meadow" && !live.house) clampForestCam(camera); // Run 148 FOREST_POCKET: never out over the wall
     const calling = Boolean(live.horseCall && !live.mounted && live.horseX != null && !live.house);
     if (calling) {
       live.speed = 0;
@@ -6193,6 +6205,7 @@ function WorldScene({
       <DayNight worldId={worldId} />
       <GeoSweep />
       <WandChest grant={grantChestItem} />
+      {worldId === "meadow" ? <ForestPocket /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />
