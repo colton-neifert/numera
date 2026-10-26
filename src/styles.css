@@ -239,6 +239,23 @@ button:focus-visible {
   filter: drop-shadow(0 2px 0 #3a2a08);
 }
 
+/* Run 152 TITLE: the logo rises in on the first tap. */
+.title-rise {
+  animation: title-rise 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes title-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
 .heart-row {
   display: flex;
   flex-wrap: wrap;

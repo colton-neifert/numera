@@ -4,6 +4,7 @@ import { POND, VX, VZ, VR } from "../world3d/field";
 import { regionAt } from "../world3d/regionGrade";
 import { WORLD_ORDER } from "../content";
 import { useGame } from "../store";
+import { readSlots, writeActive } from "../saves";
 
 /**
  * Run 148 PAYTON_WAND: Payton's secret dev menu. Hidden unless unlocked once with ?wand=1 (remembered in
@@ -181,6 +182,29 @@ export function PaytonWand() {
             <button type="button" className={B} onClick={rupees}>+100 rupees</button>
             <button type="button" className={B} onClick={hearts}>Full hearts</button>
             <button type="button" className={B} onClick={time}>Next time of day</button>
+            <button
+              type="button"
+              className={B}
+              onClick={() => {
+                // Run 152 WAND_NEW_GAME: save this file, then play the opening on the first empty file. Never erases.
+                const free = readSlots().findIndex((x) => x.empty);
+                if (free < 0) {
+                  window.alert("All three files are in use. Erase one on the file screen first.");
+                  return;
+                }
+                if (!window.confirm(`Start a new game on File ${free + 1}? This file is saved first.`)) return;
+                try {
+                  writeActive();
+                } catch {
+                  /* keep going */
+                }
+                sessionStorage.setItem("numera.newgame", String(free));
+                setOpen(false);
+                useGame.setState({ screen: "title" });
+              }}
+            >
+              New Game
+            </button>
             <button
               type="button"
               className={B}

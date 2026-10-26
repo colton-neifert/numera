@@ -85,18 +85,19 @@ function RideScene() {
   });
   return (
     <>
-      <color attach="background" args={["#9ec4e8"]} />
-      <fog attach="fog" args={["#9ec4e8", 22, 70]} />
-      <Sky sunPosition={[70, 42, 28]} mieCoefficient={0.004} rayleigh={0.9} turbidity={2} />
-      <hemisphereLight args={["#d7e6f2", "#8a7a5c", 1]} />
+      {/* Run 152 TITLE_DUSK (Payton): dark dusk. The sun is just down behind the trees, the sky purple to ember. */}
+      <color attach="background" args={["#2a2040"]} />
+      <fog attach="fog" args={["#3a2a48", 16, 62]} />
+      <Sky sunPosition={[-80, 1.2, -30]} mieCoefficient={0.02} mieDirectionalG={0.92} rayleigh={2.6} turbidity={9} />
+      <hemisphereLight args={["#6a5a8a", "#2a2018", 0.55]} />
       <directionalLight
-        position={[18, 22, 10]}
-        intensity={2.4}
-        color="#fff4d8"
+        position={[-30, 6, -12]}
+        intensity={1.25}
+        color="#ff9a5a"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
-        shadow-camera-far={50}
+        shadow-camera-far={80}
         shadow-camera-near={1}
         shadow-camera-left={-24}
         shadow-camera-right={24}
@@ -106,7 +107,7 @@ function RideScene() {
       />
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[90, 70]} />
-        <meshLambertMaterial color="#6a9a48" />
+        <meshLambertMaterial color="#3e5a30" />
       </mesh>
       {[-22, -12, -2, 8, 18, 28].map((tx) =>
         [-14, 14].map((tz) => (
@@ -117,7 +118,7 @@ function RideScene() {
             </mesh>
             <mesh position={[0, 2.8, 0]} castShadow>
               <sphereGeometry args={[1.45, 7, 5]} />
-              <meshLambertMaterial color="#3d8a40" />
+              <meshLambertMaterial color="#2a5a30" />
             </mesh>
           </group>
         )),

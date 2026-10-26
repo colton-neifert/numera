@@ -14,6 +14,7 @@ import { eraseSlot, enterSavedPlace, loadSlot, patchSlotHero, readSlots, startNe
 import { useGame } from "../store";
 import { BOY_LOOK, GIRL_LOOK, BROWS, EYE_SHAPES, HAIR_STYLES, LASHES, LOOK_OPTS, MOUTHS, NOSES } from "../looks";
 import { LookCanvas } from "./LookCanvas";
+import { TitleRide } from "./TitleRide";
 import type { GradeBand } from "../types";
 
 const BEATS = PROLOGUE;
@@ -262,6 +263,17 @@ export function TitleScreen() {
   const [draft, setDraft] = useState(heroName);
   const [slots, setSlots] = useState<FileSlot[]>([{ empty: true }, { empty: true }, { empty: true }]);
   const [file, setFile] = useState(0);
+  // Run 152 WAND_NEW_GAME: the Wand's New Game lands here on an empty file and plays the opening story.
+  useEffect(() => {
+    const n = sessionStorage.getItem("numera.newgame");
+    if (n == null) return;
+    sessionStorage.removeItem("numera.newgame");
+    const i = Number(n);
+    if (!readSlots()[i]?.empty) return;
+    setFile(i);
+    setBeat(0);
+    setPhase("story");
+  }, []);
   const [kind, setKind] = useState<"boy" | "girl">("boy");
   const story = phase === "story";
   const started = useRef(false);
@@ -359,14 +371,6 @@ export function TitleScreen() {
     if (phase !== "ride") return;
     started.current = false;
     setFade(true);
-    const onKey = (e: KeyboardEvent) => {
-      const k = e.key;
-      if (k === "Tab" || k === "Shift" || k === "Meta" || k === "Control" || k === "Alt") return;
-      e.preventDefault();
-      beginPlay();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
   }, [phase]);
 
   function goAfterStory() {
@@ -528,47 +532,7 @@ export function TitleScreen() {
           <p className="mt-3 max-w-md text-sm text-white/70">A boy climbed in. Fangs came out. You can shut the door.</p>
         </div>
       ) : phase === "ride" ? (
-        <button
-          type="button"
-          aria-label="Tap to start"
-          className="relative z-20 flex flex-1 cursor-pointer flex-col items-center justify-center px-6 pb-24 text-center touch-manipulation"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            beginPlay();
-          }}
-          onTouchEnd={(e) => {
-            e.preventDefault();
-            beginPlay();
-          }}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            beginPlay();
-          }}
-        >
-          <p
-            className={`pointer-events-none text-[12px] tracking-[0.46em] text-white/55 uppercase transition-opacity duration-700 ${
-              fade ? "opacity-100" : "opacity-0"
-            }`}
-          >
-            The Legend of
-          </p>
-          <h1
-            className={`title-gold pointer-events-none font-display mt-4 text-6xl leading-none font-semibold tracking-tight sm:text-8xl transition-opacity duration-700 ${
-              fade ? "opacity-100" : "opacity-0"
-            }`}
-          >
-            Numera
-          </h1>
-          <p
-            className={`pointer-events-none mt-10 rounded-full border border-white/25 bg-black/35 px-6 py-3 text-base tracking-[0.28em] text-white uppercase ${
-              fade ? "opacity-100" : "opacity-0"
-            }`}
-          >
-            Tap to start
-          </p>
-        </button>
+        <TitleRide onStart={beginPlay} />
       ) : phase === "hero" ? (
         <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-end px-5 pt-6 pb-8">
           <p className="mt-3 text-sm tracking-[0.28em] text-white/50 uppercase">The legend of</p>
