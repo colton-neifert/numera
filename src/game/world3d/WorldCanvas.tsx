@@ -88,7 +88,7 @@ import {
   moatGate,
 } from "./field";
 import { GrassTerrain } from "./painted";
-import { N64Grove, N64Foe, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
+import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import {
   N64Hero,
   N64Person,
@@ -5238,6 +5238,16 @@ function FoeBody({
   const root = useRef<THREE.Group>(null);
   const yaw = useRef(0);
   const poseRef = useRef<FangPose>("walk");
+  // Run 151 FANG_VARIETY (Payton): seeded build (skinny / short / big), speed 0.75-1.35x, and ~30% do backflips.
+  const vary = useMemo(() => {
+    const big = spot.kind === "warden" || spot.kind === "remainder" || spot.kind === "leftover";
+    if (big) return { sx: 1, sy: 1, sz: 1, speed: 1, flip: -1 };
+    const b = foeRand(seed, 1);
+    const [sx, sy, sz] = b < 0.33 ? [0.84, 1.08, 0.88] : b < 0.66 ? [1.0, 0.84, 1.0] : [1.16, 1.12, 1.14];
+    return { sx, sy, sz, speed: 0.75 + foeRand(seed, 3) * 0.6, flip: foeRand(seed, 4) < 0.3 ? 4 + foeRand(seed, 5) * 4 : -1 };
+  }, [seed, spot.kind]);
+  const flipU = useRef(0);
+  const flipCd = useRef(vary.flip);
   const swipeAt = useRef(-9);
   const wind = useRef(0);
   const hopY = useRef(0);
@@ -5463,7 +5473,7 @@ function FoeBody({
         // Bosses keep their attack cycle even when you hug them (it used to freeze, guard up, forever).
         yaw.current = Math.atan2(-dx, -dz);
         const sp =
-          spot.kind === "emberling" ? 3.55 : spot.kind === "glyphite" ? 1.18 : spot.kind === "timesprout" ? 1.82 : boss ? 2.55 : 2.22;
+          (spot.kind === "emberling" ? 3.55 : spot.kind === "glyphite" ? 1.18 : spot.kind === "timesprout" ? 1.82 : boss ? 2.55 : 2.22) * vary.speed;
         const circle = spot.kind === "timesprout";
         const lunge = spot.kind === "emberling";
         const charge = spot.kind === "plusling" || spot.kind === "nag";
@@ -5904,15 +5914,34 @@ function FoeBody({
     root.current.rotation.z = 0;
     const flashed = live.playT - (live.foeHitT[spot.id] ?? -9) < 0.22;
     root.current.rotation.x = flashed ? -0.22 : 0;
+    // Run 151 FANG_VARIETY: the flippers do a backflip every few seconds while they're after you.
+    if (vary.flip > 0 && !paused) {
+      if (flipU.current > 0) {
+        flipU.current += dt / 0.7;
+        if (flipU.current >= 1) flipU.current = 0;
+      } else if (live.aggroIds.has(spot.id) && dying.current <= 0 && !flashed) {
+        flipCd.current -= dt;
+        if (flipCd.current <= 0) {
+          flipCd.current = vary.flip;
+          flipU.current = 0.001;
+        }
+      }
+      if (flipU.current > 0) {
+        const u = flipU.current;
+        const e = u * u * (3 - 2 * u);
+        root.current.rotation.x = -Math.PI * 2 * e;
+        root.current.position.y += Math.sin(Math.PI * u) * 1.1;
+      }
+    }
     const bossS = spot.kind === "warden" || spot.kind === "remainder" ? 1.55 : 1;
     const s = bossS;
-    root.current.scale.set(s, s * (1 - bury * 0.7), s);
+    root.current.scale.set(s * vary.sx, s * vary.sy * (1 - bury * 0.7), s * vary.sz);
   });
   if (!show || dead) return null;
   const hurt = live.playT - (live.foeHitT[spot.id] ?? -9) < 0.38;
   return (
     <group ref={root}>
-      <N64Foe kind={spot.kind} seed={seed} world={worldId} pose="walk" poseRef={poseRef} act={hurt ? "hurt" : undefined} />
+      <N64Foe kind={spot.kind} seed={seed} world={worldId} pose="walk" poseRef={poseRef} act={hurt ? "hurt" : undefined} vary />
       {hurt ? (
         <mesh position={[0, 0.85, 0.2]}>
           <octahedronGeometry args={[0.18, 0]} />

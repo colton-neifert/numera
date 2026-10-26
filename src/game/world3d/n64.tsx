@@ -32,6 +32,35 @@ export function fangArm(kind: string, seed: number, guard = false): FangArm {
   return "claw";
 }
 
+/** Run 151 FANG_VARIETY (Payton): seeded, deterministic per foe. r(k) in [0,1). */
+export function foeRand(seed: number, k: number) {
+  return Math.abs(Math.sin((seed + 3) * 12.9898 + k * 78.233) * 43758.5453) % 1;
+}
+type Coat = ReturnType<typeof coatOf>;
+function tintCoat(c: Coat, seed: number): Coat {
+  const dh = (foeRand(seed, 11) - 0.5) * 0.05;
+  const dl = (foeRand(seed, 12) - 0.5) * 0.1;
+  const sh = (hex: string) => "#" + new THREE.Color(hex).offsetHSL(dh, 0, dl).getHexString();
+  return { ...c, fur: sh(c.fur), shade: sh(c.shade), snout: sh(c.snout), dark: sh(c.dark) };
+}
+export function foeTusk(seed: number) {
+  return { len: 0.07 + foeRand(seed, 6) * 0.09, curl: foeRand(seed, 7) * 0.55, spread: 0.06 + foeRand(seed, 8) * 0.04 };
+}
+/** Tusk root in the head group: [y, z] (snout is +z). */
+const TUSK_HEAD = { wolf: [-0.07, 0.3], scaled: [-0.06, 0.24] } as const;
+function FoeTusks({ len, curl, spread, y, z }: { len: number; curl: number; spread: number; y: number; z: number }) {
+  return (
+    <group position={[0, y, z]}>
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[sd * spread, len / 2, 0]} rotation={[-curl * 0.5, 0, -sd * curl]}>
+          <coneGeometry args={[0.028, len, 5]} />
+          <meshLambertMaterial color="#f4ecd8" />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function coatOf(kind: string, world?: string) {
   const snow = world === "grave" || world === "spire";
   const meadow = !world || world === "meadow" || world === "grove" || world === "ridge" || world === "field";
@@ -641,9 +670,12 @@ export function N64Foe({
   pose = "walk",
   poseRef,
   side = 1,
+  vary = false,
 }: {
   kind: string;
   seed?: number;
+  /** Run 151 FANG_VARIETY: seeded green shade + upward tusks (field foes; the shape is set in FoeBody). */
+  vary?: boolean;
   act?: FighterAct;
   world?: string;
   pose?: FangPose;
@@ -677,7 +709,8 @@ export function N64Foe({
   const boss = kind === "leftover" || kind === "warden";
   const champion = boss;
   const winged = (kind === "nag" || kind === "remainder") && !champion;
-  const coat = coatOf(kind, world);
+  const coat = vary && !boss ? tintCoat(coatOf(kind, world), seed) : coatOf(kind, world);
+  const tusk = vary && !boss ? foeTusk(seed) : null;
   const wolf = !coat.scaled;
   const guard = pose === "guard";
   const arm = fangArm(kind, seed, guard);
@@ -1001,6 +1034,7 @@ export function N64Foe({
         ) : null}
         {royal && !champion ? <KingMantle /> : null}
         <group ref={head} position={[0, wolf ? 1.08 : champion ? 1.72 : 1.56, wolf ? 0.64 : 0.1]}>
+          {tusk ? <FoeTusks {...tusk} len={tusk.len * (wolf ? 1 : 1.6)} y={wolf ? TUSK_HEAD.wolf[0] : TUSK_HEAD.scaled[0]} z={wolf ? TUSK_HEAD.wolf[1] : TUSK_HEAD.scaled[1]} /> : null}
           <group ref={glint} name="foeTellGlint" position={[0.1, 0.36, 0.12]} visible={false}>
             <mesh rotation={[0, 0, Math.PI / 4]}>
               <planeGeometry args={[0.05, 0.4]} />
