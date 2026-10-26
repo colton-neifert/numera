@@ -23,7 +23,7 @@ export type FangArm = "claw" | "sword" | "spear";
 export function fangArm(kind: string, seed: number, guard = false): FangArm {
   if (guard || kind === "timesprout") return "spear";
   if (kind === "greenfang") return "claw"; // Run 150: the cage fang (green wolf shape, claws)
-  if (kind === "greenfangsword") return "sword"; // Run 150: the dad-battle fangs
+  if (kind.startsWith("greenfangsword")) return "sword"; // Run 150: the dad-battle fangs
   if (kind === "grayfang" || kind === "plusling" || kind === "umbral") return "claw";
   if (kind === "nag" || kind === "leftover" || kind === "remainder" || kind === "warden") return "claw";
   const u = Math.abs(Math.sin(seed * 12.9898 + 78.23));
@@ -57,7 +57,13 @@ function coatOf(kind: string, world?: string) {
   if (kind === "glyphite") {
     return { fur: "#6a6858", belly: "#c8b898", dark: "#2a2820", shade: "#4a4838", snout: "#8a8068", paw: "#3a3828", eye: "#e8d080", scaled: true };
   }
-  if (kind === "greenfang" || kind === "greenfangsword") {
+  if (kind === "greenfangsword2" || kind === "greenfang2") {
+    return { fur: "#4e8a34", belly: "#e0d4a0", dark: "#22401a", shade: "#3a6a28", snout: "#6a9a48", paw: "#284620", eye: "#ffd060", scaled: false };
+  }
+  if (kind === "greenfangsword3" || kind === "greenfang3") {
+    return { fur: "#2e6a40", belly: "#d0caa0", dark: "#143020", shade: "#245236", snout: "#4a7a58", paw: "#1a3422", eye: "#f0f080", scaled: false };
+  }
+  if (kind.startsWith("greenfang")) {
     // Run 150 (Payton): the story says a GREEN fang. Same wolf build as the fang-kin, green coat.
     return { fur: "#3e7a3a", belly: "#d8d0a0", dark: "#1a3418", shade: "#2e5a2a", snout: "#5a8a48", paw: "#203a1c", eye: "#ffe070", scaled: false };
   }

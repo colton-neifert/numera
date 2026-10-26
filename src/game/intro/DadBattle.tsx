@@ -17,7 +17,7 @@ const END = 20.5;
 const DAD = { x: 0, z: 9 };
 const MEET = 1.5; // z where the lines meet
 
-type Soldier = { x: number; z: number; look: HumanLook; helm: string; dad?: boolean };
+type Soldier = { x: number; z: number; look: HumanLook; helm: string; dad?: boolean; gear: Weapon };
 
 function shout() {
   try {
@@ -85,23 +85,113 @@ export function DadBattle({ onDone }: { onDone: () => void }) {
 }
 
 function Helmet({ color }: { color: string }) {
+  // Run 150 (Payton): covers the head down to eye level, with a nasal bar down the middle ending in a spade point.
   return (
-    <group position={[0, 1.62, 0]}>
+    <group position={[0, 1.5, 0]}>
       <mesh castShadow>
-        <sphereGeometry args={[0.27, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshLambertMaterial color={color} />
+        <sphereGeometry args={[0.3, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6]} />
+        <meshLambertMaterial color={color} side={THREE.DoubleSide} />
       </mesh>
-      <mesh position={[0, 0.0, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.27, 0.025, 4, 14]} />
+      <mesh position={[0, -0.09, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.285, 0.022, 4, 16]} />
         <meshLambertMaterial color="#5a5a60" />
       </mesh>
-      <mesh position={[0, 0.27, 0]}>
-        <boxGeometry args={[0.04, 0.12, 0.22]} />
+      <mesh position={[0, -0.16, -0.3]}>
+        <boxGeometry args={[0.04, 0.2, 0.03]} />
+        <meshLambertMaterial color={color} />
+      </mesh>
+      <mesh position={[0, -0.28, -0.3]} rotation={[0, 0, Math.PI / 4]}>
+        <boxGeometry args={[0.07, 0.07, 0.03]} />
+        <meshLambertMaterial color={color} />
+      </mesh>
+      <mesh position={[0, 0.3, 0]}>
+        <boxGeometry args={[0.04, 0.12, 0.24]} />
         <meshLambertMaterial color="#a83030" />
       </mesh>
     </group>
   );
 }
+
+/** Two tusks, one each side of the mouth, pointing up. Position tuned on the N64Foe head (snout forward, -z local). */
+function Tusks({ len, curl, spread }: { len: number; curl: number; spread: number }) {
+  return (
+    <group position={[0, TUSK_Y, TUSK_Z]}>
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[sd * spread, len / 2, 0]} rotation={[curl * 0.5, 0, -sd * curl]}>
+          <coneGeometry args={[0.025, len, 5]} />
+          <meshLambertMaterial color="#f4ecd8" />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+const TUSK_Y = 1.1;
+const TUSK_Z = -1.0;
+
+type Weapon = "sword" | "sling" | "bow" | "musket" | "knife" | "bomb";
+const WEAPONS: Weapon[] = ["sword", "bow", "sling", "musket", "knife", "bomb"];
+
+/** What each soldier holds in the right hand. */
+function Gear({ kind, swing }: { kind: Weapon; swing: { current: number } }) {
+  if (kind === "sword") return <Blade swing={swing} />;
+  const wood = <meshLambertMaterial color="#6a4a2a" />;
+  return (
+    <group position={[0.34, 1.0, -0.12]}>
+      {kind === "bow" ? (
+        <mesh rotation={[0, 0, 0]}>
+          <torusGeometry args={[0.32, 0.02, 4, 12, Math.PI]} />
+          {wood}
+        </mesh>
+      ) : kind === "sling" ? (
+        <mesh position={[0, 0.12, 0]}>
+          <boxGeometry args={[0.04, 0.26, 0.04]} />
+          {wood}
+        </mesh>
+      ) : kind === "musket" ? (
+        <group rotation={[-1.25, 0, 0]}>
+          <mesh position={[0, 0.3, 0]}>
+            <cylinderGeometry args={[0.025, 0.025, 0.9, 6]} />
+            <meshLambertMaterial color="#3a3a40" />
+          </mesh>
+          <mesh position={[0, -0.12, 0]}>
+            <boxGeometry args={[0.07, 0.3, 0.09]} />
+            {wood}
+          </mesh>
+        </group>
+      ) : kind === "knife" ? (
+        <mesh position={[0, 0.1, 0]}>
+          <boxGeometry args={[0.03, 0.2, 0.01]} />
+          <meshLambertMaterial color="#d8dce4" />
+        </mesh>
+      ) : (
+        <mesh>
+          <sphereGeometry args={[0.1, 8, 6]} />
+          <meshLambertMaterial color="#2a2a40" />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+function Cannon() {
+  return (
+    <group>
+      <mesh position={[0, 0.55, 0]} rotation={[-1.35, 0, 0]}>
+        <cylinderGeometry args={[0.2, 0.26, 1.6, 10]} />
+        <meshLambertMaterial color="#2e2e34" />
+      </mesh>
+      {[-0.35, 0.35].map((x) => (
+        <mesh key={x} position={[x, 0.36, 0.1]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.36, 0.36, 0.08, 10]} />
+          <meshLambertMaterial color="#6a4a2a" />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+type Shot = { kind: Weapon | "ball"; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number };
+type Puff = { x: number; y: number; z: number; t: number; big: boolean };
 
 function Blade({ swing }: { swing: { current: number } }) {
   const g = useRef<THREE.Group>(null);
@@ -138,22 +228,48 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
   const soldiers = useMemo<Soldier[]>(() => {
     const folk = NPCS.filter((n) => n.look && !n.kid).map((n) => n.look!);
     const helms = ["#9aa0a8", "#8a9098", "#b0a890", "#7a8088"];
-    const out: Soldier[] = [{ x: DAD.x, z: DAD.z, look: { ...HERO_LOOK, hair: "#7a5a2a", tunic: "#4a5a6a", kit: "guard", mustache: true, mouth: "frown", brows: "mad" }, helm: "#c0c4cc", dad: true }];
+    const out: Soldier[] = [{ x: DAD.x, z: DAD.z, look: { ...HERO_LOOK, hair: "#7a5a2a", tunic: "#4a5a6a", kit: "guard", mustache: true, mouth: "frown", brows: "mad" }, helm: "#c0c4cc", dad: true, gear: "sword" }];
     for (let i = 0; i < 13; i++) {
       const row = Math.floor(i / 5);
       const x = ((i % 5) - 2) * 2.6 + (row % 2) * 1.3 + (i === 2 ? 1.3 : 0);
       if (Math.abs(x - DAD.x) < 1 && row === 0) continue;
       const f = folk[i % Math.max(1, folk.length)] ?? HERO_LOOK;
-      out.push({ x, z: DAD.z + 0.6 + row * 2.4 + (i % 3) * 0.4, look: { ...f, kit: "guard", tunic: ["#4a5a6a", "#5a4a3a", "#3a4a5a", "#6a5a4a"][i % 4]!, prop: undefined, mouth: "frown", brows: "mad" }, helm: helms[i % 4]! });
+      out.push({ x, z: DAD.z + 0.6 + row * 2.4 + (i % 3) * 0.4, look: { ...f, kit: "guard", tunic: ["#4a5a6a", "#5a4a3a", "#3a4a5a", "#6a5a4a"][i % 4]!, prop: undefined, mouth: "frown", brows: "mad" }, helm: helms[i % 4]!, gear: WEAPONS[(i + 1) % WEAPONS.length]! });
     }
     return out;
   }, []);
-  const fangs = useMemo(() => Array.from({ length: 12 }, (_, i) => ({ x: ((i % 6) - 2.5) * 2.7 + (i % 2) * 0.6, z: -9 - Math.floor(i / 6) * 2.6, seed: i + 3 })), []);
+  const fangs = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => {
+        // Run 150 (Payton): seeded variety: build, shade of green, tusk shape, speed, and some backflip.
+        const r = (k: number) => Math.abs(Math.sin((i + 3) * 12.9898 + k * 78.233)) % 1;
+        const build = r(1) < 0.33 ? "skinny" : r(1) < 0.66 ? "short" : "big";
+        const scale: [number, number, number] = build === "skinny" ? [0.82, 1.08, 0.86] : build === "short" ? [1.0, 0.8, 1.0] : [1.25, 1.18, 1.22];
+        return {
+          x: ((i % 6) - 2.5) * 2.7 + (i % 2) * 0.6,
+          z: -9 - Math.floor(i / 6) * 2.6,
+          seed: i + 3,
+          kind: ["greenfangsword", "greenfangsword2", "greenfangsword3"][Math.floor(r(2) * 3)]!,
+          scale,
+          speed: 0.7 + r(3) * 0.7,
+          flip: r(4) < 0.3 ? 4 + r(5) * 5 : -1,
+          tusk: { len: 0.07 + r(6) * 0.08, curl: r(7) * 0.5, spread: 0.06 + r(8) * 0.04 },
+        };
+      }),
+    [],
+  );
   const sRefs = useRef<(THREE.Group | null)[]>([]);
   const fRefs = useRef<(THREE.Group | null)[]>([]);
   const striker = useRef<THREE.Group>(null);
   const kneeler = useRef<THREE.Group>(null);
   const fist = useRef<THREE.Group>(null);
+  const shots = useRef<Shot[]>([]);
+  const puffs = useRef<Puff[]>([]);
+  const shotMeshes = useRef<(THREE.Mesh | null)[]>([]);
+  const puffMeshes = useRef<(THREE.Mesh | null)[]>([]);
+  const fireAt = useRef<number[]>([]);
+  const cannonAt = useRef(0);
+  const CANNON = { x: -9.5, z: DAD.z + 2.5 };
 
   useFrame((_, raw) => {
     const dt = Math.min(raw, 0.05);
@@ -189,9 +305,80 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
       const f = fangs[i];
       if (!g || !f) return;
       g.rotation.y = Math.PI;
-      g.position.set(f.x + (t > 6.6 ? Math.cos(t * 5 + i) * 0.12 : 0), 0, THREE.MathUtils.lerp(f.z, MEET - 0.9 - Math.floor(i / 6) * 1.2, run));
+      const fr = THREE.MathUtils.clamp((t - 2.6) / (4 / f.speed), 0, 1);
+      const ft = f.flip > 0 ? THREE.MathUtils.clamp((t - f.flip) / 0.7, 0, 1) : 0;
+      g.position.set(f.x + (t > 6.6 ? Math.cos(t * 5 + i) * 0.12 : 0), Math.sin(ft * Math.PI) * 1.4, THREE.MathUtils.lerp(f.z, MEET - 0.9 - Math.floor(i / 6) * 1.2, fr));
+      g.rotation.x = -ft * Math.PI * 2;
     });
     const dadZ = THREE.MathUtils.lerp(DAD.z, MEET + 0.9, run);
+
+    // Run 150 (Payton): mixed weapons used in the charge, plus a cannon. Bloodless: hits are puffs of smoke.
+    if (t > 2.6 && t < 11) {
+      soldiers.forEach((s, i) => {
+        if (s.gear === "sword" || s.dad) return;
+        const g = sRefs.current[i];
+        if (!g) return;
+        const every = s.gear === "musket" ? 2.2 : s.gear === "bomb" ? 2.6 : 1.4;
+        if (t - (fireAt.current[i] ?? 2.6 + (i % 5) * 0.3) < every) return;
+        fireAt.current[i] = t;
+        const f = fangs[(i * 5) % fangs.length]!;
+        const fz = THREE.MathUtils.lerp(f.z, MEET - 0.9, run);
+        const sx = g.position.x + 0.3, sy = 1.3, sz = g.position.z - 0.3;
+        const fly = s.gear === "bomb" ? 1.1 : s.gear === "musket" ? 0.25 : 0.6;
+        const vy = s.gear === "bomb" || s.gear === "sling" ? (0.6 - sy) / fly + 4.9 * fly : (0.9 - sy) / fly + 4.9 * fly * 0.2;
+        shots.current.push({ kind: s.gear, x: sx, y: sy, z: sz, vx: (f.x - sx) / fly, vy, vz: (fz - sz) / fly, t: 0, life: fly });
+        if (s.gear === "bow") sfx.arrow();
+        else if (s.gear === "musket") { sfx.thud(); puffs.current.push({ x: sx, y: sy, z: sz - 0.5, t: 0, big: false }); }
+        else if (s.gear === "bomb") sfx.fuse();
+        else sfx.throw();
+      });
+      if (t - cannonAt.current > 1.8 && t > 3.2) {
+        cannonAt.current = t;
+        sfx.thud();
+        const f = fangs[Math.floor(t * 7) % fangs.length]!;
+        const fz = THREE.MathUtils.lerp(f.z, MEET - 0.9, run);
+        const fly = 1.3;
+        puffs.current.push({ x: CANNON.x, y: 1.0, z: CANNON.z - 1.0, t: 0, big: false });
+        shots.current.push({ kind: "ball", x: CANNON.x, y: 1.0, z: CANNON.z - 0.9, vx: (f.x - CANNON.x) / fly, vy: (0.4 - 1.0) / fly + 4.9 * fly, vz: (fz - CANNON.z) / fly, t: 0, life: fly });
+      }
+    }
+    for (const p of shots.current) {
+      p.t += dt;
+      p.x += p.vx * dt;
+      p.z += p.vz * dt;
+      p.vy -= (p.kind === "bomb" || p.kind === "ball" || p.kind === "sling" ? 9.8 : 9.8 * 0.2) * dt;
+      p.y += p.vy * dt;
+      if (p.t >= p.life) {
+        const big = p.kind === "bomb" || p.kind === "ball";
+        puffs.current.push({ x: p.x, y: Math.max(0.4, p.y), z: p.z, t: 0, big });
+        if (big) sfx.smash();
+      }
+    }
+    shots.current = shots.current.filter((p) => p.t < p.life);
+    for (const p of puffs.current) p.t += dt;
+    puffs.current = puffs.current.filter((p) => p.t < 0.9);
+    shotMeshes.current.forEach((m, i) => {
+      if (!m) return;
+      const p = shots.current[i];
+      m.visible = Boolean(p);
+      if (!p) return;
+      m.position.set(p.x, p.y, p.z);
+      const sc = p.kind === "ball" ? 2.2 : p.kind === "bomb" ? 1.6 : p.kind === "musket" ? 0.5 : 1;
+      m.scale.set(p.kind === "bow" || p.kind === "knife" ? 0.4 : sc, p.kind === "bow" || p.kind === "knife" ? 0.4 : sc, p.kind === "bow" ? 4 : p.kind === "knife" ? 1.6 : sc);
+      m.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz);
+      if (p.kind === "knife") m.rotateX(p.t * 20);
+      (m.material as THREE.MeshLambertMaterial).color.set(p.kind === "bow" ? "#8a6a40" : p.kind === "knife" ? "#d8dce4" : p.kind === "sling" ? "#8a8070" : "#24242c");
+    });
+    puffMeshes.current.forEach((m, i) => {
+      if (!m) return;
+      const p = puffs.current[i];
+      m.visible = Boolean(p);
+      if (!p) return;
+      const k = p.t / 0.9;
+      m.position.set(p.x, p.y + k * 0.6, p.z);
+      m.scale.setScalar((p.big ? 1.6 : 0.6) * (0.4 + k));
+      (m.material as THREE.MeshLambertMaterial).opacity = 0.8 * (1 - k);
+    });
 
     // POV fangs.
     if (striker.current) {
@@ -277,19 +464,43 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
         <group key={i} ref={(el) => { sRefs.current[i] = el; }} position={[s.x, 0, s.z]}>
           <Humanoid look={s.look} gait={gait} />
           <Helmet color={s.helm} />
-          <Blade swing={swing} />
+          <Gear kind={s.gear} swing={swing} />
         </group>
       ))}
       {fangs.map((f, i) => (
         <group key={i} ref={(el) => { fRefs.current[i] = el; }} position={[f.x, 0, f.z]}>
-          <N64Foe kind="greenfangsword" seed={f.seed} pose="chase" world="field" />
+          <group scale={f.scale}>
+            <N64Foe kind={f.kind} seed={f.seed} pose="chase" world="field" />
+            <Tusks {...f.tusk} />
+          </group>
         </group>
+      ))}
+      <group position={[-9.5, 0, 11.5]}>
+        <Cannon />
+      </group>
+      <group position={[-10.4, 0, 12.2]}>
+        <Humanoid look={{ ...HERO_LOOK, hair: "#3a2a1a", tunic: "#4a5a6a", kit: "guard", mouth: "frown", brows: "mad" }} />
+        <Helmet color="#9aa0a8" />
+      </group>
+      {Array.from({ length: 40 }, (_, i) => (
+        <mesh key={`s${i}`} ref={(el) => { shotMeshes.current[i] = el; }} visible={false}>
+          <boxGeometry args={[0.08, 0.08, 0.08]} />
+          <meshLambertMaterial color="#24242c" />
+        </mesh>
+      ))}
+      {Array.from({ length: 30 }, (_, i) => (
+        <mesh key={`p${i}`} ref={(el) => { puffMeshes.current[i] = el; }} visible={false}>
+          <sphereGeometry args={[0.5, 7, 5]} />
+          <meshLambertMaterial color="#e8e4dc" transparent opacity={0.8} depthWrite={false} />
+        </mesh>
       ))}
       <group ref={striker} visible={false}>
         <N64Foe kind="greenfangsword" seed={9} pose="swipe" world="field" />
+        <Tusks len={0.13} curl={0.2} spread={0.08} />
       </group>
       <group ref={kneeler} visible={false}>
         <N64Foe kind="greenfang" seed={11} pose="lean" world="field" />
+        <Tusks len={0.12} curl={0.3} spread={0.08} />
       </group>
       <group ref={fist} visible={false}>
         <mesh>
