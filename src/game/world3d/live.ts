@@ -318,6 +318,7 @@ export const live = {
   /** Run 150 SPIN_LEVELS: charge level while holding (0 none, 1 blue, 2 yellow, 3 red) and the level of the spin. */
   chargeLvl: 0,
   spinLvl: 0,
+  spinStart: -99,
   shieldTilt: 0,
   itemIdle: 0,
   itemLatch: false,

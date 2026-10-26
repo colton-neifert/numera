@@ -12,8 +12,23 @@ export function SpinGlow() {
   const dim = useRef<THREE.Mesh>(null);
   const dimMat = useRef<THREE.MeshBasicMaterial>(null);
   const dimNow = useRef(0);
+  const ring = useRef<THREE.Mesh>(null);
+  const ringMat = useRef<THREE.MeshBasicMaterial>(null);
   const { camera } = useThree();
   useFrame((_, dt) => {
+    // Run 150 SPIN_RING: the release draws a big glowing circle on the ground, sized to the hit and colored by level.
+    if (ring.current && ringMat.current) {
+      const on = live.spinning && live.slash;
+      ring.current.visible = Boolean(on);
+      if (on) {
+        const u = Math.min(1, live.spinU);
+        const r = live.slash!.r ?? 2;
+        ring.current.position.set(live.x, live.y + 0.12, live.z);
+        ring.current.scale.setScalar(r * (0.35 + u * 0.65));
+        ringMat.current.color.set(COL[Math.max(1, live.spinLvl)]!);
+        ringMat.current.opacity = 0.85 * (1 - u * 0.8);
+      }
+    }
     // The world darkens while charging: a black veil just in front of the camera (the glow draws over it).
     dimNow.current += (chargeDim() - dimNow.current) * Math.min(1, dt * 6);
     if (dim.current && dimMat.current) {
@@ -39,6 +54,10 @@ export function SpinGlow() {
       <mesh ref={dim} visible={false} renderOrder={998} frustumCulled={false}>
         <planeGeometry args={[4, 4]} />
         <meshBasicMaterial ref={dimMat} color="#000008" transparent opacity={0} depthTest={false} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh ref={ring} visible={false} rotation={[-Math.PI / 2, 0, 0]} renderOrder={997}>
+        <ringGeometry args={[0.82, 1, 48]} />
+        <meshBasicMaterial ref={ringMat} color="#5aa8ff" transparent opacity={0.85} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} side={THREE.DoubleSide} />
       </mesh>
       <group ref={g} visible={false}>
         <mesh renderOrder={999}>

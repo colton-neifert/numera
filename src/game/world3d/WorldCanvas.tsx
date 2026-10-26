@@ -3743,6 +3743,7 @@ function Player({
           live.charging = false;
           if (live.chargeLvl >= 1) {
             live.spinLvl = live.chargeLvl;
+            live.spinStart = live.playT;
             live.spinning = true;
             live.spinU = 0;
             sfx.spin();
@@ -5694,7 +5695,7 @@ function FoeBody({
             live.hint = boss ? "It blocks. Wait for the lunge, then strike while it's winded." : "It guards the way. Strike right after it swings, or from behind.";
           }
         }
-      } else if (live.slash && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) {
+      } else if (live.slash && !(live.spinning && (live.foeHitT[spot.id] ?? -9) >= live.spinStart) && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) { // Run 150: a spin hits each foe once
         const dmg = live.spinning ? 1 + Math.max(1, live.spinLvl) : live.jumpAtk ? 2 : 1; // Run 150: spin x2 / x3 / x4
         const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z);
         if (r === "kill") {
