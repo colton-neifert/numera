@@ -53,7 +53,18 @@ function clearOfDoors(spot: Spot | null, id: string): Spot | null {
 
 /** Where an outdoor villager is walking right now. Night sends them home. */
 export function npcErrand(id: string | undefined, homeX: number, homeZ: number): Spot | null {
-  return clearOfDoors(errandRaw(id, homeX, homeZ), id ?? "");
+  return clearOfFire(clearOfDoors(errandRaw(id, homeX, homeZ), id ?? ""));
+}
+
+/** Run 148: fire-pit errands stand round the ring (outside the stump seats), never in the flames. */
+function clearOfFire(s: Spot | null): Spot | null {
+  if (!s) return s;
+  const dx = s.x - FIRE_PIT.x;
+  const dz = s.z - FIRE_PIT.z;
+  const d = Math.hypot(dx, dz);
+  if (d >= 3.1) return s;
+  const a = d > 0.05 ? Math.atan2(dx, dz) : 1.6;
+  return { ...s, x: FIRE_PIT.x + Math.sin(a) * 3.3, z: FIRE_PIT.z + Math.cos(a) * 3.3 };
 }
 
 function errandRaw(id: string | undefined, homeX: number, homeZ: number): Spot | null {
