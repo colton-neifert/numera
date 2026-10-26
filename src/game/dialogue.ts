@@ -676,7 +676,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 16,
     z: -102,
     facing: 1.2,
-    look: L("#3a4a78", "#c9a227", { hair: "#3a2820", glasses: true, kit: "scholar", shirt: "#efe6d4", prop: "scroll", build: "tall", hairStyle: "parted" }),
+    look: L("#3a4a78", "#c9a227", { hair: "#3a2820", glasses: true, kit: "scholar", shirt: "#7a4a78", prop: "scroll", build: "tall", hairStyle: "parted" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name, quests }) => {
       const four = (quests?.["holt-four"] ?? 0) >= 1;
       const done = (quests?.["arc:sack"] ?? 0) >= 3;
@@ -706,7 +706,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 18,
     z: -100,
     facing: 3.4,
-    look: L("#6a4a28", "#c9a227", { hair: "#4a3220", shirt: "#efe6d4", kit: "overalls", hat: "beret", prop: "pitchfork", build: "heavy", hairStyle: "short" }),
+    look: L("#6a4a28", "#c9a227", { hair: "#4a3220", shirt: "#c8703a", kit: "overalls", hat: "beret", prop: "pitchfork", build: "heavy", hairStyle: "short" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name, quests }) => {
       const four = (quests?.["holt-four"] ?? 0) >= 1;
       if (four) {
@@ -735,7 +735,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -14,
     z: -74,
     facing: 0.8,
-    look: L("#6a4a28", "#c9a227", { hair: "#6a3a22", hairStyle: "bun", shirt: "#efe6d4", kit: "overalls" }),
+    look: L("#6a4a28", "#c9a227", { hair: "#6a3a22", hairStyle: "bun", shirt: "#c89a3a", kit: "overalls" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name }) => [
       { speaker: "Wren", text: `${name}. Wipe your feet.` },
       { speaker: "Wren", text: "East of the keep road a dark mouth sits in the hill. Cole never went. Someone with a stick should." },
@@ -799,7 +799,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 8,
     z: -96,
     facing: 1.7,
-    look: L("#5a3a22", "#c9a227", { hair: "#c8c0b4", hat: "beret", mustache: true, kit: "overalls", shirt: "#efe6d4" }),
+    look: L("#5a3a22", "#c9a227", { hair: "#c8c0b4", hat: "beret", mustache: true, kit: "overalls", shirt: "#5a7aa8" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name }) => [
       { speaker: "Oat", text: `The mill turns, ${name}. If the count is wrong, sit. The wheel will finish it.` },
     ],
@@ -1176,7 +1176,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -30,
     z: -120,
     facing: 0.9,
-    look: L("#3a4a68", "#c9a227", { hair: "#3a2820", glasses: true, kit: "scholar", shirt: "#efe6d4", prop: "scroll" }),
+    look: L("#3a4a68", "#c9a227", { hair: "#3a2820", glasses: true, kit: "scholar", shirt: "#b04a3a", prop: "scroll" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name, quests }) => {
       const quiet = (quests?.["inn-four"] ?? 0) >= 1;
       const hour = (quests?.["lark-hour"] ?? 0) >= 1;
@@ -1249,7 +1249,7 @@ const NPCS_RAW: NpcDef[] = [
     worldAt: true,
     facing: 0.6,
     stay: true,
-    look: L("#3a4a68", "#c9a227", { hair: "#2a2018", mouth: "frown", shirt: "#d8d0c4" }),
+    look: L("#3a4a68", "#c9a227", { hair: "#2a2018", mouth: "frown", shirt: "#3a7a78" }), // Run 148 VILLAGE_COLOR (was #d8d0c4)
     lines: ({ quests }) =>
       (quests?.years ?? 0) >= 3
         ? [{ speaker: "Brant", text: "Still a shed. If there's a lantern, it's a traveler. Don't make a ghost of it." }]
