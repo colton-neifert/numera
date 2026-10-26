@@ -2150,3 +2150,46 @@ export function replayOcarinaSong(notes: string[], freqs: Record<string, number>
   };
   step();
 }
+
+/** Run 152 DAD_BATTLE audio: original recorded clips (ElevenLabs-made for Numera) played through Web Audio. */
+const clipBufs = new Map<string, Promise<AudioBuffer | null>>();
+const clipLive = new Set<AudioBufferSourceNode>();
+export function loadClip(name: string) {
+  const audio = ac();
+  if (!audio) return Promise.resolve(null);
+  let p = clipBufs.get(name);
+  if (!p) {
+    p = fetch(`/game/sfx/${name}.mp3`)
+      .then((r) => r.arrayBuffer())
+      .then((b) => audio.decodeAudioData(b))
+      .catch(() => null);
+    clipBufs.set(name, p);
+  }
+  return p;
+}
+export function playClip(name: string, vol = 1) {
+  if (muted) return;
+  const audio = ac();
+  if (!audio) return;
+  void loadClip(name).then((buf) => {
+    if (!buf || muted) return;
+    const src = audio.createBufferSource();
+    const g = audio.createGain();
+    g.gain.value = vol * sfxMix;
+    src.buffer = buf;
+    src.connect(g).connect(audio.destination);
+    clipLive.add(src);
+    src.onended = () => clipLive.delete(src);
+    src.start();
+  });
+}
+export function stopClips() {
+  for (const s of clipLive) {
+    try {
+      s.stop();
+    } catch {
+      /* ended */
+    }
+  }
+  clipLive.clear();
+}

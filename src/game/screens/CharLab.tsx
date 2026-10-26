@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { HERO_LOOK, Humanoid, N64Hero, type HumanLook } from "../world3d/actors";
 import { N64Foe } from "../world3d/n64";
+import { DadBattle } from "../intro/DadBattle";
 import { live } from "../world3d/live";
 import { getStoryEnv } from "../world3d/mats";
 import { atmo } from "../world3d/lush/atmo";
@@ -165,6 +166,8 @@ function ChestAt({ size, x }: { size: "big" | "small"; x: number }) {
 export function CharLab() {
   // Run 147z2: ?cinema=1 plays the intro ForgeCinema on its own (QA shots of the hero after the stand lift).
   if (new URLSearchParams(window.location.search).get("cinema")) return <ForgeCinema onDone={() => {}} />;
+  // Run 152: ?dad=1 plays the dad battle on its own (QA shots; window.__dadT pins its clock).
+  if (new URLSearchParams(window.location.search).get("dad")) return <DadBattle onDone={() => {}} />;
   const q = useMemo(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search), []);
   const who = q.get("who") ?? "all";
   const cam = q.get("cam") ?? (who === "all" ? "wide" : "three");

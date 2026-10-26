@@ -22,7 +22,7 @@ export type FangArm = "claw" | "sword" | "spear";
 
 export function fangArm(kind: string, seed: number, guard = false): FangArm {
   if (guard || kind === "timesprout") return "spear";
-  if (kind === "greenfang") return "claw"; // Run 150: the cage fang (green wolf shape, claws)
+  if (kind === "greenfang") return "claw"; // Run 152: the cage fang (green lizard, claws)
   if (kind.startsWith("greenfangsword")) return "sword"; // Run 150: the dad-battle fangs
   if (kind === "grayfang" || kind === "plusling" || kind === "umbral") return "claw";
   if (kind === "nag" || kind === "leftover" || kind === "remainder" || kind === "warden") return "claw";
@@ -47,6 +47,9 @@ export function foeTusk(seed: number) {
   return { len: 0.07 + foeRand(seed, 6) * 0.09, curl: foeRand(seed, 7) * 0.55, spread: 0.06 + foeRand(seed, 8) * 0.04 };
 }
 /** Tusk root in the head group: [y, z] (snout is +z). */
+/** Run 152 WOLF_REAR: rearing pitch (rad, nose up) and the hind-hip pivot [y, z] in the root group. */
+const REAR_PITCH = -1.05;
+const REAR_HIP: [number, number] = [0.8, -0.45];
 const TUSK_HEAD = { wolf: [-0.07, 0.3], scaled: [-0.06, 0.24] } as const;
 function FoeTusks({ len, curl, spread, y, z }: { len: number; curl: number; spread: number; y: number; z: number }) {
   return (
@@ -87,14 +90,14 @@ function coatOf(kind: string, world?: string) {
     return { fur: "#6a6858", belly: "#c8b898", dark: "#2a2820", shade: "#4a4838", snout: "#8a8068", paw: "#3a3828", eye: "#e8d080", scaled: true };
   }
   if (kind === "greenfangsword2" || kind === "greenfang2") {
-    return { fur: "#4e8a34", belly: "#e0d4a0", dark: "#22401a", shade: "#3a6a28", snout: "#6a9a48", paw: "#284620", eye: "#ffd060", scaled: false };
+    return { fur: "#4e8a34", belly: "#e0d4a0", dark: "#22401a", shade: "#3a6a28", snout: "#6a9a48", paw: "#284620", eye: "#ffd060", scaled: true };
   }
   if (kind === "greenfangsword3" || kind === "greenfang3") {
-    return { fur: "#2e6a40", belly: "#d0caa0", dark: "#143020", shade: "#245236", snout: "#4a7a58", paw: "#1a3422", eye: "#f0f080", scaled: false };
+    return { fur: "#2e6a40", belly: "#d0caa0", dark: "#143020", shade: "#245236", snout: "#4a7a58", paw: "#1a3422", eye: "#f0f080", scaled: true };
   }
   if (kind.startsWith("greenfang")) {
-    // Run 150 (Payton): the story says a GREEN fang. Same wolf build as the fang-kin, green coat.
-    return { fur: "#3e7a3a", belly: "#d8d0a0", dark: "#1a3418", shade: "#2e5a2a", snout: "#5a8a48", paw: "#203a1c", eye: "#ffe070", scaled: false };
+    // Run 152 (Payton): GREEN Fangs are the scaly LIZARD Fangs (the furry wolves stay gray). Lizard build, green scales.
+    return { fur: "#3e7a3a", belly: "#d8d0a0", dark: "#1a3418", shade: "#2e5a2a", snout: "#5a8a48", paw: "#203a1c", eye: "#ffe070", scaled: true };
   }
   if (kind === "grayfang" || kind === "plusling") {
     // Soft wolf silhouette for fang-kin, not a scaled blob.
@@ -702,6 +705,8 @@ export function N64Foe({
   const phase = useRef(seed * 1.7);
   const hopY = useRef(0);
   const swipeU = useRef(0);
+  // Run 152 WOLF_REAR (Payton): gray wolf Fangs run on all fours and rear up onto their hind legs to strike.
+  const rearU = useRef(0);
   const flick = useRef(0);
   const flyH = useRef(0);
   const wingT = useRef(seed * 0.4);
@@ -945,6 +950,29 @@ export function N64Foe({
                             : -0.04
                           : breath * 0.05;
       root.current.rotation.z = lean ? 0.18 : swipe ? swipeU.current * -0.22 : chase && wolf ? swing * 0.06 : 0;
+    }
+    {
+      const now2 = poseRef?.current ?? pose;
+      const want = wolf && !boss && (now2 === "swipe" || now2 === "tell" || now2 === "yell") ? 1 : 0;
+      rearU.current += (want - rearU.current) * (1 - Math.exp(-Math.min(dt, 0.05) * (want ? 9 : 6)));
+      const r = rearU.current * rearU.current * (3 - 2 * rearU.current);
+      if (root.current && r > 0.001) {
+        // Pitch up about the hind hips so the hind paws stay planted; the hind legs counter-rotate to stand.
+        const a = THREE.MathUtils.lerp(root.current.rotation.x, REAR_PITCH, r);
+        root.current.rotation.x = a;
+        const [py, pz] = REAR_HIP;
+        root.current.position.y += py - (py * Math.cos(a) - pz * Math.sin(a));
+        root.current.position.z = pz - (py * Math.sin(a) + pz * Math.cos(a));
+        if (lLeg.current) lLeg.current.rotation.x = THREE.MathUtils.lerp(lLeg.current.rotation.x, -a + 0.1, r);
+        if (rLeg.current) rLeg.current.rotation.x = THREE.MathUtils.lerp(rLeg.current.rotation.x, -a - 0.05, r);
+        if (lShin.current) lShin.current.rotation.x *= 1 - r;
+        if (rShin.current) rShin.current.rotation.x *= 1 - r;
+        // Fore paws up: the off paw raised, the striking paw swings down through the swipe.
+        const u = now2 === "swipe" ? swipeU.current : 0;
+        if (lArm.current) lArm.current.rotation.x = THREE.MathUtils.lerp(lArm.current.rotation.x, -a - 0.9, r);
+        if (rArm.current) rArm.current.rotation.x = THREE.MathUtils.lerp(rArm.current.rotation.x, -a - 1.6 + u * 1.9, r);
+        if (head.current) head.current.rotation.x = THREE.MathUtils.lerp(head.current.rotation.x, -a * 0.7, r);
+      } else if (root.current) root.current.position.z = 0;
     }
     if (tail.current) {
       const wag = walking || chase ? Math.sin(phase.current * 0.85) * 0.16 : Math.sin(phase.current * 0.35) * 0.05;
