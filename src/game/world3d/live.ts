@@ -313,6 +313,12 @@ export const live = {
   inForest: false,
   /** Run 149 ITEM_STOW: the held item is put away (sword on the back); see itemStow.ts. */
   itemsAway: true,
+  /** Run 150 SHIELD_KNEEL: kneeling behind the raised shield; tilt -1 (low) .. 1 (high). */
+  shieldKneel: false,
+  /** Run 150 SPIN_LEVELS: charge level while holding (0 none, 1 blue, 2 yellow, 3 red) and the level of the spin. */
+  chargeLvl: 0,
+  spinLvl: 0,
+  shieldTilt: 0,
   itemIdle: 0,
   itemLatch: false,
   /** Run 148 NPC_MOUTHS: a villager's current reaction face (startle "o", cheer/laugh "grin", duck, fist "shout"). */

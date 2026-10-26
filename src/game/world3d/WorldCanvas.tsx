@@ -45,6 +45,7 @@ import {
 import { beginTalk, doorNeedsMath, noteMathAsked } from "../mathSpots";
 import { setNpcSolid } from "./npcSolid";
 import { WandChest } from "./wandChest";
+import { SpinGlow } from "./spinGlow";
 import { ForestPocket, clampForestCam } from "./forestPocket";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { actionLabel } from "../actionLabel";
@@ -746,6 +747,17 @@ function explodeAt(x: number, y: number, z: number) {
     g.hurtField(6, true);
     live.knock = { vx: (live.x - x) * 4, vz: (live.z - z) * 4, t: 0.28 };
   }
+}
+
+/** Run 150 SHIELD_FRONT (OoT): the raised shield only covers the front (~140 degrees); hits from the side or back land. */
+function shieldCovers(sx: number, sz: number) {
+  if (!live.shieldUp || !useGame.getState().hasShield) return false;
+  const dx = sx - live.x;
+  const dz = sz - live.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 1e-3) return true;
+  // Hero forward is (-sin yaw, -cos yaw).
+  return (-Math.sin(live.yaw) * dx - Math.cos(live.yaw) * dz) / d > Math.cos((70 * Math.PI) / 180);
 }
 
 function grantChestItem(item: string | undefined, coins: number) {
@@ -2810,6 +2822,16 @@ function Player({
         wish = Math.min(1, Math.hypot(wishX, wishZ));
         drive = wish;
       } else if (drive < 0) drive *= 0.42;
+      // Run 150 SHIELD_KNEEL (OoT): shield up on foot = kneel behind it. No walking or turning; up/down on the
+      // stick only tilts the shield (up = raised to the sky, down = low to the ground).
+      live.shieldKneel = Boolean(live.shieldUp && live.hasShield && live.grounded && !live.mounted && !live.swim && !live.climbing);
+      if (live.shieldKneel) {
+        live.shieldTilt += (Math.max(-1, Math.min(1, throttle)) - live.shieldTilt) * Math.min(1, dt * 8);
+        drive = 0;
+        wish = 0;
+        wishX = 0;
+        wishZ = 0;
+      } else live.shieldTilt *= Math.max(0, 1 - dt * 8);
       const lakeWade = worldId === "lake" && !live.house && !live.mounted && lakeWadeAt(live.x, live.z);
       live.wade += ((lakeWade ? 1 : 0) - live.wade) * (1 - Math.exp(-dt * 5));
       const wading = (worldId === "meadow" && !live.house && standingInWater(live.x, live.z)) || lakeWade;
@@ -2824,17 +2846,19 @@ function Player({
       } else live.wadePush = false;
       if (wading || live.swim) live.wetT = Math.max(live.wetT, live.swim ? 1.4 : 0.7);
       else live.wetT = Math.max(0, live.wetT - dt * 2.2);
-      const guard = live.shieldUp && live.hasShield ? (live.shieldAge < 0.34 ? 0.86 : 0.7) : 1;
+      const guard = live.shieldKneel ? 0 : live.shieldUp && live.hasShield ? (live.shieldAge < 0.34 ? 0.86 : 0.7) : 1;
       const sneaking = live.crouch && !live.mounted;
       const glide = live.gliding ? 0.55 : 1;
       const stickPush = Math.min(1, Math.abs(drive));
       const walkCap = sneaking ? 3.1 : 6.4;
+      const chargeCrawl = live.charging && !live.mounted; // Run 150: sword held back = a very slow walk
       const runCap = (live.mounted ? 20 : 16.5) * (live.cheatFast ? 3.4 : 1) * glide;
       let speedMag = 0;
       if (stickPush > 0.1) {
         if (stickPush < 0.45) speedMag = walkCap * ((stickPush - 0.1) / 0.35);
         else speedMag = walkCap + (runCap - walkCap) * Math.min(1, (stickPush - 0.45) / 0.55);
       }
+      if (chargeCrawl) speedMag = Math.min(speedMag, 1.4);
       const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0.62 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 : 1) * guard; // swimming ran at full sprint speed
       const accel = ice ? 8 : wading ? 22 : Math.abs(drive) < 0.04 ? 62 : 82;
       if (live.mounted) {
@@ -3707,11 +3731,18 @@ function Player({
           if (live.chargeHold > 0.32) {
             live.charging = true;
             live.chargeU = Math.min(1, (live.chargeHold - 0.32) / 0.75);
+            // Run 150 SPIN_LEVELS (Payton): blue, then yellow, then red. Each level is one more step of damage.
+            const lvl = live.chargeHold > 2.3 ? 3 : live.chargeHold > 1.3 ? 2 : 1;
+            if (lvl !== live.chargeLvl) {
+              live.chargeLvl = lvl;
+              sfx.chime();
+            }
           }
         }
         if (!isSwingHeld() && live.charging) {
           live.charging = false;
-          if (live.chargeU > 0.22) {
+          if (live.chargeLvl >= 1) {
+            live.spinLvl = live.chargeLvl;
             live.spinning = true;
             live.spinU = 0;
             sfx.spin();
@@ -3720,11 +3751,15 @@ function Player({
             live.chargeU = 0;
           }
           live.chargeHold = 0;
+          live.chargeLvl = 0;
         }
-        if (!isSwingHeld()) live.chargeHold = 0;
+        if (!isSwingHeld()) {
+          live.chargeHold = 0;
+          live.chargeLvl = 0;
+        }
         if (live.spinning) {
           live.spinU += dt * 1.15;
-          live.slash = { x: live.x, z: live.z, r: 1.8 + live.chargeU * 1.1 };
+          live.slash = { x: live.x, z: live.z, r: 2.0 + live.spinLvl * 0.9 }; // Run 150: a big circle, bigger per level
           if (live.spinU >= 1) {
             live.spinning = false;
             live.spinU = 0;
@@ -5080,7 +5115,7 @@ function FoeShots({ paused, worldId }: { paused: boolean; worldId: WorldId }) {
       if (s.age > 2.2) continue;
       const d = Math.hypot(s.x - live.x, s.z - live.z);
       if (d < 1.08 && Math.abs(live.y - s.y) < 1.7 && s.age > 0.1) {
-        if (live.shieldUp && useGame.getState().hasShield) {
+        if (shieldCovers(s.x, s.z)) {
           sfx.block();
           live.blockFlash = 1;
           sparkAt(s.x, s.y, s.z, live.shieldAge < 0.28 ? 7 : 4);
@@ -5495,7 +5530,7 @@ function FoeBody({
               puffAt(pos.current.x, pos.current.z, undefined, true);
               live.spark = Math.max(live.spark, 0.9);
               live.stompT = 0.32;
-              if (live.shieldUp && useGame.getState().hasShield) {
+              if (shieldCovers(pos.current.x, pos.current.z)) {
                 const perfect = live.shieldAge < 0.28;
                 sfx.block();
                 live.blockFlash = 1;
@@ -5660,7 +5695,7 @@ function FoeBody({
           }
         }
       } else if (live.slash && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) {
-        const dmg = live.spinning || live.jumpAtk ? 2 : 1;
+        const dmg = live.spinning ? 1 + Math.max(1, live.spinLvl) : live.jumpAtk ? 2 : 1; // Run 150: spin x2 / x3 / x4
         const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z);
         if (r === "kill") {
           dying.current = 0.001;
@@ -5678,7 +5713,7 @@ function FoeBody({
           wind.current = 0;
         }
       }
-      if (live.shieldUp && useGame.getState().hasShield && d < 1.62 && live.playT - swipeAt.current > 0.48) {
+      if (shieldCovers(pos.current.x, pos.current.z) && d < 1.62 && live.playT - swipeAt.current > 0.48) {
         const perfect = live.shieldAge < 0.28;
         const nx = d > 0.001 ? dx / d : 0;
         const nz = d > 0.001 ? dz / d : 0;
@@ -5713,7 +5748,7 @@ function FoeBody({
         if (wind.current <= 0) {
           swipeAt.current = live.playT;
           poseRef.current = "swipe";
-          if (live.shieldUp && useGame.getState().hasShield) {
+          if (shieldCovers(pos.current.x, pos.current.z)) {
             const perfect = live.shieldAge < 0.28;
             sfx.block();
             live.blockFlash = 1;
@@ -6304,6 +6339,7 @@ function WorldScene({
                   {worldId === "meadow" ? <TownPolish /> : null}
                   {worldId === "meadow" ? <Landmarks /> : null}
                   <AlivePlay />
+                  <SpinGlow />
                   {/* Run 150 (Payton): the dog companion (FangBuddy) no longer spawns or follows. File kept; nothing saved depends on it. */}
                   <HeartPlay />
                   <WonderPack />

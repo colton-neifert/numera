@@ -1219,7 +1219,7 @@ export function Humanoid({
       const k = Math.sin(blockKick.current * Math.PI * 0.5);
       // Run 92: solved in CharLab so the raised shield's face looks straight ahead (toward -z), tipped back a little and
       // turned slightly out to the left; it used to face down and behind once the arm came forward.
-      shieldUpG.current.rotation.set(0.7 - k * 0.3, -0.69, 2.43 + k * 0.12);
+      shieldUpG.current.rotation.set(0.7 - k * 0.3 - live.shieldTilt * 0.4, -0.69, 2.43 + k * 0.12);
       // Run 61: held 0.08 further out to the side (was x 0.02) so the raised rim no longer sinks into the chest.
       shieldUpG.current.position.set(-0.1, -0.31 + k * 0.035, -0.09 - k * 0.05); // Run 92: out in front of the fist
     }
@@ -2533,9 +2533,16 @@ export function Humanoid({
     }
     if (hero && live.shieldUp && !act && !live.heldRock && lArm.current) {
       // Run 92: mirrored front-to-back: the raised shield was held up behind the shoulder.
-      lArm.current.rotation.set(1.35, -0.42, 0.08);
+      lArm.current.rotation.set(1.35 + live.shieldTilt * 0.45, -0.42, 0.08);
       if (lFore.current) lFore.current.rotation.set(0.85, -0.15, 0.2);
-      if (!walk && lLeg.current && rLeg.current) {
+      if (live.shieldKneel && lLeg.current && rLeg.current) {
+        // Run 150 SHIELD_KNEEL: down on the right knee, left foot planted forward, crouched behind the shield.
+        lLeg.current.rotation.set(1.45, 0.05, 0.06);
+        rLeg.current.rotation.set(-0.15, -0.02, -0.04);
+        if (lShin.current) lShin.current.rotation.x = -1.45;
+        if (rShin.current) rShin.current.rotation.x = -1.5;
+        // (body drop applied after the bob below)
+      } else if (!walk && lLeg.current && rLeg.current) {
         lLeg.current.rotation.set(0.28, 0.04, 0.06);
         rLeg.current.rotation.set(0.08, -0.02, -0.04);
       }
@@ -2577,6 +2584,7 @@ export function Humanoid({
     root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * (hero ? 0.04 : 0.02); // Run 148 HERO_IDLE: a readable weight shift
     if (walk && torso.current) torso.current.rotation.y = -ce * (sprinting ? 0.2 : running ? 0.16 : 0.1);
     root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) * gBob - Math.min(lAir, rAir) * 0.02 : 0) - (walk ? 0 : land * 0.03) - pelvisDrop;
+    if (hero && live.shieldKneel) root.current.position.y -= 0.36; // Run 150 SHIELD_KNEEL: down on one knee
     // Run 60: turn and stop accents on top of the gait (visual only; see turnStop.ts).
     if (hero && !hopping && !slam && live.grounded && !live.mounted && !live.swim && !live.climbing) {
       const o = stepTurnStop(turnStop.current, Math.min(dt, 0.05), heroMove(), live.yawRate || 0);

@@ -175,7 +175,7 @@ export function Breakables() {
       }
     } else live.nearPot = false;
     if (live.potThrowT > 0) live.potThrowT = Math.max(0, live.potThrowT - dt);
-    const hit = live.slash || live.spinning ? { x: live.spinning ? live.x : live.slash!.x, z: live.spinning ? live.z : live.slash!.z, r: live.spinning ? 2.3 : (live.slash?.r ?? 1.2) } : null;
+    const hit = live.slash || live.spinning ? { x: live.spinning ? live.x : live.slash!.x, z: live.spinning ? live.z : live.slash!.z, r: live.spinning ? (live.slash?.r ?? 2.3) : (live.slash?.r ?? 1.2) } : null;
     BREAKABLES.forEach((s, i) => {
       const g = whole.current[s.id];
       const isGone = gone(s);

@@ -98,7 +98,7 @@ export function LongGrass() {
     if (hit) {
       const sx = live.spinning ? live.x : live.slash!.x;
       const sz = live.spinning ? live.z : live.slash!.z;
-      const r = live.spinning ? 2.3 : Math.min(1.9, (live.slash?.r ?? 1.2) + 0.2);
+      const r = live.spinning ? (live.slash?.r ?? 2.3) : Math.min(1.9, (live.slash?.r ?? 1.2) + 0.2);
       let n = 0;
       for (const t of tufts) {
         if (now - t.cutAt < REGROW) continue;
