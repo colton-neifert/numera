@@ -2638,6 +2638,8 @@ export function Humanoid({
   // Run 32e: talking-body cues (sad shoulder drop, nervous glance) and the hero's small victory pump.
   const sadAmt = useRef(0);
   const armBase = useRef<[number, number] | null>(null);
+  const startleT = useRef(0);
+  const headAdd = useRef(new THREE.Vector3());
   const lookSeed = useMemo(() => (look.hair?.length ?? 3) * 1.7 + (look.tunic?.charCodeAt(2) ?? 0) * 0.13, [look.hair, look.tunic]);
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -2718,7 +2720,7 @@ export function Humanoid({
           // Run 50: react on approach. A standing villager turns their head to the hero walking up (within
           // ~3.6 m), only with a clear line of sight, and lets go once the hero leaves.
           const me = live.npcPos[moodId];
-          if (me && Math.hypot(live.x - me.x, live.z - me.z) < 3.6 && sightClear(me.x, me.z, live.x, live.z)) {
+          if (me && Math.hypot(live.x - me.x, live.z - me.z) < (Math.abs(live.speed) > 4 ? 6 : 3.6) && sightClear(me.x, me.z, live.x, live.z)) {
             r.getWorldQuaternion(_listenQ);
             _lookE.setFromQuaternion(_listenQ, "YXZ");
             const want = Math.atan2(-(live.x - me.x), -(live.z - me.z)) - _lookE.y;
@@ -2736,7 +2738,7 @@ export function Humanoid({
         const cheer = hero && live.cheerT > 0 ? Math.sin((1 - live.cheerT / 0.9) * Math.PI) : 0;
         const pitch = calm * Math.sin(t * 0.53 + 0.7) * 0.05 + sadAmt.current * 0.16 - cheer * 0.12;
         const roll = calm * Math.sin(t * 0.29 + 2.1) * 0.04;
-        _lookE.set(pitch, yaw + listenYaw.current + nerv, roll);
+        _lookE.set(pitch + headAdd.current.x, yaw + listenYaw.current + nerv + headAdd.current.y, roll + headAdd.current.z);
         _lookQ.setFromEuler(_lookE);
         (j.pre ??= new THREE.Quaternion()).copy(obj.quaternion);
         obj.quaternion.multiply(_lookQ);
@@ -2765,6 +2767,34 @@ export function Humanoid({
         }
       }
     }
+    // Run 148: head offsets from the fidget/startle go through the head-look euler next frame (multiplying the head
+    // quaternion here compounded every frame, since the eased head keeps what it was given: heads spun into the body).
+    headAdd.current.set(0, 0, 0);
+    // Run 148 NPC_STARTLE: a roll (or a sprint) right past a standing villager makes them jump: lean back, hands up,
+    // then settle. Runs past within ~6 m also pull their head round (see the approach look above).
+    if (!hero && moodId && !talking && !sitPose?.current && lArm.current && rArm.current) {
+      const me = live.npcPos[moodId];
+      const d = me ? Math.hypot(live.x - me.x, live.z - me.z) : 99;
+      if (startleT.current <= 0 && d < 1.9 && (live.rolling || Math.abs(live.speed) > 6.5) && !live.mounted) startleT.current = 0.75;
+      if (startleT.current > 0) {
+        startleT.current = Math.max(0, startleT.current - dt);
+        const u = 1 - startleT.current / 0.75;
+        const w = Math.sin(Math.min(1, u * 4) * Math.PI * 0.5) * (1 - u * u);
+        headAdd.current.x += -0.25 * w;
+        _lookE.set(1.7 * w, 0, 0.35 * w);
+        _lookQ.setFromEuler(_lookE);
+        lArm.current.quaternion.multiply(_lookQ);
+        _lookE.set(1.7 * w, 0, -0.35 * w);
+        _lookQ.setFromEuler(_lookE);
+        rArm.current.quaternion.multiply(_lookQ);
+        if (lFore.current && rFore.current) {
+          _lookE.set(1.2 * w, 0, 0);
+          _lookQ.setFromEuler(_lookE);
+          lFore.current.quaternion.multiply(_lookQ);
+          rFore.current.quaternion.multiply(_lookQ);
+        }
+      }
+    }
     // Run 148 NPC_FIDGET: a standing villager does a small idle gesture every ~8-12 s (own rhythm from its id):
     // scratch the head, stretch, hands on hips, or shift the weight and look about. Never walking, talking or sat.
     if (!hero && moodId && !act && !talking && !gait?.current && !sitPose?.current && lArm.current && rArm.current) {
@@ -2787,12 +2817,11 @@ export function Humanoid({
           const sc = Math.sin(u * 13) * 0.12;
           rot(rArm.current, 2.5 + sc, 0, -0.35);
           rot(rFore.current, 1.5, 0, 0);
-          rot(head.current, -0.05, 0, -0.12);
+          headAdd.current.set(-0.05 * w, 0, -0.12 * w);
         } else if (kind === 1) {
           rot(lArm.current, 2.8, 0, 0.25);
           rot(rArm.current, 2.8, 0, -0.25);
-          rot(head.current, 0.22, 0, 0);
-          rot(torso.current, -0.08, 0, 0);
+          headAdd.current.set(0.22 * w, 0, 0);
         } else if (kind === 2) {
           rot(lArm.current, 0.25, 0, 0.55);
           rot(rArm.current, 0.25, 0, -0.55);
@@ -2800,8 +2829,7 @@ export function Humanoid({
           rot(rFore.current, 1.35, -0.5, 0);
         } else {
           const lr = Math.sin(u * 2.4);
-          rot(torso.current, 0, lr * 0.35, 0);
-          rot(head.current, 0, lr * 0.45, 0);
+          headAdd.current.set(0, lr * 0.7 * w, 0);
           rot(lArm.current, 0, 0, 0.08);
         }
       }
