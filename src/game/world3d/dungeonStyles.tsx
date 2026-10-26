@@ -74,7 +74,7 @@ export const STYLE_ATMOS: Partial<Record<WorldId, Atmos>> = {
   grove: { key: "#f0f0b0", sky: "#b8e0a0", gnd: "#1c2a14", fog: "#7aa080", bg: "#9cc8d8", hemi: 0.9, sun: 0.7, amb: 0.34, near: 26, far: 130 },
   lake: { key: "#a8e0f4", sky: "#70bcd8", gnd: "#12304a", fog: "#0e3a50", bg: "#1a5a78", hemi: 0.72, sun: 0.4, amb: 0.3, near: 18, far: 90 },
   waste: { key: "#ffe2a8", sky: "#f2c88c", gnd: "#6a4020", fog: "#e8b47a", bg: "#eab47c", hemi: 0.95, sun: 0.85, amb: 0.38, near: 34, far: 170 },
-  ridge: { key: "#ffe6bc", sky: "#98c2ee", gnd: "#4a463a", fog: "#94b8de", bg: "#86b0e2", hemi: 0.86, sun: 0.95, amb: 0.3, near: 34, far: 180 },
+  ridge: { key: "#ffdcaa", sky: "#7cb2ec", gnd: "#4a3e2c", fog: "#7eaadc", bg: "#6aa0e0", hemi: 0.7, sun: 1.0, amb: 0.24, near: 34, far: 180 },
 };
 /** Open-sky temples get a gradient sky dome with far scenery. [zenith, horizon] */
 const SKY: Partial<Record<WorldId, [string, string]>> = {
@@ -171,7 +171,7 @@ const PAL: Partial<Record<WorldId, Pal>> = {
   grove: { trunk: { c: "#5a4028" }, hedge: { c: "#3e6a2e" }, leaf: { c: "#5a9a3a" }, leaf2: { c: "#78b048" }, flower: { c: "#f0a0c0", e: "#a04060", ei: 0.3 }, stone: { c: "#9a9a84" }, inlay: { c: "#6a7a4a" }, far: { c: "#3a6a40" } },
   lake: { tile: { c: "#5aa0c0", tex: "tiles" }, deep: { c: "#2a6080" }, shell: { c: "#f0e0d0", e: "#806050", ei: 0.25 }, fall: { c: "#bfefff", e: "#60c0f0", ei: 0.9, o: 0.75, tex: "fall" }, surf: { c: "#9ad8f0", e: "#3a90c0", ei: 0.6, o: 0.55, ds: true, tex: "ripple" }, foam: { c: "#e8f8ff", e: "#a0d8f0", ei: 0.5 }, inlay: { c: "#f0e0b0" } },
   waste: { sand: { c: "#dca464" }, sand2: { c: "#c4804a" }, gold: { c: "#f0c040", e: "#a06810", ei: 0.6 }, blue: { c: "#2a5aa0" }, inlay: { c: "#8a5a2a" }, far: { c: "#d8b07a" } },
-  ridge: { stone: { c: "#b29c78" }, dark: { c: "#6a5440" }, roof: { c: "#2c4a96" }, banner: { c: "#d42c2c" }, snow: { c: "#f4f8ff", e: "#8090a0", ei: 0.25 }, inlay: { c: "#8a6440" }, far: { c: "#7e98c4" } },
+  ridge: { stone: { c: "#a8875a" }, dark: { c: "#6a5440" }, roof: { c: "#2c4a96" }, banner: { c: "#d42c2c" }, snow: { c: "#f4f8ff", e: "#8090a0", ei: 0.25 }, inlay: { c: "#8a6440" }, far: { c: "#7e98c4" } },
 };
 
 function hash(n: number) {

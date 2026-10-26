@@ -187,7 +187,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
               ? "#7a8a5a"
               : tint.grass;
   // Run 39: each styled temple has its own ground (planks, ruin flags, crystal, tower boards, polished stone, heartwood).
-  const STYLE_FLOOR: Partial<Record<WorldId, string>> = { fen: "#4e7040", echo: "#3c3654", spire: "#7a5a3c", vault: "#d6cab0", hollow: "#8a6038", grave: floor, grove: "#6a8a4a", lake: "#6aa8b8", waste: "#d8a466", ridge: "#b49a72" };
+  const STYLE_FLOOR: Partial<Record<WorldId, string>> = { fen: "#4e7040", echo: "#3c3654", spire: "#7a5a3c", vault: "#d6cab0", hollow: "#8a6038", grave: floor, grove: "#6a8a4a", lake: "#6aa8b8", waste: "#d8a466", ridge: "#a8844c" };
   floor = STYLE_FLOOR[worldId] ?? floor;
   const wall = cave ? "#4a4038" : iWall(worldId, tint);
   const ceil = cave ? "#1c1814" : "#1a1410";
