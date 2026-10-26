@@ -747,11 +747,19 @@ export function pickFace(p: {
     if (!p.talking && !live.talking) return { mouth: "line", brows: "mad", eyes: "open" };
   }
   const me = moodExpr(mood);
+  // Run 148 NPC_MOUTHS: body reactions (actors.tsx) drive the face too.
+  const react = id ? live.npcReact[id] : undefined;
+  if (react === "o") return X("surprised");
+  if (react === "grin") return X("laughing");
+  if (react === "shout") return { mouth: "shout", brows: "mad", eyes: "squint" };
+  if (react === "duck") return { mouth: "frown", brows: "worried", eyes: "closed" };
   if (p.talking || (p.id && live.talkNpc === p.id && live.talking) || mood === "talk") {
     // Talking: the mouth flaps, the eyes and brows keep the speaker's feeling (happy by default).
     const open = Math.sin(live.playT * 7.4) > 0.15;
     const base = X(me ?? (p.mad || anger > 0 ? "angry" : lineExpr(live.talkLine) ?? "happy"));
-    return { ...base, mouth: open ? "o" : "line", eyes: base.eyes === "happy" ? "open" : base.eyes };
+    // Run 148 NPC_MOUTHS: a bigger open "talk" mouth, closing to the speaker's own mouth (smile/frown) between syllables.
+    const shut = base.mouth === "frown" || base.mouth === "smile" ? base.mouth : "line";
+    return { ...base, mouth: open ? (base.mouth === "frown" ? "o" : "talk") : shut, eyes: base.eyes === "happy" ? "open" : base.eyes };
   }
   if (p.scare || mood === "scared") return X("surprised");
   if (p.mad || anger > 0) return X("angry");

@@ -535,6 +535,16 @@ export function LushMouth({ kind, skin }: { kind: string; skin?: string }) {
       </group>
     );
   }
+  if (kind === "talk" || kind === "shout") {
+    // Run 148 NPC_MOUTHS: a big open speaking mouth (talk flap) and a wide angry shout, with a tongue.
+    const sh = kind === "shout";
+    return (
+      <group>
+        <Ink geo={ellipse(0, MOUTH_Y - 0.008, sh ? 0.066 : 0.052, sh ? 0.046 : 0.034, 0, MM * 2, 20, 2)} color={dark} layer={2} />
+        <Ink geo={ellipse(0, MOUTH_Y - (sh ? 0.038 : 0.028), sh ? 0.036 : 0.028, sh ? 0.014 : 0.011, 0, MM * 3, 14, 1)} color="#c9605c" layer={3} />
+      </group>
+    );
+  }
   if (kind === "grin") {
     const n = 13;
     const upper = Array.from({ length: n }, (_, i) => {

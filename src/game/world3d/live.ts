@@ -309,6 +309,8 @@ export const live = {
     n: number;
   }[],
   getItem: null as string | null,
+  /** Run 148 NPC_MOUTHS: a villager's current reaction face (startle "o", cheer/laugh "grin", duck, fist "shout"). */
+  npcReact: {} as Record<string, string>,
   /** Run 148 PAYTON_WAND: a chest the Wand menu dropped (never saved). */
   wandChest: null as null | { x: number; z: number; yaw: number; item: string; coins: number; opened: boolean },
   sheep: {} as Record<string, { x: number; z: number; r: number }>,

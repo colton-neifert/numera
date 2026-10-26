@@ -2874,6 +2874,14 @@ export function Humanoid({
         }
       }
       if (startleT.current <= 0 && cheerN.current <= 0 && duckT.current <= 0) npcHop[moodId] = 0;
+      // Run 148 NPC_MOUTHS: publish the reaction for the face (heroes.tsx pickFace).
+      {
+        const dt2 = 2.4 - duckT.current;
+        const lr2 = (moodId.charCodeAt(0) + moodId.length) % 2 === 0;
+        const r = duckT.current > 0 ? (dt2 < 0.85 ? "duck" : lr2 ? "grin" : "shout") : startleT.current > 0 ? "o" : cheerN.current > 0 ? "grin" : "";
+        if (r) live.npcReact[moodId] = r;
+        else if (live.npcReact[moodId]) delete live.npcReact[moodId];
+      }
       if (startleT.current > 0) {
         startleT.current = Math.max(0, startleT.current - dt);
         const u = 1 - startleT.current / 0.75;
