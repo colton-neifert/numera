@@ -50,6 +50,9 @@ const R_ROCK = new THREE.Color("#a48c70");
 const R_ROCK2 = new THREE.Color("#8a7660");
 const R_DARK = new THREE.Color("#6e5e4e");
 const R_EARTH = new THREE.Color("#9a7450");
+const R_RUST = new THREE.Color("#a0583a");
+const R_SAND = new THREE.Color("#d2bc96");
+const R_TAN = new THREE.Color("#b89a72");
 
 /**
  * The heartland ring as one faceted ridge: rolling grassy shoulders, crags of warm rock, and real slopes
@@ -95,6 +98,16 @@ export function ridgeGeo() {
     else if (ny > 0.55 && rel > 6) tmp.copy(R_ROCK).lerp(R_GRASS, 0.45 + rnd * 0.2);
     else if (rel < 4) tmp.copy(R_EARTH).lerp(R_ROCK2, rnd);
     else tmp.copy(R_ROCK).lerp(rnd > 0.6 ? R_DARK : R_ROCK2, rnd * 0.8);
+    if (ny <= 0.78 && rel >= 1.5) {
+      // Run 148 CLIFF_BANDS: the bare faces were one flat brown. Colour by height in broad strata that follow the
+      // stepped walls (the faces are 4-6 m triangles, so thin bands only made a patchwork): a warm rust-brown base,
+      // a darker seam, a mid tan, and sun-bleached sandstone toward the crest. Edges wobble along the ring.
+      const by = rel + Math.sin(a.x * 0.05 + a.z * 0.035) * 1.2;
+      if (by < 6) tmp.lerp(R_RUST, 0.38);
+      else if (by < 8.5) tmp.multiplyScalar(0.8);
+      else if (by < 15) tmp.lerp(R_TAN, 0.3);
+      else tmp.lerp(R_SAND, 0.5);
+    }
     for (let k = 0; k < 3; k++) col.push(tmp.r, tmp.g, tmp.b);
   };
   const vert = (a: number, r: number, i: number) => {
