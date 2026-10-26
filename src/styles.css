@@ -979,3 +979,9 @@ button:focus-visible {
 }
 .quiz-key:active { transform: translateY(1px) scale(0.97); background: linear-gradient(180deg, #8a6440, #6a4a2c); }
 .quiz-tray input { border-color: #c9a227; background: #f6efe0; }
+
+/* Run 148 DOOR_CINE: while a door cutscene plays (body.cine, set in WorldCanvas) the HUD (z-30) and touch
+   controls (z-20) fade out and take no touches; the black door fade (z-50) and menus are untouched. */
+.z-20, .z-30 { transition: opacity 0.22s ease; }
+body.cine .z-20, body.cine .z-30 { opacity: 0 !important; pointer-events: none !important; }
+body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }

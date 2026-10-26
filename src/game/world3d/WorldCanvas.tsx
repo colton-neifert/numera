@@ -2306,6 +2306,12 @@ function Player({
       }
     }
 
+    // Run 148 DOOR_CINE (Payton: "when you open a door the controls go away"): OoT-style, the HUD and touch
+    // controls fade out for the whole door push / walk / fade and come back once he is through (styles.css .cine).
+    if (typeof document !== "undefined") {
+      const cine = Boolean(live.doorUse);
+      if (document.body.classList.contains("cine") !== cine) document.body.classList.toggle("cine", cine);
+    }
     if (live.doorUse) {
       live.doorUse.t += dt * 1.05;
       const leavingOak = live.doorUse.id === "yours" && live.doorUse.dir === "out";
