@@ -9,6 +9,7 @@ import { introMood } from "../intro/mood";
 import { PROLOGUE } from "../story";
 import { ForgeCinema } from "../intro/ForgeCinema";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
+import { DadBattle } from "../intro/DadBattle";
 import { eraseSlot, enterSavedPlace, loadSlot, patchSlotHero, readSlots, startNew, type FileSlot } from "../saves";
 import { useGame } from "../store";
 import { BOY_LOOK, GIRL_LOOK, BROWS, EYE_SHAPES, HAIR_STYLES, LASHES, LOOK_OPTS, MOUTHS, NOSES } from "../looks";
@@ -254,7 +255,7 @@ export function TitleScreen() {
   const heroLook = useGame((s) => s.heroLook);
   const { isPending } = useCurrentUserState();
   const [beat, setBeat] = useState(0);
-  const [phase, setPhase] = useState<"story" | "cinema" | "nag" | "ride" | "files" | "hero" | "look" | "year" | "edit">("ride");
+  const [phase, setPhase] = useState<"story" | "cinema" | "dad" | "nag" | "ride" | "files" | "hero" | "look" | "year" | "edit">("ride");
   const [fade, setFade] = useState(true);
   const [draft, setDraft] = useState(heroName);
   const [slots, setSlots] = useState<FileSlot[]>([{ empty: true }, { empty: true }, { empty: true }]);
@@ -347,6 +348,7 @@ export function TitleScreen() {
   useEffect(() => {
     if (phase === "hero" || phase === "look" || phase === "year" || phase === "edit") playTheme("files");
     else if (phase === "nag" || phase === "story") playTheme("none"); // Run 150: no music under the story text
+    else if (phase === "dad") playTheme("battle"); // the dad battle keeps its charge music
     else playTheme("chamber");
     return () => playTheme("none");
   }, [phase]);
@@ -370,7 +372,7 @@ export function TitleScreen() {
   }
 
   function finishCinema() {
-    setPhase("hero");
+    setPhase("dad"); // Run 150 DAD_BATTLE: what happened to the hero's dad, then make the hero
   }
 
   function finishNag() {
@@ -419,6 +421,8 @@ export function TitleScreen() {
 
       {phase === "cinema" ? (
         <ForgeCinema onDone={finishCinema} />
+      ) : phase === "dad" ? (
+        <DadBattle onDone={() => setPhase("hero")} />
       ) : phase === "story" ? (
         <div className="relative z-20 flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
           <div

@@ -5,6 +5,11 @@ import { Humanoid, HERO_LOOK } from "../world3d/actors";
 import { N64Foe, N64Nag } from "../world3d/n64";
 import { ForgeHall } from "../world3d/forgeHall";
 import { live } from "../world3d/live";
+import { NPCS } from "../dialogue";
+
+// Run 150 (Payton): the people in line all looked identical. They are now real villagers (their own faces,
+// builds, hair and clothes) instead of the hero's body in different shirts.
+const FOLK = NPCS.filter((n) => n.look && !/^(mira|hal)$/.test(n.id)).slice(0, 8).map((n) => n.look!);
 import { playTheme, sfx } from "../audio";
 
 const END = 54;
@@ -455,10 +460,10 @@ function ForgeScene({
           <N64Nag poseRef={kingPose} seed={1} />
         </group>
         <group ref={victim} position={[0.32, 0, 3.12]}>
-          <Humanoid look={{ ...HERO_LOOK, tunic: "#d0c4a8", hair: "#5a3a22", mouth: "frown", brows: "mad" }} scare={scare} hang={hang1} />
+          <Humanoid look={{ ...(FOLK[0] ?? HERO_LOOK), mouth: "frown", brows: "mad" }} scare={scare} hang={hang1} />
         </group>
         <group ref={victim2} position={[1.14, 0, 4.3]}>
-          <Humanoid look={{ ...HERO_LOOK, tunic: "#8a6a48", shirt: "#e8dcc8", pants: "#3a5a88", hair: "#6a4224", hairStyle: "wavy", mouth: "frown", brows: "mad" }} scare={scare} hang={hang2} />
+          <Humanoid look={{ ...(FOLK[1] ?? HERO_LOOK), mouth: "frown", brows: "mad" }} scare={scare} hang={hang2} />
         </group>
         {lineLooks.map((v, i) => (
           <group
@@ -469,13 +474,13 @@ function ForgeScene({
             position={[0.32 + (i + 2) * 0.82, 0, 3.12 + (i + 2) * 1.18]}
           >
             <Humanoid
-              look={{ ...HERO_LOOK, tunic: v.tunic, shirt: v.shirt, pants: v.pants, hair: v.hair, hairStyle: v.hairStyle, mouth: "frown", brows: i < 2 ? "worried" : "neutral" }}
+              look={{ ...(FOLK[i + 2] ?? { ...HERO_LOOK, ...v }), mouth: "frown", brows: i < 2 ? "worried" : "neutral" }}
               scare={i < 2 ? scare : undefined}
             />
           </group>
         ))}
         <group ref={fang} visible={false}>
-          <N64Foe kind="plusling" seed={4} pose="chase" world="keep" />
+          <N64Foe kind="greenfang" seed={4} pose="chase" world="keep" />
         </group>
         <group ref={fangGray} visible={false}>
           <N64Foe kind="plusling" seed={7} pose="chase" world="grave" />

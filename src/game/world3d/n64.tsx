@@ -22,6 +22,8 @@ export type FangArm = "claw" | "sword" | "spear";
 
 export function fangArm(kind: string, seed: number, guard = false): FangArm {
   if (guard || kind === "timesprout") return "spear";
+  if (kind === "greenfang") return "claw"; // Run 150: the cage fang (green wolf shape, claws)
+  if (kind === "greenfangsword") return "sword"; // Run 150: the dad-battle fangs
   if (kind === "grayfang" || kind === "plusling" || kind === "umbral") return "claw";
   if (kind === "nag" || kind === "leftover" || kind === "remainder" || kind === "warden") return "claw";
   const u = Math.abs(Math.sin(seed * 12.9898 + 78.23));
@@ -54,6 +56,10 @@ function coatOf(kind: string, world?: string) {
   }
   if (kind === "glyphite") {
     return { fur: "#6a6858", belly: "#c8b898", dark: "#2a2820", shade: "#4a4838", snout: "#8a8068", paw: "#3a3828", eye: "#e8d080", scaled: true };
+  }
+  if (kind === "greenfang" || kind === "greenfangsword") {
+    // Run 150 (Payton): the story says a GREEN fang. Same wolf build as the fang-kin, green coat.
+    return { fur: "#3e7a3a", belly: "#d8d0a0", dark: "#1a3418", shade: "#2e5a2a", snout: "#5a8a48", paw: "#203a1c", eye: "#ffe070", scaled: false };
   }
   if (kind === "grayfang" || kind === "plusling") {
     // Soft wolf silhouette for fang-kin, not a scaled blob.
