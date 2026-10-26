@@ -2493,7 +2493,7 @@ export function Humanoid({
         }
       }
     }
-    const armAmp = walk ? (sprinting ? 0.95 : running ? 0.72 : kid ? 0.7 : 0.48) * gArm : 0;
+    const armAmp = walk ? (sprinting ? 0.95 : running ? 0.72 : kid ? 0.7 : hero ? 0.62 : 0.48) * gArm : 0; // Run 148 HERO_WALK_ARMS: a fuller OoT walking arm swing (was 0.48)
     // Run 148 NATURAL_ELBOW (Payton: "real movement"): + bends the elbow forward on this rig (see the hurt flinch);
     // the gait used -0.22..-0.6, which bent every walker's elbows backwards. Now a soft bend at rest, more as the
     // arm swings forward, and runners carry their forearms high.
