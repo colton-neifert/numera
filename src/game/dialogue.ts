@@ -198,19 +198,19 @@ const NPCS_RAW: NpcDef[] = [
     lines: ({ name }) => [
       {
         speaker: "Mira",
-        text: `${name}. The Oak still counts. So do the apples.`,
+        text: `${name}! I'm up the ladder, counting apples for market.`,
         picks: [
           {
             label: "I'll wait.",
             say: [
-              { speaker: "Mira", text: "Good. The ladder is busy with me. I will come down when the last apple says so." },
+              { speaker: "Mira", text: "Good. I will come down when the basket is full." },
               { speaker: "Mira", text: "Take one now if you like. Hearts like apples." },
             ],
           },
           {
             label: "Come down?",
             say: [
-              { speaker: "Mira", text: "I will. After this branch. After this count. After you blink." },
+              { speaker: "Mira", text: "Soon. One more branch, then I am done." },
               { speaker: "Mira", text: "Here. An apple so you do not stand there empty-handed." },
             ],
           },

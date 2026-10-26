@@ -13,14 +13,14 @@ export const PROLOGUE: StoryBeat[] = [
     vid: "/game/story/jewels.mp4",
     lines: [
       "Sun. Fire. Water.",
-      "The people called them treasure. The old oak knew they were a lock.",
+      "People thought the jewels were just treasure. Really, they were the lock that kept the door shut.",
     ],
   },
   {
     kicker: "The Lesson",
     vid: "/game/story/oak.mp4",
     lines: [
-      "Children learned a simple law in its shade.",
+      "Under the old oak, children learned one rule.",
       "Be kind. Tell the truth. Leave sleeping doors alone.",
     ],
   },
@@ -28,24 +28,24 @@ export const PROLOGUE: StoryBeat[] = [
     kicker: "Veyr",
     vid: "/game/story/thief.mp4",
     lines: [
-      "A boy named Veyr wanted a crown more than he wanted a home.",
-      "One night the jewels were gone.",
+      "A boy named Veyr wanted to be king more than anything.",
+      "One night, he stole the jewels.",
     ],
   },
   {
     kicker: "The Moon Hall",
     vid: "/game/story/king.mp4",
     lines: [
-      "Moonlight found the empty locks.",
-      "What woke there still wears gold.",
+      "With the jewels gone, the door under the castle woke up.",
+      "Something came out of it wearing a gold crown.",
     ],
   },
   {
     kicker: "The Last Leaf",
     vid: "/game/story/you.mp4",
     lines: [
-      "The oak has one green leaf left.",
-      "It points at you.",
+      "Now the old oak has only one green leaf left.",
+      "And it is pointing at you.",
     ],
   },
 ];

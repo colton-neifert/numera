@@ -16,6 +16,8 @@ import { LookCanvas } from "./LookCanvas";
 import type { GradeBand } from "../types";
 
 const BEATS = PROLOGUE;
+// Run 150 STORY_STILLS (Payton): a few key still pictures, not one per line.
+const STILL_BEATS = new Set([0, 1, 3, 5]);
 
 function LookPickers() {
   const heroLook = useGame((s) => s.heroLook);
@@ -344,7 +346,7 @@ export function TitleScreen() {
 
   useEffect(() => {
     if (phase === "hero" || phase === "look" || phase === "year" || phase === "edit") playTheme("files");
-    else if (phase === "nag") playTheme("none");
+    else if (phase === "nag" || phase === "story") playTheme("none"); // Run 150: no music under the story text
     else playTheme("chamber");
     return () => playTheme("none");
   }, [phase]);
@@ -424,7 +426,7 @@ export function TitleScreen() {
               fade ? "opacity-100" : "opacity-0"
             }`}
           >
-            {current.vid || current.img ? (
+            {(current.vid || current.img) && STILL_BEATS.has(beat) ? (
               <StoryShot kind={shotFromVid(current.vid, current.kicker)} />
             ) : null}
             <p className="text-[11px] tracking-[0.22em] text-white/45 uppercase">

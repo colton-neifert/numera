@@ -100,6 +100,7 @@ export function StoryShot({ kind }: { kind: StoryKind }) {
         className="absolute inset-0 h-full w-full"
         camera={{ position: [...cam], fov: 36, near: 0.2, far: 90 }}
         dpr={[1, 1.4]}
+        frameloop="demand" /* Run 150 STORY_STILLS: one still frame, no camera drift or animation */
         gl={{ antialias: true, alpha: false, powerPreference: "low-power" }}
       >
         <color attach="background" args={[bg]} />
