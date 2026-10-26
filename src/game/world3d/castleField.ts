@@ -1,0 +1,104 @@
+import { CASTLE_FIELD, castleFieldD, heightAt } from "./field";
+import { live } from "./live";
+import { beginRealm, onSurface } from "./realms";
+
+/**
+ * Run 153 OAKSTEAD_FIELD: the ways in and out of Oakstead Field. Each gate is a gap in the tree ring; walking into it
+ * fades out and sets you down a few steps past the far side (well clear of the trigger band, so you never bounce back),
+ * facing on. A short cooldown after every crossing is the second guard against re-triggering.
+ */
+export const FIELD_NAME = "Oakstead Field";
+export type FieldGate = { id: string; a: number; out: string };
+/** `a` is the angle (atan2(z, x) about the field centre) of the gap. */
+export const FIELD_GATES: FieldGate[] = [
+  { id: "village", a: -Math.PI / 2, out: "Oakstead" }, // south, on the castle road from the village
+  { id: "meadow", a: 0, out: "Sun Meadow" }, // east, out onto the open meadow
+];
+export const GATE_HALF = 3.4; // half-width of the walkable gap (m)
+const ARRIVE = 6.5; // arrival inside the field, past the trigger band (1.8 m)
+const ARRIVE_OUT = 15.5; // arrival outside, just past the outer tree row
+const BAND = 1.8;
+let coolUntil = 0;
+
+export function gatePoint(g: FieldGate, off = 0) {
+  const r = CASTLE_FIELD.r + off;
+  return { x: CASTLE_FIELD.x + Math.cos(g.a) * r, z: CASTLE_FIELD.z + Math.sin(g.a) * r };
+}
+
+/** Yaw that faces along +n (the game's forward is (-sin yaw, -cos yaw)). */
+function yawToward(nx: number, nz: number) {
+  return Math.atan2(-nx, -nz);
+}
+
+function gateAt(x: number, z: number) {
+  const dx = x - CASTLE_FIELD.x;
+  const dz = z - CASTLE_FIELD.z;
+  for (const g of FIELD_GATES) {
+    const along = dx * Math.cos(g.a) + dz * Math.sin(g.a);
+    if (along < CASTLE_FIELD.r * 0.5) continue; // the far side of the field is not this gate
+    const side = -dx * Math.sin(g.a) + dz * Math.cos(g.a);
+    if (Math.abs(side) < GATE_HALF) return g;
+  }
+  return null;
+}
+
+function flying() {
+  return live.y - heightAt(live.x, live.z) > 3;
+}
+
+export function watchCastleField() {
+  if (live.realmWarp || live.roomWarp || live.house || !onSurface()) return;
+  if (live.playT < coolUntil || flying()) return;
+  const d = castleFieldD(live.x, live.z);
+  const R = CASTLE_FIELD.r;
+  if (Math.abs(d - R) > BAND) return;
+  const g = gateAt(live.x, live.z);
+  if (!g) return;
+  const inside = d < R;
+  const to = gatePoint(g, inside ? ARRIVE_OUT : -ARRIVE);
+  const nx = Math.cos(g.a) * (inside ? 1 : -1);
+  const nz = Math.sin(g.a) * (inside ? 1 : -1);
+  coolUntil = live.playT + 2.2;
+  beginRealm("surface", inside ? g.out : FIELD_NAME, to.x, to.z, yawToward(nx, nz));
+}
+
+/**
+ * The tree ring is solid: the hero walks right up to the trunks (no invisible wall short of them) and can only cross it
+ * through a gate's gap, which fades you across. Ring rows stand at R+3.2, R+8.4 and R+14 (castleFieldArt).
+ */
+const IN_LIM = 1.9; // inner face of the inner row
+const OUT_LIM = 12.4; // outer face of the outer row
+const MID = 7;
+export function collideCastleField(nx: number, nz: number) {
+  if (!onSurface() || flying()) return null;
+  // Only the hero's own step (NPC and prop probes elsewhere on the map share this collider).
+  if (Math.hypot(nx - live.x, nz - live.z) > 3) return null;
+  const R = CASTLE_FIELD.r;
+  const d0 = castleFieldD(live.x, live.z);
+  const d1 = castleFieldD(nx, nz);
+  if (d1 < R - 3 && d0 < R - 3) return null;
+  if (d1 > R + OUT_LIM + 1 && d0 > R + OUT_LIM + 1) return null;
+  const gate = gateAt(nx, nz);
+  if (gate) return null; // the gap is open ground; the trigger band does the rest
+  const clampTo = (r: number) => {
+    const s = r / (d1 || 1);
+    return { x: CASTLE_FIELD.x + (nx - CASTLE_FIELD.x) * s, z: CASTLE_FIELD.z + (nz - CASTLE_FIELD.z) * s };
+  };
+  if (d0 < R + MID) {
+    if (d0 > R + IN_LIM + 0.05) return { x: live.x, z: live.z }; // standing in a gate's gap: no stepping sideways into trunks
+    return d1 > R + IN_LIM ? clampTo(R + IN_LIM) : null;
+  }
+  if (d0 < R + OUT_LIM - 0.05) return { x: live.x, z: live.z };
+  return d1 < R + OUT_LIM ? clampTo(R + OUT_LIM) : null;
+}
+
+/** A spot that sits in the solid tree ring (an old save, a warp) is moved to the nearest gate's field-side arrival. */
+export function safeFromRing(x: number, z: number) {
+  const d = castleFieldD(x, z);
+  if (d < CASTLE_FIELD.r + IN_LIM || d > CASTLE_FIELD.r + OUT_LIM) return { x, z };
+  const inside = d < CASTLE_FIELD.r + MID;
+  const a = Math.atan2(z - CASTLE_FIELD.z, x - CASTLE_FIELD.x);
+  let best = FIELD_GATES[0]!;
+  for (const g of FIELD_GATES) if (Math.abs(Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a))) < Math.abs(Math.atan2(Math.sin(a - best.a), Math.cos(a - best.a)))) best = g;
+  return gatePoint(best, inside ? -ARRIVE : ARRIVE_OUT);
+}

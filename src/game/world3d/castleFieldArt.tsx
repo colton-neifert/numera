@@ -1,0 +1,139 @@
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { CASTLE_FIELD, castleFieldD, heightAt } from "./field";
+import { FIELD_GATES, GATE_HALF, gatePoint, FIELD_NAME } from "./castleField";
+import { signTex } from "./castleYard";
+import { lamb } from "./mats";
+import { live } from "./live";
+
+/**
+ * Run 153 OAKSTEAD_FIELD art: the tall tree ring that walls Oakstead Field off from the village and the meadow, the two
+ * timber gates with name boards, and a wrapper that only draws the castle while you are in (or right at) the field, so
+ * the village no longer has a castle standing over it.
+ */
+type Tree = { x: number; y: number; z: number; s: number; h: number; r: number; pine: boolean };
+
+function ringTrees(): Tree[] {
+  const out: Tree[] = [];
+  let seed = 153;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const R = CASTLE_FIELD.r;
+  for (const [row, off, n] of [[0, 3.2, 104], [1, 8.4, 118], [2, 14, 126]] as const) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + row * 0.021 + (rnd() - 0.5) * 0.02;
+      // Leave the gate gaps (a little wider on the outer rows so the way reads from far off).
+      const gap = FIELD_GATES.some((g) => {
+        const da = Math.abs(Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a)));
+        return da * (R + off) < GATE_HALF + 2.2 + row * 1.4;
+      });
+      if (gap) continue;
+      const rr = R + off + (rnd() - 0.5) * 2.2;
+      const x = CASTLE_FIELD.x + Math.cos(a) * rr;
+      const z = CASTLE_FIELD.z + Math.sin(a) * rr;
+      out.push({ x, z, y: heightAt(x, z) - 0.3, s: 1.6 + rnd() * 0.9, h: 1 + rnd() * 0.45 + row * 0.12, r: rnd() * 6.28, pine: rnd() < 0.55 });
+    }
+  }
+  return out;
+}
+
+function RingTrees() {
+  const trees = useMemo(ringTrees, []);
+  const trunk = useRef<THREE.InstancedMesh>(null);
+  const pine = useRef<THREE.InstancedMesh>(null);
+  const oak = useRef<THREE.InstancedMesh>(null);
+  const pines = trees.filter((t) => t.pine);
+  const oaks = trees.filter((t) => !t.pine);
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const set = (im: THREE.InstancedMesh | null, list: Tree[], f: (t: Tree) => [number, number, number, number, number]) => {
+      if (!im) return;
+      list.forEach((t, i) => {
+        const [px, py, pz, sxz, sy] = f(t);
+        q.setFromEuler(e.set(0, t.r, 0));
+        m.compose(new THREE.Vector3(px, py, pz), q, new THREE.Vector3(sxz, sy, sxz));
+        im.setMatrixAt(i, m);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      im.computeBoundingSphere();
+    };
+    set(trunk.current, trees, (t) => [t.x, t.y + 2.2 * t.h, t.z, t.s * 0.9, t.h * 1.6]);
+    set(pine.current, pines, (t) => [t.x, t.y + 9.5 * t.h, t.z, t.s * 2.4, t.h * 6.6]);
+    set(oak.current, oaks, (t) => [t.x, t.y + 8.2 * t.h, t.z, t.s * 3.1, t.h * 3.3]);
+  }, [trees, pines, oaks]);
+  return (
+    <group userData={{ noCull: true }}>
+      <instancedMesh ref={trunk} args={[undefined, undefined, trees.length]} castShadow>
+        <cylinderGeometry args={[0.32, 0.46, 2.8, 6]} />
+        {lamb("#5a3e26", { kind: "wood" })}
+      </instancedMesh>
+      <instancedMesh ref={pine} args={[undefined, undefined, pines.length]} castShadow>
+        <coneGeometry args={[1, 2.2, 7]} />
+        {lamb("#2f5a32")}
+      </instancedMesh>
+      <instancedMesh ref={oak} args={[undefined, undefined, oaks.length]} castShadow>
+        <icosahedronGeometry args={[1, 0]} />
+        {lamb("#3f6e34")}
+      </instancedMesh>
+    </group>
+  );
+}
+
+function Gate({ a, out }: { a: number; out: string }) {
+  const p = gatePoint({ id: "", a, out }, 0.6);
+  const y = heightAt(p.x, p.z);
+  // Posts stand either side of the gap, the boards face out (field name) and in (where the gate leads).
+  const yaw = -a + Math.PI / 2;
+  const outTex = useMemo(() => signTex(FIELD_NAME, "#5a4630"), []);
+  const inTex = useMemo(() => signTex(out, "#5a4630"), [out]);
+  const w = GATE_HALF + 0.5;
+  return (
+    <group position={[p.x, y, p.z]} rotation={[0, yaw, 0]}>
+      {[-w, w].map((sx) => (
+        <mesh key={sx} position={[sx, 2.3, 0]} castShadow>
+          <boxGeometry args={[0.55, 4.6, 0.55]} />
+          {lamb("#6a5038", { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0, 4.75, 0]} castShadow>
+        <boxGeometry args={[w * 2 + 1.1, 0.45, 0.6]} />
+        {lamb("#5a4030", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, 3.95, 0]}>
+        <boxGeometry args={[3.6, 0.9, 0.14]} />
+        {lamb("#efe6d4")}
+      </mesh>
+      {/* The gate's local +z faces outward (away from the castle). */}
+      <mesh position={[0, 3.95, 0.075]}>
+        <planeGeometry args={[3.4, 0.74]} />
+        <meshBasicMaterial map={outTex} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 3.95, -0.075]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[3.4, 0.74]} />
+        <meshBasicMaterial map={inTex} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+export function CastleFieldRing() {
+  return (
+    <group>
+      <RingTrees />
+      {FIELD_GATES.map((g) => (
+        <Gate key={g.id} a={g.a} out={g.out} />
+      ))}
+    </group>
+  );
+}
+
+/** Draws its children (the castle) only while the hero is in Oakstead Field or at its gates. */
+export function InCastleField({ children }: { children: ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (g.current) g.current.visible = castleFieldD(live.x, live.z) < CASTLE_FIELD.r + 20;
+  });
+  return <group ref={g}>{children}</group>;
+}

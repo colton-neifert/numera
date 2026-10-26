@@ -77,7 +77,7 @@ export function OaksteadField() {
       seen.current = true;
       if (!useGame.getState().quests?.map_field) {
         useGame.getState().setQuest("map_field", 1);
-        live.banner = "Oakstead Field";
+        live.banner = "Mill Vale"; // Run 153: "Oakstead Field" is now the castle field
         live.bannerMs = 2200;
       }
     }
@@ -95,7 +95,7 @@ export function OaksteadField() {
         {[1, -1].map((f) => (
           <mesh key={f} position={[0.061 * f, 1.05, 0]} rotation={[0, (f * Math.PI) / 2, 0]}>
             <planeGeometry args={[0.84, 0.18]} />
-            <meshBasicMaterial map={signTex("Oakstead Field", "#5a4630")} toneMapped={false} />
+            <meshBasicMaterial map={signTex("Mill Vale", "#5a4630")} toneMapped={false} />
           </mesh>
         ))}
         <mesh position={[0, 0.35, 0]}>

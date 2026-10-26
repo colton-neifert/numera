@@ -35,6 +35,19 @@ export const ZIP_LAND = { x: VX + 12, z: VZ + 48 };
 export const KEEP_Y = 4.6;
 export const KEEP_Z = 96;
 export const JAIL_Z = 74;
+/**
+ * Run 153 OAKSTEAD_FIELD (Payton): the castle stands alone in its own wide grassy field, ringed by a tall tree line and
+ * reached only through two gates (village road south, Sun Meadow east). Same ground and coordinates as before, so the
+ * castle, its moat, drawbridge, yard and every story hook and save spot keep working; the ring just walls it off.
+ */
+export const CASTLE_FIELD = { x: 0, z: 100, r: 62 };
+export function castleFieldD(x: number, z: number) {
+  return Math.hypot(x - CASTLE_FIELD.x, z - CASTLE_FIELD.z);
+}
+/** Inside Oakstead Field, `pad` metres past the ring counts as inside too. */
+export function inCastleField(x: number, z: number, pad = 0) {
+  return castleFieldD(x, z) < CASTLE_FIELD.r + pad;
+}
 const OLD_VZ = -82;
 const TOWN_SPREAD = 1.62;
 
@@ -1411,7 +1424,8 @@ export function treeSpots(): TreeSpot[] {
       h: 1.08 + (i % 4) * 0.16,
     });
   }
-  return list;
+  // Run 153: Oakstead Field holds nothing but the castle (filtered last, so every other tree keeps its seed).
+  return list.filter((t) => !inCastleField(t.x, t.z, 7));
 }
 
 export const TREES = treeSpots();

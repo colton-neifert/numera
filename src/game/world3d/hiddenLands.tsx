@@ -1,3 +1,4 @@
+import { InCastleField } from "./castleFieldArt";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -957,7 +958,9 @@ export function HiddenLands() {
       {/* Run 117: mounted here (meadow only, like the rest) to keep WorldCanvas untouched. */}
       <EastFields />
       <NorthFields />
-      <CastleBanners />
+      <InCastleField>
+        <CastleBanners />
+      </InCastleField>
       <Barrow />
       <ShrineDress />
     </group>

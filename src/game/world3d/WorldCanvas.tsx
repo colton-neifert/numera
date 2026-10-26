@@ -1,3 +1,4 @@
+import { collideCastleField, watchCastleField, FIELD_NAME } from "./castleField";
 import { FireNear } from "./fireNear";
 import { regionEase } from "./regionGrade";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
@@ -80,6 +81,7 @@ import {
   VZ,
   POND,
   KEEP_Z,
+  inCastleField,
   JAIL_Z,
   SNOW_AT,
   moatRing,
@@ -841,6 +843,11 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   if (mouth) {
     x = mouth.x;
     z = mouth.z;
+  }
+  const ring = worldId === "meadow" ? collideCastleField(x, z) : null; // Run 153 OAKSTEAD_FIELD
+  if (ring) {
+    x = ring.x;
+    z = ring.z;
   }
   const lakeRock = worldId === "lake" ? collideLakeRocks(x, z) : null;
   if (lakeRock) {
@@ -3554,9 +3561,10 @@ function Player({
       let region = "";
       if (Math.hypot(live.x + 62, live.z + 36) < 18) region = "Ashdoor";
       else if (live.z < -148 && live.x < -20 && live.x > -110) region = "Whispering Woods";
-      else if (live.z > 48 && Math.abs(live.x) < 36) region = "The Keep";
+      else if (inCastleField(live.x, live.z, 2.2)) region = FIELD_NAME;
       else if (Math.hypot(vx, vz) < 36) region = "Oakstead";
       else if (Math.hypot(live.x, live.z + 108) < 78) region = "Numeria Field";
+      else if (live.region === FIELD_NAME) region = "Sun Meadow"; // Run 153: walked out of Oakstead Field
       if (region && region !== live.region) {
         live.region = region;
         live.banner = region;
@@ -4023,6 +4031,7 @@ function Player({
 
     if (!freeze && !live.roomWarp && !live.realmWarp && !live.house && worldId === "meadow") {
       watchRealm();
+      watchCastleField();
       watchRidgeGate();
       watchRangeGate();
       watchChart();

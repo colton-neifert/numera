@@ -4,7 +4,7 @@ import { GEM_META, GEM_ORDER } from "../content";
 import { live } from "../world3d/live";
 import { secretToast } from "../world3d/discovery";
 import { TEMPLE_GATES, VX, VZ } from "../world3d/village";
-import { POND, vWorld, WILD_POND, KEEP_Z, ECHO_GLADE, LOOK_AT, RIDE_AT, TREE_HOME, WATCH_SPIRE, ELDER_OAK, HORN_PEAK } from "../world3d/field";
+import { POND, vWorld, WILD_POND, KEEP_Z, CASTLE_FIELD, ECHO_GLADE, LOOK_AT, RIDE_AT, TREE_HOME, WATCH_SPIRE, ELDER_OAK, HORN_PEAK } from "../world3d/field";
 import { HUSH, seenHush } from "../world3d/hidden";
 import { askClue, type HintSnap } from "../askHint";
 import { useGame } from "../store";
@@ -356,7 +356,7 @@ const LOFT = vWorld(46, -94);
 const MAP_MARKS: { id: string; label: string; x: number; z: number; kind: "town" | "keep" | "shrine" | "cave" | "water" | "gate"; need?: string }[] = [
   { id: "oak", label: "Oakstead", x: VX, z: VZ, kind: "town" },
   { id: "home", label: "Home", x: TREE_HOME.x, z: TREE_HOME.z, kind: "town" },
-  { id: "keep", label: "Keep", x: 0, z: KEEP_Z, kind: "keep" },
+  { id: "keep", label: "Oakstead Field · Keep", x: 0, z: KEEP_Z, kind: "keep" },
   { id: "pond", label: "Pond", x: POND.x, z: POND.z, kind: "water" },
   { id: "mill", label: "Mill", x: MILL.x, z: MILL.z, kind: "town" },
   { id: "pell", label: "Pell", x: PELL.x, z: PELL.z, kind: "town" },
@@ -368,7 +368,7 @@ const MAP_MARKS: { id: string; label: string; x: number; z: number; kind: "town"
   { id: "elder", label: "Elder Oak", x: ELDER_OAK.x, z: ELDER_OAK.z, kind: "shrine", need: "map_elder" },
   { id: "horn", label: "Horn Peak", x: HORN_PEAK.x, z: HORN_PEAK.z, kind: "keep", need: "map_horn" },
   { id: "balloon", label: "Balloon", x: RIDE_AT.x, z: RIDE_AT.z, kind: "town", need: "map_balloon" },
-  { id: "field", label: "Oakstead Field", x: 62, z: -16, kind: "town", need: "map_field" },
+  { id: "field", label: "Mill Vale", x: 62, z: -16, kind: "town", need: "map_field" },
   { id: "pale", label: "Pale Stones", x: 96, z: 408, kind: "shrine", need: "map_pale" },
   { id: "gorge", label: "The Gorge", x: 0, z: -280, kind: "gate", need: "map_gorge" },
   { id: "green", label: "Greenreach", x: 8, z: -340, kind: "town", need: "map_green" },
@@ -457,6 +457,7 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
   ];
   const blobs: { x: number; z: number; r: number; color: string }[] = [
     { x: VX, z: VZ, r: 42, color: "rgba(90,130,56,0.42)" },
+    { x: CASTLE_FIELD.x, z: CASTLE_FIELD.z, r: CASTLE_FIELD.r, color: "rgba(120,160,70,0.3)" }, // Run 153 Oakstead Field
     { x: 0, z: KEEP_Z, r: 22, color: "rgba(90,86,78,0.5)" },
     { x: POND.x, z: POND.z, r: 14, color: "rgba(48,110,140,0.48)" },
     { x: LOFT.x, z: LOFT.z, r: 10, color: "rgba(140,90,50,0.35)" },

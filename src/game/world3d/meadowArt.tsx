@@ -1,3 +1,5 @@
+import { CastleFieldRing, InCastleField } from "./castleFieldArt";
+import { inCastleField } from "./field";
 import { regionAt } from "./regionGrade"; // Run 148 REGION_TREES
 import { CastleWay } from "./castleWay"; // Run 148 CASTLE_WAY
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
@@ -1549,6 +1551,7 @@ export function BroadTrees() {
       if (!force && blocked(x, z)) return;
       // Never on a road or inside a house footprint, even when forced.
       if (pathU(x, z) > 0.3 || inHouse(x, z)) return;
+      if (inCastleField(x, z, 6)) return; // Run 153: nothing in Oakstead Field but the castle
       // Run 107: slot counts every tree that passed the old checks, so skipping a wet one doesn't reshuffle the rest.
       const i = slot++;
       // Never in the water: blocked() only knew the ponds, so trunks stood in the east stream, creeks and the moat.
@@ -2097,9 +2100,14 @@ export function MeadowArt() {
         {/* Patchy, governor-thinned grass on every tier; the low tier is one short layer near the hero. */}
         <LushGrass />
         <LongGrass />
-        <MeadowKeep />
-        <CastleMoat />
-        <CastleYard />
+        {/* Run 153 OAKSTEAD_FIELD: the castle stands only in Oakstead Field (drawn while you are there). */}
+        <InCastleField>
+          <MeadowKeep />
+          <CastleMoat />
+          <CastleYard />
+          <MeadowJail />
+        </InCastleField>
+        <CastleFieldRing />
         <Ridges />
         <GiantTree />
         <MountainRange />
@@ -2109,7 +2117,6 @@ export function MeadowArt() {
         <OaksteadField />
         <GreatRegions />
         <PlainsLandmarks />
-        <MeadowJail />
         <MeadowPool />
         <WildPondShore />
         <FogCull />

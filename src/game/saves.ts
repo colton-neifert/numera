@@ -7,6 +7,7 @@ import { startRung, clampRung } from "./math";
 import { rollMystery, hashSeed, setMystery, type MysteryState } from "./mystery";
 import { live } from "./world3d/live";
 import { forgetRuntimes } from "./world3d/puzzles";
+import { safeFromRing } from "./world3d/castleField";
 import { horseSpotIsSafe, normalizeLook, placeIsSafe } from "./saveRules";
 import { RIDE_AT, clampPlayable, moatRing, onDrawbridge, standingInWater } from "./world3d/field";
 
@@ -539,10 +540,11 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
   data.mathStreak = 0;
   data.heroGender = gender;
   data.heroLook = normalizeLook(look ?? null, gender);
+  // Run 153 (queued bug): a new file goes straight into play after the opening, not to the stats page first.
   useGame.setState({
     ...data,
-    screen: "hub",
-    currentWorld: null,
+    screen: "overworld",
+    currentWorld: "meadow",
     resumeAt: null,
     combat: null,
     lastResult: null,
@@ -575,6 +577,12 @@ export function enterSavedPlace() {
     live.bossMax = 0;
     live.rookFight = false;
     live.house = place.house;
+    // Run 153: a save written where the Oakstead Field tree ring now stands resumes at the nearest gate instead.
+    if (place.world === "meadow" && !place.house) {
+      const p = safeFromRing(place.x, place.z);
+      place.x = p.x;
+      place.z = p.z;
+    }
     live.warpTo = { x: place.x, z: place.z };
     live.spawnAt = { world: place.world, x: place.x, z: place.z };
     useGame.getState().enterWorld(place.world);
