@@ -276,26 +276,9 @@ function sinkGlsl(level: number, inner: number[]) {
 }
 
 function groundMaterial(level: number, shared: Shared) {
-  if (live.quality !== "high") {
-    const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-    if (level > 0) {
-      m.polygonOffset = true;
-      m.polygonOffsetFactor = 2 * level;
-      m.polygonOffsetUnits = 2 * level;
-      // Polygon offset alone is not enough: a 6 m far cell bridges a 3 m creek or a pond shelf and sat a metre
-      // above the carved near ring, burying the water. Sink it under the near ring like the full shader does.
-      // Cheap mode keeps only a 3x3 near ring (>= 48 m out), so the sink must fade out before that edge.
-      const inner = level === 1 ? [34, 46, 9] : [470, 560, 40];
-      m.customProgramCacheKey = () => `lush-ground-cheap-${level}`;
-      m.onBeforeCompile = (sh) => {
-        sh.uniforms.uSink = shared.uSink[level]!;
-        sh.vertexShader = sh.vertexShader
-          .replace("#include <common>", `#include <common>\nuniform float uSink;`)
-          .replace("#include <begin_vertex>", `#include <begin_vertex>\n${sinkGlsl(level, inner)}`);
-      };
-    }
-    return m;
-  }
+  // Run 148 LOW_GROUND (iPad look): Low drew the ground as flat vertex colour, with no mottling and no dirt paths, so
+  // the valley read as one flat green sheet. Low now shares the High ground shader (a few noise taps and one mask
+  // read per pixel, at Low's half resolution); only the far-ring sink distances differ.
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   if (level > 0) {
     m.polygonOffset = true;
@@ -303,9 +286,11 @@ function groundMaterial(level: number, shared: Shared) {
     m.polygonOffsetUnits = 2 * level;
   }
   // Coarser rings duck under the finer ring in front of them so the two never fight.
-  const inner = level === 1 ? [70, 92, 9] : [470, 560, 40];
+  const cheapG = live.quality !== "high";
+  // Cheap mode keeps only a 3x3 near ring (>= 48 m out), so its sink must fade out before that edge.
+  const inner = level === 1 ? (cheapG ? [34, 46, 9] : [70, 92, 9]) : [470, 560, 40];
   // Each ring compiles different vertex code; without its own key three would reuse ring 0's program.
-  m.customProgramCacheKey = () => `lush-ground-${level}`;
+  m.customProgramCacheKey = () => `lush-ground-${cheapG ? "c" : ""}${level}`;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uMask = { value: pathMask() };
     sh.uniforms.uMaskRect = { value: new THREE.Vector3(MASK.x0, MASK.z0, MASK.size) };
