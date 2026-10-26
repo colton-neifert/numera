@@ -8,7 +8,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Encounter, WorldId } from "../types";
 import { ENEMIES } from "../content";
-import { useGame } from "../store";
+import { useGame, shieldFacing } from "../store";
 import { revealItem } from "../items";
 import { footContacts } from "../sfxSched";
 import { soundCue } from "./heroFace";
@@ -753,13 +753,7 @@ function explodeAt(x: number, y: number, z: number) {
 
 /** Run 150 SHIELD_FRONT (OoT): the raised shield only covers the front (~140 degrees); hits from the side or back land. */
 function shieldCovers(sx: number, sz: number) {
-  if (!live.shieldUp || !useGame.getState().hasShield) return false;
-  const dx = sx - live.x;
-  const dz = sz - live.z;
-  const d = Math.hypot(dx, dz);
-  if (d < 1e-3) return true;
-  // Hero forward is (-sin yaw, -cos yaw).
-  return (-Math.sin(live.yaw) * dx - Math.cos(live.yaw) * dz) / d > Math.cos((70 * Math.PI) / 180);
+  return useGame.getState().hasShield && shieldFacing(sx, sz);
 }
 
 function grantChestItem(item: string | undefined, coins: number) {
@@ -5142,7 +5136,7 @@ function FoeShots({ paused, worldId }: { paused: boolean; worldId: WorldId }) {
           sparkAt(s.x, s.y, s.z, live.shieldAge < 0.28 ? 7 : 4);
           if (live.shieldAge < 0.28) live.hitStop = Math.max(live.hitStop, 0.05);
         } else if (!live.god && live.heroFlash < 0.22) {
-          useGame.getState().hurtField(1);
+          useGame.getState().hurtField(1, false, { x: s.x, z: s.z });
           live.heroFlash = 0.85;
           const n = d || 1;
           live.knock = { vx: ((live.x - s.x) / n) * 6.4, vz: ((live.z - s.z) / n) * 6.4, t: 0.16 };
@@ -5570,7 +5564,7 @@ function FoeBody({
                   lungeT.current = Math.min(lungeT.current, 0.15);
                 }
               } else if (!live.god && live.heroFlash < 0.22) {
-                useGame.getState().hurtField(4);
+                useGame.getState().hurtField(4, false, pos.current);
                 if (d > 0.001) live.knock = { vx: (dx / d) * 11, vz: (dz / d) * 11, t: 0.28 };
               }
             }
@@ -5793,7 +5787,7 @@ function FoeBody({
             }
           } else if (touchingHero() && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId)) {
             // Brief 10: re-check the wall when the swipe lands (the hero may have stepped round a corner mid-windup).
-            useGame.getState().hurtField(2);
+            useGame.getState().hurtField(2, false, pos.current);
             sfx.claw();
             sfx.ouch();
             if (d > 0.001) live.knock = { vx: (dx / d) * 8.2, vz: (dz / d) * 8.2, t: 0.2 };

@@ -187,7 +187,8 @@ type GameStore = {
   holdTool: (id: "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole") => void;
   healGrass: () => void;
   healAll: () => void;
-  hurtField: (n: number, raw?: boolean) => void;
+  /** `from`: where the hit came from; a raised shield blocks it only from the front (~140 deg). */
+  hurtField: (n: number, raw?: boolean, from?: { x: number; z: number }) => void;
   addMushroom: () => void;
   eatMushroom: () => void;
   addApple: () => void;
@@ -259,6 +260,16 @@ export function unlockedSpells(xp: number, ownedWeapons: WeaponId[] = ["reed"]):
     if (s.kind !== "attack") return s.unlockLevel <= Math.min(12, level);
     return Boolean(s.element && elements.has(s.element));
   });
+}
+
+/** Run 152 SHIELD_FRONT: the one shared front test (hero forward is (-sin yaw, -cos yaw); +-70 deg). */
+export function shieldFacing(sx: number, sz: number) {
+  if (!live.shieldUp) return false;
+  const dx = sx - live.x;
+  const dz = sz - live.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 1e-3) return true;
+  return (-Math.sin(live.yaw) * dx - Math.cos(live.yaw) * dz) / d > Math.cos((70 * Math.PI) / 180);
 }
 
 function sendHomeFromDeath() {
@@ -706,7 +717,7 @@ export const useGame = create<GameStore>()(
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
         set({ hp: max });
       },
-      hurtField: (n, raw = false) => {
+      hurtField: (n, raw = false, from) => {
         if (live.god) return;
         // Run 148 HERO_ALOFT (Payton): nothing can hurt him in the balloon, on a zip line or flying.
         if (live.balloonRide || live.zipping || live.cheatFly) return;
@@ -716,7 +727,9 @@ export const useGame = create<GameStore>()(
           live.hint = "Wren’s Watch held.";
           return;
         }
-        if (!raw && live.shieldUp && get().hasShield) {
+        // Run 152 SHIELD_FRONT: the shield blocks only what comes at its face. A hit with no known source (none
+        // left in the game; raw hits like traps, falls and lava are never blockable) is not blocked.
+        if (!raw && from && shieldFacing(from.x, from.z) && get().hasShield) {
           sfx.block();
           return;
         }
