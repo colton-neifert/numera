@@ -44,7 +44,11 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
     if (cue.hint) live.hint = cue.hint;
     if (cue.sfx === "ok") sfx.ok();
     else if (cue.sfx === "miss") sfx.miss();
-    else if (cue.sfx === "chime") sfx.chime();
+    else if (cue.sfx === "chime") {
+      sfx.chime();
+      // Run 148 NPC_REACT: a solved puzzle (door opens) is a celebration: the hero pumps a fist and anyone near cheers.
+      if (!live.cheerT) live.cheerT = 0.9;
+    }
     else if (cue.sfx === "key") {
       sfx.key();
       live.keys = (live.keys || 0) + 1;

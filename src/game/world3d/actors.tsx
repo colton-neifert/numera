@@ -2668,6 +2668,7 @@ export function Humanoid({
   const armBase = useRef<[number, number] | null>(null);
   const startleT = useRef(0);
   const cheerN = useRef(0); // Run 148 NPC_REACT
+  const duckT = useRef(0); // Run 148 NPC_DUCK
   const lookHold = useRef(0);
   const headAdd = useRef(new THREE.Vector3());
   const lookSeed = useMemo(() => (look.hair?.length ?? 3) * 1.7 + (look.tunic?.charCodeAt(2) ?? 0) * 0.13, [look.hair, look.tunic]);
@@ -2812,9 +2813,9 @@ export function Humanoid({
       const d = me ? Math.hypot(live.x - me.x, live.z - me.z) : 99;
       if (startleT.current <= 0 && d < 1.9 && (live.rolling || live.sprinting || Math.abs(live.speed) > 6.5) && !live.mounted) startleT.current = 0.75;
       // Run 148 NPC_REACT: a sword swing close by makes them flinch the same way.
-      if (startleT.current <= 0 && d < 2.8 && live.swinging && !live.mounted) startleT.current = 0.75;
+      if (startleT.current <= 0 && duckT.current <= 0 && d < 2.8 && live.swinging && !live.mounted) startleT.current = 0.75;
       // ...and when the hero celebrates a find nearby, villagers within 10 m cheer with him: both arms up, a hop.
-      if (live.cheerT > 0.5 && d < 10 && cheerN.current <= 0 && startleT.current <= 0) cheerN.current = 1.3;
+      if (live.cheerT > 0.5 && d < 10 && cheerN.current <= 0 && startleT.current <= 0 && duckT.current <= 0) cheerN.current = 1.3;
       if (cheerN.current > 0) {
         cheerN.current = Math.max(0, cheerN.current - dt);
         const u = 1 - cheerN.current / 1.3;
@@ -2822,14 +2823,44 @@ export function Humanoid({
         const pump = Math.abs(Math.sin(u * Math.PI * 4));
         headAdd.current.x += 0.25 * w;
         npcHop[moodId] = pump * 0.12 * w;
-        _lookE.set((2.6 + pump * 0.3) * w, 0, 0.35 * w);
+        _lookE.set((3.05 + pump * 0.2) * w, 0, 0.22 * w);
         _lookQ.setFromEuler(_lookE);
         lArm.current.quaternion.multiply(_lookQ);
-        _lookE.set((2.6 + pump * 0.3) * w, 0, -0.35 * w);
+        _lookE.set((3.05 + pump * 0.2) * w, 0, -0.22 * w);
         _lookQ.setFromEuler(_lookE);
         rArm.current.quaternion.multiply(_lookQ);
       }
-      if (startleT.current <= 0 && cheerN.current <= 0) npcHop[moodId] = 0;
+      // Run 148 NPC_DUCK: a thrown hen coming down within ~1.8 m: duck and cover (crouch, arms over the head), then
+      // by temperament (from the id) either shake a fist at the hero or double over laughing.
+      if (me && duckT.current <= 0 && live.throws.some((t) => t.kind === "cucco" && !t.broken && t.vy < 0 && Math.hypot(t.x - me.x, t.z - me.z) < 1.8)) {
+        duckT.current = 2.4;
+        cheerN.current = 0;
+        startleT.current = 0;
+      }
+      if (duckT.current > 0) {
+        duckT.current = Math.max(0, duckT.current - dt);
+        const t = 2.4 - duckT.current;
+        const lr = (moodId.charCodeAt(0) + moodId.length) % 2 === 0; // true: laugh, false: fist
+        const dw = Math.min(1, t / 0.15) * (t < 0.8 ? 1 : Math.max(0, 1 - (t - 0.8) / 0.25));
+        const rw = t < 0.8 ? 0 : Math.min(1, (t - 0.8) / 0.25) * Math.min(1, duckT.current / 0.3);
+        npcHop[moodId] = -0.22 * dw + (lr ? Math.abs(Math.sin(t * 14)) * 0.03 * rw : 0);
+        headAdd.current.x += -0.5 * dw + (lr ? 0.35 + Math.sin(t * 14) * 0.08 : 0.05) * rw;
+        _lookE.set(2.9 * dw, 0, 0.5 * dw);
+        _lookQ.setFromEuler(_lookE);
+        lArm.current.quaternion.multiply(_lookQ);
+        _lookE.set(2.9 * dw + (lr ? 0 : (2.5 + Math.sin(t * 22) * 0.25) * rw), 0, -0.5 * dw);
+        _lookQ.setFromEuler(_lookE);
+        rArm.current.quaternion.multiply(_lookQ);
+        if (lFore.current && rFore.current) {
+          _lookE.set(1.9 * dw + (lr ? 1.2 * rw : 0), 0, 0);
+          _lookQ.setFromEuler(_lookE);
+          lFore.current.quaternion.multiply(_lookQ);
+          _lookE.set(1.9 * dw + (lr ? 1.2 : 1.7) * rw, 0, 0);
+          _lookQ.setFromEuler(_lookE);
+          rFore.current.quaternion.multiply(_lookQ);
+        }
+      }
+      if (startleT.current <= 0 && cheerN.current <= 0 && duckT.current <= 0) npcHop[moodId] = 0;
       if (startleT.current > 0) {
         startleT.current = Math.max(0, startleT.current - dt);
         const u = 1 - startleT.current / 0.75;
