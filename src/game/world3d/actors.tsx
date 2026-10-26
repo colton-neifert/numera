@@ -2765,6 +2765,47 @@ export function Humanoid({
         }
       }
     }
+    // Run 148 NPC_FIDGET: a standing villager does a small idle gesture every ~8-12 s (own rhythm from its id):
+    // scratch the head, stretch, hands on hips, or shift the weight and look about. Never walking, talking or sat.
+    if (!hero && moodId && !act && !talking && !gait?.current && !sitPose?.current && lArm.current && rArm.current) {
+      const legBent = Math.abs(lLeg.current?.rotation.x ?? 0) > 0.3 || Math.abs(rLeg.current?.rotation.x ?? 0) > 0.3;
+      const per = 8 + seed.tempo * 4;
+      const tt = clock.elapsedTime + seed.phase * 3;
+      const n = Math.floor(tt / per);
+      const u = tt - n * per;
+      const dur = 2.6;
+      const w = legBent || u > dur ? 0 : Math.sin(Math.min(1, u / 0.55) * Math.PI * 0.5) * Math.min(1, (dur - u) / 0.6);
+      if (w > 0.001) {
+        const kind = (n * 7 + Math.floor(seed.phase * 10)) % 4;
+        const rot = (o: THREE.Object3D | null, x: number, y: number, z: number) => {
+          if (!o) return;
+          _lookE.set(x * w, y * w, z * w);
+          _lookQ.setFromEuler(_lookE);
+          o.quaternion.multiply(_lookQ);
+        };
+        if (kind === 0) {
+          const sc = Math.sin(u * 13) * 0.12;
+          rot(rArm.current, 2.5 + sc, 0, -0.35);
+          rot(rFore.current, 1.5, 0, 0);
+          rot(head.current, -0.05, 0, -0.12);
+        } else if (kind === 1) {
+          rot(lArm.current, 2.8, 0, 0.25);
+          rot(rArm.current, 2.8, 0, -0.25);
+          rot(head.current, 0.22, 0, 0);
+          rot(torso.current, -0.08, 0, 0);
+        } else if (kind === 2) {
+          rot(lArm.current, 0.25, 0, 0.55);
+          rot(rArm.current, 0.25, 0, -0.55);
+          rot(lFore.current, 1.35, 0.5, 0);
+          rot(rFore.current, 1.35, -0.5, 0);
+        } else {
+          const lr = Math.sin(u * 2.4);
+          rot(torso.current, 0, lr * 0.35, 0);
+          rot(head.current, 0, lr * 0.45, 0);
+          rot(lArm.current, 0, 0, 0.08);
+        }
+      }
+    }
     if (hero) {
       // Publish the rider's hands (hero-group local) for the reins. Local to the hero group, so the horse can
       // place them with this frame's position and yaw and they never trail a frame behind at a gallop.
