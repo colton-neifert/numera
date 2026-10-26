@@ -68,6 +68,8 @@ export function Curious() {
     bombCool.current = Math.max(0, bombCool.current - dt);
     const p = pos.current;
 
+    // Run 148: he lies head-west along x (head at p.x - 1.45), so hits count anywhere along him, not only his feet.
+    const onBody = (x: number, z: number) => Math.hypot(x - Math.min(p.x, Math.max(p.x - 1.45, x)), z - p.z);
     if (phase.current === "sleep") {
       p.x += (BED.x - p.x) * Math.min(1, dt * 2);
       p.z += (BED.z - p.z) * Math.min(1, dt * 2);
@@ -79,8 +81,8 @@ export function Curious() {
         if (flinch.current <= 0) flinch.current = 0.5;
         live.listen = "Mmm. Five more minutes.";
       } else if (
-        Object.values(live.chickens).some((c) => c && Math.hypot(c.x - p.x, c.z - p.z) < 0.9) ||
-        live.throws.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 1.0 && t.y < heightAt(p.x, p.z) + 1.2)
+        Object.values(live.chickens).some((c) => c && onBody(c.x, c.z) < 0.9) ||
+        live.throws.some((t) => onBody(t.x, t.z) < 1.0 && t.y < heightAt(p.x, p.z) + 1.2)
       ) {
         // A thrown hen, pot or rock landing on him.
         phase.current = "up";
@@ -99,7 +101,7 @@ export function Curious() {
         live.listen = "Hey! Huh?";
         shout.current = "Hey! Huh?";
         wakeSay.current = "You walked right into me. I was dreaming about soup. Mind your feet.";
-      } else if (live.arrows.some((a) => a.kind === "knife" && Math.hypot(a.x - p.x, a.z - p.z) < 1.2)) {
+      } else if (live.arrows.some((a) => a.kind === "knife" && onBody(a.x, a.z) < 1.0)) {
         live.listen = "Ow. I was dreaming about soup.";
         shout.current = "Ow. I was dreaming about soup.";
         phase.current = "up";
