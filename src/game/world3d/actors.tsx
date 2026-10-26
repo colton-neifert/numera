@@ -784,7 +784,7 @@ function FluteNotes() {
 
 /** Run 96: three fingers on top of the flute in each fist that lift off and press back down on their own
  *  little rhythm while playing (hidden otherwise). Pivot at the knuckle; +x rotation lifts the tip. */
-function FluteFingers({ seed }: { seed: number }) {
+function FluteFingers({ seed, skin }: { seed: number; skin?: string }) {
   const g = useRef<THREE.Group>(null);
   const f = useRef<(THREE.Group | null)[]>([]);
   const t = useRef(0);
@@ -809,9 +809,9 @@ function FluteFingers({ seed }: { seed: number }) {
     <group ref={g} visible={false}>
       {[-0.026, 0, 0.026].map((x, i) => (
         <group key={x} ref={(el) => void (f.current[i] = el)} position={[x, -0.028, -0.05]}>
-          <mesh position={[0, -0.02, -0.004]}>
-            <boxGeometry args={[0.021, 0.042, 0.018]} />
-            {lamb(tintHex(HERO_GLOVE, -0.06), { kind: "leather" })}
+          <mesh position={[0, -0.02, -0.004]} /* Run 148 HAND_ROUND: bare rounded fingertips, matching the new fist */>
+            <capsuleGeometry args={[0.0105, 0.024, 3, 8]} />
+            {skin ? lamb(skin, { kind: "skin" }) : lamb(tintHex(HERO_GLOVE, -0.06), { kind: "leather" })}
           </mesh>
         </group>
       ))}
@@ -3177,7 +3177,7 @@ export function Humanoid({
             ) : null}
             <group ref={lHand} name={hero ? "heroHandL" : undefined} position={[0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
               <HandFingers skin={look.skin} round={hero} /* Run 147s: bare hands (ref); Run 148: rounded */ />
-              {hero ? <FluteFingers seed={0.37} /> : null}
+              {hero ? <FluteFingers seed={0.37} skin={look.skin} /> : null}
             </group>
             {hero ? (
               <mesh ref={rockG} visible={false} position={[0.02, -0.3, 0.06]} castShadow>
@@ -3237,7 +3237,7 @@ export function Humanoid({
             ) : null}
             <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
               <HandFingers skin={look.skin} round={hero} /* Run 147s: bare hands (ref); Run 148: rounded */ />
-              {hero ? <FluteFingers seed={1.81} /> : null}
+              {hero ? <FluteFingers seed={1.81} skin={look.skin} /> : null}
             </group>
             {hero ? (
               <group ref={axe} visible={false} position={[-0.026, -0.26, 0.05]} rotation={[0.35, 0.2, 0.45]}>
