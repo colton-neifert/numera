@@ -7,8 +7,13 @@ import { lamb } from "./mats";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { consumeTalk } from "../input";
+import { Humanoid, type HumanLook } from "./actors";
 
-const BED = { x: -4, z: -136 };
+// Run 148 SLEEPER: a real villager body (was two boxes), a sleepy farmhand in a patched vest.
+const NAPPER: HumanLook = { tunic: "#7a5a3a", sash: "#3d4a62", hair: "#5a3a22", skin: "#e2b48e", boots: "#4a3220", pants: "#3d4a62", shirt: "#d8cfb8", kit: "vest", build: "stocky", brows: "neutral", mouth: "smile", eyes: "#4a3a2a" };
+
+// Run 148 SLEEPER: was (-4, -136), in the creek bed (1.1 m under the bank, out of sight). Dry grass south of it now.
+const BED = { x: -3, z: -143 };
 const DOOR = { x: 16, z: -90 };
 const POT = { x: -14, z: -102 };
 const SIGN = { x: 24, z: -114 };
@@ -48,8 +53,18 @@ export function Curious() {
   const bombN = useRef(0);
   const windowN = useRef(0);
   const doorM = useRef<THREE.Group>(null);
+  // Run 148 SLEEPER: floating Zs, a startle (hop, lean back, "!"), then he turns and talks to you on his own.
+  const zs = useRef<(THREE.Group | null)[]>([]);
+  const bang = useRef<THREE.Group>(null);
+  const zT = useRef(0);
+  const startle = useRef(0);
+  const flinch = useRef(0);
+  const wakeSay = useRef<string | null>(null);
+  const shout = useRef("");
+  const face = useRef(0);
+  const scare = useRef(false);
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     bombCool.current = Math.max(0, bombCool.current - dt);
     const p = pos.current;
 
@@ -61,14 +76,42 @@ export function Curious() {
         sfx.chime();
         live.listen = q("curious-blanket") ? "I remember you. I was having a very good dream." : "This guy seems to be asleep.";
       } else if (live.slash && Math.hypot(live.slash.x - p.x, live.slash.z - p.z) < 1.5) {
+        if (flinch.current <= 0) flinch.current = 0.5;
         live.listen = "Mmm. Five more minutes.";
+      } else if (
+        Object.values(live.chickens).some((c) => c && Math.hypot(c.x - p.x, c.z - p.z) < 0.9) ||
+        live.throws.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 1.0 && t.y < heightAt(p.x, p.z) + 1.2)
+      ) {
+        // A thrown hen, pot or rock landing on him.
+        phase.current = "up";
+        yell.current = 1.3;
+        startle.current = 1;
+        sfx.crow();
+        live.listen = "WHA-?!";
+        shout.current = "WHA-?!";
+        wakeSay.current = "Was that... a chicken? Who throws things at a sleeping man? ...Oh. It's you, {name}. Hello.";
+      } else if (d < 0.8 && Math.abs(live.speed) > 1.5 && !live.mounted) {
+        // Bumped into.
+        phase.current = "up";
+        yell.current = 1.1;
+        startle.current = 1;
+        sfx.thud();
+        live.listen = "Hey! Huh?";
+        shout.current = "Hey! Huh?";
+        wakeSay.current = "You walked right into me. I was dreaming about soup. Mind your feet.";
       } else if (live.arrows.some((a) => a.kind === "knife" && Math.hypot(a.x - p.x, a.z - p.z) < 1.2)) {
         live.listen = "Ow. I was dreaming about soup.";
+        shout.current = "Ow. I was dreaming about soup.";
         phase.current = "up";
         yell.current = 1.4;
+        startle.current = 1;
+        wakeSay.current = "A knife. In my nap. Do you know how hard it is to fall asleep out here?";
       } else if (live.blast && Math.hypot(live.blast.x - p.x, live.blast.z - p.z) < 3.6) {
         phase.current = "up";
         yell.current = 1.6;
+        startle.current = 1;
+        wakeSay.current = "My ears are ringing. Next time, just say good morning.";
+        shout.current = "WHO BOMBS A SLEEPING MAN?!";
         sfx.crow();
         live.listen = "WHO BOMBS A SLEEPING MAN?!";
         if (!q("curious-blanket")) {
@@ -80,12 +123,40 @@ export function Curious() {
       }
     } else if (phase.current === "up") {
       yell.current -= dt;
-      if (yell.current <= 0) phase.current = "run";
+      // The startle hops him back off you to a talking distance (a bump left him 0.5 m away, in your face).
+      {
+        const ax = p.x - live.x;
+        const az = p.z - live.z;
+        const ad = Math.hypot(ax, az) || 1;
+        if (ad < 1.3) {
+          p.x += (ax / ad) * Math.min(1.3 - ad, dt * 4);
+          p.z += (az / ad) * Math.min(1.3 - ad, dt * 4);
+        }
+      }
+      if (yell.current <= 0) {
+        phase.current = "run";
+        // He starts talking to you by himself once the fright passes.
+        if (wakeSay.current) {
+          if (!live.talking && !live.pendingTalk) {
+            live.napShout = shout.current;
+            live.napSay = wakeSay.current;
+            live.npcPos.napper = { x: p.x, z: p.z, yaw: face.current };
+            live.pendingTalk = "napper";
+            live.listen = "";
+          }
+          wakeSay.current = null;
+        }
+      }
     } else {
       const tx = BED.x + 8;
       const tz = BED.z + 2;
-      p.x += (tx - p.x) * Math.min(1, dt * 1.6);
-      p.z += (tz - p.z) * Math.min(1, dt * 1.6);
+      // Talking to you, he stands still (the talk camera frames him from live.npcPos).
+      const chatting = live.talking && live.talkNpc === "napper";
+      if (!chatting) {
+        p.x += (tx - p.x) * Math.min(1, dt * 1.6);
+        p.z += (tz - p.z) * Math.min(1, dt * 1.6);
+      }
+      live.npcPos.napper = { x: p.x, z: p.z, yaw: face.current };
       back.current += dt;
       if (Math.hypot(live.x - p.x, live.z - p.z) < 1.5 && free() && consumeTalk()) {
         live.listen = "I was asleep. I am choosing to stay that way.";
@@ -100,8 +171,41 @@ export function Curious() {
       const y = heightAt(p.x, p.z);
       body.current.position.set(p.x, y, p.z);
       const up = phase.current !== "sleep";
-      body.current.rotation.z = up ? 0 : Math.PI / 2;
-      body.current.position.y = y + (up ? 0 : 0.15);
+      startle.current = Math.max(0, startle.current - dt * 1.4);
+      flinch.current = Math.max(0, flinch.current - dt);
+      const st = startle.current;
+      scare.current = st > 0.05;
+      // Startle: a hop up and a lean back; a sword swing over him makes him twitch in his sleep.
+      body.current.rotation.z = up ? 0 : Math.PI / 2 + Math.sin(flinch.current * 40) * flinch.current * 0.12;
+      body.current.position.y = y + (up ? Math.max(0, Math.sin(Math.min(1, (1 - st) * 2.2) * Math.PI)) * 0.35 * (st > 0 ? 1 : 0) : 0.15);
+      // Awake, he turns to look at you when you're within 7 m.
+      const hd = Math.hypot(live.x - p.x, live.z - p.z);
+      if (up && hd < 7) {
+        const want = Math.atan2(p.x - live.x, p.z - live.z);
+        let dy = want - face.current;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        face.current += dy * Math.min(1, dt * 6);
+      }
+      body.current.rotation.y = up ? face.current : 0;
+      body.current.rotation.x = up ? -st * 0.35 : 0;
+      if (bang.current) {
+        bang.current.visible = st > 0.05;
+        bang.current.position.set(p.x, y + 2.0 + st * 0.15, p.z);
+        bang.current.scale.setScalar(0.6 + Math.min(1, (1 - st) * 5) * 0.4);
+        bang.current.quaternion.copy(state.camera.quaternion);
+      }
+      // Zs drift up off his head while he sleeps.
+      zT.current += dt;
+      zs.current.forEach((g, i) => {
+        if (!g) return;
+        const u = (zT.current * 0.45 + i / 3) % 1;
+        g.visible = !up;
+        g.position.set(p.x - 1.45 + u * 0.35 + Math.sin(u * 6 + i) * 0.08, y + 0.45 + u * 1.1, p.z);
+        g.scale.setScalar(0.5 + u * 0.7);
+        g.quaternion.copy(state.camera.quaternion);
+        const m = (g.children[0] as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
+        if (m) m.opacity = Math.sin(u * Math.PI) * 0.95;
+      });
     }
 
     knockIdle.current += dt;
@@ -227,13 +331,34 @@ export function Curious() {
   return (
     <group>
       <group ref={body} position={[BED.x, yBed, BED.z]}>
-        <mesh position={[0, 0.35, 0]}>
-          <boxGeometry args={[0.42, 0.7, 0.28]} />
-          {lamb("#3d4a62")}
+        <Humanoid look={NAPPER} scare={scare} />
+      </group>
+      {[0, 1, 2].map((i) => (
+        <group key={i} ref={(g) => (zs.current[i] = g)}>
+          {/* A "Z": top bar, diagonal, bottom bar. */}
+          <mesh position={[0, 0.09, 0]}>
+            <boxGeometry args={[0.16, 0.035, 0.02]} />
+            <meshBasicMaterial color="#f4f0ff" transparent depthWrite={false} />
+          </mesh>
+          <mesh rotation={[0, 0, Math.atan2(0.18, 0.14)]}>
+            <boxGeometry args={[0.22, 0.035, 0.02]} />
+            <meshBasicMaterial color="#f4f0ff" transparent depthWrite={false} />
+          </mesh>
+          <mesh position={[0, -0.09, 0]}>
+            <boxGeometry args={[0.16, 0.035, 0.02]} />
+            <meshBasicMaterial color="#f4f0ff" transparent depthWrite={false} />
+          </mesh>
+        </group>
+      ))}
+      <group ref={bang} visible={false}>
+        {/* "!" over his head. */}
+        <mesh position={[0, 0.12, 0]}>
+          <boxGeometry args={[0.07, 0.24, 0.05]} />
+          <meshBasicMaterial color="#ffd23a" />
         </mesh>
-        <mesh position={[0, 0.78, 0]}>
-          <boxGeometry args={[0.26, 0.26, 0.26]} />
-          {lamb("#e6c2a0")}
+        <mesh position={[0, -0.06, 0]}>
+          <boxGeometry args={[0.07, 0.07, 0.05]} />
+          <meshBasicMaterial color="#ffd23a" />
         </mesh>
       </group>
       <group ref={doorM} position={[DOOR.x, yDoor + 1.05, DOOR.z]}>

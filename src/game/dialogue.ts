@@ -1889,7 +1889,23 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
       ? { ...n, x: vWorld(n.x, n.z).x, z: vWorld(n.x, n.z).z }
       : n;
   return decorate(placed);
-});
+}).concat([
+  {
+    // Run 148 SLEEPER: the napper south of the square (curious.tsx draws and places him; "arena" keeps the town
+    // list from drawing a second one). Woken by a bomb, a thrown hen/pot/rock, a knife or a bump, he startles and
+    // then opens this talk himself; live.napSay holds the line for what woke him.
+    id: "napper",
+    name: "Dozy",
+    world: "arena",
+    x: 0,
+    z: 0,
+    facing: 0,
+    lines: ({ name }) => [
+      { speaker: "Dozy", text: live.napShout || "Huh?!" },
+      { speaker: "Dozy", text: (live.napSay || "I was asleep.").replaceAll("{name}", name) },
+    ],
+  },
+]);
 
 export function npcsIn(world: WorldId): NpcDef[] {
   return NPCS.filter((n) => {

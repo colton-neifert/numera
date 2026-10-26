@@ -48,6 +48,9 @@ export const live = {
   nearNpc: null as string | null,
   talking: false,
   pendingTalk: null as string | null,
+  /** Run 148 SLEEPER: what the woken napper shouts, then says (dialogue.ts "napper"). */
+  napShout: "",
+  napSay: "",
   talkNpc: null as string | null,
   nearMail: false,
   mailAct: null as null | "open" | "reach" | "pull",
