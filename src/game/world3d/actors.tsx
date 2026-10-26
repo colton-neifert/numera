@@ -2350,9 +2350,11 @@ export function Humanoid({
       // knees trailed the hips by 7-14 cm and the toes pointed down. Now a real tuck: thighs forward (0.8/0.6),
       // shins folded under (-1.8/-1.6): boots 5-9 cm higher than standing (were 2-6 cm lower, toes down).
       const reach = !up && live.airVy < -3 ? Math.min(1, (-live.airVy - 3) / 6) : 0;
-      setArms(up ? -2.05 : -0.42, 0.1, up ? 0.22 : 0.48, up ? -2.05 : -0.42, -0.1, up ? -0.22 : -0.48);
-      if (lFore.current) lFore.current.rotation.set(up ? -0.55 : -0.2, 0, 0.06);
-      if (rFore.current) rFore.current.rotation.set(up ? -0.55 : -0.2, 0, -0.06);
+      // Run 148 JUMP_OOT: arms spread out to the sides for balance (a little forward), not flung back overhead with
+      // the sword; falling, they lift a touch higher, reaching for balance.
+      setArms(up ? 0.35 : 0.2, 0.1, up ? 1.05 : 1.25, up ? 0.35 : 0.2, -0.1, up ? -1.05 : -1.25);
+      if (lFore.current) lFore.current.rotation.set(up ? 0.45 : 0.3, 0, 0.06);
+      if (rFore.current) rFore.current.rotation.set(up ? 0.45 : 0.3, 0, -0.06);
       if (lLeg.current) {
         lLeg.current.position.set(-0.15, 0.52, 0);
         lLeg.current.rotation.set(launch ? 0.1 : up ? 0.8 : 0.12 - reach * 0.18, 0, 0.05);
