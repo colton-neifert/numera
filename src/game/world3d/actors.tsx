@@ -2497,7 +2497,7 @@ export function Humanoid({
     // Run 148 NATURAL_ELBOW (Payton: "real movement"): + bends the elbow forward on this rig (see the hurt flinch);
     // the gait used -0.22..-0.6, which bent every walker's elbows backwards. Now a soft bend at rest, more as the
     // arm swings forward, and runners carry their forearms high.
-    const elbowBase = walk ? (sprinting ? 1.15 : running ? 0.95 : 0.3) : 0.14;
+    const elbowBase = walk ? (sprinting ? 1.15 : running ? 0.95 : 0.3) : hero ? 0.36 + breath * 0.6 : 0.14; // Run 148 HERO_IDLE: relaxed elbows that ease with the breath
     const elbowSw = walk ? (running ? 0.35 : 0.42) : 0;
     if (lFore.current) lFore.current.rotation.set(elbowBase + Math.max(0, -ce) * elbowSw, 0.04, 0.05);
     if (rFore.current) rFore.current.rotation.set(elbowBase + Math.max(0, ce) * elbowSw, -0.04, -0.05);
@@ -2570,7 +2570,7 @@ export function Humanoid({
     const gaitLean = walk ? (sprinting ? 0.26 : running ? 0.17 : 0.06) + (gb - 0.5) * 0.08 : 0;
     root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? gaitLean : Math.sin(phase.current * 0.5) * 0.015);
     root.current.rotation.y = walk ? ce * (running ? 0.07 : 0.05) : 0;
-    root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * 0.02;
+    root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * (hero ? 0.04 : 0.02); // Run 148 HERO_IDLE: a readable weight shift
     if (walk && torso.current) torso.current.rotation.y = -ce * (sprinting ? 0.2 : running ? 0.16 : 0.1);
     root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) * gBob - Math.min(lAir, rAir) * 0.02 : 0) - (walk ? 0 : land * 0.03) - pelvisDrop;
     // Run 60: turn and stop accents on top of the gait (visual only; see turnStop.ts).
