@@ -44,6 +44,7 @@ import {
 } from "../input";
 import { beginTalk, doorNeedsMath, noteMathAsked } from "../mathSpots";
 import { setNpcSolid } from "./npcSolid";
+import { WandChest } from "./wandChest";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { actionLabel } from "../actionLabel";
 import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind } from "./targeting";
@@ -6191,6 +6192,7 @@ function WorldScene({
     <>
       <DayNight worldId={worldId} />
       <GeoSweep />
+      <WandChest grant={grantChestItem} />
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />

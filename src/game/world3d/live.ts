@@ -309,6 +309,8 @@ export const live = {
     n: number;
   }[],
   getItem: null as string | null,
+  /** Run 148 PAYTON_WAND: a chest the Wand menu dropped (never saved). */
+  wandChest: null as null | { x: number; z: number; yaw: number; item: string; coins: number; opened: boolean },
   sheep: {} as Record<string, { x: number; z: number; r: number }>,
   chickens: {} as Record<string, { x: number; z: number; r: number }>,
   carryId: null as string | null,

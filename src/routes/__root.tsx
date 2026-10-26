@@ -1,3 +1,4 @@
+import { PaytonWand } from "../game/components/PaytonWand";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
@@ -46,6 +47,7 @@ export const Route = createRootRoute({
         <PreviewHostBridge />
         <AuthProvider>
           <Outlet />
+          <PaytonWand />
         </AuthProvider>
         <Scripts />
       </body>
