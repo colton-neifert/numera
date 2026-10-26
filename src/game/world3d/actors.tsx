@@ -1248,6 +1248,15 @@ export function Humanoid({
       if (walk && m.v > 0.3) npcV = Math.min(8, m.v);
     }
     const mover = hero ? heroMove() : walk ? npcV : 0;
+    // Run 148 NPC_GAIT: per-villager walk (from their idle seed): a quick short-stepper, a slow long-strider,
+    // a bouncy one, a stiff-armed one. Cadence and stride trade off so the feet still cover the same ground.
+    const gv = hero ? 0.5 : Math.min(1, Math.max(0, (seed.tempo - 0.85) / 0.3));
+    const ga = hero ? 0.5 : (seed.phase * 0.37) % 1;
+    const gb = hero ? 0.5 : (seed.phase * 1.73) % 1;
+    const gCad = hero ? 1 : 0.88 + gv * 0.24;
+    const gStride = hero ? 1 : 1 / gCad;
+    const gArm = hero ? 1 : 0.7 + ga * 0.6;
+    const gBob = hero ? 1 : 1.3 + gb * 0.9;
     const cadence = riding
       ? 10.8
       : scared
@@ -1260,7 +1269,7 @@ export function Humanoid({
               ? 13
               : viewA === "walk"
                 ? 8.2
-                : (6.4 + mover * 0.85) * (hero ? surfCad : 1);
+                : (6.4 + mover * 0.85) * (hero ? surfCad : gCad);
     phase.current += dt * cadence * (hero && live.speed < -0.2 && walk ? -1 : 1);
     if (hero) live.footPhase = phase.current;
     const ce = walk ? Math.sin(phase.current) : 0;
@@ -2420,7 +2429,7 @@ export function Humanoid({
     const gaitSpd = hero ? heroMove() : 0;
     const sprinting = walk && (viewA === "sprint" || (hero && gaitSpd > 9.2));
     const running = walk && (sprinting || viewA === "run" || (hero && gaitSpd > 5.4));
-    const stride = walk ? (kid ? 0.42 : 0.58) * (sprinting ? 1.55 : running ? 1.28 : 1) : 0;
+    const stride = walk ? (kid ? 0.42 : 0.58) * (sprinting ? 1.55 : running ? 1.28 : 1) * gStride : 0;
     const kneeLift = walk ? (sprinting ? 1.05 : running ? 0.78 : kid ? 0.62 : 0.72) + surfKnee : 0;
     const step = Math.cos(phase.current);
     const land = hero ? live.landSquash : 0;
@@ -2484,7 +2493,7 @@ export function Humanoid({
         }
       }
     }
-    const armAmp = walk ? (sprinting ? 0.95 : running ? 0.72 : kid ? 0.7 : 0.48) : 0;
+    const armAmp = walk ? (sprinting ? 0.95 : running ? 0.72 : kid ? 0.7 : 0.48) * gArm : 0;
     // Run 148 NATURAL_ELBOW (Payton: "real movement"): + bends the elbow forward on this rig (see the hurt flinch);
     // the gait used -0.22..-0.6, which bent every walker's elbows backwards. Now a soft bend at rest, more as the
     // arm swings forward, and runners carry their forearms high.
@@ -2558,12 +2567,12 @@ export function Humanoid({
     // Run 148 GAIT_OOT (Payton: walk/run with weight like OoT): + pitches forward on this rig (the sneak crouch is
     // +0.32), so the old -0.1 run lean leaned him back. Now he leans into the stride, more as he speeds up, and
     // the shoulders counter-twist against the hips so the arm swing reads.
-    const gaitLean = walk ? (sprinting ? 0.26 : running ? 0.17 : 0.06) : 0;
+    const gaitLean = walk ? (sprinting ? 0.26 : running ? 0.17 : 0.06) + (gb - 0.5) * 0.08 : 0;
     root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? gaitLean : Math.sin(phase.current * 0.5) * 0.015);
     root.current.rotation.y = walk ? ce * (running ? 0.07 : 0.05) : 0;
     root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * 0.02;
     if (walk && torso.current) torso.current.rotation.y = -ce * (sprinting ? 0.2 : running ? 0.16 : 0.1);
-    root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) - Math.min(lAir, rAir) * 0.02 : 0) - (walk ? 0 : land * 0.03) - pelvisDrop;
+    root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) * gBob - Math.min(lAir, rAir) * 0.02 : 0) - (walk ? 0 : land * 0.03) - pelvisDrop;
     // Run 60: turn and stop accents on top of the gait (visual only; see turnStop.ts).
     if (hero && !hopping && !slam && live.grounded && !live.mounted && !live.swim && !live.climbing) {
       const o = stepTurnStop(turnStop.current, Math.min(dt, 0.05), heroMove(), live.yawRate || 0);
