@@ -2510,9 +2510,14 @@ export function Humanoid({
       lArm.current.rotation.set(-0.96 - knead, 0.1, 0.14);
     }
     if (chest.current) chest.current.scale.set(1 + breath * 0.45, 1 + breath, 1 + breath * 0.22);
-    root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? (running ? -0.1 : -0.04) : Math.sin(phase.current * 0.5) * 0.015);
-    root.current.rotation.y = 0;
+    // Run 148 GAIT_OOT (Payton: walk/run with weight like OoT): + pitches forward on this rig (the sneak crouch is
+    // +0.32), so the old -0.1 run lean leaned him back. Now he leans into the stride, more as he speeds up, and
+    // the shoulders counter-twist against the hips so the arm swing reads.
+    const gaitLean = walk ? (sprinting ? 0.26 : running ? 0.17 : 0.06) : 0;
+    root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? gaitLean : Math.sin(phase.current * 0.5) * 0.015);
+    root.current.rotation.y = walk ? ce * (running ? 0.07 : 0.05) : 0;
     root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * 0.02;
+    if (walk && torso.current) torso.current.rotation.y = -ce * (sprinting ? 0.2 : running ? 0.16 : 0.1);
     root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) - Math.min(lAir, rAir) * 0.02 : 0) - (walk ? 0 : land * 0.03) - pelvisDrop;
     // Run 60: turn and stop accents on top of the gait (visual only; see turnStop.ts).
     if (hero && !hopping && !slam && live.grounded && !live.mounted && !live.swim && !live.climbing) {
