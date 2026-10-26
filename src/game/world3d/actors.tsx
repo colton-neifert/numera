@@ -1510,9 +1510,11 @@ export function Humanoid({
       const e = Math.sin(live.climbPhase);
       const moving = Math.abs(live.climbV) > 0.12;
       const reach = moving ? e : 0.35;
-      setArms(-2.62 + reach * 0.95, 0.18, 0.28, -2.62 - reach * 0.95, -0.18, -0.28);
-      if (lFore.current) lFore.current.rotation.set(-1.05 - reach * 0.35, 0.08, 0.18);
-      if (rFore.current) rFore.current.rotation.set(-1.05 + reach * 0.35, -0.08, -0.18);
+      // Run 148 CLIMB_REACH: a bigger hand-over-hand: the reaching arm goes higher and straightens, the pulling
+      // arm comes down with the elbow folded (was +-0.95 at the shoulder, +-0.35 at the elbow).
+      setArms(-2.62 + reach * 1.15, 0.18, 0.28, -2.62 - reach * 1.15, -0.18, -0.28);
+      if (lFore.current) lFore.current.rotation.set(-0.9 - reach * 0.75, 0.08, 0.18);
+      if (rFore.current) rFore.current.rotation.set(-0.9 + reach * 0.75, -0.08, -0.18);
       if (lLeg.current) {
         lLeg.current.position.set(-0.12, 0.5, 0.08);
         lLeg.current.rotation.set(0.42 + reach * 1.12, 0.1, 0.1);
