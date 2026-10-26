@@ -5918,9 +5918,17 @@ const SONG_TEACHERS = new Set(["mira", "tallow", "hal", "bram", "nana", "willow"
 function FieldNpcs({ worldId }: { worldId: WorldId }) {
   const [inside, setInside] = useState(false);
   const [at, setAt] = useState({ x: live.x, z: live.z });
+  // Run 148 NPC_HIGH: the first render ran before onCreated set live.quality to "high", took the cheap path (six
+  // nearest to the spawn spot) and never re-rendered on high, so high graphics showed only the keep folk and Hal:
+  // Oakstead's villagers were missing. Re-render once the quality the list was built for is stale.
+  const builtCheap = useRef<boolean | null>(null);
   useFrame(() => {
     const v = Boolean(live.house);
     if (v !== inside) setInside(v);
+    if (builtCheap.current !== null && builtCheap.current !== (live.quality !== "high")) {
+      builtCheap.current = null;
+      setAt({ x: live.x, z: live.z });
+    }
     if (live.quality !== "high" && Math.hypot(live.x - at.x, live.z - at.z) > 10) setAt({ x: live.x, z: live.z });
   });
   const list = npcsIn(worldId);
@@ -5930,6 +5938,7 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
   }
   const plat = heightAt(TREE_HOME.x, TREE_HOME.z) + TREE_HOUSE_H;
   const cheap = live.quality !== "high";
+  builtCheap.current = cheap;
   const shown = (() => {
     if (!cheap) return list;
     const houseId = live.house;
