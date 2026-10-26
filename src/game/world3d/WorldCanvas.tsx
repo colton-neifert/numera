@@ -1561,8 +1561,8 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       if (k > 0.001) {
         fogCol.current.lerp(tmpA.current.set("#b9cde0"), 0.55 * k);
         // The cliffs ring the map ~150-300 m out; with fog reaching 760 m they took almost none. Pull the far end in.
-        fogFar += (380 - fogFar) * k;
-        fogNear += (Math.min(fogNear, 50) - fogNear) * k;
+        fogFar += (400 - fogFar) * k;
+        fogNear += (Math.min(fogNear, 75) - fogNear) * k; // 50 ghosted trees ~120 m out in open fields
       }
     }
     atmo.horizon.copy(fogCol.current);
