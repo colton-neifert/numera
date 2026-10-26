@@ -104,7 +104,8 @@ export function npcIris(id: string | undefined, own?: string): string {
  * keyword cues only; null keeps the speaker's own mood (or happy). The mouth still flaps over the top.
  */
 export function lineExpr(text: string): Expression | null {
-  const t = text.toLowerCase();
+  // Run 148 TALK_FACES2: the dialogue uses curly apostrophes (’), which the I'm/it's/don't cues never matched.
+  const t = text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/empty-handed/g, "");
   if (!t) return null;
   // Run 32e: "I am fine" said over something sad reads as a forced smile.
   if (/\b(i'?m fine|i am fine|it'?s fine|it is fine|do(?:n'?t| not) worry about me|just in case)\b/.test(t)) return "forced";
@@ -123,5 +124,7 @@ export function lineExpr(text: string): Expression | null {
   if (/\b(hmm|maybe|wonder|strange|odd|guess|probably)\b/.test(t) || /\?\s*$/.test(t)) return "curious";
   if (/\b(dream|one day|i want|i would like)\b/.test(t)) return "happy";
   if (/\b(blush|embarrass|pretend i did not)\b/.test(t)) return "embarrassed";
+  // A plain exclamation reads as a smile (OoT townsfolk brighten on "!").
+  if (/![\s"']*$/.test(t)) return "happy";
   return null;
 }
