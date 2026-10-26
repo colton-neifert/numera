@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_HOME, TREE_LADDER } from "./field";
+import { heightAt, TREE_HOME, TREE_LADDER, FOREST_GATE } from "./field";
 import { live } from "./live";
 import { useDisposable } from "./useDisposable";
 
@@ -17,9 +17,17 @@ export const FOREST = { x: TREE_HOME.x - 2, z: TREE_HOME.z + 5, r: 19 };
 const LOG_A = Math.atan2(0 - FOREST.x, -108 - FOREST.z);
 const dir = { x: Math.sin(LOG_A), z: Math.cos(LOG_A) };
 const at = (rr: number) => ({ x: FOREST.x + dir.x * rr, z: FOREST.z + dir.z * rr });
-export const LOG_IN = at(FOREST.r - 1.2); // inner mouth (trigger from inside)
-export const LOG_OUT = at(FOREST.r + 4.4); // outer mouth (trigger from outside)
-const LOG_MID = at(FOREST.r + 1.6);
+export const LOG_IN = at(FOREST.r - 3.0); // inner mouth (trigger from inside; the big log starts at r-2.6)
+// Run 149 FOREST_APART (Payton: the log was see-through and came out right beside the wall): the wood's log is a
+// dead-end tube into the wall, black inside; the field-side mouth is a separate log in a rock outcrop at Oakstead's
+// north-east edge (FOREST_GATE), and inside the wood everything beyond the ring is hidden (Isolate).
+const LOG_MID = at(FOREST.r + 0.4);
+const GA = FOREST_GATE.a;
+const gdir = { x: Math.sin(GA), z: Math.cos(GA) };
+/** Field-side mouth (trigger point, just inside the outcrop log) and the spot in front of it. */
+export const LOG_OUT = { x: FOREST_GATE.x + gdir.x * 3.1, z: FOREST_GATE.z + gdir.z * 3.1 };
+const GATE_DEEP = { x: FOREST_GATE.x + gdir.x * 1.5, z: FOREST_GATE.z + gdir.z * 1.5 };
+const GATE_R = 4.4;
 /** New games start here: on the path below the tree-house ladder. */
 export const FOREST_SPAWN = { x: TREE_LADDER.x, z: TREE_LADDER.z + 2.2 };
 
@@ -40,7 +48,7 @@ function wallTrees(): Tree[] {
   for (let row = 0; row < 2; row++) {
     for (let i = 0; i < n; i++) {
       const a = ((i + row * 0.5) / n) * Math.PI * 2;
-      if (angOff(a) < 0.11) continue; // the log goes through here
+      if (row === 0 && angOff(a) < 0.16) continue; // the log goes into the wall here (the outer row stays closed)
       const rr = FOREST.r + 1.4 + row * 2.3 + (hash(i + row * 91) - 0.5) * 1.2;
       out.push({ x: FOREST.x + Math.sin(a) * rr, z: FOREST.z + Math.cos(a) * rr, h: 15 + hash(i * 3 + row) * 7, r: 1.5 + hash(i * 7 + row) * 0.7, tone: hash(i * 11 + row) });
     }
@@ -123,7 +131,7 @@ function Rocks() {
     let k = 0;
     for (let i = 0; i < n; i++) {
       const a = ((i + 0.25) / n) * Math.PI * 2;
-      if (angOff(a) < 0.13) continue;
+      if (angOff(a) < 0.16) continue;
       const rr = FOREST.r + 1.9;
       const x = FOREST.x + Math.sin(a) * rr;
       const z = FOREST.z + Math.cos(a) * rr;
@@ -143,31 +151,193 @@ function Rocks() {
   );
 }
 
-/** The hollow log through the wall. */
+/** The hollow log into the wall. Run 149: black a short way in (an unlit cap), and closed behind by the outer row. */
 function Log() {
   const y = heightAt(LOG_MID.x, LOG_MID.z);
   return (
-    <group position={[LOG_MID.x, y + 1.15, LOG_MID.z]} rotation={[0, LOG_A, 0]}>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[1.45, 1.55, 7.4, 12, 1, true]} />
-        <meshLambertMaterial color="#5a3e26" side={THREE.DoubleSide} />
+    <group position={[LOG_MID.x, y + LOG_R * 0.7, LOG_MID.z]} rotation={[0, LOG_A, 0]}>
+      <HollowLog len={6} />
+    </group>
+  );
+}
+
+/** Dark heartwood textures (made once): bark-grain streaks for the inside wall, and growth rings that fade to
+ * deep shadow for the plug a way in, so the tunnel reads as deep and dark, never see-through or a flat black disc. */
+let woodTex: { grain: THREE.Texture; rings: THREE.Texture } | null = null;
+function woodTextures() {
+  if (woodTex) return woodTex;
+  const g = document.createElement("canvas");
+  g.width = 64;
+  g.height = 256;
+  const gx = g.getContext("2d")!;
+  gx.fillStyle = "#2a1a0e";
+  gx.fillRect(0, 0, 64, 256);
+  for (let i = 0; i < 46; i++) {
+    const x = (hash(i * 3.3) * 64) | 0;
+    gx.fillStyle = hash(i) > 0.5 ? "rgba(70,44,22,0.55)" : "rgba(12,7,3,0.6)";
+    gx.fillRect(x, 0, 1 + ((hash(i * 7) * 3) | 0), 256);
+  }
+  // Deeper in = darker (v runs along the log).
+  const fade = gx.createLinearGradient(0, 0, 0, 256);
+  fade.addColorStop(0, "rgba(0,0,0,0)");
+  fade.addColorStop(1, "rgba(0,0,0,0.85)");
+  gx.fillStyle = fade;
+  gx.fillRect(0, 0, 64, 256);
+  const r = document.createElement("canvas");
+  r.width = r.height = 128;
+  const rx = r.getContext("2d")!;
+  rx.fillStyle = "#000";
+  rx.fillRect(0, 0, 128, 128);
+  for (let k = 14; k > 0; k--) {
+    const rad = (k / 14) * 64;
+    const l = Math.round(10 + (k / 14) * 34 + (k % 2) * 6);
+    rx.beginPath();
+    rx.arc(64 + Math.sin(k) * 1.5, 64 + Math.cos(k) * 1.5, rad, 0, Math.PI * 2);
+    rx.fillStyle = `rgb(${l},${Math.round(l * 0.62)},${Math.round(l * 0.32)})`;
+    rx.fill();
+  }
+  const vig = rx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  vig.addColorStop(0, "rgba(0,0,0,0.97)");
+  vig.addColorStop(0.55, "rgba(0,0,0,0.8)");
+  vig.addColorStop(1, "rgba(0,0,0,0.15)");
+  rx.fillStyle = vig;
+  rx.fillRect(0, 0, 128, 128);
+  const grain = new THREE.CanvasTexture(g);
+  grain.wrapS = THREE.RepeatWrapping;
+  grain.repeat.set(3, 1);
+  woodTex = { grain, rings: new THREE.CanvasTexture(r) };
+  return woodTex;
+}
+
+/** A big hollow log (Run 149: 1.5x wider, longer), mouth toward -z (local). Dark heartwood inside; a ringed plug
+ * fading to shadow sits 1.6 m in from each mouth, so nothing past it shows from either side. */
+export const LOG_R = 2.2;
+function HollowLog({ len }: { len: number }) {
+  const h = len / 2;
+  const ri = LOG_R * 0.78;
+  const t = useMemo(() => woodTextures(), []);
+  return (
+    <group>
+      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[LOG_R, LOG_R * 1.06, len, 14, 1, true]} />
+        <meshLambertMaterial color="#5a3e26" side={THREE.FrontSide} flatShading />
       </mesh>
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[0, 0, s * 3.7]}>
-          <ringGeometry args={[1.12, 1.56, 14]} />
-          <meshLambertMaterial color="#c49a64" side={THREE.DoubleSide} />
+      {[-1, 1].map((sg) => (
+        <mesh key={sg} position={[0, 0, sg * h]}>
+          <ringGeometry args={[ri, LOG_R * 1.03, 16]} />
+          <meshLambertMaterial color="#b48a58" side={THREE.DoubleSide} />
         </mesh>
       ))}
-      <mesh position={[0, -1.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[1.9, 7.3]} />
-        <meshLambertMaterial color="#120c08" />
-      </mesh>
-      <mesh position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[1.12, 1.12, 7.2, 12, 1, true]} />
-        <meshBasicMaterial color="#0a0705" side={THREE.BackSide} />
+      {[-1, 1].map((sg) => (
+        <mesh key={`in${sg}`} position={[0, 0, sg * (h - 0.8)]} rotation={[sg * Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[ri, ri, 1.6, 14, 1, true]} />
+          <meshBasicMaterial map={t.grain} color="#c8a080" side={THREE.BackSide} fog={false} />
+        </mesh>
+      ))}
+      {[-1, 1].map((sg) => (
+        <mesh key={`p${sg}`} position={[0, 0, sg * (h - 1.6)]} rotation={[0, sg > 0 ? 0 : Math.PI, 0]}>
+          <circleGeometry args={[ri + 0.02, 24]} />
+          <meshBasicMaterial map={t.rings} side={THREE.DoubleSide} fog={false} />
+        </mesh>
+      ))}
+      <mesh position={[0, -ri + 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[ri * 1.4, len - 0.1]} />
+        <meshBasicMaterial color="#1a1008" fog={false} />
       </mesh>
     </group>
   );
+}
+
+/** Field side: a mossy rock outcrop at Oakstead's edge with a hollow log set into it. */
+function Gate() {
+  const rocks = useMemo(() => {
+    const out: { x: number; z: number; s: number; r: number }[] = [];
+    // Run 149: the boulders sit behind and beside the log (the mouth and its face stay clear).
+    for (let i = 0; i < 9; i++) {
+      const a = GA + Math.PI * 0.5 + (i / 8) * Math.PI;
+      const rr = 3.9 + hash(i * 4.1) * 0.8;
+      out.push({ x: FOREST_GATE.x + Math.sin(a) * rr, z: FOREST_GATE.z + Math.cos(a) * rr, s: 1.8 + hash(i * 2.7) * 1.0, r: hash(i) * 3 });
+    }
+    out.push({ x: FOREST_GATE.x - gdir.x * 2.6, z: FOREST_GATE.z - gdir.z * 2.6, s: 3.0, r: 1 });
+    return out;
+  }, []);
+  const y = heightAt(FOREST_GATE.x, FOREST_GATE.z);
+  return (
+    <group>
+      {rocks.map((r, i) => (
+        <mesh key={i} position={[r.x, heightAt(r.x, r.z) + r.s * 0.55, r.z]} rotation={[r.r, r.r * 2, 0]} scale={[r.s * 1.2, r.s * 1.1, r.s]} castShadow>
+          <dodecahedronGeometry args={[1, 0]} />
+          <meshLambertMaterial color={i % 3 ? "#6a6458" : "#5e6a4c"} flatShading />
+        </mesh>
+      ))}
+      {[0, 1, 2, 3, 4].map((i) => {
+        const a = GA + Math.PI + (i - 2) * 0.5;
+        const rr = 3.4;
+        const x = FOREST_GATE.x + Math.sin(a) * rr;
+        const z = FOREST_GATE.z + Math.cos(a) * rr;
+        const h = 9 + hash(i * 5) * 4;
+        return (
+          <group key={`t${i}`} position={[x, heightAt(x, z), z]}>
+            <mesh position={[0, h * 0.3, 0]}>
+              <cylinderGeometry args={[0.3, 0.5, h * 0.6, 7]} />
+              <meshLambertMaterial color="#4a3222" />
+            </mesh>
+            <mesh position={[0, h * 0.68, 0]}>
+              <coneGeometry args={[2.6, h * 0.7, 8]} />
+              <meshLambertMaterial color="#2f5a2a" flatShading />
+            </mesh>
+          </group>
+        );
+      })}
+      <group position={[FOREST_GATE.x, y + LOG_R * 0.7, FOREST_GATE.z]} rotation={[0, GA + Math.PI, 0]}>
+        <HollowLog len={5.6} />
+      </group>
+    </group>
+  );
+}
+
+/** Inside the wood nothing past the ring is drawn (like an interior): houses, roofs, NPCs, props. */
+const hidden = new Set<THREE.Object3D>();
+const _v = new THREE.Vector3();
+const _s = new THREE.Sphere();
+function Isolate() {
+  const acc = useRef(9);
+  useFrame(({ scene }, dt) => {
+    if (!live.inForest || live.house) {
+      if (hidden.size) {
+        for (const o of hidden) o.visible = true;
+        hidden.clear();
+      }
+      acc.current = 9;
+      return;
+    }
+    acc.current += dt;
+    if (acc.current < 0.25) return;
+    acc.current = 0;
+    scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine && !(o as THREE.Sprite).isSprite) return;
+      if (!o.visible || o.userData.forestKeep) return;
+      const g = m.geometry as THREE.BufferGeometry | undefined;
+      if (!g) return;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if (!g.boundingSphere) return;
+      _s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+      if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) {
+        const im = m as unknown as THREE.InstancedMesh;
+        if (!im.boundingSphere) im.computeBoundingSphere();
+        if (im.boundingSphere) _s.copy(im.boundingSphere).applyMatrix4(o.matrixWorld);
+      }
+      if (_s.radius > 90) return; // ground, sky, water sheets
+      _v.copy(_s.center);
+      const d = Math.hypot(_v.x - FOREST.x, _v.z - FOREST.z) - _s.radius;
+      if (d > FOREST.r + 7) {
+        o.visible = false;
+        hidden.add(o);
+      }
+    });
+  });
+  return null;
 }
 
 /** Dappled light: soft sun flecks on the forest floor and two faint light shafts. */
@@ -238,23 +408,48 @@ export function stepForest() {
   if (dOut > 2.4) armed.out = true;
   if (inside && armed.in && dIn < 1.15) {
     armed.out = false;
-    live.tunnel = { t: 0, phase: "walk", tx: LOG_MID.x, tz: LOG_MID.z, ex: LOG_OUT.x + dir.x * 2.8, ez: LOG_OUT.z + dir.z * 2.8 };
+    const ex = FOREST_GATE.x + gdir.x * 6.2;
+    const ez = FOREST_GATE.z + gdir.z * 6.2;
+    live.tunnel = { t: 0, phase: "walk", tx: LOG_IN.x + dir.x * 1.4, tz: LOG_IN.z + dir.z * 1.4, ex, ez, fy: Math.atan2(-gdir.x, -gdir.z) };
     return;
   }
   if (!inside && armed.out && dOut < 1.15) {
     armed.in = false;
-    live.tunnel = { t: 0, phase: "walk", tx: LOG_MID.x, tz: LOG_MID.z, ex: LOG_IN.x - dir.x * 2.8, ez: LOG_IN.z - dir.z * 2.8 };
+    live.tunnel = { t: 0, phase: "walk", tx: GATE_DEEP.x, tz: GATE_DEEP.z, ex: LOG_IN.x - dir.x * 2.8, ez: LOG_IN.z - dir.z * 2.8, fy: Math.atan2(dir.x, dir.z) };
     return;
   }
   // The wall.
   if (inside && d > FOREST.r - 0.7) {
     live.x = FOREST.x + ux * (FOREST.r - 0.7);
     live.z = FOREST.z + uz * (FOREST.r - 0.7);
-  } else if (!inside && d < FOREST.r + 6.2 && Math.hypot(live.x - LOG_OUT.x, live.z - LOG_OUT.z) > 1.4) {
+  } else if (!inside && d < FOREST.r + 6.2) {
     live.x = FOREST.x + ux * (FOREST.r + 6.2);
     live.z = FOREST.z + uz * (FOREST.r + 6.2);
   }
+  if (!inside) {
+    // The outcrop is solid except its log mouth.
+    const gx = live.x - FOREST_GATE.x;
+    const gz = live.z - FOREST_GATE.z;
+    const gd = Math.hypot(gx, gz);
+    const front = (gx * gdir.x + gz * gdir.z) / (gd || 1);
+    const inMouth = front > 0.6 && Math.abs(gx * gdir.z - gz * gdir.x) < 1.0;
+    if (gd < GATE_R && !inMouth && gd > 0.001) {
+      live.x = FOREST_GATE.x + (gx / gd) * GATE_R;
+      live.z = FOREST_GATE.z + (gz / gd) * GATE_R;
+    }
+  }
   if (inside) {
+    // The big log's flanks (only its mouth lane is open; walking in there triggers the tunnel).
+    const lx = live.x - FOREST.x;
+    const lz = live.z - FOREST.z;
+    const along = lx * dir.x + lz * dir.z;
+    const side = lx * dir.z - lz * dir.x;
+    if (along > FOREST.r - 2.8 && Math.abs(side) < LOG_R + 0.4 && Math.abs(side) > 1.0) {
+      const sg = Math.sign(side);
+      const ns = sg * (LOG_R + 0.4);
+      live.x = FOREST.x + dir.x * along + dir.z * ns;
+      live.z = FOREST.z + dir.z * along - dir.x * ns;
+    }
     for (const t of INNER_TREES) {
       const tx = live.x - t.x;
       const tz = live.z - t.z;
@@ -289,6 +484,8 @@ export function ForestPocket() {
       <Trees list={INNER_TREES} />
       <Rocks />
       <Log />
+      <Gate />
+      <Isolate />
       <Dapple />
     </group>
   );

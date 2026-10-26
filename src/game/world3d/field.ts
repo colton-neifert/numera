@@ -28,6 +28,9 @@ export const TREE_LADDER = { x: TREE_HOME.x, z: TREE_HOME.z + TREE_HD + TREE_DEC
 export const TREE_LADDER_YAW = 0;
 export const TREE_HOUSE_H = 6.35;
 /** Zip line lands in the north meadow, past Oakstead. */
+/** Run 149 FOREST_APART: the field-side way into the home wood, a hollow log in a rock outcrop at Oakstead's north-east
+ * edge, well away from the wood itself. `a` is the way the mouth faces (toward the village). */
+export const FOREST_GATE = { x: 18, z: -168, a: Math.atan2(0 - 18, -108 - -168) };
 export const ZIP_LAND = { x: VX + 12, z: VZ + 48 };
 export const KEEP_Y = 4.6;
 export const KEEP_Z = 96;

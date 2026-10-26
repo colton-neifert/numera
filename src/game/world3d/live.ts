@@ -520,6 +520,8 @@ export const live = {
     tz: number;
     ex: number;
     ez: number;
+    /** Run 149 FOREST_APART: heading on arrival (the two mouths are far apart now). */
+    fy?: number;
   },
   objective: "",
   flip: 0,

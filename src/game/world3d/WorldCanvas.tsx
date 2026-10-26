@@ -2424,7 +2424,7 @@ function Player({
           live.y = heightAt(tun.ex, tun.ez);
           const dx = tun.ex - tun.tx;
           const dz = tun.ez - tun.tz;
-          live.yaw = Math.atan2(-dx, -dz);
+          live.yaw = typeof tun.fy === "number" ? tun.fy : Math.atan2(-dx, -dz);
           tun.phase = "in";
           tun.t = 0;
         }
