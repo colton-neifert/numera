@@ -24,7 +24,12 @@ const PATCHES: [number, number, number][] = [
 const REGROW = 45;
 const CLIPS = 64;
 
-export type Tuft = { x: number; z: number; y: number; h: number; rot: number; cutAt: number };
+export type Tuft = { x: number; z: number; y: number; h: number; rot: number; cutAt: number; heart?: boolean };
+/** Run 152 HEART_GRASS (Payton, item G): hearts come only from this special grass (pink-tipped) and from rocks you
+ *  lift and throw. Ordinary grass gives coins, never hearts. Same tufts every time (by position). */
+export function isHeartTuft(x: number, z: number) {
+  return (Math.round(x * 7 + z * 13) & 15) === 3;
+}
 
 export function longGrassTufts(): Tuft[] {
   const out: Tuft[] = [];
@@ -39,7 +44,7 @@ export function longGrassTufts(): Tuft[] {
       if (Math.hypot(x - 14, z + 58) < 4) continue; // keep the spawn clear
       if (Math.hypot(x - VX, z - VZ) < VR + 6) continue; // not in Oakstead's yards
       if (pondU(x, z) > 0.05 || sampleGrass(x, z) < 0.55) continue;
-      out.push({ x, z, y: heightAt(x, z), h: 0.55 + rnd() * 0.35, rot: rnd() * Math.PI, cutAt: -1e9 });
+      out.push({ x, z, y: heightAt(x, z), h: 0.55 + rnd() * 0.35, rot: rnd() * Math.PI, cutAt: -1e9, heart: isHeartTuft(x, z) });
     }
   }
   return out;
@@ -65,6 +70,8 @@ export function spawnClippings(x: number, y: number, z: number, n: number, sprea
   }
 }
 
+const PLAIN_TINT = new THREE.Color("#3f8a3a");
+const HEART_TINT = new THREE.Color("#d0507e");
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
@@ -112,16 +119,13 @@ export function LongGrass() {
         if ((seed & 7) === 0) {
           useGame.getState().addCoins(1);
           live.hint = "A coin in the grass.";
-        } else if ((seed & 7) === 3) {
-          // Brief 8: some tufts hide a heart, and it only drops when you're hurt (real store hp, like OoT).
-          const g = useGame.getState();
-          const before = g.hp;
-          g.healGrass();
-          if (useGame.getState().hp > before) {
-            sfx.heart();
-            live.hint = "A heart in the grass.";
-            live.grassHearts = (live.grassHearts ?? 0) + 1;
-          }
+        }
+        if (t.heart) {
+          // Run 152 HEART_GRASS: the pink grass always lets a heart float out (a pickup, so a bottle can catch it).
+          live.drops.push({ id: `hg-${Math.round(t.x * 10)}-${Math.round(t.z * 10)}-${Math.round(now)}`, kind: "heart", x: t.x, y: t.y + 0.4, z: t.z, n: 1 });
+          sfx.heart();
+          live.hint = "A heart in the pink grass!";
+          live.grassHearts = (live.grassHearts ?? 0) + 1;
         }
       }
       if (n > 0) {
@@ -144,6 +148,11 @@ export function LongGrass() {
         im.setMatrixAt(i, _m.compose(_p, _q, _s));
       }
       im.instanceMatrix.needsUpdate = true;
+      if (!im.userData.tinted) {
+        im.userData.tinted = true;
+        for (let i = 0; i < tufts.length; i++) im.setColorAt(i, tufts[i]!.heart ? HEART_TINT : PLAIN_TINT);
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      }
       dirty.current = growing;
     }
     const cm = clipMesh.current;
@@ -173,7 +182,7 @@ export function LongGrass() {
   return (
     <>
       <instancedMesh ref={mesh} args={[geo, undefined, tufts.length]} frustumCulled={false} castShadow={false}>
-        <meshLambertMaterial color="#3f8a3a" flatShading side={THREE.DoubleSide} />
+        <meshLambertMaterial color="#ffffff" flatShading side={THREE.DoubleSide} />
       </instancedMesh>
       <instancedMesh ref={clipMesh} args={[undefined, undefined, CLIPS]} frustumCulled={false}>
         <planeGeometry args={[0.07, 0.16]} />

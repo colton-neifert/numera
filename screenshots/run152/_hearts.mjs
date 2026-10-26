@@ -1,0 +1,31 @@
+import { boot } from "/workspace/numera/screenshots/run55/_lib.mjs";
+const { browser, page, L, errors } = await boot("low", { width: 1024, height: 768 }, false);
+const W = (ms) => page.waitForTimeout(ms);
+const S = (n) => page.screenshot({ path: `/workspace/numera/screenshots/run152/${n}.jpg`, quality: 80 });
+await L(() => { window.__gameTest.set({ hasSword: true, holding: "sword" }); const l = window.__gameTest.live(); l.god = true; l.hasSword = true; l.warpTo = { x: 56.5, z: 25.0 }; }); await W(5000);
+await L(() => { const l = window.__gameTest.live(); l.yaw = 0; });
+await W(300);
+console.log("near", await L(() => window.__gameTest.live().nearPot));
+await S("g1-rock");
+await page.keyboard.press("KeyF"); await W(500);
+console.log("held", await L(() => window.__gameTest.live().potHeld));
+await S("g2-lifted");
+const d0 = await L(() => window.__gameTest.live().drops.length);
+await page.keyboard.press("KeyF"); for (let i = 0; i < 12; i++) { await W(120); const d = await L(() => [window.__gameTest.live().broken, window.__gameTest.live().drops.map((d) => d.kind).join(",")]); console.log("p", i, JSON.stringify(d)); if (i === 8) await S("g3-heart"); }
+console.log("drops", d0, "->", await L(() => window.__gameTest.live().drops.map((d) => d.kind + ":" + d.id).slice(-3)), "flying", await L(() => window.__gameTest.live().potThrowT));
+await S("g3-heart");
+// grass
+const tufts = await L(() => window.__longGrass.map((t) => [t.x, t.z, !!t.heart]));
+const h = tufts.find((t) => t[2]); const n = tufts.filter((t) => !t[2]);
+console.log("tufts", tufts.length, "heart tufts", tufts.filter((t) => t[2]).length);
+await L(([x, z]) => { const l = window.__gameTest.live(); l.warpTo = { x: x + 3, z: z + 3 }; }, h); await W(4000);
+await S("g4-pinkgrass");
+const cut = async ([x, z]) => { const before = await L(() => window.__gameTest.live().grassHearts ?? 0);
+  await L(([x, z]) => { const l = window.__gameTest.live(); l.x = x; l.z = z + 1.5; l.yaw = 0; l.itemsAway = false; l.holding = "sword"; }, [x, z]); await W(200);
+  await page.keyboard.press("KeyV"); await W(300); await page.keyboard.press("KeyV"); await W(900);
+  console.log("cut", await L(() => [window.__gameTest.live().grassCut, window.__gameTest.live().x, window.__gameTest.live().slash])); return (await L(() => window.__gameTest.live().grassHearts ?? 0)) - before; };
+console.log("pink cut hearts +", await cut(h));
+await S("g5-pinkcut");
+let plain = 0; for (const t of n.slice(0, 6)) plain += await cut(t);
+console.log("plain cuts hearts +", plain, "hp", await L(() => window.__gameTest.store().hp));
+console.log(errors.slice(0, 3).join("\n")); await browser.close();

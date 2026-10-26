@@ -16,7 +16,7 @@ import { consumeTalkOrSpare } from "../input";
  * Pots/crates shatter into low-poly shards on a sword hit, drop once (saved in openedChests, like chests),
  * and leave no collision. Bushes burst into leaves, give a coin the first time, and regrow.
  */
-type Kind = "pot" | "crate" | "bush";
+type Kind = "pot" | "crate" | "bush" | "rock";
 type Spot = { id: string; kind: Kind; x: number; z: number; drop: "coin" | "heart" | "arrows" | "seeds" };
 
 export const BREAKABLES: Spot[] = [
@@ -31,8 +31,19 @@ export const BREAKABLES: Spot[] = [
   { id: "b2", kind: "bush", x: 6.8, z: -49.6, drop: "heart" },
   { id: "b3", kind: "bush", x: 22.4, z: -62.2, drop: "coin" },
   { id: "b4", kind: "bush", x: 24.6, z: -66.0, drop: "seeds" },
+  // Run 152 HEART_GRASS (item G): rocks you can lift and throw; they crack where they land. Most hide a heart.
+  { id: "r1", kind: "rock", x: 26.5, z: -43.5, drop: "heart" },
+  { id: "r2", kind: "rock", x: 39.5, z: -26.0, drop: "coin" },
+  { id: "r3", kind: "rock", x: 61.5, z: -36.5, drop: "heart" },
+  { id: "r4", kind: "rock", x: 70.0, z: -59.5, drop: "heart" },
+  { id: "r5", kind: "rock", x: 28.0, z: 9.5, drop: "coin" },
+  { id: "r6", kind: "rock", x: 56.5, z: 24.0, drop: "heart" },
+  { id: "r7", kind: "rock", x: 66.5, z: 15.5, drop: "heart" },
+  { id: "r8", kind: "rock", x: -25.5, z: -39.0, drop: "heart" },
+  { id: "r9", kind: "rock", x: 85.5, z: -15.0, drop: "coin" },
+  { id: "r10", kind: "rock", x: 12.0, z: -52.0, drop: "heart" },
 ];
-const R: Record<Kind, number> = { pot: 0.42, crate: 0.66, bush: 0 };
+const R: Record<Kind, number> = { pot: 0.42, crate: 0.66, bush: 0, rock: 0.4 };
 const REGROW = 40;
 const saveId = (s: Spot) => `meadow:break-${s.id}`;
 const cutAt: Record<string, number> = {};
@@ -101,15 +112,17 @@ function giveDrop(s: Spot, x = s.x, z = s.z) {
     if (isChestOpen(saveId(s))) {
       // Already paid out once (this visit or an old save): a small, random treat.
       const r = Math.random();
+      if (s.kind === "rock") return Math.random() < 0.6 ? dropAt(s, "heart", 1) : dropAt(s, "coin", 1);
       if (r < 0.35) dropAt(s, "coin", 1);
-      else if (r < 0.5 && hurt()) dropAt(s, "heart", 1);
       return;
     }
     markChestOpen(saveId(s));
     if (s.drop === "coin") return dropAt(s, "coin", 3);
-    if (s.drop === "heart") return hurt() ? dropAt(s, "heart", 1) : dropAt(s, "coin", 3);
+    // Run 152 HEART_GRASS: only rocks (and the pink grass) give hearts; a heart pot gives coins now.
+    if (s.drop === "heart") return s.kind === "rock" ? dropAt(s, "heart", 1) : dropAt(s, "coin", 3);
   }
-  if (s.drop === "heart") {
+  // Run 152 HEART_GRASS: a bush is grass too; hearts only come from the pink grass and thrown rocks.
+  if (s.drop === "heart" && s.kind !== "bush") {
     const before = g.hp;
     g.healGrass();
     if (useGame.getState().hp > before) {
@@ -132,13 +145,14 @@ function giveDrop(s: Spot, x = s.x, z = s.z) {
 }
 
 const SHARDS = 96;
-type Shard = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; r: number; leaf: boolean; wood?: boolean };
+type Shard = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; r: number; leaf: boolean; wood?: boolean; stone?: boolean };
 
 export function Breakables() {
   const whole = useRef<Record<string, THREE.Group | null>>({});
   const shardMesh = useRef<THREE.InstancedMesh>(null);
   const leafMesh = useRef<THREE.InstancedMesh>(null);
   const woodMesh = useRef<THREE.InstancedMesh>(null);
+  const stoneMesh = useRef<THREE.InstancedMesh>(null);
   const shards = useRef<Shard[]>(Array.from({ length: SHARDS }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: 9, r: 0, leaf: false })));
   const next = useRef(0);
   const m4 = useMemo(() => new THREE.Matrix4(), []);
@@ -166,7 +180,7 @@ export function Breakables() {
       else if (!live.carry) {
         const fx = -Math.sin(live.yaw);
         const fz = -Math.cos(live.yaw);
-        const near = BREAKABLES.find((s) => s.kind === "pot" && !gone(s) && Math.hypot(s.x - live.x, s.z - live.z) < 1.25 && (s.x - live.x) * fx + (s.z - live.z) * fz > 0.1);
+        const near = BREAKABLES.find((s) => (s.kind === "pot" || s.kind === "rock") && !gone(s) && Math.hypot(s.x - live.x, s.z - live.z) < 1.25 && (s.x - live.x) * fx + (s.z - live.z) * fz > 0.1);
         live.nearPot = Boolean(near);
         if (near && consumeTalkOrSpare()) {
           live.potHeld = near.id;
@@ -221,7 +235,7 @@ export function Breakables() {
           g.rotation.set(0, 0, 0);
         }
       }
-      if (!show || isGone || !hit || loose(s)) return;
+      if (!show || isGone || !hit || loose(s) || s.kind === "rock") return; // a sword doesn't crack a rock
       if (Math.hypot(s.x - hit.x, s.z - hit.z) > hit.r + R[s.kind] + 0.2) return;
       shatter(s, s.x, ys[i]! + 0.4, s.z);
     });
@@ -236,6 +250,7 @@ export function Breakables() {
         }
       } else {
         brokeAt[s.id] = live.playT;
+        if (s.kind === "rock") sfx.material("stone", true);
         sfx.smash();
         giveDrop(s, sx, sz);
       }
@@ -246,14 +261,16 @@ export function Breakables() {
         next.current = (next.current + 1) % SHARDS;
         const a = Math.random() * Math.PI * 2;
         const sp = 1.2 + Math.random() * 2;
-        Object.assign(sh, { x: sx, y: sy, z: sz, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.4 + Math.random() * 2.2, t: 0, r: Math.random() * 6, leaf: s.kind === "bush", wood: s.kind === "crate" });
+        Object.assign(sh, { x: sx, y: sy, z: sz, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.4 + Math.random() * 2.2, t: 0, r: Math.random() * 6, leaf: s.kind === "bush", wood: s.kind === "crate", stone: s.kind === "rock" });
       }
     }
     // Shards: ballistic, bounce once, fade by shrinking (1.1 s).
     const sm = shardMesh.current;
     const lm = leafMesh.current;
     const wm = woodMesh.current;
-    if (!sm || !lm || !wm) return;
+    const stm = stoneMesh.current;
+    if (!sm || !lm || !wm || !stm) return;
+    let sti = 0;
     let si = 0;
     let li = 0;
     let wi = 0;
@@ -280,11 +297,14 @@ export function Breakables() {
       m4.compose(v, q, sc);
       if (sh.leaf) lm.setMatrixAt(li++, m4);
       else if (sh.wood) wm.setMatrixAt(wi++, m4);
+      else if (sh.stone) stm.setMatrixAt(sti++, m4);
       else sm.setMatrixAt(si++, m4);
     }
     sm.count = si;
     lm.count = li;
     wm.count = wi;
+    stm.count = sti;
+    stm.instanceMatrix.needsUpdate = true;
     sm.instanceMatrix.needsUpdate = true;
     lm.instanceMatrix.needsUpdate = true;
     wm.instanceMatrix.needsUpdate = true;
@@ -295,6 +315,8 @@ export function Breakables() {
   const wood = lamb("#8a5a2e");
   const woodDark = lamb("#5a3a1c");
   const leaf = lamb("#3f8a2e");
+  const stone = lamb("#8a8a86");
+  const moss = lamb("#5a7a3a");
   const leafLight = lamb("#5aa63a");
   return (
     <group>
@@ -304,6 +326,11 @@ export function Breakables() {
             <>
               <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.3, 0.22, 0.6, 7]} />{clay}</mesh>
               <mesh position={[0, 0.66, 0]}><cylinderGeometry args={[0.16, 0.26, 0.14, 7]} />{clayDark}</mesh>
+            </>
+          ) : s.kind === "rock" ? (
+            <>
+              <mesh position={[0, 0.26, 0]} scale={[1, 0.72, 0.9]} castShadow><dodecahedronGeometry args={[0.38, 0]} />{stone}</mesh>
+              <mesh position={[0.06, 0.48, 0.02]} scale={[1, 0.35, 0.9]}><dodecahedronGeometry args={[0.24, 0]} />{moss}</mesh>
             </>
           ) : s.kind === "crate" ? (
             <>
@@ -327,6 +354,10 @@ export function Breakables() {
       <instancedMesh ref={woodMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
         <boxGeometry args={[0.34, 0.06, 0.12]} />
         {wood}
+      </instancedMesh>
+      <instancedMesh ref={stoneMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
+        <dodecahedronGeometry args={[0.12, 0]} />
+        {stone}
       </instancedMesh>
       <instancedMesh ref={leafMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
         <planeGeometry args={[0.16, 0.1]} />
