@@ -315,6 +315,8 @@ export const live = {
   itemsAway: true,
   /** Run 151 BOTTLE: >0 while a bottled heart revives the hero (collapse, heart rises and slams in, he stands). */
   reviveT: 0,
+  /** Run 152: seconds left of the bottle's scoop swing. */
+  bottleSwish: 0,
   /** Run 150 SHIELD_KNEEL: kneeling behind the raised shield; tilt -1 (low) .. 1 (high). */
   shieldKneel: false,
   /** Run 150 SPIN_LEVELS: charge level while holding (0 none, 1 blue, 2 yellow, 3 red) and the level of the spin. */

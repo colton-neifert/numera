@@ -20,7 +20,7 @@ export function bottleUse() {
   // At the water's edge: the feet, ahead, or anywhere in a small ring around him.
   let wet = live.swim || standingInWater(live.x, live.z) || standingInWater(live.x + fx * 2.2, live.z + fz * 2.2);
   for (let a = 0; a < 8 && !wet; a++) wet = standingInWater(live.x + Math.cos(a * 0.785) * 1.8, live.z + Math.sin(a * 0.785) * 1.8);
-  live.heroFlash = 0;
+  live.bottleSwish = 0.45;
   if (inside === 0 && (q.tonic ?? 0) < 2) {
     const i = live.drops.findIndex((d) => d.kind === "heart" && Math.hypot(d.x - live.x, d.z - live.z) < 2.4);
     if (i >= 0) {

@@ -1019,6 +1019,8 @@ export function Humanoid({
   const boom = useRef<THREE.Group>(null);
   const bomb = useRef<THREE.Group>(null);
   const poleG = useRef<THREE.Group>(null);
+  const bottleG = useRef<THREE.Group>(null);
+  const bottleIn = useRef<(THREE.Object3D | null)[]>([]);
   const shield = useRef<THREE.Group>(null);
   const shieldUpG = useRef<THREE.Group>(null);
   const blockSeen = useRef(blockCount());
@@ -1195,6 +1197,21 @@ export function Humanoid({
     if (boom.current) boom.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "boom" && live.booms.length === 0;
     if (bomb.current) bomb.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bomb" && live.bombs.length === 0;
     if (poleG.current) poleG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "pole";
+    // Run 152 BOTTLE_HAND: the bottle in his fist, showing what's in it; a quick scoop on each swing.
+    if (bottleG.current) {
+      const on = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bottle";
+      bottleG.current.visible = on;
+      if (on) {
+        const q = useGame.getState().quests ?? {};
+        const c = q.bottleIn === 3 ? 1 : q.bottleIn === 2 ? 2 : (q.tonic ?? 0) >= 2 ? 3 : 0;
+        bottleIn.current.forEach((m, i) => {
+          if (m) m.visible = i === c;
+        });
+        live.bottleSwish = Math.max(0, live.bottleSwish - dt);
+        const u = live.bottleSwish > 0 ? 1 - live.bottleSwish / 0.45 : 0;
+        bottleG.current.rotation.set(0.2 + Math.sin(u * Math.PI) * 1.6, 0, 0.1);
+      }
+    }
     if (sheath.current) {
       sheath.current.visible = Boolean(hero && !tumbling && (riding || hold === "shield" || (braced && hold === "sword") || live.itemsAway) && live.hasSword);
       // Riding: worn at the left hip, hilt forward and blade trailing back-down. The over-the-shoulder carry
@@ -3423,6 +3440,35 @@ export function Humanoid({
                 <group name="knife">
                   <ThrowKnife />
                 </group>
+              </group>
+            ) : null}
+            {hero ? (
+              <group ref={bottleG} visible={false} position={[0.06, -0.16, 0.1]} rotation={[0.2, 0, 0.1]} scale={1.35}>
+                <mesh position={[0, 0.02, 0]}>
+                  <cylinderGeometry args={[0.065, 0.07, 0.17, 10]} />
+                  <meshStandardMaterial color="#cfe8ff" transparent opacity={0.6} roughness={0.15} depthWrite={false} />
+                </mesh>
+                <mesh position={[0, 0.13, 0]}>
+                  <cylinderGeometry args={[0.03, 0.05, 0.06, 8]} />
+                  <meshStandardMaterial color="#cfe8ff" transparent opacity={0.5} roughness={0.15} depthWrite={false} />
+                </mesh>
+                <mesh position={[0, 0.175, 0]}>
+                  <cylinderGeometry args={[0.032, 0.028, 0.035, 8]} />
+                  <meshLambertMaterial color="#a8784a" />
+                </mesh>
+                <group ref={(m) => { bottleIn.current[0] = m; }} />
+                <mesh ref={(m) => { bottleIn.current[1] = m; }} position={[0, 0.02, 0]}>
+                  <sphereGeometry args={[0.045, 10, 8]} />
+                  <meshStandardMaterial color="#ff4a7a" emissive="#ff3a6a" emissiveIntensity={1.2} />
+                </mesh>
+                <mesh ref={(m) => { bottleIn.current[2] = m; }} position={[0, 0.02, 0]} rotation={[0, 0, 0.4]} scale={[1, 0.45, 0.35]}>
+                  <sphereGeometry args={[0.055, 8, 6]} />
+                  <meshLambertMaterial color="#f08a30" />
+                </mesh>
+                <mesh ref={(m) => { bottleIn.current[3] = m; }} position={[0, -0.01, 0]}>
+                  <cylinderGeometry args={[0.058, 0.062, 0.1, 10]} />
+                  <meshStandardMaterial color="#e0a040" transparent opacity={0.85} />
+                </mesh>
               </group>
             ) : null}
             {hero ? (
