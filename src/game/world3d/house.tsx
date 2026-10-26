@@ -963,7 +963,7 @@ export function Houses({ worldId }) {
 		huts = huts
 			.filter((h) => Math.hypot(h.x - at.x, h.z - at.z) < 58)
 			.sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))
-			.slice(0, 7);
+			.slice(0, 11); // Run 148 LOW_HUTS: 7 dropped the four houses at ~46 m round Oakstead square (they popped in and out on iPad)
 	}
 	const near = (x, z) => !cheap || Math.hypot(x - at.x, z - at.z) < 40;
 	return _jsxs("group", { children: [
