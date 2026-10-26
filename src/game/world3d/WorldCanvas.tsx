@@ -1553,6 +1553,18 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     RIM_AMOUNT.value = live.house || live.dungeon ? 0.22 : 0.85 * (1 - dusk * 0.75) + atmo.glow * 0.55;
     atmo.sunI = sunI / 2.5;
     atmo.dusk = dusk;
+    if (worldId === "meadow" && !studio && !live.house && !live.dungeon && !live.charView && !live.raining) {
+      // Run 148 HAZE_BLUE: OoT-style aerial perspective. In full day the distance haze (fog, and the sky's horizon
+      // band, which copies it) cools toward a pale blue, so far cliffs and mountains read blue-grey, not cream.
+      // Fades out over dusk 0-0.2 and under golden-hour glow, so sunsets keep their warm band.
+      const k = Math.max(0, 1 - dusk / 0.2) * (1 - atmo.glow);
+      if (k > 0.001) {
+        fogCol.current.lerp(tmpA.current.set("#b9cde0"), 0.55 * k);
+        // The cliffs ring the map ~150-300 m out; with fog reaching 760 m they took almost none. Pull the far end in.
+        fogFar += (380 - fogFar) * k;
+        fogNear += (Math.min(fogNear, 50) - fogNear) * k;
+      }
+    }
     atmo.horizon.copy(fogCol.current);
     {
       // Run 76: a blue-hour step (dusk 0.4-0.8) between the sunset and night skies.
