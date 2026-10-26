@@ -246,26 +246,16 @@ export const HOUSES = [
 		d: 42
 	}
 ];
-export const KEEP_ALTAR: { id: GemId; x: number; z: number }[] = [
-	{
-		id: "emerald",
-		x: -1.55,
-		z: -28.85
-	},
-	{
-		id: "ruby",
-		x: 0,
-		z: -29.15
-	},
-	{
-		id: "sapphire",
-		x: 1.55,
-		z: -28.85
-	}
+// Run 149 FINISHABLE: these were left at an old castle spot (z -29), 125 m from the hall, so the jewel holes never
+// showed and nothing could be placed. Now in front of the hall's altar (local z -3.55), and the dark door behind it.
+export const KEEP_ALTAR = [
+	{ id: "emerald", x: -1.55, z: KEEP_Z - 2.35 },
+	{ id: "ruby", x: 0, z: KEEP_Z - 2.6 },
+	{ id: "sapphire", x: 1.55, z: KEEP_Z - 2.35 }
 ];
 export const KEEP_INNER = {
 	x: 0,
-	z: -30.35
+	z: KEEP_Z - 8.15
 };
 export const CAVE_MOUTH = {
 	x: 22.6,

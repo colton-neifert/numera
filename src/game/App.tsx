@@ -62,6 +62,8 @@ export function GameApp() {
           grade: s.grade,
           mathRung: s.mathRung,
           doorKind: s.doorQuiz?.kind ?? null,
+          quizTries: s.doorQuiz?.tries ?? null,
+          mathStreak: s.mathStreak,
           relics: { water: s.hasWaterSuit, heat: s.hasHeatSuit, lantern: s.hasLantern, wear: s.wearSuit },
           gems: s.gems,
         };

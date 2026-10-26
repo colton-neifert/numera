@@ -65,7 +65,7 @@ export function askClue(raw: string, s: HintSnap): string {
   if (has(q, "gem", "shrine", "sum", "orange", "spiritual", "jewel")) {
     if (!s.gems.emerald) return "Ask Cole. East of the keep road. A dark mouth. Walk there.";
     if (!s.gems.sapphire) return "Reed talks about wet water south of town. A hole in the bank.";
-    if (!s.gems.ruby) return "Holt knows a sealed crag east of the mill. Tess plays skip for the loud balls that crack it.";
+    if (!s.gems.ruby) return "Holt knows a sealed crag east of the mill. Bombs won't move it. Willow teaches a rain song. Play it there.";
     if (s.gemsPlaced.length < 3) return "You hold all three. Walk them to the castle.";
     return "They already sit. What happens next is not a gift.";
   }
@@ -79,8 +79,9 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "bomb", "bombs", "crag", "rock", "ruby", "cinder", "crater")) {
+    if (has(q, "crag", "ruby", "cinder", "crater")) return "The sealed crag east of the mill only breaks in a storm. Willow teaches the Song of Storms. Play it close to the rock.";
     if (!s.hasBombs) return "Tess in Oakstead wants to play skip. Three greens. She gives loud balls.";
-    return "A long walk east of the mill. Throw a bomb at the cracked rock.";
+    return "Loud balls crack cracked walls. The sealed crag is different: it wants the Song of Storms.";
   }
 
   if (has(q, "jail", "prison", "caught", "locker", "fang", "turn")) {
@@ -146,7 +147,7 @@ export function askClue(raw: string, s: HintSnap): string {
     if ((s.quests["flint-ore"] ?? 0) >= 1) {
       return (s.rocks ?? 0) >= 5
         ? "You have five. Flint is at the forge east of the square."
-        : "Grey rocks. The sealed crag east of the mill. Tess’s loud balls open it.";
+        : "Grey rocks. The sealed crag east of the mill. The Song of Storms opens it.";
     }
     return "Flint hammers east of the square, past Ash’s hall. He pays for five rocks.";
   }

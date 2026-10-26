@@ -6,7 +6,7 @@ import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { WorldId } from "../types";
 import type { GemId } from "../content";
-import { useGame } from "../store";
+import { useGame, worldUnlocked } from "../store";
 import { heightAt, padRetainWalls, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, WELL_AT, WELL_TWO } from "./field";
 import { pushAabb } from "./house";
 import { live } from "./live";
@@ -66,11 +66,33 @@ export const SECRET_MOUTHS: { world: WorldId; x: number; z: number; name: string
   { world: "ridge", x: 190, z: -30, name: "a high shelf" },
 ];
 
-export function worldGateOpen(world: WorldId, _cleared: string[], _gems: Record<GemId, boolean> | Record<string, boolean>) {
+/**
+ * Run 149 FINISHABLE (completability audit): the later worlds had no way in except the cheat list. Each now has a
+ * mouth out in the heartland (a lit arch, walk in: fade, load), shut until `worldUnlocked` says its turn has come.
+ * Echo's sits by the Echo Glade. The keep is entered from the castle hall once all three jewels are placed.
+ */
+export const ARC_MOUTHS: { world: WorldId; x: number; z: number; color: string; name: string }[] = [
+  { world: "lake", x: -116, z: -118, color: "#3a8ad8", name: "a blue-lit arch" },
+  { world: "grave", x: -80, z: 98, color: "#8a8aa8", name: "a grey arch" },
+  { world: "waste", x: 130, z: -52, color: "#c8a050", name: "a sandy arch" },
+  { world: "echo", x: 136, z: 20, color: "#c8c0e8", name: "a pale arch" },
+  { world: "spire", x: 70, z: 104, color: "#e0e0f0", name: "a tall arch" },
+  { world: "fen", x: -62, z: -46, color: "#5a8a4a", name: "a mossy arch" },
+  { world: "hollow", x: -44, z: 38, color: "#7a5a3a", name: "a root arch" },
+  { world: "vault", x: 76, z: 38, color: "#e8c040", name: "a crowned arch" },
+];
+
+export function worldGateOpen(world: WorldId, cleared: string[], gems: Record<GemId, boolean> | Record<string, boolean>) {
   const gate = TEMPLE_GATES.find((g) => g.world === world);
-  if (!gate) return false;
-  if (gate.bomb) return (useGame.getState().quests?.bombRock ?? 0) >= 1;
-  return true;
+  if (gate) {
+    if (gate.bomb) return (useGame.getState().quests?.bombRock ?? 0) >= 1;
+    return true;
+  }
+  if (world === "keep") return (useGame.getState().gemsPlaced?.length ?? 0) >= 3;
+  if (SECRET_MOUTHS.some((m) => m.world === world) || ARC_MOUTHS.some((m) => m.world === world)) {
+    return worldUnlocked(world, cleared as WorldId[], gems as Record<GemId, boolean>);
+  }
+  return false;
 }
 
 function pushRing(x: number, z: number, cx: number, cz: number, r: number) {
@@ -805,6 +827,12 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
       {SECRET_MOUTHS.map((m) => (
         <Near key={m.world} x={m.x} z={m.z} r={110}>
           <SecretMouth x={m.x} z={m.z} />
+        </Near>
+      ))}
+      {ARC_MOUTHS.map((g) => (
+        <Near key={g.world} x={g.x} z={g.z} r={160}>
+          <GateArch x={g.x} z={g.z} color={g.color} open={worldGateOpen(g.world, cleared, gems)} />
+          <GateTrail x={g.x} z={g.z} />
         </Near>
       ))}
     </group>

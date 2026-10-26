@@ -38,7 +38,7 @@ export function nextStep(s: {
     return "Holt’s crag. The fire jewel is at the end. Light the bowls the way the wall counts: one, then two, then three.";
   }
   if (s.gems.emerald && s.gems.ruby && s.gems.sapphire && s.gemsPlaced.length < 3) {
-    return "You have all three jewels. Take them to the castle. Put them in the three holes by the door.";
+    return "You have all three jewels. Take them into the castle. Put them in the three holes at the altar.";
   }
   if (s.gemsPlaced.length >= 3 && !s.metNpcs.includes("false-dawn") && !cleared.includes("keep")) {
     return "The jewels sit. Something is about to happen.";

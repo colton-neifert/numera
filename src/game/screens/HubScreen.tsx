@@ -1,4 +1,5 @@
 import { Check, Lock } from "lucide-react";
+import { EndingCredits } from "../components/EndingCredits";
 import { Button } from "@/components/ui/button";
 import {
   WORLD_META,
@@ -53,6 +54,7 @@ export function HubScreen() {
         className="absolute inset-0 size-full object-cover opacity-35"
       />
       <div className="absolute inset-0 bg-bg/75" />
+      <EndingCredits />
 
       <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col px-5 py-6">
         <div className="flex items-start justify-between gap-4">

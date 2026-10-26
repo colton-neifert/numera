@@ -378,6 +378,20 @@ export function OverworldScreen() {
     if (g.hasHorse) live.hasHorse = true;
   }, []);
 
+  // Run 149 FINISHABLE: the story reels only start from live.storyCue, which nothing set, so none could play.
+  // Entering a world for the first time plays its opening reel (the keep: the king's entrance).
+  useEffect(() => {
+    if (!worldId) return;
+    const id = worldId === "keep" ? "king-intro" : `${worldId}-open`;
+    const met = STORY_MET[id];
+    if (!STORY_REELS[id] || !met) return;
+    if ((useGame.getState().metNpcs ?? []).includes(met)) return;
+    const t = window.setTimeout(() => {
+      if (!live.story) live.storyCue = id;
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [worldId]);
+
   useEffect(() => {
     if (!coach) return;
     live.paused = true;
@@ -1173,6 +1187,20 @@ export function OverworldScreen() {
         useGame.getState().grantGem(gem);
         revealItem(gem);
         window.setTimeout(() => clearWorld(worldId), 4200);
+        return;
+      }
+      // Run 149 FINISHABLE: the boss falls play their reels (the reel's end clears the world and opens the way on).
+      const seen = (r: string) => (useGame.getState().metNpcs ?? []).includes(STORY_MET[r] ?? r);
+      if (worldId === "keep" && !seen("king-fall")) {
+        live.storyCue = "king-fall";
+        return;
+      }
+      if (worldId === "echo" && !seen("echo-end")) {
+        live.storyCue = "echo-end";
+        return;
+      }
+      if (worldId === "vault" && !seen("vault-end")) {
+        live.storyCue = "vault-end";
         return;
       }
       if (worldId === "keep") {
@@ -2748,9 +2776,12 @@ export function OverworldScreen() {
             </div>
           </div>
         ) : null}
-        <button type="button" className="rounded-md bg-black px-3 py-1 text-xs text-white" onClick={() => setCheats((v) => !v)}>
-          Cheats
-        </button>
+        {/* Run 21: hidden while a math sheet is open; at z-70 it sat on the tray's Wipe button. */}
+        {doorQuiz || combat?.phase === "solve" ? null : (
+          <button type="button" className="rounded-md bg-black px-3 py-1 text-xs text-white" onClick={() => setCheats((v) => !v)}>
+            Cheats
+          </button>
+        )}
       </div>
       <CharViewer />
       <SaveIndicator />
