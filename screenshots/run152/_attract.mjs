@@ -7,9 +7,9 @@ await L(() => { const st = document.createElement("style"); st.id = "clean"; st.
 const step = async (frames, each) => { for (let i = 0; i < frames; i++) { if (each) await each(i); await L(() => { window.__ts += 1000 / 24; window.__three.get().advance(window.__ts); }); await page.screenshot({ path: `/tmp/att/f${String(n++).padStart(4, "0")}.jpg`, quality: 85 }); } };
 const settle = async (k = 40) => { for (let i = 0; i < k; i++) await L(() => { window.__ts += 1000 / 24; window.__three.get().advance(window.__ts); }); };
 // 1) ride across the field
-await L(() => { window.__gameTest.set({ hasHorse: true, hasSword: true, holding: "sword", hasShield: true }); const l = window.__gameTest.live(); l.god = true; l.day = 0.3; l.warpTo = { x: 70, z: -30 }; });
+await L(() => { window.__gameTest.set({ hasHorse: true, hasSword: true, holding: "sword", hasShield: true }); const l = window.__gameTest.live(); l.god = true; l.day = 0.3; l.warpTo = { x: 140, z: -30 }; });
 await settle(30);
-await L(() => { const l = window.__gameTest.live(); l.horseX = l.x; l.horseZ = l.z; l.mounted = true; l.mountT = 1; l.mountPose = 1; l.yaw = Math.atan2(30, 40); l.camYaw = l.yaw; });
+await L(() => { const l = window.__gameTest.live(); l.horseX = l.x; l.horseZ = l.z; l.mounted = true; l.mountT = 1; l.mountPose = 1; l.yaw = Math.PI / 2; l.camYaw = l.yaw; });
 await settle(20);
 await page.keyboard.down("KeyW"); await page.keyboard.down("ShiftLeft");
 await step(120); console.log("ride", JSON.stringify(await L(() => { const l = window.__gameTest.live(); return [l.x, l.z]; })));
