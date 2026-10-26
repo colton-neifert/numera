@@ -161,7 +161,7 @@ type Pal = Record<string, { c: string; e?: string; ei?: number; o?: number; ds?:
 
 const PAL: Partial<Record<WorldId, Pal>> = {
   marsh: { wood: { c: "#8a6238", tex: "plank" }, dark: { c: "#4a3420" }, water: { c: "#2a5a58", e: "#0e3a3a", ei: 0.45 }, reed: { c: "#6a8a42" }, rope: { c: "#b8a070" }, lamp: { c: "#ffd27a", e: "#ffb040", ei: 1.4 }, inlay: { c: "#5a3e22" }, far: { c: "#3a5a4e" } },
-  fen: { stone: { c: "#9a9a8a" }, moss: { c: "#5a9a44" }, root: { c: "#3a4a3e" }, slab: { c: "#a8ac98" }, glow: { c: "#c8f8d0", e: "#8ae0a8", ei: 1.0 }, inlay: { c: "#e8ece0" }, far: { c: "#5a7a60" }, frame: { c: "#eef2ea" }, glass: { c: "#d8f4ec", e: "#9ad8c0", ei: 0.25, o: 0.3, ds: true }, pot: { c: "#b06a40" }, lily: { c: "#4a9a48" } },
+  fen: { stone: { c: "#a8946c" }, moss: { c: "#4c9e34" }, root: { c: "#4a3a28" }, slab: { c: "#b89e70" }, glow: { c: "#c8f8d0", e: "#8ae0a8", ei: 1.0 }, inlay: { c: "#e6d2a0" }, far: { c: "#4e7a4a" }, frame: { c: "#d8c49a" }, glass: { c: "#bfe8d4", e: "#9ad8c0", ei: 0.25, o: 0.3, ds: true }, pot: { c: "#b06a40" }, lily: { c: "#4a9a48" } },
   echo: { crystal: { c: "#c8a8f8", e: "#8a60e0", ei: 0.85 }, crystal2: { c: "#8ad0f0", e: "#40a0e0", ei: 0.8 }, rock: { c: "#3e3852", ds: true }, floor: { c: "#5a4a80", e: "#3a2860", ei: 0.5 }, inlay: { c: "#8a70d0", e: "#5a3aa0", ei: 0.5 } },
   grave: { stone: { c: "#8a8e9c", ds: true }, dark: { c: "#4c505c" }, tomb: { c: "#9a9ca4" }, candle: { c: "#f4e0b0", e: "#ffcf70", ei: 1.3 }, iron: { c: "#2c2c32" }, glass: { c: "#8070c0", e: "#6a50c0", ei: 0.9 }, inlay: { c: "#3a3e4a" } },
   spire: { brass: { c: "#d8b060", e: "#5a4010", ei: 0.3 }, wood: { c: "#8a6040" }, stone: { c: "#8a8478", ds: true }, face: { c: "#f4ecd4", e: "#6a6450", ei: 0.4 }, iron: { c: "#3a3a40" }, inlay: { c: "#c8a050", e: "#4a3008", ei: 0.25 } },
@@ -171,7 +171,7 @@ const PAL: Partial<Record<WorldId, Pal>> = {
   grove: { trunk: { c: "#5a4028" }, hedge: { c: "#3e6a2e" }, leaf: { c: "#5a9a3a" }, leaf2: { c: "#78b048" }, flower: { c: "#f0a0c0", e: "#a04060", ei: 0.3 }, stone: { c: "#9a9a84" }, inlay: { c: "#6a7a4a" }, far: { c: "#3a6a40" } },
   lake: { tile: { c: "#5aa0c0", tex: "tiles" }, deep: { c: "#2a6080" }, shell: { c: "#f0e0d0", e: "#806050", ei: 0.25 }, fall: { c: "#bfefff", e: "#60c0f0", ei: 0.9, o: 0.75, tex: "fall" }, surf: { c: "#9ad8f0", e: "#3a90c0", ei: 0.6, o: 0.55, ds: true, tex: "ripple" }, foam: { c: "#e8f8ff", e: "#a0d8f0", ei: 0.5 }, inlay: { c: "#f0e0b0" } },
   waste: { sand: { c: "#d8b878" }, sand2: { c: "#c09858" }, gold: { c: "#f0c040", e: "#a06810", ei: 0.6 }, blue: { c: "#2a5aa0" }, inlay: { c: "#8a5a2a" }, far: { c: "#d8b07a" } },
-  ridge: { stone: { c: "#9aa0a8" }, dark: { c: "#5a606a" }, roof: { c: "#3a4a6a" }, banner: { c: "#c83a3a" }, snow: { c: "#f4f8ff", e: "#8090a0", ei: 0.25 }, inlay: { c: "#6a707a" }, far: { c: "#8a9ab0" } },
+  ridge: { stone: { c: "#b29c78" }, dark: { c: "#6a5440" }, roof: { c: "#2c4a96" }, banner: { c: "#d42c2c" }, snow: { c: "#f4f8ff", e: "#8090a0", ei: 0.25 }, inlay: { c: "#8a6440" }, far: { c: "#7e98c4" } },
 };
 
 function hash(n: number) {
