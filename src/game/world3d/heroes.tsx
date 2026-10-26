@@ -1685,10 +1685,40 @@ export function GoldTrim() {
  * FIST_CENTER. All skin: back of hand, a curled finger roll with knuckle steps, and a thumb laid over the top.
  */
 export const FIST_CENTER: [number, number, number] = [0, -0.042, 0.004];
-export function HandFingers({ skin, glove = false }: { skin: string; glove?: boolean }) {
+export function HandFingers({ skin, glove = false, round = false }: { skin: string; glove?: boolean; round?: boolean }) {
   const knuckle = shade(skin, glove ? -0.12 : -0.06);
   const crease = shade(skin, glove ? -0.3 : -0.16);
   const kind = glove ? "leather" : "skin";
+  if (round) {
+    // Run 148 HAND_ROUND: the hero's fist is soft rounded forms (padded palm, a curled finger roll with four
+    // knuckle bumps, a tapered thumb) instead of stacked boxes. Same footprint and grip centre as the box fist.
+    return (
+      <StaticMerge>
+        <mesh position={[0, -0.008, 0]} castShadow>
+          <cylinderGeometry args={[0.03, 0.034, 0.032, 10]} />
+          {lamb(skin, { kind })}
+        </mesh>
+        <mesh position={[0, -0.04, 0.012]} scale={[0.05, 0.04, 0.038]} castShadow>
+          <sphereGeometry args={[1, 12, 9]} />
+          {lamb(skin, { kind })}
+        </mesh>
+        <mesh position={[0, -0.052, -0.028]} rotation={[0.35, 0, Math.PI / 2]} castShadow>
+          <capsuleGeometry args={[0.026, 0.05, 4, 10]} />
+          {lamb(knuckle, { kind })}
+        </mesh>
+        {[-0.033, -0.011, 0.011, 0.033].map((x, i) => (
+          <mesh key={x} position={[x, -0.07 + (i % 2) * 0.003, -0.04]} scale={[1, 0.8, 1]}>
+            <sphereGeometry args={[0.0125, 8, 6]} />
+            {lamb(crease, { kind })}
+          </mesh>
+        ))}
+        <mesh position={[0.018, -0.03, -0.042]} rotation={[0.35, 0.3, Math.PI / 2 - 0.25]} castShadow>
+          <capsuleGeometry args={[0.014, 0.036, 4, 8]} />
+          {lamb(skin, { kind })}
+        </mesh>
+      </StaticMerge>
+    );
+  }
   // Run 66: the hand is static, so it bakes into one draw (vertex colours) instead of eight.
   return (
     <StaticMerge>

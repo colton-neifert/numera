@@ -3176,7 +3176,7 @@ export function Humanoid({
               </group>
             ) : null}
             <group ref={lHand} name={hero ? "heroHandL" : undefined} position={[0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
-              <HandFingers skin={look.skin} /* Run 147s: bare hands (ref) */ />
+              <HandFingers skin={look.skin} round={hero} /* Run 147s: bare hands (ref); Run 148: rounded */ />
               {hero ? <FluteFingers seed={0.37} /> : null}
             </group>
             {hero ? (
@@ -3236,7 +3236,7 @@ export function Humanoid({
               </group>
             ) : null}
             <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
-              <HandFingers skin={look.skin} /* Run 147s: bare hands (ref) */ />
+              <HandFingers skin={look.skin} round={hero} /* Run 147s: bare hands (ref); Run 148: rounded */ />
               {hero ? <FluteFingers seed={1.81} /> : null}
             </group>
             {hero ? (
