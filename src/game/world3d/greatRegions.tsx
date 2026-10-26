@@ -6,6 +6,7 @@ import { live } from "./live";
 import { lamb } from "./mats";
 import { useGame } from "../store";
 import { sfx } from "../audio";
+import { playerMaxHp } from "../content";
 
 type Prize = "coins" | "map" | "heart" | "none";
 type Kind =
@@ -127,10 +128,11 @@ function grantPrize(s: Site) {
   const g = useGame.getState();
   if (s.prize === "coins") {
     g.addCoins(14);
-    live.banner = `Found in ${s.name}.`;
+    live.banner = `${s.name}: a hidden cache. +14 rupees.`;
   } else if (s.prize === "heart") {
     g.addCoins(4);
-    live.banner = "You feel steadier.";
+    useGame.setState({ hp: playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0) });
+    live.banner = `${s.name}: a healing spring. Hearts refilled, +4 rupees.`;
     sfx.heal();
   } else {
     const n = mapCount() + 1;
@@ -162,7 +164,7 @@ export function stepRegions(talk: boolean) {
   const m = merchantPos();
   if (talk && Math.hypot(live.x - m.x, live.z - m.z) < 2.4) {
     const g = useGame.getState();
-    if (g.quests?.bead) live.banner = "The bead likes old roads. I told you.";
+    if (g.quests?.bead) live.banner = "You already have the bead. It glows near old roads.";
     else if (g.coins < 25) live.banner = "One strange bead. Twenty-five coins.";
     else {
       useGame.setState({ coins: g.coins - 25 });

@@ -209,7 +209,7 @@ function TrailBeast() {
         s.phase = "wake";
         s.t = 0;
         sfx.thud();
-        live.banner = "Something was sleeping here.";
+        live.banner = "A sleeping creature woke up!";
         live.bannerMs = 2200;
       }
     } else if (s.phase === "wake") {

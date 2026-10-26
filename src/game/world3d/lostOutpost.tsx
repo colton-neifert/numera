@@ -72,7 +72,7 @@ export function PaleStones() {
       got.current = true;
       useGame.getState().setQuest("paleCache", 1);
       useGame.getState().addCoins(24);
-      live.banner = "The pale gate stayed open.";
+      live.banner = "A cache behind the pale gate. +24 rupees.";
       sfx.chime();
     }
   });

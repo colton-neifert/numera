@@ -532,27 +532,51 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
   );
 }
 
-/** "Secret found!" toast: same dark board + gold rim as the whisper, slides in under the top bar for 2.2 s. */
+/**
+ * Run 152 (Payton): no vague "Secret found!" text. A secret still chimes and sparkles; if it paid rupees,
+ * the reward itself shows (a rupee and "+N"), OoT style. A secret that gives an item uses the item-get.
+ */
 export function SecretToast() {
-  const [shown, setShown] = useState(0);
-  const [on, setOn] = useState(false);
+  const [gain, setGain] = useState(0);
+  const hist = useRef<{ t: number; c: number }[]>([]);
+  const seen = useRef(secretToast.n);
+  const pend = useRef<number | null>(null);
+  const shownAt = useRef(0);
   useEffect(() => {
     let raf = 0;
     const tick = () => {
-      if (secretToast.n !== shown && secretToast.t >= 0) {
-        setShown(secretToast.n);
-        setOn(true);
+      const now = performance.now();
+      const c = useGame.getState().coins;
+      hist.current.push({ t: now, c });
+      while (hist.current.length && now - hist.current[0]!.t > 2000) hist.current.shift();
+      if (secretToast.n !== seen.current && secretToast.t >= 0) {
+        seen.current = secretToast.n;
+        pend.current = secretToast.t;
       }
-      if (on && performance.now() - secretToast.t > 2200) setOn(false);
+      // Rupees paid within 0.9 s either side of the secret.
+      if (pend.current != null && now - pend.current > 900) {
+        const before = hist.current.find((h) => h.t >= pend.current! - 900)?.c ?? c;
+        const d = c - before;
+        pend.current = null;
+        if (d > 0) {
+          setGain(d);
+          shownAt.current = now;
+        }
+      }
+      if (shownAt.current && now - shownAt.current > 2200) {
+        shownAt.current = 0;
+        setGain(0);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [shown, on]);
-  if (!on) return null;
+  }, []);
+  if (gain <= 0) return null;
   return (
-    <div className="secret-toast pointer-events-none fixed left-1/2 top-[12%] z-40 rounded-lg border border-[#c9a227]/70 bg-[#120e0a]/85 px-4 py-2 text-base font-semibold tracking-wide text-[#f3d27a] shadow-lg" role="status" data-testid="secret-toast">
-      ✦ Secret found! ✦
+    <div className="secret-toast pointer-events-none fixed left-1/2 top-[12%] z-40 flex items-center gap-2 rounded-lg border border-[#c9a227]/70 bg-[#120e0a]/85 px-4 py-2 text-lg font-semibold text-[#f3d27a] shadow-lg" role="status" data-testid="secret-toast">
+      <svg viewBox="0 0 12 20" className="h-5 w-3" aria-hidden><polygon points="6,0 12,5 12,15 6,20 0,15 0,5" fill="#3ec86a" stroke="#1a5a2a" /></svg>
+      +{gain} {gain === 1 ? "rupee" : "rupees"}
     </div>
   );
 }

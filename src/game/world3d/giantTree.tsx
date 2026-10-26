@@ -288,14 +288,14 @@ export function GiantTree() {
       branch.current = true;
       useGame.getState().setQuest("treeBranch", 1);
       useGame.getState().addCoins(20);
-      live.banner = "The high branch.";
+      live.banner = "A cache on the high branch. +20 rupees.";
       sfx.chime();
     }
     if (!stone.current && Math.hypot(live.x - (VALLEY.x - 6), live.z - (VALLEY.z + 4)) < 1.8 && !useGame.getState().quests?.valleyStone) {
       stone.current = true;
       useGame.getState().setQuest("valleyStone", 1);
       useGame.getState().addCoins(14);
-      live.banner = "The stone in the valley was waiting.";
+      live.banner = "A cache under the valley stone. +14 rupees.";
       sfx.ok();
     }
   });

@@ -253,7 +253,7 @@ export function MountainRange() {
     if (crystal && Math.hypot(live.x - 158, live.z - 300) < 1.7 && !useGame.getState().quests?.rangeOre) {
       useGame.getState().setQuest("rangeOre", 1);
       useGame.getState().addCoins(22);
-      live.banner = "Old ore, still bright.";
+      live.banner = "You dug up old ore. +22 rupees.";
       sfx.chime();
     }
     let plate = -1;
@@ -268,7 +268,7 @@ export function MountainRange() {
         if (plates.current >= 3 && !useGame.getState().quests?.rangePlates) {
           useGame.getState().setQuest("rangePlates", 1);
           useGame.getState().addCoins(20);
-          live.banner = "The floor remembered the order.";
+          live.banner = "You stepped the plates in the right order. +20 rupees.";
           sfx.chime();
         }
       }
