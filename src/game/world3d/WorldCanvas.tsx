@@ -1570,12 +1570,13 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     if (worldId === "meadow" && live.inForest && !live.house) {
       // Run 148 FOREST_POCKET: under the canopy. Dim green-brown air that hides everything past the tree wall.
       const dk = live.night ? 0.5 : 1;
-      fogCol.current.lerp(tmpA.current.set(live.night ? "#0c140e" : "#2a3a24"), 0.85);
-      fogNear = Math.min(fogNear, 9);
-      fogFar = Math.min(fogFar, 42);
-      sunI *= 0.5 + 0.1 * (1 - dk);
-      hemiI *= 0.68;
-      ambI *= 0.68;
+      fogCol.current.lerp(tmpA.current.set(live.night ? "#0a110c" : "#223020"), 0.88);
+      // Run 149 FOREST_CLEAN: a notch darker under the canopy (was sun 0.5, sky/ambient 0.68).
+      fogNear = Math.min(fogNear, 8);
+      fogFar = Math.min(fogFar, 40);
+      sunI *= 0.4 + 0.1 * (1 - dk);
+      hemiI *= 0.56;
+      ambI *= 0.56;
     }
     atmo.horizon.copy(fogCol.current);
     {
@@ -1593,7 +1594,8 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       if (worldId === "meadow" && !studio) {
         // Soft sky bounce from the camera side so backlit faces never go muddy.
         fill.current.position.set(px + (camera.position.x - px) * 4 + 6, py + 16, pz + (camera.position.z - pz) * 4);
-        fill.current.intensity = live.night ? 0.36 : 0.74;
+        // Run 149 FOREST_CLEAN: the bounce and rim lights dim under the home-wood canopy too (they kept it bright).
+        fill.current.intensity = (live.night ? 0.36 : 0.74) * (live.inForest && !live.house ? 0.55 : 1);
         fill.current.color.set(live.night ? "#7088c4" : "#cfe0f6");
       } else {
         fill.current.position.set(px - 28, py + 18, pz + 22);
@@ -1604,7 +1606,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     if (rim.current) {
       if (worldId === "meadow" && !studio) rim.current.position.set(px - 60, py + 20, pz + 10);
       else rim.current.position.set(px + 18, py + 14, pz - 40);
-      rim.current.intensity = live.night ? 0.12 : worldId === "meadow" ? 0.5 : 0.38;
+      rim.current.intensity = (live.night ? 0.12 : worldId === "meadow" ? 0.5 : 0.38) * (worldId === "meadow" && live.inForest && !live.house ? 0.5 : 1);
       rim.current.color.set(live.night ? "#a8b8e0" : worldId === "meadow" ? "#ffc070" : "#ffd8a0");
     }
     if (hemi.current) {

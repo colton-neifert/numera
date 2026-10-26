@@ -15,7 +15,6 @@ import {
   TREE_DECK_D,
 } from "./field";
 import { live } from "./live";
-import { ZipLine } from "./zipPlay";
 
 const STUMP = makeStumpFloor(5.38);
 const WALL_GAP = 0.64;
@@ -193,7 +192,7 @@ export function TreeHouse() {
       </mesh>
       <DeckRail plat={plat} />
       <LadderMesh />
-      {live.quality === "high" ? <ZipLine /> : null}
+      {/* Run 149 FOREST_CLEAN: the zip line ran out over the home-wood wall; removed (zipPlay.tsx kept, unmounted). */}
     </group>
   );
 }
