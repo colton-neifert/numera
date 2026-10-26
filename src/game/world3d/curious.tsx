@@ -35,7 +35,11 @@ function free() {
 
 export function Curious() {
   const body = useRef<THREE.Group>(null);
-  const phase = useRef<"sleep" | "up" | "run">("sleep");
+  const phase = useRef<"sleep" | "up" | "run" | "lie">("sleep");
+  // Run 152 SLEEPER_LIE: 0 standing .. 1 lying; he lies back down where he stands after the talk.
+  const lieK = useRef(1);
+  const done = useRef(0);
+  const asleep = useRef(true);
   const pos = useRef({ x: BED.x, z: BED.z });
   const yell = useRef(0);
   const back = useRef(0);
@@ -71,8 +75,6 @@ export function Curious() {
     // Run 148: he lies head-west along x (head at p.x - 1.45), so hits count anywhere along him, not only his feet.
     const onBody = (x: number, z: number) => Math.hypot(x - Math.min(p.x, Math.max(p.x - 1.45, x)), z - p.z);
     if (phase.current === "sleep") {
-      p.x += (BED.x - p.x) * Math.min(1, dt * 2);
-      p.z += (BED.z - p.z) * Math.min(1, dt * 2);
       const d = Math.hypot(live.x - p.x, live.z - p.z);
       if (d < 1.45 && free() && consumeTalk()) {
         sfx.chime();
@@ -149,47 +151,56 @@ export function Curious() {
           wakeSay.current = null;
         }
       }
-    } else {
-      const tx = BED.x + 8;
-      const tz = BED.z + 2;
-      // Talking to you, he stands still (the talk camera frames him from live.npcPos).
-      const chatting = live.talking && live.talkNpc === "napper";
-      if (!chatting) {
-        p.x += (tx - p.x) * Math.min(1, dt * 1.6);
-        p.z += (tz - p.z) * Math.min(1, dt * 1.6);
-      }
+    } else if (phase.current === "run") {
+      // Awake: he stands where he is and talks; when the talk is over he lies back down right here.
       live.npcPos.napper = { x: p.x, z: p.z, yaw: face.current };
-      back.current += dt;
-      if (Math.hypot(live.x - p.x, live.z - p.z) < 1.5 && free() && consumeTalk()) {
-        live.listen = "I was asleep. I am choosing to stay that way.";
+      const busy = (live.talking && live.talkNpc === "napper") || live.pendingTalk === "napper";
+      done.current = busy ? 0 : done.current + dt;
+      if (done.current > 1.2) {
+        phase.current = "lie";
+        done.current = 0;
       }
-      if (back.current > 8 && Math.hypot(live.x - BED.x, live.z - BED.z) > 6) {
-        phase.current = "sleep";
-        back.current = 0;
-      }
+    } else {
+      lieK.current = Math.min(1, lieK.current + dt / 2.2);
+      if (lieK.current >= 1) phase.current = "sleep";
     }
+    if (phase.current === "up" || phase.current === "run") lieK.current = 0;
+    asleep.current = phase.current === "sleep" || (phase.current === "lie" && lieK.current > 0.75);
 
     if (body.current) {
       const y = heightAt(p.x, p.z);
       body.current.position.set(p.x, y, p.z);
-      const up = phase.current !== "sleep";
+      const up = phase.current === "up" || phase.current === "run";
       startle.current = Math.max(0, startle.current - dt * 1.4);
       flinch.current = Math.max(0, flinch.current - dt);
       const st = startle.current;
       scare.current = st > 0.05;
       // Startle: a hop up and a lean back; a sword swing over him makes him twitch in his sleep.
-      body.current.rotation.z = up ? 0 : Math.PI / 2 + Math.sin(flinch.current * 40) * flinch.current * 0.12;
-      body.current.position.y = y + (up ? Math.max(0, Math.sin(Math.min(1, (1 - st) * 2.2) * Math.PI)) * 0.35 * (st > 0 ? 1 : 0) : 0.15);
+      // Lie-down: kneel (0-0.4), then lower onto his side (0.4-1). Startle: a hop up and a lean back.
+      const k = lieK.current;
+      const kneel = Math.min(1, k / 0.4);
+      const roll = Math.max(0, (k - 0.4) / 0.6);
+      const ease = (t: number) => t * t * (3 - 2 * t);
+      const tw = phase.current === "sleep" ? Math.sin(flinch.current * 40) * flinch.current * 0.12 : 0;
+      body.current.rotation.z = ease(roll) * (Math.PI / 2) + tw;
+      const hop = phase.current === "up" ? Math.max(0, Math.sin(Math.min(1, (1 - st) * 2.2) * Math.PI)) * 0.35 * (st > 0 ? 1 : 0) : 0;
+      body.current.position.y = y + hop - ease(kneel) * (1 - ease(roll)) * 0.35 + ease(roll) * 0.15;
       // Awake, he turns to look at you when you're within 7 m.
       const hd = Math.hypot(live.x - p.x, live.z - p.z);
-      if (up && hd < 7) {
+      if (up && hd < 7 && phase.current !== "lie") {
         const want = Math.atan2(p.x - live.x, p.z - live.z);
         let dy = want - face.current;
         dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         face.current += dy * Math.min(1, dt * 6);
       }
-      body.current.rotation.y = up ? face.current : 0;
-      body.current.rotation.x = up ? -st * 0.35 : 0;
+      if (phase.current === "lie") {
+        // Turn to lie head-west (as in the bed) while kneeling.
+        let dy = -face.current;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        face.current += dy * Math.min(1, dt * 3);
+      }
+      body.current.rotation.y = phase.current === "sleep" ? 0 : face.current;
+      body.current.rotation.x = up ? -st * 0.35 : Math.sin(Math.min(1, lieK.current / 0.4) * Math.PI) * 0.25 * (phase.current === "lie" ? 1 : 0);
       if (bang.current) {
         bang.current.visible = st > 0.05;
         bang.current.position.set(p.x, y + 2.0 + st * 0.15, p.z);
@@ -201,7 +212,7 @@ export function Curious() {
       zs.current.forEach((g, i) => {
         if (!g) return;
         const u = (zT.current * 0.45 + i / 3) % 1;
-        g.visible = !up;
+        g.visible = asleep.current;
         g.position.set(p.x - 1.45 + u * 0.35 + Math.sin(u * 6 + i) * 0.08, y + 0.45 + u * 1.1, p.z);
         g.scale.setScalar(0.5 + u * 0.7);
         g.quaternion.copy(state.camera.quaternion);
@@ -333,7 +344,7 @@ export function Curious() {
   return (
     <group>
       <group ref={body} position={[BED.x, yBed, BED.z]}>
-        <Humanoid look={NAPPER} scare={scare} />
+        <Humanoid look={NAPPER} scare={scare} sleep={asleep} />
       </group>
       {[0, 1, 2].map((i) => (
         <group key={i} ref={(g) => (zs.current[i] = g)}>

@@ -971,6 +971,7 @@ export function Humanoid({
   holdTray,
   offer,
   hang,
+  sleep,
 }: {
   look: HumanLook;
   hero?: boolean;
@@ -3263,7 +3264,7 @@ export function Humanoid({
                 girl={Boolean(look.longHair)}
                 whites={whites}
                 lids={lids}
-                npc={{ talking, scare, mad, wave, sit: sitPose, moodId }}
+                npc={{ talking, scare, mad, wave, sit: sitPose, moodId, sleep }}
               />
               <NpcHair look={styled} seed={(look.tunic?.length ?? 0) + (look.hair?.length ?? 0)} />
               <RoleGear role={role} part="head" longHair={Boolean(look.longHair)} />

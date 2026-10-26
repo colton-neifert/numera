@@ -819,6 +819,7 @@ export function HeroHead({
     mad?: { current: boolean };
     wave?: { current: boolean };
     sit?: { current: boolean };
+    sleep?: { current: boolean };
     moodId?: string;
     seed?: number;
   };
@@ -827,7 +828,9 @@ export function HeroHead({
   const wide = heroFace ? 1.16 : look.eyeShape === "wide" ? 1.08 : look.eyeShape === "narrow" ? 0.9 : look.eyeShape === "sharp" ? 0.96 : 1.02;
   const showLashes = look.lashes ? look.lashes !== "none" : girl;
   const face = () =>
-    npc
+    npc?.sleep?.current
+      ? ({ mouth: "line", brows: "none", eyes: "open" } as FaceParts)
+      : npc
       ? pickFace({
           talking: npc.talking,
           scare: npc.scare?.current,
