@@ -1,4 +1,7 @@
-import { useRef } from "react";
+import { ChestAppear } from "./chestAppear";
+import { TreasureChest } from "./secrets";
+import { chestTier } from "./puzzles";
+import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
@@ -12,41 +15,42 @@ import { sfx } from "../audio";
  */
 export function WandChest({ grant }: { grant: (item: string | undefined, coins: number) => void }) {
   const g = useRef<THREE.Group>(null);
-  const lid = useRef<THREE.Group>(null);
+  const [seq, setSeq] = useState(0);
+  const seen = useRef<unknown>(null);
   useFrame(() => {
     const c = live.wandChest;
+    if (c && c !== seen.current) {
+      seen.current = c;
+      setSeq((n) => n + 1);
+    }
     if (!g.current) return;
     g.current.visible = Boolean(c) && !live.house;
     if (!c || live.house) return;
     g.current.position.set(c.x, heightAt(c.x, c.z), c.z);
-    g.current.rotation.y = c.yaw;
+    g.current.rotation.y = 0;
     if (!c.opened && !live.chestOpen && Math.hypot(live.x - c.x, live.z - c.z) < 1.4) {
       c.opened = true;
-      live.chestOpen = { id: "wand", x: c.x, z: c.z, t: 0, item: c.item, coins: c.coins, granted: false };
+      const item = c.item === "coin" ? undefined : c.item;
+      const coins = c.coins;
+      // Run 154 OOT_CHESTS: same opening as every chest (kick or heave), find granted at the reveal.
+      live.chestOpen = { id: "wand", x: c.x, z: c.z, t: 0, item: c.item, coins: c.coins, granted: false, kind: chestTier({ item }), grantLater: () => grant(item, coins) };
       live.yaw = Math.atan2(-(c.x - live.x), -(c.z - live.z));
       live.speed = 0;
-      sfx.chest();
-      grant(c.item === "coin" ? undefined : c.item, c.coins);
     }
-    if (lid.current) lid.current.rotation.x = c.opened ? -1.9 : 0;
+
     if (c.opened && !live.chestOpen) live.wandChest = null;
   });
+  const c = live.wandChest;
   return (
     <group ref={g} visible={false}>
-      <mesh position={[0, 0.3, 0]}>
-        <boxGeometry args={[0.9, 0.6, 0.6]} />
-        <meshLambertMaterial color="#7a4a24" />
-      </mesh>
-      <mesh position={[0, 0.3, 0.305]}>
-        <boxGeometry args={[0.92, 0.1, 0.02]} />
-        <meshLambertMaterial color="#d8b040" />
-      </mesh>
-      <group ref={lid} position={[0, 0.6, -0.3]}>
-        <mesh position={[0, 0.1, 0.3]}>
-          <boxGeometry args={[0.92, 0.2, 0.62]} />
-          <meshLambertMaterial color="#8a5428" />
-        </mesh>
-      </group>
+      {/* Run 154: the dropped chest is a real treasure chest (kick or heave, beams), appearing in circling light. */}
+      {c && seq > 0 ? (
+        <group position={[-c.x, -heightAt(c.x, c.z), -c.z]}>
+          <ChestAppear key={seq} x={c.x} y={heightAt(c.x, c.z)} z={c.z} play>
+            <TreasureChest id="wand" x={c.x} z={c.z} open={c.opened} size={chestTier({ item: c.item === "coin" ? undefined : c.item })} />
+          </ChestAppear>
+        </group>
+      ) : null}
     </group>
   );
 }

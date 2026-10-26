@@ -1,3 +1,5 @@
+import { ChestAppear } from "./chestAppear";
+import { beamAmt, chestKindOf, lidOpen } from "./chestFeel";
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
 import { useMemo, useRef, useState } from "react";
 import { secretFound } from "./discovery";
@@ -975,7 +977,10 @@ function RookLoot() {
           <HeartContainerMesh scale={1.35} fog={false} />
         </group>
       )}
-      <TreasureChest id="rook-chest" x={cx} z={cz} open={open} size="big" />
+      {/* Run 154: the reward chest appears in circling light the moment the fight is won. */}
+      <ChestAppear x={cx} y={heightAt(cx, cz)} z={cz} play={Boolean(live.rookLootAt) && !open}>
+        <TreasureChest id="rook-chest" x={cx} z={cz} open={open} size="big" />
+      </ChestAppear>
     </group>
   );
 }
@@ -11177,6 +11182,7 @@ export function TreasureChest({
 }) {
   const lid = useRef<THREE.Group>(null);
   const glow = useRef<THREE.Group>(null);
+  const beams = useRef<THREE.Group>(null);
   const wink = useRef<THREE.PointLight>(null);
   const ang = useRef(open ? 1 : 0);
   const y = sampleH(x, z);
@@ -11185,13 +11191,24 @@ export function TreasureChest({
     const mine = Boolean(
       live.chestOpen && (id ? live.chestOpen.id === id : Math.hypot(live.chestOpen.x - x, live.chestOpen.z - z) < 0.45),
     );
-    ang.current += ((open || mine ? 1 : 0) - ang.current) * (1 - Math.exp(-dt * 5.5));
+    // Run 154 OOT_CHESTS: while it is being opened the lid follows the opening (slow heave / kicked pop).
+    const co = mine ? live.chestOpen : null;
+    if (co) ang.current = lidOpen(chestKindOf(co), co.t);
+    else ang.current += ((open ? 1 : 0) - ang.current) * (1 - Math.exp(-dt * 5.5));
     if (lid.current) lid.current.rotation.x = -ang.current * 1.85;
+    const shine = co ? beamAmt(chestKindOf(co), co.t) : 0;
     if (glow.current) {
-      const t = mine && live.chestOpen ? live.chestOpen.t : 0;
-      const shine = mine && t > 0 && t < 2.4 ? Math.min(1, t * 2.4) * Math.max(0, 1 - (t - 1.15) / 1.25) : 0;
       glow.current.visible = shine > 0.02;
       glow.current.scale.setScalar(0.7 + shine * 0.8);
+    }
+    if (beams.current) {
+      beams.current.visible = shine > 0.02 && chestKindOf(co) === "big";
+      beams.current.rotation.y += dt * 0.6;
+      beams.current.scale.set(1, 0.4 + shine * 0.9, 1);
+      beams.current.children.forEach((b, i) => {
+        const m = (b as THREE.Mesh).material as THREE.MeshBasicMaterial;
+        m.opacity = shine * (0.32 + 0.14 * Math.sin(performance.now() * 0.008 + i * 1.7));
+      });
     }
     if (wink.current) wink.current.intensity = open || mine ? 0 : 0.35 + Math.sin(performance.now() * 0.003) * 0.18;
   });
@@ -11249,6 +11266,15 @@ export function TreasureChest({
           <boxGeometry args={[0.24, 0.1, 0.08]} />
           <meshLambertMaterial color="#e8d48a" />
         </mesh>
+      </group>
+      {/* Run 154: the big chest's light beams, a slowly turning fan of shafts pouring up out of the open lid. */}
+      <group ref={beams} visible={false} position={[0, 0.5, 0]}>
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <mesh key={i} rotation={[0.32 * Math.cos(i * 0.9), (i / 7) * Math.PI, 0.32 * Math.sin(i * 0.9)]} position={[0, 1.6, 0]}>
+            <planeGeometry args={[0.16 + (i % 3) * 0.05, 3.4]} />
+            <meshBasicMaterial color="#fff2b8" transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} toneMapped={false} />
+          </mesh>
+        ))}
       </group>
       <group ref={glow} visible={false} position={[0, 0.55, 0]}>
         <mesh>

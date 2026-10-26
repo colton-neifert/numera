@@ -356,6 +356,12 @@ export function OverworldScreen() {
     live.bedLie = false;
     live.sleepPhase = "";
     live.dine = null;
+    // Run 154: a chest still mid-opening (find not granted yet) must never lose its find.
+    if (live.chestOpen && !live.chestOpen.granted) {
+      live.chestOpen.granted = true;
+      live.chestOpen.grantLater?.();
+      live.getItem = null;
+    }
     live.chestOpen = null;
     live.wantPause = false;
     live.coachOn = false;

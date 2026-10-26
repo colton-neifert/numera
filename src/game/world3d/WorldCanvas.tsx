@@ -1,3 +1,4 @@
+import { CHEST_TIMES, chestKindOf } from "./chestFeel";
 import { collideCastleField, watchCastleField, FIELD_NAME } from "./castleField";
 import { FireNear } from "./fireNear";
 import { regionEase } from "./regionGrade";
@@ -2589,23 +2590,44 @@ function Player({
       if (ch && !chestAlreadyLooted(worldId, ch)) {
         markChestOpen(chestSaveId(worldId, ch.id));
         rt.opened.add(ch.id);
-        live.chestOpen = { id: ch.id, x: ch.x, z: ch.z, t: 0, item: ch.item ?? "coin", coins: ch.coins, granted: false };
+        // Run 154 OOT_CHESTS: big chests (weapons) are heaved open, small ones kicked; the find is granted (and held
+        // up with its fanfare) at the reveal, after the opening, not the instant you press A.
+        const kind = chestTier(ch);
+        const item = ch.item;
+        const coins = ch.coins;
+        live.chestOpen = { id: ch.id, x: ch.x, z: ch.z, t: 0, item: ch.item ?? "coin", coins: ch.coins, granted: false, kind, grantLater: () => grantChestItem(item, coins) };
         const face = Math.atan2(-(ch.x - live.x), -(ch.z - live.z));
         live.yaw = face;
         live.speed = 0;
-        const loot = ch.item ?? "coin";
-        const big = loot === "bow" || loot === "heart" || loot === "ocarina" || loot === "bombs" || loot === "axe" || loot === "boom";
-        if (big) sfx.chestRare();
-        else sfx.chest();
-        grantChestItem(ch.item, ch.coins);
         live.chestUnlock = null;
       } else {
         live.chestUnlock = null;
       }
     }
     if (live.chestOpen) {
-      live.chestOpen.t += dt;
-      if (live.chestOpen.t > 2.6) {
+      const co = live.chestOpen;
+      co.t += dt;
+      const T = CHEST_TIMES[chestKindOf(co)];
+      // Stand where the hands (big: both on the lid) or the kick (small) actually reach the chest.
+      if (co.t < T.lid0 + 0.05) {
+        const dx = live.x - co.x;
+        const dz = live.z - co.z;
+        const d = Math.hypot(dx, dz) || 1;
+        const want = chestKindOf(co) === "big" ? 1.12 : 0.92;
+        const k = 1 - Math.exp(-dt * 14);
+        live.x += ((co.x + (dx / d) * want) - live.x) * k;
+        live.z += ((co.z + (dz / d) * want) - live.z) * k;
+      }
+      if (!co.cued && co.t >= T.lid0) {
+        co.cued = true;
+        if (chestKindOf(co) === "big") sfx.chestRare();
+        else sfx.chest();
+      }
+      if (!co.granted && co.t >= T.reveal) {
+        co.granted = true;
+        co.grantLater?.();
+      }
+      if (co.t > T.end) {
         live.chestOpen = null;
         if (!live.ceremony) live.getItem = null;
       }
@@ -4243,7 +4265,7 @@ function Player({
       // Run 108: the camera stayed behind him the whole time, so his back hid the open chest, the item held up and
       // his face. Over his shoulder for the lid and the reach, then it swings ~125 deg round to his front-side
       // (eased, from chest t 0.75), back and up enough to look over the open chest at his face and the find.
-      const sw = Math.min(1, Math.max(0, (ch.t - 0.75) / 0.6));
+      const sw = Math.min(1, Math.max(0, (ch.t - (chestKindOf(ch) === "big" ? 1.55 : 0.5)) / 0.6));
       const e = sw * sw * (3 - 2 * sw);
       const a = e * 2.2;
       const bx = -dx / len, bz = -dz / len;

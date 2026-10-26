@@ -53,7 +53,8 @@ import {
 import { npcSolidAt } from "./npcSolid";
 import { GroundBlob } from "./mats";
 import { swingCurve } from "./swingCurve";
-import { chestReach, doorReach, CHEST_REACH_END } from "./reachPose";
+import { doorReach } from "./reachPose";
+import { chestKindOf, chestPose, chestPosing } from "./chestFeel";
 import { stepTurnStop, turnStopInit } from "./turnStop";
 
 /** Run 50: can a villager at (ax, az) see the hero at (bx, bz)? False when a house wall sits between them
@@ -1185,7 +1186,7 @@ export function Humanoid({
     const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling || live.gripStow || live.sit || live.lesson || live.climbing || live.itemsAway)); // Run 148 CLIMB_STOW: both hands on the rungs, sword on the back
     // Run 113: gripStow covers the grab pause between pull steps (pulling is false there; the blade flashed).
     if (blade.current) {
-      blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && !(live.chestOpen && live.chestOpen.t < CHEST_REACH_END) && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
+      blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && !chestPosing() && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
       const mode = live.blade === "fire" ? "fire" : live.blade === "ice" ? "ice" : live.blade === "knife" ? "knife" : "steel";
       for (const child of blade.current.children) child.visible = child.name === mode;
       // Default grip (blade up and forward from the fist); the spin attack swings it out along the arm.
@@ -1193,7 +1194,7 @@ export function Humanoid({
     }
     // Run 98: every held item is stowed while the hands reach into a chest (the sword already was): the axe
     // showed in the fist and got waved about once the item card was dismissed (getItem cleared mid-reach).
-    const stow = Boolean((live.chestOpen && live.chestOpen.t < CHEST_REACH_END) || live.sit || live.lesson || live.climbing || (hero && live.itemsAway && hold !== "pole")); // Run 149 ITEM_STOW // Run 148 HERO_SIT_STOW, LESSON_STOW
+    const stow = Boolean(chestPosing() || live.sit || live.lesson || live.climbing || (hero && live.itemsAway && hold !== "pole")); // Run 149 ITEM_STOW // Run 148 HERO_SIT_STOW, LESSON_STOW
     if (axe.current) axe.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "axe";
     if (bow.current) bow.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bow";
     if (sling.current) sling.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "sling";
@@ -1629,15 +1630,25 @@ export function Humanoid({
 
     // Run 57: chest open — bend and reach down to the lid, then lift it with both hands; the hold-it-high
     // pose (getItem, below) takes over once the lid is up.
-    if (hero && live.chestOpen && live.chestOpen.t < CHEST_REACH_END && !act) {
-      const c = chestReach(live.chestOpen.t);
+    if (hero && chestPosing() && !act) {
+      // Run 154 OOT_CHESTS: big chest = two-hand heave then a hop with the legs kicked out; small = a kick.
+      const co = live.chestOpen!;
+      const c = chestPose(chestKindOf(co), co.t);
       setArms(c.arm, 0.06, 0.16, c.arm, -0.06, -0.16);
       if (lFore.current) lFore.current.rotation.set(c.fore, 0, 0);
       if (rFore.current) rFore.current.rotation.set(c.fore, 0, 0);
       if (torso.current) torso.current.rotation.set(c.lean, 0, 0);
       if (head.current) head.current.rotation.set(c.lean * 0.6, 0, 0);
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.13, 0.5, 0);
+        lLeg.current.rotation.set(c.legL, 0, c.splay);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.13, 0.5, 0);
+        rLeg.current.rotation.set(c.legR, 0, -c.splay);
+      }
       root.current.rotation.x = 0;
-      root.current.position.y = 0.02 - c.knee * 0.05;
+      root.current.position.y = 0.02 - c.knee * 0.05 + c.hop;
       return;
     }
 
@@ -2825,7 +2836,7 @@ export function Humanoid({
       // Run 98: the pump was written with the old sign (negative pitch is BACKWARD on this rig), so the fist, and
       // the axe in it, swung back behind the hero. Now it comes up in front. It waits until the hands are out of
       // the chest (dismissing the item card mid-reach used to start it there).
-      if (hero && live.cheerT > 0 && !(live.chestOpen && live.chestOpen.t < CHEST_REACH_END)) {
+      if (hero && live.cheerT > 0 && !chestPosing()) {
         const c = Math.sin((1 - live.cheerT / 0.9) * Math.PI);
         live.cheerT = Math.max(0, live.cheerT - dt);
         _lookE.set(1.25 * c, 0, -0.25 * c);

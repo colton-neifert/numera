@@ -345,6 +345,12 @@ export const live = {
     item: string;
     coins: number;
     granted: boolean;
+    /** Run 154 OOT_CHESTS: big (heave, beams, hop) or small (kick). */
+    kind?: "big" | "small";
+    /** Sound cued at the lid. */
+    cued?: boolean;
+    /** Grant the find at the reveal (defaults to the world's chest grant). */
+    grantLater?: () => void;
   } | null,
   pendingFire: false,
   battleCue: false,

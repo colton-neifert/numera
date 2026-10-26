@@ -28,7 +28,7 @@ export type MuralSpot = { x: number; z: number; yaw: number; colors: string[]; c
 export type PadSpot = { id: string; x: number; z: number; n: number; color?: string };
 export type TorchSpot = { id: string; x: number; z: number; color?: string };
 
-const BIG_LOOT = new Set(["sword", "axe", "ocarina", "bow", "sling", "boom", "bombs", "compass"]);
+const BIG_LOOT = new Set(["sword", "axe", "ocarina", "bow", "sling", "boom", "bombs", "compass", "hook", "hammer", "windcutter"]); // Run 154: weapons come from big chests
 
 export function chestTier(ch: { item?: string; coins?: number }): "big" | "small" {
   return ch.item && BIG_LOOT.has(ch.item) ? "big" : "small";
