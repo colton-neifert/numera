@@ -2843,23 +2843,25 @@ export function Humanoid({
         const lr = (moodId.charCodeAt(0) + moodId.length) % 2 === 0; // true: laugh, false: fist
         const dw = Math.min(1, t / 0.15) * (t < 0.8 ? 1 : Math.max(0, 1 - (t - 0.8) / 0.25));
         const rw = t < 0.8 ? 0 : Math.min(1, (t - 0.8) / 0.25) * Math.min(1, duckT.current / 0.3);
-        npcHop[moodId] = -0.22 * dw + (lr ? Math.abs(Math.sin(t * 14)) * 0.03 * rw : 0);
-        headAdd.current.x += -0.5 * dw + (lr ? 0.35 + Math.sin(t * 14) * 0.08 : 0.05) * rw;
+        npcHop[moodId] = -0.22 * dw + (lr ? Math.abs(Math.sin(t * 11)) * 0.075 * rw : 0);
+        headAdd.current.x += -0.5 * dw + (lr ? 0.45 + Math.sin(t * 11) * 0.15 : 0.05) * rw;
         // The fist goes up on the left arm, out to the side so it clears the head, and shakes.
         const fl = !lr; // always the left: staffs, spears and tools ride in the right hand
         const fist = lr ? 0 : rw;
         const shake = Math.sin(t * 18) * 0.35;
-        _lookE.set(2.9 * dw + (fl ? 2.7 * fist : 0), 0, 0.5 * dw + (fl ? (0.6 + shake) * fist : 0));
+        // Laughing: both hands come in onto the belly (upper arms forward and in, forearms folded across).
+        const lg = lr ? rw : 0;
+        _lookE.set(2.9 * dw + (fl ? 2.7 * fist : 0) - 0.55 * lg, 0, 0.5 * dw + (fl ? (0.6 + shake) * fist : 0) - 0.2 * lg);
         _lookQ.setFromEuler(_lookE);
         lArm.current.quaternion.multiply(_lookQ);
-        _lookE.set(2.9 * dw + (fl ? 0 : 2.7 * fist), 0, -0.5 * dw + (fl ? 0 : (-0.3 - shake) * fist));
+        _lookE.set(2.9 * dw + (fl ? 0 : 2.7 * fist) - 0.55 * lg, 0, -0.5 * dw + (fl ? 0 : (-0.3 - shake) * fist) + 0.2 * lg);
         _lookQ.setFromEuler(_lookE);
         rArm.current.quaternion.multiply(_lookQ);
         if (lFore.current && rFore.current) {
-          _lookE.set(1.9 * dw + (lr ? 1.2 * rw : fl ? (1.4 + shake) * fist : 0), 0, 0);
+          _lookE.set(1.9 * dw + (lr ? 0 : fl ? (1.4 + shake) * fist : 0), lr ? 1.2 * rw : 0, lr ? -0.9 * rw : 0);
           _lookQ.setFromEuler(_lookE);
           lFore.current.quaternion.multiply(_lookQ);
-          _lookE.set(1.9 * dw + (lr ? 1.2 * rw : fl ? 0 : (1.4 + shake) * fist), 0, 0);
+          _lookE.set(1.9 * dw + (lr ? 0 : fl ? 0 : (1.4 + shake) * fist), lr ? -1.2 * rw : 0, lr ? 0.9 * rw : 0);
           _lookQ.setFromEuler(_lookE);
           rFore.current.quaternion.multiply(_lookQ);
         }
