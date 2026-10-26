@@ -1585,23 +1585,23 @@ const NPCS_RAW: NpcDef[] = [
         ];
       }
       if (live.balloonTicket) {
-        return [{ speaker: "Gale", text: `${name}. You already paid. Walk up to the basket and hit F. I get in with you.` }];
+        return [{ speaker: "Gale", text: `${name}. You already paid. Step in the basket and hit F. My map opens. Tap where you want to go.` }];
       }
-      const poor = (coins ?? 0) < 8;
+      const poor = (coins ?? 0) < 10;
       return [
         {
           speaker: "Gale",
-          text: `${name}. This balloon is mine. Eight rupees, then walk up and hit F. I fly. You look.`,
+          text: `${name}. This balloon is mine. Ten rupees. Step in, and pick a place on my map. I fly you there.`,
           picks: [
             {
-              label: "Pay eight rupees.",
+              label: "Pay ten rupees.",
               act: "payballoon",
               say: [
                 {
                   speaker: "Gale",
                   text: poor
-                    ? "Eight rupees. Come back when the purse is heavier."
-                    : "Paid. Walk up to the basket and hit F. I'll climb in with you.",
+                    ? "Ten rupees. Come back when the purse is heavier."
+                    : "Paid. Step in the basket and hit F. My map opens. Tap where you want to go.",
                 },
               ],
             },
@@ -1986,7 +1986,7 @@ const TALES: Record<string, string> = {
   bramble: "Bramble’s scarecrow is losing to crows. A swing would help.",
   fern: "Fern pins Oakstead’s whispers to the board by the fire.",
   finn: "Finn sits the pond dock and sells the catch to Pax.",
-  gale: "Gale keeps a balloon out in the east field, by the old ruin. Eight rupees, then the rope.",
+  gale: "Gale keeps a balloon out in the east field, by the old ruin. Ten rupees, and she flies you anywhere on her map.",
   ivy: "Wren's cousin Ivy did not go to the low towns. She still sets two bowls.",
   quill: "Quill watches the castle as a tooth of stone and will not finish the tower's story.",
   silo: "Silo lives in the crack of a cup that used to hold the sun.",

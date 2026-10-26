@@ -658,6 +658,12 @@ export const live = {
   balloonOfferT: 0,
   balloonFrom: { x: 2.2, z: -120 },
   balloonTo: { x: 2.2, z: -120 },
+  /** Run 152 BALLOON: Gale's map is open (camera pulled up). */
+  balloonMap: false,
+  /** Run 152 BALLOON: flying to balloonTo (balloonAirT is the clock). */
+  balloonFlying: false,
+  /** Run 152 BALLOON: >0 while the empty balloon waits away from Gale's field. */
+  balloonAway: 0,
   sawVale: false,
   wheelT: 0,
   gooseOn: false,

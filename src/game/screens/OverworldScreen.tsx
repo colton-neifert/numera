@@ -1,3 +1,5 @@
+import { BALLOON_PRICE } from "../world3d/balloonFlight";
+import { BalloonMap } from "../components/BalloonMap";
 import { canAskMath, noteMathAsked, signRead } from "../mathSpots";
 import { CalmHeartOffer, PackOffers, TalkBonus } from "../components/MathOffers";
 import { HEARTS } from "../hearts";
@@ -851,8 +853,8 @@ export function OverworldScreen() {
     sfx.select();
     if (pick.act === "payballoon") {
       const g = useGame.getState();
-      if ((g.coins ?? 0) >= 8 && !live.balloonTicket) {
-        useGame.setState({ coins: g.coins - 8 });
+      if ((g.coins ?? 0) >= BALLOON_PRICE && !live.balloonTicket) {
+        useGame.setState({ coins: g.coins - BALLOON_PRICE });
         live.balloonTicket = true;
         sfx.coin();
       }
@@ -1437,6 +1439,7 @@ export function OverworldScreen() {
               </div>
             )}
           </div>
+          <BalloonMap />
           <ItemCluster
             holding={holding ?? "none"}
             hasSword={Boolean(hasSword)}

@@ -3,6 +3,7 @@ import { regionEase } from "./regionGrade";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
 import { fireHook, tickHook, HookFx, HookPosts } from "./hookshot";
+import { flightAt, landBalloon, openBalloonMap, tickBalloonHome } from "./balloonFlight";
 import { STYLE_ATMOS } from "./dungeonStyles";
 import { memo, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -2614,6 +2615,7 @@ function Player({
       }
     }
 
+    tickBalloonHome(dt);
     // Run 152 GRAPPLE: fly / pull / reel in; the hook hits the foe in its way once.
     if (!paused) {
       const struck = tickHook(dt);
@@ -2884,7 +2886,7 @@ function Player({
         else speedMag = walkCap + (runCap - walkCap) * Math.min(1, (stickPush - 0.45) / 0.55);
       }
       if (chargeCrawl) speedMag = Math.min(speedMag, 1.4);
-      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0.62 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 : 1) * guard; // swimming ran at full sprint speed
+      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 : 1) * guard; // swimming ran at full sprint speed
       const accel = ice ? 8 : wading ? 22 : Math.abs(drive) < 0.04 ? 62 : 82;
       if (live.mounted) {
         const r = horseSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && (consumeSlide() || (isSlideHeld() && !slideWasHeld)), !freeze && isBrakeHeld(), useGame.getState().horseFeed ?? 0, live);
@@ -3427,11 +3429,19 @@ function Player({
           vy.current = 0;
           live.grounded = false;
         } else if (live.balloonRide && !live.house) {
-          const cruise = 14;
-          live.balloonH += (cruise - live.balloonH) * Math.min(1, dt * 0.7);
+          // Run 152 BALLOON: no steering. Hover at the rope while Gale's map is open, then fly the chosen route.
+          if (live.balloonFlying) {
+            live.balloonAirT += dt;
+            const f = flightAt(live.balloonAirT);
+            live.x = f.x;
+            live.z = f.z;
+            live.balloonH = f.h;
+          } else live.balloonH += (2.4 - live.balloonH) * Math.min(1, dt * 2);
+          live.speed = 0;
           live.balloonX = live.x;
           live.balloonZ = live.z;
-          live.y = ground + Math.max(0.35, live.balloonH);
+          live.y = heightAt(live.x, live.z) + Math.max(0.35, live.balloonH);
+          if (live.balloonFlying && flightAt(live.balloonAirT).done) landBalloon();
           vy.current = 0;
           live.grounded = true;
           live.horseJump = false;
@@ -3898,6 +3908,7 @@ function Player({
         live.y = heightAt(live.balloonX, live.balloonZ) + 2.4;
         vy.current = 0;
         sfx.ok();
+        openBalloonMap();
       } else if (!live.mounted && !live.nearNpc && live.nearPet === "cucco" && live.nearPetId && live.carry !== "cucco") {
         live.carry = "cucco";
         live.carryId = live.nearPetId;
@@ -4146,7 +4157,19 @@ function Player({
 
     if (consumeCamAlign()) orbit.current = 0;
 
-    if (live.shotCam) {
+    if (live.balloonRide && (live.balloonMap || live.balloonFlying)) {
+      // Run 152 BALLOON: the map pulls the camera way up over the balloon; in flight it rides behind and above.
+      const desired = camDesired.current;
+      if (live.balloonMap) desired.set(live.x + 6, live.y + 70, live.z + 46);
+      else {
+        const hx = live.balloonTo.x - live.balloonFrom.x;
+        const hz = live.balloonTo.z - live.balloonFrom.z;
+        const hd = Math.hypot(hx, hz) || 1;
+        desired.set(live.x - (hx / hd) * 16, live.y + 9, live.z - (hz / hd) * 16);
+      }
+      camera.position.lerp(desired, 1 - Math.exp(-dt * (live.balloonMap ? 1.6 : 2.4)));
+      camera.lookAt(live.x, live.y + (live.balloonMap ? 0 : 4), live.z);
+    } else if (live.shotCam) {
       camera.position.set(live.shotCam.x, live.shotCam.y, live.shotCam.z);
       camera.lookAt(live.shotCam.lx, live.shotCam.ly, live.shotCam.lz);
     } else if (live.flyover) {
