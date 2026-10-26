@@ -116,7 +116,10 @@ export function lineExpr(text: string): Expression | null {
   if (/\b(afraid|scared|scary|fear|frighten|worried|worry|nightmare|hiss)/.test(t)) return "worried";
   if (sad) return "sad";
   if (/\b(angry|furious|thief|ruin)\b/.test(t)) return "angry";
+  // Run 148 TALK_FACES: surprise and plain warmth had no cue, so most lines kept one face throughout.
+  if (/(^|\W)(oh!|oh my|whoa|wow|goodness|no way|what\?!|really\?!|you did\?)|^you found/.test(t)) return "surprised";
   if (/!!|\bha\b|haha|wonderful|hooray|yes!/.test(t)) return "excited";
+  if (/\b(thank|thanks|glad|lovely|welcome|kind of you|bless)\b/.test(t)) return "happy";
   if (/\b(hmm|maybe|wonder|strange|odd|guess|probably)\b/.test(t) || /\?\s*$/.test(t)) return "curious";
   if (/\b(dream|one day|i want|i would like)\b/.test(t)) return "happy";
   if (/\b(blush|embarrass|pretend i did not)\b/.test(t)) return "embarrassed";
