@@ -611,13 +611,14 @@ const justKilled = new Map<string, number>();
 /** Run 32: set when a swing lands on a foe, so the world-contact probe never doubles it. */
 let swingStruck = false;
 
-function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: number, z: number, element = live.blade): "hit" | "kill" | false {
+function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: number, z: number, element = live.blade, mult = 1): "hit" | "kill" | false {
   const g = useGame.getState();
   if ((g.defeated[worldId] ?? []).includes(id)) return false;
   if (live.playT - (live.foeHitT[id] ?? -9) < 0.42) return false;
   const bonus = elementBonus(kind, element);
   const max = fieldHits(kind);
-  const hp = (live.foeHp[id] ?? max) - Math.max(1, dmg + bonus);
+  // Run 152 SPIN_MULT: a spin multiplies the whole normal hit (blade element bonus included): x2 / x3 / x4.
+  const hp = (live.foeHp[id] ?? max) - Math.max(1, dmg + bonus) * mult;
   live.foeHitT[id] = live.playT;
   live.foeHp[id] = hp;
   puffAt(x, z, undefined, true);
@@ -5725,8 +5726,9 @@ function FoeBody({
           }
         }
       } else if (live.slash && !(live.spinning && (live.foeHitT[spot.id] ?? -9) >= live.spinStart) && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) { // Run 150: a spin hits each foe once
-        const dmg = live.spinning ? 1 + Math.max(1, live.spinLvl) : live.jumpAtk ? 2 : 1; // Run 150: spin x2 / x3 / x4
-        const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z);
+        const dmg = live.jumpAtk && !live.spinning ? 2 : 1;
+        const mult = live.spinning ? 1 + Math.max(1, live.spinLvl) : 1; // spin level 1/2/3 = x2 / x3 / x4 of a normal cut
+        const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z, live.blade, mult);
         if (r === "kill") {
           dying.current = 0.001;
           live.aggroIds.delete(spot.id);
