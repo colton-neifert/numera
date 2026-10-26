@@ -1,0 +1,73 @@
+/**
+ * Run 151 C_BUTTONS (Payton, OoT): four yellow C buttons in a diamond (up, right, down, left). Each holds one item;
+ * tapping draws it out (a second tap uses it, like the B/V item press). The sword never goes on a C button.
+ * Saved through quests (c0..c3 = item code, 0 = empty) so old saves load with all four empty.
+ * The bottle's contents live in quests.bottleIn: 0 empty, 2 fish, 3 heart (quests.tonic 2 = Nana's Drink, as before).
+ */
+import { useGame } from "./store";
+import { live } from "./world3d/live";
+import { sfx } from "./audio";
+import { drawItem, noteHold, putAway } from "./world3d/itemStow";
+import { queueSwing } from "./input";
+
+export const C_ITEMS = ["axe", "bow", "sling", "boom", "bomb", "pole", "bottle", "ocarina"] as const;
+export type CItem = (typeof C_ITEMS)[number];
+export const C_DIRS = ["up", "right", "down", "left"] as const;
+
+type G = ReturnType<typeof useGame.getState>;
+export function ownsC(g: G, it: CItem): boolean {
+  switch (it) {
+    case "axe": return !!g.hasAxe;
+    case "bow": return !!g.hasBow;
+    case "sling": return !!g.hasSling;
+    case "boom": return !!g.hasBoom;
+    case "bomb": return !!g.hasBombs;
+    case "pole": return !!g.hasPole;
+    case "bottle": return (g.quests?.tonic ?? 0) >= 1;
+    case "ocarina": return !!g.hasOcarina;
+  }
+}
+export function cSlots(g: G): (CItem | null)[] {
+  return [0, 1, 2, 3].map((i) => {
+    const it = C_ITEMS[(g.quests?.[`c${i}`] ?? 0) - 1];
+    return it && ownsC(g, it) ? it : null;
+  });
+}
+export function assignC(i: number, it: CItem | null) {
+  const g = useGame.getState();
+  const q = { ...(g.quests ?? {}) };
+  if (it) for (let j = 0; j < 4; j++) if (q[`c${j}`] === C_ITEMS.indexOf(it) + 1) q[`c${j}`] = 0;
+  q[`c${i}`] = it ? C_ITEMS.indexOf(it) + 1 : 0;
+  useGame.setState({ quests: q });
+  sfx.select();
+}
+export function bottleIcon(g: G): string {
+  const b = g.quests?.bottleIn ?? 0;
+  if (b === 3) return "💗";
+  if (b === 2) return "🐟";
+  if ((g.quests?.tonic ?? 0) >= 2) return "🧃";
+  return "🫙";
+}
+export function pressC(i: number) {
+  const g = useGame.getState();
+  if (live.engaged || live.passedOut || live.reviveT > 0) return;
+  const it = cSlots(g)[i];
+  if (!it) return;
+  if (it === "ocarina") {
+    live.ocarina = !live.ocarina;
+    live.songBuf = "";
+    sfx.equip();
+    return;
+  }
+  if (live.holding === it && !live.itemsAway) {
+    queueSwing();
+    return;
+  }
+  if (it === "bottle") useGame.setState({ holding: "bottle" });
+  else g.holdTool(it === "bomb" ? "bomb" : it);
+  if (live.holding !== it) putAway(true);
+  live.holding = it;
+  live.shieldUp = false;
+  noteHold(it);
+  drawItem();
+}

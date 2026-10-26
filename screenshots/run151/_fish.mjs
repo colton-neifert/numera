@@ -1,0 +1,12 @@
+import { boot } from "/workspace/numera/screenshots/run55/_lib.mjs";
+const { browser, page, L } = await boot("low", { width: 1024, height: 768 }, false);
+const W = (ms) => page.waitForTimeout(ms);
+await L(() => { window.__gameTest.set({ quests: { ...(window.__gameTest.store().quests ?? {}), tonic: 1, c1: 7 } }); window.__gameTest.live().warpTo = { x: 77.6, z: 8 }; });
+await W(4000);
+console.log(await L(() => { const l = window.__gameTest.live(); return [l.x, l.z, l.swim, l.holding]; }));
+await page.keyboard.press("Digit4"); await W(300);
+console.log(await L(() => { const l = window.__gameTest.live(); return [l.holding, l.itemsAway]; }));
+await page.keyboard.press("Digit4"); await W(400);
+console.log("fish", await L(() => [window.__gameTest.store().quests.bottleIn, window.__gameTest.live().hint]));
+await page.screenshot({ path: "/workspace/numera/screenshots/run151/c6-fish.jpg", quality: 75 });
+await browser.close();

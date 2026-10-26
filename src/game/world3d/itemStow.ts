@@ -65,3 +65,8 @@ export function gateItems(dt: number, wantSwing: boolean, wantBomb: boolean, wan
   if (live.itemIdle > STOW_IDLE) putAway();
   return { wantSwing, wantBomb, wantThrow };
 }
+
+/** Run 151 C_BUTTONS: the C button already switched and drew this item; don't stow it again on the change. */
+export function noteHold(h: string) {
+  lastHold = h;
+}

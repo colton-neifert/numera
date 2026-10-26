@@ -108,7 +108,7 @@ type GameStore = {
   hasBombs: boolean;
   wood: number;
   houseWood: number;
-  holding: "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "none";
+  holding: "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "bottle" | "none";
   mushrooms: number;
   apples: number;
   rocks: number;
@@ -724,6 +724,12 @@ export const useGame = create<GameStore>()(
         live.hurtT = 0.35;
         live.trauma = Math.min(1, live.trauma + 0.55);
         const hp = Math.max(0, get().hp - n);
+        if (hp <= 0 && (get().quests?.bottleIn ?? 0) === 3) {
+          // Run 151 BOTTLE: a bottled heart catches the fall, fairy-style (WorldCanvas plays the revive).
+          set({ hp: 1, quests: { ...(get().quests ?? {}), bottleIn: 0 } });
+          live.reviveT = 0.001;
+          return;
+        }
         if (hp <= 0) {
           sendHomeFromDeath();
           set({ hp: 0, combat: null, doorQuiz: null });

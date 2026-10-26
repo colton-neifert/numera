@@ -1120,7 +1120,7 @@ export function Humanoid({
   const poseFrame = (dt: number) => {
     if (!root.current) return;
     headPreLook();
-    if (!live.passedOut) faintSink.current = 0;
+    if (!live.passedOut && !(live.reviveT > 0)) faintSink.current = 0;
     // Blinks run before any pose branch: swimming, climbing, talking, sitting, aiming and the rest all return
     // early, and the eyes used to stay open (blink counter frozen) the whole time.
     blink.current -= dt;
@@ -1293,7 +1293,7 @@ export function Humanoid({
       // to the stirrup and the step down stay on the ground instead of sinking 25 cm the moment the mount starts.
       const riding = live.mounted || live.mountT > 0 || live.dismountT > 0;
       const rideT = live.mounted ? 1 : live.dismountT > 0 ? 1 - Math.min(1, live.dismountT) : live.mountT > 0 ? Math.min(1, live.mountPose) : 0;
-      const offFoot = live.zipping || live.swim || live.climbing || live.passedOut || live.sit || live.bed;
+      const offFoot = live.zipping || live.swim || live.climbing || live.passedOut || live.reviveT > 0 || live.sit || live.bed;
       const want = offFoot ? 0 : HERO_STAND_LIFT * (1 - rideT);
       const sl = standLift.current.position;
       if (riding && !offFoot) sl.y = want;
@@ -1548,8 +1548,10 @@ export function Humanoid({
     }
 
     // Faint: knees give, slump forward, arms limp. Holds while passedOut (controls are frozen in WorldCanvas).
-    if (hero && live.passedOut && !act) {
-      const f = Math.min(1, live.wakeT / 0.55);
+    if (hero && (live.passedOut || live.reviveT > 0) && !act) {
+      // Run 151 BOTTLE: the revive reuses the faint, then plays it back up as the heart lands.
+      const rt = live.reviveT;
+      const f = rt > 0 ? (rt < 0.55 ? rt / 0.55 : rt < 2.0 ? 1 : Math.max(0, 1 - (rt - 2.0) / 0.6)) : Math.min(1, live.wakeT / 0.55);
       // Run 103: going down, the toes went up to 19 cm into the ground (the shins folded back with the thighs and
       // tipped the toes down, and the body dropped from the first frame). Now the thighs come forward first (done
       // at f 0.6), the shins fold after (from f 0.3), and the body only drops as far as the folded shins allow

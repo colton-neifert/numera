@@ -1,6 +1,7 @@
 import { FireNear } from "./fireNear";
 import { regionEase } from "./regionGrade";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
+import { bottleUse, ReviveHeart } from "./bottles";
 import { STYLE_ATMOS } from "./dungeonStyles";
 import { memo, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -2083,6 +2084,21 @@ function Player({
     // Faint and wake at home. sendHomeFromDeath set passedOut/wakeHome since the first commit, but nothing ever
     // advanced wakeT: at 0 hp the hero just stood there forever. Now: ~1 s faint pose (controls frozen), fade to
     // black, wake at full hearts by the spawn, fade back in.
+    // Run 151 BOTTLE: bottled-heart revive. 0-0.55 s collapse, 0.6-1.6 the heart rises out of him, 1.6-1.9 it
+    // slams back in (flash + heal to full), 2.0-2.6 he gets up. The heart itself is drawn by <ReviveHeart />.
+    if (live.reviveT > 0) {
+      const was = live.reviveT;
+      live.reviveT += dt;
+      live.speed = 0;
+      if (was < 0.6 && live.reviveT >= 0.6) sfx.fairy();
+      if (was < 1.9 && live.reviveT >= 1.9) {
+        useGame.getState().healAll();
+        sfx.heal();
+        live.heroFlash = 1;
+        live.trauma = Math.min(1, live.trauma + 0.35);
+      }
+      if (live.reviveT >= 2.7) live.reviveT = 0;
+    }
     if (live.passedOut) {
       live.wakeT += dt;
       live.speed = 0;
@@ -2602,6 +2618,7 @@ function Player({
     const freeze =
       paused ||
       live.passedOut ||
+      live.reviveT > 0 ||
       live.doorMath ||
       Boolean(live.doorUse) ||
       Boolean(live.roomWarp) ||
@@ -3614,6 +3631,8 @@ function Player({
         if (live.axes.length > 14) live.axes.splice(0, live.axes.length - 14);
         sfx.throw();
       }
+
+      if (live.holding === "bottle" && wantSwing) bottleUse();
 
       if (wantThrow && live.carry === "cucco") live.henToss = 1;
 
@@ -6341,6 +6360,7 @@ function WorldScene({
                   {worldId === "meadow" ? <Landmarks /> : null}
                   <AlivePlay />
                   <SpinGlow />
+                  <ReviveHeart />
                   {/* Run 150 (Payton): the dog companion (FangBuddy) no longer spawns or follows. File kept; nothing saved depends on it. */}
                   <HeartPlay />
                   <WonderPack />

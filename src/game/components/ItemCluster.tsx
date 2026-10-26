@@ -4,8 +4,109 @@
  * (always inside a temple, elsewhere only when you hold one) and carrots join the cluster while riding. Hearts stay
  * in the panel directly above, so the cluster never repeats them. Compact: 2.5 rem buttons, one short row.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { actionLabel } from "../actionLabel";
+import { useGame } from "../store";
+import { live } from "../world3d/live";
+import { C_DIRS, C_ITEMS, assignC, bottleIcon, cSlots, ownsC, pressC, type CItem } from "../cButtons";
+
+const C_ICON: Record<CItem, string> = { axe: "🪓", bow: "🏹", sling: "🌰", boom: "🪃", bomb: "💣", pole: "🎣", bottle: "🫙", ocarina: "🎵" };
+const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute" };
+const TRI: Record<string, string> = {
+  up: "border-x-[7px] border-b-[10px] border-x-transparent border-b-[#8a6a08]",
+  down: "border-x-[7px] border-t-[10px] border-x-transparent border-t-[#8a6a08]",
+  left: "border-y-[7px] border-r-[10px] border-y-transparent border-r-[#8a6a08]",
+  right: "border-y-[7px] border-l-[10px] border-y-transparent border-l-[#8a6a08]",
+};
+const POS = ["left-[2.1rem] top-0", "left-[4.2rem] top-[2.1rem]", "left-[2.1rem] top-[4.2rem]", "left-0 top-[2.1rem]"];
+
+/** Run 151 C_BUTTONS: four yellow C buttons in a diamond. Tap = take the item out (again = use it). An empty one
+ *  shows a darker arrow pointing its way; tap it (or long-press a full one) to choose what goes there. Keys 3-6. */
+function CDiamond({ pad, count }: { pad: boolean; count: { n: number; max: number } | null }) {
+  const g = useGame();
+  const slots = cSlots(g);
+  const [pick, setPick] = useState<number | null>(null);
+  const [press, setPress] = useState<number | null>(null);
+  const hold = useRef(0);
+  useEffect(() => {
+    const t = (e: KeyboardEvent) => {
+      if (e.repeat || (document.activeElement && /input|textarea/i.test(document.activeElement.tagName))) return;
+      const i = ["Digit3", "Digit4", "Digit5", "Digit6"].indexOf(e.code);
+      if (i < 0) return;
+      if (useGame.getState().screen !== "overworld" || live.engaged) return;
+      if (e.shiftKey || !cSlots(useGame.getState())[i]) setPick(i);
+      else pressC(i);
+    };
+    window.addEventListener("keydown", t);
+    return () => window.removeEventListener("keydown", t);
+  }, []);
+  const owned = C_ITEMS.filter((it) => ownsC(g, it));
+  return (
+    <div className="pointer-events-auto relative size-[6.3rem]" data-testid="c-diamond">
+      {C_DIRS.map((d, i) => {
+        const it = slots[i];
+        const icon = it === "bottle" ? bottleIcon(g) : it ? C_ICON[it] : "";
+        const sub = it && it === g.holding && count ? `${count.n}` : undefined;
+        return (
+          <button
+            key={d}
+            type="button"
+            data-cbtn={`C-${d}`}
+            aria-label={`C ${d} · ${it ? C_NAME[it] : "Empty"}`}
+            className={`absolute ${POS[i]} flex size-[2.1rem] items-center justify-center rounded-full border-2 border-[#fff0a0] bg-[#e0b62a] text-base leading-none shadow-[0_2px_4px_rgba(0,0,0,0.55)] ${press === i ? "scale-90" : ""} ${it && (g.holding === it) ? "ring-2 ring-white" : ""}`}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              setPress(i);
+              window.clearTimeout(hold.current);
+              hold.current = window.setTimeout(() => {
+                hold.current = -1;
+                setPick(i);
+              }, 550);
+            }}
+            onPointerUp={(e) => {
+              e.stopPropagation();
+              setPress(null);
+              if (hold.current === -1) {
+                hold.current = 0;
+                return;
+              }
+              window.clearTimeout(hold.current);
+              hold.current = 0;
+              if (!it) setPick(i);
+              else pressC(i);
+            }}
+            onPointerLeave={() => {
+              setPress(null);
+              if (hold.current > 0) window.clearTimeout(hold.current);
+              hold.current = 0;
+            }}
+          >
+            {it ? <span className="drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]">{icon}</span> : <span className={`block size-0 ${TRI[d]}`} />}
+            {sub ? <span className="absolute -bottom-1.5 rounded bg-[#120e0a]/90 px-1 text-[10px] leading-tight font-semibold text-[#f6f1e6]">{sub}</span> : null}
+            {!pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-0.5 text-[9px] leading-tight font-semibold text-[#e8d48a]">{i + 3}</span> : null}
+          </button>
+        );
+      })}
+      {pick != null ? (
+        <div data-testid="c-picker" className="absolute top-full right-0 z-50 mt-2 w-44 rounded-lg border border-[#e8d48a]/60 bg-[#120e0a]/95 p-2 text-[#f6f1e6] shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="mb-1 text-xs font-semibold text-[#e8d48a]">Put on C {C_DIRS[pick]}:</div>
+          {owned.length === 0 ? <div className="text-xs opacity-80">No items yet. (The sword stays on B.)</div> : null}
+          <div className="grid grid-cols-4 gap-1">
+            {owned.map((it) => (
+              <button key={it} type="button" data-cpick={it} title={C_NAME[it]} className="flex size-9 items-center justify-center rounded-full border-2 border-[#fff0a0] bg-[#e0b62a] text-base" onClick={() => { assignC(pick, it); setPick(null); }}>
+                {it === "bottle" ? bottleIcon(g) : C_ICON[it]}
+              </button>
+            ))}
+          </div>
+          <div className="mt-1.5 flex gap-1">
+            {slots[pick] ? <button type="button" className="rounded bg-[#5a3a2a] px-2 py-0.5 text-xs" onClick={() => { assignC(pick, null); setPick(null); }}>Clear</button> : null}
+            <button type="button" className="rounded bg-[#333] px-2 py-0.5 text-xs" onClick={() => setPick(null)}>Close</button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 /** The A button names the action F/E would perform right now (Brief 8); polled, cheap. */
 function useActionLabel() {
@@ -63,7 +164,6 @@ function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "g
 
 export function ItemCluster(p: Props) {
   const blade = p.holding === "axe" || p.holding === "axes" ? "axe" : "sword";
-  const sel = p.holding === "sword" || p.holding === "shield" || p.holding === "none" ? null : p.holding;
   const low = p.hp <= Math.max(1, p.maxHp * 0.25);
   const act = useActionLabel();
   return (
@@ -78,14 +178,8 @@ export function ItemCluster(p: Props) {
           </span>
         ) : null}
       </div>
-      <div className="flex gap-1">
-        {/* Run 55: on iPad the empty item slot is hidden (touch space is tight; desktop keeps it as the C anchor). */}
-        {sel || !p.pad ? <Btn color="yellow" icon={sel ? ICON[sel] ?? "•" : ""} label={`C · ${sel ? NAME[sel] ?? sel : "No item"}`} sub={p.count ? `${p.count.n}` : undefined} dim={!sel} /> : null}
-        {/* Run 55: contextual HUD. Shield and flute buttons appear once you own them (an empty, dimmed slot for a
-            thing you haven't found just took space; pressing its key still says "No shield yet."). */}
-        {p.hasShield ? <Btn color="yellow" icon={ICON.shield!} label="C · Shield" keyName={p.pad ? undefined : "R"} /> : null}
-        {p.hasOcarina ? <Btn color="yellow" icon="🎵" label="C · Flute" keyName={p.pad ? undefined : "O"} /> : null}
-      </div>
+      {p.hasShield ? <Btn color="yellow" icon={ICON.shield!} label="C · Shield" keyName={p.pad ? undefined : "R"} /> : null}
+      <CDiamond pad={p.pad} count={p.count} />
       {p.riding ? (
         <div className="flex flex-col items-center" aria-label={`Carrots ${p.carrots} of 6`} data-cbtn="carrots">
           <span className={`text-lg leading-none ${p.tired ? "opacity-40" : ""}`}>🥕</span>

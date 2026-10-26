@@ -114,7 +114,7 @@ export const live = {
   axeSpin: 0,
   axeSlam: false,
   slamU: 0,
-  holding: "sword" as "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "none",
+  holding: "sword" as "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "bottle" | "none",
   blade: "steel" as "steel" | "fire" | "ice" | "knife",
   gliding: false,
   secretGot: 0,
@@ -313,6 +313,8 @@ export const live = {
   inForest: false,
   /** Run 149 ITEM_STOW: the held item is put away (sword on the back); see itemStow.ts. */
   itemsAway: true,
+  /** Run 151 BOTTLE: >0 while a bottled heart revives the hero (collapse, heart rises and slams in, he stands). */
+  reviveT: 0,
   /** Run 150 SHIELD_KNEEL: kneeling behind the raised shield; tilt -1 (low) .. 1 (high). */
   shieldKneel: false,
   /** Run 150 SPIN_LEVELS: charge level while holding (0 none, 1 blue, 2 yellow, 3 red) and the level of the spin. */
