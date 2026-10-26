@@ -1,4 +1,22 @@
-import { PaytonWand } from "../game/components/PaytonWand";
+import { lazy, Suspense, useEffect, useState } from "react";
+
+// Run 148 PAYTON_WAND: client-only (the game modules it uses touch window/three, which broke SSR with a 500).
+const PaytonWand = lazy(() => import("../game/components/PaytonWand").then((m) => ({ default: m.PaytonWand })));
+function WandMount() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    try {
+      setOn(new URLSearchParams(window.location.search).has("wand") || window.localStorage.getItem("numera.wand") === "1");
+    } catch {
+      setOn(false);
+    }
+  }, []);
+  return on ? (
+    <Suspense fallback={null}>
+      <PaytonWand />
+    </Suspense>
+  ) : null;
+}
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
@@ -47,7 +65,7 @@ export const Route = createRootRoute({
         <PreviewHostBridge />
         <AuthProvider>
           <Outlet />
-          <PaytonWand />
+          <WandMount />
         </AuthProvider>
         <Scripts />
       </body>
