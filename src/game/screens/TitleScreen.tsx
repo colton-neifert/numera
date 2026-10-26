@@ -370,7 +370,8 @@ export function TitleScreen() {
   }, [phase]);
 
   function goAfterStory() {
-    setPhase("cinema");
+    // Run 150 (Payton): the cage scene (Veyr turning people into Fangs) is cut. Story text, then the dad battle.
+    setPhase("dad");
   }
 
   function finishCinema() {
