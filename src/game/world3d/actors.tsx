@@ -1203,7 +1203,7 @@ export function Humanoid({
         sheath.current.position.set(-0.26, 0.02, -0.04);
         sheath.current.rotation.set(-1.0, 0, 0.12);
       } else {
-        sheath.current.position.set(0.22, 0.62, -0.04);
+        sheath.current.position.set(0.2, 0.6, -0.2); // Run 150: off the back so the stowed sword reads behind the tunic
         sheath.current.rotation.set(0.2, 0, -1.05);
       }
     }
@@ -3486,7 +3486,7 @@ export function Humanoid({
           </group>
         </group>
         {hero ? (
-          <group ref={sheath} visible={false} position={[0.22, 0.62, -0.04]} rotation={[0.2, 0, -1.05]}>
+          <group ref={sheath} visible={false} position={[0.2, 0.6, -0.2]} rotation={[0.2, 0, -1.05]}>
             <mesh position={[0, -0.28, 0]} castShadow>
               <boxGeometry args={[0.055, 0.58, 0.09]} />
               {lamb("#4a3220")}
