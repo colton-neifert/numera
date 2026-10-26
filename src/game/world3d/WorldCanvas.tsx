@@ -178,7 +178,6 @@ const fuseNext = new WeakMap<object, number>();
 import { nearLadder, startClimb, hopOffLadder, fieldLadders, snapToLadder, ladderDeckFloor, NO_TOP_EXIT } from "./climb";
 import { beginZip, stepZip } from "./zipPlay";
 import { gateItems } from "./itemStow";
-import { FangBuddy } from "./fangBuddy";
 import { HeartPlay } from "./heartPlay";
 import { ValeFeel, creekLift, collideFall, collideCreek, collideLog, collideGlade, collideStone } from "./valeFeel";
 import { YearsMark, houseLift, SleighPass } from "./years";
@@ -6305,7 +6304,7 @@ function WorldScene({
                   {worldId === "meadow" ? <TownPolish /> : null}
                   {worldId === "meadow" ? <Landmarks /> : null}
                   <AlivePlay />
-                  <FangBuddy />
+                  {/* Run 150 (Payton): the dog companion (FangBuddy) no longer spawns or follows. File kept; nothing saved depends on it. */}
                   <HeartPlay />
                   <WonderPack />
                   <CountStones />
