@@ -1039,6 +1039,7 @@ export function Humanoid({
   const armLerp = useRef(0);
   /** Run 103: the faint's shin fold as shown (eased like the joints), which sets how far the body may drop. */
   const faintSink = useRef(0);
+  const pushStep = useRef({ par: 0, u: 0 }); // Run 148 PUSH_STEP
   const pullZ = useRef(0);
   const blink = useRef(2.4);
   const skirt = useRef<THREE.Group>(null);
@@ -1627,17 +1628,27 @@ export function Humanoid({
         torso.current.position.y = 0.56;
         torso.current.rotation.set(-0.34 - surge * 0.06, 0, 0);
       }
+      // Run 148 PUSH_STEP (OoT block push): the legs stood in one fixed stagger for the whole shove. Now each push
+      // stroke trades the feet (the back foot comes through as the block slides), knee lifted mid-step.
+      const ps = pushStep.current;
+      if (live.pushing && u < ps.u - 0.3) ps.par = 1 - ps.par;
+      ps.u = u;
+      const k = live.pushing ? Math.min(1, Math.max(0, u)) : 0;
+      const sm = k * k * (3 - 2 * k);
+      const w = ps.par ? 1 - sm : sm;
+      const lift = live.pushing ? Math.sin(k * Math.PI) * 0.35 : 0;
+      const legA = -0.32 + surge * 0.2, legB = 0.62 - surge * 0.22, shA = -0.42 - surge * 0.25, shB = -0.12;
       if (lLeg.current) {
         lLeg.current.position.set(-0.13, 0.5, 0.04);
-        lLeg.current.rotation.set(-0.32 + surge * 0.2, 0, 0.03);
+        lLeg.current.rotation.set(legA * (1 - w) + legB * w, 0, 0.03);
       }
       // Run 101: the back knee folds a little more on each surge, so that toe stays on the ground too.
-      if (lShin.current) lShin.current.rotation.set(-0.42 - surge * 0.25, 0, 0);
+      if (lShin.current) lShin.current.rotation.set(shA * (1 - w) + shB * w - (w > 0.1 && w < 0.9 ? lift : 0), 0, 0);
       if (rLeg.current) {
         rLeg.current.position.set(0.13, 0.5, 0.04);
-        rLeg.current.rotation.set(0.62 - surge * 0.22, 0, -0.04);
+        rLeg.current.rotation.set(legB * (1 - w) + legA * w, 0, -0.04);
       }
-      if (rShin.current) rShin.current.rotation.set(-0.12, 0, 0);
+      if (rShin.current) rShin.current.rotation.set(shB * (1 - w) + shA * w - (w > 0.1 && w < 0.9 ? lift : 0), 0, 0);
       if (head.current) head.current.rotation.set(0.18, 0, 0);
       root.current.rotation.x = -0.26;
       root.current.position.y = -0.03 + PUSH_LIFT;
