@@ -2667,6 +2667,7 @@ export function Humanoid({
   const sadAmt = useRef(0);
   const armBase = useRef<[number, number] | null>(null);
   const startleT = useRef(0);
+  const cheerN = useRef(0); // Run 148 NPC_REACT
   const lookHold = useRef(0);
   const headAdd = useRef(new THREE.Vector3());
   const lookSeed = useMemo(() => (look.hair?.length ?? 3) * 1.7 + (look.tunic?.charCodeAt(2) ?? 0) * 0.13, [look.hair, look.tunic]);
@@ -2810,7 +2811,25 @@ export function Humanoid({
       const me = live.npcPos[moodId];
       const d = me ? Math.hypot(live.x - me.x, live.z - me.z) : 99;
       if (startleT.current <= 0 && d < 1.9 && (live.rolling || live.sprinting || Math.abs(live.speed) > 6.5) && !live.mounted) startleT.current = 0.75;
-      if (startleT.current <= 0) npcHop[moodId] = 0;
+      // Run 148 NPC_REACT: a sword swing close by makes them flinch the same way.
+      if (startleT.current <= 0 && d < 2.8 && live.swinging && !live.mounted) startleT.current = 0.75;
+      // ...and when the hero celebrates a find nearby, villagers within 10 m cheer with him: both arms up, a hop.
+      if (live.cheerT > 0.5 && d < 10 && cheerN.current <= 0 && startleT.current <= 0) cheerN.current = 1.3;
+      if (cheerN.current > 0) {
+        cheerN.current = Math.max(0, cheerN.current - dt);
+        const u = 1 - cheerN.current / 1.3;
+        const w = Math.sin(Math.min(1, u * 5) * Math.PI * 0.5) * Math.min(1, (1 - u) * 4);
+        const pump = Math.abs(Math.sin(u * Math.PI * 4));
+        headAdd.current.x += 0.25 * w;
+        npcHop[moodId] = pump * 0.12 * w;
+        _lookE.set((2.6 + pump * 0.3) * w, 0, 0.35 * w);
+        _lookQ.setFromEuler(_lookE);
+        lArm.current.quaternion.multiply(_lookQ);
+        _lookE.set((2.6 + pump * 0.3) * w, 0, -0.35 * w);
+        _lookQ.setFromEuler(_lookE);
+        rArm.current.quaternion.multiply(_lookQ);
+      }
+      if (startleT.current <= 0 && cheerN.current <= 0) npcHop[moodId] = 0;
       if (startleT.current > 0) {
         startleT.current = Math.max(0, startleT.current - dt);
         const u = 1 - startleT.current / 0.75;
