@@ -73,6 +73,10 @@ function NpcMerge({ on, children }: { on: boolean; children: React.ReactNode }) 
   return on ? <StaticMerge>{children}</StaticMerge> : <>{children}</>;
 }
 
+/** Run 150: how far each walking villager still is from where it is heading (stuck probe, _r150stuck.mjs). */
+export const npcGoal: Record<string, number> = {};
+if (typeof window !== "undefined") (window as unknown as { __npcGoal?: unknown }).__npcGoal = npcGoal;
+
 /** Run 148 NPC_STARTLE: a startled villager's little hop (m), written by its Humanoid, applied by N64Person. */
 const npcHop: Record<string, number> = {};
 if (typeof window !== "undefined") (window as unknown as { __npcHop?: unknown }).__npcHop = npcHop;
@@ -1173,7 +1177,7 @@ export function Humanoid({
     // Run 148 HERO_SIT_STOW (Payton): seated, the sword goes back in its sheath and the hands are empty (it lay
     // across the lap through the hands and skirt).
     // Run 148 LESSON_STOW: through a song lesson the sword sits in its back sheath (it stayed in the fist at Bram's).
-    const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling || live.gripStow || live.sit || live.lesson || live.climbing)); // Run 148 CLIMB_STOW: both hands on the rungs, sword on the back
+    const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling || live.gripStow || live.sit || live.lesson || live.climbing || live.itemsAway)); // Run 148 CLIMB_STOW: both hands on the rungs, sword on the back
     // Run 113: gripStow covers the grab pause between pull steps (pulling is false there; the blade flashed).
     if (blade.current) {
       blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && !(live.chestOpen && live.chestOpen.t < CHEST_REACH_END) && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
@@ -1184,7 +1188,7 @@ export function Humanoid({
     }
     // Run 98: every held item is stowed while the hands reach into a chest (the sword already was): the axe
     // showed in the fist and got waved about once the item card was dismissed (getItem cleared mid-reach).
-    const stow = Boolean((live.chestOpen && live.chestOpen.t < CHEST_REACH_END) || live.sit || live.lesson || live.climbing); // Run 148 HERO_SIT_STOW, LESSON_STOW
+    const stow = Boolean((live.chestOpen && live.chestOpen.t < CHEST_REACH_END) || live.sit || live.lesson || live.climbing || (hero && live.itemsAway && hold !== "pole")); // Run 149 ITEM_STOW // Run 148 HERO_SIT_STOW, LESSON_STOW
     if (axe.current) axe.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "axe";
     if (bow.current) bow.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bow";
     if (sling.current) sling.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "sling";
@@ -1192,7 +1196,7 @@ export function Humanoid({
     if (bomb.current) bomb.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bomb" && live.bombs.length === 0;
     if (poleG.current) poleG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "pole";
     if (sheath.current) {
-      sheath.current.visible = Boolean(hero && !tumbling && (riding || hold === "shield" || (braced && hold === "sword")) && live.hasSword);
+      sheath.current.visible = Boolean(hero && !tumbling && (riding || hold === "shield" || (braced && hold === "sword") || live.itemsAway) && live.hasSword);
       // Riding: worn at the left hip, hilt forward and blade trailing back-down. The over-the-shoulder carry
       // put the hilt right in front of the face once the rider leaned into the reins.
       if (riding) {
@@ -3849,7 +3853,11 @@ export function N64Person({
       yaw.current = ORCHARD_LADDER_YAW;
       gait.current = false;
     } else if (!stay && !talking && !sit && !hearth) {
-      const job = id && !live.house ? npcErrand(id, x, z) : null;
+      let job = id && !live.house ? npcErrand(id, x, z) : null;
+      // Run 150: an errand spot it could not reach (the way round failed twice): stand and wait there until the
+      // errand changes, instead of treading on the spot against a fence.
+      if (job && parked.current && Math.hypot(job.x - parked.current.x, job.z - parked.current.z) < 0.5) job = null;
+      else parked.current = null;
       if (job) {
         const dx = job.x - px;
         const dz = job.z - pz;
@@ -3860,7 +3868,31 @@ export function N64Person({
           const step = Math.min(d, sp);
           const nx = px + (dx / d) * step;
           const nz = pz + (dz / d) * step;
-          if (!blockNpc(nx, nz, id)) {
+          // Run 150: progress watch. No metre gained in 5 s means the detour side is a dead end: flip it.
+          if (d < prog.current.d - 1 || d > prog.current.d + 3) {
+            prog.current = { d, t: 0 };
+            flips.current = 0;
+          }
+          else if ((prog.current.t += dt) > 5) {
+            prog.current = { d, t: 0 };
+            detour.current = -detour.current;
+            detT.current = 0;
+            if (++flips.current >= 2) {
+              flips.current = 0;
+              parked.current = { x: job.x, z: job.z };
+            }
+          }
+          const cx = px + Math.sin(detA.current) * step;
+          const cz = pz + Math.cos(detA.current) * step;
+          if (detT.current > 0 && !blockNpc(cx, cz, id)) {
+            // Keep walking the committed side-step for a moment so the villager clears the corner instead of
+            // turning back into the obstacle every frame.
+            detT.current -= dt;
+            px = cx;
+            pz = cz;
+            yaw.current = Math.atan2(-Math.sin(detA.current), -Math.cos(detA.current));
+            gait.current = true;
+          } else if (!blockNpc(nx, nz, id)) {
             px = nx;
             pz = nz;
             yaw.current = Math.atan2(-dx, -dz);
@@ -3873,8 +3905,38 @@ export function N64Person({
             pz = nz;
             yaw.current = Math.atan2(-dx, -dz);
             gait.current = true;
-          } else gait.current = false;
-        } else gait.current = false;
+          } else {
+            // Run 150: blocked head-on (a tree, cart or stall now solid): walk round it. Try turning 45/90/135 deg,
+            // keeping the side that worked last time so the villager doesn't flip-flop at the obstacle.
+            gait.current = false;
+            const base = Math.atan2(dx, dz);
+            for (const turn of [0.785, 1.571, 2.356]) {
+              let moved = false;
+              for (const sgn of [detour.current, -detour.current]) {
+                const a = base + turn * sgn;
+                const ax = px + Math.sin(a) * step;
+                const az = pz + Math.cos(a) * step;
+                if (!blockNpc(ax, az, id)) {
+                  px = ax;
+                  pz = az;
+                  detour.current = sgn;
+                  detA.current = a;
+                  detT.current = 0.6 + turn * 0.4;
+                  yaw.current = Math.atan2(-Math.sin(a), -Math.cos(a));
+                  gait.current = true;
+                  moved = true;
+                  break;
+                }
+              }
+              if (moved) break;
+            }
+          }
+          if (detT.current > 0 && !gait.current) detT.current = 0;
+          if (id) npcGoal[id] = d;
+        } else {
+          gait.current = false;
+          if (id) delete npcGoal[id];
+        }
       } else {
       wait.current -= dt;
       if (wait.current <= 0) {
@@ -3896,6 +3958,10 @@ export function N64Person({
       const dx = dest.current.x - px;
       const dz = dest.current.z - pz;
       const d = Math.hypot(dx, dz);
+      if (id) {
+        if (d > 0.35) npcGoal[id] = d;
+        else delete npcGoal[id];
+      }
       if (d > 0.35) {
         const sp = 1.35 * body.pace * dt;
         px += (dx / d) * sp;

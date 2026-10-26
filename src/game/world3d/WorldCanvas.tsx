@@ -121,6 +121,8 @@ import {
   homeMailSpot,
   roofAt,
   GATE_PASS_HALF,
+  KEEP_ALTAR,
+  KEEP_INNER,
 } from "./house";
 import { camPitchCap, camWall } from "./camTerrain";
 import {
@@ -131,10 +133,12 @@ import {
   collideGates,
   TEMPLE_GATES,
   SECRET_MOUTHS,
+  ARC_MOUTHS,
   worldGateOpen,
   PADDOCK,
   inVillage,
 } from "./village";
+import type { GemId } from "../content";
 import { BiomeDress } from "./biome";
 import { MeadowArt, collideKeep, collideRanges, collideFountain } from "./meadowArt";
 import { VillageScenery } from "./villageArt";
@@ -173,6 +177,7 @@ import { WorldPolish, puffAt, splashAt, crackAt, sparkAt } from "./fx";
 const fuseNext = new WeakMap<object, number>();
 import { nearLadder, startClimb, hopOffLadder, fieldLadders, snapToLadder, ladderDeckFloor, NO_TOP_EXIT } from "./climb";
 import { beginZip, stepZip } from "./zipPlay";
+import { gateItems } from "./itemStow";
 import { FangBuddy } from "./fangBuddy";
 import { HeartPlay } from "./heartPlay";
 import { ValeFeel, creekLift, collideFall, collideCreek, collideLog, collideGlade, collideStone } from "./valeFeel";
@@ -2469,12 +2474,39 @@ function Player({
         }
       }
       if (!live.nearGate) {
-        for (const m of SECRET_MOUTHS) {
-          if (Math.hypot(live.x - m.x, live.z - m.z) < 2.2) {
-            live.nearGate = m.world;
-            break;
+        // Run 149 FINISHABLE: the secret mouths and the later worlds' arches are shut until it is their turn.
+        for (const m of [...SECRET_MOUTHS, ...ARC_MOUTHS]) {
+          const dm = Math.hypot(live.x - m.x, live.z - m.z);
+          if (dm >= 2.2) continue;
+          if (!worldGateOpen(m.world, st.worldsCleared, st.gems)) {
+            if (!live.hint) live.hint = "Sealed. Not yet.";
+            continue;
           }
+          live.nearGate = m.world;
+          break;
         }
+      }
+      // Walking straight into an open mouth is a loading zone (fade, load), like pressing A there.
+      if (live.nearGate && !live.roomWarp && !live.warp && !live.mounted && Math.abs(live.speed) > 0.6) {
+        const id = live.nearGate as WorldId;
+        const m = TEMPLE_GATES.find((g) => g.world === id) ?? SECRET_MOUTHS.find((g) => g.world === id) ?? ARC_MOUTHS.find((g) => g.world === id);
+        if (m && Math.hypot(live.x - m.x, live.z - m.z) < 0.9) beginRoomWarp(id, 0, 16.2, m);
+      }
+    }
+    // Run 149 FINISHABLE: the castle hall altar. Stand at an empty hole with its jewel: A places it (placeGem). With
+    // all three set, the dark door behind the altar is the way into the keep (walk in: fade, load).
+    live.nearAltar = null;
+    if (worldId === "meadow" && live.house === "keep-hall") {
+      const st = useGame.getState();
+      for (const sl of KEEP_ALTAR) {
+        if (st.gemsPlaced.includes(sl.id as GemId) || !st.gems[sl.id as GemId]) continue;
+        if (Math.hypot(live.x - sl.x, live.z - sl.z) < 1.25) {
+          live.nearAltar = sl.id;
+          break;
+        }
+      }
+      if (st.gemsPlaced.length >= 3 && !live.roomWarp && !live.warp && !live.story && !live.ceremony && Math.hypot(live.x - KEEP_INNER.x, live.z - (KEEP_INNER.z + 0.5)) < 1.1) {
+        beginRoomWarp("keep", 0, 8.4, { x: KEEP_INNER.x, z: KEEP_INNER.z });
       }
     }
 
@@ -3518,6 +3550,7 @@ function Player({
       let wantSwing = consumeSwing();
       let wantBomb = consumeBomb();
       let wantThrow = consumeThrow();
+      if (!live.heldRock && !live.heldWood && !live.carry) ({ wantSwing, wantBomb, wantThrow } = gateItems(dt, wantSwing, wantBomb, wantThrow));
       {
         // Brief 8: an item that can't work here says so (indoors: no bombs/arrows/boomerang/axes; swimming: no
         // items at all; on horseback: no bombs or boomerang) instead of firing anyway or doing nothing.
@@ -3632,7 +3665,7 @@ function Player({
       }
 
       if ((live.holding === "bow" && g.hasBow) || (live.holding === "sling" && g.hasSling)) {
-        if (isSwingHeld()) {
+        if (isSwingHeld() && !live.itemLatch && !live.itemsAway) {
           if (live.slingPull === 0 && live.holding === "bow") sfx.bowDraw();
           live.slingPull = Math.min(1, live.slingPull + dt * 2.4);
         } else if (live.slingPull > 0.02) {
@@ -3670,7 +3703,7 @@ function Player({
 
       if (live.holding === "sword" && g.hasSword) {
         const spd = Math.abs(live.speed);
-        if (isSwingHeld() && !live.swinging && !live.spinning) {
+        if (isSwingHeld() && !live.swinging && !live.spinning && !live.itemsAway) {
           live.chargeHold += dt;
           if (live.chargeHold > 0.32) {
             live.charging = true;
@@ -3835,6 +3868,9 @@ function Player({
         live.mounted = false;
         live.mountT = 0;
         live.mountCool = 1.4;
+      } else if (live.nearAltar && live.house === "keep-hall") {
+        useGame.getState().placeGem(live.nearAltar as GemId);
+        live.nearAltar = null;
       } else if (live.nearNpc) {
         // Run 143: a problem before the talk only sometimes (mathSpots.ts); it used to be every talk.
         beginTalk(live.nearNpc);
@@ -3872,8 +3908,9 @@ function Player({
         const own =
           worldId === "marsh" || worldId === "crater"
             ? TEMPLE_GATES.find((t) => t.world === worldId)
-            : SECRET_MOUTHS.find((t) => t.world === worldId) ?? null;
-        if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, fieldActors(worldId).gate);
+            : SECRET_MOUTHS.find((t) => t.world === worldId) ?? ARC_MOUTHS.find((t) => t.world === worldId) ?? null;
+        if (worldId === "keep") beginRoomWarp("meadow", 0, KEEP_Z - 14, { x: 0, z: KEEP_Z - 12 });
+        else if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, fieldActors(worldId).gate);
         else beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, fieldActors(worldId).gate);
       } else if (live.nearHorse && g.hasHorse && !live.mounted && live.mountT <= 0 && Math.abs(live.speed) < 7 && live.horseFlee < 0.08) {
         live.mountT = 0.01;
@@ -4096,6 +4133,8 @@ function Player({
       camera.lookAt(live.x - fx * 0.15, live.y + 2.0, live.z - fz * 0.15);
       live.getItem = u > 0.35 && u < 0.82 ? (live.ceremony.gem === "all" ? "emerald" : live.ceremony.gem) : null;
       if (live.ceremony.t > 9.2) {
+        // Run 149 FINISHABLE: the third jewel set starts the "false dawn" story (it could never play before).
+        if (live.ceremony.gem === "all" && !(useGame.getState().metNpcs ?? []).includes("false-dawn")) live.storyCue = "false-dawn";
         live.ceremony = null;
         live.getItem = null;
       }

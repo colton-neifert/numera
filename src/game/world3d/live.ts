@@ -311,6 +311,10 @@ export const live = {
   getItem: null as string | null,
   /** Run 148 FOREST_POCKET: the hero is inside the walled home wood. */
   inForest: false,
+  /** Run 149 ITEM_STOW: the held item is put away (sword on the back); see itemStow.ts. */
+  itemsAway: true,
+  itemIdle: 0,
+  itemLatch: false,
   /** Run 148 NPC_MOUTHS: a villager's current reaction face (startle "o", cheer/laugh "grin", duck, fist "shout"). */
   npcReact: {} as Record<string, string>,
   /** Run 148 PAYTON_WAND: a chest the Wand menu dropped (never saved). */
