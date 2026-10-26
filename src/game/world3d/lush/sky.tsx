@@ -51,7 +51,7 @@ const FRAG_LOW = /* glsl */ `
   void main() {
     vec3 d = skyDir();
     float up = max(d.y, 0.0);
-    vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, 0.62, up), 0.7));
+    vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, 0.4, up), 0.6)); // Run 148 SKY_BLUE: blue sooner above the horizon (was 0.62 / 0.7: a pale cream sky in the usual view)
     float sd = max(dot(d, uSunDir), 0.0);
     {
       // Golden hour: an orange horizon that burns hottest under the sun, a pink band above it fading
@@ -96,7 +96,7 @@ const FRAG_HIGH = /* glsl */ `
   void main() {
     vec3 d = skyDir();
     float up = max(d.y, 0.0);
-    vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, 0.62, up), 0.7));
+    vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, 0.4, up), 0.6)); // Run 148 SKY_BLUE: blue sooner above the horizon (was 0.62 / 0.7: a pale cream sky in the usual view)
     float sd = max(dot(d, uSunDir), 0.0);
     {
       // Golden hour: an orange horizon that burns hottest under the sun, a pink band above it fading
