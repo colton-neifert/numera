@@ -2849,6 +2849,14 @@ export function Humanoid({
         }
       }
     }
+    // Run 148 ARM_SYNC: the startle / fidget / pump offsets above are multiplied onto the eased arms after they were
+    // recorded as written. Where the pose code does not rewrite a joint every frame (props, held poses), the next
+    // frame took the offset arm for a new pose target, so offsets compounded and the arm stuck (Fern's sat at -1.15).
+    // Recording the offset result as written keeps the target on the real pose.
+    for (const o of [lArm.current, rArm.current, lFore.current, rFore.current]) {
+      const j = o ? eased.current.get(o) : undefined;
+      if (o && j) j.written.copy(o.quaternion);
+    }
     if (hero) {
       // Publish the rider's hands (hero-group local) for the reins. Local to the hero group, so the horse can
       // place them with this frame's position and yaw and they never trail a frame behind at a gallop.
