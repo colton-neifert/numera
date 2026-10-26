@@ -19,6 +19,8 @@ import type { GradeBand } from "../types";
 const BEATS = PROLOGUE;
 // Run 150 STORY_STILLS (Payton): a few key still pictures, not one per line.
 const STILL_BEATS = new Set([0, 1, 3, 5]);
+// Run 150 STORY_STILLS re-shoot: real in-game renders in the current look (one still picture each).
+const STILL_IMG: Record<number, string> = { 0: "/game/story/stills/vale.jpg", 1: "/game/story/stills/jewels.jpg", 3: "/game/story/stills/night.jpg", 5: "/game/story/stills/you.jpg" };
 
 function LookPickers() {
   const heroLook = useGame((s) => s.heroLook);
@@ -431,7 +433,11 @@ export function TitleScreen() {
             }`}
           >
             {(current.vid || current.img) && STILL_BEATS.has(beat) ? (
-              <StoryShot kind={shotFromVid(current.vid, current.kicker)} />
+              STILL_IMG[beat] ? (
+                <img src={STILL_IMG[beat]} alt="" className="mx-auto mb-6 aspect-video w-full max-w-md rounded-md border border-[#c9a227]/35 object-cover" />
+              ) : (
+                <StoryShot kind={shotFromVid(current.vid, current.kicker)} />
+              )
             ) : null}
             <p className="text-[11px] tracking-[0.22em] text-white/45 uppercase">
               {current.kicker}
