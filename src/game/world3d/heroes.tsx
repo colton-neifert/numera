@@ -862,7 +862,7 @@ export function HeroHead({
 }
 
 /** The hero's skull is stretched a touch taller than villagers'; hair and hats must wear the same fit. */
-export const HERO_HAIR_VOL: [number, number, number] = [1.08, 1.06, 1.1]; // Run 147q: narrower hair; height kept on the shorter head
+export const HERO_HAIR_VOL: [number, number, number] = [1.05, 1.06, 1.05]; // Run 148 HAIR_SIDE: sides and back pulled in toward the ref side view (was 1.08, 1.06, 1.1). // Run 147q: narrower hair; height kept on the shorter head
 export const HERO_HEAD_SCALE: [number, number, number] = [0.9, 1.06, 0.95]; // Run 147q: short, wide-ish face (ref: eye-to-chin / width ~0.62)
 
 export function HeroPartedHair({ color, hero }: { color: string; hero?: boolean }) {
