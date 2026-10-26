@@ -1212,11 +1212,11 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     let dFar = 480;
     if (worldId === "meadow") {
       // Warm adventure day: honey key light, clear blue sky, a soft sunlit haze that IS the sky's horizon.
-      dSunC = "#ffe4b8";
-      dSky = "#a8d4f2";
-      dGnd = "#6d8a3a";
-      dFog = "#d6e6e2";
-      dBg = "#d6e6e2";
+      dSunC = "#ffd89a";
+      dSky = "#8cc4f2";
+      dGnd = "#7a9a2c";
+      dFog = "#b8d8ee";
+      dBg = "#b8d8ee";
       dSun = 1.55 + Math.max(0, elev) * 0.2;
       dHemi = 0.48;
       dAmb = 0.32;
@@ -1557,7 +1557,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     {
       // Run 76: a blue-hour step (dusk 0.4-0.8) between the sunset and night skies.
       const blue = dusk >= 0.4 && dusk < 0.8;
-      const zen = dusk <= 0 ? "#4f8fd2" : dusk < 0.4 ? "#4c5aa2" : blue ? "#232c6a" : "#070d22";
+      const zen = dusk <= 0 ? "#3a82e2" : dusk < 0.4 ? "#4c5aa2" : blue ? "#232c6a" : "#070d22";
       tmpA.current.set(zen);
       atmo.zenith.lerp(tmpA.current, 0.08);
       tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? "#ffc888" : blue ? "#c8a0c0" : "#46507a");
