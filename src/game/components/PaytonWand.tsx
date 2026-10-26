@@ -180,6 +180,20 @@ export function PaytonWand() {
             <button type="button" className={B} onClick={rupees}>+100 rupees</button>
             <button type="button" className={B} onClick={hearts}>Full hearts</button>
             <button type="button" className={B} onClick={time}>Next time of day</button>
+            <button
+              type="button"
+              className={B}
+              onClick={() => {
+                // Run 149 FRESH_START: the all-gear / finished-quest test kit is per device and off by default.
+                const on = localStorage.getItem("numera.kit") === "1";
+                if (!window.confirm(on ? "Turn the test kit OFF? (new files start fresh)" : "Turn the test kit ON? Every file you enter gets all gear and a finished quest.")) return;
+                if (on) localStorage.removeItem("numera.kit");
+                else localStorage.setItem("numera.kit", "1");
+                window.location.reload();
+              }}
+            >
+              Test kit {typeof localStorage !== "undefined" && localStorage.getItem("numera.kit") === "1" ? "ON" : "off"}
+            </button>
           </div>
           <div className="mt-3 text-xs opacity-80">Teleport</div>
           <div className="mt-1 grid grid-cols-2 gap-2">

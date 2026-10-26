@@ -1,10 +1,20 @@
 import { playerMaxHp, WORLD_ORDER, DEFAULT_OUTFIT } from "./content";
 import { SONGS } from "./songs";
 
-/** Temporary test loadout. Set false before shipping a real start. */
-export const TEST_ALL_GEAR = true;
-/** Treat the file as a finished quest so every tool, song, and jewel is already earned. */
-export const COMPLETE_SAVE = true;
+/** Run 149 FRESH_START: the test kit was on for everyone, so every new file started finished (Payton's iPad opened
+ * at the end of the game). It is now opt-in per device only: localStorage `numera.kit` = "1" (the Wand's "Test kit"
+ * toggle). Off by default, so a new adventure is a true fresh start. */
+function kitOn(): boolean {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem("numera.kit") === "1";
+  } catch {
+    return false;
+  }
+}
+/** Test loadout: every tool in hand (opt-in, see kitOn). */
+export const TEST_ALL_GEAR = kitOn();
+/** Treat the file as a finished quest so every tool, song, and jewel is already earned (opt-in, see kitOn). */
+export const COMPLETE_SAVE = kitOn();
 
 export function testGearPatch() {
   if (!TEST_ALL_GEAR) return {};

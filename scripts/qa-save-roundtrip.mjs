@@ -41,7 +41,7 @@ const snap = () =>
   });
 
 await open();
-await page.evaluate(() => localStorage.clear());
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem("numera.kit", "1"); }); // Run 149: the test kit is opt-in per device now
 await open();
 await page.evaluate((look) => window.__gameTest.newGame("Ada", "girl", look), LOOK);
 await inWorld();

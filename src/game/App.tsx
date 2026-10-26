@@ -12,6 +12,8 @@ import { useGame } from "./store";
 import { MysteryBoot } from "./world3d/mysteryLayer";
 import { live } from "./world3d/live";
 
+const CLOUD_PULL = false as boolean;
+
 export function GameApp() {
   const screen = useGame((s) => s.screen);
   const muted = useGame((s) => s.muted);
@@ -155,7 +157,10 @@ export function GameApp() {
             },
           });
         }
-        useGame.setState({
+        // Run 149 FRESH_START (Payton opened the iPad at the end of the game): the cloud copy is one global record,
+        // not a file. Poured over the store at every launch it stamped old progress onto whatever file was active
+        // (and the autosave then wrote it in). The three local files are the truth; the cloud is only seeded.
+        if (CLOUD_PULL) useGame.setState({
           grade: remote.grade,
           xp: remote.xp,
           hp: remote.hp,

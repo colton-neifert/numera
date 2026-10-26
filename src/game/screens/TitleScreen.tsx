@@ -271,28 +271,16 @@ export function TitleScreen() {
     } catch {
       /* audio must never block start */
     }
+    // Run 149 FRESH_START (Payton: the iPad opened at the end of the game): the start tap used to load file 1
+    // straight away (and an empty file skipped the opening story). It now opens the three-file select: a saved
+    // file continues, an empty one plays the opening story and makes a new hero. Nothing is erased.
     try {
-      const saved = readSlots()[0];
-      if (saved && !saved.empty) {
-        loadSlot(0);
-        enterSavedPlace();
-        if (useGame.getState().screen !== "title") return;
-      }
+      setSlots(readSlots());
     } catch {
-      /* a bad save should still let them play */
+      /* show blank files */
     }
-    try {
-      const g = useGame.getState();
-      startNew(0, g.heroName || "Scholar", g.grade || "g23", "boy");
-      useGame.getState().enterWorld("meadow");
-    } catch {
-      try {
-        useGame.getState().enterWorld("meadow");
-      } catch {
-        /* stay on the title so the next tap can try again */
-      }
-    }
-    if (useGame.getState().screen === "title") started.current = false;
+    setPhase("files");
+    started.current = false;
   };
 
   const pickFile = (i: number, s: FileSlot) => {
