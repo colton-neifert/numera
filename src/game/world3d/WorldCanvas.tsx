@@ -6298,6 +6298,10 @@ export function WorldCanvas({
   paused?: boolean;
 }) {
   useEffect(() => bindGameKeys(), []);
+  // Run 148 GFX_FIRST: the scene used to render before onCreated had set live.quality, so every component that reads
+  // the quality at mount (villager list, tree LOD, terrain, lights, zip line, fx, shadows) built its Low version on
+  // High. The scene now mounts only once the quality is known.
+  const [gfxReady, setGfxReady] = useState(false);
   // Run 148 GROUND_FLAG: set the dungeon flag before the scene mounts. It used to flip only in the spawn effect,
   // after every prop had already read heightAt() with the previous world's ground, so on a direct entry plates,
   // pads, traps, chests, reeds and graves in every temple floated 2-16 m up (and meadow props sank on the way out).
@@ -6340,16 +6344,17 @@ export function WorldCanvas({
         if (!hi) gl.toneMapping = THREE.NoToneMapping;
         state.setDpr(hi ? 1 : 0.5);
         if (import.meta.env.DEV) (window as unknown as { __gfx?: string }).__gfx = live.quality;
+        setGfxReady(true);
       }}
     >
-      <WorldSceneMemo
+      {gfxReady ? <WorldSceneMemo
         worldId={worldId}
         defeated={defeated}
         collected={collected}
         spawn={spawn}
         hooks={stableHooks}
         paused={paused}
-      />
+      /> : null}
     </Canvas>
   );
 }
