@@ -1227,10 +1227,10 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       const morn = Math.sin(((hr - 6.2) / 4.8) * Math.PI) * (1 - dusk);
       dSun += 0.55 * morn;
       dAmb += 0.28 * morn;
-      dSunC = "#fff6dc";
+      dSunC = "#ffe8b8";
       dSky = "#e8f4c8";
-      dFog = worldId === "meadow" ? "#dfe8dc" : "#e8eec8";
-      dBg = worldId === "meadow" ? "#dfe8dc" : "#f3ecd4";
+      dFog = worldId === "meadow" ? "#e6e2c8" : "#e8eec8";
+      dBg = worldId === "meadow" ? "#cfe2ee" : "#f3ecd4";
     }
 
     // Sunset: golden-hour key light and a honey haze rather than a brick-red murk.
@@ -1251,9 +1251,9 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     const nHemi = 0.44;
     const nAmb = 0.24;
     const nSunC = "#aec4f0";
-    const nSky = "#4c6496";
+    const nSky = "#3c5aa8";
     const nGnd = "#1c2438";
-    const nFog = "#18223c";
+    const nFog = "#16244a";
     const nBg = "#0c1428";
     const nNear = 52;
     const nFar = 380;

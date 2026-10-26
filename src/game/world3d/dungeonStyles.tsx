@@ -64,7 +64,7 @@ export function styledShell(world: WorldId) {
 export type Atmos = { key: string; sky: string; gnd: string; fog: string; bg: string; hemi: number; sun: number; amb: number; near: number; far: number };
 export const STYLE_ATMOS: Partial<Record<WorldId, Atmos>> = {
   marsh: { key: "#ffe0b0", sky: "#b8d8d0", gnd: "#24382e", fog: "#8fb0aa", bg: "#8fb0aa", hemi: 0.95, sun: 0.75, amb: 0.36, near: 30, far: 150 },
-  fen: { key: "#f4fff0", sky: "#d8f0e4", gnd: "#2a3e2c", fog: "#b4d4c4", bg: "#cfe8dc", hemi: 0.95, sun: 0.7, amb: 0.38, near: 30, far: 150 },
+  fen: { key: "#fff0c8", sky: "#a8dcc4", gnd: "#2e4a2a", fog: "#94c4ae", bg: "#a4d2bc", hemi: 0.88, sun: 0.78, amb: 0.3, near: 30, far: 150 },
   echo: { key: "#c8a8ff", sky: "#9a80d8", gnd: "#241a3a", fog: "#160e26", bg: "#160e26", hemi: 0.68, sun: 0.32, amb: 0.3, near: 20, far: 90 },
   grave: { key: "#a8b8e0", sky: "#7080a8", gnd: "#1a1c24", fog: "#141824", bg: "#0e1018", hemi: 0.62, sun: 0.3, amb: 0.3, near: 16, far: 76 },
   spire: { key: "#ffc890", sky: "#c8a882", gnd: "#3a2a1a", fog: "#24180e", bg: "#120c06", hemi: 0.7, sun: 0.34, amb: 0.3, near: 20, far: 95 },
@@ -74,7 +74,7 @@ export const STYLE_ATMOS: Partial<Record<WorldId, Atmos>> = {
   grove: { key: "#f0f0b0", sky: "#b8e0a0", gnd: "#1c2a14", fog: "#7aa080", bg: "#9cc8d8", hemi: 0.9, sun: 0.7, amb: 0.34, near: 26, far: 130 },
   lake: { key: "#a8e0f4", sky: "#70bcd8", gnd: "#12304a", fog: "#0e3a50", bg: "#1a5a78", hemi: 0.72, sun: 0.4, amb: 0.3, near: 18, far: 90 },
   waste: { key: "#fff0c8", sky: "#f0dcb0", gnd: "#5a4024", fog: "#e0c89a", bg: "#e0c89a", hemi: 0.95, sun: 0.85, amb: 0.38, near: 34, far: 170 },
-  ridge: { key: "#fff8e8", sky: "#c8dcf0", gnd: "#3a4048", fog: "#a8c4dc", bg: "#a8c4dc", hemi: 0.95, sun: 0.85, amb: 0.38, near: 34, far: 180 },
+  ridge: { key: "#ffe6bc", sky: "#98c2ee", gnd: "#4a463a", fog: "#94b8de", bg: "#86b0e2", hemi: 0.86, sun: 0.95, amb: 0.3, near: 34, far: 180 },
 };
 /** Open-sky temples get a gradient sky dome with far scenery. [zenith, horizon] */
 const SKY: Partial<Record<WorldId, [string, string]>> = {
