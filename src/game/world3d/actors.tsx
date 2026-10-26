@@ -2845,19 +2845,30 @@ export function Humanoid({
         const rw = t < 0.8 ? 0 : Math.min(1, (t - 0.8) / 0.25) * Math.min(1, duckT.current / 0.3);
         npcHop[moodId] = -0.22 * dw + (lr ? Math.abs(Math.sin(t * 14)) * 0.03 * rw : 0);
         headAdd.current.x += -0.5 * dw + (lr ? 0.35 + Math.sin(t * 14) * 0.08 : 0.05) * rw;
-        _lookE.set(2.9 * dw, 0, 0.5 * dw);
+        // The fist goes up on the left arm, out to the side so it clears the head, and shakes.
+        const fl = !lr; // always the left: staffs, spears and tools ride in the right hand
+        const fist = lr ? 0 : rw;
+        const shake = Math.sin(t * 18) * 0.35;
+        _lookE.set(2.9 * dw + (fl ? 2.7 * fist : 0), 0, 0.5 * dw + (fl ? (0.6 + shake) * fist : 0));
         _lookQ.setFromEuler(_lookE);
         lArm.current.quaternion.multiply(_lookQ);
-        _lookE.set(2.9 * dw + (lr ? 0 : (2.5 + Math.sin(t * 22) * 0.25) * rw), 0, -0.5 * dw);
+        _lookE.set(2.9 * dw + (fl ? 0 : 2.7 * fist), 0, -0.5 * dw + (fl ? 0 : (-0.3 - shake) * fist));
         _lookQ.setFromEuler(_lookE);
         rArm.current.quaternion.multiply(_lookQ);
         if (lFore.current && rFore.current) {
-          _lookE.set(1.9 * dw + (lr ? 1.2 * rw : 0), 0, 0);
+          _lookE.set(1.9 * dw + (lr ? 1.2 * rw : fl ? (1.4 + shake) * fist : 0), 0, 0);
           _lookQ.setFromEuler(_lookE);
           lFore.current.quaternion.multiply(_lookQ);
-          _lookE.set(1.9 * dw + (lr ? 1.2 : 1.7) * rw, 0, 0);
+          _lookE.set(1.9 * dw + (lr ? 1.2 * rw : fl ? 0 : (1.4 + shake) * fist), 0, 0);
           _lookQ.setFromEuler(_lookE);
           rFore.current.quaternion.multiply(_lookQ);
+        }
+        if (!lr) headAdd.current.x -= 0.12 * rw; // glare down the arm
+        // QA: window.__qaArm = id publishes that villager's arm directions (world y of each arm's down axis; 1 = straight up).
+        const qa = typeof window !== "undefined" ? (window as unknown as { __qaArm?: string; __qaArmOut?: unknown[] }) : null;
+        if (qa && qa.__qaArm === moodId) {
+          const up = (o: THREE.Object3D) => { o.updateWorldMatrix(true, false); return new THREE.Vector3(0, -1, 0).transformDirection(o.matrixWorld).y; };
+          (qa.__qaArmOut ??= []).push([+t.toFixed(2), +up(lArm.current).toFixed(2), +up(rArm.current).toFixed(2)]);
         }
       }
       if (startleT.current <= 0 && cheerN.current <= 0 && duckT.current <= 0) npcHop[moodId] = 0;
