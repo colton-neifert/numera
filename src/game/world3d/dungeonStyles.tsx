@@ -63,17 +63,17 @@ export function styledShell(world: WorldId) {
 /** Per-temple atmosphere (WorldCanvas): open-sky temples get daylight and a far, sky-coloured haze. */
 export type Atmos = { key: string; sky: string; gnd: string; fog: string; bg: string; hemi: number; sun: number; amb: number; near: number; far: number };
 export const STYLE_ATMOS: Partial<Record<WorldId, Atmos>> = {
-  marsh: { key: "#ffe0b0", sky: "#b8d8d0", gnd: "#24382e", fog: "#8fb0aa", bg: "#8fb0aa", hemi: 0.95, sun: 0.75, amb: 0.36, near: 30, far: 150 },
+  marsh: { key: "#ffd89c", sky: "#9cd0c0", gnd: "#2a4a2a", fog: "#7eaa98", bg: "#86b4a4", hemi: 0.9, sun: 0.82, amb: 0.32, near: 30, far: 150 },
   fen: { key: "#fff0c8", sky: "#a8dcc4", gnd: "#2e4a2a", fog: "#94c4ae", bg: "#a4d2bc", hemi: 0.88, sun: 0.78, amb: 0.3, near: 30, far: 150 },
   echo: { key: "#c8a8ff", sky: "#9a80d8", gnd: "#241a3a", fog: "#160e26", bg: "#160e26", hemi: 0.68, sun: 0.32, amb: 0.3, near: 20, far: 90 },
-  grave: { key: "#a8b8e0", sky: "#7080a8", gnd: "#1a1c24", fog: "#141824", bg: "#0e1018", hemi: 0.62, sun: 0.3, amb: 0.3, near: 16, far: 76 },
+  grave: { key: "#b4a8e4", sky: "#6a6aa8", gnd: "#1c1a28", fog: "#16142a", bg: "#0e0c1c", hemi: 0.62, sun: 0.3, amb: 0.3, near: 16, far: 76 },
   spire: { key: "#ffc890", sky: "#c8a882", gnd: "#3a2a1a", fog: "#24180e", bg: "#120c06", hemi: 0.7, sun: 0.34, amb: 0.3, near: 20, far: 95 },
   vault: { key: "#ffd890", sky: "#e8d0a0", gnd: "#4a3a24", fog: "#2a2014", bg: "#2a2014", hemi: 0.78, sun: 0.34, amb: 0.32, near: 18, far: 84 },
   crater: { key: "#ff9a50", sky: "#b08870", gnd: "#2e1c16", fog: "#3a140a", bg: "#1a0604", hemi: 0.56, sun: 0.32, amb: 0.26, near: 16, far: 80 },
   hollow: { key: "#ffd8a0", sky: "#c09060", gnd: "#3a2814", fog: "#24180c", bg: "#1e140a", hemi: 0.68, sun: 0.32, amb: 0.3, near: 18, far: 84 },
   grove: { key: "#f0f0b0", sky: "#b8e0a0", gnd: "#1c2a14", fog: "#7aa080", bg: "#9cc8d8", hemi: 0.9, sun: 0.7, amb: 0.34, near: 26, far: 130 },
   lake: { key: "#a8e0f4", sky: "#70bcd8", gnd: "#12304a", fog: "#0e3a50", bg: "#1a5a78", hemi: 0.72, sun: 0.4, amb: 0.3, near: 18, far: 90 },
-  waste: { key: "#fff0c8", sky: "#f0dcb0", gnd: "#5a4024", fog: "#e0c89a", bg: "#e0c89a", hemi: 0.95, sun: 0.85, amb: 0.38, near: 34, far: 170 },
+  waste: { key: "#ffe2a8", sky: "#f2c88c", gnd: "#6a4020", fog: "#e8b47a", bg: "#eab47c", hemi: 0.95, sun: 0.85, amb: 0.38, near: 34, far: 170 },
   ridge: { key: "#ffe6bc", sky: "#98c2ee", gnd: "#4a463a", fog: "#94b8de", bg: "#86b0e2", hemi: 0.86, sun: 0.95, amb: 0.3, near: 34, far: 180 },
 };
 /** Open-sky temples get a gradient sky dome with far scenery. [zenith, horizon] */
@@ -160,17 +160,17 @@ type Piece = { g: G; m: string; p: [number, number, number]; s: [number, number,
 type Pal = Record<string, { c: string; e?: string; ei?: number; o?: number; ds?: boolean; tex?: "rings" | "fall" | "ripple" | "tiles" | "plank" }>;
 
 const PAL: Partial<Record<WorldId, Pal>> = {
-  marsh: { wood: { c: "#8a6238", tex: "plank" }, dark: { c: "#4a3420" }, water: { c: "#2a5a58", e: "#0e3a3a", ei: 0.45 }, reed: { c: "#6a8a42" }, rope: { c: "#b8a070" }, lamp: { c: "#ffd27a", e: "#ffb040", ei: 1.4 }, inlay: { c: "#5a3e22" }, far: { c: "#3a5a4e" } },
+  marsh: { wood: { c: "#8a6238", tex: "plank" }, dark: { c: "#4a3420" }, water: { c: "#1e6a5e", e: "#0e4a40", ei: 0.5 }, reed: { c: "#5e9a36" }, rope: { c: "#b8a070" }, lamp: { c: "#ffd27a", e: "#ffb040", ei: 1.4 }, inlay: { c: "#5a3e22" }, far: { c: "#3a5a4e" } },
   fen: { stone: { c: "#a8946c" }, moss: { c: "#4c9e34" }, root: { c: "#4a3a28" }, slab: { c: "#b89e70" }, glow: { c: "#c8f8d0", e: "#8ae0a8", ei: 1.0 }, inlay: { c: "#e6d2a0" }, far: { c: "#4e7a4a" }, frame: { c: "#d8c49a" }, glass: { c: "#bfe8d4", e: "#9ad8c0", ei: 0.25, o: 0.3, ds: true }, pot: { c: "#b06a40" }, lily: { c: "#4a9a48" } },
   echo: { crystal: { c: "#c8a8f8", e: "#8a60e0", ei: 0.85 }, crystal2: { c: "#8ad0f0", e: "#40a0e0", ei: 0.8 }, rock: { c: "#3e3852", ds: true }, floor: { c: "#5a4a80", e: "#3a2860", ei: 0.5 }, inlay: { c: "#8a70d0", e: "#5a3aa0", ei: 0.5 } },
-  grave: { stone: { c: "#8a8e9c", ds: true }, dark: { c: "#4c505c" }, tomb: { c: "#9a9ca4" }, candle: { c: "#f4e0b0", e: "#ffcf70", ei: 1.3 }, iron: { c: "#2c2c32" }, glass: { c: "#8070c0", e: "#6a50c0", ei: 0.9 }, inlay: { c: "#3a3e4a" } },
+  grave: { stone: { c: "#7e7a96", ds: true }, dark: { c: "#46425a" }, tomb: { c: "#9890a8" }, candle: { c: "#f4e0b0", e: "#ffcf70", ei: 1.3 }, iron: { c: "#2c2c32" }, glass: { c: "#8070c0", e: "#6a50c0", ei: 0.9 }, inlay: { c: "#3a3e4a" } },
   spire: { brass: { c: "#d8b060", e: "#5a4010", ei: 0.3 }, wood: { c: "#8a6040" }, stone: { c: "#8a8478", ds: true }, face: { c: "#f4ecd4", e: "#6a6450", ei: 0.4 }, iron: { c: "#3a3a40" }, inlay: { c: "#c8a050", e: "#4a3008", ei: 0.25 } },
   vault: { stone: { c: "#d0c4ac" }, gold: { c: "#e8b840", e: "#7a5410", ei: 0.5 }, dark: { c: "#6a5a48" }, panel: { c: "#8a2a2a", ds: true }, red: { c: "#9a2a2a" }, inlay: { c: "#e0b040", e: "#6a4808", ei: 0.35 } },
   crater: { iron: { c: "#3a3634" }, grate: { c: "#56504a" }, lava: { c: "#ff7a20", e: "#ff5a10", ei: 1.6 }, brick: { c: "#6a3a2a" }, glow: { c: "#ffb050", e: "#ff8020", ei: 1.2 }, rock: { c: "#2a1a14", ds: true }, fall: { c: "#ff8a30", e: "#ff6010", ei: 1.8, tex: "fall" }, inlay: { c: "#ff7a20", e: "#ff4a00", ei: 0.9 } },
   hollow: { bark: { c: "#6a4628" }, bark2: { c: "#83582f" }, ring: { c: "#c09060" }, leaf: { c: "#5a8a34" }, shroom: { c: "#f0d090", e: "#e0a040", ei: 0.9 }, vine: { c: "#3e6a2a" }, domeM: { c: "#ffffff", ds: true, tex: "rings" }, inlay: { c: "#c89a68" } },
   grove: { trunk: { c: "#5a4028" }, hedge: { c: "#3e6a2e" }, leaf: { c: "#5a9a3a" }, leaf2: { c: "#78b048" }, flower: { c: "#f0a0c0", e: "#a04060", ei: 0.3 }, stone: { c: "#9a9a84" }, inlay: { c: "#6a7a4a" }, far: { c: "#3a6a40" } },
   lake: { tile: { c: "#5aa0c0", tex: "tiles" }, deep: { c: "#2a6080" }, shell: { c: "#f0e0d0", e: "#806050", ei: 0.25 }, fall: { c: "#bfefff", e: "#60c0f0", ei: 0.9, o: 0.75, tex: "fall" }, surf: { c: "#9ad8f0", e: "#3a90c0", ei: 0.6, o: 0.55, ds: true, tex: "ripple" }, foam: { c: "#e8f8ff", e: "#a0d8f0", ei: 0.5 }, inlay: { c: "#f0e0b0" } },
-  waste: { sand: { c: "#d8b878" }, sand2: { c: "#c09858" }, gold: { c: "#f0c040", e: "#a06810", ei: 0.6 }, blue: { c: "#2a5aa0" }, inlay: { c: "#8a5a2a" }, far: { c: "#d8b07a" } },
+  waste: { sand: { c: "#dca464" }, sand2: { c: "#c4804a" }, gold: { c: "#f0c040", e: "#a06810", ei: 0.6 }, blue: { c: "#2a5aa0" }, inlay: { c: "#8a5a2a" }, far: { c: "#d8b07a" } },
   ridge: { stone: { c: "#b29c78" }, dark: { c: "#6a5440" }, roof: { c: "#2c4a96" }, banner: { c: "#d42c2c" }, snow: { c: "#f4f8ff", e: "#8090a0", ei: 0.25 }, inlay: { c: "#8a6440" }, far: { c: "#7e98c4" } },
 };
 
