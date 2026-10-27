@@ -646,6 +646,7 @@ declare global {
       dive?: () => unknown;
       pins?: () => unknown;
       jail?: () => unknown;
+      deep?: () => unknown;
       set: (p: Record<string, unknown>) => void;
       setVol?: (k: "music" | "sfx" | "talk" | "amb", v: number) => void;
       enter: (w: string) => void;

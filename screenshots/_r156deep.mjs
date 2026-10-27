@@ -1,0 +1,73 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+page.on("pageerror", (e) => console.log("ERR", e.message));
+await page.goto(`http://127.0.0.1:8080/`, { waitUntil: "domcontentloaded" });
+await page.waitForFunction(() => Boolean(window.__gameTest));
+await page.evaluate(() => window.__gameTest.boot());
+await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld", null, { timeout: 60000 });
+await page.waitForTimeout(2500);
+const L = (f, a) => page.evaluate(f, a);
+const shot = (n) => page.screenshot({ path: `screenshots/run156/deep-${n}.png` });
+const st = () => L(() => { const l = window.__gameTest.live(); const g = window.__gameTest.store(); const d = window.__gameTest.deep(); return { realm: l.realm, name: l.realmName, x: +l.x.toFixed(1), z: +l.z.toFixed(1), hp: g.hp, coins: g.coins, eaten: d.eaten, chest: d.chest, forest: l.inForest, banner: l.banner }; });
+const at = (x, z) => L(([x, z]) => { const l = window.__gameTest.live(); l.x = x; l.z = z; }, [x, z]);
+const cam = (c) => L((c) => { window.__gameTest.live().shotCam = c; }, c);
+// Into the home wood, by the new south log.
+for (let k = 0; k < 2; k++) { await L(() => { window.__gameTest.live().warpTo = { x: -27.8, z: -166 }; }); await page.waitForTimeout(1500); }
+await at(-27.8, -166);
+await page.waitForTimeout(800);
+await L(() => { const l = window.__gameTest.live(); l.shotCam = { x: -25, y: l.y + 3, z: -160, lx: -27.8, ly: l.y + 1.5, lz: -174 }; });
+await page.waitForTimeout(2500);
+await shot("homelog");
+await cam(null);
+await at(-27.8, -172.3);
+await page.waitForTimeout(4000);
+console.log("in", JSON.stringify(await st()));
+await L(() => { const l = window.__gameTest.live(); l.shotCam = { x: 6004, y: 8.5, z: 5988, lx: 6000, ly: 6, lz: 6004 }; });
+await page.waitForTimeout(2500);
+await shot("moss");
+await cam(null);
+// Hurt, then a heart mushroom.
+await L(() => window.__gameTest.set({ hp: 20 }));
+await at(5993, 5997);
+await page.waitForTimeout(400);
+await L(() => { const l = window.__gameTest.live(); l.shotCam = { x: l.x + 2.2, y: 7, z: l.z - 2.6, lx: l.x, ly: 5.6, lz: l.z }; });
+await page.waitForTimeout(1200);
+await shot("mushroom");
+await cam(null);
+console.log("ate", JSON.stringify(await st()));
+// Walk into the wall: east for 4 s.
+await at(6008, 6000);
+await L(() => { window.__gameTest.live().yaw = -Math.PI / 2; });
+await page.keyboard.down("ArrowUp"); await page.waitForTimeout(4000); await page.keyboard.up("ArrowUp");
+const w = await st();
+console.log("wall", JSON.stringify(w), "r", Math.hypot(w.x - 6000, w.z - 6000).toFixed(2));
+await L(() => { const l = window.__gameTest.live(); l.shotCam = { x: l.x - 4, y: 7.5, z: l.z - 3, lx: l.x + 2, ly: 5.8, lz: l.z }; });
+await page.waitForTimeout(1500);
+await shot("wall");
+await cam(null);
+// North log to the Owl Glade.
+await at(6000, 6014);
+await page.waitForTimeout(4000);
+console.log("owl", JSON.stringify(await st()));
+await L(() => { const l = window.__gameTest.live(); l.shotCam = { x: 5999, y: 8.5, z: 6090, lx: 6001, ly: 6, lz: 6105 }; });
+await page.waitForTimeout(2500);
+await shot("owl");
+await cam(null);
+await at(6006, 6103.5);
+await page.waitForTimeout(800);
+await page.keyboard.press("f");
+await page.waitForTimeout(900);
+console.log("chest", JSON.stringify(await st()));
+await L(() => { const l = window.__gameTest.live(); l.shotCam = { x: l.x - 3, y: 7.2, z: l.z - 3, lx: 6006, ly: 6, lz: 6105 }; });
+await page.waitForTimeout(800);
+await shot("chest");
+await cam(null);
+// Back: Owl south log -> Mossy -> home log.
+await at(6000, 6088);
+await page.waitForTimeout(4000);
+console.log("back1", JSON.stringify(await st()));
+await at(6000, 5986);
+await page.waitForTimeout(4000);
+console.log("home", JSON.stringify(await st()));
+await browser.close();

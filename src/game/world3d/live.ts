@@ -385,6 +385,7 @@ export const live = {
   mp: 0,
   fireRing: null as null | { x: number; z: number; y: number; t: number },
   nearJailMan: false,
+  nearDeepChest: false,
   jailCaught: 0,
   jailCrawl: false,
   sledSpeed: 0,

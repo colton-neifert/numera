@@ -2,6 +2,7 @@ import { bottleUse } from "./world3d/bottles";
 import { dive } from "./world3d/gemDive";
 import { pinRun } from "./world3d/sledHill";
 import { jailState } from "./world3d/jailQuest";
+import { deepState } from "./world3d/deepwood";
 import { useEffect, useRef } from "react";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { loadProgress, saveProgress } from "@/lib/progress";
@@ -97,6 +98,7 @@ export function GameApp() {
       dive: () => dive.cur,
       pins: () => pinRun.cur,
       jail: () => jailState,
+      deep: () => ({ ...deepState, realm: live.realm, name: live.realmName, chest: useGame.getState().quests?.dw_chest ?? 0 }),
       startQuiz: () => useGame.getState().startDoorQuiz("yours", "talk"),
       pause: () => {
         live.openPack = true;

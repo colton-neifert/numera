@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { heightAt, TREE_HOME, TREE_LADDER, FOREST_GATE } from "./field";
 import { live } from "./live";
 import { useDisposable } from "./useDisposable";
+import { enterDeepwood } from "./deepEnter";
+import { GLADES } from "./deepShape";
 
 /**
  * Run 148 FOREST_POCKET (Payton: "start in a small dense forest like OoT"): the great oak home now stands in an
@@ -31,17 +33,24 @@ const GATE_R = 4.4;
 /** New games start here: on the path below the tree-house ladder. */
 export const FOREST_SPAWN = { x: TREE_LADDER.x, z: TREE_LADDER.z + 2.2 };
 
-function hash(i: number) {
+export function hash(i: number) {
   const s = Math.sin(i * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
 }
-const angOff = (a: number) => {
-  let d = a - LOG_A;
+/** Run 156 DEEPWOOD: a second hollow log through the south wall leads deeper into the woods. */
+export const DEEP_A = Math.PI;
+const ddir = { x: Math.sin(DEEP_A), z: Math.cos(DEEP_A) };
+const dat = (rr: number) => ({ x: FOREST.x + ddir.x * rr, z: FOREST.z + ddir.z * rr });
+export const DEEP_IN = dat(FOREST.r - 3.0);
+const DEEP_MID = dat(FOREST.r + 0.4);
+const angOff = (a: number) => Math.min(angOff1(a, LOG_A), angOff1(a, DEEP_A));
+const angOff1 = (a: number, at0: number) => {
+  let d = a - at0;
   d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2;
   return Math.abs(d);
 };
 
-type Tree = { x: number; z: number; h: number; r: number; tone: number };
+export type Tree = { x: number; z: number; h: number; r: number; tone: number };
 function wallTrees(): Tree[] {
   const out: Tree[] = [];
   const n = 46;
@@ -75,7 +84,7 @@ function innerTrees(): Tree[] {
 export const WALL_TREES = wallTrees();
 export const INNER_TREES = innerTrees();
 
-function Trees({ list }: { list: Tree[] }) {
+export function Trees({ list }: { list: Tree[] }) {
   const trunk = useRef<THREE.InstancedMesh>(null);
   const crown = useRef<THREE.InstancedMesh>(null);
   const crown2 = useRef<THREE.InstancedMesh>(null);
@@ -154,9 +163,15 @@ function Rocks() {
 /** The hollow log into the wall. Run 149: black a short way in (an unlit cap), and closed behind by the outer row. */
 function Log() {
   const y = heightAt(LOG_MID.x, LOG_MID.z);
+  const y2 = heightAt(DEEP_MID.x, DEEP_MID.z);
   return (
-    <group position={[LOG_MID.x, y + LOG_R * 0.7, LOG_MID.z]} rotation={[0, LOG_A, 0]}>
-      <HollowLog len={6} />
+    <group>
+      <group position={[LOG_MID.x, y + LOG_R * 0.7, LOG_MID.z]} rotation={[0, LOG_A, 0]}>
+        <HollowLog len={6} />
+      </group>
+      <group position={[DEEP_MID.x, y2 + LOG_R * 0.7, DEEP_MID.z]} rotation={[0, DEEP_A, 0]}>
+        <HollowLog len={6} />
+      </group>
     </group>
   );
 }
@@ -212,7 +227,7 @@ function woodTextures() {
 /** A big hollow log (Run 149: 1.5x wider, longer), mouth toward -z (local). Dark heartwood inside; a ringed plug
  * fading to shadow sits 1.6 m in from each mouth, so nothing past it shows from either side. */
 export const LOG_R = 2.2;
-function HollowLog({ len }: { len: number }) {
+export function HollowLog({ len }: { len: number }) {
   const h = len / 2;
   const ri = LOG_R * 0.78;
   const t = useMemo(() => woodTextures(), []);
@@ -302,6 +317,7 @@ const _v = new THREE.Vector3();
 const _s = new THREE.Sphere();
 function Isolate() {
   const acc = useRef(9);
+  const isoKey = useRef("");
   useFrame(({ scene }, dt) => {
     if (!live.inForest || live.house) {
       if (hidden.size) {
@@ -314,6 +330,17 @@ function Isolate() {
     acc.current += dt;
     if (acc.current < 0.25) return;
     acc.current = 0;
+    // Run 156 DEEPWOOD: in the glades, keep only the glade you stand in (and restore everything when that changes).
+    let C: { x: number; z: number; r: number } = FOREST;
+    if (live.realm === "deepwood") {
+      C = GLADES.reduce((b, g) => (Math.hypot(live.x - g.x, live.z - g.z) < Math.hypot(live.x - b.x, live.z - b.z) ? g : b), GLADES[0]);
+    }
+    const key = `${C.x},${C.z}`;
+    if (key !== isoKey.current) {
+      isoKey.current = key;
+      for (const o of hidden) o.visible = true;
+      hidden.clear();
+    }
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine && !(o as THREE.Sprite).isSprite) return;
@@ -330,8 +357,8 @@ function Isolate() {
       }
       if (_s.radius > 90) return; // ground, sky, water sheets
       _v.copy(_s.center);
-      const d = Math.hypot(_v.x - FOREST.x, _v.z - FOREST.z) - _s.radius;
-      if (d > FOREST.r + 7) {
+      const d = Math.hypot(_v.x - C.x, _v.z - C.z) - _s.radius;
+      if (d > C.r + 10) {
         o.visible = false;
         hidden.add(o);
       }
@@ -398,7 +425,7 @@ export function stepForest() {
   }
   const d = Math.hypot(live.x - FOREST.x, live.z - FOREST.z);
   const inside = d < FOREST.r + 0.6;
-  live.inForest = inside;
+  live.inForest = inside || live.realm === "deepwood";
   const ux = (live.x - FOREST.x) / (d || 1);
   const uz = (live.z - FOREST.z) / (d || 1);
   // The log mouths.
@@ -406,6 +433,12 @@ export function stepForest() {
   const dOut = Math.hypot(live.x - LOG_OUT.x, live.z - LOG_OUT.z);
   if (dIn > 2.4) armed.in = true;
   if (dOut > 2.4) armed.out = true;
+  // Run 156 DEEPWOOD: the south log fades to the Mossy Hollow.
+  const dDeep = Math.hypot(live.x - DEEP_IN.x, live.z - DEEP_IN.z);
+  if (inside && !live.realmWarp && dDeep < 1.15) {
+    enterDeepwood();
+    return;
+  }
   if (inside && armed.in && dIn < 1.15) {
     armed.out = false;
     const ex = FOREST_GATE.x + gdir.x * 6.2;
@@ -450,6 +483,15 @@ export function stepForest() {
       live.x = FOREST.x + dir.x * along + dir.z * ns;
       live.z = FOREST.z + dir.z * along - dir.x * ns;
     }
+    {
+      const a2 = lx * ddir.x + lz * ddir.z;
+      const s2 = lx * ddir.z - lz * ddir.x;
+      if (a2 > FOREST.r - 2.8 && Math.abs(s2) < LOG_R + 0.4 && Math.abs(s2) > 1.0) {
+        const ns = Math.sign(s2) * (LOG_R + 0.4);
+        live.x = FOREST.x + ddir.x * a2 + ddir.z * ns;
+        live.z = FOREST.z + ddir.z * a2 - ddir.x * ns;
+      }
+    }
     for (const t of INNER_TREES) {
       const tx = live.x - t.x;
       const tz = live.z - t.z;
@@ -465,7 +507,7 @@ export function stepForest() {
 
 /** Keeps the camera inside the wood (so it can never look out over the wall). */
 export function clampForestCam(cam: THREE.Camera) {
-  if (!live.inForest) return;
+  if (!live.inForest || live.realm === "deepwood") return;
   const dx = cam.position.x - FOREST.x;
   const dz = cam.position.z - FOREST.z;
   const d = Math.hypot(dx, dz);

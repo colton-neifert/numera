@@ -294,6 +294,7 @@ export function OverworldScreen() {
   const [nearDiver, setNearDiver] = useState(false);
   const [nearSledder, setNearSledder] = useState(false);
   const [nearJailMan, setNearJailMan] = useState(false);
+  const [nearDeepChest, setNearDeepChest] = useState(false);
   const [mp, setMp] = useState(0);
   const hasMagicMeter = useGame((st) => (st.quests?.magic ?? 0) >= 1);
   const [mini, setMini] = useState<null | { id: string; hud: MiniHud }>(null);
@@ -567,6 +568,7 @@ export function OverworldScreen() {
       setNearDiver(live.nearDiver);
       setNearSledder(live.nearSledder);
       setNearJailMan(live.nearJailMan);
+      setNearDeepChest(live.nearDeepChest);
       setMp(Math.round((live.mp ?? 0) * 50) / 50);
       setMini((prev) => {
         const m = activeMini();
@@ -1363,7 +1365,7 @@ export function OverworldScreen() {
   ];
 
   /** Run 55: a bottom action chip is up (any branch of the prompt chain below); the listen cue waits behind it. */
-  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || nearDiver || nearSledder || nearJailMan || door || chest || (songGate && !song) || swim || zip || horse);
+  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || nearDiver || nearSledder || nearJailMan || nearDeepChest || door || chest || (songGate && !song) || swim || zip || horse);
 
   return (
     <div className="relative h-full w-full bg-[#3a4a28]">
@@ -1687,6 +1689,14 @@ export function OverworldScreen() {
             : padUi
                 ? "Talk"
                 : "Talk · F"}
+        </button>
+      ) : nearDeepChest && !talkId ? (
+        <button
+          type="button"
+          className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
+          onClick={() => queueTalk()}
+        >
+          {padUi ? "Open" : "Open · F"}
         </button>
       ) : nearJailMan && !talkId ? (
         <button

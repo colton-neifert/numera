@@ -85,3 +85,10 @@
 
 ## Run 156 — Location label for realms
 - The top-left panel shows the realm name (for example "The Stockade") whenever you are in an off-map realm. Above it, the world name moves to the small line.
+
+## Run 156 — Deepwood glades + invisible-wall audit
+- The labels follow the area you are in. Grottos are named "Hidden Grotto". Moves within one realm, like the jail lockup and the crawl, keep that realm's name.
+- Deepwood (realm "deepwood", at 6000,6000) is reached by a new hollow log through the home wood's south wall. Mossy Hollow has 6 heart mushrooms: touch one when hurt to get +1 heart. They grow back every time you come in. It also has ferns, a fallen tree and a log north to Owl Glade. Owl Glade has a stone-rimmed pool, a stone owl and a stump chest worth 30 coins (quest dw_chest).
+- Both glades are walled by 3 rows of trunks plus boulders. The hero stops at the boulders, so no wall is invisible, and the camera stays inside the glade. Isolate now hides the other glade.
+- QA: screenshots/_r156deep.mjs passes (enter, mushroom heals 20→24, wall stops at r16.2, owl, chest +30, back home). Sheet: run156/deep-sheet.png.
+- Wall audit tool: screenshots/_r156walls.mjs uses a dev-only window.__collide. It flood-fills the reachable field on a 6 m grid (3922 points), tries 8 moves at each, and ray-checks for visible solids. Result: 319 blocked-unseen probes in 53 clusters (run156/walls/candidates.json). The top 12 were screenshotted (_r156wallshots.mjs). Nearly all are next to big tree trunks, so probably the ray check missing instanced trunks, not real walls. One possible real one is on the Oakstead path at (6,-60), heading north-east. Not fixed yet; next step is to log which collider stops each probe.

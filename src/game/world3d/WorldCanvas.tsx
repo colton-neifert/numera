@@ -63,6 +63,7 @@ import { setNpcSolid } from "./npcSolid";
 import { WandChest } from "./wandChest";
 import { SpinGlow } from "./spinGlow";
 import { ForestPocket, clampForestCam } from "./forestPocket";
+import { Deepwood, clampDeepCam, collideDeep, stepDeep } from "./deepwood";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { actionLabel } from "../actionLabel";
 import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind } from "./targeting";
@@ -850,6 +851,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (live.realm === "grotto") return collideGrotto(x, z) ?? { x, z };
     if (live.realm === "sled") return collideSled(x, z) ?? { x, z };
     if (live.realm === "jail") return collideJail(x, z) ?? { x, z };
+    if (live.realm === "deepwood") return collideDeep(x, z) ?? { x, z };
     const caveSpace = collideCave(x, z);
     return caveSpace ?? { x, z };
   }
@@ -2213,12 +2215,15 @@ function Player({
           live.z = w.z;
           live.y = heightAt(w.x, w.z);
           live.yaw = w.yaw;
+          const prevRealm = live.realm;
           live.realm = w.realm;
           // Run 155 GROTTO: he fell down a hole, so he comes in from the shaft in the ceiling and lands hard.
           const fell = w.realm === "grotto" && live.grottoFall === 1;
           if (fell) live.grottoFall = 2;
-          live.realmName = w.name;
-          live.region = w.name;
+          // Run 156: warps inside one realm (jail lockup, crawl) keep its name; grottos get a default name.
+          const keepName = w.realm === prevRealm && w.realm !== "surface" ? live.realmName : w.realm === "grotto" ? "Hidden Grotto" : "";
+          live.realmName = w.name || keepName;
+          live.region = live.realmName;
           if (w.name) {
             live.banner = w.name;
             live.bannerMs = 2400;
@@ -2355,6 +2360,19 @@ function Player({
     const rt = puzzle.current;
     const spec = PUZZLES[worldId];
     if (platesSatisfied(rt, spec)) rt.platesOn = true;
+    // Run 156 WALL_AUDIT (dev only): probe the hero's collision from any point, for the invisible-wall sweep.
+    if (import.meta.env.DEV) {
+      (window as unknown as { __collide?: unknown }).__collide = (x: number, z: number, nx: number, nz: number) => {
+        const ox = live.x;
+        const oz = live.z;
+        live.x = x;
+        live.z = z;
+        const r = stepSolids(x, z, nx, nz, worldId, rt);
+        live.x = ox;
+        live.z = oz;
+        return r;
+      };
+    }
     if (worldId === "meadow") {
       if (rt.platesOn && !shrineOpened()) {
         openShrine();
@@ -3987,6 +4005,8 @@ function Player({
     stepMagic(dt);
     // Run 155 STOCKADE: the man outside, the guards, ninjas, lockup and crawl.
     if (worldId === "meadow") stepJail(dt, Boolean(talk) && !leapTook && !freeze && !live.nearDiver && !live.nearSledder);
+    // Run 156 DEEPWOOD: the glades' logs, heart mushrooms and the stump chest.
+    if (worldId === "meadow") stepDeep(Boolean(talk) && !leapTook && !freeze);
     if (live.leap) stepLeap(dt, consumeJump());
     const caveTalk = Boolean(talk) && stepOldroot(Boolean(talk));
     const paleTalk = Boolean(talk) && stepPale(Boolean(talk));
@@ -4744,7 +4764,7 @@ function Player({
         }
       }
     }
-    if (worldId === "meadow" && !live.house) clampForestCam(camera); // Run 148 FOREST_POCKET: never out over the wall
+    if (worldId === "meadow" && !live.house) { clampForestCam(camera); clampDeepCam(camera); } // Run 148 FOREST_POCKET: never out over the wall
     const calling = Boolean(live.horseCall && !live.mounted && live.horseX != null && !live.house);
     if (calling) {
       live.speed = 0;
@@ -6473,6 +6493,7 @@ function WorldScene({
       <GeoSweep />
       <WandChest grant={grantChestItem} />
       {worldId === "meadow" ? <ForestPocket /> : null}
+      {worldId === "meadow" && !inside ? <Deepwood /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <GemDive /> : null}
       {worldId === "meadow" && !inside ? <SledGate /> : null}
