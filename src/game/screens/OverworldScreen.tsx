@@ -47,6 +47,7 @@ import { WorldCanvas, type WorldHooks } from "../world3d/WorldCanvas";
 import { FightOverlay } from "./FightOverlay";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { Backpack } from "../components/Backpack";
+import { CookPanel } from "../components/CookPanel";
 import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
 
 /** Stable empty list for store selectors: zustand 5 re-renders forever ("Maximum update depth exceeded") when a
@@ -295,6 +296,9 @@ export function OverworldScreen() {
   const [nearSledder, setNearSledder] = useState(false);
   const [nearJailMan, setNearJailMan] = useState(false);
   const [nearDeepChest, setNearDeepChest] = useState(false);
+  const [nearPick, setNearPick] = useState<"banana" | "flower" | null>(null);
+  const [nearCook, setNearCook] = useState(-1);
+  const [cookOpen, setCookOpen] = useState(false);
   const [mp, setMp] = useState(0);
   const hasMagicMeter = useGame((st) => (st.quests?.magic ?? 0) >= 1);
   const [mini, setMini] = useState<null | { id: string; hud: MiniHud }>(null);
@@ -569,6 +573,10 @@ export function OverworldScreen() {
       setNearSledder(live.nearSledder);
       setNearJailMan(live.nearJailMan);
       setNearDeepChest(live.nearDeepChest);
+      setNearPick(live.nearPick);
+      setNearCook(live.nearCookFire);
+      if (live.cookOpen && live.nearCookFire < 0) live.cookOpen = false;
+      setCookOpen(live.cookOpen);
       setMp(Math.round((live.mp ?? 0) * 50) / 50);
       setMini((prev) => {
         const m = activeMini();
@@ -1365,7 +1373,7 @@ export function OverworldScreen() {
   ];
 
   /** Run 55: a bottom action chip is up (any branch of the prompt chain below); the listen cue waits behind it. */
-  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || nearDiver || nearSledder || nearJailMan || nearDeepChest || door || chest || (songGate && !song) || swim || zip || horse);
+  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || nearDiver || nearSledder || nearJailMan || nearDeepChest || nearPick || (nearCook >= 0 && !cookOpen) || door || chest || (songGate && !song) || swim || zip || horse);
 
   return (
     <div className="relative h-full w-full bg-[#3a4a28]">
@@ -1689,6 +1697,22 @@ export function OverworldScreen() {
             : padUi
                 ? "Talk"
                 : "Talk · F"}
+        </button>
+      ) : nearPick && !talkId ? (
+        <button
+          type="button"
+          className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
+          onClick={() => queueTalk()}
+        >
+          {nearPick === "banana" ? (padUi ? "Pick bananas" : "Pick bananas · F") : padUi ? "Pick flower" : "Pick flower · F"}
+        </button>
+      ) : nearCook >= 0 && !cookOpen && !talkId ? (
+        <button
+          type="button"
+          className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
+          onClick={() => queueTalk()}
+        >
+          {padUi ? "Cook" : "Cook · F"}
         </button>
       ) : nearDeepChest && !talkId ? (
         <button
@@ -2441,6 +2465,7 @@ export function OverworldScreen() {
           </div>
         </div>
       ) : null}
+      {cookOpen && nearCook >= 0 && !talkId && !doorQuiz ? <CookPanel onClose={() => (live.cookOpen = false)} /> : null}
       {eatery && !dinePhase && !talkId && !doorQuiz ? (
         <div className="pointer-events-auto sheet-lift absolute left-1/2 z-30 w-[min(92vw,22rem)] -translate-x-1/2">
           <div className="panel rounded-xl px-4 py-3">

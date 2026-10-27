@@ -1,0 +1,248 @@
+// Run 157 PANTRY (Payton: bananas, flowers and cooked foods for the backpack). Banana plants and sweet-flower
+// clumps you pick with F (they grow back), and cook fires (one by the hero's tree, one by Oakstead's fire pit)
+// where the Cook panel turns raw food into better food. All small static meshes, mounted only when near.
+import { useFrame } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import * as THREE from "three";
+import { sfx } from "../audio";
+import { useGame } from "../store";
+import { heightAt } from "./field";
+import { live } from "./live";
+import { Near } from "./nearMount";
+import { Flame } from "./actors";
+import { sparkAt } from "./fx";
+import { FIRE_PIT } from "./village";
+import { FOREST } from "./forestPocket";
+
+// Home-wood spots were picked clear of the inner trunks, the great oak, the home tree, both logs and the spawn
+// (probe in Run 157: 1.9 m+ clear on every side).
+export const BANANAS = [
+  { x: FOREST.x - 6.5, z: FOREST.z + 11.5, yaw: 0.4 },
+  { x: FOREST.x + 8.5, z: FOREST.z - 11, yaw: 2.1 },
+  { x: FIRE_PIT.x - 9.5, z: FIRE_PIT.z + 5.5, yaw: 1.2 },
+];
+export const FLOWERS = [
+  { x: FOREST.x + 2.5, z: FOREST.z + 11.5 },
+  { x: FOREST.x + 8.5, z: FOREST.z + 7 },
+  { x: FIRE_PIT.x + 6.5, z: FIRE_PIT.z + 6 },
+  { x: FIRE_PIT.x - 6.5, z: FIRE_PIT.z + 8.5 },
+];
+export const COOK_FIRES = [
+  { x: FOREST.x + 11.5, z: FOREST.z - 0.5, name: "Home cook fire" },
+  { x: FIRE_PIT.x - 3.4, z: FIRE_PIT.z - 3.6, name: "Oakstead cook pot" },
+];
+const BANANA_REGROW = 90;
+const FLOWER_REGROW = 60;
+const PICK_R = 1.7;
+const COOK_R = 2.4;
+
+/** Seconds until each plant / clump is ready again (0 = ready). Not saved: everything is ripe on a fresh load. */
+export const pantryState = {
+  banana: BANANAS.map(() => 0),
+  flower: FLOWERS.map(() => 0),
+  ver: 0,
+};
+
+function say(text: string, ms = 2200) {
+  live.banner = text;
+  live.bannerMs = ms;
+}
+
+/** Called from the play loop. `talk` is the F / chip press this frame. */
+export function stepPantry(dt: number, talk: boolean) {
+  let ch = false;
+  for (const k of ["banana", "flower"] as const) {
+    const a = pantryState[k];
+    for (let i = 0; i < a.length; i++)
+      if (a[i]! > 0) {
+        a[i] = Math.max(0, a[i]! - dt);
+        if (a[i] === 0) ch = true;
+      }
+  }
+  if (ch) pantryState.ver++;
+  const free = !live.house && !live.mounted && !live.swim && live.realm === "surface" && !live.realmWarp;
+  let pick: "banana" | "flower" | null = null;
+  let pi = -1;
+  let cook = -1;
+  if (free) {
+    BANANAS.forEach((b, i) => {
+      if (pick || pantryState.banana[i]! > 0) return;
+      if (Math.hypot(live.x - b.x, live.z - b.z) < PICK_R + 0.4) {
+        pick = "banana";
+        pi = i;
+      }
+    });
+    FLOWERS.forEach((f, i) => {
+      if (pick || pantryState.flower[i]! > 0) return;
+      if (Math.hypot(live.x - f.x, live.z - f.z) < PICK_R) {
+        pick = "flower";
+        pi = i;
+      }
+    });
+    COOK_FIRES.forEach((c, i) => {
+      if (cook < 0 && Math.hypot(live.x - c.x, live.z - c.z) < COOK_R) cook = i;
+    });
+  }
+  live.nearPick = pick;
+  live.nearCookFire = cook;
+  if (!talk || live.nearNpc) return;
+  if (pick === "banana") {
+    const n = 2;
+    useGame.getState().addPantry("banana", n);
+    pantryState.banana[pi] = BANANA_REGROW;
+    pantryState.ver++;
+    const b = BANANAS[pi]!;
+    sparkAt(b.x, heightAt(b.x, b.z) + 2.2, b.z, 6);
+    sfx.pick();
+    live.grabT = 0.5;
+    say(`${n} bananas! +1 ♥ each. Cook them for more.`);
+  } else if (pick === "flower") {
+    useGame.getState().addPantry("flower", 1);
+    pantryState.flower[pi] = FLOWER_REGROW;
+    pantryState.ver++;
+    const f = FLOWERS[pi]!;
+    sparkAt(f.x, heightAt(f.x, f.z) + 0.4, f.z, 5);
+    sfx.pick();
+    live.grabT = 0.5;
+    say("A sweet flower! +½ ♥. Brew it into tea on a fire.");
+  } else if (cook >= 0) {
+    live.cookOpen = true;
+  }
+}
+
+const mat = (c: string) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+
+function BananaPlant({ x, z, yaw, i }: { x: number; z: number; yaw: number; i: number }) {
+  const y = heightAt(x, z);
+  const bunch = useRef<THREE.Group>(null);
+  const m = useMemo(() => ({ trunk: mat("#7a6a3a"), leaf: mat("#4f8a3a"), leaf2: mat("#3f7430"), fruit: mat("#f0cc3a"), stem: mat("#5a4a22") }), []);
+  useFrame(() => {
+    if (bunch.current) bunch.current.visible = pantryState.banana[i] === 0;
+  });
+  const leaves = [0, 1.25, 2.5, 3.75, 5.0];
+  return (
+    <group position={[x, y, z]} rotation={[0, yaw, 0]}>
+      <mesh position={[0, 1.3, 0]} material={m.trunk} castShadow>
+        <cylinderGeometry args={[0.16, 0.24, 2.6, 7]} />
+      </mesh>
+      {leaves.map((a, k) => (
+        <group key={k} position={[0, 2.55, 0]} rotation={[0, a, 0]}>
+          <mesh position={[0, 0.25, 0.95]} rotation={[-0.55 - (k % 2) * 0.25, 0, 0]} material={k % 2 ? m.leaf2 : m.leaf} castShadow>
+            <boxGeometry args={[0.7, 0.04, 2.0]} />
+          </mesh>
+        </group>
+      ))}
+      <group ref={bunch} position={[0.32, 2.05, 0]}>
+        <mesh position={[0, 0.3, 0]} material={m.stem}>
+          <cylinderGeometry args={[0.04, 0.04, 0.5, 5]} />
+        </mesh>
+        {[0, 1, 2, 3, 4].map((k) => (
+          <mesh key={k} position={[Math.cos(k * 1.26) * 0.14, -0.05 - (k % 2) * 0.12, Math.sin(k * 1.26) * 0.14]} rotation={[0.5 * Math.sin(k * 1.26), 0, 0.5 * Math.cos(k * 1.26) + 0.3]} material={m.fruit} castShadow>
+            <capsuleGeometry args={[0.06, 0.32, 2, 5]} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+function FlowerClump({ x, z, i }: { x: number; z: number; i: number }) {
+  const y = heightAt(x, z);
+  const g = useRef<THREE.Group>(null);
+  const m = useMemo(() => ({ stem: mat("#3d6a32"), petal: new THREE.MeshLambertMaterial({ color: "#ff9ccc", emissive: "#6a2040", flatShading: true }), mid: new THREE.MeshLambertMaterial({ color: "#ffe066", emissive: "#5a4000", flatShading: true }) }), []);
+  useFrame(() => {
+    if (g.current) g.current.visible = pantryState.flower[i] === 0;
+  });
+  const spots = [
+    [0, 0, 0.5],
+    [0.28, 0.2, 0.38],
+    [-0.22, 0.25, 0.42],
+    [0.1, -0.3, 0.34],
+  ] as const;
+  return (
+    <group ref={g} position={[x, y, z]} scale={1.45}>
+      {spots.map(([dx, dz, h], k) => (
+        <group key={k} position={[dx, 0, dz]}>
+          <mesh position={[0, h / 2, 0]} material={m.stem}>
+            <cylinderGeometry args={[0.02, 0.025, h, 4]} />
+          </mesh>
+          <mesh position={[0, h, 0]} material={m.petal} castShadow>
+            <dodecahedronGeometry args={[0.11, 0]} />
+          </mesh>
+          <mesh position={[0, h + 0.07, 0]} material={m.mid}>
+            <dodecahedronGeometry args={[0.05, 0]} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function CookFire({ x, z }: { x: number; z: number }) {
+  const y = heightAt(x, z);
+  const m = useMemo(() => ({ rock: mat("#5e584c"), wood: mat("#4a3020"), pot: mat("#2a2a2e"), soup: mat("#b8743a") }), []);
+  return (
+    <group position={[x, y, z]}>
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
+        <mesh key={k} position={[Math.sin(k * 0.785) * 0.55, 0.08, Math.cos(k * 0.785) * 0.55]} material={m.rock} castShadow>
+          <dodecahedronGeometry args={[0.13, 0]} />
+        </mesh>
+      ))}
+      {[0, 2.1, 4.2].map((a, k) => (
+        <mesh key={`l${k}`} position={[Math.sin(a) * 0.7, 0.7, Math.cos(a) * 0.7]} rotation={[Math.cos(a) * -0.38, 0, Math.sin(a) * 0.38]} material={m.wood} castShadow>
+          <cylinderGeometry args={[0.035, 0.04, 1.5, 5]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.62, 0]} material={m.pot} castShadow>
+        <sphereGeometry args={[0.3, 8, 6, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.65]} />
+      </mesh>
+      <mesh position={[0, 0.7, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.soup}>
+        <circleGeometry args={[0.26, 10]} />
+      </mesh>
+      <group position={[0, 0.05, 0]}>
+        <Flame scale={0.6} />
+      </group>
+    </group>
+  );
+}
+
+/** The home wood's Isolate hides meshes far from the wood, and a just-mounted mesh still sits at the origin for a
+ *  frame, so mark ours as kept (they are only mounted when near anyway). */
+function Keep({ children }: { children: ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    // Children mount in the same commit, so one pass on mount marks them all.
+    g.current?.traverse((o) => {
+      o.userData.forestKeep = true;
+    });
+  }, []);
+  return <group ref={g}>{children}</group>;
+}
+
+export function PantryWorld() {
+  return (
+    <>
+      {BANANAS.map((b, i) => (
+        <Near key={`b${i}`} x={b.x} z={b.z} r={46}>
+          <Keep>
+            <BananaPlant {...b} i={i} />
+          </Keep>
+        </Near>
+      ))}
+      {FLOWERS.map((f, i) => (
+        <Near key={`f${i}`} x={f.x} z={f.z} r={34}>
+          <Keep>
+            <FlowerClump {...f} i={i} />
+          </Keep>
+        </Near>
+      ))}
+      {COOK_FIRES.map((c, i) => (
+        <Near key={`c${i}`} x={c.x} z={c.z} r={46}>
+          <Keep>
+            <CookFire x={c.x} z={c.z} />
+          </Keep>
+        </Near>
+      ))}
+    </>
+  );
+}

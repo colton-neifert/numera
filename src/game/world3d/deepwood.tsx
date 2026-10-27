@@ -1,7 +1,7 @@
 // Run 156 DEEPWOOD (Payton: OoT-style areas, small and walled in by tall trees, joined only by loading zones, no
 // invisible walls): two glades past the home wood's south log. Every edge is a visible wall of trunks and boulders
 // the hero actually bumps into; the only ways on are hollow logs that fade to black.
-//   Mossy Hollow: heart mushrooms (touch one when hurt for a heart), ferns, a fallen tree, sun shafts.
+//   Mossy Hollow: heart mushrooms (touch one when hurt for a heart; when full it goes in the backpack), ferns, a fallen tree, sun shafts.
 //   Owl Glade: a still pool ringed with stones, a stone owl, and an old stump chest.
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -210,8 +210,13 @@ export function stepDeep(talk: boolean) {
         sfx.heal();
         sparkAt(m.x, DEEP_FLOOR + 0.4, m.z, 8);
         say("Heart mushroom! +1 heart");
-      } else if (!live.banner) {
-        live.hint = "A heart mushroom. You're already full, so leave it for later.";
+      } else {
+        // Run 157 PANTRY: full hearts? It goes in the backpack for later instead.
+        deepState.eaten |= 1 << i;
+        useGame.getState().addMushroom();
+        sfx.pick();
+        sparkAt(m.x, DEEP_FLOOR + 0.4, m.z, 6);
+        say("Hearts are full, so the heart mushroom goes in your backpack (+1 ♥ later).");
       }
     });
   } else {

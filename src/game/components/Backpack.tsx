@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PANTRY, PANTRY_IDS, heartsLabel, type PantryId } from "../pantry";
 import { sfx, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setTalkMix, getTalkMix, setAmbMix, getAmbMix, setMuted } from "../audio";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
@@ -18,11 +19,18 @@ const PAGES: { id: PageId; name: string }[] = [
   { id: "gear", name: "Weapons & tools" },
   { id: "clothes", name: "Clothes" },
 ];
-const FOOD = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle"]);
+const FOOD = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle", ...PANTRY_IDS]);
 const CLOTHES = new Set<string>(["waterSuit", "heatSuit", "tunic"]);
 const pageOf = (id: string): PageId => (FOOD.has(id) ? "food" : CLOTHES.has(id) ? "clothes" : "gear");
 /** Hearts each food fills (shown on its tile). */
-const HEARTS: Record<string, string> = { apple: "+1", mushroom: "+1", fish: "+1", cooked: "+2", bottle: "All" };
+const HEARTS: Record<string, string> = {
+  apple: "+1",
+  mushroom: "+1",
+  fish: "+1",
+  cooked: "+2",
+  bottle: "All",
+  ...Object.fromEntries(PANTRY_IDS.map((id) => [id, heartsLabel(PANTRY[id].hp)])),
+};
 
 export type PackId =
   | "sword"
@@ -56,7 +64,8 @@ export type PackId =
   | "waterSuit"
   | "heatSuit"
   | "bottle"
-  | "tunic";
+  | "tunic"
+  | PantryId;
 
 type PackEntry = {
   id: PackId;
@@ -308,6 +317,10 @@ function useOwned(): PackEntry[] {
       action: "use",
       count: g.cooked,
     });
+  for (const id of PANTRY_IDS) {
+    const c = g.pantry?.[id] ?? 0;
+    if (c > 0) list.push({ id, name: PANTRY[id].name, blurb: PANTRY[id].blurb, action: "use", count: c });
+  }
   if ((g.wood ?? 0) > 0)
     list.push({
       id: "wood",
@@ -435,6 +448,13 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       eatCooked();
       ate(cur.id);
       sfx.heart();
+      return;
+    }
+    if ((PANTRY_IDS as string[]).includes(cur.id)) {
+      if (useGame.getState().eatPantry(cur.id as PantryId)) {
+        ate(cur.id);
+        sfx.heart();
+      }
       return;
     }
     if (cur.id === "waterSuit" || cur.id === "heatSuit") {
@@ -875,7 +895,7 @@ function PackBox({ items, sel, onPick }: { items: PackEntry[]; sel: number; onPi
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-8 text-center text-sm text-[#d8c8a8]">{p.id === "food" ? "No food yet. Apples, fish and heart mushrooms go here." : "Nothing here yet."}</p>
+                  <p className="mt-8 text-center text-sm text-[#d8c8a8]">{p.id === "food" ? "No food yet. Apples, bananas, flowers, fish and heart mushrooms go here." : "Nothing here yet."}</p>
                 )}
               </div>
             );

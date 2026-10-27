@@ -69,6 +69,7 @@ export function completeGamePatch() {
     rocks: 6,
     fish: 4,
     cooked: 4,
+    pantry: { banana: 4, flower: 4, bakedApple: 2, roastBanana: 2, skewer: 2, flowerTea: 2 },
     innRoom: 3,
     innBed: "plush" as const,
     songs: SONGS.map((s) => s.id),

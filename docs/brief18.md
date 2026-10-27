@@ -120,3 +120,14 @@
 - Farm dirt plot is now a 14x10 grid that follows heightAt (it was a flat sheet hanging out over the slope); crops sit on the ground too.
 - QA: _r156hearts.mjs slashes 120 times in a plain field and gets 0 hearts, but also 0 coins, so the probe's slash didn't really mow grass there. The fix is a code-level constant. Plot shot: run156/farm-plot.png.
 - Stopped 1:10 AM CT. Next: bananas, flowers and cooked foods for the pack; taking the shirt off and NPC reactions; mouths that move when NPCs talk.
+
+## Run 157 — Backpack food: bananas, flowers, cooked foods, heart mushrooms
+- New foods live in one save map, `pantry` (src/game/pantry.ts): Banana (+1 heart), Sweet Flower (+½), and cooked Baked Apple (+2), Roast Banana (+2), Mushroom Skewer (+3), Flower Tea (+1½). Apples, mushrooms, fish and cooked fish keep their old fields. Old saves load with an empty pantry (normPantry in the persist merge and both slot loads). Slot saves now also keep fish and cooked fish, which they used to drop.
+- World (pantryPlay.tsx): 3 banana plants (2 in the home wood, 1 by Oakstead's fire pit). "Pick bananas · F" gives 2 and they grow back in 90 s. 3 sweet-flower clumps (2 home wood, 1 village); "Pick flower · F" gives 1 and it grows back in 60 s. Home-wood spots were probed clear of trunks, the great oak, the home tree, both logs and the spawn.
+- 2 cook fires (pot on a tripod, always lit): one in the home wood's east side, one beside Oakstead's fire pit. "Cook · F" opens the Cook fire panel. Every raw food you carry gets a big button showing what it becomes and its hearts (Fish → Cooked Fish +2, Apple → Baked Apple +2, Heart Mushroom → Mushroom Skewer +3, Banana → Roast Banana +2, Sweet Flower → Flower Tea +1½). Walking away closes it. The old cookFish was never wired to anything, so this is the first real cooking.
+- Backpack Food page shows each new food with its art and its hearts (+½, +1½ work). Use eats it with the hand and heart animation.
+- Deepwood heart mushrooms: with full hearts, touching one now puts it in the backpack (it was "leave it for later").
+- NPC mouths (3475ba2) were already shipped; not changed here.
+- Dev only: clampForestCam is skipped while a QA shotCam is set (QA cameras inside the home wood were being pulled back).
+- QA: screenshots/_r157pantry.mjs RESULT ok (bananas 2, flower 1, cook panel, all 5 cooks, skewer +12 hp, banana +4, tea +6, full-hearts mushroom into the pack, 0 console errors). _r156pack.mjs still passes (apple 20→24). Sheet: run157/pantry-sheet.png. Payton pictures: run157/payton/.
+- Next: taking the shirt off from the Clothes page with NPCs reacting.

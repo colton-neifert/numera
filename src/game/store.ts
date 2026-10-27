@@ -10,6 +10,7 @@ export function applyVol(v?: { music: number; sfx: number; talk: number; amb: nu
   setAmbMix(v.amb);
 }
 import { DEFAULT_LOOK, lookForGender, type HeroLookPick } from "./looks";
+import { COOKS, PANTRY, normPantry, type PantryId, type RawFood } from "./pantry";
 import { normalizeLook } from "./saveRules";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -131,6 +132,8 @@ type GameStore = {
   wearSuit: SuitWear;
   fish: number;
   cooked: number;
+  /** Run 157 PANTRY: bananas, flowers and the cooked foods (see pantry.ts). */
+  pantry: Partial<Record<PantryId, number>>;
   innRoom: number;
   innBed: "" | "hard" | "comfy" | "plush";
   songs: string[];
@@ -172,6 +175,10 @@ type GameStore = {
   cookFish: (max?: number) => number;
   eatFish: () => void;
   eatCooked: () => void;
+  addPantry: (id: PantryId, n?: number) => void;
+  eatPantry: (id: PantryId) => boolean;
+  /** Cook one raw food on a fire; returns the cooked name or "" if you had none. */
+  cookFood: (raw: RawFood) => string;
   rentInn: (kind: "hard" | "comfy" | "plush") => boolean;
   eatMeal: (kind: "sandwich" | "stew" | "fish" | "cooked" | "steak" | "eggs") => boolean;
   buyShield: () => boolean;
@@ -401,6 +408,7 @@ export const useGame = create<GameStore>()(
       wearSuit: "",
       fish: 0,
       cooked: 0,
+      pantry: {},
       innRoom: 0,
       innBed: "",
       songs: [],
@@ -541,6 +549,46 @@ export const useGame = create<GameStore>()(
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
         set({ cooked: cooked - 1, hp: Math.min(max, hp + 8) });
         afterMeal();
+      },
+      addPantry: (id, n = 1) => {
+        const p = { ...(get().pantry ?? {}) };
+        p[id] = Math.min(99, (p[id] ?? 0) + n);
+        set({ pantry: p });
+      },
+      eatPantry: (id) => {
+        const p = { ...(get().pantry ?? {}) };
+        if ((p[id] ?? 0) < 1) return false;
+        p[id] = (p[id] ?? 0) - 1;
+        if (!p[id]) delete p[id];
+        const { hp, xp, outfit } = get();
+        const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
+        set({ pantry: p, hp: Math.min(max, hp + PANTRY[id].hp) });
+        afterMeal();
+        return true;
+      },
+      cookFood: (raw) => {
+        const g = get();
+        const c = COOKS[raw];
+        if (raw === "fish") {
+          if ((g.fish ?? 0) < 1) return "";
+          set({ fish: g.fish - 1, cooked: (g.cooked ?? 0) + 1 });
+          return c.name;
+        }
+        if (raw === "apple") {
+          if ((g.apples ?? 0) < 1) return "";
+          set({ apples: g.apples - 1 });
+        } else if (raw === "mushroom") {
+          if ((g.mushrooms ?? 0) < 1) return "";
+          set({ mushrooms: g.mushrooms - 1 });
+        } else {
+          const p = { ...(g.pantry ?? {}) };
+          if ((p[raw] ?? 0) < 1) return "";
+          p[raw] = (p[raw] ?? 0) - 1;
+          if (!p[raw]) delete p[raw];
+          set({ pantry: p });
+        }
+        get().addPantry(c.to as PantryId);
+        return c.name;
       },
       rentInn: (kind) => {
         const price = kind === "plush" ? 45 : kind === "comfy" ? 20 : 8;
@@ -1584,6 +1632,7 @@ export const useGame = create<GameStore>()(
         wearSuit: s.wearSuit,
         fish: s.fish,
         cooked: s.cooked,
+        pantry: s.pantry,
         songs: s.songs,
         seenItems: s.seenItems,
         gems: s.gems,
@@ -1615,6 +1664,7 @@ export const useGame = create<GameStore>()(
           hasHorse: Boolean(p.horseName),
           ...migrateRelics(p as unknown as Record<string, unknown>),
           mathSpots: normMathSpots(p.mathSpots),
+          pantry: normPantry(p.pantry),
         };
       },
     },

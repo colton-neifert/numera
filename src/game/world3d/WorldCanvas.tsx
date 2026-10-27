@@ -4,6 +4,7 @@ import { FieldSpots } from "./fieldSpots";
 import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { GemDive, dive, startDive } from "./gemDive";
+import { PantryWorld, stepPantry } from "./pantryPlay";
 import { fireRingR, stepMagic } from "../skills";
 import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
@@ -4062,6 +4063,12 @@ function Player({
     if (worldId === "meadow") stepJail(dt, Boolean(talk) && !leapTook && !freeze && !live.nearDiver && !live.nearSledder);
     // Run 156 DEEPWOOD: the glades' logs, heart mushrooms and the stump chest.
     if (worldId === "meadow") stepDeep(Boolean(talk) && !leapTook && !freeze);
+    // Run 157 PANTRY: pick bananas / flowers, open the cook fire.
+    if (worldId === "meadow") stepPantry(dt, Boolean(talk) && !leapTook && !freeze && !live.nearDiver && !live.nearSledder && !live.nearJailMan && !live.nearDeepChest);
+    else {
+      live.nearPick = null;
+      live.nearCookFire = -1;
+    }
     if (live.leap) stepLeap(dt, consumeJump());
     const caveTalk = Boolean(talk) && stepOldroot(Boolean(talk));
     const paleTalk = Boolean(talk) && stepPale(Boolean(talk));
@@ -4819,7 +4826,7 @@ function Player({
         }
       }
     }
-    if (worldId === "meadow" && !live.house) { clampForestCam(camera); clampDeepCam(camera); } // Run 148 FOREST_POCKET: never out over the wall
+    if (worldId === "meadow" && !live.house && !live.shotCam) { clampForestCam(camera); clampDeepCam(camera); } // Run 148 FOREST_POCKET: never out over the wall
     const calling = Boolean(live.horseCall && !live.mounted && live.horseX != null && !live.house);
     if (calling) {
       live.speed = 0;
@@ -6551,6 +6558,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <Deepwood /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <GemDive /> : null}
+      {worldId === "meadow" && !inside ? <PantryWorld /> : null}
       {worldId === "meadow" && !inside ? <SledGate /> : null}
       {worldId === "meadow" && !inside ? <SledHill /> : null}
       {worldId === "meadow" && !inside ? <JailOutside /> : null}

@@ -194,6 +194,73 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="40,28 52,12 56,28" fill="#8a3818"/>
     `,
   },
+  // Run 157 PANTRY foods.
+  banana: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="20,30 30,52 46,70 66,78 82,74 84,68 66,68 48,58 34,42 28,26" fill="#d8b020"/>
+      <polygon points="26,30 34,48 50,62 68,70 80,70 66,64 50,54 38,40 30,28" fill="#f6d84a"/>
+      <polygon points="22,22 30,22 30,30 22,30" fill="#5a3a22"/>
+      <polygon points="82,68 88,70 86,76 82,74" fill="#4a3018"/>
+    `,
+  },
+  flower: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="46,52 50,52 52,90 44,90" fill="#3d6a32"/>
+      <polygon points="50,72 68,62 64,72 52,78" fill="#5a8a48"/>
+      <polygon points="48,14 58,26 48,36 38,26" fill="#e88ab0"/>
+      <polygon points="70,30 66,44 52,44 58,30" fill="#e88ab0"/>
+      <polygon points="26,30 38,30 44,44 30,44" fill="#e88ab0"/>
+      <polygon points="38,52 44,44 52,44 58,52 48,60" fill="#d86a98"/>
+      <polygon points="42,34 54,34 56,44 48,48 40,44" fill="#ffd54a"/>
+    `,
+  },
+  bakedApple: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="14,70 82,70 74,82 22,82" fill="#8a6238"/>
+      <polygon points="48,30 68,38 74,54 66,70 48,74 30,70 22,54 28,38" fill="#8a3a1a"/>
+      <polygon points="48,30 60,38 64,52 58,68 48,72" fill="#a8542a"/>
+      <polygon points="40,40 56,40 52,48 44,48" fill="#e8c070"/>
+      <polygon points="46,18 50,18 50,32 46,32" fill="#4a2a18"/>
+      <polygon points="30,14 34,6 38,14" fill="#efe6d4" opacity="0.6"/>
+      <polygon points="60,16 64,8 68,16" fill="#efe6d4" opacity="0.6"/>
+    `,
+  },
+  roastBanana: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="20,30 30,52 46,70 66,78 82,74 84,68 66,68 48,58 34,42 28,26" fill="#5a3a18"/>
+      <polygon points="28,34 36,48 50,60 66,66 76,66 62,60 50,52 40,42" fill="#e8b048"/>
+      <polygon points="40,44 50,52 46,54 38,48" fill="#c47828"/>
+      <polygon points="56,58 66,62 62,64 54,62" fill="#c47828"/>
+      <polygon points="30,14 34,6 38,14" fill="#efe6d4" opacity="0.6"/>
+    `,
+  },
+  skewer: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="14,84 84,14 88,18 18,88" fill="#c4a06a"/>
+      <polygon points="22,58 34,50 46,58 40,66 28,66" fill="#a42828"/>
+      <polygon points="26,60 34,54 42,60 38,64 30,64" fill="#d8a080"/>
+      <polygon points="40,40 52,32 64,40 58,48 46,48" fill="#a42828"/>
+      <polygon points="44,42 52,36 60,42 56,46 48,46" fill="#d8a080"/>
+      <polygon points="58,22 70,14 82,22 76,30 64,30" fill="#a42828"/>
+      <polygon points="62,24 70,18 78,24 74,28 66,28" fill="#d8a080"/>
+    `,
+  },
+  flowerTea: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="22,40 70,40 66,80 26,80" fill="#efe6d4"/>
+      <polygon points="26,44 66,44 64,52 28,52" fill="#c47a48"/>
+      <polygon points="70,48 82,50 80,66 68,68 68,62 76,60 76,54 70,54" fill="#efe6d4"/>
+      <polygon points="40,44 46,40 52,44 46,48" fill="#e88ab0"/>
+      <polygon points="34,30 38,20 42,30" fill="#efe6d4" opacity="0.6"/>
+      <polygon points="50,28 54,16 58,28" fill="#efe6d4" opacity="0.6"/>
+    `,
+  },
   wood: {
     bg: "#2a2218",
     draw: `

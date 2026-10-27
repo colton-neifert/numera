@@ -1,0 +1,45 @@
+// Run 157 PANTRY (Payton: bananas, flowers, cooked foods and heart mushrooms in the backpack, each showing the
+// hearts it fills). New foods live in one save map (`pantry`) so old saves just start with an empty one.
+// Apples, mushrooms, fish and cooked fish keep their own old fields. HP is 4 per heart.
+
+export type PantryId = "banana" | "flower" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea";
+export type RawFood = "fish" | "apple" | "mushroom" | "banana" | "flower";
+
+export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string }> = {
+  banana: { name: "Banana", hp: 4, blurb: "Peel it and eat it for one heart. Cook it for more." },
+  flower: { name: "Sweet Flower", hp: 2, blurb: "Sip the sweet middle for half a heart. Brew it on a fire for tea." },
+  bakedApple: { name: "Baked Apple", hp: 8, blurb: "Warm and soft. Two hearts." },
+  roastBanana: { name: "Roast Banana", hp: 8, blurb: "Gooey and sweet. Two hearts." },
+  skewer: { name: "Mushroom Skewer", hp: 12, blurb: "Heart mushrooms on a stick. Three hearts." },
+  flowerTea: { name: "Flower Tea", hp: 6, blurb: "Hot sweet tea. One and a half hearts." },
+};
+export const PANTRY_IDS = Object.keys(PANTRY) as PantryId[];
+
+/** What each raw food turns into on a cook fire (fish keeps its old "cooked" field). */
+export const COOKS: Record<RawFood, { to: PantryId | "cooked"; name: string; hp: number }> = {
+  fish: { to: "cooked", name: "Cooked Fish", hp: 8 },
+  apple: { to: "bakedApple", name: "Baked Apple", hp: 8 },
+  mushroom: { to: "skewer", name: "Mushroom Skewer", hp: 12 },
+  banana: { to: "roastBanana", name: "Roast Banana", hp: 8 },
+  flower: { to: "flowerTea", name: "Flower Tea", hp: 6 },
+};
+export const RAW_ORDER: RawFood[] = ["fish", "apple", "mushroom", "banana", "flower"];
+
+/** "+½", "+1", "+1½", "+2" … from hp (4 per heart). */
+export function heartsLabel(hp: number) {
+  const h = hp / 4;
+  const whole = Math.floor(h);
+  const half = h - whole >= 0.5;
+  if (!whole && !half) return "+0";
+  return `+${whole > 0 ? whole : ""}${half ? "½" : ""}`;
+}
+
+export function normPantry(p: unknown): Partial<Record<PantryId, number>> {
+  const out: Partial<Record<PantryId, number>> = {};
+  if (!p || typeof p !== "object") return out;
+  for (const id of PANTRY_IDS) {
+    const v = (p as Record<string, unknown>)[id];
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) out[id] = Math.min(99, Math.floor(v));
+  }
+  return out;
+}

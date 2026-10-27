@@ -1,4 +1,5 @@
 import { migrateRelics, type SuitWear } from "./relics";
+import { normPantry } from "./pantry";
 import { DEFAULT_OUTFIT, DEFAULT_WEAPON, playerMaxHp, type GemId } from "./content";
 import { DEFAULT_LOOK, type HeroLookPick } from "./looks";
 import { normMathSpots, useGame, type MathSpotsSave } from "./store";
@@ -68,6 +69,9 @@ export type SaveData = {
   /** Run 143: signs/doors opened by a solved problem and prompt times; missing in old files. */
   mathSpots?: MathSpotsSave;
   quests?: Record<string, number>;
+  fish?: number;
+  cooked?: number;
+  pantry?: Record<string, number>;
   mailGot?: string[];
   mailSent?: string[];
   mailWait?: string[];
@@ -165,6 +169,9 @@ export function emptySave(name = ""): SaveData {
     gemsPlaced: [],
     openedChests: [],
     quests: {},
+    fish: 0,
+    cooked: 0,
+    pantry: {},
     mailGot: [],
     mailSent: [],
     mailWait: [],
@@ -305,6 +312,9 @@ export function snapshotSave(): SaveData {
     openedChests: s.openedChests ?? [],
     mathSpots: normMathSpots(s.mathSpots),
     quests: s.quests ?? {},
+    fish: s.fish ?? 0,
+    cooked: s.cooked ?? 0,
+    pantry: { ...(s.pantry ?? {}) },
     mailGot: s.mailGot ?? [],
     mailSent: s.mailSent ?? [],
     mailWait: s.mailWait ?? [],
@@ -418,6 +428,9 @@ export function loadSlot(i: number) {
     openedChests: data.openedChests ?? [],
     mathSpots: normMathSpots(data.mathSpots),
     quests: data.quests ?? {},
+    fish: data.fish ?? 0,
+    cooked: data.cooked ?? 0,
+    pantry: normPantry(data.pantry),
     mathRung: clampRung(data.grade ?? "g23", typeof data.mathRung === "number" ? data.mathRung : undefined),
     mathStreak: typeof data.mathStreak === "number" ? data.mathStreak : 0,
     mailGot: data.mailGot ?? [],
@@ -504,6 +517,9 @@ export function continueSlot() {
     openedChests: data.openedChests ?? [],
     mathSpots: normMathSpots(data.mathSpots),
     quests: data.quests ?? {},
+    fish: data.fish ?? 0,
+    cooked: data.cooked ?? 0,
+    pantry: normPantry(data.pantry),
     mathRung: clampRung(data.grade ?? "g23", typeof data.mathRung === "number" ? data.mathRung : undefined),
     mathStreak: typeof data.mathStreak === "number" ? data.mathStreak : 0,
     mailGot: data.mailGot ?? [],
