@@ -6,9 +6,14 @@
  * Original low-poly art, bloodless. mountVeyrSheet() is a dev-only helper for portrait sheets.
  */
 import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
+/** Animation drive for reels/cutscenes; without it the model holds the static `pose`. */
+export type VeyrAnim = { cast: number; walk: number; walkAmt: number; ball: number; throwZ: number; wind: number };
+/** Dev reels set window.__reelT to step time frame by frame; otherwise the render clock is used. */
+const simT = (clock: { elapsedTime: number }) => (globalThis as { __reelT?: number }).__reelT ?? clock.elapsedTime;
+const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 const SKIN = "#b3402f";
 const SKIN_D = "#8a2c22";
 const HAIR = "#e6e2da";
@@ -78,6 +83,11 @@ function makeCloak(seed = 7) {
   return g;
 }
 
+/** The snarling mouth: a band along a curve whose corners turn down. */
+function mouthBand(x: number, y: number) {
+  const my = -0.47 - 0.9 * x * x;
+  return Math.exp(-(((y - my) / 0.045) ** 2)) * Math.exp(-((x / 0.27) ** 4));
+}
 const g3 = (x: number, y: number, z: number, cx: number, cy: number, cz: number, sx: number, sy = sx, sz = sx) =>
   Math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2 + ((z - cz) / sz) ** 2));
 
@@ -91,10 +101,13 @@ function headR(x: number, y: number, z: number) {
     r -= 0.11 * g3(x, y, z, s * 0.5, -0.42, 0.66, 0.2, 0.18, 0.25); // gaunt hollow cheeks
     r -= 0.05 * g3(x, y, z, s * 0.9, 0.35, 0.1, 0.25); // sunken temples
   }
-  r += 0.14 * g3(x, y, z, 0, 0.3, 0.92, 0.55, 0.07, 0.25) * front; // heavy angular brow ridge
+  // heavy brow ridge angled hard down into a V over the nose (angry), overhanging the sockets
+  const by = 0.2 + 0.42 * Math.min(0.6, Math.abs(x));
+  r += 0.22 * Math.exp(-(((y - by) / 0.075) ** 2)) * Math.exp(-((x / 0.58) ** 4)) * front * front;
+  // snarl: an open mouth slot whose corners turn down
+  r -= 0.07 * mouthBand(x, y) * front;
   // long hooked nose: a ridge from the brow down, the tip hanging forward and down
-  r += 0.2 * g3(x, y, z, 0, 0.08, 1, 0.09, 0.2, 0.3) + 0.2 * g3(x, y, z, 0, -0.14, 1, 0.1, 0.08, 0.3);
-  r -= 0.035 * g3(x, y, z, 0, -0.5, 0.88, 0.3, 0.03, 0.3); // thin mouth line
+  r += 0.22 * g3(x, y, z, 0, 0.06, 1, 0.07, 0.2, 0.3) + 0.3 * g3(x, y, z, 0, -0.2, 1, 0.075, 0.07, 0.3); // sharp hooked nose
   r += 0.07 * g3(x, y, z, 0, -0.95, 0.35, 0.22); // pointed chin
   return r;
 }
@@ -109,7 +122,10 @@ function headShade(x: number, y: number, z: number) {
     d += 0.3 * g3(x, y, z, s * 0.26, -0.38, 0.86, 0.06, 0.25, 0.2); // nose-to-mouth folds
   }
   if (z > 0.3 && y > 0.4 && y < 0.78) d += 0.32 * Math.max(0, Math.sin(y * 48)) * Math.max(0, 1 - Math.abs(x) * 1.6); // forehead lines
-  d += 0.8 * g3(x, y, z, 0, -0.5, 0.88, 0.28, 0.025, 0.3); // mouth
+  d += 0.95 * mouthBand(x, y) * Math.max(0, z); // mouth
+  const by = 0.2 + 0.42 * Math.min(0.6, Math.abs(x));
+  if (z > 0.4) d += 0.5 * Math.exp(-(((y - by + 0.09) / 0.04) ** 2)) * Math.exp(-((x / 0.55) ** 4)); // shadow under the brow
+  if (z > 0.6) for (const s of [-1, 1]) d += 0.5 * g3(x, y, z, s * 0.05, 0.3, 0.98, 0.02, 0.09, 0.3); // scowl creases
   return Math.min(0.85, d);
 }
 
@@ -153,14 +169,41 @@ function Head() {
       <mesh geometry={geo}>
         <meshLambertMaterial vertexColors flatShading />
       </mesh>
+      {/* clenched teeth bared in the snarl */}
+      {/* snarl: a dark open mouth whose corners pull down, with clenched teeth bared across it */}
+      {[-0.24, -0.16, -0.08, 0, 0.08, 0.16, 0.24].map((tx) => {
+        const my = -0.5 - 1.1 * tx * tx;
+        const tilt = -2.2 * tx;
+        return (
+          <group key={tx}>
+            <mesh position={facePoint(tx, my, 0.9, -0.01)} rotation={[0, 0, tilt]}>
+              <boxGeometry args={[0.09, Math.abs(tx) > 0.2 ? 0.08 : 0.17, 0.05]} />
+              <meshBasicMaterial color="#1a0404" />
+            </mesh>
+            {Math.abs(tx) < 0.2
+              ? [0.04, -0.04].map((dy) => (
+                  <mesh key={dy} position={facePoint(tx, my + dy, 0.9, -0.035)} rotation={[0, 0, tilt]}>
+                    <boxGeometry args={[0.068, 0.06, 0.05]} />
+                    <meshLambertMaterial color="#ece4cc" />
+                  </mesh>
+                ))
+              : null}
+          </group>
+        );
+      })}
       {[-1, 1].map((s) => (
         <group key={s}>
+          {/* angry brow: a heavy wedge on the ridge, slammed down toward the nose */}
+          <mesh position={facePoint(s * 0.24, 0.235, 0.95, -0.04)} rotation={[0.35, s * 0.35, s * 0.5]}>
+            <boxGeometry args={[0.44, 0.12, 0.16]} />
+            <meshLambertMaterial color="#3a0a08" flatShading />
+          </mesh>
           {/* glowing yellow eyes deep in the sockets */}
-          <mesh position={facePoint(s * 0.33, 0.12, 0.92, -0.05)} scale={[1.9, 0.95, 0.7]}>
+          <mesh position={facePoint(s * 0.33, 0.12, 0.92, -0.05)} rotation={[0, 0, s * 0.42]} scale={[2, 0.5, 0.7]}>
             <sphereGeometry args={[0.075, 10, 8]} />
             <meshBasicMaterial color="#ffe23a" />
           </mesh>
-          <mesh position={facePoint(s * 0.33, 0.12, 0.92, -0.08)} scale={[3, 1.7, 0.5]}>
+          <mesh position={facePoint(s * 0.33, 0.12, 0.92, -0.08)} rotation={[0, 0, s * 0.42]} scale={[3, 1.1, 0.5]}>
             <sphereGeometry args={[0.075, 10, 8]} />
             <meshBasicMaterial color="#ffd400" transparent opacity={0.45} depthWrite={false} />
           </mesh>
@@ -214,16 +257,24 @@ function Band({ r, h, n, y = 0 }: { r: number; h: number; n: number; y?: number 
   );
 }
 
-function Arm({ side, pose }: { side: 1 | -1; pose: "idle" | "cast" }) {
-  // shoulder at (side*0.62, 2.62); cast: forearms forward, hands near the chest centre
-  const cast = pose === "cast";
+function Arm({ side, pose, anim }: { side: 1 | -1; pose: "idle" | "cast"; anim?: { current: VeyrAnim } }) {
+  const up = useRef<THREE.Group>(null);
+  const fore = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const A = anim?.current;
+    const c = A ? A.cast : pose === "cast" ? 1 : 0;
+    const swing = A ? Math.sin(A.walk + (side > 0 ? Math.PI : 0)) * A.walkAmt * 0.45 : 0;
+    const th = A ? Math.min(1, A.throwZ / 2) : 0; // throw: both arms thrust straight out
+    if (up.current) up.current.rotation.set(lerp(lerp(0.05 + swing, -1.25, c), -1.5, th), 0, lerp(lerp(side * 0.12, side * 0.05, c), side * 0.02, th));
+    if (fore.current) fore.current.rotation.set(lerp(lerp(0.12 + Math.max(0, -swing) * 0.4, 0, c), 0, th), 0, lerp(lerp(0, side * -1.05, c), side * -0.2, th));
+  });
   return (
-    <group position={[side * 0.74, 2.6, 0]} rotation={cast ? [-1.25, 0, side * 0.05] : [0.05, 0, side * 0.12]}>
+    <group ref={up} position={[side * 0.74, 2.6, 0]}>
       <mesh position={[0, -0.36, 0]}>
         <capsuleGeometry args={[0.19, 0.5, 4, 8]} />
         <meshLambertMaterial color={SKIN} />
       </mesh>
-      <group position={[0, -0.74, 0]} rotation={cast ? [0, 0, side * -1.05] : [0.12, 0, 0]}>
+      <group ref={fore} position={[0, -0.74, 0]}>
         <mesh position={[0, -0.32, 0]}>
           <capsuleGeometry args={[0.16, 0.46, 4, 8]} />
           <meshLambertMaterial color={SKIN} />
@@ -266,10 +317,10 @@ function Lightning({ r }: { r: number }) {
 }
 
 /** The power ball. grow 0..1 sets its size; it crackles and pulses. */
-export function PowerBall({ grow = 1 }: { grow?: number }) {
+export function PowerBall({ grow = 1, anim }: { grow?: number; anim?: { current: VeyrAnim } }) {
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (g.current) g.current.scale.setScalar(Math.max(0.01, grow) * (1 + Math.sin(clock.elapsedTime * 22) * 0.06));
+    if (g.current) g.current.scale.setScalar(Math.max(0.01, anim ? anim.current.ball : grow) * (1 + Math.sin(simT(clock) * 22) * 0.06));
   });
   return (
     <group ref={g}>
@@ -291,14 +342,40 @@ export function PowerBall({ grow = 1 }: { grow?: number }) {
   );
 }
 
-export function VeyrModel({ pose = "idle", ball = 1 }: { pose?: "idle" | "cast"; ball?: number }) {
+export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "cast"; ball?: number; anim?: { current: VeyrAnim } }) {
+  const root = useRef<THREE.Group>(null);
+  const legs = useRef<(THREE.Group | null)[]>([]);
+  const hair = useRef<(THREE.Group | null)[]>([]);
+  const ballG = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const t = simT(clock);
+    const A = anim?.current;
+    // breathing: a slow chest rise
+    if (root.current) root.current.scale.set(1.3 * (1 + Math.sin(t * 1.4) * 0.008), 1.3 * (1 + Math.sin(t * 1.4) * 0.012), 1.3);
+    legs.current.forEach((g, i) => {
+      if (g) g.rotation.x = A ? Math.sin(A.walk + (i ? Math.PI : 0)) * A.walkAmt * 0.42 : 0;
+    });
+    // hair in the wind: each clump pivots at its root on the scalp, phase-offset
+    const wind = (A?.wind ?? 0.6) + (A ? A.walkAmt * 0.6 : 0);
+    hair.current.forEach((g, i) => {
+      if (!g) return;
+      const c = HAIR_CLUMPS[i]!;
+      const w = wind * (0.05 + c.len * 0.06);
+      g.rotation.x = -Math.cos(c.a) * c.out + Math.sin(t * 1.9 + i * 0.7) * w - wind * 0.06;
+      g.rotation.z = Math.sin(c.a) * c.out + Math.sin(t * 1.3 + i * 1.3) * w * 0.7;
+    });
+    if (ballG.current && A) {
+      ballG.current.visible = A.ball > 0.01;
+      ballG.current.position.set(0, 2.62 + A.throwZ * 0.02, 1.12 + A.throwZ);
+    }
+  });
   const cloakGeo = useMemo(() => makeCloak(), []);
   const cloak = useRef<THREE.Mesh>(null);
   const base = useMemo(() => Float32Array.from(cloakGeo.attributes.position!.array as Float32Array), [cloakGeo]);
   useFrame(({ clock }) => {
     const m = cloak.current;
     if (!m) return;
-    const t = clock.elapsedTime;
+    const t = simT(clock);
     const p = m.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
       const x = base[i * 3]!, y = base[i * 3 + 1]!, z = base[i * 3 + 2]!;
@@ -309,10 +386,11 @@ export function VeyrModel({ pose = "idle", ball = 1 }: { pose?: "idle" | "cast";
   });
   // ~4.3 m tall: he towers over the hero.
   return (
-    <group scale={1.3}>
+    <group ref={root} scale={1.3}>
       {/* legs + boots */}
-      {[-1, 1].map((s) => (
-        <group key={s} position={[s * 0.27, 0, 0]}>
+      {[-1, 1].map((s, li) => (
+        <group key={s} position={[s * 0.27, 1.55, 0]} ref={(el) => { legs.current[li] = el; }}>
+        <group position={[0, -1.55, 0]}>
           <mesh position={[0, 1.02, 0]}>
             <capsuleGeometry args={[0.21, 0.95, 4, 8]} />
             <meshLambertMaterial color="#2a2028" />
@@ -322,6 +400,7 @@ export function VeyrModel({ pose = "idle", ball = 1 }: { pose?: "idle" | "cast";
             <meshLambertMaterial color="#1c1612" />
           </mesh>
           <Band r={0.19} h={0.12} n={8} y={0.44} />
+        </group>
         </group>
       ))}
       {/* torso: broad, bare chest under the open cloak */}
@@ -336,11 +415,16 @@ export function VeyrModel({ pose = "idle", ball = 1 }: { pose?: "idle" | "cast";
           <meshLambertMaterial color={SKIN} flatShading />
         </mesh>
       ))}
+      {/* six-pack: 2 x 3 ab blocks over a dark plate, so the creases between them read clearly */}
+      <mesh position={[0, 1.93, 0.31]}>
+        <boxGeometry args={[0.4, 0.52, 0.06]} />
+        <meshLambertMaterial color="#2a0604" />
+      </mesh>
       {[0, 1, 2].map((k) =>
         [-1, 1].map((s) => (
-          <mesh key={`${k}${s}`} position={[s * 0.1, 2.06 - k * 0.15, 0.27 - k * 0.012]} rotation={[0.05, 0, 0]}>
-            <boxGeometry args={[0.16, 0.12, 0.06]} />
-            <meshLambertMaterial color={k % 2 ? SKIN_D : SKIN} flatShading />
+          <mesh key={`${k}${s}`} position={[s * 0.095, 2.09 - k * 0.16, 0.36 - k * 0.012]} rotation={[0.1, s * 0.12, 0]}>
+            <boxGeometry args={[0.14, 0.125, 0.1]} />
+            <meshLambertMaterial color={SKIN} flatShading />
           </mesh>
         )),
       )}
@@ -357,7 +441,7 @@ export function VeyrModel({ pose = "idle", ball = 1 }: { pose?: "idle" | "cast";
         <cylinderGeometry args={[0.11, 0.14, 0.26, 8]} />
         <meshLambertMaterial color={SKIN_D} />
       </mesh>
-      <group position={[0, 3.24, 0.02]} scale={1.22}>
+      <group position={[0, 3.34, 0.03]} scale={1.6}>
         <Head />
         {/* long, wild, ragged white hair: a crown cap and clumps that root on the scalp and hang to the shoulders */}
         <group>
@@ -366,7 +450,7 @@ export function VeyrModel({ pose = "idle", ball = 1 }: { pose?: "idle" | "cast";
           <meshLambertMaterial color={HAIR} flatShading />
         </mesh>
         {HAIR_CLUMPS.map((c, i) => (
-          <group key={i} position={[Math.sin(c.a) * c.r, c.y, Math.cos(c.a) * c.r - 0.03]} rotation={[-Math.cos(c.a) * c.out, 0, Math.sin(c.a) * c.out]}>
+          <group key={i} ref={(el) => { hair.current[i] = el; }} position={[Math.sin(c.a) * c.r, c.y, Math.cos(c.a) * c.r - 0.03]} rotation={[-Math.cos(c.a) * c.out, 0, Math.sin(c.a) * c.out]}>
             <mesh position={[0, -c.len / 2, 0]} rotation={[Math.PI, c.twist, 0]}>
               <coneGeometry args={[c.w, c.len, 5]} />
               <meshLambertMaterial color={i % 3 ? HAIR : HAIR_2} flatShading />
@@ -381,8 +465,8 @@ export function VeyrModel({ pose = "idle", ball = 1 }: { pose?: "idle" | "cast";
           <meshLambertMaterial color={SKIN} flatShading />
         </mesh>
       ))}
-      <Arm side={1} pose={pose} />
-      <Arm side={-1} pose={pose} />
+      <Arm side={1} pose={pose} anim={anim} />
+      <Arm side={-1} pose={pose} anim={anim} />
       {/* shoulder mantle + cloak */}
       <mesh position={[0, 2.64, -0.08]} scale={[1, 0.28, 0.7]}>
         <sphereGeometry args={[0.72, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
@@ -410,7 +494,11 @@ export function VeyrModel({ pose = "idle", ball = 1 }: { pose?: "idle" | "cast";
           ))}
         </group>
       ))}
-      {pose === "cast" ? (
+      {anim ? (
+        <group ref={ballG} visible={false}>
+          <PowerBall grow={ball} anim={anim} />
+        </group>
+      ) : pose === "cast" ? (
         <group position={[0, 2.62, 1.12]}>
           <PowerBall grow={ball} />
         </group>
@@ -427,7 +515,7 @@ export async function mountVeyrSheet(el: HTMLElement, view: "front" | "threeq" |
     front: [0, 2.6, 8.4, 0, 2.3, 0, 40],
     threeq: [5.1, 3.1, 6.0, 0, 2.3, 0, 40],
     cast: [3.1, 3.4, 5.5, 0, 2.9, 0.6, 42],
-    face: [0.55, 4.25, 2.1, 0, 4.2, 0, 34],
+    face: [0.6, 4.4, 2.5, 0, 4.35, 0, 34],
     side: [2.3, 4.2, 0.3, 0, 4.2, 0, 34],
   };
   const c = cams[view]!;
@@ -444,6 +532,80 @@ export async function mountVeyrSheet(el: HTMLElement, view: "front" | "threeq" |
         <meshLambertMaterial color="#4a4448" />
       </mesh>
       <VeyrModel pose={view === "cast" ? "cast" : "idle"} />
+    </Canvas>,
+  );
+}
+
+/** Dev only: a timed reel for a moves video (idle, walk, angry stare, power ball). Time comes from window.__reelT. */
+export const REEL_LEN = 22;
+function Reel() {
+  const anim = useRef<VeyrAnim>({ cast: 0, walk: 0, walkAmt: 0, ball: 0, throwZ: 0, wind: 0.6 });
+  const body = useRef<THREE.Group>(null);
+  const cam = useThree((st) => st.camera);
+  const sm = (a: number, b: number, t: number) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+  useFrame(({ clock }) => {
+    const t = simT(clock);
+    const A = anim.current;
+    // walk 5-11 s: feet planted, body speed = leg length x swing x cadence (no sliding)
+    const cad = 5.2; // rad/s
+    const amt = sm(5, 5.6, t) * (1 - sm(10.4, 11, t));
+    A.walkAmt = amt;
+    A.walk = Math.max(0, t - 5) * cad;
+    const legL = 1.55 * 1.3;
+    const v = legL * 0.42 * cad * (2 / Math.PI) * 0.55;
+    let z = 0;
+    for (let k = 5; k < Math.min(t, 11); k += 1 / 60) z += v * (sm(5, 5.6, k) * (1 - sm(10.4, 11, k))) / 60;
+    if (body.current) body.current.position.z = z - (t > 11 ? z : 0);
+    A.cast = sm(14.5, 16, t);
+    A.ball = sm(16, 19, t);
+    A.throwZ = t > 19 ? (t - 19) * 14 : 0;
+    if (t > 19.9) A.ball = Math.max(0, 1 - (t - 19.9) * 3);
+    A.wind = 0.6 + 0.3 * Math.sin(t * 0.7);
+    // camera
+    if (t < 5) {
+      const a = 0.4 + t * 0.35;
+      cam.position.set(Math.sin(a) * 9, 3.2, Math.cos(a) * 9);
+      cam.lookAt(0, 2.3, 0);
+    } else if (t < 11) {
+      cam.position.set(8.5, 2.6, z + 1.5);
+      cam.lookAt(0, 2.0, z);
+    } else if (t < 14.5) {
+      const u = sm(11, 14.5, t);
+      cam.position.set(0.5 - u * 0.3, 4.45, 3.2 - u * 1.0);
+      cam.lookAt(0, 4.35, 0);
+    } else {
+      cam.position.set(3.6, 3.4, 6.2);
+      cam.lookAt(0, 2.8, 1.5 + (t > 19 ? Math.min(6, A.throwZ * 0.4) : 0));
+    }
+  });
+  return (
+    <group ref={body}>
+      <VeyrModel anim={anim} />
+    </group>
+  );
+}
+
+export async function mountVeyrReel(el: HTMLElement) {
+  const { createRoot } = await import("react-dom/client");
+  const { Canvas } = await import("@react-three/fiber");
+  createRoot(el).render(
+    <Canvas gl={{ preserveDrawingBuffer: true }} camera={{ position: [0, 3, 9], fov: 40 }}>
+      <color attach="background" args={["#4a4252"]} />
+      <fog attach="fog" args={["#4a4252", 18, 40]} />
+      <hemisphereLight args={["#d8d0e8", "#302830", 1.1]} />
+      <directionalLight position={[3, 5, 4]} intensity={2.2} />
+      <directionalLight position={[0, 3, 6]} intensity={0.9} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 10]}>
+        <planeGeometry args={[30, 60]} />
+        <meshLambertMaterial color="#5a5258" />
+      </mesh>
+      {Array.from({ length: 12 }, (_, i) => (
+        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[-1.2, 0.01, i * 2]}>
+          <planeGeometry args={[0.2, 0.2]} />
+          <meshBasicMaterial color="#3a343a" />
+        </mesh>
+      ))}
+      <Reel />
     </Canvas>,
   );
 }
