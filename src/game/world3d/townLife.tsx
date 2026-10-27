@@ -7,6 +7,7 @@ import { heightAt, VX, VZ, WELL_AT, POND, vWorld } from "./field";
 import { FIRE_PIT, FOUNTAIN, collideVillage } from "./village";
 import { collideHouses } from "./house";
 import { makeHen, stepHen } from "./henBrain";
+import { ChickenModel, henLookFor, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
 import { spawnFeathers } from "./henFeathers";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -516,7 +517,7 @@ function Chickens() {
       hen: { ...makeHen(FARM_AT.x + 4, FARM_AT.z + 3, 4.6, i * 3.7 + 1, i), x: FARM_AT.x + 2 + (i % 3) * 1.4, z: FARM_AT.z + 4.5 + Math.floor(i / 3) * 1.6 },
     })),
   );
-  const heads = useRef<(THREE.Group | null)[]>([]);
+  const poses = useRef<HenPose[]>(Array.from({ length: 5 }, () => ({ peck: 0, look: 0, flap: 0, moving: 0 })));
   useFrame((_, dt) => {
     const g = bits.current;
     const angry = live.cuccoRage > 0;
@@ -536,18 +537,18 @@ function Chickens() {
           c.x = live.x;
           c.z = live.z;
         }
-        live.chickens[id] = { x: c.x, z: c.z, r: 0.55 };
+        live.chickens[id] = { x: c.x, z: c.z, r: HEN_R };
         continue;
       }
       const pd = Math.hypot(live.x - c.x, live.z - c.z);
-      if (pd < 1.2 && !live.carry && !live.mounted && !live.house) {
+      if (pd < HEN_REACH && !live.carry && !live.mounted && !live.house) {
         live.nearPet = "cucco";
         live.nearPetId = id;
       } else if (live.nearPetId === id) {
         live.nearPet = null;
         live.nearPetId = null;
       }
-      live.chickens[id] = { x: c.x, z: c.z, r: 0.55 };
+      live.chickens[id] = { x: c.x, z: c.z, r: HEN_R };
       if (angry) {
         const homeD = Math.hypot(c.x - (FARM_AT.x + 4), c.z - (FARM_AT.z + 3));
         if (homeD > 28) {
@@ -592,7 +593,7 @@ function Chickens() {
         c.yaw = h.yaw;
         c.hop = Math.max(c.hop, h.hop);
       }
-      if (live.slash && Math.hypot(live.slash.x - c.x, live.slash.z - c.z) < 1.4) {
+      if (live.slash && Math.hypot(live.slash.x - c.x, live.slash.z - c.z) < 1.65) {
         c.hop = 0.55;
         c.yaw += 2;
         c.hits += 1;
@@ -614,37 +615,21 @@ function Chickens() {
       const c = bits.current[i];
       ch.visible = !(live.carry === "cucco" && live.carryId === id);
       if (!c) return;
-      ch.position.set(c.x, heightAt(c.x, c.z) + 0.16 + c.hop, c.z);
+      ch.position.set(c.x, heightAt(c.x, c.z) + c.hop, c.z);
       ch.rotation.y = c.yaw;
-      const hd = heads.current[i];
-      if (hd) {
-        hd.rotation.x = c.hen.peck * 0.9;
-        hd.rotation.y = c.hen.look;
-      }
+      const ps = poses.current[i]!;
+      const angry = live.cuccoRage > 0;
+      ps.peck = angry ? Math.min(1, c.peck * 2.2) : c.hen.peck;
+      ps.look = angry ? 0 : c.hen.look;
+      ps.flap = angry ? 1 : Math.max(c.hen.flap, Math.min(1, c.hop * 2));
+      ps.moving = angry ? 1 : Math.min(1, c.hen.moving / 1.2);
     });
   });
   return (
     <group ref={mesh}>
       {bits.current.map((_, i) => (
         <group key={i}>
-          <mesh position={[0, 0.08, 0]} castShadow>
-            <sphereGeometry args={[0.14, 8, 6]} />
-            {lamb("#efe6d4")}
-          </mesh>
-          <group ref={(el) => { heads.current[i] = el; }} position={[0, 0.12, 0.08]}>
-            <mesh position={[0, 0.04, 0.04]} castShadow>
-              <sphereGeometry args={[0.08, 7, 5]} />
-              {lamb("#efe6d4")}
-            </mesh>
-            <mesh position={[0, 0.04, 0.12]} rotation={[Math.PI / 2, 0, 0]}>
-              <coneGeometry args={[0.025, 0.08, 4]} />
-              {lamb("#e07a28")}
-            </mesh>
-          </group>
-          <mesh position={[0, 0.22, -0.04]} rotation={[0.4, 0, 0]}>
-            <coneGeometry args={[0.08, 0.12, 5]} />
-            {lamb("#c45c48")}
-          </mesh>
+          <ChickenModel look={henLookFor(i * 1.3 + 0.2)} pose={poses.current[i]!} seed={i * 3.7} />
         </group>
       ))}
     </group>

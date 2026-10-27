@@ -1,4 +1,5 @@
 import { ChestAppear } from "./chestAppear";
+import { ChickenModel, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
 import { beamAmt, chestKindOf, lidOpen } from "./chestFeel";
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
 import { useMemo, useRef, useState } from "react";
@@ -10748,6 +10749,7 @@ function HomeHen() {
   const home = { x: TREE_TRUNK.x + 7.2, z: TREE_TRUNK.z + 1.6 };
   const g = useRef<THREE.Group>(null);
   const id = "homehen";
+  const pose = useRef<HenPose>({ peck: 0, look: 0, flap: 0, moving: 0.6 });
   useFrame(({ clock }) => {
     if (!g.current) return;
     if (live.carry === "cucco" && live.carryId === id) {
@@ -10756,7 +10758,7 @@ function HomeHen() {
         const dz = live.z - Math.cos(live.yaw) * 2.2;
         g.current.position.set(dx, heightAt(dx, dz), dz);
         g.current.visible = true;
-        live.chickens[id] = { x: dx, z: dz, r: 0.55 };
+        live.chickens[id] = { x: dx, z: dz, r: HEN_R };
         live.carry = null;
         live.carryId = null;
         live.henToss = 0;
@@ -10764,7 +10766,7 @@ function HomeHen() {
         return;
       }
       g.current.visible = false;
-      live.chickens[id] = { x: live.x, z: live.z, r: 0.55 };
+      live.chickens[id] = { x: live.x, z: live.z, r: HEN_R };
       return;
     }
     g.current.visible = true;
@@ -10773,9 +10775,10 @@ function HomeHen() {
     const z = home.z + Math.cos(t * 0.8) * 0.5;
     g.current.position.set(x, heightAt(x, z), z);
     g.current.rotation.y = t;
-    live.chickens[id] = { x, z, r: 0.55 };
+    pose.current.peck = Math.max(0, Math.sin(clock.elapsedTime * 1.7) - 0.7) * 3;
+    live.chickens[id] = { x, z, r: HEN_R };
     const d = Math.hypot(live.x - x, live.z - z);
-    if (d < 1.2 && !live.carry && !live.mounted && !live.house) {
+    if (d < HEN_REACH && !live.carry && !live.mounted && !live.house) {
       live.nearPet = "cucco";
       live.nearPetId = id;
     } else if (live.nearPetId === id) {
@@ -10785,18 +10788,7 @@ function HomeHen() {
   });
   return (
     <group ref={g} position={[home.x, heightAt(home.x, home.z), home.z]}>
-      <mesh position={[0, 0.22, 0]} scale={[1, 0.85, 1.15]} castShadow>
-        <sphereGeometry args={[0.16, 6, 5]} />
-        <meshLambertMaterial color="#efe6d4" />
-      </mesh>
-      <mesh position={[0, 0.34, 0.14]} castShadow>
-        <sphereGeometry args={[0.08, 5, 4]} />
-        <meshLambertMaterial color="#efe6d4" />
-      </mesh>
-      <mesh position={[0, 0.4, 0.2]} rotation={[0.6, 0, 0]}>
-        <coneGeometry args={[0.03, 0.08, 4]} />
-        <meshLambertMaterial color="#c45c38" />
-      </mesh>
+      <ChickenModel look="brown" pose={pose.current} seed={5} />
     </group>
   );
 }

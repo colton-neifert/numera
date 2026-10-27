@@ -22,6 +22,7 @@ import { makeSheep, stepFlock, type Sheep as SheepBrain } from "./sheepBrain";
 import { HenFeathers, spawnFeathers } from "./henFeathers";
 import { FenceRun } from "./villageArt";
 import { HERO_LOOK, N64Person } from "./actors";
+import { ChickenModel, henLookFor, HEN_R, type HenPose } from "./chickenModel";
 import { lamb as stdLamb, GroundBlob, type MatKind } from "./mats";
 import { Ridges } from "./ridges";
 import { GiantTree } from "./giantTree";
@@ -790,8 +791,7 @@ const henSolid = (x: number, z: number) => {
 
 function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
   const g = useRef<THREE.Group>(null);
-  const wings = useRef<THREE.Group>(null);
-  const head = useRef<THREE.Group>(null);
+  const pose = useRef<HenPose>({ peck: 0, look: 0, flap: 0, moving: 0 });
   const id = `c${seed}`;
   const hits = useRef(0);
   const cool = useRef(0);
@@ -802,7 +802,7 @@ function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
     cool.current = Math.max(0, cool.current - dt);
     if (live.carry === "cucco" && live.carryId === id) {
       g.current.visible = false;
-      live.chickens[id] = { x: live.x, z: live.z, r: 0.55 };
+      live.chickens[id] = { x: live.x, z: live.z, r: HEN_R };
       return;
     }
     g.current.visible = true;
@@ -846,20 +846,13 @@ function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
     }
     g.current.position.set(gx, heightAt(gx, gz) + h.hop, gz);
     g.current.rotation.y = yaw;
-    if (head.current) {
-      head.current.rotation.x = h.peck * 0.95;
-      head.current.rotation.y = h.look;
-    }
-    live.chickens[id] = { x: gx, z: gz, r: 0.55 };
-    if (wings.current) {
-      const f = angry ? 1 : h.flap;
-      const flap = Math.sin(clock.elapsedTime * (8 + f * 22) + seed) * (0.08 + f * 0.85);
-      wings.current.children.forEach((c, i) => {
-        c.rotation.z = (i ? 1 : -1) * (0.35 + flap);
-      });
-    }
+    pose.current.peck = h.peck;
+    pose.current.look = h.look;
+    pose.current.moving = angry ? 1 : Math.min(1, h.moving / 1.2);
+    live.chickens[id] = { x: gx, z: gz, r: HEN_R };
+    pose.current.flap = angry ? 1 : h.flap;
     if (live.slash && !angry && cool.current <= 0) {
-      if (Math.hypot(live.slash.x - gx, live.slash.z - gz) < 1.35) {
+      if (Math.hypot(live.slash.x - gx, live.slash.z - gz) < 1.6) {
         cool.current = 0.35;
         hits.current += 1;
         sfx.swing();
@@ -876,52 +869,8 @@ function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
     }
   });
   return (
-    <group ref={g} position={[x, heightAt(x, z), z]} scale={1.35}>
-      <mesh position={[0, 0.28, 0]} castShadow scale={[1, 0.85, 1.15]}>
-        <sphereGeometry args={[0.16, 8, 7]} />
-        {lamb("#f6f2ea")}
-      </mesh>
-      {/* Head on a neck pivot so it can peck (pitch) and look around (yaw). */}
-      <group ref={head} position={[0, 0.34, 0.08]}>
-        <mesh position={[0, 0.08, 0.04]} castShadow>
-          <sphereGeometry args={[0.1, 8, 7]} />
-          {lamb("#ffffff")}
-        </mesh>
-        <mesh position={[0, 0.06, 0.12]} rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.035, 0.08, 5]} />
-          {lamb("#e09030")}
-        </mesh>
-        <mesh position={[0, 0.16, 0]} castShadow>
-          <coneGeometry args={[0.04, 0.08, 4]} />
-          {lamb("#c43c32")}
-        </mesh>
-        {[-0.045, 0.045].map((s) => (
-          <mesh key={s} position={[s, 0.11, 0.1]}>
-            <sphereGeometry args={[0.018, 5, 4]} />
-            {lamb("#1a1410")}
-          </mesh>
-        ))}
-      </group>
-      <group ref={wings}>
-        <mesh position={[-0.16, 0.3, 0]} rotation={[0, 0, -0.4]} castShadow>
-          <boxGeometry args={[0.16, 0.04, 0.12]} />
-          {lamb("#ffffff")}
-        </mesh>
-        <mesh position={[0.16, 0.3, 0]} rotation={[0, 0, 0.4]} castShadow>
-          <boxGeometry args={[0.16, 0.04, 0.12]} />
-          {lamb("#ffffff")}
-        </mesh>
-      </group>
-      <mesh position={[0, 0.28, -0.16]} rotation={[0.5, 0, 0]}>
-        <coneGeometry args={[0.04, 0.12, 5]} />
-        {lamb("#f6f2ea")}
-      </mesh>
-      {[-0.05, 0.05].map((s) => (
-        <mesh key={`l${s}`} position={[s, 0.08, 0.02]}>
-          <cylinderGeometry args={[0.015, 0.018, 0.14, 4]} />
-          {lamb("#e09030")}
-        </mesh>
-      ))}
+    <group ref={g} position={[x, heightAt(x, z), z]}>
+      <ChickenModel look={henLookFor(seed)} pose={pose.current} seed={seed} />
     </group>
   );
 }
