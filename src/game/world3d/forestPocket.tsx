@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { heightAt, TREE_HOME, TREE_LADDER, FOREST_GATE } from "./field";
 import { live } from "./live";
 import { useDisposable } from "./useDisposable";
+import { LushForest, type TreeSpec } from "./lush/trees";
 import { enterDeepwood } from "./deepEnter";
 import { GLADES } from "./deepShape";
 
@@ -84,49 +85,25 @@ function innerTrees(): Tree[] {
 export const WALL_TREES = wallTrees();
 export const INNER_TREES = innerTrees();
 
+/**
+ * Run 158 PINES (Payton: single-cone "party hat" pines): the wood walls now use the lush conifer (4-5 drooping,
+ * offset tiers, darker lower skirts, tapered trunk with root flare), instanced per variant. Size follows each
+ * tree's old height; the collision list is unchanged.
+ */
 export function Trees({ list }: { list: Tree[] }) {
-  const trunk = useRef<THREE.InstancedMesh>(null);
-  const crown = useRef<THREE.InstancedMesh>(null);
-  const crown2 = useRef<THREE.InstancedMesh>(null);
-  const trunkG = useDisposable(() => new THREE.CylinderGeometry(0.32, 0.55, 1, 7), []);
-  const coneG = useDisposable(() => new THREE.ConeGeometry(1, 1, 8), []);
-  useMemo(() => null, []);
-  const m = new THREE.Matrix4();
-  const c = new THREE.Color();
-  const setup = () => {
-    if (!trunk.current || !crown.current || !crown2.current || trunk.current.userData.done) return;
-    list.forEach((t, i) => {
-      const y = heightAt(t.x, t.z);
-      m.compose(new THREE.Vector3(t.x, y + t.h * 0.25, t.z), new THREE.Quaternion(), new THREE.Vector3(t.r * 0.9, t.h * 0.5, t.r * 0.9));
-      trunk.current!.setMatrixAt(i, m);
-      m.compose(new THREE.Vector3(t.x, y + t.h * 0.58, t.z), new THREE.Quaternion(), new THREE.Vector3(t.r * 2.4, t.h * 0.62, t.r * 2.4));
-      crown.current!.setMatrixAt(i, m);
-      crown.current!.setColorAt(i, c.set(t.tone > 0.5 ? "#2f5a2a" : "#27502e").offsetHSL(0, 0, (t.tone - 0.5) * 0.06));
-      m.compose(new THREE.Vector3(t.x, y + t.h * 0.86, t.z), new THREE.Quaternion(), new THREE.Vector3(t.r * 1.7, t.h * 0.4, t.r * 1.7));
-      crown2.current!.setMatrixAt(i, m);
-      crown2.current!.setColorAt(i, c.set("#3a6a30").offsetHSL(0, 0, (t.tone - 0.5) * 0.08));
-    });
-    for (const im of [trunk.current, crown.current, crown2.current]) {
-      im.instanceMatrix.needsUpdate = true;
-      if (im.instanceColor) im.instanceColor.needsUpdate = true;
-      im.computeBoundingSphere();
-    }
-    trunk.current.userData.done = true;
-  };
-  useFrame(setup);
-  return (
-    <group>
-      <instancedMesh ref={trunk} args={[trunkG, undefined, list.length]} castShadow>
-        <meshLambertMaterial color="#4a3222" />
-      </instancedMesh>
-      <instancedMesh ref={crown} args={[coneG, undefined, list.length]} castShadow>
-        <meshLambertMaterial flatShading />
-      </instancedMesh>
-      <instancedMesh ref={crown2} args={[coneG, undefined, list.length]}>
-        <meshLambertMaterial flatShading />
-      </instancedMesh>
-    </group>
+  const spots = useMemo<TreeSpec[]>(
+    () =>
+      list.map((t, i) => ({
+        x: t.x,
+        z: t.z,
+        s: Math.max(0.6, t.h / 7.6) * (0.92 + t.tone * 0.16),
+        kind: "pine" as const,
+        y: heightAt(t.x, t.z) - 0.08,
+        seed: Math.round(t.x * 7 + t.z * 13 + i),
+      })),
+    [list],
   );
+  return <LushForest spots={spots} castShadow={live.quality === "high"} />;
 }
 
 /** Boulders between the wall trunks so nothing shows through at eye height. */

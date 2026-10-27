@@ -15,8 +15,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Three stones in a little tower. Try stacking some too.",
   "The sheep went in. It started eating. It is not leaving.":
     "The sheep went in the pen. It's eating now.",
-  "A fish. It flopped. Then it was a rupee. Then it was a fish again.":
-    "The fish flopped and turned into a rupee!",
+  "A fish. It flopped. Then it was a fish again.":
+    "The fish flopped, then it was just a fish again.",
   "A gold skull. Who put that in a tree.":
     "A gold skull in a tree? Weird!",
   "Something gold in the branches. A bang. Or a roll into the trunk.":
@@ -115,26 +115,26 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Gran cut the apple in four pieces. One is for you.",
   "The plane flew. It knows the wind.":
     "The plane flew far on the wind.",
-  "It landed in the grass. A rupee was folded in the wing.":
-    "It landed in the grass. A rupee was folded inside the wing!",
+  "It landed in the grass.":
+    "It landed in the grass.",
   "The hen puffed up. The chick went under her wing.":
     "The hen puffed up. The chick hid under her wing.",
   "Under the tree. Roots. Quiet. A box.":
     "Under the tree: roots, and a box.",
-  "Gran’s winter jars. And a rupee in the sugar.":
-    "Gran's jars of winter food. And a rupee in the sugar!",
+  "Gran’s winter jars.":
+    "Gran's jars of winter food.",
   "The horse jumped. Flowers on the other side.":
     "Your horse jumped the fence! Flowers on the other side.",
-  "A rupee in the flowers. The horse knew.":
-    "A rupee in the flowers!",
+  "The horse knew.":
+    "The horse knew something.",
   "You walked under it. The end is never where you think.":
     "You walked under it! The end keeps moving away.",
   "The rock sank. The song knew the way.":
     "The song made the rock sink!",
   "A rock with holes. A song might move it.":
     "A rock with holes. Try playing a song.",
-  "Someone is home. A sleepy voice. Then a coin under the door.":
-    "Someone sleepy is home. They slid a coin under the door.",
+  "Someone is home. A sleepy voice.":
+    "Someone sleepy is home.",
   "From up here you saw the island. And the hatch. And the rock with holes.":
     "From up here you can see the island, the hatch, and the rock with holes.",
   "You sat. They scooted over.":
@@ -145,10 +145,10 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "You won! They're out of breath.",
   "They got there. Barely.":
     "They won, just barely.",
-  "The cat knew. A rupee in the hole.":
-    "The cat showed you a rupee in a hole!",
-  "The dog dug. You waited. There was a rupee.":
-    "You waited while the dog dug. It found a rupee!",
+  "The cat knew. A mouse hole.":
+    "The cat showed you a mouse hole.",
+  "The dog dug. You waited.":
+    "You waited while the dog dug.",
   "The chicken glided. Roofs are easy this way.":
     "The chicken glided down. Jumping off roofs is easy with a chicken!",
   "Cold air seeps through the crack.":
@@ -167,8 +167,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Someone is stuck in the pond! Swim out and help them.",
   "A little key in the sugar. She knew.":
     "A little key in the sugar jar!",
-  "The little key fit. Gran’s rainy-day rupees.":
-    "The little key fit. Gran's saved-up rupees!",
+  "The little key fit. Gran's rainy-day jar.":
+    "The little key fit. It's Gran's rainy-day jar.",
   "A chest. It wants a little key.":
     "A chest. You need a little key.",
   "The last one sat on a hatch.":
@@ -255,8 +255,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "The mushroom bounced you up!",
   "It rolled. Something was behind it.":
     "It rolled away. Something was behind it.",
-  "A rupee the rock was sitting on.":
-    "A rupee was under the rock.",
+  "The rock rolled. Worms under it.":
+    "The rock rolled. There were worms under it.",
   "A rock in the path. Push.":
     "A rock in the path. Push it.",
   "Bite yet? He shook his head. Then the line jumped.":
@@ -279,12 +279,12 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "The tree fell across the ditch. Now it's a bridge!",
   "A thin tree by a ditch. Chop.":
     "A thin tree by a ditch. Chop it down with your sword.",
-  "Grain. And a rupee the miller lost.":
-    "Grain, and a rupee the miller lost.",
+  "Grain.":
+    "It's full of grain.",
   "A sack on a rope. Slash the rope.":
     "A sack hangs on a rope. Cut the rope with your sword.",
-  "The attic. Gran’s winter coats. And a rupee in a pocket.":
-    "The attic: Gran's winter coats, and a rupee in a pocket.",
+  "The attic. Gran’s winter coats.":
+    "The attic is full of Gran's winter coats.",
   "Three stones. A lid opened in the grass.":
     "Three stones! A lid opened in the grass.",
   "Three flat stones. Stand on each.":
@@ -311,16 +311,16 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Your hearts are full, and your wallet holds fifty more.",
   "In. The hoop rang.":
     "Score! The hoop rang.",
-  "The prints stopped. You dug. A rupee.":
-    "The footprints stopped. You dug and found a rupee!",
+  "The prints stopped. You dug.":
+    "The footprints stopped. You dug.",
   "A warm egg. Someone would want this.":
     "A warm egg. Someone might want it.",
   "A nest. An egg.":
     "A nest with an egg in it.",
   "Gran wrapped it. Breakfast later.":
     "Gran wrapped it up. Breakfast for later.",
-  "The painting hung crooked. Behind it, a rupee.":
-    "The painting was crooked. A rupee was behind it!",
+  "The painting hung crooked.":
+    "The painting was crooked.",
   "The log is going. Jump when you want off.":
     "The log is floating away. Jump off when you want.",
   "You stood on it. The bar swung.":
@@ -465,14 +465,14 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "A nest. Too high to reach. Try a stick.",
   "The bed bounced.":
     "You bounced on the bed.",
-  "Gran keeps coins under the bed. She said not to look.":
-    "Gran keeps coins under the bed. She said not to look!",
-  "The rug hid a coin. Rugs do that.":
-    "A coin was under the rug.",
+  "Gran keeps her treasures under the bed. She said not to look.":
+    "Gran keeps her treasures under the bed. She said not to look!",
+  "Just dust under the rug. Rugs do that.":
+    "Just dust under the rug.",
   "The cup rolled. Gran is going to know.":
     "The cup rolled away. Gran will notice!",
-  "The pot went off the deck. Dirt. And a rupee.":
-    "The pot fell off the deck. Dirt, and a rupee!",
+  "The pot went off the deck. Dirt.":
+    "The pot fell off the deck. Just dirt.",
   "The vale is huge from here.":
     "You can see the whole vale from here.",
   "The chime rang. Birds left the oak.":
@@ -499,8 +499,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "A pie cooling on the window. Still warm.",
   "A kid’s ball. They left it up there.":
     "A kid's ball got stuck up there.",
-  "You swept. A rupee was in the dirt.":
-    "You swept and found a rupee in the dirt.",
+  "You swept. The step looks nice now.":
+    "You swept. The step looks nice now.",
   "A voice from inside: We’re eating!":
     "A voice from inside: \"We're eating!\"",
   "The bell rang. They came out wiping their hands.":
@@ -529,8 +529,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "The oak tree has a swing.",
   "A hole in the oak. Something shines.":
     "A hole in the oak. Something is shining in there.",
-  "A rupee in the tree. Birds were saving it.":
-    "A rupee in the tree. Birds were keeping it.",
+  "A shiny button in the tree. Birds were saving it.":
+    "A shiny button in the tree. Birds were keeping it.",
   "You caught it with your hands. It is wet. You are wet.":
     "You caught it with your hands! Now you're wet.",
   "Fish in the shallows. Stay still.":
@@ -573,8 +573,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "A ghost sat down, then stood up. Follow it.",
   "A bench. Sit still.":
     "A bench. Sit still for a bit.",
-  "It pointed at the grass. A rupee that is cold.":
-    "It pointed at the grass. There's a cold rupee there.",
+  "It pointed at the grass.":
+    "It pointed at the grass.",
   "The paint became a door. For a second. A ledge.":
     "The painted door opened for a second. There's a ledge!",
   "Knock. Nobody.":
@@ -587,8 +587,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "A big seashell. Blow into it.",
   "A hill that's snoring. The ear looks like a cave.":
     "A hill that's snoring! Its ear looks like a cave.",
-  "You walked into an ear. It is warm. A rupee was wax.":
-    "You walked into the hill's ear. It's warm. A rupee was inside.",
+  "You walked into an ear. It is warm.":
+    "You walked into the hill's ear. It's warm inside.",
   "Your reflection waved first.":
     "Your reflection waved at you first!",
   "A skip. The rings went out and came back.":
@@ -601,16 +601,16 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Now pull it out.",
   "It came free. Wood. Still sharp enough.":
     "It came out! A wooden sword. Still sharp.",
-  "Best nap. Hearts came back. A rupee in the pocket.":
-    "Great nap! Your hearts came back. A rupee was in your pocket.",
+  "Best nap. Hearts came back.":
+    "Great nap! Your hearts came back.",
   "A hammock. Lie still.":
     "A hammock. Lie down and stay still.",
   "Wet paint. Your feet are blue. Walk. The prints go somewhere.":
     "Wet paint! Your feet are blue. Walk and follow your blue footprints.",
-  "The last print. A rupee stuck in the grass.":
-    "The last footprint. A rupee was stuck in the grass.",
-  "The crab took a crumb. It left a rupee. Even trade.":
-    "The crab took a crumb and left a rupee.",
+  "The last print.":
+    "That was the last footprint.",
+  "The crab took a crumb. Even trade.":
+    "The crab took a crumb. A fair trade.",
   "A crab. If you chase it, it runs. If you wait, it comes.":
     "A crab. If you chase it, it runs away. If you wait, it comes to you.",
   "The cloud caught you.":
@@ -659,8 +659,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "A cart. Climb in and run.",
   "Your shadow got long. It pointed at the tree. Then at the keep.":
     "Your shadow got long. It pointed at the tree, then at the castle.",
-  "You sat in a giant cup of cold tea. A rupee sank past your knee.":
-    "You sat in a giant cup of cold tea. A rupee sank past your knee!",
+  "You sat in a giant cup of cold tea.":
+    "You sat in a giant cup of cold tea!",
   "You poured. Now it is tea. Sort of.":
     "You poured water in. Now it's kind of tea.",
   "A teacup for a giant. Climb in. Or fill it.":
@@ -689,8 +689,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "The fish threw three coins back at you!",
   "Your sword is on fire. Wren would like you to take it outside.":
     "Your sword is on fire! Wren wants you to take it outside.",
-  "The ice went. Water under it. A rupee that was stuck.":
-    "The ice melted. A rupee was stuck under it.",
+  "The ice went. Water under it.":
+    "The ice melted. There was water under it.",
   "The ice sat on the plate. Something clicked under the pond.":
     "The ice block is on the plate. Something clicked under the pond.",
   "A block of ice. Push it onto the stone. Or a bang. Or a fire.":

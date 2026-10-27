@@ -2470,8 +2470,10 @@ export function Humanoid({
       }
       if (lShin.current) lShin.current.rotation.x = -(knee - Math.max(0, c) * 0.12);
       if (rShin.current) rShin.current.rotation.x = -(knee - Math.max(0, -c) * 0.12);
-      if (head.current) head.current.rotation.set(frog ? 0.12 : 0.05, 0, 0);
-      if (frog) setArms(0.55, 0.12, 0.22, 0.55, -0.12, -0.22);
+      // The head rides on the torso; tip it back up so the eyes look ahead, not at the ground.
+      if (head.current) head.current.rotation.set(frog ? 0.3 : 0.12, 0, 0);
+      // Arms are in the torso's frame: + swings them forward, so against the lean they hang down to the knees.
+      if (frog) setArms(1.0, 0.1, 0.22, 1.0, -0.1, -0.22);
       else setArms(-0.62, 0.16, 0.38, -0.48, -0.12, -0.32);
       if (lFore.current) lFore.current.rotation.set(frog ? -0.2 : -0.45, 0, 0.06);
       if (rFore.current) rFore.current.rotation.set(frog ? -0.2 : -0.4, 0, -0.06);
@@ -2479,7 +2481,7 @@ export function Humanoid({
         torso.current.position.y = 0.46;
         // Run 158: on this rig a +x torso pitch tips the shoulders BACK (thighs +x swing the feet forward), so a
         // forward lean is negative.
-        torso.current.rotation.set(frog ? -0.3 : -0.14, -s * 0.1, 0);
+        torso.current.rotation.set(frog ? -0.7 : -0.3, -s * 0.1, 0);
       }
       root.current.rotation.x = frog ? 0.1 : 0.1;
       root.current.rotation.z = sneak ? -s * 0.04 : 0;

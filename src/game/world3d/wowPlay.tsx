@@ -261,7 +261,9 @@ function KeepRoadBridge() {
   const planks = [-2, -1.42, -0.84, -0.26, 0.32, 0.9, 1.48, 2.06].filter((_, i) => i !== 5); // one plank gone
   return (
     <group>
-      <mesh geometry={bed} receiveShadow>
+      {/* Run 158: the bed's vertices are local, so place it at the bridge; it used to sit at the world origin
+          (across the lamp path, 2 m up) as a floating grey slab. */}
+      <mesh geometry={bed} position={[WOW_BRIDGE.x, 0, WOW_BRIDGE.z]} receiveShadow>
         <meshLambertMaterial color="#8c806a" />
       </mesh>
       <instancedMesh ref={pebRef} args={[undefined, undefined, pebbles.length]} castShadow>

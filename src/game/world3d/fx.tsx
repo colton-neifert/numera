@@ -26,16 +26,19 @@ export function WorldPolish({ worldId: _worldId }: { worldId: string }) {
   );
 }
 
+/** Run 158 BOMB_DISC (Payton: a flat spoked disc left on the grass after a bomb): the scorch mark now fades out in
+ *  1.6 s instead of lingering for 8. */
+const CRACK_LIFE = 1.6;
 function GroundCracks() {
   const [, bump] = useState(0);
   const n = useRef(0);
   const fade = useRef(0);
   useFrame((_, dt) => {
     for (const c of live.cracks) c.t += dt;
-    const next = live.cracks.filter((c) => c.t < 8);
+    const next = live.cracks.filter((c) => c.t < CRACK_LIFE);
     if (next.length !== live.cracks.length) live.cracks = next;
     fade.current += dt;
-    if (live.cracks.length !== n.current || (live.cracks.length && fade.current > 0.15)) {
+    if (live.cracks.length !== n.current || (live.cracks.length && fade.current > 0.05)) {
       n.current = live.cracks.length;
       fade.current = 0;
       bump((x) => x + 1);
@@ -44,7 +47,7 @@ function GroundCracks() {
   return (
     <group>
       {live.cracks.map((c, i) => {
-        const a = Math.max(0, 1 - c.t / 8);
+        const a = Math.max(0, 1 - c.t / CRACK_LIFE);
         const y = heightAt(c.x, c.z) + 0.028;
         return (
           <group key={`${c.x}-${c.z}-${i}`} position={[c.x, y, c.z]}>
