@@ -5,6 +5,7 @@ import { regionAt } from "../world3d/regionGrade";
 import { WORLD_ORDER } from "../content";
 import { useGame } from "../store";
 import { readSlots, writeActive } from "../saves";
+import { runWand, type WandResult } from "../wandCommands";
 
 /**
  * Run 148 PAYTON_WAND: Payton's secret dev menu. Hidden unless unlocked once with ?wand=1 (remembered in
@@ -71,6 +72,9 @@ export function PaytonWand() {
   const [hdr, setHdr] = useState("");
   const [toast, setToast] = useState("");
   const [cfg, setCfg] = useState(false);
+  const [cmd, setCmd] = useState("");
+  const [res, setRes] = useState<WandResult | null>(null);
+  const [hearing, setHearing] = useState(false);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("wand");
@@ -154,6 +158,32 @@ export function PaytonWand() {
       say("Didn't send");
     }
   };
+  const doCmd = (text: string) => {
+    const r = runWand(text);
+    setRes(r);
+    if (r.ok) setCmd("");
+  };
+  type Rec = { lang: string; interimResults: boolean; onresult: (e: { results: { 0: { transcript: string } }[] }) => void; onend: () => void; onerror: () => void; start: () => void };
+  const SR = typeof window !== "undefined" ? ((window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition) : undefined;
+  const listen = () => {
+    if (!SR || hearing) return;
+    try {
+      const r = new SR();
+      r.lang = "en-US";
+      r.interimResults = false;
+      r.onresult = (e) => {
+        const t = e.results[0]?.[0]?.transcript ?? "";
+        setCmd(t);
+        doCmd(t);
+      };
+      r.onend = () => setHearing(false);
+      r.onerror = () => setHearing(false);
+      setHearing(true);
+      r.start();
+    } catch {
+      setHearing(false);
+    }
+  };
   const canSend = Boolean(url.trim() && key.trim() && ideas.trim());
 
   const B = "rounded-lg bg-[#2a2016] border border-[#c9a24a] px-3 py-2 text-sm text-[#f4e6c0] active:bg-[#4a3820] min-h-[44px]";
@@ -175,6 +205,38 @@ export function PaytonWand() {
             <button type="button" className={B} onClick={() => setOpen(false)}>
               Close
             </button>
+          </div>
+          <div className="mb-3">
+            <div className="text-xs opacity-80">Command</div>
+            <form
+              className="mt-1 flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                doCmd(cmd);
+              }}
+            >
+              <input aria-label="Wand command" className={F} placeholder="take me to the castle" value={cmd} onChange={(e) => setCmd(e.target.value)} />
+              {SR ? (
+                <button type="button" aria-label="Say a command" className={B} onClick={listen}>
+                  {hearing ? "…" : "🎤"}
+                </button>
+              ) : null}
+              <button type="submit" className={B}>Go</button>
+            </form>
+            {res ? (
+              <div className="mt-1 text-sm" aria-live="polite">
+                <span className={res.ok ? "text-[#9be89b]" : "text-[#ffb08a]"}>{res.msg}</span>
+                {res.suggest?.length ? (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {res.suggest.map((x) => (
+                      <button key={x} type="button" className="rounded border border-[#c9a24a]/60 px-2 py-1 text-xs" onClick={() => { setCmd(x); doCmd(x); }}>
+                        {x}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className={B} onClick={chest}>Chest</button>
