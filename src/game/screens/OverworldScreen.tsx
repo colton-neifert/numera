@@ -291,6 +291,7 @@ export function OverworldScreen() {
   const [altar, setAltar] = useState(false);
   const [shake, setShake] = useState(false);
   const [nearLeap, setNearLeap] = useState(false);
+  const [nearDiver, setNearDiver] = useState(false);
   const [mini, setMini] = useState<null | { id: string; hud: MiniHud }>(null);
   const [pickShroom, setPickShroom] = useState(false);
   const [pitExit, setPitExit] = useState(false);
@@ -557,6 +558,7 @@ export function OverworldScreen() {
       setAltar(Boolean(live.nearAltar));
       setShake(live.nearApple);
       setNearLeap(live.nearLeap && !live.leap);
+      setNearDiver(live.nearDiver);
       setMini((prev) => {
         const m = activeMini();
         if (!m) return null;
@@ -1349,7 +1351,7 @@ export function OverworldScreen() {
   ];
 
   /** Run 55: a bottom action chip is up (any branch of the prompt chain below); the listen cue waits behind it. */
-  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || door || chest || (songGate && !song) || swim || zip || horse);
+  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || nearDiver || door || chest || (songGate && !song) || swim || zip || horse);
 
   return (
     <div className="relative h-full w-full bg-[#3a4a28]">
@@ -1666,6 +1668,14 @@ export function OverworldScreen() {
             : padUi
                 ? "Talk"
                 : "Talk · F"}
+        </button>
+      ) : nearDiver && !talkId ? (
+        <button
+          type="button"
+          className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
+          onClick={() => queueTalk()}
+        >
+          {padUi ? "Gem dive · 10 coins" : "Gem dive · 10 coins · F"}
         </button>
       ) : nearLeap && !talkId ? (
         <button

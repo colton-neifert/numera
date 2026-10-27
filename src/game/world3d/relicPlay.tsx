@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { live } from "./live";
+import { breathMax } from "./gemDive";
 import { BREATH, HEAT, gentleHurt, inHeat, lavaPools, stepBreath } from "../relics";
 import { dungeonRoomCount, roomZ } from "./dungeonLayout";
 import { darkWorld } from "./darkProps";
@@ -34,7 +35,7 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
     const g = useGame.getState();
     // Breath only drains while diving (F held under the surface); swimming at the top breathes freely.
     const under = worldId === "meadow" && live.swim && live.under && !live.house && !live.mounted;
-    const b = stepBreath(live.air, dt, under, g.wearSuit === "water");
+    const b = stepBreath(live.air, dt, under, g.wearSuit === "water", breathMax(BREATH.max));
     live.air = b.air;
     if (under && g.wearSuit !== "water" && live.air <= 0) {
       airHurt.current += dt;

@@ -3,6 +3,7 @@ import { miniHidesHud } from "./minigame";
 import { FieldSpots } from "./fieldSpots";
 import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
+import { GemDive, dive, startDive } from "./gemDive";
 import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
 import { collideCastleField, watchCastleField, FIELD_NAME } from "./castleField";
@@ -3956,6 +3957,8 @@ function Player({
     // Run 154 LEAPFROG: talk by the boy starts the game; while it runs, JUMP vaults.
     const leapTook = worldId === "meadow" && Boolean(talk) && live.nearLeap && !live.leap && !freeze && !live.nearNpc;
     if (leapTook) startLeap();
+    // Run 155 GEM_DIVE: talk by the diver pays him and he throws the gems in.
+    if (worldId === "meadow" && Boolean(talk) && !leapTook && live.nearDiver && !dive.cur && !freeze && !live.nearNpc) startDive();
     if (live.leap) stepLeap(dt, consumeJump());
     const caveTalk = Boolean(talk) && stepOldroot(Boolean(talk));
     const paleTalk = Boolean(talk) && stepPale(Boolean(talk));
@@ -6443,6 +6446,7 @@ function WorldScene({
       <WandChest grant={grantChestItem} />
       {worldId === "meadow" ? <ForestPocket /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
+      {worldId === "meadow" && !inside ? <GemDive /> : null}
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />

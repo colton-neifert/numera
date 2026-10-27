@@ -58,3 +58,11 @@
 - Reviver: touch it to refill every heart (it comes back each visit), or swing the bottle to catch it (bottleIn 4). A bottled Reviver revives like the bottled heart.
 - QA: screenshots/_r155grotto.mjs passes (pile coins +50, bomb opens the wall, bottled 4, revived to full). Sheet: screenshots/run155/grotto-sheet.png.
 - Next: waterfall gem dive, then sledding.
+
+### Run 155 stop point (GEM DIVE)
+- A diver stands on the waterfall pond's bank at DIVER (POND + (1.5, -10.6)). Talk to him (prompt "Gem dive · 10 coins"). He takes 10 coins and throws 6 gems (1+1+5+5+5+10 = 27 coins) onto the deep bed (pondU > 0.66). Each gem has a coloured ring on the surface.
+- Hold F to dive: a gem within 1.35 m while under is collected. You get 45 s; the HUD shows gems, time and air.
+- Getting all 6 the first time sets quest extraAir, which raises breath from 20 to 32 s (relics.stepBreath max param).
+- Leaving the pond area or pressing Stop ends the game.
+- QA: screenshots/_r155dive.mjs (fee paid, 6/6, extraAir 1, air refills to 32). Sheet: screenshots/run155/dive-sheet.png.
+- Next: shield sledding with the bowling-pin hill.

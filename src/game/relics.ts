@@ -50,8 +50,8 @@ export function outsideMayGrant(item: string, cleared: readonly string[] | null 
 /** Breath (seconds of air) for deep swimming. Gentle: refills fast, empty only costs a little health. */
 export const BREATH = { max: 20, refill: 4, hurtEvery: 2.5, hurt: 1 };
 
-export function stepBreath(air: number, dt: number, under: boolean, suit: boolean) {
-  if (suit || !under) return { air: Math.min(BREATH.max, air + dt * BREATH.refill), hurt: false };
+export function stepBreath(air: number, dt: number, under: boolean, suit: boolean, max = BREATH.max) {
+  if (suit || !under) return { air: Math.min(max, air + dt * BREATH.refill), hurt: false };
   const next = Math.max(0, air - dt);
   return { air: next, hurt: false };
 }
