@@ -5,7 +5,7 @@ import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { writeActive } from "../saves";
 import { SONGS, completeSong } from "../songs";
-import { ValeMap } from "./Hud";
+import { ValeMap, HeartGain } from "./Hud";
 import { spawnOnField } from "../world3d/field";
 import { isPad, moveAxes } from "../input";
 import { ItemArt } from "./ItemArt";
@@ -587,7 +587,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
               ) : null}
               {eat?.gain ? (
                 <p key={`g${eat.k}`} className="pointer-events-none absolute top-[18%] left-0 w-full text-center font-display text-2xl text-[#ff8a9a]" style={{ animation: "packGain 1.8s ease-out forwards", textShadow: "0 2px 4px #000" }}>
-                  {eat.gain === "All" ? "All hearts!" : `${eat.gain} ♥`}
+                  {eat.gain === "All" ? "All hearts!" : <HeartGain label={eat.gain} size={26} />}
                 </p>
               ) : null}
             </div>
@@ -889,7 +889,7 @@ function PackBox({ items, sel, onPick }: { items: PackEntry[]; sel: number; onPi
                       >
                         <ItemArt id={it.id} className="h-full w-full" />
                         {it.count != null ? <span className="absolute right-1 bottom-0.5 text-xs font-bold text-[#f6f1e6]" style={{ textShadow: "0 1px 2px #000" }}>{it.count}</span> : null}
-                        {HEARTS[it.id] ? <span className="absolute top-0.5 left-1 text-xs font-bold text-[#ff8a9a]" style={{ textShadow: "0 1px 2px #000" }}>{HEARTS[it.id] === "All" ? "All ♥" : `${HEARTS[it.id]}♥`}</span> : null}
+                        {HEARTS[it.id] ? <span className="absolute top-0.5 left-1 text-xs font-bold text-[#ff8a9a]" style={{ textShadow: "0 1px 2px #000" }}><HeartGain label={HEARTS[it.id]} size={11} /></span> : null}
                         {it.equipped ? <span className="absolute top-0.5 right-1 text-xs text-[#ffd54a]">●</span> : null}
                       </button>
                     ))}

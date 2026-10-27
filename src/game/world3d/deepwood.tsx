@@ -216,7 +216,7 @@ export function stepDeep(talk: boolean) {
         useGame.getState().addMushroom();
         sfx.pick();
         sparkAt(m.x, DEEP_FLOOR + 0.4, m.z, 6);
-        say("Hearts are full, so the heart mushroom goes in your backpack (+1 ♥ later).");
+        say("Hearts are full, so the heart mushroom goes in your backpack.");
       }
     });
   } else {

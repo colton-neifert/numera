@@ -1,5 +1,6 @@
 // Run 157 PANTRY: the cook fire panel. Each raw food you carry gets a Cook button showing what it turns into and
 // the hearts it will fill. Big touch targets; walking away from the fire closes it.
+import { HeartGain } from "./Hud";
 import { Button } from "@/components/ui/button";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -23,7 +24,7 @@ export function CookPanel({ onClose }: { onClose: () => void }) {
     const name = useGame.getState().cookFood(r);
     if (!name) return sfx.miss();
     sfx.sizzle();
-    live.banner = `${name}! ${heartsLabel(COOKS[r].hp)} ♥. It's in your backpack.`;
+    live.banner = `${name}! It's in your backpack.`;
     live.bannerMs = 2200;
   };
   return (
@@ -46,7 +47,7 @@ export function CookPanel({ onClose }: { onClose: () => void }) {
                 <span className="flex-1 text-left">
                   {RAW_NAME[r]} ×{have[r]} → {outName}
                 </span>
-                <span className="font-bold text-[#ff8a9a]">{heartsLabel(c.hp)}♥</span>
+                <span className="font-bold text-[#ff8a9a]"><HeartGain hp={c.hp} size={13} /></span>
               </Button>
             );
           })}

@@ -29,7 +29,26 @@ export function Hearts({ hp, max, size = 15 }: { hp: number; max: number; size?:
 const HEART_PATH =
   "M12 21.35 10.55 20.03C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
 
-function HeartIcon({ state, size }: { state: "full" | "half" | "empty"; size: number }) {
+/** Run 157 (Payton): heart gains as heart icons, not numbers. Takes hp (4 per heart) or a "+1½" style label. */
+export function HeartGain({ hp, label, size = 14, className = "" }: { hp?: number; label?: string; size?: number; className?: string }) {
+  if (label === "All") return <span className={className}>All <HeartIcon state="full" size={size} /></span>;
+  let h = hp != null ? hp / HP_PER_HEART : 0;
+  if (label != null) {
+    const m = label.replace("+", "");
+    h = (parseInt(m, 10) || 0) + (m.includes("½") ? 0.5 : 0);
+  }
+  const whole = Math.floor(h + 1e-6);
+  const half = h - whole >= 0.4;
+  return (
+    <span className={`inline-flex items-center gap-[1px] align-middle ${className}`} aria-label={`plus ${h} hearts`}>
+      <span className="mr-[1px]">+</span>
+      {Array.from({ length: whole }, (_, i) => <HeartIcon key={i} state="full" size={size} />)}
+      {half ? <HeartIcon state="half" size={size} /> : null}
+    </span>
+  );
+}
+
+export function HeartIcon({ state, size }: { state: "full" | "half" | "empty"; size: number }) {
   const clipId = useId().replace(/:/g, "");
   return (
     <svg

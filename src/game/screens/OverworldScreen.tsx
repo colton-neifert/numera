@@ -296,7 +296,7 @@ export function OverworldScreen() {
   const [nearSledder, setNearSledder] = useState(false);
   const [nearJailMan, setNearJailMan] = useState(false);
   const [nearDeepChest, setNearDeepChest] = useState(false);
-  const [nearPick, setNearPick] = useState<"banana" | "flower" | null>(null);
+  const [nearPick, setNearPick] = useState<"banana" | "flower" | "heartfruit" | null>(null);
   const [nearCook, setNearCook] = useState(-1);
   const [cookOpen, setCookOpen] = useState(false);
   const [mp, setMp] = useState(0);
@@ -1704,7 +1704,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {nearPick === "banana" ? (padUi ? "Pick bananas" : "Pick bananas · F") : padUi ? "Pick flower" : "Pick flower · F"}
+          {nearPick === "heartfruit" ? (padUi ? "Pick fruit" : "Pick fruit · F") : nearPick === "banana" ? (padUi ? "Pick bananas" : "Pick bananas · F") : padUi ? "Pick flower" : "Pick flower · F"}
         </button>
       ) : nearCook >= 0 && !cookOpen && !talkId ? (
         <button

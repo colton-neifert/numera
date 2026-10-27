@@ -2,12 +2,13 @@
 // hearts it fills). New foods live in one save map (`pantry`) so old saves just start with an empty one.
 // Apples, mushrooms, fish and cooked fish keep their own old fields. HP is 4 per heart.
 
-export type PantryId = "banana" | "flower" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea";
+export type PantryId = "banana" | "flower" | "heartfruit" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea";
 export type RawFood = "fish" | "apple" | "mushroom" | "banana" | "flower";
 
 export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string }> = {
   banana: { name: "Banana", hp: 4, blurb: "Peel it and eat it for one heart. Cook it for more." },
   flower: { name: "Sweet Flower", hp: 2, blurb: "Sip the sweet middle for half a heart. Brew it on a fire for tea." },
+  heartfruit: { name: "Heartfruit", hp: 20, blurb: "Glossy, plump and bursting with juice. Very rare. It glows a little." },
   bakedApple: { name: "Baked Apple", hp: 8, blurb: "Warm and soft. Two hearts." },
   roastBanana: { name: "Roast Banana", hp: 8, blurb: "Gooey and sweet. Two hearts." },
   skewer: { name: "Mushroom Skewer", hp: 12, blurb: "Heart mushrooms on a stick. Three hearts." },

@@ -387,7 +387,7 @@ export const live = {
   nearJailMan: false,
   nearDeepChest: false,
   /** Run 157 PANTRY: a banana plant / flower clump in reach, the cook fire index in reach (-1), the Cook panel. */
-  nearPick: null as "banana" | "flower" | null,
+  nearPick: null as "banana" | "flower" | "heartfruit" | null,
   nearCookFire: -1,
   cookOpen: false,
   jailCaught: 0,

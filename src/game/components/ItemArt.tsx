@@ -250,6 +250,18 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="62,24 70,18 78,24 74,28 66,28" fill="#d8a080"/>
     `,
   },
+  heartfruit: {
+    bg: "#2a1a22",
+    draw: `
+      <circle cx="50" cy="50" r="40" fill="#ff6a8a" opacity="0.18"/>
+      <polygon points="50,86 20,56 18,40 26,28 38,24 50,32 62,24 74,28 82,40 80,56" fill="#c8183e"/>
+      <polygon points="50,80 26,56 24,42 30,32 40,30 50,38" fill="#e8304e"/>
+      <polygon points="32,36 40,32 44,40 36,46" fill="#ffd0da"/>
+      <polygon points="60,42 64,40 66,46 62,48" fill="#ffd0da" opacity="0.7"/>
+      <polygon points="48,32 50,14 54,14 53,32" fill="#4a3a20"/>
+      <polygon points="54,18 72,10 76,18 60,24" fill="#4a9a3a"/>
+    `,
+  },
   flowerTea: {
     bg: "#2a2218",
     draw: `

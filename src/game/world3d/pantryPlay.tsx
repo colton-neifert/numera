@@ -13,6 +13,10 @@ import { Flame } from "./actors";
 import { sparkAt } from "./fx";
 import { FIRE_PIT } from "./village";
 import { FOREST } from "./forestPocket";
+import { RUIN_TOWER } from "./landmarks";
+import { HOLLOW_OAK, LOOKOUT } from "./northFields";
+import { SLED_GATE } from "./sledHill";
+import { BONES } from "./worldEvents";
 
 // Home-wood spots were picked clear of the inner trunks, the great oak, the home tree, both logs and the spawn
 // (probe in Run 157: 1.9 m+ clear on every side).
@@ -27,6 +31,16 @@ export const FLOWERS = [
   { x: FIRE_PIT.x + 6.5, z: FIRE_PIT.z + 6 },
   { x: FIRE_PIT.x - 6.5, z: FIRE_PIT.z + 8.5 },
 ];
+/** Run 157 HEARTFRUIT (Payton): exactly five rare heartfruit bushes in the whole game, one per area, each tucked
+ *  out of the way. Hint: a faint pink glow and a sweet smell when you are close. Regrow slowly. */
+export const HEARTFRUITS = [
+  { x: RUIN_TOWER.x - 3.2, z: RUIN_TOWER.z - 3.4 },
+  { x: HOLLOW_OAK.x + 0.4, z: HOLLOW_OAK.z - 3.6 },
+  { x: BONES.x - 2.6, z: BONES.z + 2.2 },
+  { x: LOOKOUT.x - 2.6, z: LOOKOUT.z - 2.2 },
+  { x: SLED_GATE.x - 3.2, z: SLED_GATE.z + 3.0 },
+];
+const HEARTFRUIT_REGROW = 900;
 export const COOK_FIRES = [
   { x: FOREST.x + 11.5, z: FOREST.z - 0.5, name: "Home cook fire" },
   { x: FIRE_PIT.x - 3.4, z: FIRE_PIT.z - 3.6, name: "Oakstead cook pot" },
@@ -40,6 +54,7 @@ const COOK_R = 2.4;
 export const pantryState = {
   banana: BANANAS.map(() => 0),
   flower: FLOWERS.map(() => 0),
+  heartfruit: HEARTFRUITS.map(() => 0),
   ver: 0,
 };
 
@@ -51,7 +66,7 @@ function say(text: string, ms = 2200) {
 /** Called from the play loop. `talk` is the F / chip press this frame. */
 export function stepPantry(dt: number, talk: boolean) {
   let ch = false;
-  for (const k of ["banana", "flower"] as const) {
+  for (const k of ["banana", "flower", "heartfruit"] as const) {
     const a = pantryState[k];
     for (let i = 0; i < a.length; i++)
       if (a[i]! > 0) {
@@ -61,7 +76,7 @@ export function stepPantry(dt: number, talk: boolean) {
   }
   if (ch) pantryState.ver++;
   const free = !live.house && !live.mounted && !live.swim && live.realm === "surface" && !live.realmWarp;
-  let pick: "banana" | "flower" | null = null;
+  let pick: "banana" | "flower" | "heartfruit" | null = null;
   let pi = -1;
   let cook = -1;
   if (free) {
@@ -79,6 +94,14 @@ export function stepPantry(dt: number, talk: boolean) {
         pi = i;
       }
     });
+    HEARTFRUITS.forEach((f, i) => {
+      if (pantryState.heartfruit[i]! > 0) return;
+      const d = Math.hypot(live.x - f.x, live.z - f.z);
+      if (!pick && d < PICK_R) {
+        pick = "heartfruit";
+        pi = i;
+      } else if (d < 9 && !live.listen) live.listen = "Something smells sweet nearby.";
+    });
     COOK_FIRES.forEach((c, i) => {
       if (cook < 0 && Math.hypot(live.x - c.x, live.z - c.z) < COOK_R) cook = i;
     });
@@ -95,7 +118,7 @@ export function stepPantry(dt: number, talk: boolean) {
     sparkAt(b.x, heightAt(b.x, b.z) + 2.2, b.z, 6);
     sfx.pick();
     live.grabT = 0.5;
-    say(`${n} bananas! +1 ♥ each. Cook them for more.`);
+    say(`${n} bananas! Cook them for more.`);
   } else if (pick === "flower") {
     useGame.getState().addPantry("flower", 1);
     pantryState.flower[pi] = FLOWER_REGROW;
@@ -104,7 +127,16 @@ export function stepPantry(dt: number, talk: boolean) {
     sparkAt(f.x, heightAt(f.x, f.z) + 0.4, f.z, 5);
     sfx.pick();
     live.grabT = 0.5;
-    say("A sweet flower! +½ ♥. Brew it into tea on a fire.");
+    say("A sweet flower! Brew it into tea on a fire.");
+  } else if (pick === "heartfruit") {
+    useGame.getState().addPantry("heartfruit", 1);
+    pantryState.heartfruit[pi] = HEARTFRUIT_REGROW;
+    pantryState.ver++;
+    const f = HEARTFRUITS[pi]!;
+    sparkAt(f.x, heightAt(f.x, f.z) + 0.9, f.z, 10);
+    sfx.pick();
+    live.grabT = 0.5;
+    say("A Heartfruit! So rare. It's in your backpack.", 2800);
   } else if (cook >= 0) {
     live.cookOpen = true;
   }
@@ -178,6 +210,62 @@ function FlowerClump({ x, z, i }: { x: number; z: number; i: number }) {
   );
 }
 
+function HeartfruitBush({ x, z, i }: { x: number; z: number; i: number }) {
+  const y = heightAt(x, z);
+  const fruit = useRef<THREE.Group>(null);
+  const m = useMemo(
+    () => ({
+      leaf: mat("#2f6a34"),
+      leaf2: mat("#3d7e3a"),
+      stem: mat("#4a3a20"),
+      fruit: new THREE.MeshPhongMaterial({ color: "#d8183e", emissive: "#5a0818", shininess: 90, specular: "#ffd0da", flatShading: true }),
+      shine: new THREE.MeshBasicMaterial({ color: "#ffe0e8" }),
+      glow: new THREE.MeshBasicMaterial({ color: "#ff7a9a", transparent: true, opacity: 0.16, depthWrite: false }),
+    }),
+    [],
+  );
+  useFrame(({ clock }) => {
+    if (!fruit.current) return;
+    fruit.current.visible = pantryState.heartfruit[i] === 0;
+    const t = clock.elapsedTime;
+    fruit.current.position.y = 0.95 + Math.sin(t * 1.4 + i) * 0.015;
+    fruit.current.scale.setScalar(1 + Math.sin(t * 2.2 + i) * 0.025);
+  });
+  return (
+    <group position={[x, y, z]}>
+      {[0, 1.3, 2.6, 3.9, 5.2].map((a, k) => (
+        <mesh key={k} position={[Math.sin(a) * 0.32, 0.38 + (k % 2) * 0.12, Math.cos(a) * 0.32]} rotation={[0.3 * Math.cos(a), a, 0.3 * Math.sin(a)]} material={k % 2 ? m.leaf2 : m.leaf} castShadow>
+          <dodecahedronGeometry args={[0.32, 0]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.78, 0]} material={m.stem}>
+        <cylinderGeometry args={[0.02, 0.03, 0.3, 4]} />
+      </mesh>
+      <group ref={fruit} position={[0, 0.95, 0]}>
+        {/* Plump heart-ish fruit: two lobes over a rounded point, glossy with a highlight and a soft glow. */}
+        <mesh position={[-0.07, 0.04, 0]} material={m.fruit} castShadow>
+          <icosahedronGeometry args={[0.13, 1]} />
+        </mesh>
+        <mesh position={[0.07, 0.04, 0]} material={m.fruit} castShadow>
+          <icosahedronGeometry args={[0.13, 1]} />
+        </mesh>
+        <mesh position={[0, -0.07, 0]} rotation={[Math.PI, 0, 0]} material={m.fruit}>
+          <coneGeometry args={[0.15, 0.18, 7]} />
+        </mesh>
+        <mesh position={[-0.09, 0.1, 0.1]} material={m.shine}>
+          <icosahedronGeometry args={[0.028, 0]} />
+        </mesh>
+        <mesh position={[0, 0.17, 0]} rotation={[0, 0, 0.5]} material={m.leaf2}>
+          <boxGeometry args={[0.16, 0.02, 0.07]} />
+        </mesh>
+        <mesh material={m.glow}>
+          <sphereGeometry args={[0.34, 10, 8]} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 function CookFire({ x, z }: { x: number; z: number }) {
   const y = heightAt(x, z);
   const m = useMemo(() => ({ rock: mat("#5e584c"), wood: mat("#4a3020"), pot: mat("#2a2a2e"), soup: mat("#b8743a") }), []);
@@ -233,6 +321,13 @@ export function PantryWorld() {
         <Near key={`f${i}`} x={f.x} z={f.z} r={34}>
           <Keep>
             <FlowerClump {...f} i={i} />
+          </Keep>
+        </Near>
+      ))}
+      {HEARTFRUITS.map((f, i) => (
+        <Near key={`h${i}`} x={f.x} z={f.z} r={40}>
+          <Keep>
+            <HeartfruitBush {...f} i={i} />
           </Keep>
         </Near>
       ))}
