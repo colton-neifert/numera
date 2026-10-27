@@ -314,6 +314,8 @@ export function OverworldScreen() {
   const [reel, setReel] = useState<{ id: string; beat: number } | null>(null);
   const [reelFade, setReelFade] = useState(false);
   const lastArea = useRef("field");
+  const realmLabel = useRef("");
+  const [realmShown, setRealmShown] = useState("");
   const lastMusic = useRef<string>("");
   const bannerT = useRef<number | undefined>(undefined);
   const gems = useGame((s) => s.gems);
@@ -616,6 +618,9 @@ export function OverworldScreen() {
         setWriteBack(null);
         stopSpeech();
       }
+      // Run 156: the top-left label follows off-map realms (jail, sled hill, caves) instead of staying on the world name.
+      const rl = live.realm && live.realm !== "surface" && live.realmName ? live.realmName : "";
+      if (rl !== realmLabel.current) { realmLabel.current = rl; setRealmShown(rl); }
       const snowD = Math.hypot(live.x - SNOW_AT.x, live.z - SNOW_AT.z);
       // Overworld place names only: dungeon rooms reuse meadow-range coordinates (grave room 1 sits on Oakstead's x/z).
       const outdoors = useGame.getState().currentWorld === "meadow" && (!live.realm || live.realm === "surface") && !live.house;
@@ -1457,8 +1462,8 @@ export function OverworldScreen() {
       ) : null}
       <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${pack ? "hidden" : ""}`}>
         <div className="panel pointer-events-auto max-w-[70%] rounded-lg px-3 py-2">
-          <p className="text-[11px] tracking-wide text-[#e8d48a] uppercase">{meta.region}</p>
-          <p className="font-display text-lg leading-tight font-semibold">{meta.name}</p>
+          <p className="text-[11px] tracking-wide text-[#e8d48a] uppercase">{realmShown ? meta.name : meta.region}</p>
+          <p className="font-display text-lg leading-tight font-semibold">{realmShown || meta.name}</p>
         </div>
         {/* Short (phone-landscape) screens: Backpack and Map sit beside the hearts panel instead of under it, where they
             covered the top row of touch buttons (_hudshot 844x390). */}

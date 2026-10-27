@@ -82,3 +82,6 @@
 - Reward: quests.magic plus skill_fire. The meter refills over 40 s; the Fire Ring goes on a C slot. The `teachSkill(id)` hook in skills.ts is for future teachers. Both are in the test kit.
 - QA: screenshots/_r155jail.mjs and _r155ninja.mjs; sheet at run155/jail-sheet.png.
 - Next: forest areas and the invisible-wall audit → garden anger → backpack.
+
+## Run 156 — Location label for realms
+- The top-left panel shows the realm name (for example "The Stockade") whenever you are in an off-map realm. Above it, the world name moves to the small line.
