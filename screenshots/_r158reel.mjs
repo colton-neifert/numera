@@ -27,7 +27,7 @@ await page.waitForTimeout(3000);
 const N = Math.round(len * FPS);
 for (let i = 0; i < N; i++) {
   await page.evaluate((t) => new Promise((r) => { window.__reelT = t; requestAnimationFrame(() => requestAnimationFrame(r)); }), i / FPS);
-  await page.locator("#reel").screenshot({ path: `${dir}/f${String(i).padStart(4, "0")}.png` });
+  await page.screenshot({ path: `${dir}/f${String(i).padStart(4, "0")}.png`, timeout: 120000 });
   if (i % 100 === 0) console.log("frame", i, "/", N);
 }
 await browser.close();

@@ -16,6 +16,8 @@ const simT = (clock: { elapsedTime: number }) => (globalThis as { __reelT?: numb
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 const SKIN = "#b3402f";
 const SKIN_D = "#8a2c22";
+export const SHIRT = "#6e1816"; // Payton's reference: a fitted dark red shirt
+const CRIMSON = "#7a1010";
 /** Matte mottled skin (one shared texture): uneven blotches, pores and faint vein-dark streaks, so it isn't flat paint. */
 function skinTex() {
   const c = document.createElement("canvas");
@@ -54,6 +56,9 @@ function skinMats() {
   if (MATS) return MATS;
   const m = (color: string, flat: boolean, vc = false) => new THREE.MeshStandardMaterial({ color, map: tex(), roughness: 0.82, metalness: 0, flatShading: flat, vertexColors: vc });
   MATS = { skin: m(SKIN, false), skinFlat: m(SKIN, true), dark: m(SKIN_D, false), head: m("#ffffff", true, true) };
+  // Placeholder white shirt (colour to come from Payton): matte cloth, the muscles still read through its shape.
+  MATS.shirt = new THREE.MeshStandardMaterial({ color: SHIRT, roughness: 0.95, metalness: 0, flatShading: true });
+  MATS.crease = new THREE.MeshStandardMaterial({ color: "#3a0c0a", roughness: 1, flatShading: true });
   return MATS;
 }
 const HAIR = "#e6e2da";
@@ -64,15 +69,15 @@ const HAIR_CLUMPS = (() => {
   let s = 11;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let row = 0; row < 2; row++) {
-    const n = row ? 11 : 14;
+    const n = row ? 12 : 15;
     for (let i = 0; i < n; i++) {
       const a = 1.1 + (i / (n - 1)) * (Math.PI * 2 - 2.2) + (rnd() - 0.5) * 0.15;
-      out.push({ a, r: row ? 0.15 : 0.2, y: row ? 0.24 : 0.12, len: 0.55 + rnd() * 0.55 + (Math.abs(Math.cos(a)) > 0.6 && Math.cos(a) < 0 ? 0.25 : 0), w: 0.07 + rnd() * 0.04, out: 0.3 + rnd() * 0.45, twist: rnd() * 3 });
+      out.push({ a, r: row ? 0.15 : 0.2, y: row ? 0.24 : 0.12, len: 0.78 + rnd() * 0.28 + (Math.cos(a) < -0.6 ? 0.12 : 0), w: 0.13 + rnd() * 0.04, out: 0.08 + rnd() * 0.12, twist: rnd() * 3 });
     }
   }
   // two strands that fall beside the face
-  out.push({ a: 1.15, r: 0.21, y: 0.16, len: 0.62, w: 0.06, out: 0.1, twist: 1 });
-  out.push({ a: -1.15, r: 0.21, y: 0.16, len: 0.7, w: 0.06, out: 0.1, twist: 2 });
+  out.push({ a: 1.05, r: 0.21, y: 0.16, len: 0.9, w: 0.1, out: 0.14, twist: 1 });
+  out.push({ a: -1.05, r: 0.21, y: 0.16, len: 0.95, w: 0.1, out: 0.14, twist: 2 });
   return out;
 })();
 const BLACK = "#16141a";
@@ -118,6 +123,17 @@ function makeCloak(seed = 7) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  // outside: black, the shredded hem and edges fading to crimson (reference sheet)
+  const col: number[] = [];
+  const blk = new THREE.Color(BLACK), red = new THREE.Color(CRIMSON), cc = new THREE.Color();
+  for (let i = 0; i < pos.length / 3; i++) {
+    const y = -pos[i * 3 + 1]! / h;
+    const c = i % (cols + 1);
+    const edge = Math.min(c, cols - c) < 2 ? 0.5 : 0;
+    cc.copy(blk).lerp(red, Math.min(1, Math.max(0, (y - 0.62) / 0.3) + edge * y));
+    col.push(cc.r, cc.g, cc.b);
+  }
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
@@ -306,23 +322,24 @@ function Arm({ side, pose, anim }: { side: 1 | -1; pose: "idle" | "cast"; anim?:
     const swing = A ? Math.sin(A.walk + (side > 0 ? Math.PI : 0)) * A.walkAmt * 0.45 : 0;
     const th = A ? Math.min(1, A.throwZ / 2) : 0; // throw: both arms thrust straight out
     if (up.current) up.current.rotation.set(lerp(lerp(0.05 + swing, -1.25, c), -1.5, th), 0, lerp(lerp(side * 0.12, side * 0.05, c), side * 0.02, th));
-    if (fore.current) fore.current.rotation.set(lerp(lerp(0.12 + Math.max(0, -swing) * 0.4, 0, c), 0, th), 0, lerp(lerp(0, side * -1.05, c), side * -0.2, th));
+    if (fore.current) fore.current.rotation.set(lerp(lerp(-0.35 - Math.max(0, -swing) * 0.7, -0.2, c), 0, th), 0, lerp(lerp(0, side * -1.05, c), side * -0.2, th));
   });
   return (
     <group ref={up} position={[side * 0.74, 2.6, 0]}>
       <mesh position={[0, -0.36, 0]}>
-        <capsuleGeometry args={[0.19, 0.5, 4, 8]} />
-        <primitive object={skinMats().skin} attach="material" />
+        <capsuleGeometry args={[0.2, 0.5, 4, 8]} />
+        <primitive object={skinMats().shirt} attach="material" />
       </mesh>
       <group ref={fore} position={[0, -0.74, 0]}>
         <mesh position={[0, -0.32, 0]}>
           <capsuleGeometry args={[0.16, 0.46, 4, 8]} />
           <primitive object={skinMats().skin} attach="material" />
         </mesh>
-        <Band r={0.18} h={0.24} n={8} y={-0.5} />
+        <Band r={0.19} h={0.42} n={7} y={-0.42} />
+        <Band r={0.195} h={0.06} n={7} y={-0.26} />
         <mesh position={[0, -0.7, 0]}>
-          <boxGeometry args={[0.17, 0.2, 0.11]} />
-          <primitive object={skinMats().dark} attach="material" />
+          <boxGeometry args={[0.24, 0.26, 0.17]} />
+          <primitive object={skinMats().skinFlat} attach="material" />
         </mesh>
       </group>
     </group>
@@ -385,15 +402,22 @@ export function PowerBall({ grow = 1, anim }: { grow?: number; anim?: { current:
 export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "cast"; ball?: number; anim?: { current: VeyrAnim } }) {
   const root = useRef<THREE.Group>(null);
   const legs = useRef<(THREE.Group | null)[]>([]);
+  const knees = useRef<(THREE.Group | null)[]>([]);
   const hair = useRef<(THREE.Group | null)[]>([]);
   const ballG = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const t = simT(clock);
     const A = anim?.current;
     // breathing: a slow chest rise
+    if (root.current) root.current.position.y = -(A?.cast ?? 0) * 0.22;
     if (root.current) root.current.scale.set(1.3 * (1 + Math.sin(t * 1.4) * 0.008), 1.3 * (1 + Math.sin(t * 1.4) * 0.012), 1.3);
     legs.current.forEach((g, i) => {
-      if (g) g.rotation.x = A ? Math.sin(A.walk + (i ? Math.PI : 0)) * A.walkAmt * 0.42 : 0;
+      const ph = A ? A.walk + (i ? Math.PI : 0) : 0;
+      if (g) g.rotation.x = A ? Math.sin(ph) * A.walkAmt * 0.42 : 0;
+      // knee: a soft bend at rest, a deep bend while the leg swings forward (foot lifts clear), straight when planted
+      const k = knees.current[i];
+      if (k) k.rotation.x = 0.06 + (A ? Math.max(0, Math.cos(ph)) * A.walkAmt * 0.75 : 0) + (A ? A.cast * 0.5 : 0);
+      if (g && A) g.rotation.x += -A.cast * 0.28; // power crouch: hips back, knees forward
     });
     // hair in the wind: each clump pivots at its root on the scalp, phase-offset
     const wind = (A?.wind ?? 0.6) + (A ? A.walkAmt * 0.6 : 0);
@@ -427,50 +451,103 @@ export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "
   // ~4.3 m tall: he towers over the hero.
   return (
     <group ref={root} scale={1.3}>
-      {/* legs + boots */}
+      {/* legs: hip pivot > thigh > knee pivot > shin > ankle > shaped boot (heel, foot, rounded toe, cuff) */}
       {[-1, 1].map((s, li) => (
         <group key={s} position={[s * 0.27, 1.55, 0]} ref={(el) => { legs.current[li] = el; }}>
-        <group position={[0, -1.55, 0]}>
-          <mesh position={[0, 1.02, 0]}>
-            <capsuleGeometry args={[0.21, 0.95, 4, 8]} />
+          <mesh position={[0, -0.36, 0]}>
+            <capsuleGeometry args={[0.22, 0.48, 4, 8]} />
             <meshLambertMaterial color="#2a2028" />
           </mesh>
-          <mesh position={[0, 0.25, 0.05]}>
-            <boxGeometry args={[0.32, 0.5, 0.46]} />
-            <meshLambertMaterial color="#1c1612" />
-          </mesh>
-          <Band r={0.19} h={0.12} n={8} y={0.44} />
-        </group>
+          <group position={[0, -0.74, 0]} ref={(el) => { knees.current[li] = el; }}>
+            {/* armoured knee cap with a silver spike */}
+            <mesh position={[0, 0, 0.17]} scale={[1, 1, 0.7]}>
+              <icosahedronGeometry args={[0.17, 0]} />
+              <meshLambertMaterial color="#141012" flatShading />
+            </mesh>
+            <mesh position={[0, 0, 0.3]} rotation={[Math.PI / 2, 0, 0]}>
+              <coneGeometry args={[0.07, 0.12, 4]} />
+              <meshStandardMaterial color="#c8c8d0" metalness={0.8} roughness={0.3} flatShading />
+            </mesh>
+            <mesh position={[0, -0.3, 0]}>
+              <capsuleGeometry args={[0.18, 0.42, 4, 8]} />
+              <meshLambertMaterial color="#2a2028" />
+            </mesh>
+            <group position={[0, -0.62, 0]}>
+              {/* boot shaft + cuff with the spiked band */}
+              <mesh position={[0, 0.26, 0]}>
+                <cylinderGeometry args={[0.24, 0.2, 0.74, 8]} />
+                <meshLambertMaterial color="#141012" flatShading />
+              </mesh>
+              <Band r={0.25} h={0.1} n={8} y={0.58} />
+              {/* heel */}
+              <mesh position={[0, -0.13, -0.06]}>
+                <boxGeometry args={[0.26, 0.12, 0.2]} />
+                <meshLambertMaterial color="#141010" />
+              </mesh>
+              {/* foot, sloping down to the toe */}
+              <mesh position={[0, -0.12, 0.16]} rotation={[0.18, 0, 0]}>
+                <boxGeometry args={[0.28, 0.16, 0.36]} />
+                <meshLambertMaterial color="#1c1612" />
+              </mesh>
+              <mesh position={[0, -0.13, 0.35]} scale={[1, 0.6, 1.1]}>
+                <sphereGeometry args={[0.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+                <meshLambertMaterial color="#1c1612" />
+              </mesh>
+              <mesh position={[0, -0.185, 0.12]}>
+                <boxGeometry args={[0.29, 0.03, 0.56]} />
+                <meshLambertMaterial color="#0c0a0a" />
+              </mesh>
+            </group>
+          </group>
         </group>
       ))}
       {/* torso: broad, bare chest under the open cloak */}
       <mesh position={[0, 2.1, 0]} scale={[1, 1, 0.6]}>
         <cylinderGeometry args={[0.74, 0.44, 1.3, 8]} />
-        <primitive object={skinMats().skinFlat} attach="material" />
+        <primitive object={skinMats().shirt} attach="material" />
       </mesh>
       {/* broad flat male chest: angular pec plates set into the torso, a sternum line, and abs */}
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * 0.25, 2.34, 0.33]} rotation={[0.12, s * 0.22, s * -0.08]}>
           <boxGeometry args={[0.44, 0.3, 0.1]} />
-          <primitive object={skinMats().skinFlat} attach="material" />
+          <primitive object={skinMats().shirt} attach="material" />
         </mesh>
       ))}
       {/* six-pack: 2 x 3 ab blocks over a dark plate, so the creases between them read clearly */}
       <mesh position={[0, 1.93, 0.31]}>
         <boxGeometry args={[0.4, 0.52, 0.06]} />
-        <meshLambertMaterial color="#2a0604" />
+        <primitive object={skinMats().crease} attach="material" />
       </mesh>
       {[0, 1, 2].map((k) =>
         [-1, 1].map((s) => (
           <mesh key={`${k}${s}`} position={[s * 0.095, 2.09 - k * 0.16, 0.36 - k * 0.012]} rotation={[0.1, s * 0.12, 0]}>
             <boxGeometry args={[0.14, 0.125, 0.1]} />
-            <primitive object={skinMats().skinFlat} attach="material" />
+            <primitive object={skinMats().shirt} attach="material" />
           </mesh>
         )),
       )}
+      {/* open V collar: skin showing at the neck */}
+      <mesh position={[0, 2.58, 0.37]} rotation={[Math.PI - 0.25, 0, 0]} scale={[1, 1, 0.18]}>
+        <coneGeometry args={[0.2, 0.46, 3]} />
+        <primitive object={skinMats().skinFlat} attach="material" />
+      </mesh>
       {/* spiked belt */}
       <group position={[0, 1.5, 0]} scale={[1, 1, 0.66]}>
-        <Band r={0.46} h={0.16} n={14} />
+        <mesh>
+          <cylinderGeometry args={[0.47, 0.47, 0.2, 14]} />
+          <meshLambertMaterial color={BLACK} />
+        </mesh>
+        {/* silver pyramid studs */}
+        {Array.from({ length: 12 }, (_, i) => {
+          const a = (i / 12) * Math.PI * 2;
+          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(a), 0, Math.cos(a)));
+          return (
+            <mesh key={i} position={[Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5]} quaternion={q}>
+              <coneGeometry args={[0.075, 0.08, 4]} />
+              <meshStandardMaterial color="#c8c8d0" metalness={0.8} roughness={0.3} flatShading />
+            </mesh>
+          );
+        })}
       </group>
       <mesh position={[0, 1.5, 0.32]}>
         <boxGeometry args={[0.2, 0.18, 0.05]} />
@@ -492,7 +569,7 @@ export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "
         {HAIR_CLUMPS.map((c, i) => (
           <group key={i} ref={(el) => { hair.current[i] = el; }} position={[Math.sin(c.a) * c.r, c.y, Math.cos(c.a) * c.r - 0.03]} rotation={[-Math.cos(c.a) * c.out, 0, Math.sin(c.a) * c.out]}>
             <mesh position={[0, -c.len / 2, 0]} rotation={[Math.PI, c.twist, 0]}>
-              <coneGeometry args={[c.w, c.len, 5]} />
+              <coneGeometry args={[c.w, c.len, 7]} />
               <meshLambertMaterial color={i % 3 ? HAIR : HAIR_2} flatShading />
             </mesh>
           </group>
@@ -501,8 +578,8 @@ export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "
       </group>
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * 0.7, 2.62, 0]} scale={[1, 0.85, 0.9]}>
-          <icosahedronGeometry args={[0.24, 1]} />
-          <primitive object={skinMats().skinFlat} attach="material" />
+          <icosahedronGeometry args={[0.25, 1]} />
+          <primitive object={skinMats().shirt} attach="material" />
         </mesh>
       ))}
       <Arm side={1} pose={pose} anim={anim} />
@@ -513,27 +590,21 @@ export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "
         <meshLambertMaterial color={BLACK} />
       </mesh>
       <mesh ref={cloak} geometry={cloakGeo} position={[0, 2.85, -0.02]}>
-        <meshLambertMaterial color={BLACK} side={THREE.DoubleSide} />
+        <meshLambertMaterial vertexColors side={THREE.FrontSide} />
       </mesh>
-      {/* sewn patches with stitch marks */}
-      {[
-        [0.55, 1.8, -0.62, 0.7, "#2a2630"],
-        [-0.7, 1.2, -0.58, -0.8, "#24202a"],
-        [0.1, 0.95, -0.98, 0.1, "#302a26"],
-      ].map(([x, y, z, ry, c], i) => (
-        <group key={i} position={[x as number, y as number, z as number]} rotation={[0, (ry as number) + Math.PI, 0]}>
-          <mesh>
-            <planeGeometry args={[0.32, 0.26]} />
-            <meshLambertMaterial color={c as string} side={THREE.DoubleSide} />
-          </mesh>
-          {[-0.12, -0.04, 0.04, 0.12].map((sx) => (
-            <mesh key={sx} position={[sx, 0.13, -0.005]}>
-              <boxGeometry args={[0.012, 0.05, 0.005]} />
-              <meshBasicMaterial color="#8a8070" />
-            </mesh>
-          ))}
-        </group>
-      ))}
+      {/* crimson lining (same sheet, inner face) */}
+      <mesh geometry={cloakGeo} position={[0, 2.85, -0.02]}>
+        <meshLambertMaterial color={CRIMSON} side={THREE.BackSide} />
+      </mesh>
+      {/* high standing collar behind the neck: black outside, crimson inside */}
+      <mesh position={[0, 3.02, -0.06]}>
+        <cylinderGeometry args={[0.5, 0.42, 0.62, 12, 1, true, Math.PI * 0.62, Math.PI * 0.76]} />
+        <meshLambertMaterial color={BLACK} side={THREE.FrontSide} />
+      </mesh>
+      <mesh position={[0, 3.02, -0.06]}>
+        <cylinderGeometry args={[0.5, 0.42, 0.62, 12, 1, true, Math.PI * 0.62, Math.PI * 0.76]} />
+        <meshLambertMaterial color={CRIMSON} side={THREE.BackSide} />
+      </mesh>
       {anim ? (
         <group ref={ballG} visible={false}>
           <PowerBall grow={ball} anim={anim} />
@@ -548,7 +619,7 @@ export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "
 }
 
 /** Dev only: mount a single portrait view into el (for screenshot sheets). */
-export async function mountVeyrSheet(el: HTMLElement, view: "front" | "threeq" | "cast" | "face" | "side") {
+export async function mountVeyrSheet(el: HTMLElement, view: "front" | "threeq" | "cast" | "face" | "side" | "back" | "hero") {
   const { createRoot } = await import("react-dom/client");
   const { Canvas } = await import("@react-three/fiber");
   const cams: Record<string, [number, number, number, number, number, number, number]> = {
@@ -556,7 +627,9 @@ export async function mountVeyrSheet(el: HTMLElement, view: "front" | "threeq" |
     threeq: [5.1, 3.1, 6.0, 0, 2.3, 0, 40],
     cast: [3.1, 3.4, 5.5, 0, 2.9, 0.6, 42],
     face: [0.6, 4.4, 2.5, 0, 4.35, 0, 34],
-    side: [2.3, 4.2, 0.3, 0, 4.2, 0, 34],
+    side: [8.4, 2.6, 0.2, 0, 2.3, 0, 40],
+    back: [0, 2.8, -8.4, 0, 2.3, 0, 40],
+    hero: [2.8, 1.4, 7.2, 0, 2.6, 0, 40],
   };
   const c = cams[view]!;
   const root = createRoot(el);
@@ -567,6 +640,7 @@ export async function mountVeyrSheet(el: HTMLElement, view: "front" | "threeq" |
       <directionalLight position={[3, 5, 4]} intensity={2.2} />
       <directionalLight position={[0, 3, 6]} intensity={0.9} />
       <directionalLight position={[-4, 3, -2]} intensity={0.5} color="#a0b0ff" />
+      <directionalLight position={[0, 4, -6]} intensity={1.2} color="#ffd0c0" />
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[3, 24]} />
         <meshLambertMaterial color="#4a4448" />
@@ -635,6 +709,7 @@ export async function mountVeyrReel(el: HTMLElement) {
       <hemisphereLight args={["#d8d0e8", "#302830", 1.1]} />
       <directionalLight position={[3, 5, 4]} intensity={2.2} />
       <directionalLight position={[0, 3, 6]} intensity={0.9} />
+      <directionalLight position={[0, 4, -6]} intensity={1.2} color="#ffd0c0" />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 10]}>
         <planeGeometry args={[30, 60]} />
         <meshLambertMaterial color="#5a5258" />
