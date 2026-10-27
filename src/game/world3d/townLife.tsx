@@ -14,6 +14,7 @@ import { useGame } from "../store";
 import { revealItem } from "../items";
 import { consumeTalk as consumeTalkRaw, moveAxes } from "../input";
 import { lamb } from "./mats";
+import { registerPlot, stepGardens } from "./gardenAnger";
 
 export const SMITH_AT = { x: 40, z: -52 };
 export const FARM_AT = { x: 50, z: -98 };
@@ -404,6 +405,23 @@ function FarmYard() {
     }
     return list;
   }, []);
+  // Run 156 GARDEN_ANGER: the rows belong to Bramble (and Holt); jump in them and they flatten (and he yells).
+  const cropRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const plot = useMemo(
+    () => registerPlot({ id: "farm", owners: ["bramble", "holt"], x, z, x0: 2.7, x1: 9.9, z0: -1.8, z1: 2.6 }, rows.map((p) => ({ x: x + p.x, z: z + p.z }))),
+    [rows, x, z],
+  );
+  useFrame((_, dt) => {
+    stepGardens(Math.min(dt, 0.1));
+    plot.crops.forEach((c, i) => {
+      const m = cropRefs.current[i];
+      if (!m) return;
+      const k = 1 - c.flat * 0.8;
+      m.scale.set(1 + c.flat * 0.6, k, 1 + c.flat * 0.6);
+      m.position.y = rows[i]!.h * 0.5 * k;
+      m.rotation.z = c.flat * 0.5 * ((i % 2) * 2 - 1);
+    });
+  });
   return (
     <group position={[x, y, z]}>
       <mesh position={[6.2, 0.04, 1.2]} rotation={[-Math.PI / 2, 0, 0.08]} receiveShadow>
@@ -411,7 +429,7 @@ function FarmYard() {
         {lamb("#8a6a38", { kind: "dirt" })}
       </mesh>
       {rows.map((p, i) => (
-        <mesh key={i} position={[p.x, p.h * 0.5, p.z]} castShadow>
+        <mesh key={i} ref={(m) => { cropRefs.current[i] = m; }} position={[p.x, p.h * 0.5, p.z]} castShadow>
           <coneGeometry args={[0.08, p.h, 4]} />
           {lamb(p.c, { kind: "leaf" })}
         </mesh>

@@ -99,3 +99,10 @@
   1. Village fences. Collision for 27 fence runs (yards, paddock, farm, plus the (6,-60) NE spot, which is the old home-yard fence) but no fence art is mounted (MeadowFences is unused). A raycast sweep (_r156fences.mjs) found none of them drawn, so the fences are no longer solid and can't be stood on (FENCES_DRAWN = false; set it to true if fence art comes back).
   2. Oakstead Field ring. The stop line is smooth (R+1.9 inside, R+12.4 outside) but the trunks are jittered with gaps, so you stopped short in open air. An undergrowth hedge of bushes plus the odd boulder now stands on both stop lines (gates left open).
 - Re-probe: v:fence 0 (was 7 clusters). Left over: "ring" hits are spots inside the tree band, reachable only by the probe. "h" (houses) and "pal" (palisade) were checked by eye: real walls, just missed by the probe's rays. Files: run156/walls/candidates-after.json, run156/walls-sheet.png.
+
+## Run 156c — Garden anger
+- gardenAnger.ts holds a plot registry (registerPlot), so other gardens can join. The farm rows belong to Bramble and Holt.
+- Landing a jump in the rows flattens the crops within 1.25 m. The nearest owner yells (3 rising levels of lines), turns mad and chases using the existing npcMad chase (shoves the air, no damage).
+- Running through the rows flattens what you touch: the first time gives a hint, and after 5 flattened crops he gets mad.
+- He calms after 18–30 s of real time. Crops regrow over 40 s.
+- QA: screenshots/_r156garden.mjs (jump → mad 5 and a yell, calm → 0). Sheet: run156/garden-sheet.png.
