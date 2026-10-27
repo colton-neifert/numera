@@ -4,6 +4,7 @@ import { FieldSpots } from "./fieldSpots";
 import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { GemDive, dive, startDive } from "./gemDive";
+import { SledGate, SledHill, collideSled, collideSledGate, stepSled } from "./sledHill";
 import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
 import { collideCastleField, watchCastleField, FIELD_NAME } from "./castleField";
@@ -844,8 +845,14 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   }
   if (!onSurface()) {
     if (live.realm === "grotto") return collideGrotto(x, z) ?? { x, z };
+    if (live.realm === "sled") return collideSled(x, z) ?? { x, z };
     const caveSpace = collideCave(x, z);
     return caveSpace ?? { x, z };
+  }
+  const sledGate = worldId === "meadow" ? collideSledGate(x, z) : null;
+  if (sledGate) {
+    x = sledGate.x;
+    z = sledGate.z;
   }
   const mouth = ow ? collideMouth(x, z) : null;
   if (mouth) {
@@ -2686,6 +2693,7 @@ function Player({
       live.sit ||
       Boolean(live.chestOpen) ||
       Boolean(live.leap) ||
+      Boolean(live.sled) ||
       Boolean(live.talking) ||
       Boolean(live.bazaar) ||
       (live.mountT > 0 && !live.mounted) ||
@@ -3959,6 +3967,8 @@ function Player({
     if (leapTook) startLeap();
     // Run 155 GEM_DIVE: talk by the diver pays him and he throws the gems in.
     if (worldId === "meadow" && Boolean(talk) && !leapTook && live.nearDiver && !dive.cur && !freeze && !live.nearNpc) startDive();
+    // Run 155 SLED_HILL: the sled runs inside the freeze (like leapfrog); talk by the keeper pays for the pins.
+    if (worldId === "meadow") stepSled(dt, Boolean(talk) && !leapTook && !freeze);
     if (live.leap) stepLeap(dt, consumeJump());
     const caveTalk = Boolean(talk) && stepOldroot(Boolean(talk));
     const paleTalk = Boolean(talk) && stepPale(Boolean(talk));
@@ -6447,6 +6457,8 @@ function WorldScene({
       {worldId === "meadow" ? <ForestPocket /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <GemDive /> : null}
+      {worldId === "meadow" && !inside ? <SledGate /> : null}
+      {worldId === "meadow" && !inside ? <SledHill /> : null}
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />

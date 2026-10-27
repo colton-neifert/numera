@@ -378,6 +378,10 @@ export const live = {
   leap: null as import("./leapfrog").LeapState | null,
   nearLeap: false,
   nearDiver: false,
+  /** Run 155 SLED_HILL: sledding on the shield (null when not), the pin keeper nearby, and sled speed. */
+  sled: null as null | { vx: number; vz: number; t: number; hop: number; vy: number },
+  nearSledder: false,
+  sledSpeed: 0,
   nearCook: false,
   fishCool: 0,
   wishN: 0,

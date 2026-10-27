@@ -644,6 +644,7 @@ declare global {
       store?: () => unknown;
       bottle?: () => void;
       dive?: () => unknown;
+      pins?: () => unknown;
       set: (p: Record<string, unknown>) => void;
       setVol?: (k: "music" | "sfx" | "talk" | "amb", v: number) => void;
       enter: (w: string) => void;

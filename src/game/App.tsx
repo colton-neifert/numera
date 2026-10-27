@@ -1,5 +1,6 @@
 import { bottleUse } from "./world3d/bottles";
 import { dive } from "./world3d/gemDive";
+import { pinRun } from "./world3d/sledHill";
 import { useEffect, useRef } from "react";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { loadProgress, saveProgress } from "@/lib/progress";
@@ -93,6 +94,7 @@ export function GameApp() {
       store: () => useGame.getState(),
       bottle: () => bottleUse(),
       dive: () => dive.cur,
+      pins: () => pinRun.cur,
       startQuiz: () => useGame.getState().startDoorQuiz("yours", "talk"),
       pause: () => {
         live.openPack = true;

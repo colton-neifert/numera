@@ -66,3 +66,12 @@
 - Leaving the pond area or pressing Stop ends the game.
 - QA: screenshots/_r155dive.mjs (fee paid, 6/6, extraAir 1, air refills to 32). Sheet: screenshots/run155/dive-sheet.png.
 - Next: shield sledding with the bowling-pin hill.
+
+### Run 155 stop point (SLED HILL)
+- A snowy rock mound with a tunnel mouth at SLED_GATE (140,70), on the east side of Oakstead Field, leads to the realm "sled" at (4400,4400). Its ground comes from sledShape.ts, hooked into fieldHeight inside inSledZone.
+- Run layout: top pad (44 m), an eased slope over 110 m, then the run-out. Exit tunnel at SLED_END.
+- Stepping onto the lip with a shield starts the sled (live.sled, in the freeze list like leapfrog). He steers left/right, the banks push back toward the middle, snow sprays behind, and bumps throw small hops.
+- Pin keeper at the top: "Pin hill · 10 coins". Paying racks 10 pins at TOP+132. Pins tumble and knock each other over. All 10 the first time pays 50 coins (quest sledPins); after that 15 coins.
+- The weapon prize slot is not wired: Crystal Hammer and Windcutter don't exist yet. Give the weapon on sledPins when one is built.
+- QA: screenshots/_r155sled.mjs (in, paid, sled 13.7 m/s top speed, 10/10 strike, +50). The exit tunnel back to the field is not yet tested by a script. qa-field-gates RESULT ok.
+- Sheet: screenshots/run155/sled-sheet.png.

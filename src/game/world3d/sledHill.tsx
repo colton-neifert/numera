@@ -1,0 +1,494 @@
+// Run 155 SLED_HILL (brief 18): shield sledding. A snowy tunnel in Oakstead Field leads to Sled Hill. Step onto the
+// slope with a shield and he drops onto it and sleds by himself; steer left/right (keys, stick or pad), the banks
+// push him back to the middle, snow sprays behind. At the bottom a pin keeper's rack: pay the fee at the top, sled
+// into the ten pins, knock them all down to win. Leaving through the bottom tunnel goes back to the field.
+import { useFrame } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import * as THREE from "three";
+import { sfx } from "../audio";
+import { useGame } from "../store";
+import { moveAxes } from "../input";
+import { Humanoid } from "./actors";
+import { heightAt } from "./field";
+import { live } from "./live";
+import { registerMini } from "./minigame";
+import { beginRealm } from "./realms";
+import { SLED, SLED_END, SLED_HALF, SLED_PINS, SLED_SLOPE0, SLED_SLOPE1, SLED_TOP, sledFloor, sledHeight } from "./sledShape";
+
+/** The tunnel mouth in Oakstead Field (east side), opening west toward the castle path. */
+export const SLED_GATE = { x: 140, z: 70 };
+export const PIN_FEE = 10;
+export const PIN_PRIZE = 50;
+export const PIN_N = 10;
+const KEEPER = { x: SLED.x + 5, z: SLED_TOP + 3 };
+
+type Pin = { x: number; z: number; y: number; vx: number; vz: number; vy: number; rx: number; rz: number; spin: number; down: boolean };
+type PinRun = { paid: boolean; pins: Pin[]; doneT: number; result: string };
+export const pinRun: { cur: PinRun | null } = { cur: null };
+
+function rack(): Pin[] {
+  const out: Pin[] = [];
+  let k = 0;
+  for (let row = 0; row < 4; row++) {
+    for (let i = 0; i <= row; i++) {
+      const x = SLED_PINS.x + (i - row / 2) * 0.62;
+      const z = SLED_PINS.z + row * 0.55;
+      out.push({ x, z, y: 0, vx: 0, vz: 0, vy: 0, rx: 0, rz: 0, spin: 0, down: false });
+      k++;
+    }
+  }
+  void k;
+  return out;
+}
+
+export function onSledHill() {
+  return live.realm === "sled";
+}
+
+export function collideSled(nx: number, nz: number) {
+  if (live.realm !== "sled") return null;
+  let x = nx;
+  let z = nz;
+  const lim = SLED_HALF + 2;
+  if (x < SLED.x - lim) x = SLED.x - lim;
+  if (x > SLED.x + lim) x = SLED.x + lim;
+  if (z < SLED_TOP - 6) z = SLED_TOP - 6;
+  if (z > SLED_END + 1) z = SLED_END + 1;
+  return x === nx && z === nz ? null : { x, z };
+}
+
+/** The tunnel mound: solid except its mouth on the west side. */
+export function collideSledGate(nx: number, nz: number) {
+  const dx = nx - SLED_GATE.x;
+  const dz = nz - SLED_GATE.z;
+  const d = Math.hypot(dx, dz);
+  if (d > 3.2) return null;
+  if (dx < 0 && Math.abs(dz) < 1.1) return null;
+  const s = 3.2 / (d || 0.001);
+  return { x: SLED_GATE.x + dx * s, z: SLED_GATE.z + dz * s };
+}
+
+function startPins() {
+  const g = useGame.getState();
+  if (g.coins < PIN_FEE) {
+    live.banner = `The pin keeper wants ${PIN_FEE} coins.`;
+    live.bannerMs = 2400;
+    sfx.locked();
+    return;
+  }
+  useGame.setState({ coins: g.coins - PIN_FEE });
+  pinRun.cur = { paid: true, pins: rack(), doneT: 0, result: "" };
+  sfx.buy();
+  live.banner = "Pins are up! Sled down and knock all ten over.";
+  live.bannerMs = 2800;
+}
+
+function finishPins() {
+  const r = pinRun.cur;
+  if (!r || r.result) return;
+  const n = r.pins.filter((p) => p.down).length;
+  const st = useGame.getState();
+  if (n === PIN_N) {
+    if (!(st.quests ?? {}).sledPins) {
+      st.setQuest("sledPins", 1);
+      st.addCoins(PIN_PRIZE);
+      r.result = `Strike! All ten! +${PIN_PRIZE} coins`;
+      sfx.secretFound();
+    } else {
+      st.addCoins(15);
+      r.result = "Strike again! +15 coins";
+      sfx.win();
+    }
+  } else {
+    r.result = `${n} of ${PIN_N} pins. Pay again to try again.`;
+    sfx.miss();
+  }
+  live.banner = r.result;
+  live.bannerMs = 3200;
+}
+
+/** One sled tick from the player loop (runs while the normal controls are frozen by live.sled). */
+export function stepSled(dt: number, talk: boolean) {
+  const onHill = live.realm === "sled";
+  live.nearSledder = onHill && !live.sled && Math.hypot(live.x - KEEPER.x, live.z - KEEPER.z) < 2.8;
+  if (!onHill) {
+    live.sled = null;
+    return false;
+  }
+  let took = false;
+  if (talk && live.nearSledder) {
+    startPins();
+    took = true;
+  }
+  // Leave by the bottom tunnel.
+  if (!live.sled && !live.realmWarp && Math.abs(live.x - SLED.x) < 1.6 && live.z > SLED_END - 0.6) {
+    beginRealm("surface", "", SLED_GATE.x - 4.2, SLED_GATE.z, Math.PI / 2);
+    pinRun.cur = null;
+    return took;
+  }
+  const s = live.sled;
+  if (!s) {
+    if (live.z > SLED_SLOPE0 - 0.5 && live.z < SLED_SLOPE0 + 4 && !live.realmWarp && live.grounded !== false) {
+      if (useGame.getState().hasShield) {
+        live.sled = { vx: 0, vz: 2.5, t: 0, hop: 0, vy: 0 };
+        sfx.swing();
+        live.hint = "Steer left and right!";
+      } else if (!live.hint) live.hint = "You need a shield to sled down.";
+    }
+    return took;
+  }
+  s.t += dt;
+  const { steer } = moveAxes();
+  const z = live.z;
+  const grade = Math.max(0, (sledFloor(z - 0.5) - sledFloor(z + 0.5)));
+  const runout = z > SLED_SLOPE1;
+  let az = 9.8 * grade * 0.62 - 0.012 * s.vz * s.vz - (runout ? 1.9 : 0.25);
+  if (s.vz < 0.5 && az < 0) az = -s.vz / Math.max(dt, 0.016);
+  s.vz = Math.max(0, s.vz + az * dt);
+  // Steering eases toward the stick; the banks push back toward the middle.
+  const bankPush = -(sledHeight(live.x + 0.5, z) - sledHeight(live.x - 0.5, z)) * 5.5;
+  const want = steer * Math.min(8, 3 + s.vz * 0.4);
+  s.vx += (want - s.vx) * (1 - Math.exp(-dt * 3.2)) + bankPush * dt;
+  live.x += s.vx * dt;
+  live.z += s.vz * dt;
+  const lim = SLED_HALF + 1;
+  if (live.x < SLED.x - lim) {
+    live.x = SLED.x - lim;
+    s.vx = Math.abs(s.vx) * 0.3;
+  }
+  if (live.x > SLED.x + lim) {
+    live.x = SLED.x + lim;
+    s.vx = -Math.abs(s.vx) * 0.3;
+  }
+  if (live.z > SLED_END - 1) {
+    live.z = SLED_END - 1;
+    s.vz = 0;
+  }
+  // Bumps throw him up a little at speed.
+  const g = heightAt(live.x, live.z);
+  s.vy -= 18 * dt;
+  s.hop = Math.max(0, s.hop + s.vy * dt);
+  const ahead = heightAt(live.x, live.z + 0.6);
+  if (s.hop === 0) s.vy = Math.max(0, (g - ahead) < -0.12 && s.vz > 9 ? 2.6 : 0);
+  live.y = g + s.hop + 0.18;
+  live.yaw = Math.atan2(-s.vx, -s.vz);
+  live.speed = 0;
+  live.grounded = s.hop === 0;
+  live.crouch = true;
+  live.sledSpeed = Math.hypot(s.vx, s.vz);
+  // Pins.
+  const r = pinRun.cur;
+  if (r && !r.result) {
+    for (const p of r.pins) {
+      if (p.down) continue;
+      if (Math.hypot(p.x - live.x, p.z - live.z) < 0.85 && live.sledSpeed > 1.5) knock(p, s.vx * 0.9, s.vz * 0.9 + 1);
+    }
+  }
+  if (runout && s.vz < 0.4 && Math.abs(s.vx) < 0.6) {
+    live.sled = null;
+    live.crouch = false;
+    live.grounded = true;
+    live.y = g;
+    live.sledSpeed = 0;
+    sfx.step();
+    if (r && !r.result) r.doneT = 0.001;
+  }
+  return took;
+}
+
+function knock(p: Pin, vx: number, vz: number) {
+  p.down = true;
+  p.vx = vx + (Math.random() - 0.5) * 3;
+  p.vz = vz;
+  p.vy = 3 + Math.random() * 2.5;
+  p.spin = (Math.random() - 0.5) * 14;
+  sfx.knock();
+}
+
+function stepPins(dt: number) {
+  const r = pinRun.cur;
+  if (!r) return;
+  for (const p of r.pins) {
+    if (!p.down) continue;
+    p.x += p.vx * dt;
+    p.z += p.vz * dt;
+    p.vy -= 14 * dt;
+    p.y = Math.max(0, p.y + p.vy * dt);
+    if (p.y === 0) {
+      p.vy = Math.abs(p.vy) > 2 ? -p.vy * 0.3 : 0;
+      p.vx *= Math.exp(-dt * 3);
+      p.vz *= Math.exp(-dt * 3);
+    }
+    p.rx = Math.min(Math.PI / 2, p.rx + dt * 9);
+    p.rz += p.spin * dt;
+    p.spin *= Math.exp(-dt * 2);
+    const sp = Math.hypot(p.vx, p.vz);
+    if (sp > 1) {
+      for (const o of r.pins) {
+        if (o.down || Math.hypot(o.x - p.x, o.z - p.z) > 0.55) continue;
+        knock(o, p.vx * 0.7, p.vz * 0.7);
+      }
+    }
+  }
+  // Settle: once he's stopped and the pins have, count them.
+  if (r.doneT > 0 && !r.result) {
+    r.doneT += dt;
+    if (r.doneT > 1.6) finishPins();
+  }
+  if (r.result) {
+    r.doneT += dt;
+    if (r.doneT > 6) pinRun.cur = null;
+  }
+}
+
+registerMini({
+  id: "sled-pins",
+  hud: () => {
+    const r = pinRun.cur;
+    if (!r) return null;
+    const n = r.pins.filter((p) => p.down).length;
+    return { title: "Pin hill", info: r.result || `Pins down ${n} / ${PIN_N}` };
+  },
+  cancel: () => {
+    pinRun.cur = null;
+  },
+});
+
+const rnd = (k: number) => {
+  const v = Math.sin(k * 51.3 + 7.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** The surface tunnel mound in Oakstead Field. */
+export function SledGate() {
+  const y = heightAt(SLED_GATE.x, SLED_GATE.z);
+  useFrame(() => {
+    if (live.realm && live.realm !== "surface") return;
+    if (live.realmWarp || live.roomWarp || live.house || live.gateCross) return;
+    if (Math.hypot(live.x - (SLED_GATE.x - 1.4), live.z - SLED_GATE.z) < 1.0) {
+      sfx.wind();
+      beginRealm("sled", "Sled Hill", SLED.x, SLED_TOP + 1.5, Math.PI);
+    }
+  });
+  return (
+    <group position={[SLED_GATE.x, y, SLED_GATE.z]}>
+      <mesh position={[0.4, 0.6, 0]} scale={[3.3, 2.5, 3.3]}>
+        <dodecahedronGeometry args={[1, 1]} />
+        <meshLambertMaterial color="#8a8f96" flatShading />
+      </mesh>
+      <mesh position={[0.4, 2.2, 0]} scale={[2.6, 1.2, 2.6]}>
+        <dodecahedronGeometry args={[1, 1]} />
+        <meshLambertMaterial color="#f2f6fa" flatShading />
+      </mesh>
+      <mesh position={[-2.95, 0.9, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        <circleGeometry args={[1.05, 16]} />
+        <meshBasicMaterial color="#050608" />
+      </mesh>
+      <mesh position={[-2.98, 0.9, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        <torusGeometry args={[1.08, 0.18, 6, 16, Math.PI]} />
+        <meshLambertMaterial color="#e8f0f8" />
+      </mesh>
+      {/* Sign: a little sled on a post. */}
+      <group position={[-3.6, 0, 1.9]}>
+        <mesh position={[0, 0.7, 0]}>
+          <boxGeometry args={[0.1, 1.4, 0.1]} />
+          <meshLambertMaterial color="#6a4a2a" />
+        </mesh>
+        <mesh position={[0, 1.4, 0]}>
+          <boxGeometry args={[0.8, 0.5, 0.06]} />
+          <meshLambertMaterial color="#c8a070" />
+        </mesh>
+        <mesh position={[0, 1.38, 0.04]} rotation={[0, 0, 0]}>
+          <circleGeometry args={[0.16, 12]} />
+          <meshLambertMaterial color="#3a6ab0" />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+const KEEPER_LOOK = { tunic: "#b0423a", sash: "#f2e2b0", hair: "#8a5a32", skin: "#e0b088", boots: "#4a3020", pants: "#3a3a5a" };
+
+/** Sled Hill itself: snow ground, banks of pines, flags, the keeper, the pins, the spray and the shield under him. */
+export function SledHill() {
+  const root = useRef<THREE.Group>(null);
+  const pins = useRef<(THREE.Group | null)[]>([]);
+  const shield = useRef<THREE.Group>(null);
+  const spray = useRef<THREE.InstancedMesh>(null);
+  const keeper = useRef<THREE.Group>(null);
+  const gait = useRef(false);
+  const wave = useRef(false);
+  const look = useMemo(() => KEEPER_LOOK as never, []);
+  const ground = useMemo(() => {
+    const w = (SLED_HALF + 26) * 2;
+    const len = SLED_END - SLED_TOP + 60;
+    const g = new THREE.PlaneGeometry(w, len, 48, 140);
+    g.rotateX(-Math.PI / 2);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    const cz = (SLED_TOP + SLED_END) / 2;
+    for (let i = 0; i < pos.count; i++) {
+      const x = SLED.x + pos.getX(i);
+      const z = cz + pos.getZ(i);
+      pos.setXYZ(i, x, sledHeight(x, z) + 0.03, z);
+    }
+    g.computeVertexNormals();
+    return g;
+  }, []);
+  const trees = useMemo(
+    () =>
+      Array.from({ length: 70 }, (_, k) => {
+        const side = k % 2 ? 1 : -1;
+        const z = SLED_TOP - 20 + rnd(k) * (SLED_END - SLED_TOP + 30);
+        const x = SLED.x + side * (SLED_HALF + 3 + rnd(k + 9) * 14);
+        return { x, z, y: sledHeight(x, z), s: 0.8 + rnd(k + 3) * 0.9 };
+      }),
+    [],
+  );
+  const parts = useMemo(() => Array.from({ length: 80 }, () => ({ x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, t: 9 })), []);
+  const o = useMemo(() => new THREE.Object3D(), []);
+  const nextP = useRef(0);
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.1);
+    const on = live.realm === "sled";
+    if (root.current) root.current.visible = on;
+    if (!on) return;
+    stepPins(dt);
+    const r = pinRun.cur;
+    pins.current.forEach((m, i) => {
+      if (!m) return;
+      const p = r?.pins[i];
+      m.visible = Boolean(p);
+      if (!p) return;
+      m.position.set(p.x, heightAt(p.x, p.z) + p.y, p.z);
+      m.rotation.set(p.rx, p.rz, 0);
+    });
+    if (keeper.current) {
+      keeper.current.position.set(KEEPER.x, heightAt(KEEPER.x, KEEPER.z), KEEPER.z);
+      keeper.current.rotation.y = Math.atan2(-(live.x - KEEPER.x), -(live.z - KEEPER.z));
+    }
+    wave.current = Math.hypot(live.x - KEEPER.x, live.z - KEEPER.z) < 8;
+    const s = live.sled;
+    if (shield.current) {
+      shield.current.visible = Boolean(s);
+      if (s) {
+        shield.current.position.set(live.x, live.y - 0.12, live.z);
+        shield.current.rotation.set(0, live.yaw, 0);
+      }
+    }
+    // Snow spray off the shield's tail, more the faster he goes and when he carves.
+    if (s && (live.sledSpeed ?? 0) > 2) {
+      const n = Math.min(4, 1 + Math.floor((live.sledSpeed ?? 0) / 5) + (Math.abs(s.vx) > 3 ? 1 : 0));
+      for (let k = 0; k < n; k++) {
+        const p = parts[nextP.current++ % parts.length]!;
+        p.x = live.x + (Math.random() - 0.5) * 0.6;
+        p.z = live.z - 0.4;
+        p.y = live.y - 0.05;
+        p.vx = -s.vx * 0.3 + (Math.random() - 0.5) * 2.4;
+        p.vz = -s.vz * 0.15 + (Math.random() - 0.5);
+        p.vy = 1.2 + Math.random() * 2.2;
+        p.t = 0;
+      }
+    }
+    if (spray.current) {
+      parts.forEach((p, i) => {
+        p.t += dt;
+        p.vy -= 6 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        const alive = p.t < 0.8;
+        o.position.set(p.x, alive ? p.y : -999, p.z);
+        o.scale.setScalar(alive ? 0.08 + p.t * 0.25 : 0.001);
+        o.updateMatrix();
+        spray.current!.setMatrixAt(i, o.matrix);
+      });
+      spray.current.instanceMatrix.needsUpdate = true;
+    }
+  });
+  return (
+    <group ref={root} visible={false}>
+      <hemisphereLight args={["#eaf2ff", "#9aa8b8", 0.6]} />
+      <mesh geometry={ground} receiveShadow>
+        <meshLambertMaterial color="#f4f8fc" />
+      </mesh>
+      {trees.map((t, k) => (
+        <group key={k} position={[t.x, t.y, t.z]} scale={t.s}>
+          <mesh position={[0, 0.5, 0]}>
+            <cylinderGeometry args={[0.15, 0.2, 1, 6]} />
+            <meshLambertMaterial color="#5a3e28" />
+          </mesh>
+          <mesh position={[0, 2.2, 0]}>
+            <coneGeometry args={[1.3, 3, 7]} />
+            <meshLambertMaterial color="#2f5a44" flatShading />
+          </mesh>
+          <mesh position={[0, 3.1, 0]}>
+            <coneGeometry args={[0.8, 1.4, 7]} />
+            <meshLambertMaterial color="#eef4fa" flatShading />
+          </mesh>
+        </group>
+      ))}
+      {/* Start flags at the lip of the slope. */}
+      {[-1, 1].map((sd) => (
+        <group key={sd} position={[SLED.x + sd * 5, sledHeight(SLED.x + sd * 5, SLED_SLOPE0), SLED_SLOPE0]}>
+          <mesh position={[0, 1, 0]}>
+            <cylinderGeometry args={[0.05, 0.05, 2, 6]} />
+            <meshLambertMaterial color="#d8d8d8" />
+          </mesh>
+          <mesh position={[0.3 * -sd, 1.75, 0]}>
+            <boxGeometry args={[0.6, 0.4, 0.03]} />
+            <meshLambertMaterial color="#d03a3a" />
+          </mesh>
+        </group>
+      ))}
+      {/* The bottom tunnel home. */}
+      <group position={[SLED.x, sledHeight(SLED.x, SLED_END), SLED_END + 1.2]}>
+        <mesh position={[0, 1.4, 0.6]} scale={[4, 3, 1.8]}>
+          <dodecahedronGeometry args={[1, 1]} />
+          <meshLambertMaterial color="#8a8f96" flatShading />
+        </mesh>
+        <mesh position={[0, 1.0, -1.15]}>
+          <circleGeometry args={[1.1, 16]} />
+          <meshBasicMaterial color="#050608" side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+      {/* The pin lane: a blue line and the rack spot. */}
+      <mesh position={[SLED_PINS.x, sledHeight(SLED_PINS.x, SLED_PINS.z) + 0.05, SLED_PINS.z + 0.8]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[2.6, 2.8, 32]} />
+        <meshBasicMaterial color="#5a8ad0" />
+      </mesh>
+      <group ref={keeper}>
+        <Humanoid look={look} gait={gait} wave={wave} />
+      </group>
+      {Array.from({ length: PIN_N }, (_, i) => (
+        <group key={i} ref={(m) => { pins.current[i] = m; }} visible={false}>
+          <mesh position={[0, 0.32, 0]} scale={[1, 1.6, 1]}>
+            <sphereGeometry args={[0.16, 10, 8]} />
+            <meshStandardMaterial color="#fbfbf6" roughness={0.3} />
+          </mesh>
+          <mesh position={[0, 0.62, 0]}>
+            <cylinderGeometry args={[0.165, 0.165, 0.06, 10]} />
+            <meshStandardMaterial color="#d02a2a" />
+          </mesh>
+          <mesh position={[0, 0.76, 0]}>
+            <sphereGeometry args={[0.1, 10, 8]} />
+            <meshStandardMaterial color="#fbfbf6" roughness={0.3} />
+          </mesh>
+        </group>
+      ))}
+      <group ref={shield} visible={false}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[0.55, 0.75, 1]}>
+          <circleGeometry args={[1, 18]} />
+          <meshStandardMaterial color="#6a7a8a" metalness={0.5} roughness={0.4} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position={[0, -0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.6, 0.8, 1]}>
+          <ringGeometry args={[0.92, 1, 18]} />
+          <meshStandardMaterial color="#c8a040" metalness={0.6} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+      <instancedMesh ref={spray} args={[undefined, undefined, 80]} frustumCulled={false}>
+        <sphereGeometry args={[1, 6, 4]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.85} />
+      </instancedMesh>
+    </group>
+  );
+}
