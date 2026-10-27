@@ -75,3 +75,4 @@
 - The weapon prize slot is not wired: Crystal Hammer and Windcutter don't exist yet. Give the weapon on sledPins when one is built.
 - QA: screenshots/_r155sled.mjs (in, paid, sled 13.7 m/s top speed, 10/10 strike, +50). The exit tunnel back to the field is not yet tested by a script. qa-field-gates RESULT ok.
 - Sheet: screenshots/run155/sled-sheet.png.
+- Sled exit tunnel tested: screenshots/_r155sledexit.mjs walks in on foot, walks out the bottom tunnel to (135.8,70) facing west, then walks 19 m freely. RESULT ok. No code change.
