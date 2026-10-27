@@ -9,8 +9,9 @@ import { live } from "./world3d/live";
 import { sfx } from "./audio";
 import { drawItem, noteHold, putAway } from "./world3d/itemStow";
 import { queueSwing } from "./input";
+import { castSkill } from "./skills";
 
-export const C_ITEMS = ["axe", "bow", "sling", "boom", "bomb", "pole", "bottle", "ocarina", "hook"] as const;
+export const C_ITEMS = ["axe", "bow", "sling", "boom", "bomb", "pole", "bottle", "ocarina", "hook", "fire"] as const;
 export type CItem = (typeof C_ITEMS)[number];
 export const C_DIRS = ["up", "right", "down", "left"] as const;
 
@@ -26,6 +27,7 @@ export function ownsC(g: G, it: CItem): boolean {
     case "bottle": return (g.quests?.tonic ?? 0) >= 1;
     case "ocarina": return !!g.hasOcarina;
     case "hook": return (g.quests?.hook ?? 0) >= 1;
+    case "fire": return (g.quests?.magic ?? 0) >= 1 && (g.quests?.skill_fire ?? 0) >= 1;
   }
 }
 export function cSlots(g: G): (CItem | null)[] {
@@ -55,6 +57,10 @@ export function pressC(i: number) {
   if (live.engaged || live.passedOut || live.reviveT > 0) return;
   const it = cSlots(g)[i];
   if (!it) return;
+  if (it === "fire") {
+    castSkill("fire");
+    return;
+  }
   if (it === "ocarina") {
     live.ocarina = !live.ocarina;
     live.songBuf = "";

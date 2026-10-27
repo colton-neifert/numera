@@ -1,4 +1,5 @@
 import { inSledZone, sledHeight } from "./sledShape";
+import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import type { WorldId } from "../types";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
@@ -894,6 +895,7 @@ export function padRetainWalls() {
 
 export function fieldHeight(x: number, z: number): number {
   if (inSledZone(x, z)) return sledHeight(x, z);
+  if (inJailZone(x, z)) return JAIL_FLOOR;
   return eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z);
 }
 

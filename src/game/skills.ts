@@ -1,0 +1,65 @@
+// Run 155 MAGIC (Payton): the magic meter and the skills that spend it. Freeing the Stockade's prisoners gives the
+// meter and the first skill, the Fire Ring. The meter refills slowly; a skill fires only when it is full.
+// Hook for later teachers: call teachSkill(id) from any NPC; add an entry to SKILLS for a new skill.
+import { useGame } from "./store";
+import { live } from "./world3d/live";
+import { sfx } from "./audio";
+
+export type SkillId = "fire";
+export const SKILLS: Record<SkillId, { name: string; icon: string; cost: number; cast: () => void }> = {
+  fire: { name: "Fire Ring", icon: "🔥", cost: 1, cast: () => castFireRing() },
+};
+/** Seconds for an empty meter to fill. */
+export const MAGIC_REFILL_S = 40;
+export const FIRE_RING = { dur: 0.7, r: 6.5 };
+
+export const hasMagic = () => (useGame.getState().quests?.magic ?? 0) >= 1;
+export const knowsSkill = (id: SkillId) => (useGame.getState().quests?.[`skill_${id}`] ?? 0) >= 1;
+
+export function teachSkill(id: SkillId) {
+  const g = useGame.getState();
+  g.setQuest(`skill_${id}`, 1);
+}
+
+export function grantMagic() {
+  const g = useGame.getState();
+  g.setQuest("magic", 1);
+  live.mp = 1;
+}
+
+/** Called each frame from the player loop. */
+export function stepMagic(dt: number) {
+  if (!hasMagic()) return;
+  live.mp = Math.min(1, (live.mp ?? 0) + dt / MAGIC_REFILL_S);
+  if (live.fireRing) {
+    live.fireRing.t += dt;
+    if (live.fireRing.t > FIRE_RING.dur + 0.35) live.fireRing = null;
+  }
+}
+
+export function castSkill(id: SkillId) {
+  if (!hasMagic() || !knowsSkill(id)) return;
+  const s = SKILLS[id];
+  if ((live.mp ?? 0) < s.cost - 1e-6) {
+    sfx.locked();
+    live.hint = "Not enough magic yet. The meter fills slowly.";
+    return;
+  }
+  live.mp = 0;
+  s.cast();
+}
+
+function castFireRing() {
+  live.fireRing = { x: live.x, z: live.z, y: live.y, t: 0 };
+  sfx.fire();
+  sfx.flare();
+  live.trauma = Math.min(1, live.trauma + 0.35);
+}
+
+/** Current ring radius (0 when none): what foes and grass feel as a slash. */
+export function fireRingR() {
+  const f = live.fireRing;
+  if (!f || f.t > FIRE_RING.dur) return 0;
+  const u = f.t / FIRE_RING.dur;
+  return 0.8 + (1 - (1 - u) * (1 - u)) * FIRE_RING.r;
+}

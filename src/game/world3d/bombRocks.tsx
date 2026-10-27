@@ -12,6 +12,7 @@ import { beginRealm } from "./realms";
 import { RockCrack } from "./crack";
 import { secretFound } from "./discovery";
 import { heartShape } from "./bottles";
+import { jailBlast } from "./jailQuest";
 
 export const SECRET_HOLES: RockSpot[] = GROTTO_ROCKS.map((r) => ({ ...r, s: 1, r: 0, k: 0 }));
 
@@ -30,6 +31,7 @@ export function syncBlownRocks() {
 export function shatterRocks(x: number, z: number) {
   syncBlownRocks();
   grottoBlast(x, z);
+  jailBlast(x, z);
   let secret = false;
   for (const r of ROCKS) {
     const key = rockKey(r.x, r.z);

@@ -145,6 +145,9 @@ export function kitExtrasPatch(g: {
   atLeast("knives", 1);
   atLeast("fireblade", 1);
   atLeast("iceblade", 1);
+  // Run 155 MAGIC: the meter and the Fire Ring in the kit.
+  atLeast("magic", 1);
+  atLeast("skill_fire", 1);
   for (const m of MAP_PINS) atLeast(m, 1);
   const uniq = (a: string[] | undefined, b: string[]) => Array.from(new Set([...(a ?? []), ...b]));
   return {

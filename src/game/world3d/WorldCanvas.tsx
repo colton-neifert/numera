@@ -4,6 +4,9 @@ import { FieldSpots } from "./fieldSpots";
 import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { GemDive, dive, startDive } from "./gemDive";
+import { fireRingR, stepMagic } from "../skills";
+import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
+import { FireRing } from "./fireRing";
 import { SledGate, SledHill, collideSled, collideSledGate, stepSled } from "./sledHill";
 import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
@@ -846,8 +849,14 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   if (!onSurface()) {
     if (live.realm === "grotto") return collideGrotto(x, z) ?? { x, z };
     if (live.realm === "sled") return collideSled(x, z) ?? { x, z };
+    if (live.realm === "jail") return collideJail(x, z) ?? { x, z };
     const caveSpace = collideCave(x, z);
     return caveSpace ?? { x, z };
+  }
+  const jailGate = worldId === "meadow" ? collideJailGate(x, z) : null;
+  if (jailGate) {
+    x = jailGate.x;
+    z = jailGate.z;
   }
   const sledGate = worldId === "meadow" ? collideSledGate(x, z) : null;
   if (sledGate) {
@@ -2694,6 +2703,7 @@ function Player({
       Boolean(live.chestOpen) ||
       Boolean(live.leap) ||
       Boolean(live.sled) ||
+      live.jailCrawl ||
       Boolean(live.talking) ||
       Boolean(live.bazaar) ||
       (live.mountT > 0 && !live.mounted) ||
@@ -3954,6 +3964,11 @@ function Player({
       } else if (!live.spinning) {
         live.slash = null;
       }
+      // Run 155 MAGIC: the Fire Ring burst reads as one big slash to everything that listens for blades.
+      {
+        const fr = fireRingR();
+        if (fr > 0 && live.fireRing) live.slash = { x: live.fireRing.x, z: live.fireRing.z, r: fr };
+      }
 
       if (!isSwingHeld() && !wantThrow) throwLatch.current = false;
     }
@@ -3969,6 +3984,9 @@ function Player({
     if (worldId === "meadow" && Boolean(talk) && !leapTook && live.nearDiver && !dive.cur && !freeze && !live.nearNpc) startDive();
     // Run 155 SLED_HILL: the sled runs inside the freeze (like leapfrog); talk by the keeper pays for the pins.
     if (worldId === "meadow") stepSled(dt, Boolean(talk) && !leapTook && !freeze);
+    stepMagic(dt);
+    // Run 155 STOCKADE: the man outside, the guards, ninjas, lockup and crawl.
+    if (worldId === "meadow") stepJail(dt, Boolean(talk) && !leapTook && !freeze && !live.nearDiver && !live.nearSledder);
     if (live.leap) stepLeap(dt, consumeJump());
     const caveTalk = Boolean(talk) && stepOldroot(Boolean(talk));
     const paleTalk = Boolean(talk) && stepPale(Boolean(talk));
@@ -6459,6 +6477,9 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <GemDive /> : null}
       {worldId === "meadow" && !inside ? <SledGate /> : null}
       {worldId === "meadow" && !inside ? <SledHill /> : null}
+      {worldId === "meadow" && !inside ? <JailOutside /> : null}
+      {worldId === "meadow" && !inside ? <JailInside /> : null}
+      <FireRing />
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />

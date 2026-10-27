@@ -76,3 +76,9 @@
 - QA: screenshots/_r155sled.mjs (in, paid, sled 13.7 m/s top speed, 10/10 strike, +50). The exit tunnel back to the field is not yet tested by a script. qa-field-gates RESULT ok.
 - Sheet: screenshots/run155/sled-sheet.png.
 - Sled exit tunnel tested: screenshots/_r155sledexit.mjs walks in on foot, walks out the bottom tunnel to (135.8,70) facing west, then walks 19 m freely. RESULT ok. No code change.
+
+## Run 155 — Jail quest, Magic Meter, Fire Ring
+- The jail is a realm at (5200,5200), with its gate at (150,110). Inside are 5 cells with ninjas (they block 75% of hits, do a leap slam and vanish in smoke) and 4 patrolling guards. If a guard catches you, you go to the lockup; bomb the cracked wall (or hit it with the sword 3×) and crawl through the tunnel.
+- Reward: quests.magic plus skill_fire. The meter refills over 40 s; the Fire Ring goes on a C slot. The `teachSkill(id)` hook in skills.ts is for future teachers. Both are in the test kit.
+- QA: screenshots/_r155jail.mjs and _r155ninja.mjs; sheet at run155/jail-sheet.png.
+- Next: forest areas and the invisible-wall audit → garden anger → backpack.

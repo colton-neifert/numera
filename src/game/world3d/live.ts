@@ -381,6 +381,12 @@ export const live = {
   /** Run 155 SLED_HILL: sledding on the shield (null when not), the pin keeper nearby, and sled speed. */
   sled: null as null | { vx: number; vz: number; t: number; hop: number; vy: number },
   nearSledder: false,
+  /** Run 155 MAGIC: meter 0..1 (refills slowly), the Fire Ring burst, and the Stockade's talk targets. */
+  mp: 0,
+  fireRing: null as null | { x: number; z: number; y: number; t: number },
+  nearJailMan: false,
+  jailCaught: 0,
+  jailCrawl: false,
   sledSpeed: 0,
   nearCook: false,
   fishCool: 0,
