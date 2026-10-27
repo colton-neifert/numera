@@ -172,6 +172,8 @@ function lobeInto(
   segs: [number, number],
   sway: number,
   bias: number,
+  wob = 1,
+  flat = 0.86,
 ) {
   const g = new THREE.SphereGeometry(1, segs[0], segs[1]);
   const ng = g.toNonIndexed();
@@ -185,9 +187,12 @@ function lobeInto(
   const nc = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     u.fromBufferAttribute(p, i);
-    const k = 1 + 0.08 * Math.sin(u.x * 2.6 + ph) * Math.cos(u.z * 2.2 + ph2) + 0.05 * Math.sin(u.y * 2.4 + ph2);
+    const k =
+      1 +
+      wob * (0.08 * Math.sin(u.x * 2.6 + ph) * Math.cos(u.z * 2.2 + ph2) + 0.05 * Math.sin(u.y * 2.4 + ph2)) +
+      (wob > 1 ? (wob - 1) * 0.06 * Math.sin(u.x * 5.3 + u.y * 4.1 + ph2) * Math.cos(u.z * 4.7 - ph) : 0);
     // A slightly flatter underside, as leaf masses hang.
-    const yk = u.y < 0 ? 0.86 : 1;
+    const yk = u.y < 0 ? flat : 1;
     const qx = lc.x + u.x * rx * k;
     const qy = lc.y + u.y * ry * k * yk;
     const qz = lc.z + u.z * rz * k;
@@ -267,16 +272,38 @@ export function pineGeo(seed: number) {
   return finish(buf);
 }
 
-/** Low rounded shrub. */
+/**
+ * Run 158 BRIEF19_BUSHES: an irregular leafy shrub, not a ball. A low spread of 5-7 flat-bottomed leaf clusters of
+ * different sizes and heights (one taller tuft), with a dark inner mass and a few twig stems showing at the base.
+ */
 export function bushGeo(seed: number) {
+  return shrubGeo(seed, false);
+}
+
+function shrubGeo(seed: number, lite: boolean) {
   const rnd = seeded(seed * 3301 + 29);
   const buf: Buf = { pos: [], col: [], sway: [], nrm: [] };
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  void m;
-  void q;
-  // Pass 2: soft merged lobes like the tree crowns.
-  crownInto(buf, rnd, new THREE.Vector3(0, 0.55, 0), 0.95, 0.6, 3 + Math.floor(rnd() * 2), LEAF, [8, 6]);
+  const c = new THREE.Vector3(0, 0.5, 0);
+  const crown = { c, R: 1.0, H: 0.62 };
+  const segs: [number, number] = lite ? [6, 4] : [8, 6];
+  lobeInto(buf, rnd, new THREE.Vector3(0, 0.38, 0), 0.62, 0.36, crown, LEAF, segs, 0.2, -0.18, 1.2, 0.7);
+  const n = lite ? 4 : 5 + Math.floor(rnd() * 3);
+  const turn = rnd() * Math.PI * 2;
+  for (let i = 0; i < n; i++) {
+    const a = turn + (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.9;
+    const d = 0.42 + rnd() * 0.32;
+    const r = 0.34 + rnd() * 0.2;
+    const lc = new THREE.Vector3(Math.cos(a) * d, 0.34 + rnd() * 0.3, Math.sin(a) * d * 0.85);
+    lobeInto(buf, rnd, lc, r, r * (0.62 + rnd() * 0.15), crown, LEAF, segs, 0.35 + rnd() * 0.2, (rnd() - 0.45) * 0.16, 2.4, 0.55);
+  }
+  const ta = rnd() * Math.PI * 2;
+  lobeInto(buf, rnd, new THREE.Vector3(Math.cos(ta) * 0.18, 0.8, Math.sin(ta) * 0.18), 0.34, 0.3, crown, LEAF, segs, 0.5, 0.08, 2.2, 0.7);
+  if (!lite) {
+    for (let i = 0; i < 3; i++) {
+      const a = rnd() * Math.PI * 2;
+      limbBetween(buf, rnd, new THREE.Vector3(Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1), new THREE.Vector3(Math.cos(a) * 0.5, 0.36, Math.sin(a) * 0.5), 0.045, 0.02);
+    }
+  }
   return finish(buf);
 }
 
@@ -321,10 +348,7 @@ function pineLite(seed: number) {
 }
 
 function bushLite(seed: number) {
-  const rnd = seeded(seed * 7919 + 13);
-  const buf: Buf = { pos: [], col: [], sway: [], nrm: [] };
-  crownInto(buf, rnd, new THREE.Vector3(0, 0.55, 0), 0.9, 0.58, 3, LEAF, [6, 4]);
-  return finish(buf);
+  return shrubGeo(seed, true);
 }
 
 /**
@@ -341,12 +365,30 @@ const BROAD: Record<string, { h: [number, number]; r0: number; R: number; H: num
   short: { h: [1.4, 0.2], r0: 0.36, R: 1.8, H: 1.35, up: 0.85, n: 4, nl: 3, bend: 0.5, limbs: 2 },
   young: { h: [1.35, 0.2], r0: 0.22, R: 1.05, H: 1.1, up: 0.7, n: 3, nl: 3, bend: 0.6, limbs: 2 },
 };
+/** A limb as two tapered segments with a lift at the middle, so it reads as a branch, not a stick. */
+function bentLimb(buf: Buf, rnd: () => number, from: THREE.Vector3, to: THREE.Vector3, r0: number, r1: number, lift: number) {
+  const mid = new THREE.Vector3().lerpVectors(from, to, 0.5);
+  mid.y += lift;
+  mid.x += (rnd() - 0.5) * lift * 0.6;
+  mid.z += (rnd() - 0.5) * lift * 0.6;
+  const rm = (r0 + r1) * 0.5;
+  limbBetween(buf, rnd, from, mid, r0, rm);
+  limbBetween(buf, rnd, mid, to, rm, r1);
+  return mid;
+}
+
+/**
+ * Run 158 BRIEF19_TREES: broadleaf rebuilt as a real tree, not balls on a stick. The tapered trunk forks into 3-4
+ * bent primary limbs (plus side twigs on high), and the crown is many smaller, irregular leaf clusters set on the
+ * limb ends, flat-bottomed like hanging leaf masses, with a darker inner mass so the canopy is layered and branches
+ * show in the gaps. All lobes share the crown's shading, so it still reads as one tree.
+ */
 function broadGeo(kind: string, seed: number, lite: boolean) {
   const P = BROAD[kind] ?? BROAD.oak!;
   const rnd = seeded(seed * 7919 + 13);
   const buf: Buf = { pos: [], col: [], sway: [], nrm: [] };
   const h = P.h[0] + rnd() * P.h[1];
-  const { tip, bendA } = trunkInto(buf, rnd, h, P.r0, P.r0 * 0.36, lite ? 6 : 7, BARK, P.bend);
+  const { tip, bendA } = trunkInto(buf, rnd, h, P.r0, P.r0 * 0.5, lite ? 6 : 8, BARK, P.bend, 0, lite ? 1 : 2);
   rootsInto(buf, rnd, P.r0, lite ? 3 : 5);
   const c = tip.clone();
   c.y += P.up;
@@ -354,16 +396,39 @@ function broadGeo(kind: string, seed: number, lite: boolean) {
     c.x += Math.cos(bendA) * P.side;
     c.z += Math.sin(bendA) * P.side;
   }
+  const R = P.R * (0.92 + rnd() * 0.16);
   const H = P.H * (0.9 + rnd() * 0.2);
-  const sides = crownInto(buf, rnd, c, P.R * (0.92 + rnd() * 0.16), H, lite ? P.nl : P.n, LEAF, lite ? [7, 5] : [10, 7]);
-  // Pass 2: 2-3 thick limbs fork off the upper trunk and run up INTO the side lobes (ending inside them, never past).
-  const nLimb = Math.min(lite ? 2 : P.limbs, sides.length);
-  for (let j = 0; j < nLimb; j++) {
-    const to = new THREE.Vector3().lerpVectors(c, sides[j]!, 0.75);
-    to.y -= H * 0.15;
-    const from = new THREE.Vector3(tip.x * (0.6 + j * 0.1), h * (0.62 + j * 0.08), tip.z * (0.6 + j * 0.1));
-    limbBetween(buf, rnd, from, to, P.r0 * 0.55, P.r0 * 0.22);
+  const crown = { c, R, H };
+  const segs: [number, number] = lite ? [6, 4] : [9, 7];
+  // Inner mass: darker, smaller than the old core, so the outer clusters give the silhouette.
+  lobeInto(buf, rnd, new THREE.Vector3(c.x, c.y - H * 0.1, c.z), R * 0.62, H * 0.62, crown, LEAF, segs, 0.4, -0.16, 1.2, 0.8);
+  const nPrim = Math.max(3, Math.min(4, P.limbs + 1));
+  const turn = rnd() * Math.PI * 2;
+  const fork = new THREE.Vector3(tip.x, h * 0.92, tip.z);
+  for (let i = 0; i < nPrim; i++) {
+    const a = turn + (i / nPrim) * Math.PI * 2 + (rnd() - 0.5) * 0.7;
+    const reach = R * (0.62 + rnd() * 0.18);
+    const end = new THREE.Vector3(c.x + Math.cos(a) * reach, c.y + H * (-0.25 + rnd() * 0.45), c.z + Math.sin(a) * reach);
+    const from = new THREE.Vector3(fork.x, fork.y - rnd() * h * 0.12, fork.z);
+    const mid = bentLimb(buf, rnd, from, end, P.r0 * 0.5, P.r0 * 0.14, H * 0.18);
+    // Leaf cluster on the limb end: a main pad and a smaller offset one.
+    const cr = R * (0.4 + rnd() * 0.1);
+    lobeInto(buf, rnd, end, cr, cr * (0.62 + rnd() * 0.12), crown, LEAF, segs, 0.6 + rnd() * 0.2, (rnd() - 0.4) * 0.12, 2.2, 0.62);
+    const off = new THREE.Vector3(end.x + Math.cos(a + 1.4) * cr * 0.6, end.y + cr * 0.25, end.z + Math.sin(a + 1.4) * cr * 0.6);
+    lobeInto(buf, rnd, off, cr * 0.62, cr * 0.46, crown, LEAF, segs, 0.75, 0.04, 2.2, 0.62);
+    if (!lite) {
+      // A side twig from the limb's middle to its own small cluster.
+      const ta = a + (rnd() < 0.5 ? -1 : 1) * (0.7 + rnd() * 0.4);
+      const tEnd = new THREE.Vector3(mid.x + Math.cos(ta) * R * 0.38, mid.y + H * (0.1 + rnd() * 0.25), mid.z + Math.sin(ta) * R * 0.38);
+      limbBetween(buf, rnd, mid, tEnd, P.r0 * 0.2, P.r0 * 0.08);
+      const tr = R * (0.26 + rnd() * 0.08);
+      lobeInto(buf, rnd, tEnd, tr, tr * 0.66, crown, LEAF, segs, 0.8, (rnd() - 0.5) * 0.1, 2.4, 0.6);
+    }
   }
+  // Crown top: one lit cluster, a little off-centre.
+  const ta = rnd() * Math.PI * 2;
+  const topC = new THREE.Vector3(c.x + Math.cos(ta) * R * 0.18, c.y + H * 0.42, c.z + Math.sin(ta) * R * 0.18);
+  lobeInto(buf, rnd, topC, R * 0.44, H * 0.4, crown, LEAF, segs, 0.85, 0.06, 2, 0.7);
   return finish(buf);
 }
 
@@ -376,7 +441,7 @@ function birchGeo(seed: number, lite: boolean) {
   const buf: Buf = { pos: [], col: [], sway: [], nrm: [] };
   const h = 4.0 + rnd() * 0.6;
   // Pass 2: white trunk with dark bark marks (single facets painted near-black), more taper.
-  const { tip } = trunkInto(buf, rnd, h, 0.24, 0.08, lite ? 5 : 6, BIRCH_BARK, 0.45, 0.2, lite ? 2 : 3);
+  const { tip } = trunkInto(buf, rnd, h, 0.24, 0.08, lite ? 6 : 9, BIRCH_BARK, 0.45, 0.2, lite ? 2 : 4);
   rootsInto(buf, rnd, 0.22, 3, BIRCH_BARK);
   // Tall oval crown of stacked lobes that merge: a wide lower lobe, a fuller middle, a narrower top, plus one or two
   // offset side lobes (high) so the outline is not a pill.
@@ -384,33 +449,22 @@ function birchGeo(seed: number, lite: boolean) {
   const R = 1.2 * (0.92 + rnd() * 0.16);
   const H = 2.2 * (0.92 + rnd() * 0.16);
   const crown = { c, R, H };
-  const segs: [number, number] = lite ? [7, 5] : [9, 7];
-  const stack: [number, number, number][] = [
-    [-0.36, 0.84, 0.5],
-    [0.02, 0.92, 0.56],
-    [0.4, 0.64, 0.48],
-  ];
-  const low: THREE.Vector3[] = [];
-  stack.forEach(([dy, rx, ry], i) => {
-    const a = rnd() * Math.PI * 2;
-    const lc = new THREE.Vector3(c.x + Math.cos(a) * R * 0.12, c.y + dy * H, c.z + Math.sin(a) * R * 0.12);
-    lobeInto(buf, rnd, lc, R * rx, H * ry, crown, BIRCH_LEAF, segs, 0.5 + i * 0.15, 0);
-    if (i === 0) low.push(lc);
-  });
-  if (!lite) {
-    for (let i = 0; i < 2; i++) {
-      const a = rnd() * Math.PI * 2;
-      const lc = new THREE.Vector3(c.x + Math.cos(a) * R * 0.45, c.y + H * (-0.2 + i * 0.35), c.z + Math.sin(a) * R * 0.45);
-      lobeInto(buf, rnd, lc, R * 0.5, H * 0.34, crown, BIRCH_LEAF, segs, 0.7, (rnd() - 0.5) * 0.1);
-      low.push(lc);
-    }
+  const segs: [number, number] = lite ? [6, 4] : [9, 7];
+  // Run 158 BRIEF19_TREES: an airy crown of small irregular clusters on upswept branches (it was three stacked
+  // ovals), with a slim inner mass so it is not see-through.
+  lobeInto(buf, rnd, new THREE.Vector3(c.x, c.y - H * 0.05, c.z), R * 0.5, H * 0.5, crown, BIRCH_LEAF, segs, 0.45, -0.14, 1.2, 0.8);
+  const n = lite ? 4 : 6;
+  const turn = rnd() * Math.PI * 2;
+  for (let i = 0; i < n; i++) {
+    const a = turn + (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.6;
+    const u = i / (n - 1);
+    const end = new THREE.Vector3(c.x + Math.cos(a) * R * (0.55 - u * 0.2), c.y + H * (-0.4 + u * 0.75), c.z + Math.sin(a) * R * (0.55 - u * 0.2));
+    const from = new THREE.Vector3(tip.x * 0.6, h * (0.55 + u * 0.35), tip.z * 0.6);
+    limbBetween(buf, rnd, from, end, 0.07, 0.03, BIRCH_BARK);
+    const cr = R * (0.36 - u * 0.08);
+    lobeInto(buf, rnd, end, cr, H * (0.22 + rnd() * 0.06), crown, BIRCH_LEAF, segs, 0.6 + u * 0.3, (u - 0.4) * 0.12, 2.3, 0.62);
   }
-  for (let i = 0; i < 2; i++) {
-    const to = new THREE.Vector3().lerpVectors(c, low[i % low.length]!, 0.7);
-    to.y -= H * 0.1;
-    const from = new THREE.Vector3(tip.x * 0.5, h * (0.55 + i * 0.1), tip.z * 0.5);
-    limbBetween(buf, rnd, from, to, 0.08, 0.035, BIRCH_BARK);
-  }
+  lobeInto(buf, rnd, new THREE.Vector3(c.x, c.y + H * 0.5, c.z), R * 0.28, H * 0.22, crown, BIRCH_LEAF, segs, 0.9, 0.08, 2, 0.7);
   return finish(buf);
 }
 

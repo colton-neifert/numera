@@ -963,13 +963,19 @@ function WoodArch() {
 function ForestSkirt() {
   const spots = useMemo<TreeSpec[]>(() => {
     const out: TreeSpec[] = [];
-    for (let i = 0; i < 16; i++) {
-      const a = Math.PI * 0.45 + (i / 16) * Math.PI;
-      const dist = VR + 6 + (i % 3) * 2.4;
-      const x = VX + Math.sin(a) * dist;
-      const z = VZ + Math.cos(a) * dist;
-      const young = i % 4 === 1;
-      out.push({ x, z, s: young ? 0.75 + (i % 3) * 0.1 : 0.9 + (i % 4) * 0.15, kind: young ? "young" : "bush", y: sampleH(x, z) - 0.05, seed: i * 17 + 3 });
+    // Run 158 BRIEF19_BUSHES: five clumps (two shrubs and the odd young tree) instead of an even ring of sixteen.
+    for (let g = 0; g < 5; g++) {
+      const a = Math.PI * 0.5 + (g / 4) * Math.PI * 0.9 + ((g * 37) % 10) / 40;
+      const dist = VR + 6 + (g % 2) * 2.6;
+      const cx = VX + Math.sin(a) * dist;
+      const cz = VZ + Math.cos(a) * dist;
+      const parts = g % 2 === 0 ? [[0, 0, "bush"], [1.3, 0.5, "bush"], [-0.6, 1.9, "young"]] : [[0, 0, "bush"], [1.1, -0.7, "bush"]];
+      parts.forEach(([dx, dz, k], j) => {
+        const x = cx + (dx as number);
+        const z = cz + (dz as number);
+        const young = k === "young";
+        out.push({ x, z, s: young ? 0.8 : 0.85 + ((g + j) % 3) * 0.15, kind: young ? "young" : "bush", y: sampleH(x, z) - 0.05, seed: g * 17 + j * 5 + 3 });
+      });
     }
     return out;
   }, []);

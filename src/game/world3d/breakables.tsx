@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { LushTree } from "./lush/trees";
 import { heightAt, pondSurfaceY, pondU, vPull } from "./field";
 import { waterEntry } from "./townPolish";
 import { isChestOpen, markChestOpen } from "./puzzles";
@@ -314,10 +315,8 @@ export function Breakables() {
   const clayDark = lamb("#7a3e22");
   const wood = lamb("#8a5a2e");
   const woodDark = lamb("#5a3a1c");
-  const leaf = lamb("#3f8a2e");
   const stone = lamb("#8a8a86");
   const moss = lamb("#5a7a3a");
-  const leafLight = lamb("#5aa63a");
   return (
     <group>
       {BREAKABLES.map((s, i) => (
@@ -340,8 +339,8 @@ export function Breakables() {
             </>
           ) : (
             <>
-              <mesh position={[0, 0.38, 0]}><icosahedronGeometry args={[0.55, 0]} />{leaf}</mesh>
-              <mesh position={[0.22, 0.6, 0.1]}><icosahedronGeometry args={[0.32, 0]} />{leafLight}</mesh>
+              {/* Run 158 BRIEF19_BUSHES: the same leafy shrub as the world's bushes (was two green gems). */}
+              <LushTree kind="bush" variant={i} scale={[0.62, 0.9, 0.62]} />
             </>
           )}
         </group>
@@ -361,7 +360,7 @@ export function Breakables() {
       </instancedMesh>
       <instancedMesh ref={leafMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
         <planeGeometry args={[0.16, 0.1]} />
-        {leaf}
+        {lamb("#3f8a2e")}
       </instancedMesh>
     </group>
   );

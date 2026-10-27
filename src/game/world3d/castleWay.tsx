@@ -5,6 +5,8 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { heightAt, pathU, KEEP_Z } from "./field";
 import { lamb } from "./mats";
+import { LushForest, type TreeSpec } from "./lush/trees";
+import { live } from "./live";
 
 const Z0 = -28;
 const Z1 = KEEP_Z - 36; // stop short of the moat and the gate
@@ -50,8 +52,17 @@ export function CastleWay() {
         const ex = edge(z, side);
         // Hedge segment just outside the flowers, with gaps every 12 m for the lanterns.
         const lantern = Math.abs(((z - Z0) % 12) - (side > 0 ? 0 : 6)) < 0.76;
-        if (!lantern) hedges.push({ x: ex + side * 1.15, y: heightAt(ex + side * 1.15, z) + 0.24, z, s: [0.95, 0.78, 1.45] });
-        else {
+        // Run 158 BRIEF19_BUSHES: no solid row of hedge balls; a cluster of two or three leafy shrubs every ~9 m,
+        // staggered side to side (about a third of the old count).
+        const step = Math.round((z - Z0) / 1.5);
+        if (!lantern && (step + (side > 0 ? 3 : 0)) % 6 === 0) {
+          const k = 2 + ((step >> 1) % 2);
+          for (let j = 0; j < k; j++) {
+            const bx = ex + side * (1.2 + (j % 2) * 0.7);
+            const bz = z + (j - (k - 1) / 2) * 1.05;
+            hedges.push({ x: bx, y: heightAt(bx, bz) - 0.05, z: bz, s: [0.62 + ((step + j) % 3) * 0.12, 1, 1], ry: step * 1.3 + j });
+          }
+        } else if (lantern) {
           const px = ex + side * 0.9;
           const y = heightAt(px, z);
           posts.push({ x: px, y: y + 1.1, z, s: [1, 1, 1] });
@@ -71,12 +82,11 @@ export function CastleWay() {
   const postR = useRef<THREE.InstancedMesh>(null);
   const capR = useRef<THREE.InstancedMesh>(null);
   const lampR = useRef<THREE.InstancedMesh>(null);
-  const hedgeR = useRef<THREE.InstancedMesh>(null);
+  const bushSpots = useMemo<TreeSpec[]>(() => hedges.map((h, i) => ({ x: h.x, z: h.z, y: h.y, s: h.s[0], kind: "bush", seed: i * 7 + 1 })), [hedges]);
   const bloomR = useRef<THREE.InstancedMesh>(null);
   useInst(postR, posts);
   useInst(capR, lamps.map((l) => ({ ...l, y: l.y + 0.2 })));
   useInst(lampR, lamps);
-  useInst(hedgeR, hedges);
   useInst(bloomR, blooms);
   return (
     <group>
@@ -92,10 +102,7 @@ export function CastleWay() {
         <boxGeometry args={[0.24, 0.28, 0.24]} />
         {lamb("#ffd27a", { emissive: "#ffb040", emit: 1.4 })}
       </instancedMesh>
-      <instancedMesh ref={hedgeR} args={[undefined, undefined, hedges.length]} castShadow receiveShadow>
-        <sphereGeometry args={[0.5, 8, 6]} />
-        {lamb("#3f7a32", { kind: "leaf" })}
-      </instancedMesh>
+      <LushForest spots={bushSpots} castShadow={live.quality === "high"} />
       <instancedMesh ref={bloomR} args={[undefined, undefined, blooms.length]}>
         <icosahedronGeometry args={[0.13, 0]} />
         {lamb("#ffffff", { kind: "flower" })}
