@@ -482,6 +482,45 @@ function NorthBoulders() {
   return null;
 }
 
+/**
+ * Run 158 CHEST_AUDIT (Payton): the sword chest sat alone in open grass for no reason. It now belongs to an old
+ * traveller's camp just outside Oakstead: a cold fire ring, a rolled bedroll and a leaning pack beside it.
+ */
+function SwordCamp() {
+  const c = vPull(18.6, -26.4);
+  const fx = c.x + 1.9, fz = c.z + 0.6;
+  const y = heightAt(fx, fz);
+  return (
+    <group>
+      <group position={[fx, y, fz]}>
+        {Array.from({ length: 9 }, (_, i) => {
+          const a = (i / 9) * Math.PI * 2;
+          return (
+            <mesh key={i} position={[Math.cos(a) * 0.48, 0.07, Math.sin(a) * 0.48]} rotation={[a, a * 2, 0]} castShadow>
+              <dodecahedronGeometry args={[0.11, 0]} />
+              <meshLambertMaterial color="#7a7468" />
+            </mesh>
+          );
+        })}
+        {[0.5, -0.7, 1.6].map((r, i) => (
+          <mesh key={i} position={[0, 0.06, 0]} rotation={[0, r, Math.PI / 2]}>
+            <cylinderGeometry args={[0.045, 0.05, 0.62, 6]} />
+            <meshLambertMaterial color="#2a2018" />
+          </mesh>
+        ))}
+      </group>
+      <mesh position={[c.x - 0.4, heightAt(c.x - 0.4, c.z + 1.3) + 0.13, c.z + 1.3]} rotation={[0, 0.3, Math.PI / 2]} castShadow>
+        <capsuleGeometry args={[0.13, 0.7, 4, 8]} />
+        <meshLambertMaterial color="#7a5a3a" />
+      </mesh>
+      <mesh position={[c.x - 0.4, heightAt(c.x - 0.4, c.z + 1.3) + 0.13, c.z + 1.3]} rotation={[0, 0.3, Math.PI / 2]}>
+        <torusGeometry args={[0.14, 0.02, 4, 10]} />
+        <meshLambertMaterial color="#3a2818" />
+      </mesh>
+    </group>
+  );
+}
+
 function LookoutChest() {
   const blocked = !rockGone(-92.4, 348.2);
   const [open, setOpen] = useState(isChestOpen("secret:lookout"));
@@ -1326,6 +1365,7 @@ function WildToys() {
       <LookoutTower />
       <LookoutSign />
       <TownBalloon />
+      <SwordCamp />
       <BalloonChart />
       <BalloonSign />
     </group>
@@ -11169,18 +11209,7 @@ export function TreasureChest({
   });
   return (
     <group position={[x, y, z]} scale={[s, s, s]}>
-      <mesh position={[0, 0.04, 0]} receiveShadow>
-        <cylinderGeometry args={[0.72, 0.82, 0.12, 8]} />
-        <meshLambertMaterial color="#6a6458" />
-      </mesh>
-      {[-0.55, 0.55].map((ox) =>
-        [-0.4, 0.4].map((oz) => (
-          <mesh key={`${ox}${oz}`} position={[ox, 0.08, oz]} castShadow>
-            <boxGeometry args={[0.16, 0.12, 0.16]} />
-            <meshLambertMaterial color="#5a554c" />
-          </mesh>
-        )),
-      )}
+      {/* Run 158 CHEST_AUDIT (Payton): no grey stone plinth or block feet; the chest sits on the ground. */}
       <mesh position={[0, 0.22, 0]} castShadow>
         <boxGeometry args={[0.86, 0.46, 0.58]} />
         <meshLambertMaterial color={size === "big" ? "#7a4e22" : "#6a4a24"} />
@@ -11208,16 +11237,25 @@ export function TreasureChest({
         <sphereGeometry args={[0.035, 8, 6]} />
         <meshLambertMaterial color="#8a6a20" />
       </mesh>
-      <group ref={lid} position={[0, 0.44, -0.24]}>
-        <mesh position={[0, 0.1, 0.24]} castShadow>
+      {/* Run 158 CHEST_AUDIT: the hinge sits on the back top edge (z -0.29), so the lid swings about its own edge
+          instead of a line 5 cm inside the box (it looked detached and cut into the back wall). */}
+      <group ref={lid} position={[0, 0.44, -0.29]}>
+        <mesh position={[0, 0.1, 0.29]} castShadow>
           <boxGeometry args={[0.86, 0.2, 0.58]} />
           <meshLambertMaterial color={size === "big" ? "#9a642c" : "#8a5a28"} />
         </mesh>
-        <mesh position={[0, 0.1, 0.24]}>
+        <mesh position={[0, 0.1, 0.29]}>
           <boxGeometry args={[0.7, 0.06, 0.62]} />
           <meshLambertMaterial color="#c9a227" />
         </mesh>
-        <mesh position={[0, 0.1, 0.52]}>
+        {/* hinge knuckles, so the joint reads */}
+        {[-0.3, 0.3].map((hx) => (
+          <mesh key={hx} position={[hx, 0, -0.005]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.03, 0.03, 0.12, 6]} />
+            <meshLambertMaterial color="#8a6a20" />
+          </mesh>
+        ))}
+        <mesh position={[0, 0.1, 0.57]}>
           <boxGeometry args={[0.24, 0.1, 0.08]} />
           <meshLambertMaterial color="#e8d48a" />
         </mesh>
