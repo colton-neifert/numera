@@ -1975,9 +1975,9 @@ export function passerBy(id: string): { id: string; name: string; lines: (hero: 
 const TALES: Record<string, string> = {
   "oak-note": "The Oak pinned a note: Ash has a blade — or a cedar on the keep road does.",
   ink: "East of Pell’s table, a loft still keeps the first drawings of the Vale.",
-  mira: "The Oak chose a child who still counted true. Veyr would not leave a leftover.",
+  mira: "The Oak chose a child who still counted true. The Fallen King would not leave a leftover.",
   tallow: "The sheep come home one short when a remainder walks.",
-  nora: "Pip sold chalk to Veyr, and pretends he did not.",
+  nora: "Pip sold chalk to the Fallen King, and pretends he did not.",
   willow: "Willow kept a seat for the boy who would not finish.",
   cobb: "The smaller gardener jumps Holt’s rows after dark.",
   rook: "The castle sits north of Oakstead, up the long green hill.",

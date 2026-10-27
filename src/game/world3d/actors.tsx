@@ -973,9 +973,12 @@ export function Humanoid({
   offer,
   hang,
   sleep,
+  crouch,
 }: {
   look: HumanLook;
   hero?: boolean;
+  /** Run 158 LEAP_CROUCH: a real jointed crouch (leapfrog kid), no squash scaling. */
+  crouch?: { current: boolean };
   act?: FighterAct;
   kid?: boolean;
   chore?: "pick" | "wipe" | "hammer";
@@ -2447,8 +2450,10 @@ export function Humanoid({
       return;
     }
 
-    if (hero && live.crouch && live.grounded && !act) {
-      const sneak = Math.abs(live.speed) > 0.35;
+    if ((hero && live.crouch && live.grounded && !act) || (!hero && crouch?.current)) {
+      const sneak = hero && Math.abs(live.speed) > 0.35;
+      // Leapfrog back (the kid): hands braced on the knees, back flat and low so the hero can vault him.
+      const frog = !hero || Boolean(live.leap);
       const s = sneak ? Math.sin(phase.current) : 0;
       const c = sneak ? Math.cos(phase.current) : 1;
       if (lLeg.current) {
@@ -2461,14 +2466,15 @@ export function Humanoid({
       }
       if (lShin.current) lShin.current.rotation.x = -(1.12 - Math.max(0, c) * 0.12);
       if (rShin.current) rShin.current.rotation.x = -(1.12 - Math.max(0, -c) * 0.12);
-      setArms(-0.62, 0.16, 0.38, -0.48, -0.12, -0.32);
-      if (lFore.current) lFore.current.rotation.set(-0.45, 0, 0.06);
-      if (rFore.current) rFore.current.rotation.set(-0.4, 0, -0.06);
+      if (frog) setArms(-0.95, 0.12, 0.2, -0.95, -0.12, -0.2);
+      else setArms(-0.62, 0.16, 0.38, -0.48, -0.12, -0.32);
+      if (lFore.current) lFore.current.rotation.set(frog ? -0.2 : -0.45, 0, 0.06);
+      if (rFore.current) rFore.current.rotation.set(frog ? -0.2 : -0.4, 0, -0.06);
       if (torso.current) {
         torso.current.position.y = 0.46;
-        torso.current.rotation.set(0.32, -s * 0.1, 0);
+        torso.current.rotation.set(frog ? 0.5 : 0.32, -s * 0.1, 0);
       }
-      root.current.rotation.x = 0.1;
+      root.current.rotation.x = frog ? 0.12 : 0.1;
       root.current.rotation.z = sneak ? -s * 0.04 : 0;
       root.current.position.y = -0.18;
       return;

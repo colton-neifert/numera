@@ -88,7 +88,7 @@ export const RUMORS: Rumor[] = [
   {
     id: "oak-first",
     mouths: ["vetch", "ink"],
-    text: "The oak looked at Veyr before it looked at anyone else. Then it changed its mind.",
+    text: "The oak looked at the Fallen King before it looked at anyone else. Then it changed its mind.",
     aside: "Daylight will tell you he was only greedy. Greedy is simpler. It is not the whole page.",
   },
 ];

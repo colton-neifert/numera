@@ -44,6 +44,7 @@ function at(s: number) {
 const AX_YAW = Math.atan2(-LEAP_AX.x, -LEAP_AX.z);
 
 export function startLeap() {
+  live.miniJump = false;
   live.leap = { phase: "place", t: 0, jump: 0, h: -LEAP_GAP, b: 0, hy: 0, by: 0 };
   live.speed = 0;
   sfx.ok();
@@ -59,6 +60,7 @@ export function endLeap() {
   live.crouch = false;
   live.airVy = 0;
   live.leap = null;
+  live.miniJump = false;
 }
 
 /** One game tick (from the player loop). `jump` is a fresh JUMP press. */
@@ -70,6 +72,10 @@ export function stepLeap(dt: number, jump: boolean) {
     return;
   }
   L.t += dt;
+  // Run 158 LEAP_WIN: a JUMP from the keyboard, the overlay button (latched) or the talk key all vault; a tap made
+  // while it isn't your turn is dropped, not banked.
+  const press = jump || live.miniJump;
+  live.miniJump = false;
   const who = leaperOf(L.jump);
   // Hero placement: walk him to his mark facing along the line.
   const hp = at(L.h + (L.phase === "vault" && who === "hero" ? Math.min(1, L.t / VAULT_T) * LEAP_GAP * 2 : 0));
@@ -93,7 +99,7 @@ export function stepLeap(dt: number, jump: boolean) {
     L.t = 0;
     live.banner = "Leapfrog! Press JUMP to vault over him.";
     live.bannerMs = 2600;
-  } else if (L.phase === "ready" && ((who === "hero" && jump) || (who === "boy" && L.t > 0.9))) {
+  } else if (L.phase === "ready" && ((who === "hero" && press) || (who === "boy" && L.t > 0.9))) {
     L.phase = "vault";
     L.t = 0;
     sfx.jump();
@@ -117,7 +123,7 @@ export function stepLeap(dt: number, jump: boolean) {
       } else live.banner = "Leapfrog again! Great vaults.";
       live.bannerMs = 2600;
     }
-  } else if (L.phase === "cheer" && L.t > 2.2) {
+  } else if (L.phase === "cheer" && L.t > 3.2) {
     endLeap();
   }
 }
@@ -142,12 +148,12 @@ const BOY_LOOK = {
 
 export function LeapfrogBoy() {
   const root = useRef<THREE.Group>(null);
-  const crouch = useRef<THREE.Group>(null);
+  const crouch = useRef(false);
   const gait = useRef(false);
   const wave = useRef(false);
   const look = useMemo(() => BOY_LOOK as never, []);
   useFrame(() => {
-    if (!root.current || !crouch.current) return;
+    if (!root.current) return;
     const L = live.leap;
     const b = boyAt(L);
     const g = heightAt(b.x, b.z);
@@ -155,17 +161,14 @@ export function LeapfrogBoy() {
     // Idle he faces the path toward the hero's side; in the game he faces along the line.
     if (L) root.current.rotation.y = AX_YAW;
     else root.current.rotation.y = Math.atan2(-(live.x - b.x), -(live.z - b.z));
-    const c = b.crouch ? 1 : 0;
-    crouch.current.scale.y += (1 - c * 0.42 - crouch.current.scale.y) * 0.25;
-    crouch.current.rotation.x += (c * 0.32 - crouch.current.rotation.x) * 0.25;
+    // Run 158 LEAP_CROUCH: the rig bends into a real leapfrog crouch (was a 0.58 squash of the whole body).
+    crouch.current = b.crouch;
     wave.current = !L ? Math.hypot(live.x - b.x, live.z - b.z) < 7 : L.phase === "cheer";
     live.nearLeap = !L && !live.house && !live.mounted && Math.hypot(live.x - b.x, live.z - b.z) < 2.4;
   });
   return (
     <group ref={root}>
-      <group ref={crouch}>
-        <Humanoid look={look} kid gait={gait} wave={wave} />
-      </group>
+      <Humanoid look={look} kid gait={gait} wave={wave} crouch={crouch} />
     </group>
   );
 }
@@ -176,7 +179,8 @@ registerMini({
     live.leap
       ? {
           title: "Leapfrog",
-          info: live.leap.phase === "cheer" ? "You did it!" : `Jumps ${live.leap.jump} / ${LEAP_JUMPS}`,
+          info: live.leap.phase === "cheer" ? `You did it! Jumps ${LEAP_JUMPS} / ${LEAP_JUMPS}` : `Jumps ${live.leap.jump} / ${LEAP_JUMPS}`,
+          say: live.leap.phase === "cheer" ? "Thanks for playing!" : undefined,
           jump: live.leap.phase === "ready" && leaperOf(live.leap.jump) === "hero",
           hideHud: true,
         }

@@ -4,7 +4,8 @@
 // leapfrog) also hide the normal controls the way door cutscenes do; driving games (horse course, sledding, dive)
 // keep the normal controls. Stop always calls the game's cancel, which must leave the hero safe and in control.
 
-export type MiniHud = { title: string; info: string; jump?: boolean; hideHud?: boolean };
+/** `say`: a speech bubble from the other player (Run 158 LEAP_WIN: "Thanks for playing!"). */
+export type MiniHud = { title: string; info: string; jump?: boolean; hideHud?: boolean; say?: string };
 export type Mini = { id: string; hud(): MiniHud | null; cancel(): void };
 
 const REG = new Map<string, Mini>();

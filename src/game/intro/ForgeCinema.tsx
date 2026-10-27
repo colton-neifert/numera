@@ -16,7 +16,7 @@ const END = 54;
 
 const CAPTIONS: { t: number; kicker: string; line: string }[] = [
   { t: 0.4, kicker: "The oak", line: "A giant oak kept the valley safe. Its leaves were full of magic." },
-  { t: 7.2, kicker: "Veyr", line: "Veyr is the lizard king. He stole that magic. He is the bad guy." },
+  { t: 7.2, kicker: "The Fallen King", line: "The Fallen King is the lizard king. He stole that magic. He is the bad guy." },
   { t: 13.0, kicker: "The cage", line: "He built a cage that turns people into lizards." },
   { t: 16.4, kicker: "Grab", line: "He grabs them by both hands and throws them in." },
   { t: 20.6, kicker: "The door", line: "The door slams shut." },
@@ -25,7 +25,7 @@ const CAPTIONS: { t: number; kicker: string; line: string }[] = [
   { t: 28.8, kicker: "Again", line: "He grabs the next person." },
   { t: 33.8, kicker: "Gray", line: "This one comes out gray. It looks like a wolf." },
   { t: 39.2, kicker: "One leaf", line: "Now the oak has only one green leaf left." },
-  { t: 45.0, kicker: "You", line: "You are the good guy. You are the one who can stop Veyr." },
+  { t: 45.0, kicker: "You", line: "You are the good guy. You are the one who can stop the Fallen King." },
 ];
 
 export function ForgeCinema({ onDone }: { onDone: () => void }) {

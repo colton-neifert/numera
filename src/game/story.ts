@@ -25,10 +25,10 @@ export const PROLOGUE: StoryBeat[] = [
     ],
   },
   {
-    kicker: "Veyr",
+    kicker: "The Fallen King",
     vid: "/game/story/thief.mp4",
     lines: [
-      "A boy named Veyr wanted to be king more than anything.",
+      "A boy wanted to be king more than anything.",
       "One night, he stole the jewels.",
     ],
   },
@@ -164,7 +164,7 @@ export const SPIRE_OPEN: StoryBeat[] = [
   {
     kicker: "Clock Tower",
     vid: "/game/story/jewels.mp4",
-    lines: ["A tall clock tower. Veyr hid a piece of the oak's magic inside.", "Climb to the top."],
+    lines: ["A tall clock tower. The Fallen King hid a piece of the oak's magic inside.", "Climb to the top."],
   },
 ];
 

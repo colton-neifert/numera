@@ -41,7 +41,7 @@ export function shotFromVid(vid?: string, kicker?: string): StoryKind {
     return "lands";
   if (v.includes("jewel") || k.includes("jewel")) return "jewels";
   if (v.includes("oak") || k.includes("oak") || k.includes("lesson")) return "oak";
-  if (v.includes("thief") || k.includes("veyr")) return "thief";
+  if (v.includes("thief") || k.includes("veyr") || k.includes("fallen")) return "thief";
   if (v.includes("lizard") || k.includes("lizard")) return "lizards";
   if (v.includes("you")) return "you";
   if (v.includes("king")) return "king";

@@ -581,7 +581,7 @@ export function OverworldScreen() {
       setMini((prev) => {
         const m = activeMini();
         if (!m) return null;
-        if (prev && prev.id === m.id && prev.hud.info === m.hud.info && prev.hud.jump === m.hud.jump && prev.hud.title === m.hud.title) return prev;
+        if (prev && prev.id === m.id && prev.hud.info === m.hud.info && prev.hud.jump === m.hud.jump && prev.hud.title === m.hud.title && prev.hud.say === m.hud.say) return prev;
         return m;
       });
       setMailBox(live.nearMail);
@@ -1388,10 +1388,25 @@ export function OverworldScreen() {
             <button
               type="button"
               className="talk-prompt pointer-events-auto absolute bottom-10 right-10 rounded-full px-8 py-6 text-2xl font-bold"
-              onPointerDown={() => queueJump()}
+              // Run 158 LEAP_WIN: latch the tap for the game itself as well as the input queue, on pointer and touch.
+              onPointerDown={(e) => {
+                e.preventDefault();
+                live.miniJump = true;
+                queueJump();
+              }}
+              onTouchStart={() => {
+                live.miniJump = true;
+              }}
+              style={{ touchAction: "none" }}
             >
               JUMP
             </button>
+          ) : null}
+          {mini.hud.say ? (
+            <div className="absolute left-1/2 top-[30%] -translate-x-1/2 rounded-2xl border-2 border-[#3a2a1a] bg-[#fffaf0] px-5 py-3 text-xl font-bold text-[#3a2a1a] shadow-lg">
+              {mini.hud.say}
+              <div className="absolute -bottom-3 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[10px] border-t-[12px] border-x-transparent border-t-[#3a2a1a]" />
+            </div>
           ) : null}
           <button type="button" className="talk-prompt pointer-events-auto absolute left-4 top-24 rounded-md px-4 py-2" onClick={() => cancelMini(mini.id)}>
             Stop
@@ -2881,7 +2896,7 @@ export function OverworldScreen() {
                 live.rookFight = false;
                 live.house = null;
                 live.day = dayFromHour(11);
-                live.bossTitle = "Veyr";
+                live.bossTitle = "The Fallen King";
                 live.bossTitleT = 4;
                 live.warpTo = { x: 0, z: roomZ(12) + 10 };
               }}>

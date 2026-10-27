@@ -7,6 +7,10 @@ import { lamb } from "./mats";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { playerMaxHp } from "../content";
+import { HERO_LOOK, Humanoid, type HumanLook } from "./actors";
+import { N64Foe } from "./n64";
+import { SheepModel } from "./sheepModel";
+import { ChickenModel, type HenPose } from "./chickenModel";
 
 type Prize = "coins" | "map" | "heart" | "none";
 type Kind =
@@ -268,29 +272,40 @@ function Box({ p, a, c, y = 0 }: { p: [number, number, number]; a: [number, numb
   );
 }
 
+// Run 158 PLACEHOLDER_NPCS: the wolves were box stacks; now the real gray-fang wolf rig, trotting and facing its path.
 function Wolf({ ox, oz, seed }: { ox: number; oz: number; seed: number }) {
   const ref = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     if (!ref.current) return;
     const t = clock.elapsedTime * 0.35 + seed;
     ref.current.position.set(ox + Math.sin(t) * 2.2, 0, oz + Math.cos(t * 0.8) * 1.6);
-    ref.current.rotation.y = t;
+    ref.current.rotation.y = Math.atan2(Math.cos(t) * 2.2, -Math.sin(t * 0.8) * 1.28);
   });
-  const fur = seed % 2 ? "#5c5c62" : "#7a736c";
   return (
     <group ref={ref}>
-      <Box p={[0, 0.42, 0]} a={[0.38, 0.32, 0.95]} c={fur} />
-      <Box p={[0, 0.58, -0.52]} a={[0.3, 0.26, 0.4]} c={fur} />
-      <Box p={[0, 0.52, -0.74]} a={[0.16, 0.12, 0.18]} c="#3a3532" />
-      <Box p={[-0.1, 0.78, -0.5]} a={[0.08, 0.16, 0.06]} c={fur} />
-      <Box p={[0.1, 0.78, -0.5]} a={[0.08, 0.16, 0.06]} c={fur} />
-      <Box p={[0, 0.48, 0.62]} a={[0.1, 0.1, 0.4]} c={fur} />
-      {[-0.16, 0.16].map((s) =>
-        [-0.28, 0.28].map((z) => <Box key={`${s}${z}`} p={[s, 0.16, z]} a={[0.1, 0.28, 0.1]} c="#4a4844" />),
-      )}
+      <N64Foe kind="grayfang" seed={seed} pose="walk" />
     </group>
   );
 }
+
+// Run 158 PLACEHOLDER_NPCS: real villager rigs for the far-travel sites (were absent / box people).
+const SITE_FOLK: HumanLook[] = [
+  { ...HERO_LOOK, tunic: "#8a3a38", shirt: "#efe6d4", kit: "apron", apron: "#e8dcc4", pants: "#4a3a30", pantsOwn: true, hairStyle: "bun", hair: "#5a3a22" },
+  { ...HERO_LOOK, tunic: "#5a3a22", shirt: "#c8a060", kit: "vest", hairStyle: "curly", hair: "#2a1e16", pants: "#3a5a88", pantsOwn: true, beard: true },
+  { ...HERO_LOOK, tunic: "#3a6a8a", shirt: "#efe6d4", kit: "dress", longHair: true, hair: "#a8742e", pants: "#3a6a8a", pantsOwn: true },
+];
+const MERCHANT: HumanLook = { ...HERO_LOOK, tunic: "#6a4a7a", shirt: "#e8d8b8", kit: "robe", hair: "#8a8278", beard: true, mustache: true, hat: "#5a3a28", pants: "#3a3028", pantsOwn: true, build: "heavy" };
+
+function SiteFolk({ x, z, yaw, i }: { x: number; z: number; yaw: number; i: number }) {
+  const chore = (["wipe", "hammer", "pick"] as const)[i % 3];
+  return (
+    <group position={[x, 0, z]} rotation={[0, yaw, 0]}>
+      <Humanoid look={SITE_FOLK[i % SITE_FOLK.length]!} chore={chore} moodId="smile" />
+    </group>
+  );
+}
+
+const HEN_POSE: HenPose = { peck: 0, look: 0, flap: 0, moving: 0 };
 
 function SiteView({ s }: { s: Site }) {
   const y = heightAt(s.x, s.z);
@@ -349,6 +364,7 @@ function SiteView({ s }: { s: Site }) {
               <Box p={[x, 2.2, 0]} a={[2.3, 0.4, 2]} c={k === "haunt" ? "#4a4038" : "#8a3030"} />
             </group>
           ))}
+          {k !== "haunt" ? [0, 1, 2].map((i) => <SiteFolk key={i} i={i + (k === "magic" ? 1 : 0)} x={-3.2 + i * 3.2 + 0.6} z={1.9 + (i % 2) * 0.6} yaw={(i - 1) * 0.5} />) : null}
         </>
       ) : null}
       {k === "river" ? (
@@ -428,9 +444,15 @@ function SiteView({ s }: { s: Site }) {
       ) : null}
       {k === "animals" ? (
         <>
-          <Box p={[-1, 0.4, 0]} a={[0.7, 0.5, 1]} c="#f0f0f0" />
-          <Box p={[1.2, 0.7, 0.6]} a={[0.5, 0.8, 1.1]} c="#8a5a30" />
-          <Box p={[0, 0.35, -1.4]} a={[0.4, 0.35, 0.6]} c="#c4a060" />
+          <group position={[-1, 0, 0]} rotation={[0, 0.6, 0]}>
+            <SheepModel />
+          </group>
+          <group position={[1.4, 0, 0.8]} rotation={[0, -1.1, 0]}>
+            <SheepModel />
+          </group>
+          <group position={[0, 0, -1.4]} rotation={[0, 2.2, 0]}>
+            <ChickenModel look="brown" pose={HEN_POSE} seed={3} />
+          </group>
         </>
       ) : null}
       {k === "rail" ? (
@@ -473,24 +495,20 @@ function SiteView({ s }: { s: Site }) {
   );
 }
 
+// Run 158 PLACEHOLDER_NPCS: the enormous thing was a box stack; now a giant gray-fang wolf rig, slowly looking around.
 function Beast() {
   const ref = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     if (ref.current) ref.current.rotation.y = Math.sin(clock.elapsedTime * 0.2) * 0.35;
   });
   return (
-    <group ref={ref} position={[6, 0, 2]}>
-      <Box p={[0, 2.2, 0]} a={[2.4, 1.8, 4.2]} c="#4a6a40" />
-      <Box p={[0, 3.2, -2.2]} a={[1.2, 1.1, 1.6]} c="#3a5a32" />
-      <Box p={[0, 3.4, -3]} a={[0.5, 0.35, 0.6]} c="#2a4028" />
-      <Box p={[0, 2.4, 2.4]} a={[0.4, 0.4, 1.4]} c="#3a5a32" />
-      {[-0.7, 0.7].map((x) =>
-        [-1.2, 1.2].map((z) => <Box key={`${x}${z}`} p={[x, 0.8, z]} a={[0.35, 1.6, 0.35]} c="#3a4a30" />),
-      )}
+    <group ref={ref} position={[6, 0, 2]} scale={2.6}>
+      <N64Foe kind="grayfang" seed={7} pose="idle" />
     </group>
   );
 }
 
+// Run 158 PLACEHOLDER_NPCS: a real wagon (bed, wheels, canvas hood) and a real merchant rig instead of four boxes.
 function Wagon() {
   const ref = useRef<THREE.Group>(null);
   useFrame(() => {
@@ -500,10 +518,34 @@ function Wagon() {
   });
   return (
     <group ref={ref}>
-      <Box p={[0, 0.7, 0]} a={[1.6, 1, 2.4]} c="#6a4030" />
-      <Box p={[0, 1.5, -0.2]} a={[1.7, 0.7, 1.6]} c="#8a3030" />
-      <Box p={[0.7, 1.15, 0.9]} a={[0.4, 0.7, 0.35]} c="#e0b090" />
-      <Box p={[0.7, 1.55, 0.9]} a={[0.35, 0.3, 0.3]} c="#5a3a22" />
+      <Box p={[0, 0.78, 0]} a={[1.5, 0.42, 2.6]} c="#6a4030" />
+      <Box p={[0, 1.02, 1.28]} a={[1.5, 0.1, 0.06]} c="#4a2c20" />
+      {[-1, 1].map((sx) =>
+        [-0.85, 0.85].map((wz) => (
+          <group key={`${sx}${wz}`} position={[sx * 0.82, 0.48, wz]} rotation={[0, Math.PI / 2, 0]}>
+            <mesh castShadow>
+              <torusGeometry args={[0.42, 0.06, 6, 14]} />
+              {lamb("#3a2618")}
+            </mesh>
+            {[0, 1, 2].map((k) => (
+              <mesh key={k} rotation={[0, 0, (k * Math.PI) / 3]}>
+                <boxGeometry args={[0.05, 0.8, 0.05]} />
+                {lamb("#5a3a24")}
+              </mesh>
+            ))}
+          </group>
+        )),
+      )}
+      <mesh position={[0, 1.02, -0.1]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.78, 0.78, 2.1, 10, 1, true, Math.PI / 2, Math.PI]} />
+        <meshLambertMaterial color="#e8dcc0" side={THREE.DoubleSide} />
+      </mesh>
+      <Box p={[0, 0.9, 1.75]} a={[0.08, 0.08, 1.1]} c="#5a3a24" />
+      <Box p={[0.3, 1.08, 0.7]} a={[0.36, 0.26, 0.3]} c="#a86a38" />
+      <Box p={[-0.3, 1.06, 0.8]} a={[0.3, 0.22, 0.26]} c="#7a8a4a" />
+      <group position={[1.35, 0, 0.9]} rotation={[0, 0.5, 0]}>
+        <Humanoid look={MERCHANT} moodId="smile" offer />
+      </group>
     </group>
   );
 }

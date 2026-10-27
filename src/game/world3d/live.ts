@@ -376,6 +376,8 @@ export const live = {
   nearStall: false,
   /** Run 154 LEAPFROG: the game in progress (leapfrog.tsx), and standing by the boy. */
   leap: null as import("./leapfrog").LeapState | null,
+  /** Run 158 LEAP_WIN: a minigame JUMP tap latched straight from the overlay button (never lost to another consumer). */
+  miniJump: false,
   nearLeap: false,
   nearDiver: false,
   /** Run 155 SLED_HILL: sledding on the shield (null when not), the pin keeper nearby, and sled speed. */

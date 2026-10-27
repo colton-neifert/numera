@@ -4073,7 +4073,7 @@ function Player({
       live.nearPick = null;
       live.nearCookFire = -1;
     }
-    if (live.leap) stepLeap(dt, consumeJump());
+    if (live.leap) stepLeap(dt, consumeJump() || (Boolean(talk) && !leapTook));
     const caveTalk = Boolean(talk) && stepOldroot(Boolean(talk));
     const paleTalk = Boolean(talk) && stepPale(Boolean(talk));
     const eventTalk = Boolean(talk) && stepEvents(Boolean(talk));

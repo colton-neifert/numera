@@ -173,12 +173,19 @@ export function CharLab() {
   const cam = q.get("cam") ?? (who === "all" ? "wide" : "three");
   const foe = q.get("foe") ?? "plusling";
   heroLab.noCap = !q.get("cap"); /* Run 147z40: bare-headed by default, ?cap=1 to show it */ // Run 147u: hair-only six-view renders
+  // Run 158 LEAP_CROUCH: ?crouch=1 bends the kid (leapfrog back) and the hero (leapfrog crouch) for pose checks.
+  const labCrouch = useMemo(() => ({ current: Boolean(q.get("crouch")) }), [q]);
+  if (q.get("crouch")) {
+    live.crouch = true;
+    live.grounded = true;
+    live.leap = { phase: "ready", t: 0, jump: 1, h: 0, b: 0, hy: 0, by: 0 };
+  }
   // Characters face -Z, toward the camera.
   const cast: { key: string; node: React.ReactNode }[] = [
     { key: "hero", node: <N64Hero /> },
     { key: "girl", node: <Humanoid look={VILLAGER} moodId="smile" /> },
     { key: "man", node: <Humanoid look={FARMER} moodId="smile" /> },
-    { key: "kid", node: <Humanoid look={FARMER} kid moodId="laugh" /> },
+    { key: "kid", node: <Humanoid look={FARMER} kid moodId="laugh" crouch={labCrouch} /> },
     { key: "foe", node: <N64Foe kind={foe} seed={3} pose={(q.get("pose") as "idle") ?? "idle"} world="meadow" /> },
     { key: "foe2", node: <N64Foe kind="timesprout" seed={5} pose="idle" world="meadow" /> },
     { key: "boss", node: <N64Foe kind="remainder" seed={7} pose="idle" world="meadow" /> },

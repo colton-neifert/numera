@@ -79,10 +79,10 @@ export const ENEMIES: Record<string, EnemyDef> = {
 };
 
 export const WEAPONS: Weapon[] = [
-  { id: "reed", name: "Reed Wand", kind: "wand", element: "leaf", atk: 0, price: 0, blurb: "Teaches Leaf. Strong vs Veyr. Soft vs ice-beasts." },
+  { id: "reed", name: "Reed Wand", kind: "wand", element: "leaf", atk: 0, price: 0, blurb: "Teaches Leaf. Strong vs the Fallen King. Soft vs ice-beasts." },
   { id: "oak", name: "Ember Oak", kind: "wand", element: "fire", atk: 3, price: 24, blurb: "Teaches Ember. Burns shades and roots. Soft vs stone." },
   { id: "copper", name: "Frost Copper", kind: "sword", element: "ice", atk: 5, price: 40, blurb: "Teaches Frost. Bites flame. Soft vs wet shades." },
-  { id: "teal", name: "Storm Teal", kind: "sword", element: "storm", atk: 8, price: 70, blurb: "Teaches Gale. Splits stone. Soft vs Veyr’s wings." },
+  { id: "teal", name: "Storm Teal", kind: "sword", element: "storm", atk: 8, price: 70, blurb: "Teaches Gale. Splits stone. Soft vs the Fallen King’s wings." },
   { id: "axiom", name: "Axiom Staff", kind: "wand", element: "storm", atk: 12, price: 120, blurb: "Wakes Leaf, Ember, Frost, and Gale. Pick the weakness." },
 ];
 
