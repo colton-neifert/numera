@@ -81,6 +81,69 @@ function RingTrees() {
   );
 }
 
+/**
+ * Run 156 WALL_AUDIT: the ring's collision stops the hero on a smooth line at R+1.9 (and R+12.4 from outside), but
+ * the trunk rows are jittered with ~2.5 m gaps, so in front of a gap he stopped short in open air: an invisible
+ * wall. A dense undergrowth hedge (bushes and the odd boulder) now stands right on each stop line, gates left open.
+ */
+function ringHedge(): Tree[] {
+  const out: Tree[] = [];
+  let seed = 156;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  for (const [off, n] of [[3.2, 560], [11.2, 640]] as const) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const gap = FIELD_GATES.some((g) => {
+        const da = Math.abs(Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a)));
+        return da * (fieldEdgeR(Math.cos(g.a), Math.sin(g.a)) + off) < GATE_HALF + 0.6;
+      });
+      if (gap) continue;
+      const p = fieldEdgePoint(a, off + (rnd() - 0.5) * 0.5);
+      out.push({ x: p.x, z: p.z, y: heightAt(p.x, p.z), s: 1.0 + rnd() * 0.45, h: 0.75 + rnd() * 0.5, r: rnd() * 6.28, pine: rnd() < 0.12 });
+    }
+  }
+  return out;
+}
+function RingHedge() {
+  const list = useMemo(ringHedge, []);
+  const bush = useRef<THREE.InstancedMesh>(null);
+  const rock = useRef<THREE.InstancedMesh>(null);
+  const bushes = list.filter((t) => !t.pine);
+  const rocks = list.filter((t) => t.pine);
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const c = new THREE.Color();
+    const put = (im: THREE.InstancedMesh | null, l: Tree[], k: number) => {
+      if (!im) return;
+      l.forEach((t, i) => {
+        q.setFromEuler(e.set(k ? t.r : 0, t.r, 0));
+        m.compose(new THREE.Vector3(t.x, t.y + t.s * t.h * (k ? 0.45 : 0.62), t.z), q, new THREE.Vector3(t.s * 1.25, t.s * t.h * (k ? 1 : 1.15), t.s * 1.25));
+        im.setMatrixAt(i, m);
+        if (!k) im.setColorAt(i, c.set(i % 3 ? "#3a6a2e" : "#476f30").offsetHSL(0, 0, (t.r / 6.28 - 0.5) * 0.06));
+      });
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.computeBoundingSphere();
+    };
+    put(bush.current, bushes, 0);
+    put(rock.current, rocks, 1);
+  }, [bushes, rocks]);
+  return (
+    <group userData={{ noCull: true }}>
+      <instancedMesh ref={bush} args={[undefined, undefined, bushes.length]} castShadow>
+        <icosahedronGeometry args={[1, 0]} />
+        <meshLambertMaterial flatShading />
+      </instancedMesh>
+      <instancedMesh ref={rock} args={[undefined, undefined, rocks.length]} castShadow>
+        <dodecahedronGeometry args={[1, 0]} />
+        {lamb("#6a6a5e", { kind: "stone" })}
+      </instancedMesh>
+    </group>
+  );
+}
+
 function Gate({ a, out }: { a: number; out: string }) {
   const p = gatePoint({ id: "", a, out }, 0.6);
   const y = heightAt(p.x, p.z);
@@ -122,6 +185,7 @@ export function CastleFieldRing() {
   return (
     <group>
       <RingTrees />
+      <RingHedge />
       {FIELD_GATES.map((g) => (
         <Gate key={g.id} a={g.a} out={g.out} />
       ))}

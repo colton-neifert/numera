@@ -106,6 +106,8 @@ function pushRing(x: number, z: number, cx: number, cz: number, r: number) {
 
 export type FenceSeg = { ax: number; az: number; bx: number; bz: number; gate?: { t: number; w: number } };
 
+/** Set true if MeadowFences is mounted again. */
+export const FENCES_DRAWN = false;
 export function allFenceRuns(): FenceSeg[] {
   const pip = vWorld(-24, -66);
   const yours = vWorld(0, -50);
@@ -177,7 +179,7 @@ function collideFenceSeg(
 
 export function fencePerch(x: number, z: number) {
   let y = 0;
-  for (const s of allFenceRuns()) {
+  for (const s of FENCES_DRAWN ? allFenceRuns() : []) {
     const dx = s.bx - s.ax;
     const dz = s.bz - s.az;
     const len = Math.hypot(dx, dz) || 1;
@@ -193,31 +195,35 @@ export function fencePerch(x: number, z: number) {
   return y;
 }
 
+export const villageTrace = { on: false, tags: [] as string[] };
 export function collideVillage(nx: number, nz: number, _sprint = false): { x: number; z: number } | null {
   if (live.house || live.doorUse) return null;
   let x = nx;
   let z = nz;
   let hit = false;
-  const apply = (p: { x: number; z: number } | null) => {
+  const apply = (p: { x: number; z: number } | null, tag = "") => {
     if (!p) return;
+    if (villageTrace.on) villageTrace.tags.push(tag);
     x = p.x;
     z = p.z;
     hit = true;
   };
-  apply(pushRing(x, z, FIRE_PIT.x, FIRE_PIT.z, 1.05));
-  apply(pushRing(x, z, WELL_AT.x, WELL_AT.z, 0.92));
-  apply(pushRing(x, z, WELL_TWO.x, WELL_TWO.z, 0.92));
-  apply(pushRing(x, z, FOUNTAIN.x, FOUNTAIN.z, 1.05));
-  for (const b of BEACONS) apply(pushRing(x, z, b.x, b.z, 0.62));
-  apply(pushAabb(x, z, WAGON_AT.x, WAGON_AT.z, 1.15, 0.55, 0.28));
-  apply(pushAabb(x, z, HAY.x, HAY.z, 0.7, 0.55, 0.28));
-  for (const c of fireChairs) apply(pushRing(x, z, c.x, c.z, 0.32));
-  for (const s of allFenceRuns()) {
-    apply(collideFenceSeg(x, z, s.ax, s.az, s.bx, s.bz, 0.42, s.gate));
+  apply(pushRing(x, z, FIRE_PIT.x, FIRE_PIT.z, 1.05), "fire");
+  apply(pushRing(x, z, WELL_AT.x, WELL_AT.z, 0.92), "well");
+  apply(pushRing(x, z, WELL_TWO.x, WELL_TWO.z, 0.92), "well2");
+  apply(pushRing(x, z, FOUNTAIN.x, FOUNTAIN.z, 1.05), "fountain");
+  for (const b of BEACONS) apply(pushRing(x, z, b.x, b.z, 0.62), "beacon");
+  apply(pushAabb(x, z, WAGON_AT.x, WAGON_AT.z, 1.15, 0.55, 0.28), "wagon");
+  apply(pushAabb(x, z, HAY.x, HAY.z, 0.7, 0.55, 0.28), "hay");
+  for (const c of fireChairs) apply(pushRing(x, z, c.x, c.z, 0.32), "chair");
+  // Run 156 WALL_AUDIT: no fence art is mounted for these runs any more (MeadowFences is unused; a raycast sweep found
+  // none of the 27 runs drawn), so they were invisible walls all over the village. Solid only if drawn again.
+  for (const s of FENCES_DRAWN ? allFenceRuns() : []) {
+    apply(collideFenceSeg(x, z, s.ax, s.az, s.bx, s.bz, 0.42, s.gate), "fence");
   }
-  for (const w of padRetainWalls()) apply(pushAabb(x, z, w.x, w.z, w.alongX ? 1.05 : 0.45, w.alongX ? 0.45 : 1.05, 0.32));
-  apply(pushAabb(x, z, WOOD_ARCH.x - 1.35, WOOD_ARCH.z, 0.28, 0.28, 0.32));
-  apply(pushAabb(x, z, WOOD_ARCH.x + 1.35, WOOD_ARCH.z, 0.28, 0.28, 0.32));
+  for (const w of padRetainWalls()) apply(pushAabb(x, z, w.x, w.z, w.alongX ? 1.05 : 0.45, w.alongX ? 0.45 : 1.05, 0.32), "retain");
+  apply(pushAabb(x, z, WOOD_ARCH.x - 1.35, WOOD_ARCH.z, 0.28, 0.28, 0.32), "arch");
+  apply(pushAabb(x, z, WOOD_ARCH.x + 1.35, WOOD_ARCH.z, 0.28, 0.28, 0.32), "arch");
   return hit ? { x, z } : null;
 }
 

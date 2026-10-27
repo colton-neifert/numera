@@ -80,7 +80,7 @@ for (const [x, zs] of byX) {
           const g2 = rc.intersectObject(scene, true).find(solid);
           if (g2 && Math.abs(g2.point.y - gy) > 0.6) seen = true;
         }
-        if (!seen) out.push({ x, z, k });
+        if (!seen) out.push({ x, z, k, tags: r.tags });
       }
     }
     return out;
@@ -96,5 +96,5 @@ for (const p of found) {
 cl.sort((a, b) => b.n - a.n);
 fs.writeFileSync("/tmp/walls.json", JSON.stringify(cl, null, 1));
 console.log("blocked-unseen", found.length, "clusters", cl.length);
-for (const c of cl.slice(0, 25)) console.log(c.x, c.z, c.n, c.pts.slice(0, 3).map((p) => `${p.x},${p.z}/${p.k}`).join(" "));
+for (const c of cl.slice(0, 25)) console.log(c.x, c.z, c.n, [...new Set(c.pts.flatMap((p) => p.tags || []))].slice(0, 6).join(" "));
 await browser.close();

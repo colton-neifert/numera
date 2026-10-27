@@ -156,6 +156,8 @@ import {
   worldGateOpen,
   PADDOCK,
   inVillage,
+  villageTrace,
+  allFenceRuns,
 } from "./village";
 import type { GemId } from "../content";
 import { BiomeDress } from "./biome";
@@ -823,6 +825,8 @@ function wadeDrag(lake: boolean, footPhase: number) {
   return base * surge;
 }
 
+/** Run 156 WALL_AUDIT (dev): names of the colliders that moved the last probed step. */
+const colTrace = { on: false, tags: [] as string[] };
 function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntime, skipBlock?: string | null, people = true) {
   // Overworld-only colliders (village props, keep, temple gate rock, finds): their meadow coordinates overlap the
   // temple floors, e.g. a village prop sat across the Sun Hollow hub at x~11-15 and walled off the east wing.
@@ -857,196 +861,235 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   }
   const jailGate = worldId === "meadow" ? collideJailGate(x, z) : null;
   if (jailGate) {
+    if (colTrace.on) colTrace.tags.push("jailGate");
     x = jailGate.x;
     z = jailGate.z;
   }
   const sledGate = worldId === "meadow" ? collideSledGate(x, z) : null;
   if (sledGate) {
+    if (colTrace.on) colTrace.tags.push("sledGate");
     x = sledGate.x;
     z = sledGate.z;
   }
   const mouth = ow ? collideMouth(x, z) : null;
   if (mouth) {
+    if (colTrace.on) colTrace.tags.push("mouth");
     x = mouth.x;
     z = mouth.z;
   }
   const ring = worldId === "meadow" ? collideCastleField(x, z) : null; // Run 153 OAKSTEAD_FIELD
   if (ring) {
+    if (colTrace.on) colTrace.tags.push("ring");
     x = ring.x;
     z = ring.z;
   }
   const lakeRock = worldId === "lake" ? collideLakeRocks(x, z) : null;
   if (lakeRock) {
+    if (colTrace.on) colTrace.tags.push("lakeRock");
     x = lakeRock.x;
     z = lakeRock.z;
   }
   const h = collideHouses(x, z, worldId);
   if (h) {
+    if (colTrace.on) colTrace.tags.push("h");
     x = h.x;
     z = h.z;
   }
   const k = ow ? collideKeep(x, z) : null;
   if (k) {
+    if (colTrace.on) colTrace.tags.push("k");
     x = k.x;
     z = k.z;
   }
   const fall = ow ? collideFall(x, z) : null;
   if (fall) {
+    if (colTrace.on) colTrace.tags.push("fall");
     x = fall.x;
     z = fall.z;
   }
   const creek = ow ? collideCreek(x, z) : null;
   if (creek) {
+    if (colTrace.on) colTrace.tags.push("creek");
     x = creek.x;
     z = creek.z;
   }
   const logHit = ow ? collideLog(x, z) : null;
   if (logHit) {
+    if (colTrace.on) colTrace.tags.push("logHit");
     x = logHit.x;
     z = logHit.z;
   }
   const glade = ow ? collideGlade(x, z) : null;
   if (glade) {
+    if (colTrace.on) colTrace.tags.push("glade");
     x = glade.x;
     z = glade.z;
   }
   const bowl = collideFountain(x, z);
   if (bowl) {
+    if (colTrace.on) colTrace.tags.push("bowl");
     x = bowl.x;
     z = bowl.z;
   }
   const rock = ow ? collideStone(x, z) : null;
   if (rock) {
+    if (colTrace.on) colTrace.tags.push("rock");
     x = rock.x;
     z = rock.z;
   }
   const terrace = worldId === "meadow" ? collideTerrace(x, z) : null;
   if (terrace) {
+    if (colTrace.on) colTrace.tags.push("terrace");
     x = terrace.x;
     z = terrace.z;
   }
   const cave = worldId === "meadow" ? collideSecret(x, z) : null;
   if (cave) {
+    if (colTrace.on) colTrace.tags.push("cave");
     x = cave.x;
     z = cave.z;
   }
   const gate = worldId === "meadow" ? collideReturn(x, z) : null;
   if (gate) {
+    if (colTrace.on) colTrace.tags.push("gate");
     x = gate.x;
     z = gate.z;
   }
   const nook = worldId === "meadow" ? collideNooks(x, z) : null;
   if (nook) {
+    if (colTrace.on) colTrace.tags.push("nook");
     x = nook.x;
     z = nook.z;
   }
   const hole = ow ? collideRockHoles(x, z) : null;
   if (hole) {
+    if (colTrace.on) colTrace.tags.push("hole");
     x = hole.x;
     z = hole.z;
   }
   const face = ow ? collideWalls(x, z) : null;
   if (face) {
+    if (colTrace.on) colTrace.tags.push("face");
     x = face.x;
     z = face.z;
   }
   const pal = worldId === "meadow" ? collidePalisade(x, z) : null;
   if (pal) {
+    if (colTrace.on) colTrace.tags.push("pal");
     x = pal.x;
     z = pal.z;
   }
   const moat = worldId === "meadow" ? collideMoat(x, z) : null;
   if (moat) {
+    if (colTrace.on) colTrace.tags.push("moat");
     x = moat.x;
     z = moat.z;
   }
   const castleDoor = worldId === "meadow" ? collideCastleGate(x, z) : null;
   if (castleDoor) {
+    if (colTrace.on) colTrace.tags.push("castleDoor");
     x = castleDoor.x;
     z = castleDoor.z;
   }
   const ridge = worldId === "meadow" ? collideRidge(x, z) : null;
   if (ridge) {
+    if (colTrace.on) colTrace.tags.push("ridge");
     x = ridge.x;
     z = ridge.z;
   }
   const rangeHit = worldId === "meadow" ? collideRange(x, z, Boolean(useGame.getState().quests?.rangeCrystal)) : null;
   if (rangeHit) {
+    if (colTrace.on) colTrace.tags.push("rangeHit");
     x = rangeHit.x;
     z = rangeHit.z;
   }
   const canyonHit = worldId === "meadow" ? collideCanyon(x, z, Boolean(useGame.getState().quests?.canyonSlab)) : null;
   if (canyonHit) {
+    if (colTrace.on) colTrace.tags.push("canyonHit");
     x = canyonHit.x;
     z = canyonHit.z;
   }
   const pale = worldId === "meadow" && onSurface() ? collidePale(x, z, Boolean(useGame.getState().quests?.rangeCrystal)) : null;
   if (pale) {
+    if (colTrace.on) colTrace.tags.push("pale");
     x = pale.x;
     z = pale.z;
   }
   const tree = worldId === "meadow" ? collideGiant(x, z) : null;
   if (tree) {
+    if (colTrace.on) colTrace.tags.push("tree");
     x = tree.x;
     z = tree.z;
   }
   const yard = worldId === "meadow" ? collideCastle(x, z) : null;
   if (yard) {
+    if (colTrace.on) colTrace.tags.push("yard");
     x = yard.x;
     z = yard.z;
   }
   const fieldProp = worldId === "meadow" && onSurface() ? collideFieldProps(x, z) : null;
   if (fieldProp) {
+    if (colTrace.on) colTrace.tags.push("fieldProp");
     x = fieldProp.x;
     z = fieldProp.z;
   }
   const region = worldId === "meadow" ? collideRegions(x, z) : null;
   if (region) {
+    if (colTrace.on) colTrace.tags.push("region");
     x = region.x;
     z = region.z;
   }
   const found = ow ? collideFinds(x, z) : null;
   if (found) {
+    if (colTrace.on) colTrace.tags.push("found");
     x = found.x;
     z = found.z;
   }
   const wow = ow ? collideWow(x, z) : null;
   if (wow) {
+    if (colTrace.on) colTrace.tags.push("wow");
     x = wow.x;
     z = wow.z;
   }
   const lmk = worldId === "meadow" && !live.house ? collideLandmarks(x, z) : null;
   if (lmk) {
+    if (colTrace.on) colTrace.tags.push("lmk");
     x = lmk.x;
     z = lmk.z;
   }
   const brk = worldId === "meadow" ? collideBreakables(x, z) : null;
   if (brk) {
+    if (colTrace.on) colTrace.tags.push("brk");
     x = brk.x;
     z = brk.z;
   }
   const plains = worldId === "meadow" ? collidePlains(x, z) : null;
   if (plains) {
+    if (colTrace.on) colTrace.tags.push("plains");
     x = plains.x;
     z = plains.z;
   }
   const alive = ow ? collideAlive(x, z) : null;
   if (alive) {
+    if (colTrace.on) colTrace.tags.push("alive");
     x = alive.x;
     z = alive.z;
   }
   const v = ow ? collideVillage(x, z, live.vx > 2) : null;
   if (v) {
+    if (colTrace.on) colTrace.tags.push("v");
     x = v.x;
     z = v.z;
   }
   const g = ow ? collideGates(x, z) : null;
   if (g) {
+    if (colTrace.on) colTrace.tags.push("g");
     x = g.x;
     z = g.z;
   }
   const bl = collideBlocks(rt, x, z, skipBlock);
   if (bl) {
+    if (colTrace.on) colTrace.tags.push("bl");
     x = bl.x;
     z = bl.z;
   }
@@ -1071,6 +1114,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
         const d = Math.sqrt(d2);
         x = t.x + (dx / d) * rad;
         z = t.z + (dz / d) * rad;
+        if (colTrace.on) colTrace.tags.push(`tree@${t.x.toFixed(0)},${t.z.toFixed(0)}r${t.r.toFixed(1)}`);
       }
     }
   }
@@ -1084,6 +1128,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
       const d = Math.sqrt(d2);
       x = r.x + (dx / d) * rad;
       z = r.z + (dz / d) * rad;
+      if (colTrace.on) colTrace.tags.push("rock");
     }
   }
   for (const p of ow && people ? Object.values(live.npcPos) : []) {
@@ -1101,12 +1146,14 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   if (worldId === "meadow" && !live.balloonRide && !live.zipping) {
     const rim = collideRanges(x, z);
     if (rim) {
+      if (colTrace.on) colTrace.tags.push("ranges");
       x = rim.x;
       z = rim.z;
     }
     if (!live.cheatFly) {
       const hid = collideHidden(x, z);
       if (hid) {
+        if (colTrace.on) colTrace.tags.push("hidden");
         x = hid.x;
         z = hid.z;
       }
@@ -2362,12 +2409,20 @@ function Player({
     if (platesSatisfied(rt, spec)) rt.platesOn = true;
     // Run 156 WALL_AUDIT (dev only): probe the hero's collision from any point, for the invisible-wall sweep.
     if (import.meta.env.DEV) {
+      (window as unknown as { __fenceRuns?: unknown }).__fenceRuns = allFenceRuns;
       (window as unknown as { __collide?: unknown }).__collide = (x: number, z: number, nx: number, nz: number) => {
         const ox = live.x;
         const oz = live.z;
         live.x = x;
         live.z = z;
+        colTrace.on = true;
+        colTrace.tags = [];
+        villageTrace.on = true;
+        villageTrace.tags = [];
         const r = stepSolids(x, z, nx, nz, worldId, rt);
+        colTrace.on = false;
+        villageTrace.on = false;
+        (r as { tags?: string[] }).tags = [...new Set([...colTrace.tags, ...villageTrace.tags.map((t) => `v:${t}`)])];
         live.x = ox;
         live.z = oz;
         return r;

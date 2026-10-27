@@ -92,3 +92,10 @@
 - Both glades are walled by 3 rows of trunks plus boulders. The hero stops at the boulders, so no wall is invisible, and the camera stays inside the glade. Isolate now hides the other glade.
 - QA: screenshots/_r156deep.mjs passes (enter, mushroom heals 20→24, wall stops at r16.2, owl, chest +30, back home). Sheet: run156/deep-sheet.png.
 - Wall audit tool: screenshots/_r156walls.mjs uses a dev-only window.__collide. It flood-fills the reachable field on a 6 m grid (3922 points), tries 8 moves at each, and ray-checks for visible solids. Result: 319 blocked-unseen probes in 53 clusters (run156/walls/candidates.json). The top 12 were screenshotted (_r156wallshots.mjs). Nearly all are next to big tree trunks, so probably the ray check missing instanced trunks, not real walls. One possible real one is on the Oakstead path at (6,-60), heading north-east. Not fixed yet; next step is to log which collider stops each probe.
+
+## Run 156b — Invisible-wall audit, finished
+- The probe now logs which collider stopped each move (dev-only colTrace/villageTrace via window.__collide). It flood-fills the reachable field on a 6 m grid (3922 points).
+- Real invisible walls fixed:
+  1. Village fences. Collision for 27 fence runs (yards, paddock, farm, plus the (6,-60) NE spot, which is the old home-yard fence) but no fence art is mounted (MeadowFences is unused). A raycast sweep (_r156fences.mjs) found none of them drawn, so the fences are no longer solid and can't be stood on (FENCES_DRAWN = false; set it to true if fence art comes back).
+  2. Oakstead Field ring. The stop line is smooth (R+1.9 inside, R+12.4 outside) but the trunks are jittered with gaps, so you stopped short in open air. An undergrowth hedge of bushes plus the odd boulder now stands on both stop lines (gates left open).
+- Re-probe: v:fence 0 (was 7 clusters). Left over: "ring" hits are spots inside the tree band, reachable only by the probe. "h" (houses) and "pal" (palisade) were checked by eye: real walls, just missed by the probe's rays. Files: run156/walls/candidates-after.json, run156/walls-sheet.png.
