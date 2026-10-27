@@ -50,3 +50,11 @@
 - Positional hiss/growl, plus a battle-bed loop.
 - Ending: strike, fall, lunge, wind-up, IK arm punch, then cut to black.
 - Sheet: screenshots/run154/battle2-sheet.png. Next up: rock holes / grottos / Reviver.
+
+### Run 155 stop point (GROTTO)
+- Rocks: plain rocks are now plain (any rock can still be bombed). The 6 hiding rocks each show one tell: a crack, an off colour with a moss cap, or a ring of small stones.
+- A bombed hiding rock leaves a pitch-black hole. Stepping in plays a whoosh and a fade, and he drops from the ceiling shaft and lands hard.
+- Cave kinds by hole index: 0 and 3 pile (coins and hearts to the ceiling; spills on touch for 50/35 coins and full hearts, quest gp:), 2 and 4 empty (echo), 1 and 5 wall (off-colour cracked plug, opened by a real bomb, quest gw:). Behind wall 1 is a Reviver, behind wall 5 the old hr: heart container.
+- Reviver: touch it to refill every heart (it comes back each visit), or swing the bottle to catch it (bottleIn 4). A bottled Reviver revives like the bottled heart.
+- QA: screenshots/_r155grotto.mjs passes (pile coins +50, bomb opens the wall, bottled 4, revived to full). Sheet: screenshots/run155/grotto-sheet.png.
+- Next: waterfall gem dive, then sledding.

@@ -737,7 +737,7 @@ export const useGame = create<GameStore>()(
         live.hurtT = 0.35;
         live.trauma = Math.min(1, live.trauma + 0.55);
         const hp = Math.max(0, get().hp - n);
-        if (hp <= 0 && (get().quests?.bottleIn ?? 0) === 3) {
+        if (hp <= 0 && ((get().quests?.bottleIn ?? 0) === 3 || (get().quests?.bottleIn ?? 0) === 4)) {
           // Run 151 BOTTLE: a bottled heart catches the fall, fairy-style (WorldCanvas plays the revive).
           set({ hp: 1, quests: { ...(get().quests ?? {}), bottleIn: 0 } });
           live.reviveT = 0.001;

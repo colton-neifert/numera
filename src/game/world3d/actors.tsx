@@ -1208,7 +1208,7 @@ export function Humanoid({
       bottleG.current.visible = on;
       if (on) {
         const q = useGame.getState().quests ?? {};
-        const c = q.bottleIn === 3 ? 1 : q.bottleIn === 2 ? 2 : (q.tonic ?? 0) >= 2 ? 3 : 0;
+        const c = q.bottleIn === 3 || q.bottleIn === 4 ? 1 : q.bottleIn === 2 ? 2 : (q.tonic ?? 0) >= 2 ? 3 : 0;
         bottleIn.current.forEach((m, i) => {
           if (m) m.visible = i === c;
         });

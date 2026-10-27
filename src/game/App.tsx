@@ -1,3 +1,4 @@
+import { bottleUse } from "./world3d/bottles";
 import { useEffect, useRef } from "react";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { loadProgress, saveProgress } from "@/lib/progress";
@@ -89,6 +90,7 @@ export function GameApp() {
         }
       },
       store: () => useGame.getState(),
+      bottle: () => bottleUse(),
       startQuiz: () => useGame.getState().startDoorQuiz("yours", "talk"),
       pause: () => {
         live.openPack = true;

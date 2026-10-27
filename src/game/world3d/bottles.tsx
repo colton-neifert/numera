@@ -22,6 +22,16 @@ export function bottleUse() {
   for (let a = 0; a < 8 && !wet; a++) wet = standingInWater(live.x + Math.cos(a * 0.785) * 1.8, live.z + Math.sin(a * 0.785) * 1.8);
   live.bottleSwish = 0.45;
   if (inside === 0 && (q.tonic ?? 0) < 2) {
+    // Run 155 REVIVER: a grotto's glowing heart can be bottled; it lifts him up with every heart if he falls.
+    const rv = live.reviver;
+    if (rv && Math.hypot(rv.x - live.x, rv.z - live.z) < 2.6) {
+      live.reviver = null;
+      useGame.setState({ quests: { ...q, bottleIn: 4 } });
+      sfx.fairy();
+      sfx.sparkle();
+      live.hint = "You caught a Reviver! If you fall, it lifts you up with every heart.";
+      return;
+    }
     const i = live.drops.findIndex((d) => d.kind === "heart" && Math.hypot(d.x - live.x, d.z - live.z) < 2.4);
     if (i >= 0) {
       live.drops.splice(i, 1);
@@ -48,12 +58,13 @@ export function bottleUse() {
     return;
   }
   if (inside === 2) live.hint = "A fish. Let it go by the water.";
+  else if (inside === 4) live.hint = "A Reviver. If you fall, it brings back every heart.";
   else if (inside === 3) live.hint = "A heart. It saves you when you fall.";
   else live.hint = "Nana's Drink. Drink it from the backpack.";
   sfx.menuMove();
 }
 
-const heartShape = (() => {
+export const heartShape = (() => {
   const s = new THREE.Shape();
   s.moveTo(0, -0.5);
   s.bezierCurveTo(-0.55, -0.05, -0.55, 0.45, -0.25, 0.45);

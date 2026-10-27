@@ -835,6 +835,10 @@ export const live = {
   },
   grottoBack: null as null | { x: number; z: number },
   grottoPop: 0,
+  /** Run 155 GROTTO: which secret hole he dropped through (-1 none), the fall-in flag, and the cave's Reviver. */
+  grottoIdx: -1,
+  grottoFall: 0,
+  reviver: null as null | { x: number; y: number; z: number },
   springPop: 0,
   cling: 0,
   glance: 0,

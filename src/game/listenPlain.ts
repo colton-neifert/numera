@@ -293,12 +293,6 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "The ground is falling!",
   "Your health fills.":
     "Your hearts are full.",
-  "Arrows, still dry.":
-    "Arrows!",
-  "The quiver is full. A few coins instead.":
-    "Your quiver is full, so you get coins instead.",
-  "A chair, underground. Nobody is sitting in it.":
-    "A chair underground. Nobody is in it.",
   "Coins. The heart was already yours.":
     "Coins. You already got the heart.",
   "Too many. The door stays shut.":

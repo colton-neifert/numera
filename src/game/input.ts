@@ -642,6 +642,7 @@ declare global {
     __gameTest?: {
       get: () => Record<string, unknown>;
       store?: () => unknown;
+      bottle?: () => void;
       set: (p: Record<string, unknown>) => void;
       setVol?: (k: "music" | "sfx" | "talk" | "amb", v: number) => void;
       enter: (w: string) => void;

@@ -2197,6 +2197,9 @@ function Player({
           live.y = heightAt(w.x, w.z);
           live.yaw = w.yaw;
           live.realm = w.realm;
+          // Run 155 GROTTO: he fell down a hole, so he comes in from the shaft in the ceiling and lands hard.
+          const fell = w.realm === "grotto" && live.grottoFall === 1;
+          if (fell) live.grottoFall = 2;
           live.realmName = w.name;
           live.region = w.name;
           if (w.name) {
@@ -2205,6 +2208,11 @@ function Player({
           }
           vy.current = 0;
           live.grounded = true;
+          if (fell) {
+            live.y += 4.0;
+            vy.current = -2;
+            live.grounded = false;
+          }
         }
       } else if (w.phase === "hold") {
         live.sleepFade = 1;
