@@ -1,4 +1,5 @@
-import { playerMaxHp, WORLD_ORDER, DEFAULT_OUTFIT } from "./content";
+import { playerMaxHp, WORLD_ORDER, DEFAULT_OUTFIT, WEAPONS, OUTFITS } from "./content";
+import type { OutfitId, WeaponId } from "./types";
 import { SONGS } from "./songs";
 
 /** Run 149 FRESH_START: the test kit was on for everyone, so every new file started finished (Payton's iPad opened
@@ -27,6 +28,15 @@ export function testGearPatch() {
     hasBoom: true,
     hasBombs: true,
     hasPole: true,
+    // Run 154 KIT_AUDIT: every other has* switch in the save (types/store) too.
+    hasThrowAxes: true,
+    hasGlider: true,
+    hasHorse: true,
+    hasOcarina: true,
+    hasCompass: true,
+    hasWaterSuit: true,
+    hasHeatSuit: true,
+    hasLantern: true,
     holding: "sword" as const,
     arrows: 30,
     arrowsMax: 30,
@@ -100,5 +110,53 @@ export function completeGamePatch() {
     ],
     seenItems: ["sword", "axe", "bow", "shield", "sling", "boom", "bombs", "ocarina", "compass", "pole", "horse"],
     openedChests: ["lc", "mc", "kc", "gc", "cc", "hc"],
+  };
+}
+
+/** Map pins the Hud charts once found (quests.map_*). */
+const MAP_PINS = ["map_balloon", "map_echo", "map_elder", "map_field", "map_gorge", "map_green", "map_horn", "map_look", "map_oldroot", "map_pale", "map_valley", "map_watch", "map_wild"];
+
+/**
+ * Run 154 KIT_AUDIT (Payton: the test kit must give EVERYTHING): items kept outside the has* switches. Applied on every
+ * entry while the kit is on, and only ever raises things (never lowers caps, never wipes quest progress), so files
+ * that already had the old kit catch up too: the grapple hook, a bottle holding a heart, the knives and the fire/ice
+ * blades, all wands/swords and tunics, every song, every map pin, big quiver/bags/wallet, max hearts.
+ */
+export function kitExtrasPatch(g: {
+  quests?: Record<string, number>;
+  arrowsMax?: number;
+  bombsMax?: number;
+  seedsMax?: number;
+  coinsMax?: number;
+  heartsExtra?: number;
+  songs?: string[];
+  ownedWeapons?: string[];
+  ownedOutfits?: string[];
+  seenItems?: string[];
+}) {
+  if (!TEST_ALL_GEAR) return null;
+  const q = { ...(g.quests ?? {}) };
+  const atLeast = (k: string, n: number) => {
+    if ((q[k] ?? 0) < n) q[k] = n;
+  };
+  atLeast("hook", 1);
+  atLeast("tonic", 1);
+  if (!q.bottleIn) q.bottleIn = 3; // filled: a heart in the bottle
+  atLeast("knives", 1);
+  atLeast("fireblade", 1);
+  atLeast("iceblade", 1);
+  for (const m of MAP_PINS) atLeast(m, 1);
+  const uniq = (a: string[] | undefined, b: string[]) => Array.from(new Set([...(a ?? []), ...b]));
+  return {
+    quests: q,
+    arrowsMax: Math.max(g.arrowsMax ?? 0, 80),
+    bombsMax: Math.max(g.bombsMax ?? 0, 50),
+    seedsMax: Math.max(g.seedsMax ?? 0, 50),
+    coinsMax: Math.max(g.coinsMax ?? 0, 999),
+    heartsExtra: Math.max(g.heartsExtra ?? 0, 10),
+    songs: uniq(g.songs, SONGS.map((s) => s.id)),
+    ownedWeapons: uniq(g.ownedWeapons, WEAPONS.map((w) => w.id)) as WeaponId[],
+    ownedOutfits: uniq(g.ownedOutfits, OUTFITS.map((o) => o.id)) as OutfitId[],
+    seenItems: uniq(g.seenItems, ["sword", "axe", "axes", "bow", "shield", "sling", "boom", "bombs", "ocarina", "compass", "pole", "horse", "hook", "bottle", "glider", "lantern", "watersuit", "heatsuit"]),
   };
 }

@@ -395,6 +395,9 @@ let heldNote: string | null = null;
 /** One flute note down (keyboard A S D F G H, or the touch note row). */
 export function noteDown(letter: string) {
   if (!live.ocarina || live.songLock) return;
+  // Run 154 FLUTE_SUSTAIN (Payton): a held note sustains; pressing it again while held (key auto-repeat, a second
+  // touch event) must not restart it or add the letter again.
+  if (letter === heldNote) return;
   // Run 148 SONG_LESSON: while a teacher waits for the song back, the notes go to the lesson.
   if (live.lesson && live.lesson.phase !== "done") {
     if (live.lesson.phase !== "repeat") return;
@@ -411,10 +414,9 @@ export function noteDown(letter: string) {
   else pushNote(letter);
 }
 export function noteUp(letter: string) {
-  if (letter === heldNote && !live.songLock) {
-    heldNote = null;
-    stopOcarina();
-  }
+  if (letter !== heldNote) return;
+  heldNote = null;
+  if (!live.songLock) stopOcarina();
 }
 
 export function bindGameKeys(): () => void {
@@ -448,7 +450,7 @@ export function bindGameKeys(): () => void {
       return;
     }
     if (live.ocarina && NOTE_LETTER[e.code]) {
-      noteDown(NOTE_LETTER[e.code]!);
+      if (!e.repeat) noteDown(NOTE_LETTER[e.code]!);
       e.preventDefault();
       return;
     }

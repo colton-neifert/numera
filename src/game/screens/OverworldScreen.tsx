@@ -14,7 +14,7 @@ import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../conten
 import { CompassRose, GemRow, Hearts, QuestWhisper, Rupees, SecretToast } from "../components/Hud";
 import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
-import { testGearPatch, TEST_ALL_GEAR, completeGamePatch, COMPLETE_SAVE } from "../kit";
+import { testGearPatch, TEST_ALL_GEAR, completeGamePatch, COMPLETE_SAVE, kitExtrasPatch } from "../kit";
 import { entryKit } from "../saveRules";
 import { sfx, playCue, playTheme, setMusicDuck, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setMuted, setScene, setTalkMix, getTalkMix } from "../audio";
 import { npcById, type TalkLine, type TalkPick } from "../dialogue";
@@ -382,6 +382,17 @@ export function OverworldScreen() {
     // ammo and resetting quests). Grant it once per file; later entries only re-assert the dev gear.
     const kit = entryKit(useGame.getState(), { complete: COMPLETE_SAVE, testGear: TEST_ALL_GEAR }, completeGamePatch, testGearPatch);
     if (kit) useGame.setState(kit.patch);
+    {
+      const extra = kitExtrasPatch(useGame.getState());
+      if (extra) {
+        useGame.setState(extra);
+        if (kit?.first) {
+          const st = useGame.getState();
+          useGame.setState({ hp: playerMaxHp(st.xp, st.outfit, st.heartsExtra) });
+        }
+        live.balloonTicket = true; // the balloon ride (a per-session ticket, not saved)
+      }
+    }
     const g = useGame.getState();
     live.holding = g.holding ?? live.holding;
     live.hasSword = Boolean(g.hasSword);
