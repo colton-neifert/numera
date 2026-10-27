@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -278,7 +279,7 @@ export function GiantTree() {
       pocket.current = true;
       if (!useGame.getState().quests?.treePocket) {
         useGame.getState().setQuest("treePocket", 1);
-        useGame.getState().addCoins(16);
+        payOnce("giantTree#1", 16);
         live.banner = "A pocket in the roots.";
         sfx.chime();
       }
@@ -287,14 +288,14 @@ export function GiantTree() {
     if (!branch.current && Math.hypot(live.x - top.x, live.z - top.z) < 2 && !useGame.getState().quests?.treeBranch) {
       branch.current = true;
       useGame.getState().setQuest("treeBranch", 1);
-      useGame.getState().addCoins(20);
+      payOnce("giantTree#2", 20);
       live.banner = "A cache on the high branch. +20 rupees.";
       sfx.chime();
     }
     if (!stone.current && Math.hypot(live.x - (VALLEY.x - 6), live.z - (VALLEY.z + 4)) < 1.8 && !useGame.getState().quests?.valleyStone) {
       stone.current = true;
       useGame.getState().setQuest("valleyStone", 1);
-      useGame.getState().addCoins(14);
+      payOnce("giantTree#3", 14);
       live.banner = "A cache under the valley stone. +14 rupees.";
       sfx.ok();
     }

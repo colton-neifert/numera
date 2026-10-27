@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -58,7 +59,7 @@ export function beginTrapFrame() {
 function take(n: number, key: string) {
   if (live.smashed[key]) return;
   live.smashed[key] = true;
-  const c = useGame.getState().addCoins(n);
+  const c = payOnce(`trap:${key}`, n);
   if (c > 0) revealItem("coin");
   sfx.ok();
 }

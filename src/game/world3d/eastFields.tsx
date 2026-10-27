@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -245,7 +246,7 @@ function SunRing() {
         lit = Math.min(N, Math.floor(s.t / 0.4));
         if (lit >= N) {
           useGame.getState().setQuest("sunRing", 1);
-          useGame.getState().addCoins(30);
+          payOnce("eastFields#1", 30);
           sfx.secret();
           live.listen = "The ninth stone lights. Under the centre stone, thirty coins someone left for the dark.";
         }

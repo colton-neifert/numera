@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -497,7 +498,7 @@ function WowPlaces() {
       still.current += dt;
       if (still.current > 2.8 && !live.smashed.sunsetHill) {
         live.smashed.sunsetHill = true;
-        const n = useGame.getState().addCoins(8);
+        const n = payOnce("wowPlay#1", 8);
         if (n > 0) revealItem("coin");
         sfx.ok();
       }

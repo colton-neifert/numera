@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -93,7 +94,7 @@ function Cave() {
     }
     if (!useGame.getState().quests?.oldrootGem && Math.hypot(live.x - (CAVE_AT.x + 5.4), live.z - (CAVE_AT.z + 0.4)) < 1.3) {
       useGame.getState().setQuest("oldrootGem", 1);
-      useGame.getState().addCoins(12);
+      payOnce("oldroot#1", 12);
       live.banner = "A cave crystal. It belongs to this place.";
       sfx.chime();
     }

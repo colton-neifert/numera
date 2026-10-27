@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { TorchPool } from "./torchPool";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -689,7 +690,7 @@ export function CavernCombine() {
       live.dungFlags.mix = true;
       sfx.chime();
       live.listen = "Stone, seed and step are all done. The last door is open.";
-      const n = useGame.getState().addCoins(12);
+      const n = payOnce("cavernDungeon#1", 12);
       if (n > 0) revealItem("coin");
     }
     if (Math.hypot(live.x, live.z - z) < 18) {

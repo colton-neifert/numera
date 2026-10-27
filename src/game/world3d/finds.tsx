@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { outsideMayGrant } from "../relics";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -85,18 +86,18 @@ function openTree(t: Tree) {
     if (gave) {
       g.grantSling();
       revealItem("sling", true);
-    } else g.addCoins(20);
+    } else payOnce(`finds#1:${t.id}`, 20);
     if (!q("root-key")) {
       mark("root-key");
       live.listen = gave ? "The roots kept a sling, and a key that is not a key for this room." : "The roots kept twenty coins, and a key that is not a key for this room.";
     } else live.listen = "The hollow is already empty.";
   } else if (t.kind === "coins") {
-    g.addCoins(9);
+    payOnce(`finds#2:${t.id}`, 9);
     sfx.chest();
     live.listen = "Nine coins in a knot of wood.";
   } else {
     live.listen = "The tree breaks. It was a tree. One coin, out of pity.";
-    g.addCoins(1);
+    payOnce(`finds#3:${t.id}`, 1);
     sfx.chime();
   }
 }
@@ -132,7 +133,7 @@ export function Finds() {
     if (!q("find-ice") && live.blade === "fire" && live.slash && Math.hypot(live.slash.x - ICE.x, live.slash.z - ICE.z) < 2.2) {
       mark("find-ice");
       useGame.getState().addBombs(3);
-      useGame.getState().addCoins(8);
+      payOnce("finds#4", 8);
       sfx.secret();
       live.listen = "The ice gives up. Bombs, and a few coins, were frozen inside.";
     } else if (!q("find-ice") && Math.hypot(live.x - ICE.x, live.z - ICE.z) < 2.4 && !live.listen && !live.talking) {
@@ -148,7 +149,7 @@ export function Finds() {
     }
     if (q("find-gap") && !q("find-gap-pay") && Math.hypot(live.x - (GAP.x + 3.2), live.z - GAP.z) < 1.1) {
       mark("find-gap-pay");
-      useGame.getState().addCoins(11);
+      payOnce("finds#5", 11);
       sfx.chest();
       live.listen = "Eleven coins on the far bank.";
     }
@@ -164,7 +165,7 @@ export function Finds() {
       if (!q("root-key")) live.hint = "A grate. The lock looks like a root.";
       else if (!q("find-grate") && consumeTalk()) {
         mark("find-grate");
-        useGame.getState().addCoins(25);
+        payOnce("finds#6", 25);
         sfx.secret();
         sfx.chest();
         live.listen = "The root key turns. Twenty-five coins were under the well road.";

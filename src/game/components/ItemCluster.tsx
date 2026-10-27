@@ -90,12 +90,13 @@ function CDiamond({ pad, count, ammo }: { pad: boolean; count: { n: number; max:
         );
       })}
       {pick != null ? (
-        <div data-testid="c-picker" className="absolute top-full right-0 z-50 mt-2 w-44 rounded-lg border border-[#e8d48a]/60 bg-[#120e0a]/95 p-2 text-[#f6f1e6] shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
+        // Run 158 C_PICK_FIT: a small centred card, not a drop-down off the cluster (it ran off-screen and over the HUD on iPad).
+        <div data-testid="c-picker" className="fixed top-[38%] left-1/2 z-[70] w-56 max-w-[calc(100vw-1.5rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-[#e8d48a]/60 bg-[#120e0a]/95 p-2 text-[#f6f1e6] shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
           <div className="mb-1 text-xs font-semibold text-[#e8d48a]">Put on C {C_DIRS[pick]}:</div>
           {owned.length === 0 ? <div className="text-xs opacity-80">No items yet. (The sword stays on B.)</div> : null}
           <div className="grid grid-cols-4 gap-1">
             {owned.map((it) => (
-              <button key={it} type="button" data-cpick={it} title={C_NAME[it]} className="flex size-9 items-center justify-center rounded-full border-2 border-[#fff0a0] bg-[#e0b62a] text-base" onClick={() => { assignC(pick, it); setPick(null); }}>
+              <button key={it} type="button" data-cpick={it} title={C_NAME[it]} className="flex size-11 items-center justify-center rounded-full border-2 border-[#fff0a0] bg-[#e0b62a] text-lg" onClick={() => { assignC(pick, it); setPick(null); }}>
                 {it === "bottle" ? bottleIcon(g) : C_ICON[it]}
               </button>
             ))}

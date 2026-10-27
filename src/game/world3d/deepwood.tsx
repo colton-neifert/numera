@@ -3,6 +3,7 @@
 // the hero actually bumps into; the only ways on are hollow logs that fade to black.
 //   Mossy Hollow: heart mushrooms (touch one when hurt for a heart; when full it goes in the backpack), ferns, a fallen tree, sun shafts.
 //   Owl Glade: a still pool ringed with stones, a stone owl, and an old stump chest.
+import { payOnce } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -226,7 +227,7 @@ export function stepDeep(talk: boolean) {
       if (talk) {
         const g = useGame.getState();
         g.setQuest("dw_chest", 1);
-        g.addCoins(30);
+        payOnce("deepwood#1", 30);
         sfx.chest();
         sfx.coin();
         sparkAt(STUMP.x, DEEP_FLOOR + 1.2, STUMP.z, 10);

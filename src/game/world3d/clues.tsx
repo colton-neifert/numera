@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -219,7 +220,7 @@ function TrailBeast() {
       if (s.t > 2.2) {
         s.phase = "go";
         s.t = 0;
-        const n = useGame.getState().addCoins(10);
+        const n = payOnce("clues#1", 10);
         if (n > 0) sfx.coin();
         useGame.getState().setQuest("clawBeast", 1);
         live.hint = "It squeezed under the rock. Something down there is hollow.";

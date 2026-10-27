@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { vPull } from "./field";
 import { useGame } from "../store";
 import { live } from "./live";
@@ -108,7 +109,7 @@ export function tickEvents(dt: number) {
   if (camp.state === EV.active && dist(CAMP.x, CAMP.z) < 2.2) {
     if (!useGame.getState().quests?.ev_camp_loot) {
       useGame.getState().setQuest("ev_camp_loot", 1);
-      useGame.getState().addCoins(18);
+      payOnce("worldEvents#1", 18);
       live.banner = "The escaped bandit left a camp. And a purse.";
     }
     commit("camp", EV.resolved);
@@ -138,7 +139,7 @@ export function stepEvents(talk: boolean) {
     if (n >= 3) {
       if (!useGame.getState().quests?.ev_bones_map) {
         useGame.getState().setQuest("ev_bones_map", 1);
-        useGame.getState().addCoins(10);
+        payOnce("worldEvents#2", 10);
       }
       live.banner = "They drop the map and march off, still arguing about the hat.";
       commit("bones", EV.resolved);
@@ -151,7 +152,7 @@ export function stepEvents(talk: boolean) {
   if ((car.state === EV.aftermath || car.state === EV.resolved) && dist(STALL.x, STALL.z) < 2.4) {
     if (!useGame.getState().quests?.ev_stall) {
       useGame.getState().setQuest("ev_stall", 1);
-      useGame.getState().addCoins(8);
+      payOnce("worldEvents#3", 8);
       sfx.ok();
     }
     live.banner = "The merchant knows you. The stall is open because the road stayed open.";

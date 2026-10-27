@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -383,7 +384,7 @@ export function FangBuddy() {
         bark(2.8);
         if (live.stillT > 1.05 && !live.smashed[sniff.id]) {
           live.smashed[sniff.id] = true;
-          const n = useGame.getState().addCoins(sniff.coins);
+          const n = payOnce(`fang:${sniff.id}`, sniff.coins);
           if (n > 0) revealItem("coin");
           sfx.ok();
         }

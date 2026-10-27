@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { forwardRef, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -398,7 +399,7 @@ function Drawbridge() {
         if (t >= 1) {
           if ((useGame.getState().quests?.chainGold ?? 0) < 1) {
             useGame.getState().setQuest("chainGold", 1);
-            useGame.getState().addCoins(50);
+            payOnce("moat#1", 50);
             sfx.coinPile();
             live.hint = "Fifty coins. The chain was the way up.";
           }
@@ -418,7 +419,7 @@ function Drawbridge() {
       (useGame.getState().quests?.moatCoin ?? 0) < 1
     ) {
       useGame.getState().setQuest("moatCoin", 1);
-      useGame.getState().addCoins(5);
+      payOnce("moat#2", 5);
       sfx.coin();
       live.hint = "A coin under the bridge.";
     }

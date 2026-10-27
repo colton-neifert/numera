@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -349,7 +350,7 @@ export function Ridges() {
     if (!got.current && !useGame.getState().quests?.passGold && Math.hypot(live.x - ax, live.z - az) < 1.6) {
       got.current = true;
       useGame.getState().setQuest("passGold", 1);
-      useGame.getState().addCoins(12);
+      payOnce("ridges#1", 12);
       live.banner = "A cache in the side of the pass.";
       sfx.chime();
     }

@@ -3,7 +3,8 @@ import { chromium } from "playwright";
 const a = process.argv.slice(2).map(Number);
 const [wx, wz, cx, cy, cz, lx, ly, lz, nx, ny] = a;
 const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
-const p = await b.newPage({ viewport: { width: 960, height: 640 } });
+const [VW, VH] = (process.env.VIEW || "960x640").split("x").map(Number);
+const p = await b.newPage({ viewport: { width: VW, height: VH }, hasTouch: !!process.env.VIEW, isMobile: false });
 p.setDefaultTimeout(180000);
 await p.goto("http://127.0.0.1:8080/", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => Boolean(window.__gameTest));
@@ -15,11 +16,12 @@ for (let k = 0; k < 6; k++) {
   await p.waitForTimeout(2000);
   if (await p.evaluate(([x, z]) => { const l = window.__gameTest.live(); return Math.hypot(l.x - x, l.z - z) < 3; }, [wx, wz])) break;
 }
-await p.evaluate((c) => { const l = window.__gameTest.live(); const g = l.y; c.y += g; c.ly += g; setInterval(() => { l.shotCam = c; }, 16); }, { x: cx, y: cy, z: cz, lx, ly, lz });
+await p.evaluate((c) => { const l = window.__gameTest.live(); const g = l.y; c.y += g; c.ly += g; setInterval(() => { l.shotCam = c; if (c.hr != null) l.day = (((c.hr - 6) % 24) + 24) % 24 / 24; }, 16); }, { x: cx, y: cy, z: cz, lx, ly, lz, hr: process.env.HOUR ? Number(process.env.HOUR) : null });
 await p.waitForTimeout(6000);
+if (process.env.CPICK) { await p.keyboard.down("Shift"); await p.keyboard.press("Digit" + process.env.CPICK); await p.keyboard.up("Shift"); await p.waitForTimeout(800); }
 await p.screenshot({ path: "/tmp/pick.png" });
 const out = [];
-for (const [qx, qy] of [[nx, ny], [0.4, -0.45], [-0.4, -0.45], [0, -0.5]]) {
+for (const [qx, qy] of (process.env.PTS ? JSON.parse(process.env.PTS) : [[nx, ny], [0.4, -0.45], [-0.4, -0.45], [0, -0.5]])) {
 const r = await p.evaluate(async ([nx, ny]) => {
   const THREE = await import("/node_modules/.vite/deps/three.js").catch(() => null);
   const cam = window.__cam, scene = window.__scene;

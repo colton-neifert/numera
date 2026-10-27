@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -129,7 +130,7 @@ function PushStone() {
     }
     if (stoneSet && !paid.current) {
       paid.current = true;
-      const n = useGame.getState().addCoins(15);
+      const n = payOnce("valeFeel#1", 15);
       if (n > 0) revealItem("coin");
       live.listen = "The stone settles. Coins were under it.";
     }
@@ -246,7 +247,7 @@ function PushLog() {
       o.yaw = 1.57;
       if (!live.smashed.creeklog) {
         live.smashed.creeklog = true;
-        const n = useGame.getState().addCoins(8);
+        const n = payOnce("valeFeel#2", 8);
         if (n > 0) revealItem("coin");
         sfx.ok();
         live.listen = "The log sits across. Two banks. One stick. Reed can use this bank again.";
@@ -473,7 +474,7 @@ function PondFall() {
           live.wetT = 3;
           if (!live.smashed.fallcave) {
             live.smashed.fallcave = true;
-            const n = useGame.getState().addCoins(12);
+            const n = payOnce("valeFeel#3", 12);
             if (n > 0) revealItem("coin");
             sfx.ok();
           }

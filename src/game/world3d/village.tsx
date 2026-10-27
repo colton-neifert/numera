@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import { Stump } from "./stump";
 import { LushRiver, pondDisc, waterMaterial } from "./lush/water";
@@ -917,7 +918,7 @@ function WoodArch() {
     if (Math.hypot(live.x - WOOD_ARCH.x, live.z - WOOD_ARCH.z) < 1.15) {
       paid.current = true;
       live.smashed["wood-arch"] = true;
-      useGame.getState().addCoins(5);
+      payOnce("village#1", 5);
       live.hint = "Five coins were stuck under the lintel. Someone's idea of a welcome.";
       sfx.ok();
     }

@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useRef, useState } from "react";
 import { Gravestone } from "./graveStones";
 import { LushTree } from "./lush/trees";
@@ -119,7 +120,7 @@ function Cairn({ x, z, id }: { x: number; z: number; id: string }) {
     if (Math.hypot(live.x - x, live.z - z) > 1.8) return;
     paid.current = true;
     if (useGame.getState().discover(`s:${id}`)) {
-      const n = useGame.getState().addCoins(20);
+      const n = payOnce(`biome#1:${id}`, 20);
       if (n > 0) revealItem("coin");
       live.hint = "A rupee under the stacked stones.";
       sfx.get();

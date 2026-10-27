@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useRef } from "react";
 import { Stump } from "./stump";
 import { useFrame } from "@react-three/fiber";
@@ -157,7 +158,7 @@ function Stepper() {
           open = true;
           if (!live.smashed.countstones) {
             live.smashed.countstones = true;
-            const n = useGame.getState().addCoins(8);
+            const n = payOnce("countStones#1", 8);
             if (n > 0) revealItem("coin");
             live.drops.push({
               id: `count-heart-${live.playT.toFixed(2)}`,

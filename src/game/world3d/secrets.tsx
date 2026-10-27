@@ -1,3 +1,4 @@
+import { lamb } from "./mats";
 import { ChestAppear } from "./chestAppear";
 import { Stump } from "./stump";
 import { KidRig } from "./kidRig";
@@ -6,7 +7,7 @@ import { ChickenModel, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
 import { beamAmt, chestKindOf, lidOpen } from "./chestFeel";
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
 import { useMemo, useRef, useState } from "react";
-import { secretFound, toyCoins, payWin } from "./discovery";
+import { secretFound, toyCoins, payWin, payOnce } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
@@ -127,6 +128,12 @@ function HydrateSecrets() {
   return null;
 }
 
+const PIPS: Record<number, [number, number][]> = {
+  2: [[-0.26, -0.26], [0.26, 0.26]],
+  3: [[-0.3, -0.3], [0, 0], [0.3, 0.3]],
+  5: [[-0.3, -0.3], [0.3, -0.3], [0, 0], [-0.3, 0.3], [0.3, 0.3]],
+};
+
 function NumberPath() {
   const got = useRef(secretHas("num-path"));
   const seq = useRef<number[]>([]);
@@ -150,7 +157,7 @@ function NumberPath() {
       if (s === "2+3+5") {
         got.current = true;
         secretTake("num-path");
-        const n = useGame.getState().addCoins(20);
+        const n = payOnce("secrets#1", 20);
         if (n > 0) revealItem("coin");
         live.hint = "Two plus three is five. The stones liked that.";
         sfx.chime();
@@ -168,16 +175,20 @@ function NumberPath() {
   });
   return (
     <group>
+      {/* Run 158 RING_DECALS (Payton): the pads were flat white rings with no numbers, so they read as stray decals.
+          Now three low stepping stones, each with its number carved as dots (2, 3, 5; the sum stone is warmer). */}
       {pads.map((p) => (
-        <group key={p.n} position={[p.x, heightAt(p.x, p.z) + 0.08, p.z]}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <circleGeometry args={[0.85, 10]} />
-            <meshLambertMaterial color={p.n === 5 ? "#c9a227" : "#6a8a4a"} />
+        <group key={p.n} position={[p.x, heightAt(p.x, p.z), p.z]} rotation={[0, p.n * 0.7, 0]}>
+          <mesh position={[0, 0.06, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.78, 0.86, 0.16, 7]} />
+            {lamb(p.n === 5 ? "#a8936a" : "#8f8a7c", { kind: "stone" })}
           </mesh>
-          <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.62, 0.78, 16]} />
-            <meshBasicMaterial color="#efe6d4" />
-          </mesh>
+          {PIPS[p.n]!.map(([dx, dz], i) => (
+            <mesh key={i} position={[dx, 0.145, dz]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[0.11, 10]} />
+              <meshLambertMaterial color="#3a3428" />
+            </mesh>
+          ))}
         </group>
       ))}
     </group>
@@ -202,7 +213,7 @@ function PondGold() {
     if (live.y > y + 1.35) return;
     got.current = true;
     secretTake("pond-gold");
-    const n = useGame.getState().addCoins(50);
+    const n = payOnce("secrets#2", 50);
     if (n > 0) revealItem("coin");
     live.hint = "A gold rupee, resting on the pond floor.";
     bump((v) => v + 1);
@@ -233,7 +244,7 @@ function ShrineGold() {
     if (Math.hypot(live.x - x, live.z - z) > 0.9) return;
     got.current = true;
     secretTake("shrine-gold");
-    const n = useGame.getState().addCoins(50);
+    const n = payOnce("secrets#3", 50);
     if (n > 0) revealItem("coin");
     live.hint = "A gold rupee, tucked in the shrine’s right corner.";
     bump((v) => v + 1);
@@ -261,7 +272,7 @@ function CavernDripGold() {
     if (Math.hypot(live.x - x, live.z - z) > 0.85) return;
     got.current = true;
     secretTake("cavern-gold");
-    const n = useGame.getState().addCoins(20);
+    const n = payOnce("secrets#4", 20);
     if (n > 0) revealItem("coin");
     live.hint = "A rupee under the drip. The cave was counting too.";
     bump((v) => v + 1);
@@ -313,7 +324,7 @@ function GoldBehindMill() {
     if (Math.hypot(live.x - x, live.z - z) < 0.75) {
       got.current = true;
       secretTake("gold-mill");
-      const n = useGame.getState().addCoins(50);
+      const n = payOnce("secrets#5", 50);
       if (n > 0) revealItem("coin");
       live.hint = "A gold rupee, tucked in the mill weeds.";
       bump((v) => v + 1);
@@ -350,7 +361,7 @@ function EchoGlade() {
         live.hint = "Hello... hello... hello.";
         if (!live.smashed.gladeecho) {
           live.smashed.gladeecho = true;
-          const n = useGame.getState().addCoins(10);
+          const n = payOnce("secrets#6", 10);
           if (n > 0) revealItem("coin");
         }
       }
@@ -358,7 +369,7 @@ function EchoGlade() {
     if (d > 1.05) return;
     got.current = true;
     secretTake("echo-glade");
-    const n = useGame.getState().addCoins(50);
+    const n = payOnce("secrets#7", 50);
     if (n > 0) revealItem("coin");
     useGame.getState().healGrass();
     live.hint = "The far oak was saving a gold rupee.";
@@ -390,7 +401,7 @@ function UnderDock() {
     if (Math.hypot(live.x - x, live.z - z) > 1.15) return;
     got.current = true;
     secretTake("under-dock");
-    const n = useGame.getState().addCoins(20);
+    const n = payOnce("secrets#8", 20);
     if (n > 0) revealItem("coin");
     live.hint = "A rupee under the dock. The posts were counting.";
     bump((v) => v + 1);
@@ -419,7 +430,7 @@ function KnockDoors() {
         live.hint = live.night ? "A voice inside: who's there?" : "Knock knock.";
         if (!live.smashed.knock) {
           live.smashed.knock = true;
-          const n = useGame.getState().addCoins(2);
+          const n = payOnce("secrets#9", 2);
           if (n > 0) revealItem("coin");
         }
         break;
@@ -446,7 +457,7 @@ function DawnGold() {
     if (Math.hypot(live.x - x, live.z - z) > 0.9) return;
     got.current = true;
     secretTake("dawn-gold");
-    const n = useGame.getState().addCoins(20);
+    const n = payOnce("secrets#10", 20);
     if (n > 0) revealItem("coin");
     live.hint = "A rupee in the morning grass. Night hides it.";
     bump((v) => v + 1);
@@ -530,7 +541,7 @@ function LookoutChest() {
       live.hint = live.sit ? "You can see the whole vale from here." : "Sit on the lookout · F";
       if (live.sit && !live.smashed.lookout) {
         live.smashed.lookout = true;
-        const n = useGame.getState().addCoins(5);
+        const n = payOnce("secrets#11", 5);
         if (n > 0) revealItem("coin");
       }
     }
@@ -561,7 +572,7 @@ function TargetPosts() {
       }
       if (slash || rock || boom || arrow) {
         hit.current[i] = true;
-        useGame.getState().addCoins(3);
+        payOnce("secrets#12", 3);
         revealItem("coin");
         sfx.chime();
         live.hint = boom ? "The post exploded." : "The post rang.";
@@ -569,7 +580,7 @@ function TargetPosts() {
         bump((v) => v + 1);
         if (hit.current.every(Boolean) && !live.smashed.targets) {
           live.smashed.targets = true;
-          const n = useGame.getState().addCoins(20);
+          const n = payOnce("secrets#13", 20);
           if (n > 0) revealItem("coin");
           live.hint = "Every post. Nice shooting.";
         }
@@ -635,7 +646,7 @@ function NightWisp() {
       if (i.current >= path.length) {
         got.current = true;
         secretTake("night-wisp");
-        const n = useGame.getState().addCoins(50);
+        const n = payOnce("secrets#14", 50);
         if (n > 0) revealItem("coin");
         useGame.getState().healGrass();
         revealItem("heart");
@@ -703,7 +714,7 @@ function HideSeek() {
       sfx.get();
       live.hideSeek = { hiding: false, pending: false, round: next, x: hide.x, z: hide.z, done: true };
       secretTake("hide-seek");
-      const n = useGame.getState().addCoins(50);
+      const n = payOnce("secrets#15", 50);
       if (n > 0) revealItem("coin");
       useGame.getState().healGrass();
       revealItem("heart");
@@ -755,7 +766,7 @@ function WellBoy() {
         sfx.giggle();
         if (!live.smashed.wellboy) {
           live.smashed.wellboy = true;
-          const n = useGame.getState().addCoins(5);
+          const n = payOnce("secrets#16", 5);
           if (n > 0) revealItem("coin");
         }
       }
@@ -830,7 +841,7 @@ function CobbBoot() {
     }
     if (live.foundBoot && !secretHas("boot-pay") && live.talkNpc === "cobb" && live.talking) {
       secretTake("boot-pay");
-      const n = useGame.getState().addCoins(20);
+      const n = payOnce("secrets#17", 20);
       if (n > 0) revealItem("coin");
     }
   });
@@ -876,7 +887,7 @@ function NightWindow() {
           live.hint = "They ducked.";
           if (!live.smashed.window) {
             live.smashed.window = true;
-            const n = useGame.getState().addCoins(5);
+            const n = payOnce("secrets#18", 5);
             if (n > 0) revealItem("coin");
           }
         }
@@ -1088,7 +1099,7 @@ function QuestWatch() {
         g.setQuest("nana-broth", 2);
         const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
         useGame.setState({ mushrooms: Math.max(0, (g.mushrooms ?? 0) - 3), hp: max });
-        g.addCoins(15);
+        payOnce("secrets#19", 15);
         revealItem("coin");
         live.hint = "Nana took three mushrooms. Your hearts filled.";
         sfx.get();
@@ -1103,7 +1114,7 @@ function QuestWatch() {
         paid.current.add("mill-wood");
         g.setQuest("mill-wood", 2);
         useGame.setState({ wood: Math.max(0, (g.wood ?? 0) - 5) });
-        g.addCoins(25);
+        payOnce("secrets#20", 25);
         revealItem("coin");
         live.hint = "The miller took five stacks. A purse for the walk.";
         sfx.get();
@@ -1117,7 +1128,7 @@ function QuestWatch() {
       if ((q["tess-apple"] ?? 0) === 2 && !paid.current.has("tess-apple")) {
         paid.current.add("tess-apple");
         g.setQuest("tess-apple", 3);
-        g.addCoins(10);
+        payOnce("secrets#21", 10);
         revealItem("coin");
         live.hint = "Tess took her apple. A rupee for being taller.";
         sfx.get();
@@ -1147,7 +1158,7 @@ function QuestWatch() {
       if ((q["bramble-crow"] ?? 0) === 1 && !paid.current.has("bramble-now")) {
         paid.current.add("bramble-now");
         g.setQuest("bramble-crow", 2);
-        g.addCoins(15);
+        payOnce("secrets#22", 15);
         revealItem("coin");
         live.hint = "Bramble paid for the quiet rows.";
         sfx.get();
@@ -1185,7 +1196,7 @@ function CrackedGrotto() {
       useGame.getState().healGrass();
       useGame.getState().healGrass();
       revealItem("heart");
-      const n = useGame.getState().addCoins(8);
+      const n = payOnce("secrets#23", 8);
       if (n > 0) live.hint = "A hidden nook. Hearts and rupees.";
       bump((v) => v + 1);
     }
@@ -1240,7 +1251,7 @@ function WellToss({ worldId }: { worldId: WorldId }) {
           live.hint = "The well coughed up the blast.";
           if (!live.smashed.wellbomb) {
             live.smashed.wellbomb = true;
-            const n = useGame.getState().addCoins(8);
+            const n = payOnce("secrets#24", 8);
             if (n > 0) revealItem("coin");
           }
         }
@@ -1257,7 +1268,7 @@ function GossipSong({ worldId }: { worldId: WorldId }) {
     for (const s of stones) {
       if (Math.hypot(live.x - s.x, live.z - s.z) < 2.2) {
         secretTake("gossip-song");
-        const n = useGame.getState().addCoins(10);
+        const n = payOnce("secrets#25", 10);
         if (n > 0) revealItem("coin");
         live.hint = "The stone liked that song.";
       }
@@ -1273,7 +1284,7 @@ function ScarecrowSong() {
     for (const p of posts) {
       if (Math.hypot(live.x - p.x, live.z - p.z) < 2.6) {
         secretTake("scarecrow-song");
-        const n = useGame.getState().addCoins(15);
+        const n = payOnce("secrets#26", 15);
         if (n > 0) revealItem("coin");
         puffAt(p.x, p.z, heightAt(p.x, p.z) + 1.4);
         live.hint = "The scarecrow turns. It liked the song.";
@@ -1302,7 +1313,7 @@ function TempleDigits({ worldId }: { worldId: WorldId }) {
       useGame.getState().collectCrystal(worldId, c.id);
       revealItem("crystal");
       if (live.digitOk && live.digitN >= spots.length && spots.length >= 4) {
-        const n = useGame.getState().addCoins(50);
+        const n = payOnce("secrets#27", 50);
         if (n > 0) revealItem("coin");
         useGame.getState().healGrass();
         live.hint = "You counted every digit in order. The leftover is impressed.";
@@ -1341,7 +1352,7 @@ function TempleGold({ worldId }: { worldId: WorldId }) {
     if (Math.hypot(live.x - x, live.z - z) > 0.9) return;
     got.current = true;
     secretTake(key);
-    const n = useGame.getState().addCoins(20);
+    const n = payOnce("secrets#28", 20);
     if (n > 0) revealItem("coin");
     live.hint = "A rupee in the last alcove. The leftover hid one.";
     bump((v) => v + 1);
@@ -1388,7 +1399,7 @@ function LonelyCow() {
       live.hint = "The cow launched you.";
       if (!live.smashed["cow-bounce"]) {
         live.smashed["cow-bounce"] = true;
-        const n = useGame.getState().addCoins(5);
+        const n = payOnce("secrets#29", 5);
         if (n > 0) revealItem("coin");
       }
     }
@@ -1397,14 +1408,14 @@ function LonelyCow() {
       sfx.meow();
       sfx.moo();
       live.hint = "The cat and the cow had a meeting.";
-      const n = useGame.getState().addCoins(10);
+      const n = payOnce("secrets#30", 10);
       if (n > 0) revealItem("coin");
     }
     if (live.carry === "frog" && d < 2.4 && !live.smashed["frog-cow"]) {
       live.smashed["frog-cow"] = true;
       sfx.moo();
       live.hint = "The cow stared at the frog. The frog stared back.";
-      const n = useGame.getState().addCoins(5);
+      const n = payOnce("secrets#31", 5);
       if (n > 0) revealItem("coin");
     }
     if (rocked.current > 0) {
@@ -1427,7 +1438,7 @@ function LonelyCow() {
           live.hint = "She likes that.";
           if (!live.smashed["cow-pet"]) {
             live.smashed["cow-pet"] = true;
-            const n = useGame.getState().addCoins(3);
+            const n = payOnce("secrets#32", 3);
             if (n > 0) revealItem("coin");
           }
         }
@@ -1625,7 +1636,7 @@ function FarPondGold() {
     if (Math.hypot(live.x - x, live.z - z) > 2.4) return;
     got.current = true;
     secretTake("far-pond");
-    const n = useGame.getState().addCoins(50);
+    const n = payOnce("secrets#33", 50);
     if (n > 0) revealItem("coin");
     live.hint = "A gold rupee under a pond nobody mapped.";
     bump((v) => v + 1);
@@ -1657,7 +1668,7 @@ function KeepOutChest() {
     if (Math.hypot(live.x - LONELY_CHEST.x, live.z - LONELY_CHEST.z) < 1.05) {
       got.current = true;
       secretTake("keep-out");
-      const n = useGame.getState().addCoins(50);
+      const n = payOnce("secrets#34", 50);
       if (n > 0) revealItem("coin");
       live.hint = "They said keep out. You did not.";
       bump((v) => v + 1);
@@ -1701,7 +1712,7 @@ function WellBounce() {
         cool.current = 1.4;
         if (!secretHas("well-bounce")) {
           secretTake("well-bounce");
-          const n = useGame.getState().addCoins(5);
+          const n = payOnce("secrets#35", 5);
           if (n > 0) revealItem("coin");
         }
       }
@@ -1733,7 +1744,7 @@ function MillBump() {
         cool.current = 1.2;
         if (!live.smashed.millpush) {
           live.smashed.millpush = true;
-          const n = useGame.getState().addCoins(5);
+          const n = payOnce("secrets#36", 5);
           if (n > 0) revealItem("coin");
         }
       }
@@ -1851,7 +1862,7 @@ function SkyBalloon() {
       secretTake("balloon");
       puffAt(x, z, y, true);
       sfx.ok();
-      const n = useGame.getState().addCoins(20);
+      const n = payOnce("secrets#37", 20);
       if (n > 0) revealItem("coin");
       live.hint = "The balloon popped. A rupee was inside.";
       bump((v) => v + 1);
@@ -1892,7 +1903,7 @@ function PondBottle() {
       if (consumeTalk()) {
         got.current = true;
         secretTake("bottle");
-        const n = useGame.getState().addCoins(10);
+        const n = payOnce("secrets#38", 10);
         if (n > 0) revealItem("coin");
         live.hint = "The note says: the cow out west is lonely.";
         sfx.ok();
@@ -1940,7 +1951,7 @@ function MillRoofGold() {
     if (d < 2.2 && live.y > roof) {
       got.current = true;
       secretTake("mill-roof");
-      const n = useGame.getState().addCoins(20);
+      const n = payOnce("secrets#39", 20);
       if (n > 0) revealItem("coin");
       live.hint = "The mill roof was hiding a rupee.";
       bump((v) => v + 1);
@@ -2254,7 +2265,7 @@ function FrogChorus() {
       live.hint = "The frogs learned the song.";
       if (!live.smashed.frogs) {
         live.smashed.frogs = true;
-        const n = useGame.getState().addCoins(10);
+        const n = payOnce("secrets#40", 10);
         if (n > 0) revealItem("coin");
       }
     }
@@ -2340,7 +2351,7 @@ function FieldRabbit() {
       if (consumeTalk()) {
         gone.current = true;
         secretTake("rabbit");
-        const n = useGame.getState().addCoins(20);
+        const n = payOnce("secrets#41", 20);
         if (n > 0) revealItem("coin");
         live.hint = "It let you hold it. Then it hopped off and left a rupee.";
         sfx.chime();
@@ -2354,7 +2365,7 @@ function FieldRabbit() {
     if (ran > 55 && d < 2.8) {
       gone.current = true;
       secretTake("rabbit");
-      const n = useGame.getState().addCoins(20);
+      const n = payOnce("secrets#42", 20);
       if (n > 0) revealItem("coin");
       live.hint = "The rabbit led you to a rupee and vanished.";
       sfx.chime();
@@ -2410,7 +2421,7 @@ function TravelerCamp() {
         sfx.ok();
         if (!live.smashed.camp) {
           live.smashed.camp = true;
-          const n = useGame.getState().addCoins(5);
+          const n = payOnce("secrets#43", 5);
           if (n > 0) revealItem("coin");
         }
       }
@@ -2513,7 +2524,7 @@ function SheepFlock() {
         live.hint = "The sheep scattered.";
         if (!live.smashed.sheep) {
           live.smashed.sheep = true;
-          const n = useGame.getState().addCoins(5);
+          const n = payOnce("secrets#44", 5);
           if (n > 0) revealItem("coin");
         }
       }
@@ -2536,7 +2547,7 @@ function SheepFlock() {
           live.hint = "A puff of wool.";
           if (!live.smashed.wool) {
             live.smashed.wool = true;
-            const n = useGame.getState().addCoins(5);
+            const n = payOnce("secrets#45", 5);
             if (n > 0) revealItem("coin");
             live.hint = "The wool had a rupee in it.";
           }
@@ -2576,7 +2587,7 @@ function SnowMan() {
         live.hint = "He looks finished.";
         if (!live.smashed.snowhat) {
           live.smashed.snowhat = true;
-          const n = useGame.getState().addCoins(15);
+          const n = payOnce("secrets#46", 15);
           if (n > 0) revealItem("coin");
         }
         bump((v) => v + 1);
@@ -2589,7 +2600,7 @@ function SnowMan() {
       smashed.current = true;
       puffAt(x, z, y + 0.8, true);
       sfx.thud();
-      const n = useGame.getState().addCoins(20);
+      const n = payOnce("secrets#47", 20);
       if (n > 0) revealItem("coin");
       live.hint = "The snowman had a gold rupee for a heart.";
       bump((v) => v + 1);
@@ -2640,7 +2651,7 @@ function NightStar() {
       g.current.position.set(STAR_HILL.x + 8 - u * 22, 14 - u * 6, STAR_HILL.z - 4 + u * 10);
       if (t.current < 0.4 && !got.current && live.stillT > 3) {
         got.current = true;
-        const n = useGame.getState().addCoins(20);
+        const n = payOnce("secrets#48", 20);
         if (n > 0) revealItem("coin");
         live.hint = "You wished on a star.";
         sfx.chime();
@@ -2803,7 +2814,7 @@ function NightOwl() {
         live.listen = live.songOk ? "The owl likes that song." : "An owl. Talk to it.";
         if (live.songOk && !live.smashed.owl) {
           live.smashed.owl = true;
-          const n = useGame.getState().addCoins(10);
+          const n = payOnce("secrets#49", 10);
           if (n > 0) revealItem("coin");
           sfx.hoot();
           live.listen = "The owl dropped a rupee. Then it looked at the keep. Then at the tree roots.";
@@ -2880,7 +2891,7 @@ function CrateStack() {
     if (broke.current) return;
     if (Math.hypot(live.x - x, live.z - z) < 1.2 && live.y > y + 1.1 && !live.smashed.crates) {
       live.smashed.crates = true;
-      const n = useGame.getState().addCoins(5);
+      const n = payOnce("secrets#50", 5);
       if (n > 0) revealItem("coin");
       sfx.chime();
     }
@@ -2898,7 +2909,7 @@ function CrateStack() {
       sfx.smash();
       if (!live.smashed.cratebreak) {
         live.smashed.cratebreak = true;
-        const n = useGame.getState().addCoins(8);
+        const n = payOnce("secrets#51", 8);
         if (n > 0) revealItem("coin");
         live.hint = "The crates were full of packing rupees.";
       } else live.hint = "Smashed.";
@@ -3023,7 +3034,7 @@ function HillFlag() {
     if (hit && !down.current) {
       down.current = true;
       sfx.thud();
-      const n = useGame.getState().addCoins(10);
+      const n = payOnce("secrets#52", 10);
       if (n > 0) revealItem("coin");
       live.hint = "You cut the flag down.";
       bump((v) => v + 1);
@@ -3065,7 +3076,7 @@ function DesertCactus() {
       live.hint = "Ow. Cactus.";
       if (!live.smashed.cactus) {
         live.smashed.cactus = true;
-        const n = useGame.getState().addCoins(5);
+        const n = payOnce("secrets#53", 5);
         if (n > 0) revealItem("coin");
       }
       window.setTimeout(() => {
@@ -3130,7 +3141,7 @@ function FieldBell() {
         live.listen = live.night ? "The bell. Home might hear it." : "The bell rang.";
         if (n.current === 3 && !live.smashed.bell) {
           live.smashed.bell = true;
-          const c = useGame.getState().addCoins(10);
+          const c = payOnce("secrets#54", 10);
           if (c > 0) revealItem("coin");
           live.listen = live.night
             ? "Three rings. The lamp at the tree got brighter. They heard you."
@@ -3197,7 +3208,7 @@ function NorthLights() {
     if (on && !live.smashed.aurora && live.stillT > 2) {
       live.smashed.aurora = true;
       live.hint = "The sky is doing something.";
-      const n = useGame.getState().addCoins(20);
+      const n = payOnce("secrets#55", 20);
       if (n > 0) revealItem("coin");
       sfx.chime();
     }
@@ -3234,7 +3245,7 @@ function KickLog() {
       live.hint = "The log rolled.";
       if (!live.smashed.log) {
         live.smashed.log = true;
-        const n = useGame.getState().addCoins(5);
+        const n = payOnce("secrets#56", 5);
         if (n > 0) revealItem("coin");
       }
     }
@@ -3269,7 +3280,7 @@ function BirdBurst() {
         live.hint = "Birds everywhere.";
         if (!live.smashed.birds) {
           live.smashed.birds = true;
-          const n = useGame.getState().addCoins(5);
+          const n = payOnce("secrets#57", 5);
           if (n > 0) revealItem("coin");
         }
       }
@@ -3353,7 +3364,7 @@ function WindHill() {
       live.hint = live.hat === "kite" ? "The kite stole you." : "The hill threw you.";
       if (!live.smashed.windhill) {
         live.smashed.windhill = true;
-        const n = useGame.getState().addCoins(5);
+        const n = payOnce("secrets#58", 5);
         if (n > 0) revealItem("coin");
       }
     } else if (d < 9 && live.grounded) {
@@ -3400,7 +3411,7 @@ function MoonPondSecret() {
         secretTake("moon-fish");
         useGame.getState().addFish();
         revealItem("fish");
-        const n = useGame.getState().addCoins(15);
+        const n = payOnce("secrets#59", 15);
         if (n > 0) revealItem("coin");
         sfx.ok();
         live.hint = "It glowed in your hands. Then it was a rupee.";
@@ -10297,7 +10308,7 @@ function TownBirds() {
     if (d < 2.6 && (Math.abs(live.speed) > 6 || live.rolling || live.stompT > 0)) {
       if (scare.current <= 0 && !live.smashed.townbirds) {
         live.smashed.townbirds = true;
-        useGame.getState().addCoins(5);
+        payOnce("secrets#61", 5);
       }
       scare.current = 2.8;
     }

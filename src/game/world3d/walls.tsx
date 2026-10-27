@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { secretFound } from "./discovery";
+import { secretFound, payOnce } from "./discovery";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { sampleH } from "./lush/grid";
@@ -229,7 +229,7 @@ function pay(f: Face) {
       sfx.heart();
       sfx.secret();
     } else {
-      g.addCoins(20);
+      payOnce(`walls#1:${f.id}`, 20);
       sfx.chest();
     }
   } else if (f.prize === "heal") {
@@ -239,7 +239,7 @@ function pay(f: Face) {
   } else if (f.prize === "arrows") {
     const n = g.addArrows(f.n ?? 6);
     sfx.chest();
-    if (!n) g.addCoins(8);
+    if (!n) payOnce(`walls#2:${f.id}`, 8);
   } else {
     g.addCoins(f.n ?? 8);
     sfx.chest();

@@ -10,7 +10,7 @@ import { playerMaxHp } from "../content";
 import { revealItem } from "../items";
 import { beginRealm } from "./realms";
 import { RockCrack } from "./crack";
-import { secretFound } from "./discovery";
+import { secretFound, payOnce } from "./discovery";
 import { heartShape } from "./bottles";
 import { jailBlast } from "./jailQuest";
 
@@ -286,7 +286,7 @@ function Container({ at, i }: { at: [number, number, number]; i: number }) {
       sfx.secret();
       live.listen = "A heart, hidden behind the wall.";
     } else {
-      useGame.getState().addCoins(20);
+      payOnce(`bombRocks#1:${i}`, 20);
       sfx.chest();
       live.listen = "Coins. The heart was already yours.";
     }

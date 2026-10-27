@@ -1588,7 +1588,9 @@ export function OverworldScreen() {
         {clock ? <span className="text-sm tabular text-[#f6f1e6]">{clock}</span> : null}
         {hasCompass ? <span className="pointer-events-auto"><CompassRose /></span> : null}
       </div>
-      <div className={`pointer-events-none absolute right-4 z-30 ${pack ? "hidden" : ""} ${padUi ? "bottom-[13.5rem]" : "bottom-4"}`}>
+      {/* Run 158 PAD_MAP_FIT: on touch the map sits left of the button stack (above it, it covered the top button whenever
+          the stack grew a row for the shield or flute). */}
+      <div className={`pointer-events-none absolute z-30 ${pack ? "hidden" : ""} ${padUi ? "right-[9rem] bottom-3" : "right-4 bottom-4"}`}>
         <Minimap show={worldId === "meadow" && !live.house} size={padUi ? 104 : 120} />
       </div>
       <SecretToast />

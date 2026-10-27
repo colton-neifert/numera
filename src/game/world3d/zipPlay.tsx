@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -188,7 +189,7 @@ export function beginZip() {
   sfx.jump();
   if (!live.smashed.zipline) {
     live.smashed.zipline = true;
-    const c = useGame.getState().addCoins(12);
+    const c = payOnce("zipPlay#1", 12);
     if (c > 0) revealItem("coin");
   }
 }

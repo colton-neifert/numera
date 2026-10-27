@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -315,14 +316,14 @@ export function Canyon() {
     if (!gotCave.current && Math.hypot(live.x + 240, live.z - (N_WALL - WALL_HALF)) < 2.2 && !q?.canyonGem) {
       gotCave.current = true;
       useGame.getState().setQuest("canyonGem", 1);
-      useGame.getState().addCoins(16);
+      payOnce("canyon#1", 16);
       live.banner = "Behind the waterfall.";
       sfx.chime();
     }
     if (!got.current && Math.hypot(live.x - 14, live.z - RIVER_Z) < 1.6 && !q?.canyonUnder) {
       got.current = true;
       useGame.getState().setQuest("canyonUnder", 1);
-      useGame.getState().addCoins(18);
+      payOnce("canyon#2", 18);
       live.banner = "Under the old arches.";
       sfx.chime();
     }

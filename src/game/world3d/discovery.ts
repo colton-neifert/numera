@@ -44,6 +44,16 @@ export function toyCoins(_n: number) {
  * Run 158 FREE_RUPEES follow-up: a real minigame win (a race, laps, hide-and-seek, tag, a catch, a target, a hoop, a
  * counting game, fetch, a toss) still pays its coins, once per win key per session as before. Toys use toyCoins.
  */
+/** Run 158 FREE_RUPEES: a one-time find (secret, NPC gag, hidden purse) pays once per save, not once per session; the
+ *  key lives in the save's openedChests list ("pay:<key>"), so reloading cannot re-pay it. Returns coins actually added. */
+export function payOnce(key: string, n: number): number {
+  const g = useGame.getState();
+  const k = `pay:${key}`;
+  if ((g.openedChests ?? []).includes(k)) return 0;
+  g.openChest(k);
+  return g.addCoins(n);
+}
+
 export function payWin(n: number, key: string) {
   if (live.smashed[key]) return;
   live.smashed[key] = true;

@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { Dollhouse } from "./dollhouse";
 import { miniHidesHud } from "./minigame";
 import { FieldSpots } from "./fieldSpots";
@@ -3382,7 +3383,7 @@ function Player({
               innKnockIdle.current = 0;
               if (n === 4) {
                 useGame.getState().setQuest("inn-four", 1);
-                useGame.getState().addCoins(12);
+                payOnce("WorldCanvas#1", 12);
                 sfx.ok();
                 live.listen = "Room 4 cracks open. Twelve coins, and the snoring stops.";
               } else {
@@ -3407,7 +3408,7 @@ function Player({
               live.listen = `${show}.`;
               if (live.innClock === 4) {
                 useGame.getState().setQuest("lark-hour", 1);
-                useGame.getState().addCoins(8);
+                payOnce("WorldCanvas#2", 8);
                 sfx.ok();
                 live.listen = "Four. The clock agrees with the door. Eight coins drop from the slot.";
               }

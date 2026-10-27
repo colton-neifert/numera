@@ -1,7 +1,7 @@
 import { outsideMayGrant } from "../relics";
 import { Stump } from "./stump";
 import { useRef, useState } from "react";
-import { secretFound } from "./discovery";
+import { secretFound, payOnce } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import { sampleH } from "./lush/grid";
 import { live } from "./live";
@@ -161,13 +161,13 @@ function pay(n: Nook) {
       revealItem("container", true);
       sfx.heart();
     } else {
-      g.addCoins(25);
+      payOnce(`nooks#1:${n.id}`, 25);
       sfx.chest();
     }
   } else if (n.pay === "sling") {
     if (!g.hasSling && !outsideMayGrant("sling", g.worldsCleared)) {
       // The sling is Sun Hollow's chest prize: never hand it out before that temple.
-      g.addCoins(40);
+      payOnce(`nooks#2:${n.id}`, 40);
       revealItem("coin");
       sfx.chest();
       live.listen = "Rupees, and a sling-shaped hollow in the dust. Whoever had it went to Sun Hollow.";
@@ -178,7 +178,7 @@ function pay(n: Nook) {
       revealItem("sling", true);
       sfx.chestRare();
     } else {
-      g.addCoins(40);
+      payOnce(`nooks#3:${n.id}`, 40);
       revealItem("coin");
       sfx.chest();
       live.listen = "Rupees. You already carry a sling.";
@@ -187,7 +187,7 @@ function pay(n: Nook) {
   } else if (n.pay === "arrows") {
     const gotN = g.addArrows(n.n ?? 5);
     sfx.chest();
-    if (!gotN) g.addCoins(8);
+    if (!gotN) payOnce(`nooks#4:${n.id}`, 8);
   } else if (n.pay === "key") {
     sfx.secret();
   } else if (n.pay === "warp") {
@@ -197,7 +197,7 @@ function pay(n: Nook) {
     sfx.secret();
   } else if (n.pay === "bombs") {
     if (g.hasBombs) useGame.setState({ bombs: Math.min(g.bombsMax ?? 20, (g.bombs ?? 0) + 3) });
-    else g.addCoins(8);
+    else payOnce(`nooks#5:${n.id}`, 8);
     sfx.chest();
   } else {
     sfx.chime();

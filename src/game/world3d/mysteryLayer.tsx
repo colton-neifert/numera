@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -228,7 +229,7 @@ function HiddenHole() {
     if (consumeTalk() || near(x, z, 0.7)) {
       taken.current = true;
       useGame.getState().discover("s:m-hole");
-      const n = useGame.getState().addCoins(15);
+      const n = payOnce("mysteryLayer#1", 15);
       if (n > 0) revealItem("coin");
       live.hint = "Something glittered in the dark.";
       sfx.chime();
@@ -303,7 +304,7 @@ function Stranger() {
       const cur = useGame.getState().mystery;
       if (cur) useGame.setState({ mystery: { ...cur, helped: true } });
       live.hint = "You pointed the way. They pressed a rupee in your hand.";
-      useGame.getState().addCoins(10);
+      payOnce("mysteryLayer#2", 10);
       revealItem("coin");
       sfx.ok();
     }
@@ -334,7 +335,7 @@ function EchoLure() {
     if (d < 1.2) {
       found.current = true;
       useGame.getState().discover("s:m-echo");
-      useGame.getState().addCoins(25);
+      payOnce("mysteryLayer#3", 25);
       revealItem("coin");
       live.hint = "The sound was a rupee, tapping stone.";
       sfx.chime();

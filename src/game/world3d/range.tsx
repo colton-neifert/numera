@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { StaticMerge } from "./staticMerge"; // Run 148 PERF_MERGE
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -227,7 +228,7 @@ export function MountainRange() {
       gotCrystal.current = true;
       if (!useGame.getState().quests?.rangeCrystal) {
         useGame.getState().setQuest("rangeCrystal", 1);
-        useGame.getState().addCoins(18);
+        payOnce("range#1", 18);
         live.banner = "A mountain crystal. The old mine answers it.";
         sfx.chime();
       }
@@ -236,7 +237,7 @@ export function MountainRange() {
       gotLedge.current = true;
       if (!useGame.getState().quests?.rangeLedge) {
         useGame.getState().setQuest("rangeLedge", 1);
-        useGame.getState().addCoins(12);
+        payOnce("range#2", 12);
         live.banner = "A cache on the ledge.";
         sfx.ok();
       }
@@ -245,14 +246,14 @@ export function MountainRange() {
       gotAlpine.current = true;
       if (!useGame.getState().quests?.rangeCairn) {
         useGame.getState().setQuest("rangeCairn", 1);
-        useGame.getState().addCoins(15);
+        payOnce("range#3", 15);
         live.banner = "The cairn on the far side.";
         sfx.ok();
       }
     }
     if (crystal && Math.hypot(live.x - 158, live.z - 300) < 1.7 && !useGame.getState().quests?.rangeOre) {
       useGame.getState().setQuest("rangeOre", 1);
-      useGame.getState().addCoins(22);
+      payOnce("range#4", 22);
       live.banner = "You dug up old ore. +22 rupees.";
       sfx.chime();
     }
@@ -267,7 +268,7 @@ export function MountainRange() {
         plates.current = plate === plates.current ? plates.current + 1 : plate === 0 ? 1 : 0;
         if (plates.current >= 3 && !useGame.getState().quests?.rangePlates) {
           useGame.getState().setQuest("rangePlates", 1);
-          useGame.getState().addCoins(20);
+          payOnce("range#5", 20);
           live.banner = "You stepped the plates in the right order. +20 rupees.";
           sfx.chime();
         }

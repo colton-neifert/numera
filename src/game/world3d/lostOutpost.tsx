@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -71,7 +72,7 @@ export function PaleStones() {
     if (!got.current && open && Math.hypot(live.x - (PALE.x + 1), live.z - (PALE.z - 8)) < 1.6 && !useGame.getState().quests?.paleCache) {
       got.current = true;
       useGame.getState().setQuest("paleCache", 1);
-      useGame.getState().addCoins(24);
+      payOnce("lostOutpost#1", 24);
       live.banner = "A cache behind the pale gate. +24 rupees.";
       sfx.chime();
     }

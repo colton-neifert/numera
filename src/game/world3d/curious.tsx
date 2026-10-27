@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -120,7 +121,7 @@ export function Curious() {
         live.listen = "WHO BOMBS A SLEEPING MAN?!";
         if (!q("curious-blanket")) {
           mark("curious-blanket");
-          useGame.getState().addCoins(15);
+          payOnce("curious#1", 15);
           sfx.secret();
           live.listen = "WHO BOMBS A SLEEPING MAN?! He was asleep on a purse.";
         }
@@ -235,7 +236,7 @@ export function Curious() {
       else if (n === 3) live.listen = "GO AWAY!";
       else if (n === 4 && !q("curious-door")) {
         mark("curious-door");
-        useGame.getState().addCoins(5);
+        payOnce("curious#2", 5);
         sfx.purse();
         live.listen = "Fine. Take this. And stop knocking.";
       } else live.listen = "They are not home. Probably.";
@@ -251,7 +252,7 @@ export function Curious() {
         if (potM.current) potM.current.visible = false;
         sfx.smash();
         if (boom && !sword) {
-          useGame.getState().addCoins(7);
+          payOnce("curious#3", 7);
           sfx.secret();
           live.listen = "You bombed a pot. It had coins. That feels excessive.";
         } else live.listen = "The pot was empty. It seems personal.";
@@ -270,7 +271,7 @@ export function Curious() {
         else {
           mark("curious-sign");
           signG.current.rotation.z = 1.2;
-          useGame.getState().addCoins(1);
+          payOnce("curious#4", 1);
           sfx.chime();
           live.listen = "There was one coin nailed to the back.";
         }
@@ -291,7 +292,7 @@ export function Curious() {
     const pondKnife = live.arrows.some((a) => a.kind === "knife" && Math.hypot(a.x - POND.x, a.z - POND.z) < POND.r);
     if ((pondBlast || pondKnife) && !q("curious-fish")) {
       mark("curious-fish");
-      useGame.getState().addCoins(3);
+      payOnce("curious#5", 3);
       sfx.secret();
       live.listen = "A fish is offended. It throws three coins back.";
     }

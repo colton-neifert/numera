@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -131,10 +132,10 @@ function grantPrize(s: Site) {
   if (s.prize === "none" || got(s.id)) return;
   const g = useGame.getState();
   if (s.prize === "coins") {
-    g.addCoins(14);
+    payOnce(`greatRegions#1:${s.id}`, 14);
     live.banner = `${s.name}: a hidden cache. +14 rupees.`;
   } else if (s.prize === "heart") {
-    g.addCoins(4);
+    payOnce(`greatRegions#2:${s.id}`, 4);
     useGame.setState({ hp: playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0) });
     live.banner = `${s.name}: a healing spring. Hearts refilled, +4 rupees.`;
     sfx.heal();
@@ -217,13 +218,13 @@ export function stepRegions(talk: boolean) {
     }
     if (s.id === "ruin" && useGame.getState().quests?.opt1 && !useGame.getState().quests?.opt2) {
       useGame.getState().setQuest("opt2", 1);
-      useGame.getState().addCoins(20);
+      payOnce("greatRegions#3", 20);
       live.banner = "Under the spears: the buried gate is real.";
       return true;
     }
     if (s.id === "below" && useGame.getState().quests?.opt2 && !useGame.getState().quests?.opt3) {
       useGame.getState().setQuest("opt3", 1);
-      useGame.getState().addCoins(40);
+      payOnce("greatRegions#4", 40);
       live.banner = "You were not supposed to find this. Good.";
       sfx.chime();
       return true;
@@ -594,7 +595,7 @@ export function GreatRegions() {
       const far = Math.hypot(live.x - escape.x, live.z - escape.z);
       if (far > 16) {
         escape.on = false;
-        useGame.getState().addCoins(18);
+        payOnce("greatRegions#5", 18);
         live.banner = "You got off the bridge.";
         sfx.chime();
       } else if (escape.t <= 0) {

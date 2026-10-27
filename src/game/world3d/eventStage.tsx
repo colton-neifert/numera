@@ -6,18 +6,156 @@ import { live } from "./live";
 import { lamb } from "./mats";
 import { BONES, CAMP, CARAVAN, EV, STALL, eventClock, eventRows, eventState } from "./worldEvents";
 import { BoneFolk } from "./skeletonMesh";
+import { HERO_LOOK, Humanoid, type HumanLook } from "./actors";
 
-function Person({ y, color, h, wide }: { y: number; color: string; h: number; wide: number }) {
+// Run 158 PLACEHOLDER_FOLK (Payton): the travellers were box bodies with cube heads round a brown box "cart", and the
+// smoke was a stack of dark cubes. Now real townsfolk figures, a plank cart on spoked wheels, soft fading smoke puffs,
+// a ridge tent and an awning stall.
+const TRADER: HumanLook = { ...HERO_LOOK, tunic: "#6a5038", shirt: "#e8d8b8", kit: "vest", hair: "#5a3a22", beard: true, hat: "#7a5a34", pants: "#3a3028", pantsOwn: true, build: "stocky" };
+const DRIVER: HumanLook = { ...HERO_LOOK, tunic: "#3e4a62", shirt: "#d8d0bc", kit: "apron", apron: "#c8b898", hair: "#2a1e16", pants: "#3a3a3a", pantsOwn: true, build: "tall" };
+const HELPER: HumanLook = { ...HERO_LOOK, tunic: "#7a6848", shirt: "#efe6d4", kit: "dress", longHair: true, hair: "#a8742e", pants: "#7a6848", pantsOwn: true };
+const ROGUE_A: HumanLook = { ...HERO_LOOK, tunic: "#3a3430", shirt: "#5a5048", kit: "cloak", hair: "#1e1a16", pants: "#2a2622", pantsOwn: true, build: "slim" };
+const ROGUE_B: HumanLook = { ...HERO_LOOK, tunic: "#4a3a30", shirt: "#6a5a48", kit: "cloak", hair: "#3a2a1e", mustache: true, pants: "#2e2a26", pantsOwn: true };
+
+function Folk({ look, x = 0, z = 0, yaw = 0 }: { look: HumanLook; x?: number; z?: number; yaw?: number }) {
   return (
-    <group position={[0, y, 0]}>
-      <mesh position={[0, h * 0.45, 0]}>
-        <boxGeometry args={[wide, h, 0.28]} />
-        {lamb(color)}
+    <group position={[x, 0, z]} rotation={[0, yaw, 0]}>
+      <Humanoid look={look} moodId="smile" />
+    </group>
+  );
+}
+
+function Wheel({ x, z, broken }: { x: number; z: number; broken?: boolean }) {
+  return (
+    <group position={[x, 0.36, z]} rotation={[0, 0, Math.PI / 2]}>
+      <mesh castShadow>
+        <torusGeometry args={[0.32, 0.05, 6, 14]} />
+        {lamb("#3a2a1c", { kind: "wood" })}
       </mesh>
-      <mesh position={[0, h + 0.16, 0]}>
-        <boxGeometry args={[0.26, 0.26, 0.22]} />
-        {lamb("#e0b090")}
+      {(broken ? [0, 1] : [0, 1, 2, 3]).map((i) => (
+        <mesh key={i} rotation={[0, (i * Math.PI) / 4, 0]}>
+          <boxGeometry args={[0.035, 0.035, 0.6]} />
+          {lamb("#5a4028", { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.07, 0.07, 0.14, 8]} />
+        {lamb("#4a3a2a", { kind: "wood" })}
       </mesh>
+    </group>
+  );
+}
+
+function Cart({ wreck }: { wreck: boolean }) {
+  const wood = wreck ? "#5a4030" : "#8a5a32";
+  return (
+    <group rotation={[0, 0, wreck ? 0.16 : 0]}>
+      {/* Bed of planks, low side boards, two shafts forward. */}
+      <mesh position={[0, 0.62, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.3, 0.08, 2.0]} />
+        {lamb(wood, { kind: "wood" })}
+      </mesh>
+      {[-0.63, 0.63].map((x) => (
+        <mesh key={x} position={[x, 0.8, 0]} castShadow>
+          <boxGeometry args={[0.05, 0.3, 2.0]} />
+          {lamb("#6a4a28", { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.8, -0.98]} castShadow>
+        <boxGeometry args={[1.3, 0.3, 0.05]} />
+        {lamb("#6a4a28", { kind: "wood" })}
+      </mesh>
+      {[-0.4, 0.4].map((x) => (
+        <mesh key={x} position={[x, 0.5, 1.55]} rotation={[0.12, 0, 0]} castShadow>
+          <boxGeometry args={[0.06, 0.06, 1.3]} />
+          {lamb("#5a4028", { kind: "wood" })}
+        </mesh>
+      ))}
+      {/* Cargo: a crate and two tied sacks. */}
+      <mesh position={[-0.25, 0.9, -0.4]} rotation={[0, 0.2, 0]} castShadow>
+        <boxGeometry args={[0.5, 0.48, 0.5]} />
+        {lamb("#9a7448", { kind: "wood" })}
+      </mesh>
+      {[[0.3, -0.3], [0.25, 0.35]].map(([x, z], i) => (
+        <mesh key={i} position={[x!, 0.86, z!]} rotation={[Math.PI / 2, 0, 0.3]} castShadow>
+          <cylinderGeometry args={[0.2, 0.24, 0.5, 7]} />
+          {lamb("#c8b088", { kind: "cloth" })}
+        </mesh>
+      ))}
+      <Wheel x={0.72} z={0.45} />
+      <Wheel x={-0.72} z={0.45} broken={wreck} />
+      <Wheel x={0.72} z={-0.55} />
+      {!wreck ? <Wheel x={-0.72} z={-0.55} /> : null}
+    </group>
+  );
+}
+
+function Smoke() {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const k = g.current;
+    if (!k) return;
+    k.children.forEach((c, i) => {
+      const u = (clock.elapsedTime * 0.35 + i / 4) % 1;
+      c.position.set(0.2 + Math.sin(u * 5 + i) * 0.25, 1.4 + u * 3.2, -0.2 + u * 0.4);
+      c.scale.setScalar(0.35 + u * 0.9);
+      const m = (c as THREE.Mesh).material as THREE.MeshLambertMaterial;
+      m.opacity = 0.5 * (1 - u);
+    });
+  });
+  return (
+    <group ref={g}>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i}>
+          <dodecahedronGeometry args={[0.6, 0]} />
+          <meshLambertMaterial color="#8a847c" transparent opacity={0.4} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function Tent() {
+  return (
+    <group>
+      {/* A ridge tent: two cloth slopes over a ridge pole, open at the front. */}
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 0.48, 0.62, 0]} rotation={[0, 0, s * -0.86]} castShadow receiveShadow>
+          <boxGeometry args={[1.5, 0.04, 1.6]} />
+          {lamb("#8a7a58", { kind: "cloth" })}
+        </mesh>
+      ))}
+      <mesh position={[0, 1.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.035, 0.035, 1.8, 6]} />
+        {lamb("#4a3220", { kind: "wood" })}
+      </mesh>
+    </group>
+  );
+}
+
+function Stall() {
+  return (
+    <group>
+      <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.4, 0.08, 0.7]} />
+        {lamb("#8a5a32", { kind: "wood" })}
+      </mesh>
+      {[-0.65, 0.65].map((x) => (
+        <mesh key={x} position={[x, 0.75, -0.3]} castShadow>
+          <boxGeometry args={[0.07, 1.5, 0.07]} />
+          {lamb("#5a4028", { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0, 1.5, 0]} rotation={[0.35, 0, 0]} castShadow>
+        <boxGeometry args={[1.6, 0.04, 1.0]} />
+        {lamb("#c45a3a", { kind: "cloth" })}
+      </mesh>
+      {[-0.35, 0, 0.35].map((x, i) => (
+        <mesh key={x} position={[x, 0.62, 0.05]} castShadow>
+          <dodecahedronGeometry args={[0.1, 0]} />
+          {lamb(["#c03a2a", "#e0b03a", "#6a9a3a"][i]!)}
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -58,43 +196,15 @@ export function WorldEvents() {
   return (
     <group>
       <group ref={cart}>
-        <mesh position={[0, 0.45, 0]} castShadow>
-          <boxGeometry args={[1.5, 0.7, 2.2]} />
-          {lamb(wreck ? "#5a4030" : "#8a5a32")}
-        </mesh>
-        <mesh position={[0.55, 0.22, 0.7]}>
-          <cylinderGeometry args={[0.28, 0.28, 0.16, 6]} />
-          {lamb("#222")}
-        </mesh>
-        {!wreck ? (
-          <mesh position={[-0.55, 0.22, -0.7]}>
-            <cylinderGeometry args={[0.28, 0.28, 0.16, 6]} />
-            {lamb("#222")}
-          </mesh>
-        ) : null}
-        <group position={[-1.1, 0, 0.4]}>
-          <Person y={0} color="#6a5038" h={0.85} wide={0.5} />
-        </group>
-        <group position={[1.2, 0, -0.2]}>
-          <Person y={0} color="#3e4a62" h={1.15} wide={0.36} />
-        </group>
-        <group position={[0.2, 0, 1.5]}>
-          <Person y={0} color="#7a6848" h={1.05} wide={0.32} />
-        </group>
-        {smoke
-          ? [0, 1, 2].map((i) => (
-              <mesh key={i} position={[0.2, 2.2 + i * 0.8, -0.2]}>
-                <boxGeometry args={[0.7 - i * 0.15, 0.6, 0.7 - i * 0.15]} />
-                {lamb("#6a645c")}
-              </mesh>
-            ))
-          : null}
+        <Cart wreck={wreck} />
+        <Folk look={TRADER} x={-1.2} z={0.4} yaw={-0.6} />
+        <Folk look={DRIVER} x={1.2} z={-0.2} yaw={0.5} />
+        <Folk look={HELPER} x={0.2} z={1.7} yaw={Math.PI} />
+        {smoke ? <Smoke /> : null}
       </group>
       <group ref={band}>
-        <Person y={0} color="#2a2420" h={0.9} wide={0.4} />
-        <group position={[1.1, 0, 0.4]}>
-          <Person y={0} color="#241c18" h={0.8} wide={0.36} />
-        </group>
+        <Folk look={ROGUE_A} yaw={-Math.PI / 2} />
+        <Folk look={ROGUE_B} x={1.1} z={0.4} yaw={-Math.PI / 2} />
       </group>
       {campOn
         ? [0, 1, 2, 3, 4].map((i) => {
@@ -110,21 +220,13 @@ export function WorldEvents() {
         : null}
       {campOn ? (
         <group position={[CAMP.x, heightAt(CAMP.x, CAMP.z), CAMP.z]}>
-          <mesh position={[0, 0.7, 0]}>
-            <boxGeometry args={[1.6, 1.2, 1.4]} />
-            {lamb("#6a5840")}
-          </mesh>
+          <Tent />
         </group>
       ) : null}
       {stall ? (
         <group position={[STALL.x, heightAt(STALL.x, STALL.z), STALL.z]}>
-          <mesh position={[0, 0.7, 0]}>
-            <boxGeometry args={[1.4, 1.2, 0.8]} />
-            {lamb("#c45a3a")}
-          </mesh>
-          <group position={[0.9, 0, 0]}>
-            <Person y={0} color="#6a5038" h={0.85} wide={0.5} />
-          </group>
+          <Stall />
+          <Folk look={TRADER} x={0} z={-0.75} />
         </group>
       ) : null}
       <group ref={bones}>

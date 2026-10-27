@@ -7,7 +7,7 @@ import { ellipseR, RIDGE_C, RIDGE_RX, RIDGE_RZ, RIDGE_THICK } from "./ridgeData"
 import { LushTree, treeGeo, treeMaterial } from "./lush/trees";
 import { live } from "./live";
 import { useGame } from "../store";
-import { secretFound } from "./discovery";
+import { secretFound, payOnce } from "./discovery";
 import { Instanced, seeded, type Inst } from "./hushWood";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -172,7 +172,7 @@ function Lookout() {
       setTaken(true);
       useGame.getState().setQuest("lookoutCairn", 1);
       secretFound("lookout-cairn");
-      useGame.getState().addCoins(12);
+      payOnce("northFields#1", 12);
       live.listen = "You lift the cap stone of the cairn. Twelve coins under it, and the whole valley below.";
     }
   });
@@ -218,7 +218,7 @@ function HollowOak() {
       setTaken(true);
       useGame.getState().setQuest("hollowOak", 1);
       secretFound("hollow-oak");
-      useGame.getState().addCoins(20);
+      payOnce("northFields#2", 20);
       live.listen = "You reach into the hollow. Twenty coins, dry as the day someone hid them.";
     }
   });

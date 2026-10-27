@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import { useEasedJoints } from "./lush/motion";
 import { LizardArm, LizardHead, LizardKit, LizardLeg, LizardSpear, LizardTail, LizardTorso } from "./lush/lizard";
@@ -1747,7 +1748,7 @@ function FallingLeaves({ leaf }: { leaf: string }) {
         sfx.rustle();
         if (live.leafN === 8 && !live.smashed.leaves) {
           live.smashed.leaves = true;
-          const n = useGame.getState().addCoins(10);
+          const n = payOnce("n64#1", 10);
           if (n > 0) revealItem("coin");
           live.hint = "Eight leaves. You caught the wind.";
           sfx.chime();

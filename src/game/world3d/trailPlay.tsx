@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { secretFound, toyCoins } from "./discovery";
+import { secretFound, toyCoins, payOnce } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_HOME, TREE_TRUNK } from "./field";
@@ -39,7 +39,7 @@ export function TrailPlay() {
       if (Math.hypot(live.x - s.x, live.z - s.z) < 0.7) {
         got.current[i] = true;
         n.current += 1;
-        useGame.getState().addCoins(1);
+        payOnce(`trailPlay#1:${i}`, 1);
         sfx.ok();
         if (n.current >= 5) {
           pay(8, "rupeetrail");

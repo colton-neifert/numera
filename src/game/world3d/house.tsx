@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { payOnce } from "./discovery";
 import { useRef, useState, type ReactNode } from "react";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useFrame } from "@react-three/fiber";
@@ -3075,7 +3076,7 @@ function MillGrain({ hut }) {
 		if (Math.hypot(live.x - x, live.z - z) < 1.15) {
 			got.current = true;
 			if (useGame.getState().discover("s:mill-grain")) {
-				if (useGame.getState().addCoins(10) > 0) revealItem("coin");
+				if (payOnce("house#1", 10) > 0) revealItem("coin");
 				live.hint = "A purse in the grain bin.";
 			}
 			bump((v) => v + 1);

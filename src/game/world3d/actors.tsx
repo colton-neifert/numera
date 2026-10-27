@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { RoleGear } from "./roleGear";
 import { gestureFor, isYes, talkPose, type GestureKind } from "./talkGesture";
 import { idleSeed } from "./idleSeed";
@@ -3932,7 +3933,7 @@ export function N64Person({
         } else gait.current = false;
         if (!live.smashed.bramfollow) {
           live.smashed.bramfollow = true;
-          useGame.getState().addCoins(5);
+          payOnce("actors#1", 5);
         }
       }
     } else if (id === "ash" && live.ashFollow && !live.house) {
@@ -4115,7 +4116,7 @@ export function N64Person({
       if (live.hideBarrel || live.sit) {
         if (!live.smashed.hidetag) {
           live.smashed.hidetag = true;
-          useGame.getState().addCoins(7);
+          payOnce("actors#2", 7);
           sfx.ok();
         }
         tag.current = 0;
@@ -4130,7 +4131,7 @@ export function N64Person({
         gait.current = true;
       } else if (!live.smashed.kidtag) {
         live.smashed.kidtag = true;
-        useGame.getState().addCoins(6);
+        payOnce("actors#3", 6);
         sfx.ok();
         tag.current = 0;
       }
@@ -4163,7 +4164,7 @@ export function N64Person({
           live.npcTarget[id] = "hero";
           if (!live.smashed.pondpush) {
             live.smashed.pondpush = true;
-            useGame.getState().addCoins(8);
+            payOnce("actors#4", 8);
             sfx.ok();
           }
         } else if (kid && Math.abs(live.speed) > 8) {
@@ -4182,7 +4183,7 @@ export function N64Person({
         live.npcMood[id] = "mad";
         if (!live.smashed.shieldbash) {
           live.smashed.shieldbash = true;
-          useGame.getState().addCoins(6);
+          payOnce("actors#5", 6);
           sfx.thud();
         }
       }
@@ -4191,7 +4192,7 @@ export function N64Person({
         live.npcMad[id] = Math.max(live.npcMad[id] ?? 0, 3);
         if (!live.smashed.rollscare) {
           live.smashed.rollscare = true;
-          useGame.getState().addCoins(6);
+          payOnce("actors#6", 6);
           sfx.ok();
         }
       }
@@ -4199,7 +4200,7 @@ export function N64Person({
         live.npcMood[id] = kid ? "laugh" : live.hat === "pot" ? "scared" : "laugh";
         if (!live.smashed.hathaha) {
           live.smashed.hathaha = true;
-          useGame.getState().addCoins(6);
+          payOnce("actors#7", 6);
           sfx.ok();
         }
       }
@@ -4207,7 +4208,7 @@ export function N64Person({
         live.hint = "You dripped on them.";
         if (!live.smashed.dripnpc) {
           live.smashed.dripnpc = true;
-          useGame.getState().addCoins(5);
+          payOnce("actors#8", 5);
           sfx.ok();
         }
       }
@@ -4254,7 +4255,7 @@ export function N64Person({
         pz += (dz / d) * 3.8 * dt;
         if (!live.smashed.maskkids) {
           live.smashed.maskkids = true;
-          useGame.getState().addCoins(6);
+          payOnce("actors#9", 6);
           sfx.ok();
         }
       }
@@ -4270,7 +4271,7 @@ export function N64Person({
         live.knock = { vx: Math.sin(live.yaw) * 6, vz: Math.cos(live.yaw) * 6, t: 0.35 };
         if (!live.smashed.cratebonk) {
           live.smashed.cratebonk = true;
-          useGame.getState().addCoins(5);
+          payOnce("actors#10", 5);
         }
       }
       if (live.townSheep && pd < 2.4) {
@@ -4280,7 +4281,7 @@ export function N64Person({
         wave.current = true;
         if (!live.smashed.highfive) {
           live.smashed.highfive = true;
-          useGame.getState().addCoins(5);
+          payOnce("actors#11", 5);
           sfx.ok();
         }
       }
@@ -5150,7 +5151,7 @@ export function N64Sign({ x, z }: { x: number; z: number }) {
       hit.current = true;
       if (!live.smashed.signslash) {
         live.smashed.signslash = true;
-        useGame.getState().addCoins(6);
+        payOnce(`actors#12:${x},${z}`, 6);
         sfx.ok();
       }
     }
@@ -5195,7 +5196,7 @@ export function N64Gossip({ x, z }: { x: number; z: number }) {
     if (Math.hypot(live.x - x, live.z - z) > 2.6) return;
     paid.current = true;
     if (useGame.getState().discover(`s:gossip-${Math.round(x)}-${Math.round(z)}`)) {
-      const n = useGame.getState().addCoins(5);
+      const n = payOnce(`actors#13:${x},${z}`, 5);
       if (n > 0) revealItem("coin");
       live.hint = "The gold eye blinks. It leaves a rupee.";
       sfx.get();

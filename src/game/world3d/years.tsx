@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -127,7 +128,7 @@ export function YearsMark() {
     if (wallOpen && (g.quests?.housechest ?? 0) < 1 && Math.hypot(live.x - hx, live.z - (hz - 3.5)) < 1.15 && cool.current <= 0) {
       cool.current = 1.5;
       g.setQuest("housechest", 1);
-      useGame.getState().addCoins(20);
+      payOnce("years#1", 20);
       const st = useGame.getState();
       if (st.hasBombs) useGame.setState({ bombs: Math.min(st.bombsMax ?? 20, (st.bombs ?? 0) + 3) });
       live.hint = "The chest had coins. And a few bombs.";
@@ -143,7 +144,7 @@ export function YearsMark() {
       } else if ((g.quests?.oldhouse ?? 0) < 1 && cool.current <= 0) {
         cool.current = 2;
         g.setQuest("oldhouse", 1);
-        useGame.getState().addCoins(12);
+        payOnce("years#2", 12);
         sfx.creak();
         live.hint = yearsOn ? "Something was standing here. It left twelve coins." : "Dust. Twelve coins. The stories were about this house.";
       }
@@ -267,7 +268,7 @@ export function YearsMark() {
         if (bossHp.current <= 0) {
           bossPhase.current = 3;
           g.setQuest("houseboss", 1);
-          useGame.getState().addCoins(24);
+          payOnce("years#3", 24);
           live.hint = "Dust. Then a chest, where it fell.";
         }
       }

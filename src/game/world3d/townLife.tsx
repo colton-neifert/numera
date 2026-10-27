@@ -1,3 +1,4 @@
+import { payOnce } from "./discovery";
 import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, PlaneGeometry, SRGBColorSpace } from "three";
@@ -251,7 +252,7 @@ function MillBoards() {
     if (best === boards.length - 1) {
       if ((useGame.getState().quests?.["mill-board"] ?? 0) < 1) {
         useGame.getState().setQuest("mill-board", 1);
-        useGame.getState().addCoins(15);
+        payOnce("townLife#1", 15);
         revealItem("coin");
       }
       sfx.ok();
@@ -859,7 +860,7 @@ function BoardedManor() {
       const hz = z - d * 0.52;
       if (Math.hypot(live.x - hx, live.z - hz) < 1.15 && live.stillT > 0.4) {
         taken.current = true;
-        useGame.getState().addCoins(20);
+        payOnce("townLife#4", 20);
         revealItem("coin");
         sfx.chime();
         live.listen = "A purse in the weeds behind the boarded house.";
@@ -887,7 +888,7 @@ function BoardedManor() {
         if (n === 2 || n === 4 || n === 6) {
           opened.current = true;
           useGame.getState().setQuest("manor-even", 1);
-          useGame.getState().addCoins(15);
+          payOnce("townLife#5", 15);
           sfx.ok();
           live.listen = "The shutter slides. She only answers even knocks.";
         } else {
@@ -1076,7 +1077,7 @@ function TownCat() {
       c.yaw = Math.atan2(tx - c.x, tz - c.z);
       if (d < 1.15 && live.stillT > 0.8 && !paid.current) {
         paid.current = true;
-        useGame.getState().addCoins(5);
+        payOnce("townLife#6", 5);
         revealItem("coin");
         sfx.ok();
         live.listen = "The tan cat winds around your feet. A rupee in the fur.";
@@ -1184,7 +1185,7 @@ function MillAlley() {
     if (taken.current || live.house) return;
     if (Math.hypot(live.x - x, live.z - z) < 1.05 && live.stillT > 0.35) {
       taken.current = true;
-      useGame.getState().addCoins(8);
+      payOnce("townLife#7", 8);
       revealItem("coin");
       sfx.chime();
       live.listen = "A coin under the last mill board.";
