@@ -37,8 +37,9 @@ export const HEARTFRUITS = [
   { x: RUIN_TOWER.x - 3.2, z: RUIN_TOWER.z - 3.4 },
   { x: HOLLOW_OAK.x + 0.4, z: HOLLOW_OAK.z - 3.6 },
   { x: BONES.x - 2.6, z: BONES.z + 2.2 },
-  { x: LOOKOUT.x - 2.6, z: LOOKOUT.z - 2.2 },
-  { x: SLED_GATE.x - 3.2, z: SLED_GATE.z + 3.0 },
+  // Tucked between two pines west of the lookout, and in the trees behind the sled gate (probe-picked clearings).
+  { x: LOOKOUT.x - 15.2, z: LOOKOUT.z + 4.2 },
+  { x: SLED_GATE.x + 3.6, z: SLED_GATE.z + 9.0 },
 ];
 const HEARTFRUIT_REGROW = 900;
 export const COOK_FIRES = [

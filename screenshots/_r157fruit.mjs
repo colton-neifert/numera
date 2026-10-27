@@ -11,7 +11,7 @@ await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overwor
 await page.waitForTimeout(2500);
 const L = (f, a) => page.evaluate(f, a);
 const D = "screenshots/run157/fruit";
-const spots = [[38.8,6.6],[48.4,134.4],[-48.6,-75.8],[-72.6,129.8],[136.8,73]];
+const spots = [[38.8,6.6],[48.4,134.4],[-48.6,-75.8],[-85.2,136.2],[143.6,79]];
 const press = async () => { await page.keyboard.down("f"); await page.waitForTimeout(120); await page.keyboard.up("f"); await page.waitForTimeout(400); };
 for (let i = 0; i < 5; i++) {
   const s = spots[i];
