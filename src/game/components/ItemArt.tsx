@@ -215,6 +215,16 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="40,56 58,52 56,64 38,68" fill="#6a8a48"/>
     `,
   },
+  tunic: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="30,14 42,10 48,18 54,10 66,14 82,30 72,40 66,34 70,84 26,84 30,34 24,40 14,30" fill="#2f7a2e"/>
+      <polygon points="42,10 48,18 54,10 52,22 44,22" fill="#e8d8b0"/>
+      <polygon points="34,36 62,36 64,80 32,80" fill="#3a9238"/>
+      <polygon points="28,52 68,52 68,58 28,58" fill="#5a3a22"/>
+      <polygon points="44,50 52,50 52,60 44,60" fill="#c9a227"/>
+    `,
+  },
   waterSuit: {
     bg: "#2a2218",
     draw: `

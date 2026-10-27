@@ -8,6 +8,21 @@ import { ValeMap } from "./Hud";
 import { spawnOnField } from "../world3d/field";
 import { isPad, moveAxes } from "../input";
 import { ItemArt } from "./ItemArt";
+import { PackHero } from "./PackHero";
+import { playerMaxHp } from "../content";
+
+/** Run 156 BACKPACK: three pages on a see-through box (Payton: food, weapons, clothes). */
+type PageId = "food" | "gear" | "clothes";
+const PAGES: { id: PageId; name: string }[] = [
+  { id: "food", name: "Food" },
+  { id: "gear", name: "Weapons & tools" },
+  { id: "clothes", name: "Clothes" },
+];
+const FOOD = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle"]);
+const CLOTHES = new Set<string>(["waterSuit", "heatSuit", "tunic"]);
+const pageOf = (id: string): PageId => (FOOD.has(id) ? "food" : CLOTHES.has(id) ? "clothes" : "gear");
+/** Hearts each food fills (shown on its tile). */
+const HEARTS: Record<string, string> = { apple: "+1", mushroom: "+1", fish: "+1", cooked: "+2", bottle: "All" };
 
 export type PackId =
   | "sword"
@@ -40,7 +55,8 @@ export type PackId =
   | "lantern"
   | "waterSuit"
   | "heatSuit"
-  | "bottle";
+  | "bottle"
+  | "tunic";
 
 type PackEntry = {
   id: PackId;
@@ -233,6 +249,13 @@ function useOwned(): PackEntry[] {
       action: "info",
     });
   list.push({
+    id: "tunic",
+    name: "Hero’s Tunic",
+    blurb: g.wearSuit ? "Under the suit you have on. Use the suit again to take it off." : "What you have on now. Swipe on yourself to spin around and look.",
+    action: "info",
+    equipped: !g.wearSuit,
+  });
+  list.push({
     id: "map",
     name: "Some Meadow",
     blurb: "The gold arrow is you.",
@@ -318,6 +341,15 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     return i >= 0 ? i : 0;
   });
   const [shift, setShift] = useState(0);
+  const [eat, setEat] = useState<{ id: PackId; gain: string; k: number } | null>(null);
+  const hp = useGame((s) => s.hp);
+  const maxHp = useGame((s) => playerMaxHp(s.xp, s.outfit, s.heartsExtra ?? 0));
+  const eatT = useRef(0);
+  const ate = (id: PackId) => {
+    setEat({ id, gain: HEARTS[id] ?? "", k: Date.now() });
+    window.clearTimeout(eatT.current);
+    eatT.current = window.setTimeout(() => setEat(null), 1800);
+  };
   const busy = useRef(false);
   const [saved, setSaved] = useState(false);
   const [musicVol, setMusicVol] = useState(getMusicMix);
@@ -383,21 +415,25 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     if (!cur) return;
     if (cur.id === "apple") {
       eatApple();
+      ate(cur.id);
       sfx.heart();
       return;
     }
     if (cur.id === "mushroom") {
       eatMushroom();
+      ate(cur.id);
       sfx.heart();
       return;
     }
     if (cur.id === "fish") {
       eatFish();
+      ate(cur.id);
       sfx.heart();
       return;
     }
     if (cur.id === "cooked") {
       eatCooked();
+      ate(cur.id);
       sfx.heart();
       return;
     }
@@ -409,7 +445,10 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       return;
     }
     if (cur.id === "bottle") {
-      if (useGame.getState().drinkTonic()) sfx.heart();
+      if (useGame.getState().drinkTonic()) {
+        ate("bottle");
+        sfx.heart();
+      }
       return;
     }
     if (cur.id === "wood") {
@@ -478,31 +517,9 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     return () => window.clearInterval(id);
   }, []);
 
-  const swipe = useRef({ x: 0, on: false });
-  const onSwipeDown = (e: React.PointerEvent) => {
-    swipe.current = { x: e.clientX, on: true };
-  };
-  const onSwipeUp = (e: React.PointerEvent) => {
-    if (!swipe.current.on) return;
-    const dx = e.clientX - swipe.current.x;
-    swipe.current.on = false;
-    if (dx > 48) stepRef.current(-1);
-    else if (dx < -48) stepRef.current(1);
-  };
-
-  const windowItems = useMemo(() => {
-    if (!n) return [];
-    const out: { item: PackEntry; k: number }[] = [];
-    for (let i = -2; i <= 2; i++) {
-      const idx = (sel + i + n * 8) % n;
-      out.push({ item: items[idx]!, k: i });
-    }
-    return out;
-  }, [items, sel, n]);
-
   return (
     <div className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-black/55 p-3 sm:p-6">
-      <style>{`@keyframes packGlow { 0%,100% { opacity: .45 } 50% { opacity: 1 } }`}</style>
+      <style>{`@keyframes packGlow { 0%,100% { opacity: .45 } 50% { opacity: 1 } } @keyframes packEat { 0% { transform: translateY(10px) scale(.6); opacity: 0 } 15% { transform: none; opacity: 1 } 70% { transform: translate(-14px, 6px) scale(.8); opacity: 1 } 100% { transform: translate(-22px, 8px) scale(.2); opacity: 0 } } @keyframes packGain { 0% { transform: translateY(8px); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(-18px); opacity: 0 } }`}</style>
       <div
         className="pack-panel flex max-h-full w-full max-w-3xl flex-col overflow-y-auto rounded-2xl border-4 px-4 py-4 sm:px-6 sm:py-5"
         style={{
@@ -538,88 +555,35 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
-        <div
-          className="relative mt-4 flex items-center gap-2 [@media(max-height:760px)]:mt-2!"
-          onPointerDown={onSwipeDown}
-          onPointerUp={onSwipeUp}
-          onPointerCancel={() => {
-            swipe.current.on = false;
-          }}
-        >
-          <button
-            type="button"
-            aria-label="Previous item"
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl sm:h-20 sm:w-20"
-            style={{ background: "#2a1c12", border: "3px solid #c9a227" }}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              step(-1);
-            }}
-          >
-            <svg viewBox="0 0 24 24" className="h-10 w-10 sm:h-12 sm:w-12" aria-hidden>
-              <polygon points="18,3 18,21 5,12" fill="#e8d48a" />
-            </svg>
-          </button>
-
-          <div
-            className="relative flex min-h-[10.5rem] flex-1 items-center justify-center overflow-hidden rounded-xl sm:min-h-[12.5rem] [@media(max-height:760px)]:min-h-[8.4rem]!"
-            style={{ background: "#1c140e", border: "2px solid #6a5030" }}
-          >
-            <div
-              className="flex items-center justify-center gap-2 sm:gap-3 [@media(max-height:760px)]:scale-[0.72]"
-              style={{
-                transform: `translateX(${-shift * 18}%)`,
-                transition: shift !== 0 ? "transform 200ms ease" : "none",
-              }}
-            >
-              {windowItems.map(({ item, k }) => (
-                <button
-                  key={`hit-${item.id}-${k}`}
-                  type="button"
-                  className={`relative rounded-xl ${k === 0 ? "pack-on" : ""} ${Math.abs(k) > 1 ? "hidden sm:block" : ""}`}
-                  style={{
-                    width: k === 0 ? "7.4rem" : "5.6rem",
-                    height: k === 0 ? "7.4rem" : "5.6rem",
-                    border: k === 0 ? "3px solid #ffd54a" : "2px solid #6a5030",
-                    // Gold ring like the shop's selected ware (steady, never fades the item itself).
-                    boxShadow: k === 0 ? "0 0 0 3px rgb(138 106 24 / 0.9), 0 0 16px 2px rgb(255 213 74 / 0.55)" : "none",
-                    transform: k === 0 ? "translateY(-6px)" : "none",
-                    transition: "width 200ms ease, height 200ms ease, transform 200ms ease",
-                    overflow: k === 0 ? "visible" : "hidden",
-                    background: "#24180f",
-                  }}
-                  aria-label={item.name}
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    if (k === 0) return;
-                    try {
-                      sfx.select();
-                    } catch {
-                      /* ignore */
-                    }
-                    setSel((sel + k + n) % n);
-                  }}
-                >
-                  <ItemArt id={item.id} className="h-full w-full" />
-                </button>
-              ))}
+        <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 [@media(max-height:760px)]:mt-2!">
+          {/* The hero in what he has on (swipe to spin), eating with the hearts filling under him. */}
+          <div className="relative flex flex-col overflow-hidden rounded-xl" style={{ background: "#1c140e", border: "2px solid #6a5030" }}>
+            <div className="relative h-56 sm:h-64 [@media(max-height:760px)]:h-44!">
+              <PackHero />
+              {eat ? (
+                <div key={eat.k} className="pointer-events-none absolute top-[38%] right-[22%] h-14 w-14" style={{ animation: "packEat 1.8s ease-out forwards" }}>
+                  <ItemArt id={eat.id} className="h-full w-full" />
+                </div>
+              ) : null}
+              {eat?.gain ? (
+                <p key={`g${eat.k}`} className="pointer-events-none absolute top-[18%] left-0 w-full text-center font-display text-2xl text-[#ff8a9a]" style={{ animation: "packGain 1.8s ease-out forwards", textShadow: "0 2px 4px #000" }}>
+                  {eat.gain === "All" ? "All hearts!" : `${eat.gain} ♥`}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap justify-center gap-[2px] px-2 pb-2" aria-label={`Hearts ${Math.ceil(hp / 4)} of ${Math.round(maxHp / 4)}`}>
+              {Array.from({ length: Math.round(maxHp / 4) }, (_, i) => {
+                const f = Math.max(0, Math.min(1, (hp - i * 4) / 4));
+                return (
+                  <span key={i} className="relative inline-block h-4 w-4 text-[15px] leading-4">
+                    <span className="absolute inset-0 text-[#4a2a2a]">♥</span>
+                    <span className="absolute inset-0 overflow-hidden text-[#ff4a5e]" style={{ width: `${f * 100}%`, transition: "width 600ms ease" }}>♥</span>
+                  </span>
+                );
+              })}
             </div>
           </div>
-
-          <button
-            type="button"
-            aria-label="Next item"
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl sm:h-20 sm:w-20"
-            style={{ background: "#2a1c12", border: "3px solid #c9a227" }}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              step(1);
-            }}
-          >
-            <svg viewBox="0 0 24 24" className="h-10 w-10 sm:h-12 sm:w-12" aria-hidden>
-              <polygon points="6,3 6,21 19,12" fill="#e8d48a" />
-            </svg>
-          </button>
+          <PackBox items={items} sel={sel} onPick={(i) => { try { sfx.select(); } catch { /* ignore */ } setSel(i); }} />
         </div>
 
         {cur ? (
@@ -803,6 +767,119 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           >
             Stuck? Return to a safe spot
           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Run 156 BACKPACK (Payton: an OoT-style see-through box you swipe to turn): three glass faces on a turning prism,
+ * one page each. Swipe sideways on it (or tap a tab) and it rotates to the next page; tap a tile to pick it.
+ */
+function PackBox({ items, sel, onPick }: { items: PackEntry[]; sel: number; onPick: (i: number) => void }) {
+  const curPage = PAGES.findIndex((p) => p.id === pageOf(items[sel]?.id ?? "sword"));
+  const [turn, setTurn] = useState(Math.max(0, curPage));
+  useEffect(() => {
+    if (curPage < 0) return;
+    // Follow the picked item (arrow keys) to its page, turning the short way round.
+    setTurn((t) => {
+      const at = ((t % 3) + 3) % 3;
+      if (at === curPage) return t;
+      const d = (curPage - at + 3) % 3 === 1 ? 1 : -1;
+      return t + d;
+    });
+  }, [curPage]);
+  const sw = useRef({ x: 0, on: false });
+  const page = ((turn % 3) + 3) % 3;
+  const go = (d: number) => {
+    try { sfx.select(); } catch { /* ignore */ }
+    setTurn((t) => t + d);
+    const target = PAGES[(((turn + d) % 3) + 3) % 3]!.id;
+    const first = items.findIndex((it) => pageOf(it.id) === target);
+    if (first >= 0) onPick(first);
+  };
+  const R = 9.2; // rem: prism apothem
+  return (
+    <div className="flex min-w-0 flex-col">
+      <div className="flex justify-center gap-1">
+        {PAGES.map((p, i) => (
+          <button
+            key={p.id}
+            type="button"
+            className="min-h-10 rounded-t-lg px-3 text-sm font-semibold"
+            style={{ background: page === i ? "#c9a227" : "#2a1e14", color: page === i ? "#1a1410" : "#e8d48a", border: "2px solid #c9a227", borderBottom: "none" }}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              const d = (i - page + 3) % 3;
+              if (d) go(d === 1 ? 1 : -1);
+            }}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+      <div
+        className="relative h-56 touch-pan-y overflow-hidden rounded-xl sm:h-64 [@media(max-height:760px)]:h-48!"
+        style={{ perspective: "900px", background: "radial-gradient(ellipse at 50% 40%, #2a2016, #120c08)", border: "2px solid #6a5030" }}
+        onPointerDown={(e) => { sw.current = { x: e.clientX, on: true }; }}
+        onPointerUp={(e) => {
+          if (!sw.current.on) return;
+          sw.current.on = false;
+          const dx = e.clientX - sw.current.x;
+          if (dx < -40) go(1);
+          else if (dx > 40) go(-1);
+        }}
+        onPointerCancel={() => { sw.current.on = false; }}
+        aria-label="Backpack pages. Swipe to turn the box."
+      >
+        <div
+          className="absolute inset-0"
+          style={{ transformStyle: "preserve-3d", transform: `translateZ(-${R}rem) rotateY(${-turn * 120}deg)`, transition: "transform 520ms cubic-bezier(.3,1.3,.5,1)" }}
+        >
+          {PAGES.map((p, i) => {
+            const list = items.map((it, idx) => ({ it, idx })).filter(({ it }) => pageOf(it.id) === p.id);
+            return (
+              <div
+                key={p.id}
+                className="absolute inset-x-[8%] inset-y-3 overflow-y-auto rounded-xl p-2"
+                style={{
+                  transform: `rotateY(${i * 120}deg) translateZ(${R}rem)`,
+                  backfaceVisibility: "hidden",
+                  // Glass: tinted, see-through edges with a bright rim like a crystal case.
+                  background: "linear-gradient(160deg, rgb(200 230 255 / 0.16), rgb(120 160 200 / 0.06) 60%, rgb(255 255 255 / 0.1))",
+                  border: "2px solid rgb(220 240 255 / 0.45)",
+                  boxShadow: "inset 0 0 24px rgb(180 220 255 / 0.18), 0 0 18px rgb(0 0 0 / 0.5)",
+                }}
+              >
+                {list.length ? (
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {list.map(({ it, idx }) => (
+                      <button
+                        key={it.id}
+                        type="button"
+                        aria-label={it.name}
+                        className="relative aspect-square rounded-lg"
+                        style={{
+                          background: "rgb(20 14 8 / 0.55)",
+                          border: idx === sel ? "3px solid #ffd54a" : "2px solid rgb(220 240 255 / 0.25)",
+                          boxShadow: idx === sel ? "0 0 12px 2px rgb(255 213 74 / 0.55)" : "none",
+                        }}
+                        onPointerDown={(e) => { e.stopPropagation(); onPick(idx); }}
+                      >
+                        <ItemArt id={it.id} className="h-full w-full" />
+                        {it.count != null ? <span className="absolute right-1 bottom-0.5 text-xs font-bold text-[#f6f1e6]" style={{ textShadow: "0 1px 2px #000" }}>{it.count}</span> : null}
+                        {HEARTS[it.id] ? <span className="absolute top-0.5 left-1 text-xs font-bold text-[#ff8a9a]" style={{ textShadow: "0 1px 2px #000" }}>{HEARTS[it.id] === "All" ? "All ♥" : `${HEARTS[it.id]}♥`}</span> : null}
+                        {it.equipped ? <span className="absolute top-0.5 right-1 text-xs text-[#ffd54a]">●</span> : null}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-8 text-center text-sm text-[#d8c8a8]">{p.id === "food" ? "No food yet. Apples, fish and heart mushrooms go here." : "Nothing here yet."}</p>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

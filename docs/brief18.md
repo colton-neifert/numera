@@ -106,3 +106,11 @@
 - Running through the rows flattens what you touch: the first time gives a hint, and after 5 flattened crops he gets mad.
 - He calms after 18–30 s of real time. Crops regrow over 40 s.
 - QA: screenshots/_r156garden.mjs (jump → mad 5 and a yell, calm → 0). Sheet: run156/garden-sheet.png.
+
+## Run 156d — Backpack box + farm rows
+- Farm crop rows moved 3.8 m east, off the farmhouse's east wall (the plot follows).
+- Backpack: on the left, your hero in what he has on now (PackHero, a read-only canvas). Drag to spin him and he keeps turning with momentum. A heart row underneath fills as you eat. On the right, a see-through glass prism with 3 pages (Food / Weapons & tools / Clothes). Swipe on it or tap a tab and it turns 120°. Arrow keys follow the picked item to its page.
+- Food tiles show the hearts they fill (+1, +2, All). Eating shows the food in his hand shrinking away, "+1 ♥", and the hearts filling.
+- New "Hero's Tunic" entry on the Clothes page.
+- Equip/Use/sound panel unchanged. QA: screenshots/_r156pack.mjs (apple 20→24 hp). Sheet: run156/pack-sheet.png.
+- Not done yet: bananas, flowers, cooked foods beyond fish; taking the shirt off and NPCs reacting.
