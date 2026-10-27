@@ -1,4 +1,5 @@
 import { Dollhouse } from "./dollhouse";
+import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
 import { collideCastleField, watchCastleField, FIELD_NAME } from "./castleField";
 import { FireNear } from "./fireNear";
@@ -2365,7 +2366,7 @@ function Player({
     // Run 148 DOOR_CINE (Payton: "when you open a door the controls go away"): OoT-style, the HUD and touch
     // controls fade out for the whole door push / walk / fade and come back once he is through (styles.css .cine).
     if (typeof document !== "undefined") {
-      const cine = Boolean(live.doorUse) || Boolean(live.tunnel);
+      const cine = Boolean(live.doorUse) || Boolean(live.tunnel) || Boolean(live.leap);
       if (document.body.classList.contains("cine") !== cine) document.body.classList.toggle("cine", cine);
     }
     if (live.doorUse) {
@@ -2671,6 +2672,7 @@ function Player({
       live.bedLie ||
       live.sit ||
       Boolean(live.chestOpen) ||
+      Boolean(live.leap) ||
       Boolean(live.talking) ||
       Boolean(live.bazaar) ||
       (live.mountT > 0 && !live.mounted) ||
@@ -3922,13 +3924,17 @@ function Player({
     if (isTalkHeld()) talkLatch.current = true;
     else talkLatch.current = false;
     const talkOn = Boolean(talk) && onSurface();
+    // Run 154 LEAPFROG: talk by the boy starts the game; while it runs, JUMP vaults.
+    const leapTook = worldId === "meadow" && Boolean(talk) && live.nearLeap && !live.leap && !freeze && !live.nearNpc;
+    if (leapTook) startLeap();
+    if (live.leap) stepLeap(dt, consumeJump());
     const caveTalk = Boolean(talk) && stepOldroot(Boolean(talk));
     const paleTalk = Boolean(talk) && stepPale(Boolean(talk));
     const eventTalk = Boolean(talk) && stepEvents(Boolean(talk));
     const canyonTook = worldId === "meadow" && onSurface() && stepCanyon(talkOn);
     const regionTook = worldId === "meadow" && stepRegions(talkOn && !canyonTook);
     const shopTook = worldId === "meadow" && stepCastleShop(talkOn && !regionTook && !canyonTook);
-    if (talk && onSurface() && !caveTalk && !paleTalk && !eventTalk && !canyonTook && !shopTook && !regionTook && !freeze && !live.doorMath && !live.zipping) {
+    if (talk && onSurface() && !leapTook && !caveTalk && !paleTalk && !eventTalk && !canyonTook && !shopTook && !regionTook && !freeze && !live.doorMath && !live.zipping) {
       const basket = Math.hypot(live.x - live.balloonX, live.z - live.balloonZ);
       if (live.nearZip) {
         beginZip();
@@ -4258,6 +4264,14 @@ function Player({
         live.ceremony = null;
         live.getItem = null;
       }
+    } else if (live.leap) {
+      // Run 154 LEAPFROG: side-on two-shot of hero and boy, a little above.
+      const b = boyAt(live.leap);
+      const mx = (live.x + b.x) * 0.5, mz = (live.z + b.z) * 0.5;
+      const desired = camDesired.current;
+      desired.set(mx - LEAP_AX.z * 6.2, live.y + 2.7, mz + LEAP_AX.x * 6.2);
+      camera.position.lerp(desired, 1 - Math.exp(-dt * 3.5));
+      camera.lookAt(mx, heightAt(mx, mz) + 0.9, mz);
     } else if (live.chestOpen) {
       const ch = live.chestOpen;
       const dx = ch.x - live.x;
@@ -6402,6 +6416,7 @@ function WorldScene({
       <GeoSweep />
       <WandChest grant={grantChestItem} />
       {worldId === "meadow" ? <ForestPocket /> : null}
+      {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />

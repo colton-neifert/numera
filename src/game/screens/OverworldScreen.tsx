@@ -20,7 +20,7 @@ import { sfx, playCue, playTheme, setMusicDuck, setMusicMix, setSfxMix, getMusic
 import { npcById, type TalkLine, type TalkPick } from "../dialogue";
 import { applyTalkAct, sealMemory } from "../chronicle";
 import { extraTalk } from "../mysteryTalk";
-import { queueTalk, clearQueuedInput, isPad, padHint, consumeListen } from "../input";
+import { queueTalk, queueJump, clearQueuedInput, isPad, padHint, consumeListen } from "../input";
 import { useGame } from "../store";
 import type { WorldId } from "../types";
 import { GETS, revealItem, type GetId } from "../items";
@@ -289,6 +289,8 @@ export function OverworldScreen() {
   const [locked, setLocked] = useState(false);
   const [altar, setAltar] = useState(false);
   const [shake, setShake] = useState(false);
+  const [nearLeap, setNearLeap] = useState(false);
+  const [leapOn, setLeapOn] = useState<null | "wait" | "jump">(null);
   const [pickShroom, setPickShroom] = useState(false);
   const [pitExit, setPitExit] = useState(false);
   const [dungeonExit, setDungeonExit] = useState(false);
@@ -542,6 +544,8 @@ export function OverworldScreen() {
       setLocked(Boolean(live.lock));
       setAltar(Boolean(live.nearAltar));
       setShake(live.nearApple);
+      setNearLeap(live.nearLeap && !live.leap);
+      setLeapOn(live.leap ? (live.leap.phase === "ready" && live.leap.jump % 2 === 0 ? "jump" : "wait") : null);
       setMailBox(live.nearMail);
       setMailReady(live.mailReady);
       setMailSend(live.mailSend);
@@ -1328,10 +1332,33 @@ export function OverworldScreen() {
   ];
 
   /** Run 55: a bottom action chip is up (any branch of the prompt chain below); the listen cue waits behind it. */
-  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || door || chest || (songGate && !song) || swim || zip || horse);
+  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || door || chest || (songGate && !song) || swim || zip || horse);
 
   return (
     <div className="relative h-full w-full bg-[#3a4a28]">
+      {leapOn ? (
+        // Run 154 LEAPFROG: the normal HUD hides (body.cine); only JUMP (on his turn) and Stop show.
+        <div className="pointer-events-none absolute inset-0 z-40">
+          {leapOn === "jump" ? (
+            <button
+              type="button"
+              className="talk-prompt pointer-events-auto absolute bottom-10 right-10 rounded-full px-8 py-6 text-2xl font-bold"
+              onPointerDown={() => queueJump()}
+            >
+              JUMP
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="talk-prompt pointer-events-auto absolute left-4 top-4 rounded-md px-4 py-2"
+            onClick={() => {
+              if (live.leap) live.leap.cancel = true;
+            }}
+          >
+            Stop
+          </button>
+        </div>
+      ) : null}
       {worldId ? (
         <WorldBoundary>
         <WorldCanvas
@@ -1624,6 +1651,14 @@ export function OverworldScreen() {
             : padUi
                 ? "Talk"
                 : "Talk · F"}
+        </button>
+      ) : nearLeap && !talkId ? (
+        <button
+          type="button"
+          className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
+          onClick={() => queueTalk()}
+        >
+          {padUi ? "Play leapfrog" : "Play leapfrog · F"}
         </button>
       ) : shake && !talkId ? (
         <button

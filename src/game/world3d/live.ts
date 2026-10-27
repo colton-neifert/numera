@@ -372,6 +372,9 @@ export const live = {
   nearShroom: false,
   nearFish: false,
   nearStall: false,
+  /** Run 154 LEAPFROG: the game in progress (leapfrog.tsx), and standing by the boy. */
+  leap: null as import("./leapfrog").LeapState | null,
+  nearLeap: false,
   nearCook: false,
   fishCool: 0,
   wishN: 0,
