@@ -5,7 +5,7 @@ const page = await browser.newPage({ viewport: { width: 700, height: 800 } });
 page.on("pageerror", (e) => console.log("ERR", e.message));
 await page.goto(`http://127.0.0.1:8080/`, { waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => Boolean(window.__gameTest));
-for (const v of ["front", "threeq", "face", "cast"]) {
+for (const v of (process.argv[2] ?? "front,threeq,face,cast").split(",")) {
   await page.evaluate(async (v) => {
     document.getElementById("veyr")?.remove();
     const el = document.createElement("div");
