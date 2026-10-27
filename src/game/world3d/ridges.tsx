@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { Mountain } from "./mountain";
 import { heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
@@ -366,10 +367,7 @@ export function Ridges() {
         <Rockfall key={`r${o.id}`} o={o} />
       ))}
       {BACKDROP.map((p) => (
-        <mesh key={p.a} position={[Math.cos(p.a) * p.d, p.h * 0.35, Math.sin(p.a) * p.d]}>
-          <coneGeometry args={[46, p.h, 5]} />
-          <meshLambertMaterial color="#d2b07a" flatShading />
-        </mesh>
+        <Mountain key={p.a} seed={Math.round(p.a * 10)} r={46} h={p.h} position={[Math.cos(p.a) * p.d, -p.h * 0.15, Math.sin(p.a) * p.d]} rotation={p.a * 2} rock="#d2b07a" snow="#ecd6a8" />
       ))}
     </group>
   );

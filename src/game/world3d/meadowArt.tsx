@@ -1934,6 +1934,18 @@ function MeadowPool() {
   );
 }
 
+/** Puff layout for one cloud, in units of its size: x, y, z, radius. */
+const CLOUD_PUFFS: [number, number, number, number][] = [
+  [0, 0.18, 0, 0.62],
+  [-0.72, 0.02, 0.1, 0.46],
+  [0.74, 0.04, -0.06, 0.5],
+  [-0.3, 0.36, -0.12, 0.42],
+  [0.34, 0.32, 0.14, 0.44],
+  [-1.25, -0.08, -0.05, 0.3],
+  [1.3, -0.06, 0.08, 0.32],
+  [0.05, -0.02, 0.42, 0.4],
+];
+
 function MeadowClouds() {
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -1957,16 +1969,16 @@ function MeadowClouds() {
   ];
   return (
     <group ref={g}>
+      {/* Run 158 BUG19 (Payton): each cloud was one squashed sphere (a flat grey pancake). Now a heap of round
+          puffs, tallest in the middle, flat-ish underneath, lit white on top and a soft grey belly. */}
       {puffs.map((p, i) => (
-        <group key={i} position={[p.x, p.y, p.z]}>
-          <mesh scale={[1.9, 0.42, 1.1]}>
-            <sphereGeometry args={[p.s, 10, 8]} />
-            <meshBasicMaterial color="#f4f1e8" transparent opacity={0.72} depthWrite={false} fog={false} />
-          </mesh>
-          <mesh position={[p.s * 0.35, p.s * 0.08, 0]} scale={[1.2, 0.38, 0.9]}>
-            <sphereGeometry args={[p.s * 0.55, 8, 6]} />
-            <meshBasicMaterial color="#ffffff" transparent opacity={0.65} depthWrite={false} fog={false} />
-          </mesh>
+        <group key={i} position={[p.x, p.y, p.z]} rotation={[0, i * 1.3, 0]}>
+          {CLOUD_PUFFS.map((c, k) => (
+            <mesh key={k} position={[c[0] * p.s, c[1] * p.s, c[2] * p.s]} scale={[c[3] * p.s, c[3] * p.s * 0.82, c[3] * p.s]}>
+              <icosahedronGeometry args={[1, 1]} />
+              <meshBasicMaterial color={c[1] < 0.05 ? "#e6e6ea" : "#fbfaf6"} fog={false} />
+            </mesh>
+          ))}
         </group>
       ))}
     </group>

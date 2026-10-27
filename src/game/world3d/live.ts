@@ -696,7 +696,7 @@ export const live = {
   sawVale: false,
   wheelT: 0,
   gooseOn: false,
-  duckRide: false,
+
   sheepRide: -1,
   townSheep: null as string | null,
   carryKid: null as string | null,

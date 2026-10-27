@@ -144,10 +144,21 @@ function PushStone() {
           {lamb("#6e675c")}
         </mesh>
       </group>
-      <mesh position={[STONE_SLOT.x, slotY + 0.03, STONE_SLOT.z]} rotation={[-Math.PI / 2, 0, 0.2]} receiveShadow>
-        <ringGeometry args={[0.62, 0.86, 10]} />
-        {lamb("#4e483e")}
+      {/* Run 158 BUG05 (Payton): a flat dark ring decal read as a glitch on the grass. The empty slot is now a
+          sunken patch of bare earth with a few pressed-in pebbles round its lip. */}
+      <mesh position={[STONE_SLOT.x, slotY + 0.02, STONE_SLOT.z]} rotation={[-Math.PI / 2, 0, 0.2]} receiveShadow>
+        <circleGeometry args={[0.8, 14]} />
+        {lamb("#6a5238")}
       </mesh>
+      {Array.from({ length: 7 }, (_, i) => {
+        const a = (i / 7) * Math.PI * 2 + 0.3;
+        return (
+          <mesh key={i} position={[STONE_SLOT.x + Math.cos(a) * 0.84, slotY + 0.04, STONE_SLOT.z + Math.sin(a) * 0.84]} rotation={[a, a * 1.7, 0]} scale={[1, 0.6, 1]} castShadow>
+            <dodecahedronGeometry args={[0.09 + (i % 3) * 0.025, 0]} />
+            {lamb("#7a7266")}
+          </mesh>
+        );
+      })}
     </group>
   );
 }

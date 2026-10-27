@@ -1,4 +1,5 @@
 import { ChestAppear } from "./chestAppear";
+import { Stump } from "./stump";
 import { KidRig } from "./kidRig";
 import { BalloonChart } from "./balloonChart";
 import { ChickenModel, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
@@ -9,7 +10,7 @@ import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
-import { heightAt, vWorld, VX, VZ, POLE_CHEST, POND, WATER_Y, isDeepDungeon, fieldActors, DOCK, ECHO_GLADE, blownRocks, rockGone, COW_PAD, FAIRY_RING, PICNIC_AT, FAR_POND, LONELY_CHEST, KEEP_OUT, PIG_AT, BALLOON_AT, BOTTLE_AT, GOAT_AT, SHROOM_AT, BEE_AT, KITE_AT, RABBIT_AT, CAMP_AT, SHEEP_AT, SNOW_AT, STAR_HILL, GIANT_AT, ICE_AT, OWL_AT, BUSH_AT, CRATE_AT, TALK_TREE, FLAG_AT, DESERT_AT, BELL_AT, LOG_AT, WIND_HILL, MOON_POND, LOST_CART, HAT_ROCK, BALL_AT, SNEEZE_TREE, MOLE_AT, SHY_AT, TINY_HOLE, BARREL_AT, PUMPKIN_AT, ECHO_ROCK, SCARECROW_AT, GEYSER_AT, LIGHT_AT, FACE_AT, FOX_AT, MAIL_NOWHERE, RED_SHROOM, PLANE_AT, GHOST_BENCH, PAINT_DOOR, CONCH_AT, BEAN_AT, POTATO_AT, SEE_AT, WHOOP_AT, BANANA_AT, LEMON_AT, DANDELION_AT, SWING_AT, CLOVER_AT, SLEEP_GIANT, STONE_RING, MIRROR_LAKE, CANNON_AT, FOSSIL_AT, SWORD_STONE, HAMMOCK_AT, DUCK_AT, WET_PAINT, CRAB_AT, VANE_AT, LOOK_AT, LOOK_LADDER, LAUNDRY_AT, BOUNCE_AT, WHALE_AT, NEEDLE_AT, CLOUD_PIER, ICE_CROWN, SAND_SHIP, WELL_AT, KEEP_Z, RIDE_AT, SOCK_PEAK, CLOCK_WOOD, FLOWER_SEA, SNORE_HILL, RAINBOW_ARCH, ANT_TABLE, BIRD_STACK, LOST_SHOE, ORCHARD_TREE, FOOT_AT, PUSH_AT, MILL_AT, BREAD_HILL, EDGE_MAIL, STAIR_NONE, CHESS_AT, DUCK_LAKE, DOOR_FIELD, YOU_COMPASS, CONE_AT, PIANO_AT, SPOON_AT, BOAT_AT, CAT_AT, WISH_AT, CART_AT, CUP_AT, UMBRELLA_AT, SLIDE_AT, HAT_FAR, WHOOP_AT_TOWN, SANDWICH_AT, BOUNCE_HOUSE, CARD_AT, SPIRE_AT, CHEESE_AT, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_LADDER, pondU, pondSurfaceY, vPullT, vPull } from "./field";
+import { heightAt, vWorld, VX, VZ, POLE_CHEST, POND, WATER_Y, isDeepDungeon, fieldActors, DOCK, ECHO_GLADE, blownRocks, rockGone, COW_PAD, FAIRY_RING, PICNIC_AT, FAR_POND, LONELY_CHEST, KEEP_OUT, PIG_AT, BALLOON_AT, BOTTLE_AT, GOAT_AT, SHROOM_AT, BEE_AT, KITE_AT, RABBIT_AT, CAMP_AT, SHEEP_AT, SNOW_AT, STAR_HILL, GIANT_AT, ICE_AT, OWL_AT, BUSH_AT, CRATE_AT, TALK_TREE, FLAG_AT, DESERT_AT, BELL_AT, LOG_AT, WIND_HILL, MOON_POND, LOST_CART, HAT_ROCK, BALL_AT, SNEEZE_TREE, MOLE_AT, SHY_AT, TINY_HOLE, BARREL_AT, PUMPKIN_AT, ECHO_ROCK, SCARECROW_AT, GEYSER_AT, LIGHT_AT, FACE_AT, FOX_AT, MAIL_NOWHERE, RED_SHROOM, PLANE_AT, GHOST_BENCH, PAINT_DOOR, CONCH_AT, BEAN_AT, POTATO_AT, SEE_AT, WHOOP_AT, BANANA_AT, LEMON_AT, DANDELION_AT, SWING_AT, CLOVER_AT, SLEEP_GIANT, STONE_RING, MIRROR_LAKE, CANNON_AT, FOSSIL_AT, SWORD_STONE, HAMMOCK_AT, WET_PAINT, CRAB_AT, VANE_AT, LOOK_AT, LOOK_LADDER, LAUNDRY_AT, BOUNCE_AT, WHALE_AT, NEEDLE_AT, CLOUD_PIER, ICE_CROWN, SAND_SHIP, WELL_AT, KEEP_Z, RIDE_AT, SOCK_PEAK, CLOCK_WOOD, FLOWER_SEA, SNORE_HILL, RAINBOW_ARCH, ANT_TABLE, BIRD_STACK, LOST_SHOE, ORCHARD_TREE, FOOT_AT, PUSH_AT, MILL_AT, BREAD_HILL, EDGE_MAIL, STAIR_NONE, CHESS_AT, DOOR_FIELD, YOU_COMPASS, CONE_AT, PIANO_AT, SPOON_AT, BOAT_AT, CAT_AT, WISH_AT, CART_AT, CUP_AT, UMBRELLA_AT, SLIDE_AT, HAT_FAR, WHOOP_AT_TOWN, SANDWICH_AT, BOUNCE_HOUSE, CARD_AT, SPIRE_AT, CHEESE_AT, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_LADDER, pondU, pondSurfaceY, vPullT, vPull } from "./field";
 import { live, gameClock, duskAmt } from "./live";
 import { bunkSpots, HOUSES, houseSize, roofAt } from "./house";
 import { sfx } from "../audio";
@@ -2277,58 +2278,6 @@ function FrogChorus() {
   );
 }
 
-function PondDuck() {
-  const g = useRef<THREE.Group>(null);
-  const pos = useRef({ x: POND.x + 4, z: POND.z + 2 });
-  const quack = useRef(2.4);
-  useFrame((_, dt) => {
-    if (!g.current) return;
-    const p = pos.current;
-    const dist = Math.hypot(live.x - p.x, live.z - p.z);
-    quack.current -= dt;
-    if (dist < 4.5 && quack.current <= 0 && !live.house) {
-      sfx.quack();
-      quack.current = live.swim ? 1.4 : 3.8;
-      if (dist < 1.8) live.hint = "The duck quacked at you. F";
-      if (dist < 1.5 && consumeTalk() && !live.smashed.duck) {
-        pay(5, "You quacked back. It paid you to stop.", "duck");
-      }
-    }
-    if (live.swim && Math.hypot(live.x - POND.x, live.z - POND.z) < POND.r + 2) {
-      const dx = live.x - p.x;
-      const dz = live.z - p.z;
-      const d = Math.max(0.2, Math.hypot(dx, dz));
-      if (d > 1.3) {
-        p.x += (dx / d) * 3.4 * dt;
-        p.z += (dz / d) * 3.4 * dt;
-      }
-      g.current.rotation.y = Math.atan2(-dx, -dz);
-      if (d < 1.6) live.hint = "The duck is following you.";
-    } else {
-      const t = performance.now() * 0.0004;
-      p.x = POND.x + Math.cos(t) * (POND.r * 0.55);
-      p.z = POND.z + Math.sin(t) * (POND.r * 0.55);
-      g.current.rotation.y = t + Math.PI / 2;
-    }
-    g.current.position.set(p.x, WATER_Y + 0.06, p.z);
-  });
-  return (
-    <group ref={g} position={[POND.x + 4, WATER_Y + 0.06, POND.z + 2]}>
-      <mesh position={[0, 0.08, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <capsuleGeometry args={[0.1, 0.18, 3, 6]} />
-        <meshLambertMaterial color="#c9a227" />
-      </mesh>
-      <mesh position={[0, 0.16, -0.16]}>
-        <sphereGeometry args={[0.08, 6, 5]} />
-        <meshLambertMaterial color="#c9a227" />
-      </mesh>
-      <mesh position={[0, 0.14, -0.24]}>
-        <coneGeometry args={[0.03, 0.08, 5]} />
-        <meshLambertMaterial color="#e07030" />
-      </mesh>
-    </group>
-  );
-}
 
 function HorseDrop() {
   const piles = useRef<{ x: number; z: number; t: number }[]>([]);
@@ -4060,7 +4009,6 @@ function ExtraWhimsy() {
       <EdgeMail />
       <StairNone />
       <ChessPiece />
-      <DuckLake />
       <DoorField />
       <YouCompass />
       <KickCone />
@@ -4086,7 +4034,6 @@ function ExtraWhimsy() {
       <SouthKid />
       <SouthArrow />
       <CheeseWheel />
-      <RiverDuckRide />
       <GooseFriend />
       <SheepRun />
       <RainBucket />
@@ -4209,7 +4156,6 @@ function ThinkWhimsy() {
       <HomeHive />
       <WagonHide />
       <FlowerCrown />
-      <DuckSnack />
       <PondSteps />
       <WellHat />
       <FrogWell />
@@ -5449,10 +5395,7 @@ function StumpOwl() {
   });
   return (
     <group position={[x, y, z]}>
-      <mesh position={[0, 0.22, 0]} castShadow>
-        <cylinderGeometry args={[0.32, 0.38, 0.44, 8]} />
-        <meshLambertMaterial color="#6a4a28" />
-      </mesh>
+      <Stump r={0.34} h={0.44} rotation={0.4} />
       <group ref={owl} visible={false} position={[0.12, 0.55, 0.05]}>
         <mesh scale={[1, 1.15, 1]} castShadow>
           <sphereGeometry args={[0.12, 7, 6]} />
@@ -5534,41 +5477,6 @@ function FlowerCrown() {
   return null;
 }
 
-function DuckSnack() {
-  const { x, z } = DUCK_AT;
-  const g = useRef<THREE.Group>(null);
-  const follow = useRef(false);
-  useFrame(() => {
-    if (!g.current) return;
-    if (live.house) return;
-    const d = Math.hypot(live.x - x, live.z - z);
-    if (d < 2.4 && (live.smashed.bread || live.carry === "flower") && Math.abs(live.speed) > 1.5) {
-      follow.current = true;
-      if (!live.smashed.ducksnack) pay(7, "The duck hoped you had bread. It followed you anyway.", "ducksnack");
-    }
-    if (follow.current) {
-      const tx = live.x + Math.sin(live.playT) * 0.8;
-      const tz = live.z + 1.2;
-      g.current.position.set(tx, pondU(tx, tz) > 0.2 ? pondSurfaceY() : heightAt(tx, tz), tz);
-    } else g.current.position.set(x, pondU(x, z) > 0.15 ? pondSurfaceY() : heightAt(x, z), z);
-  });
-  return (
-    <group ref={g} position={[x, 1, z]}>
-      <mesh position={[0, 0.12, 0]} scale={[1.2, 0.7, 1.4]} castShadow>
-        <sphereGeometry args={[0.12, 6, 5]} />
-        <meshLambertMaterial color="#c9a227" />
-      </mesh>
-      <mesh position={[0, 0.18, 0.14]}>
-        <sphereGeometry args={[0.07, 5, 4]} />
-        <meshLambertMaterial color="#c9a227" />
-      </mesh>
-      <mesh position={[0, 0.16, 0.22]} rotation={[0.4, 0, 0]}>
-        <coneGeometry args={[0.025, 0.08, 4]} />
-        <meshLambertMaterial color="#c45c38" />
-      </mesh>
-    </group>
-  );
-}
 
 function PondSteps() {
   const pts = [
@@ -6160,10 +6068,7 @@ function WhoopeeStump() {
     } else if (d < 1.4) live.hint = "A perfectly normal stump.";
   });
   return (
-    <mesh position={[x, y + 0.18, z]} castShadow>
-      <cylinderGeometry args={[0.38, 0.42, 0.36, 8]} />
-      <meshLambertMaterial color="#6a4a28" />
-    </mesh>
+    <Stump r={0.4} h={0.36} position={[x, y, z]} rotation={2.2} />
   );
 }
 
@@ -6315,16 +6220,30 @@ function PondSwing() {
   });
   return (
     <group position={[x, y, z]}>
-      <mesh position={[-0.7, 1.4, 0]} castShadow>
-        <cylinderGeometry args={[0.05, 0.06, 2.8, 6]} />
-        <meshLambertMaterial color="#6a4a28" />
-      </mesh>
-      <mesh position={[0.7, 1.4, 0]} castShadow>
-        <cylinderGeometry args={[0.05, 0.06, 2.8, 6]} />
-        <meshLambertMaterial color="#6a4a28" />
+      {/* Run 158 BUG06 sweep: was two bare poles with a board floating between them (no beam, no ropes). Now an
+          A-frame each side, a top beam, two ropes and a seat that swings from the beam. */}
+      {[-0.78, 0.78].map((sx) => (
+        <group key={sx} position={[sx, 0, 0]}>
+          {[-1, 1].map((s) => (
+            <mesh key={s} position={[0, 1.32, s * 0.36]} rotation={[s * 0.27, 0, 0]} castShadow>
+              <cylinderGeometry args={[0.055, 0.07, 2.75, 6]} />
+              <meshLambertMaterial color="#6a4a28" flatShading />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      <mesh position={[0, 2.66, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.07, 0.07, 1.86, 7]} />
+        <meshLambertMaterial color="#7a5430" flatShading />
       </mesh>
       <group ref={seat} position={[0, 2.6, 0]}>
-        <mesh position={[0, -1.1, 0]}>
+        {[-0.3, 0.3].map((rx) => (
+          <mesh key={rx} position={[rx, -0.55, 0]}>
+            <cylinderGeometry args={[0.012, 0.012, 1.1, 4]} />
+            <meshLambertMaterial color="#c8b48a" />
+          </mesh>
+        ))}
+        <mesh position={[0, -1.1, 0]} castShadow>
           <boxGeometry args={[0.7, 0.06, 0.28]} />
           <meshLambertMaterial color="#8a5a28" />
         </mesh>
@@ -8043,37 +7962,6 @@ function ChessPiece() {
   );
 }
 
-function DuckLake() {
-  const { x, z } = DUCK_LAKE;
-  const y = heightAt(x, z);
-  useFrame(() => {
-    if (live.house) return;
-    addTrapSpot(x, z, 1.6, 1.35);
-    const d = Math.hypot(live.x - x, live.z - z);
-    if (d < 1.8 && live.y > y + 1.1 && !live.grounded) {
-      live.boostY = 14;
-      pay(20, "You bounced on the beak. Squeak.", "ducklake");
-      live.listen = "You bounced on the beak. Squeak.";
-    }
-    if (d < 4) live.listen = live.listen || "A duck the size of a lake. Climb it. Bounce.";
-  }, -2);
-  return (
-    <group position={[x, y + 0.8, z]}>
-      <mesh castShadow>
-        <sphereGeometry args={[1.6, 8, 6]} />
-        <meshLambertMaterial color="#e8c04a" />
-      </mesh>
-      <mesh position={[1.4, 0.7, 0]} rotation={[0.2, 0, 0.3]} castShadow>
-        <sphereGeometry args={[0.7, 7, 5]} />
-        <meshLambertMaterial color="#e8c04a" />
-      </mesh>
-      <mesh position={[2.0, 0.75, 0]} rotation={[0, 0, 0.4]}>
-        <coneGeometry args={[0.18, 0.55, 5]} />
-        <meshLambertMaterial color="#c45c48" />
-      </mesh>
-    </group>
-  );
-}
 
 function DoorField() {
   const { x, z } = DOOR_FIELD;
@@ -8970,53 +8858,6 @@ function CheeseWheel() {
   );
 }
 
-function RiverDuckRide() {
-  const g = useRef<THREE.Group>(null);
-  const pos = useRef({ x: 90, z: -96 });
-  useFrame((_, dt) => {
-    if (live.house) return;
-    if (live.duckRide) {
-      pos.current.z -= 16 * dt;
-      pos.current.x += Math.sin(live.playT * 1.4) * dt * 2;
-      live.x = pos.current.x;
-      live.z = pos.current.z;
-      live.y = heightAt(live.x, live.z) + 0.55;
-      live.speed = 16;
-      live.hint = "Duck. Jump hops off.";
-      if (pos.current.z < -900) {
-        live.duckRide = false;
-        live.boostY = 3;
-        if (!live.smashed.duckrides) pay(10, "The duck had places to be.", "duckrides");
-      }
-    } else {
-      const d = Math.hypot(live.x - pos.current.x, live.z - pos.current.z);
-      if (d < 1.7 && !live.mounted && !live.balloonRide && live.wheelT <= 0) {
-        live.hint = "A duck. Ride it. F";
-        if (consumeTalk()) {
-          live.duckRide = true;
-          sfx.ok();
-        }
-      }
-    }
-    if (g.current) g.current.position.set(pos.current.x, heightAt(pos.current.x, pos.current.z) + 0.2, pos.current.z);
-  });
-  return (
-    <group ref={g} position={[90, 2, -96]}>
-      <mesh position={[0, 0.22, 0]} castShadow>
-        <sphereGeometry args={[0.28, 8, 6]} />
-        <meshLambertMaterial color="#efe6d4" />
-      </mesh>
-      <mesh position={[0, 0.38, 0.28]}>
-        <sphereGeometry args={[0.14, 6, 5]} />
-        <meshLambertMaterial color="#efe6d4" />
-      </mesh>
-      <mesh position={[0, 0.34, 0.42]}>
-        <coneGeometry args={[0.06, 0.16, 5]} />
-        <meshLambertMaterial color="#c45c48" />
-      </mesh>
-    </group>
-  );
-}
 
 function GooseFriend() {
   const g = useRef<THREE.Group>(null);
@@ -9078,7 +8919,7 @@ function SheepRun() {
       live.y = heightAt(sh.x, sh.z) + 1.05;
       live.speed = 2.4;
       live.yaw = 0;
-    } else if (!live.mounted && !live.balloonRide && live.wheelT <= 0 && !live.duckRide) {
+    } else if (!live.mounted && !live.balloonRide && live.wheelT <= 0) {
       for (let i = 0; i < pack.current.length; i++) {
         const sh = pack.current[i]!;
         const d = Math.hypot(live.x - sh.x, live.z - sh.z);
@@ -9417,7 +9258,7 @@ function SouthWagon() {
         pos.current.z = VZ - 40;
       }
       const d = Math.hypot(live.x - pos.current.x, live.z - pos.current.z);
-      if (d < 1.8 && !live.mounted && !live.balloonRide && live.wheelT <= 0 && !live.duckRide && live.sheepRide < 0) {
+      if (d < 1.8 && !live.mounted && !live.balloonRide && live.wheelT <= 0 && live.sheepRide < 0) {
         live.hint = "A wagon going south. Hop on. F";
         if (consumeTalk()) {
           live.wagonRide = true;

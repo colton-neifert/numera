@@ -986,10 +986,6 @@ export const sfx = {
     noise(0.07, 0.014, 900);
     tone(240, 0.05, "sawtooth", 0.01);
   },
-  quack: () => {
-    tone(280, 0.08, "sawtooth", 0.04);
-    window.setTimeout(() => tone(190, 0.12, "sawtooth", 0.032), 70);
-  },
   crow: () => {
     tone(380, 0.1, "sawtooth", 0.04);
     window.setTimeout(() => tone(620, 0.12, "sawtooth", 0.045), 90);

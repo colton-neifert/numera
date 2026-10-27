@@ -155,25 +155,27 @@ function Gate({ a, out }: { a: number; out: string }) {
   return (
     <group position={[p.x, y, p.z]} rotation={[0, yaw, 0]}>
       {[-w, w].map((sx) => (
-        <mesh key={sx} position={[sx, 2.3, 0]} castShadow>
-          <boxGeometry args={[0.55, 4.6, 0.55]} />
+        <mesh key={sx} position={[sx, 3.6, 0]} castShadow>
+          <boxGeometry args={[0.55, 7.2, 0.55]} />
           {lamb("#6a5038", { kind: "wood" })}
         </mesh>
       ))}
-      <mesh position={[0, 4.75, 0]} castShadow>
+      {/* Run 158 (Payton: the screen "turns black" at the gate): the chase camera rides ~3.5-5 m up and went straight
+          through the beam and board (a brown wall filling the view). The arch now stands clear above it. */}
+      <mesh position={[0, 7.35, 0]} castShadow>
         <boxGeometry args={[w * 2 + 1.1, 0.45, 0.6]} />
         {lamb("#5a4030", { kind: "wood" })}
       </mesh>
-      <mesh position={[0, 3.95, 0]}>
+      <mesh position={[0, 6.55, 0]}>
         <boxGeometry args={[3.6, 0.9, 0.14]} />
         {lamb("#efe6d4")}
       </mesh>
       {/* The gate's local +z faces outward (away from the castle). */}
-      <mesh position={[0, 3.95, 0.075]}>
+      <mesh position={[0, 6.55, 0.075]}>
         <planeGeometry args={[3.4, 0.74]} />
         <meshBasicMaterial map={outTex} toneMapped={false} />
       </mesh>
-      <mesh position={[0, 3.95, -0.075]} rotation={[0, Math.PI, 0]}>
+      <mesh position={[0, 6.55, -0.075]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[3.4, 0.74]} />
         <meshBasicMaterial map={inTex} toneMapped={false} />
       </mesh>

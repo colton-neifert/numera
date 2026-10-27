@@ -387,6 +387,16 @@ function Sun() {
   );
 }
 
+const FX_PUFFS: [number, number, number, number][] = [
+  [0, 0.18, 0, 0.62],
+  [-0.72, 0.02, 0.1, 0.46],
+  [0.74, 0.04, -0.06, 0.5],
+  [-0.3, 0.36, -0.12, 0.42],
+  [0.34, 0.32, 0.14, 0.44],
+  [-1.25, -0.08, -0.05, 0.3],
+  [1.3, -0.06, 0.08, 0.32],
+];
+
 function Clouds() {
   const refs = useRef<(THREE.Group | null)[]>([]);
   useFrame(({ camera }, dt) => {
@@ -417,14 +427,13 @@ function Clouds() {
           }}
           position={[x, y, z]}
         >
-          <mesh scale={[3.2, 1.1, 1.8]}>
-            <sphereGeometry args={[1.1, 8, 6]} />
-            <meshLambertMaterial color="#f4f0e8" />
-          </mesh>
-          <mesh position={[1.4, 0.1, 0.2]} scale={[2.2, 0.9, 1.4]}>
-            <sphereGeometry args={[1.0, 8, 6]} />
-            <meshLambertMaterial color="#efeae0" />
-          </mesh>
+          {/* Run 158 BUG19: was two squashed spheres (flat grey slabs); now a round heap of puffs. */}
+          {FX_PUFFS.map((c, k) => (
+            <mesh key={k} position={[c[0] * 2.6, c[1] * 2.6, c[2] * 2.6]} scale={[c[3] * 2.6, c[3] * 2.2, c[3] * 2.6]}>
+              <icosahedronGeometry args={[1, 1]} />
+              <meshLambertMaterial color={c[1] < 0.05 ? "#e8e6e2" : "#fbf8f0"} emissive="#ffffff" emissiveIntensity={0.35} flatShading />
+            </mesh>
+          ))}
         </group>
       ))}
     </group>

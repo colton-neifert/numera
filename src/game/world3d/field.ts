@@ -302,7 +302,6 @@ export const CANNON_AT = { x: 18, z: 78 };
 export const FOSSIL_AT = { x: 2100, z: -860 };
 export const SWORD_STONE = { x: -780, z: 1680 };
 export const HAMMOCK_AT = { ...vPull(VX + 22.4, VZ - 32.2) };
-export const DUCK_AT = { ...vPull(VX - 46.2, VZ - 18.4) };
 export const WET_PAINT = { ...vPull(VX + 14.2, VZ - 38.6) };
 export const CRAB_AT = { x: 1640, z: 140 };
 export const VANE_AT = { ...vPull(VX + 4.2, VZ + 38.4) };
@@ -359,7 +358,7 @@ export const BREAD_HILL = { x: -4800, z: 920 };
 export const EDGE_MAIL = { x: 36, z: 6680 };
 export const STAIR_NONE = { x: 5600, z: 2100 };
 export const CHESS_AT = { x: -1680, z: 5380 };
-export const DUCK_LAKE = { x: 5080, z: -2580 };
+export const EAST_LAKE = { x: 5080, z: -2580 };
 export const DOOR_FIELD = { x: -5380, z: -1180 };
 export const YOU_COMPASS = { x: 2780, z: 5180 };
 export const CONE_AT = { ...vPull(VX + 5.2, VZ + 11) };
@@ -533,7 +532,7 @@ function terrainY(x: number, z: number): number {
   y += hill(EDGE_MAIL.x, EDGE_MAIL.z, 36, 4.2);
   y += hill(STAIR_NONE.x, STAIR_NONE.z, 40, 12.6);
   y += hill(CHESS_AT.x, CHESS_AT.z, 48, 16.0);
-  y -= hill(DUCK_LAKE.x, DUCK_LAKE.z, 42, 4.8);
+  y -= hill(EAST_LAKE.x, EAST_LAKE.z, 42, 4.8);
   y += hill(DOOR_FIELD.x, DOOR_FIELD.z, 38, 6.4);
   y += hill(YOU_COMPASS.x, YOU_COMPASS.z, 44, 5.2);
   y += hill(PIANO_AT.x, PIANO_AT.z, 56, 10.4);
@@ -1930,6 +1929,20 @@ const MEADOW_MOVE: Record<string, { x: number; z: number; y?: number; kind?: str
   "meadow-c16": { ...vPull(-32.5, -43.9), y: 14.74 },
   "meadow-c17": { ...vPull(-23.7, -155.3), y: 9.11 },
 };
+/**
+ * Run 158 (Payton: foes stuck in the Oakstead tree line, "a Fang in town"): five field foes rolled spots inside or
+ * on the town's ring of trees (e0 e1 e17 e48 inside VR, e57 in the square). Any foe within VR + 8 of the town centre
+ * is carried straight outward to VR + 16, clear of the tree belt; ids (and so save flags) are unchanged.
+ */
+function outOfTown<T extends { id: string; x: number; z: number }>(list: T[]): T[] {
+  return list.map((s) => {
+    const dx = s.x - VX, dz = s.z - VZ;
+    const d = Math.hypot(dx, dz);
+    if (d >= VR + 8) return s;
+    const a = d > 0.5 ? Math.atan2(dz, dx) : 0.7;
+    return { ...s, x: VX + Math.cos(a) * (VR + 16), z: VZ + Math.sin(a) * (VR + 16) };
+  });
+}
 function moveIn<T extends { id: string; x: number; z: number }>(list: T[]): T[] {
   return list.map((s) => (MEADOW_MOVE[s.id] ? { ...s, ...MEADOW_MOVE[s.id] } : s));
 }
@@ -1963,7 +1976,7 @@ export function fieldActors(world: WorldId): {
   }
   if (world === "meadow") {
     return {
-      enemies: moveIn([
+      enemies: outOfTown(moveIn([
         { id: "meadow-e0", kind: "timesprout", ...vPull(18, -40) },
         { id: "meadow-e1", kind: "plusling", ...vPull(-16, -38) },
         { id: "meadow-e2", kind: "emberling", x: 88, z: -96 },
@@ -2026,7 +2039,7 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-e59", kind: "plusling", x: EDGE_MAIL.x + 12, z: EDGE_MAIL.z - 10 },
         { id: "meadow-e60", kind: "plusling", x: STAIR_NONE.x - 16, z: STAIR_NONE.z + 12 },
         { id: "meadow-e61", kind: "plusling", x: CHESS_AT.x + 18, z: CHESS_AT.z - 10 },
-        { id: "meadow-e62", kind: "plusling", x: DUCK_LAKE.x - 14, z: DUCK_LAKE.z + 10 },
+        { id: "meadow-e62", kind: "plusling", x: EAST_LAKE.x - 14, z: EAST_LAKE.z + 10 },
         { id: "meadow-e63", kind: "plusling", x: DOOR_FIELD.x + 12, z: DOOR_FIELD.z + 8 },
         { id: "meadow-e64", kind: "plusling", x: YOU_COMPASS.x - 10, z: YOU_COMPASS.z + 8 },
         { id: "meadow-e65", kind: "plusling", x: PIANO_AT.x + 16, z: PIANO_AT.z - 10 },
@@ -2038,7 +2051,7 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-e71", kind: "plusling", x: UMBRELLA_AT.x - 12, z: UMBRELLA_AT.z + 10 },
         { id: "meadow-e72", kind: "plusling", x: SLIDE_AT.x + 16, z: SLIDE_AT.z + 12 },
         { id: "meadow-e73", kind: "plusling", x: HAT_FAR.x - 10, z: HAT_FAR.z - 8 },
-      ]),
+      ])),
       crystals: moveIn([
         { id: "meadow-c0", x: 16.4, z: 24.2 },
         { id: "meadow-c1", x: -18.6, z: 20.4 },
@@ -2104,7 +2117,7 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-c61", x: EDGE_MAIL.x - 3, z: EDGE_MAIL.z + 2 },
         { id: "meadow-c62", x: STAIR_NONE.x + 4, z: STAIR_NONE.z - 3 },
         { id: "meadow-c63", x: CHESS_AT.x - 5, z: CHESS_AT.z + 4 },
-        { id: "meadow-c64", x: DUCK_LAKE.x + 5, z: DUCK_LAKE.z - 3 },
+        { id: "meadow-c64", x: EAST_LAKE.x + 5, z: EAST_LAKE.z - 3 },
         { id: "meadow-c65", x: DOOR_FIELD.x - 4, z: DOOR_FIELD.z + 3 },
         { id: "meadow-c66", x: YOU_COMPASS.x + 3, z: YOU_COMPASS.z - 4 },
         { id: "meadow-c67", x: PIANO_AT.x + 4, z: PIANO_AT.z - 3 },

@@ -1,0 +1,101 @@
+[
+ {
+  "i": 0,
+  "x": 0,
+  "z": 29.5,
+  "region": "Oakstead Field",
+  "banner": "",
+  "warp": true,
+  "bytes": 165130
+ },
+ {
+  "i": 1,
+  "x": 0,
+  "z": 12.5,
+  "region": "Oakstead",
+  "banner": "",
+  "warp": true,
+  "bytes": 27159
+ },
+ {
+  "i": 2,
+  "x": 0,
+  "z": 3.3,
+  "region": "Oakstead",
+  "banner": "",
+  "warp": false,
+  "bytes": 187209
+ },
+ {
+  "i": 3,
+  "x": 0,
+  "z": -5.5,
+  "region": "Oakstead",
+  "banner": "",
+  "warp": false,
+  "bytes": 184566
+ },
+ {
+  "i": 4,
+  "x": 0,
+  "z": -14.7,
+  "region": "Oakstead",
+  "banner": "",
+  "warp": false,
+  "bytes": 197757
+ },
+ {
+  "i": 5,
+  "x": 0,
+  "z": -23.8,
+  "region": "Oakstead",
+  "banner": "",
+  "warp": false,
+  "bytes": 208793
+ },
+ {
+  "i": 6,
+  "x": 0,
+  "z": -34.2,
+  "region": "Numeria Field",
+  "banner": "",
+  "warp": false,
+  "bytes": 238511
+ },
+ {
+  "i": 7,
+  "x": 0,
+  "z": -45.7,
+  "region": "Numeria Field",
+  "banner": "",
+  "warp": false,
+  "bytes": 217784
+ },
+ {
+  "i": 8,
+  "x": 0,
+  "z": -54.9,
+  "region": "Numeria Field",
+  "banner": "",
+  "warp": false,
+  "bytes": 225289
+ },
+ {
+  "i": 9,
+  "x": 0,
+  "z": -64,
+  "region": "Numeria Field",
+  "banner": "",
+  "warp": false,
+  "bytes": 229442
+ },
+ {
+  "i": 10,
+  "x": 0,
+  "z": -74.9,
+  "region": "Oakstead",
+  "banner": "",
+  "warp": false,
+  "bytes": 215037
+ }
+]

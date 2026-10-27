@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
+import { Mountain } from "./mountain";
 import { heightAt, PATH_RUNS, pathU, pondSurfaceY, pondU, POND, VX, VZ, vWorld, vPull } from "./field";
 import { sampleH } from "./lush/grid";
 import { live } from "./live";
@@ -444,10 +445,7 @@ function VillageHills() {
         );
       })}
       {[-180, -40, 100, 220].map((x, i) => (
-        <mesh key={`m${i}`} position={[x, 42 + (i % 2) * 10, -780]} rotation={[0.02, 0.08 * i, 0]}>
-          <coneGeometry args={[90 + i * 10, 70 + i * 8, 7]} />
-          <meshLambertMaterial color={i % 2 ? "#9aa8b8" : "#8a9aac"} />
-        </mesh>
+        <Mountain key={`m${i}`} seed={7 + i * 5} r={90 + i * 10} h={78 + i * 9} position={[x, 7 + (i % 2) * 10, -780]} rotation={0.6 * i} rock={i % 2 ? "#9aa8b8" : "#8a9aac"} />
       ))}
     </group>
   );

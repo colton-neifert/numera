@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Stump } from "./stump";
 import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -251,10 +252,7 @@ function SpotMesh({ mesh }: { mesh: string }) {
     );
   if (mesh === "stump")
     return (
-      <mesh position={[0, 0.18, 0]}>
-        <cylinderGeometry args={[0.42, 0.48, 0.36, 8]} />
-        <meshLambertMaterial color="#6a4a28" />
-      </mesh>
+      <Stump r={0.44} h={0.36} />
     );
   if (mesh === "dandy")
     return (

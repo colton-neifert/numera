@@ -1,0 +1,110 @@
+[
+ {
+  "i": 0,
+  "x": 0,
+  "z": 27.3,
+  "region": "Oakstead Field",
+  "banner": "",
+  "warp": false,
+  "bytes": 166703
+ },
+ {
+  "i": 1,
+  "x": 0,
+  "z": 17.6,
+  "region": "Oakstead Field",
+  "banner": "",
+  "warp": false,
+  "bytes": 134758
+ },
+ {
+  "i": 2,
+  "x": 0,
+  "z": 9.1,
+  "region": "Sun Meadow",
+  "banner": "",
+  "warp": false,
+  "bytes": 146168
+ },
+ {
+  "i": 3,
+  "x": 0,
+  "z": -3,
+  "region": "Sun Meadow",
+  "banner": "",
+  "warp": false,
+  "bytes": 185410
+ },
+ {
+  "i": 4,
+  "x": 0,
+  "z": -14,
+  "region": "Sun Meadow",
+  "banner": "",
+  "warp": false,
+  "bytes": 185427
+ },
+ {
+  "i": 5,
+  "x": 0,
+  "z": -22.7,
+  "region": "Sun Meadow",
+  "banner": "",
+  "warp": false,
+  "bytes": 202496
+ },
+ {
+  "i": 6,
+  "x": 0,
+  "z": -32.3,
+  "region": "Numeria Field",
+  "banner": "",
+  "warp": false,
+  "bytes": 243794
+ },
+ {
+  "i": 7,
+  "x": 0,
+  "z": -43.2,
+  "region": "Numeria Field",
+  "banner": "",
+  "warp": false,
+  "bytes": 226430
+ },
+ {
+  "i": 8,
+  "x": 0,
+  "z": -54.7,
+  "region": "Numeria Field",
+  "banner": "",
+  "warp": false,
+  "bytes": 222166
+ },
+ {
+  "i": 9,
+  "x": 0,
+  "z": -66.9,
+  "region": "Numeria Field",
+  "banner": "",
+  "warp": false,
+  "bytes": 230634
+ },
+ {
+  "i": 10,
+  "x": 0,
+  "z": -78.2,
+  "region": "Oakstead",
+  "banner": "",
+  "warp": false,
+  "bytes": 215773
+ },
+ {
+  "i": 11,
+  "x": 0,
+  "z": -89.5,
+  "region": "Oakstead",
+  "banner": "",
+  "warp": false,
+  "bytes": 217099
+ }
+]

@@ -5,7 +5,6 @@ import { Humanoid, HERO_LOOK, type HumanLook } from "../world3d/actors";
 import { N64Foe } from "../world3d/n64";
 import { NPCS } from "../dialogue";
 import { loadClip, loopClip, playClip, playTheme, sfx, stopClips } from "../audio";
-import { BattleCrowd } from "./BattleCrowd";
 import { FLIP_DUR, applyFlip } from "../world3d/fangFlip";
 
 /**
@@ -20,8 +19,8 @@ const END = 22.6;
 const CHARGE = 7;
 const SH = 6; // the close-up beats (push-in, POV, strike, fall) moved 6 s later
 const CARDS = [
-  "Years ago, when you were a baby, a boy named Veyr stole the three jewels from under the castle.",
-  "The sleeping door woke up. Veyr got dark magic, and the Fangs came.",
+  "Years ago, when you were a baby, a boy stole the three jewels from under the castle.",
+  "The sleeping door woke up. He got dark magic, and the Fangs came.",
   "Your father and the soldiers of Numera rode out to stop them.",
 ];
 const DAD = { x: 0, z: 9 };
@@ -279,25 +278,29 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
     const folk = NPCS.filter((n) => n.look && !n.kid).map((n) => n.look!);
     const helms = ["#9aa0a8", "#8a9098", "#b0a890", "#7a8088"];
     const out: Soldier[] = [{ x: DAD.x, z: DAD.z, look: { ...HERO_LOOK, hair: "#7a5a2a", tunic: "#4a5a6a", kit: "guard", mustache: true, mouth: "frown", brows: "mad" }, helm: "#c0c4cc", dad: true, gear: "sword", delay: 0.1, vmax: 6.2, acc: 7 }];
-    for (let i = 0; i < 13; i++) {
-      const row = Math.floor(i / 5);
-      const x = ((i % 5) - 2) * 2.6 + (row % 2) * 1.3 + (i === 2 ? 1.3 : 0);
-      if (Math.abs(x - DAD.x) < 1 && row === 0) continue;
+    // Run 158 (Payton: "a mushy pile", most of the crowd were filler blobs): no filler crowd any more. Every figure on
+    // screen is a real rigged character: the dad plus eight soldiers in two clear ranks (3 m apart side to side,
+    // 2.4 m front to back, the back rank in the gaps), so nobody overlaps and every helmet and weapon reads.
+    for (let i = 0; i < 8; i++) {
+      const row = i < 4 ? 0 : 1;
+      const x = row === 0 ? [-6, -3, 3, 6][i]! : [-4.5, -1.5, 1.5, 4.5][i - 4]!;
       const f = folk[i % Math.max(1, folk.length)] ?? HERO_LOOK;
-      out.push({ x, z: DAD.z + 0.6 + row * 2.4 + (i % 3) * 0.4, look: { ...f, kit: "guard", tunic: ["#4a5a6a", "#5a4a3a", "#3a4a5a", "#6a5a4a"][i % 4]!, prop: undefined, mouth: "frown", brows: "mad" }, helm: helms[i % 4]!, gear: WEAPONS[(i + 1) % WEAPONS.length]!, delay: ((i * 37) % 11) / 30, vmax: 5.2 + ((i * 53) % 13) / 5, acc: 5 + ((i * 29) % 7) * 0.7 });
+      out.push({ x, z: DAD.z + row * 2.4, look: { ...f, kit: "guard", tunic: ["#4a5a6a", "#5a4a3a", "#3a4a5a", "#6a5a4a"][i % 4]!, prop: undefined, mouth: "frown", brows: "mad" }, helm: helms[i % 4]!, gear: WEAPONS[(i + 1) % WEAPONS.length]!, delay: ((i * 37) % 11) / 30, vmax: 5.2 + ((i * 53) % 13) / 5, acc: 5 + ((i * 29) % 7) * 0.7 });
     }
     return out;
   }, []);
   const fangs = useMemo(
     () =>
-      Array.from({ length: 12 }, (_, i) => {
+      // Run 158: nine real Fangs facing the soldiers, the same two-rank spacing (no filler crowd behind).
+      Array.from({ length: 9 }, (_, i) => {
         // Run 150 (Payton): seeded variety: build, shade of green, tusk shape, speed, and some backflip.
         const r = (k: number) => Math.abs(Math.sin((i + 3) * 12.9898 + k * 78.233)) % 1;
         const build = r(1) < 0.33 ? "skinny" : r(1) < 0.66 ? "short" : "big";
         const scale: [number, number, number] = build === "skinny" ? [0.82, 1.08, 0.86] : build === "short" ? [1.0, 0.8, 1.0] : [1.25, 1.18, 1.22];
         return {
-          x: ((i % 6) - 2.5) * 2.7 + (i % 2) * 0.6,
-          z: -9 - Math.floor(i / 6) * 2.6,
+          x: i < 5 ? (i - 2) * 3 : [-4.5, -1.5, 1.5, 4.5][i - 5]!,
+          z: -9 - (i < 5 ? 0 : 2.6),
+          row: i < 5 ? 0 : 1,
           seed: i + 3,
           // Run 154: lizards and gray wolves mixed in the close-up line too.
           wolf: r(9) < 0.33,
@@ -340,7 +343,8 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
       said.current = true;
       // Run 154 (Payton): ONE long, huge, blurry "CHAAAW" from thousands (ElevenLabs takes layered, detuned,
       // offset, low-passed and reverbed: army-charge.mp3, ~4 s), very loud; then the melee bed under the theme.
-      playClip("army-charge", 1.7);
+      // Run 158 (Payton: "story has NOISE"): was 1.7 (clipping loud); now sits under the music.
+      playClip("army-charge", 0.8);
       window.setTimeout(() => playTheme("battle"), 1800);
     }
     const run = THREE.MathUtils.clamp((t - CHARGE) / 4, 0, 1);
@@ -348,12 +352,12 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
     tRef.current = t - CHARGE;
     swing.current = t > CHARGE + 3 ? t * 7 : 0;
     // Run 154 (Payton): the melee bed (dense clashing + far hisses/growls) runs under everything until the POV.
-    if (t > CHARGE + 2.2 && !bed.current && t < 11 + SH) bed.current = loopClip("battle-bed", 1.15);
+    if (t > CHARGE + 2.2 && !bed.current && t < 11 + SH) bed.current = loopClip("battle-bed", 0.5);
     if (bed.current && t > 11 + SH + 1.1) {
       bed.current.stop(0.6);
       bed.current = null;
     }
-    if (t > CHARGE + 2.6 && t < 11 + SH && t - clashAt.current > 0.22 + Math.random() * 0.2) {
+    if (t > CHARGE + 2.6 && t < 11 + SH && t - clashAt.current > 0.7 + Math.random() * 0.6) {
       clashAt.current = t;
       sfx.material("metal", Math.random() < 0.5);
     }
@@ -386,7 +390,7 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
     sRefs.current.forEach((g, i) => {
       const s = soldiers[i];
       if (!g || !s) return;
-      const target = MEET + 0.9 + (s.z - DAD.z) * 0.35;
+      const target = MEET + 0.9 + (s.z - DAD.z) * 0.92;
       const m = go(s.z, target, s.dad ? 0.1 : s.delay, s.vmax, s.acc);
       sGait.current[i]!.current = m.moving;
       const fighting = !m.moving && t > CHARGE + 1;
@@ -398,11 +402,14 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
     fRefs.current.forEach((g, i) => {
       const f = fangs[i];
       if (!g || !f) return;
-      const m = go(f.z, MEET - 0.9 - Math.floor(i / 6) * 1.2, f.delay, f.vmax, f.acc);
+      const m = go(f.z, MEET - 0.9 - f.row * 2.2, f.delay, f.vmax, f.acc);
       const fighting = !m.moving && t > CHARGE + 1;
       g.rotation.set(0, Math.PI, 0);
       g.scale.set(1, 1, 1);
       g.visible = u0 < 12.05; // after the strike only the two attackers are near him
+      // Run 158 (Payton: "a green spiky creature edge cuts in on the right"): nothing may fill the lens edge. A Fang
+      // closer than 3.2 m to the camera (the push-in to the dad passes the front line) steps out of shot.
+      if (g.visible && Math.hypot(g.position.x - cam.position.x, g.position.z - cam.position.z) < 3.2) g.visible = false;
       g.position.set(f.x + (fighting ? Math.cos(t * 5 + i) * 0.12 : 0), 0, m.z);
       if (f.flip > 0) {
         const fu = (t - CHARGE - f.flip) / FLIP_DUR;
@@ -556,28 +563,31 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
     if (t < 4) {
       // High aerial sweep across the two armies facing each other.
       const k = t / 4;
-      cam.position.set(THREE.MathUtils.lerp(-34, 30, k), 34 - k * 6, 30 - k * 4);
-      look.current.set(THREE.MathUtils.lerp(-10, 8, k), 0, -4);
+      // Run 158: framed on the two real ranks (there is no army to the horizon any more).
+      cam.position.set(THREE.MathUtils.lerp(-20, 20, k), 15 - k * 3, 26 - k * 3);
+      look.current.set(THREE.MathUtils.lerp(-3, 3, k), 0.6, 0);
     } else if (t < CHARGE) {
       // Low and wide behind the soldiers: their backs, and the Fang line across the field.
       const k = (t - 4) / (CHARGE - 4);
-      cam.position.set(-6 + k * 4, 4.6 + k * 0.8, 40 - k * 6);
-      look.current.set(0, 1.4, -20);
+      cam.position.set(-4 + k * 3, 3.6 + k * 0.6, 21 - k * 3);
+      look.current.set(0, 1.2, -8);
     } else if (t < CHARGE + 4) {
       // The charge, side-on and wide, tracking the run.
       const k = (t - CHARGE) / 4;
-      cam.position.set(34 - k * 6, 5.5 - k * 1.5, dadZ + 2 - k * 4);
+      cam.position.set(22 - k * 4, 4.5 - k * 1, dadZ + 2 - k * 4);
       look.current.set(0, 1.2, THREE.MathUtils.lerp(dadZ - 4, MEET, k));
     } else if (t < 15) {
       // The clash, wide and a little above.
       const k = (t - CHARGE - 4) / (15 - CHARGE - 4);
-      cam.position.set(THREE.MathUtils.lerp(26, 14, k), THREE.MathUtils.lerp(9, 5, k), THREE.MathUtils.lerp(dadZ - 2, dadZ + 6, k));
+      cam.position.set(THREE.MathUtils.lerp(18, 12, k), THREE.MathUtils.lerp(8, 6, k), THREE.MathUtils.lerp(dadZ - 2, dadZ + 7, k));
       look.current.set(0, 1.2, MEET);
     } else if (u < 11) {
       // Only now: push in to the dad.
       const k = THREE.MathUtils.smoothstep(t, 15, 11 + SH);
-      cam.position.set(THREE.MathUtils.lerp(14, DAD.x + 1.1, k), THREE.MathUtils.lerp(5, 1.75, k), THREE.MathUtils.lerp(dadZ + 6, dadZ - 1.5, k));
-      look.current.set(DAD.x, 1.5, dadZ);
+      // Run 158 (Payton: camera "jammed into the crowd", a Fang cut off at the edge): the push-in ends on a three-quarter
+      // view from the soldiers' side, a little above head height, so the dad is framed whole with the Fang line beyond him.
+      cam.position.set(THREE.MathUtils.lerp(12, DAD.x + 3.4, k), THREE.MathUtils.lerp(6, 2.5, k), THREE.MathUtils.lerp(dadZ + 7, dadZ + 3.2, k));
+      look.current.set(DAD.x, 1.3, dadZ - 0.8);
     } else if (u < STRIKE) {
       // His eyes: the Fang rushes in.
       cam.position.set(DAD.x, 1.55, dadZ);
@@ -621,7 +631,6 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
           <meshLambertMaterial color="#7a6a48" />
         </mesh>
       ))}
-      <BattleCrowd t={tRef} />
       {soldiers.map((s, i) => (
         <group key={i} ref={(el) => { sRefs.current[i] = el; }} position={[s.x, 0, s.z]}>
           <Humanoid look={s.look} gait={sGait.current[i]!} />

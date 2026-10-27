@@ -11,7 +11,7 @@ import { FireRing } from "./fireRing";
 import { SledGate, SledHill, collideSled, collideSledGate, stepSled } from "./sledHill";
 import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
-import { collideCastleField, watchCastleField, FIELD_NAME } from "./castleField";
+import { collideCastleField, watchCastleField, FIELD_NAME, fieldGateOut } from "./castleField";
 import { FireNear } from "./fireNear";
 import { regionEase } from "./regionGrade";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
@@ -72,7 +72,7 @@ import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind
 import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
-import { heightAt, pondU, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, POND, KEEP_Z, inCastleField, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, moatGate, vPull } from "./field";
+import { heightAt, pondU, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, moatGate, vPull } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import {
@@ -242,6 +242,17 @@ let horseBreathT = 3;
 /** Mounted speed rules: she eases up to a trot and down again (no instant start/stop), Slide spends a carrot
  *  on a gallop burst, carrots come back one by one at a trot or standstill, all six spent = winded until half
  *  are back. X/Ctrl/Brake pulls her up harder. Returns the speed after this frame. */
+/** Run 158 (Payton: "a Fang in town"): field foes never set foot inside Oakstead; a step over the town line is
+ * pushed back out onto it, the same way a wall stops them. */
+const TOWN_FENCE = VR + 3;
+function keepFoeOutOfTown(p: { x: number; z: number }, worldId: WorldId) {
+  if (worldId !== "meadow") return p;
+  const dx = p.x - VX, dz = p.z - VZ;
+  const d = Math.hypot(dx, dz);
+  if (d >= TOWN_FENCE || d < 1e-3) return p;
+  return { x: VX + (dx / d) * TOWN_FENCE, z: VZ + (dz / d) * TOWN_FENCE };
+}
+
 function horseSpeedStep(speed: number, drive: number, dt: number, wantGallop: boolean, brake: boolean, feed: number, l: { horseStam: number; horseTired: boolean; horseGallop: boolean; horseBrake: boolean; hint?: string }) {
   let msg: string | null = null;
   if (wantGallop) {
@@ -3703,7 +3714,9 @@ function Player({
       else if (inCastleField(live.x, live.z, 2.2)) region = FIELD_NAME;
       else if (Math.hypot(vx, vz) < 36) region = "Oakstead";
       else if (Math.hypot(live.x, live.z + 108) < 78) region = "Numeria Field";
-      else if (live.region === FIELD_NAME) region = "Sun Meadow"; // Run 153: walked out of Oakstead Field
+      // Run 153: walked out of Oakstead Field. Run 158: named only once clear of the gate and its sign (16 m past the
+      // ring), after the gate it left by, so the new banner never lands on top of the gate sign mid-crossing.
+      else if (live.region === FIELD_NAME && castleFieldD(live.x, live.z) > CASTLE_FIELD.r + 16) region = fieldGateOut(live.x, live.z);
       if (region && region !== live.region) {
         live.region = region;
         live.banner = region;
@@ -5665,7 +5678,7 @@ function FoeBody({
             pos.current.z += (oz / od) * amble * dt;
             yaw.current = Math.atan2(-ox, -oz);
             poseRef.current = "walk";
-            const wall = collideFoe(pos.current.x, pos.current.z, worldId);
+            const wall = keepFoeOutOfTown(collideFoe(pos.current.x, pos.current.z, worldId), worldId);
             if (Math.hypot(wall.x - pos.current.x, wall.z - pos.current.z) > 1e-4) {
               r.x = wall.x;
               r.z = wall.z;
@@ -5887,7 +5900,7 @@ function FoeBody({
           pos.current.z += (dz / d) * sp * dt;
           poseRef.current = d < 4 ? "chase" : "walk";
         }
-        const wall = collideFoe(pos.current.x, pos.current.z, worldId);
+        const wall = keepFoeOutOfTown(collideFoe(pos.current.x, pos.current.z, worldId), worldId);
         const blockedBy = Math.hypot(wall.x - pos.current.x, wall.z - pos.current.z);
         pos.current.x = wall.x;
         pos.current.z = wall.z;

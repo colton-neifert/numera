@@ -33,7 +33,6 @@ export function YardPlay() {
       <RainBarrel />
       <Butterflies />
       <HollowKnock />
-      <PondDucks />
       <PicnicSit />
       <FetchStick />
     </group>
@@ -227,67 +226,7 @@ function HollowKnock() {
   return null;
 }
 
-function PondDucks() {
-  const ducks = useRef([
-    { x: POND.x - 2.2, z: POND.z + 1.4, a: 0 },
-    { x: POND.x + 1.6, z: POND.z - 2.1, a: 2 },
-  ]);
-  useFrame((_, dt) => {
-    if (live.house) return;
-    for (const dck of ducks.current) {
-      dck.a += dt * 0.35;
-      dck.x = POND.x + Math.cos(dck.a) * 4.2;
-      dck.z = POND.z + Math.sin(dck.a * 0.8) * 3.4;
-      const d = Math.hypot(live.x - dck.x, live.z - dck.z);
-      if (d < 1.4 && live.carry === "flower") {
-        live.carry = null;
-        pay(8, "feedduck");
-        live.listen = "They ate the flower. They wanted bread. They did not say no.";
-      }
-      if (d < 1.6) live.listen = live.listen || "Ducks. They will follow food.";
-    }
-  });
-  const y = heightAt(POND.x, POND.z);
-  return (
-    <group>
-      {ducks.current.map((_, i) => (
-        <DuckMesh key={i} i={i} ducks={ducks} y={y} />
-      ))}
-    </group>
-  );
-}
 
-function DuckMesh({
-  i,
-  ducks,
-  y,
-}: {
-  i: number;
-  ducks: MutableRefObject<{ x: number; z: number; a: number }[]>;
-  y: number;
-}) {
-  const g = useRef<THREE.Group>(null);
-  useFrame(() => {
-    const d = ducks.current[i]!;
-    if (g.current) g.current.position.set(d.x, y + 0.22, d.z);
-  });
-  return (
-    <group ref={g}>
-      <mesh>
-        <sphereGeometry args={[0.16, 6, 5]} />
-        <meshLambertMaterial color="#d8c878" />
-      </mesh>
-      <mesh position={[0.14, 0.1, 0]}>
-        <sphereGeometry args={[0.08, 5, 4]} />
-        <meshLambertMaterial color="#d8c878" />
-      </mesh>
-      <mesh position={[0.22, 0.08, 0]}>
-        <coneGeometry args={[0.04, 0.1, 4]} />
-        <meshLambertMaterial color="#c45c28" />
-      </mesh>
-    </group>
-  );
-}
 
 function ShoeToss() {
   const stake = { x: T.x + 20.2, z: T.z + 8.4 };

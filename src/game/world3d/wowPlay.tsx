@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { Mountain } from "./mountain";
 import { heightAt, KEEP_Z, LOOK_AT, VX, VZ, ELDER_OAK, WATCH_SPIRE, HORN_PEAK, GLOW_GLADE, WOW_CART, WOW_BRIDGE, WOW_CLEAR, POND, vPullT } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
@@ -161,10 +162,8 @@ function HornPeak() {
   const y = heightAt(HORN_PEAK.x, HORN_PEAK.z) - 6;
   return (
     <group position={[HORN_PEAK.x, y, HORN_PEAK.z]}>
-      <mesh position={[0, 18, 0]} castShadow>
-        <coneGeometry args={[22, 44, 7]} />
-        {lamb("#6a7a68")}
-      </mesh>
+      {/* Run 158 BUG19: the main horn was a bare 7-sided cone; now a faceted, ridged peak with a snow cap. */}
+      <Mountain seed={41} r={22} h={46} position={[0, -4, 0]} rock="#6a7a68" />
       <mesh position={[-7.4, 28, -4.2]} rotation={[0, 0.4, -0.18]} castShadow>
         <coneGeometry args={[7.4, 26, 6]} />
         {lamb("#5a6e62")}

@@ -46,7 +46,6 @@ export function PondLife() {
   return (
     <group>
       <TallyBoard />
-      <PondDucks />
     </group>
   );
 }
@@ -89,67 +88,6 @@ function TallyBoard() {
   );
 }
 
-function PondDucks() {
-  const refs = useRef<(THREE.Group | null)[]>([]);
-  const state = useRef([
-    { a: 0.4, fly: 0 },
-    { a: 2.4, fly: 0 },
-    { a: 4.3, fly: 0 },
-  ]);
-  useFrame((_, dt) => {
-    const shore = POND.r + 1.15;
-    state.current.forEach((d, i) => {
-      const g = refs.current[i];
-      if (!g) return;
-      d.a += dt * (0.28 + i * 0.05);
-      const x = POND.x + Math.cos(d.a) * shore;
-      const z = POND.z + Math.sin(d.a) * shore * 0.78;
-      const dist = Math.hypot(live.x - x, live.z - z);
-      if (dist < 3.4 && Math.abs(live.speed) > 1.5) d.fly = 1.5;
-      d.fly = Math.max(0, d.fly - dt);
-      const hop = d.fly > 0 ? 1.7 + Math.sin(live.playT * 16 + i) * 0.2 : 0.12;
-      g.position.set(x, heightAt(x, z) + hop, z);
-      g.rotation.y = -d.a;
-      const wing = g.getObjectByName("wing");
-      if (wing) wing.rotation.z = d.fly > 0 ? Math.sin(live.playT * 22 + i) * 0.9 : 0.2;
-    });
-  });
-  return (
-    <group>
-      {[0, 1, 2].map((i) => (
-        <group
-          key={i}
-          ref={(el) => {
-            refs.current[i] = el;
-          }}
-        >
-          <mesh castShadow>
-            <sphereGeometry args={[0.16, 8, 6]} />
-            {lamb("#f4f1e8", { kind: "cloth" })}
-          </mesh>
-          <mesh position={[0, 0.08, -0.14]} castShadow>
-            <sphereGeometry args={[0.08, 7, 6]} />
-            {lamb("#2a6a48", { kind: "cloth" })}
-          </mesh>
-          <mesh position={[0, 0.06, -0.22]} rotation={[Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.03, 0.08, 5]} />
-            {lamb("#e0a030")}
-          </mesh>
-          <group name="wing" position={[0, 0.04, 0]}>
-            <mesh position={[0.16, 0, 0]} rotation={[0, 0, 0.3]}>
-              <boxGeometry args={[0.22, 0.025, 0.1]} />
-              {lamb("#d8d4c8", { kind: "cloth" })}
-            </mesh>
-            <mesh position={[-0.16, 0, 0]} rotation={[0, 0, -0.3]}>
-              <boxGeometry args={[0.22, 0.025, 0.1]} />
-              {lamb("#d8d4c8", { kind: "cloth" })}
-            </mesh>
-          </group>
-        </group>
-      ))}
-    </group>
-  );
-}
 
 function LostBasket() {
   const g = useRef<THREE.Group>(null);

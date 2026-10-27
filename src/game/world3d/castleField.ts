@@ -1,17 +1,17 @@
 import { CASTLE_FIELD, castleFieldD, fieldEdgePoint, fieldEdgeR, heightAt } from "./field";
 import { live } from "./live";
-import { beginRealm, onSurface } from "./realms";
+import { onSurface } from "./realms";
 
 /**
  * Run 153 OAKSTEAD_FIELD: the ways in and out of Oakstead Field. Each gate is a gap in the tree ring; walking into it
- * fades out and sets you down a few steps past the far side (well clear of the trigger band, so you never bounce back),
- * facing on. A short cooldown after every crossing is the second guard against re-triggering.
+ * is open ground you walk straight through (Run 158: it used to fade and jump you across); crossing names the side you
+ * step into.
  */
 export const FIELD_NAME = "Oakstead Field";
 export type FieldGate = { id: string; a: number; out: string };
 /** `a` is the angle (atan2(z, x) about the field centre) of the gap. */
 export const FIELD_GATES: FieldGate[] = [
-  { id: "village", a: -Math.PI / 2, out: "Oakstead" }, // south, on the castle road from the village
+  { id: "village", a: -Math.PI / 2, out: "Sun Meadow" }, // south, on the castle road from the village (Run 158: the ground past it is Sun Meadow; Oakstead itself is 120 m on)
   { id: "meadow", a: 0, out: "Sun Meadow" }, // east, out onto the open meadow
   // Run 154 FIELD2: the bigger field reaches the north road and the high road, so each gets a gate on its line.
   { id: "high", a: 0.654, out: "Sun Meadow" }, // north-east, where the high road leaves
@@ -20,8 +20,6 @@ export const FIELD_GATES: FieldGate[] = [
 export const GATE_HALF = 3.4; // half-width of the walkable gap (m)
 const ARRIVE = 6.5; // arrival inside the field, past the trigger band (1.8 m)
 const ARRIVE_OUT = 15.5; // arrival outside, just past the outer tree row
-const BAND = 1.8;
-let coolUntil = 0;
 
 export function gatePoint(g: FieldGate, off = 0) {
   return fieldEdgePoint(g.a, off);
@@ -48,25 +46,27 @@ function flying() {
   return live.y - heightAt(live.x, live.z) > 3;
 }
 
+/**
+ * Run 158 (Payton: walking under the Oakstead Field sign "turns black, then gets light again"): the gates used to fade
+ * out and jump you 22 m across the ring, although both sides are the same open ground in plain sight. Now a gate is
+ * just a gap you walk through; the region pass names the side you are on (one banner, no fade, no jump).
+ */
 export function watchCastleField() {
-  if (live.realmWarp || live.roomWarp || live.house || !onSurface()) return;
-  if (live.playT < coolUntil || flying()) return;
-  const d = castleFieldD(live.x, live.z);
-  const R = CASTLE_FIELD.r;
-  if (Math.abs(d - R) > BAND) return;
-  const g = gateAt(live.x, live.z);
-  if (!g) return;
-  const inside = d < R;
-  const to = gatePoint(g, inside ? ARRIVE_OUT : -ARRIVE);
-  const nx = Math.cos(g.a) * (inside ? 1 : -1);
-  const nz = Math.sin(g.a) * (inside ? 1 : -1);
-  coolUntil = live.playT + 2.2;
-  beginRealm("surface", inside ? g.out : FIELD_NAME, to.x, to.z, yawToward(nx, nz));
+  // Naming lives in WorldCanvas's region pass (fieldGateOut below), so there is exactly one banner per crossing.
+}
+
+/** The name of the ground outside the ring at this spot: the nearest gate's `out` (Sun Meadow, North Road). */
+export function fieldGateOut(x: number, z: number) {
+  const a = Math.atan2(z - CASTLE_FIELD.z, x - CASTLE_FIELD.x);
+  let best = FIELD_GATES[0]!;
+  const off = (g: FieldGate) => Math.abs(Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a)));
+  for (const g of FIELD_GATES) if (off(g) < off(best)) best = g;
+  return best.out;
 }
 
 /**
  * The tree ring is solid: the hero walks right up to the trunks (no invisible wall short of them) and can only cross it
- * through a gate's gap, which fades you across. Ring rows stand at R+3.2, R+8.4 and R+14 (castleFieldArt).
+ * through a gate's gap (walked, no fade). Ring rows stand at R+3.2, R+8.4 and R+14 (castleFieldArt).
  */
 const IN_LIM = 1.9; // inner face of the inner row
 const OUT_LIM = 12.4; // outer face of the outer row

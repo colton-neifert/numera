@@ -13,7 +13,8 @@ export const BALLOON_STOPS: { id: string; label: string; x: number; z: number }[
   { id: "field", label: "Gale's field", x: RIDE_AT.x + 3, z: RIDE_AT.z + 3 },
   { id: "oak", label: "Oakstead", ...vPull(VX + 6, VZ + 14) },
   { id: "keep", label: "The Keep", ...vPull(6, -30) },
-  { id: "pond", label: "Village pond", x: POND.x + 16, z: POND.z + 10 },
+  // Run 158 (Payton): this pond sits inside Whispering Woods (WorldCanvas region box), so the stop says so.
+  { id: "pond", label: "Whispering Woods pond", x: POND.x + 16, z: POND.z + 10 },
   { id: "shrine", label: "Old shrine", x: -76, z: 16 },
   { id: "hush", label: "Hush Wood", x: -222, z: -226 },
   { id: "wild", label: "Wild pond", x: WILD_POND.x + 26, z: WILD_POND.z + 6 },

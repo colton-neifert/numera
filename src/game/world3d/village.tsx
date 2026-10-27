@@ -1,4 +1,5 @@
 import { useFrame } from "@react-three/fiber";
+import { Stump } from "./stump";
 import { LushRiver, pondDisc, waterMaterial } from "./lush/water";
 import { TOWN_DRAIN } from "./lush/waterRuns";
 import { SpringHead } from "./waterArt";
@@ -241,14 +242,7 @@ function LogSeat({ x, z, yaw }: { x: number; z: number; yaw: number }) {
   const y = heightAt(FIRE_PIT.x + x, FIRE_PIT.z + z) - heightAt(FIRE_PIT.x, FIRE_PIT.z);
   return (
     <group position={[x, y, z]} rotation={[0, yaw, 0]}>
-      <mesh position={[0, 0.16, 0]} castShadow>
-        <cylinderGeometry args={[0.28, 0.32, 0.32, 8]} />
-        {lamb("#5a3a20")}
-      </mesh>
-      <mesh position={[0, 0.33, 0]} rotation={[-Math.PI / 2, 0, 0.2]}>
-        <circleGeometry args={[0.26, 8]} />
-        {lamb("#6a4a28")}
-      </mesh>
+      <Stump r={0.3} h={0.32} rotation={yaw * 3} />
     </group>
   );
 }
@@ -326,10 +320,7 @@ function VillageFire() {
         ))}
       </group>
       <group position={[5.4, 0, -1.5]}>
-        <mesh position={[0, 0.32, 0]} castShadow>
-          <cylinderGeometry args={[0.28, 0.32, 0.62, 8]} />
-          {lamb("#6a3a22", { kind: "wood" })}
-        </mesh>
+        <Stump r={0.3} h={0.62} rotation={0.8} />
         <mesh position={[0.72, 0.22, 0.25]} castShadow>
           <cylinderGeometry args={[0.2, 0.22, 0.42, 8]} />
           {lamb("#5a4630", { kind: "wood" })}

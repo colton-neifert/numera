@@ -623,10 +623,6 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "The knight moved in an L, like in chess!",
   "A knight. Push it. Knights move in an L.":
     "A knight. Push it. Knights move in an L shape.",
-  "You bounced on the beak. Squeak.":
-    "You bounced on the beak. Squeak!",
-  "A duck the size of a lake. Climb it. Bounce.":
-    "A duck as big as a lake. Climb it and bounce.",
   "You walked through. A garden nobody planted.":
     "You walked through the door into a secret garden.",
   "A door. No house. Walk through.":
@@ -747,10 +743,6 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "That board always creaks. Gran hears you sneaking.",
   "The oak is hollow on this side. Something knocked back.":
     "The oak is hollow on this side. Something knocked back!",
-  "They ate the flower. They wanted bread. They did not say no.":
-    "They ate the flower, even though they wanted bread.",
-  "Ducks. They will follow food.":
-    "Ducks. They follow you if you have food.",
   "Ringer. Or close. Gran used to win this.":
     "So close! Gran used to win this game.",
   "Horseshoes. Throw at the stake.":

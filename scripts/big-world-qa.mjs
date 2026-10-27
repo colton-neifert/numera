@@ -56,7 +56,6 @@ await page.evaluate(() => {
   live.glideT = 0;
   live.sawVale = true;
   live.wheelT = 0;
-  live.duckRide = false;
   live.sheepRide = -1;
   live.wagonRide = false;
   live.yaw = 0;
@@ -155,7 +154,7 @@ const spots = [
   ["edge", 36, 6680],
   ["stairs", 5600, 2100],
   ["chess", -1680, 5380],
-  ["ducklake", 5080, -2580],
+  ["eastlake", 5080, -2580],
   ["door", -5380, -1180],
   ["compass", 2780, 5180],
   ["piano", -6200, 1800],

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Gravestone as SharedGravestone } from "./graveStones";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WorldId } from "../types";
@@ -988,50 +989,10 @@ function Column({ c }: { c: DarkCol }) {
   );
 }
 
+/** Run 158 BUG02 (Payton): the dungeon used its own plain slab/box-cross graves. It now shares the five-kind
+ * carved set (graveStones.tsx): rounded headstones with moss or flowers, a chipped stone cross, a wooden cross, a ledger. */
 function Gravestone({ x, z, seed }: { x: number; z: number; seed: number }) {
-  const tilt = (hash(seed) - 0.5) * 0.35;
-  const kind = Math.floor(hash(seed + 2) * 3);
-  return (
-    <group position={[x, 0, z]} rotation={[tilt * 0.6, (hash(seed + 1) - 0.5) * 0.5, tilt]}>
-      {kind === 2 ? (
-        <>
-          <mesh position={[0, 0.75, 0]} castShadow>
-            <boxGeometry args={[0.22, 1.5, 0.2]} />
-            <meshLambertMaterial color="#6a6e78" />
-          </mesh>
-          <mesh position={[0, 1.05, 0]} castShadow>
-            <boxGeometry args={[0.8, 0.2, 0.2]} />
-            <meshLambertMaterial color="#6a6e78" />
-          </mesh>
-        </>
-      ) : (
-        <>
-          <mesh position={[0, 0.48, 0]} castShadow>
-            <boxGeometry args={[0.8, 0.96, 0.2]} />
-            <meshLambertMaterial color={kind ? "#5e626c" : "#6e727c"} />
-          </mesh>
-          <mesh position={[0, 0.96, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.4, 0.4, 0.2, 10, 1, false, 0, Math.PI]} />
-            <meshLambertMaterial color={kind ? "#5e626c" : "#6e727c"} />
-          </mesh>
-          {/* Worn carving. */}
-          <mesh position={[0, 0.68, 0.105]}>
-            <boxGeometry args={[0.42, 0.06, 0.01]} />
-            <meshBasicMaterial color="#2a2c32" />
-          </mesh>
-          <mesh position={[0, 0.82, 0.105]}>
-            <boxGeometry args={[0.06, 0.32, 0.01]} />
-            <meshBasicMaterial color="#2a2c32" />
-          </mesh>
-        </>
-      )}
-      {/* Sunken earth in front. */}
-      <mesh position={[0, 0.02, 0.85]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.75, 1.2, 1]}>
-        <circleGeometry args={[0.6, 8]} />
-        <meshLambertMaterial color="#1e1a18" />
-      </mesh>
-    </group>
-  );
+  return <SharedGravestone x={x} z={z} seed={seed} />;
 }
 
 /** Roots pushing out of the wall foot and crawling over the flags. */

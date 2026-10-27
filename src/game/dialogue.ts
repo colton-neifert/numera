@@ -1100,7 +1100,7 @@ const NPCS_RAW: NpcDef[] = [
         text:
           (useGame.getState().quests?.["finn-tally"] ?? 0) >= 2
             ? "Finn's board is back. A fish is eight. Two is sixteen. Three is twenty-four. Do the sum before you sell, so the wallet has room."
-            : "Finn counts his catch in threes. The ducks have his board. Until it comes back I still pay eight a fish. I just frown more.",
+            : "Finn counts his catch in threes. The wind has his board. Until it comes back I still pay eight a fish. I just frown more.",
       },
     ],
   },
@@ -1544,13 +1544,13 @@ const NPCS_RAW: NpcDef[] = [
       }
       if (night) {
         return [
-          { speaker: "Finn", text: `${name}. Fish sleep. The ducks do not. They dragged my tally board to the far bank, west side, in the reeds.` },
+          { speaker: "Finn", text: `${name}. Fish sleep. The wind does not. It blew my tally board to the far bank, west side, in the reeds.` },
           { speaker: "Finn", text: "Three marks is one fish. Without the board I am guessing, and Pax does not buy guesses." },
         ];
       }
       return [
         { speaker: "Finn", text: `${name}. The creek runs from this pond toward the mill. Do not drink the mill end.` },
-        { speaker: "Finn", text: "The ducks stole my tally board. Far bank, west side, in the reeds. Three marks is a fish. Bring the board and I will pay you like one." },
+        { speaker: "Finn", text: "The wind took my tally board. Far bank, west side, in the reeds. Three marks is a fish. Bring the board and I will pay you like one." },
       ];
     },
   },

@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Stump } from "./stump";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, vPull } from "./field";
@@ -79,15 +80,13 @@ function AppleHint() {
   const piles = [1, 2, 3, 5];
   return (
     <group position={[x, y, z]}>
-      <mesh position={[0, 0.22, 0]} rotation={[0.08, 0.4, 0]} castShadow>
-        <cylinderGeometry args={[0.42, 0.48, 0.38, 8]} />
-        {lamb("#6a4a28", { kind: "wood" })}
-      </mesh>
+      {/* Run 158 BUG01 (Payton): the apple piles hung off the edge of a bare cylinder. A real stump, apples on it. */}
+      <Stump r={0.52} h={0.4} rotation={2.6} />
       {piles.map((n, p) =>
         Array.from({ length: n }, (_, i) => (
           <mesh
             key={`${p}-${i}`}
-            position={[(p - 1.5) * 0.32 + (i % 2) * 0.06, 0.46 + Math.floor(i / 2) * 0.1, (i % 3) * 0.08 - 0.08]}
+            position={[(p - 1.5) * 0.21 + (i % 2) * 0.05, 0.455 + Math.floor(i / 2) * 0.085, (i % 3) * 0.06 - 0.1]}
             castShadow
           >
             <sphereGeometry args={[0.055, 6, 5]} />

@@ -1,4 +1,5 @@
 import { outsideMayGrant } from "../relics";
+import { Stump } from "./stump";
 import { useRef, useState } from "react";
 import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
@@ -246,10 +247,7 @@ function Mark({ n }: { n: Nook }) {
         </group>
       ) : null}
       {n.shape === "stump" ? (
-        <mesh position={[0, 0.28, 0]} castShadow>
-          <cylinderGeometry args={[0.42, 0.48, 0.55, 7]} />
-          {lamb("#7a5a3c")}
-        </mesh>
+        <Stump r={0.44} h={0.55} rotation={1.1} />
       ) : null}
       {n.shape === "rock" || n.shape === "crack" ? (
         <mesh position={[0, 0.35, 0]} castShadow>
