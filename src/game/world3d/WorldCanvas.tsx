@@ -1,3 +1,4 @@
+import { Dollhouse } from "./dollhouse";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
 import { collideCastleField, watchCastleField, FIELD_NAME } from "./castleField";
 import { FireNear } from "./fireNear";
@@ -1777,6 +1778,7 @@ function Player({
   const orbit = useRef(0);
   const camPitch = useRef(0);
   const camDist = useRef(5.8);
+  const exploreW = useRef(0);
   const gateTilt = useRef(0);
   const hpSeen = useRef<number | null>(null);
   /** Run 137: 0 behind him .. 1 at his front-left, for a big find outside a chest. */
@@ -4381,8 +4383,12 @@ function Player({
       : 0;
     gateTilt.current += (gateW - gateTilt.current) * (1 - Math.exp(-dt * 3));
     // Run 112: at 2.85 m straight behind, the rider hid the horse; higher and off the shoulder her head and back show.
-    const height = live.mounted ? 3.7 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 2.15 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35;
-    const dist = live.zipping ? camDist.current : live.house === "yours" ? camDist.current : live.house ? 4.2 : camDist.current + gateTilt.current * 1.4;
+    // Run 154 EXPLORE_CAM (brief 18): plain exploration on foot sits a little above and behind, tilted gently down,
+    // with the hero in the lower middle of the frame (aim lifted and ahead of him). Special cameras are unchanged.
+    const explore = !live.mounted && !live.zipping && !live.house && !live.dungeon && !inCave && !wide && !lockOn && !live.swim;
+    exploreW.current += ((explore ? 1 : 0) - exploreW.current) * (1 - Math.exp(-dt * 3));
+    const height = exploreW.current * 0.95 + (live.mounted ? 3.7 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 3.05 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35);
+    const dist = live.zipping ? camDist.current : live.house === "yours" ? camDist.current : live.house ? 4.9 : camDist.current + gateTilt.current * 1.4;
     const lead = live.house || live.dungeon ? 0 : Math.min(2.2, Math.abs(live.speed) * 0.075);
     const desired = camDesired.current;
     desired.set(live.x + fx * -dist + fx * lead, live.y + height - gateTilt.current * 0.55 + camPitch.current * 1.6 + (live.rolling ? 1.15 : 0), live.z + fz * -dist + fz * lead);
@@ -4679,7 +4685,7 @@ function Player({
     } else if (lockOn && live.lock) {
       camera.lookAt((live.x + live.lock.x) * 0.5, live.y + 1.12, (live.z + live.lock.z) * 0.5);
     } else {
-      const lookT = live.y + 1.32 + gateTilt.current * 1.7 - camPitch.current * 2.4;
+      const lookT = live.y + 1.32 + exploreW.current * 0.2 + gateTilt.current * 1.7 - camPitch.current * 2.4;
       if (!Number.isFinite(camLookY.current) || Math.abs(lookT - camLookY.current) > 2.5) camLookY.current = lookT;
       else {
         // Soft for small steps (stairs, curbs), firm for real motion (a fall), so the hero never leaves frame.
@@ -4687,7 +4693,7 @@ function Player({
         camLookY.current += (lookT - camLookY.current) * (1 - Math.exp(-dt * (11 + Math.max(0, gap - 0.3) * 24)));
       }
       // Run 112: riding, aim at the horse's shoulders (1.5 m ahead of the saddle) so her head and neck are in frame.
-      const ahead = live.mounted ? 1.5 : 0;
+      const ahead = live.mounted ? 1.5 : exploreW.current * 1.3;
       camera.lookAt(live.x + fx * ahead, camLookY.current, live.z + fz * ahead);
     }
     // Listener heading for stereo panning of world sounds (unit xz forward of the camera).
@@ -6400,7 +6406,7 @@ function WorldScene({
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />
       {inside ? (
-        houseId ? <HouseInterior id={houseId} /> : null
+        houseId ? <Dollhouse><HouseInterior id={houseId} /></Dollhouse> : null
       ) : (
         <>
           {!isDungeon(worldId) ? (
