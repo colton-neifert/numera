@@ -32,7 +32,7 @@
 - Queue: FIELD2 -> field wall seam fix -> flute sustain + test kit -> dad battle army/audio/punch -> rock holes and grottos/Reviver
   -> waterfall dive -> shield sledding with bowling pins.
 
-### Run 154 stop point (FIELD2, 2026-10-26 ~21:50 CDT)
+### Run 154 stop point (FIELD2, deployed 2026-10-26 21:01 CDT)
 - Shipped: test kit audit + flute sustain (3609bd3); bigger Oakstead Field + brown-wall fix (this commit).
 - Field: ellipse rx172 x rz60 centred (0,88) across the valley floor (the ridge wall caps it north at z~150; the
   first 300x400 draft ran through the ridge rock and the ridge collider threw the hero back — that was the
@@ -43,3 +43,10 @@
   max(9, 3.2*height). Steep (>45deg) cells in x-90..90, z-70..30: 246 -> 51 (left ones are the east brook banks).
   Payton's "hero at far left" was not reproduced (no HUD in his shot; likely a cut-scene cam) — open.
 - Next: dad battle (battle2-sheet.png), rock holes, waterfall dive, sledding.
+
+### Run 154 stop point (BATTLE2)
+- Dad battle redo committed. Crowd is articulated and varied (faces, hair, beards, helmets). Feet move with distance, so no walking in place. Lizards and wolves, clash cycles, 7% tucked Fang backflips (fangFlip.ts, also used in-game).
+- CHARGE roar: 4.65 s, 14 layers, low-pass 2400 Hz plus a lead take. Scribe transcribes it as "Charge! Charge!" (the 1400 Hz version came back empty).
+- Positional hiss/growl, plus a battle-bed loop.
+- Ending: strike, fall, lunge, wind-up, IK arm punch, then cut to black.
+- Sheet: screenshots/run154/battle2-sheet.png. Next up: rock holes / grottos / Reviver.

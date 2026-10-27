@@ -1,6 +1,7 @@
 import { Dollhouse } from "./dollhouse";
 import { miniHidesHud } from "./minigame";
 import { FieldSpots } from "./fieldSpots";
+import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
@@ -6023,7 +6024,7 @@ function FoeBody({
     // Run 151 FANG_VARIETY: the flippers do a backflip every few seconds while they're after you.
     if (vary.flip > 0 && !paused) {
       if (flipU.current > 0) {
-        flipU.current += dt / 0.7;
+        flipU.current += dt / FLIP_DUR;
         if (flipU.current >= 1) flipU.current = 0;
       } else if (live.aggroIds.has(spot.id) && dying.current <= 0 && !flashed) {
         flipCd.current -= dt;
@@ -6032,16 +6033,13 @@ function FoeBody({
           flipU.current = 0.001;
         }
       }
-      if (flipU.current > 0) {
-        const u = flipU.current;
-        const e = u * u * (3 - 2 * u);
-        root.current.rotation.x = -Math.PI * 2 * e;
-        root.current.position.y += Math.sin(Math.PI * u) * 1.1;
-      }
     }
     const bossS = spot.kind === "warden" || spot.kind === "remainder" ? 1.55 : 1;
     const s = bossS;
     root.current.scale.set(s * vary.sx, s * vary.sy * (1 - bury * 0.7), s * vary.sz);
+    // Run 154 (Payton): a real tucked backflip (crouch, big jump, snappy turn about the middle, knee-bend landing).
+    if (flipU.current > 0) applyFlip(root.current, flipU.current, root.current.rotation.y, 1.7, 0.8 * vary.sy, s * vary.sy);
+    else root.current.rotation.order = "XYZ";
   });
   if (!show || dead) return null;
   const hurt = live.playT - (live.foeHitT[spot.id] ?? -9) < 0.38;

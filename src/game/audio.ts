@@ -2167,7 +2167,8 @@ export function loadClip(name: string) {
   }
   return p;
 }
-export function playClip(name: string, vol = 1) {
+/** Run 154: optional stereo pan (-1..1), playback rate (pitch variety) and looping (the battle beds). */
+export function playClip(name: string, vol = 1, opt?: { pan?: number; rate?: number; loop?: boolean }) {
   if (muted) return;
   const audio = ac();
   if (!audio) return;
@@ -2177,11 +2178,55 @@ export function playClip(name: string, vol = 1) {
     const g = audio.createGain();
     g.gain.value = vol * sfxMix;
     src.buffer = buf;
-    src.connect(g).connect(audio.destination);
+    if (opt?.rate) src.playbackRate.value = opt.rate;
+    if (opt?.loop) src.loop = true;
+    if (opt?.pan && typeof audio.createStereoPanner === "function") {
+      const pn = audio.createStereoPanner();
+      pn.pan.value = Math.max(-1, Math.min(1, opt.pan));
+      src.connect(g).connect(pn).connect(audio.destination);
+    } else src.connect(g).connect(audio.destination);
     clipLive.add(src);
     src.onended = () => clipLive.delete(src);
     src.start();
   });
+}
+/** Run 154: a looping clip (battle bed) with its own fade-out handle. */
+export function loopClip(name: string, vol = 1) {
+  const audio = ac();
+  let src: AudioBufferSourceNode | null = null;
+  let g: GainNode | null = null;
+  let stopped = false;
+  if (audio && !muted)
+    void loadClip(name).then((buf) => {
+      if (!buf || muted || stopped) return;
+      src = audio.createBufferSource();
+      g = audio.createGain();
+      g.gain.setValueAtTime(0, audio.currentTime);
+      g.gain.linearRampToValueAtTime(vol * sfxMix, audio.currentTime + 0.6);
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(g).connect(audio.destination);
+      clipLive.add(src);
+      src.start();
+    });
+  return {
+    stop(fade = 0.4) {
+      stopped = true;
+      if (!audio || !src || !g) return;
+      const s0 = src;
+      g.gain.cancelScheduledValues(audio.currentTime);
+      g.gain.setValueAtTime(g.gain.value, audio.currentTime);
+      g.gain.linearRampToValueAtTime(0, audio.currentTime + fade);
+      window.setTimeout(() => {
+        try {
+          s0.stop();
+        } catch {
+          /* ended */
+        }
+        clipLive.delete(s0);
+      }, fade * 1000 + 50);
+    },
+  };
 }
 export function stopClips() {
   for (const s of clipLive) {
