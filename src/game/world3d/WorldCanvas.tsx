@@ -2992,9 +2992,10 @@ function Player({
       const sneaking = live.crouch && !live.mounted;
       const glide = live.gliding ? 0.55 : 1;
       const stickPush = Math.min(1, Math.abs(drive));
-      const walkCap = sneaking ? 3.1 : 6.4;
+      // Run 158 PACE (Payton: "always going too fast"): about 30% slower on foot, OoT-like. Was walk 6.4 / run 16.5.
+      const walkCap = sneaking ? 2.6 : 4.6;
       const chargeCrawl = live.charging && !live.mounted; // Run 150: sword held back = a very slow walk
-      const runCap = (live.mounted ? 20 : 16.5) * (live.cheatFast ? 3.4 : 1) * glide;
+      const runCap = (live.mounted ? 20 : 11.5) * (live.cheatFast ? 3.4 : 1) * glide;
       let speedMag = 0;
       if (stickPush > 0.1) {
         if (stickPush < 0.45) speedMag = walkCap * ((stickPush - 0.1) / 0.35);
@@ -3002,7 +3003,8 @@ function Player({
       }
       if (chargeCrawl) speedMag = Math.min(speedMag, 1.4);
       const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 : 1) * guard; // swimming ran at full sprint speed
-      const accel = ice ? 8 : wading ? 22 : Math.abs(drive) < 0.04 ? 62 : 82;
+      // smoother on foot (was 62 stop / 82 go: near-instant); exp(-dt*k) keeps it frame-rate independent
+      const accel = ice ? 8 : wading ? 18 : Math.abs(drive) < 0.04 ? 30 : 22;
       if (live.mounted) {
         const r = horseSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && (consumeSlide() || (isSlideHeld() && !slideWasHeld)), !freeze && isBrakeHeld(), useGame.getState().horseFeed ?? 0, live);
         live.speed = r.speed;
@@ -3538,16 +3540,27 @@ function Player({
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
       const traps = trapHeight(live.x, live.z);
       const sink = trapSink();
-      const ground =
+      let ground =
         Math.max(
           terrain + (live.flat ? 0 : climbOnRocks(live.x, live.z)) + (hut ? innStairLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
-          perch,
+          perch > live.y + 0.42 && live.house !== "yours" ? 0 : perch,
           // The lowered drawbridge is a floor of its own over the moat and through the gate passage.
-          worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) ? drawbridgeDeckY() : 0,
+          // Run 158 UNDER_DECKS: a deck is your floor only from its own level (walk under a bridge, not onto it).
+          worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) && live.y > drawbridgeDeckY() - 0.42 ? drawbridgeDeckY() : 0,
           // Run 33: the arched stone bridge over the east stream.
-          worldId === "meadow" && !live.house && onStreamBridge(live.x, live.z) ? streamBridgeDeck(live.x) : 0,
+          worldId === "meadow" && !live.house && onStreamBridge(live.x, live.z) && live.y > streamBridgeDeck(live.x) - 0.42 ? streamBridgeDeck(live.x) : 0,
           worldId === "meadow" && !live.house ? ladderDeckFloor(live.x, live.z, live.y) : 0,
         ) + sink;
+      // Run 158 NO_LAUNCH (Payton: "random spots near the woods fling me up"): walking into a floor that is suddenly
+      // much higher (a big rock's top, a roof edge, a ledge or log lift overlapping the slope) used to snap the hero
+      // straight up onto it in one frame, which read as a launch and let him onto cliff tops. More than a step up
+      // while walking is a wall: stay where you were. Climbing, ladders, horse jumps and springs are separate paths.
+      if (live.grounded && !live.climbing && !live.zipping && !live.mounted && !live.house && !live.grottoPop && !live.springPop && ground - live.y > 0.85 && Number.isFinite(lastGood.current.x)) {
+        live.x = lastGood.current.x;
+        live.z = lastGood.current.z;
+        live.speed *= 0.3;
+        ground = Math.min(ground, live.y);
+      }
       if (!live.climbing && !live.zipping) {
         if (live.grottoPop || live.springPop) {
           vy.current = live.springPop || live.grottoPop;
