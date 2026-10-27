@@ -140,8 +140,10 @@ function SecretPickup({
   hint: string;
 }) {
   const gone = useRef((useGame.getState().seenItems ?? []).includes(`s:${id}`));
+  // Run 158 FREE_RUPEES: no loose rupees lying around (shifting box, letter, moon, beetle); hearts stay.
+  const loose: boolean = (kind as string) === "rupee";
   useFrame(() => {
-    if (gone.current || live.house || live.cave) return;
+    if (loose || gone.current || live.house || live.cave) return;
     if (!near(x, z, 1.15)) return;
     gone.current = true;
     useGame.getState().discover(`s:${id}`);
@@ -156,7 +158,7 @@ function SecretPickup({
     sfx.chime();
     puffAt(x, z, heightAt(x, z) + 0.5, true);
   });
-  if (gone.current) return null;
+  if (loose || gone.current) return null;
   const y = heightAt(x, z) + 0.55;
   return (
     <group position={[x, y, z]}>

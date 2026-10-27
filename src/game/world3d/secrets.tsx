@@ -6,7 +6,7 @@ import { ChickenModel, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
 import { beamAmt, chestKindOf, lidOpen } from "./chestFeel";
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
 import { useMemo, useRef, useState } from "react";
-import { secretFound } from "./discovery";
+import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
@@ -76,26 +76,22 @@ export function HiddenSecrets({ worldId }: { worldId: WorldId }) {
   return (
     <group>
       <HydrateSecrets />
-      {worldId === "meadow" ? <GoldBehindMill /> : null}
+      {/* Run 158 FREE_RUPEES: the loose floating gold rupees (mill, pond floor, shrine, glade, dock, dawn, cavern drip,
+          temple) are no longer placed; currency comes from chests, foes, grass/pots, minigames and story. */}
       {/* Run 51: the abandoned camp + its marshmallow secret (both were never mounted, and sat outside the ridge). */}
       {worldId === "meadow" ? <TravelerCamp /> : null}
       {worldId === "meadow" ? <CampMallow /> : null}
       {worldId === "meadow" ? <FairyRing /> : null}
-      {worldId === "meadow" ? <PondGold /> : null}
       {worldId === "meadow" ? <NightWisp /> : null}
       {worldId === "meadow" ? <KeepBackChest /> : null}
       {worldId === "meadow" ? <DockPoleChest /> : null}
       {worldId === "meadow" ? <RockCrown /> : null}
       {worldId === "meadow" ? <UnderBunk /> : null}
       {worldId === "meadow" ? <CrackedGrotto /> : null}
-      {worldId === "meadow" ? <ShrineGold /> : null}
       {worldId === "meadow" ? <CobbBoot /> : null}
       {worldId === "meadow" ? <HideSeek /> : null}
       {worldId === "meadow" ? <NightWindow /> : null}
       {worldId === "meadow" ? <QuestWatch /> : null}
-      {worldId === "meadow" ? <EchoGlade /> : null}
-      {worldId === "meadow" ? <UnderDock /> : null}
-      {worldId === "meadow" ? <DawnGold /> : null}
       {worldId === "meadow" ? <KnockDoors /> : null}
       {worldId === "meadow" ? <NorthBoulders /> : null}
       {worldId === "meadow" ? <LookoutChest /> : null}
@@ -109,10 +105,8 @@ export function HiddenSecrets({ worldId }: { worldId: WorldId }) {
       {worldId === "meadow" ? <FishPlay /> : null}
       {/* peoplePlay.tsx as a whole is not mounted; only the keep crack wall (Brief 5/6 §16) is wired in. */}
       {worldId === "meadow" ? <CrackWall /> : null}
-      {worldId === "cavern" ? <CavernDripGold /> : null}
       {worldId === "marsh" ? <MarshReedHeart /> : null}
       {isDeepDungeon(worldId) ? <TempleDigits worldId={worldId} /> : null}
-      {isDeepDungeon(worldId) ? <TempleGold worldId={worldId} /> : null}
       <WellToss worldId={worldId} />
       <GossipSong worldId={worldId} />
     </group>
@@ -3309,7 +3303,7 @@ function pay(n: number, _hint: string, key?: string) {
     live.smashed[key] = true;
     secretFound(key);
   }
-  const c = useGame.getState().addCoins(n);
+  const c = toyCoins(n);
   if (c > 0) revealItem("coin");
   sfx.ok();
 }

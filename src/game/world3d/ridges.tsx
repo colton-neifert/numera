@@ -45,11 +45,12 @@ function ringNoise(t: number, n: number, seed: number) {
   return a + (b - a) * u;
 }
 
+// Run 158 OOT_CANYON: rock tones warmed to the canyon-wall brown/tan so the outer ridge matches the new border.
 const R_GRASS = new THREE.Color("#5c9a38");
 const R_GRASS2 = new THREE.Color("#78a845");
-const R_ROCK = new THREE.Color("#a48c70");
-const R_ROCK2 = new THREE.Color("#8a7660");
-const R_DARK = new THREE.Color("#6e5e4e");
+const R_ROCK = new THREE.Color("#9c7f5a");
+const R_ROCK2 = new THREE.Color("#856a4a");
+const R_DARK = new THREE.Color("#64503a");
 const R_EARTH = new THREE.Color("#9a7450");
 const R_RUST = new THREE.Color("#a0583a");
 const R_SAND = new THREE.Color("#d2bc96");

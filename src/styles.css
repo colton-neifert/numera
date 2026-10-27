@@ -302,6 +302,22 @@ button:focus-visible {
   color: #9ee08a;
 }
 
+.oot-hearts .heart-row {
+  /* Run 158 OOT_HUD: rows of ten, like the reference layout. */
+  max-width: none;
+  width: calc(10 * (var(--heart, 16px) + 2px));
+}
+.oot-coins .rupee-count {
+  font-size: 1.35rem;
+  font-style: italic;
+  color: #f6f1e6;
+  text-shadow: 0 2px 2px rgb(0 0 0 / 0.8);
+}
+.oot-coins .rupee-gem {
+  width: 1.05rem;
+  height: 1.5rem;
+}
+
 .rupee-gem {
   width: 0.78rem;
   height: 1.1rem;

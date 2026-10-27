@@ -27,3 +27,13 @@ export function secretFound(key: string) {
     (w.__secretFound ??= []).push(key);
   }
 }
+
+/**
+ * Run 158 FREE_RUPEES (Payton: "I keep just getting free rupees"): poking the world (kicking a barrel, naming a star,
+ * a puddle splash…) used to pay coins through ~400 one-line toy rewards whose guard (live.smashed) lived only for the
+ * session, so every reload paid them all again. Toys now give the chime, sparkle and line only; currency comes from
+ * chests, foes, cut grass / broken pots, minigames and story rewards. Returns the coins actually added (always 0).
+ */
+export function toyCoins(_n: number) {
+  return 0;
+}

@@ -47,6 +47,7 @@ import { WorldCanvas, type WorldHooks } from "../world3d/WorldCanvas";
 import { FightOverlay } from "./FightOverlay";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { Backpack } from "../components/Backpack";
+import { Minimap } from "../components/Minimap";
 import { CookPanel } from "../components/CookPanel";
 import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
 
@@ -1485,60 +1486,49 @@ export function OverworldScreen() {
           style={{ opacity: wakeFade }}
         />
       ) : null}
+      {/* Run 158 OOT_HUD (Payton, OoT reference; original art): hearts in rows top-left with the green magic bar right
+          under them, the place name small beneath; B / A / C buttons top-right; coins bottom-left; minimap bottom-right. */}
       <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${pack ? "hidden" : ""}`}>
-        <div className="panel pointer-events-auto max-w-[70%] rounded-lg px-3 py-2">
-          <p className="text-[11px] tracking-wide text-[#e8d48a] uppercase">{realmShown ? meta.name : meta.region}</p>
-          <p className="font-display text-lg leading-tight font-semibold">{realmShown || meta.name}</p>
-        </div>
-        {/* Short (phone-landscape) screens: Backpack and Map sit beside the hearts panel instead of under it, where they
-            covered the top row of touch buttons (_hudshot 844x390). */}
-        <div className="flex flex-col items-end gap-2 [@media(max-height:500px)]:flex-row-reverse [@media(max-height:500px)]:items-start">
+        <div className="flex max-w-[46%] flex-col items-start gap-1">
           <div
-            className={`panel pointer-events-auto cursor-pointer rounded-lg px-3 py-2 transition-all ${hudOpen ? "" : "scale-[0.82] origin-top-right opacity-90"}`}
+            className="oot-hearts pointer-events-auto cursor-pointer"
+            style={{ ["--heart" as string]: `${hudOpen ? 20 : 16}px` }}
             onClick={() => {
               sfx.select();
               setHudOpen((o) => !o);
             }}
-            title="Tap to size the HUD"
+            title="Tap to size the hearts"
           >
-            <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 15 : 11} />
-            {hasMagicMeter ? (
-              <div className="mt-1 flex justify-end" title="Magic">
-                <div className={`h-2 overflow-hidden rounded-full border border-[#1a3a1a] bg-[#0e1a0e] ${hudOpen ? "w-32" : "w-24"}`}>
-                  <div className={`h-full ${mp >= 1 ? "bg-[#7cff5a] animate-pulse" : "bg-[#3fbf3a]"}`} style={{ width: `${Math.round(mp * 100)}%` }} />
-                </div>
-              </div>
-            ) : null}
-            {hudOpen ? (
-              <>
-            <div className="mt-2 flex justify-end">
-              <GemRow gems={gems} />
-            </div>
-            <div className="mt-2 flex items-center justify-end gap-2">
-              <Rupees n={coins} max={coinsMax ?? 100} />
-              {clock ? <span className="text-xs tabular text-[#e8d48a]">{clock}</span> : null}
-              {hasCompass ? <CompassRose /> : null}
-              {hasBombs && !padUi ? <span className="text-xs text-[#e8d48a]">B · Bomb</span> : null}
-              {holding === "boom" && !padUi ? <span className="text-xs text-[#e8d48a]">B · Boomerang</span> : null}
-              {carry && !padUi ? <span className="text-xs text-[#e8d48a]">{live.heldWood ? "Z · Wood" : "Z · Rock"}</span> : null}
-              {buddy ? <span className="text-xs text-[#c8e8a0]">Ash is with you</span> : null}
-              {aim && !padUi ? <span className="text-xs text-[#e8d48a]">L · Target</span> : null}
-            </div>
-              </>
-            ) : (
-              <div className="mt-1 flex items-center justify-end gap-2">
-                <Rupees n={coins} max={coinsMax ?? 100} />
-                {clock ? <span className="text-xs tabular text-[#e8d48a]">{clock}</span> : null}
-                {hasCompass ? <CompassRose /> : null}
-              </div>
-            )}
+            <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 20 : 16} />
           </div>
+          {hasMagicMeter ? (
+            <div className={`h-3 overflow-hidden rounded-[3px] border-2 border-[#f2ecd8] bg-[#0e1a0e]/80 shadow-[0_1px_3px_rgba(0,0,0,0.6)] ${hudOpen ? "w-40" : "w-32"}`} title="Magic">
+              <div className={`h-full ${mp >= 1 ? "bg-[#7cff5a] animate-pulse" : "bg-[#36c23a]"}`} style={{ width: `${Math.round(mp * 100)}%` }} />
+            </div>
+          ) : null}
+          <p className="mt-0.5 text-[11px] leading-tight tracking-wide text-[#f6f1e6] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+            <span className="text-[#e8d48a] uppercase">{realmShown ? meta.name : meta.region}</span> · <span className="font-display font-semibold">{realmShown || meta.name}</span>
+          </p>
+          {hudOpen ? (
+            <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-xs text-[#e8d48a] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+              <GemRow gems={gems} />
+              {hasBombs && !padUi ? <span>B · Bomb</span> : null}
+              {holding === "boom" && !padUi ? <span>B · Boomerang</span> : null}
+              {carry && !padUi ? <span>{live.heldWood ? "Z · Wood" : "Z · Rock"}</span> : null}
+              {buddy ? <span className="text-[#c8e8a0]">Ash is with you</span> : null}
+              {aim && !padUi ? <span>L · Target</span> : null}
+            </div>
+          ) : null}
+        </div>
+        {/* Short (phone-landscape) screens: Backpack and Map sit beside the buttons instead of under them. */}
+        <div className="flex flex-col items-end gap-2 [@media(max-height:500px)]:flex-row-reverse [@media(max-height:500px)]:items-start">
           <BalloonMap />
           <ItemCluster
             holding={holding ?? "none"}
             hasSword={Boolean(hasSword)}
             hasShield={Boolean(hasShield)}
             hasOcarina={Boolean(hasOcarina)}
+            ammo={{ bow: arrows ?? 0, sling: seeds ?? 0, bomb: bombs ?? 0 }}
             count={holding === "bow" ? { n: arrows ?? 0, max: arrowsMax ?? 20 } : holding === "sling" ? { n: seeds ?? 0, max: seedsMax ?? 20 } : holding === "bomb" ? { n: bombs ?? 0, max: bombsMax ?? 20 } : null}
             keys={keys}
             inDungeon={Boolean(worldId && isDungeon(worldId))}
@@ -1549,6 +1539,7 @@ export function OverworldScreen() {
             maxHp={maxHp}
             pad={padUi}
           />
+          <div className="flex gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -1582,13 +1573,25 @@ export function OverworldScreen() {
           >
             Map
           </Button>
+          </div>
         </div>
+      </div>
+      {/* Run 158 OOT_HUD: coins bottom-left (above the joystick on touch), minimap bottom-right (above the touch buttons). */}
+      <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack ? "hidden" : ""} ${padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
+        <span className="oot-coins">
+          <Rupees n={coins} max={coinsMax ?? 100} />
+        </span>
+        {clock ? <span className="text-sm tabular text-[#f6f1e6]">{clock}</span> : null}
+        {hasCompass ? <span className="pointer-events-auto"><CompassRose /></span> : null}
+      </div>
+      <div className={`pointer-events-none absolute right-4 z-30 ${pack ? "hidden" : ""} ${padUi ? "bottom-[13.5rem]" : "bottom-4"}`}>
+        <Minimap show={worldId === "meadow" && !live.house} size={padUi ? 104 : 120} />
       </div>
       <SecretToast />
       <AirMeter />
       <UnderTint />
       {/* On touch the bottom-right is the button cluster: the whisper sat on top of Sword. Top-centre there. */}
-      <div className={`pointer-events-none absolute z-30 ${padUi ? "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16" : "right-4 bottom-24"}`}>
+      <div className={`pointer-events-none absolute z-30 ${padUi ? "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16" : "right-4 bottom-40"}`}>
         <QuestWhisper text={padHint(whisper)} />
       </div>
 

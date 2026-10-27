@@ -1,6 +1,7 @@
 import { CASTLE_FIELD, castleFieldD, fieldEdgePoint, fieldEdgeR, heightAt } from "./field";
 import { live } from "./live";
 import { onSurface } from "./realms";
+import { nookReach } from "./canyonWall";
 
 /**
  * Run 153 OAKSTEAD_FIELD: the ways in and out of Oakstead Field. Each gate is a gap in the tree ring; walking into it
@@ -89,8 +90,11 @@ export function collideCastleField(nx: number, nz: number) {
     return { x: CASTLE_FIELD.x + (nx - CASTLE_FIELD.x) * s, z: CASTLE_FIELD.z + (nz - CASTLE_FIELD.z) * s };
   };
   if (d0 < R + MID) {
-    if (d0 > R + IN_LIM + 0.05) return { x: live.x, z: live.z }; // standing in a gate's gap: no stepping sideways into trunks
-    return d1 > R + IN_LIM ? clampTo(R + IN_LIM) : null;
+    // Run 158 CANYON_WALL: an opened cracked doorway lets him walk into its hollow.
+    if (nookReach(nx, nz) > 0) return null;
+    const lim = IN_LIM;
+    if (d0 > R + lim + 0.05) return { x: live.x, z: live.z }; // standing in a gate's gap: no stepping sideways into the rock
+    return d1 > R + lim ? clampTo(R + lim) : null;
   }
   if (d0 < R + OUT_LIM - 0.05) return { x: live.x, z: live.z };
   return d1 < R + OUT_LIM ? clampTo(R + OUT_LIM) : null;

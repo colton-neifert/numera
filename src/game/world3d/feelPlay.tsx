@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { secretFound } from "./discovery";
+import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_HOME, TREE_TRUNK, POND, pondSurfaceY, KEEP_Z, WELL_AT, LOOK_AT, VX, VZ, WATCH_SPIRE, ELDER_OAK } from "./field";
@@ -14,7 +14,7 @@ function pay(n: number, key: string) {
   live.smashed[key] = true;
   secretFound(key);
   if (n > 0) {
-    const c = useGame.getState().addCoins(n);
+    const c = toyCoins(n);
     if (c > 0) revealItem("coin");
     sfx.ok();
   }

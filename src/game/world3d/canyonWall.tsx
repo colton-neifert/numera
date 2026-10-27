@@ -1,0 +1,448 @@
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { CASTLE_FIELD, fieldEdgePoint, fieldEdgeR, heightAt } from "./field";
+import { FIELD_GATES, GATE_HALF } from "./castleField";
+import { live } from "./live";
+import { isChestOpen, markChestOpen } from "./puzzles";
+import { secretFound } from "./discovery";
+import { sfx } from "../audio";
+import { useGame } from "../store";
+import { playerMaxHp } from "../content";
+import { lamb } from "./mats";
+
+/**
+ * Run 158 CANYON_WALL (Payton, OoT reference): Oakstead Field's border was three rows of stacked pine cones and a
+ * bush hedge. It is now one tall canyon cliff of warm brown/tan rock running the whole ring: a near-vertical inner
+ * face in chunky strata with a few stepped ledges, darker toward the foot, a clean bare-rock top (no trees or props)
+ * 15–20 m up so you can't see over it, and an outer face down to the village side. The rock body spans exactly the
+ * old collision band (R+1.9 … R+12.4), so what you see is what stops you. Each gate is a canyon cut with closed
+ * rock faces either side. A few cracked doorway patches on the inner face blow open with a bomb (saved).
+ */
+
+const R = CASTLE_FIELD.r;
+const IN = 1.9;
+/** Arc step along the edge (m). */
+const STEP = 1.25;
+
+type Row = { off: number; y: number; abs: boolean };
+// Inner foot (buried) → strata up the inner face → crest → outer face → outer foot (buried).
+const ROWS: Row[] = [
+  { off: IN - 0.35, y: -1.4, abs: true },
+  { off: IN, y: 0.15, abs: true },
+  { off: IN + 0.12, y: 1.7, abs: true },
+  { off: IN + 0.05, y: 3.4, abs: true },
+  { off: IN + 0.6, y: 3.75, abs: true }, // ledge
+  { off: IN + 0.75, y: 0.4, abs: false },
+  { off: IN + 1.3, y: 0.43, abs: false }, // ledge
+  { off: IN + 1.45, y: 0.68, abs: false },
+  { off: IN + 2.0, y: 0.72, abs: false }, // ledge
+  { off: IN + 2.55, y: 0.95, abs: false },
+  { off: 6.4, y: 1.0, abs: false },
+  { off: 8.6, y: 0.96, abs: false },
+  { off: 10.6, y: 0.66, abs: false },
+  { off: 11.9, y: 0.3, abs: false },
+  { off: 12.4, y: 0.05, abs: true },
+  { off: 12.8, y: -1.4, abs: true },
+];
+/** Rows of the doorway recess (pushed back into the rock at a nook). */
+const NOOK_ROWS = 4;
+const NOOK_DEPTH = 3.4;
+const NOOK_HALF = 1.05;
+
+export type Nook = { id: string; a: number; prize: "coins" | "heart" | "owl"; coins: number };
+/** Cracked doorway patches on the inner face, away from the gates. */
+export const NOOKS: Nook[] = [
+  { id: "cw-west", a: 2.55, prize: "coins", coins: 40 },
+  { id: "cw-southwest", a: -2.35, prize: "heart", coins: 10 },
+  { id: "cw-southeast", a: -0.95, prize: "coins", coins: 25 },
+  { id: "cw-north", a: 1.18, prize: "owl", coins: 15 },
+];
+const nookFlag = (n: Nook) => `meadow:${n.id}`;
+const prizeFlag = (n: Nook) => `meadow:${n.id}:prize`;
+export const nookOpen = (n: Nook) => isChestOpen(nookFlag(n));
+
+function hash(i: number, j: number) {
+  const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+function ringNoise(t: number, n: number, seed: number) {
+  const i = Math.floor(t);
+  const f = t - i;
+  const u = f * f * (3 - 2 * f);
+  const a = hash(((i % n) + n) % n, seed);
+  const b = hash((((i + 1) % n) + n) % n, seed);
+  return a + (b - a) * u;
+}
+
+const angDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+/** Metres along the edge between two angles (at the inner face). */
+function arcM(a: number, b: number) {
+  return Math.abs(angDiff(a, b)) * (fieldEdgeR(Math.cos(b), Math.sin(b)) + IN);
+}
+function inGate(a: number) {
+  return FIELD_GATES.some((g) => arcM(a, g.a) < GATE_HALF + 0.35);
+}
+function nookOf(a: number) {
+  return NOOKS.find((n) => arcM(a, n.a) < NOOK_HALF + 0.2) ?? null;
+}
+
+// Warm brown/tan canyon rock (OoT reference): darker at the foot, strata bands, small per-vertex variation.
+const C_FOOT = new THREE.Color("#6a5238");
+const C_MID = new THREE.Color("#8e7350");
+const C_HIGH = new THREE.Color("#a48862");
+const C_BAND = new THREE.Color("#6a5238");
+const C_TOP = new THREE.Color("#8a7252");
+
+let rockTex: THREE.Texture | null = null;
+/** Smooth value noise on a wrapping grid (period p). */
+function vnoise(x: number, y: number, p: number, seed: number) {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const fx = x - xi;
+  const fy = y - yi;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const h = (i: number, j: number) => hash((((i % p) + p) % p) + seed * 131, ((j % p) + p) % p);
+  const a = h(xi, yi);
+  const b = h(xi + 1, yi);
+  const c = h(xi, yi + 1);
+  const d = h(xi + 1, yi + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+/** A 256px tiling canyon-rock texture: soft blotchy multi-octave noise, faint wavy strata and a few dark crevices
+ *  (multiplies the vertex colour). */
+function canyonTex() {
+  if (rockTex || typeof document === "undefined") return rockTex;
+  const S = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d")!;
+  const img = g.createImageData(S, S);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const v = y / S;
+      let n = 0;
+      n += vnoise(u * 4, v * 4, 4, 1) * 0.42;
+      n += vnoise(u * 8, v * 8, 8, 2) * 0.26;
+      n += vnoise(u * 16, v * 16, 16, 3) * 0.16;
+      n += vnoise(u * 32, v * 32, 32, 4) * 0.1;
+      n += vnoise(u * 64, v * 64, 64, 5) * 0.06;
+      // Faint strata: wavy horizontal bands, broken up by the noise.
+      const strata = Math.sin((v * 6 + vnoise(u * 3, v * 3, 3, 7) * 0.9) * Math.PI * 2) * 0.05;
+      // Crevices: thin dark seams where a ridged noise is near zero.
+      const r = Math.abs(vnoise(u * 4, v * 6, 4, 9) * 2 - 1);
+      const crev = r < 0.025 ? (0.025 - r) * 7 : 0;
+      const val = Math.min(1.05, Math.max(0.5, 0.7 + (n - 0.5) * 0.45 + strata - crev));
+      const k = (y * S + x) * 4;
+      img.data[k] = Math.min(255, val * 240);
+      img.data[k + 1] = Math.min(255, val * 232);
+      img.data[k + 2] = Math.min(255, val * 220);
+      img.data[k + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace;
+  rockTex = t;
+  return t;
+}
+
+function buildRing() {
+  const perim = 2 * Math.PI * Math.sqrt((CASTLE_FIELD.rx ** 2 + CASTLE_FIELD.rz ** 2) / 2);
+  const N = Math.round(perim / STEP);
+  const cols: { a: number; skip: boolean }[] = [];
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2 - Math.PI;
+    cols.push({ a, skip: inGate(a) });
+  }
+  // Rotate so index 0 is a skipped column (runs never wrap).
+  const first = cols.findIndex((c) => c.skip);
+  const ordered = first >= 0 ? [...cols.slice(first), ...cols.slice(0, first)] : cols;
+  const pos: number[] = [];
+  const col: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const c = new THREE.Color();
+  const nr = ROWS.length;
+  const vert = (a: number, ci: number, ri: number, arc: number) => {
+    const row = ROWS[ri]!;
+    const H = 15 + ringNoise((ci / N) * 64, 64, 3) * 5 + ringNoise((ci / N) * 260, 260, 9) * 1.6;
+    const nook = nookOf(a);
+    const recess = nook && ri < NOOK_ROWS ? NOOK_DEPTH * Math.max(0, 1 - Math.max(0, arcM(a, nook.a) - NOOK_HALF + 0.6) / 0.8) : 0;
+    const jit = row.abs && row.y < 0 ? 0 : 1;
+    const off = row.off + recess + (hash(ci, ri * 7 + 1) - 0.5) * 0.55 * jit;
+    const p = fieldEdgePoint(a, off);
+    const gIn = heightAt(fieldEdgePoint(a, IN).x, fieldEdgePoint(a, IN).z);
+    const gOut = heightAt(fieldEdgePoint(a, 12.6).x, fieldEdgePoint(a, 12.6).z);
+    const g = row.off > 7 ? gOut : gIn;
+    const top = Math.max(gIn, gOut);
+    let y = row.abs ? g + row.y : top + row.y * H;
+    if (!row.abs || row.y > 0.5) y += (hash(ci * 3 + 5, ri) - 0.5) * 0.7 * jit;
+    pos.push(p.x, y, p.z);
+    const h = (y - gIn) / H;
+    c.copy(C_FOOT).lerp(C_MID, Math.min(1, Math.max(0, h * 1.8)));
+    if (h > 0.55) c.lerp(C_HIGH, Math.min(1, (h - 0.55) * 2.2));
+    if (ri >= 9 && ri <= 11) c.lerp(C_TOP, 0.5);
+    const band = Math.sin(y * 0.55 + ringNoise((ci / N) * 40, 40, 5) * 3);
+    if (band > 0.6) c.lerp(C_BAND, 0.22);
+    c.offsetHSL(0, 0, (hash(ci, ri) - 0.5) * 0.05);
+    col.push(c.r, c.g, c.b);
+    uv.push(arc / 16, y / 12);
+  };
+  let run: number[] = [];
+  const flush = () => {
+    if (run.length < 2) {
+      run = [];
+      return;
+    }
+    const base = pos.length / 3;
+    run.forEach((ci, k) => {
+      for (let ri = 0; ri < nr; ri++) vert(ordered[ci]!.a, ci + first, ri, k * STEP);
+    });
+    for (let k = 0; k < run.length - 1; k++) {
+      for (let ri = 0; ri < nr - 1; ri++) {
+        const a0 = base + k * nr + ri;
+        const b0 = base + (k + 1) * nr + ri;
+        // Faces point into the field on the inner face (rows run inner → outer).
+        idx.push(a0, a0 + 1, b0, b0, a0 + 1, b0 + 1);
+      }
+    }
+    // Close both cut ends (the gate canyons): fan from the profile's middle.
+    for (const [k, flip] of [[0, true], [run.length - 1, false]] as const) {
+      const s = base + k * nr;
+      let cx = 0,
+        cy = 0,
+        cz = 0;
+      for (let ri = 0; ri < nr; ri++) {
+        cx += pos[(s + ri) * 3]!;
+        cy += pos[(s + ri) * 3 + 1]!;
+        cz += pos[(s + ri) * 3 + 2]!;
+      }
+      const m = pos.length / 3;
+      pos.push(cx / nr, (cy / nr) * 0.6 + pos[(s + 9) * 3 + 1]! * 0.4, cz / nr);
+      c.copy(C_MID);
+      col.push(c.r, c.g, c.b);
+      uv.push(0.5, cy / nr / 7);
+      for (let ri = 0; ri < nr - 1; ri++) {
+        if (flip) idx.push(m, s + ri + 1, s + ri);
+        else idx.push(m, s + ri, s + ri + 1);
+      }
+    }
+    run = [];
+  };
+  ordered.forEach((cc, ci) => {
+    if (cc.skip) flush();
+    else run.push(ci);
+  });
+  flush();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+/** Nook frame in world space: the doorway's centre on the inner face, its inward (into the rock) unit vector and yaw. */
+function nookFrame(n: Nook) {
+  const p = fieldEdgePoint(n.a, IN);
+  const q = fieldEdgePoint(n.a, IN + 1);
+  const ox = q.x - p.x;
+  const oz = q.z - p.z;
+  const l = Math.hypot(ox, oz) || 1;
+  return { x: p.x, z: p.z, y: heightAt(p.x, p.z), ox: ox / l, oz: oz / l, yaw: Math.atan2(ox, oz) };
+}
+
+/** Called from explodeAt: a bomb near a cracked doorway blows it open (saved). */
+export function blastCanyonNook(x: number, z: number) {
+  for (const n of NOOKS) {
+    if (nookOpen(n)) continue;
+    const f = nookFrame(n);
+    if (Math.hypot(x - f.x, z - f.z) > 3.2) continue;
+    markChestOpen(nookFlag(n));
+    nookBurst.set(n.id, 0);
+    sfx.grind();
+    secretFound(nookFlag(n));
+    live.listen = "The cracked rock falls in. There's a hollow behind it.";
+  }
+}
+const nookBurst = new Map<string, number>();
+
+/** How far past the inner face the hero may step here (an open nook lets him in). */
+export function nookReach(x: number, z: number) {
+  for (const n of NOOKS) {
+    if (!nookOpen(n)) continue;
+    const f = nookFrame(n);
+    const dx = x - f.x;
+    const dz = z - f.z;
+    const into = dx * f.ox + dz * f.oz;
+    const side = -dx * f.oz + dz * f.ox;
+    if (Math.abs(side) < NOOK_HALF - 0.35 && into > -2 && into < NOOK_DEPTH) return NOOK_DEPTH - 0.6;
+  }
+  return 0;
+}
+
+function NookView({ n }: { n: Nook }) {
+  const f = useMemo(() => nookFrame(n), [n]);
+  const plug = useRef<THREE.Group>(null);
+  const hole = useRef<THREE.Group>(null);
+  const prize = useRef<THREE.Group>(null);
+  const debris = useRef<THREE.Group>(null);
+  const crackTone = useMemo(() => lamb("#8c7150", { flat: true }), []);
+  useFrame((_, dt) => {
+    const open = nookOpen(n);
+    if (plug.current) plug.current.visible = !open;
+    if (hole.current) hole.current.visible = open;
+    const got = isChestOpen(prizeFlag(n));
+    if (prize.current) {
+      prize.current.visible = open && !got;
+      if (n.prize === "owl") prize.current.rotation.y += dt * 1.6;
+    }
+    // Debris: chunks fly out of the doorway for a second after the blast, then settle as rubble.
+    const t0 = nookBurst.get(n.id);
+    if (debris.current) {
+      debris.current.visible = open;
+      if (t0 !== undefined) {
+        const t = Math.min(1, t0 + dt);
+        nookBurst.set(n.id, t);
+        debris.current.children.forEach((ch, i) => {
+          const a = (i / 7) * Math.PI - Math.PI / 2;
+          const u = Math.min(1, t * 1.6);
+          ch.position.set(Math.sin(a) * 1.4 * u, Math.max(0.12, 1.6 * (1 - u) + Math.sin(u * Math.PI) * 1.2), -0.6 - Math.cos(a) * 1.2 * u);
+        });
+        if (t >= 1) nookBurst.delete(n.id);
+      }
+    }
+    if (open && !got && !live.house) {
+      const dx = live.x - (f.x + f.ox * 2.2);
+      const dz = live.z - (f.z + f.oz * 2.2);
+      if (Math.hypot(dx, dz) < 1.6) {
+        markChestOpen(prizeFlag(n));
+        const st = useGame.getState();
+        if (n.prize === "heart") useGame.setState({ hp: playerMaxHp(st.xp, st.outfit, st.heartsExtra ?? 0), coins: st.coins + n.coins });
+        else useGame.setState({ coins: st.coins + n.coins });
+        sfx.secretFound();
+        live.banner =
+          n.prize === "heart" ? `A spring of warm air. Hearts full! +${n.coins} coins` : n.prize === "owl" ? `A stone owl winks at you. "Hoo found me?" +${n.coins} coins` : `A stash in the rock! +${n.coins} coins`;
+        live.bannerMs = 2800;
+      }
+    }
+  });
+  return (
+    <group position={[f.x, f.y, f.z]} rotation={[0, f.yaw, 0]}>
+      {/* Closed: a recessed doorway of lighter, cracked rock (the same cue everywhere). Local +z runs into the rock. */}
+      <group ref={plug}>
+        <mesh position={[0, 1.6, 0.55]} castShadow receiveShadow>
+          <boxGeometry args={[NOOK_HALF * 2 + 0.2, 3.4, 1.0]} />
+          {crackTone}
+        </mesh>
+        {[
+          [0, 2.4, 0.5, 0.9, 0.0],
+          [-0.25, 1.7, 0.5, 0.7, 0.9],
+          [0.3, 1.1, 0.45, 0.8, -0.7],
+          [-0.1, 0.5, 0.5, 0.6, 0.4],
+          [0.45, 2.0, 0.6, 0.5, -1.2],
+          [-0.55, 2.6, 0.4, 0.5, 1.1],
+        ].map(([x, y, w, h, r], i) => (
+          <mesh key={i} position={[x!, y!, 0.03]} rotation={[0, 0, r!]}>
+            <boxGeometry args={[0.07, h! * 1.4, 0.06]} />
+            <meshBasicMaterial color="#2a1e14" />
+          </mesh>
+        ))}
+        {/* Doorway arch rim, a shade darker, so the shape reads from across the field. */}
+        <mesh position={[0, 3.35, 0.02]}>
+          <boxGeometry args={[NOOK_HALF * 2 + 0.5, 0.28, 0.2]} />
+          {lamb("#5e4a34", { flat: true })}
+        </mesh>
+      </group>
+      {/* Open: a dark hollow (floor, walls, back, roof) with rubble and the prize. */}
+      <group ref={hole} visible={false}>
+        <mesh position={[0, 0.02, NOOK_DEPTH / 2]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[NOOK_HALF * 2, NOOK_DEPTH + 0.4]} />
+          {lamb("#4a3a2a")}
+        </mesh>
+        <mesh position={[0, 1.7, NOOK_DEPTH - 0.05]}>
+          <planeGeometry args={[NOOK_HALF * 2, 3.4]} />
+          <meshLambertMaterial color="#2a2018" side={THREE.DoubleSide} />
+        </mesh>
+        {[-1, 1].map((s) => (
+          <mesh key={s} position={[s * NOOK_HALF, 1.7, NOOK_DEPTH / 2]} rotation={[0, (s * Math.PI) / 2, 0]}>
+            <planeGeometry args={[NOOK_DEPTH, 3.4]} />
+            <meshLambertMaterial color="#3a2c20" side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+        <mesh position={[0, 3.4, NOOK_DEPTH / 2]} rotation={[Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[NOOK_HALF * 2, NOOK_DEPTH]} />
+          <meshLambertMaterial color="#2a2018" side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+      <group ref={debris} visible={false}>
+        {Array.from({ length: 7 }, (_, i) => (
+          <mesh key={i} position={[(i - 3) * 0.4, 0.15, -0.8]} rotation={[i, i * 2, 0]} castShadow>
+            <dodecahedronGeometry args={[0.22 + (i % 3) * 0.08, 0]} />
+            {lamb(i % 2 ? "#7c6446" : "#8c7150", { flat: true })}
+          </mesh>
+        ))}
+      </group>
+      <group ref={prize} position={[0, 0.9, 2.2]} visible={false}>
+        {n.prize === "owl" ? (
+          <>
+            <mesh>
+              <sphereGeometry args={[0.38, 14, 10]} />
+              {lamb("#9a8e7a", { kind: "stone" })}
+            </mesh>
+            {[-0.13, 0.13].map((x) => (
+              <mesh key={x} position={[x, 0.1, -0.33]}>
+                <sphereGeometry args={[0.09, 10, 8]} />
+                <meshBasicMaterial color="#ffd860" />
+              </mesh>
+            ))}
+          </>
+        ) : (
+          // Run 158 FREE_RUPEES: a small treasure chest, not a loose floating gem.
+          <group position={[0, -0.62, 0]}>
+            <mesh position={[0, 0.25, 0]}>
+              <boxGeometry args={[0.86, 0.5, 0.58]} />
+              {lamb("#7a4a26", { kind: "wood" })}
+            </mesh>
+            <mesh position={[0, 0.5, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.29, 0.29, 0.86, 14, 1, false, 0, Math.PI]} />
+              {lamb("#8a5630", { kind: "wood" })}
+            </mesh>
+            {[-0.3, 0.3].map((x) => (
+              <mesh key={x} position={[x, 0.42, 0]}>
+                <boxGeometry args={[0.07, 0.62, 0.62]} />
+                {lamb(n.prize === "heart" ? "#d0506a" : "#d8b040", { kind: "metal" })}
+              </mesh>
+            ))}
+            <mesh position={[0, 0.46, -0.3]}>
+              <boxGeometry args={[0.12, 0.14, 0.04]} />
+              {lamb("#e8c860", { kind: "metal" })}
+            </mesh>
+          </group>
+        )}
+      </group>
+    </group>
+  );
+}
+
+export function CanyonRing() {
+  const geo = useMemo(buildRing, []);
+  const tex = useMemo(canyonTex, []);
+  return (
+    <group userData={{ noCull: true }}>
+      <mesh geometry={geo} castShadow receiveShadow>
+        <meshLambertMaterial vertexColors map={tex} />
+      </mesh>
+      {NOOKS.map((n) => (
+        <NookView key={n.id} n={n} />
+      ))}
+    </group>
+  );
+}

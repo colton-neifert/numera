@@ -205,6 +205,7 @@ import { WowPlay, collideWow } from "./wowPlay";
 import { Breakables, collideBreakables } from "./breakables";
 import { TownPolish } from "./townPolish";
 import { Landmarks, collideLandmarks, blastCrackWall } from "./landmarks";
+import { blastCanyonNook } from "./canyonWall";
 import { AlivePlay, collideAlive } from "./alivePlay";
 import { LushRender } from "./lush/post";
 import { LowPolyClouds, LushSky } from "./lush/sky";
@@ -747,6 +748,7 @@ function explodeAt(x: number, y: number, z: number) {
   live.spark = 1;
   shatterRocks(x, z);
   blastCrackWall(x, z);
+  blastCanyonNook(x, z);
   const g = useGame.getState();
   if (Math.hypot(live.x - x, live.z - z) < 2.6 && live.y < y + 2.2) {
     g.hurtField(6, true);
@@ -6186,9 +6188,11 @@ function FoeBody({
   );
 }
 
+const NO_LOOSE_GEMS = true;
 function Crystals({ worldId, collected, hooks }: { worldId: WorldId; collected: string[]; hooks: WorldHooks }) {
   const spots = useMemo(
-    () => fieldActors(worldId).crystals.filter((c) => !collected.includes(c.id)),
+    // Run 158 FREE_RUPEES (Payton): the loose floating gems (+coins each) are gone from every world.
+    () => (NO_LOOSE_GEMS ? [] : fieldActors(worldId).crystals.filter((c) => !collected.includes(c.id))),
     [worldId, collected],
   );
   const cheap = live.quality !== "high";

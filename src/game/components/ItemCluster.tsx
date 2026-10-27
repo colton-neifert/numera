@@ -18,11 +18,12 @@ const TRI: Record<string, string> = {
   left: "border-y-[7px] border-r-[10px] border-y-transparent border-r-[#8a6a08]",
   right: "border-y-[7px] border-l-[10px] border-y-transparent border-l-[#8a6a08]",
 };
-const POS = ["left-[2.1rem] top-0", "left-[4.2rem] top-[2.1rem]", "left-[2.1rem] top-[4.2rem]", "left-0 top-[2.1rem]"];
+// Run 158 OOT_HUD: C-up is the small one on top; C-left / C-down / C-right are the big orange-yellow three.
+const POS = ["left-[2.55rem] top-0", "left-[5.1rem] top-[1.5rem]", "left-[2.55rem] top-[3.6rem]", "left-0 top-[1.5rem]"];
 
 /** Run 151 C_BUTTONS: four yellow C buttons in a diamond. Tap = take the item out (again = use it). An empty one
  *  shows a darker arrow pointing its way; tap it (or long-press a full one) to choose what goes there. Keys 3-6. */
-function CDiamond({ pad, count }: { pad: boolean; count: { n: number; max: number } | null }) {
+function CDiamond({ pad, count, ammo }: { pad: boolean; count: { n: number; max: number } | null; ammo?: Partial<Record<CItem, number>> }) {
   const g = useGame();
   const slots = cSlots(g);
   const [pick, setPick] = useState<number | null>(null);
@@ -42,18 +43,19 @@ function CDiamond({ pad, count }: { pad: boolean; count: { n: number; max: numbe
   }, []);
   const owned = C_ITEMS.filter((it) => ownsC(g, it));
   return (
-    <div className="pointer-events-auto relative size-[6.3rem]" data-testid="c-diamond">
+    <div className="pointer-events-auto relative h-[6.2rem] w-[7.6rem]" data-testid="c-diamond">
       {C_DIRS.map((d, i) => {
         const it = slots[i];
         const icon = it === "bottle" ? bottleIcon(g) : it ? C_ICON[it] : "";
-        const sub = it && it === g.holding && count ? `${count.n}` : undefined;
+        const sub = it && ammo && ammo[it] != null ? `${ammo[it]}` : it && it === g.holding && count ? `${count.n}` : undefined;
+        const small = d === "up";
         return (
           <button
             key={d}
             type="button"
             data-cbtn={`C-${d}`}
             aria-label={`C ${d} · ${it ? C_NAME[it] : "Empty"}`}
-            className={`absolute ${POS[i]} flex size-[2.1rem] items-center justify-center rounded-full border-2 border-[#fff0a0] bg-[#e0b62a] text-base leading-none shadow-[0_2px_4px_rgba(0,0,0,0.55)] ${press === i ? "scale-90" : ""} ${it && (g.holding === it) ? "ring-2 ring-white" : ""}`}
+            className={`absolute ${POS[i]} flex ${small ? "size-[1.9rem] text-sm" : "size-[2.5rem] text-xl"} items-center justify-center rounded-full border-2 border-[#ffe9a0] bg-[radial-gradient(circle_at_35%_30%,#ffd968,#e89a1c_70%,#b86a10)] leading-none shadow-[0_2px_4px_rgba(0,0,0,0.55)] ${press === i ? "scale-90" : ""} ${it && (g.holding === it) ? "ring-2 ring-white" : ""}`}
             onPointerDown={(e) => {
               e.stopPropagation();
               setPress(i);
@@ -82,7 +84,7 @@ function CDiamond({ pad, count }: { pad: boolean; count: { n: number; max: numbe
             }}
           >
             {it ? <span className="drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]">{icon}</span> : <span className={`block size-0 ${TRI[d]}`} />}
-            {sub ? <span className="absolute -bottom-1.5 rounded bg-[#120e0a]/90 px-1 text-[10px] leading-tight font-semibold text-[#f6f1e6]">{sub}</span> : null}
+            {sub ? <span className="absolute -bottom-1 -left-1 rounded px-0.5 text-[11px] leading-tight font-black tabular text-[#7cff5a] [text-shadow:0_1px_1px_#000,0_0_2px_#000]">{sub}</span> : null}
             {!pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-0.5 text-[9px] leading-tight font-semibold text-[#e8d48a]">{i + 3}</span> : null}
           </button>
         );
@@ -132,6 +134,8 @@ type Props = {
   hp: number;
   maxHp: number;
   pad: boolean;
+  /** Run 158 OOT_HUD: ammo shown on every C button that holds a counted item. */
+  ammo?: Partial<Record<CItem, number>>;
 };
 
 const ICON: Record<string, string> = {
@@ -149,11 +153,16 @@ const ICON: Record<string, string> = {
 const NAME: Record<string, string> = { sword: "Sword", axe: "Axe", axes: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", shield: "Shield", pole: "Rod", none: "Empty" };
 
 function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "green" | "blue" | "yellow"; icon: string; label: string; sub?: string; keyName?: string; dim?: boolean; size?: "md" | "lg" }) {
-  const ring = color === "green" ? "bg-[#2f8a3a] border-[#9fe0a0]" : color === "blue" ? "bg-[#2a5fb0] border-[#a8c8ff]" : "bg-[#e0b62a] border-[#fff0a0]";
-  const s = size === "lg" ? "size-11" : "size-9";
+  const ring =
+    color === "green"
+      ? "bg-[radial-gradient(circle_at_35%_30%,#6ad86a,#2f9a3a_65%,#1e6a26)] border-[#c8f0c0]"
+      : color === "blue"
+        ? "bg-[radial-gradient(circle_at_35%_30%,#7aa8ff,#2a5fd0_65%,#1a3a8a)] border-[#c8dcff]"
+        : "bg-[radial-gradient(circle_at_35%_30%,#ffd968,#e89a1c_70%,#b86a10)] border-[#ffe9a0]";
+  const s = size === "lg" ? "size-14 text-2xl" : "size-9 text-lg";
   return (
     <div className="relative flex flex-col items-center" title={label} aria-label={label} data-cbtn={label}>
-      <div className={`${s} ${ring} ${dim ? "opacity-40" : ""} flex items-center justify-center rounded-full border-2 text-lg leading-none shadow-[0_2px_4px_rgba(0,0,0,0.55)]`}>
+      <div className={`${s} ${ring} ${dim ? "opacity-40" : ""} flex items-center justify-center rounded-full border-2 leading-none shadow-[0_2px_4px_rgba(0,0,0,0.55)]`}>
         <span className="drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]">{icon}</span>
       </div>
       {sub ? <span className="absolute -bottom-1.5 rounded bg-[#120e0a]/90 px-1 text-[11px] leading-tight font-semibold tabular text-[#f6f1e6]">{sub}</span> : null}
@@ -167,19 +176,25 @@ export function ItemCluster(p: Props) {
   const low = p.hp <= Math.max(1, p.maxHp * 0.25);
   const act = useActionLabel();
   return (
-    <div className="item-cluster pointer-events-none flex items-end gap-1.5 rounded-xl bg-[#120e0a]/45 px-2 pt-1.5 pb-2" data-testid="item-cluster">
+    <div className="item-cluster pointer-events-none flex items-start gap-1.5 px-1 pt-1" data-testid="item-cluster">
       <Btn color="green" size="lg" icon={p.hasSword || blade === "axe" ? ICON[blade]! : ""} label={`B · ${p.hasSword || blade === "axe" ? NAME[blade] : "No blade"}`} keyName={p.pad ? undefined : "V"} dim={!p.hasSword && blade !== "axe"} />
       <div className="relative flex flex-col items-center">
-        <Btn color="blue" size="lg" icon={p.riding && !act ? "🐎" : low && !act ? "❤️" : "A"} label={act ? `A · ${act}` : p.riding ? "A · Riding" : low ? "A · Low health" : "A · Action"} sub={low && !act ? `${Math.ceil(p.hp)}/${p.maxHp}` : undefined} keyName={p.pad || !act ? undefined : "F"} dim={!act && !p.riding && !low} />
-        {/* Run 55: on iPad the big touch A button already says it; one prompt, not two. */}
-        {act && !p.pad ? (
-          <span key={act} data-testid="a-action" className="a-pop absolute -top-6 rounded-md border border-[#a8c8ff] bg-[#2a5fb0] px-2 text-[13px] leading-tight font-bold whitespace-nowrap text-white shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
-            {act}
+        {/* Run 158 OOT_HUD: the blue A button carries its context word on its face (Talk, Open, Check…). */}
+        <div
+          className={`flex h-14 min-w-14 items-center justify-center rounded-full border-2 border-[#c8dcff] bg-[radial-gradient(circle_at_35%_30%,#7aa8ff,#2a5fd0_65%,#1a3a8a)] px-2 shadow-[0_2px_4px_rgba(0,0,0,0.55)] ${!act && !p.riding && !low ? "opacity-60" : ""}`}
+          title={act ? `A · ${act}` : "A · Action"}
+          aria-label={act ? `A · ${act}` : p.riding ? "A · Riding" : low ? "A · Low health" : "A · Action"}
+          data-cbtn={act ? `A · ${act}` : "A · Action"}
+        >
+          <span key={act} data-testid={act ? "a-action" : undefined} className="a-pop font-display text-[15px] leading-none font-bold whitespace-nowrap text-white [text-shadow:0_1px_2px_#000]">
+            {act || (p.riding ? "🐎" : low ? "❤️" : "A")}
           </span>
-        ) : null}
+        </div>
+        {low && !act ? <span className="absolute -bottom-1.5 rounded bg-[#120e0a]/90 px-1 text-[11px] font-semibold tabular text-[#f6f1e6]">{`${Math.ceil(p.hp)}/${p.maxHp}`}</span> : null}
+        {act && !p.pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-1 text-[11px] leading-tight font-semibold text-[#e8d48a]">F</span> : null}
       </div>
       {p.hasShield ? <Btn color="yellow" icon={ICON.shield!} label="C · Shield" keyName={p.pad ? undefined : "R"} /> : null}
-      <CDiamond pad={p.pad} count={p.count} />
+      <CDiamond pad={p.pad} count={p.count} ammo={p.ammo} />
       {p.riding ? (
         <div className="flex flex-col items-center" aria-label={`Carrots ${p.carrots} of 6`} data-cbtn="carrots">
           <span className={`text-lg leading-none ${p.tired ? "opacity-40" : ""}`}>🥕</span>

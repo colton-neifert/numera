@@ -1,6 +1,6 @@
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
 import { useRef } from "react";
-import { secretFound } from "./discovery";
+import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_TRUNK } from "./field";
@@ -14,7 +14,7 @@ function pay(n: number, key: string) {
   if (live.smashed[key]) return;
   live.smashed[key] = true;
   secretFound(key);
-  const c = useGame.getState().addCoins(n);
+  const c = toyCoins(n);
   if (c > 0) revealItem("coin");
   sfx.ok();
 }
