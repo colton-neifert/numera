@@ -11,12 +11,12 @@ const L = (f, a) => page.evaluate(f, a);
 const shot = (n) => page.screenshot({ path: `screenshots/run156/garden-${n}.png` });
 const F = { x: 50, z: -98 };
 const st = () => L(() => { const l = window.__gameTest.live(); const b = l.npcPos.bramble; return { x: +l.x.toFixed(1), z: +l.z.toFixed(1), g: l.grounded, mad: l.npcMad.bramble ?? 0, mood: l.npcMood.bramble, bx: b && +b.x.toFixed(1), bz: b && +b.z.toFixed(1), banner: l.banner, hint: l.hint }; });
-for (let k = 0; k < 2; k++) { await L(([x, z]) => { window.__gameTest.live().warpTo = { x, z }; }, [F.x + 6, F.z - 4]); await page.waitForTimeout(1800); }
-await L(([x, z]) => { const l = window.__gameTest.live(); l.x = x; l.z = z; l.shotCam = { x: x - 1, y: l.y + 4.5, z: z - 9, lx: x + 1, ly: l.y + 0.5, lz: z + 4 }; }, [F.x + 6, F.z - 4]);
+for (let k = 0; k < 2; k++) { await L(([x, z]) => { window.__gameTest.live().warpTo = { x, z }; }, [F.x + 10, F.z - 4]); await page.waitForTimeout(1800); }
+await L(([x, z]) => { const l = window.__gameTest.live(); l.x = x; l.z = z; l.shotCam = { x: x - 1, y: l.y + 4.5, z: z - 9, lx: x + 1, ly: l.y + 0.5, lz: z + 4 }; }, [F.x + 10, F.z - 4]);
 await page.waitForTimeout(2500);
 await shot("rows");
 console.log("start", JSON.stringify(await st()));
-await L(([x, z]) => { const l = window.__gameTest.live(); l.x = x; l.z = z; }, [F.x + 6, F.z + 0.3]);
+await L(([x, z]) => { const l = window.__gameTest.live(); l.x = x; l.z = z; }, [F.x + 10, F.z + 0.3]);
 await page.waitForTimeout(300);
 await page.keyboard.down("Space"); await page.waitForTimeout(150); await page.keyboard.up("Space");
 for (let i = 0; i < 6; i++) { await page.waitForTimeout(200); console.log("j", JSON.stringify(await st())); }
@@ -28,7 +28,7 @@ await page.waitForTimeout(700);
 await shot("mad");
 console.log("after", JSON.stringify(await st()));
 await L(() => { window.__gameTest.live().shotCam = null; });
-await L(([x, z]) => { const l = window.__gameTest.live(); l.x = x; l.z = z; }, [F.x + 4, F.z + 1.3]);
+await L(([x, z]) => { const l = window.__gameTest.live(); l.x = x; l.z = z; }, [F.x + 9, F.z + 1.3]);
 await page.keyboard.down("Space"); await page.waitForTimeout(150); await page.keyboard.up("Space");
 await page.waitForTimeout(1500);
 console.log("again", JSON.stringify(await st()));

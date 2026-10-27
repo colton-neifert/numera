@@ -396,7 +396,7 @@ function FarmYard() {
     for (let r = 0; r < 4; r++) {
       for (let c = 0; c < 7; c++) {
         list.push({
-          x: 3.4 + c * 0.85,
+          x: 7.2 + c * 0.85, // Run 156: was 3.4 (the first rows stood inside the farmhouse's east wall)
           z: -1.2 + r * 1.05,
           h: 0.32 + ((r + c) % 3) * 0.08,
           c: (r + c) % 2 ? "#3d8a38" : "#6aaa40",
@@ -408,7 +408,7 @@ function FarmYard() {
   // Run 156 GARDEN_ANGER: the rows belong to Bramble (and Holt); jump in them and they flatten (and he yells).
   const cropRefs = useRef<(THREE.Mesh | null)[]>([]);
   const plot = useMemo(
-    () => registerPlot({ id: "farm", owners: ["bramble", "holt"], x, z, x0: 2.7, x1: 9.9, z0: -1.8, z1: 2.6 }, rows.map((p) => ({ x: x + p.x, z: z + p.z }))),
+    () => registerPlot({ id: "farm", owners: ["bramble", "holt"], x, z, x0: 6.5, x1: 13.7, z0: -1.8, z1: 2.6 }, rows.map((p) => ({ x: x + p.x, z: z + p.z }))),
     [rows, x, z],
   );
   useFrame((_, dt) => {
@@ -424,7 +424,7 @@ function FarmYard() {
   });
   return (
     <group position={[x, y, z]}>
-      <mesh position={[6.2, 0.04, 1.2]} rotation={[-Math.PI / 2, 0, 0.08]} receiveShadow>
+      <mesh position={[10.0, 0.04, 0.4]} rotation={[-Math.PI / 2, 0, 0.08]} receiveShadow>
         <planeGeometry args={[8.4, 6.2]} />
         {lamb("#8a6a38", { kind: "dirt" })}
       </mesh>
