@@ -1,4 +1,6 @@
 import { Dollhouse } from "./dollhouse";
+import { miniHidesHud } from "./minigame";
+import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
 import { collideCastleField, watchCastleField, FIELD_NAME } from "./castleField";
@@ -2366,7 +2368,7 @@ function Player({
     // Run 148 DOOR_CINE (Payton: "when you open a door the controls go away"): OoT-style, the HUD and touch
     // controls fade out for the whole door push / walk / fade and come back once he is through (styles.css .cine).
     if (typeof document !== "undefined") {
-      const cine = Boolean(live.doorUse) || Boolean(live.tunnel) || Boolean(live.leap);
+      const cine = Boolean(live.doorUse) || Boolean(live.tunnel) || miniHidesHud();
       if (document.body.classList.contains("cine") !== cine) document.body.classList.toggle("cine", cine);
     }
     if (live.doorUse) {
@@ -3194,6 +3196,12 @@ function Player({
         skip = push.id;
       }
       const hit = stepSolids(live.x, live.z, nx, nz, worldId, rt, skip);
+      if (worldId === "meadow" && !live.house) {
+        // Run 154 HORSE_JUMPS: course fences block unless cleared in the air (horse body pad when riding).
+        const hb = hurdleBlock(live.x, live.z, hit.x, hit.z, live.y - sampleH(live.x, live.z), live.mounted ? 1.05 : 0.35, live.mounted && live.horseAuto && !live.grounded);
+        hit.x = hb.x;
+        hit.z = hb.z;
+      }
       if (live.mounted) {
         // The rider is a point but the horse is ~2.2 m long: push the pair back by whatever the nose
         // (1.05 m ahead) and rump (0.95 m behind) would sink into a house, fence or wall.
@@ -3423,7 +3431,16 @@ function Player({
         live.jumpStretch = 1;
         sfx.jump();
       }
-      if (!freeze && live.mounted && consumeJump()) {
+      // Run 154 HORSE_JUMPS: at speed she jumps a low fence ahead by herself, high enough to clear it.
+      const fenceAhead = !freeze && live.mounted && live.grounded && worldId === "meadow" ? hurdleAhead(live.x, live.z, live.yaw, Math.abs(live.speed)) : null;
+      if (fenceAhead) {
+        lastJumped.h = fenceAhead;
+        vy.current = 10.2;
+        live.grounded = false;
+        live.horseJump = true;
+        live.horseAuto = true;
+        sfx.jump();
+      } else if (!freeze && live.mounted && consumeJump()) {
         vy.current = 6.4;
         live.grounded = false;
         live.horseJump = true;
@@ -3479,6 +3496,7 @@ function Player({
           vy.current = 0;
           live.grounded = true;
           live.horseJump = false;
+          live.horseAuto = false;
         } else if (live.pigRide > 0 && !live.house) {
           live.pigRide = Math.max(0, live.pigRide - dt);
           live.x = live.pigX;
@@ -3513,7 +3531,7 @@ function Player({
           // Hops fly their own, floatier ballistic arc (backflip ~0.55 s / 1 m, side jump ~0.42 s / 0.5 m).
           vy.current -= (live.hop ? live.hop.g : GRAV) * dt;
           // Hops (backflip/side jump) are fixed arcs: releasing jump early doesn't clip them.
-          if (!live.grounded && vy.current > 0.4 && !isJumpHeld() && !live.hop) vy.current *= Math.exp(-dt * 9.5);
+          if (!live.grounded && vy.current > 0.4 && !isJumpHeld() && !live.hop && !live.horseAuto) vy.current *= Math.exp(-dt * 9.5);
           if (!live.grounded && vy.current < 0 && !live.hop) vy.current -= GRAV * 0.38 * dt;
         }
         live.y += vy.current * dt;
@@ -3544,6 +3562,7 @@ function Player({
           vy.current = 0;
           live.grounded = true;
           live.horseJump = false;
+          live.horseAuto = false;
           if (live.hop && live.hop.t > 0.06) {
             if (live.lastHop) live.lastHop = { kind: live.hop.kind, dist: Math.hypot(live.x - live.hop.x0, live.z - live.hop.z0), landed: true };
             live.hop = null;
@@ -6417,6 +6436,7 @@ function WorldScene({
       <WandChest grant={grantChestItem} />
       {worldId === "meadow" ? <ForestPocket /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
+      {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />

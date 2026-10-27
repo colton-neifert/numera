@@ -218,6 +218,8 @@ export const live = {
   horseShied: false,
   horseFlee: 0,
   horseJump: false,
+  /** Run 154: this horse jump was the automatic fence jump (full arc, not cut short by releasing JUMP). */
+  horseAuto: false,
   horseWet: false,
   horseBrake: false,
   horseRear: 0,

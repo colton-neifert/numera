@@ -10,6 +10,7 @@ import { useGame } from "../store";
 import { Humanoid } from "./actors";
 import { heightAt, vWorld } from "./field";
 import { live } from "./live";
+import { registerMini } from "./minigame";
 
 export const LEAP_SPOT = vWorld(-5, -45.5);
 /** Direction the game moves along (unit xz). */
@@ -168,3 +169,19 @@ export function LeapfrogBoy() {
     </group>
   );
 }
+
+registerMini({
+  id: "leapfrog",
+  hud: () =>
+    live.leap
+      ? {
+          title: "Leapfrog",
+          info: live.leap.phase === "cheer" ? "You did it!" : `Jumps ${live.leap.jump} / ${LEAP_JUMPS}`,
+          jump: live.leap.phase === "ready" && leaperOf(live.leap.jump) === "hero",
+          hideHud: true,
+        }
+      : null,
+  cancel: () => {
+    if (live.leap) live.leap.cancel = true;
+  },
+});
