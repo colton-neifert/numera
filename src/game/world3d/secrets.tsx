@@ -850,14 +850,10 @@ function NightWindow() {
   });
   return (
     <group ref={ref} position={[x, y, z]} visible={false}>
-      <mesh position={[0, -0.08, 0.02]}>
-        <capsuleGeometry args={[0.09, 0.16, 4, 6]} />
-        <meshLambertMaterial color="#2a2018" />
-      </mesh>
-      <mesh position={[0, 0.12, 0.03]}>
-        <sphereGeometry args={[0.1, 8, 6]} />
-        <meshLambertMaterial color="#3a2a20" />
-      </mesh>
+      {/* Run 158 PLACEHOLDER_SWEEP: the window peeker is a real villager rig (was a capsule + sphere), shown chest-up. */}
+      <group position={[0, -0.62, -0.02]} scale={0.55}>
+        <KidRig look={{ tunic: "#6a4a3a", hair: "#2a1c12", skin: "#c49a7a", eyes: "#2a1a10" }} kid={false} />
+      </group>
       <pointLight color="#f4c060" intensity={0.55} distance={1.8} />
     </group>
   );
