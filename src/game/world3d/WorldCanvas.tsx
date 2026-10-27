@@ -18,6 +18,7 @@ import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
 import { fireHook, tickHook, HookFx, HookPosts } from "./hookshot";
 import { flightAt, landBalloon, openBalloonMap, tickBalloonHome } from "./balloonFlight";
+import { chartPose } from "./balloonChart";
 import { STYLE_ATMOS } from "./dungeonStyles";
 import { memo, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -4329,18 +4330,23 @@ function Player({
 
     if (consumeCamAlign()) orbit.current = 0;
 
+    // Run 158 BALLOON_CHART: the camera sits where his eyes are while he reads Gale's map, so his hair is hidden.
+    if (group.current) group.current.visible = !(live.balloonRide && live.balloonMap);
     if (live.balloonRide && (live.balloonMap || live.balloonFlying)) {
       // Run 152 BALLOON: the map pulls the camera way up over the balloon; in flight it rides behind and above.
       const desired = camDesired.current;
-      if (live.balloonMap) desired.set(live.x + 6, live.y + 70, live.z + 46);
+      // Run 158 BALLOON_CHART: the camera leans in over the hero's shoulder onto Gale's held parchment.
+      const pose = live.balloonMap ? chartPose() : null;
+      if (pose) desired.copy(pose.eye);
       else {
         const hx = live.balloonTo.x - live.balloonFrom.x;
         const hz = live.balloonTo.z - live.balloonFrom.z;
         const hd = Math.hypot(hx, hz) || 1;
         desired.set(live.x - (hx / hd) * 16, live.y + 9, live.z - (hz / hd) * 16);
       }
-      camera.position.lerp(desired, 1 - Math.exp(-dt * (live.balloonMap ? 1.6 : 2.4)));
-      camera.lookAt(live.x, live.y + (live.balloonMap ? 0 : 4), live.z);
+      camera.position.lerp(desired, 1 - Math.exp(-dt * (live.balloonMap ? 3.2 : 2.4)));
+      if (pose) camera.lookAt(pose.c);
+      else camera.lookAt(live.x, live.y + 4, live.z);
     } else if (live.shotCam) {
       camera.position.set(live.shotCam.x, live.shotCam.y, live.shotCam.z);
       camera.lookAt(live.shotCam.lx, live.shotCam.ly, live.shotCam.lz);

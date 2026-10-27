@@ -1,5 +1,6 @@
 import { ChestAppear } from "./chestAppear";
 import { KidRig } from "./kidRig";
+import { BalloonChart } from "./balloonChart";
 import { ChickenModel, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
 import { beamAmt, chestKindOf, lidOpen } from "./chestFeel";
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
@@ -1325,6 +1326,7 @@ function WildToys() {
       <LookoutTower />
       <LookoutSign />
       <TownBalloon />
+      <BalloonChart />
       <BalloonSign />
     </group>
   );
