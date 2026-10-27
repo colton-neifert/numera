@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { KidRig } from "./kidRig";
-import { secretFound, toyCoins } from "./discovery";
+import { secretFound, toyCoins, payWin } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_TRUNK, KEEP_Z } from "./field";
@@ -50,7 +50,7 @@ function BramRace() {
       o.z += (goal.z - o.z) * dt * 0.7;
       if (Math.hypot(live.x - goal.x, live.z - goal.z) < 2.2 && o.t > 0) {
         o.go = false;
-        pay(12, "bramrace");
+        payWin(12, "bramrace");
         live.listen = "You beat Bram. He is on the ground laughing.";
       } else if (o.t <= 0) {
         o.go = false;

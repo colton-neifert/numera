@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { secretFound, toyCoins } from "./discovery";
+import { secretFound, toyCoins, payWin } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_TRUNK, POND, pondSurfaceY, pondU } from "./field";
@@ -197,7 +197,7 @@ function DogDash() {
       d.z += (goal.z - d.z) * dt * 0.55;
       if (Math.hypot(live.x - goal.x, live.z - goal.z) < 2.2 && d.t > 0) {
         d.go = false;
-        pay(10, "dogdash");
+        payWin(10, "dogdash");
         live.listen = "You beat the dog. It licked your hand.";
       } else if (d.t <= 0) {
         d.go = false;

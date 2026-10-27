@@ -240,7 +240,7 @@ function PushBoulder() {
     g.current.position.set(b.x, heightAt(b.x, b.z) + 0.55, b.z);
     if (Math.hypot(live.x - gem.x, live.z - gem.z) < 1.1 && Math.hypot(b.x - gem.x, b.z - gem.z) > 1.6) {
       pay(12, "rockgem");
-      live.listen = "A rupee the rock was sitting on.";
+      live.listen = "The rock rolled. Worms under it.";
     }
     if (d < 1.7) live.listen = live.listen || "A rock in the path. Push.";
   });

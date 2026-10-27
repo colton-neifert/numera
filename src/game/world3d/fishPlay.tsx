@@ -52,7 +52,7 @@ function DockFish() {
       bite.current = false;
       wait.current = 0;
       pay(12, "dockfish");
-      live.listen = "A fish. It flopped. Then it was a rupee. Then it was a fish again.";
+      live.listen = "A fish. It flopped. Then it was a fish again.";
     }
     if (bob.current) {
       bob.current.visible = fishing || bite.current;

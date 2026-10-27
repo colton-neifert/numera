@@ -1,6 +1,8 @@
 import { live } from "./live";
 import { sfx } from "../audio";
 import { heightAt } from "./field";
+import { useGame } from "../store";
+import { revealItem } from "../items";
 
 /**
  * One reward for every secret: a rising chime, a gold sparkle burst at the hero and a "Secret found!" toast.
@@ -36,4 +38,17 @@ export function secretFound(key: string) {
  */
 export function toyCoins(_n: number) {
   return 0;
+}
+
+/**
+ * Run 158 FREE_RUPEES follow-up: a real minigame win (a race, laps, hide-and-seek, tag, a catch, a target, a hoop, a
+ * counting game, fetch, a toss) still pays its coins, once per win key per session as before. Toys use toyCoins.
+ */
+export function payWin(n: number, key: string) {
+  if (live.smashed[key]) return;
+  live.smashed[key] = true;
+  secretFound(key);
+  const c = useGame.getState().addCoins(n);
+  if (c > 0) revealItem("coin");
+  sfx.ok();
 }

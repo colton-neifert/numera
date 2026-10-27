@@ -165,7 +165,7 @@ function WellBottom() {
     });
     if (wellIn && d < 0.9 && talkOk()) {
       pay(14, "wellgem");
-      live.listen = "A rupee nobody could reach from the top.";
+      live.listen = "A ledge nobody could reach from the top.";
     }
     if (d < 1.5 && !wellIn) live.listen = live.listen || "The well. You could climb down.";
   }, 1);
@@ -248,7 +248,7 @@ function HangSack() {
       if (sackY.current <= 0.4) {
         sfx.thud();
         pay(9, "hangsack");
-        live.listen = "Grain. And a rupee the miller lost.";
+        live.listen = "Grain.";
       }
     }
     if (g.current) g.current.position.y = y + sackY.current;
@@ -279,7 +279,7 @@ function AtticHatch() {
     const d = Math.hypot(live.x, live.z + 0.2);
     if (d < 1.1 && live.y > 1.6 && (talkOk() || !live.grounded)) {
       pay(9, "attic");
-      live.listen = "The attic. Gran’s winter coats. And a rupee in a pocket.";
+      live.listen = "The attic. Gran’s winter coats.";
     }
   });
   return (

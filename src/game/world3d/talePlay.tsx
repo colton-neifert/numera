@@ -111,7 +111,7 @@ function RootCellar() {
       addTrapSpot(CELLAR.x, CELLAR.z, 1.6, cy + 0.05 - heightAt(CELLAR.x, CELLAR.z));
       if (Math.hypot(live.x - CELLAR.x, live.z - CELLAR.z) < 1.1 && talkOk()) {
         pay(14, "cellarbox");
-        live.listen = "Gran’s winter jars. And a rupee in the sugar.";
+        live.listen = "Gran’s winter jars.";
       }
     }
     if (dH < 1.4 && !inC.current) live.listen = live.listen || "A hatch under the tree. Climb down.";
@@ -155,7 +155,7 @@ function HorseFence() {
     }
     if (over.current && d < 3.2 && !live.mounted && Math.hypot(live.x - FENCE.x, live.z - (FENCE.z + 3)) < 2.2) {
       pay(8, "fenceflowers");
-      live.listen = "A rupee in the flowers. The horse knew.";
+      live.listen = "The horse knew.";
     }
     if (d < 2.4 && live.mounted) live.listen = live.listen || "A fence. The horse can jump it.";
   });
@@ -245,7 +245,7 @@ function NightKnock() {
     if (live.nearHouse && live.stillT > 0.9 && cool.current <= 0) {
       cool.current = 12;
       pay(6, "nightknock");
-      live.listen = "Someone is home. A sleepy voice. Then a coin under the door.";
+      live.listen = "Someone is home. A sleepy voice.";
     }
   });
   return null;

@@ -44,7 +44,7 @@ export function TrailPlay() {
         if (n.current >= 5) {
           pay(8, "rupeetrail");
           live.listen = "The last one sat on a hatch.";
-        } else live.listen = "A rupee in the grass. Another glints.";
+        } else live.listen = "Something glints in the grass. Another glints.";
       }
     });
   });

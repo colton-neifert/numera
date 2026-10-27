@@ -2456,27 +2456,34 @@ export function Humanoid({
       const frog = !hero || Boolean(live.leap);
       const s = sneak ? Math.sin(phase.current) : 0;
       const c = sneak ? Math.cos(phase.current) : 1;
+      // Run 158 CROUCH polish: the frog is a real squat (knees out a little, deep knee bend), back flat, head up to
+      // look ahead rather than tipped back at the sky.
+      const thigh = frog ? 1.25 : 0.95;
+      const knee = frog ? 1.55 : 1.12;
       if (lLeg.current) {
         lLeg.current.position.set(-0.16, 0.48, 0.04);
-        lLeg.current.rotation.set(0.95 + s * 0.2, 0, 0.08);
+        lLeg.current.rotation.set(thigh + s * 0.2, 0, frog ? 0.2 : 0.08);
       }
       if (rLeg.current) {
         rLeg.current.position.set(0.16, 0.48, 0.04);
-        rLeg.current.rotation.set(0.95 - s * 0.2, 0, -0.08);
+        rLeg.current.rotation.set(thigh - s * 0.2, 0, frog ? -0.2 : -0.08);
       }
-      if (lShin.current) lShin.current.rotation.x = -(1.12 - Math.max(0, c) * 0.12);
-      if (rShin.current) rShin.current.rotation.x = -(1.12 - Math.max(0, -c) * 0.12);
-      if (frog) setArms(-0.95, 0.12, 0.2, -0.95, -0.12, -0.2);
+      if (lShin.current) lShin.current.rotation.x = -(knee - Math.max(0, c) * 0.12);
+      if (rShin.current) rShin.current.rotation.x = -(knee - Math.max(0, -c) * 0.12);
+      if (head.current) head.current.rotation.set(frog ? 0.12 : 0.05, 0, 0);
+      if (frog) setArms(0.55, 0.12, 0.22, 0.55, -0.12, -0.22);
       else setArms(-0.62, 0.16, 0.38, -0.48, -0.12, -0.32);
       if (lFore.current) lFore.current.rotation.set(frog ? -0.2 : -0.45, 0, 0.06);
       if (rFore.current) rFore.current.rotation.set(frog ? -0.2 : -0.4, 0, -0.06);
       if (torso.current) {
         torso.current.position.y = 0.46;
-        torso.current.rotation.set(frog ? 0.5 : 0.32, -s * 0.1, 0);
+        // Run 158: on this rig a +x torso pitch tips the shoulders BACK (thighs +x swing the feet forward), so a
+        // forward lean is negative.
+        torso.current.rotation.set(frog ? -0.3 : -0.14, -s * 0.1, 0);
       }
-      root.current.rotation.x = frog ? 0.12 : 0.1;
+      root.current.rotation.x = frog ? 0.1 : 0.1;
       root.current.rotation.z = sneak ? -s * 0.04 : 0;
-      root.current.position.y = -0.18;
+      root.current.position.y = frog ? -0.3 : -0.18;
       return;
     }
 

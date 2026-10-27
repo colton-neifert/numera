@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { KidRig } from "./kidRig";
-import { secretFound, toyCoins } from "./discovery";
+import { secretFound, toyCoins, payWin } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_TRUNK, TREE_HOME } from "./field";
@@ -51,16 +51,16 @@ function HideSeek() {
     const ds = Math.hypot(live.x - SELA_HIDE.x, live.z - SELA_HIDE.z);
     if (!bram.current && db < 1.4) {
       bram.current = true;
-      pay(8, "findbram");
+      payWin(8, "findbram");
       live.listen = "Bram!! Behind the tree. “I was bark.”";
     }
     if (!sela.current && ds < 1.4) {
       sela.current = true;
-      pay(8, "findsela");
+      payWin(8, "findsela");
       live.listen = "Sela. Under the long arm. “I was a quiet rock.”";
     }
     if (bram.current && sela.current) {
-      pay(12, "hideboth");
+      payWin(12, "hideboth");
       live.listen = "You found them both. They want to hide again later.";
     }
     if (bg.current) bg.current.visible = !bram.current;

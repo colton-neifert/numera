@@ -33,6 +33,9 @@ await page.waitForTimeout(700);
 await page.screenshot({ path: `${D}/2-blast.png` });
 await page.waitForTimeout(2500);
 await page.screenshot({ path: `${D}/3-open.png` });
+await page.evaluate((c) => { const g = window.__gameTest.live().y; c.y += g; c.ly += g; window.__cam158 = c; }, { x: 39.0, y: 5.0, z: 33.2, lx: 44.0, ly: 0.8, lz: 26.5 });
+await page.waitForTimeout(1500);
+await page.screenshot({ path: `${D}/3b-chest.png` });
 const flag = await page.evaluate(() => (window.__gameTest.get().openedChests ?? []).filter((s) => s.startsWith("meadow:cw")));
 console.log("flags after blast", JSON.stringify(flag), "listen", await page.evaluate(() => window.__gameTest.live().listen));
 // Walk in: step along the doorway axis a little at a time (warp straight into the nook).

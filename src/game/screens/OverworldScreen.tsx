@@ -150,6 +150,10 @@ class WorldBoundary extends Component<{ children: ReactNode }, { err: string }> 
   }
 }
 
+/** Run 158 NO_CHEATS: dev builds, or the live game opened with ?dev=1. */
+const DEV_UI =
+  import.meta.env.DEV || (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1");
+
 function CoordsHud() {
   const [txt, setTxt] = useState("");
   useEffect(() => {
@@ -2877,6 +2881,9 @@ export function OverworldScreen() {
       <FightOverlay />
       <TouchPad hidden={Boolean(coach || pack || talkId || dinePhase || mailSend || got || nameHorse || skip)} />
       <DevPanel />
+      {/* Run 158 NO_CHEATS (Payton: "no cheats at bottom"): the cheat button and panel only exist in dev builds or
+          with ?dev=1 in the address; the live game shows nothing there. */}
+      {DEV_UI ? (
       <div
         className="pointer-events-auto absolute bottom-3 left-3 z-[70]"
         onWheel={(e) => e.stopPropagation()}
@@ -2940,6 +2947,7 @@ export function OverworldScreen() {
           </button>
         )}
       </div>
+      ) : null}
       <CharViewer />
       <SaveIndicator />
       <CoordsHud />

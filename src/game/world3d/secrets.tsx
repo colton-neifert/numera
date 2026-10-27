@@ -6,7 +6,7 @@ import { ChickenModel, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
 import { beamAmt, chestKindOf, lidOpen } from "./chestFeel";
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
 import { useMemo, useRef, useState } from "react";
-import { secretFound, toyCoins } from "./discovery";
+import { secretFound, toyCoins, payWin } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
@@ -3392,7 +3392,7 @@ function MoonPondSecret() {
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 7.4) {
       if (live.hat === "mask" && night && live.stillT > 2.4 && !live.smashed.mermaid) {
-        pay(40, "A mermaid waved. Then she was a rupee.", "mermaid");
+        pay(40, "A mermaid waved.", "mermaid");
       } else {
       live.hint = caught.current ? "The pond remembers you." : "Moon fish. F to scoop one";
       if (!caught.current && consumeTalk()) {
@@ -3590,7 +3590,7 @@ function SneezeTree() {
       live.hint = "ACHOO.";
       puffAt(x, z, y + 1.6);
       if (!live.smashed.sneeze) {
-        pay(10, "The tree sneezed rupees on you.", "sneeze");
+        pay(10, "Something was hiding there. You found it.", "sneeze");
       } else live.hint = "It already sneezed today.";
     } else if (d < 2.2) live.hint = "This tree looks allergic.";
   });
@@ -3620,7 +3620,7 @@ function JumpMole() {
       out.current = 4.2;
       sfx.thud();
       live.hint = "A mole hated the stomping.";
-      if (!live.smashed.mole) pay(15, "It tossed a rupee and hid.", "mole");
+      if (!live.smashed.mole) pay(15, "Something was hiding there. You found it.", "mole");
     }
     if (out.current > 0) out.current -= dt;
     const show = out.current > 0 ? Math.min(1, out.current) : 0;
@@ -3709,7 +3709,7 @@ function TinyHole() {
       if (!got.current && consumeTalk()) {
         got.current = true;
         secretTake("tiny-hole");
-        pay(30, "A mouse house. They left a fat rupee.");
+        pay(30, "A mouse house.");
         live.tinyT = 0;
         bump((v) => v + 1);
       }
@@ -3747,7 +3747,7 @@ function HideBarrel() {
       hidT.current += dt;
       live.hint = "Nobody can see you. F to hop out";
       if (hidT.current > 3.5 && !live.smashed.barrel) {
-        pay(10, "A rupee was hiding with you.", "barrel");
+        pay(10, "Something was hiding there. You found it.", "barrel");
       }
       if (consumeTalk()) {
         live.hideBarrel = false;
@@ -4183,7 +4183,7 @@ function WellLaps() {
     wrap.current += da;
     last.current = a;
     if (Math.abs(wrap.current) > Math.PI * 6 && !live.smashed.welllaps) {
-      pay(12, "You walked around the well three times. A coin was stuck in the bricks.", "welllaps");
+      payWin(12, "welllaps");
       wrap.current = 0;
     }
   });
@@ -4196,7 +4196,7 @@ function BombPond() {
     const b = live.lastBoom;
     if (!b) return;
     if (pondU(b.x, b.z) > 0.35) {
-      pay(10, "The pond jumped. A silver fish left a coin and went back under.", "bombpond");
+      pay(10, "The pond jumped.", "bombpond");
     }
   });
   return null;
@@ -4246,7 +4246,7 @@ function VaneShot() {
       (live.slash && Math.hypot(live.slash.x - x, live.slash.z - z) < 1.8) ||
       (live.lastBoom && Math.hypot(live.lastBoom.x - x, live.lastBoom.z - z) < 2.4);
     if (hit && !live.smashed.vaneshot) {
-      pay(9, "The arrow on the roof spun the wrong way. A coin fell.", "vaneshot");
+      pay(9, "The arrow on the roof spun the wrong way.", "vaneshot");
       if (live.slash) live.slash = null;
     }
   });
@@ -4292,7 +4292,7 @@ function ScarecrowLaps() {
     wrap.current += da;
     last.current = a;
     if (Math.abs(wrap.current) > Math.PI * 6 && !live.smashed.scarelaps) {
-      pay(12, "You walked around him three times. He remembered your face.", "scarelaps");
+      payWin(12, "scarelaps");
       wrap.current = 0;
     }
   });
@@ -4305,7 +4305,7 @@ function TreeSong() {
     if (live.house || live.smashed.treesong) return;
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 4.2 && live.ocarina) {
-      pay(10, "The house tree hummed with you. A leaf fell with a coin on it.", "treesong");
+      pay(10, "The house tree hummed with you.", "treesong");
     }
   });
   return null;
@@ -4318,7 +4318,7 @@ function FrogHome() {
     if (pondU(live.x, live.z) > 0.42) {
       live.carry = null;
       live.carryId = null;
-      pay(10, "You took the frog home. It dove. It left a coin like a thank you.", "froghome");
+      pay(10, "You took the frog home. It dove.", "froghome");
     }
   });
   return null;
@@ -4359,7 +4359,7 @@ function NightPondTune() {
     if (live.house || live.smashed.nightpond) return;
     if (!live.night || !live.ocarina) return;
     if (pondU(live.x, live.z) > 0.12 && pondU(live.x, live.z) < 0.55) {
-      pay(12, "Night water liked the song. A silver ring floated up, then sank, then left a coin.", "nightpond");
+      pay(12, "Night water liked the song.", "nightpond");
       useGame.getState().healGrass();
     }
   });
@@ -4461,7 +4461,7 @@ function WellFish() {
     if (live.holding !== "pole") return;
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 1.7 && consumeTalk()) {
-      pay(11, "You fished the well. A boot came up. There was a coin in the boot.", "wellfish");
+      pay(11, "You fished the well. A boot came up.", "wellfish");
     }
   });
   return null;
@@ -4489,7 +4489,7 @@ function FlowerWell() {
     if (live.carry !== "flower") return;
     if (Math.hypot(live.x - x, live.z - z) < 1.4 && consumeTalk()) {
       live.carry = null;
-      pay(8, "You dropped a flower in the well. A wish, maybe. A coin came back, definitely.", "flowerwell");
+      pay(8, "You dropped a flower in the well. A wish, maybe.", "flowerwell");
     }
   });
   return null;
@@ -4567,7 +4567,7 @@ function TownCone() {
       pos.current.z += -Math.cos(live.yaw) * 2.4;
       cool.current = 0.4;
       sfx.thud();
-      if (!live.smashed.towncone) pay(7, "The pinecone rolled. It hit a post. A coin fell out.", "towncone");
+      if (!live.smashed.towncone) pay(7, "The pinecone rolled. It hit a post.", "towncone");
     }
   });
   return (
@@ -4645,7 +4645,7 @@ function LaundryHop() {
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 1.6 && live.y > heightAt(x, z) + 1.1 && !live.grounded) {
       live.boostY = 8;
-      pay(8, "You jumped in the laundry. It smelled like soap. A coin was in a sock.", "laundryhop");
+      pay(8, "You jumped in the laundry. It smelled like soap.", "laundryhop");
     }
   });
   return null;
@@ -4684,7 +4684,7 @@ function PathRace() {
     if (home < 16 && Math.abs(live.speed) > 16) run.current = true;
     if (run.current && Math.abs(live.speed) < 6) run.current = false;
     if (run.current && town < 14 && home > 40) {
-      pay(12, "You ran the whole way to town without stopping. Gran would say that is how legs work.", "pathrace");
+      payWin(12, "pathrace");
       run.current = false;
     }
   });
@@ -4705,7 +4705,7 @@ function PathGourd() {
       pos.current.z += -Math.cos(live.yaw) * 2.2;
       cool.current = 0.45;
       sfx.thud();
-      if (!live.smashed.pathgourd) pay(7, "A gourd on the path. It bounced. Seeds went everywhere. One was a coin.", "pathgourd");
+      if (!live.smashed.pathgourd) pay(7, "A gourd on the path. It bounced. Seeds went everywhere.", "pathgourd");
     }
   });
   return (
@@ -4818,7 +4818,7 @@ function BramTag() {
     if (d < 1.25 && Math.abs(live.speed) > 16 && cool.current <= 0) {
       cool.current = 3;
       live.npcMood.bram = "laugh";
-      pay(8, "You tagged Bram. He said you are it. Then he ran behind the tree.", "bramtag");
+      payWin(8, "bramtag");
     }
   });
   return null;
@@ -5013,7 +5013,7 @@ function HenTune() {
     if (live.house || !live.ocarina || live.smashed.hentune) return;
     for (const c of Object.values(live.chickens)) {
       if (Math.hypot(live.x - c.x, live.z - c.z) < 4.5) {
-        pay(8, "The chickens danced. One laid a coin. That is not how eggs work.", "hentune");
+        pay(8, "The chickens danced. That is not how eggs work.", "hentune");
         break;
       }
     }
@@ -5038,7 +5038,7 @@ function PathButterfly() {
     if (Math.hypot(live.x - x, live.z - z) < 3.2) near.current += dt;
     else near.current = Math.max(0, near.current - dt);
     if (near.current > 4.5 && t > 0.88 && !live.smashed.followfly) {
-      pay(12, "You followed it. It sat on a rock. The rock had a coin under it.", "followfly");
+      pay(12, "You followed it. It sat on a rock.", "followfly");
     }
   });
   return (
@@ -5187,7 +5187,7 @@ function CutGrass() {
         if (n.current === 1) revealItem("coin");
         sfx.ok();
       } else sfx.thud();
-      if (n.current === 6 && !live.smashed.cutgrass) pay(8, "The long grass hid coins. Then it was just grass.", "cutgrass");
+      if (n.current === 6 && !live.smashed.cutgrass) pay(8, "Then it was just grass.", "cutgrass");
     });
   });
   return (
@@ -5218,7 +5218,7 @@ function SibCatch() {
     if (live.house || live.smashed.sibcatch) return;
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 1.15 && (live.slash || live.jumpStretch > 0.3 || live.carry)) {
-      pay(10, "You stole the catch. Bram said hey. Sela laughed.", "sibcatch");
+      payWin(10, "sibcatch");
       live.npcMood.bram = "mad";
       live.npcMood.sela = "laugh";
     }
@@ -5247,7 +5247,7 @@ function DockDive() {
     if (live.house || live.smashed.dockdive) return;
     if (!live.swim) return;
     if (Math.hypot(live.x - x, live.z - z) < 2.4 && live.y < pondSurfaceY() - 0.2) {
-      pay(10, "Under the dock it was dark. A coin was stuck to a post.", "dockdive");
+      pay(10, "Under the dock it was dark.", "dockdive");
     }
   });
   return null;
@@ -5330,7 +5330,7 @@ function DuskBugs() {
         b.got = true;
         n.current += 1;
         sfx.chime();
-        if (n.current >= 3 && !live.smashed.duskbugs) pay(8, "You caught the evening lights. They went out in your hands. A coin was left.", "duskbugs");
+        if (n.current >= 3 && !live.smashed.duskbugs) pay(8, "You caught the evening lights. They went out in your hands.", "duskbugs");
       }
     });
   });
@@ -5727,7 +5727,7 @@ function FoxChase() {
       p.x += (den.x - p.x) * dt * 0.45;
       p.z += (den.z - p.z) * dt * 0.45;
       if (Math.hypot(live.x - den.x, live.z - den.z) < 2.2 && Math.hypot(p.x - den.x, p.z - den.z) < 1.4) {
-        pay(20, "The den. A rupee. And a sock.", "foxden");
+        payWin(20, "foxden");
         live.listen = "The den. A rupee. And a sock.";
       }
     } else if (d < 8 && d > 0.2 && !lead.current) {
@@ -5736,7 +5736,7 @@ function FoxChase() {
       p.z += (p.z - live.z) * inv * 9 * dt;
       ran.current += dt;
       g.current.rotation.y = Math.atan2(-(p.x - live.x), -(p.z - live.z));
-      if (ran.current > 11 && !live.smashed.fox) pay(12, "The fox got tired of being chased.", "fox");
+      if (ran.current > 11 && !live.smashed.fox) payWin(12, "fox");
     }
     g.current.position.set(p.x, heightAt(p.x, p.z) + 0.22, p.z);
     if (d < 5 && !lead.current) live.listen = live.listen || "A fox. Chase it, or sit still.";
@@ -5766,7 +5766,7 @@ function NowhereMail() {
       live.hint = sent.current ? "You already mailed yourself." : "A mailbox with no house. F";
       if (!sent.current && consumeTalk()) {
         sent.current = true;
-        pay(15, "You mailed yourself a rupee. It arrived instantly.", "nowheremail");
+        pay(15, "It arrived instantly.", "nowheremail");
       }
     }
   });
@@ -5868,7 +5868,7 @@ function GhostBench() {
       ghost.current.position.z += (-6.4 - ghost.current.position.z) * 0.02;
       if (Math.hypot(live.x - (x + 4.2), live.z - (z - 6.4)) < 1.6) {
         pay(12, "ghostfollow");
-        live.listen = "It pointed at the grass. A rupee that is cold.";
+        live.listen = "It pointed at the grass.";
       }
       void gx;
       void gz;
@@ -5940,8 +5940,8 @@ function ConchHorn() {
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 1.6 && (consumeTalk() || live.ocarina)) {
       sfx.hoot();
-      pay(10, "A seagull dropped a rupee. Then it pointed at the pond.", "conch");
-      live.listen = "A seagull dropped a rupee. Then it pointed at the pond.";
+      pay(10, "Then it pointed at the pond.", "conch");
+      live.listen = "Then it pointed at the pond.";
     } else if (d < 1.8) live.listen = live.listen || "A conch. Blow it.";
   });
   return (
@@ -5974,7 +5974,7 @@ function Beanstalk() {
     if (grown.current) h.current += (12 - h.current) * (1 - Math.exp(-dt * 1.4));
     g.current.scale.y = Math.max(0.05, h.current / 12);
     if (grown.current && Math.hypot(live.x - x, live.z - z) < 1.1 && live.y > y + 6 && !live.smashed.beansteal) {
-      pay(25, "A cloud left a rupee on the top.", "beansteal");
+      pay(25, "Something was hiding there. You found it.", "beansteal");
     }
   });
   return (
@@ -6081,7 +6081,7 @@ function BananaPeel() {
       live.dizzyT = Math.max(live.dizzyT, 0.7);
       sfx.thud();
       live.hint = "A banana peel. Of course.";
-      if (!live.smashed.banana) pay(5, "You slipped. A rupee slipped with you.", "banana");
+      if (!live.smashed.banana) pay(5, "You slipped.", "banana");
     }
     g.current.position.set(p.x, heightAt(p.x, p.z) + 0.04, p.z);
   });
@@ -6164,7 +6164,7 @@ function DandelionBlow() {
         sfx.ok();
         live.flowers += 1;
         live.hint = "Make a wish.";
-        if (live.flowers >= 3 && !live.smashed.dandelion) pay(10, "Three wishes. One rupee. Fair.", "dandelion");
+        if (live.flowers >= 3 && !live.smashed.dandelion) pay(10, "Three wishes. Fair.", "dandelion");
       }
     }
   });
@@ -6446,8 +6446,8 @@ function SleepGiant() {
     const ear = { x: x + 2.2, z: z - 8 };
     if (Math.hypot(live.x - ear.x, live.z - ear.z) < 1.4 && live.y > y + 4) {
       addTrapSpot(ear.x, ear.z, 0.8, 5.2);
-      pay(20, "You walked into an ear. It is warm. A rupee was wax.", "sleepgiant");
-      live.listen = "You walked into an ear. It is warm. A rupee was wax.";
+      pay(20, "You walked into an ear. It is warm.", "sleepgiant");
+      live.listen = "You walked into an ear. It is warm.";
     }
     if (d < 6 && live.y > y + 4 && live.grounded && live.jumpN >= 3) {
       live.boostY = 16;
@@ -6486,7 +6486,7 @@ function StoneRing() {
     if (d > 5 && d < 11 && Math.abs(live.speed) > 2) {
       acc.current += da;
       if (Math.abs(acc.current) > Math.PI * 2 && !live.smashed.stonering) {
-        pay(25, "The stones hummed. A rupee hummed back.", "stonering");
+        payWin(25, "stonering");
       }
     } else acc.current *= 0.97;
     if (d < 12 && d > 4) live.listen = live.listen || "Walk the ring all the way around.";
@@ -6630,8 +6630,8 @@ function HammockNap() {
     addTrapSpot(x, z, 0.7, 0.7);
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 1.4 && (live.sit || live.stillT > 1.2) && !live.smashed.hammock) {
-      pay(10, "Best nap. Hearts came back. A rupee in the pocket.", "hammock");
-      live.listen = "Best nap. Hearts came back. A rupee in the pocket.";
+      pay(10, "Best nap. Hearts came back.", "hammock");
+      live.listen = "Best nap. Hearts came back.";
       useGame.getState().healAll();
     } else if (d < 1.6) live.listen = live.listen || "A hammock. Lie still.";
   });
@@ -6665,7 +6665,7 @@ function WetPaint() {
     }
     if (live.smashed.wetpaint && Math.hypot(live.x - (x + 4.2), live.z - (z + 3.6)) < 1.2) {
       pay(10, "paintend");
-      live.listen = "The last print. A rupee stuck in the grass.";
+      live.listen = "The last print.";
     }
   });
   return (
@@ -6690,8 +6690,8 @@ function CrabSteal() {
       p.z += (live.z - p.z) * dt * 1.4;
       if (d < 0.7) {
         p.got = true;
-        pay(10, "The crab took a crumb. It left a rupee. Even trade.", "crab");
-        live.listen = "The crab took a crumb. It left a rupee. Even trade.";
+        pay(10, "The crab took a crumb. Even trade.", "crab");
+        live.listen = "The crab took a crumb. Even trade.";
       }
     } else if (d < 2.2 && !p.got) {
       const inv = d > 0.1 ? 1 / d : 1;
@@ -6755,7 +6755,7 @@ function HowlHill() {
     if (live.house) return;
     const d = Math.hypot(live.x - STAR_HILL.x, live.z - STAR_HILL.z);
     if (d < 8 && live.night && (live.songOk || live.whistleN > 2) && !live.smashed.howl) {
-      pay(15, "Something howled back. It left a rupee.", "howl");
+      pay(15, "Something howled back.", "howl");
       sfx.hoot();
     } else if (d < 6 && live.night) live.hint = "A good hill for howling.";
   });
@@ -6772,7 +6772,7 @@ function CountSheep() {
       last.current = live.playT;
       n.current += 1;
       live.hint = `${n.current} sheep...`;
-      if (n.current >= 5 && !live.smashed.sheepcount) pay(10, "You fell asleep counting. A rupee snored.", "sheepcount");
+      if (n.current >= 5 && !live.smashed.sheepcount) payWin(10, "sheepcount");
     }
   });
   return null;
@@ -6794,7 +6794,7 @@ function HiccupApple() {
   useFrame(() => {
     if (live.appleAte >= 4 && !live.smashed.hiccup) {
       live.hint = "Hic. Hic.";
-      pay(5, "Hic. A rupee fell out.", "hiccup");
+      pay(5, "Hic.", "hiccup");
     }
   });
   return null;
@@ -7031,7 +7031,7 @@ function StarCatch() {
     if (live.house || !live.night) return;
     const d = Math.hypot(live.x - STAR_HILL.x, live.z - STAR_HILL.z);
     if (d < 8 && !live.grounded && live.y > heightAt(live.x, live.z) + 2.4 && !live.smashed.starcatch) {
-      pay(25, "You caught a star. Put it back, it said. You did.", "starcatch");
+      payWin(25, "starcatch");
     } else if (d < 6 && live.night) live.hint = "The stars feel close.";
   });
   return null;
@@ -7243,7 +7243,7 @@ function BirdOnHead() {
   useFrame(() => {
     if (live.house || live.mounted) return;
     if (live.stillT > 9 && Math.hypot(live.x - VX, live.z - VZ) < 40 && !live.smashed.birdhat) {
-      pay(10, "A bird sat on you. It left a rupee. Rude and fair.", "birdhat");
+      pay(10, "A bird sat on you. Rude and fair.", "birdhat");
     }
   });
   return null;
@@ -7289,7 +7289,7 @@ function CountClouds() {
     if (live.stillT > 1 && Math.abs(live.speed) < 0.15 && !live.mounted) {
       t.current += dt;
       if (t.current > 6 && !live.smashed.clouds) {
-        pay(8, "You counted clouds. There were seven. One was a sheep.", "clouds");
+        payWin(8, "clouds");
       }
     } else t.current = 0;
   });
@@ -7348,7 +7348,7 @@ function HugTree() {
     if (d < 1.7) {
       live.hint = "The tree looks huggable. F";
       if (consumeTalk() && !live.smashed.hugtree) {
-        pay(8, "The tree hugged back. Sap and a rupee.", "hugtree");
+        pay(8, "The tree hugged back.", "hugtree");
       }
     }
   });
@@ -7449,7 +7449,7 @@ function SockPeak() {
     if (d < 6) {
       live.hint = "A mountain of socks. F";
       if (consumeTalk() && !live.smashed.sockpeak) {
-        pay(20, live.smashed.townsock ? "You found the other sock. It is a mountain." : "Socks. So many socks. One rupee in a toe.", "sockpeak");
+        pay(20, live.smashed.townsock ? "You found the other sock. It is a mountain." : "Socks. So many socks.", "sockpeak");
       }
     }
   });
@@ -7512,7 +7512,7 @@ function FlowerSea() {
       live.hint = "A sea of flowers. Run.";
       if (run.current > 2.4 && !live.smashed.flowersea) {
         live.flowers += 3;
-        pay(15, "You ran a flower ocean. Pollen. A rupee.", "flowersea");
+        pay(15, "You ran a flower ocean. Pollen.", "flowersea");
       }
     } else run.current = Math.max(0, run.current - dt);
   });
@@ -7612,7 +7612,7 @@ function AntTable() {
       still.current += Math.abs(live.speed) < 0.4 ? dt : 0;
       live.hint = "A picnic table for giants. The ants invited you.";
       if (still.current > 2.2 && !live.smashed.anttable) {
-        pay(15, "You sat with the ants. They packed a rupee.", "anttable");
+        pay(15, "You sat with the ants.", "anttable");
       }
     } else still.current = 0;
   });
@@ -7652,7 +7652,7 @@ function BirdStack() {
       still.current += dt;
       live.hint = "Birds in a tower. Don't move.";
       if (still.current > 3.4 && !live.smashed.birdstack) {
-        pay(15, "They stacked on you. Then they left a rupee.", "birdstack");
+        pay(15, "They stacked on you.", "birdstack");
       }
     } else still.current = 0;
   });
@@ -7823,7 +7823,7 @@ function AcornWait() {
     if (live.house) return;
     const d = Math.hypot(live.x - ORCHARD_TREE.x, live.z - ORCHARD_TREE.z);
     if (d < 2.2 && live.stillT > 5.5 && Math.abs(live.speed) < 0.2 && !live.smashed.acorn) {
-      pay(8, "An acorn bonked you. A rupee was inside.", "acorn");
+      pay(8, "An acorn bonked you.", "acorn");
     }
   });
   return null;
@@ -7848,7 +7848,7 @@ function BreadHill() {
     if (d < 8) {
       live.hint = "This hill smells like toast. F";
       if (consumeTalk() && !live.smashed.bread) {
-        pay(20, "A loaf the size of a hill. No butter. A rupee.", "bread");
+        pay(20, "A loaf the size of a hill. No butter.", "bread");
       }
     }
   });
@@ -8051,7 +8051,7 @@ function KickCone() {
       live.hint = "A pinecone!";
       if (!kicked.current && !live.smashed.kickcone) {
         kicked.current = true;
-        pay(5, "You kicked a pinecone. It had a rupee in it. Why.", "kickcone");
+        pay(5, "You kicked a pinecone. Why.", "kickcone");
       }
     }
     p.x += p.vx * dt;
@@ -8343,8 +8343,8 @@ function TeaCup() {
     addTrapSpot(x, z, 1.1, 1.15);
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 1.4 && live.y > y + 0.8) {
-      pay(20, "You sat in a giant cup of cold tea. A rupee sank past your knee.", "teacup");
-      live.listen = "You sat in a giant cup of cold tea. A rupee sank past your knee.";
+      pay(20, "You sat in a giant cup of cold tea.", "teacup");
+      live.listen = "You sat in a giant cup of cold tea.";
     } else if (d < 2.2 && live.wetT > 0.6) {
       pay(12, "You poured. Now it is tea. Sort of.", "teacupfill");
       live.listen = "You poured. Now it is tea. Sort of.";
@@ -8469,7 +8469,7 @@ function GiantSandwich() {
     if (d < 4) {
       live.hint = "A sandwich the size of a shed. F";
       if (consumeTalk() && !live.smashed.sandwich) {
-        pay(20, "Nobody claimed it. You took a rupee from the pickle.", "sandwich");
+        pay(20, "Nobody claimed it.", "sandwich");
       }
     }
   });
@@ -8504,7 +8504,7 @@ function BounceCastle() {
       live.boostY = 14;
       sfx.jump();
       live.hint = "A castle you are supposed to bounce in.";
-      if (!live.smashed.bouncecastle) pay(15, "The walls are air. The rupee was real.", "bouncecastle");
+      if (!live.smashed.bouncecastle) pay(15, "The walls are air.", "bouncecastle");
     }
   });
   return (
@@ -8532,7 +8532,7 @@ function LostCard() {
     if (d < 1.8) {
       live.hint = "A library card. In a field. F";
       if (consumeTalk() && !live.smashed.lostcard) {
-        pay(10, "Due date: yesterday. Fine: one rupee. You kept it.", "lostcard");
+        pay(10, "Due date: yesterday. You kept it.", "lostcard");
       }
     }
   });
@@ -9180,7 +9180,7 @@ function LookUpSky() {
     else t.current = 0;
     if (t.current > 0.4 && !live.smashed.skyrup) {
       live.boostY = 6;
-      pay(12, "You hopped in place. The sky tipped rupees.", "skyrup");
+      pay(12, "You hopped in place.", "skyrup");
     }
   });
   return null;
@@ -9434,7 +9434,7 @@ function CircleSpin() {
     yaw0.current = live.yaw;
     if (Math.abs(acc.current) > Math.PI * 2.2 && !live.smashed.circlerup) {
       acc.current = 0;
-      pay(9, "You walked in a circle. A rupee got dizzy and fell.", "circlerup");
+      pay(9, "You walked in a circle.", "circlerup");
       live.dizzyT = 1.2;
     }
   });
@@ -9531,7 +9531,7 @@ function LongWalk() {
     if (live.house || live.mounted) return;
     if (Math.abs(live.speed) > 2) steps.current += Math.abs(live.speed) * dt;
     if (steps.current > 420 && !live.smashed.longwalk) {
-      pay(12, "You just walked. And walked. A rupee was tired for you.", "longwalk");
+      pay(12, "You just walked. And walked.", "longwalk");
     }
   });
   return null;
@@ -9686,7 +9686,7 @@ function ThreeHops() {
     }
     last.current = live.jumpN;
     if (n.current >= 4 && !live.smashed.threehop) {
-      pay(6, "You hopped in place. A rupee hopped too.", "threehop");
+      pay(6, "You hopped in place.", "threehop");
     }
   });
   return null;
@@ -9894,7 +9894,7 @@ function DoorKnock() {
       n.current += 1;
       sfx.thud();
       if (n.current >= 3 && !live.smashed.doorknock) {
-        pay(8, "Three knocks. A sleepy voice said we are closed. Then a rupee under the door.", "doorknock");
+        pay(8, "Three knocks. A sleepy voice said we are closed.", "doorknock");
       }
       return;
     }
@@ -10094,7 +10094,7 @@ function TownBell() {
       rings.current += 1;
       live.slash = null;
       if (rings.current >= 3 && !live.smashed.bell3) {
-        pay(12, "Three hits. A coin fell out of the bell.", "bell3");
+        pay(12, "Three hits.", "bell3");
       }
     }
     void dt;
@@ -10709,7 +10709,7 @@ function HomeHoop() {
       p.vx = fx * Math.min(16, 6 + Math.abs(live.speed));
       p.vz = fz * Math.min(16, 6 + Math.abs(live.speed));
       sfx.thud();
-      if (!live.smashed.homehoop) pay(5, "A hoop. It rolls if you kick it.", "homehoop");
+      if (!live.smashed.homehoop) payWin(5, "homehoop");
     }
     p.x += p.vx * dt;
     p.z += p.vz * dt;
@@ -10721,7 +10721,7 @@ function HomeHoop() {
       p.vx = 0;
       p.vz = 0;
       sfx.ok();
-      if (!live.smashed.hoopsign) pay(8, "It stuck on the sign.", "hoopsign");
+      if (!live.smashed.hoopsign) payWin(8, "hoopsign");
     }
     g.current.position.set(p.x, heightAt(p.x, p.z) + 0.42, p.z);
     g.current.rotation.x = p.spin;

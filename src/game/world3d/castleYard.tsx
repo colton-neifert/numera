@@ -244,7 +244,7 @@ export function stepCastleShop(talk: boolean) {
     let best: Shop | null = null;
     let bestD = 2.3;
     for (const s of SHOPS) {
-      const d = Math.hypot(live.x - s.x, live.z - (s.z + 1.6));
+      const d = Math.hypot(live.x - s.x, live.z - (s.z - 1.6));
       if (d < bestD) {
         best = s;
         bestD = d;
@@ -361,8 +361,10 @@ export function collideCastle(nx: number, nz: number): { x: number; z: number } 
     for (const s of SHOPS) {
       // Run 148 STALL_GAP (playtest): the box now runs on to the keep facade (z 86.8). The strip behind the front-row
       // stalls was a dead-end pocket: you slid in beside the aisle and the camera, behind you, was inside the stall.
-      const z0 = s.z + STALL_Z0;
-      const z1 = Math.max(s.z + STALL_Z0 + STALL_D, KEEP_FACE_Z);
+      // Run 158 STALL_FLIP: stalls now face the yard (−z), so the counter front is at s.z − 0.95 and the back rack
+      // (s.z + 1.15) runs on to the keep facade.
+      const z0 = s.z - (STALL_Z0 + STALL_D);
+      const z1 = Math.max(s.z - STALL_Z0, KEEP_FACE_Z);
       const p = pushAabb(x, z, s.x, (z0 + z1) / 2, STALL_HW, (z1 - z0) / 2, 0.3);
       if (p) {
         x = p.x;
@@ -474,7 +476,7 @@ function Stall({ shop, y }: { shop: Shop; y: number }) {
   const shelf = SHELF[shop.id] ?? [];
   const stripes = 6;
   return (
-    <group position={[shop.x, y, shop.z]} userData={{ camFade: true }} /* Run 148 STALL_CAM */>
+    <group position={[shop.x, y, shop.z]} rotation={[0, Math.PI, 0]} userData={{ camFade: true }} /* Run 148 STALL_CAM; Run 158 STALL_FLIP: fronts face the yard, not the keep wall */>
       {/* Run 140 (iPad): the six stalls were ~1/8 of all overworld draw calls from the yard (dozens of little boxes each).
           The stall never moves, so bake it; the counter stock and the pick ring move and stay live. */}
       <StaticMerge>
@@ -613,8 +615,8 @@ export function stallAvoid(x: number, z: number, r = 0.35): { x: number; z: numb
   for (const s of SHOPS) {
     const x0 = s.x - 1.4 - r;
     const x1 = s.x + 1.4 + r;
-    const z0 = s.z - 1.15 - r;
-    const z1 = s.z + COUNTER_Z + 0.5 + r;
+    const z0 = s.z - COUNTER_Z - 0.5 - r;
+    const z1 = s.z + 1.15 + r;
     if (x < x0 || x > x1 || z < z0 || z > z1) continue;
     // Shortest way out.
     const out = [
@@ -662,10 +664,10 @@ export function CastleYard() {
         for (const deg of [0, 30, -30, 50, -50, 65, -65]) {
           const th = (deg * Math.PI) / 180;
           const cx = s.x + Math.sin(th) * BAZ_CAM_R;
-          const cz = s.z + COUNTER_Z + Math.cos(th) * BAZ_CAM_R;
+          const cz = s.z - COUNTER_Z - Math.cos(th) * BAZ_CAM_R;
           if (!clearSpot(s, [[cx - s.x, cz - s.z]], 0.45)) continue;
           const lineX = s.x + Math.sin(th) * 1.15;
-          const hz = s.z + 1.65;
+          const hz = s.z - 1.65;
           const side = [-BAZ_SIDE, BAZ_SIDE].find((o) => clearSpot(s, [[lineX + o - s.x, hz - s.z]], 0.35));
           if (side == null) continue;
           live.x = lineX + side;
@@ -677,13 +679,13 @@ export function CastleYard() {
         }
         if (!placed) {
           live.x = s.x - 1.05;
-          live.z = s.z + 1.75;
+          live.z = s.z - 1.75;
           bazCam.x = s.x + 0.35;
-          bazCam.z = s.z + 3.6;
+          bazCam.z = s.z - 3.6;
         }
-        live.yaw = 0;
+        live.yaw = Math.PI;
       }
-      live.shotCam = { x: bazCam.x, y: y + BAZ_CAM_UP, z: bazCam.z, lx: s.x, ly: y + 0.75, lz: s.z + COUNTER_Z - 0.2 };
+      live.shotCam = { x: bazCam.x, y: y + BAZ_CAM_UP, z: bazCam.z, lx: s.x, ly: y + 0.75, lz: s.z - COUNTER_Z + 0.2 };
       camOwned.current = true;
       live.speed = 0;
     } else if (camOwned.current) {
@@ -700,8 +702,8 @@ export function CastleYard() {
         <N64Person
           key={s.id}
           look={{ ...GUARD, tunic: s.tunic, kit: "apron", beard: false, hair: "#5a3a22" }}
-          x={s.x + 0.35}
-          z={s.z - 0.3}
+          x={s.x - 0.35}
+          z={s.z + 0.3}
           floorY={y}
           facing={0}
           stay

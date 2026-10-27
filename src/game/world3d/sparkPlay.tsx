@@ -79,7 +79,7 @@ function PaperPlane() {
       o.z -= dt * 2.4;
       if (o.a > 4) {
         pay(7, "paperplane");
-        live.listen = "It landed in the grass. A rupee was folded in the wing.";
+        live.listen = "It landed in the grass.";
         o.fly = false;
         o.a = 0;
         o.x = TREE_TRUNK.x + 2.2;

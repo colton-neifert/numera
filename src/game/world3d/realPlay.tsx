@@ -745,13 +745,13 @@ function HomeInside() {
     }
     if (db < 1.1 && live.sit && !live.smashed.underbed) {
       pay(9, "underbed");
-      live.listen = "Gran keeps coins under the bed. She said not to look.";
+      live.listen = "Gran keeps her treasures under the bed. She said not to look.";
     }
     const dr = Math.hypot(live.x - rug.x, live.z - rug.z);
     if (!rugUp.current && dr < 0.95 && (live.stompT > 0 || live.slash)) {
       rugUp.current = true;
       pay(8, "homerug");
-      live.listen = "The rug hid a coin. Rugs do that.";
+      live.listen = "Just dust under the rug. Rugs do that.";
     }
     if (rugG.current) rugG.current.rotation.x = rugUp.current ? 0.9 : 0;
     const dtb = Math.hypot(live.x - table.x, live.z - table.z);
@@ -802,7 +802,7 @@ function DeckToys() {
       potHit.current = true;
       sfx.thud();
       pay(7, "deckpot");
-      live.listen = "The pot went off the deck. Dirt. And a rupee.";
+      live.listen = "The pot went off the deck. Dirt.";
     }
     if (potG.current) {
       potG.current.rotation.z = potHit.current ? 1.4 : 0;
@@ -975,7 +975,7 @@ function FountainWish() {
         live.listen = "You already wished today.";
       }
     }
-    if (d < 2.1) live.listen = live.listen || "The town fountain. People throw coins in.";
+    if (d < 2.1) live.listen = live.listen || "The town fountain.";
   });
   return (
     <mesh position={[FOUNTAIN.x, y + 0.08, FOUNTAIN.z]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -1090,7 +1090,7 @@ function BroomFind() {
     if (!used.current && d < 1.2 && (talkOk() || live.slash || live.stompT > 0)) {
       used.current = true;
       pay(7, "broomsweep");
-      live.listen = "You swept. A rupee was in the dirt.";
+      live.listen = "You swept. The step looks nice now.";
       if (g.current) g.current.visible = false;
     }
     if (d < 1.5 && !used.current) live.listen = live.listen || "A broom by the stall.";
@@ -1441,7 +1441,7 @@ function KnotHole() {
       if (!got.current && (live.slash || talkOk())) {
         got.current = true;
         pay(8, "knothole");
-        live.listen = "A rupee in the tree. Birds were saving it.";
+        live.listen = "A shiny button in the tree. Birds were saving it.";
       }
     }
   });

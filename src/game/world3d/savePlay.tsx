@@ -106,7 +106,7 @@ function OakChest() {
     if (d < 1.3 && live.smashed.tookkey && !open.current) {
       open.current = true;
       pay(18, "oakchest");
-      live.listen = "The little key fit. Gran’s rainy-day rupees.";
+      live.listen = "The little key fit. Gran's rainy-day jar.";
       sfx.ok();
     }
     if (lid.current) lid.current.rotation.x += ((open.current ? -1.1 : 0) - lid.current.rotation.x) * (1 - Math.exp(-dt * 6));

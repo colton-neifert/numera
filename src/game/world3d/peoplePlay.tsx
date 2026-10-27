@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { secretFound, toyCoins } from "./discovery";
+import { secretFound, toyCoins, payWin } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_TRUNK, FLAG_AT, KEEP_Z } from "./field";
@@ -162,7 +162,7 @@ function KidRace() {
       const d = Math.hypot(live.x - MILL_AT.x, live.z - MILL_AT.z);
       if (d < 3.4) {
         on.current = false;
-        pay(12, "kidrace");
+        payWin(12, "kidrace");
         live.listen = t.current > 0 ? "You won. They are breathing hard." : "They got there. Barely.";
       }
       if (t.current <= 0 && d >= 3.4) {
@@ -194,7 +194,7 @@ function YardCat() {
     if (g.current) g.current.position.set(c.x, heightAt(c.x, c.z) + 0.18, c.z);
     if (shown.current && Math.hypot(live.x - hole.x, live.z - hole.z) < 1.2) {
       pay(10, "cathole");
-      live.listen = "The cat knew. A rupee in the hole.";
+      live.listen = "The cat knew. A mouse hole.";
     }
     if (d < 2) live.listen = live.listen || "A cat. It wants you to follow.";
   });
@@ -227,7 +227,7 @@ function DogDig() {
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 1.3 && live.stillT > 1.1) {
       pay(8, "dogdig");
-      live.listen = "The dog dug. You waited. There was a rupee.";
+      live.listen = "The dog dug. You waited.";
     }
     if (d < 1.7) live.listen = live.listen || "A dog is digging. Wait.";
   });

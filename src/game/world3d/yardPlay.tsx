@@ -1,5 +1,5 @@
 import { useRef, type MutableRefObject } from "react";
-import { secretFound, toyCoins } from "./discovery";
+import { secretFound, toyCoins, payWin } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_TRUNK, TREE_HOME, TREE_HOUSE_H, TREE_HD, POND } from "./field";
@@ -249,7 +249,7 @@ function ShoeToss() {
       if (g.current) g.current.position.set(s.x, y + 0.2 + Math.sin(u * Math.PI) * 1.4, s.z);
       if (u >= 1) {
         s.flying = false;
-        pay(8, "shoetoss");
+        payWin(8, "shoetoss");
         live.listen = "Ringer. Or close. Gran used to win this.";
       }
     }
@@ -438,7 +438,7 @@ function FetchStick() {
       s.z = live.fangZ;
       s.y = heightAt(s.x, s.z) + 0.42;
       if (Math.hypot(live.x - s.x, live.z - s.z) < 1.35) {
-        pay(8, "fangfetch");
+        payWin(8, "fangfetch");
         live.listen = "He brought it back. He looks very pleased with himself.";
         live.stickFly = null;
         return;
@@ -469,7 +469,7 @@ function NightCount() {
   useFrame(() => {
     if (live.house || live.dusk < 0.7) return;
     if (live.stillT > 1.4 && live.grounded && !live.sit) {
-      pay(8, "starcount");
+      payWin(8, "starcount");
       live.listen = "You counted. You lost count. That is how stars work.";
     }
   });

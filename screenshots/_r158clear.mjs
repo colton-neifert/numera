@@ -36,11 +36,12 @@ const R = await page.evaluate(async ([X, Z]) => {
     const x = X + Math.cos((a / 24) * 6.283) * r, z = Z + Math.sin((a / 24) * 6.283) * r;
     const hd = hutD(x, z), td = Math.min(...trees.map((t) => Math.hypot(t.x - x, t.z - z) - t.r));
     const pd = propD(x, z);
-    const ok = hd > 6 && td > 3.5 && pd > 2.5 && !f.standingInWater(x, z) && f.pathU(x, z) < 0.2;
+    const ok = hd > 3 && td > 2.5 && pd > 1.2 && !f.standingInWater(x, z) && f.pathU(x, z) < 0.2;
     if (ok) best.push({ x: +x.toFixed(1), z: +z.toFixed(1), r, hd: +hd.toFixed(1), td: +td.toFixed(1), pd: +pd.toFixed(1) });
     if (best.length > 4) break;
+    if (r === 8 && a % 3 === 0) best.push({ dbg: 1, x: +x.toFixed(1), z: +z.toFixed(1), hd: +hd.toFixed(1), td: +td.toFixed(1), pd: +pd.toFixed(1), w: f.standingInWater(x, z), p: +f.pathU(x, z).toFixed(2) });
   }
-  return { here: { inHut: inHut(X, Z), hd: hutD(X, Z) }, best: best.slice(0, 5) };
+  return { here: { inHut: inHut(X, Z), hd: hutD(X, Z) }, best: best.slice(0, 14) };
 }, [X, Z]);
 console.log(JSON.stringify(R));
 await browser.close();

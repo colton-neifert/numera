@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { secretFound, toyCoins } from "./discovery";
+import { secretFound, toyCoins, payWin } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_TRUNK, POND, pondU, pondSurfaceY, BELL_AT } from "./field";
@@ -99,7 +99,7 @@ function TargetPlank() {
     const sling = live.slingShot && d < 14 && d > 2;
     if (!down.current && (shot || boom || sling)) {
       down.current = true;
-      pay(10, "targetplank");
+      payWin(10, "targetplank");
       live.listen = "The target rang. A plank fell.";
       sfx.thud();
     }

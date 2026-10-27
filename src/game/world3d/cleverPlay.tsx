@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { secretFound, toyCoins } from "./discovery";
+import { secretFound, toyCoins, payWin } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_TRUNK, TREE_HOME, TREE_HOUSE_H, TREE_HD } from "./field";
@@ -63,7 +63,7 @@ function KickHoop() {
     const to = Math.hypot(b.x - hoop.x, b.z - hoop.z);
     if (!scored.current && to < 0.55 && Math.hypot(b.vx, b.vz) > 1.2) {
       scored.current = true;
-      pay(10, "kickhoop");
+      payWin(10, "kickhoop");
       live.listen = "In. The hoop rang.";
       sfx.ok();
     }
@@ -98,7 +98,7 @@ function MudPrints() {
     const d = Math.hypot(live.x - end.x, live.z - end.z);
     if (d < 1.15 && live.stillT > 0.6) {
       pay(10, "mudprints");
-      live.listen = "The prints stopped. You dug. A rupee.";
+      live.listen = "The prints stopped. You dug.";
     }
     if (Math.hypot(live.x - start.x, live.z - start.z) < 2.2)
       live.listen = live.listen || "Muddy prints. Follow them.";
@@ -165,7 +165,7 @@ function AtticPainting() {
     if (live.house !== "yours") return;
     if (Math.abs(live.z - (TREE_HOME.z - TREE_HD + 0.4)) < 0.7 && Math.abs(live.x - TREE_HOME.x) < 1.1 && talkOk()) {
       pay(8, "painting");
-      live.listen = "The painting hung crooked. Behind it, a rupee.";
+      live.listen = "The painting hung crooked.";
     }
   });
   return (

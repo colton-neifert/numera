@@ -54,7 +54,7 @@ function IceBlock() {
     const on = Math.hypot(o.x - plate.x, o.z - plate.z) < 1.1;
     if ((boom || (live.cookT > 0 && d < 2.2)) && !live.smashed.iceblock) {
       pay(14, "iceblock");
-      live.listen = "The ice went. Water under it. A rupee that was stuck.";
+      live.listen = "The ice went. Water under it.";
       if (g.current) g.current.visible = false;
     }
     if (on && !live.smashed.iceblock) {
@@ -106,7 +106,7 @@ function BoulderCave() {
       live.cave = true;
       live.x = cave.x;
       live.z = cave.z;
-      live.listen = "A little cave. Someone hid a rupee and a sock.";
+      live.listen = "A little cave.";
       pay(14, "cavestock");
     }
     if (inC.current && live.climbH > 1.8) {

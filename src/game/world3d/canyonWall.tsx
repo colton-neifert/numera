@@ -133,8 +133,8 @@ function canyonTex() {
       const strata = Math.sin((v * 6 + vnoise(u * 3, v * 3, 3, 7) * 0.9) * Math.PI * 2) * 0.05;
       // Crevices: thin dark seams where a ridged noise is near zero.
       const r = Math.abs(vnoise(u * 4, v * 6, 4, 9) * 2 - 1);
-      const crev = r < 0.025 ? (0.025 - r) * 7 : 0;
-      const val = Math.min(1.05, Math.max(0.5, 0.7 + (n - 0.5) * 0.45 + strata - crev));
+      const crev = r < 0.012 ? (0.012 - r) * 6 : 0;
+      const val = Math.min(1.05, Math.max(0.55, 0.72 + (n - 0.5) * 0.36 + strata - crev));
       const k = (y * S + x) * 4;
       img.data[k] = Math.min(255, val * 240);
       img.data[k + 1] = Math.min(255, val * 232);
@@ -288,6 +288,35 @@ export function nookReach(x: number, z: number) {
   return 0;
 }
 
+let caveG: THREE.BufferGeometry | null = null;
+/** Upper half of a lumpy ellipsoid seen from inside: the nook's cave. Vertex colours fade from the lit mouth to a dark back. */
+function caveGeo() {
+  if (caveG) return caveG;
+  const g = new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  const p = g.getAttribute("position") as THREE.BufferAttribute;
+  const col: number[] = [];
+  const c = new THREE.Color();
+  const mouth = new THREE.Color("#a08462");
+  const back = new THREE.Color("#4a3826");
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const y = p.getY(i);
+    const z = p.getZ(i);
+    const bump = 1 + Math.sin(x * 7.1 + z * 3.3) * 0.07 + Math.sin(y * 9.2 + x * 4.1) * 0.05 + Math.sin(z * 11.3 - y * 5.7) * 0.04;
+    const k = y < 0.02 ? 1 : bump;
+    p.setXYZ(i, x * NOOK_HALF * k, y * 3.0 * k, z * NOOK_DEPTH * 0.52 * k);
+    const depth = Math.min(1, Math.max(0, (z + 1) / 2));
+    c.copy(mouth).lerp(back, 0.15 + depth * 0.6);
+    col.push(c.r, c.g, c.b);
+  }
+  const uv = g.getAttribute("uv") as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * 1.5);
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  caveG = g;
+  return g;
+}
+
 function NookView({ n }: { n: Nook }) {
   const f = useMemo(() => nookFrame(n), [n]);
   const plug = useRef<THREE.Group>(null);
@@ -363,24 +392,25 @@ function NookView({ n }: { n: Nook }) {
       </group>
       {/* Open: a dark hollow (floor, walls, back, roof) with rubble and the prize. */}
       <group ref={hole} visible={false}>
-        <mesh position={[0, 0.02, NOOK_DEPTH / 2]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[NOOK_HALF * 2, NOOK_DEPTH + 0.4]} />
-          {lamb("#4a3a2a")}
+        {/* Run 158: a real little rock cave (lumpy dome, dirt floor, a few stones), lit warm at the mouth and dark at the back. */}
+        <mesh geometry={caveGeo()} position={[0, 0, NOOK_DEPTH * 0.55]}>
+          <meshLambertMaterial vertexColors map={canyonTex()} side={THREE.BackSide} emissive="#3a2a1c" />
         </mesh>
-        <mesh position={[0, 1.7, NOOK_DEPTH - 0.05]}>
-          <planeGeometry args={[NOOK_HALF * 2, 3.4]} />
-          <meshLambertMaterial color="#2a2018" side={THREE.DoubleSide} />
+        <mesh position={[0, 0.03, NOOK_DEPTH * 0.55]} rotation={[-Math.PI / 2, 0, 0]} scale={[NOOK_HALF * 0.98, NOOK_DEPTH * 0.5, 1]}>
+          <circleGeometry args={[1, 20]} />
+          {lamb("#5a4532")}
         </mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={s} position={[s * NOOK_HALF, 1.7, NOOK_DEPTH / 2]} rotation={[0, (s * Math.PI) / 2, 0]}>
-            <planeGeometry args={[NOOK_DEPTH, 3.4]} />
-            <meshLambertMaterial color="#3a2c20" side={THREE.DoubleSide} />
+        {[
+          [-0.6, 2.6, 0.22],
+          [0.55, 2.9, 0.28],
+          [-0.45, 1.3, 0.16],
+          [0.7, 1.7, 0.14],
+        ].map(([x, z, r], i) => (
+          <mesh key={i} position={[x!, r! * 0.6, z!]} rotation={[i, i * 1.3, 0]}>
+            <dodecahedronGeometry args={[r!, 1]} />
+            {lamb(i % 2 ? "#6a5238" : "#7c6446", { kind: "stone" })}
           </mesh>
         ))}
-        <mesh position={[0, 3.4, NOOK_DEPTH / 2]} rotation={[Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[NOOK_HALF * 2, NOOK_DEPTH]} />
-          <meshLambertMaterial color="#2a2018" side={THREE.DoubleSide} />
-        </mesh>
       </group>
       <group ref={debris} visible={false}>
         {Array.from({ length: 7 }, (_, i) => (
