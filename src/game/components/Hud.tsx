@@ -455,9 +455,9 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
     // The wild pond and Echo Glade lie outside the Heartland ring (collideRidge); only chart them once visited.
     ...((quests?.map_wild ?? 0) >= 1 ? [road({ x: VX, z: VZ }, { x: WILD_POND.x, z: WILD_POND.z })] : []),
   ];
-  const blobs: { x: number; z: number; r: number; color: string }[] = [
+  const blobs: { x: number; z: number; r: number; rz?: number; color: string }[] = [
     { x: VX, z: VZ, r: 42, color: "rgba(90,130,56,0.42)" },
-    { x: CASTLE_FIELD.x, z: CASTLE_FIELD.z, r: CASTLE_FIELD.r, color: "rgba(120,160,70,0.3)" }, // Run 153 Oakstead Field
+    { x: CASTLE_FIELD.x, z: CASTLE_FIELD.z, r: CASTLE_FIELD.rx, rz: CASTLE_FIELD.rz, color: "rgba(120,160,70,0.3)" }, // Run 153 Oakstead Field
     { x: 0, z: KEEP_Z, r: 22, color: "rgba(90,86,78,0.5)" },
     { x: POND.x, z: POND.z, r: 14, color: "rgba(48,110,140,0.48)" },
     { x: LOFT.x, z: LOFT.z, r: 10, color: "rgba(140,90,50,0.35)" },
@@ -482,7 +482,7 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
             left: `${px(b.x)}%`,
             top: `${pz(b.z)}%`,
             width: `${pr(b.r) * 2}%`,
-            height: `${(b.r / (z1 - z0)) * 200}%`,
+            height: `${((b.rz ?? b.r) / (z1 - z0)) * 200}%`,
             transform: "translate(-50%, -50%)",
             background: `radial-gradient(circle, ${b.color} 0%, transparent 70%)`,
           }}

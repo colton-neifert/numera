@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { CASTLE_FIELD, castleFieldD, heightAt } from "./field";
+import { CASTLE_FIELD, castleFieldD, fieldEdgePoint, fieldEdgeR, heightAt } from "./field";
 import { FIELD_GATES, GATE_HALF, gatePoint, FIELD_NAME } from "./castleField";
 import { signTex } from "./castleYard";
 import { lamb } from "./mats";
@@ -19,18 +19,18 @@ function ringTrees(): Tree[] {
   let seed = 153;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const R = CASTLE_FIELD.r;
-  for (const [row, off, n] of [[0, 3.2, 104], [1, 8.4, 118], [2, 14, 126]] as const) {
+  for (const [row, off, n] of [[0, 3.2, 300], [1, 8.4, 322], [2, 14, 344]] as const) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + row * 0.021 + (rnd() - 0.5) * 0.02;
       // Leave the gate gaps (a little wider on the outer rows so the way reads from far off).
       const gap = FIELD_GATES.some((g) => {
         const da = Math.abs(Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a)));
-        return da * (R + off) < GATE_HALF + 2.2 + row * 1.4;
+        return da * (fieldEdgeR(Math.cos(g.a), Math.sin(g.a)) + off) < GATE_HALF + 2.2 + row * 1.4;
       });
       if (gap) continue;
-      const rr = R + off + (rnd() - 0.5) * 2.2;
-      const x = CASTLE_FIELD.x + Math.cos(a) * rr;
-      const z = CASTLE_FIELD.z + Math.sin(a) * rr;
+      const p = fieldEdgePoint(a, off + (rnd() - 0.5) * 2.2);
+      const x = p.x;
+      const z = p.z;
       out.push({ x, z, y: heightAt(x, z) - 0.3, s: 1.6 + rnd() * 0.9, h: 1 + rnd() * 0.45 + row * 0.12, r: rnd() * 6.28, pine: rnd() < 0.55 });
     }
   }

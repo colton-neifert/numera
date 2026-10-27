@@ -40,9 +40,56 @@ export const JAIL_Z = 74;
  * reached only through two gates (village road south, Sun Meadow east). Same ground and coordinates as before, so the
  * castle, its moat, drawbridge, yard and every story hook and save spot keep working; the ring just walls it off.
  */
-export const CASTLE_FIELD = { x: 0, z: 100, r: 62 };
+// Run 154 FIELD2 (Payton: "way bigger, it's the main horse-riding area"): an ellipse 344 x 120 m across the whole
+// valley floor north of the castle hill (the valley's ridge wall caps it at z ~150). The castle keeps its exact spot
+// near the middle; `r` is a nominal radius: castleFieldD()
+// returns r + (metres past the ellipse edge along the ray from the centre), so every "d vs r + offset" test (ring
+// rows, gate bands, arrivals) still reads in metres from the edge.
+export const CASTLE_FIELD = { x: 0, z: 88, r: 150, rx: 172, rz: 60 };
+/** Ellipse radius from the centre toward (dx, dz). */
+export function fieldEdgeR(dx: number, dz: number) {
+  const h = Math.hypot(dx, dz) || 1;
+  const c = dx / h;
+  const s = dz / h;
+  return 1 / Math.sqrt((c / CASTLE_FIELD.rx) ** 2 + (s / CASTLE_FIELD.rz) ** 2);
+}
+/** Point `off` metres past the edge at angle a (atan2 about the centre). */
+export function fieldEdgePoint(a: number, off = 0) {
+  const r = fieldEdgeR(Math.cos(a), Math.sin(a)) + off;
+  return { x: CASTLE_FIELD.x + Math.cos(a) * r, z: CASTLE_FIELD.z + Math.sin(a) * r };
+}
 export function castleFieldD(x: number, z: number) {
-  return Math.hypot(x - CASTLE_FIELD.x, z - CASTLE_FIELD.z);
+  const dx = x - CASTLE_FIELD.x;
+  const dz = z - CASTLE_FIELD.z;
+  return CASTLE_FIELD.r + Math.hypot(dx, dz) - fieldEdgeR(dx, dz);
+}
+/** Field relief: one long slope up to a high flat plateau (west), and a few hollows. Zero near the castle. */
+export const FIELD_PLATEAU = { x: -112, z: 90, top: 16, foot: 54, h: 12 };
+export const FIELD_HOLLOWS = [
+  { x: -40, z: 128, r: 13, d: 2.2 },
+  { x: 120, z: 112, r: 16, d: 2.4 },
+  { x: 60, z: 128, r: 14, d: 2.0 },
+];
+export function fieldShape(x: number, z: number) {
+  const n = ((x - CASTLE_FIELD.x) / CASTLE_FIELD.rx) ** 2 + ((z - CASTLE_FIELD.z) / CASTLE_FIELD.rz) ** 2;
+  if (n > 1.05) return 0;
+  let y = 0;
+  const P = FIELD_PLATEAU;
+  const d = Math.hypot(x - P.x, z - P.z);
+  if (d < P.top) y += P.h;
+  else if (d < P.foot) {
+    const u = 1 - (d - P.top) / (P.foot - P.top);
+    y += P.h * u * u * (3 - 2 * u);
+  }
+  for (const H of FIELD_HOLLOWS) {
+    const e = Math.hypot(x - H.x, z - H.z);
+    if (e < H.r) {
+      const u = 1 - e / H.r;
+      y -= H.d * u * u * (3 - 2 * u);
+    }
+  }
+  // Fade out toward the tree ring so the trunks stand on the old ground.
+  return n < 0.85 ? y : y * Math.max(0, (1.05 - n) / 0.2);
 }
 /** Inside Oakstead Field, `pad` metres past the ring counts as inside too. */
 export function inCastleField(x: number, z: number, pad = 0) {
@@ -650,8 +697,11 @@ export function moundLift(x: number, z: number) {
     const dx = Math.abs(x - p.x) - p.hx;
     const dz = Math.abs(z - p.z) - p.hz;
     const d = Math.hypot(Math.max(0, dx), Math.max(0, dz));
-    if (d < 9) {
-      const u = d / 9;
+    // Run 154 (Payton's "brown wall"): a fixed 9 m ease cut a 7-11 m swell into a near-vertical bank along the
+    // village's north edge. The ease now widens with the swell's height, so it rolls down as a grassy hill (<~35°).
+    const ease = Math.max(9, y * 3.2);
+    if (d < ease) {
+      const u = d / ease;
       y *= u * u * (3 - 2 * u);
     }
   }
@@ -842,7 +892,7 @@ export function padRetainWalls() {
 }
 
 export function fieldHeight(x: number, z: number): number {
-  return eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z))));
+  return eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z);
 }
 
 /**
@@ -1209,7 +1259,13 @@ export const PATH_RUNS: { pts: [number, number][]; half: number }[] = (() => {
     { half: 3.2, pts: [[100, -90], [220, -90], [800, -200], [1800, -320], [3380, -400]] },
     { half: 3.2, pts: [[0, -30], [0, 40], [0, 280], [-40, 900], [-100, 2000], [-160, 3460]] },
     { half: 3.0, pts: [[-110, VZ], [-400, -40], [-1200, 200], [-2200, -180]] },
-    { half: 2.9, pts: [[10, -58], [40, 80], [200, 400], [540, 1200], [540, 4560]] },
+    { half: 2.9, pts: [[10, -58], [4, 18], [0, 40], [40, 80], [200, 400], [540, 1200], [540, 4560]] },
+    // Run 154 FIELD2: Oakstead Field riding paths (castle, plateau, hollows, the east gate, the jump course).
+    { half: 2.4, pts: [[-30, 92], [-70, 96], [-100, 92], [-112, 90]] },
+    { half: 2.2, pts: [[34, 96], [100, 92], [140, 90], [172, 88]] },
+    { half: 2.0, pts: [[-30, 92], [-38, 112], [-40, 120]] },
+    { half: 2.0, pts: [[100, 92], [116, 104]] },
+    { half: 2.0, pts: [[20, 125], [52, 126]] },
     { half: 0.72, pts: DEER_TRAIL },
     { half: 0.52, pts: CLIFF_TRAIL },
     { half: 0.62, pts: SOUTH_TRAIL },

@@ -1,5 +1,6 @@
 import { Dollhouse } from "./dollhouse";
 import { miniHidesHud } from "./minigame";
+import { FieldSpots } from "./fieldSpots";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
@@ -6437,6 +6438,7 @@ function WorldScene({
       {worldId === "meadow" ? <ForestPocket /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
+      {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />

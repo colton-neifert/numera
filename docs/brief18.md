@@ -31,3 +31,15 @@
   paddock, course moved inside, fieldSpots.tsx). Gate QA: "meadow out" failed and needs fixing before commit.
 - Queue: FIELD2 -> field wall seam fix -> flute sustain + test kit -> dad battle army/audio/punch -> rock holes and grottos/Reviver
   -> waterfall dive -> shield sledding with bowling pins.
+
+### Run 154 stop point (FIELD2, 2026-10-26 ~21:50 CDT)
+- Shipped: test kit audit + flute sustain (3609bd3); bigger Oakstead Field + brown-wall fix (this commit).
+- Field: ellipse rx172 x rz60 centred (0,88) across the valley floor (the ridge wall caps it north at z~150; the
+  first 300x400 draft ran through the ridge rock and the ridge collider threw the hero back — that was the
+  "meadow out" failure). West plateau (h12) with lookout cairn, 3 hollows (standing stones in one), paddock, the jump
+  course at z60, paths. Gates: village S, meadow E, high NE (a 0.654, on the NE road), north (pi/2, on the north road).
+  qa-field-gates: 16/16 walk+ride ok. Horse rides the plateau slope 3.6 -> 15.3 m without stopping.
+- Brown wall: moundLift's 9 m house-pad ease cut the swells into 7-11 m banks along the village's north edge; ease now
+  max(9, 3.2*height). Steep (>45deg) cells in x-90..90, z-70..30: 246 -> 51 (left ones are the east brook banks).
+  Payton's "hero at far left" was not reproduced (no HUD in his shot; likely a cut-scene cam) — open.
+- Next: dad battle (battle2-sheet.png), rock holes, waterfall dive, sledding.

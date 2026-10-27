@@ -11,9 +11,11 @@ import { heightAt } from "./field";
 import { live } from "./live";
 import { fmtTime, registerMini } from "./minigame";
 
-export type Hurdle = { x: number; z: number; half: number; h: number; course?: number };
+/** A fence line. Default runs along z (blocks motion in x); `alongX` runs along x (blocks motion in z). */
+export type Hurdle = { x: number; z: number; half: number; h: number; course?: number; alongX?: boolean };
 /** Course runs along +x. */
-export const COURSE = { x: 138, z: 104, len: 80 };
+// Run 154 FIELD2: the course now lies inside the bigger Oakstead Field, east of the castle path.
+export const COURSE = { x: 40, z: 60, len: 80 };
 export const COURSE_FENCES = 6;
 export const COURSE_PAR = 16;
 export const COURSE_REWARD = 20;
@@ -23,7 +25,21 @@ export const HURDLES: Hurdle[] = [
   ...Array.from({ length: COURSE_FENCES }, (_, i) => ({ x: COURSE.x + 12 + i * 12.5, z: COURSE.z, half: 2.6, h: 0.9, course: i })),
   // A tall stone wall beside the course: too tall to jump, she stops.
   { x: COURSE.x + 36, z: COURSE.z + 9, half: 2.2, h: 1.9 },
+  // The west paddock: four low rail fences (jumpable), a gap on the path side.
+  ...paddock(-62, 62, 12, 10),
 ];
+
+function paddock(cx: number, cz: number, hx: number, hz: number): Hurdle[] {
+  return [
+    { x: cx - hx, z: cz, half: hz, h: 0.9 },
+    { x: cx + hx, z: cz - hz * 0.5 - 1.6, half: hz * 0.5 - 1.6, h: 0.9 },
+    { x: cx + hx, z: cz + hz * 0.5 + 1.6, half: hz * 0.5 - 1.6, h: 0.9 },
+    { x: cx, z: cz - hz, half: hx, h: 0.9, alongX: true },
+    { x: cx, z: cz + hz, half: hx, h: 0.9, alongX: true },
+  ];
+}
+/** Swap to the fence's frame: `u` across the fence line, `v` along it. */
+const fr = (h: Hurdle, x: number, z: number) => (h.alongX ? { u: z - h.z, v: x - h.x } : { u: x - h.x, v: z - h.z });
 
 /** Thickness each side of a fence line the horse (nose/rump) cannot enter unless airborne high enough. */
 const PAD = 1.05;
@@ -33,16 +49,23 @@ export function hurdleBlock(x0: number, z0: number, x1: number, z1: number, lift
   let x = x1;
   // Committed to a fence jump: she carries over (the arc is sized to clear it).
   if (jumping) return { x, z: z1 };
+  let z = z1;
   for (const h of HURDLES) {
-    if (Math.abs(z1 - h.z) > h.half + 0.3) continue;
+    const p1 = fr(h, x, z);
+    if (Math.abs(p1.v) > h.half + 0.3) continue;
     if (lift > h.h * 0.4 && h.h <= HURDLE_MAX) continue;
-    const a = x0 - h.x;
-    const b = x - h.x;
+    const a = fr(h, x0, z0).u;
+    const b = p1.u;
     // Coming from either side (a frame can start right on the pad line after the last clamp).
-    if (a <= -pad * 0.5 && b > -pad) x = Math.min(x0, h.x - pad);
-    else if (a >= pad * 0.5 && b < pad) x = Math.max(x0, h.x + pad);
+    let u = b;
+    if (a <= -pad * 0.5 && b > -pad) u = Math.min(a, -pad);
+    else if (a >= pad * 0.5 && b < pad) u = Math.max(a, pad);
+    if (u !== b) {
+      if (h.alongX) z = h.z + u;
+      else x = h.x + u;
+    }
   }
-  return { x, z: z1 };
+  return { x, z };
 }
 
 /** A fence she should jump now: ahead (1.0..3.0 m past the nose line), low enough, and she is moving at speed. */
@@ -52,11 +75,13 @@ export function hurdleAhead(x: number, z: number, yaw: number, speed: number) {
   const fz = -Math.cos(yaw);
   for (const h of HURDLES) {
     if (h.h > HURDLE_MAX) continue;
-    if (Math.abs(fx) < 0.35) continue; // riding along the fence, not at it
-    const t = (h.x - x) / fx; // distance along heading to the fence line
+    const fu = h.alongX ? fz : fx;
+    const fv = h.alongX ? fx : fz;
+    if (Math.abs(fu) < 0.35) continue; // riding along the fence, not at it
+    const p = fr(h, x, z);
+    const t = -p.u / fu; // distance along heading to the fence line
     if (t < 1.0 || t > 3.0) continue;
-    const zc = z + fz * t;
-    if (Math.abs(zc - h.z) > h.half) continue;
+    if (Math.abs(p.v + fv * t) > h.half) continue;
     return h;
   }
   return null;
@@ -143,7 +168,7 @@ function Fence({ h }: { h: Hurdle }) {
       </mesh>
     );
   return (
-    <group position={[h.x, y, h.z]}>
+    <group position={[h.x, y, h.z]} rotation={[0, h.alongX ? Math.PI / 2 : 0, 0]}>
       {[-h.half, h.half].map((s) => (
         <mesh key={s} position={[0, h.h / 2 + 0.05, s]} material={WOOD} castShadow>
           <boxGeometry args={[0.16, h.h + 0.1, 0.16]} />
@@ -183,7 +208,7 @@ export function HorseCourse() {
   const vis = useRef<THREE.Group>(null);
   useFrame((_, dt0) => {
     stepCourse(Math.min(0.1, dt0));
-    if (vis.current) vis.current.visible = Math.hypot(live.x - (COURSE.x + COURSE.len / 2), live.z - COURSE.z) < 170;
+    if (vis.current) vis.current.visible = Math.hypot(live.x - (COURSE.x + COURSE.len / 2), live.z - COURSE.z) < 240;
   });
   return (
     <group ref={vis}>

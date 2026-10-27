@@ -1,4 +1,4 @@
-import { CASTLE_FIELD, castleFieldD, heightAt } from "./field";
+import { CASTLE_FIELD, castleFieldD, fieldEdgePoint, fieldEdgeR, heightAt } from "./field";
 import { live } from "./live";
 import { beginRealm, onSurface } from "./realms";
 
@@ -13,6 +13,9 @@ export type FieldGate = { id: string; a: number; out: string };
 export const FIELD_GATES: FieldGate[] = [
   { id: "village", a: -Math.PI / 2, out: "Oakstead" }, // south, on the castle road from the village
   { id: "meadow", a: 0, out: "Sun Meadow" }, // east, out onto the open meadow
+  // Run 154 FIELD2: the bigger field reaches the north road and the high road, so each gets a gate on its line.
+  { id: "high", a: 0.654, out: "Sun Meadow" }, // north-east, where the high road leaves
+  { id: "north", a: Math.PI / 2, out: "North Road" }, // north, the long road to the pass
 ];
 export const GATE_HALF = 3.4; // half-width of the walkable gap (m)
 const ARRIVE = 6.5; // arrival inside the field, past the trigger band (1.8 m)
@@ -21,8 +24,7 @@ const BAND = 1.8;
 let coolUntil = 0;
 
 export function gatePoint(g: FieldGate, off = 0) {
-  const r = CASTLE_FIELD.r + off;
-  return { x: CASTLE_FIELD.x + Math.cos(g.a) * r, z: CASTLE_FIELD.z + Math.sin(g.a) * r };
+  return fieldEdgePoint(g.a, off);
 }
 
 /** Yaw that faces along +n (the game's forward is (-sin yaw, -cos yaw)). */
@@ -35,7 +37,7 @@ function gateAt(x: number, z: number) {
   const dz = z - CASTLE_FIELD.z;
   for (const g of FIELD_GATES) {
     const along = dx * Math.cos(g.a) + dz * Math.sin(g.a);
-    if (along < CASTLE_FIELD.r * 0.5) continue; // the far side of the field is not this gate
+    if (along < fieldEdgeR(Math.cos(g.a), Math.sin(g.a)) * 0.5) continue; // the far side of the field is not this gate
     const side = -dx * Math.sin(g.a) + dz * Math.cos(g.a);
     if (Math.abs(side) < GATE_HALF) return g;
   }
@@ -81,7 +83,9 @@ export function collideCastleField(nx: number, nz: number) {
   const gate = gateAt(nx, nz);
   if (gate) return null; // the gap is open ground; the trigger band does the rest
   const clampTo = (r: number) => {
-    const s = r / (d1 || 1);
+    const dx = nx - CASTLE_FIELD.x;
+    const dz = nz - CASTLE_FIELD.z;
+    const s = (fieldEdgeR(dx, dz) + r - R) / (Math.hypot(dx, dz) || 1);
     return { x: CASTLE_FIELD.x + (nx - CASTLE_FIELD.x) * s, z: CASTLE_FIELD.z + (nz - CASTLE_FIELD.z) * s };
   };
   if (d0 < R + MID) {
