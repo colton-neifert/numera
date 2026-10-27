@@ -16,6 +16,46 @@ const simT = (clock: { elapsedTime: number }) => (globalThis as { __reelT?: numb
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 const SKIN = "#b3402f";
 const SKIN_D = "#8a2c22";
+/** Matte mottled skin (one shared texture): uneven blotches, pores and faint vein-dark streaks, so it isn't flat paint. */
+function skinTex() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d")!;
+  x.fillStyle = "#ffffff";
+  x.fillRect(0, 0, 128, 128);
+  let s = 5;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 260; i++) {
+    const v = 200 + Math.floor(r() * 55);
+    x.fillStyle = `rgba(${v},${v - 12},${v - 16},0.35)`;
+    x.beginPath();
+    x.arc(r() * 128, r() * 128, 2 + r() * 9, 0, Math.PI * 2);
+    x.fill();
+  }
+  x.strokeStyle = "rgba(110,40,30,0.18)";
+  for (let i = 0; i < 18; i++) {
+    x.lineWidth = 0.6 + r();
+    x.beginPath();
+    let px = r() * 128, py = r() * 128;
+    x.moveTo(px, py);
+    for (let k = 0; k < 4; k++) x.lineTo((px += (r() - 0.5) * 24), (py += r() * 18));
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+let SKIN_TEX: THREE.Texture | null = null;
+const tex = () => (SKIN_TEX ??= skinTex());
+let MATS: Record<string, THREE.Material> | null = null;
+/** Shared skin set: body, darker creases/hands, and the head (vertex-shaded) all use the same matte texture. */
+function skinMats() {
+  if (MATS) return MATS;
+  const m = (color: string, flat: boolean, vc = false) => new THREE.MeshStandardMaterial({ color, map: tex(), roughness: 0.82, metalness: 0, flatShading: flat, vertexColors: vc });
+  MATS = { skin: m(SKIN, false), skinFlat: m(SKIN, true), dark: m(SKIN_D, false), head: m("#ffffff", true, true) };
+  return MATS;
+}
 const HAIR = "#e6e2da";
 const HAIR_2 = "#c8c2b8";
 /** Hair clumps around the back and sides (the face, about +-0.75 rad, stays clear). Ragged: every length differs. */
@@ -85,7 +125,7 @@ function makeCloak(seed = 7) {
 
 /** The snarling mouth: a band along a curve whose corners turn down. */
 function mouthBand(x: number, y: number) {
-  const my = -0.47 - 0.9 * x * x;
+  const my = -0.46 - 2.6 * x * x;
   return Math.exp(-(((y - my) / 0.045) ** 2)) * Math.exp(-((x / 0.27) ** 4));
 }
 const g3 = (x: number, y: number, z: number, cx: number, cy: number, cz: number, sx: number, sy = sx, sz = sx) =>
@@ -167,13 +207,13 @@ function Head() {
   return (
     <group scale={R}>
       <mesh geometry={geo}>
-        <meshLambertMaterial vertexColors flatShading />
+        <primitive object={skinMats().head} attach="material" />
       </mesh>
       {/* clenched teeth bared in the snarl */}
       {/* snarl: a dark open mouth whose corners pull down, with clenched teeth bared across it */}
       {[-0.24, -0.16, -0.08, 0, 0.08, 0.16, 0.24].map((tx) => {
-        const my = -0.5 - 1.1 * tx * tx;
-        const tilt = -2.2 * tx;
+        const my = -0.46 - 2.6 * tx * tx;
+        const tilt = -4.6 * tx;
         return (
           <group key={tx}>
             <mesh position={facePoint(tx, my, 0.9, -0.01)} rotation={[0, 0, tilt]}>
@@ -210,7 +250,7 @@ function Head() {
           {/* ears: pointed, set flush on the side of the head */}
           <mesh position={facePoint(s * 1, 0.05, -0.05, 0.08)} rotation={[0.25, 0, s * -1.25]} scale={[0.55, 1, 0.28]}>
             <coneGeometry args={[0.2, 0.62, 5]} />
-            <meshLambertMaterial color={SKIN} flatShading />
+            <primitive object={skinMats().skinFlat} attach="material" />
           </mesh>
         </group>
       ))}
@@ -272,17 +312,17 @@ function Arm({ side, pose, anim }: { side: 1 | -1; pose: "idle" | "cast"; anim?:
     <group ref={up} position={[side * 0.74, 2.6, 0]}>
       <mesh position={[0, -0.36, 0]}>
         <capsuleGeometry args={[0.19, 0.5, 4, 8]} />
-        <meshLambertMaterial color={SKIN} />
+        <primitive object={skinMats().skin} attach="material" />
       </mesh>
       <group ref={fore} position={[0, -0.74, 0]}>
         <mesh position={[0, -0.32, 0]}>
           <capsuleGeometry args={[0.16, 0.46, 4, 8]} />
-          <meshLambertMaterial color={SKIN} />
+          <primitive object={skinMats().skin} attach="material" />
         </mesh>
         <Band r={0.18} h={0.24} n={8} y={-0.5} />
         <mesh position={[0, -0.7, 0]}>
           <boxGeometry args={[0.17, 0.2, 0.11]} />
-          <meshLambertMaterial color={SKIN_D} />
+          <primitive object={skinMats().dark} attach="material" />
         </mesh>
       </group>
     </group>
@@ -406,13 +446,13 @@ export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "
       {/* torso: broad, bare chest under the open cloak */}
       <mesh position={[0, 2.1, 0]} scale={[1, 1, 0.6]}>
         <cylinderGeometry args={[0.74, 0.44, 1.3, 8]} />
-        <meshLambertMaterial color={SKIN} flatShading />
+        <primitive object={skinMats().skinFlat} attach="material" />
       </mesh>
       {/* broad flat male chest: angular pec plates set into the torso, a sternum line, and abs */}
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * 0.25, 2.34, 0.33]} rotation={[0.12, s * 0.22, s * -0.08]}>
           <boxGeometry args={[0.44, 0.3, 0.1]} />
-          <meshLambertMaterial color={SKIN} flatShading />
+          <primitive object={skinMats().skinFlat} attach="material" />
         </mesh>
       ))}
       {/* six-pack: 2 x 3 ab blocks over a dark plate, so the creases between them read clearly */}
@@ -424,7 +464,7 @@ export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "
         [-1, 1].map((s) => (
           <mesh key={`${k}${s}`} position={[s * 0.095, 2.09 - k * 0.16, 0.36 - k * 0.012]} rotation={[0.1, s * 0.12, 0]}>
             <boxGeometry args={[0.14, 0.125, 0.1]} />
-            <meshLambertMaterial color={SKIN} flatShading />
+            <primitive object={skinMats().skinFlat} attach="material" />
           </mesh>
         )),
       )}
@@ -439,7 +479,7 @@ export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "
       {/* neck + head: thin, long, wrinkled, old */}
       <mesh position={[0, 2.86, 0]}>
         <cylinderGeometry args={[0.11, 0.14, 0.26, 8]} />
-        <meshLambertMaterial color={SKIN_D} />
+        <primitive object={skinMats().dark} attach="material" />
       </mesh>
       <group position={[0, 3.34, 0.03]} scale={1.6}>
         <Head />
@@ -462,7 +502,7 @@ export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * 0.7, 2.62, 0]} scale={[1, 0.85, 0.9]}>
           <icosahedronGeometry args={[0.24, 1]} />
-          <meshLambertMaterial color={SKIN} flatShading />
+          <primitive object={skinMats().skinFlat} attach="material" />
         </mesh>
       ))}
       <Arm side={1} pose={pose} anim={anim} />
