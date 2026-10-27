@@ -11,6 +11,7 @@ import { playTheme, unlockAudio } from "../audio";
  */
 const IDLE = 30;
 export const ATTRACT_SRC = "/game/attract/attract.mp4";
+const ATTRACT_ON_IDLE = false;
 
 export function NumeriaLogo({ className = "" }: { className?: string }) {
   return (
@@ -56,7 +57,9 @@ export function TitleRide({ onStart }: { onStart: () => void }) {
   // Idle clock: 30 s with no input on the dusk or title screen starts the attract video.
   useEffect(() => {
     idle.current = 0;
-    if (mode === "attract") return;
+    // Run 154 STORY_FIX (Payton: "it plays over and over"): the old attract video (pre-Oakstead-Field footage) looped
+    // every 30 s of idle. It no longer starts on its own; the title just stays on the sunset ride.
+    if (mode === "attract" || !ATTRACT_ON_IDLE) return;
     const t = window.setInterval(() => {
       idle.current += 1;
       if (idle.current >= IDLE) setMode("attract");

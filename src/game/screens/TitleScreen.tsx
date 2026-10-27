@@ -19,7 +19,8 @@ import type { GradeBand } from "../types";
 
 const BEATS = PROLOGUE;
 // Run 150 STORY_STILLS (Payton): a few key still pictures, not one per line.
-const STILL_BEATS = new Set([0, 1, 3, 5]);
+// Run 154 STORY_FIX: the hero-from-behind still (odd crop, a stray blade at the edge) is dropped.
+const STILL_BEATS = new Set([0, 1, 3]);
 // Run 150 STORY_STILLS re-shoot: real in-game renders in the current look (one still picture each).
 const STILL_IMG: Record<number, string> = { 0: "/game/story/stills/vale.jpg", 1: "/game/story/stills/jewels.jpg", 3: "/game/story/stills/night.jpg", 5: "/game/story/stills/you.jpg" };
 
@@ -258,7 +259,10 @@ export function TitleScreen() {
   const heroLook = useGame((s) => s.heroLook);
   const { isPending } = useCurrentUserState();
   const [beat, setBeat] = useState(0);
-  const [phase, setPhase] = useState<"story" | "cinema" | "dad" | "nag" | "ride" | "files" | "hero" | "look" | "year" | "edit">("ride");
+  // Run 154 STORY_FIX: ?dad=1 on the game itself plays the dad battle once, then returns to the title (and drops the
+  // parameter so a reload doesn't replay it).
+  const dadOnly = useRef(typeof window !== "undefined" && new URLSearchParams(window.location.search).has("dad"));
+  const [phase, setPhase] = useState<"story" | "cinema" | "dad" | "nag" | "ride" | "files" | "hero" | "look" | "year" | "edit">(dadOnly.current ? "dad" : "ride");
   const [fade, setFade] = useState(true);
   const [draft, setDraft] = useState(heroName);
   const [slots, setSlots] = useState<FileSlot[]>([{ empty: true }, { empty: true }, { empty: true }]);
@@ -429,18 +433,42 @@ export function TitleScreen() {
       {phase === "cinema" ? (
         <ForgeCinema onDone={finishCinema} />
       ) : phase === "dad" ? (
-        <DadBattle onDone={() => setPhase("hero")} />
+        <DadBattle
+          onDone={() => {
+            if (dadOnly.current) {
+              dadOnly.current = false;
+              try {
+                const u = new URL(window.location.href);
+                u.searchParams.delete("dad");
+                window.history.replaceState(null, "", u.toString());
+              } catch {
+                /* ignore */
+              }
+              setPhase("ride");
+              return;
+            }
+            setPhase("hero");
+          }}
+        />
       ) : phase === "story" ? (
         <div className="relative z-20 flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
+          {/* Run 154 STORY_FIX (Payton: the stills "look really weird"): they were small low-res thumbnails in a gold
+              box. Now each one fills the screen behind the words (cover-cropped, so any iPad aspect works), with a
+              slow push-in and a dark wash so the text reads, fading with the beat. */}
+          {STILL_IMG[beat] && STILL_BEATS.has(beat) ? (
+            <div className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-[1100ms] ${fade ? "opacity-100" : "opacity-0"}`}>
+              <img key={beat} src={STILL_IMG[beat]} alt="" className="story-still absolute inset-0 size-full object-cover" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.25)_0%,rgba(0,0,0,0.78)_100%)]" />
+              <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 to-transparent" />
+            </div>
+          ) : null}
           <div
-            className={`max-w-xl transition-opacity duration-[1100ms] ease-in-out ${
+            className={`relative max-w-xl [text-shadow:0_2px_12px_rgba(0,0,0,0.9)] transition-opacity duration-[1100ms] ease-in-out ${
               fade ? "opacity-100" : "opacity-0"
             }`}
           >
             {(current.vid || current.img) && STILL_BEATS.has(beat) ? (
-              STILL_IMG[beat] ? (
-                <img src={STILL_IMG[beat]} alt="" className="mx-auto mb-6 aspect-video w-full max-w-md rounded-md border border-[#c9a227]/35 object-cover" />
-              ) : (
+              STILL_IMG[beat] ? null : (
                 <StoryShot kind={shotFromVid(current.vid, current.kicker)} />
               )
             ) : null}

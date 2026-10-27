@@ -1002,3 +1002,7 @@ button:focus-visible {
 .z-20, .z-30 { transition: opacity 0.22s ease; }
 body.cine .z-20, body.cine .z-30 { opacity: 0 !important; pointer-events: none !important; }
 body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }
+
+/* Run 154 STORY_FIX: full-screen story stills drift in slowly (a gentle push-in, soft so low-poly edges don't shimmer). */
+@keyframes story-push { from { transform: scale(1.04); } to { transform: scale(1.14); } }
+.story-still { animation: story-push 12s ease-out forwards; filter: saturate(1.05) blur(0.6px); }
