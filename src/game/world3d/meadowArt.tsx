@@ -1328,7 +1328,7 @@ export function MeadowTufts() {
       if (Math.random() < 0.22) {
         live.drops.push({
           id: `t-${i}`,
-          kind: Math.random() < 0.4 ? "heart" : "coin",
+          kind: "coin", // Run 156 HEART_HUNT: plain tufts give coins; hearts come from the pink grass and small rocks
           x: b.x,
           z: b.z,
           y: 0.3,

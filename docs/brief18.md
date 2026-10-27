@@ -114,3 +114,9 @@
 - New "Hero's Tunic" entry on the Clothes page.
 - Equip/Use/sound panel unchanged. QA: screenshots/_r156pack.mjs (apple 20→24 hp). Sheet: run156/pack-sheet.png.
 - Not done yet: bananas, flowers, cooked foods beyond fish; taking the shirt off and NPCs reacting.
+
+## Run 156e — Heart hunt cleanup + farm plot on the ground
+- Hearts come only from the pink heart grass (longGrass, Run 152) and from small rocks you lift and throw (breakables). Run 152 missed two places where hearts still dropped: sword-mown lawn (lush/grass.tsx, 22% of drops were hearts) and the cuttable tufts in meadowArt (40% of drops). Both now give coins only. Enemy drops are unchanged.
+- Farm dirt plot is now a 14x10 grid that follows heightAt (it was a flat sheet hanging out over the slope); crops sit on the ground too.
+- QA: _r156hearts.mjs slashes 120 times in a plain field and gets 0 hearts, but also 0 coins, so the probe's slash didn't really mow grass there. The fix is a code-level constant. Plot shot: run156/farm-plot.png.
+- Stopped 1:10 AM CT. Next: bananas, flowers and cooked foods for the pack; taking the shirt off and NPC reactions; mouths that move when NPCs talk.

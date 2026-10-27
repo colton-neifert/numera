@@ -393,7 +393,7 @@ function LushGrassField({ low }: { low: boolean }) {
         if (live.drops.length < 6 && Math.random() < 0.18) {
           live.drops.push({
             id: `cut-${live.playT.toFixed(3)}-${live.cutN}`,
-            kind: Math.random() < 0.22 ? "heart" : "coin",
+            kind: "coin", // Run 156 HEART_HUNT (Payton): hearts only from the pink heart grass and small rocks, never from any grass
             x: sx + (Math.random() - 0.5) * 0.4,
             y: 0.3,
             z: sz + (Math.random() - 0.5) * 0.4,

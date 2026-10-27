@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CanvasTexture, SRGBColorSpace } from "three";
+import { CanvasTexture, PlaneGeometry, SRGBColorSpace } from "three";
 import { useDisposable } from "./useDisposable";
 import type * as THREE from "three";
 import { heightAt, VX, VZ, WELL_AT, POND, vWorld } from "./field";
@@ -405,6 +405,15 @@ function FarmYard() {
     }
     return list;
   }, []);
+  const plotGeo = useMemo(() => {
+    const g = new PlaneGeometry(6.8, 5.4, 14, 10);
+    g.rotateX(-Math.PI / 2);
+    g.translate(9.75, 0, 0.35);
+    const pos = g.getAttribute("position");
+    for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(x + pos.getX(i), z + pos.getZ(i)) - y + 0.05);
+    g.computeVertexNormals();
+    return g;
+  }, [x, y, z]);
   // Run 156 GARDEN_ANGER: the rows belong to Bramble (and Holt); jump in them and they flatten (and he yells).
   const cropRefs = useRef<(THREE.Mesh | null)[]>([]);
   const plot = useMemo(
@@ -418,14 +427,14 @@ function FarmYard() {
       if (!m) return;
       const k = 1 - c.flat * 0.8;
       m.scale.set(1 + c.flat * 0.6, k, 1 + c.flat * 0.6);
-      m.position.y = rows[i]!.h * 0.5 * k;
+      m.position.y = heightAt(c.x, c.z) - y + rows[i]!.h * 0.5 * k;
       m.rotation.z = c.flat * 0.5 * ((i % 2) * 2 - 1);
     });
   });
   return (
     <group position={[x, y, z]}>
-      <mesh position={[10.0, 0.04, 0.4]} rotation={[-Math.PI / 2, 0, 0.08]} receiveShadow>
-        <planeGeometry args={[8.4, 6.2]} />
+      {/* Run 156: the dirt follows the ground (a flat sheet hung out over the slope east of the rows). */}
+      <mesh geometry={plotGeo} receiveShadow>
         {lamb("#8a6a38", { kind: "dirt" })}
       </mesh>
       {rows.map((p, i) => (
