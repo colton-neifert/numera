@@ -288,7 +288,10 @@ function Studio() {
 function Turn({ children, spin }: { children: ReactNode; spin: boolean }) {
   const ref = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
-    if (ref.current && spin) ref.current.rotation.y += dt * 0.55;
+    // Run 158: a debug hook pins the hero's facing so audit shots are deterministic (window.__viewerTurn, radians).
+    const pin = (window as unknown as { __viewerTurn?: number }).__viewerTurn;
+    if (ref.current && typeof pin === "number") ref.current.rotation.y = pin;
+    else if (ref.current && spin) ref.current.rotation.y += dt * 0.55;
   });
   return <group ref={ref}>{children}</group>;
 }

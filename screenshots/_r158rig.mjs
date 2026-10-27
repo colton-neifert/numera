@@ -11,7 +11,7 @@ await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overwor
 await page.evaluate(() => { const l = window.__gameTest.live(); l.charView = true; l.viewerAnim = "idle"; l.viewerWire = false; });
 await page.waitForTimeout(3000);
 for (const a of A) for (const [v, yaw] of [["front", 0], ["back", Math.PI], ["side", Math.PI / 2]]) {
-  await page.evaluate(([a, yaw]) => { const l = window.__gameTest.live(); l.viewerAnim = a; l.viewerYaw = yaw; l.yaw = 0; l.viewerPitch = 0.08; l.viewerDist = 5.4; l.viewerLookY = (a === "jump" || a === "fall") ? 1.5 : 0.62; }, [a, yaw]);
+  await page.evaluate(([a, yaw]) => { const l = window.__gameTest.live(); l.viewerAnim = a; l.viewerYaw = 0; window.__viewerTurn = -yaw; l.yaw = 0; l.viewerPitch = 0.08; l.viewerDist = 5.4; l.viewerLookY = (a === "jump" || a === "fall") ? 1.5 : 0.62; }, [a, yaw]);
   await page.waitForTimeout(a === "walk" || a === "swing" ? 700 : 1200);
   await page.screenshot({ path: `/tmp/rig-${tag}-${a}-${v}.png`, clip: { x: 0, y: 30, width: 520, height: 560 } });
 }

@@ -1030,6 +1030,8 @@ export function Humanoid({
   const blockSeen = useRef(blockCount());
   const blockKick = useRef(0);
   const sheath = useRef<THREE.Group>(null);
+  const lHandIn = useRef<THREE.Group>(null);
+  const rHandIn = useRef<THREE.Group>(null);
   const flute = useRef<THREE.Group>(null);
   const rockG = useRef<THREE.Mesh>(null);
   const whites = useRef<THREE.Group>(null);
@@ -1218,15 +1220,25 @@ export function Humanoid({
       }
     }
     if (sheath.current) {
-      sheath.current.visible = Boolean(hero && !tumbling && (riding || hold === "shield" || (braced && hold === "sword") || live.itemsAway) && live.hasSword);
+      // Run 158 SHEATH_ALWAYS (Payton): the sword vanished whenever it wasn't in the fist (empty hands, another
+      // item held). It now rides in its back sheath any time he owns it and it isn't drawn.
+      sheath.current.visible = Boolean(hero && !tumbling && live.hasSword && !blade.current?.visible);
+      if (hero) {
+        const restR = !blade.current?.visible && !axe.current?.visible && !bow.current?.visible && !poleG.current?.visible && !hookG.current?.visible && !bottleG.current?.visible && !boom.current?.visible && !bomb.current?.visible && !live.getItem && !riding && !live.pushBrace && !live.pushing && !live.pulling && !live.climbing;
+        const restL = !shieldUpG.current?.visible && !bow.current?.visible && !live.getItem && !riding && !live.pushBrace && !live.pushing && !live.pulling && !live.climbing;
+        if (rHandIn.current) rHandIn.current.rotation.y = restR ? 1.35 : 0;
+        if (lHandIn.current) lHandIn.current.rotation.y = restL ? -1.35 : 0;
+      }
       // Riding: worn at the left hip, hilt forward and blade trailing back-down. The over-the-shoulder carry
       // put the hilt right in front of the face once the rider leaned into the reins.
       if (riding) {
         sheath.current.position.set(-0.26, 0.02, -0.04);
         sheath.current.rotation.set(-1.0, 0, 0.12);
       } else {
-        sheath.current.position.set(0.2, 0.6, -0.2); // Run 150: off the back so the stowed sword reads behind the tunic
-        sheath.current.rotation.set(0.2, 0, -1.05);
+        // Run 158 SHEATH_SIDE (Payton): z -0.2 was the FRONT of the chest (the pack and back shield sit at +z), so the
+        // stowed sword hid inside the tunic. Now on the back, outside the shield: hilt over the right shoulder.
+        sheath.current.position.set(0.16, 0.5, 0.34);
+        sheath.current.rotation.set(-0.2, 0, -0.72);
       }
     }
     if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !riding && !tumbling && live.hasShield && live.shieldUp);
@@ -3366,8 +3378,12 @@ export function Humanoid({
               </group>
             ) : null}
             <group ref={lHand} name={hero ? "heroHandL" : undefined} position={[0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
-              <HandFingers skin={look.skin} round={hero} /* Run 147s: bare hands (ref); Run 148: rounded */ />
-              {hero ? <FluteFingers seed={0.37} skin={look.skin} /> : null}
+              {/* Run 158 HAND_MIRROR (Payton): both fists used the same right-hand mesh, so the left thumb sat on the
+                  outside. The left fist is now mirrored; empty fists also turn palm-in, thumb forward (lHandIn). */}
+              <group ref={lHandIn} scale={hero ? [-1, 1, 1] : undefined}>
+                <HandFingers skin={look.skin} round={hero} /* Run 147s: bare hands (ref); Run 148: rounded */ />
+                {hero ? <FluteFingers seed={0.37} skin={look.skin} /> : null}
+              </group>
             </group>
             {hero ? (
               <mesh ref={rockG} visible={false} position={[0.02, -0.3, 0.06]} castShadow>
@@ -3426,8 +3442,10 @@ export function Humanoid({
               </group>
             ) : null}
             <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
-              <HandFingers skin={look.skin} round={hero} /* Run 147s: bare hands (ref); Run 148: rounded */ />
-              {hero ? <FluteFingers seed={1.81} skin={look.skin} /> : null}
+              <group ref={rHandIn}>
+                <HandFingers skin={look.skin} round={hero} /* Run 147s: bare hands (ref); Run 148: rounded */ />
+                {hero ? <FluteFingers seed={1.81} skin={look.skin} /> : null}
+              </group>
             </group>
             {hero ? (
               <group ref={axe} visible={false} position={[-0.026, -0.26, 0.05]} rotation={[0.35, 0.2, 0.45]}>
@@ -3562,7 +3580,7 @@ export function Humanoid({
           </group>
         </group>
         {hero ? (
-          <group ref={sheath} visible={false} position={[0.2, 0.6, -0.2]} rotation={[0.2, 0, -1.05]}>
+          <group ref={sheath} visible={false} position={[0.16, 0.5, 0.34]} rotation={[-0.2, 0, -0.72]}>
             <mesh position={[0, -0.28, 0]} castShadow>
               <boxGeometry args={[0.055, 0.58, 0.09]} />
               {lamb("#4a3220")}
