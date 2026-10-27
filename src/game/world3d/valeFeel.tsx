@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, POND, POND_FALL, POND_PLUNGE, pondU, pondSurfaceY, standingInWater } from "./field";
+import { heightAt, POND, POND_FALL, POND_PLUNGE, pondU, pondSurfaceY, standingInWater, vPull } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -12,7 +12,7 @@ import { RockFall, SpringHead } from "./waterArt";
 import { CREEK, creekU } from "./lush/waterRuns";
 
 /** Brook between the treehouse and Oakstead. The log starts on the south bank — not across. */
-const LOG0 = { x: -16.2, z: -144.6, yaw: 0.15 };
+const LOG0 = { ...vPull(-16.2, -144.6), yaw: 0.15 };
 /** South-west bank of the village pond — water you can walk through. */
 const FALL = POND_FALL;
 const GROTTO = { x: FALL.x - 1.2, z: FALL.z - 5.6 };
@@ -275,10 +275,10 @@ function PushLog() {
 
 function CreekStones() {
   const spots = [
-    { x: -28.4, z: -138.2, s: 0.55 },
-    { x: -6.2, z: -139.4, s: 0.42 },
-    { x: -20.5, z: -148.8, s: 0.7 },
-    { x: -11.4, z: -129.6, s: 0.48 },
+    { ...vPull(-28.4, -138.2), s: 0.55 },
+    { ...vPull(-6.2, -139.4), s: 0.42 },
+    { ...vPull(-20.5, -148.8), s: 0.7 },
+    { ...vPull(-11.4, -129.6), s: 0.48 },
   ];
   return (
     <group>

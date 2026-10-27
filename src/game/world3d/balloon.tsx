@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { heightAt, RIDE_AT } from "./field";
+import { heightAt, RIDE_AT, vPull } from "./field";
 import { live } from "./live";
 
 /**
@@ -22,7 +22,7 @@ const METAL = "#6c6f74";
 const GOLD = "#e8b83a";
 
 /** Old parked spot (live.ts default): moved out to the field. */
-const OLD_AT = { x: 2.2, z: -120 };
+const OLD_AT = { ...vPull(2.2, -120) };
 
 function paint(g: THREE.BufferGeometry, color: string) {
   const geo = g.index ? g.toNonIndexed() : g;

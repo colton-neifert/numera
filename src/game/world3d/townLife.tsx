@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, PlaneGeometry, SRGBColorSpace } from "three";
 import { useDisposable } from "./useDisposable";
 import type * as THREE from "three";
-import { heightAt, VX, VZ, WELL_AT, POND, vWorld } from "./field";
+import { heightAt, VX, VZ, WELL_AT, POND, vWorld, vPull } from "./field";
 import { FIRE_PIT, FOUNTAIN, collideVillage } from "./village";
 import { collideHouses } from "./house";
 import { makeHen, stepHen } from "./henBrain";
@@ -17,10 +17,10 @@ import { consumeTalk as consumeTalkRaw, moveAxes } from "../input";
 import { lamb } from "./mats";
 import { registerPlot, stepGardens } from "./gardenAnger";
 
-export const SMITH_AT = { x: 40, z: -52 };
-export const FARM_AT = { x: 50, z: -98 };
-export const MANOR_AT = { x: -48, z: -124 };
-export const BOARD_AT = { x: VX + 3.4, z: VZ + 4.8 };
+export const SMITH_AT = { ...vPull(40, -52) };
+export const FARM_AT = { ...vPull(50, -98) };
+export const MANOR_AT = { ...vPull(-48, -124) };
+export const BOARD_AT = { ...vPull(VX + 3.4, VZ + 4.8) };
 export const FARM_CROW = { x: FARM_AT.x + 6.4, z: FARM_AT.z + 3.2 };
 
 export function TownLife() {
@@ -712,9 +712,9 @@ function Barrels() {
     () => [
       { x: SMITH_AT.x - 2.2, z: SMITH_AT.z + 7.4 },
       { x: SMITH_AT.x - 1.4, z: SMITH_AT.z + 7.8 },
-      { x: VX + 8.4, z: VZ + 2.2 },
-      { x: VX + 9.1, z: VZ + 1.6 },
-      { x: VX - 6.2, z: VZ - 4.4 },
+      { ...vPull(VX + 8.4, VZ + 2.2) },
+      { ...vPull(VX + 9.1, VZ + 1.6) },
+      { ...vPull(VX - 6.2, VZ - 4.4) },
       { x: MANOR_AT.x + 4.2, z: MANOR_AT.z + 6.4 },
       { x: FARM_AT.x - 3.4, z: FARM_AT.z + 5.1 },
     ],
@@ -751,10 +751,10 @@ function Barrels() {
 function SlashCrates() {
   const spots = useMemo(
     () => [
-      { x: VX + 11.2, z: VZ - 1.2 },
-      { x: VX + 11.8, z: VZ - 0.6 },
+      { ...vPull(VX + 11.2, VZ - 1.2) },
+      { ...vPull(VX + 11.8, VZ - 0.6) },
       { x: SMITH_AT.x + 3.2, z: SMITH_AT.z + 7.1 },
-      { x: VX - 14.4, z: VZ + 6.2 },
+      { ...vPull(VX - 14.4, VZ + 6.2) },
     ],
     [],
   );
@@ -844,10 +844,10 @@ function NoticeBoard() {
 
 function WaySigns() {
   const bits = [
-    { x: VX + 4.2, z: VZ + 22, yaw: 0, a: "Keep", b: "North" },
-    { x: VX - 16, z: VZ - 8, yaw: -1.1, a: "Pond", b: "West" },
-    { x: VX + 18, z: VZ - 4, yaw: 0.8, a: "Farm", b: "East" },
-    { x: VX - 8, z: VZ - 22, yaw: 3.1, a: "Home", b: "South" },
+    { ...vPull(VX + 4.2, VZ + 22), yaw: 0, a: "Keep", b: "North" },
+    { ...vPull(VX - 16, VZ - 8), yaw: -1.1, a: "Pond", b: "West" },
+    { ...vPull(VX + 18, VZ - 4), yaw: 0.8, a: "Farm", b: "East" },
+    { ...vPull(VX - 8, VZ - 22), yaw: 3.1, a: "Home", b: "South" },
   ];
   const tex = useDisposable(
     () =>
@@ -991,7 +991,7 @@ function BoardedManor() {
 }
 
 function MarketBits() {
-  const stall = { x: VX + 10.2, z: VZ - 2.4 };
+  const stall = { ...vPull(VX + 10.2, VZ - 2.4) };
   const y = heightAt(stall.x, stall.z);
   return (
     <group position={[stall.x, y, stall.z]}>
@@ -1091,8 +1091,8 @@ function FlowerBeds() {
   const beds = useMemo(() => {
     const list: { x: number; z: number; c: string }[] = [];
     const hubs = [
-      { x: VX - 8.4, z: VZ + 4.2 },
-      { x: VX + 6.2, z: VZ - 10.4 },
+      { ...vPull(VX - 8.4, VZ + 4.2) },
+      { ...vPull(VX + 6.2, VZ - 10.4) },
       { x: FOUNTAIN.x + 1.6, z: FOUNTAIN.z - 2.2 },
       { x: WELL_AT.x + 1.8, z: WELL_AT.z - 1.2 },
     ];
@@ -1122,7 +1122,7 @@ function FlowerBeds() {
 }
 
 function TownCat() {
-  const p = useRef({ x: VX + 5.4, z: VZ + 2.2, a: 0, yaw: 0 });
+  const p = useRef({ ...vPull(VX + 5.4, VZ + 2.2), a: 0, yaw: 0 });
   const g = useRef<THREE.Group>(null);
   const paid = useRef(false);
   useFrame((_, dt) => {
@@ -1180,8 +1180,8 @@ function TownCat() {
 
 function SquareLanterns() {
   const posts = [
-    { x: VX + 4.8, z: VZ + 10.2 },
-    { x: VX - 5.2, z: VZ + 8.4 },
+    { ...vPull(VX + 4.8, VZ + 10.2) },
+    { ...vPull(VX - 5.2, VZ + 8.4) },
     { x: SMITH_AT.x - 1.2, z: SMITH_AT.z + 8.4 },
     { x: FARM_AT.x - 4.2, z: FARM_AT.z + 2.2 },
   ];
@@ -1223,8 +1223,7 @@ function SquareLanterns() {
 }
 
 function WashTub() {
-  const x = VX - 12.4;
-  const z = VZ + 4.6;
+  const { x, z } = vPull(VX - 12.4, VZ + 4.6);
   const y = heightAt(x, z);
   return (
     <group position={[x, y, z]}>
@@ -1241,8 +1240,7 @@ function WashTub() {
 }
 
 function MillAlley() {
-  const x = VX + 8.4;
-  const z = VZ - 22.6;
+  const { x, z } = vPull(VX + 8.4, VZ - 22.6);
   const taken = useRef(false);
   useFrame(() => {
     if (taken.current || live.house) return;

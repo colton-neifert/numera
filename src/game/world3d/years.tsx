@@ -6,12 +6,12 @@ import { sfx } from "../audio";
 import { touchState } from "../input";
 import { live } from "./live";
 import { N64Person, HERO_LOOK } from "./actors";
-import { heightAt, POND, setPondFrozen, VX, VZ } from "./field";
+import { heightAt, POND, setPondFrozen, VX, VZ, vPull } from "./field";
 
 const KID_LOOK = { ...HERO_LOOK, tunic: "#6a8f62", sash: "#8a6230", hair: "#5a3a20" };
 
-const GARDEN = { x: VX + 22, z: VZ - 12 };
-const DUMMY = { x: VX - 18, z: VZ + 12 };
+const GARDEN = { ...vPull(VX + 22, VZ - 12) };
+const DUMMY = { ...vPull(VX - 18, VZ + 12) };
 const OLD = { x: 56, z: -172 };
 
 function lamb(color: string) {

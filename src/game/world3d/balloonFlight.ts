@@ -1,5 +1,5 @@
 import { live } from "./live";
-import { heightAt, POND, RIDE_AT, VX, VZ, WILD_POND } from "./field";
+import { heightAt, POND, RIDE_AT, VX, VZ, WILD_POND, vPull } from "./field";
 import { sfx } from "../audio";
 
 /**
@@ -11,8 +11,8 @@ import { sfx } from "../audio";
 export const BALLOON_PRICE = 10;
 export const BALLOON_STOPS: { id: string; label: string; x: number; z: number }[] = [
   { id: "field", label: "Gale's field", x: RIDE_AT.x + 3, z: RIDE_AT.z + 3 },
-  { id: "oak", label: "Oakstead", x: VX + 6, z: VZ + 14 },
-  { id: "keep", label: "The Keep", x: 6, z: -30 },
+  { id: "oak", label: "Oakstead", ...vPull(VX + 6, VZ + 14) },
+  { id: "keep", label: "The Keep", ...vPull(6, -30) },
   { id: "pond", label: "Village pond", x: POND.x + 16, z: POND.z + 10 },
   { id: "shrine", label: "Old shrine", x: -76, z: 16 },
   { id: "hush", label: "Hush Wood", x: -222, z: -226 },

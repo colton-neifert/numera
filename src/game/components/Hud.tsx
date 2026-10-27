@@ -1,3 +1,4 @@
+import { vPull } from "../world3d/field";
 import { useEffect, useRef, useId, useState, memo } from "react";
 import type { GemId } from "../content";
 import { GEM_META, GEM_ORDER } from "../content";
@@ -373,7 +374,7 @@ const PELL = vWorld(32, -112);
 const LOFT = vWorld(46, -94);
 
 const MAP_MARKS: { id: string; label: string; x: number; z: number; kind: "town" | "keep" | "shrine" | "cave" | "water" | "gate"; need?: string }[] = [
-  { id: "oak", label: "Oakstead", x: VX, z: VZ, kind: "town" },
+  { id: "oak", label: "Oakstead", ...vPull(VX, VZ), kind: "town" },
   { id: "home", label: "Home", x: TREE_HOME.x, z: TREE_HOME.z, kind: "town" },
   { id: "keep", label: "Oakstead Field · Keep", x: 0, z: KEEP_Z, kind: "keep" },
   { id: "pond", label: "Pond", x: POND.x, z: POND.z, kind: "water" },
@@ -466,16 +467,16 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
     return { left: x1p, top: y1p, len, ang };
   };
   const roads = [
-    road({ x: VX, z: VZ }, { x: 0, z: KEEP_Z }),
-    road({ x: VX, z: VZ }, { x: POND.x, z: POND.z }),
+    road({ ...vPull(VX, VZ) }, { x: 0, z: KEEP_Z }),
+    road({ ...vPull(VX, VZ) }, { x: POND.x, z: POND.z }),
     road({ x: PELL.x, z: PELL.z }, { x: LOFT.x, z: LOFT.z }),
-    road({ x: VX, z: VZ }, { x: MILL.x, z: MILL.z }),
+    road({ ...vPull(VX, VZ) }, { x: MILL.x, z: MILL.z }),
     road({ x: MILL.x, z: MILL.z }, { x: PELL.x, z: PELL.z }),
     // The wild pond and Echo Glade lie outside the Heartland ring (collideRidge); only chart them once visited.
-    ...((quests?.map_wild ?? 0) >= 1 ? [road({ x: VX, z: VZ }, { x: WILD_POND.x, z: WILD_POND.z })] : []),
+    ...((quests?.map_wild ?? 0) >= 1 ? [road({ ...vPull(VX, VZ) }, { x: WILD_POND.x, z: WILD_POND.z })] : []),
   ];
   const blobs: { x: number; z: number; r: number; rz?: number; color: string }[] = [
-    { x: VX, z: VZ, r: 42, color: "rgba(90,130,56,0.42)" },
+    { ...vPull(VX, VZ), r: 42, color: "rgba(90,130,56,0.42)" },
     { x: CASTLE_FIELD.x, z: CASTLE_FIELD.z, r: CASTLE_FIELD.rx, rz: CASTLE_FIELD.rz, color: "rgba(120,160,70,0.3)" }, // Run 153 Oakstead Field
     { x: 0, z: KEEP_Z, r: 22, color: "rgba(90,86,78,0.5)" },
     { x: POND.x, z: POND.z, r: 14, color: "rgba(48,110,140,0.48)" },

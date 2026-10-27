@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_TRUNK, TREE_HOME, TREE_HOUSE_H, TREE_HD, POND, KEEP_Z, FAIRY_RING, VX, VZ } from "./field";
+import { heightAt, TREE_TRUNK, TREE_HOME, TREE_HOUSE_H, TREE_HD, POND, KEEP_Z, FAIRY_RING, VX, VZ, vPull } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -87,8 +87,8 @@ const SPOTS: { id: string; x: number; z: number; kind: Kind; near: string; done:
   { id: "w-daisy", x: T.x + 13.4, z: T.z - 2.8, kind: "talk", near: "Daisies.", done: "A chain. It does not last. That is fine.", n: 5, mesh: "daisy" },
   { id: "w-bug", x: T.x - 5.6, z: T.z + 11.8, kind: "slash", near: "A flat rock.", done: "A bug ran out. You put the rock back.", n: 6, mesh: "rock" },
   { id: "w-mud", x: T.x + 6.8, z: T.z + 20.4, kind: "stomp", near: "Mud.", done: "A mud pie. Gran will not want this one.", n: 5, mesh: "mud" },
-  { id: "w-barrow", x: VX + 10.4, z: VZ + 6.2, kind: "bump", near: "A wheelbarrow.", done: "You rode it. It has one wheel. It showed.", n: 7, mesh: "barrow" },
-  { id: "w-hat", x: VX + 22.4, z: VZ + 18.2, kind: "talk", near: "The scarecrow’s hat.", done: "You put it back. The crows noticed.", n: 6, mesh: "hat" },
+  { id: "w-barrow", ...vPull(VX + 10.4, VZ + 6.2), kind: "bump", near: "A wheelbarrow.", done: "You rode it. It has one wheel. It showed.", n: 7, mesh: "barrow" },
+  { id: "w-hat", ...vPull(VX + 22.4, VZ + 18.2), kind: "talk", near: "The scarecrow’s hat.", done: "You put it back. The crows noticed.", n: 6, mesh: "hat" },
   { id: "w-split", x: T.x + 18.8, z: T.z + 11.2, kind: "slash", near: "Firewood to split.", done: "One log. Two. Gran can stack them.", n: 6, mesh: "split" },
   { id: "w-echo", x: T.x - 12.6, z: T.z - 2.4, kind: "talk", near: "A hollow in the hill.", done: "You yelled. It yelled back. Same words.", n: 7, mesh: "echo" },
   { id: "w-log", x: T.x + 1.2, z: T.z + 22.6, kind: "jump", near: "A fallen log.", done: "You walked it. Did not fall. Almost.", n: 6, mesh: "log" },

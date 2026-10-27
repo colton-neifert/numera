@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_LADDER, VX, VZ, POND, LOOK_AT, WATCH_SPIRE, WOW_BRIDGE } from "./field";
+import { heightAt, TREE_LADDER, VX, VZ, POND, LOOK_AT, WATCH_SPIRE, WOW_BRIDGE, vPullT } from "./field";
 import { FIRE_PIT } from "./village";
 import { live } from "./live";
 import { lamb } from "./mats";
@@ -10,8 +10,8 @@ import { useDisposable } from "./useDisposable";
 const POSTS: [number, number][] = [
   [TREE_LADDER.x - 1.2, TREE_LADDER.z + 6.4],
   [-16.8, -132.2],
-  [VX - 10, VZ - 16],
-  [VX + 6.4, VZ + 4.2],
+  vPullT(VX - 10, VZ - 16),
+  vPullT(VX + 6.4, VZ + 4.2),
   [FIRE_PIT.x + 4.2, FIRE_PIT.z - 2.4],
   [POND.x + 10.4, POND.z + 4.2],
   [LOOK_AT.x + 1.6, LOOK_AT.z + 2.2],

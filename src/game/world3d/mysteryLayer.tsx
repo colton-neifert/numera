@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, POND, VX, VZ } from "./field";
+import { heightAt, POND, VX, VZ, vPullT, vPull } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { consumeTalk } from "../input";
@@ -14,10 +14,10 @@ import type { WorldId } from "../types";
 import { useDisposable } from "./useDisposable";
 
 const CHESTS = [
-  { x: VX + 18, z: VZ - 22 },
+  { ...vPull(VX + 18, VZ - 22) },
   { x: POND.x + 14, z: POND.z - 9 },
-  { x: -36, z: VZ + 40 },
-  { x: 42, z: VZ + 28 },
+  { ...vPull(-36, VZ + 40) },
+  { ...vPull(42, VZ + 28) },
 ];
 
 export function MysteryBoot() {
@@ -185,8 +185,7 @@ function NightLantern() {
 function Merchant() {
   const m = useGame((s) => s.mystery);
   const sold = useRef((useGame.getState().seenItems ?? []).includes("s:m-merch"));
-  const x = VX + 10;
-  const z = VZ + 16;
+  const { x, z } = vPull(VX + 10, VZ + 16);
   useFrame(() => {
     if (!hasMystery("merchant") || !m || sold.current || live.house) return;
     const { h } = clock();
@@ -243,8 +242,7 @@ function HiddenHole() {
 }
 
 function GhostBench() {
-  const x = VX - 6;
-  const z = VZ - 8;
+  const { x, z } = vPull(VX - 6, VZ - 8);
   const on = hasMystery("ghostBench") && live.night && !live.house;
   useFrame(() => {
     if (!on) return;
@@ -293,8 +291,7 @@ function MoonRupee() {
 
 function Stranger() {
   const helped = useGame((s) => s.mystery?.helped);
-  const x = VX - 20;
-  const z = VZ + 22;
+  const { x, z } = vPull(VX - 20, VZ + 22);
   const on = hasMystery("stranger");
   useFrame(() => {
     if (!on || live.house || helped) return;
@@ -315,7 +312,7 @@ function Stranger() {
 
 function Starfall() {
   if (!hasMystery("starfall") || !live.night || live.house) return null;
-  return <SecretPickup id="m-star" x={VX + 52} z={VZ - 30} kind="heart" n={1} hint="A star hit the grass. Warm." />;
+  return <SecretPickup id="m-star" {...vPull(VX + 52, VZ - 30)} kind="heart" n={1} hint="A star hit the grass. Warm." />;
 }
 
 function WhiteStag() {
@@ -323,7 +320,7 @@ function WhiteStag() {
 }
 
 function EchoLure() {
-  const aim = useRef({ x: VX + 32, z: VZ - 44 });
+  const aim = useRef({ ...vPull(VX + 32, VZ - 44) });
   const found = useRef((useGame.getState().seenItems ?? []).includes("s:m-echo"));
   useFrame((_, dt) => {
     if (!hasMystery("echoSteps") || found.current || live.house) return;
@@ -348,9 +345,9 @@ function RookBloom() {
   const rook = useGame((s) => (s.defeated.meadow ?? []).includes("rook") || (s.worldsCleared ?? []).length > 0);
   if (!hasMystery("afterRookBloom") || !rook) return null;
   const spots = [
-    [VX + 4, VZ + 6],
-    [VX - 5, VZ + 9],
-    [VX + 8, VZ - 2],
+    vPullT(VX + 4, VZ + 6),
+    vPullT(VX - 5, VZ + 9),
+    vPullT(VX + 8, VZ - 2),
   ] as const;
   return (
     <group>
@@ -366,22 +363,21 @@ function RookBloom() {
 
 function RareBug() {
   if (!hasMystery("rareBug")) return null;
-  return <SecretPickup id="m-bug" x={VX - 14} z={VZ + 48} kind="rupee" n={100} hint="A gold beetle. It left a rupee and flew." />;
+  return <SecretPickup id="m-bug" {...vPull(VX - 14, VZ + 48)} kind="rupee" n={100} hint="A gold beetle. It left a rupee and flew." />;
 }
 
 function KidPair() {
   if (!hasMystery("kidPair") || live.night) return null;
   return (
     <>
-      <N64Person look={{ ...HERO_LOOK, tunic: "#d47828" }} x={VX + 3} z={VZ + 14} seed={12} kid stay={false} id="m-kid1" />
-      <N64Person look={{ ...HERO_LOOK, tunic: "#4878a0" }} x={VX + 4.2} z={VZ + 13.4} seed={13} kid stay={false} id="m-kid2" />
+      <N64Person look={{ ...HERO_LOOK, tunic: "#d47828" }} {...vPull(VX + 3, VZ + 14)} seed={12} kid stay={false} id="m-kid1" />
+      <N64Person look={{ ...HERO_LOOK, tunic: "#4878a0" }} {...vPull(VX + 4.2, VZ + 13.4)} seed={13} kid stay={false} id="m-kid2" />
     </>
   );
 }
 
 function OwlWatch() {
-  const x = VX + 24;
-  const z = VZ - 6;
+  const { x, z } = vPull(VX + 24, VZ - 6);
   const on = hasMystery("owlWatch") && live.night;
   useFrame((_, dt) => {
     if (!on) return;
@@ -398,7 +394,7 @@ function OwlWatch() {
 
 function CrackedWall() {
   if (!hasMystery("crackedWall") && !hasMystery("hiddenRoom")) return null;
-  return <SecretPickup id="m-crack" x={VX + 2} z={VZ + 2} kind="heart" n={1} hint="The wall had a gap. A heart was stuffed in the dark." />;
+  return <SecretPickup id="m-crack" {...vPull(VX + 2, VZ + 2)} kind="heart" n={1} hint="The wall had a gap. A heart was stuffed in the dark." />;
 }
 
 function SecondPath() {

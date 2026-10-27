@@ -1,5 +1,5 @@
 import { CastleFieldRing, InCastleField } from "./castleFieldArt";
-import { inCastleField } from "./field";
+import { inCastleField, vPullT, vPull } from "./field";
 import { regionAt } from "./regionGrade"; // Run 148 REGION_TREES
 import { CastleWay } from "./castleWay"; // Run 148 CASTLE_WAY
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
@@ -674,7 +674,7 @@ export function DistantMountains() {
   ];
   const mid = [
     { x: -62, z: VZ + 78, r: 36, h: 16, c: "#5a7040" },
-    { x: 8, z: VZ + 92, r: 42, h: 20, c: "#4e6838" },
+    { ...vPull(8, VZ + 92), r: 42, h: 20, c: "#4e6838" },
     { x: 68, z: VZ + 82, r: 34, h: 15, c: "#627848" },
     { x: -18, z: VZ + 108, r: 38, h: 18, c: "#546c3c" },
     { x: 42, z: VZ + 118, r: 32, h: 14, c: "#5c7444" },
@@ -1418,14 +1418,14 @@ export function MeadowStones() {
 
 export function MeadowPaths() {
   const paths: { from: [number, number]; to: [number, number]; n: number }[] = [
-    { from: [VX, VZ + 28], to: [VX, VZ - 20], n: 14 },
+    { from: vPullT(VX, VZ + 28), to: vPullT(VX, VZ - 20), n: 14 },
   ];
   // Sparse boot prints beside the road — sit on heightAt, never clutter.
   const prints: { x: number; z: number; yaw: number }[] = [
-    { x: VX + 1.1, z: VZ + 10, yaw: 0.2 },
-    { x: VX - 0.9, z: VZ + 2, yaw: -0.15 },
-    { x: VX + 1.0, z: VZ - 6, yaw: 0.35 },
-    { x: VX - 1.15, z: VZ - 14, yaw: 0.1 },
+    { ...vPull(VX + 1.1, VZ + 10), yaw: 0.2 },
+    { ...vPull(VX - 0.9, VZ + 2), yaw: -0.15 },
+    { ...vPull(VX + 1.0, VZ - 6), yaw: 0.35 },
+    { ...vPull(VX - 1.15, VZ - 14), yaw: 0.1 },
   ];
   return (
     <group>
@@ -1560,11 +1560,11 @@ export function BroadTrees() {
       push(VX + Math.sin(a) * dist, VZ + Math.cos(a) * dist, 2.05 + (i % 4) * 0.25, i % 3 ? "oak" : "pine");
     }
     const hills: [number, number][] = [
-      [VX - 76, VZ + 2],
-      [VX + 78, VZ - 8],
-      [VX + 6, VZ - 82],
-      [VX - 58, VZ - 58],
-      [VX + 56, VZ - 54],
+      vPullT(VX - 76, VZ + 2),
+      vPullT(VX + 78, VZ - 8),
+      vPullT(VX + 6, VZ - 82),
+      vPullT(VX - 58, VZ - 58),
+      vPullT(VX + 56, VZ - 54),
       [-62, VZ + 78],
       [8, VZ + 92],
       [68, VZ + 82],

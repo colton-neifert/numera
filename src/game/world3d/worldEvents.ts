@@ -1,3 +1,4 @@
+import { vPull } from "./field";
 import { useGame } from "../store";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -14,10 +15,10 @@ export const EV = {
   expired: 7,
 } as const;
 
-export const CARAVAN = { x: 6, z: -52 };
+export const CARAVAN = { ...vPull(6, -52) };
 export const CAMP = { x: 34, z: -18 };
-export const BONES = { x: -46, z: -78 };
-export const STALL = { x: 16, z: -78 };
+export const BONES = { ...vPull(-46, -78) };
+export const STALL = { ...vPull(16, -78) };
 
 type Run = { state: number; t: number; away: number; help: number; bell: number };
 

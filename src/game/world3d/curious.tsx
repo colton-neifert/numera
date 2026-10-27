@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, POND } from "./field";
+import { heightAt, POND, vPull } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { sfx } from "../audio";
@@ -13,15 +13,15 @@ import { Humanoid, type HumanLook } from "./actors";
 const NAPPER: HumanLook = { tunic: "#7a5a3a", sash: "#3d4a62", hair: "#5a3a22", skin: "#e2b48e", boots: "#4a3220", pants: "#3d4a62", shirt: "#d8cfb8", kit: "vest", build: "stocky", brows: "neutral", mouth: "smile", eyes: "#4a3a2a" };
 
 // Run 148 SLEEPER: was (-4, -136), in the creek bed (1.1 m under the bank, out of sight). Dry grass south of it now.
-const BED = { x: -3, z: -143 };
-const DOOR = { x: 16, z: -90 };
-const POT = { x: -14, z: -102 };
-const SIGN = { x: 24, z: -114 };
-const HOUSE = { x: 39, z: -82 };
-const BELL = { x: 2, z: -100 };
+const BED = { ...vPull(-3, -143) };
+const DOOR = { ...vPull(16, -90) };
+const POT = { ...vPull(-14, -102) };
+const SIGN = { ...vPull(24, -114) };
+const HOUSE = { ...vPull(39, -82) };
+const BELL = { ...vPull(2, -100) };
 // On the south face of Nana's cabin (x 33.5..44.3, z -86.88..-77.28), off-centre to miss the door. It used to sit
 // 2.3 m inside the cabin: the pane was hidden and the slash reaction could never be reached from outside.
-const WINDOW = { x: 36.2, z: -86.96 };
+const WINDOW = { ...vPull(36.2, -86.96) };
 
 function q(id: string) {
   return (useGame.getState().quests?.[id] ?? 0) > 0;

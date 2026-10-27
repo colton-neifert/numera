@@ -1,7 +1,7 @@
 import { outsideMayGrant } from "../relics";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { heightAt, WELL_AT } from "./field";
+import { heightAt, WELL_AT, vPull } from "./field";
 import { FOUNTAIN } from "./village";
 import { live } from "./live";
 import { lamb } from "./mats";
@@ -13,14 +13,14 @@ import { consumeTalk } from "../input";
 type Tree = { id: string; x: number; z: number; lean: number; knot: boolean; kind: "sling" | "coins" | "joke" };
 
 const TREES: Tree[] = [
-  { id: "bent", x: -48, z: -158, lean: 0.22, knot: true, kind: "sling" },
-  { id: "knot", x: 36, z: -40, lean: 0.04, knot: true, kind: "coins" },
+  { id: "bent", ...vPull(-48, -158), lean: 0.22, knot: true, kind: "sling" },
+  { id: "knot", ...vPull(36, -40), lean: 0.04, knot: true, kind: "coins" },
   { id: "plain", x: -90, z: -48, lean: 0.02, knot: false, kind: "joke" },
 ];
 
 const ICE = { x: -88, z: -30 };
-const GAP = { x: 14, z: -150 };
-const RING = { x: -58, z: -146 };
+const GAP = { ...vPull(14, -150) };
+const RING = { ...vPull(-58, -146) };
 const NIGHT = { x: FOUNTAIN.x + 4.2, z: FOUNTAIN.z + 2.4 };
 
 function q(id: string) {

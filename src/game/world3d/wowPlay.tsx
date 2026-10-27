@@ -1,21 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import {
-  heightAt,
-  KEEP_Z,
-  LOOK_AT,
-  VX,
-  VZ,
-  ELDER_OAK,
-  WATCH_SPIRE,
-  HORN_PEAK,
-  GLOW_GLADE,
-  WOW_CART,
-  WOW_BRIDGE,
-  WOW_CLEAR,
-  POND,
-} from "./field";
+import { heightAt, KEEP_Z, LOOK_AT, VX, VZ, ELDER_OAK, WATCH_SPIRE, HORN_PEAK, GLOW_GLADE, WOW_CART, WOW_BRIDGE, WOW_CLEAR, POND, vPullT } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { BootPrints, type PrintPt } from "./footprints";
@@ -453,9 +439,9 @@ function GlowGlade() {
 
 function VillageHearths() {
   const stacks: [number, number][] = [
-    [VX - 8.4, VZ + 6.2],
-    [VX + 10.2, VZ - 4.4],
-    [VX + 3.2, VZ + 11.4],
+    vPullT(VX - 8.4, VZ + 6.2),
+    vPullT(VX + 10.2, VZ - 4.4),
+    vPullT(VX + 3.2, VZ + 11.4),
     [POND.x + 14, POND.z + 6],
   ];
   return (

@@ -1,4 +1,4 @@
-import { POND, WELL_AT, VX, VZ, BELL_AT } from "./field";
+import { POND, WELL_AT, VX, VZ, BELL_AT, vPull } from "./field";
 import { FIRE_PIT, FOUNTAIN, HAY, MILL_AT, PADDOCK, STALL } from "./village";
 import { FARM_AT } from "./townLife";
 import { gameClock, live } from "./live";
@@ -7,18 +7,18 @@ import { HOUSES, houseSize } from "./house";
 
 type Spot = { x: number; z: number };
 
-const SQUARE: Spot = { x: VX, z: VZ };
-const EAST_PATH: Spot = { x: VX + 18, z: VZ + 6 };
-const WEST_PATH: Spot = { x: VX - 16, z: VZ + 4 };
+const SQUARE: Spot = { ...vPull(VX, VZ) };
+const EAST_PATH: Spot = { ...vPull(VX + 18, VZ + 6) };
+const WEST_PATH: Spot = { ...vPull(VX - 16, VZ + 4) };
 const DOCK: Spot = { x: POND.x + 8.4, z: POND.z + 2.2 };
 const FARM: Spot = { x: FARM_AT.x + 2.2, z: FARM_AT.z + 1.4 };
-const FORGE: Spot = { x: VX + 22, z: VZ + 14 };
-const NOTICE: Spot = { x: VX - 4, z: VZ - 6 };
+const FORGE: Spot = { ...vPull(VX + 22, VZ + 14) };
+const NOTICE: Spot = { ...vPull(VX - 4, VZ - 6) };
 const GATE: Spot = { x: 0, z: -20 };
 const ROAD: Spot = { x: 2, z: 18 };
-const WOOD: Spot = { x: VX + 24, z: VZ + 8 };
-const DRAIN: Spot = { x: -22, z: -104 };
-const BROOK: Spot = { x: -24.6, z: -132.2 };
+const WOOD: Spot = { ...vPull(VX + 24, VZ + 8) };
+const DRAIN: Spot = { ...vPull(-22, -104) };
+const BROOK: Spot = { ...vPull(-24.6, -132.2) };
 
 function jitter(spot: Spot, id: string, hour: number): Spot {
   const n = id.charCodeAt(0) + id.length * 13 + hour * 7;
@@ -132,7 +132,7 @@ function errandRaw(id: string | undefined, homeX: number, homeZ: number): Spot |
     case "hal":
       return morning ? pick(GATE, GATE, ROAD) : eve ? pick(GATE, ROAD) : pick(ROAD, GATE, { x: 4, z: 42 });
     case "vetch":
-      return pick(WEST_PATH, { x: -22, z: -112 }, SQUARE);
+      return pick(WEST_PATH, { ...vPull(-22, -112) }, SQUARE);
     default:
       if (id.startsWith("oak")) return pick(SQUARE, FOUNTAIN, WELL_AT);
       return null;

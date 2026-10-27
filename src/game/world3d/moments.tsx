@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sfx } from "../audio";
 import { live } from "./live";
-import { POND, VX, VZ, heightAt } from "./field";
+import { POND, VX, VZ, heightAt, vPull } from "./field";
 
 /** Height of the fence post the village sparrow sits on. */
 const BIRD_PERCH = 1.15;
@@ -13,9 +13,9 @@ function lamb(color: string) {
 }
 
 const FLIES = [
-  { x: VX + 6, z: VZ - 4 },
-  { x: VX - 8, z: VZ + 2 },
-  { x: VX + 3, z: VZ + 9 },
+  { ...vPull(VX + 6, VZ - 4) },
+  { ...vPull(VX - 8, VZ + 2) },
+  { ...vPull(VX + 3, VZ + 9) },
 ];
 
 /** A few things that notice you. Not a crowd. */
@@ -80,8 +80,7 @@ export function Moments() {
     }
 
     if (birdG.current && bird.current.gone < 1) {
-      const bx = VX - 16;
-      const bz = VZ - 8;
+      const { x: bx, z: bz } = vPull(VX - 16, VZ - 8);
       if (Math.hypot(live.x - bx, live.z - bz) < 4) bird.current.gone += dt * 0.7;
       const g = bird.current.gone;
       birdG.current.position.set(bx + g * 8, heightAt(bx, bz) + BIRD_PERCH + 0.06 + g * 6, bz - g * 4);
@@ -94,8 +93,7 @@ export function Moments() {
       });
     }
 
-    const sx = VX + 18;
-    const sz = VZ + 4;
+    const { x: sx, z: sz } = vPull(VX + 18, VZ + 4);
     if (!said.current && Math.hypot(live.x - sx, live.z - sz) < 2.4 && !live.talking) {
       said.current = true;
       live.hint = "Oakstead. Travelers, traders, and people who are definitely not hiding anything.";

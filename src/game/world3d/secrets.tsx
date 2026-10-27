@@ -7,7 +7,7 @@ import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
-import { heightAt, vWorld, VX, VZ, POLE_CHEST, POND, WATER_Y, isDeepDungeon, fieldActors, DOCK, ECHO_GLADE, blownRocks, rockGone, COW_PAD, FAIRY_RING, PICNIC_AT, FAR_POND, LONELY_CHEST, KEEP_OUT, PIG_AT, BALLOON_AT, BOTTLE_AT, GOAT_AT, SHROOM_AT, BEE_AT, KITE_AT, RABBIT_AT, CAMP_AT, SHEEP_AT, SNOW_AT, STAR_HILL, GIANT_AT, ICE_AT, OWL_AT, BUSH_AT, CRATE_AT, TALK_TREE, FLAG_AT, DESERT_AT, BELL_AT, LOG_AT, WIND_HILL, MOON_POND, LOST_CART, HAT_ROCK, BALL_AT, SNEEZE_TREE, MOLE_AT, SHY_AT, TINY_HOLE, BARREL_AT, PUMPKIN_AT, ECHO_ROCK, SCARECROW_AT, GEYSER_AT, LIGHT_AT, FACE_AT, FOX_AT, MAIL_NOWHERE, RED_SHROOM, PLANE_AT, GHOST_BENCH, PAINT_DOOR, CONCH_AT, BEAN_AT, POTATO_AT, SEE_AT, WHOOP_AT, BANANA_AT, LEMON_AT, DANDELION_AT, SWING_AT, CLOVER_AT, SLEEP_GIANT, STONE_RING, MIRROR_LAKE, CANNON_AT, FOSSIL_AT, SWORD_STONE, HAMMOCK_AT, DUCK_AT, WET_PAINT, CRAB_AT, VANE_AT, LOOK_AT, LOOK_LADDER, LAUNDRY_AT, BOUNCE_AT, WHALE_AT, NEEDLE_AT, CLOUD_PIER, ICE_CROWN, SAND_SHIP, WELL_AT, KEEP_Z, RIDE_AT, SOCK_PEAK, CLOCK_WOOD, FLOWER_SEA, SNORE_HILL, RAINBOW_ARCH, ANT_TABLE, BIRD_STACK, LOST_SHOE, ORCHARD_TREE, FOOT_AT, PUSH_AT, MILL_AT, BREAD_HILL, EDGE_MAIL, STAIR_NONE, CHESS_AT, DUCK_LAKE, DOOR_FIELD, YOU_COMPASS, CONE_AT, PIANO_AT, SPOON_AT, BOAT_AT, CAT_AT, WISH_AT, CART_AT, CUP_AT, UMBRELLA_AT, SLIDE_AT, HAT_FAR, WHOOP_AT_TOWN, SANDWICH_AT, BOUNCE_HOUSE, CARD_AT, SPIRE_AT, CHEESE_AT, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_LADDER, pondU, pondSurfaceY } from "./field";
+import { heightAt, vWorld, VX, VZ, POLE_CHEST, POND, WATER_Y, isDeepDungeon, fieldActors, DOCK, ECHO_GLADE, blownRocks, rockGone, COW_PAD, FAIRY_RING, PICNIC_AT, FAR_POND, LONELY_CHEST, KEEP_OUT, PIG_AT, BALLOON_AT, BOTTLE_AT, GOAT_AT, SHROOM_AT, BEE_AT, KITE_AT, RABBIT_AT, CAMP_AT, SHEEP_AT, SNOW_AT, STAR_HILL, GIANT_AT, ICE_AT, OWL_AT, BUSH_AT, CRATE_AT, TALK_TREE, FLAG_AT, DESERT_AT, BELL_AT, LOG_AT, WIND_HILL, MOON_POND, LOST_CART, HAT_ROCK, BALL_AT, SNEEZE_TREE, MOLE_AT, SHY_AT, TINY_HOLE, BARREL_AT, PUMPKIN_AT, ECHO_ROCK, SCARECROW_AT, GEYSER_AT, LIGHT_AT, FACE_AT, FOX_AT, MAIL_NOWHERE, RED_SHROOM, PLANE_AT, GHOST_BENCH, PAINT_DOOR, CONCH_AT, BEAN_AT, POTATO_AT, SEE_AT, WHOOP_AT, BANANA_AT, LEMON_AT, DANDELION_AT, SWING_AT, CLOVER_AT, SLEEP_GIANT, STONE_RING, MIRROR_LAKE, CANNON_AT, FOSSIL_AT, SWORD_STONE, HAMMOCK_AT, DUCK_AT, WET_PAINT, CRAB_AT, VANE_AT, LOOK_AT, LOOK_LADDER, LAUNDRY_AT, BOUNCE_AT, WHALE_AT, NEEDLE_AT, CLOUD_PIER, ICE_CROWN, SAND_SHIP, WELL_AT, KEEP_Z, RIDE_AT, SOCK_PEAK, CLOCK_WOOD, FLOWER_SEA, SNORE_HILL, RAINBOW_ARCH, ANT_TABLE, BIRD_STACK, LOST_SHOE, ORCHARD_TREE, FOOT_AT, PUSH_AT, MILL_AT, BREAD_HILL, EDGE_MAIL, STAIR_NONE, CHESS_AT, DUCK_LAKE, DOOR_FIELD, YOU_COMPASS, CONE_AT, PIANO_AT, SPOON_AT, BOAT_AT, CAT_AT, WISH_AT, CART_AT, CUP_AT, UMBRELLA_AT, SLIDE_AT, HAT_FAR, WHOOP_AT_TOWN, SANDWICH_AT, BOUNCE_HOUSE, CARD_AT, SPIRE_AT, CHEESE_AT, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_LADDER, pondU, pondSurfaceY, vPullT, vPull } from "./field";
 import { live, gameClock, duskAmt } from "./live";
 import { bunkSpots, HOUSES, houseSize, roofAt } from "./house";
 import { sfx } from "../audio";
@@ -135,9 +135,9 @@ function NumberPath() {
   const seq = useRef<number[]>([]);
   const last = useRef(0);
   const pads = [
-    { n: 2, x: 4.2, z: -46 },
-    { n: 3, x: 8.4, z: -46 },
-    { n: 5, x: 12.6, z: -46 },
+    { n: 2, ...vPull(4.2, -46) },
+    { n: 3, ...vPull(8.4, -46) },
+    { n: 5, ...vPull(12.6, -46) },
   ];
   useFrame(() => {
     if (got.current || live.house || live.cave) return;
@@ -637,7 +637,7 @@ function NightWisp() {
 
 const HIDE_SPOTS = [
   vWorld(6.6, -118.2),
-  { x: 8.6, z: -36.4 },
+  { ...vPull(8.6, -36.4) },
   { x: DOCK.x - 1.1, z: DOCK.z + 2.4 },
 ];
 
@@ -4551,8 +4551,7 @@ function PotTalk() {
 }
 
 function TownBench() {
-  const x = VX + 6.4;
-  const z = VZ + 11.2;
+  const { x, z } = vPull(VX + 6.4, VZ + 11.2);
   const y = heightAt(x, z);
   useFrame(() => {
     if (live.house) return;
@@ -4587,7 +4586,7 @@ function TownBench() {
 }
 
 function TownCone() {
-  const pos = useRef({ x: VX + 1.2, z: VZ + 9.4 });
+  const pos = useRef({ ...vPull(VX + 1.2, VZ + 9.4) });
   const g = useRef<THREE.Group>(null);
   const cool = useRef(0);
   useFrame((_, dt) => {
@@ -4614,8 +4613,7 @@ function TownCone() {
 }
 
 function RockStack() {
-  const x = VX + 8.2;
-  const z = VZ - 22.4;
+  const { x, z } = vPull(VX + 8.2, VZ - 22.4);
   const y = heightAt(x, z);
   useFrame(() => {
     if (live.house) return;
@@ -4643,8 +4641,7 @@ function RockStack() {
 }
 
 function TreeKite() {
-  const x = VX - 16.4;
-  const z = VZ + 5.2;
+  const { x, z } = vPull(VX - 16.4, VZ + 5.2);
   const y = heightAt(x, z);
   const stuck = useRef(true);
   useFrame(() => {
@@ -4970,8 +4967,7 @@ function FenceBirds() {
   const fly = useRef(0);
   useFrame((_, dt) => {
     if (!g.current) return;
-    const x = VX + 10.4;
-    const z = VZ - 6.2;
+    const { x, z } = vPull(VX + 10.4, VZ - 6.2);
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 2.4 && (Math.abs(live.speed) > 8 || live.rolling || live.slash)) {
       fly.current = 1;
@@ -5007,8 +5003,8 @@ function DuskLamps() {
     [TREE_TRUNK.x + 18, TREE_TRUNK.z + 22],
     [TREE_TRUNK.x + 32, TREE_TRUNK.z + 36],
     [(TREE_TRUNK.x + VX) / 2, (TREE_TRUNK.z + VZ) / 2],
-    [VX - 12, VZ - 8],
-    [VX - 4, VZ - 2],
+    vPullT(VX - 12, VZ - 8),
+    vPullT(VX - 4, VZ - 2),
   ] as const;
   const mats = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
   useFrame(() => {
@@ -5486,8 +5482,7 @@ function HomeHive() {
 }
 
 function WagonHide() {
-  const x = VX + 16;
-  const z = VZ - 6;
+  const { x, z } = vPull(VX + 16, VZ - 6);
   useFrame(() => {
     if (live.house) return;
     const d = Math.hypot(live.x - x, live.z - z);
@@ -5644,8 +5639,7 @@ function ChimneyDrop() {
 }
 
 function TownDial() {
-  const x = VX - 2.4;
-  const z = VZ + 3.2;
+  const { x, z } = vPull(VX - 2.4, VZ + 3.2);
   const y = heightAt(x, z);
   const hits = useRef(0);
   const last = useRef(0);
@@ -6385,8 +6379,7 @@ function RainbowPot() {
     if (live.rainT > 0) live.smashed.rainbowwait = true;
     g.current.visible = Boolean(on);
     if (!on) return;
-    const x = VX + 40;
-    const z = VZ - 40;
+    const { x, z } = vPull(VX + 40, VZ - 40);
     g.current.position.set(x, heightAt(x, z) + 0.2, z);
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 1.8 && !got.current) {
@@ -6867,7 +6860,7 @@ function HiccupApple() {
 }
 
 function RainWorm() {
-  const { x, z } = { x: VX + 8, z: VZ + 18 };
+  const { x, z } = { ...vPull(VX + 8, VZ + 18) };
   const show = live.rainT > 0 || Boolean(live.smashed.rainbowwait);
   const took = useRef(Boolean(live.smashed.worm));
   useFrame(() => {
@@ -6975,7 +6968,7 @@ function LookoutSign() {
     const d = Math.hypot(live.x - (VX - 8), live.z - (VZ + 28));
     if (d < 1.8) live.hint = "NORTH · the rest of the vale";
   });
-  return <N64Sign x={VX - 8} z={VZ + 28} />;
+  return <N64Sign {...vPull(VX - 8, VZ + 28)} />;
 }
 
 function KeepOffGrass() {
@@ -7446,7 +7439,7 @@ function CuccoLookout() {
 function WrongWay() {
   const g = useRef<THREE.Group>(null);
   const flipped = useRef(false);
-  const { x, z } = { x: VX + 18, z: VZ - 42 };
+  const { x, z } = { ...vPull(VX + 18, VZ - 42) };
   useFrame(() => {
     if (g.current) g.current.rotation.y = flipped.current ? Math.PI : 0;
     if (live.house) return;
@@ -7809,8 +7802,7 @@ function PushRock() {
 }
 
 function HayDog() {
-  const x = VX - 16;
-  const z = VZ + 18;
+  const { x, z } = vPull(VX - 16, VZ + 18);
   const y = heightAt(x, z);
   const cool = useRef(0);
   useFrame((_, dt) => {
@@ -8643,16 +8635,16 @@ function LostCard() {
 }
 
 const BITS: { id: string; x: number; z: number; kind: string; hint: string; say: string; n: number }[] = [
-  { id: "kettle", x: VX + 22, z: VZ + 28, kind: "pot", hint: "A kettle. F", say: "Still hot. Nobody is making tea.", n: 5 },
-  { id: "pieslice", x: VX + 4.2, z: VZ - 22, kind: "cake", hint: "A pie on the road. F", say: "South is dessert. Then a fork.", n: 5 },
-  { id: "roadnote", x: VX + 1.5, z: VZ - 48, kind: "book", hint: "A note. F", say: "It says: keep walking. the fork is bigger.", n: 5 },
-  { id: "frogstool", x: VX + 8, z: VZ - 88, kind: "drum", hint: "A stool. F", say: "A frog used to live here. It moved.", n: 5 },
+  { id: "kettle", ...vPull(VX + 22, VZ + 28), kind: "pot", hint: "A kettle. F", say: "Still hot. Nobody is making tea.", n: 5 },
+  { id: "pieslice", ...vPull(VX + 4.2, VZ - 22), kind: "cake", hint: "A pie on the road. F", say: "South is dessert. Then a fork.", n: 5 },
+  { id: "roadnote", ...vPull(VX + 1.5, VZ - 48), kind: "book", hint: "A note. F", say: "It says: keep walking. the fork is bigger.", n: 5 },
+  { id: "frogstool", ...vPull(VX + 8, VZ - 88), kind: "drum", hint: "A stool. F", say: "A frog used to live here. It moved.", n: 5 },
   { id: "yarn", x: VX - 3, z: VZ - 140, kind: "hat", hint: "A ball of yarn. F", say: "The cat hill will want this.", n: 5 },
   { id: "jam", x: VX + 9, z: VZ - 190, kind: "pot", hint: "A jam jar. F", say: "The fork is for salad. This is jam. Chaos.", n: 8 },
-  { id: "boot2", x: VX - 24, z: VZ + 22, kind: "boot", hint: "Another boot. F", say: "Its twin is a mountain.", n: 5 },
-  { id: "cake", x: VX + 36, z: VZ - 22, kind: "cake", hint: "A cake in the dirt. F", say: "One slice missing. A rupee instead.", n: 5 },
-  { id: "fishdry", x: VX - 38, z: VZ - 18, kind: "fish", hint: "A fish. No water. F", say: "It asked for the pond. You gave a rupee.", n: 5 },
-  { id: "chair2", x: VX + 8, z: VZ + 40, kind: "chair", hint: "A chair facing nothing. F", say: "The view is the joke.", n: 5 },
+  { id: "boot2", ...vPull(VX - 24, VZ + 22), kind: "boot", hint: "Another boot. F", say: "Its twin is a mountain.", n: 5 },
+  { id: "cake", ...vPull(VX + 36, VZ - 22), kind: "cake", hint: "A cake in the dirt. F", say: "One slice missing. A rupee instead.", n: 5 },
+  { id: "fishdry", ...vPull(VX - 38, VZ - 18), kind: "fish", hint: "A fish. No water. F", say: "It asked for the pond. You gave a rupee.", n: 5 },
+  { id: "chair2", ...vPull(VX + 8, VZ + 40), kind: "chair", hint: "A chair facing nothing. F", say: "The view is the joke.", n: 5 },
   { id: "mug", x: 160, z: -40, kind: "pot", hint: "A mug as big as your head. F", say: "Cold cocoa. A rupee stuck to it.", n: 8 },
   { id: "keygrass", x: -180, z: 70, kind: "key", hint: "A key. F", say: "It opens nothing. You kept it anyway.", n: 8 },
   { id: "book", x: 90, z: 170, kind: "book", hint: "A book. Wet. F", say: "Page one: 'turn around.'", n: 8 },
@@ -8881,8 +8873,7 @@ function SouthKid() {
 }
 
 function SouthArrow() {
-  const x = VX + 3;
-  const z = VZ + 10;
+  const { x, z } = vPull(VX + 3, VZ + 10);
   const y = heightAt(x, z);
   useFrame(() => {
     if (live.house || live.balloonRide || live.talking) return;
@@ -9001,7 +8992,7 @@ function RiverDuckRide() {
 
 function GooseFriend() {
   const g = useRef<THREE.Group>(null);
-  const pos = useRef({ x: VX - 8, z: VZ + 6 });
+  const pos = useRef({ ...vPull(VX - 8, VZ + 6) });
   useFrame((_, dt) => {
     if (live.house) return;
     const d = Math.hypot(live.x - pos.current.x, live.z - pos.current.z);
@@ -9093,8 +9084,7 @@ function SheepRun() {
 }
 
 function RainBucket() {
-  const x = VX - 7.4;
-  const z = VZ + 10;
+  const { x, z } = vPull(VX - 7.4, VZ + 10);
   const y = heightAt(x, z);
   useFrame(() => {
     if (live.house || live.talking || live.nearNpc) return;
@@ -9117,8 +9107,7 @@ function RainBucket() {
 }
 
 function TownKite() {
-  const x = VX + 15.6;
-  const z = VZ + 4.2;
+  const { x, z } = vPull(VX + 15.6, VZ + 4.2);
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const y = heightAt(x, z);
@@ -9150,8 +9139,7 @@ function TownKite() {
 }
 
 function TownCow() {
-  const x = VX - 13.4;
-  const z = VZ + 7.2;
+  const { x, z } = vPull(VX - 13.4, VZ + 7.2);
   const y = heightAt(x, z);
   const cool = useRef(0);
   useFrame((_, dt) => {
@@ -9195,8 +9183,7 @@ function TownCow() {
 }
 
 function TownMailHop() {
-  const x = VX + 11.8;
-  const z = VZ + 18.4;
+  const { x, z } = vPull(VX + 11.8, VZ + 18.4);
   const y = heightAt(x, z);
   const cool = useRef(0);
   useFrame((_, dt) => {
@@ -9226,7 +9213,7 @@ function TownMailHop() {
 }
 
 function Bumpkin() {
-  const pos = useRef({ x: VX - 9.2, z: VZ - 4 });
+  const pos = useRef({ ...vPull(VX - 9.2, VZ - 4) });
   const g = useRef<THREE.Group>(null);
   const vz = useRef(0);
   useFrame((_, dt) => {
@@ -9352,8 +9339,7 @@ function CrabWalk() {
 }
 
 function SouthHole() {
-  const x = VX + 4;
-  const z = VZ - 52;
+  const { x, z } = vPull(VX + 4, VZ - 52);
   const y = heightAt(x, z);
   const cool = useRef(0);
   useFrame((_, dt) => {
@@ -9379,7 +9365,7 @@ function SouthHole() {
 }
 
 function SouthWagon() {
-  const pos = useRef({ x: VX + 10.4, z: VZ - 48 });
+  const pos = useRef({ ...vPull(VX + 10.4, VZ - 48) });
   const g = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
     if (live.house) return;
@@ -9434,7 +9420,7 @@ function SouthWagon() {
 }
 
 function PetPebble() {
-  const pos = useRef({ x: VX - 4.8, z: VZ + 6.2 });
+  const pos = useRef({ ...vPull(VX - 4.8, VZ + 6.2) });
   const g = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
     if (live.house) return;
@@ -9484,7 +9470,7 @@ function DashSneeze() {
 function FriendFly() {
   const g = useRef<THREE.Group>(null);
   const on = useRef(false);
-  const pos = useRef({ x: VX + 8, z: VZ + 4, y: 3 });
+  const pos = useRef({ ...vPull(VX + 8, VZ + 4), y: 3 });
   useFrame(({ clock }, dt) => {
     if (live.house) return;
     if (!on.current && live.stillT > 2.2 && !live.mounted) {
@@ -9547,7 +9533,7 @@ function RoadBoot() {
 }
 
 function KickCan() {
-  const pos = useRef({ x: 8, z: -168 });
+  const pos = useRef({ ...vPull(8, -168) });
   const vz = useRef(0);
   const g = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
@@ -9745,8 +9731,7 @@ function KeepEcho() {
 }
 
 function LostMitten() {
-  const x = VX - 14.5;
-  const z = VZ + 8.2;
+  const { x, z } = vPull(VX - 14.5, VZ + 8.2);
   const y = heightAt(x, z);
   const gone = useRef(false);
   const g = useRef<THREE.Group>(null);
@@ -9770,8 +9755,7 @@ function LostMitten() {
 }
 
 function WindChime() {
-  const x = VX + 8.6;
-  const z = VZ - 6.4;
+  const { x, z } = vPull(VX + 8.6, VZ - 6.4);
   const y = heightAt(x, z);
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -9799,8 +9783,7 @@ function WindChime() {
 }
 
 function PicnicAnts() {
-  const x = VX - 22;
-  const z = VZ - 18;
+  const { x, z } = vPull(VX - 22, VZ - 18);
   const y = heightAt(x, z);
   useFrame(() => {
     if (live.house) return;
@@ -9847,8 +9830,7 @@ function ThreeHops() {
 }
 
 function LostMarble() {
-  const x = VX + 5.4;
-  const z = VZ + 11.2;
+  const { x, z } = vPull(VX + 5.4, VZ + 11.2);
   const y = heightAt(x, z);
   const gone = useRef(false);
   const g = useRef<THREE.Group>(null);
@@ -9942,8 +9924,7 @@ function HayNap() {
 }
 
 function LeafPile() {
-  const x = VX - 18;
-  const z = VZ + 22;
+  const { x, z } = vPull(VX - 18, VZ + 22);
   const y = heightAt(x, z);
   useFrame(() => {
     if (live.house) return;
@@ -9992,8 +9973,7 @@ function PieSill() {
 }
 
 function PotHead() {
-  const x = VX + 6.4;
-  const z = VZ - 9.2;
+  const { x, z } = vPull(VX + 6.4, VZ - 9.2);
   const y = heightAt(x, z);
   const gone = useRef(false);
   const g = useRef<THREE.Group>(null);
@@ -10117,14 +10097,14 @@ function KickToy({
 }
 
 function TownBall() {
-  return <KickToy x0={VX + 4.8} z0={VZ + 18} id="townball" color="#c45c38" r={0.2} />;
+  return <KickToy x0={vPull(VX + 4.8, VZ + 18).x} z0={vPull(VX + 4.8, VZ + 18).z} id="townball" color="#c45c38" r={0.2} />;
 }
 
 function PineKick() {
   return (
     <>
-      <KickToy x0={VX - 12} z0={VZ + 9} id="pine1" color="#6a4a28" r={0.11} />
-      <KickToy x0={VX + 16} z0={VZ - 14} id="pine2" color="#5a3a22" r={0.1} />
+      <KickToy x0={vPull(VX - 12, VZ + 9).x} z0={vPull(VX - 12, VZ + 9).z} id="pine1" color="#6a4a28" r={0.11} />
+      <KickToy x0={vPull(VX + 16, VZ - 14).x} z0={vPull(VX + 16, VZ - 14).z} id="pine2" color="#5a3a22" r={0.1} />
     </>
   );
 }
@@ -10158,7 +10138,7 @@ function Butterflies() {
 }
 
 function TownDog() {
-  const pos = useRef({ x: VX - 6, z: VZ + 14 });
+  const pos = useRef({ ...vPull(VX - 6, VZ + 14) });
   const g = useRef<THREE.Group>(null);
   const follow = useRef(false);
   useFrame((_, dt) => {
@@ -10273,8 +10253,7 @@ function TownBell() {
 }
 
 function StickPickup() {
-  const x = VX - 8.4;
-  const z = VZ - 6.2;
+  const { x, z } = vPull(VX - 8.4, VZ - 6.2);
   const y = heightAt(x, z);
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
@@ -10298,8 +10277,7 @@ function StickPickup() {
 }
 
 function BounceTown() {
-  const x = VX + 1.2;
-  const z = VZ + 20.4;
+  const { x, z } = vPull(VX + 1.2, VZ + 20.4);
   const y = heightAt(x, z);
   const cool = useRef(0);
   useFrame((_, dt) => {
@@ -10332,8 +10310,7 @@ function BounceTown() {
 }
 
 function TownSeesaw() {
-  const x = VX - 11.4;
-  const z = VZ + 17.2;
+  const { x, z } = vPull(VX - 11.4, VZ + 17.2);
   const y = heightAt(x, z);
   const plank = useRef<THREE.Group>(null);
   const cool = useRef(0);
@@ -10370,11 +10347,11 @@ function TownSeesaw() {
 function KickRing() {
   return (
     <>
-      <KickToy x0={VX + 3.2} z0={VZ + 6.4} id="kickapple" color="#c45c38" r={0.12} />
-      <KickToy x0={VX - 4.1} z0={VZ + 8.2} id="kickpail" color="#6a7a88" r={0.14} />
-      <KickToy x0={VX + 6.8} z0={VZ + 2.2} id="kickshoe" color="#3a2820" r={0.1} />
-      <KickToy x0={VX - 2.4} z0={VZ + 12.6} id="kickmelon" color="#3d8a42" r={0.16} />
-      <KickToy x0={VX + 8.4} z0={VZ + 11.2} id="kickmug" color="#efe6d4" r={0.09} />
+      <KickToy x0={vPull(VX + 3.2, VZ + 6.4).x} z0={vPull(VX + 3.2, VZ + 6.4).z} id="kickapple" color="#c45c38" r={0.12} />
+      <KickToy x0={vPull(VX - 4.1, VZ + 8.2).x} z0={vPull(VX - 4.1, VZ + 8.2).z} id="kickpail" color="#6a7a88" r={0.14} />
+      <KickToy x0={vPull(VX + 6.8, VZ + 2.2).x} z0={vPull(VX + 6.8, VZ + 2.2).z} id="kickshoe" color="#3a2820" r={0.1} />
+      <KickToy x0={vPull(VX - 2.4, VZ + 12.6).x} z0={vPull(VX - 2.4, VZ + 12.6).z} id="kickmelon" color="#3d8a42" r={0.16} />
+      <KickToy x0={vPull(VX + 8.4, VZ + 11.2).x} z0={vPull(VX + 8.4, VZ + 11.2).z} id="kickmug" color="#efe6d4" r={0.09} />
     </>
   );
 }
@@ -10383,11 +10360,9 @@ function VillagePlayground() {
   const spin = useRef(0);
   const ride = useRef(false);
   const plat = useRef<THREE.Group>(null);
-  const cx = VX - 7.2;
-  const cz = VZ + 5.4;
+  const { x: cx, z: cz } = vPull(VX - 7.2, VZ + 5.4);
   const cy = heightAt(cx, cz);
-  const sx = VX + 9.6;
-  const sz = VZ + 15.8;
+  const { x: sx, z: sz } = vPull(VX + 9.6, VZ + 15.8);
   const sy = heightAt(sx, sz);
   useFrame((_, dt) => {
     if (live.house) {
@@ -10452,7 +10427,7 @@ function VillagePlayground() {
 function TownBirds() {
   const g = useRef<THREE.Group>(null);
   const scare = useRef(0);
-  const home = { x: VX + 0.4, z: VZ + 7.2 };
+  const home = { ...vPull(VX + 0.4, VZ + 7.2) };
   useFrame((_, dt) => {
     if (!g.current) return;
     const d = Math.hypot(live.x - home.x, live.z - home.z);

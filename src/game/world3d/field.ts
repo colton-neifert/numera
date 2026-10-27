@@ -15,11 +15,132 @@ import { canyonLift } from "./canyonData";
 /** Oakstead sits on a flat green in the middle. Castle hill is a short walk north. */
 export const VX = 0;
 export const VZ = -108;
-export const VR = 80;
+export const VR = 64; // Run 157 VILLAGE_SHRINK: was 80 (town pulled in, the tree line and grass close in behind it)
 export const VILLAGE_Y = 5.4;
+const OLD_VZ = -82;
+/**
+ * Run 157 VILLAGE_SHRINK (Payton: "Oakstead is too big"). The town was laid out at TOWN_SPREAD 1.62 (OLD_SPREAD).
+ * It now sits at 1.3: everything in Oakstead is pulled toward the green by one shared displacement field,
+ * `vPull`, which every village position goes through (vWorld for the lots, vPull for world-space spots).
+ *  - Each house lot, and each group whose parts are placed relative to one anchor (smith, farm, manor), moves
+ *    rigidly (one shift for the whole lot), so doors, props and windows stay where they were on the house.
+ *  - Groups that must not move (home wood, the brook, the west terraces, the inn by the wood) shift 0.
+ *  - Between lots the field is a plain scale toward the centre that fades out from 80 m to 96 m, so the field
+ *    and everything beyond stays exactly where it was.
+ */
+const OLD_SPREAD = 1.62;
+const TOWN_SPREAD = 1.3;
+const PULL_K = TOWN_SPREAD / OLD_SPREAD;
+const PULL_IN = 80;
+const PULL_OUT = 96;
+
+/** The old (pre-shrink) world spot of a village-local lot coordinate. */
+function oldWorld(x: number, z: number) {
+  return { x: VX + x * OLD_SPREAD, z: VZ + (z - OLD_VZ) * OLD_SPREAD };
+}
+function scaleShift(x: number, z: number) {
+  const dx = x - VX;
+  const dz = z - VZ;
+  const d = Math.hypot(dx, dz);
+  if (d >= PULL_OUT || d < 1e-6) return { x: d < 1e-6 ? 0 : 0, z: 0 };
+  const nd = d <= PULL_IN ? d * PULL_K : PULL_IN * PULL_K + ((d - PULL_IN) * (PULL_OUT - PULL_IN * PULL_K)) / (PULL_OUT - PULL_IN);
+  const f = nd / d - 1;
+  return { x: dx * f, z: dz * f };
+}
+
+/** Village lots (old local coords, pad size). Also the house pads (PAD_SPECS). */
+export const VILLAGE_LOTS: { ox: number; oz: number; w: number; d: number }[] = [
+  { ox: -24, oz: -66, w: 16.4, d: 15.2 },
+  { ox: 0, oz: -50, w: 16.4, d: 15.2 },
+  { ox: 16, oz: -52, w: 22.8, d: 20.4 },
+  { ox: 24, oz: -66, w: 16.4, d: 15.2 },
+  { ox: 18, oz: -42, w: 20.6, d: 18.8 },
+  { ox: -14, oz: -74, w: 14.6, d: 13.4 },
+  { ox: -4, oz: -64, w: 14.6, d: 13.4 },
+  { ox: 14, oz: -74, w: 14.6, d: 13.4 },
+  { ox: -24, oz: -88, w: 14.6, d: 13.4 },
+  { ox: 8, oz: -96, w: 14.6, d: 13.4 },
+  { ox: -6, oz: -92, w: 14.6, d: 13.4 },
+  { ox: 22, oz: -90, w: 14.6, d: 13.4 },
+  { ox: -36, oz: -78, w: 14.6, d: 13.4 },
+  { ox: 34, oz: -98, w: 14.6, d: 13.4 },
+  { ox: 2, oz: -116, w: 16.8, d: 15.4 },
+  { ox: -34, oz: -126, w: 22.8, d: 20.2 },
+  { ox: 32, oz: -112, w: 32.4, d: 28.4 }, // Pell’s table grew to 32 x 28: the pad follows, its uphill corner is a cut with a retaining wall
+  { ox: 46, oz: -94, w: 16.8, d: 15.6 },
+];
+/** Extra shift for a few lots that would crowd a neighbour at the new spacing (by old local coords). */
+const LOT_FIX: Record<string, [number, number]> = { "18,-42": [0, 2.6], "34,-98": [0, 2.6] };
+
+type Rigid = { x: number; z: number; hx: number; hz: number; m: number; dx: number; dz: number };
+let RIGID: Rigid[] | null = null;
+function rigids(): Rigid[] {
+  if (RIGID) return RIGID;
+  const out: Rigid[] = [];
+  for (const l of VILLAGE_LOTS) {
+    const c = oldWorld(l.ox, l.oz);
+    const sh = scaleShift(c.x, c.z);
+    const fx = LOT_FIX[`${l.ox},${l.oz}`] ?? [0, 0];
+    // The inn sits against the home wood, which stays put: the inn stays too.
+    const pin = l.ox === -34 && l.oz === -126;
+    out.push({ x: c.x, z: c.z, hx: l.w * 0.36, hz: l.d * 0.36, m: Math.max(3, l.w * 0.22), dx: pin ? 0 : sh.x + fx[0], dz: pin ? 0 : sh.z + fx[1] });
+  }
+  // Anchored groups that move as one piece (their parts are placed from the anchor): smith, farm, manor.
+  for (const [x, z, hx, hz] of [[40, -52, 9, 8], [50, -98, 10, 9], [-48, -124, 9, 8]] as const) {
+    const sh = scaleShift(x, z);
+    out.push({ x, z, hx, hz, m: 4, dx: sh.x, dz: sh.z });
+  }
+  // Pinned: home wood, the brook between it and town, the west terraces and walled field.
+  out.push({ x: -27.8, z: -156.5, hx: 21, hz: 21, m: 6, dx: 0, dz: 0 });
+  out.push({ x: -16, z: -136.4, hx: 16, hz: 4.5, m: 5, dx: 0, dz: 0 });
+  out.push({ x: -66, z: -77, hx: 25, hz: 43, m: 6, dx: 0, dz: 0 });
+  RIGID = out;
+  return out;
+}
+
+/** Ring hills round the town (pulled with it; the one by the home wood stays). */
+let HILL_W = { x: 0, z: 0 };
+let HILL_E = HILL_W;
+let HILL_S = HILL_W;
+let HILL_SE = HILL_W;
+/** Run 157: where an old (pre-shrink) world-space village spot is now. Identity outside 96 m. */
+export function vPull(x: number, z: number): { x: number; z: number } {
+  if (Math.hypot(x - VX, z - VZ) >= PULL_OUT + 8) return { x, z };
+  let sw = 0;
+  let ax = 0;
+  let az = 0;
+  for (const r of rigids()) {
+    const bx = Math.max(0, Math.abs(x - r.x) - r.hx);
+    const bz = Math.max(0, Math.abs(z - r.z) - r.hz);
+    const bd = Math.hypot(bx, bz);
+    if (bd >= r.m) continue;
+    const u = 1 - bd / r.m;
+    const w = u * u * (3 - 2 * u);
+    sw += w;
+    ax += w * r.dx;
+    az += w * r.dz;
+  }
+  if (sw >= 1) return { x: x + ax / sw, z: z + az / sw };
+  const sh = scaleShift(x, z);
+  return { x: x + ax + (1 - sw) * sh.x, z: z + az + (1 - sw) * sh.z };
+}
+
+export function vWorld(x: number, z: number) {
+  const o = oldWorld(x, z);
+  return vPull(o.x, o.z);
+}
+HILL_W = vPull(VX - 76, VZ + 2);
+HILL_E = vPull(VX + 78, VZ - 8);
+HILL_S = vPull(VX + 6, VZ - 82);
+HILL_SE = vPull(VX + 56, VZ - 54);
+/** vPull as an [x, z] pair. */
+export function vPullT(x: number, z: number): [number, number] {
+  const p = vPull(x, z);
+  return [p.x, p.z];
+}
 
 /** Your home is inside the big oak, a little south of Oakstead. */
-export const TREE_TRUNK = { x: VX - 38, z: VZ - 54 };
+export const TREE_TRUNK = { ...vPull(VX - 38, VZ - 54) };
 /** Half-width / half-depth of the hollow interior (not counting the deck). */
 export const TREE_HW = 5.45;
 export const TREE_HD = 4.55;
@@ -33,8 +154,8 @@ export const TREE_HOUSE_H = 6.35;
 /** Zip line lands in the north meadow, past Oakstead. */
 /** Run 149 FOREST_APART: the field-side way into the home wood, a hollow log in a rock outcrop at Oakstead's north-east
  * edge, well away from the wood itself. `a` is the way the mouth faces (toward the village). */
-export const FOREST_GATE = { x: 18, z: -168, a: Math.atan2(0 - 18, -108 - -168) };
-export const ZIP_LAND = { x: VX + 12, z: VZ + 48 };
+export const FOREST_GATE = { ...vPull(18, -168), a: Math.atan2(0 - 18, -108 - -168) };
+export const ZIP_LAND = { ...vPull(VX + 12, VZ + 48) };
 export const KEEP_Y = 4.6;
 export const KEEP_Z = 96;
 export const JAIL_Z = 74;
@@ -98,12 +219,6 @@ export function fieldShape(x: number, z: number) {
 export function inCastleField(x: number, z: number, pad = 0) {
   return castleFieldD(x, z) < CASTLE_FIELD.r + pad;
 }
-const OLD_VZ = -82;
-const TOWN_SPREAD = 1.62;
-
-export function vWorld(x: number, z: number) {
-  return { x: VX + x * TOWN_SPREAD, z: VZ + (z - OLD_VZ) * TOWN_SPREAD };
-}
 
 const ORCHARD_TREE_OLD = { x: -24.2, z: -80.8 };
 export const ORCHARD_TREE = vWorld(ORCHARD_TREE_OLD.x, ORCHARD_TREE_OLD.z);
@@ -152,13 +267,13 @@ export const WIND_HILL = { x: -1080, z: 90 };
 export const MOON_POND = { x: 1080, z: 720 };
 export const LOST_CART = { x: -920, z: -860 };
 export const HAT_ROCK = { x: 260, z: -1120 };
-export const BALL_AT = { x: VX + 10.4, z: VZ + 9.2 };
-export const SNEEZE_TREE = { x: VX + 48, z: VZ - 26 };
-export const MOLE_AT = { x: VX + 22, z: VZ + 28 };
-export const SHY_AT = { x: VX - 14, z: VZ + 20 };
+export const BALL_AT = { ...vPull(VX + 10.4, VZ + 9.2) };
+export const SNEEZE_TREE = { ...vPull(VX + 48, VZ - 26) };
+export const MOLE_AT = { ...vPull(VX + 22, VZ + 28) };
+export const SHY_AT = { ...vPull(VX - 14, VZ + 20) };
 export const TINY_HOLE = { x: GIANT_AT.x - 7.4, z: GIANT_AT.z + 5.2 };
-export const BARREL_AT = { x: VX + 18.4, z: VZ + 7.6 };
-export const PUMPKIN_AT = { x: VX - 24.2, z: VZ - 12.8 };
+export const BARREL_AT = { ...vPull(VX + 18.4, VZ + 7.6) };
+export const PUMPKIN_AT = { ...vPull(VX - 24.2, VZ - 12.8) };
 export const ECHO_ROCK = { x: -640, z: 480 };
 export const SCARECROW_AT = { x: 188, z: -92 };
 export const GEYSER_AT = { x: 1480, z: -220 };
@@ -173,47 +288,47 @@ export const PAINT_DOOR = { x: -420, z: -1480 };
 export const CONCH_AT = { x: 1580, z: 180 };
 export const BEAN_AT = { x: 1680, z: 520 };
 export const POTATO_AT = { x: -340, z: 820 };
-export const SEE_AT = { x: VX - 8.2, z: VZ + 14.4 };
-export const WHOOP_AT = { x: VX + 6.2, z: VZ - 18.4 };
-export const BANANA_AT = { x: 4, z: -48 };
-export const LEMON_AT = { x: VX + 28.4, z: VZ + 4.2 };
-export const DANDELION_AT = { x: VX - 30.2, z: VZ + 16.4 };
-export const SWING_AT = { x: VX - 40.2, z: VZ - 8.4 };
-export const CLOVER_AT = { x: VX + 36.2, z: VZ + 22.4 };
+export const SEE_AT = { ...vPull(VX - 8.2, VZ + 14.4) };
+export const WHOOP_AT = { ...vPull(VX + 6.2, VZ - 18.4) };
+export const BANANA_AT = { ...vPull(4, -48) };
+export const LEMON_AT = { ...vPull(VX + 28.4, VZ + 4.2) };
+export const DANDELION_AT = { ...vPull(VX - 30.2, VZ + 16.4) };
+export const SWING_AT = { ...vPull(VX - 40.2, VZ - 8.4) };
+export const CLOVER_AT = { ...vPull(VX + 36.2, VZ + 22.4) };
 export const SLEEP_GIANT = { x: -2200, z: -180 };
 export const STONE_RING = { x: 420, z: 2480 };
 export const MIRROR_LAKE = { x: -2100, z: 1320 };
 export const CANNON_AT = { x: 18, z: 78 };
 export const FOSSIL_AT = { x: 2100, z: -860 };
 export const SWORD_STONE = { x: -780, z: 1680 };
-export const HAMMOCK_AT = { x: VX + 22.4, z: VZ - 32.2 };
-export const DUCK_AT = { x: VX - 46.2, z: VZ - 18.4 };
-export const WET_PAINT = { x: VX + 14.2, z: VZ - 38.6 };
+export const HAMMOCK_AT = { ...vPull(VX + 22.4, VZ - 32.2) };
+export const DUCK_AT = { ...vPull(VX - 46.2, VZ - 18.4) };
+export const WET_PAINT = { ...vPull(VX + 14.2, VZ - 38.6) };
 export const CRAB_AT = { x: 1640, z: 140 };
-export const VANE_AT = { x: VX + 4.2, z: VZ + 38.4 };
+export const VANE_AT = { ...vPull(VX + 4.2, VZ + 38.4) };
 /** Climbable lookout just north-west of Oakstead — the vale is huge from the deck. */
-export const LOOK_AT = { x: VX - 32, z: VZ + 64 };
+export const LOOK_AT = { ...vPull(VX - 32, VZ + 64) };
 export const LOOK_LADDER = { x: LOOK_AT.x, z: LOOK_AT.z - 1.92 };
 export const LOOK_LADDER_YAW = Math.PI;
 /** Giant oak west of Oakstead — you see it from the deck. */
-export const ELDER_OAK = { x: VX - 76, z: VZ + 2 };
+export const ELDER_OAK = { ...vPull(VX - 76, VZ + 2) };
 /** Stone watch on the east hill. Door is shut. */
-export const WATCH_SPIRE = { x: VX + 78, z: VZ - 8 };
+export const WATCH_SPIRE = { ...vPull(VX + 78, VZ - 8) };
 /** Horned mountain behind the keep. You can walk it. */
 export const HORN_PEAK = { x: 92, z: 214 };
 /** Night-glow glade west of the lookout. */
-export const GLOW_GLADE = { x: VX - 62, z: VZ + 62 };
+export const GLOW_GLADE = { ...vPull(VX - 62, VZ + 62) };
 /** Abandoned cart on the keep road. */
-export const WOW_CART = { x: 4.6, z: VZ + 24 };
+export const WOW_CART = { ...vPull(4.6, VZ + 24) };
 /** Broken span on the keep road. */
 export const WOW_BRIDGE = { x: 0.2, z: -10 };
 /** Quiet sun-shaft clearing between home and town. */
-export const WOW_CLEAR = { x: VX - 20, z: VZ - 36 };
+export const WOW_CLEAR = { ...vPull(VX - 20, VZ - 36) };
 /** Giant fork south of town — you see it from the first step. */
-export const SPIRE_AT = { x: VX + 6, z: VZ - 78 };
+export const SPIRE_AT = { ...vPull(VX + 6, VZ - 78) };
 export const SPIRE_LADDER = { x: SPIRE_AT.x, z: SPIRE_AT.z + 2.2 };
 export const SPIRE_LADDER_YAW = 0;
-export const LAUNDRY_AT = { x: VX + 20.4, z: VZ - 14.8 };
+export const LAUNDRY_AT = { ...vPull(VX + 20.4, VZ - 14.8) };
 export const BOUNCE_AT = { x: 186, z: -72 };
 export const WHALE_AT = { x: -3180, z: 880 };
 export const NEEDLE_AT = { x: 2760, z: 2080 };
@@ -237,8 +352,8 @@ export const RAINBOW_ARCH = { x: 1540, z: 4180 };
 export const ANT_TABLE = { x: -3520, z: -2680 };
 export const BIRD_STACK = { x: 540, z: 4560 };
 export const LOST_SHOE = { x: 4560, z: -720 };
-export const FOOT_AT = { x: VX - 10.4, z: VZ + 6 };
-export const PUSH_AT = { x: VX + 8.6, z: VZ - 10 };
+export const FOOT_AT = { ...vPull(VX - 10.4, VZ + 6) };
+export const PUSH_AT = { ...vPull(VX + 8.6, VZ - 10) };
 export const MILL_AT = vWorld(2, -116);
 export const BREAD_HILL = { x: -4800, z: 920 };
 export const EDGE_MAIL = { x: 36, z: 6680 };
@@ -247,19 +362,19 @@ export const CHESS_AT = { x: -1680, z: 5380 };
 export const DUCK_LAKE = { x: 5080, z: -2580 };
 export const DOOR_FIELD = { x: -5380, z: -1180 };
 export const YOU_COMPASS = { x: 2780, z: 5180 };
-export const CONE_AT = { x: VX + 5.2, z: VZ + 11 };
+export const CONE_AT = { ...vPull(VX + 5.2, VZ + 11) };
 export const PIANO_AT = { x: -6200, z: 1800 };
 export const SPOON_AT = { x: 7200, z: -1400 };
 export const BOAT_AT = { x: 120, z: 7900 };
 export const CAT_AT = { x: -7200, z: -2200 };
 export const WISH_AT = { x: 6400, z: 4200 };
-export const CART_AT = { x: VX + 7.6, z: VZ + 9.2 };
+export const CART_AT = { ...vPull(VX + 7.6, VZ + 9.2) };
 export const CUP_AT = { x: 8800, z: 800 };
 export const UMBRELLA_AT = { x: -8800, z: 400 };
 export const SLIDE_AT = { x: 280, z: -8800 };
 export const HAT_FAR = { x: -280, z: 9200 };
-export const WHOOP_AT_TOWN = { x: VX - 6.2, z: VZ + 12 };
-export const CHEESE_AT = { x: VX + 11.2, z: VZ + 6 };
+export const WHOOP_AT_TOWN = { ...vPull(VX - 6.2, VZ + 12) };
+export const CHEESE_AT = { ...vPull(VX + 11.2, VZ + 6) };
 export const SANDWICH_AT = { x: 2400, z: -6400 };
 export const BOUNCE_HOUSE = { x: -2400, z: 6400 };
 export const CARD_AT = { x: 7600, z: 5200 };
@@ -333,11 +448,11 @@ function terrainY(x: number, z: number): number {
     if (Math.hypot(hx, hz - KEEP_Z) < 52) continue;
     y += hill(hx, hz, r, h);
   }
-  y += hill(VX - 76, VZ + 2, 32, 11.8);
-  y += hill(VX + 78, VZ - 8, 34, 12.4);
-  y += hill(VX + 6, VZ - 82, 36, 13.0);
+  y += hill(HILL_W.x, HILL_W.z, 32, 11.8);
+  y += hill(HILL_E.x, HILL_E.z, 34, 12.4);
+  y += hill(HILL_S.x, HILL_S.z, 36, 13.0);
   y += hill(VX - 58, VZ - 58, 28, 10.2);
-  y += hill(VX + 56, VZ - 54, 28, 10.6);
+  y += hill(HILL_SE.x, HILL_SE.z, 28, 10.6);
   y += hill(-78, -345, 52, 10.5);
   y += hill(88, -360, 48, 9.6);
   y += hill(-8, -410, 64, 13.5);
@@ -668,7 +783,7 @@ export function heightAt(x: number, z: number): number {
  */
 export const MOUNDS: { x: number; z: number; r: number; h: number }[] = [
   { x: -62, z: VZ + 78, r: 40, h: 9.5 },
-  { x: 8, z: VZ + 92, r: 46, h: 11 },
+  { ...vPull(8, VZ + 92), r: 46, h: 11 },
   { x: 54, z: VZ + 82, r: 30, h: 7.5 },
   { x: -18, z: VZ + 108, r: 42, h: 10 },
   { x: 42, z: VZ + 118, r: 36, h: 8 },
@@ -1229,43 +1344,43 @@ export const PATH_RUNS: { pts: [number, number][]; half: number }[] = (() => {
   const oak0 = vWorld(-14, -74);
   const oak5 = vWorld(-6, -92);
   const oak4 = vWorld(8, -96);
-  const fire: [number, number] = [VX, VZ + 8];
-  const spawn: [number, number] = [VX + 3, VZ + 16];
+  const fire: [number, number] = vPullT(VX, VZ + 8);
+  const spawn: [number, number] = vPullT(VX + 3, VZ + 16);
   const spine: [number, number][] = [
-    [0, -46],
-    [4, -68],
+    vPullT(0, -46),
+    vPullT(4, -68),
     spawn,
     fire,
-    [0, -108],
-    [-2, -124],
-    [-10, -142],
+    vPullT(0, -108),
+    vPullT(-2, -124),
+    vPullT(-10, -142),
     [TREE_LADDER.x, TREE_LADDER.z + 1.4],
   ];
   const door = (half: number, pts: [number, number][]) => ({ half, pts });
   return [
     { half: 2.15, pts: spine },
-    door(1.25, [[0, -48], [16, -44], [shop.x, shop.z + 5.2]]),
-    door(1.22, [[4, -68], [16, -60], [ash.x, ash.z + 5.2]]),
-    door(1.2, [[16, -58], [40, -50]]),
-    door(1.28, [[0, -100], [-20, -86], [home.x + 1.2, home.z + 4.6]]),
-    door(1.28, [[0, -100], [20, -88], [cabin.x - 1.2, cabin.z + 4.6]]),
-    door(1.2, [[spawn[0], spawn[1]], [-12, -92], [oak0.x, oak0.z + 4.2]]),
-    door(1.18, [[-2, -124], [oak5.x, oak5.z + 4.2]]),
+    door(1.25, [vPullT(0, -48), vPullT(16, -44), [shop.x, shop.z + 5.2]]),
+    door(1.22, [vPullT(4, -68), vPullT(16, -60), [ash.x, ash.z + 5.2]]),
+    door(1.2, [vPullT(16, -58), vPullT(40, -50)]),
+    door(1.28, [vPullT(0, -100), vPullT(-20, -86), [home.x + 1.2, home.z + 4.6]]),
+    door(1.28, [vPullT(0, -100), vPullT(20, -88), [cabin.x - 1.2, cabin.z + 4.6]]),
+    door(1.2, [[spawn[0], spawn[1]], vPullT(-12, -92), [oak0.x, oak0.z + 4.2]]),
+    door(1.18, [vPullT(-2, -124), [oak5.x, oak5.z + 4.2]]),
     // Run 100: the way out of the gate (x 2) is packed dirt that joins the main road (was a plank slab).
-    door(1.35, [[VX + 2, VZ - 9], [VX + 1.2, VZ + 2]]),
-    door(1.18, [[-2, -124], [oak4.x, oak4.z + 4.2]]),
-    door(1.3, [[0, -100], [24, -98], [48, -96]]),
-    door(1.25, [[-2, -124], [-26, -124], [-46, -120]]),
+    door(1.35, [vPullT(VX + 2, VZ - 9), vPullT(VX + 1.2, VZ + 2)]),
+    door(1.18, [vPullT(-2, -124), [oak4.x, oak4.z + 4.2]]),
+    door(1.3, [vPullT(0, -100), vPullT(24, -98), vPullT(48, -96)]),
+    door(1.25, [vPullT(-2, -124), vPullT(-26, -124), vPullT(-46, -120)]),
     door(1.35, [[TREE_LADDER.x, TREE_LADDER.z + 1.4], [-62, -166], [POND.x + 8, POND.z + 6]]),
-    { half: 1.7, pts: [[0, -46], [0, -20], [0, 8]] },
-    { half: 2.2, pts: [[28, -58], [VX + 70, VZ + 10], [220, -90], [DESERT_AT.x, DESERT_AT.z]] },
-    { half: 2.15, pts: [[-36, -88], [-90, VZ + 4], [COW_PAD.x, COW_PAD.z]] },
+    { half: 1.7, pts: [vPullT(0, -46), [0, -20], [0, 8]] },
+    { half: 2.2, pts: [vPullT(28, -58), vPullT(VX + 70, VZ + 10), [220, -90], [DESERT_AT.x, DESERT_AT.z]] },
+    { half: 2.15, pts: [vPullT(-36, -88), [-90, VZ + 4], [COW_PAD.x, COW_PAD.z]] },
     { half: 2.05, pts: [[TREE_LADDER.x, TREE_LADDER.z - 2], [8, -360]] },
     { half: 3.4, pts: [[8, -240], [8, -360], [40, -1400], [80, -3200], [120, -5600], [120, -7900], [80, -12000], [40, -16000]] },
     { half: 3.2, pts: [[100, -90], [220, -90], [800, -200], [1800, -320], [3380, -400]] },
-    { half: 3.2, pts: [[0, -30], [0, 40], [0, 280], [-40, 900], [-100, 2000], [-160, 3460]] },
+    { half: 3.2, pts: [vPullT(0, -30), [0, 40], [0, 280], [-40, 900], [-100, 2000], [-160, 3460]] },
     { half: 3.0, pts: [[-110, VZ], [-400, -40], [-1200, 200], [-2200, -180]] },
-    { half: 2.9, pts: [[10, -58], [4, 18], [0, 40], [40, 80], [200, 400], [540, 1200], [540, 4560]] },
+    { half: 2.9, pts: [vPullT(10, -58), [4, 18], [0, 40], [40, 80], [200, 400], [540, 1200], [540, 4560]] },
     // Run 154 FIELD2: Oakstead Field riding paths (castle, plateau, hollows, the east gate, the jump course).
     { half: 2.4, pts: [[-30, 92], [-70, 96], [-100, 92], [-112, 90]] },
     { half: 2.2, pts: [[34, 96], [100, 92], [140, 90], [172, 88]] },
@@ -1295,26 +1410,7 @@ export function pathU(x: number, z: number) {
 }
 
 type Pad = { x: number; z: number; hx: number; hz: number; y: number; blend: number };
-const PAD_SPECS: { ox: number; oz: number; w: number; d: number }[] = [
-  { ox: -24, oz: -66, w: 16.4, d: 15.2 },
-  { ox: 0, oz: -50, w: 16.4, d: 15.2 },
-  { ox: 16, oz: -52, w: 22.8, d: 20.4 },
-  { ox: 24, oz: -66, w: 16.4, d: 15.2 },
-  { ox: 18, oz: -42, w: 20.6, d: 18.8 },
-  { ox: -14, oz: -74, w: 14.6, d: 13.4 },
-  { ox: -4, oz: -64, w: 14.6, d: 13.4 },
-  { ox: 14, oz: -74, w: 14.6, d: 13.4 },
-  { ox: -24, oz: -88, w: 14.6, d: 13.4 },
-  { ox: 8, oz: -96, w: 14.6, d: 13.4 },
-  { ox: -6, oz: -92, w: 14.6, d: 13.4 },
-  { ox: 22, oz: -90, w: 14.6, d: 13.4 },
-  { ox: -36, oz: -78, w: 14.6, d: 13.4 },
-  { ox: 34, oz: -98, w: 14.6, d: 13.4 },
-  { ox: 2, oz: -116, w: 16.8, d: 15.4 },
-  { ox: -34, oz: -126, w: 22.8, d: 20.2 },
-  { ox: 32, oz: -112, w: 32.4, d: 28.4 }, // Pell’s table grew to 32 x 28: the pad follows, its uphill corner is a cut with a retaining wall
-  { ox: 46, oz: -94, w: 16.8, d: 15.6 },
-];
+const PAD_SPECS: { ox: number; oz: number; w: number; d: number }[] = VILLAGE_LOTS;
 
 let HOUSE_PADS: Pad[] | null = null;
 let skipPads = false;
@@ -1335,11 +1431,11 @@ export function housePads(): Pad[] {
   for (const p of HOUSE_PADS) p.y = VILLAGE_Y;
   HOUSE_PADS.push(
     { x: 0, z: KEEP_Z - 56, hx: 5.2, hz: 6.4, y: KEEP_Y + 8.8, blend: 8 },
-    { x: 40, z: -52, hx: 8.2, hz: 7.4, y: VILLAGE_Y, blend: 5.2 },
-    { x: 50, z: -98, hx: 8.4, hz: 7.6, y: VILLAGE_Y, blend: 5.2 },
-    { x: -48, z: -124, hx: 8.6, hz: 7.8, y: VILLAGE_Y, blend: 5.2 },
-    { x: -66, z: -110, hx: 14, hz: 10, y: VILLAGE_Y, blend: 6 },
-    { x: -66, z: -86, hx: 12, hz: 8, y: VILLAGE_Y, blend: 6 },
+    { ...vPull(40, -52), hx: 8.2, hz: 7.4, y: VILLAGE_Y, blend: 5.2 },
+    { ...vPull(50, -98), hx: 8.4, hz: 7.6, y: VILLAGE_Y, blend: 5.2 },
+    { ...vPull(-48, -124), hx: 8.6, hz: 7.8, y: VILLAGE_Y, blend: 5.2 },
+    { ...vPull(-66, -110), hx: 14, hz: 10, y: VILLAGE_Y, blend: 6 },
+    { ...vPull(-66, -86), hx: 12, hz: 8, y: VILLAGE_Y, blend: 6 },
     { x: -70, z: -56, hx: 26, hz: 22, y: VILLAGE_Y, blend: 8 },
     { x: -124, z: -56, hx: 14, hz: 5, y: VILLAGE_Y, blend: 5 },
   );
@@ -1550,22 +1646,22 @@ export function rockSpots(): RockSpot[] {
   ];
   for (const t of nearTown) list.push({ x: t.x, z: t.z, s: t.s, r: t.r, k: 0.4 });
   const meadowRocks: { x: number; z: number; s: number; r: number }[] = [
-    { x: -36, z: -46, s: 1.15, r: 0.4 },
-    { x: 42, z: -78, s: 0.62, r: 1.1 },
+    { ...vPull(-36, -46), s: 1.15, r: 0.4 },
+    { ...vPull(42, -78), s: 0.62, r: 1.1 },
     { x: -96, z: -84, s: 1.25, r: 0.2 },
-    { x: -22, z: -156, s: 0.7, r: 0.8 },
+    { ...vPull(-22, -156), s: 0.7, r: 0.8 },
     { x: -88, z: -150, s: 1.05, r: 1.4 },
-    { x: 18, z: -28, s: 0.58, r: 0.3 },
+    { ...vPull(18, -28), s: 0.58, r: 0.3 },
     { x: 54, z: -40, s: 1.35, r: 0.9 },
-    { x: -48, z: -70, s: 0.66, r: 1.7 },
-    { x: 6, z: -168, s: 1.1, r: 0.5 },
+    { ...vPull(-48, -70), s: 0.66, r: 1.7 },
+    { ...vPull(6, -168), s: 1.1, r: 0.5 },
     { x: -112, z: -90, s: 0.72, r: 0.6 },
-    { x: 28, z: -150, s: 1.2, r: 1.2 },
-    { x: -6, z: -40, s: 0.55, r: 0.15 },
-    { x: 70, z: -108, s: 1.4, r: 0.77 },
+    { ...vPull(28, -150), s: 1.2, r: 1.2 },
+    { ...vPull(-6, -40), s: 0.55, r: 0.15 },
+    { ...vPull(70, -108), s: 1.4, r: 0.77 },
     { x: -120, z: -30, s: 0.64, r: 1.0 },
     { x: -100, z: -40, s: 1.05, r: 0.33 },
-    { x: 36, z: -170, s: 0.6, r: 0.4 },
+    { ...vPull(36, -170), s: 0.6, r: 0.4 },
   ];
   for (const t of meadowRocks) list.push({ x: t.x, z: t.z, s: t.s, r: t.r, k: 0.51 });
   const boulders: { x: number; z: number; s: number; r: number }[] = [
@@ -1823,16 +1919,16 @@ const MEADOW_MOVE: Record<string, { x: number; z: number; y?: number; kind?: str
   "meadow-c8": { x: 52, z: 46.2 },
   "meadow-c9": { x: 80, z: -44 },
   "meadow-c10": { x: -113, z: 22 },
-  "meadow-c11": { x: -79.2, z: -106.5 },
-  "meadow-c12": { x: 80.4, z: -116.4 },
+  "meadow-c11": { ...vPull(-79.2, -106.5) },
+  "meadow-c12": { ...vPull(80.4, -116.4) },
   "meadow-c13": { x: 144, z: 18 },
   "meadow-c14": { x: -64, z: -49 },
   "meadow-c15": { x: -115.6, z: -178 },
   "meadow-c18": { x: -120, z: 110 },
   "meadow-c19": { x: 150, z: -110 },
   // crystals: up on the lookout deck and the tree-house porch (floor heights read by climbing each ladder in a probe)
-  "meadow-c16": { x: -32.5, z: -43.9, y: 14.74 },
-  "meadow-c17": { x: -23.7, z: -155.3, y: 9.11 },
+  "meadow-c16": { ...vPull(-32.5, -43.9), y: 14.74 },
+  "meadow-c17": { ...vPull(-23.7, -155.3), y: 9.11 },
 };
 function moveIn<T extends { id: string; x: number; z: number }>(list: T[]): T[] {
   return list.map((s) => (MEADOW_MOVE[s.id] ? { ...s, ...MEADOW_MOVE[s.id] } : s));
@@ -1868,10 +1964,10 @@ export function fieldActors(world: WorldId): {
   if (world === "meadow") {
     return {
       enemies: moveIn([
-        { id: "meadow-e0", kind: "timesprout", x: 18, z: -40 },
-        { id: "meadow-e1", kind: "plusling", x: -16, z: -38 },
+        { id: "meadow-e0", kind: "timesprout", ...vPull(18, -40) },
+        { id: "meadow-e1", kind: "plusling", ...vPull(-16, -38) },
         { id: "meadow-e2", kind: "emberling", x: 88, z: -96 },
-        { id: "meadow-e3", kind: "glyphite", x: -82, z: -92 },
+        { id: "meadow-e3", kind: "glyphite", ...vPull(-82, -92) },
         { id: "meadow-e4", kind: "plusling", x: 220, z: -280 },
         { id: "meadow-e5", kind: "plusling", x: -210, z: -260 },
         { id: "meadow-e6", kind: "timesprout", x: 180, z: 160 },
@@ -1885,7 +1981,7 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-e14", kind: "plusling", x: 340, z: -230 },
         { id: "meadow-e15", kind: "plusling", x: -110, z: -42 },
         { id: "meadow-e16", kind: "plusling", x: 78, z: 52 },
-        { id: "meadow-e17", kind: "plusling", x: 48, z: -46 },
+        { id: "meadow-e17", kind: "plusling", ...vPull(48, -46) },
         { id: "meadow-e18", kind: "plusling", x: 420, z: 40 },
         { id: "meadow-e19", kind: "plusling", x: -380, z: -20 },
         { id: "meadow-e20", kind: "plusling", x: 250, z: -460 },
@@ -1925,7 +2021,7 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-e54", kind: "plusling", x: ANT_TABLE.x + 14, z: ANT_TABLE.z + 10 },
         { id: "meadow-e55", kind: "plusling", x: BIRD_STACK.x - 20, z: BIRD_STACK.z + 12 },
         { id: "meadow-e56", kind: "plusling", x: LOST_SHOE.x + 16, z: LOST_SHOE.z - 8 },
-        { id: "meadow-e57", kind: "timesprout", x: VX + 10.2, z: VZ - 18 },
+        { id: "meadow-e57", kind: "timesprout", ...vPull(VX + 10.2, VZ - 18) },
         { id: "meadow-e58", kind: "plusling", x: BREAD_HILL.x + 24, z: BREAD_HILL.z - 14 },
         { id: "meadow-e59", kind: "plusling", x: EDGE_MAIL.x + 12, z: EDGE_MAIL.z - 10 },
         { id: "meadow-e60", kind: "plusling", x: STAIR_NONE.x - 16, z: STAIR_NONE.z + 12 },
@@ -2003,7 +2099,7 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-c56", x: ANT_TABLE.x - 3, z: ANT_TABLE.z + 3 },
         { id: "meadow-c57", x: BIRD_STACK.x + 5, z: BIRD_STACK.z - 4 },
         { id: "meadow-c58", x: LOST_SHOE.x - 4, z: LOST_SHOE.z + 5 },
-        { id: "meadow-c59", x: VX + 0.2, z: VZ - 9 },
+        { id: "meadow-c59", ...vPull(VX + 0.2, VZ - 9) },
         { id: "meadow-c60", x: BREAD_HILL.x + 6, z: BREAD_HILL.z - 4 },
         { id: "meadow-c61", x: EDGE_MAIL.x - 3, z: EDGE_MAIL.z + 2 },
         { id: "meadow-c62", x: STAIR_NONE.x + 4, z: STAIR_NONE.z - 3 },

@@ -7,7 +7,7 @@ import * as THREE from "three";
 import type { WorldId } from "../types";
 import type { GemId } from "../content";
 import { useGame, worldUnlocked } from "../store";
-import { heightAt, padRetainWalls, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, WELL_AT, WELL_TWO } from "./field";
+import { heightAt, padRetainWalls, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, WELL_AT, WELL_TWO, vPull } from "./field";
 import { pushAabb } from "./house";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -26,12 +26,12 @@ export const VZ = FIELD_VZ;
 export const VR = FIELD_VR;
 export const VILLAGE_NAME = "Oakstead";
 
-export const FIRE_PIT = { x: VX, z: VZ + 8 };
+export const FIRE_PIT = { ...vPull(VX, VZ + 8) };
 export { WELL_AT, WELL_TWO };
-export const FOUNTAIN = { x: VX + 2, z: VZ - 18 };
-export const PADDOCK = { x: VX + 28, z: VZ + 24 };
-export const WAGON_AT = { x: VX + 16, z: VZ - 6 };
-export const HAY = { x: VX - 16, z: VZ + 18 };
+export const FOUNTAIN = { ...vPull(VX + 2, VZ - 18) };
+export const PADDOCK = { ...vPull(VX + 28, VZ + 24) };
+export const WAGON_AT = { ...vPull(VX + 16, VZ - 6) };
+export const HAY = { ...vPull(VX - 16, VZ + 18) };
 export const STALL = vWorld(18, -42);
 export const MILL_AT = vWorld(2, -116);
 
@@ -1000,7 +1000,7 @@ export function Village({ worldId }: { worldId: WorldId }) {
       <Wagon />
       <HayBale />
       <MillHouse />
-      <N64Sign x={VX + 4} z={VZ + 22} />
+      <N64Sign {...vPull(VX + 4, VZ + 22)} />
     </group>
   );
 }

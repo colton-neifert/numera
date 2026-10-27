@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, VX, VZ } from "./field";
+import { heightAt, VX, VZ, vPull } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { HOUSES, houseSize } from "./house";
@@ -20,12 +20,13 @@ type Ring = {
   gap: number;
 };
 
-const OAK = { x: VX + 2, z: VZ - 18 };
-const FIELD = { x: 0, z: -72 };
+const OAK = { ...vPull(VX + 2, VZ - 18) };
+const FIELD = { ...vPull(0, -72) };
 
 const RINGS: Ring[] = [
   { id: "oak", x: OAK.x, z: OAK.z, r: 12, gapAt: [Math.PI / 2], gap: 0.46 },
-  { id: "field", x: FIELD.x, z: FIELD.z, r: 34, gapAt: [0, Math.PI / 2, Math.PI, -Math.PI / 2], gap: 0.34 },
+  // Run 157 VILLAGE_SHRINK: the field ring was r 34 (town pulled in).
+  { id: "field", x: FIELD.x, z: FIELD.z, r: 27.5, gapAt: [0, Math.PI / 2, Math.PI, -Math.PI / 2], gap: 0.34 },
 ];
 
 function angDiff(a: number, b: number) {

@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { lamb } from "./mats";
-import { heightAt, pondSurfaceY, pondU } from "./field";
+import { heightAt, pondSurfaceY, pondU, vPull } from "./field";
 import { waterEntry } from "./townPolish";
 import { isChestOpen, markChestOpen } from "./puzzles";
 import { sfx } from "../audio";
@@ -20,28 +20,28 @@ type Kind = "pot" | "crate" | "bush" | "rock";
 type Spot = { id: string; kind: Kind; x: number; z: number; drop: "coin" | "heart" | "arrows" | "seeds" };
 
 export const BREAKABLES: Spot[] = [
-  { id: "p1", kind: "pot", x: 18.2, z: -55.6, drop: "coin" },
-  { id: "p2", kind: "pot", x: 21.6, z: -54.6, drop: "heart" },
-  { id: "p3", kind: "pot", x: 18.4, z: -59.4, drop: "arrows" },
-  { id: "c1", kind: "crate", x: 9.4, z: -61.2, drop: "seeds" },
-  { id: "c2", kind: "crate", x: 9.8, z: -65.4, drop: "coin" },
-  { id: "p4", kind: "pot", x: -6.2, z: -30.4, drop: "coin" },
-  { id: "p5", kind: "pot", x: -5.6, z: -26.6, drop: "heart" },
-  { id: "b1", kind: "bush", x: 6.4, z: -53.8, drop: "coin" },
-  { id: "b2", kind: "bush", x: 6.8, z: -49.6, drop: "heart" },
-  { id: "b3", kind: "bush", x: 22.4, z: -62.2, drop: "coin" },
-  { id: "b4", kind: "bush", x: 24.6, z: -66.0, drop: "seeds" },
+  { id: "p1", kind: "pot", ...vPull(18.2, -55.6), drop: "coin" },
+  { id: "p2", kind: "pot", ...vPull(21.6, -54.6), drop: "heart" },
+  { id: "p3", kind: "pot", ...vPull(18.4, -59.4), drop: "arrows" },
+  { id: "c1", kind: "crate", ...vPull(9.4, -61.2), drop: "seeds" },
+  { id: "c2", kind: "crate", ...vPull(9.8, -65.4), drop: "coin" },
+  { id: "p4", kind: "pot", ...vPull(-6.2, -30.4), drop: "coin" },
+  { id: "p5", kind: "pot", ...vPull(-5.6, -26.6), drop: "heart" },
+  { id: "b1", kind: "bush", ...vPull(6.4, -53.8), drop: "coin" },
+  { id: "b2", kind: "bush", ...vPull(6.8, -49.6), drop: "heart" },
+  { id: "b3", kind: "bush", ...vPull(22.4, -62.2), drop: "coin" },
+  { id: "b4", kind: "bush", ...vPull(24.6, -66.0), drop: "seeds" },
   // Run 152 HEART_GRASS (item G): rocks you can lift and throw; they crack where they land. Most hide a heart.
-  { id: "r1", kind: "rock", x: 26.5, z: -43.5, drop: "heart" },
+  { id: "r1", kind: "rock", ...vPull(26.5, -43.5), drop: "heart" },
   { id: "r2", kind: "rock", x: 39.5, z: -26.0, drop: "coin" },
   { id: "r3", kind: "rock", x: 61.5, z: -36.5, drop: "heart" },
   { id: "r4", kind: "rock", x: 70.0, z: -59.5, drop: "heart" },
   { id: "r5", kind: "rock", x: 28.0, z: 9.5, drop: "coin" },
   { id: "r6", kind: "rock", x: 56.5, z: 24.0, drop: "heart" },
   { id: "r7", kind: "rock", x: 66.5, z: 15.5, drop: "heart" },
-  { id: "r8", kind: "rock", x: -25.5, z: -39.0, drop: "heart" },
+  { id: "r8", kind: "rock", ...vPull(-25.5, -39.0), drop: "heart" },
   { id: "r9", kind: "rock", x: 85.5, z: -15.0, drop: "coin" },
-  { id: "r10", kind: "rock", x: 12.0, z: -52.0, drop: "heart" },
+  { id: "r10", kind: "rock", ...vPull(12.0, -52.0), drop: "heart" },
 ];
 const R: Record<Kind, number> = { pot: 0.42, crate: 0.66, bush: 0, rock: 0.4 };
 const REGROW = 40;

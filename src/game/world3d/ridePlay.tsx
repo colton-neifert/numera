@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_TRUNK, VX, VZ } from "./field";
+import { heightAt, TREE_TRUNK, VX, VZ, vPull } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -19,7 +19,7 @@ function pay(n: number, key: string) {
 
 const FLAGS = [
   { x: TREE_TRUNK.x + 16, z: TREE_TRUNK.z + 8 },
-  { x: VX + 8, z: VZ + 6 },
+  { ...vPull(VX + 8, VZ + 6) },
   { x: TREE_TRUNK.x + 4, z: TREE_TRUNK.z + 22 },
 ];
 

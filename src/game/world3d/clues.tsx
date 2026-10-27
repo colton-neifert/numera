@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, GROTTO_ROCKS, rockGone } from "./field";
+import { heightAt, GROTTO_ROCKS, rockGone, vPull } from "./field";
 import { MOUTH_ROCKS } from "./hidden";
 import { live } from "./live";
 import { useDisposable } from "./useDisposable";
@@ -31,21 +31,21 @@ export function Clues() {
 
 // Small zig-zagging prints (short stride, big jitter: "not a person's walk") from the south road to each secret.
 const TO_PALE: PrintPt[] = [
-  { x: -10.5, z: -126 },
-  { x: -13, z: -130 },
-  { x: -14.2, z: -133.5 },
-  { x: -16.6, z: -136.4 },
+  { ...vPull(-10.5, -126) },
+  { ...vPull(-13, -130) },
+  { ...vPull(-14.2, -133.5) },
+  { ...vPull(-16.6, -136.4) },
 ];
 const TO_STUMP: PrintPt[] = [
-  { x: -38, z: -121 },
-  { x: -41.5, z: -124 },
-  { x: -44.6, z: -126.6 },
+  { ...vPull(-38, -121) },
+  { ...vPull(-41.5, -124) },
+  { ...vPull(-44.6, -126.6) },
 ];
 
 /** Big tracks from the south field to the grotto rock nearest spawn: the "something lives under there" clue. */
 export const CLAW_TRAIL = (() => {
-  const spawn = { x: 2, z: -130 };
-  const to = [...GROTTO_ROCKS].sort((a, b) => Math.hypot(a.x - spawn.x, a.z - spawn.z) - Math.hypot(b.x - spawn.x, b.z - spawn.z))[0] ?? { x: -30, z: -150 };
+  const spawn = { ...vPull(2, -130) };
+  const to = [...GROTTO_ROCKS].sort((a, b) => Math.hypot(a.x - spawn.x, a.z - spawn.z) - Math.hypot(b.x - spawn.x, b.z - spawn.z))[0] ?? { ...vPull(-30, -150) };
   const dx = spawn.x - to.x;
   const dz = spawn.z - to.z;
   const d = Math.hypot(dx, dz) || 1;

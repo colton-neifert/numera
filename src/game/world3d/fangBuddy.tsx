@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_HOME, TREE_LADDER, TREE_HOUSE_H, TREE_HD, TREE_DECK_D, WELL_AT, LOOK_AT, KEEP_Z } from "./field";
+import { heightAt, TREE_HOME, TREE_LADDER, TREE_HOUSE_H, TREE_HD, TREE_DECK_D, WELL_AT, LOOK_AT, KEEP_Z, vPull } from "./field";
 import { FANG_LOOKS } from "./wowPlay";
 import { ALIVE_LOOKS } from "./alivePlay";
 import { live } from "./live";
@@ -20,7 +20,7 @@ const EYE = "#c46a28";
 
 const DIGS = [
   { id: "fang-yard", x: TREE_HOME.x + 5.6, z: TREE_HOME.z + 8.2, coins: 8 },
-  { id: "fang-creek", x: -20.4, z: -134.8, coins: 10 },
+  { id: "fang-creek", ...vPull(-20.4, -134.8), coins: 10 },
   { id: "fang-cave", x: 19.2, z: 6.4, coins: 12 },
   { id: "fang-well", x: WELL_AT.x + 2.6, z: WELL_AT.z - 1.8, coins: 8 },
 ];

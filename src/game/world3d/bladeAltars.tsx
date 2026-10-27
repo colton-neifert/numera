@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { SNOW_AT } from "./field";
+import { SNOW_AT, vPull } from "./field";
 import { sampleH } from "./lush/grid";
 import { live } from "./live";
 import { lamb } from "./mats";
@@ -9,8 +9,8 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { FireSword, IceSword, ThrowKnife } from "./heroes";
 
-const KNIVES = { x: -63, z: -108 };
-const ICE = { x: -68, z: -152 };
+const KNIVES = { ...vPull(-63, -108) };
+const ICE = { ...vPull(-68, -152) };
 const FIRE = { x: SNOW_AT.x + 4, z: SNOW_AT.z - 6 };
 
 function Pedestal({

@@ -1,16 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import {
-  heightAt,
-  PATH_RUNS,
-  pathU,
-  pondSurfaceY,
-  pondU,
-  POND,
-  VX,
-  VZ,
-  vWorld,
-} from "./field";
+import { heightAt, PATH_RUNS, pathU, pondSurfaceY, pondU, POND, VX, VZ, vWorld, vPull } from "./field";
 import { sampleH } from "./lush/grid";
 import { live } from "./live";
 import { FIRE_PIT, FOUNTAIN, PADDOCK } from "./village";
@@ -253,9 +243,9 @@ const PINE_SPOTS: { x: number; z: number; s: number; lean: number }[] = [
   { x: 78, z: -232, s: 1.5, lean: -0.04 },
   { x: 82, z: -198, s: 1.32, lean: 0.06 },
   { x: 70, z: -168, s: 1.22, lean: -0.05 },
-  { x: -42, z: -158, s: 1.18, lean: 0.04 },
-  { x: -58, z: -148, s: 1.08, lean: -0.03 },
-  { x: 48, z: -142, s: 1.14, lean: 0.05 },
+  { ...vPull(-42, -158), s: 1.18, lean: 0.04 },
+  { ...vPull(-58, -148), s: 1.08, lean: -0.03 },
+  { ...vPull(48, -142), s: 1.14, lean: 0.05 },
   { x: -96, z: -300, s: 2.05, lean: 0.02 },
   { x: -40, z: -330, s: 1.95, lean: -0.04 },
   { x: 20, z: -338, s: 2.15, lean: 0.03 },

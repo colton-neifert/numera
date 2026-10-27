@@ -71,40 +71,7 @@ import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind
 import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
-import {
-  heightAt,
-  pondU,
-  standingInWater,
-  footKind,
-  footCall,
-  spawnOnField,
-  fieldActors,
-  isDungeon,
-  WORLD_TINT,
-  treeSolids,
-  ROCKS,
-  rockGone,
-  rockRadius,
-  climbOnRocks,
-  grottoDrop,
-  TREE_HOME,
-  TREE_HOUSE_H,
-  TREE_HW,
-  TREE_HD,
-  VX,
-  VZ,
-  POND,
-  KEEP_Z,
-  inCastleField,
-  JAIL_Z,
-  SNOW_AT,
-  moatRing,
-  onDrawbridge,
-  drawbridgeDeckY,
-  onStreamBridge,
-  streamBridgeDeck,
-  moatGate,
-} from "./field";
+import { heightAt, pondU, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, POND, KEEP_Z, inCastleField, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, moatGate, vPull } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import {
@@ -2194,7 +2161,7 @@ function Player({
         // to the square (2,-130). The meadow mount honours resumeAt (spawnOnField) instead.
         if (worldId !== "meadow") {
           useGame.setState({ screen: "overworld", currentWorld: "meadow", resumeAt: { x: 14, y: -58 }, lastResult: null });
-        } else live.warpTo = { x: 14, z: -58 };
+        } else live.warpTo = { ...vPull(14, -58) };
       }
     } else if (live.wakeHome) {
       live.wakeT += dt;
@@ -4362,7 +4329,7 @@ function Player({
       const hx = live.x;
       const hy = live.y + 1.35;
       const hz = live.z;
-      const tw = { x: 6.5, z: -150.1 };
+      const tw = { ...vPull(6.5, -150.1) };
       const ty = heightAt(tw.x, tw.z);
       const shots: { t: number; x: number; y: number; z: number; lx: number; ly: number; lz: number; wave: boolean; face: boolean }[] = [
         { t: 0, x: TREE_HOME.x, y: plat + 1.4, z: TREE_HOME.z + 1.15, lx: TREE_HOME.x, ly: plat + 1.35, lz: doorZ + 1, wave: false, face: false },
@@ -6581,17 +6548,17 @@ function WorldScene({
               )}
               <BombRocks />
               <Houses worldId={worldId} />
-              <Near x={VX} z={VZ} r={70}>
+              <Near {...vPull(VX, VZ)} r={70}>
                 <Campfires />
               </Near>
               <FireNear worldId={worldId} />
               {worldId === "meadow" ? (
                 <>
-                  <Near x={VX} z={VZ} r={92}>
+                  <Near {...vPull(VX, VZ)} r={92}>
                     <Village worldId={worldId} />
                     <VillageScenery />
                   </Near>
-                  <Near x={VX} z={VZ} r={78}>
+                  <Near {...vPull(VX, VZ)} r={78}>
                     <TownLife />
                   </Near>
                   <Near x={POND.x} z={POND.z} r={150}>
@@ -6607,7 +6574,7 @@ function WorldScene({
                   <YearsMark />
                   <SleighPass />
                   <Moments />
-                  <Near x={-72} z={-90} r={130}>
+                  <Near {...vPull(-72, -90)} r={130}>
                     <Terraces />
                     <SecretCave />
                   </Near>

@@ -1,4 +1,4 @@
-import { heightAt, KEEP_Z, VX, VZ } from "./field";
+import { heightAt, KEEP_Z, VX, VZ, vPull } from "./field";
 import { HOUSES, houseSize } from "./house";
 import { StaticMerge } from "./staticMerge";
 import { OakMark } from "./oakMark";
@@ -204,9 +204,9 @@ export function TownSigns() {
   return (
     <group userData={{ camFade: true }}>
       <StaticMerge>
-        <PostSign x={VX} z={VZ - 10} kind="oak" tall />
-        <PostSign x={VX - 7.2} z={VZ + 5.5} kind="oak" yaw={0.5} />
-        <PostSign x={VX + 7.6} z={VZ + 18} kind="castle" yaw={Math.PI} />
+        <PostSign {...vPull(VX, VZ - 10)} kind="oak" tall />
+        <PostSign {...vPull(VX - 7.2, VZ + 5.5)} kind="oak" yaw={0.5} />
+        <PostSign {...vPull(VX + 7.6, VZ + 18)} kind="castle" yaw={Math.PI} />
         <PostSign x={0} z={-18} kind="castle" yaw={Math.PI} />
         <PostSign x={0} z={KEEP_Z - 28} kind="oak" yaw={0} />
         {HOUSES.filter((h) => h.world === "meadow" && HOUSE_MARK[h.id]).map((h) => {

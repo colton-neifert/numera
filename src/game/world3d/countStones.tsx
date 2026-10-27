@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt } from "./field";
+import { heightAt, vPull } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -15,13 +15,13 @@ import { lamb } from "./mats";
  * Nothing tells you to do that.
  */
 const STONES = [
-  { n: 1, x: -18.4, z: -129.6 },
-  { n: 2, x: -13.2, z: -124.8 },
-  { n: 3, x: -7.6, z: -120.4 },
-  { n: 5, x: -2.2, z: -116.2 },
+  { n: 1, ...vPull(-18.4, -129.6) },
+  { n: 2, ...vPull(-13.2, -124.8) },
+  { n: 3, ...vPull(-7.6, -120.4) },
+  { n: 5, ...vPull(-2.2, -116.2) },
 ];
 const WANT = [1, 2, 3, 5];
-const CHEST = { x: -10.2, z: -122.8 };
+const CHEST = { ...vPull(-10.2, -122.8) };
 
 let step: number[] = [];
 let cool = 0;

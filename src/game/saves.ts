@@ -10,7 +10,7 @@ import { live } from "./world3d/live";
 import { forgetRuntimes } from "./world3d/puzzles";
 import { safeFromRing } from "./world3d/castleField";
 import { horseSpotIsSafe, normalizeLook, placeIsSafe } from "./saveRules";
-import { RIDE_AT, clampPlayable, moatRing, onDrawbridge, standingInWater } from "./world3d/field";
+import { RIDE_AT, clampPlayable, moatRing, onDrawbridge, standingInWater, vPull } from "./world3d/field";
 
 export type SaveData = {
   grade: GradeBand;
@@ -77,7 +77,7 @@ export type SaveData = {
   mailWait?: string[];
   mailCustom?: { id: string; from: string; lines: string[] }[];
   mystery?: MysteryState | null;
-  place?: { world: WorldId; x: number; z: number; house: string | null } | null;
+  place?: { world: WorldId; x: number; z: number; house: string | null; v?: number } | null;
   /** Where the horse was left away from her paddock; null/missing = at home in the paddock. */
   horse?: { x: number; z: number } | null;
   /** Run 122: where Gale's balloon was parked (after a ride); null/missing = its home field (RIDE_AT). */
@@ -320,7 +320,8 @@ export function snapshotSave(): SaveData {
     mailWait: s.mailWait ?? [],
     mailCustom: s.mailCustom ?? [],
     mystery: s.mystery ?? null,
-    place: placeIsSafe(live.place, dryGround) ? live.place : null,
+    // Run 157 VILLAGE_SHRINK: v 2 = written on the shrunk Oakstead map (older places get pulled in on load).
+    place: placeIsSafe(live.place, dryGround) ? { ...live.place!, v: 2 } : null,
     horse: horseSpotIsSafe(live.horseLeft, horseGround) ? { x: live.horseLeft!.x, z: live.horseLeft!.z } : null,
     balloon: balloonSpot(),
     kitGiven: Boolean(s.kitGiven),
@@ -595,6 +596,13 @@ export function enterSavedPlace() {
     live.house = place.house;
     // Run 153: a save written where the Oakstead Field tree ring now stands resumes at the nearest gate instead.
     if (place.world === "meadow" && !place.house) {
+      const pv = place as { v?: number };
+      if (pv.v !== 2) {
+        const q = vPull(place.x, place.z);
+        place.x = q.x;
+        place.z = q.z;
+        pv.v = 2;
+      }
       const p = safeFromRing(place.x, place.z);
       place.x = p.x;
       place.z = p.z;
