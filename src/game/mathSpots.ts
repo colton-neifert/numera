@@ -122,7 +122,10 @@ export function stoneBonusReady(id: string) {
   const k = npcById(id)?.kind;
   return (k === "stone" || k === "well") && canAskMath() && since("stone") >= STONE_GAP_MS;
 }
+/** Run 157 (Payton): the "Solve for a free heart" popups are retired; heart rewards come only from the weekly bonus event. */
+export const HEART_OFFERS_ON = false;
 export function heartOfferReady() {
+  if (!HEART_OFFERS_ON) return false;
   const g = useGame.getState();
   return g.hp < playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0) && canAskMath() && since("heart") >= HEART_GAP_MS;
 }

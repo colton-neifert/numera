@@ -1,4 +1,5 @@
 import { ChestAppear } from "./chestAppear";
+import { KidRig } from "./kidRig";
 import { ChickenModel, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
 import { beamAmt, chestKindOf, lidOpen } from "./chestFeel";
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
@@ -685,18 +686,7 @@ function HideSeek() {
   if (!hide?.hiding) return null;
   return (
     <group position={[hide.x, heightAt(hide.x, hide.z), hide.z]}>
-      <mesh position={[0, 0.42, 0]} castShadow>
-        <capsuleGeometry args={[0.12, 0.38, 4, 6]} />
-        <meshLambertMaterial color="#3a6a88" />
-      </mesh>
-      <mesh position={[0, 0.78, 0]} castShadow>
-        <sphereGeometry args={[0.13, 8, 6]} />
-        <meshLambertMaterial color="#c4a090" />
-      </mesh>
-      <mesh position={[0, 0.92, 0]}>
-        <sphereGeometry args={[0.08, 6, 5]} />
-        <meshLambertMaterial color="#3a2818" />
-      </mesh>
+      <KidRig look={{ tunic: "#3a6a88", hair: "#3a2818", skin: "#c4a090", eyes: "#3a2a1a" }} />
     </group>
   );
 }

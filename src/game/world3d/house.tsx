@@ -2175,7 +2175,8 @@ export function tryHouse(nx, nz, worldId) {
 		live.nearHouse = null;
 		return null;
 	}
-	live.nearHouse = HOUSES.find((h) => {
+	// Run 157: with the shrunk village two doors can both be in range; prompt for the closest door, not the first listed.
+	live.nearHouse = nearestDoor(HOUSES.filter((h) => {
 		if (h.world !== worldId) return false;
 		if (h.id === "jail") return false;
 		if (h.id === "yours") {
@@ -2194,9 +2195,19 @@ export function tryHouse(nx, nz, worldId) {
 		const { d } = houseSize(h);
 		// Only from the door's own side: no Enter prompt through the back or side wall of the house.
 		return nz > h.z + d * .5 - .05 && Math.hypot(nx - h.x, nz - (h.z + d * .5 + .2)) < 1.55;
-	})?.id ?? null;
+	}), nx, nz)?.id ?? null;
 	live.nearExit = false;
 	return null;
+}
+function nearestDoor(list: typeof HOUSES, nx: number, nz: number) {
+	let best: (typeof HOUSES)[number] | undefined;
+	let bd = Infinity;
+	for (const h of list) {
+		const dz = h.kind === "mill" ? 3.45 : houseSize(h).d * .5 + .2;
+		const dd = Math.hypot(nx - h.x, nz - (h.z + dz));
+		if (dd < bd) { bd = dd; best = h; }
+	}
+	return best;
 }
 function isLogHouse(id) {
 	return id === "cabin" || id === "oak3" || id === "oak5" || id === "oak7";

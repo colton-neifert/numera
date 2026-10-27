@@ -61,8 +61,12 @@ const res = await L(async () => {
 });
 // door prompts
 for (const d of res.doors) {
-  await L(([x, z]) => { const l = window.__gameTest.live(); l.x = x; l.z = z; }, [d.x, d.z + d.dz + 0.5]);
-  await page.waitForTimeout(250);
+  // warp (not a raw x/z poke: the prompt only refreshes on a real move) and give it a moment; one retry if stale
+  for (let k = 0; k < 2; k++) {
+    await L(([x, z]) => { window.__gameTest.live().warpTo = { x, z }; }, [d.x, d.z + d.dz + 0.5]);
+    await page.waitForTimeout(900);
+    if ((await L(() => window.__gameTest.live().nearHouse)) === d.id) break;
+  }
   d.prompt = await L(() => window.__gameTest.live().nearHouse);
 }
 fs.writeFileSync(`/tmp/village-${tag}.json`, JSON.stringify(res, null, 1));

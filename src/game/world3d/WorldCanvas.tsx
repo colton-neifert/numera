@@ -129,6 +129,7 @@ import {
 } from "./village";
 import type { GemId } from "../content";
 import { BiomeDress } from "./biome";
+import { PlaceholderCheck } from "./kidRig";
 import { MeadowArt, collideKeep, collideRanges, collideFountain } from "./meadowArt";
 import { VillageScenery } from "./villageArt";
 import { TownLife, PondLife } from "./townLife";
@@ -394,7 +395,8 @@ function wallBetween(ax: number, az: number, bx: number, bz: number, worldId: Wo
   }
   return false;
 }
-const FLASH_MAT = new THREE.MeshBasicMaterial({ color: "#ffffff" });
+// Run 157 HIT_FEEL (Payton): the hit flash is red (bloodless: a flat glow on the body, no particles of any kind).
+const FLASH_MAT = new THREE.MeshBasicMaterial({ color: "#ff4636" });
 
 function touchingHero() {
   if (live.balloonRide || live.zipping || live.cheatFly) return false;
@@ -624,7 +626,9 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
     else sfx.frost();
   }
   live.spark = Math.max(live.spark, dmg > 1 ? 1 : 0.72);
-  live.hitStop = Math.max(live.hitStop, dmg > 1 ? 0.12 : 0.07);
+  // Run 157 HIT_FEEL: 75-90 ms hit-stop (the blade catches), a short camera kick, then knockback in FoeBody.
+  live.hitStop = Math.max(live.hitStop, dmg > 1 ? 0.09 : 0.075);
+  live.trauma = Math.min(1, live.trauma + (dmg > 1 ? 0.4 : 0.28));
   if (hp > 0) return "hit";
   const def = ENEMIES[kind];
   justKilled.set(id, live.playT);
@@ -1904,6 +1908,8 @@ function Player({
       live.doorUse = null;
       live.mounted = false;
       live.dungeon = isDungeon(worldId);
+      // Run 157 (Payton): the Castle hall sits at y 0; it used to ride the meadow heightfield (hero ~14 m up, over a void).
+      live.flat = worldId === "keep";
       live.grounded = true;
       live.warpTo = null;
       vy.current = 0;
@@ -1938,6 +1944,8 @@ function Player({
     live.doorUse = null;
     live.mounted = false;
     live.dungeon = isDungeon(worldId);
+    // Run 157 (Payton): the Castle hall sits at y 0; it used to ride the meadow heightfield (hero ~14 m up, over a void).
+    live.flat = worldId === "keep";
     live.grounded = true;
     live.warpTo = null;
     vy.current = 0;
@@ -2126,6 +2134,8 @@ function Player({
       if (hpSeen.current != null && hpNow < hpSeen.current && hpNow > 0 && !live.passedOut) {
         if (live.hurtT < 0.2) live.hurtT = 0.35;
         live.heroFlash = Math.max(live.heroFlash, 0.7);
+        live.hitStop = Math.max(live.hitStop, 0.08);
+        live.trauma = Math.max(live.trauma, 0.45);
       }
       hpSeen.current = hpNow;
     }
@@ -3522,7 +3532,7 @@ function Player({
       // lifted you to the roof line, so shops and cottages showed a floating hero and a camera above the walls.
       // Run 58: never while riding: the rider was lifted onto cottage roof edges and floated 2 m over the horse.
       const perch = worldId === "meadow" && !live.mounted && (!live.house || live.house === "yours") ? roofAt(live.x, live.z, worldId) : 0;
-      const terrain0 = live.house || live.dungeon ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
+      const terrain0 = live.house || live.dungeon || live.flat ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
       const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
@@ -3530,7 +3540,7 @@ function Player({
       const sink = trapSink();
       const ground =
         Math.max(
-          terrain + climbOnRocks(live.x, live.z) + (hut ? innStairLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
+          terrain + (live.flat ? 0 : climbOnRocks(live.x, live.z)) + (hut ? innStairLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
           perch,
           // The lowered drawbridge is a floor of its own over the moat and through the gate passage.
           worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) ? drawbridgeDeckY() : 0,
@@ -6093,7 +6103,7 @@ function FoeBody({
         pos.current.z = live.z + (gz / gd) * gap;
       }
     }
-    setFlash(live.playT - (live.foeHitT[spot.id] ?? -9) < 0.07);
+    setFlash(live.playT - (live.foeHitT[spot.id] ?? -9) < 0.11);
     live.foeTrack[spot.id] = { x: pos.current.x, z: pos.current.z };
     live.foeKind[spot.id] = spot.kind;
     const bury = hideU.current;
@@ -6542,11 +6552,13 @@ function WorldScene({
         <>
           {!isDungeon(worldId) ? (
             <>
-              {worldId === "meadow" ? null : <GrassTerrain grass={tint.grass} snow={snow} segs={28} />}
-              {cheap && worldId === "meadow" ? null : (
+              {/* Run 157 (Payton): the Castle is a closed hall with its own floor; the outdoor grass, grove trees and
+                  rocks showed through it (green floor, a tree in the hall, and a void past the wall on low graphics). */}
+              {worldId === "meadow" || worldId === "keep" ? null : <GrassTerrain grass={tint.grass} snow={snow} segs={28} />}
+              {(cheap && worldId === "meadow") || worldId === "keep" ? null : (
                 <N64Grove denser={false} leaf={tint.leaf} skipValley={worldId === "meadow"} />
               )}
-              <BombRocks />
+              {worldId === "keep" ? null : <BombRocks />}
               <Houses worldId={worldId} />
               <Near {...vPull(VX, VZ)} r={70}>
                 <Campfires />
@@ -6616,7 +6628,7 @@ function WorldScene({
             </>
           ) : null}
           {/* Run 116: the arena's sand floor is its ground (low graphics saw only the coarse terrain from below). */}
-          {cheap && worldId !== "arena" ? null : <BiomeDress worldId={worldId} />}
+          {cheap && worldId !== "arena" && worldId !== "keep" ? null : <BiomeDress worldId={worldId} />}
           {isDungeon(worldId) || worldId === "keep" ? <DungeonShell worldId={worldId} /> : null}
           {isDungeon(worldId) ? <DungeonGem worldId={worldId} /> : null}
           <DungeonTraps worldId={worldId} />
@@ -6633,6 +6645,7 @@ function WorldScene({
           <WorldPolish worldId={worldId} />
           {isDungeon(worldId) ? null : <AmbientBugs />}
           <SongAura />
+          {import.meta.env.DEV ? <PlaceholderCheck /> : null}
           <Drops />
           <ColDebug />
         </>
@@ -6670,6 +6683,8 @@ export function WorldCanvas({
   // after every prop had already read heightAt() with the previous world's ground, so on a direct entry plates,
   // pads, traps, chests, reeds and graves in every temple floated 2-16 m up (and meadow props sank on the way out).
   live.dungeon = isDungeon(worldId);
+  // Run 157 (Payton): the Castle hall sits at y 0; it used to ride the meadow heightfield (hero ~14 m up, over a void).
+  live.flat = worldId === "keep";
   // Run 148 (iPad perf): the screen above re-renders a few times a second (HUD state) and handed down a fresh hooks
   // object each time, so the whole 3D tree (every villager's face inks, every prop) re-rendered with it. The scene
   // now gets one stable hooks object that forwards to the latest callbacks, and WorldScene is memoised.

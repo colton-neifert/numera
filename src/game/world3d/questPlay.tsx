@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { KidRig } from "./kidRig";
 import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -68,14 +69,7 @@ function BramRace() {
         <meshLambertMaterial color="#c42828" />
       </mesh>
       <group ref={g}>
-        <mesh position={[0, 0.35, 0]}>
-          <capsuleGeometry args={[0.12, 0.28, 3, 6]} />
-          <meshLambertMaterial color="#3a5a88" />
-        </mesh>
-        <mesh position={[0, 0.68, 0]}>
-          <sphereGeometry args={[0.13, 7, 6]} />
-          <meshLambertMaterial color="#c9a06a" />
-        </mesh>
+        <KidRig look={{ tunic: "#3a5a88", hair: "#7a4a22", hairStyle: "messy", eyes: "#4a6a3a" }} walking={() => true} />
       </group>
     </group>
   );

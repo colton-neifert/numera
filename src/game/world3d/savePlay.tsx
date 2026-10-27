@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { KidRig } from "./kidRig";
 import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -71,14 +72,9 @@ function PondKid() {
   });
   return (
     <group ref={g}>
-      <mesh position={[0, 0.2, 0]}>
-        <capsuleGeometry args={[0.11, 0.22, 3, 6]} />
-        <meshLambertMaterial color="#3a5a88" />
-      </mesh>
-      <mesh position={[0, 0.48, 0]}>
-        <sphereGeometry args={[0.12, 6, 5]} />
-        <meshLambertMaterial color="#c9a06a" />
-      </mesh>
+      <group position={[0, -0.35, 0]}>
+        <KidRig look={{ tunic: "#3a5a88", hair: "#5c3a22", hairStyle: "messy", eyes: "#4a3a2a" }} />
+      </group>
     </group>
   );
 }

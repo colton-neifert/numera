@@ -808,6 +808,7 @@ export const useGame = create<GameStore>()(
         live.heroFlash = 1;
         live.hurtT = 0.35;
         live.trauma = Math.min(1, live.trauma + 0.55);
+        live.hitStop = Math.max(live.hitStop, 0.08); // Run 157 HIT_FEEL: 80 ms freeze on every hit taken
         const hp = Math.max(0, get().hp - n);
         if (hp <= 0 && ((get().quests?.bottleIn ?? 0) === 3 || (get().quests?.bottleIn ?? 0) === 4)) {
           // Run 151 BOTTLE: a bottled heart catches the fall, fairy-style (WorldCanvas plays the revive).

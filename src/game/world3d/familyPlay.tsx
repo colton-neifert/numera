@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { KidRig } from "./kidRig";
 import { secretFound } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -31,20 +32,7 @@ export function FamilyPlay() {
 
 function KidMesh({ shirt, hair }: { shirt: string; hair: string }) {
   return (
-    <group>
-      <mesh position={[0, 0.35, 0]}>
-        <capsuleGeometry args={[0.12, 0.28, 3, 6]} />
-        <meshLambertMaterial color={shirt} />
-      </mesh>
-      <mesh position={[0, 0.68, 0]}>
-        <sphereGeometry args={[0.13, 7, 6]} />
-        <meshLambertMaterial color="#c9a06a" />
-      </mesh>
-      <mesh position={[0, 0.76, 0]}>
-        <sphereGeometry args={[0.14, 7, 5]} />
-        <meshLambertMaterial color={hair} />
-      </mesh>
-    </group>
+    <KidRig look={{ tunic: shirt, hair, hairStyle: shirt === "#8a3a58" ? "pigtails" : "messy", longHair: shirt === "#8a3a58" }} />
   );
 }
 
