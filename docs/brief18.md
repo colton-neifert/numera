@@ -22,3 +22,12 @@
 - More kid games.
 - Boat workshop and the lake.
 - Surf island and the rental house.
+
+## Run 154 status (Oct 26, 8:20 PM CDT)
+- Live: chests 02d2ea6, camera + dollhouse 6d28c34, leapfrog f941c0d, minigame framework + horse jump course c2fe88c, story fix 0023e85.
+- Scope (Payton): new weapons cut to 5; Crystal Hammer and Windcutter (wind slash hits far foes) picked. Smaller boat lake, simple fishing.
+  Main game ships first; surf island, boat contest and weapons come later as monthly updates, each with a What's New screen.
+- In progress, NOT committed (working tree): FIELD2, the bigger Oakstead Field (ellipse 300x400 m, plateau, hollows, paths, 4 gates,
+  paddock, course moved inside, fieldSpots.tsx). Gate QA: "meadow out" failed and needs fixing before commit.
+- Queue: FIELD2 -> field wall seam fix -> flute sustain + test kit -> dad battle army/audio/punch -> rock holes and grottos/Reviver
+  -> waterfall dive -> shield sledding with bowling pins.
