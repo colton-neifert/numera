@@ -11,6 +11,7 @@ export function applyVol(v?: { music: number; sfx: number; talk: number; amb: nu
 }
 import { DEFAULT_LOOK, lookForGender, type HeroLookPick } from "./looks";
 import { COOKS, PANTRY, normPantry, type PantryId, type RawFood } from "./pantry";
+import { planMix } from "./mixes";
 import { normalizeLook } from "./saveRules";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -177,6 +178,8 @@ type GameStore = {
   eatCooked: () => void;
   addPantry: (id: PantryId, n?: number) => void;
   eatPantry: (id: PantryId) => boolean;
+  /** Run 157 MIXES: use one of each picked food to make a mixed dish (cooked on a fire or not). Returns its name. */
+  mixFoods: (ings: RawFood[], cooked: boolean) => string;
   /** Cook one raw food on a fire; returns the cooked name or "" if you had none. */
   cookFood: (raw: RawFood) => string;
   rentInn: (kind: "hard" | "comfy" | "plush") => boolean;
@@ -565,6 +568,27 @@ export const useGame = create<GameStore>()(
         set({ pantry: p, hp: Math.min(max, hp + PANTRY[id].hp) });
         afterMeal();
         return true;
+      },
+      mixFoods: (ings, cooked) => {
+        const plan = planMix(ings, cooked);
+        if (!plan) return "";
+        const g = get();
+        const p = { ...(g.pantry ?? {}) };
+        const have = (r: RawFood) => (r === "fish" ? g.fish ?? 0 : r === "apple" ? g.apples ?? 0 : r === "mushroom" ? g.mushrooms ?? 0 : p[r] ?? 0);
+        if (ings.some((r) => have(r) < ings.filter((x) => x === r).length)) return "";
+        let { fish, apples, mushrooms } = g;
+        for (const r of ings) {
+          if (r === "fish") fish -= 1;
+          else if (r === "apple") apples -= 1;
+          else if (r === "mushroom") mushrooms -= 1;
+          else {
+            p[r] = (p[r] ?? 0) - 1;
+            if (!p[r]) delete p[r];
+          }
+        }
+        p[plan.id] = Math.min(99, (p[plan.id] ?? 0) + 1);
+        set({ fish, apples, mushrooms, pantry: p });
+        return plan.name;
       },
       cookFood: (raw) => {
         const g = get();

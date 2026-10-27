@@ -7,6 +7,7 @@ import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { COOKS, RAW_ORDER, heartsLabel, PANTRY, type RawFood } from "../pantry";
 import { ItemArt } from "./ItemArt";
+import { MixBox } from "./MixBox";
 
 const RAW_NAME: Record<RawFood, string> = { fish: "Fish", apple: "Apple", mushroom: "Heart Mushroom", banana: "Banana", flower: "Sweet Flower" };
 
@@ -51,6 +52,7 @@ export function CookPanel({ onClose }: { onClose: () => void }) {
               </Button>
             );
           })}
+          {rows.length >= 2 || rows.some((r) => have[r] >= 2) ? <MixBox cooked /> : null}
           <Button size="sm" variant="ghost" onClick={onClose}>
             Done
           </Button>

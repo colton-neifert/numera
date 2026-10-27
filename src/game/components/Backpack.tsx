@@ -6,6 +6,7 @@ import { live } from "../world3d/live";
 import { writeActive } from "../saves";
 import { SONGS, completeSong } from "../songs";
 import { ValeMap, HeartGain } from "./Hud";
+import { MixBox } from "./MixBox";
 import { spawnOnField } from "../world3d/field";
 import { isPad, moveAxes } from "../input";
 import { ItemArt } from "./ItemArt";
@@ -349,6 +350,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
   const eatCooked = useGame((s) => s.eatCooked);
   const songs = useGame((s) => s.songs) ?? [];
   const muted = useGame((s) => s.muted);
+  const [mixOpen, setMixOpen] = useState(false);
   const [sel, setSel] = useState(() => {
     const i = items.findIndex((x) => x.id === remembered);
     return i >= 0 ? i : 0;
@@ -618,6 +620,16 @@ export function Backpack({ onClose }: { onClose: () => void }) {
         ) : (
           <p className="mt-6 text-center text-[#d8c8a8]">The backpack is empty.</p>
         )}
+
+        {cur && pageOf(cur.id) === "food" ? (
+          <div className="mx-auto mt-2 w-full max-w-md">
+            {mixOpen ? <MixBox cooked={false} onMade={() => setMixOpen(false)} /> : (
+              <button type="button" className="min-h-11 w-full rounded-lg border border-[#c9a227] bg-[#2a1e14] px-3 text-sm text-[#e8d48a]" onPointerDown={() => setMixOpen(true)}>
+                Mix foods
+              </button>
+            )}
+          </div>
+        ) : null}
 
         {cur?.id === "map" ? (
           <div className="mx-auto mt-2 w-full max-w-md">

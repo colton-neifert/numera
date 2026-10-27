@@ -2,7 +2,9 @@
 // hearts it fills). New foods live in one save map (`pantry`) so old saves just start with an empty one.
 // Apples, mushrooms, fish and cooked fish keep their own old fields. HP is 4 per heart.
 
-export type PantryId = "banana" | "flower" | "heartfruit" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea";
+import { MIX_DEFS, mixHp, type MixId } from "./mixes";
+
+export type PantryId = MixId | "banana" | "flower" | "heartfruit" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea";
 export type RawFood = "fish" | "apple" | "mushroom" | "banana" | "flower";
 
 export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string }> = {
@@ -13,6 +15,9 @@ export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string 
   roastBanana: { name: "Roast Banana", hp: 8, blurb: "Gooey and sweet. Two hearts." },
   skewer: { name: "Mushroom Skewer", hp: 12, blurb: "Heart mushrooms on a stick. Three hearts." },
   flowerTea: { name: "Flower Tea", hp: 6, blurb: "Hot sweet tea. One and a half hearts." },
+  ...(Object.fromEntries(
+    MIX_DEFS.map((d) => [d.id, { name: d.name, hp: mixHp(d.id), blurb: d.cooked ? "A cooked mix. Fills extra hearts." : "A mix of foods. Fills a bit more than each on its own." }]),
+  ) as Record<MixId, { name: string; hp: number; blurb: string }>),
 };
 export const PANTRY_IDS = Object.keys(PANTRY) as PantryId[];
 

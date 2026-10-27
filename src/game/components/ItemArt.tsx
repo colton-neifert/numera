@@ -1,3 +1,4 @@
+import { MIX_DEFS, mixArt } from "../mixes";
 /** Faceted polygon item portraits — readable silhouettes with marks, not baby toys. */
 
 const ITEMS: Record<string, { bg: string; draw: string }> = {
@@ -507,6 +508,7 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="48,52 66,44 70,58 54,66" fill="#7a7468"/>
     `,
   },
+  ...Object.fromEntries(MIX_DEFS.map((d) => [d.id, mixArt(d)])),
 };
 
 /** Shop ware id → portrait id, so the stall panel shows the same thing that sits on the counter. */
