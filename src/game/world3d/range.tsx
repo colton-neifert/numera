@@ -1,3 +1,4 @@
+import { rockDetailMaterial, smoothByPosition, subdivideRock } from "./rockMat";
 import { payOnce } from "./discovery";
 import { StaticMerge } from "./staticMerge"; // Run 148 PERF_MERGE
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -76,11 +77,11 @@ function rangeGeo() {
 }
 
 function Rocks() {
-  const geo = useDisposable(rangeGeo, []);
+  const geo = useDisposable(() => smoothByPosition(subdivideRock(rangeGeo(), { amp: 3.2, freq: 0.045, ground: heightAt }), 48), []);
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
-      <meshLambertMaterial vertexColors flatShading />
+      <primitive object={rockDetailMaterial()} attach="material" />
     </mesh>
   );
 }

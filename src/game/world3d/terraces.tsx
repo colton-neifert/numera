@@ -4,6 +4,8 @@ import { Instanced, type Inst } from "./hushWood";
 import { sampleH } from "./lush/grid";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { LushTree } from "./lush/trees";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 /**
  * West of Oakstead: a flat lawn, two stair runs, two terraces, then a walled field.
@@ -195,24 +197,58 @@ function Cottage({ x, z, h, yaw = 0 }: { x: number; z: number; h: number; yaw?: 
   );
 }
 
-function Wall({ b, h = WALL }: { b: Box; h?: number }) {
-  const y = sampleH(b.x, b.z);
-  return (
-    <mesh position={[b.x, y + h * 0.5, b.z]} castShadow receiveShadow>
-      <boxGeometry args={[b.hx * 2, h, b.hz * 2]} />
-      {lamb("#7e7870")}
-    </mesh>
-  );
+// Run 158 BRIEF19_TERRAIN: the terrace retaining walls were plain grey boxes. Now dry-stone walls: courses of
+// rounded, irregular blocks in varied stone tones (alternate courses offset like real masonry), a row of flat cap
+// stones, and a darker footing course half sunk in the turf. One instanced draw for every wall.
+const WALL_STONE = new RoundedBoxGeometry(1, 1, 1, 2, 0.14);
+const WALL_TONES = ["#8f877a", "#7e776b", "#9a9284", "#857e72", "#a19888", "#78726a"];
+function wallStones(walls: { b: Box; h: number }[]) {
+  const out: Inst[] = [];
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  for (const { b, h } of walls) {
+    const alongX = b.hx > b.hz;
+    const len = (alongX ? b.hx : b.hz) * 2;
+    const thick = (alongX ? b.hz : b.hx) * 2;
+    const courses = Math.max(3, Math.round(h / 0.48));
+    const ch = h / courses;
+    for (let k = 0; k < courses; k++) {
+      let u = -len / 2 + (k % 2 ? 0.35 : 0);
+      while (u < len / 2 - 0.05) {
+        const w = Math.min(len / 2 - u, 0.55 + rnd() * 0.6);
+        const cu = u + w / 2;
+        const x = alongX ? b.x + cu : b.x + (rnd() - 0.5) * 0.06;
+        const z = alongX ? b.z + (rnd() - 0.5) * 0.06 : b.z + cu;
+        const y = sampleH(x, z) + ch * (k + 0.5) - (k === 0 ? 0.12 : 0);
+        const t = WALL_TONES[Math.floor(rnd() * WALL_TONES.length)]!;
+        const sx = (w - 0.04) * (alongX ? 1 : 0) + (alongX ? 0 : thick * (1 + rnd() * 0.08));
+        const sz = (w - 0.04) * (alongX ? 0 : 1) + (alongX ? thick * (1 + rnd() * 0.08) : 0);
+        out.push({ x, y, z, sx, sy: ch * (0.92 + rnd() * 0.1), sz, ry: (rnd() - 0.5) * 0.05, c: k === 0 ? "#6e685e" : t });
+        u += w;
+      }
+    }
+    // Cap stones: flat, a little wider than the wall.
+    let u = -len / 2;
+    while (u < len / 2 - 0.05) {
+      const w = Math.min(len / 2 - u, 0.7 + rnd() * 0.5);
+      const cu = u + w / 2;
+      const x = alongX ? b.x + cu : b.x;
+      const z = alongX ? b.z : b.z + cu;
+      out.push({ x, y: sampleH(x, z) + h + 0.07, z, sx: alongX ? w - 0.03 : thick + 0.22, sy: 0.16, sz: alongX ? thick + 0.22 : w - 0.03, ry: (rnd() - 0.5) * 0.04, c: "#a8a08f" });
+      u += w;
+    }
+  }
+  return out;
+}
+
+function Walls() {
+  const list = useMemo(() => wallStones(WALLS.map((b) => ({ b, h: b.z < -90 ? 1.35 : WALL }))), []);
+  return <Instanced geo={WALL_STONE} list={list} color="#ffffff" cast />;
 }
 
 function Bush({ x, z }: { x: number; z: number }) {
-  const y = sampleH(x, z);
-  return (
-    <mesh position={[x, y + 0.35, z]} castShadow>
-      <sphereGeometry args={[0.42, 7, 5]} />
-      {lamb("#3f7a3a")}
-    </mesh>
-  );
+  // Run 158 BRIEF19_BUSHES: a leafy shrub, not a ball.
+  return <LushTree kind="bush" variant={Math.abs(Math.round(x * 3 + z))} position={[x, sampleH(x, z) - 0.05, z]} scale={0.7} />;
 }
 
 /**
@@ -275,9 +311,7 @@ export function Terraces() {
       <Cottage x={-68.2} z={-111.2} h={MID} />
       <Cottage x={-59.4} z={-111.2} h={MID} yaw={0.04} />
       <Cottage x={-66} z={-86.2} h={TOP} yaw={Math.PI} />
-      {WALLS.map((b, i) => (
-        <Wall key={i} b={b} h={b.z < -90 ? 1.35 : WALL} />
-      ))}
+      <Walls />
       <Steps x0={-91.3} z0={-78} x1={-88.7} z1={-72.2} y0={0.12} y1={WALL} n={12} along="z" />
       <mesh position={[-90, sampleH(-90, -68) + WALL + 0.12, -68]} receiveShadow>
         <boxGeometry args={[1.5, 0.24, 11]} />

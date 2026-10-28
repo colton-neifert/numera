@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { Mountain } from "./mountain";
+import { Mountain, moundGeo } from "./mountain";
 import { heightAt, PATH_RUNS, pathU, pondSurfaceY, pondU, POND, VX, VZ, vWorld, vPull } from "./field";
 import { sampleH } from "./lush/grid";
 import { live } from "./live";
@@ -437,10 +437,10 @@ function VillageHills() {
     <group>
       {hills.map((h, i) => {
         const top = heightAt(h.x, h.z);
+        // Run 158 BRIEF19_TERRAIN: a grown hill, not a cone stump.
         return (
-          <mesh key={i} position={[h.x, Math.max(h.h * 0.42, top - h.h * 0.35), h.z]} receiveShadow>
-            <cylinderGeometry args={[h.r * 0.42, h.r, h.h, 16, 1, false]} />
-            {lamb(h.c)}
+          <mesh key={i} geometry={moundGeo(i * 13 + 5, h.r, h.h * 1.15, h.c)} position={[h.x, Math.max(0, top - h.h * 0.5), h.z]} receiveShadow>
+            <meshLambertMaterial vertexColors />
           </mesh>
         );
       })}

@@ -1,3 +1,4 @@
+import { rockDetailMaterial, smoothByPosition, subdivideRock } from "./rockMat";
 import { payOnce } from "./discovery";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -66,12 +67,12 @@ function Cliffs() {
     );
     const merged = mergeGeometries(parts)!;
     parts.forEach((p) => p.dispose());
-    return merged;
+    return smoothByPosition(subdivideRock(merged, { amp: 3, freq: 0.045, ground: heightAt }), 48);
   }, []);
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
-      <meshLambertMaterial vertexColors flatShading />
+      <primitive object={rockDetailMaterial()} attach="material" />
     </mesh>
   );
 }

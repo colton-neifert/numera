@@ -1,3 +1,4 @@
+import { rockDetailMaterial, smoothByPosition, subdivideRock } from "./rockMat";
 import { payOnce } from "./discovery";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -177,9 +178,10 @@ export function ridgeGeo() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  geo.computeVertexNormals();
-  geo.computeBoundingSphere();
-  return geo;
+  const fine = subdivideRock(geo, { levels: 2, amp: 3.4, freq: 0.05, ground: heightAt });
+  smoothByPosition(fine, 48);
+  fine.computeBoundingSphere();
+  return fine;
 }
 
 function RidgeRocks() {
@@ -187,7 +189,7 @@ function RidgeRocks() {
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
-      <meshLambertMaterial vertexColors flatShading />
+      <primitive object={rockDetailMaterial()} attach="material" />
     </mesh>
   );
 }

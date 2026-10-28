@@ -132,12 +132,31 @@ export function ReturnGates() {
   return (
     <group>
       <group ref={gateM} position={[GATE.x, y + 1.3, GATE.z]}>
-        {[-5, -3, -1, 1, 3, 5].map((x) => (
-          <mesh key={x} position={[x, 0, 0]} castShadow>
-            <boxGeometry args={[0.28, 2.6, 0.28]} />
-            <meshLambertMaterial color="#d7f4ff" emissive="#9fd4ff" emissiveIntensity={0.35} transparent opacity={0.78} />
-          </mesh>
-        ))}
+        {/* Run 158 sweep: the frost gate read as six thin glowing tubes floating under the trees. Now faceted ice
+            shards grown from a frosted sill, with a crossbar, so it reads as a frozen gate. Same span and height. */}
+        {[-5, -3, -1, 1, 3, 5].map((x, i) => {
+          const h = 2.5 + ((i * 37) % 5) * 0.12;
+          return (
+            <group key={x} position={[x, -1.3, 0]} rotation={[0, i * 0.7, ((i % 3) - 1) * 0.05]}>
+              <mesh position={[0, h * 0.42, 0]} castShadow>
+                <cylinderGeometry args={[0.2, 0.3, h * 0.84, 6]} />
+                <meshLambertMaterial color="#cfeefc" emissive="#7fb8dc" emissiveIntensity={0.18} transparent opacity={0.86} flatShading />
+              </mesh>
+              <mesh position={[0, h * 0.84 + 0.26, 0]} castShadow>
+                <coneGeometry args={[0.2, 0.52, 6]} />
+                <meshLambertMaterial color="#e6f7ff" emissive="#7fb8dc" emissiveIntensity={0.18} transparent opacity={0.86} flatShading />
+              </mesh>
+            </group>
+          );
+        })}
+        <mesh position={[0, 0.55, 0]} castShadow>
+          <boxGeometry args={[11.2, 0.22, 0.34]} />
+          <meshLambertMaterial color="#bfe4f6" emissive="#6aa6cc" emissiveIntensity={0.15} transparent opacity={0.8} />
+        </mesh>
+        <mesh position={[0, -1.22, 0]} receiveShadow>
+          <boxGeometry args={[11.6, 0.2, 0.9]} />
+          <meshLambertMaterial color="#e8f2f6" />
+        </mesh>
       </group>
       {/* Run 49: the three walls were single 26 m boxes set at their centre height, so on this slope they floated a
           metre+ off the ground at one end (a dark slab hanging in the air from the pond). Now 2 m stone blocks, each

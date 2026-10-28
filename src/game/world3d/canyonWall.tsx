@@ -112,7 +112,7 @@ function vnoise(x: number, y: number, p: number, seed: number) {
 }
 /** A 256px tiling canyon-rock texture: soft blotchy multi-octave noise, faint wavy strata and a few dark crevices
  *  (multiplies the vertex colour). */
-function canyonTex() {
+export function canyonTex() {
   if (rockTex || typeof document === "undefined") return rockTex;
   const S = 256;
   const c = document.createElement("canvas");
