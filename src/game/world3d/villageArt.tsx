@@ -190,41 +190,6 @@ function PathRibbon() {
   );
 }
 
-function PathBits() {
-  const bits = useMemo(() => {
-    const rnd = seeded(91);
-    const out: { x: number; z: number; s: number; c: string }[] = [];
-    const main = PATH_RUNS[0]!.pts;
-    for (let i = 0; i < main.length - 1; i++) {
-      const a = main[i]!;
-      const b = main[i + 1]!;
-      for (let k = 0; k < 3; k++) {
-        const t = (k + rnd()) / 3;
-        const x = a[0] + (b[0] - a[0]) * t + (rnd() - 0.5) * 1.6;
-        const z = a[1] + (b[1] - a[1]) * t + (rnd() - 0.5) * 1.6;
-        if (pondU(x, z) > 0.2) continue;
-        out.push({
-          x,
-          z,
-          s: 0.12 + rnd() * 0.16,
-          c: rnd() > 0.5 ? "#6a6458" : "#5a564c",
-        });
-      }
-    }
-    return out;
-  }, []);
-  return (
-    <group>
-      {bits.map((b, i) => (
-        <mesh key={i} position={[b.x, heightAt(b.x, b.z) + 0.06, b.z]} rotation={[0.1, i, 0.08]}>
-          <dodecahedronGeometry args={[b.s, 0]} />
-          {lamb(b.c)}
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 const PINE_SPOTS: { x: number; z: number; s: number; lean: number }[] = [
   { x: POND.x - 8.4, z: POND.z - 10.2, s: 1.55, lean: 0.06 },
   { x: POND.x - 14.2, z: POND.z - 2.4, s: 1.85, lean: -0.04 },
@@ -259,7 +224,10 @@ function VillagePines() {
   // around the outskirts. Each trunk stands on the rendered ground.
   const spots = useMemo<TreeSpec[]>(() => {
     const mix: TreeSpec["kind"][] = ["oak", "wide", "crooked", "tall", "oak", "short", "young", "oak", "wide", "tall"];
-    return PINE_SPOTS.filter((t) => pathU(t.x, t.z) < 0.3).map((t, i) => {
+    // Run 158 b32 DECLUTTER (Payton: very few trees in Oakstead): three by the pond, four on the outskirts ring,
+    // the far framing row; none standing in among the houses.
+    const KEEP = new Set([0, 2, 4, 6, 9, 12, 15, 21, 22, 23, 24]);
+    return PINE_SPOTS.filter((t, k) => KEEP.has(k) && pathU(t.x, t.z) < 0.3).map((t, i) => {
       const kind: TreeSpec["kind"] = i < 10 ? mix[i % mix.length]! : i < 16 ? "pine" : i % 3 === 0 ? "tall" : i % 3 === 1 ? "pine" : "wide";
       const s = kind === "pine" ? t.s * 1.4 : kind === "young" ? t.s * 1.5 : t.s * 1.3;
       return { x: t.x, z: t.z, s, kind, y: sampleH(t.x, t.z) - 0.05, seed: i * 31 + 5 };

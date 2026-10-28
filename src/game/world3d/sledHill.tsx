@@ -387,10 +387,17 @@ export function SledHill() {
     // Snowy pines out on the banks and snowfields, only where the ground is gentle (none stuck into a slope), planted
     // at the lowest point of the trunk's footprint.
     const out: { x: number; z: number; y: number; s: number; r: number }[] = [];
-    for (let k = 0; k < 240 && out.length < 90; k++) {
-      const side = k % 2 ? 1 : -1;
-      const z = SLED_TOP - 24 + rnd(k) * (SLED_END - SLED_TOP + 50);
-      const x = SLED.x + side * (SLED_HALF + 6 + rnd(k + 9) * 70);
+    // Run 158 b32 DECLUTTER: eight groves of pines out on the banks (the snowfields between them open), not 90
+    // trees sprinkled everywhere.
+    for (let k = 0; k < 400 && out.length < 44; k++) {
+      const g = k % 8;
+      const side = g % 2 ? 1 : -1;
+      const gz = SLED_TOP - 10 + (((g * 5) % 8) / 7) * (SLED_END - SLED_TOP + 20);
+      const gx = SLED.x + side * (SLED_HALF + 22 + rnd(g + 70) * 40);
+      const a = rnd(k + 31) * Math.PI * 2;
+      const rr = Math.sqrt(rnd(k + 47)) * 11;
+      const z = gz + Math.sin(a) * rr;
+      const x = gx + Math.cos(a) * rr;
       const h0 = sledHeight(x, z);
       const sl = Math.max(Math.abs(sledHeight(x + 1, z) - sledHeight(x - 1, z)), Math.abs(sledHeight(x, z + 1) - sledHeight(x, z - 1))) / 2;
       if (sl > 0.5) continue;

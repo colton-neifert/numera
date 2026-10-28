@@ -4,7 +4,7 @@ import { flowerHeadGeo } from "./pathProps";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { grassClumpGeo } from "./grassClump";
-import { KEEP_Z, heightAt, pathU, treeSolids } from "./field";
+import { KEEP_Z, heightAt, inCastleField, pathU, treeSolids } from "./field";
 import { waterU } from "./lush/waterRuns";
 import { ellipseR, RIDGE_C, RIDGE_RX, RIDGE_RZ, RIDGE_THICK } from "./ridgeData";
 import { LushTree, treeGeo, treeMaterial } from "./lush/trees";
@@ -71,19 +71,20 @@ function useDressing() {
     const hues = ["#f3eedc", "#f2cf4a", "#b48ad6", "#7fa8e0"];
     for (const A of AREAS) {
       const pick = () => [A.x0 + rnd() * (A.x1 - A.x0), A.z0 + rnd() * (A.z1 - A.z0)] as const;
-      for (let k = 0, n = 0; k < 400 && n < 22; k++) {
+      // Run 158 b32 DECLUTTER: a few boulders, a few big bushes by the cliffs, nothing inside Oakstead Field.
+      for (let k = 0, n = 0; k < 400 && n < 5; k++) {
         const [x, z] = pick();
-        if (!free(x, z, near, 4)) continue;
+        if (!free(x, z, near, 4) || inCastleField(x, z, 14)) continue;
         const s = 0.5 + rnd() * rnd() * 1.6;
         rocks.push({ x, y: heightAt(x, z) + s * 0.22, z, sx: s * 1.2, sy: s * 0.75, sz: s, ry: rnd() * 6, c: rnd() > 0.5 ? "#a88a6b" : "#9d7d55" });
         if (s > 0.8) solids.push({ x, z, r: s * 0.95 });
         n++;
       }
       // Bushes gather toward the cliffs (higher margin = further from the wall = rarer).
-      for (let k = 0, n = 0; k < 500 && n < 26; k++) {
+      for (let k = 0, n = 0; k < 500 && n < 7; k++) {
         const [x, z] = pick();
-        if (!free(x, z, near, 3) || innerMargin(x, z) > 40 + rnd() * 30) continue;
-        const s = 0.9 + rnd() * 0.6;
+        if (!free(x, z, near, 3) || innerMargin(x, z) > 30 + rnd() * 20 || inCastleField(x, z, 14)) continue;
+        const s = 1.5 + rnd() * 0.6;
         bushes.push({ x, y: heightAt(x, z) - 0.1, z, sx: s, sy: s, sz: s, ry: rnd() * 6, c: n % 2 ? "1" : "0" });
         if (s > 1) solids.push({ x, z, r: s * 0.8 });
         n++;

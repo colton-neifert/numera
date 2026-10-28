@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { LongGrass } from "./longGrass";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { inPathBlock } from "./wallPath";
 import { WildPondShore } from "./wildPond";
 import { FogCull } from "./fogCull";
 import { LightBudget } from "./lightBudget";
@@ -1616,11 +1617,12 @@ export function BroadTrees() {
     // Broadleaf spots get a silhouette of their own so the woods read as many trees, not one tree stamped.
     const SHAPES: TreeSpec["kind"][] = ["oak", "wide", "tall", "birch", "crooked", "short", "oak", "young"]; // Run 51: one oak slot -> birch
     let slot = 0;
-    const push = (x: number, z: number, s: number, kind: "pine" | "oak", force = false) => {
+    const push = (x: number, z: number, s: number, kind: "pine" | "oak", force = false, field = false) => {
       if (!force && blocked(x, z)) return;
       // Never on a road or inside a house footprint, even when forced.
       if (pathU(x, z) > 0.3 || inHouse(x, z)) return;
-      if (inCastleField(x, z, 6)) return; // Run 153: nothing in Oakstead Field but the castle
+      if (!field && inCastleField(x, z, 6)) return; // Run 153: nothing in Oakstead Field but the castle (and b32's two groves)
+      if (inPathBlock(x, z, 2)) return;
       // Run 107: slot counts every tree that passed the old checks, so skipping a wet one doesn't reshuffle the rest.
       const i = slot++;
       // Never in the water: blocked() only knew the ponds, so trunks stood in the east stream, creeks and the moat.
@@ -1659,17 +1661,22 @@ export function BroadTrees() {
     push(POND.x + 8, POND.z - 12, 1.5, "oak", true);
     push(POND.x - 2, POND.z - 16, 1.42, "oak", true);
     push(POND.x + 18, POND.z + 12, 1.38, "oak", true);
+    // Run 158 b32 DECLUTTER (Payton: very few trees in Oakstead, not all over): the rings round the village keep
+    // only every fourth / third / second tree; the far framing ring and the hill groves stay.
     for (let i = 0; i < 28; i++) {
+      if (i % 4) continue;
       const a = (i / 28) * Math.PI * 2 + 0.08;
       const dist = VR + 8 + (i % 5) * 7;
       push(VX + Math.sin(a) * dist, VZ + Math.cos(a) * dist, 1.35 + (i % 5) * 0.22, i % 3 === 0 ? "oak" : "pine");
     }
     for (let i = 0; i < 18; i++) {
+      if (i % 3) continue;
       const a = (i / 18) * Math.PI * 2 + 0.4;
       const dist = VR + 36 + (i % 3) * 10;
       push(VX + Math.sin(a) * dist, VZ + Math.cos(a) * dist, 1.7 + (i % 4) * 0.22, i % 2 ? "oak" : "pine");
     }
     for (let i = 0; i < 22; i++) {
+      if (i % 2) continue;
       const a = (i / 22) * Math.PI * 2 + 0.22;
       const dist = VR + 88 + (i % 4) * 14;
       push(VX + Math.sin(a) * dist, VZ + Math.cos(a) * dist, 1.8 + (i % 3) * 0.28, i % 2 ? "pine" : "oak");
@@ -1697,9 +1704,22 @@ export function BroadTrees() {
       [WILD_POND.x + 16, WILD_POND.z - 10],
     ];
     hills.forEach(([hx, hz], hi) => {
-      for (let k = 0; k < 8; k++) {
+      for (let k = 0; k < 6; k++) {
         const a = k * 0.85 + hi;
         push(hx + Math.cos(a) * (6 + k * 2.0), hz + Math.sin(a) * (6 + k * 2.0), 1.35 + (k % 3) * 0.2, k % 2 ? "pine" : "oak");
+      }
+    });
+    // Run 158 b32: Oakstead Field gets two framing groves, against the west cliff and beside the castle's east
+    // flank; the middle of the field stays open.
+    const GROVES: [number, number, number][] = [
+      [-150, 86, 0],
+      [62, 118, 3],
+    ];
+    GROVES.forEach(([gx, gz, seed]) => {
+      for (let k = 0; k < 9; k++) {
+        const a = k * 2.39996 + seed;
+        const rr = k === 0 ? 0 : 3.2 + Math.sqrt(k) * 3.4;
+        push(gx + Math.cos(a) * rr, gz + Math.sin(a) * rr, 1.55 + ((k + seed) % 3) * 0.25, k % 3 === 1 ? "pine" : "oak", true, true);
       }
     });
     return list;

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { grassClumpGeo } from "./grassClump";
-import { FAIRY_RING, KEEP_Z, heightAt, pathU, treeSolids } from "./field";
+import { FAIRY_RING, KEEP_Z, heightAt, inCastleField, pathU, treeSolids } from "./field";
 import { waterU } from "./lush/waterRuns";
 import { duskAmt, live } from "./live";
 import { sfx } from "../audio";
@@ -89,10 +89,11 @@ function useDressing() {
     const clear = (x: number, z: number, r: number) => near.every((t) => Math.hypot(t.x - x, t.z - z) > r);
     const rocks: Inst[] = [];
     const solids: { x: number; z: number; r: number }[] = [];
-    for (let k = 0; k < 600 && rocks.length < 38; k++) {
+    // Run 158 b32 DECLUTTER (Payton: "a nice, clean game"): a handful of boulders, none in Oakstead Field.
+    for (let k = 0; k < 600 && rocks.length < 9; k++) {
       const x = 40 + rnd() * 190;
       const z = -30 + rnd() * 200;
-      if (!freeField(x, z) || !clear(x, z, 4)) continue;
+      if (!freeField(x, z) || !clear(x, z, 4) || inCastleField(x, z, 14)) continue;
       const s = 0.5 + rnd() * rnd() * 1.7;
       rocks.push({ x, y: heightAt(x, z) + s * 0.25, z, sx: s * 1.2, sy: s * 0.75, sz: s, ry: rnd() * 6, c: rnd() > 0.5 ? "#a88a6b" : "#9d7d55" });
       if (s > 0.8) solids.push({ x, z, r: s * 0.95 });

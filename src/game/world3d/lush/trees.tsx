@@ -287,14 +287,25 @@ function shrubGeo(seed: number, lite: boolean) {
   const crown = { c, R: 1.0, H: 0.62 };
   const segs: [number, number] = lite ? [6, 4] : [8, 6];
   lobeInto(buf, rnd, new THREE.Vector3(0, 0.38, 0), 0.62, 0.36, crown, LEAF, segs, 0.2, -0.18, 1.2, 0.7);
-  const n = lite ? 4 : 5 + Math.floor(rnd() * 3);
+  // Run 158 b32 (Payton: bigger, more realistic bush shapes): more, smaller-varied lobes in two tiers, so the outline
+  // is a broken leafy mound rather than a few balls; finish() scales the whole shrub up (BUSH_SCALE).
+  const n = lite ? 5 : 7 + Math.floor(rnd() * 3);
   const turn = rnd() * Math.PI * 2;
   for (let i = 0; i < n; i++) {
-    const a = turn + (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.9;
-    const d = 0.42 + rnd() * 0.32;
-    const r = 0.34 + rnd() * 0.2;
-    const lc = new THREE.Vector3(Math.cos(a) * d, 0.34 + rnd() * 0.3, Math.sin(a) * d * 0.85);
+    const a = turn + (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.7;
+    const d = 0.48 + rnd() * 0.3;
+    const r = 0.26 + rnd() * 0.18;
+    const lc = new THREE.Vector3(Math.cos(a) * d, 0.26 + rnd() * 0.26, Math.sin(a) * d * 0.85);
     lobeInto(buf, rnd, lc, r, r * (0.62 + rnd() * 0.15), crown, LEAF, segs, 0.35 + rnd() * 0.2, (rnd() - 0.45) * 0.16, 2.4, 0.55);
+  }
+  if (!lite) {
+    const m = 4 + Math.floor(rnd() * 2);
+    for (let i = 0; i < m; i++) {
+      const a = turn + 0.5 + (i / m) * Math.PI * 2 + (rnd() - 0.5) * 0.6;
+      const d = 0.22 + rnd() * 0.18;
+      const r = 0.24 + rnd() * 0.12;
+      lobeInto(buf, rnd, new THREE.Vector3(Math.cos(a) * d, 0.62 + rnd() * 0.16, Math.sin(a) * d * 0.85), r, r * 0.7, crown, LEAF, segs, 0.45, 0.04, 2.2, 0.62);
+    }
   }
   const ta = rnd() * Math.PI * 2;
   lobeInto(buf, rnd, new THREE.Vector3(Math.cos(ta) * 0.18, 0.8, Math.sin(ta) * 0.18), 0.34, 0.3, crown, LEAF, segs, 0.5, 0.08, 2.2, 0.7);
@@ -304,8 +315,12 @@ function shrubGeo(seed: number, lite: boolean) {
       limbBetween(buf, rnd, new THREE.Vector3(Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1), new THREE.Vector3(Math.cos(a) * 0.5, 0.36, Math.sin(a) * 0.5), 0.045, 0.02);
     }
   }
-  return finish(buf);
+  const g = finish(buf);
+  g.scale(BUSH_SCALE, BUSH_SCALE * 0.92, BUSH_SCALE);
+  return g;
 }
+/** Run 158 b32: shrubs stand ~1.45x bigger everywhere. */
+const BUSH_SCALE = 1.45;
 
 function limbBetween(buf: Buf, rnd: () => number, from: THREE.Vector3, to: THREE.Vector3, r0: number, r1: number, bark: typeof BARK = BARK) {
   const m = new THREE.Matrix4();
