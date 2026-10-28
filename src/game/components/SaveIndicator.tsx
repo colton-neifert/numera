@@ -27,7 +27,7 @@ export function SaveIndicator() {
     <div
       aria-live="polite"
       data-testid="save-indicator"
-      className={`pointer-events-none fixed bottom-14 left-3 z-40 flex items-center gap-2 rounded-full border border-amber-200/60 bg-stone-900/80 px-3 py-1.5 text-sm font-semibold text-amber-50 shadow-lg ${show ? "opacity-100" : "opacity-0 transition-opacity duration-500"}`}
+      className={`pointer-events-none fixed top-[7.5rem] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-amber-200/60 bg-stone-900/80 px-2.5 py-1 text-xs font-semibold text-amber-50 shadow-lg ${show ? "opacity-100" : "opacity-0 transition-opacity duration-500"}`}
     >
       <svg viewBox="0 0 20 20" className={`h-4 w-4 ${show ? "animate-spin" : ""}`} style={{ animationDuration: "1.6s" }} aria-hidden>
         <path d="M10 2a8 8 0 1 0 8 8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />

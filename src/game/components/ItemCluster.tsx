@@ -4,11 +4,14 @@
  * (always inside a temple, elsewhere only when you hold one) and carrots join the cluster while riding. Hearts stay
  * in the panel directly above, so the cluster never repeats them. Compact: 2.5 rem buttons, one short row.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { actionLabel } from "../actionLabel";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { C_DIRS, C_ITEMS, assignC, bottleIcon, cSlots, ownsC, pressC, type CItem } from "../cButtons";
+import { aLabel, pressA, releaseA } from "../aButton";
+import { queueSwing, touchState } from "../input";
+import { useSmallScreen } from "../useSmallScreen";
 
 const C_ICON: Record<CItem, string> = { axe: "🪓", bow: "🏹", sling: "🌰", boom: "🪃", bomb: "💣", pole: "🎣", bottle: "🫙", ocarina: "🎵", hook: "🪝", fire: "🔥" };
 const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute", hook: "Grapple Hook", fire: "Fire Ring" };
@@ -20,10 +23,12 @@ const TRI: Record<string, string> = {
 };
 // Run 158 OOT_HUD: C-up is the small one on top; C-left / C-down / C-right are the big orange-yellow three.
 const POS = ["left-[2.55rem] top-0", "left-[5.1rem] top-[1.5rem]", "left-[2.55rem] top-[3.6rem]", "left-0 top-[1.5rem]"];
+// Run 158 MOBILE_HUD: phone diamond, every C button 2.5 rem (40 px, still a fair tap), packed tighter.
+const POS_SM = ["left-[2.3rem] top-0", "left-[4.6rem] top-[1.95rem]", "left-[2.3rem] top-[3.9rem]", "left-0 top-[1.95rem]"];
 
 /** Run 151 C_BUTTONS: four yellow C buttons in a diamond. Tap = take the item out (again = use it). An empty one
  *  shows a darker arrow pointing its way; tap it (or long-press a full one) to choose what goes there. Keys 3-6. */
-function CDiamond({ pad, count, ammo }: { pad: boolean; count: { n: number; max: number } | null; ammo?: Partial<Record<CItem, number>> }) {
+function CDiamond({ pad, count, ammo, sm }: { pad: boolean; count: { n: number; max: number } | null; ammo?: Partial<Record<CItem, number>>; sm?: boolean }) {
   const g = useGame();
   const slots = cSlots(g);
   const [pick, setPick] = useState<number | null>(null);
@@ -43,19 +48,19 @@ function CDiamond({ pad, count, ammo }: { pad: boolean; count: { n: number; max:
   }, []);
   const owned = C_ITEMS.filter((it) => ownsC(g, it));
   return (
-    <div className="pointer-events-auto relative h-[6.2rem] w-[7.6rem]" data-testid="c-diamond">
+    <div className={`pointer-events-auto relative ${sm ? "h-[6.4rem] w-[7.1rem]" : "h-[6.2rem] w-[7.6rem]"}`} data-testid="c-diamond">
       {C_DIRS.map((d, i) => {
         const it = slots[i];
         const icon = it === "bottle" ? bottleIcon(g) : it ? C_ICON[it] : "";
         const sub = it && ammo && ammo[it] != null ? `${ammo[it]}` : it && it === g.holding && count ? `${count.n}` : undefined;
-        const small = d === "up";
+        const small = d === "up" && !pad;
         return (
           <button
             key={d}
             type="button"
             data-cbtn={`C-${d}`}
             aria-label={`C ${d} · ${it ? C_NAME[it] : "Empty"}`}
-            className={`absolute ${POS[i]} flex ${small ? "size-[1.9rem] text-sm" : "size-[2.5rem] text-xl"} items-center justify-center rounded-full border-2 border-[#ffe9a0] bg-[radial-gradient(circle_at_35%_30%,#ffd968,#e89a1c_70%,#b86a10)] leading-none shadow-[0_2px_4px_rgba(0,0,0,0.55)] ${press === i ? "scale-90" : ""} ${it && (g.holding === it) ? "ring-2 ring-white" : ""}`}
+            className={`absolute ${(sm ? POS_SM : POS)[i]} flex ${small ? "size-[1.9rem] text-sm" : "size-[2.5rem] text-xl"} items-center justify-center rounded-full border-2 border-[#ffe9a0] bg-[radial-gradient(circle_at_35%_30%,#ffd968,#e89a1c_70%,#b86a10)] leading-none shadow-[0_2px_4px_rgba(0,0,0,0.55)] ${press === i ? "scale-90" : ""} ${it && (g.holding === it) ? "ring-2 ring-white" : ""}`}
             onPointerDown={(e) => {
               e.stopPropagation();
               setPress(i);
@@ -153,14 +158,14 @@ const ICON: Record<string, string> = {
 };
 const NAME: Record<string, string> = { sword: "Sword", axe: "Axe", axes: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", shield: "Shield", pole: "Rod", none: "Empty" };
 
-function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "green" | "blue" | "yellow"; icon: string; label: string; sub?: string; keyName?: string; dim?: boolean; size?: "md" | "lg" }) {
+function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "green" | "blue" | "yellow"; icon: string; label: string; sub?: string; keyName?: string; dim?: boolean; size?: "sm" | "md" | "lg" }) {
   const ring =
     color === "green"
       ? "bg-[radial-gradient(circle_at_35%_30%,#6ad86a,#2f9a3a_65%,#1e6a26)] border-[#c8f0c0]"
       : color === "blue"
         ? "bg-[radial-gradient(circle_at_35%_30%,#7aa8ff,#2a5fd0_65%,#1a3a8a)] border-[#c8dcff]"
         : "bg-[radial-gradient(circle_at_35%_30%,#ffd968,#e89a1c_70%,#b86a10)] border-[#ffe9a0]";
-  const s = size === "lg" ? "size-14 text-2xl" : "size-9 text-lg";
+  const s = size === "lg" ? "size-14 text-2xl" : size === "sm" ? "size-11 text-xl" : "size-9 text-lg";
   return (
     <div className="relative flex flex-col items-center" title={label} aria-label={label} data-cbtn={label}>
       <div className={`${s} ${ring} ${dim ? "opacity-40" : ""} flex items-center justify-center rounded-full border-2 leading-none shadow-[0_2px_4px_rgba(0,0,0,0.55)]`}>
@@ -172,30 +177,99 @@ function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "g
   );
 }
 
+/** Run 158 MOBILE_HUD: on touch the top-right B and A are the real buttons (the bottom B · Sword / Look copies are gone).
+ *  Press and hold, released on unmount or lost capture like the pad buttons. */
+function Press({ on, onDown, onUp, children, label }: { on: boolean; onDown: () => void; onUp: () => void; children: ReactNode; label: string }) {
+  const held = useRef(false);
+  const upRef = useRef(onUp);
+  upRef.current = onUp;
+  useEffect(() => () => {
+    if (held.current) {
+      held.current = false;
+      upRef.current();
+    }
+  }, []);
+  if (!on) return <>{children}</>;
+  const rel = () => {
+    if (!held.current) return;
+    held.current = false;
+    onUp();
+  };
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      data-act={label}
+      className="pointer-events-auto touch-none select-none rounded-full active:scale-90"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        held.current = true;
+        onDown();
+      }}
+      onPointerUp={rel}
+      onPointerCancel={rel}
+      onLostPointerCapture={rel}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {children}
+    </button>
+  );
+}
+
+function usePadA(pad: boolean) {
+  const [a, setA] = useState("");
+  useEffect(() => {
+    if (!pad) return;
+    const t = window.setInterval(() => setA(aLabel()), 150);
+    return () => window.clearInterval(t);
+  }, [pad]);
+  return a;
+}
+
 export function ItemCluster(p: Props) {
   const blade = p.holding === "axe" || p.holding === "axes" ? "axe" : "sword";
   const low = p.hp <= Math.max(1, p.maxHp * 0.25);
-  const act = useActionLabel();
+  const sm = useSmallScreen() && p.pad;
+  const actKey = useActionLabel();
+  const padA = usePadA(p.pad);
+  const act = p.pad ? padA : actKey;
   return (
-    <div className="item-cluster pointer-events-none flex items-start gap-1.5 px-1 pt-1" data-testid="item-cluster">
-      <Btn color="green" size="lg" icon={p.hasSword || blade === "axe" ? ICON[blade]! : ""} label={`B · ${p.hasSword || blade === "axe" ? NAME[blade] : "No blade"}`} keyName={p.pad ? undefined : "V"} dim={!p.hasSword && blade !== "axe"} />
+    <div className={`item-cluster pointer-events-none flex items-start ${sm ? "gap-1" : "gap-1.5"} px-1 pt-1`} data-testid="item-cluster">
+      <Press
+        on={p.pad && (p.hasSword || blade === "axe")}
+        label={`B · ${NAME[blade]}`}
+        onDown={() => {
+          queueSwing();
+          touchState.swingHeld = true;
+        }}
+        onUp={() => {
+          touchState.swingHeld = false;
+        }}
+      >
+        <Btn color="green" size={sm ? "sm" : "lg"} icon={p.hasSword || blade === "axe" ? ICON[blade]! : ""} label={`B · ${p.hasSword || blade === "axe" ? NAME[blade] : "No blade"}`} keyName={p.pad ? undefined : "V"} dim={!p.hasSword && blade !== "axe"} />
+      </Press>
+      <Press on={p.pad} label={act ? `A · ${act}` : "A"} onDown={pressA} onUp={releaseA}>
       <div className="relative flex flex-col items-center">
         {/* Run 158 OOT_HUD: the blue A button carries its context word on its face (Talk, Open, Check…). */}
         <div
-          className={`flex h-14 min-w-14 items-center justify-center rounded-full border-2 border-[#c8dcff] bg-[radial-gradient(circle_at_35%_30%,#7aa8ff,#2a5fd0_65%,#1a3a8a)] px-2 shadow-[0_2px_4px_rgba(0,0,0,0.55)] ${!act && !p.riding && !low ? "opacity-60" : ""}`}
+          className={`flex ${sm ? "h-11 min-w-11 px-1.5" : "h-14 min-w-14 px-2"} items-center justify-center rounded-full border-2 border-[#c8dcff] bg-[radial-gradient(circle_at_35%_30%,#7aa8ff,#2a5fd0_65%,#1a3a8a)] shadow-[0_2px_4px_rgba(0,0,0,0.55)] ${!act && !p.riding && !low ? "opacity-60" : ""}`}
           title={act ? `A · ${act}` : "A · Action"}
           aria-label={act ? `A · ${act}` : p.riding ? "A · Riding" : low ? "A · Low health" : "A · Action"}
           data-cbtn={act ? `A · ${act}` : "A · Action"}
         >
-          <span key={act} data-testid={act ? "a-action" : undefined} className="a-pop font-display text-[15px] leading-none font-bold whitespace-nowrap text-white [text-shadow:0_1px_2px_#000]">
+          <span key={act} data-testid={act ? "a-action" : undefined} className={`a-pop font-display ${sm ? "text-[12px]" : "text-[15px]"} leading-none font-bold whitespace-nowrap text-white [text-shadow:0_1px_2px_#000]`}>
             {act || (p.riding ? "🐎" : low ? "❤️" : "A")}
           </span>
         </div>
         {low && !act ? <span className="absolute -bottom-1.5 rounded bg-[#120e0a]/90 px-1 text-[11px] font-semibold tabular text-[#f6f1e6]">{`${Math.ceil(p.hp)}/${p.maxHp}`}</span> : null}
         {act && !p.pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-1 text-[11px] leading-tight font-semibold text-[#e8d48a]">F</span> : null}
       </div>
-      {p.hasShield ? <Btn color="yellow" icon={ICON.shield!} label="C · Shield" keyName={p.pad ? undefined : "R"} /> : null}
-      <CDiamond pad={p.pad} count={p.count} ammo={p.ammo} />
+      </Press>
+      {/* on touch the shield is the R button down by the thumb, so it doesn't repeat up here */}
+      {p.hasShield && !p.pad ? <Btn color="yellow" icon={ICON.shield!} label="C · Shield" keyName="R" /> : null}
+      <CDiamond pad={p.pad} count={p.count} ammo={p.ammo} sm={sm} />
       {p.riding ? (
         <div className="flex flex-col items-center" aria-label={`Carrots ${p.carrots} of 6`} data-cbtn="carrots">
           <span className={`text-lg leading-none ${p.tired ? "opacity-40" : ""}`}>🥕</span>

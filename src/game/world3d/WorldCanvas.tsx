@@ -1,4 +1,5 @@
 import { payOnce } from "./discovery";
+import { MAIL_UI } from "../features";
 import { Dollhouse } from "./dollhouse";
 import { miniHidesHud } from "./minigame";
 import { FieldSpots } from "./fieldSpots";
@@ -2589,7 +2590,7 @@ function Player({
     }
 
     const mail = homeMailSpot();
-    live.nearMail = !live.house && Math.hypot(live.x - mail.x, live.z - mail.z) < 1.15;
+    live.nearMail = MAIL_UI && !live.house && Math.hypot(live.x - mail.x, live.z - mail.z) < 1.15;
 
     live.nearCave =
       worldId === "meadow" &&

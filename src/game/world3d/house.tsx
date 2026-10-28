@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { MAIL_UI } from "../features";
 import { payOnce } from "./discovery";
 import { useRef, useState, type ReactNode } from "react";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
@@ -5729,7 +5730,7 @@ function HomeMailbox() {
 	const lid = useRef(null);
 	const flag = useRef(null);
 	const glow = useRef(null);
-	const waiting = useGame((s) => hasMailWaiting(s.mailGot ?? [], s.mailWait ?? [], s.metNpcs ?? [], s.worldsCleared ?? [], s.mailCustom ?? []));
+	const waiting = useGame((s) => MAIL_UI && hasMailWaiting(s.mailGot ?? [], s.mailWait ?? [], s.metNpcs ?? [], s.worldsCleared ?? [], s.mailCustom ?? []));
 	useFrame((_, dt) => {
 		if (lid.current) {
 			const want = live.mailAct || live.mailReady ? 1.35 : 0;

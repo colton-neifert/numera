@@ -1,29 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import { queueJump, queueRoll, queueSwing, queueTalk, queueThrow, queueTarget, queueTargetNext, queueBomb, queueSheathe, touchState, lookDrag, noteDown, noteUp } from "../input";
+import { queueJump, queueTarget, queueTargetNext, touchState, lookDrag, noteDown, noteUp } from "../input";
+import { useSmallScreen } from "../useSmallScreen";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
-import { actionLabel } from "../actionLabel";
 import { sfx, stopOcarina, setMusicDuck } from "../audio";
 
 export function TouchPad({ hidden }: { hidden?: boolean }) {
   const doorQuiz = useGame((s) => s.doorQuiz);
   const combat = useGame((s) => s.combat);
-  const hasBombs = useGame((s) => s.hasBombs);
-  const hasSword = useGame((s) => s.hasSword);
   const hasShield = useGame((s) => s.hasShield);
-  const hasOcarina = useGame((s) => s.hasOcarina);
-  const hasHorse = useGame((s) => s.hasHorse);
   // Run 148 CINE_HUD: the stick and buttons stayed over the Vale flyover and the gem ceremony.
   const [cine, setCine] = useState(false);
   const [show, setShow] = useState(false);
-  const [carry, setCarry] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [talkLabel, setTalkLabel] = useState("Talk");
-  const [drawn, setDrawn] = useState(false);
-  const [listen, setListen] = useState(false);
   const [flute, setFlute] = useState(false);
   const [locked, setLocked] = useState(false);
   const [focusHeld, setFocusHeld] = useState(false);
+  const sm = useSmallScreen();
 
   useEffect(() => {
     const go = () => {
@@ -33,15 +26,9 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
     go();
     window.addEventListener("resize", go);
     const t = window.setInterval(() => {
-      setCarry(Boolean(live.heldRock || live.heldWood || live.carry === "cucco"));
       setMounted(Boolean(live.mounted));
-      setDrawn(Boolean(live.swordDrawn));
-      // Q (listen) had no touch path. Same rule as the "listen" whisper cue: something to hear and you stood still.
-      // Run 57: one prompt at a time — when the A button names an action, the round Listen button steps aside.
-      setListen(Boolean(live.listen) && live.stillT > 0.9 && !live.talking && !actionLabel());
       setFlute(Boolean(live.ocarina));
       setCine(Boolean(live.flyover || live.ceremony)); // Run 148 CINE_HUD
-      setTalkLabel(actionLabel() || (live.hint ? "Look" : ""));
       setLocked(Boolean(live.lock && live.lock.kind !== "focus"));
       // A no-target focus lock is still a lock: show Unlock so the second tap reads right.
       setFocusHeld(live.lock?.kind === "focus");
@@ -70,52 +57,51 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
-      <MoveStick />
+      <MoveStick sm={sm} />
       <LookPad />
       {flute ? (
         // Flute notes on touch (keyboard A S D F G H). The pad used to hide entirely while the flute was up, so touch
         // could only play songs from the backpack. Bottom centre, clear of the stick and the action cluster.
         <div className="pointer-events-none absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-10 flex -translate-x-1/2 gap-1.5" data-notes>
           {["A", "S", "D", "F", "G", "H"].map((n) => (
-            <Act key={n} label={`♪${n}`} onDown={() => noteDown(n)} onUp={() => noteUp(n)} />
+            <Act sm={sm} key={n} label={`♪${n}`} onDown={() => noteDown(n)} onUp={() => noteUp(n)} />
           ))}
         </div>
       ) : null}
       {flute ? (
         <div className="pointer-events-none absolute right-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10">
-          <Act label="Song" gold onDown={() => { live.ocarina = false; live.songBuf = ""; live.songOk = null; live.songLock = false; stopOcarina(); setMusicDuck(false); sfx.select(); }} onUp={() => {}} />
+          <Act sm={sm} label="Song" gold onDown={() => { live.ocarina = false; live.songBuf = ""; live.songOk = null; live.songLock = false; stopOcarina(); setMusicDuck(false); sfx.select(); }} onUp={() => {}} />
         </div>
       ) : null}
-      <div className={`pointer-events-none absolute right-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex flex-col items-end gap-2 ${flute ? "hidden" : ""}`}>
-        {listen ? <Act label="Listen" pop onDown={() => { touchState.listenQueued = true; }} onUp={() => {}} /> : null}
+      {/* Run 158 MOBILE_HUD (Payton): the thumb cluster is down to three: R (shield), Z (lock / centre the camera) and
+          Jump. B and A are the real buttons up in the top-right OoT cluster; A takes every context action (and Look,
+          Throw, Listen, Roll, Put away); Bomb and Song live on the C buttons; Call is in the ☰ menu; Cam is Z with
+          nothing to lock. Next and Brake still appear only while they mean something. */}
+      <div className={`pointer-events-none absolute right-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex flex-col items-end ${sm ? "gap-1.5" : "gap-2"} ${flute ? "hidden" : ""}`}>
+        {locked || mounted ? (
+          <div className="flex items-end gap-2">
+            {locked ? <Act sm={sm} label="Next ▸" onDown={() => queueTargetNext()} onUp={() => {}} /> : null}
+            {mounted ? (
+              <Act
+                sm={sm}
+                label="Brake"
+                onDown={() => {
+                  touchState.brakeHeld = true;
+                }}
+                onUp={() => {
+                  touchState.brakeHeld = false;
+                }}
+              />
+            ) : null}
+          </div>
+        ) : null}
+        {hasShield && !mounted ? (
+          <Act sm={sm} label="R · Guard" tone="r" onDown={() => { touchState.shieldHeld = true; }} onUp={() => { touchState.shieldHeld = false; }} />
+        ) : null}
         <div className="flex items-end gap-2">
-          {hasOcarina ? (
-            <Act
-              label="Song"
-              onDown={() => {
-                live.ocarina = !live.ocarina;
-                live.songBuf = "";
-                live.songOk = null;
-                live.songLock = false;
-                stopOcarina();
-                setMusicDuck(live.ocarina);
-                sfx.select();
-              }}
-              onUp={() => {}}
-            />
-          ) : null}
+          <Act sm={sm} label={locked || focusHeld ? "Z · Off" : "Z · Lock"} gold onDown={() => queueTarget()} onUp={() => {}} />
           <Act
-            label="Cam"
-            onDown={() => {
-              touchState.camAlignQueued = true;
-              sfx.select();
-            }}
-            onUp={() => {}}
-          />
-          {hasShield ? (
-            <Act label="Guard" onDown={() => { touchState.shieldHeld = true; }} onUp={() => { touchState.shieldHeld = false; }} />
-          ) : null}
-          <Act
+            sm={sm}
             label="Jump"
             onDown={(t) => {
               touchState.jumpHeld = true;
@@ -128,84 +114,6 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
             onUp={() => {
               touchState.jumpHeld = false;
             }}
-          />
-        </div>
-        <div className="flex items-end gap-3">
-          {/* Contextual: big and gold-rimmed with a name (Talk/Mount/Open/...) only when something is there;
-              otherwise a small faded "Look" so hidden talk-secrets stay reachable on touch. */}
-          <Act
-            key={talkLabel || "idle"}
-            label={talkLabel || "Look"}
-            big={Boolean(talkLabel)}
-            faded={!talkLabel}
-            pop={Boolean(talkLabel)}
-            tone={talkLabel ? "a" : undefined}
-            onDown={() => {
-              touchState.talkHeld = true;
-              queueTalk();
-            }}
-            onUp={() => {
-              touchState.talkHeld = false;
-            }}
-          />
-          {hasBombs ? (
-            <Act
-              label="Bomb"
-              onDown={() => {
-                queueBomb();
-                touchState.bombHeld = true;
-              }}
-              onUp={() => {
-                touchState.bombHeld = false;
-              }}
-            />
-          ) : null}
-          {hasSword ? (
-            <Act
-              label="B · Sword"
-              big
-              tone="b"
-              onDown={() => {
-                queueSwing();
-                touchState.swingHeld = true;
-              }}
-              onUp={() => {
-                touchState.swingHeld = false;
-              }}
-            />
-          ) : null}
-          {hasSword && drawn ? (
-            <Act label="Sheath" onDown={() => queueSheathe()} onUp={() => {}} />
-          ) : null}
-        </div>
-        <div className="flex items-end gap-2">
-          <Act label={locked || focusHeld ? "▼ Unlock" : "▼ Lock"} gold onDown={() => queueTarget()} onUp={() => {}} />
-          {locked ? <Act label="Next ▸" onDown={() => queueTargetNext()} onUp={() => {}} /> : null}
-          {carry ? <Act label="Throw" onDown={() => queueThrow()} onUp={() => {}} /> : null}
-          {mounted ? (
-            <Act
-              label="Brake"
-              onDown={() => {
-                touchState.brakeHeld = true;
-              }}
-              onUp={() => {
-                touchState.brakeHeld = false;
-              }}
-            />
-          ) : hasHorse ? (
-            <Act
-              label="Call"
-              onDown={() => {
-                live.horseCall = true;
-                sfx.neigh();
-              }}
-              onUp={() => {}}
-            />
-          ) : null}
-          <Act
-            label="Slide"
-            onDown={() => queueRoll()}
-            onUp={() => {}}
           />
         </div>
       </div>
@@ -242,7 +150,7 @@ function LookPad() {
   );
 }
 
-function MoveStick() {
+function MoveStick({ sm }: { sm?: boolean }) {
   const base = useRef<HTMLDivElement>(null);
   const nub = useRef<HTMLDivElement>(null);
   const origin = useRef({ x: 0, y: 0 });
@@ -252,7 +160,7 @@ function MoveStick() {
   }
 
   function apply(clientX: number, clientY: number) {
-    const r = 58;
+    const r = sm ? 42 : 58;
     let dx = clientX - origin.current.x;
     let dy = clientY - origin.current.y;
     const m = Math.hypot(dx, dy);
@@ -274,7 +182,7 @@ function MoveStick() {
   return (
     <div
       ref={base}
-      className="pointer-events-auto absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 flex size-40 items-center justify-center rounded-full border-2 border-[#c9a227]/55 bg-[#1a1410]/55 shadow-[inset_0_0_0_1px_#5a4818] touch-none select-none"
+      className={`pointer-events-auto absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${sm ? "left-3 size-[7.5rem]" : "left-4 size-40"} flex items-center justify-center rounded-full border-2 border-[#c9a227]/55 bg-[#1a1410]/55 shadow-[inset_0_0_0_1px_#5a4818] touch-none select-none`}
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -292,7 +200,7 @@ function MoveStick() {
     >
       <div
         ref={nub}
-        className="size-16 rounded-full border-2 border-[#e8d48a] bg-[#c9a227]/80 shadow-md will-change-transform"
+        className={`${sm ? "size-12" : "size-16"} rounded-full border-2 border-[#e8d48a] bg-[#c9a227]/80 shadow-md will-change-transform`}
       />
     </div>
   );
@@ -308,6 +216,7 @@ function Act({
   faded,
   pop,
   tone,
+  sm,
 }: {
   label: string;
   onDown: (t: number) => void;
@@ -318,7 +227,9 @@ function Act({
   faded?: boolean;
   pop?: boolean;
   /** OoT button colours: A blue (action), B green (sword). */
-  tone?: "a" | "b";
+  tone?: "a" | "b" | "r";
+  /** Run 158 MOBILE_HUD: phone size, 44 px (still a comfortable tap). */
+  sm?: boolean;
 }) {
   // Run 113: a held button that unmounts never got its pointerup: holding the context button to talk hid the
   // pad (the talk opens) and touchState.talkHeld stayed true through the talk and after it (a stuck F: the next
@@ -348,10 +259,14 @@ function Act({
       className={`pointer-events-auto select-none touch-none rounded-full border-2 font-semibold shadow-md ${faded ? "opacity-45" : ""} ${pop ? "act-pop" : ""} ${
         big
           ? "h-[4.6rem] min-w-[4.6rem] px-3 text-lg"
-          : "h-14 min-w-14 px-2 text-xs"
+          : sm
+          ? "h-11 min-w-11 px-1.5 text-[11px]"
+          : "h-[3.25rem] min-w-[3.25rem] px-2 text-xs"
       } ${
         tone === "a"
           ? "border-[#a8c8ff] bg-[#2a5fb0] text-white"
+          : tone === "r"
+          ? "border-[#ffe9a0] bg-[radial-gradient(circle_at_35%_30%,#9aa4b0,#5a6470_70%,#3a424c)] text-white"
           : tone === "b"
           ? "border-[#9fe0a0] bg-[#2f8a3a] text-white"
           : gold

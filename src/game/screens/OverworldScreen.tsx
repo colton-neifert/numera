@@ -1,4 +1,5 @@
 import { BALLOON_PRICE } from "../world3d/balloonFlight";
+import { useSmallScreen } from "../useSmallScreen";
 import { BalloonMap } from "../components/BalloonMap";
 import { canAskMath, noteMathAsked, signRead } from "../mathSpots";
 import { CalmHeartOffer, PackOffers, TalkBonus } from "../components/MathOffers";
@@ -30,7 +31,7 @@ import { SONGS, TEACH, completeSong, notePhrase } from "../songs";
 import { startLesson } from "../songLesson"; // Run 148 SONG_LESSON
 import { SongStaff } from "../components/SongStaff"; // Run 148 SONG_LESSON
 import { speakLine, stopSpeech } from "../speech";
-import { live, formatClock, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
+import { live, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
 import { bazaarChoose, bazaarLeave, bazaarPick, bazaarStock } from "../world3d/castleYard";
 import { WareBoard, WareRow, WareSlot } from "../components/ShopBoard";
 import { KEEP_Z, MOAT_IN, POND, TREE_HOME, heightAt, SNOW_AT, VX, VZ, waterSoundAt } from "../world3d/field";
@@ -276,6 +277,8 @@ export function OverworldScreen() {
   const [horseDraft, setHorseDraft] = useState("");
   const [buddy, setBuddy] = useState(false);
   const [padUi, setPadUi] = useState(false);
+  const smUi = useSmallScreen() && padUi; // Run 158 MOBILE_HUD: phone-size touch HUD
+  const [padMenu, setPadMenu] = useState(false);
   const [door, setDoor] = useState(false);
   const [chest, setChest] = useState(false);
   const [chestLocked, setChestLocked] = useState(false);
@@ -352,7 +355,6 @@ export function OverworldScreen() {
   const [againYes, setAgainYes] = useState(true);
   const [got, setGot] = useState<GetId | null>(null);
   const waitClimb = useRef<string | null>(null);
-  const [clock, setClock] = useState("");
   const [dinePhase, setDinePhase] = useState<string | null>(null);
   const [dineWait, setDineWait] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -546,7 +548,6 @@ export function OverworldScreen() {
       });
       setInnDesk(live.house === "inn" && live.innFloor === 0 && !live.innInRoom && !live.bed);
       setEatery(false);
-      setClock(formatClock());
       setDinePhase(live.dine?.phase ?? null);
       setDineWait(live.dine?.t ?? 0);
       setMenuOpen(live.menuOpen);
@@ -1378,6 +1379,21 @@ export function OverworldScreen() {
   ];
 
   /** Run 55: a bottom action chip is up (any branch of the prompt chain below); the listen cue waits behind it. */
+  const openPack = () => {
+    try {
+      sfx.select();
+    } catch {
+      /* ignore */
+    }
+    if (pack) {
+      live.paused = false;
+      clearQueuedInput();
+      setPack(false);
+      return;
+    }
+    if (doorQuiz || live.talking) return;
+    startPackQuiz();
+  };
   const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || nearDiver || nearSledder || nearJailMan || nearDeepChest || nearPick || (nearCook >= 0 && !cookOpen) || door || chest || (songGate && !song) || swim || zip || horse);
 
   return (
@@ -1492,21 +1508,21 @@ export function OverworldScreen() {
       ) : null}
       {/* Run 158 OOT_HUD (Payton, OoT reference; original art): hearts in rows top-left with the green magic bar right
           under them, the place name small beneath; B / A / C buttons top-right; coins bottom-left; minimap bottom-right. */}
-      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] ${pack ? "hidden" : ""}`}>
-        <div className="flex max-w-[46%] flex-col items-start gap-1">
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]"} ${pack ? "hidden" : ""}`}>
+        <div className={`flex flex-col items-start gap-1 ${smUi ? "max-w-[calc(100%-15rem)]" : "max-w-[46%]"}`}>
           <div
             className="oot-hearts pointer-events-auto cursor-pointer"
-            style={{ ["--heart" as string]: `${hudOpen ? 20 : 16}px` }}
+            style={{ ["--heart" as string]: `${hudOpen ? 20 : smUi ? 13 : 16}px` }}
             onClick={() => {
               sfx.select();
               setHudOpen((o) => !o);
             }}
             title="Tap to size the hearts"
           >
-            <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 20 : 16} />
+            <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 20 : smUi ? 13 : 16} />
           </div>
           {hasMagicMeter ? (
-            <div className={`h-3 overflow-hidden rounded-[3px] border-2 border-[#f2ecd8] bg-[#0e1a0e]/80 shadow-[0_1px_3px_rgba(0,0,0,0.6)] ${hudOpen ? "w-40" : "w-32"}`} title="Magic">
+            <div className={`h-3 overflow-hidden rounded-[3px] border-2 border-[#f2ecd8] bg-[#0e1a0e]/80 shadow-[0_1px_3px_rgba(0,0,0,0.6)] ${hudOpen ? "w-40" : smUi ? "w-24" : "w-32"}`} title="Magic">
               <div className={`h-full ${mp >= 1 ? "bg-[#7cff5a] animate-pulse" : "bg-[#36c23a]"}`} style={{ width: `${Math.round(mp * 100)}%` }} />
             </div>
           ) : null}
@@ -1543,26 +1559,45 @@ export function OverworldScreen() {
             maxHp={maxHp}
             pad={padUi}
           />
+          {padUi ? (
+            // Run 158 MOBILE_HUD (Payton): on touch one small ☰ button opens Backpack, Map and the rarely used extras
+            // (Call your horse), instead of two wide buttons always on screen.
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Menu"
+                data-act="Menu"
+                className={`pointer-events-auto flex items-center justify-center rounded-full border-2 border-[#c9a227]/70 bg-[#1a1410]/85 text-[#f6f1e6] shadow-md ${smUi ? "size-11 text-lg" : "size-12 text-xl"}`}
+                onClick={() => {
+                  sfx.select();
+                  setPadMenu((o) => !o);
+                }}
+              >
+                ☰
+              </button>
+              {padMenu ? (
+                <div className="pointer-events-auto absolute top-full right-0 z-40 mt-1.5 flex w-40 flex-col gap-1.5 rounded-lg border border-[#c9a227]/60 bg-[#120e0a]/95 p-1.5 shadow-lg" data-testid="pad-menu">
+                  <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); openPack(); }}>
+                    🎒 Backpack
+                  </button>
+                  <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); sfx.map(); leaveOverworld(); }}>
+                    🗺️ Map
+                  </button>
+                  {hasHorse ? (
+                    <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); live.horseCall = true; sfx.neigh(); }}>
+                      🐎 Call horse
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : (
           <div className="flex gap-2">
           <Button
             variant="outline"
             size="sm"
             className="pointer-events-auto min-h-11 border-2 border-[#c9a227]/70 bg-[#1a1410] px-4 text-[#f6f1e6] shadow-md hover:bg-[#2a2218]"
-            onPointerDown={() => {
-              try {
-                sfx.select();
-              } catch {
-                /* ignore */
-              }
-              if (pack) {
-                live.paused = false;
-                clearQueuedInput();
-                setPack(false);
-                return;
-              }
-              if (doorQuiz || live.talking) return;
-              startPackQuiz();
-            }}
+            onPointerDown={openPack}
           >
             Backpack
           </Button>
@@ -1578,20 +1613,21 @@ export function OverworldScreen() {
             Map
           </Button>
           </div>
+          )}
         </div>
       </div>
       {/* Run 158 OOT_HUD: coins bottom-left (above the joystick on touch), minimap bottom-right (above the touch buttons). */}
-      <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack ? "hidden" : ""} ${padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
+      <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack ? "hidden" : ""} ${smUi ? "bottom-[9.25rem] left-3" : padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
         <span className="oot-coins">
           <Rupees n={coins} max={coinsMax ?? 100} />
         </span>
-        {clock ? <span className="text-sm tabular text-[#f6f1e6]">{clock}</span> : null}
+        {/* Run 158 MOBILE_HUD (Payton): no time-of-day readout on the HUD. */}
         {hasCompass ? <span className="pointer-events-auto"><CompassRose /></span> : null}
       </div>
       {/* Run 158 PAD_MAP_FIT: on touch the map sits left of the button stack (above it, it covered the top button whenever
           the stack grew a row for the shield or flute). */}
-      <div className={`pointer-events-none absolute z-30 ${pack ? "hidden" : ""} ${padUi ? "right-[9rem] bottom-3" : "right-4 bottom-4"}`}>
-        <Minimap show={worldId === "meadow" && !live.house} size={padUi ? 104 : 120} />
+      <div className={`pointer-events-none absolute z-30 ${pack ? "hidden" : ""} ${smUi ? "right-[7.6rem] bottom-3" : padUi ? "right-[8.4rem] bottom-3" : "right-4 bottom-4"}`}>
+        <Minimap show={worldId === "meadow" && !live.house} size={smUi ? 84 : padUi ? 100 : 120} />
       </div>
       <SecretToast />
       <AirMeter />
