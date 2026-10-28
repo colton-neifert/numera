@@ -247,7 +247,7 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
         </mesh>
       ))}
       <mesh geometry={rockGeo(3.1)} position={[open * 0.5 + 2.4, sit(open * 0.5 + 2.4, depth * 0.4 + 12, 3.1), depth * 0.4 + 12]} rotation={[0.35, 0.1, 0]} castShadow>
-        {lamb("#8a7660", { kind: "stone" })}
+        {lamb("#9d7c5c", { kind: "stone" })}
       </mesh>
       {o.kind === "brick"
         ? [0.3, 0.55, 0.8].map((t) => (

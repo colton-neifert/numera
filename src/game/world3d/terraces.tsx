@@ -331,7 +331,7 @@ export function Terraces() {
       <group position={[-106, gate, -56]} rotation={[0, Math.PI / 2, 0]}>
         <ArchStones />
         <mesh geometry={rockGeo(0.45)} position={[0.8, 0.35, 1.6]} castShadow>
-          {lamb("#7a7368")}
+          {lamb("#9c7b54")}
         </mesh>
       </group>
     </group>

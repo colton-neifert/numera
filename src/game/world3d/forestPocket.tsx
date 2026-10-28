@@ -133,7 +133,7 @@ function Rocks() {
   });
   return (
     <instancedMesh ref={ref} args={[g, undefined, n]}>
-      <meshLambertMaterial color="#6a6458" flatShading />
+      <meshLambertMaterial color="#866b48" flatShading />
     </instancedMesh>
   );
 }
@@ -259,7 +259,7 @@ function Gate() {
     <group>
       {rocks.map((r, i) => (
         <mesh geometry={rockGeo(1)} key={i} position={[r.x, heightAt(r.x, r.z) + r.s * 0.55, r.z]} rotation={[r.r, r.r * 2, 0]} scale={[r.s * 1.2, r.s * 1.1, r.s]} castShadow>
-          <meshLambertMaterial color={i % 3 ? "#6a6458" : "#5e6a4c"} />
+          <meshLambertMaterial color={i % 3 ? "#866b48" : "#7e6144"} />
         </mesh>
       ))}
       {[0, 1, 2, 3, 4].map((i) => {

@@ -499,7 +499,7 @@ function RoomDress({
         </mesh>
       ) : null}
       <mesh geometry={rockGeo(1)} position={[-px, 0.55, z + 11]} scale={[1.4, 1.0, 1.2]} castShadow>
-        <meshLambertMaterial color={fire ? "#2a1814" : water ? "#3a5a48" : cave ? "#5a4a3c" : tint.leaf} />
+        <meshLambertMaterial color={fire ? "#2a1814" : water ? "#674f38" : cave ? "#5a4a3c" : tint.leaf} />
       </mesh>
     </group>
   );

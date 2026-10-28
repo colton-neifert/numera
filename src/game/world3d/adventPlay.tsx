@@ -249,7 +249,7 @@ function PushBoulder() {
     <group>
       <group ref={g}>
         <mesh geometry={rockGeo(0.7)}>
-          <meshLambertMaterial color="#6a5a4c" />
+          <meshLambertMaterial color="#7e6544" />
         </mesh>
       </group>
       <mesh position={[gem.x, heightAt(gem.x, gem.z) + 0.12, gem.z]}>

@@ -142,7 +142,7 @@ function PushStone() {
     <group>
       <group ref={g}>
         <mesh geometry={rockGeo(0.58)} castShadow>
-          {lamb("#6e675c")}
+          {lamb("#8c6e4b")}
         </mesh>
       </group>
       {/* Run 158 BUG05 (Payton): a flat dark ring decal read as a glitch on the grass. The empty slot is now a
@@ -155,7 +155,7 @@ function PushStone() {
         const a = (i / 7) * Math.PI * 2 + 0.3;
         return (
           <mesh geometry={rockGeo(0.09 + (i % 3) * 0.025)} key={i} position={[STONE_SLOT.x + Math.cos(a) * 0.84, slotY + 0.04, STONE_SLOT.z + Math.sin(a) * 0.84]} rotation={[a, a * 1.7, 0]} scale={[1, 0.6, 1]} castShadow>
-            {lamb("#7a7266")}
+            {lamb("#9b7853")}
           </mesh>
         );
       })}
@@ -295,7 +295,7 @@ function CreekStones() {
     <group>
       {spots.map((p, i) => (
         <mesh geometry={rockGeo(p.s)} key={i} position={[p.x, heightAt(p.x, p.z) + p.s * 0.28, p.z]} castShadow>
-          {lamb(i % 2 ? "#7a756c" : "#8a8074", { kind: "stone" })}
+          {lamb(i % 2 ? "#9a7c5a" : "#a68967", { kind: "stone" })}
         </mesh>
       ))}
     </group>

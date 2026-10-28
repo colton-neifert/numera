@@ -167,7 +167,7 @@ function River() {
       ))}
       {[-210, -150, -100, 40, 90, 140].map((x) => (
         <mesh geometry={rockGeo(0.55)} key={x} position={[x, riverY(x) + 0.1, RIVER_Z + (x % 2 ? 0.8 : -0.6)]} castShadow>
-          {lamb("#6a6058", { kind: "stone" })}
+          {lamb("#866c48", { kind: "stone" })}
         </mesh>
       ))}
     </group>
@@ -362,7 +362,7 @@ export function Canyon() {
         {lamb("#8a7b68", { kind: "stone" })}
       </mesh>
       <mesh geometry={rockGeo(2.1)} ref={rock} position={[170, heightAt(170, S_WALL) + 1.3, S_WALL]} castShadow>
-        {lamb("#5a5048", { kind: "stone" })}
+        {lamb("#715a3d", { kind: "stone" })}
       </mesh>
       {[-78, -70, -62].map((x, i) => (
         <group key={x} position={[x, heightAt(x, RIVER_Z + 5), RIVER_Z + 5]}>

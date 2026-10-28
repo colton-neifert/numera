@@ -306,7 +306,7 @@ export function LushRiver({
       <mesh geometry={geo} material={waterMaterial()} />
       {banks.map((r, i) => (
         <mesh geometry={rockGeo(r.s)} key={i} position={[r.x, r.y, r.z]} castShadow>
-          <meshLambertMaterial color={i % 2 ? "#6a5a48" : "#7a6a52"} />
+          <meshLambertMaterial color={i % 2 ? "#7c6343" : "#8d6e4c"} />
         </mesh>
       ))}
     </group>

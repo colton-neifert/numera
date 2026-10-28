@@ -24,7 +24,7 @@ function useCrag() {
     const gl = (x: number, z: number) => heightAt(MOUTH.x + x, MOUTH.z + z) - y0;
     const rocks: Inst[] = [];
     const moss: Inst[] = [];
-    const cols = ["#5e5348", "#6a5e50", "#544a40", "#73685a", "#4c443a"];
+    const cols = ["#74593e", "#816445", "#675138", "#8e6f4c", "#5e4b33"];
     let k = 0;
     const rock = (x: number, y: number | null, z: number, r: number, sy = 0.85, sx = 1) => {
       const yy = y ?? gl(x, z) + r * sy * 0.45;

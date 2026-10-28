@@ -591,7 +591,7 @@ export function BombRocks() {
                 const pz = r.z + Math.sin(a) * d;
                 return (
                   <mesh geometry={rockGeo(1)} key={j} position={[px, heightAt(px, pz) + 0.12, pz]} rotation={[a, a * 1.3, 0]} scale={[0.32, 0.24, 0.3]}>
-                    {lamb("#8a857a")}
+                    {lamb("#a88a6b")}
                   </mesh>
                 );
               })}

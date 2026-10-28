@@ -38,7 +38,7 @@ export function CaveMouth() {
         {lamb("#5a4a3c", { kind: "stone" })}
       </mesh>
       <mesh geometry={rockGeo(3.4)} position={[0, 3.4, 4.4]} castShadow>
-        {lamb("#4a3e32", { kind: "stone" })}
+        {lamb("#57452f", { kind: "stone" })}
       </mesh>
       {[-1, 1].map((s) => (
         <mesh key={`j${s}`} position={[s * 5.4, 2.4, 0.4]} rotation={[0.1, s * 0.2, s * -0.12]} castShadow>

@@ -160,7 +160,7 @@ function PostSign({ x, z, kind, yaw = 0, tall = false }: { x: number; z: number;
   return (
     <group position={[x, y, z]} rotation={[0, yaw, 0]}>
       <mesh geometry={rockGeo(0.26)} position={[0, 0.07, 0.02]} rotation={[0.15, 0.4, 0]} castShadow>
-        <meshLambertMaterial color="#8a8478" />
+        <meshLambertMaterial color="#a78d6a" />
       </mesh>
       <mesh position={[0, h * 0.46, 0]} castShadow>
         <cylinderGeometry args={[0.055, 0.085, h, 6]} />

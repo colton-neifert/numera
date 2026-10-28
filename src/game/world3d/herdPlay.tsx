@@ -70,7 +70,7 @@ function Cairn() {
       {gs.map((ref, i) => (
         <group key={i} ref={ref}>
           <mesh geometry={rockGeo(0.2 + i * 0.03)}>
-            <meshLambertMaterial color={i === 1 ? "#7a7268" : "#6a5a4c"} />
+            <meshLambertMaterial color={i === 1 ? "#9c7954" : "#7e6544"} />
           </mesh>
         </group>
       ))}

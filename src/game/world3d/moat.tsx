@@ -187,7 +187,7 @@ function BankBits() {
         <group key={i} position={[b.x, b.y, b.z]}>
           {b.rock ? (
             <mesh geometry={rockGeo(b.s)} position={[0, b.s * 0.35, 0]} castShadow>
-              {lamb(i % 2 ? "#7a6a58" : "#8a7a64", { kind: "stone" })}
+              {lamb(i % 2 ? "#91714e" : "#9f805d", { kind: "stone" })}
             </mesh>
           ) : (
             <>

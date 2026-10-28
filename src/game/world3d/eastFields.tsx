@@ -92,7 +92,7 @@ function useDressing() {
       const z = -30 + rnd() * 200;
       if (!freeField(x, z) || !clear(x, z, 4)) continue;
       const s = 0.5 + rnd() * rnd() * 1.7;
-      rocks.push({ x, y: heightAt(x, z) + s * 0.25, z, sx: s * 1.2, sy: s * 0.75, sz: s, ry: rnd() * 6, c: rnd() > 0.5 ? "#8c8778" : "#7a766a" });
+      rocks.push({ x, y: heightAt(x, z) + s * 0.25, z, sx: s * 1.2, sy: s * 0.75, sz: s, ry: rnd() * 6, c: rnd() > 0.5 ? "#a88a6b" : "#9d7d55" });
       if (s > 0.8) solids.push({ x, z, r: s * 0.95 });
     }
     // Wildflower drifts: a few dozen centres, tufts and buds clustered round each.

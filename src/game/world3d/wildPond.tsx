@@ -62,7 +62,7 @@ export function WildPondShore() {
         const x = p.x + (rnd() - 0.5) * 1.4;
         const z = p.z + (rnd() - 0.5) * 1.4;
         const s = 0.35 + rnd() * 0.5;
-        stones.push({ x, y: fieldHeight(x, z) + s * 0.15, z, sx: s * 1.3, sy: s * 0.7, sz: s, ry: rnd() * 6, c: rnd() < 0.5 ? "#8a8a80" : "#76786e" });
+        stones.push({ x, y: fieldHeight(x, z) + s * 0.15, z, sx: s * 1.3, sy: s * 0.7, sz: s, ry: rnd() * 6, c: rnd() < 0.5 ? "#ab8d6f" : "#9a7a5a" });
       }
     }
     // Lily pads in two loose patches on open water, clear of the deep middle's edge so they never sit on the shore.

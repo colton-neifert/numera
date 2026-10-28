@@ -74,7 +74,7 @@ export function SpringHead({ pts, half, bank = 0.45, sink = false }: { pts: [num
       </mesh>
       {rocks.map((k, i) => (
         <mesh key={i} geometry={ROCK} position={[k.x, k.y, k.z]} rotation={[0.2, k.r, 0.1]} scale={[k.s * 1.1, k.s * 0.8, k.s]} castShadow receiveShadow>
-          {lamb(i % 3 === 0 ? "#6a7460" : i % 2 ? "#7a7468" : "#857c6c", { kind: "stone", flat: true })}
+          {lamb(i % 3 === 0 ? "#93734f" : i % 2 ? "#9c7b54" : "#a1825f", { kind: "stone", flat: true })}
         </mesh>
       ))}
       {[0.9, -0.9, 1.6].map((o, i) => {
@@ -276,7 +276,7 @@ export function RockFall({
         [pool * 1.2, 0.05, pool * 1.4, 0.42],
       ].map(([px, py, pz, s], i) => (
         <mesh key={`b${i}`} geometry={ROCK} position={[px!, py!, pz!]} rotation={[0.2, i * 1.3, 0.1]} scale={[s! * 1.3, s! * 0.8, s!]} castShadow>
-          {lamb(i % 2 ? "#6a7460" : "#7a7468", { kind: "stone", flat: true })}
+          {lamb(i % 2 ? "#93734f" : "#9c7b54", { kind: "stone", flat: true })}
         </mesh>
       ))}
     </group>

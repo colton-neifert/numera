@@ -687,7 +687,7 @@ function Veil() {
       <LushPond x={VEIL.x} z={VEIL.z} r={VEIL.r * 0.96} />
       {VEIL_STONES.map(([x, z], i) => (
         <mesh geometry={rockGeo(0.42)} key={i} position={[x, yAt(x, z) + 0.18, z]} castShadow>
-          {lamb("#7a7368", { kind: "stone" })}
+          {lamb("#9c7b54", { kind: "stone" })}
         </mesh>
       ))}
       <LushTree kind="pine" variant={1} scale={1.15} position={[VEIL_ISLE.x + 1.4, isleY - 0.15, VEIL_ISLE.z - 0.8]} />

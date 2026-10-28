@@ -504,7 +504,7 @@ function SwordCamp() {
           const a = (i / 9) * Math.PI * 2;
           return (
             <mesh geometry={rockGeo(0.11)} key={i} position={[Math.cos(a) * 0.48, 0.07, Math.sin(a) * 0.48]} rotation={[a, a * 2, 0]} castShadow>
-              <meshLambertMaterial color="#7a7468" />
+              <meshLambertMaterial color="#9c7b54" />
             </mesh>
           );
         })}
@@ -2457,7 +2457,7 @@ function TravelerCamp() {
         const a = (k / 9) * Math.PI * 2;
         return (
           <mesh geometry={rockGeo(0.15)} key={k} position={[0.2 + Math.cos(a) * 0.62, 0.08, 0.2 + Math.sin(a) * 0.62]} rotation={[k, k * 2, 0]} castShadow>
-            <meshLambertMaterial color={k % 2 ? "#7a7268" : "#8a8278"} />
+            <meshLambertMaterial color={k % 2 ? "#9c7954" : "#a78b6a"} />
           </mesh>
         );
       })}
@@ -3512,7 +3512,7 @@ function HatRock() {
   return (
     <group position={[x, y, z]}>
       <mesh geometry={rockGeo(1.15)} position={[0, 0.7, 0]} castShadow>
-        <meshLambertMaterial color="#6a6860" />
+        <meshLambertMaterial color="#8c6f4b" />
       </mesh>
       <group ref={g} position={[0, 1.55, 0]}>
         <mesh rotation={[-0.12, 0, 0]} castShadow>
@@ -3731,7 +3731,7 @@ function TinyHole() {
         <meshLambertMaterial color="#1a1410" />
       </mesh>
       <mesh geometry={rockGeo(0.28)} position={[0.02, 0.18, 0.22]} castShadow>
-        <meshLambertMaterial color="#6a6860" />
+        <meshLambertMaterial color="#8c6f4b" />
       </mesh>
     </group>
   );
@@ -3809,7 +3809,7 @@ function EchoRock() {
   });
   return (
     <mesh geometry={rockGeo(1.05)} position={[x, y + 1.1, z]} castShadow>
-      <meshLambertMaterial color="#7a7468" />
+      <meshLambertMaterial color="#9c7b54" />
     </mesh>
   );
 }
@@ -4600,13 +4600,13 @@ function RockStack() {
   return (
     <group position={[x, y, z]}>
       <mesh geometry={rockGeo(0.42)} position={[0, 0.28, 0]} castShadow>
-        <meshLambertMaterial color="#7a7468" />
+        <meshLambertMaterial color="#9c7b54" />
       </mesh>
       <mesh geometry={rockGeo(0.3)} position={[0.08, 0.7, 0.04]} castShadow>
-        <meshLambertMaterial color="#6a6660" />
+        <meshLambertMaterial color="#8c6c4b" />
       </mesh>
       <mesh geometry={rockGeo(0.22)} position={[-0.04, 1.05, -0.02]} castShadow>
-        <meshLambertMaterial color="#8a8478" />
+        <meshLambertMaterial color="#a78d6a" />
       </mesh>
     </group>
   );
@@ -5136,7 +5136,7 @@ function PathHole() {
       </mesh>
       {[-0.9, 0.9].map((ox) => (
         <mesh geometry={rockGeo(0.4)} key={ox} position={[ox, 0.45, 0.3]} castShadow>
-          <meshLambertMaterial color="#5a5448" />
+          <meshLambertMaterial color="#71593d" />
         </mesh>
       ))}
     </group>
@@ -6500,7 +6500,7 @@ function StoneRing() {
         const a = (i / 8) * Math.PI * 2;
         return (
           <mesh geometry={rockGeo(0.7)} key={i} position={[Math.cos(a) * 8.2, 0.7, Math.sin(a) * 8.2]} castShadow>
-            <meshLambertMaterial color="#7a7468" />
+            <meshLambertMaterial color="#9c7b54" />
           </mesh>
         );
       })}
@@ -6605,14 +6605,14 @@ function WoodSword() {
   if (pulled.current) {
     return (
       <mesh geometry={rockGeo(0.55)} position={[x, y + 0.35, z]} castShadow>
-        <meshLambertMaterial color="#6a6860" />
+        <meshLambertMaterial color="#8c6f4b" />
       </mesh>
     );
   }
   return (
     <group position={[x, y, z]}>
       <mesh geometry={rockGeo(0.55)} position={[0, 0.35, 0]} castShadow>
-        <meshLambertMaterial color="#6a6860" />
+        <meshLambertMaterial color="#8c6f4b" />
       </mesh>
       <mesh position={[0, 1.15, 0]} rotation={[0.15, 0, 0.08]} castShadow>
         <boxGeometry args={[0.08, 1.3, 0.18]} />
@@ -7736,7 +7736,7 @@ function PushRock() {
   });
   return (
     <mesh geometry={rockGeo(0.38)} position={[x, y + 0.32, z]} castShadow>
-      <meshLambertMaterial color="#7a7a70" />
+      <meshLambertMaterial color="#9d7f5c" />
     </mesh>
   );
 }
@@ -9304,7 +9304,7 @@ function PetPebble() {
   });
   return (
     <mesh geometry={rockGeo(0.12)} ref={g} position={[VX - 4.8, 2, VZ + 6.2]} castShadow>
-      <meshLambertMaterial color="#8a8478" />
+      <meshLambertMaterial color="#a78d6a" />
     </mesh>
   );
 }

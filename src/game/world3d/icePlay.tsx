@@ -126,7 +126,7 @@ function BoulderCave() {
     <group>
       <group ref={rg} position={[rock.x, ry + 0.7, rock.z]}>
         <mesh geometry={rockGeo(0.85)} castShadow>
-          <meshLambertMaterial color="#6a5a4c" />
+          <meshLambertMaterial color="#7e6544" />
         </mesh>
       </group>
       <mesh position={[cave.x, cy + 0.9, cave.z]}>

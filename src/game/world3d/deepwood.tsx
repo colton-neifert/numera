@@ -301,7 +301,7 @@ function Boulders() {
   });
   return (
     <instancedMesh ref={ref} args={[g, undefined, list.length]} castShadow>
-      <meshLambertMaterial color="#5c6152" flatShading />
+      <meshLambertMaterial color="#7c6243" flatShading />
     </instancedMesh>
   );
 }
@@ -427,7 +427,7 @@ function OwlGlade() {
         const s = 0.35 + hash(i * 3) * 0.2;
         return (
           <mesh geometry={rockGeo(s)} key={i} position={[POOL.x + Math.sin(a) * (POOL.r + 0.25), DEEP_FLOOR + s * 0.6, POOL.z + Math.cos(a) * (POOL.r + 0.25)]} scale={[1.3, 1, 1]} rotation={[0, a, 0]}>
-            <meshLambertMaterial color="#7a7a70" />
+            <meshLambertMaterial color="#9d7f5c" />
           </mesh>
         );
       })}

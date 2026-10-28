@@ -840,16 +840,16 @@ function GateArch({ x, z, color, open }: { x: number; z: number; color: string; 
       {/* Grounding skirt so the arch sits in the hill, not on it. */}
       {[-2.4, 2.5, -1.9, 2.0].map((s, i) => (
         <mesh geometry={rockGeo(0.55 + (i % 2) * 0.2)} key={`k${i}`} position={[s, 0.2, -0.6 - (i % 2) * 0.7]} rotation={[0.3, i * 0.9, 0.2]} scale={[1, 0.6, 0.9]} castShadow>
-          {lamb(i % 2 ? "#6e6252" : "#7a6e5c", { kind: "stone" })}
+          {lamb(i % 2 ? "#856748" : "#947350", { kind: "stone" })}
         </mesh>
       ))}
       {[-1.35, 1.35].map((s) => (
         <mesh geometry={rockGeo(1.15)} key={s} position={[s, 1.15, -0.2]} castShadow>
-          {lamb("#6e6252", { kind: "stone" })}
+          {lamb("#856748", { kind: "stone" })}
         </mesh>
       ))}
       <mesh geometry={rockGeo(1.45)} position={[0, 2.15, -0.35]} castShadow>
-        {lamb("#5a5044", { kind: "stone" })}
+        {lamb("#6e563b", { kind: "stone" })}
       </mesh>
       {/* Keystone: a carved stone medallion with a small inset of the temple's colour. */}
       <group position={[0, 2.6, 1.08]} rotation={[0.22, 0, 0]}>
@@ -910,16 +910,16 @@ function SealedCrag({ x, z }: { x: number; z: number }) {
   return (
     <group position={[x, y, z]}>
       <mesh geometry={rockGeo(2.35)} position={[0, 1.55, 0]} castShadow>
-        {lamb("#8a7a66")}
+        {lamb("#a0845e")}
       </mesh>
       <mesh geometry={rockGeo(1.35)} position={[-1.1, 1.05, 0.4]} rotation={[0.2, 0.4, 0.1]} castShadow>
-        {lamb("#76665a")}
+        {lamb("#90734d")}
       </mesh>
       <mesh geometry={rockGeo(1.15)} position={[1.05, 0.85, 0.35]} rotation={[-0.1, -0.3, 0.2]} castShadow>
-        {lamb("#948470")}
+        {lamb("#a88d6b")}
       </mesh>
       <mesh geometry={rockGeo(0.85)} position={[0.15, 2.35, -0.2]} castShadow>
-        {lamb("#6a5c4e")}
+        {lamb("#806245")}
       </mesh>
       {/* Big dark crack over the face: same "bomb me" tell as the field rocks. */}
       <group position={[0, 1.55, 0]}>
@@ -1016,11 +1016,11 @@ function SecretMouth({ x, z }: { x: number; z: number }) {
       </mesh>
       {/* Back mound so the hole has depth from any side. */}
       <mesh geometry={rockGeo(2.3)} position={[0, 1.5, -2.7]} scale={[1.35, 1.1, 1]} castShadow>
-        {lamb("#5a4e40", { kind: "stone" })}
+        {lamb("#6b563a", { kind: "stone" })}
       </mesh>
       {ring.map((r, i) => (
         <mesh geometry={rockGeo(r.s)} key={i} position={[r.x, 1.7 + r.y, 0]} rotation={[r.r, r.r * 0.6, 0.3]} castShadow>
-          {lamb(i % 2 ? "#6a5a48" : "#544838", { kind: "stone" })}
+          {lamb(i % 2 ? "#7c6343" : "#624d35", { kind: "stone" })}
         </mesh>
       ))}
       {/* Moss lip + a couple of hanging vines. */}
@@ -1106,7 +1106,7 @@ export function PondWater() {
         const s = 0.32 + (i % 4) * 0.09;
         return (
           <mesh geometry={rockGeo(1)} key={i} position={[x, Math.max(heightAt(x, z), pondSurfaceY() - 0.1) + s * 0.15, z]} rotation={[0.3, a * 2, 0.2]} scale={[s * 1.3, s * 0.55, s]} castShadow receiveShadow>
-            {lamb(i % 3 === 0 ? "#6c7262" : i % 2 ? "#857c6c" : "#776e60", { kind: "stone" })}
+            {lamb(i % 3 === 0 ? "#93734f" : i % 2 ? "#a1825f" : "#957550", { kind: "stone" })}
           </mesh>
         );
       })}

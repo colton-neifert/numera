@@ -289,7 +289,7 @@ function FieldRuin() {
       </group>
       {rubble.map(([x, z, r, rot], i) => (
         <mesh geometry={rockGeo(r)} key={`r${i}`} position={[x, sampleH(RUIN.x + x, RUIN.z + z) - y0 + r * 0.35, z]} rotation={[rot, rot * 1.7, 0]} scale={[1, 0.7, 1.1]} castShadow>
-          {lamb(i % 2 ? "#8a8070" : "#a29884", { kind: "stone" })}
+          {lamb(i % 2 ? "#a48965" : "#b59e82", { kind: "stone" })}
         </mesh>
       ))}
       {/* Moss and ivy on the broken tops. */}

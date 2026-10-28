@@ -326,7 +326,7 @@ function Mark({ n }: { n: Nook }) {
           </mesh>
           {[0, 1, 2].map((k) => (
             <mesh geometry={rockGeo(0.07)} key={k} position={[Math.cos(k * 2.1) * 0.42, 0.05, Math.sin(k * 2.1) * 0.36]}>
-              {lamb("#8a8070", { kind: "stone" })}
+              {lamb("#a48965", { kind: "stone" })}
             </mesh>
           ))}
         </group>

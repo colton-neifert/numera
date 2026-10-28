@@ -227,7 +227,7 @@ function SongRock() {
   return (
     <group ref={g} position={[SONG.x, y + 0.7, SONG.z]}>
       <mesh geometry={rockGeo(0.7)} castShadow>
-        <meshLambertMaterial color="#6a5a4c" />
+        <meshLambertMaterial color="#7e6544" />
       </mesh>
       <mesh position={[0, 0.1, 0.55]}>
         <circleGeometry args={[0.08, 8]} />

@@ -655,7 +655,7 @@ function LakeBits() {
         ))}
         {geo.rocks.map((r, i) => (
           <mesh geometry={rockGeo(r.s)} key={`lr${i}`} position={[r.x, 0.05, r.z]} rotation={[r.r, r.r * 0.7, r.r * 0.4]} scale={[1.2, 0.7, 1]} castShadow receiveShadow>
-            <meshLambertMaterial color={i % 2 ? "#59615c" : "#6e7468"} />
+            <meshLambertMaterial color={i % 2 ? "#816545" : "#987652"} />
           </mesh>
         ))}
         {geo.reeds.map((r, i) => (

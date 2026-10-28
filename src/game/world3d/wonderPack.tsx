@@ -389,7 +389,7 @@ function SpotMesh({ mesh }: { mesh: string }) {
   if (mesh === "rock")
     return (
       <mesh geometry={rockGeo(0.22)} position={[0, 0.08, 0]} rotation={[0.2, 0.4, 0]}>
-        <meshLambertMaterial color="#7a7268" />
+        <meshLambertMaterial color="#9c7954" />
       </mesh>
     );
   if (mesh === "mud")
@@ -429,7 +429,7 @@ function SpotMesh({ mesh }: { mesh: string }) {
   if (mesh === "echo")
     return (
       <mesh geometry={rockGeo(0.55)} position={[0, 0.55, 0]} rotation={[0.3, 0, 0]}>
-        <meshLambertMaterial color="#4a4034" />
+        <meshLambertMaterial color="#584630" />
       </mesh>
     );
   return (

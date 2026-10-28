@@ -73,7 +73,7 @@ function useDressing() {
         const [x, z] = pick();
         if (!free(x, z, near, 4)) continue;
         const s = 0.5 + rnd() * rnd() * 1.6;
-        rocks.push({ x, y: heightAt(x, z) + s * 0.22, z, sx: s * 1.2, sy: s * 0.75, sz: s, ry: rnd() * 6, c: rnd() > 0.5 ? "#8c8778" : "#7a766a" });
+        rocks.push({ x, y: heightAt(x, z) + s * 0.22, z, sx: s * 1.2, sy: s * 0.75, sz: s, ry: rnd() * 6, c: rnd() > 0.5 ? "#a88a6b" : "#9d7d55" });
         if (s > 0.8) solids.push({ x, z, r: s * 0.95 });
         n++;
       }
@@ -136,11 +136,11 @@ function Bushes({ list }: { list: Inst[] }) {
 
 /** Stone cairn: five stacked rocks, biggest at the bottom, a flat cap stone on top. */
 const CAIRN: Inst[] = [
-  { x: 0, y: 0.45, z: 0, sx: 1.05, sy: 0.6, sz: 0.95, ry: 0.3, c: "#8a857a" },
-  { x: 0.08, y: 1.12, z: -0.05, sx: 0.8, sy: 0.5, sz: 0.75, ry: 1.2, c: "#9a9588" },
-  { x: -0.05, y: 1.68, z: 0.04, sx: 0.6, sy: 0.4, sz: 0.58, ry: 2.1, c: "#7f7a70" },
-  { x: 0.03, y: 2.12, z: 0, sx: 0.44, sy: 0.3, sz: 0.42, ry: 0.7, c: "#948f84" },
-  { x: 0, y: 2.44, z: 0.02, sx: 0.4, sy: 0.12, sz: 0.36, ry: 1.6, c: "#a7a194" },
+  { x: 0, y: 0.45, z: 0, sx: 1.05, sy: 0.6, sz: 0.95, ry: 0.3, c: "#a88b6b" },
+  { x: 0.08, y: 1.12, z: -0.05, sx: 0.8, sy: 0.5, sz: 0.75, ry: 1.2, c: "#b49b7f" },
+  { x: -0.05, y: 1.68, z: 0.04, sx: 0.6, sy: 0.4, sz: 0.58, ry: 2.1, c: "#a0835e" },
+  { x: 0.03, y: 2.12, z: 0, sx: 0.44, sy: 0.3, sz: 0.42, ry: 0.7, c: "#b09478" },
+  { x: 0, y: 2.44, z: 0.02, sx: 0.4, sy: 0.12, sz: 0.36, ry: 1.6, c: "#b79f85" },
 ];
 function benchGeo() {
   const p = [
@@ -184,7 +184,7 @@ function Lookout() {
       <Instanced geo={ROCK} list={taken ? cairn.slice(0, 4) : cairn} color="#ffffff" cast />
       {taken ? (
         <mesh geometry={rockGeo(1)} position={[LOOKOUT.x + 0.9, heightAt(LOOKOUT.x + 0.9, LOOKOUT.z + 0.4) + 0.08, LOOKOUT.z + 0.4]} rotation={[0.2, 1.6, 0.1]} scale={[0.4, 0.12, 0.36]}>
-          <meshLambertMaterial color="#a7a194" />
+          <meshLambertMaterial color="#b7a085" />
         </mesh>
       ) : null}
       <mesh geometry={bench} position={[BENCH.x, heightAt(BENCH.x, BENCH.z), BENCH.z]} rotation={[0, benchYaw, 0]} castShadow receiveShadow>

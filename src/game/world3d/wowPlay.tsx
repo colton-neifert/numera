@@ -273,7 +273,7 @@ function KeepRoadBridge() {
         <meshLambertMaterial color="#5f8ea4" emissive="#1c3440" emissiveIntensity={0.25} transparent opacity={0.72} depthWrite={false} />
       </mesh>
       <instancedMesh geometry={rockGeo(1)} ref={pebRef} args={[undefined, undefined, pebbles.length]} castShadow>
-        <meshLambertMaterial color="#9a978e" />
+        <meshLambertMaterial color="#b69c83" />
       </instancedMesh>
       <group position={[WOW_BRIDGE.x, y0, WOW_BRIDGE.z]} rotation={[pitch, 0, 0]}>
         {/* Stone footings either bank. */}
@@ -281,7 +281,7 @@ function KeepRoadBridge() {
         {[-2.45, 2.45].flatMap((z) =>
           [-1.05, 0, 1.05].map((x, k) => (
             <mesh key={`${z}${x}`} geometry={rockGeo(0.42, (k + (z > 0 ? 3 : 0)) % 6)} position={[x, -0.12, z]} rotation={[0, k * 1.7 + z, 0]} scale={[1.25, 0.8, 1]} castShadow receiveShadow>
-              {lamb(k % 2 ? "#8a857a" : "#7a766c", { kind: "stone" })}
+              {lamb(k % 2 ? "#a88a6b" : "#9a7c5a", { kind: "stone" })}
             </mesh>
           )),
         )}
