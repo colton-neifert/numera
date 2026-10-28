@@ -174,11 +174,31 @@ export const JAIL_Z = 74;
 export const KEEP_BACK = 38;
 export const CASTLE_FIELD = { x: 0, z: 88, r: 150, rx: 172, rz: 60 };
 /** Ellipse radius from the centre toward (dx, dz). */
+/**
+ * Run 158 b26 FIELD_EAST (Payton: "much bigger"): the ridge walls the field in north, west and (mostly) east, and the
+ * south edge borders the lake, the camp, the default spawn and the meadow puzzles, so the one open ground is east
+ * toward the Stone Road. The field's east end swells out by up to `add` m there (a smooth cos² lobe of +-`half` rad
+ * round angle `a`), clear of the windmill, the echo glade and the high road gate.
+ */
+export const FIELD_EAST = { a: 0.04, add: 30, half: 0.55 };
+function eastLobe(c: number, s: number) {
+  const d = Math.abs(Math.atan2(s, c) - FIELD_EAST.a);
+  if (d >= FIELD_EAST.half) return 0;
+  const k = Math.cos((d / FIELD_EAST.half) * (Math.PI / 2));
+  return FIELD_EAST.add * k * k;
+}
+/** The field's outline before the castle cliff dent (ellipse + the east lobe). */
+export function fieldBaseR(dx: number, dz: number) {
+  const h = Math.hypot(dx, dz) || 1;
+  const c = dx / h;
+  const s = dz / h;
+  return 1 / Math.sqrt((c / CASTLE_FIELD.rx) ** 2 + (s / CASTLE_FIELD.rz) ** 2) + eastLobe(c, s);
+}
 export function fieldEdgeR(dx: number, dz: number) {
   const h = Math.hypot(dx, dz) || 1;
   const c = dx / h;
   const s = dz / h;
-  const base = 1 / Math.sqrt((c / CASTLE_FIELD.rx) ** 2 + (s / CASTLE_FIELD.rz) ** 2);
+  const base = fieldBaseR(dx, dz);
   const w = castleDent(Math.atan2(s, c));
   if (w <= 0) return base;
   // Run 158 b19 CASTLE_CLIFF: behind the keep the cliff swings in and hugs the moat (KEEP_BACK m from the keep), so
@@ -215,7 +235,9 @@ export const FIELD_HOLLOWS = [
   { x: 60, z: 128, r: 14, d: 2.0 },
 ];
 export function fieldShape(x: number, z: number) {
-  const n = ((x - CASTLE_FIELD.x) / CASTLE_FIELD.rx) ** 2 + ((z - CASTLE_FIELD.z) / CASTLE_FIELD.rz) ** 2;
+  const fx = x - CASTLE_FIELD.x;
+  const fz = z - CASTLE_FIELD.z;
+  const n = (fx * fx + fz * fz) / fieldBaseR(fx, fz) ** 2;
   if (n > 1.05) return 0;
   let y = 0;
   const P = FIELD_PLATEAU;
@@ -1403,7 +1425,7 @@ export const PATH_RUNS: { pts: [number, number][]; half: number }[] = (() => {
     { half: 2.9, pts: [vPullT(10, -58), [4, 18], [0, 40], [40, 80], [200, 400], [540, 1200], [540, 4560]] },
     // Run 154 FIELD2: Oakstead Field riding paths (castle, plateau, hollows, the east gate, the jump course).
     { half: 2.4, pts: [[-30, 92], [-70, 96], [-100, 92], [-112, 90]] },
-    { half: 2.2, pts: [[34, 96], [100, 92], [140, 90], [172, 88]] },
+    { half: 2.2, pts: [[34, 96], [100, 92], [140, 90], [172, 88], [202, 88]] },
     { half: 2.0, pts: [[-30, 92], [-38, 112], [-40, 120]] },
     { half: 2.0, pts: [[100, 92], [116, 104]] },
     { half: 2.0, pts: [[20, 125], [52, 126]] },

@@ -63,7 +63,19 @@ export function ellipseR(a: number, rx: number, rz: number) {
   const s = Math.sin(a);
   const base = (rx * rz) / Math.hypot(rz * c, rx * s);
   const bend = 1 + 0.07 * Math.sin(a * 2.0) + 0.045 * Math.sin(a * 3.0 + 0.8) - 0.035 * Math.cos(a * 5.0);
-  return base * bend;
+  return base * bend + (rx === RIDGE_RX && rz === RIDGE_RZ ? eastBay(a) : 0);
+}
+/**
+ * Run 158 b26 FIELD_EAST: the valley wall bows out (up to `add` m, a smooth cos² bay of +-`half` rad round `a`) east of
+ * Oakstead Field so the field's bigger east end still leaves open ground past its Sun Meadow gate. Kept north of the
+ * giant tree's brook (ridge angle ~0.21) and clear of the Stone Road (0.05) and the North Pass.
+ */
+export const EAST_BAY = { a: 0.47, add: 36, half: 0.2 };
+function eastBay(a: number) {
+  const d = Math.abs(Math.atan2(Math.sin(a - EAST_BAY.a), Math.cos(a - EAST_BAY.a)));
+  if (d >= EAST_BAY.half) return 0;
+  const k = Math.cos((d / EAST_BAY.half) * (Math.PI / 2));
+  return EAST_BAY.add * k * k;
 }
 
 /**

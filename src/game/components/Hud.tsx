@@ -5,7 +5,7 @@ import { GEM_META, GEM_ORDER } from "../content";
 import { live } from "../world3d/live";
 import { secretToast } from "../world3d/discovery";
 import { TEMPLE_GATES, VX, VZ } from "../world3d/village";
-import { POND, vWorld, WILD_POND, KEEP_Z, CASTLE_FIELD, ECHO_GLADE, LOOK_AT, RIDE_AT, TREE_HOME, WATCH_SPIRE, ELDER_OAK, HORN_PEAK } from "../world3d/field";
+import { POND, vWorld, WILD_POND, KEEP_Z, CASTLE_FIELD, FIELD_EAST, ECHO_GLADE, LOOK_AT, RIDE_AT, TREE_HOME, WATCH_SPIRE, ELDER_OAK, HORN_PEAK } from "../world3d/field";
 import { HUSH, seenHush } from "../world3d/hidden";
 import { askClue, type HintSnap } from "../askHint";
 import { useGame } from "../store";
@@ -478,6 +478,7 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
   const blobs: { x: number; z: number; r: number; rz?: number; color: string }[] = [
     { ...vPull(VX, VZ), r: 42, color: "rgba(90,130,56,0.42)" },
     { x: CASTLE_FIELD.x, z: CASTLE_FIELD.z, r: CASTLE_FIELD.rx, rz: CASTLE_FIELD.rz, color: "rgba(120,160,70,0.3)" }, // Run 153 Oakstead Field
+    { x: CASTLE_FIELD.x + CASTLE_FIELD.rx + FIELD_EAST.add * 0.3, z: CASTLE_FIELD.z, r: FIELD_EAST.add * 0.9, rz: 30, color: "rgba(120,160,70,0.3)" }, // Run 158 b26: its bigger east end
     { x: 0, z: KEEP_Z, r: 22, color: "rgba(90,86,78,0.5)" },
     { x: POND.x, z: POND.z, r: 14, color: "rgba(48,110,140,0.48)" },
     { x: LOFT.x, z: LOFT.z, r: 10, color: "rgba(140,90,50,0.35)" },
