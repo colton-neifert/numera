@@ -2624,10 +2624,7 @@ function Player({
         for (const m of [...SECRET_MOUTHS, ...ARC_MOUTHS]) {
           const dm = Math.hypot(live.x - m.x, live.z - m.z);
           if (dm >= 2.2) continue;
-          if (!worldGateOpen(m.world, st.worldsCleared, st.gems)) {
-            if (!live.hint) live.hint = "Sealed. Not yet.";
-            continue;
-          }
+          if (!worldGateOpen(m.world, st.worldsCleared, st.gems)) continue; // brief 20: a shut mouth isn't drawn, so no hint
           live.nearGate = m.world;
           break;
         }

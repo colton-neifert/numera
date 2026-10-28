@@ -773,7 +773,7 @@ const ARCH_CRAG = { back: 3.3, r: 2.9 };
 export function collideArchCrags(nx: number, nz: number) {
   if (!onSurfaceCheap()) return null;
   for (const g of [...TEMPLE_GATES, ...ARC_MOUTHS]) {
-    if (g.world === "cavern" || ("bomb" in g && g.bomb && !worldGateOpen(g.world, useGame.getState().worldsCleared, useGame.getState().gems))) continue;
+    if (g.world === "cavern" || !worldGateOpen(g.world, useGame.getState().worldsCleared, useGame.getState().gems)) continue; // brief 20: shut = not there
     const cx = g.x;
     const cz = g.z - ARCH_CRAG.back;
     const dx = nx - cx;
@@ -1043,9 +1043,14 @@ function SecretMouth({ x, z }: { x: number; z: number }) {
 }
 
 /** Temple gates and secret caves live out in the wilds, so they get their own Near rings (not the village's). */
+// Brief 20 phase 1 HIDE_SEALED (Payton: the rock caves "shouldn't all be there" at the start): an entrance that is not
+// open yet is not drawn at all (no arch, no trail, no collision, no "Sealed" hint); it appears on its turn. The one
+// exception until phase 2 is the Fire crag, which the Song of Storms still breaks open (so the game stays finishable).
 export function DungeonMouths({ worldId }: { worldId: WorldId }) {
   const cleared = useGame((s) => s.worldsCleared);
   const gems = useGame((s) => s.gems);
+  useGame((s) => s.quests);
+  useGame((s) => s.gemsPlaced);
   if (worldId !== "meadow") return null;
   return (
     <group>
@@ -1059,14 +1064,14 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
           </Near>
         );
       })}
-      {SECRET_MOUTHS.map((m) => (
+      {SECRET_MOUTHS.filter((m) => worldGateOpen(m.world, cleared, gems)).map((m) => (
         <Near key={m.world} x={m.x} z={m.z} r={110}>
           <SecretMouth x={m.x} z={m.z} />
         </Near>
       ))}
-      {ARC_MOUTHS.map((g) => (
+      {ARC_MOUTHS.filter((g) => worldGateOpen(g.world, cleared, gems)).map((g) => (
         <Near key={g.world} x={g.x} z={g.z} r={160}>
-          <GateArch x={g.x} z={g.z} color={g.color} open={worldGateOpen(g.world, cleared, gems)} />
+          <GateArch x={g.x} z={g.z} color={g.color} open />
           <GateTrail x={g.x} z={g.z} />
         </Near>
       ))}

@@ -1,0 +1,24 @@
+// Run 158: top-down / free camera shot. X Z H [LX LZ] OUT NAME env. node screenshots/_r158top.mjs x z h [lx lz]
+import { chromium } from "playwright";
+import fs from "fs";
+const [x, z, h, lx, lz] = process.argv.slice(2).map(Number);
+const OUT = process.env.OUT || "screenshots/run158/tmp"; fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+const p = await b.newPage({ viewport: { width: 960, height: 600 } });
+p.setDefaultTimeout(180000);
+const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
+await p.goto(process.env.URL || "http://127.0.0.1:8080/", { waitUntil: "domcontentloaded" });
+await p.waitForFunction(() => Boolean(window.__gameTest));
+await p.evaluate(() => window.__gameTest.boot());
+await p.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest);
+if (process.env.SET) await p.evaluate((s) => window.__gameTest.set(JSON.parse(s)), process.env.SET);
+await p.addStyleTag({ content: 'button.bg-black{display:none!important}' });
+await p.waitForTimeout(2000);
+await p.evaluate(([x, z]) => { window.__gameTest.live().warpTo = { x, z }; }, [process.env.WX ? +process.env.WX : x, process.env.WZ ? +process.env.WZ : z]);
+await p.waitForTimeout(8000);
+const y = await p.evaluate(() => window.__gameTest.live().y);
+await p.evaluate(([x, z, h, lx, lz, y]) => window.__controlsTest.setShot({ x, y: y + h, z, lx: isNaN(lx) ? x : lx, ly: y, lz: isNaN(lz) ? z + 0.01 : lz }), [x, z, h, lx, lz, y]);
+await p.waitForTimeout(3000);
+await p.screenshot({ path: `${OUT}/${process.env.NAME || "top"}.png` });
+console.log("y", y, "errors", errs.length, errs.slice(0, 3).join(" | "));
+await b.close();
