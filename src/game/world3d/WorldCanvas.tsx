@@ -11,7 +11,8 @@ import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
 import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
-import { SledGate, SledHill, collideSled, collideSledGate, stepSled } from "./sledHill";
+import { SledGate, SledHill, collideSled, collideSledGate, stepSled, trySledJump } from "./sledHill";
+import { sledFlipPose } from "./sledShape";
 import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
 import { collideCastleField, watchCastleField, FIELD_NAME, fieldGateOut } from "./castleField";
@@ -39,6 +40,7 @@ import {
   bindGameKeys,
   consumeBomb,
   consumeJump,
+  peekJump,
   consumeSwing,
   flushInputs,
   consumeTalk,
@@ -2910,7 +2912,7 @@ function Player({
       }
 
       if (!live.climbing && !live.zipping && live.pigRide <= 0) {
-      const shieldWant = Boolean(live.hasShield && (isShieldHeld() || live.holding === "shield"));
+      const shieldWant = Boolean(!live.sled && live.hasShield && (isShieldHeld() || live.holding === "shield")); // b35: not while riding it
       if (shieldWant && !live.shieldUp) live.shieldAge = 0;
       live.shieldUp = shieldWant;
       live.shieldAge = shieldWant ? live.shieldAge + dt : 9;
@@ -3007,7 +3009,9 @@ function Player({
       } else if (drive < 0) drive *= 0.42;
       // Run 150 SHIELD_KNEEL (OoT): shield up on foot = kneel behind it. No walking or turning; up/down on the
       // stick only tilts the shield (up = raised to the sky, down = low to the ground).
-      live.shieldKneel = Boolean(live.shieldUp && live.hasShield && live.grounded && !live.mounted && !live.swim && !live.climbing);
+      // Run 158 b35: on Sled Hill, raising the shield while already running keeps him running with it out (to jump onto it).
+      const sledRun = live.realm === "sled" && Math.abs(live.speed) > 1.2 && Math.abs(wish) > 0.3;
+      live.shieldKneel = Boolean(live.shieldUp && live.hasShield && live.grounded && !live.mounted && !live.swim && !live.climbing && !sledRun);
       if (live.shieldKneel) {
         live.shieldTilt += (Math.max(-1, Math.min(1, throttle)) - live.shieldTilt) * Math.min(1, dt * 8);
         drive = 0;
@@ -3547,6 +3551,9 @@ function Player({
         else live.sideHops++;
         live.lastHop = { kind: live.hop.kind, dist: 0, landed: false };
         sfx.jump();
+      } else if (!freeze && live.realm === "sled" && !live.sled && live.shieldUp && !live.mounted && !live.hop && peekJump() && trySledJump(live.speed) && consumeJump()) {
+        // Run 158 b35: on Sled Hill, shield out + running downhill + jump drops him onto the shield anywhere.
+        live.jumpStretch = 1;
       } else if (!freeze && !live.balloonRide && !live.zipping && !live.crouch && !live.hop && consumeJump() && (live.grounded || coyote.current > 0) && !live.mounted && !live.swim && live.pigRide <= 0) {
         vy.current = JUMP;
         live.grounded = false;
@@ -4962,14 +4969,13 @@ function Player({
         } else group.current.rotation.z += (live.hop.kind === "right" ? -1 : 1) * 0.42 * Math.sin(Math.min(1, live.hop.t / 0.42) * Math.PI);
       }
       // Run 158 b23: the Sled Hill ramp backflip (same pivot about the hips as the hop somersault).
+      // Run 158 b35: eased (slow set, fast tuck, open to land) and about the centre of mass; the shield follows.
       if (live.sled?.flip) {
-        const th = live.sled.flip * Math.PI * 2;
-        const h = 0.6;
-        group.current.rotation.x = th;
-        const oz = -h * Math.sin(th);
-        group.current.position.x += Math.sin(live.yaw) * oz;
-        group.current.position.z += Math.cos(live.yaw) * oz;
-        group.current.position.y += h - h * Math.cos(th);
+        const fp = sledFlipPose(live.sled.flip);
+        group.current.rotation.x = fp.th;
+        group.current.position.x += Math.sin(live.yaw) * fp.oz;
+        group.current.position.z += Math.cos(live.yaw) * fp.oz;
+        group.current.position.y += fp.oy;
       }
       // Squash and stretch keep volume (wider when squashed) and ease in, so take-off and landing never pop a frame.
       const squashT = live.grounded ? 1 - live.landSquash * 0.08 : 1 + live.jumpStretch * 0.08;

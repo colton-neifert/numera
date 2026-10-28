@@ -36,6 +36,14 @@ export function sledBank(dx: number) {
   if (e < 30) return 3.2 + 0.8 * (e - 8) - 0.012 * (e - 8) ** 2;
   return 15 + (e - 30) * 0.42;
 }
+/** Run 158 b35: the real bank's slope (m/m) at dx from the middle, for "riding up the sides slows you". */
+export function sledBankSlope(dx: number) {
+  const e = dx - (SLED_HALF - 5);
+  if (e <= 0) return 0;
+  if (e < 8) return 0.1 * e;
+  if (e < 30) return 0.8 - 0.024 * (e - 8);
+  return 0.42;
+}
 /** The old steep bank's slope, kept for the sled's push back to the middle (same ride feel). */
 export function sledBankPushSlope(dx: number) {
   const e = dx - (SLED_HALF - 4);
@@ -64,4 +72,19 @@ export function sledHeight(x: number, z: number) {
   const dx = Math.abs(x - SLED.x);
   const far = Math.sin(x * 0.045 + 1.3) * Math.sin(z * 0.038) * Math.min(1, Math.max(0, dx - 24) / 20) * 3.5;
   return sledFloor(Math.min(Math.max(z, SLED_TOP - 30), SLED_END + 30)) + sledBank(dx) + far + moguls(x, z) + sledRamp(x, z) + Math.sin(x * 0.21 + z * 0.13) * 0.12;
+}
+
+/**
+ * Run 158 b35 (Payton: "realistic backflip"): the ramp flip's angle and pivot. A real backflip is slow as he leaves
+ * the lip (setting), fast in the tuck at the top, and slows again as he opens out to spot the landing, so the angle
+ * follows a blend of a constant spin and a smooth in-out. It turns about his centre of mass in the tuck (about 0.55 m
+ * above the shield), and he finishes upright a touch before touching down. tuck 0..1 drives how tight he curls.
+ */
+export function sledFlipPose(flip: number) {
+  const u = Math.min(1, Math.max(0, flip));
+  const smooth = u - Math.sin(2 * Math.PI * u) / (2 * Math.PI);
+  const th = (0.35 * u + 0.65 * smooth) * Math.PI * 2;
+  const h = 0.55;
+  const tuck = Math.sin(Math.PI * Math.min(1, u * 1.15));
+  return { th, h, oy: h - h * Math.cos(th), oz: -h * Math.sin(th), tuck: Math.max(0, tuck) };
 }

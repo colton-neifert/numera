@@ -1775,7 +1775,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {padUi ? "Pin hill · 10 coins" : "Pin hill · 10 coins · F"}
+          {(useGame.getState().quests ?? {}).sledPaid ? (padUi ? "Set up pins" : "Set up pins · F") : padUi ? "Pin hill · 10 coins" : "Pin hill · 10 coins · F"}
         </button>
       ) : nearDiver && !talkId ? (
         <button

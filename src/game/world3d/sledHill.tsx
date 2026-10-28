@@ -15,7 +15,7 @@ import { live } from "./live";
 import { registerMini } from "./minigame";
 import { CLIFF_Z, SledIgloo, collideIgloo } from "./sledIgloo";
 import { beginRealm } from "./realms";
-import { SLED, SLED_END, SLED_HALF, SLED_PINS, SLED_SLOPE0, SLED_SLOPE1, SLED_TOP, SLED_RAMP, sledBankPushSlope, sledFloor, sledHeight, sledRamp } from "./sledShape";
+import { SLED, SLED_END, SLED_HALF, SLED_PINS, SLED_SLOPE0, SLED_SLOPE1, SLED_TOP, SLED_RAMP, sledBankPushSlope, sledBankSlope, sledFloor, sledHeight, sledRamp, sledFlipPose } from "./sledShape";
 
 /** The tunnel mouth in Oakstead Field (east side), opening west toward the castle path. */
 export const SLED_GATE = { x: 140, z: 70 };
@@ -52,7 +52,7 @@ export function collideSled(nx: number, nz: number) {
   let x = nx;
   let z = nz;
   // Run 158 b21: on foot he can climb the gentle banks a good way up (the sled keeps its own SLED_HALF + 1 rail).
-  const lim = live.sled ? SLED_HALF + 2 : SLED_HALF + 11;
+  const lim = SLED_HALF + 11;
   if (x < SLED.x - lim) x = SLED.x - lim;
   if (x > SLED.x + lim) x = SLED.x + lim;
   if (z < SLED_TOP - 6) z = SLED_TOP - 6;
@@ -76,19 +76,71 @@ export function collideSledGate(nx: number, nz: number) {
   return { x: SLED_GATE.x + dx * s, z: SLED_GATE.z + dz * s };
 }
 
+// Run 158 b35 (Payton): the keeper is paid ONCE (saved as quests.sledPaid). That first time he explains shield
+// sledding, line by line; after that talking to him just sets the pins back up for free.
+const SLED_TIPS = [
+  "Thanks! Here's how shield sledding works.",
+  "Hold your shield out, run DOWNHILL and jump: you drop onto the shield and slide.",
+  "Steer left and right. Riding up the sides slows you down, so stay in the middle to go fast.",
+  "Hit the snow kicker in the middle of the run for a backflip!",
+  "Knock all ten pins over at the bottom. Come back any time, the pins are free now.",
+];
+const TIP_MS = 3400;
+const tips: { lines: string[]; t: number } = { lines: [], t: 0 };
+
+function sayTips(dt: number) {
+  if (!tips.lines.length) return;
+  tips.t -= dt * 1000;
+  if (tips.t > 0) return;
+  live.banner = tips.lines.shift()!;
+  live.bannerMs = TIP_MS;
+  tips.t = TIP_MS;
+}
+
+export function sledPaid() {
+  return Boolean((useGame.getState().quests ?? {}).sledPaid);
+}
+
 function startPins() {
   const g = useGame.getState();
+  if (sledPaid()) {
+    pinRun.cur = { paid: true, pins: rack(), doneT: 0, result: "" };
+    sfx.select();
+    live.banner = "Pins are up! Shield out, run downhill and jump to sled.";
+    live.bannerMs = 2800;
+    return;
+  }
   if (g.coins < PIN_FEE) {
-    live.banner = `The pin keeper wants ${PIN_FEE} coins.`;
+    live.banner = `The pin keeper wants ${PIN_FEE} coins (only once).`;
     live.bannerMs = 2400;
     sfx.locked();
     return;
   }
   useGame.setState({ coins: g.coins - PIN_FEE });
+  g.setQuest("sledPaid", 1);
   pinRun.cur = { paid: true, pins: rack(), doneT: 0, result: "" };
   sfx.buy();
-  live.banner = "Pins are up! Sled down and knock all ten over.";
-  live.bannerMs = 2800;
+  tips.lines = SLED_TIPS.slice();
+  tips.t = 0;
+}
+
+/** Run 158 b35: start a sled anywhere on the hill - shield out, running downhill, jump. Called from the jump branch. */
+export function trySledJump(speed: number) {
+  if (live.realm !== "sled" || live.sled || live.realmWarp) return false;
+  if (!live.shieldUp || !useGame.getState().hasShield) return false;
+  if (live.z > SLED_SLOPE1 || live.z < SLED_TOP) return false;
+  if (Math.abs(speed) < 1.6) return false;
+  // running down a steep slope he skims the snow (not always "grounded"), so just need to be near it
+  if (live.y - heightAt(live.x, live.z) > 0.7) return false;
+  const fx = -Math.sin(live.yaw);
+  const fz = -Math.cos(live.yaw);
+  const drop = heightAt(live.x, live.z) - heightAt(live.x + fx * 1.2, live.z + fz * 1.2);
+  if (drop < 0.06) return false;
+  const v = Math.max(3, Math.abs(speed));
+  live.sled = { vx: fx * v, vz: Math.max(1.5, fz * v), t: 0, hop: 0.35, vy: 2.4 };
+  sfx.jump();
+  live.hint = "Steer left and right!";
+  return true;
 }
 
 function finishPins() {
@@ -108,7 +160,7 @@ function finishPins() {
       sfx.win();
     }
   } else {
-    r.result = `${n} of ${PIN_N} pins. Pay again to try again.`;
+    r.result = `${n} of ${PIN_N} pins. Talk to the keeper to set them up again.`;
     sfx.miss();
   }
   live.banner = r.result;
@@ -135,17 +187,14 @@ export function stepSled(dt: number, talk: boolean) {
     return took;
   }
   const s = live.sled;
+  sayTips(dt);
   if (!s) {
-    if (live.z > SLED_SLOPE0 - 0.5 && live.z < SLED_SLOPE0 + 4 && !live.realmWarp && live.grounded !== false) {
-      if (useGame.getState().hasShield) {
-        live.sled = { vx: 0, vz: 2.5, t: 0, hop: 0, vy: 0 };
-        sfx.swing();
-        live.hint = "Steer left and right!";
-      } else if (!live.hint) live.hint = "You need a shield to sled down.";
-    }
+    // Run 158 b35: no auto-sled any more (it used to grab him and turn him round when he walked up the slope).
     return took;
   }
   s.t += dt;
+  live.shieldUp = false; // b35: he stands on it, so it is not also in his hand
+  live.shieldKneel = false;
   const { steer } = moveAxes();
   const z = live.z;
   const grade = Math.max(0, (sledFloor(z - 0.5) - sledFloor(z + 0.5)));
@@ -159,6 +208,18 @@ export function stepSled(dt: number, talk: boolean) {
   const bankPush = -Math.sign(bdx) * sledBankPushSlope(Math.abs(bdx)) * 5.5;
   const want = steer * Math.min(8, 3 + s.vz * 0.4);
   s.vx += (want - s.vx) * (1 - Math.exp(-dt * 3.2)) + bankPush * dt;
+  // Run 158 b35: riding up the sides costs speed (climbing trades speed for height, plus a little extra drag).
+  {
+    const slope = sledBankSlope(Math.abs(bdx));
+    const climb = s.vx * Math.sign(bdx) * slope;
+    if (s.hop === 0 && slope > 0) {
+      // up on the side the snow is deep and soft (drag grows with the slope), and climbing it costs speed too
+      const v = Math.hypot(s.vx, s.vz) || 1;
+      const lose = (climb > 0 ? 9.8 * climb / Math.max(v, 1.5) + 2 * climb : 0) + 2.2 * slope;
+      const nv = Math.max(0, v - lose * dt);
+      s.vz *= nv / v;
+    }
+  }
   const prevZ = live.z;
   live.x += s.vx * dt;
   live.z += s.vz * dt;
@@ -170,7 +231,7 @@ export function stepSled(dt: number, talk: boolean) {
     s.flip = 0;
     sfx.swing();
   }
-  const lim = SLED_HALF + 1;
+  const lim = SLED_HALF + 10;
   if (live.x < SLED.x - lim) {
     live.x = SLED.x - lim;
     s.vx = Math.abs(s.vx) * 0.3;
@@ -214,7 +275,7 @@ export function stepSled(dt: number, talk: boolean) {
       if (Math.hypot(p.x - live.x, p.z - live.z) < 0.85 && live.sledSpeed > 1.5) knock(p, s.vx * 0.9, s.vz * 0.9 + 1);
     }
   }
-  if (runout && s.vz < 0.4 && Math.abs(s.vx) < 0.6) {
+  if ((runout || s.t > 0.8) && s.hop === 0 && s.vz < 0.4 && Math.abs(s.vx) < 0.6) {
     live.sled = null;
     live.crouch = false;
     live.grounded = true;
@@ -483,9 +544,15 @@ export function SledHill() {
     if (shield.current) {
       shield.current.visible = Boolean(s);
       if (s) {
-        shield.current.position.set(live.x, live.y - 0.12, live.z);
+        // Run 158 b35: in the flip the shield stays under his feet (same pivot as the body), not spinning on its own.
+        const fp = sledFlipPose(s.flip ?? 0);
+        const oz = s.flip ? fp.oz : 0;
+        const oy = s.flip ? fp.oy : 0;
+        // feet sit at the body origin; rotate the shield's -0.12 drop about the same pivot too
+        const dy = -0.12 * Math.cos(fp.th), dz = 0.12 * Math.sin(fp.th);
+        shield.current.position.set(live.x + Math.sin(live.yaw) * (oz - (s.flip ? dz : 0)), live.y + oy + (s.flip ? dy : -0.12), live.z + Math.cos(live.yaw) * (oz - (s.flip ? dz : 0)));
         shield.current.rotation.order = "YXZ";
-        shield.current.rotation.set((s.flip ?? 0) * Math.PI * 2, live.yaw, 0);
+        shield.current.rotation.set(s.flip ? fp.th : 0, live.yaw, 0);
       }
     }
     // Snow spray off the shield's tail, more the faster he goes and when he carves.

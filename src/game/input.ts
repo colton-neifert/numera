@@ -287,6 +287,11 @@ export function queueSwing() {
   touchState.swingQueued = true;
 }
 
+/** Run 158 b35: is a jump waiting (without using it up)? */
+export function peekJump(): boolean {
+  return Boolean(touchState.jumpQueued);
+}
+
 export function consumeJump(): boolean {
   if (!touchState.jumpQueued) return false;
   touchState.jumpQueued = false;
