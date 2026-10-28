@@ -33,6 +33,8 @@ import { WorldEvents } from "./eventStage";
 import { OaksteadField } from "./oakField";
 import { CastleMoat } from "./moat";
 import { CastleYard } from "./castleYard";
+import { stone, tile } from "./castleMat";
+import { roofGeo, roofMaterial } from "./roofGeo";
 import { GreatRegions } from "./greatRegions";
 import { PlainsLandmarks } from "./plainsArt";
 import { GrottoRoom } from "./bombRocks";
@@ -113,7 +115,24 @@ function lamb(color: string, extra?: { emissive?: string; emit?: number; kind?: 
   return stdLamb(color, extra);
 }
 
-/** Faceted storybook tower: 8-sided shaft, stone bands, a crenellated overhang, a tall cone roof and a pennant. */
+/** Run 159: lathe profile for a bell-cast conical spire (eave flare, concave sweep to the point). */
+const SPIRES = new Map<string, THREE.BufferGeometry>();
+function spireGeo(r: number, h: number) {
+  const k = `${r.toFixed(3)}:${h.toFixed(3)}`;
+  let g = SPIRES.get(k);
+  if (!g) {
+    const pts: THREE.Vector2[] = [new THREE.Vector2(0.001, -0.05), new THREE.Vector2(r * 1.08, -0.05), new THREE.Vector2(r * 1.1, 0.06)];
+    for (let i = 1; i <= 14; i++) {
+      const t = i / 14;
+      pts.push(new THREE.Vector2(Math.max(0.02, r * 0.98 * Math.pow(1 - t, 1.25)), 0.1 + t * h));
+    }
+    g = new THREE.LatheGeometry(pts, 24);
+    SPIRES.set(k, g);
+  }
+  return g;
+}
+
+/** Round storybook tower: 8-sided shaft, stone bands, a crenellated overhang, a tall cone roof and a pennant. */
 function Tower({
   x,
   z,
@@ -146,28 +165,42 @@ function Tower({
     g.rotation.z = Math.sin(t * 1.7 + seed) * 0.06;
   });
   const crenR = r * 1.14;
+  const RS = 20; // Run 159: round towers (20 sides, smooth), not 8-sided flat prisms.
+  const nMer = Math.max(8, Math.round((Math.PI * 2 * crenR) / 1.15));
+  const spire = useMemo(() => spireGeo(r * 0.98, roof), [r, roof]);
   return (
     <group position={[x, 0, z]}>
       {/* Battered stone plinth so the tower plants into the ground. */}
       <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[r * 1.08, r * 1.22, 1.6, SIDES]} />
-        {lamb("#a89a84", { flat: true })}
+        <cylinderGeometry args={[r * 1.08, r * 1.24, 1.6, RS]} />
+        {stone("#a89a84")}
       </mesh>
       <mesh position={[0, h * 0.5, 0]} castShadow>
-        <cylinderGeometry args={[r * 0.92, r * 1.04, h, SIDES]} />
-        {lamb("#cbbb9e", { flat: true })}
+        <cylinderGeometry args={[r * 0.94, r * 1.04, h, RS]} />
+        {stone("#cbbb9e")}
       </mesh>
       {[0.36, 0.66].map((u) => (
         <mesh key={u} position={[0, h * u, 0]}>
-          <cylinderGeometry args={[r * 1.02, r * 1.04, 0.32, SIDES]} />
-          {lamb("#a89880", { flat: true })}
+          <cylinderGeometry args={[r * 1.03, r * 1.05, 0.26, RS]} />
+          {stone("#a89880")}
         </mesh>
       ))}
       {[0.32, 0.52, 0.72].map((u, i) => (
-        <mesh key={i} position={[0, h * u + 0.4, r * 0.9]} castShadow>
-          <boxGeometry args={[r * 0.3, 0.62, 0.12]} />
-          {lamb("#2a2418", { emissive: warm ? "#e8a050" : "#1a1410", emit: warm ? 0.62 : 0 })}
-        </mesh>
+        <group key={i} position={[0, h * u + 0.4, r * 0.93]}>
+          {/* Arrow-slit window: dark lancet with a stone sill and lintel. */}
+          <mesh castShadow>
+            <boxGeometry args={[r * 0.2, 0.72, 0.12]} />
+            {lamb("#2a2418", { emissive: warm ? "#e8a050" : "#1a1410", emit: warm ? 0.62 : 0 })}
+          </mesh>
+          <mesh position={[0, -0.42, 0.06]}>
+            <boxGeometry args={[r * 0.34, 0.1, 0.2]} />
+            {stone("#a89880")}
+          </mesh>
+          <mesh position={[0, 0.42, 0.04]}>
+            <boxGeometry args={[r * 0.32, 0.14, 0.16]} />
+            {stone("#a89880")}
+          </mesh>
+        </group>
       ))}
       {[-0.7, 0.7].map((s, i) => (
         <mesh key={`s${i}`} position={[Math.sin(s) * r * 0.97, h * 0.48, Math.cos(s) * r * 0.97]} rotation={[0, s, 0]}>
@@ -175,27 +208,38 @@ function Tower({
           {lamb("#2a2418", { emissive: warm ? "#d48840" : "#000", emit: warm ? 0.4 : 0 })}
         </mesh>
       ))}
-      {/* Corbelled overhang and merlons ring. */}
-      <mesh position={[0, h - 0.1, 0]} castShadow>
-        <cylinderGeometry args={[crenR, r * 0.94, 0.7, SIDES]} />
-        {lamb("#b8a888", { flat: true })}
-      </mesh>
-      {Array.from({ length: SIDES }, (_, i) => {
-        const a = ((i + 0.5) / SIDES) * Math.PI * 2;
+      {/* Machicolated overhang: a ring of stepped corbels carries the wider parapet. */}
+      {Array.from({ length: nMer }, (_, i) => {
+        const a = (i / nMer) * Math.PI * 2;
         return (
-          <mesh key={`m${i}`} position={[Math.sin(a) * crenR * 0.9, h + 0.55, Math.cos(a) * crenR * 0.9]} rotation={[0, a, 0]} castShadow>
-            <boxGeometry args={[crenR * 0.42, 0.62, 0.36]} />
-            {lamb("#c4b496", { flat: true })}
+          <group key={`c${i}`} position={[Math.sin(a) * r * 1.0, h - 0.62, Math.cos(a) * r * 1.0]} rotation={[0, a, 0]}>
+            <mesh position={[0, 0, 0.06]}>
+              <boxGeometry args={[0.26, 0.34, 0.22]} />
+              {stone("#b8a888")}
+            </mesh>
+            <mesh position={[0, 0.24, 0.14]}>
+              <boxGeometry args={[0.28, 0.2, 0.3]} />
+              {stone("#b8a888")}
+            </mesh>
+          </group>
+        );
+      })}
+      <mesh position={[0, h - 0.1, 0]} castShadow>
+        <cylinderGeometry args={[crenR, crenR * 0.98, 0.7, RS]} />
+        {stone("#b8a888")}
+      </mesh>
+      {Array.from({ length: nMer }, (_, i) => {
+        const a = ((i + 0.5) / nMer) * Math.PI * 2;
+        return (
+          <mesh key={`m${i}`} position={[Math.sin(a) * crenR * 0.92, h + 0.55, Math.cos(a) * crenR * 0.92]} rotation={[0, a, 0]} castShadow>
+            <boxGeometry args={[((Math.PI * 2 * crenR) / nMer) * 0.55, 0.66, 0.34]} />
+            {stone("#c4b496")}
           </mesh>
         );
       })}
-      <mesh position={[0, h + 0.35 + roof * 0.5, 0]} castShadow>
-        <coneGeometry args={[r * 1.02, roof, SIDES]} />
-        {lamb("#c45c38", { flat: true })}
-      </mesh>
-      <mesh position={[0, h + 0.4 + roof * 0.06, 0]}>
-        <cylinderGeometry args={[r * 1.04, r * 1.08, 0.18, SIDES]} />
-        {lamb("#8a4030", { flat: true })}
+      {/* Bell-cast spire: flares out over the parapet, then curves up to the point; tiled. */}
+      <mesh geometry={spire} position={[0, h + 0.3, 0]} castShadow>
+        {tile("#c45c38")}
       </mesh>
       <mesh position={[0, h + 0.35 + roof + 0.5 * fs, 0]} scale={[1, fs, 1]}>
         <cylinderGeometry args={[0.05, 0.05, 1.2, 4]} />
@@ -249,7 +293,7 @@ function Battlements({ x, z, w, d, y, corner = 1.7 }: { x: number; z: number; w:
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, spots.length]} castShadow>
       <boxGeometry args={[0.52, 0.78, 0.52]} />
-      {lamb("#b8a888")}
+      {stone("#b8a888")}
     </instancedMesh>
   );
 }
@@ -284,42 +328,30 @@ export function MeadowKeep() {
       ))}
       <mesh position={[0, -1.15, 0]} receiveShadow>
         <boxGeometry args={[26.4, 2.8, 18.6]} />
-        {lamb("#8a8478", { kind: "stone" })}
+        {stone("#8a8478")}
       </mesh>
       <mesh position={[0, 0.18, 0]} receiveShadow>
         <boxGeometry args={[25.2, 0.42, 17.2]} />
-        {lamb("#9a9488", { kind: "stone" })}
+        {stone("#9a9488")}
       </mesh>
       <mesh position={[0, 3.2, 0]} castShadow receiveShadow>
         <boxGeometry args={[24.4, 6.4, 16.4]} />
-        {lamb("#d8cbb4")}
+        {stone("#d8cbb4")}
       </mesh>
       <mesh position={[0, 6.55, 0]} receiveShadow>
         <boxGeometry args={[25.4, 0.42, 17.4]} />
-        {lamb("#c4b49a")}
+        {stone("#c4b49a")}
       </mesh>
       <mesh position={[0, 9.4, -1.4]} castShadow>
         <boxGeometry args={[11.6, 8.8, 9.2]} />
-        {lamb("#e4d8c4")}
+        {stone("#e4d8c4")}
       </mesh>
       <mesh position={[0, 14.0, -1.4]} receiveShadow>
         <boxGeometry args={[12.4, 0.38, 10.0]} />
-        {lamb("#c4b49a")}
+        {stone("#c4b49a")}
       </mesh>
-      <mesh position={[0, 16.2, -1.4]} rotation={[0.78, 0, 0]} castShadow>
-        <boxGeometry args={[12.6, 0.18, 7.4]} />
-        {lamb("#c45c38")}
-      </mesh>
-      <mesh position={[0, 16.2, -1.4]} rotation={[-0.78, 0, 0]} castShadow>
-        <boxGeometry args={[12.6, 0.18, 7.4]} />
-        {lamb("#b84c30")}
-      </mesh>
-      {[0.4, 0.9, 1.4, 1.9, 2.4].map((t, i) => (
-        <mesh key={`kt${i}`} position={[0, 14.15 + t * 0.95, -1.4]} rotation={[0.78, 0, 0]}>
-          <boxGeometry args={[12.4, 0.05, 0.18]} />
-          {lamb("#a84428")}
-        </mesh>
-      ))}
+      {/* Run 159: the keep hall's roof is a real tiled gable (roofGeo), set inside the parapet walk. */}
+      <mesh geometry={roofGeo(11.0, 8.0, "#b4583a", "stone")} material={roofMaterial()} position={[0, 11.43, -1.4]} castShadow />
       <Battlements x={0} z={-1.4} w={12.4} d={10.0} y={14.35} corner={0.5} />
       <Battlements x={0} z={0} w={25.4} d={17.4} y={6.92} />
       <mesh position={[0, 3.15, 8.42]} castShadow>
@@ -340,7 +372,7 @@ export function MeadowKeep() {
       </mesh>
       <mesh position={[0, 3.4, -8.42]} castShadow>
         <boxGeometry args={[5.6, 4.4, 0.4]} />
-        {lamb("#c8b8a0")}
+        {stone("#c8b8a0")}
       </mesh>
       <mesh position={[0, 2.35, -8.68]}>
         <boxGeometry args={[2.55, 3.1, 0.2]} />
@@ -406,7 +438,7 @@ export function MeadowKeep() {
       {[-1, 0, 1].map((i) => (
         <mesh key={i} position={[0, 0.2 + i * 0.16, 7.55 + i * 0.48]} receiveShadow>
           <boxGeometry args={[4.6 - i * 0.28, 0.2, 1.1]} />
-          {lamb("#b8a888")}
+          {stone("#b8a888")}
         </mesh>
       ))}
       <pointLight position={[0, 6.2, 7.0]} color="#e8a050" intensity={4.2} distance={16} />
@@ -448,6 +480,9 @@ function useNightGrade(group: React.RefObject<THREE.Group | null>) {
         let c = seen.get(m) as THREE.MeshLambertMaterial | undefined;
         if (!c) {
           c = m.clone();
+          // clone() drops the shader patch (castle masonry, Run 159); carry it over.
+          c.onBeforeCompile = m.onBeforeCompile;
+          c.customProgramCacheKey = m.customProgramCacheKey;
           seen.set(m, c);
           list.push({ m: c, base: m.color.clone() });
         }
@@ -542,7 +577,7 @@ function GateMouth({ z }: { z: number }) {
       {[-1, 1].map((s) => (
         <mesh key={`jamb${s}`} position={[s * (PASS + 0.42), 3.0, z]} castShadow>
           <boxGeometry args={[0.9, 6.0, 1.0]} />
-          {lamb("#b7a78e", { kind: "stone", flat: true })}
+          {stone("#b7a78e")}
         </mesh>
       ))}
       {Array.from({ length: stones }, (_, i) => {
@@ -553,7 +588,7 @@ function GateMouth({ z }: { z: number }) {
         return (
           <mesh key={i} position={[x, y, z]} rotation={[0, 0, a - Math.PI / 2]} castShadow>
             <boxGeometry args={[1.32, 0.62, 1.05]} />
-            {lamb(i === (stones >> 1) ? "#d4c6a6" : "#b7a78e", { kind: "stone", flat: true })}
+            {stone(i === (stones >> 1) ? "#d4c6a6" : "#b7a78e")}
           </mesh>
         );
       })}
@@ -577,15 +612,15 @@ export function MeadowJail() {
       <group key={side}>
         <mesh position={[x, -0.85, 0]} receiveShadow>
           <boxGeometry args={[5.3, 2.1, 14.2]} />
-          {lamb("#8a8478", { kind: "stone" })}
+          {stone("#8a8478")}
         </mesh>
         <mesh position={[x, 3.4, 0]} castShadow receiveShadow>
           <boxGeometry args={[4.7, 6.8, 11.4]} />
-          {lamb("#d4c8b4")}
+          {stone("#d4c8b4")}
         </mesh>
         <mesh position={[x, 6.92, 0]}>
           <boxGeometry args={[5.05, 0.28, 12.0]} />
-          {lamb("#c4b49a")}
+          {stone("#c4b49a")}
         </mesh>
         <Battlements x={x} z={0} w={5.05} d={12.0} y={7.2} corner={1.5} />
         <Win x={x + side * 0.2} y={3.6} z={side > 0 ? 5.85 : -5.85} w={0.55} h={0.7} />
@@ -618,14 +653,14 @@ export function MeadowJail() {
         [-2, 0, 2].map((z) => (
           <mesh key={`fl${x}${z}`} position={[x, 0.05, z]} receiveShadow>
             <boxGeometry args={[0.85, 0.08, 0.7]} />
-            {lamb("#9a9080", { kind: "stone", flat: true })}
+            {stone("#9a9080")}
           </mesh>
         )),
       )}
       {[7.4, 9.1, 10.8].map((z, i) => (
         <mesh key={`yard${z}`} position={[0, 0.05, z]} receiveShadow>
           <boxGeometry args={[5.8 - i * 0.45, 0.08, 1.15]} />
-          {lamb("#b8a888", { kind: "stone", flat: true })}
+          {stone("#b8a888")}
         </mesh>
       ))}
       </StaticMerge>

@@ -40,7 +40,7 @@ export function roofMaterial() {
 }
 
 type V = [number, number, number];
-export function roofGeo(w: number, d: number, color: string, gable: "plaster" | "boards" = "plaster") {
+export function roofGeo(w: number, d: number, color: string, gable: "plaster" | "boards" | "stone" = "plaster") {
   const style = roofStyleFor(color);
   const key = `${w.toFixed(2)}:${d.toFixed(2)}:${color}:${gable}`;
   const hit = CACHE.get(key);
@@ -224,7 +224,7 @@ export function roofGeo(w: number, d: number, color: string, gable: "plaster" | 
       const s = 1 - Math.abs(z) / half;
       return prof(s)[1] - DECK - 0.02;
     };
-    const plaster = new THREE.Color(gable === "boards" ? "#8a6240" : "#efe2cc");
+    const plaster = new THREE.Color(gable === "boards" ? "#8a6240" : gable === "stone" ? "#c9bca4" : "#efe2cc");
     const NZ = 16;
     const zw = d * 0.5;
     for (const sx of [-1, 1]) {
