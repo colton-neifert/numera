@@ -338,6 +338,9 @@ export const live = {
   itemLatch: false,
   /** Run 148 NPC_MOUTHS: a villager's current reaction face (startle "o", cheer/laugh "grin", duck, fist "shout"). */
   npcReact: {} as Record<string, string>,
+  /** Run 161 SHIRT_OFF: villagers poked into a startle by a remark (shirtReact.ts); cleared by the rig. */
+  npcPoke: {} as Record<string, number>,
+  shirtReacts: 0,
   /** Run 148 PAYTON_WAND: a chest the Wand menu dropped (never saved). */
   wandChest: null as null | { x: number; z: number; yaw: number; item: string; coins: number; opened: boolean },
   sheep: {} as Record<string, { x: number; z: number; r: number }>,

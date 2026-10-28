@@ -157,6 +157,8 @@ function blockNpc(px: number, pz: number, selfId?: string, solid = true) {
 export type FighterAct = "idle" | "hop" | "slam" | "hurt";
 
 export type HumanLook = {
+  /** Run 161 SHIRT_OFF: boy hero with the tunic off (skin torso, no skirt/collar/sleeves). */
+  bare?: boolean;
   tunic: string;
   sash: string;
   cap?: string;
@@ -628,6 +630,47 @@ const TUNIC_GEO = lathe([
   [0.292, -0.196],
   [0.262, -0.16],
 ]);
+/** Run 161 SHIRT_OFF: the boy hero's bare torso under the tunic - a little slimmer than the cloth (which stands
+ *  proud of the body), soft shoulders, a slight chest, a kid's straight waist into the shorts at the belt. */
+const BARE_TORSO_GEO = lathe([
+  [0.001, 0.57],
+  [0.085, 0.565],
+  [0.158, 0.532],
+  [0.204, 0.474],
+  [0.231, 0.4],
+  [0.233, 0.33],
+  [0.217, 0.24],
+  [0.2, 0.15],
+  [0.203, 0.09],
+  [0.21, 0.04],
+  [0.198, -0.01],
+], 28);
+/** Collarbones and a breastbone groove, traced on BARE_TORSO_GEO's front (x 0.96, z 0.74, +0.02 z) a hair proud. */
+function bareFront(x: number, y: number) {
+  const P: [number, number][] = [[0.085, 0.565], [0.158, 0.532], [0.204, 0.474], [0.231, 0.4], [0.233, 0.33], [0.217, 0.24]];
+  let r = P[P.length - 1]![0];
+  for (let i = 0; i < P.length - 1; i++) {
+    const [r0, y0] = P[i]!, [r1, y1] = P[i + 1]!;
+    if (y <= y0 && y >= y1) r = r0 + ((y0 - y) / (y0 - y1)) * (r1 - r0);
+  }
+  const c = Math.max(0, r * r - (x / 0.96) ** 2);
+  return new THREE.Vector3(x, y, 0.02 - 0.74 * Math.sqrt(c) - 0.001);
+}
+const BARE_LINES = [
+  ...[-1, 1].map((sd) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0.025, 0.06, 0.1, 0.14].map((x, i) => bareFront(sd * x, 0.512 + [0, 0.006, 0.01, 0.006][i]!))), 10, 0.0065, 5, false)),
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0.47, 0.42, 0.36, 0.31].map((y) => bareFront(0, y))), 8, 0.004, 4, false),
+];
+function BareChest({ skin }: { skin: string }) {
+  return (
+    <>
+      {BARE_LINES.map((g, i) => (
+        <mesh key={`bare${i}`} geometry={g}>
+          {lamb(tintHex(skin, i < 2 ? 0.06 : -0.08), { kind: "skin" })}
+        </mesh>
+      ))}
+    </>
+  );
+}
 /** The hero tunic in two parts so the skirt can swing on its own (secondary motion): bodice down to the belt,
  *  skirt from just above the belt (the overlap hides under it) to the hem. Same profile as TUNIC_GEO. */
 const TUNIC_TOP_GEO = lathe([
@@ -1107,7 +1150,9 @@ export function Humanoid({
               : 1;
   const bodyWide = build === "stocky" || build === "heavy" ? 1.14 : build === "slim" || look.elder ? 0.9 : 1;
   const shirtCol = hero ? look.tunic : look.shirt ?? look.tunic;
-  const bodyCloth = shirtCol;
+  const bare = Boolean(hero && !girl && look.bare);
+  const bodyCloth = bare ? look.skin : shirtCol;
+  const topKind = bare ? "skin" : "cloth";
   const pantsCol = dress || hero || look.pantsOwn ? look.pants : "#3a5a88";
   const sleeveCol = look.shirt && look.shirt !== look.tunic ? look.shirt : bodyCloth;
   const longSleeve = !dress;
@@ -2980,6 +3025,8 @@ export function Humanoid({
     if (!hero && moodId && !talking && !sitPose?.current && lArm.current && rArm.current) {
       const me = live.npcPos[moodId];
       const d = me ? Math.hypot(live.x - me.x, live.z - me.z) : 99;
+      // Run 161 SHIRT_OFF: a remark about the bare-chested hero (shirtReact.ts) makes them jump and gasp.
+      if (live.npcPoke[moodId]) { delete live.npcPoke[moodId]; if (startleT.current <= 0 && duckT.current <= 0) startleT.current = 0.75; }
       if (startleT.current <= 0 && d < 1.9 && (live.rolling || live.sprinting || Math.abs(live.speed) > 6.5) && !live.mounted) startleT.current = 0.75;
       // Run 148 NPC_REACT: a sword swing close by makes them flinch the same way.
       if (startleT.current <= 0 && duckT.current <= 0 && d < 2.8 && live.swinging && !live.mounted) startleT.current = 0.75;
@@ -3209,8 +3256,8 @@ export function Humanoid({
               {lamb(pantsCol, { kind: "cloth" })}
             </mesh>
           ) : null}
-          <mesh geometry={dress ? DRESS_GEO : hero ? TUNIC_TOP_GEO : SHIRT_GEO} position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]} castShadow receiveShadow>
-            {lamb(dress ? look.tunic : bodyCloth, { kind: "cloth" })}
+          <mesh geometry={dress ? DRESS_GEO : hero ? (bare ? BARE_TORSO_GEO : TUNIC_TOP_GEO) : SHIRT_GEO} position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]} castShadow receiveShadow>
+            {lamb(dress ? look.tunic : bodyCloth, { kind: dress ? "cloth" : topKind })}
           </mesh>
           {dress ? (
             <mesh geometry={BODICE_GEO} position={[0, 0, 0.02]} scale={[0.975, 1, 0.755]} castShadow>
@@ -3220,7 +3267,7 @@ export function Humanoid({
           {hero && !dress ? (
             <>
               {/* Skirt: swings about the belt line on a spring (stops, turns, landings); see the secondary-motion frame. */}
-              <group position={[0, SKIRT_PIVOT_Y, 0]}>
+              <group position={[0, SKIRT_PIVOT_Y, 0]} visible={!bare}>
                 <group ref={skirt}>
                   {/* Run 148 HERO_MERGE (iPad): skirt, hem, folds and vent swing as one; one draw per look. */}
                   <StaticMerge>
@@ -3253,10 +3300,11 @@ export function Humanoid({
                 </group>
               </group>
               {/* Run 148 HERO_MERGE (iPad): seams, V-neck, collar edges and the baldric never move on the chest. */}
-              <StaticMerge>
+              <StaticMerge key={bare ? "bare" : "tunic"}>
+              {bare ? <BareChest skin={look.skin} /> : null}
               {/* Run 50: side and back seams plus a yoke seam across the shoulders, darker thread-green. */}
               {/* Run 95: the back seam read as a stray crack down the back; only the side seams stay. */}
-              {SEAM_GEOS.slice(0, 2).map((g, i) => (
+              {(bare ? [] : SEAM_GEOS.slice(0, 2)).map((g, i) => (
                 <mesh key={`seam${i}`} geometry={g} position={[0, 0, 0.02]} scale={[0.96, 1, 0.74]}>
                   {lamb(tintHex(bodyCloth, -0.28), { kind: "cloth" })}
                 </mesh>
@@ -3265,10 +3313,12 @@ export function Humanoid({
                   white paper tag with sticks, and the fold-over collar flaps stuck out as dark spikes: all gone. The
                   cream neck ring below is the undershirt showing at the collar. */}
               {/* Run 99: the laced V-neck is back, built flush on the bodice front (see VNECK_GEO). */}
+              {bare ? null : (
               <mesh geometry={VNECK_GEO}>
                 {lamb(CREAM_SHIRT, { kind: "cloth" })}
               </mesh>
-              {VNECK_EDGE_GEOS.map((g, i) => (
+              )}
+              {(bare ? [] : VNECK_EDGE_GEOS).map((g, i) => (
                 <mesh key={`vedge${i}`} geometry={g} scale={[1, 1, 1]} /* Run 147z38 HERO_VCOLLAR */>
                   {lamb(tintHex(bodyCloth, -0.12), { kind: "cloth" })}
                 </mesh>
@@ -3320,13 +3370,13 @@ export function Humanoid({
                 </group>
               ))
             : null}
-          {hero ? (
+          {hero && !bare ? (
             <mesh position={[0, 0.552, 0.0]} rotation={[Math.PI / 2 + 0.1, 0, 0]} scale={[1.06, 0.86, 0.75]} /* Run 147z12 HERO_COLLAR: fuller, lighter undershirt collar (ref) */>
               <torusGeometry args={[0.1, 0.04, 8, 20]} />
               {lamb(tintHex(bodyCloth, -0.06), { kind: "cloth" }) /* Run 147z38 HERO_VCOLLAR: green collar band (ref), was cream */}
             </mesh>
           ) : null}
-          {hero
+          {hero && !bare
             ? [-1, 1].map((sd) => (
                 <mesh key={`collar${sd}`} geometry={sd > 0 ? COLLAR_PT_R : COLLAR_PT_L} position={[sd * 0.008, 0.535, -0.128]} rotation={[-0.55, 0, 0]} castShadow /* Run 147z13 HERO_COLLAR_FOLD: light fold-over collar points (ref). Run 147z15: shaped points. Run 147z16: bigger, thicker */>
                   {lamb(tintHex(bodyCloth, -0.06), { kind: "cloth" }) /* Run 147z38 HERO_VCOLLAR: green lapels (ref) */}
@@ -3502,9 +3552,9 @@ export function Humanoid({
           {hero ? (
             <group rotation={[0.06, 0, 0.04]} position={[0, 0.012, 0]} scale={[0.86, 1.2, 0.86]} /* Run 158 SHOULDER_CAP (Payton): the arm's rounded top poked out above the sleeve; the cap now covers the joint */ /* Run 147z10 HERO_SLEEVE_FLAT: hugs the slimmer arm (ref sleeves are flat) */>
               <mesh geometry={HERO_SLEEVE_GEO} castShadow>
-                {lamb(bodyCloth, { kind: "cloth" })}
+                {lamb(bodyCloth, { kind: topKind })}
               </mesh>
-              <mesh position={[0, -0.09, 0]} rotation={[Math.PI / 2, 0, 0]} /* Run 147z11 HERO_SLEEVE_SHORT */>
+              <mesh position={[0, -0.09, 0]} rotation={[Math.PI / 2, 0, 0]} visible={!bare} /* Run 147z11 HERO_SLEEVE_SHORT */>
                 <torusGeometry args={[0.081, 0.009, 6, 20]} />
                 {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
               </mesh>
@@ -3566,9 +3616,9 @@ export function Humanoid({
           {hero ? (
             <group rotation={[0.06, 0, -0.04]} position={[0, 0.012, 0]} scale={[0.86, 1.2, 0.86]} /* Run 158 SHOULDER_CAP */ /* Run 147z10 HERO_SLEEVE_FLAT: hugs the slimmer arm (ref sleeves are flat) */>
               <mesh geometry={HERO_SLEEVE_GEO} castShadow>
-                {lamb(bodyCloth, { kind: "cloth" })}
+                {lamb(bodyCloth, { kind: topKind })}
               </mesh>
-              <mesh position={[0, -0.09, 0]} rotation={[Math.PI / 2, 0, 0]} /* Run 147z11 HERO_SLEEVE_SHORT */>
+              <mesh position={[0, -0.09, 0]} rotation={[Math.PI / 2, 0, 0]} visible={!bare} /* Run 147z11 HERO_SLEEVE_SHORT */>
                 <torusGeometry args={[0.081, 0.009, 6, 20]} />
                 {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth" })}
               </mesh>
@@ -3947,6 +3997,7 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
   // the same values the creator starts from, so world and creator always agree; a picked colour wins.
   const base = gender === "girl" ? GIRL_LOOK : BOY_LOOK;
   const wear = useGame((s) => s.wearSuit);
+  const shirtOff = useGame((s) => s.shirtOff) && gender === "boy" && !wear;
   // Temple suits recolour the whole outfit so they read at a glance: Water Suit blue-green with a pale
   // sea-foam sash, Heat Suit brick red with an ember-orange sash. The hero's own colours come back when taken off.
   const suit = wear === "water" ? SUIT_LOOK.water : wear === "heat" ? SUIT_LOOK.heat : null;
@@ -3971,6 +4022,7 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
         blush: pick?.blush ?? base.blush,
         blushAmt: pick?.blushAmt ?? 0.16,
         hairStyle: pick?.hairStyle ?? base.hairStyle,
+        bare: shirtOff,
       }}
       hero
       moodId="hero"

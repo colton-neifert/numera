@@ -7,6 +7,7 @@ import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { GemDive, dive, startDive } from "./gemDive";
 import { PantryWorld, stepPantry } from "./pantryPlay";
+import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
 import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
@@ -4083,6 +4084,8 @@ function Player({
     // Run 156 DEEPWOOD: the glades' logs, heart mushrooms and the stump chest.
     if (worldId === "meadow") stepDeep(Boolean(talk) && !leapTook && !freeze);
     // Run 157 PANTRY: pick bananas / flowers, open the cook fire.
+    // Run 161 SHIRT_OFF: villagers remark on the bare-chested hero.
+    stepShirtReact(dt, Boolean(freeze) || Boolean(live.talking) || Boolean(live.leap));
     if (worldId === "meadow") stepPantry(dt, Boolean(talk) && !leapTook && !freeze && !live.nearDiver && !live.nearSledder && !live.nearJailMan && !live.nearDeepChest);
     else {
       live.nearPick = null;

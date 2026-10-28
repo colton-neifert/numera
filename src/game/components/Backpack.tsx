@@ -258,13 +258,23 @@ function useOwned(): PackEntry[] {
       blurb: "Hangs on your hip. It lights up by itself in dark places.",
       action: "info",
     });
-  list.push({
-    id: "tunic",
-    name: "Hero’s Tunic",
-    blurb: g.wearSuit ? "Under the suit you have on. Use the suit again to take it off." : "What you have on now. Swipe on yourself to spin around and look.",
-    action: "info",
-    equipped: !g.wearSuit,
-  });
+  {
+    // Run 161 SHIRT_OFF (Payton): the boy hero can take the tunic off here (villagers will have something to say).
+    const canStrip = g.heroGender !== "girl" && !g.wearSuit;
+    list.push({
+      id: "tunic",
+      name: "Hero’s Tunic",
+      blurb: g.wearSuit
+        ? "Under the suit you have on. Use the suit again to take it off."
+        : g.shirtOff && canStrip
+          ? "In your backpack. Use it to put it back on. People in town are staring!"
+          : canStrip
+            ? "What you have on now. Use to take it off. Swipe on yourself to spin around and look."
+            : "What you have on now. Swipe on yourself to spin around and look.",
+      action: canStrip ? "use" : "info",
+      equipped: !g.wearSuit && !g.shirtOff,
+    });
+  }
   list.push({
     id: "map",
     name: "Some Meadow",
@@ -457,6 +467,12 @@ export function Backpack({ onClose }: { onClose: () => void }) {
         ate(cur.id);
         sfx.heart();
       }
+      return;
+    }
+    if (cur.id === "tunic") {
+      const st = useGame.getState();
+      st.setShirtOff(!st.shirtOff);
+      sfx.ok();
       return;
     }
     if (cur.id === "waterSuit" || cur.id === "heatSuit") {

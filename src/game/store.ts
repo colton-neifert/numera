@@ -131,6 +131,9 @@ type GameStore = {
   hasHeatSuit: boolean;
   hasLantern: boolean;
   wearSuit: SuitWear;
+  /** Run 161 SHIRT_OFF: tunic off (session only, never saved; boy hero). */
+  shirtOff: boolean;
+  setShirtOff: (v: boolean) => void;
   fish: number;
   cooked: number;
   /** Run 157 PANTRY: bananas, flowers and the cooked foods (see pantry.ts). */
@@ -409,6 +412,7 @@ export const useGame = create<GameStore>()(
       hasHeatSuit: false,
       hasLantern: false,
       wearSuit: "",
+      shirtOff: false,
       fish: 0,
       cooked: 0,
       pantry: {},
@@ -930,7 +934,11 @@ export const useGame = create<GameStore>()(
       setWear: (w) => {
         if (w === "water" && !get().hasWaterSuit) return;
         if (w === "heat" && !get().hasHeatSuit) return;
-        set({ wearSuit: w });
+        set(w ? { wearSuit: w, shirtOff: false } : { wearSuit: w });
+      },
+      setShirtOff: (v) => {
+        if (v && get().heroGender === "girl") return;
+        set(v ? { shirtOff: true, wearSuit: "" } : { shirtOff: false });
       },
       grantGem: (id) => {
         const gems = { ...get().gems, [id]: true };
