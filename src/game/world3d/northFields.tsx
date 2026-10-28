@@ -3,6 +3,7 @@ import { rockGeo } from "./rockMat";
 import { flowerHeadGeo } from "./pathProps";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { grassClumpGeo } from "./grassClump";
 import { KEEP_Z, heightAt, pathU, treeSolids } from "./field";
 import { waterU } from "./lush/waterRuns";
 import { ellipseR, RIDGE_C, RIDGE_RX, RIDGE_RZ, RIDGE_THICK } from "./ridgeData";
@@ -34,7 +35,8 @@ const HOLLOW_DIR = (() => {
 })();
 
 const ROCK = rockGeo(1, 1); // Run 158 BRIEF19_ROCKS
-const TUFT = new THREE.ConeGeometry(0.32, 0.42, 5).translate(0, 0.21, 0);
+// Run 161 GRASS_CLUMP: curved blade clump (was a 5-sided cone that read as a green pyramid).
+const TUFT = grassClumpGeo();
 // Run 158 sweep: a real flower head (cupped petals), not a faceted gem-like ball.
 const BUD = flowerHeadGeo();
 
