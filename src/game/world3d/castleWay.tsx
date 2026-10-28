@@ -7,6 +7,7 @@ import { heightAt, pathU, KEEP_Z } from "./field";
 import { lamb } from "./mats";
 import { LushForest, type TreeSpec } from "./lush/trees";
 import { live } from "./live";
+import { inPathBlock } from "./wallPath";
 import { flowerHeadGeo, flowerStemGeo, lanternFrameGeo, lanternGlassGeo } from "./pathProps";
 
 const Z0 = -28;
@@ -78,7 +79,9 @@ export function CastleWay() {
         n++;
       }
     }
-    return { posts, lamps, hedges, blooms };
+    // Run 158 b29 WALL_PATHS: nothing on the road where it runs through a gate's rock block.
+    const keep = (o: { x: number; z: number }) => !inPathBlock(o.x, o.z, 0.8);
+    return { posts: posts.filter(keep), lamps: lamps.filter(keep), hedges: hedges.filter(keep), blooms: blooms.filter(keep) };
   }, []);
   const postR = useRef<THREE.InstancedMesh>(null);
   const capR = useRef<THREE.InstancedMesh>(null);

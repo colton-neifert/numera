@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { CASTLE_FIELD, castleDent, fieldEdgePoint, fieldEdgeR, heightAt } from "./field";
 import { FIELD_GATES, GATE_HALF } from "./castleField";
+import { PATH_CUT, PATH_R0, PATH_R1, blockHeight, pathFrames, toWorld } from "./wallPath";
 import { live } from "./live";
 import { isChestOpen, markChestOpen } from "./puzzles";
 import { secretFound } from "./discovery";
@@ -81,7 +82,8 @@ function arcM(a: number, b: number) {
   return Math.abs(angDiff(a, b)) * (fieldEdgeR(Math.cos(b), Math.sin(b)) + IN);
 }
 function inGate(a: number) {
-  return FIELD_GATES.some((g) => arcM(a, g.a) < GATE_HALF + 0.35);
+  // Run 158 b29: the ring stops where a gate's wall-path rock block (wallPathArt) takes over.
+  return FIELD_GATES.some((g) => arcM(a, g.a) < PATH_CUT - 0.6) || GATE_HALF < 0;
 }
 function nookOf(a: number) {
   return NOOKS.find((n) => arcM(a, n.a) < NOOK_HALF + 0.2) ?? null;
@@ -465,13 +467,84 @@ function NookView({ n }: { n: Nook }) {
 
 const RING_FILL = shadeFillPatch(0.45);
 
+/**
+ * Run 158 b29 WALL_PATHS: each gate's rock block, one displaced grid per gate. The rock stands full cliff height
+ * (16 m+, taller by the castle) everywhere except the bent path, whose floor is bare dusty rock just above the
+ * ground. Its ends run on inside the ring's closed cut ends, so ring and block read as one wall.
+ */
+function buildPaths() {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const c = new THREE.Color();
+  const floorC = new THREE.Color("#9a8464");
+  const STEPG = 0.34;
+  for (const f of pathFrames()) {
+    const s0 = -PATH_CUT;
+    const ns = Math.ceil((PATH_CUT * 2) / STEPG);
+    const nr = Math.ceil((PATH_R1 - PATH_R0 + 0.6) / STEPG);
+    const base = pos.length / 3;
+    for (let i = 0; i <= ns; i++) {
+      for (let j = 0; j <= nr; j++) {
+        // Full height out to the block ends (they sit inside the ring's shell), dropping only in the last 0.5 m.
+        const sRaw = s0 + i * STEPG;
+        const r = PATH_R0 - 0.3 + j * STEPG;
+        const sEval = Math.sign(sRaw) * Math.min(Math.abs(sRaw), PATH_CUT - 0.55);
+        const nz = ringNoise((sRaw + 40) * 0.35, 64, 11) * 3.2 + ringNoise((r + 40) * 0.9, 64, 13) * 1.2 - 1.6;
+        let h = blockHeight(f, sEval, r, nz);
+        if (Math.abs(sRaw) > PATH_CUT - 0.5) h *= Math.max(0, (PATH_CUT - Math.abs(sRaw)) / 0.5);
+        const w = toWorld(f, sRaw, r);
+        const g = heightAt(w.x, w.z);
+        const jit = h > 1.5 ? (hash(i * 7 + 3, j * 13 + 1) - 0.5) * 0.5 : 0;
+        const y = g + (h > 0.08 ? h + jit : 0.06);
+        const wx = w.x + (h > 1.5 ? (hash(i, j * 3) - 0.5) * 0.22 : 0);
+        const wz = w.z + (h > 1.5 ? (hash(i * 5, j) - 0.5) * 0.22 : 0);
+        pos.push(wx, y, wz);
+        const hh = h / f.hTop;
+        if (h < 0.3) c.copy(floorC).offsetHSL(0, 0, (hash(i * 3, j * 7) - 0.5) * 0.06);
+        else {
+          c.copy(C_FOOT).lerp(C_MID, Math.min(1, hh * 1.8));
+          if (hh > 0.55) c.lerp(C_HIGH, Math.min(1, (hh - 0.55) * 2.2));
+          const band = Math.sin(y * 0.55 + nz);
+          if (band > 0.6) c.lerp(C_BAND, 0.22);
+          c.offsetHSL(0, 0, (hash(i, j) - 0.5) * 0.05);
+        }
+        col.push(c.r, c.g, c.b);
+        uv.push((sRaw + r) / 9, y / 9);
+      }
+    }
+    const row = nr + 1;
+    for (let i = 0; i < ns; i++) {
+      for (let j = 0; j < nr; j++) {
+        const a = base + i * row + j;
+        const b = a + row;
+        // Up-facing (s x r runs clockwise seen from above).
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 export function CanyonRing() {
   const geo = useMemo(buildRing, []);
+  const paths = useMemo(buildPaths, []);
   const tex = useMemo(canyonTex, []);
   return (
     <group userData={{ noCull: true }}>
       <mesh geometry={geo} castShadow receiveShadow>
         {/* Run 161 CLIFF_FILL: warm bounce on the shaded faces so the ring reads brown, not black. */}
+        <meshLambertMaterial vertexColors map={tex} onBeforeCompile={RING_FILL} customProgramCacheKey={() => "canyon-ring-fill"} />
+      </mesh>
+      <mesh geometry={paths} castShadow receiveShadow>
         <meshLambertMaterial vertexColors map={tex} onBeforeCompile={RING_FILL} customProgramCacheKey={() => "canyon-ring-fill"} />
       </mesh>
       {NOOKS.map((n) => (

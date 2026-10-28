@@ -14,7 +14,8 @@ import { CanyonRing } from "./canyonWall";
  * the village no longer has a castle standing over it.
  */
 function Gate({ a, out }: { a: number; out: string }) {
-  const p = gatePoint({ id: "", a, out }, 0.6);
+  // Run 158 b29 WALL_PATHS: the arch stands in the field just before the path's rock mouth (PATH_R0 = -3.4).
+  const p = gatePoint({ id: "", a, out }, -4.9);
   const y = heightAt(p.x, p.z);
   // Posts stand either side of the gap, the boards face out (field name) and in (where the gate leads).
   const yaw = -a + Math.PI / 2;

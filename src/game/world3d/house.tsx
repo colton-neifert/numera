@@ -424,6 +424,12 @@ function WallLogs({ w, h = 3.4, axis }) {
 		] }), _jsx("meshStandardMaterial", { color: LOG_TONE[i % LOG_TONE.length] })]
 	}, i)) });
 }
+/** Run 158 b31: the Sun Shrine's outside walls (half sizes); its door face is at z + hz. */
+export const SHRINE_BODY = { hx: 8.45, hz: 18.1 };
+/** z of a house's front (door) face outside. */
+export function doorFaceZ(h) {
+	return h.kind === "shrine" ? h.z + SHRINE_BODY.hz : h.z + houseSize(h).d * .5;
+}
 export function houseSize(h) {
 	return {
 		w: h.w ?? 10.8,
@@ -658,7 +664,11 @@ export function collideHouses(nx, nz, worldId, forNpc = false) {
 			continue;
 		}
 		const { w, d } = houseSize(h);
-		const hit = pushAabb(x, z, h.x, h.z, w * 0.5, d * 0.5, forNpc ? 0.35 : 0.42);
+		// Run 158 b31 (Payton: an invisible wall ~3 m short of the Sun Shrine door): its 22.4 x 42 footprint is the
+		// interior hall's; the building outside is 16.8 x 36 (SHRINE_BODY), so collide with that.
+		const hit = h.kind === "shrine"
+			? pushAabb(x, z, h.x, h.z, SHRINE_BODY.hx, SHRINE_BODY.hz, forNpc ? 0.35 : 0.42)
+			: pushAabb(x, z, h.x, h.z, w * 0.5, d * 0.5, forNpc ? 0.35 : 0.42);
 		if (hit) {
 			x = hit.x;
 			z = hit.z;
@@ -691,7 +701,7 @@ export function camNudge(x, z, y, worldId) {
 		const gy = heightAt(h.x, h.z);
 		const roof = gy + roofLift(h) + 0.85;
 		if (y > roof) continue;
-		const { w, d } = houseSize(h);
+		const { w, d } = h.kind === "shrine" ? { w: SHRINE_BODY.hx * 2, d: SHRINE_BODY.hz * 2 } : houseSize(h);
 		const hit = pushAabb(cx, cz, h.x, h.z, w * 0.5 + 0.62, d * 0.5 + 0.62, 0.22);
 		if (hit) {
 			cx = hit.x;
@@ -2071,6 +2081,7 @@ export function tryHouse(nx, nz, worldId) {
 		}
 		if (h.kind === "shrine" && !live.shrineOpen) return false;
 		if (h.kind === "mill") return Math.hypot(nx - h.x, nz - (h.z + 3.45)) < 1.7 && nz > h.z;
+		if (h.kind === "shrine") return nz > doorFaceZ(h) - .1 && Math.hypot(nx - h.x, nz - (doorFaceZ(h) + .9)) < 1.8;
 		const { d } = houseSize(h);
 		// Only from the door's own side: no Enter prompt through the back or side wall of the house.
 		return nz > h.z + d * .5 - .05 && Math.hypot(nx - h.x, nz - (h.z + d * .5 + .2)) < 1.55;
@@ -2082,7 +2093,7 @@ function nearestDoor(list: typeof HOUSES, nx: number, nz: number) {
 	let best: (typeof HOUSES)[number] | undefined;
 	let bd = Infinity;
 	for (const h of list) {
-		const dz = h.kind === "mill" ? 3.45 : houseSize(h).d * .5 + .2;
+		const dz = h.kind === "mill" ? 3.45 : h.kind === "shrine" ? SHRINE_BODY.hz + .9 : houseSize(h).d * .5 + .2;
 		const dd = Math.hypot(nx - h.x, nz - (h.z + dz));
 		if (dd < bd) { bd = dd; best = h; }
 	}

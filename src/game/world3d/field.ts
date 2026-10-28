@@ -188,11 +188,24 @@ function eastLobe(c: number, s: number) {
   return FIELD_EAST.add * k * k;
 }
 /** The field's outline before the castle cliff dent (ellipse + the east lobe). */
+/**
+ * Run 158 b31 SHRINE_BAY (Payton: an invisible wall a few metres short of the Sun Shrine door): the field's cliff ran
+ * across the shrine's front, so its door stood behind the rock line. The edge bows out round the shrine (cos² bay
+ * centred on it) so its front stands clear in the field and the rest of it is set back into the cliff.
+ */
+export const SHRINE_BAY = { a: -2.525, add: 17, half: 0.16 };
+function shrineBay(c: number, s: number) {
+  const a = Math.atan2(s, c);
+  const d = Math.abs(Math.atan2(Math.sin(a - SHRINE_BAY.a), Math.cos(a - SHRINE_BAY.a)));
+  if (d >= SHRINE_BAY.half) return 0;
+  const k = Math.cos((d / SHRINE_BAY.half) * (Math.PI / 2));
+  return SHRINE_BAY.add * k * k;
+}
 export function fieldBaseR(dx: number, dz: number) {
   const h = Math.hypot(dx, dz) || 1;
   const c = dx / h;
   const s = dz / h;
-  return 1 / Math.sqrt((c / CASTLE_FIELD.rx) ** 2 + (s / CASTLE_FIELD.rz) ** 2) + eastLobe(c, s);
+  return 1 / Math.sqrt((c / CASTLE_FIELD.rx) ** 2 + (s / CASTLE_FIELD.rz) ** 2) + eastLobe(c, s) + shrineBay(c, s);
 }
 export function fieldEdgeR(dx: number, dz: number) {
   const h = Math.hypot(dx, dz) || 1;

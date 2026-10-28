@@ -2,6 +2,7 @@ import { CASTLE_FIELD, castleFieldD, fieldEdgePoint, fieldEdgeR, heightAt } from
 import { live } from "./live";
 import { onSurface } from "./realms";
 import { nookReach } from "./canyonWall";
+import { collideWallPath } from "./wallPath";
 
 /**
  * Run 153 OAKSTEAD_FIELD: the ways in and out of Oakstead Field. Each gate is a gap in the tree ring; walking into it
@@ -81,6 +82,10 @@ export function collideCastleField(nx: number, nz: number) {
   const d1 = castleFieldD(nx, nz);
   if (d1 < R - 3 && d0 < R - 3) return null;
   if (d1 > R + OUT_LIM + 1 && d0 > R + OUT_LIM + 1) return null;
+  // Run 158 b29 WALL_PATHS: at a gate the cliff is one solid block with a bent path through it; only the path is open.
+  const wp = collideWallPath(nx, nz);
+  if (wp === "open") return null;
+  if (wp) return wp;
   const gate = gateAt(nx, nz);
   if (gate) return null; // the gap is open ground; the trigger band does the rest
   const clampTo = (r: number) => {

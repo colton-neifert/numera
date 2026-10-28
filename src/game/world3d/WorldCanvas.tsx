@@ -17,6 +17,7 @@ import { CHEST_TIMES, chestKindOf } from "./chestFeel";
 import { collideCastleField, watchCastleField, FIELD_NAME, fieldGateOut } from "./castleField";
 import { FireNear } from "./fireNear";
 import { regionEase } from "./regionGrade";
+import { stepWallPath, wallCamSnap, wallPathCam, watchWallPath } from "./wallPath";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
 import { fireHook, tickHook, HookFx, HookPosts } from "./hookshot";
@@ -96,6 +97,7 @@ import {
 import {
   HOUSES,
   houseSize,
+  doorFaceZ,
   interiorHalf,
   tryHouse,
   collideHouses,
@@ -2304,6 +2306,13 @@ function Player({
       }
     }
 
+    // Run 158 b29 WALL_PATHS: the walk through a gate's canyon path (fade out walking, black, fade in walking out).
+    if (live.wallPath) {
+      stepWallPath(dt);
+      vy.current = 0;
+      live.grounded = true;
+    }
+
     if (live.gateCross) {
       const g = live.gateCross;
       g.t += dt;
@@ -2489,8 +2498,9 @@ function Player({
       }
       const hut = HOUSES.find((h) => h.id === live.doorUse!.id);
       if (hut) {
-        const { d } = houseSize(hut);
-        const doorZ = hut.z + d * 0.5;
+        const doorZ = doorFaceZ(hut);
+        // Run 158 b31: the shrine has steps out front; arrive past them, on the ground.
+        const outZ = doorZ + (hut.kind === "shrine" ? 2.5 : 1.4);
         if (live.doorUse.dir === "in") {
           const u = Math.min(1, live.doorUse.t);
           live.x += (hut.x - live.x) * dt * 3.2;
@@ -2530,7 +2540,7 @@ function Player({
           }
         } else {
           live.x += (hut.x - live.x) * dt * 3.2;
-          live.z += (doorZ + 1.35 - live.z) * dt * 3.2;
+          live.z += (outZ - 0.05 - live.z) * dt * 3.2;
           if (live.doorUse.t > 1.05) {
             if (hut.id === "inn") {
               live.innFloor = 0;
@@ -2539,7 +2549,12 @@ function Player({
             live.house = null;
             live.houseY = 0;
             live.x = hut.x;
-            live.z = doorZ + 1.4;
+            live.z = outZ;
+            // Run 158 b31 (Payton: leaving the shrine put him into the ground): stand on the ground, facing out.
+            live.y = heightAt(live.x, live.z);
+            live.yaw = Math.PI;
+            vy.current = 0;
+            live.grounded = true;
             live.doorUse = null;
           }
         }
@@ -2771,6 +2786,7 @@ function Player({
       Boolean(live.roomWarp) ||
       Boolean(live.realmWarp) ||
       Boolean(live.gateCross) ||
+      Boolean(live.wallPath) ||
       Boolean(live.tunnel) ||
       Boolean(live.flyover) ||
       live.sleepPhase !== "" ||
@@ -4223,6 +4239,7 @@ function Player({
     if (!freeze && !live.roomWarp && !live.realmWarp && !live.house && worldId === "meadow") {
       watchRealm();
       watchCastleField();
+      if (onSurface()) watchWallPath(!live.swim && !live.sled && !live.balloonRide);
       watchRidgeGate();
       watchRangeGate();
       watchChart();
@@ -4358,6 +4375,8 @@ function Player({
 
     if (consumeCamAlign()) orbit.current = 0;
 
+    // Run 158 b29 WALL_PATHS: low camera along a gate's canyon path (never up where the open top would show).
+    const wpCam = worldId === "meadow" && onSurface() && !live.house && !live.shotCam && !live.balloonRide ? wallPathCam() : null;
     // Run 158 BALLOON_CHART: the camera sits where his eyes are while he reads Gale's map, so his hair is hidden.
     if (group.current) group.current.visible = !(live.balloonRide && live.balloonMap);
     if (!(worldId === "meadow" && marketCamOn())) mktCam.current = false;
@@ -4379,6 +4398,14 @@ function Player({
     } else if (live.shotCam) {
       camera.position.set(live.shotCam.x, live.shotCam.y, live.shotCam.z);
       camera.lookAt(live.shotCam.lx, live.shotCam.ly, live.shotCam.lz);
+      mktCam.current = false;
+    } else if (wpCam) {
+      const desired = camDesired.current;
+      desired.set(wpCam.x, wpCam.y, wpCam.z);
+      if (wallCamSnap.on) camera.position.copy(desired);
+      else camera.position.lerp(desired, 1 - Math.exp(-dt * 5));
+      wallCamSnap.on = false;
+      camera.lookAt(wpCam.lx, wpCam.ly, wpCam.lz);
       mktCam.current = false;
     } else if (worldId === "meadow" && marketCamOn()) {
       // Run 158 b18 THE MARKET (OoT Castle Town): arriving, the camera hangs high and wide behind him over the lane
