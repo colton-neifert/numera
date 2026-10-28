@@ -1097,16 +1097,20 @@ export function Humanoid({
 
   // Pose blend: the climb/swim/ride/ground branches each write absolute joint angles, so switching between them
   // popped. For a short window after the state changes, ease every joint from what was on screen last frame.
-  const blendRef = useRef<{ key: string; t: number; prev: Float32Array | null }>({ key: "", t: 0, prev: null });
+  const blendRef = useRef<{ key: string; t: number; rate?: number; prev: Float32Array | null }>({ key: "", t: 0, prev: null });
   const blendPose = (dt: number) => {
     const b = blendRef.current;
-    const key = live.mounted || live.mountT > 0 || live.dismountT > 0 ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : "base";
-    if (b.key && key !== b.key) b.t = 0.26;
+    // Run 158 SHIELD_EASE (Payton): raising and dropping the shield snapped the arm, torso and legs in one frame.
+    // Guard is its own pose key now, so the shared joint blend eases both into the block and back out of it.
+    const key = live.mounted || live.mountT > 0 || live.dismountT > 0 ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : live.shieldUp && live.hasShield ? (live.shieldKneel ? "kneel" : "guard") : "base";
+    // Leaving the guard eases out a little slower (0.4 s), so the shield comes back down rather than dropping.
+    const leaveGuard = (b.key === "guard" || b.key === "kneel") && key === "base";
+    if (b.key && key !== b.key) { b.t = leaveGuard ? 0.42 : 0.26; b.rate = leaveGuard ? 8 : 15; }
     b.key = key;
     const joints = [root.current, torso.current, head.current, lArm.current, rArm.current, lFore.current, rFore.current, lLeg.current, rLeg.current, lShin.current, rShin.current];
     if (!b.prev) b.prev = new Float32Array(joints.length * 4);
     const p = b.prev;
-    const k = b.t > 0 ? 1 - Math.exp(-dt * 15) : 1;
+    const k = b.t > 0 ? 1 - Math.exp(-dt * (b.rate ?? 15)) : 1;
     for (let n = 0; n < joints.length; n++) {
       const o = joints[n];
       if (!o) continue;

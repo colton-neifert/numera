@@ -1,0 +1,26 @@
+// Run 158: hold R (shield) then release; sample the hero's left-arm pitch and grab frames (checks the guard ease).
+import { chromium } from "playwright";
+const out = process.argv[2] || "/tmp/guard";
+const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+const p = await b.newPage({ viewport: { width: 640, height: 480 } });
+p.setDefaultTimeout(180000);
+await p.goto("http://127.0.0.1:8080/", { waitUntil: "domcontentloaded" });
+await p.waitForFunction(() => Boolean(window.__gameTest));
+await p.evaluate(() => window.__gameTest.boot());
+await p.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__scene);
+await p.waitForTimeout(4000);
+await p.evaluate(() => { window.__gameTest.set({ hasShield: true }); window.__gameTest.live().hasShield = true;
+  const l = window.__gameTest.live(); setInterval(() => { l.shotCam = { x: l.x - 2.6, y: l.y + 1.5, z: l.z - 2.4, lx: l.x, ly: l.y + 0.7, lz: l.z }; }, 16);
+  let arm = null; window.__scene.traverse((o) => { if (o.name === "heroArmL") arm = o; }); window.__arm = arm; window.__log = [];
+  const t0 = performance.now(); const tick = () => { window.__log.push(`${((performance.now() - t0) | 0)}:${arm.rotation.x.toFixed(2)}:${l.shieldUp ? 1 : 0}`); requestAnimationFrame(tick); }; tick(); });
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${out}-rest.png` });
+await p.keyboard.down("KeyR");
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${out}-guard.png` });
+await p.keyboard.up("KeyR");
+await p.waitForTimeout(90);
+await p.screenshot({ path: `${out}-return.png` });
+await p.waitForTimeout(1200);
+console.log((await p.evaluate(() => window.__log)).filter((_, i, a) => i % 2 === 0).join(" "));
+await b.close();
