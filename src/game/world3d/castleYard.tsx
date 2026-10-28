@@ -35,7 +35,7 @@ const GUARD: HumanLook = {
   beard: true,
 };
 
-type Stock = { id: string; name: string; blurb: string; price: number; tint: string };
+type Stock = { id: string; name: string; blurb: string; price: number; tint: string; /** Run 161: hearts it fills, shown as heart icons (hp; -1 = all). */ hp?: number };
 type Shop = {
   id: string;
   shopName: string;
@@ -79,7 +79,7 @@ const SHOPS: Shop[] = [
     items: [
       { id: "shield", name: "Oak shield", blurb: "Wood planks and the oak mark. Fire can burn it.", price: 80, tint: "#2f6a38" },
       { id: "steel", name: "Oakstead steel shield", blurb: "Steel with the oak mark in gold. Fire can't burn it.", price: 180, tint: "#9aa2ac" },
-      { id: "hearts", name: "Plaster and linen", blurb: "A field dressing. Heals a little.", price: 20, tint: "#e8d0d0" },
+      { id: "hearts", name: "Plaster and linen", blurb: "A field dressing.", hp: 4, price: 20, tint: "#e8d0d0" },
     ],
   },
   {
@@ -105,8 +105,8 @@ const SHOPS: Shop[] = [
     awning: "#c9a24a",
     tunic: "#d8b070",
     items: [
-      { id: "bread", name: "Brown bread", blurb: "A heal of four.", price: 8, tint: "#d8b070" },
-      { id: "stew", name: "Castle stew", blurb: "A heal of eight.", price: 18, tint: "#8a4030" },
+      { id: "bread", name: "Brown bread", blurb: "Fresh from the oven.", hp: 4, price: 8, tint: "#d8b070" },
+      { id: "stew", name: "Castle stew", blurb: "Thick and hot.", hp: 8, price: 18, tint: "#8a4030" },
     ],
   },
   {
@@ -118,8 +118,8 @@ const SHOPS: Shop[] = [
     awning: "#3a6a58",
     tunic: "#2a5a48",
     items: [
-      { id: "red", name: "Red bottle", blurb: "A heal of twelve.", price: 22, tint: "#c04040" },
-      { id: "full", name: "Wake tonic", blurb: "Fills your health.", price: 40, tint: "#e8e0a0" },
+      { id: "red", name: "Red bottle", blurb: "A red drink in a bottle.", hp: 12, price: 22, tint: "#c04040" },
+      { id: "full", name: "Wake tonic", blurb: "Fills every heart.", hp: -1, price: 40, tint: "#e8e0a0" },
     ],
   },
   {
@@ -158,6 +158,7 @@ function showItem(shop: Shop, index: number, note = "") {
     name: item.name,
     blurb: item.blurb,
     price: item.price,
+    hp: item.hp,
   };
 }
 

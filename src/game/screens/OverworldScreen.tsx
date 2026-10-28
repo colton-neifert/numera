@@ -12,7 +12,7 @@ import { Component, useEffect, useId, useRef, useState, type ReactNode } from "r
 import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
-import { CompassRose, GemRow, Hearts, QuestWhisper, Rupees, SecretToast } from "../components/Hud";
+import { CompassRose, GemRow, HeartGain, Hearts, QuestWhisper, Rupees, SecretToast } from "../components/Hud";
 import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
 import { testGearPatch, TEST_ALL_GEAR, completeGamePatch, COMPLETE_SAVE, kitExtrasPatch } from "../kit";
@@ -1976,7 +1976,11 @@ export function OverworldScreen() {
             </div>
             <div className="text-center">
               <p className="font-display text-lg leading-tight text-[#fbe9b0]">{bazaar.name}</p>
-              <p className="mt-0.5 text-sm text-[#e8dcc4]">{bazaar.blurb}</p>
+              <p className="mt-0.5 text-sm text-[#e8dcc4]">
+                {bazaar.blurb}
+                {/* Run 161 (Payton): heart amounts as heart icons, not numbers. */}
+                {bazaar.hp ? <HeartGain className="ml-1.5" size={15} {...(bazaar.hp < 0 ? { label: "All" } : { hp: bazaar.hp })} /> : null}
+              </p>
               <p className="mt-1.5 text-sm">
                 <span className="ware-tag tabular">{bazaar.price}</span>
                 <span className="ml-2 text-sm text-[#c8b090]">you have {coins}</span>

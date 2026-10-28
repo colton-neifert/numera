@@ -83,6 +83,7 @@ export const live = {
     name: string;
     blurb: string;
     price: number;
+    hp?: number;
   },
   /** Oakstead stall: the ware your pointer/focus is on, so the counter can ring it in gold. */
   shopPick: null as string | null,
