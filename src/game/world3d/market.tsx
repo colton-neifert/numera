@@ -370,28 +370,28 @@ function Ground() {
       </mesh>
       <mesh position={[0, 0.0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[PLAZA_R + 3.6, 48]} />
-        {lamb("#a8a092", { kind: "stone" })}
+        {lamb("#bab09e", { kind: "stone" })}
       </mesh>
       {[4.5, 8.5, 12.5, 16.5].map((r, i) => (
         <mesh key={r} position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <ringGeometry args={[r - 0.18, r + 0.18, 56]} />
-          {lamb(i % 2 ? "#938a7c" : "#8a8172", { kind: "stone" })}
+          {lamb(i % 2 ? "#aca08e" : "#a29684", { kind: "stone" })}
         </mesh>
       ))}
       {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
         <mesh key={`s${k}`} position={[0, 0.011, 0]} rotation={[-Math.PI / 2, 0, (k / 8) * Math.PI * 2]} receiveShadow>
           <planeGeometry args={[0.28, PLAZA_R * 2]} />
-          {lamb("#958c7e", { kind: "stone" })}
+          {lamb("#aea290", { kind: "stone" })}
         </mesh>
       ))}
       {/* lanes */}
       <mesh position={[0, 0.006, -24]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[SOUTH_LANE.hw * 2 + 1, 14]} />
-        {lamb("#a09888", { kind: "stone" })}
+        {lamb("#bcb09c", { kind: "stone" })}
       </mesh>
       <mesh position={[0, 0.006, 22]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[NORTH_LANE.hw * 2 + 1, 12]} />
-        {lamb("#a09888", { kind: "stone" })}
+        {lamb("#bcb09c", { kind: "stone" })}
       </mesh>
     </group>
   );
@@ -474,6 +474,10 @@ export function MarketTown() {
   );
   return (
     <group ref={root} visible={false}>
+      {/* Run 158 b22 (Payton: the Market houses and the first frame after the fade read dark): the low sun leaves the
+          lane and half the plaza walls in shade, so the town gets a warm sky/bounce fill of its own (Sled Hill does
+          the same). It only counts while the Market is shown. */}
+      <hemisphereLight args={["#fff1d8", "#d8c4a0", 0.62]} />
       <Ground />
       <Fountain />
       <TownWall />
