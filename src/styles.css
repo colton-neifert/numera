@@ -293,6 +293,22 @@ button:focus-visible {
   stroke: none;
 }
 
+/* Run 158 b27 HEART_PULSE: the heart in use beats (lub-dub, then rest), ~1.0 -> 1.15. Transform only. */
+.heart-icon.heart-beat {
+  transform-origin: 50% 60%;
+  animation: heart-beat 1.15s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes heart-beat {
+  0%, 46%, 100% { transform: scale(1); }
+  12% { transform: scale(1.15); }
+  24% { transform: scale(1.02); }
+  34% { transform: scale(1.11); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heart-icon.heart-beat { animation: none; }
+}
+
 .rupee-count {
   display: inline-flex;
   align-items: center;

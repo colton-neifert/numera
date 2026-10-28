@@ -16,13 +16,19 @@ export const HP_PER_HEART = 4;
 export function Hearts({ hp, max, size = 15 }: { hp: number; max: number; size?: number; extra?: number }) {
   const total = Math.max(1, Math.min(24, Math.round(max / HP_PER_HEART)));
   const fill = hp / HP_PER_HEART;
+  const states = Array.from({ length: total }, (_, i) => {
+    const left = fill - i;
+    return left >= 0.99 ? "full" : left >= 0.4 ? "half" : "empty";
+  }) as ("full" | "half" | "empty")[];
+  // Run 158 b27 HEART_PULSE (Payton, OoT): the last heart that still has health in it beats gently (CSS transform
+  // only, so it stays on the compositor on iPad). It moves as health changes.
+  let beat = -1;
+  for (let i = states.length - 1; i >= 0; i--) if (states[i] !== "empty") { beat = i; break; }
   return (
     <div className="heart-row" aria-label={`${hp} of ${max} health`}>
-      {Array.from({ length: total }, (_, i) => {
-        const left = fill - i;
-        const state = left >= 0.99 ? "full" : left >= 0.4 ? "half" : "empty";
-        return <HeartIcon key={i} state={state} size={size} />;
-      })}
+      {states.map((state, i) => (
+        <HeartIcon key={i} state={state} size={size} beat={i === beat} />
+      ))}
     </div>
   );
 }
@@ -49,14 +55,14 @@ export function HeartGain({ hp, label, size = 14, className = "" }: { hp?: numbe
   );
 }
 
-export function HeartIcon({ state, size }: { state: "full" | "half" | "empty"; size: number }) {
+export function HeartIcon({ state, size, beat = false }: { state: "full" | "half" | "empty"; size: number; beat?: boolean }) {
   const clipId = useId().replace(/:/g, "");
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      className={`heart-icon ${state}`}
+      className={`heart-icon ${state}${beat ? " heart-beat" : ""}`}
       aria-hidden
     >
       {state === "half" ? (
