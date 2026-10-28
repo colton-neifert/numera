@@ -9,7 +9,7 @@ import { secretFound } from "./discovery";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { playerMaxHp } from "../content";
-import { lamb } from "./mats";
+import { lamb, shadeFillPatch } from "./mats";
 
 /**
  * Run 158 CANYON_WALL (Payton, OoT reference): Oakstead Field's border was three rows of stacked pine cones and a
@@ -463,13 +463,16 @@ function NookView({ n }: { n: Nook }) {
   );
 }
 
+const RING_FILL = shadeFillPatch(0.45);
+
 export function CanyonRing() {
   const geo = useMemo(buildRing, []);
   const tex = useMemo(canyonTex, []);
   return (
     <group userData={{ noCull: true }}>
       <mesh geometry={geo} castShadow receiveShadow>
-        <meshLambertMaterial vertexColors map={tex} />
+        {/* Run 161 CLIFF_FILL: warm bounce on the shaded faces so the ring reads brown, not black. */}
+        <meshLambertMaterial vertexColors map={tex} onBeforeCompile={RING_FILL} customProgramCacheKey={() => "canyon-ring-fill"} />
       </mesh>
       {NOOKS.map((n) => (
         <NookView key={n.id} n={n} />

@@ -5,6 +5,7 @@
 //   position (no UVs needed), so faces have grain, blotches and seams instead of one flat tone. Matte, no shine.
 import * as THREE from "three";
 import { canyonTex } from "./canyonWall";
+import { shadeFillPatch } from "./mats";
 
 export function smoothByPosition(geo: THREE.BufferGeometry, creaseDeg = 50) {
   const pos = geo.getAttribute("position");
@@ -58,8 +59,10 @@ export function rockDetailMaterial(scale = 0.09, strength = 1) {
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   const tex = canyonTex();
-  m.customProgramCacheKey = () => `rock-detail-${k}`;
+  m.customProgramCacheKey = () => `rock-detail-fill-${k}`;
+  const fill = shadeFillPatch(0.4); // Run 161 CLIFF_FILL: shaded faces keep their warm brown
   m.onBeforeCompile = (sh) => {
+    fill(sh);
     sh.uniforms.uRockTex = { value: tex };
     sh.uniforms.uRockScale = { value: scale };
     sh.uniforms.uRockK = { value: strength };

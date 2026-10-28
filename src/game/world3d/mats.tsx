@@ -349,6 +349,30 @@ function hairWindPatch(sh: { uniforms: Record<string, { value: unknown }>; verte
     );
 }
 
+/**
+ * Run 161 CLIFF_FILL (Payton: tall BROWN textured cliffs like OoT): the canyon ring and big rock landforms went
+ * near-black on the faces turned from the sun, so the field's walls read as a dark band. This adds a warm bounce
+ * fill of the surface's own (textured, vertex-coloured) colour, strongest on the shaded side and fading on the
+ * sunlit side, scaled by the same day/indoor dial as the rim (RIM_AMOUNT), so nights and caves stay dark.
+ */
+export function shadeFillPatch(amount = 0.42) {
+  return (sh: { uniforms: Record<string, { value: unknown }>; fragmentShader: string }) => {
+    sh.uniforms.uFillSun = { value: atmo.sunDir };
+    sh.uniforms.uFillAmt = RIM_AMOUNT;
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uFillSun; uniform float uFillAmt;")
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        {
+          vec3 fS = normalize((viewMatrix * vec4(uFillSun, 0.0)).xyz);
+          float fShade = 1.0 - smoothstep(-0.15, 0.55, dot(normalize(normal), fS));
+          totalEmissiveRadiance += diffuseColor.rgb * (0.08 + ${amount.toFixed(3)} * fShade) * uFillAmt;
+        }`,
+      );
+  };
+}
+
 /** Shared dial for the rim strength; DayNight lowers it at night and indoors. */
 export const RIM_AMOUNT = { value: 0.85 };
 
