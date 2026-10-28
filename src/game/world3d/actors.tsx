@@ -1267,9 +1267,9 @@ export function Humanoid({
       const k = Math.sin(blockKick.current * Math.PI * 0.5);
       // Run 92: solved in CharLab so the raised shield's face looks straight ahead (toward -z), tipped back a little and
       // turned slightly out to the left; it used to face down and behind once the arm came forward.
-      shieldUpG.current.rotation.set(0.7 - k * 0.3 - live.shieldTilt * 0.4, -0.69, 2.43 + k * 0.12);
-      // Run 61: held 0.08 further out to the side (was x 0.02) so the raised rim no longer sinks into the chest.
-      shieldUpG.current.position.set(-0.1, -0.31 + k * 0.035, -0.09 - k * 0.05); // Run 92: out in front of the fist
+      // Run 158 SHIELD_STRAP: strapped on the forearm, face forward, tipped back a little; a clang knocks it back.
+      shieldUpG.current.rotation.set(0.38 - k * 0.25, -0.045, 1.8 + k * 0.1);
+      shieldUpG.current.position.set(-0.019, -0.161 + k * 0.02, 0.073 + k * 0.03);
     }
     if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (!live.shieldUp || riding));
     // Run 148 SONG_LESSON: the teacher plays while teaching (and when a wrong note makes him play it again).
@@ -2605,8 +2605,11 @@ export function Humanoid({
     }
     if (hero && live.shieldUp && !act && !live.heldRock && lArm.current) {
       // Run 92: mirrored front-to-back: the raised shield was held up behind the shoulder.
-      lArm.current.rotation.set(1.35 + live.shieldTilt * 0.45, -0.42, 0.08);
-      if (lFore.current) lFore.current.rotation.set(0.85, -0.15, 0.2);
+      // Run 158 SHIELD_STRAP (Payton): the fist gripped the shield's bottom edge and held it up by the face. Now the
+      // shield is strapped to the forearm: upper arm forward and down, forearm level across the chest (solved in
+      // screenshots/_r158solveShield.mjs), so the shield covers his front.
+      lArm.current.rotation.set(0.81 + live.shieldTilt * 0.3, 0, -0.08);
+      if (lFore.current) lFore.current.rotation.set(2.3, -0.3, 1.27);
       if (live.shieldKneel && lLeg.current && rLeg.current) {
         // Run 150 SHIELD_KNEEL: down on the right knee, left foot planted forward, crouched behind the shield.
         lLeg.current.rotation.set(1.45, 0.05, 0.06);
@@ -3451,8 +3454,8 @@ export function Humanoid({
               </mesh>
             ) : null}
             {hero ? (
-              <group ref={shieldUpG} name="heroShieldUp" visible={false} position={[-0.1, -0.31, -0.09]} rotation={[0.7, -0.69, 2.43]} scale={0.62}>
-                <HeroShield />
+              <group ref={shieldUpG} name="heroShieldUp" visible={false} position={[-0.019, -0.161, 0.073]} rotation={[0.38, -0.045, 1.8]} scale={0.7}>
+                <group position={[0, 0, 0.1]}>{/* Run 158 SHIELD_STRAP: face stands off the forearm so the fist stays behind it */}<HeroShield /></group>
               </group>
             ) : null}
           </group>

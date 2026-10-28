@@ -7,14 +7,18 @@ import { lamb } from "./mats";
 
 const W = 0.37; // half width
 const TOP = 0.44; // top corners
-const SCOOP = 0.075; // how far the top edge dips in the middle
-const TIP = -0.48; // bottom point
-const SIDE = 0.06; // y where the straight sides start curving to the point
+const SCOOP = 0.05; // how far the top edge dips in the middle (gentle)
+// Run 158 SHIELD_SHAPE (Payton): far less pointy. The sides run straight and parallel down to about belt height
+// (SIDE), then taper to a short, blunt point at the bottom centre.
+const TIP = -0.45; // bottom point
+const SIDE = -0.16; // y where the straight sides start tapering
 const topY = (x: number) => TOP - SCOOP * (1 - (x / W) * (x / W));
 const botY = (x: number) => {
   const u = Math.min(1, Math.abs(x) / W);
-  // sides come straight down to SIDE, then sweep in to the point (convex curve)
-  return TIP + (SIDE - TIP) * Math.sqrt(1 - (1 - u) * (1 - u));
+  // a soft shoulder at the sides, a near-straight taper, and a rounded (blunt) tip in the middle
+  const b = 0.16;
+  const v = (Math.sqrt(u * u + b * b) - b) / (Math.sqrt(1 + b * b) - b);
+  return TIP + (SIDE - TIP) * Math.pow(v, 0.9);
 };
 
 /** Closed outline, clockwise from the top-left corner. */
@@ -77,7 +81,7 @@ function parts() {
     rivets.push(new THREE.Vector3(q.x * 0.93, q.y * 0.95 + (q.y < 0 ? 0.0 : -0.01), 0.04 - 0.09 * (q.x / W) * (q.x / W) + 0.012));
   }
   // the mark follows the face's curve so it lies on the planks from any angle
-  const mark = new THREE.PlaneGeometry(0.56, 0.56, 10, 1);
+  const mark = new THREE.PlaneGeometry(0.64, 0.64, 12, 1);
   const mp = mark.getAttribute("position");
   for (let v = 0; v < mp.count; v++) {
     const x = mp.getX(v);
@@ -88,85 +92,113 @@ function parts() {
   return GEO;
 }
 
-/** The Oakstead mark in gold: spiral -> trunk -> curling branches, curling roots, diamond sparks. */
+/**
+ * Run 158 SHIELD_EMBLEM (Payton, from the official Oakstead symbol): drawn as tapered calligraphic strokes on a
+ * 512 canvas so it stays crisp from the game camera. A spiral sits at the heart; the trunk below splits into two
+ * strands that cup round the spiral and rise to leaf points at the top; two branches leave the strands and curl
+ * down at the sides; two roots sweep out along the bottom; diamond sparks ring it (top, upper pair, side pair,
+ * lower pair, bottom).
+ */
 function emblemTex() {
+  const S = 512;
   const c = document.createElement("canvas");
-  c.width = c.height = 256;
+  c.width = c.height = S;
   const g = c.getContext("2d")!;
-  g.lineCap = "round";
-  g.lineJoin = "round";
-  const draw = (col: string, lw: number) => {
-    g.strokeStyle = col;
-    g.lineWidth = lw;
-    // spiral, centre (128,150), winding out to its top where the trunk rises
-    g.beginPath();
-    for (let t = 0; t <= 1; t += 0.01) {
-      const a = Math.PI * 2 * 2.1 * t + Math.PI * 0.5;
-      const r = 2 + 24 * t;
-      const x = 128 + Math.cos(a) * r, y = 150 - Math.sin(a) * r;
-      if (t === 0) g.moveTo(x, y);
-      else g.lineTo(x, y);
+  // reference-sheet coordinates (655 px sheet): the mark spans about x 175..478, y 102..515, centred near (326, 309)
+  const SPAN = 430;
+  const k = S / SPAN;
+  const ox = 326 - SPAN / 2, oy = 309 - SPAN / 2;
+  type P = [number, number];
+  const X = (q: P): P => [(q[0] - ox) * k, (q[1] - oy) * k];
+  const bez = (a: P, b: P, cc: P, d: P, t: number): P => {
+    const m = 1 - t;
+    return [m * m * m * a[0] + 3 * m * m * t * b[0] + 3 * m * t * t * cc[0] + t * t * t * d[0], m * m * m * a[1] + 3 * m * m * t * b[1] + 3 * m * t * t * cc[1] + t * t * t * d[1]];
+  };
+  // strokes are sampled to centre points with a width each (reference px), then stamped as discs per pass
+  const dots: [number, number, number][] = [];
+  const S3 = (a: P, b: P, cc: P, d: P, w0: number, w1: number) => {
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60;
+      const [x, y] = bez(a, b, cc, d, t);
+      dots.push([x, y, w0 + (w1 - w0) * t]);
     }
-    g.stroke();
-    // trunk
-    g.beginPath();
-    g.moveTo(128, 126);
-    g.quadraticCurveTo(132, 104, 128, 78);
-    g.stroke();
-    // branches with curled tips
-    const curl = (sx: number, sy: number, cx: number, cy: number, ex: number, ey: number, dir: number, rr: number) => {
+  };
+  const mir = (q: P): P => [652 - q[0], q[1]];
+  const both = (a: P, b: P, cc: P, d: P, w0: number, w1: number) => {
+    S3(a, b, cc, d, w0, w1);
+    S3(mir(a), mir(b), mir(cc), mir(d), w0, w1);
+  };
+  // each half of the tree: a leaf point at the top, the strand round the outside of the spiral, in to the trunk,
+  // down the trunk, and out into a long root
+  both([252, 150], [268, 172], [284, 192], [300, 208], 3, 21); // leaf point
+  both([300, 208], [245, 212], [202, 246], [200, 298], 21, 22); // over the shoulder
+  both([200, 298], [198, 350], [248, 384], [290, 400], 22, 22); // down round the spiral
+  both([290, 400], [306, 408], [312, 420], [312, 440], 22, 20); // into the trunk
+  both([312, 440], [312, 462], [312, 470], [300, 482], 20, 17); // trunk
+  both([300, 482], [272, 496], [240, 502], [208, 508], 17, 2); // the long root
+  both([305, 482], [296, 492], [288, 500], [281, 512], 9, 2); // the short inner root
+  // the side branches: leave the strand low, swing out and hook up to a point
+  both([250, 394], [210, 386], [172, 364], [166, 330], 20, 14);
+  both([166, 330], [163, 312], [164, 296], [168, 282], 14, 3);
+  // the spiral: nearly two turns from a curled centre, its outer end running down into the trunk
+  const turns = 1.8;
+  for (let i = 0; i <= 160; i++) {
+    const t = i / 160;
+    const ang = Math.PI / 2 - Math.PI * 2 * turns * (1 - t);
+    const r = 8 + 70 * t;
+    dots.push([326 + Math.cos(ang) * r, 304 + Math.sin(ang) * r, 10 + 12 * Math.min(1, t * 1.6)]);
+  }
+  S3([326, 376], [326, 386], [322, 396], [318, 408], 22, 20);
+  S3([326, 376], [326, 386], [330, 396], [334, 408], 22, 20);
+  const diamonds: [number, number, number, number, number][] = [
+    // x, y, half-length, half-width, angle
+    [326, 155, 52, 15, 0],
+    [207, 202, 23, 9, -0.62],
+    [445, 202, 23, 9, 0.62],
+    [180, 247, 30, 9, 1.17],
+    [472, 247, 30, 9, -1.17],
+    [261, 437, 28, 9, 0.93],
+    [391, 437, 28, 9, -0.93],
+    [327, 510, 34, 11, 0],
+  ];
+  const pass = (col: string, grow: number, dx = 0, dy = 0) => {
+    g.fillStyle = col;
+    for (const [x, y, w] of dots) {
+      const [cx, cy] = X([x, y]);
       g.beginPath();
-      g.moveTo(sx, sy);
-      g.quadraticCurveTo(cx, cy, ex, ey);
-      g.arc(ex + dir * rr, ey, rr, dir > 0 ? Math.PI : 0, dir > 0 ? Math.PI * 2.6 : -Math.PI * 1.6, dir < 0);
-      g.stroke();
-    };
-    curl(128, 102, 92, 98, 66, 70, 1, 11);
-    curl(128, 102, 164, 98, 190, 70, -1, 11);
-    curl(128, 84, 116, 62, 112, 42, 1, 7);
-    curl(128, 84, 140, 62, 144, 42, -1, 7);
-    // roots under the spiral
-    curl(122, 174, 100, 186, 80, 206, 1, 9);
-    curl(134, 174, 156, 186, 176, 206, -1, 9);
-    g.beginPath();
-    g.moveTo(128, 176);
-    g.lineTo(128, 214);
-    g.stroke();
+      g.arc(cx + dx, cy + dy, Math.max(0.5, (w * 0.5 + grow) * k), 0, Math.PI * 2);
+      g.fill();
+    }
+    for (const [x, y, L, Wd, a] of diamonds) {
+      const [cx, cy] = X([x, y]);
+      const l = Math.max(1, L + grow * 1.6), wd = Math.max(0.5, Wd + grow);
+      g.save();
+      g.translate(cx + dx, cy + dy);
+      g.rotate(a);
+      g.beginPath();
+      g.moveTo(0, -l * k);
+      g.lineTo(wd * k, 0);
+      g.lineTo(0, l * k);
+      g.lineTo(-wd * k, 0);
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
   };
-  draw("#4a3008", 18);
-  draw("#e2bb48", 10);
-  draw("#fff0b0", 2.2);
-  // diamond sparks
-  const spark = (x: number, y: number, s: number) => {
-    g.beginPath();
-    g.moveTo(x, y - s);
-    g.lineTo(x + s * 0.6, y);
-    g.lineTo(x, y + s);
-    g.lineTo(x - s * 0.6, y);
-    g.closePath();
-    g.fillStyle = "#4a3008";
-    g.fill();
-    g.beginPath();
-    g.moveTo(x, y - s * 0.72);
-    g.lineTo(x + s * 0.4, y);
-    g.lineTo(x, y + s * 0.72);
-    g.lineTo(x - s * 0.4, y);
-    g.closePath();
-    g.fillStyle = "#f2d060";
-    g.fill();
-  };
-  spark(40, 128, 13);
-  spark(216, 128, 13);
-  spark(56, 34, 10);
-  spark(200, 34, 10);
-  spark(128, 20, 9);
-  spark(62, 222, 8);
-  spark(194, 222, 8);
+  pass("#2e1c06", 3.2, 1.5, 2.5); // carved shadow, down-right, so it reads as inlaid on the wood
+  pass("#a87420", 0.6);
+  pass("#d8a640", -1.2, -0.6, -0.6);
+  pass("#f2d27a", -4.5, -1.6, -1.6); // pale gold highlight down the middle of every stroke
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
   return t;
 }
+
+/** QA: the emblem canvas as a PNG data URL (screenshots/_r158emblem.mjs). */
+export const __emblemDataUrl = () => (emblemTex().image as HTMLCanvasElement).toDataURL();
 
 const PLANK_COLS = ["#b98e58", "#a87c48", "#c29a62", "#ab8250", "#b48a56"];
 export function DekuShield() {
@@ -188,7 +220,7 @@ export function DekuShield() {
         </mesh>
       ))}
       {/* the gold mark, on the face, centred a little high */}
-      <mesh geometry={P.mark} position={[0, 0.03, 0]}>
+      <mesh geometry={P.mark} position={[0, 0.0, 0]}>
         <meshLambertMaterial map={P.emblem} transparent alphaTest={0.4} />
       </mesh>
       {/* back: a cross batten and a leather arm strap + grip */}
