@@ -1,3 +1,4 @@
+import { HERO_OUTFITS } from "../heroOutfits";
 import { MIX_DEFS, mixArt } from "../mixes";
 /** Faceted polygon item portraits — readable silhouettes with marks, not baby toys. */
 
@@ -559,6 +560,22 @@ export const WARE_ART: Record<string, string> = {
 };
 
 export const ITEM_ART_IDS = () => Object.keys(ITEMS);
+
+// Run 158 b36: outfit icons, the tunic silhouette in each outfit's colours.
+for (const o of HERO_OUTFITS) {
+  ITEMS[`outfit-${o.id}`] = {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="30,14 42,10 48,18 54,10 66,14 82,30 72,40 66,34 66,84 30,84 30,34 24,40 14,30" fill="${o.tunic}" stroke="#00000055" stroke-width="2"/>
+      <polygon points="42,10 48,18 54,10 52,24 44,24" fill="${o.sash}"/>
+      <polygon points="30,52 66,52 66,58 30,58" fill="${o.sash}"/>
+      <polygon points="34,62 46,62 46,84 34,84" fill="${o.pants}"/>
+      <polygon points="50,62 62,62 62,84 50,84" fill="${o.pants}"/>
+      <polygon points="32,80 46,80 46,88 30,88" fill="${o.boots}"/>
+      <polygon points="50,80 64,80 66,88 50,88" fill="${o.boots}"/>
+    `,
+  };
+}
 
 export function ItemArt({ id, className = "" }: { id: string; className?: string }) {
   const art = ITEMS[id] ?? ITEMS.rock!;

@@ -47,7 +47,7 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
     } else airHurt.current = 0;
     const hot = pools.length > 0 && !live.house && inHeat(live.x, live.z, pools);
     live.inHeat = hot;
-    if (hot && g.wearSuit !== "heat") {
+    if (hot && g.wearSuit !== "heat" && g.heroOutfit !== "fire") {
       if (!warned.current) {
         warned.current = true;
         live.hint = g.hasHeatSuit ? "Too hot! Wear the Heat Suit." : "Too hot! The lava heat burns.";

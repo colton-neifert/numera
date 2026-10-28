@@ -1,3 +1,4 @@
+import { heroOutfitById } from "../heroOutfits";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { payOnce } from "./discovery";
 import { isSwingHeld } from "../input";
@@ -4008,7 +4009,9 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
   const shirtOff = useGame((s) => s.shirtOff) && gender === "boy" && !wear;
   // Temple suits recolour the whole outfit so they read at a glance: Water Suit blue-green with a pale
   // sea-foam sash, Heat Suit brick red with an ember-orange sash. The hero's own colours come back when taken off.
-  const suit = wear === "water" ? SUIT_LOOK.water : wear === "heat" ? SUIT_LOOK.heat : null;
+  const outfitId = useGame((s) => s.heroOutfit);
+  // Run 158 b36: a picked outfit recolours the same real hero model (face, hair and body stay his own).
+  const suit = wear === "water" ? SUIT_LOOK.water : wear === "heat" ? SUIT_LOOK.heat : heroOutfitById(outfitId);
   return (
     <Humanoid
       look={{

@@ -1,3 +1,4 @@
+import { normHeroOutfit, type HeroOutfitId } from "./heroOutfits";
 import { live, parseDinnerInvite, formatHour, afterMeal, blankDine } from "./world3d/live";
 import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix } from "./audio";
 
@@ -131,6 +132,9 @@ type GameStore = {
   hasHeatSuit: boolean;
   hasLantern: boolean;
   wearSuit: SuitWear;
+  /** Run 158 b36: the 3D hero's outfit ("" = his own clothes). Saved. */
+  heroOutfit: HeroOutfitId | "";
+  setHeroOutfit: (o: HeroOutfitId | "") => void;
   /** Run 161 SHIRT_OFF: tunic off (session only, never saved; boy hero). */
   shirtOff: boolean;
   setShirtOff: (v: boolean) => void;
@@ -412,6 +416,7 @@ export const useGame = create<GameStore>()(
       hasHeatSuit: false,
       hasLantern: false,
       wearSuit: "",
+      heroOutfit: "",
       shirtOff: false,
       fish: 0,
       cooked: 0,
@@ -934,11 +939,12 @@ export const useGame = create<GameStore>()(
       setWear: (w) => {
         if (w === "water" && !get().hasWaterSuit) return;
         if (w === "heat" && !get().hasHeatSuit) return;
-        set(w ? { wearSuit: w, shirtOff: false } : { wearSuit: w });
+        set(w ? { wearSuit: w, shirtOff: false, heroOutfit: "" } : { wearSuit: w });
       },
+      setHeroOutfit: (o) => set(o ? { heroOutfit: normHeroOutfit(o), wearSuit: "", shirtOff: false } : { heroOutfit: "" }),
       setShirtOff: (v) => {
         if (v && get().heroGender === "girl") return;
-        set(v ? { shirtOff: true, wearSuit: "" } : { shirtOff: false });
+        set(v ? { shirtOff: true, wearSuit: "", heroOutfit: "" } : { shirtOff: false });
       },
       grantGem: (id) => {
         const gems = { ...get().gems, [id]: true };
@@ -1663,6 +1669,7 @@ export const useGame = create<GameStore>()(
         hasHeatSuit: s.hasHeatSuit,
         hasLantern: s.hasLantern,
         wearSuit: s.wearSuit,
+        heroOutfit: s.heroOutfit ?? "",
         fish: s.fish,
         cooked: s.cooked,
         pantry: s.pantry,
@@ -1696,6 +1703,7 @@ export const useGame = create<GameStore>()(
           horseName: typeof p.horseName === "string" ? p.horseName : "",
           hasHorse: Boolean(p.horseName),
           ...migrateRelics(p as unknown as Record<string, unknown>),
+          heroOutfit: normHeroOutfit((p as unknown as Record<string, unknown>).heroOutfit),
           mathSpots: normMathSpots(p.mathSpots),
           pantry: normPantry(p.pantry),
         };

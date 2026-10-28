@@ -1,3 +1,4 @@
+import { HERO_OUTFITS, type HeroOutfitId } from "../heroOutfits";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PANTRY, PANTRY_IDS, heartsLabel, type PantryId } from "../pantry";
 import { sfx, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setTalkMix, getTalkMix, setAmbMix, getAmbMix, setMuted } from "../audio";
@@ -21,7 +22,7 @@ const PAGES: { id: PageId; name: string }[] = [
   { id: "clothes", name: "Clothes" },
 ];
 const FOOD = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle", ...PANTRY_IDS]);
-const CLOTHES = new Set<string>(["waterSuit", "heatSuit", "tunic"]);
+const CLOTHES = new Set<string>(["waterSuit", "heatSuit", "tunic", ...HERO_OUTFITS.map((o) => `outfit-${o.id}`)]);
 const pageOf = (id: string): PageId => (FOOD.has(id) ? "food" : CLOTHES.has(id) ? "clothes" : "gear");
 /** Hearts each food fills (shown on its tile). */
 const HEARTS: Record<string, string> = {
@@ -66,6 +67,7 @@ export type PackId =
   | "heatSuit"
   | "bottle"
   | "tunic"
+  | `outfit-${HeroOutfitId}`
   | PantryId;
 
 type PackEntry = {
@@ -264,7 +266,9 @@ function useOwned(): PackEntry[] {
     list.push({
       id: "tunic",
       name: "Hero’s Tunic",
-      blurb: g.wearSuit
+      blurb: g.heroOutfit
+        ? "In your backpack. Use the outfit you have on again to take it off."
+        : g.wearSuit
         ? "Under the suit you have on. Use the suit again to take it off."
         : g.shirtOff && canStrip
           ? "In your backpack. Use it to put it back on. People in town are staring!"
@@ -272,7 +276,18 @@ function useOwned(): PackEntry[] {
             ? "What you have on now. Use to take it off. Swipe on yourself to spin around and look."
             : "What you have on now. Swipe on yourself to spin around and look.",
       action: canStrip ? "use" : "info",
-      equipped: !g.wearSuit && !g.shirtOff,
+      equipped: !g.wearSuit && !g.shirtOff && !g.heroOutfit,
+    });
+  }
+  // Run 158 b36 (Payton): the ten outfits, worn on the hero himself. Use one to put it on, again to take it off.
+  for (const o of HERO_OUTFITS) {
+    const on = g.heroOutfit === o.id;
+    list.push({
+      id: `outfit-${o.id}`,
+      name: o.name,
+      blurb: `${on ? "Worn. " : ""}${o.blurb} Protects from ${o.guards}.${on ? " Use to take it off." : " Use to wear it."}`,
+      action: "use",
+      equipped: on,
     });
   }
   list.push({
@@ -472,6 +487,13 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     if (cur.id === "tunic") {
       const st = useGame.getState();
       st.setShirtOff(!st.shirtOff);
+      sfx.ok();
+      return;
+    }
+    if (cur.id.startsWith("outfit-")) {
+      const o = cur.id.slice(7) as HeroOutfitId;
+      const st = useGame.getState();
+      st.setHeroOutfit(st.heroOutfit === o ? "" : o);
       sfx.ok();
       return;
     }
