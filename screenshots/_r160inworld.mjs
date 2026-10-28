@@ -1,0 +1,35 @@
+// Run 160: the villain standing in the live overworld (castle field, sunset) next to the hero. node screenshots/_r160inworld.mjs
+import { chromium } from "playwright";
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+page.on("pageerror", (e) => console.log("PAGE " + e.message));
+await page.goto(`http://127.0.0.1:8080/?gfx=high`, { waitUntil: "domcontentloaded" });
+await page.waitForTimeout(1500);
+const skip = page.getByRole("button", { name: /skip/i }).first();
+if (await skip.count()) await skip.click({ force: true });
+await page.waitForFunction(() => Boolean(window.__gameTest));
+await page.evaluate(() => window.__gameTest.boot());
+await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__scene, null, { timeout: 90000 });
+await page.waitForTimeout(2000);
+const [wx, wz] = (process.argv[2] ?? "14,50").split(",").map(Number);
+await page.evaluate(([x, z]) => { const l = window.__gameTest.live(); l.warpTo = { x, z }; }, [wx, wz]);
+await page.waitForTimeout(3000);
+const info = await page.evaluate(async () => {
+  const hr = window.__hero; const h = (hr.current ?? hr).position;
+  const { sampleH } = await import("/src/game/world3d/lush/grid.ts");
+  const vx = h.x + 5.2, vz = h.z + 8;
+  const vy = sampleH(vx, vz);
+  const m = await import("/src/game/world3d/veyrModel.tsx");
+  await m.mountVeyrInWorld(window.__scene, [vx, vy, vz], Math.PI + 0.45);
+  const l = window.__gameTest.live();
+  l.day = 0.515;
+  l.hint = "";
+  l.shotCam = { x: h.x - 1.5, y: h.y + 2.4, z: h.z - 5.5, lx: vx - 0.6, ly: vy + 3.0, lz: vz };
+  return { h: [h.x, h.y, h.z], v: [vx, vy, vz] };
+});
+console.log(JSON.stringify(info));
+await page.waitForTimeout(5000);
+await page.evaluate(() => { window.__gameTest.live().day = 0.515; });
+await page.waitForTimeout(800);
+await page.screenshot({ path: process.argv[3] ?? "screenshots/run160/villain-ingame.png" });
+await browser.close();
