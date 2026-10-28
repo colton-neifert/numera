@@ -1559,7 +1559,8 @@ export function OverworldScreen() {
             maxHp={maxHp}
             pad={padUi}
           />
-          {padUi ? (
+          {(
+            // Run 158 b34 (Payton): the ☰ menu on every screen, wide desktop too (no separate Backpack / Map buttons).
             // Run 158 MOBILE_HUD (Payton): on touch one small ☰ button opens Backpack, Map and the rarely used extras
             // (Call your horse), instead of two wide buttons always on screen.
             <div className="relative">
@@ -1591,28 +1592,6 @@ export function OverworldScreen() {
                 </div>
               ) : null}
             </div>
-          ) : (
-          <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="pointer-events-auto min-h-11 border-2 border-[#c9a227]/70 bg-[#1a1410] px-4 text-[#f6f1e6] shadow-md hover:bg-[#2a2218]"
-            onPointerDown={openPack}
-          >
-            Backpack
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="pointer-events-auto min-h-11 border-2 border-[#c9a227]/70 bg-[#1a1410] px-4 text-[#f6f1e6] shadow-md hover:bg-[#2a2218]"
-            onClick={() => {
-              sfx.map();
-              leaveOverworld();
-            }}
-          >
-            Map
-          </Button>
-          </div>
           )}
         </div>
       </div>
