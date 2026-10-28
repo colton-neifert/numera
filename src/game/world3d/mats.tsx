@@ -313,6 +313,42 @@ function rimPatch(sh: { uniforms: Record<string, { value: unknown }>; fragmentSh
     );
 }
 
+/** Run 161 HAIR_WIND: shared clock + strength for every hair material (HeroHair ticks it). */
+export const HAIR_WIND = { t: { value: 0 }, amt: { value: 1 } };
+if (typeof window !== "undefined") (window as unknown as { __hairWind?: unknown }).__hairWind = HAIR_WIND;
+
+/**
+ * Hair in the wind. Hair geometry lives in head space (skull centre (0,0.8,0.02), radii ~0.29/0.33/0.28), so a
+ * vertex's distance off the skull tells how free it is: roots on the scalp stay put, lock tips stir, and hanging
+ * hair (below the ears) swings most. The breeze blows along a fixed world direction turned into the head's frame,
+ * with slow gusts and a quick flutter; the phase comes from the character's world position so a crowd never
+ * moves in lockstep. Pure vertex math, no extra draw calls.
+ */
+function hairWindPatch(sh: { uniforms: Record<string, { value: unknown }>; vertexShader: string }) {
+  sh.uniforms.uHairT = HAIR_WIND.t;
+  sh.uniforms.uHairAmt = HAIR_WIND.amt;
+  sh.vertexShader = sh.vertexShader
+    .replace("#include <common>", "#include <common>\nuniform float uHairT; uniform float uHairAmt;")
+    .replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+      {
+        vec3 hd = (transformed - vec3(0.0, 0.8, 0.02)) / vec3(0.292, 0.326, 0.278);
+        float hFree = smoothstep(1.0, 1.28, length(hd));
+        float hHang = smoothstep(0.72, 0.3, transformed.y);
+        float hW = (hFree * 0.6 + hHang) * uHairAmt;
+        vec3 hOrg = modelMatrix[3].xyz;
+        float hPh = hOrg.x * 0.37 + hOrg.z * 0.53;
+        float hGust = 0.55 + 0.45 * sin(uHairT * 0.9 + hPh) * sin(uHairT * 0.37 + hPh * 1.7);
+        float hFl = sin(uHairT * 6.3 + hPh + transformed.y * 9.0 + transformed.x * 7.0);
+        vec3 hWind = normalize(transpose(mat3(modelMatrix)) * vec3(0.8, 0.0, 0.6));
+        vec3 hSide = normalize(cross(hWind, vec3(0.0, 1.0, 0.0)) + 1e-4);
+        transformed += (hWind * (0.022 * hGust + 0.006 * hFl) + hSide * 0.008 * hFl) * hW
+          + vec3(0.0, 0.004 * hFl * hW, 0.0);
+      }`,
+    );
+}
+
 /** Shared dial for the rim strength; DayNight lowers it at night and indoors. */
 export const RIM_AMOUNT = { value: 0.85 };
 
@@ -330,6 +366,8 @@ export function lamb(
     flat?: boolean;
     /** Characters: warm rim from the low sun plus a soft wrap, the key-art "lit from behind" look. */
     rim?: boolean;
+    /** Run 161: hair locks stir in the wind (vertex sway weighted by distance off the scalp and hang). */
+    wind?: boolean;
   },
 ) {
   const kind = opts?.kind ?? "default";
@@ -350,7 +388,17 @@ export function lamb(
     fog: true,
     depthWrite: opts?.transparent ? false : kind !== "water",
   };
-  const rim = opts?.rim ? { onBeforeCompile: rimPatch, customProgramCacheKey: rimKey } : null;
+  const rim = opts?.wind
+    ? {
+        onBeforeCompile: (sh: Parameters<typeof rimPatch>[0] & { vertexShader: string }) => {
+          if (opts?.rim) rimPatch(sh);
+          hairWindPatch(sh);
+        },
+        customProgramCacheKey: () => (opts?.rim ? "lush-rim-hairwind" : "lush-hairwind"),
+      }
+    : opts?.rim
+      ? { onBeforeCompile: rimPatch, customProgramCacheKey: rimKey }
+      : null;
   if (shiny) {
     return (
       <meshPhongMaterial

@@ -31,7 +31,7 @@ type HairLook = {
   brows?: string;
 };
 
-import { lamb as matLamb } from "./mats";
+import { HAIR_WIND, lamb as matLamb } from "./mats";
 import { capGeo, hairGeos, heroCapGeo, heroLab, scalpAt, type HairStyle } from "./hairLocks";
 const HERO_CAP_GEO = heroCapGeo();
 import { LushBlush, LushBrows, LushEyes, LushLids, LushMouth, LushSkull } from "./lush/face";
@@ -41,7 +41,7 @@ import { updateHeroFace } from "./heroFace";
 /** Shared storybook material — skin, cloth, metal, and wood react to light differently. */
 export function lamb(
   color: string,
-  opts?: { kind?: import("./mats").MatKind; emissive?: string; emit?: number; map?: THREE.Texture | null; side?: THREE.Side; flat?: boolean },
+  opts?: { kind?: import("./mats").MatKind; emissive?: string; emit?: number; map?: THREE.Texture | null; side?: THREE.Side; flat?: boolean; wind?: boolean },
 ) {
   return matLamb(color, { ...opts, rim: true });
 }
@@ -877,6 +877,10 @@ export function HeroHair({ color, style, hero, under }: { color: string; style?:
   // Run 147: the hero's "parted" look is Payton's Link-style center part (villagers keep the side part).
   const id: HairStyle = hero && base === "parted" ? "center" : base;
   const g = hairGeos(id, under);
+  // Run 161 HAIR_WIND: every mounted head ticks the one shared hair clock (cheap: a float write).
+  useFrame(({ clock }) => {
+    HAIR_WIND.t.value = clock.elapsedTime;
+  });
   const cols = useMemo(() => {
     // Highlights go warm (sunlit), never toward white, so brown hair does not turn grey.
     const lit = new THREE.Color(color).lerp(new THREE.Color(hero ? "#e8c470" : "#e0a860"), 0.24); // Run 147z7: hero highlight golden, not orange
