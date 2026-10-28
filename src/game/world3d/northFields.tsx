@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flowerHeadGeo } from "./pathProps";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { KEEP_Z, heightAt, pathU, treeSolids } from "./field";
@@ -33,7 +34,8 @@ const HOLLOW_DIR = (() => {
 
 const ROCK = new THREE.DodecahedronGeometry(1, 0);
 const TUFT = new THREE.ConeGeometry(0.32, 0.42, 5).translate(0, 0.21, 0);
-const BUD = new THREE.IcosahedronGeometry(0.11, 0);
+// Run 158 sweep: a real flower head (cupped petals), not a faceted gem-like ball.
+const BUD = flowerHeadGeo();
 
 function innerMargin(x: number, z: number) {
   const a = Math.atan2(z - RIDGE_C.z, x - RIDGE_C.x);

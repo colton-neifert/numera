@@ -1,4 +1,5 @@
 import { payOnce } from "./discovery";
+import { flowerHeadGeo } from "./pathProps";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -21,7 +22,8 @@ export const SUN_RING = { x: 150, z: 85, r: 9 };
 
 const ROCK = new THREE.DodecahedronGeometry(1, 0);
 const TUFT = new THREE.ConeGeometry(0.32, 0.42, 5).translate(0, 0.21, 0);
-const BUD = new THREE.IcosahedronGeometry(0.11, 0);
+// Run 158 sweep: a real flower head (cupped petals), not a faceted gem-like ball.
+const BUD = flowerHeadGeo();
 const N = 9;
 const FALLEN = 6;
 

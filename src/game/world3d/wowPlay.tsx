@@ -265,7 +265,11 @@ function KeepRoadBridge() {
       {/* Run 158: the bed's vertices are local, so place it at the bridge; it used to sit at the world origin
           (across the lamp path, 2 m up) as a floating grey slab. */}
       <mesh geometry={bed} position={[WOW_BRIDGE.x, 0, WOW_BRIDGE.z]} receiveShadow>
-        <meshLambertMaterial color="#8c806a" />
+        <meshLambertMaterial color="#6e6656" />
+      </mesh>
+      {/* Run 158 sweep: a thin trickle of water down the middle of the bed, so the bridge crosses a creek, not a slab. */}
+      <mesh geometry={bed} position={[WOW_BRIDGE.x, 0.03, WOW_BRIDGE.z]} scale={[1, 1, 0.5]} renderOrder={1}>
+        <meshLambertMaterial color="#5f8ea4" emissive="#1c3440" emissiveIntensity={0.25} transparent opacity={0.72} depthWrite={false} />
       </mesh>
       <instancedMesh ref={pebRef} args={[undefined, undefined, pebbles.length]} castShadow>
         <dodecahedronGeometry args={[1, 0]} />
@@ -274,7 +278,7 @@ function KeepRoadBridge() {
       <group position={[WOW_BRIDGE.x, y0, WOW_BRIDGE.z]} rotation={[pitch, 0, 0]}>
         {/* Stone footings either bank. */}
         {[-2.45, 2.45].map((z) => (
-          <mesh key={z} position={[0, -0.05, z]} castShadow receiveShadow>
+          <mesh key={z} position={[0, -0.16, z]} castShadow receiveShadow>
             <boxGeometry args={[3, 0.32, 0.55]} />
             {lamb("#8a857a", { kind: "stone" })}
           </mesh>
@@ -305,12 +309,10 @@ function KeepRoadBridge() {
           <boxGeometry args={[0.09, 0.09, 4.4]} />
           {lamb("#6a4a28", { kind: "wood" })}
         </mesh>
-        <mesh position={[1.32, 0.98, -1.05]} castShadow>
-          <boxGeometry args={[0.09, 0.09, 2.2]} />
-          {lamb("#6a4a28", { kind: "wood" })}
-        </mesh>
-        <mesh position={[1.36, 0.66, 0.92]} rotation={[0.62, 0, 0]} castShadow>
-          <boxGeometry args={[0.09, 0.09, 1.9]} />
+        {/* Run 158 sweep: the snapped right rail hung down across the walkway (Payton: "fence rail crossing into the
+            path"). Both rails are whole now. */}
+        <mesh position={[1.32, 0.98, 0]} castShadow>
+          <boxGeometry args={[0.09, 0.09, 4.4]} />
           {lamb("#6a4a28", { kind: "wood" })}
         </mesh>
       </group>

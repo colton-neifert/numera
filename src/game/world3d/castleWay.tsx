@@ -7,6 +7,7 @@ import { heightAt, pathU, KEEP_Z } from "./field";
 import { lamb } from "./mats";
 import { LushForest, type TreeSpec } from "./lush/trees";
 import { live } from "./live";
+import { flowerHeadGeo, flowerStemGeo, lanternFrameGeo, lanternGlassGeo } from "./pathProps";
 
 const Z0 = -28;
 const Z1 = KEEP_Z - 36; // stop short of the moat and the gate
@@ -85,27 +86,31 @@ export function CastleWay() {
   const bushSpots = useMemo<TreeSpec[]>(() => hedges.map((h, i) => ({ x: h.x, z: h.z, y: h.y, s: h.s[0], kind: "bush", seed: i * 7 + 1 })), [hedges]);
   const bloomR = useRef<THREE.InstancedMesh>(null);
   useInst(postR, posts);
-  useInst(capR, lamps.map((l) => ({ ...l, y: l.y + 0.2 })));
+  useInst(capR, lamps);
   useInst(lampR, lamps);
+  const stemR = useRef<THREE.InstancedMesh>(null);
   useInst(bloomR, blooms);
+  useInst(stemR, useMemo(() => blooms.map(({ c: _c2, ...b }) => b), [blooms]));
   return (
     <group>
       <instancedMesh ref={postR} args={[undefined, undefined, posts.length]} castShadow>
         <cylinderGeometry args={[0.07, 0.1, 2.2, 6]} />
         {lamb("#3a2a1c", { kind: "wood" })}
       </instancedMesh>
-      <instancedMesh ref={capR} args={[undefined, undefined, lamps.length]}>
-        <coneGeometry args={[0.24, 0.22, 4]} />
-        {lamb("#2a2622")}
+      {/* Run 158 sweep: an iron lantern (posts, hipped cap, finial) round a glowing pane, not a box under a cone. */}
+      <instancedMesh ref={capR} args={[lanternFrameGeo(), undefined, lamps.length]} castShadow>
+        {lamb("#2a2622", { kind: "metal" })}
       </instancedMesh>
-      <instancedMesh ref={lampR} args={[undefined, undefined, lamps.length]}>
-        <boxGeometry args={[0.24, 0.28, 0.24]} />
+      <instancedMesh ref={lampR} args={[lanternGlassGeo(), undefined, lamps.length]}>
         {lamb("#ffd27a", { emissive: "#ffb040", emit: 1.4 })}
       </instancedMesh>
       <LushForest spots={bushSpots} castShadow={live.quality === "high"} />
-      <instancedMesh ref={bloomR} args={[undefined, undefined, blooms.length]}>
-        <icosahedronGeometry args={[0.13, 0]} />
-        {lamb("#ffffff", { kind: "flower" })}
+      {/* Run 158 sweep: real flowers (cupped petals on a stem with leaves), not faceted gem-like balls. */}
+      <instancedMesh ref={bloomR} args={[flowerHeadGeo(), undefined, blooms.length]}>
+        {lamb("#ffffff", { kind: "flower", side: THREE.DoubleSide })}
+      </instancedMesh>
+      <instancedMesh ref={stemR} args={[flowerStemGeo(), undefined, blooms.length]}>
+        {lamb("#ffffff", { vertexColors: true, side: THREE.DoubleSide })}
       </instancedMesh>
     </group>
   );

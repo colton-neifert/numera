@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { lanternFrameGeo, lanternGlassGeo } from "./pathProps";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_LADDER, VX, VZ, POND, LOOK_AT, WATCH_SPIRE, WOW_BRIDGE, vPullT } from "./field";
@@ -59,14 +60,15 @@ function LanternPost({ x, z }: { x: number; z: number }) {
         {lamb("#3a2a1c")}
       </mesh>
       {/* Run 45: a lantern box on top, so by day it reads as a lamp post and not a bare black stick. */}
-      <mesh position={[0, 1.88, 0]}>
-        <boxGeometry args={[0.17, 0.22, 0.17]} />
-        <meshLambertMaterial color="#e6d29a" transparent opacity={0.55} />
-      </mesh>
-      <mesh position={[0, 2.05, 0]} rotation={[0, Math.PI / 4, 0]}>
-        <coneGeometry args={[0.16, 0.13, 4]} />
-        {lamb("#3a2a1c")}
-      </mesh>
+      {/* Run 158 sweep: the shared iron lantern (posts, hipped cap, finial) instead of a pale box under a cone. */}
+      <group position={[0, 1.93, 0]} scale={0.72}>
+        <mesh geometry={lanternFrameGeo()} castShadow>
+          {lamb("#2a2622", { kind: "metal" })}
+        </mesh>
+        <mesh geometry={lanternGlassGeo()}>
+          <meshLambertMaterial color="#e6d29a" transparent opacity={0.7} />
+        </mesh>
+      </group>
       <mesh ref={flame} position={[0, 1.88, 0]} visible={false}>
         <sphereGeometry args={[0.1, 6, 5]} />
         <meshBasicMaterial color="#f0b060" />

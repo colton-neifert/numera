@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
+import { flowerHeadGeo } from "./pathProps";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
 import { lamb } from "./mats";
@@ -59,7 +60,7 @@ const GEO = {
     return g;
   })(),
   slab: new THREE.CylinderGeometry(1, 1, 0.12, 6),
-  bloom: new THREE.OctahedronGeometry(1, 0),
+  bloom: flowerHeadGeo().clone().scale(10, 13, 10), // Run 158 sweep: petals, not an octahedron gem
   stem: (() => {
     const g = new THREE.ConeGeometry(1, 1, 4);
     g.translate(0, 0.5, 0);
