@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { CASTLE_FIELD, fieldEdgePoint, fieldEdgeR, heightAt } from "./field";
+import { CASTLE_FIELD, castleDent, fieldEdgePoint, fieldEdgeR, heightAt } from "./field";
 import { FIELD_GATES, GATE_HALF } from "./castleField";
 import { live } from "./live";
 import { isChestOpen, markChestOpen } from "./puzzles";
@@ -170,7 +170,8 @@ function buildRing() {
   const nr = ROWS.length;
   const vert = (a: number, ci: number, ri: number, arc: number) => {
     const row = ROWS[ri]!;
-    const H = 15 + ringNoise((ci / N) * 64, 64, 3) * 5 + ringNoise((ci / N) * 260, 260, 9) * 1.6;
+    // Run 158 b19: the cliff the castle is set into stands taller (frames the keep's back).
+    const H = 15 + ringNoise((ci / N) * 64, 64, 3) * 5 + ringNoise((ci / N) * 260, 260, 9) * 1.6 + castleDent(a) * 9;
     const nook = nookOf(a);
     const recess = nook && ri < NOOK_ROWS ? NOOK_DEPTH * Math.max(0, 1 - Math.max(0, arcM(a, nook.a) - NOOK_HALF + 0.6) / 0.8) : 0;
     const jit = row.abs && row.y < 0 ? 0 : 1;

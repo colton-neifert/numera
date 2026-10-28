@@ -170,13 +170,32 @@ export const JAIL_Z = 74;
 // near the middle; `r` is a nominal radius: castleFieldD()
 // returns r + (metres past the ellipse edge along the ray from the centre), so every "d vs r + offset" test (ring
 // rows, gate bands, arrivals) still reads in metres from the edge.
+/** How far behind the keep's centre the cliff's edge runs (moat outer edge is 34 m; inner rock face 1.9 m past this). */
+export const KEEP_BACK = 38;
 export const CASTLE_FIELD = { x: 0, z: 88, r: 150, rx: 172, rz: 60 };
 /** Ellipse radius from the centre toward (dx, dz). */
 export function fieldEdgeR(dx: number, dz: number) {
   const h = Math.hypot(dx, dz) || 1;
   const c = dx / h;
   const s = dz / h;
-  return 1 / Math.sqrt((c / CASTLE_FIELD.rx) ** 2 + (s / CASTLE_FIELD.rz) ** 2);
+  const base = 1 / Math.sqrt((c / CASTLE_FIELD.rx) ** 2 + (s / CASTLE_FIELD.rz) ** 2);
+  const w = castleDent(Math.atan2(s, c));
+  if (w <= 0) return base;
+  // Run 158 b19 CASTLE_CLIFF: behind the keep the cliff swings in and hugs the moat (KEEP_BACK m from the keep), so
+  // the castle stands set into the rock like the reference: its back is against the cliff, not open field.
+  const kz = KEEP_Z - CASTLE_FIELD.z;
+  const hug = kz * s + Math.sqrt(kz * kz * s * s + KEEP_BACK * KEEP_BACK - kz * kz);
+  return hug < base ? base - (base - hug) * w : base;
+}
+/** 0..1: how much the field edge at angle a (about the field centre) is pulled in to the castle cliff. */
+export function castleDent(a: number) {
+  const d = Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2)));
+  const W0 = 0.35;
+  const W = 0.85;
+  if (d >= W) return 0;
+  if (d <= W0) return 1;
+  const u = (W - d) / (W - W0);
+  return u * u * (3 - 2 * u);
 }
 /** Point `off` metres past the edge at angle a (atan2 about the centre). */
 export function fieldEdgePoint(a: number, off = 0) {
