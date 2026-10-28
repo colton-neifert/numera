@@ -22,6 +22,7 @@ import { NPCS } from "../dialogue";
 import { TreeHouse } from "./treeHouse";
 import { MagicYard } from "./magicYard";
 import { StaticMerge } from "./staticMerge";
+import { roofGeo, roofMaterial, roofDims } from "./roofGeo";
 import { worldTex } from "./tex";
 import { OakCounterWares, WareRack } from "./shopWares";
 
@@ -1007,11 +1008,7 @@ function shopSignMap() {
 }
 function ShopSign({ d }) {
 	return _jsxs("group", {
-		position: [
-			0,
-			2.92,
-			d * .5 + .1
-		],
+		position: [0, 3.62, d * .5 + .62],
 		children: [
 			_jsxs("mesh", {
 				position: [
@@ -1189,11 +1186,7 @@ function innSignMap() {
 }
 function InnSign({ d }) {
 	return _jsxs("group", {
-		position: [
-			0,
-			3.15,
-			d * .5 + .12
-		],
+		position: [0, 3.56, d * .5 + .62],
 		children: [
 			_jsxs("mesh", {
 				position: [
@@ -1254,11 +1247,7 @@ function loftSignMap() {
 }
 function LoftSign({ d }) {
 	return _jsxs("group", {
-		position: [
-			0,
-			3.05,
-			d * .5 + .12
-		],
+		position: [0, 3.6, d * .5 + .62],
 		children: [
 			_jsxs("mesh", {
 				position: [
@@ -1295,9 +1284,9 @@ function LoftSign({ d }) {
 // Chimney base height from the StoryRoof slope at the stack (z = -1.55), so the stack clears the roof on
 // deep houses too (the fixed 5.45 left the stack, and its smoke, inside the roof once d > ~11 m).
 function chimneyY(d) {
-	const half = d * .5 + .62;
-	const rise = Math.tan(.82) * half * .72;
-	return 3.12 + rise * (1 - 1.55 / half) - .5;
+	const { half, yE, yR } = roofDims(d);
+	const s = 1 - 1.55 / half;
+	return yE + (yR - yE) * (.8 * s + .2 * s * s) - .5;
 }
 function Chimney({ seed = 0, y = 5.45 }) {
 	const puffs = useRef([]);
@@ -1330,10 +1319,19 @@ function Chimney({ seed = 0, y = 5.45 }) {
 				],
 				castShadow: true,
 				children: [_jsx("boxGeometry", { args: [
-					.58,
+					.66,
 					1.7,
-					.58
-				] }), _jsx("meshStandardMaterial", { color: "#6a4a38" })]
+					.66
+				] }), _jsx("meshStandardMaterial", { color: "#a49886", map: worldTex("/game/world/stone.jpg", .7, 1.4), roughness: .95 })]
+			}),
+			// Run 159: a corbelled course under the cap and a clay flue pot, so the stack reads as built stone.
+			_jsxs("mesh", {
+				position: [0, 1.26, 0],
+				children: [_jsx("boxGeometry", { args: [.78, .14, .78] }), _jsx("meshStandardMaterial", { color: "#7a7062", roughness: .95 })]
+			}),
+			_jsxs("mesh", {
+				position: [.1, 1.68, .06],
+				children: [_jsx("cylinderGeometry", { args: [.12, .15, .36, 8] }), _jsx("meshStandardMaterial", { color: "#9a5a3a", roughness: .9 })]
 			}),
 			_jsxs("mesh", {
 				position: [
@@ -1342,10 +1340,10 @@ function Chimney({ seed = 0, y = 5.45 }) {
 					0
 				],
 				children: [_jsx("boxGeometry", { args: [
-					.72,
-					.16,
-					.72
-				] }), _jsx("meshStandardMaterial", { color: "#4a3224" })]
+					.74,
+					.12,
+					.74
+				] }), _jsx("meshStandardMaterial", { color: "#5a5248", roughness: .95 })]
 			}),
 			Array.from({ length: 7 }, (_, i) => _jsxs("mesh", {
 				ref: (el) => {
@@ -1365,126 +1363,11 @@ function Chimney({ seed = 0, y = 5.45 }) {
 		]
 	});
 }
-var SHINGLE_MAP = null;
-function shingleMap() {
-	if (SHINGLE_MAP) return SHINGLE_MAP;
-	const c = document.createElement("canvas");
-	c.width = 64;
-	c.height = 64;
-	const g = c.getContext("2d");
-	// Neutral shingles: the roof colour tints them, so a slate or moss roof does not turn black.
-	g.fillStyle = "#c8c2ba";
-	g.fillRect(0, 0, 64, 64);
-	const cols = ["#f2ece4", "#e2dcd2", "#ffffff", "#d6d0c6", "#ece6dc", "#dcd6cc"];
-	let i = 0;
-	for (let y = 0; y < 64; y += 8) {
-		const shift = y / 8 % 2 * 8;
-		for (let x = -10; x < 64; x += 16) {
-			g.fillStyle = cols[i++ % cols.length];
-			g.fillRect(x + shift, y + 1, 15, 6);
-			g.fillStyle = "rgba(40,30,24,0.28)";
-			g.fillRect(x + shift, y + 6, 15, 1);
-		}
-	}
-	const t = new CanvasTexture(c);
-	t.wrapS = RepeatWrapping;
-	t.wrapT = RepeatWrapping;
-	t.repeat.set(4.2, 3.4);
-	t.magFilter = NearestFilter;
-	t.minFilter = NearestFilter;
-	t.colorSpace = SRGBColorSpace;
-	SHINGLE_MAP = t;
-	return t;
-}
 const ROOF_COLS = ["#b4583a", "#c8763e", "#6c7c92", "#7a8c48", "#a24a34", "#b89456"];
-function roofTone(hex, amt) {
-	const c = new THREE.Color(hex);
-	c.lerp(new THREE.Color(amt < 0 ? "#1a120e" : "#fff4e0"), Math.abs(amt));
-	return `#${c.getHexString()}`;
-}
-const GABLE_CACHE = new Map();
-function gableGeo(half, rise) {
-	const key = `${half.toFixed(3)}:${rise.toFixed(3)}`;
-	let g = GABLE_CACHE.get(key);
-	if (!g) {
-		const s = new THREE.Shape();
-		s.moveTo(-half * .92, 0);
-		s.lineTo(half * .92, 0);
-		s.lineTo(0, rise + .06);
-		s.closePath();
-		g = new THREE.ExtrudeGeometry(s, { depth: .14, bevelEnabled: false });
-		g.translate(0, 0, -.07);
-		GABLE_CACHE.set(key, g);
-	}
-	return g;
-}
-function StoryRoof({ w, d, color = "#b4583a", map }) {
-	const pitch = .82;
-	const y0 = 3.12;
-	const half = d * .5 + .62;
-	const rise = Math.tan(pitch) * half * .72;
-	const slope = half / Math.cos(pitch) * .8;
-	const rows = 5;
-	const tiles = [];
-	// Chunky tile courses over flat-shaded slabs read as hand-made; the old fine shingle texture read as photo brick.
-	const shingle = map || null;
-	// Tile courses sit on the slab surface (centre + along-slope + a lift along the slab normal).
-	const yc = y0 + rise * .48;
-	const zc = half * .38;
-	const sp = Math.sin(pitch), cp = Math.cos(pitch);
-	for (let i = 0; i < rows; i++) {
-		const u = (i / (rows - 1) - .5) * slope * .84;
-		const y = yc - u * sp + .17 * cp;
-		const z = zc + u * cp + .17 * sp;
-		tiles.push(_jsxs("mesh", {
-			position: [0, y, z],
-			rotation: [pitch, 0, 0],
-			children: [_jsx("boxGeometry", { args: [w + 1.05, .1, .34] }), _jsx("meshStandardMaterial", { color: roofTone(color, i % 2 ? -.06 : -.16), flatShading: true })]
-		}, `n${i}`));
-		tiles.push(_jsxs("mesh", {
-			position: [0, y, -z],
-			rotation: [-pitch, 0, 0],
-			children: [_jsx("boxGeometry", { args: [w + 1.05, .1, .34] }), _jsx("meshStandardMaterial", { color: roofTone(color, i % 2 ? -.18 : -.26), flatShading: true })]
-		}, `s${i}`));
-	}
-	// Shared per (half, rise): this was built in the render body, so every re-render of a storey roof made a
-	// fresh ExtrudeGeometry and the old one was never disposed (GPU buffers piled up across a session).
-	const gable = gableGeo(half, rise);
-	const gableMat = { color: "#f3e6d2" };
-	return _jsxs(_Fragment, { children: [
-		_jsxs("mesh", {
-			geometry: gable,
-			position: [-w * .5 - .02, y0, 0],
-			rotation: [0, Math.PI / 2, 0],
-			castShadow: true,
-			children: [_jsx("meshLambertMaterial", gableMat)]
-		}),
-		_jsxs("mesh", {
-			geometry: gable,
-			position: [w * .5 + .02, y0, 0],
-			rotation: [0, Math.PI / 2, 0],
-			castShadow: true,
-			children: [_jsx("meshLambertMaterial", gableMat)]
-		}),
-		_jsxs("mesh", {
-			position: [0, y0 + rise * .48, half * .38],
-			rotation: [pitch, 0, 0],
-			castShadow: true,
-			children: [_jsx("boxGeometry", { args: [w + 1.15, .26, slope] }), _jsx("meshStandardMaterial", { color, map: shingle, flatShading: true })]
-		}),
-		_jsxs("mesh", {
-			position: [0, y0 + rise * .48, -half * .38],
-			rotation: [-pitch, 0, 0],
-			castShadow: true,
-			children: [_jsx("boxGeometry", { args: [w + 1.15, .26, slope] }), _jsx("meshStandardMaterial", { color: roofTone(color, -.14), map: shingle, flatShading: true })]
-		}),
-		_jsxs("mesh", {
-			position: [0, y0 + rise, 0],
-			castShadow: true,
-			children: [_jsx("boxGeometry", { args: [w + 1.3, .2, .34] }), _jsx("meshStandardMaterial", { color: roofTone(color, -.45), flatShading: true })]
-		}),
-		tiles
-	] });
+// Run 159 BRIEF19_ROOFS: one real roof mesh (tile courses, deck, fascia, barge boards, ridge cap, gable ends
+// that follow the roof line); see roofGeo.ts. Replaces the two pitched slabs with striped strips on top.
+function StoryRoof({ w, d, color = "#b4583a", gable = "plaster" }) {
+	return _jsx("mesh", { geometry: roofGeo(w, d, color, gable), material: roofMaterial(), castShadow: true, receiveShadow: true });
 }
 function CottageTrim({ w, d }) {
 	const stones = [];
@@ -1714,14 +1597,8 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 				w: W,
 				d: D,
 				color: roofCol,
-				map: null
+				gable: logs ? "boards" : "plaster"
 			}),
-			id === "eatery" || id === "inn" || id === "ash" ? _jsx(StoryRoof, {
-				w: W * .55,
-				d: D * .55,
-				color: roofTone(roofCol, -.08),
-				map: null
-			}) : null,
 			_jsx(CottageTrim, { w: W, d: D }),
 			_jsx(RoleDress, { id, w: W, d: D }),
 			_jsx("group", { userData: { live: true }, children: _jsx(MagicYard, { w: W, d: D, seed: id.length * 3 }) }),
