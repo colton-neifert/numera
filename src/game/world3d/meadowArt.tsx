@@ -1,5 +1,5 @@
-import { CastleFieldRing, InCastleField } from "./castleFieldArt";
-import { inCastleField, vPullT, vPull, fieldEdgePoint } from "./field";
+import { CastleFieldRing } from "./castleFieldArt";
+import { inCastleField, vPullT, vPull, fieldEdgePoint, castleFieldD, CASTLE_FIELD } from "./field";
 import { regionAt } from "./regionGrade"; // Run 148 REGION_TREES
 import { CastleWay } from "./castleWay"; // Run 148 CASTLE_WAY
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
@@ -631,6 +631,20 @@ function GateMouth({ z }: { z: number }) {
  * in the rock face (the tallest, with the big banner, straight behind the keep) joined by curtain walls running into
  * the cliff top, so the castle reads as one huge building set into the mountain. Solid (collideKeep).
  */
+/**
+ * Run 158 b24b (Payton: from the other side of the boundary wall you must NOT see the castle): the castle, its back
+ * wing, moat, yard and gatehouse are drawn only while the hero is inside Oakstead Field's rock wall (up to the middle
+ * of a gate's cut). Anywhere outside - the North Road, the pocket behind the cliff, the meadows, high ground - it is
+ * simply not there, so no tower can poke over the rock.
+ */
+function InsideCastleWall({ children }: { children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (g.current) g.current.visible = castleFieldD(live.x, live.z) < CASTLE_FIELD.r + 7;
+  });
+  return <group ref={g}>{children}</group>;
+}
+
 export function CliffWing() {
   const y = heightAt(0, KEEP_Z + 40);
   const g = useRef<THREE.Group>(null);
@@ -2168,13 +2182,13 @@ export function MeadowArt() {
         <LushGrass />
         <LongGrass />
         {/* Run 153 OAKSTEAD_FIELD: the castle stands only in Oakstead Field (drawn while you are there). */}
-        <InCastleField>
+        <InsideCastleWall>
           <MeadowKeep />
           <CliffWing />
           <CastleMoat />
           <CastleYard />
           <MeadowJail />
-        </InCastleField>
+        </InsideCastleWall>
         <CastleFieldRing />
         <Ridges />
         <GiantTree />

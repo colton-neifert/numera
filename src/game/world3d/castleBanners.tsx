@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { CASTLE_FIELD, castleFieldD } from "./field";
 
 /**
  * Run 120: the castle's banners were two small flags on poles by the moat; walking up, nothing on the walls said
@@ -91,7 +92,8 @@ export function CastleBanners() {
   const group = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     uni.uTime.value = clock.elapsedTime;
-    if (group.current) group.current.visible = !live.house && Math.hypot(live.x, live.z - 80) < 260;
+    // Run 158 b24b: like the castle itself, only while he is inside Oakstead Field's wall (never seen from beyond it).
+    if (group.current) group.current.visible = !live.house && castleFieldD(live.x, live.z) < CASTLE_FIELD.r + 7;
   });
   return (
     <group ref={group}>
