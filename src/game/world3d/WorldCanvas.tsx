@@ -188,6 +188,7 @@ import { Palisade, collidePalisade } from "./palisade";
 import { collideMoat, collideCastleGate } from "./moat";
 import { collidePlains } from "./plainsArt";
 import { stallCamProbe, collideCastle, stepCastleShop } from "./castleYard";
+import { MarketTown, collideMarket, marketCamOn, marketLaneCam, MARKET_CAM, marketArrive } from "./market";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { collideFieldProps } from "./oakField";
@@ -844,6 +845,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (live.realm === "grotto") return collideGrotto(x, z) ?? { x, z };
     if (live.realm === "sled") return collideSled(x, z) ?? { x, z };
     if (live.realm === "jail") return collideJail(x, z) ?? { x, z };
+    if (live.realm === "market") return collideMarket(x, z) ?? { x, z };
     if (live.realm === "deepwood") return collideDeep(x, z) ?? { x, z };
     const caveSpace = collideCave(x, z);
     return caveSpace ?? { x, z };
@@ -1836,6 +1838,7 @@ function Player({
   const wasMounted = useRef(false);
   const dismount = useRef<{ fx: number; fz: number; tx: number; tz: number; t: number; lx: number; lz: number } | null>(null);
   const orbit = useRef(0);
+  const mktCam = useRef(false); // Run 158 b18: fountain camera held last frame
   const camPitch = useRef(0);
   const camDist = useRef(5.8);
   const exploreW = useRef(0);
@@ -4084,7 +4087,7 @@ function Player({
     const eventTalk = Boolean(talk) && stepEvents(Boolean(talk));
     const canyonTook = worldId === "meadow" && onSurface() && stepCanyon(talkOn);
     const regionTook = worldId === "meadow" && stepRegions(talkOn && !canyonTook);
-    const shopTook = worldId === "meadow" && stepCastleShop(talkOn && !regionTook && !canyonTook);
+    const shopTook = worldId === "meadow" && stepCastleShop((talkOn || (Boolean(talk) && live.realm === "market")) && !regionTook && !canyonTook);
     if (talk && onSurface() && !leapTook && !caveTalk && !paleTalk && !eventTalk && !canyonTook && !shopTook && !regionTook && !freeze && !live.doorMath && !live.zipping) {
       const basket = Math.hypot(live.x - live.balloonX, live.z - live.balloonZ);
       if (live.nearZip) {
@@ -4350,6 +4353,7 @@ function Player({
 
     // Run 158 BALLOON_CHART: the camera sits where his eyes are while he reads Gale's map, so his hair is hidden.
     if (group.current) group.current.visible = !(live.balloonRide && live.balloonMap);
+    if (!(worldId === "meadow" && marketCamOn())) mktCam.current = false;
     if (live.balloonRide && (live.balloonMap || live.balloonFlying)) {
       // Run 152 BALLOON: the map pulls the camera way up over the balloon; in flight it rides behind and above.
       const desired = camDesired.current;
@@ -4368,6 +4372,26 @@ function Player({
     } else if (live.shotCam) {
       camera.position.set(live.shotCam.x, live.shotCam.y, live.shotCam.z);
       camera.lookAt(live.shotCam.lx, live.shotCam.ly, live.shotCam.lz);
+      mktCam.current = false;
+    } else if (worldId === "meadow" && marketCamOn()) {
+      // Run 158 b18 THE MARKET (OoT Castle Town): arriving, the camera hangs high and wide behind him over the lane
+      // between two houses and lowers as he walks in; in the square it stays at the fountain and only turns to
+      // watch him.
+      const mode = marketCamOn();
+      marketArrive.t += dt;
+      const desired = camDesired.current;
+      if (mode === "lane") marketLaneCam(desired);
+      else desired.set(MARKET_CAM.x, MARKET_CAM.y, MARKET_CAM.z);
+      const first = !mktCam.current;
+      if (first) camera.position.copy(desired);
+      else camera.position.lerp(desired, 1 - Math.exp(-dt * (mode === "lane" ? 3 : 2.2)));
+      mktCam.current = true;
+      camera.lookAt(live.x, live.y + 1.1, live.z);
+      // The stick walks him relative to this view (up = away from the camera). While the stick is held through a
+      // camera change the old direction is kept (OoT), so walking in from the lane does not flip him around.
+      const vx = live.x - camera.position.x;
+      const vz = live.z - camera.position.z;
+      if ((first || Math.hypot(throttle, rawSteer) < 0.15) && Math.hypot(vx, vz) > 0.8) orbit.current = Math.atan2(-vx, -vz) - live.yaw;
     } else if (live.flyover) {
       const f = live.flyover;
       f.t += dt;
@@ -6593,6 +6617,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <SledHill /> : null}
       {worldId === "meadow" && !inside ? <JailOutside /> : null}
       {worldId === "meadow" && !inside ? <JailInside /> : null}
+      {worldId === "meadow" && !inside ? <MarketTown /> : null}
       <FireRing />
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}

@@ -12,6 +12,7 @@ import { touchState, isHeld } from "../input";
 import { sfx } from "../audio";
 import { GoldPick, Ware } from "./shopWares";
 import { StaticMerge } from "./staticMerge";
+import { MARKET, MARKET_FLOOR } from "./marketShape";
 
 const GAP = 0.13;
 
@@ -47,14 +48,18 @@ type Shop = {
 };
 
 const ROW = KEEP_Z - 12.6;
-// Stalls flank a clear aisle (about 2.8 m between counters, x -1.2 … 1.6) from the gate passage to the keep door.
+// Run 158 b18 THE MARKET: the stalls moved out of the cramped keep yard into the Market square (realm "market"):
+// a curved row on the castle side of the fountain, every counter facing the fountain (−z), a 5 m aisle in the
+// middle to the castle lane.
+const MROW = (lx: number) => MARKET.z + 9.6 - (Math.abs(lx) / 12.5) * 1.8;
+const MX = (lx: number) => MARKET.x + lx;
 const SHOPS: Shop[] = [
   {
     id: "arms",
     shopName: "Bram's arms",
     keeper: "Bram",
-    x: -8.6,
-    z: ROW,
+    x: MX(-12.5),
+    z: MROW(-12.5),
     awning: "#8a3030",
     tunic: "#6a3030",
     items: [
@@ -67,8 +72,8 @@ const SHOPS: Shop[] = [
     id: "shields",
     shopName: "The buckle",
     keeper: "Mira",
-    x: -5.4,
-    z: ROW + 1.5,
+    x: MX(-8),
+    z: MROW(-8),
     awning: "#3a5a88",
     tunic: "#3a5a88",
     items: [
@@ -81,8 +86,8 @@ const SHOPS: Shop[] = [
     id: "adventure",
     shopName: "Ned's pack",
     keeper: "Ned",
-    x: 2.8,
-    z: ROW + 2.2,
+    x: MX(3.5),
+    z: MROW(3.5),
     awning: "#c47a28",
     tunic: "#a86830",
     items: [
@@ -95,8 +100,8 @@ const SHOPS: Shop[] = [
     id: "food",
     shopName: "Lise's board",
     keeper: "Lise",
-    x: 5.4,
-    z: ROW + 1.5,
+    x: MX(8),
+    z: MROW(8),
     awning: "#c9a24a",
     tunic: "#d8b070",
     items: [
@@ -108,8 +113,8 @@ const SHOPS: Shop[] = [
     id: "potion",
     shopName: "Wren's bottles",
     keeper: "Wren",
-    x: 8.6,
-    z: ROW,
+    x: MX(12.5),
+    z: MROW(12.5),
     awning: "#3a6a58",
     tunic: "#2a5a48",
     items: [
@@ -121,8 +126,8 @@ const SHOPS: Shop[] = [
     id: "odd",
     shopName: "Quin's oddments",
     keeper: "Quin",
-    x: -2.4,
-    z: ROW,
+    x: MX(-3.5),
+    z: MROW(-3.5),
     awning: "#5a4080",
     tunic: "#4a3068",
     items: [
@@ -368,14 +373,23 @@ export function collideCastle(nx: number, nz: number): { x: number; z: number } 
   // Stall counters and back racks are solid (the keeper's nook between them is part of the box).
   // Run 148 STALL_CAM: not for the camera's wall march: stalls are under 3 m and the camera rides over them (the
   // sight ray fades them instead), so walking the aisle no longer pulls the view to 1.7 m.
-  if (Math.abs(z - ROW) < 4.5 && !stallCamProbe.on) {
+  void ROW;
+  return hit ? { x, z } : null;
+}
+
+/** Run 158 b18: stall counters and back racks in the Market square are solid (not for the camera's wall march). */
+export function collideStalls(nx: number, nz: number): { x: number; z: number } | null {
+  let x = nx;
+  let z = nz;
+  let hit = false;
+  if (!stallCamProbe.on) {
     for (const s of SHOPS) {
       // Run 148 STALL_GAP (playtest): the box now runs on to the keep facade (z 86.8). The strip behind the front-row
       // stalls was a dead-end pocket: you slid in beside the aisle and the camera, behind you, was inside the stall.
       // Run 158 STALL_FLIP: stalls now face the yard (−z), so the counter front is at s.z − 0.95 and the back rack
       // (s.z + 1.15) runs on to the keep facade.
       const z0 = s.z - (STALL_Z0 + STALL_D);
-      const z1 = Math.max(s.z - STALL_Z0, KEEP_FACE_Z);
+      const z1 = s.z - STALL_Z0;
       const p = pushAabb(x, z, s.x, (z0 + z1) / 2, STALL_HW, (z1 - z0) / 2, 0.3);
       if (p) {
         x = p.x;
@@ -391,8 +405,6 @@ export function collideCastle(nx: number, nz: number): { x: number; z: number } 
 const STALL_HW = 1.2;
 const STALL_Z0 = -1.15;
 const STALL_D = 2.0;
-/** Run 148 STALL_GAP: the keep facade line behind the stall row (collideKeep stops you at z 86.55). */
-const KEEP_FACE_Z = KEEP_Z - 9.2;
 
 
 const SHELF: Record<string, string[]> = {
@@ -622,7 +634,7 @@ const bazCam = { x: 0, z: 0 };
 
 /** Push a point (radius r) out of any stall's footprint: counter, rack and awning posts. For Fang and other walkers. */
 export function stallAvoid(x: number, z: number, r = 0.35): { x: number; z: number } | null {
-  if (Math.abs(z - ROW) > 6) return null;
+  if (Math.abs(z - (MARKET.z + 9)) > 6 || Math.abs(x - MARKET.x) > 20) return null;
   for (const s of SHOPS) {
     const x0 = s.x - 1.4 - r;
     const x1 = s.x + 1.4 + r;
@@ -656,13 +668,24 @@ function clearSpot(s: Shop, offs: [number, number][], pad: number): [number, num
 }
 
 export function CastleYard() {
-  const y = fieldHeight(0, KEEP_Z);
-  const camOwned = useRef(false);
   useFrame(() => {
     const gateZ = KEEP_Z - MOAT_OUT - 3;
     if (!live.bazaar && !live.house && Math.hypot(live.x, live.z - gateZ) < 5) {
       live.hint = moatGate.down > 0.7 ? "The bridge is down." : "The bridge is up until morning.";
     }
+  });
+  return (
+    <group>
+      <N64Person look={GUARD} x={GATE_GUARD.x} z={GATE_GUARD.z} facing={Math.PI} stay seed={11} id="keep-gate" />
+    </group>
+  );
+}
+
+/** Run 158 b18: the six stalls, their keepers and the counter camera, in the Market square (realm "market"). */
+export function MarketStalls() {
+  const y = MARKET_FLOOR;
+  const camOwned = useRef(false);
+  useFrame(() => {
     if (live.bazaar) {
       const s = shopById(live.bazaar.shop);
       if (!camOwned.current) {
@@ -722,7 +745,6 @@ export function CastleYard() {
           id={`keep-shop-${s.id}`}
         />
       ))}
-      <N64Person look={GUARD} x={GATE_GUARD.x} z={GATE_GUARD.z} facing={Math.PI} stay seed={11} id="keep-gate" />
     </group>
   );
 }
