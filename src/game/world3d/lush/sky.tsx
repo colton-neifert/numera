@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { atmo, gfxLevel } from "./atmo";
 import { useDisposable } from "../useDisposable";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 const VERT = /* glsl */ `
   varying vec3 vDir;
@@ -182,52 +183,82 @@ export function LushSky() {
 }
 
 /**
- * Chunky faceted clouds on a far ring around the camera. Cheap on iPad (one merged mesh, one draw call),
- * lit by the sun so the facets read, and faded out at night.
+ * Run 158 BRIEF19_CLOUDS: soft cumulus on a far ring around the camera (was chunky faceted icosahedrons). Each cloud
+ * is a heap of smooth, noise-lumped puffs piled higher in the middle, all cut to one flat underside, shaded white on
+ * top to a cool grey belly by vertex colour. Still one merged mesh, one draw call; faded out at night.
  */
 export function LowPolyClouds() {
   const ref = useRef<THREE.Mesh>(null);
   const geo = useDisposable(() => {
-    const parts: THREE.BufferGeometry[] = [];
     let seed = 11;
     const rnd = () => {
       seed = (seed * 9301 + 49297) % 233280;
       return seed / 233280;
     };
-    const m = new THREE.Matrix4();
+    const pos: number[] = [];
+    const nor: number[] = [];
+    const col: number[] = [];
+    const top = new THREE.Color("#ffffff");
+    const belly = new THREE.Color("#c3cedb");
+    const tmp = new THREE.Color();
+    const v = new THREE.Vector3();
     for (let c = 0; c < 14; c++) {
       const a = (c / 14) * Math.PI * 2 + rnd() * 0.3;
       const r = 900 + rnd() * 500;
       const y = 150 + rnd() * 150;
       const cx = Math.cos(a) * r;
       const cz = Math.sin(a) * r;
-      const n = 3 + Math.floor(rnd() * 3);
-      const big = 34 + rnd() * 30;
+      const big = 30 + rnd() * 26;
+      const n = 6 + Math.floor(rnd() * 4);
+      const base = y - big * 0.18;
       for (let k = 0; k < n; k++) {
-        const g = new THREE.IcosahedronGeometry(1, 0);
-        const s = big * (k === 0 ? 1 : 0.55 + rnd() * 0.35);
-        const along = (k - (n - 1) / 2) * big * 0.9;
-        m.makeRotationY(rnd() * 3);
-        m.scale(new THREE.Vector3(s * 1.4, s * 0.62, s));
-        m.setPosition(cx - Math.sin(a) * along, y + (k === 0 ? s * 0.12 : -s * 0.1), cz + Math.cos(a) * along);
-        g.applyMatrix4(m);
-        parts.push(g.index ? g.toNonIndexed() : g);
+        const t = n === 1 ? 0 : k / (n - 1) - 0.5; // -0.5..0.5 along the cloud
+        const mid = 1 - Math.abs(t) * 1.3;
+        const s = big * (0.45 + mid * 0.55) * (0.8 + rnd() * 0.35);
+        const along = t * big * 3.2 + (rnd() - 0.5) * big * 0.3;
+        const side = (rnd() - 0.5) * big * 0.9;
+        const px = cx - Math.sin(a) * along + Math.cos(a) * side;
+        const pz = cz + Math.cos(a) * along + Math.sin(a) * side;
+        const py = base + s * (0.35 + mid * 0.35) + rnd() * s * 0.15;
+        let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 2);
+        g.deleteAttribute("normal");
+        g.deleteAttribute("uv");
+        g = mergeVertices(g);
+        const P = g.getAttribute("position") as THREE.BufferAttribute;
+        const ph = rnd() * 10;
+        for (let i = 0; i < P.count; i++) {
+          v.fromBufferAttribute(P, i);
+          const bump = 1 + 0.12 * Math.sin(v.x * 3.1 + ph) * Math.sin(v.y * 2.7 + ph * 1.3) * Math.sin(v.z * 3.3 - ph) + 0.06 * Math.sin(v.x * 7 + v.z * 5 + ph);
+          v.multiplyScalar(bump);
+          v.set(px + v.x * s * 1.25, py + v.y * s * 0.82, pz + v.z * s);
+          if (v.y < base) v.y = base + (v.y - base) * 0.04;
+          P.setXYZ(i, v.x, v.y, v.z);
+        }
+        g.computeVertexNormals();
+        const ng = g.toNonIndexed();
+        g.dispose();
+        const NP = ng.getAttribute("position");
+        const NN = ng.getAttribute("normal");
+        for (let i = 0; i < NP.count; i++) {
+          const yy = NP.getY(i);
+          pos.push(NP.getX(i), yy, NP.getZ(i));
+          nor.push(NN.getX(i), NN.getY(i), NN.getZ(i));
+          const h = Math.min(1, Math.max(0, (yy - base) / (big * 0.9)));
+          tmp.copy(belly).lerp(top, Math.pow(h, 0.7));
+          col.push(tmp.r, tmp.g, tmp.b);
+        }
+        ng.dispose();
       }
-    }
-    const pos: number[] = [];
-    for (const g of parts) {
-      const p = g.getAttribute("position");
-      for (let i = 0; i < p.count; i++) pos.push(p.getX(i), p.getY(i), p.getZ(i));
-      g.dispose();
     }
     const out = new THREE.BufferGeometry();
     out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    out.computeVertexNormals();
+    out.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    out.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
     out.computeBoundingSphere();
     return out;
   }, []);
   const mat = useMemo(
-    () => new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#c8d4e0", emissiveIntensity: 0.55, flatShading: true, fog: false, transparent: true, opacity: 0.95, depthWrite: false }),
+    () => new THREE.MeshLambertMaterial({ color: "#ffffff", vertexColors: true, emissive: "#c8d4e0", emissiveIntensity: 0.55, fog: false, transparent: true, opacity: 0.97, depthWrite: true }),
     [],
   );
   useFrame(({ camera, clock }) => {
@@ -236,7 +267,7 @@ export function LowPolyClouds() {
     m.position.set(camera.position.x, 0, camera.position.z);
     m.rotation.y = clock.elapsedTime * 0.0035;
     const night = Math.min(1, atmo.dusk * 1.4);
-    mat.opacity = 0.95 * (1 - night * 0.75);
+    mat.opacity = 0.97 * (1 - night * 0.75);
     // Bright white puffs by day; the shared cloud tint only takes over toward dusk.
     mat.emissive.setRGB(0.95, 0.97, 1).lerp(atmo.cloud, Math.min(1, atmo.dusk * 2)).multiplyScalar(0.66);
     m.visible = mat.opacity > 0.05;
