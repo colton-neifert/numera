@@ -23,6 +23,13 @@ const shot = async (n, cam) => { await L((c) => { const l = window.__gameTest.li
 const T = 4400 - 90;
 await L(() => { const l = window.__gameTest.live(); l.realm = "sled"; l.x = 4403.5; l.z = 4400 - 90 + 1; });
 await p.waitForTimeout(2000);
+if (process.env.ONLY === "igloo") {
+  await shot("igloo", { x: 4404, y: 48.5, z: T + 6, lx: 4393, ly: 46, lz: T - 10 });
+  await shot("igloo2", { x: 4386, y: 47, z: T - 1, lx: 4391, ly: 45.5, lz: T - 9 });
+  await shot("iglootop", { x: 4400, y: 30, z: T + 60, lx: 4396, ly: 46, lz: T - 10 });
+  await b.close();
+  process.exit(0);
+}
 await shot("top", { x: 4400, y: 52, z: T - 6, lx: 4400, ly: 20, lz: T + 70 });
 await shot("bank", { x: 4372, y: 34, z: T + 40, lx: 4410, ly: 18, lz: T + 70 });
 await shot("up", { x: 4404, y: 12, z: T + 150, lx: 4400, ly: 22, lz: T + 70 });

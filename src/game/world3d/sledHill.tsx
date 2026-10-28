@@ -13,6 +13,7 @@ import { Humanoid } from "./actors";
 import { heightAt } from "./field";
 import { live } from "./live";
 import { registerMini } from "./minigame";
+import { CLIFF_Z, SledIgloo, collideIgloo } from "./sledIgloo";
 import { beginRealm } from "./realms";
 import { SLED, SLED_END, SLED_HALF, SLED_PINS, SLED_SLOPE0, SLED_SLOPE1, SLED_TOP, SLED_RAMP, sledBankPushSlope, sledFloor, sledHeight, sledRamp } from "./sledShape";
 
@@ -55,6 +56,10 @@ export function collideSled(nx: number, nz: number) {
   if (x < SLED.x - lim) x = SLED.x - lim;
   if (x > SLED.x + lim) x = SLED.x + lim;
   if (z < SLED_TOP - 6) z = SLED_TOP - 6;
+  if (!live.sled) {
+    const ig = collideIgloo(x, z);
+    if (ig) { x = ig.x; z = ig.z; }
+  }
   if (z > SLED_END + 1) z = SLED_END + 1;
   return x === nx && z === nz ? null : { x, z };
 }
@@ -389,6 +394,7 @@ export function SledHill() {
       const h0 = sledHeight(x, z);
       const sl = Math.max(Math.abs(sledHeight(x + 1, z) - sledHeight(x - 1, z)), Math.abs(sledHeight(x, z + 1) - sledHeight(x, z - 1))) / 2;
       if (sl > 0.5) continue;
+      if (z < CLIFF_Z + 4) continue; // Run 158 b25: the back cliff
       const foot = Math.min(h0, sledHeight(x + 0.5, z), sledHeight(x - 0.5, z), sledHeight(x, z + 0.5), sledHeight(x, z - 0.5));
       out.push({ x, z, y: foot - 0.1, s: 0.8 + rnd(k + 3) * 1.0, r: rnd(k + 5) * 6.28 });
     }
@@ -519,6 +525,7 @@ export function SledHill() {
         <meshLambertMaterial vertexColors flatShading />
       </mesh>
       <SledRampArt />
+      <SledIgloo />
       {/* Start flags at the lip of the slope. */}
       {[-1, 1].map((sd) => (
         <group key={sd} position={[SLED.x + sd * 5, sledHeight(SLED.x + sd * 5, SLED_SLOPE0), SLED_SLOPE0]}>
