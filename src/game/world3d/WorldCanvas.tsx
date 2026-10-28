@@ -4934,6 +4934,16 @@ function Player({
           group.current.position.y += oy;
         } else group.current.rotation.z += (live.hop.kind === "right" ? -1 : 1) * 0.42 * Math.sin(Math.min(1, live.hop.t / 0.42) * Math.PI);
       }
+      // Run 158 b23: the Sled Hill ramp backflip (same pivot about the hips as the hop somersault).
+      if (live.sled?.flip) {
+        const th = live.sled.flip * Math.PI * 2;
+        const h = 0.6;
+        group.current.rotation.x = th;
+        const oz = -h * Math.sin(th);
+        group.current.position.x += Math.sin(live.yaw) * oz;
+        group.current.position.z += Math.cos(live.yaw) * oz;
+        group.current.position.y += h - h * Math.cos(th);
+      }
       // Squash and stretch keep volume (wider when squashed) and ease in, so take-off and landing never pop a frame.
       const squashT = live.grounded ? 1 - live.landSquash * 0.08 : 1 + live.jumpStretch * 0.08;
       const sq = group.current.scale.y + (squashT - group.current.scale.y) * (1 - Math.exp(-Math.min(dt, 0.05) * 34));

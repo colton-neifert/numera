@@ -44,11 +44,24 @@ export function sledBankPushSlope(dx: number) {
 function moguls(x: number, z: number) {
   if (z < SLED_SLOPE0 + 14 || z > SLED_SLOPE1 - 12) return 0;
   const u = (z - SLED_SLOPE0 - 14) / (SLED_SLOPE1 - 12 - SLED_SLOPE0 - 14);
-  const win = Math.sin(u * Math.PI);
+  const nearRamp = Math.abs(z - (SLED_SLOPE0 + 52 - 3)) < 9 && Math.abs(x - SLED.x) < 6;
+  const win = nearRamp ? 0 : Math.sin(u * Math.PI);
   return (Math.sin(x * 0.55 + z * 0.21) * Math.sin(z * 0.47 - x * 0.18) * 0.32) * win;
+}
+/** Run 158 b23 RAMP: a packed-snow kicker in the middle of the run (launch + backflip). Lip at z = RAMP.z. */
+export const SLED_RAMP = { z: SLED_SLOPE0 + 52, len: 6.5, h: 1.5, half: 3.4 };
+export function sledRamp(x: number, z: number) {
+  const R = SLED_RAMP;
+  const dz = z - (R.z - R.len);
+  if (dz <= 0 || z > R.z) return 0;
+  const ax = Math.abs(x - SLED.x);
+  if (ax > R.half + 0.6) return 0;
+  const side = ax < R.half ? 1 : 1 - (ax - R.half) / 0.6;
+  const u = dz / R.len;
+  return R.h * u * Math.sqrt(u) * side;
 }
 export function sledHeight(x: number, z: number) {
   const dx = Math.abs(x - SLED.x);
   const far = Math.sin(x * 0.045 + 1.3) * Math.sin(z * 0.038) * Math.min(1, Math.max(0, dx - 24) / 20) * 3.5;
-  return sledFloor(Math.min(Math.max(z, SLED_TOP - 30), SLED_END + 30)) + sledBank(dx) + far + moguls(x, z) + Math.sin(x * 0.21 + z * 0.13) * 0.12;
+  return sledFloor(Math.min(Math.max(z, SLED_TOP - 30), SLED_END + 30)) + sledBank(dx) + far + moguls(x, z) + sledRamp(x, z) + Math.sin(x * 0.21 + z * 0.13) * 0.12;
 }

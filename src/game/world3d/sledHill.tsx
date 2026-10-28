@@ -14,7 +14,7 @@ import { heightAt } from "./field";
 import { live } from "./live";
 import { registerMini } from "./minigame";
 import { beginRealm } from "./realms";
-import { SLED, SLED_END, SLED_HALF, SLED_PINS, SLED_SLOPE0, SLED_SLOPE1, SLED_TOP, sledBankPushSlope, sledFloor, sledHeight } from "./sledShape";
+import { SLED, SLED_END, SLED_HALF, SLED_PINS, SLED_SLOPE0, SLED_SLOPE1, SLED_TOP, SLED_RAMP, sledBankPushSlope, sledFloor, sledHeight, sledRamp } from "./sledShape";
 
 /** The tunnel mouth in Oakstead Field (east side), opening west toward the castle path. */
 export const SLED_GATE = { x: 140, z: 70 };
@@ -153,8 +153,17 @@ export function stepSled(dt: number, talk: boolean) {
   const bankPush = -Math.sign(bdx) * sledBankPushSlope(Math.abs(bdx)) * 5.5;
   const want = steer * Math.min(8, 3 + s.vz * 0.4);
   s.vx += (want - s.vx) * (1 - Math.exp(-dt * 3.2)) + bankPush * dt;
+  const prevZ = live.z;
   live.x += s.vx * dt;
   live.z += s.vz * dt;
+  // Run 158 b23 RAMP: crossing the kicker's lip throws him up into a full backflip; he lands clean on the run.
+  if (prevZ <= SLED_RAMP.z && live.z > SLED_RAMP.z && s.hop < 0.2 && Math.abs(live.x - SLED.x) < SLED_RAMP.half && s.vz > 3) {
+    s.hop += sledRamp(live.x, SLED_RAMP.z - 0.01);
+    s.vy = 5.5 + Math.min(3.5, s.vz * 0.22);
+    s.flipV = s.vy;
+    s.flip = 0;
+    sfx.swing();
+  }
   const lim = SLED_HALF + 1;
   if (live.x < SLED.x - lim) {
     live.x = SLED.x - lim;
@@ -173,7 +182,18 @@ export function stepSled(dt: number, talk: boolean) {
   s.vy -= 18 * dt;
   s.hop = Math.max(0, s.hop + s.vy * dt);
   const ahead = heightAt(live.x, live.z + 0.6);
-  if (s.hop === 0) s.vy = Math.max(0, (g - ahead) < -0.12 && s.vz > 9 ? 2.6 : 0);
+  if (s.flipV) {
+    // The flip finishes while he is still a little above the snow, so the landing is always upright.
+    s.flip = Math.min(1, (s.flipV - s.vy) / (1.55 * s.flipV));
+    if (s.hop === 0) {
+      s.flip = 0;
+      s.flipV = 0;
+      live.landSquash = 1;
+      sfx.step();
+      if (!live.hint) live.hint = "Backflip!";
+    }
+  }
+  if (s.hop === 0 && !s.flipV) s.vy = Math.max(0, (g - ahead) < -0.12 && s.vz > 9 && sledRamp(live.x, live.z) === 0 ? 2.6 : 0);
   live.y = g + s.hop + 0.18;
   live.yaw = Math.atan2(-s.vx, -s.vz);
   live.speed = 0;
@@ -450,7 +470,8 @@ export function SledHill() {
       shield.current.visible = Boolean(s);
       if (s) {
         shield.current.position.set(live.x, live.y - 0.12, live.z);
-        shield.current.rotation.set(0, live.yaw, 0);
+        shield.current.rotation.order = "YXZ";
+        shield.current.rotation.set((s.flip ?? 0) * Math.PI * 2, live.yaw, 0);
       }
     }
     // Snow spray off the shield's tail, more the faster he goes and when he carves.
@@ -497,6 +518,7 @@ export function SledHill() {
       <mesh geometry={treeGeo}>
         <meshLambertMaterial vertexColors flatShading />
       </mesh>
+      <SledRampArt />
       {/* Start flags at the lip of the slope. */}
       {[-1, 1].map((sd) => (
         <group key={sd} position={[SLED.x + sd * 5, sledHeight(SLED.x + sd * 5, SLED_SLOPE0), SLED_SLOPE0]}>
@@ -559,6 +581,53 @@ export function SledHill() {
         <sphereGeometry args={[1, 6, 4]} />
         <meshBasicMaterial color="#ffffff" transparent opacity={0.85} />
       </instancedMesh>
+    </group>
+  );
+}
+
+/** The kicker: packed snow wedge with board edges and two blue marker poles (reads from the top of the run). */
+function SledRampArt() {
+  const geo = useMemo(() => {
+    const R = SLED_RAMP;
+    const nx = 8;
+    const nz = 10;
+    const g = new THREE.PlaneGeometry(R.half * 2, R.len, nx, nz);
+    g.rotateX(-Math.PI / 2);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const x = SLED.x + pos.getX(i);
+      const z = R.z - R.len / 2 + pos.getZ(i);
+      const zz = Math.min(R.z - 0.01, z);
+      pos.setXYZ(i, x, sledHeight(x, zz) + 0.06, z);
+    }
+    g.computeVertexNormals();
+    return g;
+  }, []);
+  const R = SLED_RAMP;
+  const lipY = sledHeight(SLED.x, R.z - 0.01);
+  const footY = sledHeight(SLED.x, R.z + 0.5);
+  return (
+    <group>
+      <mesh geometry={geo} receiveShadow>
+        <meshLambertMaterial color="#eef4fb" />
+      </mesh>
+      {/* Lip face down to the slope below. */}
+      <mesh position={[SLED.x, (lipY + footY) / 2, R.z + 0.02]}>
+        <boxGeometry args={[R.half * 2, Math.max(0.2, lipY - footY), 0.1]} />
+        <meshLambertMaterial color="#c8d6e8" />
+      </mesh>
+      {[-1, 1].map((sd) => (
+        <group key={sd}>
+          <mesh position={[SLED.x + sd * (R.half + 0.05), sledHeight(SLED.x + sd * R.half, R.z - R.len * 0.35) + 0.25, R.z - R.len * 0.5]} rotation={[-Math.atan2(R.h, R.len) * 0.9, 0, 0]}>
+            <boxGeometry args={[0.12, 0.3, R.len * 1.02]} />
+            <meshLambertMaterial color="#7a5434" />
+          </mesh>
+          <mesh position={[SLED.x + sd * (R.half + 0.6), sledHeight(SLED.x + sd * (R.half + 0.6), R.z) + 1.0, R.z]}>
+            <cylinderGeometry args={[0.05, 0.05, 2, 6]} />
+            <meshLambertMaterial color="#3a6ad0" />
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }

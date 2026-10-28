@@ -385,7 +385,7 @@ export const live = {
   nearLeap: false,
   nearDiver: false,
   /** Run 155 SLED_HILL: sledding on the shield (null when not), the pin keeper nearby, and sled speed. */
-  sled: null as null | { vx: number; vz: number; t: number; hop: number; vy: number },
+  sled: null as null | { vx: number; vz: number; t: number; hop: number; vy: number; /** Run 158 b21: ramp backflip 0..1 and launch speed. */ flip?: number; flipV?: number },
   nearSledder: false,
   /** Run 155 MAGIC: meter 0..1 (refills slowly), the Fire Ring burst, and the Stockade's talk targets. */
   mp: 0,
