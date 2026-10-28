@@ -5,6 +5,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { useGame } from "../store";
 import { OakMark } from "./oakMark";
 import { DekuShield } from "./dekuShield";
 import { pleat } from "./clothFx";
@@ -253,11 +254,13 @@ export function HeroPole({ scale = 1 }: { scale?: number }) {
   );
 }
 
-export function HeroShield({ scale = 1 }: { scale?: number }) {
+export function HeroShield({ scale = 1, burnable = false, metal }: { scale?: number; burnable?: boolean; metal?: boolean }) {
   // Run 159 (Payton's reference): Deku-style plank heater shield with a steel rim and the gold Oakstead mark.
+  // Run 158 b17: once the Market's steel shield is bought (quests.metalShield) he carries that one instead.
+  const owned = useGame((s) => Boolean(s.quests?.metalShield));
   return (
     <group scale={scale}>
-      <DekuShield />
+      <DekuShield metal={metal ?? owned} burnable={burnable} />
     </group>
   );
 }

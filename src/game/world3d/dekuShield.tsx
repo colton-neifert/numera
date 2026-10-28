@@ -3,7 +3,10 @@
 // tree with curling branches and roots, with diamond sparks round it) on the face. Same origin and size class as the
 // old round shield (face toward +Z, about 0.74 x 0.92), so every hand, back and pickup placement still fits.
 import * as THREE from "three";
+import { useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import { lamb } from "./mats";
+import { live } from "./live";
 
 const W = 0.37; // half width
 const TOP = 0.44; // top corners
@@ -201,35 +204,92 @@ function emblemTex() {
 export const __emblemDataUrl = () => (emblemTex().image as HTMLCanvasElement).toDataURL();
 
 const PLANK_COLS = ["#b98e58", "#a87c48", "#c29a62", "#ab8250", "#b48a56"];
-export function DekuShield() {
+// Run 158 b17: the Market's fireproof steel shield. Same heater shape; brushed steel plates (no mirror shine),
+// a gold rim and gold rivets, and the Oakstead mark in gold on the face.
+const STEEL_COLS = ["#a3abb4", "#959ea8", "#abb3bc", "#99a1ab", "#a0a8b1"];
+const CHAR = new THREE.Color("#2e1e14");
+const FLAMES: [number, number, number][] = [
+  [-0.22, -0.12, 0.6],
+  [-0.08, -0.28, 0.9],
+  [0.06, -0.34, 1],
+  [0.2, -0.16, 0.7],
+  [0.0, -0.05, 0.55],
+];
+
+/** `burnable`: this copy shows live char + flames while the wooden shield is alight (the one in hand). */
+export function DekuShield({ metal = false, burnable = false }: { metal?: boolean; burnable?: boolean }) {
   const P = parts();
+  const plankMats = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
+  const base = useRef<THREE.Color[]>([]);
+  const fire = useRef<THREE.Group>(null);
+  const lastChar = useRef(0);
+  useFrame(({ clock }) => {
+    if (!burnable || metal) return;
+    const c = live.shieldChar;
+    if (Math.abs(c - lastChar.current) > 0.01) {
+      lastChar.current = c;
+      plankMats.current.forEach((m, i) => {
+        if (!m) return;
+        if (!base.current[i]) base.current[i] = m.color.clone();
+        m.color.copy(base.current[i]!).lerp(CHAR, Math.min(0.85, c));
+      });
+    }
+    const g = fire.current;
+    if (!g) return;
+    const on = live.shieldFire > 0;
+    g.visible = on;
+    if (!on) return;
+    const t = clock.elapsedTime;
+    g.children.forEach((m, i) => {
+      const k = FLAMES[i]![2] * (0.75 + Math.min(1, live.shieldFire / 1.2) * 0.5);
+      m.scale.set(k * (0.85 + Math.sin(t * 13 + i * 2.3) * 0.15), k * (0.8 + Math.sin(t * 17 + i * 1.7) * 0.25), k);
+    });
+  });
+  const cols = metal ? STEEL_COLS : PLANK_COLS;
   return (
     <group>
       {P.planks.map((g, i) => (
-        <mesh key={i} geometry={g} castShadow>
-          {lamb(PLANK_COLS[i % PLANK_COLS.length]!, { kind: "wood" })}
+        <mesh
+          key={i}
+          geometry={g}
+          castShadow
+          ref={(m: THREE.Mesh | null) => {
+            plankMats.current[i] = m ? (m.material as THREE.MeshLambertMaterial) : null;
+          }}
+        >
+          {lamb(cols[i % cols.length]!, { kind: metal ? "stone" : "wood" }) /* steel stays matte: brushed, no mirror shine */}
         </mesh>
       ))}
       <mesh geometry={P.rim} castShadow>
-        {lamb("#8a929c", { kind: "stone" }) /* brushed steel: matte grey, no mirror shine */}
+        {metal ? lamb("#b8923e", { kind: "metal" }) : lamb("#8a929c", { kind: "stone" }) /* brushed steel: matte grey, no mirror shine */}
       </mesh>
       {P.rivets.map((v, i) => (
         <mesh key={i} position={v} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.014, 0.017, 0.012, 8]} />
-          {lamb("#6e767e", { kind: "stone" })}
+          {metal ? lamb("#c9a24a", { kind: "metal" }) : lamb("#6e767e", { kind: "stone" })}
         </mesh>
       ))}
       {/* the gold mark, on the face, centred a little high */}
-      <mesh geometry={P.mark} position={[0, 0.0, 0]}>
+      <mesh geometry={P.mark} position={[0, 0.0, metal ? 0.004 : 0]}>
         <meshLambertMaterial map={P.emblem} transparent alphaTest={0.4} />
       </mesh>
+      {burnable && !metal ? (
+        <group ref={fire} visible={false} position={[0, 0, 0.06]}>
+          {FLAMES.map(([x, y], i) => (
+            <mesh key={i} position={[x, y, 0]}>
+              <coneGeometry args={[0.07, 0.26, 7, 1, true]} />
+              <meshBasicMaterial color={i % 2 ? "#ffb040" : "#ff6a1a"} transparent opacity={0.85} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+            </mesh>
+          ))}
+        </group>
+      ) : null}
       {/* back: a cross batten and a leather arm strap + grip */}
       <mesh geometry={P.back} position={[0, 0.14, -0.06]}>
-        {lamb("#7a5632", { kind: "wood" })}
+        {lamb(metal ? "#6a6e74" : "#7a5632", { kind: metal ? "metal" : "wood" })}
       </mesh>
       <mesh position={[0, -0.12, -0.06]}>
         <boxGeometry args={[0.5, 0.07, 0.03]} />
-        {lamb("#7a5632", { kind: "wood" })}
+        {lamb(metal ? "#6a6e74" : "#7a5632", { kind: metal ? "metal" : "wood" })}
       </mesh>
       <mesh position={[0, 0.02, -0.085]}>
         <boxGeometry args={[0.06, 0.26, 0.025]} />

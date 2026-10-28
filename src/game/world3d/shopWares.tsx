@@ -7,6 +7,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { lamb } from "./mats";
 import { live } from "./live";
+import { DekuShield } from "./dekuShield";
 
 const WOOD = "#7a5432";
 const DARK = "#3a2414";
@@ -108,28 +109,16 @@ function Axes() {
   );
 }
 
-function Shield() {
+function Shield({ metal = false }: { metal?: boolean }) {
+  // Run 158 b17: the real heater shield (plank or steel) propped on a little stand, not a round placeholder.
   return (
-    <group position={[0, 0.24, 0]} rotation={[-0.25, 0, 0]}>
-      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.22, 0.22, 0.04, 10]} />
-        {lamb("#5a3a20", { kind: "wood", flat: true })}
-      </mesh>
-      <mesh position={[0, 0, 0.022]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.18, 0.18, 0.01, 10]} />
-        {lamb("#2f6a38", { flat: true })}
-      </mesh>
-      <mesh position={[0, 0, 0.035]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.055, 0.065, 0.03, 8]} />
-        {lamb(IRON, { kind: "metal" })}
-      </mesh>
-      <mesh position={[0, 0.1, 0.03]} rotation={[0, 0, Math.PI / 4]}>
-        <boxGeometry args={[0.06, 0.06, 0.01]} />
-        {lamb(GOLD, { kind: "metal" })}
-      </mesh>
-      <mesh position={[0, -0.24, -0.06]}>
-        <boxGeometry args={[0.18, 0.04, 0.16]} />
-        {lamb(DARK, { kind: "wood" })}
+    <group>
+      <group position={[0, 0.25, 0.02]} rotation={[-0.22, 0, 0]} scale={0.5}>
+        <DekuShield metal={metal} />
+      </group>
+      <mesh position={[0, 0.02, -0.07]}>
+        <boxGeometry args={[0.26, 0.04, 0.12]} />
+        {lamb(WOOD, { kind: "wood" })}
       </mesh>
     </group>
   );
@@ -427,6 +416,7 @@ export type WareKind =
   | "goldQuiver"
   | "axes"
   | "shield"
+  | "steel"
   | "bombs"
   | "bombBag"
   | "seeds"
@@ -462,6 +452,9 @@ export function Ware({ kind, position, rotation, scale }: { kind: WareKind | str
       break;
     case "shield":
       body = <Shield />;
+      break;
+    case "steel":
+      body = <Shield metal />;
       break;
     case "bombs":
       body = <Bombs />;

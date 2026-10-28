@@ -3545,7 +3545,7 @@ export function Humanoid({
             ) : null}
             {hero ? (
               <group ref={shieldUpG} name="heroShieldUp" visible={false} position={[-0.019, -0.161, 0.073]} rotation={[0.38, -0.045, 1.8]} scale={0.7}>
-                <group position={[0, 0, 0.1]}>{/* Run 158 SHIELD_STRAP: face stands off the forearm so the fist stays behind it */}<HeroShield /></group>
+                <group position={[0, 0, 0.1]}>{/* Run 158 SHIELD_STRAP: face stands off the forearm so the fist stays behind it */}<HeroShield burnable /></group>
               </group>
             ) : null}
           </group>

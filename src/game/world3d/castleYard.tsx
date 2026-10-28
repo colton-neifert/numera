@@ -60,7 +60,7 @@ const SHOPS: Shop[] = [
     items: [
       { id: "arrows", name: "Arrow bundle", blurb: "Ten arrows for the bow.", price: 15, tint: "#c4a060" },
       { id: "axes", name: "Throwing axes", blurb: "They fly, stick, and you can pick them up.", price: 60, tint: "#8a8a90" },
-      { id: "shield", name: "Oak shield", blurb: "Hold it up. Hits land softer.", price: 80, tint: "#2f6a38" },
+      { id: "shield", name: "Oak shield", blurb: "Hold it up. Hits land softer. Fire can burn it.", price: 80, tint: "#2f6a38" },
     ],
   },
   {
@@ -72,7 +72,8 @@ const SHOPS: Shop[] = [
     awning: "#3a5a88",
     tunic: "#3a5a88",
     items: [
-      { id: "shield", name: "Oak shield", blurb: "A round shield with the oak mark.", price: 80, tint: "#2f6a38" },
+      { id: "shield", name: "Oak shield", blurb: "Wood planks and the oak mark. Fire can burn it.", price: 80, tint: "#2f6a38" },
+      { id: "steel", name: "Oakstead steel shield", blurb: "Steel with the oak mark in gold. Fire can't burn it.", price: 180, tint: "#9aa2ac" },
       { id: "hearts", name: "Plaster and linen", blurb: "A field dressing. Heals a little.", price: 20, tint: "#e8d0d0" },
     ],
   },
@@ -201,6 +202,16 @@ function grant(id: string): string {
     if (!pay(60)) return "You cannot afford that.";
     g.grantThrowAxes();
     return "Throwing axes. Equip them.";
+  }
+  if (id === "steel") {
+    if (g.quests?.metalShield) return "You already carry the steel shield.";
+    if (!pay(180)) return "You cannot afford that.";
+    g.setQuest("metalShield", 1);
+    useGame.setState({ hasShield: true });
+    live.hasShield = true;
+    live.shieldFire = 0;
+    live.shieldChar = 0;
+    return "The Oakstead steel shield is yours. Fire can't burn it.";
   }
   if (id === "shield") {
     if (g.hasShield) return "You already have a shield.";

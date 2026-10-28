@@ -5355,10 +5355,46 @@ function FlyingArrows({
   );
 }
 
+const SHIELD_BURN_S = 2.6;
+/** Run 158 b17: a burning wooden shield chars while you hold it up; lower it ~0.7 s to put it out, or it burns away. */
+function stepShieldBurn(rawDt: number) {
+  const dt = Math.min(rawDt, 1 / 20); // slow frames must not burn it away in a blink
+  if (live.shieldFire <= 0) {
+    if (live.shieldChar > 0) live.shieldChar = Math.max(0, live.shieldChar - dt * 0.04);
+    return;
+  }
+  if (live.shieldUp) {
+    live.shieldFire += dt;
+    live.shieldCool = 0;
+  } else {
+    live.shieldFire += dt * 0.3;
+    live.shieldCool += dt;
+  }
+  live.shieldChar = Math.max(live.shieldChar, Math.min(1, live.shieldFire / SHIELD_BURN_S));
+  if (live.shieldCool > 0.7) {
+    live.shieldFire = 0;
+    live.hint = "Phew. The flames are out.";
+    return;
+  }
+  if (live.shieldFire >= SHIELD_BURN_S) {
+    live.shieldFire = 0;
+    live.shieldChar = 0;
+    live.shieldUp = false;
+    live.hasShield = false;
+    useGame.setState({ hasShield: false });
+    puffAt(live.x, live.z, live.y + 1, false);
+    sfx.ember();
+    live.banner = "Your wooden shield burned up! The Market sells another, and a steel one that fire can't touch.";
+    return;
+  }
+  live.hint = "Your shield is on fire! Lower it (let go of guard)!";
+}
+
 function FoeShots({ paused, worldId }: { paused: boolean; worldId: WorldId }) {
   const refs = useRef<(THREE.Mesh | null)[]>([]);
   useFrame((_, dt) => {
     if (paused || live.paused) return;
+    stepShieldBurn(dt);
     const keep: typeof live.foeShots = [];
     for (const s of live.foeShots) {
       s.age += dt;
@@ -5378,6 +5414,11 @@ function FoeShots({ paused, worldId }: { paused: boolean; worldId: WorldId }) {
         if (shieldCovers(s.x, s.z)) {
           sfx.block();
           live.blockFlash = 1;
+          // Run 158 b17: an ember shot sets the wooden shield alight (the Market's steel one never burns).
+          if (s.fire && !useGame.getState().quests?.metalShield && live.shieldFire <= 0) {
+            live.shieldFire = 0.001;
+            live.shieldCool = 0;
+          }
           sparkAt(s.x, s.y, s.z, live.shieldAge < 0.28 ? 7 : 4);
           if (live.shieldAge < 0.28) live.hitStop = Math.max(live.hitStop, 0.05);
         } else if (!live.god && live.heroFlash < 0.22) {
@@ -5758,6 +5799,7 @@ function FoeBody({
               vx: (dx / n) * 9.4,
               vz: (dz / n) * 9.4,
               age: 0,
+              fire: spot.kind === "emberling",
             });
             poseRef.current = "hiss";
           }

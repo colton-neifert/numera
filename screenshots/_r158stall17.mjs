@@ -1,0 +1,23 @@
+// Run 158 b17: The buckle stall wares (oak + steel shield). OUT=dir node screenshots/_r158stall17.mjs
+import { chromium } from "playwright";
+import fs from "fs";
+const OUT = process.env.OUT || "screenshots/run158/shield17"; fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+const p = await b.newPage({ viewport: { width: 960, height: 600 } });
+p.setDefaultTimeout(180000);
+const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
+await p.goto(process.env.URL || "http://127.0.0.1:8080/", { waitUntil: "domcontentloaded" });
+await p.waitForFunction(() => Boolean(window.__gameTest));
+await p.evaluate(() => window.__gameTest.boot());
+await p.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest);
+await p.addStyleTag({ content: 'button.bg-black{display:none!important}' });
+await p.waitForTimeout(3000);
+const K = await p.evaluate(async () => (await import("/src/game/world3d/field.ts")).KEEP_Z);
+await p.evaluate(([z]) => { const l = window.__gameTest.live(); l.warpTo = { x: -5.4, z: z - 12.6 + 1.5 - 3.2 }; }, [K]);
+await p.waitForTimeout(8000);
+const y = await p.evaluate(() => window.__gameTest.live().y);
+await p.evaluate(([z, y]) => window.__controlsTest.setShot({ x: -5.4 + 0.4, y: y + 1.9, z: z - 12.6 + 1.5 - 2.6, lx: -5.4, ly: y + 1.0, lz: z - 12.6 + 1.5 + 0.45 }), [K, y]);
+await p.waitForTimeout(3000);
+await p.screenshot({ path: `${OUT}/${process.env.NAME || "stall"}.png` });
+console.log("errors", errs.length, errs.slice(0, 3).join(" | "));
+await b.close();
