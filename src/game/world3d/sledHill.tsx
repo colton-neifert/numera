@@ -56,7 +56,8 @@ export function collideSled(nx: number, nz: number) {
   if (x < SLED.x - lim) x = SLED.x - lim;
   if (x > SLED.x + lim) x = SLED.x + lim;
   if (z < SLED_TOP - 6) z = SLED_TOP - 6;
-  if (!live.sled) {
+  {
+    // Run 158 b33: the big igloo reaches the top pad, so the sled bumps it too.
     const ig = collideIgloo(x, z);
     if (ig) { x = ig.x; z = ig.z; }
   }

@@ -1,0 +1,25 @@
+// Run 158 b33: igloo views (TAG/URL/OUT env).
+import { chromium } from "playwright";
+import fs from "fs";
+const OUT = process.env.OUT || "/tmp/igl"; fs.mkdirSync(OUT, { recursive: true });
+const TAG = process.env.TAG || "x";
+const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+const p = await b.newPage({ viewport: { width: 960, height: 600 } });
+p.setDefaultTimeout(180000);
+await p.goto((process.env.URL || "http://127.0.0.1:8080/") + "?gfx=low", { waitUntil: "domcontentloaded" });
+await p.waitForFunction(() => Boolean(window.__gameTest));
+await p.evaluate(() => window.__gameTest.boot());
+await p.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld");
+await p.addStyleTag({ content: 'button.bg-black{display:none!important}' });
+await p.waitForTimeout(2500);
+const L = (f, a) => p.evaluate(f, a);
+const shot = async (n, c) => { await L((c) => { window.__gameTest.live().shotCam = c; }, c); await p.waitForTimeout(4000); await p.screenshot({ path: `${OUT}/${n}-${TAG}.png` }); };
+await L(() => { const l = window.__gameTest.live(); l.warpTo = { x: 0, z: 45 }; });
+await p.waitForTimeout(3000);
+await L(() => { const l = window.__gameTest.live(); l.shotCam = null; l.realm = "sled"; l.x = 4403.5; l.z = 4311; });
+await p.waitForTimeout(6000);
+const y = await L(async () => (await import("/src/game/world3d/sledShape.ts")).sledHeight(4386, 4302));
+await shot("igloo", { x: 4398, y: y + 5, z: 4326, lx: 4386, ly: y + 2, lz: 4298 });
+await shot("igloo2", { x: 4412, y: y + 2.2, z: 4316, lx: 4386, ly: y + 2.5, lz: 4300 });
+await b.close();
+console.log("IGL_DONE", y);

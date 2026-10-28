@@ -6,9 +6,11 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { rockGeo } from "./rockMat";
 import { SLED, SLED_TOP, sledHeight } from "./sledShape";
 
-export const IGLOO = { x: SLED.x - 12, z: SLED_TOP - 12, r: 3.4 };
 /** The cliff face line (z) behind the top pad; everything north of it is rock. */
 export const CLIFF_Z = SLED_TOP - 13;
+// Run 158 b33 (Payton: entrances BIG and set halfway into the cliff): a 6.4 m dome whose centre sits on the face line,
+// so its back half is buried in the rock.
+export const IGLOO = { x: SLED.x - 15, z: CLIFF_Z + 0.4, r: 6.4 };
 
 const h = (k: number) => {
   const s = Math.sin(k * 127.1 + 311.7) * 43758.5453;
@@ -19,7 +21,7 @@ const h = (k: number) => {
 export function collideIgloo(x: number, z: number) {
   const dx = x - IGLOO.x;
   const dz = z - IGLOO.z;
-  const R = IGLOO.r + 2.2;
+  const R = IGLOO.r + 1.2 + (dz > 0 ? Math.max(0, 1 - Math.abs(dx) / 3) * 2.6 : 0);
   const d = Math.hypot(dx, dz);
   if (d >= R || d < 1e-4) return null;
   return { x: IGLOO.x + (dx / d) * R, z: IGLOO.z + (dz / d) * R };
@@ -80,11 +82,18 @@ export function SledIgloo() {
     // Front row: the face. Rocks near the igloo sit back so its dome stays half out of the face.
     for (let x = -54; x <= 54; x += 6.5) {
       const wx = SLED.x + x + (h(k) - 0.5) * 2;
-      const nearIg = Math.abs(wx - IGLOO.x) < 6;
-      const zc = CLIFF_Z - 5.4 - (nearIg ? 1.6 : h(k + 1) * 1.5);
+      // Rocks beside the dome come forward and hug it so it reads as set into the face.
+      const nearIg = Math.abs(wx - IGLOO.x) < IGLOO.r + 4;
+      const zc = CLIFF_Z - 5.4 + (nearIg ? 0.9 : -h(k + 1) * 1.5);
       const y0 = sledHeight(wx, CLIFF_Z) - 1.5;
       add(wx, zc, y0 + 3, 5.6 + h(k + 2) * 1.5, 9 + h(k + 3) * 5, 5.8, h(k + 4) * 6.28, k);
       k += 5;
+    }
+    // Two shoulder rocks wrap the dome's sides so it sits in a notch of the face.
+    for (const sd of [-1, 1]) {
+      const wx = IGLOO.x + sd * (IGLOO.r + 1.4);
+      add(wx, CLIFF_Z - 0.4, sledHeight(wx, CLIFF_Z + 2) + 1.2, 3.2, 4.6, 3.8, sd * 0.7, k);
+      k += 3;
     }
     // Back rows: taller, stepping up so the skyline is rock, not sky over a flat edge.
     for (let x = -60; x <= 60; x += 8) {
@@ -118,7 +127,7 @@ export function SledIgloo() {
           <meshLambertMaterial color="#f4f8fd" />
         </mesh>
         {/* Entrance tunnel: a half-barrel of blocks facing the slope. */}
-        <group position={[0, 0, R - 0.5]}>
+        <group position={[0, 0, R - 0.9]} scale={1.75}>
           <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.8]}>
             <cylinderGeometry args={[1.25, 1.25, 1.8, 18, 1, true, Math.PI / 2, Math.PI]} />
             <meshLambertMaterial map={tex} side={THREE.DoubleSide} />
@@ -143,8 +152,8 @@ export function SledIgloo() {
           </mesh>
         </group>
         {/* A small vent block on top. */}
-        <mesh position={[0.6, R * 0.82 - 0.05, 0.3]}>
-          <boxGeometry args={[0.5, 0.35, 0.5]} />
+        <mesh position={[1.2, R * 0.82 - 0.1, 0.9]}>
+          <cylinderGeometry args={[0.34, 0.42, 0.5, 10]} />
           <meshLambertMaterial color="#e9f0f9" />
         </mesh>
       </group>
