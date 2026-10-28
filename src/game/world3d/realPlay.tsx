@@ -3,7 +3,7 @@ import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_TRUNK, TREE_HOME, TREE_HOUSE_H, TREE_LADDER, TREE_HD, TREE_DECK_D, DOCK, WELL_AT, pondU, POND } from "./field";
-import { FOUNTAIN, HAY, STALL, MILL_AT, PADDOCK, FIRE_PIT, WAGON_AT } from "./village";
+import { FOUNTAIN, HAY, STALL, MILL_AT, MILL_WHEEL, PADDOCK, FIRE_PIT, WAGON_AT } from "./village";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -1256,14 +1256,15 @@ function MillRide() {
   useFrame(() => {
     if (live.house || live.millRide > 0 || live.mounted || live.balloonRide) return;
     const hy = heightAt(MILL_AT.x, MILL_AT.z);
-    const wx = MILL_AT.x + 3.35;
+    const wx = MILL_AT.x + MILL_WHEEL.dx;
     const wz = MILL_AT.z;
     if (Math.hypot(live.x - wx, live.z - wz) > 2.4) return;
-    for (let i = 0; i < 8; i++) {
-      const ang = live.millSpin + (i / 8) * Math.PI;
-      const tx = wx + Math.sin(ang) * 1.52;
-      const ty = hy + 2.15 + Math.cos(ang) * 1.52;
-      if (ty < hy + 1.25 && Math.hypot(live.x - tx, live.z - wz) < 1.05 && (live.y > ty - 0.4 || !live.grounded)) {
+    // Wheel turns on an east-west axle, so its paddles sweep through y/z.
+    for (let i = 0; i < 12; i++) {
+      const ang = live.millSpin + (i / 12) * Math.PI * 2;
+      const tz = wz + Math.sin(ang) * 1.43;
+      const ty = hy + MILL_WHEEL.y + Math.cos(ang) * 1.43;
+      if (ty < hy + 1.25 && Math.hypot(live.x - wx, live.z - tz) < 1.05 && (live.y > ty - 0.4 || !live.grounded)) {
         live.millRide = i + 1;
         pay(10, "millride");
         live.listen = "The wheel took you. Jump when you want off.";

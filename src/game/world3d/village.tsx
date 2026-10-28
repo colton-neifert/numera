@@ -539,43 +539,226 @@ function HayBale() {
   );
 }
 
+/** Wheel sits against the east wall, turning on an east-west axle (the plane of the wheel is parallel to the wall). */
+export const MILL_WHEEL = { dx: 3.85, y: 2.15, r: 1.55 };
+
 function MillHouse() {
   const y = heightAt(MILL_AT.x, MILL_AT.z);
   const wheel = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
     live.millSpin += dt * 0.55;
-    if (wheel.current) wheel.current.rotation.z = live.millSpin;
+    if (wheel.current) wheel.current.rotation.x = live.millSpin;
   });
+  const W = 6.4;
+  const D = 5.8;
+  const H = 4.2;
+  const plaster = "#e2d4ba";
+  const beam = "#5a3c24";
+  const stone = "#857a6a";
+  const frontZ = D / 2;
+  // Timber frame on one wall: corner posts, sill and top plates, mid rail and two braces.
+  const post = (px: number, pz: number, k: string) => (
+    <mesh key={k} position={[px, 1.05 + (H - 1.05) / 2, pz]} castShadow>
+      <boxGeometry args={[0.24, H - 1.05, 0.24]} />
+      {lamb(beam, { kind: "wood" })}
+    </mesh>
+  );
+  const win = (px: number, py: number, pz: number, ry: number, k: string) => (
+    <group key={k} position={[px, py, pz]} rotation={[0, ry, 0]}>
+      <mesh position={[0, 0, 0.02]}>
+        <boxGeometry args={[0.78, 0.86, 0.06]} />
+        {lamb("#2a2016", { emissive: "#ffb860", emit: 0.18 })}
+      </mesh>
+      {/* frame + cross mullion */}
+      {[
+        [0, 0.47, 0.98, 0.1],
+        [0, -0.47, 0.98, 0.1],
+        [-0.44, 0, 0.1, 0.98],
+        [0.44, 0, 0.1, 0.98],
+        [0, 0, 0.06, 0.86],
+        [0, 0, 0.78, 0.06],
+      ].map(([fx, fy, w, h], i) => (
+        <mesh key={i} position={[fx, fy, 0.07]}>
+          <boxGeometry args={[w, h, 0.08]} />
+          {lamb(beam, { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0, -0.56, 0.12]}>
+        <boxGeometry args={[1.08, 0.08, 0.2]} />
+        {lamb("#9a8a74", { kind: "stone" })}
+      </mesh>
+      {/* shutters, swung open */}
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[sd * 0.66, 0, 0.08]} castShadow>
+          <boxGeometry args={[0.36, 0.92, 0.05]} />
+          {lamb("#4f6a46", { kind: "wood" })}
+        </mesh>
+      ))}
+    </group>
+  );
   return (
     <group position={[MILL_AT.x, y, MILL_AT.z]}>
-      <mesh position={[0, 2.1, 0]} castShadow receiveShadow>
-        <boxGeometry args={[6.4, 4.2, 5.8]} />
-        {lamb("#d8c8b0")}
+      {/* Fieldstone plinth, a touch proud of the walls. */}
+      <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
+        <boxGeometry args={[W + 0.3, 1.2, D + 0.3]} />
+        {lamb(stone, { kind: "stone" })}
       </mesh>
-      <mesh position={[0, 4.85, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-        <coneGeometry args={[4.6, 2.4, 4]} />
-        {lamb("#3f362f")}
-      </mesh>
-      <mesh position={[0, 5.35, 0]} rotation={[0, Math.PI / 4, 0]}>
-        <coneGeometry args={[4.05, 1.6, 4]} />
-        {lamb("#322c28")}
-      </mesh>
-      <group ref={wheel} position={[3.35, 2.15, 0]}>
-        <mesh rotation={[0, 0, 0]} castShadow>
-          <cylinderGeometry args={[1.55, 1.55, 0.22, 12]} />
-          {lamb("#5a3d24")}
+      {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => (
+        <mesh key={`q${sx}${sz}`} position={[sx * (W / 2 + 0.12), 0.6, sz * (D / 2 + 0.12)]} castShadow>
+          <boxGeometry args={[0.5, 1.26, 0.5]} />
+          {lamb("#958a78", { kind: "stone" })}
         </mesh>
-        {Array.from({ length: 8 }, (_, i) => (
-          <mesh key={i} rotation={[0, 0, (i / 8) * Math.PI]} position={[0, 0, 0]}>
-            <boxGeometry args={[0.12, 3.0, 0.08]} />
-            {lamb("#6a4a28")}
+      )))}
+      {/* Plastered upper walls. */}
+      <mesh position={[0, 1.1 + (H - 1.1) / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[W, H - 1.1, D]} />
+        {lamb(plaster, { kind: "plaster" })}
+      </mesh>
+      {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => post(sx * (W / 2 - 0.02), sz * (D / 2 - 0.02), `p${sx}${sz}`)))}
+      {/* Sill, mid rail and top plate wrap all four walls. */}
+      {[1.16, 2.62, H - 0.08].flatMap((py, j) => [
+        <mesh key={`rx${j}`} position={[0, py, 0]}>
+          <boxGeometry args={[W + 0.06, j === 1 ? 0.14 : 0.2, D + 0.06]} />
+          {lamb(beam, { kind: "wood" })}
+        </mesh>,
+      ])}
+      {/* Braces on the long walls. */}
+      {[-1, 1].flatMap((sz) => [-1, 1].map((sx) => (
+        <mesh key={`b${sx}${sz}`} position={[sx * 2.35, 3.38, sz * (D / 2 + 0.03)]} rotation={[0, 0, sx * 0.72]}>
+          <boxGeometry args={[0.14, 1.22, 0.06]} />
+          {lamb(beam, { kind: "wood" })}
+        </mesh>
+      )))}
+      {/* Windows: two either side of the door, one high on each gable side. */}
+      {win(-1.95, 1.95, frontZ, 0, "w1")}
+      {win(1.95, 1.95, frontZ, 0, "w2")}
+      {win(-W / 2, 3.3, 0, -Math.PI / 2, "w3")}
+      {win(-1.6, 3.3, -frontZ, Math.PI, "w4")}
+      {/* Door: plank leaf, chunky frame, stone step and a lintel. */}
+      <mesh position={[0, 1.15, frontZ + 0.02]} castShadow>
+        <boxGeometry args={[1.15, 2.2, 0.12]} />
+        {lamb("#3e2a18", { kind: "wood" })}
+      </mesh>
+      {[-0.36, 0, 0.36].map((px) => (
+        <mesh key={px} position={[px, 1.15, frontZ + 0.09]}>
+          <boxGeometry args={[0.03, 2.1, 0.02]} />
+          {lamb("#24180e", { kind: "wood" })}
+        </mesh>
+      ))}
+      {[-0.66, 0.66].map((px) => (
+        <mesh key={`j${px}`} position={[px, 1.2, frontZ + 0.08]} castShadow>
+          <boxGeometry args={[0.18, 2.4, 0.2]} />
+          {lamb(beam, { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0, 2.45, frontZ + 0.1]} castShadow>
+        <boxGeometry args={[1.7, 0.24, 0.26]} />
+        {lamb(beam, { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, 0.06, frontZ + 0.45]} receiveShadow>
+        <boxGeometry args={[1.6, 0.14, 0.7]} />
+        {lamb("#8e8474", { kind: "stone" })}
+      </mesh>
+      {/* Hipped shingle roof with a real overhang, a fascia band and a vented lantern on top. */}
+      <mesh position={[0, H - 0.02, 0]}>
+        <boxGeometry args={[W + 1.0, 0.16, D + 1.0]} />
+        {lamb("#4a3020", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, H + 0.08 + 1.2, 0]} rotation={[0, Math.PI / 4, 0]} scale={[1, 1, (D + 1.0) / (W + 1.0)]} castShadow>
+        <coneGeometry args={[(W + 1.0) * Math.SQRT1_2, 2.4, 4]} />
+        {lamb("#5a463a", { kind: "shingle" })}
+      </mesh>
+      <mesh position={[0, H + 0.3 + 1.05, 0]} rotation={[0, Math.PI / 4, 0]} scale={[1, 1, (D + 1.0) / (W + 1.0)]}>
+        <coneGeometry args={[(W + 0.4) * Math.SQRT1_2, 2.1, 4]} />
+        {lamb("#4a3a30", { kind: "shingle" })}
+      </mesh>
+      <group position={[0, H + 2.25, 0]}>
+        <mesh position={[0, 0.3, 0]} castShadow>
+          <boxGeometry args={[0.9, 0.6, 0.9]} />
+          {lamb("#cdbd9f", { kind: "plaster" })}
+        </mesh>
+        {[-1, 1].map((sd) => (
+          <mesh key={sd} position={[0, 0.3, sd * 0.46]}>
+            <boxGeometry args={[0.5, 0.3, 0.04]} />
+            {lamb("#24180e", { kind: "wood" })}
+          </mesh>
+        ))}
+        <mesh position={[0, 0.84, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+          <coneGeometry args={[0.85, 0.55, 4]} />
+          {lamb("#4a3a30", { kind: "shingle" })}
+        </mesh>
+      </group>
+      {/* Axle housing through the east wall. */}
+      <mesh position={[W / 2 + 0.2, MILL_WHEEL.y, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.22, 0.26, 0.5, 8]} />
+        {lamb("#6a665e", { kind: "stone" })}
+      </mesh>
+      {/* Overshot flume: a trough on trestles feeding the top of the wheel. */}
+      <group position={[MILL_WHEEL.dx, MILL_WHEEL.y + MILL_WHEEL.r + 0.42, 0]}>
+        <mesh position={[0, 0, -2.6]} rotation={[0.08, 0, 0]} castShadow>
+          <boxGeometry args={[0.62, 0.12, 4.2]} />
+          {lamb("#6a4a2c", { kind: "wood" })}
+        </mesh>
+        {[-1, 1].map((sd) => (
+          <mesh key={sd} position={[sd * 0.3, 0.14, -2.6]} rotation={[0.08, 0, 0]}>
+            <boxGeometry args={[0.06, 0.3, 4.2]} />
+            {lamb("#5a3c24", { kind: "wood" })}
+          </mesh>
+        ))}
+        <mesh position={[0, 0.08, -2.6]} rotation={[0.08, 0, 0]}>
+          <boxGeometry args={[0.5, 0.04, 4.15]} />
+          {lamb("#6fa6c0", { kind: "water" })}
+        </mesh>
+        {[-2.2, -4.1].map((pz) => (
+          <mesh key={pz} position={[0, -(MILL_WHEEL.y + MILL_WHEEL.r + 0.42) / 2 + (pz < -3 ? 0.15 : 0), pz]} castShadow>
+            <boxGeometry args={[0.16, MILL_WHEEL.y + MILL_WHEEL.r + 0.42 + (pz < -3 ? 0.3 : 0), 0.16]} />
+            {lamb("#4a3220", { kind: "wood" })}
           </mesh>
         ))}
       </group>
-      <mesh position={[0, 1.15, 2.95]} castShadow>
-        <boxGeometry args={[1.15, 2.2, 0.12]} />
-        {lamb("#3a2818")}
+      {/* The wheel: twin rims, sixteen spokes, paddles between the rims, iron hub. */}
+      <group position={[MILL_WHEEL.dx, MILL_WHEEL.y, 0]}>
+        <group ref={wheel}>
+          {[-0.3, 0.3].map((ox) => (
+            <mesh key={`r${ox}`} position={[ox, 0, 0]} rotation={[0, Math.PI / 2, 0]} castShadow>
+              <torusGeometry args={[MILL_WHEEL.r, 0.07, 6, 24]} />
+              {lamb("#5a3d24", { kind: "wood" })}
+            </mesh>
+          ))}
+          {[-0.3, 0.3].flatMap((ox) =>
+            Array.from({ length: 4 }, (_, i) => (
+              <mesh key={`s${ox}${i}`} position={[ox, 0, 0]} rotation={[(i / 4) * Math.PI, 0, 0]}>
+                <boxGeometry args={[0.08, MILL_WHEEL.r * 2, 0.1]} />
+                {lamb("#6a4a28", { kind: "wood" })}
+              </mesh>
+            )),
+          )}
+          {Array.from({ length: 12 }, (_, i) => {
+            const a = (i / 12) * Math.PI * 2;
+            return (
+              <mesh key={`b${i}`} position={[0, Math.cos(a) * (MILL_WHEEL.r - 0.12), Math.sin(a) * (MILL_WHEEL.r - 0.12)]} rotation={[-a, 0, 0]} castShadow>
+                <boxGeometry args={[0.66, 0.3, 0.06]} />
+                {lamb("#7a5634", { kind: "wood" })}
+              </mesh>
+            );
+          })}
+          <mesh rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.2, 0.2, 0.8, 8]} />
+            {lamb("#3c3a36", { kind: "metal" })}
+          </mesh>
+        </group>
+      </group>
+      {/* Tail pool the wheel spills into. */}
+      <mesh position={[MILL_WHEEL.dx, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[1.3, 3.8]} />
+        {lamb("#5f93ad", { kind: "water" })}
       </mesh>
+      {[-1, 1].map((sd) => (
+        <mesh key={`c${sd}`} position={[MILL_WHEEL.dx + sd * 0.72, 0.16, 0]} receiveShadow>
+          <boxGeometry args={[0.18, 0.34, 4.0]} />
+          {lamb(stone, { kind: "stone" })}
+        </mesh>
+      ))}
     </group>
   );
 }
