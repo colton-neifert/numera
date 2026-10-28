@@ -763,17 +763,80 @@ function MillHouse() {
   );
 }
 
+/**
+ * Run 158 b20 ENTRANCES (Payton: every cave mouth set into a cliff, never freestanding; the white quad on the rock and
+ * the white diamond torch flames had to go): the arch is now cut into a crag of big rocks with a back wall and
+ * shoulders (solid, collideArchCrags), the hole is a dark recess shading to black, the keystone is a carved stone
+ * medallion with a small inset of the temple's colour, and the torches burn with real flame tongues (no point lights).
+ */
+const ARCH_CRAG = { back: 3.3, r: 2.9 };
+export function collideArchCrags(nx: number, nz: number) {
+  if (!onSurfaceCheap()) return null;
+  for (const g of [...TEMPLE_GATES, ...ARC_MOUTHS]) {
+    if (g.world === "cavern" || ("bomb" in g && g.bomb && !worldGateOpen(g.world, useGame.getState().worldsCleared, useGame.getState().gems))) continue;
+    const cx = g.x;
+    const cz = g.z - ARCH_CRAG.back;
+    const dx = nx - cx;
+    const dz = nz - cz;
+    const d = Math.hypot(dx, dz);
+    if (d >= ARCH_CRAG.r || d < 1e-4) continue;
+    return { x: cx + (dx / d) * ARCH_CRAG.r, z: cz + (dz / d) * ARCH_CRAG.r };
+  }
+  return null;
+}
+function onSurfaceCheap() {
+  return !live.house && (!live.realm || live.realm === "surface");
+}
+let holeGeo: THREE.BufferGeometry | null = null;
+/** A disc that shades from black at the middle to dark earth at the rim (reads as depth, not a flat black blob). */
+function mouthHoleGeo() {
+  if (holeGeo) return holeGeo;
+  const g = new THREE.CircleGeometry(1, 20);
+  const pos = g.attributes.position!;
+  const col: number[] = [];
+  const a = new THREE.Color("#030202");
+  const b = new THREE.Color("#3a2a1a");
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const r = Math.hypot(pos.getX(i), pos.getY(i));
+    c.copy(a).lerp(b, r * r);
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  holeGeo = g;
+  return g;
+}
+const CRAG_ROCKS: { p: [number, number, number]; r: number; s: [number, number, number]; c: string }[] = [
+  { p: [0, 2.3, -2.9], r: 3.0, s: [1.75, 1.2, 1.1], c: "#6a5c4a" },
+  { p: [-2.85, 1.45, -1.35], r: 2.0, s: [1, 1.15, 1], c: "#5e5242" },
+  { p: [2.9, 1.3, -1.45], r: 2.0, s: [1.05, 1.05, 1], c: "#665846" },
+  { p: [0.5, 4.3, -2.0], r: 1.55, s: [1.3, 0.8, 1.1], c: "#726450" },
+  { p: [-1.8, 3.6, -1.6], r: 1.2, s: [1, 0.9, 1], c: "#5a4e40" },
+  { p: [2.1, 3.3, -1.8], r: 1.25, s: [1, 0.85, 1], c: "#6e604c" },
+];
 function GateArch({ x, z, color, open }: { x: number; z: number; color: string; open: boolean }) {
   const y = heightAt(x, z);
   const beam = useRef<THREE.MeshBasicMaterial>(null);
-  const flames = useRef<(THREE.Mesh | null)[]>([]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     if (beam.current) beam.current.opacity = 0.16 + Math.sin(t * 1.3) * 0.05;
-    flames.current.forEach((m, i) => m && m.scale.setScalar(0.82 + Math.sin(t * 8.6 + i * 2.1) * 0.18));
   });
+  const inset = useMemo(() => new THREE.Color(color).multiplyScalar(0.8), [color]);
   return (
     <group position={[x, y, z]}>
+      {/* The crag the mouth is cut into: back wall, two shoulders and a cap, sunk into the ground. */}
+      {CRAG_ROCKS.map((r, i) => (
+        <mesh geometry={rockGeo(r.r)} key={`c${i}`} position={r.p} rotation={[0.2 * i, i * 1.3, 0.1 * (i % 3)]} scale={r.s} castShadow receiveShadow>
+          {lamb(r.c, { kind: "stone" })}
+        </mesh>
+      ))}
+      {/* Moss along the crag's top. */}
+      {[-1.6, 0.2, 1.9].map((s, i) => (
+        <mesh key={`mo${i}`} position={[s, 4.7 - Math.abs(s) * 0.45, -1.5 + i * 0.1]} rotation={[0.1, i, 0]} scale={[1.2, 0.32, 0.8]}>
+          <dodecahedronGeometry args={[0.7, 0]} />
+          {lamb(i % 2 ? "#4a7a30" : "#3d6a28")}
+        </mesh>
+      ))}
       {/* Grounding skirt so the arch sits in the hill, not on it. */}
       {[-2.4, 2.5, -1.9, 2.0].map((s, i) => (
         <mesh geometry={rockGeo(0.55 + (i % 2) * 0.2)} key={`k${i}`} position={[s, 0.2, -0.6 - (i % 2) * 0.7]} rotation={[0.3, i * 0.9, 0.2]} scale={[1, 0.6, 0.9]} castShadow>
@@ -788,17 +851,23 @@ function GateArch({ x, z, color, open }: { x: number; z: number; color: string; 
       <mesh geometry={rockGeo(1.45)} position={[0, 2.15, -0.35]} castShadow>
         {lamb("#5a5044", { kind: "stone" })}
       </mesh>
-      {/* Keystone emblem in the temple's colour, readable from across the field. */}
-      <mesh position={[0, 2.55, 1.22]} rotation={[0.25, 0, Math.PI / 4]}>
-        <boxGeometry args={[0.62, 0.62, 0.14]} />
-        <meshLambertMaterial color={color} emissive={color} emissiveIntensity={open ? 0.7 : 0.2} />
+      {/* Keystone: a carved stone medallion with a small inset of the temple's colour. */}
+      <group position={[0, 2.6, 1.08]} rotation={[0.22, 0, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.46, 0.5, 0.18, 8]} />
+          {lamb("#8a7c66", { kind: "stone" })}
+        </mesh>
+        <mesh position={[0, 0, 0.1]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.24, 0.26, 0.06, 6]} />
+          <meshLambertMaterial color={inset} emissive={color} emissiveIntensity={open ? 0.32 : 0.06} />
+        </mesh>
+      </group>
+      {/* The hole: a recess that shades to black, with a dark tunnel behind it. */}
+      <mesh geometry={mouthHoleGeo()} position={[0, 1.02, 0.62]} rotation={[-0.12, 0, 0]} scale={[0.82, 0.98, 1]}>
+        <meshBasicMaterial vertexColors toneMapped={false} />
       </mesh>
-      <mesh position={[0, 1.05, 0.35]} rotation={[0.2, 0, 0]}>
-        <sphereGeometry args={[0.78, 10, 8]} />
-        <meshLambertMaterial color={open ? "#0c0a08" : "#2a2218"} />
-      </mesh>
-      {/* Torch posts with flames in the temple's colour. */}
-      {[-2.15, 2.15].map((s, i) => (
+      {/* Torch posts with real flames. */}
+      {[-2.15, 2.15].map((s) => (
         <group key={`t${s}`} position={[s, 0, 0.9]}>
           <mesh position={[0, 0.8, 0]} castShadow>
             <cylinderGeometry args={[0.08, 0.11, 1.6, 6]} />
@@ -806,18 +875,12 @@ function GateArch({ x, z, color, open }: { x: number; z: number; color: string; 
           </mesh>
           <mesh position={[0, 1.62, 0]}>
             <cylinderGeometry args={[0.2, 0.12, 0.16, 6]} />
-            {lamb("#3a3a3a")}
+            {lamb("#3a3a3a", { kind: "metal" })}
           </mesh>
           {open ? (
-            <mesh
-              ref={(el) => {
-                flames.current[i] = el;
-              }}
-              position={[0, 1.86, 0]}
-            >
-              <octahedronGeometry args={[0.2, 0]} />
-              <meshBasicMaterial color={color} />
-            </mesh>
+            <group position={[0, 1.66, 0]}>
+              <Flame scale={0.42} light={false} floor={false} />
+            </group>
           ) : null}
         </group>
       ))}
@@ -830,9 +893,9 @@ function GateArch({ x, z, color, open }: { x: number; z: number; color: string; 
       ))}
       {open ? (
         <>
-          <pointLight position={[0, 1.1, 0.8]} color={color} intensity={1.6} distance={6} />
+          <pointLight position={[0, 1.6, 1.6]} color="#ffa050" intensity={1.6} distance={6} />
           {/* Faint beacon so a kid can spot the temple from far off. */}
-          <mesh position={[0, 9.5, -0.35]}>
+          <mesh position={[0, 11.5, -0.35]}>
             <cylinderGeometry args={[0.35, 0.6, 14, 8, 1, true]} />
             <meshBasicMaterial ref={beam} color={color} transparent opacity={0.16} depthWrite={false} side={THREE.DoubleSide} />
           </mesh>

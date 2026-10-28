@@ -125,6 +125,7 @@ import {
   TEMPLE_GATES,
   SECRET_MOUTHS,
   ARC_MOUTHS,
+  collideArchCrags,
   worldGateOpen,
   PADDOCK,
   inVillage,
@@ -861,6 +862,12 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (colTrace.on) colTrace.tags.push("sledGate");
     x = sledGate.x;
     z = sledGate.z;
+  }
+  const crag = worldId === "meadow" ? collideArchCrags(x, z) : null;
+  if (crag) {
+    if (colTrace.on) colTrace.tags.push("archCrag");
+    x = crag.x;
+    z = crag.z;
   }
   const mouth = ow ? collideMouth(x, z) : null;
   if (mouth) {

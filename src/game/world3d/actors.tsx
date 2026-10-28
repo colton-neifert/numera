@@ -5373,7 +5373,7 @@ export function N64Well({ x, z }: { x: number; z: number }) {
  * Low-poly campfire flame: a cluster of tongues in unlit fire colours (no emissive overdrive, so ACES never
  * blows them out to a white pyramid), a soft additive glow sprite and a warm pool on the ground.
  */
-export function Flame({ scale = 1 }: { scale?: number }) {
+export function Flame({ scale = 1, light = true, floor = true }: { scale?: number; light?: boolean; floor?: boolean }) {
   const tongues = useRef<THREE.Group>(null);
   const sparks = useRef<THREE.Group>(null);
   const glow = useRef<THREE.Sprite>(null);
@@ -5404,11 +5404,13 @@ export function Flame({ scale = 1 }: { scale?: number }) {
   });
   return (
     <group scale={scale}>
-      <pointLight color="#ff9a38" intensity={2.2 * scale} distance={7 * scale} decay={2} position={[0, 0.45, 0]} />
-      <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
-        <planeGeometry args={[2.6, 2.6]} />
-        <meshBasicMaterial map={tex} color="#ff8a30" transparent opacity={0.42} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
-      </mesh>
+      {light ? <pointLight color="#ff9a38" intensity={2.2 * scale} distance={7 * scale} decay={2} position={[0, 0.45, 0]} /> : null}
+      {floor ? (
+        <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+          <planeGeometry args={[2.6, 2.6]} />
+          <meshBasicMaterial map={tex} color="#ff8a30" transparent opacity={0.42} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        </mesh>
+      ) : null}
       <group ref={tongues}>
         {FLAME_BITS.map((b, i) => (
           <mesh key={i} position={[b.x, b.y, b.z]}>
