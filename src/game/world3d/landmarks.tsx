@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
 import { live } from "./live";
@@ -168,8 +169,7 @@ function RuinTower() {
       </mesh>
       {/* Rubble and moss. */}
       {[[3.4, 0.2, 1.2, 0.7], [-3.1, 0.2, -1.8, 0.55], [2.6, 0.2, -3, 0.45], [-1.8, 0.2, 3.3, 0.6]].map(([x, yy, z, s], i) => (
-        <mesh key={i} position={[x!, yy!, z!]} rotation={[0.3 * i, i, 0.2]}>
-          <dodecahedronGeometry args={[s!, 0]} />
+        <mesh geometry={rockGeo(s!)} key={i} position={[x!, yy!, z!]} rotation={[0.3 * i, i, 0.2]}>
           {dark}
         </mesh>
       ))}
@@ -257,29 +257,24 @@ function FordStones() {
   return (
     <group>
       {bits.stones.map((b, i) => (
-        <mesh key={`s${i}`} position={[b.x, b.y, b.z]} rotation={[0, b.r, 0]} scale={[b.s, 0.13, b.s * 0.85]} castShadow receiveShadow>
-          <dodecahedronGeometry args={[1, 0]} />
+        <mesh geometry={rockGeo(1)} key={`s${i}`} position={[b.x, b.y, b.z]} rotation={[0, b.r, 0]} scale={[b.s, 0.13, b.s * 0.85]} castShadow receiveShadow>
           {stone}
         </mesh>
       ))}
       {bits.gravel.map((b, i) => (
-        <mesh key={`g${i}`} position={[b.x, b.y, b.z]} scale={[b.s, b.s * 0.5, b.s]}>
-          <dodecahedronGeometry args={[1, 0]} />
+        <mesh geometry={rockGeo(1)} key={`g${i}`} position={[b.x, b.y, b.z]} scale={[b.s, b.s * 0.5, b.s]}>
           {pale}
         </mesh>
       ))}
       {bits.cairns.map((c, i) => (
         <group key={`c${i}`} position={[c.x, c.y, c.z]}>
-          <mesh position={[0, 0.2, 0]} scale={[0.55, 0.26, 0.5]} castShadow>
-            <dodecahedronGeometry args={[1, 0]} />
+          <mesh geometry={rockGeo(1)} position={[0, 0.2, 0]} scale={[0.55, 0.26, 0.5]} castShadow>
             {dark}
           </mesh>
-          <mesh position={[0.04, 0.58, 0]} rotation={[0, 0.7, 0]} scale={[0.4, 0.2, 0.36]} castShadow>
-            <dodecahedronGeometry args={[1, 0]} />
+          <mesh geometry={rockGeo(1)} position={[0.04, 0.58, 0]} rotation={[0, 0.7, 0]} scale={[0.4, 0.2, 0.36]} castShadow>
             {stone}
           </mesh>
-          <mesh position={[-0.02, 0.88, 0.02]} rotation={[0, 1.6, 0]} scale={[0.26, 0.15, 0.24]} castShadow>
-            <dodecahedronGeometry args={[1, 0]} />
+          <mesh geometry={rockGeo(1)} position={[-0.02, 0.88, 0.02]} rotation={[0, 1.6, 0]} scale={[0.26, 0.15, 0.24]} castShadow>
             {pale}
           </mesh>
         </group>
@@ -317,8 +312,7 @@ function Outcrop() {
           the collision) with moss on top, lower at the outer edges so the outcrop steps up to the alcove. */}
       {OUTCROP_LUMPS.map((l, i) => (
         <group key={i}>
-          <mesh position={[l.x, y + (l.y0 ?? 0) + l.h * 0.5, l.z]} rotation={[0.1 * (i % 3), i * 1.7, 0.08 * ((i % 2) * 2 - 1)]} scale={[l.sx, l.h * 0.5, l.sz]} castShadow receiveShadow>
-            <dodecahedronGeometry args={[1, 0]} />
+          <mesh geometry={rockGeo(1)} position={[l.x, y + (l.y0 ?? 0) + l.h * 0.5, l.z]} rotation={[0.1 * (i % 3), i * 1.7, 0.08 * ((i % 2) * 2 - 1)]} scale={[l.sx, l.h * 0.5, l.sz]} castShadow receiveShadow>
             {i % 2 ? rock2 : rock}
           </mesh>
           <mesh position={[l.x, y + (l.y0 ?? 0) + l.h * 0.94, l.z]} rotation={[0, i * 1.7 + 0.4, 0]} scale={[l.sx * 0.72, 0.16, l.sz * 0.72]}>
@@ -422,8 +416,7 @@ function KnightStatue() {
         <boxGeometry args={[0.78, 0.2, 0.42]} />
         {stone}
       </mesh>
-      <mesh position={[0, 3.12, 0]} castShadow>
-        <dodecahedronGeometry args={[0.24, 0]} />
+      <mesh geometry={rockGeo(0.24)} position={[0, 3.12, 0]} castShadow>
         {stone}
       </mesh>
       <mesh position={[0, 3.36, -0.04]}>
@@ -444,8 +437,7 @@ function KnightStatue() {
         {dark}
       </mesh>
       {/* Broken shield arm: a stump at the shoulder, the arm and shield face-down in the grass */}
-      <mesh position={[-0.4, 2.62, 0]} castShadow>
-        <dodecahedronGeometry args={[0.12, 0]} />
+      <mesh geometry={rockGeo(0.12)} position={[-0.4, 2.62, 0]} castShadow>
         {stone}
       </mesh>
       <group position={[-1.7, 0.08, 0.9]} rotation={[0, 0.7, 0]}>

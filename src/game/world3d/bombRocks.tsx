@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, ROCKS, GROTTO_ROCKS, blownRocks, rockKey, rockGone, rockRadius, type RockSpot } from "./field";
@@ -325,8 +326,7 @@ function CaveShell() {
   return (
     <>
       {lumps.map((l, k) => (
-        <mesh key={k} position={l.p} scale={l.s} rotation={[l.r, l.r * 0.6, 0]}>
-          <dodecahedronGeometry args={[0.8, 0]} />
+        <mesh geometry={rockGeo(0.8)} key={k} position={l.p} scale={l.s} rotation={[l.r, l.r * 0.6, 0]}>
           {lamb(k % 3 ? STONE : "#5e4c3e")}
         </mesh>
       ))}
@@ -590,8 +590,7 @@ export function BombRocks() {
                 const px = r.x + Math.cos(a) * d;
                 const pz = r.z + Math.sin(a) * d;
                 return (
-                  <mesh key={j} position={[px, heightAt(px, pz) + 0.12, pz]} rotation={[a, a * 1.3, 0]} scale={[0.32, 0.24, 0.3]}>
-                    <dodecahedronGeometry args={[1, 0]} />
+                  <mesh geometry={rockGeo(1)} key={j} position={[px, heightAt(px, pz) + 0.12, pz]} rotation={[a, a * 1.3, 0]} scale={[0.32, 0.24, 0.3]}>
                     {lamb("#8a857a")}
                   </mesh>
                 );

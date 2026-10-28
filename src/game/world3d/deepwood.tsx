@@ -4,6 +4,7 @@
 //   Mossy Hollow: heart mushrooms (touch one when hurt for a heart; when full it goes in the backpack), ferns, a fallen tree, sun shafts.
 //   Owl Glade: a still pool ringed with stones, a stone owl, and an old stump chest.
 import { payOnce } from "./discovery";
+import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -273,7 +274,7 @@ function Ground() {
 
 function Boulders() {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const g = useMemo(() => new THREE.DodecahedronGeometry(1, 0), []);
+  const g = useMemo(() => rockGeo(1, 5), []);
   const list = useMemo(() => {
     const out: { x: number; z: number; s: number; i: number }[] = [];
     GLADES.forEach((gl, gi) => {
@@ -425,9 +426,8 @@ function OwlGlade() {
         const a = (i / 16) * Math.PI * 2;
         const s = 0.35 + hash(i * 3) * 0.2;
         return (
-          <mesh key={i} position={[POOL.x + Math.sin(a) * (POOL.r + 0.25), DEEP_FLOOR + s * 0.6, POOL.z + Math.cos(a) * (POOL.r + 0.25)]} scale={[1.3, 1, 1]} rotation={[0, a, 0]}>
-            <dodecahedronGeometry args={[s, 0]} />
-            <meshLambertMaterial color="#7a7a70" flatShading />
+          <mesh geometry={rockGeo(s)} key={i} position={[POOL.x + Math.sin(a) * (POOL.r + 0.25), DEEP_FLOOR + s * 0.6, POOL.z + Math.cos(a) * (POOL.r + 0.25)]} scale={[1.3, 1, 1]} rotation={[0, a, 0]}>
+            <meshLambertMaterial color="#7a7a70" />
           </mesh>
         );
       })}

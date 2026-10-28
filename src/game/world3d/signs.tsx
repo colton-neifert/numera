@@ -1,4 +1,5 @@
 import { heightAt, KEEP_Z, VX, VZ, vPull } from "./field";
+import { rockGeo } from "./rockMat";
 import { HOUSES, houseSize } from "./house";
 import { StaticMerge } from "./staticMerge";
 import { OakMark } from "./oakMark";
@@ -158,8 +159,7 @@ function PostSign({ x, z, kind, yaw = 0, tall = false }: { x: number; z: number;
   const by = h * 0.72;
   return (
     <group position={[x, y, z]} rotation={[0, yaw, 0]}>
-      <mesh position={[0, 0.07, 0.02]} rotation={[0.15, 0.4, 0]} castShadow>
-        <dodecahedronGeometry args={[0.26, 0]} />
+      <mesh geometry={rockGeo(0.26)} position={[0, 0.07, 0.02]} rotation={[0.15, 0.4, 0]} castShadow>
         <meshLambertMaterial color="#8a8478" />
       </mesh>
       <mesh position={[0, h * 0.46, 0]} castShadow>

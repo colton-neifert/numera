@@ -144,3 +144,44 @@ export function subdivideRock(geo: THREE.BufferGeometry, o: { levels?: number; a
   geo.dispose();
   return out;
 }
+
+const rockCache = new Map<string, THREE.BufferGeometry>();
+/**
+ * Run 158 BRIEF19_ROCKS: a natural boulder to replace the 12-face dodecahedron "rock" everywhere. A subdivided
+ * icosahedron pushed out by two octaves of position noise, then chiselled by a few random cutting planes (flat
+ * fractured faces), squashed a little and given a flat seat so it beds into the ground. Normals are soft across the
+ * lumps and crisp along the chisel edges. `r` is the radius it replaces; `v` picks one of six shapes.
+ */
+export function rockGeo(r = 1, v?: number) {
+  const variant = v ?? Math.floor(Math.abs(Math.sin(r * 91.7) * 1000)) % 6;
+  const key = `${r.toFixed(3)}:${variant}`;
+  const hit = rockCache.get(key);
+  if (hit) return hit;
+  const g = new THREE.IcosahedronGeometry(1, 2).toNonIndexed();
+  const p = g.getAttribute("position") as THREE.BufferAttribute;
+  const s = variant * 13.37 + 3;
+  const planes: { n: THREE.Vector3; d: number }[] = [];
+  for (let k = 0; k < 4; k++) {
+    const a = h3(k, s, 1, 2) * Math.PI * 2, b = (h3(k, s, 2, 3) - 0.3) * 1.6;
+    planes.push({ n: new THREE.Vector3(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)), d: 0.72 + h3(k, s, 3, 4) * 0.16 });
+  }
+  const t = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    t.fromBufferAttribute(p, i);
+    const q = 1 + 0.2 * n3(t.x * 1.4 + s, t.y * 1.4, t.z * 1.4, 5) + 0.07 * n3(t.x * 3.3, t.y * 3.3 + s, t.z * 3.3, 9);
+    t.multiplyScalar(q);
+    for (const pl of planes) {
+      const d = t.dot(pl.n);
+      if (d > pl.d) t.addScaledVector(pl.n, pl.d - d);
+    }
+    t.y *= 0.78;
+    if (t.y < -0.42) t.y = -0.42 + (t.y + 0.42) * 0.15;
+    p.setXYZ(i, t.x, t.y, t.z);
+  }
+  smoothByPosition(g, 38); // at unit size (its weld grid is 5 cm), then scale
+  g.scale(r, r, r);
+  g.computeBoundingSphere();
+  g.computeBoundingBox();
+  rockCache.set(key, g);
+  return g;
+}

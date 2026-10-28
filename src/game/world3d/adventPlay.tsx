@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { rockGeo } from "./rockMat";
 import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -247,8 +248,7 @@ function PushBoulder() {
   return (
     <group>
       <group ref={g}>
-        <mesh>
-          <dodecahedronGeometry args={[0.7, 0]} />
+        <mesh geometry={rockGeo(0.7)}>
           <meshLambertMaterial color="#6a5a4c" />
         </mesh>
       </group>

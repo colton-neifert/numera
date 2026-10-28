@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt } from "./field";
@@ -36,8 +37,7 @@ export function CaveMouth() {
         <boxGeometry args={[12.2, 2.4, 6.2]} />
         {lamb("#5a4a3c", { kind: "stone" })}
       </mesh>
-      <mesh position={[0, 3.4, 4.4]} castShadow>
-        <dodecahedronGeometry args={[3.4, 0]} />
+      <mesh geometry={rockGeo(3.4)} position={[0, 3.4, 4.4]} castShadow>
         {lamb("#4a3e32", { kind: "stone" })}
       </mesh>
       {[-1, 1].map((s) => (
@@ -115,14 +115,13 @@ export function CaveMouth() {
       ))}
       {/* Scatter rocks so the hill reads as stone, not a box. */}
       {[-4.6, 4.4, -3.8, 3.6, -2.2, 2.4].map((s, i) => (
-        <mesh
+        <mesh geometry={rockGeo(0.48 + (i % 3) * 0.14)}
           key={`r${i}`}
           position={[s, 0.32 + (i % 3) * 0.12 + lift(s, -0.2 - (i % 2) * 0.85), -0.2 - (i % 2) * 0.85]}
           rotation={[0.2, i * 0.7, 0.25]}
           scale={[1, 0.65, 0.85]}
           castShadow
         >
-          <dodecahedronGeometry args={[0.48 + (i % 3) * 0.14, 0]} />
           {lamb(i % 2 ? "#5a4a3c" : "#4a3c30", { kind: "stone" })}
         </mesh>
       ))}

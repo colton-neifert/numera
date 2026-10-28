@@ -1,4 +1,5 @@
 import { payOnce } from "./discovery";
+import { rockGeo } from "./rockMat";
 import { useRef, useState } from "react";
 import { Gravestone } from "./graveStones";
 import { LushTree } from "./lush/trees";
@@ -653,9 +654,8 @@ function LakeBits() {
           </mesh>
         ))}
         {geo.rocks.map((r, i) => (
-          <mesh key={`lr${i}`} position={[r.x, 0.05, r.z]} rotation={[r.r, r.r * 0.7, r.r * 0.4]} scale={[1.2, 0.7, 1]} castShadow receiveShadow>
-            <dodecahedronGeometry args={[r.s, 0]} />
-            <meshLambertMaterial color={i % 2 ? "#59615c" : "#6e7468"} flatShading />
+          <mesh geometry={rockGeo(r.s)} key={`lr${i}`} position={[r.x, 0.05, r.z]} rotation={[r.r, r.r * 0.7, r.r * 0.4]} scale={[1.2, 0.7, 1]} castShadow receiveShadow>
+            <meshLambertMaterial color={i % 2 ? "#59615c" : "#6e7468"} />
           </mesh>
         ))}
         {geo.reeds.map((r, i) => (

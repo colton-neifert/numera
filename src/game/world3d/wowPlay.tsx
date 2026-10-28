@@ -1,4 +1,5 @@
 import { payOnce } from "./discovery";
+import { rockGeo } from "./rockMat";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -271,18 +272,19 @@ function KeepRoadBridge() {
       <mesh geometry={bed} position={[WOW_BRIDGE.x, 0.03, WOW_BRIDGE.z]} scale={[1, 1, 0.5]} renderOrder={1}>
         <meshLambertMaterial color="#5f8ea4" emissive="#1c3440" emissiveIntensity={0.25} transparent opacity={0.72} depthWrite={false} />
       </mesh>
-      <instancedMesh ref={pebRef} args={[undefined, undefined, pebbles.length]} castShadow>
-        <dodecahedronGeometry args={[1, 0]} />
-        <meshLambertMaterial color="#9a978e" flatShading />
+      <instancedMesh geometry={rockGeo(1)} ref={pebRef} args={[undefined, undefined, pebbles.length]} castShadow>
+        <meshLambertMaterial color="#9a978e" />
       </instancedMesh>
       <group position={[WOW_BRIDGE.x, y0, WOW_BRIDGE.z]} rotation={[pitch, 0, 0]}>
         {/* Stone footings either bank. */}
-        {[-2.45, 2.45].map((z) => (
-          <mesh key={z} position={[0, -0.16, z]} castShadow receiveShadow>
-            <boxGeometry args={[3, 0.32, 0.55]} />
-            {lamb("#8a857a", { kind: "stone" })}
-          </mesh>
-        ))}
+        {/* Run 158 BRIEF19_ROCKS: bedded boulders under each end, not a grey slab. */}
+        {[-2.45, 2.45].flatMap((z) =>
+          [-1.05, 0, 1.05].map((x, k) => (
+            <mesh key={`${z}${x}`} geometry={rockGeo(0.42, (k + (z > 0 ? 3 : 0)) % 6)} position={[x, -0.12, z]} rotation={[0, k * 1.7 + z, 0]} scale={[1.25, 0.8, 1]} castShadow receiveShadow>
+              {lamb(k % 2 ? "#8a857a" : "#7a766c", { kind: "stone" })}
+            </mesh>
+          )),
+        )}
         {/* Two beams under the deck. */}
         {[-1.05, 1.05].map((x) => (
           <mesh key={x} position={[x, 0.02, 0.03]}>

@@ -1,4 +1,5 @@
 import { payOnce } from "./discovery";
+import { rockGeo } from "./rockMat";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -140,8 +141,7 @@ function PushStone() {
   return (
     <group>
       <group ref={g}>
-        <mesh castShadow>
-          <dodecahedronGeometry args={[0.58, 0]} />
+        <mesh geometry={rockGeo(0.58)} castShadow>
           {lamb("#6e675c")}
         </mesh>
       </group>
@@ -154,8 +154,7 @@ function PushStone() {
       {Array.from({ length: 7 }, (_, i) => {
         const a = (i / 7) * Math.PI * 2 + 0.3;
         return (
-          <mesh key={i} position={[STONE_SLOT.x + Math.cos(a) * 0.84, slotY + 0.04, STONE_SLOT.z + Math.sin(a) * 0.84]} rotation={[a, a * 1.7, 0]} scale={[1, 0.6, 1]} castShadow>
-            <dodecahedronGeometry args={[0.09 + (i % 3) * 0.025, 0]} />
+          <mesh geometry={rockGeo(0.09 + (i % 3) * 0.025)} key={i} position={[STONE_SLOT.x + Math.cos(a) * 0.84, slotY + 0.04, STONE_SLOT.z + Math.sin(a) * 0.84]} rotation={[a, a * 1.7, 0]} scale={[1, 0.6, 1]} castShadow>
             {lamb("#7a7266")}
           </mesh>
         );
@@ -295,8 +294,7 @@ function CreekStones() {
   return (
     <group>
       {spots.map((p, i) => (
-        <mesh key={i} position={[p.x, heightAt(p.x, p.z) + p.s * 0.28, p.z]} castShadow>
-          <dodecahedronGeometry args={[p.s, 0]} />
+        <mesh geometry={rockGeo(p.s)} key={i} position={[p.x, heightAt(p.x, p.z) + p.s * 0.28, p.z]} castShadow>
           {lamb(i % 2 ? "#7a756c" : "#8a8074", { kind: "stone" })}
         </mesh>
       ))}

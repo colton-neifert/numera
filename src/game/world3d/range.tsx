@@ -1,4 +1,4 @@
-import { rockDetailMaterial, smoothByPosition, subdivideRock } from "./rockMat";
+import { rockDetailMaterial, smoothByPosition, subdivideRock, rockGeo } from "./rockMat";
 import { payOnce } from "./discovery";
 import { StaticMerge } from "./staticMerge"; // Run 148 PERF_MERGE
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -287,9 +287,8 @@ export function MountainRange() {
       <Ribs pts={CLEFT} half={3} tall={6} />
       {PASS.map((p, i) =>
         i === 0 || i === PASS.length - 1 ? (
-          <mesh key={i} position={[p.x, heightAt(p.x, p.z) + 32, p.z]} rotation={[0.2, i * 0.9, 0]} scale={[13, 19, 10]} castShadow>
-            <dodecahedronGeometry args={[1, 0]} />
-            {lamb("#8a8072", { kind: "stone", flat: true })}
+          <mesh geometry={rockGeo(1)} key={i} position={[p.x, heightAt(p.x, p.z) + 32, p.z]} rotation={[0.2, i * 0.9, 0]} scale={[13, 19, 10]} castShadow>
+            {lamb("#8a8072", { kind: "stone" })}
           </mesh>
         ) : null,
       )}
@@ -315,8 +314,7 @@ export function MountainRange() {
         <octahedronGeometry args={[0.55, 0]} />
         {lamb("#7ec8e8", { emissive: "#9ad8f0", emit: 0.6 })}
       </mesh>
-      <mesh position={[14, heightAt(14, 286) + 0.8, 286]} castShadow>
-        <dodecahedronGeometry args={[1.5, 0]} />
+      <mesh geometry={rockGeo(1.5)} position={[14, heightAt(14, 286) + 0.8, 286]} castShadow>
         {lamb("#5a5048", { kind: "stone" })}
       </mesh>
       <mesh position={[22, heightAt(22, 300) + 0.05, 300]} rotation={[-Math.PI / 2, 0, 0]}>

@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_HOME, TREE_LADDER, FOREST_GATE } from "./field";
@@ -109,7 +110,7 @@ export function Trees({ list }: { list: Tree[] }) {
 /** Boulders between the wall trunks so nothing shows through at eye height. */
 function Rocks() {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const g = useDisposable(() => new THREE.DodecahedronGeometry(1, 0), []);
+  const g = useMemo(() => rockGeo(1, 1), []); // Run 158 BRIEF19_ROCKS (shared, not disposed)
   const n = 40;
   useFrame(() => {
     if (!ref.current || ref.current.userData.done) return;
@@ -257,9 +258,8 @@ function Gate() {
   return (
     <group>
       {rocks.map((r, i) => (
-        <mesh key={i} position={[r.x, heightAt(r.x, r.z) + r.s * 0.55, r.z]} rotation={[r.r, r.r * 2, 0]} scale={[r.s * 1.2, r.s * 1.1, r.s]} castShadow>
-          <dodecahedronGeometry args={[1, 0]} />
-          <meshLambertMaterial color={i % 3 ? "#6a6458" : "#5e6a4c"} flatShading />
+        <mesh geometry={rockGeo(1)} key={i} position={[r.x, heightAt(r.x, r.z) + r.s * 0.55, r.z]} rotation={[r.r, r.r * 2, 0]} scale={[r.s * 1.2, r.s * 1.1, r.s]} castShadow>
+          <meshLambertMaterial color={i % 3 ? "#6a6458" : "#5e6a4c"} />
         </mesh>
       ))}
       {[0, 1, 2, 3, 4].map((i) => {

@@ -1,4 +1,5 @@
 import { payOnce } from "./discovery";
+import { rockGeo } from "./rockMat";
 import { TorchPool } from "./torchPool";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -282,8 +283,7 @@ function PitDress() {
         <meshLambertMaterial color="#2a5460" transparent opacity={0.55} depthWrite={false} />
       </mesh>
       {[-7.4, 0, 7.4].map((x) => (
-        <mesh key={`s${x}`} position={[x, 0.18, z + 8.4]} rotation={[0.1, 0.3, 0]}>
-          <dodecahedronGeometry args={[0.55, 0]} />
+        <mesh geometry={rockGeo(0.55)} key={`s${x}`} position={[x, 0.18, z + 8.4]} rotation={[0.1, 0.3, 0]}>
           {lamb("#5a4a3c")}
         </mesh>
       ))}

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { rockGeo } from "./rockMat";
 import * as THREE from "three";
 import { Instanced, type Inst } from "./hushWood";
 import { sampleH } from "./lush/grid";
@@ -329,8 +330,7 @@ export function Terraces() {
       <Bush x={-74} z={-74} />
       <group position={[-106, gate, -56]} rotation={[0, Math.PI / 2, 0]}>
         <ArchStones />
-        <mesh position={[0.8, 0.35, 1.6]} castShadow>
-          <dodecahedronGeometry args={[0.45, 0]} />
+        <mesh geometry={rockGeo(0.45)} position={[0.8, 0.35, 1.6]} castShadow>
           {lamb("#7a7368")}
         </mesh>
       </group>

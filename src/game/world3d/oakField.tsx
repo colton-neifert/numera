@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { rockGeo } from "./rockMat";
 import { signTex } from "./castleYard";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -287,8 +288,7 @@ function FieldRuin() {
         </mesh>
       </group>
       {rubble.map(([x, z, r, rot], i) => (
-        <mesh key={`r${i}`} position={[x, sampleH(RUIN.x + x, RUIN.z + z) - y0 + r * 0.35, z]} rotation={[rot, rot * 1.7, 0]} scale={[1, 0.7, 1.1]} castShadow>
-          <dodecahedronGeometry args={[r, 0]} />
+        <mesh geometry={rockGeo(r)} key={`r${i}`} position={[x, sampleH(RUIN.x + x, RUIN.z + z) - y0 + r * 0.35, z]} rotation={[rot, rot * 1.7, 0]} scale={[1, 0.7, 1.1]} castShadow>
           {lamb(i % 2 ? "#8a8070" : "#a29884", { kind: "stone" })}
         </mesh>
       ))}

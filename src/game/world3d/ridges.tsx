@@ -1,4 +1,4 @@
-import { rockDetailMaterial, smoothByPosition, subdivideRock } from "./rockMat";
+import { rockDetailMaterial, smoothByPosition, subdivideRock, rockGeo } from "./rockMat";
 import { payOnce } from "./discovery";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -242,14 +242,12 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
         );
       })}
       {[-1, 1].map((s) => (
-        <mesh key={`glen${s}`} position={[s * (open * 0.5 + 2.4), sit(s * (open * 0.5 + 2.4), depth * 0.35 + 7, 3.6), depth * 0.35 + 7]} rotation={[0.2, s * 0.35, s * 0.18]} castShadow>
-          <dodecahedronGeometry args={[3.6, 0]} />
-          {lamb("#a48c70", { kind: "stone", flat: true })}
+        <mesh geometry={rockGeo(3.6)} key={`glen${s}`} position={[s * (open * 0.5 + 2.4), sit(s * (open * 0.5 + 2.4), depth * 0.35 + 7, 3.6), depth * 0.35 + 7]} rotation={[0.2, s * 0.35, s * 0.18]} castShadow>
+          {lamb("#a48c70", { kind: "stone" })}
         </mesh>
       ))}
-      <mesh position={[open * 0.5 + 2.4, sit(open * 0.5 + 2.4, depth * 0.4 + 12, 3.1), depth * 0.4 + 12]} rotation={[0.35, 0.1, 0]} castShadow>
-        <dodecahedronGeometry args={[3.1, 0]} />
-        {lamb("#8a7660", { kind: "stone", flat: true })}
+      <mesh geometry={rockGeo(3.1)} position={[open * 0.5 + 2.4, sit(open * 0.5 + 2.4, depth * 0.4 + 12, 3.1), depth * 0.4 + 12]} rotation={[0.35, 0.1, 0]} castShadow>
+        {lamb("#8a7660", { kind: "stone" })}
       </mesh>
       {o.kind === "brick"
         ? [0.3, 0.55, 0.8].map((t) => (
@@ -300,9 +298,8 @@ function Rockfall({ o }: { o: Opening }) {
   return (
     <group>
       {rocks.map((r, i) => (
-        <mesh key={i} position={[r.x, r.y, r.z]} rotation={[r.ry * 0.3, r.ry, 0.2]} scale={[1, 0.82, 1]} castShadow receiveShadow>
-          <dodecahedronGeometry args={[r.s, 0]} />
-          {lamb(r.c, { kind: "stone", flat: true })}
+        <mesh geometry={rockGeo(r.s)} key={i} position={[r.x, r.y, r.z]} rotation={[r.ry * 0.3, r.ry, 0.2]} scale={[1, 0.82, 1]} castShadow receiveShadow>
+          {lamb(r.c, { kind: "stone" })}
         </mesh>
       ))}
     </group>

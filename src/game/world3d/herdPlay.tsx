@@ -1,4 +1,5 @@
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
+import { rockGeo } from "./rockMat";
 import { useRef } from "react";
 import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
@@ -68,8 +69,7 @@ function Cairn() {
     <group>
       {gs.map((ref, i) => (
         <group key={i} ref={ref}>
-          <mesh>
-            <dodecahedronGeometry args={[0.2 + i * 0.03, 0]} />
+          <mesh geometry={rockGeo(0.2 + i * 0.03)}>
             <meshLambertMaterial color={i === 1 ? "#7a7268" : "#6a5a4c"} />
           </mesh>
         </group>

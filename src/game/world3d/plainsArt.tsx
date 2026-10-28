@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
+import { rockGeo } from "./rockMat";
 import { flowerHeadGeo } from "./pathProps";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
@@ -53,7 +54,7 @@ function Instanced({ items, geo, color, kind, flat, shadow }: { items: Inst[]; g
 }
 
 const GEO = {
-  rock: new THREE.DodecahedronGeometry(1, 0),
+  rock: rockGeo(1, 3), // Run 158 BRIEF19_ROCKS
   stone: (() => {
     const g = new THREE.BoxGeometry(1, 1, 1);
     g.translate(0, 0.5, 0);

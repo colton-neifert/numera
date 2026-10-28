@@ -1,4 +1,5 @@
 import { payOnce } from "./discovery";
+import { rockGeo } from "./rockMat";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -16,7 +17,7 @@ import { Instanced, type Inst } from "./hushWood";
  * and moss sits on the top stones. Same footprint as collideMouth (|dx| < 5.2, dz -12.5..0.6); the walk-in slot
  * (|dx| < 1.6, under 5 m) stays clear. 4 draws (throat, back, rocks, moss).
  */
-const ROCK_GEO = new THREE.DodecahedronGeometry(1, 0);
+const ROCK_GEO = rockGeo(1, 2); // Run 158 BRIEF19_ROCKS
 function useCrag() {
   return useMemo(() => {
     const y0 = heightAt(MOUTH.x, MOUTH.z);

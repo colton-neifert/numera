@@ -1,4 +1,5 @@
 import { InCastleField } from "./castleFieldArt";
+import { rockGeo } from "./rockMat";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -177,8 +178,7 @@ function yAt(x: number, z: number) {
 function Rock({ x, z, s = 1, tint = "#6e6256" }: { x: number; z: number; s?: number; tint?: string }) {
   const y = yAt(x, z);
   return (
-    <mesh position={[x, y + 0.22 * s, z]} rotation={[0.2, x * 0.2, 0.15]} castShadow>
-      <dodecahedronGeometry args={[0.55 * s, 0]} />
+    <mesh geometry={rockGeo(0.55 * s)} position={[x, y + 0.22 * s, z]} rotation={[0.2, x * 0.2, 0.15]} castShadow>
       {lamb(tint, { kind: "stone" })}
     </mesh>
   );
@@ -686,8 +686,7 @@ function Veil() {
     <group>
       <LushPond x={VEIL.x} z={VEIL.z} r={VEIL.r * 0.96} />
       {VEIL_STONES.map(([x, z], i) => (
-        <mesh key={i} position={[x, yAt(x, z) + 0.18, z]} castShadow>
-          <dodecahedronGeometry args={[0.42, 0]} />
+        <mesh geometry={rockGeo(0.42)} key={i} position={[x, yAt(x, z) + 0.18, z]} castShadow>
           {lamb("#7a7368", { kind: "stone" })}
         </mesh>
       ))}

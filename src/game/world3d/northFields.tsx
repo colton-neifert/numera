@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { rockGeo } from "./rockMat";
 import { flowerHeadGeo } from "./pathProps";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -32,7 +33,7 @@ const HOLLOW_DIR = (() => {
   return { x: dx / L, z: dz / L };
 })();
 
-const ROCK = new THREE.DodecahedronGeometry(1, 0);
+const ROCK = rockGeo(1, 1); // Run 158 BRIEF19_ROCKS
 const TUFT = new THREE.ConeGeometry(0.32, 0.42, 5).translate(0, 0.21, 0);
 // Run 158 sweep: a real flower head (cupped petals), not a faceted gem-like ball.
 const BUD = flowerHeadGeo();
@@ -182,9 +183,8 @@ function Lookout() {
     <group>
       <Instanced geo={ROCK} list={taken ? cairn.slice(0, 4) : cairn} color="#ffffff" cast />
       {taken ? (
-        <mesh position={[LOOKOUT.x + 0.9, heightAt(LOOKOUT.x + 0.9, LOOKOUT.z + 0.4) + 0.08, LOOKOUT.z + 0.4]} rotation={[0.2, 1.6, 0.1]} scale={[0.4, 0.12, 0.36]}>
-          <dodecahedronGeometry args={[1, 0]} />
-          <meshLambertMaterial color="#a7a194" flatShading />
+        <mesh geometry={rockGeo(1)} position={[LOOKOUT.x + 0.9, heightAt(LOOKOUT.x + 0.9, LOOKOUT.z + 0.4) + 0.08, LOOKOUT.z + 0.4]} rotation={[0.2, 1.6, 0.1]} scale={[0.4, 0.12, 0.36]}>
+          <meshLambertMaterial color="#a7a194" />
         </mesh>
       ) : null}
       <mesh geometry={bench} position={[BENCH.x, heightAt(BENCH.x, BENCH.z), BENCH.z]} rotation={[0, benchYaw, 0]} castShadow receiveShadow>

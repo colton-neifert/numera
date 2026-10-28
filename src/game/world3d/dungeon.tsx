@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { rockGeo } from "./rockMat";
 import { Gravestone as SharedGravestone } from "./graveStones";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -407,12 +408,10 @@ function RoomDress({
             </mesh>
           ))}
           {/* Dark basalt chunks. */}
-          <mesh position={[-px * 0.7, 0.55, z + 8]} scale={[1.3, 0.9, 1.1]} castShadow>
-            <dodecahedronGeometry args={[0.85, 0]} />
+          <mesh geometry={rockGeo(0.85)} position={[-px * 0.7, 0.55, z + 8]} scale={[1.3, 0.9, 1.1]} castShadow>
             <meshLambertMaterial color="#2a1814" />
           </mesh>
-          <mesh position={[px * 0.6, 0.4, z - 3]} scale={[1.1, 0.7, 1]} castShadow>
-            <dodecahedronGeometry args={[0.7, 0]} />
+          <mesh geometry={rockGeo(0.7)} position={[px * 0.6, 0.4, z - 3]} scale={[1.1, 0.7, 1]} castShadow>
             <meshLambertMaterial color="#3a2018" />
           </mesh>
           <pointLight position={[px * 0.45, 1.2, z]} color="#e07030" intensity={2.8} distance={10} />
@@ -499,8 +498,7 @@ function RoomDress({
           <meshLambertMaterial color="#c4a060" />
         </mesh>
       ) : null}
-      <mesh position={[-px, 0.55, z + 11]} scale={[1.4, 1.0, 1.2]} castShadow>
-        <dodecahedronGeometry args={[1, 0]} />
+      <mesh geometry={rockGeo(1)} position={[-px, 0.55, z + 11]} scale={[1.4, 1.0, 1.2]} castShadow>
         <meshLambertMaterial color={fire ? "#2a1814" : water ? "#3a5a48" : cave ? "#5a4a3c" : tint.leaf} />
       </mesh>
     </group>
@@ -967,8 +965,7 @@ function Column({ c }: { c: DarkCol }) {
             <meshLambertMaterial color={STONE} />
           </mesh>
           {[0, 1, 2].map((k) => (
-            <mesh key={k} position={[c.fall * (0.9 + k * 0.5), 0.12, 1.1 + k * 0.45]} rotation={[k, k * 2, 0]} castShadow>
-              <dodecahedronGeometry args={[0.16 + hash(c.seed + k + 4) * 0.14, 0]} />
+            <mesh geometry={rockGeo(0.16 + hash(c.seed + k + 4) * 0.14)} key={k} position={[c.fall * (0.9 + k * 0.5), 0.12, 1.1 + k * 0.45]} rotation={[k, k * 2, 0]} castShadow>
               <meshLambertMaterial color={STONE_DK} />
             </mesh>
           ))}

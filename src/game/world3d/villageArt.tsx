@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { rockGeo } from "./rockMat";
 import * as THREE from "three";
 import { Mountain, moundGeo } from "./mountain";
 import { heightAt, PATH_RUNS, pathU, pondSurfaceY, pondU, POND, VX, VZ, vWorld, vPull } from "./field";
@@ -410,8 +411,7 @@ function PondBanks() {
   return (
     <group>
       {bits.rocks.map((r, i) => (
-        <mesh key={i} position={[r.x, heightAt(r.x, r.z) + r.s * 0.28, r.z]} rotation={[0.1, i, 0.08]} castShadow>
-          <dodecahedronGeometry args={[r.s, 0]} />
+        <mesh geometry={rockGeo(r.s)} key={i} position={[r.x, heightAt(r.x, r.z) + r.s * 0.28, r.z]} rotation={[0.1, i, 0.08]} castShadow>
           {lamb(i % 2 ? "#8a6840" : "#6e4e2c", { kind: "stone" })}
         </mesh>
       ))}

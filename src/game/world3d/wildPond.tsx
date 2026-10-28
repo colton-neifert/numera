@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { rockGeo } from "./rockMat";
 import { flowerHeadGeo } from "./pathProps";
 import * as THREE from "three";
 import { fieldHeight, WILD_POND, wildPondQ, wildPondY } from "./field";
@@ -11,7 +12,7 @@ import { Instanced, seeded, type Inst } from "./hushWood";
  */
 const REED_GEO = new THREE.ConeGeometry(0.05, 1, 4).translate(0, 0.5, 0);
 const HEAD_GEO = new THREE.CylinderGeometry(0.06, 0.06, 0.22, 5).translate(0, 0.11, 0);
-const STONE_GEO = new THREE.DodecahedronGeometry(0.5, 0);
+const STONE_GEO = rockGeo(0.5, 4); // Run 158 BRIEF19_ROCKS
 const PAD_GEO = new THREE.CylinderGeometry(0.5, 0.5, 0.03, 9, 1, false, 0.35, Math.PI * 2 - 0.7);
 // Run 158 sweep: a real flower head (cupped petals), not a faceted gem-like ball.
 const BLOOM_GEO = flowerHeadGeo();

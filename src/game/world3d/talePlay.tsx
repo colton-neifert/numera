@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { rockGeo } from "./rockMat";
 import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -225,8 +226,7 @@ function SongRock() {
   });
   return (
     <group ref={g} position={[SONG.x, y + 0.7, SONG.z]}>
-      <mesh castShadow>
-        <dodecahedronGeometry args={[0.7, 0]} />
+      <mesh geometry={rockGeo(0.7)} castShadow>
         <meshLambertMaterial color="#6a5a4c" />
       </mesh>
       <mesh position={[0, 0.1, 0.55]}>

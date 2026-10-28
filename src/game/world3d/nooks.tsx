@@ -1,4 +1,5 @@
 import { outsideMayGrant } from "../relics";
+import { rockGeo } from "./rockMat";
 import { Stump } from "./stump";
 import { useRef, useState } from "react";
 import { secretFound, payOnce } from "./discovery";
@@ -324,8 +325,7 @@ function Mark({ n }: { n: Nook }) {
             {lamb("#7a5634", { kind: "dirt" })}
           </mesh>
           {[0, 1, 2].map((k) => (
-            <mesh key={k} position={[Math.cos(k * 2.1) * 0.42, 0.05, Math.sin(k * 2.1) * 0.36]}>
-              <dodecahedronGeometry args={[0.07, 0]} />
+            <mesh geometry={rockGeo(0.07)} key={k} position={[Math.cos(k * 2.1) * 0.42, 0.05, Math.sin(k * 2.1) * 0.36]}>
               {lamb("#8a8070", { kind: "stone" })}
             </mesh>
           ))}

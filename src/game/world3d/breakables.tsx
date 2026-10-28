@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
@@ -328,7 +329,7 @@ export function Breakables() {
             </>
           ) : s.kind === "rock" ? (
             <>
-              <mesh position={[0, 0.26, 0]} scale={[1, 0.72, 0.9]} castShadow><dodecahedronGeometry args={[0.38, 0]} />{stone}</mesh>
+              <mesh geometry={rockGeo(0.38)} position={[0, 0.26, 0]} scale={[1, 0.72, 0.9]} castShadow>{stone}</mesh>
               <mesh position={[0.06, 0.48, 0.02]} scale={[1, 0.35, 0.9]}><dodecahedronGeometry args={[0.24, 0]} />{moss}</mesh>
             </>
           ) : s.kind === "crate" ? (
@@ -354,8 +355,7 @@ export function Breakables() {
         <boxGeometry args={[0.34, 0.06, 0.12]} />
         {wood}
       </instancedMesh>
-      <instancedMesh ref={stoneMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
-        <dodecahedronGeometry args={[0.12, 0]} />
+      <instancedMesh geometry={rockGeo(0.12)} ref={stoneMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
         {stone}
       </instancedMesh>
       <instancedMesh ref={leafMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>

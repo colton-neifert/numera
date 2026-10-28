@@ -3,6 +3,7 @@
  * where a drain ends, so no ribbon of water begins or stops in open grass.
  */
 import { useMemo, useRef } from "react";
+import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { fieldHeight } from "./field";
@@ -12,7 +13,7 @@ import { lamb } from "./mats";
 import { RIDGE_RX, RIDGE_RZ, ellipseR, ridgeAngle, ridgeDist } from "./ridgeData";
 import { useDisposable } from "./useDisposable";
 
-const ROCK = new THREE.DodecahedronGeometry(1, 0);
+const ROCK = rockGeo(1, 0); // Run 158 BRIEF19_ROCKS
 
 /** Same rule LushRiver's bank mode uses, so the pool meets the ribbon's first section flush. */
 function surfaceAt(x: number, z: number, nx: number, nz: number, half: number, bank: number) {

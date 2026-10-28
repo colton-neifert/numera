@@ -1,4 +1,4 @@
-import { rockDetailMaterial, smoothByPosition, subdivideRock } from "./rockMat";
+import { rockDetailMaterial, smoothByPosition, subdivideRock, rockGeo } from "./rockMat";
 import { payOnce } from "./discovery";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -166,8 +166,7 @@ function River() {
         <mesh key={i} geometry={s.g} position={[s.x, 0, s.z]} material={waterMaterial()} />
       ))}
       {[-210, -150, -100, 40, 90, 140].map((x) => (
-        <mesh key={x} position={[x, riverY(x) + 0.1, RIVER_Z + (x % 2 ? 0.8 : -0.6)]} castShadow>
-          <dodecahedronGeometry args={[0.55, 0]} />
+        <mesh geometry={rockGeo(0.55)} key={x} position={[x, riverY(x) + 0.1, RIVER_Z + (x % 2 ? 0.8 : -0.6)]} castShadow>
           {lamb("#6a6058", { kind: "stone" })}
         </mesh>
       ))}
@@ -362,8 +361,7 @@ export function Canyon() {
         <boxGeometry args={[3.2, 0.4, 4.4]} />
         {lamb("#8a7b68", { kind: "stone" })}
       </mesh>
-      <mesh ref={rock} position={[170, heightAt(170, S_WALL) + 1.3, S_WALL]} castShadow>
-        <dodecahedronGeometry args={[2.1, 0]} />
+      <mesh geometry={rockGeo(2.1)} ref={rock} position={[170, heightAt(170, S_WALL) + 1.3, S_WALL]} castShadow>
         {lamb("#5a5048", { kind: "stone" })}
       </mesh>
       {[-78, -70, -62].map((x, i) => (
@@ -423,8 +421,7 @@ function NearSide() {
   return (
     <group position={[0, y, z]}>
       {[-18, -8, 24, 36].map((x) => (
-        <mesh key={x} position={[x, 0.6, 2]} castShadow>
-          <dodecahedronGeometry args={[0.8, 0]} />
+        <mesh geometry={rockGeo(0.8)} key={x} position={[x, 0.6, 2]} castShadow>
           {lamb("#8a7058", { kind: "stone" })}
         </mesh>
       ))}

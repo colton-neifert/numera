@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
@@ -165,8 +166,7 @@ export function SecretCave() {
   return (
     <group>
       <group ref={rock} position={[ROCK.x, y + 0.85, ROCK.z]}>
-        <mesh castShadow>
-          <dodecahedronGeometry args={[1.15, 0]} />
+        <mesh geometry={rockGeo(1.15)} castShadow>
           {lamb("#5c5854")}
         </mesh>
         <mesh position={[0.2, 0.15, 0.7]} rotation={[0.2, 0.4, 0.8]}>

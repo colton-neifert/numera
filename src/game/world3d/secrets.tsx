@@ -1,4 +1,5 @@
 import { lamb } from "./mats";
+import { rockGeo } from "./rockMat";
 import { ChestAppear } from "./chestAppear";
 import { Stump } from "./stump";
 import { KidRig } from "./kidRig";
@@ -502,8 +503,7 @@ function SwordCamp() {
         {Array.from({ length: 9 }, (_, i) => {
           const a = (i / 9) * Math.PI * 2;
           return (
-            <mesh key={i} position={[Math.cos(a) * 0.48, 0.07, Math.sin(a) * 0.48]} rotation={[a, a * 2, 0]} castShadow>
-              <dodecahedronGeometry args={[0.11, 0]} />
+            <mesh geometry={rockGeo(0.11)} key={i} position={[Math.cos(a) * 0.48, 0.07, Math.sin(a) * 0.48]} rotation={[a, a * 2, 0]} castShadow>
               <meshLambertMaterial color="#7a7468" />
             </mesh>
           );
@@ -2456,8 +2456,7 @@ function TravelerCamp() {
       {Array.from({ length: 9 }, (_, k) => {
         const a = (k / 9) * Math.PI * 2;
         return (
-          <mesh key={k} position={[0.2 + Math.cos(a) * 0.62, 0.08, 0.2 + Math.sin(a) * 0.62]} rotation={[k, k * 2, 0]} castShadow>
-            <dodecahedronGeometry args={[0.15, 0]} />
+          <mesh geometry={rockGeo(0.15)} key={k} position={[0.2 + Math.cos(a) * 0.62, 0.08, 0.2 + Math.sin(a) * 0.62]} rotation={[k, k * 2, 0]} castShadow>
             <meshLambertMaterial color={k % 2 ? "#7a7268" : "#8a8278"} />
           </mesh>
         );
@@ -3512,8 +3511,7 @@ function HatRock() {
   });
   return (
     <group position={[x, y, z]}>
-      <mesh position={[0, 0.7, 0]} castShadow>
-        <dodecahedronGeometry args={[1.15, 0]} />
+      <mesh geometry={rockGeo(1.15)} position={[0, 0.7, 0]} castShadow>
         <meshLambertMaterial color="#6a6860" />
       </mesh>
       <group ref={g} position={[0, 1.55, 0]}>
@@ -3732,8 +3730,7 @@ function TinyHole() {
         <circleGeometry args={[0.32, 10]} />
         <meshLambertMaterial color="#1a1410" />
       </mesh>
-      <mesh position={[0.02, 0.18, 0.22]} castShadow>
-        <dodecahedronGeometry args={[0.28, 0]} />
+      <mesh geometry={rockGeo(0.28)} position={[0.02, 0.18, 0.22]} castShadow>
         <meshLambertMaterial color="#6a6860" />
       </mesh>
     </group>
@@ -3811,8 +3808,7 @@ function EchoRock() {
     }
   });
   return (
-    <mesh position={[x, y + 1.1, z]} castShadow>
-      <dodecahedronGeometry args={[1.05, 0]} />
+    <mesh geometry={rockGeo(1.05)} position={[x, y + 1.1, z]} castShadow>
       <meshLambertMaterial color="#7a7468" />
     </mesh>
   );
@@ -4603,16 +4599,13 @@ function RockStack() {
   });
   return (
     <group position={[x, y, z]}>
-      <mesh position={[0, 0.28, 0]} castShadow>
-        <dodecahedronGeometry args={[0.42, 0]} />
+      <mesh geometry={rockGeo(0.42)} position={[0, 0.28, 0]} castShadow>
         <meshLambertMaterial color="#7a7468" />
       </mesh>
-      <mesh position={[0.08, 0.7, 0.04]} castShadow>
-        <dodecahedronGeometry args={[0.3, 0]} />
+      <mesh geometry={rockGeo(0.3)} position={[0.08, 0.7, 0.04]} castShadow>
         <meshLambertMaterial color="#6a6660" />
       </mesh>
-      <mesh position={[-0.04, 1.05, -0.02]} castShadow>
-        <dodecahedronGeometry args={[0.22, 0]} />
+      <mesh geometry={rockGeo(0.22)} position={[-0.04, 1.05, -0.02]} castShadow>
         <meshLambertMaterial color="#8a8478" />
       </mesh>
     </group>
@@ -5142,8 +5135,7 @@ function PathHole() {
         <meshLambertMaterial color="#1a1814" />
       </mesh>
       {[-0.9, 0.9].map((ox) => (
-        <mesh key={ox} position={[ox, 0.45, 0.3]} castShadow>
-          <dodecahedronGeometry args={[0.4, 0]} />
+        <mesh geometry={rockGeo(0.4)} key={ox} position={[ox, 0.45, 0.3]} castShadow>
           <meshLambertMaterial color="#5a5448" />
         </mesh>
       ))}
@@ -6507,8 +6499,7 @@ function StoneRing() {
       {Array.from({ length: 8 }, (_, i) => {
         const a = (i / 8) * Math.PI * 2;
         return (
-          <mesh key={i} position={[Math.cos(a) * 8.2, 0.7, Math.sin(a) * 8.2]} castShadow>
-            <dodecahedronGeometry args={[0.7, 0]} />
+          <mesh geometry={rockGeo(0.7)} key={i} position={[Math.cos(a) * 8.2, 0.7, Math.sin(a) * 8.2]} castShadow>
             <meshLambertMaterial color="#7a7468" />
           </mesh>
         );
@@ -6613,16 +6604,14 @@ function WoodSword() {
   });
   if (pulled.current) {
     return (
-      <mesh position={[x, y + 0.35, z]} castShadow>
-        <dodecahedronGeometry args={[0.55, 0]} />
+      <mesh geometry={rockGeo(0.55)} position={[x, y + 0.35, z]} castShadow>
         <meshLambertMaterial color="#6a6860" />
       </mesh>
     );
   }
   return (
     <group position={[x, y, z]}>
-      <mesh position={[0, 0.35, 0]} castShadow>
-        <dodecahedronGeometry args={[0.55, 0]} />
+      <mesh geometry={rockGeo(0.55)} position={[0, 0.35, 0]} castShadow>
         <meshLambertMaterial color="#6a6860" />
       </mesh>
       <mesh position={[0, 1.15, 0]} rotation={[0.15, 0, 0.08]} castShadow>
@@ -7746,8 +7735,7 @@ function PushRock() {
     }
   });
   return (
-    <mesh position={[x, y + 0.32, z]} castShadow>
-      <dodecahedronGeometry args={[0.38, 0]} />
+    <mesh geometry={rockGeo(0.38)} position={[x, y + 0.32, z]} castShadow>
       <meshLambertMaterial color="#7a7a70" />
     </mesh>
   );
@@ -9315,8 +9303,7 @@ function PetPebble() {
     if (g.current) g.current.position.set(pos.current.x, heightAt(pos.current.x, pos.current.z) + 0.08, pos.current.z);
   });
   return (
-    <mesh ref={g} position={[VX - 4.8, 2, VZ + 6.2]} castShadow>
-      <dodecahedronGeometry args={[0.12, 0]} />
+    <mesh geometry={rockGeo(0.12)} ref={g} position={[VX - 4.8, 2, VZ + 6.2]} castShadow>
       <meshLambertMaterial color="#8a8478" />
     </mesh>
   );

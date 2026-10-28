@@ -1,4 +1,5 @@
 import { payOnce } from "./discovery";
+import { rockGeo } from "./rockMat";
 import { forwardRef, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -185,8 +186,7 @@ function BankBits() {
       {bits.map((b, i) => (
         <group key={i} position={[b.x, b.y, b.z]}>
           {b.rock ? (
-            <mesh position={[0, b.s * 0.35, 0]} castShadow>
-              <dodecahedronGeometry args={[b.s, 0]} />
+            <mesh geometry={rockGeo(b.s)} position={[0, b.s * 0.35, 0]} castShadow>
               {lamb(i % 2 ? "#7a6a58" : "#8a7a64", { kind: "stone" })}
             </mesh>
           ) : (

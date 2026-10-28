@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { rockGeo } from "./rockMat";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
 import { lamb } from "./mats";
@@ -129,7 +130,7 @@ function boulders() {
 export function Barrow() {
   const { hill, face, stones, stoneGeo } = useMemo(() => {
     const { g, zl } = hillGeo();
-    return { hill: g, face: faceGeo(zl), stones: boulders(), stoneGeo: new THREE.DodecahedronGeometry(1, 0) };
+    return { hill: g, face: faceGeo(zl), stones: boulders(), stoneGeo: rockGeo(1, 3) };
   }, []);
   const ref = useMemo(() => ({ current: null as THREE.InstancedMesh | null }), []);
   const setRef = (m: THREE.InstancedMesh | null) => {

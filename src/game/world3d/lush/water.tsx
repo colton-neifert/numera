@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { rockGeo } from "../rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { fieldHeight, TERRAIN_REV } from "../field";
@@ -304,8 +305,7 @@ export function LushRiver({
     <group>
       <mesh geometry={geo} material={waterMaterial()} />
       {banks.map((r, i) => (
-        <mesh key={i} position={[r.x, r.y, r.z]} castShadow>
-          <dodecahedronGeometry args={[r.s, 0]} />
+        <mesh geometry={rockGeo(r.s)} key={i} position={[r.x, r.y, r.z]} castShadow>
           <meshLambertMaterial color={i % 2 ? "#6a5a48" : "#7a6a52"} />
         </mesh>
       ))}
