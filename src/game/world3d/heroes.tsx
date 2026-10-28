@@ -1739,6 +1739,16 @@ export function HandFingers({ skin, glove = false, round = false }: { skin: stri
   );
 }
 
+// Run 158 b16 (hero model): the hero's boot shaft follows the calf, and the cuff is a turned-down fold with a
+// rolled lip and a dark opening instead of a solid capped cylinder (it read as a lid on a can).
+const lathe = (pts: [number, number][], segs = 18) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs);
+const HERO_SHAFT_GEO = lathe([[0.072, -0.06], [0.075, -0.01], [0.083, 0.06], [0.092, 0.13], [0.093, 0.2], [0.09, 0.28], [0.088, 0.3]]);
+const HERO_CUFF_GEO = lathe([
+  [0.106, 0.166], [0.122, 0.172], [0.13, 0.19], [0.134, 0.23], [0.138, 0.27], [0.142, 0.296], [0.141, 0.31],
+  [0.134, 0.32], [0.122, 0.323], [0.11, 0.318], [0.102, 0.305], [0.098, 0.29],
+]);
+const HERO_CUFF_HOLE = new THREE.RingGeometry(0.04, 0.1, 18).rotateX(-Math.PI / 2);
+
 export function HeroBoot({ color, hero }: { color: string; hero?: boolean }) {
   // Run 40: a real shoe instead of stacked boxes. Round shaft that follows the ankle, a turned cuff, a foot that
   // rounds into the toe, a heel, and a dark sole that follows the outline (bottom stays at y = -0.144).
@@ -1746,15 +1756,36 @@ export function HeroBoot({ color, hero }: { color: string; hero?: boolean }) {
   return (
     <StaticMerge>
       {/* Run 147s: taller shaft to mid-shin and a big folded cuff (ref boots). */}
-      <mesh position={[0, hero ? 0.12 : 0.1, 0.004]} scale={[1, 1, 0.94]} castShadow>
-        <cylinderGeometry args={hero ? [0.09, 0.074, 0.36, 16] : [0.08, 0.068, 0.32, 16]} />
-        {lamb(color, { kind: "leather" })}
-      </mesh>
-      {/* Run 147z (ref-link-full boots): the hero's cuff is a chunky turned-down roll, wider and deeper. */}
-      <mesh position={[0, hero ? 0.245 : 0.24, 0.004]} scale={[1, 1, 0.94]} castShadow /* Run 147z11: deeper fold-over cuff that flares out at its lip (ref) */>
-        <cylinderGeometry args={hero ? [0.128, 0.138, 0.15, 16] : [0.1, 0.09, 0.08, 16]} />
-        {lamb(shade(color, hero ? 0.04 : 0.12), { kind: "leather" })}
-      </mesh>
+      {hero ? (
+        <>
+          <mesh geometry={HERO_SHAFT_GEO} position={[0, 0, 0.004]} scale={[1, 1, 0.94]} castShadow>
+            {lamb(color, { kind: "leather" })}
+          </mesh>
+          {/* Run 147z (ref-link-full boots): chunky turned-down cuff, now a lathed fold with a rolled lip. */}
+          <mesh geometry={HERO_CUFF_GEO} position={[0, 0, 0.004]} scale={[1, 1, 0.94]} castShadow>
+            {lamb(shade(color, 0.04), { kind: "leather", side: THREE.DoubleSide })}
+          </mesh>
+          <mesh geometry={HERO_CUFF_HOLE} position={[0, 0.292, 0.004]} scale={[1, 1, 0.94]}>
+            {lamb(shade(color, -0.55), { kind: "leather" })}
+          </mesh>
+          {/* Fold seam where the cuff tucks over the shaft. */}
+          <mesh position={[0, 0.172, 0.004]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.94, 1]}>
+            <torusGeometry args={[0.116, 0.009, 5, 20]} />
+            {lamb(shade(color, -0.32), { kind: "leather" })}
+          </mesh>
+        </>
+      ) : (
+        <>
+          <mesh position={[0, 0.1, 0.004]} scale={[1, 1, 0.94]} castShadow>
+            <cylinderGeometry args={[0.08, 0.068, 0.32, 16]} />
+            {lamb(color, { kind: "leather" })}
+          </mesh>
+          <mesh position={[0, 0.24, 0.004]} scale={[1, 1, 0.94]} castShadow>
+            <cylinderGeometry args={[0.1, 0.09, 0.08, 16]} />
+            {lamb(shade(color, 0.12), { kind: "leather" })}
+          </mesh>
+        </>
+      )}
       {/* Foot: ankle blends into an instep that rounds down to the toe. */}
       <mesh position={[0, -0.072, -0.085]} scale={[0.92, 0.6, 1.72]} castShadow>
         <sphereGeometry args={[0.095, 16, 12]} />
@@ -1778,10 +1809,14 @@ export function HeroBoot({ color, hero }: { color: string; hero?: boolean }) {
         <cylinderGeometry args={[0.092, 0.092, 0.008, 18]} />
         {lamb(shade(color, 0.2), { kind: "leather" })}
       </mesh>
-      {/* A strap across the instep. */}
-      <mesh position={[0, -0.04, -0.12]} rotation={[0.9, 0, 0]} scale={[1, 1, 0.5]}>
-        <torusGeometry args={[0.075, 0.012, 6, 16, Math.PI]} />
-        {lamb(shade(color, -0.3), { kind: "leather" })}
+      {/* A flat strap hugging the instep (was a thin wire loop standing off the foot), with a small buckle. */}
+      <mesh position={[0, -0.074, -0.112]} scale={[1, 0.68, 2.8]}>
+        <torusGeometry args={[0.089, 0.011, 5, 18, Math.PI]} />
+        {lamb(shade(color, -0.32), { kind: "leather" })}
+      </mesh>
+      <mesh position={[0.088, -0.07, -0.112]}>
+        <boxGeometry args={[0.012, 0.03, 0.038]} />
+        {lamb("#9a7a3a", { kind: "metal" })}
       </mesh>
     </StaticMerge>
   );

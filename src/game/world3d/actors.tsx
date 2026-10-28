@@ -1,3 +1,4 @@
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { payOnce } from "./discovery";
 import { isSwingHeld } from "../input";
 import { BladeGlow } from "./swordTrail";
@@ -557,7 +558,10 @@ const OCARINA_TEACHERS = new Set(["nana", "willow", "hal"]);
 const HERO_FOREARM_GEO = shapedLimb(0.24, [[0, 0.05], [0.2, 0.05], [0.5, 0.044], [0.82, 0.035], [1, 0.035]]);
 const THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.112], [0.2, 0.118], [0.5, 0.098], [0.84, 0.072], [1, 0.068]]);
 /** Run 99: the hero's hip end is 1.5 cm slimmer so it stays inside the belt and skirt (it poked out blue). */
-const HERO_THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.096], [0.2, 0.104], [0.5, 0.096], [0.84, 0.072], [1, 0.068]]);
+// Run 158 b16: fuller above the knee so the leg reads as one limb into the knee, not a neck under the shorts.
+const POUCH_GEO = new RoundedBoxGeometry(0.085, 0.08, 0.05, 2, 0.018);
+const POUCH_FLAP_GEO = new RoundedBoxGeometry(0.09, 0.04, 0.012, 2, 0.005);
+const HERO_THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.096], [0.2, 0.104], [0.5, 0.1], [0.84, 0.088], [1, 0.082]]);
 const SHIN_GEO = shapedLimb(SHIN_LEN, [[0, 0.07], [0.1, 0.078], [0.28, 0.09], [0.55, 0.068], [0.86, 0.047], [1, 0.05]]);
 /** Run 41: oval legs (narrower side to side than front to back) and a knee cap at the top of each shin. */
 const LEG_OVAL: [number, number, number] = [0.86, 1, 1.04];
@@ -3302,10 +3306,18 @@ export function Humanoid({
           ) : null}
           {hero && !dress
             ? [-0.15, 0.15].map((x) => (
-                <mesh key={`pouch${x}`} position={[x, -0.02, -0.176]} rotation={[0.1, 0, 0]} castShadow>
-                  <boxGeometry args={[0.085, 0.08, 0.05]} />
-                  {lamb("#5a3a22", { kind: "leather" })}
-                </mesh>
+                <group key={`pouch${x}`} position={[x, -0.02, -0.176]} rotation={[0.1, 0, 0]} /* Run 158 b16: soft leather pouch with a flap + stud (was a hard box) */>
+                  <mesh geometry={POUCH_GEO} castShadow>
+                    {lamb("#5a3a22", { kind: "leather" })}
+                  </mesh>
+                  <mesh geometry={POUCH_FLAP_GEO} position={[0, 0.026, -0.022]} rotation={[0.18, 0, 0]}>
+                    {lamb("#46291a", { kind: "leather" })}
+                  </mesh>
+                  <mesh position={[0, 0.008, -0.034]} rotation={[Math.PI / 2, 0, 0]}>
+                    <cylinderGeometry args={[0.009, 0.009, 0.008, 8]} />
+                    {lamb("#b08a3e", { kind: "metal" })}
+                  </mesh>
+                </group>
               ))
             : null}
           {hero ? (
@@ -3747,7 +3759,7 @@ export function Humanoid({
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <mesh name={hero ? "heroKnee" : undefined} position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow /* Run 148 HERO_SIT_KNEE: hidden seated, it poked up through the skirt */>
+          <mesh name={hero ? "heroKnee" : undefined} position={[0, 0.012, hero ? -0.03 : -0.05]} scale={hero ? [1.05, 1.15, 0.62] : [0.9, 1, 0.55]} castShadow /* Run 158 b16: hero knee tucked into the leg envelope (was a ball poking forward). Run 148 HERO_SIT_KNEE: hidden seated, it poked up through the skirt */>
             <sphereGeometry args={[0.048, 12, 10]} />
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
@@ -3770,7 +3782,7 @@ export function Humanoid({
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <mesh name={hero ? "heroKnee" : undefined} position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow /* Run 148 HERO_SIT_KNEE: hidden seated, it poked up through the skirt */>
+          <mesh name={hero ? "heroKnee" : undefined} position={[0, 0.012, hero ? -0.03 : -0.05]} scale={hero ? [1.05, 1.15, 0.62] : [0.9, 1, 0.55]} castShadow /* Run 158 b16: hero knee tucked into the leg envelope (was a ball poking forward). Run 148 HERO_SIT_KNEE: hidden seated, it poked up through the skirt */>
             <sphereGeometry args={[0.048, 12, 10]} />
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
