@@ -24,3 +24,35 @@ export function heroOutfitById(id: string | null | undefined): HeroOutfit | null
 export function normHeroOutfit(v: unknown): HeroOutfitId | "" {
   return typeof v === "string" && (HERO_OUTFIT_IDS as string[]).includes(v) ? (v as HeroOutfitId) : "";
 }
+
+/**
+ * Run 158 b37 (Payton): places that need an outfit. Each temple has one; Sled Hill needs the Snow Sledder. Without
+ * the right outfit he loses half a heart (2 hp) every 3 s there - gently, never the last heart. The temple relics
+ * count too: the Heat Suit works as a Fire Suit, the Water Suit as the Iron Boots.
+ */
+export const PLACE_OUTFIT: Record<string, HeroOutfitId> = {
+  cavern: "skull",
+  marsh: "iron",
+  grove: "jungle",
+  crater: "fire",
+  lake: "iron",
+  grave: "skull",
+  waste: "desert",
+  echo: "heavy",
+  ridge: "cliff",
+  spire: "sky",
+  fen: "jungle",
+  hollow: "fire",
+  vault: "heavy",
+};
+export const OUTFIT_HAZARD = { every: 3, hurt: 2 };
+
+export function outfitNeeded(worldId: string, realm: string | null | undefined, dungeon: boolean): HeroOutfitId | null {
+  if (worldId === "meadow") return realm === "sled" ? "snow" : null;
+  return dungeon ? (PLACE_OUTFIT[worldId] ?? null) : null;
+}
+
+export function outfitSafe(need: HeroOutfitId | null, outfit: string, wearSuit: string) {
+  if (!need) return true;
+  return outfit === need || (need === "fire" && wearSuit === "heat") || (need === "iron" && wearSuit === "water");
+}

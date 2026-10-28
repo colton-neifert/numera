@@ -1,0 +1,32 @@
+// Run 158 b37: outfit hazard probe - Sled Hill without / with the Snow Sledder, and a temple. OUT env.
+import { chromium } from "playwright";
+import fs from "fs";
+const OUT = process.env.OUT || "/tmp/b37"; fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+const p = await b.newPage({ viewport: { width: 960, height: 600 } });
+p.setDefaultTimeout(120000);
+p.on("pageerror", (e) => console.log("ERR", e.message));
+await p.goto((process.env.URL || "http://127.0.0.1:8080/") + "?gfx=low", { waitUntil: "domcontentloaded" });
+await p.waitForFunction(() => Boolean(window.__gameTest));
+await p.evaluate(() => window.__gameTest.boot());
+await p.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest, null, { timeout: 60000 });
+await p.waitForTimeout(2500);
+const L = (f, a) => p.evaluate(f, a);
+const hp = () => L(() => window.__gameTest.get().hp);
+const res = {};
+await L(() => window.__gameTest.set({ heroOutfit: "" }));
+res.field0 = await hp(); await p.waitForTimeout(4000); res.field1 = await hp();
+for (let k = 0; k < 2; k++) { await L(() => { window.__gameTest.live().warpTo = { x: 134, z: 72 }; }); await p.waitForTimeout(1500); }
+await L(() => { const l = window.__gameTest.live(); l.x = 138.6; l.z = 70; });
+await p.waitForTimeout(5000);
+res.realm = await L(() => window.__gameTest.live().realm);
+const h0 = await hp(); await p.waitForTimeout(1500);
+await p.screenshot({ path: `${OUT}/cold.png` });
+await p.waitForTimeout(5500); const h1 = await hp();
+res.sledNoSuit = { h0, h1 };
+await L(() => window.__gameTest.set({ heroOutfit: "snow" }));
+const h2 = await hp(); await p.waitForTimeout(7000); const h3 = await hp();
+res.sledSnow = { h2, h3 };
+await p.screenshot({ path: `${OUT}/warm.png` });
+console.log("RES", JSON.stringify(res));
+await b.close();

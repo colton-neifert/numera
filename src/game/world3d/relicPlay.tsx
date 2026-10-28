@@ -10,6 +10,8 @@ import { dungeonRoomCount, roomZ } from "./dungeonLayout";
 import { darkWorld } from "./darkProps";
 import { useDisposable } from "./useDisposable";
 import type { WorldId } from "../types";
+import { OUTFIT_HAZARD, heroOutfitById, outfitNeeded, outfitSafe } from "../heroOutfits";
+import { isDungeon } from "./field";
 
 export const fireTemple = (w: WorldId) => w === "crater" || w === "hollow";
 export const lanternWorld = (w: WorldId) => w === "cavern" || darkWorld(w);
@@ -30,9 +32,33 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
   const airHurt = useRef(0);
   const heatT = useRef(0);
   const warned = useRef(false);
+  const suitT = useRef(0);
+  const suitWarn = useRef("");
   useFrame((_, dt0) => {
     const dt = Math.min(dt0, 0.1);
     const g = useGame.getState();
+    // Run 158 b37: the wrong outfit for this place costs half a heart every 3 s (gentle, never the last heart).
+    {
+      const need = outfitNeeded(worldId, live.realm, isDungeon(worldId));
+      const busy = live.paused || Boolean(live.house) || Boolean(live.realmWarp);
+      if (need && !busy && !outfitSafe(need, g.heroOutfit ?? "", g.wearSuit)) {
+        const key = `${worldId}:${live.realm ?? ""}`;
+        if (suitWarn.current !== key) {
+          suitWarn.current = key;
+          suitT.current = 0;
+          live.hint = `This place hurts! Wear the ${heroOutfitById(need)?.name} (Backpack, Clothes).`;
+        }
+        suitT.current += dt;
+        if (suitT.current >= OUTFIT_HAZARD.every) {
+          suitT.current = 0;
+          hurtGently(OUTFIT_HAZARD.hurt);
+          if (!live.hint) live.hint = `Ouch! You need the ${heroOutfitById(need)?.name}.`;
+        }
+      } else {
+        suitT.current = 0;
+        if (!need) suitWarn.current = "";
+      }
+    }
     // Breath only drains while diving (F held under the surface); swimming at the top breathes freely.
     const under = worldId === "meadow" && live.swim && live.under && !live.house && !live.mounted;
     const b = stepBreath(live.air, dt, under, g.wearSuit === "water", breathMax(BREATH.max));
