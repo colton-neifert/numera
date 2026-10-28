@@ -1,0 +1,40 @@
+// Run 158: sword out (shield on the arm, side-on stance) + draw/stow reach frames, in game. node _r158carry.mjs prefix
+import { chromium } from "playwright";
+const out = process.argv[2] || "screenshots/run158/combat14/c";
+const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+const p = await b.newPage({ viewport: { width: 800, height: 560 } });
+p.setDefaultTimeout(180000);
+const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
+await p.goto(process.env.URL || "http://127.0.0.1:8080/", { waitUntil: "domcontentloaded" });
+await p.waitForFunction(() => Boolean(window.__gameTest));
+await p.evaluate(() => window.__gameTest.boot());
+await p.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__scene);
+await p.addStyleTag({ content: "button.bg-black{display:none!important}" });
+await p.evaluate(() => { const s = window.__gameTest.store(); s.grantSword?.(); s.grantShield?.(); window.__gameTest.set({ hasShield: true, hasSword: true }); const l = window.__gameTest.live(); l.warpTo = { x: 6, z: -30 }; l.yaw = 0; l.camYaw = 0; });
+await p.waitForTimeout(5000);
+const cam = (dx, dy, dz) => p.evaluate(([dx, dy, dz]) => { const l = window.__gameTest.live(); l.shotCam = { x: l.x + dx, y: l.y + dy, z: l.z + dz, lx: l.x, ly: l.y + 0.8, lz: l.z }; }, [dx, dy, dz]);
+const freezeAfter = (ms) => p.evaluate((ms) => { const t0 = performance.now(); const tick = () => { if (performance.now() - t0 >= ms) { window.__gameTest.live().paused = true; window.__trailHold = true; return; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, ms);
+const unfreeze = () => p.evaluate(() => { window.__gameTest.live().paused = false; window.__trailHold = false; });
+// draw: V (draws and cuts); catch the reach
+await cam(-1.6, 1.3, -2.6);
+await freezeAfter(70); await p.keyboard.down("KeyV"); await p.waitForTimeout(30); await p.keyboard.up("KeyV"); await p.waitForTimeout(600);
+await p.screenshot({ path: `${out}-draw.png` }); await unfreeze();
+await p.waitForTimeout(1800);
+const st = await p.evaluate(() => { const l = window.__gameTest.live(); return { away: l.itemsAway, hold: l.holding }; });
+await p.screenshot({ path: `${out}-ready34.png` });
+await cam(0, 1.2, -3.2); await p.waitForTimeout(500); await p.screenshot({ path: `${out}-readyF.png` });
+await cam(-3.2, 1.2, 0); await p.waitForTimeout(500); await p.screenshot({ path: `${out}-readyS.png` });
+await p.evaluate(() => { window.__gameTest.live().shotCam = null; }); await p.waitForTimeout(700); await p.screenshot({ path: `${out}-readyGame.png` });
+// stow: H right after a cut (before the 6 s auto put-away), with the reach stretched to 6 s for the slow shots
+await p.evaluate(() => { window.__gameTest.live().shotCam = null; });
+await p.keyboard.down("KeyV"); await p.waitForTimeout(30); await p.keyboard.up("KeyV"); await p.waitForTimeout(900);
+await cam(-1.6, 1.3, -2.6);
+await p.evaluate(() => { window.__drawT = 6; });
+await p.keyboard.down("KeyH"); await p.waitForTimeout(30); await p.keyboard.up("KeyH");
+await p.waitForTimeout(1300); await p.screenshot({ path: `${out}-stow.png` });
+await p.waitForTimeout(1500); await p.screenshot({ path: `${out}-stow2.png` });
+await p.waitForTimeout(1300); await p.screenshot({ path: `${out}-stow3.png` });
+await p.evaluate(() => { window.__drawT = 0; }); await p.waitForTimeout(3000);
+await p.screenshot({ path: `${out}-stowed.png` });
+console.log(JSON.stringify(st), "errs", errs.length, errs.slice(0, 2).join("|"));
+await b.close();

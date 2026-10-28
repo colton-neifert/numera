@@ -254,6 +254,18 @@ function irisTones(hex: string) {
   return { rim: `#${rim.getHexString()}`, mid: `#${mid.getHexString()}`, low: `#${low.getHexString()}` };
 }
 
+/**
+ * Run 158 HERO_BRAVE (Payton: "his face looks sad"): the hero's upper lash line follows the eye's own tilt (outer
+ * corners up) and ends in a short upward flick at the outer corner, instead of an arc whose heavy outer end dipped
+ * down the side of the eye (a droopy, sad read).
+ */
+function heroLash(cx: number, rx: number, ry: number, sd: number, rot: number): [number, number][] {
+  const pts = arc(0, 0, rx * 1.02, ry * 1.02, sd > 0 ? Math.PI * 0.92 : Math.PI * 0.08, sd > 0 ? Math.PI * 0.16 : Math.PI * 0.84, 14);
+  pts.push([sd * rx * 1.2, ry * 0.5]);
+  const c = Math.cos(rot), s2 = Math.sin(rot);
+  return pts.map(([x, y]) => [cx + x * c - y * s2, EYE_Y + x * s2 + y * c] as [number, number]);
+}
+
 export function LushEyes({
   color,
   wide = 1,
@@ -352,7 +364,9 @@ export function LushEyes({
                 `lid${sd},${k}`,
                 lidded
                   ? lidLine
-                  : arc(cx, EYE_Y, rx * 1.02, ry * 1.02, sd > 0 ? Math.PI * 0.94 : Math.PI * 0.06, sd > 0 ? Math.PI * 0.1 : Math.PI * 0.9, 16),
+                  : gaze
+                    ? heroLash(cx, rx, ry, sd, sd * (-0.08 - st.tilt))
+                    : arc(cx, EYE_Y, rx * 1.02, ry * 1.02, sd > 0 ? Math.PI * 0.94 : Math.PI * 0.06, sd > 0 ? Math.PI * 0.1 : Math.PI * 0.9, 16),
                 (u) => (gaze ? 1.6 : 1) /* Run 147z30: hero lash line heavier (ref) */ * (0.006 + 0.012 * Math.pow(u, 1.4)),
                 MM * 7,
               )}
@@ -492,6 +506,7 @@ export function LushBrows({ kind: kind0, girl, color = "#3a2416", eyeTop = 0.08,
   if (kind === "none") return null;
   const tilt = (sd: number) => {
     if (kind === "mad") return sd * -0.42;
+    if (kind === "brave") return sd * -0.2;
     if (kind === "sad" || kind === "worried") return sd * 0.36;
     if (kind === "raised") return sd * 0.1;
     if (kind === "quirk") return sd > 0 ? 0.16 : -0.04;
@@ -501,7 +516,7 @@ export function LushBrows({ kind: kind0, girl, color = "#3a2416", eyeTop = 0.08,
   return (
     <group>
       {[-1, 1].map((sd) => {
-        const t = hero && kind === "mad" ? sd * 0.42 : tilt(sd);
+        const t = hero && kind === "mad" ? sd * 0.42 : hero && kind === "brave" ? sd * 0.2 /* Run 158 HERO_BRAVE: a touch determined, not a scowl */ : tilt(sd);
         const cx = sd * (EYE_X + 0.004);
         const cy = EYE_Y + (hero ? 0.13 : 0.112) /* Run 147z15: up with the larger eyes */ + liftOf(sd); // Run 147z2: hero brows higher, up under the bangs (ref face close-up)
         const width = (u: number) => (hero ? 0.05 /* Run 147z28: thicker (ref).  Run 147z17 (ref close-up): a wedge - broad at the temple end, tapering to a point at the nose */ * (0.18 + 0.82 * (sd > 0 ? u : 1 - u)) : (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI)));
@@ -565,6 +580,11 @@ export function LushMouth({ kind, skin }: { kind: string; skin?: string }) {
   }
   let line: [number, number][];
   if (kind === "line") line = [[-0.04, MOUTH_Y], [-0.013, MOUTH_Y], [0.013, MOUTH_Y], [0.04, MOUTH_Y]];
+  // Run 158 HERO_BRAVE: a small confident almost-smile, corners lifted a hair, the right one a touch more.
+  else if (kind === "smirk") line = Array.from({ length: 11 }, (_, i) => {
+    const u = i / 10 - 0.5;
+    return [u * 0.09, MOUTH_Y - 0.003 + u * u * 0.06 + Math.max(0, u) * 0.012] as [number, number];
+  });
   else if (kind === "frown") line = Array.from({ length: 11 }, (_, i) => [(i / 10 - 0.5) * 0.1, MOUTH_Y - 0.018 + (0.25 - (i / 10 - 0.5) ** 2) * 0.1] as [number, number]);
   else if (kind === "cat" || kind === "bolt")
     line = Array.from({ length: 17 }, (_, i) => {
@@ -578,7 +598,7 @@ export function LushMouth({ kind, skin }: { kind: string; skin?: string }) {
   return (
     <group>
       <Ink geo={stroke(`mouth${kind}`, line, width, MM * 4)} color="#6b2f2a" layer={2} />
-      {kind === "smile" || kind === "line" ? (
+      {kind === "smile" || kind === "line" || kind === "smirk" ? (
         <Ink geo={ellipse(0, MOUTH_Y - 0.016, 0.022, 0.006, 0, MM * 2, 14, 1)} color={lip} layer={1} opacity={0.35} />
       ) : null}
     </group>

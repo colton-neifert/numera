@@ -66,6 +66,7 @@ import { beginTalk, doorNeedsMath, noteMathAsked } from "../mathSpots";
 import { setNpcSolid } from "./npcSolid";
 import { WandChest } from "./wandChest";
 import { SpinGlow } from "./spinGlow";
+import { SwordTrail } from "./swordTrail";
 import { ForestPocket, clampForestCam } from "./forestPocket";
 import { Deepwood, clampDeepCam, collideDeep, stepDeep } from "./deepwood";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
@@ -6459,34 +6460,6 @@ function SleepVeil() {
   );
 }
 
-function SlashArc() {
-  const mesh = useRef<THREE.Mesh>(null);
-  useFrame(() => {
-    const m = mesh.current;
-    if (!m) return;
-    const on = live.swinging && live.holding === "sword" && live.swingU > 0.1 && live.swingU < 0.8;
-    m.visible = on;
-    if (!on) return;
-    const u = (live.swingU - 0.1) / 0.7;
-    const yaw = live.yaw;
-    const reach = 1.25;
-    m.position.set(
-      live.x - Math.sin(yaw) * reach,
-      live.y + 1.05,
-      live.z - Math.cos(yaw) * reach,
-    );
-    m.rotation.set(-0.15, yaw + (u - 0.45) * 2.4, 0.15);
-    const mat = m.material as THREE.MeshBasicMaterial;
-    mat.opacity = Math.sin(Math.min(1, u) * Math.PI) * 0.72;
-  });
-  return (
-    <mesh ref={mesh} visible={false}>
-      <torusGeometry args={[0.78, 0.04, 5, 12, Math.PI * 0.9]} />
-      <meshBasicMaterial color="#f6f1dc" transparent opacity={0.55} depthWrite={false} />
-    </mesh>
-  );
-}
-
 function ThrownAxes() {
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
@@ -6674,7 +6647,7 @@ function WorldScene({
           <FoeShots paused={paused} worldId={worldId} />
           <ThrownAxes />
           <GetItemAloft />
-          <SlashArc />
+          <SwordTrail />{/* Run 158 SWING_TRAIL: replaces the pale torus SlashArc */}
           <Crystals worldId={worldId} collected={collected} hooks={hooks} />
           <PuzzleLayer worldId={worldId} puzzle={puzzle} />
           <FieldNpcs worldId={worldId} />

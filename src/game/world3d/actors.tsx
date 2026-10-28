@@ -1,4 +1,6 @@
 import { payOnce } from "./discovery";
+import { isSwingHeld } from "../input";
+import { BladeGlow } from "./swordTrail";
 import { RoleGear } from "./roleGear";
 import { gestureFor, isYes, talkPose, type GestureKind } from "./talkGesture";
 import { idleSeed } from "./idleSeed";
@@ -60,6 +62,11 @@ import { stepTurnStop, turnStopInit } from "./turnStop";
 
 /** Run 50: can a villager at (ax, az) see the hero at (bx, bz)? False when a house wall sits between them
  *  (samples the line every ~0.5 m, skipping the ends) or the hero is indoors. Keeps heads from turning to stare through walls. */
+/** Run 158 DRAW_STOW: seconds for the reach-behind draw or stow. */
+const DRAW_T_BASE = 0.36;
+/** QA: window.__drawT stretches the reach so a slow headless shot can catch it (screenshots/_r158carry.mjs). */
+const drawT = () => (typeof window !== "undefined" && (window as unknown as { __drawT?: number }).__drawT) || DRAW_T_BASE;
+
 export function sightClear(ax: number, az: number, bx: number, bz: number) {
   if (live.house) return false;
   const d = Math.hypot(bx - ax, bz - az);
@@ -1037,6 +1044,12 @@ export function Humanoid({
   const shieldUpG = useRef<THREE.Group>(null);
   const blockSeen = useRef(blockCount());
   const blockKick = useRef(0);
+  // Run 158 DRAW_STOW (Payton): the sword is drawn from / put back over the right shoulder (t counts up, 0..DRAW_T).
+  const drawAnim = useRef<{ t: number; dir: "draw" | "stow" } | null>(null);
+  const prevSword = useRef<boolean | null>(null);
+  // Run 158 SHIELD_ARM: 0..1 ease into the sword-out stance (shield on the forearm, side-turned when standing).
+  const armCarry = useRef(0);
+  const sideTurn = useRef(0);
   const sheath = useRef<THREE.Group>(null);
   const lHandIn = useRef<THREE.Group>(null);
   const rHandIn = useRef<THREE.Group>(null);
@@ -1201,8 +1214,30 @@ export function Humanoid({
     // Run 113: gripStow covers the grab pause between pull steps (pulling is false there; the blade flashed).
     if (blade.current) {
       blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && !chestPosing() && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
+      if (hero) {
+        // Run 158 DRAW_STOW: a real switch to / from the sword (not a brace, sit or door hiding it) plays the reach.
+        // drawn = holding the sword with items out (itemStow.ts); a brace, sit, climb or lesson hides it without a reach
+        const braceOther = Boolean(live.pushBrace || live.pushing || live.pulling || live.gripStow || live.sit || live.lesson || live.climbing);
+        const nowSword = live.hasSword && live.holding === "sword" && !live.itemsAway;
+        if (prevSword.current !== null && nowSword !== prevSword.current && !riding && !tumbling && !braceOther && !live.swim && !live.getItem)
+          // B draws and cuts in one press (OoT): that draw is the swing itself, so no reach then
+          drawAnim.current = nowSword && (live.swinging || isSwingHeld()) ? null : { t: 0, dir: nowSword ? "draw" : "stow" };
+        prevSword.current = nowSword;
+        const da = drawAnim.current;
+        if (da) {
+          da.t += dt;
+          if (da.t >= drawT() || riding || tumbling || braceOther || act) drawAnim.current = null;
+          else {
+            const u = da.t / drawT();
+            // drawing: the blade stays in the sheath until the hand reaches the hilt; stowing: it stays in the hand
+            // until the hand is back up at the shoulder
+            if (da.dir === "draw") blade.current.visible = blade.current.visible && u > 0.42;
+            else blade.current.visible = u < 0.55 && !live.getItem && !live.ocarina;
+          }
+        }
+      }
       const mode = live.blade === "fire" ? "fire" : live.blade === "ice" ? "ice" : live.blade === "knife" ? "knife" : "steel";
-      for (const child of blade.current.children) child.visible = child.name === mode;
+      for (const child of blade.current.children) if (child.name) child.visible = child.name === mode; // the unnamed BladeGlow runs itself
       // Default grip (blade up and forward from the fist); the spin attack swings it out along the arm.
       blade.current.rotation.set(1.15, 0.05, 0.08);
     }
@@ -1255,7 +1290,10 @@ export function Humanoid({
         sheath.current.rotation.set(under ? 0.12 : -0.2, 0, -0.72);
       }
     }
-    if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !riding && !tumbling && live.hasShield && live.shieldUp);
+    // Run 158 SHIELD_ARM: also on the forearm (not the back) while the sword is out; armCarry > 0.5 so the swap
+    // happens once the arm has come round.
+    const onArm = Boolean(hero && !riding && !tumbling && live.hasShield && !live.shieldUp && armCarry.current > 0.5);
+    if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !riding && !tumbling && live.hasShield && (live.shieldUp || onArm));
     if (hero && shieldUpG.current) {
       // Run 50: block deflect feedback. Each shield clang knocks the raised shield back and up for ~0.2 s, then it settles.
       const n = blockCount();
@@ -1268,10 +1306,16 @@ export function Humanoid({
       // Run 92: solved in CharLab so the raised shield's face looks straight ahead (toward -z), tipped back a little and
       // turned slightly out to the left; it used to face down and behind once the arm came forward.
       // Run 158 SHIELD_STRAP: strapped on the forearm, face forward, tipped back a little; a clang knocks it back.
-      shieldUpG.current.rotation.set(0.38 - k * 0.25, -0.045, 1.8 + k * 0.1);
-      shieldUpG.current.position.set(-0.019, -0.161 + k * 0.02, 0.073 + k * 0.03);
+      if (live.shieldUp || !onArm) {
+        shieldUpG.current.rotation.set(0.38 - k * 0.25, -0.045, 1.8 + k * 0.1);
+        shieldUpG.current.position.set(-0.019, -0.161 + k * 0.02, 0.073 + k * 0.03);
+      } else {
+        // carried: along the outside of the forearm, face out to his left, top toward the elbow
+        shieldUpG.current.rotation.set(0.05, -Math.PI / 2 + 0.25, 0);
+        shieldUpG.current.position.set(-0.0, -0.13, 0.0);
+      }
     }
-    if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (!live.shieldUp || riding));
+    if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && ((!live.shieldUp && !onArm) || riding));
     // Run 148 SONG_LESSON: the teacher plays while teaching (and when a wrong note makes him play it again).
     const teaching = Boolean(!hero && moodId && live.lesson && live.lesson.teacher === moodId && (live.lesson.phase === "teach" || live.lesson.phase === "wrong"));
     // Run 148 SONG_PROPS: some teachers play an ocarina instead of the flute, and anything they carry is put down.
@@ -2622,6 +2666,39 @@ export function Humanoid({
         rLeg.current.rotation.set(0.08, -0.02, -0.04);
       }
     }
+    // Run 158 SHIELD_ARM (Payton's combat brief 2): with the sword out and a shield owned, the shield comes off the
+    // back onto the left forearm (outer side) and, standing, he turns a little side-on behind it, left foot forward,
+    // like a guard at the ready. Eased in and out; the walk keeps its gait with a steadier shield arm.
+    {
+      const want = hero && live.hasShield && blade.current?.visible && !live.shieldUp && !act && !live.heldRock && !riding && !live.swim && !live.climbing && !tumbling ? 1 : 0;
+      armCarry.current += (want - armCarry.current) * Math.min(1, dt * 9);
+      const c = armCarry.current;
+      if (hero && c > 0.01 && !live.shieldUp && lArm.current && lFore.current) {
+        const st = walk ? 0 : c;
+        lArm.current.rotation.x = lArm.current.rotation.x * (1 - c * 0.6) + c * (walk ? 0.12 : 0.32);
+        lArm.current.rotation.z = lArm.current.rotation.z * (1 - c) + c * -0.3;
+        lFore.current.rotation.set(lFore.current.rotation.x * (1 - c) + c * (walk ? 0.7 : 0.9), 0, 0.05 * (1 - c) - 0.12 * c);
+        if (st > 0 && lLeg.current && rLeg.current) {
+          lLeg.current.rotation.x += 0.2 * st;
+          rLeg.current.rotation.x -= 0.14 * st;
+          lLeg.current.rotation.z += 0.05 * st;
+          rLeg.current.rotation.z -= 0.06 * st;
+        }
+        sideTurn.current = st;
+      } else sideTurn.current = 0;
+    }
+    // Run 158 DRAW_STOW: the right hand goes up behind the right shoulder to the hilt, then brings the blade round
+    // to the ready (draw), or the reverse (stow). Blended over whatever the base pose wants for the arm.
+    if (hero && drawAnim.current && rArm.current && rFore.current) {
+      const u = drawAnim.current.t / drawT();
+      const up = drawAnim.current.dir === "draw" ? (u < 0.42 ? u / 0.42 : 1 - (u - 0.42) / 0.58) : u < 0.55 ? u / 0.55 : 1 - (u - 0.55) / 0.45;
+      const e = up * up * (3 - 2 * up);
+      const bx = rArm.current.rotation.x, by = rArm.current.rotation.y, bz = rArm.current.rotation.z;
+      rArm.current.rotation.set(bx + (2.75 - bx) * e, by + (0.35 - by) * e, bz + (0.42 - bz) * e);
+      const fx = rFore.current.rotation.x;
+      rFore.current.rotation.set(fx + (1.75 - fx) * e, rFore.current.rotation.y * (1 - e), rFore.current.rotation.z * (1 - e));
+      if (torso.current) torso.current.rotation.y -= 0.12 * e;
+    }
     if (rockG.current) rockG.current.visible = Boolean(hero && live.heldRock);
     if (torso.current) {
       const bob = walk ? (1 - Math.abs(ce)) * (running ? 0.045 : 0.026) * surfBob : 0;
@@ -2655,7 +2732,8 @@ export function Humanoid({
     // the shoulders counter-twist against the hips so the arm swing reads.
     const gaitLean = walk ? (sprinting ? 0.26 : running ? 0.17 : 0.06) + (gb - 0.5) * 0.08 : 0;
     root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? gaitLean : Math.sin(phase.current * 0.5) * 0.015);
-    root.current.rotation.y = walk ? ce * (running ? 0.07 : 0.05) : 0;
+    root.current.rotation.y = walk ? ce * (running ? 0.07 : 0.05) : -0.42 * sideTurn.current; // Run 158 SHIELD_ARM: side-on behind the shield
+    if (!walk && sideTurn.current > 0 && torso.current) torso.current.rotation.y += 0.14 * sideTurn.current; // shoulders a touch back to the front
     root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * (hero ? 0.04 : 0.02); // Run 148 HERO_IDLE: a readable weight shift
     if (walk && torso.current) torso.current.rotation.y = -ce * (sprinting ? 0.2 : running ? 0.16 : 0.1);
     root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) * gBob - Math.min(lAir, rAir) * 0.02 : 0) - (walk ? 0 : land * 0.03) - pelvisDrop;
@@ -3535,6 +3613,7 @@ export function Humanoid({
                 <group name="knife">
                   <ThrowKnife />
                 </group>
+                <BladeGlow />
               </group>
             ) : null}
             {hero ? (

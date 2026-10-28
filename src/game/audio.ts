@@ -461,12 +461,12 @@ function battleCry(mode: "spin" | "jump", high = false) {
   voice("triangle", 0.018, high ? 190 : 130, high ? 1600 : 1200);
 }
 
+let yellVar = 0;
+/** Run 158 SWING_YELL: the hero's swing voice is a synthesized young "hya!" (sfxVoices.kidYell); variants rotate. */
 function yah(high = false) {
   if (muted) return;
-  rumble(high ? 70 : 36, 0.35, 0.3);
-  const f = high ? 168 : 142 + Math.random() * 28;
-  tone(f, high ? 0.2 : 0.08, "triangle", high ? 0.045 : 0.02);
-  noise(high ? 0.14 : 0.05, 0.012, 220);
+  yellVar = (yellVar + 1 + Math.floor(Math.random() * 2)) % 3;
+  onBus((a, out, t) => V.kidYell(a, out, t, high ? 3 : yellVar));
 }
 
 function shing() {
@@ -478,11 +478,11 @@ function shing() {
 
 function hyah() {
   if (muted) return;
-  rumble(40, 0.35, 0.25);
-  tone(210, 0.07, "sawtooth", 0.03);
-  tone(420, 0.09, "triangle", 0.028);
-  window.setTimeout(() => tone(160, 0.08, "triangle", 0.02), 50);
-  noise(0.06, 0.012, 700);
+  // two syllables, "hy-AH", for the jump attack
+  onBus((a, out, t) => {
+    V.kidYell(a, out, t, 1);
+    V.kidYell(a, out, t + 0.11, 3);
+  });
 }
 
 export const sfx = {

@@ -17,7 +17,7 @@ function aKind(): { kind: AKind; label: string } {
   if (live.listen && live.stillT > 0.9 && !live.talking) return { kind: "listen", label: "Listen" };
   if (live.hint) return { kind: "act", label: "Look" };
   if (Math.hypot(touchState.stickX, touchState.stickY) > 0.35 && !live.mounted && !live.swim) return { kind: "roll", label: "Roll" };
-  if (live.swordDrawn && live.holding === "sword") return { kind: "sheathe", label: "Put away" };
+  if (!live.itemsAway && live.holding === "sword" && live.hasSword) return { kind: "sheathe", label: "Put away" };
   return { kind: "none", label: "" };
 }
 

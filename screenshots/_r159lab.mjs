@@ -8,7 +8,7 @@ p.setDefaultTimeout(120000);
 const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
 for (const arg of process.argv.slice(2)) {
   const [name, q] = arg.split("|");
-  await p.goto(`http://127.0.0.1:8080/charlab?${q}`, { waitUntil: "domcontentloaded" });
+  await p.goto(`${process.env.URL || "http://127.0.0.1:8080/"}charlab?${q}`, { waitUntil: "domcontentloaded" });
   await p.waitForSelector("canvas");
   await p.waitForTimeout(+(process.env.WAIT || 7000));
   await p.screenshot({ path: `${OUT}/${name}.png` });

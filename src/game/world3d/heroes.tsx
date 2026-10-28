@@ -700,7 +700,7 @@ export function pickFace(p: {
     if (live.dizzyT > 0) return X("confused");
     if (live.faceFx.t > 0) return live.faceFx.kind === "surprise" ? X("surprised") : X("laughing");
     if (live.house === "yours") return X("happy");
-    if (live.night && !live.house) return X("worried");
+    if (live.night && !live.house) return { mouth: "line", brows: "brave", eyes: "open" }; // Run 158 HERO_BRAVE: alert, not worried
     if (live.cave) return { ...X("curious"), mouth: "line" };
     if (live.swim) return live.swimBreath > 0.3 ? { mouth: "o", brows: "neutral", eyes: "open" } : { mouth: "line", brows: "neutral", eyes: "open" };
     if (live.jumpStretch > 0.35) return X("surprised");
@@ -711,9 +711,14 @@ export function pickFace(p: {
     if (live.carry === "frog") return X("surprised");
     if (live.sit) return X("happy");
     if (Math.abs(live.speed) > 14) return { mouth: "grin", brows: "mad", eyes: "open" };
-    if (live.wetT > 2.5) return X("sad");
+    if (live.wetT > 2.5) return { mouth: "line", brows: "neutral", eyes: "open" }; // Run 158 HERO_BRAVE: shrugs off a soaking
     // Run 147p: the ref's resting face - level determined brows, small straight mouth.
-    if (!p.talking && !live.talking) return { mouth: "line", brows: "mad", eyes: "open" };
+    // Run 158 HERO_BRAVE (Payton: "he looks sad"): brave and confident - slightly determined brows, a small
+    // almost-smile; in a fight (sword out, locked on, charging) the brows set harder and the mouth goes straight.
+    if (!p.talking && !live.talking) {
+      const fight = live.charging || live.swinging || Boolean(live.lock) || live.shieldUp || (!live.itemsAway && live.holding === "sword");
+      return fight ? { mouth: "line", brows: "mad", eyes: "open" } : { mouth: "smirk", brows: "brave", eyes: "open" };
+    }
   }
   const me = moodExpr(mood);
   // Run 148 NPC_MOUTHS: body reactions (actors.tsx) drive the face too.

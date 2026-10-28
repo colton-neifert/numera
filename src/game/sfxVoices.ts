@@ -195,3 +195,74 @@ export function chestLid(a: BaseAudioContext, out: AudioNode, t: number) {
   burst(a, out, t + 0.36, 0.03, 0.05, "bandpass", 2400, 2);
   thump(a, out, t + 0.4, 150, 70, 0.16, 0.05);
 }
+
+/**
+ * Run 158 SWING_YELL (Payton's combat brief 5): a short, young "hya!" on sword swings, original and synthesized: a
+ * breathy "h" (filtered noise) into a vowel made from a gliding sawtooth through two formant band-passes ("ah"),
+ * with a little vibrato. Kept quiet (peak ~0.035 on the sfx bus) and only ~0.2 s, so it is iPad-light.
+ * kind: 0..2 cut variants (pitch/length), 3 = the big spin/jump cry.
+ */
+export function kidYell(a: BaseAudioContext, out: AudioNode, t: number, kind = 0) {
+  const big = kind === 3;
+  const f0 = (big ? 360 : [330, 365, 300][kind] ?? 330) * (0.96 + Math.random() * 0.08);
+  const len = big ? 0.42 : [0.17, 0.14, 0.21][kind] ?? 0.17;
+  const peak = big ? 0.042 : 0.032;
+  // the breathy onset
+  const pool = noiseBufs(a);
+  const n = a.createBufferSource();
+  n.buffer = pool[0];
+  const nf = a.createBiquadFilter();
+  nf.type = "bandpass";
+  nf.frequency.value = 1700;
+  nf.Q.value = 0.8;
+  const ng = a.createGain();
+  ng.gain.value = 0;
+  ng.gain.setValueAtTime(0.0001, t);
+  ng.gain.linearRampToValueAtTime(peak * 0.55, t + 0.015);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+  n.connect(nf);
+  nf.connect(ng);
+  ng.connect(out);
+  n.start(t, Math.random() * 0.3);
+  n.stop(t + 0.1);
+  done(n, [n, nf, ng]);
+  // the vowel
+  const v0 = t + 0.035;
+  const o = a.createOscillator();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(f0 * 0.92, v0);
+  o.frequency.linearRampToValueAtTime(f0 * (big ? 1.18 : 1.1), v0 + len * 0.3);
+  o.frequency.linearRampToValueAtTime(f0 * (big ? 0.9 : 0.82), v0 + len);
+  const vib = a.createOscillator();
+  vib.frequency.value = 7;
+  const vg = a.createGain();
+  vg.gain.value = f0 * 0.02;
+  vib.connect(vg);
+  vg.connect(o.frequency);
+  const g = a.createGain();
+  g.gain.value = 0;
+  g.gain.setValueAtTime(0.0001, v0);
+  g.gain.linearRampToValueAtTime(peak, v0 + 0.025);
+  g.gain.setValueAtTime(peak * 0.85, v0 + len * 0.55);
+  g.gain.exponentialRampToValueAtTime(0.0001, v0 + len);
+  const nodes: AudioNode[] = [o, vib, vg, g];
+  for (const [fr, q, amt] of [[820, 5, 1], [1300, 6, 0.55], [2700, 7, 0.18]] as [number, number, number][]) {
+    const f = a.createBiquadFilter();
+    f.type = "bandpass";
+    f.frequency.setValueAtTime(fr * 0.85, v0);
+    f.frequency.linearRampToValueAtTime(fr, v0 + 0.05);
+    f.Q.value = q;
+    const fg = a.createGain();
+    fg.gain.value = amt * 2.2;
+    o.connect(f);
+    f.connect(fg);
+    fg.connect(g);
+    nodes.push(f, fg);
+  }
+  g.connect(out);
+  o.start(v0);
+  vib.start(v0);
+  o.stop(v0 + len + 0.05);
+  vib.stop(v0 + len + 0.05);
+  done(o, nodes);
+}
