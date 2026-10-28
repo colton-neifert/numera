@@ -3,6 +3,7 @@ import { RoleGear } from "./roleGear";
 import { gestureFor, isYes, talkPose, type GestureKind } from "./talkGesture";
 import { idleSeed } from "./idleSeed";
 import { StaticMerge } from "./staticMerge";
+import { pleat } from "./clothFx";
 import { npcRole, roleHair, roleHat } from "./roleStyle";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { BOY_LOOK, GIRL_LOOK } from "../looks";
@@ -526,6 +527,10 @@ const THIGH_LEN = 0.32;
 const SHIN_LEN = 0.3;
 const UPPER_ARM_GEO = shapedLimb(0.27, [[0, 0.08], [0.14, 0.072], [0.4, 0.071], [0.62, 0.06], [0.85, 0.049], [1, 0.05]]);
 const FOREARM_GEO = shapedLimb(0.24, [[0, 0.048], [0.16, 0.055], [0.45, 0.045], [0.82, 0.034], [1, 0.035]]);
+/** Run 159 NPC_CLOTH: villagers' long sleeves end in a turned-back cuff at the wrist; short sleeves (dresses) end in
+ *  a flared hem above the elbow, so arms read as sleeves over limbs, not plain tubes. */
+const NPC_SLEEVE_FORE_GEO = shapedLimb(0.24, [[0, 0.05], [0.16, 0.056], [0.45, 0.047], [0.72, 0.04], [0.76, 0.05], [0.9, 0.049], [0.93, 0.036], [1, 0.035]]);
+const NPC_SHORT_SLEEVE_GEO = shapedLimb(0.27, [[0, 0.08], [0.14, 0.074], [0.4, 0.073], [0.7, 0.07], [0.86, 0.078], [0.93, 0.074], [0.97, 0.056], [1, 0.05]]);
 /** Run 147z15 HERO_COLLAR_FOLD: one fold-over collar point (flat triangle, tip down and out); L is the mirror. */
 const collarPt = (sd: number) => {
   // Run 147z16: bigger and with thickness (a thin extruded triangle).
@@ -873,8 +878,8 @@ const SHIRT_GEO = lathe([
   [0.25, -0.1],
   [0.22, -0.06],
 ], 24);
-/** A-line dress. */
-const DRESS_GEO = lathe([
+/** A-line dress. Run 159 NPC_CLOTH: round (32 sides, was 8) with soft pleats deepening to a wavy hem. */
+const DRESS_GEO = pleat(lathe([
   [0.2, 0.2],
   [0.224, 0.08],
   [0.25, -0.02],
@@ -883,7 +888,7 @@ const DRESS_GEO = lathe([
   [0.384, -0.41],
   [0.36, -0.415],
   [0.3, -0.36],
-]);
+], 32), 0.02, -0.415, 11, 0.06);
 const BODICE_GEO = lathe([
   [0.001, 0.575],
   [0.09, 0.57],
@@ -3232,10 +3237,31 @@ export function Humanoid({
               ))
             : null}
           {hero ? <group position={[0, 0.04, 0]}><HeroBelt /></group> : (
-            <mesh position={[0, 0.05, 0.02]} scale={[0.96, 1, 0.74]}>
-              <cylinderGeometry args={[0.236, 0.242, 0.07, 24, 1, true]} />
-              {lamb(look.sash, { kind: "cloth" })}
-            </mesh>
+            <NpcMerge on>
+              {/* Run 159 NPC_CLOTH: a real belt (thicker band, rolled edges, a buckle at the front), not a painted ring. */}
+              <mesh position={[0, 0.05, 0.02]} scale={[0.96, 1, 0.74]} castShadow>
+                <cylinderGeometry args={[0.24, 0.246, 0.075, 28, 1, true]} />
+                {lamb(look.sash, { kind: dress ? "cloth" : "leather" })}
+              </mesh>
+              {[0.0875, 0.0125].map((y) => (
+                <mesh key={`be${y}`} position={[0, y, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[0.96 * 1.0, 0.74, 1]}>
+                  <torusGeometry args={[0.243, 0.006, 4, 28]} />
+                  {lamb(tintHex(look.sash, -0.25), { kind: "leather" })}
+                </mesh>
+              ))}
+              {!dress ? (
+                <>
+                  <mesh position={[0, 0.05, 0.02 - 0.246 * 0.74 - 0.006]}>
+                    <boxGeometry args={[0.07, 0.06, 0.014]} />
+                    {lamb("#b8923a", { kind: "leather" })}
+                  </mesh>
+                  <mesh position={[0, 0.05, 0.02 - 0.246 * 0.74 - 0.012]}>
+                    <boxGeometry args={[0.042, 0.034, 0.008]} />
+                    {lamb(look.sash, { kind: "leather" })}
+                  </mesh>
+                </>
+              ) : null}
+            </NpcMerge>
           )}
           {hero && girl ? <HeroScarf /> : null}
           {/* Run 41: a defined chest in front and shoulder blades behind, under the garment colour. */}
@@ -3254,6 +3280,22 @@ export function Humanoid({
                     {lamb(bodyCloth, { kind: "cloth" })}
                   </mesh>
                 </group>
+              ))
+            : null}
+          {/* Run 159 NPC_CLOTH: a turned-down shirt collar and a button placket on plain shirts (no cloak, robe or guard). */}
+          {!hero && !dress && !kid && !["guard", "cloak", "robe", "scholar", "overalls"].includes(look.kit ?? "")
+            ? [-1, 1].map((sd) => (
+                <mesh key={`ncol${sd}`} geometry={sd > 0 ? COLLAR_PT_R : COLLAR_PT_L} position={[sd * 0.008, 0.535, -0.128]} rotation={[-0.55, 0, 0]} scale={0.92} castShadow>
+                  {lamb(tintHex(sleeveCol, 0.12), { kind: "cloth" })}
+                </mesh>
+              ))
+            : null}
+          {!hero && !dress && !["guard", "cloak", "robe", "scholar", "overalls", "apron"].includes(look.kit ?? "")
+            ? [[0.42, 0.212], [0.3, 0.247], [0.18, 0.222]].map(([y, r]) => (
+                <mesh key={`nbtn${y}`} position={[0, y!, 0.02 - r! * 0.74 - 0.004]} rotation={[Math.PI / 2, 0, 0]}>
+                  <cylinderGeometry args={[0.012, 0.012, 0.008, 8]} />
+                  {lamb(tintHex(bodyCloth, -0.45), { kind: "cloth" })}
+                </mesh>
               ))
             : null}
           {!hero ? <NpcOutfit look={look} /> : null}
@@ -3349,7 +3391,7 @@ export function Humanoid({
         </group>
 
         <group ref={lArm} name={hero ? "heroArmL" : undefined} position={[-0.285, 0.41, 0.02]}>
-          <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
+          <mesh geometry={hero || longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
             {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
           </mesh>
           {hero ? (
@@ -3382,7 +3424,7 @@ export function Humanoid({
                 {lamb(look.skin, { kind: "skin" })}
               </mesh>
             ) : null}
-            <mesh geometry={hero ? HERO_FOREARM_GEO : FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
+            <mesh geometry={hero ? HERO_FOREARM_GEO : longSleeve ? NPC_SLEEVE_FORE_GEO : FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
               {lamb(hero ? look.skin : longSleeve ? sleeveCol : look.skin, { kind: longSleeve && !hero ? "cloth" : "skin" }) /* Run 147s: bare forearms (ref) */}
             </mesh>
             {hero ? (
@@ -3413,7 +3455,7 @@ export function Humanoid({
         </group>
 
         <group ref={rArm} name={hero ? "heroArmR" : undefined} position={[0.285, 0.41, 0.02]}>
-          <mesh geometry={UPPER_ARM_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
+          <mesh geometry={hero || longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
             {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
           </mesh>
           {hero ? (
@@ -3446,7 +3488,7 @@ export function Humanoid({
                 {lamb(look.skin, { kind: "skin" })}
               </mesh>
             ) : null}
-            <mesh geometry={hero ? HERO_FOREARM_GEO : FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
+            <mesh geometry={hero ? HERO_FOREARM_GEO : longSleeve ? NPC_SLEEVE_FORE_GEO : FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
               {lamb(hero ? look.skin : longSleeve ? sleeveCol : look.skin, { kind: longSleeve && !hero ? "cloth" : "skin" }) /* Run 147s: bare forearms (ref) */}
             </mesh>
             {hero ? (

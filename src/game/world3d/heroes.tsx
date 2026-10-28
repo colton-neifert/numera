@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { live } from "./live";
 import { OakMark } from "./oakMark";
 import { DekuShield } from "./dekuShield";
+import { pleat } from "./clothFx";
 
 type HairLook = {
   hair: string;
@@ -1284,6 +1285,9 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
   );
 }
 
+/** Run 159 NPC_CLOTH: the dress kit's full skirt, round and pleated (was a 12-sided open can). */
+// An A-line from the waist (the old can was widest at the top, so the skirt sat on the hips like a lampshade).
+const DRESS_FLARE = pleat(new THREE.CylinderGeometry(0.2, 0.34, 0.55, 40, 6, true), 0.2, -0.275, 13, 0.07);
 export function NpcOutfit({
   look,
 }: {
@@ -1378,8 +1382,7 @@ export function NpcOutfit({
       {kit === "dress" ? (
         <>
           {/* Full skirt flare — distinct from tunic villagers. */}
-          <mesh position={[0, -0.18, 0.02]} scale={[1.15, 1, 1.05]} castShadow>
-            <cylinderGeometry args={[0.34, 0.22, 0.55, 12, 1, true]} />
+          <mesh geometry={DRESS_FLARE} position={[0, -0.18, 0.02]} scale={[1.15, 1, 1.05]} castShadow>
             {lamb(look.tunic, { kind: "cloth", side: THREE.DoubleSide })}
           </mesh>
           <mesh position={[0, 0.12, 0.02]} scale={[0.98, 1, 0.76]} castShadow>
