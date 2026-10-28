@@ -1,5 +1,5 @@
 import { CastleFieldRing, InCastleField } from "./castleFieldArt";
-import { inCastleField, vPullT, vPull } from "./field";
+import { inCastleField, vPullT, vPull, fieldEdgePoint } from "./field";
 import { regionAt } from "./regionGrade"; // Run 148 REGION_TREES
 import { CastleWay } from "./castleWay"; // Run 148 CASTLE_WAY
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
@@ -63,7 +63,20 @@ function treeWet(x: number, z: number) {
 }
 
 /** Keep collision — visual towers stay inside this AABB. Do not move. */
-export const KEEP_COL = { cx: 0, cz: KEEP_Z, hx: 12.4, hz: 9.2 };
+// Run 158 b24: the keep is drawn 13% wider (KEEP_SCALE), so the box grows with it (still inside the moat island).
+export const KEEP_COL = { cx: 0, cz: KEEP_Z, hx: 12.9, hz: 9.2 };
+/** Run 158 b24 BIG_CASTLE: the keep's draw scale (was a flat 0.92): wider and much taller, same footprint depth. */
+const KEEP_SCALE: [number, number, number] = [1.04, 1.3, 0.97];
+/** Towers of the castle's back wing, half sunk into the cliff behind the moat (angle from north, metres from the keep). */
+// Each sits on the cliff's inner face (field-centre angle a, `off` m past the field edge), so about half of it is in
+// the rock; all are inside the stretch where the cliff hugs the moat.
+const CLIFF_TOWERS = [
+  { a: -0.34, off: 2.2, r: 3.0, h: 31, roof: 9 },
+  // The two tallest flank the North Road gate (the gap at a = 0 stays open).
+  { a: -0.17, off: 2.3, r: 3.6, h: 42, roof: 14, flag: true },
+  { a: 0.17, off: 2.3, r: 3.6, h: 42, roof: 14, flag: true },
+  { a: 0.34, off: 2.2, r: 3.0, h: 31, roof: 9 },
+].map((t) => ({ ...t, ...fieldEdgePoint(Math.PI / 2 + t.a, t.off) }));
 /** Gatehouse passage half-width (keep in step with GATE_PASS_HALF in house.tsx; not imported to avoid a cycle). */
 const PASS = 3.7;
 /** Side wings only. The drawbridge lane (|x| < PASS) stays open through the gatehouse. */
@@ -99,6 +112,17 @@ export function collideKeep(nx: number, nz: number): { x: number; z: number } | 
     x = k.x;
     z = k.z;
     hit = true;
+  }
+  for (const t of CLIFF_TOWERS) {
+    const dx = x - t.x;
+    const dz = z - t.z;
+    const d = Math.hypot(dx, dz);
+    const lim = t.r * 1.15 + 0.3;
+    if (d < lim && d > 1e-4) {
+      x = t.x + (dx / d) * lim;
+      z = t.z + (dz / d) * lim;
+      hit = true;
+    }
   }
   for (const w of JAIL_WINGS) {
     const j = pushAabb(x, z, w.cx, w.cz, w.hx, w.hz, 0.25);
@@ -320,7 +344,7 @@ export function MeadowKeep() {
     });
   });
   return (
-    <group ref={keep} position={[0, y, KEEP_Z]} scale={[0.92, 0.92, 0.92]}>
+    <group ref={keep} position={[0, y, KEEP_Z]} scale={KEEP_SCALE}>
       {/* Run 107 (iPad perf): the keep's ~300 static parts bake into a few draw calls; flags and torches stay live. */}
       <StaticMerge>
       {[-10.2, -2.3, 2.3, 10.2].map((x) => (
@@ -599,6 +623,53 @@ function GateMouth({ z }: { z: number }) {
         </mesh>
       ))}
     </StaticMerge>
+  );
+}
+
+/**
+ * Run 158 b24 BIG_CASTLE: the castle's back wing grows out of the cliff behind the moat: five round towers half sunk
+ * in the rock face (the tallest, with the big banner, straight behind the keep) joined by curtain walls running into
+ * the cliff top, so the castle reads as one huge building set into the mountain. Solid (collideKeep).
+ */
+export function CliffWing() {
+  const y = heightAt(0, KEEP_Z + 40);
+  const g = useRef<THREE.Group>(null);
+  useNightGrade(g);
+  return (
+    <group ref={g} position={[0, y, 0]}>
+      {CLIFF_TOWERS.map((t, i) => (
+        <Tower key={i} x={t.x} z={t.z} h={t.h} r={t.r} roof={t.roof} warm flag={t.flag ? "#c9a227" : "#3a5a88"} bigFlag={t.flag} />
+      ))}
+      <StaticMerge>
+        {CLIFF_TOWERS.slice(0, -1).map((t, i) => {
+          const n = CLIFF_TOWERS[i + 1]!;
+          if (t.a < 0 && n.a > 0) return null; // the North Road gate gap
+          const mx = (t.x + n.x) / 2;
+          const mz = (t.z + n.z) / 2;
+          const len = Math.hypot(n.x - t.x, n.z - t.z);
+          const yaw = Math.atan2(n.x - t.x, n.z - t.z) + Math.PI / 2;
+          const wh = 23; // crest of the cliff: the walls run into the rock, only their battlements show on top
+          return (
+            <group key={i} position={[mx, 0, mz]} rotation={[0, yaw, 0]}>
+              <mesh position={[0, wh / 2, 2.6]} castShadow>
+                <boxGeometry args={[len, wh, 3.2]} />
+                {stone("#c8b8a0")}
+              </mesh>
+              <mesh position={[0, wh + 0.3, 2.6]}>
+                <boxGeometry args={[len + 0.4, 0.6, 3.8]} />
+                {stone("#b4a488")}
+              </mesh>
+              {Array.from({ length: Math.floor(len / 1.1) }, (_, k) => (
+                <mesh key={k} position={[-len / 2 + 0.55 + k * 1.1, wh + 0.95, 1.2]}>
+                  <boxGeometry args={[0.6, 0.7, 0.5]} />
+                  {stone("#c4b49a")}
+                </mesh>
+              ))}
+            </group>
+          );
+        })}
+      </StaticMerge>
+    </group>
   );
 }
 
@@ -2099,6 +2170,7 @@ export function MeadowArt() {
         {/* Run 153 OAKSTEAD_FIELD: the castle stands only in Oakstead Field (drawn while you are there). */}
         <InCastleField>
           <MeadowKeep />
+          <CliffWing />
           <CastleMoat />
           <CastleYard />
           <MeadowJail />

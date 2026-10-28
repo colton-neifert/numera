@@ -46,11 +46,22 @@ const TILE = `#include <color_fragment>
 }`;
 
 const cache = new Map<string, THREE.MeshLambertMaterial>();
+/**
+ * Run 158 b24 (Payton: the castle set into the cliff should be DARKER GREY stone): every castle stone colour keeps its
+ * light/dark step against the others but drops to a cool, darker grey (a hint of the old warmth stays).
+ */
+const greyTmp = new THREE.Color();
+function castleGrey(hex: string) {
+  const hsl = { h: 0, s: 0, l: 0 };
+  greyTmp.set(hex).getHSL(hsl);
+  greyTmp.setHSL(0.09, hsl.s * 0.18, 0.16 + hsl.l * 0.38);
+  return greyTmp.clone();
+}
 function make(kind: "stone" | "tile", color: string, flat: boolean, emissive?: string, emit?: number) {
   const key = `${kind}:${color}:${flat ? 1 : 0}:${emissive ?? ""}:${emit ?? 0}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const m = new THREE.MeshLambertMaterial({ color, flatShading: flat });
+  const m = new THREE.MeshLambertMaterial({ color: kind === "stone" ? castleGrey(color) : color, flatShading: flat });
   if (emissive) {
     m.emissive.set(emissive);
     m.emissiveIntensity = emit ?? 0;
