@@ -75,7 +75,7 @@ const tex = (c: HTMLCanvasElement, rep = 1) => {
   return t;
 };
 
-type MatKey = "sole" | "lining" | "cloakOutPlain" | "cloth" | "skin" | "head" | "shirt" | "seam" | "pants" | "leather" | "leatherFlat" | "metal" | "hair" | "cloakOut" | "cloakIn" | "dark" | "teeth" | "eye" | "eyeGlow";
+type MatKey = "fist" | "sole" | "lining" | "cloakOutPlain" | "cloth" | "skin" | "head" | "shirt" | "seam" | "pants" | "leather" | "leatherFlat" | "metal" | "hair" | "cloakOut" | "cloakIn" | "dark" | "teeth" | "eye" | "eyeGlow";
 let MATS: Record<MatKey, THREE.Material> | null = null;
 /** One shared material set (iPad: few materials, every mesh reuses them). */
 function mats() {
@@ -85,6 +85,8 @@ function mats() {
   const S = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p);
   MATS = {
     skin: S({ color: SKIN, map: skinMap, roughness: 0.62, metalness: 0 }),
+    // fists: same skin, flat shaded so knuckles and finger planes read crisp
+    fist: S({ color: SKIN, map: skinMap, roughness: 0.55, flatShading: true }),
     head: S({ color: "#ffffff", map: skinMap, roughness: 0.66, flatShading: true, vertexColors: true }),
     // tight shirt: vertex colours carry the ab creases, the pec shadow and the V-neck; weave texture on top
     shirt: S({ color: "#ffffff", map: shirtTex(), roughness: 0.78 }),
@@ -307,22 +309,35 @@ function buildArm(side: 1 | -1) {
   // fist: the back of the hand faces out, four curled fingers wrap to the palm, the thumb locks across the front
   const hand = loft(
     [
-      { y: -0.57, w: 0.08, d: 0.1, n: 2.4 },
-      { y: -0.63, w: 0.1, d: 0.13, n: 3 },
-      { y: -0.75, w: 0.105, d: 0.145, n: 3.2 },
-      { y: -0.83, w: 0.095, d: 0.14, n: 3.2 },
-      { y: -0.86, w: 0.06, d: 0.1, n: 3 },
+      { y: -0.57, w: 0.08, d: 0.1, n: 2.6 },
+      { y: -0.63, w: 0.1, d: 0.13, n: 3.6 },
+      { y: -0.75, w: 0.105, d: 0.145, n: 4 },
+      { y: -0.82, w: 0.1, d: 0.142, n: 4 },
+      { y: -0.875, w: 0.098, d: 0.138, n: 4, x: m * 0.015 },
+      { y: -0.9, w: 0.06, d: 0.1, n: 3, x: m * 0.02 },
     ],
-    { radial: 16, sub: 3 },
+    { radial: 16, sub: 2, flat: true },
   );
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const fingers = [0.1, 0.035, -0.03, -0.092].map((z, i) => {
-    const r = i === 3 ? 0.046 : 0.056;
+    const r = i === 3 ? 0.05 : i === 0 ? 0.064 : 0.06;
     const k = i === 3 ? 0.88 : 1;
-    return tube([V(side * 0.05, -0.79, z), V(side * 0.035, -0.87 * k - 0.1 * (1 - k), z), V(m * 0.035, -0.905 * k - 0.1 * (1 - k), z), V(m * 0.1, -0.85, z), V(m * 0.105, -0.77, z * 0.95)], (u) => r * (1 - 0.12 * u), 14, 9);
+    // squared (6-sided) finger sections, flat shaded: crisp planes on each curled segment
+    return tube([V(side * 0.05, -0.79, z), V(side * 0.04, -0.875 * k - 0.1 * (1 - k), z), V(m * 0.035, -0.905 * k - 0.1 * (1 - k), z), V(m * 0.1, -0.85, z), V(m * 0.105, -0.77, z * 0.95)], (u) => r * (1 - 0.1 * u), 8, 6).toNonIndexed();
   });
-  const thumb = tube([V(m * 0.04, -0.64, 0.1), V(m * 0.09, -0.72, 0.15), V(m * 0.08, -0.8, 0.17), V(m * 0.01, -0.83, 0.165)], (u) => 0.052 * (1 - 0.15 * u), 12, 9);
-  return { upper, fore, bracer, straps, spikes: spikes(sp, 4), hand, fingers, thumb };
+  // knuckles: a hard faceted ridge where each finger folds (the front of the punch)
+  const knuckles = mergeGeometries(
+    [0.1, 0.035, -0.03, -0.092].map((z, i) => {
+      const g = new THREE.IcosahedronGeometry(i === 3 ? 0.05 : 0.06, 0).toNonIndexed();
+      g.scale(1, 0.85, 0.9);
+      g.translate(side * 0.045, -0.875 * (i === 3 ? 0.88 : 1) - (i === 3 ? 0.012 : 0), z);
+      return g;
+    }),
+  )!;
+  // thumb: from the base of the palm, wrapped across the front of the curled index and middle fingers
+  const thumb = tube([V(m * 0.06, -0.63, 0.08), V(m * 0.12, -0.71, 0.12), V(m * 0.11, -0.8, 0.155), V(m * 0.03, -0.845, 0.165), V(side * 0.035, -0.85, 0.15)], (u) => 0.058 * (1 - 0.2 * u), 10, 6).toNonIndexed();
+  for (const g of [...fingers, thumb, knuckles]) g.computeVertexNormals();
+  return { upper, fore, bracer, straps, spikes: spikes(sp, 4), hand, fingers, thumb, knuckles };
 }
 
 // ---------------------------------------------------------------- legs, boots
@@ -559,17 +574,29 @@ const HAIR_CLUMPS: Clump[] = (() => {
     out.push({ a, ra: (i / 5 - 0.5) * 0.9, r: 0.12, y: 0.3, len: 0.55 + rnd() * 0.25, w: 0.17, out: 0.85 + rnd() * 0.15, curl: 0.3, twist: 0 });
   }
   // locks framing the face: they leave the temples, then fall in front of the shoulders onto the chest
-  for (const a of [1.0, -1.0, 1.2, -1.2]) out.push({ a, r: 0.21, y: 0.2, len: Math.abs(a) < 1.1 ? 1.1 : 0.95, w: 0.14, out: 0.2, curl: 0.1, twist: 0 });
+  for (const a of [1.25, -1.25, 1.45, -1.45]) out.push({ a, r: 0.22, y: 0.2, len: Math.abs(a) < 1.25 ? 1.1 : 0.95, w: 0.13, out: 0.3, curl: 0.1, twist: 0 });
   return out;
 })();
+/** One lock = a bundle of three ridged strands (a fat centre spike and two thinner, shorter ones set behind it),
+ * so it has real thickness and layering instead of reading as one flat slab. The back faces and roots are shaded
+ * darker (cheap occlusion) so the strands separate. */
 function hairBlade(c: Clump) {
-  const secs: Sec[] = [];
-  for (let k = 0; k <= 6; k++) {
-    const v = k / 6;
-    secs.push({ y: -c.len * v, w: Math.max(0.003, c.w * (1 - v) ** 0.85 * (1 + 0.35 * Math.sin(v * Math.PI))), d: Math.max(0.002, c.w * 0.45 * (1 - v) ** 0.8), z: c.curl * c.len * v * v, n: 1.35 });
-  }
-  const root = C(HAIR_ROOT), tip = C(HAIR), o = new THREE.Color();
-  return loft(secs, { radial: 6, sub: 2, flat: true, color: (_p, _a, v) => o.copy(root).lerp(tip, smooth01(0, 0.45, v)) });
+  const root = C(HAIR_ROOT), tip = C(HAIR), shade = C("#8f8a88"), o = new THREE.Color();
+  const strand = (w: number, len: number, dx: number, dz: number, bend: number) => {
+    const secs: Sec[] = [];
+    for (let k = 0; k <= 6; k++) {
+      const v = k / 6;
+      secs.push({ y: -len * v, w: Math.max(0.003, w * (1 - v) ** 0.85 * (1 + 0.3 * Math.sin(v * Math.PI)) * (0.55 + 0.45 * smooth01(0, 0.15, v))), d: Math.max(0.003, w * 0.7 * (1 - v) ** 0.8), x: dx * (1 + v * 0.8), z: dz + c.curl * len * v * v + bend * v, n: 1.25 });
+    }
+    return loft(secs, {
+      radial: 6,
+      sub: 2,
+      flat: true,
+      color: (p, a, v) => o.copy(root).lerp(tip, smooth01(0, 0.45, v)).lerp(shade, 0.45 * Math.max(0, -Math.sin(a)) + 0.25 * (1 - smooth01(0, 0.2, v))),
+    });
+  };
+  const w = c.w;
+  return mergeGeometries([strand(w * 0.62, c.len, 0, 0.012, 0), strand(w * 0.42, c.len * 0.82, -w * 0.5, -w * 0.25, -0.02), strand(w * 0.4, c.len * 0.9, w * 0.48, -w * 0.3, 0.02)])!;
 }
 
 // ---------------------------------------------------------------- shared geometry cache
@@ -579,7 +606,7 @@ function buildParts() {
   const torso = loft(TORSO, { radial: 44, sub: 6, disp: torsoDisp });
   const seams = mergeTubes([seamLine(0, 2.5, 1.62), seamLine(0.6, 2.18, 1.62), seamLine(-0.6, 2.18, 1.62)]);
   const pelvis = loft(PELVIS, { radial: 28, sub: 3 });
-  const crown = new THREE.SphereGeometry(0.255, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.6);
+  const crown = new THREE.SphereGeometry(0.255, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.6);
   crown.rotateX(-0.42); // front edge up at the hairline, back dropping over the nape
   const hc = C(HAIR), hcol: number[] = [];
   for (let i = 0; i < crown.attributes.position!.count; i++) hcol.push(hc.r, hc.g, hc.b);
@@ -607,10 +634,11 @@ function mergeTubes(lines: THREE.Vector3[][]) {
 }
 const parts = () => (PARTS ??= buildParts());
 
-/** The snarling mouth: a band along a curve whose corners turn down. */
+/** The mouth line: a hard scowl (left corner pulled down) that lifts into a sneer on the right. */
+const mouthY = (x: number) => -0.5 - 1.3 * x * x + (x > 0 ? 2.3 * x * x : 0);
+/** The snarl: a band along the mouth line, wide and open at the bared teeth. */
 function mouthBand(x: number, y: number) {
-  const my = -0.46 - 2.6 * x * x;
-  return Math.exp(-(((y - my) / 0.045) ** 2)) * Math.exp(-((x / 0.27) ** 4));
+  return Math.exp(-(((y - mouthY(x)) / 0.05) ** 2)) * Math.exp(-((x / 0.34) ** 4));
 }
 const g3 = (x: number, y: number, z: number, cx: number, cy: number, cz: number, sx: number, sy = sx, sz = sx) =>
   Math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2 + ((z - cz) / sz) ** 2));
@@ -686,26 +714,30 @@ function facePoint(x: number, y: number, z: number, inset = 0) {
 }
 
 
+const BROW_TILT = 0.4;
+const EYE_TILT = 0.38;
 function Head() {
   const geo = useMemo(() => makeHead(), []);
   const M = mats();
   const extra = useMemo(() => {
     // the snarl: a dark mouth slot along the downturned curve, with gritted fangs top and bottom
-    const mouthPts = [-0.27, -0.18, -0.09, 0, 0.09, 0.18, 0.27].map((x) => new THREE.Vector3(...facePoint(x, -0.46 - 2.6 * x * x, 0.9, -0.02)));
-    const mouth = tube(mouthPts, (u) => 0.05 * (0.55 + 0.45 * Math.sin(u * Math.PI)), 20, 8);
-    mouth.scale(1, 0.75, 1);
+    const mouthPts = [-0.33, -0.22, -0.11, 0, 0.11, 0.22, 0.33].map((x) => new THREE.Vector3(...facePoint(x, mouthY(x), 0.9, -0.02)));
+    const mouth = tube(mouthPts, (u) => 0.07 * (0.45 + 0.55 * Math.sin(u * Math.PI)), 24, 8);
     const fangs: { p: THREE.Vector3; n: THREE.Vector3; len: number; r: number }[] = [];
-    for (const tx of [-0.18, -0.11, -0.04, 0.04, 0.11, 0.18]) {
-      const my = -0.46 - 2.6 * tx * tx;
+    // gritted teeth bared across the whole snarl, with long canines
+    for (const tx of [-0.24, -0.17, -0.1, -0.035, 0.035, 0.1, 0.17, 0.24]) {
+      const my = mouthY(tx);
+      const canine = Math.abs(Math.abs(tx) - 0.17) < 0.01;
       for (const up of [1, -1]) {
-        const [x, y, z] = facePoint(tx, my + up * 0.05, 0.9, -0.005);
-        fangs.push({ p: new THREE.Vector3(x, y, z), n: new THREE.Vector3(0, -up, 0.25), len: Math.abs(tx) > 0.15 ? 0.09 : 0.065, r: 0.032 });
+        const [x, y, z] = facePoint(tx, my + up * 0.055, 0.9, -0.01);
+        fangs.push({ p: new THREE.Vector3(x, y, z), n: new THREE.Vector3(0, -up, 0.2), len: canine ? 0.13 : 0.075, r: canine ? 0.036 : 0.03 });
       }
     }
     // angry brows: a tapered wedge slammed down toward the nose
     const bs = new THREE.Shape();
-    bs.moveTo(-0.24, 0.05); bs.quadraticCurveTo(0, 0.1, 0.24, 0.0); bs.lineTo(0.22, -0.06); bs.quadraticCurveTo(0, 0.0, -0.22, -0.03); bs.lineTo(-0.24, 0.05);
-    const brow = new THREE.ExtrudeGeometry(bs, { depth: 0.1, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.03, bevelSegments: 2 });
+    // inner end (x<0) thick and blunt over the nose, tapering to a sharp outer tip that sweeps up
+    bs.moveTo(-0.2, 0.06); bs.quadraticCurveTo(0.02, 0.07, 0.26, 0.05); bs.lineTo(0.2, 0.0); bs.quadraticCurveTo(0, -0.04, -0.2, -0.06); bs.lineTo(-0.2, 0.06);
+    const brow = new THREE.ExtrudeGeometry(bs, { depth: 0.12, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.03, bevelSegments: 2 });
     brow.translate(0, 0, -0.05);
     return { mouth, fangs: spikes(fangs, 5), brow };
   }, []);
@@ -716,12 +748,13 @@ function Head() {
       <mesh geometry={extra.fangs} material={M.teeth} />
       {[-1, 1].map((s) => (
         <group key={s}>
-          <mesh geometry={extra.brow} material={M.dark} position={facePoint(s * 0.25, 0.24, 0.95, -0.03)} rotation={[0.3, s * 0.35, s * -0.45]} scale={[s, 1, 1]} />
-          {/* glowing yellow eyes deep in the sockets */}
-          <mesh material={M.eye} position={facePoint(s * 0.33, 0.12, 0.92, -0.05)} rotation={[0, 0, s * 0.42]} scale={[2, 0.5, 0.7]}>
+          {/* angry brows: a V slammed down toward the nose, outer tips swept up */}
+          <mesh geometry={extra.brow} material={M.dark} position={facePoint(s * 0.24, 0.2, 0.95, -0.03)} rotation={[0.3, s * 0.35, s * BROW_TILT]} scale={[s, 1, 1]} />
+          {/* glowing yellow eyes: narrow slits slanting down to the nose, the brow pressing on the lid (a glare) */}
+          <mesh material={M.eye} position={facePoint(s * 0.33, 0.11, 0.92, -0.05)} rotation={[0, 0, s * EYE_TILT]} scale={[2.1, 0.36, 0.7]}>
             <sphereGeometry args={[0.075, 10, 8]} />
           </mesh>
-          <mesh material={M.eyeGlow} position={facePoint(s * 0.33, 0.12, 0.92, -0.08)} rotation={[0, 0, s * 0.42]} scale={[3, 1.1, 0.5]}>
+          <mesh material={M.eyeGlow} position={facePoint(s * 0.33, 0.11, 0.92, -0.08)} rotation={[0, 0, s * EYE_TILT]} scale={[3.2, 1.0, 0.5]}>
             <sphereGeometry args={[0.075, 10, 8]} />
           </mesh>
           {/* pointed ears, flush on the side of the head */}
@@ -758,11 +791,12 @@ function Arm({ side, pose, anim }: { side: 1 | -1; pose: "idle" | "cast"; anim?:
         ))}
         <mesh geometry={P.spikes} material={M.metal} />
         <group scale={1.12} position={[0, 0.07, 0]}>
-          <mesh geometry={P.hand} material={M.skin} />
+          <mesh geometry={P.hand} material={M.fist} />
           {P.fingers.map((g, i) => (
-            <mesh key={i} geometry={g} material={M.skin} />
+            <mesh key={i} geometry={g} material={M.fist} />
           ))}
-          <mesh geometry={P.thumb} material={M.skin} />
+          <mesh geometry={P.knuckles} material={M.fist} />
+          <mesh geometry={P.thumb} material={M.fist} />
         </group>
       </group>
     </group>
@@ -910,7 +944,7 @@ export function VeyrModel({ pose = "idle", ball = 1, anim }: { pose?: "idle" | "
       <group position={[0, 3.26, 0.04]} scale={1.35}>
         <Head />
         {/* long, spiky white mane: a faceted crown and angular blades rooted on the scalp */}
-        <mesh geometry={P.crown} material={M.hair} position={[0, 0.17, -0.03]} scale={[0.86, 0.92, 1.0]} />
+        <mesh geometry={P.crown} material={M.hair} position={[0, 0.16, -0.035]} scale={[0.86, 0.84, 1.0]} />
         {HAIR_CLUMPS.map((c, i) => (
           <group key={i} ref={(el) => { hair.current[i] = el; }} position={[Math.sin(c.ra ?? c.a) * c.r, c.y, Math.cos(c.ra ?? c.a) * c.r - 0.03]} rotation={[-Math.cos(c.a) * c.out, 0, Math.sin(c.a) * c.out]}>
             <mesh geometry={P.blades[i]} material={M.hair} rotation={[0, c.a + c.twist, 0]} />
