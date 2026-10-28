@@ -5,6 +5,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { moveAxes } from "../input";
@@ -13,7 +14,7 @@ import { heightAt } from "./field";
 import { live } from "./live";
 import { registerMini } from "./minigame";
 import { beginRealm } from "./realms";
-import { SLED, SLED_END, SLED_HALF, SLED_PINS, SLED_SLOPE0, SLED_SLOPE1, SLED_TOP, sledFloor, sledHeight } from "./sledShape";
+import { SLED, SLED_END, SLED_HALF, SLED_PINS, SLED_SLOPE0, SLED_SLOPE1, SLED_TOP, sledBankPushSlope, sledFloor, sledHeight } from "./sledShape";
 
 /** The tunnel mouth in Oakstead Field (east side), opening west toward the castle path. */
 export const SLED_GATE = { x: 140, z: 70 };
@@ -49,7 +50,8 @@ export function collideSled(nx: number, nz: number) {
   if (live.realm !== "sled") return null;
   let x = nx;
   let z = nz;
-  const lim = SLED_HALF + 2;
+  // Run 158 b21: on foot he can climb the gentle banks a good way up (the sled keeps its own SLED_HALF + 1 rail).
+  const lim = live.sled ? SLED_HALF + 2 : SLED_HALF + 11;
   if (x < SLED.x - lim) x = SLED.x - lim;
   if (x > SLED.x + lim) x = SLED.x + lim;
   if (z < SLED_TOP - 6) z = SLED_TOP - 6;
@@ -146,7 +148,9 @@ export function stepSled(dt: number, talk: boolean) {
   if (s.vz < 0.5 && az < 0) az = -s.vz / Math.max(dt, 0.016);
   s.vz = Math.max(0, s.vz + az * dt);
   // Steering eases toward the stick; the banks push back toward the middle.
-  const bankPush = -(sledHeight(live.x + 0.5, z) - sledHeight(live.x - 0.5, z)) * 5.5;
+  // Run 158 b21: the banks are gentle now; the push keeps the old steep bank's strength so the ride feels the same.
+  const bdx = live.x - SLED.x;
+  const bankPush = -Math.sign(bdx) * sledBankPushSlope(Math.abs(bdx)) * 5.5;
   const want = steer * Math.min(8, 3 + s.vz * 0.4);
   s.vx += (want - s.vx) * (1 - Math.exp(-dt * 3.2)) + bankPush * dt;
   live.x += s.vx * dt;
@@ -320,9 +324,11 @@ export function SledHill() {
   const wave = useRef(false);
   const look = useMemo(() => KEEPER_LOOK as never, []);
   const ground = useMemo(() => {
-    const w = (SLED_HALF + 26) * 2;
+    // Run 158 b21 SNOW: lit snow with blue-grey shading on the slopes facing away from the sun and in the hollows,
+    // a soft per-vertex colour drift, and far wider (open snowfields either side).
+    const w = 200;
     const len = SLED_END - SLED_TOP + 60;
-    const g = new THREE.PlaneGeometry(w, len, 48, 140);
+    const g = new THREE.PlaneGeometry(w, len, 100, 140);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position as THREE.BufferAttribute;
     const cz = (SLED_TOP + SLED_END) / 2;
@@ -332,18 +338,89 @@ export function SledHill() {
       pos.setXYZ(i, x, sledHeight(x, z) + 0.03, z);
     }
     g.computeVertexNormals();
+    const nrm = g.attributes.normal as THREE.BufferAttribute;
+    const sun = new THREE.Vector3(0.45, 0.8, -0.4).normalize();
+    const hi = new THREE.Color("#fbfdff");
+    const lo = new THREE.Color("#b4c4da");
+    const warm = new THREE.Color("#fff6ec");
+    const c = new THREE.Color();
+    const col: number[] = [];
+    for (let i = 0; i < pos.count; i++) {
+      const l = Math.max(0, nrm.getX(i) * sun.x + nrm.getY(i) * sun.y + nrm.getZ(i) * sun.z);
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const drift = Math.sin(x * 0.11 + z * 0.07) * 0.5 + Math.sin(x * 0.037 - z * 0.05) * 0.5;
+      c.copy(lo).lerp(hi, Math.min(1, Math.max(0, (l - 0.55) / 0.4)));
+      if (drift > 0.4) c.lerp(warm, (drift - 0.4) * 0.5);
+      else if (drift < -0.4) c.lerp(lo, (-drift - 0.4) * 0.35);
+      col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
     return g;
   }, []);
-  const trees = useMemo(
-    () =>
-      Array.from({ length: 70 }, (_, k) => {
-        const side = k % 2 ? 1 : -1;
-        const z = SLED_TOP - 20 + rnd(k) * (SLED_END - SLED_TOP + 30);
-        const x = SLED.x + side * (SLED_HALF + 3 + rnd(k + 9) * 14);
-        return { x, z, y: sledHeight(x, z), s: 0.8 + rnd(k + 3) * 0.9 };
-      }),
-    [],
-  );
+  const trees = useMemo(() => {
+    // Snowy pines out on the banks and snowfields, only where the ground is gentle (none stuck into a slope), planted
+    // at the lowest point of the trunk's footprint.
+    const out: { x: number; z: number; y: number; s: number; r: number }[] = [];
+    for (let k = 0; k < 240 && out.length < 90; k++) {
+      const side = k % 2 ? 1 : -1;
+      const z = SLED_TOP - 24 + rnd(k) * (SLED_END - SLED_TOP + 50);
+      const x = SLED.x + side * (SLED_HALF + 6 + rnd(k + 9) * 70);
+      const h0 = sledHeight(x, z);
+      const sl = Math.max(Math.abs(sledHeight(x + 1, z) - sledHeight(x - 1, z)), Math.abs(sledHeight(x, z + 1) - sledHeight(x, z - 1))) / 2;
+      if (sl > 0.5) continue;
+      const foot = Math.min(h0, sledHeight(x + 0.5, z), sledHeight(x - 0.5, z), sledHeight(x, z + 0.5), sledHeight(x, z - 0.5));
+      out.push({ x, z, y: foot - 0.1, s: 0.8 + rnd(k + 3) * 1.0, r: rnd(k + 5) * 6.28 });
+    }
+    return out;
+  }, []);
+  const treeGeo = useMemo(() => {
+    const parts: THREE.BufferGeometry[] = [];
+    const m = new THREE.Matrix4();
+    const tint = (g: THREE.BufferGeometry, hex: string) => {
+      const ng = g.index ? g.toNonIndexed() : g;
+      const c = new THREE.Color(hex);
+      const n = ng.attributes.position!.count;
+      const col = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+      ng.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      ng.deleteAttribute("uv");
+      return ng;
+    };
+    for (const t of trees) {
+      const base = new THREE.Matrix4().compose(new THREE.Vector3(t.x, t.y, t.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.r), new THREE.Vector3(t.s, t.s, t.s));
+      const trunk = new THREE.CylinderGeometry(0.13, 0.22, 1.1, 6);
+      trunk.applyMatrix4(m.makeTranslation(0, 0.5, 0).premultiply(base));
+      parts.push(tint(trunk, "#5a3e28"));
+      for (let i = 0; i < 3; i++) {
+        const r = 1.45 - i * 0.38;
+        const h = 1.7 - i * 0.2;
+        const tier = new THREE.ConeGeometry(r, h, 7);
+        tier.applyMatrix4(new THREE.Matrix4().makeRotationY(i * 0.7).premultiply(m.makeTranslation(0, 1.3 + i * 1.05, 0)).premultiply(base));
+        parts.push(tint(tier, i === 1 ? "#2c5440" : "#2f5a44"));
+        const cap = new THREE.ConeGeometry(r * 0.72, h * 0.62, 7);
+        cap.applyMatrix4(new THREE.Matrix4().makeRotationY(i * 0.7).premultiply(m.makeTranslation(0, 1.62 + i * 1.05, 0)).premultiply(base));
+        parts.push(tint(cap, "#eef4fb"));
+      }
+    }
+    const g = mergeGeometries(parts)!;
+    parts.forEach((p) => p.dispose());
+    g.computeBoundingSphere();
+    return g;
+  }, [trees]);
+  const sparkle = useMemo(() => {
+    const n = 900;
+    const p = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const x = SLED.x + (rnd(i + 400) - 0.5) * 70;
+      const z = SLED_TOP - 10 + rnd(i + 900) * (SLED_END - SLED_TOP + 20);
+      p.set([x, sledHeight(x, z) + 0.06, z], i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+    return g;
+  }, []);
+  const sparkMat = useRef<THREE.PointsMaterial>(null);
   const parts = useMemo(() => Array.from({ length: 80 }, () => ({ x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, t: 9 })), []);
   const o = useMemo(() => new THREE.Object3D(), []);
   const nextP = useRef(0);
@@ -352,6 +429,7 @@ export function SledHill() {
     const on = live.realm === "sled";
     if (root.current) root.current.visible = on;
     if (!on) return;
+    if (sparkMat.current) sparkMat.current.opacity = 0.55 + Math.sin(performance.now() * 0.004) * 0.25;
     stepPins(dt);
     const r = pinRun.cur;
     pins.current.forEach((m, i) => {
@@ -409,24 +487,16 @@ export function SledHill() {
     <group ref={root} visible={false}>
       <hemisphereLight args={["#eaf2ff", "#9aa8b8", 0.6]} />
       <mesh geometry={ground} receiveShadow>
-        <meshLambertMaterial color="#f4f8fc" />
+        <meshLambertMaterial vertexColors />
       </mesh>
-      {trees.map((t, k) => (
-        <group key={k} position={[t.x, t.y, t.z]} scale={t.s}>
-          <mesh position={[0, 0.5, 0]}>
-            <cylinderGeometry args={[0.15, 0.2, 1, 6]} />
-            <meshLambertMaterial color="#5a3e28" />
-          </mesh>
-          <mesh position={[0, 2.2, 0]}>
-            <coneGeometry args={[1.3, 3, 7]} />
-            <meshLambertMaterial color="#2f5a44" flatShading />
-          </mesh>
-          <mesh position={[0, 3.1, 0]}>
-            <coneGeometry args={[0.8, 1.4, 7]} />
-            <meshLambertMaterial color="#eef4fa" flatShading />
-          </mesh>
-        </group>
-      ))}
+      {/* Glints: tiny bright specks in the snow that shimmer. */}
+      <points geometry={sparkle}>
+        <pointsMaterial ref={sparkMat} color="#ffffff" size={0.09} sizeAttenuation transparent opacity={0.7} depthWrite={false} toneMapped={false} />
+      </points>
+      {/* All pines bake into one mesh (iPad: one draw, not ~600). */}
+      <mesh geometry={treeGeo}>
+        <meshLambertMaterial vertexColors flatShading />
+      </mesh>
       {/* Start flags at the lip of the slope. */}
       {[-1, 1].map((sd) => (
         <group key={sd} position={[SLED.x + sd * 5, sledHeight(SLED.x + sd * 5, SLED_SLOPE0), SLED_SLOPE0]}>

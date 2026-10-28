@@ -12,7 +12,7 @@ const TOP_H = 44;
 const LOW_H = 4;
 
 export function inSledZone(x: number, z: number) {
-  return Math.abs(x - SLED.x) < 70 && z > SLED_TOP - 40 && z < SLED_END + 40;
+  return Math.abs(x - SLED.x) < 110 && z > SLED_TOP - 40 && z < SLED_END + 40;
 }
 
 export function sledFloor(z: number) {
@@ -24,8 +24,31 @@ export function sledFloor(z: number) {
   return TOP_H + (LOW_H - TOP_H) * s + Math.sin(u * Math.PI * 5) * 0.6 * Math.sin(u * Math.PI);
 }
 
+/**
+ * Run 158 b21 (Payton: lower, gentle, climbable side walls; moguls; a snowy world, not a white trench): the banks
+ * used to climb as (dx-11)^1.6 to ~120 m walls. They now rise gently (slope <= 0.8 m/m) into open snowfields that
+ * keep climbing slowly to rolling hills far out, with soft moguls on the slope's middle.
+ */
+export function sledBank(dx: number) {
+  const e = dx - (SLED_HALF - 5);
+  if (e <= 0) return 0;
+  if (e < 8) return 0.05 * e * e;
+  if (e < 30) return 3.2 + 0.8 * (e - 8) - 0.012 * (e - 8) ** 2;
+  return 15 + (e - 30) * 0.42;
+}
+/** The old steep bank's slope, kept for the sled's push back to the middle (same ride feel). */
+export function sledBankPushSlope(dx: number) {
+  const e = dx - (SLED_HALF - 4);
+  return e > 0 ? 0.88 * Math.pow(e, 0.6) : 0;
+}
+function moguls(x: number, z: number) {
+  if (z < SLED_SLOPE0 + 14 || z > SLED_SLOPE1 - 12) return 0;
+  const u = (z - SLED_SLOPE0 - 14) / (SLED_SLOPE1 - 12 - SLED_SLOPE0 - 14);
+  const win = Math.sin(u * Math.PI);
+  return (Math.sin(x * 0.55 + z * 0.21) * Math.sin(z * 0.47 - x * 0.18) * 0.32) * win;
+}
 export function sledHeight(x: number, z: number) {
   const dx = Math.abs(x - SLED.x);
-  const bank = dx > SLED_HALF - 4 ? Math.pow(dx - (SLED_HALF - 4), 1.6) * 0.55 : 0;
-  return sledFloor(Math.min(Math.max(z, SLED_TOP - 30), SLED_END + 30)) + bank + Math.sin(x * 0.21 + z * 0.13) * 0.12;
+  const far = Math.sin(x * 0.045 + 1.3) * Math.sin(z * 0.038) * Math.min(1, Math.max(0, dx - 24) / 20) * 3.5;
+  return sledFloor(Math.min(Math.max(z, SLED_TOP - 30), SLED_END + 30)) + sledBank(dx) + far + moguls(x, z) + Math.sin(x * 0.21 + z * 0.13) * 0.12;
 }
