@@ -55,11 +55,12 @@ import {
   lamb as heroLamb,
 } from "./heroes";
 import { npcSolidAt } from "./npcSolid";
-import { GroundBlob } from "./mats";
+import { GroundBlob, lamb as matLamb } from "./mats";
 import { swingCurve } from "./swingCurve";
 import { doorReach } from "./reachPose";
 import { chestKindOf, chestPose, chestPosing } from "./chestFeel";
 import { stepTurnStop, turnStopInit } from "./turnStop";
+import { horseBodyGeo, horseHeadGeo, horseLowerLegGeo, horseManeGeo, horseNeckGeo, horseTailGeo, horseUpperLegGeo } from "./horseGeo";
 
 /** Run 50: can a villager at (ax, az) see the hero at (bx, bz)? False when a house wall sits between them
  *  (samples the line every ~0.5 m, skipping the ends) or the hero is indoors. Keeps heads from turning to stare through walls. */
@@ -231,6 +232,9 @@ export const HERO_GIRL_LOOK: HumanLook = {
   blush: "#e8a090",
   blushAmt: 0.22,
 };
+
+/** Run 158 b30: seated rein hold (upper-arm pitch / yaw / roll, forearm bend), radians. */
+export const RIDE_ARM = { pitch: 0.55, yaw: 0.05, roll: 0.26, fore: 0.95 };
 
 function lamb(color: string, opts?: { emissive?: string; emit?: number; map?: THREE.Texture | null; kind?: import("./mats").MatKind }) {
   return heroLamb(color, opts);
@@ -1546,9 +1550,13 @@ export function Humanoid({
       // Run 61: seated rein hands held a little further forward and less tucked in (were z ±0.63 seated, which put
       // the right fist inside the belly and the left in the hip once the torso turns 0.35 to the reins).
       // Run 92: mirrored front-to-back (the rig faces -z, so +pitch is forward): the rein hands were behind the shoulders.
-      setArms(0.15 + reach * 1.1, -0.25 - settle * 0.2, 0.35 + settle * 0.1, 0.15 + reach * 0.8, 0.3 + settle * 0.15, -0.35);
-      if (lFore.current) lFore.current.rotation.set(0.2 + settle * 0.9, -0.08, 0.1);
-      if (rFore.current) rFore.current.rotation.set(0.15 + reach * 0.4 + settle * 0.5, 0.08, -0.1);
+      // Run 158 b30 REIN_HOLD (Payton: hands "up in the air", forearms crossed at the belt): upper arms hang a little
+      // forward, elbows by the ribs, forearms reach forward and down so both fists sit side by side, low over the
+      // withers just in front of the saddle horn (RIDE_ARM tunes it). No torso twist once seated, so nothing crosses.
+      const A = RIDE_ARM;
+      setArms(0.15 + reach * (A.pitch - 0.15), -A.yaw * settle, A.roll, 0.15 + reach * (A.pitch - 0.15), A.yaw * settle, -A.roll);
+      if (lFore.current) lFore.current.rotation.set(0.2 + settle * (A.fore - 0.2), 0, 0);
+      if (rFore.current) rFore.current.rotation.set(0.2 + settle * (A.fore - 0.2), 0, 0);
       if (lLeg.current) {
         // Seated: thighs forward and splayed out around the barrel, shins hanging down the horse's sides.
         lLeg.current.position.set(-0.18 - settle * 0.03, 0.46, 0.04);
@@ -1563,7 +1571,7 @@ export function Humanoid({
       if (rShin.current) rShin.current.rotation.x = 0.15 - settle * 1.25 + rise * 0.2;
       if (torso.current) {
         torso.current.position.y = 0.58 + rise * 0.08;
-        torso.current.rotation.set(0.22 - settle * 0.1 - rear * 0.42 + trot * 0.06 - settleBack * 0.2, reach * 0.35, lean * 0.4);
+        torso.current.rotation.set(0.22 - settle * 0.1 - rear * 0.42 + trot * 0.06 - settleBack * 0.2, reach * 0.35 * (1 - settle), lean * 0.4);
       }
       if (head.current) head.current.rotation.set(settleBack * 0.12, 0, -lean * 0.5);
       // Pitch with the horse's back (slopes, gallop rock), the torso counter-leaning half of it to stay balanced.
@@ -5010,25 +5018,21 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
   const hoof = "#1a1410";
   const leather = "#4a2e18";
   const blanket = "#8a3038";
+  // Run 158 b28: one vertex-coloured material for every sculpted part (coat, belly, socks, blaze, mane, tail).
+  const hide = matLamb("#ffffff", { vertexColors: true, rim: true });
   const leg = (side: number, front: boolean) => {
     const ref = front ? (side < 0 ? lF : rF) : side < 0 ? lB : rB;
     const knee = front ? (side < 0 ? lFk : rFk) : side < 0 ? lBk : rBk;
     return (
       <group key={`${front ? "f" : "b"}${side}`} ref={ref} position={[side * 0.215, front ? 0.88 : 0.9, front ? -0.46 : 0.5]}>
-        {/* Muscled upper leg: a tapered column that starts inside the body so the hip/shoulder never gaps. */}
-        <mesh position={[0, -0.12, front ? 0 : 0.03]} castShadow>
-          <cylinderGeometry args={[front ? 0.13 : 0.15, 0.085, 0.5, 7]} />
-          {lamb(coat)}
+        {/* Run 158 b28 SMOOTH_HORSE: a sculpted forearm / gaskin (one smooth sweep from inside the body to the joint). */}
+        <mesh geometry={horseUpperLegGeo(front)} castShadow>
+          {hide}
         </mesh>
         <group ref={knee} position={[0, -0.36, 0]}>
-          <mesh position={[0, -0.19, 0.01]} castShadow>
-            <cylinderGeometry args={[0.068, 0.06, 0.38, 6]} />
-            {lamb(dark)}
-          </mesh>
-          {/* White sock + feathering above the hoof. */}
-          <mesh position={[0, -0.36, 0.01]}>
-            <cylinderGeometry args={[0.07, 0.082, 0.1, 6]} />
-            {lamb(side > 0 && !front ? "#efe6d4" : dark)}
+          {/* Cannon, fetlock and pastern in one piece; the off hind keeps its white sock. */}
+          <mesh geometry={horseLowerLegGeo(side > 0 && !front)} castShadow>
+            {hide}
           </mesh>
           {/* Run 133: 6 mm higher: the wider Run 131 hoof edge dipped to -2 cm on a tilted gallop frame. */}
           <mesh name="horseHoof" position={[0, -0.439, 0.02]} castShadow>
@@ -5042,24 +5046,10 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
   return (
     <group ref={root} position={[x, heightAt(x, z), z]} rotation={[0, 0.6, 0]}>
       <GroundBlob radius={0.9} opacity={0.28} y={0.02} />
-      {/* Rounded barrel: a faceted cylinder between a deep chest and a round rump. */}
-      {/* Run 131: sturdier (she read as a foal under the big-headed rider): barrel 5 cm deeper, top kept under the
-          saddle so the seat does not move; fuller chest and rump, thicker neck, stronger legs and hooves. */}
-      <mesh position={[0, 0.94, 0.04]} rotation={[Math.PI / 2, 0, 0]} scale={[0.98, 1, 1.07]} castShadow>
-        <cylinderGeometry args={[0.29, 0.3, 0.9, 9]} />
-        {lamb(coat)}
-      </mesh>
-      <mesh position={[0, 0.95, -0.48]} scale={[0.95, 0.98, 0.98]} castShadow>
-        <dodecahedronGeometry args={[0.34, 0]} />
-        {lamb(coat)}
-      </mesh>
-      <mesh position={[0, 0.98, 0.5]} scale={[0.95, 0.92, 0.95]} castShadow>
-        <dodecahedronGeometry args={[0.35, 0]} />
-        {lamb(coat)}
-      </mesh>
-      <mesh position={[0, 0.76, 0.04]} rotation={[Math.PI / 2, 0, 0]} scale={[0.82, 1, 0.45]}>
-        <cylinderGeometry args={[0.26, 0.26, 0.82, 8]} />
-        {lamb(dark)}
+      {/* Run 158 b28 SMOOTH_HORSE (Payton: "boxy"): one smooth sculpted body (deep chest, sprung barrel, round rump)
+          replaces the faceted cylinder + two dodecahedra; same size, top still under the saddle. */}
+      <mesh geometry={horseBodyGeo()} castShadow>
+        {hide}
       </mesh>
       {/* saddle blanket, saddle, girth */}
       <mesh position={[0, 1.28, 0.02]} castShadow>
@@ -5110,43 +5100,16 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         </group>
       ))}
       <group ref={neck} position={[0, 1.18, -0.62]}>
-        {/* Arched, tapered neck rising forward into the head. */}
-        <mesh position={[0, 0.26, -0.2]} rotation={[-0.62, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.17, 0.28, 0.8, 8]} />
-          {lamb(coat)}
+        {/* Run 158 b28 SMOOTH_HORSE: a curved, crested neck, a sculpted head (cheeks, long face, soft muzzle, the blaze
+            painted in) and a flowing mane ribbon with a forelock, each one smooth sweep. */}
+        <mesh geometry={horseNeckGeo()} castShadow>
+          {hide}
         </mesh>
-        {/* Mane: a ridge of flat tufts down the crest, plus a forelock. */}
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <mesh
-            key={i}
-            position={[i % 2 ? 0.035 : -0.035, 0.12 + i * 0.085, 0.02 - i * 0.075]}
-            rotation={[0.9, 0, i % 2 ? 0.3 : -0.3]}
-          >
-            <boxGeometry args={[0.06, 0.2, 0.15]} />
-            {lamb(mane)}
-          </mesh>
-        ))}
-        <mesh position={[0, 0.71, -0.62]} rotation={[-0.5, 0, 0]}>
-          <coneGeometry args={[0.07, 0.18, 4]} />
-          {lamb(mane)}
+        <mesh geometry={horseManeGeo()}>
+          {hide}
         </mesh>
-        {/* Head: broad cheek block tapering into a long muzzle. */}
-        <mesh position={[0, 0.58, -0.6]} rotation={[0.25, 0, 0]} castShadow>
-          <boxGeometry args={[0.25, 0.25, 0.3]} />
-          {lamb(coat)}
-        </mesh>
-        <mesh position={[0, 0.48, -0.82]} rotation={[-2.0, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.085, 0.125, 0.4, 7]} />
-          {lamb(coat)}
-        </mesh>
-        <mesh position={[0, 0.39, -0.98]} rotation={[-2.0, 0, 0]}>
-          <cylinderGeometry args={[0.075, 0.088, 0.1, 7]} />
-          {lamb("#5a3420")}
-        </mesh>
-        {/* White blaze down the face. */}
-        <mesh position={[0, 0.6, -0.755]} rotation={[0.25, 0, 0]}>
-          <boxGeometry args={[0.07, 0.16, 0.02]} />
-          {lamb("#efe6d4")}
+        <mesh geometry={horseHeadGeo()} castShadow>
+          {hide}
         </mesh>
         {[-1, 1].map((sd) => (
           <mesh key={`nos${sd}`} position={[sd * 0.04, 0.36, -1.03]}>
@@ -5168,7 +5131,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         ))}
         {[-1, 1].map((sd) => (
           <mesh key={`ear${sd}`} ref={(m) => { ears.current[sd < 0 ? 0 : 1] = m; }} position={[sd * 0.08, 0.77, -0.5]} rotation={[-0.25, 0, sd * 0.22]} castShadow>
-            <coneGeometry args={[0.045, 0.17, 4]} />
+            <coneGeometry args={[0.045, 0.17, 7]} />
             {lamb(coat)}
           </mesh>
         ))}
@@ -5204,14 +5167,9 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         </mesh>
       ))}
       <group ref={tail} position={[0, 1.18, 0.8]}>
-        {/* Full, flowing tail: a short dock then a long tapering switch. */}
-        <mesh position={[0, -0.06, 0.08]} rotation={[0.9, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.06, 0.08, 0.2, 6]} />
-          {lamb(mane)}
-        </mesh>
-        <mesh position={[0, -0.36, 0.16]} rotation={[Math.PI - 0.25, 0, 0]} castShadow>
-          <coneGeometry args={[0.13, 0.62, 6]} />
-          {lamb(mane)}
+        {/* Run 158 b28: a full tail arching off the dock and falling in one smooth switch. */}
+        <mesh geometry={horseTailGeo()} castShadow>
+          {hide}
         </mesh>
       </group>
       {[-1, 1].map((sd) => leg(sd, true))}

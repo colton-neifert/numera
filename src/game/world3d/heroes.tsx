@@ -1678,38 +1678,68 @@ export function GoldTrim() {
  * A closed low-poly fist that hangs off the wrist (local origin) and wraps whatever is put through its centre,
  * FIST_CENTER. All skin: back of hand, a curled finger roll with knuckle steps, and a thumb laid over the top.
  */
+type V3 = [number, number, number];
+const _segA = new THREE.Vector3();
+const _segB = new THREE.Vector3();
+const _segUp = new THREE.Vector3(0, 1, 0);
+/** A capsule from a to b (a finger joint). */
+function Seg({ a, b, r, color, kind }: { a: V3; b: V3; r: number; color: string; kind: "skin" | "leather" }) {
+  _segA.set(...a);
+  _segB.set(...b);
+  const len = _segA.distanceTo(_segB);
+  const mid: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  const q = new THREE.Quaternion().setFromUnitVectors(_segUp, _segB.sub(_segA).normalize());
+  return (
+    <mesh position={mid} quaternion={q} castShadow>
+      <capsuleGeometry args={[r, Math.max(0.001, len), 4, 8]} />
+      {lamb(color, { kind })}
+    </mesh>
+  );
+}
 export const FIST_CENTER: [number, number, number] = [0, -0.042, 0.004];
 export function HandFingers({ skin, glove = false, round = false }: { skin: string; glove?: boolean; round?: boolean }) {
   const knuckle = shade(skin, glove ? -0.12 : -0.06);
   const crease = shade(skin, glove ? -0.3 : -0.16);
   const kind = glove ? "leather" : "skin";
   if (round) {
-    // Run 148 HAND_ROUND: the hero's fist is soft rounded forms (padded palm, a curled finger roll with four
-    // knuckle bumps, a tapered thumb) instead of stacked boxes. Same footprint and grip centre as the box fist.
+    // Run 158 b30 REAL_HANDS (Payton: the fists "look like lumpy feet" with toe-like nubs): a real closed hand. A flat
+    // back of the hand, four separate fingers that each run forward from the knuckle and curl down and back round the
+    // grip (FIST_CENTER) in two joints, and a thumb laid across the top of the curled fingers. Same grip centre and
+    // footprint as before, so every hold (reins, sword, flute, props) still lines up. One merged draw.
+    const fingers = [
+      { x: 0.029, l: 1.0 },
+      { x: 0.0098, l: 1.06 },
+      { x: -0.0098, l: 1.02 },
+      { x: -0.028, l: 0.88 },
+    ];
     return (
       <StaticMerge>
-        <mesh position={[0, -0.008, 0]} castShadow>
-          <cylinderGeometry args={[0.03, 0.034, 0.032, 10]} />
+        <mesh position={[0, -0.008, 0.002]} castShadow>
+          <cylinderGeometry args={[0.027, 0.031, 0.03, 12]} />
           {lamb(skin, { kind })}
         </mesh>
-        <mesh position={[0, -0.04, 0.012]} scale={[0.05, 0.04, 0.038]} castShadow>
-          <sphereGeometry args={[1, 12, 9]} />
+        {/* Back of the hand and palm: wide and flat, not a ball. */}
+        <mesh position={[0, -0.038, 0.01]} scale={[0.047, 0.036, 0.026]} castShadow>
+          <sphereGeometry args={[1, 14, 10]} />
           {lamb(skin, { kind })}
         </mesh>
-        <mesh position={[0, -0.052, -0.028]} rotation={[0.35, 0, Math.PI / 2]} castShadow>
-          <capsuleGeometry args={[0.026, 0.05, 4, 10]} />
-          {lamb(knuckle, { kind })}
-        </mesh>
-        {[-0.033, -0.011, 0.011, 0.033].map((x, i) => (
-          <mesh key={x} position={[x, -0.07 + (i % 2) * 0.003, -0.04]} scale={[1, 0.8, 1]}>
-            <sphereGeometry args={[0.0125, 8, 6]} />
-            {lamb(crease, { kind })}
-          </mesh>
-        ))}
-        <mesh position={[0.018, -0.03, -0.042]} rotation={[0.35, 0.3, Math.PI / 2 - 0.25]} castShadow>
-          <capsuleGeometry args={[0.014, 0.036, 4, 8]} />
-          {lamb(skin, { kind })}
-        </mesh>
+        {fingers.map((f) => {
+          const k = f.l;
+          const a: V3 = [f.x, -0.062, 0.004];
+          const b: V3 = [f.x, -0.072 - 0.004 * k, -0.026 * k];
+          const c: V3 = [f.x * 0.96, -0.05, -0.038 * k];
+          const d: V3 = [f.x * 0.92, -0.033, -0.026 * k];
+          return (
+            <group key={f.x}>
+              <Seg a={a} b={b} r={0.0102} color={skin} kind={kind} />
+              <Seg a={b} b={c} r={0.0097} color={skin} kind={kind} />
+              <Seg a={c} b={d} r={0.0088} color={knuckle} kind={kind} />
+            </group>
+          );
+        })}
+        {/* Thumb: from the heel of the hand across the top of the curled fingers. */}
+        <Seg a={[0.036, -0.022, 0.008]} b={[0.03, -0.03, -0.024]} r={0.0122} color={skin} kind={kind} />
+        <Seg a={[0.03, -0.03, -0.024]} b={[0.008, -0.034, -0.044]} r={0.0108} color={skin} kind={kind} />
       </StaticMerge>
     );
   }
