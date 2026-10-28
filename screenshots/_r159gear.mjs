@@ -1,0 +1,23 @@
+import { chromium } from "playwright";
+const OUT = process.env.OUT || "screenshots/run159/gear-after";
+const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+const p = await b.newPage({ viewport: { width: 960, height: 600 } });
+const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
+await p.goto(`http://127.0.0.1:8080/`, { waitUntil: "domcontentloaded" });
+await p.waitForFunction(() => Boolean(window.__gameTest));
+await p.evaluate(() => window.__gameTest.boot());
+await p.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld", null, { timeout: 90000 });
+await p.addStyleTag({ content: "button.bg-black{display:none!important}" });
+await p.evaluate(() => { const s = window.__gameTest.store(); s.grantSword?.(); s.grantShield?.(); window.__gameTest.set({ hasShield: true }); });
+for (let k = 0; k < 2; k++) { await p.evaluate(() => { const l = window.__gameTest.live(); l.warpTo = { x: 6, z: -30 }; l.yaw = 0; l.camYaw = 0; }); await p.waitForTimeout(3000); }
+await p.screenshot({ path: `${OUT}/game-back.png` });
+await p.evaluate(() => { const l = window.__gameTest.live(); l.shieldUp = true; });
+await p.keyboard.down("ShiftLeft"); await p.waitForTimeout(900);
+await p.screenshot({ path: `${OUT}/game-guard.png` });
+await p.keyboard.up("ShiftLeft");
+await p.evaluate(() => { const l = window.__gameTest.live(); l.shieldUp = false; l.swordDrawn = true; });
+await p.keyboard.down("KeyV"); await p.waitForTimeout(40); await p.keyboard.up("KeyV"); await p.waitForTimeout(1200);
+await p.screenshot({ path: `${OUT}/game-drawn.png` });
+const st = await p.evaluate(() => { const l = window.__gameTest.live(); return { sword: l.hasSword, shield: l.hasShield, up: l.shieldUp }; });
+console.log(JSON.stringify(st), "errors", errs.length, errs.slice(0, 2).join("|"));
+await b.close();

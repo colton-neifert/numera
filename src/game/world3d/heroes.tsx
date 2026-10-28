@@ -6,6 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { OakMark } from "./oakMark";
+import { DekuShield } from "./dekuShield";
 
 type HairLook = {
   hair: string;
@@ -252,43 +253,10 @@ export function HeroPole({ scale = 1 }: { scale?: number }) {
 }
 
 export function HeroShield({ scale = 1 }: { scale?: number }) {
-  // Round plank shield, face toward +Z: dark bound rim, iron boss, a ring of rivets.
+  // Run 159 (Payton's reference): Deku-style plank heater shield with a steel rim and the gold Oakstead mark.
   return (
     <group scale={scale}>
-      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.4, 0.4, 0.055, 28]} />
-        {lamb(WOOD, { kind: "wood" })}
-      </mesh>
-      {[-0.2, -0.067, 0.067, 0.2].map((x) => (
-        <mesh key={x} position={[x, 0, 0.029]}>
-          <boxGeometry args={[0.012, Math.sqrt(0.16 - x * x) * 1.9, 0.004]} />
-          {lamb(WOOD_DARK, { kind: "wood" })}
-        </mesh>
-      ))}
-      <mesh castShadow>
-        <torusGeometry args={[0.4, 0.036, 10, 32]} />
-        {lamb("#4a3020", { kind: "wood" })}
-      </mesh>
-      <mesh position={[0, 0, 0.03]} scale={[1, 1, 0.55]} castShadow>
-        <sphereGeometry args={[0.1, 18, 12]} />
-        {lamb("#9aa2aa", { kind: "metal" })}
-      </mesh>
-      <mesh position={[0, 0, 0.028]}>
-        <torusGeometry args={[0.105, 0.014, 8, 20]} />
-        {lamb("#6a7078", { kind: "metal" })}
-      </mesh>
-      <mesh position={[0, 0.16, 0.04]}>
-        <OakMark scale={0.55} />
-      </mesh>
-      <group position={[0, 0.02, -0.04]} rotation={[0, Math.PI, 0]}>
-        <OakMark scale={0.72} />
-      </group>
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-        <mesh key={i} position={[Math.cos((i / 8) * Math.PI * 2) * 0.4, Math.sin((i / 8) * Math.PI * 2) * 0.4, 0.034]}>
-          <sphereGeometry args={[0.02, 8, 6]} />
-          {lamb("#8a9098", { kind: "metal" })}
-        </mesh>
-      ))}
+      <DekuShield />
     </group>
   );
 }

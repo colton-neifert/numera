@@ -37,7 +37,6 @@ import {
   ZeldaEar,
   StoryFace,
   HeroSatchel,
-  HeroPack,
   HeroScarf,
   HeroShield,
   HeroSword,
@@ -1240,9 +1239,11 @@ export function Humanoid({
         sheath.current.rotation.set(-1.0, 0, 0.12);
       } else {
         // Run 158 SHEATH_SIDE (Payton): z -0.2 was the FRONT of the chest (the pack and back shield sit at +z), so the
-        // stowed sword hid inside the tunic. Now on the back, outside the shield: hilt over the right shoulder.
-        sheath.current.position.set(0.16, 0.5, 0.34);
-        sheath.current.rotation.set(-0.2, 0, -0.72);
+        // stowed sword hid inside the tunic. Now on the back, hilt over the right shoulder.
+        // Run 159: the bigger plank shield hangs over the scabbard (OoT-style), so it no longer crosses the gold mark.
+        const under = live.hasShield && !live.shieldUp;
+        sheath.current.position.set(0.16, 0.5, under ? 0.2 : 0.3);
+        sheath.current.rotation.set(under ? 0.12 : -0.2, 0, -0.72);
       }
     }
     if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !riding && !tumbling && live.hasShield && live.shieldUp);
@@ -3260,14 +3261,10 @@ export function Humanoid({
           </NpcMerge>
         </group>
         {/* Carried gear rides the torso, outside the breathing chest, so only the body breathes. */}
+        {/* Run 159 (Payton): no backpack on his back; the stowed shield is big enough to cover most of it, centred
+            between the shoulder blades, point down, face out. */}
         {hero ? (
-          <group position={[0.1, 0.02, 0.22]} rotation={[-0.18, 0.08, 0]} scale={0.7}>
-            <StaticMerge>{/* Run 148 HERO_MERGE: the pack is rigid */}<HeroPack /></StaticMerge>
-          </group>
-        ) : null}
-        {/* Run 99 (Payton): the back shield sits 11 cm higher, up between the shoulder blades instead of on the hip. */}
-        {hero ? (
-          <group ref={shield} visible={false} position={[-0.16, 0.19, 0.26]} rotation={[0.18, -0.35, 0.08]} scale={0.5}>
+          <group ref={shield} visible={false} position={[0, 0.17, 0.3]} rotation={[0.1, 0, 0]} scale={0.74}>
             <StaticMerge>{/* Run 148 HERO_MERGE: the back shield is rigid (its group still toggles) */}<HeroShield /></StaticMerge>
           </group>
         ) : null}
