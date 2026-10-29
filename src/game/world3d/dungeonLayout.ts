@@ -10,7 +10,23 @@ export const WALL_T = 1.42;
 export function dungeonRoomCount(world: WorldId): number {
   if (world === "meadow" || world === "keep" || world === "arena") return 0;
   if (world === "cavern" || world === "marsh") return 12;
+  // Brief 20 phase 6: the Fire Temple is the first dungeon, so it is shorter (was 14 rooms).
+  if (world === "crater") return FIRE_ROOMS;
   return 14;
+}
+
+export const FIRE_ROOMS = 10;
+
+/**
+ * Brief 20 phase 6: an old save resuming inside a temple that got shorter lands in the nearest room that still
+ * exists (the last one), on its middle line, instead of in solid rock past the new back wall.
+ */
+export function clampResumeToRooms(world: WorldId, x: number, z: number): { x: number; z: number } {
+  const n = dungeonRoomCount(world);
+  if (!n) return { x, z };
+  const last = roomZ(n - 1);
+  if (z >= last - 8) return { x, z };
+  return { x: 0, z: last + 12 };
 }
 
 export function roomZ(i: number) {

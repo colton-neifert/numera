@@ -6,7 +6,7 @@ import { inWayZone, wayHeight, WAY_FLOOR } from "./waystoneShape";
 import type { WorldId } from "../types";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
-import { dungeonRoomCount, roomZ } from "./dungeonLayout";
+import { clampResumeToRooms, dungeonRoomCount, roomZ } from "./dungeonLayout";
 import { waterCarve, waterU, creekU, runNear } from "./lush/waterRuns";
 import { hushDelta, hushShallow, hushSwimU, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL, caveU, HUSH, FORGOT, VEIL } from "./hidden";
 import { ridgeLift, fieldBowl } from "./ridgeData";
@@ -1935,6 +1935,7 @@ export function spawnOnField(
     return { x: TREE_LADDER.x, z: TREE_LADDER.z + 2.2 };
   }
   if (resume && Number.isFinite(resume.x) && Number.isFinite(resume.y) && Math.abs(resume.x) < 15000 && Math.abs(resume.y) < 16000) {
+    if (isDungeon(world)) return clampResumeToRooms(world, resume.x, resume.y);
     return { x: resume.x, z: resume.y };
   }
   if (world === "arena") return { x: 0, z: 12 };

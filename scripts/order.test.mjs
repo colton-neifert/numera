@@ -71,3 +71,20 @@ test("phase 6: sealed in an uncleared Cinder Pit only", () => {
   assert.equal(o.sealedIn("marsh", []), false);
   assert.equal(o.sealedIn("cavern", ["crater"]), false);
 });
+
+test("phase 6: the Fire Temple is shorter and an old resume past its new back wall clamps to the last room", async () => {
+  const d2 = mkdtempSync(join(tmpdir(), "layout-"));
+  writeFileSync(join(d2, "l.mjs"), ts.transpileModule(readFileSync("src/game/world3d/dungeonLayout.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText);
+  const l = await import(pathToFileURL(join(d2, "l.mjs")).href);
+  assert.ok(l.dungeonRoomCount("crater") < 14 && l.dungeonRoomCount("crater") >= 9);
+  assert.equal(l.dungeonRoomCount("marsh"), 12);
+  const last = l.roomZ(l.dungeonRoomCount("crater") - 1);
+  // inside the shorter temple: untouched
+  assert.deepEqual(l.clampResumeToRooms("crater", 6, l.roomZ(4)), { x: 6, z: l.roomZ(4) });
+  // an old save in room 12 of the 14-room Cinder Pit: clamped into the last room
+  const c = l.clampResumeToRooms("crater", 14, l.roomZ(12));
+  assert.equal(c.x, 0);
+  assert.ok(c.z > last - 8 && c.z < last + 20);
+  // other temples keep their rooms
+  assert.deepEqual(l.clampResumeToRooms("marsh", 3, l.roomZ(11)), { x: 3, z: l.roomZ(11) });
+});
