@@ -219,9 +219,10 @@ export const GROVE_OPEN: StoryBeat[] = [
 
 export const CRATER_OPEN: StoryBeat[] = [
   {
-    kicker: "Fire Mountain",
+    // Brief 20 phase 2: the Cinder Pit is the FIRST jewel temple now, so its opening card names the Fire Jewel.
+    kicker: "Cinder Pit",
     vid: "/game/story/lizards.mp4",
-    lines: ["Fire hid a piece of his magic.", "The eye of fire is first. Then the deep heat."],
+    lines: ["The Fire Jewel is hidden deep in the heat.", "The eye of fire is first. Then the deep heat."],
   },
 ];
 

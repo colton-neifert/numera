@@ -60,7 +60,7 @@ export const TEMPLE_GATES: { world: WorldId; x: number; z: number; color: string
   // so their jewels and suits could not be earned. Now: the marsh mouth on the wet bank south-east of the village
   // pond, the crag in the east foothills just south of the Stone Road. Interiors and gating are unchanged.
   { world: "marsh", x: -84, z: -176, color: "#2a6ad8", name: "a wet mouth" },
-  { world: "crater", x: 172, z: -104, color: "#d42838", name: "a sealed crag", bomb: true },
+  { world: "crater", x: 172, z: -104, color: "#d42838", name: "a red arch" },
 ];
 
 /** Optional caves. Not jewels. People mention them. */
@@ -86,11 +86,8 @@ export const ARC_MOUTHS: { world: WorldId; x: number; z: number; color: string; 
 ];
 
 export function worldGateOpen(world: WorldId, cleared: string[], gems: Record<GemId, boolean> | Record<string, boolean>) {
-  const gate = TEMPLE_GATES.find((g) => g.world === world);
-  if (gate) {
-    if (gate.bomb) return (useGame.getState().quests?.bombRock ?? 0) >= 1;
-    return true;
-  }
+  // Brief 20 phase 2: the jewel temples open in order (Fire, Water, Forest); the sealed crag is gone.
+  if (TEMPLE_GATES.some((g) => g.world === world)) return worldUnlocked(world, cleared as WorldId[], gems as Record<GemId, boolean>);
   if (world === "keep") return (useGame.getState().gemsPlaced?.length ?? 0) >= 3;
   if (SECRET_MOUTHS.some((m) => m.world === world) || ARC_MOUTHS.some((m) => m.world === world)) {
     return worldUnlocked(world, cleared as WorldId[], gems as Record<GemId, boolean>);
@@ -230,13 +227,8 @@ export function collideVillage(nx: number, nz: number, _sprint = false): { x: nu
   return hit ? { x, z } : null;
 }
 
-export function collideGates(nx: number, nz: number): { x: number; z: number } | null {
-  if (live.house) return null;
-  const crater = TEMPLE_GATES.find((g) => g.bomb);
-  if (crater && (useGame.getState().quests?.bombRock ?? 0) < 1) {
-    const p = pushAabb(nx, nz, crater.x, crater.z, 2.8, 2.4, 0.75);
-    if (p) return p;
-  }
+// Brief 20 phase 2: the sealed crag (the only gate collider) is gone; a shut entrance is simply not there.
+export function collideGates(_nx: number, _nz: number): { x: number; z: number } | null {
   return null;
 }
 
@@ -905,30 +897,6 @@ function GateArch({ x, z, color, open }: { x: number; z: number; color: string; 
   );
 }
 
-function SealedCrag({ x, z }: { x: number; z: number }) {
-  const y = heightAt(x, z);
-  return (
-    <group position={[x, y, z]}>
-      <mesh geometry={rockGeo(2.35)} position={[0, 1.55, 0]} castShadow>
-        {lamb("#a0845e")}
-      </mesh>
-      <mesh geometry={rockGeo(1.35)} position={[-1.1, 1.05, 0.4]} rotation={[0.2, 0.4, 0.1]} castShadow>
-        {lamb("#90734d")}
-      </mesh>
-      <mesh geometry={rockGeo(1.15)} position={[1.05, 0.85, 0.35]} rotation={[-0.1, -0.3, 0.2]} castShadow>
-        {lamb("#a88d6b")}
-      </mesh>
-      <mesh geometry={rockGeo(0.85)} position={[0.15, 2.35, -0.2]} castShadow>
-        {lamb("#806245")}
-      </mesh>
-      {/* Big dark crack over the face: same "bomb me" tell as the field rocks. */}
-      <group position={[0, 1.55, 0]}>
-        <RockCrack r={2.3} w={0.14} from={0.05} to={0.7} steps={8} />
-      </group>
-    </group>
-  );
-}
-
 /** Dry-stone retaining walls where a house pad is cut into a hillside (Pell's table backs onto the slope). */
 function RetainingWalls() {
   const walls = useMemo(() => padRetainWalls(), []);
@@ -1044,8 +1012,8 @@ function SecretMouth({ x, z }: { x: number; z: number }) {
 
 /** Temple gates and secret caves live out in the wilds, so they get their own Near rings (not the village's). */
 // Brief 20 phase 1 HIDE_SEALED (Payton: the rock caves "shouldn't all be there" at the start): an entrance that is not
-// open yet is not drawn at all (no arch, no trail, no collision, no "Sealed" hint); it appears on its turn. The one
-// exception until phase 2 is the Fire crag, which the Song of Storms still breaks open (so the game stays finishable).
+// open yet is not drawn at all (no arch, no trail, no collision, no "Sealed" hint); it appears on its turn. Phase 2:
+// the Fire arch is open from the start (until the Waystone Hollow fall replaces it), Water after Fire, Forest after Water.
 export function DungeonMouths({ worldId }: { worldId: WorldId }) {
   const cleared = useGame((s) => s.worldsCleared);
   const gems = useGame((s) => s.gems);
@@ -1055,15 +1023,12 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
   return (
     <group>
       <RetainingWalls />
-      {TEMPLE_GATES.filter((g) => g.world !== "cavern").map((g) => {
-        const open = worldGateOpen(g.world, cleared, gems);
-        return (
-          <Near key={g.world} x={g.x} z={g.z} r={160}>
-            {g.bomb && !open ? <SealedCrag x={g.x} z={g.z} /> : <GateArch x={g.x} z={g.z} color={g.color} open={open} />}
-            <GateTrail x={g.x} z={g.z} />
-          </Near>
-        );
-      })}
+      {TEMPLE_GATES.filter((g) => g.world !== "cavern" && worldGateOpen(g.world, cleared, gems)).map((g) => (
+        <Near key={g.world} x={g.x} z={g.z} r={160}>
+          <GateArch x={g.x} z={g.z} color={g.color} open />
+          <GateTrail x={g.x} z={g.z} />
+        </Near>
+      ))}
       {SECRET_MOUTHS.filter((m) => worldGateOpen(m.world, cleared, gems)).map((m) => (
         <Near key={m.world} x={m.x} z={m.z} r={110}>
           <SecretMouth x={m.x} z={m.z} />

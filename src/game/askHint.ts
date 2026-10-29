@@ -63,9 +63,9 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "gem", "shrine", "sum", "orange", "spiritual", "jewel")) {
-    if (!s.gems.emerald) return "Ask Cole. East of the keep road. A dark mouth. Walk there.";
-    if (!s.gems.sapphire) return "Reed talks about wet water south of town. A hole in the bank.";
-    if (!s.gems.ruby) return "Holt knows a sealed crag east of the mill. Bombs won't move it. Willow teaches a rain song. Play it there.";
+    if (!s.gems.ruby) return "Fire first. A red arch in the east foothills, past the mill. The Cinder Pit is inside.";
+    if (!s.gems.sapphire) return "Water next. Reed talks about wet water south of town. A blue arch in the bank past the pond.";
+    if (!s.gems.emerald) return "The Sun Jewel is last. Ask Cole. East of the keep road, a dark mouth opened in the hill.";
     if (s.gemsPlaced.length < 3) return "You hold all three. Walk them to the castle.";
     return "They already sit. What happens next is not a gift.";
   }
@@ -79,9 +79,9 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "bomb", "bombs", "crag", "rock", "ruby", "cinder", "crater")) {
-    if (has(q, "crag", "ruby", "cinder", "crater")) return "The sealed crag east of the mill only breaks in a storm. Willow teaches the Song of Storms. Play it close to the rock.";
+    if (has(q, "crag", "ruby", "cinder", "crater")) return "The Cinder Pit is the first jewel temple. A red arch in the east foothills, past the mill. Light the bowls one, two, three.";
     if (!s.hasBombs) return "Tess in Oakstead wants to play skip. Three greens. She gives loud balls.";
-    return "Loud balls crack cracked walls. The sealed crag is different: it wants the Song of Storms.";
+    return "Loud balls crack cracked walls. Look for the cracks.";
   }
 
   if (has(q, "jail", "prison", "caught", "locker", "fang", "turn")) {
@@ -147,7 +147,7 @@ export function askClue(raw: string, s: HintSnap): string {
     if ((s.quests["flint-ore"] ?? 0) >= 1) {
       return (s.rocks ?? 0) >= 5
         ? "You have five. Flint is at the forge east of the square."
-        : "Grey rocks. The sealed crag east of the mill. The Song of Storms opens it.";
+        : "Grey rocks. The crater east of the mill coughs them up.";
     }
     return "Flint hammers east of the square, past Ash’s hall. He pays for five rocks.";
   }
@@ -219,12 +219,12 @@ export function askClue(raw: string, s: HintSnap): string {
 function nextClue(s: HintSnap): string {
   if (!s.metNpcs.includes("oak-note") && !s.hasSword) return "Start with words on a tree, not with a fight.";
   if (!s.hasSword) return "The first blade is not in a house. It is under a tree in the field.";
+  if (!s.gems.ruby) return "Fire first. A red arch in the east foothills, past the mill.";
+  if (!s.gems.sapphire) return "Reed said a wet hole south of the wild water. A blue arch past the pond.";
   if (!s.hasOcarina) return "After the blade, look west. A smaller chest keeps a quieter gift.";
   if (!s.songs.includes("oak")) return "Someone in the village still sings to the trees.";
-  if (!s.gems.emerald) return "Cole said a dark mouth east of the keep road. Walk. The map will not carry you.";
+  if (!s.gems.emerald) return "Cole said a dark mouth opened east of the keep road. Walk. The map will not carry you.";
   if (!s.hasBombs) return "Tess wants to play skip. Three greens. She keeps loud balls.";
-  if (!s.gems.sapphire) return "Reed said a wet hole south of the wild water.";
-  if (!s.gems.ruby) return "Holt’s sealed crag. East of the mill. Bombs.";
   if (s.gemsPlaced.length < 3) return "Three stones want three mouths. The keep is not a temple yet.";
   if (!s.worldsCleared.includes("keep")) return "The keep will not be kind. Wait for the swing.";
   if (!s.hasHorse) return s.hasSword ? "West of the first blade. Name her." : "The sword is in a chest in the meadow. A horse waits just west of it.";

@@ -68,7 +68,8 @@ function Places() {
       live.smashed.placeKeep = true;
       live.banner = "The Keep";
     }
-    if (Math.hypot(live.x - 22.6, live.z - 9.4) < 14 && !live.smashed.placeCave) {
+    // Brief 20 phase 2: Sun Hollow's banner only once its mouth is there (it's the 3rd jewel temple now).
+    if (Math.hypot(live.x - 22.6, live.z - 9.4) < 14 && !live.smashed.placeCave && (useGame.getState().worldsCleared ?? []).includes("marsh")) {
       live.smashed.placeCave = true;
       live.banner = "Sun Hollow";
     }
@@ -92,17 +93,18 @@ function Objective() {
     }
     const g = useGame.getState();
     const talked = (g.quests?.granTalk ?? 0) >= 1;
-    const cavern = g.currentWorld === "cavern" || (g.worldsCleared ?? []).includes("cavern");
+    // Brief 20 phase 2: the first jewel temple is the Cinder Pit (crater) now, then the pond's, then Sun Hollow.
+    const first = g.currentWorld === "crater" || (g.worldsCleared ?? []).includes("crater");
     const gems = g.gems;
-    if (cavern && !(g.worldsCleared ?? []).includes("cavern")) {
+    if (first && !(g.worldsCleared ?? []).includes("crater")) {
       live.objective = "";
       return;
     }
-    if ((g.worldsCleared ?? []).includes("cavern") && !live.house) {
+    if ((g.worldsCleared ?? []).includes("crater") && !live.house) {
       live.objective = live.smashed.homecoming || live.house === "yours" ? "" : "Gran kept the soup.";
       return;
     }
-    if (gems?.emerald) {
+    if (gems?.ruby) {
       live.objective = "";
       return;
     }
@@ -114,11 +116,7 @@ function Objective() {
       live.objective = "Oakstead is down the hill.";
       return;
     }
-    if (!live.smashed.placeCave) {
-      live.objective = "A dark mouth sits in the east hill.";
-      return;
-    }
-    live.objective = "The dark is open.";
+    live.objective = "A red arch breathes hot air, far east past the mill.";
   });
   return null;
 }

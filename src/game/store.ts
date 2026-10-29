@@ -1,3 +1,4 @@
+import { isJewelWorld, jewelOpen } from "./order";
 import { normHeroOutfit, type HeroOutfitId } from "./heroOutfits";
 import { live, parseDinnerInvite, formatHour, afterMeal, blankDine } from "./world3d/live";
 import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix } from "./audio";
@@ -1718,8 +1719,8 @@ export function worldUnlocked(
   gems?: Record<GemId, boolean>,
 ): boolean {
   if (world === "meadow") return true;
-  if (world === "cavern") return cleared.includes("meadow");
-  if (world === "marsh") return cleared.includes("cavern");
+  // Brief 20 phase 2: Fire -> Water -> Forest (crater, marsh, cavern), checked before SECOND_ARC (crater is in both).
+  if (isJewelWorld(world)) return jewelOpen(world, cleared, useGame.getState().quests);
   if (world === "keep") return Boolean(gems?.emerald && gems?.ruby && gems?.sapphire);
   if ((SECOND_ARC as readonly string[]).includes(world)) {
     if (!cleared.includes("keep")) return false;

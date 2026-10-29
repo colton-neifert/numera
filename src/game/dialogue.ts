@@ -717,7 +717,7 @@ const NPCS_RAW: NpcDef[] = [
             text:
               (quests?.ash ?? 0) >= 5
                 ? "You and Ash dropped that west brute. The rows heard the swing."
-                : "A sealed crag sits a long walk east of the mill. Only a loud ball cracks it. Tess plays skip for those.",
+                : "A red arch stands a long walk east of the mill. Hot air comes out of it. Fire, they say.",
           },
         ];
       }
@@ -736,9 +736,17 @@ const NPCS_RAW: NpcDef[] = [
     z: -74,
     facing: 0.8,
     look: L("#6a4a28", "#c9a227", { hair: "#6a3a22", hairStyle: "bun", shirt: "#c89a3a", kit: "overalls" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
-    lines: ({ name }) => [
+    lines: ({ name, cleared }) => [
       { speaker: "Wren", text: `${name}. Wipe your feet.` },
-      { speaker: "Wren", text: "East of the keep road a dark mouth sits in the hill. Cole never went. Someone with a stick should." },
+      // Brief 20 phase 2: the rumor points at the NEXT jewel temple only (Fire, then Water, then Forest).
+      {
+        speaker: "Wren",
+        text: !cleared.includes("crater")
+          ? "East of the mill a red arch breathes hot air. Cole never went. Someone with a stick should."
+          : !cleared.includes("marsh")
+            ? "Past the village pond, a blue arch opened in the wet bank. I heard water singing in it."
+            : "East of the keep road a dark mouth opened in the hill. Two stone wolves guard it. Someone with a stick should go.",
+      },
       { speaker: "Wren", text: "My cousin Ivy says she lives past the west hill. Ivy moved to the low towns. I would have heard." },
     ],
   },
@@ -750,9 +758,16 @@ const NPCS_RAW: NpcDef[] = [
     z: -64,
     facing: 2.1,
     look: L("#4a5a38", "#c9a227", { hair: "#6a4228", shirt: "#6a6a68", kit: "vest" }),
-    lines: ({ name }) => [
+    lines: ({ name, cleared }) => [
       { speaker: "Cole", text: `Oakstead is small, ${name}. I like it that way.` },
-      { speaker: "Cole", text: "East of the keep road a dark mouth sits in the hill. People say a jewel waits at the back. I never went." },
+      {
+        speaker: "Cole",
+        text: !cleared.includes("crater")
+          ? "East of the mill a red arch stands in the foothills. People say a fire jewel waits at the back. I never went."
+          : !cleared.includes("marsh")
+            ? "The wet bank past the pond has a blue arch now. People say the water jewel waits inside."
+            : "East of the keep road a dark mouth opened in the hill. People say a jewel waits at the back. I never went.",
+      },
       { speaker: "Cole", text: "Grandfather drew a road west of the elder oak. I walked where he pointed. Grass. That is all." },
     ],
   },
@@ -1371,7 +1386,7 @@ const NPCS_RAW: NpcDef[] = [
           { speaker: "Flint", text: night
             ? `${name}. The forge is banked. Come at day with rocks.`
             : `${name}. Five rocks when you have them. The crater east still coughs good ones.` },
-          { speaker: "Flint", text: "A sealed crag sits a long walk east. Tess’s loud balls crack it. I want what falls out." },
+          { speaker: "Flint", text: "The crater east of the mill coughs up good ore. Bring me what falls out." },
         ];
       }
       if (q >= 1 && (rocks ?? 0) >= 5) {
@@ -1403,7 +1418,7 @@ const NPCS_RAW: NpcDef[] = [
             {
               label: "I'll find them.",
               say: [
-                { speaker: "Flint", text: "East of the mill. Then farther. A sealed crag. Come back with five." },
+                { speaker: "Flint", text: "East of the mill. Then farther. The crater. Come back with five." },
                 { speaker: "Flint", text: "If you hear the mountain tick, that is the ore remembering it was a mountain." },
               ],
             },
@@ -1498,7 +1513,7 @@ const NPCS_RAW: NpcDef[] = [
             ? "Someone still lives in the shuttered house west of the inn. A lamp. No door."
             : h < 17
               ? "Three jewels hide in holes in this meadow. Stand in a hole and the map remembers."
-              : "Foxes on the north hill. A sealed crag east. The castle north if you like stone.";
+              : "Foxes on the north hill. A red arch east. The castle north if you like stone.";
       return [
         { speaker: "Fern", text: `${name}. I pin what Oakstead whispers. Today: ${rumor}` },
         { speaker: "Fern", text: (useGame.getState().defeated.meadow ?? []).includes("rook")

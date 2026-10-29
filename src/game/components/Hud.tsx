@@ -1,7 +1,8 @@
 import { vPull } from "../world3d/field";
 import { useEffect, useRef, useId, useState, memo } from "react";
 import type { GemId } from "../content";
-import { GEM_META, GEM_ORDER } from "../content";
+import { GEM_META, GEM_ORDER, WORLD_META } from "../content";
+import { mapTemple } from "../order";
 import { live } from "../world3d/live";
 import { secretToast } from "../world3d/discovery";
 import { TEMPLE_GATES, VX, VZ } from "../world3d/village";
@@ -404,7 +405,10 @@ const MAP_MARKS: { id: string; label: string; x: number; z: number; kind: "town"
 
 export function ValeMap({ you }: { you?: { x: number; z: number } }) {
   const quests = useGame((s) => s.quests);
-  const found = TEMPLE_GATES.filter((g) => (quests?.[`found_${g.world}`] ?? 0) >= 1);
+  // Brief 20 phase 2: the map marks the NEXT jewel temple only (once its entrance is open), not every temple mouth.
+  const cleared = useGame((s) => s.worldsCleared);
+  const next = mapTemple(cleared, quests);
+  const found = TEMPLE_GATES.filter((g) => g.world === next);
   const youRef = useRef<HTMLSpanElement>(null);
   const [stain, setStain] = useState(false);
   useEffect(() => {
@@ -541,7 +545,7 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
             className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[9px] font-semibold leading-none drop-shadow"
             style={{ left: `${left}%`, top: `${top}%`, color: g.color }}
           >
-            ▽ hole
+            ▽ {WORLD_META[g.world]?.name ?? "temple"}
           </span>
         );
       })}

@@ -1,0 +1,66 @@
+// Brief 20 phase 2: jewel temple order (pure): Fire (crater) -> Water (marsh) -> Forest (cavern); old saves keep working.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import ts from "typescript";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const dir = mkdtempSync(join(tmpdir(), "order-"));
+writeFileSync(join(dir, "o.mjs"), ts.transpileModule(readFileSync("src/game/order.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText);
+const o = await import(pathToFileURL(join(dir, "o.mjs")).href);
+const open = (cleared, q = {}) => o.JEWEL_ORDER.filter((w) => o.jewelOpen(w, cleared, q));
+
+test("order is Fire, Water, Forest", () => {
+  assert.deepEqual([...o.JEWEL_ORDER], ["crater", "marsh", "cavern"]);
+});
+
+test("fresh save: only Fire is open (Water and Forest are hidden)", () => {
+  assert.deepEqual(open([]), o.FIRE_NEEDS_WAYSTONE ? [] : ["crater"]);
+  assert.deepEqual(open([], { wayMet: 1 }), ["crater"]);
+  assert.equal(o.nextJewelTemple([]), "crater");
+  assert.equal(o.mapTemple([], { wayMet: 1 }), "crater");
+});
+
+test("each cleared temple opens the next, one at a time", () => {
+  assert.deepEqual(open(["crater"]), ["crater", "marsh"]);
+  assert.deepEqual(open(["crater", "marsh"]), ["crater", "marsh", "cavern"]);
+  assert.equal(o.nextJewelTemple(["crater"]), "marsh");
+  assert.equal(o.mapTemple(["crater"], {}), "marsh");
+  assert.equal(o.nextJewelTemple(["crater", "marsh", "cavern"]), null);
+  assert.equal(o.mapTemple(["crater", "marsh", "cavern"], {}), null);
+});
+
+test("old save that cleared Sun Hollow first keeps it open; Fire open; Water waits for Fire", () => {
+  const c = ["meadow", "cavern"];
+  assert.ok(o.jewelOpen("cavern", c, { wayMet: 1 }));
+  assert.ok(o.jewelOpen("crater", c, { wayMet: 1 }));
+  assert.ok(!o.jewelOpen("marsh", c, { wayMet: 1 }));
+  assert.equal(o.nextJewelTemple(c), "crater");
+});
+
+test("old save with Water cleared but not Fire: Water stays enterable, Forest opens", () => {
+  const c = ["marsh"];
+  assert.ok(o.jewelOpen("marsh", c, {}));
+  assert.ok(o.jewelOpen("cavern", c, {}));
+  assert.equal(o.nextJewelTemple(c), "crater");
+});
+
+test("heard_ flags open a temple early; heard() follows cleared", () => {
+  assert.ok(o.jewelOpen("marsh", [], { heard_marsh: 1 }));
+  assert.ok(o.heard("marsh", ["crater"], {}));
+  assert.ok(!o.heard("cavern", ["crater"], {}));
+  assert.ok(o.heard("cavern", ["crater", "marsh"], {}));
+  assert.ok(o.isJewelWorld("crater") && !o.isJewelWorld("grove"));
+});
+
+test("store, content and village use the new order (source check)", () => {
+  const store = readFileSync("src/game/store.ts", "utf8");
+  assert.match(store, /isJewelWorld\(world\)\) return jewelOpen/);
+  const content = readFileSync("src/game/content.ts", "utf8");
+  assert.match(content, /FIRST_ARC: WorldId\[\] = \["meadow", "crater", "marsh", "cavern", "keep"\]/);
+  assert.match(content, /GEM_ORDER: GemId\[\] = \["ruby", "sapphire", "emerald"\]/);
+  const village = readFileSync("src/game/world3d/village.tsx", "utf8");
+  assert.doesNotMatch(village, /SealedCrag/);
+  assert.doesNotMatch(village, /bombRock/);
+});

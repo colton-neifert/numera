@@ -39,7 +39,7 @@ export const SONGS: {
   { id: "horse", name: "Bramble's Call", notes: "SDFGDSAS", beats: [0.5, 0.5, 0.5, 1.5, 0.75, 0.75, 1, 2], teacher: "hal", blurb: "Bramble knows this. She comes running." },
   { id: "time", name: "Song of Time", notes: "ASDFGDSA", beats: [1, 1, 1, 1, 1.5, 1, 1, 2], teacher: "bram", blurb: "Takes you home. Opens the old clock." },
   { id: "lull", name: "Nana’s Lullaby", notes: "DASADGFD", beats: [1.5, 1, 1, 1, 1.5, 1, 1, 2], teacher: "nana", blurb: "Lizards sleep. People remember you." },
-  { id: "storm", name: "Song of Storms", notes: "ADFHGDSA", beats: [0.5, 0.5, 0.5, 1, 1, 1, 1, 2], teacher: "willow", blurb: "Rain. The sealed crag opens." },
+  { id: "storm", name: "Song of Storms", notes: "ADFHGDSA", beats: [0.5, 0.5, 0.5, 1, 1, 1, 1, 2], teacher: "willow", blurb: "Rain. The sky listens." },
 ];
 
 export const TEACH: Record<string, SongId> = Object.fromEntries(SONGS.map((s) => [s.teacher, s.id])) as Record<string, SongId>;
@@ -173,12 +173,7 @@ function applySong(id: SongId) {
   } else if (id === "storm") {
     live.rainT = 22;
     sfx.ok();
-    const crag = TEMPLE_GATES.find((t) => t.bomb);
-    if (crag && Math.hypot(live.x - crag.x, live.z - crag.z) < 12) {
-      g.setQuest("bombRock", 1);
-      live.hint = "The rock broke in the rain.";
-    } else {
-      live.hint = "Song of Storms. The sky listens.";
-    }
+    // Brief 20 phase 2: the sealed crag is gone (Fire is the first temple now), so the rain no longer breaks it.
+    live.hint = "Song of Storms. The sky listens.";
   }
 }

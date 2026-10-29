@@ -127,11 +127,11 @@ export function xpIntoLevel(xp: number): { current: number; needed: number } {
 
 export const WORLD_ORDER: WorldId[] = [
   "meadow",
-  "cavern",
+  "crater",
   "marsh",
+  "cavern",
   "keep",
   "grove",
-  "crater",
   "lake",
   "grave",
   "waste",
@@ -143,10 +143,11 @@ export const WORLD_ORDER: WorldId[] = [
   "vault",
 ];
 
-export const FIRST_ARC: WorldId[] = ["meadow", "cavern", "marsh", "keep"];
+// Brief 20 phase 2: the jewel temples go Fire, Water, Forest. Crater stays in SECOND_ARC too (it is cleared early).
+export const FIRST_ARC: WorldId[] = ["meadow", "crater", "marsh", "cavern", "keep"];
 export const SECOND_ARC: WorldId[] = ["grove", "crater", "lake", "grave", "waste"];
 export const THIRD_ARC: WorldId[] = ["ridge", "spire", "fen", "hollow"];
-export const STORY_WORLDS: WorldId[] = [...FIRST_ARC, ...SECOND_ARC];
+export const STORY_WORLDS: WorldId[] = [...new Set([...FIRST_ARC, ...SECOND_ARC])];
 
 export function crystalGoal(): number {
   return WORLD_ORDER.length * 64;
@@ -166,7 +167,7 @@ export const GEM_META: Record<GemId, { name: string; color: string; blurb: strin
   sapphire: { name: "Water Jewel", color: "#2a6ad8", blurb: "Keeps lizards out of the swamp." },
 };
 
-export const GEM_ORDER: GemId[] = ["emerald", "ruby", "sapphire"];
+export const GEM_ORDER: GemId[] = ["ruby", "sapphire", "emerald"];
 
 export function gemForWorld(world: WorldId): GemId | null {
   const hit = (Object.entries(GEM_TEMPLE) as [GemId, WorldId][]).find(([, w]) => w === world);
@@ -215,7 +216,7 @@ export const WORLD_META: Record<
   },
   crater: {
     name: "Cinder Pit",
-    region: "A sealed crag",
+    region: "A red arch",
     enemy: "emberling",
     bg: "/game/maps/overworld-crater.jpg",
     sky: "#d47848",

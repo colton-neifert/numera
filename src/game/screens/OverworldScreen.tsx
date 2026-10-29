@@ -57,10 +57,10 @@ import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } fro
 const NO_IDS: string[] = [];
 
 const CHEAT_PLACES: WorldId[] = [
-  "cavern",
-  "marsh",
-  "grove",
   "crater",
+  "marsh",
+  "cavern",
+  "grove",
   "lake",
   "grave",
   "waste",
@@ -2862,7 +2862,7 @@ export function OverworldScreen() {
                       g.grantBombs();
                       g.setQuest("tessSkip", 2);
                       revealItem("bombs");
-                      setWhisper("Tess gave you bombs! Pick them in the Backpack. Throw one at the sealed crag.");
+                      setWhisper("Tess gave you bombs! Pick them in the Backpack. Cracked walls hate them.");
                     } else {
                       g.addCoins(12);
                       revealItem("coin");

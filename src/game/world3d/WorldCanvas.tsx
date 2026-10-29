@@ -30,7 +30,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Encounter, WorldId } from "../types";
 import { ENEMIES } from "../content";
-import { useGame, shieldFacing } from "../store";
+import { useGame, shieldFacing, worldUnlocked } from "../store";
 import { revealItem } from "../items";
 import { footContacts } from "../sfxSched";
 import { soundCue } from "./heroFace";
@@ -698,6 +698,23 @@ const BOMB_WIND = 0.34;
 /** A warp/spawn target is only usable with finite numbers (a stray undefined became NaN everywhere: camera, audio). */
 function finiteXZ(p: { x: number; z: number } | null | undefined): p is { x: number; z: number } {
   return Boolean(p) && Number.isFinite(p!.x) && Number.isFinite(p!.z);
+}
+
+/** Brief 20 phase 2: Sun Hollow (the Forest Temple, `cavern`) is the 3rd jewel temple; its mouth shows only on its turn. */
+function cavernMouthOpen() {
+  const st = useGame.getState();
+  return worldUnlocked("cavern", st.worldsCleared, st.gems);
+}
+
+function SunHollowMouth() {
+  useGame((s) => s.worldsCleared);
+  useGame((s) => s.quests);
+  if (!cavernMouthOpen()) return null;
+  return (
+    <Near x={CAVE_MOUTH.x} z={CAVE_MOUTH.z} r={42}>
+      <CaveMouth />
+    </Near>
+  );
 }
 
 function beginRoomWarp(to: WorldId, x: number, z: number, walk?: { x: number; z: number }) {
@@ -2624,6 +2641,7 @@ function Player({
     live.nearCave =
       worldId === "meadow" &&
       !live.house &&
+      cavernMouthOpen() &&
       Math.hypot(live.x - CAVE_MOUTH.x, live.z - CAVE_MOUTH.z) < 2.4;
 
     live.nearGate = null;
@@ -4252,7 +4270,7 @@ function Player({
       watchChart();
       tickEvents(dt);
       const dCave = Math.hypot(live.x - CAVE_MOUTH.x, live.z - CAVE_MOUTH.z);
-      if (dCave < 1.16) beginRoomWarp("cavern", 0, 16.2, CAVE_MOUTH);
+      if (dCave < 1.16 && cavernMouthOpen()) beginRoomWarp("cavern", 0, 16.2, CAVE_MOUTH);
       else if (live.nearGate) {
         const id = live.nearGate as WorldId;
         const mouth = TEMPLE_GATES.find((n) => n.world === id) ?? SECRET_MOUTHS.find((n) => n.world === id);
@@ -6741,9 +6759,7 @@ function WorldScene({
                   <CountStones />
                   <NightLife />
                   <FallingApples />
-                  <Near x={CAVE_MOUTH.x} z={CAVE_MOUTH.z} r={42}>
-                    <CaveMouth />
-                  </Near>
+                  <SunHollowMouth />
                   <DungeonMouths worldId={worldId} />
                   <Near x={PADDOCK.x} z={PADDOCK.z} r={36}>
                     <AppleOrchard />

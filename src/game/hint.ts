@@ -22,20 +22,21 @@ export function nextStep(s: {
   if (!s.hasSword) {
     return "Ash in the paddock hall will put a blade in your hand. Or walk the keep road — a lone cedar hides a chest.";
   }
+  // Brief 20 phase 2: the jewel temples go in order - Fire, then Water, then Forest. Only the next one is named.
+  if (!s.gems.ruby) {
+    return "The Fire Jewel is first. A red arch stands in the east foothills, past the mill, just south of the Stone Road. The Cinder Pit is inside. Light the bowls the way the wall counts: one, then two, then three.";
+  }
+  if (!s.gems.sapphire) {
+    return "The Water Jewel is next. A blue arch waits on the wet bank past the village pond. Push matching stones. Hit the eye. The wall’s colors are not left to right.";
+  }
   if (!s.hasOcarina) {
     return "A reed flute sits in a chest near the shrine. Walk up to it.";
   }
   if (!s.songs.includes("oak")) {
-    return "Mira will teach you a song for the flute. Talk to her. Then play it at the Sun Shrine.";
+    return "Mira will teach you a song for the flute. Talk to her.";
   }
   if (!s.gems.emerald) {
-    return "The Sun Shrine is far west of the meadow. Play the oak song at the bars, then go in. Sun Hollow is a whole temple: stones, a log, a four-mouth hall, then numbers, suns, and a sling.";
-  }
-  if (!s.gems.sapphire) {
-    return "Frog Marsh. Push matching stones. Hit the eye. The wall’s colors are not left to right.";
-  }
-  if (!s.gems.ruby) {
-    return "Holt’s crag. The fire jewel is at the end. Light the bowls the way the wall counts: one, then two, then three.";
+    return "The Sun Jewel is last. A dark mouth with two stone wolves opened in the hill east of the keep road. Sun Hollow is a whole temple: stones, a log, a four-mouth hall, then numbers, suns, and a sling.";
   }
   if (s.gems.emerald && s.gems.ruby && s.gems.sapphire && s.gemsPlaced.length < 3) {
     return "You have all three jewels. Take them into the castle. Put them in the three holes at the altar.";
