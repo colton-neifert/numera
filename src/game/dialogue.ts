@@ -718,7 +718,7 @@ const NPCS_RAW: NpcDef[] = [
             text:
               (quests?.ash ?? 0) >= 5
                 ? "You and Ash dropped that west brute. The rows heard the swing."
-                : "A red arch stands a long walk east of the mill. Hot air comes out of it. Fire, they say.",
+                : "A man camps in the rock gap by the castle road gate. Old stone in there too. Fire, he says.",
           },
         ];
       }
@@ -743,7 +743,7 @@ const NPCS_RAW: NpcDef[] = [
       {
         speaker: "Wren",
         text: !cleared.includes("crater")
-          ? "East of the mill a red arch breathes hot air. Cole never went. Someone with a stick should."
+          ? "There's a man camping in the rock gap by the castle road gate. Old stone in there too. Someone with a stick should go see."
           : !cleared.includes("marsh")
             ? "Past the village pond, a blue arch opened in the wet bank. I heard water singing in it."
             : "East of the keep road a dark mouth opened in the hill. Two stone wolves guard it. Someone with a stick should go.",
@@ -764,7 +764,7 @@ const NPCS_RAW: NpcDef[] = [
       {
         speaker: "Cole",
         text: !cleared.includes("crater")
-          ? "East of the mill a red arch stands in the foothills. People say a fire jewel waits at the back. I never went."
+          ? "A man camps in the rock gap by the castle road gate, just north of here. He talks about a fire jewel. I never went."
           : !cleared.includes("marsh")
             ? "The wet bank past the pond has a blue arch now. People say the water jewel waits inside."
             : "East of the keep road a dark mouth opened in the hill. People say a jewel waits at the back. I never went.",
@@ -1514,7 +1514,7 @@ const NPCS_RAW: NpcDef[] = [
             ? "Someone still lives in the shuttered house west of the inn. A lamp. No door."
             : h < 17
               ? "Three jewels hide in holes in this meadow. Stand in a hole and the map remembers."
-              : "Foxes on the north hill. A red arch east. The castle north if you like stone.";
+              : "Foxes on the north hill. A stranger's campfire in the rock gap by the castle road. The castle north if you like stone.";
       return [
         { speaker: "Fern", text: `${name}. I pin what Oakstead whispers. Today: ${rumor}` },
         { speaker: "Fern", text: (useGame.getState().defeated.meadow ?? []).includes("rook")
@@ -1911,7 +1911,17 @@ export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
       G("The Waystone is the puzzle that finds them. But it can only feel one jewel at a time."),
       ...(fire
         ? [G("And you already carry the Fire Jewel! The first ring knows it.")]
-        : [G("Right now it feels fire. Close. Very close."), G("The old way down is a red arch in the east foothills, past the mill. Bring the Fire Jewel back here.")]),
+        : [G("Right now it feels fire. Close. Very close."), G("Got the Fire Suit in your pack? Wear it where it's hot. Trust me."), G("Under us, in fact. Right under your feet."), G("Ah. It feels you too. Hold on to that shield!")]),
+    ];
+  }
+  // Brief 20 phase 5: met him before the fall existed (phase 4 saves): the walk-in plays again, short.
+  if (!fire && live.cine) {
+    return [
+      G(`There you are again, ${name}.`),
+      G("The Waystone feels fire. Close. Very close."),
+      G("Got the Fire Suit in your pack? Wear it where it's hot. Trust me."),
+      G("Under us, in fact. Right under your feet."),
+      G("Ah. It feels you too. Hold on to that shield!"),
     ];
   }
   if (fire && water && sun) {
@@ -1921,7 +1931,7 @@ export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
       G(`And ${name}? The oak's leaf looked greener this morning.`),
     ];
   }
-  if (!fire) return [G("The Waystone feels fire. The red arch, east past the mill. Go on, I'll keep the fire warm.")];
+  if (!fire) return [G(`The shaft goes straight down to the Cinder Pit, ${name}. Find the Fire Jewel. I'll keep the fire warm.`)];
   if (!water) {
     return [
       G(`${name}! You've got the Fire Jewel! Look, the first ring is lit. Feel that? Warm.`),

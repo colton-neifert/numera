@@ -65,7 +65,7 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "gem", "shrine", "sum", "orange", "spiritual", "jewel")) {
-    if (!s.gems.ruby) return "Fire first. A red arch in the east foothills, past the mill. The Cinder Pit is inside.";
+    if (!s.gems.ruby) return fireWay(s);
     if (!s.gems.sapphire) return "Water next. Reed talks about wet water south of town. A blue arch in the bank past the pond.";
     if (!s.gems.emerald) return "The Sun Jewel is last. Ask Cole. East of the keep road, a dark mouth opened in the hill.";
     if (s.gemsPlaced.length < 3) return "You hold all three. Walk them to the castle.";
@@ -81,7 +81,7 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "bomb", "bombs", "crag", "rock", "ruby", "cinder", "crater")) {
-    if (has(q, "crag", "ruby", "cinder", "crater")) return "The Cinder Pit is the first jewel temple. A red arch in the east foothills, past the mill. Light the bowls one, two, three.";
+    if (has(q, "crag", "ruby", "cinder", "crater")) return `The Cinder Pit is the first jewel temple. ${fireWay(s)} Light the bowls one, two, three.`;
     if (!s.hasBombs) return "Tess in Oakstead wants to play skip. Three greens. She gives loud balls.";
     return "Loud balls crack cracked walls. Look for the cracks.";
   }
@@ -218,12 +218,18 @@ export function askClue(raw: string, s: HintSnap): string {
   return nextClue(s);
 }
 
+/** Brief 20 phase 5: the Fire Temple's only way in is the shaft in Waystone Hollow (Garrow's camp). */
+function fireWay(s: HintSnap): string {
+  if ((s.quests?.wayMet ?? 0) < 1) return "Fire first. A dark gap in the cliff beside the castle road gate, just north of Oakstead. A man called Garrow camps inside.";
+  return "Fire first. The shaft in Waystone Hollow drops straight down into the Cinder Pit.";
+}
+
 function nextClue(s: HintSnap): string {
   if (!s.metNpcs.includes("oak-note") && !s.hasSword) return "Start with words on a tree, not with a fight.";
   if (!s.hasSword) return "The first blade is not in a house. It is under a tree in the field.";
   // Brief 20 phase 3: nobody leaves Oakstead without a sword AND a shield.
   if (!s.hasShield && !leaveExempt(s)) return "Ash gives a shield after his lesson. Swing three times, then hold V for a big spin. Nobody leaves Oakstead without both.";
-  if (!s.gems.ruby) return "Fire first. A red arch in the east foothills, past the mill.";
+  if (!s.gems.ruby) return fireWay(s);
   if (!s.gems.sapphire) return "Reed said a wet hole south of the wild water. A blue arch past the pond.";
   if (!s.hasOcarina) return "After the blade, look west. A smaller chest keeps a quieter gift.";
   if (!s.songs.includes("oak")) return "Someone in the village still sings to the trees.";

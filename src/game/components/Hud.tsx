@@ -2,7 +2,8 @@ import { vPull } from "../world3d/field";
 import { useEffect, useRef, useId, useState, memo } from "react";
 import type { GemId } from "../content";
 import { GEM_META, GEM_ORDER, WORLD_META } from "../content";
-import { mapTemple } from "../order";
+import { FIRE_NEEDS_WAYSTONE, mapTemple, nextJewelTemple } from "../order";
+import { GAP } from "../world3d/waystone";
 import { live } from "../world3d/live";
 import { secretToast } from "../world3d/discovery";
 import { TEMPLE_GATES, VX, VZ } from "../world3d/village";
@@ -407,8 +408,11 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
   const quests = useGame((s) => s.quests);
   // Brief 20 phase 2: the map marks the NEXT jewel temple only (once its entrance is open), not every temple mouth.
   const cleared = useGame((s) => s.worldsCleared);
-  const next = mapTemple(cleared, quests);
-  const found = TEMPLE_GATES.filter((g) => g.world === next);
+  const next = mapTemple(cleared, quests) ?? (FIRE_NEEDS_WAYSTONE && nextJewelTemple(cleared) === "crater" ? "crater" : null);
+  // Brief 20 phase 5: Fire's way in is Waystone Hollow (the gap by the castle road gate), not the old red arch.
+  const found = TEMPLE_GATES.filter((g) => g.world === next).map((g) =>
+    g.world === "crater" && FIRE_NEEDS_WAYSTONE ? { ...g, x: GAP.x, z: GAP.z, label: "Waystone Hollow" } : { ...g, label: "" },
+  );
   const youRef = useRef<HTMLSpanElement>(null);
   const [stain, setStain] = useState(false);
   useEffect(() => {
@@ -545,7 +549,7 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
             className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[9px] font-semibold leading-none drop-shadow"
             style={{ left: `${left}%`, top: `${top}%`, color: g.color }}
           >
-            ▽ {WORLD_META[g.world]?.name ?? "temple"}
+            ▽ {g.label || (WORLD_META[g.world]?.name ?? "temple")}
           </span>
         );
       })}

@@ -855,6 +855,12 @@ export const live = {
   },
   /** Brief 20 phase 3: Oakstead's friendly blocker walking him back into town (townEdge.ts). */
   townBack: null as null | { t: number; x: number; z: number },
+  /** Brief 20 phase 5: the Waystone Hollow cutscene (walk-in, Garrow's talk, the ground giving way, the drop). */
+  cine: null as null | { kind: "waystone"; phase: "walk" | "turn" | "talk" | "rumble" | "fall"; t: number; short: boolean; skip?: boolean },
+  /** Brief 20 phase 5: he dropped down the Waystone shaft; the Cinder Pit drops him onto the ash heap. */
+  fellIn: false,
+  /** Brief 20 phase 5: the Waystone plug has fallen (set each frame by waystone.tsx; read by field.ts heights). */
+  wayHoleOpen: false,
   /** Run 158 b29: auto-walk through a wall path (wallPath.ts). */
   wallPath: null as null | import("./wallPath").PathWalk,
   gateCross: null as null | {

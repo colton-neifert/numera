@@ -41,17 +41,17 @@ res.realmIn = await L(() => window.__gameTest.live().realm);
 await p.screenshot({ path: `${OUT}/p4-${TAG}-arrive.png` });
 const W = await L(async () => await import("/src/game/world3d/waystoneShape.ts"));
 // wide shot of the clearing from behind the spawn, high
-await L(() => window.__controlsTest.setShot({ x: 6800, y: 4 + 9, z: 6800 - 14.2, lx: 6800, ly: 4 + 2.5, lz: 6800 + 4 }));
+await L(() => window.__controlsTest.setShot({ x: 6800, y: 30 + 9, z: 6800 - 14.2, lx: 6800, ly: 30 + 2.5, lz: 6800 + 4 }));
 await p.waitForTimeout(3000);
 await p.screenshot({ path: `${OUT}/p4-${TAG}-hollow-wide.png` });
 // Garrow close-up by his fire
-await L(() => window.__controlsTest.setShot({ x: 6800 + 2.2, y: 4 + 2.0, z: 6800 - 7.6, lx: 6800 + 5.0, ly: 4 + 1.3, lz: 6800 - 3.4 }));
+await L(() => window.__controlsTest.setShot({ x: 6800 + 2.2, y: 30 + 2.0, z: 6800 - 7.6, lx: 6800 + 5.0, ly: 30 + 1.3, lz: 6800 - 3.4 }));
 await p.waitForTimeout(3000);
 await p.screenshot({ path: `${OUT}/p4-${TAG}-garrow.png` });
 await L(() => window.__controlsTest.setShot(null));
 // walk up to Garrow and talk (F)
 for (let k = 0; k < 2; k++) { await L(() => { window.__gameTest.live().warpTo = { x: 6800 + 4.2, z: 6800 - 5.2 }; }); await p.waitForTimeout(2000); }
-await L(() => { const l = window.__gameTest.live(); l.yaw = Math.atan2(-(5.0 - 4.2), -(-3.4 + 5.2)); });
+await L(() => { const l = window.__gameTest.live(); l.yaw = Math.atan2(-(5.0 - 4.2), -(-3.30 + 5.2)); });
 await p.waitForTimeout(800);
 res.nearNpc = await L(() => window.__gameTest.live().nearNpc);
 await p.keyboard.press("f");
@@ -74,7 +74,7 @@ await p.waitForTimeout(1500);
 res.afterTalk = await L(() => ({ talking: window.__gameTest.live().talking, met: window.__gameTest.get().metNpcs?.includes("garrow"), wayMet: window.__gameTest.get().quests?.wayMet, heard: window.__gameTest.get().quests?.heard_crater }));
 // rings: hold the Fire Jewel, look at the stone
 await L(() => window.__gameTest.set({ gems: { ruby: true, sapphire: false, emerald: false } }));
-await L(() => window.__controlsTest.setShot({ x: 6800 + 0.6, y: 4 + 3.4, z: 6800 - 1.6, lx: 6800, ly: 4 + 3.2, lz: 6800 + 4.2 }));
+await L(() => window.__controlsTest.setShot({ x: 6800 + 0.6, y: 30 + 3.4, z: 6800 - 1.6, lx: 6800, ly: 30 + 3.2, lz: 6800 + 4.2 }));
 await p.waitForTimeout(3000);
 await p.screenshot({ path: `${OUT}/p4-${TAG}-ring-lit.png` });
 await L(() => window.__controlsTest.setShot(null));

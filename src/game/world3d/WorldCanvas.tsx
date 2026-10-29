@@ -229,7 +229,10 @@ import { CountStones } from "./countStones";
 import { NightLife } from "./nightLife";
 import { CaveMouth } from "./caveMouth";
 import { resetTownEdge, watchTownEdge } from "./townEdge";
-import { WaystoneHollow, clampWayCam, collideWay, stepWaystone } from "./waystone";
+import { WaystoneHollow, clampWayCam, collideWay, stepWaystone, wayCineCam } from "./waystone";
+import { inWayZone, WAY_OUT } from "./waystoneShape";
+import { AshLanding, ashFall } from "./ashLanding";
+import { FIRE_NEEDS_WAYSTONE } from "../order";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
@@ -1944,6 +1947,14 @@ function Player({
     spawnedAt.current = live.playT;
     if (live.warpTo) {
       const p = live.warpTo;
+      // Brief 20 phase 5: temples are never inside a realm; coming back into Waystone Hollow (from the Cinder Pit) is.
+      if (worldId !== "meadow") {
+        live.realm = "surface";
+        live.realmName = "";
+      } else if (inWayZone(p.x, p.z)) {
+        live.realm = "waystone";
+        live.realmName = "Waystone Hollow";
+      }
       live.x = p.x;
       live.z = p.z;
       live.y = heightAt(p.x, p.z);
@@ -1978,6 +1989,19 @@ function Player({
       clearShots();
       puzzle.current = resumeRuntime(worldId);
       live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false };
+      // Brief 20 phase 5: down the Waystone shaft - he drops in from above onto the soft ash heap (no damage).
+      if (live.fellIn) {
+        live.fellIn = false;
+        if (worldId === "crater") {
+          live.y = 7;
+          vy.current = -1;
+          live.grounded = false;
+          ashFall.on = true;
+          live.banner = "Cinder Pit";
+          live.bannerMs = 2600;
+          live.hint = "Find the Fire Jewel.";
+        }
+      }
       if (live.sleepFade > 0.35) {
         live.roomWarp = { to: worldId, x: live.x, z: live.z, t: 0, phase: "in" };
       }
@@ -2823,6 +2847,7 @@ function Player({
       Boolean(live.gateCross) ||
       Boolean(live.wallPath) ||
       Boolean(live.townBack) ||
+      Boolean(live.cine) ||
       Boolean(live.tunnel) ||
       Boolean(live.flyover) ||
       live.sleepPhase !== "" ||
@@ -3616,7 +3641,7 @@ function Player({
       // lifted you to the roof line, so shops and cottages showed a floating hero and a camera above the walls.
       // Run 58: never while riding: the rider was lifted onto cottage roof edges and floated 2 m over the horse.
       const perch = worldId === "meadow" && !live.mounted && (!live.house || live.house === "yours") ? roofAt(live.x, live.z, worldId) : 0;
-      const terrain0 = live.house || live.dungeon || live.flat ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
+      const terrain0 = live.house || live.dungeon || live.flat || live.realm === "waystone" ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
       const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
@@ -3691,6 +3716,7 @@ function Player({
           !live.balloonRide &&
           !live.climbing &&
           !live.zipping &&
+          !live.cine && // Brief 20 phase 5: no gliding out of the Waystone fall
           live.y - ground > 2.4;
         if (canGlide && (!live.grounded || vy.current < -0.2)) {
           live.gliding = true;
@@ -4138,7 +4164,7 @@ function Player({
     // Run 156 DEEPWOOD: the glades' logs, heart mushrooms and the stump chest.
     if (worldId === "meadow") stepDeep(Boolean(talk) && !leapTook && !freeze);
     // Brief 20 phase 4: Waystone Hollow's way in / out.
-    if (worldId === "meadow") stepWaystone();
+    if (worldId === "meadow") stepWaystone(dt);
     // Run 157 PANTRY: pick bananas / flowers, open the cook fire.
     // Run 161 SHIRT_OFF: villagers remark on the bare-chested hero.
     stepShirtReact(dt, Boolean(freeze) || Boolean(live.talking) || Boolean(live.leap));
@@ -4243,7 +4269,9 @@ function Player({
           worldId === "marsh" || worldId === "crater"
             ? TEMPLE_GATES.find((t) => t.world === worldId)
             : SECRET_MOUTHS.find((t) => t.world === worldId) ?? ARC_MOUTHS.find((t) => t.world === worldId) ?? null;
-        if (worldId === "keep") beginRoomWarp("meadow", 0, KEEP_Z - 14, { x: 0, z: KEEP_Z - 12 });
+        // Brief 20 phase 5: the Cinder Pit comes out in Waystone Hollow, beside the shaft (its field arch is gone).
+        if (worldId === "crater" && FIRE_NEEDS_WAYSTONE) beginRoomWarp("meadow", WAY_OUT.x, WAY_OUT.z, fieldActors(worldId).gate);
+        else if (worldId === "keep") beginRoomWarp("meadow", 0, KEEP_Z - 14, { x: 0, z: KEEP_Z - 12 });
         else if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, fieldActors(worldId).gate);
         else beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, fieldActors(worldId).gate);
       } else if (live.nearHorse && g.hasHorse && !live.mounted && live.mountT <= 0 && Math.abs(live.speed) < 7 && live.horseFlee < 0.08) {
@@ -4308,7 +4336,9 @@ function Player({
         const secret = SECRET_MOUTHS.find((m) => m.world === worldId);
         const own = worldId === "marsh" || worldId === "crater" ? TEMPLE_GATES.find((t) => t.world === worldId) : null;
         // Marsh/crater: out in front of their own gate (see the talk-key exit above). Others unchanged.
-        if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, gate);
+        // Brief 20 phase 5: the Cinder Pit comes out in Waystone Hollow, beside the shaft.
+        if (worldId === "crater" && FIRE_NEEDS_WAYSTONE) beginRoomWarp("meadow", WAY_OUT.x, WAY_OUT.z, gate);
+        else if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, gate);
         else {
           const back = secret ?? CAVE_MOUTH;
           beginRoomWarp("meadow", back.x, back.z + 3.6, gate);
@@ -4442,6 +4472,14 @@ function Player({
     } else if (live.shotCam) {
       camera.position.set(live.shotCam.x, live.shotCam.y, live.shotCam.z);
       camera.lookAt(live.shotCam.lx, live.shotCam.ly, live.shotCam.lz);
+      mktCam.current = false;
+    } else if (worldId === "meadow" && live.cine && wayCineCam()) {
+      // Brief 20 phase 5: the Waystone Hollow cutscene camera (walk-in wide shot, two-shot, down the shaft).
+      const wc = wayCineCam()!;
+      const desired = camDesired.current;
+      desired.set(wc.x, wc.y, wc.z);
+      camera.position.lerp(desired, 1 - Math.exp(-dt * wc.k));
+      camera.lookAt(wc.lx, wc.ly, wc.lz);
       mktCam.current = false;
     } else if (wpCam) {
       const desired = camDesired.current;
@@ -6698,6 +6736,7 @@ function WorldScene({
       {worldId === "meadow" ? <ForestPocket /> : null}
       {worldId === "meadow" && !inside ? <Deepwood /> : null}
       {worldId === "meadow" && !inside ? <WaystoneHollow /> : null}
+      {worldId === "crater" ? <AshLanding /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <GemDive /> : null}
       {worldId === "meadow" && !inside ? <PantryWorld /> : null}

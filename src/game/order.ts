@@ -11,7 +11,7 @@ export type JewelWorld = (typeof JEWEL_ORDER)[number];
  * start (the Song-of-Storms crag is gone), so the game stays finishable at every step. Phase 5 flips this to `true`:
  * then Fire opens only once Garrow has spoken (`quests.wayMet >= 1`).
  */
-export const FIRE_NEEDS_WAYSTONE = false;
+export const FIRE_NEEDS_WAYSTONE = true; // phase 5: the old red arch is gone; the Waystone Hollow shaft is the way in
 
 type Q = Record<string, number> | undefined | null;
 

@@ -1,3 +1,4 @@
+import { FIRE_NEEDS_WAYSTONE } from "../order";
 import { payOnce } from "./discovery";
 import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
@@ -87,6 +88,8 @@ export const ARC_MOUTHS: { world: WorldId; x: number; z: number; color: string; 
 
 export function worldGateOpen(world: WorldId, cleared: string[], gems: Record<GemId, boolean> | Record<string, boolean>) {
   // Brief 20 phase 2: the jewel temples open in order (Fire, Water, Forest); the sealed crag is gone.
+  // Brief 20 phase 5: the old red crater arch is gone from the field; the only way into the Cinder Pit is the shaft.
+  if (world === "crater" && FIRE_NEEDS_WAYSTONE) return false;
   if (TEMPLE_GATES.some((g) => g.world === world)) return worldUnlocked(world, cleared as WorldId[], gems as Record<GemId, boolean>);
   if (world === "keep") return (useGame.getState().gemsPlaced?.length ?? 0) >= 3;
   if (SECRET_MOUTHS.some((m) => m.world === world) || ARC_MOUTHS.some((m) => m.world === world)) {

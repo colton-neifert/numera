@@ -24,7 +24,9 @@ export function nextStep(s: {
   }
   // Brief 20 phase 2: the jewel temples go in order - Fire, then Water, then Forest. Only the next one is named.
   if (!s.gems.ruby) {
-    return "The Fire Jewel is first. A red arch stands in the east foothills, past the mill, just south of the Stone Road. The Cinder Pit is inside. Light the bowls the way the wall counts: one, then two, then three.";
+    return (useGame.getState().quests?.wayMet ?? 0) < 1
+      ? "The Fire Jewel is first. Find the dark gap in the cliff beside the castle road gate, just north of Oakstead. Garrow keeps a camp in there, by an old stone."
+      : "The Fire Jewel is first. The shaft in Waystone Hollow drops into the Cinder Pit. Light the bowls the way the wall counts: one, then two, then three.";
   }
   if (!s.gems.sapphire) {
     return "The Water Jewel is next. A blue arch waits on the wet bank past the village pond. Push matching stones. Hit the eye. The wall’s colors are not left to right.";

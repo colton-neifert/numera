@@ -1,4 +1,5 @@
 import { BALLOON_PRICE } from "../world3d/balloonFlight";
+import { wayCanSkip } from "../world3d/waystone";
 import { useSmallScreen } from "../useSmallScreen";
 import { BalloonMap } from "../components/BalloonMap";
 import { canAskMath, noteMathAsked, signRead } from "../mathSpots";
@@ -319,6 +320,9 @@ export function OverworldScreen() {
   const [under, setUnder] = useState(false);
   const [hurtFlash, setHurtFlash] = useState(0);
   const [wakeFade, setWakeFade] = useState(0);
+  // Brief 20 phase 5: letterbox bars (and a Skip on replays) while the Waystone Hollow cutscene runs.
+  const [cineOn, setCineOn] = useState(false);
+  const [cineSkip, setCineSkip] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [bossTitle, setBossTitle] = useState<string | null>(null);
   const [bossBig, setBossBig] = useState(false);
@@ -621,6 +625,8 @@ export function OverworldScreen() {
               : 0,
         ),
       );
+      setCineOn(Boolean(live.cine));
+      setCineSkip(wayCanSkip());
       setBossTitle(live.bossTitle);
       setBossBig(live.bossTitleT > 0.05 || live.rookFight);
       setBossHp(live.bossHp);
@@ -1027,7 +1033,8 @@ export function OverworldScreen() {
       setAgainYes(true);
       return;
     }
-    if (talkId === "tess" || talkId === "brin" || talkId === "nana") {
+    if (talkId === "tess" || talkId === "brin" || talkId === "nana" || (talkId === "garrow" && live.cine)) {
+      // Brief 20 phase 5: Garrow's cutscene talk has no "talk again?" (the ground gives way right after).
       endTalk();
       return;
     }
@@ -1499,6 +1506,25 @@ export function OverworldScreen() {
           className="pointer-events-none absolute inset-0 z-30"
           style={{ background: `rgba(170, 12, 8, ${Math.min(0.58, hurtFlash * 0.62)})` }}
         />
+      ) : null}
+      {cineOn ? (
+        <>
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-40 h-[6%] bg-black" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-[6%] bg-black" />
+          {cineSkip ? (
+            <button
+              type="button"
+              className="absolute bottom-[7%] right-3 z-40 rounded-full bg-black/60 px-4 py-2 text-sm font-semibold text-white"
+              onClick={() => {
+                if (!live.cine) return;
+                live.cine.skip = true;
+                if (talkId === "garrow") endTalk();
+              }}
+            >
+              Skip ▸
+            </button>
+          ) : null}
+        </>
       ) : null}
       {wakeFade > 0.02 ? (
         <div

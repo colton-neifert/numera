@@ -116,7 +116,8 @@ function Objective() {
       live.objective = "Oakstead is down the hill.";
       return;
     }
-    live.objective = "A red arch breathes hot air, far east past the mill.";
+    // Brief 20 phase 5: the way to the Fire Temple is Garrow's Waystone Hollow, then its shaft.
+    live.objective = (useGame.getState().quests?.wayMet ?? 0) < 1 ? "Find the rock gap by the castle road gate, north of Oakstead." : "The shaft in Waystone Hollow leads down.";
   });
   return null;
 }

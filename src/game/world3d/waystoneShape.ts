@@ -2,11 +2,18 @@
 // the map. Local +z points away from the way in (the Oakstead gap is at the south, -z). Pure shape data, no imports,
 // so field.ts can use it for the floor.
 export const WAY = { x: 6800, z: 6800 };
-export const WAY_FLOOR = 4;
+export const WAY_FLOOR = 30; // phase 5: high enough to fall a long way down the shaft (meadow floors never go below 0)
 /** Walkable clearing radius; the cliff foot starts just past it. */
 export const WAY_R = 15.5;
 export function inWayZone(x: number, z: number) {
   return Math.abs(x - WAY.x) < 60 && Math.abs(z - WAY.z) < 60;
+}
+/** Brief 20 phase 5: the round plug over the shaft (where Garrow's walk-in stops you), and whether it has fallen. */
+export const PLUG_R = 2.6;
+export const SHAFT_DEPTH = 14;
+/** Ground height in the Hollow: the floor, or (once the plug has fallen, `open`) far down the open shaft. */
+export function wayHeight(x: number, z: number, open: boolean) {
+  return open && Math.hypot(x - WAY_MARK.x, z - WAY_MARK.z) < PLUG_R ? WAY_FLOOR - 40 : WAY_FLOOR;
 }
 /** Local -> world. */
 export const wayAt = (lx: number, lz: number) => ({ x: WAY.x + lx, z: WAY.z + lz });
@@ -19,5 +26,9 @@ export const WAY_LOG = wayAt(8.0, -2.6);
 export const WAY_BEDROLL = wayAt(7.4, 1.4);
 /** Garrow stands by his fire, facing the way in. */
 export const GARROW_AT = wayAt(5.0, -3.4);
+/** Brief 20 phase 5: MARK, where the walk-in stops you (about 2.4 m from Garrow), is the middle of the plug. */
+export const WAY_MARK = wayAt(1.2, -3.4);
+/** Coming back out of the Cinder Pit: beside the shaft, on the gap side, facing the stone. */
+export const WAY_OUT = wayAt(-1.2, -7.6);
 /** Where you come in from Oakstead (in the way-in slot, facing +z). */
 export const WAY_SPAWN = wayAt(0, -WAY_R - 0.2); // in the slot; the walk-through carries him ~3.4 m in

@@ -216,7 +216,7 @@ export const WORLD_META: Record<
   },
   crater: {
     name: "Cinder Pit",
-    region: "A red arch",
+    region: "Under the Waystone",
     enemy: "emberling",
     bg: "/game/maps/overworld-crater.jpg",
     sky: "#d47848",
