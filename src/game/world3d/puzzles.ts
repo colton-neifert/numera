@@ -20,7 +20,7 @@ export type ChestSpot = {
   id: string;
   x: number;
   z: number;
-  need: "key" | "plates" | "none";
+  need: "key" | "plates" | "none" | "lock";
   coins: number;
   item?: "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "heart" | "compass" | "hook";
 };
@@ -282,6 +282,8 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
       ...prizeChests("f", 0, "bombs"),
       { id: "fg1", x: -14.2, z: roomZ(3) + 6, need: "none", coins: 20 },
       { id: "fg2", x: 16.4, z: roomZ(7) - 4, need: "none", coins: 50 },
+      // the number-lock chest behind the Cracked Walls (crackedWalls.tsx LOCK_CHEST): 3 dots, then 5
+      { id: "flk", x: -14.5, z: roomZ(6) + 6, need: "lock", coins: 30, item: "heart" },
     ],
     torches: [
       { id: "ft0", x: 10.2, z: roomZ(3), color: "#e8c040" },
@@ -298,6 +300,14 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
         colors: ["#e8c040", "#e07030", "#c42838"],
         caption: "One little fire, then a bigger fire, then the biggest.",
         dots: [1, 2, 3],
+      },
+      {
+        x: -9,
+        z: roomZ(6) + 15,
+        yaw: 0,
+        colors: ["#e07030", "#c42838"],
+        caption: "Bomb the wall with 3 dots first, then the one with 5.",
+        dots: [3, 5],
       },
     ],
   },
@@ -599,6 +609,8 @@ export function qaForgetChest(saveId: string) {
 
 /** A key chest opens only with the temple's small key (or once the temple is unlocked). */
 export function chestKeyOk(rt: PuzzleRuntime, ch: ChestSpot) {
+  // Brief 20 phase 6: the Cinder Pit's number-lock chest opens once its cracked walls were bombed in order (saved).
+  if (ch.need === "lock") return (useGame.getState().quests?.fireLock ?? 0) >= 1;
   return ch.need !== "key" || rt.hasKey || rt.unlocked;
 }
 

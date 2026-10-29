@@ -2,7 +2,7 @@ import { useRef, useState, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WorldId } from "../types";
-import { heightAt } from "./field";
+import { heightAt, isDungeon } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import {
@@ -209,6 +209,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
           z={ch.z}
           open={rt.opened.has(ch.id) || chestAlreadyLooted(worldId, ch)}
           size={chestTier(ch)}
+          floorY={isDungeon(worldId) ? 0 : undefined}
         />
       ))}
       {(spec.eyes ?? []).map((e, i) => (

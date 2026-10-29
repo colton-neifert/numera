@@ -203,6 +203,7 @@ import { HipLantern, RelicHazards } from "./relicPlay";
 import { EmberBats } from "./emberBat";
 import { LavaSpouts } from "./lavaSpout";
 import { LavaBridge } from "./lavaBridge";
+import { CrackedWalls } from "./crackedWalls";
 import { collideRange, watchRangeGate } from "./rangeData";
 import { collideCanyon } from "./canyonData";
 import { stepCanyon } from "./canyon";
@@ -4260,7 +4261,10 @@ function Player({
       } else if (live.nearExit && live.house) {
         live.doorUse = { id: live.house, t: 0, dir: "out", opened: true };
       } else if (live.nearChest && live.nearChestLocked) {
-        live.hint = "Locked tight. A small key would open it.";
+        live.hint =
+          live.nearChest === "flk"
+            ? "Chained shut. Bomb the wall with 3 dots first, then the one with 5."
+            : "Locked tight. A small key would open it.";
         sfx.block();
       } else if (live.nearChest) {
         useGame.getState().startDoorQuiz(live.nearChest, "chest");
@@ -6761,6 +6765,7 @@ function WorldScene({
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}
+      {worldId === "crater" ? <CrackedWalls /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <GemDive /> : null}
       {worldId === "meadow" && !inside ? <PantryWorld /> : null}

@@ -11001,19 +11001,22 @@ export function TreasureChest({
   z,
   open,
   size = "small",
+  floorY,
 }: {
   id: string;
   x: number;
   z: number;
   open: boolean;
   size?: "big" | "small";
+  /** A flat floor height (temples): the overworld terrain grid isn't the floor down there. */
+  floorY?: number;
 }) {
   const lid = useRef<THREE.Group>(null);
   const glow = useRef<THREE.Group>(null);
   const beams = useRef<THREE.Group>(null);
   const wink = useRef<THREE.PointLight>(null);
   const ang = useRef(open ? 1 : 0);
-  const y = sampleH(x, z);
+  const y = floorY ?? sampleH(x, z);
   const s = size === "big" ? 1.62 : 1.18;
   useFrame((_, dt) => {
     const mine = Boolean(
