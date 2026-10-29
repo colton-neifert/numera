@@ -785,12 +785,12 @@ const NPCS_RAW: NpcDef[] = [
       if ((quests?.tessSkip ?? 0) >= 2) {
         return [
           { speaker: "Tess", text: `Play skip again, ${name}!! Hit the green three times!! I pay rupees!!` },
-          { speaker: "Tess", text: "The loud balls were a prize. Brin will race you to the well if you are bored." },
+          { speaker: "Tess", text: hasBombsNow() ? "Bombs! Cracked walls hate them. Brin will race you to the well if you are bored." : "Brin will race you to the well if you are bored." },
         ];
       }
       return [
         { speaker: "Tess", text: `Play skip with me, ${name}!! Tap when the pebble is in the green!!` },
-        { speaker: "Tess", text: "Three greens. I’ll give you something loud. Something that cracks rocks." },
+        { speaker: "Tess", text: hasBombsNow() ? "Bombs! Cracked walls hate them. Three greens and I pay rupees!!" : "Three greens. I pay rupees!! Twenty!!" },
       ];
     },
   },
@@ -2076,4 +2076,9 @@ const TALES: Record<string, string> = {
 
 export function heardTales(met: string[]): string[] {
   return met.map((id) => TALES[id]).filter((t): t is string => Boolean(t));
+}
+
+/** Brief 20 phase 6: Tess talks about bombs once you have the Bomb Bag (from the Fire Temple, or an old save). */
+function hasBombsNow() {
+  return Boolean(useGame.getState().hasBombs);
 }

@@ -64,3 +64,10 @@ test("store, content and village use the new order (source check)", () => {
   assert.doesNotMatch(village, /SealedCrag/);
   assert.doesNotMatch(village, /bombRock/);
 });
+
+test("phase 6: sealed in an uncleared Cinder Pit only", () => {
+  assert.equal(o.sealedIn("crater", []), true);
+  assert.equal(o.sealedIn("crater", ["crater"]), false);
+  assert.equal(o.sealedIn("marsh", []), false);
+  assert.equal(o.sealedIn("cavern", ["crater"]), false);
+});

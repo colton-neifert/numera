@@ -2884,11 +2884,12 @@ export function OverworldScreen() {
                   sfx.ok();
                   if (hits >= 3) {
                     const g = useGame.getState();
-                    if (!g.hasBombs) {
-                      g.grantBombs();
+                    // Brief 20 phase 6: the Bomb Bag is the Fire Temple's prize now; Tess pays rupees.
+                    if ((g.quests?.tessSkip ?? 0) < 2) {
+                      g.addCoins(20);
                       g.setQuest("tessSkip", 2);
-                      revealItem("bombs");
-                      setWhisper("Tess gave you bombs! Pick them in the Backpack. Cracked walls hate them.");
+                      revealItem("coin");
+                      setWhisper("Twenty rupees! Tess cheers. Play again any time.");
                     } else {
                       g.addCoins(12);
                       revealItem("coin");

@@ -815,8 +815,14 @@ function grantChestItem(item: string | undefined, coins: number) {
     g.grantBoom();
     revealItem("boom", true);
   } else if (item === "bombs") {
-    g.grantBombs();
-    revealItem("bombs", true);
+    if (g.hasBombs) {
+      g.addCoins(20);
+      revealItem("coin", true);
+    } else {
+      g.grantBombs();
+      revealItem("bombs", true);
+      live.hint = "The Bomb Bag! Pick bombs in the Backpack. Cracked walls hate them.";
+    }
   } else if (item === "hook") {
     g.setQuest("hook", 1);
     revealItem("hook", true);

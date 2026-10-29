@@ -82,7 +82,7 @@ export function askClue(raw: string, s: HintSnap): string {
 
   if (has(q, "bomb", "bombs", "crag", "rock", "ruby", "cinder", "crater")) {
     if (has(q, "crag", "ruby", "cinder", "crater")) return `The Cinder Pit is the first jewel temple. ${fireWay(s)} Light the bowls one, two, three.`;
-    if (!s.hasBombs) return "Tess in Oakstead wants to play skip. Three greens. She gives loud balls.";
+    if (!s.hasBombs) return "The Bomb Bag waits in a chest in the Cinder Pit, the fire temple.";
     return "Loud balls crack cracked walls. Look for the cracks.";
   }
 
@@ -234,7 +234,7 @@ function nextClue(s: HintSnap): string {
   if (!s.hasOcarina) return "After the blade, look west. A smaller chest keeps a quieter gift.";
   if (!s.songs.includes("oak")) return "Someone in the village still sings to the trees.";
   if (!s.gems.emerald) return "Cole said a dark mouth opened east of the keep road. Walk. The map will not carry you.";
-  if (!s.hasBombs) return "Tess wants to play skip. Three greens. She keeps loud balls.";
+  if (!s.hasBombs) return "The fire temple keeps a Bomb Bag in a chest. Cracked walls hate bombs.";
   if (s.gemsPlaced.length < 3) return "Three stones want three mouths. The keep is not a temple yet.";
   if (!s.worldsCleared.includes("keep")) return "The keep will not be kind. Wait for the swing.";
   if (!s.hasHorse) return s.hasSword ? "West of the first blade. Name her." : "The sword is in a chest in the meadow. A horse waits just west of it.";

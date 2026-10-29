@@ -276,7 +276,13 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     switches: [{ id: "fs", x: 22.4, z: roomZ(0) + 2 }],
     doors: doorsFor("f", "switch"),
     keys: [{ id: "fk", x: -22.4, z: roomZ(2), need: "plates" }],
-    chests: prizeChests("f", 24),
+    // Brief 20 phase 6: the Fire Temple's item is the BOMB BAG (a save that already has bombs gets rupees from it),
+    // plus two gold chests (20 and 50).
+    chests: [
+      ...prizeChests("f", 0, "bombs"),
+      { id: "fg1", x: -14.2, z: roomZ(3) + 6, need: "none", coins: 20 },
+      { id: "fg2", x: 16.4, z: roomZ(7) - 4, need: "none", coins: 50 },
+    ],
     torches: [
       { id: "ft0", x: 10.2, z: roomZ(3), color: "#e8c040" },
       { id: "ft1", x: -10.2, z: roomZ(3), color: "#c42838" },
@@ -615,7 +621,7 @@ export function chestAlreadyLooted(world: WorldId, ch: ChestSpot) {
   if (ch.item === "bow" && g.hasBow) return true;
   if (ch.item === "sling" && g.hasSling) return true;
   if (ch.item === "boom" && g.hasBoom) return true;
-  if (ch.item === "bombs" && g.hasBombs) return true;
+  // Brief 20 phase 6: the Bomb Bag chest pays rupees to a save that already has bombs (not shown as looted).
   if (ch.item === "compass" && g.hasCompass) return true;
   if (ch.item === "hook" && (g.quests?.hook ?? 0) >= 1) return true;
   return false;
