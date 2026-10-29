@@ -851,6 +851,8 @@ export const live = {
     realm: string;
     name: string;
   },
+  /** Brief 20 phase 3: Oakstead's friendly blocker walking him back into town (townEdge.ts). */
+  townBack: null as null | { t: number; x: number; z: number },
   /** Run 158 b29: auto-walk through a wall path (wallPath.ts). */
   wallPath: null as null | import("./wallPath").PathWalk,
   gateCross: null as null | {

@@ -228,6 +228,7 @@ import { WonderPack } from "./wonderPack";
 import { CountStones } from "./countStones";
 import { NightLife } from "./nightLife";
 import { CaveMouth } from "./caveMouth";
+import { resetTownEdge, watchTownEdge } from "./townEdge";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
@@ -1934,6 +1935,7 @@ function Player({
     const spawnKey = `${worldId}|${spawn ? `${spawn.x},${spawn.y}` : "-"}`;
     if (!live.warpTo && spawnedFor.current === spawnKey) return;
     spawnedFor.current = spawnKey;
+    if (worldId === "meadow") resetTownEdge();
     // A pending Continue spot for this world wins even if a previous mount already consumed warpTo.
     if (!live.warpTo && live.spawnAt && live.spawnAt.world === worldId) live.warpTo = { x: live.spawnAt.x, z: live.spawnAt.z };
     if (live.warpTo && !finiteXZ(live.warpTo)) live.warpTo = null;
@@ -2157,6 +2159,8 @@ function Player({
     // Only record the resume spot once this world's spawn has placed the hero. The first frames can run
     // before the spawn effect, and then live.x/z still hold the previous world's (or the default 0,12) spot.
     if (placed.current && !live.roomWarp && !live.warpTo) {
+      // Brief 20 phase 3: without a sword and a shield, Ash turns you back at the edge of Oakstead.
+      if (worldId === "meadow") watchTownEdge(dt, paused || live.paused || Boolean(live.realmWarp) || Boolean(live.wallPath) || Boolean(live.gateCross) || Boolean(live.tunnel) || Boolean(live.talking) || Boolean(live.doorUse) || live.sleepPhase !== "" || Boolean(live.sled) || Boolean(live.balloonRide));
       live.place = { world: worldId, x: live.x, z: live.z, house: live.house };
       if (live.spawnAt && (live.spawnAt.world !== worldId || live.playT - spawnedAt.current > 1.5)) live.spawnAt = null;
     }
@@ -2807,6 +2811,7 @@ function Player({
       Boolean(live.realmWarp) ||
       Boolean(live.gateCross) ||
       Boolean(live.wallPath) ||
+      Boolean(live.townBack) ||
       Boolean(live.tunnel) ||
       Boolean(live.flyover) ||
       live.sleepPhase !== "" ||

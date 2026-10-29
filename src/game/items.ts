@@ -2,13 +2,14 @@ import { playFanfare } from "./audio";
 import { useGame } from "./store";
 import { live } from "./world3d/live";
 
-export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic" | "waterSuit" | "heatSuit" | "lantern" | "hook";
+export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic" | "waterSuit" | "heatSuit" | "lantern" | "hook" | "shield";
 
 export const GETS: Record<GetId, { title: string; blurb: string }> = {
   waterSuit: { title: "You got the Water Suit!", blurb: "Blue-green scales. Swim as deep and as long as you like." },
   heatSuit: { title: "You got the Heat Suit!", blurb: "Red, thick and cool inside. Lava heat cannot hurt you." },
   lantern: { title: "You got the Lantern!", blurb: "It hangs on your hip and lights the dark around you." },
   sword: { title: "You got the Hero’s Sword!", blurb: "Hold it high. Tap Sword to swing." },
+  shield: { title: "You got the Oakstead Shield!", blurb: "Wood and iron, with the oak on the front. Hold it up to block." },
   heart: { title: "You got a Heart!", blurb: "Your life is a little fuller." },
   container: { title: "You got a Heart Container!", blurb: "A gold heart. Your life grew — and every heart filled." },
   mushroom: { title: "You got a Heart Mushroom!", blurb: "Eat it from the backpack — one heart." },
@@ -46,7 +47,7 @@ export function revealItem(id: GetId, fromChest = false): boolean {
   else if (id === "emerald") playFanfare("sun");
   else if (id === "ruby") playFanfare("fire");
   else if (id === "sapphire") playFanfare("water");
-  else if (id === "sword" || id === "bow" || id === "boom" || id === "bombs" || id === "ocarina" || id === "container" || id === "horse" || id === "key") playFanfare("full");
+  else if (id === "sword" || id === "shield" || id === "bow" || id === "boom" || id === "bombs" || id === "ocarina" || id === "container" || id === "horse" || id === "key") playFanfare("full");
   else playFanfare("short");
   return true;
 }

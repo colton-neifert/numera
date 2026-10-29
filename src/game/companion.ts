@@ -131,7 +131,14 @@ const HELP_RX: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^You learned (.+?)\. (.+)$/, (m) => `You learned ${m[1]}! ${m[2]}`],
   [/^Room (\d+)\. Stairs on the right, then a landing, then left\.$/, (m) => `Your room is ${m[1]}. Take the stairs on the right, then go left.`],
 ];
-const ACT_RX: [RegExp, (m: RegExpMatchArray) => string][] = [[/^(\d+) more\.$/, (m) => `${m[1]} more!`]];
+const ACT_RX: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^(\d+) more\.$/, (m) => `${m[1]} more!`],
+  // Brief 20 phase 3: Ash's friendly blocker at the edge of Oakstead and his shield gift (townKit.ts, AshHall).
+  [/^(Ash: (?:Whoa, .+! Not without a sword AND a shield|A shield and no sword|Not without a shield|And a shield\.|Good spin\. Here, your shield).*)$/, (m) => m[1]!],
+  // Run 158 b37 outfit hazard lines (relicPlay.tsx) were never let through; they name the outfit to wear.
+  [/^This place hurts! Wear the (.+) \(Backpack, Clothes\)\.$/, (m) => `This place hurts! Put on the ${m[1]} (Backpack, Clothes).`],
+  [/^Ouch! You need the (.+)\.$/, (m) => `Ouch! You need the ${m[1]}.`],
+];
 
 /** Map a live.hint line to what the bubble says, or null to stay quiet. */
 export function companionLine(raw: string): CompanionSay | null {

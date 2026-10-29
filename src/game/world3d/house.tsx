@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { MAIL_UI } from "../features";
 import { payOnce } from "./discovery";
+import { shieldDue } from "../townKit";
 import { useRef, useState, type ReactNode } from "react";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useFrame } from "@react-three/fiber";
@@ -3441,6 +3442,14 @@ function AshHall({ hut, y }) {
 		}
 		const q = g.quests.ash ?? 0;
 		if (q < 1) g.setQuest("ash", 1);
+		// Brief 20 phase 3: right after the sword lesson Ash hands over the wooden Oakstead shield (old saves too).
+		if (shieldDue(g) && !live.ashSpar) {
+			useGame.setState({ hasShield: true });
+			live.hasShield = true;
+			g.setQuest("shieldGift", 1);
+			revealItem("shield", true);
+			live.hint = "Ash: And a shield. Sword and shield. Nobody leaves Oakstead with half a kit.";
+		}
 		const slash = live.slash;
 		if (slash) for (const d of dummies) {
 			const wx = hut.x + d.x;
@@ -3452,7 +3461,13 @@ function AshHall({ hut, y }) {
 				else if (q < 2 && live.spinning && live.ashHits >= 5) {
 					g.setQuest("ash", 2);
 					live.ashSpar = true;
-					live.hint = "Ash: Now the real test.";
+					if (!g.hasShield) {
+						useGame.setState({ hasShield: true });
+						live.hasShield = true;
+						g.setQuest("shieldGift", 1);
+						revealItem("shield", true);
+						live.hint = "Ash: Good spin. Here, your shield. Sword and shield. Now the real test.";
+					} else live.hint = "Ash: Now the real test.";
 				}
 			}
 		}

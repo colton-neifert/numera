@@ -1,5 +1,6 @@
 import type { GemId } from "./content";
 import { live } from "./world3d/live";
+import { leaveExempt } from "./townKit";
 
 export type HintSnap = {
   hasSword: boolean;
@@ -21,6 +22,7 @@ export type HintSnap = {
   rocks: number;
   currentWorld: string | null;
 };
+
 
 function has(q: string, ...words: string[]) {
   return words.some((w) => q.includes(w));
@@ -219,6 +221,8 @@ export function askClue(raw: string, s: HintSnap): string {
 function nextClue(s: HintSnap): string {
   if (!s.metNpcs.includes("oak-note") && !s.hasSword) return "Start with words on a tree, not with a fight.";
   if (!s.hasSword) return "The first blade is not in a house. It is under a tree in the field.";
+  // Brief 20 phase 3: nobody leaves Oakstead without a sword AND a shield.
+  if (!s.hasShield && !leaveExempt(s)) return "Ash gives a shield after his lesson. Swing three times, then hold V for a big spin. Nobody leaves Oakstead without both.";
   if (!s.gems.ruby) return "Fire first. A red arch in the east foothills, past the mill.";
   if (!s.gems.sapphire) return "Reed said a wet hole south of the wild water. A blue arch past the pond.";
   if (!s.hasOcarina) return "After the blade, look west. A smaller chest keeps a quieter gift.";
