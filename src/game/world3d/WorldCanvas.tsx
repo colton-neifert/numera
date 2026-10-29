@@ -200,6 +200,7 @@ import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { collideFieldProps } from "./oakField";
 import { darkWorld } from "./darkProps";
 import { HipLantern, RelicHazards } from "./relicPlay";
+import { EmberBats } from "./emberBat";
 import { collideRange, watchRangeGate } from "./rangeData";
 import { collideCanyon } from "./canyonData";
 import { stepCanyon } from "./canyon";
@@ -6755,6 +6756,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <Deepwood /> : null}
       {worldId === "meadow" && !inside ? <WaystoneHollow /> : null}
       {worldId === "crater" ? <AshLanding /> : null}
+      {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <GemDive /> : null}
       {worldId === "meadow" && !inside ? <PantryWorld /> : null}
