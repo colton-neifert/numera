@@ -1,4 +1,5 @@
 import { heroOutfitById } from "../heroOutfits";
+import { OutfitGear, outfitHidesBoot, outfitHidesHair } from "./outfitGear";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { payOnce } from "./discovery";
 import { isSwingHeld } from "../input";
@@ -1064,6 +1065,7 @@ export function Humanoid({
   holdTray?: boolean;
   offer?: boolean;
 }) {
+  const heroOutfitNow = useGame((s) => (hero && !s.wearSuit ? s.heroOutfit || "" : ""));
   const root = useRef<THREE.Group>(null);
   const standLift = useRef<THREE.Group>(null);
   const bodyLift = useRef<THREE.Group>(null);
@@ -3258,6 +3260,7 @@ export function Humanoid({
       <group ref={bodyLift} position={[0, BODY_LIFT - (kid ? KID_DROP : 0), 0]}>
       <group ref={torso} name={hero ? "heroTorso" : undefined} position={[0, 0.58, 0]}>
         <group ref={chest} name={hero ? "heroChest" : undefined}>
+          {hero ? <OutfitGear slot="chest" /> : null /* Run 163 OUTFITS_V2 */}
           {/* One smooth garment from collar to hem instead of stacked cans. */}
           {!dress ? (
             <mesh position={[0, -0.06, 0.02]} scale={[0.9, 1, 0.8]} castShadow>
@@ -3466,6 +3469,7 @@ export function Humanoid({
             <StaticMerge>{/* Run 148 HERO_MERGE: the back shield is rigid (its group still toggles) */}<HeroShield /></StaticMerge>
           </group>
         ) : null}
+        {hero ? <OutfitGear slot="back" /> : null}
         {hero && girl ? (
           <group position={[-0.28, -0.12, 0.08]} rotation={[0.1, 0.4, 0.15]}>
             <HeroSatchel />
@@ -3484,7 +3488,7 @@ export function Humanoid({
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
               <group position={HAIR_PIVOT}>
-                <group ref={hairSwing} name={hero ? "heroHair" : undefined}>
+                <group ref={hairSwing} name={hero ? "heroHair" : undefined} visible={!outfitHidesHair(heroOutfitNow)}>
                   <group position={[-HAIR_PIVOT[0], -HAIR_PIVOT[1], -HAIR_PIVOT[2]]}>
                     <StoryHair hero color={look.hair} style={look.hairStyle || (girl ? "braid" : "wavy")} />
                   </group>
@@ -3544,9 +3548,11 @@ export function Humanoid({
               <HeroHats />
             </group>
           ) : null}
+          {hero ? <OutfitGear slot="head" /> : null}
         </group>
 
         <group ref={lArm} name={hero ? "heroArmL" : undefined} position={[-0.285, 0.41, 0.02]}>
+          {hero ? <OutfitGear slot="arm" sd={-1} /> : null}
           <mesh geometry={hero || longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
             {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
           </mesh>
@@ -3574,6 +3580,7 @@ export function Humanoid({
             </mesh>
           )}
           <group ref={lFore} name={hero ? "heroForeL" : undefined} position={[0, hero ? -0.32 : -0.28, 0.01]}>
+            {hero ? <OutfitGear slot="fore" sd={-1} /> : null}
             {hero ? (
               <mesh position={[0, 0.012, 0.0]} scale={[0.85, 1.3, 0.95]} castShadow /* Run 147z5 HERO_ELBOW: rounds the elbow joint */>
                 <sphereGeometry args={[0.046, 10, 8]} />
@@ -3589,6 +3596,7 @@ export function Humanoid({
               </group>
             ) : null}
             <group ref={lHand} name={hero ? "heroHandL" : undefined} position={[0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
+              {hero ? <OutfitGear slot="hand" sd={-1} /> : null}
               {/* Run 158 HAND_MIRROR (Payton): both fists used the same right-hand mesh, so the left thumb sat on the
                   outside. The left fist is now mirrored; empty fists also turn palm-in, thumb forward (lHandIn). */}
               <group ref={lHandIn} scale={hero ? [-1, 1, 1] : undefined}>
@@ -3611,6 +3619,7 @@ export function Humanoid({
         </group>
 
         <group ref={rArm} name={hero ? "heroArmR" : undefined} position={[0.285, 0.41, 0.02]}>
+          {hero ? <OutfitGear slot="arm" sd={1} /> : null}
           <mesh geometry={hero || longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
             {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
           </mesh>
@@ -3638,6 +3647,7 @@ export function Humanoid({
             </mesh>
           )}
           <group ref={rFore} name={hero ? "heroForeR" : undefined} position={[0, hero ? -0.32 : -0.28, 0.01]}>
+            {hero ? <OutfitGear slot="fore" sd={1} /> : null}
             {hero ? (
               <mesh position={[0, 0.012, 0.0]} scale={[0.85, 1.3, 0.95]} castShadow /* Run 147z5 HERO_ELBOW: rounds the elbow joint */>
                 <sphereGeometry args={[0.046, 10, 8]} />
@@ -3653,6 +3663,7 @@ export function Humanoid({
               </group>
             ) : null}
             <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
+              {hero ? <OutfitGear slot="hand" sd={1} /> : null}
               <group ref={rHandIn}>
                 <HandFingers skin={look.skin} round={hero} /* Run 147s: bare hands (ref); Run 148: rounded */ />
                 {hero ? <FluteFingers seed={1.81} skin={look.skin} /> : null}
@@ -3805,6 +3816,7 @@ export function Humanoid({
         ) : null}
       </group>
       <group ref={lLeg} name={hero ? "heroLegL" : "npcLegL"} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
+        {hero ? <OutfitGear slot="thigh" /> : null}
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
@@ -3815,6 +3827,7 @@ export function Humanoid({
           </mesh>
         ) : null}
         <group ref={lShin} position={[0, -THIGH_LEN, 0]}>
+          {hero ? <OutfitGear slot="shin" /> : null}
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
@@ -3823,11 +3836,13 @@ export function Humanoid({
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
           <group position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]} scale={hero ? HERO_BOOT_SCALE : undefined}>
-            <HeroBoot color={look.boots} hero={hero} />
+            {hero && outfitHidesBoot(heroOutfitNow) ? null : <HeroBoot color={look.boots} hero={hero} />}
+            {hero ? <OutfitGear slot="boot" /> : null}
           </group>
         </group>
       </group>
       <group ref={rLeg} name={hero ? "heroLegR" : "npcLegR"} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
+        {hero ? <OutfitGear slot="thigh" /> : null}
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth" })}
         </mesh>
@@ -3838,6 +3853,7 @@ export function Humanoid({
           </mesh>
         ) : null}
         <group ref={rShin} position={[0, -THIGH_LEN, 0]}>
+          {hero ? <OutfitGear slot="shin" /> : null}
           <mesh geometry={SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
@@ -3846,7 +3862,8 @@ export function Humanoid({
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
           <group position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]} scale={hero ? HERO_BOOT_SCALE : undefined}>
-            <HeroBoot color={look.boots} hero={hero} />
+            {hero && outfitHidesBoot(heroOutfitNow) ? null : <HeroBoot color={look.boots} hero={hero} />}
+            {hero ? <OutfitGear slot="boot" /> : null}
           </group>
         </group>
       </group>
