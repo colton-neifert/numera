@@ -202,6 +202,7 @@ import { darkWorld } from "./darkProps";
 import { HipLantern, RelicHazards } from "./relicPlay";
 import { EmberBats } from "./emberBat";
 import { LavaSpouts } from "./lavaSpout";
+import { LavaBridge } from "./lavaBridge";
 import { collideRange, watchRangeGate } from "./rangeData";
 import { collideCanyon } from "./canyonData";
 import { stepCanyon } from "./canyon";
@@ -6759,6 +6760,7 @@ function WorldScene({
       {worldId === "crater" ? <AshLanding /> : null}
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
+      {worldId === "crater" ? <LavaBridge /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <GemDive /> : null}
       {worldId === "meadow" && !inside ? <PantryWorld /> : null}
