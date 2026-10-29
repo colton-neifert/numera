@@ -232,7 +232,7 @@ import { resetTownEdge, watchTownEdge } from "./townEdge";
 import { WaystoneHollow, clampWayCam, collideWay, stepWaystone, wayCineCam } from "./waystone";
 import { inWayZone, WAY_OUT } from "./waystoneShape";
 import { AshLanding, ashFall } from "./ashLanding";
-import { FIRE_NEEDS_WAYSTONE } from "../order";
+import { FIRE_NEEDS_WAYSTONE, sealedIn } from "../order";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
@@ -1915,6 +1915,7 @@ function Player({
   const placed = useRef(false);
   const spawnedFor = useRef<string | null>(null);
   const spawnedAt = useRef(0);
+  const sealedHintAt = useRef(-99); // Brief 20 phase 6: sealed-in hint, at most every 6 s
   const lean = useRef(0);
   const stepAcc = useRef(0);
   const moveT = useRef(0);
@@ -4332,7 +4333,13 @@ function Player({
       // Crater's plate row is 2.2 m from the exit spot, so rounding a stone there used to throw you out of the temple.
       const outward = -Math.cos(live.yaw) > 0.3;
       const stoneBy = Boolean(puzzle.current && nearestBlock(puzzle.current, live.x, live.z, 2.6));
-      if (Math.hypot(live.x - gate.x, live.z - gate.z) < 1.18 && outward && !stoneBy) {
+      const sealed = sealedIn(worldId, useGame.getState().worldsCleared);
+      if (sealed && Math.hypot(live.x - gate.x, live.z - gate.z) < 1.6 && outward && sealedHintAt.current < live.playT - 6) {
+        // Brief 20 phase 6: no way back up the shaft; the only way out is past the boss.
+        sealedHintAt.current = live.playT;
+        live.hint = "No way back up. Find the Fire Jewel - the way out is past the beast that guards it.";
+      }
+      if (!sealed && Math.hypot(live.x - gate.x, live.z - gate.z) < 1.18 && outward && !stoneBy) {
         const secret = SECRET_MOUTHS.find((m) => m.world === worldId);
         const own = worldId === "marsh" || worldId === "crater" ? TEMPLE_GATES.find((t) => t.world === worldId) : null;
         // Marsh/crater: out in front of their own gate (see the talk-key exit above). Others unchanged.
@@ -5069,7 +5076,8 @@ function Player({
       }
     } else if (isDungeon(worldId)) {
       const actors = fieldActors(worldId);
-      if (Math.hypot(live.x - actors.gate.x, live.z - actors.gate.z) < 1.8) {
+      // Brief 20 phase 6: sealed in an uncleared Cinder Pit - no "Leave" at the old exit.
+      if (Math.hypot(live.x - actors.gate.x, live.z - actors.gate.z) < 1.8 && !sealedIn(worldId, g.worldsCleared)) {
         live.nearDungeonExit = true;
       } else live.nearDungeonExit = false;
     }
@@ -5506,7 +5514,7 @@ function FlyingArrows({
 
 const SHIELD_BURN_S = 2.6;
 /** Run 158 b17: a burning wooden shield chars while you hold it up; lower it ~0.7 s to put it out, or it burns away. */
-function stepShieldBurn(rawDt: number) {
+function stepShieldBurn(rawDt: number, worldId: WorldId) {
   const dt = Math.min(rawDt, 1 / 20); // slow frames must not burn it away in a blink
   if (live.shieldFire <= 0) {
     if (live.shieldChar > 0) live.shieldChar = Math.max(0, live.shieldChar - dt * 0.04);
@@ -5518,6 +5526,10 @@ function stepShieldBurn(rawDt: number) {
   } else {
     live.shieldFire += dt * 0.3;
     live.shieldCool += dt;
+  }
+  // Brief 20 phase 6: in the first temple (an uncleared Cinder Pit) the wooden shield chars but can't burn away.
+  {
+    if (worldId === "crater" && !useGame.getState().worldsCleared.includes("crater")) live.shieldFire = Math.min(live.shieldFire, SHIELD_BURN_S * 0.9);
   }
   live.shieldChar = Math.max(live.shieldChar, Math.min(1, live.shieldFire / SHIELD_BURN_S));
   if (live.shieldCool > 0.7) {
@@ -5543,7 +5555,7 @@ function FoeShots({ paused, worldId }: { paused: boolean; worldId: WorldId }) {
   const refs = useRef<(THREE.Mesh | null)[]>([]);
   useFrame((_, dt) => {
     if (paused || live.paused) return;
-    stepShieldBurn(dt);
+    stepShieldBurn(dt, worldId);
     const keep: typeof live.foeShots = [];
     for (const s of live.foeShots) {
       s.age += dt;

@@ -45,3 +45,12 @@ export function mapTemple(cleared: readonly string[], quests: Q): JewelWorld | n
   const n = nextJewelTemple(cleared);
   return n && jewelOpen(n, cleared, quests) ? n : null;
 }
+
+/**
+ * Brief 20 phase 6: sealed in. In a jewel temple you haven't cleared there's no walking back out of room 0 - the
+ * way out is the boss room's ride up. For now only the Cinder Pit (its way in is the Waystone shaft); the Reed
+ * Crypt and Sun Hollow follow when their new entrances land (phases 8 and 11).
+ */
+export function sealedIn(world: string, cleared: readonly string[]): boolean {
+  return FIRE_NEEDS_WAYSTONE && world === "crater" && !cleared.includes("crater");
+}

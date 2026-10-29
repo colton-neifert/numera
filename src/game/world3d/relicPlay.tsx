@@ -12,8 +12,12 @@ import { useDisposable } from "./useDisposable";
 import type { WorldId } from "../types";
 import { OUTFIT_HAZARD, heroOutfitById, outfitNeeded, outfitSafe } from "../heroOutfits";
 import { isDungeon } from "./field";
+import { puffAt } from "./fx";
 
 export const fireTemple = (w: WorldId) => w === "crater" || w === "hollow";
+/** Brief 20 phase 6: lava contact - inside this share of a pool's radius counts as stepping in; costs one heart. */
+export const LAVA_IN = 0.82;
+export const LAVA_HURT = 4;
 export const lanternWorld = (w: WorldId) => w === "cavern" || darkWorld(w);
 
 function hurtGently(n: number) {
@@ -34,6 +38,7 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
   const warned = useRef(false);
   const suitT = useRef(0);
   const suitWarn = useRef("");
+  const safe = useRef({ x: 0, z: 16 });
   useFrame((_, dt0) => {
     const dt = Math.min(dt0, 0.1);
     const g = useGame.getState();
@@ -71,6 +76,28 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
         live.hint = "Out of breath! Swim to the shore.";
       }
     } else airHurt.current = 0;
+    // Brief 20 phase 6: lava is a hazard you must not touch - stepping in costs a heart (gentle: never the last one)
+    // and pops him straight back out onto the last safe ground with a hiss and a puff of steam.
+    if (pools.length && !live.house && !live.roomWarp) {
+      let inLava = false, nearLava = false;
+      for (const p of pools) {
+        const d = Math.hypot(live.x - p.x, live.z - p.z);
+        if (d < p.r * LAVA_IN) inLava = true;
+        if (d < p.r + 0.9) nearLava = true;
+      }
+      if (inLava && live.y < 0.35) {
+        hurtGently(LAVA_HURT);
+        sfx.sizzle();
+        puffAt(live.x, live.z, 0.3, false); // steam where he stepped in
+        live.x = safe.current.x;
+        live.z = safe.current.z;
+        live.speed = 0;
+        live.hint = "Ouch! Lava! Keep out of it.";
+      } else if (!nearLava && live.grounded) {
+        safe.current.x = live.x;
+        safe.current.z = live.z;
+      }
+    }
     const hot = pools.length > 0 && !live.house && inHeat(live.x, live.z, pools);
     live.inHeat = hot;
     if (hot && g.wearSuit !== "heat" && g.heroOutfit !== "fire") {
