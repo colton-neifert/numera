@@ -8,9 +8,9 @@ export function onSurface() {
   return !live.realm || live.realm === "surface";
 }
 
-export function beginRealm(realm: string, name: string, x: number, z: number, yaw: number) {
+export function beginRealm(realm: string, name: string, x: number, z: number, yaw: number, walk = false) {
   if (live.realmWarp || live.roomWarp) return;
-  live.realmWarp = { t: 0, phase: "out", x, z, yaw, realm, name };
+  live.realmWarp = { t: 0, phase: "out", x, z, yaw, realm, name, walk };
 }
 
 export function watchRealm() {

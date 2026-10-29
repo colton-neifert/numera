@@ -71,6 +71,8 @@ export function GameApp() {
           mathStreak: s.mathStreak,
           relics: { water: s.hasWaterSuit, heat: s.hasHeatSuit, lantern: s.hasLantern, wear: s.wearSuit },
           gems: s.gems,
+          metNpcs: s.metNpcs,
+          quests: s.quests,
         };
       },
       set: (p) => useGame.setState(p as never),

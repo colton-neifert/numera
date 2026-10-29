@@ -2,6 +2,7 @@ import { inSledZone, sledHeight } from "./sledShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { inDeepZone, DEEP_FLOOR } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
+import { inWayZone, WAY_FLOOR } from "./waystoneShape";
 import type { WorldId } from "../types";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
@@ -1068,6 +1069,7 @@ export function fieldHeight(x: number, z: number): number {
   if (inJailZone(x, z)) return JAIL_FLOOR;
   if (inDeepZone(x, z)) return DEEP_FLOOR;
   if (inMarketZone(x, z)) return MARKET_FLOOR;
+  if (inWayZone(x, z)) return WAY_FLOOR;
   return eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z);
 }
 

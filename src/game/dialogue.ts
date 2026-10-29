@@ -10,6 +10,7 @@ import { weaveLife } from "./chronicle";
 import { sfx } from "./audio";
 import { addHeart } from "./hearts";
 import { distinctLooks } from "./outfits";
+import { GARROW_AT } from "./world3d/waystoneShape";
 
 export type TalkPick = { label: string; say: TalkLine[]; act?: string };
 export type TalkLine = { speaker: string; text: string; picks?: TalkPick[] };
@@ -1896,6 +1897,44 @@ function decorate(placed: NpcDef): NpcDef {
   };
 }
 
+/** Brief 20 section 3: Garrow's lines. `met` holds "garrow" once you've talked to him. */
+export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
+  const G = (text: string): TalkLine => ({ speaker: "Garrow", text });
+  const fire = Boolean(gems?.ruby), water = Boolean(gems?.sapphire), sun = Boolean(gems?.emerald);
+  if (!met.includes("garrow")) {
+    return [
+      G((quests?.years ?? 0) >= 3 ? `There you are, ${name}. Three years, and look how tall you got.` : `There you are, ${name}. Sword on your back. Shield on your arm. Good.`),
+      G("I'm Garrow. I keep the Waystone."),
+      G("See the three empty rings? Long ago, three jewels sat in them. Sun. Fire. Water."),
+      G("Together they are a lock. They keep the door under the castle asleep."),
+      G("A boy who wanted a crown stole them. He hid each jewel deep in the ground, with a beast to guard it."),
+      G("The Waystone is the puzzle that finds them. But it can only feel one jewel at a time."),
+      ...(fire
+        ? [G("And you already carry the Fire Jewel! The first ring knows it.")]
+        : [G("Right now it feels fire. Close. Very close."), G("The old way down is a red arch in the east foothills, past the mill. Bring the Fire Jewel back here.")]),
+    ];
+  }
+  if (fire && water && sun) {
+    return [
+      G(`Three rings. The Waystone is whole. That's the lock, ${name}.`),
+      G("Take the jewels to the castle. The altar in the great hall has three holes. You know what to do."),
+      G(`And ${name}? The oak's leaf looked greener this morning.`),
+    ];
+  }
+  if (!fire) return [G("The Waystone feels fire. The red arch, east past the mill. Go on, I'll keep the fire warm.")];
+  if (!water) {
+    return [
+      G(`${name}! You've got the Fire Jewel! Look, the first ring is lit. Feel that? Warm.`),
+      G("Now the stone feels water. South of Oakstead, past the pond, a blue arch in the wet bank."),
+      G("Water is tricky. Swim when you have to. Climb out when you can."),
+    ];
+  }
+  return [
+    G("Two rings! Fire and water. You're getting good at this."),
+    G("Now the stone feels sunlight. East of the keep road, a dark mouth with two stone wolves, like these ones."),
+  ];
+}
+
 export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
   const placed =
     n.id === "ash" || n.worldAt
@@ -1905,6 +1944,21 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
       : n;
   return decorate(placed);
 }).concat([
+  {
+    // Brief 20 phase 4: Garrow the Waykeeper keeps the Waystone in Waystone Hollow (waystone.tsx). An older traveller
+    // on the real villager rig: grey beard, long brown travelling coat, green scarf, walking staff. Until the walk-in
+    // and the fall (phase 5) he points to the temple doors that exist today. No invented scripture; kid-safe.
+    id: "garrow",
+    name: "Garrow",
+    world: "meadow",
+    x: GARROW_AT.x,
+    z: GARROW_AT.z,
+    worldAt: true,
+    stay: true,
+    facing: 0.5,
+    look: L("#6a4a2e", "#7a5a32", { hair: "#a8a49a", beard: true, mustache: true, kit: "cloak", scarf: "#3e7a3a", prop: "stick", build: "heavy", brows: "neutral", stoop: 0.03 }),
+    lines: (ctx) => garrowLines(ctx),
+  },
   {
     // Run 148 SLEEPER: the napper south of the square (curious.tsx draws and places him; "arena" keeps the town
     // list from drawing a second one). Woken by a bomb, a thrown hen/pot/rock, a knife or a bump, he startles and

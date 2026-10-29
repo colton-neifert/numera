@@ -129,7 +129,7 @@ export function CaveMouth() {
   );
 }
 
-function StoneWolf({ x, z, yaw, lift = 0 }: { x: number; z: number; yaw: number; lift?: number }) {
+export function StoneWolf({ x, z, yaw, lift = 0 }: { x: number; z: number; yaw: number; lift?: number }) {
   return (
     <group position={[x, 0.02 + lift, z]} rotation={[0, yaw, 0]}>
       <mesh position={[0, 0.62, 0.06]} rotation={[0.12, 0, 0]} castShadow>

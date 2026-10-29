@@ -850,6 +850,8 @@ export const live = {
     yaw: number;
     realm: string;
     name: string;
+    /** Brief 20 phase 4: Zelda-style walk-through (he keeps walking forward while it fades out and in). */
+    walk?: boolean;
   },
   /** Brief 20 phase 3: Oakstead's friendly blocker walking him back into town (townEdge.ts). */
   townBack: null as null | { t: number; x: number; z: number },

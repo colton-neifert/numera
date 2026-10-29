@@ -10,6 +10,9 @@ import { live } from "./world3d/live";
 import { forgetRuntimes } from "./world3d/puzzles";
 import { safeFromRing } from "./world3d/castleField";
 import { horseSpotIsSafe, normalizeLook, placeIsSafe } from "./saveRules";
+import { WAY_SPAWN, inWayZone } from "./world3d/waystoneShape";
+import { GLADES, inDeepZone } from "./world3d/deepShape";
+import { inMarketZone } from "./world3d/marketShape";
 import { RIDE_AT, clampPlayable, moatRing, onDrawbridge, standingInWater, vPull } from "./world3d/field";
 
 export type SaveData = {
@@ -606,6 +609,24 @@ export function enterSavedPlace() {
       const p = safeFromRing(place.x, place.z);
       place.x = p.x;
       place.z = p.z;
+      live.realm = "surface";
+      live.realmName = "";
+      // Brief 20 phase 4: saved inside Waystone Hollow (a realm far off the map): resume in the Hollow, not on an
+      // empty plain at the same spot.
+      if (inWayZone(place.x, place.z)) {
+        live.realm = "waystone";
+        live.realmName = "Waystone Hollow";
+        place.x = WAY_SPAWN.x;
+        place.z = WAY_SPAWN.z + 3.6;
+      } else if (inDeepZone(place.x, place.z)) {
+        // Same for the Deepwood glades and the Market (they used to resume on the empty plain under them).
+        const g = GLADES.reduce((a, b) => (Math.hypot(place.x - b.x, place.z - b.z) < Math.hypot(place.x - a.x, place.z - a.z) ? b : a));
+        live.realm = "deepwood";
+        live.realmName = g.name;
+      } else if (inMarketZone(place.x, place.z)) {
+        live.realm = "market";
+        live.realmName = "The Market";
+      }
     }
     live.warpTo = { x: place.x, z: place.z };
     live.spawnAt = { world: place.world, x: place.x, z: place.z };

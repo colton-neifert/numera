@@ -229,6 +229,7 @@ import { CountStones } from "./countStones";
 import { NightLife } from "./nightLife";
 import { CaveMouth } from "./caveMouth";
 import { resetTownEdge, watchTownEdge } from "./townEdge";
+import { WaystoneHollow, clampWayCam, collideWay, stepWaystone } from "./waystone";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
@@ -871,6 +872,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (live.realm === "jail") return collideJail(x, z) ?? { x, z };
     if (live.realm === "market") return collideMarket(x, z) ?? { x, z };
     if (live.realm === "deepwood") return collideDeep(x, z) ?? { x, z };
+    if (live.realm === "waystone") return collideWay(x, z) ?? { x, z };
     const caveSpace = collideCave(x, z);
     return caveSpace ?? { x, z };
   }
@@ -2283,9 +2285,17 @@ function Player({
     if (live.realmWarp) {
       const w = live.realmWarp;
       w.t += dt;
+      // Brief 20 phase 4: a walk-through keeps him walking (auto-walk into the dark, fade, walk out the other side).
+      const outT = w.walk ? 1.1 : 0.45;
+      if (w.walk && w.phase !== "hold") {
+        live.speed = 3.1;
+        live.x -= Math.sin(live.yaw) * 3.1 * dt;
+        live.z -= Math.cos(live.yaw) * 3.1 * dt;
+        live.y = heightAt(live.x, live.z);
+      }
       if (w.phase === "out") {
-        live.sleepFade = Math.min(1, w.t / 0.45);
-        if (w.t >= 0.48) {
+        live.sleepFade = Math.min(1, w.t / outT);
+        if (w.t >= outT + 0.03) {
           w.phase = "hold";
           w.t = 0;
           live.sleepFade = 1;
@@ -2321,9 +2331,10 @@ function Player({
           w.t = 0;
         }
       } else {
-        live.sleepFade = Math.max(0, 1 - w.t / 0.45);
-        if (w.t > 0.48) {
+        live.sleepFade = Math.max(0, 1 - w.t / outT);
+        if (w.t > outT + 0.03) {
           live.sleepFade = 0;
+          if (w.walk) live.speed = 0;
           live.realmWarp = null;
         }
       }
@@ -4126,6 +4137,8 @@ function Player({
     if (worldId === "meadow") stepJail(dt, Boolean(talk) && !leapTook && !freeze && !live.nearDiver && !live.nearSledder);
     // Run 156 DEEPWOOD: the glades' logs, heart mushrooms and the stump chest.
     if (worldId === "meadow") stepDeep(Boolean(talk) && !leapTook && !freeze);
+    // Brief 20 phase 4: Waystone Hollow's way in / out.
+    if (worldId === "meadow") stepWaystone();
     // Run 157 PANTRY: pick bananas / flowers, open the cook fire.
     // Run 161 SHIRT_OFF: villagers remark on the bare-chested hero.
     stepShirtReact(dt, Boolean(freeze) || Boolean(live.talking) || Boolean(live.leap));
@@ -4141,7 +4154,8 @@ function Player({
     const canyonTook = worldId === "meadow" && onSurface() && stepCanyon(talkOn);
     const regionTook = worldId === "meadow" && stepRegions(talkOn && !canyonTook);
     const shopTook = worldId === "meadow" && stepCastleShop((talkOn || (Boolean(talk) && live.realm === "market")) && !regionTook && !canyonTook);
-    if (talk && onSurface() && !leapTook && !caveTalk && !paleTalk && !eventTalk && !canyonTook && !shopTook && !regionTook && !freeze && !live.doorMath && !live.zipping) {
+    // Brief 20 phase 4: Garrow stands in Waystone Hollow (a realm), so talk works there too.
+    if (talk && (onSurface() || live.realm === "waystone") && !leapTook && !caveTalk && !paleTalk && !eventTalk && !canyonTook && !shopTook && !regionTook && !freeze && !live.doorMath && !live.zipping) {
       const basket = Math.hypot(live.x - live.balloonX, live.z - live.balloonZ);
       if (live.nearZip) {
         beginZip();
@@ -4928,7 +4942,7 @@ function Player({
         }
       }
     }
-    if (worldId === "meadow" && !live.house && !live.shotCam) { clampForestCam(camera); clampDeepCam(camera); } // Run 148 FOREST_POCKET: never out over the wall
+    if (worldId === "meadow" && !live.house && !live.shotCam) { clampForestCam(camera); clampDeepCam(camera); clampWayCam(camera); } // Run 148 FOREST_POCKET: never out over the wall
     const calling = Boolean(live.horseCall && !live.mounted && live.horseX != null && !live.house);
     if (calling) {
       live.speed = 0;
@@ -6683,6 +6697,7 @@ function WorldScene({
       <WandChest grant={grantChestItem} />
       {worldId === "meadow" ? <ForestPocket /> : null}
       {worldId === "meadow" && !inside ? <Deepwood /> : null}
+      {worldId === "meadow" && !inside ? <WaystoneHollow /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <GemDive /> : null}
       {worldId === "meadow" && !inside ? <PantryWorld /> : null}
