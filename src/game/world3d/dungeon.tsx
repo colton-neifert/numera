@@ -1,3 +1,4 @@
+import { ARENA, QUEST as ASHMAW_QUEST } from "./ashmawRules";
 import { useRef } from "react";
 import { rockGeo } from "./rockMat";
 import { Gravestone as SharedGravestone } from "./graveStones";
@@ -687,14 +688,18 @@ export function dungeonPrizeAt(world: WorldId) {
 }
 
 /** Where a temple's jewel sits while it is still unclaimed (null once taken, or for temples with no jewel). */
-export function dungeonGemSpot(worldId: WorldId, gems: { emerald: boolean; ruby: boolean; sapphire: boolean }) {
+export function dungeonGemSpot(worldId: WorldId, gems: { emerald: boolean; ruby: boolean; sapphire: boolean }, quests?: Record<string, number>, cleared?: boolean) {
   // Sun Hollow's back wall is splitZ(11) = lastRoomZ - 7.6; the old -14 put the jewel 6 m behind it (unreachable on foot).
   return worldId === "cavern" && !gems.emerald
       ? { x: 0, z: lastRoomZ(worldId) - 4.5, color: "#e07a28", emissive: "#e89840" }
       : worldId === "marsh" && !gems.sapphire
         ? { x: 0, z: lastRoomZ(worldId), color: "#2a58c8", emissive: "#3a70e0" }
         : worldId === "crater" && !gems.ruby
-          ? { x: 0, z: lastRoomZ(worldId), color: "#c42838", emissive: "#e04040" }
+          ? // Brief 20 phase 7: the Fire Jewel appears in the middle of Ashmaw's island once he is beaten
+            // (old saves that already cleared the temple see it there too).
+            (quests?.[ASHMAW_QUEST] ?? 0) >= 1 || cleared
+            ? { x: ARENA.x, z: ARENA.z, color: "#c42838", emissive: "#e04040" }
+            : null
           : null;
 }
 
@@ -704,7 +709,9 @@ export function DungeonGem({ worldId }: { worldId: WorldId }) {
   useFrame(({ clock }) => {
     if (glow.current) glow.current.emissiveIntensity = 0.55 + Math.sin(clock.elapsedTime * 2.4) * 0.28;
   });
-  const spot = dungeonGemSpot(worldId, gems);
+  const quests = useGame((s) => s.quests);
+  const cleared = useGame((s) => s.worldsCleared.includes(worldId));
+  const spot = dungeonGemSpot(worldId, gems, quests, cleared);
   if (!spot) return null;
   const y = heightAt(spot.x, spot.z);
   return (

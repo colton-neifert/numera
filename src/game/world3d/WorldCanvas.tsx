@@ -145,6 +145,7 @@ import { VillageScenery } from "./villageArt";
 import { TownLife, PondLife } from "./townLife";
 import { QuietReturn } from "./quietReturn";
 import { lastRoomZ } from "./dungeonLayout";
+import { Ashmaw } from "./ashmaw";
 import { DungeonShell, DungeonGem, clampDungeon, dungeonGemSpot } from "./dungeon";
 import {
   PUZZLES,
@@ -4369,7 +4370,8 @@ function Player({
     // once each). Nothing in the 3D game called onGate, so neither the jewels nor the suits/lantern could be won.
     if (!isDungeon(worldId)) gemTaken.current = false;
     if (!freeze && !live.roomWarp && isDungeon(worldId) && !gemTaken.current) {
-      const spot = dungeonGemSpot(worldId, useGame.getState().gems);
+      const gs0 = useGame.getState();
+      const spot = dungeonGemSpot(worldId, gs0.gems, gs0.quests, gs0.worldsCleared.includes(worldId));
       if (spot && Math.hypot(live.x - spot.x, live.z - spot.z) < 1.4) {
         gemTaken.current = true;
         sfx.chime();
@@ -6766,6 +6768,7 @@ function WorldScene({
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}
       {worldId === "crater" ? <CrackedWalls /> : null}
+      {worldId === "crater" ? <Ashmaw /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <GemDive /> : null}
       {worldId === "meadow" && !inside ? <PantryWorld /> : null}
