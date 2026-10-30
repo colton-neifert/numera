@@ -1252,6 +1252,16 @@ export function OverworldScreen() {
       if (gem && !useGame.getState().gems[gem]) {
         useGame.getState().grantGem(gem);
         revealItem(gem);
+        // Brief 20 phase 7d: the Fire Jewel's stone lifts you up the shaft into Waystone Hollow (no hub card).
+        if (worldId === "crater") {
+          window.setTimeout(() => {
+            const done = useGame.getState().worldsCleared;
+            if (!done.includes("crater")) useGame.setState({ worldsCleared: [...done, "crater"] });
+            live.liftUp = { t: 0 };
+            live.hint = "The stone is rising!";
+          }, 4200);
+          return;
+        }
         window.setTimeout(() => clearWorld(worldId), 4200);
         return;
       }

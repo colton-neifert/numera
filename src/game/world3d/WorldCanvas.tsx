@@ -3709,6 +3709,18 @@ function Player({
           live.grounded = true;
           live.horseJump = false;
           live.horseAuto = false;
+        } else if (live.liftUp && worldId === "crater") {
+          // Brief 20 phase 7d: the round stone under the Fire Jewel carries him up toward the Waystone shaft, then the
+          // fade, and he comes out in Waystone Hollow beside the shaft.
+          live.liftUp.t += dt;
+          live.speed = 0;
+          live.y = ground + Math.min(4.5, live.liftUp.t * 1.6);
+          vy.current = 0;
+          live.grounded = true;
+          if (live.liftUp.t > 2.4 && !live.liftUp.warped) {
+            live.liftUp.warped = true;
+            beginRoomWarp("meadow", WAY_OUT.x, WAY_OUT.z, fieldActors(worldId).gate);
+          }
         } else if (live.pigRide > 0 && !live.house) {
           live.pigRide = Math.max(0, live.pigRide - dt);
           live.x = live.pigX;
@@ -5186,6 +5198,7 @@ function FlyingArrows({
       if (live.bombs.length || live.booms.length || live.arrows.length) clearShots();
     }
     const freeze = paused || live.paused || live.doorMath;
+    if (live.liftUp && worldId !== "crater") live.liftUp = null;
     const rt = puzzle.current;
     const foes = fieldActors(worldId).enemies;
 

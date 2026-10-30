@@ -595,6 +595,8 @@ export const live = {
   bossTitle: null as string | null,
   /** Brief 20 phase 7c: Ashmaw's "Cool the core" problem - open while asked, then right / wrong. */
   coreQuiz: null as null | "open" | "right" | "wrong",
+  /** Brief 20 phase 7d: riding the stone lift up out of the Cinder Pit after taking the Fire Jewel. */
+  liftUp: null as null | { t: number; warped?: boolean },
   bossTitleT: 0,
   bossSeen: -9,
   bossHp: 0,

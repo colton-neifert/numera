@@ -1,0 +1,41 @@
+// Brief 20 phase 7d QA: take the Fire Jewel on Ashmaw's island -> the round stone lifts you up -> fade -> Waystone Hollow (no hub card).
+import { chromium } from "playwright";
+const OUT = process.env.OUT || "screenshots/run164";
+const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+const p = await b.newPage({ viewport: { width: 960, height: 600 } });
+p.setDefaultTimeout(180000);
+const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
+await p.goto((process.env.URL || "http://127.0.0.1:8080/") + "?gfx=low", { waitUntil: "domcontentloaded" });
+await p.waitForFunction(() => Boolean(window.__gameTest));
+await p.evaluate(() => window.__gameTest.boot());
+await p.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest, null, { timeout: 90000 });
+await p.addStyleTag({ content: "button.bg-black{display:none!important}" });
+await p.waitForTimeout(2000);
+const L = (f, a) => p.evaluate(f, a);
+const W = (ms) => p.waitForTimeout(ms);
+const res = {};
+await L(() => { const g = window.__gameTest; g.set({ hasSword: true, hasShield: true, hasBombs: true, heroOutfit: "fire", quests: { leftTown: 1, wayMet: 2, ashmaw: 1 } }); g.enter("crater"); });
+await p.waitForFunction(() => window.__gameTest.get().world === "crater", null, { timeout: 60000 });
+await W(4000);
+for (let i = 0; i < 12 && (await L(() => Boolean(window.__gameTest.live().story))); i++) { await p.keyboard.press("Space"); await W(600); }
+const A = await L(() => window.__ashmaw.ARENA);
+for (let k = 0; k < 2; k++) { await L((a) => { window.__gameTest.live().warpTo = { x: 0, z: a.z + 5 }; }, A); await W(1200); }
+await L((c) => window.__controlsTest.setShot(c), { x: -4, y: 3.5, z: A.z + 8, lx: 0, ly: 1.2, lz: A.z });
+await W(1500);
+await p.screenshot({ path: `${OUT}/p7d-jewel-stone.png` });
+await L((a) => { const o = window.__gameTest.live(); o.x = a.x; o.z = a.z + 0.3; }, A);
+await p.waitForFunction(() => window.__gameTest.get().gems.ruby, null, { timeout: 20000 });
+res.gem = await L(() => window.__gameTest.get().gems);
+await p.waitForFunction(() => Boolean(window.__gameTest.live().liftUp), null, { timeout: 20000 });
+await L(() => { for (const b of document.querySelectorAll("button")) if (/^(OK|Got it|Continue)$/i.test(b.textContent.trim())) b.click(); });
+await L((c) => window.__controlsTest.setShot(c), { x: -5, y: 3, z: A.z + 7, lx: 0, ly: 2.5, lz: A.z });
+await p.waitForFunction(() => (window.__gameTest.live().liftUp?.t ?? 0) > 1.3, null, { timeout: 20000 });
+await p.screenshot({ path: `${OUT}/p7d-lift-ride.png` });
+res.lift = await L(() => ({ y: window.__gameTest.live().y, worlds: window.__gameTest.get().worlds }));
+await L(() => window.__controlsTest?.setShot?.(null));
+await p.waitForFunction(() => window.__gameTest.get().world === "meadow", null, { timeout: 30000 });
+await W(5000);
+res.after = await L(() => ({ world: window.__gameTest.get().world, screen: window.__gameTest.get().screen, realm: window.__gameTest.live().realm, x: window.__gameTest.live().x, z: window.__gameTest.live().z, lift: window.__gameTest.live().liftUp }));
+await p.screenshot({ path: `${OUT}/p7d-hollow-arrive.png` });
+console.log("RES", JSON.stringify(res), "errors", errs.length, errs.slice(0, 3).join(" | "));
+await b.close();

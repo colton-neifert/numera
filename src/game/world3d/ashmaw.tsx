@@ -226,6 +226,32 @@ export function Ashmaw() {
     <group>
       <ArenaDress pillarsRef={pillarsRef} />
       {gone ? <AshPile /> : <Wolf pillarsRef={pillarsRef} />}
+      {gone ? <LiftStone /> : null}
+    </group>
+  );
+}
+
+/** Brief 20 phase 7d: the round floor stone under the jewel; it rises as a lift when you take the jewel. */
+function LiftStone() {
+  const g = useRef<THREE.Group>(null);
+  const glow = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ff8a2a", side: THREE.DoubleSide }), []);
+  useEffect(() => () => glow.dispose(), [glow]);
+  useFrame(() => {
+    if (!g.current) return;
+    const lift = live.liftUp;
+    g.current.position.y = lift ? Math.min(4.5, lift.t * 1.6) : 0;
+    const k = lift ? 1 + Math.sin(live.playT * 12) * 0.3 : 0.55 + Math.sin(live.playT * 2) * 0.15;
+    glow.color.setRGB(k, 0.54 * k, 0.16 * k);
+  });
+  return (
+    <group ref={g} position={[ARENA.x, 0, ARENA.z]}>
+      <mesh position={[0, -0.12, 0]}>
+        <cylinderGeometry args={[1.7, 1.55, 0.44, 20]} />
+        {lamb("#6a5444", { kind: "stone" })}
+      </mesh>
+      <mesh position={[0, 0.105, 0]} rotation={[-Math.PI / 2, 0, 0]} material={glow}>
+        <ringGeometry args={[1.25, 1.4, 32]} />
+      </mesh>
     </group>
   );
 }
