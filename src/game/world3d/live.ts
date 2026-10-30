@@ -593,6 +593,8 @@ export const live = {
   /** In a fire-temple heat zone this frame. */
   inHeat: false,
   bossTitle: null as string | null,
+  /** Brief 20 phase 7c: Ashmaw's "Cool the core" problem - open while asked, then right / wrong. */
+  coreQuiz: null as null | "open" | "right" | "wrong",
   bossTitleT: 0,
   bossSeen: -9,
   bossHp: 0,

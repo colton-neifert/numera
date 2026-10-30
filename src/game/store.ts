@@ -93,7 +93,7 @@ type GameStore = {
   currentWorld: WorldId | null;
   resumeAt: { x: number; y: number } | null;
   combat: CombatState | null;
-  doorQuiz: { houseId: string; tries: number; kind: "door" | "chest" | "heart" | "fish" | "shake" | "shroom" | "talk" | "read" | "climb" | "pack" | "wake" | "mail" | "menu" | "host" | "boss"; need?: number } | null;
+  doorQuiz: { houseId: string; tries: number; kind: "door" | "chest" | "heart" | "fish" | "shake" | "shroom" | "talk" | "read" | "climb" | "pack" | "wake" | "mail" | "menu" | "host" | "boss" | "core"; need?: number } | null;
   lastResult: "win" | "lose" | null;
   heroName: string;
   heroGender: "boy" | "girl";
@@ -237,7 +237,7 @@ type GameStore = {
   goMarket: () => void;
   enterWorld: (world: WorldId) => void;
   startEncounter: (encounter: Encounter, at: { x: number; y: number }, style?: StrikeStyle) => void;
-  startDoorQuiz: (houseId: string, kind?: "door" | "chest" | "heart" | "fish" | "shake" | "shroom" | "talk" | "read" | "climb" | "wake" | "mail" | "menu" | "host" | "boss" | "pack") => void;
+  startDoorQuiz: (houseId: string, kind?: "door" | "chest" | "heart" | "fish" | "shake" | "shroom" | "talk" | "read" | "climb" | "wake" | "mail" | "menu" | "host" | "boss" | "pack" | "core") => void;
   startHeartQuiz: () => void;
   startFishQuiz: () => void;
   startHarvestQuiz: (kind: "shake" | "shroom" | "talk" | "read" | "climb", id: string) => void;
@@ -1056,6 +1056,8 @@ export const useGame = create<GameStore>()(
           live.pendingTalk = q.houseId;
           live.talking = true;
         }
+        // Brief 20 phase 7c: closing Ashmaw's "Cool the core" problem counts as a miss (he shakes free, no damage).
+        if (q?.kind === "core") live.coreQuiz = "wrong";
         if (q?.kind === "boss") {
           get().hurtField(12, true);
           live.hint = "Rook does not wait.";
@@ -1276,6 +1278,16 @@ export const useGame = create<GameStore>()(
           } else {
             set({ doorQuiz: { houseId: q.houseId, tries: q.tries - 1, kind: q.kind } });
           }
+          return;
+        }
+        if (q.kind === "core") {
+          // Brief 20 phase 7c: Ashmaw's core. Right = the final hit; wrong = he shakes free (no damage in the first
+          // boss) and you try again the next time he is down.
+          live.doorMath = false;
+          live.paused = false;
+          set({ doorQuiz: null });
+          live.coreQuiz = correct ? "right" : "wrong";
+          if (correct) sfx.ok();
           return;
         }
         if (q.kind === "boss") {

@@ -148,6 +148,8 @@ export function FightOverlay() {
                 ? "Prove you can pick"
               : doorQuiz?.kind === "talk"
                 ? "Quick math before you talk"
+              : doorQuiz?.kind === "core"
+                ? "Cool the core!"
               : doorQuiz?.kind === "boss"
                 ? doorQuiz.need && doorQuiz.need > 1
                   ? `Rook waits — ${doorQuiz.need} proofs`
@@ -181,6 +183,8 @@ export function FightOverlay() {
                 ? " · get it right for 5 rupees"
               : doorQuiz?.kind === "talk"
                 ? " · wrong is OK too"
+              : doorQuiz?.kind === "core"
+                ? " · right = the last hit, wrong = try again"
               : doorQuiz?.kind === "fish"
                 ? " · right to catch. Wrong — it may get away"
                 : doorQuiz?.kind === "shake" || doorQuiz?.kind === "shroom"
@@ -201,6 +205,7 @@ export function FightOverlay() {
           doorQuiz?.kind === "menu" ||
           doorQuiz?.kind === "host" ||
           doorQuiz?.kind === "boss" ||
+          doorQuiz?.kind === "core" ||
           doorQuiz?.kind === "door" ? (
             <button
               type="button"

@@ -46,7 +46,7 @@ import {
  * Bloodless defeat: the cracks go dark, he crumbles into cooling rock and ash; a heart container; the Fire Jewel.
  * Leave the room mid-fight and he is back asleep at full health when you return.
  */
-type St = "sleep" | "wake" | "prowl" | "crouch" | "pounce" | "land" | "rear" | "breath" | "stun" | "getup" | "slamTell" | "slamRing" | "howl" | "crumble" | "gone";
+type St = "core" | "sleep" | "wake" | "prowl" | "crouch" | "pounce" | "land" | "rear" | "breath" | "stun" | "getup" | "slamTell" | "slamRing" | "howl" | "crumble" | "gone";
 
 export const ashStats = { swallows: 0, hits: 0, clanks: 0, breathHits: 0, pounceHits: 0, lava: 0, pillarsDown: 0, slams: 0, ringHits: 0, howls: 0, embers: 0, emberHits: 0 };
 const brain = {
@@ -595,6 +595,16 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
         if (!live.swinging && !live.spinning) b.hitLatch = false;
         if (swung && !b.hitLatch && (dc < 3.4 || dHero < BODY_R + 2.2)) {
           b.hitLatch = true;
+          if (b.hp <= 1) {
+            // Brief 20 phase 7c: the last time he falls, a number problem appears on his core ("Cool the core").
+            b.st = "core";
+            b.t = 0;
+            live.coreQuiz = "open";
+            sfx.hit();
+            live.swinging = false;
+            g.startDoorQuiz("ashmaw", "core");
+            break;
+          }
           b.hp -= 1;
           ashStats.hits++;
           live.hitStop = Math.max(live.hitStop, 0.09);
@@ -623,6 +633,27 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
         }
         break;
       }
+      case "core":
+        // the problem is up (the world is paused while it shows); act on the answer once it closes
+        if (live.coreQuiz === "right") {
+          live.coreQuiz = null;
+          b.hp = 0;
+          ashStats.hits++;
+          b.st = "crumble";
+          b.t = 0;
+          live.spark = 1;
+          live.hitStop = Math.max(live.hitStop, 0.12);
+          sfx.hit();
+          sfx.howl();
+          live.hint = "The core cools... Ashmaw crumbles!";
+        } else if (live.coreQuiz === "wrong" || (live.coreQuiz === "open" && !g.doorQuiz && b.t > 0.5)) {
+          live.coreQuiz = null;
+          b.st = "getup";
+          b.t = 0;
+          sfx.growl();
+          live.hint = "He shook free! Bomb his mouth again, then try the core.";
+        }
+        break;
       case "getup":
         if (b.t > TIMES.getUp) {
           b.st = "prowl";
@@ -711,7 +742,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
     }
     if (b.st === "crumble" || b.st === "gone") b.rain = [];
     // stinging touch while he stands (not while down)
-    if (fighting && b.st !== "stun" && b.st !== "pounce" && dHero < BODY_R + 0.7 && live.y < 2) hurtHero(HURT.touch, true);
+    if (fighting && b.st !== "stun" && b.st !== "core" && b.st !== "getup" && b.st !== "wake" && b.st !== "pounce" && dHero < BODY_R + 0.7 && live.y < 2) hurtHero(HURT.touch, true);
 
     // --- boss bar
     if (fighting || b.st === "crumble") {
@@ -767,7 +798,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
     } else if (st === "slamTell") {
       crouch = 0.5 * (1 - clamp01(u / 0.3));
       glowK = 1.5 + Math.sin(u * 24) * 0.3;
-    } else if (st === "stun") {
+    } else if (st === "stun" || st === "core") {
       const k = ease(clamp01(u / 0.5));
       roll = 1.15 * k;
       sink = 1.0 * k;
@@ -797,13 +828,13 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
       const ph = i === 0 || i === 3 ? 1 : -1;
       lg.rotation.x = stride * ph + (st === "pounce" ? (i < 2 ? -0.7 : 0.6) : 0);
       // crouching folds the legs instead of sinking them through the floor
-      lg.scale.y = 1 - Math.min(0.45, crouch * 0.28 + (st === "stun" || st === "crumble" ? 0.3 : 0));
+      lg.scale.y = 1 - Math.min(0.45, crouch * 0.28 + (st === "stun" || st === "core" || st === "crumble" ? 0.3 : 0));
     });
     mats.glow.color.setScalar(glowK);
     mats.flame.color.set(p2 ? "#8fd8ff" : "#ff8a2a");
-    mats.flame.opacity = st === "stun" || st === "crumble" ? 0.25 : 0.85;
+    mats.flame.opacity = st === "stun" || st === "core" || st === "crumble" ? 0.25 : 0.85;
     if (core.current) {
-      const down = st === "stun";
+      const down = st === "stun" || st === "core";
       core.current.scale.setScalar(down ? 1.25 + Math.sin(live.playT * 10) * 0.15 : 0.9);
       mats.core.color.set(down ? "#fff2a0" : st === "crumble" ? "#3a2a22" : "#ff7a20");
     }
