@@ -9,7 +9,7 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { sfx } from "../audio";
 import { useGame } from "../store";
-import { FIRE_NEEDS_WAYSTONE } from "../order";
+import { FIRE_NEEDS_WAYSTONE, marshRevealed, riseTalkDue } from "../order";
 import { StoneWolf } from "./caveMouth";
 import { CASTLE_FIELD, castleFieldD, fieldEdgePoint, heightAt } from "./field";
 import { live } from "./live";
@@ -17,7 +17,7 @@ import { lamb } from "./mats";
 import { beginRealm, onSurface } from "./realms";
 import { rockDetailMaterial, rockGeo, subdivideRock } from "./rockMat";
 import { StaticMerge } from "./staticMerge";
-import { GARROW_AT, PLUG_R, SHAFT_DEPTH, WAY, WAY_BEDROLL, WAY_FIRE, WAY_FLOOR, WAY_GAP_HALF, WAY_LOG, WAY_MARK, WAY_R, WAY_SPAWN, WAY_STONE, WAY_WOLVES } from "./waystoneShape";
+import { GARROW_AT, PLUG_R, SHAFT_DEPTH, WAY, WAY_BEDROLL, WAY_FAR_SPAWN, WAY_FIRE, WAY_FLOOR, WAY_GAP_HALF, WAY_LOG, WAY_MARK, WAY_R, WAY_RISE_FROM, WAY_SPAWN, WAY_STONE, WAY_WOLVES } from "./waystoneShape";
 
 // ---------------------------------------------------------------- the Oakstead side: a dark gap in the road cliff
 /** Field-edge angle of the gap: west of the south ("village") road gate, clear of its rock block. */
@@ -42,6 +42,15 @@ function OaksteadGap() {
   const yaw = Math.atan2(GAP.nx, GAP.nz); // local +z = out from the cliff
   return (
     <group position={[GAP.x, y, GAP.z]} rotation={[0, yaw, 0]}>
+      <GapRocks />
+    </group>
+  );
+}
+
+/** A dark crack in a cliff face: rock sides and roof, flanking buttresses, a lintel boulder; local +z = out of the rock. */
+function GapRocks() {
+  return (
+    <>
       <StaticMerge>
         {/* the recess: dark rock sides and roof, black at the back, set into the outer face */}
         {[-1, 1].map((s) => (
@@ -54,8 +63,9 @@ function OaksteadGap() {
           <boxGeometry args={[3.6, 0.8, 4.2]} />
           {lamb("#3a2e24", { kind: "stone" })}
         </mesh>
-        <mesh position={[0, 0.02, -1.4]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[2.6, 4.4]} />
+        {/* a low dark floor slab (covers any bump of turf inside the crack) */}
+        <mesh position={[0, -0.12, -1.4]}>
+          <boxGeometry args={[2.6, 0.5, 4.4]} />
           {lamb("#4a3a2a", { kind: "stone" })}
         </mesh>
         {/* flanking buttresses and a lintel boulder so it reads as a crack in the cliff, not a door */}
@@ -81,11 +91,45 @@ function OaksteadGap() {
         <planeGeometry args={[2.6, 4.6]} />
         <meshBasicMaterial color="#050608" transparent opacity={0.35} depthWrite={false} />
       </mesh>
-    </group>
+    </>
   );
 }
 
 /** Field collision at the gap: the cliff collider already stops you at its foot; nothing extra needed. */
+
+// Brief 20 phase 8: the Hollow sits inside the thick road cliff. Its far gap comes out on the FIELD side of the same
+// cliff (the inner face, IN_FACE m past the field edge), so the Hollow is a short cut between Oakstead and the field.
+const IN_FACE = 1.6;
+function innerFrame() {
+  const p = fieldEdgePoint(GAP_A, IN_FACE);
+  return { x: p.x, z: p.z, nx: -GAP.nx, nz: -GAP.nz }; // +n = out of the rock, into the field
+}
+export const FAR_GAP = innerFrame();
+/** Where you come out on the field: at the far gap's lip, facing into the field. */
+export const FAR_OUT = { x: FAR_GAP.x + FAR_GAP.nx * 0.5, z: FAR_GAP.z + FAR_GAP.nz * 0.5, yaw: Math.atan2(-FAR_GAP.nx, -FAR_GAP.nz) };
+
+/** The far gap's field-side mouth: a dark crack in the inner cliff face, drawn only once it has opened. */
+function FieldFarGap() {
+  const cleared = useGame((s) => s.worldsCleared);
+  const quests = useGame((s) => s.quests);
+  if (!marshRevealed(cleared, quests)) return null;
+  const y = heightAt(FAR_GAP.x, FAR_GAP.z);
+  const yaw = Math.atan2(FAR_GAP.nx, FAR_GAP.nz);
+  return (
+    <group position={[FAR_GAP.x, y, FAR_GAP.z]} rotation={[0, yaw, 0]}>
+      <GapRocks />
+      <StaticMerge>
+        {/* the rocks that blocked it, rolled aside */}
+        <mesh geometry={rockGeo(0.8, 3)} position={[2.3, 0.35, 1.3]} castShadow>
+          {lamb("#7a6048", { kind: "stone" })}
+        </mesh>
+        <mesh geometry={rockGeo(0.6, 4)} position={[-2.1, 0.25, 1.1]} castShadow>
+          {lamb("#80664a", { kind: "stone" })}
+        </mesh>
+      </StaticMerge>
+    </group>
+  );
+}
 
 // ---------------------------------------------------------------- the Hollow
 const L = (lx: number, lz: number) => ({ x: WAY.x + lx, z: WAY.z + lz });
@@ -123,7 +167,8 @@ function cliffGeo() {
   };
   for (let i = 0; i < N; i++) {
     const a = ((i + 0.5) / N) * Math.PI * 2;
-    const inGap = Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) < gapHalfA;
+    // the way in (south, -z) and, brief 20 phase 8, the far gap (north, +z); the far one is plugged with boulders until it opens
+    const inGap = Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) < gapHalfA || Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < gapHalfA;
     for (let r = 0; r < rows.length - 1; r++) {
       if (inGap && rows[r + 1]![1] <= 4.9) continue; // the way-in slot, low in the south wall
       const A = vert(i, r), B = vert(i + 1, r), C = vert(i + 1, r + 1), D = vert(i, r + 1);
@@ -276,7 +321,7 @@ function shaftGeo() {
 }
 
 /** Brief 20 phase 5 effects state, driven by the cutscene (stepCine) and read by the meshes. */
-export const wayFx = { ring: 0, crack: 0, drop: -1 };
+export const wayFx = { ring: 0, crack: 0, drop: -1, far: 0, beam: 0, rise: 0 };
 const RAIL_R = PLUG_R + 0.55;
 const TO_STONE = Math.atan2(WAY_STONE.x - WAY_MARK.x, WAY_STONE.z - WAY_MARK.z); // the rail's opening faces the Waystone
 
@@ -333,6 +378,7 @@ function Plug() {
         <circleGeometry args={[PLUG_R * 0.86, 20]} />
         <meshBasicMaterial color="#2a0c04" fog={false} />
       </mesh>
+      <RiseStone />
       <group ref={plug}>
         {wedges.map((g, i) => (
           <group key={i} ref={(o) => { parts.current[i] = o; }} position={[0, 0.012, 0]}>
@@ -384,6 +430,34 @@ function Plug() {
           })}
         </StaticMerge>
       </group>
+    </group>
+  );
+}
+
+/** Brief 20 phase 8: the Fire Jewel's round stone, carrying him up the shaft (wayFx.rise = metres below the floor). */
+function RiseStone() {
+  const g = useRef<THREE.Group>(null);
+  const glow = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(() => {
+    if (!g.current) return;
+    const on = live.cine?.kind === "rise" && wayFx.rise > -0.5;
+    g.current.visible = on;
+    g.current.position.y = -wayFx.rise;
+    if (glow.current) {
+      const k = 0.7 + Math.sin(live.playT * 10) * 0.3;
+      glow.current.color.setRGB(k, 0.54 * k, 0.16 * k);
+    }
+  });
+  return (
+    <group ref={g} visible={false}>
+      <mesh position={[0, -0.22, 0]}>
+        <cylinderGeometry args={[PLUG_R - 0.5, PLUG_R - 0.65, 0.44, 20]} />
+        {lamb("#6a5444", { kind: "stone" })}
+      </mesh>
+      <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[PLUG_R - 0.95, PLUG_R - 0.8, 32]} />
+        <meshBasicMaterial ref={glow} color="#ff8a2a" side={THREE.DoubleSide} />
+      </mesh>
     </group>
   );
 }
@@ -465,6 +539,100 @@ function Waystone() {
           </group>
         );
       })}
+    </group>
+  );
+}
+
+/**
+ * Brief 20 phase 8: once Garrow has told you about water, the Waystone sends a soft blue beam up into the sky (and a
+ * matching one stands over the pond, pondSwirl.tsx). Additive, no lights; it fades once the Water Jewel is yours.
+ */
+function StoneBeam() {
+  const inner = useRef<THREE.MeshBasicMaterial>(null);
+  const outer = useRef<THREE.MeshBasicMaterial>(null);
+  const g = useRef<THREE.Group>(null);
+  const geo = useMemo(() => beamGeo(0.3, 0.42, 60), []);
+  const glow = useMemo(() => beamGeo(0.9, 1.3, 60), []);
+  useFrame(({ clock }) => {
+    const b = wayFx.beam;
+    if (g.current) g.current.visible = b > 0.01;
+    const k = 0.9 + Math.sin(clock.elapsedTime * 2.2) * 0.1;
+    if (inner.current) inner.current.opacity = b * 0.5 * k;
+    if (outer.current) outer.current.opacity = b * 0.22 * k;
+  });
+  return (
+    <group ref={g} position={[WAY_STONE.x, WAY_FLOOR + 5.4, WAY_STONE.z]} visible={false}>
+      <mesh geometry={geo}>
+        <meshBasicMaterial ref={inner} vertexColors transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} fog={false} />
+      </mesh>
+      <mesh geometry={glow}>
+        <meshBasicMaterial ref={outer} vertexColors transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} fog={false} />
+      </mesh>
+    </group>
+  );
+}
+
+/** A soft open beam: brightest a little above its foot, fading out toward the sky (vertex colour; additive). */
+export function beamGeo(r0: number, r1: number, h: number) {
+  const c = new THREE.CylinderGeometry(r0, r1, h, 14, 10, true);
+  c.translate(0, h / 2, 0);
+  const p = c.getAttribute("position") as THREE.BufferAttribute;
+  const col: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getY(i) / h; // 0 foot .. 1 top
+    const k = Math.min(1, t * 12) * Math.pow(1 - t, 1.6);
+    col.push(0.22 * k, 0.48 * k, 1.0 * k);
+  }
+  c.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  return c;
+}
+
+/** Brief 20 phase 8: boulders that plug the far gap; when Garrow says it's open they sink into the ground with dust. */
+const PUFFS = [[-1.6, 0.2], [1.5, 0.4], [-0.5, -0.6], [0.7, -0.9], [0.1, 0.9]] as const;
+function FarPlug() {
+  const g = useRef<THREE.Group>(null);
+  const puffs = useRef<(THREE.Mesh | null)[]>([]);
+  const dust = useMemo(() => new THREE.MeshLambertMaterial({ color: "#c2ae8e", transparent: true, opacity: 0, depthWrite: false }), []);
+  useFrame(() => {
+    const k = wayFx.far;
+    const moving = k > 0.005 && k < 0.995;
+    if (g.current) {
+      g.current.visible = k < 0.999;
+      g.current.position.y = -k * 6.4;
+      g.current.position.x = moving ? Math.sin(live.playT * 40) * 0.05 : 0;
+    }
+    dust.opacity = moving ? 0.7 * Math.sin(k * Math.PI) : 0;
+    puffs.current.forEach((m, i) => {
+      if (!m) return;
+      m.visible = moving;
+      const s = 0.5 + k * (1.1 + (i % 3) * 0.25);
+      m.scale.set(s, s * 0.7, s);
+      m.position.y = 0.3 + k * (0.6 + (i % 2) * 0.5);
+    });
+  });
+  return (
+    <group position={[WAY.x, WAY_FLOOR, WAY.z + WAY_R + 0.6]}>
+      <group ref={g}>
+        <StaticMerge>
+          <mesh geometry={rockGeo(1.5, 2)} position={[-0.55, 1.1, 0.4]} scale={[1.0, 1.15, 1]} castShadow receiveShadow>
+            {lamb("#8a6a4a", { kind: "stone" })}
+          </mesh>
+          <mesh geometry={rockGeo(1.45, 4)} position={[0.75, 1.0, 0.7]} scale={[0.95, 1.1, 1]} castShadow receiveShadow>
+            {lamb("#7e6044", { kind: "stone" })}
+          </mesh>
+          <mesh geometry={rockGeo(1.35, 1)} position={[0.1, 3.3, 0.8]} scale={[1.2, 0.9, 1]} castShadow receiveShadow>
+            {lamb("#86684a", { kind: "stone" })}
+          </mesh>
+          <mesh geometry={rockGeo(0.7, 5)} position={[-1.3, 0.4, -0.5]} castShadow>
+            {lamb("#7a5c40", { kind: "stone" })}
+          </mesh>
+        </StaticMerge>
+      </group>
+      {PUFFS.map(([x, z], i) => (
+        <mesh key={i} ref={(m) => { puffs.current[i] = m; }} position={[x, 0.3, z - 0.8]} material={dust} visible={false}>
+          <icosahedronGeometry args={[0.8, 1]} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -594,7 +762,13 @@ function Hollow() {
         <planeGeometry args={[2.8, 5]} />
         <meshBasicMaterial color="#050608" />
       </mesh>
+      {/* brief 20 phase 8: the far slot (north), a dark crack in the cliff; boulders plug it until it opens */}
+      <group position={[WAY.x, WAY_FLOOR, WAY.z + WAY_R + 0.9]} rotation={[0, Math.PI, 0]}>
+        <GapRocks />
+      </group>
       <Waystone />
+      <StoneBeam />
+      <FarPlug />
       <Plug />
       {WAY_WOLVES.map((w, i) => (
         <group key={i} position={[w.x, WAY_FLOOR + 0.22, w.z]} scale={1.7}>
@@ -617,6 +791,7 @@ export function WaystoneHollow() {
   return (
     <>
       <OaksteadGap />
+      <FieldFarGap />
       <group ref={inner} visible={false}>
         <Hollow />
       </group>
@@ -635,7 +810,17 @@ function seenBefore() {
 }
 /** Brief 20 phase 5: the walk-in cutscene is skippable only if this device has watched it before. */
 export function wayCanSkip() {
-  return Boolean(live.cine && live.cine.t > 1 && live.cine.phase !== "fall" && live.cine.phase !== "rumble" && seenBefore());
+  const c = live.cine;
+  if (c?.kind === "rise") return Boolean(c.t > 1 && c.phase !== "open" && (c.phase !== "rise" || seenBefore()) && riseSeenBefore());
+  return Boolean(c && c.t > 1 && c.phase !== "fall" && c.phase !== "rumble" && seenBefore());
+}
+const RISE_KEY = "numera.waystoneRiseSeen";
+function riseSeenBefore() {
+  try {
+    return localStorage.getItem(RISE_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 /** The plug is gone for good once he has fallen (wayMet 2+) or the Fire Temple is done (old saves). */
@@ -760,18 +945,168 @@ function stepCine(dt: number) {
   }
 }
 
+// ---------------------------------------------------------------- brief 20 phase 8: back up, and the water reveal
+/** Where he steps off the rising stone: just outside the rope rail's gap, toward the Waystone. */
+const RISE_STEP = { x: WAY_MARK.x + Math.sin(TO_STONE) * (RAIL_R + 0.9), z: WAY_MARK.z + Math.cos(TO_STONE) * (RAIL_R + 0.9) };
+let farOpenNow = false;
+let garrowTalking = false;
+
+function startRise() {
+  live.liftArrive = false;
+  live.cine = { kind: "rise", phase: "rise", t: 0, short: false };
+  live.x = WAY_MARK.x;
+  live.z = WAY_MARK.z;
+  live.y = WAY_FLOOR - WAY_RISE_FROM;
+  live.yaw = Math.atan2(-(WAY_STONE.x - WAY_MARK.x), -(WAY_STONE.z - WAY_MARK.z));
+  live.speed = 0;
+  wayFx.rise = WAY_RISE_FROM;
+  wayFx.far = 0;
+  wayFx.beam = 0;
+}
+
+/** The gap-opening beat on its own (an old save that talks to Garrow with the Fire Jewel, wayMet 2). */
+export function startOpen() {
+  live.cine = { kind: "rise", phase: "open", t: 0, short: true };
+  live.speed = 0;
+  enterOpen();
+}
+
+/** Garrow has told you about water: remember it, then the far gap's boulders sink and the Waystone's beam fires. */
+function enterOpen() {
+  const g = useGame.getState();
+  if ((g.quests?.wayMet ?? 0) < 3) g.setQuest("wayMet", 3);
+  if ((g.quests?.heard_marsh ?? 0) < 1) g.setQuest("heard_marsh", 1);
+  try {
+    localStorage.setItem(RISE_KEY, "1");
+  } catch {
+    /* private mode */
+  }
+  sfx.grind();
+}
+
+function stepRise(dt: number) {
+  const c = live.cine!;
+  c.t += dt;
+  if (c.skip && c.phase !== "open") {
+    c.skip = false;
+    live.x = RISE_STEP.x;
+    live.z = RISE_STEP.z;
+    live.y = WAY_FLOOR;
+    live.yaw = Math.atan2(-(GARROW_AT.x - live.x), -(GARROW_AT.z - live.z));
+    live.pendingTalk = null;
+    c.phase = "open";
+    c.t = 0;
+    enterOpen();
+  }
+  live.speed = 0;
+  if (c.phase === "rise") {
+    // the round stone carries him up the shaft into the daylight, slowing as it reaches the top
+    const u = Math.min(1, c.t / 2.6);
+    const e = u * u * (3 - 2 * u);
+    wayFx.rise = WAY_RISE_FROM * (1 - e);
+    live.y = WAY_FLOOR - wayFx.rise;
+    live.grounded = true;
+    live.airVy = 0;
+    if (c.t < dt * 1.5) sfx.grind();
+    if (u < 1) live.trauma = Math.max(live.trauma, 0.08);
+    if (c.t > 2.9) {
+      wayFx.rise = 0;
+      c.phase = "walk";
+      c.t = 0;
+      sfx.stomp();
+    }
+    return;
+  }
+  if (c.phase === "walk") {
+    const dx = RISE_STEP.x - live.x, dz = RISE_STEP.z - live.z, d = Math.hypot(dx, dz);
+    live.y = WAY_FLOOR;
+    if (d > 0.06 && c.t < 6) {
+      const step = Math.min(d, 2.8 * dt);
+      live.x += (dx / d) * step;
+      live.z += (dz / d) * step;
+      live.yaw = Math.atan2(-dx, -dz);
+      live.speed = 2.8;
+    } else {
+      live.x = RISE_STEP.x;
+      live.z = RISE_STEP.z;
+      c.phase = "turn";
+      c.t = 0;
+    }
+    return;
+  }
+  if (c.phase === "turn") {
+    const want = Math.atan2(-(GARROW_AT.x - live.x), -(GARROW_AT.z - live.z));
+    const dy = Math.atan2(Math.sin(want - live.yaw), Math.cos(want - live.yaw));
+    live.yaw += dy * Math.min(1, dt * 7);
+    if (c.t > 0.45) {
+      live.yaw = want;
+      c.phase = "talk";
+      c.t = 0;
+      live.pendingTalk = "garrow";
+    }
+    return;
+  }
+  if (c.phase === "talk") {
+    if (c.t > 0.6 && !live.talking && !live.pendingTalk) {
+      c.phase = "open";
+      c.t = 0;
+      enterOpen();
+    }
+    return;
+  }
+  // open: a low rumble, the far gap's boulders sink with dust, the Waystone's blue beam shoots up; then play goes on
+  const u = Math.min(1, Math.max(0, (c.t - 0.5) / 2.2));
+  wayFx.far = u * u * (3 - 2 * u);
+  wayFx.beam = Math.min(1, Math.max(0, (c.t - 3.0) / 0.8));
+  wayFx.rise = Math.min(WAY_RISE_FROM + 2, wayFx.rise + dt * 3); // the lift stone sinks back down the shaft
+  if (c.t > 0.5 && c.t < 2.7) live.trauma = Math.max(live.trauma, 0.14);
+  if (c.t > 3.0 && c.t - dt <= 3.0) sfx.ok();
+  if (c.t > 5.2) {
+    live.cine = null;
+    wayFx.far = 1;
+    wayFx.beam = 1;
+    live.hint = "The far gap is open. Follow the blue beam to the pond and look for the swirl.";
+    live.objective = "Find the swirl in the village pond, south of Oakstead.";
+  }
+}
+
 export function stepWaystone(dt: number) {
+  // Brief 20 phase 8: coming up the shaft on the Fire Jewel's stone (Ashmaw's lift, phase 7d) - the ride up starts
+  // as soon as he's in the Hollow, under the fade-in.
+  if (live.liftArrive && live.realm === "waystone" && !live.cine) startRise();
+  else if (live.liftArrive && live.realm !== "waystone" && !live.roomWarp && !live.warp) live.liftArrive = false;
   if (live.cine) {
     if (live.realm !== "waystone") {
       live.cine = null;
       return;
     }
-    stepCine(dt);
+    if (live.cine.kind === "rise") stepRise(dt);
+    else stepCine(dt);
     return;
   }
   live.wayHoleOpen = plugGone();
+  {
+    const g0 = useGame.getState();
+    farOpenNow = marshRevealed(g0.worldsCleared, g0.quests);
+    wayFx.far = farOpenNow ? 1 : 0;
+    wayFx.beam = farOpenNow && !g0.gems.sapphire && !g0.worldsCleared.includes("marsh") ? 1 : 0;
+    wayFx.rise = -1;
+  }
   if (live.realmWarp || live.roomWarp || live.house) return;
   if (onSurface()) {
+    // Brief 20 phase 8: the far gap's field-side mouth (inner face of the same cliff) leads back into the Hollow.
+    if (farOpenNow && !live.mounted) {
+      const fx = live.x - FAR_GAP.x, fz = live.z - FAR_GAP.z;
+      const fo = fx * FAR_GAP.nx + fz * FAR_GAP.nz;
+      const fs = fx * -FAR_GAP.nz + fz * FAR_GAP.nx;
+      if (fo < 0.9 && fo > -3 && Math.abs(fs) < WAY_GAP_HALF) {
+        sfx.creak();
+        live.yaw = Math.atan2(FAR_GAP.nx, FAR_GAP.nz);
+        live.speed = 0;
+        beginRealm("waystone", "Waystone Hollow", WAY_FAR_SPAWN.x, WAY_FAR_SPAWN.z, 0, true);
+        return;
+      }
+    }
     // Walk into the gap at the cliff foot: fade, and you come in at the south of the Hollow facing the stone.
     const dx = live.x - GAP.x, dz = live.z - GAP.z;
     const out = dx * GAP.nx + dz * GAP.nz; // + = away from the cliff
@@ -792,8 +1127,25 @@ export function stepWaystone(dt: number) {
     beginRealm("surface", "", GAP_OUT.x, GAP_OUT.z, GAP_OUT.yaw, true);
     return;
   }
+  // Brief 20 phase 8: the far gap (north) comes out on Oakstead Field, once it has opened.
+  if (farOpenNow && lz > WAY_R + 0.6 && Math.abs(lx) < WAY_GAP_HALF + 0.2) {
+    sfx.creak();
+    live.yaw = Math.PI;
+    beginRealm("surface", "", FAR_OUT.x, FAR_OUT.z, FAR_OUT.yaw, true);
+    return;
+  }
   // Brief 20: meeting Garrow is remembered (quests.wayMet, heard_crater); old saves meet him the same way.
   const g = useGame.getState();
+  // Brief 20 phase 8: a save holding the Fire Jewel that hasn't heard about water yet (wayMet 2, e.g. it was saved
+  // mid ride-up) hears it from Garrow's normal talk; when that talk ends, the far gap opens the same way.
+  if (live.talking && live.talkNpc === "garrow") garrowTalking = true;
+  else if (garrowTalking && !live.talking) {
+    garrowTalking = false;
+    if (riseTalkDue(g.gems, g.worldsCleared, g.quests)) {
+      startOpen();
+      return;
+    }
+  }
   if ((g.quests?.wayMet ?? 0) < 1 && g.metNpcs.includes("garrow")) {
     g.setQuest("wayMet", 1);
     g.setQuest("heard_crater", 1);
@@ -834,13 +1186,15 @@ export function collideWay(nx: number, nz: number) {
   }
   const lx = x - WAY.x, lz = z - WAY.z;
   const inSlot = lz < 0 && Math.abs(lx) < WAY_GAP_HALF - 0.25;
+  const inFar = farOpenNow && lz > 0 && Math.abs(lx) < WAY_GAP_HALF - 0.25;
   const d = Math.hypot(lx, lz);
   const lim = WAY_R - 0.5;
-  if (!inSlot && d > lim) {
+  if (!inSlot && !inFar && d > lim) {
     x = WAY.x + (lx / d) * lim;
     z = WAY.z + (lz / d) * lim;
   }
   if (inSlot && lz < -WAY_R - 2.5) z = WAY.z - WAY_R - 2.5;
+  if (inFar && lz > WAY_R + 2.5) z = WAY.z + WAY_R + 2.5;
   push(WAY_STONE.x, WAY_STONE.z, 1.45);
   // Brief 20 phase 5: the rope rail round the open shaft (its gap faces the Waystone; step through it to jump in)
   if (live.wayHoleOpen && !live.cine) {
@@ -870,7 +1224,7 @@ export function clampWayCam(cam: THREE.Camera) {
   const dx = cam.position.x - WAY.x, dz = cam.position.z - WAY.z;
   const d = Math.hypot(dx, dz);
   const max = WAY_R - 0.8;
-  if (d > max && !(dz < 0 && Math.abs(dx) < 1.2)) {
+  if (d > max && !(dz < 0 && Math.abs(dx) < 1.2) && !(farOpenNow && dz > 0 && Math.abs(dx) < 1.2)) {
     cam.position.x = WAY.x + (dx / d) * max;
     cam.position.z = WAY.z + (dz / d) * max;
   }
@@ -896,6 +1250,20 @@ export function wayCineCam() {
   px /= pl; pz /= pl;
   if (pz > 0) { px = -px; pz = -pz; }
   const two = { x: mx + px * 6.2 - 0.8, y: WAY_FLOOR + 2.3, z: mz + pz * 6.2, lx: mx, ly: WAY_FLOOR + 1.35, lz: mz + 0.6 };
+  if (c.kind === "rise") {
+    // Brief 20 phase 8: at the rim watching him come up; then the two-shot; then a look at the far gap opening.
+    if (c.phase === "rise") {
+      Object.assign(camTo, { x: WAY_MARK.x + px * (PLUG_R + 3.4) - 1.2, y: WAY_FLOOR + 3.0, z: WAY_MARK.z + pz * (PLUG_R + 3.4), lx: WAY_MARK.x, ly: live.y + 1.0, lz: WAY_MARK.z, k: c.t < 0.1 ? 60 : 5 });
+    } else if (c.phase === "open") {
+      if (c.t < 2.9) Object.assign(camTo, { x: WAY.x - 5.0, y: WAY_FLOOR + 3.0, z: WAY.z + 4.2, lx: WAY.x + 0.3, ly: WAY_FLOOR + 2.0, lz: WAY.z + WAY_R + 1, k: c.short && c.t < 0.1 ? 60 : 2.6 });
+      // then the Waystone's beam: low behind the stone, looking up past its top into the sky
+      else Object.assign(camTo, { x: WAY_STONE.x - 4.2, y: WAY_FLOOR + 1.6, z: WAY_STONE.z - 7.5, lx: WAY_STONE.x, ly: WAY_FLOOR + 9, lz: WAY_STONE.z, k: 2.2 });
+    } else {
+      Object.assign(camTo, two);
+      camTo.k = 3;
+    }
+    return camTo;
+  }
   if (c.phase === "walk") {
     const u = Math.min(1, Math.max(0, (c.t - 0.6) / 2.5));
     const e = u * u * (3 - 2 * u);

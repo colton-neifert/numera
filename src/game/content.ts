@@ -198,7 +198,7 @@ export const WORLD_META: Record<
   },
   marsh: {
     name: "Reed Crypt",
-    region: "A wet mouth",
+    region: "The pond swirl",
     enemy: "driplet",
     bg: "/game/maps/overworld-marsh.jpg",
     sky: "#6aa0a8",

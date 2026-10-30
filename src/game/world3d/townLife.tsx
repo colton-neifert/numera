@@ -747,17 +747,18 @@ function NoticeBoard() {
     g.fillText("Then the king.", 256, 98);
     g.textAlign = "left";
     g.font = "bold 28px Georgia, serif";
-    g.fillText("Dark mouth", 40, 160);
+    // Brief 20 phase 8: the board follows the new order (one at a time; Garrow points the way).
+    g.fillText("Fire first", 40, 160);
     g.font = "22px Georgia, serif";
-    g.fillText("North of town. Orange stone.", 40, 192);
+    g.fillText("A rock gap north of town.", 40, 192);
     g.font = "bold 28px Georgia, serif";
-    g.fillText("Wet mouth", 40, 246);
+    g.fillText("Then water", 40, 246);
     g.font = "22px Georgia, serif";
-    g.fillText("Follow the river.", 40, 278);
+    g.fillText("Garrow will know where.", 40, 278);
     g.font = "bold 28px Georgia, serif";
-    g.fillText("Sealed crag", 40, 318);
+    g.fillText("Then the woods", 40, 318);
     g.font = "22px Georgia, serif";
-    g.fillText("Far east. Bring a bomb.", 40, 348);
+    g.fillText("One at a time.", 40, 348);
     const t = new CanvasTexture(c);
     t.colorSpace = SRGBColorSpace;
     t.needsUpdate = true;

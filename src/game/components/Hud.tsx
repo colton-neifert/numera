@@ -2,7 +2,8 @@ import { vPull } from "../world3d/field";
 import { useEffect, useRef, useId, useState, memo } from "react";
 import type { GemId } from "../content";
 import { GEM_META, GEM_ORDER, WORLD_META } from "../content";
-import { FIRE_NEEDS_WAYSTONE, mapTemple, nextJewelTemple } from "../order";
+import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND, mapTemple, nextJewelTemple } from "../order";
+import { SWIRL } from "../world3d/pondSwirl";
 import { GAP } from "../world3d/waystone";
 import { live } from "../world3d/live";
 import { secretToast } from "../world3d/discovery";
@@ -411,7 +412,11 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
   const next = mapTemple(cleared, quests) ?? (FIRE_NEEDS_WAYSTONE && nextJewelTemple(cleared) === "crater" ? "crater" : null);
   // Brief 20 phase 5: Fire's way in is Waystone Hollow (the gap by the castle road gate), not the old red arch.
   const found = TEMPLE_GATES.filter((g) => g.world === next).map((g) =>
-    g.world === "crater" && FIRE_NEEDS_WAYSTONE ? { ...g, x: GAP.x, z: GAP.z, label: "Waystone Hollow" } : { ...g, label: "" },
+    g.world === "crater" && FIRE_NEEDS_WAYSTONE
+      ? { ...g, x: GAP.x, z: GAP.z, label: "Waystone Hollow" }
+      : g.world === "marsh" && MARSH_BY_POND
+        ? { ...g, x: SWIRL.x, z: SWIRL.z, label: "The swirl" } // brief 20 phase 8: the pond whirlpool
+        : { ...g, label: "" },
   );
   const youRef = useRef<HTMLSpanElement>(null);
   const [stain, setStain] = useState(false);

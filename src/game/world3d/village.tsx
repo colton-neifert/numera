@@ -1,4 +1,4 @@
-import { FIRE_NEEDS_WAYSTONE } from "../order";
+import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND } from "../order";
 import { payOnce } from "./discovery";
 import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
@@ -85,6 +85,11 @@ export const ARC_MOUTHS: { world: WorldId; x: number; z: number; color: string; 
   { world: "hollow", x: -44, z: 38, color: "#7a5a3a", name: "a root arch" },
   { world: "vault", x: 76, z: 38, color: "#e8c040", name: "a crowned arch" },
 ];
+
+/** Brief 20: jewel temples whose old field arch is gone (Sun Hollow: its own mouth; Fire: the shaft; Water: the pond swirl). */
+export function noFieldArch(world: WorldId | string) {
+  return world === "cavern" || (world === "crater" && FIRE_NEEDS_WAYSTONE) || (world === "marsh" && MARSH_BY_POND);
+}
 
 export function worldGateOpen(world: WorldId, cleared: string[], gems: Record<GemId, boolean> | Record<string, boolean>) {
   // Brief 20 phase 2: the jewel temples open in order (Fire, Water, Forest); the sealed crag is gone.
@@ -768,7 +773,7 @@ const ARCH_CRAG = { back: 3.3, r: 2.9 };
 export function collideArchCrags(nx: number, nz: number) {
   if (!onSurfaceCheap()) return null;
   for (const g of [...TEMPLE_GATES, ...ARC_MOUTHS]) {
-    if (g.world === "cavern" || !worldGateOpen(g.world, useGame.getState().worldsCleared, useGame.getState().gems)) continue; // brief 20: shut = not there
+    if (noFieldArch(g.world) || !worldGateOpen(g.world, useGame.getState().worldsCleared, useGame.getState().gems)) continue; // brief 20: shut = not there
     const cx = g.x;
     const cz = g.z - ARCH_CRAG.back;
     const dx = nx - cx;
@@ -1026,7 +1031,7 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
   return (
     <group>
       <RetainingWalls />
-      {TEMPLE_GATES.filter((g) => g.world !== "cavern" && worldGateOpen(g.world, cleared, gems)).map((g) => (
+      {TEMPLE_GATES.filter((g) => !noFieldArch(g.world) && worldGateOpen(g.world, cleared, gems)).map((g) => (
         <Near key={g.world} x={g.x} z={g.z} r={160}>
           <GateArch x={g.x} z={g.z} color={g.color} open />
           <GateTrail x={g.x} z={g.z} />

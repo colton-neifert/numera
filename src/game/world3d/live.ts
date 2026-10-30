@@ -860,7 +860,17 @@ export const live = {
   /** Brief 20 phase 3: Oakstead's friendly blocker walking him back into town (townEdge.ts). */
   townBack: null as null | { t: number; x: number; z: number },
   /** Brief 20 phase 5: the Waystone Hollow cutscene (walk-in, Garrow's talk, the ground giving way, the drop). */
-  cine: null as null | { kind: "waystone"; phase: "walk" | "turn" | "talk" | "rumble" | "fall"; t: number; short: boolean; skip?: boolean },
+  cine: null as null | {
+    kind: "waystone" | "rise";
+    phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open";
+    t: number;
+    short: boolean;
+    skip?: boolean;
+  },
+  /** Brief 20 phase 8: he came up the shaft on the Fire Jewel's stone (the Hollow plays the ride-up arrival). */
+  liftArrive: false,
+  /** Brief 20 phase 8: the pond whirlpool spinning him down into the Reed Crypt. */
+  swirl: null as null | { t: number; a: number; r: number },
   /** Brief 20 phase 5: he dropped down the Waystone shaft; the Cinder Pit drops him onto the ash heap. */
   fellIn: false,
   /** Brief 20 phase 5: the Waystone plug has fallen (set each frame by waystone.tsx; read by field.ts heights). */

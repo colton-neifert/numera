@@ -13,6 +13,9 @@ export type JewelWorld = (typeof JEWEL_ORDER)[number];
  */
 export const FIRE_NEEDS_WAYSTONE = true; // phase 5: the old red arch is gone; the Waystone Hollow shaft is the way in
 
+/** Brief 20 phase 8: the Reed Crypt's way in is the pond whirlpool now; its old "wet mouth" arch is gone from the field. */
+export const MARSH_BY_POND = true;
+
 type Q = Record<string, number> | undefined | null;
 
 export function isJewelWorld(w: string): w is JewelWorld {
@@ -53,4 +56,20 @@ export function mapTemple(cleared: readonly string[], quests: Q): JewelWorld | n
  */
 export function sealedIn(world: string, cleared: readonly string[]): boolean {
   return FIRE_NEEDS_WAYSTONE && world === "crater" && !cleared.includes("crater");
+}
+
+/**
+ * Brief 20 phase 8: after the Fire Jewel, Garrow tells you about water (`heard_marsh`). Only then does the pond
+ * whirlpool (the Reed Crypt's new way in) appear, the Waystone's blue beam stand over the pond, and the Hollow's far
+ * gap open onto the field. Old saves that cleared the Cinder Pit the old way (never came up the shaft, so `wayMet`
+ * is not 2) count as told; a save that just rode the lift up (`wayMet` 2) waits for Garrow's talk.
+ */
+export function marshRevealed(cleared: readonly string[], quests: Q): boolean {
+  if ((quests?.heard_marsh ?? 0) >= 1 || cleared.includes("marsh")) return true;
+  return cleared.includes("crater") && (quests?.wayMet ?? 0) !== 2;
+}
+
+/** Brief 20 phase 8: Garrow's "you came back up" talk is still due (holding the Fire Jewel, not yet told about water). */
+export function riseTalkDue(gems: Record<string, boolean> | undefined | null, cleared: readonly string[], quests: Q): boolean {
+  return Boolean(gems?.ruby) && (quests?.wayMet ?? 0) < 3 && !marshRevealed(cleared, quests);
 }

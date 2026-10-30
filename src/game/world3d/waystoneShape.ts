@@ -32,3 +32,7 @@ export const WAY_MARK = wayAt(1.2, -3.4);
 export const WAY_OUT = wayAt(-1.2, -7.6);
 /** Where you come in from Oakstead (in the way-in slot, facing +z). */
 export const WAY_SPAWN = wayAt(0, -WAY_R - 0.2); // in the slot; the walk-through carries him ~3.4 m in
+/** Brief 20 phase 8: the far gap (north wall, local +z) that opens onto Oakstead Field after Garrow's second talk. */
+export const WAY_FAR_SPAWN = wayAt(0, WAY_R + 0.2); // in the far slot, facing -z (into the Hollow)
+/** Brief 20 phase 8: coming up the shaft on the Fire Jewel's stone: the middle of the shaft. */
+export const WAY_RISE_FROM = 7.5; // metres below the floor where the ride-up starts

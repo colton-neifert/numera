@@ -3,7 +3,7 @@ import { playerMaxHp } from "./content";
 import { useGame } from "./store";
 import { live } from "./world3d/live";
 import { CLOCK_WOOD } from "./world3d/field";
-import { TEMPLE_GATES } from "./world3d/village";
+import { TEMPLE_GATES, noFieldArch } from "./world3d/village";
 import { openShrine } from "./world3d/puzzles";
 
 export const NOTE_LETTER: Record<string, string> = {
@@ -109,7 +109,7 @@ function applySong(id: SongId) {
     live.songOpen = true;
     if (songGivesLoot()) g.healGrass();
     sfx.ok();
-    const mouth = TEMPLE_GATES.find((t) => Math.hypot(live.x - t.x, live.z - t.z) < 6);
+    const mouth = TEMPLE_GATES.find((t) => !noFieldArch(t.world) && Math.hypot(live.x - t.x, live.z - t.z) < 6);
     if (mouth && !live.house && !live.warp) {
       live.dungeonExitAt = { x: mouth.x, z: mouth.z };
       // Nothing animates gateUse, so it only jammed secrets; warp straight in (same spot the gate walk-in used).

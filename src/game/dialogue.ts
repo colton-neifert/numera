@@ -11,6 +11,7 @@ import { sfx } from "./audio";
 import { addHeart } from "./hearts";
 import { distinctLooks } from "./outfits";
 import { GARROW_AT } from "./world3d/waystoneShape";
+import { marshRevealed } from "./order";
 
 export type TalkPick = { label: string; say: TalkLine[]; act?: string };
 export type TalkLine = { speaker: string; text: string; picks?: TalkPick[] };
@@ -745,7 +746,7 @@ const NPCS_RAW: NpcDef[] = [
         text: !cleared.includes("crater")
           ? "There's a man camping in the rock gap by the castle road gate. Old stone in there too. Someone with a stick should go see."
           : !cleared.includes("marsh")
-            ? "Past the village pond, a blue arch opened in the wet bank. I heard water singing in it."
+            ? "The village pond has been swirling since this morning. Round and round. There is a blue light standing over it."
             : "East of the keep road a dark mouth opened in the hill. Two stone wolves guard it. Someone with a stick should go.",
       },
       { speaker: "Wren", text: "My cousin Ivy says she lives past the west hill. Ivy moved to the low towns. I would have heard." },
@@ -766,7 +767,7 @@ const NPCS_RAW: NpcDef[] = [
         text: !cleared.includes("crater")
           ? "A man camps in the rock gap by the castle road gate, just north of here. He talks about a fire jewel. I never went."
           : !cleared.includes("marsh")
-            ? "The wet bank past the pond has a blue arch now. People say the water jewel waits inside."
+            ? "Something is swirling in the middle of the village pond. Fish won't go near it. I never went."
             : "East of the keep road a dark mouth opened in the hill. People say a jewel waits at the back. I never went.",
       },
       { speaker: "Cole", text: "Grandfather drew a road west of the elder oak. I walked where he pointed. Grass. That is all." },
@@ -1538,8 +1539,15 @@ const NPCS_RAW: NpcDef[] = [
     lines: ({ name, hour, quests }) => {
       const night = (hour ?? 12) >= 20 || (hour ?? 12) < 6;
       const q = quests?.["finn-tally"] ?? 0;
+      // Brief 20 phase 8 rumor: once Garrow has told you about water, Finn has noticed the pond.
+      const st = useGame.getState();
+      const rumor: TalkLine[] =
+        marshRevealed(st.worldsCleared, quests) && !st.worldsCleared.includes("marsh") && !st.gems.sapphire
+          ? [{ speaker: "Finn", text: "The pond's been swirling since this morning. Round and round. The fish don't like it." }]
+          : [];
       if (q >= 2) {
         return [
+          ...rumor,
           { speaker: "Finn", text: `${name}. You brought the board. I remember who wades.` },
           { speaker: "Finn", text: "Pax pays eight a fish. Two is sixteen. Three is twenty-four. Tell him the sum. He will pretend he already knew." },
         ];
@@ -1554,17 +1562,20 @@ const NPCS_RAW: NpcDef[] = [
           sfx.ok();
         }
         return [
+          ...rumor,
           { speaker: "Finn", text: `That's the board. The marks are still in threes. Take a fish, ${name}. And six coins for the wet boots.` },
           { speaker: "Finn", text: "Pax is at his stall. Eight a fish. Two is sixteen. Don't let him round you down to a smile." },
         ];
       }
       if (night) {
         return [
+          ...rumor,
           { speaker: "Finn", text: `${name}. Fish sleep. The wind does not. It blew my tally board to the far bank, west side, in the reeds.` },
           { speaker: "Finn", text: "Three marks is one fish. Without the board I am guessing, and Pax does not buy guesses." },
         ];
       }
       return [
+          ...rumor,
         { speaker: "Finn", text: `${name}. The creek runs from this pond toward the mill. Do not drink the mill end.` },
         { speaker: "Finn", text: "The wind took my tally board. Far bank, west side, in the reeds. Three marks is a fish. Bring the board and I will pay you like one." },
       ];
@@ -1910,7 +1921,10 @@ export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
       G("A boy who wanted a crown stole them. He hid each jewel deep in the ground, with a beast to guard it."),
       G("The Waystone is the puzzle that finds them. But it can only feel one jewel at a time."),
       ...(fire
-        ? [G("And you already carry the Fire Jewel! The first ring knows it.")]
+        ? [
+            G("And you already carry the Fire Jewel! The first ring knows it."),
+            ...(water ? [] : [G("Now the stone feels water. The pond south of Oakstead. Look for the swirl.")]),
+          ]
         : [G("Right now it feels fire. Close. Very close."), G("Got the Fire Suit in your pack? Wear it where it's hot. Trust me."), G("Under us, in fact. Right under your feet."), G("Ah. It feels you too. Hold on to that shield!")]),
     ];
   }
@@ -1933,11 +1947,17 @@ export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
   }
   if (!fire) return [G(`The shaft goes straight down to the Cinder Pit, ${name}. Find the Fire Jewel. I'll keep the fire warm.`)];
   if (!water) {
-    return [
-      G(`${name}! You've got the Fire Jewel! Look, the first ring is lit. Feel that? Warm.`),
-      G("Now the stone feels water. South of Oakstead, past the pond, a blue arch in the wet bank."),
-      G("Water is tricky. Swim when you have to. Climb out when you can."),
-    ];
+    // Brief 20 phase 8: Garrow's second talk (you came back up the shaft), then the reminder once you've heard it.
+    if ((quests?.wayMet ?? 0) < 3 && (quests?.heard_marsh ?? 0) < 1) {
+      return [
+        G(`${name}! You came back up! And you've got the Fire Jewel!`),
+        G("Look, the first ring is lit. Feel that? Warm."),
+        G("Now the stone feels water. The pond south of Oakstead. Look for the swirl."),
+        G("Water is tricky. Swim when you have to. Climb out when you can."),
+        G("The gap behind me is open now. The whole field is yours."),
+      ];
+    }
+    return [G(`The pond, ${name}. The swirl in the middle. Jump right in.`), G("Kind, true, and brave. That's the whole trick.")];
   }
   return [
     G("Two rings! Fire and water. You're getting good at this."),

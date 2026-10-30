@@ -79,7 +79,7 @@ import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind
 import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
-import { heightAt, pondU, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, moatGate, vPull } from "./field";
+import { heightAt, pondU, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, moatGate, vPull } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import {
@@ -132,6 +132,7 @@ import {
   ARC_MOUTHS,
   collideArchCrags,
   worldGateOpen,
+  noFieldArch,
   PADDOCK,
   inVillage,
   villageTrace,
@@ -235,9 +236,10 @@ import { NightLife } from "./nightLife";
 import { CaveMouth } from "./caveMouth";
 import { resetTownEdge, watchTownEdge } from "./townEdge";
 import { WaystoneHollow, clampWayCam, collideWay, stepWaystone, wayCineCam } from "./waystone";
-import { inWayZone, WAY_OUT } from "./waystoneShape";
+import { inWayZone, WAY_MARK, WAY_OUT } from "./waystoneShape";
+import { PondSwirl, stepPondSwirl } from "./pondSwirl";
 import { AshLanding, ashFall } from "./ashLanding";
-import { FIRE_NEEDS_WAYSTONE, sealedIn } from "../order";
+import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND, sealedIn } from "../order";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
@@ -2699,7 +2701,7 @@ function Player({
     if (worldId === "meadow" && !live.house) {
       const st = useGame.getState();
       for (const g of TEMPLE_GATES) {
-        if (!worldGateOpen(g.world, st.worldsCleared, st.gems)) continue;
+        if (noFieldArch(g.world) || !worldGateOpen(g.world, st.worldsCleared, st.gems)) continue; // brief 20 phase 8: no wet mouth
         if (Math.hypot(live.x - g.x, live.z - g.z) < 2.05) {
           live.nearGate = g.world;
           break;
@@ -2860,6 +2862,7 @@ function Player({
       Boolean(live.wallPath) ||
       Boolean(live.townBack) ||
       Boolean(live.cine) ||
+      Boolean(live.swirl) ||
       Boolean(live.tunnel) ||
       Boolean(live.flyover) ||
       live.sleepPhase !== "" ||
@@ -3719,7 +3722,9 @@ function Player({
           live.grounded = true;
           if (live.liftUp.t > 2.4 && !live.liftUp.warped) {
             live.liftUp.warped = true;
-            beginRoomWarp("meadow", WAY_OUT.x, WAY_OUT.z, fieldActors(worldId).gate);
+            // Brief 20 phase 8: he comes up the shaft on the stone (waystone.tsx stepRise), then Garrow's second talk.
+            live.liftArrive = true;
+            beginRoomWarp("meadow", WAY_MARK.x, WAY_MARK.z);
           }
         } else if (live.pigRide > 0 && !live.house) {
           live.pigRide = Math.max(0, live.pigRide - dt);
@@ -4189,6 +4194,9 @@ function Player({
     if (worldId === "meadow") stepDeep(Boolean(talk) && !leapTook && !freeze);
     // Brief 20 phase 4: Waystone Hollow's way in / out.
     if (worldId === "meadow") stepWaystone(dt);
+    // Brief 20 phase 8: the pond whirlpool down to the Reed Crypt.
+    if (worldId === "meadow") stepPondSwirl(dt);
+    else live.swirl = null;
     // Run 157 PANTRY: pick bananas / flowers, open the cook fire.
     // Run 161 SHIRT_OFF: villagers remark on the bare-chested hero.
     stepShirtReact(dt, Boolean(freeze) || Boolean(live.talking) || Boolean(live.leap));
@@ -4298,6 +4306,7 @@ function Player({
             : SECRET_MOUTHS.find((t) => t.world === worldId) ?? ARC_MOUTHS.find((t) => t.world === worldId) ?? null;
         // Brief 20 phase 5: the Cinder Pit comes out in Waystone Hollow, beside the shaft (its field arch is gone).
         if (worldId === "crater" && FIRE_NEEDS_WAYSTONE) beginRoomWarp("meadow", WAY_OUT.x, WAY_OUT.z, fieldActors(worldId).gate);
+        else if (worldId === "marsh" && MARSH_BY_POND) beginRoomWarp("meadow", DOCK.x + 1.6, DOCK.z, fieldActors(worldId).gate); // brief 20 phase 8: out on the pond dock
         else if (worldId === "keep") beginRoomWarp("meadow", 0, KEEP_Z - 14, { x: 0, z: KEEP_Z - 12 });
         else if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, fieldActors(worldId).gate);
         else beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, fieldActors(worldId).gate);
@@ -4371,6 +4380,7 @@ function Player({
         // Marsh/crater: out in front of their own gate (see the talk-key exit above). Others unchanged.
         // Brief 20 phase 5: the Cinder Pit comes out in Waystone Hollow, beside the shaft.
         if (worldId === "crater" && FIRE_NEEDS_WAYSTONE) beginRoomWarp("meadow", WAY_OUT.x, WAY_OUT.z, gate);
+        else if (worldId === "marsh" && MARSH_BY_POND) beginRoomWarp("meadow", DOCK.x + 1.6, DOCK.z, gate); // brief 20 phase 8: the pond dock
         else if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, gate);
         else {
           const back = secret ?? CAVE_MOUTH;
@@ -6776,6 +6786,7 @@ function WorldScene({
       {worldId === "meadow" ? <ForestPocket /> : null}
       {worldId === "meadow" && !inside ? <Deepwood /> : null}
       {worldId === "meadow" && !inside ? <WaystoneHollow /> : null}
+      {worldId === "meadow" && !inside ? <PondSwirl /> : null}
       {worldId === "crater" ? <AshLanding /> : null}
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}

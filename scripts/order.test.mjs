@@ -88,3 +88,19 @@ test("phase 6: the Fire Temple is shorter and an old resume past its new back wa
   // other temples keep their rooms
   assert.deepEqual(l.clampResumeToRooms("marsh", 3, l.roomZ(11)), { x: 3, z: l.roomZ(11) });
 });
+
+test("phase 8: the water reveal waits for Garrow's talk after the ride up", () => {
+  // fresh path: fell (wayMet 2), rode the lift up (crater cleared) -> not yet revealed; talk due
+  assert.equal(o.marshRevealed(["crater"], { wayMet: 2 }), false);
+  assert.equal(o.riseTalkDue({ ruby: true }, ["crater"], { wayMet: 2 }), true);
+  // Garrow's talk: wayMet 3 + heard_marsh
+  assert.equal(o.marshRevealed(["crater"], { wayMet: 3, heard_marsh: 1 }), true);
+  assert.equal(o.riseTalkDue({ ruby: true }, ["crater"], { wayMet: 3, heard_marsh: 1 }), false);
+  // old saves that cleared Fire the old way count as told
+  assert.equal(o.marshRevealed(["crater"], {}), true);
+  assert.equal(o.marshRevealed(["crater"], { wayMet: 1 }), true);
+  assert.equal(o.marshRevealed(["cavern", "crater", "marsh"], {}), true);
+  // nothing cleared: hidden
+  assert.equal(o.marshRevealed([], { wayMet: 2 }), false);
+  assert.equal(o.riseTalkDue({}, [], { wayMet: 2 }), false);
+});

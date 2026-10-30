@@ -29,7 +29,7 @@ export function nextStep(s: {
       : "The Fire Jewel is first. The shaft in Waystone Hollow drops into the Cinder Pit. Light the bowls the way the wall counts: one, then two, then three.";
   }
   if (!s.gems.sapphire) {
-    return "The Water Jewel is next. A blue arch waits on the wet bank past the village pond. Push matching stones. Hit the eye. The wall’s colors are not left to right.";
+    return "The Water Jewel is next. A swirl turns in the village pond south of Oakstead, under a blue beam. Swim right into it. Push matching stones. Hit the eye. The wall’s colors are not left to right.";
   }
   if (!s.hasOcarina) {
     return "A reed flute sits in a chest near the shrine. Walk up to it.";

@@ -66,7 +66,7 @@ export function askClue(raw: string, s: HintSnap): string {
 
   if (has(q, "gem", "shrine", "sum", "orange", "spiritual", "jewel")) {
     if (!s.gems.ruby) return fireWay(s);
-    if (!s.gems.sapphire) return "Water next. Reed talks about wet water south of town. A blue arch in the bank past the pond.";
+    if (!s.gems.sapphire) return "Water next. Garrow felt it in the village pond, south of town. Look for the swirl under the blue beam.";
     if (!s.gems.emerald) return "The Sun Jewel is last. Ask Cole. East of the keep road, a dark mouth opened in the hill.";
     if (s.gemsPlaced.length < 3) return "You hold all three. Walk them to the castle.";
     return "They already sit. What happens next is not a gift.";
@@ -77,7 +77,7 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "marsh", "blue", "sapphire", "wet", "crypt")) {
-    return "South of Oakstead, past the village pond. A wet mouth in the bank.";
+    return "South of Oakstead, the village pond. Swim into the swirl in the middle.";
   }
 
   if (has(q, "bomb", "bombs", "crag", "rock", "ruby", "cinder", "crater")) {
@@ -230,7 +230,7 @@ function nextClue(s: HintSnap): string {
   // Brief 20 phase 3: nobody leaves Oakstead without a sword AND a shield.
   if (!s.hasShield && !leaveExempt(s)) return "Ash gives a shield after his lesson. Swing three times, then hold V for a big spin. Nobody leaves Oakstead without both.";
   if (!s.gems.ruby) return fireWay(s);
-  if (!s.gems.sapphire) return "Reed said a wet hole south of the wild water. A blue arch past the pond.";
+  if (!s.gems.sapphire) return "The pond south of Oakstead swirls now. A blue beam stands over it. Swim in.";
   if (!s.hasOcarina) return "After the blade, look west. A smaller chest keeps a quieter gift.";
   if (!s.songs.includes("oak")) return "Someone in the village still sings to the trees.";
   if (!s.gems.emerald) return "Cole said a dark mouth opened east of the keep road. Walk. The map will not carry you.";
