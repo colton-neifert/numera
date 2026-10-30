@@ -64,3 +64,27 @@ test("old saves: a finished temple has no Ashmaw", () => {
   assert.ok(!a.ashmawGone({}, false, false));
   assert.ok(!a.ashmawGone(undefined, false, false));
 });
+
+test("phase 2: the slam ring runs out and can be jumped", () => {
+  assert.equal(a.slamRadius(0), a.SLAM.r0);
+  assert.equal(a.slamRadius(10), null);
+  const r = a.slamRadius(0.5);
+  const hero = { x: a.ARENA.x + r, z: a.ARENA.z, y: 0 };
+  assert.ok(a.slamHits(r, hero));
+  assert.ok(!a.slamHits(r, { ...hero, y: 0.9 }), "jumping clears it");
+  assert.ok(!a.slamHits(r, { ...hero, x: hero.x + 2 }));
+});
+
+test("phase 2: ember rain lands on the island, never right on top of the hero", () => {
+  let s = 3;
+  const rnd = () => ((s = (s * 16807) % 2147483647), (s - 1) / 2147483646);
+  const hero = { x: a.ARENA.x + 1, z: a.ARENA.z + 2 };
+  const spots = a.rainSpots(hero, rnd);
+  assert.equal(spots.length, a.RAIN.n);
+  for (const p of spots) {
+    assert.ok(a.onIsland(p.x, p.z));
+    assert.ok(Math.hypot(p.x - hero.x, p.z - hero.z) >= a.RAIN.minFromHero);
+    assert.ok(p.at >= a.RAIN.warn);
+  }
+  assert.ok(a.PHASE2_SEQ.includes("slam") && a.PHASE2_SEQ.includes("howl"));
+});

@@ -101,3 +101,38 @@ export function mouthCatch(mouth: { x: number; y: number; z: number }, bomb: { x
 export function ashmawGone(q: Record<string, number> | undefined, rubyTaken: boolean, cleared: boolean) {
   return rubyTaken || cleared || (q?.[QUEST] ?? 0) >= 1;
 }
+
+/** Phase 2 (half health down): the attack order after each prowl (pounce/breath stay; slam + ember rain join). */
+export const PHASE2_SEQ = ["slam", "breath", "howl", "pounce", "breath", "slam", "pounce", "howl"] as const;
+export type Phase2Move = (typeof PHASE2_SEQ)[number];
+export const SLAM = { r0: 2.6, speed: 6.5, tell: 0.75, band: 0.55, jumpY: 0.45 };
+export const RAIN = { n: 7, warn: 1.0, spread: 1.2, hitR: 1.25, minFromHero: 2.2 };
+
+/** Lava slam: the crack ring's radius `t` s after it starts (null once it has run off the island). */
+export function slamRadius(t: number) {
+  const r = SLAM.r0 + SLAM.speed * t;
+  return r > ISLE_R + 0.5 ? null : r;
+}
+
+/** The ring hits a hero on the ground standing on its line; jumping (feet above SLAM.jumpY) clears it. */
+export function slamHits(r: number, hero: { x: number; z: number; y: number }, center: Pt = ARENA) {
+  return hero.y < SLAM.jumpY && Math.abs(Math.hypot(hero.x - center.x, hero.z - center.z) - r) < SLAM.band;
+}
+
+/**
+ * Ember rain spots: `n` spots on the island (radius 2..ISLE_R-1.5), none within RAIN.minFromHero of the hero
+ * when they are picked (they are not aimed at you), each with a staggered landing time.
+ */
+export function rainSpots(hero: Pt, rnd: () => number, n = RAIN.n) {
+  const out: { x: number; z: number; at: number }[] = [];
+  for (let tries = 0; out.length < n && tries < n * 30; tries++) {
+    const a = rnd() * Math.PI * 2;
+    const r = 2 + rnd() * (ISLE_R - 3.5);
+    const x = ARENA.x + Math.sin(a) * r;
+    const z = ARENA.z + Math.cos(a) * r;
+    if (Math.hypot(x - hero.x, z - hero.z) < RAIN.minFromHero) continue;
+    if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 2.2)) continue;
+    out.push({ x, z, at: RAIN.warn + (out.length / Math.max(1, n - 1)) * RAIN.spread });
+  }
+  return out;
+}

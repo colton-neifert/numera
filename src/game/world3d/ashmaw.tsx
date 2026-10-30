@@ -29,6 +29,12 @@ import {
   mouthCatch,
   onIsland,
   pillarBlocks,
+  PHASE2_SEQ,
+  RAIN,
+  SLAM,
+  rainSpots,
+  slamHits,
+  slamRadius,
 } from "./ashmawRules";
 
 /**
@@ -40,9 +46,9 @@ import {
  * Bloodless defeat: the cracks go dark, he crumbles into cooling rock and ash; a heart container; the Fire Jewel.
  * Leave the room mid-fight and he is back asleep at full health when you return.
  */
-type St = "sleep" | "wake" | "prowl" | "crouch" | "pounce" | "land" | "rear" | "breath" | "stun" | "getup" | "crumble" | "gone";
+type St = "sleep" | "wake" | "prowl" | "crouch" | "pounce" | "land" | "rear" | "breath" | "stun" | "getup" | "slamTell" | "slamRing" | "howl" | "crumble" | "gone";
 
-export const ashStats = { swallows: 0, hits: 0, clanks: 0, breathHits: 0, pounceHits: 0, lava: 0, pillarsDown: 0 };
+export const ashStats = { swallows: 0, hits: 0, clanks: 0, breathHits: 0, pounceHits: 0, lava: 0, pillarsDown: 0, slams: 0, ringHits: 0, howls: 0, embers: 0, emberHits: 0 };
 const brain = {
   st: "sleep" as St,
   t: 0,
@@ -63,6 +69,12 @@ const brain = {
   told: {} as Record<string, boolean>,
   walk: 0,
   dbg: null as null | Record<string, number | boolean>,
+  /** phase 2 */
+  seq: 0,
+  slam: false,
+  ringHit: false,
+  rain: [] as { x: number; z: number; at: number; done: boolean }[],
+  rainT: 0,
 };
 export type AshBrain = typeof brain;
 if (typeof window !== "undefined") (window as unknown as { __ashmaw?: unknown }).__ashmaw = { brain, ashStats, ARENA, PILLARS, set: (st: St, t = 0) => ((brain.st = st), (brain.t = t)) };
@@ -78,6 +90,9 @@ function resetBrain() {
   brain.next = "breath";
   brain.pillars = [true, true, true, true];
   brain.hurtCool = 0;
+  brain.seq = 0;
+  brain.slam = false;
+  brain.rain = [];
 }
 
 const ease = (u: number) => u * u * (3 - 2 * u);
@@ -246,6 +261,10 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
       glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
       flame: new THREE.MeshBasicMaterial({ vertexColors: true, color: "#ff8a2a", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       core: new THREE.MeshBasicMaterial({ color: "#ffd050" }),
+      ring: new THREE.MeshBasicMaterial({ color: "#ff8a2a", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+      // the ember-rain warning: a glowing red circle on the dark floor (a plain shadow vanished on the basalt)
+      shadow: new THREE.MeshBasicMaterial({ color: "#ff3a10", transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+      glow2: new THREE.MeshBasicMaterial({ color: "#ffb040" }),
       breath: new THREE.MeshBasicMaterial({ vertexColors: true, color: "#ff9a30", transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
     }),
     [],
@@ -268,15 +287,33 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
     g.rotateX(-Math.PI / 2); // tip at the mouth, opening forward (+z)
     return g;
   }, []);
+  const ringGeo = useMemo(() => {
+    // unit-radius crack band, lying flat (scaled to the ring's radius each frame)
+    const g = new THREE.RingGeometry(0.9, 1.0, 72, 1);
+    g.rotateX(-Math.PI / 2);
+    return g;
+  }, []);
+  const shadowGeo = useMemo(() => {
+    const g = new THREE.CircleGeometry(RAIN.hitR, 20);
+    g.rotateX(-Math.PI / 2);
+    return g;
+  }, []);
+  const emberGeo = useMemo(() => new THREE.IcosahedronGeometry(0.45, 0), []);
   useEffect(
     () => () => {
       Object.values(mats).forEach((m) => m.dispose());
       breathGeo.dispose();
+      ringGeo.dispose();
+      shadowGeo.dispose();
+      emberGeo.dispose();
       for (const p of [geo.body, geo.head, geo.jaw, ...geo.legs]) [p.rock, p.glow, p.flame].forEach((g) => g?.dispose());
       geo.core.dispose();
     },
-    [mats, geo, breathGeo],
+    [mats, geo, breathGeo, ringGeo, shadowGeo, emberGeo],
   );
+  const ringRef = useRef<THREE.Mesh>(null);
+  const shadowRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const emberRefs = useRef<(THREE.Mesh | null)[]>([]);
   const root = useRef<THREE.Group>(null);
   const tilt = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
@@ -414,7 +451,23 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
         b.walk += step;
         faceHero(4);
         if (Math.floor(b.t * 0.7) !== Math.floor((b.t - dt) * 0.7)) sfx.growl();
-        if (b.t > b.dur / fast) {
+        if (b.t > b.dur / fast && p2) {
+          // phase 2: the lava slam and the ember rain join in
+          b.t = 0;
+          const mv = PHASE2_SEQ[b.seq++ % PHASE2_SEQ.length]!;
+          if (mv === "slam") {
+            b.st = "crouch";
+            b.slam = true;
+          } else if (mv === "howl") {
+            b.st = "howl";
+            ashStats.howls++;
+            sfx.howl();
+          } else if (mv === "pounce") b.st = "crouch";
+          else {
+            b.st = "rear";
+            b.aim = Math.atan2(live.x - b.x, live.z - b.z);
+          }
+        } else if (b.t > b.dur / fast) {
           b.t = 0;
           if (b.next === "pounce") {
             b.st = "crouch";
@@ -433,7 +486,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
           b.st = "pounce";
           b.t = 0;
           b.from = { x: b.x, z: b.z };
-          b.to = clampWolf({ x: live.x, z: live.z });
+          b.to = b.slam ? { x: ARENA.x, z: ARENA.z } : clampWolf({ x: live.x, z: live.z });
           sfx.growl();
         }
         break;
@@ -465,6 +518,17 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
         break;
       }
       case "land":
+        if (b.slam) {
+          b.slam = false;
+          b.st = "slamTell";
+          b.t = 0;
+          ashStats.slams++;
+          if (!b.told.slam) {
+            b.told.slam = true;
+            live.hint = "A ring of lava cracks! JUMP over it!";
+          }
+          break;
+        }
         if (b.t > TIMES.land / fast) {
           b.st = "prowl";
           b.t = 0;
@@ -567,6 +631,48 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
           b.ang = Math.atan2(b.x - ARENA.x, b.z - ARENA.z);
         }
         break;
+      case "slamTell":
+        faceHero(3);
+        if (b.t > SLAM.tell) {
+          b.st = "slamRing";
+          b.t = 0;
+          b.ringHit = false;
+          sfx.thud();
+          live.trauma = Math.min(1, live.trauma + 0.35);
+        }
+        break;
+      case "slamRing": {
+        const r = slamRadius(b.t);
+        if (r == null) {
+          b.st = "prowl";
+          b.t = 0;
+          b.dur = 1.2;
+          b.ang = Math.atan2(b.x - ARENA.x, b.z - ARENA.z);
+          break;
+        }
+        if (!b.ringHit && slamHits(r, { x: live.x, z: live.z, y: live.y }, { x: b.x, z: b.z })) {
+          b.ringHit = true;
+          b.hurtCool = 0;
+          if (hurtHero(HURT.pounce, true)) ashStats.ringHits++;
+        }
+        break;
+      }
+      case "howl":
+        if (b.t > 1.1) {
+          let sd = Math.floor(live.playT * 1000) % 2147483646 || 1;
+          const rnd = () => ((sd = (sd * 16807) % 2147483647), (sd - 1) / 2147483646);
+          b.rain = rainSpots({ x: live.x, z: live.z }, rnd).map((r) => ({ ...r, done: false }));
+          b.rainT = 0;
+          b.st = "prowl";
+          b.t = 0;
+          b.dur = 2.6;
+          b.ang = Math.atan2(b.x - ARENA.x, b.z - ARENA.z);
+          if (!b.told.rain) {
+            b.told.rain = true;
+            live.hint = "Embers falling! Stay out of the dark circles!";
+          }
+        }
+        break;
       case "crumble":
         if (Math.floor(b.t * 5) !== Math.floor((b.t - dt) * 5)) puffAt(b.x + (Math.random() - 0.5) * 4, b.z + (Math.random() - 0.5) * 4, 1 + Math.random() * 3, true);
         if (b.t > 2.6) {
@@ -587,6 +693,23 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
       default:
         break;
     }
+    // ember rain: shadows first, then glowing rocks land and puff (runs on while he prowls)
+    if (b.rain.length) {
+      b.rainT += dt;
+      for (const e of b.rain) {
+        if (e.done || b.rainT < e.at) continue;
+        e.done = true;
+        ashStats.embers++;
+        puffAt(e.x, e.z, 0.4, true);
+        sfx.smash();
+        if (Math.hypot(live.x - e.x, live.z - e.z) < RAIN.hitR && live.y < 1.5) {
+          b.hurtCool = 0;
+          if (hurtHero(HURT.touch, true)) ashStats.emberHits++;
+        }
+      }
+      if (b.rain.every((e) => e.done)) b.rain = [];
+    }
+    if (b.st === "crumble" || b.st === "gone") b.rain = [];
     // stinging touch while he stands (not while down)
     if (fighting && b.st !== "stun" && b.st !== "pounce" && dHero < BODY_R + 0.7 && live.y < 2) hurtHero(HURT.touch, true);
 
@@ -637,6 +760,13 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
     } else if (st === "breath") {
       headPitch = 0.35;
       jawOpen = 0.7;
+    } else if (st === "howl") {
+      const k = Math.sin(clamp01(u / 1.1) * Math.PI);
+      headPitch = -0.75 * k;
+      jawOpen = 0.08 + 0.55 * k;
+    } else if (st === "slamTell") {
+      crouch = 0.5 * (1 - clamp01(u / 0.3));
+      glowK = 1.5 + Math.sin(u * 24) * 0.3;
     } else if (st === "stun") {
       const k = ease(clamp01(u / 0.5));
       roll = 1.15 * k;
@@ -686,9 +816,48 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
         mats.breath.color.set(p2 ? "#bfe8ff" : "#ffd0a0");
       }
     }
+    // slam ring (telegraph: a thin blinking line; then the wide crack ring running out)
+    const ring = ringRef.current;
+    if (ring) {
+      const tell = st === "slamTell";
+      const run = st === "slamRing" ? slamRadius(u) : null;
+      ring.visible = tell || run != null;
+      if (ring.visible) {
+        const rr = run ?? SLAM.r0;
+        ring.position.set(b.x, 0.12, b.z);
+        ring.scale.set(rr, 1, rr);
+        mats.ring.opacity = tell ? 0.45 + Math.sin(u * 26) * 0.4 : 0.9;
+        mats.ring.color.set(p2 ? "#ffd27a" : "#ff8a2a");
+      }
+    }
+    for (let i = 0; i < RAIN.n; i++) {
+      const sh = shadowRefs.current[i];
+      const rk = emberRefs.current[i];
+      const e = b.rain[i];
+      const on = Boolean(e && !e.done);
+      if (sh) sh.visible = on;
+      if (rk) rk.visible = on && e!.at - b.rainT < 0.55;
+      if (!on || !e) continue;
+      const left = e.at - b.rainT;
+      if (sh) {
+        sh.position.set(e.x, 0.14, e.z);
+        const k = clamp01(1 - left / RAIN.warn);
+        sh.scale.setScalar(0.5 + k * 0.6);
+        mats.shadow.opacity = 0.55 + Math.sin(live.playT * 14) * 0.25;
+      }
+      if (rk) rk.position.set(e.x, 0.3 + Math.max(0, left) * 18, e.z);
+    }
   });
 
   return (
+    <group>
+    <mesh ref={ringRef} geometry={ringGeo} material={mats.ring} visible={false} renderOrder={2} />
+    {Array.from({ length: RAIN.n }, (_, i) => (
+      <group key={i}>
+        <mesh ref={(m) => { shadowRefs.current[i] = m; }} geometry={shadowGeo} material={mats.shadow} visible={false} renderOrder={2} />
+        <mesh ref={(m) => { emberRefs.current[i] = m; }} geometry={emberGeo} material={mats.glow2} visible={false} />
+      </group>
+    ))}
     <group ref={root} name="ashmaw">
       <group ref={tilt}>
         <Part geo={geo.body} rock={rock} glow={mats.glow} flame={mats.flame} />
@@ -707,6 +876,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
           </group>
         ))}
       </group>
+    </group>
     </group>
   );
 }
