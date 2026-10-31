@@ -55,7 +55,10 @@ export function mapTemple(cleared: readonly string[], quests: Q): JewelWorld | n
  * Crypt and Sun Hollow follow when their new entrances land (phases 8 and 11).
  */
 export function sealedIn(world: string, cleared: readonly string[]): boolean {
-  return FIRE_NEEDS_WAYSTONE && world === "crater" && !cleared.includes("crater");
+  if (world === "crater") return FIRE_NEEDS_WAYSTONE && !cleared.includes("crater");
+  // Brief 20 phase 9a: the Reed Crypt's way in is the pond swirl (no swimming back up it).
+  if (world === "marsh") return MARSH_BY_POND && !cleared.includes("marsh");
+  return false;
 }
 
 /**

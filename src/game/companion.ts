@@ -138,6 +138,9 @@ const ACT_RX: [RegExp, (m: RegExpMatchArray) => string][] = [
   // Run 158 b37 outfit hazard lines (relicPlay.tsx) were never let through; they name the outfit to wear.
   [/^This place hurts! Wear the (.+) \(Backpack, Clothes\)\.$/, (m) => `This place hurts! Put on the ${m[1]} (Backpack, Clothes).`],
   [/^Ouch! You need the (.+)\.$/, (m) => `Ouch! You need the ${m[1]}.`],
+  // Brief 20 phases 6 and 9a: sealed in a temple (WorldCanvas) and the swirl drop-in's first line; never let through before.
+  [/^(No way back up(?: the swirl)?\. Find the (?:Fire|Water) Jewel - the way out is past the beast that guards it\.)$/, (m) => m[1]!],
+  [/^(Find the Water Jewel\. Swim to the steps\.)$/, (m) => m[1]!],
 ];
 
 /** Map a live.hint line to what the bubble says, or null to stay quiet. */

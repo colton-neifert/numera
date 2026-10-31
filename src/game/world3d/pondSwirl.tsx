@@ -126,6 +126,7 @@ export function stepPondSwirl(dt: number) {
       live.sleepFade = 1;
       live.banner = "Reed Crypt";
       live.objective = "Find the Water Jewel.";
+      live.fellIn = true; // brief 20 phase 9a: he drops into the Swirl Landing pool
       live.roomWarp = { to: "marsh", x: 0, z: 16.2, t: 0.54, phase: "out" };
     }
     return;

@@ -239,6 +239,7 @@ import { WaystoneHollow, clampWayCam, collideWay, stepWaystone, wayCineCam } fro
 import { inWayZone, WAY_MARK, WAY_OUT } from "./waystoneShape";
 import { PondSwirl, stepPondSwirl } from "./pondSwirl";
 import { AshLanding, ashFall } from "./ashLanding";
+import { POOL_SURF, SwirlLanding, inSwirlPool, swirlFall, SWIRL_POOL } from "./swirlLanding";
 import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND, sealedIn } from "../order";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
@@ -2014,6 +2015,18 @@ function Player({
           live.banner = "Cinder Pit";
           live.bannerMs = 2600;
           live.hint = "Find the Fire Jewel.";
+        } else if (worldId === "marsh") {
+          // Brief 20 phase 9a: down the pond swirl - he drops from far above into the Swirl Landing pool.
+          live.x = SWIRL_POOL.x + 0.6;
+          live.z = SWIRL_POOL.z - 0.4;
+          live.y = 9;
+          live.yaw = 0;
+          vy.current = -1;
+          live.grounded = false;
+          swirlFall.on = true;
+          live.banner = "Reed Crypt";
+          live.bannerMs = 2600;
+          live.hint = "Find the Water Jewel. Swim to the steps.";
         }
       }
       if (live.sleepFade > 0.35) {
@@ -3557,7 +3570,9 @@ function Player({
       const wet = pondU(live.x, live.z);
       const inMoat = moatRing(live.x, live.z) > 0.42 && !onDrawbridge(live.x, live.z);
       const wasSwim = live.swim;
-      live.swim = (wet > 0.62 || inMoat) && !live.house && !live.mounted;
+      // Brief 20 phase 9a: the Reed Crypt's pools are swimmable too.
+      const poolSwim = worldId === "marsh" && live.dungeon && inSwirlPool(live.x, live.z) && live.y < POOL_SURF + 0.3;
+      live.swim = (wet > 0.62 || inMoat || poolSwim) && !live.house && !live.mounted;
       // Wading in off the bank used to switch to swimming silently (only a fall splashed). Splash and ring once
       // on the way in, with a cooldown so bobbing at the edge doesn't machine-gun it.
       swimSplashCd.current = Math.max(0, swimSplashCd.current - dt);
@@ -3662,16 +3677,19 @@ function Player({
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
       const traps = trapHeight(live.x, live.z);
       const sink = trapSink();
+      // Brief 20 phase 9a: a temple floor can dip below 0 (the Reed Crypt's pool), so the "no extra floor here"
+      // terms must not clamp it back up to 0 there.
+      const lo = live.dungeon ? -99 : 0;
       let ground =
         Math.max(
           terrain + (live.flat ? 0 : climbOnRocks(live.x, live.z)) + (hut ? innStairLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
-          perch > live.y + 0.42 && live.house !== "yours" ? 0 : perch,
+          live.dungeon ? lo : perch > live.y + 0.42 && live.house !== "yours" ? 0 : perch,
           // The lowered drawbridge is a floor of its own over the moat and through the gate passage.
           // Run 158 UNDER_DECKS: a deck is your floor only from its own level (walk under a bridge, not onto it).
-          worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) && live.y > drawbridgeDeckY() - 0.42 ? drawbridgeDeckY() : 0,
+          worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) && live.y > drawbridgeDeckY() - 0.42 ? drawbridgeDeckY() : lo,
           // Run 33: the arched stone bridge over the east stream.
-          worldId === "meadow" && !live.house && onStreamBridge(live.x, live.z) && live.y > streamBridgeDeck(live.x) - 0.42 ? streamBridgeDeck(live.x) : 0,
-          worldId === "meadow" && !live.house ? ladderDeckFloor(live.x, live.z, live.y) : 0,
+          worldId === "meadow" && !live.house && onStreamBridge(live.x, live.z) && live.y > streamBridgeDeck(live.x) - 0.42 ? streamBridgeDeck(live.x) : lo,
+          worldId === "meadow" && !live.house ? ladderDeckFloor(live.x, live.z, live.y) : lo,
         ) + sink;
       // Run 158 NO_LAUNCH (Payton: "random spots near the woods fling me up"): walking into a floor that is suddenly
       // much higher (a big rock's top, a roof edge, a ledge or log lift overlapping the slope) used to snap the hero
@@ -3767,7 +3785,7 @@ function Player({
         live.y += vy.current * dt;
         // A NaN ground (a lift or trap helper returning NaN) made "y <= floor" never true: the hero fell forever
         // with a finite y, which the position guard can't see. Fall back to bare terrain, then the last good y.
-        const floor0 = live.swim ? Math.max(ground, 0.22) : ground;
+        const floor0 = live.swim ? Math.max(ground, live.dungeon && worldId === "marsh" ? POOL_SURF - 0.62 : 0.22) : ground;
         const floor = Number.isFinite(floor0) ? floor0 : Number.isFinite(heightAt(live.x, live.z)) ? heightAt(live.x, live.z) : lastGood.current.y;
         if (live.y <= floor) {
           if (!live.grounded && vy.current < -2 && sink > -0.5) {
@@ -4372,7 +4390,10 @@ function Player({
       if (sealed && Math.hypot(live.x - gate.x, live.z - gate.z) < 1.6 && outward && sealedHintAt.current < live.playT - 6) {
         // Brief 20 phase 6: no way back up the shaft; the only way out is past the boss.
         sealedHintAt.current = live.playT;
-        live.hint = "No way back up. Find the Fire Jewel - the way out is past the beast that guards it.";
+        live.hint =
+          worldId === "marsh"
+            ? "No way back up the swirl. Find the Water Jewel - the way out is past the beast that guards it."
+            : "No way back up. Find the Fire Jewel - the way out is past the beast that guards it.";
       }
       if (!sealed && Math.hypot(live.x - gate.x, live.z - gate.z) < 1.18 && outward && !stoneBy) {
         const secret = SECRET_MOUTHS.find((m) => m.world === worldId);
@@ -6788,6 +6809,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <WaystoneHollow /> : null}
       {worldId === "meadow" && !inside ? <PondSwirl /> : null}
       {worldId === "crater" ? <AshLanding /> : null}
+      {worldId === "marsh" ? <SwirlLanding /> : null}
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}

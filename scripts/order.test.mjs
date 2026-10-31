@@ -68,7 +68,7 @@ test("store, content and village use the new order (source check)", () => {
 test("phase 6: sealed in an uncleared Cinder Pit only", () => {
   assert.equal(o.sealedIn("crater", []), true);
   assert.equal(o.sealedIn("crater", ["crater"]), false);
-  assert.equal(o.sealedIn("marsh", []), false);
+  assert.equal(o.sealedIn("marsh", ["marsh"]), false); // phase 9a seals the uncleared Reed Crypt too
   assert.equal(o.sealedIn("cavern", ["crater"]), false);
 });
 
@@ -103,4 +103,11 @@ test("phase 8: the water reveal waits for Garrow's talk after the ride up", () =
   // nothing cleared: hidden
   assert.equal(o.marshRevealed([], { wayMet: 2 }), false);
   assert.equal(o.riseTalkDue({}, [], { wayMet: 2 }), false);
+});
+
+test("phase 9a: sealed in the Reed Crypt until it is cleared", () => {
+  assert.equal(o.sealedIn("marsh", ["crater"]), o.MARSH_BY_POND);
+  assert.equal(o.sealedIn("marsh", ["crater", "marsh"]), false);
+  assert.equal(o.sealedIn("crater", []), o.FIRE_NEEDS_WAYSTONE);
+  assert.equal(o.sealedIn("cavern", []), false);
 });

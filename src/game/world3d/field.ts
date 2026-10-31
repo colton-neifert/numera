@@ -814,8 +814,15 @@ export function clampPlayable(x: number, z: number) {
   return { x: HF_OX + dx * s, z: HF_OZ + dz * s };
 }
 
+/** Brief 20 phase 9a: a temple floor that isn't flat everywhere (the Reed Crypt's pools); null = flat. */
+let dungeonFloor: ((x: number, z: number) => number) | null = null;
+export function setDungeonFloor(f: ((x: number, z: number) => number) | null) {
+  dungeonFloor = f;
+}
+
 export function heightAt(x: number, z: number): number {
-  if (live.dungeon || live.flat) return 0;
+  if (live.dungeon) return dungeonFloor ? dungeonFloor(x, z) : 0;
+  if (live.flat) return 0;
   if (live.house) return live.houseY || 0;
   // Brief 20 phase 5: Waystone Hollow's shaft opens mid-game, so it is not part of the cached height grid.
   if (inWayZone(x, z)) return wayHeight(x, z, live.wayHoleOpen);

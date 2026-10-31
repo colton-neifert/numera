@@ -12,6 +12,7 @@ import { live } from "./live";
 import { sfx } from "../audio";
 import { DOOR_W, WALL_T, DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan, lastRoomZ, roomCenters, roomZ, splitZ, cavernWalls } from "./dungeonLayout";
 import { CavernRooms } from "./cavernDungeon";
+import { POOL_HOLE, SWIRL_POOL, SWIRL_POOL_ON } from "./swirlPool";
 import { Near } from "./nearMount";
 import { TorchPool } from "./torchPool";
 import { DungeonStyle, STYLED, styleAmbient, styleWalls } from "./dungeonStyles";
@@ -204,8 +205,8 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
   const styled = STYLED.includes(worldId);
   return (
     <group>
-      <mesh position={[0, -0.02, floorZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={floorSize} />
+      <mesh position={[0, -0.02, floorZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow geometry={worldId === "marsh" && SWIRL_POOL_ON ? poolFloorGeo(floorSize, floorZ) : undefined}>
+        {worldId === "marsh" && SWIRL_POOL_ON ? null : <planeGeometry args={floorSize} />}
         {/* Laid stone (not a flat colour) in the dark, fire and water temples so the floor reads at a glance. */}
         {worldId === "crater" ? (
           <meshLambertMaterial
@@ -1089,4 +1090,34 @@ function DarkRoomProps({ worldId, i }: { worldId: WorldId; i: number }) {
       ))}
     </group>
   );
+}
+
+/**
+ * Brief 20 phase 9a: the Reed Crypt's floor with a square hole over the Swirl Landing pool (the pool's own stone
+ * surround fills the corners). Local plane space: x = world x, y = -(world z - floorZ) (the mesh is turned -90 deg on X).
+ */
+const POOL_FLOOR = new Map<string, THREE.BufferGeometry>();
+function poolFloorGeo(size: [number, number], floorZ: number) {
+  const key = `${size[0]}:${size[1]}:${floorZ}`;
+  let g = POOL_FLOOR.get(key);
+  if (g) return g;
+  const [w, d] = size;
+  const sh = new THREE.Shape();
+  sh.moveTo(-w / 2, -d / 2);
+  sh.lineTo(w / 2, -d / 2);
+  sh.lineTo(w / 2, d / 2);
+  sh.lineTo(-w / 2, d / 2);
+  sh.lineTo(-w / 2, -d / 2);
+  const cy = -(SWIRL_POOL.z - floorZ);
+  const H = POOL_HOLE - 0.05;
+  const hole = new THREE.Path();
+  hole.moveTo(SWIRL_POOL.x - H, cy - H);
+  hole.lineTo(SWIRL_POOL.x - H, cy + H);
+  hole.lineTo(SWIRL_POOL.x + H, cy + H);
+  hole.lineTo(SWIRL_POOL.x + H, cy - H);
+  hole.lineTo(SWIRL_POOL.x - H, cy - H);
+  sh.holes.push(hole);
+  g = new THREE.ShapeGeometry(sh);
+  POOL_FLOOR.set(key, g);
+  return g;
 }
