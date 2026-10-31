@@ -7,7 +7,7 @@ import { lastRoomZ, roomZ, splitZ } from "./dungeonLayout";
 export type Block = { id: string; x: number; z: number; color?: string; faces?: ("n" | "s" | "e" | "w")[] };
 export type Plate = { id: string; x: number; z: number; color?: string };
 export type SwitchSpot = { id: string; x: number; z: number; ranged?: boolean };
-export type DoorNeed = "plates" | "switch" | "key" | "switch2" | "key2" | "boss" | "shortcut" | "pads" | "eyes" | "far";
+export type DoorNeed = "plates" | "switch" | "key" | "switch2" | "key2" | "boss" | "shortcut" | "pads" | "eyes" | "far" | "foes";
 export type Door = { id: string; x: number; z: number; w: number; need: DoorNeed; axis?: "x" | "z" };
 export type KeySpot = {
   id: string;
@@ -227,11 +227,13 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     hint: "Match the water colors. Hit the eye. Take the key. The wall’s order is the colors, not the chairs.",
     ...blockSet("w", ["#2a6ad8", "#6ec8e8"], false),
     switches: [{ id: "ws", x: 18.4, z: roomZ(1) }],
-    doors: doorsFor("w", "plates"),
+    // Brief 20 phase 9c: the Current Room (room 4) keeps its south door shut until its Snapjaws are beaten.
+    doors: [...doorsFor("w", "plates"), { id: "wdFoes", x: 0, z: splitZ(4), w: DOOR_W, need: "foes" }],
     // Brief 20 phase 9b: the small key sits on the Floating Path islet in room 1 (swirlPool.ts RAFT_ISLE): the switch
     // floats rafts into a line out to it. (It was on the deck in room 2; the id is the same, so old saves keep it.)
     keys: [{ id: "wk", x: -19.6, z: roomZ(1) + 4, need: "switch" }],
-    chests: prizeChests("w", 20, "heart"),
+    // 9c: a gold chest (20) in the middle of the Current Room's island.
+    chests: [...prizeChests("w", 20, "heart"), { id: "wg1", x: 0, z: roomZ(4) + 27, need: "none", coins: 20 }],
     eyes: [
       { id: "we0", x: -10.2, z: roomZ(3) - 2, color: "#6ec8e8", size: 0.9 },
       { id: "we1", x: 0, z: roomZ(3) - 2, color: "#2a6ad8", size: 1.0 },
@@ -734,6 +736,8 @@ export function doorOpen(rt: PuzzleRuntime, door: Door): boolean {
   if (door.need === "pads") return rt.padOn;
   if (door.need === "eyes") return rt.eyeOn;
   if (door.need === "far") return rt.farOn;
+  // Brief 20 phase 9c: a fight room's door (the Current Room's Snapjaws); kept in the runtime's opened set.
+  if (door.need === "foes") return rt.opened.has("foes");
   return false;
 }
 

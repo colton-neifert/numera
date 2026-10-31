@@ -55,7 +55,22 @@ test("9b: the small key sits on the islet, out of reach from the water", () => {
   assert.ok(Math.hypot(kx - I.x, kz - I.z) + 1.2 < I.r, "pickup circle (1.2 m) is inside the islet");
 });
 
-test("pools have deck holes, and no hole covers the doors' middle line", () => {
-  assert.equal(m.POOL_HOLES.length, m.SWIRL_POOL_ON ? 2 : 0);
-  for (const h of m.POOL_HOLES) assert.ok(Math.abs(h.x) > h.hx || h.room === 0, "the walkway (x = 0) stays open past each pool");
+test("pools have deck holes, and there is always a dry way past each", () => {
+  assert.equal(m.POOL_HOLES.length, m.SWIRL_POOL_ON ? 3 : 0);
+  for (const h of m.POOL_HOLES) assert.ok(Math.abs(h.x) > h.hx || 25.2 - (Math.abs(h.x) + h.hx) >= 4, "a dry way past each pool (beside it, or the walkway)");
+});
+
+test("9c: the ring current carries you round; the island and banks are climbable from it", () => {
+  const R = m.RING;
+  const mid = (R.r0 + R.r1) / 2;
+  const f = m.ringFlow(R.x + mid, R.z);
+  assert.ok(Math.abs(f.vx) < 1e-9 && f.vz > 0, "tangential at the channel's middle");
+  assert.ok(Math.hypot(f.vx, f.vz) <= R.flow + 1e-9);
+  assert.equal(m.marshFloor(R.x + mid, R.z), m.POOL_BED);
+  assert.equal(m.marshFloor(R.x, R.z), 0, "island");
+  assert.ok(m.inMarshPool(R.x + mid, R.z));
+  assert.ok(R.r1 < m.RING_HOLE, "the channel sits inside its deck hole");
+  const src = readFileSync("src/game/world3d/puzzles.ts", "utf8");
+  assert.match(src, /id: "wdFoes", x: 0, z: splitZ\(4\), w: DOOR_W, need: "foes"/);
+  assert.match(src, /id: "wg1", x: 0, z: roomZ\(4\) \+ 27, need: "none", coins: 20/);
 });

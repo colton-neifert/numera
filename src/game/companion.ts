@@ -94,6 +94,7 @@ const HELP: Record<string, string> = {
   "Shut. The numbered pads open it.": "Closed. Step on the number pads in the right order.",
   "Shut. The eyes are watching for something.": "Closed. Hit the eyes in the right order.",
   "Shut. Something far off opens it.": "Closed. Hit the far eye with your sling.",
+  "Shut. Beat the Snapjaws in this room.": "Closed. Beat the Snapjaws in this room.",
   "Locked tight. A small key would open it.": "Locked. You need a small key.",
   // temple puzzle starts
   "Watch the lights. Then copy them.": "Watch the lights. Then hit them in the same order.",
@@ -142,6 +143,10 @@ const ACT_RX: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^(No way back up(?: the swirl)?\. Find the (?:Fire|Water) Jewel - the way out is past the beast that guards it\.)$/, (m) => m[1]!],
   [/^(Find the Water Jewel\. Swim to the steps\.)$/, (m) => m[1]!],
   [/^(The rafts float up into a line!)$/, (m) => m[1]!],
+  [/^(Snapjaw! Its front shell is too hard\. Get behind it\.)$/, (m) => m[1]!],
+  [/^(Clank! Hit it from behind\.)$/, (m) => m[1]!],
+  [/^(All the Snapjaws are beaten\. The door opened!)$/, (m) => m[1]!],
+  [/^(The current pulls you round!)$/, (m) => m[1]!],
 ];
 
 /** Map a live.hint line to what the bubble says, or null to stay quiet. */

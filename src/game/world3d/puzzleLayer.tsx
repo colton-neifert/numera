@@ -57,6 +57,8 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
     live.dungeonDoors = spec.doors.filter((d) => !doorOpen(rt, d)).map((d) => ({ x: d.x, z: d.z, w: d.w, axis: d.axis }));
 
     if (live.dungFlags.mix) rt.switch2On = true;
+    if (live.dungFlags.foes) rt.opened.add("foes"); // brief 20 phase 9c: the Snapjaws are beaten
+    live.dungFlags.foesDone = rt.unlocked || rt.opened.has("foes");
     live.dungFlags.plates = rt.platesOn;
     live.dungFlags.key = rt.hasKey;
     live.dungFlags.switch = rt.switchOn; // brief 20 phase 9b: the Reed Crypt rafts float up
@@ -265,6 +267,7 @@ const DOOR_SAYS: Record<Door["need"], string> = {
   pads: "Shut. The numbered pads open it.",
   eyes: "Shut. The eyes are watching for something.",
   far: "Shut. Something far off opens it.",
+  foes: "Shut. Beat the Snapjaws in this room.",
 };
 
 function DungeonDoor({ d, open, world }: { d: Door; open: boolean; world: WorldId }) {
