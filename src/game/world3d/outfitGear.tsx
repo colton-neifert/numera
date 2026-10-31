@@ -755,6 +755,12 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
           <mesh geometry={g.fur} position={[0, -0.35, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[(0.96 * rr) / 0.3, (0.74 * rr) / 0.3, 1]}>
             {lamb(C.fur, { kind: "cloth" })}
           </mesh>
+          {/* Run 164 fix: brown belt with a gold buckle over the parka (concept 07) */}
+          <HemRing y={0.04} d={0.07} r={0.024} col={C.leather} kind="leather" />
+          <mesh position={[0, 0.04, front(0.04, 0.1)]}>
+            <boxGeometry args={[0.075, 0.06, 0.014]} />
+            {lamb(C.gold, { kind: "metal" })}
+          </mesh>
           {/* fur down the front opening */}
           <mesh geometry={g.frontFur}>{lamb(C.fur, { kind: "cloth" })}</mesh>
           {/* the big fur collar, high behind the head, low in front */}
@@ -1049,7 +1055,8 @@ function ArmGear({ id, sd }: { id: HeroOutfitId; sd: number }) {
     const col = id === "skull" ? "#2a2632" : C.steel;
     return (
       <StaticMerge>
-        <mesh geometry={g.pauldron} position={[sd * 0.02, 0.0, 0]} rotation={[0, 0, sd * -0.25]} castShadow>{lamb(col, { kind: "metal", side: DS })}</mesh>
+        {/* Run 164 fix: the skull suit's shoulder caps are dark leather (metal shading made them shine white) */}
+        <mesh geometry={g.pauldron} position={[sd * 0.02, 0.0, 0]} rotation={[0, 0, sd * -0.25]} castShadow>{lamb(col, { kind: id === "skull" ? "leather" : "metal", side: DS })}</mesh>
         <mesh geometry={g.lame} position={[sd * 0.02, 0.0, 0]} rotation={[0, 0, sd * -0.25]}>{lamb(id === "royal" ? C.gold : C.steelDk, { kind: "metal", side: DS })}</mesh>
         {id !== "skull" ? <mesh geometry={g.lame} position={[sd * 0.02, -0.05, 0]} rotation={[0, 0, sd * -0.25]} scale={0.92}>{lamb(col, { kind: "metal", side: DS })}</mesh> : null}
         {id === "heavy" ? <mesh geometry={g.sleeve} scale={[0.92, 0.9, 0.92]} position={[0, -0.04, 0]}>{lamb(C.steelDk, { kind: "metal" })}</mesh> : null}
@@ -1306,7 +1313,7 @@ function BootGear({ id }: { id: HeroOutfitId }) {
           ))}
         </>
       ) : null}
-      {id === "snow" ? <mesh geometry={g.furTop} position={[0, 0.27, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 1.5]}>{lamb(C.fur, { kind: "cloth" })}</mesh> : null}
+      {id === "snow" ? <mesh geometry={g.furTop} position={[0, 0.17, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.08, 1.08, 1.7]} /* Run 164 fix: the fur cuff sits low enough to show under the parka (concept 07) */>{lamb(C.fur, { kind: "cloth" })}</mesh> : null}
       {id === "snow" || id === "cliff" ? <mesh geometry={g.laces}>{lamb(id === "snow" ? "#efe8dc" : "#d8c8a0", { kind: "cloth" })}</mesh> : null}
       {id === "sky" || id === "fire" ? (
         <mesh geometry={g.strap} position={[0, 0.05, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.82}>{lamb(id === "sky" ? "#8a6a4a" : "#2a2a2e", { kind: "leather" })}</mesh>
