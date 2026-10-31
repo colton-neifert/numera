@@ -141,6 +141,7 @@ const ACT_RX: [RegExp, (m: RegExpMatchArray) => string][] = [
   // Brief 20 phases 6 and 9a: sealed in a temple (WorldCanvas) and the swirl drop-in's first line; never let through before.
   [/^(No way back up(?: the swirl)?\. Find the (?:Fire|Water) Jewel - the way out is past the beast that guards it\.)$/, (m) => m[1]!],
   [/^(Find the Water Jewel\. Swim to the steps\.)$/, (m) => m[1]!],
+  [/^(The rafts float up into a line!)$/, (m) => m[1]!],
 ];
 
 /** Map a live.hint line to what the bubble says, or null to stay quiet. */

@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WorldId } from "../types";
 import { HALL_HALF, Z_MAX, dungeonRoomCount, splitZ, type Wall } from "./dungeonLayout";
-import { POOL_HOLE, SWIRL_POOL, SWIRL_POOL_ON } from "./swirlPool";
+import { POOL_HOLES } from "./swirlPool";
 
 /**
  * Run 39 / Run 42: every temple gets its own architecture, room shapes and ceiling (Colton: "they all look like
@@ -370,28 +370,35 @@ function build(world: WorldId, base: Wall[]) {
     if (world === "marsh") {
       // Boardwalk deck over dark water: planks across the walkway, stilts poking out of the water at the sides.
       // Run 43: no deck over the water pit (dungeonTraps PIT: z -18 ± 8.2): planks under its water read as a blue deck.
-      // Brief 20 phase 9a: room 0 has a square cut out round the Swirl Landing pool (its stone surround fills it).
-      const hole = i === 0 && SWIRL_POOL_ON;
-      const H = POOL_HOLE, px = SWIRL_POOL.x, pz = SWIRL_POOL.z;
+      // Brief 20 phase 9: rooms with a pool have it cut out of the deck and the dark water sheet (POOL_HOLES).
+      const holes = POOL_HOLES.filter((h) => h.room === i);
       for (let z = a + 0.7; z < b - 0.3; z += 1.4) {
         if (Math.abs(z + 18) <= 8.9) continue;
         const half = edge((z - a) / L);
-        if (hole && Math.abs(z - pz) < H + 0.6) {
-          // two short runs either side of the cut
-          const l0 = -half, l1 = px - H, r0 = px + H, r1 = half;
-          if (l1 - l0 > 0.3) box("wood", (l0 + l1) / 2, 0.03, z, l1 - l0, 0.06, 1.2);
-          if (r1 - r0 > 0.3) box("wood", (r0 + r1) / 2, 0.03, z, r1 - r0, 0.06, 1.2);
-        } else box("wood", 0, 0.03, z, 2 * half, 0.06, 1.2);
+        // plank runs either side of any hole this row crosses
+        const cuts = holes.filter((h) => Math.abs(z - h.z) < h.hz + 0.6).sort((p, q) => p.x - q.x);
+        let x0 = -half;
+        for (const h of cuts) {
+          const x1 = Math.min(half, h.x - h.hx);
+          if (x1 - x0 > 0.3) box("wood", (x0 + x1) / 2, 0.03, z, x1 - x0, 0.06, 1.2);
+          x0 = Math.max(x0, h.x + h.hx);
+        }
+        if (half - x0 > 0.3) box("wood", (x0 + half) / 2, 0.03, z, half - x0, 0.06, 1.2);
       }
-      if (hole) {
+      {
         const W = HALL_HALF * 2 + 300;
-        const zN = pz + H, zS = pz - H; // b is the north end (Z_MAX), a the south
-        box("water", 0, 0.015, (b + zN) / 2, W, 0.02, b - zN);
-        box("water", 0, 0.015, (zS + a) / 2, W, 0.02, zS - a);
-        const lw = W / 2 + (px - H), rw = W / 2 - (px + H);
-        box("water", -W / 2 + lw / 2, 0.015, pz, lw, 0.02, 2 * H);
-        box("water", W / 2 - rw / 2, 0.015, pz, rw, 0.02, 2 * H);
-      } else box("water", 0, 0.015, mid, HALL_HALF * 2 + 300, 0.02, L);
+        const hs = [...holes].sort((p, q) => q.z - p.z); // b (north) to a (south)
+        let zTop = b;
+        for (const h of hs) {
+          const zN = h.z + h.hz, zS = h.z - h.hz;
+          if (zTop - zN > 0.01) box("water", 0, 0.015, (zTop + zN) / 2, W, 0.02, zTop - zN);
+          const lw = W / 2 + (h.x - h.hx), rw = W / 2 - (h.x + h.hx);
+          box("water", -W / 2 + lw / 2, 0.015, h.z, lw, 0.02, 2 * h.hz);
+          box("water", W / 2 - rw / 2, 0.015, h.z, rw, 0.02, 2 * h.hz);
+          zTop = zS;
+        }
+        if (zTop - a > 0.01) box("water", 0, 0.015, (zTop + a) / 2, W, 0.02, zTop - a);
+      }
       for (let k = 0; k < 6; k++) {
         const z = a + ((k + 0.5) / 6) * L;
         for (const s of [-1, 1]) {

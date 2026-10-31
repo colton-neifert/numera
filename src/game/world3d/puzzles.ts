@@ -228,7 +228,9 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     ...blockSet("w", ["#2a6ad8", "#6ec8e8"], false),
     switches: [{ id: "ws", x: 18.4, z: roomZ(1) }],
     doors: doorsFor("w", "plates"),
-    keys: [{ id: "wk", x: -22.4, z: roomZ(2), need: "switch" }],
+    // Brief 20 phase 9b: the small key sits on the Floating Path islet in room 1 (swirlPool.ts RAFT_ISLE): the switch
+    // floats rafts into a line out to it. (It was on the deck in room 2; the id is the same, so old saves keep it.)
+    keys: [{ id: "wk", x: -19.6, z: roomZ(1) + 4, need: "switch" }],
     chests: prizeChests("w", 20, "heart"),
     eyes: [
       { id: "we0", x: -10.2, z: roomZ(3) - 2, color: "#6ec8e8", size: 0.9 },

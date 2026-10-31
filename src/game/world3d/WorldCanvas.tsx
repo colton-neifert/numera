@@ -239,7 +239,9 @@ import { WaystoneHollow, clampWayCam, collideWay, stepWaystone, wayCineCam } fro
 import { inWayZone, WAY_MARK, WAY_OUT } from "./waystoneShape";
 import { PondSwirl, stepPondSwirl } from "./pondSwirl";
 import { AshLanding, ashFall } from "./ashLanding";
-import { POOL_SURF, SwirlLanding, inSwirlPool, swirlFall, SWIRL_POOL } from "./swirlLanding";
+import { POOL_SURF, SwirlLanding, swirlFall, SWIRL_POOL } from "./swirlLanding";
+import { inMarshPool } from "./swirlPool";
+import { FloatingPath } from "./floatingPath";
 import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND, sealedIn } from "../order";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
@@ -2003,7 +2005,7 @@ function Player({
       }
       clearShots();
       puzzle.current = resumeRuntime(worldId);
-      live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false };
+      live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false, switch: false };
       // Brief 20 phase 5: down the Waystone shaft - he drops in from above onto the soft ash heap (no damage).
       if (live.fellIn) {
         live.fellIn = false;
@@ -2055,7 +2057,7 @@ function Player({
     vy.current = 0;
     clearShots();
     puzzle.current = resumeRuntime(worldId);
-    live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false };
+    live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false, switch: false };
     const plat = heightAt(TREE_HOME.x, TREE_HOME.z) + TREE_HOUSE_H;
     const atHome = worldId === "meadow" && Math.hypot(p.x - TREE_HOME.x, p.z - TREE_HOME.z) < TREE_HW + 1.2;
     if (atHome) {
@@ -3571,7 +3573,8 @@ function Player({
       const inMoat = moatRing(live.x, live.z) > 0.42 && !onDrawbridge(live.x, live.z);
       const wasSwim = live.swim;
       // Brief 20 phase 9a: the Reed Crypt's pools are swimmable too.
-      const poolSwim = worldId === "marsh" && live.dungeon && inSwirlPool(live.x, live.z) && live.y < POOL_SURF + 0.3;
+      // (Down at the water only: a hero standing on a raft just over the surface is not swimming.)
+      const poolSwim = worldId === "marsh" && live.dungeon && inMarshPool(live.x, live.z) && live.y < POOL_SURF - 0.15;
       live.swim = (wet > 0.62 || inMoat || poolSwim) && !live.house && !live.mounted;
       // Wading in off the bank used to switch to swimming silently (only a fall splashed). Splash and ring once
       // on the way in, with a cooldown so bobbing at the edge doesn't machine-gun it.
@@ -6784,7 +6787,7 @@ function WorldScene({
   const tint = WORLD_TINT[worldId];
   useEffect(() => {
     puzzle.current = resumeRuntime(worldId);
-    live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false };
+    live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false, switch: false };
   }, [worldId]);
   // Run 150: villagers test their steps against the hero's outdoor solids (npcSolid.ts). Meadow only, outdoors.
   useEffect(() => {
@@ -6810,6 +6813,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <PondSwirl /> : null}
       {worldId === "crater" ? <AshLanding /> : null}
       {worldId === "marsh" ? <SwirlLanding /> : null}
+      {worldId === "marsh" ? <FloatingPath /> : null}
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}

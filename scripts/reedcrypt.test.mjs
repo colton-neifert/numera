@@ -1,0 +1,61 @@
+// Brief 20 phase 9: Reed Crypt (Water Temple) pools - pure geometry rules for the swim-and-climb rooms.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import ts from "typescript";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const dir = mkdtempSync(join(tmpdir(), "reed-"));
+mkdirSync(join(dir, "w"));
+const tr = (src, out, fix = (s) => s) => writeFileSync(join(dir, out), fix(ts.transpileModule(readFileSync(src, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText));
+tr("src/game/order.ts", "order.mjs");
+tr("src/game/world3d/dungeonLayout.ts", "w/dungeonLayout.mjs");
+tr("src/game/world3d/swirlPool.ts", "w/swirlPool.mjs", (s) => s.replace('"../order"', '"../order.mjs"').replace('"./dungeonLayout"', '"./dungeonLayout.mjs"'));
+const m = await import(pathToFileURL(join(dir, "w/swirlPool.mjs")).href);
+const STEP = 0.85; // the hero's step-up limit (WorldCanvas NO_LAUNCH)
+
+test("9a: the swirl pool is a dip you can climb out of, inside its deck hole", () => {
+  assert.ok(m.SWIRL_POOL.r < m.POOL_HOLE);
+  assert.equal(m.marshFloor(m.SWIRL_POOL.x, m.SWIRL_POOL.z), m.POOL_BED);
+  assert.ok(-m.POOL_BED < STEP, "pool bed to deck is one step");
+  assert.ok(m.inSwirlPool(m.SWIRL_POOL.x, m.SWIRL_POOL.z));
+  assert.equal(m.marshFloor(0, 16.2), 0, "the temple's normal start spot stays dry");
+});
+
+test("9b: the islet can't be climbed from the water, only from the rafts", () => {
+  const I = m.RAFT_ISLE;
+  assert.ok(I.top - m.POOL_BED > STEP, "too high from the water");
+  assert.ok(I.top - m.RAFT_TOP < STEP, "one step up from a raft");
+  assert.ok(m.RAFT_TOP - m.POOL_BED < STEP, "a raft is one step up from the water");
+  assert.equal(m.marshFloor(I.x, I.z), I.top);
+  assert.equal(m.inMarshPool(I.x, I.z), false);
+  assert.equal(m.inMarshPool(I.x + I.r + 1, I.z), true);
+});
+
+test("9b: the rafts make one unbroken path from the deck to the islet, all inside the pool", () => {
+  const P = m.RAFT_POOL, R = m.RAFT_R, I = m.RAFT_ISLE;
+  const rs = m.RAFTS;
+  // first raft reaches within half a metre of the pool's deck edge (a small hop of water at most)
+  assert.ok(P.x + P.hx - (rs[0].x + R) < 0.5);
+  for (const r of rs) {
+    assert.ok(Math.abs(r.x - P.x) + R <= P.hx + 1e-6 && Math.abs(r.z - P.z) + R <= P.hz, "raft fully inside (it must not lift the deck)");
+  }
+  for (let k = 1; k < rs.length; k++) assert.ok(Math.hypot(rs[k].x - rs[k - 1].x, rs[k].z - rs[k - 1].z) < 2 * R, `raft ${k} touches raft ${k - 1}`);
+  const last = rs[rs.length - 1];
+  assert.ok(Math.hypot(last.x - I.x, last.z - I.z) < R + I.r, "the last raft touches the islet");
+});
+
+test("9b: the small key sits on the islet, out of reach from the water", () => {
+  const src = readFileSync("src/game/world3d/puzzles.ts", "utf8");
+  const k = src.match(/id: "wk", x: (-?[\d.]+), z: roomZ\(1\) \+ ([\d.]+)/);
+  assert.ok(k, "wk is in room 1");
+  const I = m.RAFT_ISLE;
+  const kx = Number(k[1]), kz = 16 - 64 + Number(k[2]);
+  assert.ok(Math.hypot(kx - I.x, kz - I.z) + 1.2 < I.r, "pickup circle (1.2 m) is inside the islet");
+});
+
+test("pools have deck holes, and no hole covers the doors' middle line", () => {
+  assert.equal(m.POOL_HOLES.length, m.SWIRL_POOL_ON ? 2 : 0);
+  for (const h of m.POOL_HOLES) assert.ok(Math.abs(h.x) > h.hx || h.room === 0, "the walkway (x = 0) stays open past each pool");
+});

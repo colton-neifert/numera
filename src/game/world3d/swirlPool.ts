@@ -1,6 +1,9 @@
-// Brief 20 phase 9a: the Reed Crypt's Swirl Landing pool - plain numbers and helpers (no React), so the temple
-// floor (dungeon.tsx), its deck (dungeonStyles.tsx), the hero and the landing art all agree on where the hole is.
+// Brief 20 phase 9: the Reed Crypt's pools - plain numbers and helpers (no React), so the temple floor
+// (dungeon.tsx), its deck (dungeonStyles.tsx), the hero and the art all agree on where the water is.
+//  9a: Swirl Landing, the round pool under the swirl in room 0.
+//  9b: Floating Path, a deep stone pool in room 1 with the small key on an islet; the switch floats rafts into a line.
 import { MARSH_BY_POND } from "../order";
+import { roomZ } from "./dungeonLayout";
 
 /** The pool, just north of the start spot (0, 16.2) so the temple's normal spawn stays on dry stone. */
 export const SWIRL_POOL = { x: 0, z: 21.2, r: 3.8 };
@@ -10,8 +13,40 @@ export const POOL_SURF = -0.16;
 export const POOL_HOLE = 5.4;
 export const SWIRL_POOL_ON = MARSH_BY_POND;
 
-/** Floor height in the Reed Crypt: the pool bed (with a shallow step shelf on its south side), else the floor. */
+/** 9b: the Floating Path pool (room 1, west of the walkway). */
+export const RAFT_POOL = { x: -14, z: roomZ(1) + 4, hx: 11, hz: 8 };
+/** The islet with the small key: its top is too high to climb from the water, low enough to step onto from a raft. */
+export const RAFT_ISLE = { x: -19.6, z: roomZ(1) + 4, r: 2.3, top: 0.3 };
+/** Raft tops when floated up (just over the water), their reach (a circle), and their line from the deck to the islet. */
+export const RAFT_TOP = 0.05;
+export const RAFT_R = 1.3;
+export const RAFTS = Array.from({ length: 6 }, (_, k) => ({
+  x: RAFT_POOL.x + RAFT_POOL.hx - 1.4 - k * 2.4,
+  z: RAFT_POOL.z,
+  // where each lies sunk (drifted apart, before the switch)
+  sx: RAFT_POOL.x + RAFT_POOL.hx - 2.2 - k * 2.6 + (k % 2 ? 0.8 : -0.6),
+  sz: RAFT_POOL.z + (k % 2 ? 4.2 : -3.6) * (0.5 + (k % 3) * 0.25),
+}));
+
+/** Rectangular holes cut in the floor plane and the deck (world x/z, half-sizes). */
+export type PoolHole = { x: number; z: number; hx: number; hz: number; room: number };
+export const POOL_HOLES: PoolHole[] = SWIRL_POOL_ON
+  ? [
+      { x: SWIRL_POOL.x, z: SWIRL_POOL.z, hx: POOL_HOLE, hz: POOL_HOLE, room: 0 },
+      { x: RAFT_POOL.x, z: RAFT_POOL.z, hx: RAFT_POOL.hx, hz: RAFT_POOL.hz, room: 1 },
+    ]
+  : [];
+
+function inRaftPool(x: number, z: number) {
+  return SWIRL_POOL_ON && Math.abs(x - RAFT_POOL.x) < RAFT_POOL.hx && Math.abs(z - RAFT_POOL.z) < RAFT_POOL.hz;
+}
+function onIsle(x: number, z: number) {
+  return Math.hypot(x - RAFT_ISLE.x, z - RAFT_ISLE.z) < RAFT_ISLE.r;
+}
+
+/** Floor height in the Reed Crypt: pool beds (a step shelf on the swirl pool's south side), the islet, else 0. */
 export function marshFloor(x: number, z: number) {
+  if (inRaftPool(x, z)) return onIsle(x, z) ? RAFT_ISLE.top : POOL_BED;
   const d = Math.hypot(x - SWIRL_POOL.x, z - SWIRL_POOL.z);
   if (d >= SWIRL_POOL.r) return 0;
   const south = z < SWIRL_POOL.z - 1.2 && Math.abs(x - SWIRL_POOL.x) < 1.9;
@@ -22,7 +57,12 @@ export function marshFloor(x: number, z: number) {
 export function inSwirlPool(x: number, z: number) {
   return Math.hypot(x - SWIRL_POOL.x, z - SWIRL_POOL.z) < SWIRL_POOL.r - 0.35 && marshFloor(x, z) <= POOL_BED + 0.01;
 }
-/** Inside the square hole cut in the deck (x, z world). */
+/** Any Reed Crypt pool's deep water (the hero swims here when he is down at the water). */
+export function inMarshPool(x: number, z: number) {
+  if (inRaftPool(x, z)) return !onIsle(x, z) && Math.abs(x - RAFT_POOL.x) < RAFT_POOL.hx - 0.3 && Math.abs(z - RAFT_POOL.z) < RAFT_POOL.hz - 0.3;
+  return inSwirlPool(x, z);
+}
+/** Inside the square hole cut in the deck round the swirl pool (x, z world). */
 export function inPoolHole(x: number, z: number, pad = 0) {
   return Math.abs(x - SWIRL_POOL.x) < POOL_HOLE + pad && Math.abs(z - SWIRL_POOL.z) < POOL_HOLE + pad;
 }

@@ -12,7 +12,7 @@ import { live } from "./live";
 import { sfx } from "../audio";
 import { DOOR_W, WALL_T, DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan, lastRoomZ, roomCenters, roomZ, splitZ, cavernWalls } from "./dungeonLayout";
 import { CavernRooms } from "./cavernDungeon";
-import { POOL_HOLE, SWIRL_POOL, SWIRL_POOL_ON } from "./swirlPool";
+import { POOL_HOLES, SWIRL_POOL_ON } from "./swirlPool";
 import { Near } from "./nearMount";
 import { TorchPool } from "./torchPool";
 import { DungeonStyle, STYLED, styleAmbient, styleWalls } from "./dungeonStyles";
@@ -1093,8 +1093,8 @@ function DarkRoomProps({ worldId, i }: { worldId: WorldId; i: number }) {
 }
 
 /**
- * Brief 20 phase 9a: the Reed Crypt's floor with a square hole over the Swirl Landing pool (the pool's own stone
- * surround fills the corners). Local plane space: x = world x, y = -(world z - floorZ) (the mesh is turned -90 deg on X).
+ * Brief 20 phase 9: the Reed Crypt's floor with holes over its pools (POOL_HOLES; the swirl pool's own stone
+ * surround fills the corners of its square). Local plane space: x = world x, y = -(world z - floorZ) (the mesh is turned -90 deg on X).
  */
 const POOL_FLOOR = new Map<string, THREE.BufferGeometry>();
 function poolFloorGeo(size: [number, number], floorZ: number) {
@@ -1108,15 +1108,18 @@ function poolFloorGeo(size: [number, number], floorZ: number) {
   sh.lineTo(w / 2, d / 2);
   sh.lineTo(-w / 2, d / 2);
   sh.lineTo(-w / 2, -d / 2);
-  const cy = -(SWIRL_POOL.z - floorZ);
-  const H = POOL_HOLE - 0.05;
-  const hole = new THREE.Path();
-  hole.moveTo(SWIRL_POOL.x - H, cy - H);
-  hole.lineTo(SWIRL_POOL.x - H, cy + H);
-  hole.lineTo(SWIRL_POOL.x + H, cy + H);
-  hole.lineTo(SWIRL_POOL.x + H, cy - H);
-  hole.lineTo(SWIRL_POOL.x - H, cy - H);
-  sh.holes.push(hole);
+  for (const h of POOL_HOLES) {
+    const cy = -(h.z - floorZ);
+    const hx = h.hx - 0.05;
+    const hz = h.hz - 0.05;
+    const hole = new THREE.Path();
+    hole.moveTo(h.x - hx, cy - hz);
+    hole.lineTo(h.x - hx, cy + hz);
+    hole.lineTo(h.x + hx, cy + hz);
+    hole.lineTo(h.x + hx, cy - hz);
+    hole.lineTo(h.x - hx, cy - hz);
+    sh.holes.push(hole);
+  }
   g = new THREE.ShapeGeometry(sh);
   POOL_FLOOR.set(key, g);
   return g;

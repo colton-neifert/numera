@@ -59,6 +59,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
     if (live.dungFlags.mix) rt.switch2On = true;
     live.dungFlags.plates = rt.platesOn;
     live.dungFlags.key = rt.hasKey;
+    live.dungFlags.switch = rt.switchOn; // brief 20 phase 9b: the Reed Crypt rafts float up
     live.dungFlags.pads = rt.padOn;
     live.dungFlags.eyes = rt.eyeOn;
     live.dungFlags.far = rt.farOn;
