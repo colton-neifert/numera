@@ -11,11 +11,11 @@ export const HERO_OUTFITS: HeroOutfit[] = [
   { id: "jungle", name: "Jungle Ranger", tunic: "#4a8a34", sash: "#6a4a2a", pants: "#5a4a2e", boots: "#6a4426", guards: "the deep woods", blurb: "Leafy hood and wraps. Safe in the thick woods." },
   { id: "skull", name: "Skull Mask", tunic: "#1e1a26", sash: "#3a2a20", pants: "#16121c", boots: "#121016", guards: "dark places", blurb: "A spooky dark cloak. Shadows leave you alone." },
   { id: "heavy", name: "Heavy Armor", tunic: "#8a929c", sash: "#6a4a2a", pants: "#7a828c", boots: "#8a929c", guards: "temples", blurb: "Thick steel plates. Temple traps bounce off." },
-  { id: "cliff", name: "Cliff Climber", tunic: "#e8dcc0", sash: "#5a3a22", pants: "#7a6040", boots: "#5a3a22", guards: "high cliffs", blurb: "Rope, gloves and knee pads for high places." },
+  { id: "cliff", name: "Cliff Climber", tunic: "#a89466", sash: "#5a3a22", pants: "#9a8458", boots: "#5a3a22", guards: "high cliffs", blurb: "Rope, gloves and knee pads for high places." },
   { id: "snow", name: "Snow Sledder", tunic: "#d6e8f6", sash: "#5a3a22", pants: "#3a5a8a", boots: "#7a5434", guards: "the cold", blurb: "Fluffy and warm. The snow's cold cannot hurt you." },
   { id: "royal", name: "Royal Knight", tunic: "#1f3e8a", sash: "#5a3a22", pants: "#2a3e78", boots: "#5a3a22", guards: "nothing (just looks grand)", blurb: "Blue and gold, fit for the castle." },
   { id: "sky", name: "Sky Glider", tunic: "#f0f2f4", sash: "#6a4326", pants: "#2a3e58", boots: "#ece4d4", guards: "strong wind", blurb: "Flight cap and scarf. Strong wind cannot push you." },
-  { id: "desert", name: "Desert Wanderer", tunic: "#e8dcc0", sash: "#6a4326", pants: "#d8c39a", boots: "#8a5a32", guards: "desert sun", blurb: "Light, cool cloth for hot sun and sand." },
+  { id: "desert", name: "Desert Wanderer", tunic: "#e8dcc0", sash: "#6a4326", pants: "#d8c39a", boots: "#e8b898", guards: "desert sun", blurb: "Light, cool cloth for hot sun and sand." },
 ];
 
 export const HERO_OUTFIT_IDS = HERO_OUTFITS.map((o) => o.id);
