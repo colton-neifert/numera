@@ -168,7 +168,7 @@ export const live = {
   nearDungeonExit: false,
   dungeonDoors: [] as { x: number; z: number; w: number; axis?: "x" | "z" }[],
   dungeonExitAt: null as { x: number; z: number } | null,
-  dungFlags: { plates: false, key: false, pads: false, eyes: false, far: false, mix: false, switch: false, foes: false, foesDone: false },
+  dungFlags: { plates: false, key: false, pads: false, eyes: false, far: false, mix: false, switch: false, foes: false, foesDone: false, sluice: false, sluiceDone: false },
   nearGate: null as string | null,
   nearRuby: false,
   nearSapphire: false,

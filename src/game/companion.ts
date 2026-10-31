@@ -150,6 +150,11 @@ const ACT_RX: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^(Too high to climb\. Use the hookshot on a gold ring!)$/, (m) => m[1]!],
   [/^(Too high to climb out here\. Something in this room might pull you across\.)$/, (m) => m[1]!],
   [/^(Gold rings! Aim the hookshot at one and it pulls you over\.)$/, (m) => m[1]!],
+  [/^(Hit a gate's wheel with your sword to open or shut it\.)$/, (m) => m[1]!],
+  [/^(\d+(?: \+ \d+)* = \d+! The water drains away\.)$/, (m) => m[1]!],
+  [/^(Open gates: \d+(?: \+ \d+)* = \d+\. The wall says \d+\.)$/, (m) => m[1]!],
+  [/^(All the gates are shut\.)$/, (m) => m[1]!],
+  [/^(The channel is dry\. A stone path leads across!)$/, (m) => m[1]!],
   [/^(The current is too strong to swim(?: across)?!(?: Hook the gold rings across\.)?)$/, (m) => m[1]!],
 ];
 

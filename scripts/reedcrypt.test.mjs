@@ -56,9 +56,9 @@ test("9b: the small key sits on the islet, out of reach from the water", () => {
 });
 
 test("pools have deck holes, and there is always a dry way past each (the hook moat: the hookshot is the way)", () => {
-  assert.equal(m.POOL_HOLES.length, m.SWIRL_POOL_ON ? 5 : 0);
+  assert.equal(m.POOL_HOLES.length, m.SWIRL_POOL_ON ? 6 : 0);
   for (const h of m.POOL_HOLES) {
-    if (h.room === 6 || h.room === 8) continue;
+    if (h.room === 6 || h.room === 8 || h.room === 10) continue;
     assert.ok(Math.abs(h.x) > h.hx || 25.2 - (Math.abs(h.x) + h.hx) >= 4, "a dry way past each pool (beside it, or the walkway)");
   }
 });
@@ -133,4 +133,35 @@ test("9e: the Hook Crossing - can't swim it, can't hook straight over; bank -> i
   assert.ok(m.HEART_CHEST.x > H.x0 && m.HEART_CHEST.z < H.z0 && m.HEART_CHEST.z > H.z1, "heart chest on the ledge");
   const wc = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
   assert.match(wc, /OWN_HEART_ID = new Set\(\["whp"\]\)/, "its heart has its own id (no clash with other heart chests)");
+});
+
+test("9f: the Water Gates - only 3 + 6 makes 9; full, the channel can't be crossed; drained, the causeway can", () => {
+  const S = m.SLUICE, K = m.SLUICE_CURB, CW = m.CAUSEWAY;
+  // the sum rule: exactly one way to make the target, and no single gate is it
+  const ways = [];
+  for (let b = 0; b < 8; b++) {
+    const open = [0, 1, 2].map((i) => Boolean(b & (1 << i)));
+    if (m.sluiceSolved(open)) ways.push(open);
+  }
+  assert.equal(ways.length, 1);
+  assert.deepEqual(ways[0].map((o, i) => (o ? m.SLUICE_GATES[i].n : 0)).filter(Boolean), [3, 6]);
+  assert.equal(m.sluiceSum([true, true, true]), 14);
+  assert.ok(S.hx >= m.HALL_X, "wall to wall");
+  m.sluice.drained = false;
+  assert.ok(m.inMarshPool(CW.x, S.z), "full: you swim over the causeway");
+  assert.equal(m.marshFloor(CW.x, S.z), m.POOL_BED);
+  assert.ok(K.top - m.POOL_BED > STEP, "full: the far curb is too high from the water");
+  m.sluice.drained = true;
+  try {
+    assert.equal(m.inMarshPool(CW.x, S.z), false, "drained: no swimming");
+    assert.equal(m.marshFloor(CW.x, S.z), CW.top);
+    assert.ok(0 - CW.top < STEP && K.top - CW.top < STEP, "drained: the causeway is a step from both banks");
+  } finally {
+    m.sluice.drained = false;
+  }
+  for (const g of m.SLUICE_GATES) assert.ok(g.wz > S.z + S.hz, "each wheel stands on the near bank");
+  const src = readFileSync("src/game/world3d/puzzles.ts", "utf8");
+  assert.match(src, /caption: "Open the gates that add up to 9\."/);
+  assert.match(src, /id: "wg2", x: -16, z: roomZ\(10\) \+ 11, need: "none", coins: 50/);
+  assert.equal(m.SLUICE_TARGET, 9);
 });

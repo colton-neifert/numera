@@ -245,6 +245,7 @@ import { FloatingPath } from "./floatingPath";
 import { CurrentRoom } from "./currentRoom";
 import { HookRoom } from "./hookRoom";
 import { HookCrossing } from "./hookCrossing";
+import { WaterGates } from "./waterGates";
 import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND, sealedIn } from "../order";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
@@ -2010,7 +2011,7 @@ function Player({
       }
       clearShots();
       puzzle.current = resumeRuntime(worldId);
-      live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false, switch: false, foes: false, foesDone: false };
+      live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false, switch: false, foes: false, foesDone: false, sluice: false, sluiceDone: false };
       // Brief 20 phase 5: down the Waystone shaft - he drops in from above onto the soft ash heap (no damage).
       if (live.fellIn) {
         live.fellIn = false;
@@ -2062,7 +2063,7 @@ function Player({
     vy.current = 0;
     clearShots();
     puzzle.current = resumeRuntime(worldId);
-    live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false, switch: false, foes: false, foesDone: false };
+    live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false, switch: false, foes: false, foesDone: false, sluice: false, sluiceDone: false };
     const plat = heightAt(TREE_HOME.x, TREE_HOME.z) + TREE_HOUSE_H;
     const atHome = worldId === "meadow" && Math.hypot(p.x - TREE_HOME.x, p.z - TREE_HOME.z) < TREE_HW + 1.2;
     if (atHome) {
@@ -6794,7 +6795,7 @@ function WorldScene({
   const tint = WORLD_TINT[worldId];
   useEffect(() => {
     puzzle.current = resumeRuntime(worldId);
-    live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false, switch: false, foes: false, foesDone: false };
+    live.dungFlags = { plates: false, key: false, pads: false, eyes: false, far: false, mix: false, switch: false, foes: false, foesDone: false, sluice: false, sluiceDone: false };
   }, [worldId]);
   // Run 150: villagers test their steps against the hero's outdoor solids (npcSolid.ts). Meadow only, outdoors.
   useEffect(() => {
@@ -6824,6 +6825,7 @@ function WorldScene({
       {worldId === "marsh" ? <CurrentRoom /> : null}
       {worldId === "marsh" ? <HookRoom /> : null}
       {worldId === "marsh" ? <HookCrossing /> : null}
+      {worldId === "marsh" ? <WaterGates /> : null}
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}

@@ -59,6 +59,8 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
     if (live.dungFlags.mix) rt.switch2On = true;
     if (live.dungFlags.foes) rt.opened.add("foes"); // brief 20 phase 9c: the Snapjaws are beaten
     live.dungFlags.foesDone = rt.unlocked || rt.opened.has("foes");
+    if (live.dungFlags.sluice) rt.opened.add("sluice"); // brief 20 phase 9f: the Water Gates drained
+    live.dungFlags.sluiceDone = rt.unlocked || rt.opened.has("sluice");
     live.dungFlags.plates = rt.platesOn;
     live.dungFlags.key = rt.hasKey;
     live.dungFlags.switch = rt.switchOn; // brief 20 phase 9b: the Reed Crypt rafts float up

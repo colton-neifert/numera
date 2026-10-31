@@ -244,6 +244,8 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
       { id: "whook", x: 22.2, z: splitZ(5) - 11, need: "none", coins: 0, item: "hook" },
       // 9e: the heart chest on the Hook Crossing's ledge behind the waterfall (swirlPool.ts HEART_CHEST; hook only).
       { id: "whp", x: 23.4, z: roomZ(8) + 18, need: "none", coins: 0, item: "heart", y: 0.3 },
+      // 9f: a gold chest (50) on the Water Gates' far bank (reached over the drained channel's causeway).
+      { id: "wg2", x: -16, z: roomZ(10) + 11, need: "none", coins: 50 },
     ],
     eyes: [
       { id: "we0", x: -10.2, z: roomZ(3) - 2, color: "#6ec8e8", size: 0.9 },
@@ -258,6 +260,15 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
         yaw: 0,
         colors: ["#1a3a88", "#6ec8e8", "#2a6ad8"],
         caption: "Deep water, then pale water, then the middle blue.",
+      },
+      // 9f: the Water Gates' wall: open the gates that add up to 9 (swirlPool.ts SLUICE_TARGET).
+      {
+        x: 0,
+        z: roomZ(10) + 40,
+        yaw: 0,
+        colors: ["#3a7ad0"],
+        caption: "Open the gates that add up to 9.",
+        dots: [9],
       },
     ],
   },

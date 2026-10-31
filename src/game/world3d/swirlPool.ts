@@ -68,6 +68,32 @@ export const CROSS_RINGS = [
   { x: 10, z: CROSS_CURB.z1 - 1.4 },
 ];
 
+/**
+ * 9f: the Water Gates (room 10, "long"). A flooded lock channel runs wall to wall; its far curb is too high to climb
+ * from the water and there are no hook rings here. Three sluice gates on the near bank carry numbers; hit a gate's
+ * wheel with the sword to open or shut it. Open the gates that add up to the number on the wall and the channel
+ * drains, showing a stone causeway across it. A gold chest waits on the far bank.
+ */
+export const SLUICE = { x: 0, z: roomZ(10) + 22, hx: HALL_X, hz: 6 };
+export const SLUICE_CURB = { z0: SLUICE.z - SLUICE.hz, z1: SLUICE.z - SLUICE.hz - 0.9, top: 0.3 };
+export const SLUICE_GATES = [
+  { n: 3, x: -15 },
+  { n: 5, x: -5 },
+  { n: 6, x: 5 },
+].map((g) => ({ ...g, z: SLUICE.z + SLUICE.hz + 0.6, wx: g.x + 2, wz: SLUICE.z + SLUICE.hz + 1.6 }));
+export const SLUICE_TARGET = 9;
+/** The causeway revealed when the water drains (top a step below the floor, climbable both sides). */
+export const CAUSEWAY = { x: 15, hw: 2.4, top: -0.4 };
+/** Live state: drained once the gates are right (or the temple is cleared). Read by marshFloor. */
+export const sluice = { drained: false };
+/** Sum of the open gates' numbers. */
+export function sluiceSum(open: readonly boolean[]) {
+  return SLUICE_GATES.reduce((a, g, i) => a + (open[i] ? g.n : 0), 0);
+}
+export function sluiceSolved(open: readonly boolean[]) {
+  return sluiceSum(open) === SLUICE_TARGET;
+}
+
 /** Rectangular holes cut in the floor plane and the deck (world x/z, half-sizes). */
 export type PoolHole = { x: number; z: number; hx: number; hz: number; room: number };
 export const POOL_HOLES: PoolHole[] = SWIRL_POOL_ON
@@ -77,6 +103,7 @@ export const POOL_HOLES: PoolHole[] = SWIRL_POOL_ON
       { x: RING_X, z: RING_Z, hx: RING_HOLE_HALF, hz: RING_HOLE_HALF, room: 4 },
       { x: MOAT.x, z: MOAT.z, hx: MOAT.hx, hz: MOAT.hz, room: 6 },
       { x: CROSS.x, z: CROSS.z, hx: CROSS.hx, hz: CROSS.hz, room: 8 },
+      { x: SLUICE.x, z: SLUICE.z, hx: SLUICE.hx, hz: SLUICE.hz, room: 10 },
     ]
   : [];
 
@@ -107,6 +134,12 @@ export function crossFlow(x: number, z: number) {
   const fromNear = CROSS.z + CROSS.hz - z;
   return CROSS.flow * Math.min(1, 0.35 + fromNear / 4);
 }
+export function inSluice(x: number, z: number) {
+  return SWIRL_POOL_ON && Math.abs(x - SLUICE.x) < SLUICE.hx && Math.abs(z - SLUICE.z) < SLUICE.hz;
+}
+function onSluiceCurb(x: number, z: number) {
+  return SWIRL_POOL_ON && Math.abs(x) < HALL_X && z <= SLUICE_CURB.z0 && z > SLUICE_CURB.z1;
+}
 function onIsle(x: number, z: number) {
   return Math.hypot(x - RAFT_ISLE.x, z - RAFT_ISLE.z) < RAFT_ISLE.r;
 }
@@ -118,6 +151,8 @@ export function marshFloor(x: number, z: number) {
   if (onCurb(x, z)) return CURB.top;
   if (inCross(x, z)) return onCrossIsle(x, z) ? CROSS_ISLE.top : onHeartLedge(x, z) ? HEART_LEDGE.top : POOL_BED;
   if (onCrossCurb(x, z)) return CROSS_CURB.top;
+  if (inSluice(x, z)) return sluice.drained && Math.abs(x - CAUSEWAY.x) < CAUSEWAY.hw ? CAUSEWAY.top : POOL_BED;
+  if (onSluiceCurb(x, z)) return SLUICE_CURB.top;
   if (inRaftPool(x, z)) return onIsle(x, z) ? RAFT_ISLE.top : POOL_BED;
   const d = Math.hypot(x - SWIRL_POOL.x, z - SWIRL_POOL.z);
   if (d >= SWIRL_POOL.r) return 0;
@@ -134,6 +169,7 @@ export function inMarshPool(x: number, z: number) {
   if (inRing(x, z)) return Math.hypot(x - RING.x, z - RING.z) > RING.r0 + 0.3 && Math.hypot(x - RING.x, z - RING.z) < RING.r1 - 0.3;
   if (inMoat(x, z)) return Math.abs(z - MOAT.z) < MOAT.hz - 0.3;
   if (inCross(x, z)) return Math.abs(z - CROSS.z) < CROSS.hz - 0.3 && marshFloor(x, z) <= POOL_BED + 0.01;
+  if (inSluice(x, z)) return !sluice.drained && Math.abs(z - SLUICE.z) < SLUICE.hz - 0.3;
   if (inRaftPool(x, z)) return !onIsle(x, z) && Math.abs(x - RAFT_POOL.x) < RAFT_POOL.hx - 0.3 && Math.abs(z - RAFT_POOL.z) < RAFT_POOL.hz - 0.3;
   return inSwirlPool(x, z);
 }
