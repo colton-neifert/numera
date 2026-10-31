@@ -74,6 +74,17 @@ function leafShape(w: number, L: number) {
   s.quadraticCurveTo(-w, L * 0.35, 0, 0);
   return s;
 }
+/** Run 164: a flame tongue (Fire Suit vest hem). */
+function flameShape(w: number, L: number, lean = 0.3) {
+  const s = new THREE.Shape();
+  s.moveTo(-w, 0);
+  s.quadraticCurveTo(-w * 1.1, L * 0.45, -w * 0.2 + lean * w, L * 0.7);
+  s.quadraticCurveTo(lean * w * 0.6, L * 0.85, lean * w * 1.6, L);
+  s.quadraticCurveTo(w * 0.9, L * 0.55, w * 0.55, L * 0.38);
+  s.quadraticCurveTo(w * 1.2, L * 0.2, w, 0);
+  s.closePath();
+  return s;
+}
 function featherShape(w: number, L: number) {
   const s = new THREE.Shape();
   s.moveTo(-w * 0.3, 0);
@@ -198,6 +209,31 @@ function Goggles({ y = 1.02, z = -0.262, tilt = -0.55, lens = C.lens, rim = C.br
         <cylinderGeometry args={[0.012, 0.012, 0.06, 6]} />
         {lamb(rim, { kind: "metal" })}
       </mesh>
+    </group>
+  );
+}
+
+/** Run 164: the Fire Suit's single wide visor goggles pushed up on the forehead (concept 02). */
+function FireVisor() {
+  const g = useMemo(
+    () => ({
+      lens: lat([[0.322, 1.075], [0.33, 1.03], [0.326, 0.985]], 20, Math.PI - 0.95, 1.9),
+      rimT: lat([[0.33, 1.088], [0.338, 1.075], [0.33, 1.065]], 20, Math.PI - 1.0, 2.0),
+      rimB: lat([[0.334, 0.995], [0.34, 0.982], [0.33, 0.972]], 20, Math.PI - 1.0, 2.0),
+      side: new THREE.CylinderGeometry(0.03, 0.03, 0.03, 12),
+      strap: new THREE.TorusGeometry(0.31, 0.02, 5, 40),
+    }),
+    [],
+  );
+  return (
+    <group position={[0, 0.02, 0.0]}>
+      <mesh geometry={g.strap} position={[0, 1.02, 0.02]} rotation={[Math.PI / 2 + 0.1, 0, 0]}>{lamb("#2a2420", { kind: "leather" })}</mesh>
+      <mesh geometry={g.lens}>{lamb("#2e3a46", { kind: "metal", side: DS })}</mesh>
+      <mesh geometry={g.rimT}>{lamb("#a8acb4", { kind: "metal", side: DS })}</mesh>
+      <mesh geometry={g.rimB}>{lamb("#a8acb4", { kind: "metal", side: DS })}</mesh>
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} geometry={g.side} position={[sd * 0.27, 1.03, -0.19]} rotation={[0, 0, Math.PI / 2]} >{lamb("#8a8e96", { kind: "metal" })}</mesh>
+      ))}
     </group>
   );
 }
@@ -408,7 +444,7 @@ function HeadGear({ id }: { id: HeroOutfitId }) {
   }
   if (id === "skull") return <SkullMask />;
   if (id === "jungle") return <Hood color={C.leaf} point={0.1} leaves />;
-  if (id === "fire") return <Goggles lens="#3a2a20" rim="#8a8e96" strap="#2a2420" />;
+  if (id === "fire") return <FireVisor />;
   if (id === "cliff") return <Goggles lens="#3a5a6a" rim={C.brass} />;
   if (id === "sky") {
     return (
@@ -456,15 +492,15 @@ function scaleTex() {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const x = c.getContext("2d")!;
-  x.fillStyle = "#b02a14";
+  x.fillStyle = "#b8601a";
   x.fillRect(0, 0, 128, 128);
   for (let r = 0; r < 9; r++)
     for (let k = 0; k < 9; k++) {
       const cx = k * 16 + (r % 2 ? 8 : 0), cy = r * 16;
       const gr = x.createLinearGradient(cx, cy - 10, cx, cy + 12);
-      gr.addColorStop(0, "#ffb040");
-      gr.addColorStop(0.6, "#e8581c");
-      gr.addColorStop(1, "#8a1a0c");
+      gr.addColorStop(0, "#ffe070");
+      gr.addColorStop(0.6, "#f4a630");
+      gr.addColorStop(1, "#b0581a");
       x.fillStyle = gr;
       x.beginPath();
       x.moveTo(cx - 9, cy - 2);
@@ -472,7 +508,7 @@ function scaleTex() {
       x.quadraticCurveTo(cx + 9, cy + 12, cx + 9, cy - 2);
       x.closePath();
       x.fill();
-      x.strokeStyle = "rgba(90,10,4,0.7)";
+      x.strokeStyle = "rgba(120,50,8,0.75)";
       x.lineWidth = 1.2;
       x.stroke();
     }
@@ -595,6 +631,10 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
       vest: torsoShell(0.022, 0.52, -0.16, Math.PI + 0.42, Math.PI * 2 - 0.84, 0.01, 12, 28),
       parka: torsoShell(0.05, 0.56, -0.36, 0, Math.PI * 2, 0.06, 16, 32),
       scales: torsoShell(0.006, 0.52, -0.31, 0, Math.PI * 2, 0, 16, 32),
+      fireVest: torsoShell(0.03, 0.54, -0.33, Math.PI + 0.62, Math.PI * 2 - 1.24, 0.03, 16, 28),
+      fireCollar: lat([[0.215, 0.75], [0.2, 0.66], [0.18, 0.58], [0.185, 0.54]], 22, Math.PI + 0.32, Math.PI * 2 - 0.64),
+      flame: plate(flameShape(0.03, 0.13), 0.006, 0.002),
+      flameSm: plate(flameShape(0.022, 0.085, -0.4), 0.006, 0.002),
       darkPlate: torsoShell(0.025, 0.54, 0.04, 0, Math.PI * 2, 0, 12, 28),
       jacket: torsoShell(0.012, 0.56, -0.32, Math.PI + 0.18, Math.PI * 2 - 0.36, 0.01, 16, 28),
       leaf: plate(leafShape(0.055, 0.17), 0.006, 0.002),
@@ -638,7 +678,7 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
         ) : (
           <>
             {/* the big lion face across the breastplate */}
-            <group position={[0, 0.31, front(0.31, 0.06) - 0.012]} rotation={[0.1, 0, 0]}>
+            <group position={[0, 0.3, front(0.3, 0.06) - 0.012]} rotation={[0.1, 0, 0]} scale={1.3}>
               <mesh geometry={g.mane}>{lamb("#c08a1e", { kind: "metal" })}</mesh>
               <mesh geometry={g.lionFace} position={[0, -0.005, -0.012]}>{lamb("#e8b83c", { kind: "metal" })}</mesh>
               <mesh geometry={g.muzzle} position={[0, -0.04, -0.022]}>{lamb("#f4d06a", { kind: "metal" })}</mesh>
@@ -728,6 +768,15 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
           <mesh geometry={g.collarFur} position={[0, 0.66, 0.06]} rotation={[Math.PI / 2 - 0.62, 0, 0]} scale={[1.05, 1, 1]}>{lamb(C.fur, { kind: "cloth" })}</mesh>
           {/* the hood, down, lying on his back inside the collar */}
           <mesh geometry={g.hoodDown} position={[0, 0.0, 0.03]}>{lamb("#cfe2f2", { kind: "cloth", side: DS })}</mesh>
+          {/* the red knitted scarf round the neck, one fringed tail down the front */}
+          <mesh position={[0, 0.585, 0.0]} rotation={[Math.PI / 2 - 0.3, 0, 0]} scale={[1.05, 0.9, 1]}>
+            <torusGeometry args={[0.2, 0.052, 8, 28]} />
+            {lamb("#c8202a", { kind: "cloth" })}
+          </mesh>
+          <mesh geometry={tube([[-0.06, 0.56, front(0.56, 0.1)], [-0.1, 0.46, front(0.46, 0.14)], [-0.12, 0.36, front(0.36, 0.15)], [-0.13, 0.26, front(0.26, 0.15)]], 0.036, 12, 6)} scale={[1, 1, 0.6]}>{lamb("#c8202a", { kind: "cloth" })}</mesh>
+          {[-0.025, -0.008, 0.009, 0.026].map((dx) => (
+            <mesh key={dx} geometry={tube([[-0.13 + dx, 0.25, front(0.25, 0.15)], [-0.13 + dx * 1.3, 0.2, front(0.2, 0.16)]], 0.007, 3, 4)}>{lamb("#a8141e", { kind: "cloth" })}</mesh>
+          ))}
           {[0.36, 0.2].map((y) => (
             <mesh key={y} position={[0.05, y, front(y, 0.075)]} rotation={[0, 0, Math.PI / 2]}>
               <cylinderGeometry args={[0.012, 0.012, 0.06, 6]} />
@@ -744,8 +793,22 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
       <>
         <mesh geometry={g.scales} {...TORSO_FIT} castShadow>{lamb("#ffffff", { kind: "cloth", map: SCALES, side: DS })}</mesh>
         <StaticMerge>
-          <HemRing y={0.5} d={0.02} r={0.016} col="#ffb040" />
-          <HemRing y={-0.31} d={0.012} r={0.016} col="#ffb040" />
+          {/* Run 164: the red sleeveless vest open over the gold scale shirt, high collar, flames up the hem */}
+          <mesh geometry={g.fireVest} {...TORSO_FIT} castShadow>{lamb("#c8281c", { kind: "cloth", side: DS })}</mesh>
+          <mesh geometry={g.fireCollar} position={[0, 0, 0.02]}>{lamb("#b0221a", { kind: "cloth", side: DS })}</mesh>
+          <HemRing y={-0.335} d={0.04} r={0.014} col="#7a1810" />
+          {Array.from({ length: 16 }, (_, i) => {
+            const a = Math.PI + 0.7 + (i / 15) * (Math.PI * 2 - 1.4);
+            const y = -0.33;
+            const r = tunicR(y) + 0.045;
+            const big = i % 2 === 0;
+            return (
+              <group key={i} position={[Math.sin(a) * r * 0.96, y, Math.cos(a) * r * 0.74 + 0.02]} rotation={[0, a, 0]}>
+                <mesh geometry={big ? g.flame : g.flameSm}>{lamb(big ? "#ff8a1c" : "#ffc838", { kind: "cloth", emissive: big ? "#5a1800" : "#5a3a00" })}</mesh>
+                <mesh geometry={g.flameSm} position={[0.004, 0, 0.004]} scale={0.6}>{lamb("#ffe070", { kind: "cloth", emissive: "#5a4000" })}</mesh>
+              </group>
+            );
+          })}
         </StaticMerge>
       </>
     );
@@ -946,6 +1009,7 @@ function ArmGear({ id, sd }: { id: HeroOutfitId; sd: number }) {
       pauldron: lat([[0.001, 0.105], [0.07, 0.098], [0.115, 0.07], [0.135, 0.02], [0.135, -0.04], [0.125, -0.07]], 20),
       lame: lat([[0.118, -0.06], [0.13, -0.09], [0.128, -0.12], [0.11, -0.125]], 20),
       sleeve: lat([[0.085, 0.04], [0.088, -0.05], [0.08, -0.18], [0.072, -0.3], [0.07, -0.33]], 16),
+      fireCap: lat([[0.06, 0.09], [0.1, 0.06], [0.112, 0.0], [0.108, -0.08], [0.1, -0.13]], 18),
       puff: lat([[0.095, 0.05], [0.11, -0.06], [0.105, -0.2], [0.09, -0.31], [0.085, -0.34]], 16),
       vine: tube(Array.from({ length: 14 }, (_, i) => [Math.sin(i * 1.2) * 0.075, -0.02 - i * 0.02, Math.cos(i * 1.2) * 0.075] as [number, number, number]), 0.01, 40, 5),
     }),
@@ -967,10 +1031,19 @@ function ArmGear({ id, sd }: { id: HeroOutfitId; sd: number }) {
   }
   if (id === "snow") return <mesh geometry={g.puff} castShadow>{lamb("#d4e6f6", { kind: "cloth" })}</mesh>;
   if (id === "iron") return <mesh geometry={g.sleeve} castShadow>{lamb("#1f5a78", { kind: "cloth" })}</mesh>;
-  if (id === "fire" || id === "sky" || id === "cliff" || id === "desert")
+  if (id === "fire") {
+    SCALES ??= scaleTex();
+    return (
+      <>
+        <mesh geometry={g.sleeve} scale={[0.95, 0.85, 0.95]} position={[0, -0.03, 0]} castShadow>{lamb("#f0e8dc", { kind: "cloth" })}</mesh>
+        <mesh geometry={g.fireCap} castShadow>{lamb("#ffffff", { kind: "cloth", map: SCALES, side: DS })}</mesh>
+      </>
+    );
+  }
+  if (id === "sky" || id === "cliff" || id === "desert")
     return (
       <mesh geometry={g.sleeve} scale={[0.95, 0.85, 0.95]} position={[0, -0.03, 0]} castShadow>
-        {lamb(id === "fire" ? "#f0e8dc" : id === "desert" ? "#e8dcc0" : id === "cliff" ? C.cream : C.white, { kind: "cloth" })}
+        {lamb(id === "desert" ? "#e8dcc0" : id === "cliff" ? C.cream : C.white, { kind: "cloth" })}
       </mesh>
     );
   if (id === "jungle") return <mesh geometry={g.vine}>{lamb("#3e6a1e", { kind: "leaf" })}</mesh>;
@@ -1116,7 +1189,7 @@ const BOOTS: Partial<Record<HeroOutfitId, BootLook>> = {
   heavy: { shaft: [[0.15, 0.32], [0.138, 0.27], [0.118, 0.17], [0.104, 0.06], [0.1, -0.02], [0.11, -0.08]], col: C.steel, foot: C.steelDk, sole: "#3a3e44", kind: "metal", len: 0.38, h: 0.11, w: 0.15 },
   royal: { shaft: [[0.15, 0.32], [0.138, 0.27], [0.118, 0.17], [0.104, 0.06], [0.1, -0.02], [0.11, -0.08]], col: C.steel, foot: "#5a3a22", sole: "#2a1c12", kind: "metal", len: 0.36, h: 0.1, w: 0.14 },
   skull: { shaft: [[0.15, 0.32], [0.135, 0.27], [0.115, 0.17], [0.1, 0.06], [0.098, -0.02], [0.108, -0.08]], col: "#24202c", foot: "#1a1620", sole: "#0e0c10", kind: "metal", len: 0.37, h: 0.1, w: 0.14 },
-  fire: { shaft: [[0.13, 0.26], [0.122, 0.2], [0.108, 0.1], [0.1, 0.0], [0.105, -0.08]], col: "#4a4c52", foot: "#3a3c42", sole: "#1e1e22", kind: "leather", len: 0.36, h: 0.1, w: 0.14 },
+  fire: { shaft: [[0.13, 0.26], [0.122, 0.2], [0.108, 0.1], [0.1, 0.0], [0.105, -0.08]], col: "#8a8c94", foot: "#6e7078", sole: "#2a2a2e", kind: "leather", len: 0.36, h: 0.1, w: 0.14 },
   sky: { shaft: [[0.14, 0.34], [0.132, 0.26], [0.118, 0.14], [0.108, 0.02], [0.11, -0.08]], col: "#ece4d4", foot: "#e2d8c4", sole: "#8a6a4a", kind: "leather", len: 0.35, h: 0.1, w: 0.14 },
   snow: { shaft: [[0.14, 0.26], [0.136, 0.2], [0.126, 0.12], [0.12, 0.02], [0.122, -0.08]], col: "#7a5434", foot: "#6e4a2c", sole: "#3a2a1e", kind: "leather", len: 0.37, h: 0.12, w: 0.16 },
 };
