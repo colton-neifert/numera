@@ -150,6 +150,7 @@ const ACT_RX: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^(Too high to climb\. Use the hookshot on a gold ring!)$/, (m) => m[1]!],
   [/^(Too high to climb out here\. Something in this room might pull you across\.)$/, (m) => m[1]!],
   [/^(Gold rings! Aim the hookshot at one and it pulls you over\.)$/, (m) => m[1]!],
+  [/^(The current is too strong to swim(?: across)?!(?: Hook the gold rings across\.)?)$/, (m) => m[1]!],
 ];
 
 /** Map a live.hint line to what the bubble says, or null to stay quiet. */

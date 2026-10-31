@@ -325,7 +325,7 @@ export const live = {
   /** Run 152: seconds left of the bottle's scoop swing. */
   bottleSwish: 0,
   /** Run 152 GRAPPLE: the hook in flight / pulling (hookshot.tsx). */
-  hook: null as null | { phase: "out" | "pull" | "back"; t: number; x: number; z: number; d: number; wood: boolean; foe: string | null; tip: number },
+  hook: null as null | { phase: "out" | "pull" | "back"; t: number; x: number; z: number; d: number; wood: boolean; foe: string | null; tip: number; y0?: number },
   /** Run 152: spot kinds by id, for the hook's hit. */
   foeKind: {} as Record<string, string>,
   /** Run 150 SHIELD_KNEEL: kneeling behind the raised shield; tilt -1 (low) .. 1 (high). */

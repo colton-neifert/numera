@@ -23,6 +23,8 @@ export type ChestSpot = {
   need: "key" | "plates" | "none" | "lock";
   coins: number;
   item?: "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "heart" | "compass" | "hook";
+  /** Brief 20 phase 9e: a temple chest standing on a raised ledge (its floor height; default 0). */
+  y?: number;
 };
 export type EyeSpot = { id: string; x: number; z: number; color: string; size?: number };
 export type MuralSpot = { x: number; z: number; yaw: number; colors: string[]; caption: string; dots?: number[] };
@@ -240,6 +242,8 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
       ...prizeChests("w", 20, "heart"),
       { id: "wg1", x: 0, z: roomZ(4) + 27, need: "none", coins: 20 },
       { id: "whook", x: 22.2, z: splitZ(5) - 11, need: "none", coins: 0, item: "hook" },
+      // 9e: the heart chest on the Hook Crossing's ledge behind the waterfall (swirlPool.ts HEART_CHEST; hook only).
+      { id: "whp", x: 23.4, z: roomZ(8) + 18, need: "none", coins: 0, item: "heart", y: 0.3 },
     ],
     eyes: [
       { id: "we0", x: -10.2, z: roomZ(3) - 2, color: "#6ec8e8", size: 0.9 },

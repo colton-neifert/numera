@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WorldId } from "../types";
 import { HALL_HALF, Z_MAX, dungeonRoomCount, splitZ, type Wall } from "./dungeonLayout";
-import { HOOK_CHEST, HOOK_FALL, POOL_HOLES, SWIRL_POOL_ON } from "./swirlPool";
+import { HEART_CHEST, HEART_FALL, HEART_LEDGE, HOOK_CHEST, HOOK_FALL, POOL_HOLES, SWIRL_POOL_ON } from "./swirlPool";
 
 /**
  * Run 39 / Run 42: every temple gets its own architecture, room shapes and ceiling (Colton: "they all look like
@@ -154,6 +154,8 @@ export function styleWalls(world: WorldId): Wall[] {
     if (world === "marsh" && SWIRL_POOL_ON) {
       for (const s of [-1, 1]) out.push({ x: HOOK_CHEST.x + 0.75, z: HOOK_CHEST.z + s * (HOOK_FALL.w / 2 + 0.3), w: 3.2, d: 0.5 });
       out.push({ x: HOOK_CHEST.x + 2.3, z: HOOK_CHEST.z, w: 1.2, d: HOOK_FALL.w + 1.6 });
+      // 9e: the stone face behind the Hook Crossing's heart chest
+      out.push({ x: HEART_LEDGE.x1 - 0.5, z: HEART_CHEST.z, w: 1.0, d: HEART_FALL.w + 1.4 });
     }
   }
   STYLE_WALLS.set(world, out);

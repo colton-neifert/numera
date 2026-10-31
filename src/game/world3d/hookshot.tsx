@@ -26,9 +26,13 @@ type Circle = { x: number; z: number; r: number; wood: boolean };
  * Brief 20 phase 9d: hook targets inside a temple (the Reed Crypt's gold rings). A temple room mounts them; while
  * the hero is in a temple the field's trees and rocks (same x/z, other realm) are ignored.
  */
+const templeHookSets = new Map<string, { x: number; z: number }[]>();
 let templeHooks: { x: number; z: number }[] = [];
-export function setTempleHooks(list: { x: number; z: number }[] | null) {
-  templeHooks = list ?? [];
+/** Each temple room registers its rings under its own key (null removes them). */
+export function setTempleHooks(key: string, list: { x: number; z: number }[] | null) {
+  if (list) templeHookSets.set(key, list);
+  else templeHookSets.delete(key);
+  templeHooks = [...templeHookSets.values()].flat();
 }
 export const TEMPLE_RING_R = 0.55;
 function solidsNear(x: number, z: number): Circle[] {
@@ -108,7 +112,7 @@ export function ringAssist(yaw: number, x = live.x, z = live.z, rings = templeHo
 export function fireHook() {
   if (live.hook) return;
   const a = hookAim();
-  live.hook = { phase: "out", t: 0, x: a.x, z: a.z, d: a.d, wood: a.wood, foe: a.foe, tip: 0 };
+  live.hook = { phase: "out", t: 0, x: a.x, z: a.z, d: a.d, wood: a.wood, foe: a.foe, tip: 0, y0: live.y };
   sfx.throw();
 }
 
@@ -140,7 +144,9 @@ export function tickHook(dt: number): string | null {
     const step = Math.min(Math.max(0, d - stop), dt * 20);
     live.x += (dx / (d || 1)) * step;
     live.z += (dz / (d || 1)) * step;
-    live.y = Math.max(heightAt(live.x, live.z), live.y);
+    // Brief 20 phase 9d/e: carried level at the height he fired from (OoT-style), so a pull over water doesn't drop
+    // him in short of a ledge he could never climb from the water.
+    live.y = Math.max(heightAt(live.x, live.z), h.y0 ?? live.y, live.y);
     live.speed = 0;
     h.tip = Math.hypot(h.x - live.x, h.z - live.z);
     if (d - stop < 0.02 || h.t > 3) {

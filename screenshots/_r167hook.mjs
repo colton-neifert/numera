@@ -76,7 +76,8 @@ for (let k = 0; k < 4; k++) {
   await W(500);
 }
 await p.screenshot({ path: `${OUT}/p9d-pull.png` });
-await W(1800);
+for (let i = 0; i < 40 && (await L(() => Boolean(window.__gameTest.live().hook))); i++) await W(200); // wait out the pull (slow software GL)
+await W(600);
 await shot(null);
 res.pulled = await st();
 await shot({ x: res.pulled.x + 4, y: 3.5, z: res.pulled.z - 5, lx: res.pulled.x, ly: 0.8, lz: res.pulled.z + 3 }); await W(1000);

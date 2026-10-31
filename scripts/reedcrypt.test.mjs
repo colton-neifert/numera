@@ -56,9 +56,9 @@ test("9b: the small key sits on the islet, out of reach from the water", () => {
 });
 
 test("pools have deck holes, and there is always a dry way past each (the hook moat: the hookshot is the way)", () => {
-  assert.equal(m.POOL_HOLES.length, m.SWIRL_POOL_ON ? 4 : 0);
+  assert.equal(m.POOL_HOLES.length, m.SWIRL_POOL_ON ? 5 : 0);
   for (const h of m.POOL_HOLES) {
-    if (h.room === 6) continue;
+    if (h.room === 6 || h.room === 8) continue;
     assert.ok(Math.abs(h.x) > h.hx || 25.2 - (Math.abs(h.x) + h.hx) >= 4, "a dry way past each pool (beside it, or the walkway)");
   }
 });
@@ -74,9 +74,9 @@ test("9d: the hook moat runs wall to wall; near bank climbable, far curb not; th
   assert.ok(C.top - m.POOL_BED > STEP, "far curb: too high from the water");
   for (const r of m.HOOK_RINGS) {
     assert.ok(m.marshFloor(r.x, r.z) >= 0 && !m.inMarshPool(r.x, r.z), "ring on dry ground");
-    // the hookshot stops 0.95 m short of the ring: still dry ground, never back in the water
+    // the hook bites the ring's near side (0.55) and stops 0.95 m short of that: still dry ground, never the water
     for (const a of [0, 0.5, -0.5, 1, -1]) {
-      const sx = r.x + Math.sin(a) * 0.95, sz = r.z + Math.cos(a) * 0.95;
+      const sx = r.x + Math.sin(a) * 1.5, sz = r.z + Math.cos(a) * 1.5;
       assert.ok(!m.inMarshPool(sx, sz) && m.marshFloor(sx, sz) >= 0, `pull stop dry (${a})`);
     }
     // reachable from the near bank within hook range (22 m)
@@ -104,4 +104,33 @@ test("9c: the ring current carries you round; the island and banks are climbable
   const src = readFileSync("src/game/world3d/puzzles.ts", "utf8");
   assert.match(src, /id: "wdFoes", x: 0, z: splitZ\(4\), w: DOOR_W, need: "foes"/);
   assert.match(src, /id: "wg1", x: 0, z: roomZ\(4\) \+ 27, need: "none", coins: 20/);
+});
+
+test("9e: the Hook Crossing - can't swim it, can't hook straight over; bank -> islet -> far bank; heart ledge hook-only", () => {
+  const C = m.CROSS, K = m.CROSS_CURB, I = m.CROSS_ISLE, H = m.HEART_LEDGE, RANGE = 22;
+  assert.ok(C.hx >= m.HALL_X, "wall to wall");
+  assert.ok(C.flow > 3.4, "the current beats a swimmer (swim is 0.42 x run speed)");
+  assert.ok(m.crossFlow(0, C.z) > 0 && m.crossFlow(0, C.z - C.hz + 0.5) > 0, "it pushes back toward the near bank everywhere");
+  assert.ok(K.top - m.POOL_BED > STEP && I.top - m.POOL_BED > STEP && H.top - m.POOL_BED > STEP, "far curb, islet and ledge can't be climbed from the water");
+  assert.equal(m.marshFloor(I.x, I.z), I.top);
+  assert.equal(m.marshFloor((H.x0 + H.x1) / 2, (H.z0 + H.z1) / 2), H.top);
+  const nearZ = C.z + C.hz + 0.5;
+  const [isle, ledge, ...far] = m.CROSS_RINGS;
+  for (const f of far) {
+    for (let x = -m.HALL_X + 0.5; x < m.HALL_X; x += 0.5) assert.ok(Math.hypot(f.x - x, f.z - nearZ) - 0.55 > RANGE, "far rings out of reach from the near bank");
+    assert.ok(Math.hypot(f.x - isle.x, f.z - isle.z) < RANGE, "far ring in reach from the islet");
+  }
+  assert.ok(Math.hypot(isle.x - isle.x, isle.z - nearZ) < RANGE, "islet ring in reach from the bank");
+  assert.ok(Math.hypot(ledge.x - isle.x, ledge.z - isle.z) < RANGE, "ledge ring in reach from the islet");
+  // pull stops (0.95 m short, from each place you'd hook from) land dry
+  const stop = (from, r) => { const d = Math.hypot(r.x - from.x, r.z - from.z); return { x: r.x - ((r.x - from.x) / d) * 1.5, z: r.z - ((r.z - from.z) / d) * 1.5 }; }; // ring side 0.55 + 0.95
+  const dry = (p) => !m.inMarshPool(p.x, p.z) && m.marshFloor(p.x, p.z) >= 0;
+  assert.ok(dry(stop({ x: isle.x, z: nearZ }, isle)), "onto the islet");
+  assert.ok(dry(stop(isle, ledge)) && dry(stop({ x: ledge.x, z: nearZ }, ledge)), "onto the ledge");
+  for (const f of far) assert.ok(dry(stop(isle, f)) && dry(stop(ledge, f)), "onto the far bank");
+  const src = readFileSync("src/game/world3d/puzzles.ts", "utf8");
+  assert.match(src, /id: "whp", x: 23\.4, z: roomZ\(8\) \+ 18, need: "none", coins: 0, item: "heart", y: 0\.3/);
+  assert.ok(m.HEART_CHEST.x > H.x0 && m.HEART_CHEST.z < H.z0 && m.HEART_CHEST.z > H.z1, "heart chest on the ledge");
+  const wc = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  assert.match(wc, /OWN_HEART_ID = new Set\(\["whp"\]\)/, "its heart has its own id (no clash with other heart chests)");
 });

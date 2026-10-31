@@ -212,7 +212,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
           z={ch.z}
           open={rt.opened.has(ch.id) || chestAlreadyLooted(worldId, ch)}
           size={chestTier(ch)}
-          floorY={isDungeon(worldId) ? 0 : undefined}
+          floorY={isDungeon(worldId) ? (ch.y ?? 0) : undefined}
         />
       ))}
       {(spec.eyes ?? []).map((e, i) => (

@@ -244,6 +244,7 @@ import { inMarshPool } from "./swirlPool";
 import { FloatingPath } from "./floatingPath";
 import { CurrentRoom } from "./currentRoom";
 import { HookRoom } from "./hookRoom";
+import { HookCrossing } from "./hookCrossing";
 import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND, sealedIn } from "../order";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
@@ -805,7 +806,9 @@ function shieldCovers(sx: number, sz: number) {
   return useGame.getState().hasShield && shieldFacing(sx, sz);
 }
 
-function grantChestItem(item: string | undefined, coins: number) {
+/** Brief 20 phase 9e: heart chests added from now on get their own heart id (the old ones keep item+coins ids). */
+const OWN_HEART_ID = new Set(["whp"]);
+function grantChestItem(item: string | undefined, coins: number, chestId?: string) {
   const g = useGame.getState();
   if (coins) g.addCoins(coins);
   if (item === "sword") {
@@ -842,7 +845,7 @@ function grantChestItem(item: string | undefined, coins: number) {
     g.grantCompass();
     revealItem("compass", true);
   } else if (item === "heart") {
-    g.grantHeartContainer(`chest-${item}-${coins}`);
+    g.grantHeartContainer(chestId && OWN_HEART_ID.has(chestId) ? `chest-heart-${chestId}` : `chest-${item}-${coins}`);
     revealItem("container", true);
   } else if (coins) {
     revealItem("coin", true);
@@ -2808,7 +2811,7 @@ function Player({
         const kind = chestTier(ch);
         const item = ch.item;
         const coins = ch.coins;
-        live.chestOpen = { id: ch.id, x: ch.x, z: ch.z, t: 0, item: ch.item ?? "coin", coins: ch.coins, granted: false, kind, grantLater: () => grantChestItem(item, coins) };
+        live.chestOpen = { id: ch.id, x: ch.x, z: ch.z, t: 0, item: ch.item ?? "coin", coins: ch.coins, granted: false, kind, grantLater: () => grantChestItem(item, coins, ch.id) };
         const face = Math.atan2(-(ch.x - live.x), -(ch.z - live.z));
         live.yaw = face;
         live.speed = 0;
@@ -3787,6 +3790,8 @@ function Player({
           if (!live.grounded && vy.current > 0.4 && !isJumpHeld() && !live.hop && !live.horseAuto) vy.current *= Math.exp(-dt * 9.5);
           if (!live.grounded && vy.current < 0 && !live.hop) vy.current -= GRAV * 0.38 * dt;
         }
+        // Brief 20 phase 9e: the hookshot carries him level (hookshot.tsx tickHook sets y); no falling mid-pull.
+        if (live.hook?.phase === "pull") vy.current = 0;
         live.y += vy.current * dt;
         // A NaN ground (a lift or trap helper returning NaN) made "y <= floor" never true: the hero fell forever
         // with a finite y, which the position guard can't see. Fall back to bare terrain, then the last good y.
@@ -6818,6 +6823,7 @@ function WorldScene({
       {worldId === "marsh" ? <FloatingPath /> : null}
       {worldId === "marsh" ? <CurrentRoom /> : null}
       {worldId === "marsh" ? <HookRoom /> : null}
+      {worldId === "marsh" ? <HookCrossing /> : null}
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}
