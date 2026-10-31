@@ -3,7 +3,7 @@
 //  9a: Swirl Landing, the round pool under the swirl in room 0.
 //  9b: Floating Path, a deep stone pool in room 1 with the small key on an islet; the switch floats rafts into a line.
 import { MARSH_BY_POND } from "../order";
-import { roomZ } from "./dungeonLayout";
+import { roomZ, splitZ } from "./dungeonLayout";
 
 /** The pool, just north of the start spot (0, 16.2) so the temple's normal spawn stays on dry stone. */
 export const SWIRL_POOL = { x: 0, z: 21.2, r: 3.8 };
@@ -32,6 +32,23 @@ const RING_X = 0;
 const RING_Z = roomZ(4) + 27;
 const RING_HOLE_HALF = 11.8;
 
+/**
+ * 9d: the Hookshot Room (room 6, a "long" room: side walls at x = +-25.2). A moat of deep water runs wall to wall
+ * across the middle. The north bank is a step up from the water (climb out as usual); the south bank has a stone
+ * curb too high to climb from the water, so the only way over is the HOOKSHOT (its chest is behind a waterfall on
+ * the north side): aim at a gold ring on the far bank and it pulls you across.
+ */
+export const HALL_X = 25.2;
+export const MOAT = { x: 0, z: roomZ(6) + 23, hx: HALL_X, hz: 6.5 };
+/** The far (south) bank's curb: a band of stone just past the water, too high to climb from it. */
+export const CURB = { z0: MOAT.z - MOAT.hz, z1: MOAT.z - MOAT.hz - 0.9, top: 0.3 };
+/** Gold hook rings on posts on the far bank (world x/z; the ring hangs at RING_Y). */
+export const HOOK_RINGS = [-8.5, 0, 8.5].map((x) => ({ x, z: CURB.z1 - 0.9 }));
+export const HOOK_RING_Y = 1.25; // = hookshot AIM_Y over the floor, so the chain meets the ring
+/** The hookshot chest, against the east wall behind a waterfall curtain, on the near side. */
+export const HOOK_CHEST = { x: 22.2, z: splitZ(5) - 11 };
+export const HOOK_FALL = { x: 20.1, z: HOOK_CHEST.z, w: 5.4, h: 7.5 };
+
 /** Rectangular holes cut in the floor plane and the deck (world x/z, half-sizes). */
 export type PoolHole = { x: number; z: number; hx: number; hz: number; room: number };
 export const POOL_HOLES: PoolHole[] = SWIRL_POOL_ON
@@ -39,11 +56,18 @@ export const POOL_HOLES: PoolHole[] = SWIRL_POOL_ON
       { x: SWIRL_POOL.x, z: SWIRL_POOL.z, hx: POOL_HOLE, hz: POOL_HOLE, room: 0 },
       { x: RAFT_POOL.x, z: RAFT_POOL.z, hx: RAFT_POOL.hx, hz: RAFT_POOL.hz, room: 1 },
       { x: RING_X, z: RING_Z, hx: RING_HOLE_HALF, hz: RING_HOLE_HALF, room: 4 },
+      { x: MOAT.x, z: MOAT.z, hx: MOAT.hx, hz: MOAT.hz, room: 6 },
     ]
   : [];
 
 function inRaftPool(x: number, z: number) {
   return SWIRL_POOL_ON && Math.abs(x - RAFT_POOL.x) < RAFT_POOL.hx && Math.abs(z - RAFT_POOL.z) < RAFT_POOL.hz;
+}
+function inMoat(x: number, z: number) {
+  return SWIRL_POOL_ON && Math.abs(x - MOAT.x) < MOAT.hx && Math.abs(z - MOAT.z) < MOAT.hz;
+}
+function onCurb(x: number, z: number) {
+  return SWIRL_POOL_ON && Math.abs(x) < HALL_X && z <= CURB.z0 && z > CURB.z1;
 }
 function onIsle(x: number, z: number) {
   return Math.hypot(x - RAFT_ISLE.x, z - RAFT_ISLE.z) < RAFT_ISLE.r;
@@ -52,6 +76,8 @@ function onIsle(x: number, z: number) {
 /** Floor height in the Reed Crypt: pool beds (a step shelf on the swirl pool's south side), the islet, else 0. */
 export function marshFloor(x: number, z: number) {
   if (inRing(x, z)) return POOL_BED;
+  if (inMoat(x, z)) return POOL_BED;
+  if (onCurb(x, z)) return CURB.top;
   if (inRaftPool(x, z)) return onIsle(x, z) ? RAFT_ISLE.top : POOL_BED;
   const d = Math.hypot(x - SWIRL_POOL.x, z - SWIRL_POOL.z);
   if (d >= SWIRL_POOL.r) return 0;
@@ -66,6 +92,7 @@ export function inSwirlPool(x: number, z: number) {
 /** Any Reed Crypt pool's deep water (the hero swims here when he is down at the water). */
 export function inMarshPool(x: number, z: number) {
   if (inRing(x, z)) return Math.hypot(x - RING.x, z - RING.z) > RING.r0 + 0.3 && Math.hypot(x - RING.x, z - RING.z) < RING.r1 - 0.3;
+  if (inMoat(x, z)) return Math.abs(z - MOAT.z) < MOAT.hz - 0.3;
   if (inRaftPool(x, z)) return !onIsle(x, z) && Math.abs(x - RAFT_POOL.x) < RAFT_POOL.hx - 0.3 && Math.abs(z - RAFT_POOL.z) < RAFT_POOL.hz - 0.3;
   return inSwirlPool(x, z);
 }

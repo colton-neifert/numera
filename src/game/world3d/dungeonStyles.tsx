@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WorldId } from "../types";
 import { HALL_HALF, Z_MAX, dungeonRoomCount, splitZ, type Wall } from "./dungeonLayout";
-import { POOL_HOLES } from "./swirlPool";
+import { HOOK_CHEST, HOOK_FALL, POOL_HOLES, SWIRL_POOL_ON } from "./swirlPool";
 
 /**
  * Run 39 / Run 42: every temple gets its own architecture, room shapes and ceiling (Colton: "they all look like
@@ -149,6 +149,11 @@ export function styleWalls(world: WorldId): Wall[] {
       if (world === "marsh" && shape !== "long")
         for (const s of [-1, 1]) out.push({ x: s * 38, z: mid + (hash(i * 13 + 7 + s) - 0.5) * (b - a) * 0.4, w: 5.4, d: 5.4 });
       if (world === "grove") for (const s of [-1, 1]) out.push({ x: s * 30, z: a + 6, w: 3.6, d: 3.6 });
+    }
+    // Brief 20 phase 9d: the hookshot nook's stone wings and back face (hookRoom.tsx), so it's entered through the fall.
+    if (world === "marsh" && SWIRL_POOL_ON) {
+      for (const s of [-1, 1]) out.push({ x: HOOK_CHEST.x + 0.75, z: HOOK_CHEST.z + s * (HOOK_FALL.w / 2 + 0.3), w: 3.2, d: 0.5 });
+      out.push({ x: HOOK_CHEST.x + 2.3, z: HOOK_CHEST.z, w: 1.2, d: HOOK_FALL.w + 1.6 });
     }
   }
   STYLE_WALLS.set(world, out);

@@ -55,9 +55,40 @@ test("9b: the small key sits on the islet, out of reach from the water", () => {
   assert.ok(Math.hypot(kx - I.x, kz - I.z) + 1.2 < I.r, "pickup circle (1.2 m) is inside the islet");
 });
 
-test("pools have deck holes, and there is always a dry way past each", () => {
-  assert.equal(m.POOL_HOLES.length, m.SWIRL_POOL_ON ? 3 : 0);
-  for (const h of m.POOL_HOLES) assert.ok(Math.abs(h.x) > h.hx || 25.2 - (Math.abs(h.x) + h.hx) >= 4, "a dry way past each pool (beside it, or the walkway)");
+test("pools have deck holes, and there is always a dry way past each (the hook moat: the hookshot is the way)", () => {
+  assert.equal(m.POOL_HOLES.length, m.SWIRL_POOL_ON ? 4 : 0);
+  for (const h of m.POOL_HOLES) {
+    if (h.room === 6) continue;
+    assert.ok(Math.abs(h.x) > h.hx || 25.2 - (Math.abs(h.x) + h.hx) >= 4, "a dry way past each pool (beside it, or the walkway)");
+  }
+});
+
+test("9d: the hook moat runs wall to wall; near bank climbable, far curb not; the rings pull you onto dry ground", () => {
+  const M = m.MOAT, C = m.CURB;
+  assert.ok(M.hx >= m.HALL_X, "no walking round it");
+  assert.equal(m.marshFloor(0, M.z), m.POOL_BED);
+  assert.ok(m.inMarshPool(0, M.z));
+  assert.ok(0 - m.POOL_BED < STEP, "near bank: one step up from the water");
+  assert.equal(m.marshFloor(0, M.z + M.hz + 0.2), 0);
+  assert.equal(m.marshFloor(0, (C.z0 + C.z1) / 2 - 0.01), C.top);
+  assert.ok(C.top - m.POOL_BED > STEP, "far curb: too high from the water");
+  for (const r of m.HOOK_RINGS) {
+    assert.ok(m.marshFloor(r.x, r.z) >= 0 && !m.inMarshPool(r.x, r.z), "ring on dry ground");
+    // the hookshot stops 0.95 m short of the ring: still dry ground, never back in the water
+    for (const a of [0, 0.5, -0.5, 1, -1]) {
+      const sx = r.x + Math.sin(a) * 0.95, sz = r.z + Math.cos(a) * 0.95;
+      assert.ok(!m.inMarshPool(sx, sz) && m.marshFloor(sx, sz) >= 0, `pull stop dry (${a})`);
+    }
+    // reachable from the near bank within hook range (22 m)
+    assert.ok(Math.hypot(r.x, r.z - (M.z + M.hz + 0.5)) < 22);
+  }
+  const src = readFileSync("src/game/world3d/puzzles.ts", "utf8");
+  assert.match(src, /id: "whook", x: 22\.2, z: splitZ\(5\) - 11, need: "none", coins: 0, item: "hook"/);
+  assert.equal(m.HOOK_CHEST.x, 22.2);
+  assert.ok(m.HOOK_CHEST.z > M.z + M.hz, "the chest is on the near side (no hookshot needed to get it)");
+  assert.doesNotMatch(src, /id: "chook"[^\n]*item: "hook"/, "Sun Hollow no longer gives the hookshot");
+  const rel = readFileSync("src/game/relics.ts", "utf8");
+  assert.match(rel, /hook: "marsh"/);
 });
 
 test("9c: the ring current carries you round; the island and banks are climbable from it", () => {

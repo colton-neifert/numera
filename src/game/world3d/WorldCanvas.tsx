@@ -243,6 +243,7 @@ import { POOL_SURF, SwirlLanding, swirlFall, SWIRL_POOL } from "./swirlLanding";
 import { inMarshPool } from "./swirlPool";
 import { FloatingPath } from "./floatingPath";
 import { CurrentRoom } from "./currentRoom";
+import { HookRoom } from "./hookRoom";
 import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND, sealedIn } from "../order";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
@@ -6816,6 +6817,7 @@ function WorldScene({
       {worldId === "marsh" ? <SwirlLanding /> : null}
       {worldId === "marsh" ? <FloatingPath /> : null}
       {worldId === "marsh" ? <CurrentRoom /> : null}
+      {worldId === "marsh" ? <HookRoom /> : null}
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}

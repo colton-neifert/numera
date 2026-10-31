@@ -22,8 +22,21 @@ const WOOD_KEYS = ["grove", "broad", "hush"];
 const AIM_Y = 1.25;
 
 type Circle = { x: number; z: number; r: number; wood: boolean };
+/**
+ * Brief 20 phase 9d: hook targets inside a temple (the Reed Crypt's gold rings). A temple room mounts them; while
+ * the hero is in a temple the field's trees and rocks (same x/z, other realm) are ignored.
+ */
+let templeHooks: { x: number; z: number }[] = [];
+export function setTempleHooks(list: { x: number; z: number }[] | null) {
+  templeHooks = list ?? [];
+}
+export const TEMPLE_RING_R = 0.55;
 function solidsNear(x: number, z: number): Circle[] {
   const out: Circle[] = [];
+  if (live.dungeon) {
+    for (const p of templeHooks) if (Math.hypot(p.x - x, p.z - z) < HOOK_RANGE + 2) out.push({ x: p.x, z: p.z, r: TEMPLE_RING_R, wood: true });
+    return out;
+  }
   const near = (c: { x: number; z: number }) => Math.abs(c.x - x) < HOOK_RANGE + 4 && Math.abs(c.z - z) < HOOK_RANGE + 4;
   for (const [k, list] of treeSolids) {
     const wood = WOOD_KEYS.includes(k);
@@ -40,6 +53,7 @@ export function hookAim(): { x: number; z: number; d: number; wood: boolean; foe
   let yaw = live.yaw;
   const lk = live.lock as { x?: number; z?: number } | null;
   if (lk && typeof lk.x === "number" && typeof lk.z === "number") yaw = Math.atan2(-(lk.x - live.x), -(lk.z - live.z));
+  else if (live.dungeon) yaw = ringAssist(yaw);
   const fx = -Math.sin(yaw);
   const fz = -Math.cos(yaw);
   let best = HOOK_RANGE;
@@ -69,6 +83,26 @@ export function hookAim(): { x: number; z: number; d: number; wood: boolean; foe
     wood = false;
   }
   return { x: live.x + fx * best, z: live.z + fz * best, d: best, wood, foe };
+}
+
+/**
+ * 9d (iPad-friendly): in a temple, a gold ring within about 14 degrees of where he faces and in range pulls the aim
+ * onto itself, so a rough aim on a touch screen still catches the ring.
+ */
+export function ringAssist(yaw: number, x = live.x, z = live.z, rings = templeHooks): number {
+  let best = 0.25;
+  let out = yaw;
+  for (const p of rings) {
+    const d = Math.hypot(p.x - x, p.z - z);
+    if (d > HOOK_RANGE || d < 1) continue;
+    const want = Math.atan2(-(p.x - x), -(p.z - z));
+    const da = Math.abs(Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)));
+    if (da < best) {
+      best = da;
+      out = want;
+    }
+  }
+  return out;
 }
 
 export function fireHook() {
@@ -245,3 +279,6 @@ export function HookModel({ scale = 1 }: { scale?: number }) {
     </group>
   );
 }
+
+// QA probe (brief 20 phase 9d): the live module's aim and temple targets (a dynamic import can load a second copy).
+if (typeof window !== "undefined") (window as unknown as { __hookshot?: unknown }).__hookshot = { hookAim, rings: () => templeHooks.length };

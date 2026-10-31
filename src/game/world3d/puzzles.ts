@@ -163,7 +163,9 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
       { id: "cheart", x: 14, z: roomZ(3) + 8, need: "none", coins: 0, item: "heart" },
       { id: "ccompass", x: 60, z: roomZ(2), need: "none", coins: 18, item: "compass" },
       { id: "ccoin", x: -8, z: roomZ(9) + 4, need: "none", coins: 24 },
-      { id: "chook", x: 8, z: roomZ(8) + 4, need: "none", coins: 0, item: "hook" },
+      // Brief 20 phase 9d: the hookshot moved to the Reed Crypt (whook); this chest now holds rupees. Old saves that
+      // already took the hookshot from it keep it (quests.hook).
+      { id: "chook", x: 8, z: roomZ(8) + 4, need: "none", coins: 24 },
     ],
     eyes: [
       { id: "ce0", x: -10.2, z: roomZ(5) - 2, color: "#c42838", size: 1.35 },
@@ -233,7 +235,12 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     // floats rafts into a line out to it. (It was on the deck in room 2; the id is the same, so old saves keep it.)
     keys: [{ id: "wk", x: -19.6, z: roomZ(1) + 4, need: "switch" }],
     // 9c: a gold chest (20) in the middle of the Current Room's island.
-    chests: [...prizeChests("w", 20, "heart"), { id: "wg1", x: 0, z: roomZ(4) + 27, need: "none", coins: 20 }],
+    // 9d: the HOOKSHOT's big chest, behind the waterfall in the Hookshot Room (room 6; swirlPool.ts HOOK_CHEST).
+    chests: [
+      ...prizeChests("w", 20, "heart"),
+      { id: "wg1", x: 0, z: roomZ(4) + 27, need: "none", coins: 20 },
+      { id: "whook", x: 22.2, z: splitZ(5) - 11, need: "none", coins: 0, item: "hook" },
+    ],
     eyes: [
       { id: "we0", x: -10.2, z: roomZ(3) - 2, color: "#6ec8e8", size: 0.9 },
       { id: "we1", x: 0, z: roomZ(3) - 2, color: "#2a6ad8", size: 1.0 },
