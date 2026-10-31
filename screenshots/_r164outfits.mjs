@@ -21,15 +21,16 @@ await L(() => window.__gameTest.set({ heroOutfit: "iron", wearSuit: "" }));
 await p.waitForTimeout(6000);
 await L(() => window.__gameTest.set({ heroOutfit: "desert", wearSuit: "" }));
 await p.waitForTimeout(4000);
+await L(([d, y, ly]) => { globalThis.__camD = d; globalThis.__camY = y; globalThis.__lookY = ly; }, [+(process.env.CAM_D || 4.5), +(process.env.CAM_Y || 1.8), +(process.env.LOOK_Y || 1.3)]);
 const ids = (process.env.IDS || "iron,fire,jungle,skull,heavy,cliff,snow,royal,sky,desert").split(",");
 for (const id of ids) {
   for (const side of ["front", "back"]) {
     await L(([id, side, yaw0]) => {
-      const g = window.__gameTest; g.set({ heroOutfit: id, wearSuit: "" }); const l = g.live();
+      const g = window.__gameTest; g.set({ heroOutfit: id, wearSuit: "" }); const l = g.live(); l.noBlink = true;
       l.yaw = yaw0;
       const k = side === "front" ? 1 : -1;
       const fx = -Math.sin(yaw0) * k, fz = -Math.cos(yaw0) * k;
-      l.shotCam = { x: l.x + fx * 4.5, y: l.y + 1.8, z: l.z + fz * 4.5, lx: l.x, ly: l.y + 1.3, lz: l.z };
+      const D = +(globalThis.__camD ?? 4.5); l.shotCam = { x: l.x + fx * D, y: l.y + (globalThis.__camY ?? 1.8), z: l.z + fz * D, lx: l.x, ly: l.y + (globalThis.__lookY ?? 1.3), lz: l.z };
     }, [id, side, yaw0]);
     await p.waitForTimeout(+(process.env.WAIT || 4500) + (side === "front" ? 2500 : 0));
     await p.screenshot({ path: `${OUT}/${id}-${side}.png`, clip: { x: 255, y: 40, width: 450, height: 640 } });
