@@ -1181,6 +1181,7 @@ function ShinGear({ id }: { id: HeroOutfitId }) {
     return {
       knee,
       baggy: lat([[0.115, 0.02], [0.11, -0.12], [0.1, -0.22], [0.075, -0.27]], 16),
+      baggyShort: lat([[0.118, 0.02], [0.118, -0.06], [0.11, -0.12], [0.092, -0.15]], 16),
       greave: lat([[0.098, -0.03], [0.1, -0.1], [0.094, -0.2], [0.09, -0.26]], 14, Math.PI - 1.15, 2.3),
       greaveEdge: tube([[-0.09, -0.04, -0.045], [-0.1, -0.03, -0.0], [0, -0.03, -0.1], [0.1, -0.03, -0.0], [0.09, -0.04, -0.045]].map(([x, y, z]) => [x, y, z] as [number, number, number]), 0.01, 20, 4),
       vine: tube(Array.from({ length: 12 }, (_, i) => [Math.sin(i * 1.4) * 0.09, 0.0 - i * 0.012, Math.cos(i * 1.4) * 0.1] as [number, number, number]), 0.01, 30, 5),
@@ -1203,7 +1204,13 @@ function ShinGear({ id }: { id: HeroOutfitId }) {
     case "skull":
       return <mesh geometry={g.knee} position={[0, 0.012, -0.05]} scale={[0.95, 1, 0.9]} castShadow>{lamb("#2a2632", { kind: "metal", side: DS })}</mesh>;
     case "desert":
-      return <mesh geometry={g.baggy} castShadow>{lamb("#d8c39a", { kind: "cloth" })}</mesh>;
+      // Run 164: baggy trousers end mid-calf in a gathered cuff, bare calf below (concept 10)
+      return (
+        <StaticMerge>
+          <mesh geometry={g.baggyShort} castShadow>{lamb("#d8c39a", { kind: "cloth", side: DS })}</mesh>
+          <mesh position={[0, -0.15, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1.1, 1]}><torusGeometry args={[0.088, 0.018, 6, 20]} />{lamb("#c8b088", { kind: "cloth" })}</mesh>
+        </StaticMerge>
+      );
     case "jungle":
       return <mesh geometry={g.vine} position={[0, -0.08, 0]}>{lamb("#3e6a1e", { kind: "leaf" })}</mesh>;
   }
@@ -1211,7 +1218,7 @@ function ShinGear({ id }: { id: HeroOutfitId }) {
 }
 /** Outfits whose boots replace the hero's own boot (the boot slot draws the whole boot). */
 export function outfitHidesBoot(id: string) {
-  return id === "iron" || id === "heavy" || id === "royal" || id === "skull" || id === "fire" || id === "sky" || id === "snow";
+  return id === "iron" || id === "heavy" || id === "royal" || id === "skull" || id === "fire" || id === "sky" || id === "snow" || id === "desert";
 }
 type BootLook = { shaft: [number, number][]; col: string; foot: string; sole: string; kind: "metal" | "leather" | "cloth"; len: number; h: number; w: number };
 const BOOTS: Partial<Record<HeroOutfitId, BootLook>> = {
@@ -1221,6 +1228,8 @@ const BOOTS: Partial<Record<HeroOutfitId, BootLook>> = {
   skull: { shaft: [[0.15, 0.32], [0.135, 0.27], [0.115, 0.17], [0.1, 0.06], [0.098, -0.02], [0.108, -0.08]], col: "#24202c", foot: "#1a1620", sole: "#0e0c10", kind: "metal", len: 0.37, h: 0.1, w: 0.14 },
   fire: { shaft: [[0.13, 0.26], [0.122, 0.2], [0.108, 0.1], [0.1, 0.0], [0.105, -0.08]], col: "#8a8c94", foot: "#6e7078", sole: "#2a2a2e", kind: "leather", len: 0.36, h: 0.1, w: 0.14 },
   sky: { shaft: [[0.14, 0.34], [0.132, 0.26], [0.118, 0.14], [0.108, 0.02], [0.11, -0.08]], col: "#ece4d4", foot: "#e2d8c4", sole: "#8a6a4a", kind: "leather", len: 0.35, h: 0.1, w: 0.14 },
+  // Run 164: concept 10 - bare calves and feet in flat leather sandals
+  desert: { shaft: [[0.088, 0.3], [0.09, 0.22], [0.084, 0.12], [0.074, 0.02], [0.072, -0.08]], col: "#e8b898", foot: "#e8b898", sole: "#7a4e2c", kind: "cloth", len: 0.34, h: 0.085, w: 0.14 },
   snow: { shaft: [[0.14, 0.26], [0.136, 0.2], [0.126, 0.12], [0.12, 0.02], [0.122, -0.08]], col: "#7a5434", foot: "#6e4a2c", sole: "#3a2a1e", kind: "leather", len: 0.37, h: 0.12, w: 0.16 },
 };
 /** Whole boots (boot frame: sole at y -0.144, toe toward -z, top ~0.32). */
@@ -1247,23 +1256,19 @@ function BootGear({ id }: { id: HeroOutfitId }) {
     }),
     [b],
   );
-  if (id === "desert") {
-    return (
-      <StaticMerge>
-        {[0.02, 0.1, 0.18].map((y) => (
-          <mesh key={y} geometry={g.strap} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(C.leatherDk, { kind: "leather" })}</mesh>
-        ))}
-      </StaticMerge>
-    );
-  }
   if (!b || !g.shaft || !g.foot || !g.sole || !g.top) return null;
   const metal = b.kind === "metal";
   return (
     <StaticMerge>
-      <mesh geometry={g.shaft} castShadow>{lamb(b.col, { kind: b.kind })}</mesh>
-      <mesh geometry={g.top} position={[0, b.shaft[0]![1], 0]} rotation={[Math.PI / 2, 0, 0]}>
-        {lamb(id === "royal" ? C.gold : id === "iron" ? C.brass : id === "skull" ? "#b4b8c2" : id === "sky" ? "#c8b898" : b.col, { kind: metal ? "metal" : b.kind })}
+      <mesh geometry={g.shaft} castShadow>{lamb(b.col, { kind: b.kind, side: DS })}</mesh>
+      {/* Run 164 OUTFITS_V3 fix: a dark plug just inside the rim so the boot top reads solid round the leg (it was an open hoop you could see through) */}
+      <mesh position={[0, b.shaft[0]![1] - 0.012, 0]}>
+        <cylinderGeometry args={[b.shaft[0]![0] - 0.004, b.shaft[1]![0] - 0.004, 0.02, 22]} />
+        {lamb(id === "desert" ? "#d8a888" : "#1a1612", { kind: "leather" })}
       </mesh>
+      {id === "desert" ? null : <mesh geometry={g.top} position={[0, b.shaft[0]![1], 0]} rotation={[Math.PI / 2, 0, 0]}>
+        {lamb(id === "royal" ? C.gold : id === "iron" ? C.brass : id === "skull" ? "#b4b8c2" : id === "sky" ? "#c8b898" : b.col, { kind: metal ? "metal" : b.kind })}
+      </mesh>}
       <mesh geometry={g.foot} castShadow>{lamb(b.foot, { kind: b.kind })}</mesh>
       <mesh geometry={g.sole}>{lamb(b.sole, { kind: "leather" })}</mesh>
       {id === "iron" || id === "heavy" ? <mesh geometry={g.toe} position={[0, 0.006, -0.17]} scale={[1.06, 1.04, 1]}>{lamb(id === "iron" ? C.ironLt : C.steel, { kind: "metal" })}</mesh> : null}
@@ -1281,6 +1286,23 @@ function BootGear({ id }: { id: HeroOutfitId }) {
           })}
           {[-1, 1].map((sd) => (
             <mesh key={sd} geometry={g.sideRing} position={[sd * 0.155, 0.0, 0.02]} rotation={[0, Math.PI / 2, 0]}>{lamb(C.ironLt, { kind: "metal" })}</mesh>
+          ))}
+        </>
+      ) : null}
+      {id === "desert" ? (
+        <>
+          {/* sandal: a thick sole, a strap over the toes and one round the ankle, thongs criss-crossing up the calf */}
+          <mesh geometry={g.sole} position={[0, 0.012, 0]} scale={[1, 1.6, 1]}>{lamb("#7a4e2c", { kind: "leather" })}</mesh>
+          <mesh position={[0, -0.09, -0.2]} rotation={[0.25, 0, Math.PI / 2]} scale={[1, 1, 1.25]}>
+            <torusGeometry args={[0.07, 0.014, 5, 16, Math.PI]} />
+            {lamb("#6a4326", { kind: "leather" })}
+          </mesh>
+          <mesh position={[0, -0.03, 0.0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.082, 0.013, 5, 22]} />{lamb("#6a4326", { kind: "leather" })}</mesh>
+          {[0.04, 0.12, 0.2].map((y, k) => (
+            <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2 + (k % 2 ? 0.28 : -0.28), 0, 0]}>
+              <torusGeometry args={[0.083 + (y > 0.1 ? 0.008 : 0), 0.011, 5, 22]} />
+              {lamb("#5a3820", { kind: "leather" })}
+            </mesh>
           ))}
         </>
       ) : null}
