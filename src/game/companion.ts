@@ -154,6 +154,8 @@ const ACT_RX: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^(\d+(?: \+ \d+)* = \d+! The water drains away\.)$/, (m) => m[1]!],
   [/^(Open gates: \d+(?: \+ \d+)* = \d+\. The wall says \d+\.)$/, (m) => m[1]!],
   [/^(All the gates are shut\.)$/, (m) => m[1]!],
+  [/^(Drift Jelly! Don't touch it\. Pop it with your sword\.)$/, (m) => m[1]!],
+  [/^(Bzzt! Drift Jellies zap\. Pop them from a sword's length away\.)$/, (m) => m[1]!],
   [/^(The channel is dry\. A stone path leads across!)$/, (m) => m[1]!],
   [/^(The current is too strong to swim(?: across)?!(?: Hook the gold rings across\.)?)$/, (m) => m[1]!],
 ];

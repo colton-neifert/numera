@@ -246,6 +246,7 @@ import { CurrentRoom } from "./currentRoom";
 import { HookRoom } from "./hookRoom";
 import { HookCrossing } from "./hookCrossing";
 import { WaterGates } from "./waterGates";
+import { DriftJellies } from "./driftJelly";
 import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND, sealedIn } from "../order";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
@@ -6826,6 +6827,7 @@ function WorldScene({
       {worldId === "marsh" ? <HookRoom /> : null}
       {worldId === "marsh" ? <HookCrossing /> : null}
       {worldId === "marsh" ? <WaterGates /> : null}
+      {worldId === "marsh" ? <DriftJellies /> : null}
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}

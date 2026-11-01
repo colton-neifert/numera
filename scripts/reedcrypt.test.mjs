@@ -165,3 +165,20 @@ test("9f: the Water Gates - only 3 + 6 makes 9; full, the channel can't be cross
   assert.match(src, /id: "wg2", x: -16, z: roomZ\(10\) \+ 11, need: "none", coins: 50/);
   assert.equal(m.SLUICE_TARGET, 9);
 });
+
+test("9g: Drift Jellies drift toward you slowly, go home when you're far, float over dry floor, zap gently", () => {
+  const J = m.JELLY;
+  assert.ok(J.speed < 1.5, "slow (you can always walk away)");
+  assert.ok(J.zap <= 1, "a small zap");
+  const j = { x: 0, z: 0, hx: 0, hz: 0 };
+  const a = m.jellyStep(j, 5, 0, 1);
+  assert.ok(a.x > 0 && a.x <= J.speed + 1e-9, "toward you, no faster than its speed");
+  const far = m.jellyStep({ x: 3, z: 0, hx: 0, hz: 0 }, 50, 0, 1);
+  assert.ok(far.x < 3, "home when you're far");
+  for (const h of m.JELLY_HOMES) {
+    assert.equal(m.marshFloor(h.x, h.z), 0, "over dry floor");
+    assert.ok(h.room === 7 || h.room === 9);
+    const lo = 8.4 - h.room * 64, hi = h.room === 0 ? 28.4 : 8.4 - (h.room - 1) * 64;
+    assert.ok(h.z < hi - 3 && h.z > lo + 3, "inside its room");
+  }
+});

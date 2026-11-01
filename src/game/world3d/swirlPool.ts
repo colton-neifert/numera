@@ -94,6 +94,37 @@ export function sluiceSolved(open: readonly boolean[]) {
   return sluiceSum(open) === SLUICE_TARGET;
 }
 
+/**
+ * 9g: Drift Jellies (new foe): slow floating jellyfish over the Reed Crypt's middle halls (room 7, the atrium between
+ * the Hookshot Room and the Hook Crossing; room 9, the round hall before the Water Gates). They drift toward you;
+ * touching one zaps a little (never the last heart); a sword cut or the hookshot pops it into bubbles.
+ */
+export const JELLY_HOMES: { x: number; z: number; room: number }[] = [
+  { x: -8, z: roomZ(7) + 34, room: 7 },
+  { x: 6, z: roomZ(7) + 22, room: 7 },
+  { x: -3, z: roomZ(7) + 10, room: 7 },
+  { x: -10, z: roomZ(9) + 36, room: 9 },
+  { x: 8, z: roomZ(9) + 30, room: 9 },
+  { x: 0, z: roomZ(9) + 20, room: 9 },
+  { x: -6, z: roomZ(9) + 8, room: 9 },
+  { x: 12, z: roomZ(9) + 12, room: 9 },
+];
+export const JELLY = { speed: 0.9, sense: 8, touch: 0.95, zap: 1, hover: 1.35 };
+/** One drift step toward the hero (pure; the art and the tests share it). Returns the new x/z. */
+export function jellyStep(j: { x: number; z: number; hx: number; hz: number }, hx: number, hz: number, dt: number) {
+  const dx = hx - j.x;
+  const dz = hz - j.z;
+  const d = Math.hypot(dx, dz);
+  if (d < JELLY.sense && d > 0.4) return { x: j.x + (dx / d) * JELLY.speed * dt, z: j.z + (dz / d) * JELLY.speed * dt };
+  // otherwise drift slowly back home
+  const bx = j.hx - j.x;
+  const bz = j.hz - j.z;
+  const b = Math.hypot(bx, bz);
+  if (b < 0.05) return { x: j.x, z: j.z };
+  const k = Math.min(b, JELLY.speed * 0.5 * dt) / b;
+  return { x: j.x + bx * k, z: j.z + bz * k };
+}
+
 /** Rectangular holes cut in the floor plane and the deck (world x/z, half-sizes). */
 export type PoolHole = { x: number; z: number; hx: number; hz: number; room: number };
 export const POOL_HOLES: PoolHole[] = SWIRL_POOL_ON
