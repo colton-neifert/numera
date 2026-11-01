@@ -199,7 +199,7 @@ const DS = THREE.DoubleSide;
 const C = {
   steel: "#a2aab4", steelDk: "#6e7680", iron: "#4a4f58", ironLt: "#6c727c", gold: "#d4a634", brass: "#b8862e",
   leather: "#6a4326", leatherDk: "#3e2616", cream: "#efe4cc", white: "#f4f6f8", teal: "#2f8a84", tealDk: "#1f5e5a",
-  royal: "#2346a0", royalDk: "#16306e", leaf: "#4a8a34", leafDk: "#2e6224", leafLt: "#7ab04a",
+  royal: "#2346a0", royalDk: "#16306e", leaf: "#5a8a3a", leafDk: "#3a6626", leafLt: "#8ab25a",
   bone: "#ece6d6", boneDk: "#a8a092", night: "#1c1626", purple: "#3c2458", scarfRed: "#c42a22", sky: "#4a9ad8", fur: "#f6f4ee",
   lens: "#2a3e48", rope: "#b89a5a",
 };
@@ -255,7 +255,7 @@ function FireVisor() {
   );
 }
 
-const HOOD_K = 1.16;
+const HOOD_K = 1.1; // Run 165: closer-fitting hood (concept 03)
 const CAP_K = 1.14;
 /** A hood up over the head with the face open (head frame). */
 function Hood({ color, rimColor, point = 0, leaves = false }: { color: string; rimColor?: string; point?: number; leaves?: boolean }) {
@@ -1075,9 +1075,9 @@ function Wing({ sd }: { sd: number }) {
   const rows = useMemo(
     () =>
       [
-        { L: 0.62, w: 0.12, n: 7, col: "#8a5a32", y: 0, z: 0.0 },
-        { L: 0.44, w: 0.11, n: 6, col: "#c89a62", y: 0.06, z: -0.012 },
-        { L: 0.26, w: 0.1, n: 5, col: "#f0e8d8", y: 0.1, z: -0.024 },
+        { L: 0.7, w: 0.12, n: 7, col: "#7a5a3e", y: 0, z: 0.0 },
+        { L: 0.5, w: 0.11, n: 6, col: "#c4ad8c", y: 0.03, z: -0.012 },
+        { L: 0.3, w: 0.1, n: 5, col: "#f0e8d8", y: 0.06, z: -0.024 },
       ].map((r) => ({ ...r, geo: plate(featherShape(r.w, r.L), 0.008, 0.003) })),
     [],
   );
@@ -1088,6 +1088,7 @@ function Wing({ sd }: { sd: number }) {
     const t = clock.elapsedTime;
     const tgt = 0.5 - open * 0.55 + Math.sin(t * 1.4) * 0.04;
     g.current.rotation.y += (sd * tgt - g.current.rotation.y) * 0.12;
+    g.current.rotation.z += (sd * open * 1.25 - g.current.rotation.z) * 0.12; // Run 165: folded wings swing up and out to glide
   });
   return (
     <group position={[sd * 0.08, 0.36, 0.3]}>
@@ -1095,9 +1096,9 @@ function Wing({ sd }: { sd: number }) {
         <StaticMerge>
           {rows.map((r, ri) =>
             Array.from({ length: r.n }, (_, i) => {
-              const a = (i / (r.n - 1)) * 1.25; // fan from up-out to down-out
+              const a = 1.55 + (i / (r.n - 1)) * 0.85; // Run 165: folded, hanging down his sides like the concept (opens when gliding)
               return (
-                <mesh key={`${ri}-${i}`} geometry={r.geo} position={[sd * (0.06 + i * 0.07), r.y + 0.12 - i * 0.03, r.z + 0.01 * i]} rotation={[0, 0, sd * (-0.5 - a)]} scale={[sd, 1, 1]}>
+                <mesh key={`${ri}-${i}`} geometry={r.geo} position={[sd * (0.05 + i * 0.03), r.y + 0.12 - i * 0.015, r.z + 0.01 * i]} rotation={[0, 0, sd * (-0.5 - a)]} scale={[sd, 1, 1]}>
                   {lamb(r.col, { kind: "cloth", side: DS })}
                 </mesh>
               );
@@ -1213,7 +1214,7 @@ function BackGear({ id }: { id: HeroOutfitId }) {
       </>
     );
   if (id === "snow") return <Scarf color={C.scarfRed} fly flyCol2="#a8141e" />; // Run 165: the red scarf tail blows out like the concept
-  if (id === "desert") return <Scarf color={C.cream} tail={false} />;
+  if (id === "desert") return <group scale={[1.2, 1.15, 1.2]} position={[0, -0.09, 0]}><Scarf color={C.cream} tail={false} /></group>; // Run 165: a fuller cowl
   if (id === "cliff") {
     return (
       <StaticMerge>
@@ -1267,10 +1268,18 @@ function ArmGear({ id, sd }: { id: HeroOutfitId; sd: number }) {
       </>
     );
   }
-  if (id === "sky" || id === "cliff" || id === "desert")
+  if (id === "desert")
+    // Run 165: bare arms with a brass band round each upper arm (concept 10 is sleeveless)
+    return (
+      <mesh position={[0, -0.12, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[0.072, 0.02, 6, 20]} />
+        {lamb(C.brass, { kind: "metal" })}
+      </mesh>
+    );
+  if (id === "sky" || id === "cliff")
     return (
       <mesh geometry={g.sleeve} scale={[0.95, 0.85, 0.95]} position={[0, -0.03, 0]} castShadow>
-        {lamb(id === "desert" ? "#e8dcc0" : id === "cliff" ? C.cream : C.white, { kind: "cloth" })}
+        {lamb(id === "cliff" ? C.cream : C.white, { kind: "cloth" })}
       </mesh>
     );
   if (id === "jungle") return <mesh geometry={g.vine}>{lamb("#3e6a1e", { kind: "leaf" })}</mesh>;
@@ -1401,7 +1410,13 @@ function ForeGear({ id, sd = 1 }: { id: HeroOutfitId; sd?: number }) {
         </StaticMerge>
       );
     case "jungle":
-      return <mesh geometry={g.vine}>{lamb("#3e6a1e", { kind: "leaf" })}</mesh>;
+      // Run 165: green leaf-wrapped bracers with a vine round them (concept 03)
+      return (
+        <StaticMerge>
+          <mesh geometry={g.bracer} scale={[1.12, 1, 1.12]} castShadow>{lamb("#4e7a30", { kind: "cloth" })}</mesh>
+          <mesh geometry={g.vine}>{lamb("#3e6a1e", { kind: "leaf" })}</mesh>
+        </StaticMerge>
+      );
     case "cliff":
     case "desert":
     case "sky":
@@ -1423,7 +1438,7 @@ function HandGear({ id }: { id: HeroOutfitId }) {
 }
 
 // ---------------------------------------------------------------- LEGS
-const TROUSERS: Partial<Record<HeroOutfitId, [string, number]>> = { fire: ["#c4261c", 0.98], iron: ["#1c2c4c", 0.9], cliff: ["#8a6e44", 1.0], snow: ["#3a5a8a", 0.95], skull: ["#16121c", 0.86], royal: ["#2a3e78", 0.9] };
+const TROUSERS: Partial<Record<HeroOutfitId, [string, number]>> = { fire: ["#c4261c", 0.98], iron: ["#1c2c4c", 0.9], cliff: ["#8a6e44", 1.0], snow: ["#3a5a8a", 0.95], skull: ["#16121c", 0.86], royal: ["#2a3e78", 0.9], sky: ["#1e3e5e", 0.88] };
 function ThighGear({ id }: { id: HeroOutfitId }) {
   const g = useMemo(
     () => ({
@@ -1496,12 +1511,12 @@ export function outfitHidesBoot(id: string) {
 }
 type BootLook = { shaft: [number, number][]; col: string; foot: string; sole: string; kind: "metal" | "leather" | "cloth"; len: number; h: number; w: number };
 const BOOTS: Partial<Record<HeroOutfitId, BootLook>> = {
-  iron: { shaft: [[0.168, 0.3], [0.16, 0.24], [0.15, 0.12], [0.145, 0.0], [0.15, -0.08]], col: C.iron, foot: C.iron, sole: "#2a2c30", kind: "metal", len: 0.44, h: 0.14, w: 0.19 },
+  iron: { shaft: [[0.165, 0.18], [0.158, 0.13], [0.15, 0.06], [0.145, 0.0], [0.15, -0.08]], col: C.iron, foot: C.iron, sole: "#2a2c30", kind: "metal", len: 0.44, h: 0.14, w: 0.19 },
   heavy: { shaft: [[0.15, 0.32], [0.138, 0.27], [0.118, 0.17], [0.104, 0.06], [0.1, -0.02], [0.11, -0.08]], col: C.steel, foot: C.steelDk, sole: "#3a3e44", kind: "metal", len: 0.38, h: 0.11, w: 0.15 },
   royal: { shaft: [[0.15, 0.32], [0.138, 0.27], [0.118, 0.17], [0.104, 0.06], [0.1, -0.02], [0.11, -0.08]], col: C.steel, foot: "#5a3a22", sole: "#2a1c12", kind: "metal", len: 0.36, h: 0.1, w: 0.14 },
   skull: { shaft: [[0.13, 0.2], [0.118, 0.15], [0.105, 0.08], [0.1, 0.02], [0.098, -0.02], [0.108, -0.08]], col: "#24202c", foot: "#1a1620", sole: "#0e0c10", kind: "metal", len: 0.37, h: 0.1, w: 0.14 },
   fire: { shaft: [[0.128, 0.15], [0.12, 0.1], [0.108, 0.04], [0.1, 0.0], [0.105, -0.08]], col: "#8a8c94", foot: "#6e7078", sole: "#2a2a2e", kind: "leather", len: 0.36, h: 0.1, w: 0.14 },
-  sky: { shaft: [[0.14, 0.34], [0.132, 0.26], [0.118, 0.14], [0.108, 0.02], [0.11, -0.08]], col: "#ece4d4", foot: "#e2d8c4", sole: "#8a6a4a", kind: "leather", len: 0.35, h: 0.1, w: 0.14 },
+  sky: { shaft: [[0.15, 0.22], [0.14, 0.16], [0.122, 0.08], [0.108, 0.02], [0.11, -0.08]], col: "#ece4d4", foot: "#e2d8c4", sole: "#8a6a4a", kind: "leather", len: 0.35, h: 0.1, w: 0.14 },
   // Run 164: concept 10 - bare calves and feet in flat leather sandals
   desert: { shaft: [[0.088, 0.3], [0.09, 0.22], [0.084, 0.12], [0.074, 0.02], [0.072, -0.08]], col: "#e8b898", foot: "#e8b898", sole: "#7a4e2c", kind: "cloth", len: 0.34, h: 0.085, w: 0.14 },
   snow: { shaft: [[0.14, 0.26], [0.136, 0.2], [0.126, 0.12], [0.12, 0.02], [0.122, -0.08]], col: "#d6d2ca", foot: "#c8c2b8", sole: "#4a3e34", kind: "leather", len: 0.37, h: 0.12, w: 0.16 },
@@ -1548,11 +1563,11 @@ function BootGear({ id }: { id: HeroOutfitId }) {
       {id === "iron" || id === "heavy" ? <mesh geometry={g.toe} position={[0, 0.006, -0.17]} scale={[1.06, 1.04, 1]}>{lamb(id === "iron" ? C.ironLt : C.steel, { kind: "metal" })}</mesh> : null}
       {id === "iron" ? (
         <>
-          <mesh geometry={g.rimLow} position={[0, 0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(C.ironLt, { kind: "metal" })}</mesh>
+          <mesh geometry={g.rimLow} position={[0, -0.03, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(C.brass, { kind: "metal" })}</mesh>
           {Array.from({ length: 8 }, (_, i) => {
             const a = (i / 8) * Math.PI * 2;
             return (
-              <mesh key={i} position={[Math.sin(a) * 0.158, 0.18, Math.cos(a) * 0.158]} rotation={[Math.PI / 2, 0, -a]}>
+              <mesh key={i} position={[Math.sin(a) * 0.158, 0.1, Math.cos(a) * 0.158]} rotation={[Math.PI / 2, 0, -a]}>
                 <cylinderGeometry args={[0.014, 0.016, 0.014, 6]} />
                 {lamb(C.ironLt, { kind: "metal" })}
               </mesh>
@@ -1560,8 +1575,8 @@ function BootGear({ id }: { id: HeroOutfitId }) {
           })}
           {[-1, 1].map((sd) => (
             <group key={sd}>
-              <mesh position={[sd * 0.162, 0.17, 0.02]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.028, 0.028, 0.03, 10]} />{lamb(C.ironLt, { kind: "metal" })}</mesh>
-              <mesh geometry={g.sideRing} position={[sd * 0.18, 0.09, 0.02]} rotation={[0, Math.PI / 2, 0]}>{lamb("#8a909a", { kind: "metal" })}</mesh>
+              <mesh position={[sd * 0.162, 0.11, 0.02]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.028, 0.028, 0.03, 10]} />{lamb(C.ironLt, { kind: "metal" })}</mesh>
+              <mesh geometry={g.sideRing} position={[sd * 0.18, 0.03, 0.02]} rotation={[0, Math.PI / 2, 0]}>{lamb("#8a909a", { kind: "metal" })}</mesh>
             </group>
           ))}
         </>

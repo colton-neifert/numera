@@ -15,7 +15,7 @@ export const HERO_OUTFITS: HeroOutfit[] = [
   { id: "snow", name: "Snow Sledder", tunic: "#d6e8f6", sash: "#5a3a22", pants: "#3a5a8a", boots: "#7a5434", guards: "the cold", blurb: "Fluffy and warm. The snow's cold cannot hurt you." },
   { id: "royal", name: "Royal Knight", tunic: "#1f3e8a", sash: "#5a3a22", pants: "#2a3e78", boots: "#5a3a22", guards: "nothing (just looks grand)", blurb: "Blue and gold, fit for the castle." },
   { id: "sky", name: "Sky Glider", tunic: "#f0f2f4", sash: "#6a4326", pants: "#2a3e58", boots: "#ece4d4", guards: "strong wind", blurb: "Flight cap and scarf. Strong wind cannot push you." },
-  { id: "desert", name: "Desert Wanderer", tunic: "#e8dcc0", sash: "#6a4326", pants: "#d8c39a", boots: "#e8b898", guards: "desert sun", blurb: "Light, cool cloth for hot sun and sand." },
+  { id: "desert", name: "Desert Wanderer", tunic: "#2f8a84", sash: "#6a4326", pants: "#d8c39a", boots: "#e8b898", guards: "desert sun", blurb: "Light, cool cloth for hot sun and sand." },
 ];
 
 export const HERO_OUTFIT_IDS = HERO_OUTFITS.map((o) => o.id);
