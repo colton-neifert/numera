@@ -4,7 +4,7 @@
 // Shapes are lathed shells, swept tubes and extruded outlines (no balls, no boxes). One merged draw per slot where
 // the piece is rigid; capes, scarf tails and wings sway on their own.
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import type { HeroOutfitId } from "../heroOutfits";
 import { useGame } from "../store";
@@ -197,7 +197,7 @@ const DS = THREE.DoubleSide;
 
 // ---------------------------------------------------------------- palette
 const C = {
-  steel: "#b8c0c8", steelDk: "#7a828c", iron: "#4a4f58", ironLt: "#6c727c", gold: "#d4a634", brass: "#b8862e",
+  steel: "#a2aab4", steelDk: "#6e7680", iron: "#4a4f58", ironLt: "#6c727c", gold: "#d4a634", brass: "#b8862e",
   leather: "#6a4326", leatherDk: "#3e2616", cream: "#efe4cc", white: "#f4f6f8", teal: "#2f8a84", tealDk: "#1f5e5a",
   royal: "#2346a0", royalDk: "#16306e", leaf: "#4a8a34", leafDk: "#2e6224", leafLt: "#7ab04a",
   bone: "#ece6d6", boneDk: "#a8a092", night: "#1c1626", purple: "#3c2458", scarfRed: "#c42a22", sky: "#4a9ad8", fur: "#f6f4ee",
@@ -502,6 +502,20 @@ function SkullMask() {
   );
 }
 
+/** Run 165: hides the hero's elf ears while mounted (the Heavy Armor helm is closed; they poked out through it). */
+function HideEars() {
+  const ref = useRef<THREE.Group>(null);
+  useEffect(() => {
+    let head: THREE.Object3D | null = ref.current;
+    while (head && head.name !== "heroHead") head = head.parent;
+    const ears = head?.getObjectByName("heroEars");
+    if (ears) ears.visible = false;
+    return () => {
+      if (ears) ears.visible = true;
+    };
+  }, []);
+  return <group ref={ref} />;
+}
 // ---------------------------------------------------------------- HEAD
 function HeadGear({ id }: { id: HeroOutfitId }) {
   const g = useMemo(() => {
@@ -523,10 +537,11 @@ function HeadGear({ id }: { id: HeroOutfitId }) {
     flap.quadraticCurveTo(0.08, -0.08, 0.0, -0.13);
     flap.quadraticCurveTo(-0.08, -0.08, -0.07, 0.1);
     return {
-      helm: lat([[0.001, 1.24], [0.16, 1.22], [0.3, 1.14], [0.385, 1.0], [0.405, 0.84], [0.395, 0.68], [0.36, 0.56], [0.33, 0.5], [0.3, 0.49]], 32),
-      slit: lat([[0.411, 0.9], [0.416, 0.88], [0.414, 0.86]], 16, Math.PI - 0.95, 1.9),
+      helm: lat([[0.001, 1.2], [0.15, 1.19], [0.29, 1.12], [0.37, 1.0], [0.385, 0.84], [0.38, 0.68], [0.35, 0.56], [0.33, 0.5], [0.3, 0.49]], 32), // Run 165: flatter bucket top
+      slit: lat([[0.389, 0.91], [0.394, 0.875], [0.392, 0.85]], 16, Math.PI - 0.62, 1.24),
+      visor: new THREE.PlaneGeometry(0.085, 0.17),
       slit2: lat([[0.405, 0.76], [0.408, 0.745]], 12, Math.PI - 0.55, 1.1),
-      ridge: tube([[0, 1.23, 0.02], [0, 1.15, -0.27], [0, 1.0, -0.39], [0, 0.84, -0.41], [0, 0.66, -0.39], [0, 0.52, -0.34]], 0.016, 24, 6),
+      ridge: tube([[0, 1.2, 0.02], [0, 1.13, -0.27], [0, 1.0, -0.375], [0, 0.84, -0.39], [0, 0.66, -0.375], [0, 0.52, -0.34]], 0.016, 24, 6),
       feather: plate(featherShape(0.07, 0.34), 0.012, 0.004),
       skull: lat([[0.2, 1.04], [0.27, 0.98], [0.3, 0.88], [0.305, 0.78], [0.29, 0.69], [0.25, 0.62], [0.17, 0.55], [0.07, 0.5], [0.01, 0.49]], 24, Math.PI - 1.15, 2.3),
       socket: new THREE.ShapeGeometry(socket, 8),
@@ -544,11 +559,15 @@ function HeadGear({ id }: { id: HeroOutfitId }) {
   }, []);
   if (id === "heavy") {
     return (
-      <group position={[0, 0, 0.02]}>
+      <group position={[0, 0.05, 0.02]} scale={[0.92, 0.9, 0.92]}>
+        <HideEars />
+        {/* Run 165: the concept's T visor - a dark eye slot across and a dark split face opening below it */}
+        {[-1, 1].map((sd) => (
+          <mesh key={`v${sd}`} geometry={g.visor} position={[sd * 0.075, 0.76, -0.378]} rotation={[0, Math.PI - sd * 0.2, 0]}>{lamb("#0e1014", { side: DS })}</mesh>
+        ))}
         <StaticMerge>
           <mesh geometry={g.helm} castShadow>{lamb(C.steel, { kind: "metal", side: DS })}</mesh>
           <mesh geometry={g.slit}>{lamb("#101216", { kind: "metal" })}</mesh>
-          <mesh geometry={g.slit2}>{lamb("#101216", { kind: "metal" })}</mesh>
           <mesh geometry={g.ridge}>{lamb(C.steelDk, { kind: "metal" })}</mesh>
           <mesh position={[0, 0.5, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.31, 0.022, 6, 32]} />
@@ -747,7 +766,7 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
       plate: torsoShell(0.03, 0.54, 0.02, 0, Math.PI * 2, 0, 12, 32),
       plateFront: torsoShell(0.035, 0.52, 0.06, Math.PI - 1.2, 2.4, 0, 10, 20),
       fauld: [0, 1, 2].map((k) => torsoShell(0.04 + k * 0.012, 0.03 - k * 0.07, -0.05 - k * 0.07, 0, Math.PI * 2, 0.02, 2, 32)),
-      tabard: torsoShell(0.05, 0.42, -0.36, Math.PI - 0.42, 0.84, 0.05, 14, 8),
+      tabard: torsoShell(0.05, 0.44, -0.36, Math.PI - 0.62, 1.24, 0.05, 14, 10), // Run 165: wider, like the concept
       vest: torsoShell(0.022, 0.52, -0.16, Math.PI + 0.42, Math.PI * 2 - 0.84, 0.01, 12, 28),
       parka: torsoShell(0.05, 0.56, -0.25, 0, Math.PI * 2, 0.06, 16, 32), // Run 165: shorter parka (Payton)
       scales: torsoShell(0.006, 0.52, -0.15, 0, Math.PI * 2, 0, 16, 32), // Run 165: ends at the hips so the red trousers show
@@ -762,7 +781,7 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
         return t;
       }),
       fireVest: torsoShell(0.03, 0.54, -0.17, Math.PI + 0.62, Math.PI * 2 - 1.24, 0.03, 16, 28),
-      fireCollar: lat([[0.215, 0.75], [0.2, 0.66], [0.18, 0.58], [0.185, 0.54]], 22, Math.PI + 0.32, Math.PI * 2 - 0.64),
+      fireCollar: lat([[0.205, 0.68], [0.19, 0.62], [0.18, 0.57], [0.185, 0.54]], 22, Math.PI + 0.6, Math.PI * 2 - 1.2), // Run 165: lower, open V (his chin showed over it in the concept)
       flame: plate(flameShape(0.03, 0.13), 0.006, 0.002),
       flameSm: plate(flameShape(0.022, 0.085, -0.4), 0.006, 0.002),
       darkPlate: torsoShell(0.025, 0.54, 0.04, 0, Math.PI * 2, 0, 12, 28),
@@ -1459,6 +1478,9 @@ function ShinGear({ id }: { id: HeroOutfitId }) {
       );
     case "jungle":
       return <mesh geometry={g.vine} position={[0, -0.08, 0]}>{lamb("#3e6a1e", { kind: "leaf" })}</mesh>;
+    case "fire":
+      // Run 165: loose red trousers down into the short grey boots (concept 02)
+      return <mesh geometry={g.baggy} scale={[1.05, 1, 1.05]} castShadow>{lamb("#c4261c", { kind: "cloth", side: DS })}</mesh>;
   }
   return null;
 }
@@ -1472,7 +1494,7 @@ const BOOTS: Partial<Record<HeroOutfitId, BootLook>> = {
   heavy: { shaft: [[0.15, 0.32], [0.138, 0.27], [0.118, 0.17], [0.104, 0.06], [0.1, -0.02], [0.11, -0.08]], col: C.steel, foot: C.steelDk, sole: "#3a3e44", kind: "metal", len: 0.38, h: 0.11, w: 0.15 },
   royal: { shaft: [[0.15, 0.32], [0.138, 0.27], [0.118, 0.17], [0.104, 0.06], [0.1, -0.02], [0.11, -0.08]], col: C.steel, foot: "#5a3a22", sole: "#2a1c12", kind: "metal", len: 0.36, h: 0.1, w: 0.14 },
   skull: { shaft: [[0.13, 0.2], [0.118, 0.15], [0.105, 0.08], [0.1, 0.02], [0.098, -0.02], [0.108, -0.08]], col: "#24202c", foot: "#1a1620", sole: "#0e0c10", kind: "metal", len: 0.37, h: 0.1, w: 0.14 },
-  fire: { shaft: [[0.13, 0.26], [0.122, 0.2], [0.108, 0.1], [0.1, 0.0], [0.105, -0.08]], col: "#8a8c94", foot: "#6e7078", sole: "#2a2a2e", kind: "leather", len: 0.36, h: 0.1, w: 0.14 },
+  fire: { shaft: [[0.128, 0.15], [0.12, 0.1], [0.108, 0.04], [0.1, 0.0], [0.105, -0.08]], col: "#8a8c94", foot: "#6e7078", sole: "#2a2a2e", kind: "leather", len: 0.36, h: 0.1, w: 0.14 },
   sky: { shaft: [[0.14, 0.34], [0.132, 0.26], [0.118, 0.14], [0.108, 0.02], [0.11, -0.08]], col: "#ece4d4", foot: "#e2d8c4", sole: "#8a6a4a", kind: "leather", len: 0.35, h: 0.1, w: 0.14 },
   // Run 164: concept 10 - bare calves and feet in flat leather sandals
   desert: { shaft: [[0.088, 0.3], [0.09, 0.22], [0.084, 0.12], [0.074, 0.02], [0.072, -0.08]], col: "#e8b898", foot: "#e8b898", sole: "#7a4e2c", kind: "cloth", len: 0.34, h: 0.085, w: 0.14 },

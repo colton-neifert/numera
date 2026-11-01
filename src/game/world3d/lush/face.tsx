@@ -816,6 +816,8 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
       <mesh geometry={nose === "hero" ? heroHeadGeo() : headGeo()} castShadow receiveShadow>
         {lamb(skin, { kind: "skin", rim: true })}
       </mesh>
+      {/* Run 165: the ears sit in one named group so a closed helm (Heavy Armor outfit) can hide them. */}
+      <group name={nose === "hero" ? "heroEars" : undefined}>
       {/* Run 66: both ears bake into one draw (vertex colours) instead of 14; they never move on their own. */}
       <StaticMerge>
       {[-1, 1].map((sd) => (
@@ -855,6 +857,7 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
           </group>
         </group>
       ))}
+      </group>
       {nose === "hero" ? (
         // Faceted nose that grows out of the face: bridge from between the eyes, a ridge, a rounded tip and
         // two small wings, so it reads as a shape in profile instead of a pasted-on plank.
