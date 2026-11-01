@@ -1,0 +1,78 @@
+{
+ "01-iron-boots": {
+  "cx": 444,
+  "top": 60,
+  "chin": 322,
+  "zw": 145,
+  "rule": "none"
+ },
+ "02-fire-suit": {
+  "cx": 440,
+  "top": 80,
+  "chin": 378,
+  "zw": 150,
+  "rule": "goggles",
+  "brow": 190
+ },
+ "03-jungle-ranger": {
+  "cx": 432,
+  "top": 95,
+  "chin": 368,
+  "zw": 140,
+  "rule": "green"
+ },
+ "04-skull-mask": {
+  "cx": 440,
+  "top": 70,
+  "chin": 345,
+  "zw": 120,
+  "zb": 330,
+  "rule": "nothair"
+ },
+ "05-heavy-armor": {
+  "cx": 430,
+  "top": 80,
+  "chin": 345,
+  "zw": 120,
+  "rule": "all"
+ },
+ "06-cliff-climber": {
+  "cx": 440,
+  "top": 65,
+  "chin": 322,
+  "zw": 150,
+  "rule": "goggles",
+  "brow": 150
+ },
+ "07-snow-sledder": {
+  "cx": 430,
+  "top": 110,
+  "chin": 352,
+  "zw": 145,
+  "rule": "fur",
+  "flapx": 95
+ },
+ "08-royal-knight": {
+  "cx": 428,
+  "top": 80,
+  "chin": 335,
+  "zw": 140,
+  "rule": "none"
+ },
+ "09-sky-glider": {
+  "cx": 410,
+  "top": 110,
+  "chin": 356,
+  "zw": 150,
+  "rule": "cap",
+  "brow": 190,
+  "flapx": 105
+ },
+ "10-desert-wanderer": {
+  "cx": 462,
+  "top": 75,
+  "chin": 307,
+  "zw": 140,
+  "rule": "none"
+ }
+}
