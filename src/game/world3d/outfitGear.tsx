@@ -322,12 +322,12 @@ function Hood({ color, rimColor, point = 0, leaves = false }: { color: string; r
 const MX0 = -0.4, MX1 = 0.4, MY0 = 0.34, MY1 = 1.1;
 type P2 = [number, number];
 const MASK_OUT: P2[] = (() => {
-  const R: P2[] = [[0, 0.975], [0.05, 0.995], [0.14, 0.985], [0.23, 0.955], [0.285, 0.9], [0.295, 0.82], [0.36, 0.72], [0.27, 0.68], [0.215, 0.6], [0.18, 0.52], [0.16, 0.47]];
-  const fx = [0.125, 0.075, 0.026];
+  const R: P2[] = [[0, 1.05], [0.07, 1.06], [0.16, 1.04], [0.24, 0.995], [0.29, 0.92], [0.295, 0.82], [0.36, 0.72], [0.245, 0.665], [0.175, 0.59], [0.15, 0.52], [0.138, 0.47]]; // Run 165c: the muzzle narrows hard below the cheekbones
+  const fx = [0.11, 0.067, 0.023];
   const tip = [0.36, 0.3, 0.39];
   const F: P2[] = [];
   fx.forEach((x, i) => {
-    F.push([x + 0.03, 0.468], [x - 0.006, tip[i]!], [x - 0.024, 0.468]);
+    F.push([x + 0.026, 0.468], [x - 0.005, tip[i]!], [x - 0.02, 0.468]);
     if (i < 2) F.push([(x + fx[i + 1]!) / 2, 0.455]);
   });
   F.push([0, 0.45]);
@@ -335,7 +335,7 @@ const MASK_OUT: P2[] = (() => {
   const left = [...right].reverse().map(([x, y]) => [-x, y] as P2).filter(([x]) => x < 0);
   return [...right.filter(([x]) => x >= 0), ...left];
 })();
-const SOCKET: P2[] = [[0.035, 0.885], [0.13, 0.9], [0.235, 0.875], [0.275, 0.82], [0.215, 0.765], [0.11, 0.75], [0.045, 0.795]]; // Run 165b: slanted almond, outer end up
+const SOCKET: P2[] = ([[0.045, 0.765], [0.08, 0.84], [0.135, 0.895], [0.2, 0.925], [0.27, 0.915], [0.29, 0.86], [0.245, 0.8], [0.16, 0.765], [0.09, 0.745]] as P2[]).map(([x, y]) => [0.165 + (x - 0.165) * 1.15, 0.835 + (y - 0.835) * 1.2] as P2); // Run 165c: a teardrop rising outward, inner tip low by the nose (concept)
 function maskSurfZ(x: number, y: number) {
   const e = 1 - (x / 0.41) ** 2 - ((y - 0.8) / 0.52) ** 2 * 0.35;
   let z = -Math.sqrt(Math.max(0.12, e)) * 0.338;
@@ -365,7 +365,7 @@ function maskTex() {
   const c = cv.getContext("2d")!;
   // ivory base cut to the outline
   poly(c, MASK_OUT);
-  c.fillStyle = "#e6dfd0";
+  c.fillStyle = "#f0ece4";
   c.fill();
   c.save();
   poly(c, MASK_OUT);
@@ -378,13 +378,13 @@ function maskTex() {
       c.fill();
     }
   };
-  facet([[0, 1.0], [0.14, 0.99], [0.06, 0.93], [0, 0.95]], "#f2ede2");
-  facet([[0.14, 0.99], [0.26, 0.96], [0.27, 0.9], [0.06, 0.93]], "#ece6d9");
+  facet([[0, 1.06], [0.16, 1.05], [0.06, 0.95], [0, 0.97]], "#f6f2ea");
+  facet([[0.16, 1.05], [0.26, 0.99], [0.28, 0.9], [0.06, 0.95]], "#ece7dc");
   facet([[0.27, 0.9], [0.33, 0.9], [0.33, 0.8], [0.285, 0.8]], "#c9c1b0");
   facet([[0.29, 0.815], [0.34, 0.8], [0.4, 0.73], [0.31, 0.69], [0.235, 0.735]], "#d8d0c0");
-  facet([[0.235, 0.735], [0.31, 0.69], [0.25, 0.6], [0.2, 0.53], [0.12, 0.6], [0.12, 0.735]], "#cfc7b6");
+  facet([[0.235, 0.735], [0.31, 0.69], [0.2, 0.6], [0.16, 0.53], [0.1, 0.6], [0.1, 0.735]], "#d6d0c4");
   facet([[0, 0.8], [0.055, 0.8], [0.12, 0.735], [0.12, 0.6], [0.06, 0.55], [0, 0.56]], "#eee8dc");
-  facet([[0.12, 0.6], [0.2, 0.53], [0.18, 0.49], [0.06, 0.5], [0.06, 0.55]], "#bfb6a4");
+  facet([[0.1, 0.6], [0.16, 0.53], [0.15, 0.49], [0.06, 0.5], [0.06, 0.55]], "#c4bcae");
   // facet edges and a couple of cracks
   c.strokeStyle = "rgba(120,108,92,0.55)";
   c.lineWidth = 2;
@@ -408,7 +408,7 @@ function maskTex() {
     c.strokeStyle = "#9a917f";
     c.lineWidth = 4;
     c.stroke();
-    const [gx, gy] = toPx([0.155 * m, 0.825]);
+    const [gx, gy] = toPx([0.165 * m, 0.835]);
     const gr = c.createRadialGradient(gx, gy, 3, gx, gy, 44);
     gr.addColorStop(0, "#e8fffb");
     gr.addColorStop(0.28, "#5ff4e4");
