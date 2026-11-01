@@ -323,11 +323,11 @@ const MX0 = -0.4, MX1 = 0.4, MY0 = 0.34, MY1 = 1.1;
 type P2 = [number, number];
 const MASK_OUT: P2[] = (() => {
   const R: P2[] = [[0, 0.975], [0.05, 0.995], [0.14, 0.985], [0.23, 0.955], [0.285, 0.9], [0.295, 0.82], [0.36, 0.72], [0.27, 0.68], [0.215, 0.6], [0.18, 0.52], [0.16, 0.47]];
-  const fx = [0.13, 0.078, 0.027];
-  const tip = [0.37, 0.31, 0.385];
+  const fx = [0.125, 0.075, 0.026];
+  const tip = [0.36, 0.3, 0.39];
   const F: P2[] = [];
   fx.forEach((x, i) => {
-    F.push([x + 0.026, 0.468], [x - 0.004, tip[i]!], [x - 0.026, 0.468]);
+    F.push([x + 0.03, 0.468], [x - 0.006, tip[i]!], [x - 0.024, 0.468]);
     if (i < 2) F.push([(x + fx[i + 1]!) / 2, 0.455]);
   });
   F.push([0, 0.45]);
@@ -335,7 +335,7 @@ const MASK_OUT: P2[] = (() => {
   const left = [...right].reverse().map(([x, y]) => [-x, y] as P2).filter(([x]) => x < 0);
   return [...right.filter(([x]) => x >= 0), ...left];
 })();
-const SOCKET: P2[] = [[0.03, 0.925], [0.14, 0.915], [0.255, 0.86], [0.27, 0.785], [0.2, 0.735], [0.09, 0.715], [0.03, 0.79]];
+const SOCKET: P2[] = [[0.035, 0.885], [0.13, 0.9], [0.235, 0.875], [0.275, 0.82], [0.215, 0.765], [0.11, 0.75], [0.045, 0.795]]; // Run 165b: slanted almond, outer end up
 function maskSurfZ(x: number, y: number) {
   const e = 1 - (x / 0.41) ** 2 - ((y - 0.8) / 0.52) ** 2 * 0.35;
   let z = -Math.sqrt(Math.max(0.12, e)) * 0.338;
@@ -408,7 +408,7 @@ function maskTex() {
     c.strokeStyle = "#9a917f";
     c.lineWidth = 4;
     c.stroke();
-    const [gx, gy] = toPx([0.14 * m, 0.815]);
+    const [gx, gy] = toPx([0.155 * m, 0.825]);
     const gr = c.createRadialGradient(gx, gy, 3, gx, gy, 44);
     gr.addColorStop(0, "#e8fffb");
     gr.addColorStop(0.28, "#5ff4e4");
@@ -419,7 +419,7 @@ function maskTex() {
     poly(c, SOCKET, m);
     c.clip();
     c.beginPath();
-    c.ellipse(gx, gy, 50, 32, m * 0.35, 0, Math.PI * 2);
+    c.ellipse(gx, gy, 40, 24, m * 0.3, 0, Math.PI * 2);
     c.fill();
     c.restore();
   }
@@ -1143,7 +1143,8 @@ function BackGear({ id }: { id: HeroOutfitId }) {
     () => ({
       royalCape: capeGeo(0.54, 1.02, 0.2, 0.34, 0, 1),
       heavyCape: capeGeo(0.5, 0.95, 0.24, 0.34, 0, 2),
-      skullCape: capeGeo(0.6, 1.38, 0.26, 0.66, 0.32, 3),
+      skullCape: capeGeo(0.6, 1.42, 0.3, 0.95, 0.42, 3), // Run 165: the concept's cape billows wide to both sides
+      collarFlap: plate((() => { const f = new THREE.Shape(); f.moveTo(-0.07, 0); f.lineTo(0.08, 0); f.lineTo(0.11, 0.26); f.quadraticCurveTo(0.0, 0.17, -0.06, 0.2); f.closePath(); return f; })(), 0.014, 0.004),
       skullCollar: lat([[0.27, 0.98], [0.235, 0.84], [0.2, 0.7], [0.19, 0.6]], 20, -1.75, 3.5),
       mantle: lat([[0.12, 0.62], [0.2, 0.58], [0.27, 0.5], [0.3, 0.42]], 24, -Math.PI / 2 - 0.2, Math.PI + 0.4),
       coils: [0, 1, 2, 3].map((k) => new THREE.TorusGeometry(0.1 - k * 0.006, 0.016, 6, 24)),
@@ -1168,6 +1169,10 @@ function BackGear({ id }: { id: HeroOutfitId }) {
       <group>
         <mesh geometry={g.mantle} position={[0, 0, 0.03]} scale={[1, 1, 0.8]}>{lamb(royal ? C.royalDk : C.night, { kind: "cloth", side: DS })}</mesh>
         {royal ? null : <mesh geometry={g.skullCollar} position={[0, 0, 0.03]} castShadow>{lamb("#2c1c44", { kind: "cloth", side: DS })}</mesh>}
+        {/* Run 165: the tall pointed collar flaps standing up beside his jaw (concept 04) */}
+        {royal ? null : [-1, 1].map((sd) => (
+          <mesh key={sd} geometry={g.collarFlap} position={[sd * 0.17, 0.74, -0.1]} rotation={[0.15, sd * -0.6, sd * -0.25]} scale={[sd, 1, 1]} castShadow>{lamb("#1e1a26", { kind: "cloth", side: DS })}</mesh>
+        ))}
         <group position={[0, 0.54, 0.05]}>
           <Sway amt={royal ? 0.8 : 1}>
             <group position={[0, -0.54, -0.05]}>
