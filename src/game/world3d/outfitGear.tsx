@@ -655,8 +655,8 @@ function frostTex() {
   c.width = c.height = 256;
   const x = c.getContext("2d")!;
   const gr = x.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, "#e8f2fa");
-  gr.addColorStop(1, "#b6d4ee");
+  gr.addColorStop(0, "#d4e8f8");
+  gr.addColorStop(1, "#8cbbe4"); // Run 165: bluer, like the concept
   x.fillStyle = gr;
   x.fillRect(0, 0, 256, 256);
   let seed = 7;
@@ -772,12 +772,12 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
       scales: torsoShell(0.006, 0.52, -0.15, 0, Math.PI * 2, 0, 16, 32), // Run 165: ends at the hips so the red trousers show
       // Run 165 OUTFITS_V4: the rope coil goes OVER his right shoulder (concept 06): loops round the shoulder and arm,
       // hanging to the hip at his right side, the arm through them.
-      ropes: [0, 1, 2, 3].map((k) => {
-        const t = new THREE.TorusGeometry(0.2 + k * 0.012, 0.024, 6, 40);
-        t.scale(1, 1.45, 1);
-        t.rotateY(Math.PI / 2 - 0.35 + k * 0.08);
-        t.rotateZ(-0.18 + k * 0.03);
-        t.translate(0.27 + k * 0.006, 0.3 - k * 0.012, -0.01);
+      ropes: [0, 1, 2, 3, 4, 5].map((k) => {
+        const t = new THREE.TorusGeometry(0.17 + (k % 3) * 0.012, 0.03, 6, 40);
+        t.scale(1, 1.5, 1);
+        t.rotateY(0.55 + k * 0.05);
+        t.rotateZ(-0.12 + k * 0.025);
+        t.translate(0.29 + k * 0.004, 0.26 - k * 0.01, -0.1 - k * 0.006);
         return t;
       }),
       fireVest: torsoShell(0.03, 0.54, -0.17, Math.PI + 0.62, Math.PI * 2 - 1.24, 0.03, 16, 28),
@@ -889,7 +889,7 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
         <mesh geometry={g.vest} {...TORSO_FIT} castShadow>{lamb("#b0602a", { kind: "leather", side: DS })}</mesh>
         <mesh geometry={g.collarFleece} position={[0, 0, 0.02]} scale={[1, 1, 0.85]}>{lamb("#e8d8b8", { kind: "cloth", side: DS })}</mesh>
         {/* the rope: coils slung across the chest, shoulder to hip */}
-        {[0, 1, 2, 3].map((k) => (
+        {[0, 1, 2, 3, 4, 5].map((k) => (
           <mesh key={k} geometry={g.ropes[k]}>{lamb(k % 2 ? "#a88a50" : C.rope, { kind: "cloth" })}</mesh>
         ))}
         <mesh position={[0.18, -0.02, -0.17]} rotation={[0, 0.5, 0.2]}>
@@ -1110,7 +1110,7 @@ function Wing({ sd }: { sd: number }) {
   );
 }
 /** Run 165 OUTFITS_V4: the Sky Glider's scarf tails stream out sideways in the wind (concept 09) and flutter. */
-function FlyTail({ color }: { color: string }) {
+function FlyTail({ color, color2 = "#3a86c8" }: { color: string; color2?: string }) {
   const g = useRef<THREE.Group>(null);
   const rib = useMemo(() => ribbonGeo(0.62, 0.055, true), []);
   useFrame(({ clock }) => {
@@ -1123,12 +1123,12 @@ function FlyTail({ color }: { color: string }) {
     <group position={[-0.12, 0.54, -0.04]} rotation={[0, -0.25, 0]}>
       <group ref={g}>
         <mesh geometry={rib} castShadow>{lamb(color, { kind: "cloth", side: DS })}</mesh>
-        <mesh geometry={rib} position={[0.0, 0.0, 0.05]} rotation={[0.25, 0, 0.12]} scale={[0.9, 0.78, 1]}>{lamb("#3a86c8", { kind: "cloth", side: DS })}</mesh>
+        <mesh geometry={rib} position={[0.0, 0.0, 0.05]} rotation={[0.25, 0, 0.12]} scale={[0.9, 0.78, 1]}>{lamb(color2, { kind: "cloth", side: DS })}</mesh>
       </group>
     </group>
   );
 }
-function Scarf({ color, tail = true, fly = false }: { color: string; tail?: boolean; fly?: boolean }) {
+function Scarf({ color, tail = true, fly = false, flyCol2 }: { color: string; tail?: boolean; fly?: boolean; flyCol2?: string }) {
   const ring = useMemo(() => furRing(0.14, 0.04, 6), []);
   const rib = useMemo(() => ribbonGeo(0.34, 0.05, true), []);
   if (fly) {
@@ -1137,7 +1137,7 @@ function Scarf({ color, tail = true, fly = false }: { color: string; tail?: bool
         <mesh geometry={ring} position={[0, 0.55, 0.01]} rotation={[Math.PI / 2 + 0.12, 0, 0]} scale={[1.12, 0.95, 1.2]} castShadow>
           {lamb(color, { kind: "cloth" })}
         </mesh>
-        <FlyTail color={color} />
+        <FlyTail color={color} color2={flyCol2} />
       </group>
     );
   }
@@ -1212,7 +1212,7 @@ function BackGear({ id }: { id: HeroOutfitId }) {
         <Scarf color={C.sky} fly />
       </>
     );
-  if (id === "snow") return <Scarf color={C.scarfRed} />;
+  if (id === "snow") return <Scarf color={C.scarfRed} fly flyCol2="#a8141e" />; // Run 165: the red scarf tail blows out like the concept
   if (id === "desert") return <Scarf color={C.cream} tail={false} />;
   if (id === "cliff") {
     return (
@@ -1423,7 +1423,7 @@ function HandGear({ id }: { id: HeroOutfitId }) {
 }
 
 // ---------------------------------------------------------------- LEGS
-const TROUSERS: Partial<Record<HeroOutfitId, [string, number]>> = { fire: ["#c4261c", 0.98], iron: ["#1c2c4c", 0.9], cliff: ["#6e5634", 1.0], snow: ["#3a5a8a", 0.95], skull: ["#16121c", 0.86] };
+const TROUSERS: Partial<Record<HeroOutfitId, [string, number]>> = { fire: ["#c4261c", 0.98], iron: ["#1c2c4c", 0.9], cliff: ["#8a6e44", 1.0], snow: ["#3a5a8a", 0.95], skull: ["#16121c", 0.86], royal: ["#2a3e78", 0.9] };
 function ThighGear({ id }: { id: HeroOutfitId }) {
   const g = useMemo(
     () => ({
@@ -1465,7 +1465,13 @@ function ShinGear({ id }: { id: HeroOutfitId }) {
         </StaticMerge>
       );
     case "cliff":
-      return <mesh geometry={g.knee} position={[0, 0.0, -0.05]} scale={[0.95, 1.1, 0.8]} castShadow>{lamb("#4a4c52", { kind: "leather", side: DS })}</mesh>;
+      // Run 165: khaki trousers to the boots and big grey knee pads (concept 06)
+      return (
+        <>
+          <mesh geometry={g.baggy} castShadow>{lamb("#8a6e44", { kind: "cloth", side: DS })}</mesh>
+          <mesh geometry={g.knee} position={[0, 0.0, -0.08]} scale={[1.3, 1.4, 1.0]} castShadow>{lamb("#5a5c62", { kind: "leather", side: DS })}</mesh>
+        </>
+      );
     case "skull":
       return <mesh geometry={g.knee} position={[0, 0.012, -0.05]} scale={[0.95, 1, 0.9]} castShadow>{lamb("#2a2632", { kind: "metal", side: DS })}</mesh>;
     case "desert":
@@ -1498,7 +1504,7 @@ const BOOTS: Partial<Record<HeroOutfitId, BootLook>> = {
   sky: { shaft: [[0.14, 0.34], [0.132, 0.26], [0.118, 0.14], [0.108, 0.02], [0.11, -0.08]], col: "#ece4d4", foot: "#e2d8c4", sole: "#8a6a4a", kind: "leather", len: 0.35, h: 0.1, w: 0.14 },
   // Run 164: concept 10 - bare calves and feet in flat leather sandals
   desert: { shaft: [[0.088, 0.3], [0.09, 0.22], [0.084, 0.12], [0.074, 0.02], [0.072, -0.08]], col: "#e8b898", foot: "#e8b898", sole: "#7a4e2c", kind: "cloth", len: 0.34, h: 0.085, w: 0.14 },
-  snow: { shaft: [[0.14, 0.26], [0.136, 0.2], [0.126, 0.12], [0.12, 0.02], [0.122, -0.08]], col: "#7a5434", foot: "#6e4a2c", sole: "#3a2a1e", kind: "leather", len: 0.37, h: 0.12, w: 0.16 },
+  snow: { shaft: [[0.14, 0.26], [0.136, 0.2], [0.126, 0.12], [0.12, 0.02], [0.122, -0.08]], col: "#d6d2ca", foot: "#c8c2b8", sole: "#4a3e34", kind: "leather", len: 0.37, h: 0.12, w: 0.16 },
 };
 /** Whole boots (boot frame: sole at y -0.144, toe toward -z, top ~0.32). */
 function BootGear({ id }: { id: HeroOutfitId }) {
@@ -1606,7 +1612,7 @@ export function OutfitGear({ slot, sd = 1 }: { slot: GearSlot; sd?: number }) {
           {id === "snow" && sd === -1 ? (
             <Carry>
               {/* under his left arm, planks facing out, sticking out to his left */}
-              <group position={[-0.16, -0.2, -0.02]} rotation={[-(Math.PI / 2 - 0.15), 0.0, -0.25]}>
+              <group position={[0.06, -0.17, -0.17]} rotation={[-(Math.PI / 2 - 0.2), 0.25, 0.55]} scale={1.3}>
                 <Sled />
               </group>
             </Carry>
@@ -1614,7 +1620,7 @@ export function OutfitGear({ slot, sd = 1 }: { slot: GearSlot; sd?: number }) {
           {id === "royal" && sd === 1 ? (
             <Carry>
               {/* the helm under his right arm, face toward the front */}
-              <group position={[0.13, -0.2, -0.06]} rotation={[0.1, 0.35, 0.1]} scale={0.72}>
+              <group position={[0.1, -0.16, -0.12]} rotation={[0.1, 0.45, 0.1]} scale={0.9}>
                 <CarriedHelm />
               </group>
             </Carry>
