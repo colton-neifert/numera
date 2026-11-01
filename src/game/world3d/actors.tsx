@@ -1,5 +1,5 @@
 import { heroOutfitById } from "../heroOutfits";
-import { OutfitGear, outfitHidesBoot, outfitHidesHair } from "./outfitGear";
+import { OutfitGear, outfitHidesBoot, outfitHidesHair, outfitSkirt } from "./outfitGear";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { payOnce } from "./discovery";
 import { isSwingHeld } from "../input";
@@ -3279,7 +3279,7 @@ export function Humanoid({
           {hero && !dress ? (
             <>
               {/* Skirt: swings about the belt line on a spring (stops, turns, landings); see the secondary-motion frame. */}
-              <group position={[0, SKIRT_PIVOT_Y, 0]} visible={!bare}>
+              <group position={[0, SKIRT_PIVOT_Y, 0]} visible={!bare && outfitSkirt(heroOutfitNow) > 0} scale={[1, outfitSkirt(heroOutfitNow) || 1, 1] /* Run 165 OUTFITS_V4: shorter or hidden under some outfits so their trousers show */}>
                 <group ref={skirt}>
                   {/* Run 148 HERO_MERGE (iPad): skirt, hem, folds and vent swing as one; one draw per look. */}
                   <StaticMerge>

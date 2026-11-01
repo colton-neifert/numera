@@ -20,6 +20,23 @@ export function useOutfit(): HeroOutfitId | "" {
   const suit = useGame((s) => s.wearSuit);
   return suit ? "" : id || "";
 }
+/**
+ * Run 165 OUTFITS_V4: how much of the hero's own tunic skirt shows under each outfit (1 = all of it, 0 = hidden) so the
+ * concept's trousers show (Fire Suit's red trousers, Iron Boots' blue ones, the Skull suit's dark legs, ...).
+ */
+export function outfitSkirt(id: string) {
+  switch (id) {
+    case "fire": case "iron": case "skull": case "cliff": case "heavy":
+      return 0;
+    case "snow":
+      return 0.55;
+    case "royal":
+      return 0.55;
+    case "desert":
+      return 0.7;
+  }
+  return 1;
+}
 /** The closed helm hides the hair. */
 export function outfitHidesHair(id: string) {
   return id === "heavy";
@@ -295,83 +312,192 @@ function Hood({ color, rimColor, point = 0, leaves = false }: { color: string; r
 
 
 /**
- * Run 164 OUTFITS_V3 (Payton): the Skull Mask is a MASK worn over the face (an animal-skull half mask, like the
- * concept), not a skeleton head: an angular ivory shell from the brow to below the chin, glowing teal eyes, a dark
- * nose notch, a row of fangs along its lower edge, flared cheek points, and a dark strap round the head. His hair
- * stays on top.
+ * Run 165 OUTFITS_V4 (Payton): the Skull Mask rebuilt from the concept (04) - an animal-skull MASK worn over his face
+ * (his own hair, ears and chin stay a person's; nothing skeletal on the body). Wide brow, big slanted angular eye
+ * sockets with a teal glow, cheekbone points sticking out at the sides, a muzzle that tapers below the chin with an
+ * inverted-heart nose hole and a row of long fangs hanging over the chin (the gaps show his chin behind). Built as
+ * one curved sheet that follows the face (a grid bent round the head, the snout pushed forward, the sockets set back)
+ * cut to the concept's outline by a painted texture (alpha test), with flat-shaded facets painted on.
  */
+const MX0 = -0.4, MX1 = 0.4, MY0 = 0.34, MY1 = 1.1;
+type P2 = [number, number];
+const MASK_OUT: P2[] = (() => {
+  const R: P2[] = [[0, 0.975], [0.05, 0.995], [0.14, 0.985], [0.23, 0.955], [0.285, 0.9], [0.295, 0.82], [0.36, 0.72], [0.27, 0.68], [0.215, 0.6], [0.18, 0.52], [0.16, 0.47]];
+  const fx = [0.13, 0.078, 0.027];
+  const tip = [0.37, 0.31, 0.385];
+  const F: P2[] = [];
+  fx.forEach((x, i) => {
+    F.push([x + 0.026, 0.468], [x - 0.004, tip[i]!], [x - 0.026, 0.468]);
+    if (i < 2) F.push([(x + fx[i + 1]!) / 2, 0.455]);
+  });
+  F.push([0, 0.45]);
+  const right = [...R, ...F];
+  const left = [...right].reverse().map(([x, y]) => [-x, y] as P2).filter(([x]) => x < 0);
+  return [...right.filter(([x]) => x >= 0), ...left];
+})();
+const SOCKET: P2[] = [[0.03, 0.925], [0.14, 0.915], [0.255, 0.86], [0.27, 0.785], [0.2, 0.735], [0.09, 0.715], [0.03, 0.79]];
+function maskSurfZ(x: number, y: number) {
+  const e = 1 - (x / 0.41) ** 2 - ((y - 0.8) / 0.52) ** 2 * 0.35;
+  let z = -Math.sqrt(Math.max(0.12, e)) * 0.338;
+  const low = Math.min(1, Math.max(0, (0.7 - y) / 0.22));
+  z -= 0.045 * low * Math.max(0, 1 - (x / 0.26) ** 2); // the muzzle stands forward over the mouth and chin
+  if (y < 0.62) z = Math.min(z, -0.275 - 0.03 * Math.max(0, 1 - (x / 0.2) ** 2));
+  z -= 0.014 * Math.exp(-(((y - 0.955) / 0.05) ** 2)) * Math.max(0, 1 - (x / 0.3) ** 2); // brow ridge
+  z -= 0.022 * Math.exp(-(((Math.abs(x) - 0.3) / 0.06) ** 2) - ((y - 0.73) / 0.06) ** 2); // cheekbones
+  const ex = Math.abs(x) - 0.165, ey = y - 0.82;
+  z += 0.018 * Math.exp(-((ex / 0.1) ** 2) - (ey / 0.07) ** 2); // sockets set back
+  return z;
+}
+function maskTex() {
+  const N = 512;
+  const toPx = ([x, y]: P2): P2 => [((x - MX0) / (MX1 - MX0)) * N, ((MY1 - y) / (MY1 - MY0)) * N];
+  const poly = (c: CanvasRenderingContext2D, pts: P2[], mirror = 1) => {
+    c.beginPath();
+    pts.forEach((p, i) => {
+      const [a, b] = toPx([p[0] * mirror, p[1]]);
+      if (i) c.lineTo(a, b);
+      else c.moveTo(a, b);
+    });
+    c.closePath();
+  };
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = N;
+  const c = cv.getContext("2d")!;
+  // ivory base cut to the outline
+  poly(c, MASK_OUT);
+  c.fillStyle = "#e6dfd0";
+  c.fill();
+  c.save();
+  poly(c, MASK_OUT);
+  c.clip();
+  // painted facets (low-poly planes catching light differently, like the concept)
+  const facet = (pts: P2[], col: string) => {
+    for (const m of [1, -1]) {
+      poly(c, pts, m);
+      c.fillStyle = col;
+      c.fill();
+    }
+  };
+  facet([[0, 1.0], [0.14, 0.99], [0.06, 0.93], [0, 0.95]], "#f2ede2");
+  facet([[0.14, 0.99], [0.26, 0.96], [0.27, 0.9], [0.06, 0.93]], "#ece6d9");
+  facet([[0.27, 0.9], [0.33, 0.9], [0.33, 0.8], [0.285, 0.8]], "#c9c1b0");
+  facet([[0.29, 0.815], [0.34, 0.8], [0.4, 0.73], [0.31, 0.69], [0.235, 0.735]], "#d8d0c0");
+  facet([[0.235, 0.735], [0.31, 0.69], [0.25, 0.6], [0.2, 0.53], [0.12, 0.6], [0.12, 0.735]], "#cfc7b6");
+  facet([[0, 0.8], [0.055, 0.8], [0.12, 0.735], [0.12, 0.6], [0.06, 0.55], [0, 0.56]], "#eee8dc");
+  facet([[0.12, 0.6], [0.2, 0.53], [0.18, 0.49], [0.06, 0.5], [0.06, 0.55]], "#bfb6a4");
+  // facet edges and a couple of cracks
+  c.strokeStyle = "rgba(120,108,92,0.55)";
+  c.lineWidth = 2;
+  for (const m of [1, -1]) {
+    for (const line of [[[0, 0.95], [0.06, 0.93], [0.27, 0.92]], [[0.12, 0.735], [0.12, 0.6], [0.06, 0.5]], [[0.235, 0.735], [0.25, 0.6]], [[0.2, 1.02], [0.17, 0.97], [0.19, 0.95]]] as P2[][]) {
+      c.beginPath();
+      line.forEach((p, i) => {
+        const [a, b] = toPx([p[0] * m, p[1]]);
+        if (i) c.lineTo(a, b);
+        else c.moveTo(a, b);
+      });
+      c.stroke();
+    }
+  }
+  // eye sockets: dark, with a soft teal light inside
+  for (const m of [1, -1]) {
+    poly(c, SOCKET, m);
+    c.fillStyle = "#0b0a10";
+    c.fill();
+    poly(c, SOCKET, m);
+    c.strokeStyle = "#9a917f";
+    c.lineWidth = 4;
+    c.stroke();
+    const [gx, gy] = toPx([0.14 * m, 0.815]);
+    const gr = c.createRadialGradient(gx, gy, 3, gx, gy, 44);
+    gr.addColorStop(0, "#e8fffb");
+    gr.addColorStop(0.28, "#5ff4e4");
+    gr.addColorStop(0.7, "rgba(40,190,175,0.55)");
+    gr.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = gr;
+    c.save();
+    poly(c, SOCKET, m);
+    c.clip();
+    c.beginPath();
+    c.ellipse(gx, gy, 50, 32, m * 0.35, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+  // the nose hole: an upside-down heart
+  const nose: P2[] = [[0, 0.585], [0.03, 0.62], [0.05, 0.665], [0.03, 0.69], [0.008, 0.672], [0, 0.66]];
+  poly(c, [...nose, ...[...nose].reverse().map(([x, y]) => [-x, y] as P2)]);
+  c.fillStyle = "#141018";
+  c.fill();
+  // fangs: a shade line down each one and darker gaps at the gum line
+  c.strokeStyle = "rgba(140,128,110,0.8)";
+  c.lineWidth = 2;
+  for (const x of [0.13, 0.078, 0.027, -0.027, -0.078, -0.13]) {
+    const [a0, b0] = toPx([x + 0.006, 0.465]);
+    const [a1, b1] = toPx([x - 0.002, 0.39]);
+    c.beginPath();
+    c.moveTo(a0, b0);
+    c.lineTo(a1, b1);
+    c.stroke();
+  }
+  c.restore();
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  // glow map: only the teal eye light
+  const ev = document.createElement("canvas");
+  ev.width = ev.height = 256;
+  const e = ev.getContext("2d")!;
+  e.fillStyle = "#000";
+  e.fillRect(0, 0, 256, 256);
+  e.drawImage(cv, 0, 0, 256, 256);
+  const id = e.getImageData(0, 0, 256, 256);
+  for (let i = 0; i < id.data.length; i += 4) {
+    const r = id.data[i]!, g = id.data[i + 1]!, b = id.data[i + 2]!;
+    const teal = g > 120 && b > 110 && r < g - 40;
+    const k = teal ? 1 : 0;
+    id.data[i] = r * k;
+    id.data[i + 1] = g * k;
+    id.data[i + 2] = b * k;
+  }
+  e.putImageData(id, 0, 0);
+  const et = new THREE.CanvasTexture(ev);
+  et.colorSpace = THREE.SRGBColorSpace;
+  return { t, et };
+}
+let MASK_TEX: { t: THREE.CanvasTexture; et: THREE.CanvasTexture } | null = null;
+function maskGeo() {
+  const NX = 40, NY = 40;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= NY; j++)
+    for (let i = 0; i <= NX; i++) {
+      const u = i / NX, v = j / NY;
+      const x = MX0 + u * (MX1 - MX0), y = MY0 + v * (MY1 - MY0);
+      pos.push(x, y, maskSurfZ(x, y));
+      uv.push(u, v);
+    }
+  for (let j = 0; j < NY; j++)
+    for (let i = 0; i < NX; i++) {
+      const a = j * (NX + 1) + i, b = a + 1, c2 = a + NX + 1, d = c2 + 1;
+      idx.push(a, b, c2, b, d, c2);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
 function SkullMask() {
-  const g = useMemo(() => {
-    const eye = new THREE.Shape();
-    // a slanted almond (outer corner up), local x outward
-    eye.moveTo(-0.05, -0.005);
-    eye.bezierCurveTo(-0.05, 0.045, 0.0, 0.06, 0.06, 0.04);
-    eye.bezierCurveTo(0.065, -0.01, 0.03, -0.045, -0.005, -0.04);
-    eye.quadraticCurveTo(-0.045, -0.035, -0.05, -0.005);
-    const glow = new THREE.Shape();
-    glow.moveTo(-0.026, 0.0);
-    glow.bezierCurveTo(-0.026, 0.026, 0.0, 0.034, 0.03, 0.022);
-    glow.bezierCurveTo(0.034, -0.006, 0.014, -0.026, -0.004, -0.022);
-    glow.quadraticCurveTo(-0.024, -0.02, -0.026, 0.0);
-    const nose = new THREE.Shape();
-    nose.moveTo(-0.026, 0.02);
-    nose.lineTo(0.026, 0.02);
-    nose.lineTo(0.0, -0.05);
-    nose.closePath();
-    const cheek = new THREE.Shape();
-    cheek.moveTo(0, 0.05);
-    cheek.lineTo(0.09, -0.04);
-    cheek.lineTo(0.0, -0.03);
-    cheek.closePath();
-    return {
-      // faceted shell (few segments, flat shaded) round the front of the face
-      shell: lat([[0.12, 1.075], [0.21, 1.035], [0.275, 0.965], [0.3, 0.88], [0.302, 0.8], [0.285, 0.72], [0.24, 0.64], [0.175, 0.57], [0.11, 0.515], [0.04, 0.495]], 12, Math.PI - 1.2, 2.4),
-      brow: [-1, 1].map((sd) => tube([[sd * 0.015, 0.93, -0.302], [sd * 0.09, 0.91, -0.306], [sd * 0.2, 0.935, -0.25]], 0.017, 10, 5)),
-      ridge: tube([[0, 1.07, -0.13], [0, 1.02, -0.24], [0, 0.94, -0.3]], 0.014, 8, 5),
-      eye: new THREE.ShapeGeometry(eye, 8),
-      glow: new THREE.ShapeGeometry(glow, 8),
-      nose: new THREE.ShapeGeometry(nose, 2),
-      cheek: plate(cheek, 0.02, 0.006),
-      fang: new THREE.ConeGeometry(0.016, 1, 4),
-      strap: new THREE.TorusGeometry(0.305, 0.016, 5, 40, Math.PI * 0.9),
-    };
-  }, []);
-  const fangs = [-0.084, -0.056, -0.028, 0.0, 0.028, 0.056, 0.084];
+  const g = useMemo(() => ({ sheet: maskGeo(), strap: new THREE.TorusGeometry(0.315, 0.018, 5, 40, Math.PI * 0.82) }), []);
+  MASK_TEX ??= maskTex();
   return (
-    <group>
-      <StaticMerge>
-        <mesh geometry={g.shell} castShadow>{lamb("#ece6d8", { kind: "stone", side: DS, flat: true })}</mesh>
-        {g.brow.map((b, i) => (
-          <mesh key={i} geometry={b}>{lamb("#c8c0b0", { kind: "stone", flat: true })}</mesh>
-        ))}
-        <mesh geometry={g.ridge}>{lamb("#c8c0b0", { kind: "stone", flat: true })}</mesh>
-        {[-1, 1].map((sd) => (
-          <group key={sd}>
-            <mesh geometry={g.eye} position={[sd * 0.1, 0.84, -0.3]} rotation={[0, Math.PI + sd * 0.32, 0]} scale={[-sd * 1.15, 1.15, 1]}>
-              {lamb("#0c0a10", { side: DS })}
-            </mesh>
-            <mesh geometry={g.cheek} position={[sd * 0.22, 0.64, -0.2]} rotation={[0, sd * 0.9 + Math.PI, 0]} scale={[-sd, 1, 1]}>
-              {lamb("#ddd6c6", { kind: "stone", flat: true })}
-            </mesh>
-          </group>
-        ))}
-        <mesh geometry={g.nose} position={[0, 0.735, -0.304]} scale={1.3} rotation={[0, Math.PI, 0]}>{lamb("#141018", { side: DS })}</mesh>
-        {fangs.map((x, i) => {
-          const len = i === 1 || i === 5 ? 0.085 : i === 3 ? 0.05 : 0.06;
-          const z = -Math.sqrt(Math.max(0, 0.118 * 0.118 - x * x)) - 0.004;
-          return (
-            <mesh key={i} geometry={g.fang} position={[x, 0.515 - len / 2, z]} rotation={[Math.PI, 0, 0]} scale={[1, len, 1]}>
-              {lamb("#ece6d8", { kind: "stone", flat: true })}
-            </mesh>
-          );
-        })}
-        <mesh geometry={g.strap} position={[0, 0.86, 0.0]} rotation={[Math.PI / 2, 0, Math.PI * 0.05]}>{lamb("#2a2026", { kind: "leather" })}</mesh>
-      </StaticMerge>
-      {[-1, 1].map((sd) => (
-        <mesh key={`g${sd}`} geometry={g.glow} position={[sd * 0.1, 0.842, -0.309]} rotation={[0, Math.PI + sd * 0.32, 0]} scale={[-sd * 1.1, 1.1, 1]}>
-          <meshBasicMaterial color="#5ff4e4" side={DS} />
-        </mesh>
-      ))}
+    <group position={[0, 0, -0.012]}>
+      <mesh geometry={g.sheet} castShadow>
+        <meshLambertMaterial map={MASK_TEX.t} emissiveMap={MASK_TEX.et} emissive="#ffffff" emissiveIntensity={1.6} alphaTest={0.5} side={DS} flatShading />
+      </mesh>
+      {/* the dark strap round the back of the head, above the ears */}
+      <mesh geometry={g.strap} position={[0, 0.9, 0.02]} rotation={[Math.PI / 2 - 0.12, 0, Math.PI * 0.09]}>{lamb("#2a2026", { kind: "leather" })}</mesh>
     </group>
   );
 }
@@ -586,6 +712,15 @@ function muzzleShape() {
   s.quadraticCurveTo(-0.036, -0.03, -0.022, 0.01);
   return s;
 }
+/** Run 165: the Skull suit's spiky silver collar brooch - a diamond with thorny arms out to both sides. */
+function broochShape() {
+  const s = new THREE.Shape();
+  const R: [number, number][] = [[0, 0.05], [0.025, 0.012], [0.06, 0.02], [0.075, 0.05], [0.085, 0.016], [0.13, 0.03], [0.1, 0.0], [0.135, -0.025], [0.08, -0.016], [0.06, -0.04], [0.04, -0.012], [0.0, -0.06]];
+  const pts = [...R, ...[...R].reverse().slice(1, -1).map(([x, y]) => [-x, y] as [number, number])];
+  pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  s.closePath();
+  return s;
+}
 function mountainShape() {
   const s = new THREE.Shape();
   s.moveTo(-0.07, -0.03);
@@ -614,22 +749,24 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
       fauld: [0, 1, 2].map((k) => torsoShell(0.04 + k * 0.012, 0.03 - k * 0.07, -0.05 - k * 0.07, 0, Math.PI * 2, 0.02, 2, 32)),
       tabard: torsoShell(0.05, 0.42, -0.36, Math.PI - 0.42, 0.84, 0.05, 14, 8),
       vest: torsoShell(0.022, 0.52, -0.16, Math.PI + 0.42, Math.PI * 2 - 0.84, 0.01, 12, 28),
-      parka: torsoShell(0.05, 0.56, -0.36, 0, Math.PI * 2, 0.06, 16, 32),
-      scales: torsoShell(0.006, 0.52, -0.31, 0, Math.PI * 2, 0, 16, 32),
-      ropes: [0, 1, 2].map((k) => {
-        const t = new THREE.TorusGeometry(0.265 + k * 0.02, 0.027, 6, 40);
-        t.rotateX(Math.PI / 2);
-        t.scale(1, 1, 0.8);
-        t.rotateZ(0.62 - k * 0.04);
-        t.translate(0.02, 0.25 - k * 0.015, 0.02);
+      parka: torsoShell(0.05, 0.56, -0.25, 0, Math.PI * 2, 0.06, 16, 32), // Run 165: shorter parka (Payton)
+      scales: torsoShell(0.006, 0.52, -0.15, 0, Math.PI * 2, 0, 16, 32), // Run 165: ends at the hips so the red trousers show
+      // Run 165 OUTFITS_V4: the rope coil goes OVER his right shoulder (concept 06): loops round the shoulder and arm,
+      // hanging to the hip at his right side, the arm through them.
+      ropes: [0, 1, 2, 3].map((k) => {
+        const t = new THREE.TorusGeometry(0.2 + k * 0.012, 0.024, 6, 40);
+        t.scale(1, 1.45, 1);
+        t.rotateY(Math.PI / 2 - 0.35 + k * 0.08);
+        t.rotateZ(-0.18 + k * 0.03);
+        t.translate(0.27 + k * 0.006, 0.3 - k * 0.012, -0.01);
         return t;
       }),
-      fireVest: torsoShell(0.03, 0.54, -0.33, Math.PI + 0.62, Math.PI * 2 - 1.24, 0.03, 16, 28),
+      fireVest: torsoShell(0.03, 0.54, -0.17, Math.PI + 0.62, Math.PI * 2 - 1.24, 0.03, 16, 28),
       fireCollar: lat([[0.215, 0.75], [0.2, 0.66], [0.18, 0.58], [0.185, 0.54]], 22, Math.PI + 0.32, Math.PI * 2 - 0.64),
       flame: plate(flameShape(0.03, 0.13), 0.006, 0.002),
       flameSm: plate(flameShape(0.022, 0.085, -0.4), 0.006, 0.002),
       darkPlate: torsoShell(0.025, 0.54, 0.04, 0, Math.PI * 2, 0, 12, 28),
-      jacket: torsoShell(0.012, 0.56, -0.32, Math.PI + 0.18, Math.PI * 2 - 0.36, 0.01, 16, 28),
+      jacket: torsoShell(0.012, 0.56, -0.15, Math.PI + 0.18, Math.PI * 2 - 0.36, 0.01, 16, 28), // Run 165: hip length so the trousers show
       leaf: plate(leafShape(0.055, 0.17), 0.006, 0.002),
       lion: plate(lionShape(), 0.012, 0.004),
       mane: plate(maneShape(0.125), 0.016, 0.006),
@@ -641,14 +778,15 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
       collarFleece: lat([[0.17, 0.6], [0.2, 0.55], [0.21, 0.5]], 20, Math.PI + 0.45, Math.PI * 2 - 0.9),
       collarIron: lat([[0.15, 0.66], [0.165, 0.6], [0.19, 0.54]], 20, Math.PI + 0.35, Math.PI * 2 - 0.7),
       fur: furRing(0.3, 0.045, 18),
-      frontFur: tube([0.56, 0.4, 0.2, 0.0, -0.2, -0.33].map((y) => [0, y, front(y, 0.07)] as [number, number, number]), 0.032, 16, 7),
+      frontFur: tube([0.56, 0.4, 0.2, 0.0, -0.12, -0.23].map((y) => [0, y, front(y, 0.07)] as [number, number, number]), 0.032, 16, 7),
       collarFur: furRing(0.24, 0.065, 12),
       hoodDown: lat([[0.12, 0.86], [0.2, 0.8], [0.24, 0.68], [0.24, 0.56], [0.2, 0.46]], 18, -1.2, 2.4),
       panel: torsoShell(0.06, -0.02, -0.4, Math.PI - 0.34, 0.68, 0.05, 10, 8),
-      standCollar: lat([[0.2, 0.74], [0.185, 0.66], [0.17, 0.58], [0.175, 0.54]], 22, Math.PI + 0.55, Math.PI * 2 - 1.1),
+      brooch: plate(broochShape(), 0.014, 0.004),
+      standCollar: lat([[0.21, 0.76], [0.19, 0.66], [0.172, 0.58], [0.175, 0.54]], 22, Math.PI + 1.15, Math.PI * 2 - 2.3), // Run 165: open wide in front, the fangs hang over it
       standRim: tube(Array.from({ length: 17 }, (_, i) => {
-        const a = Math.PI + 0.55 + (i / 16) * (Math.PI * 2 - 1.1);
-        return [Math.sin(a) * 0.2, 0.74, Math.cos(a) * 0.2] as [number, number, number];
+        const a = Math.PI + 1.15 + (i / 16) * (Math.PI * 2 - 2.3);
+        return [Math.sin(a) * 0.21, 0.76, Math.cos(a) * 0.21] as [number, number, number];
       }), 0.01, 32, 5),
     }),
     [],
@@ -710,15 +848,14 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
         <mesh geometry={g.darkPlate} {...TORSO_FIT} castShadow>{lamb("#1e1b24", { kind: "leather", side: DS })}</mesh>
         {[-1, 1].map((sd) => (
           <group key={sd}>
-            {/* the collar V with its spiky points, shoulder to breastbone */}
-            <mesh geometry={trim([F(sd * 0.17, 0.5), F(sd * 0.1, 0.46), F(sd * 0.12, 0.4), F(sd * 0.05, 0.38), F(0, 0.3)])}>{lamb(silver, { kind: "metal" })}</mesh>
-            {/* lightning seams down each side of the chest */}
-            <mesh geometry={trim([F(sd * 0.15, 0.36), F(sd * 0.12, 0.28), F(sd * 0.16, 0.22), F(sd * 0.11, 0.12), F(sd * 0.14, 0.06)], 0.009)}>{lamb(silver, { kind: "metal" })}</mesh>
+            {/* Run 165: straight angular silver trim down each side of the chest (the wavy seams read as noodles) */}
+            <mesh geometry={trim([F(sd * 0.16, 0.4), F(sd * 0.1, 0.3), F(sd * 0.13, 0.2), F(sd * 0.1, 0.06)], 0.009)}>{lamb(silver, { kind: "metal" })}</mesh>
             {/* panel edges below the belt */}
             <mesh geometry={trim([F(sd * 0.1, -0.02, 0.06), F(sd * 0.11, -0.14, 0.07), F(sd * 0.09, -0.22, 0.075), F(sd * 0.12, -0.32, 0.08)], 0.009)}>{lamb(silver, { kind: "metal" })}</mesh>
           </group>
         ))}
-        <mesh geometry={trim([F(0, 0.3), F(0.015, 0.22), F(-0.01, 0.15), F(0, 0.08)], 0.009)}>{lamb(silver, { kind: "metal" })}</mesh>
+        {/* Run 165: the spiky silver brooch across the collar (concept 04) */}
+        <mesh geometry={g.brooch} position={[0, 0.43, front(0.43, 0.05) - 0.005]} rotation={[0.12, Math.PI, 0]}>{lamb(silver, { kind: "metal", side: DS })}</mesh>
         {/* the purple panel in front, below the belt */}
         <mesh geometry={g.panel} {...TORSO_FIT}>{lamb("#3e2660", { kind: "cloth", side: DS })}</mesh>
         {/* the high stand collar */}
@@ -733,8 +870,8 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
         <mesh geometry={g.vest} {...TORSO_FIT} castShadow>{lamb("#b0602a", { kind: "leather", side: DS })}</mesh>
         <mesh geometry={g.collarFleece} position={[0, 0, 0.02]} scale={[1, 1, 0.85]}>{lamb("#e8d8b8", { kind: "cloth", side: DS })}</mesh>
         {/* the rope: coils slung across the chest, shoulder to hip */}
-        {[0, 1, 2].map((k) => (
-          <mesh key={k} geometry={g.ropes[k]}>{lamb(k === 1 ? "#a88a50" : C.rope, { kind: "cloth" })}</mesh>
+        {[0, 1, 2, 3].map((k) => (
+          <mesh key={k} geometry={g.ropes[k]}>{lamb(k % 2 ? "#a88a50" : C.rope, { kind: "cloth" })}</mesh>
         ))}
         <mesh position={[0.18, -0.02, -0.17]} rotation={[0, 0.5, 0.2]}>
           <torusGeometry args={[0.03, 0.007, 5, 14]} />
@@ -746,13 +883,13 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
   if (id === "snow") {
     // Run 164 OUTFITS_V3: no hood up (the concept's hood is down) - a pale blue frost-patterned parka, white fur down
     // the front, round the hem and in a big collar that stands up behind his head; brown toggles.
-    const rr = tunicR(-0.35) + 0.08;
+    const rr = tunicR(-0.25) + 0.08;
     FROST ??= frostTex();
     return (
       <>
         <mesh geometry={g.parka} {...TORSO_FIT} castShadow>{lamb("#ffffff", { kind: "cloth", map: FROST, side: DS })}</mesh>
         <StaticMerge>
-          <mesh geometry={g.fur} position={[0, -0.35, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[(0.96 * rr) / 0.3, (0.74 * rr) / 0.3, 1]}>
+          <mesh geometry={g.fur} position={[0, -0.25, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[(0.96 * rr) / 0.3, (0.74 * rr) / 0.3, 1]}>
             {lamb(C.fur, { kind: "cloth" })}
           </mesh>
           {/* Run 164 fix: brown belt with a gold buckle over the parka (concept 07) */}
@@ -795,10 +932,10 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
           {/* Run 164: the red sleeveless vest open over the gold scale shirt, high collar, flames up the hem */}
           <mesh geometry={g.fireVest} {...TORSO_FIT} castShadow>{lamb("#c8281c", { kind: "cloth", side: DS })}</mesh>
           <mesh geometry={g.fireCollar} position={[0, 0, 0.02]}>{lamb("#b0221a", { kind: "cloth", side: DS })}</mesh>
-          <HemRing y={-0.335} d={0.04} r={0.014} col="#7a1810" />
+          <HemRing y={-0.175} d={0.04} r={0.014} col="#7a1810" />
           {Array.from({ length: 16 }, (_, i) => {
             const a = Math.PI + 0.7 + (i / 15) * (Math.PI * 2 - 1.4);
-            const y = -0.33;
+            const y = -0.17;
             const r = tunicR(y) + 0.045;
             const big = i % 2 === 0;
             return (
@@ -816,9 +953,9 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
     return (
       <StaticMerge>
         <mesh geometry={g.jacket} {...TORSO_FIT} castShadow>{lamb("#1f5a78", { kind: "cloth", side: DS })}</mesh>
-        <HemRing y={-0.32} d={0.024} r={0.012} col={C.gold} kind="metal" />
+        <HemRing y={-0.145} d={0.024} r={0.012} col={C.gold} kind="metal" />
         {[-1, 1].map((sd) => (
-          <mesh key={sd} geometry={tube([[sd * 0.04, 0.56, front(0.56, 0.02) + 0.05], [sd * 0.05, 0.3, front(0.3, 0.02)], [sd * 0.05, 0.0, front(0.0, 0.02)], [sd * 0.06, -0.31, front(-0.31, 0.02)]], 0.011, 14, 4)}>
+          <mesh key={sd} geometry={tube([[sd * 0.04, 0.56, front(0.56, 0.02) + 0.05], [sd * 0.05, 0.3, front(0.3, 0.02)], [sd * 0.05, 0.0, front(0.0, 0.02)], [sd * 0.06, -0.14, front(-0.14, 0.02)]], 0.011, 14, 4)}>
             {lamb(C.gold, { kind: "metal" })}
           </mesh>
         ))}
@@ -953,9 +1090,38 @@ function Wing({ sd }: { sd: number }) {
     </group>
   );
 }
-function Scarf({ color, tail = true }: { color: string; tail?: boolean }) {
+/** Run 165 OUTFITS_V4: the Sky Glider's scarf tails stream out sideways in the wind (concept 09) and flutter. */
+function FlyTail({ color }: { color: string }) {
+  const g = useRef<THREE.Group>(null);
+  const rib = useMemo(() => ribbonGeo(0.62, 0.055, true), []);
+  useFrame(({ clock }) => {
+    if (!g.current) return;
+    const t = clock.elapsedTime;
+    g.current.rotation.x = Math.sin(t * 5.2) * 0.12;
+    g.current.rotation.z = -1.32 + Math.sin(t * 3.1) * 0.08;
+  });
+  return (
+    <group position={[-0.12, 0.54, -0.04]} rotation={[0, -0.25, 0]}>
+      <group ref={g}>
+        <mesh geometry={rib} castShadow>{lamb(color, { kind: "cloth", side: DS })}</mesh>
+        <mesh geometry={rib} position={[0.0, 0.0, 0.05]} rotation={[0.25, 0, 0.12]} scale={[0.9, 0.78, 1]}>{lamb("#3a86c8", { kind: "cloth", side: DS })}</mesh>
+      </group>
+    </group>
+  );
+}
+function Scarf({ color, tail = true, fly = false }: { color: string; tail?: boolean; fly?: boolean }) {
   const ring = useMemo(() => furRing(0.14, 0.04, 6), []);
   const rib = useMemo(() => ribbonGeo(0.34, 0.05, true), []);
+  if (fly) {
+    return (
+      <group>
+        <mesh geometry={ring} position={[0, 0.55, 0.01]} rotation={[Math.PI / 2 + 0.12, 0, 0]} scale={[1.12, 0.95, 1.2]} castShadow>
+          {lamb(color, { kind: "cloth" })}
+        </mesh>
+        <FlyTail color={color} />
+      </group>
+    );
+  }
   return (
     <group>
       <mesh geometry={ring} position={[0, 0.55, 0.01]} rotation={[Math.PI / 2 + 0.12, 0, 0]} scale={[1.05, 0.9, 1.1]} castShadow>
@@ -1019,7 +1185,7 @@ function BackGear({ id }: { id: HeroOutfitId }) {
       <>
         <Wing sd={-1} />
         <Wing sd={1} />
-        <Scarf color={C.sky} />
+        <Scarf color={C.sky} fly />
       </>
     );
   if (id === "snow") return <Scarf color={C.scarfRed} />;
@@ -1086,7 +1252,71 @@ function ArmGear({ id, sd }: { id: HeroOutfitId; sd: number }) {
   if (id === "jungle") return <mesh geometry={g.vine}>{lamb("#3e6a1e", { kind: "leaf" })}</mesh>;
   return null;
 }
-function ForeGear({ id }: { id: HeroOutfitId }) {
+/** Run 165: carried props stay put while walking but tuck away while the sword swings or the shield is up. */
+function Carry({ children }: { children: ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (g.current) g.current.visible = !live.swinging && !live.shieldUp;
+  });
+  return <group ref={g}>{children}</group>;
+}
+/** Run 165 OUTFITS_V4: the Snow Sledder's wooden sled with red runners, held under his left arm (concept 07). */
+function Sled() {
+  const g = useMemo(() => {
+    const runner = (z: number) =>
+      tube([[-0.24, -0.075, z], [0.1, -0.075, z], [0.22, -0.06, z], [0.27, 0.0, z], [0.245, 0.05, z], [0.2, 0.03, z]], 0.014, 24, 6);
+    return { r0: runner(-0.07), r1: runner(0.07) };
+  }, []);
+  return (
+    <StaticMerge>
+      {[-0.05, 0.0, 0.05].map((z, i) => (
+        <mesh key={z} position={[0, 0, z]} castShadow>
+          <boxGeometry args={[0.44, 0.022, 0.044]} />
+          {lamb(i === 1 ? "#a8743e" : "#b8844a", { kind: "wood" })}
+        </mesh>
+      ))}
+      {[-0.17, 0.14].map((x) => (
+        <mesh key={x} position={[x, -0.02, 0]}>
+          <boxGeometry args={[0.04, 0.022, 0.17]} />
+          {lamb("#8a5a32", { kind: "wood" })}
+        </mesh>
+      ))}
+      {[-0.07, 0.07].map((z) =>
+        [-0.17, 0.14].map((x) => (
+          <mesh key={`${z}${x}`} position={[x, -0.05, z]}>
+            <boxGeometry args={[0.022, 0.05, 0.016]} />
+            {lamb("#8a5a32", { kind: "wood" })}
+          </mesh>
+        )),
+      )}
+      <mesh geometry={g.r0}>{lamb("#c8202a", { kind: "metal" })}</mesh>
+      <mesh geometry={g.r1}>{lamb("#c8202a", { kind: "metal" })}</mesh>
+    </StaticMerge>
+  );
+}
+/** Run 165 OUTFITS_V4: the Royal Knight's helm carried under his right arm (concept 08): steel, visor slits, gold trim. */
+function CarriedHelm() {
+  const g = useMemo(
+    () => ({
+      helm: lat([[0.001, 0.25], [0.11, 0.235], [0.19, 0.17], [0.225, 0.07], [0.23, -0.04], [0.215, -0.14], [0.19, -0.2]], 22),
+      slit: lat([[0.233, 0.04], [0.236, 0.025], [0.234, 0.01]], 14, Math.PI - 0.8, 1.6),
+      slit2: lat([[0.229, -0.04], [0.232, -0.055], [0.23, -0.07]], 14, Math.PI - 0.6, 1.2),
+      ridge: tube([[0, 0.25, 0.05], [0, 0.2, -0.16], [0, 0.07, -0.23], [0, -0.08, -0.22], [0, -0.19, -0.18]], 0.012, 20, 5),
+      rim: new THREE.TorusGeometry(0.19, 0.014, 6, 28),
+    }),
+    [],
+  );
+  return (
+    <StaticMerge>
+      <mesh geometry={g.helm} castShadow>{lamb(C.steel, { kind: "metal", side: DS })}</mesh>
+      <mesh geometry={g.slit}>{lamb("#101216", { kind: "metal" })}</mesh>
+      <mesh geometry={g.slit2}>{lamb("#101216", { kind: "metal" })}</mesh>
+      <mesh geometry={g.ridge}>{lamb(C.gold, { kind: "metal" })}</mesh>
+      <mesh geometry={g.rim} position={[0, -0.2, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(C.gold, { kind: "metal" })}</mesh>
+    </StaticMerge>
+  );
+}
+function ForeGear({ id, sd = 1 }: { id: HeroOutfitId; sd?: number }) {
   const g = useMemo(
     () => ({
       bracer: lat([[0.058, -0.06], [0.062, -0.1], [0.058, -0.18], [0.068, -0.23], [0.07, -0.25]], 16),
@@ -1169,6 +1399,7 @@ function HandGear({ id }: { id: HeroOutfitId }) {
 }
 
 // ---------------------------------------------------------------- LEGS
+const TROUSERS: Partial<Record<HeroOutfitId, [string, number]>> = { fire: ["#c4261c", 0.98], iron: ["#1c2c4c", 0.9], cliff: ["#6e5634", 1.0], snow: ["#3a5a8a", 0.95], skull: ["#16121c", 0.86] };
 function ThighGear({ id }: { id: HeroOutfitId }) {
   const g = useMemo(
     () => ({
@@ -1179,6 +1410,9 @@ function ThighGear({ id }: { id: HeroOutfitId }) {
   );
   if (id === "heavy") return <mesh geometry={g.cuisse} castShadow>{lamb(C.steel, { kind: "metal", side: DS })}</mesh>;
   if (id === "desert") return <mesh geometry={g.baggy} castShadow>{lamb("#d8c39a", { kind: "cloth" })}</mesh>;
+  // Run 165 OUTFITS_V4: with the skirt gone the concept trousers show - loose cloth over the thigh
+  const pants = TROUSERS[id];
+  if (pants) return <mesh geometry={g.baggy} scale={[pants[1], 1, pants[1]]} castShadow>{lamb(pants[0], { kind: "cloth" })}</mesh>;
   return null;
 }
 function ShinGear({ id }: { id: HeroOutfitId }) {
@@ -1232,7 +1466,7 @@ const BOOTS: Partial<Record<HeroOutfitId, BootLook>> = {
   iron: { shaft: [[0.168, 0.3], [0.16, 0.24], [0.15, 0.12], [0.145, 0.0], [0.15, -0.08]], col: C.iron, foot: C.iron, sole: "#2a2c30", kind: "metal", len: 0.44, h: 0.14, w: 0.19 },
   heavy: { shaft: [[0.15, 0.32], [0.138, 0.27], [0.118, 0.17], [0.104, 0.06], [0.1, -0.02], [0.11, -0.08]], col: C.steel, foot: C.steelDk, sole: "#3a3e44", kind: "metal", len: 0.38, h: 0.11, w: 0.15 },
   royal: { shaft: [[0.15, 0.32], [0.138, 0.27], [0.118, 0.17], [0.104, 0.06], [0.1, -0.02], [0.11, -0.08]], col: C.steel, foot: "#5a3a22", sole: "#2a1c12", kind: "metal", len: 0.36, h: 0.1, w: 0.14 },
-  skull: { shaft: [[0.15, 0.32], [0.135, 0.27], [0.115, 0.17], [0.1, 0.06], [0.098, -0.02], [0.108, -0.08]], col: "#24202c", foot: "#1a1620", sole: "#0e0c10", kind: "metal", len: 0.37, h: 0.1, w: 0.14 },
+  skull: { shaft: [[0.13, 0.2], [0.118, 0.15], [0.105, 0.08], [0.1, 0.02], [0.098, -0.02], [0.108, -0.08]], col: "#24202c", foot: "#1a1620", sole: "#0e0c10", kind: "metal", len: 0.37, h: 0.1, w: 0.14 },
   fire: { shaft: [[0.13, 0.26], [0.122, 0.2], [0.108, 0.1], [0.1, 0.0], [0.105, -0.08]], col: "#8a8c94", foot: "#6e7078", sole: "#2a2a2e", kind: "leather", len: 0.36, h: 0.1, w: 0.14 },
   sky: { shaft: [[0.14, 0.34], [0.132, 0.26], [0.118, 0.14], [0.108, 0.02], [0.11, -0.08]], col: "#ece4d4", foot: "#e2d8c4", sole: "#8a6a4a", kind: "leather", len: 0.35, h: 0.1, w: 0.14 },
   // Run 164: concept 10 - bare calves and feet in flat leather sandals
@@ -1255,7 +1489,7 @@ function BootGear({ id }: { id: HeroOutfitId }) {
       })(),
       furTop: furRing(0.15, 0.05, 9),
       rimLow: new THREE.TorusGeometry(0.148, 0.016, 6, 28),
-      sideRing: new THREE.TorusGeometry(0.04, 0.01, 5, 14),
+      sideRing: new THREE.TorusGeometry(0.075, 0.017, 6, 20), // Run 165: big iron rings like the concept
       strap: new THREE.TorusGeometry(0.135, 0.012, 5, 24),
       toe: footGeo(0.2, 0.1, 0.16, -0.13, 0.03),
       // criss-cross laces up the front of the shaft
@@ -1274,7 +1508,7 @@ function BootGear({ id }: { id: HeroOutfitId }) {
         {lamb(id === "desert" ? "#d8a888" : "#1a1612", { kind: "leather" })}
       </mesh>
       {id === "desert" ? null : <mesh geometry={g.top} position={[0, b.shaft[0]![1], 0]} rotation={[Math.PI / 2, 0, 0]}>
-        {lamb(id === "royal" ? C.gold : id === "iron" ? C.brass : id === "skull" ? "#b4b8c2" : id === "sky" ? "#c8b898" : b.col, { kind: metal ? "metal" : b.kind })}
+        {lamb(id === "royal" ? C.gold : id === "iron" ? C.brass : id === "skull" ? "#6a6e78" : id === "sky" ? "#c8b898" : b.col, { kind: metal ? "metal" : b.kind })}
       </mesh>}
       <mesh geometry={g.foot} castShadow>{lamb(b.foot, { kind: b.kind })}</mesh>
       <mesh geometry={g.sole}>{lamb(b.sole, { kind: "leather" })}</mesh>
@@ -1292,7 +1526,10 @@ function BootGear({ id }: { id: HeroOutfitId }) {
             );
           })}
           {[-1, 1].map((sd) => (
-            <mesh key={sd} geometry={g.sideRing} position={[sd * 0.155, 0.0, 0.02]} rotation={[0, Math.PI / 2, 0]}>{lamb(C.ironLt, { kind: "metal" })}</mesh>
+            <group key={sd}>
+              <mesh position={[sd * 0.162, 0.17, 0.02]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.028, 0.028, 0.03, 10]} />{lamb(C.ironLt, { kind: "metal" })}</mesh>
+              <mesh geometry={g.sideRing} position={[sd * 0.18, 0.09, 0.02]} rotation={[0, Math.PI / 2, 0]}>{lamb("#8a909a", { kind: "metal" })}</mesh>
+            </group>
           ))}
         </>
       ) : null}
@@ -1336,7 +1573,27 @@ export function OutfitGear({ slot, sd = 1 }: { slot: GearSlot; sd?: number }) {
     case "arm":
       return <ArmGear key={id} id={id} sd={sd} />;
     case "fore":
-      return <ForeGear key={id} id={id} />;
+      return (
+        <>
+          <ForeGear key={id} id={id} sd={sd} />
+          {id === "snow" && sd === -1 ? (
+            <Carry>
+              {/* under his left arm, planks facing out, sticking out to his left */}
+              <group position={[-0.16, -0.2, -0.02]} rotation={[-(Math.PI / 2 - 0.15), 0.0, -0.25]}>
+                <Sled />
+              </group>
+            </Carry>
+          ) : null}
+          {id === "royal" && sd === 1 ? (
+            <Carry>
+              {/* the helm under his right arm, face toward the front */}
+              <group position={[0.13, -0.2, -0.06]} rotation={[0.1, 0.35, 0.1]} scale={0.72}>
+                <CarriedHelm />
+              </group>
+            </Carry>
+          ) : null}
+        </>
+      );
     case "hand":
       return <HandGear key={id} id={id} />;
     case "thigh":

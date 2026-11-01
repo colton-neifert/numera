@@ -6,7 +6,7 @@ const OUT = process.env.OUT || "screenshots/run165/outfits"; fs.mkdirSync(OUT, {
 const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
 const p = await b.newPage({ viewport: { width: 960, height: 720 } });
 p.setDefaultTimeout(180000);
-const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
+const errs = []; p.on("pageerror", (e) => errs.push(String(e))); p.on("console", (m) => { if (m.type() === "error") errs.push("console: " + m.text().slice(0, 400)); });
 await p.goto((process.env.URL || "http://127.0.0.1:8091/") + "?gfx=low", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => Boolean(window.__gameTest));
 await p.evaluate(() => window.__gameTest.boot());
@@ -25,8 +25,23 @@ await L(([d, y, ly]) => { globalThis.__camD = d; globalThis.__camY = y; globalTh
 const ids = (process.env.IDS || "iron,fire,jungle,skull,heavy,cliff,snow,royal,sky,desert").split(",").map((s) => (s === "base" ? "" : s));
 for (const id of ids) {
   for (const side of ["front", "back"]) {
+    if (side === "front") {
+      // Run 165: put the outfit on with the normal camera first (with a shot camera up some outfits never finished mounting)
+      // and check his chest really carries the outfit's gear (under swiftshader the gear sometimes never mounted): retry
+      const gearCount = () => L(() => { let n = 0; window.__scene.getObjectByName("heroChest")?.traverse((o) => { if (o.isMesh && o.visible) n++; }); const hd = window.__scene.getObjectByName("heroHead"); let m = 0; hd?.traverse((o) => { if (o.isMesh && o.visible) m++; }); return n * 1000 + m; });
+      for (let tries = 0; tries < 4; tries++) {
+        await L((id) => { const g = window.__gameTest; const l = g.live(); l.shotCam = null; g.set({ heroOutfit: "", wearSuit: "" }); }, id);
+        await p.waitForTimeout(1500);
+        const base = await gearCount();
+        await L((id) => { const g = window.__gameTest; g.set({ heroOutfit: id, wearSuit: "" }); }, id);
+        await p.waitForTimeout(3500);
+        const now = await gearCount();
+        if (!id || Math.floor(now / 1000) > Math.floor(base / 1000)) break;
+        console.log("gear missing, retry", id, base, now);
+      }
+    }
     await L(([id, side, yaw0]) => {
-      const g = window.__gameTest; g.set({ heroOutfit: id, wearSuit: "" }); const l = g.live(); l.noBlink = true;
+      const g = window.__gameTest; const l = g.live(); l.noBlink = true;
       l.yaw = yaw0;
       const k = side === "front" ? 1 : -1;
       const fx = -Math.sin(yaw0) * k, fz = -Math.cos(yaw0) * k;
