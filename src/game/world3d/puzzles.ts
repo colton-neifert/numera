@@ -786,7 +786,7 @@ export function collideDoors(rt: PuzzleRuntime, spec: PuzzleSpec, nx: number, nz
   return false;
 }
 
-export function nearestBlock(rt: PuzzleRuntime, px: number, pz: number, max = 1.35) {
+export function nearestBlock(rt: PuzzleRuntime, px: number, pz: number, max = 1.75) {
   let best: Block | null = null;
   let bestD = max;
   for (const b of rt.blocks) {
@@ -804,7 +804,7 @@ export function collideBlocks(rt: PuzzleRuntime, nx: number, nz: number, skipId?
     if (skipId && b.id === skipId) continue;
     const dx = nx - b.x;
     const dz = nz - b.z;
-    const rad = 0.95;
+    const rad = 1.35; // Run 175 BIG_BLOCKS: 1.7 m stones (was 0.95 for 0.9 m)
     const d2 = dx * dx + dz * dz;
     if (d2 < rad * rad && d2 > 0.0001) {
       const d = Math.sqrt(d2);

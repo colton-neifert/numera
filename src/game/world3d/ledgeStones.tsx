@@ -22,7 +22,7 @@ function roundRect(w: number, d: number, r: number) {
   s.quadraticCurveTo(x0, z0, x0 + r, z0);
   return s;
 }
-function slab(w: number, d: number, h: number, bevel: number) {
+export function slab(w: number, d: number, h: number, bevel: number) {
   const g = new THREE.ExtrudeGeometry(roundRect(Math.max(0.1, w - bevel * 2), Math.max(0.1, d - bevel * 2), 0.12), { depth: Math.max(0.01, h - bevel * 2), bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 3 });
   g.rotateX(-Math.PI / 2);
   g.translate(0, bevel, 0);

@@ -1871,7 +1871,7 @@ function NightStars() {
 }
 
 /** Run 59: hero centre to push-stone centre while braced: 0.45 m half-stone + the brace pose's hand reach. */
-const PUSH_REACH = 1.3;
+const PUSH_REACH = 1.7; // Run 175 BIG_BLOCKS: 1.7 m stones (was 1.3 for 0.9 m)
 
 /** Run 137: finds too small for the item-get camera swing (the same list skips the fist pump). */
 const SMALL_FIND = /^(coin|arrow|seed|apple|mushroom|wood|fish|cooked)$/;
@@ -3289,7 +3289,7 @@ function Player({
           sfx.neigh();
         }
       }
-      const push = nearestBlock(rt, live.x, live.z, 1.45);
+      const push = nearestBlock(rt, live.x, live.z, 1.85);
       let skip: string | null = null;
       // Brief 8 push/pull: moving away drags a stone only while F/E is held (a grab).
       // Run 32 (Zelda push): pushing needs A held while squarely facing one face of the block; the stone moves in
@@ -3308,7 +3308,7 @@ function Player({
         const off = ux ? Math.abs(bz) : Math.abs(bx);
         const look = -Math.sin(live.yaw) * ux - Math.cos(live.yaw) * uz;
         const side = ux > 0 ? "w" : ux < 0 ? "e" : uz > 0 ? "n" : "s";
-        if (look > 0.82 && off < 0.62 && (!push.faces || push.faces.includes(side))) face = { ux, uz };
+        if (look > 0.82 && off < 0.9 && (!push.faces || push.faces.includes(side))) face = { ux, uz };
       }
       live.nearPushFace = Boolean(face) && !live.mounted;
       const wasBraced = live.pushBrace;
@@ -3354,7 +3354,7 @@ function Player({
           if (collideDoors(rt, PUZZLES[worldId], push.x, push.z)) blocked = true;
         }
         // Wall test ahead of the stone's leading face.
-        const lx = push.x + s0.ux * 0.62, lz = push.z + s0.uz * 0.62;
+        const lx = push.x + s0.ux * 1.02, lz = push.z + s0.uz * 1.02;
         const w = stepSolids(push.x, push.z, lx, lz, worldId, rt, push.id);
         if (Math.hypot(w.x - lx, w.z - lz) > 0.05) blocked = true;
         if (blocked) {
@@ -4224,7 +4224,7 @@ function Player({
             if (!swingStruck && Math.hypot(end.x - tx, end.z - tz) > 0.18) {
               const mat = collideDoors(rt, PUZZLES[worldId], tx, tz)
                 ? "metal"
-                : nearestBlock(rt, tx, tz, 1.1) || isDungeon(worldId)
+                : nearestBlock(rt, tx, tz, 1.5) || isDungeon(worldId)
                   ? "stone"
                   : "wood";
               sfx.material(mat, live.swingKind >= 2);
@@ -4366,7 +4366,7 @@ function Player({
         const id = live.nearGate as WorldId;
         const mouth = TEMPLE_GATES.find((g) => g.world === id) ?? SECRET_MOUTHS.find((g) => g.world === id);
         beginRoomWarp(id, 0, 16.2, mouth ?? { x: live.x, z: live.z });
-      } else if (live.nearDungeonExit && -Math.cos(live.yaw) > 0.3 && !(puzzle.current && nearestBlock(puzzle.current, live.x, live.z, 2.2))) {
+      } else if (live.nearDungeonExit && -Math.cos(live.yaw) > 0.3 && !(puzzle.current && nearestBlock(puzzle.current, live.x, live.z, 2.6))) {
         // Run 43: F leaves only facing back out (+z), and F at a stone beside the exit grabs the stone instead.
         // Marsh and crater come out in front of their own gate (dry ground on the stone trail, 4.5 m out from the
         // mouth; the meadow spawn yaw faces +z, away from the arch). Every other temple keeps the cavern mouth.
@@ -4438,7 +4438,7 @@ function Player({
       // Run 43: walking out only counts heading back out (+z), and not while you're at a puzzle stone.
       // Crater's plate row is 2.2 m from the exit spot, so rounding a stone there used to throw you out of the temple.
       const outward = -Math.cos(live.yaw) > 0.3;
-      const stoneBy = Boolean(puzzle.current && nearestBlock(puzzle.current, live.x, live.z, 2.6));
+      const stoneBy = Boolean(puzzle.current && nearestBlock(puzzle.current, live.x, live.z, 3.0));
       const sealed = sealedIn(worldId, useGame.getState().worldsCleared);
       if (sealed && Math.hypot(live.x - gate.x, live.z - gate.z) < 1.6 && outward && sealedHintAt.current < live.playT - 6) {
         // Brief 20 phase 6: no way back up the shaft; the only way out is past the boss.

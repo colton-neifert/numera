@@ -19,13 +19,14 @@ import {
 } from "./puzzles";
 import { TreasureChest } from "./secrets";
 import { doorStyle, DoorFace } from "./doorStyles";
+import { CarvedBlock } from "./pushBlock";
 
 export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: MutableRefObject<PuzzleRuntime> }) {
   const spec = PUZZLES[worldId];
   const [open, setOpen] = useState(false);
   const [keyed, setKeyed] = useState(false);
   const [tick, setTick] = useState(0);
-  const blockRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const blockRefs = useRef<(THREE.Group | null)[]>([]);
   const plateMats = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
   const switchMats = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
   // Visible motion, not just a colour swap: plates sink when weighted, switch knobs press down when struck.
@@ -73,7 +74,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
     for (let i = 0; i < rt.blocks.length; i++) {
       const b = rt.blocks[i]!;
       const m = blockRefs.current[i];
-      if (m) m.position.set(b.x, heightAt(b.x, b.z) + 0.45, b.z);
+      if (m) m.position.set(b.x, heightAt(b.x, b.z), b.z);
     }
     for (let i = 0; i < spec.plates.length; i++) {
       const mat = plateMats.current[i];
@@ -134,7 +135,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
         <group key={p.id} position={[p.x, heightAt(p.x, p.z) + 0.04, p.z]}>
           <group ref={(el) => { plateTops.current[i] = el; }}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <circleGeometry args={[0.92, 16]} />
+            <circleGeometry args={[1.0, 24]} />
             <meshLambertMaterial
               ref={(el) => {
                 plateMats.current[i] = el;
@@ -143,41 +144,23 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
             />
           </mesh>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-            <ringGeometry args={[0.72, 0.9, 16]} />
+            <ringGeometry args={[1.02, 1.2, 24]} />
             <meshBasicMaterial color={p.color ?? "#c9a227"} transparent opacity={0.85} />
           </mesh>
           </group>
         </group>
       ))}
       {rt.blocks.map((b, i) => (
-        <mesh
+        <group
           key={b.id}
           ref={(el) => {
             blockRefs.current[i] = el;
           }}
-          position={[b.x, heightAt(b.x, b.z) + 0.45, b.z]}
-          castShadow
+          position={[b.x, heightAt(b.x, b.z), b.z]}
         >
-          <boxGeometry args={[0.9, 0.9, 0.9]} />
-          <meshLambertMaterial color={b.color ?? "#8a7460"} />
-          {/* Run 123: a carved push block, not a plain brown box: a rim cap and a gold ring on each face (the same ring as the plates it belongs on). */}
-          <mesh position={[0, 0.47, 0]}>
-            <boxGeometry args={[0.96, 0.08, 0.96]} />
-            <meshLambertMaterial color="#5e5244" />
-          </mesh>
-          <mesh position={[0, -0.41, 0]}>
-            <boxGeometry args={[0.96, 0.1, 0.96]} />
-            <meshLambertMaterial color="#5e5244" />
-          </mesh>
-          {[0, 1, 2, 3].map((k) => (
-            <group key={k} rotation={[0, (k * Math.PI) / 2, 0]}>
-              <mesh position={[0, 0.02, 0.456]}>
-                <ringGeometry args={[0.2, 0.29, 12]} />
-                <meshBasicMaterial color={b.color ? "#2a2018" : "#c9a227"} />
-              </mesh>
-            </group>
-          ))}
-        </mesh>
+          {/* Run 175 BIG_BLOCKS: a big carved temple stone (pushBlock.tsx), not a 0.9 m box. */}
+          <CarvedBlock color={b.color} />
+        </group>
       ))}
       {spec.switches.map((s, i) => (
         <group key={s.id} position={[s.x, heightAt(s.x, s.z), s.z]}>
