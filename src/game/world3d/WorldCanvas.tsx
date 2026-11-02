@@ -194,6 +194,10 @@ import { Curious } from "./curious";
 import { climbTopAt, startLedge, ledgeAt } from "./ledgeClimb";
 import { LedgeStones } from "./ledgeStones";
 import { ClimbSteps } from "./climbSteps";
+import { AimReticle, aiming, aimCamPose } from "./aimReticle";
+const aimPose = { eye: new THREE.Vector3(), look: new THREE.Vector3() };
+const aimLook = new THREE.Vector3();
+const aimOn = { v: false };
 import { ClimbWalls, collideWalls, grabWall, startWall, stepWall, dropWall, ledgeLift } from "./walls";
 import { Palisade, collidePalisade } from "./palisade";
 import { collideMoat, collideCastleGate } from "./moat";
@@ -4562,6 +4566,7 @@ function Player({
     }
 
     if (consumeCamAlign()) orbit.current = 0;
+    if (!aiming()) aimOn.v = false;
 
     // Run 158 b29 WALL_PATHS: low camera along a gate's canyon path (never up where the open top would show).
     const wpCam = worldId === "meadow" && onSurface() && !live.house && !live.shotCam && !live.balloonRide ? wallPathCam() : null;
@@ -4584,8 +4589,18 @@ function Player({
       if (pose) camera.lookAt(pose.c);
       else camera.lookAt(live.x, live.y + 4, live.z);
     } else if (live.shotCam) {
+      aimOn.v = false;
       camera.position.set(live.shotCam.x, live.shotCam.y, live.shotCam.z);
       camera.lookAt(live.shotCam.lx, live.shotCam.ly, live.shotCam.lz);
+      mktCam.current = false;
+    } else if (aiming()) {
+      // Run 175 BOW_AIM (OoT): drawn bow or slingshot = close over the right shoulder, beside the weapon.
+      aimCamPose(aimPose);
+      if (!aimOn.v) aimLook.copy(aimPose.look);
+      aimOn.v = true;
+      camera.position.lerp(aimPose.eye, 1 - Math.exp(-dt * 9));
+      aimLook.lerp(aimPose.look, 1 - Math.exp(-dt * 12));
+      camera.lookAt(aimLook);
       mktCam.current = false;
     } else if (worldId === "meadow" && live.cine && wayCineCam()) {
       // Brief 20 phase 5: the Waystone Hollow cutscene camera (walk-in wide shot, two-shot, down the shaft).
@@ -6976,6 +6991,7 @@ function WorldScene({
           <Crystals worldId={worldId} collected={collected} hooks={hooks} />
           <PuzzleLayer worldId={worldId} puzzle={puzzle} />
           <LedgeStones />
+          <AimReticle />
           <ClimbSteps worldId={worldId} />
           <FieldNpcs worldId={worldId} />
           <HiddenSecrets worldId={worldId} />
