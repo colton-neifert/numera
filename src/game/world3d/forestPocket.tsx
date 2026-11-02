@@ -322,6 +322,11 @@ function Isolate() {
       const m = o as THREE.Mesh;
       if (!m.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine && !(o as THREE.Sprite).isSprite) return;
       if (!o.visible || o.userData.forestKeep) return;
+      // Run 173 fix (Payton: "the Skull Mask didn't show"): a part mounted this frame (a new outfit's mask, cape,
+      // boots...) has not been placed yet - its world matrix is still the origin, far outside the wood - so it was
+      // hidden here and stayed hidden. Wait for the next pass, once it has its real place.
+      const e = o.matrixWorld.elements;
+      if (e[12] === 0 && e[13] === 0 && e[14] === 0) return;
       const g = m.geometry as THREE.BufferGeometry | undefined;
       if (!g) return;
       if (!g.boundingSphere) g.computeBoundingSphere();
