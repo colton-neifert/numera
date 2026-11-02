@@ -10,10 +10,24 @@ export type Ladder = {
   h: number;
   /** Half-width of the grab box. */
   half: number;
+  /** Run 175 CLIMB_ROOMS: the top steps off onto a ledge (climb rect) instead of back down. */
+  deck?: boolean;
 };
+
+/** Run 175 CLIMB_ROOMS: ladders that rooms add at run time (temple climb rooms). On globalThis so a Vite HMR second
+ * module instance shares one list (same as the ledge registry). */
+const G = globalThis as unknown as { __extraLadders?: Ladder[] };
+const extraLadders: Ladder[] = (G.__extraLadders ??= []);
+export function setExtraLadders(prefix: string, list: Ladder[]) {
+  for (let i = extraLadders.length - 1; i >= 0; i--) if (extraLadders[i]!.id.startsWith(prefix)) extraLadders.splice(i, 1);
+  extraLadders.push(...list);
+}
 
 /** Real ladders only — not walls, not the sky. */
 export function fieldLadders(): Ladder[] {
+  return baseLadders().concat(extraLadders);
+}
+function baseLadders(): Ladder[] {
   return [
     {
       id: "orchard",
@@ -114,13 +128,18 @@ export function hopOffLadder(L: Ladder, back = 1.35) {
   const fz = -Math.cos(face);
   const c = rungCenter(L);
   const ontoDeck = (L.id === "lookout" || L.id === "treehome" || L.id === "vine" || L.id === "hushtower") && live.climbH > L.h * 0.55;
-  const dist = ontoDeck ? -1.72 : back;
+  const deck = Boolean(L.deck) && live.climbH > L.h * 0.55;
+  const dist = ontoDeck || deck ? -1.72 : back;
   live.x = c.x - fx * dist;
   live.z = c.z - fz * dist;
   live.climbing = null;
   live.climbH = 0;
   live.climbV = 0;
   live.climbCool = 0.55;
+  if (deck) {
+    live.y = heightAt(L.x, L.z) + L.h + 0.04;
+    live.grounded = true;
+  }
   if (ontoDeck && L.id === "treehome") {
     live.y = heightAt(TREE_HOME.x, TREE_HOME.z) + TREE_HOUSE_H + 0.04;
     live.z = TREE_HOME.z + TREE_HD + TREE_DECK_D * 0.55;

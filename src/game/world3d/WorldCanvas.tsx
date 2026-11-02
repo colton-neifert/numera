@@ -194,6 +194,7 @@ import { Curious } from "./curious";
 import { climbTopAt, startLedge, ledgeAt } from "./ledgeClimb";
 import { LedgeStones } from "./ledgeStones";
 import { ClimbSteps } from "./climbSteps";
+import { ClimbRoom } from "./climbRoom";
 import { AimReticle, aiming, aimCamPose } from "./aimReticle";
 const aimPose = { eye: new THREE.Vector3(), look: new THREE.Vector3() };
 const aimLook = new THREE.Vector3();
@@ -6993,6 +6994,7 @@ function WorldScene({
           <LedgeStones />
           <AimReticle />
           <ClimbSteps worldId={worldId} />
+          <ClimbRoom worldId={worldId} />
           <FieldNpcs worldId={worldId} />
           <HiddenSecrets worldId={worldId} />
           {cheap || isDungeon(worldId) ? null : <MysteryLayer worldId={worldId} />}
