@@ -7,7 +7,7 @@ import { lastRoomZ, roomZ, splitZ } from "./dungeonLayout";
 export type Block = { id: string; x: number; z: number; color?: string; faces?: ("n" | "s" | "e" | "w")[] };
 export type Plate = { id: string; x: number; z: number; color?: string };
 export type SwitchSpot = { id: string; x: number; z: number; ranged?: boolean };
-export type DoorNeed = "plates" | "switch" | "key" | "switch2" | "key2" | "boss" | "shortcut" | "pads" | "eyes" | "far" | "foes";
+export type DoorNeed = "plates" | "switch" | "key" | "switch2" | "key2" | "boss" | "shortcut" | "pads" | "eyes" | "far" | "foes" | "trap";
 export type Door = { id: string; x: number; z: number; w: number; need: DoorNeed; axis?: "x" | "z" };
 export type KeySpot = {
   id: string;
@@ -61,6 +61,9 @@ function doorsFor(p: string, first: "plates" | "switch"): Door[] {
     { id: `${p}d2`, x: 0, z: splitZ(1), w: DOOR_W, need: first === "plates" ? "switch" : "plates" },
     { id: `${p}d3`, x: 0, z: splitZ(2), w: DOOR_W, need: "key" },
     { id: `${p}d4`, x: 0, z: splitZ(3), w: DOOR_W, need: "switch2" },
+    // Run 175 SLAM_DOORS: the way into the first monster room (room 5) stands open and slams shut behind him
+    // (puzzleLayer) until its monster is beaten.
+    { id: `${p}dT`, x: 0, z: splitZ(4), w: DOOR_W, need: "trap" },
   ];
 }
 
@@ -232,7 +235,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     ...blockSet("w", ["#2a6ad8", "#6ec8e8"], false),
     switches: [{ id: "ws", x: 18.4, z: roomZ(1) }],
     // Brief 20 phase 9c: the Current Room (room 4) keeps its south door shut until its Snapjaws are beaten.
-    doors: [...doorsFor("w", "plates"), { id: "wdFoes", x: 0, z: splitZ(4), w: DOOR_W, need: "foes" }],
+    doors: [...doorsFor("w", "plates").filter((d) => d.need !== "trap"), { id: "wdFoes", x: 0, z: splitZ(4), w: DOOR_W, need: "foes" }],
     // Brief 20 phase 9b: the small key sits on the Floating Path islet in room 1 (swirlPool.ts RAFT_ISLE): the switch
     // floats rafts into a line out to it. (It was on the deck in room 2; the id is the same, so old saves keep it.)
     keys: [{ id: "wk", x: -19.6, z: roomZ(1) + 4, need: "switch" }],
@@ -592,6 +595,8 @@ export type PuzzleRuntime = {
   eyeOn: boolean;
   farOn: boolean;
   unlocked: boolean;
+  /** Run 175 SLAM_DOORS: the door behind the hero that slammed shut while the room ahead still has foes. */
+  trapDoor: string | null;
   opened: Set<string>;
   hint: string;
   eyeSeq: number[];
@@ -669,6 +674,7 @@ export function makeRuntime(world: WorldId): PuzzleRuntime {
   const spec = PUZZLES[world];
   return {
     blocks: spec.blocks.map((b) => ({ ...b })),
+    trapDoor: null,
     platesOn: false,
     switchOn: false,
     switch2On: false,
@@ -714,6 +720,7 @@ export function resumeRuntime(world: WorldId): PuzzleRuntime {
       old.told.delete("copy");
     }
     old.lastPadId = null;
+    old.trapDoor = null; // Run 175 SLAM_DOORS: leaving lets go of a slammed door
     old.lastPadT = 0;
     old.hitLatch = new Set();
     // Run 49 (no softlocks): coming back to a temple whose plate row isn't finished puts the stones back where they
@@ -747,7 +754,9 @@ export function platesSatisfied(rt: PuzzleRuntime, spec: PuzzleSpec): boolean {
 }
 
 export function doorOpen(rt: PuzzleRuntime, door: Door): boolean {
+  if (rt.trapDoor === door.id) return false; // Run 175 SLAM_DOORS: shut behind him until the room is cleared
   if (rt.unlocked) return true;
+  if (door.need === "trap") return true;
   if (door.need === "plates") return rt.platesOn;
   if (door.need === "switch") return rt.switchOn;
   if (door.need === "switch2") return rt.switch2On;

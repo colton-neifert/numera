@@ -1,8 +1,8 @@
-import { useRef, useState, type MutableRefObject } from "react";
+import { useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WorldId } from "../types";
-import { heightAt, isDungeon } from "./field";
+import { fieldActors, heightAt, isDungeon } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -21,6 +21,7 @@ import {
 import { TreasureChest } from "./secrets";
 import { doorStyle, DoorFace } from "./doorStyles";
 import { CarvedBlock, LeverBody } from "./pushBlock";
+import { DUNGEON_ROOM, HALL_HALF } from "./dungeonLayout";
 
 export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: MutableRefObject<PuzzleRuntime> }) {
   const spec = PUZZLES[worldId];
@@ -35,6 +36,10 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
   const knobs = useRef<(THREE.Group | null)[]>([]);
   const plateWas = useRef<boolean[]>([]);
   const switchWas = useRef<boolean[]>([]);
+  const prevZ = useRef<number | null>(null);
+  const foeSpots = useMemo(() => fieldActors(worldId).enemies, [worldId]);
+  const trapT = useRef(0);
+  const slammed = useRef(new Set<string>());
 
   useFrame((_, dt) => {
     const rt = puzzle.current;
@@ -56,6 +61,40 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
       live.keys = (live.keys || 0) + 1;
     } else if (cue.sfx === "pick") sfx.pick();
 
+    // Run 175 SLAM_DOORS (OoT): walk through an open door into a room that still has monsters and it slams shut
+    // behind you, bars down, until every monster in that room is beaten. Never on boss or shortcut doors, only in
+    // temples, and it lets go after 90 s or if he is somehow back on the near side, so a stuck foe can't lock a kid in.
+    if (isDungeon(worldId)) {
+      const pz = prevZ.current ?? live.z;
+      prevZ.current = live.z;
+      // Foes by their home spot (fieldActors) minus the beaten ones: far foes aren't mounted, so live.foeTrack is empty.
+      const beaten = useGame.getState().defeated[worldId] ?? [];
+      const roomFoes = (dz: number) =>
+        foeSpots.filter((f) => f.z < dz - 2 && f.z > dz - DUNGEON_ROOM + 4 && Math.abs(f.x) < HALL_HALF && !beaten.includes(f.id)).length;
+      if (rt.trapDoor) {
+        const d = spec.doors.find((q) => q.id === rt.trapDoor);
+        trapT.current += dt;
+        if (!d || roomFoes(d.z) === 0 || live.z > d.z + 0.5 || trapT.current > 90) {
+          if (d && roomFoes(d.z) === 0) {
+            live.hint = "The monsters are beaten. The door opened!";
+            sfx.chime();
+          }
+          rt.trapDoor = null;
+        }
+      } else if (!live.house) {
+        for (const d of spec.doors) {
+          if (d.axis === "x" || d.need === "boss" || d.need === "shortcut" || !doorOpen(rt, d)) continue;
+          if (Math.abs(live.x - d.x) > d.w * 0.6) continue;
+          if (!(pz >= d.z - 3 && live.z < d.z - 3)) continue;
+          if (slammed.current.has(d.id) || roomFoes(d.z) === 0) continue;
+          slammed.current.add(d.id);
+          rt.trapDoor = d.id;
+          trapT.current = 0;
+          live.hint = "Slam! The door shut behind you. Beat the monsters!";
+          break;
+        }
+      }
+    }
     live.dungeonDoors = spec.doors.filter((d) => !doorOpen(rt, d)).map((d) => ({ x: d.x, z: d.z, w: d.w, axis: d.axis }));
 
     if (live.dungFlags.mix) rt.switch2On = true;
@@ -125,7 +164,8 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
       (rt.shortcut ? 64 : 0) +
       (rt.farOn ? 128 : 0) +
       (rt.padOn ? 256 : 0) +
-      (rt.eyeOn ? 512 : 0);
+      (rt.eyeOn ? 512 : 0) +
+      (rt.trapDoor ? 1024 : 0);
     if (nextTick !== tick) setTick(nextTick);
   });
 
@@ -177,7 +217,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
         </group>
       ))}
       {spec.doors.map((d) => (
-        <DungeonDoor key={d.id} d={d} open={doorOpen(rt, d)} world={worldId} />
+        <DungeonDoor key={d.id} d={d} open={doorOpen(rt, d)} slam={rt.trapDoor === d.id} world={worldId} />
       ))}
       {spec.keys.map((k) =>
         keyVisible(rt, k) ? (
@@ -241,16 +281,17 @@ const DOOR_SAYS: Record<Door["need"], string> = {
   key2: "Locked. A second small key opens it.",
   boss: "A great lock. It needs the big key.",
   plates: "Shut. Weigh down the plates in this room.",
-  switch: "Shut. A switch somewhere opens it.",
+  switch: "Shut. Hit the lever to open it.",
   switch2: "Shut. Another switch opens it.",
   shortcut: "Barred from the other side.",
   pads: "Shut. The numbered pads open it.",
   eyes: "Shut. The eyes are watching for something.",
   far: "Shut. Something far off opens it.",
   foes: "Shut. Beat the Snapjaws in this room.",
+  trap: "Beat the monsters in this room to open it!",
 };
 
-function DungeonDoor({ d, open, world }: { d: Door; open: boolean; world: WorldId }) {
+function DungeonDoor({ d, open, slam, world }: { d: Door; open: boolean; slam?: boolean; world: WorldId }) {
   // Run 129: each temple has its own door (doorStyles.tsx); the boss door keeps its gold-brown, the shortcut its iron.
   const st = doorStyle(world);
   const glassy = st.opacity !== undefined && d.need !== "boss" && d.need !== "shortcut";
@@ -278,11 +319,19 @@ function DungeonDoor({ d, open, world }: { d: Door; open: boolean; world: WorldI
       settled.current = false;
     }
     const want = open ? 4.45 : 0;
-    lift.current += (want - lift.current) * (1 - Math.exp(-dt * 5.4));
+    // Run 175 SLAM_DOORS: a trap door drops like a guillotine (falls, not eases), then seats with a thud and a jolt.
+    if (slam && !open) lift.current = Math.max(0, lift.current - dt * (6 + 30 * (4.45 - lift.current) / 4.45));
+    else lift.current += (want - lift.current) * (1 - Math.exp(-dt * 5.4));
     if (Math.abs(lift.current - want) < 0.02) {
       lift.current = want;
       // End stop: a heavy thud when it seats at the top.
       if (!settled.current && open) sfx.thud();
+      if (!settled.current && slam && !open) {
+        sfx.thud();
+        sfx.grind();
+        live.hitStop = Math.max(live.hitStop, 0.16);
+        live.spark = Math.max(live.spark, 0.5);
+      }
       settled.current = true;
     }
     if (slab.current) slab.current.position.y = lift.current;
@@ -290,7 +339,7 @@ function DungeonDoor({ d, open, world }: { d: Door; open: boolean; world: WorldI
     // doors before the temple's height field is live, so High Ridge's gates sat ~13 m up in the sky. Re-read it.
     if (base.current) base.current.position.y = heightAt(d.x, d.z);
     // Run 52: a closed door says what it is waiting for, so a lock reads at a glance (no guessing which puzzle).
-    if (!open && !live.house && Math.hypot(live.x - d.x, live.z - d.z) < 2.6) live.hint = DOOR_SAYS[d.need];
+    if (!open && !live.house && Math.hypot(live.x - d.x, live.z - d.z) < 2.6) live.hint = slam ? "Beat the monsters in this room to open it!" : DOOR_SAYS[d.need];
   });
   const wood = d.need === "boss" ? "#6a4a22" : d.need === "shortcut" ? "#3a3a42" : st.slab;
   const emblem =
