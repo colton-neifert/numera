@@ -1725,7 +1725,7 @@ export function Humanoid({
         lean = -0.18 * k;
       } else if (c.kind === "mantle") {
         const a = sm(0, 0.25), b = sm(0.25, 0.72), d = sm(0.72, 1);
-        sh = mix(mix(mix(0, 2.45, a), 0.3, b), 0, d);
+        sh = mix(mix(mix(0, 1.55, a), 0.28, b), 0, d);
         el = (-0.3 * a - 1.25 * Math.sin(Math.PI * b)) * (1 - d);
         const rk = sm(0.42, 0.7) * (1 - d);
         rt = 0.2 * a * (1 - b) + 1.75 * rk;
@@ -1736,7 +1736,8 @@ export function Humanoid({
       } else {
         const a = sm(0, 0.22), b = sm(0.42, 0.8), d = sm(0.8, 1);
         const hang = u > 0.22 && u < 0.45 ? Math.sin((u - 0.22) * 28) : 0;
-        sh = mix(mix(mix(0, 2.95, a), 0.32, b), 0, d);
+        // the jump swings the arms back and up overhead (the ladder reach), then they pull down past the shoulders
+        sh = mix(mix(mix(0, -2.95, a), 0.25, b), 0, d);
         el = -1.75 * Math.sin(Math.PI * b) * (1 - d);
         const rk = sm(0.62, 0.86) * (1 - d);
         lt = 0.12 + hang * 0.08 + 0.35 * b * (1 - d);
@@ -1745,7 +1746,7 @@ export function Humanoid({
         rs = -0.2 - 1.9 * rk;
         lean = -0.45 * Math.sin(Math.PI * b) + 0.06 * hang;
       }
-      setArms(sh, 0.12, 0.16 + 0.1 * Math.min(1, sh), sh, -0.12, -0.16 - 0.1 * Math.min(1, sh)); // Run 175: + pitch = forward / up on this rig
+      setArms(sh, 0.12, 0.16 + 0.1 * Math.min(1, Math.abs(sh)), sh, -0.12, -0.16 - 0.1 * Math.min(1, Math.abs(sh))); // + pitch = forward on this rig
       if (lFore.current) lFore.current.rotation.set(el, 0.06, 0.1);
       if (rFore.current) rFore.current.rotation.set(el, -0.06, -0.1);
       if (lLeg.current) {
@@ -2444,6 +2445,34 @@ export function Humanoid({
         torso.current.rotation.set(-0.06, 0, 0.08);
       }
       root.current.rotation.x = -0.04;
+      root.current.position.y = hopY.current;
+      return;
+    }
+
+    // Run 175 HOOK_AIM (Payton: "the laser comes out of his hips"): the grapple is held out in front at shoulder
+    // height, arm straight, spike pointing where he faces, so the laser visibly leaves the hook's tip.
+    if (hero && hold === "hook" && !act && !swing && !live.climbing && !live.ledge && !live.swim) {
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.14, 0.52, 0);
+        lLeg.current.rotation.set(walk ? Math.sin(phase.current) * 0.55 : 0.06, 0, 0.04);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.14, 0.52, 0);
+        rLeg.current.rotation.set(walk ? -Math.sin(phase.current) * 0.55 : 0.04, 0, -0.04);
+      }
+      if (lShin.current) lShin.current.rotation.x = walk ? -Math.max(0, Math.sin(phase.current + 1.2)) * 0.7 : -0.05;
+      if (rShin.current) rShin.current.rotation.x = walk ? -Math.max(0, -Math.sin(phase.current + 1.2)) * 0.7 : -0.05;
+      const kick = live.hook && live.hook.phase === "out" ? Math.max(0, 1 - live.hook.t * 6) * 0.12 : 0;
+      setArms(0.15 + (walk ? -Math.sin(phase.current) * 0.35 : 0), 0.05, 0.14, 1.52 + kick, -0.04, -0.06);
+      if (lFore.current) lFore.current.rotation.set(-0.35, 0, 0.05);
+      if (rFore.current) rFore.current.rotation.set(-0.04, 0, 0);
+      if (rHand.current) rHand.current.rotation.set(0, 0, 0);
+      if (hookG.current) hookG.current.rotation.set(Math.PI, 0, 0);
+      if (torso.current) {
+        torso.current.position.y = 0.58 + (walk ? Math.abs(Math.sin(phase.current)) * 0.02 : 0);
+        torso.current.rotation.set(-0.05, 0.12, 0);
+      }
+      root.current.rotation.x = -0.03;
       root.current.position.y = hopY.current;
       return;
     }
@@ -3769,6 +3798,8 @@ export function Humanoid({
             {hero ? (
               <group ref={hookG} visible={false} position={[0.03, -0.12, 0.05]} rotation={[1.2, 0, 0]} scale={1.3}>
                 <HookModel />
+                {/* Run 175 HOOK_AIM: the spike's tip, where the aim laser starts (hookshot.tsx HookFx). */}
+                <group name="heroHookTip" position={[0, 0.245, 0]} />
               </group>
             ) : null}
             {hero ? (

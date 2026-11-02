@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -170,6 +170,9 @@ export function HookFx() {
   const v = new THREE.Vector3();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
+  const { scene } = useThree();
+  const tipObj = useRef<THREE.Object3D | null>(null);
+  const from = new THREE.Vector3();
   useFrame(() => {
     if (!laser.current || !dot.current || !dotMat.current || !chain.current || !tip.current) return;
     const out = live.holding === "hook" && !live.itemsAway && !live.mounted && !live.swim;
@@ -188,17 +191,34 @@ export function HookFx() {
       mesh.scale.set(1, Math.max(0.01, l), 1);
       return { x: live.x + v.x, y: y0 + v.y, z: live.z + v.z };
     };
-    laser.current.visible = out && !h;
-    dot.current.visible = out && !h;
     chain.current.visible = Boolean(h);
     tip.current.visible = Boolean(h);
+    // Run 175 HOOK_AIM: the laser starts at the spike of the hook in his hand and ends in a small dot on what it
+    // hits. Nothing in range (open air out to 22 m): no laser and no dot at all.
+    let show = false;
     if (out && !h) {
       const a = hookAim();
-      const e = span(laser.current, a.x, a.z, a.d);
-      dot.current.position.set(e.x, e.y, e.z);
-      dot.current.scale.setScalar(a.wood ? 1.8 : 1);
-      dotMat.current.color.set(a.wood ? "#ffd040" : "#ff2a2a");
+      const hit = a.wood || a.foe !== null || a.d < HOOK_RANGE - 0.01;
+      if (!tipObj.current || !tipObj.current.parent) tipObj.current = scene.getObjectByName("heroHookTip") ?? null;
+      if (hit && tipObj.current) {
+        tipObj.current.getWorldPosition(from);
+        const y1 = heightAt(a.x, a.z) + AIM_Y;
+        v.set(a.x - from.x, y1 - from.y, a.z - from.z);
+        const l = v.length();
+        if (l > 0.05) {
+          show = true;
+          laser.current.position.set(from.x + v.x * 0.5, from.y + v.y * 0.5, from.z + v.z * 0.5);
+          q.setFromUnitVectors(up, v.clone().normalize());
+          laser.current.quaternion.copy(q);
+          laser.current.scale.set(1, l, 1);
+          dot.current.position.set(a.x, y1, a.z);
+          dot.current.scale.setScalar(a.wood ? 1.5 : 1);
+          dotMat.current.color.set(a.wood ? "#ffd040" : "#ff2a2a");
+        }
+      }
     }
+    laser.current.visible = show;
+    dot.current.visible = show;
     if (h) {
       const e = span(chain.current, h.x, h.z, h.tip);
       tip.current.position.set(e.x, e.y, e.z);
@@ -208,11 +228,11 @@ export function HookFx() {
   return (
     <>
       <mesh ref={laser} visible={false}>
-        <cylinderGeometry args={[0.012, 0.012, 1, 5]} />
+        <cylinderGeometry args={[0.008, 0.008, 1, 5]} />
         <meshBasicMaterial color="#ff1a1a" transparent opacity={0.8} depthWrite={false} toneMapped={false} />
       </mesh>
       <mesh ref={dot} visible={false}>
-        <sphereGeometry args={[0.07, 10, 8]} />
+        <sphereGeometry args={[0.05, 10, 8]} />
         <meshBasicMaterial ref={dotMat} color="#ff2a2a" toneMapped={false} />
       </mesh>
       <mesh ref={chain} visible={false}>
