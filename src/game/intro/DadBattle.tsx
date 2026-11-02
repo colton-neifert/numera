@@ -14,6 +14,7 @@ import { FLIP_DUR, applyFlip } from "../world3d/fangFlip";
  * On his back he sees the Fang climb over him on its knees, pull its fist back and swing: cut to black.
  * Kid-safe, original synth audio only (theme + sfx + the browser's own speech voice for the shout). Skippable.
  */
+import { BattleCrowd } from "./battleCrowd";
 const END = 22.6;
 /** Run 152: wide establishing shots, the fanfare, then the charge (shout at CHARGE), the clash at CHARGE + 4. */
 const CHARGE = 7;
@@ -646,6 +647,8 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
           </group>
         </group>
       ))}
+      {/* Run 175 BIG_BATTLE: two whole armies behind and beside the close-up ranks (instanced, 2 draw calls). */}
+      <BattleCrowd clock={t0} charge={CHARGE} hideAfter={12.05 + SH} />
       <group position={[-9.5, 0, 11.5]}>
         <Cannon />
       </group>
