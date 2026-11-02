@@ -193,6 +193,7 @@ import { Nooks, collideNooks } from "./nooks";
 import { Curious } from "./curious";
 import { climbTopAt, startLedge, ledgeAt } from "./ledgeClimb";
 import { LedgeStones } from "./ledgeStones";
+import { ClimbSteps } from "./climbSteps";
 import { ClimbWalls, collideWalls, grabWall, startWall, stepWall, dropWall, ledgeLift } from "./walls";
 import { Palisade, collidePalisade } from "./palisade";
 import { collideMoat, collideCastleGate } from "./moat";
@@ -6975,6 +6976,7 @@ function WorldScene({
           <Crystals worldId={worldId} collected={collected} hooks={hooks} />
           <PuzzleLayer worldId={worldId} puzzle={puzzle} />
           <LedgeStones />
+          <ClimbSteps worldId={worldId} />
           <FieldNpcs worldId={worldId} />
           <HiddenSecrets worldId={worldId} />
           {cheap || isDungeon(worldId) ? null : <MysteryLayer worldId={worldId} />}
