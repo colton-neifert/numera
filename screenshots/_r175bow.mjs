@@ -26,6 +26,15 @@ for (const w of (process.env.WEAPONS || "bow,sling").split(",")) {
   await p.screenshot({ path: `${OUT}/${w}-1-drawing.png` });
   await p.waitForTimeout(2200);
   await p.screenshot({ path: `${OUT}/${w}-2-aimed.png` });
+  if (process.env.SIDE) {
+    await p.evaluate(() => { const l = window.__gameTest.live(); l.shotCam = { x: l.x + 0.7, y: l.y + 2.0, z: l.z - 1.3, lx: l.x, ly: l.y + 1.82, lz: l.z }; });
+    await p.waitForTimeout(900);
+    await p.screenshot({ path: `${OUT}/${w}-2b-face.png` });
+    await p.evaluate(() => { const l = window.__gameTest.live(); l.shotCam = { x: l.x + 2.6, y: l.y + 1.3, z: l.z + 0.2, lx: l.x, ly: l.y + 1.0, lz: l.z - 0.3 }; });
+    await p.waitForTimeout(900);
+    await p.screenshot({ path: `${OUT}/${w}-2c-side.png` });
+    await p.evaluate(() => { window.__gameTest.live().shotCam = null; });
+  }
   const st = await p.evaluate(() => { const l = window.__gameTest.live(); return { pull: +l.slingPull.toFixed(2), holding: l.holding }; });
   await p.evaluate(() => window.__controlsTest.setKeys([]));
   await p.waitForTimeout(500);

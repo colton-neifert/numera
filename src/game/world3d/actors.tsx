@@ -1234,8 +1234,13 @@ export function Humanoid({
       }
       // Run 148 SONG_LESSON: eyes shut while playing the flute (hero, or a villager teaching).
       if ((hero && live.ocarina) || (!hero && moodId && live.lesson?.teacher === moodId && live.lesson.phase === "teach")) closed = true;
-      lids.current.visible = closed;
+      // Run 175 AIM_WINK: drawing the bow or slingshot he shuts his left eye (x < 0 on the face) and sights with the
+      // right one, like an archer. The lids/whites groups hold one mesh per eye, so show them by side.
+      const wink = Boolean(hero && !closed && (live.holding === "bow" || live.holding === "sling") && live.slingPull > 0.25 && !live.mounted);
+      lids.current.visible = closed || wink;
       whites.current.visible = !closed;
+      for (const m of lids.current.children) m.visible = !wink || m.position.x < 0;
+      for (const m of whites.current.children) m.visible = !wink || m.position.x >= 0;
     }
     const riding = Boolean(hero && (live.mounted || live.zipping));
     const view = Boolean(hero && live.charView);
@@ -2487,15 +2492,24 @@ export function Humanoid({
         rLeg.current.position.set(0.14, 0.52, 0);
         rLeg.current.rotation.set(0.08, 0, -0.06);
       }
-      setArms(-1.22 - pull * 0.55, 0.55 + pull * 0.22, 0.92, -1.42, -0.22, -0.18);
-      if (lFore.current) lFore.current.rotation.set(-0.15 - pull * 0.95, 0.28, 0.22);
-      if (rFore.current) rFore.current.rotation.set(-0.22, -0.08, -0.12);
+      // Run 175 SLING_FRONT: the slingshot was held out BEHIND him (negative arm pitch swings back), fork toward the
+      // camera. Now it is held in front like the bow: the right hand pushes the fork out level at eye height and
+      // the left hand draws the pouch back to the cheek along the bow's draw arc (drawKey). The fork counter-rotates
+      // against the arm so it stays upright.
+      const pe = pull * (2 - pull);
+      const rax = 0.3 + pe * 1.78;
+      const rfx = 0.3 - pe * 0.35;
+      const dk = drawKey(pe);
+      setArms(dk[0], dk[1], dk[2], rax, -0.1 + pe * 0.1, 0.2 + pe * 0.18);
+      if (lFore.current) lFore.current.rotation.set(dk[3], dk[4], 0.08);
+      if (rFore.current) rFore.current.rotation.set(rfx, 0, 0);
+      if (sling.current) sling.current.rotation.set(0.05 - (rax + rfx), 0.1, 0.12 - pe * 0.1);
       if (torso.current) {
         torso.current.position.y = 0.58;
-        torso.current.rotation.set(-0.04 - pull * 0.12, 0.18, 0.06);
+        torso.current.rotation.set(-0.04, 0.1 * pe, 0.04);
       }
-      root.current.rotation.x = -0.08 - pull * 0.1;
-      root.current.rotation.y = 0.22;
+      root.current.rotation.x = -0.04;
+      root.current.rotation.y = 0.08 * pe;
       root.current.position.y = hopY.current;
       return;
     }
