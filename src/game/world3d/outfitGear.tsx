@@ -502,16 +502,36 @@ function SkullMask() {
   );
 }
 
-/** Run 165: hides the hero's elf ears while mounted (the Heavy Armor helm is closed; they poked out through it). */
-function HideEars() {
+/**
+ * Run 173 (Payton: hair and elf ears poked through the Heavy Armor helmet): while the closed helm is on, everything
+ * else on the hero's head (face, hair, ears, hats) is switched off, every frame, so nothing can ever stick out of it
+ * whatever the head or hair is doing (Run 165 only hid the ears once, and the hair by a prop). Restored when the helm
+ * comes off. The flute stays (the ocarina still plays).
+ */
+function HideHead() {
   const ref = useRef<THREE.Group>(null);
+  const hidden = useRef(new Set<THREE.Object3D>());
+  useFrame(() => {
+    let mine: THREE.Object3D | null = ref.current;
+    let head: THREE.Object3D | null = mine;
+    while (head && head.name !== "heroHead") {
+      mine = head;
+      head = head.parent;
+    }
+    if (!head) return;
+    for (const c of head.children) {
+      if (c === mine || c.name === "heroFlute") continue;
+      if (c.visible) {
+        c.visible = false;
+        hidden.current.add(c);
+      }
+    }
+  });
   useEffect(() => {
-    let head: THREE.Object3D | null = ref.current;
-    while (head && head.name !== "heroHead") head = head.parent;
-    const ears = head?.getObjectByName("heroEars");
-    if (ears) ears.visible = false;
+    const set = hidden.current;
     return () => {
-      if (ears) ears.visible = true;
+      for (const c of set) c.visible = true;
+      set.clear();
     };
   }, []);
   return <group ref={ref} />;
@@ -560,7 +580,7 @@ function HeadGear({ id }: { id: HeroOutfitId }) {
   if (id === "heavy") {
     return (
       <group position={[0, 0.05, 0.02]} scale={[0.92, 0.9, 0.92]}>
-        <HideEars />
+        <HideHead />
         {/* Run 165: the concept's T visor - a dark eye slot across and a dark split face opening below it */}
         {[-1, 1].map((sd) => (
           <mesh key={`v${sd}`} geometry={g.visor} position={[sd * 0.075, 0.76, -0.378]} rotation={[0, Math.PI - sd * 0.2, 0]}>{lamb("#0e1014", { side: DS })}</mesh>
