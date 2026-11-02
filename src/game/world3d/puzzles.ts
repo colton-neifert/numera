@@ -885,6 +885,7 @@ export function stepPuzzle(
   dt: number,
   hits: PuzzleHit[],
   now: number,
+  blade = false,
 ): { hint: string | null; sfx: "ok" | "miss" | "chime" | "key" | "pick" | null } {
   let cue: { hint: string | null; sfx: "ok" | "miss" | "chime" | "key" | "pick" | null } = { hint: null, sfx: null };
   const say = (id: string, msg: string, sound: typeof cue.sfx = "ok") => {
@@ -915,9 +916,14 @@ export function stepPuzzle(
     }
     const second = spec.switches.indexOf(s) > 0;
     if (second) continue;
-    if (!rt.switchOn && struck(s.x, s.z, 0.85)) {
+    // Run 175 LEVERS: the switch is a lever; with a sword it must be struck (sword, arrow, boomerang), not walked
+    // into. Without a sword (blade false) walking into it still pulls it, so no dungeon can lock.
+    const leverHit = blade ? projectile(s.x, s.z, 0.85) : struck(s.x, s.z, 0.85);
+    if (!rt.switchOn && leverHit) {
       rt.switchOn = true;
-      say("switch", "You hit the switch! A key came out.", "ok");
+      say("switch", "Clank! You hit the lever. A key came out.", "ok");
+    } else if (!rt.switchOn && blade && Math.hypot(px - s.x, pz - s.z) < 1.3) {
+      say("leverTip", "A lever. Hit it with your sword!", null);
     }
   }
 

@@ -5,6 +5,7 @@ import type { WorldId } from "../types";
 import { heightAt, isDungeon } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
+import { useGame } from "../store";
 import {
   PUZZLES,
   platesSatisfied,
@@ -19,7 +20,7 @@ import {
 } from "./puzzles";
 import { TreasureChest } from "./secrets";
 import { doorStyle, DoorFace } from "./doorStyles";
-import { CarvedBlock } from "./pushBlock";
+import { CarvedBlock, LeverBody } from "./pushBlock";
 
 export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: MutableRefObject<PuzzleRuntime> }) {
   const spec = PUZZLES[worldId];
@@ -31,7 +32,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
   const switchMats = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
   // Visible motion, not just a colour swap: plates sink when weighted, switch knobs press down when struck.
   const plateTops = useRef<(THREE.Group | null)[]>([]);
-  const knobs = useRef<(THREE.Mesh | null)[]>([]);
+  const knobs = useRef<(THREE.Group | null)[]>([]);
   const plateWas = useRef<boolean[]>([]);
   const switchWas = useRef<boolean[]>([]);
 
@@ -41,7 +42,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
     if (live.slash) hits.push({ x: live.slash.x, z: live.slash.z, r: live.slash.r ?? 1.2 });
     for (const a of live.arrows) hits.push({ x: a.x, z: a.z, r: a.kind === "seed" ? 0.5 : 0.7 });
     for (const b of live.booms) hits.push({ x: b.x, z: b.z, r: 0.9 });
-    const cue = stepPuzzle(worldId, rt, spec, live.x, live.z, dt, hits, performance.now());
+    const cue = stepPuzzle(worldId, rt, spec, live.x, live.z, dt, hits, performance.now(), useGame.getState().hasSword);
     if (cue.hint) live.hint = cue.hint;
     if (cue.sfx === "ok") sfx.ok();
     else if (cue.sfx === "miss") sfx.miss();
@@ -105,7 +106,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
         switchWas.current[i] = onSw;
       }
       const knob = knobs.current[i];
-      if (knob) knob.position.y += ((onSw ? 0.36 : 0.55) - knob.position.y) * Math.min(1, dt * 12);
+      if (knob) knob.rotation.x += ((onSw ? -0.75 : 0.75) - knob.rotation.x) * Math.min(1, dt * 14); // Run 175 LEVERS: the arm swings over
       mat.color.set(onSw ? "#3d8a40" : "#a05038");
       mat.emissive.set(onSw ? "#3d8a40" : "#a05038");
       mat.emissiveIntensity = onSw ? 0.55 : 0.15;
@@ -164,21 +165,15 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
       ))}
       {spec.switches.map((s, i) => (
         <group key={s.id} position={[s.x, heightAt(s.x, s.z), s.z]}>
-          <mesh position={[0, 0.18, 0]} castShadow>
-            <cylinderGeometry args={[0.42, 0.5, 0.28, 10]} />
-            <meshLambertMaterial
-              ref={(el) => {
-                switchMats.current[i] = el;
-              }}
-              color="#a05038"
-              emissive="#a05038"
-              emissiveIntensity={0.15}
-            />
-          </mesh>
-          <mesh ref={(el) => { knobs.current[i] = el; }} position={[0, 0.55, 0]}>
-            <sphereGeometry args={[0.22, 8, 6]} />
-            <meshLambertMaterial color="#c42838" emissive="#c42838" emissiveIntensity={0.6} />
-          </mesh>
+          {/* Run 175 LEVERS: a carved stone lever the sword knocks over (pushBlock.tsx LeverBody), not a red ball. */}
+          <LeverBody
+            gemRef={(el) => {
+              switchMats.current[i] = el;
+            }}
+            armRef={(el) => {
+              knobs.current[i] = el;
+            }}
+          />
         </group>
       ))}
       {spec.doors.map((d) => (
