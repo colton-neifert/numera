@@ -950,8 +950,11 @@ const DRESS_GEO = pleat(lathe([
   [0.3, -0.36],
 ], 32), 0.02, -0.415, 11, 0.06);
 const BODICE_GEO = lathe([
-  [0.001, 0.575],
-  [0.09, 0.57],
+  // Run 173 CHIN (Payton: a stripe on his chin): the shoulder cap round the neck dips 3 cm lower in the middle, so
+  // when he nods the underside of his jaw no longer cuts through it (the collar band covers the dip).
+  [0.001, 0.545],
+  [0.08, 0.55],
+  [0.125, 0.548],
   [0.165, 0.535],
   [0.21, 0.478],
   [0.236, 0.39],
@@ -3383,7 +3386,7 @@ export function Humanoid({
               ))
             : null}
           {hero && !bare ? (
-            <mesh position={[0, 0.552, 0.0]} rotation={[Math.PI / 2 + 0.1, 0, 0]} scale={[1.06, 0.86, 0.75]} /* Run 147z12 HERO_COLLAR: fuller, lighter undershirt collar (ref) */>
+            <mesh position={[0, 0.542, 0.0]} rotation={[Math.PI / 2 + 0.1, 0, 0]} scale={[1.1, 0.9, 0.62]} /* Run 173 CHIN: 1 cm lower, flatter and a little wider so the jaw clears it. Run 147z12 HERO_COLLAR: fuller, lighter undershirt collar (ref) */>
               <torusGeometry args={[0.1, 0.04, 8, 20]} />
               {lamb(tintHex(bodyCloth, -0.06), { kind: "cloth" }) /* Run 147z38 HERO_VCOLLAR: green collar band (ref), was cream */}
             </mesh>

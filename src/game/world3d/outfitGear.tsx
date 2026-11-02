@@ -298,6 +298,9 @@ function Hood({ color, rimColor, point = 0, leaves = false }: { color: string; r
         {leaves
           ? Array.from({ length: 16 }, (_, i) => {
               const a = (i / 16) * Math.PI * 2;
+              // Run 174 CHIN (Payton: a stripe on his chin): the front leaves of this ring stood up over his chin; the
+              // chest's leaf collar already fills the front, so the ring only goes round the sides and back
+              if (Math.cos(a) < -0.45) return null;
               return (
                 <mesh key={`b${i}`} geometry={leafG} position={[Math.sin(a) * 0.37, 0.58 + (i % 3) * 0.05, Math.cos(a) * 0.36]} rotation={[Math.cos(a) * -0.4 + Math.PI, a, 0]} scale={1.3}>
                   {lamb(i % 2 ? C.leaf : C.leafDk, { kind: "leaf" })}
@@ -801,7 +804,7 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
         return t;
       }),
       fireVest: torsoShell(0.03, 0.54, -0.17, Math.PI + 0.62, Math.PI * 2 - 1.24, 0.03, 16, 28),
-      fireCollar: lat([[0.205, 0.68], [0.19, 0.62], [0.18, 0.57], [0.185, 0.54]], 22, Math.PI + 0.6, Math.PI * 2 - 1.2), // Run 165: lower, open V (his chin showed over it in the concept)
+      fireCollar: lat([[0.215, 0.65], [0.2, 0.6], [0.19, 0.56], [0.19, 0.53]], 22, /* Run 173 CHIN: lower, wider */ Math.PI + 0.6, Math.PI * 2 - 1.2), // Run 165: lower, open V (his chin showed over it in the concept)
       flame: plate(flameShape(0.03, 0.13), 0.006, 0.002),
       flameSm: plate(flameShape(0.022, 0.085, -0.4), 0.006, 0.002),
       darkPlate: torsoShell(0.025, 0.54, 0.04, 0, Math.PI * 2, 0, 12, 28),
@@ -815,17 +818,17 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
       mountain: plate(mountainShape(), 0.008, 0.003),
       collarDark: lat([[0.16, 0.66], [0.17, 0.6], [0.18, 0.54]], 20, Math.PI + 0.5, Math.PI * 2 - 1.0),
       collarFleece: lat([[0.17, 0.6], [0.2, 0.55], [0.21, 0.5]], 20, Math.PI + 0.45, Math.PI * 2 - 0.9),
-      collarIron: lat([[0.15, 0.66], [0.165, 0.6], [0.19, 0.54]], 20, Math.PI + 0.35, Math.PI * 2 - 0.7),
+      collarIron: lat([[0.172, 0.62], [0.178, 0.58], [0.195, 0.53]], 20, /* Run 173 CHIN: was up inside his jaw */ Math.PI + 0.35, Math.PI * 2 - 0.7),
       fur: furRing(0.3, 0.045, 18),
       frontFur: tube([0.56, 0.4, 0.2, 0.0, -0.12, -0.23].map((y) => [0, y, front(y, 0.07)] as [number, number, number]), 0.032, 16, 7),
       collarFur: furRing(0.24, 0.065, 12),
-      hoodDown: lat([[0.12, 0.86], [0.2, 0.8], [0.24, 0.68], [0.24, 0.56], [0.2, 0.46]], 18, -1.2, 2.4),
+      hoodDown: lat([[0.17, 0.82], [0.225, 0.77], [0.252, 0.67], [0.246, 0.56], [0.2, 0.46]], 18, -1.2, 2.4), // Run 173 CHIN: off the back of his head
       panel: torsoShell(0.06, -0.02, -0.4, Math.PI - 0.34, 0.68, 0.05, 10, 8),
       brooch: plate(broochShape(), 0.014, 0.004),
-      standCollar: lat([[0.21, 0.76], [0.19, 0.66], [0.172, 0.58], [0.175, 0.54]], 22, Math.PI + 1.15, Math.PI * 2 - 2.3), // Run 165: open wide in front, the fangs hang over it
+      standCollar: lat([[0.228, 0.73], [0.205, 0.65], [0.182, 0.58], [0.182, 0.54]], 22, /* Run 173 CHIN: wider and a bit lower */ Math.PI + 1.15, Math.PI * 2 - 2.3), // Run 165: open wide in front, the fangs hang over it
       standRim: tube(Array.from({ length: 17 }, (_, i) => {
         const a = Math.PI + 1.15 + (i / 16) * (Math.PI * 2 - 2.3);
-        return [Math.sin(a) * 0.21, 0.76, Math.cos(a) * 0.21] as [number, number, number];
+        return [Math.sin(a) * 0.228, 0.73, Math.cos(a) * 0.228] as [number, number, number];
       }), 0.01, 32, 5),
     }),
     [],
@@ -940,12 +943,12 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
           {/* fur down the front opening */}
           <mesh geometry={g.frontFur}>{lamb(C.fur, { kind: "cloth" })}</mesh>
           {/* the big fur collar, high behind the head, low in front */}
-          <mesh geometry={g.collarFur} position={[0, 0.66, 0.06]} rotation={[Math.PI / 2 - 0.62, 0, 0]} scale={[1.05, 1, 1]}>{lamb(C.fur, { kind: "cloth" })}</mesh>
+          <mesh geometry={g.collarFur} position={[0, 0.64, 0.07]} rotation={[Math.PI / 2 - 0.62, 0, 0]} scale={[1.16, 1.1, 1.05]} /* Run 173 CHIN: wider, clear of his jaw */>{lamb(C.fur, { kind: "cloth" })}</mesh>
           {/* the hood, down, lying on his back inside the collar */}
           <mesh geometry={g.hoodDown} position={[0, 0.0, 0.03]}>{lamb("#cfe2f2", { kind: "cloth", side: DS })}</mesh>
           {/* the red knitted scarf round the neck, one fringed tail down the front */}
-          <mesh position={[0, 0.585, 0.0]} rotation={[Math.PI / 2 - 0.3, 0, 0]} scale={[1.05, 0.9, 1]}>
-            <torusGeometry args={[0.2, 0.052, 8, 28]} />
+          <mesh position={[0, 0.565, 0.0]} rotation={[Math.PI / 2 - 0.3, 0, 0]} scale={[1.08, 0.94, 1]} /* Run 173 CHIN: lower, wider */>
+            <torusGeometry args={[0.212, 0.05, 8, 28]} />
             {lamb("#c8202a", { kind: "cloth" })}
           </mesh>
           <mesh geometry={tube([[-0.06, 0.56, front(0.56, 0.1)], [-0.1, 0.46, front(0.46, 0.14)], [-0.12, 0.36, front(0.36, 0.15)], [-0.13, 0.26, front(0.26, 0.15)]], 0.036, 12, 6)} scale={[1, 1, 0.6]}>{lamb("#c8202a", { kind: "cloth" })}</mesh>
@@ -1036,9 +1039,9 @@ function ChestGear({ id }: { id: HeroOutfitId }) {
         })}
         {Array.from({ length: 18 }, (_, i) => {
           const a = (i / 18) * Math.PI * 2;
-          const r = 0.21;
+          const r = 0.225; // Run 173 CHIN: the leaf collar a little wider and lower, off his jaw
           return (
-            <mesh key={`c${i}`} geometry={g.leaf} position={[Math.sin(a) * r * 1.05, 0.52, Math.cos(a) * r * 0.8 + 0.02]} rotation={[Math.PI - Math.cos(a) * 0.9, a, -Math.sin(a) * 0.9]} scale={1.15}>
+            <mesh key={`c${i}`} geometry={g.leaf} position={[Math.sin(a) * r * 1.05, 0.5, Math.cos(a) * r * 0.8 + 0.02]} rotation={[Math.PI - Math.cos(a) * 0.9, a, -Math.sin(a) * 0.9]} scale={1.15}>
               {lamb(i % 2 ? C.leaf : C.leafDk, { kind: "leaf" })}
             </mesh>
           );
@@ -1150,12 +1153,12 @@ function FlyTail({ color, color2 = "#3a86c8" }: { color: string; color2?: string
   );
 }
 function Scarf({ color, tail = true, fly = false, flyCol2 }: { color: string; tail?: boolean; fly?: boolean; flyCol2?: string }) {
-  const ring = useMemo(() => furRing(0.14, 0.04, 6), []);
+  const ring = useMemo(() => furRing(0.155, 0.04, 6), []); // Run 173 CHIN: wider round the neck (it cut into his jaw)
   const rib = useMemo(() => ribbonGeo(0.34, 0.05, true), []);
   if (fly) {
     return (
       <group>
-        <mesh geometry={ring} position={[0, 0.55, 0.01]} rotation={[Math.PI / 2 + 0.12, 0, 0]} scale={[1.12, 0.95, 1.2]} castShadow>
+        <mesh geometry={ring} position={[0, 0.535, 0.01]} rotation={[Math.PI / 2 + 0.12, 0, 0]} scale={[1.12, 0.95, 1.2]} castShadow>
           {lamb(color, { kind: "cloth" })}
         </mesh>
         <FlyTail color={color} color2={flyCol2} />
@@ -1164,7 +1167,7 @@ function Scarf({ color, tail = true, fly = false, flyCol2 }: { color: string; ta
   }
   return (
     <group>
-      <mesh geometry={ring} position={[0, 0.55, 0.01]} rotation={[Math.PI / 2 + 0.12, 0, 0]} scale={[1.05, 0.9, 1.1]} castShadow>
+      <mesh geometry={ring} position={[0, 0.535, 0.01]} rotation={[Math.PI / 2 + 0.12, 0, 0]} scale={[1.05, 0.9, 1.1]} castShadow>
         {lamb(color, { kind: "cloth" })}
       </mesh>
       {tail ? (
@@ -1185,8 +1188,8 @@ function BackGear({ id }: { id: HeroOutfitId }) {
       heavyCape: capeGeo(0.5, 0.95, 0.24, 0.34, 0, 2),
       skullCape: capeGeo(0.6, 1.42, 0.3, 0.95, 0.42, 3), // Run 165: the concept's cape billows wide to both sides
       collarFlap: plate((() => { const f = new THREE.Shape(); f.moveTo(-0.07, 0); f.lineTo(0.08, 0); f.lineTo(0.11, 0.26); f.quadraticCurveTo(0.0, 0.17, -0.06, 0.2); f.closePath(); return f; })(), 0.014, 0.004),
-      skullCollar: lat([[0.27, 0.98], [0.235, 0.84], [0.2, 0.7], [0.19, 0.6]], 20, -1.75, 3.5),
-      mantle: lat([[0.12, 0.62], [0.2, 0.58], [0.27, 0.5], [0.3, 0.42]], 24, -Math.PI / 2 - 0.2, Math.PI + 0.4),
+      skullCollar: lat([[0.285, 0.98], [0.255, 0.84], [0.225, 0.7], [0.205, 0.6]], 20, /* Run 173 CHIN */ -1.75, 3.5),
+      mantle: lat([[0.165, 0.6], [0.22, 0.56], [0.28, 0.49], [0.3, 0.42]], 24, /* Run 173 CHIN: the neck hole was inside his jaw */ -Math.PI / 2 - 0.2, Math.PI + 0.4),
       coils: [0, 1, 2, 3].map((k) => new THREE.TorusGeometry(0.1 - k * 0.006, 0.016, 6, 24)),
     }),
     [],
@@ -1211,7 +1214,7 @@ function BackGear({ id }: { id: HeroOutfitId }) {
         {royal ? null : <mesh geometry={g.skullCollar} position={[0, 0, 0.03]} castShadow>{lamb("#2c1c44", { kind: "cloth", side: DS })}</mesh>}
         {/* Run 165: the tall pointed collar flaps standing up beside his jaw (concept 04) */}
         {royal ? null : [-1, 1].map((sd) => (
-          <mesh key={sd} geometry={g.collarFlap} position={[sd * 0.17, 0.74, -0.1]} rotation={[0.15, sd * -0.6, sd * -0.25]} scale={[sd, 1, 1]} castShadow>{lamb("#1e1a26", { kind: "cloth", side: DS })}</mesh>
+          <mesh key={sd} geometry={g.collarFlap} position={[sd * 0.205, 0.72, -0.07]} rotation={[0.15, sd * -0.6, sd * -0.32]} /* Run 173 CHIN: out from the jaw */ scale={[sd, 1, 1]} castShadow>{lamb("#1e1a26", { kind: "cloth", side: DS })}</mesh>
         ))}
         <group position={[0, 0.54, 0.05]}>
           <Sway amt={royal ? 0.8 : 1}>
