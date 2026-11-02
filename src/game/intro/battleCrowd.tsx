@@ -90,7 +90,7 @@ function makeArmy(side: 1 | -1) {
   const out: Unit[] = [];
   const rows = side > 0 ? 5 : 7;
   for (let r = 0; r < rows; r++) {
-    for (let x = -34; x <= 34; x += 2.3) {
+    for (let x = -34; x <= 34; x += side > 0 ? 1.85 : 2.3) {
       const k = out.length;
       const rnd = (n: number) => Math.abs(Math.sin((k + 1) * 12.9898 * (side > 0 ? 1 : 1.37) + n * 78.233)) % 1;
       const xx = x + (r % 2) * 1.15 + (rnd(1) - 0.5) * 0.8;
