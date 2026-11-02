@@ -127,6 +127,42 @@ function footGeo(len: number, h: number, w: number, y0: number, toeUp = 0.02) {
   g.computeVertexNormals();
   return g;
 }
+/**
+ * Run 174 IRON_BOOTS: a rounded shoe body (no flat extruded sides): rings along the foot from the heel (z0) to the toe
+ * tip (z1, toward -z), each a soft rounded section with a flat-ish bottom at y0; the heel and toe close smoothly.
+ * t0/t1 cut a part of it (a toe cap), grow scales it out a little to sit over the shoe.
+ */
+function shoeGeo(z0: number, z1: number, W: number, H: number, y0: number, t0 = 0, t1 = 1, grow = 1, toeW = 0.02, toeH = 0.07) {
+  const NT = 22, NA = 20;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= NT; i++) {
+    const t = t0 + ((t1 - t0) * i) / NT;
+    const e = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), 2.6)), 0.5);
+    const w = (W + toeW * t) * e * grow;
+    const sm = Math.min(1, Math.max(0, (t - 0.3) / 0.6));
+    const h = (H - toeH * sm * sm * (3 - 2 * sm)) * Math.pow(e, 0.55) * grow;
+    const z = z0 + (z1 - z0) * t;
+    for (let j = 0; j <= NA; j++) {
+      const a = (j / NA) * Math.PI * 2;
+      const c = Math.cos(a), sn = Math.sin(a);
+      const x = w * Math.sign(c) * Math.pow(Math.abs(c), 0.75);
+      const yy = sn >= 0 ? 0.3 + 0.7 * Math.pow(sn, 0.8) : 0.3 - 0.3 * Math.pow(-sn, 0.35);
+      pos.push(x, y0 - (grow - 1) * 0.02 + h * yy, z);
+    }
+  }
+  for (let i = 0; i < NT; i++)
+    for (let j = 0; j < NA; j++) {
+      const a = i * (NA + 1) + j, b = a + NA + 1;
+      if (z1 < z0) idx.push(a, b, a + 1, a + 1, b, b + 1);
+      else idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
 /** A cloth sheet hanging from the shoulders round the back: u across, v down; jag = tattered hem. */
 function capeGeo(top: number, len: number, w0: number, w1: number, jag: number, seed = 1) {
   const NU = 16, NV = 12;
@@ -1522,6 +1558,9 @@ function ShinGear({ id }: { id: HeroOutfitId }) {
       );
     case "jungle":
       return <mesh geometry={g.vine} position={[0, -0.08, 0]}>{lamb("#3e6a1e", { kind: "leaf" })}</mesh>;
+    case "iron":
+      // Run 173: the navy trousers carry on down the shin and tuck into the iron boots (concept 01)
+      return <mesh geometry={g.baggy} scale={[0.96, 1, 0.96]} castShadow>{lamb("#1c2c4c", { kind: "cloth", side: DS })}</mesh>;
     case "fire":
       // Run 165: loose red trousers down into the short grey boots (concept 02)
       return <mesh geometry={g.baggy} scale={[1.05, 1, 1.05]} castShadow>{lamb("#c4261c", { kind: "cloth", side: DS })}</mesh>;
@@ -1545,7 +1584,73 @@ const BOOTS: Partial<Record<HeroOutfitId, BootLook>> = {
   snow: { shaft: [[0.14, 0.26], [0.136, 0.2], [0.126, 0.12], [0.12, 0.02], [0.122, -0.08]], col: "#d6d2ca", foot: "#c8c2b8", sole: "#4a3e34", kind: "leather", len: 0.37, h: 0.12, w: 0.16 },
 };
 /** Whole boots (boot frame: sole at y -0.144, toe toward -z, top ~0.32). */
+/**
+ * Run 173 IRON_BOOTS (Payton: "flat boxes with his skinny legs poking in"): real rounded iron boots like concept 01 -
+ * a shaft that fits round the tucked-in trousers up to mid-shin with a rolled iron cuff, a big round toe cap, a thick
+ * sole and heel, brass bands with rivets, a brass strap over the instep and an iron ring on each side.
+ * One merged draw per material (StaticMerge); boot frame: sole at y -0.144, toe toward -z.
+ */
+function IronBoot() {
+  const g = useMemo(() => {
+    const heel = lat([[0.001, 0.025], [0.07, 0.025], [0.078, 0.012], [0.078, -0.022], [0.001, -0.022]], 18);
+    return {
+      shaft: lat([[0.124, 0.27], [0.12, 0.24], [0.113, 0.17], [0.108, 0.09], [0.11, 0.03], [0.12, -0.03], [0.13, -0.08], [0.128, -0.12]], 24),
+      plug: lat([[0.001, 0.262], [0.116, 0.262], [0.116, 0.24]], 20),
+      cuff: new THREE.TorusGeometry(0.126, 0.024, 8, 30),
+      band: new THREE.TorusGeometry(0.117, 0.012, 6, 30),
+      ankle: new THREE.TorusGeometry(0.118, 0.013, 6, 30),
+      // Run 174: a rounded iron shoe, a raised round toe cap over its front and a thick rounded sole under it
+      foot: shoeGeo(0.13, -0.38, 0.098, 0.2, -0.14),
+      dome: shoeGeo(0.13, -0.38, 0.098, 0.2, -0.14, 0.58, 1, 1.07),
+      sole: shoeGeo(0.15, -0.405, 0.112, 0.06, -0.19, 0, 1, 1, 0.02, 0),
+      heel,
+      strap: new THREE.TorusGeometry(0.105, 0.015, 6, 20, Math.PI),
+      ring: new THREE.TorusGeometry(0.048, 0.013, 6, 20),
+      stud: new THREE.CylinderGeometry(0.024, 0.026, 0.026, 12),
+      rivet: lat([[0.001, 0.012], [0.01, 0.009], [0.014, 0.0]], 8),
+    };
+  }, []);
+  const rivets = (y: number, r: number, n: number, off = 0) =>
+    Array.from({ length: n }, (_, i) => {
+      const a = off + (i / n) * Math.PI * 2;
+      return (
+        <mesh key={`${y}-${i}`} geometry={g.rivet} position={[Math.sin(a) * r, y, Math.cos(a) * r]} rotation={[Math.PI / 2, 0, -a]} scale={[1, 1, 1]}>
+          {lamb(C.brass, { kind: "metal" })}
+        </mesh>
+      );
+    });
+  return (
+    <StaticMerge>
+      <mesh geometry={g.shaft} castShadow>{lamb(C.iron, { kind: "metal", side: DS })}</mesh>
+      {/* the trousers tucked in: a navy top over the gap between the leg and the shaft (no open bucket) */}
+      <mesh geometry={g.plug}>{lamb("#1c2c4c", { kind: "cloth", side: DS })}</mesh>
+      <mesh geometry={g.cuff} position={[0, 0.262, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>{lamb(C.ironLt, { kind: "metal" })}</mesh>
+      <mesh geometry={g.band} position={[0, 0.2, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.9]}>{lamb(C.brass, { kind: "metal" })}</mesh>
+      {rivets(0.2, 0.127, 6, Math.PI / 6)}
+      <mesh geometry={g.ankle} position={[0, 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(C.brass, { kind: "metal" })}</mesh>
+      {/* the foot: a long rounded iron shoe with a big round toe cap */}
+      <mesh geometry={g.foot} castShadow>{lamb(C.iron, { kind: "metal" })}</mesh>
+      <mesh geometry={g.dome} castShadow>{lamb(C.ironLt, { kind: "metal" })}</mesh>
+      {/* a brass strap over the instep, ends riveted to the sides */}
+      <mesh geometry={g.strap} position={[0, -0.075, -0.085]} rotation={[0, 0, 0]} scale={[1.02, 0.9, 1]}>{lamb(C.brass, { kind: "metal" })}</mesh>
+      {/* thick dark sole and heel */}
+      <mesh geometry={g.sole}>{lamb("#24262a", { kind: "metal" })}</mesh>
+      <mesh geometry={g.heel} position={[0, -0.172, 0.075]} scale={[1, 1, 1.1]}>{lamb("#24262a", { kind: "metal" })}</mesh>
+      {/* a heavy iron ring hanging from a stud on each side */}
+      {[-1, 1].map((sd) => (
+        <group key={sd}>
+          <mesh geometry={g.stud} position={[sd * 0.118, 0.13, 0.0]} rotation={[0, 0, Math.PI / 2]}>{lamb(C.brass, { kind: "metal" })}</mesh>
+          <mesh geometry={g.ring} position={[sd * 0.138, 0.085, 0.0]} rotation={[0, Math.PI / 2, 0]}>{lamb(C.brass, { kind: "metal" })}</mesh>
+        </group>
+      ))}
+    </StaticMerge>
+  );
+}
 function BootGear({ id }: { id: HeroOutfitId }) {
+  if (id === "iron") return <IronBoot />;
+  return <BootGearShaft id={id} />;
+}
+function BootGearShaft({ id }: { id: HeroOutfitId }) {
   const b = BOOTS[id];
   const g = useMemo(
     () => ({
