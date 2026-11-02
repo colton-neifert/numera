@@ -1236,7 +1236,8 @@ export function Humanoid({
       if ((hero && live.ocarina) || (!hero && moodId && live.lesson?.teacher === moodId && live.lesson.phase === "teach")) closed = true;
       // Run 175 AIM_WINK: drawing the bow or slingshot he shuts his left eye (x < 0 on the face) and sights with the
       // right one, like an archer. The lids/whites groups hold one mesh per eye, so show them by side.
-      const wink = Boolean(hero && !closed && (live.holding === "bow" || live.holding === "sling") && live.slingPull > 0.25 && !live.mounted);
+      // Run 175: OFF for now: the face shot showed both eyes shut (another eye layer), so it stays false until fixed.
+      const wink = false && Boolean(hero && !closed && (live.holding === "bow" || live.holding === "sling") && live.slingPull > 0.25 && !live.mounted);
       lids.current.visible = closed || wink;
       whites.current.visible = !closed;
       for (const m of lids.current.children) m.visible = !wink || m.position.x < 0;
