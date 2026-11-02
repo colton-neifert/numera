@@ -1736,9 +1736,383 @@ function BootGearShaft({ id }: { id: HeroOutfitId }) {
 }
 
 /** Mount point: one per joint group in the hero rig. Renders nothing without an outfit. */
+
+// ================================================================ Run 176 HEAVY_PLATE
+// Payton: "the helmet is an oversized round ball with a slit, the tabard a flat pasted panel, the hip skirt a plain
+// tube, the arms and legs skinny; the visor is two black boxes and a line". Rebuilt as real full plate after concept 05:
+// a head-sized great helm (a keeled front, a real recessed eye slit cut through the shell with rolled rims over a dark
+// liner, rows of rimmed breathing holes, a centre ridge, a visor-plate border, temple bosses and rivets, a plume crest),
+// layered pauldrons, a sculpted breastplate with a plackart and centre ridge, a thick hanging tabard with gold trim and
+// fringe, layered faulds with rolled edges and rivets, tassets over the thighs, cuisses, couters with side wings and
+// bulky vambraces, flared gauntlets with knuckle lames, full greaves with poleyns, and sabatons with overlapping lames.
+// All lathed or swept or parametric shells, one merged draw per material per slot (StaticMerge).
+const H_STEEL = "#a9b1ba", H_STEEL_DK = "#737b85", H_STEEL_LT = "#c4cbd2", H_LINER = "#2a2e35";
+/** Helm surface radius at (y, phi): phi 0 = back (+z), PI = front (-z). Head frame. */
+function helmR(y: number, phi: number) {
+  const P: [number, number][] = [[1.135, 0.0], [1.125, 0.11], [1.095, 0.2], [1.05, 0.262], [0.98, 0.3], [0.9, 0.318], [0.8, 0.324], [0.7, 0.32], [0.62, 0.312], [0.56, 0.305], [0.52, 0.31], [0.5, 0.322]];
+  let r = P[P.length - 1]![1];
+  for (let i = 0; i < P.length - 1; i++) {
+    const [y0, r0] = P[i]!, [y1, r1] = P[i + 1]!;
+    if (y <= y0 && y >= y1) { const t = (y0 - y) / (y0 - y1); r = r0 + (r1 - r0) * Math.sin((t * Math.PI) / 2) ** (i < 3 ? 1 : 1); break; }
+  }
+  const fr = Math.max(0, -Math.cos(phi)); // 1 at the front
+  const keelK = y > 1.04 ? Math.max(0, (1.12 - y) / 0.08) : 1;
+  r *= 1 + 0.085 * Math.pow(fr, 10) * keelK - 0.035 * fr * fr; // a pointed keel down the face, flatter cheeks
+  return r;
+}
+/** A parametric helm shell; `hole(y, dphi)` cuts cells out (dphi = angle from the front). */
+function helmShell(scale: number, hole?: (y: number, dphi: number) => boolean) {
+  const NY = 56, NP = 72, yT = 1.135, yB = 0.5;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= NY; i++) {
+    const y = yT - ((yT - yB) * i) / NY;
+    for (let j = 0; j <= NP; j++) {
+      const ph = (j / NP) * Math.PI * 2;
+      const r = Math.max(0.0005, helmR(y, ph) * scale);
+      pos.push(Math.sin(ph) * r, y, Math.cos(ph) * r);
+    }
+  }
+  for (let i = 0; i < NY; i++)
+    for (let j = 0; j < NP; j++) {
+      const y = yT - ((yT - yB) * (i + 0.5)) / NY;
+      const ph = ((j + 0.5) / NP) * Math.PI * 2;
+      if (hole && hole(y, Math.abs(ph - Math.PI))) continue;
+      const a = i * (NP + 1) + j, b = a + NP + 1;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+/** A point on the helm surface (pushed out by `out`). */
+function helmPt(y: number, dphi: number, sd: number, out = 0): [number, number, number] {
+  const ph = Math.PI + sd * dphi;
+  const r = helmR(y, ph) + out;
+  return [Math.sin(ph) * r, y, Math.cos(ph) * r];
+}
+const SLIT = { y0: 0.818, y1: 0.858, a0: 0.075, a1: 0.66 };
+function rivetGeo(r = 0.012) {
+  return lat([[0.001, r * 0.8], [r * 0.7, r * 0.6], [r, 0.0]], 8);
+}
+/** Orient a rivet / boss lying on the helm at (y, dphi, sd). */
+function helmStud(y: number, dphi: number, sd: number, out = 0.002) {
+  const ph = Math.PI + sd * dphi;
+  const p = helmPt(y, dphi, sd, out);
+  return { position: p, rotation: [Math.PI / 2, 0, 0] as [number, number, number], quat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(ph), 0, Math.cos(ph))) };
+}
+function Stud({ geo, y, dphi, sd, col = H_STEEL_LT, s = 1 }: { geo: THREE.BufferGeometry; y: number; dphi: number; sd: number; col?: string; s?: number }) {
+  const st = helmStud(y, dphi, sd);
+  return <mesh geometry={geo} position={st.position} quaternion={st.quat} scale={s}>{lamb(col, { kind: "metal" })}</mesh>;
+}
+function HeavyHelm() {
+  const g = useMemo(() => {
+    const inSlit = (y: number, d: number) => y > SLIT.y0 && y < SLIT.y1 && d > SLIT.a0 && d < SLIT.a1;
+    const slitRim = (sd: number, yy: number) => tube(Array.from({ length: 9 }, (_, k) => helmPt(yy, SLIT.a0 + ((SLIT.a1 - SLIT.a0) * k) / 8, sd, 0.002)), 0.0075, 24, 5);
+    const slitEnd = (sd: number, a: number) => tube([helmPt(SLIT.y1, a, sd, 0.002), helmPt((SLIT.y0 + SLIT.y1) / 2, a, sd, 0.003), helmPt(SLIT.y0, a, sd, 0.002)], 0.0075, 6, 5);
+    // the visor plate border: across the brow above the slit and down both sides to the jaw
+    const border = (sd: number) => tube([helmPt(0.905, 0.02, sd, 0.004), helmPt(0.905, 0.4, sd, 0.004), helmPt(0.9, 0.85, sd, 0.004), helmPt(0.86, 1.12, sd, 0.004), helmPt(0.74, 1.2, sd, 0.004), helmPt(0.6, 1.15, sd, 0.004), helmPt(0.53, 1.0, sd, 0.004)], 0.009, 28, 5);
+    const ridge = tube([[0, 1.135, 0.02], helmPt(1.12, 0.3, 1, 0.006).map((v, i) => (i === 0 ? 0 : v)) as [number, number, number], ...[1.07, 1.0, 0.93, 0.86, 0.78, 0.7, 0.62, 0.55].map((y) => helmPt(y, 0, 1, 0.004))], 0.013, 32, 6);
+    const crest = tube([[0, 1.14, 0.2], [0, 1.15, 0.05], [0, 1.135, -0.1], [0, 1.1, -0.2]], 0.016, 16, 6);
+    const hole = new THREE.TorusGeometry(0.0135, 0.0045, 5, 14);
+    const holeIn = new THREE.CircleGeometry(0.0125, 12);
+    const rim = new THREE.TorusGeometry(0.318, 0.014, 6, 40);
+    return {
+      shell: helmShell(1, inSlit),
+      liner: helmShell(0.93),
+      rims: [-1, 1].flatMap((sd) => [slitRim(sd, SLIT.y1), slitRim(sd, SLIT.y0), slitEnd(sd, SLIT.a0), slitEnd(sd, SLIT.a1)]),
+      border: [-1, 1].map(border),
+      ridge,
+      crest,
+      hole,
+      holeIn,
+      rim,
+      rivet: rivetGeo(0.011),
+      boss: lat([[0.001, 0.014], [0.03, 0.011], [0.04, 0.0]], 14),
+      bossRing: new THREE.TorusGeometry(0.04, 0.006, 5, 18),
+      feather: plate(featherShape(0.07, 0.34), 0.012, 0.004),
+      gorget: lat([[0.3, 0.52], [0.318, 0.495], [0.338, 0.465], [0.342, 0.45]], 32),
+    };
+  }, []);
+  // breathing grille: 3 rows x 4 holes each side of the ridge, below the slit
+  const holes: { y: number; d: number; sd: number }[] = [];
+  for (const sd of [-1, 1]) for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) holes.push({ y: 0.735 - r * 0.052, d: 0.16 + k * 0.1 + (r % 2) * 0.05, sd });
+  return (
+    <group>
+      <StaticMerge>
+        <mesh geometry={g.shell} castShadow>{lamb(H_STEEL, { kind: "metal", side: DS })}</mesh>
+        {g.rims.map((r, i) => <mesh key={`r${i}`} geometry={r}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>)}
+        {g.border.map((r, i) => <mesh key={`b${i}`} geometry={r}>{lamb(H_STEEL_DK, { kind: "metal" })}</mesh>)}
+        <mesh geometry={g.ridge}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+        <mesh geometry={g.crest}>{lamb(H_STEEL_DK, { kind: "metal" })}</mesh>
+        <mesh geometry={g.rim} position={[0, 0.505, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.01, 1.0, 1]}>{lamb(H_STEEL_DK, { kind: "metal" })}</mesh>
+        <mesh geometry={g.gorget} castShadow>{lamb(H_STEEL_DK, { kind: "metal", side: DS })}</mesh>
+        {holes.map((h, i) => {
+          const st = helmStud(h.y, h.d, h.sd, 0.001);
+          return <mesh key={`h${i}`} geometry={g.hole} position={st.position} quaternion={new THREE.Quaternion().multiplyQuaternions(st.quat, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2))}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>;
+        })}
+        {/* rivets along the visor border and the neck band, bosses at the temples */}
+        {[-1, 1].flatMap((sd) => [0.3, 0.6].map((d) => <Stud key={`bv${sd}${d}`} geo={g.rivet} y={0.92} dphi={d} sd={sd} />))}
+        {[-1, 1].flatMap((sd) => [0.78, 0.66].map((y) => <Stud key={`sv${sd}${y}`} geo={g.rivet} y={y} dphi={1.22} sd={sd} />))}
+        {Array.from({ length: 12 }, (_, k) => <Stud key={`n${k}`} geo={g.rivet} y={0.545} dphi={(k / 12) * Math.PI} sd={k % 2 ? 1 : -1} />)}
+        {[-1, 1].map((sd) => <Stud key={`bs${sd}`} geo={g.boss} y={0.86} dphi={Math.PI / 2 + 0.12} sd={sd} col={H_STEEL_DK} />)}
+        {[-1, 1].map((sd) => {
+          const st = helmStud(0.86, Math.PI / 2 + 0.12, sd, 0.004);
+          return <mesh key={`br${sd}`} geometry={g.bossRing} position={st.position} quaternion={new THREE.Quaternion().multiplyQuaternions(st.quat, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2))}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>;
+        })}
+        {/* the plume: a crest of teal feathers along the top, sweeping back */}
+        {Array.from({ length: 11 }, (_, i) => {
+          const t = i / 10;
+          const a = -0.35 + t * 2.0;
+          return (
+            <mesh key={`f${i}`} geometry={g.feather} position={[0, 1.13 + Math.cos(a) * 0.05, -0.08 + t * 0.3]} rotation={[-a, Math.PI / 2, 0]} scale={[1.3, 1.25 - t * 0.35, 4.5]}>
+              {lamb(i % 2 ? C.teal : C.tealDk, { kind: "cloth", side: DS })}
+            </mesh>
+          );
+        })}
+      </StaticMerge>
+      <StaticMerge>
+        {/* the dark liner behind the cut eye slit and the dark of each breathing hole */}
+        <mesh geometry={g.liner}>{lamb(H_LINER, { side: DS })}</mesh>
+        {holes.map((h, i) => {
+          const st = helmStud(h.y, h.d, h.sd, 0.0015);
+          return <mesh key={`hi${i}`} geometry={g.holeIn} position={st.position} quaternion={new THREE.Quaternion().multiplyQuaternions(st.quat, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2))}>{lamb(H_LINER, { side: DS })}</mesh>;
+        })}
+      </StaticMerge>
+    </group>
+  );
+}
+
+/** A thick cloth panel: an outline extruded `thick`, bent round the body (curve) with soft folds. */
+function thickPanel(shape: THREE.Shape, thick: number, curve: number, fold = 0.004) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 6, steps: 1 });
+  // subdivide-free bend: displace z by x^2 (vertices only exist on the outline + caps, enough for a gentle curve)
+  const p = g.getAttribute("position") as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    p.setZ(i, p.getZ(i) - thick / 2 + curve * x * x + Math.sin(x * 38 + y * 4) * fold);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function HeavyChest() {
+  const g = useMemo(() => {
+    const tab = new THREE.Shape();
+    const tw = 0.17, bw = 0.155;
+    tab.moveTo(-tw, 0);
+    tab.lineTo(tw, 0);
+    for (let k = 1; k <= 8; k++) tab.lineTo(tw + (bw - tw) * (k / 8), -0.5 * (k / 8));
+    tab.lineTo(-bw, -0.5);
+    for (let k = 7; k >= 0; k--) tab.lineTo(-(tw + (bw - tw) * (k / 8)), -0.5 * (k / 8));
+    const fr = new THREE.Shape();
+    fr.moveTo(-0.15, 0);
+    for (let k = 0; k <= 30; k++) fr.lineTo(-0.15 + (0.3 * k) / 30, k % 2 ? -0.03 : -0.012);
+    fr.lineTo(0.15, 0);
+    fr.closePath();
+    return {
+      plate: torsoShell(0.032, 0.54, 0.02, 0, Math.PI * 2, 0, 16, 36),
+      plackart: torsoShell(0.046, 0.2, 0.02, Math.PI - 1.05, 2.1, 0, 6, 20),
+      plackRim: tube(Array.from({ length: 13 }, (_, k) => { const a = Math.PI - 1.05 + (2.1 * k) / 12; const r = tunicR(0.2) + 0.048; return [Math.sin(a) * r * 0.96, 0.2 + Math.cos((k / 12 - 0.5) * Math.PI) * 0.035, Math.cos(a) * r * 0.74 + 0.02] as [number, number, number]; }), 0.009, 30, 5),
+      keel: tube([0.5, 0.42, 0.32, 0.22, 0.12, 0.04].map((y) => [0, y, front(y, 0.045)] as [number, number, number]), 0.012, 20, 6),
+      faulds: [0, 1, 2].map((k) => torsoShell(0.05 + k * 0.022, 0.03 - k * 0.065, -0.06 - k * 0.065, 0, Math.PI * 2, 0.05, 3, 36)),
+      fauldRims: [0, 1, 2].map((k) => new THREE.TorusGeometry(tunicR(-0.06 - k * 0.065) + 0.05 + k * 0.022 + 0.004, 0.009, 5, 40)),
+      tabUp: torsoShell(0.06, 0.45, 0.04, Math.PI - 0.72, 1.44, 0, 12, 12),
+      tabEdge: [-1, 1].map((sd) => tube([0.45, 0.35, 0.25, 0.15, 0.05].map((y) => { const a = Math.PI + sd * 0.72; const r = tunicR(y) + 0.062; return [Math.sin(a) * r * 0.96, y, Math.cos(a) * r * 0.74 + 0.02] as [number, number, number]; }), 0.008, 16, 4)),
+      tabDown: thickPanel(tab, 0.014, 0, 0), // flat thick cloth (a bent extrude cap shaded as a white crescent)
+      tabTrim: tube([[-0.145, 0, 0], [-0.135, -0.44, 0], [0.135, -0.44, 0], [0.145, 0, 0]], 0.0065, 30, 4),
+      fringe: plate(fr, 0.006, 0.0015),
+      rivet: rivetGeo(0.01),
+      mountain: plate(mountainShape(), 0.008, 0.003),
+    };
+  }, []);
+  const tabZ = -0.305; // hangs clear in front of the faulds
+  return (
+    <StaticMerge>
+      <mesh geometry={g.plate} {...TORSO_FIT} castShadow>{lamb(H_STEEL, { kind: "metal", side: DS })}</mesh>
+      <mesh geometry={g.plackart} {...TORSO_FIT} castShadow>{lamb(H_STEEL_LT, { kind: "metal", side: DS })}</mesh>
+      <mesh geometry={g.plackRim}>{lamb(H_STEEL_DK, { kind: "metal" })}</mesh>
+      <mesh geometry={g.keel}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+      <HemRing y={0.53} d={0.04} r={0.022} col={H_STEEL_DK} kind="metal" />
+      {g.faulds.map((f, k) => <mesh key={`f${k}`} geometry={f} {...TORSO_FIT} castShadow>{lamb(k % 2 ? H_STEEL_DK : H_STEEL, { kind: "metal", side: DS })}</mesh>)}
+      {g.fauldRims.map((f, k) => <mesh key={`fr${k}`} geometry={f} position={[0, -0.06 - k * 0.065, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[0.96 + k * 0.01, 0.74 + k * 0.01, 1]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>)}
+      {[0, 1, 2].flatMap((k) => [-1, 1].map((sd) => { const y = -0.02 - k * 0.065; const a = Math.PI + sd * 0.95; const r = tunicR(y) + 0.056 + k * 0.022; return <mesh key={`fv${k}${sd}`} geometry={g.rivet} position={[Math.sin(a) * r * 0.97, y, Math.cos(a) * r * 0.75 + 0.02]} quaternion={new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(a), 0, Math.cos(a)))}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>; }))}
+      {/* the tabard: over the breastplate, then hanging free and thick down the front */}
+      <mesh geometry={g.tabUp} {...TORSO_FIT}>{lamb(C.teal, { kind: "cloth", side: DS })}</mesh>
+      {g.tabEdge.map((e, i) => <mesh key={`te${i}`} geometry={e}>{lamb(C.gold, { kind: "metal" })}</mesh>)}
+      <mesh geometry={g.mountain} position={[0, 0.27, front(0.27, 0.07) - 0.012]} rotation={[0.08, 0, 0]} scale={1.6}>{lamb(C.white, { side: DS })}</mesh>
+      <group position={[0, 0.06, tabZ]} rotation={[0.04, 0, 0]}>
+        <mesh geometry={g.tabDown} castShadow>{lamb(C.teal, { kind: "cloth" })}</mesh>
+        <mesh geometry={g.tabTrim} position={[0, 0, -0.01]}>{lamb(C.gold, { kind: "metal" })}</mesh>
+        <mesh geometry={g.fringe} position={[0, -0.495, 0]}>{lamb(C.gold, { kind: "cloth", side: DS })}</mesh>
+      </group>
+    </StaticMerge>
+  );
+}
+/** Layered pauldron + rerebrace (arm frame: shoulder at the origin, arm down -y, sd = side). */
+function HeavyArm({ sd }: { sd: number }) {
+  const g = useMemo(() => ({
+    dome: lat([[0.001, 0.12], [0.08, 0.112], [0.128, 0.085], [0.152, 0.035], [0.156, -0.02], [0.15, -0.045]], 22),
+    lames: [0, 1, 2].map((k) => lat([[0.146 - k * 0.006, -0.03 - k * 0.045], [0.156 - k * 0.006, -0.055 - k * 0.045], [0.152 - k * 0.006, -0.082 - k * 0.045], [0.138 - k * 0.006, -0.088 - k * 0.045]], 22)),
+    rims: [0, 1, 2, 3].map((k) => new THREE.TorusGeometry(0.15 - k * 0.006, 0.0075, 5, 26)),
+    rere: lat([[0.096, -0.1], [0.1, -0.16], [0.096, -0.25], [0.09, -0.31], [0.092, -0.33]], 18),
+    rereRim: new THREE.TorusGeometry(0.092, 0.008, 5, 22),
+    rivet: rivetGeo(0.01),
+  }), []);
+  return (
+    <StaticMerge>
+      <group position={[sd * 0.025, 0.01, 0]} rotation={[0, 0, sd * -0.28]}>
+        <mesh geometry={g.dome} castShadow>{lamb(H_STEEL, { kind: "metal", side: DS })}</mesh>
+        <mesh geometry={g.rims[0]} position={[0, -0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+        {g.lames.map((l, k) => <mesh key={k} geometry={l} castShadow>{lamb(k % 2 ? H_STEEL : H_STEEL_DK, { kind: "metal", side: DS })}</mesh>)}
+        {[1, 2, 3].map((k) => <mesh key={`r${k}`} geometry={g.rims[k]!} position={[0, -0.088 - (k - 1) * 0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>)}
+        {[0, 1, 2].map((k) => <mesh key={`v${k}`} geometry={g.rivet} position={[sd * 0.153, -0.06 - k * 0.045, 0]} rotation={[0, 0, -sd * Math.PI / 2]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>)}
+      </group>
+      <mesh geometry={g.rere} castShadow>{lamb(H_STEEL_DK, { kind: "metal" })}</mesh>
+      <mesh geometry={g.rereRim} position={[0, -0.325, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+    </StaticMerge>
+  );
+}
+/** Couter (elbow cop with a side wing) + bulky vambrace (forearm frame: elbow at the origin, down -y). */
+function HeavyFore({ sd }: { sd: number }) {
+  const g = useMemo(() => {
+    const cop = lat([[0.001, 0.07], [0.055, 0.062], [0.08, 0.025], [0.084, -0.02], [0.074, -0.045]], 16);
+    const wing = new THREE.Shape();
+    wing.moveTo(0, -0.05); wing.quadraticCurveTo(0.075, -0.03, 0.06, 0.06); wing.quadraticCurveTo(0.0, 0.03, -0.05, 0.065); wing.quadraticCurveTo(-0.06, -0.02, 0, -0.05);
+    return {
+      cop,
+      wing: plate(wing, 0.012, 0.004),
+      vamb: lat([[0.082, -0.05], [0.086, -0.09], [0.082, -0.15], [0.076, -0.2], [0.08, -0.225]], 18),
+      rims: [new THREE.TorusGeometry(0.084, 0.008, 5, 22), new THREE.TorusGeometry(0.079, 0.008, 5, 22)],
+      ridge: tube([[0, -0.06, -0.088], [0, -0.13, -0.088], [0, -0.2, -0.08]], 0.007, 8, 4),
+      rivet: rivetGeo(0.009),
+    };
+  }, []);
+  return (
+    <StaticMerge>
+      <mesh geometry={g.cop} position={[0, 0.0, 0.035]} rotation={[-1.25, 0, 0]} castShadow>{lamb(H_STEEL, { kind: "metal", side: DS })}</mesh>
+      <mesh geometry={g.wing} position={[sd * 0.075, -0.0, 0.03]} rotation={[0, sd * Math.PI / 2, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+      <mesh geometry={g.vamb} castShadow>{lamb(H_STEEL, { kind: "metal" })}</mesh>
+      <mesh geometry={g.rims[0]!} position={[0, -0.052, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+      <mesh geometry={g.rims[1]!} position={[0, -0.222, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+      <mesh geometry={g.ridge}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+      <mesh geometry={g.rivet} position={[sd * 0.085, -0.075, 0]} rotation={[0, 0, -sd * Math.PI / 2]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+    </StaticMerge>
+  );
+}
+/** Gauntlet: flared cuff, plated hand with knuckle lames (hand frame: wrist at the origin, down -y). */
+function HeavyHand() {
+  const g = useMemo(() => ({
+    cuff: lat([[0.092, 0.05], [0.084, 0.03], [0.07, 0.0], [0.064, -0.015]], 18),
+    cuffRim: new THREE.TorusGeometry(0.092, 0.007, 5, 22),
+    mitt: lat([[0.045, 0.0], [0.06, -0.02], [0.068, -0.05], [0.064, -0.085], [0.04, -0.112], [0.001, -0.118]], 16),
+    lames: [0, 1].map((k) => lat([[0.066 - k * 0.002, -0.03 - k * 0.028], [0.071 - k * 0.002, -0.045 - k * 0.028], [0.066 - k * 0.002, -0.056 - k * 0.028]], 16)),
+  }), []);
+  return (
+    <StaticMerge>
+      <mesh geometry={g.cuff} castShadow>{lamb(H_STEEL, { kind: "metal", side: DS })}</mesh>
+      <mesh geometry={g.cuffRim} position={[0, 0.05, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+      <mesh geometry={g.mitt} castShadow>{lamb(H_STEEL_DK, { kind: "metal" })}</mesh>
+      {g.lames.map((l, k) => <mesh key={k} geometry={l}>{lamb(H_STEEL, { kind: "metal", side: DS })}</mesh>)}
+    </StaticMerge>
+  );
+}
+/** Cuisse round the thigh + two-plate tasset over its front and outside (thigh frame: hip at the origin). */
+function HeavyThigh() {
+  const g = useMemo(() => ({
+    cuisse: lat([[0.128, -0.02], [0.134, -0.1], [0.126, -0.2], [0.114, -0.27]], 20),
+    tasset: [0, 1].map((k) => lat([[0.15 + k * 0.006, 0.04 - k * 0.075], [0.158 + k * 0.006, -0.02 - k * 0.075], [0.16 + k * 0.006, -0.06 - k * 0.075], [0.152 + k * 0.006, -0.075 - k * 0.075]], 18, Math.PI - 1.5, 3.0)),
+    tRims: [0, 1].map((k) => tube(Array.from({ length: 13 }, (_, i) => { const a = Math.PI - 1.5 + (3.0 * i) / 12; const r = 0.155 + k * 0.006; return [Math.sin(a) * r, -0.075 - k * 0.075, Math.cos(a) * r] as [number, number, number]; }), 0.007, 24, 4)),
+    rivet: rivetGeo(0.009),
+  }), []);
+  return (
+    <StaticMerge>
+      <mesh geometry={g.cuisse} castShadow>{lamb(H_STEEL_DK, { kind: "metal", side: DS })}</mesh>
+      {g.tasset.map((t, k) => <mesh key={k} geometry={t} castShadow>{lamb(k ? H_STEEL : H_STEEL_LT, { kind: "metal", side: DS })}</mesh>)}
+      {g.tRims.map((t, k) => <mesh key={`r${k}`} geometry={t}>{lamb(H_STEEL_DK, { kind: "metal" })}</mesh>)}
+      {[-0.6, 0, 0.6].map((a) => <mesh key={`v${a}`} geometry={g.rivet} position={[Math.sin(Math.PI + a) * 0.16, 0.0, Math.cos(Math.PI + a) * 0.16]} quaternion={new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(Math.PI + a), 0, Math.cos(Math.PI + a)))}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>)}
+    </StaticMerge>
+  );
+}
+/** Poleyn (knee cop with side wings) + full greave with a front ridge (shin frame: knee at the origin). */
+function HeavyShin() {
+  const g = useMemo(() => {
+    const knee = lat([[0.001, 0.085], [0.06, 0.076], [0.088, 0.035], [0.094, -0.01], [0.086, -0.03]], 16);
+    knee.rotateX(-Math.PI / 2);
+    const wing = new THREE.Shape();
+    wing.moveTo(0, -0.045); wing.quadraticCurveTo(0.07, -0.02, 0.05, 0.055); wing.quadraticCurveTo(0, 0.03, -0.045, 0.05); wing.quadraticCurveTo(-0.05, -0.02, 0, -0.045);
+    return {
+      knee,
+      wing: plate(wing, 0.012, 0.004),
+      greave: lat([[0.108, -0.04], [0.113, -0.1], [0.106, -0.18], [0.096, -0.25], [0.1, -0.28]], 20),
+      ridge: tube([[0, -0.05, -0.114], [0, -0.14, -0.112], [0, -0.24, -0.1]], 0.008, 10, 4),
+      rim: new THREE.TorusGeometry(0.11, 0.008, 5, 24),
+    };
+  }, []);
+  return (
+    <StaticMerge>
+      <mesh geometry={g.knee} position={[0, 0.01, -0.06]} castShadow>{lamb(H_STEEL_LT, { kind: "metal", side: DS })}</mesh>
+      {[-1, 1].map((sd) => <mesh key={sd} geometry={g.wing} position={[sd * 0.085, 0.0, -0.04]} rotation={[0, sd * Math.PI / 2, 0]}>{lamb(H_STEEL, { kind: "metal" })}</mesh>)}
+      <mesh geometry={g.greave} castShadow>{lamb(H_STEEL, { kind: "metal" })}</mesh>
+      <mesh geometry={g.ridge}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+      <mesh geometry={g.rim} position={[0, -0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_DK, { kind: "metal" })}</mesh>
+    </StaticMerge>
+  );
+}
+/** Sabaton: greave foot over a rounded steel shoe with overlapping lames down to a pointed-round toe (boot frame). */
+function HeavyBoot() {
+  const g = useMemo(() => ({
+    shaft: lat([[0.112, 0.3], [0.11, 0.22], [0.104, 0.12], [0.108, 0.03], [0.12, -0.04], [0.128, -0.1]], 22),
+    shaftRim: new THREE.TorusGeometry(0.112, 0.009, 5, 24),
+    foot: shoeGeo(0.13, -0.37, 0.1, 0.185, -0.15),
+    lames: [0, 1, 2, 3].map((k) => shoeGeo(0.13, -0.37, 0.1, 0.185, -0.15, 0.38 + k * 0.15, Math.min(1, 0.56 + k * 0.15), 1.05 + (k % 2) * 0.02)),
+    sole: shoeGeo(0.145, -0.39, 0.108, 0.05, -0.19, 0, 1, 1, 0.02, 0),
+    heel: lat([[0.001, 0.025], [0.07, 0.025], [0.078, 0.012], [0.078, -0.022], [0.001, -0.022]], 18),
+  }), []);
+  return (
+    <StaticMerge>
+      <mesh geometry={g.shaft} castShadow>{lamb(H_STEEL, { kind: "metal", side: DS })}</mesh>
+      <mesh geometry={g.shaftRim} position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+      <mesh geometry={g.foot} castShadow>{lamb(H_STEEL_DK, { kind: "metal" })}</mesh>
+      {g.lames.map((l, k) => <mesh key={k} geometry={l} castShadow>{lamb(k % 2 ? H_STEEL : H_STEEL_LT, { kind: "metal" })}</mesh>)}
+      <mesh geometry={g.sole}>{lamb("#3a3e44", { kind: "metal" })}</mesh>
+      <mesh geometry={g.heel} position={[0, -0.17, 0.075]}>{lamb("#3a3e44", { kind: "metal" })}</mesh>
+    </StaticMerge>
+  );
+}
+
 export function OutfitGear({ slot, sd = 1 }: { slot: GearSlot; sd?: number }) {
   const id = useOutfit();
   if (!id) return null;
+  if (id === "heavy") {
+    // Run 176 HEAVY_PLATE: the full plate set (the cape still comes from BackGear)
+    switch (slot) {
+      case "head":
+        return (
+          <group key="heavy">
+            <HideHead />
+            <HeavyHelm />
+          </group>
+        );
+      case "chest":
+        return <HeavyChest key="heavy" />;
+      case "back":
+        return <BackGear key="heavy" id="heavy" />;
+      case "arm":
+        return <HeavyArm key="heavy" sd={sd} />;
+      case "fore":
+        return <HeavyFore key="heavy" sd={sd} />;
+      case "hand":
+        return <HeavyHand key="heavy" />;
+      case "thigh":
+        return <HeavyThigh key="heavy" />;
+      case "shin":
+        return <HeavyShin key="heavy" />;
+      case "boot":
+        return <HeavyBoot key="heavy" />;
+    }
+  }
   switch (slot) {
     case "head":
       return <HeadGear key={id} id={id} />;
