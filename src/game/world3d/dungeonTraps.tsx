@@ -138,7 +138,9 @@ function WaterSpikeLog({ worldId }: { worldId: WorldId }) {
     vz: 0,
     spin: 0,
     bridge: false,
+    sinkU: 0,
   });
+  const told = useRef(false);
   const g = useRef<THREE.Group>(null);
   const water = useRef<THREE.Mesh>(null);
   const cool = useRef(0);
@@ -165,6 +167,18 @@ function WaterSpikeLog({ worldId }: { worldId: WorldId }) {
       }
     }
 
+    // Brief 20 phase 9h: walking into the log's near end (the way you come in from the door) pushes it straight
+    // ahead into the water, so the bridge doesn't need the old sideways shove (still works) that kids never found.
+    const endZ = p.z + LOG_LEN * 0.5;
+    const atEnd = !p.bridge && !live.mounted && across < LOG_RAD + 0.3 && live.z > endZ - 1.0 && live.z < endZ + 1.4;
+    if (atEnd && live.speed > 0.8 && -Math.cos(live.yaw) < -0.6) {
+      p.vz = Math.min(p.vz, -2.2);
+      p.vx *= 0.5;
+      if (!told.current) {
+        told.current = true;
+        live.hint = "You push the log. Keep going: into the water!";
+      }
+    }
     if (!p.bridge) {
       p.x += p.vx * dt;
       p.z += p.vz * dt;
@@ -174,7 +188,6 @@ function WaterSpikeLog({ worldId }: { worldId: WorldId }) {
       p.x = Math.max(-8, Math.min(8, p.x));
       p.z = Math.max(PIT.z - PIT.hz - 1.2, Math.min(PIT.z + PIT.hz + 6.4, p.z));
       if (inPit(p.x, p.z, -0.6) && Math.hypot(p.vx, p.vz) < 2.4) {
-        p.z = PIT.z;
         p.vx = 0;
         p.vz = 0;
         p.bridge = true;
@@ -183,7 +196,13 @@ function WaterSpikeLog({ worldId }: { worldId: WorldId }) {
       }
     }
 
-    const logY = p.bridge ? LOG_RAD * 0.55 : LOG_RAD;
+    // 9h: it slides on to the middle of the pit and settles into the water (it used to jump there in one frame)
+    if (p.bridge) {
+      p.z += (PIT.z - p.z) * Math.min(1, dt * 3);
+      p.sinkU = Math.min(1, p.sinkU + dt * 1.6);
+    }
+    // floats low so its top (~0.6 m) is one easy step up from the deck (at 0.53 m high it was 1.4 m: a wall)
+    const logY = LOG_RAD - (LOG_RAD + 0.26) * p.sinkU;
     if (onTop && (p.bridge || !inPit(live.x, live.z) || inPit(p.x, p.z, 0.2))) {
       for (let t = -0.48; t <= 0.48; t += 0.08) {
         addSpot(p.x, p.z + t * LOG_LEN, LOG_RAD * 0.7, logY + LOG_RAD - 0.08);

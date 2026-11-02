@@ -737,6 +737,10 @@ export function DungeonGem({ worldId }: { worldId: WorldId }) {
 export function DungeonAltar({ worldId }: { worldId: WorldId }) {
   if (!isDungeon(worldId)) return null;
   if (worldId === "cavern" || worldId === "marsh" || worldId === "crater") return null;
+  return <AltarBody worldId={worldId} />;
+}
+
+function AltarBody({ worldId }: { worldId: WorldId }) {
   const z = lastRoomZ(worldId);
   const glow = useRef<THREE.MeshLambertMaterial>(null);
   useFrame(({ clock }) => {
