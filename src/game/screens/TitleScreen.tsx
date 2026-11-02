@@ -458,8 +458,12 @@ export function TitleScreen() {
           {STILL_IMG[beat] && STILL_BEATS.has(beat) ? (
             <div className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-[1100ms] ${fade ? "opacity-100" : "opacity-0"}`}>
               <img key={beat} src={STILL_IMG[beat]} alt="" className="story-still absolute inset-0 size-full object-cover" />
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.25)_0%,rgba(0,0,0,0.78)_100%)]" />
-              <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 to-transparent" />
+              {/* Run 175 INTRO_LOOK (Payton: it must "all look good"): the old wash (78% black edges plus an 85% black
+                  bottom two-thirds) crushed the picture to mud. Now a soft edge vignette, a light pool of shade just
+                  behind the words so they still read over bright sky, and a thin fade at the very bottom. */}
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0)_45%,rgba(0,0,0,0.5)_100%)]" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_42%_26%_at_50%_50%,rgba(8,10,18,0.42)_0%,rgba(8,10,18,0)_100%)]" />
+              <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-black/45 to-transparent" />
             </div>
           ) : null}
           <div
