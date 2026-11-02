@@ -1702,6 +1702,71 @@ export function Humanoid({
       return;
     }
 
+    // Run 175 LEDGE_CLIMB (Payton): the three automatic climbs. hop: a tucked hop up a knee-high step. mantle: jump,
+    // hands on top, press up with the elbows, a knee comes up onto the edge, step in. grab: jump with both arms up,
+    // hang by the hands, pull up (elbows bend), press over the edge, knee up, climb on.
+    if (hero && live.ledge && !act) {
+      const c = live.ledge;
+      const u = Math.min(1, c.t / c.dur);
+      const sm = (a: number, b: number) => {
+        const k = Math.max(0, Math.min(1, (u - a) / (b - a)));
+        return k * k * (3 - 2 * k);
+      };
+      const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+      let sh = 0, el = 0, lt = 0, ls = 0, rt = 0, rs = 0, lean = 0;
+      if (c.kind === "hop") {
+        const k = Math.sin(Math.PI * u);
+        sh = 0.95 * k;
+        el = -0.7 * k;
+        lt = 1.05 * k;
+        rt = 1.2 * k;
+        ls = -1.45 * k;
+        rs = -1.6 * k;
+        lean = -0.18 * k;
+      } else if (c.kind === "mantle") {
+        const a = sm(0, 0.25), b = sm(0.25, 0.72), d = sm(0.72, 1);
+        sh = mix(mix(mix(0, 2.45, a), 0.3, b), 0, d);
+        el = (-0.3 * a - 1.25 * Math.sin(Math.PI * b)) * (1 - d);
+        const rk = sm(0.42, 0.7) * (1 - d);
+        rt = 0.2 * a * (1 - b) + 1.75 * rk;
+        rs = -0.35 * a * (1 - b) - 2.0 * rk;
+        lt = 0.3 * b * (1 - d);
+        ls = -0.45 * b * (1 - d);
+        lean = -0.5 * Math.sin(Math.PI * Math.min(1, u / 0.9));
+      } else {
+        const a = sm(0, 0.22), b = sm(0.42, 0.8), d = sm(0.8, 1);
+        const hang = u > 0.22 && u < 0.45 ? Math.sin((u - 0.22) * 28) : 0;
+        sh = mix(mix(mix(0, 2.95, a), 0.32, b), 0, d);
+        el = -1.75 * Math.sin(Math.PI * b) * (1 - d);
+        const rk = sm(0.62, 0.86) * (1 - d);
+        lt = 0.12 + hang * 0.08 + 0.35 * b * (1 - d);
+        rt = 0.06 - hang * 0.08 + 1.7 * rk;
+        ls = -0.25 - 0.4 * b * (1 - d);
+        rs = -0.2 - 1.9 * rk;
+        lean = -0.45 * Math.sin(Math.PI * b) + 0.06 * hang;
+      }
+      setArms(sh, 0.12, 0.16 + 0.1 * Math.min(1, sh), sh, -0.12, -0.16 - 0.1 * Math.min(1, sh)); // Run 175: + pitch = forward / up on this rig
+      if (lFore.current) lFore.current.rotation.set(el, 0.06, 0.1);
+      if (rFore.current) rFore.current.rotation.set(el, -0.06, -0.1);
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.12, 0.5, 0.08);
+        lLeg.current.rotation.set(lt, 0.06, 0.06);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.12, 0.5, 0.08);
+        rLeg.current.rotation.set(rt, -0.06, -0.06);
+      }
+      if (lShin.current) lShin.current.rotation.x = ls;
+      if (rShin.current) rShin.current.rotation.x = rs;
+      if (torso.current) {
+        torso.current.position.y = 0.58;
+        torso.current.rotation.set(lean, 0, 0);
+      }
+      root.current.rotation.x = 0;
+      root.current.position.y = hopY.current;
+      return;
+    }
+
     // Faint: knees give, slump forward, arms limp. Holds while passedOut (controls are frozen in WorldCanvas).
     if (hero && (live.passedOut || live.reviveT > 0) && !act) {
       // Run 151 BOTTLE: the revive reuses the faint, then plays it back up as the heart lands.

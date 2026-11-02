@@ -158,6 +158,9 @@ export const live = {
   nearPitExit: false,
   climbOut: false,
   climbing: null as string | null,
+  /** Run 175 LEDGE_CLIMB: an automatic hop / mantle / grab-and-pull climb in progress (ledgeClimb.ts). */
+  ledge: null as import("./ledgeClimb").LedgeClimb | null,
+  ledgeHold: null as number | null,
   climbH: 0,
   climbPhase: 0,
   climbV: 0,

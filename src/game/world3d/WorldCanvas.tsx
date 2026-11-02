@@ -191,6 +191,8 @@ import { noteFoe } from "../companion";
 import { ReturnGates, collideReturn } from "./returnGates";
 import { Nooks, collideNooks } from "./nooks";
 import { Curious } from "./curious";
+import { climbTopAt, startLedge, ledgeAt } from "./ledgeClimb";
+import { LedgeStones } from "./ledgeStones";
 import { ClimbWalls, collideWalls, grabWall, startWall, stepWall, dropWall, ledgeLift } from "./walls";
 import { Palisade, collidePalisade } from "./palisade";
 import { collideMoat, collideCastleGate } from "./moat";
@@ -2873,6 +2875,7 @@ function Player({
     }
     const freeze =
       paused ||
+      Boolean(live.ledge) ||
       live.hook?.phase === "pull" ||
       live.passedOut ||
       live.reviveT > 0 ||
@@ -3705,13 +3708,46 @@ function Player({
       // much higher (a big rock's top, a roof edge, a ledge or log lift overlapping the slope) used to snap the hero
       // straight up onto it in one frame, which read as a launch and let him onto cliff tops. More than a step up
       // while walking is a wall: stay where you were. Climbing, ladders, horse jumps and springs are separate paths.
-      if (live.grounded && !live.climbing && !live.zipping && !live.mounted && !live.house && !live.grottoPop && !live.springPop && ground - live.y > 0.85 && Number.isFinite(lastGood.current.x)) {
+      // Run 175 LEDGE_CLIMB: registered ledges and block tops (ledgeClimb.ts). Walking into one from below starts an
+      // automatic hop (knee high), mantle (chest high) or jump-grab-pull (over his head, in reach); higher is a wall.
+      {
+        const ct = climbTopAt(live.x, live.z);
+        if (ct > 0 && !live.ledge && Number.isFinite(lastGood.current.x) && ct - live.y > 0.3) {
+          const ok = live.grounded && !live.climbing && !live.zipping && !live.mounted && !live.swim && !live.house && !live.hop && Math.abs(live.speed) > 0.5;
+          const c = ok ? startLedge(lastGood.current.x, live.y, lastGood.current.z, live.x, live.z, live.yaw, (x, z) => Math.max(climbTopAt(x, z), heightAt(x, z))) : null;
+          live.x = lastGood.current.x;
+          live.z = lastGood.current.z;
+          if (c) {
+            live.ledge = c;
+            live.yaw = Math.atan2(-(c.x1 - c.x0), -(c.z1 - c.z0));
+            live.speed = 0;
+            sfx.jump();
+          } else live.speed *= 0.3;
+          ground = Math.min(ground, live.y);
+        } else if (ct > 0) ground = Math.max(ground, ct);
+      }
+      if (live.grounded && !live.ledge && !live.climbing && !live.zipping && !live.mounted && !live.house && !live.grottoPop && !live.springPop && ground - live.y > 0.85 && Number.isFinite(lastGood.current.x)) {
         live.x = lastGood.current.x;
         live.z = lastGood.current.z;
         live.speed *= 0.3;
         ground = Math.min(ground, live.y);
       }
-      if (!live.climbing && !live.zipping) {
+      if (live.ledge) {
+        const c = live.ledge;
+        c.t = live.ledgeHold != null ? live.ledgeHold * c.dur : c.t + dt; // ledgeHold: QA pins a climb phase
+        const p = ledgeAt(c);
+        live.x = p.x;
+        live.y = p.y;
+        live.z = p.z;
+        vy.current = 0;
+        live.speed = 0;
+        live.grounded = true;
+        if (p.done) {
+          live.ledge = null;
+          live.y = c.top;
+          sfx.land?.();
+        }
+      } else if (!live.climbing && !live.zipping) {
         if (live.grottoPop || live.springPop) {
           vy.current = live.springPop || live.grottoPop;
           live.grottoPop = 0;
@@ -6938,6 +6974,7 @@ function WorldScene({
           <SwordTrail />{/* Run 158 SWING_TRAIL: replaces the pale torus SlashArc */}
           <Crystals worldId={worldId} collected={collected} hooks={hooks} />
           <PuzzleLayer worldId={worldId} puzzle={puzzle} />
+          <LedgeStones />
           <FieldNpcs worldId={worldId} />
           <HiddenSecrets worldId={worldId} />
           {cheap || isDungeon(worldId) ? null : <MysteryLayer worldId={worldId} />}
