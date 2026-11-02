@@ -14,7 +14,7 @@ import { DOOR_W, WALL_T, DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan,
 import { CavernRooms } from "./cavernDungeon";
 import { POOL_HOLES, SWIRL_POOL_ON } from "./swirlPool";
 import { Near } from "./nearMount";
-import { TorchPool } from "./torchPool";
+import { WallTorch, WALL_GAP } from "./wallTorch";
 import { DungeonStyle, STYLED, styleAmbient, styleWalls } from "./dungeonStyles";
 import { collideDarkProps, darkRoomLayout, darkWorld, hash, type DarkCol } from "./darkProps";
 
@@ -243,8 +243,13 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
           {styled ? <DungeonStyle worldId={worldId} base={walls} /> : centers.map((z, i) => (
             <RoomDress key={i} worldId={worldId} z={z} i={i} tint={tint} cave={cave} />
           ))}
-          {[-HALL_HALF + 2.2, HALL_HALF - 2.2].map((x) =>
-            centers.map((z) => <Torch key={`${x}-${z}`} x={x} z={z} color={torch} />),
+          {[-1, 1].map((sd) =>
+            centers.map((z) => {
+              // Run 174: each torch hangs on the real wall face beside the room's middle (styled rooms have their own
+              // inner walls; the old torch floated 2.2 m in from the outer wall, often buried inside a shape wall).
+              const x = sd * (torchWallFace(worldId, walls, sd, z) - WALL_GAP);
+              return <WallTorch key={`${sd}-${z}`} x={x} z={z} inward={-sd} color={torch} />;
+            }),
           )}
         </>
       )}
@@ -659,26 +664,19 @@ function CaveDripsLive() {
   );
 }
 
-function Torch({ x, z, color }: { x: number; z: number; color: string }) {
-  const flame = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
-    if (!flame.current) return;
-    const u = 0.7 + Math.sin(clock.elapsedTime * 9 + x) * 0.2;
-    flame.current.scale.setScalar(u);
-  });
-  return (
-    <group position={[x, 3.4, z]}>
-      <mesh>
-        <cylinderGeometry args={[0.06, 0.08, 0.7, 6]} />
-        <meshLambertMaterial color="#4a3220" />
-      </mesh>
-      <mesh ref={flame} position={[0, 0.45, 0]}>
-        <sphereGeometry args={[0.12, 6, 5]} />
-        <meshLambertMaterial color="#e07038" emissive="#e07038" emissiveIntensity={1.4} />
-      </mesh>
-      <TorchPool wx={x} wy={3.4} wz={z} inward={x > 0 ? -1 : 1} color={color} />
-    </group>
-  );
+/** Run 174: |x| of the nearest wall face on side `sd` (+1/-1) at z: the styled temple's shape walls (tiered rooms: the
+ * full-height wall behind the terraces), else the outer hall wall. */
+function torchWallFace(worldId: WorldId, base: Wall[], sd: number, z: number) {
+  let face = HALL_HALF - WALL_T / 2;
+  const list = STYLED.includes(worldId) ? [...base, ...styleWalls(worldId)] : base;
+  for (const w of list) {
+    if (Math.sign(w.x) !== sd || Math.abs(z - w.z) > w.d / 2 - 0.3 || w.w > 40) continue;
+    let f = Math.abs(w.x) - w.w / 2;
+    if (f < 0) continue;
+    if (Math.abs(f - 30) < 0.5 && STYLED.includes(worldId) && worldId !== "hollow") f = 30 + 4 * 4.2; // tiered terraces: hang it on the back wall
+    face = Math.min(face, f);
+  }
+  return face;
 }
 
 export const CAVERN_RUBY = { x: 0, z: lastRoomZ("cavern") };

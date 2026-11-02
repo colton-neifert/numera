@@ -10,7 +10,7 @@ import { heightAt } from "./field";
  * gloom between torches.
  */
 let tex: THREE.Texture | null = null;
-function glowTex() {
+export function glowTex() {
   if (tex) return tex;
   const c = document.createElement("canvas");
   c.width = c.height = 64;
