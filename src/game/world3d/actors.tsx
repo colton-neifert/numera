@@ -1234,14 +1234,15 @@ export function Humanoid({
       }
       // Run 148 SONG_LESSON: eyes shut while playing the flute (hero, or a villager teaching).
       if ((hero && live.ocarina) || (!hero && moodId && live.lesson?.teacher === moodId && live.lesson.phase === "teach")) closed = true;
-      // Run 175 AIM_WINK: drawing the bow or slingshot he shuts his left eye (x < 0 on the face) and sights with the
-      // right one, like an archer. The lids/whites groups hold one mesh per eye, so show them by side.
-      // Run 175: OFF for now: the face shot showed both eyes shut (another eye layer), so it stays false until fixed.
-      const wink = false && Boolean(hero && !closed && (live.holding === "bow" || live.holding === "sling") && live.slingPull > 0.25 && !live.mounted);
-      lids.current.visible = closed || wink;
+      // Run 176 AIM_WINK: drawing the bow or slingshot he shuts his LEFT eye and sights with the right. The hero's
+      // real eyes are LushEyes inside HeroHead (not per-mesh lids here), so we flag live.aimWink and LushEyes draws
+      // the left eye closed. Full blink still uses the lids group over both eyes.
+      const wink = Boolean(hero && !closed && (live.holding === "bow" || live.holding === "sling") && live.slingPull > 0.25 && !live.mounted);
+      if (hero) live.aimWink = wink;
+      lids.current.visible = closed;
       whites.current.visible = !closed;
-      for (const m of lids.current.children) m.visible = !wink || m.position.x < 0;
-      for (const m of whites.current.children) m.visible = !wink || m.position.x >= 0;
+      for (const m of lids.current.children) m.visible = true;
+      for (const m of whites.current.children) m.visible = true;
     }
     const riding = Boolean(hero && (live.mounted || live.zipping));
     const view = Boolean(hero && live.charView);

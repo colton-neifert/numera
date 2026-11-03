@@ -122,6 +122,8 @@ export const live = {
   axes: [] as { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; yaw: number; stuck: boolean }[],
   slingU: 0,
   slingPull: 0,
+  /** Run 176 AIM_WINK: left eye shut while drawing the bow/slingshot (LushEyes reads this). */
+  aimWink: false,
   slingShot: false,
   hasShield: false,
   shieldUp: false,

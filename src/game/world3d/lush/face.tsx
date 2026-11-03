@@ -3,6 +3,7 @@ import { StaticMerge } from "../staticMerge";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heroGaze } from "../heroFace";
+import { live } from "../live";
 import { lamb } from "../mats";
 import type { EyeMode, EyeStyle } from "../expression";
 const DEFAULT_EYES: EyeStyle = { sx: 1, sy: 1, tilt: 0, pupil: 1, iris: 1, spark2: false };
@@ -295,6 +296,8 @@ export function LushEyes({
   // Hero: iris, pupil and catch-light slide together toward heroGaze (both eyes share one offset).
   const irisL = useRef<THREE.Group>(null);
   const irisR = useRef<THREE.Group>(null);
+  const leftOpen = useRef<THREE.Group>(null);
+  const leftShut = useRef<THREE.Group>(null);
   useFrame(() => {
     if (!gaze) return;
     const ox = heroGaze.x * rx * 0.36, oy = heroGaze.y * ry * 0.28;
@@ -302,6 +305,10 @@ export function LushEyes({
     const oz = -0.0015 - Math.abs(ox) * 0.35;
     irisL.current?.position.set(ox, oy, oz);
     irisR.current?.position.set(ox, oy, oz);
+    // Run 176 AIM_WINK: live.aimWink flips every frame while drawing — toggle left open vs shut without a React re-render.
+    const wink = live.aimWink;
+    if (leftOpen.current) leftOpen.current.visible = !wink;
+    if (leftShut.current) leftShut.current.visible = wink;
   });
   if (mode === "happy" || mode === "closed") {
     // ^ ^ smiling arcs (happy) or a soft lash curve (closed); no white, so nothing can stare.
@@ -323,8 +330,23 @@ export function LushEyes({
       </group>
     );
   }
+  // Run 176 AIM_WINK: left open + left shut both mounted; useFrame flips visibility from live.aimWink.
   return (
     <group>
+      {gaze ? (
+        <group ref={leftShut} visible={false}>
+          <Ink
+            geo={stroke(
+              `winkL,${k}`,
+              arc(-EYE_X, EYE_Y + 0.012, rx, 0.03, Math.PI * 1.08, Math.PI * 1.92, 14),
+              (u) => 0.008 + 0.007 * Math.sin(u * Math.PI),
+              MM * 3,
+            )}
+            color="#1c100b"
+            layer={3}
+          />
+        </group>
+      ) : null}
       {[-1, 1].map((sd) => {
         const cx = sd * EYE_X;
         const ix = cx - sd * 0.006;
@@ -340,7 +362,7 @@ export function LushEyes({
         const lidLine = Array.from({ length: 14 }, (_, i) => lidPt(Math.PI * (sd > 0 ? 1.12 + (0.76 * i) / 13 : 1.88 - (0.76 * i) / 13)));
         const lidded = mode === "half" || mode === "squint";
         return (
-          <group key={sd}>
+          <group key={sd} ref={gaze && sd < 0 ? leftOpen : undefined}>
             <Ink geo={ellipse(cx, EYE_Y, rx, ry, sd * (-0.08 - st.tilt), MM)} color="#fffdf8" layer={1} />
             <group ref={sd < 0 ? irisL : irisR}>
               {/* Anime iris: dark rim ring, mid body, lighter lower crescent, pupil, big + small highlight. */}
