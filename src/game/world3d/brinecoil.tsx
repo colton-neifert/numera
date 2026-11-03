@@ -170,20 +170,22 @@ function lakeGeo() {
     const top = new THREE.CircleGeometry(PLAT_R - 0.25, 28);
     top.rotateX(-Math.PI / 2);
     top.translate(p.x - LAKE.x, PLAT_TOP + 0.005, p.z - LAKE.z);
-    parts.push(paint(top, i === 0 ? "#6f9a8c" : "#4f7f55", 0.16, 20 + i));
+    // stone tops (brief: stone platforms; a little moss on the outer ones only)
+    parts.push(paint(top, i === 0 ? "#7a9088" : "#6a847c", 0.1, 20 + i));
     const rim = new THREE.TorusGeometry(PLAT_R - 0.12, 0.13, 5, 28);
     rim.rotateX(Math.PI / 2);
     rim.scale(1, 0.6, 1);
     rim.translate(p.x - LAKE.x, PLAT_TOP, p.z - LAKE.z);
-    parts.push(paint(rim, "#8fb0a4", 0.08, 30 + i));
-    // moss lumps on the rim (concept: green blobs round each platform)
-    for (let k = 0; k < 6; k++) {
-      const a = k * 1.13 + i;
-      const m = new THREE.SphereGeometry(0.42, 8, 5);
-      m.scale(1.3, 0.55, 1);
-      m.translate(p.x - LAKE.x + Math.sin(a) * PLAT_R, PLAT_TOP - 0.12, p.z - LAKE.z + Math.cos(a) * PLAT_R);
-      parts.push(paint(m, "#3e7a46", 0.14, 40 + i * 7 + k));
-    }
+    parts.push(paint(rim, "#9ab0a6", 0.08, 30 + i));
+    // a few moss clumps on the outer platforms only (not lily pads)
+    if (i > 0)
+      for (let k = 0; k < 3; k++) {
+        const a = k * 2.1 + i;
+        const m = new THREE.SphereGeometry(0.28, 7, 5);
+        m.scale(1.2, 0.45, 1);
+        m.translate(p.x - LAKE.x + Math.sin(a) * (PLAT_R - 0.15), PLAT_TOP - 0.08, p.z - LAKE.z + Math.cos(a) * (PLAT_R - 0.15));
+        parts.push(paint(m, "#3e7a46", 0.14, 40 + i * 7 + k));
+      }
   });
   // pillars: tall banded stone columns standing in the water
   PILLARS.forEach((p, i) => {
