@@ -12,6 +12,7 @@ import { gritAnt, hisslet, rookbeak, shellbug, stingtail, webskitter } from "./f
 import { brambleback, dashclaw, hogbrute, needlewasp, rattlebones, ropesnap } from "./foeModels3";
 import { boulderback, broodweaver, coilcrusher, hangspinner, ironback, snapshell } from "./foeModels4";
 import { grubgobFid, hogbruteFid, tuskrumpFid } from "./foeFid1";
+import { dashclawFid, gulpblobFid, snapvineFid } from "./foeFid2";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
 
 type G = THREE.BufferGeometry;
@@ -309,7 +310,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
     m =
       sp === "tuskrump" ? tuskrumpFid()
       : sp === "grubgob" ? grubgobFid()
-      : sp === "snapvine" ? snapvine()
+      : sp === "snapvine" ? snapvineFid()
       : sp === "hopplegs" || sp === "emberhop" ? hopper(sp)
       : sp === "stingtail" ? stingtail()
       : sp === "gritant" ? gritAnt()
@@ -321,7 +322,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "rattlebones" ? rattlebones()
       : sp === "needlewasp" ? needlewasp()
       : sp === "ropesnap" ? ropesnap()
-      : sp === "dashclaw" ? dashclaw()
+      : sp === "dashclaw" ? dashclawFid()
       : sp === "brambleback" ? brambleback()
       : sp === "ironback" ? ironback()
       : sp === "snapshell" ? snapshell()
@@ -333,7 +334,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "stonesentry" ? stonesentry()
       : sp === "lanternwisp" ? lanternwisp()
       : sp === "buzzbee" ? buzzbee()
-      : sp === "gulpblob" ? gulpblob()
+      : sp === "gulpblob" ? gulpblobFid()
       : sp === "shambler" ? shambler()
       : bat(sp);
     // Run 177 FIDELITY: re-index the merged parts (smooth + many segments would otherwise cost 3x the vertices)

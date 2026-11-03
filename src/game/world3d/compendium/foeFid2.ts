@@ -1,0 +1,203 @@
+/**
+ * Run 177 FIDELITY pass, part 2: Dashclaw (Raptor card), Gulpblob (Like Like card), Snapvine (Deku Baba card).
+ * Sculpted SDF parts + per-vertex PBR; same part names / pivots as the batch models so poses and brains are unchanged.
+ */
+import * as THREE from "three";
+import { eye, horn, merge, paint, surf } from "./foeGeo";
+import { sculpt, ell, cone, type Prim } from "./foeSculpt";
+import { both, leaf, teethRow } from "./foeFid1";
+import type { ModelDef } from "./foeModels";
+
+type G = THREE.BufferGeometry;
+const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
+const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
+
+// ---------------------------------------------------------------- Dashclaw (sheet: Raptor)
+export function dashclawFid(): ModelDef {
+  const red = "#a83a22", redD = "#6a2014", cream = "#e8d0a0", stripe = "#3a140c", claw = "#2a1c14", crest = "#e05a28";
+  const scales = { lump: 0.006, freq: 34, groove: 0.25 };
+  // body (pivot at the hips): forward-leaning torso, S-neck up to the head, thin clawed arms, dorsal ridge
+  const ridge: Prim[] = [];
+  for (let i = 0; i < 7; i++) ridge.push(cone([0, 0.28 - i * 0.02, 0.35 - i * 0.14], [0, 0.42 - i * 0.03, 0.27 - i * 0.14], 0.045, 0.008, redD, { k: 0.03, pbr: "chitin" }));
+  const body = sculpt([
+    ell([0, 0.02, 0.02], [0.28, 0.3, 0.48], red, { rot: [-0.35, 0, 0], ...scales }),
+    cone([0, 0.12, 0.32], [0, 0.4, 0.58], 0.18, 0.11, red, { k: 0.1, ...scales }),
+    ell([0, -0.12, 0.1], [0.22, 0.2, 0.36], cream, { paint: true, k: 0.12, rot: [-0.35, 0, 0] }),
+    cone([0, 0.0, 0.42], [0, 0.3, 0.62], 0.1, 0.07, cream, { paint: true, k: 0.06 }),
+    ...[0, 1, 2, 3].map((i) => ell([0, 0.26 - i * 0.02, 0.22 - i * 0.18], [0.3, 0.035, 0.05], stripe, { paint: true, k: 0.03 })),
+    ...ridge,
+    ...both([
+      cone([0.18, -0.02, 0.45], [0.24, -0.2, 0.55], 0.055, 0.04, red, { k: 0.04 }),
+      cone([0.24, -0.2, 0.55], [0.22, -0.3, 0.72], 0.04, 0.03, red, { k: 0.02 }),
+    ]),
+  ], 0.02);
+  const handClaws = [-1, 1].flatMap((s) => [-1, 0, 1].map((i) => T(R(surf(paint(horn(0.018, 0.09, -0.5, 5), claw, 0.04, 30 + i), "tooth"), Math.PI * 0.6, i * 0.3, 0), s * 0.22 + i * 0.025, -0.3, 0.75)));
+  const bodyG = merge([body, ...handClaws]);
+  // head (pivot at the top of the neck): long wedge skull, open toothy jaws, swept crest, glaring yellow eyes
+  const head = sculpt([
+    ell([0, 0.04, 0.06], [0.15, 0.15, 0.2], red, scales),
+    cone([0, 0.04, 0.12], [0, 0.0, 0.5], 0.13, 0.055, red, { k: 0.07, ...scales }),
+    cone([0, -0.07, 0.04], [0, -0.17, 0.44], 0.09, 0.04, cream, { k: 0.04 }),
+    ell([0, -0.06, 0.32], [0.1, 0.045, 0.22], "#3a0a08", { sub: true, k: 0.02, pbr: "wet", rot: [0.18, 0, 0] }),
+    ell([0, 0.13, 0.16], [0.14, 0.04, 0.09], redD, { k: 0.04, rot: [-0.2, 0, 0] }),
+  ], 0.014);
+  const fins = [0, 1, 2].map((i) => {
+    const f = leaf(0.2 - i * 0.04, 0.09, 0.02, crest, 0.02, "#ffa050");
+    R(f, 0, Math.PI / 2, 0);
+    R(f, 0.35 + i * 0.12, 0, 0);
+    return T(f, 0, 0.15 - i * 0.03, 0.1 - i * 0.1);
+  });
+  const eyes = [-1, 1].flatMap((s) => eye(0.055, "#ffb81e", "#100804", 14 + s, s).map((g) => T(R(g, 0, s * 0.7, 0), s * 0.12, 0.08, 0.18)));
+  const tU = teethRow(6, 0.12, 0.04, 0.012, "#f4ecd2", -1, 3).map((g) => R(T(g, 0, -0.04, 0.36), 0, 0, 0));
+  const tL = teethRow(5, 0.1, 0.035, 0.012, "#ece0c4", 1, 7).map((g) => T(g, 0, -0.11, 0.33));
+  const headG = merge([head, ...fins, ...eyes, ...tU, ...tL]);
+  // tail (pivot at the hips' back): a long tapering whip with the back stripes, tip lifted
+  const tail = sculpt([
+    cone([0, 0, 0], [0, 0.06, -0.55], 0.2, 0.12, red, scales),
+    cone([0, 0.06, -0.55], [0, 0.16, -1.05], 0.12, 0.05, red, { k: 0.04, ...scales }),
+    cone([0, 0.16, -1.05], [0, 0.28, -1.35], 0.05, 0.015, redD, { k: 0.03 }),
+    ...[0, 1, 2, 3].map((i) => ell([0, 0.12 + i * 0.03, -0.25 - i * 0.28], [0.2 - i * 0.035, 0.03, 0.045], stripe, { paint: true, k: 0.03 })),
+    cone([0, -0.12, 0], [0, -0.02, -0.7], 0.1, 0.05, cream, { paint: true, k: 0.05 }),
+  ], 0.02);
+  // legs (pivot at the hip): big drumstick thigh, back-bent shin, long foot, sickle claw
+  const leg = sculpt([
+    ell([0, -0.12, 0.02], [0.14, 0.25, 0.19], red, { rot: [0.3, 0, 0], ...scales }),
+    cone([0, -0.28, 0.08], [0, -0.48, -0.1], 0.08, 0.05, red, { k: 0.05 }),
+    cone([0, -0.48, -0.1], [0, -0.7, 0.02], 0.05, 0.04, redD, { k: 0.03 }),
+    ell([0, -0.72, 0.1], [0.07, 0.035, 0.14], redD, { k: 0.03 }),
+  ], 0.016);
+  const toes = [-1, 0, 1].map((i) => T(R(surf(paint(horn(0.022, 0.08, 0.3, 5), claw, 0.04, 40 + i), "tooth"), Math.PI / 2, i * 0.35, 0), i * 0.04, -0.73, 0.22));
+  const sickle = T(R(surf(paint(horn(0.03, 0.14, -0.8, 6), "#f0e6cc", 0.04, 45), "tooth"), 0.5, 0, 0), 0.04, -0.7, 0.08);
+  const legG = merge([leg, ...toes, sickle]);
+  return {
+    height: 1.4,
+    parts: [
+      { name: "body", geo: bodyG, at: [0, 0.86, 0] },
+      { name: "head", geo: headG.scale(1.2, 1.2, 1.2), at: [0, 0.42, 0.62], parent: "body" },
+      { name: "tail", geo: tail, at: [0, 0.0, -0.4], parent: "body" },
+      { name: "legL", geo: legG, at: [-0.2, -0.08, -0.05], parent: "body" },
+      { name: "legR", geo: legG, at: [0.2, -0.08, -0.05], parent: "body" },
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- Gulpblob (sheet: Like Like — a giant toothy maw)
+export function gulpblobFid(): ModelDef {
+  const shell = "#a8825a", shellD = "#5a3a20", moss = "#6a9a34", gum = "#c8303a", maw = "#5a0a14", tooth = "#ece0b8", leafC = "#3e7a28";
+  // body = the lower jaw + leafy foot; jaw (child) = the domed upper lid hinged at the back (pose opens it)
+  const plates: Prim[] = [];
+  for (let i = 0; i < 9; i++) {
+    const a = -1.2 + (i / 8) * 2.4;
+    plates.push(ell([Math.sin(a) * 0.62, 0.3, Math.cos(a) * 0.55 + 0.1], [0.16, 0.08, 0.12], i % 2 ? shell : shellD, { k: 0.06, pbr: "chitin" }));
+  }
+  const lower = sculpt([
+    ell([0, 0.32, 0.08], [0.75, 0.26, 0.72], shell, { pbr: "chitin", lump: 0.006, freq: 16, groove: 0.35 }),
+    ell([0, 0.5, 0.08], [0.78, 0.07, 0.74], shellD, { paint: true, k: 0.06 }),
+    ell([0, 0.5, 0.12], [0.62, 0.16, 0.6], maw, { sub: true, k: 0.08, pbr: "wet" }),
+    ell([0, 0.46, 0.16], [0.5, 0.1, 0.48], gum, { k: 0.05, pbr: "wet" }),
+    ...plates,
+    ...[0, 1, 2, 3, 4, 5].map((i) => {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      return ell([Math.sin(a) * 0.7, 0.08, Math.cos(a) * 0.62], [0.32, 0.07, 0.18], leafC, { k: 0.08, pbr: "skin", rot: [0, a, 0] });
+    }),
+  ], 0.03);
+  const lowTeeth: G[] = [];
+  for (let i = 0; i < 7; i++) {
+    const a = -1.1 + (i / 6) * 2.2;
+    const t = surf(paint(horn(0.06 + (i % 2) * 0.02, 0.15 + (i % 2) * 0.07, 0, 6), tooth, 0.08, 20 + i), "tooth");
+    R(t, -0.25, 0, 0);
+    lowTeeth.push(T(t, Math.sin(a) * 0.55, 0.5, Math.cos(a) * 0.5 + 0.1));
+  }
+  const bodyG = merge([lower, ...lowTeeth]);
+  // upper lid (pivot at the back hinge): a big ribbed shell dome with a mossy crown, red gums, long fangs
+  const lid = sculpt([
+    ell([0, 0.1, 0.5], [0.78, 0.42, 0.74], shell, { pbr: "chitin", lump: 0.006, freq: 16, groove: 0.35 }),
+    ell([0, -0.04, 0.5], [0.8, 0.08, 0.76], shellD, { paint: true, k: 0.06 }),
+    ell([0, -0.06, 0.52], [0.66, 0.3, 0.64], maw, { sub: true, k: 0.06, pbr: "wet" }),
+    ell([0, 0.0, 0.54], [0.58, 0.2, 0.56], gum, { k: 0.04, pbr: "wet" }),
+    ...[0, 1, 2, 3, 4].map((i) => ell([0, 0.2 + Math.sin((i / 4) * Math.PI) * 0.26, 0.5 + (i - 2) * 0.28], [0.8, 0.05, 0.06], shellD, { paint: true, k: 0.04 })),
+    ell([0, 0.52, 0.42], [0.42, 0.12, 0.42], moss, { k: 0.08, pbr: "fur", lump: 0.02, freq: 18, groove: 0.5 }),
+  ], 0.03);
+  const upTeeth: G[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = -1.2 + (i / 7) * 2.4;
+    const t = surf(paint(horn(0.07 + (i % 2) * 0.025, 0.18 + (i % 2) * 0.1, 0, 6), tooth, 0.08, 40 + i), "tooth");
+    R(t, Math.PI + 0.25, 0, 0);
+    upTeeth.push(T(t, Math.sin(a) * 0.62, -0.05, Math.cos(a) * 0.58 + 0.52));
+  }
+  const tongue = sculpt([cone([0, 0.42, -0.1], [0, 0.5, 0.45], 0.14, 0.1, "#e05060", { pbr: "wet" })], 0.02);
+  const jawG = merge([lid, ...upTeeth]);
+  jawG.rotateX(-0.5); // the maw gapes at rest like the card (the pose opens it wider to gulp)
+  return {
+    height: 1.4,
+    parts: [
+      { name: "body", geo: merge([bodyG, tongue]), at: [0, 0, 0] },
+      { name: "jaw", geo: jawG, at: [0, 0.55, -0.42], parent: "body" },
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- Snapvine (sheet: Deku Baba — a sprout with a face)
+export function snapvineFid(): ModelDef {
+  const leafC = "#4a8a2a", leafD = "#2a5a1a", stemC = "#4a7a24", head = "#8a7e2a", headD = "#4a4a14", bark = "#a07a3a";
+  // base: a ring of big jagged leaves around a bulb
+  const baseParts: G[] = [];
+  for (let i = 0; i < 7; i++) {
+    const l = leaf(0.72, 0.3, 0.03, leafD, 0.06, leafC);
+    R(l, 0, 0, 0.35);
+    R(l, 0, (i / 7) * Math.PI * 2, 0);
+    baseParts.push(l);
+  }
+  const bulb = sculpt([ell([0, 0.1, 0], [0.26, 0.2, 0.26], leafD, { lump: 0.02, freq: 12, groove: 0.4 })], 0.025);
+  const baseG = merge([...baseParts, bulb]);
+  // stem: a twisted stalk with knots, and two thorny vine arms reaching out (like the card)
+  const stemPrims: Prim[] = [];
+  for (let i = 0; i < 5; i++) stemPrims.push(cone([Math.sin(i * 0.9) * 0.05, i * 0.25, 0], [Math.sin((i + 1) * 0.9) * 0.05, (i + 1) * 0.25, 0], 0.11 - i * 0.01, 0.1 - i * 0.01, stemC, { k: 0.05, lump: 0.008, freq: 22, groove: 0.4 }));
+  for (const s of [-1, 1]) {
+    stemPrims.push(cone([0, 0.62, 0], [s * 0.3, 0.8, 0.06], 0.05, 0.035, stemC, { k: 0.05 }));
+    stemPrims.push(cone([s * 0.3, 0.8, 0.06], [s * 0.5, 0.7, 0.14], 0.035, 0.03, stemC, { k: 0.03 }));
+    stemPrims.push(cone([s * 0.5, 0.7, 0.14], [s * 0.6, 0.86, 0.2], 0.03, 0.02, stemC, { k: 0.03 }));
+  }
+  const stemBody = sculpt(stemPrims, 0.018);
+  const armLeaves = [-1, 1].flatMap((s) => [0, 1].map((j) => {
+    const l = leaf(0.3, 0.15, 0.02, leafC, 0.03, "#7ab04a");
+    if (s < 0) R(l, 0, Math.PI, 0);
+    R(l, 0.4, 0, s * (0.6 - j * 0.9));
+    return T(l, s * (0.3 + j * 0.25), 0.8 - j * 0.08, 0.08 + j * 0.06);
+  }));
+  const thorns = [-1, 1].flatMap((s) => [0, 1, 2].map((j) => T(R(surf(paint(horn(0.02, 0.08, 0, 5), "#c8b070", 0.05, 60 + j), "tooth"), 0, 0, s * -1.2), s * (0.2 + j * 0.15), 0.78 - j * 0.03, 0.06 + j * 0.05)));
+  const stemG = merge([stemBody, ...armLeaves, ...thorns]);
+  // head (two halves hinged at the back): a striped gourd skull with big glowing eyes over a toothy jaw
+  const upper = sculpt([
+    ell([0, 0.16, 0.24], [0.36, 0.34, 0.34], head, { lump: 0.01, freq: 9, groove: 0.3 }),
+    ...[-2, -1, 0, 1, 2].map((i) => ell([i * 0.14, 0.2, 0.24], [0.03, 0.36, 0.36], headD, { paint: true, k: 0.04 })),
+    ...both([ell([0.15, 0.2, 0.52], [0.11, 0.12, 0.08], "#1a0c04", { sub: true, k: 0.04 })]),
+    ell([0, 0.36, 0.36], [0.26, 0.05, 0.1], headD, { k: 0.05, rot: [-0.3, 0, 0] }),
+    ell([0, -0.08, 0.3], [0.32, 0.12, 0.3], "#2a0806", { sub: true, k: 0.03, pbr: "wet" }),
+  ], 0.018);
+  const crown = [0, 1, 2].map((i) => {
+    const l = leaf(0.28, 0.12, 0.02, leafC, 0.03, "#7ab04a");
+    R(l, 0, Math.PI / 2, 0);
+    R(l, 1.2 + (i - 1) * 0.3, 0, (i - 1) * 0.5);
+    return T(l, (i - 1) * 0.06, 0.46, 0.18);
+  });
+  const eyes = [-1, 1].flatMap((s) => eye(0.105, "#ffcc20", "#100804", 66 + s, s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.15, 0.2, 0.52)));
+  const tU = teethRow(7, 0.4, 0.07, 0.024, "#f0e4c0", -1, 2).map((g) => T(g, 0, 0.0, 0.48));
+  const upperG = merge([upper, ...crown, ...eyes, ...tU]);
+  const lower = sculpt([
+    ell([0, -0.08, 0.22], [0.3, 0.14, 0.3], head, { lump: 0.01, freq: 9 }),
+    ell([0, 0.02, 0.26], [0.24, 0.08, 0.24], "#2a0806", { sub: true, k: 0.03, pbr: "wet" }),
+    ...[-1, 0, 1].map((i) => ell([i * 0.14, -0.1, 0.22], [0.03, 0.16, 0.32], headD, { paint: true, k: 0.04 })),
+  ], 0.018);
+  const tL = teethRow(6, 0.34, 0.06, 0.022, "#e8dcb8", 1, 8).map((g) => T(g, 0, 0.0, 0.44));
+  const lowerG = merge([lower, ...tL]);
+  return {
+    height: 1.9,
+    parts: [
+      { name: "base", geo: baseG, at: [0, 0, 0] },
+      { name: "stem", geo: stemG, at: [0, 0.12, 0], parent: "base" },
+      { name: "jawU", geo: upperG.scale(1.2, 1.2, 1.2), at: [0, 1.28, -0.1], parent: "stem" },
+      { name: "jawL", geo: lowerG.scale(1.2, 1.2, 1.2), at: [0, 1.28, -0.1], parent: "stem" },
+    ],
+  };
+}
