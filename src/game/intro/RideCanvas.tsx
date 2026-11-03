@@ -115,6 +115,71 @@ function FieldGrass() {
   );
 }
 
+/** Run 176 TITLE_CASTLE: clumps of leafy bushes + a few near pines on the approach so the castle hill isn't a bare cone lawn. */
+function FieldBushes() {
+  const bush = useRef<THREE.InstancedMesh>(null);
+  const trunk = useRef<THREE.InstancedMesh>(null);
+  const crown = useRef<THREE.InstancedMesh>(null);
+  const N = 90;
+  const T = 18;
+  useLayoutEffect(() => {
+    let s0 = 41;
+    const rnd = () => ((s0 = (s0 * 16807) % 2147483647) - 1) / 2147483646;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const col = new THREE.Color();
+    if (bush.current) {
+      for (let i = 0; i < N; i++) {
+        // Scatter between the ride path and the castle hill (north of the hero, south of the keep).
+        const x = (rnd() - 0.5) * 55;
+        const z = 18 + rnd() * 95;
+        const s = 0.55 + rnd() * 0.9;
+        q.setFromEuler(e.set(0, rnd() * 6.28, 0));
+        m.compose(new THREE.Vector3(x, titleGround(x, z) + s * 0.35, z), q, new THREE.Vector3(s * 1.4, s, s * 1.1));
+        bush.current.setMatrixAt(i, m);
+        bush.current.setColorAt(i, col.setHSL(0.28 + rnd() * 0.08, 0.45, 0.28 + rnd() * 0.12));
+      }
+      bush.current.instanceMatrix.needsUpdate = true;
+      if (bush.current.instanceColor) bush.current.instanceColor.needsUpdate = true;
+      bush.current.computeBoundingSphere();
+    }
+    if (trunk.current && crown.current) {
+      for (let i = 0; i < T; i++) {
+        const side = i % 2 ? 1 : -1;
+        const x = side * (18 + rnd() * 28);
+        const z = 28 + rnd() * 70;
+        const s = 0.9 + rnd() * 0.7;
+        const y = titleGround(x, z);
+        m.compose(new THREE.Vector3(x, y + 1.4 * s, z), q, new THREE.Vector3(s * 0.35, s * 1.3, s * 0.35));
+        trunk.current.setMatrixAt(i, m);
+        m.compose(new THREE.Vector3(x, y + 4.2 * s, z), q, new THREE.Vector3(s * 1.8, s * 2.6, s * 1.8));
+        crown.current.setMatrixAt(i, m);
+      }
+      for (const im of [trunk.current, crown.current]) {
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+      }
+    }
+  }, []);
+  return (
+    <group>
+      <instancedMesh ref={bush} args={[undefined, undefined, N]}>
+        <sphereGeometry args={[0.55, 7, 5]} />
+        <meshLambertMaterial />
+      </instancedMesh>
+      <instancedMesh ref={trunk} args={[undefined, undefined, T]}>
+        <cylinderGeometry args={[0.22, 0.32, 2.2, 6]} />
+        <meshLambertMaterial color="#4a3222" />
+      </instancedMesh>
+      <instancedMesh ref={crown} args={[undefined, undefined, T]}>
+        <sphereGeometry args={[0.7, 8, 6]} />
+        <meshLambertMaterial color="#3a5a30" />
+      </instancedMesh>
+    </group>
+  );
+}
+
 /** The field's tree line: a far ring of pines and oaks round the whole field (the same ring the game walls it with). */
 function TreeLine() {
   const trunk = useRef<THREE.InstancedMesh>(null);
@@ -283,13 +348,19 @@ function RideScene() {
       />
       <FieldGround />
       <FieldGrass />
+      <FieldBushes />
       <TreeLine />
       {/* The game's own castle, lifted off its overworld hill onto this one. */}
       <group position={[CASTLE.x, CASTLE.top - ky + 0.1, CASTLE.z - KEEP_Z]}>
         <MeadowKeep />
-        <mesh position={[0, ky - 0.25, KEEP_Z]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[MOAT_IN, MOAT_IN + 5, 48]} />
-          <meshLambertMaterial color="#e0a888" emissive="#6a4048" emissiveIntensity={0.35} />
+        {/* Run 176: soft banked moat ring (was a flat bright slab that read as a wall under the keep). */}
+        <mesh position={[0, ky - 0.35, KEEP_Z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[MOAT_IN * 0.92, MOAT_IN + 6.5, 56]} />
+          <meshLambertMaterial color="#6a8a40" emissive="#3a5020" emissiveIntensity={0.12} />
+        </mesh>
+        <mesh position={[0, ky - 0.55, KEEP_Z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[MOAT_IN * 0.55, MOAT_IN * 0.95, 48]} />
+          <meshLambertMaterial color="#5a7a9a" emissive="#2a4058" emissiveIntensity={0.2} />
         </mesh>
       </group>
       <N64Horse x={0} z={RIDE_Z} />
