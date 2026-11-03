@@ -68,9 +68,16 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
       const pz = prevZ.current ?? live.z;
       prevZ.current = live.z;
       // Foes by their home spot (fieldActors) minus the beaten ones: far foes aren't mounted, so live.foeTrack is empty.
+      // Run 176 SLAM_DOORS: also treat foeHp <= 0 as beaten (reopen even if markDefeated lagged a frame), and drop the
+      // door id from slammed when it reopens so a later visit can slam again if foes somehow return.
       const beaten = useGame.getState().defeated[worldId] ?? [];
       const roomFoes = (dz: number) =>
-        foeSpots.filter((f) => f.z < dz - 2 && f.z > dz - DUNGEON_ROOM + 4 && Math.abs(f.x) < HALL_HALF && !beaten.includes(f.id)).length;
+        foeSpots.filter((f) => {
+          if (!(f.z < dz - 2 && f.z > dz - DUNGEON_ROOM + 4 && Math.abs(f.x) < HALL_HALF)) return false;
+          if (beaten.includes(f.id)) return false;
+          if ((live.foeHp[f.id] ?? 1) <= 0) return false;
+          return true;
+        }).length;
       if (rt.trapDoor) {
         const d = spec.doors.find((q) => q.id === rt.trapDoor);
         trapT.current += dt;
@@ -79,6 +86,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
             live.hint = "The monsters are beaten. The door opened!";
             sfx.chime();
           }
+          if (d) slammed.current.delete(d.id);
           rt.trapDoor = null;
         }
       } else if (!live.house) {
