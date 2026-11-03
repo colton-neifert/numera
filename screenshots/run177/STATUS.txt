@@ -14,8 +14,8 @@ DONE this block
   Skull Mask slightly larger + stronger teal glow. Shots screenshots/run177/outfits/
 
 DEPLOY / CHECKS
-- LIVE 20261103T192936Z-fcbc03e @ https://numera.hppth.com  (will advance after iron shin commit)
-- HEAD (pre-STATUS) fcbc03e
+- LIVE 20261103T193406Z-10e2853 @ https://numera.hppth.com
+- HEAD 10e2853
 - npm test 377/377
 
 PRIOR (not reopened)
