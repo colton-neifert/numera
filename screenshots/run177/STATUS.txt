@@ -1,4 +1,4 @@
-Run 177 day resume — 2026-11-03 ~12:36 PM CT (America/Chicago)
+Run 177 day resume — 2026-11-03 ~12:48 PM CT (America/Chicago)
 
 DONE this block
 - HOOK_LASER (2953980): tip-origin thicker laser + end dot; no laser past 22 m.
@@ -11,10 +11,16 @@ DONE this block
 - TITLE_GRASS (f521c42): softer greener dusk tufts; castle clear on dusk/logo.
   Probe screenshots/run177/title/
 - RUPEE_POP (5c2b074): HUD wallet bump when coins gain.
+- HUD_OOT (e9d84f3): always-on green magic/power bar under hearts (locked empty shell
+  until Stockade magic); pointed OoT chrome; desktop R shield steel (not a 4th yellow C).
+  Audit PASS screenshots/run177/hud/ (desktop±magic, ipad, phone, cluster crop).
+  Layout: hearts+magic TL · coins BL · B/A + 3 yellow C TR · minimap BR.
+- MEADOW_GREEN (2a191d3): less yellow turf/path-fringe wash; greener warm patches.
+  Probe screenshots/run177/hud/meadow-green.png
 
 DEPLOY / CHECKS
-- LIVE 20261103T183536Z-f521c42 @ https://numera.hppth.com
-- HEAD f521c42 (+ this STATUS)
+- LIVE 20261103T184713Z-2a191d3 @ https://numera.hppth.com
+- HEAD 2a191d3 (+ this STATUS)
 - npm test 364/364
 
 PRIOR (not reopened)
@@ -22,5 +28,7 @@ PRIOR (not reopened)
   castle approach, Brinecoil rebuild, phase 13 / App Store branding (NOT ready), 24 Fangs
 
 REMAINS (hard stop 2:00 AM CT Wed Nov 4)
-- Broader OoT-feel / HUD nits while probing
+- Broader OoT-feel nits while probing (floaty sprint / foot-plant already RUN_FEEL;
+  further weight polish if Payton flags)
 - Real-device iPad Add-to-Home (HUMAN-only)
+- Skip: Fang-24 full place, full temple rebuilds, App Store readiness
