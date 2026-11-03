@@ -33,7 +33,7 @@ function legSet(side: number, n: number, zs: number[], len: number, col: string,
 }
 
 export function stingtail(): ModelDef {
-  const shell = "#4a3426", plate = "#6a4a30", belly = "#d8c098", dark = "#2a1c14", eyeC = "#ffd848";
+  const shell = "#4a3426", plate = "#6a4a30", belly = "#d8c098", dark = "#2a1c14", eyeC = "#ff3a1e";
   const segs: G[] = [];
   for (let i = 0; i < 4; i++) segs.push(T(paint2(blob(0.42 - i * 0.04, 0.2, 0.26, 3 + i, 0.05), belly, i % 2 ? shell : plate, -0.1, 0.1, 3 + i), 0, 0, -0.1 - i * 0.3));
   const head = T(paint2(blob(0.4, 0.22, 0.32, 9, 0.05), belly, shell, -0.1, 0.1, 9), 0, 0.02, 0.32);
@@ -75,7 +75,7 @@ export function stingtail(): ModelDef {
 }
 
 export function gritAnt(): ModelDef {
-  const red = "#b8301e", dark = "#4a1810", hi = "#e0583a", eyeC = "#ffe060";
+  const red = "#b8301e", dark = "#4a1810", hi = "#e0583a", eyeC = "#ffb020";
   const thorax = T(paint2(blob(0.22, 0.2, 0.3, 1, 0.04), dark, red, -0.1, 0.15, 1), 0, 0, 0);
   const waist = T(paint(blob(0.1, 0.1, 0.12, 2, 0), dark, 0.05, 2), 0, 0.02, -0.32);
   const abdomen = T(paint2(blob(0.38, 0.32, 0.5, 3, 0.05), dark, red, -0.2, 0.2, 3), 0, 0.12, -0.8);
@@ -129,7 +129,7 @@ export function shellbug(): ModelDef {
 }
 
 export function webskitter(): ModelDef {
-  const fur = "#3a2a20", dark = "#1e1612", mark = "#e07a28", eyeC = "#ffcc40";
+  const fur = "#3a2a20", dark = "#1e1612", mark = "#e07a28", eyeC = "#ff3a1e";
   const abd = T(paint2(blob(0.46, 0.4, 0.52, 1, 0.07), dark, fur, -0.2, 0.2, 1), 0, 0.12, -0.5);
   const marks = [0, 1, 2].map((i) => T(paint(blob(0.09 - i * 0.015, 0.03, 0.08, 2 + i, 0), mark, 0.05, 2 + i), 0, 0.5 - i * 0.04, -0.36 - i * 0.2));
   const ceph = paint(blob(0.3, 0.24, 0.3, 5, 0.05), fur, 0.08, 5);
@@ -154,7 +154,8 @@ export function hisslet(): ModelDef {
   const skull = paint2(blob(0.26, 0.17, 0.34, 1, 0.04), belly, green, -0.08, 0.06, 1);
   const eyes = [-1, 1].flatMap((s) => eye(0.07, eyeC, "#0c0a04", 2 + s, s).map((g) => T(R(g, 0, s * 0.6, 0), s * 0.15, 0.1, 0.12)));
   const tongue = T(R(paint(petal(0.04, 0.22, 0.3, 4), "#d02838", 0.04, 4), Math.PI / 2, 0, 0), 0, -0.03, 0.5);
-  const headG = merge([skull, ...eyes, tongue]);
+  const fangsH = [-1, 1].map((s) => T(R(paint(horn(0.035, 0.16, -0.2, 4), "#fffaf0", 0.02, 5), Math.PI, 0, 0), s * 0.08, -0.07, 0.3));
+  const headG = merge([skull, ...eyes, tongue, ...fangsH]);
   const seg = (r: number, seed: number) => {
     const b = paint2(blob(r, r * 0.8, 0.38, seed, 0.03), belly, green, -r * 0.4, 0, seed);
     const band = T(paint(blob(r * 1.02, r * 0.5, 0.1, seed + 1, 0), dark, 0.05, seed + 1), 0, r * 0.35, 0);
@@ -174,7 +175,7 @@ export function hisslet(): ModelDef {
 }
 
 export function rookbeak(): ModelDef {
-  const black = "#24242e", sheen = "#3a3a52", beak = "#e8b030", eyeC = "#ffd040";
+  const black = "#24242e", sheen = "#3a3a52", beak = "#e8b030", eyeC = "#ff2a18";
   const body = paint2(blob(0.3, 0.3, 0.42, 1, 0.06), "#2e2e3c", black, -0.2, 0.2, 1);
   const head = T(paint(blob(0.22, 0.21, 0.22, 2, 0.04), black, 0.06, 2), 0, 0.26, 0.32);
   const bk = T(R(paint(horn(0.09, 0.32, -0.12, 5), beak, 0.04, 3), Math.PI / 2, 0, 0), 0, 0.22, 0.48);

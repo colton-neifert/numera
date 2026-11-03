@@ -24,7 +24,7 @@ export function hogbrute(): ModelDef {
   const nos = [-1, 1].map((s) => T(paint(blob(0.045, 0.06, 0.03, 10, 0, 5, 4), "#7a3040", 0, 10), s * 0.08, -0.05, 0.53));
   const tusks = [-1, 1].map((s) => T(paint(horn(0.05, 0.2, 0.25, 5), tuskC, 0.03, 11), s * 0.15, -0.2, 0.36));
   const ears = [-1, 1].map((s) => T(R(paint(petal(0.15, 0.32, 0.35, 5), skin, 0.08, 12 + s), 0.5, 0, s * -1.1), s * 0.32, 0.22, 0));
-  const eyes = [-1, 1].flatMap((s) => eye(0.07, "#ffe8a0", "#100804", 14 + s, s).map((g) => T(g, s * 0.16, 0.12, 0.33)));
+  const eyes = [-1, 1].flatMap((s) => eye(0.075, "#ff4a1e", "#100804", 14 + s, s).map((g) => T(g, s * 0.16, 0.12, 0.33)));
   const brow = T(paint(blob(0.3, 0.05, 0.07, 16, 0), "#3a4470", 0.05, 16), 0, 0.22, 0.34);
   const headG = merge([skull, snout, ...nos, ...tusks, ...ears, ...eyes, brow]);
   const arm = () => merge([paint(limb(0.14, 0.12, 0.5, 7), skin, 0.08, 20), T(paint(blob(0.15, 0.14, 0.15, 21, 0.05), "#5a6898", 0.06, 21), 0, -0.58, 0.02)]);
@@ -117,11 +117,12 @@ export function needlewasp(): ModelDef {
 
 /** Ropesnap: a short, quick grass snake (orange-red with a cream belly), same segment rig as Hisslet. */
 export function ropesnap(): ModelDef {
-  const red = "#d85a2a", dark = "#8a2e18", belly = "#f4e0b0", eyeC = "#fff070";
+  const red = "#8a5a2e", dark = "#4a2e14", belly = "#e8cc90", eyeC = "#ff3a1e"; // sheet: brown rope snake
   const skull = paint2(blob(0.22, 0.15, 0.3, 1, 0.04), belly, red, -0.07, 0.05, 1);
   const eyes = [-1, 1].flatMap((s) => eye(0.075, eyeC, "#0c0a04", 2 + s, s).map((g) => T(R(g, 0, s * 0.6, 0), s * 0.13, 0.1, 0.1)));
   const tongue = T(R(paint(petal(0.035, 0.18, 0.3, 4), "#ffd0e0", 0.04, 4), Math.PI / 2, 0, 0), 0, -0.03, 0.42);
-  const headG = merge([skull, ...eyes, tongue]);
+  const fangsR = [-1, 1].map((s) => T(R(paint(horn(0.03, 0.14, -0.2, 4), "#fffaf0", 0.02, 5), Math.PI, 0, 0), s * 0.07, -0.06, 0.27));
+  const headG = merge([skull, ...eyes, tongue, ...fangsR]);
   const seg = (r: number, seed: number) => {
     const b = paint2(blob(r, r * 0.8, 0.32, seed, 0.03), belly, red, -r * 0.4, 0, seed);
     const spot = T(paint(blob(r * 0.5, r * 0.3, 0.12, seed + 1, 0), dark, 0.05, seed + 1), 0, r * 0.62, 0);
@@ -141,7 +142,7 @@ export function ropesnap(): ModelDef {
 }
 
 export function dashclaw(): ModelDef {
-  const green = "#5aa040", back = "#3a7a30", belly = "#e8e0a0", stripe = "#2a5a24", claw = "#f0e8d0", eyeC = "#ffd030";
+  const green = "#5aa040", back = "#3a7a30", belly = "#e8e0a0", stripe = "#2a5a24", claw = "#f0e8d0", eyeC = "#ffb81e";
   const torso = paint2(blob(0.34, 0.36, 0.55, 1, 0.05), belly, green, -0.15, 0.2, 1);
   const stripes = [0, 1, 2].map((i) => T(R(paint(blob(0.3, 0.05, 0.07, 2 + i, 0), stripe, 0.04, 2 + i), 0, 0, 0), 0, 0.3, 0.2 - i * 0.22));
   const neck = T(R(paint(limb(0.17, 0.15, 0.4, 7), green, 0.06, 5), -0.6, 0, 0), 0, 0.1, 0.4);
@@ -172,13 +173,14 @@ export function dashclaw(): ModelDef {
 }
 
 export function brambleback(): ModelDef {
-  const fur = "#7a5a3a", face = "#e8c898", spineC = "#5a8a2a", tip = "#c8e070", eyeC = "#2a1a10";
+  const fur = "#5a3e26", face = "#8a6a48", spineC = "#4a6a20", tip = "#d8e070", eyeC = "#ff3a1e";
   const body = paint2(blob(0.55, 0.42, 0.6, 1, 0.06), "#5a4028", fur, -0.3, 0.2, 1);
   const muzzle = T(paint(blob(0.24, 0.2, 0.2, 2, 0.03), face, 0.05, 2), 0, -0.05, 0.5);
   const nose = T(paint(blob(0.07, 0.06, 0.05, 3, 0), "#2a1a12", 0.02, 3), 0, 0, 0.7);
-  const eyes = [-1, 1].flatMap((s) => eye(0.07, "#ffffff", eyeC, 4 + s, s).map((g) => T(g, s * 0.16, 0.12, 0.52)));
+  const eyes = [-1, 1].flatMap((s) => eye(0.075, eyeC, "#1a0a04", 4 + s, s).map((g) => T(g, s * 0.16, 0.12, 0.52)));
   const feet = [-1, 1].flatMap((s) => [0.3, -0.3].map((z, i) => T(paint(blob(0.12, 0.08, 0.15, 6 + i, 0.02), "#4a3020", 0.04, 6 + i), s * 0.3, -0.38, z)));
-  const bodyG = merge([body, muzzle, nose, ...eyes, ...feet]);
+  const teethB = [-2, -1, 0, 1, 2].map((i) => T(R(paint(horn(0.03, 0.1, 0, 4), "#fff4dc", 0.02, 9 + i), Math.PI, 0, 0), i * 0.06, -0.16, 0.66));
+  const bodyG = merge([body, muzzle, nose, ...eyes, ...feet, ...teethB]);
   // spines: a fan of leafy thorns over the back (scaled flat when it tucks them in)
   const sp: G[] = [];
   let k = 0;
