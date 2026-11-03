@@ -1,0 +1,290 @@
+{
+  "species": {
+    "stingtail": {
+      "sp": "stingtail",
+      "id": "sting-0",
+      "calm": {
+        "st": "idle",
+        "x": 204,
+        "z": -28,
+        "y": 0,
+        "gy": 2.7931870070505016
+      },
+      "calls": {
+        "on": 226,
+        "off": 221,
+        "foes": 5
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 3,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "fight": {
+        "hp": [
+          3,
+          2,
+          1,
+          -1
+        ],
+        "swings": 7,
+        "glances0": 0,
+        "gone": true,
+        "secs": 6.2,
+        "glances": 3,
+        "drops": 2,
+        "lastDrop": {
+          "id": "cut-15.900-7",
+          "kind": "coin",
+          "x": 205.98051703131304,
+          "y": 0.3,
+          "z": -28.013247791761525,
+          "n": 1
+        }
+      }
+    },
+    "gritant": {
+      "sp": "gritant",
+      "id": "ant-0",
+      "calm": {
+        "st": "move",
+        "x": 181.98690362540668,
+        "z": 44.23726358950901,
+        "y": 0,
+        "gy": 0.8385355524459052
+      },
+      "calls": {
+        "on": 265,
+        "off": 256,
+        "foes": 9
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack"
+        ],
+        "hurt": -6,
+        "blocked": 0
+      },
+      "actionState": "move",
+      "fight": {
+        "hp": [
+          1,
+          0
+        ],
+        "swings": 2,
+        "glances0": 0,
+        "gone": true,
+        "secs": 1.8,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cut-37.800-9",
+          "kind": "coin",
+          "x": 182.2237682776457,
+          "y": 0.3,
+          "z": 44.22635283192561,
+          "n": 1
+        }
+      }
+    },
+    "shellbug": {
+      "sp": "shellbug",
+      "id": "beetle-0",
+      "calm": {
+        "st": "idle",
+        "x": -204,
+        "z": -72,
+        "y": 0,
+        "gy": 4.984995216363476
+      },
+      "calls": {
+        "on": 353,
+        "off": 349,
+        "foes": 4
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 2,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "fight": {
+        "hp": [
+          2,
+          1,
+          0
+        ],
+        "swings": 2,
+        "glances0": 0,
+        "gone": true,
+        "secs": 4.9,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-beetle-0-55.20",
+          "kind": "coin",
+          "x": -196.0910697225945,
+          "z": -71.46708909262443,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "webskitter": {
+      "sp": "webskitter",
+      "id": "spider-0",
+      "calm": {
+        "st": "idle",
+        "x": -214,
+        "z": -46,
+        "y": 0,
+        "gy": 4.465034601367017
+      },
+      "calls": {
+        "on": 57,
+        "off": 57,
+        "foes": 0
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 3,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "fight": {
+        "hp": [
+          2,
+          -1
+        ],
+        "swings": 2,
+        "glances0": 0,
+        "gone": true,
+        "secs": 1.9,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-spider-0-67.00",
+          "kind": "coin",
+          "x": -210.00125204542556,
+          "z": -46.000003001466354,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "hisslet": {
+      "sp": "hisslet",
+      "id": "snake-0",
+      "calm": {
+        "st": "idle",
+        "x": 92,
+        "z": -128,
+        "y": 0,
+        "gy": 2.284536332261119
+      },
+      "calls": {
+        "on": 171,
+        "off": 165,
+        "foes": 6
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover",
+          "idle"
+        ],
+        "hurt": 3,
+        "blocked": 0
+      },
+      "actionState": "attack",
+      "fight": {
+        "hp": [
+          2,
+          0
+        ],
+        "swings": 2,
+        "glances0": 0,
+        "gone": true,
+        "secs": 1.9,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-snake-0-79.30",
+          "kind": "heart",
+          "x": 92.88,
+          "z": -128,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "rookbeak": {
+      "sp": "rookbeak",
+      "id": "crow-0",
+      "calm": {
+        "st": "move",
+        "x": 77.96700594948913,
+        "z": -36.072879301800214,
+        "y": 2.278722486650886,
+        "gy": 5.761026692382854
+      },
+      "calls": {
+        "on": 199,
+        "off": 196,
+        "foes": 3
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 2,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "fight": {
+        "hp": [
+          1,
+          0
+        ],
+        "swings": 2,
+        "glances0": 0,
+        "gone": true,
+        "secs": 1.9,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-crow-0-92.45",
+          "kind": "coin",
+          "x": 84.25508655324589,
+          "z": -36.594756479375704,
+          "y": 0.55,
+          "n": 5
+        }
+      }
+    }
+  },
+  "errors": [],
+  "pass": true
+}

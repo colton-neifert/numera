@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { useGame, shieldFacing } from "../../store";
 import { sfx } from "../../audio";
 import { live } from "../live";
-import { heightAt } from "../field";
+import { heightAt, standingInWater } from "../field";
 import { puffAt, sparkAt } from "../fx";
 import { SPAWNS, SPECIES, type SpeciesId } from "./foeDefs";
 import { makeFoe, rollDrop, stepFoe, type Foe, type HeroIn, type Solid } from "./foeBrain";
@@ -74,7 +74,8 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
     case "flitwing":
     case "frostwing":
     case "cinderwing":
-    case "rookbeak": {
+    case "rookbeak":
+    case "needlewasp": {
       const body = P("body"), wl = P("wingL"), wr = P("wingR");
       let flap = Math.sin(c * 15) * 0.9, spread = 0, pitch = 0, spin = 0;
       if (st === "idle") flap = Math.sin(c * 10) * 0.75;
@@ -86,6 +87,7 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
       wr.rotation.set(0, -spread, flap);
       wl.rotation.set(0, spread, -flap);
       body.rotation.set(pitch, spin, 0);
+      if (sp === "needlewasp") { const b = Math.sin(c * 42) * 0.55; wr.rotation.set(0, -0.2, b); wl.rotation.set(0, 0.2, -b); if (st === "attack") body.rotation.x = 1.0; } // buzzing, stinger-first dive
       if (sp === "rookbeak") { wr.rotation.z *= 0.7; wl.rotation.z *= 0.7; if (st === "idle" || st === "move") body.rotation.z = Math.sin(c * 0.9) * 0.25; } // big slow wingbeats, banking glide
       body.position.y = Math.sin(c * (sp === "rookbeak" ? 7 : 15)) * 0.05;
       break;
@@ -193,12 +195,15 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
       body.rotation.set(0, 0, roll);
       break;
     }
-    case "hisslet": {
+    case "hisslet":
+    case "ropesnap": {
       const s0 = P("seg0"), s1 = P("seg1"), s2 = P("seg2"), s3 = P("seg3"), head = P("head");
-      const sp2 = st === "move" ? 7 : 2.2, amp = st === "move" ? 0.45 : 0.18;
+      const sp2 = st === "attack" && sp === "ropesnap" ? 16 : st === "move" ? 7 : 2.2, amp = st === "move" || (st === "attack" && sp === "ropesnap") ? 0.45 : 0.18;
       let rear = 0, lunge = 0, roll = 0, jaw = 0;
-      if (st === "windup") rear = Math.min(1, age / 0.35);
-      if (st === "attack") { rear = 0.4; lunge = Math.min(1, age / 0.1); jaw = 0.4; }
+      const dart = sp === "ropesnap";
+      if (st === "windup") rear = Math.min(1, age / 0.35) * (dart ? 0.6 : 1);
+      if (st === "attack" && !dart) { rear = 0.4; lunge = Math.min(1, age / 0.1); jaw = 0.4; }
+      if (st === "attack" && dart) jaw = 0.4; // darting flat and straight
       if (st === "recover") { lunge = Math.max(0, 1 - age * 1.2); rear = 0; } // stretched out flat: the opening
       if (st === "stun" || st === "hit") roll = Math.sin(age * 30) * 0.3;
       if (st === "defeat") roll = Math.min(Math.PI * 0.9, age * 5);
@@ -208,6 +213,66 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
       s2.rotation.set(0, Math.sin(c * sp2 - 2) * amp, 0);
       s3.rotation.set(0, -Math.sin(c * sp2 - 3) * amp, 0);
       head.rotation.x = -jaw * 0.3 + (st === "windup" ? Math.sin(c * 20) * 0.05 : 0);
+      break;
+    }
+    case "hogbrute":
+    case "rattlebones": {
+      const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
+      const bones = sp === "rattlebones";
+      let walk = 0, amp = 0, lean = 0, roll = 0, wep = bones ? -0.5 : -0.2, guard = bones ? -1.1 : -0.15, headY = 0, headX = 0, drop = 0;
+      if (st === "idle") { headY = Math.sin(c * 0.8) * 0.5; wep += Math.sin(c * 1.4) * 0.05; }
+      if (st === "move") { walk = c * (bones ? 9 : 6); amp = bones ? 0.6 : 0.5; roll = Math.sin(walk) * 0.08; }
+      if (st === "windup") {
+        const u = Math.min(1, age / 0.45);
+        if (bones) { wep = -0.5 - 2.2 * u; lean = -0.15 * u; } else { wep = -0.2 + 0.7 * u; lean = -0.2 * u; } // sword up / spear drawn back
+      }
+      if (st === "attack") {
+        const u = Math.min(1, age / 0.12);
+        if (bones) { wep = -2.7 + 3.4 * u; lean = 0.3 * u; } else { wep = 0.5 - 1.9 * u; lean = 0.35 * u; } // chop / thrust
+      }
+      if (st === "recover") { wep = bones ? 0.7 : -1.4; lean = 0.32; guard = 0.2; headX = 0.2; } // weapon stuck out, guard down: the opening
+      if (st === "stun") { roll = Math.sin(c * 5) * 0.2; headY = Math.sin(c * 8) * 0.5; guard = 0.4; wep = 0.3; lean = -0.12; }
+      if (st === "hit") { lean = -0.3; roll = Math.sin(age * 30) * 0.15; guard = 0.1; }
+      if (st === "defeat") { lean = bones ? 0 : -Math.min(1.45, age * 3); drop = bones ? Math.min(1, age * 2.2) : 0; guard = 0.6; wep = 0.6; }
+      ll.rotation.x = Math.sin(walk) * amp;
+      lr.rotation.x = -Math.sin(walk) * amp;
+      al.rotation.set(guard - Math.sin(walk) * amp * 0.3, bones ? 0.5 : 0, -0.2 - drop * 0.9);
+      ar.rotation.set(wep, 0, 0.15 + drop * 0.9);
+      body.rotation.set(lean, 0, roll);
+      body.scale.set(1, 1 - drop * 0.55, 1); // Rattlebones clatters into a heap of bones (no gore)
+      body.position.y = (bones ? 0.5 : 0.46) + Math.abs(Math.sin(walk)) * 0.05 - drop * 0.3;
+      head.rotation.set(headX + drop * 0.8, headY, drop * 0.6);
+      break;
+    }
+    case "dashclaw": {
+      const body = P("body"), head = P("head"), tail = P("tail"), ll = P("legL"), lr = P("legR");
+      let walk = 0, amp = 0, crouch = 0, pitch = 0.05, tuck = 0, roll = 0, headX = Math.sin(c * 1.7) * 0.12;
+      if (st === "move") { walk = c * 11; amp = 0.6; pitch = 0.15; }
+      if (st === "windup") { crouch = -0.25 * Math.min(1, age / 0.3); pitch = 0.25; headX = -0.25; }
+      if (st === "attack") { tuck = 0.7; pitch = -0.1; headX = 0.3; }
+      if (st === "recover") { const u = Math.min(1, age / 0.3); crouch = -0.22 * (1 - u); pitch = 0.3 * (1 - u); }
+      if (st === "stun" || st === "hit") { roll = Math.sin(age * 25) * 0.25; headX = Math.sin(c * 8) * 0.4; }
+      if (st === "defeat") roll = Math.min(1.5, age * 3.2);
+      ll.rotation.x = Math.sin(walk) * amp + tuck;
+      lr.rotation.x = -Math.sin(walk) * amp + tuck;
+      body.position.y = 0.86 + crouch + Math.abs(Math.sin(walk)) * 0.06;
+      body.rotation.set(pitch, 0, roll);
+      head.rotation.x = headX - pitch * 0.6;
+      tail.rotation.set(-pitch * 0.8, Math.sin(c * (st === "move" ? 11 : 2)) * 0.25, 0);
+      break;
+    }
+    case "brambleback": {
+      const body = P("body"), spines = P("spines");
+      let rollX = 0, bob = Math.sin(c * 2.4) * 0.02, tuck = 1, wob = 0;
+      if (st === "move") { rollX = Math.sin(c * 12) * 0.08; bob = Math.abs(Math.sin(c * 12)) * 0.05; }
+      if (st === "windup") { tuck = 1.15; wob = Math.sin(age * 30) * 0.08; }
+      if (st === "attack") { rollX = c * 14; tuck = 1.2; } // rolls at you, spines out
+      if (st === "recover" || st === "stun") { tuck = 0.35; wob = st === "stun" ? Math.sin(c * 6) * 0.2 : 0; } // spines tucked in: strike now
+      if (st === "hit") { tuck = 0.4; wob = Math.sin(age * 40) * 0.2; }
+      if (st === "defeat") { tuck = 0.3; wob = Math.min(1.5, age * 3); }
+      body.rotation.set(rollX, 0, wob);
+      body.position.y = 0.48 + bob;
+      spines.scale.set(1, tuck, 0.6 + tuck * 0.4);
       break;
     }
     case "hopplegs":
@@ -279,7 +344,7 @@ export function CompendiumFoes() {
   const solid = useRef<Solid | null>(null);
   useEffect(() => {
     const w = window as unknown as { __compendium?: unknown };
-    w.__compendium = { list, stats: compendiumStats, spawns: SPAWNS };
+    w.__compendium = { list, stats: compendiumStats, spawns: SPAWNS, wet: SPAWNS.filter((s) => standingInWater(s.x, s.z)).map((s) => s.id) };
     return () => {
       delete w.__compendium;
       for (const L of list) delete live.foeTrack[`cf-${L.foe.id}`];
@@ -319,7 +384,13 @@ export function CompendiumFoes() {
         shot: shotHits(f, def.r * def.scale),
         power,
       };
+      const px = f.x, pz = f.z;
       const ev = stepFoe(f, dt, gs.hp > 0 && !live.mounted ? hero : { ...hero, slash: live.mounted ? hero.slash : null }, solid.current);
+      // ground foes stay out of ponds and creeks (flyers cross them)
+      if (def.ai !== "flyer" && (f.x !== px || f.z !== pz) && standingInWater(f.x, f.z) && !standingInWater(px, pz)) {
+        f.x = px;
+        f.z = pz;
+      }
       for (const e of ev) {
         if (e.k === "noticed" && !L.told && d < def.sight) {
           L.told = true;

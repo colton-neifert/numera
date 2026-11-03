@@ -1,0 +1,385 @@
+{
+  "species": {
+    "tuskrump": {
+      "sp": "tuskrump",
+      "id": "tusk-0",
+      "calm": {
+        "st": "idle",
+        "x": 112,
+        "z": -150,
+        "y": 0,
+        "gy": 8.902174022815384
+      },
+      "calls": {
+        "on": 981,
+        "off": 975,
+        "foes": 6
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 2,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "fight": {
+        "hp": [
+          4,
+          3
+        ],
+        "swings": 40,
+        "glances0": 0,
+        "secs": 34.9,
+        "glances": 0,
+        "drops": 4,
+        "lastDrop": {
+          "id": "cut-45.150-39",
+          "kind": "coin",
+          "x": 115.02447121150115,
+          "y": 0.3,
+          "z": -139.30521162950328,
+          "n": 1
+        }
+      }
+    },
+    "grubgob": {
+      "sp": "grubgob",
+      "id": "gob-0",
+      "calm": {
+        "st": "move",
+        "x": -149.92211097805526,
+        "z": 40.017650933273295,
+        "y": 0,
+        "gy": 2.5170698869778585
+      },
+      "calls": {
+        "on": 123,
+        "off": 117,
+        "foes": 6
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 5,
+        "blocked": 0
+      },
+      "actionState": "attack",
+      "fight": {
+        "hp": [
+          4,
+          3,
+          1,
+          0
+        ],
+        "swings": 4,
+        "glances0": 0,
+        "gone": true,
+        "secs": 3.7,
+        "glances": 0,
+        "drops": 2,
+        "lastDrop": {
+          "id": "cf-gob-0-60.95",
+          "kind": "heart",
+          "x": -146.57877482000376,
+          "z": 39.88770853252117,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "snapvine": {
+      "sp": "snapvine",
+      "id": "snap-0",
+      "calm": {
+        "st": "idle",
+        "x": -70,
+        "z": -168,
+        "y": 0,
+        "gy": 3.7380405552012745
+      },
+      "calls": {
+        "on": 63,
+        "off": 63,
+        "foes": 0
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move",
+          "idle"
+        ],
+        "hurt": 3,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "fight": {
+        "hp": [
+          2,
+          0
+        ],
+        "swings": 2,
+        "glances0": 0,
+        "gone": true,
+        "secs": 1.9,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-snap-0-74.65",
+          "kind": "coin",
+          "x": -70,
+          "z": -168,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "flitwing": {
+      "sp": "flitwing",
+      "id": "bat-0",
+      "calm": {
+        "st": "idle",
+        "x": -190,
+        "z": -40,
+        "y": 2.185842653061885,
+        "gy": 4.912267696124956
+      },
+      "calls": {
+        "on": 75,
+        "off": 72,
+        "foes": 3
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 2,
+        "blocked": 0
+      },
+      "actionState": "attack",
+      "fight": {
+        "hp": [
+          1,
+          0
+        ],
+        "swings": 4,
+        "glances0": 0,
+        "gone": true,
+        "secs": 3.6,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-bat-0-89.40",
+          "kind": "coin",
+          "x": -183.19327475695445,
+          "z": -39.44291683407412,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "frostwing": {
+      "sp": "frostwing",
+      "id": "bat-2",
+      "calm": {
+        "st": "idle",
+        "x": -40,
+        "z": 150,
+        "y": 2.5356673131780925,
+        "gy": 8.881214906388513
+      },
+      "calls": {
+        "on": 628,
+        "off": 625,
+        "foes": 3
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 4,
+        "blocked": 0
+      },
+      "actionState": "attack",
+      "fight": {
+        "hp": [
+          1,
+          0
+        ],
+        "swings": 4,
+        "glances0": 0,
+        "gone": true,
+        "secs": 3.7,
+        "glances": 0,
+        "drops": 2,
+        "lastDrop": {
+          "id": "cf-bat-2-103.90",
+          "kind": "coin",
+          "x": -34.416869887284776,
+          "z": 151.24996995661255,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "cinderwing": {
+      "sp": "cinderwing",
+      "id": "bat-4",
+      "calm": {
+        "st": "move",
+        "x": 197.7683738913185,
+        "z": 91.24017300944323,
+        "y": 2.2229711837433577,
+        "gy": 2.382784205380921
+      },
+      "calls": {
+        "on": 885,
+        "off": 882,
+        "foes": 3
+      },
+      "engage": {
+        "states": [
+          "attack",
+          "recover",
+          "move",
+          "windup"
+        ],
+        "hurt": 4,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "fight": {
+        "hp": [
+          1,
+          0
+        ],
+        "swings": 2,
+        "glances0": 0,
+        "gone": true,
+        "secs": 1.9,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-bat-4-117.05",
+          "kind": "coin",
+          "x": 201.25777080251467,
+          "z": 86.69222646417374,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "hopplegs": {
+      "sp": "hopplegs",
+      "id": "hop-0",
+      "calm": {
+        "st": "idle",
+        "x": -112,
+        "z": 104,
+        "y": 0,
+        "gy": 16.212682946465836
+      },
+      "calls": {
+        "on": 1105,
+        "off": 1095,
+        "foes": 10
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 1,
+        "blocked": 0
+      },
+      "actionState": "attack",
+      "fight": {
+        "hp": [
+          2,
+          0
+        ],
+        "swings": 2,
+        "glances0": 0,
+        "gone": true,
+        "secs": 1.8,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-hop-0-130.50",
+          "kind": "coin",
+          "x": -108.03408638301885,
+          "z": 102.80048421499254,
+          "y": 0.55,
+          "n": 5
+        }
+      }
+    },
+    "emberhop": {
+      "sp": "emberhop",
+      "id": "hop-2",
+      "calm": {
+        "st": "move",
+        "x": 186.7182690247097,
+        "z": 105.6618725451282,
+        "y": 0,
+        "gy": 0.621746672483465
+      },
+      "calls": {
+        "on": 69,
+        "off": 64,
+        "foes": 5
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 2,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "fight": {
+        "hp": [
+          3,
+          1,
+          -1
+        ],
+        "swings": 3,
+        "glances0": 0,
+        "gone": true,
+        "secs": 2.7,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-hop-2-144.30",
+          "kind": "coin",
+          "x": 187.16032445751165,
+          "z": 103.67374437820284,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    }
+  },
+  "errors": [],
+  "pass": false
+}

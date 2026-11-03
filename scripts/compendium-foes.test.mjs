@@ -150,3 +150,36 @@ test("Shellbug flips (stun) after ramming a raised shield", () => {
   const { seen } = run(f, 8, hero(0, 8, { shieldBlocks: true }));
   assert.ok(seen.has("stun"), [...seen].join());
 });
+
+// ---- batch 3
+test("Hogbrute / Rattlebones guard the front; the opening after their swing lets a front cut land", () => {
+  for (const sp of ["hogbrute", "rattlebones"]) {
+    const f = makeFoe("g", sp, 0, 0, 1);
+    f.yaw = 0; f.st = "idle";
+    assert.ok(stepFoe(f, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && e.glance), `${sp} front glances`);
+    const g = makeFoe("g2", sp, 0, 0, 1);
+    g.yaw = 0; g.st = "recover"; g.t = 0.8;
+    assert.ok(stepFoe(g, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && !e.glance), `${sp} opening`);
+  }
+});
+
+test("Rattlebones staggers (stun) when its chop hits a raised shield", () => {
+  const f = makeFoe("r", "rattlebones", 0, 0, 1);
+  const { seen } = run(f, 8, hero(0, 1.8, { shieldBlocks: true }));
+  assert.ok(seen.has("stun"), [...seen].join());
+});
+
+test("Brambleback's spines guard it until it tucks them in after a roll", () => {
+  const f = makeFoe("b", "brambleback", 0, 0, 1);
+  f.yaw = 0; f.st = "idle";
+  assert.ok(stepFoe(f, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && e.glance));
+  const g = makeFoe("b2", "brambleback", 0, 0, 1);
+  g.yaw = 0; g.st = "stun"; g.t = 1;
+  assert.ok(stepFoe(g, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && !e.glance));
+});
+
+test("Dashclaw can't be cut mid-leap, only on the ground", () => {
+  const f = makeFoe("d", "dashclaw", 0, 0, 1);
+  f.st = "attack"; f.t = 0.4; f.y = 1.5; f.sx = 0; f.sz = 0; f.ex = 0; f.ez = 3;
+  assert.ok(stepFoe(f, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && e.glance));
+});

@@ -42,21 +42,23 @@ export function stingtail(): ModelDef {
   const bodyG = merge([...segs, head, ...eyes, mouth]);
   // tail: 5 beads rising in a curl, ending in a hooked stinger (pivot at the body's back)
   const tailParts: G[] = [];
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 4) * 2.2;
-    tailParts.push(T(paint(blob(0.15 - i * 0.012, 0.15 - i * 0.012, 0.17, 20 + i, 0.04), i % 2 ? shell : plate, 0.08, 20 + i), 0, Math.sin(a) * 0.75, -Math.cos(a) * 0.4 + 0.1));
+  // tail: 9 beads arching up from the back and over the body (sheet: tail curled high), stinger hooked forward
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 8) * 2.45;
+    const r0 = 0.19 - i * 0.011;
+    tailParts.push(T(paint(blob(r0, r0, r0 * 1.15, 20 + i, 0.04), i % 2 ? shell : plate, 0.08, 20 + i), 0, Math.sin(a) * 1.0, 0.5 * (1 - Math.cos(a)) - 0.12));
   }
-  const sting = paint(horn(0.07, 0.3, 0.6, 5), "#e8d8a8", 0.04, 30);
-  R(sting, 2.2, 0, 0);
-  T(sting, 0, 0.72, 0.42);
-  const bulb = T(paint(blob(0.12, 0.12, 0.14, 31, 0.03), "#c83a2a", 0.06, 31), 0, 0.76, 0.3);
+  const sting = paint(horn(0.08, 0.34, 0.5, 5), "#f0e0b0", 0.04, 30);
+  R(sting, 2.3, 0, 0);
+  T(sting, 0, 0.62, 0.92);
+  const bulb = T(paint(blob(0.15, 0.14, 0.17, 31, 0.03), "#c83a2a", 0.06, 31), 0, 0.68, 0.82);
   const tailG = merge([...tailParts, sting, bulb]);
   const claw = (s: number) => {
-    const arm = paint(limb(0.07, 0.06, 0.42, 6), shell, 0.08, 40);
+    const arm = paint(limb(0.1, 0.09, 0.5, 6), shell, 0.08, 40);
     R(arm, -1.45, s * -0.5, 0);
-    const pinA = T(R(paint(horn(0.09, 0.34, 0.25, 5), plate, 0.06, 41), -1.6, 0, s * 0.3), s * 0.18, 0.02, 0.38);
-    const pinB = T(R(paint(horn(0.07, 0.28, -0.25, 5), dark, 0.06, 42), -1.6, 0, s * -0.4), s * 0.1, -0.03, 0.38);
-    const palm = T(paint(blob(0.15, 0.11, 0.16, 43, 0.04), plate, 0.06, 43), s * 0.12, 0, 0.34);
+    const pinA = T(R(paint(horn(0.13, 0.46, 0.3, 5), "#2a1e16", 0.06, 41), -1.6, 0, s * 0.3), s * 0.22, 0.03, 0.56);
+    const pinB = T(R(paint(horn(0.1, 0.38, -0.3, 5), "#1a120c", 0.06, 42), -1.6, 0, s * -0.4), s * 0.1, -0.03, 0.56);
+    const palm = T(paint(blob(0.22, 0.16, 0.24, 43, 0.04), "#3a2a20", 0.06, 43), s * 0.15, 0, 0.48);
     return merge([arm, palm, pinA, pinB]);
   };
   const legs = merge([legSet(1, 4, [0.1, -0.15, -0.4, -0.65], 0.6, shell, dark, 50, 0), legSet(-1, 4, [0.1, -0.15, -0.4, -0.65], 0.6, shell, dark, 60, 0)]);
@@ -110,11 +112,11 @@ export function shellbug(): ModelDef {
     const p = dome.getAttribute("position");
     for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) p.setY(i, p.getY(i) * 0.1);
   }
-  const stripes = [-1, 1].map((s) => T(R(paint(blob(0.07, 0.05, 0.55, 7, 0), gold, 0.05, 7), 0, 0, s * 0.5), s * 0.28, 0.27, -0.02));
+  const stripes = [-1, 1].map((s) => T(R(paint(blob(0.12, 0.06, 0.58, 7, 0), gold, 0.05, 7), 0, 0, s * 0.5), s * 0.3, 0.26, -0.02));
   const seam = T(paint(blob(0.03, 0.04, 0.62, 8, 0), "#141210", 0.02, 8), 0, 0.36, 0);
   const shellG = merge([dome, ...stripes, seam]);
-  const legsL = legSet(-1, 3, [0.3, 0, -0.3], 0.62, black, "#1a1612", 20, 0);
-  const legsR = legSet(1, 3, [0.3, 0, -0.3], 0.62, black, "#1a1612", 30, 0);
+  const legsL = legSet(-1, 3, [0.3, 0, -0.3], 1.0, "#3a3028", "#2a2218", 20, 0.02);
+  const legsR = legSet(1, 3, [0.3, 0, -0.3], 1.0, "#3a3028", "#2a2218", 30, 0.02);
   return {
     height: 0.9,
     parts: [

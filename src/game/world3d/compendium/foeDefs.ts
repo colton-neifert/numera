@@ -5,7 +5,8 @@
 export type FoeAi = "charger" | "flyer" | "brute" | "biter" | "hopper";
 export type SpeciesId =
   | "tuskrump" | "flitwing" | "frostwing" | "cinderwing" | "grubgob" | "snapvine" | "hopplegs" | "emberhop"
-  | "stingtail" | "gritant" | "shellbug" | "webskitter" | "hisslet" | "rookbeak";
+  | "stingtail" | "gritant" | "shellbug" | "webskitter" | "hisslet" | "rookbeak"
+  | "hogbrute" | "rattlebones" | "needlewasp" | "ropesnap" | "dashclaw" | "brambleback";
 export type DropKind = "coin" | "heart" | "seed" | "arrow";
 
 export type Species = {
@@ -107,6 +108,37 @@ export const SPECIES: Record<SpeciesId, Species> = {
     tip: "Rookbeak! It circles high, then swoops. Cut it on the way down, or knock it out with a seed.",
     drops: [["none", 0, 2], ["coin", 1, 3], ["coin", 5, 1]], poof: "dust",
   },
+  // ---- batch 3: field brutes, bones, and quick little biters
+  hogbrute: {
+    id: "hogbrute", name: "Hogbrute", card: "Moblin", ai: "brute", hp: 6, dmg: 6, sight: 14, speed: 2.3, r: 1.0, scale: 1.15, guard: true,
+    tip: "Hogbrute! Its spear guards the front. Dodge the thrust, then hit it while it's stuck out, or go round its back.",
+    drops: [["coin", 20, 1], ["coin", 5, 3], ["heart", 1, 3]], poof: "dust",
+  },
+  rattlebones: {
+    id: "rattlebones", name: "Rattlebones", card: "Stalfos", ai: "brute", hp: 4, dmg: 4, sight: 12, speed: 3, r: 0.8, scale: 1, guard: true,
+    tip: "Rattlebones blocks with its shield! Shield its chop so it staggers, then cut. Or slip round to its side.",
+    drops: [["coin", 5, 3], ["heart", 1, 2], ["arrow", 5, 1]], poof: "dust",
+  },
+  needlewasp: {
+    id: "needlewasp", name: "Needlewasp", card: "Stinger", ai: "flyer", hp: 1, dmg: 3, sight: 13, speed: 5.5, r: 0.55, scale: 1,
+    tip: "Needlewasp! It dives stinger-first. Raise your shield, then cut it as it pulls up.",
+    drops: [["none", 0, 2], ["coin", 1, 3], ["heart", 1, 1]], poof: "spark",
+  },
+  ropesnap: {
+    id: "ropesnap", name: "Ropesnap", card: "Rope", ai: "charger", hp: 1, dmg: 2, sight: 11, speed: 9, r: 0.55, scale: 1,
+    tip: "Ropesnap! It darts straight at you when you line up. Side-step, then cut it.",
+    drops: [["coin", 1, 3], ["heart", 1, 2], ["none", 0, 1]], poof: "leaf",
+  },
+  dashclaw: {
+    id: "dashclaw", name: "Dashclaw", card: "Raptor", ai: "hopper", hp: 3, dmg: 4, sight: 16, speed: 8, r: 0.85, scale: 1.05,
+    tip: "Dashclaw! It leaps at you. You can't hit it mid-air: step aside, then strike as it lands.",
+    drops: [["coin", 5, 3], ["coin", 1, 2], ["heart", 1, 2]], poof: "dust",
+  },
+  brambleback: {
+    id: "brambleback", name: "Brambleback", card: "Thorny", ai: "charger", hp: 3, dmg: 4, sight: 11, speed: 6.5, r: 0.95, scale: 1,
+    tip: "Brambleback! Spines out means don't touch. Wait until it tucks them in after it rolls, then strike.",
+    drops: [["seed", 5, 3], ["coin", 5, 2], ["heart", 1, 2]], poof: "leaf",
+  },
 };
 
 export type Spawn = { id: string; sp: SpeciesId; x: number; z: number; region: string };
@@ -153,4 +185,17 @@ export const SPAWNS: Spawn[] = [
   { id: "snake-1", sp: "hisslet", x: -104, z: -140, region: "Green Vale grass" },
   { id: "crow-0", sp: "rookbeak", x: 78, z: -36, region: "Farm fields" },
   { id: "crow-1", sp: "rookbeak", x: -80, z: -30, region: "Farm fields" },
+  // batch 3 (spots checked with screenshots/_r177spawns.mjs: dry land, no solids)
+  { id: "hog-0", sp: "hogbrute", x: 150, z: -92, region: "East meadow camp" },
+  { id: "hog-1", sp: "hogbrute", x: 158, z: -86, region: "East meadow camp" },
+  { id: "bones-0", sp: "rattlebones", x: -150, z: 110, region: "Rocky rise ruins" },
+  { id: "bones-1", sp: "rattlebones", x: -140, z: 118, region: "Rocky rise ruins" },
+  { id: "wasp-0", sp: "needlewasp", x: 120, z: -100, region: "Flower meadow" },
+  { id: "wasp-1", sp: "needlewasp", x: 126, z: -108, region: "Flower meadow" },
+  { id: "rope-0", sp: "ropesnap", x: 60, z: -150, region: "Green Vale grass" },
+  { id: "rope-1", sp: "ropesnap", x: -60, z: -140, region: "Green Vale grass" },
+  { id: "raptor-0", sp: "dashclaw", x: -60, z: 120, region: "North foothills" },
+  { id: "raptor-1", sp: "dashclaw", x: -50, z: 128, region: "North foothills" },
+  { id: "bramble-0", sp: "brambleback", x: -210, z: 30, region: "West woods" },
+  { id: "bramble-1", sp: "brambleback", x: -170, z: -110, region: "West woods" },
 ];

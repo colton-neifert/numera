@@ -14,8 +14,7 @@ await page.waitForFunction(() => Boolean(window.__compendium), null, { timeout: 
 const species = await L(() => [...new Set(window.__compendium.list.map((L) => L.foe.sp))]);
 const out = { species: {}, errors: [] };
 const gameWait = (secs) => L((secs) => new Promise((done) => { const l = window.__gameTest.live(); const t0 = l.playT; const r0 = performance.now(); const tick = () => (l.playT - t0 > secs || performance.now() - r0 > 120000 ? done(l.playT - t0) : requestAnimationFrame(tick)); requestAnimationFrame(tick); }), secs);
-for (const sp of species) {
-  if (ONLY && !ONLY.includes(sp)) continue;
+async function doSpecies(sp) {
   const res = { sp };
   const f0 = await L((sp) => { const L = window.__compendium.list.find((L) => L.foe.sp === sp && L.foe.st !== "gone"); return { id: L.foe.id, x: L.foe.homeX, z: L.foe.homeZ }; }, sp);
   res.id = f0.id;
@@ -39,7 +38,7 @@ for (const sp of species) {
   // draw calls with and without this species' group visible
   res.calls = await L((id) => { const s = window.__three; const r = s.gl; const g = s.scene.getObjectByName("compendium-foes"); r.info.autoReset = false; r.info.reset(); r.render(s.scene, s.camera); const on = r.info.render.calls; g.visible = false; r.info.reset(); r.render(s.scene, s.camera); const off = r.info.render.calls; g.visible = true; r.info.autoReset = true; return { on, off, foes: on - off }; }, f0.id);
   // 2) notice + attack: hero 3.5 m in front (charger: 9 m), stand still, shield down
-  const near = sp === "tuskrump" ? 9 : sp === "snapvine" ? 3 : 4;
+  const near = sp === "tuskrump" || sp === "shellbug" ? 9 : sp === "snapvine" ? 3 : 4;
   await L(([f, near]) => { const l = window.__gameTest.live(); l.shotCam = null; l.warpTo = { x: f.x + near, z: f.z }; }, [f0, near]);
   await page.waitForTimeout(2000);
   const seen = await L((id) => new Promise((done) => { const L = window.__compendium.list.find((L) => L.foe.id === id); const l = window.__gameTest.live(); const t0 = l.playT; const r0 = performance.now(); const s = new Set(); let shot = false; const hurt0 = window.__compendium.stats.hurt; const blk0 = window.__compendium.stats.blocked;
@@ -55,17 +54,19 @@ for (const sp of species) {
   const fight = { hp: [], swings: 0, glances0: await L(() => window.__compendium.stats.glance) };
   const drops0 = await L(() => window.__gameTest.live().drops.length);
   const tStart = await L(() => window.__gameTest.live().playT);
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 160; k++) {
     const st = await L((id) => {
       const L = window.__compendium.list.find((L) => L.foe.id === id); const f = L.foe; const l = window.__gameTest.live();
       // step in beside/behind it (OoT: circle to its side), face it
       const bx = f.x - Math.sin(f.yaw + 0.9) * 1.3, bz = f.z - Math.cos(f.yaw + 0.9) * 1.3;
-      if (Math.hypot(l.x - bx, l.z - bz) > 0.6 && f.st !== "gone") { l.x = bx; l.z = bz; }
+      const chg = f.sp === "tuskrump" || f.sp === "shellbug"; if (Math.hypot(l.x - bx, l.z - bz) > 0.6 && f.st !== "gone" && (!chg || f.st === "recover" || f.st === "stun" || f.st === "hit")) { l.x = bx; l.z = bz; }
       l.holding = "sword"; l.yaw = Math.atan2(-(f.x - l.x), -(f.z - l.z));
       return { st: f.st, hp: f.hp, t: l.playT, swinging: l.swinging };
     }, f0.id);
     if (fight.hp[fight.hp.length - 1] !== st.hp) fight.hp.push(st.hp);
     if (st.st === "gone" || st.t - tStart > 40) { fight.gone = st.st === "gone"; break; }
+    // chargers (boar, beetle): OoT style, only cut while it is dizzy / recovering after a charge
+    if ((sp === "tuskrump" || sp === "shellbug") && st.st !== "recover" && st.st !== "stun" && st.st !== "hit") { await gameWait(0.15); continue; }
     await page.keyboard.down("KeyV"); await page.waitForTimeout(80); await page.keyboard.up("KeyV");
     fight.swings++;
     await gameWait(0.7);
@@ -78,6 +79,17 @@ for (const sp of species) {
   await page.screenshot({ path: `${OUT}/${sp}-defeat.png` });
   out.species[sp] = res;
   console.log(sp, JSON.stringify(res));
+}
+for (const sp of species) {
+  if (ONLY && !ONLY.includes(sp)) continue;
+  for (let tries = 0; tries < 3; tries++) {
+    try { await doSpecies(sp); break; } catch (e) {
+      console.log("retry", sp, String(e).slice(0, 120));
+      await page.waitForFunction(() => Boolean(window.__gameTest && window.__compendium), null, { timeout: 240000 });
+      await L(() => { const g = window.__gameTest; g.set({ hasSword: true, hasShield: true, holding: "sword" }); const l = g.live(); l.god = true; });
+      await page.waitForTimeout(3000);
+    }
+  }
 }
 out.errors = errors.slice(0, 20);
 const all = Object.values(out.species);
