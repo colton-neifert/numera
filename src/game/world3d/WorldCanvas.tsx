@@ -3992,7 +3992,7 @@ function Player({
             if (flip) live.flipLand = 0;
             live.hop = null;
             live.hopRecover = 0.16;
-            live.landSquash = Math.max(live.landSquash, flip ? 0.3 : 0.7);
+            live.landSquash = flip ? 0.35 : Math.max(live.landSquash, 0.7); // flip: the thud above set 1; the knees take it
           }
         } else {
           // Brief 8 auto-jump: running off a real ledge (the floor drops > 0.7 m under a grounded hero moving
