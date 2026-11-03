@@ -3724,18 +3724,18 @@ export function Humanoid({
           ) : null}
           {!hero && moodId ? (
             // Run 176: Mira's small harp at the chest (frame + strings).
-            <group ref={harpG} visible={false} position={[0.12, 0.35, -0.22]} rotation={[0.15, -0.4, 0.2]}>
-              <mesh position={[0, 0.12, 0]} castShadow>
-                <torusGeometry args={[0.16, 0.018, 6, 18, Math.PI * 1.15]} />
+            <group ref={harpG} visible={false} position={[0.14, 0.28, -0.2]} rotation={[0.2, -0.55, 0.15]} scale={kid ? 1.15 : 1.05}>
+              <mesh position={[0, 0.14, 0]} castShadow>
+                <torusGeometry args={[0.18, 0.022, 6, 18, Math.PI * 1.15]} />
                 {lamb("#c9a06a")}
               </mesh>
               <mesh position={[0.02, -0.02, 0]} rotation={[0, 0, 0.15]} castShadow>
-                <boxGeometry args={[0.04, 0.28, 0.03]} />
+                <boxGeometry args={[0.045, 0.32, 0.035]} />
                 {lamb("#a87840")}
               </mesh>
-              {[-0.06, -0.02, 0.02, 0.06].map((x, i) => (
-                <mesh key={i} position={[x, 0.08, 0.01]}>
-                  <boxGeometry args={[0.006, 0.2 - Math.abs(x) * 0.4, 0.006]} />
+              {[-0.07, -0.025, 0.02, 0.065].map((x, i) => (
+                <mesh key={i} position={[x, 0.1, 0.012]}>
+                  <boxGeometry args={[0.007, 0.22 - Math.abs(x) * 0.4, 0.007]} />
                   {lamb("#efe6d4")}
                 </mesh>
               ))}
@@ -3743,18 +3743,18 @@ export function Humanoid({
           ) : null}
           {!hero && moodId ? (
             // Run 176: Tallow/Bram trumpet at the lips.
-            <group ref={trumpetG} visible={false} position={[0.18, 0.62, -0.28]} rotation={[0.05, -0.2, -0.15]}>
+            <group ref={trumpetG} visible={false} position={[0.2, kid ? 0.55 : 0.62, -0.3]} rotation={[0.08, -0.25, -0.12]} scale={kid ? 1.2 : 1.1}>
               <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-                <cylinderGeometry args={[0.022, 0.016, 0.38, 10]} />
-                {lamb("#c9a227")}
+                <cylinderGeometry args={[0.026, 0.018, 0.42, 10]} />
+                {lamb("#e0b030")}
               </mesh>
-              <mesh position={[0.22, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-                <cylinderGeometry args={[0.055, 0.02, 0.08, 12]} />
-                {lamb("#e8c040")}
+              <mesh position={[0.24, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+                <cylinderGeometry args={[0.07, 0.024, 0.1, 12]} />
+                {lamb("#f0d050")}
               </mesh>
-              <mesh position={[-0.16, 0.04, 0]} rotation={[0.4, 0, 0]}>
-                <torusGeometry args={[0.045, 0.012, 6, 12]} />
-                {lamb("#c9a227")}
+              <mesh position={[-0.17, 0.045, 0]} rotation={[0.4, 0, 0]}>
+                <torusGeometry args={[0.05, 0.014, 6, 12]} />
+                {lamb("#e0b030")}
               </mesh>
             </group>
           ) : null}
