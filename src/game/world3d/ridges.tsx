@@ -50,13 +50,13 @@ function ringNoise(t: number, n: number, seed: number) {
 // Run 158 OOT_CANYON: rock tones warmed to the canyon-wall brown/tan so the outer ridge matches the new border.
 const R_GRASS = new THREE.Color("#5c9a38");
 const R_GRASS2 = new THREE.Color("#78a845");
-const R_ROCK = new THREE.Color("#9c7f5a");
-const R_ROCK2 = new THREE.Color("#856a4a");
-const R_DARK = new THREE.Color("#64503a");
-const R_EARTH = new THREE.Color("#9a7450");
+const R_ROCK = new THREE.Color("#a8875c"); // Run 177: warmer OoT canyon tan
+const R_ROCK2 = new THREE.Color("#8f6f48");
+const R_DARK = new THREE.Color("#6a5238");
+const R_EARTH = new THREE.Color("#a67a4e");
 const R_RUST = new THREE.Color("#a0583a");
 const R_SAND = new THREE.Color("#d2bc96");
-const R_TAN = new THREE.Color("#b89a72");
+const R_TAN = new THREE.Color("#c4a678");
 
 /**
  * The heartland ring as one faceted ridge: rolling grassy shoulders, crags of warm rock, and real slopes
@@ -178,8 +178,8 @@ export function ridgeGeo() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  const fine = subdivideRock(geo, { levels: 2, amp: 4.6, freq: 0.055, ground: heightAt }); // Run 177: stronger rock grain vs flat cardboard faces
-  smoothByPosition(fine, 48);
+  const fine = subdivideRock(geo, { levels: 2, amp: 5.4, freq: 0.06, ground: heightAt }); // Run 177: stronger rock grain vs flat cardboard faces
+  smoothByPosition(fine, 28);
   fine.computeBoundingSphere();
   return fine;
 }
@@ -189,7 +189,7 @@ function RidgeRocks() {
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
-      <primitive object={rockDetailMaterial(0.08, 1.15)} attach="material" />
+      <primitive object={rockDetailMaterial(0.07, 1.35)} attach="material" />
     </mesh>
   );
 }
