@@ -16,7 +16,8 @@ export function aiming() {
 export function aimCamPose(out: { eye: THREE.Vector3; look: THREE.Vector3 }) {
   const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
   const rx = Math.cos(live.yaw), rz = -Math.sin(live.yaw);
-  out.eye.set(live.x - fx * 1.2 + rx * 0.64, live.y + 1.68, live.z - fz * 1.2 + rz * 0.64);
+  // Run 177 AIM_CLOSE: snug beside the drawn bow/sling (was 1.2 back / 0.64 right — read a bit far).
+  out.eye.set(live.x - fx * 0.78 + rx * 0.52, live.y + 1.62, live.z - fz * 0.78 + rz * 0.52);
   const p = aimPoint();
   out.look.set(p.x, p.y, p.z);
   return out;

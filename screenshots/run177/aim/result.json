@@ -1,0 +1,12 @@
+{
+  "wink": {
+    "wink": true,
+    "pull": 0,
+    "holding": "bow"
+  },
+  "wink2": {
+    "wink": true,
+    "pull": 0,
+    "holding": "sling"
+  }
+}
