@@ -327,4 +327,4 @@ export function HookModel({ scale = 1 }: { scale?: number }) {
 }
 
 // QA probe (brief 20 phase 9d): the live module's aim and temple targets (a dynamic import can load a second copy).
-if (typeof window !== "undefined") (window as unknown as { __hookshot?: unknown }).__hookshot = { hookAim, rings: () => templeHooks.length };
+if (typeof window !== "undefined") (window as unknown as { __hookshot?: unknown }).__hookshot = { hookAim, fireHook, hookMovers, rings: () => templeHooks.length };
