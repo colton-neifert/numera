@@ -1016,7 +1016,8 @@ const _reinZ = new THREE.Vector3(0, 0, 1);
 /** Hero gait speed: the smaller of what the stick asks for and what the hero actually covered, so legs stop
  *  cycling against a wall and the stride cadence tracks the ground under the feet instead of the intent. */
 function heroMove() {
-  return Math.min(Math.abs(live.speed), live.groundSpeed);
+  // Run 177 ZTARGET_STRAFE: a locked-on sidestep is a real gait too (it used to read 0 and slide him sideways).
+  return Math.min(Math.max(Math.abs(live.speed), Math.abs(live.strafe)), live.groundSpeed);
 }
 
 /** Child build: legs 84% of an adult's (relative), narrower frame, overall a bit taller than the old 0.78 shrink. */
@@ -2807,8 +2808,17 @@ export function Humanoid({
     const weight = walk ? 0 : Math.sin(phase.current * 0.32);
     const lAir = Math.max(0, step);
     const rAir = Math.max(0, -step);
-    if (lLeg.current) lLeg.current.rotation.set(hopping ? -0.45 : slam ? 0.22 : walk ? ce * stride : 0.06 + Math.max(0, weight) * 0.08 + land * 0.3, 0, hero && !walk ? HERO_STANCE : 0.035);
-    if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? -ce * stride : 0.05 + Math.max(0, -weight) * 0.08 + land * 0.3, 0, hero && !walk ? -HERO_STANCE : -0.035);
+    // Run 177 ZTARGET_STRAFE (OoT): locked on and moving sideways = a sidestep walk. The thighs swing out to the side
+    // (the lead leg reaches, the trail leg closes up to it) instead of forward, the feet turn a touch toward the
+    // step, the body stays square to the target and leans a little into the step.
+    const sideK = hero && walk && !hopping && !slam && live.lock ? Math.min(1, Math.max(0, (Math.abs(live.strafe) - Math.abs(live.speed) * 0.6) / Math.max(0.5, Math.abs(live.strafe)))) : 0;
+    const sideDir = live.strafe >= 0 ? 1 : -1;
+    const sideA = sideK * (running ? 0.42 : 0.32);
+    // Lateral hip reach: lead thigh steps out, trail closes; forward bob fades as sideK rises.
+    if (lLeg.current) lLeg.current.position.set(-0.15 + sideK * sideDir * (0.02 - ce * 0.05), 0.52, walk ? ce * 0.04 * (1 - sideK) : 0);
+    if (rLeg.current) rLeg.current.position.set(0.15 + sideK * sideDir * (0.02 + ce * 0.05), 0.52, walk ? -ce * 0.04 * (1 - sideK) : 0);
+    if (lLeg.current) lLeg.current.rotation.set(hopping ? -0.45 : slam ? 0.22 : walk ? ce * stride * (1 - sideK * 0.85) : 0.06 + Math.max(0, weight) * 0.08 + land * 0.3, sideK * sideDir * 0.12, hero && !walk ? HERO_STANCE : 0.035 + sideK * (0.06 - ce * sideDir * sideA));
+    if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? -ce * stride * (1 - sideK * 0.85) : 0.05 + Math.max(0, -weight) * 0.08 + land * 0.3, sideK * sideDir * 0.12, hero && !walk ? -HERO_STANCE : -0.035 - sideK * (0.06 + ce * sideDir * sideA));
     // Run 176 OOT_FEEL: planted shin loads a bit more so the heel reads (was 0.12 plant weight).
     if (lShin.current) lShin.current.rotation.x = -(hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.22 : 0.06 + land * 0.6);
     if (rShin.current) rShin.current.rotation.x = -(hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.22 : 0.06 + land * 0.6);
@@ -2982,7 +2992,7 @@ export function Humanoid({
     root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? gaitLean : Math.sin(phase.current * 0.5) * 0.015);
     root.current.rotation.y = walk ? ce * (running ? 0.07 : 0.05) : -0.42 * sideTurn.current; // Run 158 SHIELD_ARM: side-on behind the shield
     if (!walk && sideTurn.current > 0 && torso.current) torso.current.rotation.y += 0.14 * sideTurn.current; // shoulders a touch back to the front
-    root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) : weight * (hero ? 0.04 : 0.02); // Run 148 HERO_IDLE: a readable weight shift
+    root.current.rotation.z = walk ? -ce * (running ? 0.07 : 0.04) * (1 - sideK * 0.5) - sideDir * sideK * 0.07 : weight * (hero ? 0.04 : 0.02); // Run 148 HERO_IDLE: a readable weight shift; Run 177: lean into a sidestep
     if (walk && torso.current) torso.current.rotation.y = -ce * (sprinting ? 0.2 : running ? 0.16 : 0.1);
     root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) * gBob - Math.min(lAir, rAir) * 0.02 : 0) - (walk ? 0 : land * 0.03) - pelvisDrop;
     if (hero && live.shieldKneel) root.current.position.y -= 0.36; // Run 150 SHIELD_KNEEL: down on one knee

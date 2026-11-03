@@ -11,6 +11,9 @@ export const live = {
   /** Measured planar speed (what the hero actually covered last frame, smoothed). live.speed is the intent and
    *  stays high while pushing into a wall; gait cadence and footsteps follow this one instead. */
   groundSpeed: 0,
+  /** Run 177 ZTARGET_STRAFE: sideways speed while locked on (m/s, + = to the hero's right); the gait turns into a
+   *  sidestep walk with the body kept square to the target. 0 when not locked. */
+  strafe: 0,
   /** Smoothed turn rate of live.yaw (rad/s), for turn lean and the head leading into a turn. */
   yawRate: 0,
   /** Rider's hands in the hero group's local frame (lx,ly,lz, rx,ry,rz), written while mounted, so the horse can

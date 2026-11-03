@@ -2148,6 +2148,7 @@ function Player({
       getPuzzle: () => puzzle.current,
       getYaw: () => live.yaw,
       getSpeed: () => live.speed,
+      getStrafe: () => live.strafe,
       getX: () => live.x,
       getZ: () => live.z,
       getY: () => live.y,
@@ -3250,6 +3251,7 @@ function Player({
       let fz = -Math.cos(live.yaw);
       let nx: number;
       let nz: number;
+      if (!live.lock || live.hop) live.strafe = 0;
       if (live.hop) {
         live.hop.t += dt;
         nx = live.x + live.hop.vx * dt;
@@ -3270,6 +3272,7 @@ function Player({
         }
         nx = live.x + vxL * dt;
         nz = live.z + vzL * dt;
+        live.strafe = vxL * rx + vzL * rz;
       } else if (wish > 0.08) {
         const view = live.yaw + orbit.current;
         const inv = Math.hypot(wishX, wishZ) || 1;
@@ -4624,8 +4627,9 @@ function Player({
     if (!dismount.current) live.dismountT = 0;
     // Steps follow the distance actually covered: pushing into a wall no longer plays footsteps on the spot,
     // and riding leaves the hoofbeats to the horse instead of layering boot steps under them.
-    if (!freeze && live.grounded && !live.climbing && !live.zipping && !live.mounted && live.groundSpeed > 0.7 && Math.abs(live.speed) > 0.7) {
-      const spd = Math.min(Math.abs(live.speed), live.groundSpeed);
+    // Run 177 ZTARGET_STRAFE: pure sidestep still plants boot steps (live.speed can be ~0 while locked).
+    if (!freeze && live.grounded && !live.climbing && !live.zipping && !live.mounted && live.groundSpeed > 0.7 && Math.max(Math.abs(live.speed), Math.abs(live.strafe)) > 0.7) {
+      const spd = Math.min(Math.max(Math.abs(live.speed), Math.abs(live.strafe)), live.groundSpeed);
       // Steps land on the animation's own heel strikes (leg at full forward swing), not on a separate timer.
       // Brief ground-speed blips (bumping into a wall, a collision push-out) must not tick steps: need ~0.2 s of real motion.
       moveT.current += dt;
