@@ -1,0 +1,122 @@
+// Run 177 COMPENDIUM (pure): every batch foe walks idle -> move -> windup -> attack -> recover, can be hit and
+// defeated, follows its OoT-like weakness, and the drop tables only give real drop kinds.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import ts from "typescript";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const dir = mkdtempSync(join(tmpdir(), "cfoe-"));
+const out = (f) => ts.transpileModule(readFileSync(f, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText.replace(/from "\.\/(\w+)"/g, 'from "./$1.mjs"');
+writeFileSync(join(dir, "foeDefs.mjs"), out("src/game/world3d/compendium/foeDefs.ts"));
+writeFileSync(join(dir, "foeBrain.mjs"), out("src/game/world3d/compendium/foeBrain.ts"));
+const { SPECIES, SPAWNS } = await import(pathToFileURL(join(dir, "foeDefs.mjs")).href);
+const { makeFoe, stepFoe, rollDrop } = await import(pathToFileURL(join(dir, "foeBrain.mjs")).href);
+const dt = 1 / 30;
+const hero = (x, z, extra = {}) => ({ x, z, y: 0, shieldBlocks: false, slash: null, shot: false, power: 0, ...extra });
+function run(f, secs, h, fn) {
+  const seen = new Set(); const evs = [];
+  for (let t = 0; t < secs; t += dt) { const H = typeof h === "function" ? h(t, f) : h; const e = stepFoe(f, dt, H, null); seen.add(f.st); evs.push(...e); if (fn) fn(f, t); }
+  return { seen, evs };
+}
+const NINTENDO = /cucco|lizalfos|keese|bokoblin|moblin|stalfos|darknut|like ?like|wallmaster|dodongo|deku|poe\b|skulltula|wizzrobe|redead|gibdo|iron knuckle|wolfos|tektite|armos|chuchu|peahat|zora|bombchu|moosh|talus/i;
+
+test("names are original (no Nintendo names in game text)", () => {
+  for (const s of Object.values(SPECIES)) { assert.ok(!NINTENDO.test(s.name), s.name); assert.ok(!NINTENDO.test(s.tip), s.tip); }
+});
+
+test("every species attacks a hero standing in reach, then recovers", () => {
+  for (const sp of Object.keys(SPECIES)) {
+    const f = makeFoe("t", sp, 0, 0, 2.3);
+    const d = SPECIES[sp].ai === "charger" ? 8 : SPECIES[sp].ai === "biter" ? 3 : 4;
+    const { seen, evs } = run(f, 8, (t, f) => hero(f.ai === "charger" ? 8 : 0, d));
+    for (const s of ["windup", "attack", "recover"]) assert.ok(seen.has(s) || (s === "recover" && seen.has("stun")), `${sp} ${s} ${[...seen]}`);
+    assert.ok(evs.some((e) => e.k === "attack"), `${sp} attack event`);
+  }
+});
+
+test("calm foes idle and wander near home when nobody is around", () => {
+  for (const sp of Object.keys(SPECIES)) {
+    const f = makeFoe("t", sp, 5, 5, 1.1);
+    const { seen } = run(f, 30, null);
+    assert.ok(seen.has("idle"), sp);
+    assert.ok(Math.hypot(f.x - 5, f.z - 5) < 10, `${sp} stays home`);
+  }
+});
+
+test("sword hits defeat every species (and a defeat ends in gone)", () => {
+  for (const sp of Object.keys(SPECIES)) {
+    const f = makeFoe("t", sp, 0, 0, 3.1);
+    let defeated = false;
+    for (let t = 0; t < 40 && f.st !== "gone"; t += dt) {
+      // stand behind it, swing whenever it is low / open
+      const bx = f.x - Math.sin(f.yaw) * 1.2, bz = f.z - Math.cos(f.yaw) * 1.2;
+      const open = f.st === "recover" || f.st === "stun" || f.st === "idle" || f.st === "move";
+      const e = stepFoe(f, dt, hero(bx, bz, { slash: open ? { x: f.x, z: f.z, r: 2 } : null }), null);
+      if (e.some((x) => x.k === "defeated")) defeated = true;
+    }
+    assert.ok(defeated && f.st === "gone", `${sp} ${f.st} hp ${f.hp}`);
+  }
+});
+
+test("Tuskrump: front hits glance off; a shield block leaves it dizzy for double damage", () => {
+  const f = makeFoe("b", "tuskrump", 0, 0, 1);
+  f.yaw = 0; // facing +z
+  const e = stepFoe(f, dt, hero(0, 1.5, { slash: { x: 0, z: 1, r: 2 } }), null);
+  assert.ok(e.some((x) => x.k === "struck" && x.glance), "glance");
+  assert.equal(f.hp, SPECIES.tuskrump.hp);
+  const g = makeFoe("b2", "tuskrump", 0, 0, 1);
+  let stunned = false;
+  run(g, 4, (t, g) => hero(0, 9, { shieldBlocks: true }), (g) => { if (g.st === "stun") stunned = true; });
+  assert.ok(stunned, "shield stuns the charge");
+  g.st = "stun"; g.t = 1;
+  const hp0 = g.hp;
+  stepFoe(g, dt, hero(0, g.z + 1, { slash: { x: g.x, z: g.z, r: 2 } }), null);
+  assert.equal(g.hp, hp0 - 2);
+});
+
+test("Flitwing: unreachable high up, one hit when it swoops low", () => {
+  const f = makeFoe("w", "flitwing", 0, 0, 1);
+  f.y = 2.4;
+  stepFoe(f, dt, hero(0, 0.5, { slash: { x: 0, z: 0, r: 2 } }), null);
+  assert.equal(f.hp, 1);
+  f.y = 1.2; f.hitCool = 0;
+  const e = stepFoe(f, dt, hero(0, 0.5, { slash: { x: 0, z: 0, r: 2 } }), null);
+  assert.ok(e.some((x) => x.k === "defeated"));
+});
+
+test("Hopplegs: can't be hit in the air", () => {
+  const f = makeFoe("h", "hopplegs", 0, 0, 1);
+  f.st = "attack"; f.t = 0.5; f.y = 1.5; f.sx = 0; f.sz = 0; f.ex = 0; f.ez = 3;
+  stepFoe(f, dt, hero(5, 5, { slash: { x: f.x, z: f.z, r: 2 } }), null);
+  assert.equal(f.hp, SPECIES.hopplegs.hp);
+});
+
+test("Snapvine: guarded while winding up, double damage while stretched out", () => {
+  const f = makeFoe("s", "snapvine", 0, 0, 1);
+  f.st = "windup"; f.t = 0.4;
+  stepFoe(f, dt, hero(0, 2, { slash: { x: 0, z: 0, r: 2 } }), null);
+  assert.equal(f.hp, 2);
+  f.st = "recover"; f.t = 1; f.hitCool = 0;
+  const e = stepFoe(f, dt, hero(0, 2, { slash: { x: 0, z: 0, r: 2 } }), null);
+  assert.ok(e.some((x) => x.k === "defeated"));
+});
+
+test("Grubgob: a shielded club swing makes it wobble (stun)", () => {
+  const f = makeFoe("g", "grubgob", 0, 0, 1);
+  let stun = false, hurt = 0;
+  run(f, 5, (t, f) => hero(0, 1.8, { shieldBlocks: true }), (f) => { if (f.st === "stun") stun = true; });
+  assert.ok(stun);
+  const g = makeFoe("g2", "grubgob", 0, 0, 1);
+  const { evs } = run(g, 5, hero(0, 1.8));
+  hurt = evs.filter((e) => e.k === "hurtHero").length;
+  assert.ok(hurt >= 1, "hits an unshielded hero");
+});
+
+test("drop tables only roll real drop kinds; spawns use known species", () => {
+  const kinds = new Set(["coin", "heart", "seed", "arrow"]);
+  for (const sp of Object.keys(SPECIES)) for (let u = 0; u < 1; u += 0.01) { const d = rollDrop(sp, u); if (d) assert.ok(kinds.has(d.kind) && d.n > 0); }
+  for (const s of SPAWNS) assert.ok(SPECIES[s.sp], s.id);
+  assert.equal(new Set(SPAWNS.map((s) => s.id)).size, SPAWNS.length);
+});

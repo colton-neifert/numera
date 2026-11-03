@@ -1,0 +1,146 @@
+/**
+ * Run 177 COMPENDIUM: chunky, rounded, readable foe geometry in the style of Payton's sheet. Every part is one merged,
+ * vertex-coloured BufferGeometry (built once per species and shared by every copy), so a foe costs 3-7 draw calls
+ * with ONE shared Lambert material. Shapes are lathed / squashed / gently lumped so nothing reads as a raw ball or box.
+ */
+import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+type G = THREE.BufferGeometry;
+
+function hash(i: number, s: number) {
+  return Math.abs(Math.sin(i * 12.9898 + s * 78.233) * 43758.5453) % 1;
+}
+
+/** Paint a geometry one colour with a little per-vertex jitter (hand-painted N64 look). */
+export function paint(g: G, c: string, jitter = 0.07, seed = 1): G {
+  const col = new THREE.Color(c);
+  const n = g.getAttribute("position").count;
+  const a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const k = 1 + (hash(i, seed) - 0.5) * jitter;
+    a[i * 3] = col.r * k;
+    a[i * 3 + 1] = col.g * k;
+    a[i * 3 + 2] = col.b * k;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(a, 3));
+  return g;
+}
+
+/** Vertical two-tone paint: `low` below y0, `high` above y1, blended between (bellies, socks, tips). */
+export function paint2(g: G, low: string, high: string, y0: number, y1: number, seed = 1, axis: 0 | 1 | 2 = 1): G {
+  const a0 = new THREE.Color(low);
+  const a1 = new THREE.Color(high);
+  const p = g.getAttribute("position");
+  const out = new Float32Array(p.count * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const v = axis === 0 ? p.getX(i) : axis === 1 ? p.getY(i) : p.getZ(i);
+    const u = Math.min(1, Math.max(0, (v - y0) / (y1 - y0 || 1)));
+    c.copy(a0).lerp(a1, u * u * (3 - 2 * u));
+    const k = 1 + (hash(i, seed) - 0.5) * 0.07;
+    out[i * 3] = c.r * k;
+    out[i * 3 + 1] = c.g * k;
+    out[i * 3 + 2] = c.b * k;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(out, 3));
+  return g;
+}
+
+export function merge(parts: G[]): G {
+  const list = parts.map((p) => {
+    const q = p.index ? p.toNonIndexed() : p;
+    if (q.getAttribute("uv")) q.deleteAttribute("uv");
+    if (q.getAttribute("normal")) q.deleteAttribute("normal");
+    return q;
+  });
+  const g = mergeGeometries(list)!;
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A lumpy, squashed blob (organic body mass) — low poly, gently noised so it never reads as a perfect ball. */
+export function blob(rx: number, ry: number, rz: number, seed = 1, lump = 0.06, w = 10, h = 8): G {
+  const g = new THREE.SphereGeometry(1, w, h);
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const n = 1 + (Math.sin(x * 3.1 + seed) * Math.cos(z * 2.7 + seed * 1.3) + Math.sin(y * 4.3 + seed * 0.7)) * lump * 0.5;
+    p.setXYZ(i, x * rx * n, y * ry * n, z * rz * n);
+  }
+  return g;
+}
+
+/** Lathed profile around Y: pts are [radius, y] pairs bottom->top. */
+export function lathe(pts: [number, number][], seg = 10): G {
+  return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(0.0001, r), y)), seg);
+}
+
+/** Tapered limb along -Y from the origin (a pivot at the top), length len. */
+export function limb(r0: number, r1: number, len: number, seg = 7): G {
+  const g = new THREE.CylinderGeometry(r0, r1, len, seg, 2);
+  g.translate(0, -len / 2, 0);
+  const cap = new THREE.SphereGeometry(r1, seg, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+  cap.translate(0, -len, 0);
+  const top = new THREE.SphereGeometry(r0, seg, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+  return merge([g, cap, top]);
+}
+
+/** Curved horn / tusk: a cone bent along an arc. dir: tip heads +Y then curls toward +Z by `curl`. */
+export function horn(r: number, len: number, curl = 0.6, seg = 6): G {
+  const g = new THREE.ConeGeometry(r, len, seg, 5);
+  g.translate(0, len / 2, 0);
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    const u = y / len;
+    p.setZ(i, p.getZ(i) + u * u * curl * len);
+  }
+  return g;
+}
+
+/** A flat leaf / ear / wing-claw shape (a squashed cone). */
+export function petal(w: number, len: number, thick = 0.25, seg = 6): G {
+  const g = new THREE.ConeGeometry(w, len, seg, 2);
+  g.scale(1, 1, thick);
+  g.translate(0, len / 2, 0);
+  return g;
+}
+
+/** Eye: white with a dark pupil (and a catchlight), facing +Z. */
+export function eye(r: number, white = "#fff6dc", pupil = "#201410", seed = 1): G[] {
+  const w = paint(blob(r, r, r * 0.7, seed, 0, 8, 6), white, 0.03, seed);
+  const p = paint(blob(r * 0.52, r * 0.6, r * 0.3, seed, 0, 6, 5), pupil, 0.02, seed + 1);
+  p.translate(0, 0, r * 0.55);
+  const shine = paint(blob(r * 0.16, r * 0.16, r * 0.1, seed, 0, 5, 4), "#ffffff", 0, seed);
+  shine.translate(r * 0.18, r * 0.2, r * 0.78);
+  return [w, p, shine];
+}
+
+/** Bat wing membrane: a fan of 3 fingers with scalloped webbing, in the XY plane, root at origin, spanning +X. */
+export function wingFan(span: number, depth: number, skin: string, bone: string, seed = 1): G {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0.08 * depth);
+  shape.lineTo(span * 0.45, 0.42 * depth);
+  shape.lineTo(span, 0.18 * depth);
+  shape.quadraticCurveTo(span * 0.82, -0.1 * depth, span * 0.74, -0.42 * depth);
+  shape.quadraticCurveTo(span * 0.6, -0.22 * depth, span * 0.48, -0.5 * depth);
+  shape.quadraticCurveTo(span * 0.32, -0.3 * depth, span * 0.2, -0.48 * depth);
+  shape.quadraticCurveTo(span * 0.1, -0.2 * depth, 0, -0.22 * depth);
+  const mem = new THREE.ExtrudeGeometry(shape, { depth: 0.025, bevelEnabled: false, curveSegments: 4 });
+  mem.translate(0, 0, -0.012);
+  paint(mem, skin, 0.1, seed);
+  const bones: G[] = [];
+  for (const [ex, ey] of [[span, 0.18], [span * 0.74, -0.42], [span * 0.48, -0.5]] as [number, number][]) {
+    const len = Math.hypot(ex - span * 0.42, ey * depth - 0.4 * depth);
+    const b = new THREE.CylinderGeometry(0.018, 0.03, len, 5);
+    b.rotateZ(Math.PI / 2 - Math.atan2(ey * depth - 0.4 * depth, ex - span * 0.42));
+    b.translate((ex + span * 0.42) / 2, (ey * depth + 0.4 * depth) / 2, 0.015);
+    bones.push(paint(b, bone, 0.05, seed + 3));
+  }
+  const arm = new THREE.CylinderGeometry(0.03, 0.04, span * 0.45, 5);
+  arm.rotateZ(Math.PI / 2 - Math.atan2(0.34 * depth, span * 0.45));
+  arm.translate(span * 0.22, 0.25 * depth, 0.015);
+  bones.push(paint(arm, bone, 0.05, seed + 4));
+  return merge([mem, ...bones]);
+}
