@@ -675,8 +675,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Someone wrote on the back of the sign.",
   "The oak did not talk. It creaked, which is almost talking.":
     "The oak didn't talk. It just creaked.",
-  "Rupees, and a sling-shaped hollow in the dust. Whoever had it went to Sun Hollow.":
-    "Rupees, and a sling-shaped mark in the dust. Someone took the sling to Sun Hollow.",
+  "Rupees, and a sling-shaped hollow in the dust. Whoever had it went to Green Forest.":
+    "Rupees, and a sling-shaped mark in the dust. Someone took the sling to Green Forest.",
   "Rupees. You already carry a sling.":
     "Rupees. You already have a sling.",
   "You bombed a pot. It had coins. That feels excessive.":
