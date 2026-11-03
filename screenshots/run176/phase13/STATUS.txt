@@ -1,4 +1,4 @@
-Brief 20 phase 13 + App Store branding (2026-11-03 ~10:35 AM CT)
+Brief 20 phase 13 + App Store branding (2026-11-03 ~10:37 AM CT)
 
 DONE (phase 13)
 - wayDone + castle altar, iPad HUD, old-save matrix, boss roar loudness
@@ -10,18 +10,16 @@ DONE (phase 13)
 DONE (App Store branding + ship hygiene)
 - Meta description: Legend of Numera (was math-academy)
 - PWA/install name Numera on numera.hppth.com (was Grok App)
-  verified: manifest + install page "Add Numera to your Home Screen"
 - site.json description for OG
-- PWA icons jewel/hero art at 180/192/512 (supersampled); was blank dark 180
+- PWA icons 180/192/512 + 512 maskable (was blank dark 180)
   shots: screenshots/run176/phase13/appstore/
-- PWA plugin tests 41/41; full npm test 364/364
-- listenPlain sling line → Green Forest
+- npm test 364/364; PWA tests 41/41
+- listenPlain sling → Green Forest
 
 REMAINS (do NOT claim App Store–ready)
 - Real-device iPad gesture / Add-to-Home check
-- Maskable icon purpose not added
-- Broader playable polish / checklist leftovers still open
+- Broader playable polish / checklist leftovers
 - Keep executor through Tue→2 AM CT Wed block
 
-LIVE: 20261103T163457Z-fdaa876
-HEAD: fdaa876
+LIVE: 20261103T163624Z-8db2a05
+HEAD: 8db2a05
