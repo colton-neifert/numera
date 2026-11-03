@@ -3104,6 +3104,12 @@ function Player({
             const p = live.foeTrack[f.id] ?? { x: f.x, z: f.z };
             out.push({ id: f.id, kind: /boss|king|queen|lord|giant/i.test(f.kind) ? "boss" : "foe", x: p.x, z: p.z });
           }
+          // Run 177 COMPENDIUM: field foes (compendium/CompendiumFoes.tsx) register as "cf-*" while active.
+          for (const id in live.foeTrack) {
+            if (!id.startsWith("cf-")) continue;
+            const p = live.foeTrack[id]!;
+            if (Math.hypot(p.x - live.x, p.z - live.z) < 26) out.push({ id, kind: "foe", x: p.x, z: p.z });
+          }
           for (const n of npcsIn(worldId)) {
             const p = live.npcPos[n.id] ?? { x: n.x, z: n.z };
             const k = n.kind === "sign" || n.kind === "note" || n.kind === "stone" ? "sign" : n.kind === "well" ? null : "npc";
@@ -3156,7 +3162,7 @@ function Player({
           const brk = TARGET_BREAK[live.lock.kind as TargetKind] ?? 22;
           const blind = !live.house && solidWallBetween(live.x, live.z, p.x, p.z, worldId);
           lockLos.current = blind ? lockLos.current + dt : 0;
-          const gone = (ch && (rt.opened.has(ch.id) || chestAlreadyLooted(worldId, ch)));
+          const gone = (ch && (rt.opened.has(ch.id) || chestAlreadyLooted(worldId, ch))) || (live.lock.id.startsWith("cf-") && !live.foeTrack[live.lock.id]);
           if (Math.hypot(dx, dz) > brk || lockLos.current > 1.2 || gone) live.lock = null;
           else if (!live.hop) {
             // Turn to face the target smoothly (a snap read as a pop on lock-in).
