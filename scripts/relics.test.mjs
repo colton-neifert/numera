@@ -37,9 +37,12 @@ test("breath drains only underwater without the suit and refills", () => {
 });
 
 test("a temple's chest item is never granted outside before that temple is cleared", () => {
+  assert.equal(r.outsideMayGrant("bow", []), false);
+  assert.equal(r.outsideMayGrant("bow", ["meadow", "keep"]), false);
+  assert.equal(r.outsideMayGrant("bow", ["cavern"]), true);
   assert.equal(r.outsideMayGrant("sling", []), false);
-  assert.equal(r.outsideMayGrant("sling", ["meadow", "keep"]), false);
-  assert.equal(r.outsideMayGrant("sling", ["cavern"]), true);
-  assert.equal(r.outsideMayGrant("bow", []), true);
-  assert.equal(r.outsideMayGrant("sling", undefined), false);
+  assert.equal(r.outsideMayGrant("sling", ["grove"]), true);
+  assert.equal(r.outsideMayGrant("hook", []), false);
+  assert.equal(r.outsideMayGrant("hook", ["marsh"]), true);
+  assert.equal(r.outsideMayGrant("bombs", ["crater"]), true);
 });

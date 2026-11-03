@@ -197,7 +197,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
       { id: "ckb", x: 0, z: roomZ(10) + 8, need: "none", kind: "boss" },
     ],
     chests: [
-      { id: "csling", x: 0, z: roomZ(6) + 6, need: "none", coins: 0, item: "sling" },
+      { id: "csling", x: 0, z: roomZ(6) + 6, need: "none", coins: 0, item: "bow" }, // Brief 20 phase 11: BOW (was sling)
       { id: "cheart", x: 14, z: roomZ(3) + 8, need: "none", coins: 0, item: "heart" },
       { id: "ccompass", x: 60, z: roomZ(2), need: "none", coins: 18, item: "compass" },
       { id: "ccoin", x: -8, z: roomZ(9) + 4, need: "none", coins: 24 },
@@ -252,7 +252,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
         z: roomZ(7) + 12,
         yaw: 0,
         colors: ["#e8c040"],
-        caption: "Too far for a sword. A seed from the sling.",
+        caption: "Too far for a sword. An arrow from the bow.",
       },
       {
         x: 0,
@@ -314,7 +314,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     switches: [{ id: "gs", x: -18.4, z: roomZ(1) }],
     doors: doorsFor("g", "plates"),
     keys: [{ id: "gk", x: 22.4, z: roomZ(2), need: "switch" }],
-    chests: prizeChests("g", 0, "bow"),
+    chests: prizeChests("g", 0, "sling"), // Brief 20 phase 11: sling moved here from Sun Hollow (was bow)
     pads: [
       { id: "gpd0", x: -10.2, z: roomZ(3), n: 5, color: "#c9a227" },
       { id: "gpd1", x: 0, z: roomZ(3), n: 2, color: "#6a8a4a" },

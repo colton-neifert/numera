@@ -167,11 +167,11 @@ function pay(n: Nook) {
     }
   } else if (n.pay === "sling") {
     if (!g.hasSling && !outsideMayGrant("sling", g.worldsCleared)) {
-      // The sling is Sun Hollow's chest prize: never hand it out before that temple.
+      // Brief 20 phase 11: the sling is Green Forest's prize; never hand it out before that temple.
       payOnce(`nooks#2:${n.id}`, 40);
       revealItem("coin");
       sfx.chest();
-      live.listen = "Rupees, and a sling-shaped hollow in the dust. Whoever had it went to Sun Hollow.";
+      live.listen = "Rupees, and a sling-shaped hollow in the dust. Whoever had it went to Green Forest.";
       return;
     }
     if (!g.hasSling) {

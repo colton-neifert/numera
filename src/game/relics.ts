@@ -40,7 +40,7 @@ export function migrateRelics(p: Record<string, unknown> | null | undefined): Re
  * Items that are a temple's own chest prize. An overworld secret may only hand one out once that temple is
  * cleared (a safety net if its chest was missed); before that it pays coins, so no temple's prize arrives early.
  */
-export const TEMPLE_ITEM: Record<string, string> = { sling: "cavern", bombs: "crater", hook: "marsh" }; // Brief 20 phase 6: the Bomb Bag
+export const TEMPLE_ITEM: Record<string, string> = { bow: "cavern", sling: "grove", bombs: "crater", hook: "marsh" }; // Brief 20 phase 11: bow in Sun Hollow, sling in Green Forest
 
 export function outsideMayGrant(item: string, cleared: readonly string[] | null | undefined) {
   const w = TEMPLE_ITEM[item];

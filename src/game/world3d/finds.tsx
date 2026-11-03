@@ -81,7 +81,7 @@ function openTree(t: Tree) {
   sfx.secret();
   const g = useGame.getState();
   if (t.kind === "sling") {
-    // The sling is Sun Hollow's chest prize: before that temple this hollow pays coins instead.
+    // Brief 20 phase 11: the sling is Green Forest's chest prize; before that this hollow pays coins.
     const gave = !g.hasSling && outsideMayGrant("sling", g.worldsCleared);
     if (gave) {
       g.grantSling();
