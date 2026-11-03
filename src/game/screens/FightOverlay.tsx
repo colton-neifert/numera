@@ -149,7 +149,9 @@ export function FightOverlay() {
               : doorQuiz?.kind === "talk"
                 ? "Quick math before you talk"
               : doorQuiz?.kind === "core"
-                ? "Cool the core!"
+                ? doorQuiz.houseId === "brinecoil"
+                  ? "Which shell is next?"
+                  : "Cool the core!"
               : doorQuiz?.kind === "boss"
                 ? doorQuiz.need && doorQuiz.need > 1
                   ? `Rook waits — ${doorQuiz.need} proofs`

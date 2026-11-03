@@ -4,6 +4,7 @@
 //  9b: Floating Path, a deep stone pool in room 1 with the small key on an islet; the switch floats rafts into a line.
 import { MARSH_BY_POND } from "../order";
 import { roomZ, splitZ } from "./dungeonLayout";
+import { LAKE, LAKE_HOLE, inLake, inLakeWater, lakeFloor } from "./brinecoilRules";
 
 /** The pool, just north of the start spot (0, 16.2) so the temple's normal spawn stays on dry stone. */
 export const SWIRL_POOL = { x: 0, z: 21.2, r: 3.8 };
@@ -135,6 +136,8 @@ export const POOL_HOLES: PoolHole[] = SWIRL_POOL_ON
       { x: MOAT.x, z: MOAT.z, hx: MOAT.hx, hz: MOAT.hz, room: 6 },
       { x: CROSS.x, z: CROSS.z, hx: CROSS.hx, hz: CROSS.hz, room: 8 },
       { x: SLUICE.x, z: SLUICE.z, hx: SLUICE.hx, hz: SLUICE.hz, room: 10 },
+      // phase 10: Brinecoil's lake (brinecoilRules.ts; brinecoil.tsx draws the stone surround)
+      { x: LAKE.x, z: LAKE.z, hx: LAKE_HOLE, hz: LAKE_HOLE, room: 11 },
     ]
   : [];
 
@@ -185,6 +188,7 @@ export function marshFloor(x: number, z: number) {
   if (inSluice(x, z)) return sluice.drained && Math.abs(x - CAUSEWAY.x) < CAUSEWAY.hw ? CAUSEWAY.top : POOL_BED;
   if (onSluiceCurb(x, z)) return SLUICE_CURB.top;
   if (inRaftPool(x, z)) return onIsle(x, z) ? RAFT_ISLE.top : POOL_BED;
+  if (SWIRL_POOL_ON && inLake(x, z)) return lakeFloor(x, z)!;
   const d = Math.hypot(x - SWIRL_POOL.x, z - SWIRL_POOL.z);
   if (d >= SWIRL_POOL.r) return 0;
   const south = z < SWIRL_POOL.z - 1.2 && Math.abs(x - SWIRL_POOL.x) < 1.9;
@@ -202,6 +206,7 @@ export function inMarshPool(x: number, z: number) {
   if (inCross(x, z)) return Math.abs(z - CROSS.z) < CROSS.hz - 0.3 && marshFloor(x, z) <= POOL_BED + 0.01;
   if (inSluice(x, z)) return !sluice.drained && Math.abs(z - SLUICE.z) < SLUICE.hz - 0.3;
   if (inRaftPool(x, z)) return !onIsle(x, z) && Math.abs(x - RAFT_POOL.x) < RAFT_POOL.hx - 0.3 && Math.abs(z - RAFT_POOL.z) < RAFT_POOL.hz - 0.3;
+  if (SWIRL_POOL_ON && inLake(x, z)) return inLakeWater(x, z);
   return inSwirlPool(x, z);
 }
 /** Inside the square hole cut in the deck round the swirl pool (x, z world). */

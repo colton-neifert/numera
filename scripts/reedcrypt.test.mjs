@@ -11,7 +11,8 @@ mkdirSync(join(dir, "w"));
 const tr = (src, out, fix = (s) => s) => writeFileSync(join(dir, out), fix(ts.transpileModule(readFileSync(src, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText));
 tr("src/game/order.ts", "order.mjs");
 tr("src/game/world3d/dungeonLayout.ts", "w/dungeonLayout.mjs");
-tr("src/game/world3d/swirlPool.ts", "w/swirlPool.mjs", (s) => s.replace('"../order"', '"../order.mjs"').replace('"./dungeonLayout"', '"./dungeonLayout.mjs"'));
+tr("src/game/world3d/brinecoilRules.ts", "w/brinecoilRules.mjs", (s) => s.replace('"./dungeonLayout"', '"./dungeonLayout.mjs"'));
+tr("src/game/world3d/swirlPool.ts", "w/swirlPool.mjs", (s) => s.replace('"../order"', '"../order.mjs"').replace('"./dungeonLayout"', '"./dungeonLayout.mjs"').replace('"./brinecoilRules"', '"./brinecoilRules.mjs"'));
 const m = await import(pathToFileURL(join(dir, "w/swirlPool.mjs")).href);
 const STEP = 0.85; // the hero's step-up limit (WorldCanvas NO_LAUNCH)
 
@@ -56,9 +57,9 @@ test("9b: the small key sits on the islet, out of reach from the water", () => {
 });
 
 test("pools have deck holes, and there is always a dry way past each (the hook moat: the hookshot is the way)", () => {
-  assert.equal(m.POOL_HOLES.length, m.SWIRL_POOL_ON ? 6 : 0);
+  assert.equal(m.POOL_HOLES.length, m.SWIRL_POOL_ON ? 7 : 0);
   for (const h of m.POOL_HOLES) {
-    if (h.room === 6 || h.room === 8 || h.room === 10) continue;
+    if (h.room === 6 || h.room === 8 || h.room === 10 || h.room === 11) continue; // 11: Brinecoil's lake (dry bank all round)
     assert.ok(Math.abs(h.x) > h.hx || 25.2 - (Math.abs(h.x) + h.hx) >= 4, "a dry way past each pool (beside it, or the walkway)");
   }
 });

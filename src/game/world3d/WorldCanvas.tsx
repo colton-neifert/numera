@@ -148,6 +148,7 @@ import { TownLife, PondLife } from "./townLife";
 import { QuietReturn } from "./quietReturn";
 import { lastRoomZ } from "./dungeonLayout";
 import { Ashmaw } from "./ashmaw";
+import { Brinecoil } from "./brinecoil";
 import { DungeonShell, DungeonGem, clampDungeon, dungeonGemSpot } from "./dungeon";
 import {
   PUZZLES,
@@ -6923,6 +6924,7 @@ function WorldScene({
       {worldId === "marsh" ? <HookCrossing /> : null}
       {worldId === "marsh" ? <WaterGates /> : null}
       {worldId === "marsh" ? <DriftJellies /> : null}
+      {worldId === "marsh" ? <Brinecoil /> : null}
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}

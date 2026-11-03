@@ -1,4 +1,5 @@
 import { ARENA, QUEST as ASHMAW_QUEST } from "./ashmawRules";
+import { LAKE, QUEST as BRINE_QUEST } from "./brinecoilRules";
 import { useRef } from "react";
 import { rockGeo } from "./rockMat";
 import { Gravestone as SharedGravestone } from "./graveStones";
@@ -692,7 +693,13 @@ export function dungeonGemSpot(worldId: WorldId, gems: { emerald: boolean; ruby:
   return worldId === "cavern" && !gems.emerald
       ? { x: 0, z: lastRoomZ(worldId) - 4.5, color: "#e07a28", emissive: "#e89840" }
       : worldId === "marsh" && !gems.sapphire
-        ? { x: 0, z: lastRoomZ(worldId), color: "#2a58c8", emissive: "#3a70e0" }
+        ? // Brief 20 phase 10: the Water Jewel appears on the lake's middle platform once Brinecoil is beaten
+          // (old saves that already cleared the temple see it there too).
+          !SWIRL_POOL_ON
+          ? { x: 0, z: lastRoomZ(worldId), color: "#2a58c8", emissive: "#3a70e0" }
+          : (quests?.[BRINE_QUEST] ?? 0) >= 1 || cleared
+            ? { x: LAKE.x, z: LAKE.z, color: "#2a58c8", emissive: "#3a70e0" }
+            : null
         : worldId === "crater" && !gems.ruby
           ? // Brief 20 phase 7: the Fire Jewel appears in the middle of Ashmaw's island once he is beaten
             // (old saves that already cleared the temple see it there too).
