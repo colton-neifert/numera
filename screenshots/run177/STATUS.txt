@@ -1,31 +1,36 @@
-Run 177 day resume — 2026-11-03 ~1:31 PM CT (America/Chicago)
+Run 177 day resume — 2026-11-03 ~1:41 PM CT (America/Chicago)
 
 DONE this block
 - ANIMAL_CALM (c40a5f9): walk-up never spooks hens/sheep/horse/deer; flee only unbroken
-  ~1.5 s run begun 10+ m away (animalCalm.chaseStep). Hen rage needs 6 flock slashes;
-  hen flee pace 2.6; horse trots off. Tests: animal-calm + hen/sheep brains.
-- CLIFF_ARCH (52f30e8) + CLIFF_WARM (ffabb93): planted rock arches (no pier-thin boxes);
-  warmer OoT canyon browns; stronger rock grain / less over-smooth; crest trees kept off
-  openings. Probe screenshots/run177/cliffs/
-- BACKFLIP_REAL (33d5897 + fcbc03e): crouch → push-off, legs apart left knee higher,
-  left-then-right land; QA freeze + unit tests; lighter land squash. Shots run177/backflip/
-- BALLOON_LAND: re-probed PASS (stayOk/ok, no snap-home). screenshots/run177/balloon/land.json
-- IRON/SKULL contact (ffabb93 + follow-on): fuller iron shaft/plug + navy shin filling cuff;
-  Skull Mask slightly larger + stronger teal glow. Shots screenshots/run177/outfits/
+  ~1.5 s run begun 10+ m away. Hen rage 6 flock slashes; hen flee 2.6; horse trots.
+  Shots screenshots/run177/animals/
+- CLIFF_ARCH (52f30e8) + CLIFF_WARM (ffabb93): planted rock arches; warmer canyon browns;
+  stronger grain. Probe screenshots/run177/cliffs/ (faces still somewhat planar at range)
+- BACKFLIP_REAL (33d5897 + fcbc03e): crouch→push-off, left knee higher, L-then-R land.
+  Shots screenshots/run177/backflip/
+- BALLOON_LAND: re-probed PASS (no snap-home). screenshots/run177/balloon/land.json
+- IRON/SKULL (ffabb93 + 10e2853): fuller iron shaft/plug + ironShin cuff fill; Skull Mask
+  larger + stronger teal. Shots screenshots/run177/outfits/
+- DUNGEON_ID phase-1 (88eefbe): Night Grave + Tide Hall signature rooms (room 3); fog;
+  floor holes; unit tests. Other SIG_WORLDS still pass-through.
+- Fix (537bdc5): dropped accidental CompendiumFoes import that broke typecheck.
 
 DEPLOY / CHECKS
-- LIVE pending redeploy after fixing accidental CompendiumFoes import on 74b6754
-- HEAD (fix) restoring WorldCanvas to 10e2853 baseline
-- npm test 377/377
+- LIVE 20261103T194028Z-88eefbe @ https://numera.hppth.com
+- HEAD 88eefbe
+- npm test 392/392
 
 PRIOR (not reopened)
 - ZTARGET_STRAFE, HOOK_LASER, HUD_OOT, MEADOW_GREEN, COIN_SPIN, SONG, LEDGE_*, TITLE_GRASS,
   RUPEE_POP, BOSS_WEAK, HEAVY_*, AIM_CLOSE, RUN_FEEL, BOTTLE_LOOK, Brinecoil, phase 13 /
-  App Store branding (NOT ready), 24 Fangs
+  App Store branding (NOT ready)
 
 REMAINS (hard stop 2:00 AM CT Wed Nov 4)
-- Iron boots: shin→cuff fill improved; further contact nits if Payton flags skinny transition
-- Cliff faces still somewhat planar at distance (grain helped; more OoT canyon carve if flagged)
-- Broader OoT-feel nits while probing (run weight / foot-plant already RUN_FEEL)
+- DUNGEON_ID phase-2: waste/fen/spire/hollow/vault/echo/ridge/grove signature rooms
+- Cliff faces still planar at distance if Payton flags
+- Iron boots: further cuff contact nits if Payton flags skinny transition
+- Broader OoT-feel nits while probing
+- Untracked WIP on disk: src/game/world3d/compendium/* + scripts/compendium-foes.test.mjs
+  (Fang/enemy work — do NOT mount until asked; skip Fang-24 full place)
 - Real-device iPad Add-to-Home (HUMAN-only)
-- Skip: Fang-24 full place, full temple rebuilds, App Store readiness, Dead Hand
+- Skip: Fang-24 full place, full temple rebuilds beyond sig rooms, App Store, Dead Hand
