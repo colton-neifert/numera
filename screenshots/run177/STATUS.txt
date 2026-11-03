@@ -7,18 +7,19 @@ DONE this slice
 - BOSS_WEAK: Thornmantis eye accepts slingshot seed OR bow arrow (seed was skipped before);
   Ashmaw tip without bombs + seed/arrow mouth backup; Brinecoil cyan lure (stop white-ball pulse).
   Commits f1392b0 + dec5818. Probe: screenshots/run177/bossweak/ (thorn PASS); brinecoil/lure-cyan*.png
-- HEAVY_TVISOR: clearer T-visor cut (eye bar + vertical stem) on Heavy Armor helm.
-  Shots: screenshots/run177/heavy/ (+ vs-concept.png)
+- HEAVY_TVISOR: clearer T-visor cut (eye bar + vertical stem). Shots: screenshots/run177/heavy/
+- AIM_CLOSE: snug bow/sling camera + aimWink outside lids gate. Commit 4f6ad02. Shots: run177/aim/
 
 DEPLOY
-- LIVE 20261103T173523Z-775e4c9 at https://numera.hppth.com (HEAVY_TVISOR + prior slice). npm test 364/364.
+- LIVE 20261103T174003Z-4f6ad02 → https://numera.hppth.com
+- npm test 364/364
 
 PRIOR (already on HEAD; not reopened)
 - BRINECOIL_REBUILD 6899d02 + BRINE_CAM
 - Phase 13 temple QA + App Store branding (run176/phase13/) — do NOT claim App Store–ready
-- 24 Fang types + field placement; hook laser; bottles (butterfly/frog/water/blue heart); song ghost→yellow; title after
+- 24 Fang types + field placement; hook laser; bottles; song ghost→yellow; title after; three ledge climbs
 
 REMAINS (through 2:00 AM CT Wed Nov 4 hard stop)
 - Real-device iPad Add-to-Home / gesture (needs human)
-- Broader OoT-feel leftovers if still short (running/colors/ledge hops already largely in; keep polishing)
-- Ashmaw seed-mouth headless probe flaky when live.paused; code path wired — re-verify in play if needed
+- Broader OoT-feel leftovers if still short
+- Ashmaw seed-mouth headless probe flaky when live.paused; code path wired
