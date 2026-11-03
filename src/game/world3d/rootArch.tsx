@@ -102,6 +102,9 @@ export function stepRootArch(dt: number) {
     live.banner = "Sun Hollow";
     live.objective = "Find the heart of Sun Hollow.";
     live.sleepFade = 1;
+    live.realm = "surface";
+    live.realmName = "";
+    live.region = "";
     // Clear the deepwood realm; the temple spawn sets surface.
     live.roomWarp = { to: "cavern", x: 0, z: 16.2, t: 0.5, phase: "out", walkX: ROOT_ARCH.x, walkZ: ROOT_ARCH.z };
   }

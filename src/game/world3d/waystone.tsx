@@ -1076,6 +1076,8 @@ export function stepWaystone(dt: number) {
   if (live.liftArrive && live.realm === "waystone" && !live.cine) startRise();
   else if (live.liftArrive && live.realm !== "waystone" && !live.roomWarp && !live.warp) live.liftArrive = false;
   if (live.cine) {
+    // Brief 20 phase 11: roots-open cine runs in Mossy Hollow (deepwood); leave it alone.
+    if (live.cine.kind === "roots") return;
     if (live.realm !== "waystone") {
       live.cine = null;
       return;
