@@ -5,7 +5,7 @@ import { lastRoomZ, roomZ, splitZ } from "./dungeonLayout";
 
 /** faces: which sides can be pushed from (n = hero north of it pushing south, etc.); omitted = any face. */
 export type Block = { id: string; x: number; z: number; color?: string; faces?: ("n" | "s" | "e" | "w")[] };
-export type Plate = { id: string; x: number; z: number; color?: string };
+export type Plate = { id: string; x: number; z: number; color?: string; /** Run 176: climb-room plate; ignored by the temple door. */ climb?: boolean };
 export type SwitchSpot = { id: string; x: number; z: number; ranged?: boolean };
 export type DoorNeed = "plates" | "switch" | "key" | "switch2" | "key2" | "boss" | "shortcut" | "pads" | "eyes" | "far" | "foes" | "trap";
 export type Door = { id: string; x: number; z: number; w: number; need: DoorNeed; axis?: "x" | "z" };
@@ -20,7 +20,7 @@ export type ChestSpot = {
   id: string;
   x: number;
   z: number;
-  need: "key" | "plates" | "none" | "lock";
+  need: "key" | "plates" | "none" | "lock" | "climb";
   coins: number;
   item?: "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "heart" | "compass" | "hook";
   /** Brief 20 phase 9e: a temple chest standing on a raised ledge (its floor height; default 0). */
@@ -87,6 +87,39 @@ function blockSet(
       { id: `${p}p1`, x: px, z: pz, color: colors?.[0] },
       { id: `${p}p2`, x: px + 5.2, z: pz, color: colors?.[1] },
     ],
+  };
+}
+
+/**
+ * Run 176 CLIMB_BLOCKS: a 1.7 m stone + plate in temple room 2's climb corner (east of the balcony), sized for the
+ * big carved blocks. Pressing the plate unlocks a small chest on the mid step. Door plates stay separate (climb: true).
+ */
+export function climbBlockPuzzle(world: WorldId): { blocks: Block[]; plates: Plate[]; chests: ChestSpot[] } {
+  const z = roomZ(2);
+  const p = `${world}-`;
+  return {
+    blocks: [{ id: `${p}cb`, x: -16.4, z: z - 2.2, color: "#c9a227" }],
+    plates: [{ id: `${p}cp`, x: -16.4, z: z + 6.2, color: "#c9a227", climb: true }],
+    // y: mid-step rise (climbRoom MID.rise) so the chest sits on the step, not under it
+    chests: [{ id: `${p}cc`, x: -29.2, z: z + 9.2, need: "climb", coins: 15, y: 1.4 }],
+  };
+}
+
+/** Temples that get the room-2 climb balcony (climbRoom.tsx skips cavern). */
+export function hasClimbRoom(world: WorldId) {
+  return world !== "meadow" && world !== "keep" && world !== "arena" && world !== "cavern";
+}
+
+/** Merge the climb stone/plate/chest into a temple's puzzle list (idempotent by id). */
+export function withClimbBlocks(world: WorldId, spec: PuzzleSpec): PuzzleSpec {
+  if (!hasClimbRoom(world)) return spec;
+  if (spec.blocks.some((b) => b.id.endsWith("-cb") || b.id.includes("-cb"))) return spec;
+  const c = climbBlockPuzzle(world);
+  return {
+    ...spec,
+    blocks: [...spec.blocks, ...c.blocks],
+    plates: [...spec.plates, ...c.plates],
+    chests: [...spec.chests, ...c.chests],
   };
 }
 
@@ -571,6 +604,11 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
   },
 };
 
+// Run 176 CLIMB_BLOCKS: every temple with a climb room gets its room-2 stone + plate + chest.
+for (const w of Object.keys(PUZZLES) as WorldId[]) {
+  PUZZLES[w] = withClimbBlocks(w, PUZZLES[w]);
+}
+
 function clockPads(p: string, z: number): PadSpot[] {
   const spots: { n: number; x: number; z: number }[] = [
     { n: 1, x: 0, z: z + 8 },
@@ -642,6 +680,8 @@ export function qaForgetChest(saveId: string) {
 export function chestKeyOk(rt: PuzzleRuntime, ch: ChestSpot) {
   // Brief 20 phase 6: the Cinder Pit's number-lock chest opens once its cracked walls were bombed in order (saved).
   if (ch.need === "lock") return (useGame.getState().quests?.fireLock ?? 0) >= 1;
+  // Run 176 CLIMB_BLOCKS: climb-room chest stays shut until the climb plate is pressed.
+  if (ch.need === "climb") return rt.opened.has("climb") || rt.unlocked;
   return ch.need !== "key" || rt.hasKey || rt.unlocked;
 }
 
@@ -727,7 +767,8 @@ export function resumeRuntime(world: WorldId): PuzzleRuntime {
     // started (classic "leave the room to reset"), so a stone shoved into a corner can never lock the run.
     // Solved plate rows keep their stones.
     const spec = PUZZLES[world];
-    if (spec.plates.length && !old.platesOn && !platesSatisfied(old, spec)) old.blocks = makeRuntime(world).blocks;
+    if (spec.plates.length && ((!old.platesOn && !platesSatisfied(old, spec)) || (spec.plates.some((q) => q.climb) && !old.opened.has("climb") && !climbPlatesSatisfied(old, spec))))
+      old.blocks = makeRuntime(world).blocks;
     return old;
   }
   const rt = makeRuntime(world);
@@ -740,12 +781,30 @@ export function forgetRuntimes() {
 }
 
 export function platesSatisfied(rt: PuzzleRuntime, spec: PuzzleSpec): boolean {
-  if (!spec.plates.length) return false;
+  const doorPlates = spec.plates.filter((p) => !p.climb);
+  if (!doorPlates.length) return false;
   const used = new Set<string>();
-  return spec.plates.every((p) =>
+  return doorPlates.every((p) =>
     rt.blocks.some((b) => {
       if (used.has(b.id)) return false;
-      if (Math.hypot(b.x - p.x, b.z - p.z) >= 0.95) return false;
+      // Run 175 BIG_BLOCKS: plate ring is wider for 1.7 m stones (was 0.95).
+      if (Math.hypot(b.x - p.x, b.z - p.z) >= 1.15) return false;
+      if (p.color && b.color && p.color !== b.color) return false;
+      used.add(b.id);
+      return true;
+    }),
+  );
+}
+
+/** Run 176 CLIMB_BLOCKS: climb-room plate(s) only. */
+export function climbPlatesSatisfied(rt: PuzzleRuntime, spec: PuzzleSpec): boolean {
+  const plates = spec.plates.filter((p) => p.climb);
+  if (!plates.length) return false;
+  const used = new Set<string>();
+  return plates.every((p) =>
+    rt.blocks.some((b) => {
+      if (used.has(b.id)) return false;
+      if (Math.hypot(b.x - p.x, b.z - p.z) >= 1.15) return false;
       if (p.color && b.color && p.color !== b.color) return false;
       used.add(b.id);
       return true;
@@ -1026,7 +1085,7 @@ export function stepPuzzle(
   if (spec.pads && spec.padOrder && !rt.padOn) {
     let stepped: PadSpot | null = null;
     for (const p of spec.pads) {
-      if (Math.hypot(px - p.x, pz - p.z) < 0.95) {
+      if (Math.hypot(px - p.x, pz - p.z) < 1.15) { // Run 176: match 1.7 m plate ring
         stepped = p;
         break;
       }

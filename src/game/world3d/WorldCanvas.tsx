@@ -3381,7 +3381,7 @@ function Player({
             pushPauseUntil.current = live.playT + 0.35;
             live.pushU = 0;
             live.pushSteps++;
-            if (PUZZLES[worldId].plates.some((p) => Math.hypot(p.x - push.x, p.z - push.z) < 0.7)) sfx.thud();
+            if (PUZZLES[worldId].plates.some((p) => Math.hypot(p.x - push.x, p.z - push.z) < 1.15)) sfx.thud();
           }
         }
         nx = live.x + (push.x - ox);

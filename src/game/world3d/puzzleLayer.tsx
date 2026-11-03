@@ -9,6 +9,7 @@ import { useGame } from "../store";
 import {
   PUZZLES,
   platesSatisfied,
+  climbPlatesSatisfied,
   doorOpen,
   keyVisible,
   chestAlreadyLooted,
@@ -119,6 +120,12 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
 
     const on = platesSatisfied(rt, spec) || rt.platesOn;
     rt.platesOn = on;
+    // Run 176 CLIMB_BLOCKS: climb plate unlocks the mid-step chest (need: "climb").
+    if (climbPlatesSatisfied(rt, spec) && !rt.opened.has("climb")) {
+      rt.opened.add("climb");
+      live.hint = "The climb stone clicked. A chest opened on the step!";
+      sfx.chime();
+    }
     for (let i = 0; i < rt.blocks.length; i++) {
       const b = rt.blocks[i]!;
       const m = blockRefs.current[i];
@@ -129,7 +136,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
       if (!mat) continue;
       const p = spec.plates[i]!;
       const filled = rt.blocks.some((b) => {
-        if (Math.hypot(b.x - p.x, b.z - p.z) >= 0.95) return false;
+        if (Math.hypot(b.x - p.x, b.z - p.z) >= 1.15) return false; // Run 176: 1.7 m stones
         if (p.color && b.color && p.color !== b.color) return false;
         return true;
       });
@@ -184,7 +191,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
         <group key={p.id} position={[p.x, heightAt(p.x, p.z) + 0.04, p.z]}>
           <group ref={(el) => { plateTops.current[i] = el; }}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <circleGeometry args={[1.0, 24]} />
+            <circleGeometry args={[1.15, 24]} />
             <meshLambertMaterial
               ref={(el) => {
                 plateMats.current[i] = el;
@@ -193,7 +200,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
             />
           </mesh>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-            <ringGeometry args={[1.02, 1.2, 24]} />
+            <ringGeometry args={[1.18, 1.38, 24]} />
             <meshBasicMaterial color={p.color ?? "#c9a227"} transparent opacity={0.85} />
           </mesh>
           </group>
