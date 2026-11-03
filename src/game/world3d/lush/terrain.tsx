@@ -81,7 +81,7 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
   turfTint(x, z, turfColor(groundShade(x, z), out));
   // Hill tops catch the low sun.
   const top = Math.max(0, Math.min(1, (y - 6) / 18));
-  out.lerp(GROUND.sun, top * 0.45);
+  out.lerp(GROUND.sun, top * 0.32); // Run 177 MEADOW_GREEN: less washed hilltop
   if (slope > 0.75) out.lerp(GROUND.rock, Math.min(1, (slope - 0.75) / 0.7) * 0.8);
   const pu = pondU(x, z);
   const wu = waterU(x, z, 0.9);

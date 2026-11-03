@@ -6,9 +6,11 @@ export const GROUND = {
   dark: new THREE.Color("#3a6e22"),
   base: new THREE.Color("#55892c"),
   light: new THREE.Color("#7fab36"),
-  sun: new THREE.Color("#a4bb48"),
+  // Run 177 MEADOW_GREEN: slightly less yellow hilltop wash (was #a4bb48).
+  sun: new THREE.Color("#8fb43a"),
   tip: new THREE.Color("#9fc544"),
-  dry: new THREE.Color("#d9cf6a"),
+  // Path-fringe straw: olive, not washed lemon.
+  dry: new THREE.Color("#b8b24e"),
   dirt: new THREE.Color("#b08a55"),
   dirtDark: new THREE.Color("#8a6a40"),
   sand: new THREE.Color("#cbb07a"),
@@ -24,7 +26,7 @@ export function groundShade(x: number, z: number) {
   return n1 * 0.55 + n2 * 0.3 + n3 * 0.15;
 }
 
-const WARM = new THREE.Color("#b0ac40");
+const WARM = new THREE.Color("#8fa838"); // Run 177 MEADOW_GREEN: warm patches stay green, not straw-yellow
 const COOL = new THREE.Color("#2f6a4c");
 
 /**
@@ -38,7 +40,7 @@ export function turfWarm(x: number, z: number) {
 
 export function turfTint(x: number, z: number, out: THREE.Color) {
   const w = turfWarm(x, z);
-  if (w > 0.5) out.lerp(WARM, Math.min(1, (w - 0.5) * 3) * 0.5);
+  if (w > 0.5) out.lerp(WARM, Math.min(1, (w - 0.5) * 3) * 0.38);
   else out.lerp(COOL, Math.min(1, (0.5 - w) * 3) * 0.42);
   const c = vnoise(x * 0.05 - 29, z * 0.05 + 7);
   if (c > 0.58) out.multiplyScalar(1 - Math.min(1, (c - 0.58) * 3.5) * 0.26);
