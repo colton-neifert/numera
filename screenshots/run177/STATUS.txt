@@ -1,25 +1,26 @@
-Run 177 day resume — 2026-11-03 ~12:23 PM CT (America/Chicago)
+Run 177 day resume — 2026-11-03 ~12:32 PM CT (America/Chicago)
 
-DONE this slice
-- HOOK_LASER: thicker tip-origin aim laser + end dot; shoulder fallback if tip missing;
-  no laser/dot when open air past 22 m; gold lock on wood. Commit 2953980.
-  Probe PASS: screenshots/run177/hook/ (on-post, out-of-range, held)
-- COIN_SPIN: green/blue/red/gold field drops bob + spin; tinted pickup hint.
-  Probe: screenshots/run177/coins/ (lineup, close)
-- SONG verified (no code change): ghost notes → solid yellow; "You played …!".
-  Probe PASS: screenshots/run177/song/
+DONE this block
+- HOOK_LASER (2953980): tip-origin thicker laser + end dot; shoulder fallback; no laser past 22 m.
+  Probe PASS screenshots/run177/hook/
+- COIN_SPIN (2953980): green/blue/red/gold drops bob+spin; tinted pickup hint.
+  Probe screenshots/run177/coins/
+- SONG verified (no code): ghost → solid yellow; "You played …!".
+  Probe PASS screenshots/run177/song/
+- LEDGE_SNAP (2e3b034): hop/mantle/grab 0.34/0.78/1.15
+- LEDGE_PLANT (e05ff03): finish step 0.72 m onto lip so feet clear the edge.
+  Probe screenshots/run177/ledge/ (onTop all three; tall stays wall)
 
 DEPLOY / CHECKS
-- LIVE 20261103T182259Z-2953980 (https://numera.hppth.com)
-- npm test 364/364
+- LIVE 20261103T183136Z-e05ff03 @ https://numera.hppth.com
+- npm test 364/364; ledge.test 6/6
 
 PRIOR (not reopened)
 - ZTARGET_STRAFE, BOSS_WEAK, HEAVY_TVISOR/BULK, AIM_CLOSE, SONG_CLOSE, RUN_FEEL,
-  BOTTLE_LOOK, castle approach clear-keep, Brinecoil rebuild + cam-orbit PASS,
+  BOTTLE_LOOK, castle approach clear-keep shots, Brinecoil rebuild + cam-orbit,
   phase 13 / App Store branding (NOT App Store–ready), 24 Fangs
 
 REMAINS (hard stop 2:00 AM CT Wed Nov 4)
-- Title attract / opening-field nits if still weak (castle approach already shot)
-- Three ledge climbs feel pass (snappy OoT hop/mantle/grab already in); re-probe if floaty
-- Broader OoT-feel / HUD polish while probing
-- Real-device iPad Add-to-Home (HUMAN-only)
+- Title dusk/attract polish if still weak (castle approach already shot; attract idle off by design)
+- Broader OoT-feel / HUD nits while probing
+- Real-device iPad Add-to-Home (HUMAN-only) — do not block
