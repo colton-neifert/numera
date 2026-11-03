@@ -21,7 +21,15 @@ export const HOOK_POSTS = [
 const WOOD_KEYS = ["grove", "broad", "hush"];
 const AIM_Y = 1.25;
 
-type Circle = { x: number; z: number; r: number; wood: boolean };
+type Circle = { x: number; z: number; r: number; wood: boolean; mover?: string };
+/**
+ * Brief 20 phase 10: moving hook targets (Brinecoil's gold shell rings). While listed, a hit pops the shell
+ * (onHit) and the chain comes back — it does not pull you. Cleared each frame by the boss; set onHit once.
+ */
+export const hookMovers = {
+  list: [] as { id: string; x: number; y: number; z: number }[],
+  onHit: null as null | ((id: string) => void),
+};
 /**
  * Brief 20 phase 9d: hook targets inside a temple (the Reed Crypt's gold rings). A temple room mounts them; while
  * the hero is in a temple the field's trees and rocks (same x/z, other realm) are ignored.
@@ -37,6 +45,9 @@ export function setTempleHooks(key: string, list: { x: number; z: number }[] | n
 export const TEMPLE_RING_R = 0.55;
 function solidsNear(x: number, z: number): Circle[] {
   const out: Circle[] = [];
+  for (const m of hookMovers.list) {
+    if (Math.hypot(m.x - x, m.z - z) < HOOK_RANGE + 2) out.push({ x: m.x, z: m.z, r: TEMPLE_RING_R, wood: false, mover: m.id });
+  }
   if (live.dungeon) {
     for (const p of templeHooks) if (Math.hypot(p.x - x, p.z - z) < HOOK_RANGE + 2) out.push({ x: p.x, z: p.z, r: TEMPLE_RING_R, wood: true });
     return out;
@@ -53,15 +64,16 @@ function solidsNear(x: number, z: number): Circle[] {
 }
 
 /** First solid along the aim (2D ray), the foe in the way (if nearer), else the end of the range. */
-export function hookAim(): { x: number; z: number; d: number; wood: boolean; foe: string | null } {
+export function hookAim(): { x: number; z: number; d: number; wood: boolean; foe: string | null; mover: string | null } {
   let yaw = live.yaw;
   const lk = live.lock as { x?: number; z?: number } | null;
   if (lk && typeof lk.x === "number" && typeof lk.z === "number") yaw = Math.atan2(-(lk.x - live.x), -(lk.z - live.z));
-  else if (live.dungeon) yaw = ringAssist(yaw);
+  else if (live.dungeon || hookMovers.list.length) yaw = ringAssist(yaw, live.x, live.z, [...templeHooks, ...hookMovers.list]);
   const fx = -Math.sin(yaw);
   const fz = -Math.cos(yaw);
   let best = HOOK_RANGE;
   let wood = false;
+  let mover: string | null = null;
   for (const c of solidsNear(live.x, live.z)) {
     const ox = c.x - live.x;
     const oz = c.z - live.z;
@@ -73,6 +85,7 @@ export function hookAim(): { x: number; z: number; d: number; wood: boolean; foe
     if (hit > 0.2 && hit < best) {
       best = hit;
       wood = c.wood;
+      mover = c.mover ?? null;
     }
   }
   let foe: string | null = null;
@@ -85,8 +98,9 @@ export function hookAim(): { x: number; z: number; d: number; wood: boolean; foe
     best = along;
     foe = id;
     wood = false;
+    mover = null;
   }
-  return { x: live.x + fx * best, z: live.z + fz * best, d: best, wood, foe };
+  return { x: live.x + fx * best, z: live.z + fz * best, d: best, wood, foe, mover };
 }
 
 /**
@@ -112,7 +126,7 @@ export function ringAssist(yaw: number, x = live.x, z = live.z, rings = templeHo
 export function fireHook() {
   if (live.hook) return;
   const a = hookAim();
-  live.hook = { phase: "out", t: 0, x: a.x, z: a.z, d: a.d, wood: a.wood, foe: a.foe, tip: 0, y0: live.y };
+  live.hook = { phase: "out", t: 0, x: a.x, z: a.z, d: a.d, wood: a.wood, foe: a.foe, tip: 0, y0: live.y, mover: a.mover };
   sfx.throw();
 }
 
@@ -125,7 +139,12 @@ export function tickHook(dt: number): string | null {
   if (h.phase === "out") {
     h.tip = Math.min(h.d, h.tip + dt * 34);
     if (h.tip >= h.d) {
-      if (h.foe) {
+      if (h.mover) {
+        // phase 10: Brinecoil shell rings — pop, then come back (no pull)
+        hookMovers.onHit?.(h.mover);
+        h.phase = "back";
+        sfx.material("metal", true);
+      } else if (h.foe) {
         strike = h.foe;
         h.phase = "back";
       } else if (h.wood) {
@@ -198,7 +217,7 @@ export function HookFx() {
     let show = false;
     if (out && !h) {
       const a = hookAim();
-      const hit = a.wood || a.foe !== null || a.d < HOOK_RANGE - 0.01;
+      const hit = a.wood || a.mover !== null || a.foe !== null || a.d < HOOK_RANGE - 0.01;
       if (!tipObj.current || !tipObj.current.parent) tipObj.current = scene.getObjectByName("heroHookTip") ?? null;
       if (hit && tipObj.current) {
         tipObj.current.getWorldPosition(from);
@@ -211,9 +230,10 @@ export function HookFx() {
           q.setFromUnitVectors(up, v.clone().normalize());
           laser.current.quaternion.copy(q);
           laser.current.scale.set(1, l, 1);
+          const lock = a.wood || a.mover !== null;
           dot.current.position.set(a.x, y1, a.z);
-          dot.current.scale.setScalar(a.wood ? 1.5 : 1);
-          dotMat.current.color.set(a.wood ? "#ffd040" : "#ff2a2a");
+          dot.current.scale.setScalar(lock ? 1.5 : 1);
+          dotMat.current.color.set(lock ? "#ffd040" : "#ff2a2a");
         }
       }
     }
