@@ -233,8 +233,8 @@ export const SPAWNS: Spawn[] = [
   { id: "bramble-1", sp: "brambleback", x: -170, z: -110, region: "West woods" },
 
   // batch 4 (spots checked with screenshots/_r177spawns.mjs: dry land, no solids)
-  { id: "iron-0", sp: "ironback", x: 188, z: 58, region: "Stone Road flats" },
-  { id: "iron-1", sp: "ironback", x: 198, z: 48, region: "Stone Road flats" },
+  { id: "iron-0", sp: "ironback", x: 210, z: -40, region: "Stone Road flats" },
+  { id: "iron-1", sp: "ironback", x: 216, z: -28, region: "Stone Road flats" },
   { id: "snapsh-0", sp: "snapshell", x: -50, z: -168, region: "Pond bank" },
   { id: "snapsh-1", sp: "snapshell", x: 20, z: -170, region: "Pond bank" },
   { id: "bould-0", sp: "boulderback", x: 80, z: -150, region: "South meadow" },

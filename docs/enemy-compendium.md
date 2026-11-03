@@ -121,5 +121,5 @@ Totals: 77 cards · 2 skipped (Wallmaster, Dead Hand) · 75 kept · see the batc
 | 1 | Tuskrump, Flitwing/Frostwing/Cinderwing, Grubgob, Snapvine, Hopplegs/Ember Hopplegs | `7c42655` | mounted in meadow via CompendiumFoes; shots `enemies/b1/` |
 | 2 | Stingtail, Grit Ant, Shellbug, Webskitter, Hisslet, Rookbeak | `d262c92` | shots `enemies/b2/` |
 | 3 | Hogbrute, Rattlebones, Needlewasp, Ropesnap, Dashclaw, Brambleback | `a4ca955` | shots `enemies/b3/` |
-| 4 | Ironback Beetle, Snapshell, Boulderback, Coilcrusher, Broodweaver, Hangspinner | (this commit) | shells / coils / hangers; shots `enemies/b4/` |
+| 4 | Ironback Beetle, Snapshell, Boulderback, Coilcrusher, Broodweaver, Hangspinner | `bffe126` (+ z-target `641ddae`) | shells / coils / hangers; shots `enemies/b4/` + `batch4.png` |
 

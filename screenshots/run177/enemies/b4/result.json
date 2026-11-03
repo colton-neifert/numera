@@ -1,0 +1,55 @@
+{
+  "species": {
+    "hangspinner": {
+      "sp": "hangspinner",
+      "id": "hang-0",
+      "calm": {
+        "st": "move",
+        "x": -191.9639031441163,
+        "z": 17.2972463900079,
+        "y": 0,
+        "gy": 2.7994051989216517
+      },
+      "calls": {
+        "on": 119,
+        "off": 113,
+        "foes": 6
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 2,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-hang-0",
+      "fight": {
+        "hp": [
+          3,
+          1,
+          -1
+        ],
+        "swings": 5,
+        "glances0": 0,
+        "gone": true,
+        "secs": 4.4,
+        "glances": 2,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-hang-0-15.15",
+          "kind": "heart",
+          "x": -189.19694462116016,
+          "z": 18.211921843252917,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    }
+  },
+  "errors": [],
+  "pass": true
+}
