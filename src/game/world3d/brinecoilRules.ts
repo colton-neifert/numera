@@ -54,6 +54,12 @@ export const TIMES = {
   /** Tail sweep: frill peek above the water, then the tail crosses the row. */
   sweepTell: 0.75,
   sweep: 1.15,
+  /** Phase 2 lure trick: lure bobs over a platform, then the jaw snaps up from below. */
+  lureTell: 1.55,
+  lureSnap: 0.85,
+  /** Phase 2 coil squeeze: body loops a platform; jump off before it closes. */
+  coilTell: 0.9,
+  coil: 1.35,
 };
 /** Damage in quarter hearts (4 = one heart). */
 export const HURT = { burst: 4, wave: 4, touch: 2 };
@@ -137,7 +143,9 @@ export function nextRise(hero: Pt, from: Pt, pick: number): Pt {
 
 /** After each attack: the move list it walks through (a roar - the weak-spot window - every third move). */
 export const PHASE1_SEQ = ["spout", "dive", "roar", "sweep", "spout", "roar", "dive", "spout", "roar"] as const;
-export type Move = (typeof PHASE1_SEQ)[number];
+/** Phase 2 (hp <= PHASE2_HP): lure trick + coil squeeze join the rotation; still a roar window. */
+export const PHASE2_SEQ = ["lure", "coil", "roar", "lure", "spout", "roar", "coil", "dive", "roar"] as const;
+export type Move = (typeof PHASE1_SEQ)[number] | (typeof PHASE2_SEQ)[number];
 
 /**
  * Tail sweep rows: platform index triples (N-mid-S, E-mid-W). The frill peeks along the row first; then the tail
@@ -171,6 +179,51 @@ export function sweepHits(row: readonly number[], hero: Pt & { y: number }, u: n
   // the tail reaches each platform in order; a short window once it arrives
   const reach = slot / Math.max(1, row.length - 1);
   return k >= reach - 0.02 && k <= reach + 0.38;
+}
+
+/** Phase 2: lake surface drops this far (platforms stay; the lure reads brighter against the darker water). */
+export const LAKE_DROP = -0.55;
+export const LURE_HURT = 4;
+export const COIL_HURT = 4;
+/** Soft lure glow radius cue (unlit MeshBasic — no PointLight / lightBudget slot). */
+export const LURE_GLOW_R = 1.8;
+
+/** Which platform the lure bobs over next (prefer one the hero is on, else a ring platform). */
+export function nextLurePlat(hero: Pt, prev: number, pick: number) {
+  const under = platformAt(hero.x, hero.z);
+  if (under >= 0 && under !== prev) return under;
+  // outer platforms 1..4, skip the one just used
+  const ring = [1, 2, 3, 4].filter((i) => i !== prev);
+  return ring[Math.abs(Math.floor(pick)) % ring.length] ?? 1;
+}
+
+/**
+ * Lure snap hit: hero is still on the baited platform when the jaw bursts up (a hop or leave clears it).
+ * Watch the lure's shadow on the stones — the light itself is the decoy.
+ */
+export function lureHits(plat: number, hero: Pt & { y: number }) {
+  if (plat < 0) return false;
+  if (hero.y >= SWEEP_SAFE_Y) return false;
+  return platformAt(hero.x, hero.z, 0.2) === plat;
+}
+
+/** Which platform the coil squeezes next (not the one just used when possible). */
+export function nextCoilPlat(prev: number, pick: number) {
+  const ring = [0, 1, 2, 3, 4];
+  if (ring.length < 2) return 0;
+  const other = (prev + 1 + (Math.abs(Math.floor(pick)) % (ring.length - 1))) % ring.length;
+  return other === prev ? (prev + 1) % ring.length : other;
+}
+
+/**
+ * Coil squeeze hit: still standing on the coiled platform once the loop has closed (u past ~0.55).
+ * Jump to a neighbour before it closes.
+ */
+export function coilHits(plat: number, hero: Pt & { y: number }, u: number) {
+  if (plat < 0) return false;
+  if (u < 0.55) return false;
+  if (hero.y >= SWEEP_SAFE_Y + 0.35) return false;
+  return platformAt(hero.x, hero.z, 0.25) === plat;
 }
 
 /**

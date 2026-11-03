@@ -128,3 +128,23 @@ test("spout lift timing matches the Ashmaw / Thornmantis float-out", () => {
   assert.ok(b.SPOUT_LIFT.speed > 1);
   assert.ok(b.TIMES.sweepTell > 0.4 && b.TIMES.sweep > 0.8);
 });
+
+test("phase 2 lure trick + coil squeeze: seq, hit checks, lake drop", () => {
+  assert.ok(b.PHASE2_SEQ.includes("lure"));
+  assert.ok(b.PHASE2_SEQ.includes("coil"));
+  assert.ok(b.PHASE2_SEQ.filter((m) => m === "roar").length >= 2);
+  assert.ok(b.TIMES.lureTell > 1 && b.TIMES.lureSnap > 0.5);
+  assert.ok(b.TIMES.coilTell > 0.5 && b.TIMES.coil > 1);
+  assert.ok(b.LAKE_DROP < 0);
+  const plat = 1;
+  const on = { x: b.PLATFORMS[plat].x, z: b.PLATFORMS[plat].z, y: b.PLAT_TOP };
+  assert.ok(b.lureHits(plat, on), "standing on the baited platform is hit by the jaw snap");
+  assert.ok(!b.lureHits(plat, { ...on, y: b.SWEEP_SAFE_Y }), "a hop clears the lure snap");
+  assert.ok(!b.lureHits(plat, { x: b.LAKE.x + 4.9, z: b.LAKE.z, y: 0 }), "off the platform is safe");
+  assert.ok(b.coilHits(0, { x: b.PLATFORMS[0].x, z: b.PLATFORMS[0].z, y: b.PLAT_TOP }, 0.7), "still on coiled platform late is hit");
+  assert.ok(!b.coilHits(0, { x: b.PLATFORMS[0].x, z: b.PLATFORMS[0].z, y: b.PLAT_TOP }, 0.2), "early coil is not yet closed");
+  assert.ok(!b.coilHits(0, { x: b.PLATFORMS[1].x, z: b.PLATFORMS[1].z, y: b.PLAT_TOP }, 0.8), "jumped to neighbour is safe");
+  assert.notEqual(b.nextCoilPlat(0, 0), 0);
+  const underHero = b.nextLurePlat({ x: b.PLATFORMS[2].x, z: b.PLATFORMS[2].z }, 0, 0);
+  assert.equal(underHero, 2);
+});

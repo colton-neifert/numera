@@ -11,7 +11,10 @@
 //    clatter into the water). Two shells off and it slumps onto a platform for a few seconds: hit its glowing gills
 //    with the sword. When it gets up, new shells cover the rings.
 //  - tail sweep (polish): frill peeks along a platform row, then the tail sweeps across — jump it.
-//  Half health: faster, shorter roars. Beaten: it sinks with a long sigh into bubbles and foam (bloodless); a heart
+//  Half health (phase 2): lake drops a bit, lure lights, room dims (unlit glow — lightBudget-safe). Lure trick: lure
+//  bobs over a platform then the jaw snaps from below (watch the shadow). Coil squeeze: body loops a platform — jump
+//  to the next before it closes. Faster, shorter roars.
+//  Beaten: it sinks with a long sigh into bubbles and foam (bloodless); a heart
 //  container; the Water Jewel on the middle platform; a water spout lifts you onto the village pond dock (liftUp).
 //  Leave the room mid-fight and it is back asleep at full health.
 // iPad: the lake is one merged mesh + the water; the serpent is instanced spheres (3 draw calls) + a merged head;
@@ -30,15 +33,20 @@ import { hookMovers } from "./hookshot";
 import { POOL_SURF, SWIRL_POOL_ON } from "./swirlPool";
 import {
   BURST_R,
+  COIL_HURT,
   HOME,
   HURT,
   LAKE,
   LAKE_BED,
+  LAKE_DROP,
   LAKE_HOLE,
+  LURE_GLOW_R,
+  LURE_HURT,
   MAX_HP,
   NECK_R,
   PHASE1_SEQ,
   PHASE2_HP,
+  PHASE2_SEQ,
   PILLARS,
   PILLAR_R,
   PLATFORMS,
@@ -55,7 +63,11 @@ import {
   brinecoilGone,
   burstHits,
   burstSpot,
+  coilHits,
   distLake,
+  lureHits,
+  nextCoilPlat,
+  nextLurePlat,
   nextRise,
   nextSweepRow,
   pillarShelters,
@@ -76,6 +88,10 @@ type St =
   | "roar"
   | "sweepTell"
   | "sweep"
+  | "lureTell"
+  | "lureSnap"
+  | "coilTell"
+  | "coil"
   | "slump"
   | "gill"
   | "getup"
@@ -93,6 +109,10 @@ export const brineStats = {
   gillHits: 0,
   sweeps: 0,
   sweepHits: 0,
+  lures: 0,
+  lureHits: 0,
+  coils: 0,
+  coilHits: 0,
 };
 const brain = {
   st: "sleep" as St,
@@ -112,6 +132,10 @@ const brain = {
   slumpAt: { x: 0, z: 0 },
   sweepRow: 0,
   sweepHit: false,
+  lurePlat: 1,
+  lureHit: false,
+  coilPlat: 0,
+  coilHit: false,
   hitLatch: false,
   hurtCool: 0,
   told: {} as Record<string, boolean>,
@@ -135,6 +159,8 @@ function resetBrain() {
   brain.wave = null;
   brain.hurtCool = 0;
   brain.sweepHit = false;
+  brain.lureHit = false;
+  brain.coilHit = false;
 }
 
 const clamp01 = (u: number) => Math.max(0, Math.min(1, u));
@@ -276,16 +302,23 @@ function lakeWater() {
 
 function LakeDress() {
   const geo = useMemo(() => ({ room: lakeGeo(), water: lakeWater() }), []);
+  const waterRef = useRef<THREE.Mesh>(null);
   useEffect(() => () => {
     geo.room.dispose();
     geo.water.dispose();
   }, [geo]);
+  useFrame(() => {
+    if (!waterRef.current) return;
+    const fighting = brain.st !== "sleep" && brain.st !== "gone" && brain.st !== "defeat";
+    const want = POOL_SURF + (fighting && brain.hp <= PHASE2_HP ? LAKE_DROP : 0);
+    waterRef.current.position.y += (want - waterRef.current.position.y) * 0.08;
+  });
   return (
     <group position={[LAKE.x, 0, LAKE.z]}>
       <mesh geometry={geo.room} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
-      <mesh geometry={geo.water} position={[0, POOL_SURF, 0]}>
+      <mesh ref={waterRef} geometry={geo.water} position={[0, POOL_SURF, 0]}>
         <primitive object={waterMaterial("calm")} attach="material" />
       </mesh>
     </group>
@@ -430,6 +463,9 @@ function Serpent() {
   const waveRef = useRef<THREE.Mesh>(null);
   const tellRef = useRef<THREE.Mesh>(null);
   const geyserRef = useRef<THREE.Mesh>(null);
+  const lureFloat = useRef<THREE.Group>(null);
+  const lureShadow = useRef<THREE.Mesh>(null);
+  const dimRef = useRef<THREE.Mesh>(null);
   const root = useRef<THREE.Group>(null);
   const awayRef = useRef(true);
   const pts = useMemo(() => Array.from({ length: N }, () => new THREE.Vector3()), []);
@@ -560,7 +596,8 @@ function Serpent() {
           faceHero(3);
           b.up = 1;
           if (b.t > b.dur) {
-            const mv = PHASE1_SEQ[b.seq++ % PHASE1_SEQ.length]!;
+            const list = p2 ? PHASE2_SEQ : PHASE1_SEQ;
+            const mv = list[b.seq++ % list.length]!;
             b.t = 0;
             if (mv === "spout") b.st = "rear";
             else if (mv === "dive") {
@@ -576,6 +613,27 @@ function Serpent() {
               if (!b.told.sweep) {
                 b.told.sweep = true;
                 live.hint = "Its frill is peeking along a row of stones — jump when the tail sweeps!";
+              }
+            } else if (mv === "lure") {
+              b.st = "lureTell";
+              b.lurePlat = nextLurePlat(hero, b.lurePlat, b.pick++);
+              b.lureHit = false;
+              b.up = 0;
+              brineStats.lures++;
+              sfx.splash();
+              if (!b.told.lure) {
+                b.told.lure = true;
+                live.hint = "Its lure is bobbing over a stone — watch the shadow, not the light!";
+              }
+            } else if (mv === "coil") {
+              b.st = "coilTell";
+              b.coilPlat = nextCoilPlat(b.coilPlat, b.pick++);
+              b.coilHit = false;
+              brineStats.coils++;
+              sfx.growl();
+              if (!b.told.coil) {
+                b.told.coil = true;
+                live.hint = "It's coiling round a platform — jump to the next before it closes!";
               }
             } else {
               b.st = "roar";
@@ -695,6 +753,86 @@ function Serpent() {
           if (b.t > TIMES.sweep / fast) toIdle(1.5 + Math.random() * 0.6);
           break;
         }
+        case "lureTell": {
+          // sinks; lure floats over the baited platform (shadow on the stones is the real tell)
+          b.up = 0;
+          const plat = PLATFORMS[b.lurePlat] ?? PLATFORMS[1]!;
+          b.x = plat.x;
+          b.z = plat.z;
+          faceHero(1.2);
+          if (b.t > TIMES.lureTell / fast) {
+            b.st = "lureSnap";
+            b.t = 0;
+            b.lureHit = false;
+            sfx.splash();
+            splashAt(plat.x, plat.z, 0.25, true);
+            live.trauma = Math.min(1, live.trauma + 0.35);
+          }
+          break;
+        }
+        case "lureSnap": {
+          // jaw snaps up from below the baited platform
+          const plat = PLATFORMS[b.lurePlat] ?? PLATFORMS[1]!;
+          b.x = plat.x;
+          b.z = plat.z;
+          b.up = Math.min(0.85, ease(clamp01(b.t / 0.28)) * 0.85);
+          faceHero(6);
+          if (!b.lureHit && b.t > 0.12 && lureHits(b.lurePlat, hero)) {
+            b.lureHit = true;
+            b.hurtCool = 0;
+            if (hurtHero(LURE_HURT, true)) {
+              brineStats.lureHits++;
+              const dx = live.x - plat.x;
+              const dz = live.z - plat.z;
+              const d = Math.hypot(dx, dz) || 1;
+              live.knock = { vx: (dx / d) * 9, vz: (dz / d) * 9, t: 0.3 };
+            }
+          }
+          if (b.t > TIMES.lureSnap / fast) {
+            b.st = "under";
+            b.t = 0;
+          }
+          break;
+        }
+        case "coilTell": {
+          // body arches gather around the chosen platform
+          faceHero(2);
+          b.up = 0.55;
+          const plat = PLATFORMS[b.coilPlat] ?? PLATFORMS[0]!;
+          b.x = plat.x;
+          b.z = plat.z;
+          if (b.t > TIMES.coilTell / fast) {
+            b.st = "coil";
+            b.t = 0;
+            b.coilHit = false;
+            sfx.howl();
+            live.trauma = Math.min(1, live.trauma + 0.2);
+          }
+          break;
+        }
+        case "coil": {
+          const plat = PLATFORMS[b.coilPlat] ?? PLATFORMS[0]!;
+          const u = clamp01(b.t / (TIMES.coil / fast));
+          b.up = 0.45 + Math.sin(u * Math.PI) * 0.25;
+          b.x = plat.x;
+          b.z = plat.z;
+          faceHero(1.5);
+          if (!b.coilHit && coilHits(b.coilPlat, hero, u)) {
+            b.coilHit = true;
+            b.hurtCool = 0;
+            if (hurtHero(COIL_HURT, true)) {
+              brineStats.coilHits++;
+              // knock toward a neighbour platform
+              const n = PLATFORMS[(b.coilPlat + 1) % PLATFORMS.length]!;
+              const dx = n.x - live.x;
+              const dz = n.z - live.z;
+              const d = Math.hypot(dx, dz) || 1;
+              live.knock = { vx: (dx / d) * 8, vz: (dz / d) * 8, t: 0.28 };
+            }
+          }
+          if (b.t > TIMES.coil / fast) toIdle(1.4 + Math.random() * 0.5);
+          break;
+        }
         case "roar": {
           faceHero(2);
           b.up = 1;
@@ -759,6 +897,7 @@ function Serpent() {
               live.bossTitle = "Brinecoil is angry!";
               live.bossTitleT = 1.8;
               sfx.howl();
+              live.hint = "The lake drops! Its lure lights — the room goes dim...";
               b.st = "getup";
               b.t = 0;
             }
@@ -914,6 +1053,23 @@ function Serpent() {
       pitch = 0.55;
       jawOpen = 0.35;
       sway = (u - 0.5) * 4.5;
+    } else if (b.st === "lureTell") {
+      hy = -2.5;
+      pitch = 0.8;
+      jawOpen = 0.05;
+      sway = 0;
+    } else if (b.st === "lureSnap") {
+      const k = ease(clamp01(b.t / 0.28));
+      hy = 1.2 + k * 4.2;
+      pitch = -0.55 + k * 0.2;
+      jawOpen = 0.15 + k * 0.85;
+      sway = Math.sin(t * 18) * 0.15;
+    } else if (b.st === "coilTell" || b.st === "coil") {
+      const u = b.st === "coil" ? clamp01(b.t / (TIMES.coil / fast)) : clamp01(b.t / (TIMES.coilTell / fast));
+      hy = 3.4 + Math.sin(u * Math.PI) * 0.6;
+      pitch = 0.35;
+      jawOpen = 0.25;
+      sway = Math.sin(t * 2.2) * (0.4 + u);
     } else if (b.st === "burst") {
       hy = 4.2;
       jawOpen = 0.55;
@@ -1010,18 +1166,74 @@ function Serpent() {
       gills.current.rotation.set(0, b.yaw, 0);
       mats.gill.color.setHSL(0.02, 1, 0.62 + Math.sin(t * 10) * 0.12);
     }
-    const lk = 0.75 + Math.sin(t * 3) * 0.2;
-    mats.lure.color.setRGB(0.8 * lk + 0.2, lk, lk);
+    const p2Lit = p2 && fighting;
+    const lureing = b.st === "lureTell" || b.st === "lureSnap";
+    const lk = (p2Lit ? 1.15 : 0.75) + Math.sin(t * (lureing ? 7 : 3)) * (p2Lit ? 0.35 : 0.2);
+    mats.lure.color.setRGB(Math.min(1, 0.85 * lk + 0.25), Math.min(1, lk), Math.min(1, lk * 0.95));
     mats.eye.color.set(b.st === "slump" || b.st === "gill" ? "#7fa0a0" : "#eaffff");
-    // body arches loop round its base, sinking with it
+    // body arches: normal loops, or squeeze tight around the coiled platform
     arches.current.forEach((a, i) => {
       if (!a) return;
-      const ang = b.yaw + Math.PI + (i ? 0.9 : -0.9) + Math.sin(t * 0.4 + i) * 0.15;
-      const d = 4.2 + i * 1.6;
-      a.position.set(b.x + Math.sin(ang) * d, POOL_SURF - 0.4 - (1 - up) * 3.2 + Math.sin(t * 0.8 + i * 2) * 0.15, b.z + Math.cos(ang) * d);
-      a.rotation.set(0, ang + Math.PI / 2, 0);
-      a.visible = up > 0.05;
+      const coiling = b.st === "coilTell" || b.st === "coil";
+      if (coiling) {
+        const plat = PLATFORMS[b.coilPlat] ?? PLATFORMS[0]!;
+        const u = b.st === "coil" ? clamp01(b.t / (TIMES.coil / fast)) : clamp01(b.t / (TIMES.coilTell / fast)) * 0.45;
+        const ang = t * (1.2 + u * 2.4) + i * Math.PI;
+        const d = PLAT_R + 1.15 - u * 0.85 + i * 0.35;
+        a.position.set(plat.x + Math.sin(ang) * d, PLAT_TOP + 0.55 + Math.sin(ang * 2) * 0.35, plat.z + Math.cos(ang) * d);
+        a.rotation.set(0.15, ang + Math.PI / 2, 0.2);
+        a.scale.setScalar(0.85 + u * 0.35);
+        a.visible = true;
+      } else {
+        const ang = b.yaw + Math.PI + (i ? 0.9 : -0.9) + Math.sin(t * 0.4 + i) * 0.15;
+        const d = 4.2 + i * 1.6;
+        a.position.set(b.x + Math.sin(ang) * d, POOL_SURF - 0.4 - (1 - up) * 3.2 + Math.sin(t * 0.8 + i * 2) * 0.15, b.z + Math.cos(ang) * d);
+        a.rotation.set(0, ang + Math.PI / 2, 0);
+        a.scale.setScalar(1);
+        a.visible = up > 0.05;
+      }
     });
+    // floating lure + soft glow (MeshBasic — no PointLight) + shadow disc on the stones
+    if (lureFloat.current) {
+      const on = b.st === "lureTell";
+      lureFloat.current.visible = on;
+      if (on) {
+        const plat = PLATFORMS[b.lurePlat] ?? PLATFORMS[1]!;
+        const bob = Math.sin(t * 4.2) * 0.28;
+        lureFloat.current.position.set(plat.x, PLAT_TOP + 2.15 + bob, plat.z);
+        lureFloat.current.rotation.y = t * 0.8;
+        const glow = lureFloat.current.children[1] as THREE.Mesh | undefined;
+        if (glow && glow.material && "opacity" in glow.material) {
+          (glow.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(t * 6) * 0.12;
+          glow.scale.setScalar(LURE_GLOW_R * (0.85 + Math.sin(t * 5) * 0.1));
+        }
+      }
+    }
+    if (lureShadow.current) {
+      const on = b.st === "lureTell";
+      lureShadow.current.visible = on;
+      if (on) {
+        const plat = PLATFORMS[b.lurePlat] ?? PLATFORMS[1]!;
+        const bob = Math.sin(t * 4.2) * 0.28;
+        // shadow drifts a touch off-centre so it reads as the real tell (not under the bright lure)
+        lureShadow.current.position.set(plat.x + 0.35, PLAT_TOP + 0.08, plat.z - 0.25);
+        const sk = 0.9 + (2.15 + bob) * 0.12;
+        lureShadow.current.scale.setScalar(sk);
+        (lureShadow.current.material as THREE.MeshBasicMaterial).opacity = 0.55 + Math.sin(t * 4.2) * 0.08;
+      }
+    }
+    if (dimRef.current) {
+      const want = p2Lit ? 0.42 : 0;
+      const mat = dimRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity += (want - mat.opacity) * 0.06;
+      dimRef.current.visible = mat.opacity > 0.02;
+    }
+    // hide the head-mounted lure while the decoy floats (so only one lure reads)
+    if (hd) {
+      hd.traverse((c) => {
+        if (c instanceof THREE.Mesh && c.geometry === geo.head.lure) c.visible = !lureing || b.st === "lureSnap";
+      });
+    }
     // spout ball, its splash ring, the dive ripples, the burst geyser
     if (ballRef.current) {
       ballRef.current.visible = Boolean(b.ball);
@@ -1052,7 +1264,7 @@ function Serpent() {
       }
     }
     if (tellRef.current) {
-      const on = b.st === "tell" || b.st === "sweepTell";
+      const on = b.st === "tell" || b.st === "sweepTell" || b.st === "coilTell";
       tellRef.current.visible = on;
       if (b.st === "tell") {
         const k = clamp01(b.t / (TIMES.tell / fast));
@@ -1072,10 +1284,17 @@ function Serpent() {
         tellRef.current.scale.setScalar(1.1 + 0.35 * Math.sin(t * 8));
         (tellRef.current.material as THREE.MeshBasicMaterial).color.set("#ff9a40");
         (tellRef.current.material as THREE.MeshBasicMaterial).opacity = 0.45 + k * 0.4;
+      } else if (b.st === "coilTell") {
+        const plat = PLATFORMS[b.coilPlat] ?? PLATFORMS[0]!;
+        const k = clamp01(b.t / (TIMES.coilTell / fast));
+        tellRef.current.position.set(plat.x, PLAT_TOP + 0.2, plat.z);
+        tellRef.current.scale.setScalar(PLAT_R * (1.4 - k * 0.55));
+        (tellRef.current.material as THREE.MeshBasicMaterial).color.set("#3a9aaa");
+        (tellRef.current.material as THREE.MeshBasicMaterial).opacity = 0.4 + k * 0.35;
       }
     }
     if (geyserRef.current) {
-      const on = (b.st === "burst" && b.t < 0.8) || b.st === "sweep";
+      const on = (b.st === "burst" && b.t < 0.8) || b.st === "sweep" || (b.st === "lureSnap" && b.t < 0.55);
       geyserRef.current.visible = on;
       if (b.st === "burst" && b.t < 0.8) {
         const k = clamp01(b.t / 0.8);
@@ -1088,6 +1307,11 @@ function Serpent() {
         const c = PLATFORMS[row[row.length - 1]!]!;
         geyserRef.current.position.set(a.x + (c.x - a.x) * u, 1.1, a.z + (c.z - a.z) * u);
         geyserRef.current.scale.set(1.6, 1.4 + Math.sin(u * Math.PI) * 1.2, 1.6);
+      } else if (b.st === "lureSnap") {
+        const plat = PLATFORMS[b.lurePlat] ?? PLATFORMS[1]!;
+        const k = clamp01(b.t / 0.55);
+        geyserRef.current.position.set(plat.x, 1.4 + k * 1.8, plat.z);
+        geyserRef.current.scale.set(1.3 + k * 0.6, 2.8 + k * 2.2, 1.3 + k * 0.6);
       }
     }
   }, -1);
@@ -1126,6 +1350,23 @@ function Serpent() {
       <mesh ref={waveRef} geometry={geo.waveRing} material={mats.foam} visible={false} />
       <mesh ref={tellRef} geometry={geo.waveRing} material={tellMat} visible={false} />
       <mesh ref={geyserRef} geometry={geo.geyser} material={mats.foam} visible={false} />
+      {/* Phase 2 lure trick: decoy lure + soft unlit glow (no PointLight) + shadow disc */}
+      <group ref={lureFloat} visible={false} name="brine-lure-float">
+        <mesh geometry={geo.head.lure} material={mats.lure} scale={1.35} />
+        <mesh>
+          <sphereGeometry args={[1, 12, 10]} />
+          <meshBasicMaterial color="#c8f6ff" transparent opacity={0.4} depthWrite={false} toneMapped={false} />
+        </mesh>
+      </group>
+      <mesh ref={lureShadow} rotation={[-Math.PI / 2, 0, 0]} visible={false} name="brine-lure-shadow">
+        <circleGeometry args={[0.55, 16]} />
+        <meshBasicMaterial color="#0a1218" transparent opacity={0.55} depthWrite={false} />
+      </mesh>
+      {/* Phase 2 room dim: soft black veil over the lake (MeshBasic — lightBudget-safe) */}
+      <mesh ref={dimRef} position={[LAKE.x, 4, LAKE.z]} visible={false} name="brine-phase2-dim">
+        <cylinderGeometry args={[LAKE.r + 6, LAKE.r + 6, 14, 24, 1, true]} />
+        <meshBasicMaterial color="#02060c" transparent opacity={0} side={THREE.BackSide} depthWrite={false} toneMapped={false} />
+      </mesh>
     </group>
   );
 }
