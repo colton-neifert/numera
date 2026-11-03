@@ -27,8 +27,8 @@ DONE this block
   unseen-path hint text.
 
 DEPLOY / CHECKS
-- LIVE (pending this deploy)
-- HEAD (pending this commit)
+- LIVE 20261103T203344Z-9abc975 @ https://numera.hppth.com
+- HEAD 9abc975
 - npm test 404/404 (includes concurrent COMPENDIUM batch-2 unit tests — left alone)
 
 PRIOR (not reopened)
