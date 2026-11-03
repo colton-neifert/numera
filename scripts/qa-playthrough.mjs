@@ -68,7 +68,11 @@ if (st0.cleared > 0) find("bug", "opening", "fresh file starts with worlds clear
 const mods = await page.evaluate(async () => {
   const c = await import("/src/game/content.ts");
   const p = await import("/src/game/world3d/puzzles.ts");
+  // Brief 20 phase 13: WORLD_ORDER already starts meadow → crater → marsh → cavern → keep (Fire/Water/Forest).
   const order = c.WORLD_ORDER;
+  if (order.indexOf("crater") > order.indexOf("marsh") || order.indexOf("marsh") > order.indexOf("cavern")) {
+    throw new Error("Brief 20: WORLD_ORDER jewel temples must be Fire→Water→Forest");
+  }
   const pz = {};
   for (const w of order) { const s = p.PUZZLES[w]; pz[w] = { chests: (s?.chests ?? []).map((ch) => ({ id: ch.id, x: ch.x, z: ch.z, item: ch.item ?? null })) }; }
   return { order, pz };

@@ -2301,11 +2301,12 @@ export function fieldActors(world: WorldId): {
     if (world === "cavern") {
       return {
         enemies: [
-          { id: "cavern-e0", kind: "shadowfang", x: -10, z: roomZ(3) },
-          { id: "cavern-e1", kind: "stealthfang", x: 10, z: roomZ(3) + 6 },
-          { id: "cavern-e2", kind: "spectralfang", x: 8, z: roomZ(5) + 8 },
-          { id: "cavern-e3", kind: "cursedfang", x: -8, z: roomZ(8) + 4 },
-          { id: "cavern-warden", kind: "warden", x: 0, z: roomZ(11) },
+          // Brief 20 §7.3: Grove Lizards in the jungle rooms (Thorn Pod / Vine Creeper are ForestFoes).
+          { id: "cavern-e0", kind: "timesprout", x: -10, z: roomZ(3) },
+          { id: "cavern-e1", kind: "timesprout", x: 10, z: roomZ(3) + 6 },
+          { id: "cavern-e2", kind: "timesprout", x: 8, z: roomZ(5) + 8 },
+          { id: "cavern-e3", kind: "timesprout", x: -8, z: roomZ(8) + 4 },
+          // Boss room is Thornmantis (not a FieldFoe warden).
         ],
         crystals: [
           { id: "cavern-c0", x: -10, z: roomZ(0) - 4 },

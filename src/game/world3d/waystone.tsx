@@ -1154,6 +1154,13 @@ export function stepWaystone(dt: number) {
       live.objective = "Find the open roots in Mossy Hollow, past your own tree.";
       sfx.ok();
     }
+    // Brief 20 phase 13: all three jewels — Garrow's last talk points to the castle altar.
+    if (g.gems.ruby && g.gems.sapphire && g.gems.emerald && (g.quests?.wayDone ?? 0) < 1) {
+      g.setQuest("wayDone", 1);
+      live.hint = "Take the jewels to the castle. The altar in the great hall has three holes.";
+      live.objective = "Set the three jewels in the castle altar.";
+      sfx.ok();
+    }
   }
   if ((g.quests?.wayMet ?? 0) < 1 && g.metNpcs.includes("garrow")) {
     g.setQuest("wayMet", 1);
