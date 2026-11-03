@@ -22,4 +22,4 @@ REMAINS (do NOT claim App Store–ready)
 - Keep executor through Tue→2 AM CT Wed block
 
 LIVE: 20261103T163624Z-8db2a05
-HEAD: 8db2a05
+HEAD: 2d9aec4 (STATUS after LIVE 8db2a05)
