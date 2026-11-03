@@ -4700,14 +4700,15 @@ function Player({
       const sway = Math.sin(live.playT * 1.35) * 0.08;
       const bob = Math.sin(live.playT * 2.1) * 0.04;
       const eye = camDesired.current;
+      // Run 177 SONG_CLOSE: a bit nearer on face + hands (was 1.15 back / 0.42 side).
       eye.set(
-        live.x + fy * 1.15 + rx * (0.42 + sway),
-        live.y + 1.72 + bob,
-        live.z + fz * 1.15 + rz * (0.42 + sway),
+        live.x + fy * 0.92 + rx * (0.36 + sway),
+        live.y + 1.7 + bob,
+        live.z + fz * 0.92 + rz * (0.36 + sway),
       );
-      const lx = live.x + fy * 0.15 + rx * 0.12;
-      const ly = live.y + 1.62 + bob * 0.5;
-      const lz = live.z + fz * 0.15 + rz * 0.12;
+      const lx = live.x + fy * 0.12 + rx * 0.1;
+      const ly = live.y + 1.6 + bob * 0.5;
+      const lz = live.z + fz * 0.12 + rz * 0.1;
       if (!songCamOn.v) songLook.set(lx, ly, lz);
       songCamOn.v = true;
       aimOn.v = false;
