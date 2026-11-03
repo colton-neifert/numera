@@ -12,7 +12,7 @@ const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
 
 export function hogbrute(): ModelDef {
-  const skin = "#6a7ab0", belly = "#9aa8d0", snoutC = "#f0a0a0", vest = "#7a4a26", strap = "#3a2414", bone = "#efe4c8", tuskC = "#fff4dc";
+  const skin = "#b8402a", belly = "#d87050", snoutC = "#8a2a1e", vest = "#4a3020", strap = "#3a2414", bone = "#efe4c8", tuskC = "#fff4dc";
   const torso = paint2(lathe([[0, 0], [0.42, 0.02], [0.55, 0.24], [0.56, 0.5], [0.48, 0.74], [0.34, 0.88], [0, 0.92]], 12), belly, skin, 0.1, 0.6, 1);
   const vestG = paint(lathe([[0.57, 0.36], [0.58, 0.58], [0.5, 0.8], [0.38, 0.9]], 12), vest, 0.1, 2);
   const belt = T(paint(lathe([[0.57, 0], [0.58, 0.1], [0.56, 0.12]], 12), strap, 0.06, 3), 0, 0.12, 0);
@@ -25,9 +25,10 @@ export function hogbrute(): ModelDef {
   const tusks = [-1, 1].map((s) => T(paint(horn(0.05, 0.2, 0.25, 5), tuskC, 0.03, 11), s * 0.15, -0.2, 0.36));
   const ears = [-1, 1].map((s) => T(R(paint(petal(0.15, 0.32, 0.35, 5), skin, 0.08, 12 + s), 0.5, 0, s * -1.1), s * 0.32, 0.22, 0));
   const eyes = [-1, 1].flatMap((s) => eye(0.075, "#ff4a1e", "#100804", 14 + s, s).map((g) => T(g, s * 0.16, 0.12, 0.33)));
-  const brow = T(paint(blob(0.3, 0.05, 0.07, 16, 0), "#3a4470", 0.05, 16), 0, 0.22, 0.34);
-  const headG = merge([skull, snout, ...nos, ...tusks, ...ears, ...eyes, brow]);
-  const arm = () => merge([paint(limb(0.14, 0.12, 0.5, 7), skin, 0.08, 20), T(paint(blob(0.15, 0.14, 0.15, 21, 0.05), "#5a6898", 0.06, 21), 0, -0.58, 0.02)]);
+  const brow = T(paint(blob(0.3, 0.05, 0.07, 16, 0), "#4a140c", 0.05, 16), 0, 0.22, 0.34);
+  const hornsH = [-1, 1].map((s) => T(R(paint(horn(0.09, 0.42, -0.5, 5), "#efe4c8", 0.04, 17 + s), 0, 0, s * -0.6), s * 0.26, 0.34, 0.05)); // demon horns like the card
+  const headG = merge([skull, snout, ...nos, ...tusks, ...ears, ...eyes, brow, ...hornsH]);
+  const arm = () => merge([paint(limb(0.14, 0.12, 0.5, 7), skin, 0.08, 20), T(paint(blob(0.15, 0.14, 0.15, 21, 0.05), "#8a2a1a", 0.06, 21), 0, -0.58, 0.02)]);
   const spear = merge([
     T(paint(limb(0.04, 0.04, 1.9, 6), "#8a6a44", 0.1, 22), 0, 0.9, 0),
     T(paint(horn(0.1, 0.36, 0, 5), "#c8ccd8", 0.04, 23), 0, 0.9, 0),
@@ -142,7 +143,7 @@ export function ropesnap(): ModelDef {
 }
 
 export function dashclaw(): ModelDef {
-  const green = "#5aa040", back = "#3a7a30", belly = "#e8e0a0", stripe = "#2a5a24", claw = "#f0e8d0", eyeC = "#ffb81e";
+  const green = "#b0482a", back = "#6a2a18", belly = "#e8d0a0", stripe = "#3a1a10", claw = "#f0e8d0", eyeC = "#ffb81e";
   const torso = paint2(blob(0.34, 0.36, 0.55, 1, 0.05), belly, green, -0.15, 0.2, 1);
   const stripes = [0, 1, 2].map((i) => T(R(paint(blob(0.3, 0.05, 0.07, 2 + i, 0), stripe, 0.04, 2 + i), 0, 0, 0), 0, 0.3, 0.2 - i * 0.22));
   const neck = T(R(paint(limb(0.17, 0.15, 0.4, 7), green, 0.06, 5), -0.6, 0, 0), 0, 0.1, 0.4);
@@ -173,7 +174,7 @@ export function dashclaw(): ModelDef {
 }
 
 export function brambleback(): ModelDef {
-  const fur = "#5a3e26", face = "#8a6a48", spineC = "#4a6a20", tip = "#d8e070", eyeC = "#ff3a1e";
+  const fur = "#3a5a22", face = "#2a3a14", spineC = "#5a3a1a", tip = "#c83a2a", eyeC = "#ff3a1e"; // sheet: a thorny green bramble beast
   const body = paint2(blob(0.55, 0.42, 0.6, 1, 0.06), "#5a4028", fur, -0.3, 0.2, 1);
   const muzzle = T(paint(blob(0.24, 0.2, 0.2, 2, 0.03), face, 0.05, 2), 0, -0.05, 0.5);
   const nose = T(paint(blob(0.07, 0.06, 0.05, 3, 0), "#2a1a12", 0.02, 3), 0, 0, 0.7);

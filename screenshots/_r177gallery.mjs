@@ -23,7 +23,7 @@ for (const sp of ONLY) {
       for (let k = 0; k < 3; k++) {
         await L(([id, h]) => {
           const L = window.__compendium.list.find((L) => L.foe.id === id); const f = L.foe; const l = window.__gameTest.live();
-          if (f.st === "gone") Object.assign(f, { st: "idle", hp: 3 });
+          Object.assign(f, { st: "idle", t: 99, noticed: false }); if (f.hp <= 0) f.hp = 3; // hold still, facing its own way
           const g = window.__three.scene.getObjectByName(`foe-${id}`); const gy = g ? g.position.y : 0;
           const a = f.yaw + 0.75, dist = 1.4 + h * 1.5;
           l.shotCam = { x: f.x + Math.sin(a) * dist, y: gy + h * 0.75 + 0.25, z: f.z + Math.cos(a) * dist, lx: f.x, ly: gy + h * 0.45, lz: f.z };

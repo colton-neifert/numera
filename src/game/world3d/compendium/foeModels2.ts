@@ -12,19 +12,20 @@ const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
 
 /** One side's legs (side = +1 right / -1 left), insect style: up-and-out thigh, knee, shin down to the ground. */
-function legSet(side: number, n: number, zs: number[], len: number, col: string, tip: string, seed: number, y0: number): G {
+/** `ground` = how far the body pivot sits above the ground, so the shins reach the ground (Run 177 SCARY: long legs). */
+function legSet(side: number, n: number, zs: number[], len: number, col: string, tip: string, seed: number, y0: number, ground = 0): G {
   const out: G[] = [];
   for (let i = 0; i < n; i++) {
     const z = zs[i]!;
     const spread = (z / (Math.abs(zs[0]!) + 0.001)) * 0.5;
-    const thigh = paint(limb(0.05, 0.04, len * 0.55, 5), col, 0.08, seed + i);
+    const thigh = paint(limb(0.065, 0.05, len * 0.55, 5), col, 0.08, seed + i);
     R(thigh, 0, 0, side * 2.1);
     R(thigh, 0, side * spread, 0);
     T(thigh, side * 0.1, y0, z);
     const kx = side * (0.1 + Math.sin(2.1) * len * 0.55 * Math.cos(spread));
     const ky = y0 - Math.cos(2.1) * len * 0.55;
     const kz = z + Math.sin(spread) * len * 0.3;
-    const shin = paint(limb(0.04, 0.02, ky, 5), tip, 0.08, seed + 10 + i);
+    const shin = paint(limb(0.05, 0.015, ky + ground, 5), tip, 0.08, seed + 10 + i);
     R(shin, 0, 0, side * 0.3);
     T(shin, kx, ky, kz);
     out.push(thigh, shin);
@@ -61,7 +62,7 @@ export function stingtail(): ModelDef {
     const palm = T(paint(blob(0.22, 0.16, 0.24, 43, 0.04), "#3a2a20", 0.06, 43), s * 0.15, 0, 0.48);
     return merge([arm, palm, pinA, pinB]);
   };
-  const legs = merge([legSet(1, 4, [0.1, -0.15, -0.4, -0.65], 0.6, shell, dark, 50, 0), legSet(-1, 4, [0.1, -0.15, -0.4, -0.65], 0.6, shell, dark, 60, 0)]);
+  const legs = merge([legSet(1, 4, [0.1, -0.15, -0.4, -0.65], 0.6, shell, dark, 50, 0, 0.3), legSet(-1, 4, [0.1, -0.15, -0.4, -0.65], 0.6, shell, dark, 60, 0, 0.3)]);
   return {
     height: 1.2,
     parts: [
@@ -86,8 +87,8 @@ export function gritAnt(): ModelDef {
   const mand = [-1, 1].map((s) => T(R(paint(horn(0.06, 0.3, -0.35 * s, 5), "#2a0e08", 0.05, 8), Math.PI / 2, 0, 0), s * 0.12, -0.1, 0.2));
   const ant = [-1, 1].map((s) => T(R(paint(limb(0.02, 0.015, 0.5, 4), dark, 0.05, 9), -0.6, 0, s * -0.5), s * 0.1, 0.2, 0.1));
   const headG = merge([skull, ...eyes, ...mand.map((m) => { m.rotateY(0); return m; }), ...ant.map((a) => R(a, Math.PI, 0, 0))]);
-  const legsL = legSet(-1, 3, [0.15, 0, -0.15], 0.75, red, dark, 20, 0.0);
-  const legsR = legSet(1, 3, [0.15, 0, -0.15], 0.75, red, dark, 30, 0.0);
+  const legsL = legSet(-1, 3, [0.15, 0, -0.15], 0.75, red, dark, 20, 0.0, 0.48);
+  const legsR = legSet(1, 3, [0.15, 0, -0.15], 0.75, red, dark, 30, 0.0, 0.48);
   return {
     height: 1.0,
     parts: [
@@ -115,8 +116,8 @@ export function shellbug(): ModelDef {
   const stripes = [-1, 1].map((s) => T(R(paint(blob(0.12, 0.06, 0.58, 7, 0), gold, 0.05, 7), 0, 0, s * 0.5), s * 0.3, 0.26, -0.02));
   const seam = T(paint(blob(0.03, 0.04, 0.62, 8, 0), "#141210", 0.02, 8), 0, 0.36, 0);
   const shellG = merge([dome, ...stripes, seam]);
-  const legsL = legSet(-1, 3, [0.3, 0, -0.3], 1.0, "#3a3028", "#2a2218", 20, 0.02);
-  const legsR = legSet(1, 3, [0.3, 0, -0.3], 1.0, "#3a3028", "#2a2218", 30, 0.02);
+  const legsL = legSet(-1, 3, [0.3, 0, -0.3], 1.0, "#3a3028", "#2a2218", 20, 0.02, 0.36);
+  const legsR = legSet(1, 3, [0.3, 0, -0.3], 1.0, "#3a3028", "#2a2218", 30, 0.02, 0.36);
   return {
     height: 0.9,
     parts: [
@@ -129,7 +130,7 @@ export function shellbug(): ModelDef {
 }
 
 export function webskitter(): ModelDef {
-  const fur = "#3a2a20", dark = "#1e1612", mark = "#e07a28", eyeC = "#ff3a1e";
+  const fur = "#5a3a24", dark = "#2a1a10", mark = "#e07a28", eyeC = "#ff3a1e";
   const abd = T(paint2(blob(0.46, 0.4, 0.52, 1, 0.07), dark, fur, -0.2, 0.2, 1), 0, 0.12, -0.5);
   const marks = [0, 1, 2].map((i) => T(paint(blob(0.09 - i * 0.015, 0.03, 0.08, 2 + i, 0), mark, 0.05, 2 + i), 0, 0.5 - i * 0.04, -0.36 - i * 0.2));
   const ceph = paint(blob(0.3, 0.24, 0.3, 5, 0.05), fur, 0.08, 5);
@@ -137,8 +138,8 @@ export function webskitter(): ModelDef {
   const eyes2 = [-1, 1].flatMap((s) => eye(0.045, eyeC, "#100604", 8 + s, s).map((g) => T(g, s * 0.22, 0.16, 0.18)));
   const fangs = [-1, 1].map((s) => T(R(paint(horn(0.045, 0.16, 0.2, 4), "#e8d8b8", 0.03, 9), Math.PI, 0, 0), s * 0.07, -0.08, 0.28));
   const bodyG = merge([abd, ...marks, ceph, ...eyes, ...eyes2, ...fangs]);
-  const legsL = legSet(-1, 4, [0.15, 0.02, -0.1, -0.22], 0.95, fur, dark, 20, 0.05);
-  const legsR = legSet(1, 4, [0.15, 0.02, -0.1, -0.22], 0.95, fur, dark, 30, 0.05);
+  const legsL = legSet(-1, 4, [0.15, 0.02, -0.1, -0.22], 1.35, fur, dark, 20, 0.05, 0.58);
+  const legsR = legSet(1, 4, [0.15, 0.02, -0.1, -0.22], 1.35, fur, dark, 30, 0.05, 0.58);
   return {
     height: 1.1,
     parts: [

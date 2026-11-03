@@ -214,7 +214,7 @@ export const SPAWNS: Spawn[] = [
   { id: "beetle-1", sp: "shellbug", x: -176, z: 8, region: "West woods edge" },
   { id: "spider-0", sp: "webskitter", x: -214, z: -46, region: "West woods" },
   { id: "spider-1", sp: "webskitter", x: -198, z: 0, region: "West woods" },
-  { id: "snake-0", sp: "hisslet", x: 92, z: -128, region: "Green Vale grass" },
+  { id: "snake-0", sp: "hisslet", x: -194, z: -14, region: "West woods grass" },
   { id: "snake-1", sp: "hisslet", x: -104, z: -140, region: "Green Vale grass" },
   { id: "crow-0", sp: "rookbeak", x: 78, z: -36, region: "Farm fields" },
   { id: "crow-1", sp: "rookbeak", x: -80, z: -30, region: "Farm fields" },
