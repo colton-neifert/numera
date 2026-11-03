@@ -10,10 +10,11 @@ import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
+import { fangTrait, isRegionalFang, type FangTrait } from "./fangTypes";
 
 import { lamb as stdLamb, GroundBlob, type MatKind } from "./mats";
 
-function lamb(color: string, opts?: { emissive?: string; emit?: number; flat?: boolean; map?: THREE.Texture | null; kind?: MatKind }) {
+function lamb(color: string, opts?: { emissive?: string; emit?: number; flat?: boolean; map?: THREE.Texture | null; kind?: MatKind; opacity?: number }) {
   return stdLamb(color, { ...opts, rim: true, kind: opts?.kind ?? (opts?.flat ? "scale" : "default") });
 }
 
@@ -25,7 +26,7 @@ export function fangArm(kind: string, seed: number, guard = false): FangArm {
   if (guard || kind === "timesprout") return "spear";
   if (kind === "greenfang") return "claw"; // Run 152: the cage fang (green lizard, claws)
   if (kind.startsWith("greenfangsword")) return "sword"; // Run 150: the dad-battle fangs
-  if (kind === "grayfang" || kind === "plusling" || kind === "umbral") return "claw";
+  if (kind === "grayfang" || kind === "plusling" || kind === "umbral" || isRegionalFang(kind)) return "claw";
   if (kind === "nag" || kind === "leftover" || kind === "remainder" || kind === "warden") return "claw";
   const u = Math.abs(Math.sin(seed * 12.9898 + 78.23));
   if (u < 0.33) return "spear";
@@ -66,6 +67,8 @@ function FoeTusks({ len, curl, spread, y, z }: { len: number; curl: number; spre
 }
 
 function coatOf(kind: string, world?: string) {
+  const regional = fangTrait(kind);
+  if (regional) return regional.coat;
   const snow = world === "grave" || world === "spire";
   const meadow = !world || world === "meadow" || world === "grove" || world === "ridge" || world === "field";
   if (kind === "nag" || kind === "leftover" || kind === "remainder") {
@@ -666,6 +669,89 @@ function ChampionBody() {
   );
 }
 
+
+/** Run 176: cheap silhouette extras (shared geo, few meshes) for regional Fang types. */
+function FangKit({ trait }: { trait: FangTrait }) {
+  const metal = "#8a9098";
+  const horn = "#e8dcc0";
+  return (
+    <group name="fangKit">
+      {trait.armor ? (
+        <group name="fangArmor">
+          <mesh position={[0, 0.95, 0.12]} scale={[1.15, 0.55, 1.05]} castShadow>
+            <sphereGeometry args={[0.22, 10, 8]} />
+            {lamb(metal, { kind: "metal" })}
+          </mesh>
+          {[-1, 1].map((sd) => (
+            <mesh key={`pauldron${sd}`} position={[sd * 0.28, 1.05, 0.02]} rotation={[0.15, 0, sd * -0.55]} castShadow>
+              <boxGeometry args={[0.18, 0.1, 0.22]} />
+              {lamb(metal, { kind: "metal" })}
+            </mesh>
+          ))}
+          <mesh position={[0, 0.72, -0.05]} castShadow>
+            <boxGeometry args={[0.42, 0.12, 0.55]} />
+            {lamb("#5a6068", { kind: "metal" })}
+          </mesh>
+        </group>
+      ) : null}
+      {trait.spikes ? (
+        <group name="fangSpikes" position={[0, 0.15, -0.05]}>
+          {[
+            { y: 1.05, z: -0.05, h: 0.22 },
+            { y: 0.92, z: -0.18, h: 0.28 },
+            { y: 0.78, z: -0.28, h: 0.24 },
+            { y: 0.64, z: -0.34, h: 0.18 },
+          ].map((s, i) => (
+            <mesh key={i} position={[0, s.y, s.z]} rotation={[-1.15, 0, 0]} castShadow>
+              <coneGeometry args={[0.045, s.h, 5]} />
+              {lamb(i % 2 ? "#e8e0d0" : trait.coat.shade, { kind: "scale" })}
+            </mesh>
+          ))}
+        </group>
+      ) : null}
+      {trait.horns ? (
+        <group name="fangHorns" position={[0, 1.08, 0.55]}>
+          {[-1, 1].map((sd) => (
+            <mesh key={sd} position={[sd * 0.1, 0.22, -0.08]} rotation={[-0.55, sd * 0.35, sd * 0.4]} castShadow>
+              <coneGeometry args={[0.04, 0.32, 5]} />
+              {lamb(horn)}
+            </mesh>
+          ))}
+          {/* Short brow horns for cursed/golden readability when head tilts. */}
+          {[-1, 1].map((sd) => (
+            <mesh key={`b${sd}`} position={[sd * 0.08, 0.14, 0.02]} rotation={[-0.2, 0, sd * 0.25]} castShadow>
+              <coneGeometry args={[0.025, 0.14, 5]} />
+              {lamb("#d0c4a0")}
+            </mesh>
+          ))}
+        </group>
+      ) : null}
+      {trait.mottled ? (
+        <group name="fangMottle">
+          {[
+            [-0.12, 0.88, 0.2],
+            [0.14, 0.78, -0.1],
+            [-0.08, 0.62, -0.25],
+            [0.1, 0.95, -0.05],
+            [0, 0.7, 0.28],
+          ].map((p, i) => (
+            <mesh key={i} position={p as [number, number, number]} scale={[1.1, 0.7, 0.9]}>
+              <sphereGeometry args={[0.07, 8, 6]} />
+              {lamb(trait.mottled![i % 2]!, { kind: "wool", opacity: trait.spectral ?? 1 })}
+            </mesh>
+          ))}
+        </group>
+      ) : null}
+      {trait.spectral != null && trait.spectral < 0.85 ? (
+        <mesh name="fangGhostShell" position={[0, 0.85, 0]} scale={[1.35, 0.85, 1.55]}>
+          <sphereGeometry args={[0.32, 12, 10]} />
+          {lamb(trait.coat.fur, { opacity: Math.min(0.35, trait.spectral * 0.45), emissive: trait.eyeEmit ?? "#80c0ff", emit: 0.35 })}
+        </mesh>
+      ) : null}
+    </group>
+  );
+}
+
 export function N64Foe({
   kind,
   seed = 0,
@@ -714,10 +800,12 @@ export function N64Foe({
   const blob = useRef<THREE.Group>(null);
   const boss = kind === "leftover" || kind === "warden";
   const champion = boss;
-  const winged = (kind === "nag" || kind === "remainder") && !champion;
+  const trait = fangTrait(kind);
+  const winged = ((kind === "nag" || kind === "remainder") && !champion) || Boolean(trait?.wings);
   const coat = vary && !boss ? tintCoat(coatOf(kind, world), seed) : coatOf(kind, world);
   const tusk = vary && !boss ? foeTusk(seed) : null;
-  const wolf = !coat.scaled;
+  const wolf = !coat.scaled || isRegionalFang(kind);
+  const ghostOp = trait?.spectral;
   const guard = pose === "guard";
   const arm = fangArm(kind, seed, guard);
 
@@ -989,7 +1077,7 @@ export function N64Foe({
   });
   const royal0 = kind === "nag" || kind === "leftover" || kind === "remainder";
   // Rank-and-file lizards are hero-sized and big-headed; bosses still loom.
-  const s = champion ? 2.05 : kind === "nag" ? 2.15 : boss ? 1.72 : royal0 ? 1.5 : 1.28;
+  const s = (champion ? 2.05 : kind === "nag" ? 2.15 : boss ? 1.72 : royal0 ? 1.5 : 1.28) * (trait?.scale ?? 1);
   const royal = royal0;
   const { fur, belly, dark, shade, snout, paw, eye } = coat;
   // Run 146b: wolf legs fade from the coat grey to a pale cream toward the paws.
@@ -1028,8 +1116,11 @@ export function N64Foe({
           </>
         )}
         {wolf ? (
-          // Run 127/128: the old upright chest lump and quill ruff are gone; the coat is authored for the lying torso.
+          <>
+          {/* Run 127/128: the old upright chest lump and quill ruff are gone; the coat is authored for the lying torso. */}
           <WolfFur fur={fur} dark={dark} shade={shade} belly={belly} />
+          {trait ? <FangKit trait={trait} /> : null}
+          </>
         ) : (
           <>
             <mesh position={[0, 1.26, 0.05]} rotation={[0.22, 0, 0]} castShadow>
@@ -1057,8 +1148,8 @@ export function N64Foe({
               <capsuleGeometry args={[0.06, 0.12, 6, 14]} />
               {lamb("#3a3228")}
             </mesh>
-            <DragonWing side={-1} membrane={royal ? "#4a221c" : "#1a2e18"} bone={royal ? "#6a4030" : "#2a2018"} flap={wingL} />
-            <DragonWing side={1} membrane={royal ? "#4a221c" : "#1a2e18"} bone={royal ? "#6a4030" : "#2a2018"} flap={wingR} />
+            <DragonWing side={-1} membrane={trait?.membrane ?? (royal ? "#4a221c" : "#1a2e18")} bone={trait?.bone ?? (royal ? "#6a4030" : "#2a2018")} flap={wingL} />
+            <DragonWing side={1} membrane={trait?.membrane ?? (royal ? "#4a221c" : "#1a2e18")} bone={trait?.bone ?? (royal ? "#6a4030" : "#2a2018")} flap={wingR} />
           </>
         ) : null}
         {royal && !champion ? <KingMantle /> : null}
@@ -1169,7 +1260,7 @@ export function N64Foe({
                   </mesh>
                   <mesh position={[0, 0.002, 0.024]}>
                     <sphereGeometry args={[0.022, 16, 12]} />
-                    {lamb("#ff2a28", { emissive: "#ff2020", emit: 1.6 })}
+                    {lamb(trait?.eyeEmit ?? eye ?? "#ff2a28", { emissive: trait?.eyeEmit ?? "#ff2020", emit: 1.6 })}
                   </mesh>
                   <mesh position={[0.007, 0.01, 0.034]}>
                     <sphereGeometry args={[0.007, 16, 12]} />

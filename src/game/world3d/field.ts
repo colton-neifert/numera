@@ -2047,30 +2047,30 @@ export function fieldActors(world: WorldId): {
       enemies: outOfTown(moveIn([
         { id: "meadow-e0", kind: "timesprout", ...vPull(18, -40) },
         { id: "meadow-e1", kind: "plusling", ...vPull(-16, -38) },
-        { id: "meadow-e2", kind: "emberling", x: 88, z: -96 },
+        { id: "meadow-e2", kind: "firefang", x: 88, z: -96 },
         { id: "meadow-e3", kind: "glyphite", ...vPull(-82, -92) },
         { id: "meadow-e4", kind: "plusling", x: 220, z: -280 },
         { id: "meadow-e5", kind: "plusling", x: -210, z: -260 },
         { id: "meadow-e6", kind: "timesprout", x: 180, z: 160 },
         { id: "meadow-e7", kind: "glyphite", x: 96, z: -134 },
-        { id: "meadow-e8", kind: "plusling", x: -92, z: -130 },
-        { id: "meadow-e9", kind: "emberling", x: -160, z: 180 },
-        { id: "meadow-e10", kind: "plusling", x: 24, z: -198 },
-        { id: "meadow-e11", kind: "plusling", x: -30, z: -202 },
+        { id: "meadow-e8", kind: "forestfang", x: -92, z: -130 },
+        { id: "meadow-e9", kind: "firefang", x: -160, z: 180 },
+        { id: "meadow-e10", kind: "minifang", x: 24, z: -198 },
+        { id: "meadow-e11", kind: "wingedfang", x: -30, z: -202 },
         { id: "meadow-e12", kind: "plusling", x: 140, z: -240 },
-        { id: "meadow-e13", kind: "plusling", x: 90, z: 280 },
-        { id: "meadow-e14", kind: "plusling", x: 340, z: -230 },
-        { id: "meadow-e15", kind: "plusling", x: -110, z: -42 },
-        { id: "meadow-e16", kind: "plusling", x: 78, z: 52 },
+        { id: "meadow-e13", kind: "aquafang", x: 90, z: 280 },
+        { id: "meadow-e14", kind: "goldenfang", x: 340, z: -230 },
+        { id: "meadow-e15", kind: "camouflagefang", x: -110, z: -42 },
+        { id: "meadow-e16", kind: "poisonfang", x: 78, z: 52 },
         { id: "meadow-e17", kind: "plusling", ...vPull(48, -46) },
-        { id: "meadow-e18", kind: "plusling", x: 420, z: 40 },
+        { id: "meadow-e18", kind: "lightningfang", x: 420, z: 40 },
         { id: "meadow-e19", kind: "plusling", x: -380, z: -20 },
-        { id: "meadow-e20", kind: "plusling", x: 250, z: -460 },
-        { id: "meadow-e21", kind: "plusling", x: -240, z: 300 },
-        { id: "meadow-e22", kind: "plusling", x: 620, z: -250 },
-        { id: "meadow-e23", kind: "plusling", x: -560, z: 160 },
+        { id: "meadow-e20", kind: "armoredfang", x: 250, z: -460 },
+        { id: "meadow-e21", kind: "spikedfang", x: -240, z: 300 },
+        { id: "meadow-e22", kind: "hornedfang", x: 620, z: -250 },
+        { id: "meadow-e23", kind: "berserkerfang", x: -560, z: 160 },
         { id: "meadow-e24", kind: "plusling", x: 980, z: 80 },
-        { id: "meadow-e25", kind: "plusling", x: -1020, z: 40 },
+        { id: "meadow-e25", kind: "windfang", x: -1020, z: 40 },
         { id: "meadow-e26", kind: "plusling", x: 220, z: 980 },
         { id: "meadow-e27", kind: "plusling", x: -180, z: -1020 },
         { id: "meadow-e28", kind: "plusling", x: 1080, z: -420 },
@@ -2078,24 +2078,24 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-e30", kind: "plusling", x: 760, z: 720 },
         { id: "meadow-e31", kind: "plusling", x: -840, z: 780 },
         { id: "meadow-e32", kind: "plusling", x: LOST_CART.x + 18, z: LOST_CART.z + 10 },
-        { id: "meadow-e33", kind: "plusling", x: HAT_ROCK.x - 16, z: HAT_ROCK.z + 12 },
+        { id: "meadow-e33", kind: "shadowfang", x: HAT_ROCK.x - 16, z: HAT_ROCK.z + 12 },
         { id: "meadow-e34", kind: "plusling", x: GEYSER_AT.x - 20, z: GEYSER_AT.z + 14 },
         { id: "meadow-e35", kind: "plusling", x: LIGHT_AT.x + 22, z: LIGHT_AT.z + 18 },
-        { id: "meadow-e36", kind: "plusling", x: FACE_AT.x + 28, z: FACE_AT.z - 16 },
+        { id: "meadow-e36", kind: "cursedfang", x: FACE_AT.x + 28, z: FACE_AT.z - 16 },
         { id: "meadow-e37", kind: "plusling", x: FOX_AT.x - 24, z: FOX_AT.z - 12 },
-        { id: "meadow-e38", kind: "plusling", x: MAIL_NOWHERE.x + 16, z: MAIL_NOWHERE.z + 20 },
-        { id: "meadow-e39", kind: "plusling", x: SLEEP_GIANT.x + 40, z: SLEEP_GIANT.z + 20 },
-        { id: "meadow-e40", kind: "plusling", x: STONE_RING.x - 30, z: STONE_RING.z - 18 },
-        { id: "meadow-e41", kind: "plusling", x: FOSSIL_AT.x - 22, z: FOSSIL_AT.z + 16 },
+        { id: "meadow-e38", kind: "spectralfang", x: MAIL_NOWHERE.x + 16, z: MAIL_NOWHERE.z + 20 },
+        { id: "meadow-e39", kind: "giantfang", x: SLEEP_GIANT.x + 40, z: SLEEP_GIANT.z + 20 },
+        { id: "meadow-e40", kind: "stonefang", x: STONE_RING.x - 30, z: STONE_RING.z - 18 },
+        { id: "meadow-e41", kind: "stealthfang", x: FOSSIL_AT.x - 22, z: FOSSIL_AT.z + 16 },
         { id: "meadow-e42", kind: "plusling", x: SWORD_STONE.x + 20, z: SWORD_STONE.z - 14 },
         { id: "meadow-e43", kind: "plusling", x: WHALE_AT.x + 36, z: WHALE_AT.z - 18 },
         { id: "meadow-e44", kind: "plusling", x: CLOUD_PIER.x + 22, z: CLOUD_PIER.z - 16 },
-        { id: "meadow-e45", kind: "plusling", x: SAND_SHIP.x - 24, z: SAND_SHIP.z + 14 },
-        { id: "meadow-e46", kind: "plusling", x: ICE_CROWN.x + 18, z: ICE_CROWN.z + 20 },
-        { id: "meadow-e47", kind: "plusling", x: NEEDLE_AT.x - 16, z: NEEDLE_AT.z + 12 },
+        { id: "meadow-e45", kind: "desertfang", x: SAND_SHIP.x - 24, z: SAND_SHIP.z + 14 },
+        { id: "meadow-e46", kind: "icefang", x: ICE_CROWN.x + 18, z: ICE_CROWN.z + 20 },
+        { id: "meadow-e47", kind: "crystalfang", x: NEEDLE_AT.x - 16, z: NEEDLE_AT.z + 12 },
         { id: "meadow-e48", kind: "umbral", x: LOOK_AT.x + 10, z: LOOK_AT.z + 8 },
         { id: "meadow-e49", kind: "plusling", x: SOCK_PEAK.x + 28, z: SOCK_PEAK.z - 16 },
-        { id: "meadow-e50", kind: "plusling", x: CLOCK_WOOD.x - 18, z: CLOCK_WOOD.z + 14 },
+        { id: "meadow-e50", kind: "forestfang", x: CLOCK_WOOD.x - 18, z: CLOCK_WOOD.z + 14 },
         { id: "meadow-e51", kind: "plusling", x: FLOWER_SEA.x + 22, z: FLOWER_SEA.z - 12 },
         { id: "meadow-e52", kind: "plusling", x: SNORE_HILL.x + 30, z: SNORE_HILL.z + 18 },
         { id: "meadow-e53", kind: "plusling", x: RAINBOW_ARCH.x - 16, z: RAINBOW_ARCH.z - 10 },
@@ -2107,7 +2107,7 @@ export function fieldActors(world: WorldId): {
         { id: "meadow-e59", kind: "plusling", x: EDGE_MAIL.x + 12, z: EDGE_MAIL.z - 10 },
         { id: "meadow-e60", kind: "plusling", x: STAIR_NONE.x - 16, z: STAIR_NONE.z + 12 },
         { id: "meadow-e61", kind: "plusling", x: CHESS_AT.x + 18, z: CHESS_AT.z - 10 },
-        { id: "meadow-e62", kind: "plusling", x: EAST_LAKE.x - 14, z: EAST_LAKE.z + 10 },
+        { id: "meadow-e62", kind: "waterfang", x: EAST_LAKE.x - 14, z: EAST_LAKE.z + 10 },
         { id: "meadow-e63", kind: "plusling", x: DOOR_FIELD.x + 12, z: DOOR_FIELD.z + 8 },
         { id: "meadow-e64", kind: "plusling", x: YOU_COMPASS.x - 10, z: YOU_COMPASS.z + 8 },
         { id: "meadow-e65", kind: "plusling", x: PIANO_AT.x + 16, z: PIANO_AT.z - 10 },
@@ -2202,13 +2202,109 @@ export function fieldActors(world: WorldId): {
     };
   }
   if (isDungeon(world)) {
+    if (world === "crater") {
+      return {
+        enemies: [
+          { id: "crater-e0", kind: "firefang", x: -12, z: roomZ(5) },
+          { id: "crater-e1", kind: "firefang", x: 12, z: roomZ(6) + 4 },
+          { id: "crater-e2", kind: "berserkerfang", x: -10, z: roomZ(8) },
+          { id: "crater-warden", kind: "warden", x: 0, z: roomZ(dungeonRoomCount(world) - 2) },
+        ],
+        crystals: Array.from({ length: dungeonRoomCount(world) }, (_, i) => ({
+          id: `crater-c${i}`,
+          x: i % 2 ? 18 : -18,
+          z: roomZ(i) + 10,
+        })),
+        gate: { x: 0, z: 22.2 },
+      };
+    }
+    if (world === "marsh") {
+      return {
+        enemies: [
+          { id: "marsh-e0", kind: "poisonfang", x: -12, z: roomZ(5) },
+          { id: "marsh-e1", kind: "aquafang", x: 12, z: roomZ(6) + 4 },
+          { id: "marsh-e2", kind: "waterfang", x: -8, z: roomZ(8) },
+          { id: "marsh-warden", kind: "warden", x: 0, z: roomZ(dungeonRoomCount(world) - 2) },
+        ],
+        crystals: Array.from({ length: dungeonRoomCount(world) }, (_, i) => ({
+          id: `marsh-c${i}`,
+          x: i % 2 ? 18 : -18,
+          z: roomZ(i) + 10,
+        })),
+        gate: { x: 0, z: 22.2 },
+      };
+    }
+    if (world === "grove") {
+      return {
+        enemies: [
+          { id: "grove-e0", kind: "forestfang", x: -12, z: roomZ(5) },
+          { id: "grove-e1", kind: "camouflagefang", x: 12, z: roomZ(6) + 4 },
+          { id: "grove-e2", kind: "hornedfang", x: -8, z: roomZ(8) },
+          { id: "grove-warden", kind: "warden", x: 0, z: roomZ(dungeonRoomCount(world) - 2) },
+        ],
+        crystals: Array.from({ length: dungeonRoomCount(world) }, (_, i) => ({
+          id: `grove-c${i}`,
+          x: i % 2 ? 18 : -18,
+          z: roomZ(i) + 10,
+        })),
+        gate: { x: 0, z: 22.2 },
+      };
+    }
+    if (world === "grave") {
+      return {
+        enemies: [
+          { id: "grave-e0", kind: "icefang", x: -12, z: roomZ(5) },
+          { id: "grave-e1", kind: "shadowfang", x: 12, z: roomZ(6) + 4 },
+          { id: "grave-e2", kind: "spectralfang", x: -8, z: roomZ(8) },
+          { id: "grave-warden", kind: "warden", x: 0, z: roomZ(dungeonRoomCount(world) - 2) },
+        ],
+        crystals: Array.from({ length: dungeonRoomCount(world) }, (_, i) => ({
+          id: `grave-c${i}`,
+          x: i % 2 ? 18 : -18,
+          z: roomZ(i) + 10,
+        })),
+        gate: { x: 0, z: 22.2 },
+      };
+    }
+    if (world === "waste") {
+      return {
+        enemies: [
+          { id: "waste-e0", kind: "desertfang", x: -12, z: roomZ(5) },
+          { id: "waste-e1", kind: "spikedfang", x: 12, z: roomZ(6) + 4 },
+          { id: "waste-e2", kind: "armoredfang", x: -8, z: roomZ(8) },
+          { id: "waste-warden", kind: "warden", x: 0, z: roomZ(dungeonRoomCount(world) - 2) },
+        ],
+        crystals: Array.from({ length: dungeonRoomCount(world) }, (_, i) => ({
+          id: `waste-c${i}`,
+          x: i % 2 ? 18 : -18,
+          z: roomZ(i) + 10,
+        })),
+        gate: { x: 0, z: 22.2 },
+      };
+    }
+    if (world === "lake") {
+      return {
+        enemies: [
+          { id: "lake-e0", kind: "waterfang", x: -12, z: roomZ(5) },
+          { id: "lake-e1", kind: "aquafang", x: 12, z: roomZ(6) + 4 },
+          { id: "lake-e2", kind: "wingedfang", x: -8, z: roomZ(8) },
+          { id: "lake-warden", kind: "warden", x: 0, z: roomZ(dungeonRoomCount(world) - 2) },
+        ],
+        crystals: Array.from({ length: dungeonRoomCount(world) }, (_, i) => ({
+          id: `lake-c${i}`,
+          x: i % 2 ? 18 : -18,
+          z: roomZ(i) + 10,
+        })),
+        gate: { x: 0, z: 22.2 },
+      };
+    }
     if (world === "cavern") {
       return {
         enemies: [
-          { id: "cavern-e0", kind: "glyphite", x: -10, z: roomZ(3) },
-          { id: "cavern-e1", kind: "glyphite", x: 10, z: roomZ(3) + 6 },
-          { id: "cavern-e2", kind: "glyphite", x: 8, z: roomZ(5) + 8 },
-          { id: "cavern-e3", kind: "glyphite", x: -8, z: roomZ(8) + 4 },
+          { id: "cavern-e0", kind: "shadowfang", x: -10, z: roomZ(3) },
+          { id: "cavern-e1", kind: "stealthfang", x: 10, z: roomZ(3) + 6 },
+          { id: "cavern-e2", kind: "spectralfang", x: 8, z: roomZ(5) + 8 },
+          { id: "cavern-e3", kind: "cursedfang", x: -8, z: roomZ(8) + 4 },
           { id: "cavern-warden", kind: "warden", x: 0, z: roomZ(11) },
         ],
         crystals: [
@@ -2231,7 +2327,7 @@ export function fieldActors(world: WorldId): {
         z: roomZ(i) + (i % 2 ? 6 : -4),
       });
     }
-    if (isDeepDungeon(world) && world !== "crater") {
+    if (isDeepDungeon(world)) {
       const boss = world === "echo" || world === "vault" ? "leftover" : "warden";
       enemies.push({ id: `${world}-warden`, kind: boss, x: 0, z: roomZ(n - 2) });
     }

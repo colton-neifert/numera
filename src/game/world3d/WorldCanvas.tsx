@@ -30,6 +30,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Encounter, WorldId } from "../types";
 import { ENEMIES } from "../content";
+import { fangFieldHits, isRegionalFang, isWolfishFoe } from "./fangTypes";
 import { useGame, shieldFacing, worldUnlocked } from "../store";
 import { revealItem } from "../items";
 import { footContacts } from "../sfxSched";
@@ -396,7 +397,8 @@ function stepMount(dt: number) {
 const BOSS_LEASH = 8.5;
 
 function foeBodyR(kind: string) {
-  const inner = kind === "leftover" || kind === "warden" ? 2.05 : kind === "nag" ? 2.15 : kind === "remainder" ? 1.5 : 1.28;
+  const scale = kind === "giantfang" ? 1.85 : kind === "minifang" ? 0.62 : kind === "armoredfang" || kind === "berserkerfang" ? 1.25 : 1;
+  const inner = (kind === "leftover" || kind === "warden" ? 2.05 : kind === "nag" ? 2.15 : kind === "remainder" ? 1.5 : 1.28) * scale;
   const outer = kind === "warden" || kind === "remainder" ? 1.55 : 1;
   return Math.max(0, 0.36 * ((inner * outer) / 1.28 - 1));
 }
@@ -407,6 +409,8 @@ function fieldHits(kind: string) {
   if (kind === "glyphite") return 10;
   if (kind === "emberling") return 7;
   if (kind === "timesprout") return 6;
+  const fangHits = fangFieldHits(kind);
+  if (fangHits != null) return fangHits;
   const def = ENEMIES[kind];
   if (def?.boss) return 18;
   return 5;
@@ -5803,9 +5807,9 @@ function Foes({
     });
     if (worldId !== "meadow") return base;
     const pack = [
-      { id: "snow-w1", kind: "plusling", x: SNOW_AT.x + 7, z: SNOW_AT.z + 4 },
-      { id: "snow-w2", kind: "plusling", x: SNOW_AT.x - 9, z: SNOW_AT.z + 2 },
-      { id: "snow-w3", kind: "plusling", x: SNOW_AT.x + 2, z: SNOW_AT.z - 10 },
+      { id: "snow-w1", kind: "icefang", x: SNOW_AT.x + 7, z: SNOW_AT.z + 4 },
+      { id: "snow-w2", kind: "icefang", x: SNOW_AT.x - 9, z: SNOW_AT.z + 2 },
+      { id: "snow-w3", kind: "icefang", x: SNOW_AT.x + 2, z: SNOW_AT.z - 10 },
     ];
     return base.concat(pack.filter((e) => !gone(e.id)));
   }, [worldId, defeated]);
@@ -6036,7 +6040,7 @@ function FoeBody({
           const oz = r.z - pos.current.z;
           const od = Math.hypot(ox, oz);
           if (od > 0.35) {
-            const amble = (spot.kind === "driplet" ? 0.7 : spot.kind === "timesprout" ? 0.55 : spot.kind === "plusling" || spot.kind === "nag" ? 1.05 : 0.85) * (homing.current ? 2.6 : 1);
+            const amble = (spot.kind === "driplet" ? 0.7 : spot.kind === "timesprout" ? 0.55 : spot.kind === "plusling" || spot.kind === "nag" || isWolfishFoe(spot.kind) ? 1.05 : 0.85) * (homing.current ? 2.6 : 1);
             pos.current.x += (ox / od) * amble * dt;
             pos.current.z += (oz / od) * amble * dt;
             yaw.current = Math.atan2(-ox, -oz);
@@ -6074,7 +6078,7 @@ function FoeBody({
           (spot.kind === "emberling" ? 3.55 : spot.kind === "glyphite" ? 1.18 : spot.kind === "timesprout" ? 1.82 : boss ? 2.55 : 2.22) * vary.speed;
         const circle = spot.kind === "timesprout";
         const lunge = spot.kind === "emberling";
-        const charge = spot.kind === "plusling" || spot.kind === "nag";
+        const charge = spot.kind === "plusling" || spot.kind === "nag" || isWolfishFoe(spot.kind);
         const hop = spot.kind === "driplet";
         const hide = spot.kind === "glyphite";
         const spitKind = spot.kind === "emberling" || hop || circle || (boss && (live.foeHp[spot.id] ?? 6) <= 4);
@@ -6368,7 +6372,7 @@ function FoeBody({
       } else if (d < 1.42 + foeBodyR(spot.kind) * 1.6 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId) && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0) {
         // Windup by kind (same damage): wolves telegraph longest, slimes snap quick.
         // Run 115: every wind-up 0.32-0.4 s (Bog Lizard was 0.2, most 0.26) with a tell pose and sound.
-        const wolfish = spot.kind === "plusling" || spot.kind === "nag" || spot.kind === "grayfang" || spot.kind === "umbral";
+        const wolfish = isWolfishFoe(spot.kind);
         wind.current = wolfish ? 0.4 : spot.kind === "driplet" ? 0.34 : 0.32;
       }
       if (wind.current > 0) {
@@ -6406,7 +6410,7 @@ function FoeBody({
       if (telling && !wasTell.current && live.playT - tellSaid.current > 0.9) {
         // Debounced 0.9 s (attacks are >= 1.08 s apart): a hopping lizard drops in and out of the tell pose mid-wind-up.
         tellSaid.current = live.playT;
-        if (spot.kind === "plusling" || spot.kind === "nag" || spot.kind === "grayfang" || spot.kind === "umbral") sfx.growl();
+        if (isWolfishFoe(spot.kind)) sfx.growl();
         else sfx.tell();
         if (import.meta.env.DEV) {
           const w = window as unknown as { __tells?: [string, number][] };
