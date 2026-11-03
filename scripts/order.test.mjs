@@ -123,3 +123,44 @@ test("phase 11: forest reveal waits for Garrow's third talk after Water", () => 
   assert.equal(o.cavernRevealed(["marsh"], {}), true);
   assert.equal(o.cavernRevealed([], {}), false);
 });
+
+test("phase 13 old-save matrix: field open / dungeons shut until Waystone; bombRock crag gone; no sealed entrance renders", () => {
+  // Case 2: old save, nothing cleared, standing in the field — Fire shut until wayMet; Water/Forest shut.
+  assert.deepEqual(open([]), []);
+  assert.deepEqual(open([], { wayMet: 0 }), []);
+  assert.ok(!o.jewelOpen("crater", [], {}));
+  assert.ok(!o.jewelOpen("marsh", [], {}));
+  assert.ok(!o.jewelOpen("cavern", [], {}));
+  // After meeting Garrow: Fire opens, others still shut
+  assert.deepEqual(open([], { wayMet: 1 }), ["crater"]);
+  // Case 4: sealed crag / bombRock retired from the field (source); Fire needs the shaft
+  assert.equal(o.FIRE_NEEDS_WAYSTONE, true);
+  const village = readFileSync("src/game/world3d/village.tsx", "utf8");
+  assert.doesNotMatch(village, /SealedCrag/);
+  assert.doesNotMatch(village, /bombRock/);
+  // Case: no sealed entrance renders — DungeonMouths only draws open mouths
+  assert.match(village, /TEMPLE_GATES\.filter\(\(g\) => !noFieldArch\(g\.world\) && worldGateOpen/);
+  assert.match(village, /SECRET_MOUTHS\.filter\(\(m\) => worldGateOpen/);
+  assert.match(village, /ARC_MOUTHS\.filter\(\(g\) => worldGateOpen/);
+  // Jewel temples have no field arches once their new entrances land
+  assert.match(readFileSync("src/game/world3d/village.tsx", "utf8"), /noFieldArch/);
+  const songs = readFileSync("src/game/songs.ts", "utf8");
+  // Song of Storms no longer opens a crag into Fire
+  assert.doesNotMatch(songs, /bombRock\s*=/);
+});
+
+test("phase 13 old-save: time skip untouched — Garrow uses his three-years line", () => {
+  const dlg = readFileSync("src/game/dialogue.ts", "utf8");
+  assert.match(dlg, /quests\?\.years \?\? 0\) >= 3 \? `There you are, \$\{name\}\. Three years/);
+});
+
+test("phase 13: owned temple chests pay rupees (source) and grantChestItem never re-grants", () => {
+  const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  assert.match(canvas, /chestItemAlreadyOwned\("bow"/);
+  assert.match(canvas, /chestItemAlreadyOwned\("hook"/);
+  assert.match(canvas, /OWNED_CHEST_RUPEES/);
+  const puzzles = readFileSync("src/game/world3d/puzzles.ts", "utf8");
+  // bow/sling/hook must NOT be short-circuited as already-looted solely for ownership (they pay instead)
+  assert.doesNotMatch(puzzles, /ch\.item === "bow" && g\.hasBow/);
+  assert.doesNotMatch(puzzles, /ch\.item === "hook" && \(g\.quests/);
+});

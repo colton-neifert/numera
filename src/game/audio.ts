@@ -1239,6 +1239,8 @@ export const sfx = {
     window.setTimeout(() => noise(0.05, 0.018, 240 + Math.random() * 60), 70);
   },
   howl: () => playHowl(),
+  /** Brief 20 phase 13: temple boss roar — audible, not clipping; debounce stops stack pain. */
+  bossRoar: () => playBossRoar(),
   save: () => {
     rumble(30, 0.2, 0.4);
     tone(523, 0.1, "sine", 0.03);
@@ -1458,10 +1460,15 @@ function playRooster() {
   }
 }
 
+let lastHowlAt = 0;
+let lastBossRoarAt = 0;
 function playHowl() {
   if (muted) return;
   const audio = ac();
   if (!audio) return;
+  const wall = typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (wall - lastHowlAt < 650) return; // Brief 20 phase 13: no stacked howls
+  lastHowlAt = wall;
   const now = audio.currentTime;
   const osc = audio.createOscillator();
   const g = audio.createGain();
@@ -1474,15 +1481,48 @@ function playHowl() {
   f.type = "lowpass";
   f.frequency.value = 1100;
   g.gain.setValueAtTime(0.0001, now);
-  // Run 114 loudness pass: a far-off night howl measured +17 dB over the median sfx, louder than a chest; -7.5 dB.
-  g.gain.exponentialRampToValueAtTime(0.016, now + 0.22);
-  g.gain.setValueAtTime(0.0135, now + 1.1);
+  // Run 114 loudness pass, then Brief 20 phase 13: peak 0.013 (was 0.016) so night howls stay under chest/fire.
+  g.gain.exponentialRampToValueAtTime(0.013, now + 0.22);
+  g.gain.setValueAtTime(0.011, now + 1.1);
   g.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
   osc.connect(f);
   f.connect(g);
   tapSfx(g, audio);
   osc.start(now);
   osc.stop(now + 2.25);
+}
+
+/** Temple boss roar: shorter, softer than howl; shared debounce so Ashmaw/Thornmantis/Brinecoil never clip. */
+function playBossRoar() {
+  if (muted) return;
+  const audio = ac();
+  if (!audio) return;
+  const wall = typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (wall - lastBossRoarAt < 900) return;
+  lastBossRoarAt = wall;
+  count("bossRoar");
+  rumble(70, 0.35, 0.28);
+  const now = audio.currentTime;
+  const osc = audio.createOscillator();
+  const g = audio.createGain();
+  const f = audio.createBiquadFilter();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(110, now);
+  osc.frequency.linearRampToValueAtTime(180, now + 0.35);
+  osc.frequency.linearRampToValueAtTime(90, now + 1.15);
+  f.type = "lowpass";
+  f.frequency.value = 700;
+  g.gain.setValueAtTime(0.0001, now);
+  // Peak ~0.011 — clearly audible on iPad typical volume, well under painful/clipping.
+  g.gain.exponentialRampToValueAtTime(0.011, now + 0.08);
+  g.gain.setValueAtTime(0.008, now + 0.55);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+  osc.connect(f);
+  f.connect(g);
+  tapSfx(g, audio);
+  osc.start(now);
+  osc.stop(now + 1.3);
+  noise(0.35, 0.014, 220);
 }
 
 function playGetFanfare() {

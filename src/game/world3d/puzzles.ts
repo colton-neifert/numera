@@ -705,12 +705,9 @@ export function chestAlreadyLooted(world: WorldId, ch: ChestSpot) {
   if (ch.item === "sword" && g.hasSword) return true;
   if (ch.item === "axe" && g.hasAxe) return true;
   if (ch.item === "ocarina" && g.hasOcarina) return true;
-  if (ch.item === "bow" && g.hasBow) return true;
-  if (ch.item === "sling" && g.hasSling) return true;
-  if (ch.item === "boom" && g.hasBoom) return true;
-  // Brief 20 phase 6: the Bomb Bag chest pays rupees to a save that already has bombs (not shown as looted).
+  // Brief 20 phase 13: bow / sling / boom / bombs / hook chests stay openable when already owned so they pay
+  // rupees instead of granting again (see grantChestItem + chestItemAlreadyOwned). Do not mark them looted here.
   if (ch.item === "compass" && g.hasCompass) return true;
-  if (ch.item === "hook" && (g.quests?.hook ?? 0) >= 1) return true;
   return false;
 }
 

@@ -586,7 +586,7 @@ function Serpent() {
               b.told.intro = true;
               live.bossTitle = "Brinecoil, the Tide Serpent";
               live.bossTitleT = 2.8;
-              sfx.howl();
+              sfx.bossRoar();
               live.hint = "Brinecoil! Keep moving, and watch the water...";
             }
             toIdle();
@@ -639,7 +639,7 @@ function Serpent() {
               b.st = "roar";
               b.popped = 0;
               brineStats.roars++;
-              sfx.howl();
+              sfx.bossRoar();
               live.trauma = Math.min(1, live.trauma + 0.3);
               if (!b.told.roar && g.quests?.hook) {
                 b.told.roar = true;

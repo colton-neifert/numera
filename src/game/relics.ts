@@ -47,6 +47,28 @@ export function outsideMayGrant(item: string, cleared: readonly string[] | null 
   return !w || (cleared ?? []).includes(w);
 }
 
+/**
+ * Brief 20 phase 13 / old saves: a temple chest whose item you already own never grants it again.
+ * Opening it pays rupees instead (Bomb Bag already did this; bow / sling / hook follow the same rule).
+ */
+export const OWNED_CHEST_RUPEES = 20;
+export type ChestOwnerFlags = {
+  hasBow?: boolean;
+  hasSling?: boolean;
+  hasBoom?: boolean;
+  hasBombs?: boolean;
+  hasHook?: boolean;
+};
+export function chestItemAlreadyOwned(item: string | undefined, f: ChestOwnerFlags): boolean {
+  if (!item) return false;
+  if (item === "bow") return Boolean(f.hasBow);
+  if (item === "sling") return Boolean(f.hasSling);
+  if (item === "boom") return Boolean(f.hasBoom);
+  if (item === "bombs") return Boolean(f.hasBombs);
+  if (item === "hook") return Boolean(f.hasHook);
+  return false;
+}
+
 /** Breath (seconds of air) for deep swimming. Gentle: refills fast, empty only costs a little health. */
 export const BREATH = { max: 20, refill: 4, hurtEvery: 2.5, hurt: 1 };
 

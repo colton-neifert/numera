@@ -33,6 +33,7 @@ import { ENEMIES } from "../content";
 import { fangFieldHits, isRegionalFang, isWolfishFoe } from "./fangTypes";
 import { useGame, shieldFacing, worldUnlocked } from "../store";
 import { revealItem } from "../items";
+import { chestItemAlreadyOwned, OWNED_CHEST_RUPEES } from "../relics";
 import { footContacts } from "../sfxSched";
 import { soundCue } from "./heroFace";
 import { sfx } from "../audio";
@@ -844,17 +845,32 @@ function grantChestItem(item: string | undefined, coins: number, chestId?: strin
     g.grantOcarina();
     revealItem("ocarina", true);
   } else if (item === "bow") {
-    g.grantBow();
-    revealItem("bow", true);
+    if (chestItemAlreadyOwned("bow", { hasBow: g.hasBow })) {
+      g.addCoins(OWNED_CHEST_RUPEES);
+      revealItem("coin", true);
+    } else {
+      g.grantBow();
+      revealItem("bow", true);
+    }
   } else if (item === "sling") {
-    g.grantSling();
-    revealItem("sling", true);
+    if (chestItemAlreadyOwned("sling", { hasSling: g.hasSling })) {
+      g.addCoins(OWNED_CHEST_RUPEES);
+      revealItem("coin", true);
+    } else {
+      g.grantSling();
+      revealItem("sling", true);
+    }
   } else if (item === "boom") {
-    g.grantBoom();
-    revealItem("boom", true);
+    if (chestItemAlreadyOwned("boom", { hasBoom: g.hasBoom })) {
+      g.addCoins(OWNED_CHEST_RUPEES);
+      revealItem("coin", true);
+    } else {
+      g.grantBoom();
+      revealItem("boom", true);
+    }
   } else if (item === "bombs") {
-    if (g.hasBombs) {
-      g.addCoins(20);
+    if (chestItemAlreadyOwned("bombs", { hasBombs: g.hasBombs })) {
+      g.addCoins(OWNED_CHEST_RUPEES);
       revealItem("coin", true);
     } else {
       g.grantBombs();
@@ -862,8 +878,13 @@ function grantChestItem(item: string | undefined, coins: number, chestId?: strin
       live.hint = "The Bomb Bag! Pick bombs in the Backpack. Cracked walls hate them.";
     }
   } else if (item === "hook") {
-    g.setQuest("hook", 1);
-    revealItem("hook", true);
+    if (chestItemAlreadyOwned("hook", { hasHook: (g.quests?.hook ?? 0) >= 1 })) {
+      g.addCoins(OWNED_CHEST_RUPEES);
+      revealItem("coin", true);
+    } else {
+      g.setQuest("hook", 1);
+      revealItem("hook", true);
+    }
   } else if (item === "compass") {
     g.grantCompass();
     revealItem("compass", true);

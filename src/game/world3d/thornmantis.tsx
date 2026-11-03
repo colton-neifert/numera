@@ -537,7 +537,7 @@ function Mantis() {
             b.x = HOME.x;
             b.z = HOME.z;
             b.yaw = want;
-            sfx.howl();
+            sfx.bossRoar();
             live.trauma = Math.min(1, live.trauma + 0.3);
           }
           break;
@@ -703,7 +703,7 @@ function Mantis() {
             if (b.hp === PHASE2_HP) {
               live.bossTitle = "Thornmantis takes flight!";
               live.bossTitleT = 1.8;
-              sfx.howl();
+              sfx.bossRoar();
             }
             b.st = "getup";
             b.t = 0;

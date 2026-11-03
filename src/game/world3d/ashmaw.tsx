@@ -445,7 +445,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
         if (onIsland(live.x, live.z) || (heroArena < ISLE_R + 1.5 && Math.abs(live.x - ARENA.x) < BRIDGE_HALF)) {
           b.st = "wake";
           b.t = 0;
-          sfx.howl();
+          sfx.bossRoar();
           live.bossTitle = "Ashmaw, the Cinder Wolf";
           live.bossTitleT = 2.6;
           live.trauma = Math.min(1, live.trauma + 0.4);
@@ -488,7 +488,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
           } else if (mv === "howl") {
             b.st = "howl";
             ashStats.howls++;
-            sfx.howl();
+            sfx.bossRoar();
           } else if (mv === "pounce") b.st = "crouch";
           else {
             b.st = "rear";

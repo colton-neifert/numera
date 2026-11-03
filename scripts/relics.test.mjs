@@ -46,3 +46,16 @@ test("a temple's chest item is never granted outside before that temple is clear
   assert.equal(r.outsideMayGrant("hook", ["marsh"]), true);
   assert.equal(r.outsideMayGrant("bombs", ["crater"]), true);
 });
+
+test("a chest never grants an owned item — it pays rupees instead", () => {
+  assert.equal(r.OWNED_CHEST_RUPEES, 20);
+  assert.equal(r.chestItemAlreadyOwned("bow", { hasBow: true }), true);
+  assert.equal(r.chestItemAlreadyOwned("bow", { hasBow: false }), false);
+  assert.equal(r.chestItemAlreadyOwned("sling", { hasSling: true }), true);
+  assert.equal(r.chestItemAlreadyOwned("hook", { hasHook: true }), true);
+  assert.equal(r.chestItemAlreadyOwned("hook", { hasHook: false }), false);
+  assert.equal(r.chestItemAlreadyOwned("bombs", { hasBombs: true }), true);
+  assert.equal(r.chestItemAlreadyOwned("boom", { hasBoom: true }), true);
+  assert.equal(r.chestItemAlreadyOwned("coin", { hasBow: true }), false);
+  assert.equal(r.chestItemAlreadyOwned(undefined, { hasBow: true }), false);
+});
