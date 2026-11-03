@@ -336,8 +336,12 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     hint: "The fire eye first. Then two stones. Then light the bowls the way the wall counts: one flame, two, three.",
     ...blockSet("f", ["#e07030", "#c42838"], true),
     switches: [{ id: "fs", x: 22.4, z: roomZ(0) + 2 }],
-    doors: doorsFor("f", "switch"),
-    keys: [{ id: "fk", x: -22.4, z: roomZ(2), need: "plates" }],
+    // Run 176 BOSS_BARS: big-key door into Ashmaw's round arena (room 9); bars slam behind you until he falls.
+    doors: [...doorsFor("f", "switch"), { id: "fdBoss", x: 0, z: splitZ(8), w: DOOR_W, need: "boss" }],
+    keys: [
+      { id: "fk", x: -22.4, z: roomZ(2), need: "plates" },
+      { id: "fbk", x: 14.4, z: roomZ(7) + 4, need: "none", kind: "boss" },
+    ],
     // Brief 20 phase 6: the Fire Temple's item is the BOMB BAG (a save that already has bombs gets rupees from it),
     // plus two gold chests (20 and 50).
     chests: [

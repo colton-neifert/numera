@@ -3783,14 +3783,17 @@ function Player({
           live.horseJump = false;
           live.horseAuto = false;
         } else if (live.liftUp && worldId === "crater") {
-          // Brief 20 phase 7d: the round stone under the Fire Jewel carries him up toward the Waystone shaft, then the
-          // fade, and he comes out in Waystone Hollow beside the shaft.
+          // Brief 20 phase 7d + Run 176: Zelda-style float-out — he rises on light from the round stone, sparkles, then
+          // the fade drops him in Waystone Hollow beside the shaft.
           live.liftUp.t += dt;
           live.speed = 0;
-          live.y = ground + Math.min(4.5, live.liftUp.t * 1.6);
+          const rise = Math.min(5.2, live.liftUp.t * 1.85);
+          live.y = ground + rise;
           vy.current = 0;
-          live.grounded = true;
-          if (live.liftUp.t > 2.4 && !live.liftUp.warped) {
+          live.grounded = false;
+          live.spark = Math.max(live.spark, 0.55 + Math.sin(live.playT * 14) * 0.2);
+          if (live.liftUp.t < 0.4) live.hint = live.hint || "The stone lifts you into the light...";
+          if (live.liftUp.t > 2.8 && !live.liftUp.warped) {
             live.liftUp.warped = true;
             // Brief 20 phase 8: he comes up the shaft on the stone (waystone.tsx stepRise), then Garrow's second talk.
             live.liftArrive = true;

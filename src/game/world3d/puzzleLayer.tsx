@@ -23,6 +23,7 @@ import { TreasureChest } from "./secrets";
 import { doorStyle, DoorFace } from "./doorStyles";
 import { CarvedBlock, LeverBody } from "./pushBlock";
 import { DUNGEON_ROOM, HALL_HALF } from "./dungeonLayout";
+import { ashmawGone } from "./ashmawRules";
 
 export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: MutableRefObject<PuzzleRuntime> }) {
   const spec = PUZZLES[worldId];
@@ -41,6 +42,9 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
   const foeSpots = useMemo(() => fieldActors(worldId).enemies, [worldId]);
   const trapT = useRef(0);
   const slammed = useRef(new Set<string>());
+  /** Run 176 BOSS_BARS: brief look-back at the portcullis when it drops (seconds left). */
+  const barCamT = useRef(0);
+  const barCamDoor = useRef<{ x: number; z: number } | null>(null);
 
   useFrame((_, dt) => {
     const rt = puzzle.current;
@@ -63,15 +67,17 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
     } else if (cue.sfx === "pick") sfx.pick();
 
     // Run 175 SLAM_DOORS (OoT): walk through an open door into a room that still has monsters and it slams shut
-    // behind you, bars down, until every monster in that room is beaten. Never on boss or shortcut doors, only in
-    // temples, and it lets go after 90 s or if he is somehow back on the near side, so a stuck foe can't lock a kid in.
+    // behind you, bars down, until every monster in that room is beaten. Shortcut doors never slam. Run 176 BOSS_BARS:
+    // the Fire Temple boss door DOES slam until Ashmaw is beaten (metal bars, short jolt), then opens for the float-out.
     if (isDungeon(worldId)) {
       const pz = prevZ.current ?? live.z;
+      // Run 176: warps jump many rooms; don't count that as walking through every door in between.
+      if (Math.abs(live.z - pz) > 10) {
+        prevZ.current = live.z;
+      } else {
       prevZ.current = live.z;
-      // Foes by their home spot (fieldActors) minus the beaten ones: far foes aren't mounted, so live.foeTrack is empty.
-      // Run 176 SLAM_DOORS: also treat foeHp <= 0 as beaten (reopen even if markDefeated lagged a frame), and drop the
-      // door id from slammed when it reopens so a later visit can slam again if foes somehow return.
-      const beaten = useGame.getState().defeated[worldId] ?? [];
+      const g = useGame.getState();
+      const beaten = g.defeated[worldId] ?? [];
       const roomFoes = (dz: number) =>
         foeSpots.filter((f) => {
           if (!(f.z < dz - 2 && f.z > dz - DUNGEON_ROOM + 4 && Math.abs(f.x) < HALL_HALF)) return false;
@@ -79,23 +85,54 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
           if ((live.foeHp[f.id] ?? 1) <= 0) return false;
           return true;
         }).length;
+      const bossBeaten = worldId === "crater" && ashmawGone(g.quests, g.gems.ruby, g.worldsCleared.includes("crater"));
       if (rt.trapDoor) {
         const d = spec.doors.find((q) => q.id === rt.trapDoor);
         trapT.current += dt;
-        if (!d || roomFoes(d.z) === 0 || live.z > d.z + 0.5 || trapT.current > 90) {
-          if (d && roomFoes(d.z) === 0) {
+        const bossTrap = d?.need === "boss";
+        const clearFoes = Boolean(d && !bossTrap && roomFoes(d.z) === 0);
+        const clearBoss = Boolean(d && bossTrap && bossBeaten);
+        // Boss bars: no 90 s failsafe (Payton must beat the boss); leave-side still frees a softlock.
+        const failsafe = !d || live.z > d.z + 0.5 || (!bossTrap && trapT.current > 90);
+        if (failsafe || clearFoes || clearBoss) {
+          if (clearFoes) {
             live.hint = "The monsters are beaten. The door opened!";
             sfx.chime();
+          } else if (clearBoss) {
+            live.hint = "The bars lift. Ashmaw is beaten!";
+            sfx.chime();
+            sfx.gate();
+            barCamT.current = 0;
+            barCamDoor.current = null;
+            if (live.shotCam) live.shotCam = null;
           }
           if (d) slammed.current.delete(d.id);
           rt.trapDoor = null;
         }
       } else if (!live.house) {
         for (const d of spec.doors) {
-          if (d.axis === "x" || d.need === "boss" || d.need === "shortcut" || !doorOpen(rt, d)) continue;
+          if (d.axis === "x" || d.need === "shortcut" || !doorOpen(rt, d)) continue;
           if (Math.abs(live.x - d.x) > d.w * 0.6) continue;
           if (!(pz >= d.z - 3 && live.z < d.z - 3)) continue;
-          if (slammed.current.has(d.id) || roomFoes(d.z) === 0) continue;
+          if (slammed.current.has(d.id)) continue;
+          if (d.need === "boss") {
+            if (worldId !== "crater" || bossBeaten) continue;
+            slammed.current.add(d.id);
+            rt.trapDoor = d.id;
+            trapT.current = 0;
+            live.hint = "Bars slam shut! Beat Ashmaw to open them!";
+            live.hitStop = Math.max(live.hitStop, 0.55);
+            live.spark = Math.max(live.spark, 0.85);
+            // Short OoT-style look-back: camera sits inside the arena facing the portcullis as it drops.
+            barCamT.current = 1.55;
+            barCamDoor.current = { x: d.x, z: d.z };
+            const y = heightAt(d.x, d.z);
+            live.shotCam = { x: d.x, y: y + 2.1, z: d.z - 6.2, lx: d.x, ly: y + 1.7, lz: d.z };
+            sfx.thud();
+            sfx.grind();
+            break;
+          }
+          if (roomFoes(d.z) === 0) continue;
           slammed.current.add(d.id);
           rt.trapDoor = d.id;
           trapT.current = 0;
@@ -103,7 +140,22 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
           break;
         }
       }
+      } // warp-guard
     }
+    // Run 176 BOSS_BARS: hold the look-back a beat, then give the camera back.
+    if (barCamT.current > 0) {
+      barCamT.current -= dt;
+      const d = barCamDoor.current;
+      if (d && barCamT.current > 0) {
+        const y = heightAt(d.x, d.z);
+        live.shotCam = { x: d.x, y: y + 2.1, z: d.z - 6.2, lx: d.x, ly: y + 1.7, lz: d.z };
+      } else if (barCamT.current <= 0) {
+        barCamT.current = 0;
+        barCamDoor.current = null;
+        live.shotCam = null;
+      }
+    }
+
     live.dungeonDoors = spec.doors.filter((d) => !doorOpen(rt, d)).map((d) => ({ x: d.x, z: d.z, w: d.w, axis: d.axis }));
 
     if (live.dungFlags.mix) rt.switch2On = true;
@@ -354,7 +406,7 @@ function DungeonDoor({ d, open, slam, world }: { d: Door; open: boolean; slam?: 
     // doors before the temple's height field is live, so High Ridge's gates sat ~13 m up in the sky. Re-read it.
     if (base.current) base.current.position.y = heightAt(d.x, d.z);
     // Run 52: a closed door says what it is waiting for, so a lock reads at a glance (no guessing which puzzle).
-    if (!open && !live.house && Math.hypot(live.x - d.x, live.z - d.z) < 2.6) live.hint = slam ? "Beat the monsters in this room to open it!" : DOOR_SAYS[d.need];
+    if (!open && !live.house && Math.hypot(live.x - d.x, live.z - d.z) < 2.6) live.hint = slam ? (d.need === "boss" ? "Beat Ashmaw to lift the bars!" : "Beat the monsters in this room to open it!") : DOOR_SAYS[d.need];
   });
   const wood = d.need === "boss" ? "#6a4a22" : d.need === "shortcut" ? "#3a3a42" : st.slab;
   const emblem =
@@ -393,6 +445,27 @@ function DungeonDoor({ d, open, slam, world }: { d: Door; open: boolean; slam?: 
           <meshLambertMaterial color={wood} transparent={glassy} opacity={glassy ? st.opacity : 1} depthWrite={!glassy} />
         </mesh>
         <DoorFace s={st} w={w} />
+        {/* Run 176 BOSS_BARS: iron portcullis over the boss slab (reads as metal bars slamming). */}
+        {d.need === "boss" ? (
+          <group position={[0, 0, 0.28]}>
+            {Array.from({ length: 8 }, (_, i) => (
+              <mesh key={i} position={[-w * 0.42 + (i * w * 0.84) / 7, 1.55, 0]} castShadow>
+                <boxGeometry args={[0.14, 3.05, 0.14]} />
+                <meshLambertMaterial color="#2e3038" />
+              </mesh>
+            ))}
+            {[0.55, 2.55].map((by) => (
+              <mesh key={by} position={[0, by, 0]} castShadow>
+                <boxGeometry args={[w - 0.22, 0.16, 0.16]} />
+                <meshLambertMaterial color="#3a3e48" />
+              </mesh>
+            ))}
+            <mesh position={[0, 3.15, 0]} castShadow>
+              <boxGeometry args={[w - 0.1, 0.22, 0.2]} />
+              <meshLambertMaterial color="#4a4e58" />
+            </mesh>
+          </group>
+        ) : null}
         <mesh position={[0, 1.62, 0.17]} rotation={[0, 0, 0]}>
           <circleGeometry args={[0.26, 10]} />
           <meshLambertMaterial color={emblem} emissive={emblem} emissiveIntensity={open ? 0.12 : 0.5} />

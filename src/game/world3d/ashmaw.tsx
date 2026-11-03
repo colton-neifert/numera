@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame, shieldFacing } from "../store";
 import { sfx } from "../audio";
+import { revealItem } from "../items";
 import { gentleHurt } from "../relics";
 import { live } from "./live";
 import { lamb } from "./mats";
@@ -737,14 +738,17 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
           puffAt(b.x, b.z, 2, true);
           sfx.smash();
           g.setQuest(QUEST, 1);
-          g.grantHeartContainer("ashmaw");
+          // Run 176 BOSS_BARS / golden heart: one-time gold heart container (aloft), then the Fire Jewel path.
+          const got = g.grantHeartContainer("ashmaw");
+          if (got) revealItem("container", true);
           sfx.secret();
           live.banner = "Ashmaw is defeated.";
           live.bannerMs = 3200;
-          live.hint = "A heart container! And look: the Fire Jewel!";
+          live.hint = got ? "A golden heart! Your life grew. Look: the Fire Jewel!" : "Look: the Fire Jewel!";
           live.bossTitle = null;
           live.bossHp = 0;
           live.bossMax = 0;
+          // Open the boss bars next frames (trapDoor clear via ashmawGone).
         }
         break;
       default:
