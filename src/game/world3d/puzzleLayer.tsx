@@ -24,6 +24,7 @@ import { doorStyle, DoorFace } from "./doorStyles";
 import { CarvedBlock, LeverBody } from "./pushBlock";
 import { DUNGEON_ROOM, HALL_HALF } from "./dungeonLayout";
 import { ashmawGone } from "./ashmawRules";
+import { thornmantisGone } from "./thornmantisRules";
 
 export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: MutableRefObject<PuzzleRuntime> }) {
   const spec = PUZZLES[worldId];
@@ -85,7 +86,9 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
           if ((live.foeHp[f.id] ?? 1) <= 0) return false;
           return true;
         }).length;
-      const bossBeaten = worldId === "crater" && ashmawGone(g.quests, g.gems.ruby, g.worldsCleared.includes("crater"));
+      const bossBeaten =
+        (worldId === "crater" && ashmawGone(g.quests, g.gems.ruby, g.worldsCleared.includes("crater"))) ||
+        (worldId === "cavern" && thornmantisGone(g.quests, g.gems.emerald, g.worldsCleared.includes("cavern")));
       if (rt.trapDoor) {
         const d = spec.doors.find((q) => q.id === rt.trapDoor);
         trapT.current += dt;
@@ -99,7 +102,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
             live.hint = "The monsters are beaten. The door opened!";
             sfx.chime();
           } else if (clearBoss) {
-            live.hint = "The bars lift. Ashmaw is beaten!";
+            live.hint = worldId === "cavern" ? "The bars lift. Thornmantis is beaten!" : "The bars lift. Ashmaw is beaten!";
             sfx.chime();
             sfx.gate();
             barCamT.current = 0;
@@ -116,11 +119,11 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
           if (!(pz >= d.z - 3 && live.z < d.z - 3)) continue;
           if (slammed.current.has(d.id)) continue;
           if (d.need === "boss") {
-            if (worldId !== "crater" || bossBeaten) continue;
+            if ((worldId !== "crater" && worldId !== "cavern") || bossBeaten) continue;
             slammed.current.add(d.id);
             rt.trapDoor = d.id;
             trapT.current = 0;
-            live.hint = "Bars slam shut! Beat Ashmaw to open them!";
+            live.hint = worldId === "cavern" ? "Bars slam shut! Beat Thornmantis to open them!" : "Bars slam shut! Beat Ashmaw to open them!";
             live.hitStop = Math.max(live.hitStop, 0.55);
             live.spark = Math.max(live.spark, 0.85);
             // Short OoT-style look-back: camera sits inside the arena facing the portcullis as it drops.

@@ -1,5 +1,6 @@
 import { ARENA, QUEST as ASHMAW_QUEST } from "./ashmawRules";
 import { LAKE, QUEST as BRINE_QUEST } from "./brinecoilRules";
+import { ARENA as THORN_ARENA, QUEST as THORN_QUEST } from "./thornmantisRules";
 import { useRef } from "react";
 import { rockGeo } from "./rockMat";
 import { Gravestone as SharedGravestone } from "./graveStones";
@@ -695,7 +696,11 @@ export function dungeonPrizeAt(world: WorldId) {
 export function dungeonGemSpot(worldId: WorldId, gems: { emerald: boolean; ruby: boolean; sapphire: boolean }, quests?: Record<string, number>, cleared?: boolean) {
   // Sun Hollow's back wall is splitZ(11) = lastRoomZ - 7.6; the old -14 put the jewel 6 m behind it (unreachable on foot).
   return worldId === "cavern" && !gems.emerald
-      ? { x: 0, z: lastRoomZ(worldId) - 4.5, color: "#e07a28", emissive: "#e89840" }
+      ? // Brief 20 phase 12: the Sun Jewel appears on the glade pedestal once Thornmantis is beaten
+        // (old saves that already cleared the temple see it there too).
+        (quests?.[THORN_QUEST] ?? 0) >= 1 || cleared
+        ? { x: THORN_ARENA.x, z: THORN_ARENA.z, color: "#e07a28", emissive: "#e89840" }
+        : null
       : worldId === "marsh" && !gems.sapphire
         ? // Brief 20 phase 10: the Water Jewel appears on the lake's middle platform once Brinecoil is beaten
           // (old saves that already cleared the temple see it there too).

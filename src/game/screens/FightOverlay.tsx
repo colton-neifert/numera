@@ -151,7 +151,9 @@ export function FightOverlay() {
               : doorQuiz?.kind === "core"
                 ? doorQuiz.houseId === "brinecoil"
                   ? "Which shell is next?"
-                  : "Cool the core!"
+                  : doorQuiz.houseId === "thornmantis"
+                    ? "How many thorns are left?"
+                    : "Cool the core!"
               : doorQuiz?.kind === "boss"
                 ? doorQuiz.need && doorQuiz.need > 1
                   ? `Rook waits — ${doorQuiz.need} proofs`

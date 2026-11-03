@@ -149,6 +149,7 @@ import { QuietReturn } from "./quietReturn";
 import { lastRoomZ } from "./dungeonLayout";
 import { Ashmaw } from "./ashmaw";
 import { Brinecoil } from "./brinecoil";
+import { Thornmantis } from "./thornmantis";
 import { DungeonShell, DungeonGem, clampDungeon, dungeonGemSpot } from "./dungeon";
 import {
   PUZZLES,
@@ -6937,6 +6938,7 @@ function WorldScene({
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}
       {worldId === "crater" ? <CrackedWalls /> : null}
+      {worldId === "cavern" ? <Thornmantis /> : null}
       {worldId === "crater" ? <Ashmaw /> : null}
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <GemDive /> : null}
