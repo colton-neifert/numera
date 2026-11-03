@@ -5,11 +5,13 @@
  * Forward is +Z, up is +Y, feet at y = 0.
  */
 import * as THREE from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { SpeciesId } from "./foeDefs";
 import { blob, eye, horn, lathe, limb, merge, paint, paint2, petal, wingFan } from "./foeGeo";
 import { gritAnt, hisslet, rookbeak, shellbug, stingtail, webskitter } from "./foeModels2";
 import { brambleback, dashclaw, hogbrute, needlewasp, rattlebones, ropesnap } from "./foeModels3";
 import { boulderback, broodweaver, coilcrusher, hangspinner, ironback, snapshell } from "./foeModels4";
+import { grubgobFid, hogbruteFid } from "./foeFid1";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
 
 type G = THREE.BufferGeometry;
@@ -18,9 +20,9 @@ export type ModelDef = { parts: Part[]; height: number };
 
 /** After a mirror (negative scale) the triangles face inward; swap two corners of every triangle back. */
 function flipWinding(g: G) {
-  for (const name of ["position", "color"]) {
-    const a = g.getAttribute(name) as THREE.BufferAttribute | undefined;
-    if (!a) continue;
+  // mirrored parts: normals are already mirrored by the scale; only the triangle winding needs swapping back
+  for (const name of Object.keys(g.attributes)) {
+    const a = g.getAttribute(name) as THREE.BufferAttribute;
     const arr = a.array as Float32Array;
     const w = a.itemSize;
     for (let t = 0; t + 2 < a.count; t += 3) {
@@ -33,7 +35,6 @@ function flipWinding(g: G) {
     }
     a.needsUpdate = true;
   }
-  g.computeVertexNormals();
 }
 
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
@@ -307,7 +308,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
   if (!m) {
     m =
       sp === "tuskrump" ? tuskrump()
-      : sp === "grubgob" ? grubgob()
+      : sp === "grubgob" ? grubgobFid()
       : sp === "snapvine" ? snapvine()
       : sp === "hopplegs" || sp === "emberhop" ? hopper(sp)
       : sp === "stingtail" ? stingtail()
@@ -316,7 +317,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "webskitter" ? webskitter()
       : sp === "hisslet" ? hisslet()
       : sp === "rookbeak" ? rookbeak()
-      : sp === "hogbrute" ? hogbrute()
+      : sp === "hogbrute" ? hogbruteFid()
       : sp === "rattlebones" ? rattlebones()
       : sp === "needlewasp" ? needlewasp()
       : sp === "ropesnap" ? ropesnap()
@@ -335,11 +336,17 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "gulpblob" ? gulpblob()
       : sp === "shambler" ? shambler()
       : bat(sp);
+    // Run 177 FIDELITY: re-index the merged parts (smooth + many segments would otherwise cost 3x the vertices)
+    for (const p of m.parts) {
+      if (!p.geo.index) {
+        const ud = p.geo.userData;
+        p.geo = mergeVertices(p.geo, 1e-4);
+        p.geo.userData = ud;
+      }
+    }
     cache.set(sp, m);
   }
   return m;
 }
 
-export const FOE_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
-/** Hit flash: the same material, brightened (swapped in for 0.12 s after a hit). */
-export const FOE_FLASH = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: new THREE.Color("#ffffff"), emissiveIntensity: 0.55 });
+export { FOE_FLASH, FOE_MAT } from "./foeMats";

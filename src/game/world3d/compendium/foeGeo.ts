@@ -4,7 +4,50 @@
  * with ONE shared Lambert material. Shapes are lathed / squashed / gently lumped so nothing reads as a raw ball or box.
  */
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+/**
+ * Run 177 FIDELITY pass: every primitive is built with SEG x more segments than its call asks for, and merge() keeps
+ * smooth (creased) normals per part instead of faceting the whole foe. Per-vertex PBR lives in a `pbr` attribute
+ * (roughness, metalness, glow) read by the shared foe material (foeMats.ts), so a shell can be glossy, a blade
+ * metal and an eye glowing inside ONE merged mesh / ONE material.
+ */
+export const SEG = 1.9;
+const sg = (n: number, min = 3) => Math.max(min, Math.round(n * SEG));
+
+/** PBR presets: [roughness, metalness, glow]. */
+export const PBR = {
+  skin: [0.78, 0, 0],
+  fur: [0.96, 0, 0],
+  leather: [0.62, 0, 0],
+  shell: [0.26, 0.08, 0],
+  chitin: [0.34, 0.05, 0],
+  metal: [0.32, 0.88, 0],
+  rust: [0.7, 0.45, 0],
+  bone: [0.55, 0, 0],
+  tooth: [0.3, 0, 0],
+  wet: [0.18, 0, 0],
+  stone: [0.92, 0, 0],
+  wood: [0.85, 0, 0],
+  cloth: [1, 0, 0],
+  glow: [1, 0, 1.6],
+  ember: [0.9, 0, 0.9],
+} as const satisfies Record<string, readonly [number, number, number]>;
+export type PbrKind = keyof typeof PBR;
+
+/** Tag a geometry's surface (default for untagged parts is `skin`). */
+export function surf(g: THREE.BufferGeometry, kind: PbrKind | readonly [number, number, number]): THREE.BufferGeometry {
+  const v = typeof kind === "string" ? PBR[kind] : kind;
+  const n = g.getAttribute("position").count;
+  const a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    a[i * 3] = v[0];
+    a[i * 3 + 1] = v[1];
+    a[i * 3 + 2] = v[2];
+  }
+  g.setAttribute("pbr", new THREE.BufferAttribute(a, 3));
+  return g;
+}
 
 type G = THREE.BufferGeometry;
 
@@ -47,21 +90,27 @@ export function paint2(g: G, low: string, high: string, y0: number, y1: number, 
   return g;
 }
 
-export function merge(parts: G[]): G {
+/** Merge parts into one geometry. Each part keeps smooth normals (creased at hard edges > `crease`). */
+export function merge(parts: G[], crease = 1.05): G {
   const list = parts.map((p) => {
-    const q = p.index ? p.toNonIndexed() : p;
-    if (q.getAttribute("uv")) q.deleteAttribute("uv");
-    if (q.getAttribute("normal")) q.deleteAttribute("normal");
+    if (p.getAttribute("uv")) p.deleteAttribute("uv");
+    if (!p.getAttribute("color")) paint(p, "#808080", 0);
+    if (!p.getAttribute("pbr")) surf(p, "skin");
+    // already-merged parts (non-indexed with normals) keep their normals; raw parts get smooth creased normals
+    if (!p.index && p.getAttribute("normal") && p.userData.smooth) return p;
+    if (p.userData.keepNormals && p.getAttribute("normal")) return p.index ? p.toNonIndexed() : p;
+    if (p.getAttribute("normal")) p.deleteAttribute("normal");
+    const q = toCreasedNormals(p, crease);
     return q;
   });
   const g = mergeGeometries(list)!;
-  g.computeVertexNormals();
+  g.userData.smooth = true;
   return g;
 }
 
 /** A lumpy, squashed blob (organic body mass) — low poly, gently noised so it never reads as a perfect ball. */
 export function blob(rx: number, ry: number, rz: number, seed = 1, lump = 0.06, w = 10, h = 8): G {
-  const g = new THREE.SphereGeometry(1, w, h);
+  const g = new THREE.SphereGeometry(1, sg(w), sg(h));
   const p = g.getAttribute("position");
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -73,22 +122,23 @@ export function blob(rx: number, ry: number, rz: number, seed = 1, lump = 0.06, 
 
 /** Lathed profile around Y: pts are [radius, y] pairs bottom->top. */
 export function lathe(pts: [number, number][], seg = 10): G {
-  return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(0.0001, r), y)), seg);
+  return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(0.0001, r), y)), sg(seg));
 }
 
 /** Tapered limb along -Y from the origin (a pivot at the top), length len. */
 export function limb(r0: number, r1: number, len: number, seg = 7): G {
-  const g = new THREE.CylinderGeometry(r0, r1, len, seg, 2);
+  seg = sg(seg);
+  const g = new THREE.CylinderGeometry(r0, r1, len, seg, 3, true);
   g.translate(0, -len / 2, 0);
-  const cap = new THREE.SphereGeometry(r1, seg, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+  const cap = new THREE.SphereGeometry(r1, seg, 5, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
   cap.translate(0, -len, 0);
-  const top = new THREE.SphereGeometry(r0, seg, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-  return merge([g, cap, top]);
+  const top = new THREE.SphereGeometry(r0, seg, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+  return merge([g, cap, top], 1.4);
 }
 
 /** Curved horn / tusk: a cone bent along an arc. dir: tip heads +Y then curls toward +Z by `curl`. */
 export function horn(r: number, len: number, curl = 0.6, seg = 6): G {
-  const g = new THREE.ConeGeometry(r, len, seg, 5);
+  const g = new THREE.ConeGeometry(r, len, sg(seg), 8, true);
   g.translate(0, len / 2, 0);
   const p = g.getAttribute("position");
   for (let i = 0; i < p.count; i++) {
@@ -101,7 +151,7 @@ export function horn(r: number, len: number, curl = 0.6, seg = 6): G {
 
 /** A flat leaf / ear / wing-claw shape (a squashed cone). */
 export function petal(w: number, len: number, thick = 0.25, seg = 6): G {
-  const g = new THREE.ConeGeometry(w, len, seg, 2);
+  const g = new THREE.ConeGeometry(w, len, sg(seg), 3);
   g.scale(1, 1, thick);
   g.translate(0, len / 2, 0);
   return g;
@@ -117,8 +167,8 @@ export function eye(r: number, white = "#ffc830", pupil = "#201410", seed = 1, s
   const hsl = { h: 0, s: 0, l: 0 };
   c.getHSL(hsl);
   const glow = hsl.l > 0.82 && hsl.s < 0.6 ? "#ffc830" : white;
-  const w = paint(blob(r * 1.05, r * 0.42, r * 0.55, seed, 0, 8, 6), glow, 0.03, seed);
-  const p = paint(blob(r * 0.16, r * 0.4, r * 0.2, seed, 0, 5, 4), pupil, 0.02, seed + 1);
+  const w = surf(paint(blob(r * 1.05, r * 0.42, r * 0.55, seed, 0, 8, 6), glow, 0.03, seed), "glow");
+  const p = surf(paint(blob(r * 0.16, r * 0.4, r * 0.2, seed, 0, 5, 4), pupil, 0.02, seed + 1), "wet");
   p.translate(0, 0, r * 0.42);
   // heavy brow-lid over the top: dark, slightly forward, so the eye reads as a squint / glare
   const lid = paint(blob(r * 1.25, r * 0.38, r * 0.6, seed + 2, 0, 8, 5), "#1a1210", 0.03, seed + 2);
