@@ -11,8 +11,7 @@ DONE this slice
   Shots: run177/aim/ (sling over-shoulder + reticle PASS)
 
 DEPLOY / CHECKS
-- LIVE 20261103T174003Z-4f6ad02 → https://numera.hppth.com (playable code through AIM_CLOSE)
-- Later commits are STATUS/QA shots (b3a295e..b522e88) — no playable delta requiring redeploy
+- LIVE 20261103T174621Z-c0a1d5d → https://numera.hppth.com (stronger ZTARGET sidestep + AIM_CLOSE)
 - npm test 364/364
 
 PRIOR (already on HEAD; not reopened)
