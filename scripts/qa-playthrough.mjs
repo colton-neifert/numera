@@ -164,10 +164,12 @@ area = "phase13";
       quests: { leftTown: 1, wayMet: 3, heard_marsh: 1, heard_cavern: 1, rootsOpen: 1, wayDone: 0 },
       metNpcs: [...new Set([...(g.get().metNpcs || []), "garrow"])],
     });
-    // Jump into Waystone Hollow realm near Garrow
+    // Jump into Waystone Hollow realm near Garrow (world coords)
+    const { GARROW_AT, WAY_FLOOR } = await import("/src/game/world3d/waystoneShape.ts");
     const live = g.live();
     live.realm = "waystone"; live.realmName = "Waystone Hollow"; live.region = "Waystone Hollow";
-    live.x = 0; live.z = 0; live.y = 0.1; live.talking = null; live.pendingTalk = null; live.story = null;
+    live.x = GARROW_AT.x; live.z = GARROW_AT.z + 2.2; live.y = WAY_FLOOR + 0.2;
+    live.talking = null; live.pendingTalk = null; live.story = null; live.realmWarp = null;
     // Simulate Garrow talk-end hook if exposed; else call setQuest like waystone does
     const before = g.get().quests?.wayDone ?? 0;
     // Prefer talking through dialogue lines existence
