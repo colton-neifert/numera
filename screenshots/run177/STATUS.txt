@@ -1,26 +1,25 @@
-Run 177 day resume — 2026-11-03 ~12:32 PM CT (America/Chicago)
+Run 177 day resume — 2026-11-03 ~12:34 PM CT (America/Chicago)
 
 DONE this block
-- HOOK_LASER (2953980): tip-origin thicker laser + end dot; shoulder fallback; no laser past 22 m.
+- HOOK_LASER (2953980): tip-origin thicker laser + end dot; no laser past 22 m.
   Probe PASS screenshots/run177/hook/
-- COIN_SPIN (2953980): green/blue/red/gold drops bob+spin; tinted pickup hint.
+- COIN_SPIN (2953980): colored drops bob+spin; tinted pickup hint.
   Probe screenshots/run177/coins/
-- SONG verified (no code): ghost → solid yellow; "You played …!".
-  Probe PASS screenshots/run177/song/
-- LEDGE_SNAP (2e3b034): hop/mantle/grab 0.34/0.78/1.15
-- LEDGE_PLANT (e05ff03): finish step 0.72 m onto lip so feet clear the edge.
-  Probe screenshots/run177/ledge/ (onTop all three; tall stays wall)
+- SONG verified: ghost → solid yellow; "You played …!". screenshots/run177/song/
+- LEDGE_SNAP (2e3b034) + LEDGE_PLANT (e05ff03): 0.34/0.78/1.15; plant 0.72 m in.
+  Probe screenshots/run177/ledge/
+- TITLE verified: dusk ride + logo, castle clear / no flat wall. screenshots/run177/title/
+- RUPEE_POP (5c2b074): HUD wallet bump when coins gain.
 
 DEPLOY / CHECKS
-- LIVE 20261103T183136Z-e05ff03 @ https://numera.hppth.com
-- npm test 364/364; ledge.test 6/6
+- LIVE 20261103T183354Z-5c2b074 @ https://numera.hppth.com
+- HEAD 5c2b074 (STATUS commit follows)
+- npm test 364/364
 
 PRIOR (not reopened)
-- ZTARGET_STRAFE, BOSS_WEAK, HEAVY_TVISOR/BULK, AIM_CLOSE, SONG_CLOSE, RUN_FEEL,
-  BOTTLE_LOOK, castle approach clear-keep shots, Brinecoil rebuild + cam-orbit,
-  phase 13 / App Store branding (NOT App Store–ready), 24 Fangs
+- ZTARGET_STRAFE, BOSS_WEAK, HEAVY_*, AIM_CLOSE, SONG_CLOSE, RUN_FEEL, BOTTLE_LOOK,
+  castle approach, Brinecoil rebuild, phase 13 / App Store branding (NOT ready), 24 Fangs
 
 REMAINS (hard stop 2:00 AM CT Wed Nov 4)
-- Title dusk/attract polish if still weak (castle approach already shot; attract idle off by design)
-- Broader OoT-feel / HUD nits while probing
-- Real-device iPad Add-to-Home (HUMAN-only) — do not block
+- Broader OoT-feel / HUD nits / dusk grass cone density if still noisy
+- Real-device iPad Add-to-Home (HUMAN-only)
