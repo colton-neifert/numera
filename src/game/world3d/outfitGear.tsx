@@ -1497,7 +1497,7 @@ function HandGear({ id }: { id: HeroOutfitId }) {
 }
 
 // ---------------------------------------------------------------- LEGS
-const TROUSERS: Partial<Record<HeroOutfitId, [string, number]>> = { fire: ["#c4261c", 0.98], iron: ["#1c2c4c", 0.9], cliff: ["#8a6e44", 1.0], snow: ["#3a5a8a", 0.95], skull: ["#16121c", 0.86], royal: ["#2a3e78", 0.9], sky: ["#1e3e5e", 0.88] };
+const TROUSERS: Partial<Record<HeroOutfitId, [string, number]>> = { fire: ["#c4261c", 0.98], iron: ["#1c2c4c", 1.06] /* Run 176: fuller calves so boots do not read as buckets on sticks */, cliff: ["#8a6e44", 1.0], snow: ["#3a5a8a", 0.95], skull: ["#16121c", 0.86], royal: ["#2a3e78", 0.9], sky: ["#1e3e5e", 0.88] };
 function ThighGear({ id }: { id: HeroOutfitId }) {
   const g = useMemo(
     () => ({
@@ -1559,8 +1559,8 @@ function ShinGear({ id }: { id: HeroOutfitId }) {
     case "jungle":
       return <mesh geometry={g.vine} position={[0, -0.08, 0]}>{lamb("#3e6a1e", { kind: "leaf" })}</mesh>;
     case "iron":
-      // Run 173: the navy trousers carry on down the shin and tuck into the iron boots (concept 01)
-      return <mesh geometry={g.baggy} scale={[0.96, 1, 0.96]} castShadow>{lamb("#1c2c4c", { kind: "cloth", side: DS })}</mesh>;
+      // Run 173/176: navy trousers tuck into iron boots; fuller shin so skinny legs never poke out
+      return <mesh geometry={g.baggy} scale={[1.08, 1, 1.08]} castShadow>{lamb("#1c2c4c", { kind: "cloth", side: DS })}</mesh>;
     case "fire":
       // Run 165: loose red trousers down into the short grey boots (concept 02)
       return <mesh geometry={g.baggy} scale={[1.05, 1, 1.05]} castShadow>{lamb("#c4261c", { kind: "cloth", side: DS })}</mesh>;
