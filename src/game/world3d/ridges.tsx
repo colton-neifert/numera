@@ -178,7 +178,7 @@ export function ridgeGeo() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  const fine = subdivideRock(geo, { levels: 2, amp: 3.4, freq: 0.05, ground: heightAt });
+  const fine = subdivideRock(geo, { levels: 2, amp: 4.6, freq: 0.055, ground: heightAt }); // Run 177: stronger rock grain vs flat cardboard faces
   smoothByPosition(fine, 48);
   fine.computeBoundingSphere();
   return fine;
@@ -189,7 +189,7 @@ function RidgeRocks() {
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
-      <primitive object={rockDetailMaterial()} attach="material" />
+      <primitive object={rockDetailMaterial(0.08, 1.15)} attach="material" />
     </mesh>
   );
 }
@@ -199,48 +199,124 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
   const x = RIDGE_C.x + Math.cos(o.a) * r;
   const z = RIDGE_C.z + Math.sin(o.a) * r;
   const y = heightAt(x, z);
-  const crest = r > 300 ? OUTER_CREST : RIDGE_CREST;
   const open = Math.max(8, r * (o.half - 0.016) * 2 * 0.9);
   const depth = thick * 2.05;
   const h = o.kind === "cave" ? 6.2 : o.kind === "river" ? 7.2 : 8.4;
   const stone = o.kind === "brick" ? "#b9a48a" : o.kind === "hollow" ? "#6a5344" : "#8d7b68";
-  const pier = open * 0.5 + 2.4;
-  const capH = Math.max(8, crest - y - h);
-  // Run 91: the boulders past the arch used fixed heights (5.5 / 7.2 m), so where the ground falls away they hung in
-  // the air (one 3.8 m up, south of Oakstead). Sit each on the ground under it, about half buried; the middle one moves to
-  // the side by the pier line, since on the ground it would have stood in the walkway with nothing to bump into.
+  const pier = open * 0.5 + 2.55;
+  // Run 91: planted glen boulders (sit). Run 177 CLIFF_ARCH: replace floating cardboard box piers/caps with a
+  // dense planted rock passage (OoT cliff cut): buried pier stacks, overlapping vault stones, bare brown crown
+  // (no grass strip / trees on the border opening).
   const ry = yawOut(o.a);
-  const sit = (lx: number, lz: number, rad: number) =>
-    heightAt(x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry)) - y + rad * 0.45;
+  const worldOf = (lx: number, lz: number) => ({
+    wx: x + lx * Math.cos(ry) + lz * Math.sin(ry),
+    wz: z - lx * Math.sin(ry) + lz * Math.cos(ry),
+  });
+  const groundAt = (lx: number, lz: number) => {
+    const { wx, wz } = worldOf(lx, lz);
+    return heightAt(wx, wz) - y;
+  };
+  const sit = (lx: number, lz: number, rad: number) => groundAt(lx, lz) + rad * 0.45;
+  const pierStack = (s: number) => {
+    const lx = s * pier;
+    const samples = [-0.35, -0.12, 0.12, 0.35].map((t) => groundAt(lx, depth * t));
+    const foot = Math.min(...samples) - 1.8;
+    const top = h * 0.92;
+    const layers = 5;
+    const out = [];
+    for (let i = 0; i < layers; i++) {
+      const u = i / (layers - 1);
+      const yy = foot + (top - foot) * u;
+      const bulge = 1.15 + 0.18 * Math.sin(u * Math.PI);
+      const zOff = (hash2(i, s + 3) - 0.5) * depth * 0.12;
+      out.push(
+        <mesh
+          key={`p${s}-${i}`}
+          geometry={rockGeo(2.55 + hash2(i, 5) * 0.35, i + (s > 0 ? 3 : 0))}
+          position={[lx + (hash2(i, 7) - 0.5) * 0.35, yy, zOff]}
+          scale={[1.55 * bulge, 1.35, (depth / 5.8) * (1.05 - u * 0.12)]}
+          rotation={[0.08 * (hash2(i, 9) - 0.5), s * (0.3 + i * 0.07), 0.06 * (hash2(i, 11) - 0.5)]}
+          castShadow
+          receiveShadow
+        >
+          {lamb(i % 2 ? stone : "#9a8268", { kind: "stone" })}
+        </mesh>,
+      );
+    }
+    // Shoulder tying the pier into the ridge face (outside the walkway).
+    out.push(
+      <mesh
+        key={`sh${s}`}
+        geometry={rockGeo(3.4, 4 + (s > 0 ? 1 : 0))}
+        position={[s * (pier + 2.0), groundAt(s * (pier + 2.0), 0) + 2.4, -depth * 0.02]}
+        scale={[1.35, 1.55, depth / 5.8]}
+        rotation={[0.1, s * 0.55, 0.06 * s]}
+        castShadow
+        receiveShadow
+      >
+        {lamb("#8a7252", { kind: "stone" })}
+      </mesh>,
+    );
+    return out;
+  };
   return (
     <group position={[x, y, z]} rotation={[0, yawOut(o.a), 0]}>
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * pier, h * 0.55, 0]} castShadow receiveShadow>
-          <boxGeometry args={[4.2, h * 1.1, depth]} />
-          {lamb(stone, { kind: "stone", flat: true })}
+      {pierStack(-1)}
+      {pierStack(1)}
+      {Array.from({ length: 9 }, (_, i) => {
+        const a = Math.PI * (1 - i / 8);
+        const rad = open * 0.5 + 0.35;
+        const px = Math.cos(a) * rad;
+        const py = h * 0.7 + Math.sin(a) * rad * 0.38;
+        return (
+          <mesh
+            key={`v${i}`}
+            geometry={rockGeo(1.55 + (i % 3) * 0.1, i)}
+            position={[px, py, (hash2(i, 13) - 0.5) * depth * 0.08]}
+            scale={[1.35, 1.05, depth / 3.6]}
+            rotation={[0.04 * ((i % 2) - 0.5), 0.06 * (i - 4), a - Math.PI / 2]}
+            castShadow
+            receiveShadow
+          >
+            {lamb(i % 2 ? stone : "#9a8268", { kind: "stone" })}
+          </mesh>
+        );
+      })}
+      {/* Solid lintel span so sky does not leak through the vault. */}
+      <mesh
+        geometry={rockGeo(3.8, 9)}
+        position={[0, h * 0.95, 0]}
+        scale={[open / 3.2 + 0.6, 1.15, depth / 3.8]}
+        rotation={[0.08, 0.05, 0]}
+        castShadow
+        receiveShadow
+      >
+        {lamb(stone, { kind: "stone" })}
+      </mesh>
+      <mesh
+        geometry={rockGeo(3.2, 10)}
+        position={[0, h * 0.95, depth * 0.12]}
+        scale={[open / 3.6 + 0.4, 1.05, depth / 4.4]}
+        rotation={[-0.05, -0.08, 0.02]}
+        castShadow
+        receiveShadow
+      >
+        {lamb("#9a8268", { kind: "stone" })}
+      </mesh>
+      {/* Overlapping crown masses — bare rock only (no grass cap on the border cut). */}
+      {[-0.55, 0, 0.55].map((u, i) => (
+        <mesh
+          key={`c${i}`}
+          geometry={rockGeo(3.2 + i * 0.25, 5 + i)}
+          position={[u * open * 0.28, h + 1.15 + i * 0.55, (i - 1) * depth * 0.06]}
+          scale={[open / 7.5 + 1.4 - i * 0.15, 1.35 + i * 0.1, depth / 4.6]}
+          rotation={[0.05 * (i - 1), 0.15 * u, 0.04 * (i - 1)]}
+          castShadow
+          receiveShadow
+        >
+          {lamb(i === 2 ? "#8a7252" : "#9a8268", { kind: "stone" })}
         </mesh>
       ))}
-      {Array.from({ length: 7 }, (_, i) => {
-        const a = Math.PI * (1 - i / 6);
-        const rad = open * 0.5 + 0.8;
-        const px = Math.cos(a) * rad;
-        const py = h * 0.88 + Math.sin(a) * rad * 0.48;
-        return (
-          <mesh key={`v${i}`} position={[px, py, 0]} rotation={[0, 0, a - Math.PI / 2]} castShadow>
-            <boxGeometry args={[rad * 0.58, 1.25, depth * 0.9]} />
-            {lamb(stone, { kind: "stone", flat: true })}
-          </mesh>
-        );
-      })}
-      {[0, 1, 2].map((c) => {
-        const rise = Math.max(2.1, capH / 3);
-        return (
-          <mesh key={`c${c}`} position={[0, h + open * 0.2 + rise * (c + 0.5), (c - 1) * 0.35]} rotation={[0, (c - 1) * 0.05, 0]} castShadow>
-            <boxGeometry args={[open + 6.5 - c * 1.7, rise * 1.02, depth * (0.98 - c * 0.05)]} />
-            {lamb(c === 2 ? "#6f8f48" : "#9a8268", { kind: c === 2 ? "grass" : "stone", flat: true })}
-          </mesh>
-        );
-      })}
       {[-1, 1].map((s) => (
         <mesh geometry={rockGeo(3.6)} key={`glen${s}`} position={[s * (open * 0.5 + 2.4), sit(s * (open * 0.5 + 2.4), depth * 0.35 + 7, 3.6), depth * 0.35 + 7]} rotation={[0.2, s * 0.35, s * 0.18]} castShadow>
           {lamb("#a48c70", { kind: "stone" })}
@@ -250,17 +326,15 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
         {lamb("#9d7c5c", { kind: "stone" })}
       </mesh>
       {o.kind === "brick"
-        ? [0.3, 0.55, 0.8].map((t) => (
-            <mesh key={t} position={[0, h * t, depth * 0.48]}>
-              <boxGeometry args={[open + 1.2, 0.22, 0.25]} />
-              {lamb("#d8c4a0")}
+        ? [0.32, 0.55, 0.78].map((t, i) => (
+            <mesh key={t} geometry={rockGeo(0.55 + i * 0.08, 6 + i)} position={[0, h * t, depth * 0.46]} scale={[open / 1.15 + 0.4, 0.22, 0.55]} rotation={[1.2, 0, 0]} castShadow>
+              {lamb("#d8c4a0", { kind: "stone" })}
             </mesh>
           ))
         : null}
       {o.kind === "hollow" ? (
-        <mesh position={[0, 2.4, 0]}>
-          <boxGeometry args={[open * 0.7, 0.35, depth * 0.7]} />
-          {lamb("#6a5340", { kind: "wood", flat: true })}
+        <mesh geometry={rockGeo(1.1, 8)} position={[0, 2.2, 0]} scale={[open * 0.55, 0.28, depth * 0.55]} rotation={[0.2, 0.4, 0]}>
+          {lamb("#6a5340", { kind: "wood" })}
         </mesh>
       ) : null}
     </group>
