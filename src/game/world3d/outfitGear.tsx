@@ -1956,22 +1956,23 @@ function HeavyChest() {
 }
 /** Layered pauldron + rerebrace (arm frame: shoulder at the origin, arm down -y, sd = side). */
 function HeavyArm({ sd }: { sd: number }) {
+  // Run 177 HEAVY_BULK: thicker pauldrons + rerebrace so arms read as knight plate, not skinny tubes.
   const g = useMemo(() => ({
-    dome: lat([[0.001, 0.12], [0.08, 0.112], [0.128, 0.085], [0.152, 0.035], [0.156, -0.02], [0.15, -0.045]], 22),
-    lames: [0, 1, 2].map((k) => lat([[0.146 - k * 0.006, -0.03 - k * 0.045], [0.156 - k * 0.006, -0.055 - k * 0.045], [0.152 - k * 0.006, -0.082 - k * 0.045], [0.138 - k * 0.006, -0.088 - k * 0.045]], 22)),
-    rims: [0, 1, 2, 3].map((k) => new THREE.TorusGeometry(0.15 - k * 0.006, 0.0075, 5, 26)),
-    rere: lat([[0.096, -0.1], [0.1, -0.16], [0.096, -0.25], [0.09, -0.31], [0.092, -0.33]], 18),
-    rereRim: new THREE.TorusGeometry(0.092, 0.008, 5, 22),
-    rivet: rivetGeo(0.01),
+    dome: lat([[0.001, 0.13], [0.095, 0.122], [0.15, 0.095], [0.178, 0.04], [0.182, -0.02], [0.172, -0.05]], 22),
+    lames: [0, 1, 2].map((k) => lat([[0.17 - k * 0.007, -0.03 - k * 0.048], [0.182 - k * 0.007, -0.055 - k * 0.048], [0.176 - k * 0.007, -0.088 - k * 0.048], [0.158 - k * 0.007, -0.095 - k * 0.048]], 22)),
+    rims: [0, 1, 2, 3].map((k) => new THREE.TorusGeometry(0.175 - k * 0.007, 0.0085, 5, 26)),
+    rere: lat([[0.112, -0.1], [0.118, -0.16], [0.112, -0.25], [0.105, -0.31], [0.108, -0.33]], 18),
+    rereRim: new THREE.TorusGeometry(0.108, 0.009, 5, 22),
+    rivet: rivetGeo(0.011),
   }), []);
   return (
     <StaticMerge>
       <group position={[sd * 0.025, 0.01, 0]} rotation={[0, 0, sd * -0.28]}>
         <mesh geometry={g.dome} castShadow>{lamb(H_STEEL, { kind: "metal", side: DS })}</mesh>
-        <mesh geometry={g.rims[0]} position={[0, -0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+        <mesh geometry={g.rims[0]} position={[0, -0.05, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
         {g.lames.map((l, k) => <mesh key={k} geometry={l} castShadow>{lamb(k % 2 ? H_STEEL : H_STEEL_DK, { kind: "metal", side: DS })}</mesh>)}
-        {[1, 2, 3].map((k) => <mesh key={`r${k}`} geometry={g.rims[k]!} position={[0, -0.088 - (k - 1) * 0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>)}
-        {[0, 1, 2].map((k) => <mesh key={`v${k}`} geometry={g.rivet} position={[sd * 0.153, -0.06 - k * 0.045, 0]} rotation={[0, 0, -sd * Math.PI / 2]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>)}
+        {[1, 2, 3].map((k) => <mesh key={`r${k}`} geometry={g.rims[k]!} position={[0, -0.095 - (k - 1) * 0.048, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>)}
+        {[0, 1, 2].map((k) => <mesh key={`v${k}`} geometry={g.rivet} position={[sd * 0.178, -0.06 - k * 0.048, 0]} rotation={[0, 0, -sd * Math.PI / 2]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>)}
       </group>
       <mesh geometry={g.rere} castShadow>{lamb(H_STEEL_DK, { kind: "metal" })}</mesh>
       <mesh geometry={g.rereRim} position={[0, -0.325, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
@@ -1987,9 +1988,10 @@ function HeavyFore({ sd }: { sd: number }) {
     return {
       cop,
       wing: plate(wing, 0.012, 0.004),
-      vamb: lat([[0.082, -0.05], [0.086, -0.09], [0.082, -0.15], [0.076, -0.2], [0.08, -0.225]], 18),
-      rims: [new THREE.TorusGeometry(0.084, 0.008, 5, 22), new THREE.TorusGeometry(0.079, 0.008, 5, 22)],
-      ridge: tube([[0, -0.06, -0.088], [0, -0.13, -0.088], [0, -0.2, -0.08]], 0.007, 8, 4),
+      // Run 177 HEAVY_BULK: thicker vambrace
+      vamb: lat([[0.096, -0.05], [0.1, -0.09], [0.096, -0.15], [0.09, -0.2], [0.094, -0.225]], 18),
+      rims: [new THREE.TorusGeometry(0.098, 0.009, 5, 22), new THREE.TorusGeometry(0.092, 0.009, 5, 22)],
+      ridge: tube([[0, -0.06, -0.102], [0, -0.13, -0.102], [0, -0.2, -0.094]], 0.008, 8, 4),
       rivet: rivetGeo(0.009),
     };
   }, []);
@@ -2001,7 +2003,7 @@ function HeavyFore({ sd }: { sd: number }) {
       <mesh geometry={g.rims[0]!} position={[0, -0.052, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
       <mesh geometry={g.rims[1]!} position={[0, -0.222, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
       <mesh geometry={g.ridge}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
-      <mesh geometry={g.rivet} position={[sd * 0.085, -0.075, 0]} rotation={[0, 0, -sd * Math.PI / 2]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
+      <mesh geometry={g.rivet} position={[sd * 0.098, -0.075, 0]} rotation={[0, 0, -sd * Math.PI / 2]}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>
     </StaticMerge>
   );
 }
@@ -2025,9 +2027,10 @@ function HeavyHand() {
 /** Cuisse round the thigh + two-plate tasset over its front and outside (thigh frame: hip at the origin). */
 function HeavyThigh() {
   const g = useMemo(() => ({
-    cuisse: lat([[0.128, -0.02], [0.134, -0.1], [0.126, -0.2], [0.114, -0.27]], 20),
-    tasset: [0, 1].map((k) => lat([[0.15 + k * 0.006, 0.04 - k * 0.075], [0.158 + k * 0.006, -0.02 - k * 0.075], [0.16 + k * 0.006, -0.06 - k * 0.075], [0.152 + k * 0.006, -0.075 - k * 0.075]], 18, Math.PI - 1.5, 3.0)),
-    tRims: [0, 1].map((k) => tube(Array.from({ length: 13 }, (_, i) => { const a = Math.PI - 1.5 + (3.0 * i) / 12; const r = 0.155 + k * 0.006; return [Math.sin(a) * r, -0.075 - k * 0.075, Math.cos(a) * r] as [number, number, number]; }), 0.007, 24, 4)),
+    // Run 177 HEAVY_BULK: thicker cuisse + tassets
+    cuisse: lat([[0.148, -0.02], [0.156, -0.1], [0.146, -0.2], [0.132, -0.27]], 20),
+    tasset: [0, 1].map((k) => lat([[0.172 + k * 0.007, 0.04 - k * 0.075], [0.182 + k * 0.007, -0.02 - k * 0.075], [0.184 + k * 0.007, -0.06 - k * 0.075], [0.174 + k * 0.007, -0.075 - k * 0.075]], 18, Math.PI - 1.5, 3.0)),
+    tRims: [0, 1].map((k) => tube(Array.from({ length: 13 }, (_, i) => { const a = Math.PI - 1.5 + (3.0 * i) / 12; const r = 0.178 + k * 0.007; return [Math.sin(a) * r, -0.075 - k * 0.075, Math.cos(a) * r] as [number, number, number]; }), 0.008, 24, 4)),
     rivet: rivetGeo(0.009),
   }), []);
   return (
@@ -2035,7 +2038,7 @@ function HeavyThigh() {
       <mesh geometry={g.cuisse} castShadow>{lamb(H_STEEL_DK, { kind: "metal", side: DS })}</mesh>
       {g.tasset.map((t, k) => <mesh key={k} geometry={t} castShadow>{lamb(k ? H_STEEL : H_STEEL_LT, { kind: "metal", side: DS })}</mesh>)}
       {g.tRims.map((t, k) => <mesh key={`r${k}`} geometry={t}>{lamb(H_STEEL_DK, { kind: "metal" })}</mesh>)}
-      {[-0.6, 0, 0.6].map((a) => <mesh key={`v${a}`} geometry={g.rivet} position={[Math.sin(Math.PI + a) * 0.16, 0.0, Math.cos(Math.PI + a) * 0.16]} quaternion={new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(Math.PI + a), 0, Math.cos(Math.PI + a)))}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>)}
+      {[-0.6, 0, 0.6].map((a) => <mesh key={`v${a}`} geometry={g.rivet} position={[Math.sin(Math.PI + a) * 0.184, 0.0, Math.cos(Math.PI + a) * 0.184]} quaternion={new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(Math.PI + a), 0, Math.cos(Math.PI + a)))}>{lamb(H_STEEL_LT, { kind: "metal" })}</mesh>)}
     </StaticMerge>
   );
 }
@@ -2049,9 +2052,10 @@ function HeavyShin() {
     return {
       knee,
       wing: plate(wing, 0.012, 0.004),
-      greave: lat([[0.108, -0.04], [0.113, -0.1], [0.106, -0.18], [0.096, -0.25], [0.1, -0.28]], 20),
-      ridge: tube([[0, -0.05, -0.114], [0, -0.14, -0.112], [0, -0.24, -0.1]], 0.008, 10, 4),
-      rim: new THREE.TorusGeometry(0.11, 0.008, 5, 24),
+      // Run 177 HEAVY_BULK: thicker greave
+      greave: lat([[0.124, -0.04], [0.13, -0.1], [0.122, -0.18], [0.11, -0.25], [0.114, -0.28]], 20),
+      ridge: tube([[0, -0.05, -0.13], [0, -0.14, -0.128], [0, -0.24, -0.114]], 0.009, 10, 4),
+      rim: new THREE.TorusGeometry(0.126, 0.009, 5, 24),
     };
   }, []);
   return (
