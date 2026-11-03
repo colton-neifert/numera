@@ -84,7 +84,8 @@ function FieldGround() {
 
 function FieldGrass() {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const N = 2600;
+  // Run 177 TITLE_GRASS: denser soft green tufts (was yellow-spiky under the dusk sun).
+  const N = 2200;
   useLayoutEffect(() => {
     const im = ref.current;
     if (!im) return;
@@ -97,11 +98,11 @@ function FieldGrass() {
     for (let i = 0; i < N; i++) {
       const x = (rnd() - 0.5) * 110;
       const z = RIDE_Z - 26 + rnd() * 56;
-      const h = 0.3 + rnd() * 0.5;
-      q.setFromEuler(e.set((rnd() - 0.5) * 0.4, rnd() * 6.28, (rnd() - 0.5) * 0.4));
-      m.compose(new THREE.Vector3(x, titleGround(x, z) + h * 0.45, z), q, new THREE.Vector3(0.12, h, 0.12));
+      const h = 0.18 + rnd() * 0.34;
+      q.setFromEuler(e.set((rnd() - 0.5) * 0.35, rnd() * 6.28, (rnd() - 0.5) * 0.35));
+      m.compose(new THREE.Vector3(x, titleGround(x, z) + h * 0.42, z), q, new THREE.Vector3(0.16, h, 0.16));
       im.setMatrixAt(i, m);
-      im.setColorAt(i, col.setHSL(0.2 + rnd() * 0.07, 0.6, 0.36 + rnd() * 0.16));
+      im.setColorAt(i, col.setHSL(0.29 + rnd() * 0.07, 0.48, 0.26 + rnd() * 0.12));
     }
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
