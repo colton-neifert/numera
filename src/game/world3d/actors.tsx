@@ -2801,8 +2801,9 @@ export function Humanoid({
     const gaitSpd = hero ? heroMove() : 0;
     const sprinting = walk && (viewA === "sprint" || (hero && gaitSpd > 9.2));
     const running = walk && (sprinting || viewA === "run" || (hero && gaitSpd > 5.4));
-    const stride = walk ? (kid ? 0.42 : 0.58) * (sprinting ? 1.55 : running ? 1.28 : 1) * gStride : 0;
-    const kneeLift = walk ? (sprinting ? 1.05 : running ? 0.78 : kid ? 0.62 : 0.72) + surfKnee : 0;
+    // Run 177 RUN_FEEL: a bit more stride + knee on sprint so the run reads OoT-punchy, not a fast walk.
+    const stride = walk ? (kid ? 0.42 : 0.58) * (sprinting ? 1.68 : running ? 1.34 : 1) * gStride : 0;
+    const kneeLift = walk ? (sprinting ? 1.18 : running ? 0.86 : kid ? 0.62 : 0.72) + surfKnee : 0;
     const step = Math.cos(phase.current);
     const land = hero ? live.landSquash : 0;
     // Run 105 (audit): the landing squash dropped the body 8 cm and only bent the shins back (toes down), so the
@@ -2875,7 +2876,7 @@ export function Humanoid({
         }
       }
     }
-    const armAmp = walk ? (sprinting ? 0.95 : running ? 0.72 : kid ? 0.7 : hero ? 0.62 : 0.48) * gArm : 0; // Run 148 HERO_WALK_ARMS: a fuller OoT walking arm swing (was 0.48)
+    const armAmp = walk ? (sprinting ? 1.08 : running ? 0.82 : kid ? 0.7 : hero ? 0.62 : 0.48) * gArm : 0; // Run 177 RUN_FEEL: bigger sprint arm pump
     // Run 148 NATURAL_ELBOW (Payton: "real movement"): + bends the elbow forward on this rig (see the hurt flinch);
     // the gait used -0.22..-0.6, which bent every walker's elbows backwards. Now a soft bend at rest, more as the
     // arm swings forward, and runners carry their forearms high.
@@ -2992,7 +2993,7 @@ export function Humanoid({
     // Run 148 GAIT_OOT (Payton: walk/run with weight like OoT): + pitches forward on this rig (the sneak crouch is
     // +0.32), so the old -0.1 run lean leaned him back. Now he leans into the stride, more as he speeds up, and
     // the shoulders counter-twist against the hips so the arm swing reads.
-    const gaitLean = walk ? (sprinting ? 0.26 : running ? 0.17 : 0.06) + (gb - 0.5) * 0.08 : 0;
+    const gaitLean = walk ? (sprinting ? 0.32 : running ? 0.2 : 0.06) + (gb - 0.5) * 0.08 : 0; // Run 177 RUN_FEEL
     root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? gaitLean : Math.sin(phase.current * 0.5) * 0.015);
     root.current.rotation.y = walk ? ce * (running ? 0.07 : 0.05) : -0.42 * sideTurn.current; // Run 158 SHIELD_ARM: side-on behind the shield
     if (!walk && sideTurn.current > 0 && torso.current) torso.current.rotation.y += 0.14 * sideTurn.current; // shoulders a touch back to the front

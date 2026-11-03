@@ -4947,7 +4947,12 @@ function Player({
     const dist = live.zipping ? camDist.current : live.house === "yours" ? camDist.current : live.house ? 4.9 : camDist.current + gateTilt.current * 1.4;
     const lead = live.house || live.dungeon ? 0 : Math.min(2.2, Math.abs(live.speed) * 0.075);
     const desired = camDesired.current;
-    desired.set(live.x + fx * -dist + fx * lead, live.y + height - gateTilt.current * 0.55 + camPitch.current * 1.6 + (live.rolling ? 1.15 : 0), live.z + fz * -dist + fz * lead);
+    // Run 177 RUN_FEEL: soft foot-plant camera bob while sprinting/running on foot (OoT chase cam bounce).
+    const runBob =
+      !live.mounted && !live.zipping && !live.house && !live.rolling && !live.swim && live.grounded && live.groundSpeed > 5.2
+        ? (1 - Math.abs(Math.cos(live.footPhase))) * Math.min(1, (live.groundSpeed - 5.2) / 6) * 0.085
+        : 0;
+    desired.set(live.x + fx * -dist + fx * lead, live.y + height - gateTilt.current * 0.55 + camPitch.current * 1.6 + (live.rolling ? 1.15 : 0) + runBob, live.z + fz * -dist + fz * lead);
     if (live.rolling) {
       desired.x -= fx * 1.6;
       desired.z -= fz * 1.6;
