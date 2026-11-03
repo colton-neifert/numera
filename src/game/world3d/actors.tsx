@@ -779,12 +779,12 @@ const FLUTE_R_NEAR = [1.727, -0.105, -0.165, 1.328, 0.027, 0.005, -0.922, 0.014,
 const FLUTE_R_FAR = [1.729, -0.064, 0.126, 1.298, -0.08, -0.042, -0.905, -0.088, -0.093];
 
 /** Run 176 SONG_POSE: Mira cradles the harp at her chest and plucks with the right hand (not the side-blown flute hold). */
-const HARP_L = [1.55, 0.25, 0.85, 1.05, 0.15, -0.25, -0.55, 0.4, -0.3];
-const HARP_R_REST = [1.35, -0.1, -0.55, 1.25, -0.12, 0.2, -0.65, -0.25, 0.3];
-const HARP_R_PLUCK = [1.55, -0.2, -0.85, 1.4, -0.08, 0.35, -0.4, -0.45, 0.55];
-/** Run 176 SONG_POSE: Tallow/Bram trumpet blow — both hands up at the lips on the tube. */
-const TRUMP_L = [2.15, 0.12, 0.45, 1.15, 0.05, -0.08, -0.85, 0.2, -0.25];
-const TRUMP_R = [2.05, -0.12, -0.35, 1.2, 0.08, 0.08, -0.8, -0.15, 0.2];
+const HARP_L = [1.35, 0.55, 0.55, 0.78, 0.28, -0.2, -0.5, 0.45, -0.3];
+const HARP_R_REST = [1.15, -0.2, -0.4, 0.9, -0.02, 0.18, -0.55, -0.28, 0.25];
+const HARP_R_PLUCK = [1.28, -0.3, -0.6, 1.0, 0.05, 0.25, -0.35, -0.42, 0.38];
+/** Run 176 SONG_POSE: Tallow/Bram trumpet blow — both hands extended onto the tube (flute-like forearms, not cheek-folded). */
+const TRUMP_L = [1.85, 0.12, 0.42, 0.72, 0.06, -0.08, -0.7, 0.28, -0.25];
+const TRUMP_R = [1.8, -0.12, -0.35, 0.75, 0.06, 0.08, -0.65, -0.25, 0.22];
 
 /** Run 96: a quaver (filled oval head, stem, one curled flag), about 10 cm tall, centred. Built once. */
 const QUAVER_GEO = (() => {
@@ -1542,7 +1542,7 @@ export function Humanoid({
       if (rFore.current) rFore.current.rotation.set(r(3), r(4), r(5));
       if (lHand.current) lHand.current.rotation.set(L[6]!, L[7]!, L[8]!);
       if (rHand.current) rHand.current.rotation.set(r(6), r(7), r(8));
-      if (lArm.current) (lArm.current.position.x = -0.27), (lArm.current.position.z = -0.02);
+      if (lArm.current) (lArm.current.position.x = -0.255), (lArm.current.position.z = -0.05);
       if (head.current) head.current.rotation.set(0.08 + Math.sin(ft * 1.05) * 0.04, -0.12, sway * 0.04);
       if (torso.current) {
         torso.current.rotation.z = sway * 0.03;
@@ -1561,7 +1561,8 @@ export function Humanoid({
       if (rFore.current) rFore.current.rotation.set(R[3]!, R[4]!, R[5]!);
       if (lHand.current) lHand.current.rotation.set(L[6]!, L[7]!, L[8]!);
       if (rHand.current) rHand.current.rotation.set(R[6]!, R[7]!, R[8]!);
-      if (lArm.current) (lArm.current.position.x = -0.265), (lArm.current.position.z = -0.04);
+      if (lArm.current) (lArm.current.position.x = -0.25), (lArm.current.position.z = -0.06);
+      if (rArm.current) (rArm.current.position.x = 0.25), (rArm.current.position.z = -0.05);
       if (head.current) head.current.rotation.set(0.12 + Math.sin(ft * 2.2) * 0.03, 0.08, sway * 0.03);
       if (torso.current) {
         torso.current.rotation.z = sway * 0.025;
@@ -1574,6 +1575,7 @@ export function Humanoid({
       if (lHand.current) lHand.current.rotation.set(0, 0, 0);
       if (rHand.current) rHand.current.rotation.set(0, 0, 0);
       if (lArm.current) (lArm.current.position.x = -0.285), (lArm.current.position.z = 0.02);
+      if (rArm.current) (rArm.current.position.x = 0.285), (rArm.current.position.z = 0.02);
       fluteT.current = 0;
     }
     teachWas.current = teaching;
@@ -3724,18 +3726,18 @@ export function Humanoid({
           ) : null}
           {!hero && moodId ? (
             // Run 176: Mira's small harp at the chest (frame + strings).
-            <group ref={harpG} visible={false} position={[0.14, 0.28, -0.2]} rotation={[0.2, -0.55, 0.15]} scale={kid ? 1.15 : 1.05}>
+            <group ref={harpG} visible={false} position={[0.02, 0.22, -0.28]} rotation={[0.25, -0.45, 0.1]} scale={kid ? 1.25 : 1.16}>
               <mesh position={[0, 0.14, 0]} castShadow>
-                <torusGeometry args={[0.18, 0.022, 6, 18, Math.PI * 1.15]} />
+                <torusGeometry args={[0.2, 0.024, 6, 18, Math.PI * 1.15]} />
                 {lamb("#c9a06a")}
               </mesh>
               <mesh position={[0.02, -0.02, 0]} rotation={[0, 0, 0.15]} castShadow>
-                <boxGeometry args={[0.045, 0.32, 0.035]} />
+                <boxGeometry args={[0.05, 0.34, 0.038]} />
                 {lamb("#a87840")}
               </mesh>
-              {[-0.07, -0.025, 0.02, 0.065].map((x, i) => (
-                <mesh key={i} position={[x, 0.1, 0.012]}>
-                  <boxGeometry args={[0.007, 0.22 - Math.abs(x) * 0.4, 0.007]} />
+              {[-0.08, -0.03, 0.02, 0.07].map((x, i) => (
+                <mesh key={i} position={[x, 0.1, 0.014]}>
+                  <boxGeometry args={[0.008, 0.24 - Math.abs(x) * 0.45, 0.008]} />
                   {lamb("#efe6d4")}
                 </mesh>
               ))}
@@ -3743,7 +3745,7 @@ export function Humanoid({
           ) : null}
           {!hero && moodId ? (
             // Run 176: Tallow/Bram trumpet at the lips.
-            <group ref={trumpetG} visible={false} position={[0.2, kid ? 0.55 : 0.62, -0.3]} rotation={[0.08, -0.25, -0.12]} scale={kid ? 1.2 : 1.1}>
+            <group ref={trumpetG} visible={false} position={[0.2, kid ? 0.56 : 0.62, -0.36]} rotation={[0.04, -0.12, -0.06]} scale={kid ? 1.3 : 1.2}>
               <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
                 <cylinderGeometry args={[0.026, 0.018, 0.42, 10]} />
                 {lamb("#e0b030")}
