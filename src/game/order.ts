@@ -16,6 +16,9 @@ export const FIRE_NEEDS_WAYSTONE = true; // phase 5: the old red arch is gone; t
 /** Brief 20 phase 8: the Reed Crypt's way in is the pond whirlpool now; its old "wet mouth" arch is gone from the field. */
 export const MARSH_BY_POND = true;
 
+/** Brief 20 phase 11: Sun Hollow's way in is the Mossy Hollow root arch; the old field CaveMouth is gone. */
+export const FOREST_BY_ROOTS = true;
+
 type Q = Record<string, number> | undefined | null;
 
 export function isJewelWorld(w: string): w is JewelWorld {
@@ -58,6 +61,8 @@ export function sealedIn(world: string, cleared: readonly string[]): boolean {
   if (world === "crater") return FIRE_NEEDS_WAYSTONE && !cleared.includes("crater");
   // Brief 20 phase 9a: the Reed Crypt's way in is the pond swirl (no swimming back up it).
   if (world === "marsh") return MARSH_BY_POND && !cleared.includes("marsh");
+  // Brief 20 phase 11: Sun Hollow's way in is the Mossy Hollow root stair (no walking back out).
+  if (world === "cavern") return FOREST_BY_ROOTS && !cleared.includes("cavern");
   return false;
 }
 
@@ -75,4 +80,22 @@ export function marshRevealed(cleared: readonly string[], quests: Q): boolean {
 /** Brief 20 phase 8: Garrow's "you came back up" talk is still due (holding the Fire Jewel, not yet told about water). */
 export function riseTalkDue(gems: Record<string, boolean> | undefined | null, cleared: readonly string[], quests: Q): boolean {
   return Boolean(gems?.ruby) && (quests?.wayMet ?? 0) < 3 && !marshRevealed(cleared, quests);
+}
+
+/**
+ * Brief 20 phase 11: after the Water Jewel, Garrow tells you about the forest (`heard_cavern`). Only then do the
+ * Mossy Hollow roots open. Old saves that already cleared the Reed Crypt count as told (roots show). A save that
+ * just earned Water waits for Garrow's third talk (`forestTalkDue`) before the roots unwind.
+ */
+export function cavernRevealed(cleared: readonly string[], quests: Q, gems?: Record<string, boolean> | null): boolean {
+  if ((quests?.heard_cavern ?? 0) >= 1 || cleared.includes("cavern")) return true;
+  if (!cleared.includes("marsh")) return false;
+  // Holding the Water Jewel and not yet told: keep shut until Garrow speaks (mirrors marshRevealed / wayMet 2).
+  if (gems && forestTalkDue(gems, cleared, quests)) return false;
+  return true;
+}
+
+/** Brief 20 phase 11: Garrow's "two rings / Mossy Hollow" talk is still due (holding Water, not Sun, not yet told). */
+export function forestTalkDue(gems: Record<string, boolean> | undefined | null, cleared: readonly string[], quests: Q): boolean {
+  return Boolean(gems?.sapphire) && !Boolean(gems?.emerald) && (quests?.heard_cavern ?? 0) < 1 && !cleared.includes("cavern");
 }

@@ -65,11 +65,12 @@ test("store, content and village use the new order (source check)", () => {
   assert.doesNotMatch(village, /bombRock/);
 });
 
-test("phase 6: sealed in an uncleared Cinder Pit only", () => {
+test("phase 6/9a/11: sealed in uncleared jewel temples", () => {
   assert.equal(o.sealedIn("crater", []), true);
   assert.equal(o.sealedIn("crater", ["crater"]), false);
   assert.equal(o.sealedIn("marsh", ["marsh"]), false); // phase 9a seals the uncleared Reed Crypt too
-  assert.equal(o.sealedIn("cavern", ["crater"]), false);
+  assert.equal(o.sealedIn("cavern", ["crater", "marsh"]), o.FOREST_BY_ROOTS); // phase 11
+  assert.equal(o.sealedIn("cavern", ["crater", "marsh", "cavern"]), false);
 });
 
 test("phase 6: the Fire Temple is shorter and an old resume past its new back wall clamps to the last room", async () => {
@@ -109,5 +110,16 @@ test("phase 9a: sealed in the Reed Crypt until it is cleared", () => {
   assert.equal(o.sealedIn("marsh", ["crater"]), o.MARSH_BY_POND);
   assert.equal(o.sealedIn("marsh", ["crater", "marsh"]), false);
   assert.equal(o.sealedIn("crater", []), o.FIRE_NEEDS_WAYSTONE);
-  assert.equal(o.sealedIn("cavern", []), false);
+  assert.equal(o.sealedIn("cavern", []), o.FOREST_BY_ROOTS); // phase 11: sealed even before Water, once FOREST_BY_ROOTS
+});
+
+test("phase 11: forest reveal waits for Garrow's third talk after Water", () => {
+  assert.equal(o.cavernRevealed(["marsh"], {}, { sapphire: true }), false); // talk due
+  assert.equal(o.forestTalkDue({ sapphire: true }, ["marsh"], {}), true);
+  assert.equal(o.cavernRevealed(["marsh"], { heard_cavern: 1 }, { sapphire: true }), true);
+  assert.equal(o.forestTalkDue({ sapphire: true }, ["marsh"], { heard_cavern: 1 }), false);
+  assert.equal(o.cavernRevealed(["marsh", "cavern"], {}, { sapphire: true, emerald: true }), true);
+  // old save / no gems arg: marsh cleared counts as revealed
+  assert.equal(o.cavernRevealed(["marsh"], {}), true);
+  assert.equal(o.cavernRevealed([], {}), false);
 });

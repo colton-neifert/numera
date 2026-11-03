@@ -747,7 +747,7 @@ const NPCS_RAW: NpcDef[] = [
           ? "There's a man camping in the rock gap by the castle road gate. Old stone in there too. Someone with a stick should go see."
           : !cleared.includes("marsh")
             ? "The village pond has been swirling since this morning. Round and round. There is a blue light standing over it."
-            : "East of the keep road a dark mouth opened in the hill. Two stone wolves guard it. Someone with a stick should go.",
+            : "The roots in Mossy Hollow moved. Past the home wood, south through the hollow log. I heard them creak.",
       },
       { speaker: "Wren", text: "My cousin Ivy says she lives past the west hill. Ivy moved to the low towns. I would have heard." },
     ],
@@ -768,7 +768,7 @@ const NPCS_RAW: NpcDef[] = [
           ? "A man camps in the rock gap by the castle road gate, just north of here. He talks about a fire jewel. I never went."
           : !cleared.includes("marsh")
             ? "Something is swirling in the middle of the village pond. Fish won't go near it. I never went."
-            : "East of the keep road a dark mouth opened in the hill. People say a jewel waits at the back. I never went.",
+            : "The roots in Mossy Hollow moved. Past your own tree, through the south log. People say a jewel waits under them. I never went.",
       },
       { speaker: "Cole", text: "Grandfather drew a road west of the elder oak. I walked where he pointed. Grass. That is all." },
     ],
@@ -1959,9 +1959,17 @@ export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
     }
     return [G(`The pond, ${name}. The swirl in the middle. Jump right in.`), G("Kind, true, and brave. That's the whole trick.")];
   }
+  // Brief 20 phase 11: Garrow's third talk (Water Jewel done) points you to Mossy Hollow; then a short reminder.
+  if ((quests?.heard_cavern ?? 0) < 1) {
+    return [
+      G("Two rings! Fire and water. You're getting good at this."),
+      G("Now the stone feels sunlight. Deep in the woods, past your own tree."),
+      G("Mossy Hollow. The old roots there have been shut tight for years. Not anymore."),
+    ];
+  }
   return [
-    G("Two rings! Fire and water. You're getting good at this."),
-    G("Now the stone feels sunlight. East of the keep road, a dark mouth with two stone wolves, like these ones."),
+    G(`Mossy Hollow, ${name}. Past your own tree. The roots are open now.`),
+    G("Kind, true, and brave. That's the whole trick."),
   ];
 }
 

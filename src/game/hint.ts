@@ -38,7 +38,7 @@ export function nextStep(s: {
     return "Mira will teach you a song for the flute. Talk to her.";
   }
   if (!s.gems.emerald) {
-    return "The Sun Jewel is last. A dark mouth with two stone wolves opened in the hill east of the keep road. Sun Hollow is a whole temple: stones, a log, a four-mouth hall, then numbers, suns, and a sling.";
+    return "The Sun Jewel is last. Mossy Hollow, past your own tree — the old roots are open. Sun Hollow is a whole jungle temple: stones, a four-mouth hall, then numbers, suns, and a bow.";
   }
   if (s.gems.emerald && s.gems.ruby && s.gems.sapphire && s.gemsPlaced.length < 3) {
     return "You have all three jewels. Take them into the castle. Put them in the three holes at the altar.";

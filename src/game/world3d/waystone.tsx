@@ -9,7 +9,7 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { sfx } from "../audio";
 import { useGame } from "../store";
-import { FIRE_NEEDS_WAYSTONE, marshRevealed, riseTalkDue } from "../order";
+import { FIRE_NEEDS_WAYSTONE, forestTalkDue, marshRevealed, riseTalkDue } from "../order";
 import { StoneWolf } from "./caveMouth";
 import { CASTLE_FIELD, castleFieldD, fieldEdgePoint, heightAt } from "./field";
 import { live } from "./live";
@@ -1144,6 +1144,13 @@ export function stepWaystone(dt: number) {
     if (riseTalkDue(g.gems, g.worldsCleared, g.quests)) {
       startOpen();
       return;
+    }
+    // Brief 20 phase 11: after the Water Jewel, Garrow's third talk unlocks Mossy Hollow.
+    if (forestTalkDue(g.gems, g.worldsCleared, g.quests)) {
+      if ((g.quests?.heard_cavern ?? 0) < 1) g.setQuest("heard_cavern", 1);
+      live.hint = "Mossy Hollow. Past your own tree. The old roots are open now.";
+      live.objective = "Find the open roots in Mossy Hollow, past your own tree.";
+      sfx.ok();
     }
   }
   if ((g.quests?.wayMet ?? 0) < 1 && g.metNpcs.includes("garrow")) {

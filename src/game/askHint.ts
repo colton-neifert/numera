@@ -67,13 +67,13 @@ export function askClue(raw: string, s: HintSnap): string {
   if (has(q, "gem", "shrine", "sum", "orange", "spiritual", "jewel")) {
     if (!s.gems.ruby) return fireWay(s);
     if (!s.gems.sapphire) return "Water next. Garrow felt it in the village pond, south of town. Look for the swirl under the blue beam.";
-    if (!s.gems.emerald) return "The Sun Jewel is last. Ask Cole. East of the keep road, a dark mouth opened in the hill.";
+    if (!s.gems.emerald) return "The Sun Jewel is last. Mossy Hollow, past your own tree. The old roots are open now.";
     if (s.gemsPlaced.length < 3) return "You hold all three. Walk them to the castle.";
     return "They already sit. What happens next is not a gift.";
   }
 
   if (has(q, "cavern", "cave", "dark mouth", "sun hollow", "emerald")) {
-    return "Sun Hollow. Gold stone on gold, fire stone on fire. Roll the log over the water. The middle hall has four mouths — east first for a key. Two then three then five. Little sun, bigger, biggest. The chest holds a sling for the far eye.";
+    return "Sun Hollow, under Mossy Hollow. Gold stone on gold, fire stone on fire. The middle hall has four mouths — east first for a key. Two then three then five. Little sun, bigger, biggest. The chest holds a bow for the far eye.";
   }
 
   if (has(q, "marsh", "blue", "sapphire", "wet", "crypt")) {
@@ -233,7 +233,7 @@ function nextClue(s: HintSnap): string {
   if (!s.gems.sapphire) return "The pond south of Oakstead swirls now. A blue beam stands over it. Swim in.";
   if (!s.hasOcarina) return "After the blade, look west. A smaller chest keeps a quieter gift.";
   if (!s.songs.includes("oak")) return "Someone in the village still sings to the trees.";
-  if (!s.gems.emerald) return "Cole said a dark mouth opened east of the keep road. Walk. The map will not carry you.";
+  if (!s.gems.emerald) return "Garrow said Mossy Hollow. Past your own tree, the roots are open. Walk. The map will not carry you.";
   if (!s.hasBombs) return "The fire temple keeps a Bomb Bag in a chest. Cracked walls hate bombs.";
   if (s.gemsPlaced.length < 3) return "Three stones want three mouths. The keep is not a temple yet.";
   if (!s.worldsCleared.includes("keep")) return "The keep will not be kind. Wait for the swing.";
