@@ -670,59 +670,99 @@ function ChampionBody() {
 }
 
 
-/** Run 176: cheap silhouette extras (shared geo, few meshes) for regional Fang types. */
+/** Run 176: cheap silhouette extras (shared geo, few meshes) for regional Fang types — wolf-mounted. */
 function FangKit({ trait }: { trait: FangTrait }) {
   const metal = "#8a9098";
   const horn = "#e8dcc0";
+  const membrane = trait.membrane ?? "#3a2850";
+  const bone = trait.bone ?? "#2a1a38";
   return (
     <group name="fangKit">
       {trait.armor ? (
         <group name="fangArmor">
-          <mesh position={[0, 0.95, 0.12]} scale={[1.15, 0.55, 1.05]} castShadow>
-            <sphereGeometry args={[0.22, 10, 8]} />
+          {/* Breastplate hugging the lying torso. */}
+          <mesh position={[0, 0.88, 0.18]} rotation={[0.35, 0, 0]} castShadow>
+            <boxGeometry args={[0.38, 0.16, 0.42]} />
             {lamb(metal, { kind: "metal" })}
           </mesh>
+          <mesh position={[0, 0.78, -0.05]} rotation={[0.2, 0, 0]} castShadow>
+            <boxGeometry args={[0.34, 0.12, 0.48]} />
+            {lamb("#5a6068", { kind: "metal" })}
+          </mesh>
           {[-1, 1].map((sd) => (
-            <mesh key={`pauldron${sd}`} position={[sd * 0.28, 1.05, 0.02]} rotation={[0.15, 0, sd * -0.55]} castShadow>
-              <boxGeometry args={[0.18, 0.1, 0.22]} />
+            <mesh key={`pauldron${sd}`} position={[sd * 0.26, 0.98, 0.08]} rotation={[0.25, sd * 0.15, sd * -0.55]} castShadow>
+              <boxGeometry args={[0.16, 0.1, 0.2]} />
               {lamb(metal, { kind: "metal" })}
             </mesh>
           ))}
-          <mesh position={[0, 0.72, -0.05]} castShadow>
-            <boxGeometry args={[0.42, 0.12, 0.55]} />
-            {lamb("#5a6068", { kind: "metal" })}
-          </mesh>
+          {/* Snout/cheek guards for armored readability. */}
+          {[-1, 1].map((sd) => (
+            <mesh key={`cheek${sd}`} position={[sd * 0.14, 1.05, 0.62]} rotation={[0.1, 0, sd * 0.2]} castShadow>
+              <boxGeometry args={[0.08, 0.1, 0.14]} />
+              {lamb("#6a7078", { kind: "metal" })}
+            </mesh>
+          ))}
         </group>
       ) : null}
       {trait.spikes ? (
-        <group name="fangSpikes" position={[0, 0.15, -0.05]}>
+        <group name="fangSpikes">
           {[
-            { y: 1.05, z: -0.05, h: 0.22 },
-            { y: 0.92, z: -0.18, h: 0.28 },
-            { y: 0.78, z: -0.28, h: 0.24 },
-            { y: 0.64, z: -0.34, h: 0.18 },
+            { y: 1.02, z: 0.05, h: 0.2 },
+            { y: 0.94, z: -0.12, h: 0.26 },
+            { y: 0.84, z: -0.28, h: 0.22 },
+            { y: 0.74, z: -0.4, h: 0.16 },
+            { y: 1.0, z: 0.28, h: 0.14, x: -0.12 },
+            { y: 1.0, z: 0.28, h: 0.14, x: 0.12 },
           ].map((s, i) => (
-            <mesh key={i} position={[0, s.y, s.z]} rotation={[-1.15, 0, 0]} castShadow>
-              <coneGeometry args={[0.045, s.h, 5]} />
-              {lamb(i % 2 ? "#e8e0d0" : trait.coat.shade, { kind: "scale" })}
+            <mesh key={i} position={[s.x ?? 0, s.y, s.z]} rotation={[-1.05, 0, 0]} castShadow>
+              <coneGeometry args={[0.04, s.h, 5]} />
+              {lamb(i % 2 ? "#f0e8d8" : trait.coat.shade, { kind: "scale" })}
             </mesh>
           ))}
         </group>
       ) : null}
       {trait.horns ? (
-        <group name="fangHorns" position={[0, 1.08, 0.55]}>
+        <group name="fangHorns" position={[0, 1.12, 0.55]}>
           {[-1, 1].map((sd) => (
-            <mesh key={sd} position={[sd * 0.1, 0.22, -0.08]} rotation={[-0.55, sd * 0.35, sd * 0.4]} castShadow>
-              <coneGeometry args={[0.04, 0.32, 5]} />
+            <mesh key={sd} position={[sd * 0.11, 0.18, -0.02]} rotation={[-0.85, sd * 0.25, sd * 0.35]} castShadow>
+              <coneGeometry args={[0.038, 0.34, 5]} />
               {lamb(horn)}
             </mesh>
           ))}
-          {/* Short brow horns for cursed/golden readability when head tilts. */}
           {[-1, 1].map((sd) => (
-            <mesh key={`b${sd}`} position={[sd * 0.08, 0.14, 0.02]} rotation={[-0.2, 0, sd * 0.25]} castShadow>
-              <coneGeometry args={[0.025, 0.14, 5]} />
+            <mesh key={`b${sd}`} position={[sd * 0.07, 0.08, 0.08]} rotation={[-0.35, 0, sd * 0.2]} castShadow>
+              <coneGeometry args={[0.022, 0.12, 5]} />
               {lamb("#d0c4a0")}
             </mesh>
+          ))}
+        </group>
+      ) : null}
+      {trait.wings ? (
+        <group name="fangWings">
+          {([-1, 1] as const).map((sd) => (
+            <group key={sd} position={[sd * 0.22, 0.98, -0.05]} rotation={[0.15, sd * 0.35, sd * 0.55]}>
+              {/* Arm bone */}
+              <mesh position={[sd * 0.18, 0.08, 0]} rotation={[0, 0, sd * 1.15]} castShadow>
+                <capsuleGeometry args={[0.03, 0.42, 4, 6]} />
+                {lamb(bone)}
+              </mesh>
+              {/* Membrane sail — flat readable wing from the wolf shoulder. */}
+              <mesh position={[sd * 0.42, 0.12, -0.02]} rotation={[0.2, sd * -0.1, sd * 0.2]} castShadow>
+                <planeGeometry args={[0.72, 0.48]} />
+                <meshLambertMaterial color={membrane} side={THREE.DoubleSide} />
+              </mesh>
+              <mesh position={[sd * 0.55, -0.02, -0.04]} rotation={[0.35, sd * 0.05, sd * 0.35]} castShadow>
+                <planeGeometry args={[0.4, 0.28]} />
+                <meshLambertMaterial color={membrane} side={THREE.DoubleSide} />
+              </mesh>
+              {/* Finger tips */}
+              {[0.15, 0.35, 0.55].map((t, i) => (
+                <mesh key={i} position={[sd * (0.25 + t * 0.55), 0.2 - i * 0.06, 0.02]} rotation={[0.4, 0, sd * 0.8]} castShadow>
+                  <coneGeometry args={[0.02, 0.12, 4]} />
+                  {lamb("#e8d8b0")}
+                </mesh>
+              ))}
+            </group>
           ))}
         </group>
       ) : null}
@@ -734,18 +774,19 @@ function FangKit({ trait }: { trait: FangTrait }) {
             [-0.08, 0.62, -0.25],
             [0.1, 0.95, -0.05],
             [0, 0.7, 0.28],
+            [-0.16, 0.72, 0.05],
           ].map((p, i) => (
             <mesh key={i} position={p as [number, number, number]} scale={[1.1, 0.7, 0.9]}>
               <sphereGeometry args={[0.07, 8, 6]} />
-              {lamb(trait.mottled![i % 2]!, { kind: "wool", opacity: trait.spectral ?? 1 })}
+              {lamb(trait.mottled![i % 2]!, { kind: "wool" })}
             </mesh>
           ))}
         </group>
       ) : null}
       {trait.spectral != null && trait.spectral < 0.85 ? (
-        <mesh name="fangGhostShell" position={[0, 0.85, 0]} scale={[1.35, 0.85, 1.55]}>
+        <mesh name="fangGhostShell" position={[0, 0.85, 0]} scale={[1.2, 0.75, 1.4]}>
           <sphereGeometry args={[0.32, 12, 10]} />
-          {lamb(trait.coat.fur, { opacity: Math.min(0.35, trait.spectral * 0.45), emissive: trait.eyeEmit ?? "#80c0ff", emit: 0.35 })}
+          {lamb(trait.coat.fur, { opacity: Math.min(0.28, trait.spectral * 0.4), emissive: trait.eyeEmit ?? "#80c0ff", emit: 0.3 })}
         </mesh>
       ) : null}
     </group>
@@ -801,7 +842,7 @@ export function N64Foe({
   const boss = kind === "leftover" || kind === "warden";
   const champion = boss;
   const trait = fangTrait(kind);
-  const winged = ((kind === "nag" || kind === "remainder") && !champion) || Boolean(trait?.wings);
+  const winged = (kind === "nag" || kind === "remainder") && !champion; // regional wolf wings live in FangKit
   const coat = vary && !boss ? tintCoat(coatOf(kind, world), seed) : coatOf(kind, world);
   const tusk = vary && !boss ? foeTusk(seed) : null;
   const wolf = !coat.scaled || isRegionalFang(kind);
