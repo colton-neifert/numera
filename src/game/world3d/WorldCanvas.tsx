@@ -218,6 +218,7 @@ import { collideFieldProps } from "./oakField";
 import { darkWorld } from "./darkProps";
 import { HipLantern, RelicHazards } from "./relicPlay";
 import { EmberBats } from "./emberBat";
+import { ForestFoes } from "./forestFoes";
 import { LavaSpouts } from "./lavaSpout";
 import { LavaBridge } from "./lavaBridge";
 import { CrackedWalls } from "./crackedWalls";
@@ -3797,9 +3798,9 @@ function Player({
           live.grounded = true;
           live.horseJump = false;
           live.horseAuto = false;
-        } else if (live.liftUp && worldId === "crater") {
-          // Brief 20 phase 7d + Run 176: Zelda-style float-out — he rises on light from the round stone, sparkles, then
-          // the fade drops him in Waystone Hollow beside the shaft.
+        } else if (live.liftUp && (worldId === "crater" || worldId === "cavern")) {
+          // Brief 20 phase 7d + 12 + Run 176: Zelda-style float-out — rises on the jewel pedestal (stone / roots),
+          // sparkles, then the fade drops him in Waystone Hollow (Fire) or Mossy Hollow (Forest).
           live.liftUp.t += dt;
           live.speed = 0;
           const rise = Math.min(5.2, live.liftUp.t * 1.85);
@@ -3807,12 +3808,25 @@ function Player({
           vy.current = 0;
           live.grounded = false;
           live.spark = Math.max(live.spark, 0.55 + Math.sin(live.playT * 14) * 0.2);
-          if (live.liftUp.t < 0.4) live.hint = live.hint || "The stone lifts you into the light...";
+          if (live.liftUp.t < 0.4) {
+            live.hint =
+              live.hint ||
+              (worldId === "cavern" ? "The roots lift you into the light..." : "The stone lifts you into the light...");
+          }
           if (live.liftUp.t > 2.8 && !live.liftUp.warped) {
             live.liftUp.warped = true;
-            // Brief 20 phase 8: he comes up the shaft on the stone (waystone.tsx stepRise), then Garrow's second talk.
-            live.liftArrive = true;
-            beginRoomWarp("meadow", WAY_MARK.x, WAY_MARK.z);
+            if (worldId === "crater") {
+              // Brief 20 phase 8: he comes up the shaft on the stone (waystone.tsx stepRise), then Garrow's second talk.
+              live.liftArrive = true;
+              beginRoomWarp("meadow", WAY_MARK.x, WAY_MARK.z);
+            } else {
+              // Brief 20 phase 12: roots ride up into Mossy Hollow beside the open root arch.
+              live.banner = "Mossy Hollow";
+              live.bannerMs = 2800;
+              live.hint = "The Waystone awaits — all three jewels.";
+              live.objective = "Talk to Garrow at the Waystone, then take the jewels to the castle altar.";
+              beginRoomWarp("meadow", ROOT_OUT.x, ROOT_OUT.z);
+            }
           }
         } else if (live.pigRide > 0 && !live.house) {
           live.pigRide = Math.max(0, live.pigRide - dt);
@@ -5343,7 +5357,7 @@ function FlyingArrows({
       if (live.bombs.length || live.booms.length || live.arrows.length) clearShots();
     }
     const freeze = paused || live.paused || live.doorMath;
-    if (live.liftUp && worldId !== "crater") live.liftUp = null;
+    if (live.liftUp && worldId !== "crater" && worldId !== "cavern") live.liftUp = null;
     const rt = puzzle.current;
     const foes = fieldActors(worldId).enemies;
 
@@ -6935,6 +6949,7 @@ function WorldScene({
       {worldId === "marsh" ? <DriftJellies /> : null}
       {worldId === "marsh" ? <Brinecoil /> : null}
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
+      {worldId === "cavern" ? <ForestFoes worldId={worldId} /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}
       {worldId === "crater" ? <CrackedWalls /> : null}

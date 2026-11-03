@@ -4,7 +4,7 @@
 // after a chop its arms stick 3 s and the amber eye opens — bow shot to the eye, then slash the seed on its back.
 // Phase 2: canopy drop (leaf shadow 1.2 s) + leaf wind (gentle push); shorter eye window after landing.
 // Finish: number puzzle on the seed ("How many thorns are left?"). Defeat: folds into dry leaves; golden heart;
-// Sun Jewel on a root pedestal (Lantern via emerald). Leave mid-fight resets HP. Old saves skip when emerald taken.
+// Sun Jewel on a root pedestal (Lantern via emerald); roots ride up into Mossy Hollow (live.liftUp). Leave mid-fight resets HP. Old saves skip when emerald taken.
 // iPad: merged dress mesh + instanced legs/scythes; glow mats for eye/seed; no realtime lights.
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -263,79 +263,98 @@ function GladeDress() {
 // ---------- the mantis ----------
 
 function buildMantisGeo() {
+  // Silhouette pass: longer antennae + scythes, lankier bark legs, leaf-shaped wings, brighter eye/seed so
+  // mid/far shots read as a mantis (not a bark blob). Fight proportions unchanged.
   const bodyParts: THREE.BufferGeometry[] = [];
-  // thorax + abdomen (bark)
-  const thorax = new THREE.SphereGeometry(1.15, 10, 8);
-  thorax.scale(1.1, 0.95, 1.35);
-  thorax.translate(0, 3.2, 0);
+  // thorax + abdomen (bark) — a bit narrower so limbs read
+  const thorax = new THREE.SphereGeometry(1.05, 10, 8);
+  thorax.scale(1.0, 0.9, 1.4);
+  thorax.translate(0, 3.35, 0);
   bodyParts.push(paint(thorax, "#5a3a22", 0.1, 1));
-  const ab = new THREE.SphereGeometry(1.0, 10, 8);
-  ab.scale(0.95, 0.85, 1.5);
-  ab.translate(0, 2.6, -1.6);
+  const ab = new THREE.SphereGeometry(0.95, 10, 8);
+  ab.scale(0.85, 0.78, 1.7);
+  ab.translate(0, 2.7, -1.85);
   bodyParts.push(paint(ab, "#4a3018", 0.1, 2));
-  // head
-  const head = new THREE.SphereGeometry(0.85, 10, 8);
-  head.scale(1.05, 1.1, 0.95);
-  head.translate(0, 4.6, 0.85);
+  // head — slightly taller triangle silhouette
+  const head = new THREE.SphereGeometry(0.78, 10, 8);
+  head.scale(0.95, 1.25, 0.9);
+  head.translate(0, 4.85, 0.95);
   bodyParts.push(paint(head, "#6a4428", 0.08, 3));
-  // antennae bases
+  // long antennae (silhouette spikes)
   for (const s of [-1, 1]) {
-    const ant = new THREE.CylinderGeometry(0.05, 0.07, 2.2, 4, 1);
-    ant.rotateZ(s * 0.55);
-    ant.rotateX(-0.4);
-    ant.translate(s * 0.55, 5.7, 1.0);
-    bodyParts.push(paint(ant, "#3a2814", 0.06, 4 + s));
+    const ant = new THREE.CylinderGeometry(0.04, 0.08, 3.4, 4, 1);
+    ant.rotateZ(s * 0.7);
+    ant.rotateX(-0.55);
+    ant.translate(s * 0.7, 6.5, 1.35);
+    bodyParts.push(paint(ant, "#2a1c10", 0.06, 4 + s));
+    const tip = new THREE.SphereGeometry(0.1, 6, 4);
+    tip.translate(s * 1.55, 7.7, 2.0);
+    bodyParts.push(paint(tip, "#3e6a1e", 0.05, 6 + s));
   }
-  // bramble cage on the back
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const bar = new THREE.CylinderGeometry(0.07, 0.09, 1.4, 4, 1);
-    bar.rotateZ(0.55);
-    bar.translate(Math.sin(a) * 0.55, 3.4, -0.55 + Math.cos(a) * 0.35);
+  // bramble cage on the back — taller bars so the seed nest reads
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const bar = new THREE.CylinderGeometry(0.06, 0.1, 1.9, 4, 1);
+    bar.rotateZ(0.45);
+    bar.translate(Math.sin(a) * 0.65, 3.55, -0.7 + Math.cos(a) * 0.4);
     bodyParts.push(paint(bar, "#3e6a1e", 0.08, 10 + i));
   }
   const body = merge(bodyParts);
 
-  // scythe arm (one; instanced twice)
+  // scythe arm (one; mirrored twice) — longer, hooked blades for mid-range read
   const scytheParts: THREE.BufferGeometry[] = [];
-  const upper = new THREE.CylinderGeometry(0.22, 0.28, 2.4, 6, 1);
+  const upper = new THREE.CylinderGeometry(0.2, 0.3, 2.8, 6, 1);
   upper.rotateZ(Math.PI / 2);
-  upper.translate(1.2, 0, 0);
+  upper.translate(1.4, 0, 0);
   scytheParts.push(paint(upper, "#8a6a3a", 0.08, 20));
-  const blade = new THREE.ConeGeometry(0.35, 2.8, 6);
+  // thorns along the forearm
+  for (let k = 0; k < 3; k++) {
+    const th = new THREE.ConeGeometry(0.12, 0.45, 4);
+    th.rotateZ(-0.9);
+    th.translate(0.7 + k * 0.7, 0.35, 0.1);
+    scytheParts.push(paint(th, "#3e6a1e", 0.06, 23 + k));
+  }
+  const blade = new THREE.ConeGeometry(0.42, 3.4, 6);
   blade.rotateZ(-Math.PI / 2);
-  blade.scale(0.45, 1, 1);
-  blade.translate(3.2, -0.15, 0);
-  scytheParts.push(paint(blade, "#c4a06a", 0.1, 21));
-  const tip = new THREE.ConeGeometry(0.12, 0.9, 5);
+  blade.scale(0.38, 1, 1);
+  blade.translate(3.8, -0.2, 0);
+  scytheParts.push(paint(blade, "#d0b070", 0.1, 21));
+  const tip = new THREE.ConeGeometry(0.14, 1.15, 5);
   tip.rotateZ(-Math.PI / 2);
-  tip.translate(4.6, -0.35, 0);
-  scytheParts.push(paint(tip, "#d8b878", 0.06, 22));
+  tip.translate(5.5, -0.55, 0);
+  scytheParts.push(paint(tip, "#efe0a8", 0.06, 22));
   const scythe = merge(scytheParts);
 
-  // walking leg
+  // walking leg — longer reach, darker bark, foot claw
   const legParts: THREE.BufferGeometry[] = [];
-  const thigh = new THREE.CylinderGeometry(0.16, 0.2, 2.0, 5, 1);
-  thigh.translate(0, -1.0, 0);
+  const thigh = new THREE.CylinderGeometry(0.15, 0.22, 2.35, 5, 1);
+  thigh.translate(0, -1.15, 0);
   legParts.push(paint(thigh, "#5a3a22", 0.08, 30));
-  const shin = new THREE.CylinderGeometry(0.1, 0.14, 2.2, 5, 1);
-  shin.rotateZ(0.35);
-  shin.translate(0.35, -2.8, 0);
+  const shin = new THREE.CylinderGeometry(0.09, 0.14, 2.55, 5, 1);
+  shin.rotateZ(0.4);
+  shin.translate(0.42, -3.15, 0);
   legParts.push(paint(shin, "#4a3018", 0.08, 31));
-  const foot = new THREE.ConeGeometry(0.12, 0.7, 4);
-  foot.rotateZ(1.1);
-  foot.translate(0.85, -3.7, 0);
-  legParts.push(paint(foot, "#3a2814", 0.06, 32));
+  const foot = new THREE.ConeGeometry(0.13, 0.9, 4);
+  foot.rotateZ(1.15);
+  foot.translate(1.0, -4.15, 0);
+  legParts.push(paint(foot, "#2a1c10", 0.06, 32));
   const leg = merge(legParts);
 
-  // leaf wing
-  const wing = new THREE.PlaneGeometry(1.8, 2.6, 1, 1);
-  paint(wing, "#5a9a3a", 0.12, 40);
+  // leaf wing — tapered leaf shape (not a flat rectangle)
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0, 0);
+  wingShape.quadraticCurveTo(0.55, 0.55, 0.95, 1.5);
+  wingShape.quadraticCurveTo(0.7, 2.4, 0.05, 2.9);
+  wingShape.quadraticCurveTo(-0.15, 1.5, 0, 0);
+  const wing = new THREE.ExtrudeGeometry(wingShape, { depth: 0.04, bevelEnabled: false });
+  wing.rotateZ(-Math.PI / 2);
+  wing.translate(0, 0, -0.02);
+  paint(wing, "#4a9a32", 0.14, 40);
 
-  // eye / seed spheres (shared)
-  const eye = new THREE.SphereGeometry(0.42, 10, 8);
-  const sideEye = new THREE.SphereGeometry(0.18, 8, 6);
-  const seed = new THREE.SphereGeometry(0.38, 10, 8);
+  // eye / seed spheres (shared) — bigger centre eye, brighter seed
+  const eye = new THREE.SphereGeometry(0.52, 10, 8);
+  const sideEye = new THREE.SphereGeometry(0.2, 8, 6);
+  const seed = new THREE.SphereGeometry(0.48, 10, 8);
 
   // bramble wall blob
   const wall = new THREE.SphereGeometry(WALL_R, 8, 6);
@@ -372,8 +391,8 @@ function Mantis() {
       bark: new THREE.MeshLambertMaterial({ vertexColors: true }),
       scythe: new THREE.MeshLambertMaterial({ vertexColors: true }),
       leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.82 }),
-      eye: new THREE.MeshBasicMaterial({ color: "#ffd040" }),
-      seed: new THREE.MeshBasicMaterial({ color: "#c8e040" }),
+      eye: new THREE.MeshBasicMaterial({ color: "#ffe860" }),
+      seed: new THREE.MeshBasicMaterial({ color: "#e8ff50" }),
       wall: new THREE.MeshLambertMaterial({ vertexColors: true }),
       shadow: new THREE.MeshBasicMaterial({ color: "#1a2a10", transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }),
     }),
@@ -867,11 +886,11 @@ function Mantis() {
     const swipeK = b.st === "swipeTell" ? ease(clamp01(b.t / (TIMES.swipeTell / fast))) : b.st === "swipe" ? 1 - ease(clamp01(b.t / (TIMES.swipe / fast))) : 0;
     const chopK = b.st === "chopTell" ? ease(clamp01(b.t / (TIMES.chopTell / fast))) : b.st === "chop" || b.st === "stuck" ? 1 : b.st === "getup" ? 1 - ease(clamp01(b.t / TIMES.getUp)) : 0;
     if (scytheL.current) {
-      scytheL.current.position.set(-1.1, 4.2 - b.headDrop * 0.5, 0.3);
+      scytheL.current.position.set(-1.25, 4.4 - b.headDrop * 0.5, 0.35);
       scytheL.current.rotation.set(-0.4 - swipeK * 1.1 - chopK * 1.4, 0.2, -0.6 - swipeK * 1.8 + chopK * 0.3);
     }
     if (scytheR.current) {
-      scytheR.current.position.set(1.1, 4.2 - b.headDrop * 0.5, 0.3);
+      scytheR.current.position.set(1.25, 4.4 - b.headDrop * 0.5, 0.35);
       scytheR.current.rotation.set(-0.4 - swipeK * 0.3 - chopK * 1.4, -0.2, 0.6 + swipeK * 1.8 - chopK * 0.3);
     }
 
@@ -880,11 +899,11 @@ function Mantis() {
       if (!leg) return;
       const side = i < 2 ? -1 : 1;
       const row = i % 2;
-      const baseX = side * (1.2 + row * 0.35);
-      const baseZ = row === 0 ? 0.6 : -0.9;
+      const baseX = side * (1.45 + row * 0.45);
+      const baseZ = row === 0 ? 0.75 : -1.05;
       const bob = Math.sin(t * 2.2 + i) * 0.08;
-      leg.position.set(baseX, 2.4 + bob, baseZ);
-      leg.rotation.set(0.15 + bob, side * 0.2, side * (0.4 + row * 0.15));
+      leg.position.set(baseX, 2.55 + bob, baseZ);
+      leg.rotation.set(0.2 + bob, side * 0.25, side * (0.5 + row * 0.18));
     });
 
     // wings
@@ -892,8 +911,9 @@ function Mantis() {
       if (!w) return;
       const side = i ? 1 : -1;
       const flap = b.st === "wind" || b.st === "canopy" ? Math.sin(t * 18) * 0.5 : Math.sin(t * 3) * 0.08;
-      w.position.set(side * 0.9, 3.6, -0.8);
-      w.rotation.set(-0.5 + flap, side * 0.4, side * (0.6 + flap));
+      w.position.set(side * 1.05, 3.85, -0.95);
+      w.rotation.set(-0.55 + flap, side * 0.55, side * (0.75 + flap));
+      w.scale.setScalar(1.15);
     });
 
     // eye / seed glow
@@ -945,7 +965,7 @@ function Mantis() {
       <group ref={bodyG}>
         <mesh geometry={geo.body} material={mats.bark} castShadow />
         <group ref={headG}>
-          <mesh geometry={geo.eye} material={mats.eye} position={[0, 0.15, 0.55]} scale={[1.1, 1.1, 0.7]} />
+          <mesh geometry={geo.eye} material={mats.eye} position={[0, 0.2, 0.6]} scale={[1.2, 1.25, 0.75]} />
           <mesh geometry={geo.sideEye} material={mats.eye} position={[-0.55, 0.1, 0.35]} />
           <mesh geometry={geo.sideEye} material={mats.eye} position={[0.55, 0.1, 0.35]} />
         </group>
@@ -973,12 +993,58 @@ function Mantis() {
   );
 }
 
+/** Brief 20 phase 12: woven root pedestal under the Sun Jewel; rises with live.liftUp (Ashmaw LiftStone family). */
+function LiftRoots() {
+  const g = useRef<THREE.Group>(null);
+  const glow = useMemo(() => new THREE.MeshBasicMaterial({ color: "#c8e040", side: THREE.DoubleSide, transparent: true, opacity: 0.85 }), []);
+  useEffect(() => () => glow.dispose(), [glow]);
+  useFrame(() => {
+    if (!g.current) return;
+    const lift = live.liftUp;
+    g.current.position.y = lift ? Math.min(4.5, lift.t * 1.6) : 0;
+    const k = lift ? 1 + Math.sin(live.playT * 12) * 0.3 : 0.55 + Math.sin(live.playT * 2) * 0.15;
+    glow.color.setRGB(0.55 * k + 0.2, 0.85 * k, 0.15 * k);
+    glow.opacity = 0.55 + k * 0.35;
+  });
+  return (
+    <group ref={g} position={[ARENA.x, 0, ARENA.z]} name="thorn-lift-roots">
+      {/* thick woven root drum */}
+      <mesh position={[0, -0.08, 0]}>
+        <cylinderGeometry args={[1.85, 1.7, 0.55, 14]} />
+        <meshLambertMaterial color="#4a3420" flatShading />
+      </mesh>
+      <mesh position={[0, 0.22, 0]}>
+        <cylinderGeometry args={[1.35, 1.5, 0.28, 12]} />
+        <meshLambertMaterial color="#3a6a28" flatShading />
+      </mesh>
+      {/* root tendrils curling up the sides */}
+      {[0, 1, 2, 3, 4, 5].map((i) => {
+        const a = (i / 6) * Math.PI * 2;
+        return (
+          <mesh
+            key={i}
+            position={[Math.sin(a) * 1.55, 0.35, Math.cos(a) * 1.55]}
+            rotation={[0.55, a, 0.35]}
+          >
+            <cylinderGeometry args={[0.12, 0.22, 1.5, 5]} />
+            <meshLambertMaterial color="#5a3a22" flatShading />
+          </mesh>
+        );
+      })}
+      <mesh position={[0, 0.18, 0]} rotation={[-Math.PI / 2, 0, 0]} material={glow}>
+        <ringGeometry args={[1.15, 1.45, 28]} />
+      </mesh>
+    </group>
+  );
+}
+
 export function Thornmantis() {
   const gone = useGame((s) => thornmantisGone(s.quests, s.gems.emerald, s.worldsCleared.includes("cavern")));
   return (
     <group>
       <GladeDress />
       {gone ? null : <Mantis />}
+      {gone ? <LiftRoots /> : null}
     </group>
   );
 }

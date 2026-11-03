@@ -1262,6 +1262,16 @@ export function OverworldScreen() {
           }, 4200);
           return;
         }
+        // Brief 20 phase 12: Sun Jewel roots lift you out of the glade into Mossy Hollow (no hub card).
+        if (worldId === "cavern") {
+          window.setTimeout(() => {
+            const done = useGame.getState().worldsCleared;
+            if (!done.includes("cavern")) useGame.setState({ worldsCleared: [...done, "cavern"] });
+            live.liftUp = { t: 0 };
+            live.hint = "The roots are rising!";
+          }, 4200);
+          return;
+        }
         window.setTimeout(() => clearWorld(worldId), 4200);
         return;
       }
