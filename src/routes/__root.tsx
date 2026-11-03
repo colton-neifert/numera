@@ -49,7 +49,7 @@ export const Route = createRootRoute({
       { name: "mobile-web-app-capable", content: "yes" },
       {
         name: "description",
-        content: "A math academy adventure. Solve problems to cast spells.",
+        content: "The Legend of Numera — an adventure through the Vale. Explore temples, meet villagers, and restore the three jewels.",
       },
     ],
     links: [

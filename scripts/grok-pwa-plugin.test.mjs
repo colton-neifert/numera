@@ -360,6 +360,7 @@ test("names the install page from host slug", () => {
   assert.equal(appNameFromHost("localhost:8080"), "Grok App");
   assert.equal(appNameFromHost("172.17.154.217:8080"), "Grok App");
   assert.equal(appNameFromHost("wild-race.grok.me"), "Wild Race");
+  assert.equal(appNameFromHost("numera.hppth.com"), "Numera");
 });
 
 test("rejects hosts that are not plain slugs", () => {
@@ -386,6 +387,10 @@ test("renders the manifest with the per-app name", () => {
   assert.equal(manifest.name, "Wild Race");
   assert.equal(manifest.short_name, "Wild Race");
   assert.equal(manifest.icons[0].src, "/__grok/icon-180.png");
+  const hp = JSON.parse(renderWebManifest("numera.hppth.com"));
+  assert.equal(hp.name, "Numera");
+  const override = JSON.parse(renderWebManifest("localhost:8080", { name: "Numera" }));
+  assert.equal(override.name, "Numera");
 });
 
 // Tripwires: the deployed-app path only works if Nitro scans server/ — an

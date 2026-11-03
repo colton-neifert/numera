@@ -65,7 +65,10 @@ export function appNameFromHost(hostHeader) {
     .trim()
     .split(":")[0]
     .toLowerCase();
-  if (!host.endsWith(".grok.me")) {
+  // Published app hosts encode the display name in the first label.
+  // .grok.me is the platform default; .hppth.com is Numera's self-hosted deploy.
+  const published = host.endsWith(".grok.me") || host.endsWith(".hppth.com");
+  if (!published) {
     return DEFAULT_APP_NAME;
   }
   const slug = host.split(".")[0] ?? "";
@@ -157,8 +160,11 @@ export function renderInstallPageHtml(template, { host, url } = {}) {
     .replaceAll("{{APP_URL}}", escapeHtml(stripInstallParams(url)));
 }
 
-export function renderWebManifest(hostHeader) {
-  const name = appNameFromHost(hostHeader);
+export function renderWebManifest(hostHeader, opts = {}) {
+  // Prefer an explicit site title (baked OG identity / site.json) so self-hosted
+  // deploys are not stuck as "Grok App" when the Host header is unfamiliar.
+  const fromOpts = String(opts?.name ?? "").trim();
+  const name = fromOpts || appNameFromHost(hostHeader);
   return JSON.stringify(
     {
       name,
@@ -167,8 +173,8 @@ export function renderWebManifest(hostHeader) {
       start_url: "/",
       scope: "/",
       display: "standalone",
-      background_color: "#000000",
-      theme_color: "#000000",
+      background_color: "#0c0d10",
+      theme_color: "#0c0d10",
       icons: [
         {
           src: "/__grok/icon-180.png",

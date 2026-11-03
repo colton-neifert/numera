@@ -1,33 +1,25 @@
-Brief 20 phase 13 status (2026-11-03 ~10:25 AM CT)
+Brief 20 phase 13 status (2026-11-03 ~10:25 AM CT; branding update ~10:30 AM CT)
 
 DONE
 - wayDone + castle altar objective (real talk-end hook at GARROW_AT world coords)
   shots: waydone-garrow.png
 - iPad HUD portrait + landscape re-verified
   shots: hud-portrait.png, hud-landscape.png
-- Old-save matrix pure tests (order.test.mjs + relics.test.mjs + townkit):
-  shut mouths until wayMet, bombRock/SealedCrag gone, owned chest pays rupees,
-  three-years Garrow line, resume clamp, marsh/forest reveal
-- Boss roar loudness: sfx.bossRoar peak 0.011 + 900ms debounce; howl peak 0.013 + 650ms debounce
-  note: roar-loudness.json
-- Real-input temple cores (Playwright keyboard / __controlsTest):
-  crater: lever + plates + doors 0/1
-  marsh: plates + lever + doors 0/1
-  cavern: plates + door 0 + east lever (walk-no-blade)
-  shots under temples/
-- Jewel+relic walk-on claim AFTER boss quest flags (ashmaw / brinecoil / thornmantis):
-  _r176phase13-temples.mjs sets the matching boss quest so dungeonGemSpot returns the
-  pedestal; walk-on fires hooks.onGate → ruby+heat / sapphire+water / emerald+lantern.
-  Earlier FAIL (crater-jewel-log) was story-freeze (missing metNpcs crater-open dismiss);
-  temple pass + jewel-claim.json all ok:true. Not a forced unlock of the gem spot.
-  cavern-lever-log.txt: PASS walk-no-blade.
-  temples/summary.json fails:0 at 2026-11-03T16:03:49Z
+- Old-save matrix pure tests (order.test.mjs + relics.test.mjs + townkit)
+- Boss roar loudness (roar-loudness.json)
+- Real-input temple cores: crater/marsh/cavern levers + plates + doors
+  shots under temples/; cavern east lever PASS (walk-no-blade)
+- Jewel+relic walk-on claim with boss quest flags (ashmaw/brinecoil/thornmantis)
+  jewel-claim.json all ok:true; summary fails:0
+- App Store branding gap closed:
+  - meta description was wrong ("math academy"); now Legend of Numera blurb
+  - PWA manifest name was "Grok App" on numera.hppth.com; appNameFromHost now
+    understands *.hppth.com, and renderWebManifest prefers site.json title
+  - site.json description added for OG
 
-REMAINS (App Store–ready gaps — phase 13 closed)
-- Live PWA manifest on numera.hppth.com names the app "Grok App" (appNameFromHost only
-  understands *.grok.me). Home-screen title wrong.
-- Root meta description still says "math academy adventure" (wrong game).
-- Broader checklist / playable polish still open after branding fix.
+REMAINS (App Store–ready — not claiming ready)
+- Broader checklist polish still open (horse stair message, store art/icon sizes
+  beyond 180, real-device iPad gesture check, optional Brief 20 polish leftovers).
+- Do NOT tell Payton App Store–ready yet.
 
-LIVE: 20261103T152632Z-4164b47
-HEAD: 4164b47 (temple probe shots + this STATUS pending commit)
+HEAD / LIVE: see latest deploy note after branding commit.
