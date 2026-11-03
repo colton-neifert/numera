@@ -18,29 +18,66 @@ import {
   BASIN,
   CRYSTAL_N,
   CRYSTAL_RAFT,
+  ECHO_BARRIER_Z,
+  ECHO_BELLS,
+  ECHO_ORDER,
   ENTRY,
   FALL_Y,
+  FEN_BLOOMS,
+  FEN_GATES,
+  FEN_WALK_HW,
   GRAVE_PATH,
   GRAVE_PATH_HW,
   GRAVE_PIT,
+  GROVE_BUDS,
+  GROVE_PLUGS,
+  GROVE_ROOTS,
   HALF,
+  HOLLOW_EMBERS,
+  HOLLOW_GATES,
+  HOLLOW_LAVA,
+  HOLLOW_STONES,
   LAKE_POSTS,
   PIT_Y,
   POST_R,
   RAFT,
   RAMP,
+  RIDGE_COVER,
+  RIDGE_RAIL,
+  RIDGE_VANES,
   SIG_ATMOS,
+  SPIRE_CRACKS,
+  SPIRE_WARM,
+  SPIRE_WARM_HW,
+  VAULT_BRIDGE_HW,
+  VAULT_CHAIN,
+  VAULT_CHASM,
+  WASTE_GONG,
+  WASTE_HARD_T,
+  WASTE_PADS,
+  WASTE_PIT,
   WATER_HIGH,
   WATER_LOW,
   ZN,
   ZS,
+  echoBarrierUp,
+  fenGateOpen,
   graveReveal,
+  grovePlugOpen,
+  hollowGateOpen,
   inBasin,
   inGravePit,
+  inHollowLava,
+  inRidgeGale,
+  inSpireCrack,
+  inVaultChasm,
+  inWastePit,
   inZone,
   isSigWorld,
   lakeFloor,
   onRaft,
+  onSpireWarm,
+  onWastePad,
   raftTop,
   resetSig,
   sig,
@@ -119,6 +156,10 @@ export function TempleSig({ worldId }: { worldId: WorldId }) {
   useFrame((_, dt0) => {
     if (!on) return;
     const dt = Math.min(dt0, 0.1);
+    // Rooms that need ice/sink set them; clear each frame first so a leave doesn't stick.
+    sig.ice = false;
+    sig.sink = 0;
+    if (sig.timer > 0) sig.timer = Math.max(0, sig.timer - dt);
     const inside = inZone(live.x, live.z, 4);
     blend.current += ((inside ? 1 : 0) - blend.current) * (1 - Math.exp(-dt * 2.5));
     const a = SIG_ATMOS[worldId as keyof typeof SIG_ATMOS];
@@ -135,6 +176,14 @@ export function TempleSig({ worldId }: { worldId: WorldId }) {
       <ChamberWalls worldId={worldId} />
       {worldId === "grave" ? <GraveRoom /> : null}
       {worldId === "lake" ? <LakeRoom /> : null}
+      {worldId === "waste" ? <WasteRoom /> : null}
+      {worldId === "fen" ? <FenRoom /> : null}
+      {worldId === "spire" ? <SpireRoom /> : null}
+      {worldId === "hollow" ? <HollowRoom /> : null}
+      {worldId === "vault" ? <VaultRoom /> : null}
+      {worldId === "echo" ? <EchoRoom /> : null}
+      {worldId === "ridge" ? <RidgeRoom /> : null}
+      {worldId === "grove" ? <GroveRoom /> : null}
     </group>
   );
 }
@@ -185,7 +234,19 @@ function flameGeo() {
 
 /** Wall face along z at x = side * HALF: arched niches between buttresses, its own temple's colours. */
 function ChamberWalls({ worldId }: { worldId: WorldId }) {
-  const look = worldId === "grave" ? { wall: "#2e2c3c", trim: "#4a4660", niche: "#14121c", h: 9 } : { wall: "#2f6e8a", trim: "#d8e8e0", niche: "#1a4a60", h: 8 };
+  const LOOK: Record<string, { wall: string; trim: string; niche: string; h: number }> = {
+    grave: { wall: "#2e2c3c", trim: "#4a4660", niche: "#14121c", h: 9 },
+    lake: { wall: "#2f6e8a", trim: "#d8e8e0", niche: "#1a4a60", h: 8 },
+    waste: { wall: "#8a6238", trim: "#d2a060", niche: "#4a3018", h: 8 },
+    fen: { wall: "#3a6a58", trim: "#a8d0b8", niche: "#1a4030", h: 8 },
+    spire: { wall: "#6a7a8c", trim: "#d0e4f0", niche: "#2a3848", h: 9 },
+    hollow: { wall: "#6a3020", trim: "#c07040", niche: "#2a1008", h: 8 },
+    vault: { wall: "#5a4868", trim: "#d8c8a0", niche: "#2a1838", h: 9 },
+    echo: { wall: "#3a3050", trim: "#8a70b0", niche: "#14102a", h: 9 },
+    ridge: { wall: "#5a6a58", trim: "#c8d0b8", niche: "#2a3828", h: 8 },
+    grove: { wall: "#3a5a30", trim: "#8a7040", niche: "#1a2810", h: 8 },
+  };
+  const look = LOOK[worldId] ?? LOOK.lake!;
   const wallGeo = useMemo(() => {
     const L = ZN - ZS + 2;
     const sh = new THREE.Shape();
@@ -590,3 +651,570 @@ function LakeRoom() {
   );
 }
 
+
+// =================================================================================================================
+// WASTE — the Hall of Sinking Sand
+// =================================================================================================================
+function WasteRoom() {
+  const padGeo = useMemo(() => {
+    const pts = [new THREE.Vector2(0, -0.15), new THREE.Vector2(1.9, -0.15), new THREE.Vector2(2.05, 0), new THREE.Vector2(2.0, 0.18), new THREE.Vector2(0, 0.18)];
+    return new THREE.LatheGeometry(pts, 20);
+  }, []);
+  const gong = useMemo(() => {
+    const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(0.7, 0), new THREE.Vector2(0.85, 0.15), new THREE.Vector2(0.9, 0.9), new THREE.Vector2(0.7, 1.05), new THREE.Vector2(0, 1.1)];
+    return new THREE.LatheGeometry(pts, 16);
+  }, []);
+  const flash = useRef(0);
+  const sand = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }, dt0) => {
+    const dt = Math.min(dt0, 0.1);
+    const t = clock.elapsedTime;
+    flash.current = Math.max(0, flash.current - dt);
+    const hard = sig.timer > 0 || sig.solved;
+    if (inWastePit(live.x, live.z) && !hard && !onWastePad(live.x, live.z)) {
+      sig.sink = 0.55;
+      if (live.y < FALL_Y && !live.warpTo) backToDoor(sig.falls < 1 ? "The sand swallowed you! Stick to the stone pads, or strike the sun gong." : "Down in the sand again. Pad to pad — or ring the gong.", true);
+    }
+    if (freshHit("wasteGong", WASTE_GONG.x, WASTE_GONG.z, 0.9)) {
+      sig.timer = WASTE_HARD_T;
+      flash.current = 1;
+      sfx.chime();
+      sfx.grind();
+      live.hint = "The sand hardens under the sun's ring!";
+    }
+    if (!sig.solved && live.z < WASTE_PIT.zS - 0.8 && live.z > ZS - 6 && Math.abs(live.x) < 6 && live.y > -0.5) markSolved("waste", "Across the sinking sand! The pads stay firm now.");
+    if (sand.current) {
+      const m = sand.current.material as THREE.MeshLambertMaterial;
+      m.color.set(hard ? "#c4a06a" : "#c8a060");
+      sand.current.position.y = hard ? -0.05 : -0.35 + Math.sin(t * 1.2) * 0.02;
+    }
+  });
+  const pitZ = (WASTE_PIT.zN + WASTE_PIT.zS) / 2;
+  const pitD = WASTE_PIT.zN - WASTE_PIT.zS;
+  return (
+    <group>
+      <mesh ref={sand} position={[0, -0.35, pitZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[HALF * 2, pitD]} />
+        <meshLambertMaterial color="#c8a060" />
+      </mesh>
+      <StaticMerge>
+        {[WASTE_PIT.zN, WASTE_PIT.zS].map((z, i) => (
+          <mesh key={z} position={[0, -1.2, z]} rotation={[0, i ? 0 : Math.PI, 0]}>
+            <planeGeometry args={[HALF * 2, 2.4]} />
+            <meshLambertMaterial color="#8a6238" side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+        {WASTE_PADS.map((p, i) => (
+          <mesh key={i} geometry={padGeo} position={[p.x, 0, p.z]} scale={[p.r / 2, 1, p.r / 2]}>
+            <meshLambertMaterial color="#e8d2a8" />
+          </mesh>
+        ))}
+        <mesh geometry={pillarGeo(0.35, 1.2, 1.3)} position={[WASTE_GONG.x, 0, WASTE_GONG.z]}>
+          <meshLambertMaterial color="#8a6a40" />
+        </mesh>
+        {[-16, -8, 8, 16].flatMap((x) =>
+          [WASTE_PIT.zN + 1.4, WASTE_PIT.zS - 1.4].map((z) => (
+            <mesh key={`${x}${z}`} geometry={rockGeo(0.9, Math.abs(x + z) % 5)} position={[x, 0.1, z]} scale={[1.2, 0.5, 0.9]}>
+              <meshLambertMaterial color="#b88848" />
+            </mesh>
+          )),
+        )}
+      </StaticMerge>
+      <mesh geometry={gong} position={[WASTE_GONG.x, 1.15, WASTE_GONG.z]}>
+        <meshLambertMaterial color="#e8c050" emissive="#a08020" emissiveIntensity={0.55 + flash.current * 1.4} />
+      </mesh>
+    </group>
+  );
+}
+
+// =================================================================================================================
+// FEN — the Reed Gate Causeway
+// =================================================================================================================
+function FenRoom() {
+  const bloom = useMemo(() => crystalGeo(0.38, 1.35), []);
+  const flash = useRef([0, 0, 0]);
+  const gateRefs = useRef<(THREE.Group | null)[]>([]);
+  const bloomMat = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
+  useFrame((_, dt0) => {
+    const dt = Math.min(dt0, 0.1);
+    if (Math.abs(live.x) > FEN_WALK_HW && inZone(live.x, live.z) && live.z < -128 && live.z > -154) sig.sink = 0.25;
+    FEN_BLOOMS.forEach((b, i) => {
+      flash.current[i] = Math.max(0, flash.current[i]! - dt * 1.5);
+      if (freshHit(`fen${i}`, b.x, b.z, 0.7)) {
+        if (!fenGateOpen(i, sig.mask, sig.solved)) {
+          sig.mask |= 1 << i;
+          flash.current[i] = 1;
+          sfx.chime();
+          sfx.grind();
+          live.hint = i === 0 ? "The first reed gate folds down!" : i === 1 ? "The middle reeds part!" : "The last reed gate opens!";
+        }
+      }
+      const m = bloomMat.current[i];
+      if (m) m.emissiveIntensity = 0.5 + flash.current[i]! * 1.5 + (fenGateOpen(i, sig.mask, sig.solved) ? 0.35 : 0);
+      const g = gateRefs.current[i];
+      if (g) g.visible = !fenGateOpen(i, sig.mask, sig.solved);
+    });
+    if (!sig.solved && live.z < -152.5 && live.z > ZS - 6 && Math.abs(live.x) < FEN_WALK_HW + 1 && live.y > -0.5) markSolved("fen", "Down the reed causeway! The blooms stay open.");
+  });
+  return (
+    <group>
+      <StaticMerge>
+        {Array.from({ length: 18 }, (_, i) => {
+          const z = ZN - 1 - i * 1.7;
+          return (
+            <mesh key={i} geometry={slabGeo(FEN_WALK_HW * 2, 0.28, 1.55, 0.06)} position={[0, 0.02, z]}>
+              <meshLambertMaterial color={i % 2 ? "#8a6a3a" : "#7a5a30"} />
+            </mesh>
+          );
+        })}
+        {[-1, 1].map((s) => (
+          <mesh key={s} position={[s * ((FEN_WALK_HW + HALF) / 2), -0.55, -141]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[HALF - FEN_WALK_HW, 26]} />
+            <meshLambertMaterial color="#3a8a78" transparent opacity={0.7} depthWrite={false} />
+          </mesh>
+        ))}
+        {Array.from({ length: 10 }, (_, i) =>
+          [-1, 1].map((s) => (
+            <mesh key={`${i}${s}`} position={[s * (FEN_WALK_HW + 0.35), 0, ZN - 2 - i * 3.1]}>
+              <cylinderGeometry args={[0.08, 0.1, 2.4, 5]} />
+              <meshLambertMaterial color="#5a8040" />
+            </mesh>
+          )),
+        )}
+        {FEN_BLOOMS.map((b, i) => (
+          <mesh key={i} geometry={pillarGeo(0.32, 0.9, 1.4)} position={[b.x, 0, b.z]}>
+            <meshLambertMaterial color="#d8e8d0" />
+          </mesh>
+        ))}
+      </StaticMerge>
+      {FEN_GATES.map((z, i) => (
+        <group key={i} ref={(el) => void (gateRefs.current[i] = el)} position={[0, 0, z]} visible={!fenGateOpen(i, sig.mask, sig.solved)}>
+          {Array.from({ length: 9 }, (_, j) => (
+            <mesh key={j} position={[-FEN_WALK_HW + 0.4 + j * 0.7, 1.2, 0]}>
+              <cylinderGeometry args={[0.07, 0.09, 2.4, 5]} />
+              <meshLambertMaterial color="#6a9a50" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {FEN_BLOOMS.map((b, i) => (
+        <mesh key={i} geometry={bloom} position={[b.x, 0.95, b.z]}>
+          <meshLambertMaterial ref={(el) => void (bloomMat.current[i] = el)} color="#70d090" emissive="#30a060" emissiveIntensity={0.5} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+// =================================================================================================================
+// SPIRE — the Frost Lattice
+// =================================================================================================================
+function SpireRoom() {
+  useFrame(() => {
+    if (inZone(live.x, live.z) && !onSpireWarm(live.x, live.z) && !inSpireCrack(live.x, live.z)) sig.ice = true;
+    if (inSpireCrack(live.x, live.z) && !onSpireWarm(live.x, live.z) && live.y < FALL_Y && !live.warpTo) {
+      backToDoor(sig.falls < 1 ? "Through the ice! Keep to the warm stone beams." : "The crack took you. Follow the warm lattice.", true);
+    }
+    if (!sig.solved && live.z < -152.5 && live.z > ZS - 6 && Math.abs(live.x) < 6 && live.y > -0.5) markSolved("spire", "Over the frost lattice! The ice stays kind now.");
+  });
+  const beamGeo = useMemo(() => slabGeo(SPIRE_WARM_HW * 2, 0.35, 2.2, 0.08), []);
+  const beams = useMemo(() => {
+    const out: { x: number; z: number; yaw: number }[] = [];
+    for (let i = 0; i < SPIRE_WARM.length - 1; i++) {
+      const a = SPIRE_WARM[i]!;
+      const b = SPIRE_WARM[i + 1]!;
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      const n = Math.max(1, Math.round(len / 2.0));
+      const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+      for (let j = 0; j < n; j++) {
+        const t = (j + 0.5) / n;
+        out.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw });
+      }
+    }
+    return out;
+  }, []);
+  return (
+    <group>
+      <StaticMerge>
+        {/* icy sheet */}
+        <mesh position={[0, -0.04, (ZN + ZS) / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[HALF * 2, ZN - ZS]} />
+          <meshLambertMaterial color="#b8d8e8" transparent opacity={0.85} />
+        </mesh>
+        {SPIRE_CRACKS.map((c, i) => (
+          <group key={i}>
+            <mesh position={[c.x, PIT_Y - 0.4, c.z]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[c.hx * 2, c.hz * 2]} />
+              <meshLambertMaterial color="#060810" />
+            </mesh>
+            <mesh position={[c.x, -0.5, c.z]}>
+              <boxGeometry args={[c.hx * 2, 1.0, c.hz * 2]} />
+              <meshLambertMaterial color="#4a6070" transparent opacity={0.35} depthWrite={false} />
+            </mesh>
+          </group>
+        ))}
+        {beams.map((b, i) => (
+          <mesh key={i} geometry={beamGeo} position={[b.x, 0.02, b.z]} rotation={[0, b.yaw, 0]}>
+            <meshLambertMaterial color="#e8f0f4" />
+          </mesh>
+        ))}
+        {[-18, -9, 9, 18].map((x) => (
+          <mesh key={x} geometry={pillarGeo(0.4, 2.6, 1.2)} position={[x, 0, ZN - 1]}>
+            <meshLambertMaterial color="#d0e4f0" />
+          </mesh>
+        ))}
+      </StaticMerge>
+    </group>
+  );
+}
+
+// =================================================================================================================
+// HOLLOW — the Ember Gate
+// =================================================================================================================
+function HollowRoom() {
+  const ember = useMemo(() => crystalGeo(0.4, 1.4), []);
+  const flash = useRef([0, 0, 0]);
+  const gateRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const emberMat = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
+  useFrame((_, dt0) => {
+    const dt = Math.min(dt0, 0.1);
+    if (inHollowLava(live.x, live.z) && live.y < FALL_Y && !live.warpTo) {
+      backToDoor(sig.falls < 1 ? "Into the ember gutter! Stick to the ash stones." : "The lava took you. Stone to stone.", true);
+    }
+    HOLLOW_EMBERS.forEach((e, i) => {
+      flash.current[i] = Math.max(0, flash.current[i]! - dt * 1.5);
+      if (freshHit(`hollow${i}`, e.x, e.z, 0.7)) {
+        if (sig.solved) return;
+        if (sig.step === i) {
+          sig.step = i + 1;
+          flash.current[i] = 1;
+          sfx.chime();
+          sfx.grind();
+          live.hint = i === 0 ? "The first flame curtain dies!" : i === 1 ? "The middle fire folds away!" : "The last ember gate falls!";
+        } else if (sig.step < i) {
+          sfx.thud();
+          live.hint = "The embers want the near crystal first.";
+        }
+      }
+      const m = emberMat.current[i];
+      if (m) m.emissiveIntensity = 0.55 + flash.current[i]! * 1.5;
+      const g = gateRefs.current[i];
+      if (g) g.visible = !hollowGateOpen(i, sig.step, sig.solved);
+    });
+    if (!sig.solved && live.z < -152.8 && live.z > ZS - 6 && Math.abs(live.x) < 6 && live.y > -0.5) markSolved("hollow", "Through the ember gates! The ash way stays clear.");
+  });
+  const lz = (HOLLOW_LAVA.zN + HOLLOW_LAVA.zS) / 2;
+  const ld = HOLLOW_LAVA.zN - HOLLOW_LAVA.zS;
+  return (
+    <group>
+      <StaticMerge>
+        <mesh position={[0, PIT_Y - 0.5, lz]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[HALF * 2, ld]} />
+          <meshLambertMaterial color="#1a0602" />
+        </mesh>
+        <mesh position={[0, -0.8, lz]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[HALF * 2, ld]} />
+          <meshLambertMaterial color="#e06020" emissive="#a03008" emissiveIntensity={0.7} transparent opacity={0.85} depthWrite={false} />
+        </mesh>
+        {HOLLOW_STONES.map((p, i) => (
+          <mesh key={i} geometry={slabGeo(p.r * 2, 0.45, p.r * 2, 0.1)} position={[p.x, 0, p.z]}>
+            <meshLambertMaterial color="#6a5040" />
+          </mesh>
+        ))}
+        {HOLLOW_EMBERS.map((e, i) => (
+          <mesh key={i} geometry={pillarGeo(0.34, 1.0, 1.35)} position={[e.x, 0, e.z]}>
+            <meshLambertMaterial color="#8a4030" />
+          </mesh>
+        ))}
+      </StaticMerge>
+      {HOLLOW_GATES.map((z, i) => (
+        <mesh key={i} ref={(el) => void (gateRefs.current[i] = el)} position={[0, 1.6, z]} visible={!hollowGateOpen(i, sig.step, sig.solved)}>
+          <planeGeometry args={[10, 3.2]} />
+          <meshBasicMaterial color="#ff6020" transparent opacity={0.55} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      {HOLLOW_EMBERS.map((e, i) => (
+        <mesh key={i} geometry={ember} position={[e.x, 1.05, e.z]}>
+          <meshLambertMaterial ref={(el) => void (emberMat.current[i] = el)} color="#ff8040" emissive="#e04010" emissiveIntensity={0.55} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+// =================================================================================================================
+// VAULT — the Drawbridge Vault
+// =================================================================================================================
+function VaultRoom() {
+  const chain = useMemo(() => crystalGeo(0.4, 1.45), []);
+  const flash = useRef(0);
+  const bridgeG = useRef<THREE.Group>(null);
+  useFrame((_, dt0) => {
+    const dt = Math.min(dt0, 0.1);
+    flash.current = Math.max(0, flash.current - dt);
+    if (inVaultChasm(live.x, live.z) && !(sig.bridge || sig.solved) && live.y < FALL_Y && !live.warpTo) {
+      backToDoor(sig.falls < 1 ? "Into the coin vault! Strike the chain crystal to drop the bridge." : "The chasm again. Ring the chain.", true);
+    }
+    if (freshHit("vaultChain", VAULT_CHAIN.x, VAULT_CHAIN.z, 0.8)) {
+      if (!sig.bridge) {
+        sig.bridge = true;
+        flash.current = 1;
+        sfx.chime();
+        sfx.grind();
+        live.hint = "The drawbridge thunders down!";
+      }
+    }
+    if (!sig.solved && live.z < VAULT_CHASM.zS - 0.8 && live.z > ZS - 6 && Math.abs(live.x) < 6 && live.y > -0.5) markSolved("vault", "Over the drawbridge! The oak stays down.");
+    if (bridgeG.current) {
+      const want = sig.bridge || sig.solved ? 0 : -Math.PI / 2.2;
+      bridgeG.current.rotation.x += (want - bridgeG.current.rotation.x) * (1 - Math.exp(-dt * 4));
+    }
+  });
+  const cz = (VAULT_CHASM.zN + VAULT_CHASM.zS) / 2;
+  const cd = VAULT_CHASM.zN - VAULT_CHASM.zS;
+  return (
+    <group>
+      <StaticMerge>
+        <mesh position={[0, PIT_Y - 0.5, cz]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[HALF * 2, cd]} />
+          <meshLambertMaterial color="#0a0812" />
+        </mesh>
+        {/* coin glints on the chasm walls */}
+        {Array.from({ length: 14 }, (_, i) => (
+          <mesh key={i} position={[((i % 2) * 2 - 1) * (HALF - 0.4), -1.5 - (i % 3) * 0.8, VAULT_CHASM.zN - 1.5 - i * 1.3]} rotation={[0, Math.PI / 2, 0]}>
+            <circleGeometry args={[0.22, 10]} />
+            <meshLambertMaterial color="#e8c860" emissive="#a08020" emissiveIntensity={0.6} />
+          </mesh>
+        ))}
+        <mesh geometry={pillarGeo(0.4, 1.1, 1.4)} position={[VAULT_CHAIN.x, 0, VAULT_CHAIN.z]}>
+          <meshLambertMaterial color="#d8c8a0" />
+        </mesh>
+        {[-1, 1].map((s) => (
+          <mesh key={s} geometry={slabGeo(1.2, 1.4, 2.2, 0.1)} position={[s * (VAULT_BRIDGE_HW + 1.4), 0.2, VAULT_CHASM.zN + 0.8]}>
+            <meshLambertMaterial color="#6a5848" />
+          </mesh>
+        ))}
+      </StaticMerge>
+      <group ref={bridgeG} position={[0, 0.05, VAULT_CHASM.zN]}>
+        <mesh geometry={slabGeo(VAULT_BRIDGE_HW * 2, 0.35, cd + 0.4, 0.08)} position={[0, 0, -cd / 2]}>
+          <meshLambertMaterial color="#8a6238" />
+        </mesh>
+        {[-1.2, 0, 1.2].map((x) => (
+          <mesh key={x} position={[x, 0.2, -cd / 2]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.08, cd]} />
+            <meshLambertMaterial color="#5a3a1c" />
+          </mesh>
+        ))}
+      </group>
+      <mesh geometry={chain} position={[VAULT_CHAIN.x, 1.15, VAULT_CHAIN.z]}>
+        <meshLambertMaterial color="#e8d080" emissive="#c0a030" emissiveIntensity={0.55 + flash.current * 1.5} />
+      </mesh>
+    </group>
+  );
+}
+
+// =================================================================================================================
+// ECHO — the Silent Choir
+// =================================================================================================================
+function EchoRoom() {
+  const bell = useMemo(() => {
+    const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(0.55, 0), new THREE.Vector2(0.62, 0.2), new THREE.Vector2(0.5, 0.9), new THREE.Vector2(0.2, 1.15), new THREE.Vector2(0, 1.2)];
+    return new THREE.LatheGeometry(pts, 14);
+  }, []);
+  const flash = useRef([0, 0, 0]);
+  const barrier = useRef<THREE.Mesh>(null);
+  const bellMat = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
+  const lampMat = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
+  useFrame((_, dt0) => {
+    const dt = Math.min(dt0, 0.1);
+    ECHO_BELLS.forEach((b, i) => {
+      flash.current[i] = Math.max(0, flash.current[i]! - dt * 1.4);
+      if (freshHit(`echo${i}`, b.x, b.z, 0.75)) {
+        if (sig.solved) return;
+        const want = ECHO_ORDER[sig.step] ?? -1;
+        flash.current[i] = 1;
+        if (i === want) {
+          sig.step += 1;
+          sfx.chime();
+          live.hint = sig.step >= ECHO_ORDER.length ? "The choir is whole — the barrier fades!" : "A true note! Keep the order the lamps show.";
+          if (sig.step >= ECHO_ORDER.length) sfx.grind();
+        } else {
+          sig.step = 0;
+          sfx.thud();
+          live.hint = "Wrong bell — the choir resets. Watch the wall lamps.";
+        }
+      }
+      const m = bellMat.current[i];
+      if (m) m.emissiveIntensity = 0.45 + flash.current[i]! * 1.6;
+    });
+    ECHO_ORDER.forEach((_, orderI) => {
+      const m = lampMat.current[orderI];
+      if (m) m.emissiveIntensity = 0.7 + (sig.step > orderI ? 0.6 : 0);
+    });
+    if (barrier.current) barrier.current.visible = echoBarrierUp(sig.step, sig.solved);
+    if (!sig.solved && !echoBarrierUp(sig.step, sig.solved) && live.z < -152 && live.z > ZS - 6 && Math.abs(live.x) < 6 && live.y > -0.5) {
+      markSolved("echo", "Through the Silent Choir! The bells remember.");
+    }
+  });
+  return (
+    <group>
+      <StaticMerge>
+        {ECHO_BELLS.map((b, i) => (
+          <mesh key={i} geometry={pillarGeo(0.28, 2.8, 1.15)} position={[b.x, 0, b.z]}>
+            <meshLambertMaterial color="#4a4060" />
+          </mesh>
+        ))}
+      </StaticMerge>
+      {ECHO_ORDER.map((_, orderI) => (
+        <mesh key={orderI} geometry={crystalGeo(0.18, 0.45)} position={[-6 + orderI * 6, 3.2, ZN - 0.5]}>
+          <meshLambertMaterial ref={(el) => void (lampMat.current[orderI] = el)} color="#c8a0ff" emissive="#8040e0" emissiveIntensity={0.7} />
+        </mesh>
+      ))}
+      <mesh ref={barrier} position={[0, 2.2, ECHO_BARRIER_Z]} visible={echoBarrierUp(sig.step, sig.solved)}>
+        <planeGeometry args={[HALF * 2 - 2, 4.4]} />
+        <meshBasicMaterial color="#6040a0" transparent opacity={0.4} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      {ECHO_BELLS.map((b, i) => (
+        <mesh key={i} geometry={bell} position={[b.x, 2.5, b.z]}>
+          <meshLambertMaterial ref={(el) => void (bellMat.current[i] = el)} color="#d0c0f0" emissive="#8060c0" emissiveIntensity={0.45} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+// =================================================================================================================
+// RIDGE — the Gale Pass
+// =================================================================================================================
+function RidgeRoom() {
+  const vane = useRef<(THREE.Group | null)[]>([]);
+  const gustT = useRef(0);
+  useFrame(({ clock }, dt0) => {
+    const dt = Math.min(dt0, 0.1);
+    const t = clock.elapsedTime;
+    gustT.current += dt;
+    RIDGE_VANES.forEach((v, i) => {
+      if (freshHit(`ridge${i}`, v.x, v.z, 0.75)) {
+        sig.wind *= -1;
+        sfx.chime();
+        live.hint = sig.wind > 0 ? "The gale swings east!" : "The gale swings west!";
+      }
+      const g = vane.current[i];
+      if (g) g.rotation.y = sig.wind > 0 ? 0 : Math.PI;
+    });
+    if (inRidgeGale(live.x, live.z) && !sig.solved && gustT.current > 0.35) {
+      gustT.current = 0;
+      if (!live.knock) live.knock = { vx: sig.wind * 7.5, vz: 0, t: 0.18 };
+    }
+    if (inZone(live.x, live.z) && Math.abs(live.x) > RIDGE_RAIL && !live.warpTo) {
+      backToDoor("The gale flung you to the rail! Walk the lee of the pillars, or flip a weathervane.", false);
+    }
+    if (!sig.solved && live.z < -152.5 && live.z > ZS - 6 && Math.abs(live.x) < 6 && live.y > -0.5) markSolved("ridge", "Through the gale pass! The wind eases.");
+    void t;
+  });
+  return (
+    <group>
+      <StaticMerge>
+        {RIDGE_COVER.map((c, i) => (
+          <mesh key={i} geometry={pillarGeo(1.0, 4.2, 1.2)} position={[c.x, 0, c.z]}>
+            <meshLambertMaterial color="#7a8a70" />
+          </mesh>
+        ))}
+        {RIDGE_VANES.map((v, i) => (
+          <mesh key={i} geometry={pillarGeo(0.3, 2.4, 1.2)} position={[v.x, 0, v.z]}>
+            <meshLambertMaterial color="#c8d0b8" />
+          </mesh>
+        ))}
+        {/* side rails */}
+        {[-1, 1].map((s) => (
+          <mesh key={s} geometry={slabGeo(0.6, 1.1, ZN - ZS, 0.08)} position={[s * RIDGE_RAIL, 0.2, (ZN + ZS) / 2]}>
+            <meshLambertMaterial color="#5a6a58" />
+          </mesh>
+        ))}
+      </StaticMerge>
+      {RIDGE_VANES.map((v, i) => (
+        <group key={i} ref={(el) => void (vane.current[i] = el)} position={[v.x, 2.5, v.z]}>
+          <mesh rotation={[0, 0, Math.PI / 2]}>
+            <boxGeometry args={[1.6, 0.12, 0.35]} />
+            <meshLambertMaterial color="#e8e0c0" />
+          </mesh>
+          <mesh position={[0.7, 0, 0]}>
+            <boxGeometry args={[0.5, 0.08, 0.8]} />
+            <meshLambertMaterial color="#d0c890" />
+          </mesh>
+        </group>
+      ))}
+      {/* drifting gust streaks */}
+      <mesh position={[sig.wind * 6, 1.8, (ZN + ZS) / 2]} rotation={[0, 0, 0]}>
+        <planeGeometry args={[10, 3.5]} />
+        <meshBasicMaterial color="#d0e0e8" transparent opacity={0.18} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+// =================================================================================================================
+// GROVE — the Living Root Hall
+// =================================================================================================================
+function GroveRoom() {
+  const bud = useMemo(() => crystalGeo(0.42, 1.2), []);
+  const flash = useRef([0, 0]);
+  const plugRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const budMat = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
+  useFrame((_, dt0) => {
+    const dt = Math.min(dt0, 0.1);
+    GROVE_BUDS.forEach((b, i) => {
+      flash.current[i] = Math.max(0, flash.current[i]! - dt * 1.5);
+      if (freshHit(`grove${i}`, b.x, b.z, 0.75)) {
+        if (!grovePlugOpen(i, sig.mask, sig.solved)) {
+          sig.mask |= 1 << i;
+          flash.current[i] = 1;
+          sfx.chime();
+          sfx.grind();
+          live.hint = i === 0 ? "The first root plug curls back!" : "The far roots peel open!";
+        }
+      }
+      const m = budMat.current[i];
+      if (m) m.emissiveIntensity = 0.55 + flash.current[i]! * 1.5 + (grovePlugOpen(i, sig.mask, sig.solved) ? 0.3 : 0);
+      const pl = plugRefs.current[i];
+      if (pl) pl.visible = !grovePlugOpen(i, sig.mask, sig.solved);
+    });
+    if (!sig.solved && live.z < -152.5 && live.z > ZS - 6 && Math.abs(live.x) < 6 && live.y > -0.5) markSolved("grove", "Through the living roots! The path stays open.");
+  });
+  return (
+    <group>
+      <StaticMerge>
+        <mesh position={[0, 0.02, (ZN + ZS) / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[HALF * 1.6, ZN - ZS]} />
+          <meshLambertMaterial color="#4a6a38" />
+        </mesh>
+        {GROVE_ROOTS.map((r, i) => (
+          <mesh key={i} geometry={slabGeo(r.w, 2.8, r.d, 0.2)} position={[r.x, 0, r.z]}>
+            <meshLambertMaterial color="#5a3e28" />
+          </mesh>
+        ))}
+        {GROVE_BUDS.map((b, i) => (
+          <mesh key={i} geometry={pillarGeo(0.3, 0.7, 1.5)} position={[b.x, 0, b.z]}>
+            <meshLambertMaterial color="#6a8040" />
+          </mesh>
+        ))}
+        {[-14, -4, 4, 14].map((x, i) => (
+          <mesh key={i} position={[x, 3.6, ZN - 4 - i * 6]} rotation={[0.4, 0, 0]}>
+            <coneGeometry args={[0.9, 1.6, 5]} />
+            <meshLambertMaterial color="#3a7a30" />
+          </mesh>
+        ))}
+      </StaticMerge>
+      {GROVE_PLUGS.map((r, i) => (
+        <mesh key={i} ref={(el) => void (plugRefs.current[i] = el)} geometry={slabGeo(r.w, 2.4, r.d, 0.18)} position={[r.x, 0, r.z]} visible={!grovePlugOpen(i, sig.mask, sig.solved)}>
+          <meshLambertMaterial color="#3a6a28" />
+        </mesh>
+      ))}
+      {GROVE_BUDS.map((b, i) => (
+        <mesh key={i} geometry={bud} position={[b.x, 0.75, b.z]}>
+          <meshLambertMaterial ref={(el) => void (budMat.current[i] = el)} color="#80d040" emissive="#40a020" emissiveIntensity={0.55} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
