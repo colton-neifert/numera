@@ -8,9 +8,9 @@ DONE this block
 - Day-block optionals (cliff/iron/OoT-feel) remain closed.
 
 DEPLOY / CHECKS
-- LIVE (pending deploy this slice)
-- HEAD (playable) pending
-- npm test pending
+- LIVE 20261103T210549Z-ca2bec0 @ https://numera.hppth.com
+- HEAD ca2bec0 (batch 4 + SCARY pass 1 + Z-target + shots)
+- npm test 413/413
 
 PRIOR (not reopened)
 - ANIMAL_CALM, CLIFF_*, BACKFLIP_REAL, BALLOON_LAND, IRON/SKULL, DUNGEON_ID phase-1+2,
