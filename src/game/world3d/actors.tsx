@@ -560,8 +560,10 @@ const COLLAR_PT_L = collarPt(-1);
 /** Run 147z18 HERO_STANCE (ref front view): at rest the hero stands with his feet apart (legs open ~3 deg each). */
 const HERO_STANCE = -0.055;
 const _npcP = new THREE.Vector3(); // Run 148 NPC_CADENCE
-/** Run 148 SONG_PROPS: these teachers play an ocarina (the rest a flute). */
+/** Run 148 / 176 SONG_PROPS: teachers pick an instrument — ocarina, harp, trumpet, or flute. */
 const OCARINA_TEACHERS = new Set(["nana", "willow", "hal"]);
+const HARP_TEACHERS = new Set(["mira"]);
+const TRUMPET_TEACHERS = new Set(["tallow", "bram"]);
 /** Run 147z5 HERO_ELBOW: the hero forearm has no bulge under the elbow, so the arm reads as one smooth limb (ref). */
 const HERO_FOREARM_GEO = shapedLimb(0.24, [[0, 0.05], [0.2, 0.05], [0.5, 0.044], [0.82, 0.035], [1, 0.035]]);
 const THIGH_GEO = shapedLimb(THIGH_LEN, [[0, 0.112], [0.2, 0.118], [0.5, 0.098], [0.84, 0.072], [1, 0.068]]);
@@ -1124,6 +1126,8 @@ export function Humanoid({
   const teachWas = useRef(false); // Run 148 SONG_LESSON
   const npcPropG = useRef<THREE.Group>(null); // Run 148 SONG_PROPS
   const ocarinaG = useRef<THREE.Group>(null); // Run 148 SONG_PROPS
+  const harpG = useRef<THREE.Group>(null); // Run 176
+  const trumpetG = useRef<THREE.Group>(null); // Run 176
   const talkG = useRef<{ line: string; t: number; kind: GestureKind; yes: boolean }>({ line: "", t: 0, kind: "explain", yes: false });
   const hopY = useRef(0);
   const armLerp = useRef(0);
@@ -1390,8 +1394,12 @@ export function Humanoid({
     const teaching = Boolean(!hero && moodId && live.lesson && live.lesson.teacher === moodId && (live.lesson.phase === "teach" || live.lesson.phase === "wrong"));
     // Run 148 SONG_PROPS: some teachers play an ocarina instead of the flute, and anything they carry is put down.
     const oca = teaching && Boolean(moodId && OCARINA_TEACHERS.has(moodId));
-    if (flute.current) flute.current.visible = Boolean((hero && live.ocarina) || (teaching && !oca));
+    const harp = teaching && Boolean(moodId && HARP_TEACHERS.has(moodId));
+    const trump = teaching && Boolean(moodId && TRUMPET_TEACHERS.has(moodId));
+    if (flute.current) flute.current.visible = Boolean((hero && live.ocarina) || (teaching && !oca && !harp && !trump));
     if (ocarinaG.current) ocarinaG.current.visible = oca;
+    if (harpG.current) harpG.current.visible = harp;
+    if (trumpetG.current) trumpetG.current.visible = trump;
     if (npcPropG.current) npcPropG.current.visible = !teaching;
 
     // Per-surface gait (subtle): wading and snow lift the knees and slow the cadence a touch; stone and boards
@@ -1504,7 +1512,7 @@ export function Humanoid({
       if (lArm.current) (lArm.current.position.x = FLUTE_L_SHOULDER[0]), (lArm.current.position.z = FLUTE_L_SHOULDER[1]);
       // Run 148 SONG_LESSON: eyes shut, he leans into the phrase: a slow nod and the head tips with the sway.
       if (head.current) head.current.rotation.set(Math.sin(ft * 1.1) * 0.05, FLUTE_HEAD_YAW, sway * 0.06);
-      if (flute.current) flute.current.visible = !(ocarinaG.current?.visible); // SONG_PROPS
+      if (flute.current) flute.current.visible = !(ocarinaG.current?.visible || harpG.current?.visible || trumpetG.current?.visible); // SONG_PROPS
       if (torso.current) {
         torso.current.rotation.z = sway * 0.05;
         torso.current.position.y = 0.58 + Math.sin(ft * 3.4) * 0.004;
@@ -3662,6 +3670,42 @@ export function Humanoid({
                   {lamb("#1d2430")}
                 </mesh>
               ))}
+            </group>
+          ) : null}
+          {!hero && moodId ? (
+            // Run 176: Mira's small harp at the chest (frame + strings).
+            <group ref={harpG} visible={false} position={[0.12, 0.35, -0.22]} rotation={[0.15, -0.4, 0.2]}>
+              <mesh position={[0, 0.12, 0]} castShadow>
+                <torusGeometry args={[0.16, 0.018, 6, 18, Math.PI * 1.15]} />
+                {lamb("#c9a06a")}
+              </mesh>
+              <mesh position={[0.02, -0.02, 0]} rotation={[0, 0, 0.15]} castShadow>
+                <boxGeometry args={[0.04, 0.28, 0.03]} />
+                {lamb("#a87840")}
+              </mesh>
+              {[-0.06, -0.02, 0.02, 0.06].map((x, i) => (
+                <mesh key={i} position={[x, 0.08, 0.01]}>
+                  <boxGeometry args={[0.006, 0.2 - Math.abs(x) * 0.4, 0.006]} />
+                  {lamb("#efe6d4")}
+                </mesh>
+              ))}
+            </group>
+          ) : null}
+          {!hero && moodId ? (
+            // Run 176: Tallow/Bram trumpet at the lips.
+            <group ref={trumpetG} visible={false} position={[0.18, 0.62, -0.28]} rotation={[0.05, -0.2, -0.15]}>
+              <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
+                <cylinderGeometry args={[0.022, 0.016, 0.38, 10]} />
+                {lamb("#c9a227")}
+              </mesh>
+              <mesh position={[0.22, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.055, 0.02, 0.08, 12]} />
+                {lamb("#e8c040")}
+              </mesh>
+              <mesh position={[-0.16, 0.04, 0]} rotation={[0.4, 0, 0]}>
+                <torusGeometry args={[0.045, 0.012, 6, 12]} />
+                {lamb("#c9a227")}
+              </mesh>
             </group>
           ) : null}
           {/* Run 82: hats and masks sit on the head, lifted with it (see the head group below). */}
