@@ -19,6 +19,8 @@ import { Near } from "./nearMount";
 import { WallTorch, WALL_GAP } from "./wallTorch";
 import { DungeonStyle, STYLED, styleAmbient, styleWalls } from "./dungeonStyles";
 import { collideDarkProps, darkRoomLayout, darkWorld, hash, type DarkCol } from "./darkProps";
+import { sigClampRaft, sigHoles, sigWalls } from "./templeSig";
+import { TempleSig } from "./templeSigArt";
 
 export type Wall = { x: number; z: number; w: number; d: number };
 
@@ -131,6 +133,21 @@ export function clampDungeon(x: number, z: number, world?: WorldId): { x: number
     nx = prop.x;
     nz = prop.z;
   }
+  // Run 177 DUNGEON_ID: the signature room's own walls (some come and go with its puzzle) and the Tide Hall raft.
+  if (world) {
+    for (const w of sigWalls(world)) {
+      const hit = shoveWall(nx, nz, w, 0.72);
+      if (hit) {
+        nx = hit.x;
+        nz = hit.z;
+      }
+    }
+    const raft = sigClampRaft(world, nx, nz);
+    if (raft) {
+      nx = raft.x;
+      nz = raft.z;
+    }
+  }
   return { x: nx, z: nz };
 }
 
@@ -205,10 +222,12 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
   const centers = roomCenters(rooms);
   const walls = baseWalls(worldId);
   const styled = STYLED.includes(worldId);
+  // Run 177 DUNGEON_ID: signature rooms with a pit or a basin cut their own hole in the floor.
+  const holes = worldId === "marsh" && SWIRL_POOL_ON ? POOL_HOLES : sigHoles(worldId);
   return (
     <group>
-      <mesh position={[0, -0.02, floorZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow geometry={worldId === "marsh" && SWIRL_POOL_ON ? poolFloorGeo(floorSize, floorZ) : undefined}>
-        {worldId === "marsh" && SWIRL_POOL_ON ? null : <planeGeometry args={floorSize} />}
+      <mesh position={[0, -0.02, floorZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow geometry={holes.length ? poolFloorGeo(floorSize, floorZ, holes) : undefined}>
+        {holes.length ? null : <planeGeometry args={floorSize} />}
         {/* Laid stone (not a flat colour) in the dark, fire and water temples so the floor reads at a glance. */}
         {worldId === "crater" ? (
           <meshLambertMaterial
@@ -260,6 +279,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
         </>
       )}
       {cave && worldId !== "cavern" ? <CaveDripsLive /> : null}
+      <TempleSig worldId={worldId} />
       {worldId === "crater" ? <EmberDrift span={depth} z0={floorZ} /> : null}
       <DungeonFill color={torch} strong={darkWorld(worldId)} worldId={worldId} />
       <LavaHeat worldId={worldId} />
@@ -1115,8 +1135,8 @@ function DarkRoomProps({ worldId, i }: { worldId: WorldId; i: number }) {
  * surround fills the corners of its square). Local plane space: x = world x, y = -(world z - floorZ) (the mesh is turned -90 deg on X).
  */
 const POOL_FLOOR = new Map<string, THREE.BufferGeometry>();
-function poolFloorGeo(size: [number, number], floorZ: number) {
-  const key = `${size[0]}:${size[1]}:${floorZ}`;
+function poolFloorGeo(size: [number, number], floorZ: number, holes: { x: number; z: number; hx: number; hz: number }[] = POOL_HOLES) {
+  const key = `${size[0]}:${size[1]}:${floorZ}:${holes.map((h) => `${h.x},${h.z},${h.hx},${h.hz}`).join(";")}`;
   let g = POOL_FLOOR.get(key);
   if (g) return g;
   const [w, d] = size;
@@ -1126,7 +1146,7 @@ function poolFloorGeo(size: [number, number], floorZ: number) {
   sh.lineTo(w / 2, d / 2);
   sh.lineTo(-w / 2, d / 2);
   sh.lineTo(-w / 2, -d / 2);
-  for (const h of POOL_HOLES) {
+  for (const h of holes) {
     const cy = -(h.z - floorZ);
     const hx = h.hx - 0.05;
     const hz = h.hz - 0.05;
@@ -1139,6 +1159,11 @@ function poolFloorGeo(size: [number, number], floorZ: number) {
     sh.holes.push(hole);
   }
   g = new THREE.ShapeGeometry(sh);
+  // Run 177: UVs 0..1 across the floor like the plane it replaces (the laid-stone maps repeat per floor size).
+  const p = g.getAttribute("position") as THREE.BufferAttribute;
+  const uv = g.getAttribute("uv") as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + w / 2) / w, (p.getY(i) + d / 2) / d);
+  uv.needsUpdate = true;
   POOL_FLOOR.set(key, g);
   return g;
 }

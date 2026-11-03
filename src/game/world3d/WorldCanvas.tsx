@@ -176,6 +176,7 @@ import {
 import { HiddenSecrets, TreasureChest } from "./secrets";
 import { PuzzleLayer } from "./puzzleLayer";
 import { DungeonTraps, trapHeight, trapSink, onIce } from "./dungeonTraps";
+import { sigAtmos } from "./templeSig";
 import { MysteryLayer } from "./mysteryLayer";
 import { AmbientBugs } from "./ambientBugs";
 import { Clues } from "./clues";
@@ -1827,6 +1828,12 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       fog.color.copy(fogCol.current);
       fog.near = fogNear;
       fog.far = fogFar;
+      // Run 177 DUNGEON_ID: a temple's signature room closes its own fog in (grave mist, lake blue...).
+      if (sigAtmos.k > 0.001 && live.dungeon) {
+        fog.near *= sigAtmos.near;
+        fog.far *= sigAtmos.far;
+        fog.color.lerp(tmpA.current.set(sigAtmos.tint), sigAtmos.k);
+      }
     }
     gl.toneMappingExposure = isDungeon(worldId)
       ? 0.92

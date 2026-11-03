@@ -13,6 +13,7 @@ import { roomZ, dungeonRoomCount } from "./dungeonLayout";
 import { CavernCombine, FarGap } from "./cavernDungeon";
 import { puffAt } from "./fx";
 import { useDisposable } from "./useDisposable";
+import { sig } from "./templeSig";
 
 /**
  * Real-life dungeon physics — water over spikes, a log you roll for a bridge,
@@ -35,11 +36,11 @@ export function trapHeight(x: number, z: number) {
 }
 
 export function trapSink() {
-  return sink;
+  return sink + sig.sink; // Run 177 DUNGEON_ID: sinking sand in a signature room
 }
 
 export function onIce() {
-  return icy;
+  return icy || sig.ice; // Run 177 DUNGEON_ID: crystal ice in a signature room
 }
 
 function addSpot(x: number, z: number, r: number, h: number) {
