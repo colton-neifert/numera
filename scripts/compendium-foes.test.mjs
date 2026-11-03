@@ -227,3 +227,16 @@ test("Broodweaver can't be cut mid-pounce, only on the ground", () => {
   f.st = "attack"; f.t = 0.4; f.y = 1.5; f.sx = 0; f.sz = 0; f.ex = 0; f.ez = 3;
   assert.ok(stepFoe(f, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && e.glance));
 });
+
+// ---- batch 5
+test("Stonesentry sleeps until you're close, its stone front glances, and it opens up after it thumps down", () => {
+  const f = makeFoe("st", "stonesentry", 0, 0, 1);
+  const far = run(f, 3, hero(0, 8));
+  assert.ok(!far.seen.has("windup"), "asleep at 8 m");
+  const g = makeFoe("st2", "stonesentry", 0, 0, 1);
+  g.yaw = 0; g.st = "idle";
+  assert.ok(stepFoe(g, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && e.glance), "front glances");
+  const h = makeFoe("st3", "stonesentry", 0, 0, 1);
+  h.yaw = 0; h.st = "recover"; h.t = 0.6; h.y = 0;
+  assert.ok(stepFoe(h, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && !e.glance), "landing opening");
+});

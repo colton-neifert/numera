@@ -75,7 +75,9 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
     case "frostwing":
     case "cinderwing":
     case "rookbeak":
-    case "needlewasp": {
+    case "needlewasp":
+    case "lanternwisp":
+    case "buzzbee": {
       const body = P("body"), wl = P("wingL"), wr = P("wingR");
       let flap = Math.sin(c * 15) * 0.9, spread = 0, pitch = 0, spin = 0;
       if (st === "idle") flap = Math.sin(c * 10) * 0.75;
@@ -87,12 +89,15 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
       wr.rotation.set(0, -spread, flap);
       wl.rotation.set(0, spread, -flap);
       body.rotation.set(pitch, spin, 0);
+      if (sp === "buzzbee") { const b = Math.sin(c * 46) * 0.6; wr.rotation.set(0, -0.2, b); wl.rotation.set(0, 0.2, -b); if (st === "attack") body.rotation.x = 0.8; }
+      if (sp === "lanternwisp") { wr.rotation.set(-0.3 + Math.sin(c * 2) * 0.2, 0, flap * 0.25); wl.rotation.set(-0.5 + Math.sin(c * 2 + 1) * 0.2, 0, -flap * 0.25); body.rotation.z = Math.sin(c * 1.3) * 0.12; } // drifting, lantern swinging
       if (sp === "needlewasp") { const b = Math.sin(c * 42) * 0.55; wr.rotation.set(0, -0.2, b); wl.rotation.set(0, 0.2, -b); if (st === "attack") body.rotation.x = 1.0; } // buzzing, stinger-first dive
       if (sp === "rookbeak") { wr.rotation.z *= 0.7; wl.rotation.z *= 0.7; if (st === "idle" || st === "move") body.rotation.z = Math.sin(c * 0.9) * 0.25; } // big slow wingbeats, banking glide
       body.position.y = Math.sin(c * (sp === "rookbeak" ? 7 : 15)) * 0.05;
       break;
     }
-    case "grubgob": {
+    case "grubgob":
+    case "maskedgob": {
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
       let walk = 0, amp = 0, lean = 0.14, roll = 0, club = -0.25, headY = 0, headX = 0;
       if (st === "idle") { headY = Math.sin(c * 0.8) * 0.6; club = -0.6 + Math.sin(c * 1.5) * 0.05; }
@@ -311,6 +316,52 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
       head.position.z = stretch * (big ? 0.35 : 0.25);
       head.rotation.x = snap * 0.4 + (st === "windup" ? Math.sin(c * 18) * 0.05 : 0);
       shell.rotation.x = st === "attack" && !big ? -0.08 : 0;
+      break;
+    }
+    case "stonesentry": {
+      const body = P("body");
+      let sq = 1, tilt = 0, roll = 0, shake = 0;
+      if (st === "idle" || st === "move") shake = f.noticed ? Math.sin(c * 40) * 0.01 : 0; // a statue until it wakes
+      if (st === "windup") { sq = 0.9; shake = Math.sin(age * 50) * 0.04; }
+      if (st === "attack") { sq = 1.06; tilt = 0.12; }
+      if (st === "recover") { const u = Math.min(1, age / 0.2); sq = 0.82 + 0.18 * u; } // THUMP
+      if (st === "stun" || st === "hit") roll = Math.sin(age * 35) * 0.08;
+      if (st === "defeat") { tilt = Math.min(1.4, age * 2.6); sq = 1 - Math.min(0.3, age * 0.5); }
+      body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+      body.rotation.set(tilt, shake, roll + shake);
+      break;
+    }
+    case "gulpblob": {
+      const body = P("body"), jaw = P("jaw");
+      let open = 0.1 + Math.sin(c * 1.6) * 0.05, lean = 0, wob = Math.sin(c * 2.2) * 0.04, sq = 1;
+      if (st === "move") { wob = Math.sin(c * 5) * 0.08; sq = 1 + Math.sin(c * 5) * 0.05; }
+      if (st === "windup") { open = 0.9 * Math.min(1, age / 0.4); lean = -0.25; }
+      if (st === "attack") { open = age < 0.1 ? 1 : 0.05; lean = 0.55; }
+      if (st === "recover") { open = 0.1 + Math.abs(Math.sin(c * 9)) * 0.2; lean = 0.25; wob = Math.sin(c * 9) * 0.08; } // chewing on nothing: the opening
+      if (st === "stun" || st === "hit") { wob = Math.sin(age * 30) * 0.15; open = 0.4; }
+      if (st === "defeat") { sq = 1 - Math.min(0.6, age); open = 0.6; }
+      body.rotation.set(lean, 0, wob);
+      body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+      jaw.scale.set(1 + open * 0.45, 1 + open * 0.6, 1 + open * 0.45);
+      jaw.rotation.x = -open * 0.35;
+      break;
+    }
+    case "shambler": {
+      const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
+      let walk = 0, amp = 0, lean = 0.28, roll = Math.sin(c * 0.9) * 0.06, reach = -1.25, headX = 0.2, headZ = Math.sin(c * 0.7) * 0.2, drop = 0;
+      if (st === "move") { walk = c * 3.2; amp = 0.35; roll = Math.sin(walk) * 0.12; }
+      if (st === "windup") { reach = -2.2 * Math.min(1, age / 0.5) - 0.2; lean = 0.05; headX = -0.3; }
+      if (st === "attack") { reach = -1.0; lean = 0.55; headX = 0.3; }
+      if (st === "recover") { reach = -0.6; lean = 0.45; }
+      if (st === "stun" || st === "hit") { roll = Math.sin(age * 25) * 0.2; reach = -0.5; }
+      if (st === "defeat") { drop = Math.min(1, age * 2); reach = -0.3; }
+      ll.rotation.x = Math.sin(walk) * amp;
+      lr.rotation.x = -Math.sin(walk) * amp;
+      al.rotation.set(reach + Math.sin(c * 1.7) * 0.08, 0, -0.1);
+      ar.rotation.set(reach + Math.sin(c * 1.7 + 1) * 0.08, 0, 0.1);
+      body.rotation.set(lean + drop * 1.0, 0, roll);
+      body.position.y = 0.5 + Math.abs(Math.sin(walk)) * 0.03 - drop * 0.25;
+      head.rotation.set(headX, 0, headZ);
       break;
     }
     case "hopplegs":

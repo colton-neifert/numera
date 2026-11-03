@@ -7,7 +7,8 @@ export type SpeciesId =
   | "tuskrump" | "flitwing" | "frostwing" | "cinderwing" | "grubgob" | "snapvine" | "hopplegs" | "emberhop"
   | "stingtail" | "gritant" | "shellbug" | "webskitter" | "hisslet" | "rookbeak"
   | "hogbrute" | "rattlebones" | "needlewasp" | "ropesnap" | "dashclaw" | "brambleback"
-  | "ironback" | "snapshell" | "boulderback" | "coilcrusher" | "broodweaver" | "hangspinner";
+  | "ironback" | "snapshell" | "boulderback" | "coilcrusher" | "broodweaver" | "hangspinner"
+  | "maskedgob" | "stonesentry" | "lanternwisp" | "buzzbee" | "gulpblob" | "shambler";
 export type DropKind = "coin" | "heart" | "seed" | "arrow";
 
 export type Species = {
@@ -172,6 +173,37 @@ export const SPECIES: Record<SpeciesId, Species> = {
     tip: "Hangspinner! Its hard back shrugs off front cuts. Wait until it drops and turns, then hit the soft pale belly.",
     drops: [["coin", 1, 3], ["coin", 5, 1], ["heart", 1, 2]], poof: "spark",
   },
+  // ---- batch 5 (scary from the start)
+  maskedgob: {
+    id: "maskedgob", name: "Masked Grubgob", card: "Mask Moblin", ai: "brute", hp: 5, dmg: 5, sight: 13, speed: 2.8, r: 0.8, scale: 1.05, guard: true,
+    tip: "Masked Grubgob! Its war mask turns your sword. Dodge the spiked club, then cut while it's off balance, or from the side.",
+    drops: [["coin", 5, 3], ["coin", 20, 1], ["heart", 1, 2]], poof: "dust",
+  },
+  stonesentry: {
+    id: "stonesentry", name: "Stonesentry", card: "Armos", ai: "hopper", hp: 4, dmg: 5, sight: 5, speed: 4, r: 0.9, scale: 1, guard: true,
+    tip: "Stonesentry! The statue wakes when you come close. Its front is solid stone: strike right after it thumps down, or hit the glowing gem on its back.",
+    drops: [["coin", 5, 3], ["heart", 1, 2], ["arrow", 5, 1]], poof: "dust",
+  },
+  lanternwisp: {
+    id: "lanternwisp", name: "Lanternwisp", card: "Poe", ai: "flyer", hp: 2, dmg: 4, sight: 14, speed: 3.6, r: 0.6, scale: 1.05,
+    tip: "Lanternwisp! It drifts in and swoops with its lantern. Shield the swoop, then cut it as it rises.",
+    drops: [["coin", 5, 2], ["heart", 1, 2], ["none", 0, 1]], poof: "frost",
+  },
+  buzzbee: {
+    id: "buzzbee", name: "Buzzblade Bee", card: "Peahat", ai: "flyer", hp: 2, dmg: 3, sight: 13, speed: 5, r: 0.7, scale: 1.05,
+    tip: "Buzzblade Bee! Its wings are a blur up high. Wait for its dive, then strike.",
+    drops: [["coin", 1, 3], ["seed", 5, 1], ["heart", 1, 1]], poof: "spark",
+  },
+  gulpblob: {
+    id: "gulpblob", name: "Gulpblob", card: "Like Like", ai: "brute", hp: 5, dmg: 4, sight: 8, speed: 1.2, r: 0.95, scale: 1.1,
+    tip: "Gulpblob! Back off when its toothy maw opens wide, then cut it while it chews on nothing.",
+    drops: [["coin", 5, 3], ["heart", 1, 3], ["coin", 20, 1]], poof: "leaf",
+  },
+  shambler: {
+    id: "shambler", name: "Shambler", card: "Redead", ai: "brute", hp: 5, dmg: 5, sight: 9, speed: 1.4, r: 0.75, scale: 1, guard: true,
+    tip: "Shambler! Slow, but its grab hurts. Circle behind it and cut, or strike after it lunges.",
+    drops: [["coin", 5, 3], ["heart", 1, 2], ["arrow", 5, 1]], poof: "ash",
+  },
 };
 
 export type Spawn = { id: string; sp: SpeciesId; x: number; z: number; region: string };
@@ -244,4 +276,16 @@ export const SPAWNS: Spawn[] = [
   { id: "brood-1", sp: "broodweaver", x: -206, z: 42, region: "West woods hollow" },
   { id: "hang-0", sp: "hangspinner", x: -192, z: 18, region: "West woods" },
   { id: "hang-1", sp: "hangspinner", x: -174, z: -48, region: "West woods" },
+  // batch 5 (spots checked with screenshots/_r177spawns.mjs)
+  { id: "mgob-0", sp: "maskedgob", x: -158, z: 30, region: "Abandoned camp" },
+  { id: "mgob-1", sp: "maskedgob", x: -144, z: 28, region: "Abandoned camp" },
+  { id: "sentry-0", sp: "stonesentry", x: 100, z: 40, region: "Old road statues" },
+  { id: "sentry-1", sp: "stonesentry", x: 112, z: 40, region: "Old road statues" },
+  { id: "wisp-0", sp: "lanternwisp", x: -110, z: 150, region: "Haunted rise" },
+  { id: "wisp-1", sp: "lanternwisp", x: -120, z: 140, region: "Haunted rise" },
+  { id: "bee-0", sp: "buzzbee", x: 110, z: -80, region: "Flower meadow" },
+  { id: "bee-1", sp: "buzzbee", x: 100, z: -74, region: "Flower meadow" },
+  { id: "gulp-0", sp: "gulpblob", x: -40, z: -150, region: "Pond hollow" },
+  { id: "sham-0", sp: "shambler", x: -100, z: 140, region: "Haunted rise" },
+  { id: "sham-1", sp: "shambler", x: -90, z: 150, region: "Haunted rise" },
 ];
