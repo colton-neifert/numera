@@ -54,7 +54,8 @@ export function ledgeKind(rise: number): LedgeKind | null {
   if (rise <= 2.4) return "grab";
   return null;
 }
-export const LEDGE_DUR: Record<LedgeKind, number> = { hop: 0.5, mantle: 1.05, grab: 1.55 };
+/** Snappier OoT-feel timings (was hop 0.5 / mantle 1.05 / grab 1.55). */
+export const LEDGE_DUR: Record<LedgeKind, number> = { hop: 0.42, mantle: 0.92, grab: 1.35 };
 
 const sstep = (u: number) => u * u * (3 - 2 * u);
 const seg = (u: number, a: number, b: number) => Math.max(0, Math.min(1, (u - a) / (b - a)));
@@ -98,28 +99,30 @@ export function ledgeAt(c: LedgeClimb): { x: number; y: number; z: number; u: nu
   const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
   let x: number, y: number, z: number;
   if (c.kind === "hop") {
-    const s = sstep(u);
+    // OoT knee-hop: quick crouch-rise arc, feet clear the lip early, soft land on top.
+    const s = sstep(seg(u, 0, 0.88));
     x = lerp(c.x0, c.x1, s);
     z = lerp(c.z0, c.z1, s);
-    y = lerp(c.y0, c.top, sstep(seg(u, 0, 0.7))) + 0.32 * Math.sin(Math.PI * Math.min(1, u / 0.85));
+    const rise = sstep(seg(u, 0.05, 0.62));
+    y = lerp(c.y0, c.top, rise) + 0.38 * Math.sin(Math.PI * Math.min(1, u / 0.78));
   } else if (c.kind === "mantle") {
-    // 0-0.25 jump to the wall, hands on top; 0.25-0.72 pull and press up; 0.72-1 step in
-    const a = sstep(seg(u, 0, 0.25)), b = sstep(seg(u, 0.25, 0.72)), d = sstep(seg(u, 0.72, 1));
-    const yHands = Math.max(c.y0, c.top - 1.0);
-    // he leans in over the edge while he presses up, then steps in
-    const inK = Math.max(d, 0.42 * b * b);
+    // 0-0.22 jump to the wall, hands on top; 0.22-0.68 press + knee up; 0.68-1 step in
+    const a = sstep(seg(u, 0, 0.22)), b = sstep(seg(u, 0.22, 0.68)), d = sstep(seg(u, 0.68, 1));
+    const yHands = Math.max(c.y0, c.top - 0.95);
+    // linger at the hands-on-lip beat, then commit over the edge
+    const inK = Math.max(d, 0.38 * b * b);
     x = lerp(lerp(c.x0, c.wx, a), c.x1, inK);
     z = lerp(lerp(c.z0, c.wz, a), c.z1, inK);
-    y = u < 0.25 ? lerp(c.y0, yHands, a) + 0.12 * Math.sin(Math.PI * a) : u < 0.72 ? lerp(yHands, c.top, b) : c.top;
+    y = u < 0.22 ? lerp(c.y0, yHands, a) + 0.16 * Math.sin(Math.PI * a) : u < 0.68 ? lerp(yHands, c.top, b) : c.top;
   } else {
-    // 0-0.22 jump, arms up; 0.22-0.42 hang; 0.42-0.8 pull up; 0.8-1 climb over onto the top
-    const a = sstep(seg(u, 0, 0.22)), b = sstep(seg(u, 0.42, 0.8)), d = sstep(seg(u, 0.8, 1));
-    const yHang = Math.max(c.y0 + 0.12, c.top - 2.05);
-    const inK = Math.max(d, 0.42 * b * b);
+    // 0-0.2 jump arms up; 0.2-0.4 hang; 0.4-0.78 pull; 0.78-1 climb over
+    const a = sstep(seg(u, 0, 0.2)), b = sstep(seg(u, 0.4, 0.78)), d = sstep(seg(u, 0.78, 1));
+    const yHang = Math.max(c.y0 + 0.12, c.top - 2.0);
+    const inK = Math.max(d, 0.4 * b * b);
     x = lerp(lerp(c.x0, c.wx, a), c.x1, inK);
     z = lerp(lerp(c.z0, c.wz, a), c.z1, inK);
-    const sway = u > 0.22 && u < 0.45 ? Math.sin((u - 0.22) * 28) * 0.015 : 0;
-    y = u < 0.22 ? lerp(c.y0, yHang, a) + 0.1 * Math.sin(Math.PI * a) : u < 0.42 ? yHang + sway : u < 0.8 ? lerp(yHang, c.top, b) : c.top;
+    const sway = u > 0.2 && u < 0.42 ? Math.sin((u - 0.2) * 26) * 0.02 : 0;
+    y = u < 0.2 ? lerp(c.y0, yHang, a) + 0.14 * Math.sin(Math.PI * a) : u < 0.4 ? yHang + sway : u < 0.78 ? lerp(yHang, c.top, b) : c.top;
   }
   return { x, y, z, u, done: u >= 1 };
 }

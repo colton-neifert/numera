@@ -723,6 +723,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   return "kill";
 }
 
+/** Unused leftovers (pre-Run 158). Foot speed uses walkCap 4.6 / runCap 11.5 below — leave those alone unless re-probing. */
 const WALK = 14.2;
 const RUN = 21;
 const GRAV = 48;
@@ -3235,7 +3236,7 @@ function Player({
         let diff = wantYaw - live.yaw;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        live.yaw += diff * Math.min(1, dt * 14);
+        live.yaw += diff * Math.min(1, dt * 16); // Run 176 OOT_FEEL: slightly snappier face-turn (was 14)
         orbit.current = view - live.yaw;
         nx = live.x + fx * live.speed * dt;
         nz = live.z + fz * live.speed * dt;
@@ -4851,7 +4852,9 @@ function Player({
     // Run 107 (Payton, iPad 1024x768): on foot the hero was ~1/8 of the frame height at 8.6 m. Now 6.2 m (field
     // widening halved), a touch lower, so the hero reads at about 1/5 like a third-person adventure camera.
     // Run 109: on horseback 8.2 m left the rider ~1/6 of the frame at 1024x768; closer at a walk, opening a little at a gallop.
-    camDist.current += ((live.mounted ? 6.9 + Math.min(1, Math.abs(live.speed) / 14) * 0.9 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * 4.6));
+    // Run 176 OOT_FEEL: during an automatic ledge climb, pull in so arms/feet read from the gameplay camera.
+    const ledgeCam = Boolean(live.ledge);
+    camDist.current += ((live.mounted ? 6.9 + Math.min(1, Math.abs(live.speed) / 14) * 0.9 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : ledgeCam ? 5.1 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * (ledgeCam ? 7.5 : 4.6)));
     // Run 124: at the castle gate the chase camera framed only ~12 m up, so the towers were cut off. Within ~20 m of
     // the drawbridge's outer end (KEEP_Z - MOAT_OUT, z 62), facing the castle, pull back a little, sit lower and aim higher: the castle reads huge.
     const gateW = worldId === "meadow" && !live.house && !live.dungeon && !live.zipping && !lockOn && !inCave && !wide

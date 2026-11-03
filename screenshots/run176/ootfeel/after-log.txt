@@ -1,0 +1,42 @@
+[
+ {
+  "kind": "hop",
+  "rise": "0.55",
+  "startY": 3.0404559506703825,
+  "top": 3.590455950670383,
+  "endY": 3.590455950670383,
+  "onTop": true,
+  "frames": 1,
+  "first": "hop:0.03:3.13",
+  "last": "hop:0.03:3.13"
+ },
+ {
+  "kind": "mantle",
+  "rise": "1.15",
+  "startY": 3.0404559506703825,
+  "top": 4.1904559506703825,
+  "endY": 4.1904559506703825,
+  "onTop": true,
+  "frames": 1,
+  "first": "mantle:0.03:3.12",
+  "last": "mantle:0.03:3.12"
+ },
+ {
+  "kind": "grab",
+  "rise": "2.05",
+  "startY": 3.0404559506703825,
+  "top": 5.090455950670382,
+  "endY": 5.090455950670382,
+  "onTop": true,
+  "frames": 1,
+  "first": "grab:0.03:3.11",
+  "last": "grab:0.03:3.11"
+ },
+ {
+  "kind": "tall-3.1",
+  "startY": 3.0404559506703825,
+  "endY": 3.079406504100529,
+  "stayedDown": true
+ }
+]
+errors 0 

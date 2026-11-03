@@ -1451,7 +1451,7 @@ export function Humanoid({
               ? 13
               : viewA === "walk"
                 ? 8.2
-                : (6.4 + mover * 0.85) * (hero ? surfCad : gCad);
+                : (7.0 + mover * 0.95) * (hero ? surfCad : gCad); // Run 176 OOT_FEEL: a touch snappier stride vs ground speed
     phase.current += dt * cadence * (hero && live.speed < -0.2 && walk ? -1 : 1);
     if (hero) live.footPhase = phase.current;
     const ce = walk ? Math.sin(phase.current) : 0;
@@ -1778,9 +1778,8 @@ export function Humanoid({
       return;
     }
 
-    // Run 175 LEDGE_CLIMB (Payton): the three automatic climbs. hop: a tucked hop up a knee-high step. mantle: jump,
-    // hands on top, press up with the elbows, a knee comes up onto the edge, step in. grab: jump with both arms up,
-    // hang by the hands, pull up (elbows bend), press over the edge, knee up, climb on.
+    // Run 175/176 LEDGE_CLIMB (Payton OoT-feel): readable arms/feet, snappy timing. hop = tucked hop; mantle =
+    // hands-on-lip then knee plant; grab = overhead reach, hang, elbow pull, knee over.
     if (hero && live.ledge && !act) {
       const c = live.ledge;
       const u = Math.min(1, c.t / c.dur);
@@ -1789,42 +1788,48 @@ export function Humanoid({
         return k * k * (3 - 2 * k);
       };
       const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-      let sh = 0, el = 0, lt = 0, ls = 0, rt = 0, rs = 0, lean = 0;
+      let sh = 0, el = 0, lt = 0, ls = 0, rt = 0, rs = 0, lean = 0, bob = 0;
       if (c.kind === "hop") {
-        const k = Math.sin(Math.PI * u);
-        sh = 0.95 * k;
-        el = -0.7 * k;
-        lt = 1.05 * k;
-        rt = 1.2 * k;
-        ls = -1.45 * k;
-        rs = -1.6 * k;
-        lean = -0.18 * k;
+        // crouch → spring → land plant (knees tuck mid-air, arms swing back then settle)
+        const spring = Math.sin(Math.PI * Math.min(1, u / 0.82));
+        const land = sm(0.72, 1);
+        sh = mix(-0.55 * spring, 0.35, land);
+        el = mix(-0.85 * spring, -0.25, land);
+        lt = mix(1.25 * spring, 0.35 * land, land);
+        rt = mix(1.4 * spring, 0.45 * land, land);
+        ls = mix(-1.7 * spring, -0.55 * land, land);
+        rs = mix(-1.85 * spring, -0.6 * land, land);
+        lean = mix(-0.22 * spring, 0.08 * land, land);
+        bob = 0.04 * spring - 0.03 * land;
       } else if (c.kind === "mantle") {
-        const a = sm(0, 0.25), b = sm(0.25, 0.72), d = sm(0.72, 1);
-        sh = mix(mix(mix(0, 1.55, a), 0.28, b), 0, d);
-        el = (-0.3 * a - 1.25 * Math.sin(Math.PI * b)) * (1 - d);
-        const rk = sm(0.42, 0.7) * (1 - d);
-        rt = 0.2 * a * (1 - b) + 1.75 * rk;
-        rs = -0.35 * a * (1 - b) - 2.0 * rk;
-        lt = 0.3 * b * (1 - d);
-        ls = -0.45 * b * (1 - d);
-        lean = -0.5 * Math.sin(Math.PI * Math.min(1, u / 0.9));
+        const a = sm(0, 0.22), b = sm(0.22, 0.68), d = sm(0.68, 1);
+        // palms plant on the lip, elbows press, right knee comes up onto the edge, then step in
+        sh = mix(mix(mix(0, 1.7, a), 0.35, b), 0.05, d);
+        el = (-0.35 * a - 1.45 * Math.sin(Math.PI * b)) * (1 - d * 0.85);
+        const rk = sm(0.38, 0.66) * (1 - d);
+        rt = 0.25 * a * (1 - b) + 1.95 * rk;
+        rs = -0.4 * a * (1 - b) - 2.15 * rk;
+        lt = 0.45 * b * (1 - d) + 0.55 * d;
+        ls = -0.55 * b * (1 - d) - 0.35 * d;
+        lean = -0.58 * Math.sin(Math.PI * Math.min(1, u / 0.85)) + 0.12 * d;
+        bob = 0.03 * a - 0.02 * d;
       } else {
-        const a = sm(0, 0.22), b = sm(0.42, 0.8), d = sm(0.8, 1);
-        const hang = u > 0.22 && u < 0.45 ? Math.sin((u - 0.22) * 28) : 0;
-        // the jump swings the arms back and up overhead (the ladder reach), then they pull down past the shoulders
-        sh = mix(mix(mix(0, -2.95, a), 0.25, b), 0, d);
-        el = -1.75 * Math.sin(Math.PI * b) * (1 - d);
-        const rk = sm(0.62, 0.86) * (1 - d);
-        lt = 0.12 + hang * 0.08 + 0.35 * b * (1 - d);
-        rt = 0.06 - hang * 0.08 + 1.7 * rk;
-        ls = -0.25 - 0.4 * b * (1 - d);
-        rs = -0.2 - 1.9 * rk;
-        lean = -0.45 * Math.sin(Math.PI * b) + 0.06 * hang;
+        const a = sm(0, 0.2), b = sm(0.4, 0.78), d = sm(0.78, 1);
+        const hang = u > 0.2 && u < 0.42 ? Math.sin((u - 0.2) * 26) : 0;
+        // jump: arms swing up past the shoulders; hang: hold the lip; pull: elbows bend hard; knee over
+        sh = mix(mix(mix(0, -3.05, a), 0.35, b), 0.05, d);
+        el = (-0.4 * a - 1.95 * Math.sin(Math.PI * b)) * (1 - d * 0.9);
+        const rk = sm(0.58, 0.84) * (1 - d);
+        lt = 0.15 + hang * 0.1 + 0.45 * b * (1 - d) + 0.4 * d;
+        rt = 0.08 - hang * 0.1 + 1.85 * rk;
+        ls = -0.3 - 0.55 * b * (1 - d) - 0.35 * d;
+        rs = -0.25 - 2.05 * rk;
+        lean = -0.52 * Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.15) / 0.7))) + 0.08 * hang + 0.1 * d;
+        bob = 0.02 * hang - 0.025 * d;
       }
-      setArms(sh, 0.12, 0.16 + 0.1 * Math.min(1, Math.abs(sh)), sh, -0.12, -0.16 - 0.1 * Math.min(1, Math.abs(sh))); // + pitch = forward on this rig
-      if (lFore.current) lFore.current.rotation.set(el, 0.06, 0.1);
-      if (rFore.current) rFore.current.rotation.set(el, -0.06, -0.1);
+      setArms(sh, 0.12, 0.18 + 0.12 * Math.min(1, Math.abs(sh)), sh, -0.12, -0.18 - 0.12 * Math.min(1, Math.abs(sh))); // + pitch = forward on this rig
+      if (lFore.current) lFore.current.rotation.set(el, 0.06, 0.12);
+      if (rFore.current) rFore.current.rotation.set(el, -0.06, -0.12);
       if (lLeg.current) {
         lLeg.current.position.set(-0.12, 0.5, 0.08);
         lLeg.current.rotation.set(lt, 0.06, 0.06);
@@ -1840,7 +1845,7 @@ export function Humanoid({
         torso.current.rotation.set(lean, 0, 0);
       }
       root.current.rotation.x = 0;
-      root.current.position.y = hopY.current;
+      root.current.position.y = hopY.current + bob;
       return;
     }
 
@@ -2804,8 +2809,9 @@ export function Humanoid({
     const rAir = Math.max(0, -step);
     if (lLeg.current) lLeg.current.rotation.set(hopping ? -0.45 : slam ? 0.22 : walk ? ce * stride : 0.06 + Math.max(0, weight) * 0.08 + land * 0.3, 0, hero && !walk ? HERO_STANCE : 0.035);
     if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? -ce * stride : 0.05 + Math.max(0, -weight) * 0.08 + land * 0.3, 0, hero && !walk ? -HERO_STANCE : -0.035);
-    if (lShin.current) lShin.current.rotation.x = -(hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.12 : 0.06 + land * 0.6);
-    if (rShin.current) rShin.current.rotation.x = -(hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.12 : 0.06 + land * 0.6);
+    // Run 176 OOT_FEEL: planted shin loads a bit more so the heel reads (was 0.12 plant weight).
+    if (lShin.current) lShin.current.rotation.x = -(hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.22 : 0.06 + land * 0.6);
+    if (rShin.current) rShin.current.rotation.x = -(hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.22 : 0.06 + land * 0.6);
     // Standing across a slope: sample the ground under each foot, drop the pelvis to the lower foot and bend the
     // uphill knee so neither boot hovers or sinks. Only on bare terrain (the hero's y is the terrain there).
     // Run 42: also while walking (each foot sampled where the stride puts it), soles tilt part-way to the slope

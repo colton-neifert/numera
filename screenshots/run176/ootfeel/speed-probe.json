@@ -1,0 +1,16 @@
+{
+  "measured": {
+    "steady_mps": 11.5,
+    "peak_mps": 11.5,
+    "liveSpeedMax": 11.5,
+    "groundSpeedMax": 11.5,
+    "samples": 19
+  },
+  "codeCaps": {
+    "walkCap": 4.6,
+    "runCap": 11.5,
+    "historicalWas": "walk 6.4 / run 16.5 (Run 158 PACE ~30% slower)",
+    "unusedConsts": "WALK=14.2 RUN=21"
+  },
+  "decision": "NO RETUNE: full-stick ~runCap 11.5 already OoT-like; not sluggish"
+}

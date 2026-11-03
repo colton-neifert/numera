@@ -39,10 +39,11 @@ function Ledge({ w, d, h }: { w: number; d: number; h: number }) {
   }, [w, d, h]);
   return (
     <group>
-      <mesh geometry={parts.foot} receiveShadow>{lamb("#6f665a", { kind: "stone" })}</mesh>
-      <mesh geometry={parts.body} castShadow receiveShadow>{lamb("#948a7a", { kind: "stone" })}</mesh>
-      {h > 0.9 ? <mesh geometry={parts.band} position={[0, h * 0.45, 0]}>{lamb("#6f665a", { kind: "stone" })}</mesh> : null}
-      <mesh geometry={parts.lip} position={[0, h - 0.16, 0]} castShadow receiveShadow>{lamb("#b0a692", { kind: "stone" })}</mesh>
+      {/* Run 176 OOT_FEEL: warmer sandstone (was flat grey-tan #948a7a / #b0a692). */}
+      <mesh geometry={parts.foot} receiveShadow>{lamb("#6a5540", { kind: "stone" })}</mesh>
+      <mesh geometry={parts.body} castShadow receiveShadow>{lamb("#a08860", { kind: "stone" })}</mesh>
+      {h > 0.9 ? <mesh geometry={parts.band} position={[0, h * 0.45, 0]}>{lamb("#6a5540", { kind: "stone" })}</mesh> : null}
+      <mesh geometry={parts.lip} position={[0, h - 0.16, 0]} castShadow receiveShadow>{lamb("#c4a878", { kind: "stone" })}</mesh>
     </group>
   );
 }
