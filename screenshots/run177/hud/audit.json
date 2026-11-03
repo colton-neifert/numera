@@ -1,0 +1,261 @@
+[
+  {
+    "name": "desktop-nomagic",
+    "path": "screenshots/run177/hud/desktop-nomagic.png",
+    "layout": {
+      "vw": 1280,
+      "vh": 800,
+      "hearts": {
+        "sel": ".oot-hearts",
+        "x": 12,
+        "y": 12,
+        "w": 180,
+        "h": 34,
+        "right": 192,
+        "bottom": 46
+      },
+      "magic": null,
+      "coins": {
+        "sel": ".oot-coins",
+        "x": 16,
+        "y": 709,
+        "w": 106,
+        "h": 35,
+        "right": 122,
+        "bottom": 744
+      },
+      "cluster": {
+        "sel": "[data-testid=\"item-cluster\"]",
+        "x": 972,
+        "y": 12,
+        "w": 296,
+        "h": 103,
+        "right": 1268,
+        "bottom": 115
+      },
+      "cDiamond": {
+        "sel": "[data-testid=\"c-diamond\"]",
+        "x": 1142,
+        "y": 16,
+        "w": 122,
+        "h": 99,
+        "right": 1264,
+        "bottom": 115
+      },
+      "minimap": {
+        "x": 1144,
+        "y": 664,
+        "w": 120,
+        "h": 120,
+        "cls": "drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]"
+      },
+      "b": "B · Sword",
+      "a": "A · Action",
+      "cBtns": [
+        "C-up",
+        "C-right",
+        "C-down",
+        "C-left"
+      ],
+      "magicVisible": false
+    }
+  },
+  {
+    "name": "desktop-magic",
+    "path": "screenshots/run177/hud/desktop-magic.png",
+    "layout": {
+      "vw": 1280,
+      "vh": 800,
+      "hearts": {
+        "sel": ".oot-hearts",
+        "x": 12,
+        "y": 12,
+        "w": 180,
+        "h": 34,
+        "right": 192,
+        "bottom": 46
+      },
+      "magic": {
+        "x": 12,
+        "y": 51,
+        "w": 128,
+        "h": 12
+      },
+      "coins": {
+        "sel": ".oot-coins",
+        "x": 16,
+        "y": 709,
+        "w": 106,
+        "h": 35,
+        "right": 122,
+        "bottom": 744
+      },
+      "cluster": {
+        "sel": "[data-testid=\"item-cluster\"]",
+        "x": 972,
+        "y": 12,
+        "w": 296,
+        "h": 103,
+        "right": 1268,
+        "bottom": 115
+      },
+      "cDiamond": {
+        "sel": "[data-testid=\"c-diamond\"]",
+        "x": 1142,
+        "y": 16,
+        "w": 122,
+        "h": 99,
+        "right": 1264,
+        "bottom": 115
+      },
+      "minimap": {
+        "x": 1144,
+        "y": 664,
+        "w": 120,
+        "h": 120,
+        "cls": "drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]"
+      },
+      "b": "B · Sword",
+      "a": "A · Action",
+      "cBtns": [
+        "C-up",
+        "C-right",
+        "C-down",
+        "C-left"
+      ],
+      "magicVisible": true
+    }
+  },
+  {
+    "name": "ipad-magic",
+    "path": "screenshots/run177/hud/ipad-magic.png",
+    "layout": {
+      "vw": 1180,
+      "vh": 820,
+      "hearts": {
+        "sel": ".oot-hearts",
+        "x": 12,
+        "y": 12,
+        "w": 180,
+        "h": 34,
+        "right": 192,
+        "bottom": 46
+      },
+      "magic": {
+        "x": 12,
+        "y": 51,
+        "w": 128,
+        "h": 12
+      },
+      "coins": {
+        "sel": ".oot-coins",
+        "x": 16,
+        "y": 585,
+        "w": 106,
+        "h": 35,
+        "right": 122,
+        "bottom": 620
+      },
+      "cluster": {
+        "sel": "[data-testid=\"item-cluster\"]",
+        "x": 914,
+        "y": 12,
+        "w": 254,
+        "h": 103,
+        "right": 1168,
+        "bottom": 115
+      },
+      "cDiamond": {
+        "sel": "[data-testid=\"c-diamond\"]",
+        "x": 1042,
+        "y": 16,
+        "w": 122,
+        "h": 99,
+        "right": 1164,
+        "bottom": 115
+      },
+      "minimap": {
+        "x": 946,
+        "y": 708,
+        "w": 100,
+        "h": 100,
+        "cls": "drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]"
+      },
+      "b": "B · Sword",
+      "a": "A · Action",
+      "cBtns": [
+        "C-up",
+        "C-right",
+        "C-down",
+        "C-left"
+      ],
+      "magicVisible": true
+    }
+  },
+  {
+    "name": "phone-magic",
+    "path": "screenshots/run177/hud/phone-magic.png",
+    "layout": {
+      "vw": 844,
+      "vh": 390,
+      "hearts": {
+        "sel": ".oot-hearts",
+        "x": 8,
+        "y": 8,
+        "w": 150,
+        "h": 28,
+        "right": 158,
+        "bottom": 36
+      },
+      "magic": {
+        "x": 8,
+        "y": 41,
+        "w": 96,
+        "h": 10
+      },
+      "coins": {
+        "sel": ".oot-coins",
+        "x": 16,
+        "y": 207,
+        "w": 106,
+        "h": 35,
+        "right": 122,
+        "bottom": 242
+      },
+      "cluster": {
+        "sel": "[data-testid=\"item-cluster\"]",
+        "x": 618,
+        "y": 8,
+        "w": 218,
+        "h": 106,
+        "right": 836,
+        "bottom": 114
+      },
+      "cDiamond": {
+        "sel": "[data-testid=\"c-diamond\"]",
+        "x": 718,
+        "y": 12,
+        "w": 114,
+        "h": 102,
+        "right": 832,
+        "bottom": 114
+      },
+      "minimap": {
+        "x": 638,
+        "y": 294,
+        "w": 84,
+        "h": 84,
+        "cls": "drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]"
+      },
+      "b": "B · Sword",
+      "a": "A · Action",
+      "cBtns": [
+        "C-up",
+        "C-right",
+        "C-down",
+        "C-left"
+      ],
+      "magicVisible": true
+    }
+  }
+]

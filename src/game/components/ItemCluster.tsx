@@ -1,8 +1,7 @@
 /**
- * OoT-style item buttons (Run 20): green B = the blade in hand, blue A = the action/ride state, three yellow C
- * buttons = the selected item (with its count), shield and flute. A small key badge shows the dungeon's small keys
- * (always inside a temple, elsewhere only when you hold one) and carrots join the cluster while riding. Hearts stay
- * in the panel directly above, so the cluster never repeats them. Compact: 2.5 rem buttons, one short row.
+ * OoT-style item buttons (Run 20 / 177 HUD_OOT): green B = blade, blue A = action, three yellow C (left/down/right)
+ * plus small C-up; desktop R shield uses steel chrome (not a fourth yellow). Key badge = dungeon small keys;
+ * carrots while riding. Hearts stay in the panel above. Compact: 2.5 rem buttons, one short row.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { actionLabel } from "../actionLabel";
@@ -158,13 +157,15 @@ const ICON: Record<string, string> = {
 };
 const NAME: Record<string, string> = { sword: "Sword", axe: "Axe", axes: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", shield: "Shield", pole: "Rod", none: "Empty" };
 
-function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "green" | "blue" | "yellow"; icon: string; label: string; sub?: string; keyName?: string; dim?: boolean; size?: "sm" | "md" | "lg" }) {
+function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "green" | "blue" | "yellow" | "steel"; icon: string; label: string; sub?: string; keyName?: string; dim?: boolean; size?: "sm" | "md" | "lg" }) {
   const ring =
     color === "green"
       ? "bg-[radial-gradient(circle_at_35%_30%,#6ad86a,#2f9a3a_65%,#1e6a26)] border-[#c8f0c0]"
       : color === "blue"
         ? "bg-[radial-gradient(circle_at_35%_30%,#7aa8ff,#2a5fd0_65%,#1a3a8a)] border-[#c8dcff]"
-        : "bg-[radial-gradient(circle_at_35%_30%,#ffd968,#e89a1c_70%,#b86a10)] border-[#ffe9a0]";
+        : color === "steel"
+          ? "bg-[radial-gradient(circle_at_35%_30%,#d8dde8,#7a8498_65%,#3a4458)] border-[#e8ecf4]"
+          : "bg-[radial-gradient(circle_at_35%_30%,#ffd968,#e89a1c_70%,#b86a10)] border-[#ffe9a0]";
   const s = size === "lg" ? "size-14 text-2xl" : size === "sm" ? "size-11 text-xl" : "size-9 text-lg";
   return (
     <div className="relative flex flex-col items-center" title={label} aria-label={label} data-cbtn={label}>
@@ -268,7 +269,8 @@ export function ItemCluster(p: Props) {
       </div>
       </Press>
       {/* on touch the shield is the R button down by the thumb, so it doesn't repeat up here */}
-      {p.hasShield && !p.pad ? <Btn color="yellow" icon={ICON.shield!} label="C · Shield" keyName="R" /> : null}
+      {/* Run 177 HUD_OOT: shield is R (steel), not a fourth yellow C — keeps the three yellow item buttons readable. */}
+      {p.hasShield && !p.pad ? <Btn color="steel" icon={ICON.shield!} label="R · Shield" keyName="R" /> : null}
       <CDiamond pad={p.pad} count={p.count} ammo={p.ammo} sm={sm} />
       {p.riding ? (
         <div className="flex flex-col items-center" aria-label={`Carrots ${p.carrots} of 6`} data-cbtn="carrots">

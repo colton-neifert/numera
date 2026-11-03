@@ -1577,11 +1577,19 @@ export function OverworldScreen() {
           >
             <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 20 : smUi ? 13 : 16} />
           </div>
-          {hasMagicMeter ? (
-            <div className={`h-3 overflow-hidden rounded-[3px] border-2 border-[#f2ecd8] bg-[#0e1a0e]/80 shadow-[0_1px_3px_rgba(0,0,0,0.6)] ${hudOpen ? "w-40" : smUi ? "w-24" : "w-32"}`} title="Magic">
-              <div className={`h-full ${mp >= 1 ? "bg-[#7cff5a] animate-pulse" : "bg-[#36c23a]"}`} style={{ width: `${Math.round(mp * 100)}%` }} />
-            </div>
-          ) : null}
+          {/* Run 177 HUD_OOT: always show the green magic/power bar under hearts (OoT layout). Empty/dim until
+              Stockade grants magic; fill uses live.mp once unlocked. */}
+          <div
+            className={`oot-magic ${hasMagicMeter ? "" : "oot-magic-locked"} ${hudOpen ? "oot-magic-lg" : smUi ? "oot-magic-sm" : ""}`}
+            title={hasMagicMeter ? "Magic" : "Magic · not yet"}
+            data-testid="magic-meter"
+            aria-label={hasMagicMeter ? `Magic ${Math.round(mp * 100)} percent` : "Magic not yet"}
+          >
+            <div
+              className={`oot-magic-fill ${hasMagicMeter && mp >= 1 ? "oot-magic-full" : ""}`}
+              style={{ width: `${hasMagicMeter ? Math.round(Math.max(0, Math.min(1, mp)) * 100) : 0}%` }}
+            />
+          </div>
           <p className="mt-0.5 text-[11px] leading-tight tracking-wide text-[#f6f1e6] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
             <span className="text-[#e8d48a] uppercase">{realmShown ? meta.name : meta.region}</span> · <span className="font-display font-semibold">{realmShown || meta.name}</span>
           </p>
