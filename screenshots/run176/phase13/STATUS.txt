@@ -7,21 +7,21 @@ DONE (phase 13)
   shots: screenshots/run176/phase13/temples/
 - qa-save-roundtrip RESULT ok; order.test.mjs 15/15
 
-DONE (App Store branding)
+DONE (App Store branding + ship hygiene)
 - Meta description: Legend of Numera (was math-academy)
 - PWA/install name Numera on numera.hppth.com (was Grok App)
-  verified: manifest + "?install=1&platform=ios" → "Add Numera to your Home Screen"
+  verified: manifest + install page "Add Numera to your Home Screen"
 - site.json description for OG
 - PWA icons jewel/hero art at 180/192/512 (supersampled); was blank dark 180
   shots: screenshots/run176/phase13/appstore/
-
-DONE (ship hygiene)
-- PWA plugin tests 41/41 (cleared the 3 known og:image failures via empty-cwd isolation)
+- PWA plugin tests 41/41 (cleared 3 known og:image failures)
+- listenPlain sling line → Green Forest (listen-lines.test green)
 
 REMAINS (do NOT claim App Store–ready)
-- Real-device iPad gesture / Add-to-Home check (emulator limited)
+- Real-device iPad gesture / Add-to-Home check
 - Maskable icon purpose not added
 - Broader playable polish / checklist leftovers still open
+- Executor should keep going through Tue→2 AM CT Wed block
 
 LIVE: 20261103T163030Z-abf99ab
-HEAD: see git log (test + STATUS commits after LIVE)
+HEAD: see latest on visual-overhaul (listenPlain + test commits after LIVE)
