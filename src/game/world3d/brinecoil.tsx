@@ -1393,7 +1393,10 @@ function Serpent() {
     const p2Lit = p2 && fighting;
     const lureing = b.st === "lureTell" || b.st === "lureSnap";
     const lk = (p2Lit ? 1.15 : 0.85) + Math.sin(t * (lureing ? 7 : 3)) * (p2Lit ? 0.35 : 0.15);
-    mats.lure.color.setRGB(Math.min(1, 0.8 * lk + 0.2), Math.min(1, lk), Math.min(1, lk));
+    // Run 177: keep a cyan angler glow (the old RGB pulse washed the bulb to a flat white ball).
+    const pulse = Math.min(1, 0.55 + lk * 0.4);
+    mats.lure.color.setRGB(0.35 * pulse + 0.2, 0.92 * pulse + 0.08, Math.min(1, pulse + 0.15));
+    mats.halo.color.setRGB(0.35, 0.85, 1.0);
     mats.halo.opacity = Math.min(1, 0.55 + lk * 0.35);
     const dim = b.st === "slump" || b.st === "gill";
     mats.eye.color.set(dim ? "#5f8a8a" : PAL.eye);
