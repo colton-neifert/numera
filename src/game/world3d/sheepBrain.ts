@@ -1,13 +1,17 @@
 /**
  * Sheep: slow, heavy, social. Unlike the hens (twitchy, solo, quick reactions) a sheep spends most of its
  * time grazing head-down, ambles at walking pace, drifts toward the flock (cohesion + separation) and,
- * when something fast comes close, lifts its head and trots off with a slow turn instead of a jump.
+ * when you RUN straight at it from afar (Run 177 ANIMAL_CALM: ~1.5 s unbroken, begun 10+ m away; walking up never
+ * spooks it), lifts its head and trots off with a slow turn instead of a jump.
  * Pure; unit-tested in scripts/sheep-brain.test.mjs.
  */
+import { chaseStep, makeChase, type Chase } from "./animalCalm";
+
 export type SheepState = "graze" | "lookup" | "amble" | "shy";
 export type Sheep = {
   x: number; z: number; yaw: number; st: SheepState; t: number; cool: number;
   homeX: number; homeZ: number; homeR: number; head: number; speed: number; seed: number;
+  chase?: Chase;
 };
 export type Sense = { x: number; z: number; speed: number; mounted: boolean };
 
@@ -46,10 +50,10 @@ export function stepFlock(flock: Sheep[], dt: number, hero: Sense | null, solid:
   for (const s of flock) {
     s.t -= dt;
     s.cool = Math.max(0, s.cool - dt);
-    if (hero && s.st !== "shy" && s.cool <= 0) {
+    if (hero) {
       const d = Math.hypot(s.x - hero.x, s.z - hero.z);
-      const fast = Math.abs(hero.speed) > SHEEP.fastSpeed || (hero.mounted && Math.abs(hero.speed) > 3);
-      if ((fast && d < SHEEP.shyR) || d < 1.1) {
+      const chased = chaseStep((s.chase ??= makeChase()), dt, d, hero.speed);
+      if (s.st !== "shy" && s.cool <= 0 && (chased || d < 0.8)) {
         s.st = "shy";
         s.t = 1.6 + rnd(s) * 0.8;
         s.cool = 3;

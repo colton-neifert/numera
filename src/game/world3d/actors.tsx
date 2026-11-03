@@ -62,7 +62,11 @@ import { swingCurve } from "./swingCurve";
 import { doorReach } from "./reachPose";
 import { chestKindOf, chestPose, chestPosing } from "./chestFeel";
 import { stepTurnStop, turnStopInit } from "./turnStop";
+import { FLIP_AIR, FLIP_PRE, FLIP_RFOOT, backflipPose } from "./heroFlip";
 import { horseBodyGeo, horseHeadGeo, horseLowerLegGeo, horseManeGeo, horseNeckGeo, horseTailGeo, horseUpperLegGeo } from "./horseGeo";
+import { chaseStep, makeChase } from "./animalCalm";
+/** Run 177 ANIMAL_CALM: the horse's run-at tracker (she only bolts from a long unbroken run straight at her). */
+const horseChase = makeChase();
 
 /** Run 50: can a villager at (ax, az) see the hero at (bx, bz)? False when a house wall sits between them
  *  (samples the line every ~0.5 m, skipping the ends) or the hero is indoors. Keeps heads from turning to stare through walls. */
@@ -1092,6 +1096,10 @@ export function Humanoid({
   const lLeg = useRef<THREE.Group>(null);
   const rLeg = useRef<THREE.Group>(null);
   const lShin = useRef<THREE.Group>(null);
+  /** Run 177 BACKFLIP_REAL: boot (ankle) groups, tilted only by the backflip pose to keep soles flat on bent knees. */
+  const lBoot = useRef<THREE.Group>(null);
+  const rBoot = useRef<THREE.Group>(null);
+  const bootTilt = useRef(false);
   const rShin = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const blade = useRef<THREE.Group>(null);
@@ -1224,6 +1232,12 @@ export function Humanoid({
   const turnStop = useRef(turnStopInit());
   const poseFrame = (dt: number) => {
     if (!root.current) return;
+    // Run 177 BACKFLIP_REAL: the ankles are only tilted by the backflip block below; level them every other frame.
+    if (bootTilt.current) {
+      bootTilt.current = false;
+      lBoot.current?.rotation.set(0, 0, 0);
+      rBoot.current?.rotation.set(0, 0, 0);
+    }
     headPreLook();
     if (!live.passedOut && !(live.reviveT > 0)) faintSink.current = 0;
     // Blinks run before any pose branch: swimming, climbing, talking, sitting, aiming and the rest all return
@@ -2796,6 +2810,49 @@ export function Humanoid({
       return;
     }
 
+    // Run 177 BACKFLIP_REAL (Payton): the locked-on backflip is a real move now, not a stiff body spinning: crouch,
+    // push off, legs apart with the LEFT knee tucked higher, arms swing; the left boot lands first, the right a beat
+    // later, then a small knee-bend give. Pose curve in heroFlip.ts; the body spin itself is on the hero group.
+    if (hero && !act && !view) {
+      const qa = live.qaFlip;
+      const flipping = live.hop?.kind === "back";
+      const landing = !flipping && live.flipLand >= 0 && live.grounded && !(walk && live.flipLand > FLIP_RFOOT);
+      if (qa != null || flipping || landing) {
+        const p = qa != null ? backflipPose(qa) : flipping ? backflipPose(Math.min(live.hop!.t, FLIP_PRE + FLIP_AIR - 0.001)) : backflipPose(0, live.flipLand);
+        if (lLeg.current) {
+          lLeg.current.position.set(-0.15, 0.52, 0);
+          lLeg.current.rotation.set(...p.lThigh);
+        }
+        if (rLeg.current) {
+          rLeg.current.position.set(0.15, 0.52, 0);
+          rLeg.current.rotation.set(...p.rThigh);
+        }
+        if (lShin.current) lShin.current.rotation.set(p.lShin, 0, 0);
+        if (rShin.current) rShin.current.rotation.set(p.rShin, 0, 0);
+        // Ankles: a bent knee on this rig pitches the boot toe-down; on the ground (and reaching for it) the boots
+        // level out so the sole meets the grass flat. Pointed toes stay in the tuck.
+        if (lBoot.current) lBoot.current.rotation.set(-(p.lThigh[0] + p.lShin) * p.lFlat, 0, 0);
+        if (rBoot.current) rBoot.current.rotation.set(-(p.rThigh[0] + p.rShin) * p.rFlat, 0, 0);
+        bootTilt.current = true;
+        if (lArm.current) lArm.current.rotation.set(...p.lArm);
+        if (rArm.current) rArm.current.rotation.set(...p.rArm);
+        if (lFore.current) lFore.current.rotation.set(p.lFore, 0.04, 0.05);
+        if (rFore.current) rFore.current.rotation.set(p.rFore, -0.04, -0.05);
+        if (torso.current) {
+          torso.current.position.y = 0.58;
+          torso.current.rotation.set(p.torsoX, 0, 0);
+        }
+        sideTurn.current = 0;
+        root.current.rotation.set(look.stoop ?? 0, 0, 0);
+        // the hero root is scaled 1.1 inside a parent that is not, and drop is in metres
+        root.current.position.y = -p.drop;
+        if (blob.current) {
+          blob.current.position.y = -(root.current.position.y + (standLift.current?.position.y ?? 0)) / 1.1;
+          blob.current.rotation.set(0, 0, 0);
+        }
+        return;
+      }
+    }
     if (lLeg.current) lLeg.current.position.set(-0.15, 0.52, walk ? ce * 0.04 : 0);
     if (rLeg.current) rLeg.current.position.set(0.15, 0.52, walk ? -ce * 0.04 : 0);
     const gaitSpd = hero ? heroMove() : 0;
@@ -3102,7 +3159,7 @@ export function Humanoid({
   const lookSeed = useMemo(() => (look.hair?.length ?? 3) * 1.7 + (look.tunic?.charCodeAt(2) ?? 0) * 0.13, [look.hair, look.tunic]);
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
-    const snappy = Boolean(hero && (live.rolling || live.spinning || live.knock));
+    const snappy = Boolean(hero && (live.rolling || live.spinning || live.knock || live.hop?.kind === "back" || live.flipLand >= 0)); // Run 177 BACKFLIP_REAL: the flip's limbs keep up
     const striking = Boolean(hero && live.swinging);
     // Run 108: striking eased at 14, so the shown blade crossed the front ~150 ms after the button and never got
     // past ~75% of its follow-through before the recovery pulled it back. 22: front at ~134 ms, full arc.
@@ -4076,7 +4133,7 @@ export function Humanoid({
             <sphereGeometry args={[0.048, 12, 10]} />
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <group position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]} scale={hero ? HERO_BOOT_SCALE : undefined}>
+          <group ref={lBoot} position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]} scale={hero ? HERO_BOOT_SCALE : undefined}>
             {hero && outfitHidesBoot(heroOutfitNow) ? null : <HeroBoot color={look.boots} hero={hero} />}
             {hero ? <OutfitGear slot="boot" /> : null}
           </group>
@@ -4102,7 +4159,7 @@ export function Humanoid({
             <sphereGeometry args={[0.048, 12, 10]} />
             {lamb(pantsCol, { kind: "cloth" })}
           </mesh>
-          <group position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]} scale={hero ? HERO_BOOT_SCALE : undefined}>
+          <group ref={rBoot} position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]} scale={hero ? HERO_BOOT_SCALE : undefined}>
             {hero && outfitHidesBoot(heroOutfitNow) ? null : <HeroBoot color={look.boots} hero={hero} />}
             {hero ? <OutfitGear slot="boot" /> : null}
           </group>
@@ -4903,7 +4960,9 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       const dx = live.x - (live.horseX ?? x);
       const dz = live.z - (live.horseZ ?? z);
       const d = Math.hypot(dx, dz) || 0.001;
-      const rushing = Math.abs(live.speed) > 7.2;
+      // Run 177 ANIMAL_CALM: walking (or a short dash) up to her never spooks her, so you can always mount. She only
+      // moves off when you RUN straight at her for ~1.5 s from 10+ m away, and then at a trot, not a gallop.
+      const rushing = chaseStep(horseChase, dt, d, live.groundSpeed);
       // A foe close to her spooks her too: she bolts away from it (not just from you running at her).
       const hx0 = live.horseX ?? x;
       const hz0 = live.horseZ ?? z;
@@ -4930,7 +4989,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         }
         foe = null;
       }
-      if ((d < 7 && rushing) || foe) live.horseFlee = Math.min(1.4, live.horseFlee + dt * 2);
+      if (rushing || foe) live.horseFlee = Math.min(1.4, live.horseFlee + dt * 2);
       else if (!rushing) live.horseFlee = Math.max(0, live.horseFlee - dt * 0.8);
       if (live.horseFlee > 0.05 && foe) {
         live.horseCall = false;
@@ -4944,11 +5003,11 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
         if (d < 8 && Math.random() < dt) live.hint = "She shies from the fang.";
       } else if (live.horseFlee > 0.05 && d < 18) {
         live.horseCall = false;
-        const sp = 12 * dt;
+        const sp = 5.2 * dt;
         live.horseX = (live.horseX ?? x) - (dx / d) * sp;
         live.horseZ = (live.horseZ ?? z) - (dz / d) * sp;
         live.horseYaw = Math.atan2(dx, dz);
-        if (d < 5) live.hint = "She bolts. Walk, don't run.";
+        if (d < 8) live.hint = "She trots off. Walk up to her, don't run.";
       } else if (live.horseCall) {
         live.horseYaw = Math.atan2(-dx, -dz);
         // Run 148 CALL_REACH: she stopped at 2.15 m but the Mount prompt needs 2.05 (WorldCanvas nearHorse), so a called

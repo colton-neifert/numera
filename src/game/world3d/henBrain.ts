@@ -4,11 +4,15 @@
  *
  * Calm loop: idle -> peck | look | step | wander (target inside the home circle), each with its own timer.
  * Reactions (each behind a cooldown, so nothing retriggers per frame):
- *  - a slow approach (hero walking within 1.7 m) -> a mild sidestep out of the way;
- *  - a fast approach (sprint / horse within 3.4 m) or a collision (< 0.75 m) -> flee with wing flaps
- *    and a few feathers (`burst` is set once per flee for the caller's feather pool).
+ *  - walking up never spooks a hen (Run 177 ANIMAL_CALM): you can stand beside it and pick it up; actually
+ *    bumping into it (< 0.6 m) only makes it shuffle a step aside;
+ *  - only an unbroken RUN straight at it (~1.5 s, begun 10+ m away; animalCalm.chaseStep) makes it flee, at a
+ *    natural hen pace, with wing flaps and a few feathers (`burst` is set once per flee for the feather pool);
+ *  - a caller can force a scare (a sword slash) by passing speed >= 50.
  * Movement goes through the caller's `solid` push-out (houses, fences, props); a push turns the hen away.
  */
+import { chaseStep, makeChase, type Chase } from "./animalCalm";
+
 export type HenState = "idle" | "peck" | "look" | "step" | "wander" | "sidestep" | "flee";
 
 export type Hen = {
@@ -36,6 +40,8 @@ export type Hen = {
   seed: number;
   clock: number;
   moving: number;
+  /** Run 177 ANIMAL_CALM: sustained run-at tracker. */
+  chase: Chase;
 };
 
 export type HeroSense = { x: number; z: number; speed: number; mounted: boolean };
@@ -55,17 +61,17 @@ export function makeHen(x: number, z: number, homeR: number, seed: number, yaw =
   return {
     x, z, yaw, st: "idle", t: 0.5 + (seed % 7) * 0.2, cool: 0, tx: x, tz: z,
     homeX: x, homeZ: z, homeR, peck: 0, look: 0, flap: 0, hop: 0, burst: 0,
-    seed: Math.floor(seed * 7919) || 1, clock: seed, moving: 0,
+    seed: Math.floor(seed * 7919) || 1, clock: seed, moving: 0, chase: makeChase(),
   };
 }
 
 export const HEN = {
   sideR: 1.7,
   fleeR: 3.4,
-  bumpR: 0.75,
+  bumpR: 0.6,
   fastSpeed: 7,
-  fleeSpeed: 4.6,
-  sideSpeed: 1.3,
+  fleeSpeed: 2.6,
+  sideSpeed: 0.8,
   walkSpeed: 0.85,
   stepSpeed: 0.55,
   fleeCool: 2.4,
@@ -111,15 +117,16 @@ export function stepHen(h: Hen, dt: number, hero: HeroSense | null, solid: Solid
     const dx = h.x - hero.x;
     const dz = h.z - hero.z;
     const d = Math.hypot(dx, dz);
-    const fast = Math.abs(hero.speed) > HEN.fastSpeed || (hero.mounted && Math.abs(hero.speed) > 2.5);
+    const forced = Math.abs(hero.speed) >= 50;
+    const chased = chaseStep(h.chase, dt, d, hero.speed);
     const bump = d < HEN.bumpR;
-    if (h.st !== "flee" && (bump || (fast && d < HEN.fleeR)) && (h.cool <= 0 || bump)) {
+    if (h.st !== "flee" && (forced || (chased && h.cool <= 0))) {
       const away = Math.atan2(dx, dz) + (rand(h) - 0.5) * 0.7;
       h.yaw = away;
       setState(h, "flee", 1.1 + rand(h) * 0.7);
       h.cool = HEN.fleeCool;
-      h.burst = bump || fast ? 3 + Math.floor(rand(h) * 3) : 0;
-    } else if (h.st !== "flee" && h.st !== "sidestep" && h.cool <= 0 && d < HEN.sideR && Math.abs(hero.speed) > 0.3) {
+      h.burst = 3 + Math.floor(rand(h) * 3);
+    } else if (h.st !== "flee" && h.st !== "sidestep" && h.cool <= 0 && bump && Math.abs(hero.speed) > 0.3) {
       const side = rand(h) < 0.5 ? 1 : -1;
       h.yaw = Math.atan2(dx, dz) + side * 1.1;
       setState(h, "sidestep", 0.55);

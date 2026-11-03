@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, pathU } from "./field";
 import { live } from "./live";
+import { chaseStep, makeChase } from "./animalCalm";
 import { lamb } from "./mats";
 import { useGame } from "../store";
 import { sampleH } from "./lush/grid";
@@ -479,9 +480,9 @@ function wrapA(a: number) {
 }
 
 /**
- * A low-poly deer. By day it grazes, looks up and ambles between a few spots; if you run or ride close it
- * startles and bounds away, keeps its distance for a while, then wanders back. At night it walks to the
- * copse and beds down (legs folded, head up), and only bolts if you come charging in.
+ * A low-poly deer. By day it grazes, looks up and ambles between a few spots; walking up never spooks it
+ * (Run 177 ANIMAL_CALM) — only an unbroken run straight at it from afar makes it bound away, keep its
+ * distance, then wander back. At night it walks to the copse and beds down (legs folded, head up).
  */
 function FieldDeer() {
   const root = useRef<THREE.Group>(null);
@@ -506,6 +507,7 @@ function FieldDeer() {
     lie: 0,
     lift: 0,
     tailUp: 0,
+    chase: makeChase(),
   });
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
@@ -531,10 +533,9 @@ function FieldDeer() {
       s.t = 0;
       s.dur = dur;
     };
-    // Startle: running, riding or sprinting toward it. Walking up slowly is allowed.
-    const loud = live.mounted || Math.abs(live.speed) > 8.5;
-    const reach = live.mounted ? 14 : 10;
-    if (loud && dHero < reach && s.mode !== "flee") {
+    // Run 177 ANIMAL_CALM: walking (or a short dash) up never spooks it; only an unbroken run from afar.
+    const chased = chaseStep(s.chase, dt, dHero, live.groundSpeed);
+    if (chased && s.mode !== "flee") {
       const away = Math.atan2(s.x - live.x, s.z - live.z) + (Math.random() - 0.5) * 0.6;
       // Run off, but stay in the field near home (no bolting into the brook or the ridge).
       let tx = s.x + Math.sin(away) * 30;
@@ -557,7 +558,7 @@ function FieldDeer() {
       set("return");
     }
     if (!live.night && s.mode === "bed") set("look", 1.5);
-    const near = dHero < 7 && !loud;
+    const near = dHero < 7 && !chased;
     if (near && (s.mode === "graze" || s.mode === "walk")) set("look", 2.5);
     if (s.t > s.dur && !(near && s.mode === "look")) {
       if (s.mode === "graze") set("look", 1.6 + Math.random() * 1.6);

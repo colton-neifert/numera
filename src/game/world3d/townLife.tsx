@@ -8,6 +8,7 @@ import { heightAt, VX, VZ, WELL_AT, POND, vWorld, vPull } from "./field";
 import { FIRE_PIT, FOUNTAIN, collideVillage } from "./village";
 import { collideHouses } from "./house";
 import { makeHen, stepHen } from "./henBrain";
+import { henStrike } from "./animalCalm";
 import { ChickenModel, henLookFor, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
 import { spawnFeathers } from "./henFeathers";
 import { live } from "./live";
@@ -451,6 +452,8 @@ function Chickens() {
       yaw: i,
       hop: 0,
       hits: 0,
+      /** Run 177 ANIMAL_CALM: one strike per swing (a slash lasts several frames). */
+      scool: 0,
       peck: 0,
       // Calm behaviour (henBrain): one shared farmyard home circle, so the flock stays together.
       hen: { ...makeHen(FARM_AT.x + 4, FARM_AT.z + 3, 4.6, i * 3.7 + 1, i), x: FARM_AT.x + 2 + (i % 3) * 1.4, z: FARM_AT.z + 4.5 + Math.floor(i / 3) * 1.6 },
@@ -532,12 +535,14 @@ function Chickens() {
         c.yaw = h.yaw;
         c.hop = Math.max(c.hop, h.hop);
       }
-      if (live.slash && Math.hypot(live.slash.x - c.x, live.slash.z - c.z) < 1.65) {
+      c.scool = Math.max(0, c.scool - dt);
+      if (live.slash && c.scool <= 0 && Math.hypot(live.slash.x - c.x, live.slash.z - c.z) < 1.65) {
+        c.scool = 0.35;
         c.hop = 0.55;
         c.yaw += 2;
         c.hits += 1;
         sfx.rustle();
-        if (c.hits >= 2) {
+        if (henStrike(live.playT)) {
           live.cuccoRage = Math.max(live.cuccoRage, 10);
           live.hint = "The chickens are furious!";
           sfx.crow();

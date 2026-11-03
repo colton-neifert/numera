@@ -19,12 +19,14 @@ import { pushAabb, HOUSES, houseSize, collideHouses } from "./house";
 import { live } from "./live";
 import { inVillage, PADDOCK, allFenceRuns, collideVillage } from "./village";
 import { makeHen, stepHen } from "./henBrain";
+import { henStrike } from "./animalCalm";
 import { makeSheep, stepFlock, type Sheep as SheepBrain } from "./sheepBrain";
 import { HenFeathers, spawnFeathers } from "./henFeathers";
 import { FenceRun } from "./villageArt";
 import { HERO_LOOK, N64Person } from "./actors";
 import { ChickenModel, henLookFor, HEN_R, type HenPose } from "./chickenModel";
 import { lamb as stdLamb, GroundBlob, type MatKind } from "./mats";
+import { RIDGE_C, RIDGE_RX, RIDGE_RZ, RIDGE_THICK, ellipseR } from "./ridgeData";
 import { Ridges } from "./ridges";
 import { GiantTree } from "./giantTree";
 import { MountainRange } from "./range";
@@ -981,7 +983,8 @@ function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
         h.cool = 0;
         stepHen(h, 0, { x: live.x, z: live.z, speed: 99, mounted: false }, henSolid);
         if (h.burst) spawnFeathers(gx, heightAt(gx, gz) + 0.45, gz, h.burst);
-        if (hits.current >= 3) {
+        // Run 177 ANIMAL_CALM: the swarm only comes after many slashes on the flock (shared count), not three.
+        if (henStrike(live.playT)) {
           live.cuccoRage = 9;
           sfx.crow();
           live.hint = "The chickens are furious!";
@@ -1602,11 +1605,21 @@ export function BroadTrees() {
         const { w, d } = houseSize(h);
         return Math.abs(x - h.x) < w * 0.5 + 3.5 && Math.abs(z - h.z) < d * 0.5 + 3.5;
       });
+    const onCliffCrest = (x: number, z: number) => {
+      // Run 177 CLIFF_ARCH: no trees on top of the Heartland border cliffs (crest band of the ridge rock).
+      const dx = x - RIDGE_C.x, dz = z - RIDGE_C.z;
+      const dist = Math.hypot(dx, dz) || 0.001;
+      const a = Math.atan2(dz, dx);
+      const rad = ellipseR(a, RIDGE_RX, RIDGE_RZ);
+      const d = dist - rad;
+      return d > -3.5 && d < RIDGE_THICK + 3.5;
+    };
     const blocked = (x: number, z: number) => {
       if (Math.hypot(x - VX, z - VZ) < VR - 8) return true;
       if (Math.abs(x) < 18 && Math.abs(z - KEEP_Z) < 14) return true;
       if (Math.abs(x) < 12 && Math.abs(z - JAIL_Z) < 10) return true;
       if (pondU(x, z) > 0.18) return true;
+      if (onCliffCrest(x, z)) return true;
       // Keep the West Gate's sightline to the far plains landmarks open (a 5 m lane out through the gate).
       if (segDist(x, z, -244, 55, -292, 0) < 5) return true;
       // Keep sightlines to the castle open from the main meadow viewpoints (spawn, the field, the west lawn).
@@ -1619,8 +1632,8 @@ export function BroadTrees() {
     let slot = 0;
     const push = (x: number, z: number, s: number, kind: "pine" | "oak", force = false, field = false) => {
       if (!force && blocked(x, z)) return;
-      // Never on a road or inside a house footprint, even when forced.
-      if (pathU(x, z) > 0.3 || inHouse(x, z)) return;
+      // Never on a road, house footprint, or border-cliff crest — even when forced.
+      if (pathU(x, z) > 0.3 || inHouse(x, z) || onCliffCrest(x, z)) return;
       if (!field && inCastleField(x, z, 6)) return; // Run 153: nothing in Oakstead Field but the castle (and b32's two groves)
       if (inPathBlock(x, z, 2)) return;
       // Run 107: slot counts every tree that passed the old checks, so skipping a wet one doesn't reshuffle the rest.
