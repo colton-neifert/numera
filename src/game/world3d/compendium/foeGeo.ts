@@ -107,14 +107,29 @@ export function petal(w: number, len: number, thick = 0.25, seg = 6): G {
   return g;
 }
 
-/** Eye: white with a dark pupil (and a catchlight), facing +Z. */
-export function eye(r: number, white = "#fff6dc", pupil = "#201410", seed = 1): G[] {
-  const w = paint(blob(r, r, r * 0.7, seed, 0, 8, 6), white, 0.03, seed);
-  const p = paint(blob(r * 0.52, r * 0.6, r * 0.3, seed, 0, 6, 5), pupil, 0.02, seed + 1);
-  p.translate(0, 0, r * 0.55);
-  const shine = paint(blob(r * 0.16, r * 0.16, r * 0.1, seed, 0, 5, 4), "#ffffff", 0, seed);
-  shine.translate(r * 0.18, r * 0.2, r * 0.78);
-  return [w, p, shine];
+/**
+ * Eye (Run 177 SCARY pass, Payton: "scary, not cute"): a narrowed, glowing almond under a heavy lid, with a slit
+ * pupil and no catchlight. Light "white" colours become a hot glow (yellow-orange) so nothing reads as a cute
+ * round cartoon eye. Facing +Z.
+ */
+export function eye(r: number, white = "#ffc830", pupil = "#201410", seed = 1, side = 0): G[] {
+  const c = new THREE.Color(white);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  const glow = hsl.l > 0.82 && hsl.s < 0.6 ? "#ffc830" : white;
+  const w = paint(blob(r * 1.05, r * 0.42, r * 0.55, seed, 0, 8, 6), glow, 0.03, seed);
+  const p = paint(blob(r * 0.16, r * 0.4, r * 0.2, seed, 0, 5, 4), pupil, 0.02, seed + 1);
+  p.translate(0, 0, r * 0.42);
+  // heavy brow-lid over the top: dark, slightly forward, so the eye reads as a squint / glare
+  const lid = paint(blob(r * 1.25, r * 0.38, r * 0.6, seed + 2, 0, 8, 5), "#1a1210", 0.03, seed + 2);
+  lid.translate(0, r * 0.36, r * 0.12);
+  // angry slant: the inner end (toward the nose) dips. side = +1 for the eye on +X, -1 on -X.
+  if (side) {
+    lid.rotateZ(side * 0.42);
+    w.rotateZ(side * 0.22);
+    p.rotateZ(side * 0.22);
+  }
+  return [w, p, lid];
 }
 
 /** Bat wing membrane: a fan of 3 fingers with scalloped webbing, in the XY plane, root at origin, spanning +X. */

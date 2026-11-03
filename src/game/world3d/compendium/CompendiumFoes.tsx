@@ -94,7 +94,7 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
     }
     case "grubgob": {
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
-      let walk = 0, amp = 0, lean = 0, roll = 0, club = -0.25, headY = 0, headX = 0;
+      let walk = 0, amp = 0, lean = 0.14, roll = 0, club = -0.25, headY = 0, headX = 0;
       if (st === "idle") { headY = Math.sin(c * 0.8) * 0.6; club = -0.6 + Math.sin(c * 1.5) * 0.05; }
       if (st === "move") { walk = c * 7; amp = 0.55; roll = Math.sin(c * 7) * 0.1; club = -0.4; }
       if (st === "windup") { club = -2.7 * Math.min(1, age / 0.4); lean = -0.2; headX = -0.2; }
@@ -234,7 +234,7 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
     case "rattlebones": {
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
       const bones = sp === "rattlebones";
-      let walk = 0, amp = 0, lean = 0, roll = 0, wep = bones ? -0.5 : -0.2, guard = bones ? -1.1 : -0.15, headY = 0, headX = 0, drop = 0;
+      let walk = 0, amp = 0, lean = 0.12, roll = 0, wep = bones ? -0.5 : -0.2, guard = bones ? -1.1 : -0.15, headY = 0, headX = 0, drop = 0;
       if (st === "idle") { headY = Math.sin(c * 0.8) * 0.5; wep += Math.sin(c * 1.4) * 0.05; }
       if (st === "move") { walk = c * (bones ? 9 : 6); amp = bones ? 0.6 : 0.5; roll = Math.sin(walk) * 0.08; }
       if (st === "windup") {

@@ -24,7 +24,7 @@ export function hogbrute(): ModelDef {
   const nos = [-1, 1].map((s) => T(paint(blob(0.045, 0.06, 0.03, 10, 0, 5, 4), "#7a3040", 0, 10), s * 0.08, -0.05, 0.53));
   const tusks = [-1, 1].map((s) => T(paint(horn(0.05, 0.2, 0.25, 5), tuskC, 0.03, 11), s * 0.15, -0.2, 0.36));
   const ears = [-1, 1].map((s) => T(R(paint(petal(0.15, 0.32, 0.35, 5), skin, 0.08, 12 + s), 0.5, 0, s * -1.1), s * 0.32, 0.22, 0));
-  const eyes = [-1, 1].flatMap((s) => eye(0.07, "#ffe8a0", "#100804", 14 + s).map((g) => T(g, s * 0.16, 0.12, 0.33)));
+  const eyes = [-1, 1].flatMap((s) => eye(0.07, "#ffe8a0", "#100804", 14 + s, s).map((g) => T(g, s * 0.16, 0.12, 0.33)));
   const brow = T(paint(blob(0.3, 0.05, 0.07, 16, 0), "#3a4470", 0.05, 16), 0, 0.22, 0.34);
   const headG = merge([skull, snout, ...nos, ...tusks, ...ears, ...eyes, brow]);
   const arm = () => merge([paint(limb(0.14, 0.12, 0.5, 7), skin, 0.08, 20), T(paint(blob(0.15, 0.14, 0.15, 21, 0.05), "#5a6898", 0.06, 21), 0, -0.58, 0.02)]);
@@ -100,7 +100,7 @@ export function needlewasp(): ModelDef {
   const sting = T(R(paint(horn(0.05, 0.26, 0, 5), "#f4ecd8", 0.03, 6), -Math.PI / 2 - 0.4, 0, 0), 0, -0.24, -0.84);
   const thorax = paint(blob(0.2, 0.19, 0.2, 7, 0.03), yel, 0.06, 7);
   const head = T(paint(blob(0.19, 0.17, 0.16, 8, 0.03), yel, 0.05, 8), 0, 0.04, 0.27);
-  const eyes = [-1, 1].flatMap((s) => eye(0.08, eyeC, "#200404", 9 + s).map((g) => T(R(g, 0, s * 0.5, 0), s * 0.12, 0.08, 0.36)));
+  const eyes = [-1, 1].flatMap((s) => eye(0.08, eyeC, "#200404", 9 + s, s).map((g) => T(R(g, 0, s * 0.5, 0), s * 0.12, 0.08, 0.36)));
   const antennae = [-1, 1].map((s) => T(R(paint(limb(0.015, 0.02, 0.26, 4), blk, 0.03, 11), -2.4, 0, s * 0.4), s * 0.06, 0.18, 0.34));
   const legs = [-1, 1].flatMap((s) => [0.1, -0.05].map((z, i) => T(R(paint(limb(0.025, 0.02, 0.24, 4), blk, 0.03, 12 + i), 0.4, 0, s * 0.5), s * 0.1, -0.12, z)));
   const bodyG = merge([...bands, sting, thorax, head, ...eyes, ...antennae, ...legs]);
@@ -119,7 +119,7 @@ export function needlewasp(): ModelDef {
 export function ropesnap(): ModelDef {
   const red = "#d85a2a", dark = "#8a2e18", belly = "#f4e0b0", eyeC = "#fff070";
   const skull = paint2(blob(0.22, 0.15, 0.3, 1, 0.04), belly, red, -0.07, 0.05, 1);
-  const eyes = [-1, 1].flatMap((s) => eye(0.075, eyeC, "#0c0a04", 2 + s).map((g) => T(R(g, 0, s * 0.6, 0), s * 0.13, 0.1, 0.1)));
+  const eyes = [-1, 1].flatMap((s) => eye(0.075, eyeC, "#0c0a04", 2 + s, s).map((g) => T(R(g, 0, s * 0.6, 0), s * 0.13, 0.1, 0.1)));
   const tongue = T(R(paint(petal(0.035, 0.18, 0.3, 4), "#ffd0e0", 0.04, 4), Math.PI / 2, 0, 0), 0, -0.03, 0.42);
   const headG = merge([skull, ...eyes, tongue]);
   const seg = (r: number, seed: number) => {
@@ -149,7 +149,7 @@ export function dashclaw(): ModelDef {
   const bodyG = merge([torso, ...stripes, neck, ...arms]);
   const skull = paint2(blob(0.22, 0.2, 0.34, 10, 0.04), belly, green, -0.06, 0.05, 10);
   const crest = [0, 1, 2].map((i) => T(R(paint(petal(0.06, 0.2 - i * 0.04, 0.5, 4), "#e05a30", 0.05, 11 + i), -0.5, 0, 0), 0, 0.17, -0.02 - i * 0.12));
-  const eyes = [-1, 1].flatMap((s) => eye(0.07, eyeC, "#100804", 14 + s).map((g) => T(R(g, 0, s * 0.6, 0), s * 0.14, 0.08, 0.14)));
+  const eyes = [-1, 1].flatMap((s) => eye(0.07, eyeC, "#100804", 14 + s, s).map((g) => T(R(g, 0, s * 0.6, 0), s * 0.14, 0.08, 0.14)));
   const teeth = [-1, 1].map((s) => T(R(paint(horn(0.025, 0.08, 0, 4), claw, 0.02, 16), Math.PI, 0, 0), s * 0.1, -0.07, 0.28));
   const headG = merge([skull, ...crest, ...eyes, ...teeth]);
   const tailG = merge([0, 1, 2, 3].map((i) => T(paint(blob(0.22 - i * 0.045, 0.2 - i * 0.04, 0.26, 20 + i, 0.03), i % 2 ? back : green, 0.06, 20 + i), 0, i * 0.04, -i * 0.34)));
@@ -176,7 +176,7 @@ export function brambleback(): ModelDef {
   const body = paint2(blob(0.55, 0.42, 0.6, 1, 0.06), "#5a4028", fur, -0.3, 0.2, 1);
   const muzzle = T(paint(blob(0.24, 0.2, 0.2, 2, 0.03), face, 0.05, 2), 0, -0.05, 0.5);
   const nose = T(paint(blob(0.07, 0.06, 0.05, 3, 0), "#2a1a12", 0.02, 3), 0, 0, 0.7);
-  const eyes = [-1, 1].flatMap((s) => eye(0.07, "#ffffff", eyeC, 4 + s).map((g) => T(g, s * 0.16, 0.12, 0.52)));
+  const eyes = [-1, 1].flatMap((s) => eye(0.07, "#ffffff", eyeC, 4 + s, s).map((g) => T(g, s * 0.16, 0.12, 0.52)));
   const feet = [-1, 1].flatMap((s) => [0.3, -0.3].map((z, i) => T(paint(blob(0.12, 0.08, 0.15, 6 + i, 0.02), "#4a3020", 0.04, 6 + i), s * 0.3, -0.38, z)));
   const bodyG = merge([body, muzzle, nose, ...eyes, ...feet]);
   // spines: a fan of leafy thorns over the back (scaled flat when it tucks them in)

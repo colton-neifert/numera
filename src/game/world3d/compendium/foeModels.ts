@@ -67,7 +67,7 @@ function tuskrump(): ModelDef {
   T(snt, 0, -0.08, 0.58);
   const nost: G[] = [-1, 1].map((s) => T(paint(blob(0.05, 0.06, 0.03, 9, 0, 6, 4), "#5a3028", 0.02, 9), s * 0.08, -0.06, 0.9));
   const tusks: G[] = [-1, 1].map((s) => {
-    const t = paint(horn(0.06, 0.38, 0.5, 6), tusk, 0.04, 10 + s);
+    const t = paint(horn(0.08, 0.52, 0.6, 6), tusk, 0.04, 10 + s);
     R(t, 0.1, 0, s * -0.35);
     return T(t, s * 0.2, -0.22, 0.62);
   });
@@ -76,7 +76,7 @@ function tuskrump(): ModelDef {
     R(e, -0.5, 0, s * -0.9);
     return T(e, s * 0.3, 0.28, 0.05);
   });
-  const eyes: G[] = [-1, 1].flatMap((s) => eye(0.075, "#ffe8a0", "#200c06", 14 + s).map((g) => T(R(g, 0, s * 0.45, 0), s * 0.22, 0.12, 0.6)));
+  const eyes: G[] = [-1, 1].flatMap((s) => eye(0.08, "#ff4020", "#200c06", 14 + s, s).map((g) => T(R(g, 0, s * 0.45, 0), s * 0.22, 0.12, 0.6)));
   const brow: G[] = [-1, 1].map((s) => {
     const b = paint(blob(0.13, 0.04, 0.06, 16, 0, 6, 4), mane, 0.05, 16);
     R(b, 0, 0, s * 0.45);
@@ -103,9 +103,9 @@ function tuskrump(): ModelDef {
 
 function bat(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
   const pal = {
-    flitwing: { fur: "#2e2a5e", belly: "#4a4280", skin: "#3a3478", bone: "#1e1a3a", eye: "#ffd040", ear: "#4a3c86" },
-    frostwing: { fur: "#2448c0", belly: "#7aa8f0", skin: "#2e5ad8", bone: "#dceeff", eye: "#fff0a0", ear: "#5a8af0" },
-    cinderwing: { fur: "#a02a1c", belly: "#e8803a", skin: "#d0401e", bone: "#ffc040", eye: "#fff060", ear: "#ff8030" },
+    flitwing: { fur: "#2e2a5e", belly: "#4a4280", skin: "#3a3478", bone: "#1e1a3a", eye: "#ff3a20", ear: "#4a3c86" },
+    frostwing: { fur: "#2448c0", belly: "#7aa8f0", skin: "#2e5ad8", bone: "#dceeff", eye: "#80e8ff", ear: "#5a8af0" },
+    cinderwing: { fur: "#a02a1c", belly: "#e8803a", skin: "#d0401e", bone: "#ffc040", eye: "#ffe030", ear: "#ff8030" },
   }[kind];
   const body = paint2(blob(0.3, 0.34, 0.28, 3, 0.1), pal.belly, pal.fur, -0.2, 0.15, 3);
   const ears: G[] = [-1, 1].map((s) => {
@@ -113,8 +113,8 @@ function bat(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
     R(e, 0, 0, s * -0.35);
     return T(e, s * 0.14, 0.22, 0);
   });
-  const eyes: G[] = [-1, 1].flatMap((s) => eye(0.08, pal.eye, "#1a0a10", 6 + s).map((g) => T(g, s * 0.11, 0.06, 0.22)));
-  const fangs: G[] = [-1, 1].map((s) => T(R(paint(horn(0.025, 0.09, 0, 4), "#fffaf0", 0.02, 8), Math.PI, 0, 0), s * 0.05, -0.08, 0.25));
+  const eyes: G[] = [-1, 1].flatMap((s) => eye(0.08, pal.eye, "#1a0a10", 6 + s, s).map((g) => T(g, s * 0.11, 0.06, 0.22)));
+  const fangs: G[] = [-1, 1].map((s) => T(R(paint(horn(0.035, 0.15, 0, 4), "#fffaf0", 0.02, 8), Math.PI, 0, 0), s * 0.05, -0.07, 0.25));
   const mouth = T(paint(blob(0.09, 0.05, 0.04, 8, 0, 7, 4), "#c0202a", 0.04, 8), 0, -0.07, 0.24);
   fangs.push(mouth);
   const feet: G[] = [-1, 1].map((s) => T(paint(horn(0.04, 0.14, 0.2, 4), pal.bone, 0.05, 9), s * 0.1, -0.42, -0.02));
@@ -168,7 +168,7 @@ function grubgob(): ModelDef {
     R(e, 0.2, 0, s * -1.25);
     return T(e, s * 0.3, 0.06, -0.02);
   });
-  const eyes: G[] = [-1, 1].flatMap((s) => eye(0.075, "#fff0b0", "#100804", 15 + s).map((g) => T(g, s * 0.14, 0.06, 0.28)));
+  const eyes: G[] = [-1, 1].flatMap((s) => eye(0.075, "#fff0b0", "#100804", 15 + s, s).map((g) => T(g, s * 0.14, 0.06, 0.28)));
   const brow = paint(blob(0.26, 0.05, 0.07, 17, 0, 8, 4), dark, 0.05, 17);
   T(brow, 0, 0.15, 0.3);
   const hornG = paint(horn(0.07, 0.24, 0.25, 6), bone, 0.04, 18);
@@ -231,7 +231,7 @@ function snapvine(): ModelDef {
     for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) p.setY(i, p.getY(i) * 0.15);
   }
   const spots: G[] = [0, 1, 2, 3, 4].map((i) => T(paint(blob(0.07, 0.03, 0.07, 60 + i, 0, 6, 4), spot, 0.04, 60 + i), Math.cos(i * 1.3) * 0.22, 0.28 - (i % 2) * 0.04, Math.sin(i * 1.3) * 0.22 - 0.1));
-  const veyes: G[] = [-1, 1].flatMap((s) => eye(0.12, "#f4e040", "#120c04", 66 + s).map((g) => T(R(g, -0.5, s * 0.35, 0), s * 0.17, 0.22, 0.3)));
+  const veyes: G[] = [-1, 1].flatMap((s) => eye(0.075, "#ff3020", "#120c04", 66 + s, s).map((g) => T(R(g, -0.5, s * 0.35, 0), s * 0.17, 0.22, 0.3)));
   const thorns: G[] = [0, 1, 2, 3].map((i) => T(R(paint(horn(0.04, 0.16, -0.2, 4), "#2a4010", 0.05, 90 + i), -0.3, 0, (i - 1.5) * 0.5), (i - 1.5) * 0.12, 0.3, -0.25));
   spots.push(...veyes, ...thorns);
   const teethU: G[] = [];
@@ -266,15 +266,15 @@ function snapvine(): ModelDef {
 
 function hopper(kind: "hopplegs" | "emberhop"): ModelDef {
   const pal = kind === "hopplegs"
-    ? { shell: "#28367a", belly: "#4a5aa8", spot: "#e8c040", leg: "#1a2048", eye: "#f4f0ff", iris: "#101018" }
-    : { shell: "#c42a1e", belly: "#e0603a", spot: "#3a1010", leg: "#4a1410", eye: "#fff4e0", iris: "#101018" };
+    ? { shell: "#28367a", belly: "#4a5aa8", spot: "#e8c040", leg: "#1a2048", eye: "#ff3a20", iris: "#101018" }
+    : { shell: "#c42a1e", belly: "#e0603a", spot: "#3a1010", leg: "#4a1410", eye: "#ffd030", iris: "#101018" };
   const shell = paint2(blob(0.55, 0.42, 0.52, 4, 0.08, 12, 9), pal.belly, pal.shell, -0.15, 0.15, 4);
   const spots: G[] = [0, 1, 2, 3, 4, 5].map((i) => T(paint(blob(0.08, 0.04, 0.08, 10 + i, 0, 6, 4), pal.spot, 0.04, 10 + i), Math.cos(i * 1.05) * 0.34, 0.3 - (i % 2) * 0.05, Math.sin(i * 1.05) * 0.3 - 0.06));
-  const big = [-1, 1].flatMap((s) => eye(0.15, pal.eye, pal.iris, 20 + s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.17, 0.08, 0.42)));
+  const big = eye(0.19, pal.eye, pal.iris, 20, 0).map((g) => T(g, 0, 0.08, 0.46)); // one glaring eye (sheet)
   const iris = T(paint(blob(0.1, 0.03, 0.04, 21, 0, 6, 4), "#6a1a14", 0.04, 21), 0, -0.14, 0.5);
   const lid = T(paint(blob(0.36, 0.08, 0.14, 22, 0, 8, 5), pal.shell, 0.06, 22), 0, 0.24, 0.36);
   const hornG = T(paint(horn(0.07, 0.26, -0.3, 5), pal.spot, 0.05, 23), 0, 0.38, 0.05);
-  const fangs: G[] = [-1, 1].map((s) => T(R(paint(horn(0.04, 0.14, 0, 4), "#fffaf0", 0.03, 24), Math.PI, 0, 0), s * 0.14, -0.2, 0.4));
+  const fangs: G[] = [-1, 1].map((s) => T(R(paint(horn(0.055, 0.22, -0.15, 4), "#fffaf0", 0.03, 24), Math.PI, 0, 0), s * 0.14, -0.18, 0.42));
   const bodyG = merge([shell, ...spots, ...big, iris, lid, hornG, ...fangs]);
   // leg: an upper segment out + up, then a knee and a long shin down to a pointed foot (spider-ish, but chunky)
   const upperL = paint(limb(0.09, 0.07, 0.45, 6), pal.leg, 0.08, 30);
