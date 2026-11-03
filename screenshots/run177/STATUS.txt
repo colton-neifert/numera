@@ -1,24 +1,25 @@
-Run 177 day resume — 2026-11-03 ~12:00 PM CT (America/Chicago)
+Run 177 day resume — 2026-11-03 ~12:23 PM CT (America/Chicago)
 
 DONE this slice
-- ZTARGET_STRAFE: OoT locked sidestep walk (+ stronger thigh/lean); backflip only while locked.
-  Commits 072755b, 8ee78a3, c0a1d5d. Probe PASS: screenshots/run177/ztarget/
-- BOSS_WEAK: Thornmantis sling/bow eye; Ashmaw tip on breath-start + roomier mouthCatch;
-  Brinecoil cyan lure. f1392b0, dec5818, 03dfb8b. Probes: bossweak/, brinecoil/
-- HEAVY_TVISOR + HEAVY_BULK: T-visor; thicker pauldrons/arms/thighs/greaves. 775e4c9, 06a4f44
-- AIM_CLOSE + aimWink. 4f6ad02
-- SONG_CLOSE. f66523e
-- RUN_FEEL: punchier sprint gait + foot-plant cam bob. d4c6af5
-- BOTTLE_LOOK: close cam after catch (this commit)
+- HOOK_LASER: thicker tip-origin aim laser + end dot; shoulder fallback if tip missing;
+  no laser/dot when open air past 22 m; gold lock on wood. Commit 2953980.
+  Probe PASS: screenshots/run177/hook/ (on-post, out-of-range, held)
+- COIN_SPIN: green/blue/red/gold field drops bob + spin; tinted pickup hint.
+  Probe: screenshots/run177/coins/ (lineup, close)
+- SONG verified (no code change): ghost notes → solid yellow; "You played …!".
+  Probe PASS: screenshots/run177/song/
 
 DEPLOY / CHECKS
-- LIVE tracks HEAD after each deploy; npm test 364/364 earlier
-- Brinecoil cam-orbit recheck PASS
+- LIVE 20261103T182259Z-2953980 (https://numera.hppth.com)
+- npm test 364/364
 
 PRIOR (not reopened)
-- BRINECOIL_REBUILD 6899d02; phase 13 / App Store branding (NOT App Store–ready);
-  24 Fangs + placement; hook laser; song ghost→yellow; title; ledge climbs
+- ZTARGET_STRAFE, BOSS_WEAK, HEAVY_TVISOR/BULK, AIM_CLOSE, SONG_CLOSE, RUN_FEEL,
+  BOTTLE_LOOK, castle approach clear-keep, Brinecoil rebuild + cam-orbit PASS,
+  phase 13 / App Store branding (NOT App Store–ready), 24 Fangs
 
 REMAINS (hard stop 2:00 AM CT Wed Nov 4)
-- Real-device iPad Add-to-Home (human)
-- Broader OoT-feel leftovers; keep polishing through the block
+- Title attract / opening-field nits if still weak (castle approach already shot)
+- Three ledge climbs feel pass (snappy OoT hop/mantle/grab already in); re-probe if floaty
+- Broader OoT-feel / HUD polish while probing
+- Real-device iPad Add-to-Home (HUMAN-only)
