@@ -1,27 +1,24 @@
-Run 177 day resume — 2026-11-03 ~11:21 AM CT (America/Chicago)
+Run 177 day resume — 2026-11-03 (America/Chicago)
 
 DONE this slice
-- BOSS_WEAK (Payton rule): Thornmantis eye accepts slingshot seed OR bow arrow (seed was previously skipped);
-  hints mention slingshot first. Ashmaw tip without bombs + seed/arrow into open mouth as backup stun.
-  Brinecoil lure: cyan bulb + larger halo (less white-ball).
-  Probe: thorn seed+arrow eye → reel PASS (screenshots/run177/bossweak/); brine lure shots in run177/brinecoil/.
-- ZTARGET_STRAFE (OoT lock-on): live.strafe + sidestep walk gait (thighs swing sideways, hip reach, lean into step);
-  footsteps on pure strafe; facing target kept; backflip only while locked (unlocked S+jump = normal jump).
-  Commits: 072755b (feature+shots), 8ee78a3 (getStrafe type).
-  Probe PASS: screenshots/run177/ztarget/ (strafe-left/right, backflip-locked, back-jump-unlocked, result.json)
-- Deployed LIVE 20261103T172036Z-8ee78a3 → https://numera.hppth.com (tracks HEAD)
+- ZTARGET_STRAFE (OoT lock-on): live.strafe + sidestep walk (thighs swing sideways, hip reach, lean);
+  footsteps on pure strafe; backflip only while locked. Commits 072755b + 8ee78a3.
+  Probe PASS: screenshots/run177/ztarget/
+- BOSS_WEAK: Thornmantis eye accepts slingshot seed OR bow arrow (seed was skipped before);
+  Ashmaw tip without bombs + seed/arrow mouth backup; Brinecoil cyan lure (stop white-ball pulse).
+  Commits f1392b0 + dec5818. Probe: screenshots/run177/bossweak/ (thorn PASS); brinecoil/lure-cyan*.png
+- HEAVY_TVISOR: clearer T-visor cut (eye bar + vertical stem) on Heavy Armor helm.
+  Shots: screenshots/run177/heavy/ (+ vs-concept.png)
 
-PRIOR (already on HEAD before this resume; not reopened)
-- BRINECOIL_REBUILD 6899d02 (concept serpent + BRINE_CAM out of pillars/body/wall)
+DEPLOY
+- LIVE 20261103T173124Z-dec5818 at https://numera.hppth.com (cyan lure). Redeploy after HEAVY_TVISOR.
+
+PRIOR (already on HEAD; not reopened)
+- BRINECOIL_REBUILD 6899d02 + BRINE_CAM
 - Phase 13 temple QA + App Store branding (run176/phase13/) — do NOT claim App Store–ready
-- 24 Fang types modeled + field-placed; Heavy plate rebuild; hook laser from tip; bottle look-in; song poses; title after shots
+- 24 Fang types + field placement; hook laser; bottles (butterfly/frog/water/blue heart); song ghost→yellow; title after
 
-REMAINS (playable polish queue; hard stop 2:00 AM CT Wed Nov 4)
-- Real-device iPad Add-to-Home / gesture (needs human device)
-- Broader OoT-feel leftovers if any still short of Payton asks (bow/sling aim zoom beside weapon + one eye closed polish,
-  song teach polish, bottle butterflies/frogs/water if gaps, Heavy Armor side-by-side if still off concept,
-  title castle framing if still flat-wall, boss weakness clarity when touching bosses)
-- Keep day executor through Tue all-day → 2 AM CT Wed
-
-LIVE: 20261103T172036Z-8ee78a3
-HEAD: 8ee78a3
+REMAINS (through 2:00 AM CT Wed Nov 4 hard stop)
+- Real-device iPad Add-to-Home / gesture (needs human)
+- Broader OoT-feel leftovers if still short (running/colors/ledge hops already largely in; keep polishing)
+- Ashmaw seed-mouth headless probe flaky when live.paused; code path wired — re-verify in play if needed

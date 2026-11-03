@@ -1810,7 +1810,10 @@ function Stud({ geo, y, dphi, sd, col = H_STEEL_LT, s = 1 }: { geo: THREE.Buffer
 }
 function HeavyHelm() {
   const g = useMemo(() => {
-    const inSlit = (y: number, d: number) => y > SLIT.y0 && y < SLIT.y1 && d > SLIT.a0 && d < SLIT.a1;
+    // Run 177 HEAVY_TVISOR: concept T-visor — wide eye bar + short vertical stem (not two black boxes + a line).
+    const inSlit = (y: number, d: number) =>
+      (y > SLIT.y0 - 0.01 && y < SLIT.y1 + 0.012 && d > SLIT.a0 && d < SLIT.a1) ||
+      (y > 0.64 && y < SLIT.y0 && d < 0.11);
     const slitRim = (sd: number, yy: number) => tube(Array.from({ length: 9 }, (_, k) => helmPt(yy, SLIT.a0 + ((SLIT.a1 - SLIT.a0) * k) / 8, sd, 0.002)), 0.0075, 24, 5);
     const slitEnd = (sd: number, a: number) => tube([helmPt(SLIT.y1, a, sd, 0.002), helmPt((SLIT.y0 + SLIT.y1) / 2, a, sd, 0.003), helmPt(SLIT.y0, a, sd, 0.002)], 0.0075, 6, 5);
     // the visor plate border: across the brow above the slit and down both sides to the jaw
