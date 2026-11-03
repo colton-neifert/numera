@@ -1,12 +1,14 @@
 {
-  "wink": {
+  "mid": {
+    "holding": "bow",
+    "pull": 1,
     "wink": true,
-    "pull": 0,
-    "holding": "bow"
+    "paused": false
   },
-  "wink2": {
-    "wink": true,
-    "pull": 0,
-    "holding": "sling"
-  }
+  "mid2": {
+    "holding": "sling",
+    "pull": 1,
+    "wink": true
+  },
+  "pass": true
 }
