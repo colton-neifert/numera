@@ -221,7 +221,6 @@ import { darkWorld } from "./darkProps";
 import { HipLantern, RelicHazards } from "./relicPlay";
 import { EmberBats } from "./emberBat";
 import { ForestFoes } from "./forestFoes";
-import { CompendiumFoes } from "./compendium/CompendiumFoes";
 import { LavaSpouts } from "./lavaSpout";
 import { LavaBridge } from "./lavaBridge";
 import { CrackedWalls } from "./crackedWalls";
@@ -7108,7 +7107,6 @@ function WorldScene({
       {worldId === "marsh" ? <Brinecoil /> : null}
       {worldId === "crater" ? <EmberBats worldId={worldId} /> : null}
       {worldId === "cavern" ? <ForestFoes worldId={worldId} /> : null}
-      {worldId === "meadow" ? <CompendiumFoes /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}
       {worldId === "crater" ? <CrackedWalls /> : null}
