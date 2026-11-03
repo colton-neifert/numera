@@ -1,23 +1,25 @@
-Brief 20 phase 13 + App Store branding (2026-11-03 ~10:30 AM CT)
+Brief 20 phase 13 + App Store branding (2026-11-03 ~10:35 AM CT)
 
 DONE (phase 13)
 - wayDone + castle altar, iPad HUD, old-save matrix, boss roar loudness
 - Real-input temple cores (crater/marsh/cavern) + cavern east lever PASS
 - Jewel+relic walk-on with boss quest flags; jewel-claim.json all ok
   shots: screenshots/run176/phase13/temples/
+- qa-save-roundtrip RESULT ok; order.test.mjs 15/15
 
 DONE (App Store branding)
-- Meta description fixed (was math-academy; now Legend of Numera)
-- PWA manifest name Numera on numera.hppth.com (was Grok App)
+- Meta description: Legend of Numera (was math-academy)
+- PWA/install name Numera on numera.hppth.com (was Grok App)
+  verified: manifest + "?install=1&platform=ios" → "Add Numera to your Home Screen"
 - site.json description for OG
-- PWA icons: jewel/hero art at 180/192/512 (was blank dark square)
-  shots: screenshots/run176/phase13/appstore/icon-{180,192,512}.png
-  live manifest lists all three; icon-512.png 200 OK
+- PWA icons jewel/hero art at 180/192/512 (supersampled); was blank dark 180
+  shots: screenshots/run176/phase13/appstore/
 
 REMAINS (do NOT claim App Store–ready)
-- Real-device iPad gesture / Add-to-Home check
+- Real-device iPad gesture / Add-to-Home check (emulator limited)
 - Maskable icon purpose not added
+- CF may cache old icon-512 briefly (max-age 14400)
 - Broader playable polish / checklist leftovers still open
 
-LIVE: 20261103T162643Z-e2bf961
-HEAD: e2bf961
+LIVE: 20261103T163030Z-abf99ab
+HEAD: abf99ab
