@@ -54,8 +54,8 @@ export function ledgeKind(rise: number): LedgeKind | null {
   if (rise <= 2.4) return "grab";
   return null;
 }
-/** Snappier OoT-feel timings (was hop 0.5 / mantle 1.05 / grab 1.55). */
-export const LEDGE_DUR: Record<LedgeKind, number> = { hop: 0.42, mantle: 0.92, grab: 1.35 };
+/** Run 177 LEDGE_SNAP: snappier OoT auto-ledge (was hop 0.42 / mantle 0.92 / grab 1.35). */
+export const LEDGE_DUR: Record<LedgeKind, number> = { hop: 0.34, mantle: 0.78, grab: 1.15 };
 
 const sstep = (u: number) => u * u * (3 - 2 * u);
 const seg = (u: number, a: number, b: number) => Math.max(0, Math.min(1, (u - a) / (b - a)));
