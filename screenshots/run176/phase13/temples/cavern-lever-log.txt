@@ -1,0 +1,14 @@
+plates {"x":0,"z":16.2,"y":0,"paused":false,"story":false,"switchOn":false,"platesOn":true,"hint":"","holding":"none"}
+at door0 {"x":0,"z":6.024204818535382,"d":0.5242048185353818}
+through0 {"x":0,"z":-2.4216732388571813}
+hub center {"x":0,"z":-110.5259636841143,"d":1.474036315885698,"hint":""}
+alcove mouth {"x":27.860545861588783,"z":-111.99265855484222,"d":0.13964724679355345}
+near lever {"x":47.23067039361809,"z":-110.84555970237518,"d":0.7706774485712286,"switchOn":false}
+KeyV#0 switchOn=false at=47.2,-110.8 hint=
+KeyV#1 switchOn=false at=47.2,-110.8 hint=
+KeyV#2 switchOn=false at=47.2,-110.8 hint=
+KeyV#3 switchOn=false at=47.2,-110.8 hint=
+KeyV#4 switchOn=false at=47.2,-110.8 hint=
+KeyV#5 switchOn=false at=47.2,-110.8 hint=
+walk-no-blade {"switchOn":true,"x":48,"z":-112}
+PASS cavern east lever

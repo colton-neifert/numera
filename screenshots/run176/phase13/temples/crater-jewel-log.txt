@@ -1,0 +1,4 @@
+gem {"x":0,"z":-538,"color":"#c42838","emissive":"#e04040"}
+after warp {"x":0.4,"z":-537.6,"gems":{"emerald":false,"ruby":false,"sapphire":false},"relics":{"water":false,"heat":false,"lantern":false,"wear":""},"hint":"","liftUp":false,"roomWarp":false,"speed":0}
+final {"x":0.4,"z":-537.6,"gems":{"emerald":false,"ruby":false,"sapphire":false},"relics":{"water":false,"heat":false,"lantern":false,"wear":""},"hint":"","liftUp":false,"speed":0}
+FAIL crater jewel+heat

@@ -1,0 +1,80 @@
+[
+  {
+    "W": "crater",
+    "ok": true,
+    "gem": {
+      "x": 0,
+      "z": -538,
+      "color": "#c42838",
+      "emissive": "#e04040"
+    },
+    "got": {
+      "gems": {
+        "emerald": false,
+        "ruby": true,
+        "sapphire": false
+      },
+      "water": false,
+      "heat": true,
+      "lantern": false,
+      "screen": "overworld",
+      "world": "crater",
+      "x": 0.1300203454073371,
+      "z": -537.814256649418,
+      "liftUp": false,
+      "hint": ""
+    }
+  },
+  {
+    "W": "marsh",
+    "ok": true,
+    "gem": {
+      "x": 0,
+      "z": -665,
+      "color": "#2a58c8",
+      "emissive": "#3a70e0"
+    },
+    "got": {
+      "gems": {
+        "emerald": false,
+        "ruby": true,
+        "sapphire": true
+      },
+      "water": true,
+      "heat": true,
+      "lantern": false,
+      "screen": "overworld",
+      "world": "marsh",
+      "x": -7.003886442958736e-18,
+      "z": -665.0269683643328,
+      "liftUp": false,
+      "hint": ""
+    }
+  },
+  {
+    "W": "cavern",
+    "ok": true,
+    "gem": {
+      "x": 0,
+      "z": -666,
+      "color": "#e07a28",
+      "emissive": "#e89840"
+    },
+    "got": {
+      "gems": {
+        "emerald": true,
+        "ruby": true,
+        "sapphire": true
+      },
+      "water": true,
+      "heat": true,
+      "lantern": true,
+      "screen": "overworld",
+      "world": "cavern",
+      "x": -1.0892560562789111e-17,
+      "z": -666.0887874198671,
+      "liftUp": false,
+      "hint": ""
+    }
+  }
+]

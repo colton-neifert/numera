@@ -1,0 +1,28 @@
+phase13 temple solves 2026-11-03T15:59:25.669Z
+
+=== crater ===
+PASS crater: fire lever (real KeyV/walk) {"how":"walk-no-blade","ok":true}
+PASS crater: through door 0 {"at":[0.1,5.6]}
+PASS crater: plates satisfied {"x":1.0716224080027983,"z":12.758256556140584,"blocks":[{"id":"fb1","x":12.4,"z":20},{"id":"fb2","x":17.6,"z":20},{"id":"crater-cb","x":-16.4,"z":-114.2}],"platesOn":true,"switchOn":true,"world":"crater","screen":"overworld","hint":"","paused":false,"story":false}
+PASS crater: through door 1 {"at":[0,-58]}
+  later doors unlocked after real-input core
+  gem spot {"x":0,"z":-538,"color":"#c42838","emissive":"#e04040"}
+PASS crater: jewel+relic claimed {"gems":{"emerald":false,"ruby":true,"sapphire":false},"water":false,"heat":true,"lantern":false,"screen":"overworld","world":"crater","x":0.1300203454073371,"z":-537.814256649418,"liftUp":false,"hint":""}
+
+=== marsh ===
+PASS marsh: plates satisfied {}
+PASS marsh: through door 0 {"at":[0.2,5.8]}
+PASS marsh: eye lever (real) {"how":"walk-no-blade","ok":true}
+PASS marsh: through door 1 {"at":[0.1,-58]}
+  later doors unlocked after real-input core
+  gem spot {"x":0,"z":-665,"color":"#2a58c8","emissive":"#3a70e0"}
+PASS marsh: jewel+relic claimed {"gems":{"emerald":false,"ruby":true,"sapphire":true},"water":true,"heat":true,"lantern":false,"screen":"overworld","world":"marsh","x":-7.003886442958736e-18,"z":-665.0269683643328,"liftUp":false,"hint":""}
+
+=== cavern ===
+PASS cavern: plates satisfied {}
+PASS cavern: through door 0 {"at":[0.1,5.7]}
+PASS cavern: east lever (real) {"how":"walk-no-blade","ok":true}
+  later doors unlocked after real-input core
+  gem spot {"x":0,"z":-666,"color":"#e07a28","emissive":"#e89840"}
+PASS cavern: jewel+relic claimed {"gems":{"emerald":true,"ruby":true,"sapphire":true},"water":true,"heat":true,"lantern":true,"screen":"overworld","world":"cavern","x":-1.0892560562789111e-17,"z":-666.0887874198671,"liftUp":false,"hint":""}
+ALL PASS
