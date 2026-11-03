@@ -779,12 +779,12 @@ const FLUTE_R_NEAR = [1.727, -0.105, -0.165, 1.328, 0.027, 0.005, -0.922, 0.014,
 const FLUTE_R_FAR = [1.729, -0.064, 0.126, 1.298, -0.08, -0.042, -0.905, -0.088, -0.093];
 
 /** Run 176 SONG_POSE: Mira cradles the harp at her chest and plucks with the right hand (not the side-blown flute hold). */
-const HARP_L = [1.15, 0.15, 0.55, 0.85, 0.1, -0.2, -0.4, 0.35, -0.25];
-const HARP_R_REST = [0.95, -0.05, -0.35, 1.05, -0.1, 0.15, -0.55, -0.2, 0.25];
-const HARP_R_PLUCK = [1.05, -0.12, -0.55, 1.15, -0.05, 0.25, -0.35, -0.35, 0.4];
-/** Run 176 SONG_POSE: Tallow/Bram trumpet blow — both hands on the tube at the lips, cheeks out a touch. */
-const TRUMP_L = [1.85, 0.05, 0.35, 0.95, 0.0, -0.05, -0.7, 0.15, -0.2];
-const TRUMP_R = [1.75, -0.08, -0.25, 1.05, 0.05, 0.05, -0.65, -0.1, 0.15];
+const HARP_L = [1.55, 0.25, 0.85, 1.05, 0.15, -0.25, -0.55, 0.4, -0.3];
+const HARP_R_REST = [1.35, -0.1, -0.55, 1.25, -0.12, 0.2, -0.65, -0.25, 0.3];
+const HARP_R_PLUCK = [1.55, -0.2, -0.85, 1.4, -0.08, 0.35, -0.4, -0.45, 0.55];
+/** Run 176 SONG_POSE: Tallow/Bram trumpet blow — both hands up at the lips on the tube. */
+const TRUMP_L = [2.15, 0.12, 0.45, 1.15, 0.05, -0.08, -0.85, 0.2, -0.25];
+const TRUMP_R = [2.05, -0.12, -0.35, 1.2, 0.08, 0.08, -0.8, -0.15, 0.2];
 
 /** Run 96: a quaver (filled oval head, stem, one curled flag), about 10 cm tall, centred. Built once. */
 const QUAVER_GEO = (() => {
