@@ -199,6 +199,10 @@ import { AimReticle, aiming, aimCamPose } from "./aimReticle";
 const aimPose = { eye: new THREE.Vector3(), look: new THREE.Vector3() };
 const aimLook = new THREE.Vector3();
 const aimOn = { v: false };
+const songCamOn = { v: false };
+const songLook = new THREE.Vector3();
+const songLookTarget = new THREE.Vector3();
+
 import { ClimbWalls, collideWalls, grabWall, startWall, stepWall, dropWall, ledgeLift } from "./walls";
 import { Palisade, collidePalisade } from "./palisade";
 import { collideMoat, collideCastleGate } from "./moat";
@@ -4571,6 +4575,7 @@ function Player({
 
     if (consumeCamAlign()) orbit.current = 0;
     if (!aiming()) aimOn.v = false;
+    if (!(live.ocarina && !live.mounted && !live.house && !live.swim)) songCamOn.v = false;
 
     // Run 158 b29 WALL_PATHS: low camera along a gate's canyon path (never up where the open top would show).
     const wpCam = worldId === "meadow" && onSurface() && !live.house && !live.shotCam && !live.balloonRide ? wallPathCam() : null;
@@ -4602,9 +4607,33 @@ function Player({
       aimCamPose(aimPose);
       if (!aimOn.v) aimLook.copy(aimPose.look);
       aimOn.v = true;
+      songCamOn.v = false;
       camera.position.lerp(aimPose.eye, 1 - Math.exp(-dt * 9));
       aimLook.lerp(aimPose.look, 1 - Math.exp(-dt * 12));
       camera.lookAt(aimLook);
+      mktCam.current = false;
+    } else if (live.ocarina && !live.mounted && !live.house && !live.swim) {
+      // Run 176 SONG_PLAY: close on the hero's face and hands on the ocarina/flute, gentle sway (OoT play camera).
+      const fy = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
+      const rx = Math.cos(live.yaw), rz = -Math.sin(live.yaw);
+      const sway = Math.sin(live.playT * 1.35) * 0.08;
+      const bob = Math.sin(live.playT * 2.1) * 0.04;
+      const eye = camDesired.current;
+      eye.set(
+        live.x + fy * 1.15 + rx * (0.42 + sway),
+        live.y + 1.72 + bob,
+        live.z + fz * 1.15 + rz * (0.42 + sway),
+      );
+      const lx = live.x + fy * 0.15 + rx * 0.12;
+      const ly = live.y + 1.62 + bob * 0.5;
+      const lz = live.z + fz * 0.15 + rz * 0.12;
+      if (!songCamOn.v) songLook.set(lx, ly, lz);
+      songCamOn.v = true;
+      aimOn.v = false;
+      camera.position.lerp(eye, 1 - Math.exp(-dt * 7));
+      songLookTarget.set(lx, ly, lz);
+      songLook.lerp(songLookTarget, 1 - Math.exp(-dt * 9));
+      camera.lookAt(songLook);
       mktCam.current = false;
     } else if (worldId === "meadow" && live.cine && wayCineCam()) {
       // Brief 20 phase 5: the Waystone Hollow cutscene camera (walk-in wide shot, two-shot, down the shaft).

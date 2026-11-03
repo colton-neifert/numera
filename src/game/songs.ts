@@ -35,11 +35,11 @@ export const SONGS: {
   blurb: string;
 }[] = [
   { id: "oak", name: "Oak’s Song", notes: "ADGFDSAD", beats: [1, 1, 1.5, 0.5, 1, 1, 0.5, 2], teacher: "mira", blurb: "The vale knows you. Doors listen." },
-  { id: "sun", name: "Sun’s Song", notes: "DGHGFDSA", beats: [0.75, 0.75, 1.5, 0.75, 0.75, 1, 0.75, 2], teacher: "tallow", blurb: "Turns night to morning. Fills hearts." },
+  { id: "sun", name: "Dawn Gleam", notes: "DGHGFDSA", beats: [0.75, 0.75, 1.5, 0.75, 0.75, 1, 0.75, 2], teacher: "tallow", blurb: "Turns night to morning. Fills hearts." },
   { id: "horse", name: "Bramble's Call", notes: "SDFGDSAS", beats: [0.5, 0.5, 0.5, 1.5, 0.75, 0.75, 1, 2], teacher: "hal", blurb: "Bramble knows this. She comes running." },
-  { id: "time", name: "Song of Time", notes: "ASDFGDSA", beats: [1, 1, 1, 1, 1.5, 1, 1, 2], teacher: "bram", blurb: "Takes you home. Opens the old clock." },
+  { id: "time", name: "Homeward Hymn", notes: "ASDFGDSA", beats: [1, 1, 1, 1, 1.5, 1, 1, 2], teacher: "bram", blurb: "Takes you home. Opens the old clock." },
   { id: "lull", name: "Nana’s Lullaby", notes: "DASADGFD", beats: [1.5, 1, 1, 1, 1.5, 1, 1, 2], teacher: "nana", blurb: "Lizards sleep. People remember you." },
-  { id: "storm", name: "Song of Storms", notes: "ADFHGDSA", beats: [0.5, 0.5, 0.5, 1, 1, 1, 1, 2], teacher: "willow", blurb: "Rain. The sky listens." },
+  { id: "storm", name: "Raincall", notes: "ADFHGDSA", beats: [0.5, 0.5, 0.5, 1, 1, 1, 1, 2], teacher: "willow", blurb: "Rain. The sky listens." },
 ];
 
 export const TEACH: Record<string, SongId> = Object.fromEntries(SONGS.map((s) => [s.teacher, s.id])) as Record<string, SongId>;
@@ -158,7 +158,7 @@ function applySong(id: SongId) {
       live.songOpen = true;
     } else {
       sfx.warp();
-      live.hint = "Song of Time. Home.";
+      live.hint = "Homeward Hymn. Home.";
       window.setTimeout(() => {
         live.x = 0;
         live.z = 12;
@@ -174,6 +174,6 @@ function applySong(id: SongId) {
     live.rainT = 22;
     sfx.ok();
     // Brief 20 phase 2: the sealed crag is gone (Fire is the first temple now), so the rain no longer breaks it.
-    live.hint = "Song of Storms. The sky listens.";
+    live.hint = "Raincall. The sky listens.";
   }
 }
