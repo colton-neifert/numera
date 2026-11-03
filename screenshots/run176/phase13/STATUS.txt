@@ -6,19 +6,18 @@ DONE (phase 13)
 - Jewel+relic walk-on with boss quest flags; jewel-claim.json all ok
   shots: screenshots/run176/phase13/temples/
 
-DONE (App Store branding, this session)
+DONE (App Store branding)
 - Meta description fixed (was math-academy; now Legend of Numera)
 - PWA manifest name Numera on numera.hppth.com (was Grok App)
-  appNameFromHost understands *.hppth.com; site.json title override
 - site.json description for OG
-- PWA icons: replaced blank dark 180 with jewel/hero favicon art;
-  added 192 + 512; manifest lists all three
+- PWA icons: jewel/hero art at 180/192/512 (was blank dark square)
   shots: screenshots/run176/phase13/appstore/icon-{180,192,512}.png
+  live manifest lists all three; icon-512.png 200 OK
 
 REMAINS (do NOT claim App Store–ready)
 - Real-device iPad gesture / Add-to-Home check
-- Broader playable polish still open (checklist leftovers, Brief 20 optional)
-- Maskable icon purpose not added (any-only)
+- Maskable icon purpose not added
+- Broader playable polish / checklist leftovers still open
 
-LIVE: 20261103T162437Z-ab5d6bf (pre-icon commit; redeploy after icon commit)
-HEAD: pending icon commit
+LIVE: 20261103T162643Z-e2bf961
+HEAD: e2bf961
