@@ -6854,6 +6854,23 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
   );
 }
 
+/** Run 177 COIN_SPIN: colored field drops bob and spin so value (green/blue/red/gold) reads clearly in-world. */
+function DropMesh({ d }: { d: (typeof live.drops)[number] }) {
+  const g = useRef<THREE.Group>(null);
+  const phase = useMemo(() => (d.x * 12.9898 + d.z * 78.233) % (Math.PI * 2), [d.x, d.z]);
+  useFrame(({ clock }) => {
+    if (!g.current) return;
+    const t = clock.elapsedTime;
+    g.current.position.y = heightAt(d.x, d.z) + 0.38 + Math.sin(t * 2.6 + phase) * 0.1;
+    g.current.rotation.y = t * 1.7 + phase;
+  });
+  return (
+    <group ref={g} position={[d.x, heightAt(d.x, d.z) + 0.38, d.z]}>
+      {d.kind === "heart" ? <HeartContainerMesh scale={0.45} blue={(d.n || 1) >= 4} /> : <RupeeMesh tint={rupeeTintFor(d.n || 1)} scale={0.78} />}
+    </group>
+  );
+}
+
 function Drops() {
   const [, bump] = useState(0);
   const n = useRef(0);
@@ -6868,7 +6885,14 @@ function Drops() {
           // Run 176: blue hearts (n >= 4) refill every heart; red hearts heal one.
           if ((d.n || 1) >= 4) { g.healAll(); live.hint = "A blue heart! Every heart filled."; }
           else g.healGrass();
-        } else if (d.kind === "coin") g.addCoins(d.n || 1);
+        } else if (d.kind === "coin") {
+          const got = g.addCoins(d.n || 1);
+          if (got > 0) {
+            const tint = rupeeTintFor(d.n || 1);
+            const label = tint === "green" ? "green" : tint === "blue" ? "blue" : tint === "red" ? "red" : "gold";
+            live.hint = got === 1 ? `A ${label} rupee!` : `${got} ${label} rupees!`;
+          }
+        }
         else if (d.kind === "arrow") g.addArrows(d.n || 3);
         else if (d.kind === "bomb") g.addBombs(d.n || 1);
         live.drops.splice(i, 1);
@@ -6884,9 +6908,7 @@ function Drops() {
   return (
     <group>
       {live.drops.map((d) => (
-        <group key={d.id} position={[d.x, heightAt(d.x, d.z) + 0.35, d.z]}>
-          {d.kind === "heart" ? <HeartContainerMesh scale={0.45} blue={(d.n || 1) >= 4} /> : <RupeeMesh tint={rupeeTintFor(d.n || 1)} scale={0.7} />}
-        </group>
+        <DropMesh key={d.id} d={d} />
       ))}
     </group>
   );

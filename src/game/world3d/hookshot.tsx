@@ -7,9 +7,10 @@ import { heightAt, ROCKS, treeSolids } from "./field";
 import { INNER_TREES, WALL_TREES } from "./forestPocket";
 
 /**
- * Run 152 GRAPPLE (Payton, item E): the grapple hook. While it's out a red laser shows where it would go; the dot
- * swells gold when it is on wood. Fire: the hook flies out (22 m). It sticks only to wood (tree trunks and the
- * wooden hook posts) and pulls you there. On anything else it clinks and comes back. An enemy in the way is hit.
+ * Run 152 GRAPPLE / Run 177 HOOK_LASER (Payton): the grapple hook. While it's out a red laser leaves the hook tip
+ * and ends in a small bright dot (gold on wood/rings). Open air past 22 m: no laser. Fire: the hook flies out
+ * (22 m). It sticks only to wood (tree trunks and the wooden hook posts) and pulls you there. On anything else it
+ * clinks and comes back. An enemy in the way is hit.
  */
 export const HOOK_RANGE = 22;
 /** Wooden target posts (bullseye) in the meadow: across the east stream and by the home field. */
@@ -212,15 +213,19 @@ export function HookFx() {
     };
     chain.current.visible = Boolean(h);
     tip.current.visible = Boolean(h);
-    // Run 175 HOOK_AIM: the laser starts at the spike of the hook in his hand and ends in a small dot on what it
-    // hits. Nothing in range (open air out to 22 m): no laser and no dot at all.
+    // Run 177 HOOK_LASER: laser starts at the hook tip (fallback: shoulder aim if tip missing), ends in a small
+    // bright dot; open air out to 22 m = no laser/dot. Gold lock on wood/rings; red otherwise.
     let show = false;
     if (out && !h) {
       const a = hookAim();
       const hit = a.wood || a.mover !== null || a.foe !== null || a.d < HOOK_RANGE - 0.01;
       if (!tipObj.current || !tipObj.current.parent) tipObj.current = scene.getObjectByName("heroHookTip") ?? null;
-      if (hit && tipObj.current) {
-        tipObj.current.getWorldPosition(from);
+      if (hit) {
+        if (tipObj.current) tipObj.current.getWorldPosition(from);
+        else {
+          const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
+          from.set(live.x + fx * 0.55, live.y + AIM_Y + 0.12, live.z + fz * 0.55);
+        }
         const y1 = heightAt(a.x, a.z) + AIM_Y;
         v.set(a.x - from.x, y1 - from.y, a.z - from.z);
         const l = v.length();
@@ -232,7 +237,7 @@ export function HookFx() {
           laser.current.scale.set(1, l, 1);
           const lock = a.wood || a.mover !== null;
           dot.current.position.set(a.x, y1, a.z);
-          dot.current.scale.setScalar(lock ? 1.5 : 1);
+          dot.current.scale.setScalar(lock ? 1.65 : 1.15);
           dotMat.current.color.set(lock ? "#ffd040" : "#ff2a2a");
         }
       }
@@ -248,11 +253,11 @@ export function HookFx() {
   return (
     <>
       <mesh ref={laser} visible={false}>
-        <cylinderGeometry args={[0.008, 0.008, 1, 5]} />
-        <meshBasicMaterial color="#ff1a1a" transparent opacity={0.8} depthWrite={false} toneMapped={false} />
+        <cylinderGeometry args={[0.014, 0.014, 1, 6]} />
+        <meshBasicMaterial color="#ff1a1a" transparent opacity={0.92} depthWrite={false} toneMapped={false} />
       </mesh>
       <mesh ref={dot} visible={false}>
-        <sphereGeometry args={[0.05, 10, 8]} />
+        <sphereGeometry args={[0.065, 10, 8]} />
         <meshBasicMaterial ref={dotMat} color="#ff2a2a" toneMapped={false} />
       </mesh>
       <mesh ref={chain} visible={false}>

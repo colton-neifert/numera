@@ -1,10 +1,88 @@
 {
-  "aim": {
-    "x": 13.999999999999998,
-    "z": -34.346410161513745,
-    "d": 20.653589838486255,
-    "wood": false,
-    "foe": null,
-    "mover": null
-  }
+  "res": [
+    {
+      "n": "on-post-close",
+      "d": 8.7,
+      "wood": true,
+      "foe": null,
+      "holding": "hook",
+      "itemsAway": false,
+      "tip": [
+        86.19,
+        4.13,
+        12.12
+      ],
+      "lasers": 1,
+      "dots": 1,
+      "laserPos": [
+        86.1,
+        4.21,
+        8.21
+      ],
+      "tipVisibleParent": true,
+      "dotColor": "ffd040"
+    },
+    {
+      "n": "on-post",
+      "d": 8.7,
+      "wood": true,
+      "foe": null,
+      "holding": "hook",
+      "itemsAway": false,
+      "tip": [
+        86.19,
+        4.13,
+        12.12
+      ],
+      "lasers": 1,
+      "dots": 1,
+      "laserPos": [
+        86.1,
+        4.21,
+        8.21
+      ],
+      "tipVisibleParent": true,
+      "dotColor": "ffd040"
+    },
+    {
+      "n": "out-of-range",
+      "d": 22,
+      "wood": false,
+      "foe": null,
+      "holding": "hook",
+      "itemsAway": false,
+      "tip": [
+        86.88,
+        4.13,
+        13.19
+      ],
+      "lasers": 0,
+      "dots": 0,
+      "laserPos": null,
+      "tipVisibleParent": true
+    },
+    {
+      "n": "held-aim",
+      "d": 8.7,
+      "wood": true,
+      "foe": null,
+      "holding": "hook",
+      "itemsAway": false,
+      "tip": [
+        86.19,
+        4.13,
+        12.12
+      ],
+      "lasers": 1,
+      "dots": 1,
+      "laserPos": [
+        86.1,
+        4.21,
+        8.21
+      ],
+      "tipVisibleParent": true,
+      "dotColor": "ffd040"
+    }
+  ],
+  "errs": []
 }
