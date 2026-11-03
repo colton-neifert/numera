@@ -227,12 +227,27 @@ area = "phase13";
       id: "three-jewels",
       gems: { ruby: true, sapphire: true, emerald: true },
     });
+    // Old save nothing cleared: Fire shut until wayMet
+    cases.push({
+      id: "field-shut-until-garrow",
+      fireOpen: order.jewelOpen("crater", [], {}),
+      fireAfter: order.jewelOpen("crater", [], { wayMet: 1 }),
+    });
+    // Owned chest pays (pure)
+    const relics = await import("/src/game/relics.ts");
+    cases.push({
+      id: "owned-chest-pays",
+      bowOwned: relics.chestItemAlreadyOwned("bow", { hasBow: true }),
+      pay: relics.OWNED_CHEST_RUPEES,
+    });
     return { cases, keys: Object.keys(order) };
   });
   console.log("phase13 old-save matrix", JSON.stringify(matrix));
   for (const c of matrix.cases) {
     if (c.id === "old-fire-cleared" && c.marsh !== true) find("bug", "phase13", "old Fire clear should reveal marsh", JSON.stringify(c));
     if (c.id === "lift-waiting-garrow" && c.marsh !== false) find("bug", "phase13", "wayMet 2 should wait for Garrow before marsh", JSON.stringify(c));
+    if (c.id === "field-shut-until-garrow" && (c.fireOpen !== false || c.fireAfter !== true)) find("bug", "phase13", "Fire should stay shut until wayMet", JSON.stringify(c));
+    if (c.id === "owned-chest-pays" && (!c.bowOwned || c.pay !== 20)) find("bug", "phase13", "owned chest should pay 20 rupees", JSON.stringify(c));
   }
 }
 
@@ -270,8 +285,9 @@ const md = [
   "  puzzle door shows as 'not reached'. Treat those as leads to check, not confirmed bugs.",
   "- Bosses and puzzles are not solved by hand; each world is marked cleared through the store after the checks.",
   "- Floating/clipping is checked from positions (jumps > 3 m in 0.5 s); visual clipping still needs eyes.",
-  "- Brief 20 phase 13: WORLD_ORDER is asserted Fire→Water→Forest; wayDone altar pointer + a small old-save matrix",
-  "  (marsh reveal / wayMet 2) are spot-checked. Full temple real-input solves and iPad HUD / roar loudness are still manual.",
+  "- Brief 20 phase 13: WORLD_ORDER is asserted Fire→Water→Forest; wayDone altar pointer + old-save matrix",
+  "  (marsh reveal / wayMet 2) are spot-checked. Pure tests cover sealed mouths, owned-chest rupees, three-years line.",
+  "  Real-input temple solves + iPad HUD + roar loudness: screenshots/_r176phase13-qa.mjs and _r176phase13-temples.mjs.",
   "",
 ];
 writeFileSync("docs/qa-playthrough.md", md.join("\n"));
