@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import type { SpeciesId } from "./foeDefs";
 import { blob, eye, horn, lathe, limb, merge, paint, paint2, petal, wingFan } from "./foeGeo";
+import { gritAnt, hisslet, rookbeak, shellbug, stingtail, webskitter } from "./foeModels2";
 
 type G = THREE.BufferGeometry;
 export type Part = { name: string; geo: G; at: [number, number, number]; parent?: string };
@@ -306,6 +307,12 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "grubgob" ? grubgob()
       : sp === "snapvine" ? snapvine()
       : sp === "hopplegs" || sp === "emberhop" ? hopper(sp)
+      : sp === "stingtail" ? stingtail()
+      : sp === "gritant" ? gritAnt()
+      : sp === "shellbug" ? shellbug()
+      : sp === "webskitter" ? webskitter()
+      : sp === "hisslet" ? hisslet()
+      : sp === "rookbeak" ? rookbeak()
       : bat(sp);
     cache.set(sp, m);
   }

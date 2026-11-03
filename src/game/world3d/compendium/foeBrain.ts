@@ -139,6 +139,7 @@ export function inFront(f: Foe, hx: number, hz: number, cos = 0.34) {
 /** Can a hit land right now, and for how much? (OoT weakness rules, see the header.) */
 export function hitRule(f: Foe, def: Species, hero: HeroIn): { ok: boolean; mult: number } {
   const open = f.st === "stun" || f.st === "recover";
+  if (def.guard && !open && inFront(f, hero.x, hero.z, 0.5)) return { ok: false, mult: 1 };
   switch (def.ai) {
     case "charger":
       if (open) return { ok: true, mult: f.st === "stun" ? 2 : 1 };
@@ -246,7 +247,7 @@ export function stepFoe(f: Foe, dt: number, hero: HeroIn | null, solid: Solid | 
 
 function aiCalm(f: Foe, def: Species, dt: number, solid: Solid | null) {
   f.pose = Math.max(0, f.pose - dt * 2);
-  if (def.ai === "biter") {
+  if (def.ai === "biter" && def.speed <= 0) {
     f.st = "idle";
     return;
   }
@@ -308,9 +309,14 @@ function aiChase(f: Foe, def: Species, dt: number, dx: number, dz: number, d: nu
       break;
     }
     case "biter": {
-      turnTo(f, want, 3, dt);
+      turnTo(f, want, def.speed > 0 ? 5 : 3, dt);
       f.st = "idle";
-      if (d < def.sight && f.hurtCool <= 0) {
+      // rooted biters strike anything in reach; a slithering one (Hisslet) closes in first, then rears up
+      const reach = def.speed > 0 ? 3.2 : def.sight;
+      if (def.speed > 0 && d > reach) {
+        f.st = "move";
+        moveBy(f, (dx / d) * def.speed * dt, (dz / d) * def.speed * dt, solid);
+      } else if (d < reach && f.hurtCool <= 0) {
         set(f, "windup", 0.55);
         ev.push({ k: "attack" });
       }

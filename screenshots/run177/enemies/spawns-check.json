@@ -1,0 +1,50 @@
+[
+ {
+  "id": "a",
+  "x": -58,
+  "z": -166,
+  "swim": false,
+  "drift": 0,
+  "y": 3.26,
+  "area": "field",
+  "house": null,
+  "dungeon": false,
+  "ok": true
+ },
+ {
+  "id": "b",
+  "x": 54,
+  "z": -166,
+  "swim": false,
+  "drift": 112,
+  "y": 3.26,
+  "area": "field",
+  "house": null,
+  "dungeon": false,
+  "ok": false
+ },
+ {
+  "id": "c",
+  "x": -66,
+  "z": -160,
+  "swim": false,
+  "drift": 0,
+  "y": 2.44,
+  "area": "field",
+  "house": null,
+  "dungeon": false,
+  "ok": true
+ },
+ {
+  "id": "d",
+  "x": 70,
+  "z": -160,
+  "swim": false,
+  "drift": 4.02,
+  "y": 2.71,
+  "area": "field",
+  "house": null,
+  "dungeon": false,
+  "ok": false
+ }
+]

@@ -120,3 +120,33 @@ test("drop tables only roll real drop kinds; spawns use known species", () => {
   for (const s of SPAWNS) assert.ok(SPECIES[s.sp], s.id);
   assert.equal(new Set(SPAWNS.map((s) => s.id)).size, SPAWNS.length);
 });
+
+// ---- batch 2
+test("Stingtail: pincers guard its face; side hits land, and front hits land right after its tail strike", () => {
+  const f = makeFoe("s", "stingtail", 0, 0, 1);
+  f.yaw = 0; f.st = "idle";
+  const front = stepFoe(f, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null);
+  assert.ok(front.some((e) => e.k === "struck" && e.glance), "front glances");
+  const g = makeFoe("s2", "stingtail", 0, 0, 1);
+  g.yaw = 0; g.st = "idle";
+  const side = stepFoe(g, dt, hero(1.4, 0, { slash: { x: 0.7, z: 0, r: 2 } }), null);
+  assert.ok(side.some((e) => e.k === "struck" && !e.glance), "side lands");
+  const h = makeFoe("s3", "stingtail", 0, 0, 1);
+  h.yaw = 0; h.st = "recover"; h.t = 0.8;
+  const after = stepFoe(h, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null);
+  assert.ok(after.some((e) => e.k === "struck" && !e.glance), "front lands while it recovers");
+});
+
+test("Hisslet slithers in from afar before it rears up to strike", () => {
+  const f = makeFoe("h", "hisslet", 0, 0, 1);
+  let closest = 9;
+  const { seen } = run(f, 10, hero(0, 8), (f) => { closest = Math.min(closest, Math.hypot(f.x, f.z - 8)); });
+  assert.ok(closest < 3.3, `closed in ${closest}`);
+  assert.ok(seen.has("move") && seen.has("windup") && seen.has("attack"), [...seen].join());
+});
+
+test("Shellbug flips (stun) after ramming a raised shield", () => {
+  const f = makeFoe("b", "shellbug", 0, 0, 1);
+  const { seen } = run(f, 8, hero(0, 8, { shieldBlocks: true }));
+  assert.ok(seen.has("stun"), [...seen].join());
+});
