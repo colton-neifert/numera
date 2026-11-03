@@ -1,4 +1,4 @@
-Run 177 day resume — 2026-11-03 ~2:35 PM CT (America/Chicago)
+Run 177 day resume — 2026-11-03 ~2:45 PM CT (America/Chicago)
 
 DONE this block
 - ANIMAL_CALM (c40a5f9): walk-up never spooks hens/sheep/horse/deer; flee only unbroken
@@ -6,7 +6,7 @@ DONE this block
   Shots screenshots/run177/animals/
 - CLIFF_ARCH (52f30e8) + CLIFF_WARM (ffabb93): planted rock arches; warmer canyon browns;
   stronger grain. Probe screenshots/run177/cliffs/
-- CLIFF_FAR (this slice): far-range rock face breakup — world-space strata/blotch/cracks in
+- CLIFF_FAR (9abc975): far-range rock face breakup — world-space strata/blotch/cracks in
   rockDetailMaterial (survives tex mip washout); stronger canyonTex bands; larger ridge/
   range/canyon subdivide bulges; stronger vertex strata. Pier/arch plant gaps unchanged.
   Before/after: cliffs/*-before-far.png vs *-after.png + spawn-east-wall.
@@ -15,7 +15,7 @@ DONE this block
 - BALLOON_LAND: re-probed PASS (no snap-home). screenshots/run177/balloon/land.json
 - IRON/SKULL (ffabb93 + 10e2853): fuller iron shaft/plug + ironShin cuff fill; Skull Mask
   larger + stronger teal. Shots screenshots/run177/outfits/
-- IRON_CUFF (this slice): tighter rolled cuff on flared shaft; boot-local navy plug/collar/
+- IRON_CUFF (9abc975): tighter rolled cuff on flared shaft; boot-local navy plug/collar/
   disk fill so mouth does not read as an open bucket; slightly fuller trousers. Side still
   a hair wide by design (chunky iron). Shots outfits/iron-{front,side,q}.png
 - DUNGEON_ID phase-1 (88eefbe): Night Grave + Tide Hall signature rooms (room 3); fog;
@@ -23,13 +23,17 @@ DONE this block
 - Fix (537bdc5): dropped accidental CompendiumFoes import that broke typecheck.
 - DUNGEON_ID phase-2 (9e78d2b + atmos follow-up): all eight remaining SIG worlds now have
   real room-3 signature chambers (not pass-through).
-- Dungeon accents (this slice): music.ts lake/grove/hollow accents; puzzles.ts Tide Hall /
+- Dungeon accents: music.ts lake/grove/hollow accents; puzzles.ts Tide Hall /
   unseen-path hint text.
+- Light OoT-feel probe (this slice): short honest live probe of sprint stop, side-hop,
+  wall stand-off + review of prior RUN_FEEL / ZTARGET / LEDGE / HUD / meadow / title.
+  No further small high-value shipping nit found without a sprawling pass (e.g. full
+  side-hop pose redesign). Optionals for this day block are done.
 
 DEPLOY / CHECKS
-- LIVE 20261103T203344Z-9abc975 @ https://numera.hppth.com
-- HEAD 9abc975
-- npm test 404/404 (includes concurrent COMPENDIUM batch-2 unit tests — left alone)
+- LIVE 20261103T203344Z-9abc975 @ https://numera.hppth.com (unchanged; no code this slice)
+- HEAD (playable) 9abc975; STATUS commit follows
+- npm test 408/408 (includes concurrent COMPENDIUM unit tests — left alone)
 
 PRIOR (not reopened)
 - ZTARGET_STRAFE, HOOK_LASER, HUD_OOT, MEADOW_GREEN, COIN_SPIN, SONG, LEDGE_*, TITLE_GRASS,
@@ -37,7 +41,7 @@ PRIOR (not reopened)
   App Store branding (NOT ready)
 
 REMAINS (hard stop 2:00 AM CT Wed Nov 4)
-- Light OoT-feel only if time; cliff/iron optionals landed
+- Day-block optionals (cliff/iron/light OoT-feel) closed for this block
 - Untracked/WIP compendium on disk + batch-2 commit from concurrent agent — do NOT expand
   Fang-24 full place unless asked
 - Real-device iPad Add-to-Home (HUMAN-only)
