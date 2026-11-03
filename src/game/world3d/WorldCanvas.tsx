@@ -4656,7 +4656,7 @@ function Player({
 
     if (consumeCamAlign()) orbit.current = 0;
     if (!aiming()) aimOn.v = false;
-    if (!(live.ocarina && !live.mounted && !live.house && !live.swim)) songCamOn.v = false;
+    if (!(live.ocarina && !live.mounted && !live.house && !live.swim) && !(live.bottleLook > 0.15 && !live.mounted && !live.house && !live.swim)) songCamOn.v = false;
 
     // Run 158 b29 WALL_PATHS: low camera along a gate's canyon path (never up where the open top would show).
     const wpCam = worldId === "meadow" && onSurface() && !live.house && !live.shotCam && !live.balloonRide ? wallPathCam() : null;
@@ -4715,6 +4715,27 @@ function Player({
       camera.position.lerp(eye, 1 - Math.exp(-dt * 7));
       songLookTarget.set(lx, ly, lz);
       songLook.lerp(songLookTarget, 1 - Math.exp(-dt * 9));
+      camera.lookAt(songLook);
+      mktCam.current = false;
+    } else if (live.bottleLook > 0.15 && !live.mounted && !live.house && !live.swim && !live.ocarina) {
+      // Run 177 BOTTLE_LOOK: close on face + bottle after a catch (hand swipe then peer into the glass).
+      const fy = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
+      const rx = Math.cos(live.yaw), rz = -Math.sin(live.yaw);
+      const eye = camDesired.current;
+      eye.set(
+        live.x + fy * 1.05 + rx * 0.55,
+        live.y + 1.62,
+        live.z + fz * 1.05 + rz * 0.55,
+      );
+      const lx = live.x + fy * 0.2 + rx * 0.22;
+      const ly = live.y + 1.42;
+      const lz = live.z + fz * 0.2 + rz * 0.22;
+      if (!songCamOn.v) songLook.set(lx, ly, lz);
+      songCamOn.v = true;
+      aimOn.v = false;
+      camera.position.lerp(eye, 1 - Math.exp(-dt * 6.5));
+      songLookTarget.set(lx, ly, lz);
+      songLook.lerp(songLookTarget, 1 - Math.exp(-dt * 8));
       camera.lookAt(songLook);
       mktCam.current = false;
     } else if (worldId === "meadow" && live.cine && wayCineCam()) {
