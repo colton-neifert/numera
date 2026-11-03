@@ -445,27 +445,35 @@ function DungeonDoor({ d, open, slam, world }: { d: Door; open: boolean; slam?: 
           <meshLambertMaterial color={wood} transparent={glassy} opacity={glassy ? st.opacity : 1} depthWrite={!glassy} />
         </mesh>
         <DoorFace s={st} w={w} />
-        {/* Run 176 BOSS_BARS: iron portcullis over the boss slab (reads as metal bars slamming). */}
-        {d.need === "boss" ? (
-          <group position={[0, 0, 0.28]}>
-            {Array.from({ length: 8 }, (_, i) => (
-              <mesh key={i} position={[-w * 0.42 + (i * w * 0.84) / 7, 1.55, 0]} castShadow>
-                <boxGeometry args={[0.14, 3.05, 0.14]} />
-                <meshLambertMaterial color="#2e3038" />
-              </mesh>
-            ))}
-            {[0.55, 2.55].map((by) => (
-              <mesh key={by} position={[0, by, 0]} castShadow>
-                <boxGeometry args={[w - 0.22, 0.16, 0.16]} />
-                <meshLambertMaterial color="#3a3e48" />
-              </mesh>
-            ))}
-            <mesh position={[0, 3.15, 0]} castShadow>
-              <boxGeometry args={[w - 0.1, 0.22, 0.2]} />
-              <meshLambertMaterial color="#4a4e58" />
-            </mesh>
-          </group>
-        ) : null}
+        {/* Run 176 BOSS_BARS: iron portcullis on BOTH faces of the boss slab (arena look-back is from the south). */}
+        {d.need === "boss"
+          ? [-1, 1].map((side) => (
+              <group key={side} position={[0, 0, side * 0.32]}>
+                {Array.from({ length: 9 }, (_, i) => (
+                  <mesh key={i} position={[-w * 0.42 + (i * w * 0.84) / 8, 1.55, 0]} castShadow>
+                    <boxGeometry args={[0.2, 3.05, 0.18]} />
+                    <meshLambertMaterial color="#3a3e48" emissive="#1a1c22" emissiveIntensity={0.35} />
+                  </mesh>
+                ))}
+                {[0.45, 1.55, 2.65].map((by) => (
+                  <mesh key={by} position={[0, by, 0]} castShadow>
+                    <boxGeometry args={[w - 0.18, 0.2, 0.2]} />
+                    <meshLambertMaterial color="#4a4e58" />
+                  </mesh>
+                ))}
+                <mesh position={[0, 3.2, 0]} castShadow>
+                  <boxGeometry args={[w - 0.06, 0.28, 0.24]} />
+                  <meshLambertMaterial color="#5a5e68" />
+                </mesh>
+                {Array.from({ length: 9 }, (_, i) => (
+                  <mesh key={`t${i}`} position={[-w * 0.42 + (i * w * 0.84) / 8, 0.08, 0]} rotation={[Math.PI, 0, 0]}>
+                    <coneGeometry args={[0.09, 0.28, 5]} />
+                    <meshLambertMaterial color="#2e323a" />
+                  </mesh>
+                ))}
+              </group>
+            ))
+          : null}
         <mesh position={[0, 1.62, 0.17]} rotation={[0, 0, 0]}>
           <circleGeometry args={[0.26, 10]} />
           <meshLambertMaterial color={emblem} emissive={emblem} emissiveIntensity={open ? 0.12 : 0.5} />

@@ -1594,9 +1594,10 @@ function IronBoot() {
   const g = useMemo(() => {
     const heel = lat([[0.001, 0.025], [0.07, 0.025], [0.078, 0.012], [0.078, -0.022], [0.001, -0.022]], 18);
     return {
-      shaft: lat([[0.124, 0.27], [0.12, 0.24], [0.113, 0.17], [0.108, 0.09], [0.11, 0.03], [0.12, -0.03], [0.13, -0.08], [0.128, -0.12]], 24),
-      plug: lat([[0.001, 0.262], [0.116, 0.262], [0.116, 0.24]], 20),
-      cuff: new THREE.TorusGeometry(0.126, 0.024, 8, 30),
+      // Run 176: thicker mid-shin shaft + taller navy plug so skinny legs never poke into an open bucket.
+      shaft: lat([[0.132, 0.29], [0.128, 0.26], [0.12, 0.19], [0.114, 0.1], [0.116, 0.03], [0.124, -0.03], [0.134, -0.08], [0.13, -0.12]], 24),
+      plug: lat([[0.001, 0.285], [0.124, 0.285], [0.124, 0.22]], 20),
+      cuff: new THREE.TorusGeometry(0.134, 0.026, 8, 30),
       band: new THREE.TorusGeometry(0.117, 0.012, 6, 30),
       ankle: new THREE.TorusGeometry(0.118, 0.013, 6, 30),
       // Run 174: a rounded iron shoe, a raised round toe cap over its front and a thick rounded sole under it
@@ -1624,9 +1625,9 @@ function IronBoot() {
       <mesh geometry={g.shaft} castShadow>{lamb(C.iron, { kind: "metal", side: DS })}</mesh>
       {/* the trousers tucked in: a navy top over the gap between the leg and the shaft (no open bucket) */}
       <mesh geometry={g.plug}>{lamb("#1c2c4c", { kind: "cloth", side: DS })}</mesh>
-      <mesh geometry={g.cuff} position={[0, 0.262, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>{lamb(C.ironLt, { kind: "metal" })}</mesh>
-      <mesh geometry={g.band} position={[0, 0.2, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.9]}>{lamb(C.brass, { kind: "metal" })}</mesh>
-      {rivets(0.2, 0.127, 6, Math.PI / 6)}
+      <mesh geometry={g.cuff} position={[0, 0.282, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>{lamb(C.ironLt, { kind: "metal" })}</mesh>
+      <mesh geometry={g.band} position={[0, 0.21, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.9]}>{lamb(C.brass, { kind: "metal" })}</mesh>
+      {rivets(0.21, 0.135, 6, Math.PI / 6)}
       <mesh geometry={g.ankle} position={[0, 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(C.brass, { kind: "metal" })}</mesh>
       {/* the foot: a long rounded iron shoe with a big round toe cap */}
       <mesh geometry={g.foot} castShadow>{lamb(C.iron, { kind: "metal" })}</mesh>

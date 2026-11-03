@@ -1,6 +1,6 @@
 import { payOnce } from "./discovery";
 import { rockGeo } from "./rockMat";
-import { TorchPool } from "./torchPool";
+import { WallTorch as RealWallTorch } from "./wallTorch";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -68,25 +68,8 @@ function RoomTorches() {
 }
 
 function WallTorch({ x, z }: { x: number; z: number }) {
-  const flame = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
-    if (!flame.current) return;
-    const u = 0.72 + Math.sin(clock.elapsedTime * 9 + x) * 0.2;
-    flame.current.scale.setScalar(u);
-  });
-  return (
-    <group position={[x, 3.15, z]}>
-      <mesh>
-        <cylinderGeometry args={[0.055, 0.08, 0.62, 6]} />
-        {lamb("#4a3220")}
-      </mesh>
-      <mesh ref={flame} position={[0, 0.42, 0]}>
-        <sphereGeometry args={[0.11, 6, 5]} />
-        <meshLambertMaterial color="#e07038" emissive="#e07038" emissiveIntensity={1.35} />
-      </mesh>
-      <TorchPool wx={x} wy={3.15} wz={z} inward={x > 0 ? -1 : 1} />
-    </group>
-  );
+  // Run 176: was a dark stick + orange ball; now the real iron-bracket wood torch.
+  return <RealWallTorch x={x} y={3.15} z={z} inward={x > 0 ? -1 : 1} color="#ffa860" />;
 }
 
 function Pillar({ x, z, h = 8.4, r = 0.55 }: { x: number; z: number; h?: number; r?: number }) {

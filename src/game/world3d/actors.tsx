@@ -778,6 +778,14 @@ const FLUTE_L = [2.308, -0.26, 0.641, 0.761, -0.019, -0.016, -0.915, 0.285, -0.5
 const FLUTE_R_NEAR = [1.727, -0.105, -0.165, 1.328, 0.027, 0.005, -0.922, 0.014, 0.035];
 const FLUTE_R_FAR = [1.729, -0.064, 0.126, 1.298, -0.08, -0.042, -0.905, -0.088, -0.093];
 
+/** Run 176 SONG_POSE: Mira cradles the harp at her chest and plucks with the right hand (not the side-blown flute hold). */
+const HARP_L = [1.15, 0.15, 0.55, 0.85, 0.1, -0.2, -0.4, 0.35, -0.25];
+const HARP_R_REST = [0.95, -0.05, -0.35, 1.05, -0.1, 0.15, -0.55, -0.2, 0.25];
+const HARP_R_PLUCK = [1.05, -0.12, -0.55, 1.15, -0.05, 0.25, -0.35, -0.35, 0.4];
+/** Run 176 SONG_POSE: Tallow/Bram trumpet blow — both hands on the tube at the lips, cheeks out a touch. */
+const TRUMP_L = [1.85, 0.05, 0.35, 0.95, 0.0, -0.05, -0.7, 0.15, -0.2];
+const TRUMP_R = [1.75, -0.08, -0.25, 1.05, 0.05, 0.05, -0.65, -0.1, 0.15];
+
 /** Run 96: a quaver (filled oval head, stem, one curled flag), about 10 cm tall, centred. Built once. */
 const QUAVER_GEO = (() => {
   const head = new THREE.Shape();
@@ -1521,8 +1529,48 @@ export function Humanoid({
       if (rLeg.current) rLeg.current.rotation.z = -0.035 + sway * 0.03;
       if (root.current) root.current.rotation.z = sway * 0.07;
     };
+    // Run 176 SONG_POSE: Mira cradles harp left, right hand plucks (slides rest↔pluck).
+    const harpHold = () => {
+      fluteT.current += dt;
+      const ft = fluteT.current;
+      const sway = Math.sin(ft * 1.4);
+      const u = 0.5 + 0.5 * Math.max(-1, Math.min(1, Math.sin(ft * 2.1) * 2.4));
+      const L = HARP_L, A = HARP_R_REST, B = HARP_R_PLUCK;
+      const r = (i: number) => A[i]! + (B[i]! - A[i]!) * u;
+      setArms(L[0]!, L[1]!, L[2]!, r(0), r(1), r(2));
+      if (lFore.current) lFore.current.rotation.set(L[3]!, L[4]!, L[5]!);
+      if (rFore.current) rFore.current.rotation.set(r(3), r(4), r(5));
+      if (lHand.current) lHand.current.rotation.set(L[6]!, L[7]!, L[8]!);
+      if (rHand.current) rHand.current.rotation.set(r(6), r(7), r(8));
+      if (lArm.current) (lArm.current.position.x = -0.27), (lArm.current.position.z = -0.02);
+      if (head.current) head.current.rotation.set(0.08 + Math.sin(ft * 1.05) * 0.04, -0.12, sway * 0.04);
+      if (torso.current) {
+        torso.current.rotation.z = sway * 0.03;
+        torso.current.position.y = 0.58 + Math.sin(ft * 2.8) * 0.003;
+      }
+      if (root.current) root.current.rotation.z = sway * 0.04;
+    };
+    // Run 176 SONG_POSE: trumpet at the lips, both hands steady on the tube, gentle blow sway.
+    const trumpHold = () => {
+      fluteT.current += dt;
+      const ft = fluteT.current;
+      const sway = Math.sin(ft * 1.55);
+      const L = TRUMP_L, R = TRUMP_R;
+      setArms(L[0]!, L[1]!, L[2]!, R[0]!, R[1]!, R[2]!);
+      if (lFore.current) lFore.current.rotation.set(L[3]!, L[4]!, L[5]!);
+      if (rFore.current) rFore.current.rotation.set(R[3]!, R[4]!, R[5]!);
+      if (lHand.current) lHand.current.rotation.set(L[6]!, L[7]!, L[8]!);
+      if (rHand.current) rHand.current.rotation.set(R[6]!, R[7]!, R[8]!);
+      if (lArm.current) (lArm.current.position.x = -0.265), (lArm.current.position.z = -0.04);
+      if (head.current) head.current.rotation.set(0.12 + Math.sin(ft * 2.2) * 0.03, 0.08, sway * 0.03);
+      if (torso.current) {
+        torso.current.rotation.z = sway * 0.025;
+        torso.current.position.y = 0.58 + Math.sin(ft * 3.1) * 0.004;
+      }
+      if (root.current) root.current.rotation.z = sway * 0.035;
+    };
     if (!hero && teachWas.current && !teaching) {
-      // The teacher lowers the flute: undo the wrist bend and the shoulder shift (villagers have no per-frame reset).
+      // The teacher lowers the instrument: undo the wrist bend and the shoulder shift (villagers have no per-frame reset).
       if (lHand.current) lHand.current.rotation.set(0, 0, 0);
       if (rHand.current) rHand.current.rotation.set(0, 0, 0);
       if (lArm.current) (lArm.current.position.x = -0.285), (lArm.current.position.z = 0.02);
@@ -1530,7 +1578,9 @@ export function Humanoid({
     }
     teachWas.current = teaching;
     if (teaching) {
-      fluteHold();
+      if (harp) harpHold();
+      else if (trump) trumpHold();
+      else fluteHold();
       return;
     }
 
