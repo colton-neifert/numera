@@ -15,11 +15,13 @@ DONE (App Store branding)
 - PWA icons jewel/hero art at 180/192/512 (supersampled); was blank dark 180
   shots: screenshots/run176/phase13/appstore/
 
+DONE (ship hygiene)
+- PWA plugin tests 41/41 (cleared the 3 known og:image failures via empty-cwd isolation)
+
 REMAINS (do NOT claim App Store–ready)
 - Real-device iPad gesture / Add-to-Home check (emulator limited)
 - Maskable icon purpose not added
-- CF may cache old icon-512 briefly (max-age 14400)
 - Broader playable polish / checklist leftovers still open
 
 LIVE: 20261103T163030Z-abf99ab
-HEAD: abf99ab
+HEAD: see git log (test + STATUS commits after LIVE)
