@@ -1,0 +1,34 @@
+{
+  "waste": {
+    "ok": true,
+    "errs": []
+  },
+  "fen": {
+    "ok": true,
+    "errs": []
+  },
+  "spire": {
+    "ok": true,
+    "errs": []
+  },
+  "hollow": {
+    "ok": true,
+    "errs": []
+  },
+  "vault": {
+    "ok": true,
+    "errs": []
+  },
+  "echo": {
+    "ok": true,
+    "errs": []
+  },
+  "ridge": {
+    "ok": true,
+    "errs": []
+  },
+  "grove": {
+    "ok": true,
+    "errs": []
+  }
+}

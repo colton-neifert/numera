@@ -465,10 +465,10 @@ export const SIG_ATMOS: Partial<Record<SigWorld, { near: number; far: number; ti
   lake: { near: 0.8, far: 0.85, tint: "#0c4a66", k: 0.5 },
   waste: { near: 0.7, far: 0.78, tint: "#6a4018", k: 0.55 },
   fen: { near: 0.75, far: 0.82, tint: "#1a4030", k: 0.45 },
-  spire: { near: 0.55, far: 0.65, tint: "#c8e0f0", k: 0.5 },
-  hollow: { near: 0.6, far: 0.7, tint: "#4a1808", k: 0.6 },
+  spire: { near: 0.75, far: 0.85, tint: "#a8c8e0", k: 0.35 },
+  hollow: { near: 0.75, far: 0.85, tint: "#4a1808", k: 0.4 },
   vault: { near: 0.65, far: 0.75, tint: "#2a1838", k: 0.55 },
-  echo: { near: 0.5, far: 0.6, tint: "#1a1028", k: 0.7 },
+  echo: { near: 0.7, far: 0.8, tint: "#2a1840", k: 0.45 },
   ridge: { near: 0.7, far: 0.8, tint: "#607888", k: 0.4 },
   grove: { near: 0.75, far: 0.85, tint: "#1a3018", k: 0.45 },
 };
