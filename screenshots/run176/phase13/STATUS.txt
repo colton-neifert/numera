@@ -1,25 +1,24 @@
-Brief 20 phase 13 status (2026-11-03 ~10:25 AM CT; branding update ~10:30 AM CT)
+Brief 20 phase 13 + App Store branding (2026-11-03 ~10:30 AM CT)
 
-DONE
-- wayDone + castle altar objective (real talk-end hook at GARROW_AT world coords)
-  shots: waydone-garrow.png
-- iPad HUD portrait + landscape re-verified
-  shots: hud-portrait.png, hud-landscape.png
-- Old-save matrix pure tests (order.test.mjs + relics.test.mjs + townkit)
-- Boss roar loudness (roar-loudness.json)
-- Real-input temple cores: crater/marsh/cavern levers + plates + doors
-  shots under temples/; cavern east lever PASS (walk-no-blade)
-- Jewel+relic walk-on claim with boss quest flags (ashmaw/brinecoil/thornmantis)
-  jewel-claim.json all ok:true; summary fails:0
-- App Store branding gap closed:
-  - meta description was wrong ("math academy"); now Legend of Numera blurb
-  - PWA manifest name was "Grok App" on numera.hppth.com; appNameFromHost now
-    understands *.hppth.com, and renderWebManifest prefers site.json title
-  - site.json description added for OG
+DONE (phase 13)
+- wayDone + castle altar, iPad HUD, old-save matrix, boss roar loudness
+- Real-input temple cores (crater/marsh/cavern) + cavern east lever PASS
+- Jewel+relic walk-on with boss quest flags; jewel-claim.json all ok
+  shots: screenshots/run176/phase13/temples/
 
-REMAINS (App Store–ready — not claiming ready)
-- Broader checklist polish still open (horse stair message, store art/icon sizes
-  beyond 180, real-device iPad gesture check, optional Brief 20 polish leftovers).
-- Do NOT tell Payton App Store–ready yet.
+DONE (App Store branding, this session)
+- Meta description fixed (was math-academy; now Legend of Numera)
+- PWA manifest name Numera on numera.hppth.com (was Grok App)
+  appNameFromHost understands *.hppth.com; site.json title override
+- site.json description for OG
+- PWA icons: replaced blank dark 180 with jewel/hero favicon art;
+  added 192 + 512; manifest lists all three
+  shots: screenshots/run176/phase13/appstore/icon-{180,192,512}.png
 
-HEAD / LIVE: see latest deploy note after branding commit.
+REMAINS (do NOT claim App Store–ready)
+- Real-device iPad gesture / Add-to-Home check
+- Broader playable polish still open (checklist leftovers, Brief 20 optional)
+- Maskable icon purpose not added (any-only)
+
+LIVE: 20261103T162437Z-ab5d6bf (pre-icon commit; redeploy after icon commit)
+HEAD: pending icon commit

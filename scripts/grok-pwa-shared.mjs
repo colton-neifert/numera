@@ -177,9 +177,22 @@ export function renderWebManifest(hostHeader, opts = {}) {
       theme_color: "#0c0d10",
       icons: [
         {
+          src: "/__grok/icon-192.png",
+          sizes: "192x192",
+          type: "image/png",
+          purpose: "any",
+        },
+        {
+          src: "/__grok/icon-512.png",
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "any",
+        },
+        {
           src: "/__grok/icon-180.png",
           sizes: "180x180",
           type: "image/png",
+          purpose: "any",
         },
       ],
     },
