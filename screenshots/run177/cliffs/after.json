@@ -1,0 +1,62 @@
+[
+  {
+    "view": "stone-road-after",
+    "worstPierish": {
+      "gap": 8.97,
+      "c": [
+        249.7,
+        19.6,
+        -6.7
+      ],
+      "size": [
+        20.6,
+        4.5,
+        17
+      ]
+    }
+  },
+  {
+    "view": "stone-road-close",
+    "worstPierish": {
+      "gap": 8.97,
+      "c": [
+        249.7,
+        19.6,
+        -6.7
+      ],
+      "size": [
+        20.6,
+        4.5,
+        17
+      ]
+    }
+  },
+  {
+    "view": "north-pass-after",
+    "worstPierish": {
+      "gap": 7.39,
+      "c": [
+        -3.2,
+        17.3,
+        173.2
+      ],
+      "size": [
+        5.8,
+        3.9,
+        20.8
+      ]
+    }
+  },
+  {
+    "view": "east-field-after",
+    "worstPierish": {
+      "gap": -99
+    }
+  },
+  {
+    "view": "field-ridge-after",
+    "worstPierish": {
+      "gap": -99
+    }
+  }
+]

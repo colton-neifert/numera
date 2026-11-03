@@ -1,0 +1,58 @@
+{
+  "horse-walk-up": {
+    "startD": 12,
+    "push": 0.42,
+    "heroMax": 4.21,
+    "minD": 4.9,
+    "animalMoved": 0,
+    "animalVmax": 0,
+    "fled": false,
+    "frames": 186
+  },
+  "horseMountPrompt": {
+    "d": 170.9276506040692,
+    "hint": "",
+    "near": false
+  },
+  "horse-close-sprint": {
+    "startD": 8,
+    "push": 1,
+    "heroMax": 11.42,
+    "minD": 1.55,
+    "animalMoved": 0,
+    "animalVmax": 0,
+    "fled": false,
+    "frames": 50
+  },
+  "horse-long-run": {
+    "startD": 34,
+    "push": 1,
+    "heroMax": 11.5,
+    "minD": 12.33,
+    "animalMoved": 0,
+    "animalVmax": 0,
+    "fled": false,
+    "frames": 96
+  },
+  "hen-walk-up": {
+    "startD": 10,
+    "push": 0.42,
+    "heroMax": 4.2,
+    "minD": 79.53,
+    "animalMoved": 0.56,
+    "animalVmax": 1.7,
+    "fled": false,
+    "frames": 140
+  },
+  "hen-long-run": {
+    "startD": 32,
+    "push": 1,
+    "heroMax": 11.5,
+    "minD": 1.51,
+    "animalMoved": 1.4,
+    "animalVmax": 1.7,
+    "fled": false,
+    "frames": 91
+  },
+  "errors": []
+}

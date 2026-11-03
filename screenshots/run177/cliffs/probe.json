@@ -1,0 +1,3379 @@
+[
+  {
+    "view": "spawn-south-ridge",
+    "at": [
+      2,
+      -58
+    ],
+    "floaters": [
+      {
+        "gap": 175.54,
+        "size": [
+          2920.1,
+          161.6,
+          2892.8
+        ],
+        "c": [
+          50,
+          256.7,
+          -109.2
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 19.34,
+        "size": [
+          5.4,
+          4.6,
+          5.4
+        ],
+        "c": [
+          62.6,
+          25.6,
+          -114.4
+        ],
+        "thin": false,
+        "chain": "ConeGeometry<ConeGeometry<ConeGeometry<ConeGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 9.91,
+        "size": [
+          5,
+          5,
+          5
+        ],
+        "c": [
+          -71.9,
+          15.9,
+          -107.6
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 9.46,
+        "size": [
+          7.2,
+          7.2,
+          7.2
+        ],
+        "c": [
+          -72.8,
+          16.6,
+          -104.2
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 7.79,
+        "size": [
+          1.1,
+          2.2,
+          1.1
+        ],
+        "c": [
+          40.5,
+          20.8,
+          8.5
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.07,
+        "size": [
+          5.4,
+          5.4,
+          5.4
+        ],
+        "c": [
+          63.4,
+          17.5,
+          -29.8
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.26,
+        "size": [
+          5.1,
+          5.1,
+          5.1
+        ],
+        "c": [
+          57,
+          17.8,
+          -32.4
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.12,
+        "size": [
+          8.8,
+          8.8,
+          8.8
+        ],
+        "c": [
+          60,
+          18.9,
+          -31
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 4.64,
+        "size": [
+          2.6,
+          2.6,
+          0.8
+        ],
+        "c": [
+          61.3,
+          15.5,
+          -30.7
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 4.02,
+        "size": [
+          3.3,
+          2.3,
+          2.7
+        ],
+        "c": [
+          -66,
+          9.3,
+          -86.2
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 3.31,
+        "size": [
+          14.3,
+          6,
+          12.9
+        ],
+        "c": [
+          -48,
+          9.8,
+          -124
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.71,
+        "size": [
+          14.1,
+          5.9,
+          12.7
+        ],
+        "c": [
+          40,
+          9.9,
+          -52
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.68,
+        "size": [
+          12,
+          5,
+          11
+        ],
+        "c": [
+          50,
+          9.3,
+          -98
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          12,
+          5,
+          11
+        ],
+        "c": [
+          -34.4,
+          9.4,
+          -85.1
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          12,
+          5,
+          11
+        ],
+        "c": [
+          31.2,
+          9.4,
+          -87.2
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          -5.2,
+          9.1,
+          -84.6
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          18.2,
+          9.1,
+          -97.6
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          -32.6,
+          9.1,
+          -115.8
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          10.4,
+          9.1,
+          -126.2
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          -7.8,
+          9.1,
+          -121
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          -52.6,
+          9.1,
+          -102.2
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          44.2,
+          9.1,
+          -126.2
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          12.4,
+          5.3,
+          11.8
+        ],
+        "c": [
+          59.8,
+          9.5,
+          -123.6
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.57,
+        "size": [
+          17.9,
+          7.2,
+          16.1
+        ],
+        "c": [
+          20.8,
+          10.4,
+          -69
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.57,
+        "size": [
+          16.3,
+          6.7,
+          14.7
+        ],
+        "c": [
+          22.7,
+          10.2,
+          -53.7
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      }
+    ]
+  },
+  {
+    "view": "spawn-east-wall",
+    "at": [
+      40,
+      -50
+    ],
+    "floaters": [
+      {
+        "gap": 175.58,
+        "size": [
+          3031.1,
+          161.6,
+          3005.5
+        ],
+        "c": [
+          74.5,
+          256.7,
+          -111.5
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 19.34,
+        "size": [
+          5.4,
+          4.6,
+          5.4
+        ],
+        "c": [
+          62.6,
+          25.6,
+          -114.4
+        ],
+        "thin": false,
+        "chain": "ConeGeometry<ConeGeometry<ConeGeometry<ConeGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 7.79,
+        "size": [
+          1.1,
+          2.2,
+          1.1
+        ],
+        "c": [
+          40.5,
+          20.8,
+          8.5
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.07,
+        "size": [
+          5.4,
+          5.4,
+          5.4
+        ],
+        "c": [
+          63.4,
+          17.5,
+          -29.8
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.26,
+        "size": [
+          5.1,
+          5.1,
+          5.1
+        ],
+        "c": [
+          57,
+          17.8,
+          -32.4
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.12,
+        "size": [
+          8.8,
+          8.8,
+          8.8
+        ],
+        "c": [
+          60,
+          18.9,
+          -31
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 4.64,
+        "size": [
+          2.6,
+          2.6,
+          0.8
+        ],
+        "c": [
+          61.3,
+          15.5,
+          -30.7
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.71,
+        "size": [
+          14.1,
+          5.9,
+          12.7
+        ],
+        "c": [
+          40,
+          9.9,
+          -52
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.68,
+        "size": [
+          12,
+          5,
+          11
+        ],
+        "c": [
+          50,
+          9.3,
+          -98
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          12,
+          5,
+          11
+        ],
+        "c": [
+          -34.4,
+          9.4,
+          -85.1
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          12,
+          5,
+          11
+        ],
+        "c": [
+          31.2,
+          9.4,
+          -87.2
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          -5.2,
+          9.1,
+          -84.6
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          18.2,
+          9.1,
+          -97.6
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          10.4,
+          9.1,
+          -126.2
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          -7.8,
+          9.1,
+          -121
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          10.4,
+          4.5,
+          9.8
+        ],
+        "c": [
+          44.2,
+          9.1,
+          -126.2
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.64,
+        "size": [
+          12.4,
+          5.3,
+          11.8
+        ],
+        "c": [
+          59.8,
+          9.5,
+          -123.6
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.57,
+        "size": [
+          17.9,
+          7.2,
+          16.1
+        ],
+        "c": [
+          20.8,
+          10.4,
+          -69
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.57,
+        "size": [
+          16.3,
+          6.7,
+          14.7
+        ],
+        "c": [
+          22.7,
+          10.2,
+          -53.7
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.57,
+        "size": [
+          10.7,
+          4.8,
+          9.9
+        ],
+        "c": [
+          -18.2,
+          9.2,
+          -97.6
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.57,
+        "size": [
+          10.7,
+          4.8,
+          9.9
+        ],
+        "c": [
+          28.6,
+          9.2,
+          -118.4
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 1.67,
+        "size": [
+          2.8,
+          2.3,
+          2.9
+        ],
+        "c": [
+          30.3,
+          7,
+          -50.1
+        ],
+        "thin": false,
+        "chain": "DodecahedronGeometry<DodecahedronGeometry<DodecahedronGeometry<DodecahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 0.5,
+        "size": [
+          2.6,
+          4.6,
+          0.2
+        ],
+        "c": [
+          -22.2,
+          13.3,
+          17.2
+        ],
+        "thin": true,
+        "chain": "PlaneGeometry<PlaneGeometry<PlaneGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 0.09,
+        "size": [
+          0.6,
+          7.2,
+          0.6
+        ],
+        "c": [
+          3.9,
+          8.2,
+          32.9
+        ],
+        "thin": true,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 0.03,
+        "size": [
+          0.3,
+          9.4,
+          0.3
+        ],
+        "c": [
+          -26.7,
+          9.5,
+          -55.6
+        ],
+        "thin": true,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      }
+    ]
+  },
+  {
+    "view": "field-north-ridge",
+    "at": [
+      0,
+      40
+    ],
+    "floaters": [
+      {
+        "gap": 59.44,
+        "size": [
+          4.2,
+          2.9,
+          2.3
+        ],
+        "c": [
+          2,
+          65,
+          88.2
+        ],
+        "thin": false,
+        "chain": "ConeGeometry<ConeGeometry<ConeGeometry<ConeGeometry<ConeGeometry<ConeGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 18.36,
+        "size": [
+          12.7,
+          5.7,
+          9.1
+        ],
+        "c": [
+          0,
+          25.3,
+          94.6
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 17.68,
+        "size": [
+          33,
+          38.4,
+          18.1
+        ],
+        "c": [
+          0,
+          40.9,
+          95.1
+        ],
+        "thin": false,
+        "chain": "staticMerge<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 15.3,
+        "size": [
+          16.1,
+          2.3,
+          10.3
+        ],
+        "c": [
+          0,
+          20.1,
+          74
+        ],
+        "thin": false,
+        "chain": "staticMerge<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 14.24,
+        "size": [
+          15.9,
+          3.2,
+          10.1
+        ],
+        "c": [
+          0,
+          19.5,
+          74
+        ],
+        "thin": false,
+        "chain": "staticMerge<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 11.34,
+        "size": [
+          19.5,
+          5.2,
+          13.4
+        ],
+        "c": [
+          0,
+          17.5,
+          73.9
+        ],
+        "thin": false,
+        "chain": "staticMerge<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 9.55,
+        "size": [
+          2.8,
+          8.6,
+          0
+        ],
+        "c": [
+          6.4,
+          17.9,
+          93
+        ],
+        "thin": true,
+        "chain": "PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 9.49,
+        "size": [
+          2.8,
+          8.6,
+          0
+        ],
+        "c": [
+          -6.4,
+          17.9,
+          93
+        ],
+        "thin": true,
+        "chain": "PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 8.16,
+        "size": [
+          30.8,
+          7.7,
+          12.5
+        ],
+        "c": [
+          0,
+          16,
+          97.3
+        ],
+        "thin": false,
+        "chain": "staticMerge<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 7.79,
+        "size": [
+          1.1,
+          2.2,
+          1.1
+        ],
+        "c": [
+          40.5,
+          20.8,
+          8.5
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.12,
+        "size": [
+          1.2,
+          2,
+          0
+        ],
+        "c": [
+          2.5,
+          11.2,
+          102.6
+        ],
+        "thin": false,
+        "chain": "PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.09,
+        "size": [
+          1.2,
+          2,
+          0.1
+        ],
+        "c": [
+          -2.5,
+          11.2,
+          102.6
+        ],
+        "thin": false,
+        "chain": "PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.87,
+        "size": [
+          2.9,
+          2.9,
+          0
+        ],
+        "c": [
+          -82,
+          10.8,
+          30.4
+        ],
+        "thin": false,
+        "chain": "RingGeometry<RingGeometry<RingGeometry<RingGeometry<RingGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.85,
+        "size": [
+          17.6,
+          3.5,
+          36.7
+        ],
+        "c": [
+          -82,
+          11.1,
+          12
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.73,
+        "size": [
+          27.9,
+          18.5,
+          12.4
+        ],
+        "c": [
+          0,
+          19,
+          97.7
+        ],
+        "thin": false,
+        "chain": "staticMerge<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.6,
+        "size": [
+          33.2,
+          26.2,
+          18.3
+        ],
+        "c": [
+          0,
+          22.7,
+          95.2
+        ],
+        "thin": false,
+        "chain": "staticMerge<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.54,
+        "size": [
+          19,
+          4,
+          38.2
+        ],
+        "c": [
+          -82,
+          11,
+          12
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 4.28,
+        "size": [
+          3.5,
+          4.9,
+          0
+        ],
+        "c": [
+          10.6,
+          10.7,
+          87.8
+        ],
+        "thin": true,
+        "chain": "PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 4.18,
+        "size": [
+          3.5,
+          4.9,
+          0
+        ],
+        "c": [
+          -10.6,
+          10.7,
+          87.8
+        ],
+        "thin": true,
+        "chain": "PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 4.11,
+        "size": [
+          3.5,
+          4.9,
+          0
+        ],
+        "c": [
+          2.4,
+          10.7,
+          87.8
+        ],
+        "thin": true,
+        "chain": "PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 4.09,
+        "size": [
+          19.8,
+          8.3,
+          13.7
+        ],
+        "c": [
+          0,
+          11.8,
+          73.9
+        ],
+        "thin": false,
+        "chain": "staticMerge<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 4.08,
+        "size": [
+          3.5,
+          4.9,
+          0
+        ],
+        "c": [
+          -2.4,
+          10.7,
+          87.8
+        ],
+        "thin": true,
+        "chain": "PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 3.96,
+        "size": [
+          18.5,
+          10.3,
+          16.3
+        ],
+        "c": [
+          0,
+          13.2,
+          96
+        ],
+        "thin": false,
+        "chain": "staticMerge<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 3.82,
+        "size": [
+          16.1,
+          6,
+          9.9
+        ],
+        "c": [
+          0,
+          10.8,
+          75.5
+        ],
+        "thin": false,
+        "chain": "staticMerge<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 3.7,
+        "size": [
+          3.4,
+          3.8,
+          0
+        ],
+        "c": [
+          5.4,
+          9,
+          68.1
+        ],
+        "thin": true,
+        "chain": "PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry<PlaneGeometry",
+        "idx": -1
+      }
+    ]
+  },
+  {
+    "view": "east-field-ridge",
+    "at": [
+      120,
+      -40
+    ],
+    "floaters": [
+      {
+        "gap": 175.97,
+        "size": [
+          3216,
+          161.6,
+          3193.8
+        ],
+        "c": [
+          137.7,
+          256.7,
+          -115.3
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.07,
+        "size": [
+          5.4,
+          5.4,
+          5.4
+        ],
+        "c": [
+          63.4,
+          17.5,
+          -29.8
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.26,
+        "size": [
+          5.1,
+          5.1,
+          5.1
+        ],
+        "c": [
+          57,
+          17.8,
+          -32.4
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.12,
+        "size": [
+          8.8,
+          8.8,
+          8.8
+        ],
+        "c": [
+          60,
+          18.9,
+          -31
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 4.64,
+        "size": [
+          2.6,
+          2.6,
+          0.8
+        ],
+        "c": [
+          61.3,
+          15.5,
+          -30.7
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.71,
+        "size": [
+          14.1,
+          5.9,
+          12.7
+        ],
+        "c": [
+          40,
+          9.9,
+          -52
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 0.01,
+        "size": [
+          0.5,
+          3.1,
+          0.3
+        ],
+        "c": [
+          50.8,
+          5.8,
+          -61.5
+        ],
+        "thin": true,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 0.01,
+        "size": [
+          0.4,
+          3.1,
+          0.3
+        ],
+        "c": [
+          51.6,
+          5.7,
+          -61.5
+        ],
+        "thin": true,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 0.01,
+        "size": [
+          0.6,
+          3.1,
+          0.4
+        ],
+        "c": [
+          52.3,
+          5.7,
+          -61.5
+        ],
+        "thin": true,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 0.01,
+        "size": [
+          0.4,
+          3.1,
+          0.3
+        ],
+        "c": [
+          53.2,
+          5.7,
+          -61.5
+        ],
+        "thin": true,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": -1.11,
+        "size": [
+          2.5,
+          3.4,
+          0.6
+        ],
+        "c": [
+          54,
+          11.2,
+          -19.6
+        ],
+        "thin": true,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      }
+    ]
+  },
+  {
+    "view": "north-pass",
+    "at": [
+      0,
+      150
+    ],
+    "floaters": [
+      {
+        "gap": 23.85,
+        "size": [
+          19.1,
+          2.7,
+          20.7
+        ],
+        "c": [
+          0,
+          28.5,
+          174.5
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 21.17,
+        "size": [
+          19.9,
+          2.7,
+          21
+        ],
+        "c": [
+          0,
+          25.8,
+          174.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 18.51,
+        "size": [
+          22.7,
+          2.7,
+          23.1
+        ],
+        "c": [
+          0,
+          23.2,
+          173.8
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 16.3,
+        "size": [
+          4.8,
+          3.5,
+          20.3
+        ],
+        "c": [
+          4.2,
+          21.3,
+          174.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 14.23,
+        "size": [
+          3.5,
+          4.8,
+          20.3
+        ],
+        "c": [
+          7.2,
+          19.8,
+          174.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 12.24,
+        "size": [
+          1.3,
+          4.8,
+          20.3
+        ],
+        "c": [
+          8.3,
+          17.8,
+          174.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.18,
+        "size": [
+          4.8,
+          3.5,
+          20.3
+        ],
+        "c": [
+          -4.2,
+          21.3,
+          174.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 8.15,
+        "size": [
+          3.5,
+          4.8,
+          20.3
+        ],
+        "c": [
+          -7.2,
+          19.8,
+          174.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 7.3,
+        "size": [
+          4.2,
+          9.2,
+          22.5
+        ],
+        "c": [
+          9.9,
+          15,
+          174.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.17,
+        "size": [
+          1.3,
+          4.8,
+          20.3
+        ],
+        "c": [
+          -8.3,
+          17.8,
+          174.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.75,
+        "size": [
+          8.8,
+          5.2,
+          8.2
+        ],
+        "c": [
+          -7.3,
+          8,
+          210.8
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.19,
+        "size": [
+          8.3,
+          10.1,
+          9
+        ],
+        "c": [
+          47.8,
+          12.4,
+          138
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 1.83,
+        "size": [
+          10.8,
+          8.8,
+          11.6
+        ],
+        "c": [
+          13.4,
+          8.7,
+          207.6
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 0.48,
+        "size": [
+          0.8,
+          7.2,
+          0.8
+        ],
+        "c": [
+          69.7,
+          8.8,
+          136.5
+        ],
+        "thin": true,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 0.08,
+        "size": [
+          0.6,
+          7.2,
+          0.6
+        ],
+        "c": [
+          3.9,
+          7.5,
+          129.1
+        ],
+        "thin": true,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 0.04,
+        "size": [
+          0.6,
+          7.2,
+          0.6
+        ],
+        "c": [
+          -3.9,
+          7.5,
+          129.1
+        ],
+        "thin": true,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": -0.26,
+        "size": [
+          1.3,
+          3.3,
+          1.1
+        ],
+        "c": [
+          -48.1,
+          4.9,
+          124.1
+        ],
+        "thin": true,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": -0.41,
+        "size": [
+          0.8,
+          7.2,
+          0.8
+        ],
+        "c": [
+          65,
+          8.8,
+          142.7
+        ],
+        "thin": true,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": -0.48,
+        "size": [
+          0.9,
+          3.8,
+          1.2
+        ],
+        "c": [
+          -42,
+          5.8,
+          136.8
+        ],
+        "thin": true,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": -0.53,
+        "size": [
+          0.9,
+          3.8,
+          1.2
+        ],
+        "c": [
+          -42,
+          4.5,
+          119.2
+        ],
+        "thin": true,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      }
+    ]
+  },
+  {
+    "view": "stone-road",
+    "at": [
+      200,
+      -20
+    ],
+    "floaters": [
+      {
+        "gap": 176.46,
+        "size": [
+          3359.6,
+          161.6,
+          3340.6
+        ],
+        "c": [
+          206.4,
+          256.7,
+          -98.2
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 22.74,
+        "size": [
+          19.8,
+          2.7,
+          20.7
+        ],
+        "c": [
+          250.2,
+          32.2,
+          4.5
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 20.02,
+        "size": [
+          22.1,
+          2.7,
+          23.4
+        ],
+        "c": [
+          249.9,
+          29.5,
+          4.5
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 17.29,
+        "size": [
+          24.4,
+          2.7,
+          26.1
+        ],
+        "c": [
+          249.5,
+          26.8,
+          4.5
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 16.11,
+        "size": [
+          20.5,
+          3.9,
+          6.4
+        ],
+        "c": [
+          250.1,
+          25,
+          -0.3
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 14.57,
+        "size": [
+          20.5,
+          5.4,
+          4.9
+        ],
+        "c": [
+          250.3,
+          23.3,
+          -3.8
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 12.58,
+        "size": [
+          20.3,
+          5.6,
+          2.3
+        ],
+        "c": [
+          250.3,
+          21,
+          -5.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 11.87,
+        "size": [
+          20.5,
+          3.9,
+          6.4
+        ],
+        "c": [
+          249.6,
+          25,
+          9.3
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 9.26,
+        "size": [
+          20.5,
+          5.4,
+          4.9
+        ],
+        "c": [
+          249.4,
+          23.3,
+          12.8
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 8.32,
+        "size": [
+          22.7,
+          9.2,
+          5.3
+        ],
+        "c": [
+          250.4,
+          18.2,
+          -6.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 8.14,
+        "size": [
+          1.6,
+          2.4,
+          2.8
+        ],
+        "c": [
+          179.3,
+          10.2,
+          37.2
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 8,
+        "size": [
+          1.2,
+          3.2,
+          2.1
+        ],
+        "c": [
+          177.4,
+          10.5,
+          40.5
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 7.97,
+        "size": [
+          1,
+          2.8,
+          1.6
+        ],
+        "c": [
+          177.2,
+          10.3,
+          40.8
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 7.49,
+        "size": [
+          1.4,
+          3.9,
+          2.2
+        ],
+        "c": [
+          177.7,
+          10.3,
+          40.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 7.48,
+        "size": [
+          2.1,
+          2.5,
+          3.4
+        ],
+        "c": [
+          179.3,
+          9.6,
+          37.4
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.87,
+        "size": [
+          20.3,
+          5.6,
+          2.3
+        ],
+        "c": [
+          249.4,
+          21,
+          14.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 5.48,
+        "size": [
+          15.9,
+          16.5,
+          16.7
+        ],
+        "c": [
+          240.5,
+          14,
+          -39.6
+        ],
+        "thin": false,
+        "chain": "tree:oak<BufferGeometry<BufferGeometry<BufferGeometry",
+        "idx": 0
+      },
+      {
+        "gap": 5.07,
+        "size": [
+          2.1,
+          2.5,
+          3.4
+        ],
+        "c": [
+          177.4,
+          7.2,
+          40.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 4.55,
+        "size": [
+          1.6,
+          2.4,
+          2.8
+        ],
+        "c": [
+          177.2,
+          6.6,
+          40.8
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 4.26,
+        "size": [
+          1,
+          2.8,
+          1.6
+        ],
+        "c": [
+          179.3,
+          6.6,
+          37.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 3.89,
+        "size": [
+          1.2,
+          3.2,
+          2.1
+        ],
+        "c": [
+          179.2,
+          6.4,
+          37.4
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 3.69,
+        "size": [
+          1.4,
+          3.9,
+          2.2
+        ],
+        "c": [
+          178.9,
+          6.5,
+          38
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.63,
+        "size": [
+          22.7,
+          9.2,
+          5.3
+        ],
+        "c": [
+          249.3,
+          18.2,
+          15.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.55,
+        "size": [
+          10.8,
+          8.8,
+          11.6
+        ],
+        "c": [
+          281.1,
+          10.1,
+          -9.8
+        ],
+        "thin": false,
+        "chain": "IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry<IcosahedronGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 2.51,
+        "size": [
+          4.8,
+          4.6,
+          4.8
+        ],
+        "c": [
+          180,
+          5.7,
+          40
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      }
+    ]
+  },
+  {
+    "view": "oak-ring-inner",
+    "at": [
+      0,
+      -100
+    ],
+    "floaters": [
+      {
+        "gap": 176.21,
+        "size": [
+          3426.2,
+          161.6,
+          3408.8
+        ],
+        "c": [
+          27.9,
+          256.7,
+          -159.5
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 19.34,
+        "size": [
+          5.4,
+          4.6,
+          5.4
+        ],
+        "c": [
+          62.6,
+          25.6,
+          -114.4
+        ],
+        "thin": false,
+        "chain": "ConeGeometry<ConeGeometry<ConeGeometry<ConeGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 13.57,
+        "size": [
+          5.6,
+          5.6,
+          5.6
+        ],
+        "c": [
+          -24.6,
+          19,
+          -163.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 13.27,
+        "size": [
+          5.2,
+          5.2,
+          5.2
+        ],
+        "c": [
+          -27.4,
+          18.6,
+          -159.3
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 13.08,
+        "size": [
+          3.6,
+          4,
+          3.7
+        ],
+        "c": [
+          -24.7,
+          17.8,
+          -163.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 12.81,
+        "size": [
+          3.4,
+          3.7,
+          3.5
+        ],
+        "c": [
+          -27.5,
+          17.5,
+          -159.3
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 12.56,
+        "size": [
+          6.2,
+          6.2,
+          6.2
+        ],
+        "c": [
+          -74.4,
+          19.1,
+          -108.2
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 12.32,
+        "size": [
+          5.8,
+          5.8,
+          5.8
+        ],
+        "c": [
+          -78,
+          18.7,
+          -103.6
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 11.59,
+        "size": [
+          6.8,
+          6.8,
+          6.8
+        ],
+        "c": [
+          -29.4,
+          17.6,
+          -162.7
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 11.45,
+        "size": [
+          6.4,
+          6.4,
+          6.4
+        ],
+        "c": [
+          -22.4,
+          17.4,
+          -159.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.99,
+        "size": [
+          4.4,
+          4.9,
+          4.5
+        ],
+        "c": [
+          -29.5,
+          16.1,
+          -162.7
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.94,
+        "size": [
+          9.2,
+          9.2,
+          9.2
+        ],
+        "c": [
+          -25.8,
+          18.2,
+          -161.5
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.89,
+        "size": [
+          4.2,
+          4.6,
+          4.3
+        ],
+        "c": [
+          -22.5,
+          16,
+          -159.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.14,
+        "size": [
+          6,
+          6.6,
+          6.1
+        ],
+        "c": [
+          -26,
+          16.2,
+          -161.5
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.12,
+        "size": [
+          6.8,
+          6.8,
+          6.8
+        ],
+        "c": [
+          -79.4,
+          16.9,
+          -107.4
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 9.91,
+        "size": [
+          5,
+          5,
+          5
+        ],
+        "c": [
+          -71.9,
+          15.9,
+          -107.6
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 9.46,
+        "size": [
+          7.2,
+          7.2,
+          7.2
+        ],
+        "c": [
+          -72.8,
+          16.6,
+          -104.2
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 8.87,
+        "size": [
+          10.8,
+          10.8,
+          10.8
+        ],
+        "c": [
+          -76,
+          17.7,
+          -106
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.79,
+        "size": [
+          3.1,
+          4.9,
+          1.8
+        ],
+        "c": [
+          -77.2,
+          12.7,
+          -106.6
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.4,
+        "size": [
+          11.5,
+          3.8,
+          11.2
+        ],
+        "c": [
+          -25.8,
+          11,
+          -161.6
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.34,
+        "size": [
+          11.1,
+          3.9,
+          10.9
+        ],
+        "c": [
+          -25.8,
+          11,
+          -161.6
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.32,
+        "size": [
+          0.3,
+          2.1,
+          0.2
+        ],
+        "c": [
+          -27,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.31,
+        "size": [
+          0.7,
+          2.2,
+          0.3
+        ],
+        "c": [
+          -27.1,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.3,
+        "size": [
+          0.3,
+          2.1,
+          0.2
+        ],
+        "c": [
+          -24.6,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.28,
+        "size": [
+          0.7,
+          2.2,
+          0.3
+        ],
+        "c": [
+          -24.5,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      }
+    ]
+  },
+  {
+    "view": "oak-ring-west",
+    "at": [
+      -50,
+      -108
+    ],
+    "floaters": [
+      {
+        "gap": 176.34,
+        "size": [
+          3487.3,
+          161.6,
+          3471.8
+        ],
+        "c": [
+          -5.6,
+          256.7,
+          -188.6
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 19.34,
+        "size": [
+          5.4,
+          4.6,
+          5.4
+        ],
+        "c": [
+          62.6,
+          25.6,
+          -114.4
+        ],
+        "thin": false,
+        "chain": "ConeGeometry<ConeGeometry<ConeGeometry<ConeGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 13.57,
+        "size": [
+          5.6,
+          5.6,
+          5.6
+        ],
+        "c": [
+          -24.6,
+          19,
+          -163.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 13.27,
+        "size": [
+          5.2,
+          5.2,
+          5.2
+        ],
+        "c": [
+          -27.4,
+          18.6,
+          -159.3
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 13.08,
+        "size": [
+          3.6,
+          4,
+          3.7
+        ],
+        "c": [
+          -24.7,
+          17.8,
+          -163.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 12.81,
+        "size": [
+          3.4,
+          3.7,
+          3.5
+        ],
+        "c": [
+          -27.5,
+          17.5,
+          -159.3
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 12.56,
+        "size": [
+          6.2,
+          6.2,
+          6.2
+        ],
+        "c": [
+          -74.4,
+          19.1,
+          -108.2
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 12.32,
+        "size": [
+          5.8,
+          5.8,
+          5.8
+        ],
+        "c": [
+          -78,
+          18.7,
+          -103.6
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 11.59,
+        "size": [
+          6.8,
+          6.8,
+          6.8
+        ],
+        "c": [
+          -29.4,
+          17.6,
+          -162.7
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 11.45,
+        "size": [
+          6.4,
+          6.4,
+          6.4
+        ],
+        "c": [
+          -22.4,
+          17.4,
+          -159.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.99,
+        "size": [
+          4.4,
+          4.9,
+          4.5
+        ],
+        "c": [
+          -29.5,
+          16.1,
+          -162.7
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.94,
+        "size": [
+          9.2,
+          9.2,
+          9.2
+        ],
+        "c": [
+          -25.8,
+          18.2,
+          -161.5
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.89,
+        "size": [
+          4.2,
+          4.6,
+          4.3
+        ],
+        "c": [
+          -22.5,
+          16,
+          -159.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.14,
+        "size": [
+          6,
+          6.6,
+          6.1
+        ],
+        "c": [
+          -26,
+          16.2,
+          -161.5
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.12,
+        "size": [
+          6.8,
+          6.8,
+          6.8
+        ],
+        "c": [
+          -79.4,
+          16.9,
+          -107.4
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 9.91,
+        "size": [
+          5,
+          5,
+          5
+        ],
+        "c": [
+          -71.9,
+          15.9,
+          -107.6
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 9.46,
+        "size": [
+          7.2,
+          7.2,
+          7.2
+        ],
+        "c": [
+          -72.8,
+          16.6,
+          -104.2
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 8.87,
+        "size": [
+          10.8,
+          10.8,
+          10.8
+        ],
+        "c": [
+          -76,
+          17.7,
+          -106
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.79,
+        "size": [
+          3.1,
+          4.9,
+          1.8
+        ],
+        "c": [
+          -77.2,
+          12.7,
+          -106.6
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.4,
+        "size": [
+          11.5,
+          3.8,
+          11.2
+        ],
+        "c": [
+          -25.8,
+          11,
+          -161.6
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.34,
+        "size": [
+          11.1,
+          3.9,
+          10.9
+        ],
+        "c": [
+          -25.8,
+          11,
+          -161.6
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.32,
+        "size": [
+          0.3,
+          2.1,
+          0.2
+        ],
+        "c": [
+          -27,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.31,
+        "size": [
+          0.7,
+          2.2,
+          0.3
+        ],
+        "c": [
+          -27.1,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.3,
+        "size": [
+          0.3,
+          2.1,
+          0.2
+        ],
+        "c": [
+          -24.6,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.28,
+        "size": [
+          0.7,
+          2.2,
+          0.3
+        ],
+        "c": [
+          -24.5,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      }
+    ]
+  },
+  {
+    "view": "south-hollow",
+    "at": [
+      40,
+      -170
+    ],
+    "floaters": [
+      {
+        "gap": 176.91,
+        "size": [
+          3551,
+          161.6,
+          3537.7
+        ],
+        "c": [
+          40.1,
+          256.7,
+          -231.8
+        ],
+        "thin": false,
+        "chain": "BufferGeometry<BufferGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 19.34,
+        "size": [
+          5.4,
+          4.6,
+          5.4
+        ],
+        "c": [
+          62.6,
+          25.6,
+          -114.4
+        ],
+        "thin": false,
+        "chain": "ConeGeometry<ConeGeometry<ConeGeometry<ConeGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 16.57,
+        "size": [
+          19.8,
+          2.7,
+          22.4
+        ],
+        "c": [
+          39.3,
+          20.1,
+          -183.2
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 13.91,
+        "size": [
+          22.5,
+          2.7,
+          24.5
+        ],
+        "c": [
+          39.3,
+          17.4,
+          -182.9
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 13.57,
+        "size": [
+          5.6,
+          5.6,
+          5.6
+        ],
+        "c": [
+          -24.6,
+          19,
+          -163.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 13.27,
+        "size": [
+          5.2,
+          5.2,
+          5.2
+        ],
+        "c": [
+          -27.4,
+          18.6,
+          -159.3
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 13.08,
+        "size": [
+          3.6,
+          4,
+          3.7
+        ],
+        "c": [
+          -24.7,
+          17.8,
+          -163.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 12.81,
+        "size": [
+          3.4,
+          3.7,
+          3.5
+        ],
+        "c": [
+          -27.5,
+          17.5,
+          -159.3
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 11.59,
+        "size": [
+          6.8,
+          6.8,
+          6.8
+        ],
+        "c": [
+          -29.4,
+          17.6,
+          -162.7
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 11.45,
+        "size": [
+          6.4,
+          6.4,
+          6.4
+        ],
+        "c": [
+          -22.4,
+          17.4,
+          -159.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 11.25,
+        "size": [
+          25.2,
+          2.7,
+          26.7
+        ],
+        "c": [
+          39.2,
+          14.7,
+          -182.6
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.99,
+        "size": [
+          4.4,
+          4.9,
+          4.5
+        ],
+        "c": [
+          -29.5,
+          16.1,
+          -162.7
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.94,
+        "size": [
+          9.2,
+          9.2,
+          9.2
+        ],
+        "c": [
+          -25.8,
+          18.2,
+          -161.5
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.89,
+        "size": [
+          4.2,
+          4.6,
+          4.3
+        ],
+        "c": [
+          -22.5,
+          16,
+          -159.9
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 10.14,
+        "size": [
+          6,
+          6.6,
+          6.1
+        ],
+        "c": [
+          -26,
+          16.2,
+          -161.5
+        ],
+        "thin": false,
+        "chain": "SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry<SphereGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 9.02,
+        "size": [
+          8.8,
+          3.3,
+          20.8
+        ],
+        "c": [
+          43,
+          12.8,
+          -182.1
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 8.92,
+        "size": [
+          8.8,
+          3.3,
+          20.8
+        ],
+        "c": [
+          35.6,
+          12.8,
+          -183.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 7.1,
+        "size": [
+          7.6,
+          4.4,
+          20.5
+        ],
+        "c": [
+          45.7,
+          11.5,
+          -181.5
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 7.02,
+        "size": [
+          7.6,
+          4.4,
+          20.5
+        ],
+        "c": [
+          32.9,
+          11.5,
+          -184.3
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.4,
+        "size": [
+          11.5,
+          3.8,
+          11.2
+        ],
+        "c": [
+          -25.8,
+          11,
+          -161.6
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.34,
+        "size": [
+          11.1,
+          3.9,
+          10.9
+        ],
+        "c": [
+          -25.8,
+          11,
+          -161.6
+        ],
+        "thin": false,
+        "chain": "CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry<CylinderGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.32,
+        "size": [
+          0.3,
+          2.1,
+          0.2
+        ],
+        "c": [
+          -27,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.31,
+        "size": [
+          0.7,
+          2.2,
+          0.3
+        ],
+        "c": [
+          -27.1,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.3,
+        "size": [
+          0.3,
+          2.1,
+          0.2
+        ],
+        "c": [
+          -24.6,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      },
+      {
+        "gap": 6.28,
+        "size": [
+          0.7,
+          2.2,
+          0.3
+        ],
+        "c": [
+          -24.5,
+          10.3,
+          -156.7
+        ],
+        "thin": false,
+        "chain": "BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry<BoxGeometry",
+        "idx": -1
+      }
+    ]
+  }
+]

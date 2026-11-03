@@ -1521,6 +1521,8 @@ function ShinGear({ id }: { id: HeroOutfitId }) {
       knee,
       baggy: lat([[0.115, 0.02], [0.11, -0.12], [0.1, -0.22], [0.075, -0.27]], 16),
       baggyShort: lat([[0.118, 0.02], [0.118, -0.06], [0.11, -0.12], [0.092, -0.15]], 16),
+      // Run 177: fills the iron boot cuff (shared baggy tapers too skinny at the ankle).
+      ironShin: lat([[0.138, 0.02], [0.136, -0.08], [0.134, -0.16], [0.132, -0.24], [0.136, -0.3]], 18),
       greave: lat([[0.098, -0.03], [0.1, -0.1], [0.094, -0.2], [0.09, -0.26]], 14, Math.PI - 1.15, 2.3),
       greaveEdge: tube([[-0.09, -0.04, -0.045], [-0.1, -0.03, -0.0], [0, -0.03, -0.1], [0.1, -0.03, -0.0], [0.09, -0.04, -0.045]].map(([x, y, z]) => [x, y, z] as [number, number, number]), 0.01, 20, 4),
       vine: tube(Array.from({ length: 12 }, (_, i) => [Math.sin(i * 1.4) * 0.09, 0.0 - i * 0.012, Math.cos(i * 1.4) * 0.1] as [number, number, number]), 0.01, 30, 5),
@@ -1559,8 +1561,8 @@ function ShinGear({ id }: { id: HeroOutfitId }) {
     case "jungle":
       return <mesh geometry={g.vine} position={[0, -0.08, 0]}>{lamb("#3e6a1e", { kind: "leaf" })}</mesh>;
     case "iron":
-      // Run 173/176: navy trousers tuck into iron boots; fuller shin so skinny legs never poke out
-      return <mesh geometry={g.baggy} scale={[1.16, 1, 1.16]} castShadow>{lamb("#1c2c4c", { kind: "cloth", side: DS })}</mesh>; // Run 177: fuller calves into iron boots
+      // Run 177: navy trousers fill the iron boot cuff (no skinny stick into a bucket).
+      return <mesh geometry={g.ironShin} castShadow>{lamb("#1c2c4c", { kind: "cloth", side: DS })}</mesh>;
     case "fire":
       // Run 165: loose red trousers down into the short grey boots (concept 02)
       return <mesh geometry={g.baggy} scale={[1.05, 1, 1.05]} castShadow>{lamb("#c4261c", { kind: "cloth", side: DS })}</mesh>;
