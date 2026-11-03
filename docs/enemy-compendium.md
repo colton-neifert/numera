@@ -39,26 +39,26 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 3 | Cucco | Snowcomb Hen | AMBIENT (exists, white hen look) | Oakstead | peaceful |
 | 4 | Wolf | Gray Fang | EXISTS | Oakstead Field | sword; flinches when you shield its pounce |
 | 5 | Wild Boar | Tuskrump | BATCH 1 | Green Vale meadows | charges in a straight line; side-step or shield it and it stuns itself, then cut |
-| 6 | Raptor | Dashclaw | PLANNED | Stoneback foothills | darting pecks; hit it as it lands from a leap |
+| 6 | Raptor | Dashclaw | BATCH 3 | Stoneback foothills | darting pecks; hit it as it lands from a leap |
 | 7 | Lizalfos | Green Fang / Grove Lizard | EXISTS | field + jail | parry, cut after its swing |
 | 8 | Lizalfos Archer | Reedscale Archer | PLANNED | Silverrun banks | shield the arrows, close the gap |
 | 9 | Keese | Flitwing | BATCH 1 | caves, woods at night | one cut / arrow / slingshot |
 | 10 | Blue Keese | Frostwing | BATCH 1 | the frozen north | one cut; its touch chills (slows you briefly) |
 | 11 | Red Keese | Cinderwing | BATCH 1 | Fire mountain | one cut; a hotter sting |
-| 12 | Scorpion | Stingtail | PLANNED | the buried dunes | tail strike from the front; hit the back |
-| 13 | Giant Ant | Grit Ant | PLANNED | the buried dunes | sword |
-| 14 | Beetle | Shellbug | PLANNED | Whisperwood | flips on a shield bash, then cut its belly |
-| 15 | Iron Beetle | Ironback Beetle | PLANNED | Stoneback mines | bombs crack the shell |
-| 16 | Spider | Webskitter | PLANNED | Whisperwood | sword |
-| 17 | Giant Spider | Broodweaver | PLANNED | Whisperwood hollows | shoot its glowing eye, then cut |
-| 18 | Snake | Hisslet | PLANNED | Green Vale tall grass | sword |
-| 19 | Giant Snake | Coilcrusher | PLANNED | swamp | hit the head when it rears |
-| 20 | Turtle | Snapshell | PLANNED | Silverrun | flip with a shield bash / bomb |
-| 21 | Giant Turtle | Boulderback | PLANNED | Silverrun lake | bomb under it, cut the belly |
-| 22 | Craw | Rookbeak | PLANNED | Oakstead farms, ruins | swoops; cut or shoot |
+| 12 | Scorpion | Stingtail | BATCH 2 | the buried dunes | tail strike from the front; hit the back |
+| 13 | Giant Ant | Grit Ant | BATCH 2 | the buried dunes | sword |
+| 14 | Beetle | Shellbug | BATCH 2 | Whisperwood | flips on a shield bash, then cut its belly |
+| 15 | Iron Beetle | Ironback Beetle | BATCH 4 | Stoneback mines | bombs crack the shell |
+| 16 | Spider | Webskitter | BATCH 2 | Whisperwood | sword |
+| 17 | Giant Spider | Broodweaver | BATCH 4 | Whisperwood hollows | shoot its glowing eye, then cut |
+| 18 | Snake | Hisslet | BATCH 2 | Green Vale tall grass | sword |
+| 19 | Giant Snake | Coilcrusher | BATCH 4 | swamp | hit the head when it rears |
+| 20 | Turtle | Snapshell | BATCH 4 | Silverrun | flip with a shield bash / bomb |
+| 21 | Giant Turtle | Boulderback | BATCH 4 | Silverrun lake | bomb under it, cut the belly |
+| 22 | Craw | Rookbeak | BATCH 2 | Oakstead farms, ruins | swoops; cut or shoot |
 | 23 | Bokoblin | Grubgob | BATCH 1 | Green Vale camps | club swing has a wind-up; shield it, then 3 cuts |
-| 24 | Moblin | Hogbrute | PLANNED | the gray fortress | big pig-goblin with a spear; dodge the thrust, hit its back |
-| 25 | Stalfos | Rattlebones | PLANNED | graveyard, ruins | it blocks; cut after its jump attack; falls apart into bones (no gore) |
+| 24 | Moblin | Hogbrute | BATCH 3 | the gray fortress | big pig-goblin with a spear; dodge the thrust, hit its back |
+| 25 | Stalfos | Rattlebones | BATCH 3 | graveyard, ruins | it blocks; cut after its jump attack; falls apart into bones (no gore) |
 | 26 | Stalfos Archer | Rattlebones Archer | PLANNED | ruins | shield arrows |
 | 27 | Darknut | Gloomknight | PLANNED | castle dungeons | armour pieces fall off as you hit; go behind it |
 | 28 | Like Like | Gulpblob | PLANNED | caves | gulps your shield; cut it fast to get it back |
@@ -68,7 +68,7 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 32 | Deku Baba | Snapvine | BATCH 1 | Green Vale + Whisperwood | it lunges to bite; cut it when it stretches out (or shield, then cut); leaves a stick |
 | 33 | Poe | Lanternwisp | PLANNED | the quiet street, graveyard at night | only visible in its lantern glow; cut the lantern |
 | 34 | Deku Scrub | Thorn Pod | EXISTS | Sun Hollow | shield reflects the seed |
-| 35 | Skulltula | Hangspinner | PLANNED | caves, tree hollows | turns its back after a drop; hit the soft back |
+| 35 | Skulltula | Hangspinner | BATCH 4 | caves, tree hollows | turns its back after a drop; hit the soft back |
 | 36 | Gold Skulltula | Gilded Hangspinner | PLANNED | hidden walls | collect its golden token |
 | 37 | Bubble | Glimmerbub | PLANNED | dungeons | shield it to knock out its glow, then cut |
 | 38 | Wizzrobe | Hexrobe | PLANNED | Oddwick ruins | teleports; hit it right after it reappears / reflect its spell |
@@ -83,13 +83,13 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 47 | Tektite (Red) | Ember Hopplegs | BATCH 1 | Fire mountain foothills | hops farther and faster |
 | 48 | Lantern Fish | Glowgulper | PLANNED | deep lake | hit the lure light |
 | 49 | Fish | Snapfin | PLANNED | Silverrun | jumps at you from the water; cut mid-air |
-| 50 | Stinger | Needlewasp | PLANNED | flower meadows | dives with its stinger; shield, then cut |
+| 50 | Stinger | Needlewasp | BATCH 3 | flower meadows | dives with its stinger; shield, then cut |
 | 51 | Armos | Stonesentry | PLANNED | the first road (statues) | wakes when touched; hit its back gem |
 | 52 | Armos Knight | Sentinel Knight | PLANNED | ancient road | arrows in the eye gem |
 | 53 | Giant Masked Man | Masked Colossus | PLANNED | ruins | knock the mask off with a bomb / arrow |
 | 54 | Mask Moblin | Masked Grubgob | PLANNED | goblin camps | knock the mask off first |
 | 55 | Pirate | Gullbrig | PLANNED | the lost island docks | parry, cut |
-| 56 | Rope | Ropesnap | PLANNED | tall grass | darts straight at you when you line up; side-step |
+| 56 | Rope | Ropesnap | BATCH 3 | tall grass | darts straight at you when you line up; side-step |
 | 57 | Bombchu | Fuse Mouse | PLANNED | the old machine | runs along floors; let it hit a wall |
 | 58 | Bomb Flower | Blastbloom | PLANNED | Fire mountain, caves | pick it and throw it (a plant, not a foe) |
 | 59 | Mini Bomb | Bomblet | PLANNED | the old machine | kick or cut it away before the fuse ends |
@@ -105,7 +105,7 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 69 | Zora Warrior | Finfolk Spearman | PLANNED | Silverrun | shield its spear, cut |
 | 70 | Moosh | Meadow Cow | AMBIENT (lonely cow exists) | Oakstead farms | peaceful |
 | 71 | Jellyfish | Drift Jelly | EXISTS | Reed Crypt | sword / hook pops it |
-| 72 | Thorny | Brambleback | PLANNED | Whisperwood | spines out = don't touch; hit when spines go in |
+| 72 | Thorny | Brambleback | BATCH 3 | Whisperwood | spines out = don't touch; hit when spines go in |
 | 73 | Plant Golem (moss) | Mossgolem | PLANNED | Whisperwood | fire, or hit the glowing core |
 | 74 | Plant Golem (stone-leaf) | Thornhulk | PLANNED | Whisperwood deep | hit the core |
 | 75 | Rock Golem | Rubblehulk | PLANNED | Stoneback | bombs |
@@ -116,4 +116,10 @@ Totals: 77 cards · 2 skipped (Wallmaster, Dead Hand) · 75 kept · see the batc
 
 ## Batch log
 
-(Updated each batch: what was built, commit, live release id, sheet.)
+| Batch | Foes | Commit | Notes |
+| --- | --- | --- | --- |
+| 1 | Tuskrump, Flitwing/Frostwing/Cinderwing, Grubgob, Snapvine, Hopplegs/Ember Hopplegs | `7c42655` | mounted in meadow via CompendiumFoes; shots `enemies/b1/` |
+| 2 | Stingtail, Grit Ant, Shellbug, Webskitter, Hisslet, Rookbeak | `d262c92` | shots `enemies/b2/` |
+| 3 | Hogbrute, Rattlebones, Needlewasp, Ropesnap, Dashclaw, Brambleback | `a4ca955` | shots `enemies/b3/` |
+| 4 | Ironback Beetle, Snapshell, Boulderback, Coilcrusher, Broodweaver, Hangspinner | (this commit) | shells / coils / hangers; shots `enemies/b4/` |
+

@@ -183,3 +183,47 @@ test("Dashclaw can't be cut mid-leap, only on the ground", () => {
   f.st = "attack"; f.t = 0.4; f.y = 1.5; f.sx = 0; f.sz = 0; f.ex = 0; f.ez = 3;
   assert.ok(stepFoe(f, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && e.glance));
 });
+
+// ---- batch 4
+test("Ironback / Snapshell flip (stun) after ramming a raised shield", () => {
+  for (const sp of ["ironback", "snapshell"]) {
+    const f = makeFoe("c", sp, 0, 0, 1);
+    const { seen } = run(f, 8, hero(0, 8, { shieldBlocks: true }));
+    assert.ok(seen.has("stun"), `${sp} ${[...seen].join()}`);
+  }
+});
+
+test("Boulderback guards the front; stun / recover opens a front cut", () => {
+  const f = makeFoe("b", "boulderback", 0, 0, 1);
+  f.yaw = 0; f.st = "idle";
+  assert.ok(stepFoe(f, dt, hero(0, 1.6, { slash: { x: 0, z: 0.8, r: 2 } }), null).some((e) => e.k === "struck" && e.glance), "front glances");
+  const g = makeFoe("b2", "boulderback", 0, 0, 1);
+  g.yaw = 0; g.st = "stun"; g.t = 1;
+  assert.ok(stepFoe(g, dt, hero(0, 1.6, { slash: { x: 0, z: 0.8, r: 2 } }), null).some((e) => e.k === "struck" && !e.glance), "stun opens");
+});
+
+test("Coilcrusher: guarded while winding up, double damage while stretched out", () => {
+  const f = makeFoe("c", "coilcrusher", 0, 0, 1);
+  f.st = "windup"; f.t = 0.4;
+  stepFoe(f, dt, hero(0, 2, { slash: { x: 0, z: 0, r: 2 } }), null);
+  assert.equal(f.hp, SPECIES.coilcrusher.hp);
+  f.st = "recover"; f.t = 1; f.hitCool = 0;
+  const e = stepFoe(f, dt, hero(0, 2, { slash: { x: 0, z: 0, r: 2 } }), null);
+  assert.ok(e.some((x) => x.k === "struck" && !x.glance));
+  assert.equal(f.hp, SPECIES.coilcrusher.hp - 2);
+});
+
+test("Hangspinner: hard back glances; soft belly opens after the drop (recover/stun)", () => {
+  const f = makeFoe("h", "hangspinner", 0, 0, 1);
+  f.yaw = 0; f.st = "idle"; f.y = 0;
+  assert.ok(stepFoe(f, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && e.glance));
+  const g = makeFoe("h2", "hangspinner", 0, 0, 1);
+  g.yaw = 0; g.st = "recover"; g.t = 0.8; g.y = 0;
+  assert.ok(stepFoe(g, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && !e.glance));
+});
+
+test("Broodweaver can't be cut mid-pounce, only on the ground", () => {
+  const f = makeFoe("w", "broodweaver", 0, 0, 1);
+  f.st = "attack"; f.t = 0.4; f.y = 1.5; f.sx = 0; f.sz = 0; f.ex = 0; f.ez = 3;
+  assert.ok(stepFoe(f, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && e.glance));
+});

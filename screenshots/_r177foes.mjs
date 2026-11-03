@@ -26,7 +26,7 @@ async function doSpecies(sp) {
     const L = window.__compendium.list.find((L) => L.foe.id === id); const f = L.foe; const l = window.__gameTest.live();
     const g = window.__three.scene.getObjectByName(`foe-${id}`); const gy = g ? g.position.y : 0;
     const fx = Math.sin(f.yaw), fz = Math.cos(f.yaw);
-    const h = f.sp === "snapvine" ? 1.2 : f.sp.endsWith("wing") || f.sp === "rookbeak" ? 0 : 0.8;
+    const h = f.sp === "snapvine" ? 1.2 : f.sp === "boulderback" ? 1.1 : f.sp === "coilcrusher" ? 0.5 : f.sp.endsWith("wing") || f.sp === "rookbeak" || f.sp === "needlewasp" ? 0 : 0.8;
     l.shotCam = { x: f.x + fx * dist + fz * side, y: gy + h + up, z: f.z + fz * dist - fx * side, lx: f.x, ly: gy + h, lz: f.z };
     return { st: f.st, x: f.x, z: f.z, y: f.y, gy };
   }, [f0.id, dist, up, side]);
@@ -38,7 +38,7 @@ async function doSpecies(sp) {
   // draw calls with and without this species' group visible
   res.calls = await L((id) => { const s = window.__three; const r = s.gl; const g = s.scene.getObjectByName("compendium-foes"); r.info.autoReset = false; r.info.reset(); r.render(s.scene, s.camera); const on = r.info.render.calls; g.visible = false; r.info.reset(); r.render(s.scene, s.camera); const off = r.info.render.calls; g.visible = true; r.info.autoReset = true; return { on, off, foes: on - off }; }, f0.id);
   // 2) notice + attack: hero 3.5 m in front (charger: 9 m), stand still, shield down
-  const near = sp === "tuskrump" || sp === "shellbug" ? 9 : sp === "snapvine" ? 3 : 4;
+  const near = ["tuskrump", "shellbug", "brambleback"].includes(sp) ? 9 : sp === "snapvine" ? 3 : 4;
   await L(([f, near]) => { const l = window.__gameTest.live(); l.shotCam = null; l.warpTo = { x: f.x + near, z: f.z }; }, [f0, near]);
   await page.waitForTimeout(2000);
   const seen = await L((id) => new Promise((done) => { const L = window.__compendium.list.find((L) => L.foe.id === id); const l = window.__gameTest.live(); const t0 = l.playT; const r0 = performance.now(); const s = new Set(); let shot = false; const hurt0 = window.__compendium.stats.hurt; const blk0 = window.__compendium.stats.blocked;
@@ -49,6 +49,11 @@ async function doSpecies(sp) {
   await cam(1.2, 2.4, 6.5);
   await page.screenshot({ path: `${OUT}/${sp}-attack.png` });
   res.actionState = act;
+  // Z-targeting: the foe in front should take the lock
+  await L((id) => { const l = window.__gameTest.live(); const f = window.__compendium.list.find((L) => L.foe.id === id).foe; l.yaw = Math.atan2(-(f.x - l.x), -(f.z - l.z)); l.lock = null; }, f0.id);
+  await page.keyboard.down("KeyZ"); await page.waitForTimeout(120); await page.keyboard.up("KeyZ");
+  await gameWait(0.3);
+  res.lock = await L(() => { const l = window.__gameTest.live(); const id = l.lock ? l.lock.id : null; l.lock = null; return id; });
   // 3) fight: face it and swing (V) until it is gone
   await L(() => { window.__gameTest.live().shotCam = null; });
   const fight = { hp: [], swings: 0, glances0: await L(() => window.__compendium.stats.glance) };
@@ -59,14 +64,14 @@ async function doSpecies(sp) {
       const L = window.__compendium.list.find((L) => L.foe.id === id); const f = L.foe; const l = window.__gameTest.live();
       // step in beside/behind it (OoT: circle to its side), face it
       const bx = f.x - Math.sin(f.yaw + 0.9) * 1.3, bz = f.z - Math.cos(f.yaw + 0.9) * 1.3;
-      const chg = f.sp === "tuskrump" || f.sp === "shellbug"; if (Math.hypot(l.x - bx, l.z - bz) > 0.6 && f.st !== "gone" && (!chg || f.st === "recover" || f.st === "stun" || f.st === "hit")) { l.x = bx; l.z = bz; }
+      const chg = ["tuskrump", "shellbug", "brambleback", "ropesnap"].includes(f.sp); if (Math.hypot(l.x - bx, l.z - bz) > 0.6 && f.st !== "gone" && (!chg || f.st === "recover" || f.st === "stun" || f.st === "hit")) { l.x = bx; l.z = bz; }
       l.holding = "sword"; l.yaw = Math.atan2(-(f.x - l.x), -(f.z - l.z));
       return { st: f.st, hp: f.hp, t: l.playT, swinging: l.swinging };
     }, f0.id);
     if (fight.hp[fight.hp.length - 1] !== st.hp) fight.hp.push(st.hp);
     if (st.st === "gone" || st.t - tStart > 40) { fight.gone = st.st === "gone"; break; }
     // chargers (boar, beetle): OoT style, only cut while it is dizzy / recovering after a charge
-    if ((sp === "tuskrump" || sp === "shellbug") && st.st !== "recover" && st.st !== "stun" && st.st !== "hit") { await gameWait(0.15); continue; }
+    if (["tuskrump", "shellbug", "brambleback", "ropesnap"].includes(sp) && st.st !== "recover" && st.st !== "stun" && st.st !== "hit") { await gameWait(0.15); continue; }
     await page.keyboard.down("KeyV"); await page.waitForTimeout(80); await page.keyboard.up("KeyV");
     fight.swings++;
     await gameWait(0.7);

@@ -163,7 +163,8 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
       head.rotation.x = headX;
       break;
     }
-    case "shellbug": {
+    case "shellbug":
+    case "ironback": {
       const body = P("body"), shell = P("shell"), ll = P("legsL"), lr = P("legsR");
       let skit = 0, pitch = 0, roll = 0, lift = 0, wig = 0;
       if (st === "move") skit = Math.sin(c * 16) * 0.2;
@@ -177,41 +178,55 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
       lr.rotation.set(-wig, -skit, 0);
       shell.rotation.x = -lift;
       body.rotation.set(pitch, 0, roll);
-      body.position.y = 0.38 + (roll > 1 ? 0.12 : 0);
+      body.position.y = (sp === "ironback" ? 0.42 : 0.38) + (roll > 1 ? 0.12 : 0);
       break;
     }
-    case "webskitter": {
+    case "webskitter":
+    case "broodweaver":
+    case "hangspinner": {
       const body = P("body"), ll = P("legsL"), lr = P("legsR");
-      let crouch = Math.sin(c * 3) * 0.02, splay = 0, skit = 0, roll = 0;
-      if (st === "move") skit = Math.sin(c * 18) * 0.18;
+      const big = sp === "broodweaver";
+      const hang = sp === "hangspinner";
+      let crouch = Math.sin(c * 3) * 0.02, splay = 0, skit = 0, roll = 0, flip = 0;
+      if (st === "move") skit = Math.sin(c * (big ? 14 : 18)) * (big ? 0.14 : 0.18);
       if (st === "windup") { crouch = -0.2 * Math.min(1, age / 0.3); splay = 0.2; }
       if (st === "attack") splay = -0.35; // legs reach forward for the pounce
-      if (st === "recover") { const u = Math.min(1, age / 0.25); crouch = -0.22 * (1 - u); splay = 0.25 * (1 - u); }
-      if (st === "stun" || st === "hit") roll = Math.sin(age * 30) * 0.25;
-      if (st === "defeat") { roll = Math.PI * Math.min(1, age * 3); splay = -0.6; }
+      if (st === "recover") {
+        const u = Math.min(1, age / 0.25);
+        crouch = -0.22 * (1 - u); splay = 0.25 * (1 - u);
+        if (hang) flip = Math.PI * (1 - u * 0.15); // soft belly up after the drop
+      }
+      if (st === "stun") { flip = hang ? Math.PI : Math.sin(age * 30) * 0.25; roll = hang ? 0 : Math.sin(age * 30) * 0.25; }
+      if (st === "hit") roll = Math.sin(age * 30) * 0.25;
+      if (st === "defeat") { flip = Math.PI * Math.min(1, age * 3); splay = -0.6; }
       ll.rotation.set(0, skit, -splay);
       lr.rotation.set(0, -skit, splay);
-      body.position.y = 0.6 + crouch;
-      body.rotation.set(0, 0, roll);
+      body.position.y = (big ? 0.72 : hang ? 0.65 : 0.6) + crouch + (flip > 1 ? 0.15 : 0);
+      body.rotation.set(flip, 0, roll);
       break;
     }
     case "hisslet":
-    case "ropesnap": {
+    case "ropesnap":
+    case "coilcrusher": {
       const s0 = P("seg0"), s1 = P("seg1"), s2 = P("seg2"), s3 = P("seg3"), head = P("head");
-      const sp2 = st === "attack" && sp === "ropesnap" ? 16 : st === "move" ? 7 : 2.2, amp = st === "move" || (st === "attack" && sp === "ropesnap") ? 0.45 : 0.18;
+      const s4 = parts["seg4"];
+      const giant = sp === "coilcrusher";
+      const sp2 = st === "attack" && sp === "ropesnap" ? 16 : st === "move" ? (giant ? 5 : 7) : 2.2;
+      const amp = st === "move" || (st === "attack" && sp === "ropesnap") ? (giant ? 0.35 : 0.45) : (giant ? 0.22 : 0.18);
       let rear = 0, lunge = 0, roll = 0, jaw = 0;
       const dart = sp === "ropesnap";
-      if (st === "windup") rear = Math.min(1, age / 0.35) * (dart ? 0.6 : 1);
+      if (st === "windup") rear = Math.min(1, age / 0.35) * (dart ? 0.6 : giant ? 1.15 : 1);
       if (st === "attack" && !dart) { rear = 0.4; lunge = Math.min(1, age / 0.1); jaw = 0.4; }
       if (st === "attack" && dart) jaw = 0.4; // darting flat and straight
       if (st === "recover") { lunge = Math.max(0, 1 - age * 1.2); rear = 0; } // stretched out flat: the opening
       if (st === "stun" || st === "hit") roll = Math.sin(age * 30) * 0.3;
       if (st === "defeat") roll = Math.min(Math.PI * 0.9, age * 5);
-      s0.position.set(0, 0.2 + rear * 0.45 + lunge * 0.05, lunge * 0.9);
+      s0.position.set(0, (giant ? 0.32 : 0.2) + rear * (giant ? 0.7 : 0.45) + lunge * 0.05, lunge * (giant ? 1.15 : 0.9));
       s0.rotation.set(-rear * 0.75 + lunge * 0.25, Math.sin(c * sp2) * amp * 0.5, roll);
       s1.rotation.set(rear * 0.75 - lunge * 0.25, -Math.sin(c * sp2 - 1) * amp, 0);
       s2.rotation.set(0, Math.sin(c * sp2 - 2) * amp, 0);
       s3.rotation.set(0, -Math.sin(c * sp2 - 3) * amp, 0);
+      if (s4) s4.rotation.set(0, Math.sin(c * sp2 - 4) * amp, 0);
       head.rotation.x = -jaw * 0.3 + (st === "windup" ? Math.sin(c * 20) * 0.05 : 0);
       break;
     }
@@ -273,6 +288,29 @@ function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: T
       body.rotation.set(rollX, 0, wob);
       body.position.y = 0.48 + bob;
       spines.scale.set(1, tuck, 0.6 + tuck * 0.4);
+      break;
+    }
+    case "snapshell":
+    case "boulderback": {
+      const body = P("body"), shell = P("shell"), head = P("head");
+      const big = sp === "boulderback";
+      let bob = Math.sin(c * 1.8) * 0.015, pitch = 0, roll = 0, stretch = 0, snap = 0;
+      if (st === "idle") { stretch = Math.sin(c * 1.2) * 0.04; }
+      if (st === "move") { bob = Math.abs(Math.sin(c * (big ? 6 : 10))) * 0.04; pitch = 0.08; }
+      if (st === "windup") { stretch = -0.25 * Math.min(1, age / 0.4); snap = 0.3; pitch = -0.1; }
+      if (st === "attack") {
+        if (big) { stretch = 0.35; snap = 0.6; pitch = 0.15; }
+        else { pitch = 0.12; bob = Math.abs(Math.sin(c * 20)) * 0.06; } // snapshell charges tucked
+      }
+      if (st === "stun") { roll = Math.PI * Math.min(1, age * 4); stretch = 0.15; } // flipped on its back
+      if (st === "recover") { stretch = 0.2; pitch = 0.1; }
+      if (st === "hit") { roll = Math.sin(age * 30) * 0.15; }
+      if (st === "defeat") { roll = Math.PI * Math.min(1, age * 3); stretch = 0.3; }
+      body.rotation.set(pitch, 0, roll);
+      body.position.y = (big ? 0.55 : 0.4) + bob + (roll > 1 ? 0.2 : 0);
+      head.position.z = stretch * (big ? 0.35 : 0.25);
+      head.rotation.x = snap * 0.4 + (st === "windup" ? Math.sin(c * 18) * 0.05 : 0);
+      shell.rotation.x = st === "attack" && !big ? -0.08 : 0;
       break;
     }
     case "hopplegs":

@@ -6,7 +6,8 @@ export type FoeAi = "charger" | "flyer" | "brute" | "biter" | "hopper";
 export type SpeciesId =
   | "tuskrump" | "flitwing" | "frostwing" | "cinderwing" | "grubgob" | "snapvine" | "hopplegs" | "emberhop"
   | "stingtail" | "gritant" | "shellbug" | "webskitter" | "hisslet" | "rookbeak"
-  | "hogbrute" | "rattlebones" | "needlewasp" | "ropesnap" | "dashclaw" | "brambleback";
+  | "hogbrute" | "rattlebones" | "needlewasp" | "ropesnap" | "dashclaw" | "brambleback"
+  | "ironback" | "snapshell" | "boulderback" | "coilcrusher" | "broodweaver" | "hangspinner";
 export type DropKind = "coin" | "heart" | "seed" | "arrow";
 
 export type Species = {
@@ -139,6 +140,38 @@ export const SPECIES: Record<SpeciesId, Species> = {
     tip: "Brambleback! Spines out means don't touch. Wait until it tucks them in after it rolls, then strike.",
     drops: [["seed", 5, 3], ["coin", 5, 2], ["heart", 1, 2]], poof: "leaf",
   },
+
+  // ---- batch 4: hard shells, coils, and hanging cave spiders
+  ironback: {
+    id: "ironback", name: "Ironback Beetle", card: "Iron Beetle", ai: "charger", hp: 4, dmg: 4, sight: 12, speed: 7, r: 0.85, scale: 1.1, guard: true,
+    tip: "Ironback Beetle! Its steel shell shrugs off front cuts. Let it ram your shield and flip, or crack it with a bomb, then strike the belly.",
+    drops: [["coin", 5, 3], ["coin", 1, 2], ["heart", 1, 2]], poof: "spark",
+  },
+  snapshell: {
+    id: "snapshell", name: "Snapshell", card: "Turtle", ai: "charger", hp: 3, dmg: 3, sight: 11, speed: 6.5, r: 0.85, scale: 1, guard: true,
+    tip: "Snapshell! Its shell is hard from the front. Raise your shield as it rushes, flip it, then cut the soft belly.",
+    drops: [["coin", 1, 3], ["heart", 1, 2], ["seed", 5, 1]], poof: "dust",
+  },
+  boulderback: {
+    id: "boulderback", name: "Boulderback", card: "Giant Turtle", ai: "brute", hp: 8, dmg: 5, sight: 12, speed: 1.8, r: 1.35, scale: 1.2, guard: true,
+    tip: "Boulderback! Walk around and hit its soft legs, or place a bomb under it so it tips and shows its belly.",
+    drops: [["coin", 20, 1], ["coin", 5, 3], ["heart", 1, 3]], poof: "dust",
+  },
+  coilcrusher: {
+    id: "coilcrusher", name: "Coilcrusher", card: "Giant Snake", ai: "biter", hp: 5, dmg: 5, sight: 12, speed: 2.6, r: 1.0, scale: 1.15,
+    tip: "Coilcrusher! When it rears up it will strike. Back off, then cut the head while it is stretched out.",
+    drops: [["coin", 5, 3], ["heart", 1, 2], ["seed", 5, 1]], poof: "leaf",
+  },
+  broodweaver: {
+    id: "broodweaver", name: "Broodweaver", card: "Giant Spider", ai: "hopper", hp: 4, dmg: 4, sight: 14, speed: 6.2, r: 1.05, scale: 1.15,
+    tip: "Broodweaver! Shoot the glowing gem on its back, or cut it right after it lands from a pounce.",
+    drops: [["coin", 5, 3], ["heart", 1, 2], ["arrow", 5, 1]], poof: "dust",
+  },
+  hangspinner: {
+    id: "hangspinner", name: "Hangspinner", card: "Skulltula", ai: "hopper", hp: 3, dmg: 3, sight: 13, speed: 5.8, r: 0.9, scale: 1, guard: true,
+    tip: "Hangspinner! Its hard back shrugs off front cuts. Wait until it drops and turns, then hit the soft pale belly.",
+    drops: [["coin", 1, 3], ["coin", 5, 1], ["heart", 1, 2]], poof: "spark",
+  },
 };
 
 export type Spawn = { id: string; sp: SpeciesId; x: number; z: number; region: string };
@@ -157,7 +190,7 @@ export const SPAWNS: Spawn[] = [
   { id: "gob-2", sp: "grubgob", x: 170, z: -60, region: "East meadow" },
   { id: "snap-0", sp: "snapvine", x: -58, z: -166, region: "Pond copse" },
   { id: "snap-1", sp: "snapvine", x: -63, z: -172, region: "Pond copse" },
-  { id: "snap-2", sp: "snapvine", x: 98, z: -134, region: "Green Vale thicket" },
+  { id: "snap-2", sp: "snapvine", x: -66, z: -160, region: "Pond copse" },
   { id: "snap-3", sp: "snapvine", x: -200, z: -20, region: "West woods edge" },
   // Bats: the dark west woods edge and the north cliffs (blue = cold north, red = by the hot springs / east crags).
   { id: "bat-0", sp: "flitwing", x: -190, z: -40, region: "West woods edge" },
@@ -198,4 +231,17 @@ export const SPAWNS: Spawn[] = [
   { id: "raptor-1", sp: "dashclaw", x: -50, z: 128, region: "North foothills" },
   { id: "bramble-0", sp: "brambleback", x: -210, z: 30, region: "West woods" },
   { id: "bramble-1", sp: "brambleback", x: -170, z: -110, region: "West woods" },
+
+  // batch 4 (spots checked with screenshots/_r177spawns.mjs: dry land, no solids)
+  { id: "iron-0", sp: "ironback", x: 188, z: 58, region: "Stone Road flats" },
+  { id: "iron-1", sp: "ironback", x: 198, z: 48, region: "Stone Road flats" },
+  { id: "snapsh-0", sp: "snapshell", x: -50, z: -168, region: "Pond bank" },
+  { id: "snapsh-1", sp: "snapshell", x: 20, z: -170, region: "Pond bank" },
+  { id: "bould-0", sp: "boulderback", x: 80, z: -150, region: "South meadow" },
+  { id: "coil-0", sp: "coilcrusher", x: -168, z: -88, region: "West thicket" },
+  { id: "coil-1", sp: "coilcrusher", x: -156, z: -70, region: "West thicket" },
+  { id: "brood-0", sp: "broodweaver", x: -218, z: -18, region: "West woods hollow" },
+  { id: "brood-1", sp: "broodweaver", x: -206, z: 42, region: "West woods hollow" },
+  { id: "hang-0", sp: "hangspinner", x: -192, z: 18, region: "West woods" },
+  { id: "hang-1", sp: "hangspinner", x: -174, z: -48, region: "West woods" },
 ];
