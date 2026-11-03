@@ -11,7 +11,7 @@ import { blob, eye, horn, lathe, limb, merge, paint, paint2, petal, wingFan } fr
 import { gritAnt, hisslet, rookbeak, shellbug, stingtail, webskitter } from "./foeModels2";
 import { brambleback, dashclaw, hogbrute, needlewasp, rattlebones, ropesnap } from "./foeModels3";
 import { boulderback, broodweaver, coilcrusher, hangspinner, ironback, snapshell } from "./foeModels4";
-import { grubgobFid, hogbruteFid } from "./foeFid1";
+import { grubgobFid, hogbruteFid, tuskrumpFid } from "./foeFid1";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
 
 type G = THREE.BufferGeometry;
@@ -307,7 +307,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
   let m = cache.get(sp);
   if (!m) {
     m =
-      sp === "tuskrump" ? tuskrump()
+      sp === "tuskrump" ? tuskrumpFid()
       : sp === "grubgob" ? grubgobFid()
       : sp === "snapvine" ? snapvine()
       : sp === "hopplegs" || sp === "emberhop" ? hopper(sp)

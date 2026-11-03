@@ -252,3 +252,75 @@ export function hogbruteFid(): ModelDef {
     ],
   };
 }
+
+// ---------------------------------------------------------------- Tuskrump (sheet: Wild Boar)
+export function tuskrumpFid(): ModelDef {
+  const fur = "#93592c", furD = "#5e3416", furL = "#d2a46a", mane = "#4a2810", hoof = "#2a1c14", snout = "#a86a4c", tusk = "#efe2c4";
+  const shag = { pbr: "fur" as const, lump: 0.014, freq: 17, groove: 0.3 };
+  // body (pivot at its centre): huge shoulder hump sloping down to small haunches, shaggy coat, cream chest ruff
+  const tufts: Prim[] = [];
+  for (let i = 0; i < 22; i++) {
+    const u = i / 21;
+    const z = 0.95 - u * 1.55;
+    const y = 0.5 + Math.sin(Math.min(1, u * 1.6) * Math.PI * 0.55) * 0.22 - u * 0.3;
+    const side = (i % 3) - 1;
+    tufts.push(cone([side * 0.12, y - 0.14, z], [side * 0.22, y + 0.3 - u * 0.12, z - 0.34], 0.15 - u * 0.05, 0.02, i % 2 ? mane : furD, { k: 0.09, pbr: "fur", lump: 0.01, freq: 30, groove: 0.4 }));
+  }
+  for (let i = 0; i < 6; i++) {
+    const s = i % 2 ? 1 : -1;
+    tufts.push(cone([s * 0.4, 0.25 - i * 0.03, 0.65 - i * 0.12], [s * 0.6, 0.38 - i * 0.04, 0.45 - i * 0.12], 0.08, 0.01, furD, { k: 0.06, pbr: "fur" }));
+  }
+  const body = sculpt([
+    ell([0, -0.02, -0.15], [0.56, 0.52, 0.78], fur, shag),
+    ell([0, 0.2, 0.42], [0.6, 0.62, 0.55], fur, { ...shag, k: 0.25 }),
+    ell([0, -0.02, -0.68], [0.46, 0.46, 0.38], fur, { ...shag, k: 0.2 }),
+    ell([0, -0.08, 0.78], [0.44, 0.48, 0.32], furL, { ...shag, k: 0.2, lump: 0.035 }),
+    ...tufts,
+    cone([0, 0.1, -1.0], [0, -0.25, -1.18], 0.05, 0.03, furD, { k: 0.05, pbr: "fur" }),
+    ell([0, -0.3, -1.22], [0.07, 0.12, 0.06], mane, { k: 0.04, pbr: "fur", lump: 0.02, freq: 30 }),
+    ell([0, -0.5, 0], [0.45, 0.2, 0.7], "#b88a58", { paint: true, k: 0.12 }),
+  ], 0.035);
+  // head (pivot at the neck): heavy skull, long wedge snout to a wet disc, brow ridge, cheek ruffs, pricked ears
+  const head = sculpt([
+    ell([0, 0.06, 0.15], [0.36, 0.38, 0.38], fur, shag),
+    cone([0, 0.02, 0.32], [0, -0.12, 0.86], 0.27, 0.16, fur, { k: 0.12, pbr: "fur", lump: 0.012, freq: 14, groove: 0.4 }),
+    ell([0, -0.13, 0.92], [0.19, 0.16, 0.08], snout, { k: 0.05, pbr: "wet" }),
+    ...both([ell([0.07, -0.12, 1.0], [0.04, 0.05, 0.05], "#1a0c08", { sub: true, k: 0.02, pbr: "wet" })]),
+    ell([0, 0.22, 0.42], [0.3, 0.08, 0.14], furD, { k: 0.08, pbr: "fur", rot: [-0.3, 0, 0] }),
+    ...both([ell([0.3, -0.12, 0.2], [0.16, 0.24, 0.22], furL, { ...shag, k: 0.1, lump: 0.03 })]),
+    ell([0, -0.3, 0.45], [0.2, 0.1, 0.3], furD, { k: 0.08, pbr: "fur" }),
+    ell([0, -0.22, 0.7], [0.14, 0.03, 0.16], "#2a0c08", { sub: true, k: 0.02, pbr: "wet" }),
+  ], 0.022);
+  const ears = [-1, 1].map((s) => {
+    const e = leaf(0.36, 0.2, 0.035, furD, 0.0, "#c08a64");
+    R(e, 0, 0, Math.PI / 2 - s * 0.35);
+    R(e, -0.35, 0, 0);
+    return T(e, s * 0.24, 0.34, 0.02);
+  });
+  const eyes = [-1, 1].flatMap((s) => eye(0.088, "#ffc820", "#140804", 15 + s, s).map((g) => T(R(g, 0, s * 0.55, 0), s * 0.25, 0.14, 0.48)));
+  const tusks = [-1, 1].map((s) => {
+    const t = surf(paint(horn(0.08, 0.55, 0.45, 8), tusk, 0.05, 10 + s), "tooth");
+    R(t, -0.35, 0, s * -0.6);
+    return T(t, s * 0.19, -0.2, 0.72);
+  });
+  const fangs = [-1, 1].map((s) => T(surf(paint(horn(0.025, 0.08, 0, 5), tusk, 0.04, 20), "tooth"), s * 0.1, -0.24, 0.84));
+  const headG = merge([head, ...ears, ...eyes, ...tusks, ...fangs]);
+  // legs (pivot at the shoulder/hip): thick furred upper leg, short shin, glossy split hoof
+  const leg = sculpt([
+    cone([0, 0.05, 0], [0, -0.22, 0.02], 0.2, 0.13, fur, { pbr: "fur", lump: 0.02, freq: 13, groove: 0.5 }),
+    cone([0, -0.22, 0.02], [0, -0.37, 0.03], 0.11, 0.09, furD, { k: 0.05, pbr: "fur" }),
+    ell([0, -0.41, 0.06], [0.11, 0.05, 0.12], hoof, { k: 0.04, pbr: "shell" }),
+    ell([0, -0.41, 0.17], [0.02, 0.06, 0.04], "#000000", { sub: true, k: 0.01 }),
+  ], 0.02);
+  return {
+    height: 1.6,
+    parts: [
+      { name: "body", geo: merge([body]), at: [0, 0.86, 0] },
+      { name: "head", geo: headG.scale(1.12, 1.12, 1.12), at: [0, 0.1, 0.92], parent: "body" },
+      { name: "legFL", geo: leg, at: [-0.36, -0.42, 0.52], parent: "body" },
+      { name: "legFR", geo: leg, at: [0.36, -0.42, 0.52], parent: "body" },
+      { name: "legBL", geo: leg, at: [-0.34, -0.42, -0.62], parent: "body" },
+      { name: "legBR", geo: leg, at: [0.34, -0.42, -0.62], parent: "body" },
+    ],
+  };
+}
