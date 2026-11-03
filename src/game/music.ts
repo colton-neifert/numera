@@ -1408,6 +1408,38 @@ const ACCENTS: Record<string, Accent> = {
       src.stop(now + 2.75);
     },
   },
+  // Run 177 DUNGEON_ID: the five temples that still shared the cave drip get their own too.
+  // Blue Lake: water lapping on stone - two or three soft low swells, now and then a bright drip into deep water.
+  lake: {
+    name: "lap",
+    chance: 0.6,
+    play: (audio, dest, now) => {
+      const n = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < n; i++) {
+        const t = now + i * (0.55 + Math.random() * 0.4);
+        noiseSwell(audio, dest, t, 0.9 + Math.random() * 0.5, 0.02, "lowpass", 0.7, 380, 620, 300);
+      }
+      if (Math.random() < 0.5) blip(audio, dest, now + 1.6 + Math.random(), 900, 1500, 0.09, 0.012);
+    },
+  },
+  // Green Forest: creaking wood and a rustle of leaves high up.
+  grove: {
+    name: "creak",
+    chance: 0.5,
+    play: (audio, dest, now) => {
+      blip(audio, dest, now, 140 + Math.random() * 40, 190 + Math.random() * 60, 0.5 + Math.random() * 0.4, 0.01);
+      noiseSwell(audio, dest, now + 0.4, 1.4, 0.012, "bandpass", 0.6, 1800, 2600, 1500);
+    },
+  },
+  // Thunder Hollow: a far roll of thunder, low and long.
+  hollow: {
+    name: "thunder",
+    chance: 0.35,
+    play: (audio, dest, now) => {
+      noiseSwell(audio, dest, now, 3.2 + Math.random() * 1.5, 0.05, "lowpass", 0.8, 90, 180, 60);
+      noiseHit(audio, dest, now + 0.1, 0.25, 0.02, "lowpass", 300);
+    },
+  },
   // One to three thick lava bubbles: a low rising blip with a soft dull pop.
   crater: {
     name: "bubble",

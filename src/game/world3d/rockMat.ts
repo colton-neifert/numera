@@ -54,12 +54,12 @@ export function smoothByPosition(geo: THREE.BufferGeometry, creaseDeg = 50) {
 const cache = new Map<string, THREE.MeshLambertMaterial>();
 /** scale: texture repeats per metre (small = big blotches). */
 export function rockDetailMaterial(scale = 0.09, strength = 1) {
-  const k = `${scale}:${strength}`;
+  const k = `${scale}:${strength}:far3`; // Run 177: far-range strata/blotch key
   const hit = cache.get(k);
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   const tex = canyonTex();
-  m.customProgramCacheKey = () => `rock-detail-fill-${k}`;
+  m.customProgramCacheKey = () => `rock-detail-fill-far3-${k}`;
   const fill = shadeFillPatch(0.4); // Run 161 CLIFF_FILL: shaded faces keep their warm brown
   m.onBeforeCompile = (sh) => {
     fill(sh);
@@ -80,6 +80,17 @@ export function rockDetailMaterial(scale = 0.09, strength = 1) {
           vec3 t = texture2D(uRockTex, p.zy).rgb * w.x + texture2D(uRockTex, p.xz).rgb * w.y + texture2D(uRockTex, p.xy).rgb * w.z;
           vec3 t2 = texture2D(uRockTex, p.zy * 3.7).rgb * w.x + texture2D(uRockTex, p.xz * 3.7).rgb * w.y + texture2D(uRockTex, p.xy * 3.7).rgb * w.z;
           vec3 d = mix(vec3(1.0), (t * 0.65 + t2 * 0.35) * 1.22, uRockK);
+          // Run 177 CLIFF_FAR: stronger world-space strata/blotch/cracks that still read when tex mips wash out.
+          float warp = sin(vRockW.x * 0.085 + vRockW.z * 0.062) * 1.55 + sin(vRockW.x * 0.031 - vRockW.z * 0.044) * 1.0;
+          float bands = sin((vRockW.y + warp) * 0.72) * 0.5 + 0.5;
+          float blot = sin(vRockW.x * 0.12 + vRockW.z * 0.1) * sin(vRockW.x * 0.07 - vRockW.z * 0.14 + vRockW.y * 0.045);
+          float face = mix(0.78, 1.16, bands) * (1.0 + blot * 0.1);
+          float seamN = abs(fract((vRockW.y + warp * 0.4) * 0.2) - 0.5);
+          float seam = smoothstep(0.1, 0.015, seamN);
+          float steep = 1.0 - abs(vRockN.y);
+          float crack = smoothstep(0.055, 0.0, abs(fract(vRockW.x * 0.1 + vRockW.z * 0.08 + blot) - 0.5) - 0.42) * steep;
+          float ledge = smoothstep(0.12, 0.0, abs(fract((vRockW.y * 0.09 + blot * 0.2)) - 0.5) - 0.38) * steep;
+          d *= mix(vec3(face), vec3(face * 0.7), (seam * 0.85 + crack * 0.7 + ledge * 0.45) * uRockK);
           diffuseColor.rgb *= d;
         }`,
       );

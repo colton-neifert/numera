@@ -67,12 +67,12 @@ function Cliffs() {
     );
     const merged = mergeGeometries(parts)!;
     parts.forEach((p) => p.dispose());
-    return smoothByPosition(subdivideRock(merged, { amp: 3, freq: 0.045, ground: heightAt }), 48);
+    return smoothByPosition(subdivideRock(merged, { amp: 4.2, freq: 0.04, ground: heightAt }), 36); // Run 177 CLIFF_FAR
   }, []);
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
-      <primitive object={rockDetailMaterial()} attach="material" />
+      <primitive object={rockDetailMaterial(0.06, 1.4)} attach="material" />
     </mesh>
   );
 }

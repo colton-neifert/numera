@@ -96,7 +96,7 @@ const C_HIGH = new THREE.Color("#a48862");
 const C_BAND = new THREE.Color("#6a5238");
 const C_TOP = new THREE.Color("#8a7252");
 
-let rockTex: THREE.Texture | null = null;
+let rockTex177: THREE.Texture | null = null;
 /** Smooth value noise on a wrapping grid (period p). */
 function vnoise(x: number, y: number, p: number, seed: number) {
   const xi = Math.floor(x);
@@ -115,7 +115,7 @@ function vnoise(x: number, y: number, p: number, seed: number) {
 /** A 256px tiling canyon-rock texture: soft blotchy multi-octave noise, faint wavy strata and a few dark crevices
  *  (multiplies the vertex colour). */
 export function canyonTex() {
-  if (rockTex || typeof document === "undefined") return rockTex;
+  if (rockTex177 || typeof document === "undefined") return rockTex177;
   const S = 256;
   const c = document.createElement("canvas");
   c.width = c.height = S;
@@ -131,12 +131,12 @@ export function canyonTex() {
       n += vnoise(u * 16, v * 16, 16, 3) * 0.16;
       n += vnoise(u * 32, v * 32, 32, 4) * 0.1;
       n += vnoise(u * 64, v * 64, 64, 5) * 0.06;
-      // Faint strata: wavy horizontal bands, broken up by the noise.
-      const strata = Math.sin((v * 6 + vnoise(u * 3, v * 3, 3, 7) * 0.9) * Math.PI * 2) * 0.05;
-      // Crevices: thin dark seams where a ridged noise is near zero.
+      // Run 177 CLIFF_FAR: stronger wavy strata + crevices so faces break up at mid/far range.
+      const strata = Math.sin((v * 7 + vnoise(u * 3, v * 3, 3, 7) * 1.1) * Math.PI * 2) * 0.09;
+      const strata2 = Math.sin((v * 2.2 + vnoise(u * 1.5, v * 1.5, 2, 11) * 0.6) * Math.PI * 2) * 0.05;
       const r = Math.abs(vnoise(u * 4, v * 6, 4, 9) * 2 - 1);
-      const crev = r < 0.012 ? (0.012 - r) * 6 : 0;
-      const val = Math.min(1.05, Math.max(0.55, 0.72 + (n - 0.5) * 0.36 + strata - crev));
+      const crev = r < 0.018 ? (0.018 - r) * 5 : 0;
+      const val = Math.min(1.08, Math.max(0.48, 0.72 + (n - 0.5) * 0.4 + strata + strata2 - crev));
       const k = (y * S + x) * 4;
       img.data[k] = Math.min(255, val * 240);
       img.data[k + 1] = Math.min(255, val * 232);
@@ -149,7 +149,7 @@ export function canyonTex() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 4;
   t.colorSpace = THREE.SRGBColorSpace;
-  rockTex = t;
+  rockTex177 = t;
   return t;
 }
 

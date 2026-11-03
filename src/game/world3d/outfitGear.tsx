@@ -1497,7 +1497,7 @@ function HandGear({ id }: { id: HeroOutfitId }) {
 }
 
 // ---------------------------------------------------------------- LEGS
-const TROUSERS: Partial<Record<HeroOutfitId, [string, number]>> = { fire: ["#c4261c", 0.98], iron: ["#1c2c4c", 1.14] /* Run 177: fuller calves so boots do not read as buckets on sticks */, cliff: ["#8a6e44", 1.0], snow: ["#3a5a8a", 0.95], skull: ["#16121c", 0.86], royal: ["#2a3e78", 0.9], sky: ["#1e3e5e", 0.88] };
+const TROUSERS: Partial<Record<HeroOutfitId, [string, number]>> = { fire: ["#c4261c", 0.98], iron: ["#2a4068", 1.22] /* Run 177: fuller calves so boots do not read as buckets on sticks */, cliff: ["#8a6e44", 1.0], snow: ["#3a5a8a", 0.95], skull: ["#16121c", 0.86], royal: ["#2a3e78", 0.9], sky: ["#1e3e5e", 0.88] };
 function ThighGear({ id }: { id: HeroOutfitId }) {
   const g = useMemo(
     () => ({
@@ -1522,7 +1522,7 @@ function ShinGear({ id }: { id: HeroOutfitId }) {
       baggy: lat([[0.115, 0.02], [0.11, -0.12], [0.1, -0.22], [0.075, -0.27]], 16),
       baggyShort: lat([[0.118, 0.02], [0.118, -0.06], [0.11, -0.12], [0.092, -0.15]], 16),
       // Run 177: fills the iron boot cuff (shared baggy tapers too skinny at the ankle).
-      ironShin: lat([[0.138, 0.02], [0.136, -0.08], [0.134, -0.16], [0.132, -0.24], [0.136, -0.3]], 18),
+      ironShin: lat([[0.14, 0.02], [0.138, -0.08], [0.134, -0.16], [0.136, -0.22], [0.14, -0.28]], 18),
       greave: lat([[0.098, -0.03], [0.1, -0.1], [0.094, -0.2], [0.09, -0.26]], 14, Math.PI - 1.15, 2.3),
       greaveEdge: tube([[-0.09, -0.04, -0.045], [-0.1, -0.03, -0.0], [0, -0.03, -0.1], [0.1, -0.03, -0.0], [0.09, -0.04, -0.045]].map(([x, y, z]) => [x, y, z] as [number, number, number]), 0.01, 20, 4),
       vine: tube(Array.from({ length: 12 }, (_, i) => [Math.sin(i * 1.4) * 0.09, 0.0 - i * 0.012, Math.cos(i * 1.4) * 0.1] as [number, number, number]), 0.01, 30, 5),
@@ -1562,7 +1562,7 @@ function ShinGear({ id }: { id: HeroOutfitId }) {
       return <mesh geometry={g.vine} position={[0, -0.08, 0]}>{lamb("#3e6a1e", { kind: "leaf" })}</mesh>;
     case "iron":
       // Run 177: navy trousers fill the iron boot cuff (no skinny stick into a bucket).
-      return <mesh geometry={g.ironShin} castShadow>{lamb("#1c2c4c", { kind: "cloth", side: DS })}</mesh>;
+      return <mesh geometry={g.ironShin} castShadow>{lamb("#2a4068", { kind: "cloth", side: DS })}</mesh>;
     case "fire":
       // Run 165: loose red trousers down into the short grey boots (concept 02)
       return <mesh geometry={g.baggy} scale={[1.05, 1, 1.05]} castShadow>{lamb("#c4261c", { kind: "cloth", side: DS })}</mesh>;
@@ -1596,10 +1596,11 @@ function IronBoot() {
   const g = useMemo(() => {
     const heel = lat([[0.001, 0.025], [0.07, 0.025], [0.078, 0.012], [0.078, -0.022], [0.001, -0.022]], 18);
     return {
-      // Run 177: even fuller mid-shin shaft + navy plug so skinny legs never poke into an open bucket.
-      shaft: lat([[0.145, 0.3], [0.14, 0.27], [0.132, 0.2], [0.126, 0.11], [0.128, 0.03], [0.136, -0.03], [0.146, -0.08], [0.14, -0.12]], 24),
-      plug: lat([[0.001, 0.298], [0.138, 0.298], [0.138, 0.22]], 20),
-      cuff: new THREE.TorusGeometry(0.148, 0.028, 8, 30),
+      // Run 177: flared shaft + rolled cuff; navy plug + collar fill the mouth from boot space (side-gap fix).
+      shaft: lat([[0.15, 0.305], [0.144, 0.275], [0.136, 0.2], [0.128, 0.11], [0.128, 0.03], [0.136, -0.03], [0.146, -0.08], [0.14, -0.12]], 24),
+      plug: lat([[0.001, 0.304], [0.146, 0.304], [0.144, 0.24], [0.14, 0.16]], 20),
+      collar: lat([[0.128, 0.318], [0.146, 0.312], [0.146, 0.28], [0.132, 0.255]], 18),
+      cuff: new THREE.TorusGeometry(0.14, 0.022, 8, 30),
       band: new THREE.TorusGeometry(0.13, 0.013, 6, 30),
       ankle: new THREE.TorusGeometry(0.128, 0.014, 6, 30),
       // Run 174: a rounded iron shoe, a raised round toe cap over its front and a thick rounded sole under it
@@ -1626,10 +1627,12 @@ function IronBoot() {
     <StaticMerge>
       <mesh geometry={g.shaft} castShadow>{lamb(C.iron, { kind: "metal", side: DS })}</mesh>
       {/* the trousers tucked in: a navy top over the gap between the leg and the shaft (no open bucket) */}
-      <mesh geometry={g.plug}>{lamb("#1c2c4c", { kind: "cloth", side: DS })}</mesh>
-      <mesh geometry={g.cuff} position={[0, 0.295, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>{lamb(C.ironLt, { kind: "metal" })}</mesh>
+      <mesh geometry={g.plug}>{lamb("#2a4068", { kind: "cloth", side: DS })}</mesh>
+      <mesh geometry={g.collar}>{lamb("#2a4068", { kind: "cloth", side: DS })}</mesh>
+      <mesh position={[0, 0.303, 0]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[0.145, 24]} />{lamb("#2a4068", { kind: "cloth" })}</mesh>
+      <mesh geometry={g.cuff} position={[0, 0.302, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>{lamb(C.ironLt, { kind: "metal" })}</mesh>
       <mesh geometry={g.band} position={[0, 0.22, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.9]}>{lamb(C.brass, { kind: "metal" })}</mesh>
-      {rivets(0.22, 0.148, 6, Math.PI / 6)}
+      {rivets(0.22, 0.142, 6, Math.PI / 6)}
       <mesh geometry={g.ankle} position={[0, 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>{lamb(C.brass, { kind: "metal" })}</mesh>
       {/* the foot: a long rounded iron shoe with a big round toe cap */}
       <mesh geometry={g.foot} castShadow>{lamb(C.iron, { kind: "metal" })}</mesh>

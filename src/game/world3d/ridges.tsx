@@ -107,10 +107,10 @@ export function ridgeGeo() {
       // stepped walls (the faces are 4-6 m triangles, so thin bands only made a patchwork): a warm rust-brown base,
       // a darker seam, a mid tan, and sun-bleached sandstone toward the crest. Edges wobble along the ring.
       const by = rel + Math.sin(a.x * 0.05 + a.z * 0.035) * 1.2;
-      if (by < 6) tmp.lerp(R_RUST, 0.38);
-      else if (by < 8.5) tmp.multiplyScalar(0.8);
-      else if (by < 15) tmp.lerp(R_TAN, 0.3);
-      else tmp.lerp(R_SAND, 0.5);
+      if (by < 6) tmp.lerp(R_RUST, 0.48);
+      else if (by < 8.5) tmp.multiplyScalar(0.72);
+      else if (by < 15) tmp.lerp(R_TAN, 0.42);
+      else tmp.lerp(R_SAND, 0.58);
     }
     for (let k = 0; k < 3; k++) col.push(tmp.r, tmp.g, tmp.b);
   };
@@ -178,8 +178,8 @@ export function ridgeGeo() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  const fine = subdivideRock(geo, { levels: 2, amp: 5.4, freq: 0.06, ground: heightAt }); // Run 177: stronger rock grain vs flat cardboard faces
-  smoothByPosition(fine, 28);
+  const fine = subdivideRock(geo, { levels: 2, amp: 6.4, freq: 0.048, ground: heightAt }); // Run 177 CLIFF_FAR: larger bulges that read at range
+  smoothByPosition(fine, 24);
   fine.computeBoundingSphere();
   return fine;
 }
@@ -189,7 +189,7 @@ function RidgeRocks() {
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
-      <primitive object={rockDetailMaterial(0.07, 1.35)} attach="material" />
+      <primitive object={rockDetailMaterial(0.065, 1.5)} attach="material" />
     </mesh>
   );
 }

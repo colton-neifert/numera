@@ -378,7 +378,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     ],
   },
   lake: {
-    hint: "Two stones. Eye. Key. Then even numbers first, odd numbers after — the wall says so.",
+    hint: "Two stones. Eye. Key. Then the Tide Hall: strike a crystal to drain the water, ride the raft back up. Then even numbers first, odd numbers after.",
     ...blockSet("l", ["#2a6ad8", "#6ec8e8"], false),
     switches: [{ id: "ls", x: -22.4, z: roomZ(1) }],
     doors: doorsFor("l", "plates"),
@@ -403,7 +403,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     ],
   },
   grave: {
-    hint: "Night-eye first. Two stones. Key. Then watch the three lights. Copy them.",
+    hint: "Night-eye first. Two stones. Key. Then the unseen path: the stones show only near you, so follow the blue fires. Then watch the three lights and copy them.",
     ...blockSet("n", null, true),
     switches: [{ id: "ns", x: 22.4, z: roomZ(0) + 2 }],
     doors: doorsFor("n", "switch"),
