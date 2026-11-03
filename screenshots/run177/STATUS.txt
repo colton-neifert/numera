@@ -1,25 +1,26 @@
-Run 177 day resume — 2026-11-03 (America/Chicago)
+Run 177 day resume — 2026-11-03 ~11:44 AM CT (America/Chicago)
 
 DONE this slice
-- ZTARGET_STRAFE (OoT lock-on): live.strafe + sidestep walk (thighs swing sideways, hip reach, lean);
-  footsteps on pure strafe; backflip only while locked. Commits 072755b + 8ee78a3.
-  Probe PASS: screenshots/run177/ztarget/
-- BOSS_WEAK: Thornmantis eye accepts slingshot seed OR bow arrow (seed was skipped before);
-  Ashmaw tip without bombs + seed/arrow mouth backup; Brinecoil cyan lure (stop white-ball pulse).
-  Commits f1392b0 + dec5818. Probe: screenshots/run177/bossweak/ (thorn PASS); brinecoil/lure-cyan*.png
-- HEAVY_TVISOR: clearer T-visor cut (eye bar + vertical stem). Shots: screenshots/run177/heavy/
-- AIM_CLOSE: snug bow/sling camera + aimWink outside lids gate. Commit 4f6ad02. Shots: run177/aim/
+- ZTARGET_STRAFE (OoT lock-on): live.strafe + sidestep walk; footsteps on pure strafe;
+  backflip only while locked. 072755b + 8ee78a3. Probe PASS: screenshots/run177/ztarget/
+- BOSS_WEAK: Thornmantis sling/bow eye; Ashmaw bomb tip + seed/arrow mouth backup;
+  Brinecoil cyan lure (no white-ball pulse). f1392b0 + dec5818.
+  Probe: run177/bossweak/ (thorn PASS); brinecoil/lure-cyan*.png; cam-orbit PASS
+- HEAVY_TVISOR: T-shaped eye slit + stem. 775e4c9. Shots: run177/heavy/ (+ vs-concept)
+- AIM_CLOSE: snug bow/sling camera + aimWink outside lids. 4f6ad02.
+  Shots: run177/aim/ (sling over-shoulder + reticle PASS)
 
-DEPLOY
-- LIVE 20261103T174003Z-4f6ad02 → https://numera.hppth.com
+DEPLOY / CHECKS
+- LIVE 20261103T174003Z-4f6ad02 → https://numera.hppth.com (playable code through AIM_CLOSE)
+- Later commits are STATUS/QA shots (b3a295e..b522e88) — no playable delta requiring redeploy
 - npm test 364/364
 
 PRIOR (already on HEAD; not reopened)
 - BRINECOIL_REBUILD 6899d02 + BRINE_CAM
-- Phase 13 temple QA + App Store branding (run176/phase13/) — do NOT claim App Store–ready
-- 24 Fang types + field placement; hook laser; bottles; song ghost→yellow; title after; three ledge climbs
+- Phase 13 temple QA + App Store branding — do NOT claim App Store–ready
+- 24 Fang types + regional placement; hook laser; bottles; song ghost→yellow; title; ledge climbs
 
 REMAINS (through 2:00 AM CT Wed Nov 4 hard stop)
 - Real-device iPad Add-to-Home / gesture (needs human)
 - Broader OoT-feel leftovers if still short
-- Ashmaw seed-mouth headless probe flaky when live.paused; code path wired
+- Keep polishing / redeploy when shipping more playable code
