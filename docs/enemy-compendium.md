@@ -122,4 +122,8 @@ Totals: 77 cards · 2 skipped (Wallmaster, Dead Hand) · 75 kept · see the batc
 | 2 | Stingtail, Grit Ant, Shellbug, Webskitter, Hisslet, Rookbeak | `d262c92` | shots `enemies/b2/` |
 | 3 | Hogbrute, Rattlebones, Needlewasp, Ropesnap, Dashclaw, Brambleback | `a4ca955` | shots `enemies/b3/` |
 | 4 | Ironback Beetle, Snapshell, Boulderback, Coilcrusher, Broodweaver, Hangspinner | `bffe126` (+ z-target `641ddae`) | shells / coils / hangers; shots `enemies/b4/` + `batch4.png` |
+| 5 | Masked Grubgob, Stonesentry, Lanternwisp, Buzzblade Bee, Gulpblob, Shambler | (in progress) | claimed by the SCARY-pass agent; built scary from the start |
 
+## Scary pass (Payton: "scary, not cute")
+
+Every foe: narrowed glowing slit eyes under heavy angry slanted lids (foeGeo `eye()`), no catchlights. Batch 1-3: red/yellow glares, bigger tusks and fangs, one-eyed Hopplegs, hunched brutes, Hisslet/Ropesnap fangs, Brambleback snarl. Commits `53e2f9d`, `92e824f`. Side-by-sides: `enemies/batch1.png`, `batch2.png`, `batch3.png` (sheet card | 3/4 front | in action).
