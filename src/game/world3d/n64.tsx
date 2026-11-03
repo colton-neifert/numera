@@ -680,25 +680,25 @@ function FangKit({ trait }: { trait: FangTrait }) {
     <group name="fangKit">
       {trait.armor ? (
         <group name="fangArmor">
-          {/* Breastplate hugging the lying torso. */}
-          <mesh position={[0, 0.88, 0.18]} rotation={[0.35, 0, 0]} castShadow>
-            <boxGeometry args={[0.38, 0.16, 0.42]} />
+          {/* Dorsal plates seated on the saddle ridge (torso top ~0.94–1.03). */}
+          <mesh position={[0, 1.02, 0.18]} rotation={[0.22, 0, 0]} castShadow>
+            <boxGeometry args={[0.36, 0.08, 0.38]} />
             {lamb(metal, { kind: "metal" })}
           </mesh>
-          <mesh position={[0, 0.78, -0.05]} rotation={[0.2, 0, 0]} castShadow>
-            <boxGeometry args={[0.34, 0.12, 0.48]} />
+          <mesh position={[0, 0.96, -0.12]} rotation={[0.08, 0, 0]} castShadow>
+            <boxGeometry args={[0.32, 0.07, 0.42]} />
             {lamb("#5a6068", { kind: "metal" })}
           </mesh>
           {[-1, 1].map((sd) => (
-            <mesh key={`pauldron${sd}`} position={[sd * 0.26, 0.98, 0.08]} rotation={[0.25, sd * 0.15, sd * -0.55]} castShadow>
-              <boxGeometry args={[0.16, 0.1, 0.2]} />
+            <mesh key={`pauldron${sd}`} position={[sd * 0.28, 0.96, 0.1]} rotation={[0.2, sd * 0.12, sd * -0.6]} castShadow>
+              <boxGeometry args={[0.15, 0.09, 0.18]} />
               {lamb(metal, { kind: "metal" })}
             </mesh>
           ))}
-          {/* Snout/cheek guards for armored readability. */}
+          {/* Cheek guards beside the muzzle (head root ~1.08 / 0.64). */}
           {[-1, 1].map((sd) => (
-            <mesh key={`cheek${sd}`} position={[sd * 0.14, 1.05, 0.62]} rotation={[0.1, 0, sd * 0.2]} castShadow>
-              <boxGeometry args={[0.08, 0.1, 0.14]} />
+            <mesh key={`cheek${sd}`} position={[sd * 0.16, 1.06, 0.7]} rotation={[0.15, 0, sd * 0.25]} castShadow>
+              <boxGeometry args={[0.07, 0.09, 0.13]} />
               {lamb("#6a7078", { kind: "metal" })}
             </mesh>
           ))}
@@ -707,12 +707,12 @@ function FangKit({ trait }: { trait: FangTrait }) {
       {trait.spikes ? (
         <group name="fangSpikes">
           {[
-            { y: 1.02, z: 0.05, h: 0.2 },
-            { y: 0.94, z: -0.12, h: 0.26 },
-            { y: 0.84, z: -0.28, h: 0.22 },
-            { y: 0.74, z: -0.4, h: 0.16 },
-            { y: 1.0, z: 0.28, h: 0.14, x: -0.12 },
-            { y: 1.0, z: 0.28, h: 0.14, x: 0.12 },
+            { y: 1.08, z: 0.08, h: 0.2 },
+            { y: 1.02, z: -0.1, h: 0.26 },
+            { y: 0.96, z: -0.26, h: 0.22 },
+            { y: 0.9, z: -0.4, h: 0.16 },
+            { y: 1.06, z: 0.28, h: 0.14, x: -0.12 },
+            { y: 1.06, z: 0.28, h: 0.14, x: 0.12 },
           ].map((s, i) => (
             <mesh key={i} position={[s.x ?? 0, s.y, s.z]} rotation={[-1.05, 0, 0]} castShadow>
               <coneGeometry args={[0.04, s.h, 5]} />
