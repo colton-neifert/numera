@@ -1567,8 +1567,9 @@ function Serpent() {
           <mesh geometry={geo.jaw} material={mats.skin} />
         </group>
         <group ref={headLure} position={[LURE_AT.x, LURE_AT.y, LURE_AT.z]}>
-          <mesh geometry={geo.lure} material={mats.lure} />
-          <sprite material={mats.halo} scale={2.6} />
+          {/* Run 177: bigger cyan bulb + halo so the lure reads as a glowing angler light, not a flat white ball. */}
+          <mesh geometry={geo.lure} material={mats.lure} scale={1.35} />
+          <sprite material={mats.halo} scale={3.4} />
         </group>
       </group>
       <group ref={gills} visible={false}>

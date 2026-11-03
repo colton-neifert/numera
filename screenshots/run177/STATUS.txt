@@ -1,6 +1,10 @@
 Run 177 day resume — 2026-11-03 ~11:21 AM CT (America/Chicago)
 
 DONE this slice
+- BOSS_WEAK (Payton rule): Thornmantis eye accepts slingshot seed OR bow arrow (seed was previously skipped);
+  hints mention slingshot first. Ashmaw tip without bombs + seed/arrow into open mouth as backup stun.
+  Brinecoil lure: cyan bulb + larger halo (less white-ball).
+  Probe: thorn seed+arrow eye → reel PASS (screenshots/run177/bossweak/); brine lure shots in run177/brinecoil/.
 - ZTARGET_STRAFE (OoT lock-on): live.strafe + sidestep walk gait (thighs swing sideways, hip reach, lean into step);
   footsteps on pure strafe; facing target kept; backflip only while locked (unlocked S+jump = normal jump).
   Commits: 072755b (feature+shots), 8ee78a3 (getStrafe type).

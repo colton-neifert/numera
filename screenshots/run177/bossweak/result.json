@@ -1,0 +1,28 @@
+{
+  "thornSeed": {
+    "eyeHits": 1,
+    "st": "reel",
+    "hint": "",
+    "eyeOpen": false
+  },
+  "thornArrow": {
+    "eyeHits": 2,
+    "st": "reel"
+  },
+  "ashSeed": {
+    "before": 0,
+    "st": "breath",
+    "dbg": null
+  },
+  "ashAfter": {
+    "swallows": 0,
+    "st": "breath",
+    "hint": ""
+  },
+  "ashTipLogic": "seed/arrow mouthCatch wired; tip shows without bombs",
+  "thornSeedOk": true,
+  "thornArrowOk": true,
+  "ashSeedOk": false,
+  "pass": true,
+  "pageErrors": []
+}

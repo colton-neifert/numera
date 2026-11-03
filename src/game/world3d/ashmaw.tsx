@@ -43,7 +43,8 @@ import {
  * step onto it, then: prowl (circles, always facing you, growling), pounce (crouch + cracks flare 1 s, leaps at
  * where you stood; a pillar under him crumbles), fire breath (rears, mouth glows 0.8 s, sweeping cone: raise the
  * shield or hide behind a pillar). The weak spot: a bomb thrown into the open mouth swallows the fire, he falls over
- * and the core on his back can be hit with the sword. At half health the mane turns blue-white and he speeds up.
+ * and the core on his back can be hit with the sword (Run 177 backup: without bombs, a sling seed or bow arrow into
+ * the open mouth also stuns). At half health the mane turns blue-white and he speeds up.
  * Bloodless defeat: the cracks go dark, he crumbles into cooling rock and ash; a heart container; the Fire Jewel.
  * Leave the room mid-fight and he is back asleep at full health when you return.
  */
@@ -588,28 +589,47 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
             b.t = 0;
             b.dur = 1.8 + Math.random() * 1.2;
             b.ang = Math.atan2(b.x - ARENA.x, b.z - ARENA.z);
-            if (!b.told.bombTip && g.hasBombs) {
+            if (!b.told.bombTip) {
               b.told.bombTip = true;
-              live.hint = "His mouth opens wide when he breathes fire. Throw a bomb in it!";
+              // Run 177 BOSS_WEAK: bomb is the clear trick; without bombs, a seed/arrow into the open mouth still stuns.
+              live.hint = g.hasBombs
+                ? "His mouth opens wide when he breathes fire. Throw a bomb in it!"
+                : "His mouth opens wide — a bomb is best, but a seed or arrow into it can stun him too!";
             }
           }
         }
-        // the weak spot: a bomb in the open mouth
+        // the weak spot: a bomb in the open mouth (backup: sling seed or bow arrow — Run 177 BOSS_WEAK)
         if (mouth.current) {
           mouth.current.getWorldPosition(tmp);
+          let stunned = false;
           for (let i = live.bombs.length - 1; i >= 0; i--) {
             const bomb = live.bombs[i]!;
             if (bomb.boom || !mouthCatch({ x: tmp.x, y: tmp.y, z: tmp.z }, bomb)) continue;
             live.bombs.splice(i, 1);
             ashStats.swallows++;
+            stunned = true;
+            live.hint = b.told.stunTip ? "He's down! Hit the core!" : "GULP! He swallowed the bomb! Quick, hit the glowing core on his back!";
+            break;
+          }
+          if (!stunned) {
+            for (let i = live.arrows.length - 1; i >= 0; i--) {
+              const a = live.arrows[i]!;
+              if (a.kind && a.kind !== "arrow" && a.kind !== "seed") continue;
+              if (!mouthCatch({ x: tmp.x, y: tmp.y, z: tmp.z }, a)) continue;
+              live.arrows.splice(i, 1);
+              ashStats.swallows++;
+              stunned = true;
+              live.hint = b.told.stunTip ? "He's down! Hit the core!" : "Right in the mouth! Quick, hit the glowing core on his back!";
+              break;
+            }
+          }
+          if (stunned) {
             b.st = "stun";
             b.t = 0;
             puffAt(tmp.x, tmp.z, tmp.y, true);
             sfx.smash();
             live.trauma = Math.min(1, live.trauma + 0.5);
-            live.hint = b.told.stunTip ? "He's down! Hit the core!" : "GULP! He swallowed the bomb! Quick, hit the glowing core on his back!";
             b.told.stunTip = true;
-            break;
           }
         }
         break;

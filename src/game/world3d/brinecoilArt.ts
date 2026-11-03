@@ -20,7 +20,7 @@ export const PAL = {
   tooth: "#eef3e4",
   mouth: "#2a1424",
   eye: "#d4ffff",
-  lure: "#e4fdff",
+  lure: "#7ef7ff",
 };
 
 const hash = (i: number, seed: number) => (Math.abs(Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453) % 1) - 0.5;
