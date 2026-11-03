@@ -606,6 +606,7 @@ declare global {
       getCamYaw?: () => number;
       getSwordDrawn?: () => boolean;
       getSpeed: () => number;
+      getStrafe?: () => number;
       getX: () => number;
       getZ?: () => number;
       getY?: () => number;
