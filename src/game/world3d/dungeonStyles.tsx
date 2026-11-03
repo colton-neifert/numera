@@ -55,6 +55,7 @@ const CFG: Record<string, { ceil: Ceil; side: number; cross: number; outer: numb
   lake: { ceil: "water", side: 14, cross: 14, outer: 14, top: 14 },
   waste: { ceil: "sky", side: 7, cross: 9, outer: 7, top: 0 },
   ridge: { ceil: "sky", side: 3.2, cross: 7, outer: 3.2, top: 0 },
+  cavern: { ceil: "canopy", side: 8, cross: 9, outer: 8, top: 0 },
 };
 /** DungeonShell skips its flat ceiling and plain wall boxes for these (they draw their own). */
 export function styledShell(world: WorldId) {
@@ -76,6 +77,8 @@ export const STYLE_ATMOS: Partial<Record<WorldId, Atmos>> = {
   lake: { key: "#a8e0f4", sky: "#70bcd8", gnd: "#12304a", fog: "#0e3a50", bg: "#1a5a78", hemi: 0.72, sun: 0.4, amb: 0.3, near: 18, far: 90 },
   waste: { key: "#ffe2a8", sky: "#f2c88c", gnd: "#6a4020", fog: "#e8b47a", bg: "#eab47c", hemi: 0.95, sun: 0.85, amb: 0.38, near: 34, far: 170 },
   ridge: { key: "#ffdcaa", sky: "#7cb2ec", gnd: "#4a3e2c", fog: "#7eaadc", bg: "#6aa0e0", hemi: 0.7, sun: 1.0, amb: 0.24, near: 34, far: 180 },
+  // Brief 20 phase 11: Sun Hollow re-dressed as a sunlit jungle under giant roots.
+  cavern: { key: "#e8f0a0", sky: "#8cbc68", gnd: "#1c2a14", fog: "#6a9058", bg: "#7aa868", hemi: 0.88, sun: 0.72, amb: 0.36, near: 22, far: 110 },
 };
 /** Open-sky temples get a gradient sky dome with far scenery. [zenith, horizon] */
 const SKY: Partial<Record<WorldId, [string, string]>> = {
@@ -84,6 +87,7 @@ const SKY: Partial<Record<WorldId, [string, string]>> = {
   grove: ["#4a90c8", "#c8e4e8"],
   waste: ["#5aa0d8", "#f4e0b8"],
   ridge: ["#3a7ad0", "#e0ecf8"],
+  cavern: ["#5a9048", "#d8e8a8"], // Brief 20 phase 11: dappled jungle canopy light
 };
 
 function roomSpan(i: number): [number, number] {
@@ -186,6 +190,8 @@ const PAL: Partial<Record<WorldId, Pal>> = {
   lake: { tile: { c: "#5aa0c0", tex: "tiles" }, deep: { c: "#2a6080" }, shell: { c: "#f0e0d0", e: "#806050", ei: 0.25 }, fall: { c: "#bfefff", e: "#60c0f0", ei: 0.9, o: 0.75, tex: "fall" }, surf: { c: "#9ad8f0", e: "#3a90c0", ei: 0.6, o: 0.55, ds: true, tex: "ripple" }, foam: { c: "#e8f8ff", e: "#a0d8f0", ei: 0.5 }, inlay: { c: "#f0e0b0" } },
   waste: { sand: { c: "#dca464" }, sand2: { c: "#c4804a" }, gold: { c: "#f0c040", e: "#a06810", ei: 0.6 }, blue: { c: "#2a5aa0" }, inlay: { c: "#8a5a2a" }, far: { c: "#d8b07a" } },
   ridge: { stone: { c: "#a8875a" }, dark: { c: "#6a5440" }, roof: { c: "#2c4a96" }, banner: { c: "#d42c2c" }, snow: { c: "#f4f8ff", e: "#8090a0", ei: 0.25 }, inlay: { c: "#8a6440" }, far: { c: "#7e98c4" } },
+  // Brief 20 phase 11: jungle dressing for Sun Hollow (same walls; trunks, vines, ferns, shafts).
+  cavern: { trunk: { c: "#5a4028" }, bark: { c: "#6a4628" }, leaf: { c: "#4a8a34" }, leaf2: { c: "#6aa848" }, vine: { c: "#3e6a2a" }, fern: { c: "#5a9a3a" }, moss: { c: "#3a6a28" }, shaft: { c: "#fff4c0", e: "#ffe080", ei: 0.9, o: 0.14, ds: true }, firefly: { c: "#e8ff9a", e: "#c8e060", ei: 1.4 }, inlay: { c: "#5a7a3a" }, far: { c: "#2a4a20" } },
 };
 
 function hash(n: number) {
@@ -235,6 +241,66 @@ function build(world: WorldId, base: Wall[]) {
       rib(m, [ax - nx, y, az - nz, bx - nx, y, bz - nz, bx + nx, y, bz + nz, ax - nx, y, az - nz, bx + nx, y, bz + nz, ax + nx, y, az + nz]);
     }
   };
+
+  // Brief 20 phase 11: jungle dressing only for Sun Hollow (same cavernWalls collision; no style walls).
+  if (world === "cavern") {
+    const n = dungeonRoomCount(world);
+    for (let i = 0; i < n; i++) {
+      const [a, b] = roomSpan(i);
+      const L = b - a;
+      const seed = i * 17 + 3;
+      for (let k = 0; k < 3; k++) {
+        const z = a + (k + 0.5) * (L / 3);
+        for (const s of [-1, 1] as const) {
+          const x = s * (28 + hash(seed + k + (s > 0 ? 1 : 0)) * 8);
+          cyl("trunk", x, 7, z, 1.5 + hash(seed + k) * 0.5, 14);
+          ico("leaf", x - s * 3, 15, z, 12, 5, 10);
+          ico("leaf2", x - s * 7, 17, z + 2, 9, 4, 8);
+          cyl("vine", x - s * 2.2, 9, z + 1.2, 0.06, 10);
+          cyl("vine", x - s * 4.5, 8, z - 1.5, 0.05, 8);
+        }
+      }
+      for (let k = 0; k < 8; k++) {
+        const z = a + hash(seed + k * 5) * L;
+        const s = k % 2 ? 1 : -1;
+        cone("fern", s * (22.5 + hash(seed + k) * 2), 0.4, z, 0.45, 0.8);
+        cone("moss", s * (23.2 + hash(seed + k * 2) * 1.5), 0.2, z + 0.6, 0.5, 0.35);
+      }
+      for (let k = 0; k < 3; k++) {
+        const x = (hash(seed + k * 9) - 0.5) * 18;
+        const z = a + hash(seed + k * 11) * L;
+        plane("shaft", x, 6, z, 1.4, 12, [0.35, hash(seed + k) * 0.4, 0]);
+      }
+      for (let k = 0; k < 6; k++) {
+        ico("firefly", (hash(seed + k * 13) - 0.5) * 20, 1.2 + hash(seed + k) * 3, a + hash(seed + k * 17) * L, 0.12, 0.12, 0.12);
+      }
+      floorStrip("inlay", [[-8, a + 2], [-8, b - 2]], 0.5);
+      floorStrip("inlay", [[8, a + 2], [8, b - 2]], 0.5);
+      if (i < n - 1) {
+        const fz = a + 0.7;
+        for (const s of [-1, 1] as const) {
+          cyl("bark", s * 5.8, 3.5, fz, 0.7, 7);
+          for (let x = 10; x < 40; x += 4) ico(hash(x + i) > 0.5 ? "leaf" : "leaf2", s * x, 8.5, a, 2.8, 1.8, 2.4);
+        }
+        ico("leaf2", 0, 10, fz + 0.6, 10, 3, 4);
+      }
+    }
+    {
+      const z = roomZ(2);
+      cyl("trunk", 0, 9, z - 10, 2.2, 18);
+      ico("leaf", 0, 19, z - 10, 16, 7, 14);
+      ico("leaf2", 4, 18, z - 6, 10, 4, 10);
+      ico("leaf2", -5, 17, z - 14, 9, 4, 9);
+    }
+    const ribbons: { m: string; geo: THREE.BufferGeometry }[] = [];
+    for (const [m, pos] of R) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.computeVertexNormals();
+      ribbons.push({ m, geo: g });
+    }
+    return { P, ribbons, gears };
+  }
 
   const walls = styleWalls(world);
   const n = dungeonRoomCount(world);
@@ -1025,7 +1091,7 @@ export function DungeonStyle({ worldId, base }: { worldId: WorldId; base: Wall[]
   // Living light: lava, crystals, lamps and fungus breathe; waterfalls and lava falls pour; the lake ripples.
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    for (const k of ["lava", "glow", "crystal", "crystal2", "lamp", "shroom", "candle", "glass"]) {
+    for (const k of ["lava", "glow", "crystal", "crystal2", "lamp", "shroom", "candle", "glass", "firefly", "shaft"]) {
       const m = mats[k];
       const base0 = pal?.[k]?.ei;
       if (m && base0) m.emissiveIntensity = base0 * (0.85 + Math.sin(t * (k === "lava" ? 1.3 : 2.1) + k.length) * 0.15);

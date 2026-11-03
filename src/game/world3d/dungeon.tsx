@@ -174,10 +174,10 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
                     : worldId === "hollow"
                       ? "#e07030"
                       : cave
-                        ? "#c88850"
+                        ? "#a8c860" // Brief 20 phase 11: warm leaf-light
                         : "#e08840";
   let floor = cave
-    ? "#3a322c"
+    ? "#3a4a2c" // Brief 20 phase 11: mossy jungle floor
     : worldId === "marsh" || worldId === "fen"
       ? "#36604f" // Run 34c: was #1a3a32, which read as black under the fog; still a dark moss.
       : worldId === "crater"
@@ -195,7 +195,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
   const STYLE_FLOOR: Partial<Record<WorldId, string>> = { fen: "#4e7040", echo: "#3c3654", spire: "#7a5a3c", vault: "#d6cab0", hollow: "#8a6038", grave: floor, grove: "#6a8a4a", lake: "#6aa8b8", waste: "#d8a466", ridge: "#a8844c" };
   floor = STYLE_FLOOR[worldId] ?? floor;
   const wall = cave ? "#4a4038" : iWall(worldId, tint);
-  const ceil = cave ? "#1c1814" : "#1a1410";
+  const ceil = cave ? "#1a2414" : "#1a1410"; // Brief 20 phase 11: leafy canopy shade
   const rooms = dungeonRoomCount(worldId);
   const depth = rooms * DUNGEON_ROOM;
   const floorZ = 28.4 - depth * 0.5;
@@ -238,7 +238,11 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
         </mesh>
       ))}
       {worldId === "cavern" ? (
-        <CavernRooms />
+        <>
+          <CavernRooms />
+          {/* Brief 20 phase 11: jungle dressing over the same Sun Hollow walls. */}
+          <DungeonStyle worldId={worldId} base={walls} />
+        </>
       ) : (
         <>
           {styled ? <DungeonStyle worldId={worldId} base={walls} /> : centers.map((z, i) => (
