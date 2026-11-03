@@ -11,7 +11,7 @@ DONE this slice
   Shots: screenshots/run177/heavy/ (+ vs-concept.png)
 
 DEPLOY
-- LIVE 20261103T173124Z-dec5818 at https://numera.hppth.com (cyan lure). Redeploy after HEAVY_TVISOR.
+- LIVE 20261103T173523Z-775e4c9 at https://numera.hppth.com (HEAVY_TVISOR + prior slice). npm test 364/364.
 
 PRIOR (already on HEAD; not reopened)
 - BRINECOIL_REBUILD 6899d02 + BRINE_CAM
