@@ -149,7 +149,7 @@ import { TownLife, PondLife } from "./townLife";
 import { QuietReturn } from "./quietReturn";
 import { lastRoomZ } from "./dungeonLayout";
 import { Ashmaw } from "./ashmaw";
-import { Brinecoil } from "./brinecoil";
+import { Brinecoil, brineCamDesired, brineCamFinal, brineCamLook, brineMood } from "./brinecoil";
 import { Thornmantis } from "./thornmantis";
 import { DungeonShell, DungeonGem, clampDungeon, dungeonGemSpot } from "./dungeon";
 import {
@@ -1620,6 +1620,21 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         bgCol.current.set(sa.bg);
         fogNear = sa.near;
         fogFar = sa.far;
+      }
+      // Run 177 BRINECOIL_REBUILD: inside the Reed Crypt's boss crypt the open-sky daylight gives way to a dark,
+      // moody blue (concept); blended by distance so walking in through the archway fades it in.
+      const bm = worldId === "marsh" ? brineMood(live.x, live.z) : 0;
+      if (bm > 0.001) {
+        sunI += (0.55 - sunI) * bm;
+        hemiI += (0.95 - hemiI) * bm;
+        ambI += (0.3 - ambI) * bm;
+        sunCol.current.lerp(tmpA.current.set("#a8dcff"), bm);
+        hemiSky.current.lerp(tmpA.current.set("#5c9cc4"), bm);
+        hemiGnd.current.lerp(tmpA.current.set("#12283a"), bm);
+        fogCol.current.lerp(tmpA.current.set("#0e2840"), bm);
+        bgCol.current.lerp(tmpA.current.set("#081828"), bm);
+        fogNear += (18 - fogNear) * bm;
+        fogFar += (85 - fogFar) * bm;
       }
     }
     if (studio === "shade") {
@@ -5178,6 +5193,7 @@ function Player({
         }
       }
     }
+    if (worldId === "marsh" && live.dungeon) brineCamDesired(desired, dt); // Run 177 BRINE_CAM
     if (shake.current > 0.02) {
       desired.x += (Math.random() - 0.5) * shake.current * 0.35;
       desired.y += (Math.random() - 0.5) * shake.current * 0.22;
@@ -5190,6 +5206,7 @@ function Player({
       camera.position.lerp(desired, 1 - Math.exp(-dt * camLerp));
       boot.current = false;
     }
+    if (worldId === "marsh" && live.dungeon) brineCamFinal(camera.position); // Run 177 BRINE_CAM
     // Run 148 CAM_MIN: running at the camera he could outrun its lag and stop 1.2 m from it; the lens itself keeps
     // 1.8 m (xz) on foot outdoors, carried along with him so it never pops.
     if (!live.house && !live.mounted && !live.zipping && !live.swim && !lockOn && !live.dungeon) {
@@ -5221,7 +5238,7 @@ function Player({
     } else if (lockOn && live.lock) {
       camera.lookAt((live.x + live.lock.x) * 0.5, live.y + 1.12, (live.z + live.lock.z) * 0.5);
     } else {
-      const lookT = live.y + 1.32 + exploreW.current * 0.2 + gateTilt.current * 1.7 - camPitch.current * 2.4;
+      const lookT = live.y + 1.32 + exploreW.current * 0.2 + gateTilt.current * 1.7 - camPitch.current * 2.4 + (worldId === "marsh" ? brineCamLook.y : 0);
       if (!Number.isFinite(camLookY.current) || Math.abs(lookT - camLookY.current) > 2.5) camLookY.current = lookT;
       else {
         // Soft for small steps (stairs, curbs), firm for real motion (a fall), so the hero never leaves frame.

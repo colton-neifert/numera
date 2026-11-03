@@ -19,6 +19,10 @@
 //  Leave the room mid-fight and it is back asleep at full health.
 // iPad: the lake is one merged mesh + the water; the serpent is instanced spheres (3 draw calls) + a merged head;
 // no real-time lights (the eyes, lure and gills are unlit glow materials).
+// Run 177 BRINECOIL_REBUILD: art rebuilt to the concept (brinecoilArt.ts): one smooth tapered tube body with ridge
+// plates and pale belly scutes, a lofted head with jaw, teeth, glowing eyes and a fin crown, a lure on a stalk, and
+// a dark-blue crypt (ring wall, dome with an oculus, god-ray cards, lily pads, deep water). The chase camera is kept
+// out of the pillars, the body and the wall (brineCamDesired / brineCamFinal).
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -28,7 +32,6 @@ import { revealItem } from "../items";
 import { sfx } from "../audio";
 import { live } from "./live";
 import { puffAt, splashAt } from "./fx";
-import { waterMaterial } from "./lush/water";
 import { hookMovers } from "./hookshot";
 import { POOL_SURF, SWIRL_POOL_ON } from "./swirlPool";
 import {
@@ -75,6 +78,34 @@ import {
   sweepHits,
   waveHits,
 } from "./brinecoilRules";
+import {
+  CRYPT_GAP,
+  CRYPT_H,
+  CRYPT_R,
+  JAW_PIVOT,
+  LURE_AT,
+  PAL,
+  archGeo,
+  brineSpine,
+  crownGeo,
+  cryptGeo,
+  deepWaterMaterial,
+  dropGeo,
+  eyeSpots,
+  eyesGeo,
+  gillGeo,
+  haloTexture,
+  headGeo,
+  jawGeo,
+  makeFrames,
+  padGeo,
+  pillarGeo,
+  plateGeo,
+  raysGeo,
+  rayTexture,
+  tubeGeo,
+  writeTube,
+} from "./brinecoilArt";
 
 type St =
   | "sleep"
@@ -163,8 +194,12 @@ function resetBrain() {
   brain.coilHit = false;
 }
 
+
 const clamp01 = (u: number) => Math.max(0, Math.min(1, u));
 const ease = (u: number) => u * u * (3 - 2 * u);
+/** Visible body radius at u (0 = in the water, 1 = the back of the head). Run 177: thicker at the base, tapering. */
+const BODY_R = 1.32;
+const bodyR = (u: number) => BODY_R * (1 - 0.5 * u);
 
 function paint(g: THREE.BufferGeometry, c: string, jitter = 0.06, seed = 1) {
   const col = new THREE.Color(c);
@@ -210,63 +245,56 @@ function lakeGeo() {
   const sur = new THREE.ShapeGeometry(sh, 64);
   sur.rotateX(-Math.PI / 2);
   sur.translate(0, 0.045, 0);
-  parts.push(paint(sur, "#3f6e66", 0.1, 5));
+  parts.push(paint(sur, "#233a48", 0.1, 5));
+  // Run 177: a dark stone floor out to the crypt wall (covers the deck's daylight planks inside the crypt)
+  {
+    const fl = new THREE.Shape();
+    fl.absarc(0, 0, CRYPT_R + 0.6, 0, Math.PI * 2, false);
+    const sqHole = new THREE.Path();
+    sqHole.moveTo(-H, -H);
+    sqHole.lineTo(-H, H);
+    sqHole.lineTo(H, H);
+    sqHole.lineTo(H, -H);
+    sqHole.lineTo(-H, -H);
+    fl.holes.push(sqHole);
+    const g = new THREE.ShapeGeometry(fl, 48);
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, 0.05, 0);
+    parts.push(paint(g, "#1c2e3c", 0.14, 7));
+  }
   const bed = new THREE.CircleGeometry(LAKE.r + 0.05, 64);
   bed.rotateX(-Math.PI / 2);
   bed.translate(0, LAKE_BED - 0.02, 0);
-  parts.push(paint(bed, "#1d4644", 0.12, 2));
+  parts.push(paint(bed, "#06121c", 0.12, 2));
   const wall = new THREE.CylinderGeometry(LAKE.r, LAKE.r, depth, 72, 1, true);
   wall.translate(0, -depth / 2 + 0.04, 0);
   if (wall.index) wall.setIndex(Array.from(wall.index.array).reverse());
-  parts.push(paint(wall, "#2f5c56", 0.1, 3));
+  parts.push(paint(wall, "#0e2230", 0.1, 3));
   const lip = new THREE.TorusGeometry(LAKE.r + 0.05, 0.2, 6, 72);
   lip.rotateX(Math.PI / 2);
   lip.scale(1, 0.6, 1);
   lip.translate(0, 0.06, 0);
-  parts.push(paint(lip, "#5f8a80", 0.08, 8));
-  // platforms: round stone drums with a mossy top and a pale rim
+  parts.push(paint(lip, "#3e6272", 0.08, 8));
+  // platforms (concept: round pale stone pads with a raised rim, like great lily pads)
   PLATFORMS.forEach((p, i) => {
     const h = PLAT_TOP - LAKE_BED + 0.02;
-    const drum = new THREE.CylinderGeometry(PLAT_R, PLAT_R * 1.06, h, 28, 1);
+    const drum = new THREE.CylinderGeometry(PLAT_R, PLAT_R * 1.06, h, 32, 1);
     drum.translate(p.x - LAKE.x, LAKE_BED + h / 2 - 0.02, p.z - LAKE.z);
-    parts.push(paint(drum, "#5a7f78", 0.12, 10 + i));
-    const top = new THREE.CircleGeometry(PLAT_R - 0.25, 28);
+    parts.push(paint(drum, "#2e4c58", 0.12, 10 + i));
+    const top = new THREE.CircleGeometry(PLAT_R - 0.2, 32);
     top.rotateX(-Math.PI / 2);
     top.translate(p.x - LAKE.x, PLAT_TOP + 0.005, p.z - LAKE.z);
-    // stone tops (brief: stone platforms; a little moss on the outer ones only)
-    parts.push(paint(top, i === 0 ? "#7a9088" : "#6a847c", 0.1, 20 + i));
-    const rim = new THREE.TorusGeometry(PLAT_R - 0.12, 0.13, 5, 28);
+    parts.push(paint(top, i === 0 ? "#7c9aa2" : "#6c8a94", 0.1, 20 + i));
+    // concentric inlay ring on the top
+    const inlay = new THREE.RingGeometry(PLAT_R * 0.5, PLAT_R * 0.56, 32);
+    inlay.rotateX(-Math.PI / 2);
+    inlay.translate(p.x - LAKE.x, PLAT_TOP + 0.012, p.z - LAKE.z);
+    parts.push(paint(inlay, "#4f6c78", 0.06, 25 + i));
+    const rim = new THREE.TorusGeometry(PLAT_R - 0.1, 0.14, 6, 32);
     rim.rotateX(Math.PI / 2);
-    rim.scale(1, 0.6, 1);
+    rim.scale(1, 0.55, 1);
     rim.translate(p.x - LAKE.x, PLAT_TOP, p.z - LAKE.z);
-    parts.push(paint(rim, "#9ab0a6", 0.08, 30 + i));
-    // a few moss clumps on the outer platforms only (not lily pads)
-    if (i > 0)
-      for (let k = 0; k < 3; k++) {
-        const a = k * 2.1 + i;
-        const m = new THREE.SphereGeometry(0.28, 7, 5);
-        m.scale(1.2, 0.45, 1);
-        m.translate(p.x - LAKE.x + Math.sin(a) * (PLAT_R - 0.15), PLAT_TOP - 0.08, p.z - LAKE.z + Math.cos(a) * (PLAT_R - 0.15));
-        parts.push(paint(m, "#3e7a46", 0.14, 40 + i * 7 + k));
-      }
-  });
-  // pillars: tall banded stone columns standing in the water
-  PILLARS.forEach((p, i) => {
-    const h = 13;
-    const col = new THREE.CylinderGeometry(PILLAR_R, PILLAR_R * 1.08, h, 14, 1);
-    col.translate(p.x - LAKE.x, LAKE_BED + h / 2, p.z - LAKE.z);
-    parts.push(paint(col, "#2c4a50", 0.08, 50 + i));
-    for (const y of [0.4, 3.6, 7.2, 10.6]) {
-      const band = new THREE.TorusGeometry(PILLAR_R + 0.06, 0.12, 5, 16);
-      band.rotateX(Math.PI / 2);
-      band.translate(p.x - LAKE.x, y, p.z - LAKE.z);
-      parts.push(paint(band, "#3c6066", 0.06, 60 + i));
-    }
-    const moss = new THREE.TorusGeometry(PILLAR_R + 0.1, 0.32, 6, 14);
-    moss.rotateX(Math.PI / 2);
-    moss.scale(1, 0.5, 1);
-    moss.translate(p.x - LAKE.x, POOL_SURF + 0.05, p.z - LAKE.z);
-    parts.push(paint(moss, "#3e7a46", 0.14, 70 + i));
+    parts.push(paint(rim, "#a4c2c4", 0.08, 30 + i));
   });
   return merge(parts);
 }
@@ -300,111 +328,272 @@ function lakeWater() {
   return g;
 }
 
+/** Lily pads drifting on the water (instanced; the concept's little green pads round the stones). */
+const PADS = (() => {
+  const out: { x: number; z: number; s: number; a: number }[] = [];
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 70 && out.length < 34; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = 3 + rnd() * (LAKE.r - 3.6);
+    const x = Math.sin(a) * r;
+    const z = Math.cos(a) * r;
+    if (PLATFORMS.some((p) => Math.hypot(p.x - LAKE.x - x, p.z - LAKE.z - z) < PLAT_R + 0.5)) continue;
+    if (PILLARS.some((p) => Math.hypot(p.x - LAKE.x - x, p.z - LAKE.z - z) < PILLAR_R + 0.9)) continue;
+    // cluster near the platforms' edges
+    const nearPlat = PLATFORMS.some((p) => Math.hypot(p.x - LAKE.x - x, p.z - LAKE.z - z) < PLAT_R + 2.2);
+    if (!nearPlat && rnd() > 0.35) continue;
+    out.push({ x, z, s: 0.35 + rnd() * 0.55, a: rnd() * Math.PI * 2 });
+  }
+  return out;
+})();
+
 function LakeDress() {
-  const geo = useMemo(() => ({ room: lakeGeo(), water: lakeWater() }), []);
+  const geo = useMemo(
+    () => ({
+      room: lakeGeo(),
+      water: lakeWater(),
+      crypt: cryptGeo(LAKE_BED),
+      pillars: pillarGeo(
+        PILLARS.map((p) => ({ x: p.x - LAKE.x, z: p.z - LAKE.z })),
+        PILLAR_R,
+        LAKE_BED,
+        POOL_SURF,
+      ),
+      rays: raysGeo(CRYPT_H + 4.2, POOL_SURF),
+      pad: padGeo(),
+    }),
+    [],
+  );
+  const rayMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        map: rayTexture(),
+        color: "#8fd0ff",
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        fog: false,
+        toneMapped: false,
+      }),
+    [],
+  );
+  const padMat = useMemo(() => new THREE.MeshLambertMaterial({ vertexColors: true }), []);
   const waterRef = useRef<THREE.Mesh>(null);
-  useEffect(() => () => {
-    geo.room.dispose();
-    geo.water.dispose();
-  }, [geo]);
+  const padsRef = useRef<THREE.InstancedMesh>(null);
+  useEffect(
+    () => () => {
+      Object.values(geo).forEach((g) => g.dispose());
+      rayMat.dispose();
+      padMat.dispose();
+    },
+    [geo, rayMat, padMat],
+  );
+  useEffect(() => {
+    const m = padsRef.current;
+    if (!m) return;
+    const q = new THREE.Quaternion();
+    PADS.forEach((p, i) => {
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.a);
+      m.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(p.x, 0.02, p.z), q, new THREE.Vector3(p.s, 1, p.s)));
+    });
+    m.instanceMatrix.needsUpdate = true;
+  }, []);
   useFrame(() => {
     if (!waterRef.current) return;
     const fighting = brain.st !== "sleep" && brain.st !== "gone" && brain.st !== "defeat";
     const want = POOL_SURF + (fighting && brain.hp <= PHASE2_HP ? LAKE_DROP : 0);
     waterRef.current.position.y += (want - waterRef.current.position.y) * 0.08;
+    if (padsRef.current) padsRef.current.position.y = waterRef.current.position.y;
+    // shafts breathe a little
+    rayMat.opacity = 0.4 + Math.sin(live.playT * 0.7) * 0.06;
+    (rayMat.map as THREE.Texture).offset.x = live.playT * 0.004;
   });
   return (
     <group position={[LAKE.x, 0, LAKE.z]}>
       <mesh geometry={geo.room} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
-      <mesh ref={waterRef} geometry={geo.water} position={[0, POOL_SURF, 0]}>
-        <primitive object={waterMaterial("calm")} attach="material" />
+      <mesh geometry={geo.crypt} name="brine-crypt">
+        <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
       </mesh>
+      <mesh geometry={geo.pillars} receiveShadow name="brine-pillars">
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <mesh ref={waterRef} geometry={geo.water} position={[0, POOL_SURF, 0]}>
+        <primitive object={deepWaterMaterial()} attach="material" />
+      </mesh>
+      <instancedMesh ref={padsRef} args={[geo.pad, padMat, PADS.length]} position={[0, POOL_SURF, 0]} />
+      <mesh geometry={geo.rays} material={rayMat} renderOrder={5} name="brine-rays" />
     </group>
   );
 }
 
+// ---------- camera guard + atmosphere (WorldCanvas) ----------
+
+/** 0..1: how far into the crypt's dark-blue mood the hero is (1 inside the crypt). */
+export function brineMood(x: number, z: number) {
+  if (!SWIRL_POOL_ON) return 0;
+  const d = distLake(x, z);
+  const u = clamp01((CRYPT_R + 10 - d) / 12);
+  return u * u * (3 - 2 * u);
+}
+const inGap = (x: number, z: number) => Math.abs(Math.atan2(x - LAKE.x, z - LAKE.z)) < CRYPT_GAP;
+const camG = { pull: 1 };
+/** First hit t (0..1) of segment e->e+v entering a circle (xz) round c, or 1; ignores circles the start is in. */
+function segCircle(ex: number, ez: number, vx: number, vz: number, cx: number, cz: number, r: number) {
+  const fx = ex - cx;
+  const fz = ez - cz;
+  const a = vx * vx + vz * vz;
+  const c = fx * fx + fz * fz - r * r;
+  if (c <= 0 || a < 1e-6) return 1;
+  const b = 2 * (fx * vx + fz * vz);
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return 1;
+  const t = (-b - Math.sqrt(disc)) / (2 * a);
+  return t > 0 && t < 1 ? t : 1;
+}
+function segSphere(e: THREE.Vector3, v: THREE.Vector3, cx: number, cy: number, cz: number, r: number) {
+  const fx = e.x - cx;
+  const fy = e.y - cy;
+  const fz = e.z - cz;
+  const a = v.lengthSq();
+  const c = fx * fx + fy * fy + fz * fz - r * r;
+  if (c <= 0 || a < 1e-6) return 1;
+  const b = 2 * (fx * v.x + fy * v.y + fz * v.z);
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return 1;
+  const t = (-b - Math.sqrt(disc)) / (2 * a);
+  return t > 0 && t < 1 ? t : 1;
+}
+const _e = new THREE.Vector3();
+const _vv = new THREE.Vector3();
+/**
+ * Run 177 BRINE_CAM: the chase camera's wanted spot, kept out of the four pillars, the serpent's body and the crypt
+ * wall. If one stands between the hero and the camera, the camera eases in in front of it and rises to look over
+ * (quick in, slow out, so it never pumps).
+ */
+export function brineCamDesired(d: THREE.Vector3, dt: number) {
+  if (!SWIRL_POOL_ON || distLake(live.x, live.z) > CRYPT_R + 8) {
+    camG.pull = 1;
+    brineCamLook.y = 0;
+    return;
+  }
+  _e.set(live.x, live.y + 1.3, live.z);
+  _vv.copy(d).sub(_e);
+  let f = 1;
+  for (const p of PILLARS) f = Math.min(f, segCircle(_e.x, _e.z, _vv.x, _vv.z, p.x, p.z, PILLAR_R * 1.3 + 0.55));
+  if (brineSpine.on) for (let i = 0; i < brineSpine.n; i++) {
+    const s = brineSpine.pts[i]!;
+    f = Math.min(f, segSphere(_e, _vv, s.x, s.y, s.z, s.r + 0.6));
+  }
+  const heroIn = distLake(live.x, live.z) < CRYPT_R - 1.2;
+  if (heroIn && !inGap(d.x, d.z) && distLake(d.x, d.z) > CRYPT_R - 1.3) {
+    // solve |e + v t - c| = R - 1.3 for the exit t
+    const R = CRYPT_R - 1.3;
+    const fx = _e.x - LAKE.x;
+    const fz = _e.z - LAKE.z;
+    const a = _vv.x * _vv.x + _vv.z * _vv.z;
+    const b = 2 * (fx * _vv.x + fz * _vv.z);
+    const c = fx * fx + fz * fz - R * R;
+    const disc = b * b - 4 * a * c;
+    if (a > 1e-6 && disc >= 0) f = Math.min(f, Math.max(0, (-b + Math.sqrt(disc)) / (2 * a)));
+  }
+  f = Math.max(0.22, f < 1 ? f - 0.05 : 1);
+  camG.pull += (f - camG.pull) * (1 - Math.exp(-dt * (f < camG.pull ? 16 : 2.4)));
+  const k = camG.pull;
+  if (k < 0.999) {
+    d.x = _e.x + (d.x - _e.x) * k;
+    d.z = _e.z + (d.z - _e.z) * k;
+    d.y += (1 - k) * 3.2;
+  }
+  if (heroIn) d.y = Math.min(d.y, CRYPT_H - 1);
+  // boss framing: with its head high over him, aim up so the head (and the gold rings) stay in the frame
+  let want = 0;
+  const h = brineSpine.on && brineSpine.n ? brineSpine.pts[brineSpine.n - 1]! : null;
+  if (h && h.r > 1.5 && heroIn) {
+    const above = h.y - live.y;
+    const far = Math.hypot(h.x - live.x, h.z - live.z);
+    if (far < 26) want = clamp01((above - 2.5) / 4.5) * 2.6 * clamp01((26 - far) / 6);
+  }
+  brineCamLook.y += (want - brineCamLook.y) * (1 - Math.exp(-dt * 2.2));
+}
+/** Extra look-at height for the chase camera while Brinecoil's head is high (read by WorldCanvas). */
+export const brineCamLook = { y: 0 };
+/** After the lerp: the lens itself never sits inside a pillar, the serpent or past the crypt wall. */
+export function brineCamFinal(c: THREE.Vector3) {
+  if (!SWIRL_POOL_ON || distLake(live.x, live.z) > CRYPT_R + 8) return;
+  for (const p of PILLARS) {
+    const dx = c.x - p.x;
+    const dz = c.z - p.z;
+    const dd = Math.hypot(dx, dz);
+    const R = PILLAR_R * 1.3 + 0.35;
+    if (dd < R && dd > 1e-4) {
+      c.x = p.x + (dx / dd) * R;
+      c.z = p.z + (dz / dd) * R;
+    }
+  }
+  if (brineSpine.on)
+    for (let i = 0; i < brineSpine.n; i++) {
+      const s = brineSpine.pts[i]!;
+      const dx = c.x - s.x;
+      const dy = c.y - s.y;
+      const dz = c.z - s.z;
+      const dd = Math.hypot(dx, dy, dz);
+      const R = s.r + 0.4;
+      if (dd < R && dd > 1e-4) {
+        c.x = s.x + (dx / dd) * R;
+        c.y = s.y + (dy / dd) * R;
+        c.z = s.z + (dz / dd) * R;
+      }
+    }
+  if (distLake(live.x, live.z) < CRYPT_R - 1.2 && !inGap(c.x, c.z)) {
+    const dd = distLake(c.x, c.z);
+    const R = CRYPT_R - 1.0;
+    if (dd > R) {
+      c.x = LAKE.x + ((c.x - LAKE.x) / dd) * R;
+      c.z = LAKE.z + ((c.z - LAKE.z) / dd) * R;
+    }
+    c.y = Math.min(c.y, CRYPT_H - 0.8);
+  }
+}
+/** Run 177: while it coils a platform its neck rises from the water just off that platform's far edge (it used to
+ * come up through the stone right under the hero). */
+function coilBase(plat: { x: number; z: number }, b: { x: number; z: number }) {
+  let dx = plat.x - LAKE.x;
+  let dz = plat.z - LAKE.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.5) {
+    dx = 0;
+    dz = -1;
+  } else {
+    dx /= d;
+    dz /= d;
+  }
+  b.x = plat.x + dx * (PLAT_R + 1.7);
+  b.z = plat.z + dz * (PLAT_R + 1.7);
+}
+/** Hero: the crypt wall is solid (except the north archway). */
+function cryptCollide() {
+  const d = distLake(live.x, live.z);
+  if (d < CRYPT_R - 1.0 || d > CRYPT_R + 1.2 || inGap(live.x, live.z)) return;
+  const R = d < CRYPT_R ? CRYPT_R - 1.0 : CRYPT_R + 1.2;
+  live.x = LAKE.x + ((live.x - LAKE.x) / d) * R;
+  live.z = LAKE.z + ((live.z - LAKE.z) / d) * R;
+}
+
 // ---------- the serpent ----------
-
-/** The head (local: +z forward, y up; the neck joins at the back of the skull), ~2.6 m long. */
-function headGeo() {
-  const skull: THREE.BufferGeometry[] = [];
-  const cranium = new THREE.SphereGeometry(1, 20, 14);
-  cranium.scale(1.05, 0.8, 1.15);
-  {
-    // teal on top, pale under the chin
-    const p = cranium.getAttribute("position");
-    const col = new Float32Array(p.count * 3);
-    const top = new THREE.Color("#2c8a92");
-    const low = new THREE.Color("#d6ecdc");
-    for (let i = 0; i < p.count; i++) {
-      const c = top.clone().lerp(low, clamp01(-p.getY(i) / 0.6 + 0.35));
-      col.set([c.r, c.g, c.b], i * 3);
-    }
-    cranium.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  }
-  skull.push(cranium);
-  const snout = new THREE.SphereGeometry(0.62, 16, 10);
-  snout.scale(1.0, 0.62, 1.7);
-  snout.translate(0, -0.12, 1.25);
-  paint(snout, "#2a7f88", 0.05, 3);
-  skull.push(snout);
-  // brow ridges over the eyes
-  for (const s of [-1, 1]) {
-    const brow = new THREE.SphereGeometry(0.32, 10, 6);
-    brow.scale(1.2, 0.5, 1);
-    brow.translate(s * 0.55, 0.42, 0.62);
-    skull.push(paint(brow, "#24727a", 0.05, 4));
-    // whiskers: thin drooping strands from the snout (concept)
-    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(s * 0.42, -0.25, 1.7), new THREE.Vector3(s * 0.9, -0.6, 1.6), new THREE.Vector3(s * 1.05, -1.4, 1.3), new THREE.Vector3(s * 1.0, -2.0, 1.15)]);
-    skull.push(paint(new THREE.TubeGeometry(curve, 10, 0.05, 5, false), "#7fc8c8", 0.04, 5));
-    // frill: a fan of orange spikes on each side of the head
-    for (let k = 0; k < 7; k++) {
-      const a = -0.9 + (k / 6) * 1.7;
-      const len = 1.3 + Math.sin((k / 6) * Math.PI) * 0.9;
-      const c = new THREE.ConeGeometry(0.13, len, 5);
-      c.translate(0, len / 2, 0);
-      c.rotateZ(-s * (0.5 + a * 0.55));
-      c.rotateX(-0.35 - a * 0.25);
-      c.translate(s * 0.85, 0.35, -0.2);
-      skull.push(paint(c, k % 2 ? "#f0a070" : "#e88a58", 0.08, 6 + k));
-    }
-  }
-  // the lure stalk: a thin curved stalk up from the brow, arching forward
-  const stalk = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.6, 0.3), new THREE.Vector3(0, 1.8, 0.1), new THREE.Vector3(0, 2.7, 0.7), new THREE.Vector3(0, 2.75, 1.5)]);
-  skull.push(paint(new THREE.TubeGeometry(stalk, 14, 0.07, 6, false), "#5ab4b8", 0.04, 9));
-  const jaw = new THREE.SphereGeometry(0.55, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
-  jaw.scale(1.0, 0.6, 2.0);
-  jaw.translate(0, 0, 0.75);
-  paint(jaw, "#cfe6d8", 0.05, 11);
-  const eye = new THREE.SphereGeometry(0.17, 10, 8);
-  const lure = new THREE.SphereGeometry(0.34, 14, 10);
-  return { skull: merge(skull), jaw: merge([jaw]), eye, lure, lureAt: new THREE.Vector3(0, 2.6, 1.5), eyes: [new THREE.Vector3(-0.5, 0.25, 0.88), new THREE.Vector3(0.5, 0.25, 0.88)] };
-}
-
-/** A body arch looping out of the water: a half ring of the tube with orange spines along its top. */
-function archGeo() {
-  const parts: THREE.BufferGeometry[] = [];
-  const t = new THREE.TorusGeometry(1.9, 0.62, 10, 22, Math.PI);
-  parts.push(paint(t, "#2a7d84", 0.06, 1));
-  for (let k = 1; k < 8; k++) {
-    const a = (k / 8) * Math.PI;
-    const c = new THREE.ConeGeometry(0.12, 0.6, 5);
-    c.translate(0, 0.3, 0);
-    c.rotateZ(a - Math.PI / 2);
-    c.translate(Math.cos(a) * 2.5, Math.sin(a) * 2.5, 0);
-    parts.push(paint(c, "#c8703c", 0.08, 2 + k));
-  }
-  return merge(parts);
-}
 
 const N = 18;
 const RINGED = [4, 7, 10, 13];
+const PLATES = 15;
 const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 const _m = new THREE.Matrix4();
+const _bx = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 function bez(p0: THREE.Vector3, p1: THREE.Vector3, p2: THREE.Vector3, p3: THREE.Vector3, t: number, out: THREE.Vector3) {
@@ -419,24 +608,40 @@ function bez(p0: THREE.Vector3, p1: THREE.Vector3, p2: THREE.Vector3, p3: THREE.
 
 function Serpent() {
   const geo = useMemo(() => {
-    const seg = new THREE.SphereGeometry(1, 14, 10);
-    const dome = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+    const shell = new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, 0.95);
+    shell.scale(1, 0.55, 1);
     const ring = new THREE.TorusGeometry(0.42, 0.09, 8, 18);
-    const spike = new THREE.ConeGeometry(0.16, 0.5, 5);
-    spike.translate(0, 0.25, 0);
-    return { seg, dome, ring, spike, head: headGeo(), arch: archGeo(), ball: new THREE.SphereGeometry(0.75, 14, 10), waveRing: new THREE.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2), geyser: new THREE.CylinderGeometry(0.9, 1.6, 1, 14, 1, true) };
+    return {
+      tube: tubeGeo(),
+      plate: plateGeo(),
+      shell,
+      ring,
+      skull: headGeo(),
+      jaw: jawGeo(),
+      eyes: eyesGeo(),
+      crown: crownGeo(),
+      gill: gillGeo(),
+      lure: dropGeo(0.32, 0.62),
+      arch: archGeo(),
+      ball: dropGeo(0.75, 1.9),
+      waveRing: new THREE.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2),
+      geyser: new THREE.CylinderGeometry(0.9, 1.6, 1, 14, 1, true),
+    };
   }, []);
+  const frames = useMemo(() => makeFrames(), []);
   const mats = useMemo(
     () => ({
-      body: new THREE.MeshLambertMaterial({ color: "#2c8590" }),
-      belly: new THREE.MeshLambertMaterial({ color: "#d4eadc" }),
-      shell: new THREE.MeshLambertMaterial({ color: "#3d5e5e" }),
-      spike: new THREE.MeshLambertMaterial({ color: "#d8783e" }),
+      body: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: "#0a2a34", emissiveIntensity: 1 }),
+      plate: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: "#06202a", emissiveIntensity: 1 }),
+      shell: new THREE.MeshLambertMaterial({ color: "#3a6a74", emissive: "#0a2a34" }),
       gold: new THREE.MeshLambertMaterial({ color: "#e0b030", emissive: "#a06a00", emissiveIntensity: 0.4 }),
-      skin: new THREE.MeshLambertMaterial({ vertexColors: true }),
-      eye: new THREE.MeshBasicMaterial({ color: "#eaffff" }),
-      lure: new THREE.MeshBasicMaterial({ color: "#d8fbff" }),
-      gill: new THREE.MeshBasicMaterial({ color: "#ff9a7a", transparent: true, opacity: 0.9 }),
+      skin: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: "#0a2a34", emissiveIntensity: 1 }),
+      crown: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: "#40160a", emissiveIntensity: 0.5 }),
+      eye: new THREE.MeshBasicMaterial({ color: PAL.eye, toneMapped: false }),
+      lure: new THREE.MeshBasicMaterial({ color: PAL.lure, toneMapped: false, transparent: true, opacity: 0.92 }),
+      halo: new THREE.SpriteMaterial({ map: haloTexture(), color: "#6fdcff", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }),
+      eyeHalo: new THREE.SpriteMaterial({ map: haloTexture(), color: "#7ff4ff", transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }),
+      gill: new THREE.MeshBasicMaterial({ color: "#ff9a7a", transparent: true, opacity: 0.9, side: THREE.DoubleSide }),
       ball: new THREE.MeshBasicMaterial({ color: "#a8e4ff", transparent: true, opacity: 0.75, depthWrite: false }),
       foam: new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }),
     }),
@@ -445,18 +650,18 @@ function Serpent() {
   useEffect(
     () => () => {
       Object.values(mats).forEach((m) => m.dispose());
-      [geo.seg, geo.dome, geo.ring, geo.spike, geo.head.skull, geo.head.jaw, geo.head.eye, geo.head.lure, geo.arch, geo.ball, geo.waveRing, geo.geyser].forEach((g) => g.dispose());
+      Object.values(geo).forEach((g) => g.dispose());
+      brineSpine.on = false;
     },
     [mats, geo],
   );
-  const neck = useRef<THREE.InstancedMesh>(null);
-  const belly = useRef<THREE.InstancedMesh>(null);
-  const backs = useRef<THREE.InstancedMesh>(null);
-  const spines = useRef<THREE.InstancedMesh>(null);
+  const tube = useRef<THREE.Mesh>(null);
+  const plates = useRef<THREE.InstancedMesh>(null);
   const ringShells = useRef<THREE.InstancedMesh>(null);
   const rings = useRef<THREE.InstancedMesh>(null);
   const head = useRef<THREE.Group>(null);
   const jaw = useRef<THREE.Group>(null);
+  const headLure = useRef<THREE.Group>(null);
   const gills = useRef<THREE.Group>(null);
   const arches = useRef<(THREE.Group | null)[]>([]);
   const ballRef = useRef<THREE.Mesh>(null);
@@ -464,6 +669,7 @@ function Serpent() {
   const tellRef = useRef<THREE.Mesh>(null);
   const geyserRef = useRef<THREE.Mesh>(null);
   const lureFloat = useRef<THREE.Group>(null);
+  const floatHalo = useRef<THREE.Sprite>(null);
   const lureShadow = useRef<THREE.Mesh>(null);
   const dimRef = useRef<THREE.Mesh>(null);
   const root = useRef<THREE.Group>(null);
@@ -473,6 +679,8 @@ function Serpent() {
   const ctrl = useMemo(() => [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], []);
   const headPos = useMemo(() => new THREE.Vector3(), []);
   const mouth = useMemo(() => new THREE.Vector3(), []);
+  const hint = useMemo(() => new THREE.Vector3(), []);
+
 
   useEffect(() => {
     resetBrain();
@@ -543,11 +751,12 @@ function Serpent() {
       const dx = live.x - b.x;
       const dz = live.z - b.z;
       const d = Math.hypot(dx, dz);
-      if (d < NECK_R + 0.45 && d > 1e-4) {
-        live.x = b.x + (dx / d) * (NECK_R + 0.45);
-        live.z = b.z + (dz / d) * (NECK_R + 0.45);
+      if (d < BODY_R + 0.45 && d > 1e-4) {
+        live.x = b.x + (dx / d) * (BODY_R + 0.45);
+        live.z = b.z + (dz / d) * (BODY_R + 0.45);
       }
     }
+    cryptCollide();
     const want = Math.atan2(live.x - b.x, live.z - b.z);
     const faceHero = (rate: number) => {
       let d = want - b.yaw;
@@ -799,8 +1008,7 @@ function Serpent() {
           faceHero(2);
           b.up = 0.55;
           const plat = PLATFORMS[b.coilPlat] ?? PLATFORMS[0]!;
-          b.x = plat.x;
-          b.z = plat.z;
+          coilBase(plat, b);
           if (b.t > TIMES.coilTell / fast) {
             b.st = "coil";
             b.t = 0;
@@ -814,8 +1022,7 @@ function Serpent() {
           const plat = PLATFORMS[b.coilPlat] ?? PLATFORMS[0]!;
           const u = clamp01(b.t / (TIMES.coil / fast));
           b.up = 0.45 + Math.sin(u * Math.PI) * 0.25;
-          b.x = plat.x;
-          b.z = plat.z;
+          coilBase(plat, b);
           faceHero(1.5);
           if (!b.coilHit && coilHits(b.coilPlat, hero, u)) {
             b.coilHit = true;
@@ -995,7 +1202,7 @@ function Serpent() {
       if (b.wave.t > 0.7) b.wave = null;
     }
     // a light sting if you touch it while it stands
-    if (fighting && (b.st === "idle" || b.st === "rear" || b.st === "roar") && Math.hypot(live.x - b.x, live.z - b.z) < NECK_R + 0.7 && live.y < 3) hurtHero(HURT.touch, true);
+    if (fighting && (b.st === "idle" || b.st === "rear" || b.st === "roar") && Math.hypot(live.x - b.x, live.z - b.z) < BODY_R + 0.7 && live.y < 3) hurtHero(HURT.touch, true);
 
     // --- boss bar
     if (fighting || b.st === "defeat") {
@@ -1082,41 +1289,53 @@ function Serpent() {
     ctrl[0]!.set(b.x, -1.6 - drop * 0.2, b.z);
     ctrl[1]!.set(b.x - fx * 0.6, hy * 0.55 - drop, b.z - fz * 0.6);
     ctrl[2]!.set(hx - fx * 2.2, hy + 0.3 - drop, hz - fz * 2.2);
-    ctrl[3]!.set(hx - fx * 0.8, hy - 0.1 - drop, hz - fz * 0.8);
+    ctrl[3]!.set(hx - fx * 0.95, hy - 0.1 - drop, hz - fz * 0.95);
     if (b.st === "slump" || b.st === "gill" || b.st === "getup") ctrl[2]!.y = Math.max(ctrl[2]!.y, 3.2 - drop);
     for (let i = 0; i < N; i++) bez(ctrl[0]!, ctrl[1]!, ctrl[2]!, ctrl[3]!, i / (N - 1), pts[i]!);
-    const nm = neck.current;
-    const bm = belly.current;
-    const km = backs.current;
-    const pm = spines.current;
-    if (nm && bm && km && pm) {
-      for (let i = 0; i < N; i++) {
-        const p = pts[i]!;
-        const r = NECK_R * (1 - (i / (N - 1)) * 0.42);
-        const vis = p.y > POOL_SURF - r ? 1 : 0; // fully under water: hidden
-        _q.setFromAxisAngle(UP, b.yaw);
-        _s.setScalar(r * vis);
-        _m.compose(p, _q, _s);
-        nm.setMatrixAt(i, _m);
-        _v.set(p.x + fx * r * 0.5, p.y - r * 0.05, p.z + fz * r * 0.5);
-        _s.set(r * 0.56 * vis, r * 0.8 * vis, r * 0.56 * vis);
-        _m.compose(_v, _q, _s);
-        bm.setMatrixAt(i, _m);
-        // back shells (plain) on the far side, spines down the back
-        _v.set(p.x - fx * r * 0.62, p.y + r * 0.1, p.z - fz * r * 0.62);
-        _q.setFromAxisAngle(UP, b.yaw).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2));
-        _s.set(r * 0.7 * vis, r * 0.7 * vis, r * 0.45 * vis);
-        _m.compose(_v, _q, _s);
-        km.setMatrixAt(i, _m);
-        _v.set(p.x - fx * r * 0.98, p.y + r * 0.2, p.z - fz * r * 0.98);
-        _q.setFromAxisAngle(new THREE.Vector3(sx, 0, sz), -1.2);
-        _s.setScalar(vis * (0.7 + r * 0.4));
+    // Run 177: the body is one smooth tapered tube along the same curve, pale belly toward the hero
+    hint.set(-fx, 0, -fz);
+    if (tube.current) {
+      writeTube(tube.current.geometry, (u, out) => bez(ctrl[0]!, ctrl[1]!, ctrl[2]!, ctrl[3]!, u, out), bodyR, hint, frames);
+      tube.current.visible = headPos.y > -3.5;
+    }
+    // camera guard: a few spheres down the body (above the water only)
+    {
+      let n = 0;
+      for (let j = 2; j < frames.length && n < brineSpine.pts.length; j += 3) {
+        const f = frames[j]!;
+        if (f.p.y + f.r < POOL_SURF) continue;
+        const o = brineSpine.pts[n++]!;
+        o.x = f.p.x;
+        o.y = f.p.y;
+        o.z = f.p.z;
+        o.r = f.r;
+      }
+      // the head (and its crown) too
+      if (n < brineSpine.pts.length && headPos.y > POOL_SURF - 1) {
+        const o = brineSpine.pts[n++]!;
+        o.x = headPos.x + fx * 0.6;
+        o.y = headPos.y + 0.3;
+        o.z = headPos.z + fz * 0.6;
+        o.r = 1.9;
+      }
+      brineSpine.n = n;
+      brineSpine.on = n > 0 && b.st !== "gone";
+    }
+    const pm = plates.current;
+    if (pm) {
+      for (let i = 0; i < PLATES; i++) {
+        const u = 0.14 + (i / (PLATES - 1)) * 0.82;
+        const f = frames[Math.round(u * (frames.length - 1))]!;
+        const vis = f.p.y > POOL_SURF - 0.2 ? 1 : 0;
+        _bx.crossVectors(f.d, f.t).normalize();
+        _m.makeBasis(_bx, f.d, f.t);
+        _q.setFromRotationMatrix(_m);
+        const sc = vis * (0.75 + f.r * 0.5);
+        _s.set(sc, sc * (1.05 - u * 0.25), sc);
+        _v.copy(f.p).addScaledVector(f.d, f.r * 0.86);
         _m.compose(_v, _q, _s);
         pm.setMatrixAt(i, _m);
       }
-      nm.instanceMatrix.needsUpdate = true;
-      bm.instanceMatrix.needsUpdate = true;
-      km.instanceMatrix.needsUpdate = true;
       pm.instanceMatrix.needsUpdate = true;
     }
     // ringed shells on the front sides (left, right, left, right up the neck), their rings facing out
@@ -1127,17 +1346,17 @@ function Serpent() {
     if (rs && rr) {
       RINGED.forEach((si, k) => {
         const p = pts[si]!;
-        const r = NECK_R * (1 - (si / (N - 1)) * 0.42);
+        const r = bodyR(si / (N - 1));
         const side = k % 2 ? 1 : -1;
         const dx = fx * 0.55 + sx * side * 0.83;
         const dz = fz * 0.55 + sz * side * 0.83;
         const on = b.shells[k] && p.y > POOL_SURF ? 1 : 0;
-        _v.set(p.x + dx * r * 0.8, p.y, p.z + dz * r * 0.8);
+        _v.set(p.x + dx * r * 0.82, p.y, p.z + dz * r * 0.82);
         _q.setFromUnitVectors(UP, new THREE.Vector3(dx, 0.1, dz).normalize());
-        _s.set(r * 0.62 * on, r * 0.42 * on, r * 0.62 * on);
+        _s.set(r * 0.6 * on, r * 0.5 * on, r * 0.6 * on);
         _m.compose(_v, _q, _s);
         rs.setMatrixAt(k, _m);
-        const ring = ringPos[k]!.set(p.x + dx * (r + 0.32), p.y, p.z + dz * (r + 0.32));
+        const ring = ringPos[k]!.set(p.x + dx * (r + 0.3), p.y, p.z + dz * (r + 0.3));
         _q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(dx, 0, dz).normalize());
         _s.setScalar(on * (roaring ? 1.15 + Math.sin(t * 9) * 0.08 : 1));
         _m.compose(ring, _q, _s);
@@ -1155,22 +1374,30 @@ function Serpent() {
       hd.position.copy(headPos);
       hd.rotation.set(pitch, b.yaw, 0, "YXZ");
       hd.visible = headPos.y > -1.2;
-      mouth.set(headPos.x + fx * 1.9, headPos.y - 0.3, headPos.z + fz * 1.9);
+      mouth.set(headPos.x + fx * 2.3, headPos.y - 0.3, headPos.z + fz * 2.3);
     }
     if (jaw.current) jaw.current.rotation.x = jawOpen;
+    // the lure sways on its stalk
+    if (headLure.current) {
+      headLure.current.position.set(LURE_AT.x + Math.sin(t * 1.7) * 0.08, LURE_AT.y + Math.sin(t * 2.3) * 0.06, LURE_AT.z);
+      headLure.current.rotation.z = Math.sin(t * 1.7) * 0.15;
+    }
     const down = b.st === "slump" || b.st === "gill";
     if (gills.current) {
       gills.current.visible = down || b.st === "getup";
-      const gp = pts[N - 3]!;
-      gills.current.position.copy(gp);
+      // on the neck just behind the head (glowing frills)
+      gills.current.position.set(headPos.x - fx * 1.1, headPos.y - 0.25, headPos.z - fz * 1.1);
       gills.current.rotation.set(0, b.yaw, 0);
       mats.gill.color.setHSL(0.02, 1, 0.62 + Math.sin(t * 10) * 0.12);
     }
     const p2Lit = p2 && fighting;
     const lureing = b.st === "lureTell" || b.st === "lureSnap";
-    const lk = (p2Lit ? 1.15 : 0.75) + Math.sin(t * (lureing ? 7 : 3)) * (p2Lit ? 0.35 : 0.2);
-    mats.lure.color.setRGB(Math.min(1, 0.85 * lk + 0.25), Math.min(1, lk), Math.min(1, lk * 0.95));
-    mats.eye.color.set(b.st === "slump" || b.st === "gill" ? "#7fa0a0" : "#eaffff");
+    const lk = (p2Lit ? 1.15 : 0.85) + Math.sin(t * (lureing ? 7 : 3)) * (p2Lit ? 0.35 : 0.15);
+    mats.lure.color.setRGB(Math.min(1, 0.8 * lk + 0.2), Math.min(1, lk), Math.min(1, lk));
+    mats.halo.opacity = Math.min(1, 0.55 + lk * 0.35);
+    const dim = b.st === "slump" || b.st === "gill";
+    mats.eye.color.set(dim ? "#5f8a8a" : PAL.eye);
+    mats.eyeHalo.opacity = dim ? 0.1 : 0.65 + Math.sin(t * 2.2) * 0.1;
     // body arches: normal loops, or squeeze tight around the coiled platform
     arches.current.forEach((a, i) => {
       if (!a) return;
@@ -1180,19 +1407,31 @@ function Serpent() {
         const u = b.st === "coil" ? clamp01(b.t / (TIMES.coil / fast)) : clamp01(b.t / (TIMES.coilTell / fast)) * 0.45;
         const ang = t * (1.2 + u * 2.4) + i * Math.PI;
         const d = PLAT_R + 1.15 - u * 0.85 + i * 0.35;
-        a.position.set(plat.x + Math.sin(ang) * d, PLAT_TOP + 0.55 + Math.sin(ang * 2) * 0.35, plat.z + Math.cos(ang) * d);
+        a.position.set(plat.x + Math.sin(ang) * d, PLAT_TOP + 0.35 + Math.sin(ang * 2) * 0.3, plat.z + Math.cos(ang) * d);
         a.rotation.set(0.15, ang + Math.PI / 2, 0.2);
         a.scale.setScalar(0.85 + u * 0.35);
         a.visible = true;
+      } else if (b.st === "sweep" && i === 0) {
+        // Run 177: the tail itself sweeps the row - a low spiny loop rolling across the stones (hop it)
+        const row = SWEEP_ROWS[b.sweepRow] ?? SWEEP_ROWS[0]!;
+        const u = clamp01(b.t / (TIMES.sweep / fast));
+        const pa = PLATFORMS[row[0]!]!;
+        const pc = PLATFORMS[row[row.length - 1]!]!;
+        const dirA = Math.atan2(pc.x - pa.x, pc.z - pa.z);
+        a.position.set(pa.x + (pc.x - pa.x) * u, PLAT_TOP - 0.45, pa.z + (pc.z - pa.z) * u);
+        a.rotation.set(0, dirA, 0);
+        a.scale.set(1.25, 0.62, 1.1);
+        a.visible = true;
       } else {
         const ang = b.yaw + Math.PI + (i ? 0.9 : -0.9) + Math.sin(t * 0.4 + i) * 0.15;
-        const d = 4.2 + i * 1.6;
-        a.position.set(b.x + Math.sin(ang) * d, POOL_SURF - 0.4 - (1 - up) * 3.2 + Math.sin(t * 0.8 + i * 2) * 0.15, b.z + Math.cos(ang) * d);
+        const d = 4.4 + i * 1.8;
+        a.position.set(b.x + Math.sin(ang) * d, POOL_SURF - 0.5 - (1 - up) * 3.4 + Math.sin(t * 0.8 + i * 2) * 0.15, b.z + Math.cos(ang) * d);
         a.rotation.set(0, ang + Math.PI / 2, 0);
-        a.scale.setScalar(1);
+        a.scale.setScalar(1.1 - i * 0.12);
         a.visible = up > 0.05;
       }
     });
+
     // floating lure + soft glow (MeshBasic — no PointLight) + shadow disc on the stones
     if (lureFloat.current) {
       const on = b.st === "lureTell";
@@ -1202,11 +1441,7 @@ function Serpent() {
         const bob = Math.sin(t * 4.2) * 0.28;
         lureFloat.current.position.set(plat.x, PLAT_TOP + 2.15 + bob, plat.z);
         lureFloat.current.rotation.y = t * 0.8;
-        const glow = lureFloat.current.children[1] as THREE.Mesh | undefined;
-        if (glow && glow.material && "opacity" in glow.material) {
-          (glow.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(t * 6) * 0.12;
-          glow.scale.setScalar(LURE_GLOW_R * (0.85 + Math.sin(t * 5) * 0.1));
-        }
+        if (floatHalo.current) floatHalo.current.scale.setScalar(LURE_GLOW_R * 1.6 * (0.85 + Math.sin(t * 5) * 0.1));
       }
     }
     if (lureShadow.current) {
@@ -1229,11 +1464,7 @@ function Serpent() {
       dimRef.current.visible = mat.opacity > 0.02;
     }
     // hide the head-mounted lure while the decoy floats (so only one lure reads)
-    if (hd) {
-      hd.traverse((c) => {
-        if (c instanceof THREE.Mesh && c.geometry === geo.head.lure) c.visible = !lureing || b.st === "lureSnap";
-      });
-    }
+    if (headLure.current) headLure.current.visible = !lureing || b.st === "lureSnap";
     // spout ball, its splash ring, the dive ripples, the burst geyser
     if (ballRef.current) {
       ballRef.current.visible = Boolean(b.ball);
@@ -1294,7 +1525,7 @@ function Serpent() {
       }
     }
     if (geyserRef.current) {
-      const on = (b.st === "burst" && b.t < 0.8) || b.st === "sweep" || (b.st === "lureSnap" && b.t < 0.55);
+      const on = (b.st === "burst" && b.t < 0.8) || (b.st === "lureSnap" && b.t < 0.55);
       geyserRef.current.visible = on;
       if (b.st === "burst" && b.t < 0.8) {
         const k = clamp01(b.t / 0.8);
@@ -1318,28 +1549,30 @@ function Serpent() {
 
   const tellMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#e8fbff", transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }), []);
   useEffect(() => () => tellMat.dispose(), [tellMat]);
+  const eyes = useMemo(() => eyeSpots(), []);
   return (
     <group ref={root} name="brinecoil">
-      <instancedMesh ref={neck} args={[geo.seg, mats.body, N]} castShadow frustumCulled={false} />
-      <instancedMesh ref={belly} args={[geo.seg, mats.belly, N]} frustumCulled={false} />
-      <instancedMesh ref={backs} args={[geo.dome, mats.shell, N]} frustumCulled={false} />
-      <instancedMesh ref={spines} args={[geo.spike, mats.spike, N]} frustumCulled={false} />
-      <instancedMesh ref={ringShells} args={[geo.dome, mats.shell, SHELLS]} frustumCulled={false} />
+      <mesh ref={tube} geometry={geo.tube} material={mats.body} castShadow frustumCulled={false} name="brine-body" />
+      <instancedMesh ref={plates} args={[geo.plate, mats.plate, PLATES]} frustumCulled={false} />
+      <instancedMesh ref={ringShells} args={[geo.shell, mats.shell, SHELLS]} frustumCulled={false} />
       <instancedMesh ref={rings} args={[geo.ring, mats.gold, SHELLS]} frustumCulled={false} />
-      <group ref={head}>
-        <mesh geometry={geo.head.skull} material={mats.skin} castShadow />
-        <group ref={jaw} position={[0, -0.32, 0.2]}>
-          <mesh geometry={geo.head.jaw} material={mats.skin} position={[0, 0, -0.2]} />
-        </group>
-        {geo.head.eyes.map((e, i) => (
-          <mesh key={i} geometry={geo.head.eye} material={mats.eye} position={e} />
+      <group ref={head} name="brine-head">
+        <mesh geometry={geo.skull} material={mats.skin} castShadow />
+        <mesh geometry={geo.crown} material={mats.crown} />
+        <mesh geometry={geo.eyes} material={mats.eye} />
+        {eyes.map((e, i) => (
+          <sprite key={i} material={mats.eyeHalo} position={[e.x * 1.08, e.y, e.z + 0.05]} scale={0.75} />
         ))}
-        <mesh geometry={geo.head.lure} material={mats.lure} position={geo.head.lureAt} />
+        <group ref={jaw} position={[JAW_PIVOT.x, JAW_PIVOT.y, JAW_PIVOT.z]}>
+          <mesh geometry={geo.jaw} material={mats.skin} />
+        </group>
+        <group ref={headLure} position={[LURE_AT.x, LURE_AT.y, LURE_AT.z]}>
+          <mesh geometry={geo.lure} material={mats.lure} />
+          <sprite material={mats.halo} scale={2.6} />
+        </group>
       </group>
       <group ref={gills} visible={false}>
-        {[-1, 1].map((s) => (
-          <mesh key={s} position={[s * 0.68, 0, 0.1]} rotation={[0, s * 0.3, 0]} scale={[0.25, 0.75, 0.6]} geometry={geo.seg} material={mats.gill} />
-        ))}
+        <mesh geometry={geo.gill} material={mats.gill} />
       </group>
       {[0, 1].map((i) => (
         <group key={i} ref={(el) => { arches.current[i] = el; }}>
@@ -1350,13 +1583,10 @@ function Serpent() {
       <mesh ref={waveRef} geometry={geo.waveRing} material={mats.foam} visible={false} />
       <mesh ref={tellRef} geometry={geo.waveRing} material={tellMat} visible={false} />
       <mesh ref={geyserRef} geometry={geo.geyser} material={mats.foam} visible={false} />
-      {/* Phase 2 lure trick: decoy lure + soft unlit glow (no PointLight) + shadow disc */}
+      {/* Phase 2 lure trick: decoy lure + soft unlit halo (no PointLight) + shadow disc */}
       <group ref={lureFloat} visible={false} name="brine-lure-float">
-        <mesh geometry={geo.head.lure} material={mats.lure} scale={1.35} />
-        <mesh>
-          <sphereGeometry args={[1, 12, 10]} />
-          <meshBasicMaterial color="#c8f6ff" transparent opacity={0.4} depthWrite={false} toneMapped={false} />
-        </mesh>
+        <mesh geometry={geo.lure} material={mats.lure} scale={0.85} />
+        <sprite ref={floatHalo} material={mats.halo} scale={LURE_GLOW_R * 1.6} />
       </group>
       <mesh ref={lureShadow} rotation={[-Math.PI / 2, 0, 0]} visible={false} name="brine-lure-shadow">
         <circleGeometry args={[0.55, 16]} />
