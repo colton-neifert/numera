@@ -263,98 +263,116 @@ function GladeDress() {
 // ---------- the mantis ----------
 
 function buildMantisGeo() {
-  // Silhouette pass: longer antennae + scythes, lankier bark legs, leaf-shaped wings, brighter eye/seed so
-  // mid/far shots read as a mantis (not a bark blob). Fight proportions unchanged.
+  // Deeper silhouette: near-black bark body so gold scythes / lime wings / amber eye / seed cage pop at mid+far.
+  // Limb reach and fight hitboxes stay the same.
   const bodyParts: THREE.BufferGeometry[] = [];
-  // thorax + abdomen (bark) — a bit narrower so limbs read
-  const thorax = new THREE.SphereGeometry(1.05, 10, 8);
-  thorax.scale(1.0, 0.9, 1.4);
+  // thorax + abdomen — darker, slightly pinched so limbs silhouette against the glade
+  const thorax = new THREE.SphereGeometry(1.0, 10, 8);
+  thorax.scale(0.95, 0.88, 1.35);
   thorax.translate(0, 3.35, 0);
-  bodyParts.push(paint(thorax, "#3a2414", 0.1, 1));
-  const ab = new THREE.SphereGeometry(0.95, 10, 8);
-  ab.scale(0.85, 0.78, 1.7);
-  ab.translate(0, 2.7, -1.85);
-  bodyParts.push(paint(ab, "#2e1c10", 0.1, 2));
-  // head — slightly taller triangle silhouette
-  const head = new THREE.SphereGeometry(0.78, 10, 8);
-  head.scale(0.95, 1.25, 0.9);
-  head.translate(0, 4.85, 0.95);
-  bodyParts.push(paint(head, "#6a4428", 0.08, 3));
-  // long antennae (silhouette spikes)
+  bodyParts.push(paint(thorax, "#1c1208", 0.08, 1));
+  const ab = new THREE.SphereGeometry(0.92, 10, 8);
+  ab.scale(0.8, 0.74, 1.75);
+  ab.translate(0, 2.65, -1.95);
+  bodyParts.push(paint(ab, "#140c06", 0.08, 2));
+  // head — warm bark wedge that still reads against dark body
+  const head = new THREE.SphereGeometry(0.8, 10, 8);
+  head.scale(0.92, 1.32, 0.88);
+  head.translate(0, 4.95, 1.0);
+  bodyParts.push(paint(head, "#7a5030", 0.08, 3));
+  // cheek plates (lighter) so the triangle head reads mid-range
   for (const s of [-1, 1]) {
-    const ant = new THREE.CylinderGeometry(0.04, 0.08, 3.4, 4, 1);
-    ant.rotateZ(s * 0.7);
-    ant.rotateX(-0.55);
-    ant.translate(s * 0.7, 6.5, 1.35);
-    bodyParts.push(paint(ant, "#2a1c10", 0.06, 4 + s));
-    const tip = new THREE.SphereGeometry(0.1, 6, 4);
-    tip.translate(s * 1.55, 7.7, 2.0);
-    bodyParts.push(paint(tip, "#3e6a1e", 0.05, 6 + s));
+    const cheek = new THREE.SphereGeometry(0.28, 7, 5);
+    cheek.scale(0.7, 1.1, 0.9);
+    cheek.translate(s * 0.62, 4.7, 1.15);
+    bodyParts.push(paint(cheek, "#9a6840", 0.06, 50 + s));
   }
-  // bramble cage on the back — taller bars so the seed nest reads
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    const bar = new THREE.CylinderGeometry(0.06, 0.1, 1.9, 4, 1);
-    bar.rotateZ(0.45);
-    bar.translate(Math.sin(a) * 0.65, 3.55, -0.7 + Math.cos(a) * 0.4);
-    bodyParts.push(paint(bar, "#3e6a1e", 0.08, 10 + i));
+  // long antennae with bright leaf tips (far-range spikes)
+  for (const s of [-1, 1]) {
+    const ant = new THREE.CylinderGeometry(0.035, 0.09, 3.9, 4, 1);
+    ant.rotateZ(s * 0.72);
+    ant.rotateX(-0.58);
+    ant.translate(s * 0.75, 6.75, 1.45);
+    bodyParts.push(paint(ant, "#1a1008", 0.05, 4 + s));
+    const tip = new THREE.SphereGeometry(0.14, 6, 4);
+    tip.translate(s * 1.75, 8.05, 2.2);
+    bodyParts.push(paint(tip, "#8ce048", 0.06, 6 + s));
   }
+  // bramble cage — thicker rim + open gaps so the glowing seed peeks through at mid range
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const bar = new THREE.CylinderGeometry(0.05, 0.09, 2.15, 4, 1);
+    bar.rotateZ(0.5);
+    bar.translate(Math.sin(a) * 0.72, 3.7, -0.65 + Math.cos(a) * 0.45);
+    bodyParts.push(paint(bar, "#2e5a18", 0.08, 10 + i));
+  }
+  // cage rim ring (darker) — frames the seed
+  const rim = new THREE.TorusGeometry(0.7, 0.07, 6, 14);
+  rim.rotateX(Math.PI / 2);
+  rim.translate(0, 4.35, -0.55);
+  bodyParts.push(paint(rim, "#1e4010", 0.06, 19));
   const body = merge(bodyParts);
 
-  // scythe arm (one; mirrored twice) — longer, hooked blades for mid-range read
+  // scythe arm — pale gold forearm + near-white hooked blade for mid/far cut read
   const scytheParts: THREE.BufferGeometry[] = [];
-  const upper = new THREE.CylinderGeometry(0.2, 0.3, 2.8, 6, 1);
+  const upper = new THREE.CylinderGeometry(0.22, 0.32, 2.9, 6, 1);
   upper.rotateZ(Math.PI / 2);
-  upper.translate(1.4, 0, 0);
-  scytheParts.push(paint(upper, "#a88848", 0.08, 20));
-  // thorns along the forearm
-  for (let k = 0; k < 3; k++) {
-    const th = new THREE.ConeGeometry(0.12, 0.45, 4);
-    th.rotateZ(-0.9);
-    th.translate(0.7 + k * 0.7, 0.35, 0.1);
-    scytheParts.push(paint(th, "#3e6a1e", 0.06, 23 + k));
+  upper.translate(1.45, 0, 0);
+  scytheParts.push(paint(upper, "#c4a058", 0.08, 20));
+  // thorns along the forearm (dark green contrast)
+  for (let k = 0; k < 4; k++) {
+    const th = new THREE.ConeGeometry(0.13, 0.5, 4);
+    th.rotateZ(-0.95);
+    th.translate(0.55 + k * 0.65, 0.4, 0.12);
+    scytheParts.push(paint(th, "#2e5a18", 0.06, 23 + k));
   }
-  const blade = new THREE.ConeGeometry(0.42, 3.4, 6);
+  const blade = new THREE.ConeGeometry(0.48, 3.7, 6);
   blade.rotateZ(-Math.PI / 2);
-  blade.scale(0.38, 1, 1);
-  blade.translate(3.8, -0.2, 0);
-  scytheParts.push(paint(blade, "#e8c878", 0.1, 21));
-  const tip = new THREE.ConeGeometry(0.14, 1.15, 5);
+  blade.scale(0.36, 1, 1);
+  blade.translate(4.0, -0.25, 0);
+  scytheParts.push(paint(blade, "#ffe090", 0.1, 21));
+  const tip = new THREE.ConeGeometry(0.16, 1.35, 5);
   tip.rotateZ(-Math.PI / 2);
-  tip.translate(5.5, -0.55, 0);
-  scytheParts.push(paint(tip, "#fff4c0", 0.06, 22));
+  tip.translate(5.85, -0.65, 0);
+  scytheParts.push(paint(tip, "#fff8d0", 0.05, 22));
+  // inner blade highlight strip
+  const edge = new THREE.BoxGeometry(2.4, 0.06, 0.08);
+  edge.translate(3.6, -0.05, 0.18);
+  scytheParts.push(paint(edge, "#ffffff", 0.02, 28));
   const scythe = merge(scytheParts);
 
-  // walking leg — longer reach, darker bark, foot claw
+  // walking leg — longer reach, mid bark vs dark body, pale claw tip
   const legParts: THREE.BufferGeometry[] = [];
-  const thigh = new THREE.CylinderGeometry(0.15, 0.22, 2.35, 5, 1);
-  thigh.translate(0, -1.15, 0);
-  legParts.push(paint(thigh, "#7a4a28", 0.08, 30));
-  const shin = new THREE.CylinderGeometry(0.09, 0.14, 2.55, 5, 1);
-  shin.rotateZ(0.4);
-  shin.translate(0.42, -3.15, 0);
-  legParts.push(paint(shin, "#6a4020", 0.08, 31));
-  const foot = new THREE.ConeGeometry(0.13, 0.9, 4);
+  const thigh = new THREE.CylinderGeometry(0.16, 0.24, 2.45, 5, 1);
+  thigh.translate(0, -1.2, 0);
+  legParts.push(paint(thigh, "#8a5828", 0.08, 30));
+  const shin = new THREE.CylinderGeometry(0.1, 0.15, 2.7, 5, 1);
+  shin.rotateZ(0.42);
+  shin.translate(0.45, -3.25, 0);
+  legParts.push(paint(shin, "#6e4820", 0.08, 31));
+  const foot = new THREE.ConeGeometry(0.14, 1.0, 4);
   foot.rotateZ(1.15);
-  foot.translate(1.0, -4.15, 0);
-  legParts.push(paint(foot, "#2a1c10", 0.06, 32));
+  foot.translate(1.05, -4.3, 0);
+  legParts.push(paint(foot, "#e8d090", 0.06, 32));
   const leg = merge(legParts);
 
-  // leaf wing — tapered leaf shape (not a flat rectangle)
+  // leaf wing — broader tapered leaf + midrib so it reads as a wing at mid range
   const wingShape = new THREE.Shape();
   wingShape.moveTo(0, 0);
-  wingShape.quadraticCurveTo(0.55, 0.55, 0.95, 1.5);
-  wingShape.quadraticCurveTo(0.7, 2.4, 0.05, 2.9);
-  wingShape.quadraticCurveTo(-0.15, 1.5, 0, 0);
-  const wing = new THREE.ExtrudeGeometry(wingShape, { depth: 0.04, bevelEnabled: false });
+  wingShape.quadraticCurveTo(0.7, 0.65, 1.2, 1.7);
+  wingShape.quadraticCurveTo(0.85, 2.7, 0.05, 3.35);
+  wingShape.quadraticCurveTo(-0.2, 1.7, 0, 0);
+  const wing = new THREE.ExtrudeGeometry(wingShape, { depth: 0.05, bevelEnabled: false });
   wing.rotateZ(-Math.PI / 2);
-  wing.translate(0, 0, -0.02);
-  paint(wing, "#6cc040", 0.14, 40);
+  wing.translate(0, 0, -0.025);
+  paint(wing, "#7ce048", 0.14, 40);
+  // midrib (darker strip baked into a separate paint on a thin box — merged via leaf mat separately? keep as wing paint overlay)
+  // leave wing as single lime mesh; contrast comes from body darkness
 
-  // eye / seed spheres (shared) — bigger centre eye, brighter seed
-  const eye = new THREE.SphereGeometry(0.52, 10, 8);
-  const sideEye = new THREE.SphereGeometry(0.2, 8, 6);
-  const seed = new THREE.SphereGeometry(0.48, 10, 8);
+  // eye / seed — larger + brighter; rim mesh sits on body via cheek/cage
+  const eye = new THREE.SphereGeometry(0.62, 10, 8);
+  const sideEye = new THREE.SphereGeometry(0.24, 8, 6);
+  const seed = new THREE.SphereGeometry(0.55, 10, 8);
 
   // bramble wall blob
   const wall = new THREE.SphereGeometry(WALL_R, 8, 6);
@@ -391,8 +409,8 @@ function Mantis() {
       bark: new THREE.MeshLambertMaterial({ vertexColors: true }),
       scythe: new THREE.MeshLambertMaterial({ vertexColors: true }),
       leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }),
-      eye: new THREE.MeshBasicMaterial({ color: "#ffe860" }),
-      seed: new THREE.MeshBasicMaterial({ color: "#e8ff50" }),
+      eye: new THREE.MeshBasicMaterial({ color: "#fff040" }),
+      seed: new THREE.MeshBasicMaterial({ color: "#f0ff60" }),
       wall: new THREE.MeshLambertMaterial({ vertexColors: true }),
       shadow: new THREE.MeshBasicMaterial({ color: "#1a2a10", transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }),
     }),

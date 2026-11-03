@@ -2,9 +2,10 @@
 // Thorn Pod = plant turret that pops up and spits seeds (reflect with shield to pop).
 // Vine Creeper = slow vine snake you cut with the sword.
 // iPad-cheap: merged materials / lamb mats, no realtime lights. Bloodless leaf/spore poofs.
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useGame, shieldFacing } from "../store";
 import { sfx } from "../audio";
 import { gentleHurt } from "../relics";
@@ -75,11 +76,94 @@ function podGeo() {
   return { stem, bulb, mouth, leaf };
 }
 
+function paint(g: THREE.BufferGeometry, c: string, jitter = 0.06, seed = 1) {
+  const col = new THREE.Color(c);
+  const n = g.getAttribute("position").count;
+  const a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const k = 1 + ((Math.abs(Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453) % 1) - 0.5) * jitter;
+    a[i * 3] = col.r * k;
+    a[i * 3 + 1] = col.g * k;
+    a[i * 3 + 2] = col.b * k;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(a, 3));
+  return g;
+}
+const merge = (parts: THREE.BufferGeometry[]) => {
+  const list = parts.map((p) => {
+    const q = p.index ? p.toNonIndexed() : p;
+    if (q.getAttribute("uv")) q.deleteAttribute("uv");
+    if (q.getAttribute("normal")) q.deleteAttribute("normal");
+    return q;
+  });
+  const g = mergeGeometries(list)!;
+  g.computeVertexNormals();
+  return g;
+};
+
+/** Slow vine snake: tapered S-curve body (bark) + leafy head (tip). One mesh per material for iPad. */
 function creeperGeo() {
-  const seg = new THREE.CylinderGeometry(0.22, 0.26, 0.85, 6);
-  const head = new THREE.SphereGeometry(0.32, 8, 6);
-  const leaf = new THREE.ConeGeometry(0.18, 0.45, 5);
-  return { seg, head, leaf };
+  const barkParts: THREE.BufferGeometry[] = [];
+  const tipParts: THREE.BufferGeometry[] = [];
+  // 7 tapering segments along +z (head at +z), slight lateral S so it reads as a crawling vine — not stacked cans.
+  const N = 7;
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1);
+    const r0 = 0.28 - u * 0.14;
+    const r1 = 0.24 - u * 0.14;
+    const len = 0.55 - u * 0.08;
+    const seg = new THREE.CylinderGeometry(r1, r0, len, 7, 1);
+    seg.rotateX(Math.PI / 2);
+    const z = -i * 0.48;
+    const x = Math.sin(i * 0.85) * 0.18;
+    const y = 0.12 + Math.sin(i * 0.7) * 0.06;
+    seg.translate(x, y, z);
+    barkParts.push(paint(seg, i % 2 ? "#2f6a22" : "#3e8a28", 0.1, 10 + i));
+    // bark knuckle ring between segments
+    if (i < N - 1) {
+      const ring = new THREE.TorusGeometry(r1 * 0.95, 0.05, 5, 10);
+      ring.rotateY(Math.PI / 2);
+      ring.translate(x, y, z - len * 0.45);
+      barkParts.push(paint(ring, "#245018", 0.08, 30 + i));
+    }
+    // side leaf sprouts (bark-green, readable against floor)
+    if (i === 1 || i === 3 || i === 5) {
+      for (const s of [-1, 1]) {
+        const leaf = new THREE.ConeGeometry(0.16, 0.5, 5);
+        leaf.rotateZ(s * 1.05);
+        leaf.rotateX(0.35);
+        leaf.translate(x + s * (r0 + 0.12), y + 0.22, z);
+        barkParts.push(paint(leaf, "#4aa030", 0.12, 40 + i + s));
+      }
+    }
+  }
+  // head: bright leaf tip + snout so the sword target pops
+  const skull = new THREE.SphereGeometry(0.34, 9, 7);
+  skull.scale(1.05, 0.95, 1.25);
+  skull.translate(0, 0.22, 0.62);
+  tipParts.push(paint(skull, "#c8e848", 0.08, 1));
+  const snout = new THREE.ConeGeometry(0.2, 0.42, 6);
+  snout.rotateX(Math.PI / 2);
+  snout.translate(0, 0.18, 1.05);
+  tipParts.push(paint(snout, "#a8d038", 0.08, 2));
+  // mouth slit (darker)
+  const mouth = new THREE.BoxGeometry(0.22, 0.06, 0.12);
+  mouth.translate(0, 0.08, 1.12);
+  tipParts.push(paint(mouth, "#3a5010", 0.04, 3));
+  // crest leaves on the crown
+  for (const s of [-1, 0, 1]) {
+    const crest = new THREE.ConeGeometry(0.12, 0.48, 5);
+    crest.rotateZ(s * 0.55);
+    crest.translate(s * 0.16, 0.52, 0.55);
+    tipParts.push(paint(crest, "#6cc040", 0.1, 4 + s));
+  }
+  // tiny eye dots (still tip mat — glow later via basic mat on the mesh)
+  for (const s of [-1, 1]) {
+    const eye = new THREE.SphereGeometry(0.07, 6, 5);
+    eye.translate(s * 0.16, 0.32, 0.88);
+    tipParts.push(paint(eye, "#fff6a0", 0.04, 8 + s));
+  }
+  return { bark: merge(barkParts), tip: merge(tipParts) };
 }
 
 function ThornPod({ spot, idx, alive }: { spot: PodSpot; idx: number; alive: React.MutableRefObject<boolean[]> }) {
@@ -124,8 +208,22 @@ function ThornPod({ spot, idx, alive }: { spot: PodSpot; idx: number; alive: Rea
 function VineCreeper({ spot, idx, alive }: { spot: CreeperSpot; idx: number; alive: React.MutableRefObject<boolean[]> }) {
   const g = useRef<THREE.Group>(null);
   const geo = useMemo(creeperGeo, []);
-  const bark = lamb("#3e8a28", { kind: "leaf" });
-  const tip = lamb("#b8e040", { kind: "leaf" });
+  const mats = useMemo(
+    () => ({
+      bark: new THREE.MeshLambertMaterial({ vertexColors: true }),
+      tip: new THREE.MeshLambertMaterial({ vertexColors: true }),
+    }),
+    [],
+  );
+  useEffect(
+    () => () => {
+      geo.bark.dispose();
+      geo.tip.dispose();
+      mats.bark.dispose();
+      mats.tip.dispose();
+    },
+    [geo, mats],
+  );
   useFrame(() => {
     if (!g.current) return;
     const dbg = (window as unknown as { __forestFoes?: { creeperGroups?: THREE.Group[] } }).__forestFoes;
@@ -135,19 +233,16 @@ function VineCreeper({ spot, idx, alive }: { spot: CreeperSpot; idx: number; ali
     const on = alive.current[idx] && inRoom;
     g.current.visible = on;
     if (!on) return;
-    g.current.position.set(p.x, 0.2, p.z);
-    g.current.rotation.y = p.yaw;
-    g.current.position.y = 0.22 + Math.sin(live.playT * 4 + idx) * 0.05;
+    // crawl bob + slight roll so the S-curve looks alive
+    const bob = Math.sin(live.playT * 4 + idx) * 0.05;
+    const wiggle = Math.sin(live.playT * 3.2 + idx * 1.7) * 0.08;
+    g.current.position.set(p.x, 0.18 + bob, p.z);
+    g.current.rotation.set(0.05, p.yaw, wiggle);
   });
   return (
-    <group ref={g}>
-      {[0, 1, 2].map((i) => (
-        <mesh key={i} geometry={geo.seg} position={[0, 0.15, -i * 0.7]} rotation={[Math.PI / 2, 0, 0]}>{bark}</mesh>
-      ))}
-      <mesh geometry={geo.head} position={[0, 0.25, 0.55]}>{tip}</mesh>
-      {[-1, 1].map((s) => (
-        <mesh key={s} geometry={geo.leaf} position={[s * 0.28, 0.35, 0.2]} rotation={[0.2, 0, s * 1.1]}>{bark}</mesh>
-      ))}
+    <group ref={g} name={`vine-creeper-${idx}`}>
+      <mesh geometry={geo.bark} material={mats.bark} castShadow />
+      <mesh geometry={geo.tip} material={mats.tip} castShadow />
     </group>
   );
 }
