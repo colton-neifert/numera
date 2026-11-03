@@ -1318,18 +1318,22 @@ export function Humanoid({
     if (poleG.current) poleG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "pole";
     if (hookG.current) hookG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "hook";
     // Run 152 BOTTLE_HAND: the bottle in his fist, showing what's in it; a quick scoop on each swing.
+    if (hero) live.bottleLook = Math.max(0, live.bottleLook - dt);
     if (bottleG.current) {
       const on = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bottle";
       bottleG.current.visible = on;
       if (on) {
         const q = useGame.getState().quests ?? {};
+        // 0 empty, 1 heart/reviver, 2 fish, 3 drink; water/butterfly/frog reuse empty glass tint
         const c = q.bottleIn === 3 || q.bottleIn === 4 ? 1 : q.bottleIn === 2 ? 2 : (q.tonic ?? 0) >= 2 ? 3 : 0;
         bottleIn.current.forEach((m, i) => {
           if (m) m.visible = i === c;
         });
         live.bottleSwish = Math.max(0, live.bottleSwish - dt);
-        const u = live.bottleSwish > 0 ? 1 - live.bottleSwish / 0.45 : 0;
-        bottleG.current.rotation.set(0.2 + Math.sin(u * Math.PI) * 1.6, 0, 0.1);
+        const u = live.bottleSwish > 0 ? 1 - live.bottleSwish / 0.55 : 0;
+        // Run 176: bigger scoop swipe, then tip the bottle toward his face while he looks in.
+        const look = live.bottleLook > 0 ? Math.min(1, live.bottleLook / 0.5) : 0;
+        bottleG.current.rotation.set(0.2 + Math.sin(u * Math.PI) * 1.85 - look * 0.85, look * 0.35, 0.1);
       }
     }
     if (sheath.current) {
@@ -1479,7 +1483,12 @@ export function Humanoid({
       if (lArm.current) lArm.current.rotation.set(lx, ly, lz);
       if (rArm.current) rArm.current.rotation.set(rx, ry, rz);
     };
-    // Run 148 SONG_LESSON: the flute hold (hero playing, or a villager teaching a song), shared by both.
+    // Run 176 BOTTLE: after a catch he peers into the glass (chin down toward the bottle).
+    if (hero && live.bottleLook > 0 && head.current && !live.ocarina) {
+      const k = Math.min(1, live.bottleLook / 0.45);
+      head.current.rotation.set(-0.55 * k, 0.12 * k, 0);
+    }
+        // Run 148 SONG_LESSON: the flute hold (hero playing, or a villager teaching a song), shared by both.
     const fluteHold = () => {
       fluteT.current += dt;
       const ft = fluteT.current;
@@ -5374,20 +5383,21 @@ export function RupeeMesh({ tint = "green", scale = 1, fog = true }: { tint?: Ru
     </mesh>
   );
 }
-export function HeartContainerMesh({ scale = 1, fog = true }: { scale?: number; fog?: boolean }) {
+export function HeartContainerMesh({ scale = 1, fog = true, blue = false }: { scale?: number; fog?: boolean; /** Run 176: blue heart = full refill. */ blue?: boolean }) {
+  const col = blue ? "#3a70c8" : "#c45c38";
   return (
     <group scale={scale}>
       <mesh position={[-0.12, 0.06, 0]} castShadow>
         <sphereGeometry args={[0.16, 8, 6]} />
-        <meshLambertMaterial color="#c45c38" fog={fog} />
+        <meshLambertMaterial color={col} emissive={blue ? col : "#000000"} emissiveIntensity={blue ? 0.35 : 0} fog={fog} />
       </mesh>
       <mesh position={[0.12, 0.06, 0]} castShadow>
         <sphereGeometry args={[0.16, 8, 6]} />
-        <meshLambertMaterial color="#c45c38" fog={fog} />
+        <meshLambertMaterial color={col} emissive={blue ? col : "#000000"} emissiveIntensity={blue ? 0.35 : 0} fog={fog} />
       </mesh>
       <mesh position={[0, -0.12, 0]} rotation={[0, 0, Math.PI / 4]} castShadow>
         <boxGeometry args={[0.22, 0.22, 0.18]} />
-        <meshLambertMaterial color="#c45c38" fog={fog} />
+        <meshLambertMaterial color={col} emissive={blue ? col : "#000000"} emissiveIntensity={blue ? 0.35 : 0} fog={fog} />
       </mesh>
     </group>
   );

@@ -6752,8 +6752,11 @@ function Drops() {
       const d = live.drops[i]!;
       if (Math.hypot(live.x - d.x, live.z - d.z) < 1.1) {
         const g = useGame.getState();
-        if (d.kind === "heart") g.healGrass();
-        else if (d.kind === "coin") g.addCoins(d.n || 1);
+        if (d.kind === "heart") {
+          // Run 176: blue hearts (n >= 4) refill every heart; red hearts heal one.
+          if ((d.n || 1) >= 4) { g.healAll(); live.hint = "A blue heart! Every heart filled."; }
+          else g.healGrass();
+        } else if (d.kind === "coin") g.addCoins(d.n || 1);
         else if (d.kind === "arrow") g.addArrows(d.n || 3);
         else if (d.kind === "bomb") g.addBombs(d.n || 1);
         live.drops.splice(i, 1);
@@ -6770,7 +6773,7 @@ function Drops() {
     <group>
       {live.drops.map((d) => (
         <group key={d.id} position={[d.x, heightAt(d.x, d.z) + 0.35, d.z]}>
-          {d.kind === "heart" ? <HeartContainerMesh scale={0.45} /> : <RupeeMesh tint={rupeeTintFor(d.n || 1)} scale={0.7} />}
+          {d.kind === "heart" ? <HeartContainerMesh scale={0.45} blue={(d.n || 1) >= 4} /> : <RupeeMesh tint={rupeeTintFor(d.n || 1)} scale={0.7} />}
         </group>
       ))}
     </group>

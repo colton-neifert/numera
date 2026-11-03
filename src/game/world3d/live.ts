@@ -329,6 +329,8 @@ export const live = {
   reviveT: 0,
   /** Run 152: seconds left of the bottle's scoop swing. */
   bottleSwish: 0,
+  /** Run 176 BOTTLE: seconds left looking into the bottle after a catch. */
+  bottleLook: 0,
   /** Run 152 GRAPPLE: the hook in flight / pulling (hookshot.tsx). */
   hook: null as null | { phase: "out" | "pull" | "back"; t: number; x: number; z: number; d: number; wood: boolean; foe: string | null; tip: number; y0?: number },
   /** Run 152: spot kinds by id, for the hook's hit. */

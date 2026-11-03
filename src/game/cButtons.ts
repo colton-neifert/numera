@@ -47,8 +47,11 @@ export function assignC(i: number, it: CItem | null) {
 export function bottleIcon(g: G): string {
   const b = g.quests?.bottleIn ?? 0;
   if (b === 4) return "💖";
-  if (b === 3) return "💗";
+  if (b === 3) return (g.quests?.bottleBlue ?? 0) >= 1 ? "💙" : "💗";
   if (b === 2) return "🐟";
+  if (b === 5) return "💧";
+  if (b === 6) return "🦋";
+  if (b === 7) return "🐸";
   if ((g.quests?.tonic ?? 0) >= 2) return "🧃";
   return "🫙";
 }

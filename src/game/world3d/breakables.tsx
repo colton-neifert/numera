@@ -114,14 +114,32 @@ function giveDrop(s: Spot, x = s.x, z = s.z) {
     if (isChestOpen(saveId(s))) {
       // Already paid out once (this visit or an old save): a small, random treat.
       const r = Math.random();
-      if (s.kind === "rock") return Math.random() < 0.6 ? dropAt(s, "heart", 1) : dropAt(s, "coin", 1);
-      if (r < 0.35) dropAt(s, "coin", 1);
+      // Run 176 COLORED_COINS: green 1, blue 5, red 20, gold 50; rare blue heart (full heal).
+      if (s.kind === "rock") {
+        const r2 = Math.random();
+        if (r2 < 0.08) return dropAt(s, "heart", 4); // blue heart
+        if (r2 < 0.55) return dropAt(s, "heart", 1);
+        if (r2 < 0.75) return dropAt(s, "coin", 5);
+        if (r2 < 0.92) return dropAt(s, "coin", 1);
+        return dropAt(s, "coin", 20);
+      }
+      if (r < 0.05) return dropAt(s, "heart", 4);
+      if (r < 0.12) return dropAt(s, "coin", 20);
+      if (r < 0.28) return dropAt(s, "coin", 5);
+      if (r < 0.45) dropAt(s, "coin", 1);
       return;
     }
     markChestOpen(saveId(s));
-    if (s.drop === "coin") return dropAt(s, "coin", 3);
+    if (s.drop === "coin") {
+      const r = Math.random();
+      if (r < 0.08) return dropAt(s, "coin", 50); // gold
+      if (r < 0.22) return dropAt(s, "coin", 20); // red
+      if (r < 0.55) return dropAt(s, "coin", 5); // blue
+      return dropAt(s, "coin", 1); // green
+    }
     // Run 152 HEART_GRASS: only rocks (and the pink grass) give hearts; a heart pot gives coins now.
-    if (s.drop === "heart") return s.kind === "rock" ? dropAt(s, "heart", 1) : dropAt(s, "coin", 3);
+    // Run 176: rare blue heart from a heart-marked rock.
+    if (s.drop === "heart") return s.kind === "rock" ? dropAt(s, "heart", Math.random() < 0.12 ? 4 : 1) : dropAt(s, "coin", Math.random() < 0.35 ? 5 : 3);
   }
   // Run 152 HEART_GRASS: a bush is grass too; hearts only come from the pink grass and thrown rocks.
   if (s.drop === "heart" && s.kind !== "bush") {
