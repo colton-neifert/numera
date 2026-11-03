@@ -573,6 +573,13 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
             b.st = "breath";
             b.t = 0;
             sfx.fire();
+            if (!b.told.bombTip) {
+              b.told.bombTip = true;
+              // Run 177 BOSS_WEAK: tip as the mouth opens (not after the cone).
+              live.hint = g.hasBombs
+                ? "His mouth opens wide when he breathes fire. Throw a bomb in it!"
+                : "His mouth opens wide — a bomb is best, but a seed or arrow into it can stun him too!";
+            }
           }
         } else {
           const u = clamp01(b.t / (TIMES.breath / fast));
@@ -589,13 +596,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
             b.t = 0;
             b.dur = 1.8 + Math.random() * 1.2;
             b.ang = Math.atan2(b.x - ARENA.x, b.z - ARENA.z);
-            if (!b.told.bombTip) {
-              b.told.bombTip = true;
-              // Run 177 BOSS_WEAK: bomb is the clear trick; without bombs, a seed/arrow into the open mouth still stuns.
-              live.hint = g.hasBombs
-                ? "His mouth opens wide when he breathes fire. Throw a bomb in it!"
-                : "His mouth opens wide — a bomb is best, but a seed or arrow into it can stun him too!";
-            }
+
           }
         }
         // the weak spot: a bomb in the open mouth (backup: sling seed or bow arrow — Run 177 BOSS_WEAK)

@@ -92,9 +92,10 @@ export function inBreath(mouth: Pt, yaw: number, hero: Pt, reach = 9.5, half = 0
   return Math.abs(diff) < half;
 }
 
-/** A bomb flies into the open mouth: close to it sideways, and not sailing over its head. */
+/** A bomb (or Run 177 backup: seed/arrow) into the open mouth: close sideways, not sailing over its head. */
 export function mouthCatch(mouth: { x: number; y: number; z: number }, bomb: { x: number; y: number; z: number }) {
-  return Math.hypot(bomb.x - mouth.x, bomb.z - mouth.z) < 2.3 && bomb.y < mouth.y + 1.4;
+  // Slightly roomier than the old bomb-only radius so a seed/arrow into the open jaws still reads as a hit.
+  return Math.hypot(bomb.x - mouth.x, bomb.z - mouth.z) < 2.55 && bomb.y > mouth.y - 1.8 && bomb.y < mouth.y + 1.6;
 }
 
 /** Old saves: a temple already finished (jewel taken / cleared) has no Ashmaw. */
