@@ -106,3 +106,25 @@ test("the fight adds up: roars come round, shells to slump, phase 2 at half, old
   assert.ok(!b.brinecoilGone({}, false, false));
   assert.ok(!b.brinecoilGone(undefined, false, false));
 });
+
+test("tail sweep: frill row platforms, jump clears it, next row flips", () => {
+  assert.equal(b.SWEEP_ROWS.length, 2);
+  assert.ok(b.PHASE1_SEQ.includes("sweep"));
+  const row = b.SWEEP_ROWS[0];
+  const mid = b.PLATFORMS[row[1]];
+  const onMid = { x: mid.x, z: mid.z, y: b.PLAT_TOP };
+  assert.ok(b.sweepHits(row, onMid, 0.55), "standing on the mid platform during the sweep is hit");
+  assert.ok(!b.sweepHits(row, { ...onMid, y: b.SWEEP_SAFE_Y }, 0.55), "a hop clears the sweep");
+  assert.ok(!b.sweepHits(row, onMid, 0.05), "early in the sweep the mid platform is not yet reached");
+  const off = { x: b.LAKE.x + 4.9, z: b.LAKE.z, y: 0 };
+  assert.ok(!b.sweepHits(row, off, 0.5), "swimming off the row is safe");
+  assert.notEqual(b.nextSweepRow(0, 0), 0);
+  assert.notEqual(b.nextSweepRow(1, 1), 1);
+});
+
+test("spout lift timing matches the Ashmaw / Thornmantis float-out", () => {
+  assert.ok(b.SPOUT_LIFT.riseMax >= 5);
+  assert.ok(b.SPOUT_LIFT.warpAt > 2);
+  assert.ok(b.SPOUT_LIFT.speed > 1);
+  assert.ok(b.TIMES.sweepTell > 0.4 && b.TIMES.sweep > 0.8);
+});

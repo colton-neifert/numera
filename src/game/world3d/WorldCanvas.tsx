@@ -3798,9 +3798,10 @@ function Player({
           live.grounded = true;
           live.horseJump = false;
           live.horseAuto = false;
-        } else if (live.liftUp && (worldId === "crater" || worldId === "cavern")) {
-          // Brief 20 phase 7d + 12 + Run 176: Zelda-style float-out — rises on the jewel pedestal (stone / roots),
-          // sparkles, then the fade drops him in Waystone Hollow (Fire) or Mossy Hollow (Forest).
+        } else if (live.liftUp && (worldId === "crater" || worldId === "cavern" || worldId === "marsh")) {
+          // Brief 20 phase 7d + 10 + 12 + Run 176: Zelda-style float-out — rises on the jewel pedestal
+          // (stone / water spout / roots), sparkles, then the fade drops him in Waystone Hollow (Fire),
+          // the village pond dock (Water), or Mossy Hollow (Forest).
           live.liftUp.t += dt;
           live.speed = 0;
           const rise = Math.min(5.2, live.liftUp.t * 1.85);
@@ -3811,7 +3812,11 @@ function Player({
           if (live.liftUp.t < 0.4) {
             live.hint =
               live.hint ||
-              (worldId === "cavern" ? "The roots lift you into the light..." : "The stone lifts you into the light...");
+              (worldId === "cavern"
+                ? "The roots lift you into the light..."
+                : worldId === "marsh"
+                  ? "A water spout lifts you out of the lake..."
+                  : "The stone lifts you into the light...");
           }
           if (live.liftUp.t > 2.8 && !live.liftUp.warped) {
             live.liftUp.warped = true;
@@ -3819,6 +3824,13 @@ function Player({
               // Brief 20 phase 8: he comes up the shaft on the stone (waystone.tsx stepRise), then Garrow's second talk.
               live.liftArrive = true;
               beginRoomWarp("meadow", WAY_MARK.x, WAY_MARK.z);
+            } else if (worldId === "marsh") {
+              // Brief 20 phase 10 polish: water spout lands you on the village pond dock (same exit as walking out).
+              live.banner = "The village pond";
+              live.bannerMs = 2800;
+              live.hint = "Talk to Garrow at the Waystone — the stone feels sunlight now.";
+              live.objective = "Talk to Garrow at the Waystone, then find the open roots past your tree.";
+              beginRoomWarp("meadow", DOCK.x + 1.6, DOCK.z);
             } else {
               // Brief 20 phase 12: roots ride up into Mossy Hollow beside the open root arch.
               live.banner = "Mossy Hollow";
@@ -5357,7 +5369,7 @@ function FlyingArrows({
       if (live.bombs.length || live.booms.length || live.arrows.length) clearShots();
     }
     const freeze = paused || live.paused || live.doorMath;
-    if (live.liftUp && worldId !== "crater" && worldId !== "cavern") live.liftUp = null;
+    if (live.liftUp && worldId !== "crater" && worldId !== "cavern" && worldId !== "marsh") live.liftUp = null;
     const rt = puzzle.current;
     const foes = fieldActors(worldId).enemies;
 

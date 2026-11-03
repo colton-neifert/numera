@@ -51,6 +51,9 @@ export const TIMES = {
   slump: 4.0,
   getUp: 1.0,
   defeat: 3.6,
+  /** Tail sweep: frill peek above the water, then the tail crosses the row. */
+  sweepTell: 0.75,
+  sweep: 1.15,
 };
 /** Damage in quarter hearts (4 = one heart). */
 export const HURT = { burst: 4, wave: 4, touch: 2 };
@@ -133,8 +136,48 @@ export function nextRise(hero: Pt, from: Pt, pick: number): Pt {
 }
 
 /** After each attack: the move list it walks through (a roar - the weak-spot window - every third move). */
-export const PHASE1_SEQ = ["spout", "dive", "roar", "spout", "spout", "roar", "dive", "spout", "roar"] as const;
+export const PHASE1_SEQ = ["spout", "dive", "roar", "sweep", "spout", "roar", "dive", "spout", "roar"] as const;
 export type Move = (typeof PHASE1_SEQ)[number];
+
+/**
+ * Tail sweep rows: platform index triples (N-mid-S, E-mid-W). The frill peeks along the row first; then the tail
+ * crosses it. Jump (y >= SWEEP_SAFE_Y) or leave the row to stay safe.
+ */
+export const SWEEP_ROWS: readonly (readonly number[])[] = [
+  [1, 0, 3],
+  [2, 0, 4],
+];
+/** Standing below this during the sweep gets hit (a hop clears it). */
+export const SWEEP_SAFE_Y = 1.15;
+export const SWEEP_HURT = 4;
+
+/** Which sweep row to use next (not the one just used when possible). */
+export function nextSweepRow(prev: number, pick: number) {
+  if (SWEEP_ROWS.length < 2) return 0;
+  const other = (prev + 1 + (Math.abs(Math.floor(pick)) % (SWEEP_ROWS.length - 1))) % SWEEP_ROWS.length;
+  return other === prev ? (prev + 1) % SWEEP_ROWS.length : other;
+}
+
+/**
+ * Tail sweep hit: hero is on a platform in the row, the sweep has reached that platform (u 0..1 across the row),
+ * and they have not jumped clear.
+ */
+export function sweepHits(row: readonly number[], hero: Pt & { y: number }, u: number) {
+  const k = Math.max(0, Math.min(1, u));
+  const i = platformAt(hero.x, hero.z, 0.15);
+  if (i < 0 || !row.includes(i)) return false;
+  if (hero.y >= SWEEP_SAFE_Y) return false;
+  const slot = row.indexOf(i);
+  // the tail reaches each platform in order; a short window once it arrives
+  const reach = slot / Math.max(1, row.length - 1);
+  return k >= reach - 0.02 && k <= reach + 0.38;
+}
+
+/**
+ * Brief 20 phase 10 polish: after the Water Jewel, a water spout lifts you out of the lake onto the village pond
+ * dock (WorldCanvas live.liftUp + DOCK). Timing matches Ashmaw stone / Thornmantis roots.
+ */
+export const SPOUT_LIFT = { riseMax: 5.2, speed: 1.85, warpAt: 2.8 };
 
 /** Old saves: a temple already finished (jewel taken / cleared) has no Brinecoil. */
 export function brinecoilGone(q: Record<string, number> | undefined, sapphireTaken: boolean, cleared: boolean) {

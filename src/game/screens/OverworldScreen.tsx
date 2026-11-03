@@ -1272,6 +1272,16 @@ export function OverworldScreen() {
           }, 4200);
           return;
         }
+        // Brief 20 phase 10 polish: Water Jewel spout lifts you out of the lake onto the village pond dock.
+        if (worldId === "marsh") {
+          window.setTimeout(() => {
+            const done = useGame.getState().worldsCleared;
+            if (!done.includes("marsh")) useGame.setState({ worldsCleared: [...done, "marsh"] });
+            live.liftUp = { t: 0 };
+            live.hint = "A water spout is rising!";
+          }, 4200);
+          return;
+        }
         window.setTimeout(() => clearWorld(worldId), 4200);
         return;
       }

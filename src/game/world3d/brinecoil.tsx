@@ -10,8 +10,10 @@
 //  - roar (the weak spot): rears up and roars, its gold rings glow: HOOKSHOT a ring and that shell pops off (plates
 //    clatter into the water). Two shells off and it slumps onto a platform for a few seconds: hit its glowing gills
 //    with the sword. When it gets up, new shells cover the rings.
+//  - tail sweep (polish): frill peeks along a platform row, then the tail sweeps across — jump it.
 //  Half health: faster, shorter roars. Beaten: it sinks with a long sigh into bubbles and foam (bloodless); a heart
-//  container; the Water Jewel on the middle platform. Leave the room mid-fight and it is back asleep at full health.
+//  container; the Water Jewel on the middle platform; a water spout lifts you onto the village pond dock (liftUp).
+//  Leave the room mid-fight and it is back asleep at full health.
 // iPad: the lake is one merged mesh + the water; the serpent is instanced spheres (3 draw calls) + a merged head;
 // no real-time lights (the eyes, lure and gills are unlit glow materials).
 import { useEffect, useMemo, useRef } from "react";
@@ -45,6 +47,8 @@ import {
   QUEST,
   SHELLS,
   SHELLS_TO_SLUMP,
+  SWEEP_HURT,
+  SWEEP_ROWS,
   TIMES,
   WAVE_R,
   ballAt,
@@ -53,13 +57,43 @@ import {
   burstSpot,
   distLake,
   nextRise,
+  nextSweepRow,
   pillarShelters,
   platformAt,
+  sweepHits,
   waveHits,
 } from "./brinecoilRules";
 
-type St = "sleep" | "rise" | "idle" | "rear" | "sink" | "tell" | "burst" | "under" | "roar" | "slump" | "gill" | "getup" | "defeat" | "gone";
-export const brineStats = { spouts: 0, waveHits: 0, waveBlocked: 0, dives: 0, burstHits: 0, roars: 0, shellsPopped: 0, slumps: 0, gillHits: 0 };
+type St =
+  | "sleep"
+  | "rise"
+  | "idle"
+  | "rear"
+  | "sink"
+  | "tell"
+  | "burst"
+  | "under"
+  | "roar"
+  | "sweepTell"
+  | "sweep"
+  | "slump"
+  | "gill"
+  | "getup"
+  | "defeat"
+  | "gone";
+export const brineStats = {
+  spouts: 0,
+  waveHits: 0,
+  waveBlocked: 0,
+  dives: 0,
+  burstHits: 0,
+  roars: 0,
+  shellsPopped: 0,
+  slumps: 0,
+  gillHits: 0,
+  sweeps: 0,
+  sweepHits: 0,
+};
 const brain = {
   st: "sleep" as St,
   t: 0,
@@ -76,6 +110,8 @@ const brain = {
   ball: null as null | { fx: number; fy: number; fz: number; tx: number; tz: number; t: number },
   wave: null as null | { x: number; z: number; t: number },
   slumpAt: { x: 0, z: 0 },
+  sweepRow: 0,
+  sweepHit: false,
   hitLatch: false,
   hurtCool: 0,
   told: {} as Record<string, boolean>,
@@ -98,6 +134,7 @@ function resetBrain() {
   brain.ball = null;
   brain.wave = null;
   brain.hurtCool = 0;
+  brain.sweepHit = false;
 }
 
 const clamp01 = (u: number) => Math.max(0, Math.min(1, u));
@@ -530,6 +567,16 @@ function Serpent() {
               b.st = "sink";
               brineStats.dives++;
               sfx.splash();
+            } else if (mv === "sweep") {
+              b.st = "sweepTell";
+              b.sweepRow = nextSweepRow(b.sweepRow, b.pick++);
+              b.sweepHit = false;
+              brineStats.sweeps++;
+              sfx.splash();
+              if (!b.told.sweep) {
+                b.told.sweep = true;
+                live.hint = "Its frill is peeking along a row of stones — jump when the tail sweeps!";
+              }
             } else {
               b.st = "roar";
               b.popped = 0;
@@ -611,6 +658,43 @@ function Serpent() {
             b.t = 0;
           }
           break;
+        case "sweepTell": {
+          // frill peeks above the water along the chosen platform row
+          b.up = 0.15;
+          faceHero(1.5);
+          if (b.t > TIMES.sweepTell / fast) {
+            b.st = "sweep";
+            b.t = 0;
+            b.sweepHit = false;
+            sfx.howl();
+            live.trauma = Math.min(1, live.trauma + 0.22);
+          }
+          break;
+        }
+        case "sweep": {
+          // tail crosses the row; jump clear (or leave the platforms)
+          const row = SWEEP_ROWS[b.sweepRow] ?? SWEEP_ROWS[0]!;
+          const u = clamp01(b.t / (TIMES.sweep / fast));
+          b.up = 0.35 + Math.sin(u * Math.PI) * 0.25;
+          // face along the sweep line
+          const a = PLATFORMS[row[0]!]!;
+          const c = PLATFORMS[row[row.length - 1]!]!;
+          b.yaw = Math.atan2(-(c.x - a.x), -(c.z - a.z));
+          if (!b.sweepHit && sweepHits(row, hero, u)) {
+            b.sweepHit = true;
+            b.hurtCool = 0;
+            if (hurtHero(SWEEP_HURT, true)) {
+              brineStats.sweepHits++;
+              const mid = PLATFORMS[row[1] ?? row[0]!]!;
+              const dx = live.x - mid.x;
+              const dz = live.z - mid.z;
+              const d = Math.hypot(dx, dz) || 1;
+              live.knock = { vx: (dx / d) * 8, vz: (dz / d) * 8, t: 0.28 };
+            }
+          }
+          if (b.t > TIMES.sweep / fast) toIdle(1.5 + Math.random() * 0.6);
+          break;
+        }
         case "roar": {
           faceHero(2);
           b.up = 1;
@@ -819,6 +903,17 @@ function Serpent() {
       pitch = 0.15 + 0.25 * k;
       jawOpen = 0.12 + 0.25 * k;
       sway *= 1 - k;
+    } else if (b.st === "sweepTell") {
+      hy = 2.4;
+      pitch = 0.45;
+      jawOpen = 0.2;
+      sway = Math.sin(t * 4) * 1.4;
+    } else if (b.st === "sweep") {
+      const u = clamp01(b.t / (TIMES.sweep / (b.hp <= PHASE2_HP ? 1.2 : 1)));
+      hy = 2.8 + Math.sin(u * Math.PI) * 1.1;
+      pitch = 0.55;
+      jawOpen = 0.35;
+      sway = (u - 0.5) * 4.5;
     } else if (b.st === "burst") {
       hy = 4.2;
       jawOpen = 0.55;
@@ -937,33 +1032,62 @@ function Serpent() {
       }
     }
     if (waveRef.current) {
-      waveRef.current.visible = Boolean(b.wave) || b.st === "tell";
+      const sweeping = b.st === "sweep";
+      waveRef.current.visible = Boolean(b.wave) || b.st === "tell" || sweeping;
       if (b.wave) {
         const k = clamp01(b.wave.t / 0.7);
         waveRef.current.position.set(b.wave.x, POOL_SURF + 0.12, b.wave.z);
         waveRef.current.scale.setScalar(0.6 + k * WAVE_R);
         mats.foam.opacity = 0.85 * (1 - k);
+      } else if (sweeping) {
+        const row = SWEEP_ROWS[b.sweepRow] ?? SWEEP_ROWS[0]!;
+        const u = clamp01(b.t / (TIMES.sweep / fast));
+        const a = PLATFORMS[row[0]!]!;
+        const c = PLATFORMS[row[row.length - 1]!]!;
+        const x = a.x + (c.x - a.x) * u;
+        const z = a.z + (c.z - a.z) * u;
+        waveRef.current.position.set(x, PLAT_TOP + 0.35, z);
+        waveRef.current.scale.setScalar(1.2 + Math.sin(u * Math.PI) * 1.6);
+        mats.foam.opacity = 0.75;
       }
     }
     if (tellRef.current) {
-      const on = b.st === "tell";
+      const on = b.st === "tell" || b.st === "sweepTell";
       tellRef.current.visible = on;
-      if (on) {
+      if (b.st === "tell") {
         const k = clamp01(b.t / (TIMES.tell / fast));
         const y = Math.max(POOL_SURF, platformAt(b.burst.x, b.burst.z) >= 0 ? PLAT_TOP : POOL_SURF) + 0.1;
         tellRef.current.position.set(b.burst.x, y, b.burst.z);
         // rings gather inward toward the spot
         tellRef.current.scale.setScalar(BURST_R * (1.25 - 0.85 * ((b.t * 1.8) % 1)));
+        (tellRef.current.material as THREE.MeshBasicMaterial).color.set("#e8fbff");
         (tellRef.current.material as THREE.MeshBasicMaterial).opacity = 0.35 + k * 0.5;
+      } else if (b.st === "sweepTell") {
+        // frill peek: soft ring hops between platforms on the chosen row
+        const row = SWEEP_ROWS[b.sweepRow] ?? SWEEP_ROWS[0]!;
+        const slot = Math.floor((b.t * 3.2) % row.length);
+        const plat = PLATFORMS[row[slot]!]!;
+        const k = clamp01(b.t / (TIMES.sweepTell / fast));
+        tellRef.current.position.set(plat.x, PLAT_TOP + 0.55 + Math.sin(t * 10) * 0.08, plat.z);
+        tellRef.current.scale.setScalar(1.1 + 0.35 * Math.sin(t * 8));
+        (tellRef.current.material as THREE.MeshBasicMaterial).color.set("#ff9a40");
+        (tellRef.current.material as THREE.MeshBasicMaterial).opacity = 0.45 + k * 0.4;
       }
     }
     if (geyserRef.current) {
-      const on = b.st === "burst" && b.t < 0.8;
+      const on = (b.st === "burst" && b.t < 0.8) || b.st === "sweep";
       geyserRef.current.visible = on;
-      if (on) {
+      if (b.st === "burst" && b.t < 0.8) {
         const k = clamp01(b.t / 0.8);
         geyserRef.current.position.set(b.x, 1.6 + k * 1.5, b.z);
         geyserRef.current.scale.set(1 + k * 0.5, 3.2 + k * 2, 1 + k * 0.5);
+      } else if (b.st === "sweep") {
+        const row = SWEEP_ROWS[b.sweepRow] ?? SWEEP_ROWS[0]!;
+        const u = clamp01(b.t / (TIMES.sweep / fast));
+        const a = PLATFORMS[row[0]!]!;
+        const c = PLATFORMS[row[row.length - 1]!]!;
+        geyserRef.current.position.set(a.x + (c.x - a.x) * u, 1.1, a.z + (c.z - a.z) * u);
+        geyserRef.current.scale.set(1.6, 1.4 + Math.sin(u * Math.PI) * 1.2, 1.6);
       }
     }
   }, -1);
@@ -1006,6 +1130,45 @@ function Serpent() {
   );
 }
 
+/** Brief 20 phase 10 polish: water-column pedestal under the Water Jewel; rises with live.liftUp (Ashmaw LiftStone family). */
+function LiftSpout() {
+  const g = useRef<THREE.Group>(null);
+  const foam = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: "#d8f4ff", transparent: true, opacity: 0.78, depthWrite: false, side: THREE.DoubleSide }),
+    [],
+  );
+  const glow = useMemo(() => new THREE.MeshBasicMaterial({ color: "#7ec8ff", side: THREE.DoubleSide, transparent: true, opacity: 0.7 }), []);
+  useEffect(() => () => { foam.dispose(); glow.dispose(); }, [foam, glow]);
+  useFrame(() => {
+    if (!g.current) return;
+    const lift = live.liftUp;
+    g.current.position.y = lift ? Math.min(4.5, lift.t * 1.6) : 0;
+    const k = lift ? 1 + Math.sin(live.playT * 14) * 0.28 : 0.55 + Math.sin(live.playT * 2.2) * 0.15;
+    foam.opacity = 0.45 + k * 0.4;
+    glow.color.setRGB(0.35 * k + 0.2, 0.7 * k + 0.15, k);
+    glow.opacity = 0.45 + k * 0.4;
+  });
+  return (
+    <group ref={g} position={[LAKE.x, PLAT_TOP, LAKE.z]} name="brine-lift-spout">
+      {/* stone drum the jewel sits on */}
+      <mesh position={[0, -0.06, 0]}>
+        <cylinderGeometry args={[1.55, 1.45, 0.4, 16]} />
+        <meshLambertMaterial color="#5a6a78" flatShading />
+      </mesh>
+      {/* rising water column */}
+      <mesh position={[0, 1.1, 0]} material={foam}>
+        <cylinderGeometry args={[0.85, 1.15, 2.4, 14]} />
+      </mesh>
+      <mesh position={[0, 2.35, 0]} material={foam}>
+        <cylinderGeometry args={[0.55, 0.85, 1.1, 12]} />
+      </mesh>
+      <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]} material={glow}>
+        <ringGeometry args={[1.05, 1.4, 28]} />
+      </mesh>
+    </group>
+  );
+}
+
 export function Brinecoil() {
   const gone = useGame((s) => brinecoilGone(s.quests, s.gems.sapphire, s.worldsCleared.includes("marsh")));
   if (!SWIRL_POOL_ON) return null;
@@ -1013,6 +1176,7 @@ export function Brinecoil() {
     <group>
       <LakeDress />
       {gone ? null : <Serpent />}
+      {gone ? <LiftSpout /> : null}
     </group>
   );
 }
