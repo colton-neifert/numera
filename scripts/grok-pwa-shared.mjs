@@ -194,6 +194,12 @@ export function renderWebManifest(hostHeader, opts = {}) {
           type: "image/png",
           purpose: "any",
         },
+        {
+          src: "/__grok/icon-512-maskable.png",
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "maskable",
+        },
       ],
     },
     null,

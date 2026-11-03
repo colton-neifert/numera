@@ -398,6 +398,7 @@ test("renders the manifest with the per-app name", () => {
   assert.equal(manifest.icons[0].src, "/__grok/icon-192.png");
   assert.equal(manifest.icons[1].src, "/__grok/icon-512.png");
   assert.equal(manifest.icons.some((i) => i.src === "/__grok/icon-180.png"), true);
+  assert.equal(manifest.icons.some((i) => i.purpose === "maskable"), true);
   const hp = JSON.parse(renderWebManifest("numera.hppth.com"));
   assert.equal(hp.name, "Numera");
   const override = JSON.parse(renderWebManifest("localhost:8080", { name: "Numera" }));
