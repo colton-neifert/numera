@@ -29,8 +29,8 @@ DONE this block
   sheets/phase2-sig-after.jpg + phase2-fen-waste-ba.jpg.
 
 DEPLOY / CHECKS
-- LIVE 20261103T195429Z-9e78d2b @ https://numera.hppth.com (atmos follow-up redeploy pending if committed)
-- HEAD 9e78d2b (pre-atmos); committing STATUS + atmos + shots next
+- LIVE 20261103T200539Z-fc07337 @ https://numera.hppth.com
+- HEAD fc07337
 - npm test 401/401
 
 PRIOR (not reopened)
