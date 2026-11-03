@@ -455,7 +455,12 @@ export const live = {
   /** QA: world y of the Z-target marker this frame (null when hidden). */
   markY: null as number | null,
   /** Brief 8: a target-relative hop in flight (backflip / side jump), carrying its own momentum to the landing. */
-  hop: null as null | { kind: "back" | "left" | "right"; vx: number; vz: number; t: number; x0: number; z0: number; g: number },
+  hop: null as null | { kind: "back" | "left" | "right"; vx: number; vz: number; t: number; x0: number; z0: number; g: number; /** Run 177 BACKFLIP_REAL: crouch time before take-off (s) and whether he has left the ground. */ pre?: number; up?: boolean },
+  /** Run 177 BACKFLIP_REAL: seconds since a backflip's left boot touched down (-1 = not landing one). The right boot
+   *  follows at FLIP_RFOOT, then a knee-bend give (heroFlip.ts). */
+  flipLand: -1,
+  /** QA only: freeze the hero in the backflip pose at this clock (s, see heroFlip.ts); null = off. */
+  qaFlip: null as number | null,
   /** After a hop lands: a short recovery so hops can't be chained in the air or spammed on landing. */
   hopRecover: 0,
   /** QA: the last hop's ground displacement (m) and kind. */

@@ -13,6 +13,7 @@ import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from 
 import { FireRing } from "./fireRing";
 import { SledGate, SledHill, collideSled, collideSledGate, stepSled, trySledJump } from "./sledHill";
 import { sledFlipPose } from "./sledShape";
+import { FLIP_G, FLIP_LAND, FLIP_PRE, FLIP_RFOOT, FLIP_VY, backflipPose, flipArcY, flipSpin } from "./heroFlip";
 import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
 import { collideCastleField, watchCastleField, FIELD_NAME, fieldGateOut } from "./castleField";
@@ -2149,6 +2150,13 @@ function Player({
       getYaw: () => live.yaw,
       getSpeed: () => live.speed,
       getStrafe: () => live.strafe,
+      // Run 177 BACKFLIP_REAL QA: freeze the hero at backflip clock s (null = release); returns the pose's phase and
+      // boot heights, and the live landing clock.
+      qaFlipPose: (s: number | null) => {
+        live.qaFlip = s;
+        return s == null ? null : (({ phase, lFoot, rFoot, spin }) => ({ phase, lFoot, rFoot, spin }))(backflipPose(s));
+      },
+      getFlipLand: () => live.flipLand,
       getX: () => live.x,
       getZ: () => live.z,
       getY: () => live.y,
@@ -3254,8 +3262,18 @@ function Player({
       if (!live.lock || live.hop) live.strafe = 0;
       if (live.hop) {
         live.hop.t += dt;
-        nx = live.x + live.hop.vx * dt;
-        nz = live.z + live.hop.vz * dt;
+        // Run 177 BACKFLIP_REAL: the backflip crouches on the spot first, then pushes off.
+        const crouching = Boolean(live.hop.pre && !live.hop.up);
+        if (crouching && live.hop.t >= live.hop.pre!) {
+          live.hop.up = true;
+          vy.current = FLIP_VY;
+          live.grounded = false;
+          coyote.current = 0;
+          live.jumpStretch = 1;
+          sfx.jump();
+        }
+        nx = crouching && !live.hop.up ? live.x : live.x + live.hop.vx * dt;
+        nz = crouching && !live.hop.up ? live.z : live.z + live.hop.vz * dt;
       } else if (live.lock) {
         const rx = Math.cos(live.yaw);
         const rz = -Math.sin(live.yaw);
@@ -3670,6 +3688,19 @@ function Player({
       live.diveU += ((wantDive ? 1 : 0) - live.diveU) * (1 - Math.exp(-dt * 5));
       if (!live.swim) live.diveU = 0;
       live.hopRecover = Math.max(0, live.hopRecover - dt);
+      // Run 177 BACKFLIP_REAL: the landing clock; the right boot's own footstep a beat after the left's landing thud.
+      if (live.flipLand >= 0) {
+        const was = live.flipLand;
+        live.flipLand += dt;
+        if (!live.grounded || live.swim || live.mounted || live.climbing || live.hop) live.flipLand = -1;
+        else {
+          if (was < FLIP_RFOOT && live.flipLand >= FLIP_RFOOT && !freeze) {
+            const fk = footCall(live.x, live.z, worldId, Boolean(live.house));
+            sfx.step(live.dungeon && fk === "stone" ? "dungeon" : fk);
+          }
+          if (live.flipLand >= FLIP_LAND) live.flipLand = -1;
+        }
+      }
       // No air spam: a jump pressed mid-hop or in the landing recovery is dropped, not buffered to fire on landing.
       if (live.hop || live.hopRecover > 0) consumeJump();
       if (live.hop && (live.hop.t > 1.6 || live.climbing || live.swim || live.mounted || live.house !== null && live.hop.t > 1.2)) live.hop = null;
@@ -3702,18 +3733,23 @@ function Player({
         const fxh = -Math.sin(live.yaw), fzh = -Math.cos(live.yaw);
         const rxh = Math.cos(live.yaw), rzh = -Math.sin(live.yaw);
         const hs = back ? 6.2 : 7.4;
+        // Run 177 BACKFLIP_REAL: the backflip crouches for FLIP_PRE on the spot and launches from the hop clock
+        // (see the hop movement above); side jumps still leave at once.
         live.hop = back
-          ? { kind: "back", vx: -fxh * hs, vz: -fzh * hs, t: 0, x0: live.x, z0: live.z, g: 26.4 }
+          ? { kind: "back", vx: -fxh * hs, vz: -fzh * hs, t: 0, x0: live.x, z0: live.z, g: FLIP_G, pre: FLIP_PRE, up: false }
           : { kind: side > 0 ? "right" : "left", vx: rxh * hs * side, vz: rzh * hs * side, t: 0, x0: live.x, z0: live.z, g: 22.7 };
-        vy.current = back ? 7.26 : 4.77;
-        live.grounded = false;
-        coyote.current = 0;
-        live.jumpStretch = 1;
+        live.flipLand = -1;
         live.speed = 0;
         if (back) live.backflips++;
-        else live.sideHops++;
+        else {
+          vy.current = 4.77;
+          live.grounded = false;
+          coyote.current = 0;
+          live.jumpStretch = 1;
+          live.sideHops++;
+          sfx.jump();
+        }
         live.lastHop = { kind: live.hop.kind, dist: 0, landed: false };
-        sfx.jump();
       } else if (!freeze && live.realm === "sled" && !live.sled && live.shieldUp && !live.mounted && !live.hop && peekJump() && trySledJump(live.speed) && consumeJump()) {
         // Run 158 b35: on Sled Hill, shield out + running downhill + jump drops him onto the shield anywhere.
         live.jumpStretch = 1;
@@ -3948,11 +3984,15 @@ function Player({
           live.grounded = true;
           live.horseJump = false;
           live.horseAuto = false;
-          if (live.hop && live.hop.t > 0.06) {
+          if (live.hop && live.hop.t > (live.hop.pre ?? 0) + 0.06 && (!live.hop.pre || live.hop.up)) {
             if (live.lastHop) live.lastHop = { kind: live.hop.kind, dist: Math.hypot(live.x - live.hop.x0, live.z - live.hop.z0), landed: true };
+            // Run 177 BACKFLIP_REAL: left boot down now, the right one at FLIP_RFOOT (pose + its own step below).
+            // The knee-bend give is in the pose, so the whole-body squash stays light.
+            const flip = live.hop.kind === "back";
+            if (flip) live.flipLand = 0;
             live.hop = null;
             live.hopRecover = 0.16;
-            live.landSquash = Math.max(live.landSquash, 0.7);
+            live.landSquash = Math.max(live.landSquash, flip ? 0.3 : 0.7);
           }
         } else {
           // Brief 8 auto-jump: running off a real ledge (the floor drops > 0.7 m under a grounded hero moving
@@ -5305,9 +5345,10 @@ function Player({
       group.current.rotation.order = "YXZ";
       group.current.rotation.x = 0;
       if (live.hop) {
-        const u = Math.min(1, live.hop.t / 0.55);
         if (live.hop.kind === "back") {
-          const th = u * Math.PI * 2;
+          // Run 177 BACKFLIP_REAL: no spin while crouching; eased over the air time, upright for the last stretch
+          // so the reaching left boot lands first (heroFlip.ts).
+          const th = live.hop.pre && !live.hop.up ? 0 : flipSpin(live.hop.t - (live.hop.pre ?? 0));
           const h = 0.85;
           group.current.rotation.x = th;
           const oy = h - h * Math.cos(th);
@@ -5316,6 +5357,19 @@ function Player({
           group.current.position.z += Math.cos(live.yaw) * oz;
           group.current.position.y += oy;
         } else group.current.rotation.z += (live.hop.kind === "right" ? -1 : 1) * 0.42 * Math.sin(Math.min(1, live.hop.t / 0.42) * Math.PI);
+      }
+      // Run 177 BACKFLIP_REAL QA: __controlsTest.qaFlipPose(s) freezes the hero at clock s of the flip (spin plus the
+      // flat-ground arc height), so a screenshot can hold one exact frame. Off (null) in play.
+      if (live.qaFlip != null && !live.hop) {
+        const pz = backflipPose(live.qaFlip);
+        const ta = live.qaFlip - FLIP_PRE;
+        const th = pz.spin;
+        const h = 0.85;
+        group.current.rotation.x = th;
+        const oz = -h * Math.sin(th);
+        group.current.position.x += Math.sin(live.yaw) * oz;
+        group.current.position.z += Math.cos(live.yaw) * oz;
+        group.current.position.y += h - h * Math.cos(th) + (pz.phase === "air" ? flipArcY(ta) : 0);
       }
       // Run 158 b23: the Sled Hill ramp backflip (same pivot about the hips as the hop somersault).
       // Run 158 b35: eased (slow set, fast tuck, open to land) and about the centre of mass; the shield follows.

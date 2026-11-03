@@ -2821,11 +2821,11 @@ export function Humanoid({
         const p = qa != null ? backflipPose(qa) : flipping ? backflipPose(Math.min(live.hop!.t, FLIP_PRE + FLIP_AIR - 0.001)) : backflipPose(0, live.flipLand);
         if (lLeg.current) {
           lLeg.current.position.set(-0.15, 0.52, 0);
-          lLeg.current.rotation.set(...p.lThigh);
+          lLeg.current.rotation.set(p.lThigh[0], p.lThigh[1], p.lThigh[2]);
         }
         if (rLeg.current) {
           rLeg.current.position.set(0.15, 0.52, 0);
-          rLeg.current.rotation.set(...p.rThigh);
+          rLeg.current.rotation.set(p.rThigh[0], p.rThigh[1], p.rThigh[2]);
         }
         if (lShin.current) lShin.current.rotation.set(p.lShin, 0, 0);
         if (rShin.current) rShin.current.rotation.set(p.rShin, 0, 0);
@@ -2834,8 +2834,8 @@ export function Humanoid({
         if (lBoot.current) lBoot.current.rotation.set(-(p.lThigh[0] + p.lShin) * p.lFlat, 0, 0);
         if (rBoot.current) rBoot.current.rotation.set(-(p.rThigh[0] + p.rShin) * p.rFlat, 0, 0);
         bootTilt.current = true;
-        if (lArm.current) lArm.current.rotation.set(...p.lArm);
-        if (rArm.current) rArm.current.rotation.set(...p.rArm);
+        if (lArm.current) lArm.current.rotation.set(p.lArm[0], p.lArm[1], p.lArm[2]);
+        if (rArm.current) rArm.current.rotation.set(p.rArm[0], p.rArm[1], p.rArm[2]);
         if (lFore.current) lFore.current.rotation.set(p.lFore, 0.04, 0.05);
         if (rFore.current) rFore.current.rotation.set(p.rFore, -0.04, -0.05);
         if (torso.current) {
