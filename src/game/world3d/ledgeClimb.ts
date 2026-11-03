@@ -86,8 +86,9 @@ export function startLedge(px: number, py: number, pz: number, nx: number, nz: n
       break;
     }
   }
-  // standing spot on top must be on the ledge too (a thin wall top is not a ledge)
-  const sx = ex + ux * 0.5, sz = ez + uz * 0.5;
+  // standing spot on top must be on the ledge too (a thin wall top is not a ledge).
+  // Run 177 LEDGE_PLANT: step farther in (0.5 → 0.72) so feet clear the lip instead of hanging off the edge.
+  const sx = ex + ux * 0.72, sz = ez + uz * 0.72;
   if (floorAt(sx, sz) < top - 0.05) return null;
   const back = kind === "hop" ? 0.45 : 0.34;
   return { kind, t: 0, dur: LEDGE_DUR[kind], x0: px, y0: py, z0: pz, wx: ex - ux * back, wz: ez - uz * back, x1: sx, z1: sz, top };
