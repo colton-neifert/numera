@@ -101,87 +101,62 @@ const merge = (parts: THREE.BufferGeometry[]) => {
   return g;
 };
 
-/** Slow vine snake: tapered tube along an S-curve + leafy head. One mesh per material for iPad. */
+/** Slow vine snake: overlapping tapered beads along an S-curve (Brinecoil-style) + leafy head. Merged bark/tip. */
 function creeperGeo() {
   const barkParts: THREE.BufferGeometry[] = [];
   const tipParts: THREE.BufferGeometry[] = [];
-  // continuous tapered vine body (not stacked cans)
-  const pts: THREE.Vector3[] = [];
-  for (let i = 0; i <= 10; i++) {
-    const u = i / 10;
-    const z = 0.35 - u * 3.2; // head near +z, tail toward -z
-    const x = Math.sin(u * Math.PI * 1.6) * 0.32;
-    const y = 0.16 + Math.sin(u * Math.PI * 0.9) * 0.1;
-    pts.push(new THREE.Vector3(x, y, z));
+  const N = 12;
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1);
+    const z = 0.45 - u * 3.4;
+    const x = Math.sin(u * Math.PI * 1.85) * 0.48;
+    const y = 0.2 + Math.sin(u * Math.PI * 1.1) * 0.14;
+    const r = 0.34 - u * 0.22; // fat near head → thin tail
+    const bead = new THREE.SphereGeometry(r, 8, 6);
+    bead.scale(1.05, 0.9, 1.15);
+    bead.translate(x, y, z);
+    barkParts.push(paint(bead, i % 2 ? "#2f6a22" : "#3e8a28", 0.1, 10 + i));
   }
-  const curve = new THREE.CatmullRomCurve3(pts);
-  const tube = new THREE.TubeGeometry(curve, 28, 0.22, 7, false);
-  // taper radius in software: scale vertices by distance-along-curve factor
-  {
-    const pos = tube.getAttribute("position");
-    const tmp = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      tmp.fromBufferAttribute(pos as THREE.BufferAttribute, i);
-      // rough u from z range
-      const u = Math.max(0, Math.min(1, (0.35 - tmp.z) / 3.2));
-      const s = 1.15 - u * 0.7; // fat near head, thin at tail
-      // keep centerline: push radially in xz/y from nearest curve point approx via x,y offset from 0,0.16
-      const cx = Math.sin(u * Math.PI * 1.6) * 0.32;
-      const cy = 0.16 + Math.sin(u * Math.PI * 0.9) * 0.1;
-      tmp.x = cx + (tmp.x - cx) * s;
-      tmp.y = cy + (tmp.y - cy) * s;
-      pos.setXYZ(i, tmp.x, tmp.y, tmp.z);
-    }
-    pos.needsUpdate = true;
-    tube.computeVertexNormals();
+  // leaf fans along the mid body (clear plant identity)
+  for (const [u, s, lift] of [
+    [0.2, -1, 0.2],
+    [0.2, 1, 0.2],
+    [0.45, -1, 0.25],
+    [0.45, 1, 0.25],
+    [0.7, -1, 0.15],
+    [0.7, 1, 0.15],
+  ] as [number, number, number][]) {
+    const z = 0.45 - u * 3.4;
+    const x = Math.sin(u * Math.PI * 1.85) * 0.48;
+    const y = 0.2 + Math.sin(u * Math.PI * 1.1) * 0.14;
+    const leaf = new THREE.ConeGeometry(0.18, 0.62, 5);
+    leaf.rotateZ(s * 1.15);
+    leaf.rotateX(0.2);
+    leaf.translate(x + s * 0.32, y + lift, z);
+    barkParts.push(paint(leaf, "#58b040", 0.12, 40 + Math.round(u * 20) + s));
   }
-  barkParts.push(paint(tube, "#3a7a28", 0.1, 1));
-  // bark knuckle ridges along the spine
-  for (let i = 1; i <= 5; i++) {
-    const u = i / 6;
-    const p = curve.getPoint(u);
-    const r = 0.24 - u * 0.1;
-    const ring = new THREE.TorusGeometry(r, 0.045, 5, 10);
-    const t = curve.getTangent(u);
-    // orient ring roughly facing tangent
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), t.clone().normalize());
-    ring.applyQuaternion(q);
-    ring.translate(p.x, p.y, p.z);
-    barkParts.push(paint(ring, "#245018", 0.08, 20 + i));
-  }
-  // side leaf sprouts
-  for (const [u, s] of [[0.25, -1], [0.25, 1], [0.5, -1], [0.5, 1], [0.75, -1], [0.75, 1]] as [number, number][]) {
-    const p = curve.getPoint(u);
-    const t = curve.getTangent(u).normalize();
-    const side = new THREE.Vector3(-t.z, 0, t.x).normalize().multiplyScalar(s);
-    const leaf = new THREE.ConeGeometry(0.15, 0.55, 5);
-    leaf.rotateZ(s * 1.1);
-    leaf.rotateX(0.25);
-    leaf.translate(p.x + side.x * 0.28, p.y + 0.22, p.z + side.z * 0.28);
-    barkParts.push(paint(leaf, "#52a838", 0.12, 40 + Math.round(u * 10) + s));
-  }
-  // head: bright leaf tip + snout so the sword target pops
-  const skull = new THREE.SphereGeometry(0.36, 10, 8);
-  skull.scale(1.05, 0.95, 1.3);
-  skull.translate(0, 0.22, 0.55);
-  tipParts.push(paint(skull, "#c8e848", 0.08, 1));
-  const snout = new THREE.ConeGeometry(0.2, 0.45, 6);
+  // head: bright sword-target bulb + snout + crest + eyes
+  const skull = new THREE.SphereGeometry(0.4, 10, 8);
+  skull.scale(1.1, 1.0, 1.35);
+  skull.translate(0, 0.28, 0.65);
+  tipParts.push(paint(skull, "#d4f050", 0.08, 1));
+  const snout = new THREE.ConeGeometry(0.22, 0.5, 6);
   snout.rotateX(Math.PI / 2);
-  snout.translate(0, 0.18, 1.0);
-  tipParts.push(paint(snout, "#a8d038", 0.08, 2));
-  const mouth = new THREE.BoxGeometry(0.24, 0.06, 0.12);
-  mouth.translate(0, 0.08, 1.08);
-  tipParts.push(paint(mouth, "#3a5010", 0.04, 3));
+  snout.translate(0, 0.22, 1.15);
+  tipParts.push(paint(snout, "#b8e040", 0.08, 2));
+  const mouth = new THREE.BoxGeometry(0.26, 0.07, 0.14);
+  mouth.translate(0, 0.1, 1.22);
+  tipParts.push(paint(mouth, "#2a4010", 0.04, 3));
   for (const s of [-1, 0, 1]) {
-    const crest = new THREE.ConeGeometry(0.12, 0.5, 5);
-    crest.rotateZ(s * 0.55);
-    crest.translate(s * 0.16, 0.55, 0.48);
-    tipParts.push(paint(crest, "#6cc040", 0.1, 4 + s));
+    const crest = new THREE.ConeGeometry(0.13, 0.55, 5);
+    crest.rotateZ(s * 0.6);
+    crest.translate(s * 0.18, 0.62, 0.55);
+    tipParts.push(paint(crest, "#7ce048", 0.1, 4 + s));
   }
   for (const s of [-1, 1]) {
-    const eye = new THREE.SphereGeometry(0.075, 6, 5);
-    eye.translate(s * 0.17, 0.34, 0.82);
-    tipParts.push(paint(eye, "#fff6a0", 0.04, 8 + s));
+    const eye = new THREE.SphereGeometry(0.09, 6, 5);
+    eye.translate(s * 0.2, 0.4, 0.95);
+    tipParts.push(paint(eye, "#fff8b0", 0.04, 8 + s));
   }
   return { bark: merge(barkParts), tip: merge(tipParts) };
 }
