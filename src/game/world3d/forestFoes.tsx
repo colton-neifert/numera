@@ -88,7 +88,7 @@ function ThornPod({ spot, idx, alive }: { spot: PodSpot; idx: number; alive: Rea
   const geo = useMemo(podGeo, []);
   const bark = lamb("#3a6a28", { kind: "leaf" });
   const bud = lamb("#5a8a30", { kind: "leaf" });
-  const mouth = lamb("#8a3a28", { kind: "leaf" });
+  const mouth = lamb("#c44828", { kind: "leaf" });
   useFrame(() => {
     if (!g.current) return;
     const dbg = (window as unknown as { __forestFoes?: { podGroups?: THREE.Group[] } }).__forestFoes;
@@ -124,8 +124,8 @@ function ThornPod({ spot, idx, alive }: { spot: PodSpot; idx: number; alive: Rea
 function VineCreeper({ spot, idx, alive }: { spot: CreeperSpot; idx: number; alive: React.MutableRefObject<boolean[]> }) {
   const g = useRef<THREE.Group>(null);
   const geo = useMemo(creeperGeo, []);
-  const bark = lamb("#2e5a24", { kind: "leaf" });
-  const tip = lamb("#4a8a30", { kind: "leaf" });
+  const bark = lamb("#3e8a28", { kind: "leaf" });
+  const tip = lamb("#b8e040", { kind: "leaf" });
   useFrame(() => {
     if (!g.current) return;
     const dbg = (window as unknown as { __forestFoes?: { creeperGroups?: THREE.Group[] } }).__forestFoes;

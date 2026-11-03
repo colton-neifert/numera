@@ -270,11 +270,11 @@ function buildMantisGeo() {
   const thorax = new THREE.SphereGeometry(1.05, 10, 8);
   thorax.scale(1.0, 0.9, 1.4);
   thorax.translate(0, 3.35, 0);
-  bodyParts.push(paint(thorax, "#5a3a22", 0.1, 1));
+  bodyParts.push(paint(thorax, "#3a2414", 0.1, 1));
   const ab = new THREE.SphereGeometry(0.95, 10, 8);
   ab.scale(0.85, 0.78, 1.7);
   ab.translate(0, 2.7, -1.85);
-  bodyParts.push(paint(ab, "#4a3018", 0.1, 2));
+  bodyParts.push(paint(ab, "#2e1c10", 0.1, 2));
   // head — slightly taller triangle silhouette
   const head = new THREE.SphereGeometry(0.78, 10, 8);
   head.scale(0.95, 1.25, 0.9);
@@ -306,7 +306,7 @@ function buildMantisGeo() {
   const upper = new THREE.CylinderGeometry(0.2, 0.3, 2.8, 6, 1);
   upper.rotateZ(Math.PI / 2);
   upper.translate(1.4, 0, 0);
-  scytheParts.push(paint(upper, "#8a6a3a", 0.08, 20));
+  scytheParts.push(paint(upper, "#a88848", 0.08, 20));
   // thorns along the forearm
   for (let k = 0; k < 3; k++) {
     const th = new THREE.ConeGeometry(0.12, 0.45, 4);
@@ -318,22 +318,22 @@ function buildMantisGeo() {
   blade.rotateZ(-Math.PI / 2);
   blade.scale(0.38, 1, 1);
   blade.translate(3.8, -0.2, 0);
-  scytheParts.push(paint(blade, "#d0b070", 0.1, 21));
+  scytheParts.push(paint(blade, "#e8c878", 0.1, 21));
   const tip = new THREE.ConeGeometry(0.14, 1.15, 5);
   tip.rotateZ(-Math.PI / 2);
   tip.translate(5.5, -0.55, 0);
-  scytheParts.push(paint(tip, "#efe0a8", 0.06, 22));
+  scytheParts.push(paint(tip, "#fff4c0", 0.06, 22));
   const scythe = merge(scytheParts);
 
   // walking leg — longer reach, darker bark, foot claw
   const legParts: THREE.BufferGeometry[] = [];
   const thigh = new THREE.CylinderGeometry(0.15, 0.22, 2.35, 5, 1);
   thigh.translate(0, -1.15, 0);
-  legParts.push(paint(thigh, "#5a3a22", 0.08, 30));
+  legParts.push(paint(thigh, "#7a4a28", 0.08, 30));
   const shin = new THREE.CylinderGeometry(0.09, 0.14, 2.55, 5, 1);
   shin.rotateZ(0.4);
   shin.translate(0.42, -3.15, 0);
-  legParts.push(paint(shin, "#4a3018", 0.08, 31));
+  legParts.push(paint(shin, "#6a4020", 0.08, 31));
   const foot = new THREE.ConeGeometry(0.13, 0.9, 4);
   foot.rotateZ(1.15);
   foot.translate(1.0, -4.15, 0);
@@ -349,7 +349,7 @@ function buildMantisGeo() {
   const wing = new THREE.ExtrudeGeometry(wingShape, { depth: 0.04, bevelEnabled: false });
   wing.rotateZ(-Math.PI / 2);
   wing.translate(0, 0, -0.02);
-  paint(wing, "#4a9a32", 0.14, 40);
+  paint(wing, "#6cc040", 0.14, 40);
 
   // eye / seed spheres (shared) — bigger centre eye, brighter seed
   const eye = new THREE.SphereGeometry(0.52, 10, 8);
@@ -390,7 +390,7 @@ function Mantis() {
     () => ({
       bark: new THREE.MeshLambertMaterial({ vertexColors: true }),
       scythe: new THREE.MeshLambertMaterial({ vertexColors: true }),
-      leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.82 }),
+      leaf: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }),
       eye: new THREE.MeshBasicMaterial({ color: "#ffe860" }),
       seed: new THREE.MeshBasicMaterial({ color: "#e8ff50" }),
       wall: new THREE.MeshLambertMaterial({ vertexColors: true }),
@@ -913,7 +913,7 @@ function Mantis() {
       const flap = b.st === "wind" || b.st === "canopy" ? Math.sin(t * 18) * 0.5 : Math.sin(t * 3) * 0.08;
       w.position.set(side * 1.05, 3.85, -0.95);
       w.rotation.set(-0.55 + flap, side * 0.55, side * (0.75 + flap));
-      w.scale.setScalar(1.15);
+      w.scale.setScalar(1.45);
     });
 
     // eye / seed glow
