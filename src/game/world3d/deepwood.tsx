@@ -14,6 +14,7 @@ import { live } from "./live";
 import { beginRealm } from "./realms";
 import { sparkAt } from "./fx";
 import { DEEP_FLOOR, GLADES } from "./deepShape";
+import { collideRootArch, RootArch, stepRootArch, stepRootsCine } from "./rootArch";
 import { DEEP_A, DEEP_IN, FOREST, HollowLog, LOG_R, Trees, hash, type Tree } from "./forestPocket";
 
 type Glade = (typeof GLADES)[number];
@@ -135,6 +136,9 @@ export function collideDeep(nx: number, nz: number) {
     const t = Math.max(-FALLEN.len / 2, Math.min(FALLEN.len / 2, lx * ux + lz * uz));
     push(FALLEN.x + ux * t, FALLEN.z + uz * t, 1.05);
   }
+  // Brief 20 phase 11: Mossy Hollow root arch (shut wall / open mouth pillars).
+  const ra = collideRootArch(x, z);
+  if (ra) { x = ra.x; z = ra.z; }
   for (const l of LOGS) {
     if (l.g !== gi) continue;
     const dd = ldir(l.a);
@@ -170,12 +174,18 @@ function say(text: string, ms = 2800) {
 }
 
 /** Logs, mushrooms, the chest. */
-export function stepDeep(talk: boolean) {
+export function stepDeep(dt: number, talk: boolean) {
   live.nearDeepChest = false;
+  // Brief 20 phase 11: roots-open cutscene can run even mid-frame.
+  if (live.cine?.kind === "roots") {
+    stepRootsCine(dt);
+    return;
+  }
   if (live.realm !== "deepwood" || live.realmWarp) {
     if (live.realm !== "deepwood") deepState.lastGlade = -1;
     return;
   }
+  stepRootArch(dt);
   const gi = gladeOf(live.x, live.z);
   if (gi !== deepState.lastGlade) {
     deepState.lastGlade = gi;
@@ -552,6 +562,7 @@ export function Deepwood() {
       <Mushrooms />
       <Fallen />
       <OwlGlade />
+      <RootArch />
       <Shafts />
       <Fireflies />
     </group>

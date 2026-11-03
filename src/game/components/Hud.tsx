@@ -2,8 +2,9 @@ import { vPull } from "../world3d/field";
 import { useEffect, useRef, useId, useState, memo } from "react";
 import type { GemId } from "../content";
 import { GEM_META, GEM_ORDER, WORLD_META } from "../content";
-import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND, mapTemple, nextJewelTemple } from "../order";
+import { FIRE_NEEDS_WAYSTONE, FOREST_BY_ROOTS, MARSH_BY_POND, mapTemple, nextJewelTemple } from "../order";
 import { SWIRL } from "../world3d/pondSwirl";
+import { DEEP_IN } from "../world3d/forestPocket";
 import { GAP } from "../world3d/waystone";
 import { live } from "../world3d/live";
 import { secretToast } from "../world3d/discovery";
@@ -416,7 +417,9 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
       ? { ...g, x: GAP.x, z: GAP.z, label: "Waystone Hollow" }
       : g.world === "marsh" && MARSH_BY_POND
         ? { ...g, x: SWIRL.x, z: SWIRL.z, label: "The swirl" } // brief 20 phase 8: the pond whirlpool
-        : { ...g, label: "" },
+        : g.world === "cavern" && FOREST_BY_ROOTS
+          ? { ...g, x: DEEP_IN.x, z: DEEP_IN.z, label: "Mossy Hollow" } // brief 20 phase 11: home-wood south log
+          : { ...g, label: "" },
   );
   const youRef = useRef<HTMLSpanElement>(null);
   const [stain, setStain] = useState(false);

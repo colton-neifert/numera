@@ -251,6 +251,8 @@ import { CaveMouth } from "./caveMouth";
 import { resetTownEdge, watchTownEdge } from "./townEdge";
 import { WaystoneHollow, clampWayCam, collideWay, stepWaystone, wayCineCam } from "./waystone";
 import { inWayZone, WAY_MARK, WAY_OUT } from "./waystoneShape";
+import { ROOT_OUT } from "./rootArch";
+import { inDeepZone } from "./deepShape";
 import { PondSwirl, stepPondSwirl } from "./pondSwirl";
 import { AshLanding, ashFall } from "./ashLanding";
 import { POOL_SURF, SwirlLanding, swirlFall, SWIRL_POOL } from "./swirlLanding";
@@ -261,7 +263,7 @@ import { HookRoom } from "./hookRoom";
 import { HookCrossing } from "./hookCrossing";
 import { WaterGates } from "./waterGates";
 import { DriftJellies } from "./driftJelly";
-import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND, sealedIn } from "../order";
+import { FIRE_NEEDS_WAYSTONE, FOREST_BY_ROOTS, MARSH_BY_POND, sealedIn } from "../order";
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
@@ -738,10 +740,9 @@ function finiteXZ(p: { x: number; z: number } | null | undefined): p is { x: num
   return Boolean(p) && Number.isFinite(p!.x) && Number.isFinite(p!.z);
 }
 
-/** Brief 20 phase 2: Sun Hollow (the Forest Temple, `cavern`) is the 3rd jewel temple; its mouth shows only on its turn. */
+/** Brief 20 phase 2/11: the field CaveMouth is gone; Sun Hollow's way in is the Mossy Hollow root arch. */
 function cavernMouthOpen() {
-  const st = useGame.getState();
-  return worldUnlocked("cavern", st.worldsCleared, st.gems);
+  return false; // Brief 20 phase 11: FOREST_BY_ROOTS — no field mouth
 }
 
 function SunHollowMouth() {
@@ -1996,11 +1997,14 @@ function Player({
       } else if (inWayZone(p.x, p.z)) {
         live.realm = "waystone";
         live.realmName = "Waystone Hollow";
+      } else if (inDeepZone(p.x, p.z)) {
+        live.realm = "deepwood";
+        live.realmName = "Mossy Hollow";
       }
       live.x = p.x;
       live.z = p.z;
-      live.y = heightAt(p.x, p.z);
-      live.yaw = worldId === "meadow" ? Math.PI : 0;
+      live.y = live.realm === "deepwood" ? 5 /* DEEP_FLOOR */ : heightAt(p.x, p.z);
+      live.yaw = worldId === "meadow" && live.realm === "deepwood" ? ROOT_OUT.yaw : worldId === "meadow" ? Math.PI : 0;
       // Arrive looking where you face: the orbit carried over from the last world used to leave the camera
       // pointing back at the door you came out of (W then walked you straight back in).
       orbit.current = 0;
@@ -4276,7 +4280,7 @@ function Player({
     // Run 155 STOCKADE: the man outside, the guards, ninjas, lockup and crawl.
     if (worldId === "meadow") stepJail(dt, Boolean(talk) && !leapTook && !freeze && !live.nearDiver && !live.nearSledder);
     // Run 156 DEEPWOOD: the glades' logs, heart mushrooms and the stump chest.
-    if (worldId === "meadow") stepDeep(Boolean(talk) && !leapTook && !freeze);
+    if (worldId === "meadow") stepDeep(dt, Boolean(talk) && !leapTook && !freeze);
     // Brief 20 phase 4: Waystone Hollow's way in / out.
     if (worldId === "meadow") stepWaystone(dt);
     // Brief 20 phase 8: the pond whirlpool down to the Reed Crypt.
@@ -4392,6 +4396,7 @@ function Player({
         // Brief 20 phase 5: the Cinder Pit comes out in Waystone Hollow, beside the shaft (its field arch is gone).
         if (worldId === "crater" && FIRE_NEEDS_WAYSTONE) beginRoomWarp("meadow", WAY_OUT.x, WAY_OUT.z, fieldActors(worldId).gate);
         else if (worldId === "marsh" && MARSH_BY_POND) beginRoomWarp("meadow", DOCK.x + 1.6, DOCK.z, fieldActors(worldId).gate); // brief 20 phase 8: out on the pond dock
+        else if (worldId === "cavern" && FOREST_BY_ROOTS) beginRoomWarp("meadow", ROOT_OUT.x, ROOT_OUT.z, fieldActors(worldId).gate); // brief 20 phase 11: Mossy Hollow
         else if (worldId === "keep") beginRoomWarp("meadow", 0, KEEP_Z - 14, { x: 0, z: KEEP_Z - 12 });
         else if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, fieldActors(worldId).gate);
         else beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, fieldActors(worldId).gate);
@@ -4460,7 +4465,9 @@ function Player({
         live.hint =
           worldId === "marsh"
             ? "No way back up the swirl. Find the Water Jewel - the way out is past the beast that guards it."
-            : "No way back up. Find the Fire Jewel - the way out is past the beast that guards it.";
+            : worldId === "cavern"
+              ? "No way back up the roots. Find the Sun Jewel - the way out is past the beast that guards it."
+              : "No way back up. Find the Fire Jewel - the way out is past the beast that guards it.";
       }
       if (!sealed && Math.hypot(live.x - gate.x, live.z - gate.z) < 1.18 && outward && !stoneBy) {
         const secret = SECRET_MOUTHS.find((m) => m.world === worldId);
@@ -4469,6 +4476,7 @@ function Player({
         // Brief 20 phase 5: the Cinder Pit comes out in Waystone Hollow, beside the shaft.
         if (worldId === "crater" && FIRE_NEEDS_WAYSTONE) beginRoomWarp("meadow", WAY_OUT.x, WAY_OUT.z, gate);
         else if (worldId === "marsh" && MARSH_BY_POND) beginRoomWarp("meadow", DOCK.x + 1.6, DOCK.z, gate); // brief 20 phase 8: the pond dock
+        else if (worldId === "cavern" && FOREST_BY_ROOTS) beginRoomWarp("meadow", ROOT_OUT.x, ROOT_OUT.z, gate); // brief 20 phase 11: Mossy Hollow
         else if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, gate);
         else {
           const back = secret ?? CAVE_MOUTH;
