@@ -83,9 +83,23 @@ export function HeartIcon({ state, size, beat = false }: { state: "full" | "half
   );
 }
 
+/** Run 177 RUPEE_POP: OoT-style bump when the wallet gains coins. */
 export function Rupees({ n, max }: { n: number; max?: number }) {
+  const prev = useRef(n);
+  const [pop, setPop] = useState(false);
+  useEffect(() => {
+    if (n > prev.current) {
+      setPop(false);
+      // re-trigger animation
+      requestAnimationFrame(() => setPop(true));
+      const t = window.setTimeout(() => setPop(false), 420);
+      prev.current = n;
+      return () => window.clearTimeout(t);
+    }
+    prev.current = n;
+  }, [n]);
   return (
-    <span className="rupee-count" aria-label={`${n} rupees`}>
+    <span className={`rupee-count${pop ? " rupee-pop" : ""}`} aria-label={`${n} rupees`}>
       <RupeeGem />
       <span className="tabular">{max ? `${n}/${max}` : n}</span>
     </span>

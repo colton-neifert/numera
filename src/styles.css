@@ -333,6 +333,25 @@ button:focus-visible {
   width: 1.05rem;
   height: 1.5rem;
 }
+.rupee-count.rupee-pop {
+  animation: rupee-pop 0.42s ease-out;
+}
+.rupee-count.rupee-pop .rupee-gem {
+  animation: rupee-gem-pop 0.42s ease-out;
+}
+@keyframes rupee-pop {
+  0% { transform: translateY(0) scale(1); filter: brightness(1); }
+  30% { transform: translateY(-3px) scale(1.12); filter: brightness(1.35); }
+  100% { transform: translateY(0) scale(1); filter: brightness(1); }
+}
+@keyframes rupee-gem-pop {
+  0% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(1.28) rotate(-8deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rupee-count.rupee-pop, .rupee-count.rupee-pop .rupee-gem { animation: none; }
+}
 
 .rupee-gem {
   width: 0.78rem;
