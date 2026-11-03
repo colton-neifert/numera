@@ -1,0 +1,45 @@
+// Run 176 CLIMB_PILLAR: crypt room 2 climb balcony — no atrium pillar through the deck
+import { chromium } from "playwright";
+import fs from "fs";
+const OUT = "screenshots/run176/climbroom"; fs.mkdirSync(OUT, { recursive: true });
+const W = process.env.W || "grave";
+const b = await chromium.launch({ args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader"] });
+const p = await b.newPage({ viewport: { width: 960, height: 600 } });
+p.setDefaultTimeout(180000);
+const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
+await p.goto("http://127.0.0.1:8080/?gfx=low", { waitUntil: "domcontentloaded" });
+await p.waitForFunction(() => Boolean(window.__gameTest));
+await p.evaluate(() => window.__gameTest.boot());
+await p.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest, null, { timeout: 90000 });
+await p.addStyleTag({ content: "body *{visibility:hidden!important} canvas{visibility:visible!important}" });
+await p.waitForTimeout(1500);
+const L = (f, a) => p.evaluate(f, a);
+await L((W) => { const g = window.__gameTest; g.set({ hasSword: true, hasShield: true, holding: "sword", quests: { leftTown: 1, wayMet: 2, heard_crater: 1, heard_grave: 1 } }); g.enter(W); }, W);
+await p.waitForFunction((W) => window.__gameTest.get().world === W, W, { timeout: 60000 });
+await p.waitForTimeout(5000);
+for (let i = 0; i < 10 && (await L(() => Boolean(window.__gameTest.live().story))); i++) { await p.keyboard.press("Space"); await p.waitForTimeout(300); }
+const spot = await L(async (W) => {
+  const DL = await import("/src/game/world3d/dungeonLayout.ts");
+  const DS = await import("/src/game/world3d/dungeonStyles.tsx");
+  const z = DL.roomZ(2);
+  const walls = DS.styleWalls(W);
+  const hits = walls.filter((w) => w.w < 3 && w.d < 3 && Math.abs(Math.abs(w.x) - 26.2) < 0.05 && w.x < 0 && w.z > z + 1.5 && w.z < z + 8.5);
+  const near = walls.filter((w) => w.w < 3 && w.d < 3 && Math.abs(Math.abs(w.x) - 26.2) < 0.05 && w.x < 0 && Math.abs(w.z - (z + 5)) < 20).map((w) => (+w.z.toFixed(1)));
+  return { z, bx: -28, bz: z + 5, hits, nearWestPillars: near, wallCount: walls.length };
+}, W);
+console.log(JSON.stringify(spot));
+await L((s) => { const l = window.__gameTest.live(); l.god = true; l.warpTo = { x: s.bx + 6, z: s.bz }; }, spot);
+await p.waitForTimeout(2000);
+await L((s) => window.__controlsTest.setShot({ x: s.bx + 7, y: 5.2, z: s.bz - 4, lx: s.bx - 1, ly: 3.0, lz: s.bz + 1 }), spot);
+await p.waitForTimeout(1200);
+await p.screenshot({ path: `${OUT}/0-balcony-deck.png` });
+await L((s) => window.__controlsTest.setShot({ x: -20, y: 7.2, z: s.z + 5.2, lx: -27.5, ly: 3.4, lz: s.z + 5.5 }), spot);
+await p.waitForTimeout(1000);
+await p.screenshot({ path: `${OUT}/1-pillar-spot.png` });
+await L((s) => { const l = window.__gameTest.live(); l.warpTo = { x: -28, z: s.z + 5 }; }, spot);
+await p.waitForTimeout(1500);
+await L((s) => window.__controlsTest.setShot({ x: -20.5, y: 6.2, z: s.z + 1.5, lx: -28, ly: 3.6, lz: s.z + 5.8 }), spot);
+await p.waitForTimeout(1000);
+await p.screenshot({ path: `${OUT}/2-on-balcony.png` });
+console.log("done errors", errs.length, errs.slice(0, 2).join(" | "));
+await b.close();

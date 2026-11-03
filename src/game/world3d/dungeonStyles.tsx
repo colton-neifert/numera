@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WorldId } from "../types";
-import { HALL_HALF, Z_MAX, dungeonRoomCount, splitZ, type Wall } from "./dungeonLayout";
+import { HALL_HALF, Z_MAX, dungeonRoomCount, splitZ, roomZ, type Wall } from "./dungeonLayout";
 import { HEART_CHEST, HEART_FALL, HEART_LEDGE, HOOK_CHEST, HOOK_FALL, POOL_HOLES, SWIRL_POOL_ON } from "./swirlPool";
 
 /**
@@ -122,7 +122,13 @@ export function styleWalls(world: WorldId): Wall[] {
       const shape = roomShape(world, i)!;
       const L = b - a;
       if (shape === "atrium") {
-        for (let z = a + 4.5; z < b - 3; z += 9) for (const s of [-1, 1]) out.push({ x: s * 26.2, z, w: 1.6, d: 1.6 });
+        // Run 176 CLIMB_PILLAR: room 2's west climb balcony (climbRoom.tsx, x -31..-25, z roomZ(2)+2..+8)
+        // sits on top of an atrium pillar at x=-26.2. Skip that one so it doesn't poke through the deck.
+        const climbZ0 = roomZ(2) + 1.5, climbZ1 = roomZ(2) + 8.5;
+        for (let z = a + 4.5; z < b - 3; z += 9) for (const s of [-1, 1]) {
+          if (i === 2 && s < 0 && z > climbZ0 && z < climbZ1) continue;
+          out.push({ x: s * 26.2, z, w: 1.6, d: 1.6 });
+        }
         continue;
       }
       const slices = shape === "round" ? ROUND_SLICES : shape === "cross" ? 3 : 1;
