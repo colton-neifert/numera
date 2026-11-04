@@ -1,0 +1,89 @@
+import type { WorldId } from "../types";
+import { WALL_T, roomZ, type Wall } from "./dungeonLayout";
+
+/**
+ * Run 177 DUNGEON_GRAPH: playable interior partitions that make the three jewel temples feel different to WALK
+ * through (not just recolored). Cinder Pit forces an S-chicane over a lava trench; Reed Crypt splits a mid hall
+ * into twin wet lanes with a climb-out deck; Sun Hollow already has its hub/wings (no extras here).
+ */
+
+export type JewelHole = { x: number; z: number; hx: number; hz: number };
+
+function wall(x: number, z: number, w: number, d: number): Wall {
+  return { x, z, w, d };
+}
+
+/** Magma Chicane — Cinder Pit room 4. Two offset stubs force an S-path; a lava trench sits in the blocked middle. */
+export const MAGMA_ROOM = 4;
+export const MAGMA_Z = roomZ(MAGMA_ROOM);
+/** Lava trench cut in the floor (hole) — stepping in is handled by RelicHazards via jewelLavaPools. */
+export const MAGMA_TRENCH: JewelHole = { x: 0, z: MAGMA_Z, hx: 6.4, hz: 4.2 };
+/** Safe stepping pads across the trench (stand spots). */
+export const MAGMA_PADS: { x: number; z: number; r: number }[] = [
+  { x: -4.2, z: MAGMA_Z + 5.5, r: 1.35 },
+  { x: 4.2, z: MAGMA_Z - 5.5, r: 1.35 },
+  { x: 0, z: MAGMA_Z, r: 1.15 },
+];
+
+/** Reed Channel — Reed Crypt room 5. Twin wet lanes with a center deck you climb onto. */
+export const REED_ROOM = 5;
+export const REED_Z = roomZ(REED_ROOM);
+export const REED_DECK = { x: 0, z: REED_Z, hx: 3.2, hz: 8.4, top: 0.28 };
+export const REED_LANES: JewelHole[] = [
+  { x: -11.5, z: REED_Z, hx: 7.2, hz: 10.5 },
+  { x: 11.5, z: REED_Z, hx: 7.2, hz: 10.5 },
+];
+
+export function jewelPartWalls(world: WorldId): Wall[] {
+  if (world === "crater") {
+    const z = MAGMA_Z;
+    // S-chicane: west stub blocks the south-west approach; east stub blocks the north-east.
+    // Gaps on the opposite sides force the zigzag over the pads.
+    return [
+      wall(-9.5, z + 9.5, 19, 2.4),
+      wall(9.5, z - 9.5, 19, 2.4),
+      // short guide lips so you don't clip the trench corners from the sides
+      wall(-12.5, z, 2.2, 8.4),
+      wall(12.5, z, 2.2, 8.4),
+    ];
+  }
+  if (world === "marsh") {
+    const z = REED_Z;
+    const deck = REED_DECK;
+    // Solid face of the center deck (sides) so you bump into it then climb from a lane.
+    return [
+      wall(-(deck.hx + 0.55), z, WALL_T, deck.hz * 2),
+      wall(deck.hx + 0.55, z, WALL_T, deck.hz * 2),
+      // north/south lips with a walk gap on the midline so you can leave the deck north/south
+      wall(-8.5, z + deck.hz + 0.7, 10, WALL_T),
+      wall(8.5, z + deck.hz + 0.7, 10, WALL_T),
+      wall(-8.5, z - deck.hz - 0.7, 10, WALL_T),
+      wall(8.5, z - deck.hz - 0.7, 10, WALL_T),
+    ];
+  }
+  return [];
+}
+
+export function jewelHoles(world: WorldId): JewelHole[] {
+  if (world === "crater") return [MAGMA_TRENCH];
+  if (world === "marsh") return [...REED_LANES];
+  return [];
+}
+
+/** Extra round lava pools for the Magma Chicane trench (merged into RelicHazards). */
+export function jewelLavaPools(world: WorldId): { x: number; z: number; r: number }[] {
+  if (world !== "crater") return [];
+  const t = MAGMA_TRENCH;
+  // three overlapping pools fill the trench; pads sit on solid floor between them
+  return [
+    { x: t.x - 3.2, z: t.z + 1.2, r: 3.4 },
+    { x: t.x + 3.2, z: t.z - 1.2, r: 3.4 },
+    { x: t.x, z: t.z, r: 2.6 },
+  ];
+}
+
+/** True when standing on a Magma Chicane pad (safe over the trench). */
+export function onMagmaPad(x: number, z: number) {
+  for (const p of MAGMA_PADS) if (Math.hypot(x - p.x, z - p.z) < p.r) return true;
+  return false;
+}

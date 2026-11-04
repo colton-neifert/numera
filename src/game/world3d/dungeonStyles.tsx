@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WorldId } from "../types";
-import { HALL_HALF, Z_MAX, dungeonRoomCount, splitZ, roomZ, type Wall } from "./dungeonLayout";
+import { HALL_HALF, Z_MAX, dungeonRoomCount, splitZ, roomZ, jewelHalfW, type Wall } from "./dungeonLayout";
 import { HEART_CHEST, HEART_FALL, HEART_LEDGE, HOOK_CHEST, HOOK_FALL, POOL_HOLES, SWIRL_POOL_ON } from "./swirlPool";
 
 /**
@@ -25,13 +25,14 @@ import { HEART_CHEST, HEART_FALL, HEART_LEDGE, HOOK_CHEST, HOOK_FALL, POOL_HOLES
 type Shape = "long" | "round" | "tiered" | "atrium" | "cross";
 export const STYLED: WorldId[] = ["marsh", "fen", "echo", "grave", "spire", "vault", "crater", "hollow", "grove", "lake", "waste", "ridge"];
 const SHAPES: Partial<Record<WorldId, Shape[]>> = {
-  marsh: ["long", "atrium", "long", "round", "long", "atrium"],
+  // Run 177 DUNGEON_GRAPH: jewel temples get longer, more distinct shape sequences (one per room).
+  marsh: ["round", "atrium", "long", "round", "atrium", "long", "cross", "long", "atrium", "tiered", "cross", "round"],
   fen: ["tiered", "round", "atrium", "tiered", "cross"],
   echo: ["long", "long", "round", "atrium"],
   grave: ["long", "cross", "atrium", "long", "tiered"],
   spire: ["round", "round", "atrium", "round"],
   vault: ["cross", "long", "cross", "atrium"],
-  crater: ["tiered", "long", "atrium", "round"],
+  crater: ["round", "long", "atrium", "tiered", "cross", "long", "cross", "long", "round", "atrium"],
   hollow: ["round", "round", "tiered", "atrium"],
   grove: ["atrium", "round", "long", "atrium", "cross"],
   lake: ["round", "long", "round", "tiered"],
@@ -129,8 +130,10 @@ export function styleWalls(world: WorldId): Wall[] {
         // Run 176 CLIMB_PILLAR: room 2's west climb balcony (climbRoom.tsx, x -31..-25, z roomZ(2)+2..+8)
         // sits on top of an atrium pillar at x=-26.2. Skip that one so it doesn't poke through the deck.
         const climbZ0 = roomZ(2) + 1.5, climbZ1 = roomZ(2) + 8.5;
+        const jwA = jewelHalfW(world, i);
         for (let z = a + 4.5; z < b - 3; z += 9) for (const s of [-1, 1]) {
           if (i === 2 && s < 0 && z > climbZ0 && z < climbZ1) continue;
+          if (jwA != null && 26.2 + 0.8 > jwA) continue;
           out.push({ x: s * 26.2, z, w: 1.6, d: 1.6 });
         }
         continue;
@@ -143,7 +146,11 @@ export function styleWalls(world: WorldId): Wall[] {
         // Round: the narrower end of each slice, so no corner pokes inward past the curve.
         const x0 = shape === "round" ? Math.min(innerX(shape, t0)!, innerX(shape, t1)!) : innerX(shape, (t0 + t1) / 2)!;
         const xi = Math.max(IN, x0);
-        const w = HALL_HALF - xi;
+        // Run 177 DUNGEON_GRAPH: skip side-band slices that sit past a jewel room's outer halfW (e.g. Fire Bridge).
+        const jw = jewelHalfW(world, i);
+        if (jw != null && xi >= jw - 0.4) continue;
+        const outer = jw != null ? Math.min(HALL_HALF, jw) : HALL_HALF;
+        const w = outer - xi;
         if (w < 0.5) continue;
         const z0 = a + t0 * L;
         const z1 = a + t1 * L;

@@ -7,6 +7,7 @@ import { live } from "./live";
 import { breathMax } from "./gemDive";
 import { BREATH, HEAT, gentleHurt, inHeat, lavaPools, stepBreath } from "../relics";
 import { dungeonRoomCount, roomZ } from "./dungeonLayout";
+import { jewelLavaPools, onMagmaPad } from "./jewelGraph";
 import { darkWorld } from "./darkProps";
 import { useDisposable } from "./useDisposable";
 import type { WorldId } from "../types";
@@ -32,7 +33,10 @@ function hurtGently(n: number) {
 
 /** Breath while swimming deep (no Water Suit) and heat near lava (no Heat Suit). Gentle: never the last heart. */
 export function RelicHazards({ worldId }: { worldId: WorldId }) {
-  const pools = useMemo(() => (fireTemple(worldId) ? lavaPools(dungeonRoomCount(worldId), roomZ) : []), [worldId]);
+  const pools = useMemo(() => {
+    if (!fireTemple(worldId)) return [];
+    return [...lavaPools(dungeonRoomCount(worldId), roomZ), ...jewelLavaPools(worldId)];
+  }, [worldId]);
   const airHurt = useRef(0);
   const heatT = useRef(0);
   const warned = useRef(false);
@@ -85,7 +89,7 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
         if (d < p.r * LAVA_IN) inLava = true;
         if (d < p.r + 0.9) nearLava = true;
       }
-      if (inLava && live.y < 0.35) {
+      if (inLava && live.y < 0.35 && !(worldId === "crater" && onMagmaPad(live.x, live.z))) {
         hurtGently(LAVA_HURT);
         sfx.sizzle();
         puffAt(live.x, live.z, 0.3, false); // steam where he stepped in
@@ -93,7 +97,7 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
         live.z = safe.current.z;
         live.speed = 0;
         live.hint = "Ouch! Lava! Keep out of it.";
-      } else if (!nearLava && live.grounded) {
+      } else if ((!nearLava || (worldId === "crater" && onMagmaPad(live.x, live.z))) && live.grounded) {
         safe.current.x = live.x;
         safe.current.z = live.z;
       }
@@ -120,7 +124,10 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
 
 /** Heat haze over the lava pools (placed in the dungeon scene, not on the hero). */
 export function LavaHeat({ worldId }: { worldId: WorldId }) {
-  const pools = useMemo(() => (fireTemple(worldId) ? lavaPools(dungeonRoomCount(worldId), roomZ) : []), [worldId]);
+  const pools = useMemo(() => {
+    if (!fireTemple(worldId)) return [];
+    return [...lavaPools(dungeonRoomCount(worldId), roomZ), ...jewelLavaPools(worldId)];
+  }, [worldId]);
   return pools.length ? <HeatShimmer pools={pools} /> : null;
 }
 

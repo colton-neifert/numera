@@ -4,6 +4,7 @@
 //  9b: Floating Path, a deep stone pool in room 1 with the small key on an islet; the switch floats rafts into a line.
 import { MARSH_BY_POND } from "../order";
 import { roomZ, splitZ } from "./dungeonLayout";
+import { REED_DECK, REED_LANES } from "./jewelGraph";
 import { LAKE, LAKE_HOLE, inLake, inLakeWater, lakeFloor } from "./brinecoilRules";
 
 /** The pool, just north of the start spot (0, 16.2) so the temple's normal spawn stays on dry stone. */
@@ -179,7 +180,20 @@ function onIsle(x: number, z: number) {
 }
 
 /** Floor height in the Reed Crypt: pool beds (a step shelf on the swirl pool's south side), the islet, else 0. */
+function inReedLane(x: number, z: number) {
+  for (const h of REED_LANES) {
+    if (Math.abs(x - h.x) < h.hx && Math.abs(z - h.z) < h.hz) return true;
+  }
+  return false;
+}
+function onReedDeck(x: number, z: number) {
+  return Math.abs(x - REED_DECK.x) < REED_DECK.hx && Math.abs(z - REED_DECK.z) < REED_DECK.hz;
+}
+
 export function marshFloor(x: number, z: number) {
+  // Run 177 DUNGEON_GRAPH: Reed Channel twin lanes + climb-out deck (room 5).
+  if (onReedDeck(x, z)) return REED_DECK.top;
+  if (inReedLane(x, z)) return POOL_BED;
   if (inRing(x, z)) return POOL_BED;
   if (inMoat(x, z)) return POOL_BED;
   if (onCurb(x, z)) return CURB.top;
@@ -201,6 +215,7 @@ export function inSwirlPool(x: number, z: number) {
 }
 /** Any Reed Crypt pool's deep water (the hero swims here when he is down at the water). */
 export function inMarshPool(x: number, z: number) {
+  if (inReedLane(x, z) && !onReedDeck(x, z)) return true;
   if (inRing(x, z)) return Math.hypot(x - RING.x, z - RING.z) > RING.r0 + 0.3 && Math.hypot(x - RING.x, z - RING.z) < RING.r1 - 0.3;
   if (inMoat(x, z)) return Math.abs(z - MOAT.z) < MOAT.hz - 0.3;
   if (inCross(x, z)) return Math.abs(z - CROSS.z) < CROSS.hz - 0.3 && marshFloor(x, z) <= POOL_BED + 0.01;

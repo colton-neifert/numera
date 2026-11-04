@@ -1,0 +1,34 @@
+{
+  "crater-chicane": {
+    "ok": true,
+    "errs": []
+  },
+  "crater-bridge": {
+    "ok": true,
+    "errs": []
+  },
+  "crater-forge": {
+    "ok": true,
+    "errs": []
+  },
+  "marsh-reed": {
+    "ok": true,
+    "errs": []
+  },
+  "marsh-dock": {
+    "ok": true,
+    "errs": []
+  },
+  "marsh-current": {
+    "ok": true,
+    "errs": []
+  },
+  "cavern-hub": {
+    "ok": true,
+    "errs": []
+  },
+  "cavern-wing": {
+    "ok": true,
+    "errs": []
+  }
+}

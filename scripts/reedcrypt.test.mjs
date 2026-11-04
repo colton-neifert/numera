@@ -11,8 +11,9 @@ mkdirSync(join(dir, "w"));
 const tr = (src, out, fix = (s) => s) => writeFileSync(join(dir, out), fix(ts.transpileModule(readFileSync(src, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText));
 tr("src/game/order.ts", "order.mjs");
 tr("src/game/world3d/dungeonLayout.ts", "w/dungeonLayout.mjs");
+tr("src/game/world3d/jewelGraph.ts", "w/jewelGraph.mjs", (s) => s.replace('"../types"', '"../types.mjs"').replace('"./dungeonLayout"', '"./dungeonLayout.mjs"'));
 tr("src/game/world3d/brinecoilRules.ts", "w/brinecoilRules.mjs", (s) => s.replace('"./dungeonLayout"', '"./dungeonLayout.mjs"'));
-tr("src/game/world3d/swirlPool.ts", "w/swirlPool.mjs", (s) => s.replace('"../order"', '"../order.mjs"').replace('"./dungeonLayout"', '"./dungeonLayout.mjs"').replace('"./brinecoilRules"', '"./brinecoilRules.mjs"'));
+tr("src/game/world3d/swirlPool.ts", "w/swirlPool.mjs", (s) => s.replace('"../order"', '"../order.mjs"').replace('"./dungeonLayout"', '"./dungeonLayout.mjs"').replace('"./brinecoilRules"', '"./brinecoilRules.mjs"').replace('"./jewelGraph"', '"./jewelGraph.mjs"'));
 const m = await import(pathToFileURL(join(dir, "w/swirlPool.mjs")).href);
 const STEP = 0.85; // the hero's step-up limit (WorldCanvas NO_LAUNCH)
 

@@ -12,7 +12,7 @@ import { useGame } from "../store";
 import { lanternWorld, LavaHeat } from "./relicPlay";
 import { live } from "./live";
 import { sfx } from "../audio";
-import { DOOR_W, WALL_T, DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan, lastRoomZ, roomCenters, roomZ, splitZ, cavernWalls } from "./dungeonLayout";
+import { DOOR_W, WALL_T, DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan, lastRoomZ, roomCenters, roomZ, splitZ, cavernWalls, craterWalls, marshWalls } from "./dungeonLayout";
 import { CavernRooms } from "./cavernDungeon";
 import { POOL_HOLES, SWIRL_POOL_ON } from "./swirlPool";
 import { Near } from "./nearMount";
@@ -21,6 +21,8 @@ import { DungeonStyle, STYLED, styleAmbient, styleWalls } from "./dungeonStyles"
 import { collideDarkProps, darkRoomLayout, darkWorld, hash, type DarkCol } from "./darkProps";
 import { sigClampRaft, sigHoles, sigWalls } from "./templeSig";
 import { TempleSig } from "./templeSigArt";
+import { jewelHoles, jewelPartWalls } from "./jewelGraph";
+import { JewelGraphArt } from "./jewelGraphArt";
 
 export type Wall = { x: number; z: number; w: number; d: number };
 
@@ -66,6 +68,17 @@ function wallsFor(rooms: number) {
 export function dungeonWalls(world: WorldId): Wall[] {
   if (!isDungeon(world)) return [];
   if (world === "cavern") return cavernWalls();
+  // Run 177 DUNGEON_GRAPH: Cinder Pit / Reed Crypt get their own room graphs (like Sun Hollow), plus interior partitions.
+  if (world === "crater" || world === "marsh") {
+    let w = JEWEL_WALLS.get(world);
+    if (!w) {
+      const graph = world === "crater" ? craterWalls() : marshWalls();
+      // Keep style side-band walls that still sit inside each room's halfW; skip ones past the new outer edge.
+      w = [...graph, ...styleWalls(world), ...jewelPartWalls(world)];
+      JEWEL_WALLS.set(world, w);
+    }
+    return w;
+  }
   // Run 39: styled temples add their own room-shape walls (side bands only) to the base chain.
   if (STYLED.includes(world)) {
     let w = STYLED_WALLS.get(world);
@@ -75,9 +88,12 @@ export function dungeonWalls(world: WorldId): Wall[] {
   return wallsFor(dungeonRoomCount(world));
 }
 const STYLED_WALLS = new Map<WorldId, Wall[]>();
+const JEWEL_WALLS = new Map<WorldId, Wall[]>();
 /** The plain outer/split walls only (what DungeonShell draws as boxes; style walls draw themselves). */
 function baseWalls(world: WorldId): Wall[] {
   if (world === "cavern") return cavernWalls();
+  if (world === "crater") return craterWalls();
+  if (world === "marsh") return marshWalls();
   return wallsFor(dungeonRoomCount(world));
 }
 
@@ -217,13 +233,17 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
   const rooms = dungeonRoomCount(worldId);
   const depth = rooms * DUNGEON_ROOM;
   const floorZ = 28.4 - depth * 0.5;
-  const floorW = worldId === "cavern" ? 148 : HALL_HALF * 2 + 8;
+  const floorW = worldId === "cavern" ? 148 : worldId === "crater" || worldId === "marsh" ? 148 : HALL_HALF * 2 + 8;
   const floorSize: [number, number] = [floorW, depth + 24];
   const centers = roomCenters(rooms);
   const walls = baseWalls(worldId);
   const styled = STYLED.includes(worldId);
   // Run 177 DUNGEON_ID: signature rooms with a pit or a basin cut their own hole in the floor.
-  const holes = worldId === "marsh" && SWIRL_POOL_ON ? POOL_HOLES : sigHoles(worldId);
+  const holes = worldId === "marsh" && SWIRL_POOL_ON
+    ? [...POOL_HOLES, ...jewelHoles("marsh")]
+    : worldId === "crater"
+      ? jewelHoles("crater")
+      : sigHoles(worldId);
   return (
     <group>
       <mesh position={[0, -0.02, floorZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow geometry={holes.length ? poolFloorGeo(floorSize, floorZ, holes) : undefined}>
@@ -280,6 +300,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
       )}
       {cave && worldId !== "cavern" ? <CaveDripsLive /> : null}
       <TempleSig worldId={worldId} />
+      <JewelGraphArt worldId={worldId} />
       {worldId === "crater" ? <EmberDrift span={depth} z0={floorZ} /> : null}
       <DungeonFill color={torch} strong={darkWorld(worldId)} worldId={worldId} />
       <LavaHeat worldId={worldId} />
@@ -694,7 +715,12 @@ function CaveDripsLive() {
  * full-height wall behind the terraces), else the outer hall wall. */
 function torchWallFace(worldId: WorldId, base: Wall[], sd: number, z: number) {
   let face = HALL_HALF - WALL_T / 2;
-  const list = STYLED.includes(worldId) ? [...base, ...styleWalls(worldId)] : base;
+  // Jewel temples already bake style + partition walls into dungeonWalls; base alone is the room graph.
+  const list = worldId === "crater" || worldId === "marsh" || worldId === "cavern"
+    ? base
+    : STYLED.includes(worldId)
+      ? [...base, ...styleWalls(worldId)]
+      : base;
   for (const w of list) {
     if (Math.sign(w.x) !== sd || Math.abs(z - w.z) > w.d / 2 - 0.3 || w.w > 40) continue;
     let f = Math.abs(w.x) - w.w / 2;

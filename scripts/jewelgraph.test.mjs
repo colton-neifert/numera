@@ -1,0 +1,63 @@
+// Run 177 DUNGEON_GRAPH: Cinder Pit / Reed Crypt room graphs diverge from the old flat hall.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import ts from "typescript";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const dir = mkdtempSync(join(tmpdir(), "jewel-"));
+mkdirSync(join(dir, "w"));
+const tr = (src, out, fix = (s) => s) =>
+  writeFileSync(
+    join(dir, out),
+    fix(
+      ts.transpileModule(readFileSync(src, "utf8"), {
+        compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+      }).outputText,
+    ),
+  );
+tr("src/game/world3d/dungeonLayout.ts", "w/dungeonLayout.mjs");
+tr("src/game/world3d/jewelGraph.ts", "w/jewelGraph.mjs", (s) =>
+  s.replace('"./dungeonLayout"', '"./dungeonLayout.mjs"').replace(/import type .*?;\n/, ""),
+);
+const d = await import(pathToFileURL(join(dir, "w/dungeonLayout.mjs")).href);
+const j = await import(pathToFileURL(join(dir, "w/jewelGraph.mjs")).href);
+
+test("Cinder Pit room graph: forge alcove + narrow fire bridge choke", () => {
+  assert.equal(d.CRATER_SHAPE.length, d.FIRE_ROOMS);
+  assert.ok(d.CRATER_SHAPE[3].west > 0, "bowl hall has west forge alcove");
+  assert.equal(d.CRATER_SHAPE[7].halfW, 11, "fire bridge is a narrow choke");
+  assert.ok(d.CRATER_SHAPE[2].halfW >= 32, "climb balcony still fits in room 2");
+  const walls = d.craterWalls();
+  assert.ok(walls.length > 20);
+  const span = d.dungeonSpan("crater");
+  assert.ok(span.x > 48, "forge alcove pushes past hall half");
+});
+
+test("Reed Crypt room graph: east dock + wide current room", () => {
+  assert.equal(d.MARSH_SHAPE.length, 12);
+  assert.ok(d.MARSH_SHAPE[1].east > 0, "floating path has east dock");
+  assert.ok(d.MARSH_SHAPE[4].halfW >= 36, "current room is wide");
+  const walls = d.marshWalls();
+  assert.ok(walls.length > 20);
+});
+
+test("Magma chicane + reed channel partitions exist", () => {
+  assert.equal(j.jewelPartWalls("crater").length, 4);
+  assert.ok(j.jewelHoles("crater").length >= 1);
+  assert.ok(j.jewelLavaPools("crater").length >= 3);
+  assert.ok(j.onMagmaPad(j.MAGMA_PADS[0].x, j.MAGMA_PADS[0].z));
+  assert.equal(j.onMagmaPad(0, 0), false);
+  assert.ok(j.jewelPartWalls("marsh").length >= 4);
+  assert.equal(j.jewelHoles("marsh").length, 2);
+  assert.equal(j.jewelPartWalls("cavern").length, 0);
+});
+
+test("jewel halfW helper matches shapes", () => {
+  assert.equal(d.jewelHalfW("crater", 7), 11);
+  assert.equal(d.jewelHalfW("marsh", 1), 32);
+  assert.equal(d.jewelHalfW("cavern", 0), 18);
+  assert.equal(d.jewelHalfW("grove", 0), null);
+});

@@ -1,0 +1,153 @@
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import type { WorldId } from "../types";
+import { live } from "./live";
+import { lamb } from "./mats";
+import {
+  MAGMA_PADS,
+  MAGMA_TRENCH,
+  MAGMA_Z,
+  REED_DECK,
+  REED_LANES,
+  REED_Z,
+  jewelPartWalls,
+} from "./jewelGraph";
+
+/**
+ * Run 177 DUNGEON_GRAPH: visible set-pieces for the jewel temple interior layouts.
+ * Collision lives in jewelPartWalls (merged into dungeonWalls); this just draws them.
+ */
+
+export function JewelGraphArt({ worldId }: { worldId: WorldId }) {
+  if (worldId === "crater") return <MagmaChicane />;
+  if (worldId === "marsh") return <ReedChannel />;
+  return null;
+}
+
+function MagmaChicane() {
+  const walls = useMemo(() => jewelPartWalls("crater"), []);
+  const crust = useRef<THREE.Group>(null);
+  const told = useRef(false);
+  useFrame(() => {
+    if (Math.abs(live.z - MAGMA_Z) > 28) return;
+    if (!told.current && Math.abs(live.z - MAGMA_Z) < 14) {
+      told.current = true;
+      live.hint = "A magma chicane! Zigzag the stone pads — lava fills the middle.";
+    }
+    if (crust.current) {
+      crust.current.children.forEach((c, i) => {
+        c.position.x = ((((live.playT * 0.9 + i * 7.1) % 14) + 14) % 14) - 7;
+      });
+    }
+  });
+  const t = MAGMA_TRENCH;
+  return (
+    <group>
+      {walls.map((w, i) => (
+        <mesh key={i} position={[w.x, 2.1, w.z]} castShadow receiveShadow>
+          <boxGeometry args={[w.w, 4.2, w.d]} />
+          {lamb("#5a3228")}
+        </mesh>
+      ))}
+      {/* lava bed under the trench hole */}
+      <mesh position={[t.x, -0.55, t.z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[t.hx * 2 + 1.2, t.hz * 2 + 1.2]} />
+        {lamb("#ff6a18", { emissive: "#ff4a08", emit: 1.5 })}
+      </mesh>
+      <group ref={crust}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <mesh key={i} position={[0, -0.48, t.z + ((i % 2) * 2 - 1) * 1.6]} rotation={[-Math.PI / 2, 0, i * 0.4]}>
+            <circleGeometry args={[0.55, 5]} />
+            {lamb("#2a1810")}
+          </mesh>
+        ))}
+      </group>
+      {/* stone pads */}
+      {MAGMA_PADS.map((p, i) => (
+        <group key={i} position={[p.x, 0.08, p.z]}>
+          <mesh castShadow receiveShadow>
+            <cylinderGeometry args={[p.r, p.r * 1.08, 0.28, 7]} />
+            {lamb("#6a4a38")}
+          </mesh>
+          <mesh position={[0, 0.16, 0]}>
+            <cylinderGeometry args={[p.r * 0.82, p.r * 0.82, 0.06, 7]} />
+            {lamb("#8a6a48")}
+          </mesh>
+        </group>
+      ))}
+      {/* iron lip around the trench */}
+      {([-1, 1] as const).map((s) => (
+        <mesh key={`z${s}`} position={[0, 0.12, t.z + s * t.hz]} receiveShadow>
+          <boxGeometry args={[t.hx * 2 + 1.6, 0.28, 0.55]} />
+          {lamb("#3a3634")}
+        </mesh>
+      ))}
+      {([-1, 1] as const).map((s) => (
+        <mesh key={`x${s}`} position={[s * t.hx, 0.12, t.z]} receiveShadow>
+          <boxGeometry args={[0.55, 0.28, t.hz * 2]} />
+          {lamb("#3a3634")}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function ReedChannel() {
+  const walls = useMemo(() => jewelPartWalls("marsh"), []);
+  const told = useRef(false);
+  const water = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (Math.abs(live.z - REED_Z) > 28) return;
+    if (!told.current && Math.abs(live.z - REED_Z) < 14) {
+      told.current = true;
+      live.hint = "Twin reed lanes! Swim a side channel, then climb onto the middle deck.";
+    }
+    if (water.current) {
+      water.current.children.forEach((c, i) => {
+        c.position.y = -0.22 + Math.sin(live.playT * 1.5 + i) * 0.03;
+      });
+    }
+  });
+  const deck = REED_DECK;
+  return (
+    <group>
+      {walls.map((w, i) => (
+        <mesh key={i} position={[w.x, 1.1, w.z]} castShadow receiveShadow>
+          <boxGeometry args={[w.w, 2.2, w.d]} />
+          {lamb("#5a4028")}
+        </mesh>
+      ))}
+      {/* wet lanes */}
+      <group ref={water}>
+        {REED_LANES.map((h, i) => (
+          <mesh key={i} position={[h.x, -0.22, h.z]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[h.hx * 2 - 0.4, h.hz * 2 - 0.4]} />
+            {lamb("#1e6a5e", { emissive: "#0e4a40", emit: 0.45 })}
+          </mesh>
+        ))}
+      </group>
+      {/* center deck */}
+      <mesh position={[deck.x, deck.top / 2, deck.z]} castShadow receiveShadow>
+        <boxGeometry args={[deck.hx * 2, deck.top, deck.hz * 2]} />
+        {lamb("#8a6238")}
+      </mesh>
+      {/* plank lines */}
+      {[-6, -2, 2, 6].map((oz, i) => (
+        <mesh key={i} position={[0, deck.top + 0.02, deck.z + oz]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[deck.hx * 1.85, 0.12]} />
+          {lamb("#4a3420")}
+        </mesh>
+      ))}
+      {/* reed clumps in the lanes */}
+      {([-14, -9, 9, 14] as const).flatMap((x, xi) =>
+        [-6, 0, 6].map((oz, zi) => (
+          <mesh key={`${xi}-${zi}`} position={[x, 0.9, REED_Z + oz]} castShadow>
+            <cylinderGeometry args={[0.07, 0.09, 1.8 + (xi + zi) * 0.15, 5]} />
+            {lamb("#5e9a36")}
+          </mesh>
+        )),
+      )}
+    </group>
+  );
+}

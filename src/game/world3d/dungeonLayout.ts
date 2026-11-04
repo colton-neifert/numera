@@ -46,6 +46,13 @@ export function dungeonSpan(world: WorldId): { x: number; zMin: number; zMax: nu
   const n = dungeonRoomCount(world);
   if (!n) return { x: 39.4, zMin: -43.2, zMax: 35.2 };
   if (world === "cavern") return { x: 68.4, zMin: Z_MAX - n * DUNGEON_ROOM + 1.35, zMax: 27.05 };
+  // Run 177 DUNGEON_GRAPH: Cinder/Reed room graphs push past HALL_HALF via alcoves.
+  if (world === "crater" || world === "marsh") {
+    const shapes = world === "crater" ? CRATER_SHAPE : MARSH_SHAPE;
+    let maxX = HALL_HALF;
+    for (const s of shapes) maxX = Math.max(maxX, s.halfW + (s.east ?? 0), s.halfW + (s.west ?? 0));
+    return { x: maxX + 0.9, zMin: Z_MAX - n * DUNGEON_ROOM + 1.35, zMax: 27.05 };
+  }
   return { x: HALL_HALF - 0.55, zMin: Z_MAX - n * DUNGEON_ROOM + 1.35, zMax: 27.05 };
 }
 
@@ -59,6 +66,7 @@ export type RoomShape = {
   west?: number;
   alcoveHalf?: number;
   westOpen?: "n" | "s";
+  eastOpen?: "n" | "s";
 };
 
 /** Sun Hollow — 12 rooms with a hub, two wings, and a later shortcut. */
@@ -75,6 +83,43 @@ export const CAVERN_SHAPE: RoomShape[] = [
   { halfW: 16 },
   { halfW: 18 },
   { halfW: 30 },
+];
+
+/**
+ * Run 177 DUNGEON_GRAPH: Cinder Pit — fire layout. Wide lava halls, a west forge alcove at the bowl room,
+ * then a NARROW fire-bridge choke (halfW 11) so the spout run feels like a real bridge corridor.
+ * Room 2 stays >= 32 so the climb balcony (x -31..-25) still fits.
+ */
+export const CRATER_SHAPE: RoomShape[] = [
+  { halfW: 28 }, // 0 ash landing
+  { halfW: 38 }, // 1 eye + lava stream
+  { halfW: 34 }, // 2 climb balcony
+  { halfW: 34, west: 28, alcoveHalf: 12 }, // 3 bowl hall + forge wing
+  { halfW: 32 }, // 4 magma chicane (interior partitions)
+  { halfW: 30 }, // 5 bomb bag
+  { halfW: 28 }, // 6 cracked walls
+  { halfW: 11 }, // 7 fire bridge — narrow choke
+  { halfW: 26 }, // 8 ante
+  { halfW: 36 }, // 9 Ashmaw arena
+];
+
+/**
+ * Run 177 DUNGEON_GRAPH: Reed Crypt — water layout. Round landing, east dock alcove by the floating path,
+ * wide current/hook halls, a reed-channel mid room (interior lanes). Keeps halfW >= 26 so rafts/hook rings fit.
+ */
+export const MARSH_SHAPE: RoomShape[] = [
+  { halfW: 30 }, // 0 swirl landing
+  { halfW: 32, east: 26, alcoveHalf: 11 }, // 1 floating path + east dock
+  { halfW: 34 }, // 2 climb
+  { halfW: 30 }, // 3 three eyes
+  { halfW: 36 }, // 4 current room (wide)
+  { halfW: 32 }, // 5 reed channel (interior lanes)
+  { halfW: 30 }, // 6 hookshot
+  { halfW: 28 }, // 7
+  { halfW: 34 }, // 8 hook crossing
+  { halfW: 28 }, // 9
+  { halfW: 32 }, // 10 water gates
+  { halfW: 36 }, // 11 boss
 ];
 
 export type Wall = { x: number; z: number; w: number; d: number };
@@ -105,24 +150,24 @@ function alcoveBox(sign: 1 | -1, zC: number, halfW: number, extra: number, ah: n
   const outer = sign * (halfW + extra);
   const depth = extra;
   const midX = sign * (halfW + extra * 0.5);
-  const walls: Wall[] = [
-    wall(outer + sign * WALL_T * 0.5, zC, WALL_T, ah * 2 + WALL_T),
-  ];
+  const walls: Wall[] = [wall(outer + sign * WALL_T * 0.5, zC, WALL_T, ah * 2 + WALL_T)];
   if (skip !== "s") walls.push(wall(midX, zC + ah + WALL_T * 0.5, depth + WALL_T, WALL_T));
   if (skip !== "n") walls.push(wall(midX, zC - ah - WALL_T * 0.5, depth + WALL_T, WALL_T));
   return walls;
 }
 
-export function cavernWalls(): Wall[] {
+/** Shared room-graph wall builder (Sun Hollow / Cinder Pit / Reed Crypt). */
+export function shapeWalls(shapes: RoomShape[]): Wall[] {
   const walls: Wall[] = [];
-  const n = CAVERN_SHAPE.length;
-  const first = CAVERN_SHAPE[0]!;
-  const last = CAVERN_SHAPE[n - 1]!;
+  const n = shapes.length;
+  if (!n) return walls;
+  const first = shapes[0]!;
+  const last = shapes[n - 1]!;
   walls.push(wall(0, Z_MAX, first.halfW * 2 + 2, WALL_T));
   walls.push(wall(0, splitZ(n - 1), last.halfW * 2 + 2, WALL_T));
 
   for (let i = 0; i < n; i++) {
-    const s = CAVERN_SHAPE[i]!;
+    const s = shapes[i]!;
     const { z0, z1, zC } = roomBand(i);
     const ah = s.alcoveHalf ?? 12;
     const openE = (s.east ?? 0) > 0;
@@ -138,18 +183,14 @@ export function cavernWalls(): Wall[] {
       walls.push(sideRun(s.halfW + WALL_T * 0.5, gapZ1, z1));
       walls.push(sideRun(-(s.halfW + WALL_T * 0.5), z0, gapZ0));
       walls.push(sideRun(-(s.halfW + WALL_T * 0.5), gapZ1, z1));
-      if (openE) walls.push(...alcoveBox(1, zC, s.halfW, s.east!, ah));
-      else {
-        walls.push(wall(s.halfW + WALL_T * 0.5, zC, WALL_T, ah * 2));
-      }
+      if (openE) walls.push(...alcoveBox(1, zC, s.halfW, s.east!, ah, s.eastOpen));
+      else walls.push(wall(s.halfW + WALL_T * 0.5, zC, WALL_T, ah * 2));
       if (openW) walls.push(...alcoveBox(-1, zC, s.halfW, s.west!, ah, s.westOpen));
-      else {
-        walls.push(wall(-(s.halfW + WALL_T * 0.5), zC, WALL_T, ah * 2));
-      }
+      else walls.push(wall(-(s.halfW + WALL_T * 0.5), zC, WALL_T, ah * 2));
     }
 
     if (i < n - 1) {
-      const next = CAVERN_SHAPE[i + 1]!;
+      const next = shapes[i + 1]!;
       const z = splitZ(i);
       const narrow = Math.min(s.halfW, next.halfW);
       walls.push(...splitPair(z, narrow));
@@ -167,7 +208,11 @@ export function cavernWalls(): Wall[] {
       }
     }
   }
+  return walls;
+}
 
+export function cavernWalls(): Wall[] {
+  const walls = shapeWalls(CAVERN_SHAPE);
   // Shortcut hall: room 7 west alcove → hub west alcove (runs south, +Z).
   const hub = roomZ(2);
   const far = roomZ(7);
@@ -182,6 +227,21 @@ export function cavernWalls(): Wall[] {
   return walls;
 }
 
+export function craterWalls(): Wall[] {
+  return shapeWalls(CRATER_SHAPE);
+}
+
+export function marshWalls(): Wall[] {
+  return shapeWalls(MARSH_SHAPE);
+}
+
 export function cavernHalfW(i: number) {
   return CAVERN_SHAPE[i]?.halfW ?? 22;
+}
+
+export function jewelHalfW(world: WorldId, i: number): number | null {
+  if (world === "cavern") return cavernHalfW(i);
+  if (world === "crater") return CRATER_SHAPE[i]?.halfW ?? null;
+  if (world === "marsh") return MARSH_SHAPE[i]?.halfW ?? null;
+  return null;
 }
