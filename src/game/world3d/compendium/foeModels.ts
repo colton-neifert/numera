@@ -20,6 +20,7 @@ import { batFid } from "./foeFid6";
 import { buzzbeeFid, needlewaspFid, rookbeakFid } from "./foeFid7";
 import { rattlebonesFid, shamblerFid } from "./foeFid8";
 import { lanternwispFid, stonesentryFid } from "./foeFid9";
+import { bramblebackFid, maskedGobFid } from "./foeFid10";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
 
 type G = THREE.BufferGeometry;
@@ -330,14 +331,14 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "needlewasp" ? needlewaspFid()
       : sp === "ropesnap" ? ropesnapFid()
       : sp === "dashclaw" ? dashclawFid()
-      : sp === "brambleback" ? brambleback()
+      : sp === "brambleback" ? bramblebackFid()
       : sp === "ironback" ? ironbackFid()
       : sp === "snapshell" ? snapshellFid()
       : sp === "boulderback" ? boulderbackFid()
       : sp === "coilcrusher" ? coilcrusherFid()
       : sp === "broodweaver" ? broodweaverFid()
       : sp === "hangspinner" ? hangspinnerFid()
-      : sp === "maskedgob" ? maskedGob()
+      : sp === "maskedgob" ? maskedGobFid()
       : sp === "stonesentry" ? stonesentryFid()
       : sp === "lanternwisp" ? lanternwispFid()
       : sp === "buzzbee" ? buzzbeeFid()
