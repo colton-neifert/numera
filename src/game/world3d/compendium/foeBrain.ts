@@ -12,6 +12,7 @@
  *   brute (Grubgob)     shield its club swing and it wobbles (stun, double damage); open while it recovers.
  *   biter (Snapvine)    the head is guarded while coiled; cut it while it is stretched out after a bite (x2).
  *   hopper (Hopplegs)   can't be hit in the air; strike while it is landed.
+ *   archer              keeps range and looses a shieldable shot; close the gap between volleys.
  */
 import { SPECIES, type Species, type SpeciesId } from "./foeDefs";
 
@@ -139,6 +140,12 @@ export function inFront(f: Foe, hx: number, hz: number, cos = 0.34) {
 /** Can a hit land right now, and for how much? (OoT weakness rules, see the header.) */
 export function hitRule(f: Foe, def: Species, hero: HeroIn): { ok: boolean; mult: number } {
   const open = f.st === "stun" || f.st === "recover";
+  // Gloomknight: front armour until half HP is chipped off; always open from behind
+  if (f.sp === "gloomknight") {
+    const plates = f.hp > def.hp * 0.5;
+    if (plates && !open && inFront(f, hero.x, hero.z, 0.35)) return { ok: false, mult: 1 };
+    return { ok: true, mult: open || !inFront(f, hero.x, hero.z, 0.2) ? 2 : 1 };
+  }
   if (def.guard && !open && inFront(f, hero.x, hero.z, 0.5)) return { ok: false, mult: 1 };
   switch (def.ai) {
     case "charger":
@@ -153,6 +160,8 @@ export function hitRule(f: Foe, def: Species, hero: HeroIn): { ok: boolean; mult
       return { ok: f.st !== "windup", mult: 1 };
     case "hopper":
       return { ok: f.y < 0.6, mult: open ? 2 : 1 };
+    case "archer":
+      return { ok: true, mult: f.st === "stun" || f.st === "recover" ? 2 : 1 };
   }
 }
 
@@ -330,6 +339,17 @@ function aiChase(f: Foe, def: Species, dt: number, dx: number, dz: number, d: nu
       }
       break;
     }
+    case "archer": {
+      turnTo(f, want, 6, dt);
+      // keep a shooting lane: back off if the hero is too close, close in if too far
+      if (d < 5.5) moveBy(f, (-dx / d) * def.speed * 1.1 * dt, (-dz / d) * def.speed * 1.1 * dt, solid);
+      else if (d > 11) moveBy(f, (dx / d) * def.speed * dt, (dz / d) * def.speed * dt, solid);
+      else if (f.hurtCool <= 0) {
+        set(f, "windup", 0.55);
+        ev.push({ k: "attack" });
+      }
+      break;
+    }
   }
 }
 
@@ -350,6 +370,7 @@ function aiWindup(f: Foe, def: Species, dt: number, dx: number, dz: number, d: n
   } else if (def.ai === "charger") set(f, "attack", 1.7);
   else if (def.ai === "brute") set(f, "attack", 0.28);
   else if (def.ai === "biter") set(f, "attack", 0.32);
+  else if (def.ai === "archer") set(f, "attack", 0.35);
   else set(f, "attack", 0.65);
   ev.push({ k: "attack" });
 }
@@ -436,6 +457,20 @@ function aiAttack(f: Foe, def: Species, dt: number, dx: number, dz: number, d: n
         set(f, "recover", 0.75);
         f.pose = 1; // squash on landing
       }
+      break;
+    }
+    case "archer": {
+      f.pose = 1;
+      // loosed arrow: a ranged shieldable hit if the hero is in front within bow range
+      if (f.age >= 0.12 && f.age - dt < 0.12 && hero && d < 14 && inFront(f, hero.x, hero.z, 0.55) && hero.y < 2.2) {
+        const blocked = hero.shieldBlocks;
+        contact(f, def, hero, ev);
+        if (blocked) {
+          set(f, "stun", 0.9);
+          return;
+        }
+      }
+      if (f.t <= 0) set(f, "recover", 1.1);
       break;
     }
   }

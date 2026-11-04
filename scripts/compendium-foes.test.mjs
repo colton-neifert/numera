@@ -29,7 +29,7 @@ test("names are original (no Nintendo names in game text)", () => {
 test("every species attacks a hero standing in reach, then recovers", () => {
   for (const sp of Object.keys(SPECIES)) {
     const f = makeFoe("t", sp, 0, 0, 2.3);
-    const d = SPECIES[sp].ai === "charger" ? 8 : SPECIES[sp].ai === "biter" ? 3 : 4;
+    const d = SPECIES[sp].ai === "charger" ? 8 : SPECIES[sp].ai === "biter" ? 3 : SPECIES[sp].ai === "archer" ? 8 : 4;
     const { seen, evs } = run(f, 8, (t, f) => hero(f.ai === "charger" ? 8 : 0, d));
     for (const s of ["windup", "attack", "recover"]) assert.ok(seen.has(s) || (s === "recover" && seen.has("stun")), `${sp} ${s} ${[...seen]}`);
     assert.ok(evs.some((e) => e.k === "attack"), `${sp} attack event`);
@@ -239,4 +239,38 @@ test("Stonesentry sleeps until you're close, its stone front glances, and it ope
   const h = makeFoe("st3", "stonesentry", 0, 0, 1);
   h.yaw = 0; h.st = "recover"; h.t = 0.6; h.y = 0;
   assert.ok(stepFoe(h, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && !e.glance), "landing opening");
+});
+
+// ---- batch 6
+test("Reedscale / Rattlebones Archer: shoot from range; a raised shield blocks the shot", () => {
+  for (const sp of ["reedarcher", "bonesarcher"]) {
+    const f = makeFoe("a", sp, 0, 0, 1);
+    const { seen, evs } = run(f, 8, hero(0, 8));
+    assert.ok(seen.has("windup") && seen.has("attack"), `${sp} ${[...seen]}`);
+    assert.ok(evs.some((e) => e.k === "hurtHero") || evs.some((e) => e.k === "attack"), `${sp} fires`);
+    const g = makeFoe("a2", sp, 0, 0, 1);
+    const blocked = run(g, 8, hero(0, 8, { shieldBlocks: true }));
+    assert.ok(blocked.evs.some((e) => e.k === "blocked") || blocked.seen.has("stun"), `${sp} shield`);
+  }
+});
+
+test("Gloomknight: front armour glances until half HP is chipped; back cuts always land", () => {
+  const f = makeFoe("g", "gloomknight", 0, 0, 1);
+  f.yaw = 0; f.st = "idle"; f.hp = SPECIES.gloomknight.hp;
+  assert.ok(stepFoe(f, dt, hero(0, 1.4, { slash: { x: 0, z: 0.7, r: 2 } }), null).some((e) => e.k === "struck" && e.glance), "front glances");
+  const g = makeFoe("g2", "gloomknight", 0, 0, 1);
+  g.yaw = 0; g.st = "idle";
+  assert.ok(stepFoe(g, dt, hero(0, -1.4, { slash: { x: 0, z: -0.7, r: 2 } }), null).some((e) => e.k === "struck" && !e.glance), "back lands");
+  const h = makeFoe("g3", "gloomknight", 0, 0, 1);
+  h.yaw = 0; h.st = "idle"; h.hp = 3; // plates off
+  assert.ok(stepFoe(h, dt, hero(0, 1.4, { slash: { x: 0, z: 0.7, r: 2 } }), null).some((e) => e.k === "struck" && !e.glance), "low-hp front lands");
+});
+
+test("Gilded Hangspinner: hard back glances; soft belly opens after the drop", () => {
+  const f = makeFoe("h", "gildedhang", 0, 0, 1);
+  f.yaw = 0; f.st = "idle"; f.y = 0;
+  assert.ok(stepFoe(f, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && e.glance));
+  const g = makeFoe("h2", "gildedhang", 0, 0, 1);
+  g.yaw = 0; g.st = "recover"; g.t = 0.8; g.y = 0;
+  assert.ok(stepFoe(g, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && !e.glance));
 });

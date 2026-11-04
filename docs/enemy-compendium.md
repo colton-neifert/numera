@@ -41,7 +41,7 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 5 | Wild Boar | Tuskrump | BATCH 1 | Green Vale meadows | charges in a straight line; side-step or shield it and it stuns itself, then cut |
 | 6 | Raptor | Dashclaw | BATCH 3 | Stoneback foothills | darting pecks; hit it as it lands from a leap |
 | 7 | Lizalfos | Green Fang / Grove Lizard | EXISTS | field + jail | parry, cut after its swing |
-| 8 | Lizalfos Archer | Reedscale Archer | PLANNED | Silverrun banks | shield the arrows, close the gap |
+| 8 | Lizalfos Archer | Reedscale Archer | BATCH 6 | Silverrun banks | shield the arrows, close the gap |
 | 9 | Keese | Flitwing | BATCH 1 | caves, woods at night | one cut / arrow / slingshot |
 | 10 | Blue Keese | Frostwing | BATCH 1 | the frozen north | one cut; its touch chills (slows you briefly) |
 | 11 | Red Keese | Cinderwing | BATCH 1 | Fire mountain | one cut; a hotter sting |
@@ -59,21 +59,21 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 23 | Bokoblin | Grubgob | BATCH 1 | Green Vale camps | club swing has a wind-up; shield it, then 3 cuts |
 | 24 | Moblin | Hogbrute | BATCH 3 | the gray fortress | big pig-goblin with a spear; dodge the thrust, hit its back |
 | 25 | Stalfos | Rattlebones | BATCH 3 | graveyard, ruins | it blocks; cut after its jump attack; falls apart into bones (no gore) |
-| 26 | Stalfos Archer | Rattlebones Archer | PLANNED | ruins | shield arrows |
-| 27 | Darknut | Gloomknight | PLANNED | castle dungeons | armour pieces fall off as you hit; go behind it |
-| 28 | Like Like | Gulpblob | PLANNED | caves | gulps your shield; cut it fast to get it back |
+| 26 | Stalfos Archer | Rattlebones Archer | BATCH 6 | ruins | shield arrows |
+| 27 | Darknut | Gloomknight | BATCH 6 | castle dungeons | armour pieces fall off as you hit; go behind it |
+| 28 | Like Like | Gulpblob | BATCH 5 | caves | gulps your shield; cut it fast to get it back |
 | 29 | Wallmaster | — | **SKIPPED** (Payton) | — | not built unless Payton asks |
-| 30 | Dodongo | Cragmaw | PLANNED | Fire mountain | feed it a bomb when it opens its mouth |
-| 31 | Dodongo Jr. | Cragpup | PLANNED | Fire mountain | sword or bomb |
+| 30 | Dodongo | Cragmaw | BATCH 6 | Fire mountain | feed it a bomb when it opens its mouth |
+| 31 | Dodongo Jr. | Cragpup | BATCH 6 | Fire mountain | sword or bomb |
 | 32 | Deku Baba | Snapvine | BATCH 1 | Green Vale + Whisperwood | it lunges to bite; cut it when it stretches out (or shield, then cut); leaves a stick |
-| 33 | Poe | Lanternwisp | PLANNED | the quiet street, graveyard at night | only visible in its lantern glow; cut the lantern |
+| 33 | Poe | Lanternwisp | BATCH 5 | the quiet street, graveyard at night | only visible in its lantern glow; cut the lantern |
 | 34 | Deku Scrub | Thorn Pod | EXISTS | Sun Hollow | shield reflects the seed |
 | 35 | Skulltula | Hangspinner | BATCH 4 | caves, tree hollows | turns its back after a drop; hit the soft back |
-| 36 | Gold Skulltula | Gilded Hangspinner | PLANNED | hidden walls | collect its golden token |
+| 36 | Gold Skulltula | Gilded Hangspinner | BATCH 6 | hidden walls | collect its golden token |
 | 37 | Bubble | Glimmerbub | PLANNED | dungeons | shield it to knock out its glow, then cut |
 | 38 | Wizzrobe | Hexrobe | PLANNED | Oddwick ruins | teleports; hit it right after it reappears / reflect its spell |
 | 39 | Dark Wizard | Duskmage | PLANNED | castle dungeon | reflect its dark orb with the shield |
-| 40 | ReDead | Shambler | PLANNED | the quiet street | slow, freezes you with a moan (no gore; mossy, clay look); hit from behind |
+| 40 | ReDead | Shambler | BATCH 5 | the quiet street | slow, freezes you with a moan (no gore; mossy, clay look); hit from behind |
 | 41 | Dead Hand | — | **SKIPPED** (Payton) | — | removed from the list |
 | 42 | Gibdo | Wrapwalker | PLANNED | the buried dunes tomb | fire unwraps it, then cut |
 | 43 | Mummy | Tomb Shuffler | PLANNED | the buried dunes tomb | slow; sword or fire |
@@ -84,10 +84,10 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 48 | Lantern Fish | Glowgulper | PLANNED | deep lake | hit the lure light |
 | 49 | Fish | Snapfin | PLANNED | Silverrun | jumps at you from the water; cut mid-air |
 | 50 | Stinger | Needlewasp | BATCH 3 | flower meadows | dives with its stinger; shield, then cut |
-| 51 | Armos | Stonesentry | PLANNED | the first road (statues) | wakes when touched; hit its back gem |
+| 51 | Armos | Stonesentry | BATCH 5 | the first road (statues) | wakes when touched; hit its back gem |
 | 52 | Armos Knight | Sentinel Knight | PLANNED | ancient road | arrows in the eye gem |
 | 53 | Giant Masked Man | Masked Colossus | PLANNED | ruins | knock the mask off with a bomb / arrow |
-| 54 | Mask Moblin | Masked Grubgob | PLANNED | goblin camps | knock the mask off first |
+| 54 | Mask Moblin | Masked Grubgob | BATCH 5 | goblin camps | knock the mask off first |
 | 55 | Pirate | Gullbrig | PLANNED | the lost island docks | parry, cut |
 | 56 | Rope | Ropesnap | BATCH 3 | tall grass | darts straight at you when you line up; side-step |
 | 57 | Bombchu | Fuse Mouse | PLANNED | the old machine | runs along floors; let it hit a wall |
@@ -99,7 +99,7 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 63 | Water Wizzrobe | Tidemage | PLANNED | Silverrun temple | reflect its water orb |
 | 64 | Earth Wizzrobe | Stonemage | PLANNED | Stoneback | hit it while it raises rocks |
 | 65 | Tornado | Whirlgust | PLANNED | windy hills | can't be cut; pull it apart with the hookshot / dodge |
-| 66 | Peahat | Buzzblade Bee | PLANNED | flower meadows | hit it when it lands to rest |
+| 66 | Peahat | Buzzblade Bee | BATCH 5 | flower meadows | hit it when it lands to rest |
 | 67 | Bubbles | Bubble Clutch | PLANNED | marsh | pop the bubbles one by one |
 | 68 | Zora | Finfolk Raider | PLANNED | Silverrun | fish-man; hit when it surfaces |
 | 69 | Zora Warrior | Finfolk Spearman | PLANNED | Silverrun | shield its spear, cut |
@@ -122,7 +122,8 @@ Totals: 77 cards · 2 skipped (Wallmaster, Dead Hand) · 75 kept · see the batc
 | 2 | Stingtail, Grit Ant, Shellbug, Webskitter, Hisslet, Rookbeak | `d262c92` | shots `enemies/b2/` |
 | 3 | Hogbrute, Rattlebones, Needlewasp, Ropesnap, Dashclaw, Brambleback | `a4ca955` | shots `enemies/b3/` |
 | 4 | Ironback Beetle, Snapshell, Boulderback, Coilcrusher, Broodweaver, Hangspinner | `bffe126` (+ z-target `641ddae`) | shells / coils / hangers; shots `enemies/b4/` + `batch4.png` |
-| 5 | Masked Grubgob, Stonesentry, Lanternwisp, Buzzblade Bee, Gulpblob, Shambler | (in progress) | claimed by the SCARY-pass agent; built scary from the start |
+| 5 | Masked Grubgob, Stonesentry, Lanternwisp, Buzzblade Bee, Gulpblob, Shambler | `467e332` | scary from the start; shots `enemies/b5/` |
+| 6 | Reedscale Archer, Rattlebones Archer, Gloomknight, Cragmaw, Cragpup, Gilded Hangspinner | (in progress) | archers + knight + dodongos + gold spider; shots `enemies/b6/` |
 
 ## Scary pass (Payton: "scary, not cute")
 

@@ -38,6 +38,27 @@ function shotHits(f: Foe, r: number) {
   return false;
 }
 
+/** Bomb / blast near a Cragmaw's open mouth (or any Cragpup): feeds / cracks it. */
+function bombNear(f: Foe, r: number) {
+  const gy = heightAt(f.x, f.z);
+  const mouthOpen = f.sp === "cragmaw" && (f.st === "windup" || f.st === "attack" || f.st === "recover" || f.st === "stun");
+  const pup = f.sp === "cragpup";
+  if (!mouthOpen && !pup) return false;
+  const reach = mouthOpen ? r + 1.4 : r + 1.1;
+  const mx = f.x + Math.sin(f.yaw) * (mouthOpen ? 1.2 : 0);
+  const mz = f.z + Math.cos(f.yaw) * (mouthOpen ? 1.2 : 0);
+  for (let i = live.bombs.length - 1; i >= 0; i--) {
+    const b = live.bombs[i]!;
+    if (Math.hypot(b.x - mx, b.z - mz) < reach && Math.abs(b.y - (gy + f.y + 0.7)) < 2.2) {
+      live.bombs.splice(i, 1);
+      return true;
+    }
+  }
+  const bl = live.blast;
+  if (bl && live.playT - bl.t < 0.35 && Math.hypot(bl.x - mx, bl.z - mz) < reach + 0.6) return true;
+  return false;
+}
+
 function FoeView({ L }: { L: Live }) {
   const root = useRef<THREE.Group>(null);
   const model = useMemo(() => modelFor(L.foe.sp), [L.foe.sp]);
@@ -114,15 +135,32 @@ export function CompendiumFoes() {
         continue;
       }
       const def = SPECIES[f.sp];
+      const ateBomb = bombNear(f, def.r * def.scale);
       const hero: HeroIn = {
         x: live.x,
         z: live.z,
         y: Math.max(0, live.y - gy),
         shieldBlocks: hasShield && live.shieldUp && shieldFacing(f.x, f.z),
         slash: live.slash ? { x: live.slash.x, z: live.slash.z, r: live.slash.r ?? 2 } : null,
-        shot: shotHits(f, def.r * def.scale),
-        power,
+        shot: shotHits(f, def.r * def.scale) || (ateBomb && f.sp === "cragpup"),
+        power: ateBomb && f.sp === "cragmaw" ? 8 : power,
       };
+      // Cragmaw: a bomb in the open mouth cracks it open (big damage + long stun)
+      if (ateBomb && f.sp === "cragmaw" && f.st !== "gone" && f.st !== "defeat") {
+        f.hp -= 4;
+        f.noticed = true;
+        f.hitCool = 0.4;
+        L.flash = 0.18;
+        if (!live.hint) live.hint = def.tip;
+        if (f.hp <= 0) {
+          f.st = "defeat"; f.t = 0.6; f.age = 0;
+          compendiumStats.defeated[f.sp] = (compendiumStats.defeated[f.sp] ?? 0) + 1;
+          sfx.foeDown();
+        } else {
+          f.st = "stun"; f.t = 1.8; f.age = 0;
+          sfx.hit();
+        }
+      }
       const px = f.x, pz = f.z;
       const ev = stepFoe(f, dt, gs.hp > 0 && !live.mounted ? hero : { ...hero, slash: live.mounted ? hero.slash : null }, solid.current);
       // ground foes stay out of ponds and creeks (flyers cross them)

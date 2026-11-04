@@ -2,13 +2,14 @@
  * Run 177 COMPENDIUM: Payton's "Numeria Enemy Compendium" foes (docs/enemy-compendium.md). Original names only.
  * Pure data, shared by the brain (foeBrain.ts), the models (foeModels.tsx) and the tests.
  */
-export type FoeAi = "charger" | "flyer" | "brute" | "biter" | "hopper";
+export type FoeAi = "charger" | "flyer" | "brute" | "biter" | "hopper" | "archer";
 export type SpeciesId =
   | "tuskrump" | "flitwing" | "frostwing" | "cinderwing" | "grubgob" | "snapvine" | "hopplegs" | "emberhop"
   | "stingtail" | "gritant" | "shellbug" | "webskitter" | "hisslet" | "rookbeak"
   | "hogbrute" | "rattlebones" | "needlewasp" | "ropesnap" | "dashclaw" | "brambleback"
   | "ironback" | "snapshell" | "boulderback" | "coilcrusher" | "broodweaver" | "hangspinner"
-  | "maskedgob" | "stonesentry" | "lanternwisp" | "buzzbee" | "gulpblob" | "shambler";
+  | "maskedgob" | "stonesentry" | "lanternwisp" | "buzzbee" | "gulpblob" | "shambler"
+  | "reedarcher" | "bonesarcher" | "gloomknight" | "cragmaw" | "cragpup" | "gildedhang";
 export type DropKind = "coin" | "heart" | "seed" | "arrow";
 
 export type Species = {
@@ -204,6 +205,38 @@ export const SPECIES: Record<SpeciesId, Species> = {
     tip: "Shambler! Slow, but its grab hurts. Circle behind it and cut, or strike after it lunges.",
     drops: [["coin", 5, 3], ["heart", 1, 2], ["arrow", 5, 1]], poof: "ash",
   },
+  // ---- batch 6
+  reedarcher: {
+    id: "reedarcher", name: "Reedscale Archer", card: "Lizalfos Archer", ai: "archer", hp: 3, dmg: 3, sight: 18, speed: 3.2, r: 0.7, scale: 1,
+    tip: "Reedscale Archer! Raise your shield to catch its arrows, then close the gap and cut.",
+    drops: [["arrow", 5, 3], ["coin", 5, 2], ["heart", 1, 2]], poof: "leaf",
+  },
+  bonesarcher: {
+    id: "bonesarcher", name: "Rattlebones Archer", card: "Stalfos Archer", ai: "archer", hp: 3, dmg: 3, sight: 17, speed: 2.8, r: 0.7, scale: 1,
+    tip: "Rattlebones Archer! Shield its bone arrows, then rush in while it nocks another.",
+    drops: [["arrow", 5, 3], ["coin", 5, 2], ["heart", 1, 1]], poof: "dust",
+  },
+  gloomknight: {
+    id: "gloomknight", name: "Gloomknight", card: "Darknut", ai: "brute", hp: 8, dmg: 6, sight: 13, speed: 2.0, r: 1.0, scale: 1.15, guard: true,
+    tip: "Gloomknight! Its armour shrugs off front cuts. Chip the plates off, then slip behind it and strike.",
+    drops: [["coin", 20, 2], ["heart", 1, 3], ["coin", 5, 2]], poof: "spark",
+  },
+  cragmaw: {
+    id: "cragmaw", name: "Cragmaw", card: "Dodongo", ai: "biter", hp: 6, dmg: 5, sight: 12, speed: 2.4, r: 1.15, scale: 1.2, guard: true,
+    tip: "Cragmaw! When it opens its jaws, feed it a bomb. The blast leaves it open — then cut.",
+    drops: [["coin", 20, 1], ["coin", 5, 3], ["heart", 1, 3]], poof: "ash",
+  },
+  cragpup: {
+    id: "cragpup", name: "Cragpup", card: "Dodongo Jr.", ai: "charger", hp: 2, dmg: 3, sight: 11, speed: 7.5, r: 0.65, scale: 0.85,
+    tip: "Cragpup! A quick sword cut stops it, or toss a bomb and let it run into the blast.",
+    drops: [["coin", 1, 3], ["heart", 1, 2], ["none", 0, 1]], poof: "ash",
+  },
+  gildedhang: {
+    id: "gildedhang", name: "Gilded Hangspinner", card: "Gold Skulltula", ai: "hopper", hp: 3, dmg: 3, sight: 12, speed: 5.5, r: 0.85, scale: 1, guard: true,
+    tip: "Gilded Hangspinner! Wait until it turns and shows its soft belly, then cut — it leaves a golden token.",
+    drops: [["coin", 20, 4], ["coin", 5, 2], ["heart", 1, 1]], poof: "spark",
+  },
+
 };
 
 export type Spawn = { id: string; sp: SpeciesId; x: number; z: number; region: string };
@@ -288,4 +321,17 @@ export const SPAWNS: Spawn[] = [
   { id: "gulp-0", sp: "gulpblob", x: -40, z: -150, region: "Pond hollow" },
   { id: "sham-0", sp: "shambler", x: -100, z: 140, region: "Haunted rise" },
   { id: "sham-1", sp: "shambler", x: -90, z: 150, region: "Haunted rise" },
+  // batch 6 (meadow stand-ins for Silverrun / ruins / castle / Fire mountain / hidden walls)
+  { id: "rarch-0", sp: "reedarcher", x: -30, z: -160, region: "Silverrun banks" },
+  { id: "rarch-1", sp: "reedarcher", x: 40, z: -165, region: "Silverrun banks" },
+  { id: "barch-0", sp: "bonesarcher", x: -160, z: 100, region: "Rocky rise ruins" },
+  { id: "barch-1", sp: "bonesarcher", x: -130, z: 125, region: "Rocky rise ruins" },
+  { id: "gloom-0", sp: "gloomknight", x: 160, z: 50, region: "East keep path" },
+  { id: "gloom-1", sp: "gloomknight", x: 170, z: 60, region: "East keep path" },
+  { id: "crag-0", sp: "cragmaw", x: 190, z: 110, region: "East crags" },
+  { id: "pup-0", sp: "cragpup", x: 200, z: 100, region: "East crags" },
+  { id: "pup-1", sp: "cragpup", x: 185, z: 118, region: "East crags" },
+  { id: "gild-0", sp: "gildedhang", x: -200, z: 55, region: "West woods hollow" },
+  { id: "gild-1", sp: "gildedhang", x: -185, z: -55, region: "West woods" },
 ];
+

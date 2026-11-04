@@ -86,6 +86,92 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       head.rotation.set(headX, headY, 0);
       break;
     }
+    case "reedarcher":
+    case "bonesarcher": {
+      const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
+      const bones = sp === "bonesarcher";
+      let walk = 0, amp = 0, lean = 0.08, roll = 0, draw = -0.35, pull = -0.4, headY = 0, headX = 0, drop = 0;
+      if (st === "idle") { headY = Math.sin(c * 0.9) * 0.4; draw = -0.5 + Math.sin(c * 1.2) * 0.05; }
+      if (st === "move") { walk = c * (bones ? 8 : 7); amp = 0.5; roll = Math.sin(walk) * 0.08; }
+      if (st === "windup") {
+        const u = Math.min(1, age / 0.5);
+        draw = -0.35 - 1.4 * u; pull = -0.4 - 1.6 * u; lean = -0.1 * u; headX = -0.15;
+      }
+      if (st === "attack") { draw = -1.7 + Math.min(1, age / 0.1) * 1.5; pull = 0.3; lean = 0.15; } // release
+      if (st === "recover") { draw = -0.2; pull = -0.2; lean = 0.12; }
+      if (st === "stun") { roll = Math.sin(c * 6) * 0.18; headY = Math.sin(c * 7) * 0.4; draw = 0.2; }
+      if (st === "hit") { lean = -0.3; roll = Math.sin(age * 30) * 0.15; }
+      if (st === "defeat") { lean = bones ? 0 : -Math.min(1.4, age * 3); drop = bones ? Math.min(1, age * 2.2) : 0; }
+      ll.rotation.x = Math.sin(walk) * amp;
+      lr.rotation.x = -Math.sin(walk) * amp;
+      al.rotation.set(pull, 0.4, -0.3 - drop * 0.8);
+      ar.rotation.set(draw, 0, 0.2 + drop * 0.8);
+      body.rotation.set(lean, 0, roll);
+      body.scale.set(1, 1 - drop * 0.5, 1);
+      body.position.y = (bones ? 0.48 : 0.42) + Math.abs(Math.sin(walk)) * 0.04 - drop * 0.25;
+      head.rotation.set(headX + drop * 0.7, headY, drop * 0.5);
+      break;
+    }
+    case "gloomknight": {
+      const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
+      const chest = parts["chest"], pl = parts["pauldronL"], pr = parts["pauldronR"];
+      let walk = 0, amp = 0, lean = 0.1, roll = 0, wep = -0.3, guard = -0.5, headY = 0, headX = 0;
+      if (st === "idle") { headY = Math.sin(c * 0.6) * 0.35; wep += Math.sin(c * 1.2) * 0.04; }
+      if (st === "move") { walk = c * 5.5; amp = 0.4; roll = Math.sin(walk) * 0.06; }
+      if (st === "windup") { const u = Math.min(1, age / 0.5); wep = -0.3 - 2.0 * u; lean = -0.15 * u; guard = -0.2; }
+      if (st === "attack") { const u = Math.min(1, age / 0.12); wep = -2.3 + 3.2 * u; lean = 0.35 * u; }
+      if (st === "recover") { wep = 0.8; lean = 0.3; guard = 0.2; headX = 0.15; }
+      if (st === "stun") { roll = Math.sin(c * 5) * 0.15; guard = 0.3; wep = 0.2; lean = -0.1; }
+      if (st === "hit") { lean = -0.28; roll = Math.sin(age * 28) * 0.12; }
+      if (st === "defeat") { lean = -Math.min(1.5, age * 2.8); wep = 0.5; }
+      ll.rotation.x = Math.sin(walk) * amp;
+      lr.rotation.x = -Math.sin(walk) * amp;
+      al.rotation.set(guard - Math.sin(walk) * amp * 0.25, 0.3, -0.2);
+      ar.rotation.set(wep, 0, 0.15);
+      body.rotation.set(lean, 0, roll);
+      body.position.y = 0.5 + Math.abs(Math.sin(walk)) * 0.04;
+      head.rotation.set(headX, headY, 0);
+      // armour plates fall away as HP is chipped (pose reads f.hp vs species max)
+      const maxHp = SPECIES[sp].hp;
+      const plates = Math.max(0, Math.min(1, (f.hp - 1) / Math.max(1, maxHp * 0.55)));
+      if (chest) chest.scale.setScalar(plates > 0.55 ? 1 : 0.001);
+      if (pl) pl.scale.setScalar(plates > 0.25 ? 1 : 0.001);
+      if (pr) pr.scale.setScalar(plates > 0.4 ? 1 : 0.001);
+      break;
+    }
+    case "cragmaw": {
+      const body = P("body"), head = P("head"), jaw = P("jaw");
+      let bob = Math.sin(c * 1.6) * 0.02, pitch = 0.05, roll = 0, open = 0.1 + Math.sin(c * 1.4) * 0.05, rear = 0;
+      if (st === "move") { bob = Math.abs(Math.sin(c * 7)) * 0.05; pitch = 0.1; }
+      if (st === "windup") { rear = Math.min(1, age / 0.4); open = 0.85 * rear; pitch = -0.15; }
+      if (st === "attack") { open = age < 0.12 ? 1 : 0.15; pitch = 0.25; rear = 0.3; }
+      if (st === "recover") { open = 0.35; pitch = 0.15; } // mouth still ajar: bomb window
+      if (st === "stun") { roll = Math.sin(c * 6) * 0.2; open = 0.7; }
+      if (st === "hit") { roll = Math.sin(age * 30) * 0.15; open = 0.4; }
+      if (st === "defeat") { roll = Math.min(1.4, age * 2.8); open = 0.5; }
+      body.position.y = 0.7 + bob + rear * 0.15;
+      body.rotation.set(pitch, 0, roll);
+      head.rotation.x = -rear * 0.25 + (st === "attack" ? 0.2 : 0);
+      jaw.rotation.x = open * 0.9;
+      break;
+    }
+    case "cragpup": {
+      const body = P("body"), head = P("head");
+      let gait = 0, amp = 0, bob = 0, headX = Math.sin(c * 1.5) * 0.15, pitch = 0.05, roll = 0;
+      if (st === "idle") bob = Math.sin(c * 2.2) * 0.015;
+      if (st === "move") { gait = c * 10; amp = 0.1; bob = Math.abs(Math.sin(c * 10)) * 0.05; }
+      if (st === "windup") { headX = 0.35; pitch = -0.1; }
+      if (st === "attack") { gait = c * 16; bob = Math.abs(Math.sin(c * 16)) * 0.1; pitch = 0.15; headX = 0.4; }
+      if (st === "recover") { pitch = -0.12; headX = -0.1; }
+      if (st === "stun") { roll = Math.sin(c * 7) * 0.2; }
+      if (st === "hit") { roll = Math.sin(age * 35) * 0.2; pitch = -0.2; }
+      if (st === "defeat") { roll = Math.min(1.5, age * 3.2); }
+      body.position.y = 0.42 + bob;
+      body.rotation.set(pitch, 0, roll + Math.sin(gait) * amp);
+      head.rotation.x = headX;
+      break;
+    }
+
     case "snapvine": {
       const stem = P("stem"), ju = P("jawU"), jl = P("jawL");
       let bend = Math.sin(c * 1.4) * 0.12, stretch = 1, open = 0.25 + Math.sin(c * 2.2) * 0.15, twist = Math.sin(c * 0.9) * 0.3;
@@ -157,10 +243,11 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
     }
     case "webskitter":
     case "broodweaver":
-    case "hangspinner": {
+    case "hangspinner":
+    case "gildedhang": {
       const body = P("body"), ll = P("legsL"), lr = P("legsR");
       const big = sp === "broodweaver";
-      const hang = sp === "hangspinner";
+      const hang = sp === "hangspinner" || sp === "gildedhang";
       let crouch = Math.sin(c * 3) * 0.02, splay = 0, skit = 0, roll = 0, flip = 0;
       if (st === "move") skit = Math.sin(c * (big ? 14 : 18)) * (big ? 0.14 : 0.18);
       if (st === "windup") { crouch = -0.2 * Math.min(1, age / 0.3); splay = 0.2; }
