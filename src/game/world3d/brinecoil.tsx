@@ -588,7 +588,7 @@ function cryptCollide() {
 
 const N = 18;
 const RINGED = [4, 7, 10, 13];
-const PLATES = 15;
+const PLATES = 18;
 const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
@@ -1330,9 +1330,10 @@ function Serpent() {
         _bx.crossVectors(f.d, f.t).normalize();
         _m.makeBasis(_bx, f.d, f.t);
         _q.setFromRotationMatrix(_m);
-        const sc = vis * (0.75 + f.r * 0.5);
-        _s.set(sc, sc * (1.05 - u * 0.25), sc);
-        _v.copy(f.p).addScaledVector(f.d, f.r * 0.86);
+        // Run 177 BRINE_SPIKES: taller dorsal fins; shrink toward the tail
+        const sc = vis * (0.95 + f.r * 0.55);
+        _s.set(sc * 0.9, sc * (1.35 - u * 0.2), sc * 0.85);
+        _v.copy(f.p).addScaledVector(f.d, f.r * 0.92);
         _m.compose(_v, _q, _s);
         pm.setMatrixAt(i, _m);
       }

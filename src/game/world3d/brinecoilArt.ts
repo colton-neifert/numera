@@ -206,18 +206,21 @@ export function makeFrames() {
   return Array.from({ length: TUBE_RINGS }, () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), d: new THREE.Vector3(), s: new THREE.Vector3(), r: 1 }));
 }
 
-/** A ridge plate for the back (instanced): a swept, curved blade, local +y = out of the back, +z = toward the head. */
+/** A dorsal spike for the back (instanced): tall pointed fin, local +y = out of the back, +z = toward the head.
+ *  Run 177 BRINE_SPIKES: taller orange-tipped spikes matching the design's arched-tail ridge (not flat teal plates). */
 export function plateGeo() {
   const sh = new THREE.Shape();
-  sh.moveTo(-0.55, 0);
-  sh.quadraticCurveTo(-0.35, 0.55, 0.25, 0.85);
-  sh.quadraticCurveTo(0.12, 0.42, 0.55, 0);
-  sh.lineTo(-0.55, 0);
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 1, curveSegments: 6 });
-  g.translate(0, 0, -0.07);
-  // shape is in xy; we want length along z: rotate so shape-x -> z
+  // tall triangle-ish fin: wide base, sharp tip up
+  sh.moveTo(-0.42, 0);
+  sh.lineTo(-0.18, 0.55);
+  sh.quadraticCurveTo(-0.05, 1.35, 0.02, 1.7); // tip
+  sh.quadraticCurveTo(0.12, 1.05, 0.38, 0);
+  sh.lineTo(-0.42, 0);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1, curveSegments: 5 });
+  g.translate(0, 0, -0.06);
   g.rotateY(-Math.PI / 2);
-  paintGeo(g, PAL.plate, 0.08, 4, PAL.plateEdge);
+  // teal base -> orange tip (crown colour) so the ridge reads as the design's orange dorsal spikes
+  paintGeo(g, PAL.plate, 0.1, 4, PAL.crown);
   return g;
 }
 
