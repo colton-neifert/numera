@@ -108,9 +108,9 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 72 | Thorny | Brambleback | BATCH 3 | Whisperwood | spines out = don't touch; hit when spines go in |
 | 73 | Plant Golem (moss) | Mossgolem | BATCH 10 | Whisperwood | fire, or hit the glowing core |
 | 74 | Plant Golem (stone-leaf) | Thornhulk | BATCH 10 | Whisperwood deep | hit the core |
-| 75 | Rock Golem | Rubblehulk | PLANNED | Stoneback | bombs |
-| 76 | Stone Talus | Cairn Titan | PLANNED | Stoneback summit | climb / bomb the glowing ore on its back |
-| 77 | Volcanic Golem | Magmahulk | PLANNED | Fire mountain | ice / cool it with water, then bombs |
+| 75 | Rock Golem | Rubblehulk | BATCH 11 | Stoneback | bombs |
+| 76 | Stone Talus | Cairn Titan | BATCH 11 | Stoneback summit | climb / bomb the glowing ore on its back |
+| 77 | Volcanic Golem | Magmahulk | BATCH 11 | Fire mountain | ice / cool it with water, then bombs |
 
 Totals: 77 cards · 2 skipped (Wallmaster, Dead Hand) · 75 kept · see the batch log below for what is built.
 
@@ -128,6 +128,7 @@ Totals: 77 cards · 2 skipped (Wallmaster, Dead Hand) · 75 kept · see the batc
 | 8 | Glowgulper, Snapfin, Sentinel Knight, Masked Colossus, Gullbrig, Fuse Mouse | `d0f8a42` (+ models `0729363`) | fish, statue knight, colossus, pirate, bomb-mouse; shots `enemies/b8/` + `batch8.png` |
 | 9 | Blastbloom, Bomblet, Blaze Jelly, Frost Jelly, Tidemage, Stonemage | `65051e4` (+ models `507119f`) | bomb-plant, mini-bomb, fire/ice jellies, water/earth casters; shots `enemies/b9/` + `batch9.png` |
 | 10 | Whirlgust, Bubble Clutch, Finfolk Raider, Finfolk Spearman, Mossgolem, Thornhulk | `838f10c` (+ models `e7fcd4b`) | tornado, bubbles, fish-folk, plant golems; shots `enemies/b10/` + `batch10.png` |
+| 11 | Rubblehulk, Cairn Titan, Magmahulk | `PENDING` | rock/talus/volcanic golems; shots `enemies/b11/` + `batch11.png` |
 
 ## Scary pass (Payton: "scary, not cute")
 

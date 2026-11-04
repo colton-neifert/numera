@@ -1,0 +1,164 @@
+{
+  "species": {
+    "rubblehulk": {
+      "sp": "rubblehulk",
+      "id": "rub-0",
+      "calm": {
+        "st": "idle",
+        "x": 205,
+        "z": -35,
+        "y": 0,
+        "gy": 3.198957003712393
+      },
+      "calls": {
+        "on": 1097,
+        "off": 1085,
+        "foes": 12
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 9,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-rub-0",
+      "fight": {
+        "hp": [
+          6,
+          5,
+          3,
+          2,
+          1,
+          -1
+        ],
+        "swings": 10,
+        "glances0": 0,
+        "gone": true,
+        "secs": 8.6,
+        "glances": 12,
+        "drops": 5,
+        "lastDrop": {
+          "id": "cf-rub-0-18.95",
+          "kind": "coin",
+          "x": 206.81122754413647,
+          "z": -34.95124544631196,
+          "y": 0.55,
+          "n": 5
+        }
+      }
+    },
+    "cairntitan": {
+      "sp": "cairntitan",
+      "id": "cairn-0",
+      "calm": {
+        "st": "idle",
+        "x": -100,
+        "z": 115,
+        "y": 0,
+        "gy": 13.785990124024277
+      },
+      "calls": {
+        "on": 73,
+        "off": 55,
+        "foes": 18
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 5,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-hop-1",
+      "fight": {
+        "hp": [
+          8,
+          7,
+          6,
+          4,
+          3,
+          2,
+          0
+        ],
+        "swings": 12,
+        "glances0": 12,
+        "gone": true,
+        "secs": 10.9,
+        "glances": 5,
+        "drops": 2,
+        "lastDrop": {
+          "id": "cf-cairn-0-41.45",
+          "kind": "coin",
+          "x": -97.60788186010066,
+          "z": 115.03497407630879,
+          "y": 0.55,
+          "n": 5
+        }
+      }
+    },
+    "magmahulk": {
+      "sp": "magmahulk",
+      "id": "magma-0",
+      "calm": {
+        "st": "move",
+        "x": 194.86877091173426,
+        "z": 120.73854782019953,
+        "y": 0,
+        "gy": 2.370957135152609
+      },
+      "calls": {
+        "on": 1187,
+        "off": 1166,
+        "foes": 21
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 3,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-magma-0",
+      "fight": {
+        "hp": [
+          7,
+          6,
+          5,
+          3,
+          2,
+          1,
+          -1
+        ],
+        "swings": 12,
+        "glances0": 17,
+        "gone": true,
+        "secs": 10.9,
+        "glances": 6,
+        "drops": 2,
+        "lastDrop": {
+          "id": "cf-magma-0-64.60",
+          "kind": "coin",
+          "x": 197.56487853090658,
+          "z": 120.75737529483352,
+          "y": 0.55,
+          "n": 5
+        }
+      }
+    }
+  },
+  "errors": [],
+  "pass": true
+}
