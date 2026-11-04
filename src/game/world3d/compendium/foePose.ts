@@ -51,6 +51,8 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
     case "glimmerbub":
     case "hexrobe":
     case "duskmage":
+    case "tidemage":
+    case "stonemage":
     case "glowgulper":
     case "snapfin": {
       const body = P("body"), wl = P("wingL"), wr = P("wingR");
@@ -69,19 +71,20 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       if (sp === "needlewasp") { const b = Math.sin(c * 42) * 0.55; wr.rotation.set(0, -0.2, b); wl.rotation.set(0, 0.2, -b); if (st === "attack") body.rotation.x = 1.0; } // buzzing, stinger-first dive
       if (sp === "rookbeak") { wr.rotation.z *= 0.7; wl.rotation.z *= 0.7; if (st === "idle" || st === "move") body.rotation.z = Math.sin(c * 0.9) * 0.25; } // big slow wingbeats, banking glide
       if (sp === "glimmerbub") { const b = Math.sin(c * 8) * 0.35; wr.rotation.set(0.2, -0.3, b); wl.rotation.set(0.2, 0.3, -b); body.rotation.z = Math.sin(c * 1.5) * 0.15; if (st === "attack") body.rotation.x = 0.5; }
-      if (sp === "hexrobe" || sp === "duskmage") {
+      if (sp === "hexrobe" || sp === "duskmage" || sp === "tidemage" || sp === "stonemage") {
         const cast = st === "windup" ? -1.6 * Math.min(1, age / 0.45) : st === "attack" ? 0.4 : -0.4 + Math.sin(c * 1.2) * 0.08;
         wr.rotation.set(cast, 0, 0.2); wl.rotation.set(-0.5 + Math.sin(c * 1.5) * 0.15, 0, -0.2);
         body.rotation.y = st === "attack" ? Math.sin(age * 20) * 0.1 : Math.sin(c * 0.8) * 0.1;
         if (st === "hit" || st === "stun") body.rotation.y = Math.sin(c * 10) * 0.4; // blink wobble
         if (st === "defeat") body.rotation.x = Math.min(1.2, age * 2.5);
       }
-      body.position.y = Math.sin(c * (sp === "rookbeak" ? 7 : sp === "hexrobe" || sp === "duskmage" ? 3 : 15)) * 0.05;
+      body.position.y = Math.sin(c * (sp === "rookbeak" ? 7 : sp === "hexrobe" || sp === "duskmage" || sp === "tidemage" || sp === "stonemage" ? 3 : 15)) * 0.05;
       break;
     }
     case "grubgob":
     case "maskedgob":
-    case "gullbrig": {
+    case "gullbrig":
+    case "bomblet": {
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
       let walk = 0, amp = 0, lean = 0.14, roll = 0, club = -0.25, headY = 0, headX = 0;
       if (st === "idle") { headY = Math.sin(c * 0.8) * 0.6; club = -0.6 + Math.sin(c * 1.5) * 0.05; }
@@ -97,7 +100,7 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       al.rotation.set(-Math.sin(walk) * amp * 0.6, 0, -0.25);
       ar.rotation.set(club, 0, 0.15);
       body.rotation.set(lean, 0, roll);
-      body.position.y = 0.42 + Math.abs(Math.sin(walk)) * 0.05 + (st === "idle" ? Math.sin(c * 2.2) * 0.01 : 0);
+      body.position.y = (sp === "bomblet" ? 0.35 : 0.42) + Math.abs(Math.sin(walk)) * 0.05 + (st === "idle" ? Math.sin(c * 2.2) * 0.01 : 0);
       head.rotation.set(headX, headY, 0);
       break;
     }
@@ -461,8 +464,26 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       }
       break;
     }
+
+    case "blastbloom": {
+      const base = P("base"), stem = P("stem"), body = P("body");
+      let sway = Math.sin(c * 1.4) * 0.08, bob = Math.sin(c * 2.2) * 0.02, lean = 0;
+      if (st === "windup") { lean = -0.15 * Math.min(1, age / 0.35); sway = 0; }
+      if (st === "attack") { lean = 0.45; bob = 0.05; }
+      if (st === "recover") { lean = 0.2; sway = Math.sin(c * 6) * 0.1; }
+      if (st === "hit" || st === "stun") { sway = Math.sin(age * 30) * 0.2; }
+      if (st === "defeat") { lean = Math.min(1.2, age * 2.5); bob = -age * 0.2; }
+      base.rotation.set(0, Math.sin(c * 0.5) * 0.05, 0);
+      stem.rotation.set(lean * 0.4 + sway * 0.3, 0, sway);
+      body.rotation.set(lean * 0.5, Math.sin(c * 1.1) * 0.1, sway * 0.5);
+      body.position.y = 0.95 + bob;
+      break;
+    }
+
     case "hopplegs":
-    case "emberhop": {
+    case "emberhop":
+    case "blazejelly":
+    case "frostjelly": {
       const body = P("body");
       const legs = [P("leg0"), P("leg1"), P("leg2"), P("leg3")];
       let crouch = Math.sin(c * 3) * 0.03, splay = 0, tuck = 0, flip = 0, squash = 1;
@@ -472,7 +493,7 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       if (st === "recover") { const u = Math.min(1, age / 0.25); crouch = -0.25 * (1 - u); splay = 0.3 * (1 - u); squash = 0.78 + 0.22 * u; }
       if (st === "stun" || st === "hit") { flip = st === "hit" ? Math.sin(age * 30) * 0.3 : Math.PI * Math.min(1, age * 4); }
       if (st === "defeat") { flip = Math.PI * Math.min(1, age * 3); tuck = 0.8; }
-      body.position.y = 0.62 + crouch;
+      body.position.y = (sp === "blazejelly" || sp === "frostjelly" ? 0.4 : 0.62) + crouch;
       body.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
       body.rotation.set(0, 0, flip);
       legs.forEach((l, i) => {

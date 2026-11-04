@@ -11,7 +11,8 @@ export type SpeciesId =
   | "maskedgob" | "stonesentry" | "lanternwisp" | "buzzbee" | "gulpblob" | "shambler"
   | "reedarcher" | "bonesarcher" | "gloomknight" | "cragmaw" | "cragpup" | "gildedhang"
   | "glimmerbub" | "hexrobe" | "duskmage" | "wrapwalker" | "tombshuffler" | "ironhulk"
-  | "glowgulper" | "snapfin" | "sentinelnight" | "maskedcolossus" | "gullbrig" | "fusemouse";
+  | "glowgulper" | "snapfin" | "sentinelnight" | "maskedcolossus" | "gullbrig" | "fusemouse"
+  | "blastbloom" | "bomblet" | "blazejelly" | "frostjelly" | "tidemage" | "stonemage";
 export type DropKind = "coin" | "heart" | "seed" | "arrow";
 
 export type Species = {
@@ -301,6 +302,40 @@ export const SPECIES: Record<SpeciesId, Species> = {
     drops: [["none", 0, 2], ["coin", 1, 2], ["heart", 1, 1]], poof: "ash",
   },
 
+
+  // ---- batch 9
+  blastbloom: {
+    id: "blastbloom", name: "Blastbloom", card: "Bomb Flower", ai: "biter", hp: 1, dmg: 0, sight: 3.5, speed: 0, r: 0.7, scale: 1,
+    tip: "Blastbloom! Pick the bomb fruit and throw it — a plant, not a foe.",
+    drops: [["none", 0, 2], ["coin", 1, 2], ["heart", 1, 1]], poof: "ash",
+  },
+  bomblet: {
+    id: "bomblet", name: "Bomblet", card: "Mini Bomb", ai: "charger", hp: 1, dmg: 4, sight: 12, speed: 8.5, r: 0.45, scale: 0.85,
+    tip: "Bomblet! Kick it away or cut it before the fuse burns down.",
+    drops: [["none", 0, 2], ["coin", 1, 2], ["heart", 1, 1]], poof: "ash",
+  },
+  blazejelly: {
+    id: "blazejelly", name: "Blaze Jelly", card: "Flame Chuchu", ai: "hopper", hp: 2, dmg: 4, sight: 12, speed: 5.5, r: 0.7, scale: 1, guard: true,
+    tip: "Blaze Jelly! Wait for the flame to go out, then cut it.",
+    drops: [["coin", 1, 2], ["coin", 5, 1], ["heart", 1, 2]], poof: "ash",
+  },
+  frostjelly: {
+    id: "frostjelly", name: "Frost Jelly", card: "Ice Chuchu", ai: "hopper", hp: 2, dmg: 3, sight: 12, speed: 5.0, r: 0.7, scale: 1, guard: true,
+    tip: "Frost Jelly! Melt it with fire, then cut.",
+    drops: [["coin", 1, 2], ["heart", 1, 2], ["none", 0, 1]], poof: "frost",
+  },
+  tidemage: {
+    id: "tidemage", name: "Tidemage", card: "Water Wizzrobe", ai: "flyer", hp: 3, dmg: 4, sight: 14, speed: 3.6, r: 0.7, scale: 1,
+    tip: "Tidemage! Reflect its water orb with your shield, then strike.",
+    drops: [["coin", 5, 2], ["heart", 1, 2], ["arrow", 5, 1]], poof: "frost",
+  },
+  stonemage: {
+    id: "stonemage", name: "Stonemage", card: "Earth Wizzrobe", ai: "flyer", hp: 3, dmg: 4, sight: 14, speed: 3.2, r: 0.75, scale: 1.05,
+    tip: "Stonemage! Hit it while it raises rocks — that is when its guard is down.",
+    drops: [["coin", 5, 2], ["heart", 1, 2], ["coin", 1, 2]], poof: "dust",
+  },
+
+
 };
 
 export type Spawn = { id: string; sp: SpeciesId; x: number; z: number; region: string };
@@ -417,6 +452,20 @@ export const SPAWNS: Spawn[] = [
   { id: "gull-1", sp: "gullbrig", x: 175, z: -45, region: "East meadow" },
   { id: "fuse-0", sp: "fusemouse", x: 215, z: -15, region: "Stone Road flats" },
   { id: "fuse-1", sp: "fusemouse", x: 208, z: 0, region: "Stone Road flats" },
+  // batch 9
+  { id: "blast-0", sp: "blastbloom", x: 188, z: 95, region: "East crags" },
+  { id: "blast-1", sp: "blastbloom", x: 200, z: 88, region: "East crags" },
+  { id: "blet-0", sp: "bomblet", x: 220, z: -8, region: "Stone Road flats" },
+  { id: "blet-1", sp: "bomblet", x: 212, z: 8, region: "Stone Road flats" },
+  { id: "blaze-0", sp: "blazejelly", x: 192, z: 105, region: "East crags" },
+  { id: "blaze-1", sp: "blazejelly", x: 178, z: 112, region: "East crags" },
+  { id: "frost-0", sp: "frostjelly", x: -35, z: 145, region: "North cliffs" },
+  { id: "frost-1", sp: "frostjelly", x: -25, z: 152, region: "North cliffs" },
+  { id: "tide-0", sp: "tidemage", x: -30, z: -160, region: "Pond bank" },
+  { id: "tide-1", sp: "tidemage", x: 10, z: -168, region: "Pond bank" },
+  { id: "stone-0", sp: "stonemage", x: 100, z: 55, region: "Old road statues" },
+  { id: "stone-1", sp: "stonemage", x: 118, z: 48, region: "Old road statues" },
+
 ];
 
 
