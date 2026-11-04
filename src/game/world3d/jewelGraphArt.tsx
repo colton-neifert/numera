@@ -16,6 +16,7 @@ import {
   REED_LANES,
   REED_Z,
   jewelPartWalls,
+  reedFlow,
 } from "./jewelGraph";
 
 /**
@@ -114,11 +115,19 @@ function ReedChannel() {
   const walls = useMemo(() => jewelPartWalls("marsh"), []);
   const told = useRef(false);
   const water = useRef<THREE.Group>(null);
-  useFrame(() => {
+  useFrame((_, raw) => {
     if (Math.abs(live.z - REED_Z) > 28) return;
+    const dt = Math.min(0.05, raw);
     if (!told.current && Math.abs(live.z - REED_Z) < 14) {
       told.current = true;
-      live.hint = "Twin reed lanes! Swim a side channel, then climb onto the middle deck.";
+      live.hint = "Twin reed lanes! Currents pull opposite ways — climb the middle deck to leave.";
+    }
+    if (live.swim && !live.roomWarp) {
+      const f = reedFlow(live.x, live.z);
+      if (f) {
+        live.x += f.vx * dt;
+        live.z += f.vz * dt;
+      }
     }
     if (water.current) {
       water.current.children.forEach((c, i) => {

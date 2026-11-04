@@ -104,3 +104,15 @@ export function onMagmaPad(x: number, z: number) {
 export function onBridgeStrip(x: number, z: number) {
   return Math.abs(x - BRIDGE_STRIP.x) < BRIDGE_STRIP.hx && Math.abs(z - BRIDGE_STRIP.z) < BRIDGE_STRIP.hz;
 }
+
+/** Gentle lane currents: west lane pulls north (−Z), east lane pulls south (+Z). Climb the deck to leave. */
+export const REED_FLOW = 2.2;
+export function reedFlow(x: number, z: number): { vx: number; vz: number } | null {
+  for (const h of REED_LANES) {
+    if (Math.abs(x - h.x) < h.hx - 0.4 && Math.abs(z - h.z) < h.hz - 0.4) {
+      const along = h.x < 0 ? -1 : 1; // west → −Z, east → +Z
+      return { vx: 0, vz: along * REED_FLOW };
+    }
+  }
+  return null;
+}

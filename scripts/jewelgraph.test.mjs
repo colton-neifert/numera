@@ -44,6 +44,14 @@ test("Reed Crypt room graph: east dock + wide current room", () => {
   assert.ok(walls.length > 20);
 });
 
+test("reed lanes pull opposite ways", () => {
+  const west = j.reedFlow(j.REED_LANES[0].x, j.REED_Z);
+  const east = j.reedFlow(j.REED_LANES[1].x, j.REED_Z);
+  assert.ok(west && west.vz < 0, "west lane pulls north (−Z)");
+  assert.ok(east && east.vz > 0, "east lane pulls south (+Z)");
+  assert.equal(j.reedFlow(0, j.REED_Z), null, "deck has no current");
+});
+
 test("reed deck is one step up from the swim lanes", () => {
   const STEP = 0.85;
   const POOL_BED = -0.78;
