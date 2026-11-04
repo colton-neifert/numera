@@ -28,9 +28,9 @@ export const MAGMA_PADS: { x: number; z: number; r: number }[] = [
 /** Fire Bridge — Cinder Pit room 7. Narrow hall over a lava lake; a stone strip is the only safe path. */
 export const BRIDGE_ROOM = 7;
 export const BRIDGE_Z = roomZ(BRIDGE_ROOM);
-export const BRIDGE_LAKE: JewelHole = { x: 0, z: BRIDGE_Z - 8, hx: 9.2, hz: 18 };
+export const BRIDGE_LAKE: JewelHole = { x: 0, z: BRIDGE_Z - 8, hx: 10.4, hz: 18 };
 /** Safe bridge strip down the middle (spouts sit on this). */
-export const BRIDGE_STRIP = { x: 0, z: BRIDGE_Z - 8, hx: 2.6, hz: 18, top: 0.06 };
+export const BRIDGE_STRIP = { x: 0, z: BRIDGE_Z - 8, hx: 8.0, hz: 18, top: 0.06 }; // covers spout |x|<=7.5; gutters at edges
 
 /** Reed Channel — Reed Crypt room 5. Twin wet lanes with a center deck you climb onto. */
 export const REED_ROOM = 5;

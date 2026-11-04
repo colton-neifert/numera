@@ -56,7 +56,7 @@ test("Magma chicane + reed channel partitions exist", () => {
   assert.ok(j.jewelHoles("crater").length >= 2, "magma trench + fire bridge lake");
   assert.ok(j.jewelLavaPools("crater").length >= 6);
   assert.ok(j.onBridgeStrip(0, j.BRIDGE_Z - 8));
-  assert.equal(j.onBridgeStrip(8, j.BRIDGE_Z - 8), false);
+  assert.equal(j.onBridgeStrip(9.5, j.BRIDGE_Z - 8), false);
   assert.ok(j.onMagmaPad(j.MAGMA_PADS[0].x, j.MAGMA_PADS[0].z));
   assert.equal(j.onMagmaPad(0, 0), false);
   assert.ok(j.jewelPartWalls("marsh").length >= 4);
