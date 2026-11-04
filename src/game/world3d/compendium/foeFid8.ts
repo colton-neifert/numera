@@ -1,0 +1,170 @@
+/**
+ * Run 177 FIDELITY pass, part 8: the skeletons — Rattlebones (Stalfos card) and Shambler (Redead card).
+ * One sculpted skeleton: a big cracked skull with deep black sockets and ember pupils, a wide toothy grin, a real
+ * ribcage, knobby joints, long clawed fingers, a ragged loincloth. Same part names / pivots as the batch models.
+ */
+import * as THREE from "three";
+import { blob, merge, paint, surf } from "./foeGeo";
+import { sculpt, ell, cone, box, type Prim } from "./foeSculpt";
+import { both, leaf, teethRow } from "./foeFid1";
+import type { ModelDef } from "./foeModels";
+
+type G = THREE.BufferGeometry;
+type V3 = [number, number, number];
+const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
+const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
+
+type SkPal = { bone: string; shade: string; grime: string; cloth: string; clothD: string; glow: string };
+const BONE = { lump: 0.003, freq: 38, groove: 0.35, pbr: "bone" as const };
+
+function torso(p: SkPal): G {
+  const ps: Prim[] = [
+    // pelvis with hollows
+    ell([0, 0.02, 0], [0.19, 0.09, 0.11], p.bone, BONE),
+    ...both([ell([0.08, -0.01, 0.08], [0.045, 0.04, 0.05], p.grime, { sub: true, k: 0.015 })]),
+    // spine
+    cone([0, 0.06, -0.06], [0, 0.86, -0.1], 0.035, 0.03, p.shade, { k: 0.02, ...BONE }),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((i): Prim => ell([0, 0.12 + i * 0.1, -0.075 - i * 0.003], [0.05, 0.03, 0.05], p.bone, { k: 0.02, ...BONE })),
+    // sternum + clavicles + shoulder knobs
+    cone([0, 0.44, 0.16], [0, 0.8, 0.13], 0.03, 0.035, p.bone, { k: 0.02, ...BONE }),
+    ...both([
+      cone([0.02, 0.84, 0.1], [0.34, 0.87, 0.0], 0.03, 0.03, p.bone, { k: 0.03, ...BONE }),
+      ell([0.36, 0.86, 0.0], [0.07, 0.06, 0.07], p.bone, { k: 0.03, ...BONE }),
+      ell([0.22, 0.78, -0.12], [0.1, 0.1, 0.03], p.bone, { k: 0.04, rot: [0.3, 0.4, 0], ...BONE }), // shoulder blade
+    ]),
+  ];
+  // ribs: arcs from the spine around to the sternum
+  for (let i = 0; i < 5; i++) {
+    const y = 0.46 + i * 0.075, rx = 0.25 - Math.abs(i - 1.5) * 0.025 - (i > 3 ? 0.03 : 0), rz = 0.17;
+    for (const s of [-1, 1]) {
+      let prev: V3 = [s * 0.02, y + 0.03, -0.08];
+      for (let k = 1; k <= 6; k++) {
+        const a = (k / 6) * Math.PI;
+        const pt: V3 = [s * Math.sin(a) * rx, y - Math.sin(a * 0.5) * 0.06, -Math.cos(a) * rz * (a > Math.PI / 2 ? 1 : 0.6) + 0.01];
+        ps.push(cone(prev, pt, 0.027, 0.024, k % 2 ? p.bone : p.shade, { k: 0.014, ...BONE }));
+        prev = pt;
+      }
+    }
+  }
+  // ragged loincloth with a rope belt
+  ps.push(ell([0, 0.05, 0], [0.215, 0.055, 0.14], p.cloth, { k: 0.03, lump: 0.01, freq: 20, groove: 0.5, pbr: "cloth" }));
+  ps.push(ell([0, 0.09, 0], [0.22, 0.018, 0.145], p.clothD, { paint: true, k: 0.01 }));
+  const bones = sculpt(ps, 0.011);
+  // ragged hanging strips, front and back
+  const flaps = [0, 1].flatMap((i) => [-1, 0, 1].map((j) => {
+    const f = surf(leaf(0.24 + (j === 0 ? 0.06 : 0) - i * 0.03, 0.09, 0.012, j === 0 ? p.cloth : p.clothD, 0.01 * j), "cloth");
+    R(f, 0, 0, -Math.PI / 2 + j * 0.12);
+    R(f, i ? -0.1 : 0.1, i ? Math.PI : 0, 0);
+    return T(f, j * 0.085, 0.07, (i ? -0.15 : 0.15) - Math.abs(j) * 0.02 * (i ? -1 : 1));
+  }));
+  return merge([bones, ...flaps]);
+}
+
+function skull(p: SkPal): G {
+  const ps: Prim[] = [
+    ell([0, 0.08, -0.03], [0.26, 0.25, 0.27], p.bone, BONE),
+    ell([0, -0.05, 0.1], [0.21, 0.16, 0.17], p.bone, { k: 0.06, ...BONE }),
+    ...both([ell([0.14, -0.06, 0.15], [0.07, 0.05, 0.07], p.bone, { k: 0.04, ...BONE })]), // cheekbones
+    ell([0, 0.1, 0.18], [0.2, 0.04, 0.08], p.bone, { k: 0.04, ...BONE }), // brow
+    // deep sockets + nasal cavity
+    ...both([ell([0.095, 0.02, 0.24], [0.085, 0.09, 0.09], "#060404", { sub: true, k: 0.03 })]),
+    ell([0, -0.08, 0.27], [0.03, 0.04, 0.05], "#060404", { sub: true, k: 0.01 }),
+    // wide grin: gap between upper teeth and jaw
+    ell([0, -0.17, 0.2], [0.15, 0.04, 0.1], "#120c08", { sub: true, k: 0.015 }),
+    // lower jaw
+    ell([0, -0.22, 0.12], [0.17, 0.05, 0.14], p.shade, { k: 0.03, ...BONE }),
+    ...both([cone([0.15, -0.2, 0.04], [0.17, -0.06, -0.04], 0.03, 0.025, p.shade, { k: 0.03, ...BONE })]),
+    // cracks / grime
+    ell([0.08, 0.28, 0.1], [0.012, 0.08, 0.012], p.grime, { paint: true, k: 0.01, rot: [0, 0, 0.5] }),
+    ell([0, 0.28, -0.1], [0.24, 0.06, 0.2], p.shade, { paint: true, k: 0.08 }),
+  ];
+  const g = sculpt(ps, 0.01);
+  const teeth = [
+    ...teethRow(8, 0.24, 0.045, 0.017, "#f8f0dc", -1, 3).map((t) => T(t, 0, -0.135, 0.27)),
+    ...teethRow(8, 0.22, 0.04, 0.015, "#e8dcc0", 1, 9).map((t) => T(t, 0, -0.205, 0.255)),
+  ];
+  const pupils = [-1, 1].map((s) => T(surf(paint(blob(0.025, 0.03, 0.02, 20 + s, 0, 8, 6), p.glow, 0.02, 20), "glow"), s * 0.095, 0.015, 0.215));
+  return merge([g, ...teeth, ...pupils]);
+}
+
+function arm(p: SkPal, claw: number): G {
+  const ps: Prim[] = [
+    ell([0, -0.02, 0], [0.065, 0.065, 0.065], p.bone, BONE),
+    cone([0, -0.02, 0], [0, -0.27, 0.01], 0.042, 0.034, p.bone, { k: 0.025, ...BONE }),
+    ell([0, -0.28, 0.01], [0.058, 0.05, 0.056], p.shade, { k: 0.025, ...BONE }),
+    cone([0.02, -0.29, 0.01], [0.02, -0.52, 0.03], 0.026, 0.022, p.bone, { k: 0.018, ...BONE }),
+    cone([-0.02, -0.29, 0.01], [-0.02, -0.52, 0.03], 0.023, 0.02, p.shade, { k: 0.018, ...BONE }),
+    ell([0, -0.56, 0.035], [0.055, 0.045, 0.035], p.bone, { k: 0.02, ...BONE }),
+  ];
+  // long bony fingers, hooked into claws
+  for (let i = 0; i < 4; i++) {
+    const x = (i - 1.5) * 0.032;
+    const a: V3 = [x, -0.58, 0.04], b: V3 = [x * 1.4, -0.67 - claw * 0.3, 0.07], c: V3 = [x * 1.6, -0.75 - claw * 0.5, 0.13];
+    ps.push(cone(a, b, 0.014, 0.012, p.bone, { k: 0.008, ...BONE }), ell(b, [0.015, 0.015, 0.015], p.shade, { k: 0.006 }), cone(b, c, 0.012, 0.003, p.shade, { k: 0.006, ...BONE }));
+  }
+  ps.push(cone([0.04, -0.57, 0.04], [0.07, -0.62, 0.1], 0.011, 0.004, p.bone, { k: 0.008, ...BONE }));
+  return sculpt(ps, 0.008);
+}
+
+function leg(p: SkPal): G {
+  return sculpt([
+    ell([0, -0.01, 0], [0.065, 0.055, 0.06], p.bone, BONE),
+    cone([0, -0.01, 0], [0, -0.22, 0.02], 0.048, 0.04, p.bone, { k: 0.025, ...BONE }),
+    ell([0, -0.23, 0.03], [0.062, 0.055, 0.062], p.shade, { k: 0.025, ...BONE }),
+    cone([0.015, -0.24, 0.02], [0.015, -0.42, 0.0], 0.032, 0.026, p.bone, { k: 0.018, ...BONE }),
+    cone([-0.02, -0.24, 0.02], [-0.02, -0.42, 0.0], 0.022, 0.018, p.shade, { k: 0.018, ...BONE }),
+    ell([0, -0.44, 0.0], [0.05, 0.035, 0.05], p.bone, { k: 0.02, ...BONE }),
+    ...[-1, 0, 1].map((i): Prim => cone([i * 0.025, -0.45, 0.02], [i * 0.045, -0.47, 0.17], 0.02, 0.013, p.bone, { k: 0.015, ...BONE })),
+    cone([0, -0.45, 0.0], [0, -0.47, -0.06], 0.02, 0.016, p.bone, { k: 0.015, ...BONE }),
+  ], 0.009);
+}
+
+function blade(): G {
+  // a notched, rust-eaten shortsword held point-forward
+  const g = sculpt([
+    box([0, 0, 0.36], [0.045, 0.01, 0.32], "#8a8a90", { rad: 0.006, pbr: "rust" }),
+    cone([0, 0, 0.66], [0, 0, 0.8], 0.044, 0.002, "#8a8a90", { k: 0.01, pbr: "rust" }),
+    ell([0.035, 0, 0.3], [0.02, 0.02, 0.025], "#5a3a20", { sub: true, k: 0.005 }),
+    ell([-0.035, 0, 0.46], [0.018, 0.02, 0.02], "#5a3a20", { sub: true, k: 0.005 }),
+    ell([0.02, 0.009, 0.2], [0.03, 0.004, 0.08], "#7a4a24", { paint: true, k: 0.03 }),
+    ell([-0.01, 0.009, 0.5], [0.025, 0.004, 0.06], "#7a4a24", { paint: true, k: 0.03 }),
+    box([0, 0, 0.03], [0.1, 0.02, 0.02], "#4a3a2a", { rad: 0.008, pbr: "rust" }),
+    cone([0, 0, 0.02], [0, 0, -0.12], 0.022, 0.024, "#3a2414", { k: 0.01, pbr: "leather" }),
+  ], 0.008);
+  return T(g, 0, -0.58, 0.06);
+}
+
+function skeletonFid(kind: "rattlebones" | "shambler"): ModelDef {
+  const p: SkPal = kind === "rattlebones"
+    ? { bone: "#e6dabc", shade: "#b8a684", grime: "#4a3a26", cloth: "#a04a18", clothD: "#4a2a14", glow: "#ff8a20" }
+    : { bone: "#b4aa92", shade: "#857a62", grime: "#2e281c", cloth: "#8a4a1a", clothD: "#3a2a1a", glow: "#ff3a1a" };
+  const tor = torso(p), head = skull(p), legG = leg(p);
+  if (kind === "rattlebones") {
+    return {
+      height: 1.9,
+      parts: [
+        { name: "body", geo: tor, at: [0, 0.5, 0] },
+        { name: "head", geo: T(head, 0, 0.08, 0), at: [0, 1.12, 0.02], parent: "body" },
+        { name: "armL", geo: arm(p, 0.1), at: [-0.38, 0.86, 0.02], parent: "body" },
+        { name: "armR", geo: merge([arm(p, 0), blade()]), at: [0.38, 0.86, 0.02], parent: "body" },
+        { name: "legL", geo: legG, at: [-0.16, 0.02, 0], parent: "body" },
+        { name: "legR", geo: legG, at: [0.16, 0.02, 0], parent: "body" },
+      ],
+    };
+  }
+  // Shambler: dirtier, greyer bones with grave-rag wraps; long reaching claws
+  const wrapA = sculpt([ell([0, -0.4, 0.02], [0.045, 0.06, 0.045], p.cloth, { lump: 0.006, freq: 30, groove: 0.5, pbr: "cloth" })], 0.008);
+  return {
+    height: 1.8,
+    parts: [
+      { name: "body", geo: tor, at: [0, 0.5, 0] },
+      { name: "head", geo: T(head, 0, 0.12, 0), at: [0, 1.0, 0.1], parent: "body" },
+      { name: "armL", geo: merge([arm(p, 0.25), wrapA.clone()]), at: [-0.4, 0.76, 0.04], parent: "body" },
+      { name: "armR", geo: merge([arm(p, 0.25), wrapA]), at: [0.4, 0.76, 0.04], parent: "body" },
+      { name: "legL", geo: legG, at: [-0.15, 0.02, 0], parent: "body" },
+      { name: "legR", geo: legG, at: [0.15, 0.02, 0], parent: "body" },
+    ],
+  };
+}
+export const rattlebonesFid = () => skeletonFid("rattlebones");
+export const shamblerFid = () => skeletonFid("shambler");

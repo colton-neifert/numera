@@ -18,6 +18,7 @@ import { boulderbackFid, coilcrusherFid, hissletFid, ropesnapFid, snapshellFid }
 import { gritantFid, ironbackFid, shellbugFid, stingtailFid } from "./foeFid5";
 import { batFid } from "./foeFid6";
 import { buzzbeeFid, needlewaspFid, rookbeakFid } from "./foeFid7";
+import { rattlebonesFid, shamblerFid } from "./foeFid8";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
 
 type G = THREE.BufferGeometry;
@@ -324,7 +325,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "hisslet" ? hissletFid()
       : sp === "rookbeak" ? rookbeakFid()
       : sp === "hogbrute" ? hogbruteFid()
-      : sp === "rattlebones" ? rattlebones()
+      : sp === "rattlebones" ? rattlebonesFid()
       : sp === "needlewasp" ? needlewaspFid()
       : sp === "ropesnap" ? ropesnapFid()
       : sp === "dashclaw" ? dashclawFid()
@@ -340,7 +341,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "lanternwisp" ? lanternwisp()
       : sp === "buzzbee" ? buzzbeeFid()
       : sp === "gulpblob" ? gulpblobFid()
-      : sp === "shambler" ? shambler()
+      : sp === "shambler" ? shamblerFid()
       : batFid(sp);
     // Run 177 FIDELITY: re-index the merged parts (smooth + many segments would otherwise cost 3x the vertices)
     for (const p of m.parts) {
