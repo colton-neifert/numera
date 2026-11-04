@@ -306,26 +306,28 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       const s4 = parts["seg4"];
       const giant = sp === "coilcrusher";
       const sp2 = st === "attack" && sp === "ropesnap" ? 16 : st === "move" ? (giant ? 5 : 7) : 2.2;
-      const amp = st === "move" || (st === "attack" && sp === "ropesnap") ? (giant ? 0.35 : 0.45) : (giant ? 0.22 : 0.18);
+      const amp = st === "move" || (st === "attack" && sp === "ropesnap") ? (giant ? 0.35 : 0.45) : (giant ? 0.18 : 0.14);
       let rear = 0, lunge = 0, roll = 0, jaw = 0;
       const dart = sp === "ropesnap";
-      // Run 177 FIDELITY: at rest the snakes hold their front up in an S like their cards (not lying flat)
-      if (st === "idle" && !dart) rear = (giant ? 0.75 : 0.85) + Math.sin(c * 1.3) * 0.05;
-      if (st === "windup") rear = Math.min(1, age / 0.35) * (dart ? 0.6 : giant ? 1.15 : 1);
-      if (st === "attack" && !dart) { rear = 0.4; lunge = Math.min(1, age / 0.1); jaw = 0.4; }
-      if (st === "attack" && dart) jaw = 0.4; // darting flat and straight
-      if (st === "recover") { lunge = Math.max(0, 1 - age * 1.2); rear = 0; } // stretched out flat: the opening
+      // Run 177 SNAKE v2: idle = tall S-rear over a tight ground coil (Payton: NOT a flat tube)
+      if (st === "idle" && !dart) rear = (giant ? 1.15 : 1.25) + Math.sin(c * 1.3) * 0.06;
+      if (st === "windup") rear = Math.min(1.35, age / 0.3) * (dart ? 0.6 : giant ? 1.35 : 1.4);
+      if (st === "attack" && !dart) { rear = 0.55; lunge = Math.min(1, age / 0.1); jaw = 0.55; }
+      if (st === "attack" && dart) jaw = 0.4;
+      if (st === "recover") { lunge = Math.max(0, 1 - age * 1.2); rear = 0.35; }
       if (st === "stun" || st === "hit") roll = Math.sin(age * 30) * 0.3;
       if (st === "defeat") roll = Math.min(Math.PI * 0.9, age * 5);
-      s0.position.set(0, (giant ? 0.32 : 0.2) + rear * (giant ? 0.7 : 0.45) + lunge * 0.05, lunge * (giant ? 1.15 : 0.9));
-      s0.rotation.set(-rear * 0.75 + lunge * 0.25, Math.sin(c * sp2) * amp * 0.5, roll);
-      // Run 177 FIDELITY: at rest / winding up the body lies in a coil behind the raised front, like the cards
-      const coil = st === "idle" || st === "windup" ? (giant ? 1.0 : 0.9) : 0;
-      s1.rotation.set(rear * 0.75 - lunge * 0.25, -Math.sin(c * sp2 - 1) * amp + coil * 0.4, 0);
-      s2.rotation.set(0, Math.sin(c * sp2 - 2) * amp * (1 - coil * 0.6) + coil, 0);
-      s3.rotation.set(0, -Math.sin(c * sp2 - 3) * amp * (1 - coil * 0.6) + coil, 0);
-      if (s4) s4.rotation.set(0, Math.sin(c * sp2 - 4) * amp * (1 - coil * 0.6) + coil, 0);
-      head.rotation.x = -jaw * 0.3 + rear * 0.45 + (st === "windup" ? Math.sin(c * 20) * 0.05 : 0);
+      // raise the front high; coil the rest into a spiral on the ground
+      s0.position.set(0, (giant ? 0.42 : 0.28) + rear * (giant ? 1.05 : 0.85) + lunge * 0.05, lunge * (giant ? 1.15 : 0.9));
+      s0.rotation.set(-rear * 0.95 + lunge * 0.3, Math.sin(c * sp2) * amp * 0.4, roll);
+      const coil = st === "idle" || st === "windup" ? (giant ? 1.35 : 1.25) : st === "recover" ? 0.4 : 0.15;
+      // S-curve: seg1 counters the rear, then segs 2-4 wrap into a horizontal coil
+      s1.rotation.set(rear * 1.05 - lunge * 0.3, -Math.sin(c * sp2 - 1) * amp + coil * 0.55, coil * 0.15);
+      s2.rotation.set(rear * 0.15, Math.sin(c * sp2 - 2) * amp * (1 - coil * 0.7) + coil * 1.15, coil * 0.35);
+      s3.rotation.set(-rear * 0.1, -Math.sin(c * sp2 - 3) * amp * (1 - coil * 0.7) + coil * 1.2, coil * 0.45);
+      if (s4) s4.rotation.set(0, Math.sin(c * sp2 - 4) * amp * (1 - coil * 0.7) + coil * 1.25, coil * 0.55);
+      head.rotation.x = -jaw * 0.45 + rear * 0.55 + (st === "windup" ? Math.sin(c * 20) * 0.08 : Math.sin(c * 2.2) * 0.04);
+      head.rotation.y = Math.sin(c * 0.9) * 0.12;
       break;
     }
     case "hogbrute":

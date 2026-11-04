@@ -85,50 +85,68 @@ export const snapshellFid = () => turtleFid(false);
 export const boulderbackFid = () => turtleFid(true);
 
 // ---------------------------------------------------------------- snakes
+/** Run 177 SNAKE v2 (Payton): big coiled silhouette, scary open mouth, glowing yellow eyes, green + orange stripes — NOT a flat tube. */
 type SnakePal = { back: string; belly: string; band: string; band2: string; eye: string; pattern: "diamond" | "band" | "rope"; fat: number; r: number[]; lens: number[]; headS: number; y0: number };
 function snakeFid(p: SnakePal): ModelDef {
-  const scales = p.pattern === "rope" ? { lump: 0.012, freq: 26, groove: 0.6 } : { lump: 0.004, freq: 40, groove: 0.3 };
+  const scales = p.pattern === "rope" ? { lump: 0.012, freq: 26, groove: 0.6 } : { lump: 0.006, freq: 28, groove: 0.45 };
   const seg = (i: number): G => {
     const r = p.r[i]! * p.fat, r1 = (p.r[i + 1] ?? p.r[i]! * 0.6) * p.fat, len = p.lens[i] ?? 0.5;
     const prims: Prim[] = [
       cone([0, 0, 0.06], [0, 0, -len], r, r1, p.back, { pbr: "chitin", ...scales }),
-      ell([0, 0, 0], [r * 1.02, r * 1.0, r * 1.02], p.back, { k: 0.04, pbr: "chitin", ...scales }),
-      cone([0, -r * 0.7, 0.06], [0, -r1 * 0.7, -len], r * 0.62, r1 * 0.62, p.belly, { paint: true, k: r * 0.25 }),
+      ell([0, 0, 0], [r * 1.05, r * 1.02, r * 1.05], p.back, { k: 0.04, pbr: "chitin", ...scales }),
+      cone([0, -r * 0.55, 0.06], [0, -r1 * 0.55, -len], r * 0.7, r1 * 0.7, p.belly, { paint: true, k: r * 0.22 }),
     ];
-    const n = Math.max(1, Math.round(len / (r * (p.pattern === "band" ? 1.1 : 1.6))));
+    // orange/contrast rings wrap the body (Payton: green and orange stripes)
+    const n = Math.max(2, Math.round(len / (r * (p.pattern === "band" ? 0.85 : p.pattern === "diamond" ? 1.1 : 1.4))));
     for (let j = 0; j < n; j++) {
       const z = -((j + 0.5) / n) * len, rr = r + (r1 - r) * ((j + 0.5) / n);
-      if (p.pattern === "diamond") prims.push(ell([0, rr * 0.85, z], [rr * 0.55, rr * 0.3, rr * 0.5], p.band, { paint: true, k: rr * 0.15, rot: [0, Math.PI / 4, 0] }));
-      if (p.pattern === "band") prims.push(ell([0, rr * 0.25, z], [rr * 1.15, rr * 0.95, rr * 0.3], j % 2 ? p.band : p.band2, { paint: true, k: rr * 0.1 }));
+      if (p.pattern === "diamond") {
+        prims.push(ell([0, rr * 0.15, z], [rr * 1.12, rr * 0.95, rr * 0.28], j % 2 ? p.band : p.band2, { paint: true, k: rr * 0.1 }));
+        prims.push(ell([0, rr * 0.7, z], [rr * 0.5, rr * 0.28, rr * 0.4], p.band, { paint: true, k: rr * 0.12, rot: [0, Math.PI / 4, 0] }));
+      }
+      if (p.pattern === "band") prims.push(ell([0, rr * 0.1, z], [rr * 1.18, rr * 1.0, rr * 0.32], j % 2 ? p.band : p.band2, { paint: true, k: rr * 0.1 }));
       if (p.pattern === "rope") prims.push(ell([Math.sin(j * 2.1) * rr * 0.6, rr * 0.6, z], [rr * 0.5, rr * 0.35, rr * 0.25], p.band, { paint: true, k: rr * 0.2, rot: [0, 0.7, 0.4] }));
     }
     if (i === p.lens.length) prims.push(cone([0, 0, -0.1], [0, 0.05, -r * 4], r * 0.9, 0.01, p.back, { k: 0.04, pbr: "chitin", ...scales }));
     return sculpt(prims, Math.max(0.014, r * 0.1));
   };
-  // head: a wedge viper skull with brow ridges, glaring eyes, open red mouth, two long fangs and a forked tongue
+  // head: tall viper skull, heavy brow, BIG glowing yellow eyes, wide hinged open jaw + fangs + tongue
   const H = p.headS;
   const head = sculpt([
-    ell([0, 0.02, 0.12], [0.2, 0.13, 0.24], p.back, { pbr: "chitin", ...scales }),
-    cone([0, 0.02, 0.14], [0, 0.0, 0.42], 0.15, 0.08, p.back, { k: 0.07, pbr: "chitin", ...scales }),
-    ...both([ell([0.12, 0.1, 0.24], [0.07, 0.04, 0.12], p.back, { k: 0.04, pbr: "chitin" })]),
-    cone([0, -0.07, 0.1], [0, -0.11, 0.38], 0.1, 0.06, p.belly, { k: 0.04 }),
-    ell([0, -0.05, 0.3], [0.12, 0.05, 0.16], "#a01a1a", { sub: true, k: 0.02, pbr: "wet", rot: [0.2, 0, 0] }),
-    ell([0, 0.12, 0.04], [0.08, 0.04, 0.1], p.band, { paint: true, k: 0.04 }),
+    ell([0, 0.04, 0.1], [0.22, 0.15, 0.26], p.back, { pbr: "chitin", ...scales }),
+    cone([0, 0.02, 0.14], [0, -0.02, 0.48], 0.17, 0.07, p.back, { k: 0.07, pbr: "chitin", ...scales }),
+    ...both([ell([0.14, 0.12, 0.22], [0.08, 0.05, 0.14], p.back, { k: 0.04, pbr: "chitin" })]), // brow ridges
+    ell([0, 0.16, 0.14], [0.16, 0.04, 0.1], p.back, { k: 0.04, pbr: "chitin", rot: [-0.2, 0, 0] }), // brow ridge above eyes
+    // lower jaw dropped open
+    cone([0, -0.14, 0.08], [0, -0.22, 0.42], 0.12, 0.05, p.belly, { k: 0.04 }),
+    ell([0, -0.08, 0.28], [0.14, 0.08, 0.18], "#6a0a0a", { sub: true, k: 0.03, pbr: "wet", rot: [0.35, 0, 0] }),
+    ell([0, -0.02, 0.32], [0.1, 0.06, 0.12], "#a01a1a", { k: 0.03, pbr: "wet" }), // throat fill
+    ell([0, 0.14, 0.02], [0.1, 0.05, 0.12], p.band, { paint: true, k: 0.04 }),
   ], 0.012);
-  const eyes = [-1, 1].flatMap((s) => eye(0.05, p.eye, "#0c0a04", 2 + s, s).map((g) => T(R(g, 0, s * 0.75, 0), s * 0.13, 0.08, 0.26)));
-  const fangs = [-1, 1].map((s) => T(R(surf(paint(horn(0.018, 0.1, -0.25, 6), "#f6eedc", 0.02, 5), "tooth"), Math.PI, 0, 0), s * 0.07, -0.05, 0.36));
-  const tongue = [-1, 1].map((s) => T(R(surf(paint(horn(0.012, 0.16, 0, 5), "#d02838", 0.04, 4), "wet"), Math.PI / 2, s * 0.25, 0), s * 0.015, -0.05, 0.42));
+  // big glowing yellow orbs (Payton/concept: solid yellow eyes) — raw glow blobs so lids don't bury them
+  const eyes = [-1, 1].flatMap((s) => {
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.09, 0.09, 0.08], p.eye, { k: 0.04, pbr: "glow" })], 0.01), p.eye, 0.02, 2 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.05], [0.025, 0.04, 0.02], "#0a0804", { k: 0.02 })], 0.008), "#0a0804", 0.01, 3 + s), "wet");
+    return [T(R(orb, -0.1, s * 0.4, 0), s * 0.15, 0.12, 0.3), T(R(pupil, -0.1, s * 0.4, 0), s * 0.15, 0.12, 0.3)];
+  });
+  const fangs = [-1, 1].flatMap((s) => [
+    T(R(surf(paint(horn(0.022, 0.14, -0.3, 6), "#f6eedc", 0.02, 5), "tooth"), Math.PI, 0, 0), s * 0.07, -0.02, 0.4), // upper
+    T(R(surf(paint(horn(0.016, 0.08, 0.2, 5), "#f6eedc", 0.02, 6), "tooth"), 0, 0, 0), s * 0.06, -0.18, 0.36), // lower
+  ]);
+  const tongue = [-1, 1].map((s) => T(R(surf(paint(horn(0.014, 0.2, 0, 5), "#d02838", 0.04, 4), "wet"), Math.PI / 2, s * 0.3, 0), s * 0.018, -0.08, 0.48));
   const headG = merge([head, ...eyes, ...fangs, ...tongue]).scale(H, H, H);
   const parts: ModelDef["parts"] = [
     { name: "seg0", geo: seg(0), at: [0, p.y0, 0] },
-    { name: "head", geo: headG, at: [0, 0.04, 0.06], parent: "seg0" },
+    { name: "head", geo: headG, at: [0, 0.06, 0.08], parent: "seg0" },
   ];
   for (let i = 1; i <= p.lens.length; i++) parts.push({ name: `seg${i}`, geo: seg(i), at: [0, 0, -p.lens[i - 1]!], parent: `seg${i - 1}` });
-  return { height: p.y0 * 3, parts };
+  return { height: p.y0 * 4.5, parts };
 }
+// Hisslet (Snake card): forest green + bright orange stripes, yellow eyes, fat coiled body
 export const hissletFid = () =>
-  snakeFid({ back: "#1e8a7a", belly: "#e8d060", band: "#0e2a24", band2: "#0e2a24", eye: "#ffd020", pattern: "diamond", fat: 1.25, r: [0.2, 0.19, 0.16, 0.12], lens: [0.62, 0.62, 0.58], headS: 1.35, y0: 0.2 });
+  snakeFid({ back: "#1e7a3a", belly: "#f0d050", band: "#f08a18", band2: "#c86810", eye: "#ffe040", pattern: "band", fat: 1.45, r: [0.24, 0.23, 0.2, 0.15, 0.1], lens: [0.55, 0.55, 0.5, 0.42], headS: 1.55, y0: 0.28 });
+// Coilcrusher (Giant Snake): bigger green+orange banded swamp serpent
 export const coilcrusherFid = () =>
-  snakeFid({ back: "#2e4a16", belly: "#e8c860", band: "#d89a1a", band2: "#1a2a0c", eye: "#ffe040", pattern: "band", fat: 1.1, r: [0.32, 0.3, 0.26, 0.22, 0.16], lens: [0.72, 0.7, 0.66, 0.6], headS: 2.0, y0: 0.32 });
+  snakeFid({ back: "#2a6a22", belly: "#f0c840", band: "#e89018", band2: "#1a3a12", eye: "#ffe860", pattern: "band", fat: 1.25, r: [0.36, 0.34, 0.3, 0.24, 0.18], lens: [0.7, 0.68, 0.62, 0.55], headS: 2.15, y0: 0.42 });
 export const ropesnapFid = () =>
   snakeFid({ back: "#8a5a2e", belly: "#c8a070", band: "#4a2e14", band2: "#4a2e14", eye: "#ff4a1e", pattern: "rope", fat: 1.15, r: [0.17, 0.16, 0.13, 0.1], lens: [0.52, 0.5, 0.46], headS: 1.15, y0: 0.17 });
