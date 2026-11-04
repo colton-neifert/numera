@@ -106,6 +106,14 @@ function compile(prims: Prim[]): Compiled[] {
   });
 }
 
+export type SculptOpts = {
+  /** extra signed-distance term (raised plates, ridges) added to the blended field */
+  fieldFn?: (x: number, y: number, z: number) => number;
+  /** final per-vertex recolour (cell patterns, scute seams) */
+  colorFn?: (x: number, y: number, z: number, c: THREE.Color) => void;
+};
+let curOpts: SculptOpts = {};
+
 function field(cs: Compiled[], x: number, y: number, z: number): number {
   let d = 1e9;
   for (const q of cs) {
@@ -114,6 +122,7 @@ function field(cs: Compiled[], x: number, y: number, z: number): number {
     if (q.p.sub) d = smax(d, -di, q.p.k ?? 0);
     else d = d > 1e8 ? di : smin(d, di, q.p.k ?? 0);
   }
+  if (curOpts.fieldFn) d += curOpts.fieldFn(x, y, z);
   return d;
 }
 
@@ -139,7 +148,8 @@ function bounds(cs: Compiled[]) {
 }
 
 /** Polygonise the prims (surface nets) into one smooth indexed mesh with color + pbr attributes. vox = cell size. */
-export function sculpt(prims: Prim[], vox = 0.03): THREE.BufferGeometry {
+export function sculpt(prims: Prim[], vox = 0.03, opts: SculptOpts = {}): THREE.BufferGeometry {
+  curOpts = opts;
   const cs = compile(prims);
   const { mn, mx } = bounds(cs);
   // keep the grid bounded (cost) — grow the voxel if the part is big
@@ -238,6 +248,7 @@ export function sculpt(prims: Prim[], vox = 0.03): THREE.BufferGeometry {
       c.lerp(q.col, u);
       r0 += (q.pbr[0] - r0) * u; r1 += (q.pbr[1] - r1) * u; r2 += (q.pbr[2] - r2) * u;
     }
+    if (opts.colorFn) opts.colorFn(x, y, z, c);
     const gk = 1 - Math.min(0.6, groove / ws);
     const j = 1 + (Math.sin(x * 91.3 + y * 47.1 + z * 13.7) * 0.5) * 0.06;
     col[v * 3] = c.r * gk * j; col[v * 3 + 1] = c.g * gk * j; col[v * 3 + 2] = c.b * gk * j;
@@ -267,6 +278,7 @@ export function sculpt(prims: Prim[], vox = 0.03): THREE.BufferGeometry {
     }
   }
   g.userData.keepNormals = true;
+  curOpts = {};
   return g;
 }
 

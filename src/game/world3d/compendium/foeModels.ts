@@ -14,6 +14,7 @@ import { boulderback, broodweaver, coilcrusher, hangspinner, ironback, snapshell
 import { grubgobFid, hogbruteFid, tuskrumpFid } from "./foeFid1";
 import { dashclawFid, gulpblobFid, snapvineFid } from "./foeFid2";
 import { broodweaverFid, hangspinnerFid, hopperFid, webskitterFid } from "./foeFid3";
+import { boulderbackFid, coilcrusherFid, hissletFid, ropesnapFid, snapshellFid } from "./foeFid4";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
 
 type G = THREE.BufferGeometry;
@@ -317,18 +318,18 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "gritant" ? gritAnt()
       : sp === "shellbug" ? shellbug()
       : sp === "webskitter" ? webskitterFid()
-      : sp === "hisslet" ? hisslet()
+      : sp === "hisslet" ? hissletFid()
       : sp === "rookbeak" ? rookbeak()
       : sp === "hogbrute" ? hogbruteFid()
       : sp === "rattlebones" ? rattlebones()
       : sp === "needlewasp" ? needlewasp()
-      : sp === "ropesnap" ? ropesnap()
+      : sp === "ropesnap" ? ropesnapFid()
       : sp === "dashclaw" ? dashclawFid()
       : sp === "brambleback" ? brambleback()
       : sp === "ironback" ? ironback()
-      : sp === "snapshell" ? snapshell()
-      : sp === "boulderback" ? boulderback()
-      : sp === "coilcrusher" ? coilcrusher()
+      : sp === "snapshell" ? snapshellFid()
+      : sp === "boulderback" ? boulderbackFid()
+      : sp === "coilcrusher" ? coilcrusherFid()
       : sp === "broodweaver" ? broodweaverFid()
       : sp === "hangspinner" ? hangspinnerFid()
       : sp === "maskedgob" ? maskedGob()

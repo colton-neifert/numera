@@ -189,6 +189,8 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       const amp = st === "move" || (st === "attack" && sp === "ropesnap") ? (giant ? 0.35 : 0.45) : (giant ? 0.22 : 0.18);
       let rear = 0, lunge = 0, roll = 0, jaw = 0;
       const dart = sp === "ropesnap";
+      // Run 177 FIDELITY: at rest the snakes hold their front up in an S like their cards (not lying flat)
+      if (st === "idle" && !dart) rear = (giant ? 0.75 : 0.85) + Math.sin(c * 1.3) * 0.05;
       if (st === "windup") rear = Math.min(1, age / 0.35) * (dart ? 0.6 : giant ? 1.15 : 1);
       if (st === "attack" && !dart) { rear = 0.4; lunge = Math.min(1, age / 0.1); jaw = 0.4; }
       if (st === "attack" && dart) jaw = 0.4; // darting flat and straight
@@ -201,7 +203,7 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       s2.rotation.set(0, Math.sin(c * sp2 - 2) * amp, 0);
       s3.rotation.set(0, -Math.sin(c * sp2 - 3) * amp, 0);
       if (s4) s4.rotation.set(0, Math.sin(c * sp2 - 4) * amp, 0);
-      head.rotation.x = -jaw * 0.3 + (st === "windup" ? Math.sin(c * 20) * 0.05 : 0);
+      head.rotation.x = -jaw * 0.3 + rear * 0.45 + (st === "windup" ? Math.sin(c * 20) * 0.05 : 0);
       break;
     }
     case "hogbrute":
