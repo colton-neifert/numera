@@ -305,7 +305,7 @@ export const SPECIES: Record<SpeciesId, Species> = {
 
   // ---- batch 9
   blastbloom: {
-    id: "blastbloom", name: "Blastbloom", card: "Bomb Flower", ai: "biter", hp: 1, dmg: 0, sight: 3.5, speed: 0, r: 0.7, scale: 1,
+    id: "blastbloom", name: "Blastbloom", card: "Bomb Flower", ai: "biter", hp: 1, dmg: 1, sight: 5.0, speed: 0, r: 0.7, scale: 1,
     tip: "Blastbloom! Pick the bomb fruit and throw it — a plant, not a foe.",
     drops: [["none", 0, 2], ["coin", 1, 2], ["heart", 1, 1]], poof: "ash",
   },
@@ -457,14 +457,14 @@ export const SPAWNS: Spawn[] = [
   { id: "blast-1", sp: "blastbloom", x: 200, z: 88, region: "East crags" },
   { id: "blet-0", sp: "bomblet", x: 220, z: -8, region: "Stone Road flats" },
   { id: "blet-1", sp: "bomblet", x: 212, z: 8, region: "Stone Road flats" },
-  { id: "blaze-0", sp: "blazejelly", x: 192, z: 105, region: "East crags" },
-  { id: "blaze-1", sp: "blazejelly", x: 178, z: 112, region: "East crags" },
-  { id: "frost-0", sp: "frostjelly", x: -35, z: 145, region: "North cliffs" },
-  { id: "frost-1", sp: "frostjelly", x: -25, z: 152, region: "North cliffs" },
-  { id: "tide-0", sp: "tidemage", x: -30, z: -160, region: "Pond bank" },
-  { id: "tide-1", sp: "tidemage", x: 10, z: -168, region: "Pond bank" },
-  { id: "stone-0", sp: "stonemage", x: 100, z: 55, region: "Old road statues" },
-  { id: "stone-1", sp: "stonemage", x: 118, z: 48, region: "Old road statues" },
+  { id: "blaze-0", sp: "blazejelly", x: 160, z: -80, region: "East meadow" },
+  { id: "blaze-1", sp: "blazejelly", x: 170, z: -90, region: "East meadow" },
+  { id: "frost-0", sp: "frostjelly", x: -50, z: 130, region: "Rocky rise" },
+  { id: "frost-1", sp: "frostjelly", x: -40, z: 138, region: "Rocky rise" },
+  { id: "tide-0", sp: "tidemage", x: 125, z: -35, region: "Oddwick ruins" },
+  { id: "tide-1", sp: "tidemage", x: 135, z: -55, region: "Oddwick ruins" },
+  { id: "stone-0", sp: "stonemage", x: 95, z: 30, region: "Old road" },
+  { id: "stone-1", sp: "stonemage", x: 110, z: 25, region: "Old road" },
 
 ];
 

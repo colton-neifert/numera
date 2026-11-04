@@ -81,10 +81,11 @@ export function bomblet(): ModelDef {
 export function blazejelly(): ModelDef {
   const jelly = "#e05018", dark = "#8a2008", flame = "#ffe040", eyeC = "#ffe020";
   const body = paint2(blob(0.42, 0.4, 0.42, 1, 0.08), "#ff8030", jelly, -0.3, 0.25, 1);
-  const crest = T(paint(blob(0.28, 0.22, 0.2, 2, 0.06), flame, 0.08, 2), 0, 0.42, 0);
-  const tongues = [0, 1, 2, 3].map((i) => {
-    const a = (i / 4) * Math.PI * 2;
-    return T(R(paint(petal(0.1, 0.28, 0.4, 4), i % 2 ? flame : "#ff6020", 0.08, 3 + i), -0.8, a, 0), Math.sin(a) * 0.2, 0.35, Math.cos(a) * 0.2);
+  const crest = T(paint(blob(0.22, 0.28, 0.22, 2, 0.08), flame, 0.1, 2), 0, 0.48, 0);
+  const tongues = [0, 1, 2, 3, 4].map((i) => {
+    const a = (i / 5) * Math.PI * 2;
+    const g = paint(blob(0.08, 0.22, 0.08, 3 + i, 0.05), i % 2 ? flame : "#ff6020", 0.08, 3 + i);
+    return T(g, Math.sin(a) * 0.22, 0.45 + (i % 2) * 0.08, Math.cos(a) * 0.22);
   });
   const eyes = [-1, 1].flatMap((s) => eye(0.08, eyeC, "#200800", 8 + s, s).map((g) => T(g, s * 0.14, 0.1, 0.35)));
   const brow = T(paint(blob(0.24, 0.04, 0.05, 10, 0), dark, 0.03, 10), 0, 0.2, 0.35);
@@ -107,7 +108,7 @@ export function blazejelly(): ModelDef {
 export function frostjelly(): ModelDef {
   const jelly = "#40a0e0", dark = "#184868", ice = "#c8f0ff", eyeC = "#80e8ff";
   const body = paint2(blob(0.42, 0.4, 0.42, 1, 0.08), ice, jelly, -0.3, 0.25, 1);
-  const crest = T(paint(blob(0.26, 0.2, 0.18, 2, 0.05), ice, 0.07, 2), 0, 0.4, 0);
+  const crest = T(paint(blob(0.22, 0.26, 0.2, 2, 0.06), ice, 0.08, 2), 0, 0.46, 0);
   const crystals = [0, 1, 2, 3, 4].map((i) => {
     const a = (i / 5) * Math.PI * 2;
     return T(R(paint(horn(0.05, 0.2, -0.2, 5), ice, 0.05, 3 + i), -0.5, a, 0), Math.sin(a) * 0.22, 0.32, Math.cos(a) * 0.22);
