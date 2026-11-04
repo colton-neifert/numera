@@ -264,7 +264,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     ],
   },
   marsh: {
-    hint: "Match the water colors. Hit the eye. Take the key. The wall’s order is the colors, not the chairs.",
+    hint: "Match the water colors. East dock holds gold. Hit the eye. Swim a reed lane, climb the middle deck.",
     ...blockSet("w", ["#2a6ad8", "#6ec8e8"], false),
     switches: [{ id: "ws", x: 18.4, z: roomZ(1) }],
     // Brief 20 phase 9c: the Current Room (room 4) keeps its south door shut until its Snapjaws are beaten.
@@ -282,6 +282,8 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
       { id: "whp", x: 23.4, z: roomZ(8) + 18, need: "none", coins: 0, item: "heart", y: 0.3 },
       // 9f: a gold chest (50) on the Water Gates' far bank (reached over the drained channel's causeway).
       { id: "wg2", x: -16, z: roomZ(10) + 11, need: "none", coins: 50 },
+      // Run 177 DUNGEON_GRAPH b: gold on the east dock alcove (room 1) so the side wing pays off.
+      { id: "wdock", x: 45, z: roomZ(1), need: "none", coins: 35 },
     ],
     eyes: [
       { id: "we0", x: -10.2, z: roomZ(3) - 2, color: "#6ec8e8", size: 0.9 },
@@ -296,6 +298,20 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
         yaw: 0,
         colors: ["#1a3a88", "#6ec8e8", "#2a6ad8"],
         caption: "Deep water, then pale water, then the middle blue.",
+      },
+      {
+        x: 34,
+        z: roomZ(1) + 6,
+        yaw: -Math.PI / 2,
+        colors: ["#6ec8e8"],
+        caption: "East to the dock. Gold sits by the canoe.",
+      },
+      {
+        x: 0,
+        z: roomZ(5) + 14,
+        yaw: 0,
+        colors: ["#1e6a5e", "#8a6238"],
+        caption: "Swim a reed lane. Climb the middle deck.",
       },
       // 9f: the Water Gates' wall: open the gates that add up to 9 (swirlPool.ts SLUICE_TARGET).
       {
@@ -333,7 +349,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     ],
   },
   crater: {
-    hint: "The fire eye first. Then two stones. Then light the bowls the way the wall counts: one flame, two, three.",
+    hint: "The fire eye first. Then two stones. West into the forge for gold. Zigzag the magma pads. Light the bowls: one, two, three.",
     ...blockSet("f", ["#e07030", "#c42838"], true),
     switches: [{ id: "fs", x: 22.4, z: roomZ(0) + 2 }],
     // Run 176 BOSS_BARS: big-key door into Ashmaw's round arena (room 9); bars slam behind you until he falls.
@@ -348,6 +364,8 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
       ...prizeChests("f", 0, "bombs"),
       { id: "fg1", x: -14.2, z: roomZ(3) + 6, need: "none", coins: 20 },
       { id: "fg2", x: 16.4, z: roomZ(7) - 4, need: "none", coins: 50 },
+      // Run 177 DUNGEON_GRAPH b: gold in the west forge alcove (room 3) so the side wing pays off.
+      { id: "fforge", x: -48, z: roomZ(3), need: "none", coins: 40 },
       // the number-lock chest behind the Cracked Walls (crackedWalls.tsx LOCK_CHEST): 3 dots, then 5
       { id: "flk", x: -14.5, z: roomZ(6) + 6, need: "lock", coins: 30, item: "heart" },
     ],
@@ -366,6 +384,20 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
         colors: ["#e8c040", "#e07030", "#c42838"],
         caption: "One little fire, then a bigger fire, then the biggest.",
         dots: [1, 2, 3],
+      },
+      {
+        x: -34,
+        z: roomZ(3) + 8,
+        yaw: Math.PI / 2,
+        colors: ["#e07030"],
+        caption: "West into the forge. Gold waits by the anvil.",
+      },
+      {
+        x: 0,
+        z: roomZ(4) + 14,
+        yaw: 0,
+        colors: ["#ff7a20", "#c42838"],
+        caption: "Zigzag the stone pads. Lava fills the middle.",
       },
       {
         x: -9,

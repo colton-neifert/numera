@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { WorldId } from "../types";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { roomZ } from "./dungeonLayout";
 import {
   MAGMA_PADS,
   MAGMA_TRENCH,
@@ -20,8 +21,20 @@ import {
  */
 
 export function JewelGraphArt({ worldId }: { worldId: WorldId }) {
-  if (worldId === "crater") return <MagmaChicane />;
-  if (worldId === "marsh") return <ReedChannel />;
+  if (worldId === "crater")
+    return (
+      <>
+        <MagmaChicane />
+        <ForgeAlcove />
+      </>
+    );
+  if (worldId === "marsh")
+    return (
+      <>
+        <ReedChannel />
+        <EastDock />
+      </>
+    );
   return null;
 }
 
@@ -148,6 +161,65 @@ function ReedChannel() {
           </mesh>
         )),
       )}
+    </group>
+  );
+}
+
+function ForgeAlcove() {
+  const z = roomZ(3);
+  const x = -48;
+  return (
+    <group position={[x, 0, z]}>
+      <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
+        <boxGeometry args={[2.4, 1.1, 1.6]} />
+        {lamb("#3a3634")}
+      </mesh>
+      <mesh position={[0, 1.25, 0]} castShadow>
+        <boxGeometry args={[1.6, 0.35, 1.1]} />
+        {lamb("#56504a")}
+      </mesh>
+      <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[2.8, 10]} />
+        {lamb("#ff7a20", { emissive: "#ff5a10", emit: 1.1 })}
+      </mesh>
+      {([-1, 1] as const).map((s) => (
+        <mesh key={s} position={[s * 1.8, 2.4, -1.2]} castShadow>
+          <cylinderGeometry args={[0.06, 0.06, 4.2, 5]} />
+          {lamb("#3a3634")}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function EastDock() {
+  const z = roomZ(1);
+  const x = 45;
+  return (
+    <group position={[x, 0, z]}>
+      <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
+        <boxGeometry args={[6.4, 0.24, 8.2]} />
+        {lamb("#8a6238")}
+      </mesh>
+      {[-2.5, 0, 2.5].map((oz, i) => (
+        <mesh key={i} position={[0, 0.26, oz]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[5.8, 0.14]} />
+          {lamb("#4a3420")}
+        </mesh>
+      ))}
+      {/* beached canoe silhouette */}
+      <mesh position={[1.6, 0.45, -1.2]} rotation={[0, 0.4, 0.08]} castShadow>
+        <boxGeometry args={[1.1, 0.45, 3.4]} />
+        {lamb("#5a4028")}
+      </mesh>
+      <mesh position={[-2.2, 1.4, 2.4]} castShadow>
+        <cylinderGeometry args={[0.08, 0.1, 2.6, 5]} />
+        {lamb("#b8a070")}
+      </mesh>
+      <mesh position={[-2.2, 2.55, 2.4]}>
+        <sphereGeometry args={[0.28, 8, 6]} />
+        {lamb("#ffd27a", { emissive: "#ffb040", emit: 1.3 })}
+      </mesh>
     </group>
   );
 }
