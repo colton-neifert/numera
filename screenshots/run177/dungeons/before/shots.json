@@ -1,0 +1,54 @@
+{
+  "crater": {
+    "ok": true,
+    "errs": []
+  },
+  "marsh": {
+    "ok": true,
+    "errs": []
+  },
+  "cavern": {
+    "ok": true,
+    "errs": []
+  },
+  "grove": {
+    "ok": true,
+    "errs": []
+  },
+  "lake": {
+    "ok": true,
+    "errs": []
+  },
+  "grave": {
+    "ok": true,
+    "errs": []
+  },
+  "waste": {
+    "ok": true,
+    "errs": []
+  },
+  "echo": {
+    "ok": true,
+    "errs": []
+  },
+  "ridge": {
+    "ok": true,
+    "errs": []
+  },
+  "spire": {
+    "ok": true,
+    "errs": []
+  },
+  "fen": {
+    "ok": true,
+    "errs": []
+  },
+  "hollow": {
+    "ok": true,
+    "errs": []
+  },
+  "vault": {
+    "ok": true,
+    "errs": []
+  }
+}

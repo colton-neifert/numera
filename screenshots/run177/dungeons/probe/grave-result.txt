@@ -1,0 +1,7 @@
+FAIL grave: stepping off the unseen path falls back to the door {"x":0.91,"y":0,"z":-123.1,"hp":36,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+FAIL grave: a fall costs at most half a heart {"hp0":40,"hp":36}
+FAIL grave: following the blue fires crosses the pit {"x":0,"y":0,"z":-157.79,"hp":36,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":1}
+PASS grave: stones show near you only (lantern a bit further) {}
+PASS grave: crossing saved as sig:grave {"x":0,"y":0,"z":-157.79,"hp":36,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":1}
+PASS grave: number room beyond is reachable {"x":0,"y":0,"z":-167.36,"hp":36,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":1}
+FAILS 3

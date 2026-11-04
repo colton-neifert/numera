@@ -1,0 +1,12 @@
+PASS lake: starts flooded {"x":0,"y":0,"z":-121,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"Locked. A small key opens it.","quest":0}
+PASS lake: deep water stops you at the edge {"x":0,"y":0,"z":-127.88,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+PASS lake: north crystal drains the hall {"x":-5.99,"y":0,"z":-125.93,"hp":40,"solved":false,"water":-1.46,"falls":0,"hint":"","quest":0,"swings":1}
+PASS lake: walk down the ramp onto the bed {"x":0,"y":-1.5,"z":-135.8,"hp":40,"solved":false,"water":-1.46,"falls":0,"hint":"","quest":0}
+PASS lake: far bank is a wall from the bed {"x":0,"y":-1.5,"z":-150.45,"hp":40,"solved":false,"water":-1.46,"falls":0,"hint":"","quest":0}
+PASS lake: onto the raft {"x":8.9,"y":-1.26,"z":-149.31,"hp":40,"solved":false,"water":-1.46,"falls":0,"hint":"","quest":0}
+PASS lake: raft crystal floods the hall and floats you up {"x":9.02,"y":-0.02,"z":-148.43,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0,"swings":1}
+PASS lake: step off onto the far bank {"x":9,"y":0,"z":-155.08,"hp":40,"solved":true,"water":-0.12,"falls":0,"hint":"","quest":1}
+PASS lake: crossing saved as sig:lake {"x":9,"y":0,"z":-155.08,"hp":40,"solved":true,"water":-0.12,"falls":0,"hint":"","quest":1}
+PASS lake: number room beyond is reachable {"x":0.33,"y":0,"z":-167.53,"hp":40,"solved":true,"water":-0.12,"falls":0,"hint":"","quest":1}
+PASS lake: flood while on the bed puts you back at the door (no hurt) {"x":0,"y":0,"z":-122,"hp":40,"solved":true,"water":-0.12,"falls":1,"hint":"","quest":1}
+ALL PASS

@@ -274,6 +274,15 @@ function build(world: WorldId, base: Wall[]) {
       for (let k = 0; k < 6; k++) {
         ico("firefly", (hash(seed + k * 13) - 0.5) * 20, 1.2 + hash(seed + k) * 3, a + hash(seed + k * 17) * L, 0.12, 0.12, 0.12);
       }
+      // Run 177 DUNGEON_SIG: giant root arches that SPAN the walkway overhead (OoT Forest Temple feel).
+      for (let k = 0; k < 2; k++) {
+        const z = a + (0.28 + k * 0.44) * L;
+        cyl("trunk", 0, 5.2, z, 0.55, 18, [0, 0, Math.PI / 2]); // horizontal trunk across hall
+        cyl("vine", -6, 4.2, z + 0.6, 0.05, 5);
+        cyl("vine", 5, 3.8, z - 0.5, 0.05, 4.5);
+        ico("moss", -1 + k, 4.6, z, 1.4, 0.5, 1.0);
+        ico("leaf", 0, 6.4, z, 4.5, 1.6, 3.2);
+      }
       floorStrip("inlay", [[-8, a + 2], [-8, b - 2]], 0.5);
       floorStrip("inlay", [[8, a + 2], [8, b - 2]], 0.5);
       if (i < n - 1) {
@@ -484,6 +493,20 @@ function build(world: WorldId, base: Wall[]) {
           cyl("lamp", s * (edge((z - a) / L) - 0.4), 2.1, z, 0.16, 0.36);
           cyl("dark", s * (edge((z - a) / L) - 0.4), 1.0, z, 0.08, 2);
         }
+      }
+      // Run 177 DUNGEON_SIG: rope of hanging lanterns across the walkway + a beached canoe (OoT Water Temple feel).
+      {
+        const z = mid;
+        box("rope", 0, 3.6, z, Math.min(edge(0.5), 22) * 2, 0.06, 0.06);
+        for (let k = -3; k <= 3; k++) {
+          cyl("rope", k * 2.4, 3.1, z, 0.03, 1.0);
+          cyl("lamp", k * 2.4, 2.55, z, 0.18, 0.32);
+        }
+        // canoe beached in the side water (visual only; no collision)
+        box("wood", 28, 0.35, z + L * 0.12, 1.4, 0.35, 4.2, [0, 0.2, 0.15]);
+        box("wood", 28, 0.55, z + L * 0.12, 1.1, 0.2, 3.6);
+        cone("reed", 28, 1.4, z + L * 0.12 + 1.5, 0.8, 1.2);
+        box("wood", -29, 0.3, z - L * 0.1, 1.3, 0.3, 3.8, [0, -0.15, -0.1]);
       }
       // Round marsh rooms: a ring of stilts marks the deck's curve.
       if (shape === "round") for (let k = 0; k <= 24; k++) for (const s of [-1, 1]) cyl("dark", s * (innerX("round", k / 24)! - 0.3), 0.9, a + (k / 24) * L, 0.16, 1.8);
@@ -710,6 +733,24 @@ function build(world: WorldId, base: Wall[]) {
         cyl("iron", x, cfg.top / 2, mid, 1.2, cfg.top);
         cyl("glow", x, 1.2, mid, 1.3, 0.6);
         box("iron", s * (Math.min(edge(0.3), 40) + 2), 0.8, a + L * 0.3, 1.4, 0.7, 0.8);
+      }
+      // Run 177 DUNGEON_SIG: side-band forge anvil + hanging chain curtain overhead (OoT Fire Temple feel).
+      {
+        const z = mid;
+        for (const s of [-1, 1] as const) {
+          const x = s * 27.5; // side band — gameplay walkway stays clear
+          box("iron", x, 0.55, z, 2.2, 1.1, 1.8); // anvil base
+          box("iron", x, 1.25, z, 3.0, 0.35, 1.3); // anvil top
+          box("lava", x, 0.08, z, 3.4, 0.12, 2.4); // molten pool
+          cyl("glow", x - s * 1.6, 1.55, z, 0.4, 0.55);
+          box("iron", x - s * 2.4, 1.8, z + 1.2, 0.7, 2.2, 0.7); // bellows post
+        }
+        // hanging chains across the vault (clearance ~2.0 m under the weights)
+        for (let k = -5; k <= 5; k++) {
+          if (Math.abs(k) <= 1) continue;
+          cyl("iron", k * 1.35, 4.0, z - L * 0.18, 0.05, 3.6);
+          cyl("iron", k * 1.35, 2.15, z - L * 0.18, 0.1, 0.28);
+        }
       }
       // Rock vault with hanging spikes.
       box("rock", 0, cfg.top, mid, HALL_HALF * 2, 0.8, L);

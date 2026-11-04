@@ -1,0 +1,18 @@
+PASS grave: stepping off the unseen path falls back to the door {"x":0,"y":0,"z":-122,"hp":38,"solved":false,"water":-0.12,"falls":1,"hint":"","quest":0}
+PASS grave: a fall costs at most half a heart {"hp0":40,"hp":38}
+PASS grave: following the blue fires crosses the pit {"x":0,"y":0,"z":-157.95,"hp":38,"solved":true,"water":-0.12,"falls":1,"hint":"","quest":1}
+PASS grave: stones show near you only (lantern a bit further) {}
+PASS grave: crossing saved as sig:grave {"x":0,"y":0,"z":-157.95,"hp":38,"solved":true,"water":-0.12,"falls":1,"hint":"","quest":1}
+PASS grave: number room beyond is reachable {"x":0,"y":0,"z":-167.48,"hp":38,"solved":true,"water":-0.12,"falls":1,"hint":"","quest":1}
+PASS lake: starts flooded {"x":0,"y":0,"z":-121,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+PASS lake: deep water stops you at the edge {"x":0,"y":0,"z":-127.88,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+FAIL lake: north crystal drains the hall {"x":-5.88,"y":0,"z":-125.93,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+FAIL lake: walk down the ramp onto the bed {"x":0,"y":0,"z":-127.88,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+FAIL lake: far bank is a wall from the bed {"x":0,"y":0,"z":-127.88,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+FAIL lake: onto the raft {"x":8.67,"y":0,"z":-127.88,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+PASS lake: raft crystal floods the hall and floats you up {"x":8.77,"y":0,"z":-127.88,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+FAIL lake: step off onto the far bank {"x":8.91,"y":0,"z":-127.88,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+FAIL lake: crossing saved as sig:lake {"x":8.91,"y":0,"z":-127.88,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+FAIL lake: number room beyond is reachable {"x":0.67,"y":0,"z":-127.88,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+FAIL lake: flood while on the bed puts you back at the door (no hurt) {"x":-4.73,"y":0,"z":-127.88,"hp":40,"solved":false,"water":-0.12,"falls":0,"hint":"","quest":0}
+FAILS 8
