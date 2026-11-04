@@ -125,7 +125,7 @@ Totals: 77 cards · 2 skipped (Wallmaster, Dead Hand) · 75 kept · see the batc
 | 5 | Masked Grubgob, Stonesentry, Lanternwisp, Buzzblade Bee, Gulpblob, Shambler | `467e332` | scary from the start; shots `enemies/b5/` |
 | 6 | Reedscale Archer, Rattlebones Archer, Gloomknight, Cragmaw, Cragpup, Gilded Hangspinner | `d8476c1` (+ models `4bd08c4`) | archers + knight + dodongos + gold spider; shots `enemies/b6/` + `batch6.png` |
 | 7 | Glimmerbub, Hexrobe, Duskmage, Wrapwalker, Tomb Shuffler, Ironhulk | `61dcc76` (+ models `3c6a045`) | skull-bubble, casters, tomb walkers, iron axe; shots `enemies/b7/` + `batch7.png` |
-| 8 | Glowgulper, Snapfin, Sentinel Knight, Masked Colossus, Gullbrig, Fuse Mouse | (in progress) | fish, statue knight, colossus, pirate, bomb-mouse; shots `enemies/b8/` |
+| 8 | Glowgulper, Snapfin, Sentinel Knight, Masked Colossus, Gullbrig, Fuse Mouse | `d0f8a42` (+ models `0729363`) | fish, statue knight, colossus, pirate, bomb-mouse; shots `enemies/b8/` + `batch8.png` |
 
 ## Scary pass (Payton: "scary, not cute")
 
