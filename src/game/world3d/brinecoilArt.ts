@@ -521,22 +521,21 @@ export function eyeSpots() {
 
 /** The spiky fin crown: a fan of rays with membranes on each side of the skull, swept up and back. */
 export function crownGeo() {
+  // Run 177 BRINE_CROWN: larger orange crest so it reads at fight distance (kept light for iPad).
   const parts: THREE.BufferGeometry[] = [];
   const cA = new THREE.Color(PAL.crown);
   const cB = new THREE.Color(PAL.crownTip);
   for (const s of [-1, 1]) {
-    const root = new THREE.Vector3(s * 0.72, 0.42, -0.5);
-    const rays = 8;
+    const root = new THREE.Vector3(s * 0.78, 0.5, -0.42);
+    const rays = 7;
     const tips: THREE.Vector3[] = [];
     for (let k = 0; k < rays; k++) {
       const u = k / (rays - 1);
-      // from up-and-back (u=0) round to out-to-the-side (u=1)
-      const a = 0.15 + u * 1.3;
-      const len = 1.9 + Math.sin(u * Math.PI) * 1.6 + (k % 2 ? -0.3 : 0.12);
-      const dir = new THREE.Vector3(s * Math.sin(a), Math.cos(a) * 0.95 + 0.15, -0.7 + u * 0.25).normalize();
+      const a = 0.1 + u * 1.35;
+      const len = 2.35 + Math.sin(u * Math.PI) * 1.75 + (k % 2 ? -0.28 : 0.14);
+      const dir = new THREE.Vector3(s * Math.sin(a), Math.cos(a) * 1.0 + 0.18, -0.62 + u * 0.22).normalize();
       tips.push(root.clone().addScaledVector(dir, len));
     }
-    // membranes: between neighbouring rays, scalloped (stopping ~65% out so the ray tips poke past)
     const pos: number[] = [];
     const col: number[] = [];
     for (let k = 0; k < rays - 1; k++) {
@@ -559,20 +558,17 @@ export function crownGeo() {
     mem.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     mem.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
     parts.push(mem);
-    // the rays: thin pointed spines, paler at the tips
-    tips.forEach((t, k) => parts.push(paintGeo(blade(root, t, 0.085 - k * 0.003, 0.55), PAL.crown, 0.06, 100 + k + (s > 0 ? 10 : 0), PAL.crownTip)));
-    // a short second fan low behind the jaw hinge
-    const r2 = new THREE.Vector3(s * 0.8, -0.2, -0.75);
+    tips.forEach((t, k) => parts.push(paintGeo(blade(root, t, 0.1 - k * 0.004, 0.58), PAL.crown, 0.06, 100 + k + (s > 0 ? 10 : 0), PAL.crownTip)));
+    const r2 = new THREE.Vector3(s * 0.88, -0.18, -0.72);
     for (let k = 0; k < 4; k++) {
-      const a = 1.2 + k * 0.3;
-      const dir = new THREE.Vector3(s * Math.sin(a), Math.cos(a), -0.9).normalize();
-      parts.push(paintGeo(blade(r2, r2.clone().addScaledVector(dir, 0.9 + (k % 2) * 0.3), 0.07, 0.5), PAL.crown, 0.06, 130 + k, PAL.crownTip));
+      const a = 1.15 + k * 0.3;
+      const dir = new THREE.Vector3(s * Math.sin(a), Math.cos(a), -0.88).normalize();
+      parts.push(paintGeo(blade(r2, r2.clone().addScaledVector(dir, 1.15 + (k % 2) * 0.35), 0.085, 0.52), PAL.crown, 0.06, 130 + k, PAL.crownTip));
     }
   }
   return mergeAll(parts);
 }
 
-/** Gill frills behind the jaw (the weak spot when it slumps): feathery coral blades. */
 export function gillGeo() {
   const parts: THREE.BufferGeometry[] = [];
   for (const s of [-1, 1])

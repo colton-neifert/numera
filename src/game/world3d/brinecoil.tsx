@@ -636,7 +636,7 @@ function Serpent() {
       shell: new THREE.MeshLambertMaterial({ color: "#3a6a74", emissive: "#0a2a34" }),
       gold: new THREE.MeshLambertMaterial({ color: "#e0b030", emissive: "#a06a00", emissiveIntensity: 0.4 }),
       skin: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: "#0a2a34", emissiveIntensity: 1 }),
-      crown: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: "#40160a", emissiveIntensity: 0.5 }),
+      crown: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: "#a04018", emissiveIntensity: 0.85 }),
       eye: new THREE.MeshBasicMaterial({ color: PAL.eye, toneMapped: false }),
       lure: new THREE.MeshBasicMaterial({ color: PAL.lure, toneMapped: false, transparent: true, opacity: 0.92 }),
       halo: new THREE.SpriteMaterial({ map: haloTexture(), color: "#6fdcff", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }),
