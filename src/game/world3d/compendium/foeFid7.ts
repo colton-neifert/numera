@@ -1,0 +1,195 @@
+/**
+ * Run 177 FIDELITY pass, part 7: the flyers — Needlewasp (Stinger card), Buzzblade Bee (Peahat card: orange-faced
+ * bee with a toothy grin), Rookbeak (Craw card: a ragged black crow with a toothed beak). Same part names / pivots
+ * (body, wingL, wingR) as the batch models so the flying pose and brains are unchanged.
+ */
+import * as THREE from "three";
+import { blob, horn, merge, paint, surf } from "./foeGeo";
+import { sculpt, ell, cone, type Prim } from "./foeSculpt";
+import { both, leaf, teethRow } from "./foeFid1";
+import { bugLegs } from "./foeFid5";
+import type { ModelDef } from "./foeModels";
+
+type G = THREE.BufferGeometry;
+const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
+const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
+
+/** Round glowing eye with a slit pupil and an angry lid (inner end low). side = +1 on +X. */
+export function roundEye(r: number, col: string, lidCol: string, side: number, seed = 1): G[] {
+  const w = surf(paint(blob(r, r * 0.88, r * 0.52, seed, 0, 12, 8), col, 0.03, seed), "glow");
+  const pu = surf(paint(blob(r * 0.2, r * 0.66, r * 0.18, seed + 1, 0, 8, 6), "#100604", 0.02, seed + 1), "wet");
+  T(pu, 0, 0, r * 0.44);
+  const lid = paint(blob(r * 1.18, r * 0.38, r * 0.66, seed + 2, 0, 10, 6), lidCol, 0.03, seed + 2);
+  R(lid, 0, 0, side * 0.45);
+  T(lid, side * -r * 0.15, r * 0.6, r * 0.24);
+  return [w, pu, lid];
+}
+
+/** Insect wing (+X outward, swept back), pale and glassy with a dark leading-edge vein. */
+function insectWing(side: number, len: number, wid: number, sweep: number, tint: string): G {
+  const parts = [0, 1].map((i) => {
+    const l = leaf(len * (1 - i * 0.3), wid * (1 - i * 0.25), 0.01, tint, 0, "#f4fbff");
+    surf(l, "wet");
+    const vein = sculpt([cone([0, wid * 0.32, 0], [len * (1 - i * 0.3) * 0.9, wid * 0.05, 0], 0.012, 0.005, "#2a1a10", { pbr: "chitin" })], 0.006);
+    const g = merge([l, vein]);
+    g.rotateX(Math.PI / 2); // width (Y) -> -Z (back), thin axis -> Y
+    g.rotateY(sweep + i * 0.35);
+    return T(g, 0, -i * 0.01, -i * 0.04);
+  });
+  const g = merge(parts);
+  g.rotateX(-0.25); // tilt the membrane so it catches the light
+  g.rotateZ(0.5); // raised: reads from the side and the front
+  if (side < 0) { g.scale(-1, 1, 1); flipW(g); }
+  return g;
+}
+
+function flipW(g: G): G {
+  const ix = g.index;
+  if (ix) { const a = ix.array as Uint16Array | Uint32Array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } }
+  else for (const name of Object.keys(g.attributes)) {
+    const at = g.getAttribute(name) as THREE.BufferAttribute; const n = at.itemSize; const arr = at.array as Float32Array;
+    for (let i = 0; i + 2 < at.count; i += 3) for (let k = 0; k < n; k++) { const t = arr[(i + 1) * n + k]; arr[(i + 1) * n + k] = arr[(i + 2) * n + k]; arr[(i + 2) * n + k] = t; }
+  }
+  const nm = g.getAttribute("normal");
+  if (nm) for (let i = 0; i < nm.count; i++) nm.setX(i, -nm.getX(i));
+  return g;
+}
+
+// ---------------------------------------------------------------- Needlewasp (sheet: Stinger)
+export function needlewaspFid(): ModelDef {
+  const yel = "#f0b818", yelD = "#a8700c", blk = "#1e1418", abd = "#2c1a30", abdHi = "#4a3050", org = "#e8801c";
+  const body = sculpt([
+    // head: yellow, a dark face mask, a heavy jaw
+    ell([0, 0.06, 0.3], [0.16, 0.15, 0.14], yel, { pbr: "shell" }),
+    ell([0, -0.04, 0.36], [0.1, 0.07, 0.07], yelD, { k: 0.04, pbr: "shell" }),
+    ell([0, -0.06, 0.42], [0.06, 0.025, 0.03], "#200806", { sub: true, k: 0.015 }),
+    // thorax with black stripes, a thin waist, a huge glossy dark abdomen with orange underside and bands
+    ell([0, 0.04, 0.06], [0.16, 0.15, 0.17], yel, { k: 0.05, pbr: "shell" }),
+    ell([0, 0.17, 0.06], [0.12, 0.03, 0.16], blk, { paint: true, k: 0.03 }),
+    cone([0, 0.0, -0.08], [0, -0.03, -0.2], 0.06, 0.045, blk, { k: 0.03, pbr: "chitin" }),
+    ell([0, -0.08, -0.5], [0.23, 0.22, 0.37], abd, { k: 0.04, pbr: "shell", rot: [-0.3, 0, 0] }),
+    ell([0, -0.22, -0.48], [0.16, 0.08, 0.28], org, { paint: true, k: 0.06, rot: [-0.3, 0, 0] }),
+    ...[0, 1, 2].map((i): Prim => ell([0, -0.08 - i * 0.04, -0.36 - i * 0.14], [0.21, 0.2, 0.015], abdHi, { paint: true, k: 0.015, rot: [-0.3, 0, 0] })),
+    ell([0, 0.06, -0.48], [0.08, 0.04, 0.2], "#6a4a78", { paint: true, k: 0.05, rot: [-0.3, 0, 0] }),
+    // the long curved orange stinger
+    cone([0, -0.2, -0.78], [0, -0.32, -1.0], 0.065, 0.045, org, { k: 0.03, pbr: "shell" }),
+    cone([0, -0.32, -1.0], [0, -0.5, -1.06], 0.045, 0.03, org, { k: 0.02, pbr: "shell" }),
+    cone([0, -0.5, -1.06], [0, -0.66, -0.98], 0.03, 0.006, "#f0d8a0", { k: 0.02, pbr: "tooth" }),
+  ], 0.014);
+  const eyes = [-1, 1].flatMap((s) => [
+    ...roundEye(0.075, "#ffd030", "#1a1008", s, 9 + s).map((g) => T(R(g, 0, s * 0.55, 0), s * 0.1, 0.1, 0.38)),
+  ]);
+  const sock = [-1, 1].map((s) => T(R(surf(paint(blob(0.095, 0.09, 0.05, 30 + s, 0, 10, 8), blk, 0.03, 30), "wet"), 0, s * 0.55, 0), s * 0.095, 0.1, 0.36));
+  const mand = [-1, 1].map((s) => T(R(surf(paint(horn(0.025, 0.12, 0.5 * s, 5), "#3a1a08", 0.03, 40 + s), "tooth"), Math.PI, 0, -s * 0.5), s * 0.06, -0.08, 0.42));
+  const ant = [-1, 1].map((s) => sculpt([cone([s * 0.05, 0.18, 0.36], [s * 0.12, 0.36, 0.46], 0.016, 0.012, blk), cone([s * 0.12, 0.36, 0.46], [s * 0.22, 0.4, 0.6], 0.012, 0.008, blk, { k: 0.01 })], 0.008));
+  const legs = [-1, 1].map((s) => bugLegs(s, [0.14, 0.04, -0.06], 0.3, -0.1, -0.4, 0.022, yel, yelD, "#1a0c04", "shell", 0.08));
+  const bodyG = merge([body, ...sock, ...eyes, ...mand, ...ant, ...legs]);
+  return {
+    height: 0.9,
+    parts: [
+      { name: "body", geo: bodyG, at: [0, 0, 0] },
+      { name: "wingL", geo: insectWing(-1, 0.62, 0.2, 0.35, "#c8dce8"), at: [-0.12, 0.18, 0.02], parent: "body" },
+      { name: "wingR", geo: insectWing(1, 0.62, 0.2, 0.35, "#c8dce8"), at: [0.12, 0.18, 0.02], parent: "body" },
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- Buzzblade Bee (sheet: Peahat — an orange-faced bee)
+export function buzzbeeFid(): ModelDef {
+  const yel = "#f0b020", blk = "#1e140e", org = "#e8601a", orgD = "#a03a10";
+  const fur = { lump: 0.012, freq: 26, groove: 0.45, pbr: "fur" as const };
+  const prims: Prim[] = [
+    // fat fuzzy striped abdomen
+    ell([0, -0.04, -0.46], [0.36, 0.33, 0.42], yel, { ...fur }),
+    ...[0, 1, 2].map((i): Prim => ell([0, -0.04, -0.3 - i * 0.2], [0.38, 0.35, 0.05], blk, { paint: true, k: 0.03 })),
+    ell([0, -0.06, -0.88], [0.08, 0.08, 0.06], blk, { k: 0.06 }),
+    // fuzzy thorax, black with a yellow collar
+    ell([0, 0.04, 0.02], [0.27, 0.26, 0.24], blk, { k: 0.06, ...fur }),
+    ell([0, 0.0, 0.2], [0.26, 0.2, 0.06], yel, { paint: true, k: 0.05 }),
+    // orange head: a wide brow, a huge toothy grin
+    ell([0, 0.06, 0.34], [0.24, 0.2, 0.19], org, { k: 0.05, pbr: "skin" }),
+    ell([0, 0.02, 0.46], [0.14, 0.1, 0.06], org, { k: 0.05 }),
+    ell([0, -0.06, 0.5], [0.15, 0.05, 0.08], "#3a0808", { sub: true, k: 0.02 }),
+    ell([0, -0.06, 0.46], [0.17, 0.07, 0.1], "#6a1010", { paint: true, k: 0.02 }),
+    ...both([ell([0.09, 0.16, 0.44], [0.1, 0.03, 0.05], orgD, { k: 0.03, rot: [0, 0, 0.45] })]),
+  ];
+  const body = sculpt(prims, 0.014);
+  const eyes = [-1, 1].flatMap((s) => roundEye(0.075, "#ffd820", orgD, s, 13 + s).map((g) => T(R(g, 0, s * 0.42, 0), s * 0.11, 0.1, 0.47)));
+  const teeth = [...teethRow(7, 0.24, 0.05, 0.016, "#fff6e0", -1, 3).map((g) => T(g, 0, -0.03, 0.53)), ...teethRow(6, 0.2, 0.035, 0.013, "#fff6e0", 1, 7).map((g) => T(g, 0, -0.1, 0.52))];
+  const sting = T(R(surf(paint(horn(0.06, 0.3, 0, 6), "#f4e8c8", 0.03, 4), "tooth"), -Math.PI / 2 - 0.25, 0, 0), 0, -0.08, -0.9);
+  const ant = [-1, 1].map((s) => sculpt([cone([s * 0.08, 0.22, 0.4], [s * 0.16, 0.44, 0.44], 0.018, 0.014, blk), cone([s * 0.16, 0.44, 0.44], [s * 0.26, 0.48, 0.56], 0.014, 0.03, blk, { k: 0.01 })], 0.009));
+  const legs = [-1, 1].map((s) => bugLegs(s, [0.12, -0.02, -0.16], 0.36, -0.18, -0.5, 0.034, blk, "#3a2a1a", "#0c0806", "chitin", 0.14));
+  const bodyG = merge([body, ...eyes, ...teeth, sting, ...ant, ...legs]);
+  return {
+    height: 1.0,
+    parts: [
+      { name: "body", geo: bodyG, at: [0, 0, 0] },
+      { name: "wingL", geo: insectWing(-1, 0.72, 0.26, 0.4, "#d4e4f0"), at: [-0.16, 0.26, 0.02], parent: "body" },
+      { name: "wingR", geo: insectWing(1, 0.72, 0.26, 0.4, "#d4e4f0"), at: [0.16, 0.26, 0.02], parent: "body" },
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- Rookbeak (sheet: Craw)
+export function rookbeakFid(): ModelDef {
+  const blk = "#1c1c26", sheen = "#34344a", bone = "#3e3e4a", boneD = "#2c2c36", claw = "#2a2a30", leg = "#5a5a64";
+  const feath = { lump: 0.014, freq: 18, groove: 0.5, pbr: "fur" as const };
+  const body = sculpt([
+    ell([0, 0, -0.02], [0.28, 0.27, 0.4], blk, { ...feath, rot: [0.2, 0, 0] }),
+    ell([0, -0.1, 0.12], [0.2, 0.16, 0.2], sheen, { paint: true, k: 0.08 }),
+    ell([0, 0.26, 0.3], [0.2, 0.19, 0.21], blk, { k: 0.08, ...feath }),
+    // heavy bony beak: hooked upper bill with a jagged edge, open lower jaw
+    cone([0, 0.29, 0.46], [0, 0.2, 0.84], 0.1, 0.018, bone, { k: 0.03, pbr: "shell" }),
+    cone([0, 0.13, 0.46], [0, 0.07, 0.74], 0.075, 0.015, boneD, { k: 0.03, pbr: "shell" }),
+    ell([0, 0.18, 0.56], [0.075, 0.04, 0.16], "#5a0a10", { sub: true, k: 0.02 }),
+    ...both([ell([0.035, 0.31, 0.62], [0.012, 0.012, 0.014], "#100808", { sub: true, k: 0.006 })]),
+    ...both([ell([0.1, 0.38, 0.42], [0.1, 0.028, 0.05], "#0a0a10", { k: 0.03, rot: [0, 0, 0.5] })]),
+  ], 0.014);
+  const eyes = [-1, 1].flatMap((s) => roundEye(0.06, "#ffd020", "#0a0a10", s, 4 + s).map((g) => T(R(g, 0, s * 0.62, 0), s * 0.13, 0.32, 0.42)));
+  const teeth = [-1, 1].flatMap((s) => [0, 1, 2, 3, 4].flatMap((i) => {
+    const t = surf(paint(horn(0.015, 0.055, 0, 4), "#fff4dc", 0.02, 50 + i), "tooth");
+    R(t, Math.PI, 0, 0);
+    const b = surf(paint(horn(0.012, 0.04, 0, 4), "#fff4dc", 0.02, 60 + i), "tooth");
+    return [T(t, s * (0.065 - i * 0.011), 0.235 - i * 0.012, 0.5 + i * 0.055), T(b, s * (0.055 - i * 0.01), 0.13 - i * 0.012, 0.5 + i * 0.045)];
+  }));
+  // ragged crest + spread tail
+  const crest = [0, 1, 2, 3].map((i) => {
+    const f = surf(leaf(0.24 - i * 0.03, 0.06, 0.012, i % 2 ? blk : sheen, 0.02), "fur");
+    R(f, 0, Math.PI / 2, 0);
+    R(f, -2.2 + i * 0.15, 0, (i - 1.5) * 0.25);
+    return T(f, (i - 1.5) * 0.04, 0.42, 0.26 - i * 0.03);
+  });
+  const tail = [-2, -1, 0, 1, 2].map((i) => {
+    const f = surf(leaf(0.5 - Math.abs(i) * 0.04, 0.12, 0.014, i % 2 ? sheen : blk, 0.02), "fur");
+    R(f, Math.PI / 2, 0, 0);
+    R(f, 0, Math.PI / 2 + i * 0.18, 0);
+    R(f, -0.25, 0, 0);
+    return T(f, i * 0.03, 0.04, -0.36);
+  });
+  const legs = [-1, 1].map((s) => sculpt([cone([s * 0.1, -0.18, 0.02], [s * 0.11, -0.42, 0.06], 0.035, 0.022, leg, { pbr: "leather" })], 0.01));
+  const talons = [-1, 1].flatMap((s) => [-0.5, 0, 0.5, Math.PI].map((a) => T(R(surf(paint(horn(0.012, 0.08, 0.6, 4), claw, 0.02, 3), "tooth"), Math.PI * 0.6, a, 0), s * 0.11, -0.43, 0.06)));
+  const bodyG = merge([body, ...eyes, ...teeth, ...crest, ...tail, ...legs, ...talons]);
+  const wing = (side: number) => {
+    const fs: G[] = [sculpt([cone([0, 0, 0.02], [0.5, 0.02, 0.0], 0.07, 0.03, blk, { ...feath })], 0.014)];
+    for (let i = 0; i < 7; i++) {
+      const L = 0.36 + i * 0.05;
+      const f = surf(leaf(L, 0.16, 0.016, i % 2 ? sheen : blk, -0.02), "fur");
+      R(f, Math.PI / 2, 0, 0);
+      R(f, 0, 0.35 + i * 0.16, 0);
+      fs.push(T(f, 0.05 + i * 0.07, -0.005 * i, 0.02));
+    }
+    const g = merge(fs);
+    g.rotateX(-0.3);
+    g.rotateZ(0.35);
+    if (side < 0) { g.scale(-1, 1, 1); flipW(g); }
+    return g;
+  };
+  return {
+    height: 0.9,
+    parts: [
+      { name: "body", geo: bodyG, at: [0, 0, 0] },
+      { name: "wingL", geo: wing(-1), at: [-0.22, 0.12, 0.02], parent: "body" },
+      { name: "wingR", geo: wing(1), at: [0.22, 0.12, 0.02], parent: "body" },
+    ],
+  };
+}

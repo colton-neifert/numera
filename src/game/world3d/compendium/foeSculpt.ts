@@ -37,7 +37,22 @@ export type Prim = {
   groove?: number;
 };
 
-type Compiled = { p: Prim; inv: THREE.Matrix4 | null; col: THREE.Color; pbr: readonly [number, number, number] };
+type Compiled = { p: Prim; inv: THREE.Matrix4 | null; col: THREE.Color; pbr: readonly [number, number, number]; pad: number };
+
+/** Cheap conservative lower bound of primD (bounding sphere / capsule), used to skip prims that cannot matter. */
+function lowerD(q: Compiled, x: number, y: number, z: number): number {
+  const p = q.p;
+  if (p.kind === "cone") {
+    const [ax, ay, az] = p.a!, [bx, by, bz] = p.b!;
+    const dx = bx - ax, dy = by - ay, dz = bz - az;
+    const l2 = dx * dx + dy * dy + dz * dz || 1e-9;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / l2));
+    const ex = x - ax - dx * t, ey = y - ay - dy * t, ez = z - az - dz * t;
+    return Math.sqrt(ex * ex + ey * ey + ez * ez) - q.pad;
+  }
+  const ex = x - p.c![0], ey = y - p.c![1], ez = z - p.c![2];
+  return Math.sqrt(ex * ex + ey * ey + ez * ez) - q.pad;
+}
 
 function noise3(x: number, y: number, z: number) {
   return (
@@ -73,13 +88,16 @@ function primD(q: Compiled, x: number, y: number, z: number): number {
     if (q.inv) tv.applyMatrix4(q.inv);
     if (p.kind === "ell") {
       const [rx, ry, rz] = p.r!;
-      const k0 = Math.hypot(tv.x / rx, tv.y / ry, tv.z / rz);
-      const k1 = Math.hypot(tv.x / (rx * rx), tv.y / (ry * ry), tv.z / (rz * rz));
+      const ux = tv.x / rx, uy = tv.y / ry, uz = tv.z / rz;
+      const k0 = Math.sqrt(ux * ux + uy * uy + uz * uz);
+      const vx = ux / rx, vy = uy / ry, vz = uz / rz;
+      const k1 = Math.sqrt(vx * vx + vy * vy + vz * vz);
       d = k1 > 1e-9 ? (k0 * (k0 - 1)) / k1 : -Math.min(rx, ry, rz);
     } else {
       const rad = p.rad ?? 0.02;
       const qx = Math.abs(tv.x) - p.h![0] + rad, qy = Math.abs(tv.y) - p.h![1] + rad, qz = Math.abs(tv.z) - p.h![2] + rad;
-      d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rad;
+      const mx0 = Math.max(qx, 0), my0 = Math.max(qy, 0), mz0 = Math.max(qz, 0);
+      d = Math.sqrt(mx0 * mx0 + my0 * my0 + mz0 * mz0) + Math.min(Math.max(qx, qy, qz), 0) - rad;
     }
   }
   if (p.lump) {
@@ -102,7 +120,10 @@ function compile(prims: Prim[]): Compiled[] {
   return prims.map((p) => {
     let inv: THREE.Matrix4 | null = null;
     if (p.rot && (p.rot[0] || p.rot[1] || p.rot[2])) inv = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...p.rot)).invert();
-    return { p, inv, col: new THREE.Color(p.col), pbr: PBR[p.pbr ?? "skin"] };
+    const ext = p.kind === "cone" ? Math.max(p.ra!, p.rb!) : p.kind === "ell" ? Math.max(...p.r!) : Math.hypot(...p.h!);
+    // generous: the ellipsoid distance is an approximation, so pad by 15% + the lumpy noise amplitude
+    const pad = ext * 1.15 + (p.lump ?? 0) * 1.2 + 0.01;
+    return { p, inv, col: new THREE.Color(p.col), pbr: PBR[p.pbr ?? "skin"], pad };
   });
 }
 
@@ -118,9 +139,17 @@ function field(cs: Compiled[], x: number, y: number, z: number): number {
   let d = 1e9;
   for (const q of cs) {
     if (q.p.paint) continue;
-    const di = primD(q, x, y, z);
-    if (q.p.sub) d = smax(d, -di, q.p.k ?? 0);
-    else d = d > 1e8 ? di : smin(d, di, q.p.k ?? 0);
+    const k = q.p.k ?? 0;
+    if (q.p.sub) {
+      // smax(d, -di, k) leaves d unchanged when di >= k - d
+      if (lowerD(q, x, y, z) >= k - d) continue;
+      d = smax(d, -primD(q, x, y, z), k);
+    } else if (d > 1e8) d = primD(q, x, y, z);
+    else {
+      // smin(d, di, k) leaves d unchanged when di >= d + k
+      if (lowerD(q, x, y, z) >= d + k) continue;
+      d = smin(d, primD(q, x, y, z), k);
+    }
   }
   if (curOpts.fieldFn) d += curOpts.fieldFn(x, y, z);
   return d;
@@ -166,12 +195,78 @@ export function sculpt(prims: Prim[], vox = 0.03, opts: SculptOpts = {}): THREE.
   const ox = mn[0]! - vox, oy = mn[1]! - vox, oz = mn[2]! - vox;
   const sx = nx + 1, sy = ny + 1;
   const F = new Float32Array(sx * sy * (nz + 1));
-  for (let k = 0; k <= nz; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) F[i + sx * (j + sy * k)] = field(cs, ox + i * vox, oy + j * vox, oz + k * vox);
+  // narrow band: sample a coarse lattice first and only evaluate fine points in blocks near the surface
+  // (cost ~ surface instead of volume). The skip bound is padded by the steepest lumpy-noise gradient.
+  const B = 4;
+  let L = 1.6;
+  for (const q of cs) if (q.p.lump && !q.p.paint) L = Math.max(L, 1.6 + q.p.lump * (q.p.freq ?? 8) * 5);
+  if (opts.fieldFn) L += 1.5;
+  const bx = Math.ceil(nx / B), by = Math.ceil(ny / B), bz = Math.ceil(nz / B);
+  const csx = bx + 1, csy = by + 1;
+  const CF = new Float32Array(csx * csy * (bz + 1));
+  for (let k = 0; k <= bz; k++) for (let j = 0; j <= by; j++) for (let i = 0; i <= bx; i++) CF[i + csx * (j + csy * k)] = field(cs, ox + Math.min(i * B, nx) * vox, oy + Math.min(j * B, ny) * vox, oz + Math.min(k * B, nz) * vox);
+  const reach = B * vox * Math.sqrt(3) * L;
+  const near = new Uint8Array(bx * by * bz);
+  for (let k = 0; k < bz; k++) for (let j = 0; j < by; j++) for (let i = 0; i < bx; i++) {
+    let mnA = 1e9;
+    for (let c = 0; c < 8; c++) mnA = Math.min(mnA, Math.abs(CF[i + (c & 1) + csx * (j + ((c >> 1) & 1) + csy * (k + ((c >> 2) & 1)))]!));
+    if (mnA < reach) near[i + bx * (j + by * k)] = 1;
+  }
+  // dilate one block so points on shared faces are always evaluated
+  const nearD = new Uint8Array(bx * by * bz);
+  for (let k = 0; k < bz; k++) for (let j = 0; j < by; j++) for (let i = 0; i < bx; i++) {
+    if (!near[i + bx * (j + by * k)]) continue;
+    for (let dk = -1; dk <= 1; dk++) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const a = i + di, b2 = j + dj, c2 = k + dk;
+      if (a >= 0 && b2 >= 0 && c2 >= 0 && a < bx && b2 < by && c2 < bz) nearD[a + bx * (b2 + by * c2)] = 1;
+    }
+  }
+  // per-block prim lists: a prim whose bound stays farther than band + blend radius from the block cannot change the
+  // field where it matters (near zero), so it is skipped. Colour lists keep everything within the 1/d^4 reach.
+  const blockR = B * vox * Math.sqrt(3) * 0.5 + vox;
+  const band = 3 * vox * L;
+  const lists: (Compiled[] | undefined)[] = new Array(bx * by * bz);
+  const clists: (Compiled[] | undefined)[] = new Array(bx * by * bz);
+  const blockOf = (x: number, y: number, z: number) => {
+    const ib = Math.max(0, Math.min(bx - 1, ((x - ox) / vox / B) | 0)), jb = Math.max(0, Math.min(by - 1, ((y - oy) / vox / B) | 0)), kb = Math.max(0, Math.min(bz - 1, ((z - oz) / vox / B) | 0));
+    return ib + bx * (jb + by * kb);
+  };
+  const center = (b: number): [number, number, number] => {
+    const ib = b % bx, jb = ((b / bx) | 0) % by, kb = (b / (bx * by)) | 0;
+    return [ox + (ib + 0.5) * B * vox, oy + (jb + 0.5) * B * vox, oz + (kb + 0.5) * B * vox];
+  };
+  const listOf = (b: number) => {
+    let l = lists[b];
+    if (!l) {
+      const [x, y, z] = center(b);
+      l = lists[b] = cs.filter((q) => !q.p.paint && lowerD(q, x, y, z) - blockR < band + (q.p.k ?? 0));
+    }
+    return l;
+  };
+  const clistOf = (b: number) => {
+    let l = clists[b];
+    if (!l) {
+      const [x, y, z] = center(b);
+      l = clists[b] = cs.filter((q) => lowerD(q, x, y, z) - blockR < Math.max(0.14, q.p.k ?? 0, vox * 2));
+    }
+    return l;
+  };
+  for (let k = 0; k <= nz; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const ib = Math.min(bx - 1, (i / B) | 0), jb = Math.min(by - 1, (j / B) | 0), kb = Math.min(bz - 1, (k / B) | 0);
+    const b = ib + bx * (jb + by * kb);
+    F[i + sx * (j + sy * k)] = nearD[b] ? field(listOf(b), ox + i * vox, oy + j * vox, oz + k * vox) : CF[ib + csx * (jb + csy * kb)]! > 0 ? 1 : -1;
+  }
+  const bI = new Int32Array(nx + 1), bJ = new Int32Array(ny + 1), bK = new Int32Array(nz + 1);
+  for (let i = 0; i <= nx; i++) bI[i] = Math.min(bx - 1, (i / B) | 0);
+  for (let j = 0; j <= ny; j++) bJ[j] = Math.min(by - 1, (j / B) | 0);
+  for (let k = 0; k <= nz; k++) bK[k] = Math.min(bz - 1, (k / B) | 0);
+  const isNear = (i: number, j: number, k: number) => nearD[bI[i]! + bx * (bJ[j]! + by * bK[k]!)] === 1;
   const cellV = new Int32Array(nx * ny * nz).fill(-1);
   const pos: number[] = [];
   const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   const cd = new Float32Array(8);
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    if (!isNear(i, j, k)) continue;
     let m = 0;
     for (let c = 0; c < 8; c++) {
       const v = F[i + (c & 1) + sx * (j + ((c >> 1) & 1) + sy * (k + ((c >> 2) & 1)))]!;
@@ -200,16 +295,19 @@ export function sculpt(prims: Prim[], vox = 0.03, opts: SculptOpts = {}): THREE.
     else idx.push(a, b, c, a, c, d);
   };
   for (let k = 1; k < nz; k++) for (let j = 1; j < ny; j++) for (let i = 0; i < nx; i++) {
+    if (!isNear(i, j, k)) continue;
     const a = F[i + sx * (j + sy * k)]!, b = F[i + 1 + sx * (j + sy * k)]!;
     if (a < 0 === b < 0) continue;
     quad(C(i, j - 1, k - 1), C(i, j, k - 1), C(i, j, k), C(i, j - 1, k), a < 0);
   }
   for (let k = 1; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 1; i < nx; i++) {
+    if (!isNear(i, j, k)) continue;
     const a = F[i + sx * (j + sy * k)]!, b = F[i + sx * (j + 1 + sy * k)]!;
     if (a < 0 === b < 0) continue;
     quad(C(i - 1, j, k - 1), C(i - 1, j, k), C(i, j, k), C(i, j, k - 1), a < 0);
   }
   for (let k = 0; k < nz; k++) for (let j = 1; j < ny; j++) for (let i = 1; i < nx; i++) {
+    if (!isNear(i, j, k)) continue;
     const a = F[i + sx * (j + sy * k)]!, b = F[i + sx * (j + sy * (k + 1))]!;
     if (a < 0 === b < 0) continue;
     quad(C(i - 1, j - 1, k), C(i, j - 1, k), C(i, j, k), C(i - 1, j, k), a < 0);
@@ -221,15 +319,18 @@ export function sculpt(prims: Prim[], vox = 0.03, opts: SculptOpts = {}): THREE.
   const c = new THREE.Color();
   for (let v = 0; v < nv; v++) {
     const x = pos[v * 3]!, y = pos[v * 3 + 1]!, z = pos[v * 3 + 2]!;
-    let gx = field(cs, x + h, y, z) - field(cs, x - h, y, z);
-    let gy = field(cs, x, y + h, z) - field(cs, x, y - h, z);
-    let gz = field(cs, x, y, z + h) - field(cs, x, y, z - h);
-    const gl = Math.hypot(gx, gy, gz) || 1;
+    const vb = blockOf(x, y, z);
+    const fl = listOf(vb), cl = clistOf(vb);
+    let gx = field(fl, x + h, y, z) - field(fl, x - h, y, z);
+    let gy = field(fl, x, y + h, z) - field(fl, x, y - h, z);
+    let gz = field(fl, x, y, z + h) - field(fl, x, y, z - h);
+    const gl = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
     gx /= gl; gy /= gl; gz /= gl;
     nor[v * 3] = gx; nor[v * 3 + 1] = gy; nor[v * 3 + 2] = gz;
     let wr = 0, wg = 0, wb = 0, ws = 0, p0 = 0, p1 = 0, p2 = 0, groove = 0;
-    for (const q of cs) {
+    for (const q of cl) {
       if (q.p.sub || q.p.paint) continue;
+      if (ws > 0 && lowerD(q, x, y, z) > 0.14) continue; // weight 1/d^4: far prims are negligible
       const di = Math.abs(primD(q, x, y, z));
       const w = 1 / Math.pow(di + vox * 0.35, 4);
       wr += q.col.r * w; wg += q.col.g * w; wb += q.col.b * w; ws += w;
@@ -239,10 +340,11 @@ export function sculpt(prims: Prim[], vox = 0.03, opts: SculptOpts = {}): THREE.
     c.setRGB(wr / ws, wg / ws, wb / ws);
     let r0 = p0 / ws, r1 = p1 / ws, r2 = p2 / ws;
     // carved cavities read dark inside (mouths, sockets)
-    for (const q of cs) {
+    for (const q of cl) {
       if (!q.p.sub && !q.p.paint) continue;
-      const di = primD(q, x, y, z);
       const edge = Math.max(vox, q.p.k ?? vox);
+      if (lowerD(q, x, y, z) >= edge) continue;
+      const di = primD(q, x, y, z);
       const u = Math.min(1, Math.max(0, 1 - di / edge));
       if (u <= 0) continue;
       c.lerp(q.col, u);
