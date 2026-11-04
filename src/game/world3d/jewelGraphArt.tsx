@@ -13,6 +13,8 @@ import {
   CANOPY_TRUNKS,
   CANOPY_Z,
   CROSS_GAPS,
+  CROSS_MARKS,
+  CROSS_STARTS,
   CROSS_Z,
   MAGMA_PADS,
   MAGMA_TRENCH,
@@ -85,37 +87,88 @@ function StoneCrossing() {
   });
   return (
     <group>
+      {/* coloured start pads under the push stones */}
+      {CROSS_STARTS.map((s, i) => (
+        <group key={`st${i}`} position={[s.x, 0.03, s.z]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <circleGeometry args={[1.55, 16]} />
+            {lamb("#2a2420")}
+          </mesh>
+          <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[1.15, 1.55, 20]} />
+            {lamb(s.color, { emissive: s.color, emit: 0.85 })}
+          </mesh>
+          <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.55, 12]} />
+            {lamb(s.color, { emissive: s.color, emit: 1.1 })}
+          </mesh>
+        </group>
+      ))}
+      {/* path chevrons: colour-matched trail from starts toward plates */}
+      {CROSS_MARKS.map((m, i) => (
+        <group key={`mk${i}`} position={[m.x, 0.045, m.z]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <circleGeometry args={[m.r, 7]} />
+            {lamb("#2a2018")}
+          </mesh>
+          <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, i * 0.4]}>
+            <ringGeometry args={[m.r * 0.35, m.r * 0.85, 8]} />
+            {lamb(m.color, { emissive: m.color, emit: 0.95 })}
+          </mesh>
+        </group>
+      ))}
       {CROSS_GAPS.map((g, i) => (
         <group key={i} position={[g.x, 0, g.z]}>
-          <mesh position={[0, -0.55, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[g.hx * 2 + 0.6, g.hz * 2 + 0.6]} />
-            {lamb("#ff6a18", { emissive: "#ff4a08", emit: 1.45 })}
+          {/* deep lava bed */}
+          <mesh position={[0, -0.72, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[g.hx * 2 + 0.9, g.hz * 2 + 0.9]} />
+            {lamb("#ff6a18", { emissive: "#ff4a08", emit: 1.7 })}
           </mesh>
-          {/* iron lip */}
+          {/* pit wall cylinder so the gap reads as a hole, not a flat glow */}
+          <mesh position={[0, -0.38, 0]}>
+            <cylinderGeometry args={[Math.min(g.hx, g.hz) * 0.98, Math.min(g.hx, g.hz) * 1.05, 0.7, 12, 1, true]} />
+            {lamb("#3a1810", { emissive: "#ff3a08", emit: 0.35 })}
+          </mesh>
+          {/* hot emissive floor rim — pops the edge of the cut hole */}
+          <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[Math.min(g.hx, g.hz) * 0.92, Math.min(g.hx, g.hz) * 1.22, 24]} />
+            {lamb("#ff8a28", { emissive: "#ff5010", emit: 1.55 })}
+          </mesh>
+          {/* raised iron lip (taller + thicker than the first pass) */}
           {([-1, 1] as const).map((s) => (
-            <mesh key={`z${s}`} position={[0, 0.1, s * g.hz]} receiveShadow>
-              <boxGeometry args={[g.hx * 2 + 0.8, 0.22, 0.4]} />
-              {lamb("#3a3634")}
+            <mesh key={`z${s}`} position={[0, 0.16, s * g.hz]} receiveShadow castShadow>
+              <boxGeometry args={[g.hx * 2 + 1.1, 0.36, 0.55]} />
+              {lamb("#2e2a28")}
             </mesh>
           ))}
           {([-1, 1] as const).map((s) => (
-            <mesh key={`x${s}`} position={[s * g.hx, 0.1, 0]} receiveShadow>
-              <boxGeometry args={[0.4, 0.22, g.hz * 2]} />
-              {lamb("#3a3634")}
+            <mesh key={`x${s}`} position={[s * g.hx, 0.16, 0]} receiveShadow castShadow>
+              <boxGeometry args={[0.55, 0.36, g.hz * 2 + 0.2]} />
+              {lamb("#2e2a28")}
             </mesh>
           ))}
-          {/* plate ring colour cue (actual plate is from puzzleLayer) */}
-          <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[1.05, 1.45, 16]} />
-            {lamb(g.color, { emissive: g.color, emit: 0.55 })}
+          {/* dark stone collar under the plate so the colour ring is not lost in lava */}
+          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[1.7, 20]} />
+            {lamb("#1a1614")}
           </mesh>
+          {/* thick plate colour cue (actual sink-plate is from puzzleLayer) */}
+          <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[1.15, 1.72, 24]} />
+            {lamb(g.color, { emissive: g.color, emit: 1.15 })}
+          </mesh>
+          <mesh position={[0, 0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.55, 0.95, 20]} />
+            {lamb(g.color, { emissive: g.color, emit: 1.35 })}
+          </mesh>
+          <pointLight color={g.color} intensity={2.8} distance={7} position={[0, 0.6, 0]} />
         </group>
       ))}
       <group ref={crust}>
         {CROSS_GAPS.flatMap((g, gi) =>
-          [0, 1, 2].map((i) => (
-            <mesh key={`${gi}-${i}`} position={[g.x, -0.48, g.z + ((i % 2) * 2 - 1) * 0.7]} rotation={[-Math.PI / 2, 0, i]}>
-              <circleGeometry args={[0.4, 5]} />
+          [0, 1, 2, 3].map((i) => (
+            <mesh key={`${gi}-${i}`} position={[g.x, -0.58, g.z + ((i % 2) * 2 - 1) * 0.75]} rotation={[-Math.PI / 2, 0, i * 0.5]}>
+              <circleGeometry args={[0.45, 5]} />
               {lamb("#2a1810")}
             </mesh>
           )),

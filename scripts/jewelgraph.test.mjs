@@ -115,6 +115,14 @@ test("Stone Crossing gaps fill when a block covers them", () => {
   assert.ok(j.inCrossingGap(g0.x, g0.z));
 });
 
+test("Stone Crossing polish marks + start pads match gap colours", () => {
+  assert.ok(j.CROSS_MARKS.length >= 4, "path chevrons toward plates");
+  assert.equal(j.CROSS_STARTS.length, 2);
+  assert.equal(j.CROSS_STARTS[0].color, j.CROSS_GAPS[0].color);
+  assert.equal(j.CROSS_STARTS[1].color, j.CROSS_GAPS[1].color);
+  assert.ok(j.CROSS_MARKS.every((m) => j.CROSS_GAPS.some((g) => g.color === m.color)));
+});
+
 test("jewel halfW helper matches shapes", () => {
   assert.equal(d.jewelHalfW("crater", 7), 11);
   assert.equal(d.jewelHalfW("marsh", 1), 32);

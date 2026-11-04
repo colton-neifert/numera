@@ -20,6 +20,19 @@ export const CROSS_GAPS: { x: number; z: number; r: number; hx: number; hz: numb
   { x: -5.2, z: CROSS_Z + 6, r: 2.15, hx: 2.4, hz: 2.4, color: "#e07030" }, // south gap (orange)
   { x: 5.2, z: CROSS_Z - 4, r: 2.15, hx: 2.4, hz: 2.4, color: "#c42838" }, // north gap (red), still inside room 1
 ];
+/** Coloured floor chevrons from the push-stone starts toward each matching plate (readability). */
+export const CROSS_MARKS: { x: number; z: number; r: number; color: string }[] = [
+  { x: -5.2, z: CROSS_Z + 14.5, r: 0.95, color: "#e07030" },
+  { x: -5.2, z: CROSS_Z + 10.5, r: 0.95, color: "#e07030" },
+  { x: 5.2, z: CROSS_Z + 14.5, r: 0.95, color: "#c42838" },
+  { x: 5.2, z: CROSS_Z + 1.5, r: 0.95, color: "#c42838" },
+  { x: 5.2, z: CROSS_Z - 1.5, r: 0.95, color: "#c42838" },
+];
+/** Start pads under the coloured push stones (same coords as puzzles crater blocks). */
+export const CROSS_STARTS: { x: number; z: number; color: string }[] = [
+  { x: -5.2, z: CROSS_Z + 18, color: "#e07030" },
+  { x: 5.2, z: CROSS_Z + 18, color: "#c42838" },
+];
 
 /** Magma Chicane — Cinder Pit room 4. Two offset stubs force an S-path; a lava trench sits in the blocked middle. */
 export const MAGMA_ROOM = 4;

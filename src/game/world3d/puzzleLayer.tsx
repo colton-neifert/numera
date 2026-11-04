@@ -202,9 +202,11 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
       }
       const top = plateTops.current[i];
       if (top) top.position.y += ((filled ? -0.035 : 0) - top.position.y) * Math.min(1, dt * 10);
-      mat.color.set(filled ? (p.color ?? "#c9a227") : "#8a7a48");
-      mat.emissive.set(filled ? (p.color ?? "#c9a227") : "#000");
-      mat.emissiveIntensity = filled ? 0.45 : 0;
+      // Coloured plates keep a dim tint when empty so they read against lava (Stone Crossing).
+      const col = p.color ?? "#c9a227";
+      mat.color.set(filled ? col : p.color ? col : "#8a7a48");
+      mat.emissive.set(filled || p.color ? col : "#000");
+      mat.emissiveIntensity = filled ? 0.7 : p.color ? 0.28 : 0;
     }
     for (let i = 0; i < spec.switches.length; i++) {
       const mat = switchMats.current[i];
@@ -255,8 +257,8 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
             />
           </mesh>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-            <ringGeometry args={[1.18, 1.38, 24]} />
-            <meshBasicMaterial color={p.color ?? "#c9a227"} transparent opacity={0.85} />
+            <ringGeometry args={[1.15, 1.48, 24]} />
+            <meshBasicMaterial color={p.color ?? "#c9a227"} transparent opacity={0.95} />
           </mesh>
           </group>
         </group>
