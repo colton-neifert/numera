@@ -4,7 +4,7 @@ import { WALL_T, roomZ, type Wall } from "./dungeonLayout";
 /**
  * Run 177 DUNGEON_GRAPH: playable interior partitions that make the three jewel temples feel different to WALK
  * through (not just recolored). Cinder Pit forces an S-chicane over a lava trench and a Fire Bridge over a lava
- * lake; Reed Crypt splits a mid hall into twin wet lanes with a climb-out deck; Sun Hollow already has its hub/wings.
+ * lake; Reed Crypt splits a mid hall into twin wet lanes with a climb-out deck; Sun Hollow weaves mid-path roots past the hub.
  */
 
 export type JewelHole = { x: number; z: number; hx: number; hz: number };
@@ -41,6 +41,16 @@ export const REED_LANES: JewelHole[] = [
   { x: 11.5, z: REED_Z, hx: 7.2, hz: 10.5 },
 ];
 
+/** Root Weave -- Sun Hollow room 3 (after the four-mouth hub). Offset root walls force an S-path; heart nook stays east. */
+export const WEAVE_ROOM = 3;
+export const WEAVE_Z = roomZ(WEAVE_ROOM);
+/** Moss stepping markers along the readable weave (visual + hint path; floor is solid). */
+export const WEAVE_MARKS: { x: number; z: number; r: number }[] = [
+  { x: 5.2, z: WEAVE_Z + 10.5, r: 1.15 },
+  { x: -5.2, z: WEAVE_Z, r: 1.15 },
+  { x: 5.2, z: WEAVE_Z - 10.5, r: 1.15 },
+];
+
 export function jewelPartWalls(world: WorldId): Wall[] {
   if (world === "crater") {
     const z = MAGMA_Z;
@@ -66,6 +76,18 @@ export function jewelPartWalls(world: WorldId): Wall[] {
       wall(8.5, z + deck.hz + 0.7, 10, WALL_T),
       wall(-8.5, z - deck.hz - 0.7, 10, WALL_T),
       wall(8.5, z - deck.hz - 0.7, 10, WALL_T),
+    ];
+  }
+  if (world === "cavern") {
+    const z = WEAVE_Z;
+    // Root weave: west stub blocks SW approach; east stub blocks NE. East gap near z+8 keeps heart chest reachable.
+    return [
+      wall(-9.2, z + 10.2, 18.4, 2.6),
+      wall(9.2, z - 10.2, 18.4, 2.6),
+      wall(-16.2, z + 1.5, 2.4, 10.5),
+      wall(16.2, z - 1.5, 2.4, 10.5),
+      // center trunk mass -- forces the S; walk gaps remain on the +/- x sides
+      wall(0, z, 5.2, 5.2),
     ];
   }
   return [];

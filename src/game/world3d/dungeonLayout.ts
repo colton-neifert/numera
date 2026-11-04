@@ -70,14 +70,15 @@ export type RoomShape = {
 };
 
 /** Sun Hollow — 12 rooms with a hub, two wings, and a later shortcut. */
+/** Run 177 DUNGEON_GRAPH g: mid-path rooms diverge — wide root-weave den, pad terrace, tight Three Suns, bow dais. */
 export const CAVERN_SHAPE: RoomShape[] = [
   { halfW: 18 },
   { halfW: 47 },
   { halfW: 30, east: 38, west: 36, alcoveHalf: 14, westOpen: "n" },
-  { halfW: 22 },
-  { halfW: 20 },
-  { halfW: 22 },
-  { halfW: 20 },
+  { halfW: 28 }, // 3 root weave (interior partitions)
+  { halfW: 24 }, // 4 number-pad terrace
+  { halfW: 18 }, // 5 Three Suns (tight)
+  { halfW: 26 }, // 6 bow dais
   { halfW: 24, west: 34, alcoveHalf: 12, westOpen: "s" },
   { halfW: 22 },
   { halfW: 16 },

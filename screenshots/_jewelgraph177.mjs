@@ -15,6 +15,8 @@ const SHOTS = [
   ["marsh", "current", 4, 0, 22, Math.PI], // wide current room
   ["cavern", "hub", 2, 0, 16, Math.PI], // four-mouth hub (baseline uniqueness)
   ["cavern", "wing", 2, 40, 0, Math.PI / 2], // east wing
+  ["cavern", "weave", 3, 0, 18, Math.PI], // root weave mid-path
+  ["cavern", "pads", 4, 0, 14, Math.PI], // number-pad terrace after weave
 ];
 const browser = await chromium.launch({
   executablePath: "/usr/bin/google-chrome",

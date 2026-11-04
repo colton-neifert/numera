@@ -67,14 +67,14 @@ function wallsFor(rooms: number) {
 
 export function dungeonWalls(world: WorldId): Wall[] {
   if (!isDungeon(world)) return [];
-  if (world === "cavern") return cavernWalls();
-  // Run 177 DUNGEON_GRAPH: Cinder Pit / Reed Crypt get their own room graphs (like Sun Hollow), plus interior partitions.
-  if (world === "crater" || world === "marsh") {
+  // Run 177 DUNGEON_GRAPH: jewel temples use room graphs + interior partitions (Sun Hollow root weave, Cinder chicane/bridge, Reed lanes).
+  if (world === "cavern" || world === "crater" || world === "marsh") {
     let w = JEWEL_WALLS.get(world);
     if (!w) {
-      const graph = world === "crater" ? craterWalls() : marshWalls();
-      // Keep style side-band walls that still sit inside each room's halfW; skip ones past the new outer edge.
-      w = [...graph, ...styleWalls(world), ...jewelPartWalls(world)];
+      const graph = world === "cavern" ? cavernWalls() : world === "crater" ? craterWalls() : marshWalls();
+      // Cavern jungle style is visual-only (no styleWalls). Cinder/Reed keep style side-bands inside halfW.
+      const style = world === "cavern" ? [] : styleWalls(world);
+      w = [...graph, ...style, ...jewelPartWalls(world)];
       JEWEL_WALLS.set(world, w);
     }
     return w;

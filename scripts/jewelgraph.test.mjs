@@ -59,7 +59,7 @@ test("reed deck is one step up from the swim lanes", () => {
   assert.ok(j.REED_DECK.top >= 0, "deck is not below the hall floor");
 });
 
-test("Magma chicane + reed channel partitions exist", () => {
+test("Magma chicane + reed channel + root weave partitions exist", () => {
   assert.equal(j.jewelPartWalls("crater").length, 4);
   assert.ok(j.jewelHoles("crater").length >= 2, "magma trench + fire bridge lake");
   assert.ok(j.jewelLavaPools("crater").length >= 6);
@@ -69,7 +69,17 @@ test("Magma chicane + reed channel partitions exist", () => {
   assert.equal(j.onMagmaPad(0, 0), false);
   assert.ok(j.jewelPartWalls("marsh").length >= 4);
   assert.equal(j.jewelHoles("marsh").length, 2);
-  assert.equal(j.jewelPartWalls("cavern").length, 0);
+  assert.equal(j.jewelPartWalls("cavern").length, 5, "root weave stubs + center trunk");
+  assert.equal(j.WEAVE_MARKS.length, 3);
+  assert.equal(j.WEAVE_ROOM, 3);
+});
+
+test("Sun Hollow mid-path room graph: weave den / pad terrace / tight Three Suns / bow dais", () => {
+  assert.equal(d.CAVERN_SHAPE[3].halfW, 28, "root weave den is wide");
+  assert.equal(d.CAVERN_SHAPE[4].halfW, 24, "pad terrace");
+  assert.equal(d.CAVERN_SHAPE[5].halfW, 18, "Three Suns is tight");
+  assert.equal(d.CAVERN_SHAPE[6].halfW, 26, "bow dais");
+  assert.ok(d.cavernWalls().length > 20);
 });
 
 test("jewel halfW helper matches shapes", () => {

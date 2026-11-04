@@ -167,7 +167,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     chests: [{ id: "kc", x: 9.4, z: -12.6, need: "key", coins: 28 }],
   },
   cavern: {
-    hint: "Sun Hollow. Match the two stones. Roll the log. The hall in the middle has four mouths. East first.",
+    hint: "Sun Hollow. Match the two stones. Four mouths — east first. Then the root weave: zigzag the moss path.",
     blocks: [
       { id: "cb1", x: 10.2, z: 20, color: "#c9a227" },
       { id: "cb2", x: 4.8, z: 20, color: "#e07a28" },
@@ -231,6 +231,13 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
         yaw: Math.PI,
         colors: ["#c9a227", "#e8c040", "#e07a28", "#c42838"],
         caption: "Four mouths. East first. The west mouth waits.",
+      },
+      {
+        x: 0,
+        z: roomZ(3) + 14,
+        yaw: 0,
+        colors: ["#5a9048", "#3a6a28", "#c9a227"],
+        caption: "Zigzag the moss path around the trunk. Heart on the east fork.",
       },
       {
         x: 0,
