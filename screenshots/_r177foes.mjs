@@ -26,7 +26,7 @@ async function doSpecies(sp) {
     const L = window.__compendium.list.find((L) => L.foe.id === id); const f = L.foe; const l = window.__gameTest.live();
     const g = window.__three.scene.getObjectByName(`foe-${id}`); const gy = g ? g.position.y : 0;
     const fx = Math.sin(f.yaw), fz = Math.cos(f.yaw);
-    const h = f.sp === "snapvine" ? 1.2 : f.sp === "boulderback" || f.sp === "cragmaw" ? 1.1 : f.sp === "coilcrusher" ? 0.5 : f.sp === "gloomknight" ? 1.3 : f.sp === "cragpup" ? 0.6 : f.sp.endsWith("wing") || f.sp === "rookbeak" || f.sp === "needlewasp" ? 0 : 0.8;
+    const h = f.sp === "snapvine" ? 1.2 : f.sp === "boulderback" || f.sp === "cragmaw" ? 1.1 : f.sp === "coilcrusher" ? 0.5 : f.sp === "gloomknight" || f.sp === "ironhulk" ? 1.3 : f.sp === "cragpup" ? 0.6 : f.sp.endsWith("wing") || f.sp === "rookbeak" || f.sp === "needlewasp" ? 0 : 0.8;
     l.shotCam = { x: f.x + fx * dist + fz * side, y: gy + h + up, z: f.z + fz * dist - fx * side, lx: f.x, ly: gy + h, lz: f.z };
     return { st: f.st, x: f.x, z: f.z, y: f.y, gy };
   }, [f0.id, dist, up, side]);
