@@ -1,0 +1,189 @@
+/**
+ * Run 177 COMPENDIUM batch 7 (scary): Glimmerbub, Hexrobe, Duskmage, Wrapwalker, Tomb Shuffler, Ironhulk.
+ */
+import * as THREE from "three";
+import { blob, eye, horn, lathe, limb, merge, paint, paint2, petal } from "./foeGeo";
+import type { ModelDef } from "./foeModels";
+
+type G = THREE.BufferGeometry;
+const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
+const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
+const fangRow = (n: number, w: number, len: number, y: number, z: number, col: string, seed: number, up = false) =>
+  Array.from({ length: n }, (_, i) => T(R(paint(horn(0.03 + len * 0.12, len, 0, 4), col, 0.03, seed + i), up ? 0 : Math.PI, 0, 0), (i / Math.max(1, n - 1) - 0.5) * w, y, z));
+
+/** Glimmerbub: glowing skull-bubble (Bubble card). */
+export function glimmerbub(): ModelDef {
+  const bone = "#e8e0c8", glow = "#70e0ff", dark = "#1a2030", flame = "#a0f0ff";
+  const skull = paint2(blob(0.42, 0.4, 0.4, 1, 0.05), dark, bone, -0.2, 0.3, 1);
+  const sockets = [-1, 1].map((s) => T(paint(blob(0.1, 0.1, 0.06, 2, 0), dark, 0.02, 2), s * 0.14, 0.06, 0.32));
+  const eyes = [-1, 1].flatMap((s) => eye(0.07, glow, "#041018", 3 + s, s).map((g) => T(g, s * 0.14, 0.06, 0.36)));
+  const nose = T(paint(horn(0.04, 0.1, 0, 4), dark, 0.03, 5), 0, -0.04, 0.38);
+  const teeth = fangRow(5, 0.28, 0.08, -0.18, 0.34, bone, 6);
+  const aura = T(paint(blob(0.52, 0.5, 0.5, 8, 0.08), flame, 0.1, 8), 0, 0, 0);
+  const bodyG = merge([aura, skull, ...sockets, ...eyes, nose, ...teeth]);
+  const wing = (side: number) => merge([
+    T(R(paint(petal(0.18, 0.55, 0.15, 5), glow, 0.06, 10), 0, 0, -side * 1.2), 0, 0, 0),
+    T(R(paint(petal(0.12, 0.4, 0.12, 4), flame, 0.05, 11), 0.2, 0, -side * 1.0), side * 0.05, -0.1, -0.1),
+  ]);
+  return {
+    height: 1.0,
+    parts: [
+      { name: "body", geo: bodyG, at: [0, 0, 0] },
+      { name: "wingL", geo: wing(-1), at: [-0.35, 0.05, -0.05], parent: "body" },
+      { name: "wingR", geo: wing(1), at: [0.35, 0.05, -0.05], parent: "body" },
+    ],
+  };
+}
+
+/** Hexrobe: teleporting purple wizard (Wizzrobe card). */
+export function hexrobe(): ModelDef {
+  const robe = "#5a2a8a", dark = "#2a1040", trim = "#c070e0", skin = "#c8a0d0", eyeC = "#ff40e0";
+  const body = paint2(lathe([[0.05, -0.7], [0.4, -0.6], [0.48, -0.2], [0.42, 0.2], [0.3, 0.5], [0, 0.55]], 11), dark, robe, -0.7, 0.3, 1);
+  const hood = T(paint2(blob(0.32, 0.3, 0.32, 2, 0.05), dark, robe, 0.2, 0.6, 2), 0, 0.7, 0);
+  const tip = T(R(paint(horn(0.1, 0.35, -0.5, 5), robe, 0.05, 3), -0.7, 0, 0), 0, 0.95, -0.08);
+  const face = T(paint(blob(0.18, 0.16, 0.1, 4, 0.02), skin, 0.04, 4), 0, 0.68, 0.22);
+  const eyes = [-1, 1].flatMap((s) => eye(0.055, eyeC, "#200418", 5 + s, s).map((g) => T(g, s * 0.08, 0.72, 0.3)));
+  const grin = fangRow(4, 0.14, 0.05, 0.6, 0.3, "#f0e0ff", 7);
+  const bodyG = merge([body, hood, tip, face, ...eyes, ...grin]);
+  const arm = (side: number) => merge([
+    T(R(paint(limb(0.08, 0.1, 0.45, 6), robe, 0.06, 10), 0, 0, side * 0.9), 0, 0, 0),
+    T(paint(blob(0.09, 0.08, 0.09, 11, 0.03), skin, 0.04, 11), side * 0.38, -0.2, 0.05),
+  ]);
+  const staff = merge([
+    T(paint(limb(0.03, 0.03, 1.1, 5), "#6a4a20", 0.08, 12), 0, 0.2, 0),
+    T(paint(blob(0.12, 0.12, 0.12, 13, 0), trim, 0.05, 13), 0, 0.75, 0),
+    T(paint(blob(0.06, 0.06, 0.06, 14, 0), "#ffe080", 0.04, 14), 0, 0.75, 0),
+  ]);
+  R(staff, Math.PI / 2, 0, 0); T(staff, 0.4, -0.15, 0.1);
+  return {
+    height: 1.7,
+    parts: [
+      { name: "body", geo: bodyG, at: [0, 0.7, 0] },
+      { name: "wingL", geo: arm(-1), at: [-0.3, 0.35, 0], parent: "body" },
+      { name: "wingR", geo: merge([arm(1), staff]), at: [0.3, 0.35, 0], parent: "body" },
+    ],
+  };
+}
+
+/** Duskmage: dark-robed caster with a shadow orb (Dark Wizard card). */
+export function duskmage(): ModelDef {
+  const robe = "#1a1428", trim = "#4a3060", skin = "#6a5a70", eyeC = "#a040ff", orb = "#6020c0";
+  const body = paint2(lathe([[0.05, -0.75], [0.42, -0.65], [0.5, -0.2], [0.44, 0.25], [0.3, 0.55], [0, 0.6]], 11), "#0c0a14", robe, -0.7, 0.3, 1);
+  const hood = T(paint2(blob(0.34, 0.32, 0.34, 2, 0.05), "#0c0a14", robe, 0.2, 0.5, 2), 0, 0.72, 0);
+  const tip = T(R(paint(horn(0.12, 0.4, -0.55, 5), robe, 0.05, 3), -0.75, 0, 0), 0, 1.0, -0.1);
+  const face = T(paint(blob(0.16, 0.14, 0.08, 4, 0.02), skin, 0.04, 4), 0, 0.7, 0.24);
+  const eyes = [-1, 1].flatMap((s) => eye(0.05, eyeC, "#100418", 5 + s, s).map((g) => T(g, s * 0.07, 0.74, 0.3)));
+  const teeth = fangRow(3, 0.1, 0.04, 0.62, 0.28, "#d0c8e0", 7);
+  const bodyG = merge([body, hood, tip, face, ...eyes, ...teeth]);
+  const sleeve = (side: number) => T(R(paint(limb(0.1, 0.14, 0.5, 6), robe, 0.06, 10), 0, 0, side * 1.0), 0, 0, 0);
+  const orbG = merge([
+    T(paint(blob(0.16, 0.16, 0.16, 12, 0), orb, 0.06, 12), 0.45, -0.25, 0.1),
+    T(paint(blob(0.08, 0.08, 0.08, 13, 0), "#c080ff", 0.05, 13), 0.45, -0.25, 0.1),
+  ]);
+  return {
+    height: 1.8,
+    parts: [
+      { name: "body", geo: bodyG, at: [0, 0.75, 0] },
+      { name: "wingL", geo: sleeve(-1), at: [-0.32, 0.4, 0], parent: "body" },
+      { name: "wingR", geo: merge([sleeve(1), orbG]), at: [0.32, 0.4, 0], parent: "body" },
+    ],
+  };
+}
+
+/** Wrapwalker: bandaged tomb walker (Gibdo card). */
+export function wrapwalker(): ModelDef {
+  const wrap = "#c8b890", dark = "#6a5a40", stain = "#8a6a3a", eyeC = "#ff5a20";
+  const torso = paint2(lathe([[0, 0], [0.32, 0.02], [0.4, 0.25], [0.42, 0.55], [0.36, 0.78], [0.24, 0.92], [0, 0.96]], 10), dark, wrap, 0.1, 0.7, 1);
+  const bands = [0, 1, 2, 3, 4].map((i) => T(R(paint(lathe([[0.42 - i * 0.01, 0], [0.43, 0.06], [0.42, 0.08]], 10), i % 2 ? stain : wrap, 0.07, 2 + i), (i % 2) * 0.3 - 0.15, 0, 0), 0, 0.12 + i * 0.16, 0));
+  const torsoG = merge([torso, ...bands]);
+  const skull = paint2(blob(0.28, 0.3, 0.28, 10, 0.05), dark, wrap, -0.2, 0.2, 10);
+  const wrapsH = [0, 1].map((i) => T(R(paint(petal(0.08, 0.35, 0.4, 4), wrap, 0.06, 11 + i), -0.4 + i * 0.2, 0, i * 0.5), (i - 0.5) * 0.15, 0.2, -0.1));
+  const eyes = [-1, 1].flatMap((s) => eye(0.06, eyeC, "#200400", 13 + s, s).map((g) => T(g, s * 0.1, 0.04, 0.24)));
+  const mouth = T(paint(blob(0.1, 0.05, 0.04, 15, 0), "#1a1008", 0.02, 15), 0, -0.12, 0.24);
+  const teeth = fangRow(4, 0.14, 0.05, -0.1, 0.26, "#e8e0c8", 16);
+  const headG = merge([skull, ...wrapsH, ...eyes, mouth, ...teeth]);
+  const arm = () => merge([
+    paint(limb(0.09, 0.07, 0.55, 6), wrap, 0.07, 20),
+    T(paint(lathe([[0.1, 0], [0.11, 0.2], [0.1, 0.22]], 7), stain, 0.05, 21), 0, -0.3, 0),
+    ...[-1, 0, 1].map((i) => T(R(paint(horn(0.02, 0.12, 0.3, 4), dark, 0.03, 22 + i), Math.PI, 0, i * 0.25), i * 0.035, -0.6, 0.02)),
+  ]);
+  const leg = merge([paint(limb(0.11, 0.09, 0.38, 6), wrap, 0.07, 30), T(paint(blob(0.12, 0.06, 0.18, 31, 0.03), dark, 0.04, 31), 0, -0.42, 0.05)]);
+  return {
+    height: 1.9,
+    parts: [
+      { name: "body", geo: torsoG, at: [0, 0.48, 0] },
+      { name: "head", geo: headG, at: [0, 1.05, 0.05], parent: "body" },
+      { name: "armL", geo: arm(), at: [-0.42, 0.78, 0.02], parent: "body" },
+      { name: "armR", geo: arm(), at: [0.42, 0.78, 0.02], parent: "body" },
+      { name: "legL", geo: leg, at: [-0.16, 0.02, 0], parent: "body" },
+      { name: "legR", geo: leg, at: [0.16, 0.02, 0], parent: "body" },
+    ],
+  };
+}
+
+/** Tomb Shuffler: slow clay mummy (Mummy card). */
+export function tombshuffler(): ModelDef {
+  const clay = "#a89060", dark = "#5a4a30", wrap = "#d0c8a0", eyeC = "#ff7020";
+  const torso = paint2(lathe([[0, 0], [0.34, 0.02], [0.44, 0.28], [0.46, 0.58], [0.38, 0.82], [0.26, 0.96], [0, 1.0]], 10), dark, clay, 0.1, 0.7, 1);
+  const wraps = [0, 1, 2].map((i) => T(paint(lathe([[0.46, 0], [0.47, 0.07], [0.46, 0.09]], 10), wrap, 0.06, 2 + i), 0, 0.2 + i * 0.22, 0));
+  const torsoG = merge([torso, ...wraps]);
+  const skull = paint(blob(0.3, 0.28, 0.3, 8, 0.05), clay, 0.06, 8);
+  const eyes = [-1, 1].flatMap((s) => eye(0.065, eyeC, "#200800", 9 + s, s).map((g) => T(g, s * 0.11, 0.05, 0.26)));
+  const brow = T(paint(blob(0.22, 0.04, 0.06, 11, 0), dark, 0.03, 11), 0, 0.16, 0.26);
+  const mouth = T(paint(blob(0.12, 0.06, 0.04, 12, 0), "#1a1008", 0.02, 12), 0, -0.12, 0.26);
+  const teeth = fangRow(3, 0.12, 0.05, -0.1, 0.28, "#e8e0c0", 13);
+  const headG = merge([skull, ...eyes, brow, mouth, ...teeth]);
+  const arm = () => merge([paint(limb(0.1, 0.08, 0.5, 6), clay, 0.07, 20), T(paint(blob(0.1, 0.09, 0.1, 21, 0.03), dark, 0.04, 21), 0, -0.55, 0)]);
+  const leg = merge([paint(limb(0.13, 0.11, 0.36, 6), clay, 0.07, 30), T(paint(blob(0.14, 0.07, 0.2, 31, 0.03), dark, 0.04, 31), 0, -0.4, 0.05)]);
+  return {
+    height: 1.95,
+    parts: [
+      { name: "body", geo: torsoG, at: [0, 0.46, 0] },
+      { name: "head", geo: headG, at: [0, 1.08, 0.04], parent: "body" },
+      { name: "armL", geo: arm(), at: [-0.46, 0.8, 0], parent: "body" },
+      { name: "armR", geo: arm(), at: [0.46, 0.8, 0], parent: "body" },
+      { name: "legL", geo: leg, at: [-0.18, 0.02, 0], parent: "body" },
+      { name: "legR", geo: leg, at: [0.18, 0.02, 0], parent: "body" },
+    ],
+  };
+}
+
+/** Ironhulk: huge axe knight with falling armour (Iron Knuckle card). */
+export function ironhulk(): ModelDef {
+  const plate = "#5a5850", dark = "#2a2824", rust = "#8a5a30", glow = "#ff5020", trim = "#c0a040";
+  const torso = paint2(lathe([[0, 0], [0.48, 0.02], [0.62, 0.3], [0.64, 0.65], [0.52, 0.95], [0.34, 1.12], [0, 1.16]], 12), dark, plate, 0.1, 0.75, 1);
+  const belt = T(paint(lathe([[0.64, 0], [0.66, 0.1], [0.62, 0.12]], 11), rust, 0.05, 2), 0, 0.25, 0);
+  const skirt = paint(lathe([[0.62, -0.4], [0.64, -0.1], [0.62, 0.1]], 10), dark, 0.1, 3);
+  const torsoG = merge([torso, belt, skirt]);
+  const pauldronL = paint(blob(0.34, 0.26, 0.34, 4, 0.05), plate, 0.06, 4);
+  const pauldronR = paint(blob(0.34, 0.26, 0.34, 5, 0.05), plate, 0.06, 5);
+  const spikes = (side: number) => [0, 1, 2].map((i) => T(R(paint(horn(0.07, 0.28, 0, 4), rust, 0.04, 6 + i), 0, 0, -side), side * (0.1 + i * 0.04), 0.1, -0.05 + i * 0.1));
+  const chest = paint2(blob(0.5, 0.42, 0.2, 10, 0.04), dark, plate, -0.3, 0.3, 10);
+  const helm = paint2(lathe([[0.36, 0], [0.4, 0.12], [0.38, 0.38], [0.24, 0.55], [0, 0.6]], 11), dark, plate, 0, 0.4, 12);
+  const visor = T(paint(blob(0.28, 0.05, 0.07, 13, 0), "#0a0808", 0.02, 13), 0, 0.25, 0.34);
+  const eyes = [-1, 1].flatMap((s) => eye(0.06, glow, "#200400", 14 + s, s).map((g) => T(g, s * 0.11, 0.25, 0.37)));
+  const horns = [-1, 1].map((s) => T(R(paint(horn(0.09, 0.42, -0.4, 5), plate, 0.04, 16 + s), 0, 0, s * -0.5), s * 0.26, 0.48, 0.05));
+  const headG = merge([helm, visor, ...eyes, ...horns]);
+  const arm = () => merge([paint(limb(0.18, 0.15, 0.55, 7), plate, 0.07, 20), T(paint(blob(0.18, 0.15, 0.18, 21, 0.04), dark, 0.05, 21), 0, -0.62, 0.02)]);
+  const axe = merge([
+    T(paint(limb(0.05, 0.05, 1.3, 5), "#4a3a28", 0.08, 22), 0, 0.3, 0),
+    T(R(paint(petal(0.35, 0.55, 0.25, 5), plate, 0.05, 23), 0, 0, Math.PI / 2), 0.15, 0.85, 0),
+    T(paint(blob(0.1, 0.08, 0.1, 24, 0), trim, 0.04, 24), 0, 0.85, 0),
+  ]);
+  R(axe, Math.PI / 2, 0, 0); T(axe, 0, -0.6, 0.1);
+  const leg = merge([paint(limb(0.2, 0.17, 0.4, 7), plate, 0.07, 26), T(paint(blob(0.2, 0.1, 0.28, 27, 0.03), dark, 0.04, 27), 0, -0.46, 0.06)]);
+  return {
+    height: 2.6,
+    parts: [
+      { name: "body", geo: torsoG, at: [0, 0.55, 0] },
+      { name: "chest", geo: chest, at: [0, 0.65, 0.4], parent: "body" },
+      { name: "pauldronL", geo: merge([pauldronL, ...spikes(-1)]), at: [-0.62, 1.0, 0], parent: "body" },
+      { name: "pauldronR", geo: merge([pauldronR, ...spikes(1)]), at: [0.62, 1.0, 0], parent: "body" },
+      { name: "head", geo: headG, at: [0, 1.28, 0.04], parent: "body" },
+      { name: "armL", geo: arm(), at: [-0.65, 0.95, 0.02], parent: "body" },
+      { name: "armR", geo: merge([arm(), axe]), at: [0.65, 0.95, 0.02], parent: "body" },
+      { name: "legL", geo: leg, at: [-0.26, 0.02, 0], parent: "body" },
+      { name: "legR", geo: leg, at: [0.26, 0.02, 0], parent: "body" },
+    ],
+  };
+}

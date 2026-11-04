@@ -46,7 +46,10 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
     case "rookbeak":
     case "needlewasp":
     case "lanternwisp":
-    case "buzzbee": {
+    case "buzzbee":
+    case "glimmerbub":
+    case "hexrobe":
+    case "duskmage": {
       const body = P("body"), wl = P("wingL"), wr = P("wingR");
       let flap = Math.sin(c * 15) * 0.9, spread = 0, pitch = 0, spin = 0;
       if (st === "idle") flap = Math.sin(c * 10) * 0.75;
@@ -62,7 +65,15 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       if (sp === "lanternwisp") { wr.rotation.set(-0.3 + Math.sin(c * 2) * 0.2, 0, flap * 0.25); wl.rotation.set(-0.5 + Math.sin(c * 2 + 1) * 0.2, 0, -flap * 0.25); body.rotation.z = Math.sin(c * 1.3) * 0.12; } // drifting, lantern swinging
       if (sp === "needlewasp") { const b = Math.sin(c * 42) * 0.55; wr.rotation.set(0, -0.2, b); wl.rotation.set(0, 0.2, -b); if (st === "attack") body.rotation.x = 1.0; } // buzzing, stinger-first dive
       if (sp === "rookbeak") { wr.rotation.z *= 0.7; wl.rotation.z *= 0.7; if (st === "idle" || st === "move") body.rotation.z = Math.sin(c * 0.9) * 0.25; } // big slow wingbeats, banking glide
-      body.position.y = Math.sin(c * (sp === "rookbeak" ? 7 : 15)) * 0.05;
+      if (sp === "glimmerbub") { const b = Math.sin(c * 8) * 0.35; wr.rotation.set(0.2, -0.3, b); wl.rotation.set(0.2, 0.3, -b); body.rotation.z = Math.sin(c * 1.5) * 0.15; if (st === "attack") body.rotation.x = 0.5; }
+      if (sp === "hexrobe" || sp === "duskmage") {
+        const cast = st === "windup" ? -1.6 * Math.min(1, age / 0.45) : st === "attack" ? 0.4 : -0.4 + Math.sin(c * 1.2) * 0.08;
+        wr.rotation.set(cast, 0, 0.2); wl.rotation.set(-0.5 + Math.sin(c * 1.5) * 0.15, 0, -0.2);
+        body.rotation.y = st === "attack" ? Math.sin(age * 20) * 0.1 : Math.sin(c * 0.8) * 0.1;
+        if (st === "hit" || st === "stun") body.rotation.y = Math.sin(c * 10) * 0.4; // blink wobble
+        if (st === "defeat") body.rotation.x = Math.min(1.2, age * 2.5);
+      }
+      body.position.y = Math.sin(c * (sp === "rookbeak" ? 7 : sp === "hexrobe" || sp === "duskmage" ? 3 : 15)) * 0.05;
       break;
     }
     case "grubgob":
@@ -112,7 +123,8 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       head.rotation.set(headX + drop * 0.7, headY, drop * 0.5);
       break;
     }
-    case "gloomknight": {
+    case "gloomknight":
+    case "ironhulk": {
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
       const chest = parts["chest"], pl = parts["pauldronL"], pr = parts["pauldronR"];
       let walk = 0, amp = 0, lean = 0.1, roll = 0, wep = -0.3, guard = -0.5, headY = 0, headX = 0;
@@ -129,7 +141,7 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       al.rotation.set(guard - Math.sin(walk) * amp * 0.25, 0.3, -0.2);
       ar.rotation.set(wep, 0, 0.15);
       body.rotation.set(lean, 0, roll);
-      body.position.y = 0.5 + Math.abs(Math.sin(walk)) * 0.04;
+      body.position.y = (sp === "ironhulk" ? 0.55 : 0.5) + Math.abs(Math.sin(walk)) * 0.04;
       head.rotation.set(headX, headY, 0);
       // armour plates fall away as HP is chipped (pose reads f.hp vs species max)
       const maxHp = SPECIES[sp].hp;
@@ -406,7 +418,9 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       jaw.rotation.x = -open * 0.35;
       break;
     }
-    case "shambler": {
+    case "shambler":
+    case "wrapwalker":
+    case "tombshuffler": {
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
       let walk = 0, amp = 0, lean = 0.28, roll = Math.sin(c * 0.9) * 0.06, reach = -1.25, headX = 0.2, headZ = Math.sin(c * 0.7) * 0.2, drop = 0;
       if (st === "move") { walk = c * 3.2; amp = 0.35; roll = Math.sin(walk) * 0.12; }
@@ -422,6 +436,11 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       body.rotation.set(lean + drop * 1.0, 0, roll);
       body.position.y = 0.5 + Math.abs(Math.sin(walk)) * 0.03 - drop * 0.25;
       head.rotation.set(headX, 0, headZ);
+      if (sp === "wrapwalker" || sp === "tombshuffler") {
+        lean = sp === "tombshuffler" ? 0.18 : 0.22;
+        if (st === "move") { walk = c * (sp === "tombshuffler" ? 2.6 : 3.0); amp = 0.3; }
+        body.rotation.set(lean + (st === "attack" ? 0.35 : 0) + drop, 0, roll);
+      }
       break;
     }
     case "hopplegs":

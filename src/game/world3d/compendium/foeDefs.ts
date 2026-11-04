@@ -9,7 +9,8 @@ export type SpeciesId =
   | "hogbrute" | "rattlebones" | "needlewasp" | "ropesnap" | "dashclaw" | "brambleback"
   | "ironback" | "snapshell" | "boulderback" | "coilcrusher" | "broodweaver" | "hangspinner"
   | "maskedgob" | "stonesentry" | "lanternwisp" | "buzzbee" | "gulpblob" | "shambler"
-  | "reedarcher" | "bonesarcher" | "gloomknight" | "cragmaw" | "cragpup" | "gildedhang";
+  | "reedarcher" | "bonesarcher" | "gloomknight" | "cragmaw" | "cragpup" | "gildedhang"
+  | "glimmerbub" | "hexrobe" | "duskmage" | "wrapwalker" | "tombshuffler" | "ironhulk";
 export type DropKind = "coin" | "heart" | "seed" | "arrow";
 
 export type Species = {
@@ -236,6 +237,37 @@ export const SPECIES: Record<SpeciesId, Species> = {
     tip: "Gilded Hangspinner! Wait until it turns and shows its soft belly, then cut — it leaves a golden token.",
     drops: [["coin", 20, 4], ["coin", 5, 2], ["heart", 1, 1]], poof: "spark",
   },
+  // ---- batch 7
+  glimmerbub: {
+    id: "glimmerbub", name: "Glimmerbub", card: "Bubble", ai: "flyer", hp: 2, dmg: 3, sight: 13, speed: 4.2, r: 0.6, scale: 1.05,
+    tip: "Glimmerbub! Raise your shield to knock out its glow, then cut the dark skull.",
+    drops: [["coin", 5, 2], ["heart", 1, 2], ["none", 0, 1]], poof: "frost",
+  },
+  hexrobe: {
+    id: "hexrobe", name: "Hexrobe", card: "Wizzrobe", ai: "archer", hp: 3, dmg: 4, sight: 16, speed: 2.6, r: 0.7, scale: 1.05,
+    tip: "Hexrobe! It blinks away. Shield its spell, then cut it right after it reappears.",
+    drops: [["coin", 5, 3], ["heart", 1, 2], ["arrow", 5, 1]], poof: "spark",
+  },
+  duskmage: {
+    id: "duskmage", name: "Duskmage", card: "Dark Wizard", ai: "archer", hp: 4, dmg: 5, sight: 15, speed: 2.2, r: 0.75, scale: 1.1,
+    tip: "Duskmage! Reflect its dark orb with your shield, then rush in while it reels.",
+    drops: [["coin", 20, 1], ["coin", 5, 2], ["heart", 1, 2]], poof: "frost",
+  },
+  wrapwalker: {
+    id: "wrapwalker", name: "Wrapwalker", card: "Gibdo", ai: "brute", hp: 5, dmg: 4, sight: 10, speed: 1.6, r: 0.8, scale: 1, guard: true,
+    tip: "Wrapwalker! Its wraps shrug off front cuts. A bomb burns them off — then strike.",
+    drops: [["coin", 5, 3], ["heart", 1, 2], ["arrow", 5, 1]], poof: "ash",
+  },
+  tombshuffler: {
+    id: "tombshuffler", name: "Tomb Shuffler", card: "Mummy", ai: "brute", hp: 4, dmg: 4, sight: 9, speed: 1.3, r: 0.8, scale: 1.05,
+    tip: "Tomb Shuffler! Slow and stiff. Circle behind it, or crack it with a bomb, then cut.",
+    drops: [["coin", 5, 3], ["heart", 1, 2], ["none", 0, 1]], poof: "dust",
+  },
+  ironhulk: {
+    id: "ironhulk", name: "Ironhulk", card: "Iron Knuckle", ai: "brute", hp: 10, dmg: 7, sight: 12, speed: 1.7, r: 1.15, scale: 1.25, guard: true,
+    tip: "Ironhulk! Huge axe sweep — dodge or shield it. Chip the armour off, then hit after the swing or from behind.",
+    drops: [["coin", 20, 2], ["heart", 1, 3], ["coin", 5, 2]], poof: "spark",
+  },
 
 };
 
@@ -333,5 +365,16 @@ export const SPAWNS: Spawn[] = [
   { id: "pup-1", sp: "cragpup", x: 185, z: 118, region: "East crags" },
   { id: "gild-0", sp: "gildedhang", x: -200, z: 55, region: "West woods hollow" },
   { id: "gild-1", sp: "gildedhang", x: -185, z: -55, region: "West woods" },
+  // batch 7
+  { id: "bub-0", sp: "glimmerbub", x: -100, z: 130, region: "Haunted rise" },
+  { id: "bub-1", sp: "glimmerbub", x: -80, z: 145, region: "Haunted rise" },
+  { id: "hex-0", sp: "hexrobe", x: 130, z: -40, region: "Oddwick ruins" },
+  { id: "hex-1", sp: "hexrobe", x: 140, z: -50, region: "Oddwick ruins" },
+  { id: "dusk-0", sp: "duskmage", x: 175, z: 40, region: "East keep path" },
+  { id: "wrap-0", sp: "wrapwalker", x: 210, z: 20, region: "Stone Road flats" },
+  { id: "wrap-1", sp: "wrapwalker", x: 205, z: 30, region: "Stone Road flats" },
+  { id: "tomb-0", sp: "tombshuffler", x: 195, z: 5, region: "Stone Road flats" },
+  { id: "iron-h-0", sp: "ironhulk", x: 155, z: -70, region: "East meadow camp" },
 ];
+
 

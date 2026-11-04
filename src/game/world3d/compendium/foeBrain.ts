@@ -141,7 +141,7 @@ export function inFront(f: Foe, hx: number, hz: number, cos = 0.34) {
 export function hitRule(f: Foe, def: Species, hero: HeroIn): { ok: boolean; mult: number } {
   const open = f.st === "stun" || f.st === "recover";
   // Gloomknight: front armour until half HP is chipped off; always open from behind
-  if (f.sp === "gloomknight") {
+  if (f.sp === "gloomknight" || f.sp === "ironhulk") {
     const plates = f.hp > def.hp * 0.5;
     if (plates && !open && inFront(f, hero.x, hero.z, 0.35)) return { ok: false, mult: 1 };
     return { ok: true, mult: open || !inFront(f, hero.x, hero.z, 0.2) ? 2 : 1 };

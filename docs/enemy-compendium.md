@@ -70,14 +70,14 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 34 | Deku Scrub | Thorn Pod | EXISTS | Sun Hollow | shield reflects the seed |
 | 35 | Skulltula | Hangspinner | BATCH 4 | caves, tree hollows | turns its back after a drop; hit the soft back |
 | 36 | Gold Skulltula | Gilded Hangspinner | BATCH 6 | hidden walls | collect its golden token |
-| 37 | Bubble | Glimmerbub | PLANNED | dungeons | shield it to knock out its glow, then cut |
-| 38 | Wizzrobe | Hexrobe | PLANNED | Oddwick ruins | teleports; hit it right after it reappears / reflect its spell |
-| 39 | Dark Wizard | Duskmage | PLANNED | castle dungeon | reflect its dark orb with the shield |
+| 37 | Bubble | Glimmerbub | BATCH 7 | dungeons | shield it to knock out its glow, then cut |
+| 38 | Wizzrobe | Hexrobe | BATCH 7 | Oddwick ruins | teleports; hit it right after it reappears / reflect its spell |
+| 39 | Dark Wizard | Duskmage | BATCH 7 | castle dungeon | reflect its dark orb with the shield |
 | 40 | ReDead | Shambler | BATCH 5 | the quiet street | slow, freezes you with a moan (no gore; mossy, clay look); hit from behind |
 | 41 | Dead Hand | — | **SKIPPED** (Payton) | — | removed from the list |
-| 42 | Gibdo | Wrapwalker | PLANNED | the buried dunes tomb | fire unwraps it, then cut |
-| 43 | Mummy | Tomb Shuffler | PLANNED | the buried dunes tomb | slow; sword or fire |
-| 44 | Iron Knuckle | Ironhulk | PLANNED | the gray fortress | huge axe sweep; hit after the swing, armour falls away |
+| 42 | Gibdo | Wrapwalker | BATCH 7 | the buried dunes tomb | fire unwraps it, then cut |
+| 43 | Mummy | Tomb Shuffler | BATCH 7 | the buried dunes tomb | slow; sword or fire |
+| 44 | Iron Knuckle | Ironhulk | BATCH 7 | the gray fortress | huge axe sweep; hit after the swing, armour falls away |
 | 45 | Wolfos | regional Fangs (Shadow Fang etc.) | EXISTS | per region | wait for the pounce, cut its back |
 | 46 | Tektite | Hopplegs | BATCH 1 | Stoneback / rocky meadows | it hops at you; cut it while it is landed |
 | 47 | Tektite (Red) | Ember Hopplegs | BATCH 1 | Fire mountain foothills | hops farther and faster |
@@ -124,6 +124,7 @@ Totals: 77 cards · 2 skipped (Wallmaster, Dead Hand) · 75 kept · see the batc
 | 4 | Ironback Beetle, Snapshell, Boulderback, Coilcrusher, Broodweaver, Hangspinner | `bffe126` (+ z-target `641ddae`) | shells / coils / hangers; shots `enemies/b4/` + `batch4.png` |
 | 5 | Masked Grubgob, Stonesentry, Lanternwisp, Buzzblade Bee, Gulpblob, Shambler | `467e332` | scary from the start; shots `enemies/b5/` |
 | 6 | Reedscale Archer, Rattlebones Archer, Gloomknight, Cragmaw, Cragpup, Gilded Hangspinner | `d8476c1` (+ models `4bd08c4`) | archers + knight + dodongos + gold spider; shots `enemies/b6/` + `batch6.png` |
+| 7 | Glimmerbub, Hexrobe, Duskmage, Wrapwalker, Tomb Shuffler, Ironhulk | (in progress) | skull-bubble, casters, tomb walkers, iron axe; shots `enemies/b7/` |
 
 ## Scary pass (Payton: "scary, not cute")
 

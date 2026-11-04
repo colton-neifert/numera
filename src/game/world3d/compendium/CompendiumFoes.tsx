@@ -43,7 +43,8 @@ function bombNear(f: Foe, r: number) {
   const gy = heightAt(f.x, f.z);
   const mouthOpen = f.sp === "cragmaw" && (f.st === "windup" || f.st === "attack" || f.st === "recover" || f.st === "stun");
   const pup = f.sp === "cragpup";
-  if (!mouthOpen && !pup) return false;
+  const wrap = f.sp === "wrapwalker" || f.sp === "tombshuffler";
+  if (!mouthOpen && !pup && !wrap) return false;
   const reach = mouthOpen ? r + 1.4 : r + 1.1;
   const mx = f.x + Math.sin(f.yaw) * (mouthOpen ? 1.2 : 0);
   const mz = f.z + Math.cos(f.yaw) * (mouthOpen ? 1.2 : 0);
@@ -142,7 +143,7 @@ export function CompendiumFoes() {
         y: Math.max(0, live.y - gy),
         shieldBlocks: hasShield && live.shieldUp && shieldFacing(f.x, f.z),
         slash: live.slash ? { x: live.slash.x, z: live.slash.z, r: live.slash.r ?? 2 } : null,
-        shot: shotHits(f, def.r * def.scale) || (ateBomb && f.sp === "cragpup"),
+        shot: shotHits(f, def.r * def.scale) || (ateBomb && (f.sp === "cragpup" || f.sp === "tombshuffler")),
         power: ateBomb && f.sp === "cragmaw" ? 8 : power,
       };
       // Cragmaw: a bomb in the open mouth cracks it open (big damage + long stun)
@@ -160,6 +161,13 @@ export function CompendiumFoes() {
           f.st = "stun"; f.t = 1.8; f.age = 0;
           sfx.hit();
         }
+      }
+      if (ateBomb && (f.sp === "wrapwalker" || f.sp === "tombshuffler") && f.st !== "defeat" && f.st !== "stun") {
+        f.noticed = true;
+        f.st = "stun"; f.t = 2.0; f.age = 0; f.hitCool = 0;
+        L.flash = 0.15;
+        if (!live.hint) live.hint = def.tip;
+        sfx.hit();
       }
       const px = f.x, pz = f.z;
       const ev = stepFoe(f, dt, gs.hp > 0 && !live.mounted ? hero : { ...hero, slash: live.mounted ? hero.slash : null }, solid.current);

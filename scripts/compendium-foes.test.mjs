@@ -274,3 +274,22 @@ test("Gilded Hangspinner: hard back glances; soft belly opens after the drop", (
   g.yaw = 0; g.st = "recover"; g.t = 0.8; g.y = 0;
   assert.ok(stepFoe(g, dt, hero(0, 1.2, { slash: { x: 0, z: 0.6, r: 2 } }), null).some((e) => e.k === "struck" && !e.glance));
 });
+
+// ---- batch 7
+test("Ironhulk: front armour glances at full HP; back cuts land", () => {
+  const f = makeFoe("i", "ironhulk", 0, 0, 1);
+  f.yaw = 0; f.st = "idle";
+  assert.ok(stepFoe(f, dt, hero(0, 1.5, { slash: { x: 0, z: 0.8, r: 2 } }), null).some((e) => e.k === "struck" && e.glance));
+  const g = makeFoe("i2", "ironhulk", 0, 0, 1);
+  g.yaw = 0; g.st = "idle";
+  assert.ok(stepFoe(g, dt, hero(0, -1.5, { slash: { x: 0, z: -0.8, r: 2 } }), null).some((e) => e.k === "struck" && !e.glance));
+});
+
+test("Hexrobe / Duskmage: ranged spell can be shielded", () => {
+  for (const sp of ["hexrobe", "duskmage"]) {
+    const f = makeFoe("m", sp, 0, 0, 1);
+    const { seen, evs } = run(f, 8, hero(0, 8, { shieldBlocks: true }));
+    assert.ok(seen.has("attack"), sp);
+    assert.ok(evs.some((e) => e.k === "blocked") || seen.has("stun"), `${sp} shield`);
+  }
+});
