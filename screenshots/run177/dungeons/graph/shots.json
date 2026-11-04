@@ -49,10 +49,12 @@
     "slice": "DUNGEON_GRAPH i Vine Climb + Canopy Walk"
   },
   "crater-crossing": {
-    "ok": true
+    "ok": true,
+    "note": "Stone Crossing lava/plate readability polish"
   },
   "crater-crossing-far": {
-    "ok": true
+    "ok": true,
+    "note": "Stone Crossing lava/plate readability polish"
   },
   "cavern-vine": {
     "ok": true,
@@ -89,5 +91,21 @@
       "z": -494
     },
     "errs": []
+  },
+  "crater-crossing-starts": {
+    "ok": true,
+    "note": "Stone Crossing lava/plate readability polish"
+  },
+  "crater-crossing-gap": {
+    "ok": true,
+    "note": "Stone Crossing lava/plate readability polish"
+  },
+  "crater-crossing-red": {
+    "ok": true,
+    "note": "Stone Crossing lava/plate readability polish"
+  },
+  "cinder-crossing-polish": {
+    "ok": true,
+    "note": "Stone Crossing lava/plate readability polish"
   }
 }
