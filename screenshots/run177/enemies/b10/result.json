@@ -1,0 +1,308 @@
+{
+  "species": {
+    "whirlgust": {
+      "sp": "whirlgust",
+      "id": "whirl-0",
+      "calm": {
+        "st": "move",
+        "x": 70.99229932282086,
+        "z": -120.67239247294354,
+        "y": 2.1873518427930443,
+        "gy": 6.139728652592707
+      },
+      "calls": {
+        "on": 1123,
+        "off": 1120,
+        "foes": 3
+      },
+      "engage": {
+        "states": [
+          "attack",
+          "recover",
+          "move",
+          "windup"
+        ],
+        "hurt": 2,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-whirl-0",
+      "fight": {
+        "hp": [
+          3,
+          1,
+          0
+        ],
+        "swings": 6,
+        "glances0": 0,
+        "gone": true,
+        "secs": 5.3,
+        "glances": 0,
+        "drops": 2,
+        "lastDrop": {
+          "id": "cf-whirl-0-15.35",
+          "kind": "coin",
+          "x": 80.24012282598576,
+          "z": -113.20611072999914,
+          "y": 0.55,
+          "n": 5
+        }
+      }
+    },
+    "bubbleclutch": {
+      "sp": "bubbleclutch",
+      "id": "clutch-0",
+      "calm": {
+        "st": "idle",
+        "x": -90,
+        "z": -155,
+        "y": 2.5804525661119992,
+        "gy": 5.728700535491091
+      },
+      "calls": {
+        "on": 226,
+        "off": 219,
+        "foes": 7
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 5,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-clutch-0",
+      "fight": {
+        "hp": [
+          3,
+          1,
+          0
+        ],
+        "swings": 5,
+        "glances0": 0,
+        "gone": true,
+        "secs": 4.4,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-clutch-0-31.90",
+          "kind": "coin",
+          "x": -86.80479347284607,
+          "z": -155.98934446002536,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "finfolk": {
+      "sp": "finfolk",
+      "id": "fin-0",
+      "calm": {
+        "st": "idle",
+        "x": -36.68004890453771,
+        "z": -153.35716069602032,
+        "y": 0,
+        "gy": 2.8718399870222915
+      },
+      "calls": {
+        "on": 121,
+        "off": 109,
+        "foes": 12
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 6,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-fin-0",
+      "fight": {
+        "hp": [
+          3,
+          1,
+          0
+        ],
+        "swings": 3,
+        "glances0": 0,
+        "gone": true,
+        "secs": 2.8,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-fin-0-46.10",
+          "kind": "coin",
+          "x": -36.2127842989986,
+          "z": -156.8265616637611,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "finfolkspear": {
+      "sp": "finfolkspear",
+      "id": "fins-0",
+      "calm": {
+        "st": "idle",
+        "x": 7.836009883344448,
+        "z": -153.87442894759562,
+        "y": 0,
+        "gy": 3.244448436561463
+      },
+      "calls": {
+        "on": 1529,
+        "off": 1523,
+        "foes": 6
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 4,
+        "blocked": 0
+      },
+      "actionState": "attack",
+      "lock": "cf-fins-0",
+      "fight": {
+        "hp": [
+          4,
+          2,
+          1,
+          0
+        ],
+        "swings": 4,
+        "glances0": 0,
+        "gone": true,
+        "secs": 3.7,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-fins-0-61.15",
+          "kind": "heart",
+          "x": 8.431728125178772,
+          "z": -154.24034895675095,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "mossgolem": {
+      "sp": "mossgolem",
+      "id": "moss-0",
+      "calm": {
+        "st": "idle",
+        "x": -200,
+        "z": 20,
+        "y": 0,
+        "gy": 3.3152251675234568
+      },
+      "calls": {
+        "on": 127,
+        "off": 121,
+        "foes": 6
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 5,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-hang-0",
+      "fight": {
+        "hp": [
+          6,
+          5,
+          4,
+          2,
+          1,
+          0
+        ],
+        "swings": 6,
+        "glances0": 0,
+        "gone": true,
+        "secs": 5.5,
+        "glances": 3,
+        "drops": 2,
+        "lastDrop": {
+          "id": "cf-moss-0-78.40",
+          "kind": "coin",
+          "x": -197.349416295853,
+          "z": 19.68696287030281,
+          "y": 0.55,
+          "n": 5
+        }
+      }
+    },
+    "thornhulk": {
+      "sp": "thornhulk",
+      "id": "thorn-0",
+      "calm": {
+        "st": "idle",
+        "x": -208.69373885006445,
+        "z": -40.52588141685473,
+        "y": 0,
+        "gy": 3.8171939887638198
+      },
+      "calls": {
+        "on": 311,
+        "off": 286,
+        "foes": 25
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 4,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-thorn-0",
+      "fight": {
+        "hp": [
+          7,
+          6,
+          5,
+          3,
+          2,
+          1,
+          -1
+        ],
+        "swings": 7,
+        "glances0": 3,
+        "gone": true,
+        "secs": 6.4,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-thorn-0-96.85",
+          "kind": "heart",
+          "x": -207.07630847352985,
+          "z": -40.21498948651785,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    }
+  },
+  "errors": [],
+  "pass": true
+}

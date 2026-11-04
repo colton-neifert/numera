@@ -98,16 +98,16 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 62 | Ice Chuchu | Frost Jelly | BATCH 9 | the frozen north | fire, then cut |
 | 63 | Water Wizzrobe | Tidemage | BATCH 9 | Silverrun temple | reflect its water orb |
 | 64 | Earth Wizzrobe | Stonemage | BATCH 9 | Stoneback | hit it while it raises rocks |
-| 65 | Tornado | Whirlgust | PLANNED | windy hills | can't be cut; pull it apart with the hookshot / dodge |
+| 65 | Tornado | Whirlgust | BATCH 10 | windy hills | can't be cut; pull it apart with the hookshot / dodge |
 | 66 | Peahat | Buzzblade Bee | BATCH 5 | flower meadows | hit it when it lands to rest |
-| 67 | Bubbles | Bubble Clutch | PLANNED | marsh | pop the bubbles one by one |
-| 68 | Zora | Finfolk Raider | PLANNED | Silverrun | fish-man; hit when it surfaces |
-| 69 | Zora Warrior | Finfolk Spearman | PLANNED | Silverrun | shield its spear, cut |
+| 67 | Bubbles | Bubble Clutch | BATCH 10 | marsh | pop the bubbles one by one |
+| 68 | Zora | Finfolk Raider | BATCH 10 | Silverrun | fish-man; hit when it surfaces |
+| 69 | Zora Warrior | Finfolk Spearman | BATCH 10 | Silverrun | shield its spear, cut |
 | 70 | Moosh | Meadow Cow | AMBIENT (lonely cow exists) | Oakstead farms | peaceful |
 | 71 | Jellyfish | Drift Jelly | EXISTS | Reed Crypt | sword / hook pops it |
 | 72 | Thorny | Brambleback | BATCH 3 | Whisperwood | spines out = don't touch; hit when spines go in |
-| 73 | Plant Golem (moss) | Mossgolem | PLANNED | Whisperwood | fire, or hit the glowing core |
-| 74 | Plant Golem (stone-leaf) | Thornhulk | PLANNED | Whisperwood deep | hit the core |
+| 73 | Plant Golem (moss) | Mossgolem | BATCH 10 | Whisperwood | fire, or hit the glowing core |
+| 74 | Plant Golem (stone-leaf) | Thornhulk | BATCH 10 | Whisperwood deep | hit the core |
 | 75 | Rock Golem | Rubblehulk | PLANNED | Stoneback | bombs |
 | 76 | Stone Talus | Cairn Titan | PLANNED | Stoneback summit | climb / bomb the glowing ore on its back |
 | 77 | Volcanic Golem | Magmahulk | PLANNED | Fire mountain | ice / cool it with water, then bombs |
@@ -127,6 +127,7 @@ Totals: 77 cards · 2 skipped (Wallmaster, Dead Hand) · 75 kept · see the batc
 | 7 | Glimmerbub, Hexrobe, Duskmage, Wrapwalker, Tomb Shuffler, Ironhulk | `61dcc76` (+ models `3c6a045`) | skull-bubble, casters, tomb walkers, iron axe; shots `enemies/b7/` + `batch7.png` |
 | 8 | Glowgulper, Snapfin, Sentinel Knight, Masked Colossus, Gullbrig, Fuse Mouse | `d0f8a42` (+ models `0729363`) | fish, statue knight, colossus, pirate, bomb-mouse; shots `enemies/b8/` + `batch8.png` |
 | 9 | Blastbloom, Bomblet, Blaze Jelly, Frost Jelly, Tidemage, Stonemage | `65051e4` (+ models `507119f`) | bomb-plant, mini-bomb, fire/ice jellies, water/earth casters; shots `enemies/b9/` + `batch9.png` |
+| 10 | Whirlgust, Bubble Clutch, Finfolk Raider, Finfolk Spearman, Mossgolem, Thornhulk | `PENDING` | tornado, bubbles, fish-folk, plant golems; shots `enemies/b10/` + `batch10.png` |
 
 ## Scary pass (Payton: "scary, not cute")
 
