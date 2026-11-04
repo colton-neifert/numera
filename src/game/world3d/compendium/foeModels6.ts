@@ -4,6 +4,7 @@
  */
 import * as THREE from "three";
 import { blob, eye, horn, lathe, limb, merge, paint, paint2, petal } from "./foeGeo";
+import { boneSkull } from "./foeFid8";
 import type { ModelDef } from "./foeModels";
 
 type G = THREE.BufferGeometry;
@@ -54,18 +55,14 @@ export function reedarcher(): ModelDef {
 
 /** Rattlebones Archer: skeleton archer with bow (Stalfos Archer card). */
 export function bonesarcher(): ModelDef {
-  const bone = "#efe6cc", shade = "#c8bc98", dark = "#2a2218", glow = "#ff8a30", wood = "#7a5030";
+  const bone = "#efe6cc", shade = "#c8bc98", dark = "#2a2218", wood = "#7a5030";
   const ribs: G[] = [];
   for (let i = 0; i < 4; i++) ribs.push(T(paint(lathe([[0.28 - i * 0.03, 0], [0.3 - i * 0.03, 0.05], [0.28 - i * 0.03, 0.08]], 10), i % 2 ? shade : bone, 0.04, 1 + i), 0, 0.28 + i * 0.11, 0));
   const spine = T(paint(limb(0.06, 0.05, 0.55, 6), shade, 0.04, 6), 0, 0.78, -0.1);
   const pelvis = paint(blob(0.26, 0.1, 0.18, 7, 0.04), bone, 0.05, 7);
   const torsoG = merge([...ribs, spine, pelvis]);
-  const skull = paint(blob(0.28, 0.26, 0.28, 10, 0.03), bone, 0.04, 10);
-  const jaw = T(paint(blob(0.18, 0.07, 0.16, 11, 0.02), shade, 0.04, 11), 0, -0.2, 0.08);
-  const sockets = [-1, 1].map((s) => T(paint(blob(0.08, 0.085, 0.045, 12, 0), dark, 0.02, 12), s * 0.11, 0.02, 0.24));
-  const sparks = [-1, 1].map((s) => T(paint(blob(0.035, 0.04, 0.025, 13, 0, 6, 4), glow, 0.03, 13), s * 0.11, 0.02, 0.28));
-  const teeth = fangRow(5, 0.16, 0.05, -0.12, 0.26, "#fffaf0", 14);
-  const headG = merge([skull, jaw, ...sockets, ...sparks, ...teeth]);
+  // Run 177 SKULL v2: the shared hard bone skull (open jaw, round sockets, pale pinpoint pupils)
+  const headG = T(boneSkull({ bone, shade, grime: dark }), 0, 0.06, 0);
   const armBone = () => merge([paint(limb(0.055, 0.045, 0.48, 6), bone, 0.04, 20), T(paint(blob(0.08, 0.07, 0.08, 21, 0.03), shade, 0.04, 21), 0, -0.52, 0)]);
   const bow = merge([
     T(paint(limb(0.02, 0.02, 0.85, 5), wood, 0.08, 22), 0, 0.05, 0),

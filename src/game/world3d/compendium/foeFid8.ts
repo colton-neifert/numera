@@ -1,6 +1,6 @@
 /**
  * Run 177 FIDELITY pass, part 8: the skeletons — Rattlebones (Stalfos card) and Shambler (Redead card).
- * One sculpted skeleton: a big cracked skull with deep black sockets and ember pupils, a wide toothy grin, a real
+ * One sculpted skeleton: a hard bone skull (boneSkull, Run 177 SKULL v2) with an open hinged jaw, a real
  * ribcage, knobby joints, long clawed fingers, a ragged loincloth. Same part names / pivots as the batch models.
  */
 import * as THREE from "three";
@@ -60,32 +60,58 @@ function torso(p: SkPal): G {
   return merge([bones, ...flaps]);
 }
 
-function skull(p: SkPal): G {
+/**
+ * Run 177 SKULL v2 (Payton: "FIIIIXXXX" — the old skull read as a round, fuzzy, puffy ball with yellow glow eyes):
+ * a HARD, smooth bone skull. Taller cranium, flat temples, sharp cheekbones, a narrower angular mandible hinged OPEN
+ * under a row of upper teeth, big round dark sockets with small pale pinpoint pupils, and a nose hole.
+ * Shared by Rattlebones, Shambler and Rattlebones Archer (bonesarcher). Origin ~ the top of the neck.
+ */
+export function boneSkull(p: { bone: string; shade: string; grime: string; pupil?: string }): G {
+  const HARD = { pbr: "bone" as const };
+  const hole = "#070505";
   const ps: Prim[] = [
-    ell([0, 0.08, -0.03], [0.26, 0.25, 0.27], p.bone, BONE),
-    ell([0, -0.05, 0.1], [0.21, 0.16, 0.17], p.bone, { k: 0.06, ...BONE }),
-    ...both([ell([0.14, -0.06, 0.15], [0.07, 0.05, 0.07], p.bone, { k: 0.04, ...BONE })]), // cheekbones
-    ell([0, 0.1, 0.18], [0.2, 0.04, 0.08], p.bone, { k: 0.04, ...BONE }), // brow
-    // deep sockets + nasal cavity
-    ...both([ell([0.095, 0.02, 0.24], [0.085, 0.09, 0.09], "#060404", { sub: true, k: 0.03 })]),
-    ell([0, -0.08, 0.27], [0.03, 0.04, 0.05], "#060404", { sub: true, k: 0.01 }),
-    // wide grin: gap between upper teeth and jaw
-    ell([0, -0.17, 0.2], [0.15, 0.04, 0.1], "#120c08", { sub: true, k: 0.015 }),
-    // lower jaw
-    ell([0, -0.22, 0.12], [0.17, 0.05, 0.14], p.shade, { k: 0.03, ...BONE }),
-    ...both([cone([0.15, -0.2, 0.04], [0.17, -0.06, -0.04], 0.03, 0.025, p.shade, { k: 0.03, ...BONE })]),
-    // cracks / grime
-    ell([0.08, 0.28, 0.1], [0.012, 0.08, 0.012], p.grime, { paint: true, k: 0.01, rot: [0, 0, 0.5] }),
-    ell([0, 0.28, -0.1], [0.24, 0.06, 0.2], p.shade, { paint: true, k: 0.08 }),
+    // tall cranium, slightly flattened at the temples, back of the skull swept up
+    ell([0, 0.12, -0.03], [0.195, 0.19, 0.21], p.bone, HARD),
+    ell([0, 0.15, -0.09], [0.17, 0.16, 0.16], p.bone, { k: 0.05, ...HARD }),
+    // face / upper jaw (maxilla): narrower than the cranium, set forward
+    ell([0, -0.005, 0.1], [0.165, 0.125, 0.14], p.bone, { k: 0.05, ...HARD }),
+    // sharp cheekbones + zygomatic arches back to the ear
+    ...both([
+      ell([0.125, -0.01, 0.13], [0.05, 0.035, 0.06], p.bone, { k: 0.025, ...HARD }),
+      cone([0.14, -0.01, 0.1], [0.17, 0.02, -0.04], 0.024, 0.02, p.bone, { k: 0.02, ...HARD }),
+    ]),
+    // brow ridge over the sockets
+    ell([0, 0.112, 0.175], [0.135, 0.026, 0.045], p.bone, { k: 0.025, ...HARD }),
+    // BIG round dark eye sockets
+    ...both([ell([0.078, 0.04, 0.205], [0.07, 0.072, 0.09], hole, { sub: true, k: 0.012 })]),
+    // nose hole (inverted heart: two lobes)
+    ...both([ell([0.014, -0.045, 0.235], [0.017, 0.032, 0.05], hole, { sub: true, k: 0.008, rot: [0, 0, 0.25] })]),
+    // underside of the upper jaw hollowed, so the mouth is a real opening
+    ell([0, -0.12, 0.08], [0.11, 0.035, 0.1], hole, { sub: true, k: 0.012 }),
+    // lower jaw, hinged OPEN: angular rami from the hinge down to the jaw angle, then forward to a narrow chin
+    ...both([
+      cone([0.125, -0.06, 0.02], [0.11, -0.18, 0.04], 0.026, 0.024, p.shade, { k: 0.015, ...HARD }),
+      cone([0.11, -0.18, 0.04], [0.045, -0.235, 0.155], 0.03, 0.026, p.shade, { k: 0.015, ...HARD }),
+    ]),
+    ell([0, -0.24, 0.16], [0.07, 0.034, 0.05], p.shade, { k: 0.02, ...HARD }),
+    // dark throat behind the open mouth (no see-through)
+    ell([0, -0.12, 0.03], [0.1, 0.035, 0.07], "#1a120c", { k: 0.01 }),
+    ell([0, -0.215, 0.08], [0.07, 0.016, 0.065], "#2a1a12", { k: 0.02 }),
+    // aged-bone grime + a hairline crack
+    ell([0.06, 0.26, 0.1], [0.01, 0.07, 0.012], p.grime, { paint: true, k: 0.008, rot: [0, 0, 0.5] }),
+    ell([0, 0.29, -0.12], [0.2, 0.07, 0.18], p.shade, { paint: true, k: 0.08 }),
+    ell([0, -0.02, 0.22], [0.13, 0.04, 0.04], p.shade, { paint: true, k: 0.05 }),
   ];
-  const g = sculpt(ps, 0.01);
+  const g = sculpt(ps, 0.009);
   const teeth = [
-    ...teethRow(8, 0.24, 0.045, 0.017, "#f8f0dc", -1, 3).map((t) => T(t, 0, -0.135, 0.27)),
-    ...teethRow(8, 0.22, 0.04, 0.015, "#e8dcc0", 1, 9).map((t) => T(t, 0, -0.205, 0.255)),
+    ...teethRow(8, 0.17, 0.04, 0.014, "#f6efdc", -1, 3).map((t) => T(t, 0, -0.118, 0.19)),
+    ...teethRow(7, 0.12, 0.035, 0.013, "#e8dcc0", 1, 9).map((t) => T(t, 0, -0.232, 0.15)),
   ];
-  const pupils = [-1, 1].map((s) => T(surf(paint(blob(0.025, 0.03, 0.02, 20 + s, 0, 8, 6), p.glow, 0.02, 20), "glow"), s * 0.095, 0.015, 0.215));
+  // small pale pinpoint pupils deep in the sockets (a faint glow so they read in the dark, not a yellow lamp)
+  const pupils = [-1, 1].map((s) => T(surf(paint(blob(0.011, 0.011, 0.009, 20 + s, 0, 8, 6), p.pupil ?? "#f2ead8", 0.02, 20), [0.3, 0, 0.55]), s * 0.078, 0.035, 0.2));
   return merge([g, ...teeth, ...pupils]);
 }
+const skull = (p: SkPal) => boneSkull(p);
 
 function arm(p: SkPal, claw: number): G {
   const ps: Prim[] = [
