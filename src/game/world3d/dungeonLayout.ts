@@ -75,12 +75,12 @@ export const CAVERN_SHAPE: RoomShape[] = [
   { halfW: 18 },
   { halfW: 47 },
   { halfW: 30, east: 38, west: 36, alcoveHalf: 14, westOpen: "n" },
-  { halfW: 28 }, // 3 root weave (interior partitions)
+  { halfW: 28 }, // 3 root weave + vine climb ledge
   { halfW: 24 }, // 4 number-pad terrace
   { halfW: 18 }, // 5 Three Suns (tight)
   { halfW: 26 }, // 6 bow dais
   { halfW: 24, west: 34, alcoveHalf: 12, westOpen: "s" },
-  { halfW: 22 },
+  { halfW: 22 }, // 8 canopy walk rope bridges
   { halfW: 16 },
   { halfW: 18 },
   { halfW: 30 },

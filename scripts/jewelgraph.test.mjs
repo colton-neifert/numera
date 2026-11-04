@@ -69,9 +69,31 @@ test("Magma chicane + reed channel + root weave partitions exist", () => {
   assert.equal(j.onMagmaPad(0, 0), false);
   assert.ok(j.jewelPartWalls("marsh").length >= 4);
   assert.equal(j.jewelHoles("marsh").length, 2);
-  assert.equal(j.jewelPartWalls("cavern").length, 5, "root weave stubs + center trunk");
+  assert.equal(j.weavePartWalls().length, 7, "root weave stubs + trunk + vine buttress");
+  assert.equal(j.canopyPartWalls().length, 5, "4 trunks + center hedge");
+  assert.ok(j.jewelPartWalls("cavern").length >= 12, "root weave + vine buttress + canopy trunks");
   assert.equal(j.WEAVE_MARKS.length, 3);
   assert.equal(j.WEAVE_ROOM, 3);
+  assert.equal(j.VINE_HI.rise, 3.25);
+  assert.ok(j.VINE_CHEST.y >= 3);
+  assert.equal(j.CANOPY_ROOM, 8);
+  assert.equal(j.CANOPY_BRIDGES.length, 2);
+  assert.equal(j.CANOPY_TRUNKS.length, 4);
+});
+
+test("Sun Hollow Vine Climb ledge sits in the east heart fork", () => {
+  assert.ok(j.VINE_HI.x0 > 8 && j.VINE_HI.x1 < 20, "ledge on east fork");
+  assert.ok(j.VINE_MID.rise < j.VINE_HI.rise, "mid step below high ledge");
+  assert.ok(j.VINE_LAD.x < j.VINE_HI.x0 + 0.2, "vine ladder on west face");
+  assert.equal(j.VINE_CHEST.y, j.VINE_HI.rise);
+});
+
+test("Canopy Walk bridges are mantle-height twin spans", () => {
+  for (const b of j.CANOPY_BRIDGES) {
+    assert.ok(b.top > 0.75 && b.top < 2.0, "mantle / low grab height");
+    assert.ok(b.hz > 10, "long span between trunks");
+  }
+  assert.ok(j.CANOPY_TRUNKS.every((t) => Math.abs(Math.abs(t.z - j.CANOPY_Z) - 14.2) < 0.01));
 });
 
 test("Sun Hollow mid-path room graph: weave den / pad terrace / tight Three Suns / bow dais", () => {

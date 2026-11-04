@@ -4,7 +4,7 @@ import { WALL_T, roomZ, type Wall } from "./dungeonLayout";
 /**
  * Run 177 DUNGEON_GRAPH: playable interior partitions that make the three jewel temples feel different to WALK
  * through (not just recolored). Cinder Pit forces Stone Crossing (push-block lava gaps), an S-chicane over a lava trench, and a Fire Bridge over a lava
- * lake; Reed Crypt splits a mid hall into twin wet lanes with a climb-out deck; Sun Hollow weaves mid-path roots past the hub.
+ * lake; Reed Crypt splits a mid hall into twin wet lanes with a climb-out deck; Sun Hollow weaves mid-path roots past the hub, climbs vine walls to a heart ledge, and spans a canopy rope-bridge hall.
  */
 
 export type JewelHole = { x: number; z: number; hx: number; hz: number };
@@ -59,6 +59,31 @@ export const WEAVE_MARKS: { x: number; z: number; r: number }[] = [
   { x: 5.2, z: WEAVE_Z - 10.5, r: 1.15 },
 ];
 
+/**
+ * Vine Climb -- Sun Hollow room 3 east fork (brief §7.3 item 4). Climbable vine wall up to a heart ledge (`cheart`).
+ * Uses the same climb-rect + ladder path as ClimbRoom (cavern skipped that stone balcony on purpose).
+ */
+export const VINE_HI = { x0: 11.0, x1: 17.4, z0: 5.2, z1: 10.8, rise: 3.25 }; // relative z → WEAVE_Z
+export const VINE_MID = { x0: 8.5, x1: 11.15, z0: 6.4, z1: 9.6, rise: 1.35 };
+export const VINE_LAD = { x: 10.85, zOff: 8.0 }; // west face of the high ledge
+export const VINE_CHEST = { x: 14.2, zOff: 8.0, y: 3.25 };
+
+/** Canopy Walk -- Sun Hollow room 8 (brief §7.3 item 9). Twin rope bridges between trunks; Thorn Pods flank the span. */
+export const CANOPY_ROOM = 8;
+export const CANOPY_Z = roomZ(CANOPY_ROOM);
+/** Elevated rope-bridge decks (mantle height) running N/S between trunk pairs. */
+export const CANOPY_BRIDGES: { x: number; z: number; hx: number; hz: number; top: number }[] = [
+  { x: -5.2, z: CANOPY_Z, hx: 1.35, hz: 13.5, top: 1.45 },
+  { x: 5.2, z: CANOPY_Z, hx: 1.35, hz: 13.5, top: 1.45 },
+];
+/** Giant trunk posts at bridge ends (collision + look). */
+export const CANOPY_TRUNKS: { x: number; z: number; r: number }[] = [
+  { x: -5.2, z: CANOPY_Z + 14.2, r: 2.1 },
+  { x: 5.2, z: CANOPY_Z + 14.2, r: 2.1 },
+  { x: -5.2, z: CANOPY_Z - 14.2, r: 2.1 },
+  { x: 5.2, z: CANOPY_Z - 14.2, r: 2.1 },
+];
+
 export function jewelPartWalls(world: WorldId): Wall[] {
   if (world === "crater") {
     const z = MAGMA_Z;
@@ -86,19 +111,30 @@ export function jewelPartWalls(world: WorldId): Wall[] {
       wall(8.5, z - deck.hz - 0.7, 10, WALL_T),
     ];
   }
-  if (world === "cavern") {
-    const z = WEAVE_Z;
-    // Root weave: west stub blocks SW approach; east stub blocks NE. East gap near z+8 keeps heart chest reachable.
-    return [
-      wall(-9.2, z + 10.2, 18.4, 2.6),
-      wall(9.2, z - 10.2, 18.4, 2.6),
-      wall(-16.2, z + 1.5, 2.4, 10.5),
-      wall(16.2, z - 1.5, 2.4, 10.5),
-      // center trunk mass -- forces the S; walk gaps remain on the +/- x sides
-      wall(0, z, 5.2, 5.2),
-    ];
-  }
+  if (world === "cavern") return [...weavePartWalls(), ...canopyPartWalls()];
   return [];
+}
+
+/** Root Weave + Vine Climb buttress (room 3). Drawn by RootWeave / VineClimb art. */
+export function weavePartWalls(): Wall[] {
+  const z = WEAVE_Z;
+  return [
+    wall(-9.2, z + 10.2, 18.4, 2.6),
+    wall(9.2, z - 10.2, 18.4, 2.6),
+    wall(-16.2, z + 1.5, 2.4, 10.5),
+    wall(16.2, z - 1.5, 2.4, 10.5),
+    wall(0, z, 5.2, 5.2),
+    // Vine Climb east buttress behind the heart ledge (brief §7.3 item 4)
+    wall(18.6, z + 8, 2.4, 7.2),
+    wall(14.6, z + 11.6, 6.8, 2.0),
+  ];
+}
+
+/** Canopy Walk trunks + center hedge (room 8). Collision only; CanopyWalk draws the look. */
+export function canopyPartWalls(): Wall[] {
+  const canopy = CANOPY_TRUNKS.map((t) => wall(t.x, t.z, t.r * 1.7, t.r * 1.7));
+  canopy.push(wall(0, CANOPY_Z, 5.6, 18));
+  return canopy;
 }
 
 export function jewelHoles(world: WorldId): JewelHole[] {

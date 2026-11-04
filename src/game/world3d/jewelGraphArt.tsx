@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WorldId } from "../types";
@@ -9,6 +9,9 @@ import {
   BRIDGE_LAKE,
   BRIDGE_STRIP,
   BRIDGE_Z,
+  CANOPY_BRIDGES,
+  CANOPY_TRUNKS,
+  CANOPY_Z,
   CROSS_GAPS,
   CROSS_Z,
   MAGMA_PADS,
@@ -17,11 +20,19 @@ import {
   REED_DECK,
   REED_LANES,
   REED_Z,
+  VINE_CHEST,
+  VINE_HI,
+  VINE_LAD,
+  VINE_MID,
   WEAVE_MARKS,
   WEAVE_Z,
   jewelPartWalls,
   reedFlow,
+  weavePartWalls,
 } from "./jewelGraph";
+import { setClimbRect, clearClimbRects } from "./ledgeClimb";
+import { setExtraLadders } from "./climb";
+import { heightAt } from "./field";
 
 /**
  * Run 177 DUNGEON_GRAPH: visible set-pieces for the jewel temple interior layouts.
@@ -45,7 +56,14 @@ export function JewelGraphArt({ worldId }: { worldId: WorldId }) {
         <EastDock />
       </>
     );
-  if (worldId === "cavern") return <RootWeave />;
+  if (worldId === "cavern")
+    return (
+      <>
+        <RootWeave />
+        <VineClimb />
+        <CanopyWalk />
+      </>
+    );
   return null;
 }
 
@@ -348,7 +366,7 @@ function EastDock() {
 }
 
 function RootWeave() {
-  const walls = useMemo(() => jewelPartWalls("cavern"), []);
+  const walls = useMemo(() => weavePartWalls(), []);
   const told = useRef(false);
   useFrame(() => {
     if (Math.abs(live.z - WEAVE_Z) > 28) return;
@@ -415,6 +433,204 @@ function RootWeave() {
           {lamb("#5a9a3a")}
         </mesh>
       ))}
+    </group>
+  );
+}
+
+function VineClimb() {
+  const told = useRef(false);
+  const z = WEAVE_Z;
+  useEffect(() => {
+    const base = heightAt(14, z + VINE_CHEST.zOff);
+    setClimbRect({
+      id: "vine:hi",
+      x0: VINE_HI.x0,
+      x1: VINE_HI.x1,
+      z0: z + VINE_HI.z0,
+      z1: z + VINE_HI.z1,
+      top: base + VINE_HI.rise,
+      show: false,
+      base: base - 0.1,
+    });
+    setClimbRect({
+      id: "vine:mid",
+      x0: VINE_MID.x0,
+      x1: VINE_MID.x1,
+      z0: z + VINE_MID.z0,
+      z1: z + VINE_MID.z1,
+      top: base + VINE_MID.rise,
+      show: true,
+      base: base - 0.1,
+    });
+    setExtraLadders("vine", [
+      { id: "vine:ladder", x: VINE_LAD.x, z: z + VINE_LAD.zOff, yaw: Math.PI / 2, h: VINE_HI.rise, half: 1.05, deck: true },
+    ]);
+    return () => {
+      clearClimbRects("vine:");
+      setExtraLadders("vine", []);
+    };
+  }, [z]);
+  useFrame(() => {
+    if (Math.abs(live.z - z) > 28) return;
+    if (!told.current && live.x > 6 && Math.abs(live.z - (z + 8)) < 10) {
+      told.current = true;
+      live.hint = "Vine Climb! Scale the vine wall up to the heart ledge.";
+    }
+  });
+  const y0 = heightAt(VINE_LAD.x, z + VINE_LAD.zOff);
+  const cx = (VINE_HI.x0 + VINE_HI.x1) / 2;
+  const cz = z + (VINE_HI.z0 + VINE_HI.z1) / 2;
+  const hw = (VINE_HI.x1 - VINE_HI.x0) / 2;
+  const hd = (VINE_HI.z1 - VINE_HI.z0) / 2;
+  const stems = [-0.85, -0.28, 0.28, 0.85];
+  return (
+    <group>
+      {/* root / bark ledge deck */}
+      <mesh position={[cx, VINE_HI.rise / 2, cz]} castShadow receiveShadow>
+        <boxGeometry args={[hw * 2, VINE_HI.rise, hd * 2]} />
+        {lamb("#5a4028")}
+      </mesh>
+      <mesh position={[cx, VINE_HI.rise + 0.08, cz]} receiveShadow>
+        <boxGeometry args={[hw * 2 + 0.3, 0.16, hd * 2 + 0.3]} />
+        {lamb("#3a6a28")}
+      </mesh>
+      {/* bark ridges on the west climb face */}
+      {[-1, 0, 1].map((i) => (
+        <mesh key={`ridge-${i}`} position={[VINE_HI.x0 + 0.12, VINE_HI.rise * 0.55, cz + i * 1.4]} castShadow>
+          <boxGeometry args={[0.35, VINE_HI.rise * 0.85, 1.1]} />
+          {lamb("#6a4628")}
+        </mesh>
+      ))}
+      {/* thick vine stems up the climb face (ladder is invisible gameplay; vines are the look) */}
+      <group position={[VINE_LAD.x, y0, z + VINE_LAD.zOff]}>
+        {stems.map((s, i) => (
+          <mesh key={i} position={[0.05, VINE_HI.rise / 2, s]} castShadow>
+            <cylinderGeometry args={[0.07 + (i % 2) * 0.02, 0.09, VINE_HI.rise + 0.2, 5]} />
+            {lamb(i % 2 ? "#3e6a2a" : "#2f5a22")}
+          </mesh>
+        ))}
+        {Array.from({ length: 9 }, (_, i) => (
+          <mesh key={`leaf-${i}`} position={[0.18, 0.35 + i * 0.34, ((i % 3) - 1) * 0.55]} rotation={[0.4, i, 0.2]} castShadow>
+            <coneGeometry args={[0.22, 0.55, 5]} />
+            {lamb("#5a9a3a")}
+          </mesh>
+        ))}
+      </group>
+      {/* hanging vine curtains over the ledge */}
+      {[-2.2, 0, 2.2].map((dx, i) => (
+        <mesh key={`hang-${i}`} position={[cx + dx, VINE_HI.rise + 2.4, cz - hd + 0.3]} castShadow>
+          <cylinderGeometry args={[0.04, 0.06, 4.2, 5]} />
+          {lamb("#3e6a2a")}
+        </mesh>
+      ))}
+      {/* sun shaft on the heart deck */}
+      <mesh position={[VINE_CHEST.x, VINE_HI.rise + 3.2, z + VINE_CHEST.zOff]} rotation={[0.15, 0, 0.08]}>
+        <cylinderGeometry args={[0.55, 1.1, 5.5, 6]} />
+        {lamb("#fff4c0", { emissive: "#ffe080", emit: 0.55, opacity: 0.16, transparent: true })}
+      </mesh>
+      {/* ferns at the ledge rim */}
+      {[11.4, 16.6].map((x, i) => (
+        <mesh key={`fern-${i}`} position={[x, VINE_HI.rise + 0.4, z + 6.2]} castShadow>
+          <coneGeometry args={[0.5, 0.85, 5]} />
+          {lamb("#5a9a3a")}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function CanopyWalk() {
+  const told = useRef(false);
+  useEffect(() => {
+    const base = heightAt(0, CANOPY_Z);
+    CANOPY_BRIDGES.forEach((b, i) => {
+      setClimbRect({
+        id: `canopy:br${i}`,
+        x0: b.x - b.hx,
+        x1: b.x + b.hx,
+        z0: b.z - b.hz,
+        z1: b.z + b.hz,
+        top: base + b.top,
+        show: false,
+        base: base - 0.05,
+      });
+    });
+    return () => clearClimbRects("canopy:");
+  }, []);
+  useFrame(() => {
+    if (Math.abs(live.z - CANOPY_Z) > 30) return;
+    if (!told.current && Math.abs(live.z - CANOPY_Z) < 16) {
+      told.current = true;
+      live.hint = "Canopy Walk! Cross the rope bridges — shield-block Thorn Pod seeds.";
+    }
+  });
+  return (
+    <group>
+      {CANOPY_TRUNKS.map((t, i) => (
+        <group key={i} position={[t.x, 0, t.z]}>
+          <mesh position={[0, 5.2, 0]} castShadow>
+            <cylinderGeometry args={[t.r * 0.85, t.r, 10.4, 8]} />
+            {lamb("#5a4028")}
+          </mesh>
+          <mesh position={[0, 11.2, 0]}>
+            <sphereGeometry args={[t.r * 2.2, 8, 6]} />
+            {lamb("#4a8a34")}
+          </mesh>
+        </group>
+      ))}
+      {CANOPY_BRIDGES.map((b, i) => (
+        <group key={`br-${i}`} position={[b.x, b.top, b.z]}>
+          {/* plank deck */}
+          <mesh position={[0, 0, 0]} receiveShadow castShadow>
+            <boxGeometry args={[b.hx * 2, 0.14, b.hz * 2]} />
+            {lamb("#8a6238")}
+          </mesh>
+          {/* side ropes */}
+          {([-1, 1] as const).map((s) => (
+            <mesh key={s} position={[s * b.hx * 0.95, 0.55, 0]}>
+              <boxGeometry args={[0.06, 0.06, b.hz * 2]} />
+              {lamb("#b8a070")}
+            </mesh>
+          ))}
+          {/* hanging rope posts */}
+          {([-1, 1] as const).flatMap((sz) =>
+            ([-1, 1] as const).map((sx) => (
+              <mesh key={`${sx}-${sz}`} position={[sx * b.hx * 0.9, 0.7, sz * b.hz * 0.92]}>
+                <cylinderGeometry args={[0.05, 0.06, 1.4, 5]} />
+                {lamb("#b8a070")}
+              </mesh>
+            )),
+          )}
+          {/* cross ties */}
+          {[-0.7, -0.35, 0, 0.35, 0.7].map((u, k) => (
+            <mesh key={k} position={[0, 0.08, u * b.hz]} rotation={[0, 0, 0]}>
+              <boxGeometry args={[b.hx * 2.05, 0.05, 0.22]} />
+              {lamb("#6a4628")}
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* hanging vines between trunks */}
+      {([-3, 3] as const).flatMap((x, xi) =>
+        [-8, 0, 8].map((dz, zi) => (
+          <mesh key={`cv-${xi}-${zi}`} position={[x, 6.5, CANOPY_Z + dz]} castShadow>
+            <cylinderGeometry args={[0.045, 0.06, 7.5, 5]} />
+            {lamb("#3e6a2a")}
+          </mesh>
+        )),
+      )}
+      {/* sun shafts through the canopy */}
+      {[-6, 0, 6].map((x, i) => (
+        <mesh key={`shaft-${i}`} position={[x, 7, CANOPY_Z + (i - 1) * 5]} rotation={[0.2, 0.1 * i, 0.05]}>
+          <cylinderGeometry args={[0.7, 1.4, 9, 6]} />
+          {lamb("#fff4c0", { emissive: "#ffe080", emit: 0.5, opacity: 0.12, transparent: true })}
+        </mesh>
+      ))}
+      {/* leaf litter under the bridges (reads as depth) */}
+      <mesh position={[0, 0.03, CANOPY_Z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[14, 26]} />
+        {lamb("#2a4a20")}
+      </mesh>
     </group>
   );
 }

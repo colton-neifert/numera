@@ -198,7 +198,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     ],
     chests: [
       { id: "csling", x: 0, z: roomZ(6) + 6, need: "none", coins: 0, item: "bow" }, // Brief 20 phase 11: BOW (was sling)
-      { id: "cheart", x: 14, z: roomZ(3) + 8, need: "none", coins: 0, item: "heart" },
+      { id: "cheart", x: 14.2, z: roomZ(3) + 8, need: "none", coins: 0, item: "heart", y: 3.25 }, // Vine Climb ledge (brief §7.3 item 4)
       { id: "ccompass", x: 60, z: roomZ(2), need: "none", coins: 18, item: "compass" },
       { id: "ccoin", x: -8, z: roomZ(9) + 4, need: "none", coins: 24 },
       // Brief 20 phase 9d: the hookshot moved to the Reed Crypt (whook); this chest now holds rupees. Old saves that
