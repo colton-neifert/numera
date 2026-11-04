@@ -1,6 +1,22 @@
 // Run 177 v2 rebuilds: in-game close-up of one compendium foe (calm, hero far away) -> <out>.png
 // node screenshots/_r177v2shot.mjs <sp> <out.png> [dist] [up] [h] [side]
-import { boot } from "./_r23lib.mjs";
+import { chromium } from "playwright";
+// like _r23lib boot(), but NUMERA_URL can point at a built server (default: the dev server on :8080)
+const BASE = process.env.NUMERA_URL || "http://127.0.0.1:8080/";
+async function boot(gfx, vp) {
+  const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] });
+  const page = await browser.newPage({ viewport: vp });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push("PAGE " + e.message));
+  await page.goto(`${BASE}?gfx=${gfx}`, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1500);
+  const skip = page.getByRole("button", { name: /skip/i }).first(); if (await skip.count()) await skip.click({ force: true }).catch(() => {});
+  await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 90000 });
+  await page.evaluate(() => window.__gameTest.boot());
+  await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__three, null, { timeout: 180000 });
+  await page.waitForTimeout(2500);
+  return { browser, page, errors, L: (fn, a) => page.evaluate(fn, a) };
+}
 const [sp, OUT, dist = "3.2", up = "0.4", h = "1.0", side = "0.8"] = process.argv.slice(2);
 const { browser, page, errors, L } = await boot("high", { width: 640, height: 640 });
 await L(() => { const g = window.__gameTest; const l = g.live(); l.day = 0.45; l.god = true; });
