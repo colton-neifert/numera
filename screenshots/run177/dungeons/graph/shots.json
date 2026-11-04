@@ -46,12 +46,48 @@
   "sheet": {
     "ok": true,
     "file": "jewel-layout-side.png",
-    "slice": "DUNGEON_GRAPH g+h"
+    "slice": "DUNGEON_GRAPH i Vine Climb + Canopy Walk"
   },
   "crater-crossing": {
     "ok": true
   },
   "crater-crossing-far": {
     "ok": true
+  },
+  "cavern-vine": {
+    "ok": true,
+    "pos": {
+      "x": 4,
+      "y": 0,
+      "z": -168
+    },
+    "errs": []
+  },
+  "cavern-vine-top": {
+    "ok": true,
+    "pos": {
+      "x": 14.2,
+      "y": 3.25,
+      "z": -168
+    },
+    "errs": []
+  },
+  "cavern-canopy": {
+    "ok": true,
+    "pos": {
+      "x": -5.2,
+      "y": 1.45,
+      "z": -488
+    },
+    "errs": []
+  },
+  "cavern-canopy-side": {
+    "ok": true,
+    "pos": {
+      "x": 10.5,
+      "y": 0,
+      "z": -494
+    },
+    "errs": []
   }
 }
