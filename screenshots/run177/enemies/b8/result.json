@@ -1,0 +1,303 @@
+{
+  "species": {
+    "glowgulper": {
+      "sp": "glowgulper",
+      "id": "glow-0",
+      "calm": {
+        "st": "move",
+        "x": -46.47316228525234,
+        "z": -154.85837949510284,
+        "y": 2.439995949655091,
+        "gy": 5.193145359382452
+      },
+      "calls": {
+        "on": 201,
+        "off": 198,
+        "foes": 3
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 5,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-glow-0",
+      "fight": {
+        "hp": [
+          2,
+          0
+        ],
+        "swings": 4,
+        "glances0": 0,
+        "gone": true,
+        "secs": 3.5,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-glow-0-13.55",
+          "kind": "heart",
+          "x": -39.03790393494501,
+          "z": -154.7249349069639,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "snapfin": {
+      "sp": "snapfin",
+      "id": "snapf-0",
+      "calm": {
+        "st": "idle",
+        "x": 15.900379073964539,
+        "z": -167.85796053622775,
+        "y": 2.187196632997283,
+        "gy": 4.921847573130282
+      },
+      "calls": {
+        "on": 1522,
+        "off": 1519,
+        "foes": 3
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 5,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-snapf-0",
+      "fight": {
+        "hp": [
+          1,
+          -1
+        ],
+        "swings": 9,
+        "glances0": 0,
+        "gone": true,
+        "secs": 7.8,
+        "glances": 1,
+        "drops": 2,
+        "lastDrop": {
+          "id": "cf-snapf-0-32.85",
+          "kind": "coin",
+          "x": 26.627839866898707,
+          "z": -161.2361419347655,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "sentinelnight": {
+      "sp": "sentinelnight",
+      "id": "sent-0",
+      "calm": {
+        "st": "move",
+        "x": 89.3786542226755,
+        "z": 49.93129668066623,
+        "y": 0,
+        "gy": 2.2309355401701825
+      },
+      "calls": {
+        "on": 175,
+        "off": 166,
+        "foes": 9
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 1,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-sentry-0",
+      "fight": {
+        "hp": [
+          5,
+          3,
+          1,
+          -1
+        ],
+        "swings": 8,
+        "glances0": 1,
+        "gone": true,
+        "secs": 7.3,
+        "glances": 4,
+        "drops": 2,
+        "lastDrop": {
+          "id": "cf-sent-0-52.70",
+          "kind": "coin",
+          "x": 93.96830023181786,
+          "z": 50.35998736072076,
+          "y": 0.55,
+          "n": 5
+        }
+      }
+    },
+    "maskedcolossus": {
+      "sp": "maskedcolossus",
+      "id": "colo-0",
+      "calm": {
+        "st": "idle",
+        "x": -145,
+        "z": 95,
+        "y": 0,
+        "gy": 11.808577569593101
+      },
+      "calls": {
+        "on": 278,
+        "off": 271,
+        "foes": 7
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 3,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-colo-0",
+      "fight": {
+        "hp": [
+          8,
+          7,
+          5,
+          4,
+          3,
+          1,
+          0
+        ],
+        "swings": 12,
+        "glances0": 5,
+        "gone": true,
+        "secs": 10.9,
+        "glances": 5,
+        "drops": 2,
+        "lastDrop": {
+          "id": "cf-colo-0-75.15",
+          "kind": "coin",
+          "x": -142.31916279498878,
+          "z": 95.14216434017213,
+          "y": 0.55,
+          "n": 20
+        }
+      }
+    },
+    "gullbrig": {
+      "sp": "gullbrig",
+      "id": "gull-0",
+      "calm": {
+        "st": "idle",
+        "x": 165,
+        "z": -55,
+        "y": 0,
+        "gy": 2.2247596433457097
+      },
+      "calls": {
+        "on": 237,
+        "off": 207,
+        "foes": 30
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 8,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-gull-0",
+      "fight": {
+        "hp": [
+          4,
+          3,
+          2,
+          0
+        ],
+        "swings": 4,
+        "glances0": 10,
+        "gone": true,
+        "secs": 3.7,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-gull-0-90.55",
+          "kind": "heart",
+          "x": 168.395773241461,
+          "z": -54.898855144267664,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "fusemouse": {
+      "sp": "fusemouse",
+      "id": "fuse-0",
+      "calm": {
+        "st": "idle",
+        "x": 210.5508858263984,
+        "z": -17.939249011716246,
+        "y": 0,
+        "gy": 2.8628299855596806
+      },
+      "calls": {
+        "on": 247,
+        "off": 212,
+        "foes": 35
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 4,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-fuse-0",
+      "fight": {
+        "hp": [
+          1,
+          0
+        ],
+        "swings": 4,
+        "glances0": 10,
+        "gone": true,
+        "secs": 3.7,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-fuse-0-107.55",
+          "kind": "coin",
+          "x": 229.38033925431878,
+          "z": -8.717559442588193,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    }
+  },
+  "errors": [],
+  "pass": true
+}
