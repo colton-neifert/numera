@@ -1,33 +1,13 @@
 {
-  "waste": {
+  "crater": {
     "ok": true,
     "errs": []
   },
-  "fen": {
+  "marsh": {
     "ok": true,
     "errs": []
   },
-  "spire": {
-    "ok": true,
-    "errs": []
-  },
-  "hollow": {
-    "ok": true,
-    "errs": []
-  },
-  "vault": {
-    "ok": true,
-    "errs": []
-  },
-  "echo": {
-    "ok": true,
-    "errs": []
-  },
-  "ridge": {
-    "ok": true,
-    "errs": []
-  },
-  "grove": {
+  "cavern": {
     "ok": true,
     "errs": []
   }
