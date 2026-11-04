@@ -24,6 +24,7 @@ import { bramblebackFid, maskedGobFid } from "./foeFid10";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
 import { bonesarcher, cragmaw, cragpup, gildedhang, gloomknight, reedarcher } from "./foeModels6";
 import { duskmage, glimmerbub, hexrobe, ironhulk, tombshuffler, wrapwalker } from "./foeModels7";
+import { fusemouse, glowgulper, gullbrig, maskedcolossus, sentinelnight, snapfin } from "./foeModels8";
 
 type G = THREE.BufferGeometry;
 export type Part = { name: string; geo: G; at: [number, number, number]; parent?: string };
@@ -358,6 +359,12 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "wrapwalker" ? wrapwalker()
       : sp === "tombshuffler" ? tombshuffler()
       : sp === "ironhulk" ? ironhulk()
+      : sp === "glowgulper" ? glowgulper()
+      : sp === "snapfin" ? snapfin()
+      : sp === "sentinelnight" ? sentinelnight()
+      : sp === "maskedcolossus" ? maskedcolossus()
+      : sp === "gullbrig" ? gullbrig()
+      : sp === "fusemouse" ? fusemouse()
       : batFid(sp);
     // Run 177 FIDELITY: re-index the merged parts (smooth + many segments would otherwise cost 3x the vertices)
     for (const p of m.parts) {

@@ -10,7 +10,8 @@ export type SpeciesId =
   | "ironback" | "snapshell" | "boulderback" | "coilcrusher" | "broodweaver" | "hangspinner"
   | "maskedgob" | "stonesentry" | "lanternwisp" | "buzzbee" | "gulpblob" | "shambler"
   | "reedarcher" | "bonesarcher" | "gloomknight" | "cragmaw" | "cragpup" | "gildedhang"
-  | "glimmerbub" | "hexrobe" | "duskmage" | "wrapwalker" | "tombshuffler" | "ironhulk";
+  | "glimmerbub" | "hexrobe" | "duskmage" | "wrapwalker" | "tombshuffler" | "ironhulk"
+  | "glowgulper" | "snapfin" | "sentinelnight" | "maskedcolossus" | "gullbrig" | "fusemouse";
 export type DropKind = "coin" | "heart" | "seed" | "arrow";
 
 export type Species = {
@@ -268,6 +269,37 @@ export const SPECIES: Record<SpeciesId, Species> = {
     tip: "Ironhulk! Huge axe sweep — dodge or shield it. Chip the armour off, then hit after the swing or from behind.",
     drops: [["coin", 20, 2], ["heart", 1, 3], ["coin", 5, 2]], poof: "spark",
   },
+  // ---- batch 8
+  glowgulper: {
+    id: "glowgulper", name: "Glowgulper", card: "Lantern Fish", ai: "flyer", hp: 2, dmg: 3, sight: 14, speed: 4.0, r: 0.7, scale: 1.1,
+    tip: "Glowgulper! Cut the glowing lure on its head, or slash it as it swoops.",
+    drops: [["coin", 5, 2], ["heart", 1, 2], ["none", 0, 1]], poof: "frost",
+  },
+  snapfin: {
+    id: "snapfin", name: "Snapfin", card: "Fish", ai: "flyer", hp: 1, dmg: 2, sight: 12, speed: 7, r: 0.55, scale: 0.95,
+    tip: "Snapfin! It leaps from the water. Cut it mid-air or right as it lands.",
+    drops: [["none", 0, 2], ["coin", 1, 3], ["heart", 1, 1]], poof: "frost",
+  },
+  sentinelnight: {
+    id: "sentinelnight", name: "Sentinel Knight", card: "Armos Knight", ai: "hopper", hp: 5, dmg: 5, sight: 6, speed: 3.5, r: 1.0, scale: 1.1, guard: true,
+    tip: "Sentinel Knight! Shoot the glowing gem in its eye, or strike right after it thumps down.",
+    drops: [["coin", 5, 3], ["arrow", 5, 2], ["heart", 1, 2]], poof: "dust",
+  },
+  maskedcolossus: {
+    id: "maskedcolossus", name: "Masked Colossus", card: "Giant Masked Man", ai: "brute", hp: 8, dmg: 6, sight: 12, speed: 1.8, r: 1.2, scale: 1.3, guard: true,
+    tip: "Masked Colossus! Knock the mask off with a bomb or arrow, then cut while it reels.",
+    drops: [["coin", 20, 2], ["heart", 1, 3], ["coin", 5, 2]], poof: "dust",
+  },
+  gullbrig: {
+    id: "gullbrig", name: "Gullbrig", card: "Pirate", ai: "brute", hp: 4, dmg: 4, sight: 13, speed: 2.9, r: 0.75, scale: 1,
+    tip: "Gullbrig! Watch the cutlass wind-up. Shield the swing, then strike while it wobbles.",
+    drops: [["coin", 5, 3], ["coin", 20, 1], ["heart", 1, 2]], poof: "dust",
+  },
+  fusemouse: {
+    id: "fusemouse", name: "Fuse Mouse", card: "Bombchu", ai: "charger", hp: 1, dmg: 5, sight: 14, speed: 9.5, r: 0.5, scale: 0.9,
+    tip: "Fuse Mouse! It charges with a lit fuse. Side-step and let it hit a wall, or cut it before it reaches you.",
+    drops: [["none", 0, 2], ["coin", 1, 2], ["heart", 1, 1]], poof: "ash",
+  },
 
 };
 
@@ -375,6 +407,17 @@ export const SPAWNS: Spawn[] = [
   { id: "wrap-1", sp: "wrapwalker", x: 205, z: 30, region: "Stone Road flats" },
   { id: "tomb-0", sp: "tombshuffler", x: 195, z: 5, region: "Stone Road flats" },
   { id: "iron-h-0", sp: "ironhulk", x: 155, z: -70, region: "East meadow camp" },
+  // batch 8
+  { id: "glow-0", sp: "glowgulper", x: -45, z: -155, region: "Pond bank" },
+  { id: "snapf-0", sp: "snapfin", x: 15, z: -165, region: "Pond bank" },
+  { id: "snapf-1", sp: "snapfin", x: -55, z: -160, region: "Pond bank" },
+  { id: "sent-0", sp: "sentinelnight", x: 90, z: 50, region: "Old road statues" },
+  { id: "colo-0", sp: "maskedcolossus", x: -145, z: 95, region: "Rocky rise ruins" },
+  { id: "gull-0", sp: "gullbrig", x: 165, z: -55, region: "East meadow" },
+  { id: "gull-1", sp: "gullbrig", x: 175, z: -45, region: "East meadow" },
+  { id: "fuse-0", sp: "fusemouse", x: 215, z: -15, region: "Stone Road flats" },
+  { id: "fuse-1", sp: "fusemouse", x: 208, z: 0, region: "Stone Road flats" },
 ];
+
 
 

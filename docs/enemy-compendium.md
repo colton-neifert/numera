@@ -81,16 +81,16 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 45 | Wolfos | regional Fangs (Shadow Fang etc.) | EXISTS | per region | wait for the pounce, cut its back |
 | 46 | Tektite | Hopplegs | BATCH 1 | Stoneback / rocky meadows | it hops at you; cut it while it is landed |
 | 47 | Tektite (Red) | Ember Hopplegs | BATCH 1 | Fire mountain foothills | hops farther and faster |
-| 48 | Lantern Fish | Glowgulper | PLANNED | deep lake | hit the lure light |
-| 49 | Fish | Snapfin | PLANNED | Silverrun | jumps at you from the water; cut mid-air |
+| 48 | Lantern Fish | Glowgulper | BATCH 8 | deep lake | hit the lure light |
+| 49 | Fish | Snapfin | BATCH 8 | Silverrun | jumps at you from the water; cut mid-air |
 | 50 | Stinger | Needlewasp | BATCH 3 | flower meadows | dives with its stinger; shield, then cut |
 | 51 | Armos | Stonesentry | BATCH 5 | the first road (statues) | wakes when touched; hit its back gem |
-| 52 | Armos Knight | Sentinel Knight | PLANNED | ancient road | arrows in the eye gem |
-| 53 | Giant Masked Man | Masked Colossus | PLANNED | ruins | knock the mask off with a bomb / arrow |
+| 52 | Armos Knight | Sentinel Knight | BATCH 8 | ancient road | arrows in the eye gem |
+| 53 | Giant Masked Man | Masked Colossus | BATCH 8 | ruins | knock the mask off with a bomb / arrow |
 | 54 | Mask Moblin | Masked Grubgob | BATCH 5 | goblin camps | knock the mask off first |
-| 55 | Pirate | Gullbrig | PLANNED | the lost island docks | parry, cut |
+| 55 | Pirate | Gullbrig | BATCH 8 | the lost island docks | parry, cut |
 | 56 | Rope | Ropesnap | BATCH 3 | tall grass | darts straight at you when you line up; side-step |
-| 57 | Bombchu | Fuse Mouse | PLANNED | the old machine | runs along floors; let it hit a wall |
+| 57 | Bombchu | Fuse Mouse | BATCH 8 | the old machine | runs along floors; let it hit a wall |
 | 58 | Bomb Flower | Blastbloom | PLANNED | Fire mountain, caves | pick it and throw it (a plant, not a foe) |
 | 59 | Mini Bomb | Bomblet | PLANNED | the old machine | kick or cut it away before the fuse ends |
 | 60 | Fire Keese | Ember Bat | EXISTS | Ember Crater | one cut |
@@ -125,6 +125,7 @@ Totals: 77 cards · 2 skipped (Wallmaster, Dead Hand) · 75 kept · see the batc
 | 5 | Masked Grubgob, Stonesentry, Lanternwisp, Buzzblade Bee, Gulpblob, Shambler | `467e332` | scary from the start; shots `enemies/b5/` |
 | 6 | Reedscale Archer, Rattlebones Archer, Gloomknight, Cragmaw, Cragpup, Gilded Hangspinner | `d8476c1` (+ models `4bd08c4`) | archers + knight + dodongos + gold spider; shots `enemies/b6/` + `batch6.png` |
 | 7 | Glimmerbub, Hexrobe, Duskmage, Wrapwalker, Tomb Shuffler, Ironhulk | `61dcc76` (+ models `3c6a045`) | skull-bubble, casters, tomb walkers, iron axe; shots `enemies/b7/` + `batch7.png` |
+| 8 | Glowgulper, Snapfin, Sentinel Knight, Masked Colossus, Gullbrig, Fuse Mouse | (in progress) | fish, statue knight, colossus, pirate, bomb-mouse; shots `enemies/b8/` |
 
 ## Scary pass (Payton: "scary, not cute")
 

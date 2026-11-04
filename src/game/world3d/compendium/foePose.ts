@@ -19,7 +19,8 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
     root.scale.setScalar(SPECIES[sp].scale * (1 - u * 0.65));
   } else root.scale.setScalar(SPECIES[sp].scale);
   switch (sp) {
-    case "tuskrump": {
+    case "tuskrump":
+    case "fusemouse": {
       const body = P("body"), head = P("head");
       const legs = [P("legFL"), P("legFR"), P("legBL"), P("legBR")];
       let gait = 0, amp = 0, bob = 0, headX = 0, pitch = 0, roll = 0;
@@ -35,7 +36,7 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
         const ph = i === 0 || i === 3 ? 0 : Math.PI;
         if (!(st === "windup" && i === 1)) legs[i]!.rotation.x = Math.sin(gait + ph) * amp + (st === "recover" ? (i < 2 ? -0.5 : 0.4) : 0);
       }
-      body.position.y = 0.86 + bob;
+      body.position.y = (sp === "fusemouse" ? 0.35 : 0.86) + bob;
       body.rotation.set(pitch, 0, roll);
       head.rotation.set(headX, st === "stun" ? Math.sin(c * 5) * 0.3 : Math.sin(c * 0.7) * 0.15, 0);
       break;
@@ -49,7 +50,9 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
     case "buzzbee":
     case "glimmerbub":
     case "hexrobe":
-    case "duskmage": {
+    case "duskmage":
+    case "glowgulper":
+    case "snapfin": {
       const body = P("body"), wl = P("wingL"), wr = P("wingR");
       let flap = Math.sin(c * 15) * 0.9, spread = 0, pitch = 0, spin = 0;
       if (st === "idle") flap = Math.sin(c * 10) * 0.75;
@@ -77,7 +80,8 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       break;
     }
     case "grubgob":
-    case "maskedgob": {
+    case "maskedgob":
+    case "gullbrig": {
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
       let walk = 0, amp = 0, lean = 0.14, roll = 0, club = -0.25, headY = 0, headX = 0;
       if (st === "idle") { headY = Math.sin(c * 0.8) * 0.6; club = -0.6 + Math.sin(c * 1.5) * 0.05; }
@@ -390,7 +394,9 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       shell.rotation.x = st === "attack" && !big ? -0.08 : 0;
       break;
     }
-    case "stonesentry": {
+    case "stonesentry":
+    case "sentinelnight":
+    case "maskedcolossus": {
       const body = P("body");
       let sq = 1, tilt = 0, roll = 0, shake = 0;
       if (st === "idle" || st === "move") shake = f.noticed ? Math.sin(c * 40) * 0.01 : 0; // a statue until it wakes
@@ -399,6 +405,18 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       if (st === "recover") { const u = Math.min(1, age / 0.2); sq = 0.82 + 0.18 * u; } // THUMP
       if (st === "stun" || st === "hit") roll = Math.sin(age * 35) * 0.08;
       if (st === "defeat") { tilt = Math.min(1.4, age * 2.6); sq = 1 - Math.min(0.3, age * 0.5); }
+      if (sp === "maskedcolossus") {
+        let lean = 0.1, wep = -0.2;
+        if (st === "move") { lean = 0.12; }
+        if (st === "windup") { wep = -1.5 * Math.min(1, age / 0.45); lean = -0.15; }
+        if (st === "attack") { wep = 0.8; lean = 0.35; }
+        if (st === "recover") { wep = 0.6; lean = 0.3; }
+        if (st === "hit" || st === "stun") roll = Math.sin(age * 25) * 0.12;
+        if (st === "defeat") lean = -Math.min(1.3, age * 2.5);
+        body.rotation.set(lean, 0, roll);
+        body.position.y = Math.abs(Math.sin(c * (st === "move" ? 5 : 1))) * 0.03;
+        break;
+      }
       body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
       body.rotation.set(tilt, shake, roll + shake);
       break;
