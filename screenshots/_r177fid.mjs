@@ -10,7 +10,7 @@ const errs = [];
 page.on("pageerror", (e) => errs.push(e.message));
 page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errs.push(m.text().slice(0, 300)); });
 await page.goto(`http://127.0.0.1:${process.env.LABPORT ?? 8131}/`, { waitUntil: "load" });
-await page.waitForFunction(() => window.ready, null, { timeout: 60000 });
+await page.waitForFunction(() => window.ready, null, { timeout: 60000 }).catch((e) => { console.log("NOT READY", errs.join("\n")); throw e; });
 // card-matching camera per species (yaw: 0 = straight at its face, -1.57 = its left side, facing screen-right)
 const CARD_VIEW = {
   tuskrump: -1.05, dashclaw: -1.15, flitwing: 0, frostwing: 0, cinderwing: 0, stingtail: -1.2, gritant: -0.9, shellbug: -0.9,

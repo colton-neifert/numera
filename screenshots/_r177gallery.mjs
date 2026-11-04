@@ -15,11 +15,11 @@ const H = { tuskrump: 1.3, grubgob: 1.8, snapvine: 1.8, hogbrute: 2.4, rattlebon
 for (const sp of ONLY) {
   for (let tries = 0; tries < 3; tries++) {
     try {
-      const f0 = await L((sp) => { const L = window.__compendium.list.find((L) => L.foe.sp === sp); return L ? { id: L.foe.id, x: L.foe.homeX, z: L.foe.homeZ } : null; }, sp);
+      const f0 = await L((sp) => { const [s0, id] = sp.split("@"); const L = window.__compendium.list.find((L) => (id ? L.foe.id === id : L.foe.sp === s0)); return L ? { id: L.foe.id, x: L.foe.homeX, z: L.foe.homeZ } : null; }, sp);
       if (!f0) { console.log("missing", sp); break; }
       await L((f) => { const l = window.__gameTest.live(); l.shotCam = null; l.warpTo = { x: f.x + 34, z: f.z }; }, f0);
       await page.waitForTimeout(3500);
-      const h = H[sp] ?? 1.2;
+      const h = H[sp.split("@")[0]] ?? 1.2;
       for (let k = 0; k < 3; k++) {
         await L(([id, h]) => {
           const L = window.__compendium.list.find((L) => L.foe.id === id); const f = L.foe; const l = window.__gameTest.live();
@@ -30,7 +30,7 @@ for (const sp of ONLY) {
         }, [f0.id, h]);
         await page.waitForTimeout(500);
       }
-      await page.screenshot({ path: `${OUT}/${sp}-front.png` });
+      await page.screenshot({ path: `${OUT}/${sp.split("@")[0]}-front.png` });
       console.log("ok", sp);
       break;
     } catch (e) { console.log("retry", sp, String(e).slice(0, 100)); await ready(); }

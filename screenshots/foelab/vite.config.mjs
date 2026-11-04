@@ -4,6 +4,6 @@ import { defineConfig } from "vite";
 import path from "path";
 export default defineConfig({
   root: path.resolve(import.meta.dirname),
-  server: { port: 8131, host: "127.0.0.1", fs: { allow: [path.resolve(import.meta.dirname, "../..")] } },
+  server: { port: 8131, host: "127.0.0.1", hmr: { overlay: false }, fs: { allow: [path.resolve(import.meta.dirname, "../..")] } },
   logLevel: "warn",
 });
