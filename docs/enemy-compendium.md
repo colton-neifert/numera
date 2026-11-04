@@ -128,7 +128,7 @@ Totals: 77 cards · 2 skipped (Wallmaster, Dead Hand) · 75 kept · see the batc
 | 8 | Glowgulper, Snapfin, Sentinel Knight, Masked Colossus, Gullbrig, Fuse Mouse | `d0f8a42` (+ models `0729363`) | fish, statue knight, colossus, pirate, bomb-mouse; shots `enemies/b8/` + `batch8.png` |
 | 9 | Blastbloom, Bomblet, Blaze Jelly, Frost Jelly, Tidemage, Stonemage | `65051e4` (+ models `507119f`) | bomb-plant, mini-bomb, fire/ice jellies, water/earth casters; shots `enemies/b9/` + `batch9.png` |
 | 10 | Whirlgust, Bubble Clutch, Finfolk Raider, Finfolk Spearman, Mossgolem, Thornhulk | `838f10c` (+ models `e7fcd4b`) | tornado, bubbles, fish-folk, plant golems; shots `enemies/b10/` + `batch10.png` |
-| 11 | Rubblehulk, Cairn Titan, Magmahulk | `PENDING` | rock/talus/volcanic golems; shots `enemies/b11/` + `batch11.png` |
+| 11 | Rubblehulk, Cairn Titan, Magmahulk | `78266b8` (+ models `45a65a3`) | rock/talus/volcanic golems; shots `enemies/b11/` + `batch11.png` |
 
 ## Scary pass (Payton: "scary, not cute")
 
