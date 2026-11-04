@@ -67,7 +67,8 @@ function build(sp: SpeciesId) {
   const f = { st: o.st ?? "idle", clock: o.clock ?? 0.6, age: o.age ?? 0.3, t: 1, y: 0, yaw: 0, hp: 3, sp: o.sp } as never;
   pose(o.sp, f, b.parts, b.root);
   b.root.scale.setScalar(SPECIES[o.sp].scale);
-  b.root.updateMatrixWorld(true);
+  holder.position.y = (o as { lift?: number }).lift ?? 0;
+  holder.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(b.root);
   const ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const a = o.yaw ?? 0.75;

@@ -16,6 +16,7 @@ import { dashclawFid, gulpblobFid, snapvineFid } from "./foeFid2";
 import { broodweaverFid, hangspinnerFid, hopperFid, webskitterFid } from "./foeFid3";
 import { boulderbackFid, coilcrusherFid, hissletFid, ropesnapFid, snapshellFid } from "./foeFid4";
 import { gritantFid, ironbackFid, shellbugFid, stingtailFid } from "./foeFid5";
+import { batFid } from "./foeFid6";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
 
 type G = THREE.BufferGeometry;
@@ -339,7 +340,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "buzzbee" ? buzzbee()
       : sp === "gulpblob" ? gulpblobFid()
       : sp === "shambler" ? shambler()
-      : bat(sp);
+      : batFid(sp);
     // Run 177 FIDELITY: re-index the merged parts (smooth + many segments would otherwise cost 3x the vertices)
     for (const p of m.parts) {
       if (!p.geo.index) {
