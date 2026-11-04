@@ -6,6 +6,9 @@ import { live } from "./live";
 import { lamb } from "./mats";
 import { roomZ } from "./dungeonLayout";
 import {
+  BRIDGE_LAKE,
+  BRIDGE_STRIP,
+  BRIDGE_Z,
   MAGMA_PADS,
   MAGMA_TRENCH,
   MAGMA_Z,
@@ -25,6 +28,7 @@ export function JewelGraphArt({ worldId }: { worldId: WorldId }) {
     return (
       <>
         <MagmaChicane />
+        <FireBridgeLake />
         <ForgeAlcove />
       </>
     );
@@ -161,6 +165,52 @@ function ReedChannel() {
           </mesh>
         )),
       )}
+    </group>
+  );
+}
+
+function FireBridgeLake() {
+  const told = useRef(false);
+  const crust = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (Math.abs(live.z - BRIDGE_Z) > 36) return;
+    if (!told.current && Math.abs(live.z - (BRIDGE_Z - 8)) < 16) {
+      told.current = true;
+      live.hint = "Fire Bridge! Stay on the stone strip — lava under both sides.";
+    }
+    if (crust.current) {
+      crust.current.children.forEach((c, i) => {
+        c.position.x = ((((live.playT * 0.7 + i * 5.3) % 16) + 16) % 16) - 8;
+      });
+    }
+  });
+  const b = BRIDGE_LAKE;
+  const strip = BRIDGE_STRIP;
+  return (
+    <group>
+      <mesh position={[b.x, -0.6, b.z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[b.hx * 2 + 0.8, b.hz * 2 + 0.8]} />
+        {lamb("#ff6a18", { emissive: "#ff4a08", emit: 1.55 })}
+      </mesh>
+      <group ref={crust}>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <mesh key={i} position={[0, -0.52, b.z + ((i % 3) - 1) * 5]} rotation={[-Math.PI / 2, 0, i * 0.5]}>
+            <circleGeometry args={[0.7, 5]} />
+            {lamb("#2a1810")}
+          </mesh>
+        ))}
+      </group>
+      {/* stone strip */}
+      <mesh position={[strip.x, strip.top / 2 + 0.04, strip.z]} castShadow receiveShadow>
+        <boxGeometry args={[strip.hx * 2, 0.2, strip.hz * 2]} />
+        {lamb("#6a4a38")}
+      </mesh>
+      {([-1, 1] as const).map((s) => (
+        <mesh key={s} position={[s * strip.hx, 0.22, strip.z]} receiveShadow>
+          <boxGeometry args={[0.28, 0.35, strip.hz * 2]} />
+          {lamb("#3a3634")}
+        </mesh>
+      ))}
     </group>
   );
 }

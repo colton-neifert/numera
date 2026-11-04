@@ -3,8 +3,8 @@ import { WALL_T, roomZ, type Wall } from "./dungeonLayout";
 
 /**
  * Run 177 DUNGEON_GRAPH: playable interior partitions that make the three jewel temples feel different to WALK
- * through (not just recolored). Cinder Pit forces an S-chicane over a lava trench; Reed Crypt splits a mid hall
- * into twin wet lanes with a climb-out deck; Sun Hollow already has its hub/wings (no extras here).
+ * through (not just recolored). Cinder Pit forces an S-chicane over a lava trench and a Fire Bridge over a lava
+ * lake; Reed Crypt splits a mid hall into twin wet lanes with a climb-out deck; Sun Hollow already has its hub/wings.
  */
 
 export type JewelHole = { x: number; z: number; hx: number; hz: number };
@@ -24,6 +24,13 @@ export const MAGMA_PADS: { x: number; z: number; r: number }[] = [
   { x: 4.2, z: MAGMA_Z - 5.5, r: 1.35 },
   { x: 0, z: MAGMA_Z, r: 1.15 },
 ];
+
+/** Fire Bridge — Cinder Pit room 7. Narrow hall over a lava lake; a stone strip is the only safe path. */
+export const BRIDGE_ROOM = 7;
+export const BRIDGE_Z = roomZ(BRIDGE_ROOM);
+export const BRIDGE_LAKE: JewelHole = { x: 0, z: BRIDGE_Z - 8, hx: 9.2, hz: 18 };
+/** Safe bridge strip down the middle (spouts sit on this). */
+export const BRIDGE_STRIP = { x: 0, z: BRIDGE_Z - 8, hx: 2.6, hz: 18, top: 0.06 };
 
 /** Reed Channel — Reed Crypt room 5. Twin wet lanes with a center deck you climb onto. */
 export const REED_ROOM = 5;
@@ -65,20 +72,26 @@ export function jewelPartWalls(world: WorldId): Wall[] {
 }
 
 export function jewelHoles(world: WorldId): JewelHole[] {
-  if (world === "crater") return [MAGMA_TRENCH];
+  if (world === "crater") return [MAGMA_TRENCH, BRIDGE_LAKE];
   if (world === "marsh") return [...REED_LANES];
   return [];
 }
 
-/** Extra round lava pools for the Magma Chicane trench (merged into RelicHazards). */
+/** Extra round lava pools for Cinder Pit layout hazards (merged into RelicHazards). */
 export function jewelLavaPools(world: WorldId): { x: number; z: number; r: number }[] {
   if (world !== "crater") return [];
   const t = MAGMA_TRENCH;
-  // three overlapping pools fill the trench; pads sit on solid floor between them
+  const b = BRIDGE_LAKE;
+  // Magma chicane trench + fire-bridge lake (strip is safe via onBridgeStrip in RelicHazards).
   return [
     { x: t.x - 3.2, z: t.z + 1.2, r: 3.4 },
     { x: t.x + 3.2, z: t.z - 1.2, r: 3.4 },
     { x: t.x, z: t.z, r: 2.6 },
+    { x: b.x - 4, z: b.z + 6, r: 4.2 },
+    { x: b.x + 4, z: b.z - 6, r: 4.2 },
+    { x: b.x - 3, z: b.z - 2, r: 3.8 },
+    { x: b.x + 3, z: b.z + 2, r: 3.8 },
+    { x: b.x, z: b.z, r: 5.2 },
   ];
 }
 
@@ -86,4 +99,8 @@ export function jewelLavaPools(world: WorldId): { x: number; z: number; r: numbe
 export function onMagmaPad(x: number, z: number) {
   for (const p of MAGMA_PADS) if (Math.hypot(x - p.x, z - p.z) < p.r) return true;
   return false;
+}
+
+export function onBridgeStrip(x: number, z: number) {
+  return Math.abs(x - BRIDGE_STRIP.x) < BRIDGE_STRIP.hx && Math.abs(z - BRIDGE_STRIP.z) < BRIDGE_STRIP.hz;
 }
