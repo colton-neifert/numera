@@ -1,0 +1,297 @@
+{
+  "species": {
+    "blastbloom": {
+      "sp": "blastbloom",
+      "id": "blast-0",
+      "calm": {
+        "st": "idle",
+        "x": 188,
+        "z": 95,
+        "y": 0,
+        "gy": 0.3017393686504665
+      },
+      "calls": {
+        "on": 1199,
+        "off": 1185,
+        "foes": 14
+      },
+      "engage": {
+        "states": [
+          "attack",
+          "recover",
+          "move",
+          "idle",
+          "windup"
+        ],
+        "hurt": 4,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-blast-0",
+      "fight": {
+        "hp": [
+          1,
+          -1
+        ],
+        "swings": 2,
+        "glances0": 0,
+        "gone": true,
+        "secs": 1.8,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-blast-0-13.15",
+          "kind": "coin",
+          "x": 188,
+          "z": 95,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "bomblet": {
+      "sp": "bomblet",
+      "id": "blet-0",
+      "calm": {
+        "st": "idle",
+        "x": 220,
+        "z": -8,
+        "y": 0,
+        "gy": 3.302106330484586
+      },
+      "calls": {
+        "on": 342,
+        "off": 336,
+        "foes": 6
+      },
+      "engage": {
+        "states": [
+          "attack",
+          "recover",
+          "move",
+          "windup"
+        ],
+        "hurt": 4,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-fuse-0",
+      "fight": {
+        "hp": [
+          1,
+          0
+        ],
+        "swings": 4,
+        "glances0": 0,
+        "gone": true,
+        "secs": 3.6,
+        "glances": 0,
+        "drops": 2,
+        "lastDrop": {
+          "id": "cut-30.050-6",
+          "kind": "coin",
+          "x": 234.49105273166018,
+          "y": 0.3,
+          "z": -7.900611362922811,
+          "n": 1
+        }
+      }
+    },
+    "blazejelly": {
+      "sp": "blazejelly",
+      "id": "blaze-0",
+      "calm": {
+        "st": "move",
+        "x": 160.17597895144334,
+        "z": -80.00038661469002,
+        "y": 0,
+        "gy": 3.296448217007849
+      },
+      "calls": {
+        "on": 579,
+        "off": 553,
+        "foes": 26
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 4,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-blaze-0",
+      "fight": {
+        "hp": [
+          2,
+          0
+        ],
+        "swings": 2,
+        "glances0": 0,
+        "gone": true,
+        "secs": 1.9,
+        "glances": 1,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-blaze-0-43.85",
+          "kind": "heart",
+          "x": 163.99876796787478,
+          "z": -80.00022295886318,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "frostjelly": {
+      "sp": "frostjelly",
+      "id": "frost-0",
+      "calm": {
+        "st": "move",
+        "x": -49.45814902649316,
+        "z": 129.52724025110726,
+        "y": 0,
+        "gy": 4.141867869282612
+      },
+      "calls": {
+        "on": 134,
+        "off": 121,
+        "foes": 13
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 5,
+        "blocked": 0
+      },
+      "actionState": "attack",
+      "lock": "cf-raptor-1",
+      "fight": {
+        "hp": [
+          2,
+          0
+        ],
+        "swings": 4,
+        "glances0": 1,
+        "gone": true,
+        "secs": 3.7,
+        "glances": 3,
+        "drops": 3,
+        "lastDrop": {
+          "id": "cf-frost-0-59.50",
+          "kind": "coin",
+          "x": -46.47933706987404,
+          "z": 131.20857637087727,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    },
+    "tidemage": {
+      "sp": "tidemage",
+      "id": "tide-0",
+      "calm": {
+        "st": "move",
+        "x": 126.11708651361388,
+        "z": -30.408236938702206,
+        "y": 2.611469740727465,
+        "gy": 6.679572035892479
+      },
+      "calls": {
+        "on": 324,
+        "off": 290,
+        "foes": 34
+      },
+      "engage": {
+        "states": [
+          "move",
+          "windup",
+          "attack",
+          "recover"
+        ],
+        "hurt": 4,
+        "blocked": 0
+      },
+      "actionState": "attack",
+      "lock": "cf-tide-0",
+      "fight": {
+        "hp": [
+          3,
+          2,
+          0
+        ],
+        "swings": 4,
+        "glances0": 4,
+        "gone": true,
+        "secs": 3.7,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-tide-0-75.30",
+          "kind": "coin",
+          "x": 131.2545153756026,
+          "z": -36.44859498334185,
+          "y": 0.55,
+          "n": 5
+        }
+      }
+    },
+    "stonemage": {
+      "sp": "stonemage",
+      "id": "stone-0",
+      "calm": {
+        "st": "idle",
+        "x": 95,
+        "z": 30,
+        "y": 2.524666433668465,
+        "gy": 5.207169491898567
+      },
+      "calls": {
+        "on": 241,
+        "off": 236,
+        "foes": 5
+      },
+      "engage": {
+        "states": [
+          "attack",
+          "recover",
+          "move",
+          "windup"
+        ],
+        "hurt": 3,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-stone-0",
+      "fight": {
+        "hp": [
+          3,
+          2,
+          0
+        ],
+        "swings": 6,
+        "glances0": 4,
+        "gone": true,
+        "secs": 5.5,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-stone-0-93.40",
+          "kind": "heart",
+          "x": 95.3508105953472,
+          "z": 28.0948912865226,
+          "y": 0.55,
+          "n": 1
+        }
+      }
+    }
+  },
+  "errors": [],
+  "pass": true
+}

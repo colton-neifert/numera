@@ -91,13 +91,13 @@ iPad-safe (shared geometry + one shared vertex-colour material per species; only
 | 55 | Pirate | Gullbrig | BATCH 8 | the lost island docks | parry, cut |
 | 56 | Rope | Ropesnap | BATCH 3 | tall grass | darts straight at you when you line up; side-step |
 | 57 | Bombchu | Fuse Mouse | BATCH 8 | the old machine | runs along floors; let it hit a wall |
-| 58 | Bomb Flower | Blastbloom | PLANNED | Fire mountain, caves | pick it and throw it (a plant, not a foe) |
-| 59 | Mini Bomb | Bomblet | PLANNED | the old machine | kick or cut it away before the fuse ends |
+| 58 | Bomb Flower | Blastbloom | BATCH 9 | Fire mountain, caves | pick it and throw it (a plant, not a foe) |
+| 59 | Mini Bomb | Bomblet | BATCH 9 | the old machine | kick or cut it away before the fuse ends |
 | 60 | Fire Keese | Ember Bat | EXISTS | Ember Crater | one cut |
-| 61 | Flame Chuchu | Blaze Jelly | PLANNED | Fire mountain | wait for the flame to go out, then cut |
-| 62 | Ice Chuchu | Frost Jelly | PLANNED | the frozen north | fire, then cut |
-| 63 | Water Wizzrobe | Tidemage | PLANNED | Silverrun temple | reflect its water orb |
-| 64 | Earth Wizzrobe | Stonemage | PLANNED | Stoneback | hit it while it raises rocks |
+| 61 | Flame Chuchu | Blaze Jelly | BATCH 9 | Fire mountain | wait for the flame to go out, then cut |
+| 62 | Ice Chuchu | Frost Jelly | BATCH 9 | the frozen north | fire, then cut |
+| 63 | Water Wizzrobe | Tidemage | BATCH 9 | Silverrun temple | reflect its water orb |
+| 64 | Earth Wizzrobe | Stonemage | BATCH 9 | Stoneback | hit it while it raises rocks |
 | 65 | Tornado | Whirlgust | PLANNED | windy hills | can't be cut; pull it apart with the hookshot / dodge |
 | 66 | Peahat | Buzzblade Bee | BATCH 5 | flower meadows | hit it when it lands to rest |
 | 67 | Bubbles | Bubble Clutch | PLANNED | marsh | pop the bubbles one by one |
