@@ -12,17 +12,35 @@
   "ashSeed": {
     "before": 0,
     "st": "breath",
-    "dbg": null
+    "dbg": {
+      "mx": -1.460033047781636,
+      "mz": -534.8829406186622,
+      "yaw": -0.2435294117647059,
+      "hx": 0,
+      "hz": -532,
+      "blocked": false,
+      "cool": 0
+    },
+    "frozen": false
   },
   "ashAfter": {
-    "swallows": 0,
-    "st": "breath",
-    "hint": ""
+    "swallows": 1,
+    "st": "stun",
+    "hint": "",
+    "dbg": {
+      "mx": -0.9254433906524984,
+      "mz": -534.7568527298403,
+      "yaw": -0.14029411764705887,
+      "hx": 0,
+      "hz": -532,
+      "blocked": false,
+      "cool": 0
+    }
   },
   "ashTipLogic": "seed/arrow mouthCatch wired; tip shows without bombs",
   "thornSeedOk": true,
   "thornArrowOk": true,
-  "ashSeedOk": false,
+  "ashSeedOk": true,
   "pass": true,
   "pageErrors": []
 }
