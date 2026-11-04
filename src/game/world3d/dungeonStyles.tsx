@@ -277,11 +277,13 @@ function build(world: WorldId, base: Wall[]) {
       // Run 177 DUNGEON_SIG: giant root arches that SPAN the walkway overhead (OoT Forest Temple feel).
       for (let k = 0; k < 2; k++) {
         const z = a + (0.28 + k * 0.44) * L;
-        cyl("trunk", 0, 5.2, z, 0.55, 18, [0, 0, Math.PI / 2]); // horizontal trunk across hall
-        cyl("vine", -6, 4.2, z + 0.6, 0.05, 5);
-        cyl("vine", 5, 3.8, z - 0.5, 0.05, 4.5);
-        ico("moss", -1 + k, 4.6, z, 1.4, 0.5, 1.0);
-        ico("leaf", 0, 6.4, z, 4.5, 1.6, 3.2);
+        cyl("trunk", 0, 4.4, z, 0.75, 20, [0, 0, Math.PI / 2]); // thicker horizontal trunk across hall
+        cyl("bark", 0, 3.6, z + 0.8, 0.35, 14, [0.4, 0, Math.PI / 2]); // secondary root
+        cyl("vine", -6, 3.5, z + 0.6, 0.06, 5);
+        cyl("vine", 5, 3.2, z - 0.5, 0.06, 4.5);
+        ico("moss", -1 + k, 3.9, z, 1.6, 0.55, 1.1);
+        ico("leaf", 0, 5.6, z, 5.5, 2.0, 4.0);
+        ico("leaf2", 3, 5.2, z - 1, 4.0, 1.5, 3.0);
       }
       floorStrip("inlay", [[-8, a + 2], [-8, b - 2]], 0.5);
       floorStrip("inlay", [[8, a + 2], [8, b - 2]], 0.5);
@@ -745,12 +747,17 @@ function build(world: WorldId, base: Wall[]) {
           cyl("glow", x - s * 1.6, 1.55, z, 0.4, 0.55);
           box("iron", x - s * 2.4, 1.8, z + 1.2, 0.7, 2.2, 0.7); // bellows post
         }
-        // hanging chains across the vault (clearance ~2.0 m under the weights)
-        for (let k = -5; k <= 5; k++) {
-          if (Math.abs(k) <= 1) continue;
-          cyl("iron", k * 1.35, 4.0, z - L * 0.18, 0.05, 3.6);
-          cyl("iron", k * 1.35, 2.15, z - L * 0.18, 0.1, 0.28);
+        // hanging chains across the vault (clearance ~2.0 m under the weights) — two rows so they read from the door
+        for (const dz of [-L * 0.18, L * 0.12] as const) {
+          for (let k = -6; k <= 6; k++) {
+            if (Math.abs(k) <= 1) continue;
+            cyl("iron", k * 1.25, 4.0, z + dz, 0.055, 3.6);
+            cyl("iron", k * 1.25, 2.15, z + dz, 0.11, 0.3);
+          }
         }
+        // glowing forge basin in the walkway midline (flat, no collision) so Fire Temple reads instantly
+        box("lava", 0, 0.04, z, 4.5, 0.08, 3.2);
+        box("grate", 0, 0.1, z, 5.0, 0.06, 3.6);
       }
       // Rock vault with hanging spikes.
       box("rock", 0, cfg.top, mid, HALL_HALF * 2, 0.8, L);
