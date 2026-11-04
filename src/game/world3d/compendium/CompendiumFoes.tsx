@@ -146,7 +146,7 @@ export function CompendiumFoes() {
         power: ateBomb && f.sp === "cragmaw" ? 8 : power,
       };
       // Cragmaw: a bomb in the open mouth cracks it open (big damage + long stun)
-      if (ateBomb && f.sp === "cragmaw" && f.st !== "gone" && f.st !== "defeat") {
+      if (ateBomb && f.sp === "cragmaw" && f.st !== "defeat") {
         f.hp -= 4;
         f.noticed = true;
         f.hitCool = 0.4;
