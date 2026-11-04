@@ -13,7 +13,8 @@ export type SpeciesId =
   | "glimmerbub" | "hexrobe" | "duskmage" | "wrapwalker" | "tombshuffler" | "ironhulk"
   | "glowgulper" | "snapfin" | "sentinelnight" | "maskedcolossus" | "gullbrig" | "fusemouse"
   | "blastbloom" | "bomblet" | "blazejelly" | "frostjelly" | "tidemage" | "stonemage"
-  | "whirlgust" | "bubbleclutch" | "finfolk" | "finfolkspear" | "mossgolem" | "thornhulk";
+  | "whirlgust" | "bubbleclutch" | "finfolk" | "finfolkspear" | "mossgolem" | "thornhulk"
+  | "rubblehulk" | "cairntitan" | "magmahulk";
 export type DropKind = "coin" | "heart" | "seed" | "arrow";
 
 export type Species = {
@@ -371,6 +372,25 @@ export const SPECIES: Record<SpeciesId, Species> = {
   },
 
 
+
+  // ---- batch 11
+  rubblehulk: {
+    id: "rubblehulk", name: "Rubblehulk", card: "Rock Golem", ai: "brute", hp: 6, dmg: 5, sight: 12, speed: 1.5, r: 1.15, scale: 1.2, guard: true,
+    tip: "Rubblehulk! Bombs crack its boulder shell, then cut the soft core.",
+    drops: [["coin", 5, 2], ["heart", 1, 3], ["coin", 20, 1]], poof: "dust",
+  },
+  cairntitan: {
+    id: "cairntitan", name: "Cairn Titan", card: "Stone Talus", ai: "brute", hp: 8, dmg: 6, sight: 14, speed: 1.3, r: 1.3, scale: 1.35, guard: true,
+    tip: "Cairn Titan! Climb or bomb the glowing ore on its back, then strike.",
+    drops: [["coin", 20, 2], ["heart", 1, 3], ["coin", 5, 2]], poof: "dust",
+  },
+  magmahulk: {
+    id: "magmahulk", name: "Magmahulk", card: "Volcanic Golem", ai: "brute", hp: 7, dmg: 6, sight: 13, speed: 1.5, r: 1.2, scale: 1.25, guard: true,
+    tip: "Magmahulk! Cool it with ice or water, then crack it with bombs.",
+    drops: [["coin", 5, 2], ["heart", 1, 3], ["coin", 20, 1]], poof: "ash",
+  },
+
+
 };
 
 export type Spawn = { id: string; sp: SpeciesId; x: number; z: number; region: string };
@@ -512,6 +532,11 @@ export const SPAWNS: Spawn[] = [
   { id: "moss-0", sp: "mossgolem", x: -200, z: 20, region: "West woods" },
   { id: "moss-1", sp: "mossgolem", x: -180, z: -90, region: "West woods" },
   { id: "thorn-0", sp: "thornhulk", x: -210, z: -40, region: "West woods deep" },
+
+  // batch 11
+  { id: "rub-0", sp: "rubblehulk", x: 205, z: -35, region: "Stone Road flats" },
+  { id: "cairn-0", sp: "cairntitan", x: -100, z: 115, region: "Rocky rise summit" },
+  { id: "magma-0", sp: "magmahulk", x: 195, z: 120, region: "East crags" },
 
 ];
 

@@ -448,7 +448,10 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
     case "wrapwalker":
     case "tombshuffler":
     case "mossgolem":
-    case "thornhulk": {
+    case "thornhulk":
+    case "rubblehulk":
+    case "cairntitan":
+    case "magmahulk": {
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
       let walk = 0, amp = 0, lean = 0.28, roll = Math.sin(c * 0.9) * 0.06, reach = -1.25, headX = 0.2, headZ = Math.sin(c * 0.7) * 0.2, drop = 0;
       if (st === "move") { walk = c * 3.2; amp = 0.35; roll = Math.sin(walk) * 0.12; }
@@ -462,7 +465,8 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       al.rotation.set(reach + Math.sin(c * 1.7) * 0.08, 0, -0.1);
       ar.rotation.set(reach + Math.sin(c * 1.7 + 1) * 0.08, 0, 0.1);
       body.rotation.set(lean + drop * 1.0, 0, roll);
-      body.position.y = 0.5 + Math.abs(Math.sin(walk)) * 0.03 - drop * 0.25;
+      const baseY = sp === "rubblehulk" ? 0.15 : sp === "cairntitan" ? 0 : sp === "magmahulk" ? 0.55 : 0.5;
+      body.position.y = baseY + Math.abs(Math.sin(walk)) * 0.03 - drop * 0.25;
       head.rotation.set(headX, 0, headZ);
       if (sp === "wrapwalker" || sp === "tombshuffler") {
         lean = sp === "tombshuffler" ? 0.18 : 0.22;
