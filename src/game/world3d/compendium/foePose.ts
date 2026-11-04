@@ -53,6 +53,8 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
     case "duskmage":
     case "tidemage":
     case "stonemage":
+    case "whirlgust":
+    case "bubbleclutch":
     case "glowgulper":
     case "snapfin": {
       const body = P("body"), wl = P("wingL"), wr = P("wingR");
@@ -70,7 +72,8 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       if (sp === "lanternwisp") { wr.rotation.set(-0.3 + Math.sin(c * 2) * 0.2, 0, flap * 0.25); wl.rotation.set(-0.5 + Math.sin(c * 2 + 1) * 0.2, 0, -flap * 0.25); body.rotation.z = Math.sin(c * 1.3) * 0.12; } // drifting, lantern swinging
       if (sp === "needlewasp") { const b = Math.sin(c * 42) * 0.55; wr.rotation.set(0, -0.2, b); wl.rotation.set(0, 0.2, -b); if (st === "attack") body.rotation.x = 1.0; } // buzzing, stinger-first dive
       if (sp === "rookbeak") { wr.rotation.z *= 0.7; wl.rotation.z *= 0.7; if (st === "idle" || st === "move") body.rotation.z = Math.sin(c * 0.9) * 0.25; } // big slow wingbeats, banking glide
-      if (sp === "glimmerbub") { const b = Math.sin(c * 8) * 0.35; wr.rotation.set(0.2, -0.3, b); wl.rotation.set(0.2, 0.3, -b); body.rotation.z = Math.sin(c * 1.5) * 0.15; if (st === "attack") body.rotation.x = 0.5; }
+      if (sp === "glimmerbub" || sp === "bubbleclutch") { const b = Math.sin(c * 8) * 0.35; wr.rotation.set(0.2, -0.3, b); wl.rotation.set(0.2, 0.3, -b); body.rotation.z = Math.sin(c * 1.5) * 0.15; if (st === "attack") body.rotation.x = 0.5; }
+      if (sp === "whirlgust") { body.rotation.y = c * 8; body.rotation.z = Math.sin(c * 3) * 0.08; if (st === "attack") body.rotation.x = 0.25; if (st === "defeat") body.rotation.y = c * 14; }
       if (sp === "hexrobe" || sp === "duskmage" || sp === "tidemage" || sp === "stonemage") {
         const cast = st === "windup" ? -1.6 * Math.min(1, age / 0.45) : st === "attack" ? 0.4 : -0.4 + Math.sin(c * 1.2) * 0.08;
         wr.rotation.set(cast, 0, 0.2); wl.rotation.set(-0.5 + Math.sin(c * 1.5) * 0.15, 0, -0.2);
@@ -84,7 +87,9 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
     case "grubgob":
     case "maskedgob":
     case "gullbrig":
-    case "bomblet": {
+    case "bomblet":
+    case "finfolk":
+    case "finfolkspear": {
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
       let walk = 0, amp = 0, lean = 0.14, roll = 0, club = -0.25, headY = 0, headX = 0;
       if (st === "idle") { headY = Math.sin(c * 0.8) * 0.6; club = -0.6 + Math.sin(c * 1.5) * 0.05; }
@@ -441,7 +446,9 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
     }
     case "shambler":
     case "wrapwalker":
-    case "tombshuffler": {
+    case "tombshuffler":
+    case "mossgolem":
+    case "thornhulk": {
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
       let walk = 0, amp = 0, lean = 0.28, roll = Math.sin(c * 0.9) * 0.06, reach = -1.25, headX = 0.2, headZ = Math.sin(c * 0.7) * 0.2, drop = 0;
       if (st === "move") { walk = c * 3.2; amp = 0.35; roll = Math.sin(walk) * 0.12; }

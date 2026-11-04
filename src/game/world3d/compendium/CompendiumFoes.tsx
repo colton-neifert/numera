@@ -43,7 +43,7 @@ function bombNear(f: Foe, r: number) {
   const gy = heightAt(f.x, f.z);
   const mouthOpen = f.sp === "cragmaw" && (f.st === "windup" || f.st === "attack" || f.st === "recover" || f.st === "stun");
   const pup = f.sp === "cragpup";
-  const wrap = f.sp === "wrapwalker" || f.sp === "tombshuffler" || f.sp === "maskedcolossus" || f.sp === "frostjelly";
+  const wrap = f.sp === "wrapwalker" || f.sp === "tombshuffler" || f.sp === "maskedcolossus" || f.sp === "frostjelly" || f.sp === "mossgolem";
   if (!mouthOpen && !pup && !wrap) return false;
   const reach = mouthOpen ? r + 1.4 : r + 1.1;
   const mx = f.x + Math.sin(f.yaw) * (mouthOpen ? 1.2 : 0);
@@ -162,7 +162,7 @@ export function CompendiumFoes() {
           sfx.hit();
         }
       }
-      if (ateBomb && (f.sp === "wrapwalker" || f.sp === "tombshuffler" || f.sp === "maskedcolossus" || f.sp === "frostjelly") && f.st !== "defeat" && f.st !== "stun") {
+      if (ateBomb && (f.sp === "wrapwalker" || f.sp === "tombshuffler" || f.sp === "maskedcolossus" || f.sp === "frostjelly" || f.sp === "mossgolem") && f.st !== "defeat" && f.st !== "stun") {
         f.noticed = true;
         f.st = "stun"; f.t = 2.0; f.age = 0; f.hitCool = 0;
         L.flash = 0.15;

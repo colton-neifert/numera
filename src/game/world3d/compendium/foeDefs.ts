@@ -12,7 +12,8 @@ export type SpeciesId =
   | "reedarcher" | "bonesarcher" | "gloomknight" | "cragmaw" | "cragpup" | "gildedhang"
   | "glimmerbub" | "hexrobe" | "duskmage" | "wrapwalker" | "tombshuffler" | "ironhulk"
   | "glowgulper" | "snapfin" | "sentinelnight" | "maskedcolossus" | "gullbrig" | "fusemouse"
-  | "blastbloom" | "bomblet" | "blazejelly" | "frostjelly" | "tidemage" | "stonemage";
+  | "blastbloom" | "bomblet" | "blazejelly" | "frostjelly" | "tidemage" | "stonemage"
+  | "whirlgust" | "bubbleclutch" | "finfolk" | "finfolkspear" | "mossgolem" | "thornhulk";
 export type DropKind = "coin" | "heart" | "seed" | "arrow";
 
 export type Species = {
@@ -336,6 +337,40 @@ export const SPECIES: Record<SpeciesId, Species> = {
   },
 
 
+
+  // ---- batch 10
+  whirlgust: {
+    id: "whirlgust", name: "Whirlgust", card: "Tornado", ai: "flyer", hp: 3, dmg: 4, sight: 14, speed: 5.5, r: 0.9, scale: 1.15,
+    tip: "Whirlgust! The funnel shrugs off cuts — wait until it thins after a swoop, or yank it with the hookshot.",
+    drops: [["coin", 5, 2], ["heart", 1, 2], ["none", 0, 1]], poof: "frost",
+  },
+  bubbleclutch: {
+    id: "bubbleclutch", name: "Bubble Clutch", card: "Bubbles", ai: "flyer", hp: 3, dmg: 2, sight: 12, speed: 3.2, r: 0.7, scale: 1,
+    tip: "Bubble Clutch! Pop each bubble — shield or cut them one by one.",
+    drops: [["coin", 1, 3], ["heart", 1, 2], ["none", 0, 1]], poof: "frost",
+  },
+  finfolk: {
+    id: "finfolk", name: "Finfolk Raider", card: "Zora", ai: "brute", hp: 3, dmg: 3, sight: 13, speed: 3.2, r: 0.7, scale: 1,
+    tip: "Finfolk Raider! Hit it when it surfaces from the water.",
+    drops: [["coin", 5, 2], ["heart", 1, 2], ["coin", 1, 2]], poof: "frost",
+  },
+  finfolkspear: {
+    id: "finfolkspear", name: "Finfolk Spearman", card: "Zora Warrior", ai: "brute", hp: 4, dmg: 4, sight: 13, speed: 2.8, r: 0.75, scale: 1.05,
+    tip: "Finfolk Spearman! Shield its spear thrust, then cut while it recovers.",
+    drops: [["coin", 5, 3], ["heart", 1, 2], ["arrow", 5, 1]], poof: "frost",
+  },
+  mossgolem: {
+    id: "mossgolem", name: "Mossgolem", card: "Plant Golem (moss)", ai: "brute", hp: 6, dmg: 5, sight: 12, speed: 1.6, r: 1.1, scale: 1.15,
+    tip: "Mossgolem! Burn it with fire, or cut the glowing core in its chest.",
+    drops: [["coin", 5, 2], ["heart", 1, 3], ["seed", 5, 2]], poof: "leaf",
+  },
+  thornhulk: {
+    id: "thornhulk", name: "Thornhulk", card: "Plant Golem (stone-leaf)", ai: "brute", hp: 7, dmg: 5, sight: 12, speed: 1.4, r: 1.15, scale: 1.2,
+    tip: "Thornhulk! Strike the glowing core — its stone-leaf shell shrugs off glancing cuts.",
+    drops: [["coin", 5, 2], ["heart", 1, 3], ["coin", 20, 1]], poof: "leaf",
+  },
+
+
 };
 
 export type Spawn = { id: string; sp: SpeciesId; x: number; z: number; region: string };
@@ -465,6 +500,18 @@ export const SPAWNS: Spawn[] = [
   { id: "tide-1", sp: "tidemage", x: 135, z: -55, region: "Oddwick ruins" },
   { id: "stone-0", sp: "stonemage", x: 95, z: 30, region: "Old road" },
   { id: "stone-1", sp: "stonemage", x: 110, z: 25, region: "Old road" },
+
+  // batch 10
+  { id: "whirl-0", sp: "whirlgust", x: 70, z: -120, region: "Windy hills" },
+  { id: "whirl-1", sp: "whirlgust", x: -70, z: -100, region: "Windy hills" },
+  { id: "clutch-0", sp: "bubbleclutch", x: -90, z: -155, region: "Marsh edge" },
+  { id: "clutch-1", sp: "bubbleclutch", x: -75, z: -162, region: "Marsh edge" },
+  { id: "fin-0", sp: "finfolk", x: -40, z: -158, region: "Pond bank" },
+  { id: "fin-1", sp: "finfolk", x: 25, z: -162, region: "Pond bank" },
+  { id: "fins-0", sp: "finfolkspear", x: 5, z: -155, region: "Pond bank" },
+  { id: "moss-0", sp: "mossgolem", x: -200, z: 20, region: "West woods" },
+  { id: "moss-1", sp: "mossgolem", x: -180, z: -90, region: "West woods" },
+  { id: "thorn-0", sp: "thornhulk", x: -210, z: -40, region: "West woods deep" },
 
 ];
 

@@ -146,6 +146,7 @@ export function hitRule(f: Foe, def: Species, hero: HeroIn): { ok: boolean; mult
     if (plates && !open && inFront(f, hero.x, hero.z, 0.35)) return { ok: false, mult: 1 };
     return { ok: true, mult: open || !inFront(f, hero.x, hero.z, 0.2) ? 2 : 1 };
   }
+  if (f.sp === "whirlgust" && !hero.shot && f.st !== "recover" && f.st !== "stun" && f.st !== "hit") return { ok: false, mult: 1 }; // sword only when the funnel thins
   if (def.guard && !open && inFront(f, hero.x, hero.z, 0.5)) return { ok: false, mult: 1 };
   switch (def.ai) {
     case "charger":
