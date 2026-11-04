@@ -322,7 +322,7 @@ export const SPAWNS: Spawn[] = [
   { id: "sham-0", sp: "shambler", x: -100, z: 140, region: "Haunted rise" },
   { id: "sham-1", sp: "shambler", x: -90, z: 150, region: "Haunted rise" },
   // batch 6 (meadow stand-ins for Silverrun / ruins / castle / Fire mountain / hidden walls)
-  { id: "rarch-0", sp: "reedarcher", x: -30, z: -160, region: "Silverrun banks" },
+  { id: "rarch-0", sp: "reedarcher", x: -20, z: -150, region: "Silverrun banks" },
   { id: "rarch-1", sp: "reedarcher", x: 40, z: -165, region: "Silverrun banks" },
   { id: "barch-0", sp: "bonesarcher", x: -160, z: 100, region: "Rocky rise ruins" },
   { id: "barch-1", sp: "bonesarcher", x: -130, z: 125, region: "Rocky rise ruins" },

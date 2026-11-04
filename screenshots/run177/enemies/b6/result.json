@@ -1,0 +1,55 @@
+{
+  "species": {
+    "reedarcher": {
+      "sp": "reedarcher",
+      "id": "rarch-0",
+      "calm": {
+        "st": "move",
+        "x": -19.84,
+        "z": -150,
+        "y": 0,
+        "gy": 3.126365431175564
+      },
+      "calls": {
+        "on": 564,
+        "off": 556,
+        "foes": 8
+      },
+      "engage": {
+        "states": [
+          "windup",
+          "attack",
+          "recover",
+          "move"
+        ],
+        "hurt": 3,
+        "blocked": 0
+      },
+      "actionState": "windup",
+      "lock": "cf-rarch-0",
+      "fight": {
+        "hp": [
+          3,
+          1,
+          0
+        ],
+        "swings": 3,
+        "glances0": 0,
+        "gone": true,
+        "secs": 2.6,
+        "glances": 0,
+        "drops": 1,
+        "lastDrop": {
+          "id": "cf-rarch-0-12.65",
+          "kind": "coin",
+          "x": -16.279641467988704,
+          "z": -149.1204342268782,
+          "y": 0.55,
+          "n": 5
+        }
+      }
+    }
+  },
+  "errors": [],
+  "pass": true
+}
