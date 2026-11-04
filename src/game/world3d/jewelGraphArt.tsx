@@ -9,6 +9,8 @@ import {
   BRIDGE_LAKE,
   BRIDGE_STRIP,
   BRIDGE_Z,
+  CROSS_GAPS,
+  CROSS_Z,
   MAGMA_PADS,
   MAGMA_TRENCH,
   MAGMA_Z,
@@ -30,6 +32,7 @@ export function JewelGraphArt({ worldId }: { worldId: WorldId }) {
   if (worldId === "crater")
     return (
       <>
+        <StoneCrossing />
         <MagmaChicane />
         <FireBridgeLake />
         <ForgeAlcove />
@@ -44,6 +47,64 @@ export function JewelGraphArt({ worldId }: { worldId: WorldId }) {
     );
   if (worldId === "cavern") return <RootWeave />;
   return null;
+}
+
+
+function StoneCrossing() {
+  const told = useRef(false);
+  const crust = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (Math.abs(live.z - CROSS_Z) > 32) return;
+    if (!told.current && Math.abs(live.z - CROSS_Z) < 16) {
+      told.current = true;
+      live.hint = "Stone Crossing! Push each coloured stone onto its plate — they fill the lava gaps.";
+    }
+    if (crust.current) {
+      crust.current.children.forEach((c, i) => {
+        c.position.x = ((((live.playT * 0.85 + i * 6.1) % 10) + 10) % 10) - 5;
+      });
+    }
+  });
+  return (
+    <group>
+      {CROSS_GAPS.map((g, i) => (
+        <group key={i} position={[g.x, 0, g.z]}>
+          <mesh position={[0, -0.55, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[g.hx * 2 + 0.6, g.hz * 2 + 0.6]} />
+            {lamb("#ff6a18", { emissive: "#ff4a08", emit: 1.45 })}
+          </mesh>
+          {/* iron lip */}
+          {([-1, 1] as const).map((s) => (
+            <mesh key={`z${s}`} position={[0, 0.1, s * g.hz]} receiveShadow>
+              <boxGeometry args={[g.hx * 2 + 0.8, 0.22, 0.4]} />
+              {lamb("#3a3634")}
+            </mesh>
+          ))}
+          {([-1, 1] as const).map((s) => (
+            <mesh key={`x${s}`} position={[s * g.hx, 0.1, 0]} receiveShadow>
+              <boxGeometry args={[0.4, 0.22, g.hz * 2]} />
+              {lamb("#3a3634")}
+            </mesh>
+          ))}
+          {/* plate ring colour cue (actual plate is from puzzleLayer) */}
+          <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[1.05, 1.45, 16]} />
+            {lamb(g.color, { emissive: g.color, emit: 0.55 })}
+          </mesh>
+        </group>
+      ))}
+      <group ref={crust}>
+        {CROSS_GAPS.flatMap((g, gi) =>
+          [0, 1, 2].map((i) => (
+            <mesh key={`${gi}-${i}`} position={[g.x, -0.48, g.z + ((i % 2) * 2 - 1) * 0.7]} rotation={[-Math.PI / 2, 0, i]}>
+              <circleGeometry args={[0.4, 5]} />
+              {lamb("#2a1810")}
+            </mesh>
+          )),
+        )}
+      </group>
+    </group>
+  );
 }
 
 function MagmaChicane() {

@@ -7,7 +7,8 @@ import { live } from "./live";
 import { breathMax } from "./gemDive";
 import { BREATH, HEAT, gentleHurt, inHeat, lavaPools, stepBreath } from "../relics";
 import { dungeonRoomCount, roomZ } from "./dungeonLayout";
-import { jewelLavaPools, onBridgeStrip, onMagmaPad } from "./jewelGraph";
+import { jewelLavaPools, onBridgeStrip, onCrossingFill, onMagmaPad } from "./jewelGraph";
+import { resumeRuntime } from "./puzzles";
 import { darkWorld } from "./darkProps";
 import { useDisposable } from "./useDisposable";
 import type { WorldId } from "../types";
@@ -89,7 +90,11 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
         if (d < p.r * LAVA_IN) inLava = true;
         if (d < p.r + 0.9) nearLava = true;
       }
-      if (inLava && live.y < 0.35 && !(worldId === "crater" && (onMagmaPad(live.x, live.z) || onBridgeStrip(live.x, live.z)))) {
+      const crossSafe =
+        worldId === "crater" && onCrossingFill(live.x, live.z, resumeRuntime("crater").blocks);
+      const craterSafe =
+        worldId === "crater" && (onMagmaPad(live.x, live.z) || onBridgeStrip(live.x, live.z) || crossSafe);
+      if (inLava && live.y < 0.35 && !craterSafe) {
         hurtGently(LAVA_HURT);
         sfx.sizzle();
         puffAt(live.x, live.z, 0.3, false); // steam where he stepped in
@@ -97,7 +102,7 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
         live.z = safe.current.z;
         live.speed = 0;
         live.hint = "Ouch! Lava! Keep out of it.";
-      } else if ((!nearLava || (worldId === "crater" && (onMagmaPad(live.x, live.z) || onBridgeStrip(live.x, live.z)))) && live.grounded) {
+      } else if ((!nearLava || craterSafe) && live.grounded) {
         safe.current.x = live.x;
         safe.current.z = live.z;
       }

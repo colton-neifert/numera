@@ -3,7 +3,7 @@ import { WALL_T, roomZ, type Wall } from "./dungeonLayout";
 
 /**
  * Run 177 DUNGEON_GRAPH: playable interior partitions that make the three jewel temples feel different to WALK
- * through (not just recolored). Cinder Pit forces an S-chicane over a lava trench and a Fire Bridge over a lava
+ * through (not just recolored). Cinder Pit forces Stone Crossing (push-block lava gaps), an S-chicane over a lava trench, and a Fire Bridge over a lava
  * lake; Reed Crypt splits a mid hall into twin wet lanes with a climb-out deck; Sun Hollow weaves mid-path roots past the hub.
  */
 
@@ -12,6 +12,14 @@ export type JewelHole = { x: number; z: number; hx: number; hz: number };
 function wall(x: number, z: number, w: number, d: number): Wall {
   return { x, z, w, d };
 }
+
+/** Stone Crossing -- Cinder Pit room 1. Two lava gaps; coloured stones on matching plates fill them and open the path. */
+export const CROSS_ROOM = 1;
+export const CROSS_Z = roomZ(CROSS_ROOM);
+export const CROSS_GAPS: { x: number; z: number; r: number; hx: number; hz: number; color: string }[] = [
+  { x: -5.2, z: CROSS_Z + 6, r: 2.15, hx: 2.4, hz: 2.4, color: "#e07030" }, // south gap (orange)
+  { x: 5.2, z: CROSS_Z - 4, r: 2.15, hx: 2.4, hz: 2.4, color: "#c42838" }, // north gap (red), still inside room 1
+];
 
 /** Magma Chicane — Cinder Pit room 4. Two offset stubs force an S-path; a lava trench sits in the blocked middle. */
 export const MAGMA_ROOM = 4;
@@ -94,7 +102,12 @@ export function jewelPartWalls(world: WorldId): Wall[] {
 }
 
 export function jewelHoles(world: WorldId): JewelHole[] {
-  if (world === "crater") return [MAGMA_TRENCH, BRIDGE_LAKE];
+  if (world === "crater")
+    return [
+      ...CROSS_GAPS.map((g) => ({ x: g.x, z: g.z, hx: g.hx, hz: g.hz })),
+      MAGMA_TRENCH,
+      BRIDGE_LAKE,
+    ];
   if (world === "marsh") return [...REED_LANES];
   return [];
 }
@@ -104,8 +117,9 @@ export function jewelLavaPools(world: WorldId): { x: number; z: number; r: numbe
   if (world !== "crater") return [];
   const t = MAGMA_TRENCH;
   const b = BRIDGE_LAKE;
-  // Magma chicane trench + fire-bridge lake (strip is safe via onBridgeStrip in RelicHazards).
+  // Stone Crossing gaps + magma chicane trench + fire-bridge lake (strip/pads/fills are safe).
   return [
+    ...CROSS_GAPS.map((g) => ({ x: g.x, z: g.z, r: g.r })),
     { x: t.x - 3.2, z: t.z + 1.2, r: 3.4 },
     { x: t.x + 3.2, z: t.z - 1.2, r: 3.4 },
     { x: t.x, z: t.z, r: 2.6 },
@@ -115,6 +129,20 @@ export function jewelLavaPools(world: WorldId): { x: number; z: number; r: numbe
     { x: b.x + 3, z: b.z + 2, r: 3.8 },
     { x: b.x, z: b.z, r: 5.2 },
   ];
+}
+
+
+/** True when standing in a Stone Crossing gap that a push-block currently covers (fills the lava). */
+export function onCrossingFill(x: number, z: number, blocks: { x: number; z: number }[]) {
+  for (const g of CROSS_GAPS) {
+    if (Math.hypot(x - g.x, z - g.z) >= g.r * 0.95) continue;
+    return blocks.some((b) => Math.hypot(b.x - g.x, b.z - g.z) < 1.4);
+  }
+  return false;
+}
+
+export function inCrossingGap(x: number, z: number) {
+  return CROSS_GAPS.some((g) => Math.hypot(x - g.x, z - g.z) < g.r * 0.95);
 }
 
 /** True when standing on a Magma Chicane pad (safe over the trench). */

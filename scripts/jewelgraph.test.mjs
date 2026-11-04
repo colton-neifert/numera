@@ -61,7 +61,7 @@ test("reed deck is one step up from the swim lanes", () => {
 
 test("Magma chicane + reed channel + root weave partitions exist", () => {
   assert.equal(j.jewelPartWalls("crater").length, 4);
-  assert.ok(j.jewelHoles("crater").length >= 2, "magma trench + fire bridge lake");
+  assert.ok(j.jewelHoles("crater").length >= 4, "cross gaps + magma trench + fire bridge lake");
   assert.ok(j.jewelLavaPools("crater").length >= 6);
   assert.ok(j.onBridgeStrip(0, j.BRIDGE_Z - 8));
   assert.equal(j.onBridgeStrip(9.5, j.BRIDGE_Z - 8), false);
@@ -80,6 +80,17 @@ test("Sun Hollow mid-path room graph: weave den / pad terrace / tight Three Suns
   assert.equal(d.CAVERN_SHAPE[5].halfW, 18, "Three Suns is tight");
   assert.equal(d.CAVERN_SHAPE[6].halfW, 26, "bow dais");
   assert.ok(d.cavernWalls().length > 20);
+});
+
+test("Stone Crossing gaps fill when a block covers them", () => {
+  assert.equal(j.CROSS_ROOM, 1);
+  assert.equal(j.CROSS_GAPS.length, 2);
+  assert.ok(j.jewelHoles("crater").length >= 4, "cross gaps + trench + bridge");
+  const g0 = j.CROSS_GAPS[0];
+  assert.equal(j.onCrossingFill(g0.x, g0.z, []), false, "empty gap is not safe");
+  assert.ok(j.onCrossingFill(g0.x, g0.z, [{ x: g0.x, z: g0.z }]), "block on gap fills it");
+  assert.equal(j.onCrossingFill(0, j.CROSS_Z, [{ x: g0.x, z: g0.z }]), false, "off-gap is not a fill");
+  assert.ok(j.inCrossingGap(g0.x, g0.z));
 });
 
 test("jewel halfW helper matches shapes", () => {

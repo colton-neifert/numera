@@ -356,13 +356,21 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     ],
   },
   crater: {
-    hint: "The fire eye first. Then two stones. West into the forge for gold. Zigzag the magma pads. Light the bowls: one, two, three.",
-    ...blockSet("f", ["#e07030", "#c42838"], true),
+    hint: "The fire eye first. Stone Crossing: push each coloured stone onto its plate to fill the lava gaps. Then forge, magma pads, bowls.",
+    // Run 177 DUNGEON_GRAPH h: Stone Crossing (room 1) — stones on plates fill lava gaps; small key on the far side.
+    blocks: [
+      { id: "fb1", x: -5.2, z: roomZ(1) + 18, color: "#e07030" },
+      { id: "fb2", x: 5.2, z: roomZ(1) + 18, color: "#c42838" },
+    ],
+    plates: [
+      { id: "fp1", x: -5.2, z: roomZ(1) + 6, color: "#e07030" },
+      { id: "fp2", x: 5.2, z: roomZ(1) - 4, color: "#c42838" },
+    ],
     switches: [{ id: "fs", x: 22.4, z: roomZ(0) + 2 }],
     // Run 176 BOSS_BARS: big-key door into Ashmaw's round arena (room 9); bars slam behind you until he falls.
     doors: [...doorsFor("f", "switch"), { id: "fdBoss", x: 0, z: splitZ(8), w: DOOR_W, need: "boss" }],
     keys: [
-      { id: "fk", x: -22.4, z: roomZ(2), need: "plates" },
+      { id: "fk", x: 0, z: roomZ(1) - 6, need: "plates" }, // far side of Stone Crossing (north of red gap, before fd2)
       { id: "fbk", x: 14.4, z: roomZ(7) + 4, need: "none", kind: "boss" },
     ],
     // Brief 20 phase 6: the Fire Temple's item is the BOMB BAG (a save that already has bombs gets rupees from it),
@@ -398,6 +406,13 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
         yaw: Math.PI / 2,
         colors: ["#e07030"],
         caption: "West into the forge. Gold waits by the anvil.",
+      },
+      {
+        x: 0,
+        z: roomZ(1) + 18,
+        yaw: 0,
+        colors: ["#e07030", "#c42838"],
+        caption: "Orange stone on orange. Red on red. They fill the lava gaps.",
       },
       {
         x: 0,
