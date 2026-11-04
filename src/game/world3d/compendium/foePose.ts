@@ -7,6 +7,15 @@ import { SPECIES, type SpeciesId } from "./foeDefs";
 import type { Foe } from "./foeBrain";
 
 /** Per-species pose: writes rotations/positions on the named part groups. */
+/** Run 177 HULK v2 knuckle-walk rig: hunch, arm angle in the world (negative = fists forward), splay, hip height. */
+const GOLEM: Partial<Record<SpeciesId, { lean: number; arm: number; splay: number; hipY: number }>> = {
+  magmahulk: { lean: 0.38, arm: -0.12, splay: 0.1, hipY: 0.56 },
+  thornhulk: { lean: 0.36, arm: -0.12, splay: 0.1, hipY: 0.515 },
+  mossgolem: { lean: 0.36, arm: -0.12, splay: 0.1, hipY: 0.504 },
+  rubblehulk: { lean: 0.12, arm: -0.32, splay: 0.16, hipY: 0.42 },
+  cairntitan: { lean: 0.1, arm: -0.08, splay: 0.14, hipY: 0.9 },
+};
+
 export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, root: THREE.Group) {
   const c = f.clock;
   const st = f.st;
@@ -444,14 +453,36 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       jaw.rotation.x = -open * 0.35;
       break;
     }
-    case "shambler":
-    case "wrapwalker":
-    case "tombshuffler":
     case "mossgolem":
     case "thornhulk":
     case "rubblehulk":
     case "cairntitan":
     case "magmahulk": {
+      // Run 177 HULK v2: hunched knuckle-walk (gorilla) rig. Arms/legs are counter-rotated against the hunch so the
+      // knuckles plant on the ground and the legs stay under the hips; windup = both fists overhead, attack = slam.
+      const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
+      const G = GOLEM[sp]!;
+      const L = G.lean;
+      let walk = 0, amp = 0, lean = L, roll = Math.sin(c * 0.8) * 0.025, arm = G.arm + Math.sin(c * 1.6) * 0.03, swing = 0, headX = -L * 0.7 + Math.sin(c * 0.6) * 0.05, headY = Math.sin(c * 0.45) * 0.3, drop = 0, bob = Math.sin(c * 1.6) * 0.012;
+      if (st === "move") { walk = c * 3.4; amp = 0.34; swing = 0.42; roll = Math.sin(walk) * 0.07; headY = 0; bob = Math.abs(Math.sin(walk)) * 0.035; }
+      if (st === "windup") { const u = Math.min(1, age / 0.5); arm = G.arm - 2.5 * u; lean = L * (1 - 0.6 * u); headX = -L * 0.7 - 0.25 * u; headY = 0; }
+      if (st === "attack") { const u = Math.min(1, age / 0.14); arm = G.arm - 2.5 + 2.2 * u; lean = L + 0.22 * u; headX = -L * 0.5; headY = 0; }
+      if (st === "recover") { arm = G.arm - 0.35; lean = L + 0.2; headX = -L * 0.3; headY = 0; }
+      if (st === "stun" || st === "hit") { roll = Math.sin(age * 25) * 0.16; arm = G.arm + 0.2; headY = Math.sin(age * 18) * 0.3; }
+      if (st === "defeat") { drop = Math.min(1, age * 2); arm = G.arm + 0.5 * drop; }
+      const sw = Math.sin(walk);
+      ll.rotation.set(-lean + sw * amp, 0, 0);
+      lr.rotation.set(-lean - sw * amp, 0, 0);
+      al.rotation.set(-lean + arm - sw * swing, 0, -G.splay);
+      ar.rotation.set(-lean + arm + sw * swing, 0, G.splay);
+      body.rotation.set(lean + drop * 0.9, 0, roll);
+      body.position.y = G.hipY + bob - drop * G.hipY * 0.45;
+      head.rotation.set(headX, headY, 0);
+      break;
+    }
+    case "shambler":
+    case "wrapwalker":
+    case "tombshuffler": {
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
       let walk = 0, amp = 0, lean = 0.28, roll = Math.sin(c * 0.9) * 0.06, reach = -1.25, headX = 0.2, headZ = Math.sin(c * 0.7) * 0.2, drop = 0;
       if (st === "move") { walk = c * 3.2; amp = 0.35; roll = Math.sin(walk) * 0.12; }
@@ -465,7 +496,7 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       al.rotation.set(reach + Math.sin(c * 1.7) * 0.08, 0, -0.1);
       ar.rotation.set(reach + Math.sin(c * 1.7 + 1) * 0.08, 0, 0.1);
       body.rotation.set(lean + drop * 1.0, 0, roll);
-      const baseY = sp === "rubblehulk" ? 0.15 : sp === "cairntitan" ? 0 : sp === "magmahulk" ? 0.55 : 0.5;
+      const baseY = 0.5;
       body.position.y = baseY + Math.abs(Math.sin(walk)) * 0.03 - drop * 0.25;
       head.rotation.set(headX, 0, headZ);
       if (sp === "wrapwalker" || sp === "tombshuffler") {

@@ -26,8 +26,8 @@ import { bonesarcher, cragmaw, cragpup, gildedhang, gloomknight, reedarcher } fr
 import { duskmage, glimmerbub, hexrobe, ironhulk, tombshuffler, wrapwalker } from "./foeModels7";
 import { fusemouse, glowgulper, gullbrig, maskedcolossus, sentinelnight, snapfin } from "./foeModels8";
 import { blastbloom, blazejelly, bomblet, frostjelly, stonemage, tidemage } from "./foeModels9";
-import { bubbleclutch, finfolk, finfolkspear, mossgolem, thornhulk, whirlgust } from "./foeModels10";
-import { cairntitan, magmahulk, rubblehulk } from "./foeModels11";
+import { bubbleclutch, finfolk, finfolkspear, whirlgust } from "./foeModels10";
+import { cairntitan2, magmahulk2, mossgolem2, rubblehulk2, thornhulk2 } from "./foeHulk2";
 
 type G = THREE.BufferGeometry;
 export type Part = { name: string; geo: G; at: [number, number, number]; parent?: string };
@@ -378,11 +378,11 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "bubbleclutch" ? bubbleclutch()
       : sp === "finfolk" ? finfolk()
       : sp === "finfolkspear" ? finfolkspear()
-      : sp === "mossgolem" ? mossgolem()
-      : sp === "thornhulk" ? thornhulk()
-      : sp === "rubblehulk" ? rubblehulk()
-      : sp === "cairntitan" ? cairntitan()
-      : sp === "magmahulk" ? magmahulk()
+      : sp === "mossgolem" ? mossgolem2()
+      : sp === "thornhulk" ? thornhulk2()
+      : sp === "rubblehulk" ? rubblehulk2()
+      : sp === "cairntitan" ? cairntitan2()
+      : sp === "magmahulk" ? magmahulk2()
       : batFid(sp);
     // Run 177 FIDELITY: re-index the merged parts (smooth + many segments would otherwise cost 3x the vertices)
     for (const p of m.parts) {
