@@ -46,6 +46,12 @@
   "sheet": {
     "ok": true,
     "file": "jewel-layout-side.png",
-    "slice": "DUNGEON_GRAPH g"
+    "slice": "DUNGEON_GRAPH g+h"
+  },
+  "crater-crossing": {
+    "ok": true
+  },
+  "crater-crossing-far": {
+    "ok": true
   }
 }
