@@ -30,5 +30,22 @@
   "cavern-wing": {
     "ok": true,
     "errs": []
+  },
+  "cavern-weave": {
+    "ok": true,
+    "note": "root weave mid-path"
+  },
+  "cavern-pads": {
+    "ok": true,
+    "note": "pad terrace after weave"
+  },
+  "cavern-weave-side": {
+    "ok": true,
+    "note": "east fork / heart looking west at trunk"
+  },
+  "sheet": {
+    "ok": true,
+    "file": "jewel-layout-side.png",
+    "slice": "DUNGEON_GRAPH g"
   }
 }
