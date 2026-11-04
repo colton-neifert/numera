@@ -12,6 +12,8 @@ export type Chase = {
   startD: number;
   /** Distance last step (m); -1 = unknown. */
   lastD: number;
+  /** Seconds since the last qualifying closing-run frame (brief weave grace). */
+  breakT: number;
 };
 
 export const CALM = {
@@ -23,12 +25,18 @@ export const CALM = {
   startD: 10,
   /** ...and the animal only reacts once you are inside this. */
   alarmR: 14,
-  /** Fraction of the hero speed that must be closing on the animal (running past does not count). */
-  closeK: 0.5,
+  /**
+   * Fraction of the hero speed that must be closing on the animal (running past does not count).
+   * 0.5 was too strict with camera-relative stick weave: real approaches often close at ~0.35–0.45 of groundSpeed
+   * and never accumulated the 1.5 s chase (hens never fled; see Run 177 animals probe).
+   */
+  closeK: 0.32,
+  /** Allow this much non-closing time before the run is cancelled (one hitch / slight veer). */
+  grace: 0.28,
 };
 
 export function makeChase(): Chase {
-  return { t: 0, startD: -1, lastD: -1 };
+  return { t: 0, startD: -1, lastD: -1, breakT: 0 };
 }
 
 /**
@@ -41,15 +49,20 @@ export function chaseStep(c: Chase, dt: number, d: number, speed: number): boole
   const sp = Math.abs(speed);
   const running = sp > CALM.runSpeed && closing > sp * CALM.closeK;
   if (running) {
+    c.breakT = 0;
     if (c.startD < 0) {
       c.startD = d + closing * dt; // where the run began
       c.t = 0;
     }
     c.t += dt;
+  } else if (c.startD >= 0 && c.breakT + dt <= CALM.grace) {
+    // Brief veer / hitch: keep the run clock, don't add time.
+    c.breakT += dt;
   } else {
-    // Any break (stop, walk, veer off) ends the run.
+    // Any real break (stop, walk, veer off) ends the run.
     c.t = 0;
     c.startD = -1;
+    c.breakT = 0;
   }
   return c.t >= CALM.needT && c.startD >= CALM.startD && d < CALM.alarmR;
 }

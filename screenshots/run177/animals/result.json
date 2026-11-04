@@ -2,57 +2,77 @@
   "horse-walk-up": {
     "startD": 12,
     "push": 0.42,
-    "heroMax": 4.21,
-    "minD": 4.9,
+    "heroMax": 4.2,
+    "minD": 1.6,
     "animalMoved": 0,
     "animalVmax": 0,
     "fled": false,
-    "frames": 186
+    "frames": 180,
+    "heroEnd": [
+      -38.4,
+      40
+    ]
   },
   "horseMountPrompt": {
-    "d": 170.9276506040692,
+    "d": 1.5982930289002724,
     "hint": "",
-    "near": false
+    "near": true
   },
   "horse-close-sprint": {
     "startD": 8,
     "push": 1,
-    "heroMax": 11.42,
-    "minD": 1.55,
+    "heroMax": 11.43,
+    "minD": 1.41,
     "animalMoved": 0,
     "animalVmax": 0,
     "fled": false,
-    "frames": 50
+    "frames": 50,
+    "heroEnd": [
+      -38.6,
+      40
+    ]
   },
   "horse-long-run": {
     "startD": 34,
     "push": 1,
-    "heroMax": 11.5,
-    "minD": 12.33,
-    "animalMoved": 0,
-    "animalVmax": 0,
-    "fled": false,
-    "frames": 96
+    "heroMax": 11.44,
+    "minD": 1.51,
+    "animalMoved": 4.3,
+    "animalVmax": 5.2,
+    "fled": true,
+    "frames": 90,
+    "heroEnd": [
+      -42.8,
+      40
+    ]
   },
   "hen-walk-up": {
     "startD": 10,
     "push": 0.42,
-    "heroMax": 4.2,
-    "minD": 79.53,
-    "animalMoved": 0.56,
-    "animalVmax": 1.7,
+    "heroMax": 4.19,
+    "minD": 0.98,
+    "animalMoved": 1.18,
+    "animalVmax": 1.71,
     "fled": false,
-    "frames": 140
+    "frames": 140,
+    "heroEnd": [
+      29.8,
+      -81.7
+    ]
   },
   "hen-long-run": {
     "startD": 32,
     "push": 1,
     "heroMax": 11.5,
-    "minD": 1.51,
-    "animalMoved": 1.4,
-    "animalVmax": 1.7,
-    "fled": false,
-    "frames": 91
+    "minD": 9.9,
+    "animalMoved": 0.6,
+    "animalVmax": 5.08,
+    "fled": true,
+    "frames": 91,
+    "heroEnd": [
+      37,
+      -86.3
+    ]
   },
   "errors": []
 }

@@ -958,7 +958,20 @@ function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
         h.z = h.homeZ + (h.z - h.homeZ) * 0.2;
       }
       const sense = live.house ? null : { x: live.x, z: live.z, speed: live.groundSpeed, mounted: live.mounted };
+      const wasFlee = h.st === "flee";
       stepHen(h, dt, sense, henSolid);
+      // Run 177 ANIMAL_CALM probe: expose nearest-hen chase / flee for screenshots/_r177calm.mjs
+      if (typeof window !== "undefined") {
+        const w = window as Window & { __henDebug?: { chased: number; st: string; d: number } };
+        const dHero = Math.hypot(h.x - live.x, h.z - live.z);
+        const prev = w.__henDebug;
+        const chased = (prev?.chased ?? 0) + (!wasFlee && h.st === "flee" ? 1 : 0);
+        if (!prev || dHero <= (prev.d ?? 99) + 0.05 || h.st === "flee") {
+          w.__henDebug = { chased, st: h.st, d: dHero };
+        } else if (prev) {
+          w.__henDebug = { ...prev, chased };
+        }
+      }
       if (h.burst) {
         spawnFeathers(h.x, heightAt(h.x, h.z) + 0.45, h.z, h.burst);
         sfx.crow();

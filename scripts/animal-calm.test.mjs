@@ -38,6 +38,17 @@ test("a break in the run resets it", () => {
   for (let t = 0; t < 0.6; t += dt) { d -= 11 * dt; hit ||= chaseStep(c, dt, d, 11); }
   assert.equal(hit, false);
 });
+test("brief weave during a long run still alarms", () => {
+  // Camera-relative stick often closes at ~0.35 of groundSpeed for a frame or two; that must not wipe the chase.
+  const c = makeChase(); let d = 30, hit = false, tHit = -1;
+  for (let t = 0; t < 4; t += dt) {
+    const weave = Math.floor(t / dt) % 9 === 0;
+    const close = weave ? 11 * 0.34 : 11; // one soft frame every ~0.3 s
+    d = Math.max(0.8, d - close * dt);
+    if (chaseStep(c, dt, d, 11) && tHit < 0) tHit = t;
+  }
+  assert.ok(tHit >= CALM.needT - 0.05, `fired at ${tHit}`);
+});
 test("the hen swarm needs many slashes", () => {
   let t = 1000, fired = 0;
   for (let i = 1; i < HEN_RAGE.hitsNeeded; i++) { if (henStrike(t)) fired++; t += 1; }
