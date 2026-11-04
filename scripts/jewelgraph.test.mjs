@@ -44,6 +44,13 @@ test("Reed Crypt room graph: east dock + wide current room", () => {
   assert.ok(walls.length > 20);
 });
 
+test("reed deck is one step up from the swim lanes", () => {
+  const STEP = 0.85;
+  const POOL_BED = -0.78;
+  assert.ok(j.REED_DECK.top - POOL_BED < STEP, "swim → deck must be under the hero step limit");
+  assert.ok(j.REED_DECK.top >= 0, "deck is not below the hall floor");
+});
+
 test("Magma chicane + reed channel partitions exist", () => {
   assert.equal(j.jewelPartWalls("crater").length, 4);
   assert.ok(j.jewelHoles("crater").length >= 1);

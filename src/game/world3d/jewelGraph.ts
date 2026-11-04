@@ -28,7 +28,7 @@ export const MAGMA_PADS: { x: number; z: number; r: number }[] = [
 /** Reed Channel — Reed Crypt room 5. Twin wet lanes with a center deck you climb onto. */
 export const REED_ROOM = 5;
 export const REED_Z = roomZ(REED_ROOM);
-export const REED_DECK = { x: 0, z: REED_Z, hx: 3.2, hz: 8.4, top: 0.28 };
+export const REED_DECK = { x: 0, z: REED_Z, hx: 3.2, hz: 8.4, top: 0.02 }; // top-POOL_BED < 0.85 step limit
 export const REED_LANES: JewelHole[] = [
   { x: -11.5, z: REED_Z, hx: 7.2, hz: 10.5 },
   { x: 11.5, z: REED_Z, hx: 7.2, hz: 10.5 },

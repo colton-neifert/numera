@@ -140,14 +140,14 @@ function ReedChannel() {
           </mesh>
         ))}
       </group>
-      {/* center deck */}
-      <mesh position={[deck.x, deck.top / 2, deck.z]} castShadow receiveShadow>
-        <boxGeometry args={[deck.hx * 2, deck.top, deck.hz * 2]} />
+      {/* center deck — visual plank thickness; walkable top is nearly floor height so swim→deck is one step */}
+      <mesh position={[deck.x, 0.12, deck.z]} castShadow receiveShadow>
+        <boxGeometry args={[deck.hx * 2, 0.24, deck.hz * 2]} />
         {lamb("#8a6238")}
       </mesh>
       {/* plank lines */}
       {[-6, -2, 2, 6].map((oz, i) => (
-        <mesh key={i} position={[0, deck.top + 0.02, deck.z + oz]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh key={i} position={[0, 0.25, deck.z + oz]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[deck.hx * 1.85, 0.12]} />
           {lamb("#4a3420")}
         </mesh>
