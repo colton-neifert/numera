@@ -199,10 +199,12 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       if (st === "defeat") roll = Math.min(Math.PI * 0.9, age * 5);
       s0.position.set(0, (giant ? 0.32 : 0.2) + rear * (giant ? 0.7 : 0.45) + lunge * 0.05, lunge * (giant ? 1.15 : 0.9));
       s0.rotation.set(-rear * 0.75 + lunge * 0.25, Math.sin(c * sp2) * amp * 0.5, roll);
-      s1.rotation.set(rear * 0.75 - lunge * 0.25, -Math.sin(c * sp2 - 1) * amp, 0);
-      s2.rotation.set(0, Math.sin(c * sp2 - 2) * amp, 0);
-      s3.rotation.set(0, -Math.sin(c * sp2 - 3) * amp, 0);
-      if (s4) s4.rotation.set(0, Math.sin(c * sp2 - 4) * amp, 0);
+      // Run 177 FIDELITY: at rest / winding up the body lies in a coil behind the raised front, like the cards
+      const coil = st === "idle" || st === "windup" ? (giant ? 1.0 : 0.9) : 0;
+      s1.rotation.set(rear * 0.75 - lunge * 0.25, -Math.sin(c * sp2 - 1) * amp + coil * 0.4, 0);
+      s2.rotation.set(0, Math.sin(c * sp2 - 2) * amp * (1 - coil * 0.6) + coil, 0);
+      s3.rotation.set(0, -Math.sin(c * sp2 - 3) * amp * (1 - coil * 0.6) + coil, 0);
+      if (s4) s4.rotation.set(0, Math.sin(c * sp2 - 4) * amp * (1 - coil * 0.6) + coil, 0);
       head.rotation.x = -jaw * 0.3 + rear * 0.45 + (st === "windup" ? Math.sin(c * 20) * 0.05 : 0);
       break;
     }

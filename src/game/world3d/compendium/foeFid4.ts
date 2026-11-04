@@ -129,6 +129,6 @@ function snakeFid(p: SnakePal): ModelDef {
 export const hissletFid = () =>
   snakeFid({ back: "#1e8a7a", belly: "#e8d060", band: "#0e2a24", band2: "#0e2a24", eye: "#ffd020", pattern: "diamond", fat: 1.25, r: [0.2, 0.19, 0.16, 0.12], lens: [0.62, 0.62, 0.58], headS: 1.35, y0: 0.2 });
 export const coilcrusherFid = () =>
-  snakeFid({ back: "#d0a020", belly: "#f0dc98", band: "#1e2a10", band2: "#3a4a18", eye: "#ffe040", pattern: "band", fat: 1.1, r: [0.32, 0.3, 0.26, 0.22, 0.16], lens: [0.72, 0.7, 0.66, 0.6], headS: 2.0, y0: 0.32 });
+  snakeFid({ back: "#2e4a16", belly: "#e8c860", band: "#d89a1a", band2: "#1a2a0c", eye: "#ffe040", pattern: "band", fat: 1.1, r: [0.32, 0.3, 0.26, 0.22, 0.16], lens: [0.72, 0.7, 0.66, 0.6], headS: 2.0, y0: 0.32 });
 export const ropesnapFid = () =>
   snakeFid({ back: "#8a5a2e", belly: "#c8a070", band: "#4a2e14", band2: "#4a2e14", eye: "#ff4a1e", pattern: "rope", fat: 1.15, r: [0.17, 0.16, 0.13, 0.1], lens: [0.52, 0.5, 0.46], headS: 1.15, y0: 0.17 });
