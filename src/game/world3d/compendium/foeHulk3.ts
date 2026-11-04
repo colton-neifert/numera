@@ -332,11 +332,11 @@ export function magmahulk3(): ModelDef {
     col: (_n, _p, k) => rock(k),
     crack: ["#ffb020", "#ff8a00", "#ff6a00", "#ffd040"],
     crackPbr: [1, 0, 0.95],
-    dens: 2.4, edge: 0.13, crackW: 0.014, box: 0.5, relief: 0.026, groove: 0.016,
+    dens: 3.0, edge: 0.12, crackW: 0.024, box: 0.5, relief: 0.026, groove: 0.018,
     ember: "#ff6a10",
   };
   const g = gorilla(kit, 11, 1, 0.95);
-  return hulk3({ ...g, kit, seed: 11, eye: { col: "#ffa010", x: 0.105, y: 0.05, z: 0.24, r: 0.055 } });
+  return hulk3({ ...g, kit, seed: 11, eye: { col: "#ffb018", x: 0.108, y: 0.045, z: 0.232, r: 0.072 } });
 }
 
 /** Thornhulk (Plant Golem stone-leaf): brown leaf-stone plates with dark crevices, leafy fronds, glowing chest gem. */
