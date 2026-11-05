@@ -21,12 +21,13 @@ import { buzzbeeFid, needlewaspFid, rookbeakFid } from "./foeFid7";
 import { rattlebonesFid, shamblerFid } from "./foeFid8";
 import { lanternwispFid, stonesentryFid } from "./foeFid9";
 import { bramblebackFid, maskedGobFid } from "./foeFid10";
+import { maskedcolossusFid } from "./foeFid13";
 import { reedscaleFid } from "./foeFid11";
 import { bubbleclutchFid, finfolkFidR, finfolkFidS, whirlgustFid } from "./foeFid12";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
 import { bonesarcher, cragmaw, cragpup, gildedhang, gloomknight } from "./foeModels6";
 import { duskmage, glimmerbub, hexrobe, ironhulk, tombshuffler, wrapwalker } from "./foeModels7";
-import { fusemouse, glowgulper, gullbrig, maskedcolossus, sentinelnight, snapfin } from "./foeModels8";
+import { fusemouse, glowgulper, gullbrig, sentinelnight, snapfin } from "./foeModels8";
 import { blastbloom, blazejelly, bomblet, frostjelly, stonemage, tidemage } from "./foeModels9";
 import { cairntitan3, magmahulk3, mossgolem3, rubblehulk3, thornhulk3 } from "./foeHulk3";
 
@@ -366,7 +367,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "glowgulper" ? glowgulper()
       : sp === "snapfin" ? snapfin()
       : sp === "sentinelnight" ? sentinelnight()
-      : sp === "maskedcolossus" ? maskedcolossus()
+      : sp === "maskedcolossus" ? maskedcolossusFid()
       : sp === "gullbrig" ? gullbrig()
       : sp === "fusemouse" ? fusemouse()
       : sp === "blastbloom" ? blastbloom()
