@@ -1,6 +1,6 @@
-Run 177 day block — 2026-11-05 ~2:55 PM CT (America/Chicago) — HARD STOP 3:00 CT
+Run 177 day block — 2026-11-05 ~2:45 PM CT (America/Chicago) — HARD STOP 3:00 CT (no new ships)
 
-DONE this final slice (~2:40–2:55 CT)
+DONE this final slice (~2:40–2:45 CT)
 - MASK_FID4 — Maskedcolossus legs sculpted SEPARATELY (no remesh blob into robe),
   raised hem, wide short stance, bigger boots + knee/shin rings; refreshed SBS
 - GULL_FID3 — Gullbrig curved multi-segment cutlasses held out/down (Pirate card),
@@ -9,10 +9,10 @@ DONE this final slice (~2:40–2:55 CT)
 
 CHECKS
 - tsc clean; npm test 431/431
-- LIVE via deploy-hp.sh after this ship
+- LIVE https://numera.hppth.com — 20261105T204441Z-0ed9ec7 (HEAD 0ed9ec79)
 
 REMAINS after 3 PM stop
 - Maskedcolossus: further silhouette polish vs Giant Masked Man (arms/hood mass;
-  card is waist-up so legs are invent-to-match stocky biped)
+  card is waist-up so legs invent-to-match stocky biped)
 - Gullbrig: face/hat mass polish vs Pirate card if still soft
 - Any leftover HUD-fake→real-card SBS leftovers
