@@ -96,7 +96,7 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
     case "grubgob": {
       // Run 177 GOBLIN v3: crouched low, hunched; empty hands hang long and low; attack = low claw rake.
       const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
-      let walk = 0, amp = 0, lean = 0.55, roll = 0, rake = 0.12, headY = 0, headX = -0.42;
+      let walk = 0, amp = 0, lean = 0.62, roll = 0, rake = 0.12, headY = 0, headX = -0.48; // GOB_FID2: deeper crouch
       if (st === "idle") { headY = Math.sin(c * 0.8) * 0.4; rake = 0.12 + Math.sin(c * 1.4) * 0.05; }
       if (st === "move") { walk = c * 7.5; amp = 0.4; roll = Math.sin(c * 7.5) * 0.08; lean = 0.5; }
       if (st === "windup") { rake = -0.7 * Math.min(1, age / 0.35); lean = 0.3; }
@@ -112,7 +112,7 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       al.rotation.set(-lean + 0.15 - Math.sin(walk) * amp * 0.4, 0, -0.1);
       ar.rotation.set(-lean + rake + Math.sin(walk) * amp * 0.4, 0, 0.1);
       body.rotation.set(lean, 0, roll);
-      body.position.y = 0.43 + Math.abs(Math.sin(walk)) * 0.03 + (st === "idle" ? Math.sin(c * 2.2) * 0.01 : 0);
+      body.position.y = 0.38 + Math.abs(Math.sin(walk)) * 0.03 + (st === "idle" ? Math.sin(c * 2.2) * 0.01 : 0); // GOB_FID2 lower crouch
       head.rotation.set(headX, headY, 0);
       break;
     }

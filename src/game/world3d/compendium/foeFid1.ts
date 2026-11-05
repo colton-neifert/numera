@@ -116,7 +116,7 @@ export function grubgobFid(): ModelDef {
     cone([0, 0.28, 0.12], [0, 0.38, 0.18], 0.035, 0.01, "#2a1810", { k: 0.02, pbr: "tooth" }), // GOB_FID: small forehead horn
   ], 0.016);
   const ears = [-1, 1].map((s) => {
-    const e = leaf(0.5, 0.24, 0.025, skinD, 0.0, "#f08a5a"); // broad, blunt-tipped
+    const e = leaf(0.42, 0.22, 0.028, skinD, 0.0, "#f08a5a"); // GOB_FID2: slightly shorter blunt ears vs card
     if (s < 0) R(e, 0, Math.PI, 0);
     R(e, 0, 0, s * 0.12);
     R(e, 0, s * 0.45, 0);
@@ -126,7 +126,7 @@ export function grubgobFid(): ModelDef {
   const upper = jagTeeth(8, 0.28, 0.04, 0.028, "#eadcae", -1, 2, 0.05, 0.07).map((g) => T(g, 0, -0.075, 0.24)); // GOB_FID: flatter teeth
   const lower = jagTeeth(7, 0.24, 0.035, 0.026, "#d8c690", 1, 6, 0.045, 0.065).map((g) => T(g, 0, -0.16, 0.24));
   const headG = merge([head, ...ears, ...eyes, ...upper, ...lower]);
-  headG.scale(1.12, 1.12, 1.12);
+  headG.scale(1.08, 1.08, 1.08); // GOB_FID2: slightly less oversized head
   // torso (pivot at hips): broad bony chest + shoulders tapering to a skinny belted waist, hunched back
   const torso = sculpt([
     ell([0, 0.48, 0.02], [0.25, 0.19, 0.17], skin, { lump: 0.004, freq: 20, rot: [0.3, 0, 0] }),
