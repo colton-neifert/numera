@@ -151,7 +151,7 @@ export function webskitter(): ModelDef {
 }
 
 export function hisslet(): ModelDef {
-  const green = "#3a9a3a", dark = "#24682a", belly = "#e8e090", eyeC = "#ffe040";
+  const green = "#2eaa42", dark = "#24682a", belly = "#f0ec98", eyeC = "#fff050"; // HISS_FID2
   const skull = paint2(blob(0.26, 0.17, 0.34, 1, 0.04), belly, green, -0.08, 0.06, 1);
   const eyes = [-1, 1].flatMap((s) => eye(0.07, eyeC, "#0c0a04", 2 + s, s).map((g) => T(R(g, 0, s * 0.6, 0), s * 0.15, 0.1, 0.12)));
   const tongue = T(R(paint(petal(0.04, 0.22, 0.3, 4), "#d02838", 0.04, 4), Math.PI / 2, 0, 0), 0, -0.03, 0.5);
