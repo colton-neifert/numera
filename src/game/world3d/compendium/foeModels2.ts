@@ -101,7 +101,7 @@ export function gritAnt(): ModelDef {
 }
 
 export function shellbug(): ModelDef {
-  const black = "#24201c", gold = "#e0a020", belly = "#5a4a30", eyeC = "#ffd040";
+  const black = "#2a2420", gold = "#f0b028", belly = "#6a5a38", eyeC = "#ffe050"; // SHELL_FID
   const belly0 = paint(blob(0.5, 0.2, 0.62, 1, 0.04), belly, 0.08, 1);
   const head = T(paint(blob(0.3, 0.2, 0.22, 2, 0.04), black, 0.06, 2), 0, 0.05, 0.62);
   const eyes = [-1, 1].flatMap((s) => eye(0.08, eyeC, "#100804", 3 + s, s).map((g) => T(R(g, 0, s * 0.5, 0), s * 0.18, 0.1, 0.76)));
@@ -130,7 +130,7 @@ export function shellbug(): ModelDef {
 }
 
 export function webskitter(): ModelDef {
-  const fur = "#5a3a24", dark = "#2a1a10", mark = "#e07a28", eyeC = "#ff3a1e";
+  const fur = "#6a482c", dark = "#2a1a10", mark = "#f08830", eyeC = "#ff4a28"; // WEB_FID
   const abd = T(paint2(blob(0.46, 0.4, 0.52, 1, 0.07), dark, fur, -0.2, 0.2, 1), 0, 0.12, -0.5);
   const marks = [0, 1, 2].map((i) => T(paint(blob(0.09 - i * 0.015, 0.03, 0.08, 2 + i, 0), mark, 0.05, 2 + i), 0, 0.5 - i * 0.04, -0.36 - i * 0.2));
   const ceph = paint(blob(0.3, 0.24, 0.3, 5, 0.05), fur, 0.08, 5);
