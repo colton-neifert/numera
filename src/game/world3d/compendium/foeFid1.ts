@@ -97,7 +97,7 @@ export function grubgobFid(): ModelDef {
   // Run 177 GOBLIN v3 (Payton): crouched low on bent knees, hunched; long arms hang low and menacing (no palms-up);
   // hands show a clear thumb + four clawed fingers; empty-handed; broader chest over a skinny belted waist; blunter
   // ear tips, rounder nose. Keeps: no hat, ears with inner color, crooked toothy grin, same colours.
-  const skin = "#d2582a", skinD = "#a63c1c", skinL = "#e8804a", glove = "#2e262c", wrap = "#d8c8a0", cloth = "#6a4a2a", clothD = "#4a3018", mouth = "#1a0606";
+  const skin = "#c24a28", skinD = "#8a3218", skinL = "#d87048", glove = "#2e262c", wrap = "#3a2a22", cloth = "#e8d8b0", clothD = "#c8b890", mouth = "#1a0606"; // GOB_FID: redder-brown skin, light cloth, dark boots
   const head = sculpt([
     ell([0, 0.12, -0.03], [0.24, 0.21, 0.25], skin, { lump: 0.004, freq: 16 }), // rounder, lower cranium
     ell([0, -0.02, 0.1], [0.26, 0.15, 0.2], skin, { k: 0.1 }),
@@ -113,6 +113,7 @@ export function grubgobFid(): ModelDef {
     ell([0, -0.12, 0.2], [0.17, 0.05, 0.09], mouth, { k: 0.02, pbr: "wet" }),
     ell([0, -0.18, 0.22], [0.15, 0.04, 0.08], skinD, { paint: true, k: 0.05 }),
     ell([0, 0.3, -0.05], [0.2, 0.08, 0.2], skinD, { paint: true, k: 0.1 }),
+    cone([0, 0.28, 0.12], [0, 0.38, 0.18], 0.035, 0.01, "#2a1810", { k: 0.02, pbr: "tooth" }), // GOB_FID: small forehead horn
   ], 0.016);
   const ears = [-1, 1].map((s) => {
     const e = leaf(0.5, 0.24, 0.025, skinD, 0.0, "#f08a5a"); // broad, blunt-tipped
@@ -121,9 +122,9 @@ export function grubgobFid(): ModelDef {
     R(e, 0, s * 0.45, 0);
     return T(e, s * 0.21, 0.08, -0.01);
   });
-  const eyes = [-1, 1].flatMap((s) => eye(0.058, "#ffd030", "#200804", 15 + s, s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.11, 0.06, 0.28)));
-  const upper = jagTeeth(10, 0.3, 0.055, 0.02, "#eadcae", -1, 3, 0.07, 0.09).map((g) => T(g, 0, -0.075, 0.24));
-  const lower = jagTeeth(9, 0.26, 0.05, 0.019, "#d8c690", 1, 9, 0.06, 0.09).map((g) => T(g, 0, -0.165, 0.24));
+  const eyes = [-1, 1].flatMap((s) => eye(0.065, "#ffb020", "#1a0804", 12 + s, s).map((g) => T(R(g, 0, s * 0.28, 0), s * 0.11, 0.07, 0.29))); // GOB_FID: yellow-orange glow eyes vs Bokoblin card
+  const upper = jagTeeth(8, 0.28, 0.04, 0.028, "#eadcae", -1, 2, 0.05, 0.07).map((g) => T(g, 0, -0.075, 0.24)); // GOB_FID: flatter teeth
+  const lower = jagTeeth(7, 0.24, 0.035, 0.026, "#d8c690", 1, 6, 0.045, 0.065).map((g) => T(g, 0, -0.16, 0.24));
   const headG = merge([head, ...ears, ...eyes, ...upper, ...lower]);
   headG.scale(1.12, 1.12, 1.12);
   // torso (pivot at hips): broad bony chest + shoulders tapering to a skinny belted waist, hunched back
@@ -136,8 +137,9 @@ export function grubgobFid(): ModelDef {
     cone([0, 0.62, -0.02], [0, 0.8, 0.1], 0.065, 0.06, skin, { k: 0.06 }),
     ell([0, 0.64, -0.12], [0.16, 0.09, 0.07], skinD, { k: 0.06 }),
     ...[0, 1, 2].flatMap((i) => both([ell([0.1, 0.42 - i * 0.05, 0.14], [0.06, 0.008, 0.02], skinD, { paint: true, k: 0.01, rot: [0, 0, -0.3] })])),
-    ell([0, 0.1, 0], [0.14, 0.08, 0.12], cloth, { k: 0.05, pbr: "cloth" }),
-    box([0, 0.13, 0], [0.15, 0.028, 0.125], "#3a2410", { rad: 0.025, k: 0.015, pbr: "leather" }),
+    ell([0, 0.1, 0], [0.15, 0.09, 0.13], "#e8d8b0", { k: 0.05, pbr: "cloth" }), // GOB_FID: light tan loincloth like card
+    box([0, 0.14, 0], [0.16, 0.03, 0.13], "#3a2410", { rad: 0.025, k: 0.015, pbr: "leather" }),
+    ell([0, 0.14, 0.12], [0.035, 0.035, 0.02], "#e0b030", { k: 0.01, pbr: "metal" }), // gold buckle
     ell([0.13, 0.06, 0.09], [0.05, 0.055, 0.04], "#7a5430", { k: 0.02, pbr: "leather", lump: 0.004, freq: 30 }),
   ], 0.016);
   const flaps = [0, 1].flatMap((i) => [-1, 0, 1].map((j) => {
