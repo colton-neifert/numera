@@ -213,7 +213,7 @@ export const HERO_LOOK: HumanLook = {
   skin: "#e8b898",
   boots: "#5a3a22",
   pants: "#2a1e14",
-  shirt: "#e8dcc4", /* Run 177 HERO_FIX: cream sleeves */
+  shirt: "#efe6d4",
   mouth: "cat",
   brows: "neutral",
   eyes: "#4a2e18",
@@ -457,7 +457,7 @@ const _listenQ = new THREE.Quaternion();
 const _soleV = new THREE.Vector3();
 const _soleS = new THREE.Vector3();
 /** Run 121: lowest hero sole vertex vs live.y standing still (m). */
-const HERO_SOLE_REST = -0.223 - (0.08 + 0.06) * 1.05; // Run 177 HERO_FIX // Run 147y: + the 3 cm longer hero shins (was leaving a 3 cm walking hover)
+const HERO_SOLE_REST = -0.223 - 0.03 * 1.1; // Run 147y: + the 3 cm longer hero shins (was leaving a 3 cm walking hover)
 const _lookE = new THREE.Euler();
 const _lookQ = new THREE.Quaternion();
 
@@ -607,19 +607,19 @@ const SHIN_GEO = shapedLimb(SHIN_LEN, [[0, 0.07], [0.1, 0.078], [0.28, 0.09], [0
 /** Run 41: oval legs (narrower side to side than front to back) and a knee cap at the top of each shin. */
 const LEG_OVAL: [number, number, number] = [0.86, 1, 1.04];
 /** Run 147u: the hero's legs a little thinner (ref); lengths unchanged so foot contact and landings stay exact. */
-const HERO_LEG_OVAL: [number, number, number] = [1.05, (THIGH_LEN + HERO_THIGH_EXTRA) / THIGH_LEN, 1.12]; // Run 177 HERO_FIX: concept thigh thickness
+const HERO_LEG_OVAL: [number, number, number] = [0.66, 1, 0.84]; // Run 147z3: slimmer (ref) - was [0.76, 1, 0.92]
 /** Run 147z3: slimmer hero arms (ref-link-full: thin arms); hands keep their size so grips are unchanged. */
 /** Run 147z4: smaller hero head (ref proportions; was 1.07). Hair and cap scale with it; the chin stays on the neck. */
-const HERO_HEAD_K = 0.66; // Run 177 HERO_FIX: ~1/5.5 with hair (was 0.44 overshoot)
+const HERO_HEAD_K = 0.93;
 const HERO_CHIN_Y = 0.55;
 const HERO_ARM_SLIM: [number, number, number] = [0.88, 1.12, 0.88]; // Run 147z27: fuller forearms (ref). Run 147z5: 1.12 long so the wrist reaches the hand (was a 3 cm gap)
 /** Run 147z3: longer hero upper arms (ref: hands hang to mid-thigh); the elbow moves down 4 cm with it. */
 const HERO_UPPER_ARM: [number, number, number] = [0.8, 1.15, 0.8];
 /** Run 147x: hero shins 3 cm longer (Payton: longer legs); the stand lift grows to match. */
-const HERO_SHIN_EXTRA = 0.08; // Run 177 HERO_FIX
+const HERO_SHIN_EXTRA = 0.03;
 /** Run 147z: bigger hero boots (ref-link-full): wider and longer, same height so the sole stays where it was. */
-const HERO_BOOT_SCALE: [number, number, number] = [1.12, 1.35, 1.1]; // Run 177 HERO_FIX: taller folded-cuff boots to below knee
-const HERO_SHIN_OVAL: [number, number, number] = [1.08, (SHIN_LEN + HERO_SHIN_EXTRA) / SHIN_LEN, 1.12]; // Run 177 HERO_FIX: boot-calf thickness
+const HERO_BOOT_SCALE: [number, number, number] = [1.15, 1, 1.12];
+const HERO_SHIN_OVAL: [number, number, number] = [0.66, (SHIN_LEN + HERO_SHIN_EXTRA) / SHIN_LEN, 0.84];
 void limb;
 /** Short set-in sleeve: a soft cap that flares to an open cuff. */
 const SLEEVE_GEO = lathe(
@@ -2974,9 +2974,9 @@ export function Humanoid({
     if (lFore.current) lFore.current.rotation.set(elbowBase + Math.max(0, -ce) * elbowSw, 0.04, 0.05);
     if (rFore.current) rFore.current.rotation.set(elbowBase + Math.max(0, ce) * elbowSw, -0.04, -0.05);
     if (lArm.current) {
-      lArm.current.rotation.z = kid && !hero ? -0.22 : hero && !walk ? -0.12 : -0.12; // Run 177 HERO_FIX: relaxed A-pose (less wide)
+      lArm.current.rotation.z = kid && !hero ? -0.22 : hero && !walk ? -0.18 : -0.12; // Run 147z18 HERO_STANCE: arms a little out at rest (ref)
       lArm.current.rotation.y = 0.05;
-      lArm.current.rotation.x = hopping ? -0.85 : slam ? 0.35 : walk ? -ce * armAmp : 0.14 + Math.sin(phase.current * 0.55) * 0.03; // Run 177 HERO_FIX: soft hang
+      lArm.current.rotation.x = hopping ? -0.85 : slam ? 0.35 : walk ? -ce * armAmp : 0.08 + Math.sin(phase.current * 0.55) * 0.035;
     }
     if (!hero && look.prop && rArm.current) {
       const two = look.prop === "lamb" || look.prop === "bread" || look.prop === "flowers" || look.prop === "veggies" || look.prop === "herbs" || look.prop === "book";
@@ -2991,7 +2991,7 @@ export function Humanoid({
       }
     } else if (rArm.current) {
       // Run 63: walking or running with the sword drawn, the sword arm swings 0.1 further out so the blade clears the thigh.
-      rArm.current.rotation.z = kid && !hero ? 0.22 : hero && walk && hold === "sword" ? 0.22 : hero && !walk ? 0.12 /* Run 177 HERO_FIX: relaxed A-pose */ : 0.12;
+      rArm.current.rotation.z = kid && !hero ? 0.22 : hero && walk && hold === "sword" ? 0.22 : hero && !walk ? 0.18 /* Run 147z18 HERO_STANCE */ : 0.12;
       rArm.current.rotation.y = -0.05;
       rArm.current.rotation.x = hopping ? -0.85 : slam ? 0.35 : walk ? ce * armAmp : 0.08 + Math.sin(phase.current * 0.55 + 0.6) * 0.035;
     }
@@ -3654,14 +3654,14 @@ export function Humanoid({
               ))
             : null}
           {hero && !bare ? (
-            <mesh position={[0, 0.528, 0.0]} rotation={[Math.PI / 2 + 0.1, 0, 0]} scale={[0.92, 0.72, 0.5]} /* Run 177 HERO_FIX: lower/smaller collar so neck+chin read */>
+            <mesh position={[0, 0.542, 0.0]} rotation={[Math.PI / 2 + 0.1, 0, 0]} scale={[1.1, 0.9, 0.62]} /* Run 173 CHIN: 1 cm lower, flatter and a little wider so the jaw clears it. Run 147z12 HERO_COLLAR: fuller, lighter undershirt collar (ref) */>
               <torusGeometry args={[0.1, 0.04, 8, 20]} />
               {lamb(tintHex(bodyCloth, -0.06), { kind: "cloth", flat: true }) /* Run 177 HERO_FID2: faceted collar */}
             </mesh>
           ) : null}
           {hero && !bare
             ? [-1, 1].map((sd) => (
-                <mesh key={`collar${sd}`} geometry={sd > 0 ? COLLAR_PT_R : COLLAR_PT_L} position={[sd * 0.008, 0.512, -0.12]} rotation={[-0.45, 0, 0]} scale={0.85} castShadow /* Run 177 HERO_FIX collar fold: light fold-over collar points (ref). Run 147z15: shaped points. Run 147z16: bigger, thicker */>
+                <mesh key={`collar${sd}`} geometry={sd > 0 ? COLLAR_PT_R : COLLAR_PT_L} position={[sd * 0.008, 0.535, -0.128]} rotation={[-0.55, 0, 0]} castShadow /* Run 147z13 HERO_COLLAR_FOLD: light fold-over collar points (ref). Run 147z15: shaped points. Run 147z16: bigger, thicker */>
                   {lamb(tintHex(bodyCloth, -0.06), { kind: "cloth", flat: true }) /* Run 177 HERO_FID2: faceted lapels */}
                 </mesh>
               ))
@@ -3867,7 +3867,7 @@ export function Humanoid({
         <group ref={lArm} name={hero ? "heroArmL" : undefined} position={[-0.285, 0.41, 0.02]}>
           {hero ? <OutfitGear slot="arm" sd={-1} /> : null}
           <mesh geometry={hero ? HERO_UPPER_ARM_GEO : longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
-            {lamb(hero ? (look.shirt ?? "#e8dcc4") : sleeveCol, { kind: "cloth", flat: Boolean(hero) }) /* Run 177 HERO_FID2: faceted cream sleeves */}
+            {lamb(hero ? (look.shirt ?? "#efe6d4") : sleeveCol, { kind: "cloth", flat: Boolean(hero) }) /* Run 177 HERO_FID2: faceted cream sleeves */}
           </mesh>
           {/* Run 177 HERO_FID: no bicep sphere under sleeve */}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
@@ -3881,7 +3881,7 @@ export function Humanoid({
             {hero ? <OutfitGear slot="fore" sd={-1} /> : null}
             {/* Run 177 HERO_FID: no sphere elbow joint (concept is clean faceted limbs) */}
             <mesh geometry={hero ? HERO_FOREARM_GEO : longSleeve ? NPC_SLEEVE_FORE_GEO : FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
-              {lamb(hero ? (look.shirt ?? "#e8dcc4") : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin", flat: Boolean(hero) }) /* Run 177 HERO_FID2: faceted cream sleeves */}
+              {lamb(hero ? (look.shirt ?? "#efe6d4") : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin", flat: Boolean(hero) }) /* Run 177 HERO_FID2: faceted cream sleeves */}
             </mesh>
             {hero ? (
               <group position={[0, -0.155, -0.011]}>
@@ -3914,7 +3914,7 @@ export function Humanoid({
         <group ref={rArm} name={hero ? "heroArmR" : undefined} position={[0.285, 0.41, 0.02]}>
           {hero ? <OutfitGear slot="arm" sd={1} /> : null}
           <mesh geometry={hero ? HERO_UPPER_ARM_GEO : longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
-            {lamb(hero ? (look.shirt ?? "#e8dcc4") : sleeveCol, { kind: "cloth", flat: Boolean(hero) }) /* Run 177 HERO_FID2: faceted cream sleeves */}
+            {lamb(hero ? (look.shirt ?? "#efe6d4") : sleeveCol, { kind: "cloth", flat: Boolean(hero) }) /* Run 177 HERO_FID2: faceted cream sleeves */}
           </mesh>
           {/* Run 177 HERO_FID: no bicep sphere under sleeve */}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
@@ -3928,7 +3928,7 @@ export function Humanoid({
             {hero ? <OutfitGear slot="fore" sd={1} /> : null}
             {/* Run 177 HERO_FID: no sphere elbow joint (concept is clean faceted limbs) */}
             <mesh geometry={hero ? HERO_FOREARM_GEO : longSleeve ? NPC_SLEEVE_FORE_GEO : FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
-              {lamb(hero ? (look.shirt ?? "#e8dcc4") : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin", flat: Boolean(hero) }) /* Run 177 HERO_FID2: faceted cream sleeves */}
+              {lamb(hero ? (look.shirt ?? "#efe6d4") : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin", flat: Boolean(hero) }) /* Run 177 HERO_FID2: faceted cream sleeves */}
             </mesh>
             {hero ? (
               <group position={[0, -0.155, -0.011]}>
@@ -4104,12 +4104,12 @@ export function Humanoid({
         <group ref={lShin} position={[0, -THIGH_LEN, 0]}>
           {hero ? <OutfitGear slot="shin" /> : null}
           <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
-            {lamb(hero ? (look.boots ?? "#5a3a22") : pantsCol, { kind: hero ? "leather" : "cloth", flat: Boolean(hero) }) /* Run 177 HERO_FIX: shin = boot */}
+            {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}
           </mesh>
           {hero ? (
-            <mesh name="heroKnee" position={[0, 0.01, -0.028]} rotation={[0.2, 0, 0]} castShadow /* Run 177 HERO_FIX: knee = boot top */>
-              <boxGeometry args={[0.08, 0.06, 0.045]} />
-              {lamb(look.boots ?? "#5a3a22", { kind: "leather", flat: true })}
+            <mesh name="heroKnee" position={[0, 0.01, -0.028]} rotation={[0.2, 0, 0]} castShadow /* Run 177 HERO_FID2: flat knee plate, no ball joint */>
+              <boxGeometry args={[0.07, 0.055, 0.04]} />
+              {lamb(pantsCol, { kind: "cloth", flat: true })}
             </mesh>
           ) : (
             <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
@@ -4137,12 +4137,12 @@ export function Humanoid({
         <group ref={rShin} position={[0, -THIGH_LEN, 0]}>
           {hero ? <OutfitGear slot="shin" /> : null}
           <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
-            {lamb(hero ? (look.boots ?? "#5a3a22") : pantsCol, { kind: hero ? "leather" : "cloth", flat: Boolean(hero) }) /* Run 177 HERO_FIX: shin = boot */}
+            {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}
           </mesh>
           {hero ? (
-            <mesh name="heroKnee" position={[0, 0.01, -0.028]} rotation={[0.2, 0, 0]} castShadow /* Run 177 HERO_FIX: knee = boot top */>
-              <boxGeometry args={[0.08, 0.06, 0.045]} />
-              {lamb(look.boots ?? "#5a3a22", { kind: "leather", flat: true })}
+            <mesh name="heroKnee" position={[0, 0.01, -0.028]} rotation={[0.2, 0, 0]} castShadow /* Run 177 HERO_FID2: flat knee plate, no ball joint */>
+              <boxGeometry args={[0.07, 0.055, 0.04]} />
+              {lamb(pantsCol, { kind: "cloth", flat: true })}
             </mesh>
           ) : (
             <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
@@ -4327,7 +4327,7 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
         hair: pick?.hair || base.hair,
         skin: pick?.skin ?? base.skin,
         boots: suit?.boots ?? pick?.boots ?? base.boots,
-        pants: suit?.pants ?? base.pants,
+        pants: suit?.pants ?? pick?.pants ?? base.pants,
         shirt: "#efe6d4",
         longHair: false,
         heroGirl: gender === "girl",
