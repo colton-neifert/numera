@@ -52,7 +52,7 @@ export function hogbrute(): ModelDef {
 }
 
 export function rattlebones(): ModelDef {
-  const bone = "#efe6cc", shade = "#c8bc98", dark = "#2a2218", glow = "#ff8a30", steel = "#b8c0d0", wood = "#7a5030";
+  const bone = "#f5ecd4", shade = "#d4c8a8", dark = "#2a2218", glow = "#ff9a40", steel = "#c4ccd8", wood = "#8a6038"; // RATTLE_FID
   const ribs: G[] = [];
   for (let i = 0; i < 4; i++) ribs.push(T(paint(lathe([[0.3 - i * 0.03, 0], [0.32 - i * 0.03, 0.05], [0.3 - i * 0.03, 0.08]], 10), i % 2 ? shade : bone, 0.04, 1 + i), 0, 0.3 + i * 0.12, 0));
   const spine = paint(limb(0.07, 0.06, 0.6, 6), shade, 0.04, 6);
@@ -95,7 +95,7 @@ export function rattlebones(): ModelDef {
 }
 
 export function needlewasp(): ModelDef {
-  const yel = "#f0c020", blk = "#2a2018", wingC = "#d8f0ff", eyeC = "#d02020";
+  const yel = "#ffd028", blk = "#2a2018", wingC = "#e0f8ff", eyeC = "#e02828"; // NEEDLE_FID
   const bands: G[] = [];
   for (let i = 0; i < 4; i++) bands.push(T(paint(blob(0.24 - i * 0.035, 0.22 - i * 0.03, 0.12, 1 + i, 0.02), i % 2 ? blk : yel, 0.05, 1 + i), 0, -0.04 - i * 0.05, -0.32 - i * 0.16));
   const sting = T(R(paint(horn(0.05, 0.26, 0, 5), "#f4ecd8", 0.03, 6), -Math.PI / 2 - 0.4, 0, 0), 0, -0.24, -0.84);
@@ -174,7 +174,7 @@ export function dashclaw(): ModelDef {
 }
 
 export function brambleback(): ModelDef {
-  const fur = "#3a5a22", face = "#2a3a14", spineC = "#5a3a1a", tip = "#c83a2a", eyeC = "#ff3a1e"; // sheet: a thorny green bramble beast
+  const fur = "#448028", face = "#2a3a14", spineC = "#6a4820", tip = "#d84830", eyeC = "#ff4a28"; // BRAM_FID
   const body = paint2(blob(0.55, 0.42, 0.6, 1, 0.06), "#5a4028", fur, -0.3, 0.2, 1);
   const muzzle = T(paint(blob(0.24, 0.2, 0.2, 2, 0.03), face, 0.05, 2), 0, -0.05, 0.5);
   const nose = T(paint(blob(0.07, 0.06, 0.05, 3, 0), "#2a1a12", 0.02, 3), 0, 0, 0.7);
