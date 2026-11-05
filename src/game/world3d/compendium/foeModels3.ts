@@ -12,7 +12,7 @@ const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
 
 export function hogbrute(): ModelDef {
-  const skin = "#b8402a", belly = "#d87050", snoutC = "#8a2a1e", vest = "#4a3020", strap = "#3a2414", bone = "#efe4c8", tuskC = "#fff4dc";
+  const skin = "#c84830", belly = "#e88058", snoutC = "#9a3224", vest = "#5a4030", strap = "#3a2414", bone = "#f5ecd4", tuskC = "#fff8e8"; // HOG_FID
   const torso = paint2(lathe([[0, 0], [0.42, 0.02], [0.55, 0.24], [0.56, 0.5], [0.48, 0.74], [0.34, 0.88], [0, 0.92]], 12), belly, skin, 0.1, 0.6, 1);
   const vestG = paint(lathe([[0.57, 0.36], [0.58, 0.58], [0.5, 0.8], [0.38, 0.9]], 12), vest, 0.1, 2);
   const belt = T(paint(lathe([[0.57, 0], [0.58, 0.1], [0.56, 0.12]], 12), strap, 0.06, 3), 0, 0.12, 0);
