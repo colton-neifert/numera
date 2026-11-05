@@ -96,7 +96,7 @@ function batFid(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
     ell([0, 0, 0], [0.28, 0.27, 0.25], p.fur, { lump: 0.007, freq: 31, groove: 0.4, pbr: "fur" }),
     ell([0, -0.2, -0.02], [0.2, 0.14, 0.18], p.fur, { k: 0.08, lump: 0.007, freq: 31, groove: 0.4, pbr: "fur" }),
     ell([0, -0.12, 0.16], [0.18, 0.16, 0.1], p.belly, { paint: true, k: 0.06 }),
-    ...(kind === "frostwing" ? [] : both([ell([0.1, 0.14, 0.2], [0.1, 0.028, 0.05], p.furD, { k: 0.03, rot: [0, 0, 0.5] })])), // FROST_FID: no angry brow
+    ...(kind === "flitwing" ? both([ell([0.1, 0.14, 0.2], [0.1, 0.028, 0.05], p.furD, { k: 0.03, rot: [0, 0, 0.5] })]) : []), // FROST/CINDER: softer face
     ell([0, 0.02, 0.24], [0.07, 0.05, 0.05], p.fur, { k: 0.04 }),
     ...both([ell([0.025, 0.03, 0.285], [0.012, 0.012, 0.012], "#05030a", { sub: true, k: 0.005 })]),
     // mouth: a wide open snarl
@@ -120,7 +120,7 @@ function batFid(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
     const pu = surf(paint(blob(0.014, 0.045, 0.012, 7, 0, 8, 6), "#100604", 0.02, 7), "wet");
     T(pu, 0, 0, 0.03);
     const parts = [w, pu];
-    if (kind !== "frostwing") {
+    if (kind === "flitwing") {
       // flit/cinder keep angry brow lid; frostwing card is round glowing eyes
       const lid = paint(blob(0.08, 0.026, 0.045, 8 + s, 0, 10, 6), p.furD, 0.03, 8);
       R(lid, 0, 0, s * 0.45);
