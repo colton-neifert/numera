@@ -14,7 +14,7 @@ const stub = () => paint(blob(0.01, 0.01, 0.01, 99, 0), "#000000", 0, 99);
 
 /** Whirlgust: snarling wind funnel (Tornado card). */
 export function whirlgust(): ModelDef {
-  const wind = "#a0c8e8", dark = "#406080", eyeC = "#ff4020", core = "#ffe080";
+  const wind = "#b0d8f0", dark = "#406080", eyeC = "#ff5030", core = "#fff090"; // WHIRL_FID
   const funnel = paint2(lathe([[0.08, 0], [0.18, 0.2], [0.35, 0.55], [0.55, 0.95], [0.7, 1.35], [0.75, 1.55], [0, 1.6]], 12), dark, wind, 0, 1.2, 1);
   const top = T(paint(blob(0.55, 0.12, 0.55, 2, 0.06), wind, 0.08, 2), 0, 1.55, 0);
   const glow = T(paint(blob(0.18, 0.08, 0.18, 3, 0), core, 0.05, 3), 0, 1.55, 0);
@@ -38,7 +38,7 @@ export function whirlgust(): ModelDef {
 
 /** Bubble Clutch: mean bubble cluster (Bubbles card). */
 export function bubbleclutch(): ModelDef {
-  const bub = "#60c8f0", dark = "#186080", eyeC = "#ff5020";
+  const bub = "#70d8f8", dark = "#186080", eyeC = "#ff6030"; // BUBBLE_FID
   const main = paint2(blob(0.4, 0.38, 0.4, 1, 0.08), "#a0e0ff", bub, -0.2, 0.25, 1);
   const eyes = [-1, 1].flatMap((s) => eye(0.07, eyeC, "#041018", 2 + s, s).map((g) => T(g, s * 0.14, 0.08, 0.35)));
   const brow = T(paint(blob(0.22, 0.04, 0.04, 4, 0), dark, 0.03, 4), 0, 0.18, 0.35);
