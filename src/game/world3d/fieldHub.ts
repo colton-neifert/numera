@@ -294,7 +294,7 @@ setRealmLeaveRedirect((x, z) => {
     (id === "east" && realm === "sled") ||
     (id === "se" && realm === "market") ||
     (id === "south" && realm === "deepwood") ||
-    (id === "ne" && realm === "waystone" && Math.hypot(x, z + 8) >= 160); // skip FAR_OUT → Oakstead Field
+    (id === "ne" && realm === "waystone"); // hub cut is the way home (incl. GAP_OUT / FAR_OUT)
   if (!ok) return null;
   const r = takeHubReturn();
   if (!r) return null;
