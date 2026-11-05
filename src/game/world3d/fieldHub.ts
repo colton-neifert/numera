@@ -20,6 +20,7 @@ import { sfx } from "../audio";
 import { WAY_SPAWN } from "./waystoneShape";
 import { MARKET } from "./marketShape";
 import { HUSH, HAMLET } from "./hidden";
+import { FAR_POND } from "./field";
 
 export type HubExit = {
   id: string;
@@ -101,13 +102,15 @@ const north = opening("north");
 const west = opening("west");
 const deer = opening("deer");
 const secret = opening("secret");
+const lake = opening("lake");
 
 const northHome = edge(north.a, -7.5);
 const westHome = edge(west.a, -7.5);
 const deerHome = edge(deer.a, -7.5);
 const secretHome = edge(secret.a, -7.5);
+const lakeHome = edge(lake.a, -7.5);
 
-export const HUB_EXIT_IDS = new Set(["north", "east", "south", "west", "ne", "nw", "se", "deer", "secret"]);
+export const HUB_EXIT_IDS = new Set(["north", "east", "south", "west", "ne", "nw", "se", "deer", "secret", "lake"]);
 
 export const HUB_EXITS: HubExit[] = [
   {
@@ -252,6 +255,28 @@ export const HUB_EXITS: HubExit[] = [
       xTo: secretHome.x,
       zTo: secretHome.z,
       yaw: yawRad(secret.a, false),
+    },
+  },
+  {
+    id: "lake",
+    name: "Far Pond",
+    halfMul: 0.72,
+    triggerOut: 2.4,
+    start: () => {
+      hubSurfaceFrom.id = "lake";
+      noteLastExit(fieldHome("lake"));
+      sfx.wind();
+      // South bank of Far Pond (inside hubLand north belt). Face the water.
+      beginRealm("surface", "Far Pond", FAR_POND.x, FAR_POND.z - 45, 0, false);
+    },
+    ret: {
+      x: FAR_POND.x,
+      z: FAR_POND.z - 55,
+      r: 3.8,
+      name: "Numeria Field",
+      xTo: lakeHome.x,
+      zTo: lakeHome.z,
+      yaw: yawRad(lake.a, false),
     },
   },
 ];

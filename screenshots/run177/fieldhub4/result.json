@@ -1,0 +1,8 @@
+{
+  "fails": 0,
+  "log": [
+    "PASS hub-count {\"n\":10,\"ids\":[\"north\",\"east\",\"south\",\"west\",\"ne\",\"nw\",\"se\",\"deer\",\"secret\",\"lake\"],\"hasLake\":true}",
+    "PASS lake-walk {\"realm\":\"surface\",\"name\":\"Far Pond\",\"fade\":0,\"warp\":false,\"x\":-248,\"z\":265.3,\"lastExit\":{\"id\":\"lake\",\"x\":38.047249831996226,\"z\":161.50893534302804,\"yaw\":0.22079632679489647},\"nearOk\":true,\"sawFade\":true,\"sawWarp\":true}",
+    "PASS lake-return {\"name\":\"Numeria Field\",\"fade\":0,\"warp\":false,\"x\":37.3,\"z\":158,\"lastExit\":{\"id\":\"lake\",\"x\":38.047249831996226,\"z\":161.50893534302804,\"yaw\":0.22079632679489647},\"home\":{\"x\":38.047249831996226,\"z\":161.50893534302804}}"
+  ]
+}
