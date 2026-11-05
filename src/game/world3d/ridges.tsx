@@ -182,6 +182,26 @@ function RidgeRocks() {
   );
 }
 
+/**
+ * Run 177 ARCH_ROCK: the arch piers / tunnel walls / lintels were plain boxes (flat faces, straight edges). Each is
+ * now a subdivided box pushed by smooth noise into a rough rock slab — same footprint (overlaps keep the passage
+ * sealed), no boxy silhouette. Cached by size.
+ */
+const SLABS = new Map<string, THREE.BufferGeometry>();
+function slab(w: number, h: number, d: number) {
+  const k = `${w.toFixed(1)}:${h.toFixed(1)}:${d.toFixed(1)}`;
+  let g = SLABS.get(k);
+  if (g) return g;
+  const seg = (v: number) => Math.max(2, Math.min(10, Math.round(v / 2.2)));
+  const b = new THREE.BoxGeometry(w, h, d, seg(w), seg(h), seg(d));
+  const amp = Math.min(0.9, Math.min(w, h, d) * 0.12);
+  g = subdivideRock(b.toNonIndexed(), { levels: 1, amp, freq: 0.16 });
+  smoothByPosition(g, 55);
+  g.computeBoundingSphere();
+  SLABS.set(k, g);
+  return g;
+}
+
 function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: number }) {
   if (o.kind === "climb") return null;
   const x = RIDGE_C.x + Math.cos(o.a) * r;
@@ -214,15 +234,15 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
       <group key={`pf${s}`}>
         {/* Solid pier block — sealed volume. */}
         <mesh position={[lx, midY, 0]} castShadow receiveShadow>
-          <boxGeometry args={[6.4, tall, depth * 1.05]} />
+          <primitive object={slab(6.4, tall, depth * 1.05)} attach="geometry" />
           <primitive object={rockSolidMaterial("#8a7252")} attach="material" />
         </mesh>
         <mesh position={[lx + s * 3.2, midY * 0.92, 0]} castShadow receiveShadow>
-          <boxGeometry args={[5.5, tall * 0.95, depth * 1.05]} />
+          <primitive object={slab(5.5, tall * 0.95, depth * 1.05)} attach="geometry" />
           <primitive object={rockSolidMaterial("#9a8268")} attach="material" />
         </mesh>
         <mesh position={[lx + s * 5.8, midY * 0.88, 0]} castShadow receiveShadow>
-          <boxGeometry args={[4.2, tall * 0.9, depth * 1.0]} />
+          <primitive object={slab(4.2, tall * 0.9, depth * 1.0)} attach="geometry" />
           <primitive object={rockSolidMaterial("#8a7252")} attach="material" />
         </mesh>
         {/* Surface dress rocks (fully overlapping the solid). */}
@@ -265,12 +285,12 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
         return (
           <group key={`iw${s}`}>
             <mesh position={[lx, midY, 0]} castShadow receiveShadow>
-              <boxGeometry args={[3.2, top - foot, depth * 1.1]} />
+              <primitive object={slab(3.2, top - foot, depth * 1.1)} attach="geometry" />
               <primitive object={rockSolidMaterial("#8a7252")} attach="material" />
             </mesh>
             {/* Corner plugs at lintel join. */}
             <mesh position={[lx, h + 0.4, 0]} castShadow receiveShadow>
-              <boxGeometry args={[4.0, 3.5, depth * 1.1]} />
+              <primitive object={slab(4.0, 3.5, depth * 1.1)} attach="geometry" />
               <primitive object={rockSolidMaterial("#9a8268")} attach="material" />
             </mesh>
           </group>
@@ -278,11 +298,11 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
       })}
       {/* Solid lintel / vault plug — one sealed span. */}
       <mesh position={[0, h * 0.92, 0]} castShadow receiveShadow>
-        <boxGeometry args={[open + 9.5, 5.6, depth * 1.12]} />
+        <primitive object={slab(open + 9.5, 5.6, depth * 1.12)} attach="geometry" />
         <primitive object={rockSolidMaterial(stone)} attach="material" />
       </mesh>
       <mesh position={[0, h * 1.2, depth * 0.04]} castShadow receiveShadow>
-        <boxGeometry args={[open + 7.0, 4.0, depth * 1.0]} />
+        <primitive object={slab(open + 7.0, 4.0, depth * 1.0)} attach="geometry" />
         <primitive object={rockSolidMaterial("#9a8268")} attach="material" />
       </mesh>
       {/* Vault dress rocks overlapping the solid lintel. */}
