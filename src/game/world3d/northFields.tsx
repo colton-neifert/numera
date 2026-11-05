@@ -89,19 +89,32 @@ function useDressing() {
         if (s > 1) solids.push({ x, z, r: s * 0.8 });
         n++;
       }
-      for (let k = 0; k < 140 && tufts.length < (A === AREAS[0] ? 170 : 340); k++) {
-        const [cx, cz] = pick();
-        if (!free(cx, cz, near, 2)) continue;
-        const hue = hues[Math.floor(rnd() * hues.length)]!;
-        const m = 6 + Math.floor(rnd() * 8);
+      // Run 177 GRASS_BASE: tufts hug bush/rock feet only, varied greens (no open scatter).
+      const greens = ["#3a5a28", "#4a8a34", "#6aaa3a", "#2a6a4a", "#5a7a32"];
+      for (const b of bushes) {
+        const m = 2 + Math.floor(rnd() * 2);
         for (let j = 0; j < m; j++) {
-          const x = cx + (rnd() - 0.5) * 7;
-          const z = cz + (rnd() - 0.5) * 7;
-          if (!free(x, z, near, 1.5)) continue;
+          const a = rnd() * Math.PI * 2;
+          const rad = b.sx * 0.55 + 0.3 + rnd() * 0.35;
+          const x = b.x + Math.cos(a) * rad;
+          const z = b.z + Math.sin(a) * rad;
+          if (!free(x, z, near, 1.2)) continue;
           const y = heightAt(x, z);
-          const s = 0.7 + rnd() * 0.7;
-          tufts.push({ x, y: y - 0.04, z, sx: s, sy: s, sz: s, ry: rnd() * 6, c: rnd() > 0.5 ? "#4f8a3c" : "#5d9a44" });
-          buds.push({ x: x + (rnd() - 0.5) * 0.2, y: y + 0.4 * s, z: z + (rnd() - 0.5) * 0.2, sx: 1, sy: 1, sz: 1, ry: 0, c: hue });
+          const s = 0.5 + rnd() * 0.45;
+          tufts.push({ x, y: y - 0.04, z, sx: s, sy: s * (0.85 + rnd() * 0.3), sz: s, ry: rnd() * 6, c: greens[Math.floor(rnd() * greens.length)]! });
+        }
+      }
+      for (const rk of rocks) {
+        const m = 1 + Math.floor(rnd() * 2);
+        for (let j = 0; j < m; j++) {
+          const a = rnd() * Math.PI * 2;
+          const rad = rk.sx * 0.4 + 0.35;
+          const x = rk.x + Math.cos(a) * rad;
+          const z = rk.z + Math.sin(a) * rad;
+          if (!free(x, z, near, 1.2)) continue;
+          const y = heightAt(x, z);
+          const s = 0.5 + rnd() * 0.4;
+          tufts.push({ x, y: y - 0.04, z, sx: s, sy: s, sz: s, ry: rnd() * 6, c: greens[Math.floor(rnd() * greens.length)]! });
         }
       }
     }

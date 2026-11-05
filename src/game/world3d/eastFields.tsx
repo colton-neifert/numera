@@ -98,24 +98,21 @@ function useDressing() {
       rocks.push({ x, y: heightAt(x, z) + s * 0.25, z, sx: s * 1.2, sy: s * 0.75, sz: s, ry: rnd() * 6, c: rnd() > 0.5 ? "#a88a6b" : "#9d7d55" });
       if (s > 0.8) solids.push({ x, z, r: s * 0.95 });
     }
-    // Wildflower drifts: a few dozen centres, tufts and buds clustered round each.
+    // Run 177 GRASS_BASE: blades only hug rock feet (no open-field scatter). Varied greens.
     const tufts: Inst[] = [];
     const buds: Inst[] = [];
-    const hues = ["#f3eedc", "#f2cf4a", "#b48ad6", "#e98a7a"];
-    for (let k = 0; k < 300 && tufts.length < 340; k++) {
-      const cx = 40 + rnd() * 190;
-      const cz = -30 + rnd() * 200;
-      if (!freeField(cx, cz)) continue;
-      const hue = hues[Math.floor(rnd() * hues.length)]!;
-      const n = 6 + Math.floor(rnd() * 8);
+    const greens = ["#3a5a28", "#4a8a34", "#6aaa3a", "#2a6a4a", "#5a7a32"];
+    for (const rk of rocks) {
+      const n = 2 + Math.floor(rnd() * 3);
       for (let j = 0; j < n; j++) {
-        const x = cx + (rnd() - 0.5) * 7;
-        const z = cz + (rnd() - 0.5) * 7;
+        const a = rnd() * Math.PI * 2;
+        const rad = (rk.sx + rk.sz) * 0.35 + 0.35 + rnd() * 0.4;
+        const x = rk.x + Math.cos(a) * rad;
+        const z = rk.z + Math.sin(a) * rad;
         if (!freeField(x, z)) continue;
         const y = heightAt(x, z);
-        const s = 0.7 + rnd() * 0.7;
-        tufts.push({ x, y: y - 0.04, z, sx: s, sy: s, sz: s, ry: rnd() * 6, c: rnd() > 0.5 ? "#4f8a3c" : "#5d9a44" });
-        buds.push({ x: x + (rnd() - 0.5) * 0.2, y: y + 0.4 * s, z: z + (rnd() - 0.5) * 0.2, sx: 1, sy: 1, sz: 1, ry: 0, c: hue });
+        const s = 0.55 + rnd() * 0.45;
+        tufts.push({ x, y: y - 0.04, z, sx: s, sy: s * (0.85 + rnd() * 0.3), sz: s, ry: rnd() * 6, c: greens[Math.floor(rnd() * greens.length)]! });
       }
     }
     return { rocks, tufts, buds, solids };

@@ -5,7 +5,7 @@ import { live } from "../live";
 import { sfx } from "../../audio";
 import { spawnClippings } from "../longGrass";
 import { atmo, gfxLevel } from "./atmo";
-import { grassBlock, landMul, sampleGrass, sampleH, seeded, vnoise } from "./grid";
+import { grassBlock, grassHug, landMul, sampleGrass, sampleH, seeded, vnoise } from "./grid";
 import { GROUND, groundShade, turfColor, turfTint, turfWarm } from "./palette";
 
 /**
@@ -33,16 +33,16 @@ type Tier = {
 };
 
 const TIERS_HIGH: Tier[] = [
-  { id: "a", tile: 14, radius: 22, density: 3.6, fadeIn: [-2, -1], fadeOut: [14, 22], blades: 3, width: 0.06, height: 0.3, spread: 0.13, segs: 1 },
-  { id: "b", tile: 28, radius: 64, density: 0.8, fadeIn: [12, 22], fadeOut: [46, 64], blades: 3, width: 0.16, height: 0.36, spread: 0.32, segs: 1 },
-  { id: "f", tile: 28, radius: 48, density: 0.15, fadeIn: [-2, -1], fadeOut: [34, 48], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
+  // Run 177 GRASS_BASE: sparse base-hugging only (was density 3.6 open field).
+  { id: "a", tile: 16, radius: 28, density: 0.55, fadeIn: [-2, -1], fadeOut: [18, 28], blades: 4, width: 0.07, height: 0.32, spread: 0.16, segs: 1 },
+  { id: "f", tile: 20, radius: 32, density: 0.06, fadeIn: [-2, -1], fadeOut: [22, 32], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
 ];
 
 /** Software / iPad path: one short layer, close to the player, so the meadow is still green. */
 const TIERS_LOW: Tier[] = [
-  { id: "a", tile: 16, radius: 30, density: 2.2, fadeIn: [-2, -1], fadeOut: [22, 32], blades: 2, width: 0.07, height: 0.26, spread: 0.14, segs: 1 },
-  // A few flower specks near the player (mostly in the warm patches): tiny instance counts, short range.
-  { id: "f", tile: 16, radius: 24, density: 0.22, fadeIn: [-2, -1], fadeOut: [16, 24], blades: 1, width: 0.18, height: 0.6, spread: 0, segs: 1, flower: true },
+  // iPad: even leaner base clumps only.
+  { id: "a", tile: 18, radius: 26, density: 0.35, fadeIn: [-2, -1], fadeOut: [18, 26], blades: 3, width: 0.07, height: 0.26, spread: 0.14, segs: 1 },
+  { id: "f", tile: 18, radius: 20, density: 0.05, fadeIn: [-2, -1], fadeOut: [14, 20], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
 ];
 
 /** A clump of tapered, forward-curving blades. uv.y = height along the blade. */
@@ -280,19 +280,18 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     const r1 = rnd();
     const r2 = rnd();
     const r3 = rnd();
+    if (!grassHug(x, z)) continue; // Run 177: open ground has no 3D blades
     let m = sampleGrass(x, z);
     if (m > 0) m *= grassBlock(x, z);
-    // Grass grows in patches with bare turf between them, so the terrain shape still reads.
-    const clump = vnoise(x * 0.085 + 3.1, z * 0.085 - 7.3);
-    const inPatch = Math.max(0, Math.min(1, (clump - 0.42) / 0.2));
+    const clump = vnoise(x * 0.22 + 3.1, z * 0.22 - 7.3);
+    const inPatch = Math.max(0, Math.min(1, (clump - 0.28) / 0.35));
     const warm = turfWarm(x, z);
     if (t.flower) {
-      // Flowers gather in drifts, at the edges of the grass patches, and speckle the warm sun-dried patches.
       const drift = vnoise(x * 0.045 + 40, z * 0.045 - 12);
       const sunny = Math.max(0, (warm - 0.55) * 2.6);
       m *= Math.max(Math.max(0, (drift - 0.48) * 3.2), 0.07 + sunny * 2.4) * (0.3 + inPatch * 0.7);
     } else {
-      m *= 0.06 + inPatch * 0.94;
+      m *= 0.35 + inPatch * 0.65;
     }
     if (r1 >= m) continue;
     const y = sampleH(x, z);
@@ -308,9 +307,14 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     par[n * 4 + 3] = rnd();
     turfTint(x, z, turfColor(groundShade(x, z), _col));
     landMul(x, z, _mul);
-    root[n * 3] = Math.min(1, _col.r * _mul[0]);
-    root[n * 3 + 1] = Math.min(1, _col.g * _mul[1]);
-    root[n * 3 + 2] = Math.min(1, _col.b * _mul[2]);
+    // Payton: clump color variation — dark olive, bright yellow-green, mossy teal hints (not one flat green).
+    const varN = vnoise(x * 1.7 + 11, z * 1.7 - 5);
+    const tintR = varN < 0.33 ? 0.82 : varN < 0.66 ? 1.05 : 0.7;
+    const tintG = varN < 0.33 ? 0.9 : varN < 0.66 ? 1.12 : 1.0;
+    const tintB = varN < 0.33 ? 0.7 : varN < 0.66 ? 0.65 : 0.95;
+    root[n * 3] = Math.min(1, _col.r * _mul[0] * tintR);
+    root[n * 3 + 1] = Math.min(1, _col.g * _mul[1] * tintG);
+    root[n * 3 + 2] = Math.min(1, _col.b * _mul[2] * tintB);
     if (y < minY) minY = y;
     if (y > maxY) maxY = y;
     n++;

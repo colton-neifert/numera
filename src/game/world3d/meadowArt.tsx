@@ -46,6 +46,7 @@ import { LushRiver } from "./lush/water";
 import { RIVER, STREAM } from "./lush/waterRuns";
 import { RidgeTunnel, SpringHead } from "./waterArt";
 import { LushGrass } from "./lush/grass";
+import { MossPatches } from "./mossPatches";
 import { LushForest, LushTreeClock, trunkRadius, type TreeSpec } from "./lush/trees";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -2226,6 +2227,7 @@ export function MeadowArt() {
         <LushTreeClock fade />
         {/* Patchy, governor-thinned grass on every tier; the low tier is one short layer near the hero. */}
         <LushGrass />
+        <MossPatches />
         <LongGrass />
         {/* Run 153 OAKSTEAD_FIELD: the castle stands only in Oakstead Field (drawn while you are there). */}
         <InsideCastleWall>

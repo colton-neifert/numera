@@ -1,4 +1,5 @@
-import { JAIL_Z, KEEP_Z, TERRAIN_REV, VZ, fieldHeight, housePads, onStreamBridge, pathU, pondU, ROCKS, rockRadius, rockGone } from "../field";
+import { JAIL_Z, KEEP_Z, TERRAIN_REV, VX, VZ, VR, fieldHeight, housePads, onStreamBridge, pathU, pondU, ROCKS, rockRadius, rockGone, treeSolids } from "../field";
+import { RIDGE_C, RIDGE_RX, RIDGE_RZ, ellipseR } from "../ridgeData";
 import { LANDS, landW, riverU } from "../lands";
 import { waterU, creekU, waterSurfaceAt } from "./waterRuns";
 
@@ -147,6 +148,47 @@ function rocksNear(x: number, z: number) {
   return rockBuckets;
 }
 
+
+/**
+ * Run 177 GRASS_BASE (Payton): 3D blades only hug bases — houses, trees, rocks, ridge/cliff feet, village tree-belt.
+ * Open meadow stays the green ground texture alone (cheaper on iPad).
+ */
+export function grassHug(x: number, z: number) {
+  for (const p of housePads()) {
+    const d = Math.hypot(x - p.x, z - p.z) - Math.max(p.hx, p.hz);
+    if (d < 2.4) return 1;
+  }
+  const vd = Math.hypot(x - VX, z - VZ);
+  if (vd > VR - 5 && vd < VR + 12) return 1; // Oakstead tree belt
+  const a = Math.atan2(z - RIDGE_C.z, x - RIDGE_C.x);
+  const rad = ellipseR(a, RIDGE_RX, RIDGE_RZ);
+  const dR = Math.hypot(x - RIDGE_C.x, z - RIDGE_C.z);
+  if (dR > rad - 9 && dR < rad - 0.8) return 1; // cliff/ridge base inside the ring
+  // Tree trunks from registered solids
+  for (const list of treeSolids.values()) {
+    for (const tr of list) {
+      if (Math.hypot(x - tr.x, z - tr.z) < tr.r + 1.8) return 1;
+    }
+  }
+  // Rock bases (tops get moss separately; blades hug the foot)
+  const B = rocksNear(x, z);
+  const ix = Math.floor(x / 8);
+  const iz = Math.floor(z / 8);
+  for (let i = ix - 1; i <= ix + 1; i++)
+    for (let j = iz - 1; j <= iz + 1; j++) {
+      const list = B.get(`${i},${j}`);
+      if (!list) continue;
+      for (const r of list) {
+        if (rockGone(r.x, r.z)) continue;
+        const d = Math.hypot(x - r.x, z - r.z);
+        if (d > r.r * 0.85 && d < r.r + 1.6) return 1;
+      }
+    }
+  // Wet pond/creek banks
+  if (pondU(x, z) > 0.02 && pondU(x, z) < 0.55) return 1;
+  return 0;
+}
+
 /**
  * Exact-point veto for one blade. sampleGrass is bilinear over a 1.5 m grid, so a 2-3 m road, a rock or a house
  * edge between grid points still got grass (probe: 593 road, 250 rock, 6168 house-floor leaks). 0 = no blade.
@@ -235,4 +277,4 @@ export function seeded(n: number) {
 }
 
 // QA probes (screenshots/_grassleak.mjs) read the app's own instance: the bare boxes are set at meadowArt import.
-if (typeof window !== "undefined") (window as unknown as { __grass?: object }).__grass ??= { sampleGrass, grassBlock };
+if (typeof window !== "undefined") (window as unknown as { __grass?: object }).__grass ??= { sampleGrass, grassBlock, grassHug };
