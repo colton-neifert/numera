@@ -1,4 +1,4 @@
-Run 177 day block — 2026-11-05 ~12:55 PM CT (America/Chicago) — through 3 PM CT
+Run 177 day block — 2026-11-05 ~12:57 PM CT (America/Chicago) — through 3 PM CT
 
 DONE this block
 1) Hero polish 3 (HERO_FID3) — DONE earlier (c1b0c4c)
@@ -8,25 +8,28 @@ DONE this block
    Tuskrump, Snapvine, Hopplegs, Flitwing/Shellbug, Stingtail/Grit Ant/Webskitter,
    Finfolk Spearman (152d86b).
 
-   This resume (~12:40–12:55 PM CT):
-   Hisslet      02ecf18  screenshots/run177/hisslet-fid/side-by-side.png
-                (teal+gold belly, slit pupils; parallel HISS_FID + this run deploy)
-   Grubgob      56b1320  screenshots/run177/grubgob-fid/side-by-side.png
-                (yellow-orange eyes, flat teeth, light loincloth+buckle, forehead horn;
-                 keeps v3 crouch / empty hands / hanging arms)
-   Magmahulk    bf1b798  screenshots/run177/magmahulk-fid/side-by-side.png
-                (darker charcoal rock, thinner bright lava cracks, bigger eyes)
-   Hogbrute     cfc38600 screenshots/run177/hogbrute-fid/side-by-side.png
-                (yellow horns vs Moblin card)
-   Rubblehulk   fd23e892 screenshots/run177/rubblehulk-fid/side-by-side.png
-                (sheet vs Rock Golem; HULK v3 solid body)
+   This resume (~12:40 PM CT onward):
+   Hisslet       02ecf18  screenshots/run177/hisslet-fid/side-by-side.png
+                 (teal+gold belly vs Snake card; slit pupils; HISS_FID)
+   Grubgob       56b1320  screenshots/run177/grubgob-fid/side-by-side.png
+                 (Bokoblin: yellow-orange eyes, flat teeth, light loincloth+buckle,
+                  forehead horn; keeps v3 crouch / empty hands / hanging arms)
+   Magmahulk     bf1b798  screenshots/run177/magmahulk-fid/side-by-side.png
+                 (darker charcoal rock, thinner bright lava cracks, bigger eyes)
+   Hogbrute      cfc38600 screenshots/run177/hogbrute-fid/side-by-side.png
+   Rubblehulk    fd23e892 screenshots/run177/rubblehulk-fid/side-by-side.png
+   Coilcrusher   13594cb4 screenshots/run177/coilcrusher-fid/side-by-side.png
+   Cairntitan    8e1b73cf screenshots/run177/cairntitan-fid/side-by-side.png
+   Snapshell/Ropesnap 10c2a4d2 sheets under *-fid/
 
-   Also shipped by parallel day work this hour: Lanternwisp, Gulpblob, Dashclaw, Rookbeak.
+   Parallel day work this hour also: Lanternwisp, Gulpblob, Dashclaw, Rookbeak.
 
 CHECKS
 - tsc clean on ship; npm test 431/431 when src changed
 - LIVE https://numera.hppth.com @ HEAD after each deploy-hp.sh
+  Latest intended: releases/*-10c2a4d (or HEAD after this STATUS)
 
 NEXT (continue to 3 PM CT)
-- More missing *-fid/side-by-side.png: Coilcrusher, Cairntitan, Snapshell/Boulderback,
-  Ropesnap, Brambleback, Ironback, Buzzbee, Needlewasp, Rattlebones, Stonesentry, etc.
+- Remaining *-fid without side-by-side: Brambleback, Buzzbee, Cinderwing,
+  Emberhop, Frostwing, Needlewasp, Rattlebones, Stonesentry; plus Boulderback,
+  Ironback, Broodweaver, etc.
