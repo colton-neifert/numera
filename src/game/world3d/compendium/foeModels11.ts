@@ -13,7 +13,7 @@ const fangRow = (n: number, w: number, len: number, y: number, z: number, col: s
 
 /** Rubblehulk: piled grey boulder golem (Rock Golem card). Bombs crack it. */
 export function rubblehulk(): ModelDef {
-  const stone = "#7a7868", dark = "#3a3830", moss = "#4a6a38", eyeC = "#ff8020";
+  const stone = "#8a8878", dark = "#3a3830", moss = "#528040", eyeC = "#ff9030"; // RUBBLE_FID
   const rocks = [
     T(paint(blob(0.55, 0.4, 0.5, 1, 0.08), stone, 0.08, 1), 0, 0.35, 0),
     T(paint(blob(0.4, 0.35, 0.38, 2, 0.07), dark, 0.07, 2), -0.25, 0.7, 0.1),
@@ -48,7 +48,7 @@ export function rubblehulk(): ModelDef {
 
 /** Cairn Titan: tall stacked-stone talus with ore weak point (Stone Talus card). */
 export function cairntitan(): ModelDef {
-  const stone = "#8a8678", dark = "#4a4638", ore = "#40e0ff", eyeC = "#ff5020";
+  const stone = "#9a9688", dark = "#4a4638", ore = "#50f0ff", eyeC = "#ff6030"; // CAIRN_FID
   const base = paint2(lathe([[0, 0], [0.7, 0.02], [0.75, 0.25], [0.65, 0.55], [0.5, 0.85]], 12), dark, stone, 0, 0.6, 1);
   const mid = T(paint2(blob(0.55, 0.4, 0.5, 2, 0.06), dark, stone, -0.2, 0.2, 2), 0, 1.05, 0);
   const top = T(paint(blob(0.42, 0.35, 0.4, 3, 0.05), stone, 0.07, 3), 0, 1.55, 0);
