@@ -1,0 +1,9 @@
+{
+  "fails": 0,
+  "log": [
+    "PASS ne-load {\"realm\":\"waystone\",\"name\":\"Waystone Hollow\",\"fade\":0,\"warp\":false,\"x\":6800,\"z\":6787.9,\"nearOk\":true}",
+    "PASS nw-load {\"realm\":\"oldroot\",\"name\":\"Oldroot Cave\",\"fade\":0,\"warp\":false,\"x\":2400,\"z\":2400.4,\"nearOk\":true}",
+    "PASS se-load {\"realm\":\"market\",\"name\":\"The Market\",\"fade\":0,\"warp\":false,\"x\":5400,\"z\":5280.1,\"nearOk\":true}",
+    "PASS north-load {\"realm\":\"surface\",\"name\":\"The Mountain Pass\",\"fade\":0,\"warp\":false,\"x\":-6,\"z\":266.6,\"nearOk\":true}"
+  ]
+}
