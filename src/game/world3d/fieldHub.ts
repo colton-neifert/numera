@@ -19,6 +19,7 @@ import { SLED, SLED_TOP } from "./sledShape";
 import { sfx } from "../audio";
 import { WAY_SPAWN } from "./waystoneShape";
 import { MARKET } from "./marketShape";
+import { HUSH, HAMLET } from "./hidden";
 
 export type HubExit = {
   id: string;
@@ -98,11 +99,15 @@ function opening(id: string) {
 
 const north = opening("north");
 const west = opening("west");
+const deer = opening("deer");
+const secret = opening("secret");
 
 const northHome = edge(north.a, -7.5);
 const westHome = edge(west.a, -7.5);
+const deerHome = edge(deer.a, -7.5);
+const secretHome = edge(secret.a, -7.5);
 
-export const HUB_EXIT_IDS = new Set(["north", "east", "south", "west", "ne", "nw", "se"]);
+export const HUB_EXIT_IDS = new Set(["north", "east", "south", "west", "ne", "nw", "se", "deer", "secret"]);
 
 export const HUB_EXITS: HubExit[] = [
   {
@@ -203,6 +208,50 @@ export const HUB_EXITS: HubExit[] = [
       armHubReturn("se");
       sfx.creak();
       beginRealm("market", "The Market", MARKET.x, MARKET.z - 28 + 4.5 /* south lane end (market.tsx) */, Math.PI, true);
+    },
+  },
+  {
+    id: "deer",
+    name: "Hush Wood",
+    halfMul: 0.72,
+    triggerOut: 2.4,
+    start: () => {
+      hubSurfaceFrom.id = "deer";
+      noteLastExit(fieldHome("deer"));
+      sfx.wind();
+      // On the deer trail east of the hush bowl (bowl rim blocks HUSH center). No walk-in —
+      // walking west after the fade shoved him back through the ridge cut.
+      beginRealm("surface", "Hush Wood", HUSH.x + 28, HUSH.z, Math.PI / 2, false);
+    },
+    ret: {
+      x: HUSH.x + 32,
+      z: HUSH.z,
+      r: 3.6,
+      name: "Numeria Field",
+      xTo: deerHome.x,
+      zTo: deerHome.z,
+      yaw: yawRad(deer.a, false),
+    },
+  },
+  {
+    id: "secret",
+    name: "Hidden Hamlet",
+    halfMul: 0.72,
+    triggerOut: 2.4,
+    start: () => {
+      hubSurfaceFrom.id = "secret";
+      noteLastExit(fieldHome("secret"));
+      sfx.creak();
+      beginRealm("surface", "Hidden Hamlet", HAMLET.x + 6, HAMLET.z, Math.PI / 2, false);
+    },
+    ret: {
+      x: HAMLET.x + 10,
+      z: HAMLET.z,
+      r: 3.6,
+      name: "Numeria Field",
+      xTo: secretHome.x,
+      zTo: secretHome.z,
+      yaw: yawRad(secret.a, false),
     },
   },
 ];

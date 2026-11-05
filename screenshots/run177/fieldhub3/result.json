@@ -1,0 +1,7 @@
+{
+  "fails": 0,
+  "log": [
+    "PASS deer-load {\"realm\":\"surface\",\"name\":\"Hush Wood\",\"fade\":0,\"warp\":false,\"x\":-167.7,\"z\":-228.1,\"lastExit\":{\"id\":\"deer\",\"x\":-98.08051477528018,\"z\":-196.76190139976083,\"yaw\":3.6207963267948964},\"nearOk\":true}",
+    "PASS secret-load {\"realm\":\"surface\",\"name\":\"Hidden Hamlet\",\"fade\":0,\"warp\":false,\"x\":-146,\"z\":-230,\"lastExit\":{\"id\":\"secret\",\"x\":-150.43121520208507,\"z\":-160.3065452768253,\"yaw\":3.9207963267948966},\"nearOk\":true}"
+  ]
+}

@@ -16,9 +16,9 @@ export const OPENINGS: Opening[] = [
   { id: "east", a: 0.05, half: 0.055, name: "The Stone Road", kind: "brick" },
   { id: "south", a: -1.35, half: 0.058, name: "The Hollow", kind: "hollow" },
   { id: "west", a: Math.PI * 0.92, half: 0.05, name: "The West Gate", kind: "river" },
-  { id: "secret", a: -2.35, half: 0.04, name: "The Side Cave", kind: "cave" },
+  { id: "secret", a: -2.35, half: 0.04, name: "Hidden Hamlet", kind: "cave" },
   // Run 116: the deer trail from the west fields to the hush wood crossed the ring with no way through.
-  { id: "deer", a: -2.05, half: 0.062, name: "The Deer Trail", kind: "cave" },
+  { id: "deer", a: -2.05, half: 0.062, name: "Hush Wood", kind: "cave" },
   // Run 177 FIELD_HUB b2: more hub cuts (fade-load areas; see fieldHub.ts).
   { id: "ne", a: 0.95, half: 0.05, name: "Waystone Hollow", kind: "pass" },
   { id: "nw", a: 2.3, half: 0.05, name: "Oldroot Cave", kind: "hollow" },
