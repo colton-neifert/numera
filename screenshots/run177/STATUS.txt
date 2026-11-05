@@ -4,7 +4,7 @@ DONE this block
 1) Hero polish 3 (HERO_FID3) — DONE earlier (c1b0c4c)
 
 2) Creature fidelity — ALL wired modelFor species now have *-fid/side-by-side.png
-   Priority queue (this resume): Hisslet 02ecf18 · Grubgob 56b1320 · Magmahulk bf1b798
+   Priority queue (this resume): Hisslet 02ecf18 (+ HISS_FID2 polish) · Grubgob 56b1320 · Magmahulk bf1b798
    Plus Hogbrute, Rubblehulk, Coilcrusher, Cairntitan, Snapshell/Ropesnap,
    Boulderback/Ironback/Maskedgob, Broodweaver/Hangspinner/Shambler, Reedarcher
    (and parallel fill of remaining dungeon/set foes through FINSPEAR/CRAG/GLOOM/…).
