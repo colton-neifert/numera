@@ -160,7 +160,7 @@ export function gulpblob(): ModelDef {
 }
 
 export function shambler(): ModelDef {
-  const clay = "#7a7060", dark = "#4a4438", wrap = "#a89a80", glow = "#ff5a1e";
+  const clay = "#8a8070", dark = "#4a4438", wrap = "#b8aa90", glow = "#ff6a28"; // SHAM_FID
   const torso = paint2(lathe([[0, 0], [0.3, 0.02], [0.38, 0.24], [0.4, 0.5], [0.36, 0.7], [0.26, 0.84], [0, 0.88]], 10), dark, clay, 0.1, 0.7, 1);
   const wraps = [0, 1, 2, 3].map((i) => T(R(paint(lathe([[0.4 - i * 0.01, 0], [0.41, 0.06], [0.4, 0.08]], 10), wrap, 0.08, 2 + i), i % 2 ? 0.2 : -0.2, 0, 0), 0, 0.15 + i * 0.18, 0));
   const ribsC = [0, 1, 2].map((i) => T(paint(blob(0.22 - i * 0.03, 0.025, 0.05, 6 + i, 0), dark, 0.04, 6 + i), 0, 0.5 + i * 0.09, 0.34));
