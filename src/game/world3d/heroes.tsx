@@ -417,35 +417,43 @@ export function HeroBomb({ scale = 1 }: { scale?: number }) {
 const CLOAK = "#4a3828";
 const CLOAK_IN = "#3a2a1c";
 export function HeroCape() {
+  // Run 177 HERO_FID2: layered flat panels — hood down, back + sides taper to knees (concept silhouette).
   return (
     <group>
-      {/* Hood resting on upper back / shoulders — flat planes, not a sphere blob */}
-      <mesh position={[0, 0.55, 0.16]} rotation={[0.35, 0, 0]} castShadow>
-        <boxGeometry args={[0.48, 0.14, 0.22]} />
+      <mesh position={[0, 0.56, 0.14]} rotation={[0.4, 0, 0]} castShadow>
+        <boxGeometry args={[0.44, 0.12, 0.2]} />
         {lamb(CLOAK, { kind: "cloth", flat: true })}
       </mesh>
-      <mesh position={[0, 0.48, 0.22]} rotation={[0.55, 0, 0]} castShadow>
-        <boxGeometry args={[0.4, 0.1, 0.16]} />
-        {lamb(shade(CLOAK, 0.05), { kind: "cloth", flat: true })}
+      <mesh position={[0, 0.5, 0.2]} rotation={[0.62, 0, 0]} castShadow>
+        <boxGeometry args={[0.36, 0.08, 0.14]} />
+        {lamb(shade(CLOAK, 0.06), { kind: "cloth", flat: true })}
       </mesh>
-      {/* Back drape — tapered toward knees */}
-      <mesh position={[0, -0.05, 0.24]} rotation={[0.08, 0, 0]} castShadow>
-        <boxGeometry args={[0.46, 1.05, 0.05]} />
+      <mesh position={[0, 0.12, 0.22]} rotation={[0.06, 0, 0]} castShadow>
+        <boxGeometry args={[0.42, 0.72, 0.045]} />
         {lamb(CLOAK, { kind: "cloth", flat: true })}
       </mesh>
-      <mesh position={[0, -0.05, 0.21]} rotation={[0.08, 0, 0]}>
-        <boxGeometry args={[0.4, 0.98, 0.02]} />
+      <mesh position={[0, -0.28, 0.2]} rotation={[0.04, 0, 0]} castShadow>
+        <boxGeometry args={[0.36, 0.42, 0.04]} />
+        {lamb(shade(CLOAK, -0.04), { kind: "cloth", flat: true })}
+      </mesh>
+      <mesh position={[0, 0.05, 0.19]} rotation={[0.06, 0, 0]}>
+        <boxGeometry args={[0.36, 0.9, 0.018]} />
         {lamb(CLOAK_IN, { kind: "cloth", flat: true })}
       </mesh>
       {([-1, 1] as const).map((sd) => (
-        <mesh key={sd} position={[sd * 0.24, 0.02, 0.14]} rotation={[0.1, sd * 0.45, sd * 0.06]} castShadow>
-          <boxGeometry args={[0.14, 0.95, 0.045]} />
-          {lamb(shade(CLOAK, sd > 0 ? -0.05 : 0.04), { kind: "cloth", flat: true })}
-        </mesh>
+        <group key={sd}>
+          <mesh position={[sd * 0.22, 0.18, 0.12]} rotation={[0.08, sd * 0.5, sd * 0.05]} castShadow>
+            <boxGeometry args={[0.12, 0.55, 0.04]} />
+            {lamb(shade(CLOAK, sd > 0 ? -0.05 : 0.04), { kind: "cloth", flat: true })}
+          </mesh>
+          <mesh position={[sd * 0.2, -0.22, 0.1]} rotation={[0.05, sd * 0.42, sd * 0.04]} castShadow>
+            <boxGeometry args={[0.1, 0.4, 0.035]} />
+            {lamb(shade(CLOAK, sd > 0 ? -0.08 : 0.02), { kind: "cloth", flat: true })}
+          </mesh>
+        </group>
       ))}
-      {/* Throat clasp only — no diagonal chest strap */}
       <mesh position={[0, 0.5, -0.16]} castShadow>
-        <boxGeometry args={[0.055, 0.04, 0.028]} />
+        <boxGeometry args={[0.05, 0.036, 0.026]} />
         {lamb("#c9a227", { kind: "metal", flat: true })}
       </mesh>
     </group>
@@ -893,7 +901,7 @@ export function HeroHead({
   };
 }) {
   const heroFace = !npc;
-  const wide = heroFace ? 0.84 : look.eyeShape === "wide" /* Run 177 HERO_FID: smaller eyes */ ? 1.08 : look.eyeShape === "narrow" ? 0.9 : look.eyeShape === "sharp" ? 0.96 : 1.02;
+  const wide = heroFace ? 0.70 : look.eyeShape === "wide" /* Run 177 HERO_FID: smaller eyes */ ? 1.08 : look.eyeShape === "narrow" ? 0.9 : look.eyeShape === "sharp" ? 0.96 : 1.02;
   const showLashes = look.lashes ? look.lashes !== "none" : girl;
   const face = () =>
     npc?.sleep?.current
