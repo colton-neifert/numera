@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function maskedcolossusFid(): ModelDef {
-  // MASK_FID2: Giant Masked Man card — stocky chibi, navy hood + white skull mask (not a brown blob)
+  // MASK_FID3: Giant Masked Man card — stocky chibi, navy hood + white skull mask (not a brown blob)
   const navy = "#243048", navyD = "#141828", gold = "#d0a030", mask = "#f0e8d8", maskD = "#c8b898";
   const socket = "#0a0a10", gem = "#e03028", iron = "#4a4a52", ironD = "#2a2a30", skin = "#6a5848";
   const CL = { lump: 0.003, freq: 8, groove: 0.2, pbr: "cloth" as const };
@@ -22,7 +22,7 @@ export function maskedcolossusFid(): ModelDef {
     // stocky torso + skirted robe (thigh length)
     cone([0, 0.95, 0], [0, 0.15, 0.02], 0.28, 0.42, navy, { ...CL }),
     ell([0, 0.95, 0], [0.34, 0.22, 0.28], navy, { k: 0.08, ...CL }),
-    ell([0, 0.15, 0.02], [0.46, 0.08, 0.4], navy, { k: 0.06, ...CL }),
+    ell([0, 0.22, 0.02], [0.36, 0.06, 0.32], navy, { k: 0.05, ...CL }), // MASK_FID3: narrower hem so legs read
     ell([0, 0.55, 0.02], [0.36, 0.28, 0.3], navyD, { paint: true, k: 0.12 }),
     // gold X harness across chest
     box([0.0, 0.85, 0.28], [0.22, 0.035, 0.03], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, 0.55] }),
@@ -32,11 +32,13 @@ export function maskedcolossusFid(): ModelDef {
     ell([0, 0.42, 0.05], [0.4, 0.05, 0.34], ironD, { paint: true, k: 0.03 }),
     ell([-0.1, 0.42, 0.32], [0.05, 0.05, 0.03], gold, { k: 0.015, pbr: "metal" }),
     ell([0.1, 0.42, 0.32], [0.05, 0.05, 0.03], gold, { k: 0.015, pbr: "metal" }),
-    // short sturdy legs + boots (card: stocky, visible)
+    // short sturdy legs + boots (MASK_FID3: clearer thigh/shin/boot break vs bean skirt)
     ...[-1, 1].flatMap((s) => [
-      cone([s * 0.18, 0.22, 0.02], [s * 0.2, -0.22, 0.04], 0.13, 0.12, navyD, { k: 0.04, ...CL }),
-      ell([s * 0.2, -0.28, 0.1], [0.14, 0.1, 0.2], iron, { k: 0.04, pbr: "metal" }),
-      ell([s * 0.2, -0.18, 0.04], [0.13, 0.05, 0.13], gold, { paint: true, k: 0.02 }),
+      cone([s * 0.16, 0.28, 0.02], [s * 0.18, 0.02, 0.04], 0.14, 0.12, navyD, { k: 0.04, ...CL }),
+      cone([s * 0.18, 0.02, 0.04], [s * 0.2, -0.22, 0.06], 0.12, 0.11, navy, { k: 0.035, ...CL }),
+      ell([s * 0.2, -0.3, 0.12], [0.15, 0.1, 0.22], iron, { k: 0.04, pbr: "metal" }),
+      ell([s * 0.2, -0.18, 0.05], [0.14, 0.05, 0.14], gold, { paint: true, k: 0.02 }),
+      ell([s * 0.2, -0.08, 0.04], [0.125, 0.04, 0.125], ironD, { paint: true, k: 0.02 }),
     ]),
   ], 0.018);
 
@@ -71,17 +73,21 @@ export function maskedcolossusFid(): ModelDef {
 
   // heavy grey gauntlet arms held out to the sides (card stance)
   const arm = (s: number) => {
+    // MASK_FID3: segmented upper arm plate + heavy gauntlet + knuckle fingers (less nub/bean)
     const g = sculpt([
-      cone([0, 0, 0], [s * 0.12, -0.28, 0.04], 0.11, 0.12, navy, { k: 0.05, ...CL }),
-      // heavy grey gauntlets (card)
-      ell([s * 0.12, -0.38, 0.05], [0.15, 0.18, 0.15], iron, { k: 0.04, pbr: "metal" }),
-      ell([s * 0.12, -0.52, 0.06], [0.13, 0.12, 0.13], ironD, { k: 0.03, pbr: "metal" }),
-      ell([s * 0.12, -0.3, 0.05], [0.16, 0.05, 0.16], gold, { paint: true, k: 0.02 }),
-      ell([s * 0.12, -0.58, 0.08], [0.1, 0.06, 0.1], iron, { k: 0.03, pbr: "metal" }), // fist
+      cone([0, 0, 0], [s * 0.1, -0.22, 0.03], 0.12, 0.11, navy, { k: 0.05, ...CL }),
+      ell([s * 0.1, -0.12, 0.03], [0.13, 0.06, 0.13], iron, { k: 0.03, pbr: "metal" }), // shoulder plate
+      cone([s * 0.1, -0.22, 0.03], [s * 0.14, -0.42, 0.05], 0.11, 0.13, iron, { k: 0.04, pbr: "metal" }),
+      ell([s * 0.14, -0.3, 0.05], [0.145, 0.05, 0.145], gold, { paint: true, k: 0.02 }),
+      ell([s * 0.14, -0.48, 0.06], [0.14, 0.14, 0.14], ironD, { k: 0.035, pbr: "metal" }),
+      ell([s * 0.14, -0.58, 0.08], [0.12, 0.08, 0.12], iron, { k: 0.03, pbr: "metal" }),
+      // knuckle bumps
+      ...[-1, 0, 1].map((i) =>
+        ell([s * 0.14 + i * 0.04, -0.64, 0.12], [0.035, 0.04, 0.04], ironD, { k: 0.015, pbr: "metal" })),
     ], 0.012);
     return g;
   };
 
-  const bodyG = merge([body, T(merge([head, ...eyes, ...teeth]), 0, 1.15, 0.02), T(arm(-1), -0.4, 0.95, 0), T(arm(1), 0.4, 0.95, 0)]);
-  return { height: 2.35, parts: [{ name: "body", geo: bodyG, at: [0, 0.28, 0] }] };
+  const bodyG = merge([body, T(merge([head, ...eyes, ...teeth]), 0, 1.18, 0.02), T(arm(-1), -0.42, 0.98, 0), T(arm(1), 0.42, 0.98, 0)]);
+  return { height: 2.45, parts: [{ name: "body", geo: bodyG, at: [0, 0.35, 0] }] };
 }

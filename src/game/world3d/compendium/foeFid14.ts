@@ -1,0 +1,92 @@
+/**
+ * Run 177 FIDELITY: Gullbrig (Pirate card) — stocky dual-cutlass pirate with oversized head under a wide navy
+ * hat, gold spaulders, brown belt+pouch, tan simian face with gritted teeth. Same body/head/armL/armR/legL/legR
+ * parts the gullbrig pose expects (right arm swings the cutlass).
+ */
+import * as THREE from "three";
+import { merge, paint, surf } from "./foeGeo";
+import { sculpt, ell, cone, box } from "./foeSculpt";
+import { both } from "./foeFid1";
+import type { ModelDef } from "./foeModels";
+
+type G = THREE.BufferGeometry;
+const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
+
+export function gullbrigFid(): ModelDef {
+  // GULL_FID2: Pirate card — dual raised cutlasses, navy coat + gold spaulders, wide hat, tan face
+  const navy = "#1e2c48", navyD = "#121820", gold = "#d0a028", skin = "#d4a878", skinD = "#a87850";
+  const belt = "#5a3a22", boot = "#1a1418", eyeW = "#f8f4ec";
+  const CL = { lump: 0.002, freq: 10, pbr: "cloth" as const };
+
+  const torso = sculpt([
+    cone([0, 0.52, 0.02], [0, 0.02, 0.02], 0.2, 0.3, navy, { ...CL }),
+    ell([0, 0.52, 0.02], [0.26, 0.17, 0.2], navy, { k: 0.08, ...CL }),
+    ell([0, 0.22, 0.02], [0.29, 0.15, 0.23], navyD, { paint: true, k: 0.1 }),
+    // gold spaulders (card)
+    ...both([ell([0.28, 0.55, 0.02], [0.11, 0.08, 0.11], gold, { k: 0.03, pbr: "metal" })]),
+    ...both([ell([0.3, 0.55, 0.08], [0.05, 0.04, 0.045], "#e8c050", { k: 0.015, pbr: "metal" })]),
+    // brown belt + buckle + hip pouch
+    ell([0, 0.1, 0.02], [0.3, 0.045, 0.24], belt, { paint: true, k: 0.03, pbr: "leather" }),
+    ell([0, 0.1, 0.24], [0.045, 0.045, 0.03], gold, { k: 0.012, pbr: "metal" }),
+    ell([0.2, 0.0, 0.16], [0.08, 0.09, 0.055], "#7a5030", { k: 0.03, pbr: "leather" }),
+  ], 0.016);
+
+  const head = sculpt([
+    ell([0, 0.0, 0.02], [0.26, 0.25, 0.24], skin, { k: 0.08, lump: 0.003, freq: 12 }),
+    ell([0, -0.1, 0.14], [0.2, 0.14, 0.16], skin, { k: 0.06 }),
+    ell([0, -0.02, 0.24], [0.13, 0.09, 0.09], skinD, { paint: true, k: 0.05 }),
+    // heavy brow + open gritted grin
+    ell([0, 0.1, 0.22], [0.2, 0.045, 0.07], skinD, { k: 0.03, rot: [-0.35, 0, 0] }),
+    ell([0, -0.14, 0.24], [0.14, 0.06, 0.08], "#140606", { sub: true, k: 0.025, pbr: "wet" }),
+    ell([0, -0.2, 0.18], [0.14, 0.05, 0.08], skinD, { paint: true, k: 0.03 }),
+    // wide flat pirate hat (short crown, big brim) + gold emblem
+    ell([0, 0.2, -0.02], [0.38, 0.035, 0.36], navyD, { k: 0.025, ...CL }),
+    ell([0, 0.28, -0.04], [0.2, 0.1, 0.18], navy, { k: 0.06, ...CL }),
+    ell([0, 0.24, 0.26], [0.045, 0.04, 0.025], gold, { k: 0.012, pbr: "metal" }),
+  ], 0.012);
+
+  const eyes = [-1, 1].flatMap((s) => [
+    T(surf(paint(new THREE.SphereGeometry(0.06, 10, 8), eyeW, 0.02, 3 + s), "skin"), s * 0.1, 0.04, 0.24),
+    T(surf(paint(new THREE.SphereGeometry(0.03, 8, 6), "#141010", 0.02, 5 + s), "skin"), s * 0.1, 0.04, 0.285),
+  ]);
+  const teeth: G[] = [];
+  for (let i = 0; i < 6; i++) {
+    const u = (i / 5) - 0.5;
+    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.028, 0.04, 0.022, 1, 1, 1), "#f4ecd8", 0.04, 20 + i), "tooth"), u * 0.18, -0.12, 0.26));
+  }
+  const headG = merge([head, ...eyes, ...teeth]);
+
+  // Arms raised with thick steel cutlasses (sculpted, not thin boxes that wash out)
+  const arm = (s: number) => {
+    const steel = "#7a8898", steelL = "#a8b4c0";
+    return sculpt([
+      cone([0, 0, 0], [s * 0.22, -0.18, 0.05], 0.085, 0.075, navy, { k: 0.04, ...CL }),
+      cone([s * 0.22, -0.18, 0.05], [s * 0.3, 0.14, 0.08], 0.07, 0.065, navy, { k: 0.03, ...CL }),
+      ell([s * 0.3, 0.16, 0.08], [0.075, 0.075, 0.075], skin, { k: 0.03 }),
+      ell([s * 0.3, 0.06, 0.08], [0.085, 0.035, 0.085], gold, { paint: true, k: 0.02 }),
+      // cutlass blade pointing up from hand
+      cone([s * 0.3, 0.18, 0.08], [s * 0.42, 0.72, 0.1], 0.055, 0.02, steel, { k: 0.02, pbr: "metal" }),
+      ell([s * 0.34, 0.4, 0.09], [0.03, 0.2, 0.018], steelL, { paint: true, k: 0.02 }),
+      // guard + hilt
+      box([s * 0.3, 0.18, 0.08], [0.09, 0.025, 0.04], gold, { rad: 0.01, k: 0.015, pbr: "metal" }),
+      cone([s * 0.3, 0.18, 0.08], [s * 0.3, 0.02, 0.08], 0.03, 0.028, belt, { k: 0.015, pbr: "leather" }),
+    ], 0.012);
+  };
+
+  const leg = (s: number) => sculpt([
+    cone([0, 0, 0], [s * 0.04, -0.3, 0.03], 0.11, 0.095, navyD, { k: 0.04, ...CL }),
+    ell([s * 0.04, -0.36, 0.1], [0.12, 0.075, 0.18], boot, { k: 0.03, pbr: "leather" }),
+  ], 0.012);
+
+  return {
+    height: 1.7,
+    parts: [
+      { name: "body", geo: torso, at: [0, 0.42, 0] },
+      { name: "head", geo: headG, at: [0, 0.92, 0.04], parent: "body" },
+      { name: "armL", geo: arm(-1), at: [-0.3, 0.68, 0], parent: "body" },
+      { name: "armR", geo: arm(1), at: [0.3, 0.68, 0], parent: "body" },
+      { name: "legL", geo: leg(-1), at: [-0.15, 0.02, 0], parent: "body" },
+      { name: "legR", geo: leg(1), at: [0.15, 0.02, 0], parent: "body" },
+    ],
+  };
+}

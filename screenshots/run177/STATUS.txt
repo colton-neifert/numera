@@ -1,19 +1,16 @@
-Run 177 day block — 2026-11-05 ~2:28 PM CT (America/Chicago) — STOPPING (~2:55 hard stop)
+Run 177 day block — 2026-11-05 ~2:40 PM CT (America/Chicago) — HARD STOP approaching
 
-DONE this afternoon (exact-match fidelity)
-- Earlier: Hisslet / Grubgob / Magmahulk + BRAM/NEEDLE/HEX/DUSK/CRAG/GLOOM/DASH + parallel batch ships
-- HERO_EYE 5a40b228 almond eyes
-- WISP_FID2 — Lanternwisp curling glowing blue tip + wavy mouth (Poe card SBS)
-- GULP_FID2 — Gulpblob green/tan/brown matte quilt (Like Like card SBS)
-- MASK_FID2 — Maskedcolossus rebuilt as navy-hood Giant Masked Man (real-card SBS; limb polish still open)
-- HERO_RESTORE — discarded/reverted parallel HERO_STRETCH/HERO_FIX (smaller head + longer legs). Hero at HERO_HEAD_K 0.93.
+DONE this slice (~2:30–2:40 CT)
+- GULL_FID2 — Gullbrig rebuilt as Pirate card (dual cutlasses, navy coat + gold spaulders, wide hat, tan gritted face); real-card SBS
+- MASK_FID3 — Maskedcolossus limb/gauntlet/leg pass (segmented plates, narrower hem); silhouette still partially bean-ish vs card
+- HUD→real-card SBS: Glowgulper / Snapfin / Sentinelnight / Fusemouse (concept crops from sheet)
+- Hero: HERO_FIX3c (parallel) settled HERO_HEAD_K at 0.93 — keep; do not shrink-head again
 
 CHECKS
 - tsc clean; npm test 431/431 on src ships
-- LIVE https://numera.hppth.com via deploy-hp.sh
+- LIVE https://numera.hppth.com via deploy-hp.sh (this ship)
 
 NEXT (later block)
-- Maskedcolossus limb/leg/gauntlet polish vs Giant Masked Man card
-- Gullbrig (partial)
-- HUD-fake SBS still needing real cards (Sentinelnight/Snapfin/Glowgulper/Fusemouse/…)
-- Hero sturdy ONLY as bigger head + shorter body — never stretch/shrink-head direction
+- Maskedcolossus still needs clearer legs vs Giant Masked Man card
+- Gullbrig cutlass curve / wider stance polish vs Pirate card
+- Any remaining HUD-fake SBS / silhouette gaps
