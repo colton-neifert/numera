@@ -89,7 +89,7 @@ export function bonesarcher(): ModelDef {
 
 /** Gloomknight: heavy dark armour; plates fall away as it is hit (Darknut card). */
 export function gloomknight(): ModelDef {
-  // GLOOM_FID2: cooler dark plate + hot yellow visor eyes (Darknut card)
+  // GLOOM_FID2: cooler dark plate + hot yellow visor eyes vs Darknut card
   const plate = "#2e323c", dark = "#14161c", trim = "#8a6a30", glow = "#ffe020", cloth = "#2a1a28";
   const torso = paint2(lathe([[0, 0], [0.38, 0.02], [0.5, 0.25], [0.52, 0.55], [0.44, 0.78], [0.3, 0.92], [0, 0.96]], 12), dark, plate, 0.1, 0.7, 1);
   const belt = T(paint(lathe([[0.52, 0], [0.54, 0.08], [0.5, 0.1]], 11), trim, 0.05, 2), 0, 0.2, 0);
