@@ -81,71 +81,91 @@ export function maskedGobFid(): ModelDef {
 }
 
 // ---------------------------------------------------------------- Brambleback (sheet: Thorny)
+// BRAM_FID2: bulb head on a thin vine stalk, yellow glow eyes, red thorn-teeth,
+// thick thorny vine-arms that curve DOWN from the head (card), clawed hands, splayed root legs.
 export function bramblebackFid(): ModelDef {
-  const green = "#4a6a22", greenD = "#2a4012", red = "#8a2a18", redD = "#4a1208", maw = "#3a0606";
+  const green = "#4a8a28", greenD = "#2a5a14", vine = "#3a6a1c", maroon = "#6a1830", maroonD = "#3a0c18";
+  const eyeY = "#ffe14a", tooth = "#c82828", bark = "#5a3a1a", claw = "#3a2410";
+  // BODY: bulb head on a thin vine stalk + splayed root legs + face
   const pod = sculpt([
-    ell([0, 0.02, 0], [0.46, 0.42, 0.44], green, { lump: 0.01, freq: 9, groove: 0.3, pbr: "skin" }),
-    ell([0, 0.3, -0.04], [0.4, 0.22, 0.38], red, { paint: true, k: 0.14 }),
-    // brow ridges + deep sockets
+    // bulb head — maroon crown fading to green chin (card)
+    ell([0, 0.58, 0.02], [0.36, 0.34, 0.34], green, { lump: 0.008, freq: 10, groove: 0.25, pbr: "skin" }),
+    ell([0, 0.74, -0.02], [0.32, 0.2, 0.3], maroon, { paint: true, k: 0.12 }),
+    ell([0, 0.84, -0.04], [0.2, 0.1, 0.18], maroonD, { paint: true, k: 0.08 }),
+    // thin vine stalk torso
+    cone([0, 0.36, 0], [0, 0.02, 0.02], 0.1, 0.14, vine, { k: 0.05, pbr: "wood", lump: 0.006, freq: 16, groove: 0.4 }),
+    ell([0, 0.0, 0.02], [0.18, 0.1, 0.16], greenD, { k: 0.06, pbr: "skin" }),
+    // eye sockets
     ...both([
-      ell([0.15, 0.16, 0.36], [0.13, 0.04, 0.07], redD, { k: 0.04, rot: [0, 0, 0.45] }),
-      ell([0.15, 0.06, 0.4], [0.08, 0.075, 0.06], "#100404", { sub: true, k: 0.02 }),
+      ell([0.12, 0.6, 0.3], [0.065, 0.06, 0.04], "#100808", { sub: true, k: 0.015 }),
     ]),
-    // the maw
-    ell([0, -0.14, 0.4], [0.27, 0.1, 0.14], maw, { sub: true, k: 0.03 }),
-    ell([0, -0.14, 0.36], [0.29, 0.13, 0.12], "#5a1010", { paint: true, k: 0.03 }),
-    // little root feet
-    ...[0, 1, 2, 3].map((i): Prim => { const a = i * Math.PI / 2 + Math.PI / 4; return cone([Math.sin(a) * 0.25, -0.3, Math.cos(a) * 0.25], [Math.sin(a) * 0.36, -0.46, Math.cos(a) * 0.36], 0.08, 0.03, "#5a3a1a", { k: 0.06, pbr: "wood" }); }),
-  ], 0.014, {
-    // gourd ribs running pole to pole
-    fieldFn: (x, y, z) => { const a = Math.atan2(x, z); const r = Math.cos(a * 7); return z > 0.2 && y < 0.25 && y > -0.3 ? 0 : (r > 0.85 ? (r - 0.85) * 0.08 : 0); },
+    // jagged red maw
+    ell([0, 0.44, 0.32], [0.22, 0.08, 0.1], "#2a0608", { sub: true, k: 0.02 }),
+    ell([0, 0.44, 0.3], [0.24, 0.1, 0.08], "#5a1018", { paint: true, k: 0.03 }),
+    // four splayed root/leaf legs
+    ...[0, 1, 2, 3].map((i): Prim => {
+      const a = i * Math.PI / 2 + Math.PI / 4;
+      return cone(
+        [Math.sin(a) * 0.1, -0.02, Math.cos(a) * 0.1],
+        [Math.sin(a) * 0.4, -0.48, Math.cos(a) * 0.4],
+        0.1, 0.04, i % 2 ? green : greenD,
+        { k: 0.05, pbr: "wood" },
+      );
+    }),
+  ], 0.014);
+  const eyes = [-1, 1].map((s) => T(surf(paint(new THREE.SphereGeometry(0.05, 10, 8), eyeY, 0.02, 4 + s), "glow"), s * 0.12, 0.6, 0.31));
+  const teeth: G[] = [];
+  for (let i = 0; i < 7; i++) {
+    const x = (i - 3) * 0.048;
+    const t = surf(paint(horn(0.022, 0.075 + (i % 2) * 0.025, 0, 5), tooth, 0.03, 20 + i), "tooth");
+    R(t, Math.PI + (i % 2 ? 0.15 : -0.15), 0, 0);
+    teeth.push(T(t, x, 0.46, 0.38));
+  }
+  // small crown thorns on the bulb (body-owned so they stay when spines tuck)
+  const crown = [0, 1, 2, 3, 4].map((i) => {
+    const a = -0.85 + (i / 4) * 1.7;
+    const g = surf(paint2(horn(0.035, 0.13 + (i % 2) * 0.04, -0.05, 5), maroonD, tooth, 0, 0.12, 70 + i), "tooth");
+    R(g, 0.95, 0, a * 0.25);
+    R(g, 0, a, 0);
+    return T(g, Math.sin(a) * 0.14, 0.86, Math.cos(a) * 0.1 - 0.02);
   });
-  const eyes = [-1, 1].flatMap((s) => roundEye(0.065, "#ff3a1a", redD, s, 4 + s).map((g) => T(R(g, 0, s * 0.4, 0), s * 0.15, 0.06, 0.41)));
-  const teeth = [...teethRow(9, 0.44, 0.07, 0.022, "#f4e8c8", -1, 3).map((g) => T(g, 0, -0.06, 0.48)), ...teethRow(8, 0.38, 0.055, 0.02, "#e8dcb8", 1, 8).map((g) => T(g, 0, -0.22, 0.46))];
-  const skirt = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-    const a = (i / 8) * Math.PI * 2;
-    const l = surf(leaf(0.3, 0.16, 0.014, i % 2 ? greenD : green, 0, "#6a8a30"), "skin");
-    R(l, 0, 0, -1.2);
-    R(l, 0, a - Math.PI / 2, 0);
-    return T(l, Math.sin(a) * 0.3, -0.26, Math.cos(a) * 0.3);
-  });
-  const bodyG = merge([pod, ...eyes, ...teeth, ...skirt]);
-  // spines: thorny vines curling up around the pod + a crown of red thorns (scaled flat when it tucks them in)
+  const bodyG = merge([pod, ...eyes, ...teeth, ...crown]);
+
+  // SPINES: thick thorny vine-arms that start at the head sides and curve DOWN/IN (card pose)
   const vp: Prim[] = [];
   const thorns: G[] = [];
-  let seed = 40;
-  for (let v = 0; v < 6; v++) {
-    const side = v % 2 ? -1 : 1, a0 = side * (Math.PI * 0.36 + Math.floor(v / 2) * Math.PI * 0.28);
+  const hands: G[] = [];
+  let seed = 50;
+  for (const side of [-1, 1] as const) {
     let prev: V3 | null = null;
-    for (let t = 0; t <= 1.001; t += 0.125) {
-      const a = a0 + t * 0.9 * side, r = 0.46 + t * 0.22 + Math.sin(t * 6) * 0.03;
-      const p: V3 = [Math.sin(a) * r, -0.3 + t * 0.62 + Math.sin(t * 3.14) * 0.12, Math.cos(a) * r];
-      if (prev) vp.push(cone(prev, p, 0.05 - t * 0.03, 0.045 - t * 0.03, t > 0.7 ? greenD : green, { k: 0.02, pbr: "wood" }));
+    // parametric: starts at head side, arches out, then down toward front
+    for (let t = 0; t <= 1.001; t += 0.08) {
+      const x = side * (0.28 + Math.sin(t * Math.PI) * 0.38);
+      const y = 0.55 - t * 0.85;
+      const z = 0.08 + Math.sin(t * Math.PI * 0.9) * 0.22;
+      const p: V3 = [x, y, z];
+      if (prev) vp.push(cone(prev, p, 0.1 - t * 0.045, 0.09 - t * 0.04, t > 0.7 ? greenD : vine, { k: 0.025, pbr: "wood" }));
       prev = p;
-      if (t > 0.05) {
-        const th = surf(paint2(horn(0.025, 0.13, 0, 5), greenD, red, 0, 0.13, seed++), "tooth");
-        R(th, 0, 0, -Math.PI / 2);
-        R(th, 0, a - Math.PI / 2, 0);
-        thorns.push(T(th, p[0], p[1] + 0.02, p[2]));
+      if (t > 0.05 && t < 0.92 && Math.floor(t * 20) % 2 === 0) {
+        const th = surf(paint2(horn(0.025, 0.11, 0, 5), bark, tooth, 0, 0.1, seed++), "tooth");
+        R(th, 0, 0, -side * Math.PI / 2);
+        thorns.push(T(th, x + side * 0.06, y + 0.02, z));
       }
     }
-    // curled tip
-    const a = a0 + 0.9 * side;
-    vp.push(cone(prev!, [Math.sin(a) * 0.62, 0.42, Math.cos(a) * 0.62], 0.02, 0.006, greenD, { k: 0.01, pbr: "wood" }));
+    // three-finger claw hand at the tip
+    for (const i of [-1, 0, 1]) {
+      const tip: V3 = [side * 0.28, -0.3, 0.08];
+      const f = surf(paint(horn(0.02, 0.1, 0.2, 5), claw, 0.03, 90 + i), "tooth");
+      R(f, 1.1, 0, side * (0.4 + i * 0.45));
+      hands.push(T(f, tip[0] + i * 0.03, tip[1], tip[2] + 0.06));
+    }
   }
   const vines = sculpt(vp, 0.012);
-  const crown = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
-    const a = (i / 9) * Math.PI * 2;
-    const g = surf(paint2(horn(0.05, 0.18 + (i % 3) * 0.05, -0.1, 6), redD, "#e04a2a", 0, 0.2, 60 + i), "tooth");
-    R(g, 0.75, 0, 0);
-    R(g, 0, a, 0);
-    return T(g, Math.sin(a) * 0.22, 0.34, Math.cos(a) * 0.22 - 0.05);
-  });
   return {
-    height: 1.2,
+    height: 1.35,
     parts: [
       { name: "body", geo: bodyG, at: [0, 0.48, 0] },
-      { name: "spines", geo: merge([vines, ...thorns, ...crown]), at: [0, 0.05, 0], parent: "body" },
+      { name: "spines", geo: merge([vines, ...thorns, ...hands]), at: [0, 0.05, 0], parent: "body" },
     ],
   };
 }
