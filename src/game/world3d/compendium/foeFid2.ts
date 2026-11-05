@@ -14,7 +14,7 @@ const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y)
 
 // ---------------------------------------------------------------- Dashclaw (sheet: Raptor)
 export function dashclawFid(): ModelDef {
-  const red = "#a83a22", redD = "#6a2014", cream = "#e8d0a0", stripe = "#3a140c", claw = "#2a1c14", crest = "#e05a28";
+  const red = "#a83a22", redD = "#6a2014", cream = "#e8d0a0", stripe = "#3a140c", claw = "#2a1c14", crest = "#3a2218"; // DASH_FID: dark wispy crest vs card
   const scales = { lump: 0.006, freq: 34, groove: 0.25 };
   // body (pivot at the hips): forward-leaning torso, S-neck up to the head, thin clawed arms, dorsal ridge
   const ridge: Prim[] = [];
@@ -42,7 +42,7 @@ export function dashclawFid(): ModelDef {
     ell([0, 0.13, 0.16], [0.14, 0.04, 0.09], redD, { k: 0.04, rot: [-0.2, 0, 0] }),
   ], 0.014);
   const fins = [0, 1, 2].map((i) => {
-    const f = leaf(0.2 - i * 0.04, 0.09, 0.02, crest, 0.02, "#ffa050");
+    const f = leaf(0.22 - i * 0.035, 0.07, 0.015, crest, 0.025, "#5a3a28"); // dark wispy crest
     R(f, 0, Math.PI / 2, 0);
     R(f, 0.35 + i * 0.12, 0, 0);
     return T(f, 0, 0.15 - i * 0.03, 0.1 - i * 0.1);
@@ -56,7 +56,7 @@ export function dashclawFid(): ModelDef {
     cone([0, 0, 0], [0, 0.06, -0.55], 0.2, 0.12, red, scales),
     cone([0, 0.06, -0.55], [0, 0.16, -1.05], 0.12, 0.05, red, { k: 0.04, ...scales }),
     cone([0, 0.16, -1.05], [0, 0.28, -1.35], 0.05, 0.015, redD, { k: 0.03 }),
-    ...[0, 1, 2, 3].map((i) => ell([0, 0.12 + i * 0.03, -0.25 - i * 0.28], [0.2 - i * 0.035, 0.03, 0.045], stripe, { paint: true, k: 0.03 })),
+    ...[0, 1, 2, 3].map((i) => ell([0, 0.18 + i * 0.03, -0.25 - i * 0.28], [0.08, 0.04, 0.05], stripe, { paint: true, k: 0.03 })), // thin dorsal marks
     cone([0, -0.12, 0], [0, -0.02, -0.7], 0.1, 0.05, cream, { paint: true, k: 0.05 }),
   ], 0.02);
   // legs (pivot at the hip): big drumstick thigh, back-bent shin, long foot, sickle claw
