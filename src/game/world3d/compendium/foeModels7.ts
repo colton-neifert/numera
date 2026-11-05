@@ -164,7 +164,8 @@ export function ironhulk(): ModelDef {
   const chest = paint2(blob(0.5, 0.42, 0.2, 10, 0.04), dark, plate, -0.3, 0.3, 10);
   const helm = paint2(lathe([[0.36, 0], [0.4, 0.12], [0.38, 0.38], [0.24, 0.55], [0, 0.6]], 11), dark, plate, 0, 0.4, 12);
   const visor = T(paint(blob(0.28, 0.05, 0.07, 13, 0), "#0a0808", 0.02, 13), 0, 0.25, 0.34);
-  const eyes = [-1, 1].flatMap((s) => eye(0.06, glow, "#200400", 14 + s, s).map((g) => T(g, s * 0.11, 0.25, 0.37)));
+  // IRONH_FID: hot glow visor slits
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.055, 0.03, 0.035, 14 + s, 0, 8, 6), glow, 0.03, 14), "glow"), s * 0.11, 0.25, 0.37));
   const horns = [-1, 1].map((s) => T(R(paint(horn(0.09, 0.42, -0.4, 5), plate, 0.04, 16 + s), 0, 0, s * -0.5), s * 0.26, 0.48, 0.05));
   const headG = merge([helm, visor, ...eyes, ...horns]);
   const arm = () => merge([paint(limb(0.18, 0.15, 0.55, 7), plate, 0.07, 20), T(paint(blob(0.18, 0.15, 0.18, 21, 0.04), dark, 0.05, 21), 0, -0.62, 0.02)]);
