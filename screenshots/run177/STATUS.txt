@@ -1,21 +1,19 @@
-Run 177 day block — 2026-11-05 ~1:30 PM CT (America/Chicago) — through 3 PM CT
+Run 177 day block — 2026-11-05 ~2:20 PM CT (America/Chicago) — through 3 PM CT
 
 DONE this afternoon (exact-match fidelity)
 - Priority queue earlier: Hisslet / Grubgob / Magmahulk (+ FID2 polish)
-- BRAM_FID2 b0df784d — vine-stalk Thorny silhouette + yellow eyes
-- NEEDLE_FID2 823f6646 — forward under-curl stinger + black eyes + yellow leaf antennae
-- HEX_FID2 83a95180 — Wizzrobe hat/beard/cyan staff (was pear ghost); real card SBS
-- DUSK_FID2 997296d0 — Dark Wizard hat/sash/staff (was pear ghost); real card SBS
-- CRAG_FID2 badeff16 — Cragmaw/Cragpup vivid red Dodongo palette + real cards
-- GLOOM_FID2 6c292f83 — yellow visor eyes + real Darknut card SBS
-- DASH_FID2 (HEAD) — deeper maroon Raptor body
+- BRAM_FID2 / NEEDLE_FID2 / HEX_FID2 / DUSK_FID2 / CRAG_FID2 / GLOOM_FID2 / DASH_FID2
 - Parallel agent also shipped: WRAP, TOMB, IRONH, GLIM, SENT, BONESA, GULL, TIDE, STONEM, …
+- HERO_EYE 5a40b228 — almond eye restore (LIVE)
+- WISP_FID2 — Lanternwisp curling glowing blue tip + wavy mouth + stubby arms (Poe card SBS)
+- GULP_FID2 — Gulpblob green/tan/brown matte quilt + redder maw + leafy feet (Like Like card SBS)
 
 CHECKS
 - tsc clean; npm test 431/431 on src ships
 - LIVE https://numera.hppth.com via deploy-hp.sh (may lag HEAD mid-deploy)
 
 NEXT through 3 PM CT
-- Remaining large gaps: Maskedcolossus, Gullbrig (partial), Lanternwisp tail, Gulpblob quilt,
-  HUD-fake SBS still needing real cards (Sentinelnight/Snapfin/Glowgulper/Fusemouse/…),
+- Remaining large gaps: Maskedcolossus (still blob+mask vs Giant Masked Man card; need real-card SBS),
+  Gullbrig (partial), HUD-fake SBS still needing real cards (Sentinelnight/Snapfin/Glowgulper/Fusemouse/…),
   any silhouette still wrong vs Payton card.
+- Hero sturdy proportions (bigger head / shorter body) only if spare time — never the discarded stretch WIP.
