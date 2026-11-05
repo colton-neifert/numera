@@ -36,30 +36,50 @@ export function glimmerbub(): ModelDef {
   };
 }
 
-/** Hexrobe: teleporting purple wizard (Wizzrobe card). */
+/** Hexrobe: teleporting purple wizard (Wizzrobe card).
+ * HEX_FID2: humanoid Wizzrobe — tall purple pointed hat with gold band, bushy white beard,
+ * pale face, gold monocle, purple robe + gold sash, bright cyan ice staff (not a pink pear ghost). */
 export function hexrobe(): ModelDef {
-  const robe = "#5a2a8a", dark = "#2a1040", trim = "#c070e0", skin = "#c8a0d0", eyeC = "#ff40e0";
-  const body = paint2(lathe([[0.05, -0.7], [0.4, -0.6], [0.48, -0.2], [0.42, 0.2], [0.3, 0.5], [0, 0.55]], 11), dark, robe, -0.7, 0.3, 1);
-  const hood = T(paint2(blob(0.32, 0.3, 0.32, 2, 0.05), dark, robe, 0.2, 0.6, 2), 0, 0.7, 0);
-  const tip = T(R(paint(horn(0.1, 0.35, -0.5, 5), robe, 0.05, 3), -0.7, 0, 0), 0, 0.95, -0.08);
-  const face = T(paint(blob(0.18, 0.16, 0.1, 4, 0.02), skin, 0.04, 4), 0, 0.68, 0.22);
-  const eyes = [-1, 1].flatMap((s) => eye(0.055, eyeC, "#200418", 5 + s, s).map((g) => T(g, s * 0.08, 0.72, 0.3)));
-  const grin = fangRow(4, 0.14, 0.05, 0.6, 0.3, "#f0e0ff", 7);
-  const bodyG = merge([body, hood, tip, face, ...eyes, ...grin]);
+  const robe = "#6a2a9a", robeD = "#3a1458", gold = "#d4a020", goldD = "#a07818";
+  const skin = "#e8d0b8", beard = "#f8f4ec", cuff = "#efe4d0", ice = "#48c8ff", iceH = "#e0ffff";
+  // tall conical robe
+  const body = paint2(lathe([[0.1, -0.9], [0.4, -0.78], [0.44, -0.25], [0.34, 0.2], [0.22, 0.5], [0.16, 0.62]], 12), robeD, robe, -0.9, 0.35, 1);
+  // tall pointed hat with wide brim + gold band
+  const brim = T(paint(blob(0.46, 0.035, 0.46, 2, 0), robe, 0.04, 2), 0, 0.7, 0);
+  const coneH = T(paint2(lathe([[0.015, 0.7], [0.18, 0.45], [0.24, 0.1], [0.2, 0]], 10), robeD, robe, 0, 0.6, 3), 0, 0.72, -0.02);
+  const tip = T(R(paint(horn(0.07, 0.32, -0.4, 5), robe, 0.04, 4), -0.55, 0, 0), 0, 1.38, -0.08);
+  const band = T(paint(blob(0.22, 0.04, 0.22, 5, 0), gold, 0.03, 5), 0, 0.78, 0);
+  // pale face tucked under brim
+  const face = T(paint(blob(0.15, 0.13, 0.12, 6, 0.015), skin, 0.04, 6), 0, 0.55, 0.2);
+  // bushy white beard — big and in front (card)
+  const beardG = merge([
+    T(paint(blob(0.18, 0.16, 0.14, 7, 0.04), beard, 0.05, 7), 0, 0.38, 0.24),
+    T(paint(blob(0.12, 0.14, 0.1, 8, 0.03), beard, 0.04, 8), 0, 0.28, 0.28),
+    T(paint(blob(0.08, 0.1, 0.07, 9, 0.02), beard, 0.03, 9), 0, 0.18, 0.26),
+  ]);
+  // small gold monocle (right eye) — rim only, not a giant bubble
+  const monocleRim = T(paint(blob(0.048, 0.048, 0.012, 10, 0), gold, 0.02, 10), 0.07, 0.58, 0.3);
+  const eyes = [
+    T(surf(paint(blob(0.032, 0.036, 0.018, 11, 0), "#2a1810", 0.02, 11), "wet"), -0.06, 0.58, 0.3),
+    T(surf(paint(blob(0.028, 0.03, 0.012, 12, 0), "#1a1008", 0.015, 12), "wet"), 0.07, 0.58, 0.305),
+  ];
+  const sash = T(paint(blob(0.38, 0.045, 0.32, 13, 0), goldD, 0.03, 13), 0, -0.05, 0.06);
+  const bodyG = merge([body, brim, coneH, tip, band, face, beardG, monocleRim, ...eyes, sash]);
   const arm = (side: number) => merge([
-    T(R(paint(limb(0.08, 0.1, 0.45, 6), robe, 0.06, 10), 0, 0, side * 0.9), 0, 0, 0),
-    T(paint(blob(0.09, 0.08, 0.09, 11, 0.03), skin, 0.04, 11), side * 0.38, -0.2, 0.05),
+    T(R(paint(limb(0.07, 0.09, 0.4, 6), robe, 0.05, 20), 0, 0, side * 0.9), 0, 0, 0),
+    T(paint(blob(0.11, 0.07, 0.11, 21, 0.02), cuff, 0.04, 21), side * 0.32, -0.16, 0.04),
+    T(paint(blob(0.065, 0.055, 0.065, 22, 0.02), skin, 0.03, 22), side * 0.34, -0.24, 0.05),
   ]);
+  // cyan ice staff: short wood shaft from the cuff, big cyan crystal tip in front of the hand
   const staff = merge([
-    T(paint(limb(0.03, 0.03, 1.1, 5), "#6a4a20", 0.08, 12), 0, 0.2, 0),
-    T(paint(blob(0.12, 0.12, 0.12, 13, 0), trim, 0.05, 13), 0, 0.75, 0),
-    T(paint(blob(0.06, 0.06, 0.06, 14, 0), "#ffe080", 0.04, 14), 0, 0.75, 0),
+    T(paint(limb(0.028, 0.028, 0.55, 5), "#5a3a18", 0.05, 30), 0.36, -0.05, 0.12),
+    T(surf(paint(blob(0.11, 0.16, 0.11, 31, 0.03), ice, 0.06, 31), "glow"), 0.4, 0.28, 0.18),
+    T(surf(paint(blob(0.06, 0.09, 0.06, 32, 0), iceH, 0.04, 32), "glow"), 0.4, 0.42, 0.2),
   ]);
-  R(staff, Math.PI / 2, 0, 0); T(staff, 0.4, -0.15, 0.1);
   return {
-    height: 1.7,
+    height: 1.9,
     parts: [
-      { name: "body", geo: bodyG, at: [0, 0.7, 0] },
+      { name: "body", geo: bodyG, at: [0, 0.9, 0] },
       { name: "wingL", geo: arm(-1), at: [-0.3, 0.35, 0], parent: "body" },
       { name: "wingR", geo: merge([arm(1), staff]), at: [0.3, 0.35, 0], parent: "body" },
     ],
