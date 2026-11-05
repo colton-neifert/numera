@@ -123,7 +123,7 @@ export function gritantFid(): ModelDef {
 
 // ---------------------------------------------------------------- Stingtail (sheet: Scorpion)
 export function stingtailFid(): ModelDef {
-  const shell = "#3a2418", plate = "#5a3a22", belly = "#e0d0a8", dark = "#1e140c", amber = "#c87a28";
+  const shell = "#4a3020", plate = "#6a4830", belly = "#d8c8a0", dark = "#1e140c", amber = "#a87840"; /* STING_FID */
   const body = sculpt([
     ...[0, 1, 2, 3].map((i) => ell([0, 0, -0.1 - i * 0.26], [0.4 - i * 0.03, 0.18, 0.2], i % 2 ? shell : plate, { k: 0.05, pbr: "shell" })),
     ell([0, 0.02, 0.3], [0.36, 0.17, 0.26], plate, { k: 0.07, pbr: "shell" }),
