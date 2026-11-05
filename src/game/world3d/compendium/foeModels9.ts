@@ -50,20 +50,21 @@ export function blastbloom(): ModelDef {
 
 /** Bomblet: tiny walking bomb (Mini Bomb card). Kick / cut before the fuse ends. */
 export function bomblet(): ModelDef {
-  const shell = "#2a2a30", dark = "#121218", fuse = "#d08030", eyeC = "#ff5020", foot = "#4a3020";
-  const body = paint2(blob(0.32, 0.3, 0.32, 1, 0.04), "#3a3a44", shell, -0.2, 0.2, 1);
-  const cap = T(paint(blob(0.1, 0.05, 0.1, 2, 0), "#6a5428", 0.04, 2), 0, 0.3, 0);
-  const fuseG = T(R(paint(horn(0.018, 0.2, 0.5, 4), fuse, 0.04, 3), -1.0, 0, 0), 0.03, 0.38, 0);
-  const spark = T(paint(blob(0.045, 0.045, 0.045, 4, 0), "#ffe040", 0.05, 4), 0.1, 0.52, 0.02);
-  const eyes = [-1, 1].flatMap((s) => eye(0.065, eyeC, "#100808", 5 + s, s).map((g) => T(g, s * 0.11, 0.06, 0.28)));
-  const brow = T(paint(blob(0.2, 0.035, 0.04, 7, 0), dark, 0.03, 7), 0, 0.14, 0.28);
-  const teeth = fangRow(3, 0.14, 0.06, -0.1, 0.3, "#f0e8d0", 8);
-  const spikes = [0, 1, 2, 3].map((i) => {
-    const a = (i / 4) * Math.PI * 2 + 0.4;
-    return T(R(paint(horn(0.035, 0.1, 0, 4), dark, 0.04, 12 + i), 0.5, a, 0), Math.sin(a) * 0.3, 0.05, Math.cos(a) * 0.3);
-  });
-  const bodyG = merge([body, cap, fuseG, spark, ...eyes, brow, ...teeth, ...spikes]);
-  const footG = (s: number) => T(paint(blob(0.08, 0.05, 0.1, 20, 0.02), foot, 0.04, 20), s * 0.12, -0.28, 0.05);
+  // BOMB_FID: Bombchu card — glossy purple body, gold fuse cap + green spark, flame tail, round orange eyes, wide jagged mouth
+  const shell = "#4a2068", shellHi = "#6a3890", dark = "#1a0c28", gold = "#c8a040", eyeC = "#ff8020", foot = "#3a2418", flame = "#ff7020", flameHi = "#ffe060";
+  const body = surf(paint2(blob(0.34, 0.32, 0.34, 1, 0.05), shellHi, shell, -0.2, 0.25, 1), "wet");
+  const cap = T(paint(blob(0.11, 0.06, 0.11, 2, 0), gold, 0.04, 2), 0, 0.32, 0);
+  const fuseG = T(R(paint(horn(0.016, 0.16, 0.4, 4), "#2a2010", 0.04, 3), -1.1, 0, 0), 0.02, 0.4, 0);
+  const spark = T(surf(paint(blob(0.04, 0.055, 0.04, 4, 0.02), "#80e060", 0.05, 4), "glow"), 0.08, 0.52, 0.02);
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.04, 0.04, 0.03, 5 + s, 0, 8, 6), eyeC, 0.03, 5), "glow"), s * 0.1, 0.05, 0.3));
+  const mouth = T(paint(blob(0.14, 0.06, 0.07, 7, 0.02), dark, 0.03, 7), 0, -0.06, 0.3);
+  const teeth = fangRow(5, 0.18, 0.04, -0.04, 0.32, "#f0c860", 8);
+  const tail = merge([
+    T(surf(paint(blob(0.08, 0.06, 0.12, 12, 0.04), flame, 0.08, 12), "ember"), 0, -0.05, -0.34),
+    T(surf(paint(blob(0.05, 0.08, 0.08, 13, 0.05), flameHi, 0.1, 13), "ember"), 0, 0.02, -0.42),
+  ]);
+  const bodyG = merge([body, cap, fuseG, spark, ...eyes, mouth, ...teeth, tail]);
+  const footG = (s: number) => T(paint(blob(0.05, 0.04, 0.09, 20, 0.02), foot, 0.04, 20), s * 0.1, -0.3, 0.06);
   return {
     height: 0.7,
     parts: [
