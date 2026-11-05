@@ -2,7 +2,7 @@
  * Run 177 COMPENDIUM batch 7 (scary): Glimmerbub, Hexrobe, Duskmage, Wrapwalker, Tomb Shuffler, Ironhulk.
  */
 import * as THREE from "three";
-import { blob, eye, horn, lathe, limb, merge, paint, paint2, petal } from "./foeGeo";
+import { surf, blob, eye, horn, lathe, limb, merge, paint, paint2, petal } from "./foeGeo";
 import type { ModelDef } from "./foeModels";
 
 type G = THREE.BufferGeometry;
@@ -16,11 +16,12 @@ export function glimmerbub(): ModelDef {
   const bone = "#e8e0c8", glow = "#70e0ff", dark = "#1a2030", flame = "#a0f0ff";
   const skull = paint2(blob(0.42, 0.4, 0.4, 1, 0.05), dark, bone, -0.2, 0.3, 1);
   const sockets = [-1, 1].map((s) => T(paint(blob(0.1, 0.1, 0.06, 2, 0), dark, 0.02, 2), s * 0.14, 0.06, 0.32));
-  const eyes = [-1, 1].flatMap((s) => eye(0.07, glow, "#041018", 3 + s, s).map((g) => T(g, s * 0.14, 0.06, 0.36)));
   const nose = T(paint(horn(0.04, 0.1, 0, 4), dark, 0.03, 5), 0, -0.04, 0.38);
   const teeth = fangRow(5, 0.28, 0.08, -0.18, 0.34, bone, 6);
-  const aura = T(paint(blob(0.52, 0.5, 0.5, 8, 0.08), flame, 0.1, 8), 0, 0, 0);
-  const bodyG = merge([aura, skull, ...sockets, ...eyes, nose, ...teeth]);
+  // GLIM_FID: softer cyan bubble aura + glow eye sockets
+  const aura = T(surf(paint(blob(0.55, 0.52, 0.52, 8, 0.1), flame, 0.12, 8), "glow"), 0, 0, 0);
+  const eyes2 = [-1, 1].map((s) => T(surf(paint(blob(0.08, 0.08, 0.04, 3 + s, 0, 8, 6), glow, 0.03, 3), "glow"), s * 0.14, 0.06, 0.38));
+  const bodyG = merge([aura, skull, ...sockets, ...eyes2, nose, ...teeth]);
   const wing = (side: number) => merge([
     T(R(paint(petal(0.18, 0.55, 0.15, 5), glow, 0.06, 10), 0, 0, -side * 1.2), 0, 0, 0),
     T(R(paint(petal(0.12, 0.4, 0.12, 4), flame, 0.05, 11), 0.2, 0, -side * 1.0), side * 0.05, -0.1, -0.1),
