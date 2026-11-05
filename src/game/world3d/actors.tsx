@@ -2858,9 +2858,9 @@ export function Humanoid({
     const gaitSpd = hero ? heroMove() : 0;
     const sprinting = walk && (viewA === "sprint" || (hero && gaitSpd > 9.2));
     const running = walk && (sprinting || viewA === "run" || (hero && gaitSpd > 5.4));
-    // Run 177 RUN_FEEL: a bit more stride + knee on sprint so the run reads OoT-punchy, not a fast walk.
-    const stride = walk ? (kid ? 0.42 : 0.58) * (sprinting ? 1.68 : running ? 1.34 : 1) * gStride : 0;
-    const kneeLift = walk ? (sprinting ? 1.18 : running ? 0.86 : kid ? 0.62 : 0.72) + surfKnee : 0;
+    // Run 177 RUN_LEAN: forward-biased stride (strong reach, soft trail) so feet don't kick up behind; natural knee cycle.
+    const stride = walk ? (kid ? 0.4 : 0.55) * (sprinting ? 1.55 : running ? 1.28 : 1) * gStride : 0;
+    const kneeLift = walk ? (sprinting ? 1.05 : running ? 0.78 : kid ? 0.58 : 0.66) + surfKnee : 0;
     const step = Math.cos(phase.current);
     const land = hero ? live.landSquash : 0;
     // Run 105 (audit): the landing squash dropped the body 8 cm and only bent the shins back (toes down), so the
@@ -2879,11 +2879,16 @@ export function Humanoid({
     // Lateral hip reach: lead thigh steps out, trail closes; forward bob fades as sideK rises.
     if (lLeg.current) lLeg.current.position.set(-0.15 + sideK * sideDir * (0.04 - ce * 0.07), 0.52, walk ? ce * 0.04 * (1 - sideK) : 0);
     if (rLeg.current) rLeg.current.position.set(0.15 + sideK * sideDir * (0.04 + ce * 0.07), 0.52, walk ? -ce * 0.04 * (1 - sideK) : 0);
-    if (lLeg.current) lLeg.current.rotation.set(hopping ? -0.45 : slam ? 0.22 : walk ? ce * stride * (1 - sideK * 0.9) : 0.06 + Math.max(0, weight) * 0.08 + land * 0.3, sideK * sideDir * 0.18, hero && !walk ? HERO_STANCE : 0.035 + sideK * (0.09 - ce * sideDir * sideA));
-    if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? -ce * stride * (1 - sideK * 0.9) : 0.05 + Math.max(0, -weight) * 0.08 + land * 0.3, sideK * sideDir * 0.18, hero && !walk ? -HERO_STANCE : -0.035 - sideK * (0.09 + ce * sideDir * sideA));
-    // Run 176 OOT_FEEL: planted shin loads a bit more so the heel reads (was 0.12 plant weight).
-    if (lShin.current) lShin.current.rotation.x = -(hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.22 : 0.06 + land * 0.6);
-    if (rShin.current) rShin.current.rotation.x = -(hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.22 : 0.06 + land * 0.6);
+    // Forward reach gets full stride; trailing leg only folds a little (no high back-kick).
+    const lSwing = ce * stride * (1 - sideK * 0.9);
+    const rSwing = -ce * stride * (1 - sideK * 0.9);
+    const lThigh = lSwing > 0 ? lSwing * 1.12 : lSwing * 0.42;
+    const rThigh = rSwing > 0 ? rSwing * 1.12 : rSwing * 0.42;
+    if (lLeg.current) lLeg.current.rotation.set(hopping ? -0.45 : slam ? 0.22 : walk ? lThigh : 0.06 + Math.max(0, weight) * 0.08 + land * 0.3, sideK * sideDir * 0.18, hero && !walk ? HERO_STANCE : 0.035 + sideK * (0.09 - ce * sideDir * sideA));
+    if (rLeg.current) rLeg.current.rotation.set(hopping ? -0.2 : slam ? 0.28 : walk ? rThigh : 0.05 + Math.max(0, -weight) * 0.08 + land * 0.3, sideK * sideDir * 0.18, hero && !walk ? -HERO_STANCE : -0.035 - sideK * (0.09 + ce * sideDir * sideA));
+    // Planted shin loads the heel; swing shin lifts the knee in front (not a mule-kick behind).
+    if (lShin.current) lShin.current.rotation.x = -(hopping ? 0.95 : slam ? 0.35 + land * 0.4 : walk ? lAir * kneeLift + Math.max(0, -step) * 0.28 : 0.06 + land * 0.6);
+    if (rShin.current) rShin.current.rotation.x = -(hopping ? 0.7 : slam ? 0.42 + land * 0.35 : walk ? rAir * kneeLift + Math.max(0, step) * 0.28 : 0.06 + land * 0.6);
     // Standing across a slope: sample the ground under each foot, drop the pelvis to the lower foot and bend the
     // uphill knee so neither boot hovers or sinks. Only on bare terrain (the hero's y is the terrain there).
     // Run 42: also while walking (each foot sampled where the stride puts it), soles tilt part-way to the slope
@@ -3047,10 +3052,10 @@ export function Humanoid({
       lArm.current.rotation.set(-0.96 - knead, 0.1, 0.14);
     }
     if (chest.current) chest.current.scale.set(1 + breath * 0.45, 1 + breath, 1 + breath * 0.22);
-    // Run 148 GAIT_OOT (Payton: walk/run with weight like OoT): + pitches forward on this rig (the sneak crouch is
-    // +0.32), so the old -0.1 run lean leaned him back. Now he leans into the stride, more as he speeds up, and
-    // the shoulders counter-twist against the hips so the arm swing reads.
-    const gaitLean = walk ? (sprinting ? 0.32 : running ? 0.2 : 0.06) + (gb - 0.5) * 0.08 : 0; // Run 177 RUN_FEEL
+    // Run 177 RUN_LEAN (Payton: run leaned back / kicked feet up): on this rig +x on root tips the shoulders BACK
+    // (hop uses -0.14; sneak crouch's +0.32 reads as a fold, not a run lean). Lean FORWARD with negative pitch,
+    // harder as he speeds up; shoulders still counter-twist against the hips.
+    const gaitLean = walk ? -(sprinting ? 0.34 : running ? 0.22 : 0.07) - (gb - 0.5) * 0.06 : 0;
     root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? gaitLean : Math.sin(phase.current * 0.5) * 0.015);
     root.current.rotation.y = walk ? ce * (running ? 0.07 : 0.05) : -0.42 * sideTurn.current; // Run 158 SHIELD_ARM: side-on behind the shield
     if (!walk && sideTurn.current > 0 && torso.current) torso.current.rotation.y += 0.14 * sideTurn.current; // shoulders a touch back to the front

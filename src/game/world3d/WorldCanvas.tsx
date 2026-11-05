@@ -3941,6 +3941,9 @@ function Player({
           vy.current = 0;
           live.y = heightAt(live.x, live.z) + 0.48;
         } else {
+        // Run 177 LEDGE_FALL (Payton): walk-off must never float up. Glider up-thrust only after a real jump
+        // (jump held while airborne), never during/after an auto ledge-drop hop.
+        if (live.ledgeDropT > 0) live.ledgeDropT = Math.max(0, live.ledgeDropT - dt);
         const canGlide =
           useGame.getState().hasGlider &&
           !live.house &&
@@ -3951,23 +3954,26 @@ function Player({
           !live.climbing &&
           !live.zipping &&
           !live.cine && // Brief 20 phase 5: no gliding out of the Waystone fall
+          live.ledgeDropT <= 0 &&
           live.y - ground > 2.4;
         if (canGlide && (!live.grounded || vy.current < -0.2)) {
           live.gliding = true;
-          if (throttle > 0.15) vy.current = Math.min(4.8, vy.current + 16 * dt);
-          else if (throttle < -0.15) vy.current = Math.max(-6.2, vy.current - 12 * dt);
+          // Up-thrust only if the player is actively holding jump (an intentional hop into the glide).
+          if (isJumpHeld() && throttle > 0.15) vy.current = Math.min(3.2, vy.current + 10 * dt);
+          else if (throttle < -0.15) vy.current = Math.max(-7.5, vy.current - 14 * dt);
           else {
-            vy.current -= 5 * dt;
-            if (vy.current < -2.05) vy.current = -2.05;
-            if (vy.current > 0.6) vy.current *= Math.exp(-dt * 3);
+            vy.current -= 8 * dt;
+            if (vy.current < -3.4) vy.current = -3.4;
+            if (vy.current > 0.2) vy.current *= Math.exp(-dt * 6);
           }
         } else {
           live.gliding = false;
           // Hops fly their own, floatier ballistic arc (backflip ~0.55 s / 1 m, side jump ~0.42 s / 0.5 m).
           vy.current -= (live.hop ? live.hop.g : GRAV) * dt;
           // Hops (backflip/side jump) are fixed arcs: releasing jump early doesn't clip them.
-          if (!live.grounded && vy.current > 0.4 && !isJumpHeld() && !live.hop && !live.horseAuto) vy.current *= Math.exp(-dt * 9.5);
-          if (!live.grounded && vy.current < 0 && !live.hop) vy.current -= GRAV * 0.38 * dt;
+          // Ledge-drop hops always cut the rise short so they never float up.
+          if (!live.grounded && vy.current > 0.25 && !live.hop && !live.horseAuto && (live.ledgeDropT > 0 || !isJumpHeld())) vy.current *= Math.exp(-dt * 12);
+          if (!live.grounded && vy.current < 0 && !live.hop) vy.current -= GRAV * (live.ledgeDropT > 0 ? 0.7 : 0.38) * dt;
         }
         // Brief 20 phase 9e: the hookshot carries him level (hookshot.tsx tickHook sets y); no falling mid-pull.
         if (live.hook?.phase === "pull") vy.current = 0;
@@ -4011,14 +4017,19 @@ function Player({
             live.landSquash = flip ? 0.35 : Math.max(live.landSquash, 0.7); // flip: the thud above set 1; the knees take it
           }
         } else {
-          // Brief 8 auto-jump: running off a real ledge (the floor drops > 0.7 m under a grounded hero moving
-          // > 5 m/s) launches a small hop that keeps the run's momentum. Flat ground, slopes and walls never do:
-          // they don't open a 0.7 m gap in one frame. Walking slowly off just drops.
-          if (live.grounded && vy.current <= 0 && live.y - floor > 0.7 + Math.abs(live.speed) * dt * 0.6 && Math.abs(live.speed) > 5 && !live.hop && !live.mounted && !live.swim && !live.gliding && !live.house && !live.climbing) {
-            vy.current = 4.6;
-            live.jumpStretch = 0.85;
+          // Run 177 LEDGE_FALL (Payton OoT): running off a real ledge (floor drops > 0.55 m under a grounded hero
+          // moving > 3.2 m/s) does a small forward hop, then falls hard. No upward float; walk-offs never rise.
+          // Flat ground / slopes don't open that gap in one frame. Slow walk just drops with gravity.
+          if (live.grounded && vy.current <= 0 && live.y - floor > 0.55 + Math.abs(live.speed) * dt * 0.5 && Math.abs(live.speed) > 3.2 && !live.hop && !live.mounted && !live.swim && !live.gliding && !live.house && !live.climbing && live.ledgeDropT <= 0) {
+            vy.current = 2.8; // small hop only — gravity + cut-short below pull him down fast
+            live.jumpStretch = 0.55;
             live.ledgeHops++;
+            live.ledgeDropT = 0.85;
             sfx.jump();
+          } else if (live.grounded && live.y - floor > 0.35) {
+            // Slow walk-off: leave the ground with zero up-velocity so gravity alone drops him.
+            vy.current = Math.min(vy.current, 0);
+            live.ledgeDropT = Math.max(live.ledgeDropT, 0.35);
           }
           live.grounded = false;
         }

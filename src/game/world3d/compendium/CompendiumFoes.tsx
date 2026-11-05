@@ -176,8 +176,17 @@ export function CompendiumFoes() {
       }
       const px = f.x, pz = f.z;
       const ev = stepFoe(f, dt, gs.hp > 0 && !live.mounted ? hero : { ...hero, slash: live.mounted ? hero.slash : null }, solid.current);
-      // ground foes stay out of ponds and creeks (flyers cross them)
-      if (def.ai !== "flyer" && (f.x !== px || f.z !== pz) && standingInWater(f.x, f.z) && !standingInWater(px, pz)) {
+      // Ground foes stay out of ponds/creeks; water kinds (Finfolk, Bubble Clutch, etc.) swim there.
+      const waterKind =
+        f.sp === "finfolk" ||
+        f.sp === "finfolkspear" ||
+        f.sp === "bubbleclutch" ||
+        f.sp === "snapfin" ||
+        f.sp === "glowgulper" ||
+        f.sp === "snapshell" ||
+        f.sp === "tidemage" ||
+        f.sp === "glimmerbub";
+      if (!waterKind && def.ai !== "flyer" && (f.x !== px || f.z !== pz) && standingInWater(f.x, f.z) && !standingInWater(px, pz)) {
         f.x = px;
         f.z = pz;
       }

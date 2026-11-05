@@ -120,7 +120,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "north",
     name: "The Mountain Pass",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       hubSurfaceFrom.id = "north";
@@ -141,7 +141,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "east",
     name: "Sled Hill",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       armHubReturn("east");
@@ -152,7 +152,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "south",
     name: "Mossy Hollow",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       const g = GLADES[0]!;
@@ -164,7 +164,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "west",
     name: "The Veil Pool",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       hubSurfaceFrom.id = "west";
@@ -187,7 +187,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "ne",
     name: "Waystone Hollow",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       armHubReturn("ne");
@@ -198,7 +198,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "nw",
     name: "Oldroot Cave",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       armHubReturn("nw");
@@ -209,7 +209,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "se",
     name: "The Market",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       armHubReturn("se");
@@ -220,7 +220,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "deer",
     name: "Hush Wood",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       hubSurfaceFrom.id = "deer";
@@ -243,7 +243,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "secret",
     name: "Hidden Hamlet",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       hubSurfaceFrom.id = "secret";
@@ -264,7 +264,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "lake",
     name: "Far Pond",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       hubSurfaceFrom.id = "lake";
@@ -286,7 +286,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "dunes",
     name: "The Buried Dunes",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       hubSurfaceFrom.id = "dunes";
@@ -315,7 +315,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "castle",
     name: "Castle Road",
-    halfMul: 0.72,
+    halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
       hubSurfaceFrom.id = "castle";
@@ -338,11 +338,17 @@ export const HUB_EXITS: HubExit[] = [
   },
 ];
 
-/** Field-side signpost spot for each hub exit (13 m before the cut, beside the lane). */
+/** Field-side OoT signpost: planted on the grass beside the lane (not in the rock pier), facing the opening. */
 export function hubSignSpot(id: string) {
   const o = opening(id);
-  const p = edge(o.a + o.half * 0.55, -13);
-  return { ...p, yaw: yawRad(o.a, false), name: HUB_EXITS.find((e) => e.id === id)?.name ?? o.name };
+  // Alternate side by id so neighboring exits don't all stack on the same hand.
+  const side = (id.charCodeAt(0) + id.length) % 2 === 0 ? 1 : -1;
+  // Sit outside the pier (half*0.55) and a few metres into the field so the post reads as a roadside sign.
+  const p = edge(o.a + side * o.half * 0.55, -12.5);
+  const mouth = edge(o.a, -6);
+  // Face the opening mouth from the roadside post.
+  const yaw = Math.atan2(-(mouth.x - p.x), -(mouth.z - p.z));
+  return { ...p, yaw, name: HUB_EXITS.find((e) => e.id === id)?.name ?? o.name };
 }
 
 let coolUntil = 0;

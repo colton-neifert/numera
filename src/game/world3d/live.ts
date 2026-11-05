@@ -510,6 +510,8 @@ export const live = {
   foeAim: {} as Record<string, number>,
   /** QA: auto-jumps off ledges. */
   ledgeHops: 0,
+  /** Seconds left where a walk-off hop forbids glide up-thrust (falls with gravity). */
+  ledgeDropT: 0,
   fight: {
     foeId: null as string | null,
     heroAct: "idle" as "idle" | "slash" | "jump" | "spin" | "hurt",

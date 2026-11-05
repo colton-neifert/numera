@@ -1,0 +1,12 @@
+{
+  "spawns": 55,
+  "wet": [
+    "fin-0",
+    "snapf-0"
+  ],
+  "ledge": [
+    {
+      "note": "no fall captured"
+    }
+  ]
+}

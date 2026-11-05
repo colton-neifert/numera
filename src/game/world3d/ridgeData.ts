@@ -12,23 +12,23 @@ export const RIDGE_CREST = 18;
 export type Opening = { id: string; a: number; half: number; name: string; kind: "pass" | "brick" | "hollow" | "river" | "cave" | "climb" };
 
 export const OPENINGS: Opening[] = [
-  { id: "north", a: Math.PI / 2, half: 0.062, name: "The North Pass", kind: "pass" },
-  { id: "east", a: 0.05, half: 0.055, name: "The Stone Road", kind: "brick" },
-  { id: "south", a: -1.35, half: 0.058, name: "The Hollow", kind: "hollow" },
-  { id: "west", a: Math.PI * 0.92, half: 0.05, name: "The West Gate", kind: "river" },
-  { id: "secret", a: -2.35, half: 0.04, name: "Hidden Hamlet", kind: "cave" },
+  { id: "north", a: Math.PI / 2, half: 0.078, name: "The North Pass", kind: "pass" },
+  { id: "east", a: 0.05, half: 0.074, name: "The Stone Road", kind: "brick" },
+  { id: "south", a: -1.35, half: 0.076, name: "The Hollow", kind: "hollow" },
+  { id: "west", a: Math.PI * 0.92, half: 0.07, name: "The West Gate", kind: "river" },
+  { id: "secret", a: -2.35, half: 0.066, name: "Hidden Hamlet", kind: "cave" },
   // Run 116: the deer trail from the west fields to the hush wood crossed the ring with no way through.
-  { id: "deer", a: -2.05, half: 0.062, name: "Hush Wood", kind: "cave" },
+  { id: "deer", a: -2.05, half: 0.078, name: "Hush Wood", kind: "cave" },
   // Run 177 FIELD_HUB b2: more hub cuts (fade-load areas; see fieldHub.ts).
-  { id: "ne", a: 0.95, half: 0.05, name: "Waystone Hollow", kind: "pass" },
-  { id: "nw", a: 2.3, half: 0.05, name: "Oldroot Cave", kind: "hollow" },
-  { id: "se", a: -0.7, half: 0.05, name: "The Market", kind: "brick" },
+  { id: "ne", a: 0.95, half: 0.07, name: "Waystone Hollow", kind: "pass" },
+  { id: "nw", a: 2.3, half: 0.07, name: "Oldroot Cave", kind: "hollow" },
+  { id: "se", a: -0.7, half: 0.07, name: "The Market", kind: "brick" },
   // Run 177 FIELD_HUB b4: 10th hub cut → Far Pond (lake leftover from field-hub-plan).
-  { id: "lake", a: 1.35, half: 0.048, name: "Far Pond", kind: "river" },
+  { id: "lake", a: 1.35, half: 0.066, name: "Far Pond", kind: "river" },
   // Run 177 FIELD_HUB day: 11th hub cut → Buried Dunes (relocated DESERT_AT pocket; old 710,-450 aborted).
-  { id: "dunes", a: -0.4, half: 0.048, name: "The Buried Dunes", kind: "pass" },
+  { id: "dunes", a: -0.4, half: 0.066, name: "The Buried Dunes", kind: "pass" },
   // Run 177 FIELD_HUB day: 12th hub cut → Castle Road (Oakstead Field south-gate approach; land inside ring).
-  { id: "castle", a: -2.72, half: 0.048, name: "Castle Road", kind: "brick" },
+  { id: "castle", a: -2.72, half: 0.066, name: "Castle Road", kind: "brick" },
 ];
 
 /**
