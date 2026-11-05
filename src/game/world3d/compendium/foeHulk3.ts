@@ -356,21 +356,49 @@ export function thornhulk3(): ModelDef {
   return hulk3({ ...g, kit, seed: 23, eye: { col: "#ff9a30", x: 0.1 * s, y: 0.05 * s, z: 0.245 * s, r: 0.042 }, extra: { body: [...leaves, gem] } });
 }
 
-/** Mossgolem (Plant Golem moss): moss-green plates on every upward face, bark-brown undersides, dark seams, ember core. */
+/** Mossgolem (Plant Golem moss): Payton card exact — bright moss plates, tan seams, red eyes, orange chest core, pointed crest. */
 export function mossgolem3(): ModelDef {
-  const moss = pal("#3f7a2a", "#356a24", "#4a8a30", "#2e5e20");
-  const under = pal("#4a3a28", "#3c3020", "#554230");
-  const kit: Kit = { col: (n, _p, k) => (n.y > -0.2 ? moss(k) : under(k)), crack: ["#1e2a14", "#24301a"], crackPbr: PBR.stone, dens: 4.5, edge: 0.1, crackW: 0.03, relief: 0.022, groove: 0.024 };
-  const s = 0.9;
+  // Run 177 MOSS_FID: sample card greens (light moss + yellow-tan undertones), not dark stone.
+  const moss = pal("#6aaa3a", "#5a9a32", "#7aba48", "#4e8a2c", "#8ac858");
+  const under = pal("#8a6a3a", "#7a5a30", "#9a7a48", "#6a4e28");
+  const kit: Kit = {
+    col: (n, _p, k) => (n.y > -0.15 ? moss(k) : under(k)),
+    crack: ["#5a4828", "#4a3a20", "#6a5830"],
+    crackPbr: PBR.stone,
+    dens: 3.6,
+    edge: 0.08,
+    crackW: 0.02,
+    relief: 0.018,
+    groove: 0.016,
+  };
+  const s = 0.92;
   const g = gorilla(kit, 37, s);
-  const tufts = Array.from({ length: 7 }, (_, i) => {
-    const l = surf(paint(petal(0.1, 0.3, 0.3, 4), i % 2 ? "#4a8a30" : "#5a9a38", 0.06, 50 + i), "fur");
-    l.rotateX(-0.5); l.rotateZ((i - 3) * 0.32);
-    l.translate((i - 3) * 0.08, 0.2, -0.05);
+  // Pointed leafy crest on the small head (card silhouette).
+  const crest = Array.from({ length: 5 }, (_, i) => {
+    const l = surf(paint(petal(0.09, 0.36, 0.16, 4), i % 2 ? "#5a9a32" : "#7aba48", 0.05, 50 + i), "fur");
+    l.rotateX(-1.05);
+    l.rotateZ((i - 2) * 0.28);
+    l.translate((i - 2) * 0.05, 0.22, 0.02);
     return l;
   });
-  const core = stone([0, 0.42 * s, 0.52 * s], [0.08, 0.09, 0.06], 61, "#ff7020", { pbr: "glow", detail: 1 });
-  return hulk3({ ...g, kit, seed: 37, eye: { col: "#ff6a30", x: 0.1 * s, y: 0.05 * s, z: 0.24 * s, r: 0.04 }, extra: { body: [core], head: tufts } });
+  const cheekMoss = Array.from({ length: 4 }, (_, i) => {
+    const sd = i < 2 ? -1 : 1;
+    const l = surf(paint(petal(0.07, 0.16, 0.2, 3), "#6aaa3a", 0.05, 60 + i), "fur");
+    l.rotateY(sd * 0.9);
+    l.translate(sd * 0.16, -0.02 + (i % 2) * 0.06, 0.1);
+    return l;
+  });
+  // Larger orange-brown core on the chest (card).
+  const core = stone([0, 0.48 * s, 0.55 * s], [0.11, 0.12, 0.08], 61, "#e87828", { pbr: "glow", detail: 1 });
+  const coreRim = stone([0, 0.48 * s, 0.5 * s], [0.14, 0.14, 0.04], 62, "#6a4a28", { detail: 1 });
+  return hulk3({
+    ...g,
+    kit,
+    seed: 37,
+    // Card eyes are glowing red, not orange.
+    eye: { col: "#ff2820", x: 0.1 * s, y: 0.055 * s, z: 0.25 * s, r: 0.048 },
+    extra: { body: [coreRim, core], head: [...crest, ...cheekMoss] },
+  });
 }
 
 /** Rubblehulk (Rock Golem): one big round grey boulder body with dark seams, face set into the front, stubby limbs. */
