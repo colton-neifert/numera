@@ -55,7 +55,8 @@ export function reedarcher(): ModelDef {
 
 /** Rattlebones Archer: skeleton archer with bow (Stalfos Archer card). */
 export function bonesarcher(): ModelDef {
-  const bone = "#efe6cc", shade = "#c8bc98", dark = "#2a2218", wood = "#7a5030";
+  // BONESA_FID: brighter ivory bone + darker sockets contrast
+  const bone = "#f4ecd8", shade = "#d0c4a0", dark = "#1a140c", wood = "#7a5030";
   const ribs: G[] = [];
   for (let i = 0; i < 4; i++) ribs.push(T(paint(lathe([[0.28 - i * 0.03, 0], [0.3 - i * 0.03, 0.05], [0.28 - i * 0.03, 0.08]], 10), i % 2 ? shade : bone, 0.04, 1 + i), 0, 0.28 + i * 0.11, 0));
   const spine = T(paint(limb(0.06, 0.05, 0.55, 6), shade, 0.04, 6), 0, 0.78, -0.1);
