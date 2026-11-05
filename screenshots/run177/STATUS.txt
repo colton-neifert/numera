@@ -1,20 +1,21 @@
-Run 177 day block — 2026-11-05 ~9:25 AM CT (America/Chicago)
+Run 177 day block — 2026-11-05 ~9:45 AM CT (America/Chicago)
 
 DONE this block
-- FIELD_HUB desert exit (dunes): relocated DESERT_AT (710,-450 void) → reachable SE
-  pocket (258,-120) inside hubLand; new ridge OPENING + HUB_EXITS "dunes" → The Buried
-  Dunes; sand disc + cactus; round-trip field cut → fade → dunes → return disk → Field;
-  lastExit saved. QA screenshots/run177/fieldhub5/ ALL PASS (hub-count 11, walk, return).
-  npm test 431/431 + typecheck.
+1) FIELD_HUB desert exit (dunes) — DONE + LIVE
+   Relocated DESERT_AT (710,-450 void) → SE pocket (258,-120) inside hubLand.
+   New ridge OPENING + HUB_EXITS "dunes" → The Buried Dunes; sand disc + cactus;
+   round-trip + lastExit. QA fieldhub5 ALL PASS. HUB_EXITS=11.
+2) FIELD_HUB Continue / stuck polish — DONE (probe-only, no code change)
+   lastExit Continue PASS for dunes/lake/deer/north/secret.
+   Player-like stuck probes at dunes cut: 0/6 stuck. Walk-fade into dunes PASS.
+3) App Store playable polish — HUD place label for surface hub pockets
+   Top-left label now shows "Oakstead · The Buried Dunes" (etc.) while in a surface
+   hub pocket; returns to Home · Oakstead after the field return disk (ignores the
+   "Numeria Field" return name). Was stuck on Home · Oakstead at Far Pond / Dunes.
 
 DEPLOY / CHECKS
-- LIVE pending deploy after this commit
-- HEAD pending
-- HUB_EXITS = 11 (north/east/south/west/ne/nw/se/deer/secret/lake/dunes)
-
-NEXT
-- FIELD_HUB Continue / stuck polish for dunes + spot-check older exits
-- Optional App Store playable polish if time before 3 PM CT
+- LIVE pending this commit
+- npm test 431/431 + typecheck
 
 SKIP this block
 - surf island, boat contest, new weapons, minigames, Fang-24, Dead Hand/Wallmaster,

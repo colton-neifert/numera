@@ -1,0 +1,19 @@
+{
+  "fails": 0,
+  "log": [
+    "PASS dunes-label {\"realmName\":\"The Buried Dunes\",\"labels\":[\"Oakstead · The Buried Dunes\"]}",
+    "PASS field-label {\"realmName\":\"Numeria Field\",\"labels\":[\"Home · Oakstead\"]}"
+  ],
+  "hub": {
+    "realmName": "The Buried Dunes",
+    "labels": [
+      "Oakstead · The Buried Dunes"
+    ]
+  },
+  "back": {
+    "realmName": "Numeria Field",
+    "labels": [
+      "Home · Oakstead"
+    ]
+  }
+}

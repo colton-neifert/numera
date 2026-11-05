@@ -641,7 +641,10 @@ export function OverworldScreen() {
         stopSpeech();
       }
       // Run 156: the top-left label follows off-map realms (jail, sled hill, caves) instead of staying on the world name.
-      const rl = live.realm && live.realm !== "surface" && live.realmName ? live.realmName : "";
+      // Run 177 FIELD_HUB: surface hub pockets set realmName (Buried Dunes, Far Pond, …). "Numeria Field" is the
+      // return-disk name and should not replace Home · Oakstead on the field.
+      const rl =
+        live.realmName && live.realmName !== "Numeria Field" ? live.realmName : "";
       if (rl !== realmLabel.current) { realmLabel.current = rl; setRealmShown(rl); }
       const snowD = Math.hypot(live.x - SNOW_AT.x, live.z - SNOW_AT.z);
       // Overworld place names only: dungeon rooms reuse meadow-range coordinates (grave room 1 sits on Oakstead's x/z).

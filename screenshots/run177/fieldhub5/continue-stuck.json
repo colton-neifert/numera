@@ -1,0 +1,153 @@
+{
+  "fails": 0,
+  "log": [
+    "PASS dunes-stuck-playerlike {\"stuck\":0,\"total\":6}",
+    "PASS continue-dunes-recheck {\"d\":0,\"id\":\"dunes\"}"
+  ],
+  "stuckRes": [
+    {
+      "probe": "lane-into-cut",
+      "s0": {
+        "x": 195.86,
+        "z": -90.81
+      },
+      "hit": {
+        "x": 198.78,
+        "z": -92.04,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "back": {
+        "x": 196.57,
+        "z": -91.11,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "escape": 2.4,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "left-shoulder",
+      "s0": {
+        "x": 201.53,
+        "z": -80.42
+      },
+      "hit": {
+        "x": 202.19,
+        "z": -80.85,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "back": {
+        "x": 197.26,
+        "z": -78.83,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "escape": 5.33,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "right-shoulder",
+      "s0": {
+        "x": 185.64,
+        "z": -98.82
+      },
+      "hit": {
+        "x": 186.33,
+        "z": -98.9,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "back": {
+        "x": 181.47,
+        "z": -96.84,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "escape": 5.28,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "left-into-rock",
+      "s0": {
+        "x": 206.08,
+        "z": -74.01
+      },
+      "hit": {
+        "x": 205.28,
+        "z": -75.58,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "back": {
+        "x": 202.01,
+        "z": -72.22,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "escape": 4.69,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "right-into-rock",
+      "s0": {
+        "x": 180.11,
+        "z": -104.07
+      },
+      "hit": {
+        "x": 182.35,
+        "z": -102.98,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "back": {
+        "x": 177.08,
+        "z": -102.98,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "escape": 5.27,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "near-mouth",
+      "s0": {
+        "x": 202.31,
+        "z": -93.54
+      },
+      "hit": {
+        "x": 206.28,
+        "z": -95.22,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "back": {
+        "x": 203.96,
+        "z": -94.23,
+        "name": "",
+        "warp": false,
+        "fade": 0
+      },
+      "escape": 2.52,
+      "faded": false,
+      "stuck": false
+    }
+  ]
+}
