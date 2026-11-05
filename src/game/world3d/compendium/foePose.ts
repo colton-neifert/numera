@@ -332,7 +332,7 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       let rear = 0, lunge = 0, roll = 0, jaw = 0;
       const dart = sp === "ropesnap";
       // Run 177 SNAKE v2: idle = tall S-rear over a tight ground coil (Payton: NOT a flat tube)
-      if (st === "idle" && !dart) rear = (giant ? 0.6 : 0.65) + Math.sin(c * 1.3) * 0.05; // SNAKE v3: lower rear
+      if (st === "idle") rear = (dart ? 0.55 : giant ? 0.6 : 0.65) + Math.sin(c * 1.3) * 0.05; // ROPE_FID: coiled idle for ropesnap too
       if (st === "windup") rear = Math.min(1, age / 0.3) * (dart ? 0.6 : giant ? 0.85 : 0.9);
       if (st === "attack" && !dart) { rear = 0.55; lunge = Math.min(1, age / 0.1); jaw = 0.55; }
       if (st === "attack" && dart) jaw = 0.4;

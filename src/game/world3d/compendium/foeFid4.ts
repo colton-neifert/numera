@@ -155,4 +155,4 @@ export const hissletFid = () =>
 export const coilcrusherFid = () =>
   snakeFid({ back: "#2a6a22", belly: "#f0c840", band: "#e89018", band2: "#1a3a12", eye: "#ffe860", pattern: "band", fat: 0.78, r: [0.3, 0.3, 0.29, 0.27, 0.24, 0.2, 0.14], lens: [0.85, 0.85, 0.82, 0.78, 0.74, 0.68], headS: 1.55, y0: 0.28 }); // SNAKE v3
 export const ropesnapFid = () =>
-  snakeFid({ back: "#7a4a24", belly: "#a87848", band: "#3a2210", band2: "#4a2e14", eye: "#1a1008", pattern: "rope", fat: 1.35, r: [0.16, 0.16, 0.15, 0.14, 0.13, 0.11, 0.09], lens: [0.48, 0.48, 0.46, 0.44, 0.42, 0.38], headS: 0.72, y0: 0.14 }); // ROPE_FID: fatter rope coils, tiny head/mouth
+  snakeFid({ back: "#7a4a24", belly: "#a87848", band: "#3a2210", band2: "#4a2e14", eye: "#1a1008", pattern: "rope", fat: 1.4, r: [0.15, 0.15, 0.15, 0.14, 0.13, 0.12, 0.1], lens: [0.45, 0.45, 0.44, 0.42, 0.4, 0.38], headS: 0.5, y0: 0.12 }); // ROPE_FID: fatter rope, tiny head
