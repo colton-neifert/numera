@@ -136,10 +136,7 @@ export function HeroSword({ scale = 1 }: { scale?: number }) {
           {lamb(GOLD, { kind: "metal" })}
         </mesh>
       ))}
-      <mesh position={[0, -0.085, 0]} scale={[1, 1, 1.25]}>
-        <octahedronGeometry args={[0.03, 0]} />
-        {lamb("#2f6fd0", { emissive: "#2f6fd0", emit: 0.5 })}
-      </mesh>
+      {/* Run 177 HERO_FID: no extra gem on guard — concept is gold crossguard only. */}
       <mesh position={[0, 0.06, 0]} castShadow>
         <cylinderGeometry args={[0.024, 0.028, 0.24, 10]} />
         {lamb(LEATHER, { kind: "leather" })}
@@ -416,6 +413,74 @@ export function HeroBomb({ scale = 1 }: { scale?: number }) {
   );
 }
 
+/** Run 177 HERO_FID: knee-length brown hooded cape (hood down), faceted cloth — concept. */
+const CLOAK = "#4a3828";
+const CLOAK_IN = "#3a2a1c";
+export function HeroCape() {
+  return (
+    <group>
+      {/* Hood resting on upper back / shoulders — flat planes, not a sphere blob */}
+      <mesh position={[0, 0.55, 0.16]} rotation={[0.35, 0, 0]} castShadow>
+        <boxGeometry args={[0.48, 0.14, 0.22]} />
+        {lamb(CLOAK, { kind: "cloth", flat: true })}
+      </mesh>
+      <mesh position={[0, 0.48, 0.22]} rotation={[0.55, 0, 0]} castShadow>
+        <boxGeometry args={[0.4, 0.1, 0.16]} />
+        {lamb(shade(CLOAK, 0.05), { kind: "cloth", flat: true })}
+      </mesh>
+      {/* Back drape — tapered toward knees */}
+      <mesh position={[0, -0.05, 0.24]} rotation={[0.08, 0, 0]} castShadow>
+        <boxGeometry args={[0.46, 1.05, 0.05]} />
+        {lamb(CLOAK, { kind: "cloth", flat: true })}
+      </mesh>
+      <mesh position={[0, -0.05, 0.21]} rotation={[0.08, 0, 0]}>
+        <boxGeometry args={[0.4, 0.98, 0.02]} />
+        {lamb(CLOAK_IN, { kind: "cloth", flat: true })}
+      </mesh>
+      {([-1, 1] as const).map((sd) => (
+        <mesh key={sd} position={[sd * 0.24, 0.02, 0.14]} rotation={[0.1, sd * 0.45, sd * 0.06]} castShadow>
+          <boxGeometry args={[0.14, 0.95, 0.045]} />
+          {lamb(shade(CLOAK, sd > 0 ? -0.05 : 0.04), { kind: "cloth", flat: true })}
+        </mesh>
+      ))}
+      {/* Throat clasp only — no diagonal chest strap */}
+      <mesh position={[0, 0.5, -0.16]} castShadow>
+        <boxGeometry args={[0.055, 0.04, 0.028]} />
+        {lamb("#c9a227", { kind: "metal", flat: true })}
+      </mesh>
+    </group>
+  );
+}
+
+/** Run 177 HERO_FID: gold compass-star pendant on a dark cord (concept) — hangs on chest, not a sash. */
+export function HeroPendant() {
+  return (
+    <group position={[0, 0.42, -0.205]}>
+      {/* Cord */}
+      <mesh position={[0, 0.02, 0]} rotation={[0.15, 0, 0]}>
+        <torusGeometry args={[0.085, 0.005, 4, 18, Math.PI]} />
+        {lamb("#1a1410", { kind: "leather", flat: true })}
+      </mesh>
+      <group position={[0, -0.1, 0.01]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.038, 0.038, 0.01, 8]} />
+          {lamb("#c9a227", { kind: "metal", flat: true })}
+        </mesh>
+        {[0, 1, 2, 3].map((k) => (
+          <mesh key={k} rotation={[0, 0, (k * Math.PI) / 4]} castShadow>
+            <boxGeometry args={[0.01, 0.062, 0.008]} />
+            {lamb("#e8c85a", { kind: "metal", flat: true })}
+          </mesh>
+        ))}
+        <mesh position={[0, 0, 0.008]}>
+          <boxGeometry args={[0.016, 0.016, 0.01]} />
+          {lamb("#f0d878", { kind: "metal", flat: true })}
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 export function HeroScarf() {
   return (
     <group>
@@ -458,6 +523,15 @@ export function HeroBelt({ gold = "#957436" }: { gold?: string }) {
       <mesh position={[0.075, -0.035, -0.176]} rotation={[0.08, 0, -0.12]} castShadow>
         <boxGeometry args={[0.07, 0.07, 0.016]} />
         {lamb(BELT_DARK, { kind: "leather" })}
+      </mesh>
+      {/* Run 177 HERO_FID: hanging strap below buckle (concept). */}
+      <mesh position={[0.04, -0.12, -0.17]} rotation={[0.05, 0, 0.08]} castShadow>
+        <boxGeometry args={[0.055, 0.22, 0.014]} />
+        {lamb(BELT_DARK, { kind: "leather" })}
+      </mesh>
+      <mesh position={[0.04, -0.22, -0.17]} rotation={[0.05, 0, 0.08]}>
+        <boxGeometry args={[0.06, 0.04, 0.016]} />
+        {lamb(shade(BELT_DARK, 0.08), { kind: "leather" })}
       </mesh>
       {[0.9, 1.8, 2.6, 3.14, 3.68, 4.5, 5.4].map((a) => (
         <mesh key={a} position={[Math.sin(a) * 0.246 * 0.96, 0, -Math.cos(a) * 0.246 * 0.74 + 0.02]} rotation={[0, a, 0]}>
@@ -523,12 +597,29 @@ export function HeroSatchel() {
 }
 
 export function HeroBracer({ color = LEATHER }: { color?: string }) {
+  // Run 177 HERO_FID: brown leather bracer + fingerless glove cuff (concept), faceted flat planes.
   return (
-    <mesh rotation={[0.1, 0, 0]} castShadow>
-      {/* Six-sided like the forearm, and wide enough that the forearm's hexagon stays inside it. */}
-      <cylinderGeometry args={[0.07, 0.066, 0.12, 6]} />
-      {lamb(color, { kind: "leather", flat: true })}
-    </mesh>
+    <group>
+      <mesh rotation={[0.1, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.07, 0.066, 0.14, 6]} />
+        {lamb(color, { kind: "leather", flat: true })}
+      </mesh>
+      {/* Wrist cuff band */}
+      <mesh position={[0, -0.08, 0]} rotation={[0.1, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.072, 0.07, 0.035, 6]} />
+        {lamb(shade(color, -0.12), { kind: "leather", flat: true })}
+      </mesh>
+      {/* Fingerless glove pad over the back of the hand */}
+      <mesh position={[0, -0.13, -0.01]} rotation={[0.35, 0, 0]} scale={[1, 0.55, 1.05]} castShadow>
+        <boxGeometry args={[0.1, 0.06, 0.08]} />
+        {lamb(shade(color, 0.05), { kind: "leather", flat: true })}
+      </mesh>
+      {/* Strap buckle nub */}
+      <mesh position={[0.055, 0.01, 0]} castShadow>
+        <boxGeometry args={[0.02, 0.035, 0.04]} />
+        {lamb("#b8963a", { kind: "metal", flat: true })}
+      </mesh>
+    </group>
   );
 }
 
@@ -802,7 +893,7 @@ export function HeroHead({
   };
 }) {
   const heroFace = !npc;
-  const wide = heroFace ? 1.16 : look.eyeShape === "wide" ? 1.08 : look.eyeShape === "narrow" ? 0.9 : look.eyeShape === "sharp" ? 0.96 : 1.02;
+  const wide = heroFace ? 0.84 : look.eyeShape === "wide" /* Run 177 HERO_FID: smaller eyes */ ? 1.08 : look.eyeShape === "narrow" ? 0.9 : look.eyeShape === "sharp" ? 0.96 : 1.02;
   const showLashes = look.lashes ? look.lashes !== "none" : girl;
   const face = () =>
     npc?.sleep?.current

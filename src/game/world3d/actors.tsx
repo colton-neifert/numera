@@ -34,6 +34,8 @@ import {
   HeroHair as StoryHair,
   HandFingers,
   HeroBelt,
+  HeroPendant,
+  HeroCape,
   HeroBoom,
   HeroSling,
   HeroBomb,
@@ -204,21 +206,22 @@ export type HumanLook = {
 };
 
 export const HERO_LOOK: HumanLook = {
-  tunic: "#2f7a38",
-  sash: "#c9a227",
-  hair: "#c9963a",
+  // Run 177 HERO_FID (Payton concept): matte earth palette sampled from concept render — brown eyes, forest tunic, dark trousers, cream shirt, brown cloak kit.
+  tunic: "#3a6a32",
+  sash: "#b8963a",
+  hair: "#d5ae6d",
   skin: "#e8b898",
-  boots: "#6a4a28",
-  pants: "#3a5a88",
+  boots: "#5a3a22",
+  pants: "#2a1e14",
   shirt: "#efe6d4",
   mouth: "cat",
   brows: "neutral",
-  eyes: "#2f6ec4",
+  eyes: "#4a2e18",
   eyeShape: "keen",
   nose: "hero",
   blush: "#e8a090",
-  blushAmt: 0.08,
-  hairStyle: "parted",
+  blushAmt: 0.06,
+  hairStyle: "parted", // maps to center-part bangs for hero
 };
 
 export const HERO_GIRL_LOOK: HumanLook = {
@@ -3606,32 +3609,11 @@ export function Humanoid({
                   {lamb("#5a3a22", { kind: "leather" })}
                 </mesh>
               ))}
-              {/* baldric for the shield */}
-              {/* Run 95: the strap's ring cut into the torso along its slant (a tilted slice of the body is wider), so it
-                  vanished and reappeared as loose bits. Stretched along the slant it lies on the cloth all the way round. */}
-              <group position={[0, 0.27, 0.02]} rotation={[Math.PI / 2, 0.6, 0]} scale={[1.2, 0.77, 1]}>
-                <mesh rotation={[Math.PI / 2, 0, 0]} /* Run 147z13 HERO_STRAP: a flat leather band lying on the cloth (ref) */>
-                  <cylinderGeometry args={[0.247, 0.247, 0.068, 32, 1, true]} /* Run 147z35: wider band (ref) */ />
-                  {lamb("#3a2214", { kind: "leather" })}
-                </mesh>
-                {/* Run 147z36 HERO_STRAP_BUCKLE: gold buckle on the chest (ref) */}
-                {[300].map((d) => (
-                  <group key={`sbk${d}`} rotation={[0, 0, (d * Math.PI) / 180]}>
-                    <mesh position={[0.254, 0, 0]}>
-                      <boxGeometry args={[0.012, 0.075, 0.09]} />
-                      {lamb("#c99a3a", { kind: "leather" }) /* matte gold, matches the belt buckle */}
-                    </mesh>
-                    <mesh position={[0.259, 0, 0]}>
-                      <boxGeometry args={[0.006, 0.045, 0.055]} />
-                      {lamb("#3a2214", { kind: "leather" })}
-                    </mesh>
-                  </group>
-                ))}
-              </group>
+              {/* Run 177 HERO_FID: no baldric — Payton concept is pendant on a cord only (no diagonal chest strap). */}
               </StaticMerge>
             </>
           ) : null}
-          {hero && !dress
+          {hero && !dress && false /* Run 177 HERO_FID: concept belt has hanging strap, not pouches */
             ? [-0.15, 0.15].map((x) => (
                 <group key={`pouch${x}`} position={[x, -0.02, -0.176]} rotation={[0.1, 0, 0]} /* Run 158 b16: soft leather pouch with a flap + stud (was a hard box) */>
                   <mesh geometry={POUCH_GEO} castShadow>
@@ -3660,7 +3642,13 @@ export function Humanoid({
                 </mesh>
               ))
             : null}
-          {hero ? <group position={[0, 0.04, 0]}><HeroBelt /></group> : (
+          {hero ? (
+            <>
+              <group position={[0, 0.02, 0.02]}><HeroCape /></group>
+              <HeroPendant />
+              <group position={[0, 0.04, 0]}><HeroBelt /></group>
+            </>
+          ) : (
             <NpcMerge on>
               {/* Run 159 NPC_CLOTH: a real belt (thicker band, rolled edges, a buckle at the front), not a painted ring. */}
               <mesh position={[0, 0.05, 0.02]} scale={[0.96, 1, 0.74]} castShadow>
@@ -3855,14 +3843,9 @@ export function Humanoid({
         <group ref={lArm} name={hero ? "heroArmL" : undefined} position={[-0.285, 0.41, 0.02]}>
           {hero ? <OutfitGear slot="arm" sd={-1} /> : null}
           <mesh geometry={hero || longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
-            {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
+            {lamb(hero ? (look.shirt ?? "#efe6d4") : sleeveCol, { kind: "cloth" }) /* Run 177 HERO_FID: cream sleeve under short tunic */}
           </mesh>
-          {hero ? (
-            <mesh position={[0, -0.15, -0.008]} scale={[0.9, 1.7, 1]} castShadow /* Run 147z13 HERO_BICEP: a little bicep under the sleeve (ref) */>
-              <sphereGeometry args={[0.05, 10, 8]} />
-              {lamb(look.skin, { kind: "skin" })}
-            </mesh>
-          ) : null}
+          {/* Run 177 HERO_FID: no bicep sphere under sleeve */}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? (
@@ -3882,18 +3865,13 @@ export function Humanoid({
           )}
           <group ref={lFore} name={hero ? "heroForeL" : undefined} position={[0, hero ? -0.32 : -0.28, 0.01]}>
             {hero ? <OutfitGear slot="fore" sd={-1} /> : null}
-            {hero ? (
-              <mesh position={[0, 0.012, 0.0]} scale={[0.85, 1.3, 0.95]} castShadow /* Run 147z5 HERO_ELBOW: rounds the elbow joint */>
-                <sphereGeometry args={[0.046, 10, 8]} />
-                {lamb(look.skin, { kind: "skin" })}
-              </mesh>
-            ) : null}
+            {/* Run 177 HERO_FID: no sphere elbow joint (concept is clean faceted limbs) */}
             <mesh geometry={hero ? HERO_FOREARM_GEO : longSleeve ? NPC_SLEEVE_FORE_GEO : FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
-              {lamb(hero ? look.skin : longSleeve ? sleeveCol : look.skin, { kind: longSleeve && !hero ? "cloth" : "skin" }) /* Run 147s: bare forearms (ref) */}
+              {lamb(hero ? (look.shirt ?? "#efe6d4") : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" }) /* Run 177 HERO_FID: cream long sleeves (concept) */}
             </mesh>
             {hero ? (
               <group position={[0, -0.155, -0.011]}>
-                <group visible={false} /* Run 147t: no wrist bands (ref) */><HeroBracer /></group>
+                <group><HeroBracer color="#5a3a22" /></group>
               </group>
             ) : null}
             <group ref={lHand} name={hero ? "heroHandL" : undefined} position={[0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
@@ -3922,14 +3900,9 @@ export function Humanoid({
         <group ref={rArm} name={hero ? "heroArmR" : undefined} position={[0.285, 0.41, 0.02]}>
           {hero ? <OutfitGear slot="arm" sd={1} /> : null}
           <mesh geometry={hero || longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
-            {lamb(hero ? look.skin : sleeveCol, { kind: hero ? "skin" : "cloth" }) /* Run 147s: bare arms under the sleeve (ref) */}
+            {lamb(hero ? (look.shirt ?? "#efe6d4") : sleeveCol, { kind: "cloth" }) /* Run 177 HERO_FID: cream sleeve under short tunic */}
           </mesh>
-          {hero ? (
-            <mesh position={[0, -0.15, -0.008]} scale={[0.9, 1.7, 1]} castShadow /* Run 147z13 HERO_BICEP: a little bicep under the sleeve (ref) */>
-              <sphereGeometry args={[0.05, 10, 8]} />
-              {lamb(look.skin, { kind: "skin" })}
-            </mesh>
-          ) : null}
+          {/* Run 177 HERO_FID: no bicep sphere under sleeve */}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? (
@@ -3949,18 +3922,13 @@ export function Humanoid({
           )}
           <group ref={rFore} name={hero ? "heroForeR" : undefined} position={[0, hero ? -0.32 : -0.28, 0.01]}>
             {hero ? <OutfitGear slot="fore" sd={1} /> : null}
-            {hero ? (
-              <mesh position={[0, 0.012, 0.0]} scale={[0.85, 1.3, 0.95]} castShadow /* Run 147z5 HERO_ELBOW: rounds the elbow joint */>
-                <sphereGeometry args={[0.046, 10, 8]} />
-                {lamb(look.skin, { kind: "skin" })}
-              </mesh>
-            ) : null}
+            {/* Run 177 HERO_FID: no sphere elbow joint (concept is clean faceted limbs) */}
             <mesh geometry={hero ? HERO_FOREARM_GEO : longSleeve ? NPC_SLEEVE_FORE_GEO : FOREARM_GEO} position={[0, 0.01, 0.005]} rotation={[0.1, 0, 0]} scale={hero ? HERO_ARM_SLIM : undefined} castShadow>
-              {lamb(hero ? look.skin : longSleeve ? sleeveCol : look.skin, { kind: longSleeve && !hero ? "cloth" : "skin" }) /* Run 147s: bare forearms (ref) */}
+              {lamb(hero ? (look.shirt ?? "#efe6d4") : longSleeve ? sleeveCol : look.skin, { kind: hero || longSleeve ? "cloth" : "skin" }) /* Run 177 HERO_FID: cream long sleeves (concept) */}
             </mesh>
             {hero ? (
               <group position={[0, -0.155, -0.011]}>
-                <group visible={false} /* Run 147t: no wrist bands (ref) */><HeroBracer /></group>
+                <group><HeroBracer color="#5a3a22" /></group>
               </group>
             ) : null}
             <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
@@ -4342,6 +4310,7 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
         skin: pick?.skin ?? base.skin,
         boots: suit?.boots ?? pick?.boots ?? base.boots,
         pants: suit?.pants ?? pick?.pants ?? base.pants,
+        shirt: "#efe6d4",
         longHair: false,
         heroGirl: gender === "girl",
         eyes: pick?.eyes ?? base.eyes,

@@ -1,6 +1,6 @@
 import { ForgeCinema } from "../intro/ForgeCinema";
 import { useEffect, useMemo } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, useLoader } from "@react-three/fiber";
 import * as THREE from "three";
 import { HERO_LOOK, Humanoid, N64Hero, type HumanLook } from "../world3d/actors";
 import { N64Foe } from "../world3d/n64";
@@ -28,6 +28,27 @@ if (typeof window !== "undefined") browLab.kind = new URLSearchParams(window.loc
  */
 
 const SUN = new THREE.Vector3(-0.52, 0.34, 0.78).normalize();
+
+
+/** Run 177 HERO_FID: concept image on a paper card beside the hero (&ref=1 or &refUrl=...). */
+function HeroRefPlane() {
+  const q = useMemo(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search), []);
+  const url = q.get("refUrl") || (q.get("ref") ? "/screenshots/run177/hero-fid/concept.png" : "");
+  if (!url) return null;
+  return <HeroRefCard url={url} x={Number(q.get("refX") ?? -1.55)} s={Number(q.get("refScale") ?? 1.55)} />;
+}
+function HeroRefCard({ url, x, s }: { url: string; x: number; s: number }) {
+  const tex = useLoader(THREE.TextureLoader, url);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const aspect = (tex.image?.width || 598) / (tex.image?.height || 872);
+  const h = s, w = s * aspect;
+  return (
+    <mesh position={[x, h * 0.5, 0]} receiveShadow={false} castShadow={false}>
+      <planeGeometry args={[w, h]} />
+      <meshBasicMaterial map={tex} toneMapped={false} />
+    </mesh>
+  );
+}
 
 function Light() {
   const { scene } = useThree();
@@ -79,13 +100,14 @@ function Light() {
   }, [scene]);
   return (
     <>
-      <fog attach="fog" args={["#f1d3a2", 40, 400]} />
-      <ambientLight intensity={0.16} />
-      <hemisphereLight args={["#c6d8ee", "#73803c", 0.92]} />
+      <fog attach="fog" args={["#e8e4e0", 40, 400]} />
+      {/* Run 177 HERO_FID: soft key + fill + rim for concept-polished matte facets. */}
+      <ambientLight intensity={0.28} />
+      <hemisphereLight args={["#e8eef6", "#8a8070", 0.55]} />
       <directionalLight
         position={[SUN.x * 30, SUN.y * 30, SUN.z * 30]}
-        intensity={2.5}
-        color="#ffc58a"
+        intensity={1.85}
+        color="#fff0d8"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
@@ -98,6 +120,9 @@ function Light() {
         shadow-bias={-0.0002}
         shadow-normalBias={0.04}
       />
+      <directionalLight position={[-8, 6, -10]} intensity={0.85} color="#c8d8f0" />
+      <directionalLight position={[4, 2, 8]} intensity={0.35} color="#ffe8c8" />
+      <HeroRefPlane />
       <directionalLight position={[2, 6, -12]} intensity={0.74} color="#cfe0f6" />
       <directionalLight position={[-14, 5, 2]} intensity={0.5} color="#ffc070" />
     </>
@@ -106,7 +131,7 @@ function Light() {
 
 const CAMS: Record<string, { p: [number, number, number]; t: [number, number, number]; fov: number }> = {
   front: { p: [0, 1.25, -4.6], t: [0, 1.05, 0], fov: 30 },
-  face: { p: [0.25, 1.55, -1.9], t: [0, 1.42, 0], fov: 30 },
+  face: { p: [0.12, 1.78, -1.35], t: [0, 1.68, 0], fov: 24 },
   side: { p: [-4.6, 1.25, 0], t: [0, 1.05, 0], fov: 30 },
   back: { p: [0.6, 1.5, 4.6], t: [0, 1.05, 0], fov: 30 },
   three: { p: [-2.6, 1.5, -3.9], t: [0, 1.05, 0], fov: 30 },
@@ -115,7 +140,7 @@ const CAMS: Record<string, { p: [number, number, number]; t: [number, number, nu
   headback: { p: [0.5, 1.75, 1.9], t: [0, 1.42, 0], fov: 30 },
   headside: { p: [-1.9, 1.6, -0.2], t: [0, 1.42, 0], fov: 30 },
   face34: { p: [-1.35, 1.58, -1.35], t: [0, 1.42, 0], fov: 30 },
-  facefront: { p: [0, 1.48, -1.9], t: [0, 1.42, 0], fov: 30 },
+  facefront: { p: [0, 1.75, -1.3], t: [0, 1.68, 0], fov: 24 },
   hand: { p: [-0.9, 1.1, -1.4], t: [0.3, 0.75, 0], fov: 30 },
   grip: { p: [1.0, 0.9, -0.8], t: [0.3, 0.6, -0.08], fov: 30 },
 };

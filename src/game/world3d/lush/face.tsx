@@ -836,7 +836,7 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
   return (
     <group>
       <mesh geometry={nose === "hero" ? heroHeadGeo() : headGeo()} castShadow receiveShadow>
-        {lamb(skin, { kind: "skin", rim: true })}
+        {lamb(skin, { kind: "skin", rim: true, flat: nose === "hero" })}
       </mesh>
       {/* Run 165: the ears sit in one named group so a closed helm (Heavy Armor outfit) can hide them. */}
       <group name={nose === "hero" ? "heroEars" : undefined}>

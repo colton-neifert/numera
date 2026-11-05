@@ -24,21 +24,21 @@ export type HeroLookPick = {
   hairStyle: HairStyleId;
 };
 
-/** Official boy hero — OoT-style (Payton's ref sheet): golden hair, blue eyes, cream leggings, brown boots. */
+/** Official boy hero — Run 177 HERO_FID (Payton concept): blond messy bangs, smaller BROWN eyes, forest tunic, dark trousers, cream shirt, brown boots. */
 export const BOY_LOOK: HeroLookPick = {
-  hair: "#cf9e46", // Run 147j: sampled from Payton's ref mannequin (run147/ref-link-hair6.png)
+  hair: "#d5ae6d",
   skin: "#e8b898",
-  eyes: "#2f56b0", // Run 147k: ref sheet (run147/ref-link-full.png) blue eyes
-  eyeShape: "round",
+  eyes: "#4a2e18",
+  eyeShape: "sharp",
   lashes: "none",
   mouth: "cat",
-  nose: "round",
+  nose: "pointy",
   brows: "neutral",
   blush: "#e89088",
-  blushAmt: 0.42,
-  tunic: "#2f7a38",
-  pants: "#e6dcc0", // Run 147k: ref sheet cream leggings
-  boots: "#795529", // Run 147k: sampled ref boot brown
+  blushAmt: 0.12,
+  tunic: "#3a6a32",
+  pants: "#2a1e14",
+  boots: "#5a3a22",
   cap: "",
   hairStyle: "parted",
 };
