@@ -98,10 +98,13 @@ export function collideCastleField(nx: number, nz: number) {
     // Run 158 CANYON_WALL: an opened cracked doorway lets him walk into its hollow.
     if (nookReach(nx, nz) > 0) return null;
     const lim = IN_LIM;
-    if (d0 > R + lim + 0.05) return { x: live.x, z: live.z }; // standing in a gate's gap: no stepping sideways into the rock
+    // Run 177 EARLY_SOFTLOCK: was freeze-in-place inside the solid ring (warp/clip softlock).
+    // Push to the inner face instead; gate gaps already returned null above.
+    if (d0 > R + lim + 0.05) return clampTo(R + lim);
     return d1 > R + lim ? clampTo(R + lim) : null;
   }
-  if (d0 < R + OUT_LIM - 0.05) return { x: live.x, z: live.z };
+  // Outer half of the solid ring: push to the outer face (was freeze).
+  if (d0 < R + OUT_LIM - 0.05) return clampTo(R + OUT_LIM);
   return d1 < R + OUT_LIM ? clampTo(R + OUT_LIM) : null;
 }
 

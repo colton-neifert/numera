@@ -1,25 +1,36 @@
-Run 177 day block — 2026-11-05 ~9:45 AM CT (America/Chicago)
+Run 177 day block — 2026-11-05 ~11:00 AM CT (America/Chicago)
 
 DONE this block
-1) FIELD_HUB desert exit (dunes) — DONE
-   Relocated DESERT_AT (710,-450 void) → SE pocket (258,-120) inside hubLand.
-   New ridge OPENING + HUB_EXITS "dunes" → The Buried Dunes; sand disc + cactus;
-   round-trip + lastExit. QA fieldhub5 ALL PASS. HUB_EXITS=11.
-2) FIELD_HUB Continue / stuck polish — DONE (probe-only)
-   lastExit Continue PASS for dunes/lake/deer/north/secret.
-   Player-like stuck probes at dunes cut: 0/6 stuck. Walk-fade into dunes PASS.
-3) App Store playable polish — HUD place label for surface hub pockets — DONE
-   Top-left label shows "Oakstead · The Buried Dunes" in hub pockets; Home · Oakstead
-   again after return disk.
+1) FIELD_HUB castle-road exit — DONE
+   Ridge OPENING + HUB_EXITS "castle" (a=-2.72, west–secret gap) fade-loads
+   Castle Road at (0,42) inside Oakstead Field south gate (keep-facing).
+   Return disk at (16,40) east of the Oakstead↔keep lane (not on the road —
+   road traffic cannot re-trigger return). Signs/minimap/HUD follow HUB_EXITS.
+   QA fieldhub6 ALL PASS. HUB_EXITS=12.
+2) Early-game softlock hunt — DONE
+   Continue lastExit castle/ne/dunes PASS. Waystone hub walk PASS.
+   Oakstead→castle road stuck probes 0/16. Waystone mouth enter PASS.
+   FIX: Oakstead north dirt path no longer meadow→meadow roomWarp fade
+   (palisade watchStairs hint-only; same class as Run 158 field gates).
+   FIX: solid Oakstead Field tree-ring freeze → push to inner/outer face
+   (was softlock on warp/clip into the band).
+3) Playable polish — DONE
+   Castle ret offset off the keep road; HUD "Oakstead · Castle Road" PASS.
 
 DEPLOY / CHECKS
-- LIVE 20261105T154529Z-9d95210 @ https://numera.hppth.com
-- HEAD 9d95210 (dunes hub 4abe5e7 + HUD label)
+- LIVE 20261105T164026Z-3f5dfae @ https://numera.hppth.com (pre ring-fix)
+- HEAD pending this STATUS + ring push-out commit
 - npm test 431/431 + typecheck
 
 SKIP this block
-- surf island, boat contest, new weapons, minigames, Fang-24, Dead Hand/Wallmaster,
-  real-device iPad Add-to-Home, git push
+- ranch hub exit (SHEEP_AT 248,168 not a viable landing — warp voids),
+  surf island, boat contest, new weapons, minigames, Fang-24,
+  Dead Hand/Wallmaster, real-device iPad Add-to-Home, git push
 
-App Store ready? NO — still missing broader polish (early-game softlocks, more hub
-exits like castle-road if wanted, iPad Add-to-Home, content/feel pass).
+LEFTOVER (night / tomorrow)
+- Optional ranch hub exit with relocated reachable pocket
+- Broader App Store feel pass / iPad Add-to-Home
+- More early-game path polish if Payton reports friction
+
+App Store ready? NO — still missing ranch/content feel, iPad Add-to-Home,
+broader polish.

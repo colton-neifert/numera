@@ -1,0 +1,139 @@
+{
+  "fails": 2,
+  "stuckRes": [
+    {
+      "probe": "gap-mouth",
+      "start": [
+        -22.28,
+        15.83,
+        "surface"
+      ],
+      "hit": [
+        -22.14,
+        17.53,
+        "surface",
+        ""
+      ],
+      "back": [
+        6799.99,
+        6784.15,
+        "waystone"
+      ],
+      "escape": 9608.77,
+      "faded": true,
+      "stuck": false
+    },
+    {
+      "probe": "gap-approach",
+      "start": [
+        -21.78,
+        22,
+        "surface"
+      ],
+      "hit": [
+        -21.78,
+        22,
+        "surface",
+        ""
+      ],
+      "back": [
+        -21.78,
+        22,
+        "surface"
+      ],
+      "escape": 0,
+      "faded": false,
+      "stuck": true
+    },
+    {
+      "probe": "gap-side-L",
+      "start": [
+        -19.28,
+        15.78,
+        "surface"
+      ],
+      "hit": [
+        -20.02,
+        16.34,
+        "surface",
+        ""
+      ],
+      "back": [
+        -20.56,
+        10.71,
+        "surface"
+      ],
+      "escape": 5.66,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "gap-side-R",
+      "start": [
+        -25.26,
+        16.27,
+        "surface"
+      ],
+      "hit": [
+        -26.51,
+        16.88,
+        "surface",
+        ""
+      ],
+      "back": [
+        -27.13,
+        10.68,
+        "surface"
+      ],
+      "escape": 6.23,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "far-out",
+      "start": [
+        -18.89,
+        27.32,
+        "surface"
+      ],
+      "hit": [
+        -18.19,
+        26.49,
+        "surface",
+        ""
+      ],
+      "back": [
+        -17.51,
+        33.85,
+        "surface"
+      ],
+      "escape": 7.38,
+      "faded": false,
+      "stuck": false
+    }
+  ],
+  "gap": {
+    "GAP": {
+      "x": -22.265261671281394,
+      "z": 16.022461966938067,
+      "nx": -0.08089824116437504,
+      "nz": -0.9967223658454297
+    },
+    "GAP_OUT": {
+      "x": -22.305710791863582,
+      "z": 15.524100784015353,
+      "yaw": 0.08098674215088777
+    },
+    "FAR_GAP": {
+      "x": -18.925883336008255,
+      "z": 26.817764294057426,
+      "nx": 0.08089824116437504,
+      "nz": 0.9967223658454297
+    },
+    "FAR_OUT": {
+      "x": -18.885434215426066,
+      "z": 27.31612547698014,
+      "yaw": -3.0606059114389055
+    }
+  }
+}
