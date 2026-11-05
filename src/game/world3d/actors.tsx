@@ -612,7 +612,7 @@ const HERO_THIGH_EXTRA = 0.06;
 const HERO_LEG_OVAL: [number, number, number] = [1.05, (THIGH_LEN + HERO_THIGH_EXTRA) / THIGH_LEN, 1.12]; // Run 177 HERO_FIX: concept thigh thickness
 /** Run 147z3: slimmer hero arms (ref-link-full: thin arms); hands keep their size so grips are unchanged. */
 /** Run 147z4: smaller hero head (ref proportions; was 1.07). Hair and cap scale with it; the chin stays on the neck. */
-const HERO_HEAD_K = 0.93; // Run 177 HERO_RESTORE3: block parallel shrink-head (Payton wants bigger head; do not chase edit war)
+const HERO_HEAD_K = 0.93; // Run 177 HERO_FIX3c: keep 5a40b228 head (Payton bigger-head); outfit fixes below
 const HERO_CHIN_Y = 0.55;
 const HERO_ARM_SLIM: [number, number, number] = [0.88, 1.12, 0.88]; // Run 147z27: fuller forearms (ref). Run 147z5: 1.12 long so the wrist reaches the hand (was a 3 cm gap)
 /** Run 147z3: longer hero upper arms (ref: hands hang to mid-thigh); the elbow moves down 4 cm with it. */
