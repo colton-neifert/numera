@@ -20,7 +20,7 @@ import { sfx } from "../audio";
 import { WAY_SPAWN } from "./waystoneShape";
 import { MARKET } from "./marketShape";
 import { HUSH, HAMLET } from "./hidden";
-import { FAR_POND } from "./field";
+import { FAR_POND, DESERT_AT } from "./field";
 
 export type HubExit = {
   id: string;
@@ -103,14 +103,16 @@ const west = opening("west");
 const deer = opening("deer");
 const secret = opening("secret");
 const lake = opening("lake");
+const dunes = opening("dunes");
 
 const northHome = edge(north.a, -7.5);
 const westHome = edge(west.a, -7.5);
 const deerHome = edge(deer.a, -7.5);
 const secretHome = edge(secret.a, -7.5);
 const lakeHome = edge(lake.a, -7.5);
+const dunesHome = edge(dunes.a, -7.5);
 
-export const HUB_EXIT_IDS = new Set(["north", "east", "south", "west", "ne", "nw", "se", "deer", "secret", "lake"]);
+export const HUB_EXIT_IDS = new Set(["north", "east", "south", "west", "ne", "nw", "se", "deer", "secret", "lake", "dunes"]);
 
 export const HUB_EXITS: HubExit[] = [
   {
@@ -277,6 +279,35 @@ export const HUB_EXITS: HubExit[] = [
       xTo: lakeHome.x,
       zTo: lakeHome.z,
       yaw: yawRad(lake.a, false),
+    },
+  },
+  {
+    id: "dunes",
+    name: "The Buried Dunes",
+    halfMul: 0.72,
+    triggerOut: 2.4,
+    start: () => {
+      hubSurfaceFrom.id = "dunes";
+      noteLastExit(fieldHome("dunes"));
+      sfx.wind();
+      // Ring-side of the dunes pocket (inside hubLand SE belt). Face into the sand.
+      beginRealm(
+        "surface",
+        "The Buried Dunes",
+        DESERT_AT.x - 14,
+        DESERT_AT.z + 10,
+        yawRad(dunes.a, true),
+        false,
+      );
+    },
+    ret: {
+      x: DESERT_AT.x - 22,
+      z: DESERT_AT.z + 14,
+      r: 3.8,
+      name: "Numeria Field",
+      xTo: dunesHome.x,
+      zTo: dunesHome.z,
+      yaw: yawRad(dunes.a, false),
     },
   },
 ];

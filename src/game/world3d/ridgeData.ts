@@ -25,6 +25,8 @@ export const OPENINGS: Opening[] = [
   { id: "se", a: -0.7, half: 0.05, name: "The Market", kind: "brick" },
   // Run 177 FIELD_HUB b4: 10th hub cut → Far Pond (lake leftover from field-hub-plan).
   { id: "lake", a: 1.35, half: 0.048, name: "Far Pond", kind: "river" },
+  // Run 177 FIELD_HUB day: 11th hub cut → Buried Dunes (relocated DESERT_AT pocket; old 710,-450 aborted).
+  { id: "dunes", a: -0.4, half: 0.048, name: "The Buried Dunes", kind: "pass" },
 ];
 
 /**
@@ -158,8 +160,8 @@ export function hubLand(x: number, z: number) {
   if (z > 240 && z < 460 && x > -380 && x < 380) return true;
   // West: Veil Pool east bank + return disk (belt past the tight VEIL hiddenWest pad).
   if (x > -360 && x < -280 && z > -180 && z < -120) return true;
-  // Run 177 FIELD_HUB b4: Buried Dunes (DESERT_AT 710,-450) + return disk.
-  if (x > 660 && x < 760 && z > -500 && z < -400) return true;
+  // Run 177 FIELD_HUB day: Buried Dunes pocket (DESERT_AT 258,-120) + return disk — inside/near ring, not 710,-450.
+  if (x > 210 && x < 320 && z > -175 && z < -70) return true;
   return false;
 }
 

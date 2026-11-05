@@ -1,18 +1,21 @@
-Run 177 day resume — 2026-11-03 ~3:05 PM CT (America/Chicago)
+Run 177 day block — 2026-11-05 ~9:25 AM CT (America/Chicago)
 
 DONE this block
-- COMPENDIUM batch 4 (bffe126 + 641ddae + shots): Ironback Beetle, Snapshell, Boulderback,
-  Coilcrusher, Broodweaver, Hangspinner. Models foeModels4.ts; meadow spawns; weakness tests;
-  Z-target lock for cf-* foes; sheet vs in-game collage enemies/batch4.png; probe enemies/b4/.
-  Docs: B2/B3/B4 statuses fixed (was stale PLANNED). Kept snap-2 Pond copse move.
-- Day-block optionals (cliff/iron/OoT-feel) remain closed.
+- FIELD_HUB desert exit (dunes): relocated DESERT_AT (710,-450 void) → reachable SE
+  pocket (258,-120) inside hubLand; new ridge OPENING + HUB_EXITS "dunes" → The Buried
+  Dunes; sand disc + cactus; round-trip field cut → fade → dunes → return disk → Field;
+  lastExit saved. QA screenshots/run177/fieldhub5/ ALL PASS (hub-count 11, walk, return).
+  npm test 431/431 + typecheck.
 
 DEPLOY / CHECKS
-- LIVE 20261103T210549Z-ca2bec0 @ https://numera.hppth.com
-- HEAD ca2bec0 (batch 4 + SCARY pass 1 + Z-target + shots)
-- npm test 413/413
+- LIVE pending deploy after this commit
+- HEAD pending
+- HUB_EXITS = 11 (north/east/south/west/ne/nw/se/deer/secret/lake/dunes)
 
-PRIOR (not reopened)
-- ANIMAL_CALM, CLIFF_*, BACKFLIP_REAL, BALLOON_LAND, IRON/SKULL, DUNGEON_ID phase-1+2,
-  COMPENDIUM batches 1–3, light OoT-feel probe (optionals closed).
-- HARD SKIP: Fang-24 expand, Dead Hand/Wallmaster, App Store/iPad Add-to-Home, git push.
+NEXT
+- FIELD_HUB Continue / stuck polish for dunes + spot-check older exits
+- Optional App Store playable polish if time before 3 PM CT
+
+SKIP this block
+- surf island, boat contest, new weapons, minigames, Fang-24, Dead Hand/Wallmaster,
+  real-device iPad Add-to-Home, git push

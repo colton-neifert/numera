@@ -1370,6 +1370,9 @@ function WildToys() {
       <LookoutSign />
       {/* Run 177 OAKSTEAD_SMALL (Payton): no hot-air balloon / chart / balloon sign. */}
       <SwordCamp />
+      {/* Run 177 FIELD_HUB day: sand disc + cactus at the Buried Dunes pocket (DESERT_AT relocated). */}
+      <DesertCactus />
+      <TumbleWeed />
     </group>
   );
 }
@@ -3091,6 +3094,11 @@ function DesertCactus() {
   });
   return (
     <group position={[x, y, z]}>
+      {/* Run 177 FIELD_HUB: sand disc so the dunes pocket reads as sand, not meadow grass. */}
+      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[28, 28]} />
+        <meshLambertMaterial color="#c9a85a" />
+      </mesh>
       <mesh position={[0, 0.7, 0]} castShadow>
         <cylinderGeometry args={[0.16, 0.2, 1.4, 8]} />
         <meshLambertMaterial color="#3d8a68" />
@@ -3109,6 +3117,14 @@ function DesertCactus() {
           <meshLambertMaterial color="#c45c48" />
         </mesh>
       ) : null}
+      <mesh position={[-10, 0.55, 8]} castShadow>
+        <cylinderGeometry args={[0.12, 0.15, 1.1, 7]} />
+        <meshLambertMaterial color="#3a7a5c" />
+      </mesh>
+      <mesh position={[12, 0.45, 10]} castShadow>
+        <cylinderGeometry args={[0.1, 0.13, 0.9, 7]} />
+        <meshLambertMaterial color="#3a7a5c" />
+      </mesh>
     </group>
   );
 }
