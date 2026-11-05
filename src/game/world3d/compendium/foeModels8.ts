@@ -44,9 +44,10 @@ export function snapfin(): ModelDef {
 }
 
 export function sentinelnight(): ModelDef {
-  const stone = "#7a7468", dark = "#4a4438", glow = "#40e0ff", eyeC = "#ff3a1e";
+  // SENT_FID: cooler stone + brighter cyan back-gem
+  const stone = "#6e6a62", dark = "#3a3630", glow = "#50f0ff", eyeC = "#ff4a22";
   const body = paint2(lathe([[0.5, 0], [0.55, 0.15], [0.52, 0.7], [0.4, 1.1], [0.28, 1.35], [0, 1.4]], 10), dark, stone, 0, 0.8, 1);
-  const gem = T(paint(blob(0.1, 0.12, 0.06, 2, 0), glow, 0.04, 2), 0, 0.9, -0.5);
+  const gem = T(surf(paint(blob(0.11, 0.13, 0.07, 2, 0.02), glow, 0.05, 2), "glow"), 0, 0.9, -0.5);
   const helm = T(paint(blob(0.32, 0.28, 0.3, 3, 0.04), stone, 0.06, 3), 0, 1.5, 0);
   const eyes = [-1, 1].flatMap((s) => eye(0.07, eyeC, "#200400", 4 + s, s).map((g) => T(g, s * 0.12, 1.52, 0.28)));
   const crest = T(R(paint(horn(0.08, 0.4, -0.4, 5), dark, 0.05, 6), -0.4, 0, 0), 0, 1.75, -0.05);
