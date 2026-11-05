@@ -56,7 +56,7 @@ export function sentinelnight(): ModelDef {
 }
 
 export function maskedcolossus(): ModelDef {
-  const skin = "#6a4a3a", dark = "#3a2a1a", mask = "#c8b080", eyeC = "#ff5020", wood = "#5a3a20";
+  const skin = "#7a5848", dark = "#3a2a1a", mask = "#d8c498", eyeC = "#ff6030", wood = "#6a4828"; // MASK_FID
   const torso = paint2(lathe([[0, 0], [0.55, 0.02], [0.7, 0.35], [0.72, 0.8], [0.55, 1.15], [0.35, 1.35], [0, 1.4]], 12), dark, skin, 0.1, 0.8, 1);
   const maskG = T(paint2(blob(0.45, 0.5, 0.18, 2, 0.03), "#8a7040", mask, -0.2, 0.3, 2), 0, 1.5, 0.35);
   const eyes = [-1, 1].flatMap((s) => eye(0.08, eyeC, "#200400", 3 + s, s).map((g) => T(g, s * 0.16, 1.55, 0.5)));
