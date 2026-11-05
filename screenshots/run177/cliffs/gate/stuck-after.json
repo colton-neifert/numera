@@ -1,0 +1,290 @@
+[
+  {
+    "probe": "seam-W-5.5",
+    "start": [
+      -5.5,
+      33
+    ],
+    "hit": [
+      -4.01,
+      37.64
+    ],
+    "back": [
+      -4.99,
+      34.83
+    ],
+    "into": 4.87,
+    "escape": 2.97,
+    "stuck": false
+  },
+  {
+    "probe": "seam-W-6.5",
+    "start": [
+      -6.5,
+      33
+    ],
+    "hit": [
+      -4.76,
+      37.97
+    ],
+    "back": [
+      -5.74,
+      35.17
+    ],
+    "into": 5.27,
+    "escape": 2.97,
+    "stuck": false
+  },
+  {
+    "probe": "seam-W-7.5",
+    "start": [
+      -7.5,
+      33
+    ],
+    "hit": [
+      -6.52,
+      35.8
+    ],
+    "back": [
+      -7.69,
+      32.46
+    ],
+    "into": 2.97,
+    "escape": 3.55,
+    "stuck": false
+  },
+  {
+    "probe": "seam-W-8.5",
+    "start": [
+      -8.5,
+      33
+    ],
+    "hit": [
+      -7.14,
+      36.89
+    ],
+    "back": [
+      -8.69,
+      32.46
+    ],
+    "into": 4.12,
+    "escape": 4.7,
+    "stuck": false
+  },
+  {
+    "probe": "seam-W-9.5",
+    "start": [
+      -9.5,
+      33
+    ],
+    "hit": [
+      -7.38,
+      39.06
+    ],
+    "back": [
+      -9.31,
+      33.54
+    ],
+    "into": 6.42,
+    "escape": 5.85,
+    "stuck": false
+  },
+  {
+    "probe": "seam-W-11",
+    "start": [
+      -11,
+      33
+    ],
+    "hit": [
+      -8.88,
+      39.06
+    ],
+    "back": [
+      -10.81,
+      33.54
+    ],
+    "into": 6.42,
+    "escape": 5.85,
+    "stuck": false
+  },
+  {
+    "probe": "along-W",
+    "start": [
+      -16,
+      29.5
+    ],
+    "hit": [
+      -22.86,
+      30.15
+    ],
+    "back": [
+      -17.07,
+      29.28
+    ],
+    "into": 6.89,
+    "escape": 5.85,
+    "stuck": false
+  },
+  {
+    "probe": "mouth-diag-W",
+    "start": [
+      -1.5,
+      31
+    ],
+    "hit": [
+      3.73,
+      33.85
+    ],
+    "back": [
+      -0.79,
+      31.14
+    ],
+    "into": 5.96,
+    "escape": 5.27,
+    "stuck": false
+  },
+  {
+    "probe": "seam-E-5.5",
+    "start": [
+      5.5,
+      33
+    ],
+    "hit": [
+      3.49,
+      37.6
+    ],
+    "back": [
+      5.23,
+      32.62
+    ],
+    "into": 5.02,
+    "escape": 5.27,
+    "stuck": false
+  },
+  {
+    "probe": "seam-E-6.5",
+    "start": [
+      6.5,
+      33
+    ],
+    "hit": [
+      5.14,
+      36.89
+    ],
+    "back": [
+      6.5,
+      33
+    ],
+    "into": 4.12,
+    "escape": 4.12,
+    "stuck": false
+  },
+  {
+    "probe": "seam-E-7.5",
+    "start": [
+      7.5,
+      33
+    ],
+    "hit": [
+      5.95,
+      37.43
+    ],
+    "back": [
+      7.12,
+      34.09
+    ],
+    "into": 4.7,
+    "escape": 3.55,
+    "stuck": false
+  },
+  {
+    "probe": "seam-E-8.5",
+    "start": [
+      8.5,
+      33
+    ],
+    "hit": [
+      6.38,
+      39.06
+    ],
+    "back": [
+      8.12,
+      34.09
+    ],
+    "into": 6.42,
+    "escape": 5.27,
+    "stuck": false
+  },
+  {
+    "probe": "seam-E-9.5",
+    "start": [
+      9.5,
+      33
+    ],
+    "hit": [
+      7.38,
+      39.06
+    ],
+    "back": [
+      9.31,
+      33.54
+    ],
+    "into": 6.42,
+    "escape": 5.85,
+    "stuck": false
+  },
+  {
+    "probe": "seam-E-11",
+    "start": [
+      11,
+      33
+    ],
+    "hit": [
+      8.88,
+      39.06
+    ],
+    "back": [
+      10.81,
+      33.54
+    ],
+    "into": 6.42,
+    "escape": 5.85,
+    "stuck": false
+  },
+  {
+    "probe": "along-E",
+    "start": [
+      16,
+      29.5
+    ],
+    "hit": [
+      23.99,
+      30.32
+    ],
+    "back": [
+      17.07,
+      29.28
+    ],
+    "into": 8.03,
+    "escape": 7,
+    "stuck": false
+  },
+  {
+    "probe": "mouth-diag-E",
+    "start": [
+      1.5,
+      31
+    ],
+    "hit": [
+      -3.23,
+      33.56
+    ],
+    "back": [
+      1.28,
+      30.84
+    ],
+    "into": 5.38,
+    "escape": 5.27,
+    "stuck": false
+  }
+]

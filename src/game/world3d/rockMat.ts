@@ -87,9 +87,12 @@ export function rockDetailMaterial(scale = 0.09, strength = 1) {
           float face = 0.92 + blot * 0.08 + blot2 * 0.05;
           float steep = clamp(1.0 - abs(vRockN.y) * 1.15, 0.0, 1.0);
           // Jagged crack network (broken, not striped).
-          float c1 = abs(fract(vRockW.x * 0.07 + vRockW.z * 0.055 + blot * 0.35) - 0.5);
-          float c2 = abs(fract(vRockW.x * 0.045 - vRockW.z * 0.08 + vRockW.y * 0.03 + 0.3) - 0.5);
-          float crack = (smoothstep(0.048, 0.0, c1 - 0.44) + smoothstep(0.04, 0.0, c2 - 0.455)) * steep;
+          // Run 177 CLIFFS: crack lines run diagonally (they depend on height too) and break into short segments, so a
+          // wall no longer reads as straight vertical comb stripes.
+          float c1 = abs(fract(vRockW.x * 0.07 + vRockW.z * 0.055 + vRockW.y * 0.075 + blot * 0.6) - 0.5);
+          float c2 = abs(fract(vRockW.x * 0.045 - vRockW.z * 0.08 - vRockW.y * 0.06 + blot2 * 0.5 + 0.3) - 0.5);
+          float seg = smoothstep(0.1, 0.45, sin(vRockW.y * 0.31 + vRockW.x * 0.17 - vRockW.z * 0.13) * 0.5 + 0.5);
+          float crack = (smoothstep(0.048, 0.0, c1 - 0.44) + smoothstep(0.04, 0.0, c2 - 0.455)) * steep * seg;
           // Occasional shelf ledges: short horizontal chips, gated by blot so they don't stripe the whole face.
           float ledgeGate = smoothstep(0.35, 0.75, blot * 0.5 + blot2 * 0.5 + 0.5);
           float ledgeN = abs(fract(vRockW.y * 0.085 + blot * 0.15) - 0.5);
@@ -199,7 +202,7 @@ export function rockSolidMaterial(color = "#8a7252", scale = 0.08, strength = 1.
           vec3 d = mix(vec3(1.0), (t * 0.6 + t2 * 0.4) * 1.15, uRockK);
           float blot = sin(vRockW.x * 0.1 + vRockW.z * 0.08) * sin(vRockW.x * 0.05 - vRockW.z * 0.12);
           float steep = clamp(1.0 - abs(vRockN.y) * 1.1, 0.0, 1.0);
-          float c1 = abs(fract(vRockW.x * 0.07 + vRockW.z * 0.05 + blot * 0.3) - 0.5);
+          float c1 = abs(fract(vRockW.x * 0.07 + vRockW.z * 0.05 + vRockW.y * 0.075 + blot * 0.5) - 0.5);
           float crack = smoothstep(0.05, 0.0, c1 - 0.44) * steep;
           d *= mix(vec3(0.95 + blot * 0.06), vec3(0.62), crack * 0.7 * uRockK);
           diffuseColor.rgb *= d;

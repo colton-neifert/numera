@@ -10,7 +10,8 @@ import { secretFound } from "./discovery";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { playerMaxHp } from "../content";
-import { lamb, shadeFillPatch } from "./mats";
+import { lamb } from "./mats";
+import { rockDetailMaterial, smoothByPosition, subdivideRock } from "./rockMat";
 
 /**
  * Run 158 CANYON_WALL (Payton, OoT reference): Oakstead Field's border was three rows of stacked pine cones and a
@@ -83,7 +84,8 @@ function arcM(a: number, b: number) {
 }
 function inGate(a: number) {
   // Run 158 b29: the ring stops where a gate's wall-path rock block (wallPathArt) takes over.
-  return FIELD_GATES.some((g) => arcM(a, g.a) < PATH_CUT - 0.6) || GATE_HALF < 0;
+  // Run 177 CLIFFS: the ring's cut end now sits 1.8 m inside the path block (was 0.6), so the two never leave a slit.
+  return FIELD_GATES.some((g) => arcM(a, g.a) < PATH_CUT - 1.8) || GATE_HALF < 0;
 }
 function nookOf(a: number) {
   return NOOKS.find((n) => arcM(a, n.a) < NOOK_HALF + 0.2) ?? null;
@@ -252,9 +254,14 @@ function buildRing() {
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
-  geo.computeVertexNormals();
-  geo.computeBoundingSphere();
-  return geo;
+  // Run 177 CLIFFS: one subdivision pushed by smooth 3-D noise breaks the straight per-column fluting (it read as
+  // vertical smear stripes) into bulges, shelves and gullies. Shared edges move together (no cracks) and the foot
+  // is held on the ground so walking bounds don't change.
+  const rough = subdivideRock(geo.toNonIndexed(), { levels: 1, amp: 0.85, freq: 0.11, ground: heightAt });
+  geo.dispose();
+  smoothByPosition(rough, 44);
+  rough.computeBoundingSphere();
+  return rough;
 }
 
 /** Nook frame in world space: the doorway's centre on the inner face, its inward (into the rock) unit vector and yaw. */
@@ -470,7 +477,6 @@ function NookView({ n }: { n: Nook }) {
   );
 }
 
-const RING_FILL = shadeFillPatch(0.45);
 
 /**
  * Run 158 b29 WALL_PATHS: each gate's rock block, one displaced grid per gate. The rock stands full cliff height
@@ -501,10 +507,10 @@ function buildPaths() {
         if (Math.abs(sRaw) > PATH_CUT - 0.5) h *= Math.max(0, (PATH_CUT - Math.abs(sRaw)) / 0.5);
         const w = toWorld(f, sRaw, r);
         const g = heightAt(w.x, w.z);
-        const jit = h > 1.5 ? (hash(i * 7 + 3, j * 13 + 1) - 0.5) * 0.5 : 0;
+        const jit = h > 1.5 ? (hash(i * 7 + 3, j * 13 + 1) - 0.5) * 0.15 : 0; // Run 177 CLIFFS: less per-vertex comb
         const y = g + (h > 0.08 ? h + jit : 0.06);
-        const wx = w.x + (h > 1.5 ? (hash(i, j * 3) - 0.5) * 0.22 : 0);
-        const wz = w.z + (h > 1.5 ? (hash(i * 5, j) - 0.5) * 0.22 : 0);
+        const wx = w.x;
+        const wz = w.z;
         pos.push(wx, y, wz);
         const hh = h / f.hTop;
         if (h < 0.3) c.copy(floorC).offsetHSL(0, 0, (hash(i * 3, j * 7) - 0.5) * 0.06);
@@ -513,13 +519,37 @@ function buildPaths() {
           if (hh > 0.55) c.lerp(C_HIGH, Math.min(1, (hh - 0.55) * 2.2));
           const blot = (nz / 4) - 0.1;
           if (blot > 0.25) c.lerp(C_BAND, 0.1);
-          c.offsetHSL(0, 0, (hash(i, j) - 0.5) * 0.05);
+          // Run 177 CLIFFS: no per-vertex lightness hash on the rock — each wall column is one tall sliver, so it
+          // painted a vertical stripe per column. The triplanar rock material carries the grain instead.
         }
         col.push(c.r, c.g, c.b);
         uv.push((sRaw + r) / 9, y / 9);
       }
     }
     const row = nr + 1;
+    // Run 177 CLIFFS: the path walls are a heightfield on an (s, r) grid, so where the S-bend runs diagonal the wall
+    // stepped cell by cell into thin vertical fins (comb streaks, "paper strips" with dark slits). Two relax passes
+    // over the rock vertices (never the floor) round those steps into one continuous wall surface.
+    {
+      const n = (ns + 1) * row;
+      const isRock = new Uint8Array(n);
+      for (let k = 0; k < n; k++) {
+        const vi = base + k;
+        const wx = pos[vi * 3]!, wy = pos[vi * 3 + 1]!, wz = pos[vi * 3 + 2]!;
+        isRock[k] = wy - heightAt(wx, wz) > 0.3 ? 1 : 0;
+      }
+      const ys = new Float32Array(n);
+      for (let pass = 0; pass < 2; pass++) {
+        for (let k = 0; k < n; k++) ys[k] = pos[(base + k) * 3 + 1]!;
+        for (let i = 1; i < ns; i++)
+          for (let j = 1; j < nr; j++) {
+            const k = i * row + j;
+            if (!isRock[k]) continue;
+            const avg = (ys[k - 1]! + ys[k + 1]! + ys[k - row]! + ys[k + row]!) * 0.25;
+            pos[(base + k) * 3 + 1] = ys[k]! * 0.4 + avg * 0.6;
+          }
+      }
+    }
     for (let i = 0; i < ns; i++) {
       for (let j = 0; j < nr; j++) {
         const a = base + i * row + j;
@@ -534,23 +564,28 @@ function buildPaths() {
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
-  geo.computeVertexNormals();
-  geo.computeBoundingSphere();
-  return geo;
+  // Run 177 CLIFFS: crisp normals at the wall/floor crease (averaged normals smeared the wall shading and its
+  // triplanar rock into the floor); gentle facets stay soft.
+  // Then the same noise push as the ring: the per-row heightfield walls read as vertical comb streaks.
+  const flat = subdivideRock(geo.toNonIndexed(), { levels: 1, amp: 0.7, freq: 0.13, ground: heightAt });
+  geo.dispose();
+  smoothByPosition(flat, 78);
+  flat.computeBoundingSphere();
+  return flat;
 }
 
 export function CanyonRing() {
   const geo = useMemo(buildRing, []);
   const paths = useMemo(buildPaths, []);
-  const tex = useMemo(canyonTex, []);
   return (
     <group userData={{ noCull: true }}>
+      {/* Run 177 CLIFFS: triplanar cracked-rock material (world-position mapped). The old UV map stretched down the
+          near-vertical heightfield walls of the gate paths into blurry vertical smears. */}
       <mesh geometry={geo} castShadow receiveShadow>
-        {/* Run 161 CLIFF_FILL: warm bounce on the shaded faces so the ring reads brown, not black. */}
-        <meshLambertMaterial vertexColors map={tex} onBeforeCompile={RING_FILL} customProgramCacheKey={() => "canyon-ring-fill"} />
+        <primitive object={rockDetailMaterial(0.075, 1.2)} attach="material" />
       </mesh>
       <mesh geometry={paths} castShadow receiveShadow>
-        <meshLambertMaterial vertexColors map={tex} onBeforeCompile={RING_FILL} customProgramCacheKey={() => "canyon-ring-fill"} />
+        <primitive object={rockDetailMaterial(0.075, 1.2)} attach="material" />
       </mesh>
       {NOOKS.map((n) => (
         <NookView key={n.id} n={n} />
