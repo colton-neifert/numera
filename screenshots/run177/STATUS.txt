@@ -1,17 +1,18 @@
-Run 177 day block — 2026-11-05 ~1:14 PM CT (America/Chicago) — through 3 PM CT
+Run 177 day block — 2026-11-05 ~1:17 PM CT (America/Chicago) — through 3 PM CT
 
-DONE this block
-1) Hero polish 3 — DONE earlier
-2) Creature fidelity — priority CLEARED + polish passes
-   Hisslet 02ecf18 + HISS_FID2 b57e678b (orange accents, slit pupils)
-   Grubgob 56b1320 + GOB_FID2 (this) deeper crouch / ear+head tune
-   Magmahulk bf1b798 + MAGMA_FID2 42cd2edf hotter thin lava
-   Plus Hogbrute…Reedarcher SBS fills; all wired foes have *-fid sheets
-   (parallel also filled dungeon set).
+DONE
+1) Hero polish 3 (HERO_FID3) — DONE · c1b0c4c6
+   screenshots/run177/hero-fid/side-{full,face,cape,boots,sword}.png
+
+2) Creature fidelity — IN PROGRESS
+   Full compendium has side-by-sides under screenshots/run177/<id>-fid/side-by-side.png
+   Code exact-match passes this afternoon include (non-exhaustive):
+   HISS, WISP, GULP, DASH, ROOK, EMBER, FROST, BUZZ, STONE, CINDER, BLAZE, FROSTJ,
+   ROPE, BOMB, BLAST, SNAPF, GLOW, STING (earlier), plus many verification sheets.
 
 CHECKS
-- tsc clean; npm test 431/431 on src ships
-- LIVE https://numera.hppth.com tracks HEAD via deploy-hp.sh
+- tsc clean; npm test 431/431; save round-trip RESULT ok
+- LIVE https://numera.hppth.com (redeploy after creature commits)
 
-NEXT (to 3 PM CT)
-- Further exact-match rebuilds on remaining large SBS gaps.
+NEXT through 3 PM CT
+- Keep closing silhouette/palette gaps one creature per commit + SBS
