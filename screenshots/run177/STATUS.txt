@@ -1,4 +1,4 @@
-Run 177 day block — 2026-11-05 ~2:40 PM CT (America/Chicago) — HARD STOP approaching
+Run 177 day block — 2026-11-05 ~2:40 PM CT (America/Chicago) — STOPPING (hard stop 3:00)
 
 DONE this slice (~2:30–2:40 CT)
 - GULL_FID2 — Gullbrig rebuilt as Pirate card (dual cutlasses, navy coat + gold spaulders, wide hat, tan gritted face); real-card SBS
@@ -7,8 +7,8 @@ DONE this slice (~2:30–2:40 CT)
 - Hero: HERO_FIX3c (parallel) settled HERO_HEAD_K at 0.93 — keep; do not shrink-head again
 
 CHECKS
-- tsc clean; npm test 431/431 on src ships
-- LIVE https://numera.hppth.com via deploy-hp.sh (this ship)
+- tsc clean; npm test 431/431
+- LIVE https://numera.hppth.com — 20261105T203846Z-2ea1ec3 (HEAD 2ea1ec34)
 
 NEXT (later block)
 - Maskedcolossus still needs clearer legs vs Giant Masked Man card
