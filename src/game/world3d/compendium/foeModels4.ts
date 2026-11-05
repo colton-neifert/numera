@@ -94,7 +94,7 @@ export function snapshell(): ModelDef {
 
 /** Boulderback: huge mossy lake turtle; bomb-under / flip weakness. */
 export function boulderback(): ModelDef {
-  const rock = "#6a7060", moss = "#3a6a38", belly = "#c8b888", skin = "#5a7850", eyeC = "#ffe880";
+  const rock = "#787e6c", moss = "#3e7a3c", belly = "#d4c498", skin = "#689060", eyeC = "#fff090"; // BOULD_FID
   const carapace = paint2(lathe([[0, 0], [0.85, 0.04], [1.1, 0.28], [1.05, 0.55], [0.55, 0.78], [0, 0.85]], 14), rock, moss, 0.2, 0.65, 1);
   const boulders = [0, 1, 2, 3, 4, 5].map((i) => {
     const a = (i / 6) * Math.PI * 2;
@@ -124,7 +124,7 @@ export function boulderback(): ModelDef {
 
 /** Coilcrusher: giant patterned swamp snake (sheet Giant Snake). */
 export function coilcrusher(): ModelDef {
-  const gold = "#c8a030", brown = "#6a4020", belly = "#f0e0b0", eyeC = "#ffe040", dark = "#3a2010";
+  const gold = "#d8b038", brown = "#7a5028", belly = "#f8e8c0", eyeC = "#fff050", dark = "#3a2010"; // COIL_FID
   const skull = paint2(blob(0.38, 0.26, 0.48, 1, 0.05), belly, gold, -0.1, 0.08, 1);
   const eyes = [-1, 1].flatMap((s) => eye(0.1, eyeC, "#0c0a04", 2 + s, s).map((g) => T(R(g, 0, s * 0.55, 0), s * 0.22, 0.14, 0.18)));
   const brow = T(paint(blob(0.28, 0.06, 0.08, 4, 0), dark, 0.04, 4), 0, 0.22, 0.22);
@@ -153,7 +153,7 @@ export function coilcrusher(): ModelDef {
 
 /** Broodweaver: big purple-brown cave spider with a glowing eye gem. */
 export function broodweaver(): ModelDef {
-  const fur = "#4a2a48", dark = "#1e1018", mark = "#a04080", gem = "#ff60c0", eyeC = "#ffe080";
+  const fur = "#5a3458", dark = "#1e1018", mark = "#b85090", gem = "#ff78d0", eyeC = "#fff090"; // BROOD_FID
   const abd = T(paint2(blob(0.62, 0.52, 0.7, 1, 0.08), dark, fur, -0.25, 0.25, 1), 0, 0.16, -0.7);
   const marks = [0, 1, 2].map((i) => T(paint(blob(0.12 - i * 0.02, 0.04, 0.1, 2 + i, 0), mark, 0.05, 2 + i), 0, 0.62 - i * 0.05, -0.5 - i * 0.22));
   const gemG = T(paint(blob(0.1, 0.08, 0.08, 5, 0), gem, 0.04, 5), 0, 0.55, -0.35);
@@ -176,7 +176,7 @@ export function broodweaver(): ModelDef {
 
 /** Hangspinner: skull-marked hanging spider; soft pale belly on the underside. */
 export function hangspinner(): ModelDef {
-  const fur = "#3a3830", dark = "#1a1814", bone = "#e8e0c8", mark = "#c8c0a0", eyeC = "#ff4040";
+  const fur = "#484640", dark = "#1a1814", bone = "#f0e8d0", mark = "#d4ccb0", eyeC = "#ff5050"; // HANG_FID
   const abd = T(paint2(blob(0.5, 0.42, 0.55, 1, 0.07), bone, fur, -0.35, 0.05, 1), 0, 0.1, -0.48);
   // skull mark on the back (top)
   const skullOval = T(paint(blob(0.22, 0.05, 0.18, 2, 0), mark, 0.04, 2), 0, 0.48, -0.4);
