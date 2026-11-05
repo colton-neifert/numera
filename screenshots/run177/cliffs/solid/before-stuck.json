@@ -1,0 +1,342 @@
+[
+  {
+    "probe": "east-of-chest",
+    "dir": [
+      1,
+      0
+    ],
+    "start": [
+      42,
+      -48
+    ],
+    "end": {
+      "x": 47.65,
+      "z": -45.83,
+      "y": 5.78
+    },
+    "moved": 6.05,
+    "leftD": 1.45,
+    "rightD": 1.45,
+    "wedge": false
+  },
+  {
+    "probe": "east-of-chest",
+    "dir": [
+      1,
+      0.3
+    ],
+    "start": [
+      42,
+      -48
+    ],
+    "end": {
+      "x": 49.51,
+      "z": -44.08,
+      "y": 6.49
+    },
+    "moved": 8.47,
+    "leftD": 1.44,
+    "rightD": 2.72,
+    "wedge": false
+  },
+  {
+    "probe": "east-of-chest",
+    "dir": [
+      1,
+      -0.3
+    ],
+    "start": [
+      42,
+      -48
+    ],
+    "end": {
+      "x": 48.74,
+      "z": -46.61,
+      "y": 5.62
+    },
+    "moved": 6.88,
+    "leftD": 1.45,
+    "rightD": 1.45,
+    "wedge": false
+  },
+  {
+    "probe": "east-of-chest",
+    "dir": [
+      0.7,
+      0.7
+    ],
+    "start": [
+      42,
+      -48
+    ],
+    "end": {
+      "x": 47.72,
+      "z": -42.55,
+      "y": 6.88
+    },
+    "moved": 7.9,
+    "leftD": 1.44,
+    "rightD": 1.07,
+    "wedge": false
+  },
+  {
+    "probe": "near-lamps-south",
+    "dir": [
+      1,
+      0
+    ],
+    "start": [
+      5,
+      -80
+    ],
+    "end": {
+      "x": 12.03,
+      "z": -80.06,
+      "y": 4.25
+    },
+    "moved": 7.03,
+    "leftD": 0.9,
+    "rightD": 0.89,
+    "wedge": false
+  },
+  {
+    "probe": "near-lamps-south",
+    "dir": [
+      -1,
+      0
+    ],
+    "start": [
+      5,
+      -80
+    ],
+    "end": {
+      "x": -1.95,
+      "z": -79.68,
+      "y": 4.24
+    },
+    "moved": 6.96,
+    "leftD": 1.45,
+    "rightD": 0.3,
+    "wedge": false
+  },
+  {
+    "probe": "near-lamps-south",
+    "dir": [
+      0,
+      1
+    ],
+    "start": [
+      5,
+      -80
+    ],
+    "end": {
+      "x": 4.93,
+      "z": -73.81,
+      "y": 4.24
+    },
+    "moved": 6.19,
+    "leftD": 0.89,
+    "rightD": 0.89,
+    "wedge": false
+  },
+  {
+    "probe": "near-lamps-south",
+    "dir": [
+      0,
+      -1
+    ],
+    "start": [
+      5,
+      -80
+    ],
+    "end": {
+      "x": 4.68,
+      "z": -85.23,
+      "y": 4.47
+    },
+    "moved": 5.24,
+    "leftD": 0.89,
+    "rightD": 0.89,
+    "wedge": false
+  },
+  {
+    "probe": "look-at-cliff",
+    "dir": [
+      -1,
+      0.2
+    ],
+    "start": [
+      -32,
+      -40
+    ],
+    "end": {
+      "x": -39.69,
+      "z": -38.52,
+      "y": 5.68
+    },
+    "moved": 7.83,
+    "leftD": 1.45,
+    "rightD": 1.45,
+    "wedge": false
+  },
+  {
+    "probe": "look-at-cliff",
+    "dir": [
+      -1,
+      0
+    ],
+    "start": [
+      -32,
+      -40
+    ],
+    "end": {
+      "x": -40.28,
+      "z": -39.59,
+      "y": 5.4
+    },
+    "moved": 8.29,
+    "leftD": 1.45,
+    "rightD": 1.45,
+    "wedge": false
+  },
+  {
+    "probe": "look-at-cliff",
+    "dir": [
+      0,
+      1
+    ],
+    "start": [
+      -32,
+      -40
+    ],
+    "end": {
+      "x": -32.04,
+      "z": -32.67,
+      "y": 6.64
+    },
+    "moved": 7.33,
+    "leftD": 1.44,
+    "rightD": 1.45,
+    "wedge": false
+  },
+  {
+    "probe": "stone-road-mouth",
+    "dir": [
+      1,
+      0
+    ],
+    "start": [
+      220,
+      -15
+    ],
+    "end": {
+      "x": 230.8,
+      "z": -14.84,
+      "y": 4.84
+    },
+    "moved": 10.8,
+    "leftD": 2.02,
+    "rightD": 2.02,
+    "wedge": false
+  },
+  {
+    "probe": "stone-road-mouth",
+    "dir": [
+      1,
+      0.4
+    ],
+    "start": [
+      220,
+      -15
+    ],
+    "end": {
+      "x": 229.97,
+      "z": -11.42,
+      "y": 4.68
+    },
+    "moved": 10.59,
+    "leftD": 1.44,
+    "rightD": 2.01,
+    "wedge": false
+  },
+  {
+    "probe": "stone-road-mouth",
+    "dir": [
+      0.5,
+      -0.5
+    ],
+    "start": [
+      220,
+      -15
+    ],
+    "end": {
+      "x": 227.83,
+      "z": -22.66,
+      "y": 4.82
+    },
+    "moved": 10.95,
+    "leftD": 2.02,
+    "rightD": 2.02,
+    "wedge": false
+  },
+  {
+    "probe": "north-pass-mouth",
+    "dir": [
+      0,
+      1
+    ],
+    "start": [
+      0,
+      155
+    ],
+    "end": {
+      "x": 0.61,
+      "z": 162.63,
+      "y": 8.74
+    },
+    "moved": 7.65,
+    "leftD": 1.45,
+    "rightD": 1.45,
+    "wedge": false
+  },
+  {
+    "probe": "north-pass-mouth",
+    "dir": [
+      0.4,
+      1
+    ],
+    "start": [
+      0,
+      155
+    ],
+    "end": {
+      "x": 3.03,
+      "z": 162.06,
+      "y": 8.67
+    },
+    "moved": 7.68,
+    "leftD": 1.45,
+    "rightD": 1.45,
+    "wedge": false
+  },
+  {
+    "probe": "north-pass-mouth",
+    "dir": [
+      -0.4,
+      1
+    ],
+    "start": [
+      0,
+      155
+    ],
+    "end": {
+      "x": -3.02,
+      "z": 163.87,
+      "y": 8.81
+    },
+    "moved": 9.37,
+    "leftD": 1.45,
+    "rightD": 1.45,
+    "wedge": false
+  }
+]

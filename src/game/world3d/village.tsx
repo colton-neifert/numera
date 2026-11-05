@@ -769,7 +769,8 @@ function MillHouse() {
  * shoulders (solid, collideArchCrags), the hole is a dark recess shading to black, the keystone is a carved stone
  * medallion with a small inset of the temple's colour, and the torches burn with real flame tongues (no point lights).
  */
-const ARCH_CRAG = { back: 3.3, r: 2.9 };
+// Run 177 CLIFF_SOLID: slightly fatter collide so the hero cannot wedge between shoulder rocks.
+const ARCH_CRAG = { back: 3.3, r: 3.55 };
 export function collideArchCrags(nx: number, nz: number) {
   if (!onSurfaceCheap()) return null;
   for (const g of [...TEMPLE_GATES, ...ARC_MOUTHS]) {
@@ -806,13 +807,19 @@ function mouthHoleGeo() {
   holeGeo = g;
   return g;
 }
+// Run 177 CLIFF_SOLID: denser overlapping masses so sky does not leak through "paper" seams.
 const CRAG_ROCKS: { p: [number, number, number]; r: number; s: [number, number, number]; c: string }[] = [
-  { p: [0, 2.3, -2.9], r: 3.0, s: [1.75, 1.2, 1.1], c: "#6a5c4a" },
-  { p: [-2.85, 1.45, -1.35], r: 2.0, s: [1, 1.15, 1], c: "#5e5242" },
-  { p: [2.9, 1.3, -1.45], r: 2.0, s: [1.05, 1.05, 1], c: "#665846" },
-  { p: [0.5, 4.3, -2.0], r: 1.55, s: [1.3, 0.8, 1.1], c: "#726450" },
-  { p: [-1.8, 3.6, -1.6], r: 1.2, s: [1, 0.9, 1], c: "#5a4e40" },
-  { p: [2.1, 3.3, -1.8], r: 1.25, s: [1, 0.85, 1], c: "#6e604c" },
+  { p: [0, 2.3, -2.9], r: 3.15, s: [1.9, 1.35, 1.25], c: "#6a5c4a" },
+  { p: [-2.55, 1.5, -1.55], r: 2.35, s: [1.15, 1.25, 1.15], c: "#5e5242" },
+  { p: [2.55, 1.4, -1.55], r: 2.35, s: [1.2, 1.2, 1.15], c: "#665846" },
+  { p: [-1.15, 1.55, -2.35], r: 2.1, s: [1.2, 1.15, 1.1], c: "#645648" },
+  { p: [1.15, 1.55, -2.35], r: 2.1, s: [1.2, 1.15, 1.1], c: "#6a5a46" },
+  { p: [0.35, 4.15, -2.15], r: 1.85, s: [1.55, 0.95, 1.25], c: "#726450" },
+  { p: [-1.55, 3.55, -1.85], r: 1.55, s: [1.15, 1.0, 1.1], c: "#5a4e40" },
+  { p: [1.7, 3.4, -1.9], r: 1.55, s: [1.15, 0.95, 1.1], c: "#6e604c" },
+  { p: [0, 2.6, -1.55], r: 2.4, s: [1.45, 1.2, 1.0], c: "#68604c" }, // solid core plug
+  { p: [-2.9, 2.6, -2.2], r: 1.7, s: [1.05, 1.35, 1.15], c: "#5c5040" },
+  { p: [2.9, 2.55, -2.2], r: 1.7, s: [1.05, 1.35, 1.15], c: "#625644" },
 ];
 function GateArch({ x, z, color, open }: { x: number; z: number; color: string; open: boolean }) {
   const y = heightAt(x, z);

@@ -1,0 +1,68 @@
+[
+  {
+    "probe": "spawn-east-cliff",
+    "end": {
+      "x": 62.3,
+      "z": -43.52
+    },
+    "moved": 7.45,
+    "leftD": 2.02,
+    "rightD": 2.43,
+    "wedge": false
+  },
+  {
+    "probe": "waste-arch-side",
+    "end": {
+      "x": 127.18,
+      "z": -58.14
+    },
+    "moved": 8.74,
+    "leftD": 1.45,
+    "rightD": 1.45,
+    "wedge": false
+  },
+  {
+    "probe": "waste-arch-shoulder",
+    "end": {
+      "x": 126.88,
+      "z": -59.56
+    },
+    "moved": 5.56,
+    "leftD": 0.89,
+    "rightD": 1.45,
+    "wedge": false
+  },
+  {
+    "probe": "stone-road-pier",
+    "end": {
+      "x": 235.92,
+      "z": -7.17
+    },
+    "moved": 2.24,
+    "leftD": 1.67,
+    "rightD": 1.45,
+    "wedge": false
+  },
+  {
+    "probe": "field-village-gate",
+    "end": {
+      "x": 5.71,
+      "z": -49.9
+    },
+    "moved": 5.15,
+    "leftD": 1.45,
+    "rightD": 1.45,
+    "wedge": false
+  },
+  {
+    "probe": "field-meadow-gate",
+    "end": {
+      "x": 168.48,
+      "z": 85.05
+    },
+    "moved": 8.48,
+    "leftD": 2.02,
+    "rightD": 2.02,
+    "wedge": false
+  }
+]

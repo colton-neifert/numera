@@ -54,12 +54,13 @@ export function smoothByPosition(geo: THREE.BufferGeometry, creaseDeg = 50) {
 const cache = new Map<string, THREE.MeshLambertMaterial>();
 /** scale: texture repeats per metre (small = big blotches). */
 export function rockDetailMaterial(scale = 0.09, strength = 1) {
-  const k = `${scale}:${strength}:far3`; // Run 177: far-range strata/blotch key
+  // Run 177 CLIFF_SOLID: cracked ledge rock (no smear-stripe bands that read as mud paper).
+  const k = `${scale}:${strength}:solid1`;
   const hit = cache.get(k);
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   const tex = canyonTex();
-  m.customProgramCacheKey = () => `rock-detail-fill-far3-${k}`;
+  m.customProgramCacheKey = () => `rock-detail-fill-solid1-${k}`;
   const fill = shadeFillPatch(0.4); // Run 161 CLIFF_FILL: shaded faces keep their warm brown
   m.onBeforeCompile = (sh) => {
     fill(sh);
@@ -79,18 +80,25 @@ export function rockDetailMaterial(scale = 0.09, strength = 1) {
           vec3 p = vRockW * uRockScale;
           vec3 t = texture2D(uRockTex, p.zy).rgb * w.x + texture2D(uRockTex, p.xz).rgb * w.y + texture2D(uRockTex, p.xy).rgb * w.z;
           vec3 t2 = texture2D(uRockTex, p.zy * 3.7).rgb * w.x + texture2D(uRockTex, p.xz * 3.7).rgb * w.y + texture2D(uRockTex, p.xy * 3.7).rgb * w.z;
-          vec3 d = mix(vec3(1.0), (t * 0.65 + t2 * 0.35) * 1.22, uRockK);
-          // Run 177 CLIFF_FAR: stronger world-space strata/blotch/cracks that still read when tex mips wash out.
-          float warp = sin(vRockW.x * 0.085 + vRockW.z * 0.062) * 1.55 + sin(vRockW.x * 0.031 - vRockW.z * 0.044) * 1.0;
-          float bands = sin((vRockW.y + warp) * 0.72) * 0.5 + 0.5;
-          float blot = sin(vRockW.x * 0.12 + vRockW.z * 0.1) * sin(vRockW.x * 0.07 - vRockW.z * 0.14 + vRockW.y * 0.045);
-          float face = mix(0.78, 1.16, bands) * (1.0 + blot * 0.1);
-          float seamN = abs(fract((vRockW.y + warp * 0.4) * 0.2) - 0.5);
-          float seam = smoothstep(0.1, 0.015, seamN);
-          float steep = 1.0 - abs(vRockN.y);
-          float crack = smoothstep(0.055, 0.0, abs(fract(vRockW.x * 0.1 + vRockW.z * 0.08 + blot) - 0.5) - 0.42) * steep;
-          float ledge = smoothstep(0.12, 0.0, abs(fract((vRockW.y * 0.09 + blot * 0.2)) - 0.5) - 0.38) * steep;
-          d *= mix(vec3(face), vec3(face * 0.7), (seam * 0.85 + crack * 0.7 + ledge * 0.45) * uRockK);
+          vec3 d = mix(vec3(1.0), (t * 0.62 + t2 * 0.38) * 1.18, uRockK);
+          // Irregular blotch + sparse cracks/ledges (NOT continuous horizontal sine bands).
+          float blot = sin(vRockW.x * 0.11 + vRockW.z * 0.09) * sin(vRockW.x * 0.06 - vRockW.z * 0.13 + vRockW.y * 0.04);
+          float blot2 = sin(vRockW.x * 0.23 - vRockW.z * 0.19 + 1.7) * sin(vRockW.y * 0.17 + vRockW.x * 0.08);
+          float face = 0.92 + blot * 0.08 + blot2 * 0.05;
+          float steep = clamp(1.0 - abs(vRockN.y) * 1.15, 0.0, 1.0);
+          // Jagged crack network (broken, not striped).
+          float c1 = abs(fract(vRockW.x * 0.07 + vRockW.z * 0.055 + blot * 0.35) - 0.5);
+          float c2 = abs(fract(vRockW.x * 0.045 - vRockW.z * 0.08 + vRockW.y * 0.03 + 0.3) - 0.5);
+          float crack = (smoothstep(0.048, 0.0, c1 - 0.44) + smoothstep(0.04, 0.0, c2 - 0.455)) * steep;
+          // Occasional shelf ledges: short horizontal chips, gated by blot so they don't stripe the whole face.
+          float ledgeGate = smoothstep(0.35, 0.75, blot * 0.5 + blot2 * 0.5 + 0.5);
+          float ledgeN = abs(fract(vRockW.y * 0.085 + blot * 0.15) - 0.5);
+          float ledge = smoothstep(0.09, 0.0, ledgeN - 0.41) * steep * ledgeGate;
+          // Soft shade in cracks / under ledges; keep midtone face (no mud-band wash).
+          float dark = clamp(crack * 0.55 + ledge * 0.4, 0.0, 0.7) * uRockK;
+          d *= mix(vec3(face), vec3(face * 0.62), dark);
+          // Subtle warm chip highlight on ledge lips.
+          d = mix(d, d * vec3(1.08, 1.02, 0.94), ledge * 0.35 * uRockK);
           diffuseColor.rgb *= d;
         }`,
       );
@@ -157,6 +165,49 @@ export function subdivideRock(geo: THREE.BufferGeometry, o: { levels?: number; a
   if (C) out.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
   geo.dispose();
   return out;
+}
+
+
+const solidCache = new Map<string, THREE.MeshLambertMaterial>();
+/** Run 177 CLIFF_SOLID: cracked rock look for solid fill meshes (no vertex colours needed). */
+export function rockSolidMaterial(color = "#8a7252", scale = 0.08, strength = 1.1) {
+  const k = `${color}:${scale}:${strength}:s1`;
+  const hit = solidCache.get(k);
+  if (hit) return hit;
+  const m = new THREE.MeshLambertMaterial({ color });
+  const tex = canyonTex();
+  m.customProgramCacheKey = () => `rock-solid-s1-${k}`;
+  const fill = shadeFillPatch(0.35);
+  m.onBeforeCompile = (sh) => {
+    fill(sh);
+    sh.uniforms.uRockTex = { value: tex };
+    sh.uniforms.uRockScale = { value: scale };
+    sh.uniforms.uRockK = { value: strength };
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vRockW; varying vec3 vRockN;")
+      .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRockN = normalize(mat3(modelMatrix) * objectNormal);");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; uniform float uRockScale; uniform float uRockK; varying vec3 vRockW; varying vec3 vRockN;")
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        {
+          vec3 w = abs(vRockN); w = pow(w, vec3(4.0)); w /= (w.x + w.y + w.z + 1e-4);
+          vec3 p = vRockW * uRockScale;
+          vec3 t = texture2D(uRockTex, p.zy).rgb * w.x + texture2D(uRockTex, p.xz).rgb * w.y + texture2D(uRockTex, p.xy).rgb * w.z;
+          vec3 t2 = texture2D(uRockTex, p.zy * 3.5).rgb * w.x + texture2D(uRockTex, p.xz * 3.5).rgb * w.y + texture2D(uRockTex, p.xy * 3.5).rgb * w.z;
+          vec3 d = mix(vec3(1.0), (t * 0.6 + t2 * 0.4) * 1.15, uRockK);
+          float blot = sin(vRockW.x * 0.1 + vRockW.z * 0.08) * sin(vRockW.x * 0.05 - vRockW.z * 0.12);
+          float steep = clamp(1.0 - abs(vRockN.y) * 1.1, 0.0, 1.0);
+          float c1 = abs(fract(vRockW.x * 0.07 + vRockW.z * 0.05 + blot * 0.3) - 0.5);
+          float crack = smoothstep(0.05, 0.0, c1 - 0.44) * steep;
+          d *= mix(vec3(0.95 + blot * 0.06), vec3(0.62), crack * 0.7 * uRockK);
+          diffuseColor.rgb *= d;
+        }`,
+      );
+  };
+  solidCache.set(k, m);
+  return m;
 }
 
 const rockCache = new Map<string, THREE.BufferGeometry>();

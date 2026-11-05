@@ -17,7 +17,7 @@ const GATES: PathGate[] = [
   { id: "north", a: Math.PI / 2 },
 ];
 /** Walkable half-width of the path floor (m): the horse fits. */
-export const PATH_W = 1.95;
+export const PATH_W = 2.35; // Run 177 CLIFF_SOLID: wider path floor — less wedge in gate cuts
 /** How far along the wall the path's rock block reaches either side of the gate line (m). */
 export const PATH_CUT = 8.2;
 /** Radial span of the rock block (m from the field edge): a buttress 3 m into the field, out to the outer foot. */

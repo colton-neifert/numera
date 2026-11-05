@@ -126,21 +126,25 @@ export function canyonTex() {
       const u = x / S;
       const v = y / S;
       let n = 0;
-      n += vnoise(u * 4, v * 4, 4, 1) * 0.42;
-      n += vnoise(u * 8, v * 8, 8, 2) * 0.26;
-      n += vnoise(u * 16, v * 16, 16, 3) * 0.16;
-      n += vnoise(u * 32, v * 32, 32, 4) * 0.1;
-      n += vnoise(u * 64, v * 64, 64, 5) * 0.06;
-      // Run 177 CLIFF_FAR: stronger wavy strata + crevices so faces break up at mid/far range.
-      const strata = Math.sin((v * 7 + vnoise(u * 3, v * 3, 3, 7) * 1.1) * Math.PI * 2) * 0.09;
-      const strata2 = Math.sin((v * 2.2 + vnoise(u * 1.5, v * 1.5, 2, 11) * 0.6) * Math.PI * 2) * 0.05;
-      const r = Math.abs(vnoise(u * 4, v * 6, 4, 9) * 2 - 1);
-      const crev = r < 0.018 ? (0.018 - r) * 5 : 0;
-      const val = Math.min(1.08, Math.max(0.48, 0.72 + (n - 0.5) * 0.4 + strata + strata2 - crev));
+      n += vnoise(u * 4, v * 4, 4, 1) * 0.4;
+      n += vnoise(u * 8, v * 8, 8, 2) * 0.24;
+      n += vnoise(u * 16, v * 16, 16, 3) * 0.18;
+      n += vnoise(u * 32, v * 32, 32, 4) * 0.12;
+      n += vnoise(u * 64, v * 64, 64, 5) * 0.08;
+      // Run 177 CLIFF_SOLID: blotchy rock grain + sparse crevices (not smear-stripe strata).
+      const blot = (vnoise(u * 5.5, v * 4.2, 8, 7) - 0.5) * 0.1;
+      const blot2 = (vnoise(u * 11, v * 9, 16, 11) - 0.5) * 0.06;
+      const r = Math.abs(vnoise(u * 3.5, v * 5.5, 4, 9) * 2 - 1);
+      const r2 = Math.abs(vnoise(u * 7.2 + 0.3, v * 3.1, 8, 13) * 2 - 1);
+      const crev = (r < 0.022 ? (0.022 - r) * 4.5 : 0) + (r2 < 0.016 ? (0.016 - r2) * 3.2 : 0);
+      // Faint broken ledge chips only where blot is high — never continuous bands.
+      const chipGate = Math.max(0, vnoise(u * 2.2, v * 2.8, 4, 17) - 0.62);
+      const chip = chipGate * Math.max(0, 0.04 - Math.abs(((v * 9 + vnoise(u * 2, v, 4, 19) * 0.4) % 1) - 0.5)) * 2.5;
+      const val = Math.min(1.06, Math.max(0.5, 0.74 + (n - 0.5) * 0.38 + blot + blot2 - crev - chip));
       const k = (y * S + x) * 4;
-      img.data[k] = Math.min(255, val * 240);
-      img.data[k + 1] = Math.min(255, val * 232);
-      img.data[k + 2] = Math.min(255, val * 220);
+      img.data[k] = Math.min(255, val * 238);
+      img.data[k + 1] = Math.min(255, val * 228);
+      img.data[k + 2] = Math.min(255, val * 214);
       img.data[k + 3] = 255;
     }
   }
@@ -177,7 +181,7 @@ function buildRing() {
     const nook = nookOf(a);
     const recess = nook && ri < NOOK_ROWS ? NOOK_DEPTH * Math.max(0, 1 - Math.max(0, arcM(a, nook.a) - NOOK_HALF + 0.6) / 0.8) : 0;
     const jit = row.abs && row.y < 0 ? 0 : 1;
-    const off = row.off + recess + (hash(ci, ri * 7 + 1) - 0.5) * 0.55 * jit;
+    const off = row.off + recess + (hash(ci, ri * 7 + 1) - 0.5) * 0.28 * jit; // CLIFF_SOLID: tighter face, fewer slits
     const p = fieldEdgePoint(a, off);
     const gIn = heightAt(fieldEdgePoint(a, IN).x, fieldEdgePoint(a, IN).z);
     const gOut = heightAt(fieldEdgePoint(a, 12.6).x, fieldEdgePoint(a, 12.6).z);
@@ -190,8 +194,9 @@ function buildRing() {
     c.copy(C_FOOT).lerp(C_MID, Math.min(1, Math.max(0, h * 1.8)));
     if (h > 0.55) c.lerp(C_HIGH, Math.min(1, (h - 0.55) * 2.2));
     if (ri >= 9 && ri <= 11) c.lerp(C_TOP, 0.5);
-    const band = Math.sin(y * 0.55 + ringNoise((ci / N) * 40, 40, 5) * 3);
-    if (band > 0.6) c.lerp(C_BAND, 0.22);
+    // Run 177 CLIFF_SOLID: faint blotch only (was strong sine bands = mud stripes).
+    const blot = ringNoise((ci / N) * 40, 40, 5) - 0.5;
+    if (blot > 0.28) c.lerp(C_BAND, 0.1);
     c.offsetHSL(0, 0, (hash(ci, ri) - 0.5) * 0.05);
     col.push(c.r, c.g, c.b);
     uv.push(arc / 16, y / 12);
@@ -506,8 +511,8 @@ function buildPaths() {
         else {
           c.copy(C_FOOT).lerp(C_MID, Math.min(1, hh * 1.8));
           if (hh > 0.55) c.lerp(C_HIGH, Math.min(1, (hh - 0.55) * 2.2));
-          const band = Math.sin(y * 0.55 + nz);
-          if (band > 0.6) c.lerp(C_BAND, 0.22);
+          const blot = (nz / 4) - 0.1;
+          if (blot > 0.25) c.lerp(C_BAND, 0.1);
           c.offsetHSL(0, 0, (hash(i, j) - 0.5) * 0.05);
         }
         col.push(c.r, c.g, c.b);

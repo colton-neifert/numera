@@ -155,7 +155,8 @@ export function collideRidge(nx: number, nz: number): { x: number; z: number } |
     if (dist < rad - band.thick || dist > rad + band.thick) continue;
     const hole = holeOn(a, band.openings, true);
     if (hole && hole.kind !== "climb") return null;
-    const target = dist < rad ? rad - band.thick - 0.6 : rad + band.thick + 0.6;
+    // Run 177 CLIFF_SOLID: stop ~1.15 m short of the rock band so crease/ledge pockets cannot wedge him.
+    const target = dist < rad ? rad - band.thick - 1.15 : rad + band.thick + 1.15;
     const s = target / dist;
     return { x: RIDGE_C.x + dx * s, z: RIDGE_C.z + dz * s };
   }

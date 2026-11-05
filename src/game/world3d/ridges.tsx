@@ -1,4 +1,4 @@
-import { rockDetailMaterial, smoothByPosition, subdivideRock, rockGeo } from "./rockMat";
+import { rockDetailMaterial, rockSolidMaterial, smoothByPosition, subdivideRock, rockGeo } from "./rockMat";
 import { payOnce } from "./discovery";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -85,7 +85,8 @@ export function ridgeGeo() {
   ];
   const STEP = 0.034;
   const N = Math.round((Math.PI * 2) / STEP);
-  const blocked = (a: number) => OPENINGS.some((o) => Math.abs(angDiff(a, o.a)) < (o.kind === "climb" ? o.half : o.half + 0.01));
+  // Run 177 CLIFF_SOLID: ridge runs closer to the arch so strip ends meet solid pier fills.
+  const blocked = (a: number) => OPENINGS.some((o) => Math.abs(angDiff(a, o.a)) < (o.kind === "climb" ? o.half : o.half - 0.008));
   const tmp = new THREE.Color();
   const e1 = new THREE.Vector3();
   const e2 = new THREE.Vector3();
@@ -98,19 +99,18 @@ export function ridgeGeo() {
     const ground = (heightAt(a.x, a.z) + heightAt(c.x, c.z)) * 0.5;
     const rel = cy - ground;
     const rnd = hash2(Math.round(a.x * 2.1 + c.z), Math.round(b.z * 1.7 - c.x));
-    if (ny > 0.78) tmp.copy(R_GRASS).lerp(R_GRASS2, rnd);
-    else if (ny > 0.55 && rel > 6) tmp.copy(R_ROCK).lerp(R_GRASS, 0.45 + rnd * 0.2);
-    else if (rel < 4) tmp.copy(R_EARTH).lerp(R_ROCK2, rnd);
-    else tmp.copy(R_ROCK).lerp(rnd > 0.6 ? R_DARK : R_ROCK2, rnd * 0.8);
-    if (ny <= 0.78 && rel >= 1.5) {
-      // Run 148 CLIFF_BANDS: the bare faces were one flat brown. Colour by height in broad strata that follow the
-      // stepped walls (the faces are 4-6 m triangles, so thin bands only made a patchwork): a warm rust-brown base,
-      // a darker seam, a mid tan, and sun-bleached sandstone toward the crest. Edges wobble along the ring.
-      const by = rel + Math.sin(a.x * 0.05 + a.z * 0.035) * 1.2;
-      if (by < 6) tmp.lerp(R_RUST, 0.48);
-      else if (by < 8.5) tmp.multiplyScalar(0.72);
-      else if (by < 15) tmp.lerp(R_TAN, 0.42);
-      else tmp.lerp(R_SAND, 0.58);
+    // Run 177 CLIFF_SOLID: rock faces stay rock; grass only on high crest shelves (not every ledge band).
+    if (ny > 0.82 && rel > 11) tmp.copy(R_GRASS).lerp(R_GRASS2, rnd);
+    else if (ny > 0.7 && rel > 13) tmp.copy(R_ROCK).lerp(R_GRASS, 0.28 + rnd * 0.15);
+    else if (rel < 3.5) tmp.copy(R_EARTH).lerp(R_ROCK2, rnd);
+    else tmp.copy(R_ROCK).lerp(rnd > 0.55 ? R_DARK : R_ROCK2, rnd * 0.55);
+    if (!(ny > 0.82 && rel > 11) && rel >= 1.2) {
+      // Soft warm variation by height — no hard stripe bands.
+      const by = rel + Math.sin(a.x * 0.04 + a.z * 0.03) * 0.8;
+      const u = Math.min(1, Math.max(0, by / 18));
+      tmp.lerp(R_TAN, 0.12 + u * 0.18);
+      if (rnd > 0.72) tmp.lerp(R_RUST, 0.12);
+      if (rnd < 0.18) tmp.lerp(R_DARK, 0.15);
     }
     for (let k = 0; k < 3; k++) col.push(tmp.r, tmp.g, tmp.b);
   };
@@ -120,7 +120,7 @@ export function ridgeGeo() {
     const t = (a / (Math.PI * 2)) * N;
     const foot = r === 0 || r === ROWS.length - 1;
     // Radial jitter was ±1.6 m per vertex, row by row, which pinched or stretched faces into long shards.
-    const jr = foot ? 0 : (hash2(i, row.pair ?? r) - 0.5) * 1.6;
+    const jr = foot ? 0 : (hash2(i, row.pair ?? r) - 0.5) * 0.85; // CLIFF_SOLID: less radial pinch/fold seams
     const dd = rad + row.d + jr;
     const x = RIDGE_C.x + Math.cos(a) * dd;
     const z = RIDGE_C.z + Math.sin(a) * dd;
@@ -146,23 +146,8 @@ export function ridgeGeo() {
           tri(p, q, u);
         }
       }
-    // Cap both ends: these are the faces of the openings.
-    const cap = (row: THREE.Vector3[], flip: boolean) => {
-      for (let r = 0; r < ROWS.length - 1; r++) {
-        const a = row[r]!, b = row[r + 1]!;
-        const a0 = new THREE.Vector3(a.x, heightAt(a.x, a.z) - 2, a.z);
-        const b0 = new THREE.Vector3(b.x, heightAt(b.x, b.z) - 2, b.z);
-        if (flip) {
-          tri(a0, a, b);
-          tri(a0, b, b0);
-        } else {
-          tri(a0, b, a);
-          tri(a0, b0, b);
-        }
-      }
-    };
-    cap(g[0]!, true);
-    cap(g[g.length - 1]!, false);
+    // Run 177 CLIFF_SOLID: skip thin end-cap sheets (they read as floating paper at openings).
+    // Arch pier/lintel solids own the cut faces now.
   };
   // Start inside the first opening so every strip runs gap to gap.
   const o0 = OPENINGS[0]!;
@@ -178,8 +163,9 @@ export function ridgeGeo() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  const fine = subdivideRock(geo, { levels: 2, amp: 6.4, freq: 0.048, ground: heightAt }); // Run 177 CLIFF_FAR: larger bulges that read at range
-  smoothByPosition(fine, 24);
+  // Run 177 CLIFF_SOLID: moderate bulges (big amp punched deep creases / see-through folds).
+  const fine = subdivideRock(geo, { levels: 2, amp: 3.8, freq: 0.055, ground: heightAt });
+  smoothByPosition(fine, 34);
   fine.computeBoundingSphere();
   return fine;
 }
@@ -189,7 +175,7 @@ function RidgeRocks() {
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
-      <primitive object={rockDetailMaterial(0.065, 1.5)} attach="material" />
+      <primitive object={rockDetailMaterial(0.07, 1.25)} attach="material" />
     </mesh>
   );
 }
@@ -204,9 +190,7 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
   const h = o.kind === "cave" ? 6.2 : o.kind === "river" ? 7.2 : 8.4;
   const stone = o.kind === "brick" ? "#b9a48a" : o.kind === "hollow" ? "#6a5344" : "#8d7b68";
   const pier = open * 0.5 + 2.55;
-  // Run 91: planted glen boulders (sit). Run 177 CLIFF_ARCH: replace floating cardboard box piers/caps with a
-  // dense planted rock passage (OoT cliff cut): buried pier stacks, overlapping vault stones, bare brown crown
-  // (no grass strip / trees on the border opening).
+  // Run 177 CLIFF_SOLID: solid fill volumes first (no sky slits), then dressed rock lumps on the surface.
   const ry = yawOut(o.a);
   const worldOf = (lx: number, lz: number) => ({
     wx: x + lx * Math.cos(ry) + lz * Math.sin(ry),
@@ -217,64 +201,101 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
     return heightAt(wx, wz) - y;
   };
   const sit = (lx: number, lz: number, rad: number) => groundAt(lx, lz) + rad * 0.45;
-  const pierStack = (s: number) => {
+  const pierFill = (s: number) => {
     const lx = s * pier;
-    const samples = [-0.35, -0.12, 0.12, 0.35].map((t) => groundAt(lx, depth * t));
-    const foot = Math.min(...samples) - 1.8;
-    const top = h * 0.92;
-    const layers = 5;
-    const out = [];
-    for (let i = 0; i < layers; i++) {
-      const u = i / (layers - 1);
-      const yy = foot + (top - foot) * u;
-      const bulge = 1.15 + 0.18 * Math.sin(u * Math.PI);
-      const zOff = (hash2(i, s + 3) - 0.5) * depth * 0.12;
-      out.push(
+    const samples = [-0.4, -0.15, 0.15, 0.4].map((t) => groundAt(lx, depth * t));
+    const foot = Math.min(...samples) - 2.2;
+    const top = h + 2.2;
+    const midY = (foot + top) * 0.5;
+    const tall = top - foot;
+    return (
+      <group key={`pf${s}`}>
+        {/* Solid pier block — sealed volume. */}
+        <mesh position={[lx, midY, 0]} castShadow receiveShadow>
+          <boxGeometry args={[6.4, tall, depth * 1.05]} />
+          <primitive object={rockSolidMaterial("#8a7252")} attach="material" />
+        </mesh>
+        <mesh position={[lx + s * 3.2, midY * 0.92, 0]} castShadow receiveShadow>
+          <boxGeometry args={[5.5, tall * 0.95, depth * 1.05]} />
+          <primitive object={rockSolidMaterial("#9a8268")} attach="material" />
+        </mesh>
+        <mesh position={[lx + s * 5.8, midY * 0.88, 0]} castShadow receiveShadow>
+          <boxGeometry args={[4.2, tall * 0.9, depth * 1.0]} />
+          <primitive object={rockSolidMaterial("#8a7252")} attach="material" />
+        </mesh>
+        {/* Surface dress rocks (fully overlapping the solid). */}
+        {[0, 0.22, 0.44, 0.66, 0.88].map((u, i) => (
+          <mesh
+            key={`pd${i}`}
+            geometry={rockGeo(2.4 + hash2(i, 5) * 0.35, i + (s > 0 ? 3 : 0))}
+            position={[lx + (hash2(i, 7) - 0.5) * 0.5, foot + tall * u, (hash2(i, 3) - 0.5) * depth * 0.15]}
+            scale={[1.8, 1.5, depth / 5.5]}
+            rotation={[0.05 * (hash2(i, 9) - 0.5), s * 0.35, 0.04 * (hash2(i, 11) - 0.5)]}
+            castShadow
+            receiveShadow
+          >
+            {lamb(i % 2 ? stone : "#9a8268", { kind: "stone" })}
+          </mesh>
+        ))}
         <mesh
-          key={`p${s}-${i}`}
-          geometry={rockGeo(2.55 + hash2(i, 5) * 0.35, i + (s > 0 ? 3 : 0))}
-          position={[lx + (hash2(i, 7) - 0.5) * 0.35, yy, zOff]}
-          scale={[1.55 * bulge, 1.35, (depth / 5.8) * (1.05 - u * 0.12)]}
-          rotation={[0.08 * (hash2(i, 9) - 0.5), s * (0.3 + i * 0.07), 0.06 * (hash2(i, 11) - 0.5)]}
+          geometry={rockGeo(3.5, 4 + (s > 0 ? 1 : 0))}
+          position={[s * (pier + 1.8), groundAt(s * (pier + 1.8), 0) + 2.5, 0]}
+          scale={[1.5, 1.65, depth / 5]}
+          rotation={[0.1, s * 0.5, 0.05 * s]}
           castShadow
           receiveShadow
         >
-          {lamb(i % 2 ? stone : "#9a8268", { kind: "stone" })}
-        </mesh>,
-      );
-    }
-    // Shoulder tying the pier into the ridge face (outside the walkway).
-    out.push(
-      <mesh
-        key={`sh${s}`}
-        geometry={rockGeo(3.4, 4 + (s > 0 ? 1 : 0))}
-        position={[s * (pier + 2.0), groundAt(s * (pier + 2.0), 0) + 2.4, -depth * 0.02]}
-        scale={[1.35, 1.55, depth / 5.8]}
-        rotation={[0.1, s * 0.55, 0.06 * s]}
-        castShadow
-        receiveShadow
-      >
-        {lamb("#8a7252", { kind: "stone" })}
-      </mesh>,
+          <primitive object={rockSolidMaterial("#8a7252")} attach="material" />
+        </mesh>
+      </group>
     );
-    return out;
   };
   return (
     <group position={[x, y, z]} rotation={[0, yawOut(o.a), 0]}>
-      {pierStack(-1)}
-      {pierStack(1)}
-      {Array.from({ length: 9 }, (_, i) => {
-        const a = Math.PI * (1 - i / 8);
-        const rad = open * 0.5 + 0.35;
+      {pierFill(-1)}
+      {pierFill(1)}
+      {/* Inner tunnel walls: sealed faces of the passage (meet lintel, no sky slits). */}
+      {[-1, 1].map((s) => {
+        const lx = s * (open * 0.5 + 0.35);
+        const foot = groundAt(lx, 0) - 2.0;
+        const top = h + 3.2; // overlaps lintel so no sky slot at the join
+        const midY = (foot + top) * 0.5;
+        return (
+          <group key={`iw${s}`}>
+            <mesh position={[lx, midY, 0]} castShadow receiveShadow>
+              <boxGeometry args={[3.2, top - foot, depth * 1.1]} />
+              <primitive object={rockSolidMaterial("#8a7252")} attach="material" />
+            </mesh>
+            {/* Corner plugs at lintel join. */}
+            <mesh position={[lx, h + 0.4, 0]} castShadow receiveShadow>
+              <boxGeometry args={[4.0, 3.5, depth * 1.1]} />
+              <primitive object={rockSolidMaterial("#9a8268")} attach="material" />
+            </mesh>
+          </group>
+        );
+      })}
+      {/* Solid lintel / vault plug — one sealed span. */}
+      <mesh position={[0, h * 0.92, 0]} castShadow receiveShadow>
+        <boxGeometry args={[open + 9.5, 5.6, depth * 1.12]} />
+        <primitive object={rockSolidMaterial(stone)} attach="material" />
+      </mesh>
+      <mesh position={[0, h * 1.2, depth * 0.04]} castShadow receiveShadow>
+        <boxGeometry args={[open + 7.0, 4.0, depth * 1.0]} />
+        <primitive object={rockSolidMaterial("#9a8268")} attach="material" />
+      </mesh>
+      {/* Vault dress rocks overlapping the solid lintel. */}
+      {Array.from({ length: 7 }, (_, i) => {
+        const a = Math.PI * (1 - i / 6);
+        const rad = open * 0.42;
         const px = Math.cos(a) * rad;
-        const py = h * 0.7 + Math.sin(a) * rad * 0.38;
+        const py = h * 0.78 + Math.sin(a) * rad * 0.28;
         return (
           <mesh
             key={`v${i}`}
-            geometry={rockGeo(1.55 + (i % 3) * 0.1, i)}
-            position={[px, py, (hash2(i, 13) - 0.5) * depth * 0.08]}
-            scale={[1.35, 1.05, depth / 3.6]}
-            rotation={[0.04 * ((i % 2) - 0.5), 0.06 * (i - 4), a - Math.PI / 2]}
+            geometry={rockGeo(1.8 + (i % 3) * 0.12, i)}
+            position={[px, py, (hash2(i, 13) - 0.5) * depth * 0.06]}
+            scale={[1.5, 1.15, depth / 3.4]}
+            rotation={[0.03, 0.04 * (i - 3), a - Math.PI / 2]}
             castShadow
             receiveShadow
           >
@@ -282,35 +303,13 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
           </mesh>
         );
       })}
-      {/* Solid lintel span so sky does not leak through the vault. */}
-      <mesh
-        geometry={rockGeo(3.8, 9)}
-        position={[0, h * 0.95, 0]}
-        scale={[open / 3.2 + 0.6, 1.15, depth / 3.8]}
-        rotation={[0.08, 0.05, 0]}
-        castShadow
-        receiveShadow
-      >
-        {lamb(stone, { kind: "stone" })}
-      </mesh>
-      <mesh
-        geometry={rockGeo(3.2, 10)}
-        position={[0, h * 0.95, depth * 0.12]}
-        scale={[open / 3.6 + 0.4, 1.05, depth / 4.4]}
-        rotation={[-0.05, -0.08, 0.02]}
-        castShadow
-        receiveShadow
-      >
-        {lamb("#9a8268", { kind: "stone" })}
-      </mesh>
-      {/* Overlapping crown masses — bare rock only (no grass cap on the border cut). */}
-      {[-0.55, 0, 0.55].map((u, i) => (
+      {[-0.5, 0, 0.5].map((u, i) => (
         <mesh
           key={`c${i}`}
-          geometry={rockGeo(3.2 + i * 0.25, 5 + i)}
-          position={[u * open * 0.28, h + 1.15 + i * 0.55, (i - 1) * depth * 0.06]}
-          scale={[open / 7.5 + 1.4 - i * 0.15, 1.35 + i * 0.1, depth / 4.6]}
-          rotation={[0.05 * (i - 1), 0.15 * u, 0.04 * (i - 1)]}
+          geometry={rockGeo(3.0 + i * 0.2, 5 + i)}
+          position={[u * open * 0.25, h + 1.4 + i * 0.4, (i - 1) * depth * 0.05]}
+          scale={[open / 7 + 1.5, 1.3, depth / 4.2]}
+          rotation={[0.04 * (i - 1), 0.12 * u, 0.03 * (i - 1)]}
           castShadow
           receiveShadow
         >

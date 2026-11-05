@@ -77,7 +77,7 @@ function rangeGeo() {
 }
 
 function Rocks() {
-  const geo = useDisposable(() => smoothByPosition(subdivideRock(rangeGeo(), { amp: 4.6, freq: 0.038, ground: heightAt }), 36), []); // Run 177 CLIFF_FAR
+  const geo = useDisposable(() => smoothByPosition(subdivideRock(rangeGeo(), { amp: 3.0, freq: 0.042, ground: heightAt }), 38), []); // Run 177 CLIFF_SOLID
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>

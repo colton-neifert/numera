@@ -67,7 +67,7 @@ function Cliffs() {
     );
     const merged = mergeGeometries(parts)!;
     parts.forEach((p) => p.dispose());
-    return smoothByPosition(subdivideRock(merged, { amp: 4.2, freq: 0.04, ground: heightAt }), 36); // Run 177 CLIFF_FAR
+    return smoothByPosition(subdivideRock(merged, { amp: 2.8, freq: 0.045, ground: heightAt }), 38); // Run 177 CLIFF_SOLID
   }, []);
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
