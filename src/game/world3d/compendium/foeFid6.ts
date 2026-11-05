@@ -17,7 +17,7 @@ const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y)
 type BatPal = { fur: string; furD: string; belly: string; mem0: string; mem1: string; bone: string; eye: string; ear: string; mouth: string };
 const PAL: Record<"flitwing" | "frostwing" | "cinderwing", BatPal> = {
   flitwing: { fur: "#24205a", furD: "#120f30", belly: "#3a3480", mem0: "#2a1c60", mem1: "#7a4cc8", bone: "#140f2c", eye: "#ffd020", ear: "#8a3c8a", mouth: "#d0182a" },
-  frostwing: { fur: "#1c3cb0", furD: "#0c1a5a", belly: "#4a78e0", mem0: "#1a2c90", mem1: "#4a8af0", bone: "#0c1648", eye: "#ffe040", ear: "#6a8ae8", mouth: "#d0182a" },
+  frostwing: { fur: "#1a38a8", furD: "#0c1a5a", belly: "#3a68d0", mem0: "#1a2c90", mem1: "#4a8af0", bone: "#0c1648", eye: "#ffb020", ear: "#4a6ad0", mouth: "#d0182a" }, // FROST_FID: warmer glow eyes, deeper blue
   cinderwing: { fur: "#c8401a", furD: "#6a1a0a", belly: "#f08a3a", mem0: "#b83010", mem1: "#ff8a2a", bone: "#5a1808", eye: "#ffe030", ear: "#ffa060", mouth: "#9a0c10" },
 };
 
@@ -96,7 +96,7 @@ function batFid(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
     ell([0, 0, 0], [0.28, 0.27, 0.25], p.fur, { lump: 0.007, freq: 31, groove: 0.4, pbr: "fur" }),
     ell([0, -0.2, -0.02], [0.2, 0.14, 0.18], p.fur, { k: 0.08, lump: 0.007, freq: 31, groove: 0.4, pbr: "fur" }),
     ell([0, -0.12, 0.16], [0.18, 0.16, 0.1], p.belly, { paint: true, k: 0.06 }),
-    ...both([ell([0.1, 0.14, 0.2], [0.1, 0.028, 0.05], p.furD, { k: 0.03, rot: [0, 0, 0.5] })]),
+    ...(kind === "frostwing" ? [] : both([ell([0.1, 0.14, 0.2], [0.1, 0.028, 0.05], p.furD, { k: 0.03, rot: [0, 0, 0.5] })])), // FROST_FID: no angry brow
     ell([0, 0.02, 0.24], [0.07, 0.05, 0.05], p.fur, { k: 0.04 }),
     ...both([ell([0.025, 0.03, 0.285], [0.012, 0.012, 0.012], "#05030a", { sub: true, k: 0.005 })]),
     // mouth: a wide open snarl
@@ -112,17 +112,22 @@ function batFid(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
     // tiny hind legs with grasping toes
     ...both([cone([0.08, -0.3, -0.04], [0.1, -0.42, 0.0], 0.035, 0.022, p.furD, { k: 0.03 })]),
   ];
-  if (kind === "frostwing") prims.push(ell([0, 0.2, 0.08], [0.16, 0.05, 0.12], "#cfe8ff", { paint: true, k: 0.05 }));
+  // FROST_FID: no white frost tuft (card is solid deep blue)
   const body = sculpt(prims, 0.012);
   // big round glowing eyes with a slit pupil and a hard angry lid over the inner top
   const eyes = [-1, 1].flatMap((s) => {
     const w = surf(paint(blob(0.068, 0.06, 0.035, 6 + s, 0, 12, 8), p.eye, 0.03, 6), "glow");
     const pu = surf(paint(blob(0.014, 0.045, 0.012, 7, 0, 8, 6), "#100604", 0.02, 7), "wet");
     T(pu, 0, 0, 0.03);
-    const lid = paint(blob(0.08, 0.026, 0.045, 8 + s, 0, 10, 6), p.furD, 0.03, 8);
-    R(lid, 0, 0, s * 0.45);
-    T(lid, s * -0.01, 0.04, 0.016);
-    return [w, pu, lid].map((g) => T(R(g, 0, s * 0.38, 0), s * 0.105, 0.075, 0.215));
+    const parts = [w, pu];
+    if (kind !== "frostwing") {
+      // flit/cinder keep angry brow lid; frostwing card is round glowing eyes
+      const lid = paint(blob(0.08, 0.026, 0.045, 8 + s, 0, 10, 6), p.furD, 0.03, 8);
+      R(lid, 0, 0, s * 0.45);
+      T(lid, s * -0.01, 0.04, 0.016);
+      parts.push(lid);
+    }
+    return parts.map((g) => T(R(g, 0, s * 0.38, 0), s * 0.105, 0.075, 0.215));
   });
   const fangs = [-1, 1].flatMap((s) => {
     const up = surf(paint(horn(0.022, 0.1, 0, 5), "#fff8ea", 0.02, 8), "tooth");
@@ -132,13 +137,7 @@ function batFid(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
   });
   const toes = [-1, 1].flatMap((s) => [-0.3, 0, 0.3].map((a) => T(R(surf(paint(horn(0.01, 0.06, 0.6, 4), "#e8dcc0", 0.02, 3), "tooth"), Math.PI * 0.85, a, 0), s * 0.1, -0.42, 0.02)));
   const extra: G[] = [];
-  if (kind === "frostwing") {
-    for (let i = 0; i < 5; i++) {
-      const ic = surf(paint(horn(0.03, 0.18 + (i % 2) * 0.06, 0, 5), "#e8f8ff", 0.03, 30 + i), "wet");
-      R(ic, -0.5, 0, (i - 2) * 0.3);
-      extra.push(T(ic, (i - 2) * 0.06, 0.22, -0.06));
-    }
-  }
+  // FROST_FID: no ice-horn crown — Ice Keese card is clean deep-blue bat
   if (kind === "cinderwing") {
     for (let i = 0; i < 5; i++) {
       const f = surf(paint(petal(0.05, 0.18 + (i % 2) * 0.06, 0.5, 5), i === 2 ? "#ffe060" : "#ff7a1a", 0.08, 30 + i), "ember");
