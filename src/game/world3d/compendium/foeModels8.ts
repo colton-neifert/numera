@@ -18,11 +18,12 @@ export function glowgulper(): ModelDef {
   const finT = T(R(paint(petal(0.2, 0.4, 0.2, 5), dark, 0.06, 2), -0.3, 0, 0), 0, 0.2, -0.1);
   const fins = [-1, 1].map((s) => T(R(paint(petal(0.12, 0.28, 0.15, 4), bodyC, 0.05, 3 + s), 0, 0, s * 1.1), s * 0.3, 0, 0));
   const tail = T(R(paint(petal(0.22, 0.35, 0.15, 5), dark, 0.05, 5), 0, Math.PI, 0), 0, 0, -0.7);
+  // GLOW_FID: brighter angler lure + round glow eyes (no angry lids)
   const lure = merge([
-    T(paint(limb(0.02, 0.02, 0.45, 4), dark, 0.04, 6), 0, 0.15, 0.35),
-    T(paint(blob(0.08, 0.08, 0.08, 7, 0), glow, 0.05, 7), 0, 0.45, 0.55),
+    T(paint(limb(0.02, 0.02, 0.5, 4), dark, 0.04, 6), 0, 0.18, 0.38),
+    T(surf(paint(blob(0.1, 0.1, 0.1, 7, 0.02), glow, 0.06, 7), "glow"), 0, 0.5, 0.6),
   ]);
-  const eyes = [-1, 1].flatMap((s) => eye(0.07, eyeC, "#100808", 8 + s, s).map((g) => T(g, s * 0.16, 0.08, 0.4)));
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.055, 0.05, 0.04, 8 + s, 0, 8, 6), eyeC, 0.03, 8), "glow"), s * 0.15, 0.06, 0.42));
   const teeth = fangRow(4, 0.22, 0.08, -0.1, 0.48, "#f0e8d0", 10);
   const bodyG = merge([body, finT, ...fins, tail, lure, ...eyes, ...teeth]);
   return { height: 0.9, parts: [{ name: "body", geo: bodyG, at: [0, 0, 0] }, { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" }, { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" }] };
