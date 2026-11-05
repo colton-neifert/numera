@@ -188,29 +188,52 @@ function finfolkFid(spear: boolean): ModelDef {
   const guard = "#2a3038";
   const mouth = "#1a2030";
 
-  // Head: sleek fish/goblin (NOT a round shark-grin blob). Pointed crest, side fins, yellow eyes, open dark mouth.
-  const head = sculpt([
-    ell([0, 0.08, 0.02], [0.16, 0.15, 0.18], sk, { lump: 0.003, freq: 24, groove: 0.25 }),
-    cone([0, 0.1, 0.08], [0, 0.04, 0.28], 0.12, 0.08, sk, { k: 0.06 }), // snout forward
-    ell([0, -0.02, 0.12], [0.13, 0.08, 0.12], belly, { paint: true, k: 0.04 }), // pale jaw/neck
-    ell([0, 0.0, 0.22], [0.09, 0.045, 0.05], mouth, { sub: true, k: 0.02, pbr: "wet" }), // open mouth, no teeth row
-    ...both([ell([0.09, 0.14, 0.1], [0.05, 0.03, 0.05], skD, { k: 0.03, rot: [0, 0, -0.35] })]), // brow
-    ...both([ell([0.15, 0.02, 0.04], [0.015, 0.04, 0.025], skD, { paint: true, k: 0.01 })]), // gill slits
-  ], 0.012);
-  // Pointed top crest (blue, matches head — not orange)
-  const crestG = T(R(leaf(0.36, 0.16, 0.018, crest, 0.0, crestD), 0, Math.PI / 2, 0.15), 0, 0.26, -0.02);
-  const sideFins = [-1, 1].map((s) => T(R(leaf(0.2, 0.11, 0.014, crest, 0.0, crestD), 0, s < 0 ? Math.PI : 0, s * 0.55), s * 0.17, 0.06, -0.04));
-  const eyes = [-1, 1].flatMap((s) => eye(0.048, "#ffd21e", "#141008", 3 + s, s).map((g) => T(R(g, 0, s * 0.28, 0), s * 0.09, 0.1, 0.18)));
-  const headG = merge([head, crestG, ...sideFins, ...eyes]); // no fangs
+  // Head: spearman = sleek Payton concept; raider = squat wide Zora-card head (Payton sheet).
+  const head = spear
+    ? sculpt([
+        ell([0, 0.08, 0.02], [0.16, 0.15, 0.18], sk, { lump: 0.003, freq: 24, groove: 0.25 }),
+        cone([0, 0.1, 0.08], [0, 0.04, 0.28], 0.12, 0.08, sk, { k: 0.06 }),
+        ell([0, -0.02, 0.12], [0.13, 0.08, 0.12], belly, { paint: true, k: 0.04 }),
+        ell([0, 0.0, 0.22], [0.09, 0.045, 0.05], mouth, { sub: true, k: 0.02, pbr: "wet" }),
+        ...both([ell([0.09, 0.14, 0.1], [0.05, 0.03, 0.05], skD, { k: 0.03, rot: [0, 0, -0.35] })]),
+        ...both([ell([0.15, 0.02, 0.04], [0.015, 0.04, 0.025], skD, { paint: true, k: 0.01 })]),
+      ], 0.012)
+    : sculpt([
+        // Run 177 FINFOLK_RAIDER_FID: wide squat head, pale belly, open toothy grin (Zora card).
+        ell([0, 0.06, 0.04], [0.24, 0.18, 0.22], sk, { lump: 0.004, freq: 18, groove: 0.3 }),
+        ell([0, -0.04, 0.1], [0.2, 0.12, 0.16], belly, { paint: true, k: 0.05 }),
+        ell([0, -0.02, 0.24], [0.14, 0.07, 0.06], mouth, { sub: true, k: 0.02, pbr: "wet" }),
+        ...both([ell([0.12, 0.12, 0.14], [0.06, 0.04, 0.05], skD, { k: 0.03, rot: [0, 0, -0.3] })]),
+        ...both([ell([0.2, 0.0, 0.06], [0.02, 0.05, 0.03], skD, { paint: true, k: 0.01 })]),
+      ], 0.012);
+  const crestG = spear
+    ? T(R(leaf(0.36, 0.16, 0.018, crest, 0.0, crestD), 0, Math.PI / 2, 0.15), 0, 0.26, -0.02)
+    : T(R(leaf(0.28, 0.14, 0.02, crest, 0.0, crestD), 0, Math.PI / 2, 0.2), 0, 0.22, -0.02);
+  const sideFins = [-1, 1].map((s) =>
+    T(R(leaf(spear ? 0.2 : 0.24, spear ? 0.11 : 0.13, 0.014, crest, 0.0, crestD), 0, s < 0 ? Math.PI : 0, s * (spear ? 0.55 : 0.7)), s * (spear ? 0.17 : 0.22), spear ? 0.06 : 0.04, -0.04),
+  );
+  const eyes = [-1, 1].flatMap((s) =>
+    eye(spear ? 0.048 : 0.062, "#ffd21e", "#141008", 3 + s, s).map((g) => T(R(g, 0, s * 0.28, 0), s * (spear ? 0.09 : 0.12), spear ? 0.1 : 0.08, spear ? 0.18 : 0.2)),
+  );
+  const teeth = spear ? [] : fangs(5, 0.18, 0.04, -1, 8, 0.035).map((g) => T(g, 0, -0.02, 0.26));
+  const headG = merge([head, crestG, ...sideFins, ...eyes, ...teeth]);
 
-  // Torso: lean humanoid. Spearman = blue tunic, teal left pauldron, chest strap, brown belt.
-  const torsoP: Prim[] = [
-    ell([0, 0.48, 0.02], [0.18, 0.18, 0.13], sk, { rot: [0.15, 0, 0], lump: 0.003, freq: 26, groove: 0.3 }),
-    ell([0, 0.28, 0.03], [0.12, 0.12, 0.1], belly, { k: 0.08 }),
-    ell([0, 0.1, 0.01], [0.13, 0.09, 0.11], sk, { k: 0.06 }),
-    ...both([ell([0.18, 0.56, 0.0], [0.07, 0.06, 0.065], sk, { k: 0.05 })]),
-    cone([0, 0.58, 0.0], [0, 0.78, 0.06], 0.06, 0.055, sk, { k: 0.05 }),
-  ];
+  // Torso: spearman lean; raider squat/barrel (Zora card).
+  const torsoP: Prim[] = spear
+    ? [
+        ell([0, 0.48, 0.02], [0.18, 0.18, 0.13], sk, { rot: [0.15, 0, 0], lump: 0.003, freq: 26, groove: 0.3 }),
+        ell([0, 0.28, 0.03], [0.12, 0.12, 0.1], belly, { k: 0.08 }),
+        ell([0, 0.1, 0.01], [0.13, 0.09, 0.11], sk, { k: 0.06 }),
+        ...both([ell([0.18, 0.56, 0.0], [0.07, 0.06, 0.065], sk, { k: 0.05 })]),
+        cone([0, 0.58, 0.0], [0, 0.78, 0.06], 0.06, 0.055, sk, { k: 0.05 }),
+      ]
+    : [
+        ell([0, 0.36, 0.04], [0.28, 0.22, 0.2], sk, { rot: [0.1, 0, 0], lump: 0.004, freq: 18, groove: 0.3 }),
+        ell([0, 0.2, 0.06], [0.22, 0.16, 0.16], belly, { k: 0.06 }),
+        ell([0, 0.06, 0.02], [0.2, 0.1, 0.15], sk, { k: 0.05 }),
+        ...both([ell([0.26, 0.42, 0.0], [0.1, 0.09, 0.1], sk, { k: 0.04 })]),
+        cone([0, 0.48, 0.0], [0, 0.62, 0.05], 0.1, 0.08, sk, { k: 0.04 }),
+      ];
   if (spear) {
     torsoP.push(
       // blue tunic shell
