@@ -62,25 +62,56 @@ function windBand(turns: number, r0: number, r1: number, h: number, w: number, p
 }
 
 export function whirlgustFid(): ModelDef {
-  const H = 1.9;
+  // Run 177 WHIRL_FID: Payton Tornado card — wide flat top (T), curved taper tip, soft blue/white bands, gold inner glow.
+  const H = 1.75;
   const bands: G[] = [];
-  for (let i = 0; i < 7; i++) bands.push(windBand(2.2 + (i % 3) * 0.4, 0.05 + i * 0.01, 0.62 + (i % 2) * 0.16, H - (i % 3) * 0.12, 0.16 + (i % 2) * 0.06, (i / 7) * Math.PI * 2, "#9ab8d0", i % 2 ? "#eef6ff" : "#c8def0"));
-  // churning inner core (opaque, darker), a lathe twisted by noise
+  // Wider top radius + stronger flare; more ribbon layers for fluid look.
+  for (let i = 0; i < 9; i++) {
+    bands.push(
+      windBand(
+        2.4 + (i % 3) * 0.35,
+        0.03 + i * 0.008,
+        0.78 + (i % 2) * 0.22, // flatter, wider crown
+        H - (i % 4) * 0.08,
+        0.14 + (i % 3) * 0.05,
+        (i / 9) * Math.PI * 2,
+        i % 2 ? "#7ab0e8" : "#4a88d0",
+        i % 2 ? "#d8ecff" : "#a8d0f8",
+      ),
+    );
+  }
+  // Cap disk at the top (card's flat swirl crown).
+  const cap = sculpt([
+    ell([0, H - 0.02, 0], [0.72, 0.08, 0.72], "#3a78c0", { k: 0.08, lump: 0.02, freq: 6, groove: 0.4 }),
+    ell([0, H + 0.02, 0], [0.55, 0.05, 0.55], "#6aa8e0", { k: 0.06, lump: 0.015, freq: 5 }),
+  ], 0.02);
+  // Churning core — tip curves slightly; gold glow nest under the crown.
   const core = sculpt([
-    cone([0, 0.02, 0], [0, 0.7, 0], 0.05, 0.16, "#5a7690", { lump: 0.03, freq: 9, groove: 0.6 }),
-    cone([0, 0.7, 0], [0, 1.55, 0], 0.16, 0.38, "#6c88a2", { k: 0.1, lump: 0.04, freq: 7, groove: 0.6 }),
-    ell([0, 1.6, 0], [0.42, 0.12, 0.42], "#7f9ab2", { k: 0.1, lump: 0.03, freq: 8, groove: 0.5 }),
-    ell([0, 1.1, 0.24], [0.16, 0.08, 0.08], "#1a2230", { sub: true, k: 0.04 }), // dark eye hollow
-  ], 0.03);
-  const eyes = [-1, 1].flatMap((s) => eye(0.055, "#ff3a1a", "#200404", 3 + s, s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.08, 1.12, 0.27)));
-  const debris = Array.from({ length: 9 }, (_, i) => {
-    const a = i * 2.39, y = 0.25 + (i / 9) * 1.4, r = 0.2 + (y / H) * 0.55;
-    return T(R(paint(i % 3 ? leaf(0.12, 0.06, 0.01, i % 2 ? "#6a8a30" : "#8a6a30") : blob(0.05, 0.04, 0.05, i, 0.2), i % 3 ? (i % 2 ? "#6a8a30" : "#8a6a30") : "#7a6a58", 0.1, 40 + i), i, a, i * 0.7), Math.cos(a) * r, y, Math.sin(a) * r);
+    cone([0.04, 0.0, 0], [0, 0.55, 0.05], 0.03, 0.14, "#5a7690", { lump: 0.025, freq: 9, groove: 0.55 }),
+    cone([0, 0.55, 0.05], [0, 1.35, 0], 0.14, 0.42, "#6c88a2", { k: 0.1, lump: 0.035, freq: 7, groove: 0.55 }),
+    ell([0, 1.45, 0], [0.5, 0.1, 0.5], "#7f9ab2", { k: 0.1, lump: 0.025, freq: 7, groove: 0.4 }),
+    ell([0, 1.52, 0], [0.28, 0.1, 0.28], "#ffd878", { k: 0.06, pbr: "glow" }), // gold inner glow (card)
+    ell([0, 1.05, 0.28], [0.14, 0.07, 0.07], "#1a2230", { sub: true, k: 0.04 }),
+  ], 0.028);
+  const eyes = [-1, 1].flatMap((s) => eye(0.05, "#ff3a1a", "#200404", 3 + s, s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.09, 1.05, 0.3)));
+  const debris = Array.from({ length: 11 }, (_, i) => {
+    const a = i * 2.15, y = 0.18 + (i / 11) * 1.45, r = 0.18 + (y / H) * 0.7;
+    return T(
+      R(
+        paint(i % 3 ? leaf(0.11, 0.055, 0.01, i % 2 ? "#6a8a30" : "#8a6a30") : blob(0.045, 0.035, 0.045, i, 0.2), i % 3 ? (i % 2 ? "#6a8a30" : "#8a6a30") : "#7a6a58", 0.1, 40 + i),
+        i,
+        a,
+        i * 0.7,
+      ),
+      Math.cos(a) * r,
+      y,
+      Math.sin(a) * r,
+    );
   });
   return {
     height: 2.0,
     parts: [
-      { name: "body", geo: merge([core, ...eyes, ...debris]), at: [0, 0, 0] },
+      { name: "body", geo: merge([core, cap, ...eyes, ...debris]), at: [0, 0, 0] },
       { name: "swirl", geo: merge(bands), at: [0, 0, 0], parent: "body", glass: true },
       { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" },
@@ -90,7 +121,8 @@ export function whirlgustFid(): ModelDef {
 
 // ---------------------------------------------------------------- Bubble Clutch
 export function bubbleclutchFid(): ModelDef {
-  const skin = (r: number, seed: number) => {
+  // Run 177 BUBBLE_FID: Payton Bubbles card — cute translucent blue cluster, soft purple face, no fangs.
+  const skin = (r: number, seed: number, c0 = "#4aa8e0", c1 = "#d8f2ff") => {
     const g = new THREE.SphereGeometry(r, 28, 20);
     const p = g.getAttribute("position");
     for (let i = 0; i < p.count; i++) {
@@ -98,28 +130,29 @@ export function bubbleclutchFid(): ModelDef {
       const n = 1 + Math.sin(x * 9 + seed) * Math.sin(y * 7 + seed * 2) * 0.025;
       p.setXYZ(i, x * n, y * n * 0.96, z * n);
     }
-    paint2(g, "#2a7ab8", "#bfeaff", -r, r, seed);
+    paint2(g, c0, c1, -r, r, seed);
     return surf(g, "wet");
   };
-  const main = skin(0.42, 1);
-  const s1 = T(skin(0.2, 2), -0.4, -0.12, -0.12);
-  const s2 = T(skin(0.15, 3), 0.36, 0.22, -0.2);
-  // the face inside: dark wet mass with a glare and a fanged grin
+  const main = skin(0.44, 1, "#3a98d8", "#c8ecff");
+  const s1 = T(skin(0.22, 2, "#4aa8e0", "#d8f2ff"), -0.42, -0.1, -0.1);
+  const s2 = T(skin(0.16, 3, "#5ab4e8", "#e0f6ff"), 0.38, 0.18, -0.18);
+  const s3 = T(skin(0.1, 4, "#6ac0f0", "#e8f8ff"), 0.18, -0.32, 0.12); // trailing nub
+  // Soft purple face mass inside (card) — simple eyes + wavy mouth, no fangs.
   const face = sculpt([
-    ell([0, 0, 0.05], [0.24, 0.22, 0.2], "#1a4a7a", { lump: 0.01, freq: 12 }),
-    ell([0, -0.08, 0.2], [0.14, 0.06, 0.08], "#3a0a14", { sub: true, k: 0.02, pbr: "wet" }),
-    ...both([ell([0.09, 0.07, 0.2], [0.06, 0.025, 0.04], "#0c1a2a", { k: 0.02, rot: [0, 0, -0.4] })]),
-  ], 0.014);
-  const eyes = [-1, 1].flatMap((s) => eye(0.05, "#ffde3a", "#100404", 5 + s, s).map((g) => T(g, s * 0.09, 0.03, 0.23)));
-  const up = fangs(6, 0.2, 0.05, -1, 7, 0.04).map((g) => T(g, 0, -0.05, 0.25));
-  const lo = fangs(5, 0.16, 0.04, 1, 9, 0.04).map((g) => T(g, 0, -0.12, 0.24));
-  const mini = [-1, 1].map((s) => T(merge(eye(0.028, "#ffde3a", "#100404", 20 + s, s)), s * 0.03 + (s < 0 ? -0.4 : 0.36), s < 0 ? -0.1 : 0.24, s < 0 ? 0.05 : -0.08));
-  const shine = T(R(paint(leaf(0.16, 0.05, 0.01, "#ffffff"), "#ffffff", 0, 30), 0, 0.4, 0.7), -0.2, 0.22, 0.34);
+    ell([0, 0.02, 0.06], [0.22, 0.2, 0.18], "#3a2a78", { lump: 0.012, freq: 10 }),
+    ell([0, -0.06, 0.2], [0.12, 0.035, 0.04], "#2a1a58", { k: 0.02 }), // wavy mouth cavity
+  ], 0.012);
+  const eyes = [-1, 1].flatMap((s) => eye(0.038, "#1a1028", "#f0f4ff", 5 + s, s).map((g) => T(g, s * 0.08, 0.05, 0.22)));
+  const shine = T(R(paint(leaf(0.18, 0.06, 0.01, "#ffffff"), "#ffffff", 0, 30), 0, 0.45, 0.7), -0.18, 0.24, 0.36);
+  const droplets = Array.from({ length: 6 }, (_, i) => {
+    const a = i * 1.15;
+    return T(skin(0.035 + (i % 3) * 0.01, 10 + i, "#a8dcff", "#ffffff"), Math.cos(a) * 0.55, Math.sin(a * 1.3) * 0.25, Math.sin(a) * 0.4);
+  });
   return {
     height: 1.0,
     parts: [
-      { name: "body", geo: merge([face, ...eyes, ...up, ...lo, ...mini, surf(shine, "glow")]), at: [0, 0.45, 0] },
-      { name: "bubble", geo: merge([main, s1, s2]), at: [0, 0, 0], parent: "body", glass: true },
+      { name: "body", geo: merge([face, ...eyes, surf(shine, "glow"), ...droplets]), at: [0, 0.45, 0] },
+      { name: "bubble", geo: merge([main, s1, s2, s3]), at: [0, 0, 0], parent: "body", glass: true },
       { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
