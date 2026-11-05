@@ -56,40 +56,50 @@ function flipW(g: G): G {
 }
 
 // ---------------------------------------------------------------- Needlewasp (sheet: Stinger)
+// NEEDLE_FID2: solid black oval eyes, long yellow leaf-antennae, dark purple abdomen,
+// thick orange stinger curled FORWARD under the body (card) — not a rear needle.
 export function needlewaspFid(): ModelDef {
-  const yel = "#f0b818", yelD = "#a8700c", blk = "#1e1418", abd = "#2c1a30", abdHi = "#4a3050", org = "#e8801c";
+  const yel = "#f0b818", yelD = "#a8700c", blk = "#1e1418", abd = "#2c1a30", abdHi = "#4a3050", org = "#c86818", orgD = "#8a4010";
   const body = sculpt([
-    // head: yellow, a dark face mask, a heavy jaw
+    // head: yellow, open maw
     ell([0, 0.06, 0.3], [0.16, 0.15, 0.14], yel, { pbr: "shell" }),
     ell([0, -0.04, 0.36], [0.1, 0.07, 0.07], yelD, { k: 0.04, pbr: "shell" }),
-    ell([0, -0.06, 0.42], [0.06, 0.025, 0.03], "#200806", { sub: true, k: 0.015 }),
-    // thorax with black stripes, a thin waist, a huge glossy dark abdomen with orange underside and bands
+    ell([0, -0.06, 0.42], [0.08, 0.035, 0.04], "#200806", { sub: true, k: 0.015 }),
+    // thorax yellow with a black band
     ell([0, 0.04, 0.06], [0.16, 0.15, 0.17], yel, { k: 0.05, pbr: "shell" }),
     ell([0, 0.17, 0.06], [0.12, 0.03, 0.16], blk, { paint: true, k: 0.03 }),
     cone([0, 0.0, -0.08], [0, -0.03, -0.2], 0.06, 0.045, blk, { k: 0.03, pbr: "chitin" }),
-    ell([0, -0.08, -0.5], [0.23, 0.22, 0.37], abd, { k: 0.04, pbr: "shell", rot: [-0.3, 0, 0] }),
-    ell([0, -0.22, -0.48], [0.16, 0.08, 0.28], org, { paint: true, k: 0.06, rot: [-0.3, 0, 0] }),
-    ...[0, 1, 2].map((i): Prim => ell([0, -0.08 - i * 0.04, -0.36 - i * 0.14], [0.21, 0.2, 0.015], abdHi, { paint: true, k: 0.015, rot: [-0.3, 0, 0] })),
-    ell([0, 0.06, -0.48], [0.08, 0.04, 0.2], "#6a4a78", { paint: true, k: 0.05, rot: [-0.3, 0, 0] }),
-    // the long curved orange stinger
-    cone([0, -0.2, -0.78], [0, -0.32, -1.0], 0.065, 0.045, org, { k: 0.03, pbr: "shell" }),
-    cone([0, -0.32, -1.0], [0, -0.5, -1.06], 0.045, 0.03, org, { k: 0.02, pbr: "shell" }),
-    cone([0, -0.5, -1.06], [0, -0.66, -0.98], 0.03, 0.006, "#f0d8a0", { k: 0.02, pbr: "tooth" }),
+    // huge glossy dark-purple abdomen (card) tipped slightly down
+    ell([0, -0.1, -0.48], [0.24, 0.24, 0.36], abd, { k: 0.04, pbr: "shell", rot: [0.15, 0, 0] }),
+    ...[0, 1, 2].map((i): Prim => ell([0, -0.08 - i * 0.03, -0.34 - i * 0.14], [0.22, 0.22, 0.015], abdHi, { paint: true, k: 0.015, rot: [0.15, 0, 0] })),
+    // NEEDLE_FID2: thick stinger curls FORWARD under the abdomen (card silhouette)
+    cone([0, -0.22, -0.7], [0, -0.42, -0.55], 0.08, 0.06, org, { k: 0.03, pbr: "shell" }),
+    cone([0, -0.42, -0.55], [0, -0.5, -0.22], 0.06, 0.045, orgD, { k: 0.025, pbr: "shell" }),
+    cone([0, -0.5, -0.22], [0, -0.42, 0.05], 0.045, 0.02, "#e8c070", { k: 0.02, pbr: "tooth" }),
   ], 0.014);
-  const eyes = [-1, 1].flatMap((s) => [
-    ...roundEye(0.075, "#ffd030", "#1a1008", s, 9 + s).map((g) => T(R(g, 0, s * 0.55, 0), s * 0.1, 0.1, 0.38)),
-  ]);
-  const sock = [-1, 1].map((s) => T(R(surf(paint(blob(0.095, 0.09, 0.05, 30 + s, 0, 10, 8), blk, 0.03, 30), "wet"), 0, s * 0.55, 0), s * 0.095, 0.1, 0.36));
+  // solid black glossy oval eyes (card) — no yellow angry lids
+  const eyes = [-1, 1].map((s) => {
+    const g = surf(paint(blob(0.09, 0.08, 0.05, 20 + s, 0, 10, 8), blk, 0.02, 20), "wet");
+    return T(R(g, 0, s * 0.4, 0), s * 0.1, 0.1, 0.38);
+  });
+  const highlight = [-1, 1].map((s) => T(surf(paint(blob(0.02, 0.025, 0.01, 22 + s, 0), "#e8e8f0", 0.01, 22), "wet"), s * 0.08, 0.13, 0.42));
   const mand = [-1, 1].map((s) => T(R(surf(paint(horn(0.025, 0.12, 0.5 * s, 5), "#3a1a08", 0.03, 40 + s), "tooth"), Math.PI, 0, -s * 0.5), s * 0.06, -0.08, 0.42));
-  const ant = [-1, 1].map((s) => sculpt([cone([s * 0.05, 0.18, 0.36], [s * 0.12, 0.36, 0.46], 0.016, 0.012, blk), cone([s * 0.12, 0.36, 0.46], [s * 0.22, 0.4, 0.6], 0.012, 0.008, blk, { k: 0.01 })], 0.008));
+  // long yellow leaf / rabbit antennae (card) — big and readable
+  const ant = [-1, 1].map((s) => {
+    const leafA = leaf(0.42, 0.11, 0.022, yel, 0.035, yelD);
+    R(leafA, 0, Math.PI / 2, 0);
+    R(leafA, -1.05, 0, s * 0.7);
+    return T(leafA, s * 0.05, 0.22, 0.32);
+  });
   const legs = [-1, 1].map((s) => bugLegs(s, [0.14, 0.04, -0.06], 0.3, -0.1, -0.4, 0.022, yel, yelD, "#1a0c04", "shell", 0.08));
-  const bodyG = merge([body, ...sock, ...eyes, ...mand, ...ant, ...legs]);
+  const bodyG = merge([body, ...eyes, ...highlight, ...mand, ...ant, ...legs]);
   return {
     height: 0.9,
     parts: [
       { name: "body", geo: bodyG, at: [0, 0, 0] },
-      { name: "wingL", geo: insectWing(-1, 0.62, 0.2, 0.35, "#c8dce8"), at: [-0.12, 0.18, 0.02], parent: "body" },
-      { name: "wingR", geo: insectWing(1, 0.62, 0.2, 0.35, "#c8dce8"), at: [0.12, 0.18, 0.02], parent: "body" },
+      // smaller/subtler wings — card barely shows them
+      { name: "wingL", geo: insectWing(-1, 0.42, 0.14, 0.22, "#c8dce8"), at: [-0.1, 0.16, 0.0], parent: "body" },
+      { name: "wingR", geo: insectWing(1, 0.42, 0.14, 0.22, "#c8dce8"), at: [0.1, 0.16, 0.0], parent: "body" },
     ],
   };
 }
