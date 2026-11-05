@@ -250,6 +250,28 @@ export const HOUSES = [
 		d: 42
 	}
 ];
+
+/** Run 177 OAKSTEAD_SMALL (Payton): Oakstead is a few houses around the well/square, a shop, and a small farm/pen — not a big town. */
+export const OAKSTEAD_ACTIVE = new Set([
+	"home",
+	"cabin",
+	"shop",
+	"oak0",
+	"oak1",
+	"farm",
+	"ash",
+	// Not town houses, but still part of the meadow:
+	"yours",
+	"keep-hall",
+	"jail",
+	"sum-shrine",
+]);
+
+export function houseLive(h: { id: string; world?: string }) {
+	if (h.world && h.world !== "meadow") return true;
+	return OAKSTEAD_ACTIVE.has(h.id);
+}
+
 // Run 149 FINISHABLE: these were left at an old castle spot (z -29), 125 m from the hall, so the jewel holes never
 // showed and nothing could be placed. Now in front of the hall's altar (local z -3.55), and the dark door behind it.
 export const KEEP_ALTAR = [
@@ -611,6 +633,7 @@ export function collideHouses(nx, nz, worldId, forNpc = false) {
 	let hitAny = false;
 	for (const h of HOUSES) {
 		if (h.world !== worldId) continue;
+		if (!houseLive(h)) continue;
 		if (h.kind === "keep") continue;
 		const gy = heightAt(h.x, h.z);
 		if (!forNpc && live.y > gy + roofLift(h) + 0.35) continue;
@@ -698,6 +721,7 @@ export function camNudge(x, z, y, worldId) {
 	let cz = z;
 	for (const h of HOUSES) {
 		if (h.world !== worldId) continue;
+		if (!houseLive(h)) continue;
 		if (h.id === "yours" || h.kind === "keep" || h.kind === "mill") continue;
 		const gy = heightAt(h.x, h.z);
 		const roof = gy + roofLift(h) + 0.85;
@@ -731,6 +755,7 @@ export function roofAt(x, z, worldId) {
 	let best = 0;
 	for (const h of HOUSES) {
 		if (h.world !== worldId) continue;
+		if (!houseLive(h)) continue;
 		if (h.kind === "shrine" || h.kind === "eatery") continue;
 		const gy = heightAt(h.x, h.z);
 		const lift = roofLift(h);
@@ -760,6 +785,7 @@ export function roofAt(x, z, worldId) {
 export function zipClearY(x, z) {
 	let y = 0;
 	for (const h of HOUSES) {
+		if (!houseLive(h)) continue;
 		if (h.world !== "meadow" || h.id === "yours" || h.kind === "keep") continue;
 		const { w, d } = houseSize(h);
 		const hw = (h.kind === "mill" ? 4.2 : w * 0.72);
@@ -773,6 +799,14 @@ export function collideInterior(nx, nz) {
 	if (!live.house || live.doorUse) return null;
 	const hut = HOUSES.find((h) => h.id === live.house);
 	if (!hut) return null;
+	// Run 177: saves mid-inn/mill/etc. after Oakstead shrink — kick them out to the square.
+	if (!houseLive(hut)) {
+		live.house = null;
+		live.x = hut.x;
+		live.z = hut.z + (houseSize(hut).d * 0.5 + 2.2);
+		live.y = heightAt(live.x, live.z);
+		return null;
+	}
 	const kind = hut.kind ?? "home";
 	const { hx, hz } = interiorHalf(hut);
 	const dx = nx - hut.x;
@@ -962,7 +996,7 @@ export function Houses({ worldId }) {
 	});
 	if (inside) return null;
 	const cheap = live.quality !== "high";
-	let huts = HOUSES.filter((h) => h.world === worldId && h.kind !== "mill" && h.kind !== "keep" && h.kind !== "shrine" && h.id !== "yours");
+	let huts = HOUSES.filter((h) => h.world === worldId && houseLive(h) && h.kind !== "mill" && h.kind !== "keep" && h.kind !== "shrine" && h.id !== "yours");
 	if (cheap) {
 		huts = huts
 			.filter((h) => Math.hypot(h.x - at.x, h.z - at.z) < 58)
@@ -982,7 +1016,7 @@ export function Houses({ worldId }) {
 			w: houseSize(h).w,
 			d: houseSize(h).d
 		}, h.id)),
-		HOUSES.filter((h) => h.world === worldId && h.kind === "shrine" && near(h.x, h.z)).map((h) => _jsx(SumShrine, { hut: h }, h.id)),
+		HOUSES.filter((h) => h.world === worldId && houseLive(h) && h.kind === "shrine" && near(h.x, h.z)).map((h) => _jsx(SumShrine, { hut: h }, h.id)),
 		worldId === "meadow" && near(TREE_HOME.x, TREE_HOME.z) ? _jsx(TreeHouse, {}) : null,
 		worldId === "meadow" && near(TREE_HOME.x, TREE_HOME.z) ? _jsx(HomeMailbox, {}) : null
 	] });
@@ -2068,6 +2102,7 @@ export function tryHouse(nx, nz, worldId) {
 	// Run 157: with the shrunk village two doors can both be in range; prompt for the closest door, not the first listed.
 	live.nearHouse = nearestDoor(HOUSES.filter((h) => {
 		if (h.world !== worldId) return false;
+		if (!houseLive(h)) return false;
 		if (h.id === "jail") return false;
 		if (h.id === "yours") {
 			const plat = heightAt(h.x, h.z) + TREE_HOUSE_H;

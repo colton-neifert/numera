@@ -15,7 +15,7 @@ import { ShaderWarm } from "./shaderWarm";
 import { heightAt, fieldHeight, pondU, POND, WILD_POND, wildPondY, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids, standingInWater, moatRing, onStreamBridge } from "./field";
 import { sampleH, setBareBoxes } from "./lush/grid";
 import { COTTAGES as TERRACE_COTTAGES } from "./terraces";
-import { pushAabb, HOUSES, houseSize, collideHouses } from "./house";
+import { pushAabb, HOUSES, houseSize, collideHouses, houseLive } from "./house";
 import { live } from "./live";
 import { inVillage, PADDOCK, allFenceRuns, collideVillage } from "./village";
 import { makeHen, stepHen } from "./henBrain";
@@ -1051,7 +1051,7 @@ function seeded(n: number) {
 // No grass through house floors, terrace cottages or the keep and its wall foot. setBareBoxes existed but was
 // never called, so grass grew under (and, from inside, through) every meadow house.
 setBareBoxes([
-  ...HOUSES.filter((h) => h.world === "meadow" && h.id !== "yours").map((h) => {
+  ...HOUSES.filter((h) => h.world === "meadow" && houseLive(h) && h.id !== "yours").map((h) => {
     const { w, d } = houseSize(h);
     return { x: h.x, z: h.z, hx: w * 0.5 + 0.3, hz: d * 0.5 + 0.3 };
   }),
@@ -1141,7 +1141,7 @@ export function MeadowGrass() {
     }
     if (!ready.current) {
       const rnd = seeded(19);
-      const huts = HOUSES.filter((h: { world?: string }) => !h.world || h.world === "meadow");
+      const huts = HOUSES.filter((h: { world?: string; id: string }) => (!h.world || h.world === "meadow") && houseLive(h));
       const step = 0.52;
       let i = 0;
       const innerCap = 44000;
@@ -1247,7 +1247,7 @@ export function MeadowCarpet() {
     }
     if (ready.current) return;
     const rnd = seeded(31);
-    const huts = HOUSES.filter((h: { world?: string }) => !h.world || h.world === "meadow");
+    const huts = HOUSES.filter((h: { world?: string; id: string }) => (!h.world || h.world === "meadow") && houseLive(h));
     const step = 0.55;
     let i = 0;
     for (let ix = -100; ix <= 100 && i < n; ix++) {
@@ -1344,7 +1344,7 @@ export function MeadowTufts() {
     }
     if (!ready.current) {
       const rnd = seeded(71);
-      const huts = HOUSES.filter((h: { world?: string }) => !h.world || h.world === "meadow");
+      const huts = HOUSES.filter((h: { world?: string; id: string }) => (!h.world || h.world === "meadow") && houseLive(h));
       const spots: { x: number; z: number }[] = [];
       const inWall = (x: number, z: number) => {
         if (pondU(x, z) > 0.1) return true;
@@ -1471,7 +1471,7 @@ export function MeadowFlowers() {
     if (ready.current) return;
     const rnd = seeded(41);
     const cols = ["#3a78d4", "#d43c3c", "#e87828", "#f0d040", "#f2eee4"];
-    const huts = HOUSES.filter((h: { world?: string }) => !h.world || h.world === "meadow");
+    const huts = HOUSES.filter((h: { world?: string; id: string }) => (!h.world || h.world === "meadow") && houseLive(h));
     let k = 0;
     for (let ix = -70; ix <= 70 && k < 3200; ix++) {
       for (let iz = -60; iz <= 160 && k < 3200; iz++) {
@@ -1614,7 +1614,7 @@ export function BroadTrees() {
     const list: TreeSpec[] = [];
     const inHouse = (x: number, z: number) =>
       HOUSES.some((h) => {
-        if (h.world !== "meadow") return false;
+        if (h.world !== "meadow" || !houseLive(h)) return false;
         const { w, d } = houseSize(h);
         return Math.abs(x - h.x) < w * 0.5 + 3.5 && Math.abs(z - h.z) < d * 0.5 + 3.5;
       });

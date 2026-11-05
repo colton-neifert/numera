@@ -3,7 +3,6 @@ import { rockGeo } from "./rockMat";
 import { ChestAppear } from "./chestAppear";
 import { Stump } from "./stump";
 import { KidRig } from "./kidRig";
-import { BalloonChart } from "./balloonChart";
 import { ChickenModel, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
 import { beamAmt, chestKindOf, lidOpen } from "./chestFeel";
 import { SheepModel } from "./sheepModel"; // Run 148 SHEEP_MODEL
@@ -27,7 +26,6 @@ import { puffAt, splashAt } from "./fx";
 import { consumeTalkOrSpare as consumeTalkRaw } from "../input";
 import { addTrapSpot } from "./dungeonTraps";
 import { FamilyPlay } from "./familyPlay";
-import { TownBalloon } from "./balloon";
 import { CrackWall } from "./peoplePlay";
 import { QuestPlay } from "./questPlay";
 import { SavePlay } from "./savePlay";
@@ -1370,10 +1368,8 @@ function WildToys() {
     <group>
       <LookoutTower />
       <LookoutSign />
-      <TownBalloon />
+      {/* Run 177 OAKSTEAD_SMALL (Payton): no hot-air balloon / chart / balloon sign. */}
       <SwordCamp />
-      <BalloonChart />
-      <BalloonSign />
     </group>
   );
 }

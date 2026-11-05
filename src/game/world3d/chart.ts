@@ -1,5 +1,5 @@
 import { useGame } from "../store";
-import { ECHO_GLADE, ELDER_OAK, HORN_PEAK, LOOK_AT, RIDE_AT, VX, VZ, WATCH_SPIRE, WILD_POND } from "./field";
+import { ECHO_GLADE, ELDER_OAK, HORN_PEAK, LOOK_AT, VX, VZ, WATCH_SPIRE, WILD_POND } from "./field";
 import { live } from "./live";
 import { onSurface } from "./realms";
 
@@ -10,7 +10,7 @@ const NEAR: { id: string; name: string; x: number; z: number; r: number }[] = [
   { id: "map_watch", name: "", x: WATCH_SPIRE.x, z: WATCH_SPIRE.z, r: 16 },
   { id: "map_elder", name: "The Elder Oak", x: ELDER_OAK.x, z: ELDER_OAK.z, r: 16 },
   { id: "map_horn", name: "", x: HORN_PEAK.x, z: HORN_PEAK.z, r: 22 },
-  { id: "map_balloon", name: "", x: RIDE_AT.x, z: RIDE_AT.z, r: 14 },
+  // Run 177: map_balloon retired with Gale's balloon.
 ];
 
 function mark(id: string, name: string) {

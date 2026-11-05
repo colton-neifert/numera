@@ -1,6 +1,6 @@
 import { heightAt, KEEP_Z, VX, VZ, vPull } from "./field";
 import { rockGeo } from "./rockMat";
-import { HOUSES, houseSize } from "./house";
+import { HOUSES, houseSize, houseLive } from "./house";
 import { StaticMerge } from "./staticMerge";
 import { OakMark } from "./oakMark";
 
@@ -209,7 +209,7 @@ export function TownSigns() {
         <PostSign {...vPull(VX + 7.6, VZ + 18)} kind="castle" yaw={Math.PI} />
         <PostSign x={0} z={-18} kind="castle" yaw={Math.PI} />
         <PostSign x={0} z={KEEP_Z - 28} kind="oak" yaw={0} />
-        {HOUSES.filter((h) => h.world === "meadow" && HOUSE_MARK[h.id]).map((h) => {
+        {HOUSES.filter((h) => h.world === "meadow" && houseLive(h) && HOUSE_MARK[h.id]).map((h) => {
           const { w, d } = houseSize(h);
           const side = h.id === "keep-hall" ? 0 : h.id === "jail" ? 7.2 : w * 0.42;
           const front = h.id === "keep-hall" ? -d * 0.5 - 4 : h.id === "jail" ? d * 0.5 + 1.4 : d * 0.5 + 2.2;

@@ -2,6 +2,7 @@ import type { WorldId } from "./types";
 import type { HumanLook } from "./world3d/actors";
 import { live, gameClock } from "./world3d/live";
 import { inVillage } from "./world3d/village";
+import { houseLive } from "./world3d/house";
 import { vWorld, WELL_AT, TREE_HOME, POND, RIDE_AT } from "./world3d/field";
 import { hushLogCleared, seenCave, seenHush, seenVeil } from "./world3d/hidden";
 import { quietKept } from "./world3d/quietFlag";
@@ -2017,6 +2018,9 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
 export function npcsIn(world: WorldId): NpcDef[] {
   return NPCS.filter((n) => {
     if (n.world !== world) return false;
+    // Run 177 OAKSTEAD_SMALL: Gale's balloon is gone; hide her. Drop NPCs whose home building was retired.
+    if (n.id === "gale") return false;
+    if (n.indoor && !houseLive({ id: n.indoor, world: "meadow" })) return false;
     if (!n.kind || n.kind === "person") {
       if (live.house === "eatery") {
         const diners = ["pell", "cobb", "oak0", "oak1", "oak2", "oak4", "oak5", "oak6", "holt", "mira", "nora"];

@@ -23,7 +23,7 @@ import { stepWallPath, wallCamSnap, wallPathCam, watchWallPath } from "./wallPat
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
 import { fireHook, tickHook, HookFx, HookPosts } from "./hookshot";
-import { flightAt, landBalloon, openBalloonMap, tickBalloonHome } from "./balloonFlight";
+import { flightAt, landBalloon, tickBalloonHome } from "./balloonFlight";
 import { chartPose } from "./balloonChart";
 import { STYLE_ATMOS } from "./dungeonStyles";
 import { memo, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
@@ -101,6 +101,7 @@ import {
 } from "./actors";
 import {
   HOUSES,
+  houseLive,
   houseSize,
   doorFaceZ,
   interiorHalf,
@@ -4424,19 +4425,11 @@ function Player({
     const shopTook = worldId === "meadow" && stepCastleShop((talkOn || (Boolean(talk) && live.realm === "market")) && !regionTook && !canyonTook);
     // Brief 20 phase 4: Garrow stands in Waystone Hollow (a realm), so talk works there too.
     if (talk && (onSurface() || live.realm === "waystone") && !leapTook && !caveTalk && !paleTalk && !eventTalk && !canyonTook && !shopTook && !regionTook && !freeze && !live.doorMath && !live.zipping) {
-      const basket = Math.hypot(live.x - live.balloonX, live.z - live.balloonZ);
       if (live.nearZip) {
         beginZip();
-      } else if (!live.balloonRide && live.balloonTicket && basket < 1.7 && !live.house && !live.mounted) {
-        live.balloonRide = true;
+      } else if (live.balloonTicket) {
+        // Run 177 OAKSTEAD_SMALL: Gale's balloon retired — burn leftover tickets from old saves.
         live.balloonTicket = false;
-        live.balloonH = 2.4;
-        live.x = live.balloonX;
-        live.z = live.balloonZ;
-        live.y = heightAt(live.balloonX, live.balloonZ) + 2.4;
-        vy.current = 0;
-        sfx.ok();
-        openBalloonMap();
       } else if (!live.mounted && !live.nearNpc && live.nearPet === "cucco" && live.nearPetId && live.carry !== "cucco") {
         live.carry = "cucco";
         live.carryId = live.nearPetId;
@@ -6992,7 +6985,7 @@ function ColDebug() {
   if (!on) return null;
   return (
     <group>
-      {HOUSES.filter((h) => h.kind !== "keep").map((h) => {
+      {HOUSES.filter((h) => houseLive(h) && h.kind !== "keep").map((h) => {
         const { w, d } = houseSize(h);
         return (
           <mesh key={h.id} position={[h.x, heightAt(h.x, h.z) + 1.2, h.z]}>
