@@ -13,34 +13,45 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function maskedcolossusFid(): ModelDef {
-  // MASK_FID3: Giant Masked Man card — stocky chibi, navy hood + white skull mask (not a brown blob)
+  // MASK_FID4: Giant Masked Man — separate-sculpt legs (no remesh blob into robe), wide short stance, raised hem
   const navy = "#243048", navyD = "#141828", gold = "#d0a030", mask = "#f0e8d8", maskD = "#c8b898";
   const socket = "#0a0a10", gem = "#e03028", iron = "#4a4a52", ironD = "#2a2a30", skin = "#6a5848";
   const CL = { lump: 0.003, freq: 8, groove: 0.2, pbr: "cloth" as const };
 
+  // torso only — hem ends above the hips so legs stay readable
   const body = sculpt([
-    // stocky torso + skirted robe (thigh length)
-    cone([0, 0.95, 0], [0, 0.15, 0.02], 0.28, 0.42, navy, { ...CL }),
+    cone([0, 0.95, 0], [0, 0.28, 0.02], 0.28, 0.38, navy, { ...CL }),
     ell([0, 0.95, 0], [0.34, 0.22, 0.28], navy, { k: 0.08, ...CL }),
-    ell([0, 0.22, 0.02], [0.36, 0.06, 0.32], navy, { k: 0.05, ...CL }), // MASK_FID3: narrower hem so legs read
-    ell([0, 0.55, 0.02], [0.36, 0.28, 0.3], navyD, { paint: true, k: 0.12 }),
+    ell([0, 0.55, 0.02], [0.36, 0.26, 0.3], navyD, { paint: true, k: 0.12 }),
+    // short flap hem just below belt (not a long skirt that swallows legs)
+    ell([0, 0.34, 0.02], [0.32, 0.05, 0.28], navy, { k: 0.04, ...CL }),
     // gold X harness across chest
     box([0.0, 0.85, 0.28], [0.22, 0.035, 0.03], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, 0.55] }),
     box([0.0, 0.85, 0.28], [0.22, 0.035, 0.03], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, -0.55] }),
-    ell([0, 0.85, 0.3], [0.07, 0.07, 0.04], gold, { k: 0.02, pbr: "metal" }), // center buckle
-    // belt with two gold buckles
+    ell([0, 0.85, 0.3], [0.07, 0.07, 0.04], gold, { k: 0.02, pbr: "metal" }),
+    // belt with three gold skull buckles (card)
     ell([0, 0.42, 0.05], [0.4, 0.05, 0.34], ironD, { paint: true, k: 0.03 }),
-    ell([-0.1, 0.42, 0.32], [0.05, 0.05, 0.03], gold, { k: 0.015, pbr: "metal" }),
-    ell([0.1, 0.42, 0.32], [0.05, 0.05, 0.03], gold, { k: 0.015, pbr: "metal" }),
-    // short sturdy legs + boots (MASK_FID3: clearer thigh/shin/boot break vs bean skirt)
+    ell([-0.12, 0.42, 0.32], [0.05, 0.05, 0.03], gold, { k: 0.015, pbr: "metal" }),
+    ell([0.0, 0.42, 0.34], [0.055, 0.055, 0.035], gold, { k: 0.015, pbr: "metal" }),
+    ell([0.12, 0.42, 0.32], [0.05, 0.05, 0.03], gold, { k: 0.015, pbr: "metal" }),
+  ], 0.016);
+
+  // MASK_FID4: legs sculpted SEPARATELY then merge()'d — remeshing into body was the bean silhouette
+  const legs = sculpt([
     ...[-1, 1].flatMap((s) => [
-      cone([s * 0.16, 0.28, 0.02], [s * 0.18, 0.02, 0.04], 0.14, 0.12, navyD, { k: 0.04, ...CL }),
-      cone([s * 0.18, 0.02, 0.04], [s * 0.2, -0.22, 0.06], 0.12, 0.11, navy, { k: 0.035, ...CL }),
-      ell([s * 0.2, -0.3, 0.12], [0.15, 0.1, 0.22], iron, { k: 0.04, pbr: "metal" }),
-      ell([s * 0.2, -0.18, 0.05], [0.14, 0.05, 0.14], gold, { paint: true, k: 0.02 }),
-      ell([s * 0.2, -0.08, 0.04], [0.125, 0.04, 0.125], ironD, { paint: true, k: 0.02 }),
+      // thick thighs, WIDE stance so crotch gap reads against card silhouette
+      cone([s * 0.30, 0.30, 0.02], [s * 0.36, -0.02, 0.06], 0.16, 0.14, navyD, { k: 0.03, ...CL }),
+      // shins angled slightly out
+      cone([s * 0.36, -0.02, 0.06], [s * 0.40, -0.38, 0.10], 0.135, 0.125, navy, { k: 0.028, ...CL }),
+      // knee + shin plate rings (break the navy cylinder)
+      ell([s * 0.36, -0.02, 0.10], [0.13, 0.08, 0.13], iron, { k: 0.025, pbr: "metal" }),
+      ell([s * 0.38, -0.18, 0.08], [0.14, 0.045, 0.14], gold, { paint: true, k: 0.02 }),
+      // big forward boots planted wide
+      ell([s * 0.40, -0.46, 0.18], [0.17, 0.12, 0.28], iron, { k: 0.04, pbr: "metal" }),
+      ell([s * 0.40, -0.32, 0.08], [0.15, 0.05, 0.15], gold, { paint: true, k: 0.02 }),
+      ell([s * 0.40, -0.22, 0.06], [0.135, 0.04, 0.135], ironD, { paint: true, k: 0.02 }),
     ]),
-  ], 0.018);
+  ], 0.01);
 
   const head = sculpt([
     // oversized head under navy hood
@@ -88,6 +99,6 @@ export function maskedcolossusFid(): ModelDef {
     return g;
   };
 
-  const bodyG = merge([body, T(merge([head, ...eyes, ...teeth]), 0, 1.18, 0.02), T(arm(-1), -0.42, 0.98, 0), T(arm(1), 0.42, 0.98, 0)]);
-  return { height: 2.45, parts: [{ name: "body", geo: bodyG, at: [0, 0.35, 0] }] };
+  const bodyG = merge([body, legs, T(merge([head, ...eyes, ...teeth]), 0, 1.18, 0.02), T(arm(-1), -0.52, 0.98, 0), T(arm(1), 0.52, 0.98, 0)]);
+  return { height: 2.65, parts: [{ name: "body", geo: bodyG, at: [0, 0.52, 0] }] };
 }

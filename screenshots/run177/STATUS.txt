@@ -1,16 +1,18 @@
-Run 177 day block — 2026-11-05 ~2:40 PM CT (America/Chicago) — STOPPING (hard stop 3:00)
+Run 177 day block — 2026-11-05 ~2:55 PM CT (America/Chicago) — HARD STOP 3:00 CT
 
-DONE this slice (~2:30–2:40 CT)
-- GULL_FID2 — Gullbrig rebuilt as Pirate card (dual cutlasses, navy coat + gold spaulders, wide hat, tan gritted face); real-card SBS
-- MASK_FID3 — Maskedcolossus limb/gauntlet/leg pass (segmented plates, narrower hem); silhouette still partially bean-ish vs card
-- HUD→real-card SBS: Glowgulper / Snapfin / Sentinelnight / Fusemouse (concept crops from sheet)
-- Hero: HERO_FIX3c (parallel) settled HERO_HEAD_K at 0.93 — keep; do not shrink-head again
+DONE this final slice (~2:40–2:55 CT)
+- MASK_FID4 — Maskedcolossus legs sculpted SEPARATELY (no remesh blob into robe),
+  raised hem, wide short stance, bigger boots + knee/shin rings; refreshed SBS
+- GULL_FID3 — Gullbrig curved multi-segment cutlasses held out/down (Pirate card),
+  wider stance; refreshed SBS
+- Hero HERO_HEAD_K stays 0.93 — untouched
 
 CHECKS
 - tsc clean; npm test 431/431
-- LIVE https://numera.hppth.com — 20261105T203846Z-2ea1ec3 (HEAD 2ea1ec34)
+- LIVE via deploy-hp.sh after this ship
 
-NEXT (later block)
-- Maskedcolossus still needs clearer legs vs Giant Masked Man card
-- Gullbrig cutlass curve / wider stance polish vs Pirate card
-- Any remaining HUD-fake SBS / silhouette gaps
+REMAINS after 3 PM stop
+- Maskedcolossus: further silhouette polish vs Giant Masked Man (arms/hood mass;
+  card is waist-up so legs are invent-to-match stocky biped)
+- Gullbrig: face/hat mass polish vs Pirate card if still soft
+- Any leftover HUD-fake→real-card SBS leftovers

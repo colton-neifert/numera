@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function gullbrigFid(): ModelDef {
-  // GULL_FID2: Pirate card — dual raised cutlasses, navy coat + gold spaulders, wide hat, tan face
+  // GULL_FID3: Pirate card — dual CURVED cutlasses held out/down, wider stance, navy coat + gold spaulders
   const navy = "#1e2c48", navyD = "#121820", gold = "#d0a028", skin = "#d4a878", skinD = "#a87850";
   const belt = "#5a3a22", boot = "#1a1418", eyeW = "#f8f4ec";
   const CL = { lump: 0.002, freq: 10, pbr: "cloth" as const };
@@ -56,26 +56,32 @@ export function gullbrigFid(): ModelDef {
   }
   const headG = merge([head, ...eyes, ...teeth]);
 
-  // Arms raised with thick steel cutlasses (sculpted, not thin boxes that wash out)
+  // GULL_FID3: arms out/down with CURVED cutlasses (Pirate card) — not straight sticks held overhead
   const arm = (s: number) => {
     const steel = "#7a8898", steelL = "#a8b4c0";
+    // hand sits out to the side; blade arcs outward+down like a scimitar
+    const hx = s * 0.34, hy = -0.08, hz = 0.1;
     return sculpt([
-      cone([0, 0, 0], [s * 0.22, -0.18, 0.05], 0.085, 0.075, navy, { k: 0.04, ...CL }),
-      cone([s * 0.22, -0.18, 0.05], [s * 0.3, 0.14, 0.08], 0.07, 0.065, navy, { k: 0.03, ...CL }),
-      ell([s * 0.3, 0.16, 0.08], [0.075, 0.075, 0.075], skin, { k: 0.03 }),
-      ell([s * 0.3, 0.06, 0.08], [0.085, 0.035, 0.085], gold, { paint: true, k: 0.02 }),
-      // cutlass blade pointing up from hand
-      cone([s * 0.3, 0.18, 0.08], [s * 0.42, 0.72, 0.1], 0.055, 0.02, steel, { k: 0.02, pbr: "metal" }),
-      ell([s * 0.34, 0.4, 0.09], [0.03, 0.2, 0.018], steelL, { paint: true, k: 0.02 }),
+      cone([0, 0, 0], [s * 0.18, -0.22, 0.04], 0.09, 0.08, navy, { k: 0.04, ...CL }),
+      cone([s * 0.18, -0.22, 0.04], [hx, hy, hz], 0.075, 0.07, navy, { k: 0.03, ...CL }),
+      ell([hx, hy, hz], [0.08, 0.08, 0.08], skin, { k: 0.03 }),
+      ell([hx, hy + 0.06, hz], [0.09, 0.035, 0.09], gold, { paint: true, k: 0.02 }),
       // guard + hilt
-      box([s * 0.3, 0.18, 0.08], [0.09, 0.025, 0.04], gold, { rad: 0.01, k: 0.015, pbr: "metal" }),
-      cone([s * 0.3, 0.18, 0.08], [s * 0.3, 0.02, 0.08], 0.03, 0.028, belt, { k: 0.015, pbr: "leather" }),
-    ], 0.012);
+      box([hx, hy - 0.02, hz], [0.1, 0.028, 0.045], gold, { rad: 0.01, k: 0.015, pbr: "metal" }),
+      cone([hx, hy - 0.02, hz], [hx - s * 0.02, hy + 0.12, hz - 0.02], 0.03, 0.028, belt, { k: 0.015, pbr: "leather" }),
+      // curved cutlass: 3 cone segments arcing out+down (scimitar belly)
+      cone([hx, hy - 0.04, hz], [hx + s * 0.08, hy - 0.22, hz + 0.04], 0.06, 0.05, steel, { k: 0.018, pbr: "metal" }),
+      cone([hx + s * 0.08, hy - 0.22, hz + 0.04], [hx + s * 0.22, hy - 0.42, hz + 0.1], 0.05, 0.035, steel, { k: 0.016, pbr: "metal" }),
+      cone([hx + s * 0.22, hy - 0.42, hz + 0.1], [hx + s * 0.34, hy - 0.52, hz + 0.18], 0.035, 0.012, steelL, { k: 0.012, pbr: "metal" }),
+      // highlight belly of the curve
+      ell([hx + s * 0.14, hy - 0.30, hz + 0.08], [0.025, 0.12, 0.02], steelL, { paint: true, k: 0.015 }),
+    ], 0.011);
   };
 
+  // GULL_FID3: wider pirate stance
   const leg = (s: number) => sculpt([
-    cone([0, 0, 0], [s * 0.04, -0.3, 0.03], 0.11, 0.095, navyD, { k: 0.04, ...CL }),
-    ell([s * 0.04, -0.36, 0.1], [0.12, 0.075, 0.18], boot, { k: 0.03, pbr: "leather" }),
+    cone([0, 0, 0], [s * 0.1, -0.32, 0.04], 0.115, 0.1, navyD, { k: 0.04, ...CL }),
+    ell([s * 0.1, -0.38, 0.12], [0.13, 0.08, 0.2], boot, { k: 0.03, pbr: "leather" }),
   ], 0.012);
 
   return {
@@ -83,10 +89,10 @@ export function gullbrigFid(): ModelDef {
     parts: [
       { name: "body", geo: torso, at: [0, 0.42, 0] },
       { name: "head", geo: headG, at: [0, 0.92, 0.04], parent: "body" },
-      { name: "armL", geo: arm(-1), at: [-0.3, 0.68, 0], parent: "body" },
-      { name: "armR", geo: arm(1), at: [0.3, 0.68, 0], parent: "body" },
-      { name: "legL", geo: leg(-1), at: [-0.15, 0.02, 0], parent: "body" },
-      { name: "legR", geo: leg(1), at: [0.15, 0.02, 0], parent: "body" },
+      { name: "armL", geo: arm(-1), at: [-0.32, 0.66, 0], parent: "body" },
+      { name: "armR", geo: arm(1), at: [0.32, 0.66, 0], parent: "body" },
+      { name: "legL", geo: leg(-1), at: [-0.24, 0.02, 0], parent: "body" },
+      { name: "legR", geo: leg(1), at: [0.24, 0.02, 0], parent: "body" },
     ],
   };
 }
