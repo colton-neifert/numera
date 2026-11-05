@@ -93,42 +93,64 @@ export const hangspinnerFid = () =>
 
 // ---------------------------------------------------------------- Hopplegs / Ember Hopplegs (sheet: Tektite / Tektite (Red))
 export function hopperFid(kind: "hopplegs" | "emberhop"): ModelDef {
-  // Run 177 HOP_FID: Payton Tektite card — soft curious face, gold shell marks, segmented spindly legs.
-  const pal = kind === "hopplegs"
-    ? { shell: "#2a3a8a", shellD: "#18225a", spot: "#d4b050", leg: "#2a3470", tip: "#10142a", eye: "#101018" }
-    : { shell: "#b8221a", shellD: "#6a1010", spot: "#ff8a5a", leg: "#7a1812", tip: "#2a0806", eye: "#101018" };
+  // HOP_FID (blue Tektite) / EMBER_FID (red Fire Tektite): soft curious face; ember = yellow eyes, smooth red shell, shorter legs.
+  const ember = kind === "emberhop";
+  const pal = ember
+    ? { shell: "#c8281e", shellD: "#7a1410", spot: "#c8281e", leg: "#5a1812", tip: "#2a0806", eye: "#ffe040", pupil: "#101018" }
+    : { shell: "#2a3a8a", shellD: "#18225a", spot: "#d4b050", leg: "#2a3470", tip: "#10142a", eye: "#101018", pupil: "#f4f6ff" };
   const spots: Prim[] = [];
-  for (let i = 0; i < 7; i++) {
-    const a = i * 2.2 + 0.4, e = 0.55 + (i % 3) * 0.25;
-    spots.push(ell([Math.cos(a) * Math.cos(e) * 0.45, 0.06 + Math.sin(e) * 0.38, Math.sin(a) * Math.cos(e) * 0.42 - 0.04], [0.07, 0.05, 0.07], pal.spot, { paint: true, k: 0.03 }));
+  if (!ember) {
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.2 + 0.4, e = 0.55 + (i % 3) * 0.25;
+      spots.push(ell([Math.cos(a) * Math.cos(e) * 0.45, 0.06 + Math.sin(e) * 0.38, Math.sin(a) * Math.cos(e) * 0.42 - 0.04], [0.07, 0.05, 0.07], pal.spot, { paint: true, k: 0.03 }));
+    }
   }
   const body = sculpt([
-    ell([0, 0.06, -0.02], [0.48, 0.42, 0.46], pal.shell, { pbr: "shell", lump: 0.012, freq: 8 }),
+    ell([0, 0.06, -0.02], [0.48, 0.42, 0.46], pal.shell, { pbr: ember ? "wet" : "shell", lump: ember ? 0.003 : 0.012, freq: ember ? 4 : 8 }),
     ell([0, -0.16, 0.08], [0.36, 0.18, 0.34], pal.shellD, { k: 0.1, pbr: "chitin" }),
-    // Soft wide mouth (card: flat teeth, not a snarl)
-    ell([0, -0.08, 0.4], [0.18, 0.06, 0.07], "#1a0606", { sub: true, k: 0.03, pbr: "wet" }),
-    ...both([ell([0.18, 0.08, 0.4], [0.13, 0.12, 0.07], "#0a0a14", { sub: true, k: 0.03, pbr: "wet" })]),
+    // Soft wide mouth (card: flat teeth / tiny downturn, not a snarl)
+    ell([0, -0.08, 0.4], [ember ? 0.12 : 0.18, ember ? 0.04 : 0.06, 0.07], "#1a0606", { sub: true, k: 0.03, pbr: "wet" }),
+    ...(ember ? [] : both([ell([0.18, 0.08, 0.4], [0.13, 0.12, 0.07], "#0a0a14", { sub: true, k: 0.03, pbr: "wet" })])),
     ...spots,
   ], 0.02);
-  // Big soft dark eyes with white glint (card) — not angry yellow glare.
-  const eyes = [-1, 1].flatMap((s) => eye(0.12, pal.eye, "#f4f6ff", 6 + s, s).map((g) => T(R(g, 0, s * 0.15, 0), s * 0.18, 0.08, 0.42)));
-  const teeth = [-1.5, -0.5, 0.5, 1.5].map((i) => T(R(surf(paint(horn(0.018, 0.035, 0, 4), "#f0e4c0", 0.04, 9 + i), "tooth"), Math.PI, 0, 0), i * 0.055, -0.06, 0.43));
-  const bodyG = merge([body, ...eyes, ...teeth]);
-  // Segmented spindly legs (card): hip ball + 3 cone segments + tip.
+  // Eyes: ember = round yellow glow orbs (no angry lid from eye()); hopplegs keep soft dark eye().
+  const eyes = ember
+    ? [-1, 1].flatMap((s) => {
+        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.11, 0.11, 0.08], pal.eye, { k: 0.04, pbr: "glow" })], 0.01), pal.eye, 0.02, 6 + s), "glow");
+        const pupil = surf(paint(sculpt([ell([0, 0, 0.05], [0.035, 0.055, 0.02], pal.pupil, { k: 0.015 })], 0.008), pal.pupil, 0.01, 8 + s), "wet");
+        return [T(orb, s * 0.17, 0.06, 0.42), T(pupil, s * 0.17, 0.06, 0.42)];
+      })
+    : [-1, 1].flatMap((s) => eye(0.12, pal.eye, pal.pupil, 6 + s, s).map((g) => T(R(g, 0, s * 0.15, 0), s * 0.18, 0.08, 0.42)));
+  const teeth = ember
+    ? [-0.8, 0.8].map((i) => T(R(surf(paint(horn(0.014, 0.028, 0, 4), "#f0e4c0", 0.04, 9 + i), "tooth"), Math.PI, 0, 0), i * 0.05, -0.07, 0.42)) // tiny teeth
+    : [-1.5, -0.5, 0.5, 1.5].map((i) => T(R(surf(paint(horn(0.018, 0.035, 0, 4), "#f0e4c0", 0.04, 9 + i), "tooth"), Math.PI, 0, 0), i * 0.055, -0.06, 0.43));
+  // Ember: two static front pedipalps so silhouette reads 6-legged like the card (pose still drives 4 walk legs)
+  const palps = ember
+    ? [-1, 1].map((s) => {
+        const g = sculpt([
+          cone([0, 0, 0], [s * 0.08, -0.12, 0.18], 0.035, 0.022, pal.leg, { k: 0.03, pbr: "chitin" }),
+          cone([s * 0.08, -0.12, 0.18], [s * 0.06, -0.22, 0.28], 0.022, 0.012, pal.tip, { k: 0.02, pbr: "chitin" }),
+        ], 0.01);
+        return T(g, s * 0.22, -0.05, 0.28);
+      })
+    : [];
+  const bodyG = merge([body, ...eyes, ...teeth, ...palps]);
+  // Segmented spindly legs — ember shorter so body sits lower like the card.
+  const L = ember ? 0.72 : 1;
   const legG = sculpt([
     ell([0.04, 0, 0], [0.09, 0.09, 0.09], pal.leg, { pbr: "chitin" }),
-    cone([0.04, 0, 0], [0.28, 0.14, 0], 0.055, 0.042, pal.leg, { k: 0.03, pbr: "chitin" }),
-    ell([0.28, 0.14, 0], [0.05, 0.05, 0.05], pal.shellD, { pbr: "chitin" }),
-    cone([0.28, 0.14, 0], [0.5, -0.1, 0], 0.042, 0.032, pal.leg, { k: 0.04, pbr: "chitin" }),
-    ell([0.5, -0.1, 0], [0.04, 0.04, 0.04], pal.shellD, { pbr: "chitin" }),
-    cone([0.5, -0.1, 0], [0.62, -0.36, 0], 0.032, 0.02, pal.leg, { k: 0.03, pbr: "chitin" }),
-    cone([0.62, -0.36, 0], [0.66, -0.55, 0], 0.022, 0.008, pal.tip, { k: 0.02, pbr: "chitin" }),
+    cone([0.04, 0, 0], [0.28 * L, 0.1 * L, 0], 0.055, 0.042, pal.leg, { k: 0.03, pbr: "chitin" }),
+    ell([0.28 * L, 0.1 * L, 0], [0.05, 0.05, 0.05], pal.shellD, { pbr: "chitin" }),
+    cone([0.28 * L, 0.1 * L, 0], [0.48 * L, -0.08 * L, 0], 0.042, 0.032, pal.leg, { k: 0.04, pbr: "chitin" }),
+    ell([0.48 * L, -0.08 * L, 0], [0.04, 0.04, 0.04], pal.shellD, { pbr: "chitin" }),
+    cone([0.48 * L, -0.08 * L, 0], [0.58 * L, -0.28 * L, 0], 0.032, 0.02, pal.leg, { k: 0.03, pbr: "chitin" }),
+    cone([0.58 * L, -0.28 * L, 0], [0.62 * L, -0.42 * L, 0], 0.022, 0.008, pal.tip, { k: 0.02, pbr: "chitin" }),
   ], 0.012);
   const leg = (yaw: number): G => legG.clone().rotateY(yaw);
   return {
-    height: 1.2,
+    height: ember ? 0.95 : 1.2,
     parts: [
-      { name: "body", geo: bodyG, at: [0, 0.62, 0] },
+      { name: "body", geo: bodyG, at: [0, ember ? 0.42 : 0.62, 0] },
       { name: "leg0", geo: leg(-0.7), at: [0.32, -0.08, 0.22], parent: "body" },
       { name: "leg1", geo: leg(0.7), at: [0.32, -0.08, -0.22], parent: "body" },
       { name: "leg2", geo: leg(Math.PI + 0.7), at: [-0.32, -0.08, 0.22], parent: "body" },
