@@ -1,25 +1,16 @@
-Run 177 day block — 2026-11-05 ~1:01 PM CT (America/Chicago) — through 3 PM CT
+Run 177 day block — 2026-11-05 ~1:03 PM CT (America/Chicago) — through 3 PM CT
 
-DONE this block
-1) Hero polish 3 (HERO_FID3) — DONE earlier (c1b0c4c)
+DONE
+1) Hero polish 3 (HERO_FID3) — DONE (c1b0c4c6)
+   Side-by-sides: screenshots/run177/hero-fid/side-*.png
 
-2) Creature fidelity — priority queue CLEARED; continuing SBS fill
-   Priority: Hisslet 02ecf18 · Grubgob 56b1320 · Magmahulk bf1b798
-   Then: Hogbrute cfc38600 · Rubblehulk fd23e892 · Coilcrusher 13594cb4
-   Cairntitan 8e1b73cf · Snapshell/Ropesnap 10c2a4d2
-   Boulderback/Ironback/Maskedgob 08f35048
-   Broodweaver/Hangspinner/Shambler c1eda808
-   Reedarcher 455c1ba6
-
-   Parallel also this hour: Lanternwisp, Gulpblob, Dashclaw, Rookbeak,
-   Buzzbee/Needlewasp/Rattlebones/Stonesentry/Brambleback/Emberhop/
-   Frostwing/Cinderwing (+ morning Mossgolem…Stingtail set).
+2) Creature fidelity (exact-match, one commit each + side-by-side) — IN PROGRESS
+   See git log for HISS/WISP/GULP/DASH/ROOK/EMBER/FROST/BUZZ/STONE/CINDER and earlier Moss/Thorn/Whirl/Bubble/etc.
+   Side-by-sides under screenshots/run177/*-fid/side-by-side.png
 
 CHECKS
-- tsc clean on ship; npm test 431/431 when src changed
-- LIVE https://numera.hppth.com @ HEAD (deploy-hp.sh each batch)
+- tsc clean; npm test 431/431; save round-trip RESULT ok
+- LIVE https://numera.hppth.com (deploy after batches)
 
-NEXT (to 3 PM CT)
-- Later dungeon foes still without *-fid sheets (bonesarcher, gloomknight,
-  cragmaw/cragpup, hexrobe/duskmage, bomblet, jellies, mages, etc.) when
-  concept cards exist; else exact-match rebuilds on large gaps.
+NEXT
+- Continue remaining compendium creatures one-per-commit with side-by-sides
