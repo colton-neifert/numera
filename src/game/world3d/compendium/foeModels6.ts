@@ -15,7 +15,7 @@ const fangRow = (n: number, w: number, len: number, y: number, z: number, col: s
 
 /** Reedscale Archer: green lizard warrior with a bow (Lizalfos Archer card). */
 export function reedarcher(): ModelDef {
-  const scale = "#3a8a3a", dark = "#1e4a22", belly = "#a8d060", crest = "#c8e040", bone = "#efe4c8", wood = "#6a4a28", eyeC = "#ff3a1e";
+  const scale = "#2e9a3a", dark = "#1e4a22", belly = "#b8e068", crest = "#d8f048", bone = "#f5ecd0", wood = "#7a5830", eyeC = "#ff4a28"; // REED_FID
   const torso = paint2(lathe([[0, 0], [0.3, 0.02], [0.4, 0.22], [0.42, 0.48], [0.36, 0.7], [0.26, 0.84], [0, 0.88]], 11), belly, scale, 0.1, 0.6, 1);
   const straps = T(paint(lathe([[0.43, 0], [0.44, 0.08], [0.42, 0.1]], 10), dark, 0.05, 2), 0, 0.4, 0);
   const spikes = [-1, 1].flatMap((s) => [0, 1, 2].map((i) => T(R(paint(horn(0.04, 0.16, 0.1, 4), crest, 0.04, 3 + i), 0, 0, s * -0.7), s * (0.32 + i * 0.03), 0.7 - i * 0.06, -0.1 + i * 0.08)));
