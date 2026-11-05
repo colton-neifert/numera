@@ -339,21 +339,36 @@ export function magmahulk3(): ModelDef {
   return hulk3({ ...g, kit, seed: 11, eye: { col: "#ffb018", x: 0.108, y: 0.045, z: 0.232, r: 0.072 } });
 }
 
-/** Thornhulk (Plant Golem stone-leaf): brown leaf-stone plates with dark crevices, leafy fronds, glowing chest gem. */
+/** Thornhulk (Plant Golem stone-leaf): Payton card — smooth brown stone plates, yellow eyes, yellow chest emblem, 3-finger fists. */
 export function thornhulk3(): ModelDef {
-  const st = pal("#7a5a3a", "#6a4e32", "#86664a", "#5e442c", "#735638");
-  const kit: Kit = { col: (_n, _p, k) => st(k), crack: ["#2e1e10", "#3a2814"], crackPbr: PBR.stone, dens: 4.5, edge: 0.1, crackW: 0.03, relief: 0.02, groove: 0.024 };
-  const s = 0.92;
+  // Run 177 THORN_FID: card browns (tan/umber plates), soft seams — not leafy crown, not orange gem alone.
+  const st = pal("#8a6a48", "#7a5a3a", "#9a7a58", "#6a4e32", "#a88860", "#735638");
+  const kit: Kit = {
+    col: (_n, _p, k) => st(k),
+    crack: ["#4a3420", "#3a2818", "#5a4028"],
+    crackPbr: PBR.stone,
+    dens: 3.4,
+    edge: 0.07,
+    crackW: 0.018,
+    relief: 0.014,
+    groove: 0.014,
+  };
+  const s = 0.94;
   const g = gorilla(kit, 23, s);
-  const leaves = Array.from({ length: 9 }, (_, i) => {
-    const a = (i / 9) * Math.PI * 2;
-    const l = surf(paint(petal(0.14, 0.42, 0.18, 4), i % 2 ? "#4a6a2a" : "#5a7a30", 0.06, 40 + i), "skin");
-    l.rotateX(-0.9); l.rotateY(a);
-    l.translate(Math.sin(a) * 0.45 * s, 1.12 * s + (i % 3) * 0.06, Math.cos(a) * 0.38 * s - 0.12);
-    return l;
+  g.arm = { ...g.arm, fingers: 3, fist: [0.28 * s, 0.16 * s, 0.24 * s] as [number, number, number] };
+  // Small stone ear/horn nubs (card).
+  const nubs = [-1, 1].map((sd) => stone([sd * 0.2 * s, 0.14 * s, 0.02], [0.07, 0.1, 0.07], 70 + sd, "#7a5a3a", { detail: 1 }));
+  // Yellow skull/face chest emblem (card) over a soft glow plate.
+  const plate = stone([0, 0.5 * s, 0.52 * s], [0.14, 0.12, 0.05], 60, "#6a4a2a", { detail: 1 });
+  const emblem = stone([0, 0.5 * s, 0.56 * s], [0.09, 0.1, 0.04], 61, "#ffd040", { pbr: "glow", detail: 1 });
+  const eyeSocket = stone([0, 0.54 * s, 0.58 * s], [0.035, 0.028, 0.02], 62, "#1a1008", { detail: 1 });
+  return hulk3({
+    ...g,
+    kit,
+    seed: 23,
+    eye: { col: "#ffe050", x: 0.1 * s, y: 0.055 * s, z: 0.25 * s, r: 0.05 },
+    extra: { body: [plate, emblem, eyeSocket], head: nubs },
   });
-  const gem = stone([0, 0.42 * s, 0.52 * s], [0.08, 0.09, 0.06], 60, "#ffa820", { pbr: "glow", detail: 1 });
-  return hulk3({ ...g, kit, seed: 23, eye: { col: "#ff9a30", x: 0.1 * s, y: 0.05 * s, z: 0.245 * s, r: 0.042 }, extra: { body: [...leaves, gem] } });
 }
 
 /** Mossgolem (Plant Golem moss): Payton card exact — bright moss plates, tan seams, red eyes, orange chest core, pointed crest. */
