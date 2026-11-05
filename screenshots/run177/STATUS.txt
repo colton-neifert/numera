@@ -1,20 +1,17 @@
-Run 177 day block — 2026-11-05 ~1:10 PM CT (America/Chicago) — through 3 PM CT
+Run 177 day block — 2026-11-05 ~1:12 PM CT (America/Chicago) — through 3 PM CT
 
-DONE
-1) Hero polish 3 (HERO_FID3) — DONE
-   Commit c1b0c4c6
-   Side-by-sides: screenshots/run177/hero-fid/side-*.png
-     side-full.png side-face.png side-cape.png side-boots.png side-sword.png
-
-2) Creature fidelity — IN PROGRESS (near-full compendium SBS coverage)
-   Code exact-match passes this block include (among earlier Moss/Thorn/Whirl/Bubble/…):
-   HISS, WISP, GULP, DASH, ROOK, EMBER, FROST, BUZZ, STONE, CINDER, BLAZE/FROSTJ,
-   ROPE (+ STING earlier). Many more have verification side-by-sides under
-   screenshots/run177/<id>-fid/side-by-side.png
+DONE this block
+1) Hero polish 3 — DONE earlier
+2) Creature fidelity
+   Priority queue CLEARED: Hisslet (02ecf18 + HISS_FID2 b57e678b),
+   Grubgob 56b1320, Magmahulk (bf1b798 + MAGMA_FID2 this commit).
+   Plus many more SBS fills (Hogbrute…Reedarcher + parallel dungeon set).
+   All wired modelFor species have *-fid/side-by-side.png.
 
 CHECKS
-- tsc clean; npm test 431/431; save round-trip RESULT ok (earlier this block)
-- LIVE https://numera.hppth.com @ HEAD after each deploy
+- tsc clean; npm test 431/431 on src ships
+- LIVE https://numera.hppth.com tracks HEAD via deploy-hp.sh
 
-NEXT through 3 PM CT
-- Keep closing remaining silhouette/palette gaps (one creature per commit + SBS)
+NEXT (to 3 PM CT)
+- More exact-match rebuilds on large concept gaps (Grubgob proportions,
+  other foes with weak SBS match).
