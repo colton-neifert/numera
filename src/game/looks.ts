@@ -24,7 +24,7 @@ export type HeroLookPick = {
   hairStyle: HairStyleId;
 };
 
-/** Official boy hero — Run 177 HERO_FID (Payton concept): blond messy bangs, smaller BROWN eyes, forest tunic, dark trousers, cream shirt, brown boots. */
+/** Official boy hero — Run 177 HERO_FID (Payton concept): blond messy bangs, moderately sized BROWN almond eyes, forest tunic, dark trousers, cream shirt, brown boots. */
 export const BOY_LOOK: HeroLookPick = {
   hair: "#d5ae6d",
   skin: "#e8b898",

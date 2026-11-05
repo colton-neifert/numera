@@ -905,7 +905,7 @@ export function HeroHead({
   };
 }) {
   const heroFace = !npc;
-  const wide = heroFace ? 0.78 : look.eyeShape === "wide" /* Run 177 HERO_FID: smaller eyes */ ? 1.08 : look.eyeShape === "narrow" ? 0.9 : look.eyeShape === "sharp" ? 0.96 : 1.02;
+  const wide = heroFace ? 1.02 : look.eyeShape === "wide" /* Run 177 HERO_EYE: concept almond size */ ? 1.08 : look.eyeShape === "narrow" ? 0.9 : look.eyeShape === "sharp" ? 0.96 : 1.02;
   const showLashes = look.lashes ? look.lashes !== "none" : girl;
   const face = () =>
     npc?.sleep?.current
