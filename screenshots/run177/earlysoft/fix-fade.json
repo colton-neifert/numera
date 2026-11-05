@@ -1,0 +1,7 @@
+{
+  "fails": 0,
+  "log": [
+    "PASS oak-north-no-fade {\"maxFade\":0,\"sawWarp\":false,\"end\":{\"x\":1.68,\"z\":-89.32,\"fade\":0,\"roomWarp\":false,\"hint\":\"\"}}",
+    "PASS castle-hud-pocket {\"arrived\":{\"name\":\"Castle Road\",\"fade\":0,\"warp\":false,\"x\":0,\"z\":36},\"hud\":{\"realmName\":\"Castle Road\",\"sample\":[\"Oakstead · Castle RoadVA3456☰35/100Cheats\",\"Oakstead · Castle RoadVA3456☰35/100Cheats\",\"Oakstead · Castle RoadVA3456☰\",\"Oakstead · Castle Road\",\"Oakstead\",\"Castle Road\"]}}"
+  ]
+}

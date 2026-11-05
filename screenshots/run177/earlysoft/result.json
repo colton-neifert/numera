@@ -1,0 +1,300 @@
+{
+  "fails": 0,
+  "log": [
+    "PASS continue-castle {\"id\":\"castle\",\"d\":0,\"lastId\":\"castle\",\"y\":7.37}",
+    "PASS continue-ne {\"id\":\"ne\",\"d\":0,\"lastId\":\"ne\",\"y\":7.01}",
+    "PASS continue-dunes {\"id\":\"dunes\",\"d\":0,\"lastId\":\"dunes\",\"y\":7.11}",
+    "PASS waystone-hub-walk {\"realm\":\"waystone\",\"name\":\"Waystone Hollow\",\"fade\":0,\"warp\":false,\"x\":6800,\"z\":6787.9}",
+    "PASS early-stuck {\"stuck\":0,\"total\":16,\"bad\":[]}"
+  ],
+  "stuckRes": [
+    {
+      "probe": "oak-square",
+      "start": [
+        0,
+        -108
+      ],
+      "hit": [
+        0.57,
+        -107.23
+      ],
+      "back": [
+        1.08,
+        -106.84
+      ],
+      "escape": 0.64,
+      "faded": true,
+      "stuck": false
+    },
+    {
+      "probe": "oak-north-road",
+      "start": [
+        0,
+        -60
+      ],
+      "hit": [
+        0,
+        -63.55
+      ],
+      "back": [
+        0,
+        -60
+      ],
+      "escape": 3.55,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "oak-to-gate",
+      "start": [
+        0,
+        -20
+      ],
+      "hit": [
+        0,
+        -22.97
+      ],
+      "back": [
+        0,
+        -19.43
+      ],
+      "escape": 3.55,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "castle-gate-out",
+      "start": [
+        0,
+        10
+      ],
+      "hit": [
+        0,
+        5.88
+      ],
+      "back": [
+        0,
+        9.43
+      ],
+      "escape": 3.55,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "castle-gate-in",
+      "start": [
+        0,
+        36
+      ],
+      "hit": [
+        0,
+        33.03
+      ],
+      "back": [
+        0,
+        37.15
+      ],
+      "escape": 4.12,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "castle-road-mid",
+      "start": [
+        0,
+        50
+      ],
+      "hit": [
+        0,
+        47.03
+      ],
+      "back": [
+        0,
+        50.57
+      ],
+      "escape": 3.55,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "oak-sheep-pen",
+      "start": [
+        18,
+        -95.36
+      ],
+      "hit": [
+        14.65,
+        -95.36
+      ],
+      "back": [
+        19.92,
+        -95.36
+      ],
+      "escape": 5.27,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "oak-farm-edge",
+      "start": [
+        -23.22,
+        -100
+      ],
+      "hit": [
+        -23.22,
+        -100
+      ],
+      "back": [
+        -28.3,
+        -100
+      ],
+      "escape": 5.08,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "oak-well",
+      "start": [
+        2,
+        -112
+      ],
+      "hit": [
+        1.61,
+        -109.26
+      ],
+      "back": [
+        1.61,
+        -108.5
+      ],
+      "escape": 0.75,
+      "faded": true,
+      "stuck": false
+    },
+    {
+      "probe": "field-east-gate",
+      "start": [
+        80,
+        88
+      ],
+      "hit": [
+        76.65,
+        87.62
+      ],
+      "back": [
+        81.34,
+        87.62
+      ],
+      "escape": 4.7,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "castle-cut-lane",
+      "start": [
+        -205.02,
+        -99.95
+      ],
+      "hit": [
+        -201.58,
+        -98.58
+      ],
+      "back": [
+        -204.81,
+        -100.03
+      ],
+      "escape": 3.55,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "castle-cut-gap",
+      "start": [
+        -213.69,
+        -103.84
+      ],
+      "hit": [
+        -210.98,
+        -102.62
+      ],
+      "back": [
+        -214.74,
+        -104.31
+      ],
+      "escape": 4.12,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "ne-cut-lane",
+      "start": [
+        118.62,
+        157.88
+      ],
+      "hit": [
+        116.32,
+        154.99
+      ],
+      "back": [
+        118.38,
+        157.88
+      ],
+      "escape": 3.55,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "seam-E-8.5",
+      "start": [
+        8.5,
+        33
+      ],
+      "hit": [
+        7.8,
+        35.94
+      ],
+      "back": [
+        8.98,
+        32.59
+      ],
+      "escape": 3.55,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "seam-W-8.5",
+      "start": [
+        -8.5,
+        33
+      ],
+      "hit": [
+        -6.89,
+        36.89
+      ],
+      "back": [
+        -8.25,
+        33
+      ],
+      "escape": 4.12,
+      "faded": false,
+      "stuck": false
+    },
+    {
+      "probe": "mouth-diag-E",
+      "start": [
+        1.5,
+        31
+      ],
+      "hit": [
+        -1.5,
+        32.36
+      ],
+      "back": [
+        1.54,
+        30.54
+      ],
+      "escape": 3.55,
+      "faded": false,
+      "stuck": false
+    }
+  ]
+}

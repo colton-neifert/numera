@@ -156,45 +156,14 @@ function BoardRing({ ring, shade }: { ring: Ring; shade: string }) {
 // Run 100 (Payton): the Run 93 plank walk read as a wooden slab floating on the grass, running beside the real
 // road. It is gone; the way out through the gate is a packed-dirt path painted into the ground (field.ts PATH_RUNS).
 
-const stairZ = { z: 0, on: false };
-
+// Run 177 EARLY_SOFTLOCK: the north dirt path used to roomWarp meadow→meadow (black fade to z=-100)
+// when walking out of the village toward the castle road — same class of friction Run 158 removed from
+// Oakstead Field gates. Path is open ground now; keep a quiet hint only, no fade.
 function watchStairs() {
   if (live.house || live.roomWarp || live.warp || live.dungeon) return;
-  const z = live.z;
-  const prev = stairZ.on ? stairZ.z : z;
-  stairZ.z = z;
-  stairZ.on = true;
   if (Math.abs(live.x - OAK.x) > 2.1) return;
-  const goingOut = z > prev + 0.001;
-  const goingIn = z < prev - 0.001;
-  if (Math.abs(live.speed) < 0.3) {
-    if (z > OAK.z + 8 && z < OAK.z + 16) live.hint = "This path goes out to the field.";
-    return;
-  }
-  if (goingOut && z > OAK.z + 12.2 && z < OAK.z + 16.4) {
-    live.roomWarp = {
-      to: "meadow",
-      x: OAK.x,
-      z: -100,
-      t: 0,
-      phase: "out",
-      walkX: OAK.x,
-      walkZ: OAK.z + 16,
-    };
-    live.banner = "The field";
-    return;
-  }
-  if (goingIn && z < OAK.z + 17.2 && z > OAK.z + 13.4) {
-    live.roomWarp = {
-      to: "meadow",
-      x: OAK.x,
-      z: OAK.z + 4,
-      t: 0,
-      phase: "out",
-      walkX: OAK.x,
-      walkZ: OAK.z + 9,
-    };
-    live.banner = "Oakstead";
+  if (Math.abs(live.speed) < 0.3 && live.z > OAK.z + 8 && live.z < OAK.z + 16) {
+    live.hint = "This path goes out to the field.";
   }
 }
 
