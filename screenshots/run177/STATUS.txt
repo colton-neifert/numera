@@ -1,22 +1,25 @@
 Run 177 day block — 2026-11-05 ~9:45 AM CT (America/Chicago)
 
 DONE this block
-1) FIELD_HUB desert exit (dunes) — DONE + LIVE
+1) FIELD_HUB desert exit (dunes) — DONE
    Relocated DESERT_AT (710,-450 void) → SE pocket (258,-120) inside hubLand.
    New ridge OPENING + HUB_EXITS "dunes" → The Buried Dunes; sand disc + cactus;
    round-trip + lastExit. QA fieldhub5 ALL PASS. HUB_EXITS=11.
-2) FIELD_HUB Continue / stuck polish — DONE (probe-only, no code change)
+2) FIELD_HUB Continue / stuck polish — DONE (probe-only)
    lastExit Continue PASS for dunes/lake/deer/north/secret.
    Player-like stuck probes at dunes cut: 0/6 stuck. Walk-fade into dunes PASS.
-3) App Store playable polish — HUD place label for surface hub pockets
-   Top-left label now shows "Oakstead · The Buried Dunes" (etc.) while in a surface
-   hub pocket; returns to Home · Oakstead after the field return disk (ignores the
-   "Numeria Field" return name). Was stuck on Home · Oakstead at Far Pond / Dunes.
+3) App Store playable polish — HUD place label for surface hub pockets — DONE
+   Top-left label shows "Oakstead · The Buried Dunes" in hub pockets; Home · Oakstead
+   again after return disk.
 
 DEPLOY / CHECKS
-- LIVE pending this commit
+- LIVE 20261105T154529Z-9d95210 @ https://numera.hppth.com
+- HEAD 9d95210 (dunes hub 4abe5e7 + HUD label)
 - npm test 431/431 + typecheck
 
 SKIP this block
 - surf island, boat contest, new weapons, minigames, Fang-24, Dead Hand/Wallmaster,
   real-device iPad Add-to-Home, git push
+
+App Store ready? NO — still missing broader polish (early-game softlocks, more hub
+exits like castle-road if wanted, iPad Add-to-Home, content/feel pass).
