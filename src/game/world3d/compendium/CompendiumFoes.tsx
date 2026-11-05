@@ -16,6 +16,7 @@ import { puffAt, sparkAt } from "../fx";
 import { SPAWNS, SPECIES, type SpeciesId } from "./foeDefs";
 import { makeFoe, rollDrop, stepFoe, type Foe, type HeroIn, type Solid } from "./foeBrain";
 import { FOE_FLASH, FOE_MAT, modelFor } from "./foeModels";
+import { FOE_GLASS } from "./foeGlass";
 import { pose } from "./foePose";
 
 const ACTIVE_R = 64;
@@ -87,7 +88,11 @@ function FoeView({ L }: { L: Live }) {
   const render = (parent: string): React.ReactNode =>
     (tree[parent] ?? []).map((p) => (
       <group key={p.name} position={p.at} ref={(r) => { if (r) parts.current[p.name] = r; }}>
-        <mesh geometry={p.geo} material={FOE_MAT} castShadow ref={(m) => { if (m && !meshes.current.includes(m)) meshes.current.push(m); }} />
+        {p.glass ? (
+          <mesh geometry={p.geo} material={FOE_GLASS} renderOrder={2} />
+        ) : (
+          <mesh geometry={p.geo} material={FOE_MAT} castShadow ref={(m) => { if (m && !meshes.current.includes(m)) meshes.current.push(m); }} />
+        )}
         {render(p.name)}
       </group>
     ));
