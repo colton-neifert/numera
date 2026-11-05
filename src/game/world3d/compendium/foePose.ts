@@ -93,7 +93,29 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       body.position.y = Math.sin(c * (sp === "rookbeak" ? 7 : sp === "hexrobe" || sp === "duskmage" || sp === "tidemage" || sp === "stonemage" ? 3 : 15)) * 0.05;
       break;
     }
-    case "grubgob":
+    case "grubgob": {
+      // Run 177 GOBLIN v3: crouched low, hunched; empty hands hang long and low; attack = low claw rake.
+      const body = P("body"), head = P("head"), al = P("armL"), ar = P("armR"), ll = P("legL"), lr = P("legR");
+      let walk = 0, amp = 0, lean = 0.55, roll = 0, rake = 0.12, headY = 0, headX = -0.42;
+      if (st === "idle") { headY = Math.sin(c * 0.8) * 0.4; rake = 0.12 + Math.sin(c * 1.4) * 0.05; }
+      if (st === "move") { walk = c * 7.5; amp = 0.4; roll = Math.sin(c * 7.5) * 0.08; lean = 0.5; }
+      if (st === "windup") { rake = -0.7 * Math.min(1, age / 0.35); lean = 0.3; }
+      if (st === "attack") { rake = -0.7 + Math.min(1, age / 0.12) * 1.9; lean = 0.6; }
+      if (st === "recover") { rake = 0.6; lean = 0.5; }
+      if (st === "stun") { roll = Math.sin(c * 5) * 0.2; headY = Math.sin(c * 8) * 0.45; lean = 0.25; }
+      if (st === "hit") { lean = 0.15; roll = Math.sin(age * 30) * 0.15; }
+      if (st === "defeat") { lean = -Math.min(1.2, age * 2.8); }
+      // legs counter the body lean so the bent knees stay under him
+      ll.rotation.x = -lean + Math.sin(walk) * amp;
+      lr.rotation.x = -lean - Math.sin(walk) * amp;
+      // arms hang straight down from the hunched shoulders (counter the lean), slight outward splay
+      al.rotation.set(-lean + 0.15 - Math.sin(walk) * amp * 0.4, 0, -0.1);
+      ar.rotation.set(-lean + rake + Math.sin(walk) * amp * 0.4, 0, 0.1);
+      body.rotation.set(lean, 0, roll);
+      body.position.y = 0.43 + Math.abs(Math.sin(walk)) * 0.03 + (st === "idle" ? Math.sin(c * 2.2) * 0.01 : 0);
+      head.rotation.set(headX, headY, 0);
+      break;
+    }
     case "maskedgob":
     case "gullbrig":
     case "bomblet":
@@ -310,22 +332,24 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       let rear = 0, lunge = 0, roll = 0, jaw = 0;
       const dart = sp === "ropesnap";
       // Run 177 SNAKE v2: idle = tall S-rear over a tight ground coil (Payton: NOT a flat tube)
-      if (st === "idle" && !dart) rear = (giant ? 1.15 : 1.25) + Math.sin(c * 1.3) * 0.06;
-      if (st === "windup") rear = Math.min(1.35, age / 0.3) * (dart ? 0.6 : giant ? 1.35 : 1.4);
+      if (st === "idle" && !dart) rear = (giant ? 0.6 : 0.65) + Math.sin(c * 1.3) * 0.05; // SNAKE v3: lower rear
+      if (st === "windup") rear = Math.min(1, age / 0.3) * (dart ? 0.6 : giant ? 0.85 : 0.9);
       if (st === "attack" && !dart) { rear = 0.55; lunge = Math.min(1, age / 0.1); jaw = 0.55; }
       if (st === "attack" && dart) jaw = 0.4;
       if (st === "recover") { lunge = Math.max(0, 1 - age * 1.2); rear = 0.35; }
       if (st === "stun" || st === "hit") roll = Math.sin(age * 30) * 0.3;
       if (st === "defeat") roll = Math.min(Math.PI * 0.9, age * 5);
       // raise the front high; coil the rest into a spiral on the ground
-      s0.position.set(0, (giant ? 0.42 : 0.28) + rear * (giant ? 1.05 : 0.85) + lunge * 0.05, lunge * (giant ? 1.15 : 0.9));
+      s0.position.set(0, (giant ? 0.28 : 0.2) + rear * (giant ? 0.6 : 0.45) + lunge * 0.05, lunge * (giant ? 1.15 : 0.9));
       s0.rotation.set(-rear * 0.95 + lunge * 0.3, Math.sin(c * sp2) * amp * 0.4, roll);
-      const coil = st === "idle" || st === "windup" ? (giant ? 1.35 : 1.25) : st === "recover" ? 0.4 : 0.15;
+      const coil = st === "idle" || st === "windup" ? (giant ? 0.85 : 0.8) : st === "recover" ? 0.3 : 0.1; // SNAKE v3: wider, longer coil
       // S-curve: seg1 counters the rear, then segs 2-4 wrap into a horizontal coil
-      s1.rotation.set(rear * 1.05 - lunge * 0.3, -Math.sin(c * sp2 - 1) * amp + coil * 0.55, coil * 0.15);
-      s2.rotation.set(rear * 0.15, Math.sin(c * sp2 - 2) * amp * (1 - coil * 0.7) + coil * 1.15, coil * 0.35);
-      s3.rotation.set(-rear * 0.1, -Math.sin(c * sp2 - 3) * amp * (1 - coil * 0.7) + coil * 1.2, coil * 0.45);
-      if (s4) s4.rotation.set(0, Math.sin(c * sp2 - 4) * amp * (1 - coil * 0.7) + coil * 1.25, coil * 0.55);
+      s1.rotation.set(rear * 1.05 - lunge * 0.3, -Math.sin(c * sp2 - 1) * amp + coil * 0.55, 0);
+      s2.rotation.set(rear * 0.15, Math.sin(c * sp2 - 2) * amp * (1 - coil * 0.7) + coil * 1.0, 0);
+      s3.rotation.set(-rear * 0.1, -Math.sin(c * sp2 - 3) * amp * (1 - coil * 0.7) + coil * 1.0, 0);
+      if (s4) s4.rotation.set(0, Math.sin(c * sp2 - 4) * amp * (1 - coil * 0.7) + coil * 1.0, 0);
+      // SNAKE v3: extra tail segments keep winding the ground coil (tighter each turn)
+      for (let i = 5; parts[`seg${i}`]; i++) parts[`seg${i}`]!.rotation.set(0, Math.sin(c * sp2 - i) * amp * (1 - coil * 0.7) + coil * 0.95, 0);
       head.rotation.x = -jaw * 0.45 + rear * 0.55 + (st === "windup" ? Math.sin(c * 20) * 0.08 : Math.sin(c * 2.2) * 0.04);
       head.rotation.y = Math.sin(c * 0.9) * 0.12;
       break;

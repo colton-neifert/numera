@@ -94,115 +94,95 @@ function jagTeeth(n: number, span: number, len: number, r: number, col: string, 
 }
 
 export function grubgobFid(): ModelDef {
-  // Run 177 GOBLIN v2 (Payton: "fix and no hat"): a lean, wiry, hunched orange-red goblin. Bald head with a bumpy brow,
-  // long swept-back pointy ears, yellow eyes, a wide crooked open grin (dark mouth, jagged uneven teeth top and bottom),
-  // long thin arms with big dark clawed hands, a ragged loincloth with a belt + pouch, skinny wrapped legs. No cap.
+  // Run 177 GOBLIN v3 (Payton): crouched low on bent knees, hunched; long arms hang low and menacing (no palms-up);
+  // hands show a clear thumb + four clawed fingers; empty-handed; broader chest over a skinny belted waist; blunter
+  // ear tips, rounder nose. Keeps: no hat, ears with inner color, crooked toothy grin, same colours.
   const skin = "#d2582a", skinD = "#a63c1c", skinL = "#e8804a", glove = "#2e262c", wrap = "#d8c8a0", cloth = "#6a4a2a", clothD = "#4a3018", mouth = "#1a0606";
   const head = sculpt([
-    // bald cranium, a touch long front-to-back, sloping back
-    ell([0, 0.14, -0.04], [0.235, 0.225, 0.26], skin, { lump: 0.004, freq: 16 }),
-    // face + wide jaw (not a box: tapers to a chin)
-    ell([0, -0.02, 0.1], [0.25, 0.15, 0.2], skin, { k: 0.1 }),
-    ell([0, -0.13, 0.17], [0.16, 0.07, 0.12], skin, { k: 0.08 }),
-    ...both([ell([0.15, 0.02, 0.2], [0.075, 0.06, 0.065], skin, { k: 0.05 })]), // cheekbones
-    // heavy, BUMPY brow: a ridge plus knobs
-    ell([0, 0.13, 0.22], [0.2, 0.045, 0.07], skinD, { k: 0.05, rot: [-0.25, 0, 0] }),
-    ...both([ell([0.1, 0.15, 0.24], [0.05, 0.035, 0.045], skinD, { k: 0.03 }), ell([0.17, 0.13, 0.19], [0.04, 0.03, 0.04], skinD, { k: 0.03 })]),
-    ell([0, 0.2, 0.2], [0.05, 0.035, 0.04], skinD, { k: 0.04 }),
-    ...both([ell([0.07, 0.27, 0.12], [0.04, 0.03, 0.04], skin, { k: 0.04 })]),
-    // long hooked nose
-    cone([0, 0.09, 0.27], [0, -0.01, 0.38], 0.04, 0.035, skinD, { k: 0.04 }),
-    ell([0, -0.02, 0.37], [0.04, 0.03, 0.035], skinD, { k: 0.03 }),
-    // WIDE crooked open grin: a deep dark cavity, a hair higher on the left
+    ell([0, 0.12, -0.03], [0.24, 0.21, 0.25], skin, { lump: 0.004, freq: 16 }), // rounder, lower cranium
+    ell([0, -0.02, 0.1], [0.26, 0.15, 0.2], skin, { k: 0.1 }),
+    ell([0, -0.13, 0.17], [0.17, 0.075, 0.12], skin, { k: 0.08 }),
+    ...both([ell([0.15, 0.02, 0.2], [0.08, 0.06, 0.065], skin, { k: 0.05 })]),
+    ell([0, 0.12, 0.22], [0.2, 0.05, 0.07], skinD, { k: 0.05, rot: [-0.25, 0, 0] }),
+    ...both([ell([0.1, 0.14, 0.24], [0.05, 0.035, 0.045], skinD, { k: 0.03 })]),
+    // short, round bulb nose (not a spike)
+    cone([0, 0.08, 0.27], [0, 0.0, 0.33], 0.045, 0.045, skinD, { k: 0.04 }),
+    ell([0, -0.01, 0.34], [0.055, 0.045, 0.045], skinD, { k: 0.03 }),
     ell([0, -0.11, 0.27], [0.19, 0.06, 0.13], mouth, { sub: true, k: 0.03, pbr: "wet", rot: [0.1, 0, 0.09] }),
     ...both([ell([0.16, -0.08, 0.24], [0.05, 0.035, 0.08], mouth, { sub: true, k: 0.03, pbr: "wet" })]),
-    ell([0, -0.12, 0.2], [0.17, 0.05, 0.09], mouth, { k: 0.02, pbr: "wet" }), // dark throat fill
+    ell([0, -0.12, 0.2], [0.17, 0.05, 0.09], mouth, { k: 0.02, pbr: "wet" }),
     ell([0, -0.18, 0.22], [0.15, 0.04, 0.08], skinD, { paint: true, k: 0.05 }),
-    ell([0, 0.32, -0.05], [0.2, 0.08, 0.2], skinD, { paint: true, k: 0.1 }),
+    ell([0, 0.3, -0.05], [0.2, 0.08, 0.2], skinD, { paint: true, k: 0.1 }),
   ], 0.016);
   const ears = [-1, 1].map((s) => {
-    const e = leaf(0.6, 0.2, 0.025, skinD, 0.06, "#f08a5a");
+    const e = leaf(0.5, 0.24, 0.025, skinD, 0.0, "#f08a5a"); // broad, blunt-tipped
     if (s < 0) R(e, 0, Math.PI, 0);
-    R(e, 0, 0, s * 0.22); // tip up a little
-    R(e, 0, s * 0.62, 0); // swept BACK
-    return T(e, s * 0.21, 0.1, -0.02);
+    R(e, 0, 0, s * 0.12);
+    R(e, 0, s * 0.45, 0);
+    return T(e, s * 0.21, 0.08, -0.01);
   });
-  const eyes = [-1, 1].flatMap((s) => eye(0.058, "#ffd030", "#200804", 15 + s, s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.11, 0.07, 0.28)));
+  const eyes = [-1, 1].flatMap((s) => eye(0.058, "#ffd030", "#200804", 15 + s, s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.11, 0.06, 0.28)));
   const upper = jagTeeth(10, 0.3, 0.055, 0.02, "#eadcae", -1, 3, 0.07, 0.09).map((g) => T(g, 0, -0.075, 0.24));
   const lower = jagTeeth(9, 0.26, 0.05, 0.019, "#d8c690", 1, 9, 0.06, 0.09).map((g) => T(g, 0, -0.165, 0.24));
   const headG = merge([head, ...ears, ...eyes, ...upper, ...lower]);
   headG.scale(1.12, 1.12, 1.12);
-  // torso (pivot at the hips): lean, wiry, hunched — narrow chest with a rib hint, knobby shoulders, little gut
+  // torso (pivot at hips): broad bony chest + shoulders tapering to a skinny belted waist, hunched back
   const torso = sculpt([
-    ell([0, 0.5, 0.0], [0.19, 0.18, 0.14], skin, { lump: 0.004, freq: 20, rot: [0.3, 0, 0] }),
-    ell([0, 0.3, 0.04], [0.15, 0.14, 0.12], skinL, { k: 0.1 }),
-    ...both([ell([0.2, 0.6, -0.02], [0.07, 0.065, 0.07], skin, { k: 0.06 })]),
-    cone([0, 0.62, -0.03], [0, 0.84, 0.08], 0.06, 0.055, skin, { k: 0.06 }), // forward-jutting neck
-    ell([0, 0.66, -0.12], [0.13, 0.08, 0.06], skinD, { k: 0.06 }), // hunch
-    ...[0, 1, 2].flatMap((i) => both([ell([0.09, 0.46 - i * 0.05, 0.11], [0.06, 0.008, 0.02], skinD, { paint: true, k: 0.01, rot: [0, 0, -0.3] })])),
-    // belt + pouch
-    ell([0, 0.1, 0], [0.16, 0.09, 0.13], cloth, { k: 0.05, pbr: "cloth" }),
-    box([0, 0.13, 0], [0.175, 0.03, 0.14], "#3a2410", { rad: 0.025, k: 0.015, pbr: "leather" }),
-    ell([0.15, 0.06, 0.1], [0.055, 0.06, 0.04], "#7a5430", { k: 0.02, pbr: "leather", lump: 0.004, freq: 30 }),
-    ell([0.15, 0.11, 0.115], [0.05, 0.015, 0.035], "#5a3a1c", { k: 0.01, pbr: "leather" }),
+    ell([0, 0.48, 0.02], [0.25, 0.19, 0.17], skin, { lump: 0.004, freq: 20, rot: [0.3, 0, 0] }),
+    ell([0, 0.3, 0.05], [0.15, 0.13, 0.12], skinL, { k: 0.1 }),
+    ell([0, 0.2, 0.03], [0.12, 0.1, 0.1], skin, { k: 0.08 }), // narrow waist
+    ...both([ell([0.25, 0.58, -0.01], [0.09, 0.08, 0.085], skin, { k: 0.06 })]),
+    ...both([ell([0.11, 0.5, 0.15], [0.09, 0.06, 0.04], skinL, { k: 0.04 })]), // pecs: visible chest
+    cone([0, 0.62, -0.02], [0, 0.8, 0.1], 0.065, 0.06, skin, { k: 0.06 }),
+    ell([0, 0.64, -0.12], [0.16, 0.09, 0.07], skinD, { k: 0.06 }),
+    ...[0, 1, 2].flatMap((i) => both([ell([0.1, 0.42 - i * 0.05, 0.14], [0.06, 0.008, 0.02], skinD, { paint: true, k: 0.01, rot: [0, 0, -0.3] })])),
+    ell([0, 0.1, 0], [0.14, 0.08, 0.12], cloth, { k: 0.05, pbr: "cloth" }),
+    box([0, 0.13, 0], [0.15, 0.028, 0.125], "#3a2410", { rad: 0.025, k: 0.015, pbr: "leather" }),
+    ell([0.13, 0.06, 0.09], [0.05, 0.055, 0.04], "#7a5430", { k: 0.02, pbr: "leather", lump: 0.004, freq: 30 }),
   ], 0.016);
-  // ragged loincloth strips, front and back, with jagged bottoms
   const flaps = [0, 1].flatMap((i) => [-1, 0, 1].map((j) => {
-    const f = surf(leaf(0.24 + (j === 0 ? 0.06 : -0.02) - i * 0.02, 0.1, 0.012, j === 0 ? cloth : clothD, 0.012 * j), "cloth");
+    const f = surf(leaf(0.22 + (j === 0 ? 0.05 : -0.02) - i * 0.02, 0.09, 0.012, j === 0 ? cloth : clothD, 0.012 * j), "cloth");
     R(f, 0, 0, -Math.PI / 2 + j * 0.15);
     R(f, i ? -0.12 : 0.12, i ? Math.PI : 0, 0);
-    return T(f, j * 0.075, 0.1, (i ? -0.12 : 0.13) - Math.abs(j) * 0.015 * (i ? -1 : 1));
+    return T(f, j * 0.07, 0.1, (i ? -0.11 : 0.12) - Math.abs(j) * 0.015 * (i ? -1 : 1));
   }));
   const torsoG = merge([torso, ...flaps]);
-  // arms (pivot at the shoulder): long, thin, bare and knobby, ending in BIG dark clawed hands
-  const armPrims: Prim[] = [
-    ell([0, 0, 0], [0.06, 0.06, 0.06], skin, {}),
-    cone([0, 0, 0], [0.01, -0.32, 0.02], 0.05, 0.04, skin, { k: 0.03 }),
-    ell([0.01, -0.32, 0.02], [0.045, 0.045, 0.045], skinD, { k: 0.02 }),
-    cone([0.01, -0.32, 0.02], [0.02, -0.6, 0.08], 0.038, 0.036, skin, { k: 0.02 }),
-    ell([0.02, -0.62, 0.09], [0.06, 0.05, 0.06], glove, { k: 0.03, pbr: "leather" }),
-    ell([0.02, -0.72, 0.12], [0.1, 0.085, 0.08], glove, { k: 0.05, pbr: "leather" }),
-    ...[-1.5, -0.5, 0.5, 1.5].map((i) => cone([0.02 + i * 0.04, -0.76, 0.15], [0.02 + i * 0.06, -0.9, 0.21], 0.026, 0.02, glove, { k: 0.015, pbr: "leather" })),
-    cone([-0.06, -0.7, 0.13], [-0.12, -0.78, 0.2], 0.026, 0.02, glove, { k: 0.015, pbr: "leather" }),
-  ];
-  const arm = sculpt(armPrims, 0.014);
-  const clawTips = [-1.5, -0.5, 0.5, 1.5].map((i) => T(R(surf(paint(horn(0.017, 0.08, -0.6, 5), "#140e0c", 0.05, 40 + i), "tooth"), Math.PI * 0.75, 0, 0), 0.02 + i * 0.06, -0.91, 0.21));
-  const armL = merge([arm.clone(), ...clawTips.map((g) => g.clone())]);
-  armL.rotateZ(-0.3);
-  // the right hand still swings the knotted, bone-tipped club (the swing pose + its tip text expect it)
-  const club = sculpt([
-    cone([0, 0.12, 0], [0, -0.5, 0], 0.035, 0.065, "#6a4a2c", { pbr: "wood", lump: 0.006, freq: 20, groove: 0.4 }),
-    ell([0, -0.56, 0], [0.1, 0.14, 0.1], "#7a5636", { k: 0.06, pbr: "wood", lump: 0.015, freq: 12, groove: 0.5 }),
-  ], 0.018);
-  const spikes = [0, 1, 2, 3, 4].map((i) => {
-    const a = i * 1.26;
-    const sp = surf(paint(horn(0.028, 0.11, 0, 5), "#e8dcc0", 0.05, 50 + i), "bone");
-    R(sp, 0, 0, Math.PI / 2);
-    R(sp, 0, a, 0);
-    return T(sp, Math.cos(a) * 0.09, -0.56 - (i % 2) * 0.07, -Math.sin(a) * 0.09);
-  });
-  const clubG = merge([club, ...spikes]);
-  R(clubG, Math.PI / 2, 0, 0);
-  T(clubG, 0.02, -0.74, 0.18);
-  const armR = merge([arm.clone(), ...clawTips.map((g) => g.clone()), clubG]);
-  armR.rotateZ(0.2);
-  // legs (pivot at the hip): skinny bowed legs, knobby knees, pale shin wraps, wrapped clawed feet
+  // arms (pivot at shoulder): LONG, thin, hanging; big dark hand = thumb + FOUR fingers, claws curled down/in
+  const fx = [-1.5, -0.5, 0.5, 1.5];
+  const armFor = (m: number) => {
+    // m = +1 left arm (thumb toward +x = body side), -1 right arm: mirrored prims keep normals correct
+    const armPrims: Prim[] = [
+      ell([0, 0, 0], [0.065, 0.065, 0.065], skin, {}),
+      cone([0, 0, 0], [0, -0.33, 0.03], 0.055, 0.042, skin, { k: 0.03 }),
+      ell([0, -0.33, 0.03], [0.048, 0.048, 0.048], skinD, { k: 0.02 }),
+      cone([0, -0.33, 0.03], [0, -0.62, 0.06], 0.04, 0.036, skin, { k: 0.02 }),
+      ell([0, -0.64, 0.06], [0.06, 0.05, 0.06], glove, { k: 0.03, pbr: "leather" }),
+      ell([0, -0.72, 0.07], [0.075, 0.09, 0.085], glove, { k: 0.05, pbr: "leather" }),
+      ...fx.map((i) => cone([0.0, -0.78, 0.07 + i * 0.04], [-0.02 * m, -0.91, 0.08 + i * 0.05], 0.024, 0.019, glove, { k: 0.012, pbr: "leather" })),
+      cone([0.05 * m, -0.7, 0.12], [0.08 * m, -0.82, 0.2], 0.028, 0.02, glove, { k: 0.012, pbr: "leather" }),
+    ];
+    const claw = (x: number, y: number, z: number, k: number) => T(R(surf(paint(horn(0.016, 0.07, -0.6, 5), "#140e0c", 0.05, 40 + k), "tooth"), Math.PI, 0, 0), x, y, z);
+    return merge([sculpt(armPrims, 0.012), ...fx.map((i, k) => claw(-0.02 * m, -0.92, 0.08 + i * 0.05, k)), claw(0.08 * m, -0.83, 0.2, 9)]);
+  };
+  const armL = armFor(1);
+  const armR = armFor(-1);
+  // bent leg (pivot at hip): thigh angles FORWARD to a knobby knee, shin angles back down to the foot
   const leg = sculpt([
-    cone([0, 0, 0], [0.02, -0.2, 0.03], 0.055, 0.04, skin, {}),
-    ell([0.02, -0.2, 0.035], [0.048, 0.045, 0.048], skinD, { k: 0.02 }),
-    cone([0.02, -0.21, 0.03], [0, -0.35, 0], 0.042, 0.036, wrap, { k: 0.02, pbr: "cloth", lump: 0.005, freq: 30, groove: 0.4 }),
-    ell([0, -0.38, 0.05], [0.07, 0.045, 0.13], wrap, { k: 0.03, pbr: "cloth", lump: 0.004, freq: 30, groove: 0.35 }),
-    ...[-1, 0, 1].map((i): Prim => cone([i * 0.035, -0.39, 0.13], [i * 0.05, -0.41, 0.21], 0.025, 0.012, "#2a201a", { k: 0.015, pbr: "tooth" })),
+    cone([0, 0, 0], [0, -0.13, 0.22], 0.06, 0.045, skin, {}),
+    ell([0, -0.13, 0.22], [0.052, 0.05, 0.052], skinD, { k: 0.02 }),
+    cone([0, -0.14, 0.21], [0, -0.38, 0.02], 0.044, 0.034, wrap, { k: 0.02, pbr: "cloth", lump: 0.005, freq: 30, groove: 0.4 }),
+    ell([0, -0.4, 0.08], [0.07, 0.04, 0.13], wrap, { k: 0.03, pbr: "cloth", lump: 0.004, freq: 30, groove: 0.35 }),
+    ...[-1, 0, 1].map((i): Prim => cone([i * 0.035, -0.41, 0.16], [i * 0.05, -0.43, 0.24], 0.025, 0.012, "#2a201a", { k: 0.015, pbr: "tooth" })),
   ], 0.014);
   return {
-    height: 1.7,
+    height: 1.4,
     parts: [
-      { name: "body", geo: torsoG, at: [0, 0.42, 0] },
-      { name: "head", geo: headG, at: [0, 0.88, 0.1], parent: "body" },
-      { name: "armL", geo: armL, at: [-0.27, 0.6, 0.0], parent: "body" },
-      { name: "armR", geo: armR, at: [0.27, 0.6, 0.0], parent: "body" },
-      { name: "legL", geo: merge([leg.clone()]).rotateZ(-0.14), at: [-0.11, 0.04, 0], parent: "body" },
-      { name: "legR", geo: merge([leg.clone()]).rotateZ(0.14), at: [0.11, 0.04, 0], parent: "body" },
+      { name: "body", geo: torsoG, at: [0, 0.4, 0] },
+      { name: "head", geo: headG, at: [0, 0.84, 0.14], parent: "body" },
+      { name: "armL", geo: armL, at: [-0.32, 0.58, 0.0], parent: "body" },
+      { name: "armR", geo: armR, at: [0.32, 0.58, 0.0], parent: "body" },
+      { name: "legL", geo: merge([leg.clone()]).rotateZ(-0.2), at: [-0.11, 0.04, 0], parent: "body" },
+      { name: "legR", geo: merge([leg.clone()]).rotateZ(0.2), at: [0.11, 0.04, 0], parent: "body" },
     ],
   };
 }
