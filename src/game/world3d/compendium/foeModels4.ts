@@ -34,7 +34,7 @@ function legSet(side: number, n: number, zs: number[], len: number, col: string,
 
 /** Ironback Beetle: heavy grey-steel shell beetle (sheet Iron Beetle), bigger than Shellbug. */
 export function ironback(): ModelDef {
-  const steel = "#6a7488", dark = "#2a3038", rivet = "#c8b070", belly = "#4a5040", eyeC = "#ffd060";
+  const steel = "#7a8498", dark = "#2a3038", rivet = "#d8c080", belly = "#5a6050", eyeC = "#ffe070"; // IRONB_FID
   const belly0 = paint(blob(0.58, 0.22, 0.72, 1, 0.04), belly, 0.08, 1);
   const head = T(paint(blob(0.34, 0.24, 0.28, 2, 0.04), dark, 0.06, 2), 0, 0.06, 0.72);
   const eyes = [-1, 1].flatMap((s) => eye(0.085, eyeC, "#100804", 3 + s, s).map((g) => T(R(g, 0, s * 0.5, 0), s * 0.2, 0.12, 0.9)));
@@ -65,7 +65,7 @@ export function ironback(): ModelDef {
 
 /** Snapshell: chunky green river turtle with a snapping beak. */
 export function snapshell(): ModelDef {
-  const shellC = "#3a7a40", plate = "#2a5a30", belly = "#e8d8a0", skin = "#6aaa50", eyeC = "#ffe060", beak = "#2a2218";
+  const shellC = "#2e8a48", plate = "#246838", belly = "#f0e4b0", skin = "#78b858", eyeC = "#fff070", beak = "#2a2218"; // SNAPSH_FID
   const carapace = paint2(lathe([[0, 0], [0.55, 0.02], [0.72, 0.18], [0.7, 0.38], [0.4, 0.52], [0, 0.56]], 12), plate, shellC, 0.1, 0.45, 1);
   const scutes = [0, 1, 2, 3, 4].map((i) => {
     const a = (i / 5) * Math.PI * 2;
