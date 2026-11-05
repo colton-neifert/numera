@@ -131,7 +131,7 @@ function Light() {
 
 const CAMS: Record<string, { p: [number, number, number]; t: [number, number, number]; fov: number }> = {
   front: { p: [0, 1.25, -4.6], t: [0, 1.05, 0], fov: 30 },
-  face: { p: [0.12, 1.78, -1.35], t: [0, 1.68, 0], fov: 24 },
+  face: { p: [0.12, 2.05, -1.45], t: [0, 1.92, 0], fov: 24 }, /* Run 177 HERO_STRETCH */
   side: { p: [-4.6, 1.25, 0], t: [0, 1.05, 0], fov: 30 },
   back: { p: [0.6, 1.5, 4.6], t: [0, 1.05, 0], fov: 30 },
   three: { p: [-2.6, 1.5, -3.9], t: [0, 1.05, 0], fov: 30 },
@@ -140,7 +140,7 @@ const CAMS: Record<string, { p: [number, number, number]; t: [number, number, nu
   headback: { p: [0.5, 1.75, 1.9], t: [0, 1.42, 0], fov: 30 },
   headside: { p: [-1.9, 1.6, -0.2], t: [0, 1.42, 0], fov: 30 },
   face34: { p: [-1.35, 1.58, -1.35], t: [0, 1.42, 0], fov: 30 },
-  facefront: { p: [0, 1.75, -1.3], t: [0, 1.68, 0], fov: 24 },
+  facefront: { p: [0, 2.02, -1.4], t: [0, 1.9, 0], fov: 24 }, /* Run 177 HERO_STRETCH */
   hand: { p: [-0.9, 1.1, -1.4], t: [0.3, 0.75, 0], fov: 30 },
   grip: { p: [1.0, 0.9, -0.8], t: [0.3, 0.6, -0.08], fov: 30 },
 };
