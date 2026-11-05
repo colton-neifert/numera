@@ -220,13 +220,13 @@ function finfolkFid(spear: boolean): ModelDef {
   if (spear) {
     // limb() hangs down from its origin; flip so the spear stands upright in the hand.
     // Grip near y=-0.55 (hand), tip rises above the head.
-    const shaftG = T(R(paint(limb(0.016, 0.018, 1.4, 6), shaft, 0.05, 30), Math.PI, 0, 0), 0.02, -0.55, 0.12);
+    const shaftG = T(R(paint(limb(0.02, 0.022, 1.4, 6), shaft, 0.05, 30), Math.PI, 0, 0), 0.02, -0.55, 0.12);
     const guardBar = T(R(surf(paint(limb(0.012, 0.012, 0.18, 5), guard, 0.04, 31), "metal"), 0, 0, Math.PI / 2), 0.02, 0.82, 0.12);
     const bladeG = sculpt([
       // Broad leaf blade (concept: large wide steel, not a thin cone)
-      ell([0, 0.2, 0], [0.14, 0.26, 0.012], blade, { k: 0.008, pbr: "metal" }),
+      ell([0, 0.2, 0], [0.16, 0.28, 0.011], blade, { k: 0.008, pbr: "metal" }),
       ell([0, 0.2, 0.008], [0.04, 0.24, 0.006], "#e8eef4", { paint: true, k: 0.006 }), // center ridge highlight
-      cone([0, 0.42, 0], [0, 0.58, 0], 0.07, 0.004, blade, { k: 0.008, pbr: "metal" }),
+      cone([0, 0.44, 0], [0, 0.62, 0], 0.08, 0.004, blade, { k: 0.008, pbr: "metal" }),
       ell([0, 0.02, 0], [0.06, 0.05, 0.012], blade, { k: 0.008, pbr: "metal" }),
     ], 0.007);
     const tip = T(bladeG, 0.02, 0.84, 0.12);

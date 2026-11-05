@@ -338,17 +338,31 @@ export const HUB_EXITS: HubExit[] = [
   },
 ];
 
-/** Field-side OoT signpost: planted on the grass beside the lane (not in the rock pier), facing the opening. */
+/**
+ * Field-side arrow signpost (Payton): one post beside the lane, flat plank whose pointy tip aims sideways at the
+ * cut and a little out through it (~26°), readable face toward the field. `flip` = tip on local -X so the
+ * lettered front (+Z) always faces the player walking up from the field on either side of the opening.
+ */
+export const SIGN_TIP_TILT = 0.45;
 export function hubSignSpot(id: string) {
   const o = opening(id);
   // Alternate side by id so neighboring exits don't all stack on the same hand.
   const side = (id.charCodeAt(0) + id.length) % 2 === 0 ? 1 : -1;
-  // Sit outside the pier (half*0.55) and a few metres into the field so the post reads as a roadside sign.
-  const p = edge(o.a + side * o.half * 0.55, -12.5);
-  const mouth = edge(o.a, -6);
-  // Face the opening mouth from the roadside post.
-  const yaw = Math.atan2(-(mouth.x - p.x), -(mouth.z - p.z));
-  return { ...p, yaw, name: HUB_EXITS.find((e) => e.id === id)?.name ?? o.name };
+  const a = o.a + side * o.half * 0.55;
+  // Outside the pier, a few metres into the field.
+  const p = edge(a, -12.5);
+  // Outward radial and the lateral direction toward the lane centre at the post.
+  const rad = { x: Math.cos(a), z: Math.sin(a) };
+  const lat = { x: side * Math.sin(a), z: -side * Math.cos(a) };
+  const tip = {
+    x: Math.cos(SIGN_TIP_TILT) * lat.x + Math.sin(SIGN_TIP_TILT) * rad.x,
+    z: Math.cos(SIGN_TIP_TILT) * lat.z + Math.sin(SIGN_TIP_TILT) * rad.z,
+  };
+  // three: rotation.y=θ maps +X→(cosθ,-sinθ), +Z→(sinθ,cosθ) = +X rotated (x,z)→(-z,x).
+  const faceIfRight = { x: -tip.z, z: tip.x };
+  const flip = faceIfRight.x * rad.x + faceIfRight.z * rad.z > 0; // +Z would face the wall → tip on -X instead
+  const yaw = flip ? Math.atan2(tip.z, -tip.x) : Math.atan2(-tip.z, tip.x);
+  return { ...p, yaw, flip, tip, name: HUB_EXITS.find((e) => e.id === id)?.name ?? o.name };
 }
 
 let coolUntil = 0;
@@ -437,3 +451,5 @@ setRealmLeaveRedirect((x, z) => {
   if (!r) return null;
   return { x: r.x, z: r.z, yaw: r.yaw, name: "Numeria Field" };
 });
+
+if (typeof window !== "undefined") (window as unknown as { __hubSignSpot?: typeof hubSignSpot }).__hubSignSpot = hubSignSpot;
