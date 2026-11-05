@@ -3872,19 +3872,9 @@ export function Humanoid({
           {/* Run 177 HERO_FID: no bicep sphere under sleeve */}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
-          {hero ? (
-            <group rotation={[0.06, 0, 0.04]} position={[0, 0.012, 0]} scale={[0.86, 1.2, 0.86]} /* Run 158 SHOULDER_CAP (Payton): the arm's rounded top poked out above the sleeve; the cap now covers the joint */ /* Run 147z10 HERO_SLEEVE_FLAT: hugs the slimmer arm (ref sleeves are flat) */>
-              <mesh geometry={HERO_SLEEVE_GEO} castShadow>
-                {lamb(bodyCloth, { kind: topKind, flat: Boolean(hero) })}
-              </mesh>
-              <mesh position={[0, -0.09, 0]} rotation={[Math.PI / 2, 0, 0]} visible={!bare} /* Run 147z11 HERO_SLEEVE_SHORT */>
-                <torusGeometry args={[0.081, 0.009, 6, 20]} />
-                {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth", flat: Boolean(hero) })}
-              </mesh>
-            </group>
-          ) : (
+          {hero ? null /* Run 177 HERO_FID3: sleeveless green tunic over cream longs (concept) */ : (
             <mesh geometry={SLEEVE_GEO} position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} scale={SLEEVE_TRIM} castShadow>
-              {lamb(bodyCloth, { kind: "cloth", flat: Boolean(hero) })}
+              {lamb(bodyCloth, { kind: "cloth" })}
             </mesh>
           )}
           <group ref={lFore} name={hero ? "heroForeL" : undefined} position={[0, hero ? -0.295 : -0.28, 0.01]}>
@@ -3929,19 +3919,9 @@ export function Humanoid({
           {/* Run 177 HERO_FID: no bicep sphere under sleeve */}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
-          {hero ? (
-            <group rotation={[0.06, 0, -0.04]} position={[0, 0.012, 0]} scale={[0.86, 1.2, 0.86]} /* Run 158 SHOULDER_CAP */ /* Run 147z10 HERO_SLEEVE_FLAT: hugs the slimmer arm (ref sleeves are flat) */>
-              <mesh geometry={HERO_SLEEVE_GEO} castShadow>
-                {lamb(bodyCloth, { kind: topKind, flat: Boolean(hero) })}
-              </mesh>
-              <mesh position={[0, -0.09, 0]} rotation={[Math.PI / 2, 0, 0]} visible={!bare} /* Run 147z11 HERO_SLEEVE_SHORT */>
-                <torusGeometry args={[0.081, 0.009, 6, 20]} />
-                {lamb(tintHex(bodyCloth, -0.18), { kind: "cloth", flat: Boolean(hero) })}
-              </mesh>
-            </group>
-          ) : (
+          {hero ? null /* Run 177 HERO_FID3: sleeveless green tunic over cream longs (concept) */ : (
             <mesh geometry={SLEEVE_GEO} position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} scale={SLEEVE_TRIM} castShadow>
-              {lamb(bodyCloth, { kind: "cloth", flat: Boolean(hero) })}
+              {lamb(bodyCloth, { kind: "cloth" })}
             </mesh>
           )}
           <group ref={rFore} name={hero ? "heroForeR" : undefined} position={[0, hero ? -0.295 : -0.28, 0.01]}>
