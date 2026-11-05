@@ -1,36 +1,29 @@
-Run 177 day block — 2026-11-05 ~11:00 AM CT (America/Chicago)
+Run 177 day block — 2026-11-05 ~12:39 PM CT (America/Chicago) — through 3 PM CT
 
 DONE this block
-1) FIELD_HUB castle-road exit — DONE
-   Ridge OPENING + HUB_EXITS "castle" (a=-2.72, west–secret gap) fade-loads
-   Castle Road at (0,42) inside Oakstead Field south gate (keep-facing).
-   Return disk at (16,40) east of the Oakstead↔keep lane (not on the road —
-   road traffic cannot re-trigger return). Signs/minimap/HUD follow HUB_EXITS.
-   QA fieldhub6 ALL PASS. HUB_EXITS=12.
-2) Early-game softlock hunt — DONE
-   Continue lastExit castle/ne/dunes PASS. Waystone hub walk PASS.
-   Oakstead→castle road stuck probes 0/16. Waystone mouth enter PASS.
-   FIX: Oakstead north dirt path no longer meadow→meadow roomWarp fade
-   (palisade watchStairs hint-only; same class as Run 158 field gates).
-   FIX: solid Oakstead Field tree-ring freeze → push to inner/outer face
-   (was softlock on warp/clip into the band).
-3) Playable polish — DONE
-   Castle ret offset off the keep road; HUD "Oakstead · Castle Road" PASS.
+1) Hero polish 3 (HERO_FID3) — DONE
+   Wider shorter head + fuller crown hair, sleeveless green tunic over cream
+   longs, mid-flare faceted boot cuffs, vertical cape folds + shoulder wrap,
+   concept sword (wide steel leaf, gold diamond guard, hex pommel), gold
+   compass pendant facing camera, medium brown eyes.
+   Side-by-sides: screenshots/run177/hero-fid/side-*.png
+   Commit c1b0c4c · LIVE earlier; HEAD has later creature commits.
 
-DEPLOY / CHECKS
-- LIVE 20261105T164026Z-3f5dfae @ https://numera.hppth.com (pre ring-fix)
-- HEAD pending this STATUS + ring push-out commit
-- npm test 431/431 + typecheck
+2) Creature fidelity (exact-match, one commit each + side-by-side) — IN PROGRESS
+   Mossgolem     3d1b31a  screenshots/run177/mossgolem-fid/side-by-side.png
+   Thornhulk     d8f06fe  screenshots/run177/thornhulk-fid/side-by-side.png
+   Whirlgust     41a7771  screenshots/run177/whirlgust-fid/side-by-side.png
+   Bubble Clutch cb61f14  screenshots/run177/bubbleclutch-fid/side-by-side.png
+   Finfolk Raider de7b24c screenshots/run177/finfolk-raider-fid/side-by-side.png
+   Tuskrump      ae78946  screenshots/run177/tuskrump-fid/side-by-side.png
+   Snapvine      7458ede  screenshots/run177/snapvine-fid/side-by-side.png
+   Hopplegs      82b6331  screenshots/run177/hopplegs-fid/side-by-side.png
+   Flitwing/Shellbug b3a461d sheets under *-fid/
+   (Finfolk Spearman was earlier: 152d86b screenshots/run177/finfolk-fid/)
 
-SKIP this block
-- ranch hub exit (SHEEP_AT 248,168 not a viable landing — warp voids),
-  surf island, boat contest, new weapons, minigames, Fang-24,
-  Dead Hand/Wallmaster, real-device iPad Add-to-Home, git push
+CHECKS
+- tsc clean; npm test 431/431; save round-trip RESULT ok (hero pass)
+- LIVE https://numera.hppth.com @ HEAD (deploy after each creature)
 
-LEFTOVER (night / tomorrow)
-- Optional ranch hub exit with relocated reachable pocket
-- Broader App Store feel pass / iPad Add-to-Home
-- More early-game path polish if Payton reports friction
-
-App Store ready? NO — still missing ranch/content feel, iPad Add-to-Home,
-broader polish.
+NEXT (continue to 3 PM CT)
+- More compendium creatures one-per-commit with side-by-sides
