@@ -14,7 +14,7 @@ const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y)
 
 // ---------------------------------------------------------------- Dashclaw (sheet: Raptor)
 export function dashclawFid(): ModelDef {
-  const red = "#a83a22", redD = "#6a2014", cream = "#e8d0a0", stripe = "#3a140c", claw = "#2a1c14", crest = "#3a2218"; // DASH_FID: dark wispy crest vs card
+  const red = "#8a2a1c", redD = "#4a140c", cream = "#e8d0a0", stripe = "#2a1008", claw = "#2a1c14", crest = "#2a1810"; // DASH_FID2: deeper maroon vs Raptor card
   const scales = { lump: 0.006, freq: 34, groove: 0.25 };
   // body (pivot at the hips): forward-leaning torso, S-neck up to the head, thin clawed arms, dorsal ridge
   const ridge: Prim[] = [];
