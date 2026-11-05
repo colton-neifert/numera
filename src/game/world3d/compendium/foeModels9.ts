@@ -132,7 +132,7 @@ export function frostjelly(): ModelDef {
 
 /** Tidemage: water-robed caster (Water Wizzrobe card). Reflect its water orb. */
 export function tidemage(): ModelDef {
-  const robe = "#1a5a9a", dark = "#0a2848", trim = "#40c0e0", skin = "#80b0d0", eyeC = "#40e0ff", orb = "#2080e0";
+  const robe = "#145090", dark = "#082038", trim = "#50d8f0", skin = "#90c0d8", eyeC = "#60f0ff", orb = "#30a0f0"; // TIDE_FID
   const body = paint2(lathe([[0.05, -0.7], [0.4, -0.6], [0.48, -0.2], [0.42, 0.2], [0.3, 0.5], [0, 0.55]], 11), dark, robe, -0.7, 0.3, 1);
   const hood = T(paint2(blob(0.32, 0.3, 0.32, 2, 0.05), dark, robe, 0.2, 0.6, 2), 0, 0.7, 0);
   const tip = T(R(paint(horn(0.1, 0.35, -0.5, 5), robe, 0.05, 3), -0.7, 0, 0), 0, 0.95, -0.08);
@@ -162,7 +162,7 @@ export function tidemage(): ModelDef {
 
 /** Stonemage: earth-robed caster (Earth Wizzrobe card). Hit it while it raises rocks. */
 export function stonemage(): ModelDef {
-  const robe = "#6a4a28", dark = "#3a2814", trim = "#c0a060", skin = "#c8a880", eyeC = "#ff8020", rock = "#7a7468";
+  const robe = "#7a5830", dark = "#3a2814", trim = "#d4b070", skin = "#d0b090", eyeC = "#ff9030", rock = "#6e6a60"; // STONEM_FID
   const body = paint2(lathe([[0.05, -0.7], [0.42, -0.6], [0.5, -0.2], [0.44, 0.2], [0.3, 0.5], [0, 0.55]], 11), dark, robe, -0.7, 0.3, 1);
   const hood = T(paint2(blob(0.34, 0.3, 0.34, 2, 0.05), dark, robe, 0.2, 0.6, 2), 0, 0.7, 0);
   const tip = T(R(paint(horn(0.12, 0.38, -0.5, 5), robe, 0.05, 3), -0.7, 0, 0), 0, 0.98, -0.08);
