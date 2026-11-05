@@ -93,7 +93,8 @@ export function duskmage(): ModelDef {
 
 /** Wrapwalker: bandaged tomb walker (Gibdo card). */
 export function wrapwalker(): ModelDef {
-  const wrap = "#c8b890", dark = "#6a5a40", stain = "#8a6a3a", eyeC = "#ff5a20";
+  // WRAP_FID: brighter cream mummy wraps vs Redead/Gibdo card
+  const wrap = "#e8dcc0", dark = "#6a5a40", stain = "#a89060", eyeC = "#ff6a28";
   const torso = paint2(lathe([[0, 0], [0.32, 0.02], [0.4, 0.25], [0.42, 0.55], [0.36, 0.78], [0.24, 0.92], [0, 0.96]], 10), dark, wrap, 0.1, 0.7, 1);
   const bands = [0, 1, 2, 3, 4].map((i) => T(R(paint(lathe([[0.42 - i * 0.01, 0], [0.43, 0.06], [0.42, 0.08]], 10), i % 2 ? stain : wrap, 0.07, 2 + i), (i % 2) * 0.3 - 0.15, 0, 0), 0, 0.12 + i * 0.16, 0));
   const torsoG = merge([torso, ...bands]);
