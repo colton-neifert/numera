@@ -18,33 +18,28 @@ const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.
 const GHOST_PBR = [0.35, 0, 0.32] as const; // soft self-glow: still shaded, but it lights up the dark
 
 export function lanternwispFid(): ModelDef {
-  const pale = "#c8d6ff", blue = "#7c94ff", deep = "#4a58d8";
+  // WISP_FID: soft pale-blue sheet ghost (Poe card) — round head, simple black ovals, tiny mouth, stubby arms, blue glow
+  const pale = "#b8c8f8", blue = "#6a88f0", deep = "#3a48c8", glowC = "#a8c8ff";
   const body = sculpt([
-    ell([0, 0.3, 0], [0.33, 0.35, 0.3], pale),
-    cone([0, 0.18, 0], [0.04, -0.32, -0.04], 0.32, 0.2, pale, { k: 0.16 }),
-    cone([0.04, -0.32, -0.04], [0.2, -0.62, -0.14], 0.2, 0.1, blue, { k: 0.1 }),
-    cone([0.2, -0.62, -0.14], [0.1, -0.88, -0.3], 0.1, 0.02, deep, { k: 0.06 }),
-    ell([0, -0.3, 0], [0.32, 0.25, 0.3], blue, { paint: true, k: 0.2 }),
-    // brow furrow over the eyes (a wailing, angry look)
-    ...both([ell([0.12, 0.47, 0.27], [0.1, 0.025, 0.05], "#c4cef0", { k: 0.03, rot: [0, 0, 0.45] })]),
-    // hollow eyes + a wavy wailing mouth, carved deep
-    ...both([ell([0.125, 0.33, 0.31], [0.08, 0.11, 0.1], "#04050c", { sub: true, k: 0.02, rot: [0, 0, 0.22] })]),
-    ...[0, 1, 2, 3, 4, 5, 6].map((i): Prim => {
-      const u = i / 6 - 0.5;
-      return ell([u * 0.22, 0.16 + Math.sin(i * 1.6) * 0.018 - Math.abs(u) * 0.05, 0.31], [0.035, 0.04 + (i % 2) * 0.012, 0.08], "#04050c", { sub: true, k: 0.015 });
-    }),
+    ell([0, 0.32, 0], [0.34, 0.36, 0.32], pale),
+    cone([0, 0.2, 0], [0.0, -0.28, -0.02], 0.33, 0.22, pale, { k: 0.18 }),
+    cone([0.0, -0.28, -0.02], [-0.12, -0.58, -0.1], 0.22, 0.12, blue, { k: 0.12 }), // curl left like card
+    cone([-0.12, -0.58, -0.1], [-0.06, -0.86, -0.28], 0.12, 0.025, deep, { k: 0.06 }),
+    ell([0, -0.28, 0], [0.3, 0.22, 0.28], blue, { paint: true, k: 0.22 }),
+    // soft surprised face: large oval hollow eyes, tiny open mouth (no angry brow)
+    ...both([ell([0.12, 0.36, 0.3], [0.09, 0.12, 0.08], "#04050c", { sub: true, k: 0.025 })]),
+    ell([0, 0.2, 0.32], [0.07, 0.045, 0.06], "#04050c", { sub: true, k: 0.02 }),
   ], 0.012);
   surf(body, GHOST_PBR);
-  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.02, 0.02, 0.012, 5 + s, 0, 6, 4), "#c8f0ff", 0.02, 5), "glow"), s * 0.12, 0.36, 0.25));
-  const mouth: G[] = [];
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.015, 0.015, 0.01, 5 + s, 0, 6, 4), glowC, 0.02, 5), "glow"), s * 0.12, 0.36, 0.26));
   // drifting will-o'-wisp sparks around the tail
-  const sparks = [0, 1, 2, 3].map((i) => T(surf(paint(blob(0.035 - i * 0.005, 0.035 - i * 0.005, 0.035 - i * 0.005, 20 + i, 0, 6, 4), "#b8d4ff", 0.03, 20), "glow"), Math.cos(i * 2.3) * 0.42, -0.4 - i * 0.12, Math.sin(i * 2.3) * 0.3));
-  const bodyG = merge([body, ...eyes, ...mouth, ...sparks]);
-  // stubby arms with three wispy claws (the pose sways them)
+  const sparks = [0, 1, 2, 3, 4].map((i) => T(surf(paint(blob(0.04 - i * 0.005, 0.04 - i * 0.005, 0.04 - i * 0.005, 20 + i, 0, 6, 4), glowC, 0.03, 20), "glow"), Math.cos(i * 1.9) * 0.38, -0.35 - i * 0.11, Math.sin(i * 1.9) * 0.28));
+  const bodyG = merge([body, ...eyes, ...sparks]);
+  // stubby soft arms held out (card) — no claw tips
   const arm = (s: number) => {
     const g = sculpt([
-      cone([0, 0, 0], [s * 0.28, -0.12, 0.06], 0.1, 0.05, pale, { k: 0.04 }),
-      ...[-1, 0, 1].map((i): Prim => cone([s * 0.28, -0.12, 0.06], [s * 0.36, -0.18 + i * 0.03, 0.08 + i * 0.05], 0.03, 0.006, pale, { k: 0.02 })),
+      cone([0, 0, 0], [s * 0.32, -0.06, 0.04], 0.09, 0.055, pale, { k: 0.05 }),
+      ell([s * 0.32, -0.06, 0.04], [0.055, 0.05, 0.05], pale, { k: 0.03 }),
     ], 0.01);
     return surf(g, GHOST_PBR);
   };
