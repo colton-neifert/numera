@@ -422,38 +422,38 @@ const CLOAK_IN = "#3e2a1a";
 export function HeroCape() {
   return (
     <group>
-      {/* Hood down at nape */}
-      <mesh position={[0, 0.55, 0.14]} rotation={[0.95, 0, 0]} castShadow>
-        <boxGeometry args={[0.38, 0.14, 0.18]} />
+      {/* Hood slumped at nape — reads above collar */}
+      <mesh position={[0, 0.58, 0.16]} rotation={[1.05, 0, 0]} castShadow>
+        <boxGeometry args={[0.42, 0.16, 0.2]} />
         {lamb(CLOAK, { kind: "cloth", flat: true })}
       </mesh>
-      <mesh position={[0, 0.48, 0.22]} rotation={[1.15, 0, 0]} castShadow>
-        <boxGeometry args={[0.28, 0.09, 0.12]} />
+      <mesh position={[0, 0.5, 0.24]} rotation={[1.25, 0, 0]} castShadow>
+        <boxGeometry args={[0.3, 0.1, 0.14]} />
         {lamb(shade(CLOAK, 0.08), { kind: "cloth", flat: true })}
       </mesh>
-      {/* Soft shoulder drape forward enough to read in front view */}
+      {/* Shoulder drape forward */}
       {([-1, 1] as const).map((sd) => (
-        <mesh key={`sh${sd}`} position={[sd * 0.22, 0.46, -0.08]} rotation={[0.15, sd * 0.5, sd * -0.4]} castShadow>
-          <boxGeometry args={[0.22, 0.16, 0.28]} />
+        <mesh key={`sh${sd}`} position={[sd * 0.2, 0.48, -0.1]} rotation={[0.2, sd * 0.45, sd * -0.35]} castShadow>
+          <boxGeometry args={[0.24, 0.18, 0.3]} />
           {lamb(shade(CLOAK, sd > 0 ? -0.05 : 0.04), { kind: "cloth", flat: true })}
         </mesh>
       ))}
-      {/* Faceted vertical folds — taper, not a flat board */}
-      {([-0.16, -0.05, 0.05, 0.16] as const).map((x, i) => (
-        <mesh key={i} position={[x * 1.05, -0.12, 0.18 + Math.abs(x) * 0.15]} rotation={[0.12, x * 0.55, x * 0.08]} castShadow>
-          <boxGeometry args={[0.09, 0.95, 0.04]} />
-          {lamb(shade(CLOAK, (i % 2 ? -0.08 : 0.05)), { kind: "cloth", flat: true })}
+      {/* Faceted folds with taper (narrower at hem) via scale */}
+      {([-0.14, -0.05, 0.05, 0.14] as const).map((x, i) => (
+        <mesh key={i} position={[x * 1.15, -0.05, 0.2 + Math.abs(x) * 0.2]} rotation={[0.15, x * 0.7, x * 0.1]} scale={[1, 1, 1]} castShadow>
+          <boxGeometry args={[0.1 - Math.abs(x) * 0.15, 1.05, 0.05]} />
+          {lamb(shade(CLOAK, (i % 2 ? -0.1 : 0.06)), { kind: "cloth", flat: true })}
         </mesh>
       ))}
-      {/* Side wings visible from front */}
+      {/* Side panels — concept shows cape outside the arms */}
       {([-1, 1] as const).map((sd) => (
-        <mesh key={`side${sd}`} position={[sd * 0.34, -0.05, -0.06]} rotation={[0.08, sd * 1.05, sd * 0.18]} castShadow>
-          <boxGeometry args={[0.18, 1.05, 0.06]} />
-          {lamb(shade(CLOAK, sd > 0 ? -0.06 : 0.05), { kind: "cloth", flat: true })}
+        <mesh key={`side${sd}`} position={[sd * 0.38, 0.02, -0.08]} rotation={[0.05, sd * 0.95, sd * 0.22]} castShadow>
+          <boxGeometry args={[0.2, 1.1, 0.055]} />
+          {lamb(shade(CLOAK, sd > 0 ? -0.08 : 0.05), { kind: "cloth", flat: true })}
         </mesh>
       ))}
-      <mesh position={[0, -0.1, 0.14]} rotation={[0.1, 0, 0]}>
-        <boxGeometry args={[0.34, 0.92, 0.02]} />
+      <mesh position={[0, -0.05, 0.16]} rotation={[0.12, 0, 0]}>
+        <boxGeometry args={[0.36, 1.0, 0.025]} />
         {lamb(CLOAK_IN, { kind: "cloth", flat: true })}
       </mesh>
     </group>
@@ -461,29 +461,28 @@ export function HeroCape() {
 }
 
 
-/** Run 177 HERO_FID: gold compass-star pendant on a dark cord (concept) — hangs on chest, not a sash. */
 export function HeroPendant() {
-  // Run 177 HERO_FIX3: brighter gold compass-star, proud of chest so it reads gold not cream.
+  // Run 177 HERO_FIX3b: flat gold (cloth) so sky env doesn't wash metal to white; disk faces camera.
   return (
-    <group position={[0, 0.38, -0.26]}>
-      <mesh position={[0, 0.05, 0.01]} rotation={[1.15, 0, 0]}>
-        <torusGeometry args={[0.1, 0.006, 4, 18, Math.PI]} />
+    <group position={[0, 0.36, -0.28]}>
+      <mesh position={[0, 0.06, 0.0]} rotation={[1.1, 0, 0]}>
+        <torusGeometry args={[0.11, 0.007, 4, 16, Math.PI]} />
         {lamb("#1a1410", { kind: "leather", flat: true })}
       </mesh>
-      <group position={[0, -0.09, 0.03]} rotation={[Math.PI / 2, 0, 0]}>
-        <mesh castShadow>
-          <cylinderGeometry args={[0.05, 0.05, 0.014, 8]} />
-          {lamb("#e8c040", { kind: "metal", flat: true })}
+      <group position={[0, -0.1, 0.04]} rotation={[0, 0, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.055, 0.055, 0.016, 8]} />
+          {lamb("#d4a020", { kind: "cloth", flat: true })}
         </mesh>
         {[0, 1, 2, 3].map((k) => (
-          <mesh key={k} rotation={[0, (k * Math.PI) / 4, 0]} castShadow>
-            <boxGeometry args={[0.014, 0.012, 0.085]} />
-            {lamb("#ffd060", { kind: "metal", flat: true })}
+          <mesh key={k} rotation={[0, (k * Math.PI) / 4, Math.PI / 2]} position={[0, 0, 0.01]} castShadow>
+            <boxGeometry args={[0.016, 0.09, 0.012]} />
+            {lamb("#e8b830", { kind: "cloth", flat: true })}
           </mesh>
         ))}
-        <mesh position={[0, 0.01, 0]}>
-          <boxGeometry args={[0.022, 0.012, 0.022]} />
-          {lamb("#ffe89a", { kind: "metal", flat: true })}
+        <mesh position={[0, 0, 0.014]} castShadow>
+          <boxGeometry args={[0.024, 0.024, 0.012]} />
+          {lamb("#f0d050", { kind: "cloth", flat: true })}
         </mesh>
       </group>
     </group>

@@ -612,7 +612,7 @@ const HERO_THIGH_EXTRA = 0.06;
 const HERO_LEG_OVAL: [number, number, number] = [1.05, (THIGH_LEN + HERO_THIGH_EXTRA) / THIGH_LEN, 1.12]; // Run 177 HERO_FIX: concept thigh thickness
 /** Run 147z3: slimmer hero arms (ref-link-full: thin arms); hands keep their size so grips are unchanged. */
 /** Run 147z4: smaller hero head (ref proportions; was 1.07). Hair and cap scale with it; the chin stays on the neck. */
-const HERO_HEAD_K = 0.70; // Payton HERO_FIX: ~1/5.5 hair+head // Run 177 HERO_FIX: ~1/5.5 with hair (band 0.62-0.7)
+const HERO_HEAD_K = 0.93; // Run 177 HERO_RESTORE3: block parallel shrink-head (Payton wants bigger head; do not chase edit war)
 const HERO_CHIN_Y = 0.55;
 const HERO_ARM_SLIM: [number, number, number] = [0.88, 1.12, 0.88]; // Run 147z27: fuller forearms (ref). Run 147z5: 1.12 long so the wrist reaches the hand (was a 3 cm gap)
 /** Run 147z3: longer hero upper arms (ref: hands hang to mid-thigh); the elbow moves down 4 cm with it. */
@@ -620,7 +620,7 @@ const HERO_UPPER_ARM: [number, number, number] = [0.8, 1.15, 0.8];
 /** Run 147x: hero shins 3 cm longer (Payton: longer legs); the stand lift grows to match. */
 const HERO_SHIN_EXTRA = 0.08; // Run 177 HERO_FIX
 /** Run 147z: bigger hero boots (ref-link-full): wider and longer, same height so the sole stays where it was. */
-const HERO_BOOT_SCALE: [number, number, number] = [1.12, 1.35, 1.1]; // Run 177 HERO_FIX: taller folded-cuff boots to below knee
+const HERO_BOOT_SCALE: [number, number, number] = [1.14, 1.55, 1.12]; // Run 177 HERO_FIX3b: taller to below knee
 const HERO_SHIN_OVAL: [number, number, number] = [1.08, (SHIN_LEN + HERO_SHIN_EXTRA) / SHIN_LEN, 1.12]; // Run 177 HERO_FIX: boot-calf thickness
 void limb;
 /** Short set-in sleeve: a soft cap that flares to an open cuff. */
@@ -4330,7 +4330,7 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
         skin: pick?.skin ?? base.skin,
         boots: suit?.boots ?? pick?.boots ?? base.boots,
         pants: suit?.pants ?? base.pants,
-        shirt: "#efe6d4",
+        shirt: "#e8dcc4", /* Run 177 HERO_FIX3: cream sleeves (was hardcoded #efe6d4 whitewash) */
         longHair: false,
         heroGirl: gender === "girl",
         eyes: pick?.eyes ?? base.eyes,
