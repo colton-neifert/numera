@@ -93,32 +93,37 @@ export const hangspinnerFid = () =>
 
 // ---------------------------------------------------------------- Hopplegs / Ember Hopplegs (sheet: Tektite / Tektite (Red))
 export function hopperFid(kind: "hopplegs" | "emberhop"): ModelDef {
+  // Run 177 HOP_FID: Payton Tektite card — soft curious face, gold shell marks, segmented spindly legs.
   const pal = kind === "hopplegs"
-    ? { shell: "#2a3a8a", shellD: "#18225a", spot: "#7a8ad8", leg: "#2a3470", tip: "#10142a", eye: "#ffe040" }
-    : { shell: "#b8221a", shellD: "#6a1010", spot: "#ff8a5a", leg: "#7a1812", tip: "#2a0806", eye: "#ffe040" };
-  // a round glossy shell body with a squat face, big glowing eyes and a toothy mouth; four crab legs
+    ? { shell: "#2a3a8a", shellD: "#18225a", spot: "#d4b050", leg: "#2a3470", tip: "#10142a", eye: "#101018" }
+    : { shell: "#b8221a", shellD: "#6a1010", spot: "#ff8a5a", leg: "#7a1812", tip: "#2a0806", eye: "#101018" };
   const spots: Prim[] = [];
   for (let i = 0; i < 7; i++) {
     const a = i * 2.2 + 0.4, e = 0.55 + (i % 3) * 0.25;
-    spots.push(ell([Math.cos(a) * Math.cos(e) * 0.45, 0.06 + Math.sin(e) * 0.38, Math.sin(a) * Math.cos(e) * 0.42 - 0.04], [0.06, 0.06, 0.06], pal.spot, { paint: true, k: 0.03 }));
+    spots.push(ell([Math.cos(a) * Math.cos(e) * 0.45, 0.06 + Math.sin(e) * 0.38, Math.sin(a) * Math.cos(e) * 0.42 - 0.04], [0.07, 0.05, 0.07], pal.spot, { paint: true, k: 0.03 }));
   }
   const body = sculpt([
-    ell([0, 0.06, -0.02], [0.46, 0.4, 0.44], pal.shell, { pbr: "shell" }),
+    ell([0, 0.06, -0.02], [0.48, 0.42, 0.46], pal.shell, { pbr: "shell", lump: 0.012, freq: 8 }),
     ell([0, -0.16, 0.08], [0.36, 0.18, 0.34], pal.shellD, { k: 0.1, pbr: "chitin" }),
-    ell([0, -0.1, 0.4], [0.16, 0.05, 0.06], "#1a0606", { sub: true, k: 0.03, pbr: "wet" }),
-    ...both([ell([0.17, 0.06, 0.38], [0.11, 0.1, 0.06], "#0a0a14", { sub: true, k: 0.03, pbr: "wet" })]),
+    // Soft wide mouth (card: flat teeth, not a snarl)
+    ell([0, -0.08, 0.4], [0.18, 0.06, 0.07], "#1a0606", { sub: true, k: 0.03, pbr: "wet" }),
+    ...both([ell([0.18, 0.08, 0.4], [0.13, 0.12, 0.07], "#0a0a14", { sub: true, k: 0.03, pbr: "wet" })]),
     ...spots,
   ], 0.02);
-  const eyes = [-1, 1].flatMap((s) => eye(0.1, pal.eye, "#080404", 6 + s, s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.17, 0.06, 0.42)));
-  const teeth = [-2, -1, 0, 1, 2].map((i) => T(R(surf(paint(horn(0.016, 0.05, 0, 5), "#f0e4c0", 0.04, 9 + i), "tooth"), Math.PI, 0, 0), i * 0.05, -0.07, 0.43));
+  // Big soft dark eyes with white glint (card) — not angry yellow glare.
+  const eyes = [-1, 1].flatMap((s) => eye(0.12, pal.eye, "#f4f6ff", 6 + s, s).map((g) => T(R(g, 0, s * 0.15, 0), s * 0.18, 0.08, 0.42)));
+  const teeth = [-1.5, -0.5, 0.5, 1.5].map((i) => T(R(surf(paint(horn(0.018, 0.035, 0, 4), "#f0e4c0", 0.04, 9 + i), "tooth"), Math.PI, 0, 0), i * 0.055, -0.06, 0.43));
   const bodyG = merge([body, ...eyes, ...teeth]);
-  // leg (pivot at the hip, built pointing out +X then the pose yaws it into place): up to a knee, then down to a claw
+  // Segmented spindly legs (card): hip ball + 3 cone segments + tip.
   const legG = sculpt([
-    ell([0.04, 0, 0], [0.11, 0.1, 0.1], pal.leg, { pbr: "chitin" }),
-    cone([0.04, 0, 0], [0.4, 0.2, 0], 0.065, 0.05, pal.leg, { k: 0.04, pbr: "chitin" }),
-    cone([0.4, 0.2, 0], [0.6, -0.26, 0], 0.05, 0.03, pal.leg, { k: 0.05, pbr: "chitin" }),
-    cone([0.6, -0.26, 0], [0.64, -0.52, 0], 0.04, 0.01, pal.tip, { k: 0.03, pbr: "chitin" }),
-  ], 0.014);
+    ell([0.04, 0, 0], [0.09, 0.09, 0.09], pal.leg, { pbr: "chitin" }),
+    cone([0.04, 0, 0], [0.28, 0.14, 0], 0.055, 0.042, pal.leg, { k: 0.03, pbr: "chitin" }),
+    ell([0.28, 0.14, 0], [0.05, 0.05, 0.05], pal.shellD, { pbr: "chitin" }),
+    cone([0.28, 0.14, 0], [0.5, -0.1, 0], 0.042, 0.032, pal.leg, { k: 0.04, pbr: "chitin" }),
+    ell([0.5, -0.1, 0], [0.04, 0.04, 0.04], pal.shellD, { pbr: "chitin" }),
+    cone([0.5, -0.1, 0], [0.62, -0.36, 0], 0.032, 0.02, pal.leg, { k: 0.03, pbr: "chitin" }),
+    cone([0.62, -0.36, 0], [0.66, -0.55, 0], 0.022, 0.008, pal.tip, { k: 0.02, pbr: "chitin" }),
+  ], 0.012);
   const leg = (yaw: number): G => legG.clone().rotateY(yaw);
   return {
     height: 1.2,
