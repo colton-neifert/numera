@@ -14,34 +14,35 @@ const stub = () => paint(blob(0.01, 0.01, 0.01, 99, 0), "#000000", 0, 99);
 
 /** Blastbloom: bomb-fruit plant (Bomb Flower card). Pick / throw — not really a foe. */
 export function blastbloom(): ModelDef {
-  const leaf = "#2e6a1e", leafDk = "#1a4010", stem = "#3a5a20", bomb = "#1a1a22", fuse = "#d08030", eyeC = "#ff4020";
+  // BLAST_FID: Bomb Flower card — squat red/cream striped bud with yellow eyes in a petal slit (not a black bomb)
+  const leaf = "#2e6a1e", leafDk = "#1a4010", stem = "#3a5a20", red = "#c02828", cream = "#f0d8c0", eyeC = "#ffe040";
   const base: G[] = [];
   for (let i = 0; i < 6; i++) {
-    const l = paint2(petal(0.28, 0.85, 0.2, 6), leafDk, leaf, 0, 0.7, 1 + i);
-    R(l, 1.2, (i / 6) * Math.PI * 2, 0);
+    const l = paint2(petal(0.3, 0.7, 0.18, 6), leafDk, leaf, 0, 0.7, 1 + i);
+    R(l, 1.35, (i / 6) * Math.PI * 2, 0);
     base.push(T(l, 0, 0.04, 0));
   }
-  const bulb = T(paint(blob(0.22, 0.14, 0.22, 8, 0.06), leafDk, 0.06, 8), 0, 0.08, 0);
+  const bulb = T(paint(blob(0.24, 0.12, 0.24, 8, 0.05), leafDk, 0.06, 8), 0, 0.06, 0);
   const baseG = merge([...base, bulb]);
-  const stalk = T(paint(limb(0.07, 0.05, 0.7, 7), stem, 0.07, 9), 0, 0.45, 0);
-  const fruit = paint2(blob(0.32, 0.32, 0.32, 10, 0.04), "#2a2a30", bomb, -0.2, 0.2, 10);
-  const cap = T(paint(blob(0.1, 0.06, 0.1, 11, 0), "#6a5428", 0.04, 11), 0, 0.32, 0);
-  const fuseG = T(R(paint(horn(0.02, 0.22, 0.4, 4), fuse, 0.04, 12), -0.9, 0, 0), 0.04, 0.4, 0);
-  const spark = T(paint(blob(0.05, 0.05, 0.05, 13, 0), "#ffe040", 0.05, 13), 0.1, 0.55, 0.02);
-  const eyes = [-1, 1].flatMap((s) => eye(0.07, eyeC, "#100808", 14 + s, s).map((g) => T(g, s * 0.12, 0.05, 0.28)));
-  const brow = T(paint(blob(0.22, 0.04, 0.05, 16, 0), "#0a0a0c", 0.03, 16), 0, 0.14, 0.28);
-  const teeth = fangRow(4, 0.18, 0.07, -0.12, 0.28, "#f0e8d0", 17);
-  const spikes = [0, 1, 2, 3, 4].map((i) => {
-    const a = (i / 5) * Math.PI * 2;
-    return T(R(paint(horn(0.04, 0.12, 0, 4), "#3a3a40", 0.04, 20 + i), 0.6, a, 0), Math.sin(a) * 0.28, 0.05, Math.cos(a) * 0.28);
-  });
-  const fruitG = merge([fruit, cap, fuseG, spark, ...eyes, brow, ...teeth, ...spikes]);
+  const stalk = T(paint(limb(0.08, 0.06, 0.28, 7), stem, 0.07, 9), 0, 0.22, 0);
+  // striped petal bud
+  const petals: G[] = [paint2(blob(0.38, 0.36, 0.36, 10, 0.06), cream, red, -0.2, 0.25, 10)];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const stripe = paint(blob(0.08, 0.34, 0.12, 20 + i, 0.04), i % 2 ? cream : red, 0.05, 20 + i);
+    R(stripe, 0, a, 0);
+    petals.push(T(stripe, Math.sin(a) * 0.28, 0.02, Math.cos(a) * 0.28));
+  }
+  // horizontal eye slit
+  const slit = T(paint(blob(0.28, 0.06, 0.12, 16, 0.02), "#5a1010", 0.04, 16), 0, 0.06, 0.3);
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.07, 0.055, 0.04, 14 + s, 0, 10, 6), eyeC, 0.03, 14), "glow"), s * 0.1, 0.06, 0.34));
+  const fruitG = merge([...petals, slit, ...eyes]);
   return {
-    height: 1.4,
+    height: 0.95,
     parts: [
       { name: "base", geo: baseG, at: [0, 0, 0] },
-      { name: "stem", geo: stalk, at: [0, 0.1, 0], parent: "base" },
-      { name: "body", geo: fruitG, at: [0, 0.95, 0], parent: "stem" },
+      { name: "stem", geo: stalk, at: [0, 0.08, 0], parent: "base" },
+      { name: "body", geo: fruitG, at: [0, 0.42, 0], parent: "stem" },
       { name: "jawU", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "jawL", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
