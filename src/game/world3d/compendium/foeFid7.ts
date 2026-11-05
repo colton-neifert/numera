@@ -170,17 +170,23 @@ export function rookbeakFid(): ModelDef {
   const talons = [-1, 1].flatMap((s) => [-0.5, 0, 0.5, Math.PI].map((a) => T(R(surf(paint(horn(0.012, 0.08, 0.6, 4), claw, 0.02, 3), "tooth"), Math.PI * 0.6, a, 0), s * 0.11, -0.43, 0.06)));
   const bodyG = merge([body, ...eyes, ...teeth, ...crest, ...tail, ...legs, ...talons]);
   const wing = (side: number) => {
-    const fs: G[] = [sculpt([cone([0, 0, 0.02], [0.5, 0.02, 0.0], 0.07, 0.03, blk, { ...feath })], 0.014)];
-    for (let i = 0; i < 7; i++) {
-      const L = 0.36 + i * 0.05;
-      const f = surf(leaf(L, 0.16, 0.016, i % 2 ? sheen : blk, -0.02), "fur");
+    // ROOK_FID: fuller feathered wing mass (hunched crow silhouette vs stick wings)
+    const fs: G[] = [
+      sculpt([
+        cone([0, 0, 0.02], [0.42, 0.04, 0.0], 0.12, 0.05, blk, { ...feath }),
+        ell([0.18, 0.02, 0.0], [0.22, 0.1, 0.14], blk, { ...feath, k: 0.08 }),
+      ], 0.014),
+    ];
+    for (let i = 0; i < 8; i++) {
+      const L = 0.4 + i * 0.055;
+      const f = surf(leaf(L, 0.18, 0.018, i % 2 ? sheen : blk, -0.02), "fur");
       R(f, Math.PI / 2, 0, 0);
-      R(f, 0, 0.35 + i * 0.16, 0);
-      fs.push(T(f, 0.05 + i * 0.07, -0.005 * i, 0.02));
+      R(f, 0.1, 0.28 + i * 0.14, 0);
+      fs.push(T(f, 0.04 + i * 0.06, -0.01 * i, 0.01));
     }
     const g = merge(fs);
-    g.rotateX(-0.3);
-    g.rotateZ(0.35);
+    g.rotateX(-0.55); // more folded/hunched
+    g.rotateZ(0.55);
     if (side < 0) { g.scale(-1, 1, 1); flipW(g); }
     return g;
   };
