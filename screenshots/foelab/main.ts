@@ -56,7 +56,7 @@ function build(sp: SpeciesId) {
   return { root, parts, model, verts };
 }
 
-(window as unknown as { shot: unknown }).shot = (o: { sp: SpeciesId; st?: string; yaw?: number; dist?: number; h?: number; w?: number; hgt?: number; clock?: number; age?: number; sunYaw?: number; camY?: number }) => {
+(window as unknown as { shot: unknown }).shot = (o: { sp: SpeciesId; st?: string; yaw?: number; dist?: number; h?: number; w?: number; hgt?: number; clock?: number; age?: number; sunYaw?: number; camY?: number; refUrl?: string; refX?: number; refScale?: number }) => {
   const W = o.w ?? 512, H = o.hgt ?? 512;
   renderer.setSize(W, H, false);
   cam.aspect = W / H;
@@ -64,6 +64,19 @@ function build(sp: SpeciesId) {
   const b = build(o.sp);
   holder = new THREE.Group();
   holder.add(b.root);
+  // Optional concept "paper" card beside the model for fidelity lining-up.
+  if (o.refUrl) {
+    const loader = new THREE.TextureLoader();
+    const tex = loader.load(o.refUrl);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const s = o.refScale ?? 2.2;
+    const paper = new THREE.Mesh(
+      new THREE.PlaneGeometry(s * 0.72, s),
+      new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }),
+    );
+    paper.position.set(o.refX ?? 1.55, s * 0.5, 0);
+    holder.add(paper);
+  }
   scene.add(holder);
   const f = { st: o.st ?? "idle", clock: o.clock ?? 0.6, age: o.age ?? 0.3, t: 1, y: 0, yaw: 0, hp: 3, sp: o.sp } as never;
   pose(o.sp, f, b.parts, b.root);
