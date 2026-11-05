@@ -2,7 +2,7 @@
  * Run 177 COMPENDIUM batch 8 (scary): Glowgulper, Snapfin, Sentinel Knight, Masked Colossus, Gullbrig, Fuse Mouse.
  */
 import * as THREE from "three";
-import { blob, eye, horn, lathe, limb, merge, paint, paint2, petal } from "./foeGeo";
+import { surf, blob, eye, horn, lathe, limb, merge, paint, paint2, petal } from "./foeGeo";
 import type { ModelDef } from "./foeModels";
 
 type G = THREE.BufferGeometry;
@@ -29,13 +29,16 @@ export function glowgulper(): ModelDef {
 }
 
 export function snapfin(): ModelDef {
-  const bodyC = "#3a7a9a", dark = "#1a3a4a", belly = "#80b0c0", eyeC = "#ff4020";
+  // SNAPF_FID: blue bean fish — dorsal fin, brow horns, orange glow eyes, visible lower teeth
+  const bodyC = "#3a7a9a", dark = "#1a3a4a", belly = "#80b0c0", eyeC = "#ff6020";
   const body = paint2(blob(0.28, 0.22, 0.45, 1, 0.05), belly, bodyC, -0.25, 0.2, 1);
   const fins = [-1, 1].map((s) => T(R(paint(petal(0.1, 0.22, 0.12, 4), bodyC, 0.05, 2 + s), 0, 0, s * 1.0), s * 0.22, 0, 0.05));
-  const tail = T(R(paint(petal(0.16, 0.28, 0.12, 4), dark, 0.05, 4), 0, Math.PI, 0), 0, 0, -0.55);
-  const eyes = [-1, 1].flatMap((s) => eye(0.055, eyeC, "#100808", 5 + s, s).map((g) => T(g, s * 0.12, 0.06, 0.35)));
-  const teeth = fangRow(3, 0.14, 0.06, -0.06, 0.4, "#f0e8d0", 7);
-  const bodyG = merge([body, ...fins, tail, ...eyes, ...teeth]);
+  const dorsal = T(R(paint(petal(0.12, 0.26, 0.1, 4), dark, 0.05, 4), -0.4, 0, 0), 0, 0.22, -0.05);
+  const tail = T(R(paint(petal(0.16, 0.28, 0.12, 4), dark, 0.05, 5), 0, Math.PI, 0), 0, 0, -0.55);
+  const horns = [-1, 1].map((s) => T(R(paint(horn(0.035, 0.12, -0.2, 4), dark, 0.04, 6 + s), -0.5, 0, s * 0.35), s * 0.1, 0.18, 0.28));
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.05, 0.045, 0.035, 5 + s, 0, 8, 6), eyeC, 0.03, 5), "glow"), s * 0.11, 0.05, 0.36));
+  const teeth = fangRow(5, 0.2, 0.07, -0.1, 0.38, "#f8f0e0", 7);
+  const bodyG = merge([body, ...fins, dorsal, tail, ...horns, ...eyes, ...teeth]);
   return { height: 0.7, parts: [{ name: "body", geo: bodyG, at: [0, 0, 0] }, { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" }, { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" }] };
 }
 
