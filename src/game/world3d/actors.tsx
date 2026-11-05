@@ -457,7 +457,8 @@ const _listenQ = new THREE.Quaternion();
 const _soleV = new THREE.Vector3();
 const _soleS = new THREE.Vector3();
 /** Run 121: lowest hero sole vertex vs live.y standing still (m). */
-const HERO_SOLE_REST = -0.223 - 0.03 * 1.1; // Run 147y: + the 3 cm longer hero shins (was leaving a 3 cm walking hover)
+const HERO_THIGH_EXTRA = 0.20; // Run 177 HERO_STRETCH
+const HERO_SOLE_REST = -0.223 - (0.22 + 0.20) * 1.1; // Run 177 HERO_STRETCH
 const _lookE = new THREE.Euler();
 const _lookQ = new THREE.Quaternion();
 
@@ -607,19 +608,19 @@ const SHIN_GEO = shapedLimb(SHIN_LEN, [[0, 0.07], [0.1, 0.078], [0.28, 0.09], [0
 /** Run 41: oval legs (narrower side to side than front to back) and a knee cap at the top of each shin. */
 const LEG_OVAL: [number, number, number] = [0.86, 1, 1.04];
 /** Run 147u: the hero's legs a little thinner (ref); lengths unchanged so foot contact and landings stay exact. */
-const HERO_LEG_OVAL: [number, number, number] = [0.66, 1, 0.84]; // Run 147z3: slimmer (ref) - was [0.76, 1, 0.92]
+const HERO_LEG_OVAL: [number, number, number] = [0.88, (THIGH_LEN + HERO_THIGH_EXTRA) / THIGH_LEN, 1.0]; // Run 177 HERO_STRETCH
 /** Run 147z3: slimmer hero arms (ref-link-full: thin arms); hands keep their size so grips are unchanged. */
 /** Run 147z4: smaller hero head (ref proportions; was 1.07). Hair and cap scale with it; the chin stays on the neck. */
-const HERO_HEAD_K = 0.93;
+const HERO_HEAD_K = 0.44; // Run 177 HERO_STRETCH: head ~1/6 height
 const HERO_CHIN_Y = 0.55;
 const HERO_ARM_SLIM: [number, number, number] = [0.88, 1.12, 0.88]; // Run 147z27: fuller forearms (ref). Run 147z5: 1.12 long so the wrist reaches the hand (was a 3 cm gap)
 /** Run 147z3: longer hero upper arms (ref: hands hang to mid-thigh); the elbow moves down 4 cm with it. */
 const HERO_UPPER_ARM: [number, number, number] = [0.8, 1.15, 0.8];
 /** Run 147x: hero shins 3 cm longer (Payton: longer legs); the stand lift grows to match. */
-const HERO_SHIN_EXTRA = 0.03;
+const HERO_SHIN_EXTRA = 0.22; // Run 177 HERO_STRETCH
 /** Run 147z: bigger hero boots (ref-link-full): wider and longer, same height so the sole stays where it was. */
-const HERO_BOOT_SCALE: [number, number, number] = [1.15, 1, 1.12];
-const HERO_SHIN_OVAL: [number, number, number] = [0.66, (SHIN_LEN + HERO_SHIN_EXTRA) / SHIN_LEN, 0.84];
+const HERO_BOOT_SCALE: [number, number, number] = [1.0, 0.92, 1.0]; // Run 177 HERO_STRETCH
+const HERO_SHIN_OVAL: [number, number, number] = [0.88, (SHIN_LEN + HERO_SHIN_EXTRA) / SHIN_LEN, 1.0];
 void limb;
 /** Short set-in sleeve: a soft cap that flares to an open cuff. */
 const SLEEVE_GEO = lathe(
@@ -3543,7 +3544,7 @@ export function Humanoid({
 
   return (
     <group ref={standLift}>
-    <group ref={root} scale={[kid ? KID_WIDE : hero ? 1.1 : bodyScale * bodyWide, kid ? KID_TALL : hero ? 1.1 : bodyScale, kid ? KID_WIDE : hero ? 1.1 : bodyScale * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
+    <group ref={root} scale={[kid ? KID_WIDE : hero ? 1.05 : bodyScale * bodyWide, kid ? KID_TALL : hero ? 1.05 : bodyScale, kid ? KID_WIDE : hero ? 1.05 : bodyScale * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
       <group ref={blob}>
         <GroundBlob radius={hero ? 0.5 : 0.4} opacity={0.32} y={0.02} />
       </group>
@@ -3551,7 +3552,7 @@ export function Humanoid({
           little big for the body. Not a shrunken adult. */}
       <group ref={bodyLift} position={[0, BODY_LIFT - (kid ? KID_DROP : 0), 0]}>
       <group ref={torso} name={hero ? "heroTorso" : undefined} position={[0, 0.58, 0]}>
-        <group ref={chest} name={hero ? "heroChest" : undefined}>
+        <group ref={chest} name={hero ? "heroChest" : undefined} scale={hero ? [1, 1.12, 1] : undefined} /* Run 177 HERO_STRETCH: taller torso */>
           {hero ? <OutfitGear slot="chest" /> : null /* Run 163 OUTFITS_V2 */}
           {/* One smooth garment from collar to hem instead of stacked cans. */}
           {!dress ? (
@@ -3571,7 +3572,7 @@ export function Humanoid({
           {hero && !dress ? (
             <>
               {/* Skirt: swings about the belt line on a spring (stops, turns, landings); see the secondary-motion frame. */}
-              <group position={[0, SKIRT_PIVOT_Y, 0]} visible={!bare && outfitSkirt(heroOutfitNow) > 0} scale={[1, outfitSkirt(heroOutfitNow) || 1, 1] /* Run 165 OUTFITS_V4: shorter or hidden under some outfits so their trousers show */}>
+              <group position={[0, SKIRT_PIVOT_Y, 0]} visible={!bare && outfitSkirt(heroOutfitNow) > 0} scale={[1, (outfitSkirt(heroOutfitNow) || 1) * 0.72, 1] /* Run 177 HERO_STRETCH: shorter tunic hem */}>
                 <group ref={skirt}>
                   {/* Run 148 HERO_MERGE (iPad): skirt, hem, folds and vent swing as one; one draw per look. */}
                   <StaticMerge>
@@ -4090,7 +4091,7 @@ export function Humanoid({
           </group>
         ) : null}
       </group>
-      <group ref={lLeg} name={hero ? "heroLegL" : "npcLegL"} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
+      <group ref={lLeg} name={hero ? "heroLegL" : "npcLegL"} position={[-0.14, hero ? 0.64 : 0.52, 0]} scale={kid ? KID_LEG : 1}>
         {hero ? <OutfitGear slot="thigh" /> : null}
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}
@@ -4101,7 +4102,7 @@ export function Humanoid({
             {lamb(tintHex(pantsCol, -0.06), { kind: "cloth", flat: Boolean(hero) })}
           </mesh>
         ) : null}
-        <group ref={lShin} position={[0, -THIGH_LEN, 0]}>
+        <group ref={lShin} position={[0, -THIGH_LEN - (hero ? HERO_THIGH_EXTRA : 0), 0]}>
           {hero ? <OutfitGear slot="shin" /> : null}
           <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}
@@ -4123,7 +4124,7 @@ export function Humanoid({
           </group>
         </group>
       </group>
-      <group ref={rLeg} name={hero ? "heroLegR" : "npcLegR"} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
+      <group ref={rLeg} name={hero ? "heroLegR" : "npcLegR"} position={[0.14, hero ? 0.64 : 0.52, 0]} scale={kid ? KID_LEG : 1}>
         {hero ? <OutfitGear slot="thigh" /> : null}
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}
@@ -4134,7 +4135,7 @@ export function Humanoid({
             {lamb(tintHex(pantsCol, -0.06), { kind: "cloth", flat: Boolean(hero) })}
           </mesh>
         ) : null}
-        <group ref={rShin} position={[0, -THIGH_LEN, 0]}>
+        <group ref={rShin} position={[0, -THIGH_LEN - (hero ? HERO_THIGH_EXTRA : 0), 0]}>
           {hero ? <OutfitGear slot="shin" /> : null}
           <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
             {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}
@@ -4321,13 +4322,13 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
   return (
     <Humanoid
       look={{
-        tunic: suit?.tunic ?? pick?.tunic ?? base.tunic,
+        tunic: suit?.tunic ?? base.tunic, /* Run 177 HERO_STRETCH */
         sash: suit?.sash ?? (gender === "girl" ? "#c45c38" : "#c9a227"),
         cap: undefined,
         hair: pick?.hair || base.hair,
         skin: pick?.skin ?? base.skin,
-        boots: suit?.boots ?? pick?.boots ?? base.boots,
-        pants: suit?.pants ?? pick?.pants ?? base.pants,
+        boots: suit?.boots ?? base.boots,
+        pants: suit?.pants ?? base.pants,
         shirt: "#efe6d4",
         longHair: false,
         heroGirl: gender === "girl",
@@ -4339,7 +4340,7 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
         brows: pick?.brows ?? base.brows,
         blush: pick?.blush ?? base.blush,
         blushAmt: pick?.blushAmt ?? 0.16,
-        hairStyle: pick?.hairStyle ?? base.hairStyle,
+        hairStyle: base.hairStyle,
         bare: shirtOff,
       }}
       hero
