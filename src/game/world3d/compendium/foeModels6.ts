@@ -89,7 +89,8 @@ export function bonesarcher(): ModelDef {
 
 /** Gloomknight: heavy dark armour; plates fall away as it is hit (Darknut card). */
 export function gloomknight(): ModelDef {
-  const plate = "#3a3e4a", dark = "#1a1c24", trim = "#8a6a30", glow = "#ff4020", cloth = "#2a1a28";
+  // GLOOM_FID2: cooler dark plate + hot yellow visor eyes (Darknut card)
+  const plate = "#2e323c", dark = "#14161c", trim = "#8a6a30", glow = "#ffe020", cloth = "#2a1a28";
   const torso = paint2(lathe([[0, 0], [0.38, 0.02], [0.5, 0.25], [0.52, 0.55], [0.44, 0.78], [0.3, 0.92], [0, 0.96]], 12), dark, plate, 0.1, 0.7, 1);
   const belt = T(paint(lathe([[0.52, 0], [0.54, 0.08], [0.5, 0.1]], 11), trim, 0.05, 2), 0, 0.2, 0);
   const skirt = paint(lathe([[0.5, -0.35], [0.52, -0.1], [0.5, 0.08]], 10), cloth, 0.1, 3);
@@ -133,10 +134,11 @@ export function gloomknight(): ModelDef {
 
 /** Cragmaw: bulky fire-mountain lizard that swallows bombs (Dodongo card). */
 export function cragmaw(): ModelDef {
-  const hide = "#6a5a3a", dark = "#3a2e1a", belly = "#c8a860", eyeC = "#ff4a1e", hornC = "#d8c8a0";
+  // CRAG_FID2: Payton Dodongo card — vivid red hide, cream belly/spikes, yellow slit eyes
+  const hide = "#c02818", dark = "#6a1810", belly = "#e8d0a0", eyeC = "#ffe020", hornC = "#f0e0b0";
   const body = paint2(blob(0.85, 0.55, 1.15, 1, 0.08, 12, 9), belly, hide, -0.4, 0.2, 1);
   T(body, 0, 0, -0.1);
-  const ridge = [0, 1, 2, 3, 4, 5].map((i) => T(R(paint(horn(0.1, 0.28 - Math.abs(i - 2) * 0.03, -0.2, 5), dark, 0.08, 2 + i), -0.4, 0, 0), 0, 0.4, 0.6 - i * 0.28));
+  const ridge = [0, 1, 2, 3, 4, 5].map((i) => T(R(paint(horn(0.1, 0.28 - Math.abs(i - 2) * 0.03, -0.2, 5), hornC, 0.08, 2 + i), -0.4, 0, 0), 0, 0.4, 0.6 - i * 0.28));
   const legsF = [-1, 1].map((s) => T(paint(limb(0.18, 0.14, 0.35, 6), hide, 0.08, 10 + s), s * 0.5, -0.35, 0.55));
   const legsB = [-1, 1].map((s) => T(paint(limb(0.2, 0.16, 0.32, 6), hide, 0.08, 12 + s), s * 0.55, -0.32, -0.7));
   const bodyG = merge([body, ...ridge, ...legsF, ...legsB]);
@@ -144,7 +146,7 @@ export function cragmaw(): ModelDef {
   const jaw = paint2(blob(0.38, 0.18, 0.42, 21, 0.05), "#2a1008", belly, -0.1, 0.3, 21);
   const eyes = [-1, 1].flatMap((s) => eye(0.09, eyeC, "#200804", 22 + s, s).map((g) => T(g, s * 0.22, 0.12, 0.4)));
   const brow = [-1, 1].map((s) => T(R(paint(blob(0.14, 0.05, 0.08, 24, 0), dark, 0.04, 24), 0, 0, s * 0.4), s * 0.2, 0.22, 0.42));
-  const horns = [-1, 1].map((s) => T(R(paint(horn(0.08, 0.4, -0.35, 5), hornC, 0.04, 26 + s), 0, 0, s * -0.5), s * 0.28, 0.28, 0.1));
+  const horns = [-1, 1].map((s) => T(R(paint(horn(0.06, 0.28, -0.25, 5), dark, 0.04, 26 + s), 0, 0, s * -0.45), s * 0.24, 0.3, 0.05));
   const teethU = fangRow(5, 0.4, 0.12, -0.1, 0.48, "#f0e8d0", 28);
   const teethL = fangRow(4, 0.32, 0.1, 0.08, 0.4, "#f0e8d0", 34, true);
   const headG = merge([skull, ...eyes, ...brow, ...horns, ...teethU]);
@@ -161,7 +163,8 @@ export function cragmaw(): ModelDef {
 
 /** Cragpup: smaller fire-lizard pup (Dodongo Jr. card). */
 export function cragpup(): ModelDef {
-  const hide = "#8a6a3a", dark = "#4a3418", belly = "#e0c070", eyeC = "#ff5020";
+  // CRAGP_FID2: warmer red pup matching Dodongo Jr. card
+  const hide = "#c04020", dark = "#6a2010", belly = "#f0d8a0", eyeC = "#ffe020";
   const body = paint2(blob(0.42, 0.32, 0.55, 1, 0.07, 10, 8), belly, hide, -0.35, 0.2, 1);
   const ridge = [0, 1, 2].map((i) => T(R(paint(horn(0.05, 0.16, -0.15, 4), dark, 0.06, 2 + i), -0.5, 0, 0), 0, 0.28, 0.25 - i * 0.22));
   const legs = [-1, 1].flatMap((s) => [
