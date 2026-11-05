@@ -12,6 +12,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { live } from "./live";
 import { beginRealm } from "./realms";
+import { hubDeepReturn } from "./fieldHub";
 import { sparkAt } from "./fx";
 import { DEEP_FLOOR, GLADES } from "./deepShape";
 import { collideRootArch, RootArch, stepRootArch, stepRootsCine } from "./rootArch";
@@ -197,10 +198,17 @@ export function stepDeep(dt: number, talk: boolean) {
     if (Math.hypot(live.x - m.x, live.z - m.z) < 1.15) {
       sfx.creak();
       if (l.to === "home") {
-        // Out of the home wood's south log, facing in.
-        const dd = { x: Math.sin(DEEP_A), z: Math.cos(DEEP_A) };
-        beginRealm("surface", "", DEEP_IN.x - dd.x * 3, DEEP_IN.z - dd.z * 3, Math.atan2(dd.x, dd.z));
-        void FOREST;
+        // Run 177 FIELD_HUB: if Mossy Hollow was entered from Numeria Field's south gap, that gap is the way back.
+        if (hubDeepReturn.on) {
+          const r = hubDeepReturn;
+          hubDeepReturn.on = false;
+          beginRealm("surface", "Numeria Field", r.x, r.z, r.yaw, true);
+        } else {
+          // Out of the home wood's south log, facing in.
+          const dd = { x: Math.sin(DEEP_A), z: Math.cos(DEEP_A) };
+          beginRealm("surface", "", DEEP_IN.x - dd.x * 3, DEEP_IN.z - dd.z * 3, Math.atan2(dd.x, dd.z));
+          void FOREST;
+        }
       } else {
         const tg: Glade = GLADES[l.to]!;
         const back = LOGS.find((b) => b.g === l.to && b.to === l.g)!;

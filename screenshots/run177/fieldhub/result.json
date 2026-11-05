@@ -1,0 +1,9 @@
+{
+  "fails": 0,
+  "log": [
+    "PASS north-load {\"realm\":\"surface\",\"name\":\"The Mountain Pass\",\"fade\":0,\"warp\":false,\"x\":-6,\"z\":266.6,\"nearOk\":true}",
+    "PASS east-load {\"realm\":\"sled\",\"name\":\"Sled Hill\",\"fade\":0,\"warp\":false,\"x\":4400,\"z\":4315.1,\"nearOk\":true}",
+    "PASS south-load {\"realm\":\"deepwood\",\"name\":\"Mossy Hollow\",\"fade\":0,\"warp\":false,\"x\":6000,\"z\":5992.6,\"nearOk\":true}",
+    "PASS west-load {\"realm\":\"surface\",\"name\":\"The Veil Pool\",\"fade\":0,\"warp\":false,\"x\":-323.6,\"z\":-148,\"nearOk\":true}"
+  ]
+}

@@ -26,6 +26,7 @@ import {
   ridgeDist,
   type Opening,
 } from "./ridgeData";
+import { HUB_EXIT_IDS } from "./fieldHub";
 import { useDisposable } from "./useDisposable";
 
 function yawOut(a: number) {
@@ -436,8 +437,9 @@ export function Ridges() {
       {OPENINGS.map((o) => (
         <Arch key={o.id} o={o} r={ellipseR(o.a, RIDGE_RX, RIDGE_RZ)} />
       ))}
-      {/* Run 116: the cave openings lead on into the hidden west (ridgeData.hiddenWest), no rockfall there. */}
-      {OPENINGS.filter((o) => o.kind !== "cave").map((o) => (
+      {/* Run 116: cave openings lead into the hidden west (no rockfall). Run 177 FIELD_HUB: north/east/south/west
+          fade-load real areas, so their rockfall dead-ends are gone too. */}
+      {OPENINGS.filter((o) => o.kind !== "cave" && !HUB_EXIT_IDS.has(o.id)).map((o) => (
         <Rockfall key={`r${o.id}`} o={o} />
       ))}
       {BACKDROP.map((p) => (

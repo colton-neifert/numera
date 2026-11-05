@@ -145,6 +145,16 @@ export function ridgeLift(_x: number, _z: number) {
   return 0;
 }
 
+
+/** Run 177 FIELD_HUB: ground past the ring that fade-load exits land in (mountain pass / Veil bank). */
+export function hubLand(x: number, z: number) {
+  // North: Mountain Pass / range trail past the ring.
+  if (z > 240 && z < 460 && x > -380 && x < 380) return true;
+  // West: Veil Pool east bank + return disk (belt past the tight VEIL hiddenWest pad).
+  if (x > -360 && x < -280 && z > -180 && z < -120) return true;
+  return false;
+}
+
 export function collideRidge(nx: number, nz: number): { x: number; z: number } | null {
   const dx = nx - RIDGE_C.x;
   const dz = nz - RIDGE_C.z;
@@ -163,9 +173,9 @@ export function collideRidge(nx: number, nz: number): { x: number; z: number } |
   const rad0 = ellipseR(a, RIDGE_RX, RIDGE_RZ);
   const outer = rad0 + RIDGE_THICK;
   if (dist > outer + 0.2) {
-    if (hiddenWest(nx, nz)) return null;
-    // Out of the hidden west onto ground past the ring that leads nowhere: stop at its edge, don't fling.
-    if (hiddenWest(live.x, live.z)) return { x: live.x, z: live.z };
+    if (hiddenWest(nx, nz) || hubLand(nx, nz)) return null;
+    // Out of the hidden west / hub land onto ground past the ring that leads nowhere: stop at its edge, don't fling.
+    if (hiddenWest(live.x, live.z) || hubLand(live.x, live.z)) return { x: live.x, z: live.z };
     const gate = OPENINGS.find((o) => o.kind !== "climb" && Math.abs(angDiff(a, o.a)) < o.half * 0.9);
     // Through an opening the pocket ends at the rockfall drawn by ridges.tsx (Rockfall, POCKET = 20 m).
     const limit = gate ? outer + 20 : outer + 0.45;

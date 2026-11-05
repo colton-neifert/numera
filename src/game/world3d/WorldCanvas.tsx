@@ -217,6 +217,7 @@ import { stallCamProbe, collideCastle, stepCastleShop } from "./castleYard";
 import { MarketTown, collideMarket, marketCamOn, marketLaneCam, MARKET_CAM, marketArrive } from "./market";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
+import { watchFieldHub } from "./fieldHub";
 import { collideFieldProps } from "./oakField";
 import { darkWorld } from "./darkProps";
 import { HipLantern, RelicHazards } from "./relicPlay";
@@ -4559,6 +4560,7 @@ function Player({
       watchCastleField();
       if (onSurface()) watchWallPath(!live.swim && !live.sled && !live.balloonRide);
       watchRidgeGate();
+      watchFieldHub();
       watchRangeGate();
       watchChart();
       tickEvents(dt);
