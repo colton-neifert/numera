@@ -2,7 +2,7 @@
  * Run 177 COMPENDIUM batch 9 (scary): Blastbloom, Bomblet, Blaze Jelly, Frost Jelly, Tidemage, Stonemage.
  */
 import * as THREE from "three";
-import { blob, eye, horn, lathe, limb, merge, paint, paint2, petal } from "./foeGeo";
+import { surf, blob, eye, horn, lathe, limb, merge, paint, paint2, petal } from "./foeGeo";
 import type { ModelDef } from "./foeModels";
 
 type G = THREE.BufferGeometry;
@@ -79,23 +79,22 @@ export function bomblet(): ModelDef {
 
 /** Blaze Jelly: flaming orange blob (Flame Chuchu card). Wait for the flame to go out, then cut. */
 export function blazejelly(): ModelDef {
-  const jelly = "#e05018", dark = "#8a2008", flame = "#ffe040", eyeC = "#ffe020";
-  const body = paint2(blob(0.42, 0.4, 0.42, 1, 0.08), "#ff8030", jelly, -0.3, 0.25, 1);
-  const crest = T(paint(blob(0.22, 0.28, 0.22, 2, 0.08), flame, 0.1, 2), 0, 0.48, 0);
-  const tongues = [0, 1, 2, 3, 4].map((i) => {
-    const a = (i / 5) * Math.PI * 2;
-    const g = paint(blob(0.08, 0.22, 0.08, 3 + i, 0.05), i % 2 ? flame : "#ff6020", 0.08, 3 + i);
-    return T(g, Math.sin(a) * 0.22, 0.45 + (i % 2) * 0.08, Math.cos(a) * 0.22);
+  // BLAZE_FID: Flame Chuchu — soft orange gelatin blob, flame crown, big white glow eyes, jagged dark mouth (no ears/spikes/angry brow)
+  const jelly = "#e05018", flame = "#ffe040", hot = "#ff8030";
+  const body = surf(paint2(blob(0.44, 0.38, 0.42, 1, 0.1), hot, jelly, -0.25, 0.3, 1), "wet");
+  const crest = T(surf(paint(blob(0.18, 0.22, 0.16, 2, 0.1), flame, 0.12, 2), "ember"), 0, 0.42, 0);
+  const tongues = [0, 1, 2].map((i) => {
+    const a = -0.6 + i * 0.6;
+    const g = surf(paint(blob(0.07, 0.16 + (i % 2) * 0.05, 0.07, 3 + i, 0.06), i % 2 ? flame : "#ff6020", 0.1, 3 + i), "ember");
+    return T(g, Math.sin(a) * 0.12, 0.4 + (i % 2) * 0.06, Math.cos(a) * 0.08);
   });
-  const eyes = [-1, 1].flatMap((s) => eye(0.08, eyeC, "#200800", 8 + s, s).map((g) => T(g, s * 0.14, 0.1, 0.35)));
-  const brow = T(paint(blob(0.24, 0.04, 0.05, 10, 0), dark, 0.03, 10), 0, 0.2, 0.35);
-  const teeth = fangRow(4, 0.2, 0.08, -0.12, 0.38, "#f8f0d0", 11);
-  const spikes = [-1, 1].map((s) => T(R(paint(horn(0.05, 0.16, 0, 4), dark, 0.04, 15 + s), 0.3, 0, s * -0.4), s * 0.35, 0.15, 0.1));
-  const bodyG = merge([body, crest, ...tongues, ...eyes, brow, ...teeth, ...spikes]);
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.1, 0.12, 0.05, 8 + s, 0, 10, 6), "#fff8e0", 0.03, 8), "glow"), s * 0.13, 0.08, 0.36));
+  const mouth = T(paint(blob(0.14, 0.05, 0.06, 10, 0.02), "#3a0a08", 0.03, 10), 0, -0.05, 0.38);
+  const bodyG = merge([body, crest, ...tongues, ...eyes, mouth]);
   return {
-    height: 0.95,
+    height: 0.9,
     parts: [
-      { name: "body", geo: bodyG, at: [0, 0.4, 0] },
+      { name: "body", geo: bodyG, at: [0, 0.38, 0] },
       { name: "leg0", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "leg1", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "leg2", geo: stub(), at: [0, 0, 0], parent: "body" },
@@ -106,22 +105,21 @@ export function blazejelly(): ModelDef {
 
 /** Frost Jelly: icy blue blob (Ice Chuchu card). Fire, then cut. */
 export function frostjelly(): ModelDef {
-  const jelly = "#40a0e0", dark = "#184868", ice = "#c8f0ff", eyeC = "#80e8ff";
-  const body = paint2(blob(0.42, 0.4, 0.42, 1, 0.08), ice, jelly, -0.3, 0.25, 1);
-  const crest = T(paint(blob(0.22, 0.26, 0.2, 2, 0.06), ice, 0.08, 2), 0, 0.46, 0);
-  const crystals = [0, 1, 2, 3, 4].map((i) => {
-    const a = (i / 5) * Math.PI * 2;
-    return T(R(paint(horn(0.05, 0.2, -0.2, 5), ice, 0.05, 3 + i), -0.5, a, 0), Math.sin(a) * 0.22, 0.32, Math.cos(a) * 0.22);
+  // FROSTJ_FID: Ice Chuchu — soft blue gelatin blob, ice crest, big white glow eyes, jagged dark mouth
+  const jelly = "#40a0e0", ice = "#c8f0ff";
+  const body = surf(paint2(blob(0.44, 0.38, 0.42, 1, 0.1), ice, jelly, -0.25, 0.3, 1), "wet");
+  const crest = T(surf(paint(blob(0.18, 0.2, 0.16, 2, 0.08), ice, 0.1, 2), "wet"), 0, 0.4, 0);
+  const crystals = [0, 1, 2].map((i) => {
+    const a = -0.5 + i * 0.5;
+    return T(R(surf(paint(horn(0.04, 0.14, -0.15, 5), ice, 0.05, 3 + i), "wet"), -0.4, a, 0), Math.sin(a) * 0.1, 0.36, Math.cos(a) * 0.06);
   });
-  const eyes = [-1, 1].flatMap((s) => eye(0.08, eyeC, "#041018", 9 + s, s).map((g) => T(g, s * 0.14, 0.1, 0.35)));
-  const brow = T(paint(blob(0.24, 0.04, 0.05, 11, 0), dark, 0.03, 11), 0, 0.2, 0.35);
-  const teeth = fangRow(4, 0.2, 0.08, -0.12, 0.38, "#e8f8ff", 12);
-  const spikes = [-1, 1].map((s) => T(R(paint(horn(0.05, 0.14, 0, 4), dark, 0.04, 16 + s), 0.3, 0, s * -0.4), s * 0.35, 0.15, 0.1));
-  const bodyG = merge([body, crest, ...crystals, ...eyes, brow, ...teeth, ...spikes]);
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.1, 0.12, 0.05, 9 + s, 0, 10, 6), "#e8f8ff", 0.03, 9), "glow"), s * 0.13, 0.08, 0.36));
+  const mouth = T(paint(blob(0.14, 0.05, 0.06, 11, 0.02), "#041018", 0.03, 11), 0, -0.05, 0.38);
+  const bodyG = merge([body, crest, ...crystals, ...eyes, mouth]);
   return {
-    height: 0.95,
+    height: 0.9,
     parts: [
-      { name: "body", geo: bodyG, at: [0, 0.4, 0] },
+      { name: "body", geo: bodyG, at: [0, 0.38, 0] },
       { name: "leg0", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "leg1", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "leg2", geo: stub(), at: [0, 0, 0], parent: "body" },
