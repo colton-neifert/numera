@@ -16,7 +16,6 @@ import { pushAabb } from "./house";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { N64Sign, N64Well, Flame } from "./actors";
-import { quietKept } from "./quietFlag";
 import { TownSigns } from "./signs";
 import { lamb as stdLamb, type MatKind } from "./mats";
 import { sampleH } from "./lush/grid";
@@ -34,6 +33,8 @@ export const FIRE_PIT = { ...vPull(VX, VZ + 8) };
 export { WELL_AT, WELL_TWO };
 export const FOUNTAIN = { ...vPull(VX + 2, VZ - 18) };
 export const PADDOCK = { ...vPull(VX + 28, VZ + 24) };
+/** Bramble's farm lot (matches townLife FARM_AT). */
+export const FARM_LOT = { ...vPull(50, -98) };
 export const WAGON_AT = { ...vPull(VX + 16, VZ - 6) };
 export const HAY = { ...vPull(VX - 16, VZ + 18) };
 export const STALL = vWorld(18, -42);
@@ -114,48 +115,29 @@ function pushRing(x: number, z: number, cx: number, cz: number, r: number) {
 
 export type FenceSeg = { ax: number; az: number; bx: number; bz: number; gate?: { t: number; w: number } };
 
-/** Set true if MeadowFences is mounted again. */
-export const FENCES_DRAWN = false;
+/** Run 177 OAKSTEAD outdoor polish: MeadowFences draws the sheep pen + farmyard only (no retired-cottage runs). */
+export const FENCES_DRAWN = true;
 export function allFenceRuns(): FenceSeg[] {
-  const pip = vWorld(-24, -66);
-  const yours = vWorld(0, -50);
-  const nana = vWorld(24, -66);
-  const oak4 = vWorld(8, -96);
-  const oak2 = vWorld(14, -74);
-  const oak6 = vWorld(22, -90);
-  const wren = vWorld(-14, -74);
   const px = PADDOCK.x;
   const pz = PADDOCK.z;
-  return [
-    { ax: pip.x - 6.2, az: pip.z + 5.4, bx: pip.x + 6.2, bz: pip.z + 5.4, gate: { t: 0.5, w: 2.2 } },
-    { ax: pip.x - 6.2, az: pip.z + 5.4, bx: pip.x - 6.2, bz: pip.z - 5.0 },
-    { ax: pip.x + 6.2, az: pip.z + 5.4, bx: pip.x + 6.2, bz: pip.z - 5.0 },
-    { ax: pip.x - 7.4, az: pip.z - 6.6, bx: pip.x + 7.2, bz: pip.z - 6.6 },
-    { ax: yours.x - 6.4, az: yours.z + 5.6, bx: yours.x + 6.4, bz: yours.z + 5.6, gate: { t: 0.5, w: 2.4 } },
-    { ax: yours.x - 6.4, az: yours.z + 5.6, bx: yours.x - 6.4, bz: yours.z - 5.2 },
-    { ax: yours.x + 6.4, az: yours.z + 5.6, bx: yours.x + 6.4, bz: yours.z - 5.2 },
-    { ax: yours.x - 7.1, az: yours.z - 6.4, bx: yours.x + 7.1, bz: yours.z - 6.4 },
-    { ax: nana.x - 5.8, az: nana.z + 5.2, bx: nana.x + 5.8, bz: nana.z + 5.2, gate: { t: 0.48, w: 2.1 } },
-    { ax: nana.x - 5.8, az: nana.z + 5.2, bx: nana.x - 5.8, bz: nana.z - 4.8 },
-    { ax: oak4.x - 5.6, az: oak4.z + 6.4, bx: oak2.x - 4.2, bz: oak2.z + 6.2 },
-    { ax: oak4.x - 6.4, az: oak4.z + 5.2, bx: oak4.x + 7.2, bz: oak4.z + 5.2, gate: { t: 0.55, w: 2.4 } },
-    { ax: oak4.x + 7.2, az: oak4.z + 5.2, bx: oak6.x + 6.4, bz: oak6.z + 4.4 },
-    { ax: oak6.x + 6.4, az: oak6.z + 4.4, bx: oak6.x + 6.4, bz: oak6.z - 5.2 },
-    { ax: wren.x - 5.4, az: wren.z + 5.0, bx: wren.x + 5.4, bz: wren.z + 5.0, gate: { t: 0.55, w: 2 } },
+  // Sheep pen around PADDOCK (gate on the west rail toward the square).
+  const pen: FenceSeg[] = [
     { ax: px - 6.9, az: pz - 6.2, bx: px + 6.9, bz: pz - 6.2 },
     { ax: px - 6.9, az: pz + 6.2, bx: px + 6.9, bz: pz + 6.2 },
-    { ax: px - 7.2, az: pz - 5.6, bx: px - 7.2, bz: pz + 5.6, gate: quietKept() ? { t: 0.5, w: 1.7 } : undefined },
-    { ax: px + 7.2, az: pz - 5.6, bx: px + 7.2, bz: pz - 1.15 },
-    { ax: px + 7.2, az: pz + 1.15, bx: px + 7.2, bz: pz + 5.6 },
-    { ax: 46.4, az: -104.2, bx: 58.6, bz: -104.2, gate: { t: 0.45, w: 2.4 } },
-    { ax: 46.4, az: -104.2, bx: 46.4, bz: -91.6 },
-    { ax: 58.6, az: -104.2, bx: 58.6, bz: -91.6 },
-    // Gate lined up with the farmhouse door (x 50); it sat 2.5 m east of it.
-    { ax: 46.4, az: -91.6, bx: 58.6, bz: -91.6, gate: { t: 0.295, w: 2.4 } },
-    { ax: 36.4, az: -57.8, bx: 48.2, bz: -57.8 },
-    { ax: 36.4, az: -57.8, bx: 36.4, bz: -44.6, gate: { t: 0.62, w: 2.2 } },
-    { ax: 48.2, az: -57.8, bx: 48.2, bz: -44.6 },
+    { ax: px - 7.2, az: pz - 5.6, bx: px - 7.2, bz: pz + 5.6, gate: { t: 0.5, w: 1.9 } },
+    { ax: px + 7.2, az: pz - 5.6, bx: px + 7.2, bz: pz + 5.6 },
   ];
+  // Bramble's farmyard around the pulled FARM lot (was hard-coded to pre-shrink 50,-98).
+  const fx = FARM_LOT.x;
+  const fz = FARM_LOT.z;
+  const farm: FenceSeg[] = [
+    { ax: fx - 6.2, az: fz - 6.4, bx: fx + 6.2, bz: fz - 6.4, gate: { t: 0.45, w: 2.4 } },
+    { ax: fx - 6.2, az: fz - 6.4, bx: fx - 6.2, bz: fz + 5.8 },
+    { ax: fx + 6.2, az: fz - 6.4, bx: fx + 6.2, bz: fz + 5.8 },
+    // Gate on the north rail, lined up with the farmhouse door.
+    { ax: fx - 6.2, az: fz + 5.8, bx: fx + 6.2, bz: fz + 5.8, gate: { t: 0.5, w: 2.4 } },
+  ];
+  return [...pen, ...farm];
 }
 
 function collideFenceSeg(
@@ -224,8 +206,7 @@ export function collideVillage(nx: number, nz: number, _sprint = false): { x: nu
   apply(pushAabb(x, z, WAGON_AT.x, WAGON_AT.z, 1.15, 0.55, 0.28), "wagon");
   apply(pushAabb(x, z, HAY.x, HAY.z, 0.7, 0.55, 0.28), "hay");
   for (const c of fireChairs) apply(pushRing(x, z, c.x, c.z, 0.32), "chair");
-  // Run 156 WALL_AUDIT: no fence art is mounted for these runs any more (MeadowFences is unused; a raycast sweep found
-  // none of the 27 runs drawn), so they were invisible walls all over the village. Solid only if drawn again.
+  // Run 177 OAKSTEAD outdoor polish: solid matches drawn pen + farmyard rails (FENCES_DRAWN).
   for (const s of FENCES_DRAWN ? allFenceRuns() : []) {
     apply(collideFenceSeg(x, z, s.ax, s.az, s.bx, s.bz, 0.42, s.gate), "fence");
   }
@@ -1218,7 +1199,7 @@ export function Village({ worldId }: { worldId: WorldId }) {
       <PaddockRails />
       <Wagon />
       <HayBale />
-      <MillHouse />
+      {/* Run 177 OAKSTEAD outdoor polish: mill prop retired with the mill house. */}
       <N64Sign {...vPull(VX + 4, VZ + 22)} />
     </group>
   );

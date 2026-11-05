@@ -193,9 +193,11 @@ const NPCS_RAW: NpcDef[] = [
     id: "mira",
     name: "Mira",
     world: "meadow",
-    x: -24.2,
-    z: -80.8,
-    facing: 0.4,
+    // Run 177 OAKSTEAD outdoor polish: west lawn by the apples, facing the square (worldAt).
+    worldAt: true,
+    x: -18.5,
+    z: -92.0,
+    facing: 0.55,
     chore: "pick",
     look: L("#3d7a48", "#c9a227", { hair: "#6a3a22", mouth: "smile", longHair: true, shirt: "#efe6d4", kit: "pinafore", prop: "basket", lashes: "long", build: "slim", hairStyle: "braid", scarf: "#c45c38" }),
     lines: ({ name }) => [
@@ -231,9 +233,11 @@ const NPCS_RAW: NpcDef[] = [
     id: "tallow",
     name: "Tallow",
     world: "meadow",
-    x: 4,
-    z: -108,
-    facing: 2.2,
+    // Run 177 OAKSTEAD outdoor polish: on the green, facing the well/square (worldAt).
+    worldAt: true,
+    x: 3.2,
+    z: -104.5,
+    facing: 0.15,
     kid: true,
     look: L("#5a3a22", "#c9a227", { hair: "#6a4224", skin: "#f0c8a8", pants: "#3a3228", shirt: "#efe6d4", kit: "vest", eyeShape: "round" }),
     lines: ({ name }) => [
@@ -269,9 +273,11 @@ const NPCS_RAW: NpcDef[] = [
     id: "nora",
     name: "Nora",
     world: "meadow",
-    x: 1.4,
-    z: -79.6,
-    facing: 2.4,
+    // Run 177 OAKSTEAD outdoor polish: by the well, facing the square (worldAt).
+    worldAt: true,
+    x: -2.2,
+    z: -88.5,
+    facing: 3.05,
     look: L("#8a3a38", "#c9a227", { hair: "#5a3a28", shirt: "#efe6d4", kit: "apron", apron: "#efe6d4", kerchief: "#c8b090", prop: "bread", longHair: true, pants: "#8a3a38", build: "stocky", hairStyle: "bun" }),
     lines: ({ name, hasOcarina, songs, quests }) => {
       const q = quests?.["nora-basket"] ?? 0;
@@ -676,9 +682,11 @@ const NPCS_RAW: NpcDef[] = [
     id: "cobb",
     name: "Cobb",
     world: "meadow",
-    x: 16,
-    z: -102,
-    facing: 1.2,
+    // Run 177 OAKSTEAD outdoor polish: counting sacks near the farm pad (worldAt).
+    worldAt: true,
+    x: 42.5,
+    z: -95.5,
+    facing: 2.8,
     look: L("#3a4a78", "#c9a227", { hair: "#3a2820", glasses: true, kit: "scholar", shirt: "#7a4a78", prop: "scroll", build: "tall", hairStyle: "parted" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name, quests }) => {
       const four = (quests?.["holt-four"] ?? 0) >= 1;
@@ -706,8 +714,10 @@ const NPCS_RAW: NpcDef[] = [
     id: "holt",
     name: "Holt",
     world: "meadow",
-    x: 18,
-    z: -100,
+    // Run 177 OAKSTEAD outdoor polish: by Bramble's farm gate, facing the yard (worldAt).
+    worldAt: true,
+    x: 38.8,
+    z: -94.2,
     facing: 3.4,
     look: L("#6a4a28", "#c9a227", { hair: "#4a3220", shirt: "#c8703a", kit: "overalls", hat: "beret", prop: "pitchfork", build: "heavy", hairStyle: "short" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name, quests }) => {
@@ -735,9 +745,11 @@ const NPCS_RAW: NpcDef[] = [
     id: "oak0",
     name: "Wren",
     world: "meadow",
-    x: -14,
-    z: -74,
-    facing: 0.8,
+    // Run 177 OAKSTEAD outdoor polish: front of Wren's cottage, facing the square (worldAt).
+    worldAt: true,
+    x: -10.9,
+    z: -97.2,
+    facing: -0.75,
     look: L("#6a4a28", "#c9a227", { hair: "#6a3a22", hairStyle: "bun", shirt: "#c89a3a", kit: "overalls" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name, cleared }) => [
       { speaker: "Wren", text: `${name}. Wipe your feet.` },
@@ -757,9 +769,11 @@ const NPCS_RAW: NpcDef[] = [
     id: "oak1",
     name: "Cole",
     world: "meadow",
-    x: -4,
-    z: -64,
-    facing: 2.1,
+    // Run 177 OAKSTEAD outdoor polish: front of Cole's cottage, facing the square (worldAt).
+    worldAt: true,
+    x: -3.1,
+    z: -89.5,
+    facing: -0.2,
     look: L("#4a5a38", "#c9a227", { hair: "#6a4228", shirt: "#6a6a68", kit: "vest" }),
     lines: ({ name, cleared }) => [
       { speaker: "Cole", text: `Oakstead is small, ${name}. I like it that way.` },
@@ -875,9 +889,10 @@ const NPCS_RAW: NpcDef[] = [
     id: "ash",
     name: "Ash",
     world: "meadow",
-    x: 22,
-    z: -86,
-    facing: -0.6,
+    // Run 177 OAKSTEAD outdoor polish: outside Ash's hall door, facing the square.
+    x: 12.5,
+    z: -79.2,
+    facing: 0.45,
     look: L("#5a3a22", "#c9a227", {
       hair: "#3a2418",
       pants: "#3a5a88",
@@ -1126,9 +1141,11 @@ const NPCS_RAW: NpcDef[] = [
     id: "tuck",
     name: "Tuck",
     world: "meadow",
-    x: 6,
-    z: -70,
-    facing: 1.4,
+    // Run 177 OAKSTEAD outdoor polish: east of the square path, facing the green (worldAt).
+    worldAt: true,
+    x: 8.5,
+    z: -96.0,
+    facing: 2.5,
     look: L("#6a4a28", "#c9a227", { hair: "#c8c0b4", hat: "beret", mustache: true, kit: "overalls", shirt: "#6a4a28" }),
     lines: ({ name, coins, coinsMax }) => {
       if ((coinsMax ?? 100) >= 200) {
@@ -1441,9 +1458,10 @@ const NPCS_RAW: NpcDef[] = [
     id: "bramble",
     name: "Bramble",
     world: "meadow",
-    // At the south edge of his crop rows, pitchfork in hand (he used to stand inside the farmhouse walls).
-    x: 58.2,
-    z: -100.9,
+    // Run 177 OAKSTEAD outdoor polish: south edge of crop rows at FARM_AT (worldAt).
+    worldAt: true,
+    x: 46.8,
+    z: -97.5,
     facing: 3.6,
     stay: true,
     look: L("#6a4a28", "#c9a227", { hair: "#4a3220", kit: "overalls", hat: "beret", prop: "pitchfork", shirt: "#efe6d4", kerchief: "#3a5a38" }),
@@ -2021,6 +2039,8 @@ export function npcsIn(world: WorldId): NpcDef[] {
     // Run 177 OAKSTEAD_SMALL: Gale's balloon is gone; hide her. Drop NPCs whose home building was retired.
     if (n.id === "gale") return false;
     if (n.indoor && !houseLive({ id: n.indoor, world: "meadow" })) return false;
+    // Run 177 OAKSTEAD outdoor polish: drop outdoor villagers tied to retired cottages / empty mill crowd.
+    if (["oak2", "oak3", "oak4", "oak5", "oak6", "pell"].includes(n.id)) return false;
     if (!n.kind || n.kind === "person") {
       if (live.house === "eatery") {
         const diners = ["pell", "cobb", "oak0", "oak1", "oak2", "oak4", "oak5", "oak6", "holt", "mira", "nora"];

@@ -2252,6 +2252,8 @@ export function MeadowArt() {
         <ShaderWarm />
         <MeadowRiver />
         <MeadowSheep />
+        {/* Run 177 OAKSTEAD outdoor polish: intentional sheep-pen + farmyard rails. */}
+        <MeadowFences />
         <MeadowChickens />
         <BroadTrees />
         <CastleWay /* Run 148 CASTLE_WAY */ />

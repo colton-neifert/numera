@@ -28,16 +28,14 @@ export const FARM_CROW = { x: FARM_AT.x + 6.4, z: FARM_AT.z + 3.2 };
 export function TownLife() {
   return (
     <group>
-      <ForgeYard />
+      {/* Run 177 OAKSTEAD outdoor polish: smith/manor/mill props retired with those houses. */}
       <FarmYard />
       <Chickens />
       <FarmPig />
       <NoticeBoard />
       <WaySigns />
-      <BoardedManor />
       <LostBasket />
       <FourthSack />
-      <MillBoards />
     </group>
   );
 }
