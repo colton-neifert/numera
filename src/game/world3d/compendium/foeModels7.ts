@@ -125,7 +125,8 @@ export function wrapwalker(): ModelDef {
 
 /** Tomb Shuffler: slow clay mummy (Mummy card). */
 export function tombshuffler(): ModelDef {
-  const clay = "#a89060", dark = "#5a4a30", wrap = "#d0c8a0", eyeC = "#ff7020";
+  // TOMB_FID: pale clay mummy + brighter wraps
+  const clay = "#b8a070", dark = "#5a4a30", wrap = "#ebe4c8", eyeC = "#ff8028";
   const torso = paint2(lathe([[0, 0], [0.34, 0.02], [0.44, 0.28], [0.46, 0.58], [0.38, 0.82], [0.26, 0.96], [0, 1.0]], 10), dark, clay, 0.1, 0.7, 1);
   const wraps = [0, 1, 2].map((i) => T(paint(lathe([[0.46, 0], [0.47, 0.07], [0.46, 0.09]], 10), wrap, 0.06, 2 + i), 0, 0.2 + i * 0.22, 0));
   const torsoG = merge([torso, ...wraps]);
