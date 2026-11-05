@@ -1,29 +1,32 @@
-Run 177 day block — 2026-11-05 ~12:39 PM CT (America/Chicago) — through 3 PM CT
+Run 177 day block — 2026-11-05 ~12:55 PM CT (America/Chicago) — through 3 PM CT
 
 DONE this block
-1) Hero polish 3 (HERO_FID3) — DONE
-   Wider shorter head + fuller crown hair, sleeveless green tunic over cream
-   longs, mid-flare faceted boot cuffs, vertical cape folds + shoulder wrap,
-   concept sword (wide steel leaf, gold diamond guard, hex pommel), gold
-   compass pendant facing camera, medium brown eyes.
-   Side-by-sides: screenshots/run177/hero-fid/side-*.png
-   Commit c1b0c4c · LIVE earlier; HEAD has later creature commits.
+1) Hero polish 3 (HERO_FID3) — DONE earlier (c1b0c4c)
 
 2) Creature fidelity (exact-match, one commit each + side-by-side) — IN PROGRESS
-   Mossgolem     3d1b31a  screenshots/run177/mossgolem-fid/side-by-side.png
-   Thornhulk     d8f06fe  screenshots/run177/thornhulk-fid/side-by-side.png
-   Whirlgust     41a7771  screenshots/run177/whirlgust-fid/side-by-side.png
-   Bubble Clutch cb61f14  screenshots/run177/bubbleclutch-fid/side-by-side.png
-   Finfolk Raider de7b24c screenshots/run177/finfolk-raider-fid/side-by-side.png
-   Tuskrump      ae78946  screenshots/run177/tuskrump-fid/side-by-side.png
-   Snapvine      7458ede  screenshots/run177/snapvine-fid/side-by-side.png
-   Hopplegs      82b6331  screenshots/run177/hopplegs-fid/side-by-side.png
-   Flitwing/Shellbug b3a461d sheets under *-fid/
-   (Finfolk Spearman was earlier: 152d86b screenshots/run177/finfolk-fid/)
+   Earlier today: Mossgolem, Thornhulk, Whirlgust, Bubble Clutch, Finfolk Raider,
+   Tuskrump, Snapvine, Hopplegs, Flitwing/Shellbug, Stingtail/Grit Ant/Webskitter,
+   Finfolk Spearman (152d86b).
+
+   This resume (~12:40–12:55 PM CT):
+   Hisslet      02ecf18  screenshots/run177/hisslet-fid/side-by-side.png
+                (teal+gold belly, slit pupils; parallel HISS_FID + this run deploy)
+   Grubgob      56b1320  screenshots/run177/grubgob-fid/side-by-side.png
+                (yellow-orange eyes, flat teeth, light loincloth+buckle, forehead horn;
+                 keeps v3 crouch / empty hands / hanging arms)
+   Magmahulk    bf1b798  screenshots/run177/magmahulk-fid/side-by-side.png
+                (darker charcoal rock, thinner bright lava cracks, bigger eyes)
+   Hogbrute     cfc38600 screenshots/run177/hogbrute-fid/side-by-side.png
+                (yellow horns vs Moblin card)
+   Rubblehulk   fd23e892 screenshots/run177/rubblehulk-fid/side-by-side.png
+                (sheet vs Rock Golem; HULK v3 solid body)
+
+   Also shipped by parallel day work this hour: Lanternwisp, Gulpblob, Dashclaw, Rookbeak.
 
 CHECKS
-- tsc clean; npm test 431/431; save round-trip RESULT ok (hero pass)
-- LIVE https://numera.hppth.com @ HEAD (deploy after each creature)
+- tsc clean on ship; npm test 431/431 when src changed
+- LIVE https://numera.hppth.com @ HEAD after each deploy-hp.sh
 
 NEXT (continue to 3 PM CT)
-- More compendium creatures one-per-commit with side-by-sides
+- More missing *-fid/side-by-side.png: Coilcrusher, Cairntitan, Snapshell/Boulderback,
+  Ropesnap, Brambleback, Ironback, Buzzbee, Needlewasp, Rattlebones, Stonesentry, etc.
