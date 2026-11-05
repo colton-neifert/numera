@@ -7,6 +7,7 @@ import { memo, useEffect, useRef } from "react";
 import { live } from "../world3d/live";
 import { pathU, standingInWater, VX, VZ, VR } from "../world3d/field";
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, RIDGE_THICK, ellipseR } from "../world3d/ridgeData";
+import { HUB_EXITS, hubSignSpot } from "../world3d/fieldHub";
 import { CASTLE_FIELD, castleFieldD } from "../world3d/field";
 
 const X0 = -280;
@@ -129,6 +130,26 @@ export const Minimap = memo(function Minimap({ show, size = 112 }: { show: boole
         g.font = `bold ${Math.round(s * 0.11)}px sans-serif`;
         g.textAlign = "center";
         g.fillText("N", s / 2, s * 0.13);
+        // Run 177 FIELD_HUB: ridge-exit ticks (short labels) when they sit inside the current map window.
+        if ((!live.realm || live.realm === "surface") && !live.house) {
+          g.font = `bold ${Math.max(8, Math.round(s * 0.07))}px sans-serif`;
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          for (const e of HUB_EXITS) {
+            const p = hubSignSpot(e.id);
+            const mx = s / 2 + ((p.x - live.x) / span) * s;
+            const mz = s / 2 + ((p.z - live.z) / span) * s;
+            const dx = mx - s / 2, dz = mz - s / 2;
+            if (dx * dx + dz * dz > (s / 2 - 6) * (s / 2 - 6)) continue;
+            g.fillStyle = "rgba(255, 230, 140, 0.95)";
+            g.beginPath();
+            g.arc(mx, mz, Math.max(2.2, s * 0.018), 0, Math.PI * 2);
+            g.fill();
+            const label = e.name.replace(/^The\s+/, "").split(" ")[0]!.slice(0, 6);
+            g.fillStyle = "rgba(255, 245, 200, 0.9)";
+            g.fillText(label, mx, mz - s * 0.055);
+          }
+        }
         // Player arrow.
         g.save();
         g.translate(s / 2, s / 2);

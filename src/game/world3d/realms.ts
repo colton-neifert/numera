@@ -1,5 +1,17 @@
 import { live } from "./live";
 
+/** Optional leave redirect (field hub round-trip). Set by fieldHub; avoids a circular import. */
+export type LeaveRedirect = (
+  x: number,
+  z: number,
+  yaw: number,
+  name: string,
+) => { x: number; z: number; yaw: number; name: string } | null;
+let leaveRedirect: LeaveRedirect | null = null;
+export function setRealmLeaveRedirect(fn: LeaveRedirect | null) {
+  leaveRedirect = fn;
+}
+
 /** A cave is not "Oakstead, but lower." It is another world that you walk into. */
 export const MOUTH = { x: -86, z: -16 };
 export const CAVE_AT = { x: 2400, z: 2400 };
@@ -10,6 +22,16 @@ export function onSurface() {
 
 export function beginRealm(realm: string, name: string, x: number, z: number, yaw: number, walk = false) {
   if (live.realmWarp || live.roomWarp) return;
+  if (realm === "surface" && leaveRedirect) {
+    const r = leaveRedirect(x, z, yaw, name);
+    if (r) {
+      x = r.x;
+      z = r.z;
+      yaw = r.yaw;
+      name = r.name || name;
+      walk = true;
+    }
+  }
   live.realmWarp = { t: 0, phase: "out", x, z, yaw, realm, name, walk };
 }
 

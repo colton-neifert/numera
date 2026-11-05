@@ -27,6 +27,7 @@ import {
   type Opening,
 } from "./ridgeData";
 import { HUB_EXIT_IDS } from "./fieldHub";
+import { HubSigns } from "./hubSigns";
 import { useDisposable } from "./useDisposable";
 
 function yawOut(a: number) {
@@ -431,6 +432,7 @@ export function Ridges() {
   return (
     <group>
       <RidgeRocks />
+      <HubSigns />
       <LushRiver pts={WEST_BROOK} w={2.6} bank={0.35} />
       <SpringHead pts={WEST_BROOK} half={1.3} bank={0.35} />
       <SpringHead pts={WEST_BROOK} half={1.3} bank={0.35} sink />

@@ -182,6 +182,7 @@ export function stepSled(dt: number, talk: boolean) {
   }
   // Leave by the bottom tunnel.
   if (!live.sled && !live.realmWarp && Math.abs(live.x - SLED.x) < 1.6 && live.z > SLED_END - 0.6) {
+    // Run 177 FIELD_HUB: surface redirect lands at the east hub cut when armed.
     beginRealm("surface", "", SLED_GATE.x - 4.2, SLED_GATE.z, Math.PI / 2);
     pinRun.cur = null;
     return took;

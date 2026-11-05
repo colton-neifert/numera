@@ -124,6 +124,7 @@ function stepMarket() {
     }
   } else if (live.realm === "market") {
     const z = lz(live.z);
+    // Run 177 FIELD_HUB: south-lane leave redirects to the se hub cut when armed.
     if (z < SOUTH_LANE.end) beginRealm("surface", "", 0, GATE_IN.z0 - 1.6, 0);
     else if (z > NORTH_LANE.end) beginRealm("surface", "", 0, GATE_OUT.z1 + 2.2, Math.PI);
   }

@@ -81,6 +81,8 @@ export type SaveData = {
   mailCustom?: { id: string; from: string; lines: string[] }[];
   mystery?: MysteryState | null;
   place?: { world: WorldId; x: number; z: number; house: string | null; v?: number } | null;
+  /** Run 177 FIELD_HUB: last Numeria Field ridge cut (Continue fallback). */
+  lastExit?: { id: string; x: number; z: number; yaw: number } | null;
   /** Where the horse was left away from her paddock; null/missing = at home in the paddock. */
   horse?: { x: number; z: number } | null;
   /** Run 122: where Gale's balloon was parked (after a ride); null/missing = its home field (RIDE_AT). */
@@ -181,6 +183,7 @@ export function emptySave(name = ""): SaveData {
     mailCustom: [],
     mystery: rollMystery(),
     kitGiven: false,
+    lastExit: null,
   };
 }
 
@@ -325,6 +328,7 @@ export function snapshotSave(): SaveData {
     mystery: s.mystery ?? null,
     // Run 157 VILLAGE_SHRINK: v 2 = written on the shrunk Oakstead map (older places get pulled in on load).
     place: placeIsSafe(live.place, dryGround) ? { ...live.place!, v: 2 } : null,
+    lastExit: live.lastExit ? { ...live.lastExit } : null,
     horse: horseSpotIsSafe(live.horseLeft, horseGround) ? { x: live.horseLeft!.x, z: live.horseLeft!.z } : null,
     balloon: balloonSpot(),
     kitGiven: Boolean(s.kitGiven),
@@ -453,6 +457,7 @@ export function loadSlot(i: number) {
     lastResult: null,
   });
   live.place = data.place ?? null;
+  live.lastExit = data.lastExit ?? null;
   restoreHorse(data.horse);
   restoreBalloon(data.balloon);
   live.bossTitle = null;
@@ -543,6 +548,7 @@ export function continueSlot() {
     lastResult: null,
   });
   live.place = data.place ?? null;
+  live.lastExit = data.lastExit ?? null;
   restoreHorse(data.horse);
   restoreBalloon(data.balloon);
   live.bossTitle = null;
@@ -570,6 +576,7 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
     lastResult: null,
   });
   live.place = null;
+  live.lastExit = null;
   restoreHorse(null);
   restoreBalloon(null);
   live.bossTitle = null;
@@ -588,7 +595,11 @@ function dryGround(world: string, x: number, z: number) {
 }
 
 export function enterSavedPlace() {
-  const place = placeIsSafe(live.place, dryGround) ? live.place : null;
+  let place = placeIsSafe(live.place, dryGround) ? live.place : null;
+  // Run 177 FIELD_HUB: missing/unsafe place → resume at last field exit cut, else a safe field spawn.
+  if (!place && live.lastExit && Number.isFinite(live.lastExit.x) && Number.isFinite(live.lastExit.z)) {
+    place = { world: "meadow", x: live.lastExit.x, z: live.lastExit.z, house: null };
+  }
   live.place = place;
   if (place && place.world) {
     live.bossTitle = null;

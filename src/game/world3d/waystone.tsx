@@ -1126,6 +1126,7 @@ export function stepWaystone(dt: number) {
   if (lz < -WAY_R - 0.6 && Math.abs(lx) < WAY_GAP_HALF + 0.2) {
     sfx.creak();
     live.yaw = 0; // walk on out through the slot
+    // Run 177 FIELD_HUB: surface redirect lands at the ne hub cut when armed.
     beginRealm("surface", "", GAP_OUT.x, GAP_OUT.z, GAP_OUT.yaw, true);
     return;
   }

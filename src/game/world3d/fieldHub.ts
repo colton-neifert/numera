@@ -5,7 +5,7 @@
 import { GLADES } from "./deepShape";
 import { live } from "./live";
 import { PASS } from "./rangeData";
-import { beginRealm, onSurface } from "./realms";
+import { beginRealm, onSurface, setRealmLeaveRedirect, CAVE_AT } from "./realms";
 import {
   OPENINGS,
   RIDGE_C,
@@ -17,6 +17,8 @@ import {
 } from "./ridgeData";
 import { SLED, SLED_TOP } from "./sledShape";
 import { sfx } from "../audio";
+import { WAY_SPAWN } from "./waystoneShape";
+import { MARKET } from "./marketShape";
 
 export type HubExit = {
   id: string;
@@ -44,27 +46,63 @@ function yawRad(a: number, outward: boolean) {
 /** Which surface hub exit landed us outside the ring (so its return disk only arms then). */
 export const hubSurfaceFrom = { id: "" };
 
-/** When Mossy Hollow was entered from the Field south gap, the home-wood log returns here instead. */
-export const hubDeepReturn = {
+/**
+ * Run 177 FIELD_HUB: when a non-surface hub cut loads a realm, its native way home lands at this field cut
+ * instead of the old gate (sled tunnel, waystone gap, cave mouth, market lane, deepwood log).
+ */
+export const hubReturn = {
   on: false,
+  id: "",
   x: 0,
   z: 0,
   yaw: 0,
 };
+
+/** @deprecated alias — deepwood still imports hubDeepReturn */
+export const hubDeepReturn = hubReturn;
+
+/** Field-side resume spot for Continue when place is missing/unsafe. */
+export type LastExit = { id: string; x: number; z: number; yaw: number };
+
+export function fieldHome(id: string): LastExit {
+  const o = opening(id);
+  const p = edge(o.a, -7.5);
+  return { id, x: p.x, z: p.z, yaw: yawRad(o.a, false) };
+}
+
+export function armHubReturn(id: string) {
+  const h = fieldHome(id);
+  hubReturn.on = true;
+  hubReturn.id = h.id;
+  hubReturn.x = h.x;
+  hubReturn.z = h.z;
+  hubReturn.yaw = h.yaw;
+  noteLastExit(h);
+}
+
+export function takeHubReturn(): LastExit | null {
+  if (!hubReturn.on) return null;
+  const r = { id: hubReturn.id, x: hubReturn.x, z: hubReturn.z, yaw: hubReturn.yaw };
+  hubReturn.on = false;
+  hubReturn.id = "";
+  return r;
+}
+
+export function noteLastExit(h: LastExit) {
+  live.lastExit = { id: h.id, x: h.x, z: h.z, yaw: h.yaw };
+}
 
 function opening(id: string) {
   return OPENINGS.find((o) => o.id === id)!;
 }
 
 const north = opening("north");
-const south = opening("south");
 const west = opening("west");
 
 const northHome = edge(north.a, -7.5);
-const southHome = edge(south.a, -7.5);
 const westHome = edge(west.a, -7.5);
 
-export const HUB_EXIT_IDS = new Set(["north", "east", "south", "west"]);
+export const HUB_EXIT_IDS = new Set(["north", "east", "south", "west", "ne", "nw", "se"]);
 
 export const HUB_EXITS: HubExit[] = [
   {
@@ -74,6 +112,7 @@ export const HUB_EXITS: HubExit[] = [
     triggerOut: 2.4,
     start: () => {
       hubSurfaceFrom.id = "north";
+      noteLastExit(fieldHome("north"));
       sfx.wind();
       beginRealm("surface", "The Mountain Pass", PASS[0]!.x, PASS[0]!.z + 5, Math.PI, true);
     },
@@ -93,6 +132,7 @@ export const HUB_EXITS: HubExit[] = [
     halfMul: 0.72,
     triggerOut: 2.4,
     start: () => {
+      armHubReturn("east");
       sfx.wind();
       beginRealm("sled", "Sled Hill", SLED.x, SLED_TOP + 1.5, Math.PI, true);
     },
@@ -104,10 +144,7 @@ export const HUB_EXITS: HubExit[] = [
     triggerOut: 2.4,
     start: () => {
       const g = GLADES[0]!;
-      hubDeepReturn.on = true;
-      hubDeepReturn.x = southHome.x;
-      hubDeepReturn.z = southHome.z;
-      hubDeepReturn.yaw = yawRad(south.a, false);
+      armHubReturn("south");
       sfx.creak();
       beginRealm("deepwood", g.name, g.x, g.z - (g.r - 6), Math.PI, true);
     },
@@ -119,6 +156,7 @@ export const HUB_EXITS: HubExit[] = [
     triggerOut: 2.4,
     start: () => {
       hubSurfaceFrom.id = "west";
+      noteLastExit(fieldHome("west"));
       sfx.wind();
       // Veil pool (-332,-148). Land on the east bank (west-of-ring landings past ~-330 can fail the surface warp).
       beginRealm("surface", "The Veil Pool", -320, -148, Math.PI / 2, true);
@@ -134,8 +172,47 @@ export const HUB_EXITS: HubExit[] = [
       yaw: yawRad(west.a, false),
     },
   },
+  {
+    id: "ne",
+    name: "Waystone Hollow",
+    halfMul: 0.72,
+    triggerOut: 2.4,
+    start: () => {
+      armHubReturn("ne");
+      sfx.creak();
+      beginRealm("waystone", "Waystone Hollow", WAY_SPAWN.x, WAY_SPAWN.z, Math.PI, true);
+    },
+  },
+  {
+    id: "nw",
+    name: "Oldroot Cave",
+    halfMul: 0.72,
+    triggerOut: 2.4,
+    start: () => {
+      armHubReturn("nw");
+      sfx.creak();
+      beginRealm("oldroot", "Oldroot Cave", CAVE_AT.x, CAVE_AT.z + 4, 0, true);
+    },
+  },
+  {
+    id: "se",
+    name: "The Market",
+    halfMul: 0.72,
+    triggerOut: 2.4,
+    start: () => {
+      armHubReturn("se");
+      sfx.creak();
+      beginRealm("market", "The Market", MARKET.x, MARKET.z - 28 + 4.5 /* south lane end (market.tsx) */, Math.PI, true);
+    },
+  },
 ];
 
+/** Field-side signpost spot for each hub exit (13 m before the cut, beside the lane). */
+export function hubSignSpot(id: string) {
+  const o = opening(id);
+  const p = edge(o.a + o.half * 0.55, -13);
+  return { ...p, yaw: yawRad(o.a, false), name: HUB_EXITS.find((e) => e.id === id)?.name ?? o.name };
+}
 
 let coolUntil = 0;
 const armed = new Map<string, boolean>();
@@ -170,6 +247,7 @@ export function watchFieldHub() {
     if (Math.hypot(live.x - r.x, live.z - r.z) < r.r) {
       hubSurfaceFrom.id = "";
       coolUntil = live.playT + 1.4;
+      noteLastExit(fieldHome(e.id));
       sfx.wind();
       beginRealm("surface", r.name, r.xTo, r.zTo, r.yaw, true);
       return;
@@ -205,3 +283,20 @@ export function watchFieldHub() {
     return;
   }
 }
+
+// Round-trip: when a hub-armed realm takes its native surface gate, land at that field cut.
+setRealmLeaveRedirect((x, z) => {
+  if (!hubReturn.on) return null;
+  const id = hubReturn.id;
+  const realm = live.realm;
+  const ok =
+    (id === "nw" && realm === "oldroot") ||
+    (id === "east" && realm === "sled") ||
+    (id === "se" && realm === "market") ||
+    (id === "south" && realm === "deepwood") ||
+    (id === "ne" && realm === "waystone" && Math.hypot(x, z + 8) >= 160); // skip FAR_OUT → Oakstead Field
+  if (!ok) return null;
+  const r = takeHubReturn();
+  if (!r) return null;
+  return { x: r.x, z: r.z, yaw: r.yaw, name: "Numeria Field" };
+});
