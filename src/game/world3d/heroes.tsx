@@ -417,8 +417,8 @@ export function HeroBomb({ scale = 1 }: { scale?: number }) {
 }
 
 /** Run 177 HERO_FID: knee-length brown hooded cape (hood down), faceted cloth — concept. */
-const CLOAK = "#3a2a18"; // Run 177 HERO_STRETCH
-const CLOAK_IN = "#2a1c10";
+const CLOAK = "#4a3828";
+const CLOAK_IN = "#3a2a1c";
 export function HeroCape() {
   // Run 177 HERO_FID3: hood down on shoulders + long vertical fold panels (concept silhouette to mid-thigh).
   return (
@@ -953,8 +953,8 @@ export function HeroHead({
 }
 
 /** The hero's skull is stretched a touch taller than villagers'; hair and hats must wear the same fit. */
-export const HERO_HAIR_VOL: [number, number, number] = [0.9, 0.92, 0.9]; // Run 177 HERO_STRETCH
-export const HERO_HEAD_SCALE: [number, number, number] = [0.82, 0.78, 0.8]; // Run 177 HERO_STRETCH
+export const HERO_HAIR_VOL: [number, number, number] = [1.08, 1.16, 1.1]; // Run 177 HERO_FID3: taller messy crown (concept)
+export const HERO_HEAD_SCALE: [number, number, number] = [1.04, 0.94, 0.98]; // Run 177 HERO_FID3: wider shorter head vs elongated egg
 
 export function HeroPartedHair({ color, hero }: { color: string; hero?: boolean }) {
   return <HeroHair color={color} style="parted" hero={hero} />;
@@ -1006,7 +1006,7 @@ export function HeroHair({ color, style, hero, under }: { color: string; style?:
             : lamb(cols[k], { kind: "hair", flat: true })}
         </mesh>
       ))}
-      {id === "center" && hero && !under && !heroLab.noCap && false /* Run 177 HERO_STRETCH: never green cap */ ? (
+      {id === "center" && hero && !under && !heroLab.noCap ? (
         // Run 147t: the hero's green cap (ref), over the custom hair rather than swapping it for the villager set.
         <mesh geometry={HERO_CAP_GEO} castShadow>
           {lamb("#3f8a3a", { kind: "cloth", flat: true, side: THREE.DoubleSide })}

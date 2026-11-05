@@ -36,9 +36,9 @@ export const BOY_LOOK: HeroLookPick = {
   brows: "neutral",
   blush: "#e89088",
   blushAmt: 0.12,
-  tunic: "#4e5c36",
-  pants: "#1a1208",
-  boots: "#4a3220",
+  tunic: "#3a6a32",
+  pants: "#2a1e14",
+  boots: "#5a3a22",
   cap: "",
   hairStyle: "parted",
 };
