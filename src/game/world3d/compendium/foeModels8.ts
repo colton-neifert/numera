@@ -30,13 +30,13 @@ export function glowgulper(): ModelDef {
 }
 
 export function snapfin(): ModelDef {
-  // SNAPF_FID: blue bean fish — dorsal fin, brow horns, orange glow eyes, visible lower teeth
-  const bodyC = "#3a7a9a", dark = "#1a3a4a", belly = "#80b0c0", eyeC = "#ff6020";
+  // SNAPF_FID2: green/tan land-fish (Payton Fish card) — dorsal+tail fins, yellow eyes, visible teeth
+  const bodyC = "#2a7a28", dark = "#1a4a18", belly = "#e0d0a0", eyeC = "#ffe020";
   const body = paint2(blob(0.28, 0.22, 0.45, 1, 0.05), belly, bodyC, -0.25, 0.2, 1);
   const fins = [-1, 1].map((s) => T(R(paint(petal(0.1, 0.22, 0.12, 4), bodyC, 0.05, 2 + s), 0, 0, s * 1.0), s * 0.22, 0, 0.05));
   const dorsal = T(R(paint(petal(0.12, 0.26, 0.1, 4), dark, 0.05, 4), -0.4, 0, 0), 0, 0.22, -0.05);
   const tail = T(R(paint(petal(0.16, 0.28, 0.12, 4), dark, 0.05, 5), 0, Math.PI, 0), 0, 0, -0.55);
-  const horns = [-1, 1].map((s) => T(R(paint(horn(0.035, 0.12, -0.2, 4), dark, 0.04, 6 + s), -0.5, 0, s * 0.35), s * 0.1, 0.18, 0.28));
+  const horns = [-1, 1].map((s) => T(R(paint(horn(0.03, 0.08, -0.15, 4), dark, 0.04, 6 + s), -0.6, 0, s * 0.25), s * 0.1, 0.16, 0.3));
   const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.05, 0.045, 0.035, 5 + s, 0, 8, 6), eyeC, 0.03, 5), "glow"), s * 0.11, 0.05, 0.36));
   const teeth = fangRow(5, 0.2, 0.07, -0.1, 0.38, "#f8f0e0", 7);
   const bodyG = merge([body, ...fins, dorsal, tail, ...horns, ...eyes, ...teeth]);
@@ -103,8 +103,8 @@ export function gullbrig(): ModelDef {
 }
 
 export function fusemouse(): ModelDef {
-  const fur = "#6a5040", dark = "#3a2a20", fuse = "#d08030", eyeC = "#ff4020";
-  const body = paint2(blob(0.35, 0.25, 0.45, 1, 0.06), "#8a6a50", fur, -0.3, 0.2, 1);
+  const fur = "#7a6048", dark = "#3a2a20", fuse = "#e89838", eyeC = "#ff5030"; // FUSE_FID
+  const body = paint2(blob(0.35, 0.25, 0.45, 1, 0.06), "#9a7a58", fur, -0.3, 0.2, 1);
   const head = T(paint(blob(0.22, 0.18, 0.22, 2, 0.04), fur, 0.06, 2), 0, 0.05, 0.4);
   const eyes = [-1, 1].flatMap((s) => eye(0.05, eyeC, "#100808", 3 + s, s).map((g) => T(g, s * 0.1, 0.08, 0.55)));
   const ears = [-1, 1].map((s) => T(R(paint(petal(0.08, 0.14, 0.3, 4), fur, 0.05, 5 + s), -0.5, 0, s * -0.8), s * 0.14, 0.18, 0.35));
