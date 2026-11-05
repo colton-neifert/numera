@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { modelFor } from "../../src/game/world3d/compendium/foeModels";
 import { pose } from "../../src/game/world3d/compendium/foePose";
 import { FOE_MAT } from "../../src/game/world3d/compendium/foeMats";
+import { FOE_GLASS } from "../../src/game/world3d/compendium/foeGlass";
 import { SPECIES, type SpeciesId } from "../../src/game/world3d/compendium/foeDefs";
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -45,8 +46,8 @@ function build(sp: SpeciesId) {
     const g = new THREE.Group();
     g.position.set(...p.at);
     g.name = p.name;
-    const m = new THREE.Mesh(p.geo, FOE_MAT);
-    m.castShadow = true;
+    const m = new THREE.Mesh(p.geo, p.glass ? FOE_GLASS : FOE_MAT);
+    if (p.glass) m.renderOrder = 2; else m.castShadow = true;
     g.add(m);
     parts[p.name] = g;
     verts += p.geo.getAttribute("position").count;

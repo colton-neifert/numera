@@ -17,9 +17,10 @@ const CARD_VIEW = {
   ironback: -0.8, webskitter: -0.5, broodweaver: -0.6, hisslet: -0.5, coilcrusher: -0.6, snapshell: -1.0, boulderback: -1.0,
   rookbeak: -1.0, grubgob: -0.25, hogbrute: -0.5, rattlebones: -0.3, gulpblob: -0.5, snapvine: 0, lanternwisp: 0, hangspinner: 0,
   shambler: -0.2, hopplegs: -0.5, emberhop: -0.5, needlewasp: -1.1, stonesentry: -0.4, maskedgob: -0.2, ropesnap: -0.6, buzzbee: -0.6, brambleback: -0.3,
+  whirlgust: 0.35, bubbleclutch: 0.4, finfolk: 0.15, finfolkspear: 0.15,
 };
 for (const sp of ONLY) {
-  const FLY = { flitwing: 0.9, frostwing: 0.9, cinderwing: 0.9, needlewasp: 0.9, buzzbee: 0.9, rookbeak: 0.9, lanternwisp: 0.9 };
+  const FLY = { flitwing: 0.9, frostwing: 0.9, cinderwing: 0.9, needlewasp: 0.9, buzzbee: 0.9, rookbeak: 0.9, lanternwisp: 0.9, whirlgust: 0.85, bubbleclutch: 0.7 };
   const views = (OPT.views ?? [{ yaw: CARD_VIEW[sp] ?? 0.75 }]).map((v) => (FLY[sp] && v.lift === undefined ? { lift: FLY[sp], camY: 0.06, ...v } : v));
   for (let i = 0; i < views.length; i++) {
     const r = await page.evaluate((o) => window.shot(o), { sp, ...OPT, ...views[i] });
