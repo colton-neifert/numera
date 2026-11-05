@@ -322,13 +322,14 @@ export const HUB_EXITS: HubExit[] = [
       noteLastExit(fieldHome("castle"));
       sfx.wind();
       // Just inside Oakstead Field south gate on the castle road; face the keep (+z).
-      beginRealm("surface", "Castle Road", 0, 36, Math.PI, false);
+      beginRealm("surface", "Castle Road", 0, 42, Math.PI, false);
     },
     ret: {
-      // South-gate road band — walk back toward the village to return to the field cut.
-      x: 0,
-      z: 14,
-      r: 3.8,
+      // East of the road (not on the Oakstead↔keep lane) so normal early-game traffic
+      // cannot re-trigger the hub return after a castle-road visit.
+      x: 16,
+      z: 40,
+      r: 3.6,
       name: "Numeria Field",
       xTo: castleHome.x,
       zTo: castleHome.z,

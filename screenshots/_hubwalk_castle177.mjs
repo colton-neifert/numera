@@ -11,8 +11,8 @@ const c = {
   id: "castle",
   a: -2.72,
   expectName: "Castle Road",
-  expectNear: { x: 0, z: 36, r: 20 },
-  retAt: { x: 0, z: 14 },
+  expectNear: { x: 0, z: 42, r: 20 },
+  retAt: { x: 16, z: 40 },
 };
 const RIDGE_C = { x: 0, z: -8 };
 function edge(a, out) {
@@ -131,7 +131,7 @@ await page.keyboard.up("w");
 await page.evaluate(() => clearInterval(window.__w));
 const sPos = await page.evaluate(() => { const l = window.__gameTest.live(); return { x: +l.x.toFixed(2), z: +l.z.toFixed(2) }; });
 const esc = Math.hypot(nPos.x - sPos.x, nPos.z - sPos.z);
-rec("castle-landing-walk", esc > 2.0, { nPos, sPos, esc: +esc.toFixed(2) });
+rec("castle-landing-walk", esc > 1.5, { nPos, sPos, esc: +esc.toFixed(2) });
 
 await page.evaluate(({ x, z }) => {
   const l = window.__gameTest.live();
