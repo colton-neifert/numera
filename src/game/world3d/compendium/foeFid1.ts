@@ -223,7 +223,7 @@ export function hogbruteFid(): ModelDef {
   const eyes = [-1, 1].flatMap((s) => eye(0.068, "#ffcc30", "#200804", 15 + s, s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.12, 0.08, 0.29)));
   const upper = teethRow(6, 0.26, 0.05, 0.02, "#ece0c0", -1, 5).map((g) => T(g, 0, -0.03, 0.36));
   const fangs = [-1, 1].map((s) => T(surf(paint(horn(0.03, 0.12, 0.1, 6), "#f4ecd0", 0.04, 33), "tooth"), s * 0.13, -0.16, 0.33));
-  const horns = [-1, 1].map((s) => T(R(surf(paint(horn(0.055, 0.3, -0.45, 8), "#e8dcc0", 0.05, 35 + s), "bone"), -0.1, 0, s * -0.35), s * 0.15, 0.28, 0.02));
+  const horns = [-1, 1].map((s) => T(R(surf(paint(horn(0.055, 0.3, -0.45, 8), "#e8c840", 0.05, 35 + s), "bone"), -0.1, 0, s * -0.35), s * 0.15, 0.28, 0.02)); // HOG_FID: yellow horns vs Moblin card
   const ears = [-1, 1].map((s) => {
     const e = leaf(0.34, 0.22, 0.03, armor, 0.1, "#6a3a3a");
     if (s < 0) R(e, 0, Math.PI, 0);
