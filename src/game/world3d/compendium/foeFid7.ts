@@ -96,30 +96,36 @@ export function needlewaspFid(): ModelDef {
 
 // ---------------------------------------------------------------- Buzzblade Bee (sheet: Peahat — an orange-faced bee)
 export function buzzbeeFid(): ModelDef {
-  const yel = "#f0b020", blk = "#1e140e", org = "#e8601a", orgD = "#a03a10";
+  // BUZZ_FID: Beamos/Beehive card — orange fuzzy head, manic white eyes, black collar, yellow/black stripes, ORANGE feathered tail (not white sting)
+  const yel = "#f0b020", blk = "#1e140e", org = "#e8601a", orgD = "#a03a10", orgT = "#ff7a28";
   const fur = { lump: 0.012, freq: 26, groove: 0.45, pbr: "fur" as const };
   const prims: Prim[] = [
     // fat fuzzy striped abdomen
     ell([0, -0.04, -0.46], [0.36, 0.33, 0.42], yel, { ...fur }),
     ...[0, 1, 2].map((i): Prim => ell([0, -0.04, -0.3 - i * 0.2], [0.38, 0.35, 0.05], blk, { paint: true, k: 0.03 })),
-    ell([0, -0.06, -0.88], [0.08, 0.08, 0.06], blk, { k: 0.06 }),
-    // fuzzy thorax, black with a yellow collar
+    // fuzzy thorax / black ruff collar
     ell([0, 0.04, 0.02], [0.27, 0.26, 0.24], blk, { k: 0.06, ...fur }),
-    ell([0, 0.0, 0.2], [0.26, 0.2, 0.06], yel, { paint: true, k: 0.05 }),
-    // orange head: a wide brow, a huge toothy grin
+    ell([0, 0.0, 0.2], [0.28, 0.22, 0.08], blk, { ...fur, k: 0.05 }),
+    // orange head: manic grin, NO angry brow
     ell([0, 0.06, 0.34], [0.24, 0.2, 0.19], org, { k: 0.05, pbr: "skin" }),
     ell([0, 0.02, 0.46], [0.14, 0.1, 0.06], org, { k: 0.05 }),
     ell([0, -0.06, 0.5], [0.15, 0.05, 0.08], "#3a0808", { sub: true, k: 0.02 }),
     ell([0, -0.06, 0.46], [0.17, 0.07, 0.1], "#6a1010", { paint: true, k: 0.02 }),
-    ...both([ell([0.09, 0.16, 0.44], [0.1, 0.03, 0.05], orgD, { k: 0.03, rot: [0, 0, 0.45] })]),
   ];
   const body = sculpt(prims, 0.014);
-  const eyes = [-1, 1].flatMap((s) => roundEye(0.075, "#ffd820", orgD, s, 13 + s).map((g) => T(R(g, 0, s * 0.42, 0), s * 0.11, 0.1, 0.47)));
-  const teeth = [...teethRow(7, 0.24, 0.05, 0.016, "#fff6e0", -1, 3).map((g) => T(g, 0, -0.03, 0.53)), ...teethRow(6, 0.2, 0.035, 0.013, "#fff6e0", 1, 7).map((g) => T(g, 0, -0.1, 0.52))];
-  const sting = T(R(surf(paint(horn(0.06, 0.3, 0, 6), "#f4e8c8", 0.03, 4), "tooth"), -Math.PI / 2 - 0.25, 0, 0), 0, -0.08, -0.9);
-  const ant = [-1, 1].map((s) => sculpt([cone([s * 0.08, 0.22, 0.4], [s * 0.16, 0.44, 0.44], 0.018, 0.014, blk), cone([s * 0.16, 0.44, 0.44], [s * 0.26, 0.48, 0.56], 0.014, 0.03, blk, { k: 0.01 })], 0.009));
+  // wide white cartoon eyes (card) — not yellow angry
+  const eyes = [-1, 1].flatMap((s) => roundEye(0.085, "#fff8f0", "#1a1008", s, 13 + s).map((g) => T(R(g, 0, s * 0.35, 0), s * 0.11, 0.09, 0.48)));
+  const teeth = [...teethRow(6, 0.22, 0.045, 0.016, "#fff6e0", -1, 3).map((g) => T(g, 0, -0.03, 0.53)), ...teethRow(5, 0.18, 0.03, 0.013, "#fff6e0", 1, 7).map((g) => T(g, 0, -0.1, 0.52))];
+  // orange feathered tail tuft (card) — sculpt cones so it always reads
+  const tail = [-2, -1, 0, 1, 2].map((i) => {
+    const g = sculpt([
+      cone([0, 0, 0], [i * 0.04, 0.08 + Math.abs(i) * 0.02, -0.38], 0.07, 0.02, i % 2 ? orgT : org, { k: 0.04, ...fur }),
+    ], 0.012);
+    return T(g, i * 0.02, -0.02, -0.72);
+  });
+  const ant = [-1, 1].map((s) => sculpt([cone([s * 0.08, 0.22, 0.4], [s * 0.14, 0.42, 0.46], 0.014, 0.01, blk), cone([s * 0.14, 0.42, 0.46], [s * 0.2, 0.5, 0.58], 0.01, 0.022, blk, { k: 0.01 })], 0.009));
   const legs = [-1, 1].map((s) => bugLegs(s, [0.12, -0.02, -0.16], 0.36, -0.18, -0.5, 0.034, blk, "#3a2a1a", "#0c0806", "chitin", 0.14));
-  const bodyG = merge([body, ...eyes, ...teeth, sting, ...ant, ...legs]);
+  const bodyG = merge([body, ...eyes, ...teeth, ...tail, ...ant, ...legs]);
   return {
     height: 1.0,
     parts: [
