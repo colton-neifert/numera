@@ -1,0 +1,10 @@
+{
+  "fails": 0,
+  "log": [
+    "PASS hub-count {\"n\":12,\"ids\":[\"north\",\"east\",\"south\",\"west\",\"ne\",\"nw\",\"se\",\"deer\",\"secret\",\"lake\",\"dunes\",\"castle\"],\"hasCastle\":true}",
+    "PASS angle-clear {\"a\":-2.72,\"half\":0.066,\"minClear\":0.238,\"near\":\"secret\"}",
+    "PASS castle-walk {\"realm\":\"surface\",\"name\":\"Castle Road\",\"fade\":0,\"warp\":false,\"x\":0,\"z\":42,\"lastExit\":{\"id\":\"castle\",\"x\":-205.47829906237325,\"z\":-100.15376631924303,\"yaw\":4.290796326794897},\"y\":4.55,\"nearOk\":true,\"sawFade\":true,\"sawWarp\":true}",
+    "PASS castle-landing-walk {\"nPos\":{\"x\":0,\"z\":44.59},\"sPos\":{\"x\":0,\"z\":42.77},\"esc\":1.82}",
+    "PASS castle-return {\"name\":\"Numeria Field\",\"fade\":0,\"warp\":false,\"x\":-202.2,\"z\":-98.7,\"lastExit\":{\"id\":\"castle\",\"x\":-205.47829906237325,\"z\":-100.15376631924303,\"yaw\":4.290796326794897},\"home\":{\"x\":-205.47829906237325,\"z\":-100.15376631924303}}"
+  ]
+}
