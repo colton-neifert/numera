@@ -94,7 +94,7 @@ function snakeFid(p: SnakePal): ModelDef {
     const prims: Prim[] = [
       cone([0, 0, 0.06], [0, 0, -len], r, r1, p.back, { pbr: "chitin", ...scales }),
       ell([0, 0, 0], [r * 1.05, r * 1.02, r * 1.05], p.back, { k: 0.04, pbr: "chitin", ...scales }),
-      cone([0, -r * 0.55, 0.06], [0, -r1 * 0.55, -len], r * 0.7, r1 * 0.7, p.belly, { paint: true, k: r * 0.22 }),
+      cone([0, -r * 0.4, 0.06], [0, -r1 * 0.4, -len], r * 1.0, r1 * 1.0, p.belly, { paint: true, k: r * 0.3 }), // HISS_FID: wide gold underbelly
     ];
     // orange/contrast rings wrap the body (Payton: green and orange stripes)
     const n = Math.max(2, Math.round(len / (r * (p.pattern === "band" ? 0.85 : p.pattern === "diamond" ? 1.1 : 1.4))));
@@ -104,7 +104,7 @@ function snakeFid(p: SnakePal): ModelDef {
         prims.push(ell([0, rr * 0.15, z], [rr * 1.12, rr * 0.95, rr * 0.28], j % 2 ? p.band : p.band2, { paint: true, k: rr * 0.1 }));
         prims.push(ell([0, rr * 0.7, z], [rr * 0.5, rr * 0.28, rr * 0.4], p.band, { paint: true, k: rr * 0.12, rot: [0, Math.PI / 4, 0] }));
       }
-      if (p.pattern === "band") prims.push(ell([0, rr * 0.1, z], [rr * 1.18, rr * 1.0, rr * 0.32], j % 2 ? p.band : p.band2, { paint: true, k: rr * 0.1 }));
+      if (p.pattern === "band") prims.push(ell([0, rr * 0.55, z], [rr * 1.0, rr * 0.5, rr * 0.22], j % 2 ? p.band : p.band2, { paint: true, k: rr * 0.08 })); // HISS_FID: dorsal edge bands
       if (p.pattern === "rope") prims.push(ell([Math.sin(j * 2.1) * rr * 0.6, rr * 0.6, z], [rr * 0.5, rr * 0.35, rr * 0.25], p.band, { paint: true, k: rr * 0.2, rot: [0, 0.7, 0.4] }));
     }
     if (i === p.lens.length) prims.push(cone([0, 0, -0.1], [0, 0.05, -r * 4], r * 0.9, 0.01, p.back, { k: 0.04, pbr: "chitin", ...scales }));
@@ -113,21 +113,27 @@ function snakeFid(p: SnakePal): ModelDef {
   // head: tall viper skull, heavy brow, BIG glowing yellow eyes, wide hinged open jaw + fangs + tongue
   const H = p.headS;
   const head = sculpt([
-    ell([0, 0.04, 0.1], [0.22, 0.15, 0.26], p.back, { pbr: "chitin", ...scales }),
-    cone([0, 0.02, 0.14], [0, -0.02, 0.48], 0.17, 0.07, p.back, { k: 0.07, pbr: "chitin", ...scales }),
-    ...both([ell([0.14, 0.12, 0.22], [0.08, 0.05, 0.14], p.back, { k: 0.04, pbr: "chitin" })]), // brow ridges
-    ell([0, 0.16, 0.14], [0.16, 0.04, 0.1], p.back, { k: 0.04, pbr: "chitin", rot: [-0.2, 0, 0] }), // brow ridge above eyes
-    // lower jaw dropped open
-    cone([0, -0.14, 0.08], [0, -0.22, 0.42], 0.12, 0.05, p.belly, { k: 0.04 }),
-    ell([0, -0.08, 0.28], [0.14, 0.08, 0.18], "#6a0a0a", { sub: true, k: 0.03, pbr: "wet", rot: [0.35, 0, 0] }),
-    ell([0, -0.02, 0.32], [0.1, 0.06, 0.12], "#a01a1a", { k: 0.03, pbr: "wet" }), // throat fill
-    ell([0, 0.14, 0.02], [0.1, 0.05, 0.12], p.band, { paint: true, k: 0.04 }),
+    ell([0, 0.05, 0.08], [0.24, 0.17, 0.28], p.back, { pbr: "chitin", ...scales }),
+    cone([0, 0.02, 0.12], [0, -0.01, 0.5], 0.19, 0.08, p.back, { k: 0.07, pbr: "chitin", ...scales }),
+    ...both([ell([0.15, 0.13, 0.2], [0.09, 0.055, 0.15], p.back, { k: 0.04, pbr: "chitin" })]), // brow ridges
+    ell([0, 0.18, 0.12], [0.17, 0.045, 0.11], p.back, { k: 0.04, pbr: "chitin", rot: [-0.25, 0, 0] }), // brow ridge above eyes
+    // lower jaw dropped wide open (Payton: scary open mouth)
+    cone([0, -0.16, 0.06], [0, -0.28, 0.46], 0.14, 0.055, p.belly, { k: 0.04 }),
+    ell([0, -0.1, 0.3], [0.16, 0.1, 0.2], "#6a0a0a", { sub: true, k: 0.03, pbr: "wet", rot: [0.4, 0, 0] }),
+    ell([0, -0.04, 0.34], [0.12, 0.07, 0.14], "#c02828", { k: 0.03, pbr: "wet" }), // throat fill
+    ell([0, 0.02, 0.22], [0.14, 0.05, 0.16], p.belly, { paint: true, k: 0.05 }), // yellow cheek/jaw hinge
+    ell([0, 0.14, 0.0], [0.1, 0.05, 0.12], p.band, { paint: true, k: 0.04 }),
   ], 0.012);
-  // big glowing yellow orbs (Payton/concept: solid yellow eyes) — raw glow blobs so lids don't bury them
+  // yellow eyes with clear dark pupils (Snake card) — wet sclera + slight glow rim
   const eyes = [-1, 1].flatMap((s) => {
-    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.09, 0.09, 0.08], p.eye, { k: 0.04, pbr: "glow" })], 0.01), p.eye, 0.02, 2 + s), "glow");
-    const pupil = surf(paint(sculpt([ell([0, 0, 0.05], [0.025, 0.04, 0.02], "#0a0804", { k: 0.02 })], 0.008), "#0a0804", 0.01, 3 + s), "wet");
-    return [T(R(orb, -0.1, s * 0.4, 0), s * 0.15, 0.12, 0.3), T(R(pupil, -0.1, s * 0.4, 0), s * 0.15, 0.12, 0.3)];
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.095, 0.095, 0.085], p.eye, { k: 0.04, pbr: "wet" })], 0.01), p.eye, 0.02, 2 + s), "wet");
+    const glow = surf(paint(sculpt([ell([0, 0, -0.02], [0.1, 0.1, 0.04], p.eye, { k: 0.03, pbr: "glow" })], 0.01), p.eye, 0.02, 8 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.055], [0.012, 0.055, 0.02], "#0a0804", { k: 0.012 })], 0.007), "#0a0804", 0.01, 3 + s), "wet"); // vertical slit
+    return [
+      T(R(orb, -0.12, s * 0.35, 0), s * 0.16, 0.13, 0.28),
+      T(R(glow, -0.12, s * 0.35, 0), s * 0.16, 0.13, 0.28),
+      T(R(pupil, -0.12, s * 0.35, 0), s * 0.16, 0.13, 0.28),
+    ];
   });
   const fangs = [-1, 1].flatMap((s) => [
     T(R(surf(paint(horn(0.022, 0.14, -0.3, 6), "#f6eedc", 0.02, 5), "tooth"), Math.PI, 0, 0), s * 0.07, -0.02, 0.4), // upper
@@ -142,9 +148,9 @@ function snakeFid(p: SnakePal): ModelDef {
   for (let i = 1; i <= p.lens.length; i++) parts.push({ name: `seg${i}`, geo: seg(i), at: [0, 0, -p.lens[i - 1]!], parent: `seg${i - 1}` });
   return { height: p.y0 * 4.5, parts };
 }
-// Hisslet (Snake card): forest green + bright orange stripes, yellow eyes, fat coiled body
+// Hisslet (Snake card / HISS_FID): teal-green back + gold belly, dark edge bands at color break, triangular open-mouth head, slit yellow eyes
 export const hissletFid = () =>
-  snakeFid({ back: "#1e7a3a", belly: "#f0d050", band: "#f08a18", band2: "#c86810", eye: "#ffe040", pattern: "band", fat: 0.8, r: [0.2, 0.2, 0.19, 0.18, 0.16, 0.13, 0.09], lens: [0.62, 0.62, 0.6, 0.58, 0.55, 0.5], headS: 1.12, y0: 0.2 }); // Run 177 SNAKE v3: much longer, slimmer, lower
+  snakeFid({ back: "#1a6a48", belly: "#ffd84a", band: "#0c2818", band2: "#1a3820", eye: "#ffe860", pattern: "band", fat: 0.88, r: [0.2, 0.2, 0.19, 0.17, 0.15, 0.12, 0.08], lens: [0.6, 0.58, 0.55, 0.5, 0.46, 0.4], headS: 1.25, y0: 0.17 }); // HISS_FID exact-match vs concept card
 // Coilcrusher (Giant Snake): bigger green+orange banded swamp serpent
 export const coilcrusherFid = () =>
   snakeFid({ back: "#2a6a22", belly: "#f0c840", band: "#e89018", band2: "#1a3a12", eye: "#ffe860", pattern: "band", fat: 0.78, r: [0.3, 0.3, 0.29, 0.27, 0.24, 0.2, 0.14], lens: [0.85, 0.85, 0.82, 0.78, 0.74, 0.68], headS: 1.55, y0: 0.28 }); // SNAKE v3
