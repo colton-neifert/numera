@@ -55,7 +55,7 @@ export function lanternwispFid(): ModelDef {
 
 // ---------------------------------------------------------------- Stonesentry (sheet: Armos)
 export function stonesentryFid(): ModelDef {
-  const stone = "#8e826c", stoneD = "#5e5646", mortar = "#3a342a", moss = "#5a7a32";
+  const stone = "#7a7a72", stoneD = "#4a4a44", mortar = "#2e2e28", moss = "#4a6a28"; // STONE_FID: cooler grey Armos
   const inRecess = (x: number, y: number, z: number) => Math.abs(x - 0.1) < 0.4 && y > 0.44 && y < 1.44 && z > 0.18;
   const block = sculpt([
     box([0.1, 0.85, 0], [0.56, 0.76, 0.46], stone, { rad: 0.05, pbr: "stone" }),
@@ -105,7 +105,7 @@ export function stonesentryFid(): ModelDef {
     box([0.1, 0.78, 0.36], [0.16, 0.05, 0.05], "#100c08", { sub: true, rad: 0.01, k: 0.01 }),
     ell([0.02, 1.25, 0.37], [0.012, 0.08, 0.01], mortar, { paint: true, k: 0.01, rot: [0, 0, 0.5] }),
   ], 0.01);
-  const eyes = [-1, 1].map((s) => T(R(surf(paint(blob(0.05, 0.022, 0.02, 30 + s, 0, 8, 6), "#ff6a1a", 0.02, 30), "glow"), 0, 0, s * 0.3), 0.1 + s * 0.11, 1.07, 0.33));
+  const eyes = [-1, 1].map((s) => T(R(surf(paint(blob(0.055, 0.028, 0.022, 30 + s, 0, 8, 6), "#ff9020", 0.02, 30), "glow"), 0, 0, s * 0.3), 0.1 + s * 0.11, 1.07, 0.33)); // STONE_FID: brighter orange glow
   const teeth = [-2, -1, 0, 1, 2].map((i) => T(surf(paint(new THREE.BoxGeometry(0.045, 0.05, 0.03, 1, 1, 1), "#b8ac90", 0.04, 40 + i), "stone"), 0.1 + i * 0.058, 0.8, 0.35));
   return { height: 2.2, parts: [{ name: "body", geo: merge([block, face, ...eyes, ...teeth]), at: [0, 0, 0] }] };
 }
