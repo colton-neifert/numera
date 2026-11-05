@@ -139,7 +139,7 @@ export function gulpblobFid(): ModelDef {
 
 // ---------------------------------------------------------------- Snapvine (sheet: Deku Baba — a sprout with a face)
 export function snapvineFid(): ModelDef {
-  const leafC = "#4a8a2a", leafD = "#2a5a1a", stemC = "#4a7a24", head = "#8a7e2a", headD = "#4a4a14", bark = "#a07a3a";
+  const leafC = "#4a8a2a", leafD = "#2a5a1a", stemC = "#4a7a24", head = "#c4a040", headD = "#7a5a18" /* SNAP_FID */, bark = "#a07a3a";
   // base: a ring of big jagged leaves around a bulb
   const baseParts: G[] = [];
   for (let i = 0; i < 7; i++) {
