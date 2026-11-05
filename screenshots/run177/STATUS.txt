@@ -1,13 +1,13 @@
-Run 177 day block — 2026-11-05 ~2:25 PM CT (America/Chicago) — through 3 PM CT
+Run 177 day block — 2026-11-05 ~2:26 PM CT (America/Chicago) — through 3 PM CT
 
 DONE this afternoon (exact-match fidelity)
 - Priority queue earlier: Hisslet / Grubgob / Magmahulk (+ FID2 polish)
-- BRAM_FID2 / NEEDLE_FID2 / HEX_FID2 / DUSK_FID2 / CRAG_FID2 / GLOOM_FID2 / DASH_FID2
-- Parallel agent also shipped: WRAP, TOMB, IRONH, GLIM, SENT, BONESA, GULL, TIDE, STONEM, …
+- BRAM/NEEDLE/HEX/DUSK/CRAG/GLOOM/DASH + parallel batch ships
 - HERO_EYE 5a40b228 — almond eye restore
-- WISP_FID2 — Lanternwisp curling glowing blue tip + wavy mouth + stubby arms (Poe card SBS)
-- GULP_FID2 — Gulpblob green/tan/brown matte quilt + redder maw + leafy feet (Like Like card SBS)
-- MASK_FID2 — Maskedcolossus rebuilt as stocky navy-hood Giant Masked Man (white skull mask, gold X harness, gauntlets); real-card SBS (silhouette still needs more limb/leg read)
+- WISP_FID2 — Lanternwisp curling glowing blue tip + wavy mouth (Poe card SBS)
+- GULP_FID2 — Gulpblob green/tan/brown matte quilt (Like Like card SBS)
+- MASK_FID2 — Maskedcolossus rebuilt as navy-hood Giant Masked Man (real-card SBS; limb polish still open)
+- REVERTED parallel HERO_STRETCH commits (smaller head + longer legs) — opposite of Payton’s bigger-head/shorter-sturdy ask. Hero back at HERO_HEAD_K 0.93 / short shin extra.
 
 CHECKS
 - tsc clean; npm test 431/431 on src ships
@@ -17,4 +17,4 @@ NEXT through 3 PM CT
 - Maskedcolossus limb/leg/gauntlet polish vs Giant Masked Man card
 - Gullbrig (partial)
 - HUD-fake SBS still needing real cards (Sentinelnight/Snapfin/Glowgulper/Fusemouse/…)
-- Hero sturdy proportions (bigger head / shorter body) only if spare time — never the discarded stretch WIP
+- Hero sturdy proportions ONLY as bigger head + shorter body — never the discarded stretch direction
