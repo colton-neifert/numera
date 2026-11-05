@@ -27,6 +27,8 @@ export const OPENINGS: Opening[] = [
   { id: "lake", a: 1.35, half: 0.048, name: "Far Pond", kind: "river" },
   // Run 177 FIELD_HUB day: 11th hub cut → Buried Dunes (relocated DESERT_AT pocket; old 710,-450 aborted).
   { id: "dunes", a: -0.4, half: 0.048, name: "The Buried Dunes", kind: "pass" },
+  // Run 177 FIELD_HUB day: 12th hub cut → Castle Road (Oakstead Field south-gate approach; land inside ring).
+  { id: "castle", a: -2.72, half: 0.048, name: "Castle Road", kind: "brick" },
 ];
 
 /**

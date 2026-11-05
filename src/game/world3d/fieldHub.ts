@@ -104,6 +104,7 @@ const deer = opening("deer");
 const secret = opening("secret");
 const lake = opening("lake");
 const dunes = opening("dunes");
+const castle = opening("castle");
 
 const northHome = edge(north.a, -7.5);
 const westHome = edge(west.a, -7.5);
@@ -111,8 +112,9 @@ const deerHome = edge(deer.a, -7.5);
 const secretHome = edge(secret.a, -7.5);
 const lakeHome = edge(lake.a, -7.5);
 const dunesHome = edge(dunes.a, -7.5);
+const castleHome = edge(castle.a, -7.5);
 
-export const HUB_EXIT_IDS = new Set(["north", "east", "south", "west", "ne", "nw", "se", "deer", "secret", "lake", "dunes"]);
+export const HUB_EXIT_IDS = new Set(["north", "east", "south", "west", "ne", "nw", "se", "deer", "secret", "lake", "dunes", "castle"]);
 
 export const HUB_EXITS: HubExit[] = [
   {
@@ -308,6 +310,29 @@ export const HUB_EXITS: HubExit[] = [
       xTo: dunesHome.x,
       zTo: dunesHome.z,
       yaw: yawRad(dunes.a, false),
+    },
+  },
+  {
+    id: "castle",
+    name: "Castle Road",
+    halfMul: 0.72,
+    triggerOut: 2.4,
+    start: () => {
+      hubSurfaceFrom.id = "castle";
+      noteLastExit(fieldHome("castle"));
+      sfx.wind();
+      // Just inside Oakstead Field south gate on the castle road; face the keep (+z).
+      beginRealm("surface", "Castle Road", 0, 36, Math.PI, false);
+    },
+    ret: {
+      // South-gate road band — walk back toward the village to return to the field cut.
+      x: 0,
+      z: 14,
+      r: 3.8,
+      name: "Numeria Field",
+      xTo: castleHome.x,
+      zTo: castleHome.z,
+      yaw: yawRad(castle.a, false),
     },
   },
 ];
