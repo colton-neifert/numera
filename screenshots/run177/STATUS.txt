@@ -1,18 +1,21 @@
-Run 177 day block — 2026-11-05 ~1:17 PM CT (America/Chicago) — through 3 PM CT
+Run 177 day block — 2026-11-05 ~1:30 PM CT (America/Chicago) — through 3 PM CT
 
-DONE
-1) Hero polish 3 (HERO_FID3) — DONE · c1b0c4c6
-   screenshots/run177/hero-fid/side-{full,face,cape,boots,sword}.png
-
-2) Creature fidelity — IN PROGRESS
-   Full compendium has side-by-sides under screenshots/run177/<id>-fid/side-by-side.png
-   Code exact-match passes this afternoon include (non-exhaustive):
-   HISS, WISP, GULP, DASH, ROOK, EMBER, FROST, BUZZ, STONE, CINDER, BLAZE, FROSTJ,
-   ROPE, BOMB, BLAST, SNAPF, GLOW, STING (earlier), plus many verification sheets.
+DONE this afternoon (exact-match fidelity)
+- Priority queue earlier: Hisslet / Grubgob / Magmahulk (+ FID2 polish)
+- BRAM_FID2 b0df784d — vine-stalk Thorny silhouette + yellow eyes
+- NEEDLE_FID2 823f6646 — forward under-curl stinger + black eyes + yellow leaf antennae
+- HEX_FID2 83a95180 — Wizzrobe hat/beard/cyan staff (was pear ghost); real card SBS
+- DUSK_FID2 997296d0 — Dark Wizard hat/sash/staff (was pear ghost); real card SBS
+- CRAG_FID2 badeff16 — Cragmaw/Cragpup vivid red Dodongo palette + real cards
+- GLOOM_FID2 6c292f83 — yellow visor eyes + real Darknut card SBS
+- DASH_FID2 (HEAD) — deeper maroon Raptor body
+- Parallel agent also shipped: WRAP, TOMB, IRONH, GLIM, SENT, BONESA, GULL, TIDE, STONEM, …
 
 CHECKS
-- tsc clean; npm test 431/431; save round-trip RESULT ok
-- LIVE https://numera.hppth.com (redeploy after creature commits)
+- tsc clean; npm test 431/431 on src ships
+- LIVE https://numera.hppth.com via deploy-hp.sh (may lag HEAD mid-deploy)
 
 NEXT through 3 PM CT
-- Keep closing silhouette/palette gaps one creature per commit + SBS
+- Remaining large gaps: Maskedcolossus, Gullbrig (partial), Lanternwisp tail, Gulpblob quilt,
+  HUD-fake SBS still needing real cards (Sentinelnight/Snapfin/Glowgulper/Fusemouse/…),
+  any silhouette still wrong vs Payton card.
