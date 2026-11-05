@@ -83,15 +83,28 @@ export function dashclawFid(): ModelDef {
 
 // ---------------------------------------------------------------- Gulpblob (sheet: Like Like — a giant toothy maw)
 export function gulpblobFid(): ModelDef {
-  const shell = "#a8825a", shellD = "#5a3a20", moss = "#6a9a34", gum = "#c8303a", maw = "#5a0a14", tooth = "#ece0b8", leafC = "#3e7a28";
+  const shell = "#b89060", shellD = "#6a4024", moss = "#6a9a34", gum = "#c8303a", maw = "#7a1018", tooth = "#f2ead0", leafC = "#3e7a28"; // GULP_FID: warmer checker + redder maw
   // body = the lower jaw + leafy foot; jaw (child) = the domed upper lid hinged at the back (pose opens it)
+  // GULP_FID: checkered quilt plates (Like Like card) — tan/brown grid over the maw shell
   const plates: Prim[] = [];
-  for (let i = 0; i < 9; i++) {
-    const a = -1.2 + (i / 8) * 2.4;
-    plates.push(ell([Math.sin(a) * 0.62, 0.3, Math.cos(a) * 0.55 + 0.1], [0.16, 0.08, 0.12], i % 2 ? shell : shellD, { k: 0.06, pbr: "chitin" }));
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 6; col++) {
+      const a = -1.35 + (col / 5) * 2.7;
+      const y = 0.18 + row * 0.16;
+      const rr = 0.58 + row * 0.04;
+      plates.push(ell([Math.sin(a) * rr, y, Math.cos(a) * 0.52 + 0.08], [0.14, 0.07, 0.11], (row + col) % 2 ? shell : shellD, { k: 0.05, pbr: "chitin" }));
+    }
   }
+  const cShell = new THREE.Color(shell), cShellD = new THREE.Color(shellD);
+  const quilt = (x: number, y: number, z: number, c: THREE.Color) => {
+    // GULP_FID: tan/brown checker quilt on outer shell
+    if (y < 0.12) return; // leave leafy feet
+    const u = Math.floor((Math.atan2(x, z) / Math.PI + 1) * 4);
+    const v = Math.floor(y * 6);
+    c.copy((u + v) % 2 ? cShell : cShellD);
+  };
   const lower = sculpt([
-    ell([0, 0.32, 0.08], [0.75, 0.26, 0.72], shell, { pbr: "chitin", lump: 0.006, freq: 16, groove: 0.35 }),
+    ell([0, 0.32, 0.08], [0.75, 0.26, 0.72], shell, { pbr: "chitin", lump: 0.004, freq: 12, groove: 0.25 }),
     ell([0, 0.5, 0.08], [0.78, 0.07, 0.74], shellD, { paint: true, k: 0.06 }),
     ell([0, 0.5, 0.12], [0.62, 0.16, 0.6], maw, { sub: true, k: 0.08, pbr: "wet" }),
     ell([0, 0.46, 0.16], [0.5, 0.1, 0.48], gum, { k: 0.05, pbr: "wet" }),
@@ -100,7 +113,7 @@ export function gulpblobFid(): ModelDef {
       const a = (i / 6) * Math.PI * 2 + 0.3;
       return ell([Math.sin(a) * 0.7, 0.08, Math.cos(a) * 0.62], [0.32, 0.07, 0.18], leafC, { k: 0.08, pbr: "skin", rot: [0, a, 0] });
     }),
-  ], 0.03);
+  ], 0.03, { colorFn: quilt });
   const lowTeeth: G[] = [];
   for (let i = 0; i < 7; i++) {
     const a = -1.1 + (i / 6) * 2.2;
@@ -115,9 +128,13 @@ export function gulpblobFid(): ModelDef {
     ell([0, -0.04, 0.5], [0.8, 0.08, 0.76], shellD, { paint: true, k: 0.06 }),
     ell([0, -0.06, 0.52], [0.66, 0.3, 0.64], maw, { sub: true, k: 0.06, pbr: "wet" }),
     ell([0, 0.0, 0.54], [0.58, 0.2, 0.56], gum, { k: 0.04, pbr: "wet" }),
-    ...[0, 1, 2, 3, 4].map((i) => ell([0, 0.2 + Math.sin((i / 4) * Math.PI) * 0.26, 0.5 + (i - 2) * 0.28], [0.8, 0.05, 0.06], shellD, { paint: true, k: 0.04 })),
+    // quilt checkers across the upper dome
+    ...[0, 1, 2, 3].flatMap((row) => [0, 1, 2, 3, 4].map((col) => {
+      const u = (col / 4) - 0.5, v = (row / 3) - 0.15;
+      return ell([u * 1.2, 0.08 + row * 0.14, 0.35 + col * 0.08], [0.14, 0.06, 0.12], (row + col) % 2 ? shell : shellD, { paint: true, k: 0.05 });
+    })),
     ell([0, 0.52, 0.42], [0.42, 0.12, 0.42], moss, { k: 0.08, pbr: "fur", lump: 0.02, freq: 18, groove: 0.5 }),
-  ], 0.03);
+  ], 0.03, { colorFn: quilt });
   const upTeeth: G[] = [];
   for (let i = 0; i < 8; i++) {
     const a = -1.2 + (i / 7) * 2.4;
