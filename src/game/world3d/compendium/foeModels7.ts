@@ -86,27 +86,42 @@ export function hexrobe(): ModelDef {
   };
 }
 
-/** Duskmage: dark-robed caster with a shadow orb (Dark Wizard card). */
+/** Duskmage: dark-robed caster with a wooden staff (Dark Wizard card).
+ * DUSK_FID2: humanoid Dark Wizard — tall dark-blue pointed hat with gold band, pale pointed
+ * face, dark-blue robe + bright yellow sash, gnarled wooden staff (not a purple pear ghost). */
 export function duskmage(): ModelDef {
-  const robe = "#1a1428", trim = "#4a3060", skin = "#6a5a70", eyeC = "#a040ff", orb = "#6020c0";
-  const body = paint2(lathe([[0.05, -0.75], [0.42, -0.65], [0.5, -0.2], [0.44, 0.25], [0.3, 0.55], [0, 0.6]], 11), "#0c0a14", robe, -0.7, 0.3, 1);
-  const hood = T(paint2(blob(0.34, 0.32, 0.34, 2, 0.05), "#0c0a14", robe, 0.2, 0.5, 2), 0, 0.72, 0);
-  const tip = T(R(paint(horn(0.12, 0.4, -0.55, 5), robe, 0.05, 3), -0.75, 0, 0), 0, 1.0, -0.1);
-  const face = T(paint(blob(0.16, 0.14, 0.08, 4, 0.02), skin, 0.04, 4), 0, 0.7, 0.24);
-  const eyes = [-1, 1].flatMap((s) => eye(0.05, eyeC, "#100418", 5 + s, s).map((g) => T(g, s * 0.07, 0.74, 0.3)));
-  const teeth = fangRow(3, 0.1, 0.04, 0.62, 0.28, "#d0c8e0", 7);
-  const bodyG = merge([body, hood, tip, face, ...eyes, ...teeth]);
-  const sleeve = (side: number) => T(R(paint(limb(0.1, 0.14, 0.5, 6), robe, 0.06, 10), 0, 0, side * 1.0), 0, 0, 0);
-  const orbG = merge([
-    T(paint(blob(0.16, 0.16, 0.16, 12, 0), orb, 0.06, 12), 0.45, -0.25, 0.1),
-    T(paint(blob(0.08, 0.08, 0.08, 13, 0), "#c080ff", 0.05, 13), 0.45, -0.25, 0.1),
+  const robe = "#1a2048", robeD = "#0c1028", gold = "#d4a020", yellow = "#e8c028";
+  const skin = "#e0d0b8", wood = "#6a4420", woodD = "#3a2410";
+  const body = paint2(lathe([[0.1, -0.9], [0.4, -0.78], [0.44, -0.25], [0.34, 0.2], [0.22, 0.5], [0.16, 0.62]], 12), robeD, robe, -0.9, 0.35, 1);
+  const brim = T(paint(blob(0.46, 0.035, 0.46, 2, 0), robe, 0.04, 2), 0, 0.6, 0);
+  const coneH = T(paint2(lathe([[0.015, 0.7], [0.18, 0.45], [0.24, 0.1], [0.2, 0]], 10), robeD, robe, 0, 0.6, 3), 0, 0.62, -0.02);
+  const tip = T(R(paint(horn(0.07, 0.32, -0.4, 5), robe, 0.04, 4), -0.55, 0, 0), 0, 1.28, -0.08);
+  const band = T(paint(blob(0.22, 0.04, 0.22, 5, 0), gold, 0.03, 5), 0, 0.68, 0);
+  const face = T(paint(blob(0.14, 0.16, 0.12, 6, 0.015), skin, 0.04, 6), 0, 0.46, 0.2);
+  // pointed chin / slight smirk
+  const chin = T(paint(blob(0.06, 0.08, 0.05, 7, 0.01), skin, 0.03, 7), 0, 0.34, 0.24);
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.03, 0.034, 0.016, 10 + s, 0), "#1a1008", 0.015, 10), "wet"), s * 0.06, 0.5, 0.3));
+  const mouth = T(paint(blob(0.05, 0.012, 0.02, 12, 0), "#3a2018", 0.02, 12), 0, 0.4, 0.3);
+  // bright yellow sash (card)
+  const sash = T(paint(blob(0.4, 0.06, 0.34, 13, 0), yellow, 0.03, 13), 0, -0.02, 0.06);
+  const bodyG = merge([body, brim, coneH, tip, band, face, chin, ...eyes, mouth, sash]);
+  const arm = (side: number) => merge([
+    T(R(paint(limb(0.07, 0.09, 0.4, 6), robe, 0.05, 20), 0, 0, side * 0.9), 0, 0, 0),
+    T(paint(blob(0.07, 0.06, 0.07, 22, 0.02), skin, 0.03, 22), side * 0.34, -0.24, 0.05),
+  ]);
+  // gnarled wooden staff — forked tip stays on the shaft (card)
+  const staff = merge([
+    T(paint(limb(0.03, 0.03, 0.95, 5), wood, 0.06, 30), 0.36, -0.1, 0.12),
+    T(paint(blob(0.045, 0.045, 0.045, 31, 0.02), woodD, 0.04, 31), 0.36, 0.4, 0.12),
+    T(R(paint(horn(0.03, 0.14, 0.35, 5), woodD, 0.04, 32), 0.3, 0, 0.6), 0.36, 0.48, 0.14),
+    T(R(paint(horn(0.028, 0.12, -0.25, 5), wood, 0.04, 33), 0.2, 0, -0.6), 0.36, 0.46, 0.1),
   ]);
   return {
-    height: 1.8,
+    height: 1.9,
     parts: [
-      { name: "body", geo: bodyG, at: [0, 0.75, 0] },
-      { name: "wingL", geo: sleeve(-1), at: [-0.32, 0.4, 0], parent: "body" },
-      { name: "wingR", geo: merge([sleeve(1), orbG]), at: [0.32, 0.4, 0], parent: "body" },
+      { name: "body", geo: bodyG, at: [0, 0.9, 0] },
+      { name: "wingL", geo: arm(-1), at: [-0.3, 0.35, 0], parent: "body" },
+      { name: "wingR", geo: merge([arm(1), staff]), at: [0.3, 0.35, 0], parent: "body" },
     ],
   };
 }
