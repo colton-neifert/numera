@@ -189,7 +189,7 @@ export function cragpup(): ModelDef {
 
 /** Gilded Hangspinner: gold hanging spider with a token on its back (Gold Skulltula card). */
 export function gildedhang(): ModelDef {
-  const gold = "#d4a820", dark = "#6a4a10", shine = "#ffe060", bone = "#f0e8c8", eyeC = "#ff3020";
+  const gold = "#e0b828", dark = "#6a4a10", shine = "#fff080", bone = "#f8f0d8", eyeC = "#ff4028"; // GILD_FID
   const abd = T(paint2(blob(0.48, 0.4, 0.52, 1, 0.06), dark, gold, -0.3, 0.1, 1), 0, 0.1, -0.46);
   const skullOval = T(paint(blob(0.2, 0.05, 0.16, 2, 0), shine, 0.04, 2), 0, 0.46, -0.38);
   const sockets = [-1, 1].map((s) => T(paint(blob(0.045, 0.02, 0.045, 3, 0), dark, 0.02, 3), s * 0.065, 0.5, -0.34));
