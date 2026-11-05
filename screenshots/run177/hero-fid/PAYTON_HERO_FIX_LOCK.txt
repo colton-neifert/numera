@@ -1,0 +1,4 @@
+PAYTON steering (latest): HERO_FIX 8-point — do NOT restore HERO_HEAD_K to 0.93.
+Need HEAD_K ~0.62-0.7, brown trousers #3b2a20, tall knee boots, draped cape #5a3d28,
+cream sleeves #e8dcc4, gold pendant, visible neck, relaxed A-pose.
+Revert to 5a40b228 ONLY if FIX is not clearly better after overlay.

@@ -416,77 +416,74 @@ export function HeroBomb({ scale = 1 }: { scale?: number }) {
   );
 }
 
-/** Run 177 HERO_FID: knee-length brown hooded cape (hood down), faceted cloth — concept. */
-const CLOAK = "#4a3828";
-const CLOAK_IN = "#3a2a1c";
+/** Run 177 HERO_FIX: brown draped cape + hood, faceted folds, visible at sides (concept). */
+const CLOAK = "#5a3d28";
+const CLOAK_IN = "#3e2a1a";
 export function HeroCape() {
-  // Run 177 HERO_FID3: hood down on shoulders + long vertical fold panels (concept silhouette to mid-thigh).
   return (
     <group>
-      {/* Collar / hood-down pad across shoulders */}
-      <mesh position={[0, 0.56, 0.06]} rotation={[0.55, 0, 0]} castShadow>
-        <boxGeometry args={[0.5, 0.1, 0.22]} />
+      {/* Hood down at nape */}
+      <mesh position={[0, 0.55, 0.14]} rotation={[0.95, 0, 0]} castShadow>
+        <boxGeometry args={[0.38, 0.14, 0.18]} />
         {lamb(CLOAK, { kind: "cloth", flat: true })}
       </mesh>
-      <mesh position={[0, 0.5, 0.16]} rotation={[0.85, 0, 0]} castShadow>
-        <boxGeometry args={[0.36, 0.07, 0.14]} />
-        {lamb(shade(CLOAK, 0.07), { kind: "cloth", flat: true })}
+      <mesh position={[0, 0.48, 0.22]} rotation={[1.15, 0, 0]} castShadow>
+        <boxGeometry args={[0.28, 0.09, 0.12]} />
+        {lamb(shade(CLOAK, 0.08), { kind: "cloth", flat: true })}
       </mesh>
-      {/* Shoulder wraps (concept cape sits on both shoulders) */}
+      {/* Soft shoulder drape forward enough to read in front view */}
       {([-1, 1] as const).map((sd) => (
-        <mesh key={`sh${sd}`} position={[sd * 0.22, 0.48, -0.02]} rotation={[0.35, sd * 0.35, sd * -0.35]} castShadow>
-          <boxGeometry args={[0.18, 0.1, 0.22]} />
-          {lamb(shade(CLOAK, sd > 0 ? -0.04 : 0.03), { kind: "cloth", flat: true })}
-        </mesh>
-      ))}
-      {/* Vertical fold panels (concept: long sharp drape folds) */}
-      {([-0.17, -0.06, 0.06, 0.17] as const).map((x, i) => (
-        <mesh key={i} position={[x, -0.05, 0.2 + Math.abs(x) * 0.1]} rotation={[0.08, x * 0.35, 0]} castShadow>
-          <boxGeometry args={[0.105, 0.92, 0.036]} />
-          {lamb(shade(CLOAK, (i % 2 ? -0.06 : 0.03)), { kind: "cloth", flat: true })}
-        </mesh>
-      ))}
-      <mesh position={[0, -0.05, 0.16]} rotation={[0.08, 0, 0]}>
-        <boxGeometry args={[0.36, 0.9, 0.016]} />
-        {lamb(CLOAK_IN, { kind: "cloth", flat: true })}
-      </mesh>
-      {([-1, 1] as const).map((sd) => (
-        <mesh key={sd} position={[sd * 0.23, 0.0, 0.08]} rotation={[0.1, sd * 0.6, sd * 0.05]} castShadow>
-          <boxGeometry args={[0.12, 0.88, 0.034]} />
+        <mesh key={`sh${sd}`} position={[sd * 0.22, 0.46, -0.08]} rotation={[0.15, sd * 0.5, sd * -0.4]} castShadow>
+          <boxGeometry args={[0.22, 0.16, 0.28]} />
           {lamb(shade(CLOAK, sd > 0 ? -0.05 : 0.04), { kind: "cloth", flat: true })}
         </mesh>
       ))}
-      <mesh position={[0, 0.5, -0.16]} castShadow>
-        <boxGeometry args={[0.05, 0.036, 0.026]} />
-        {lamb("#c9a227", { kind: "metal", flat: true })}
+      {/* Faceted vertical folds — taper, not a flat board */}
+      {([-0.16, -0.05, 0.05, 0.16] as const).map((x, i) => (
+        <mesh key={i} position={[x * 1.05, -0.12, 0.18 + Math.abs(x) * 0.15]} rotation={[0.12, x * 0.55, x * 0.08]} castShadow>
+          <boxGeometry args={[0.09, 0.95, 0.04]} />
+          {lamb(shade(CLOAK, (i % 2 ? -0.08 : 0.05)), { kind: "cloth", flat: true })}
+        </mesh>
+      ))}
+      {/* Side wings visible from front */}
+      {([-1, 1] as const).map((sd) => (
+        <mesh key={`side${sd}`} position={[sd * 0.34, -0.05, -0.06]} rotation={[0.08, sd * 1.05, sd * 0.18]} castShadow>
+          <boxGeometry args={[0.18, 1.05, 0.06]} />
+          {lamb(shade(CLOAK, sd > 0 ? -0.06 : 0.05), { kind: "cloth", flat: true })}
+        </mesh>
+      ))}
+      <mesh position={[0, -0.1, 0.14]} rotation={[0.1, 0, 0]}>
+        <boxGeometry args={[0.34, 0.92, 0.02]} />
+        {lamb(CLOAK_IN, { kind: "cloth", flat: true })}
       </mesh>
     </group>
   );
 }
 
+
 /** Run 177 HERO_FID: gold compass-star pendant on a dark cord (concept) — hangs on chest, not a sash. */
 export function HeroPendant() {
-  // Run 177 HERO_FID3: disk faces camera (−Z); gold compass-star medallion on dark cord.
+  // Run 177 HERO_FIX3: brighter gold compass-star, proud of chest so it reads gold not cream.
   return (
-    <group position={[0, 0.4, -0.22]}>
-      <mesh position={[0, 0.04, 0.01]} rotation={[1.2, 0, 0]}>
-        <torusGeometry args={[0.09, 0.005, 4, 18, Math.PI]} />
+    <group position={[0, 0.38, -0.26]}>
+      <mesh position={[0, 0.05, 0.01]} rotation={[1.15, 0, 0]}>
+        <torusGeometry args={[0.1, 0.006, 4, 18, Math.PI]} />
         {lamb("#1a1410", { kind: "leather", flat: true })}
       </mesh>
-      <group position={[0, -0.08, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+      <group position={[0, -0.09, 0.03]} rotation={[Math.PI / 2, 0, 0]}>
         <mesh castShadow>
-          <cylinderGeometry args={[0.042, 0.042, 0.012, 8]} />
-          {lamb("#c9a227", { kind: "metal", flat: true })}
+          <cylinderGeometry args={[0.05, 0.05, 0.014, 8]} />
+          {lamb("#e8c040", { kind: "metal", flat: true })}
         </mesh>
         {[0, 1, 2, 3].map((k) => (
           <mesh key={k} rotation={[0, (k * Math.PI) / 4, 0]} castShadow>
-            <boxGeometry args={[0.012, 0.01, 0.07]} />
-            {lamb("#e8c85a", { kind: "metal", flat: true })}
+            <boxGeometry args={[0.014, 0.012, 0.085]} />
+            {lamb("#ffd060", { kind: "metal", flat: true })}
           </mesh>
         ))}
-        <mesh position={[0, 0.008, 0]}>
-          <boxGeometry args={[0.018, 0.01, 0.018]} />
-          {lamb("#f0d878", { kind: "metal", flat: true })}
+        <mesh position={[0, 0.01, 0]}>
+          <boxGeometry args={[0.022, 0.012, 0.022]} />
+          {lamb("#ffe89a", { kind: "metal", flat: true })}
         </mesh>
       </group>
     </group>
@@ -953,8 +950,8 @@ export function HeroHead({
 }
 
 /** The hero's skull is stretched a touch taller than villagers'; hair and hats must wear the same fit. */
-export const HERO_HAIR_VOL: [number, number, number] = [1.08, 1.16, 1.1]; // Run 177 HERO_FID3: taller messy crown (concept)
-export const HERO_HEAD_SCALE: [number, number, number] = [1.04, 0.94, 0.98]; // Run 177 HERO_FID3: wider shorter head vs elongated egg
+export const HERO_HAIR_VOL: [number, number, number] = [1.0, 1.04, 1.0]; // Run 177 HERO_FIX: with head ~0.66
+export const HERO_HEAD_SCALE: [number, number, number] = [0.96, 0.92, 0.94]; // Run 177 HERO_FIX
 
 export function HeroPartedHair({ color, hero }: { color: string; hero?: boolean }) {
   return <HeroHair color={color} style="parted" hero={hero} />;
@@ -1883,13 +1880,13 @@ export function HandFingers({ skin, glove = false, round = false }: { skin: stri
 // rolled lip and a dark opening instead of a solid capped cylinder (it read as a lid on a can).
 const lathe = (pts: [number, number][], segs = 18) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs);
 // Run 177 HERO_FID3: faceted shaft + chunky geometric cuff (6 sides).
-const HERO_SHAFT_GEO = lathe([[0.072, -0.06], [0.075, -0.01], [0.083, 0.06], [0.092, 0.13], [0.093, 0.2], [0.09, 0.28], [0.088, 0.3]], 6);
+const HERO_SHAFT_GEO = lathe([[0.08, -0.06], [0.085, -0.01], [0.095, 0.08], [0.105, 0.2], [0.11, 0.34], [0.108, 0.48], [0.1, 0.55]], 6); // Run 177 HERO_FIX3: below-knee shaft
 const HERO_CUFF_GEO = lathe([
-  // Run 177 HERO_FID3c: mid-flare cuff (concept fold, not a bucket)
-  [0.095, 0.17], [0.108, 0.185], [0.118, 0.21], [0.124, 0.25], [0.128, 0.29], [0.13, 0.312], [0.126, 0.325],
-  [0.114, 0.332], [0.102, 0.322], [0.094, 0.295], [0.09, 0.265],
+  // Run 177 HERO_FIX3: folded cuff just below knee
+  [0.105, 0.42], [0.118, 0.44], [0.128, 0.48], [0.135, 0.52], [0.138, 0.55], [0.132, 0.565],
+  [0.118, 0.572], [0.105, 0.56], [0.1, 0.52], [0.096, 0.48],
 ], 6);
-const HERO_CUFF_HOLE = new THREE.RingGeometry(0.045, 0.1, 6).rotateX(-Math.PI / 2);
+const HERO_CUFF_HOLE = new THREE.RingGeometry(0.05, 0.11, 6).rotateX(-Math.PI / 2);
 
 export function HeroBoot({ color, hero }: { color: string; hero?: boolean }) {
   // Run 40: a real shoe instead of stacked boxes. Round shaft that follows the ankle, a turned cuff, a foot that
@@ -1907,11 +1904,11 @@ export function HeroBoot({ color, hero }: { color: string; hero?: boolean }) {
           <mesh geometry={HERO_CUFF_GEO} position={[0, 0, 0.004]} scale={[1, 1, 0.94]} castShadow>
             {lamb(shade(color, 0.04), { kind: "leather", side: THREE.DoubleSide, flat: true })}
           </mesh>
-          <mesh geometry={HERO_CUFF_HOLE} position={[0, 0.292, 0.004]} scale={[1, 1, 0.94]}>
+          <mesh geometry={HERO_CUFF_HOLE} position={[0, 0.545, 0.004]} scale={[1, 1, 0.94]}>
             {lamb(shade(color, -0.55), { kind: "leather" })}
           </mesh>
           {/* Fold seam where the cuff tucks over the shaft. */}
-          <mesh position={[0, 0.172, 0.004]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.94, 1]}>
+          <mesh position={[0, 0.445, 0.004]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.94, 1]}>
             <torusGeometry args={[0.105, 0.008, 5, 12]} />
             {lamb(shade(color, -0.32), { kind: "leather" })}
           </mesh>
