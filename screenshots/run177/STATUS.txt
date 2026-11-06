@@ -1,15 +1,19 @@
-Run 177 night block — 2026-11-05 ~9:15 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~9:20 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice (~8:40–9:15 CT)
+DONE this slice (~8:40–9:20 CT)
 - MASK_FID8 — flatter skull plate, taller pointed hood, thicker grey gauntlets
 - GULL_FID7 — wider hat, denser ginger muzzle/beard, cream waist sash + spaulders
-- TOMB_FID2 — Tombshuffler from Mummy card (pale clay + wraps + yellow eyes)
+- TOMB_FID2 — Tombshuffler from Mummy card
 - IRON_FID2b — Ironhulk from Iron Knuckle (bronze plate, glow seams, bare fists)
-- Earlier tonight: MASK_FID7b / GULL_FID6b / wizard suite / WRAP_FID2 / jellies / real-card SBS batch
+- GLOOM_FID3 — Gloomknight from Darknut (plate + gold X + crest + sword)
+- BONESA_FID2 — Bonesarcher from Stalfos Archer (helm + lit eye + bow)
+- CRAG_FID3 / CRAGP_FID3 — Cragmaw + Cragpup from Dodongo cards
+- GILD_FID2 — Gildedhang from Gold Skulltula (skull abdomen)
+- Earlier: wizard suite / WRAP_FID2 / jellies / real-card SBS batch
 
 CHECKS
 - tsc clean
-- npm test 431/431
+- npm test 431/431 (last run ~9:17 CT)
 - LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79)
   NOT deploying: HEAD still carries parked HERO_BODY (Payton review)
 - HERO_BODY parked — HERO_HEAD_K=0.62 (lock 0.62–0.7); SBS screenshots/run177/hero-fid/
@@ -17,9 +21,9 @@ CHECKS
 REMAINS (night → 2 AM / later)
 - Payton review HERO_BODY before any hero ship
 - Ship creature polish to LIVE only after hero cleared OR hero reverted off tip
-- Optional: more soft-foe fidelity (Ironhulk still a bit dark/soft vs card; Mask legs/hood polish; Gull stance)
-- HUD-fake → real-card batch largely done (bonesarcher/gildedhang/glimmerbub/wrapwalker/tombshuffler/ironhulk)
+- Optional more soft-foe fidelity (blastbloom/bomblet/fusemouse/glimmerbub/snapfin/etc.)
+- Further polish: Ironhulk still soft vs card; Mask legs; Gull combat stance; Gloom dual swords
 
-HEAD tip: 61fea515+ (IRON_FID2; see git log)
+HEAD tip: e29cde3b (see git log)
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
