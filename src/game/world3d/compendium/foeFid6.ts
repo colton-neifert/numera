@@ -116,26 +116,17 @@ function batFid(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
   const body = sculpt(prims, 0.012);
   // FROST_FID2: Ice Keese pupil-less glow. FLIT_FID3: round yellow orbs + clear pupils (no lids). Cinder keeps lids.
   const eyes = [-1, 1].flatMap((s) => {
-    if (kind === "flitwing") {
-      const orb = surf(paint(sculpt([ell([0, 0, 0], [0.085, 0.085, 0.055], p.eye, { k: 0.03, pbr: "glow" })], 0.01), p.eye, 0.02, 6 + s), "glow");
+    if (kind === "flitwing" || kind === "cinderwing") {
+      // FLIT_FID3 / CINDER_FID3: round glow orbs + pupils (no angry lids)
+      const er = kind === "cinderwing" ? 0.08 : 0.085;
+      const orb = surf(paint(sculpt([ell([0, 0, 0], [er, er, 0.055], p.eye, { k: 0.03, pbr: "glow" })], 0.01), p.eye, 0.02, 6 + s), "glow");
       const pupil = surf(paint(sculpt([ell([0, 0, 0.04], [0.032, 0.038, 0.02], "#100604", { k: 0.012 })], 0.008), "#100604", 0.01, 8 + s), "wet");
       return [T(orb, s * 0.11, 0.08, 0.22), T(pupil, s * 0.11, 0.08, 0.22)];
     }
-    const er = kind === "frostwing" ? 0.078 : 0.068;
-    const w = surf(paint(blob(er, er * 0.88, 0.038, 6 + s, 0, 12, 8), p.eye, 0.03, 6), "glow");
-    const parts: G[] = [w];
-    if (kind !== "frostwing") {
-      const pu = surf(paint(blob(0.014, 0.045, 0.012, 7, 0, 8, 6), "#100604", 0.02, 7), "wet");
-      T(pu, 0, 0, 0.03);
-      parts.push(pu);
-    }
-    if (kind === "cinderwing") {
-      const lid = paint(blob(0.08, 0.026, 0.045, 8 + s, 0, 10, 6), p.furD, 0.03, 8);
-      R(lid, 0, 0, s * 0.45);
-      T(lid, s * -0.01, 0.04, 0.016);
-      parts.push(lid);
-    }
-    return parts.map((g) => T(R(g, 0, s * 0.38, 0), s * 0.105, 0.075, 0.215));
+    // frostwing: pupil-less glow orbs
+    const er = 0.082;
+    const w = surf(paint(blob(er, er * 0.95, 0.042, 6 + s, 0, 12, 8), p.eye, 0.03, 6), "glow");
+    return [T(R(w, 0, s * 0.38, 0), s * 0.105, 0.075, 0.215)];
   });
   const fangs = [-1, 1].flatMap((s) => {
     const up = surf(paint(horn(0.022, 0.1, 0, 5), "#fff8ea", 0.02, 8), "tooth");
