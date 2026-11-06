@@ -106,7 +106,7 @@ export function needlewaspFid(): ModelDef {
 
 // ---------------------------------------------------------------- Buzzblade Bee (sheet: Peahat — an orange-faced bee)
 export function buzzbeeFid(): ModelDef {
-  // BUZZ_FID: Beamos/Beehive card — orange fuzzy head, manic white eyes, black collar, yellow/black stripes, ORANGE feathered tail (not white sting)
+  // BUZZ_FID2: Beamos/Beehive card — orange fuzzy head, manic white eyes, black collar, yellow/black stripes, ORANGE feathered tail (not white sting)
   const yel = "#f0b020", blk = "#1e140e", org = "#e8601a", orgD = "#a03a10", orgT = "#ff7a28";
   const fur = { lump: 0.012, freq: 26, groove: 0.45, pbr: "fur" as const };
   const prims: Prim[] = [
@@ -123,15 +123,19 @@ export function buzzbeeFid(): ModelDef {
     ell([0, -0.06, 0.46], [0.17, 0.07, 0.1], "#6a1010", { paint: true, k: 0.02 }),
   ];
   const body = sculpt(prims, 0.014);
-  // wide white cartoon eyes (card) — not yellow angry
-  const eyes = [-1, 1].flatMap((s) => roundEye(0.085, "#fff8f0", "#1a1008", s, 13 + s).map((g) => T(R(g, 0, s * 0.35, 0), s * 0.11, 0.09, 0.48)));
-  const teeth = [...teethRow(6, 0.22, 0.045, 0.016, "#fff6e0", -1, 3).map((g) => T(g, 0, -0.03, 0.53)), ...teethRow(5, 0.18, 0.03, 0.013, "#fff6e0", 1, 7).map((g) => T(g, 0, -0.1, 0.52))];
-  // orange feathered tail tuft (card) — sculpt cones so it always reads
-  const tail = [-2, -1, 0, 1, 2].map((i) => {
+  // BUZZ_FID2: wide curious white orbs (no angry lids from roundEye)
+  const eyes = [-1, 1].flatMap((s) => {
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.09, 0.09, 0.07], "#fff8f0", { k: 0.03, pbr: "glow" })], 0.01), "#fff8f0", 0.02, 13 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.05], [0.03, 0.04, 0.02], "#1a1008", { k: 0.012 })], 0.008), "#1a1008", 0.01, 15 + s), "wet");
+    return [T(orb, s * 0.12, 0.10, 0.48), T(pupil, s * 0.12, 0.10, 0.48)];
+  });
+  const teeth = [...teethRow(5, 0.18, 0.035, 0.014, "#fff6e0", -1, 3).map((g) => T(g, 0, -0.03, 0.53)), ...teethRow(4, 0.14, 0.025, 0.012, "#fff6e0", 1, 7).map((g) => T(g, 0, -0.09, 0.52))];
+  // denser ruffled orange/red feathered tail (card)
+  const tail = [-3, -2, -1, 0, 1, 2, 3].map((i) => {
     const g = sculpt([
-      cone([0, 0, 0], [i * 0.04, 0.08 + Math.abs(i) * 0.02, -0.38], 0.07, 0.02, i % 2 ? orgT : org, { k: 0.04, ...fur }),
+      cone([0, 0, 0], [i * 0.05, 0.10 + Math.abs(i) * 0.03, -0.42], 0.06, 0.015, i % 2 ? orgT : "#ff5020", { k: 0.035, ...fur }),
     ], 0.012);
-    return T(g, i * 0.02, -0.02, -0.72);
+    return T(g, i * 0.025, -0.02, -0.70);
   });
   const ant = [-1, 1].map((s) => sculpt([cone([s * 0.08, 0.22, 0.4], [s * 0.14, 0.42, 0.46], 0.014, 0.01, blk), cone([s * 0.14, 0.42, 0.46], [s * 0.2, 0.5, 0.58], 0.01, 0.022, blk, { k: 0.01 })], 0.009));
   const legs = [-1, 1].map((s) => bugLegs(s, [0.12, -0.02, -0.16], 0.36, -0.18, -0.5, 0.034, blk, "#3a2a1a", "#0c0806", "chitin", 0.14));
@@ -140,8 +144,8 @@ export function buzzbeeFid(): ModelDef {
     height: 1.0,
     parts: [
       { name: "body", geo: bodyG, at: [0, 0, 0] },
-      { name: "wingL", geo: insectWing(-1, 0.72, 0.26, 0.4, "#d4e4f0"), at: [-0.16, 0.26, 0.02], parent: "body" },
-      { name: "wingR", geo: insectWing(1, 0.72, 0.26, 0.4, "#d4e4f0"), at: [0.16, 0.26, 0.02], parent: "body" },
+      { name: "wingL", geo: insectWing(-1, 0.55, 0.18, 0.55, "#e8f4ff"), at: [-0.14, 0.22, 0.0], parent: "body" },
+      { name: "wingR", geo: insectWing(1, 0.55, 0.18, 0.55, "#e8f4ff"), at: [0.14, 0.22, 0.0], parent: "body" },
     ],
   };
 }
