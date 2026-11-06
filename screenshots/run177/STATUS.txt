@@ -1,13 +1,13 @@
-Run 177 night block — 2026-11-05 ~9:01 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~9:05 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice (~8:40–9:01 CT)
+DONE this slice (~8:40–9:05 CT)
 - MASK_FID7b — Giant Masked Man: skull mask plate, grey gauntlets, dark-leather legs
 - GULL_FID6b — Pirate: ginger face/hat, cream sash, plate spaulders
 - HUD-fake → real-card SBS x6 (bonesarcher/gildedhang/glimmerbub/wrapwalker/tombshuffler/ironhulk)
 - STONE_FID — Stonemage from Earth Wizzrobe card
 - TIDE_FID2 — Tidemage from Water Wizzrobe card
 - BLAZE_FID2 / FROSTJ_FID2 — rounder eyes + jagged mouths; real Flame/Ice Chuchu cards
-- Real-card SBS: Blastbloom (Bomb Flower) + Bomblet (Mini Bomb)
+- Real-card SBS: Blastbloom/Bomblet + Gloomknight/Cragmaw/Cragpup/Hexrobe/Duskmage
 
 CHECKS
 - tsc clean
