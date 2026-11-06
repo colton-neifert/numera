@@ -1,3 +1,27 @@
+Run 177 day block — 2026-11-06 ~9:56 AM CT (America/Chicago) — hard stop 3:00 PM CT
+
+DONE (~9:38–9:56 AM CT) day executor
+  SNAPF_FID6   tall Fish-card raptor: standing height BAKED into mesh (flyer pose
+               was zeroing body.y and burying legs → false chibi). Thick digitigrade
+               Z-legs, cream shin wraps, orange claws, bigger head, pink tongue.
+               SBS: screenshots/run177/snapfin-fid/side-by-side.png
+  MOSS_POLISH  soft-edge bumpy moss + yellowy/dark greens + taller grassy fuzz
+               (rocks/cliffs/roots/wet banks only). Shots: screenshots/run177/moss-polish/
+
+CHECKS: tsc clean; npm 431/431
+LIVE unchanged 20261105T204441Z-0ed9ec7 — NOT deploying (HERO_BODY parked)
+HERO_HEAD_K=0.62. No push.
+
+REMAINS for day block:
+  - Payton HERO_BODY review (HEAD_K=0.62) before any LIVE deploy
+  - Soft-foe FID largely caught up
+
+HEAD tip: 77fc4757
+HERO_HEAD_K: 0.62
+LIVE: 20261105T204441Z-0ed9ec7
+
+---
+
 Run 177 day block — 2026-11-06 ~9:50 AM CT (America/Chicago) — hard stop 3:00 PM CT
 
 DONE (~9:38–9:50 AM CT) day executor — SNAPF_FID6
