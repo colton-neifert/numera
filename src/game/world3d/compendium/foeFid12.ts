@@ -62,10 +62,10 @@ function windBand(turns: number, r0: number, r1: number, h: number, w: number, p
 }
 
 export function whirlgustFid(): ModelDef {
-  // WHIRL_FID2: Tornado card — soft blue/white funnel, flat crown, gold nest; NO face, NO brown debris.
+  // WHIRL_FID3: Tornado card — soft S-curve funnel + wispy wind flecks; NO face/debris.
   const H = 1.75;
   const bands: G[] = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 12; i++) {
     bands.push(
       windBand(
         2.5 + (i % 3) * 0.32,
@@ -73,21 +73,29 @@ export function whirlgustFid(): ModelDef {
         0.82 + (i % 2) * 0.2,
         H - (i % 4) * 0.07,
         0.12 + (i % 3) * 0.045,
-        (i / 10) * Math.PI * 2,
+        (i / 12) * Math.PI * 2,
         i % 2 ? "#9cc8f0" : "#6aa0e0",
         i % 2 ? "#eef6ff" : "#c8e4ff",
       ),
     );
   }
+  // WHIRL_FID3: tiny white wind flecks around the funnel (card)
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const y = 0.3 + (i % 5) * 0.28;
+    const r = 0.35 + (i % 3) * 0.2;
+    bands.push(sculpt([ell([Math.cos(a) * r, y, Math.sin(a) * r], [0.04, 0.03, 0.04], "#eef6ff", { k: 0.02, pbr: "glow" })], 0.01));
+  }
   const cap = sculpt([
     ell([0, H - 0.02, 0], [0.78, 0.07, 0.78], "#5a98d8", { k: 0.08, lump: 0.018, freq: 6, groove: 0.35 }),
     ell([0, H + 0.02, 0], [0.58, 0.05, 0.58], "#8abef0", { k: 0.06, lump: 0.012, freq: 5 }),
   ], 0.02);
+  // WHIRL_FID3: slight S-curve offset in the core column
   const core = sculpt([
-    cone([0.03, 0.0, 0], [0, 0.55, 0.04], 0.028, 0.13, "#7aa0c8", { lump: 0.02, freq: 9, groove: 0.45 }),
-    cone([0, 0.55, 0.04], [0, 1.35, 0], 0.13, 0.4, "#8ab0d8", { k: 0.1, lump: 0.028, freq: 7, groove: 0.45 }),
-    ell([0, 1.45, 0], [0.48, 0.09, 0.48], "#a0c4e8", { k: 0.1, lump: 0.02, freq: 7, groove: 0.35 }),
-    ell([0, 1.52, 0], [0.3, 0.11, 0.3], "#ffe090", { k: 0.06, pbr: "glow" }), // gold inner glow (card)
+    cone([0.08, 0.0, -0.04], [0.04, 0.55, 0.06], 0.028, 0.13, "#7aa0c8", { lump: 0.02, freq: 9, groove: 0.45 }),
+    cone([0.04, 0.55, 0.06], [-0.05, 1.35, -0.02], 0.13, 0.4, "#8ab0d8", { k: 0.1, lump: 0.028, freq: 7, groove: 0.45 }),
+    ell([-0.02, 1.45, 0], [0.48, 0.09, 0.48], "#a0c4e8", { k: 0.1, lump: 0.02, freq: 7, groove: 0.35 }),
+    ell([0, 1.52, 0], [0.3, 0.11, 0.3], "#ffe090", { k: 0.06, pbr: "glow" }),
     ell([0, 1.58, 0], [0.16, 0.06, 0.16], "#fff6c8", { k: 0.04, pbr: "glow" }),
   ], 0.028);
   return {
