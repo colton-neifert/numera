@@ -55,15 +55,22 @@ function turtleFid(big: boolean): ModelDef { // BOULD_FID2: mossy shell + big or
   const head = sculpt([
     cone([0, 0.0, 0.45], [0, 0.1, 0.82], 0.15 * hs, 0.13 * hs, skin, { lump: 0.006, freq: 24, groove: 0.3 }),
     ell([0, 0.13 * hs, 0.92], [0.2 * hs, 0.17 * hs, 0.24 * hs], skin, { k: 0.08, lump: 0.004, freq: 20 }),
-    ell([0, 0.24 * hs, 0.98], [0.17 * hs, 0.05 * hs, 0.12 * hs], skinD, { k: 0.05, rot: [-0.3, 0, 0] }),
+    ell([0, (big ? 0.24 : 0.20) * hs, 0.98], [0.17 * hs, (big ? 0.05 : 0.035) * hs, 0.12 * hs], skinD, { k: 0.05, rot: [big ? -0.3 : -0.12, 0, 0] }), // SNAPSH_FID2: softer brow
     cone([0, 0.12 * hs, 1.02], [0, 0.04 * hs, 1.16 + (big ? 0.06 : 0)], 0.1 * hs, 0.035 * hs, beak, { k: 0.04, pbr: "shell" }),
     ell([0, 0.0, 1.04], [0.12 * hs, 0.04 * hs, 0.1 * hs], "#5a1410", { sub: true, k: 0.02, pbr: "wet" }),
     ell([0, -0.02, 0.88], [0.17 * hs, 0.08 * hs, 0.2 * hs], belly, { paint: true, k: 0.06 }),
     ...[0, 1, 2].map((i) => ell([0, 0.12 + i * 0.03, 0.55 + i * 0.12], [0.14 * hs, 0.03, 0.04], skinD, { paint: true, k: 0.03 })),
   ], 0.016);
-  const eyeR = big ? 0.10 : 0.065;
-  const eyeC = big ? "#ff9020" : "#ffd020";
-  const eyes = [-1, 1].flatMap((s) => eye(eyeR, eyeC, "#100804", 13 + s, s).map((g) => T(R(g, 0, s * 0.55, 0), s * 0.15 * hs, 0.2 * hs, 1.0)));
+  // SNAPSH_FID2: Turtle card = large round dark eyes + yellow pupils (no angry lids). BOULD keeps orange glare.
+  const eyes = big
+    ? [-1, 1].flatMap((s) => eye(0.10, "#ff9020", "#100804", 13 + s, s).map((g) => T(R(g, 0, s * 0.55, 0), s * 0.15 * hs, 0.2 * hs, 1.0)))
+    : [-1, 1].flatMap((s) => {
+        // dark wet orb + prominent yellow pupil (Turtle card) sitting proud of the surface
+        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.09, 0.09, 0.065], "#141c0c", { k: 0.03, pbr: "wet" })], 0.01), "#141c0c", 0.015, 13 + s), "wet");
+        const pupil = surf(paint(sculpt([ell([0, 0, 0.055], [0.042, 0.048, 0.028], "#ffe040", { k: 0.015, pbr: "glow" })], 0.008), "#ffe040", 0.01, 15 + s), "glow");
+        const hi = surf(paint(sculpt([ell([0.025, 0.03, 0.06], [0.02, 0.016, 0.012], "#6a8050", { k: 0.01 })], 0.006), "#6a8050", 0.008, 17 + s), "wet");
+        return [T(orb, s * 0.15 * hs, 0.18 * hs, 1.0), T(pupil, s * 0.15 * hs, 0.18 * hs, 1.0), T(hi, s * 0.15 * hs, 0.18 * hs, 1.0)];
+      });
   const headG = merge([head, ...eyes]).scale(S, S, S);
   // body: four thick scaly legs with claws + a pointed tail (static under the shell)
   const legPrims: Prim[] = [];
