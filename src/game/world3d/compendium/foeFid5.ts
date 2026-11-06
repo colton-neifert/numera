@@ -107,7 +107,12 @@ export function gritantFid(): ModelDef {
     ell([0, 0.02, 0.1], [0.25, 0.22, 0.22], red, { pbr: "shell" }),
     ell([0, -0.08, 0.24], [0.14, 0.06, 0.06], "#200606", { sub: true, k: 0.02 }),
   ], 0.014);
-  const eyes = [-1, 1].flatMap((s) => eye(0.085, "#ffb020", "#140804", 6 + s, s).map((g) => T(R(g, 0, s * 0.6, 0), s * 0.17, 0.06, 0.22)));
+  // GRIT_FID2: Giant Ant card — large round dark-yellow glow orbs (no angry lids)
+  const eyes = [-1, 1].flatMap((s) => {
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.10, 0.10, 0.07], "#e0a018", { k: 0.03, pbr: "glow" })], 0.01), "#e0a018", 0.02, 6 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.045], [0.035, 0.045, 0.02], "#1a0c04", { k: 0.012 })], 0.008), "#1a0c04", 0.01, 8 + s), "wet");
+    return [T(orb, s * 0.16, 0.07, 0.24), T(pupil, s * 0.16, 0.07, 0.24)];
+  });
   const mand = [-1, 1].map((s) => {
     const m = sculpt([cone([0, 0, 0], [s * -0.06, -0.04, 0.2], 0.05, 0.02, redD, { pbr: "shell" }), cone([s * -0.06, -0.04, 0.2], [s * -0.13, -0.05, 0.26], 0.02, 0.008, redD, { k: 0.01, pbr: "shell" })], 0.01);
     return T(m, s * 0.1, -0.08, 0.24);
