@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function maskedcolossusFid(): ModelDef {
-  // MASK_FID9: stockier torso + stronger gold X + clearer chin plate (still FID8 hood/gauntlets)
+  // MASK_FID9b: bigger panda sockets + teeth forward (FID9 torso)
   const navy = "#1e2a44", navyD = "#101628", gold = "#d0a030", mask = "#f4ecdc", maskD = "#c8b898";
   const socket = "#0a0a10", gem = "#e03028", iron = "#9a9aa4", ironD = "#585860", skin = "#6a5848";
   const CL = { lump: 0.003, freq: 8, groove: 0.2, pbr: "cloth" as const };
@@ -67,10 +67,10 @@ export function maskedcolossusFid(): ModelDef {
     ell([0, -0.24, 0.30], [0.22, 0.12, 0.07], mask, { k: 0.035, pbr: "bone" }),
     // cheek bone ridges
     ...both([ell([0.18, -0.02, 0.30], [0.08, 0.12, 0.05], maskD, { k: 0.03, pbr: "bone" })]),
-    // LARGE black panda eye sockets (card: dramatic hollows)
+    // MASK_FID9b: LARGER black panda eye sockets (card: dramatic hollows)
     ...both([
-      ell([0.13, 0.10, 0.34], [0.145, 0.145, 0.055], socket, { k: 0.022, pbr: "skin" }),
-      ell([0.13, 0.10, 0.36], [0.09, 0.09, 0.04], "#050508", { sub: true, k: 0.016 }),
+      ell([0.14, 0.10, 0.34], [0.16, 0.16, 0.06], socket, { k: 0.022, pbr: "skin" }),
+      ell([0.14, 0.10, 0.37], [0.10, 0.10, 0.045], "#050508", { sub: true, k: 0.016 }),
     ]),
     // nose cavity
     ell([0, -0.02, 0.36], [0.05, 0.055, 0.04], socket, { k: 0.012 }),
@@ -90,8 +90,8 @@ export function maskedcolossusFid(): ModelDef {
   }
   // MASK_FID6: left eye (s=-1) brighter gold glow; right eye dim ember (card: one lit eye)
   const eyes = [
-    T(surf(paint(new THREE.SphereGeometry(0.05, 10, 8), "#ffc028", 0.02, 2), "glow"), -0.12, 0.10, 0.33),
-    T(surf(paint(new THREE.SphereGeometry(0.026, 8, 6), "#5a3010", 0.02, 4), "glow"), 0.12, 0.10, 0.33),
+    T(surf(paint(new THREE.SphereGeometry(0.055, 10, 8), "#ffc028", 0.02, 2), "glow"), -0.13, 0.10, 0.34),
+    T(surf(paint(new THREE.SphereGeometry(0.028, 8, 6), "#5a3010", 0.02, 4), "glow"), 0.13, 0.10, 0.34),
   ];
 
   // heavy grey gauntlet arms held out to the sides (card stance)
