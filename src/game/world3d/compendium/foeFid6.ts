@@ -116,7 +116,7 @@ function batFid(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
   const body = sculpt(prims, 0.012);
   // FROST_FID2: Ice Keese card = pupil-less glowing yellow-orange orbs. Flit/cinder keep slit + lid.
   const eyes = [-1, 1].flatMap((s) => {
-    const er = kind === "frostwing" ? 0.078 : 0.068;
+    const er = kind === "frostwing" ? 0.078 : kind === "flitwing" ? 0.075 : 0.068;
     const w = surf(paint(blob(er, er * 0.88, 0.038, 6 + s, 0, 12, 8), p.eye, 0.03, 6), "glow");
     const parts: G[] = [w];
     if (kind !== "frostwing") {
@@ -124,7 +124,8 @@ function batFid(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
       T(pu, 0, 0, 0.03);
       parts.push(pu);
     }
-    if (kind === "flitwing") {
+    // FLIT_FID2: Keese card = round curious glow eyes (no angry lids). Cinder keeps lids via separate path if needed.
+    if (kind === "cinderwing") {
       const lid = paint(blob(0.08, 0.026, 0.045, 8 + s, 0, 10, 6), p.furD, 0.03, 8);
       R(lid, 0, 0, s * 0.45);
       T(lid, s * -0.01, 0.04, 0.016);
