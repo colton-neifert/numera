@@ -56,13 +56,20 @@ function spiderFid(p: SpiderPal): ModelDef {
     ]),
   ], 0.018);
   const fangs = [-1, 1].map((s) => T(R(surf(paint(horn(0.022 * p.fangs, 0.1 * p.fangs, -0.4, 6), "#e8dcc0", 0.04, 30 + s), "tooth"), Math.PI - 0.2, 0, s * 0.15), s * 0.07, -0.13, 0.43));
-  // WEB_FID2: chevron spiders get big curious glow orbs (no angry lids); others keep multi-eye glare
+  // WEB_FID3: chevron spiders — 2 big + 2 small round glow eyes w/ pupils (Skulltula/Web card); no angry lids
   const eyes = p.markKind === "chevron"
-    ? [-1, 1].flatMap((s) => {
-        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.09, 0.09, 0.06], p.eye, { k: 0.03, pbr: "glow" })], 0.01), p.eye, 0.02, 40 + s), "glow");
-        const pupil = surf(paint(sculpt([ell([0, 0, 0.04], [0.03, 0.04, 0.02], "#100404", { k: 0.012 })], 0.008), "#100404", 0.01, 42 + s), "wet");
-        return [T(orb, s * 0.09, 0.11, 0.40), T(pupil, s * 0.09, 0.11, 0.40)];
-      })
+    ? [
+        ...[-1, 1].flatMap((s) => {
+          const orb = surf(paint(sculpt([ell([0, 0, 0], [0.095, 0.095, 0.065], p.eye, { k: 0.03, pbr: "glow" })], 0.01), p.eye, 0.02, 40 + s), "glow");
+          const pupil = surf(paint(sculpt([ell([0, 0, 0.045], [0.035, 0.04, 0.022], "#100404", { k: 0.012 })], 0.008), "#100404", 0.01, 42 + s), "wet");
+          return [T(orb, s * 0.1, 0.11, 0.40), T(pupil, s * 0.1, 0.11, 0.40)];
+        }),
+        ...[-1, 1].flatMap((s) => {
+          const orb = surf(paint(sculpt([ell([0, 0, 0], [0.045, 0.045, 0.035], p.eye, { k: 0.02, pbr: "glow" })], 0.008), p.eye, 0.015, 44 + s), "glow");
+          const pupil = surf(paint(sculpt([ell([0, 0, 0.03], [0.016, 0.02, 0.012], "#100404", { k: 0.008 })], 0.006), "#100404", 0.01, 46 + s), "wet");
+          return [T(orb, s * 0.05, 0.15, 0.36), T(pupil, s * 0.05, 0.15, 0.36)];
+        }),
+      ]
     : [
         ...[-1, 1].flatMap((s) => eye(0.062, p.eye, "#100404", 40 + s, s).map((g) => T(R(g, 0, s * 0.35, 0), s * 0.075, 0.1, 0.4))),
         ...[-1, 1].flatMap((s) => eye(0.035, p.eye, "#100404", 44 + s, s).map((g) => T(R(g, 0, s * 0.7, 0), s * 0.14, 0.13, 0.35))),
@@ -100,8 +107,8 @@ function spiderFid(p: SpiderPal): ModelDef {
   };
 }
 
-export const webskitterFid = () =>
-  spiderFid({ body: "#5a3a22", abdo: "#3e2a1a", mark: "#a06a30", face: "#7a7468", leg: "#5a3a22", band: "#3a2414", tip: "#1e140c", eye: "#ffc020", abdoPbr: "chitin", legPbr: "fur", hair: 1, size: 1.55, bodyY: 0.6, legLen: 0.95, fangs: 1.2, markKind: "chevron" });
+export const webskitterFid = () => // WEB_FID3: 4 glow eyes + brighter orange marks
+  spiderFid({ body: "#5a3a22", abdo: "#3e2a1a", mark: "#f08828", face: "#7a7468", leg: "#5a3a22", band: "#3a2414", tip: "#1e140c", eye: "#ffc020", abdoPbr: "chitin", legPbr: "fur", hair: 1, size: 1.55, bodyY: 0.6, legLen: 0.95, fangs: 1.2, markKind: "chevron" });
 export const broodweaverFid = () =>
   spiderFid({ body: "#7a4a22", abdo: "#5a3014", mark: "#ff9020", face: "#8a5a30", leg: "#7a4a22", band: "#d08030", tip: "#2a180c", eye: "#ffd030", abdoPbr: "fur", legPbr: "fur", hair: 1.6, size: 1.95, bodyY: 0.72, legLen: 0.95, fangs: 1.6, markKind: "spots" }); // BROOD_FID2
 export const hangspinnerFid = () =>
