@@ -17,7 +17,7 @@ DONE day executor — SKINNED_HERO WIP
               software WebGL only — lab shots may look soft. Pose/grounding polish
               and silhouette QA still remain for Payton before any LIVE.
 
-HEAD tip: 885c2d1a
+HEAD tip: 6cfc44c3 (skinned hero WIP)
 LIVE: 20261105T204441Z-0ed9ec7
 No push.
 
