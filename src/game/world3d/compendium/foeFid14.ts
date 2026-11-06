@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function gullbrigFid(): ModelDef {
-  // GULL_FID8: larger cream open-coat V + denser ginger cheeks (FID7 hat/sash kept)
+  // GULL_FID8b: even denser ginger cheek/beard mass for front cam
   const navy = "#1e2c48", navyD = "#121820", gold = "#d0a028", skin = "#d4a878", skinD = "#a87850";
   const belt = "#5a3a22", boot = "#1a1418", eyeW = "#f8f4ec", cream = "#e8dcc8", creamL = "#f4ebe0";
   const CL = { lump: 0.002, freq: 10, pbr: "cloth" as const };
@@ -42,7 +42,8 @@ export function gullbrigFid(): ModelDef {
     ell([0, 0.02, 0.02], [0.30, 0.28, 0.28], skin, { k: 0.09, lump: 0.004, freq: 12 }),
     // ginger crown + cheek fur mass (card: orange pirate)
     ell([0, 0.10, -0.02], [0.30, 0.20, 0.28], "#c87838", { k: 0.08, lump: 0.005, freq: 10 }),
-    ...both([ell([0.20, 0.0, 0.08], [0.12, 0.14, 0.13], "#c07030", { k: 0.05 })]),
+    ...both([ell([0.22, 0.0, 0.10], [0.14, 0.16, 0.14], "#c07030", { k: 0.05 })]),
+    ...both([ell([0.18, -0.08, 0.18], [0.12, 0.12, 0.12], "#d08038", { k: 0.045 })]),
     // prominent muzzle / snout
     ell([0, -0.10, 0.22], [0.24, 0.15, 0.22], skin, { k: 0.07 }),
     ell([0, -0.04, 0.32], [0.15, 0.11, 0.13], skinD, { paint: true, k: 0.055 }),
