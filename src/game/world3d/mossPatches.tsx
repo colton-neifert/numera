@@ -1,6 +1,5 @@
-// Run 177 MOSS (Payton): subtle natural moss — tops & shady north of boulders, cliff bases, tree roots,
-// old stone / ruins / wet banks. Varied greens (olive / yellow-green / teal), noise-broken edges, bumpy — not flat paint.
-// Thicker patches sprout a few tiny short blades / fuzz (cheap, iPad-safe). Not on signs, houses, fences or new wood.
+// Run 177 MOSS_POLISH: soft-edge bumpy moss — yellowy/dark greens, taller grassy fuzz, fades into rock.
+// Tops & shady north of boulders, cliff bases, tree roots, wet banks. Not on signs, houses, fences or new wood.
 import { useMemo } from "react";
 import * as THREE from "three";
 import { heightAt, ROCKS, rockGone, rockRadius, treeSolids, pondU } from "./field";
@@ -9,15 +8,19 @@ import { useDisposable } from "./useDisposable";
 
 type Patch = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; ci: number; fuzz: boolean };
 
-const GREENS = [0x3a5a28, 0x4a6a30, 0x5a7a32, 0x2a6a4a, 0x6a8a38, 0x3a7a55, 0x4a5a28, 0x5a8a40];
+const GREENS = [0x3a5a28, 0x4a6a30, 0x5a7a32, 0x2a6a4a, 0x6a8a38, 0x3a7a55, 0x4a5a28, 0x5a8a40, 0x7a9a30, 0x8aaa28, 0x2a4a20, 0x1a3a18, 0x6a7a28];
 
 function bumpyDisk() {
-  const g = new THREE.SphereGeometry(0.5, 7, 5, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  // Soft-edged bumpy dome: rim flattens toward 0 so moss fades into rock (Payton soft edges)
+  const g = new THREE.SphereGeometry(0.5, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.55);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const n = 1 + 0.14 * Math.sin(x * 17.1 + z * 13.7) + 0.09 * Math.sin(x * 31 + y * 19) + 0.05 * Math.sin(z * 41);
-    p.setXYZ(i, x * n, y * (0.32 + 0.22 * n), z * n);
+    const r = Math.hypot(x, z) / 0.5; // 0 center → 1 rim
+    const edge = Math.max(0, 1 - r * r); // soft falloff
+    const n = 1 + 0.16 * Math.sin(x * 17.1 + z * 13.7) + 0.10 * Math.sin(x * 31 + y * 19) + 0.06 * Math.sin(z * 41);
+    const h = (0.38 + 0.28 * n) * edge * edge; // thinner + flatter at rim
+    p.setXYZ(i, x * (0.92 + 0.08 * n), y < 0.02 ? 0.01 : h, z * (0.92 + 0.08 * n));
   }
   g.computeVertexNormals();
   return g;
@@ -32,7 +35,7 @@ function fuzzGeo() {
     const yaw = (b / 3) * Math.PI;
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const base = pos.length / 3;
-    const h = 0.14, w = 0.018;
+    const h = 0.20, w = 0.016; // slightly taller grassy blades (Payton fuzzy)
     pos.push(-w * c, 0, -w * s, w * c, 0, w * s, 0.02 * s, h, -0.02 * c);
     nrm.push(s, 0.4, -c, s, 0.4, -c, s, 0.6, -c);
     idx.push(base, base + 1, base + 2);
@@ -54,7 +57,7 @@ function buildPatches(): Patch[] {
     out.push({
       ...p,
       ci: p.ci ?? Math.floor(rnd() * GREENS.length),
-      fuzz: p.fuzz ?? (thick && rnd() > 0.4),
+      fuzz: p.fuzz ?? (thick && rnd() > 0.28),
     });
   };
   // Cap boulder moss — densest visual win, iPad-safe
@@ -179,13 +182,13 @@ function MossInst({ color, list, geo }: { color: number; list: Patch[]; geo: THR
 function FuzzInst({ list, geo }: { list: Patch[]; geo: THREE.BufferGeometry }) {
   const mesh = useMemo(() => {
     if (!list.length) return null;
-    const n = Math.min(list.length * 2, 900);
+    const n = Math.min(list.length * 3, 1200);
     const mat = new THREE.MeshLambertMaterial({ color: 0x4a7a32, flatShading: true, side: THREE.DoubleSide });
     const im = new THREE.InstancedMesh(geo, mat, n);
     const o = new THREE.Object3D();
     let k = 0;
     for (const p of list) {
-      for (let j = 0; j < 2 && k < n; j++, k++) {
+      for (let j = 0; j < 3 && k < n; j++, k++) {
         const a = p.ry + j * 1.7 + k * 0.3;
         o.position.set(
           p.x + Math.cos(a) * p.sx * 0.22,
