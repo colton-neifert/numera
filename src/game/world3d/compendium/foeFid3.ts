@@ -56,11 +56,18 @@ function spiderFid(p: SpiderPal): ModelDef {
     ]),
   ], 0.018);
   const fangs = [-1, 1].map((s) => T(R(surf(paint(horn(0.022 * p.fangs, 0.1 * p.fangs, -0.4, 6), "#e8dcc0", 0.04, 30 + s), "tooth"), Math.PI - 0.2, 0, s * 0.15), s * 0.07, -0.13, 0.43));
-  const eyes = [
-    ...[-1, 1].flatMap((s) => eye(0.062, p.eye, "#100404", 40 + s, s).map((g) => T(R(g, 0, s * 0.35, 0), s * 0.075, 0.1, 0.4))),
-    ...[-1, 1].flatMap((s) => eye(0.035, p.eye, "#100404", 44 + s, s).map((g) => T(R(g, 0, s * 0.7, 0), s * 0.14, 0.13, 0.35))),
-    ...[-1, 1].map((s) => T(surf(paint(new THREE.SphereGeometry(0.018, 10, 8), p.eye, 0.02, 48), "glow"), s * 0.035, 0.14, 0.36)),
-  ];
+  // WEB_FID2: chevron spiders get big curious glow orbs (no angry lids); others keep multi-eye glare
+  const eyes = p.markKind === "chevron"
+    ? [-1, 1].flatMap((s) => {
+        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.09, 0.09, 0.06], p.eye, { k: 0.03, pbr: "glow" })], 0.01), p.eye, 0.02, 40 + s), "glow");
+        const pupil = surf(paint(sculpt([ell([0, 0, 0.04], [0.03, 0.04, 0.02], "#100404", { k: 0.012 })], 0.008), "#100404", 0.01, 42 + s), "wet");
+        return [T(orb, s * 0.09, 0.11, 0.40), T(pupil, s * 0.09, 0.11, 0.40)];
+      })
+    : [
+        ...[-1, 1].flatMap((s) => eye(0.062, p.eye, "#100404", 40 + s, s).map((g) => T(R(g, 0, s * 0.35, 0), s * 0.075, 0.1, 0.4))),
+        ...[-1, 1].flatMap((s) => eye(0.035, p.eye, "#100404", 44 + s, s).map((g) => T(R(g, 0, s * 0.7, 0), s * 0.14, 0.13, 0.35))),
+        ...[-1, 1].map((s) => T(surf(paint(new THREE.SphereGeometry(0.018, 10, 8), p.eye, 0.02, 48), "glow"), s * 0.035, 0.14, 0.36)),
+      ];
   const bodyG = merge([body, ...fangs, ...eyes]).scale(S, S, S);
   // legs: four per side — high knees, three tapering joints, dark tip; hairy where the card is hairy
   const legSide = (s: number) => {
