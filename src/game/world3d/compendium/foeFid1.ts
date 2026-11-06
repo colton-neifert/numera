@@ -94,10 +94,9 @@ function jagTeeth(n: number, span: number, len: number, r: number, col: string, 
 }
 
 export function grubgobFid(): ModelDef {
-  // Run 177 GOBLIN v3 (Payton): crouched low on bent knees, hunched; long arms hang low and menacing (no palms-up);
-  // hands show a clear thumb + four clawed fingers; empty-handed; broader chest over a skinny belted waist; blunter
-  // ear tips, rounder nose. Keeps: no hat, ears with inner color, crooked toothy grin, same colours.
-  const skin = "#c24a28", skinD = "#8a3218", skinL = "#d87048", glove = "#2e262c", wrap = "#3a2a22", cloth = "#e8d8b0", clothD = "#c8b890", mouth = "#1a0606"; // GOB_FID: redder-brown skin, light cloth, dark boots
+  // Run 177 GOB_FID3 (Payton Bokoblin card): crouched low; long arms; cream belly/pants + dark boots;
+  // thumb + four clawed fingers; belted waist; blunt ears; no hat; yellow-orange glow eyes.
+  const skin = "#c24a28", skinD = "#8a3218", skinL = "#d87048", glove = "#2e262c", wrap = "#3a2a22", boot = "#2a2018", cream = "#f0e2c4", cloth = "#e8d8b0", clothD = "#c8b890", mouth = "#1a0606"; // GOB_FID3: cream belly/pants + dark boots vs Bokoblin card
   const head = sculpt([
     ell([0, 0.12, -0.03], [0.24, 0.21, 0.25], skin, { lump: 0.004, freq: 16 }), // rounder, lower cranium
     ell([0, -0.02, 0.1], [0.26, 0.15, 0.2], skin, { k: 0.1 }),
@@ -137,7 +136,8 @@ export function grubgobFid(): ModelDef {
     cone([0, 0.62, -0.02], [0, 0.8, 0.1], 0.065, 0.06, skin, { k: 0.06 }),
     ell([0, 0.64, -0.12], [0.16, 0.09, 0.07], skinD, { k: 0.06 }),
     ...[0, 1, 2].flatMap((i) => both([ell([0.1, 0.42 - i * 0.05, 0.14], [0.06, 0.008, 0.02], skinD, { paint: true, k: 0.01, rot: [0, 0, -0.3] })])),
-    ell([0, 0.1, 0], [0.15, 0.09, 0.13], "#e8d8b0", { k: 0.05, pbr: "cloth" }), // GOB_FID: light tan loincloth like card
+    ell([0, 0.28, 0.1], [0.14, 0.16, 0.1], cream, { k: 0.08, pbr: "cloth" }), // GOB_FID3: cream belly panel
+    ell([0, 0.1, 0], [0.15, 0.09, 0.13], cream, { k: 0.05, pbr: "cloth" }), // cream hip cloth
     box([0, 0.14, 0], [0.16, 0.03, 0.13], "#3a2410", { rad: 0.025, k: 0.015, pbr: "leather" }),
     ell([0, 0.14, 0.12], [0.035, 0.035, 0.02], "#e0b030", { k: 0.01, pbr: "metal" }), // gold buckle
     ell([0.13, 0.06, 0.09], [0.05, 0.055, 0.04], "#7a5430", { k: 0.02, pbr: "leather", lump: 0.004, freq: 30 }),
@@ -168,13 +168,14 @@ export function grubgobFid(): ModelDef {
   };
   const armL = armFor(1);
   const armR = armFor(-1);
-  // bent leg (pivot at hip): thigh angles FORWARD to a knobby knee, shin angles back down to the foot
+  // GOB_FID3 bent leg: cream thigh/shin pants (card), dark boot + toe claws
   const leg = sculpt([
-    cone([0, 0, 0], [0, -0.13, 0.22], 0.06, 0.045, skin, {}),
-    ell([0, -0.13, 0.22], [0.052, 0.05, 0.052], skinD, { k: 0.02 }),
-    cone([0, -0.14, 0.21], [0, -0.38, 0.02], 0.044, 0.034, wrap, { k: 0.02, pbr: "cloth", lump: 0.005, freq: 30, groove: 0.4 }),
-    ell([0, -0.4, 0.08], [0.07, 0.04, 0.13], wrap, { k: 0.03, pbr: "cloth", lump: 0.004, freq: 30, groove: 0.35 }),
-    ...[-1, 0, 1].map((i): Prim => cone([i * 0.035, -0.41, 0.16], [i * 0.05, -0.43, 0.24], 0.025, 0.012, "#2a201a", { k: 0.015, pbr: "tooth" })),
+    cone([0, 0, 0], [0, -0.13, 0.22], 0.06, 0.045, cream, { pbr: "cloth", lump: 0.004, freq: 22, groove: 0.25 }),
+    ell([0, -0.13, 0.22], [0.052, 0.05, 0.052], clothD, { k: 0.02, pbr: "cloth" }),
+    cone([0, -0.14, 0.21], [0, -0.34, 0.04], 0.044, 0.036, cream, { k: 0.02, pbr: "cloth", lump: 0.005, freq: 28, groove: 0.35 }),
+    ell([0, -0.36, 0.05], [0.055, 0.04, 0.06], boot, { k: 0.025, pbr: "leather" }),
+    ell([0, -0.4, 0.1], [0.07, 0.04, 0.13], boot, { k: 0.03, pbr: "leather", lump: 0.004, freq: 26, groove: 0.3 }),
+    ...[-1, 0, 1].map((i): Prim => cone([i * 0.035, -0.41, 0.16], [i * 0.05, -0.43, 0.24], 0.025, 0.012, "#1a1410", { k: 0.015, pbr: "tooth" })),
   ], 0.014);
   return {
     height: 1.4,
