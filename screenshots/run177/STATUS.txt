@@ -1,27 +1,23 @@
-Run 177 night block — 2026-11-05 ~8:56 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~9:00 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice (~8:40–8:56 CT)
-- MASK_FID7b — hood/skull mask plate + grey iron gauntlets + longer dark-leather legs
-  - SBS: screenshots/run177/maskedcolossus-fid/
-- GULL_FID6b — Pirate ginger face/hat + cream chest sash + plate spaulders
-  - SBS: screenshots/run177/gullbrig-fid/
-- HUD-fake → real-card SBS (6 leftovers): bonesarcher, gildedhang, glimmerbub, wrapwalker,
-  tombshuffler, ironhulk — concept.png now sheet crops; SBS refreshed
-- STONE_FID — Stonemage rebuilt from Earth Wizzrobe card (was black/pear soft model)
-  - Earth-brown tall hat + gold band spikes, pale grinning face, chest straps,
-    jagged dark stone-blade staff; body/wingL/wingR for wizard pose
-  - SBS: screenshots/run177/stonemage-fid/side-by-side.png
+DONE this slice (~8:40–9:00 CT)
+- MASK_FID7b — hood/skull mask + grey gauntlets + dark-leather legs (Giant Masked Man)
+- GULL_FID6b — ginger face/hat + cream sash + plate spaulders (Pirate)
+- HUD-fake → real-card SBS x6: bonesarcher, gildedhang, glimmerbub, wrapwalker,
+  tombshuffler, ironhulk
+- STONE_FID — Stonemage from Earth Wizzrobe card (was soft pear / black SBS)
+- TIDE_FID2 — Tidemage from Water Wizzrobe card (blue tall hat, belt, ice wand)
 
 CHECKS
 - tsc clean
 - npm test 431/431
-- LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79 MASK_FID4+GULL_FID3)
+- LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79)
   NOT deploying: HEAD still carries parked HERO_BODY (Payton eyes)
 
 REMAINS (night → 2 AM / later)
-- Payton review HERO_BODY; ship only if he likes proportions (HERO_HEAD_K=0.62)
-- Ship MASK/GULL/STONE to LIVE only after hero cleared OR hero reverted off tip
-- Optional: Stonemage robe quilt/floppy-hat curl polish; Tidemage similar pass
+- Payton review HERO_BODY (HERO_HEAD_K=0.62); ship only if he likes proportions
+- Ship MASK/GULL/STONE/TIDE to LIVE only after hero cleared OR hero reverted off tip
+- Optional: more wizard robe quilt / floppy-hat curl polish
 
 HEAD tip: see git log
 HERO_HEAD_K: 0.62
