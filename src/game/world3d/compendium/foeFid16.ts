@@ -147,7 +147,7 @@ export function tombshufflerFid(): ModelDef {
 
 export function ironhulkFid(): ModelDef {
   // IRON_FID2: Iron Knuckle — bronze-grey plate bulk, orange glow eyes/chest/waist, huge pauldrons, bare 3-finger fists (no axe)
-  const plate = "#7a7468", plateL = "#9a9488", plateD = "#4a443c", rust = "#8a5a30";
+  const plate = "#8a8478", plateL = "#a8a090", plateD = "#5a5448", rust = "#8a5a30"; // IRON_FID2b lighter bronze
   const glow = "#ff7020", glowL = "#ffc048", trim = "#c8a848";
   const CL = { lump: 0.004, freq: 7, pbr: "metal" as const };
 

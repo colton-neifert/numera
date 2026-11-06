@@ -1,25 +1,25 @@
 Run 177 night block — 2026-11-05 ~9:15 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
 DONE this slice (~8:40–9:15 CT)
-- MASK_FID7b — Giant Masked Man: skull mask, grey gauntlets, dark-leather legs
-- GULL_FID6b — Pirate: ginger face/hat, cream sash, plate spaulders
-- HUD-fake → real-card SBS x6 (bonesarcher/gildedhang/glimmerbub/wrapwalker/tombshuffler/ironhulk)
-- Wizard suite (shared wizardFid): STONE_FID / TIDE_FID2 / HEX_FID2 / DUSK_FID3
-- WRAP_FID2 — Wrapwalker from Gibdo card (cream wraps, yellow eyes, X chest, brown boots)
-- BLAZE_FID2 / FROSTJ_FID2 — jelly eyes/mouth; real Chuchu cards
-- Real-card SBS: Blastbloom/Bomblet + Gloomknight/Cragmaw/Cragpup
+- MASK_FID8 — flatter skull plate, taller pointed hood, thicker grey gauntlets
+- GULL_FID7 — wider hat, denser ginger muzzle/beard, cream waist sash + spaulders
+- TOMB_FID2 — Tombshuffler from Mummy card (pale clay + wraps + yellow eyes)
+- IRON_FID2b — Ironhulk from Iron Knuckle (bronze plate, glow seams, bare fists)
+- Earlier tonight: MASK_FID7b / GULL_FID6b / wizard suite / WRAP_FID2 / jellies / real-card SBS batch
 
 CHECKS
 - tsc clean
 - npm test 431/431
 - LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79)
-  NOT deploying: HEAD still carries parked HERO_BODY (Payton eyes)
+  NOT deploying: HEAD still carries parked HERO_BODY (Payton review)
+- HERO_BODY parked — HERO_HEAD_K=0.62 (lock 0.62–0.7); SBS screenshots/run177/hero-fid/
 
 REMAINS (night → 2 AM / later)
-- Payton review HERO_BODY (HERO_HEAD_K=0.62)
+- Payton review HERO_BODY before any hero ship
 - Ship creature polish to LIVE only after hero cleared OR hero reverted off tip
-- Optional: Tombshuffler/Ironhulk sculpt FID; more soft-foe fidelity
+- Optional: more soft-foe fidelity (Ironhulk still a bit dark/soft vs card; Mask legs/hood polish; Gull stance)
+- HUD-fake → real-card batch largely done (bonesarcher/gildedhang/glimmerbub/wrapwalker/tombshuffler/ironhulk)
 
-HEAD tip: see git log
+HEAD tip: 61fea515+ (IRON_FID2; see git log)
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
