@@ -1,37 +1,31 @@
 Run 177 night block — 2026-11-05 ~8:24 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice
+DONE
 - HERO_BODY from-scratch rebuild PARKED on visual-overhaul for Payton eyes (NOT on LIVE)
-  - HERO_HEAD_K 0.93 → 0.62 (lock band 0.62–0.7; do NOT restore 0.93)
-  - Sturdy thick legs (no stretch lengthen), below-knee folded boots, #3b2a20 trousers,
-    cream #e8dcc4 sleeves, olive #4e5c36 tunic, draped #5a3d28 cape,
-    gold compass pendant, long pointed ears, brown almond eyes, sword in fist,
-    relaxed A-pose, visible neck/collar; CharLab clears itemsAway so blade draws
-  - SBS / overlay for Payton:
-      screenshots/run177/hero-fid/side-full.png
-      screenshots/run177/hero-fid/side-face.png
-      screenshots/run177/hero-fid/side-three.png
-      screenshots/run177/hero-fid/side-profile.png
-      screenshots/run177/hero-fid/overlay-silhouette.png
-      screenshots/run177/hero-fid/overlay-ref.jpg
-      screenshots/run177/hero-fid/body-full.jpg / body-face.jpg / body-three.jpg /
-      body-side.jpg / body-ref.jpg
-  - Overlay: head silhouette close to concept; legs thicker/shorter (sturdy vs stretch).
-    Still slightly squat vs concept athletic — needs Payton eyes before LIVE.
-- MASK_FID5 arms/hood WIP attempted then REVERTED (Rayman float arms / lost leg read).
-  Kept MASK_FID4 on tree.
+  - HERO_HEAD_K 0.93 → 0.62 (lock 0.62–0.7; do NOT restore 0.93)
+  - Sturdy thick legs, below-knee folded boots, #3b2a20 trousers, cream #e8dcc4 sleeves,
+    olive #4e5c36 tunic, draped #5a3d28 cape, gold pendant, pointed ears, brown almonds,
+    sword in fist, A-pose, visible neck; CharLab itemsAway cleared for blade draw
+  - SBS/overlay: screenshots/run177/hero-fid/
+      side-full.png side-face.png side-three.png side-profile.png
+      overlay-silhouette.png overlay-ref.jpg
+      body-full.jpg body-face.jpg body-three.jpg body-side.jpg body-ref.jpg
+  - Overlay head ~matches concept; legs thicker/shorter (sturdy). Still slightly squat
+    vs concept athletic — Payton eyes before LIVE.
+- MASK_FID5 (arms/hood mass) + GULL_FID4 (face/hat mass) committed on branch, NOT LIVE
+  - Honest: MASK_FID5 arms read floaty/heavy vs card; legs still separate-sculpt from FID4
+  - Gullbrig SBS refreshed under screenshots/run177/gullbrig-fid/
 
 CHECKS
 - tsc clean
 - npm test 431/431
-- LIVE unchanged — hero NOT deployed
-  LIVE https://numera.hppth.com — 20261105T204441Z-0ed9ec7 (HEAD was 0ed9ec79)
+- LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79 MASK_FID4+GULL_FID3)
 
 REMAINS (night → 2 AM)
-- Payton review of HERO_BODY park shots; ship only if he likes proportions
-- Maskedcolossus: careful arms/hood mass polish WITHOUT losing FID4 separate legs
-- Gullbrig: face/hat mass polish vs Pirate card if soft; refresh SBS
+- Payton review HERO_BODY; ship only if he likes proportions
+- Maskedcolossus: further arm attach/hood polish if floaty arms still soft vs card
+- Gullbrig: more face/hat polish if still soft vs Pirate card
 - Leftover HUD-fake → real-card SBS
 
-HEAD tip: 4dcce6b6 (+ this STATUS if committed)
+HEAD tip: 2aec69f7 (this STATUS next)
 HERO_HEAD_K: 0.62
