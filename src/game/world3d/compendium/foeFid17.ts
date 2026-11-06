@@ -296,40 +296,49 @@ export function cragpupFid(): ModelDef {
 }
 
 export function gildedhangFid(): ModelDef {
-  // GILD_FID2: Gold Skulltula — gold skull abdomen with dark sockets, token, red eyes, spindly hooked legs
-  const gold = "#e0b828", goldL = "#f0d050", dark = "#4a3810", shine = "#fff080";
-  const bone = "#f8f0d8", eyeC = "#ff4028";
+  // GILD_FID3: Gold Skulltula — skull FACE on abdomen (card), gold body, red eyes, hooked legs
+  const gold = "#e0b828", goldL = "#f0d050", dark = "#3a2808", shine = "#fff080";
+  const bone = "#f8f0d8", eyeC = "#ff4028", skull = "#e8d878";
   const CL = { lump: 0.003, freq: 8, pbr: "metal" as const };
 
   const body = sculpt([
-    ell([0, 0.05, 0.18], [0.26, 0.22, 0.26], gold, { k: 0.08, ...CL }),
-    ell([0, 0.08, -0.40], [0.40, 0.34, 0.42], gold, { k: 0.09, ...CL }),
-    ell([0, 0.18, -0.40], [0.34, 0.22, 0.36], goldL, { paint: true, k: 0.08 }),
-    ell([0, 0.32, -0.38], [0.28, 0.10, 0.24], shine, { k: 0.04, pbr: "bone" }),
-    ...both([ell([0.10, 0.34, -0.28], [0.09, 0.07, 0.06], dark, { k: 0.025 })]),
-    ...both([ell([0.10, 0.34, -0.26], [0.055, 0.04, 0.04], "#1a1008", { sub: true, k: 0.018 })]),
-    ell([0, 0.28, -0.22], [0.04, 0.05, 0.04], dark, { k: 0.015 }),
-    ell([0, 0.42, -0.20], [0.10, 0.04, 0.10], shine, { k: 0.02, pbr: "metal" }),
-    box([0, 0.44, -0.20], [0.06, 0.03, 0.06], "#fff8c0", { rad: 0.01, k: 0.012, pbr: "metal" }),
-    ...both([cone([0.06, -0.08, 0.32], [0.08, -0.22, 0.40], 0.04, 0.015, bone, { k: 0.015 })]),
+    // cephalothorax (front)
+    ell([0, 0.02, 0.22], [0.24, 0.20, 0.24], gold, { k: 0.08, ...CL }),
+    // gold abdomen mass
+    ell([0, 0.05, -0.38], [0.42, 0.36, 0.44], gold, { k: 0.09, ...CL }),
+    ell([0, 0.12, -0.38], [0.36, 0.24, 0.38], goldL, { paint: true, k: 0.08 }),
+    // SKULL FACE on abdomen toward camera (-Z) — card signature
+    ell([0, 0.08, -0.72], [0.32, 0.30, 0.10], skull, { k: 0.04, pbr: "bone" }),
+    ell([0, -0.02, -0.74], [0.26, 0.16, 0.08], "#d0b860", { paint: true, k: 0.04 }),
+    // large dark sockets
+    ...both([ell([0.11, 0.12, -0.78], [0.11, 0.11, 0.05], dark, { k: 0.025 })]),
+    ...both([ell([0.11, 0.12, -0.80], [0.07, 0.07, 0.035], "#100804", { sub: true, k: 0.018 })]),
+    // nose + jaw grin
+    ell([0, 0.0, -0.80], [0.045, 0.05, 0.035], dark, { k: 0.015 }),
+    ell([0, -0.12, -0.78], [0.16, 0.07, 0.05], dark, { sub: true, k: 0.025 }),
+    // token above skull
+    ell([0, 0.38, -0.50], [0.09, 0.04, 0.09], shine, { k: 0.02, pbr: "metal" }),
+    box([0, 0.40, -0.50], [0.05, 0.025, 0.05], "#fff8c0", { rad: 0.01, k: 0.012, pbr: "metal" }),
+    // fangs under ceph
+    ...both([cone([0.06, -0.10, 0.34], [0.08, -0.24, 0.42], 0.04, 0.015, bone, { k: 0.015 })]),
   ], 0.012);
 
   const eyes = [-1, 1].flatMap((s) => [
-    T(surf(paint(new THREE.SphereGeometry(0.07, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.10, 0.08, 0.34),
-    T(surf(paint(new THREE.SphereGeometry(0.035, 8, 6), eyeC, 0.02, 4 + s), "glow"), s * 0.18, 0.12, 0.26),
+    T(surf(paint(new THREE.SphereGeometry(0.07, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.10, 0.06, 0.36),
+    T(surf(paint(new THREE.SphereGeometry(0.035, 8, 6), eyeC, 0.02, 4 + s), "glow"), s * 0.18, 0.10, 0.28),
   ]);
   const bodyG = merge([body, ...eyes]);
 
   const leg = (s: number) => {
     const segs: G[] = [];
     for (let i = 0; i < 4; i++) {
-      const z = 0.16 - i * 0.12;
-      const out = 0.55 + i * 0.04;
+      const z = 0.14 - i * 0.12;
+      const out = 0.58 + i * 0.04;
       segs.push(sculpt([
-        cone([0, 0, z], [s * out * 0.55, -0.15, z + s * 0.02], 0.04, 0.035, gold, { k: 0.02, ...CL }),
-        cone([s * out * 0.55, -0.15, z + s * 0.02], [s * out, -0.42, z + s * 0.06], 0.035, 0.028, goldL, { k: 0.018, ...CL }),
-        cone([s * out, -0.42, z + s * 0.06], [s * out * 1.05, -0.55, z + s * 0.02], 0.028, 0.012, dark, { k: 0.012 }),
-        ell([s * out, -0.48, z + s * 0.04], [0.035, 0.035, 0.035], dark, { k: 0.012 }),
+        cone([0, 0, z], [s * out * 0.55, -0.12, z + s * 0.02], 0.04, 0.035, gold, { k: 0.02, ...CL }),
+        cone([s * out * 0.55, -0.12, z + s * 0.02], [s * out, -0.40, z + s * 0.05], 0.035, 0.028, goldL, { k: 0.018, ...CL }),
+        cone([s * out, -0.40, z + s * 0.05], [s * out * 1.05, -0.55, z], 0.028, 0.012, dark, { k: 0.012 }),
+        ell([s * out, -0.48, z + s * 0.03], [0.035, 0.035, 0.035], dark, { k: 0.012 }),
       ], 0.01));
     }
     return merge(segs);
