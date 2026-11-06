@@ -130,11 +130,12 @@ export function hopperFid(kind: "hopplegs" | "emberhop"): ModelDef {
     ...spots,
   ], 0.02);
   // Eyes: both kinds use round orbs — hopplegs = big glossy black discs (card), no angry lid from eye()
+  // EMBER_FID2: larger Fire Tektite glow eyes
   const eyes = ember
     ? [-1, 1].flatMap((s) => {
-        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.11, 0.11, 0.08], pal.eye, { k: 0.04, pbr: "glow" })], 0.01), pal.eye, 0.02, 6 + s), "glow");
-        const pupil = surf(paint(sculpt([ell([0, 0, 0.05], [0.035, 0.055, 0.02], pal.pupil, { k: 0.015 })], 0.008), pal.pupil, 0.01, 8 + s), "wet");
-        return [T(orb, s * 0.17, 0.06, 0.42), T(pupil, s * 0.17, 0.06, 0.42)];
+        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.13, 0.13, 0.09], pal.eye, { k: 0.04, pbr: "glow" })], 0.01), pal.eye, 0.02, 6 + s), "glow");
+        const pupil = surf(paint(sculpt([ell([0, 0, 0.055], [0.04, 0.06, 0.022], pal.pupil, { k: 0.015 })], 0.008), pal.pupil, 0.01, 8 + s), "wet");
+        return [T(orb, s * 0.18, 0.07, 0.44), T(pupil, s * 0.18, 0.07, 0.44)];
       })
     : [-1, 1].flatMap((s) => {
         const orb = surf(paint(sculpt([ell([0, 0, 0], [0.13, 0.13, 0.09], pal.eye, { k: 0.045, pbr: "wet" })], 0.01), pal.eye, 0.015, 6 + s), "wet");
