@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { RefObject } from "react";
@@ -63,144 +63,53 @@ type Props = {
     bottleIn: RefObject<(THREE.Object3D | null)[]>;
   };
 };
-const JOINTS = [
-  "torso",
-  "head",
-  "armL",
-  "armR",
-  "foreL",
-  "foreR",
-  "handL",
-  "handR",
-  "thighL",
-  "thighR",
-  "shinL",
-  "shinR",
-  "bootL",
-  "bootR",
-] as const;
-type Joint = (typeof JOINTS)[number];
-type JointRef = keyof Props["refs"];
-const ATTACH: readonly [Joint, JointRef][] = [
-  ["torso", "torso"],
-  ["head", "head"],
-  ["armL", "lArm"],
-  ["armR", "rArm"],
-  ["foreL", "lFore"],
-  ["foreR", "rFore"],
-  ["handL", "lHand"],
-  ["handR", "rHand"],
-  ["thighL", "lLeg"],
-  ["thighR", "rLeg"],
-  ["shinL", "lShin"],
-  ["shinR", "rShin"],
-  ["bootL", "lBoot"],
-  ["bootR", "rBoot"],
-];
-
+/** Smooth rounded adventurer. All refs remain children of Humanoid's animation driver. */
 export function AuthoredHeroPart({ refs, legacy }: Props) {
-  const { scene } = useGLTF("/game/hero-authored.glb");
-  const parts = useMemo(() => {
-    const out = new Map<Joint, THREE.Group>();
-    const groups = scene.children.filter((o) => JOINTS.includes(o.name as Joint));
-    for (const joint of groups) {
-      const g = new THREE.Group();
-      for (const child of joint.children) {
-        const o = child.clone(true);
-        o.position.set(0, 0, 0);
-        o.quaternion.identity();
-        o.scale.set(1, 1, 1);
-        o.traverse((n) => {
-          const m = n as THREE.Mesh;
-          if (!m.isMesh) return;
-          m.material = new THREE.MeshLambertMaterial({
-            vertexColors: true,
-            flatShading: true,
-            side: THREE.DoubleSide,
-          });
-          m.castShadow = true;
-          m.receiveShadow = true;
-          m.frustumCulled = false;
-        });
-        g.add(o);
-      }
-      out.set(joint.name as Joint, g);
-    }
-    return out;
-  }, [scene]);
-  useLayoutEffect(() => {
-    const attached: THREE.Object3D[] = [];
-    for (const [joint, ref] of ATTACH) {
-      const target = refs[ref].current,
-        part = parts.get(joint);
-      if (target && part) {
-        target.add(part);
-        attached.push(part);
-      }
-    }
-    return () => {
-      for (const p of attached) p.removeFromParent();
-      for (const p of parts.values())
-        p.traverse((o) => {
-          if (o instanceof THREE.Mesh)
-            (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
-        });
-    };
-  }, [parts, refs]);
-
+  const { scene } = useGLTF("/game/hero-smooth.glb");
+  const parts = new Map(scene.children.map((part) => [part.name, part]));
   return (
-    <group ref={refs.standLift} position={[0, 0.12, 0]}>
+    <group ref={refs.standLift}>
       <group ref={refs.root} scale={1.1}>
         <group ref={refs.blob}>
-          <GroundBlob radius={0.42} opacity={0.32} y={0.02} />
+          <GroundBlob radius={0.5} opacity={0.32} y={0.02} />
         </group>
         <group ref={refs.bodyLift} position={[0, 0.04, 0]}>
-          <group ref={refs.torso} name="heroTorso" position={[0, 0.56, 0]}>
+          <group ref={refs.torso} name="heroTorso">
+            <JointMeshes part={parts.get("torso")} />
             <group ref={refs.chest} name="heroChest" />
-            <mesh position={[0, 0.57, 0.015]} castShadow>
-              <cylinderGeometry args={[0.06, 0.073, 0.18, 8]} />
-              <meshLambertMaterial color="#f1bd91" flatShading />
-            </mesh>
-            <group ref={refs.head} name="heroHead" scale={[0.78, 0.95, 0.82]}>
+            <group ref={refs.head} name="heroHead">
+              <JointMeshes part={parts.get("head")} />
               <group ref={refs.hairSwing}>
                 <HeroFlute ref={legacy.flute} />
               </group>
             </group>
-            {[-1, 1].map((sd) => {
-              const arm = sd < 0 ? refs.lArm : refs.rArm;
-              const fore = sd < 0 ? refs.lFore : refs.rFore;
-              const hand = sd < 0 ? refs.lHand : refs.rHand;
-              return (
-                <group
-                  key={sd}
-                  ref={arm}
-                  name={`heroArm${sd < 0 ? "L" : "R"}`}
-                  position={[sd * 0.285, 0.43, 0.03]}
-                >
+            {[-1, 1].map((side) => (
+              <group
+                key={side}
+                ref={side < 0 ? refs.lArm : refs.rArm}
+                position={[side * 0.285, 0.43, 0.03]}
+              >
+                <JointMeshes part={parts.get(side < 0 ? "armL" : "armR")} />
+                <group ref={side < 0 ? refs.lFore : refs.rFore} position={[0, -0.295, 0.01]}>
+                  <JointMeshes part={parts.get(side < 0 ? "foreL" : "foreR")} />
+                  <LegacyShield ref={legacy.shieldUp} side={side} />
                   <group
-                    ref={fore}
-                    name={`heroFore${sd < 0 ? "L" : "R"}`}
-                    position={[0, -0.295, 0.01]}
+                    ref={side < 0 ? refs.lHand : refs.rHand}
+                    position={[side * -0.008, -0.262, 0.025]}
                   >
-                    <LegacyShield ref={legacy.shieldUp} />
-                    <group
-                      ref={hand}
-                      name={`heroHand${sd < 0 ? "L" : "R"}`}
-                      position={[sd * -0.008, -0.262, 0.025]}
-                    >
-                      {sd < 0 ? (
-                        <mesh ref={legacy.rock} visible={false}>
-                          <dodecahedronGeometry args={[0.1, 0]} />
-                          <meshLambertMaterial color="#7a7468" />
-                        </mesh>
-                      ) : (
-                        <HeldEquipment refs={refs} legacy={legacy} />
-                      )}
-                    </group>
+                    <JointMeshes part={parts.get(side < 0 ? "handL" : "handR")} />
+                    {side < 0 ? (
+                      <mesh ref={legacy.rock} visible={false}>
+                        <dodecahedronGeometry args={[0.1, 0]} />
+                        <meshLambertMaterial color="#7a7468" />
+                      </mesh>
+                    ) : (
+                      <HeldEquipment refs={refs} legacy={legacy} />
+                    )}
                   </group>
                 </group>
-              );
-            })}
+              </group>
+            ))}
             <group ref={legacy.shield} visible={false} position={[0, 0.24, 0.22]} scale={0.65}>
               <HeroShield />
             </group>
@@ -210,21 +119,24 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
               position={[0.14, 0.21, 0.22]}
               rotation={[-0.2, 0, -0.65]}
             >
-              <mesh position={[0, -0.16, 0]} castShadow>
+              <mesh position={[0, -0.16, 0]}>
                 <boxGeometry args={[0.055, 0.55, 0.09]} />
                 <meshLambertMaterial color="#4a3220" />
               </mesh>
             </group>
           </group>
-          {[-1, 1].map((sd) => (
+          {[-1, 1].map((side) => (
             <group
-              key={sd}
-              ref={sd < 0 ? refs.lLeg : refs.rLeg}
-              name={`heroLeg${sd < 0 ? "L" : "R"}`}
-              position={[sd * 0.14, 0.52, 0]}
+              key={side}
+              ref={side < 0 ? refs.lLeg : refs.rLeg}
+              position={[side * 0.14, 0.52, 0]}
             >
-              <group ref={sd < 0 ? refs.lShin : refs.rShin} position={[0, -0.32, 0]}>
-                <group ref={sd < 0 ? refs.lBoot : refs.rBoot} position={[0, -0.33, -0.02]} />
+              <JointMeshes part={parts.get(side < 0 ? "thighL" : "thighR")} />
+              <group ref={side < 0 ? refs.lShin : refs.rShin} position={[0, -0.32, 0]}>
+                <JointMeshes part={parts.get(side < 0 ? "shinL" : "shinR")} />
+                <group ref={side < 0 ? refs.lBoot : refs.rBoot} position={[0, -0.33, -0.02]}>
+                  <JointMeshes part={parts.get(side < 0 ? "bootL" : "bootR")} />
+                </group>
               </group>
             </group>
           ))}
@@ -234,6 +146,23 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
   );
 }
 
+function JointMeshes({ part }: { part?: THREE.Object3D }) {
+  const clone = useMemo(() => {
+    if (!part) return null;
+    const group = part.clone(true);
+    group.position.set(0, 0, 0);
+    group.quaternion.identity();
+    group.scale.set(1, 1, 1);
+    group.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    return group;
+  }, [part]);
+  return clone ? <primitive object={clone} /> : null;
+}
 function HeldEquipment({ refs, legacy }: Props) {
   return (
     <>
@@ -288,13 +217,13 @@ function HeldEquipment({ refs, legacy }: Props) {
   );
 }
 
-function LegacyShield({ ref }: { ref: GroupRef }) {
+function LegacyShield({ ref, side }: { ref: GroupRef; side: number }) {
   return (
     <group
       ref={ref}
       visible={false}
       name="heroShieldUp"
-      position={[-0.019, -0.161, 0.073]}
+      position={[side * 0.019, -0.161, 0.073]}
       rotation={[0.38, -0.045, 1.8]}
       scale={0.7}
     >
@@ -401,4 +330,4 @@ function LegacyBow({
     </group>
   );
 }
-useGLTF.preload("/game/hero-authored.glb");
+useGLTF.preload("/game/hero-smooth.glb");
