@@ -24,7 +24,7 @@ import { bramblebackFid, maskedGobFid } from "./foeFid10";
 import { maskedcolossusFid } from "./foeFid13";
 import { gullbrigFid } from "./foeFid14";
 import { stonemageFid, tidemageFid, hexrobeFid, duskmageFid } from "./foeFid15";
-import { wrapwalkerFid } from "./foeFid16";
+import { wrapwalkerFid, tombshufflerFid } from "./foeFid16";
 import { reedscaleFid } from "./foeFid11";
 import { bubbleclutchFid, finfolkFidR, finfolkFidS, whirlgustFid } from "./foeFid12";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
@@ -365,7 +365,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "hexrobe" ? hexrobeFid()
       : sp === "duskmage" ? duskmageFid()
       : sp === "wrapwalker" ? wrapwalkerFid()
-      : sp === "tombshuffler" ? tombshuffler()
+      : sp === "tombshuffler" ? tombshufflerFid()
       : sp === "ironhulk" ? ironhulk()
       : sp === "glowgulper" ? glowgulper()
       : sp === "snapfin" ? snapfin()
