@@ -146,8 +146,8 @@ export function tombshufflerFid(): ModelDef {
 
 
 export function ironhulkFid(): ModelDef {
-  // IRON_FID2: Iron Knuckle — bronze-grey plate bulk, orange glow eyes/chest/waist, huge pauldrons, bare 3-finger fists (no axe)
-  const plate = "#8a8478", plateL = "#a8a090", plateD = "#5a5448", rust = "#8a5a30"; // IRON_FID2b lighter bronze
+  // IRON_FID3: lighter bronze-grey plates + wider pauldrons (Iron Knuckle card)
+  const plate = "#9a9488", plateL = "#b8b0a0", plateD = "#6a6458", rust = "#8a5a30"; // IRON_FID3 lighter bronze-grey
   const glow = "#ff7020", glowL = "#ffc048", trim = "#c8a848";
   const CL = { lump: 0.004, freq: 7, pbr: "metal" as const };
 
@@ -217,8 +217,8 @@ export function ironhulkFid(): ModelDef {
     parts: [
       { name: "body", geo: torso, at: [0, 0.58, 0] },
       { name: "chest", geo: sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], plate, { k: 0.005 })], 0.02), at: [0, 0.7, 0.4], parent: "body" },
-      { name: "pauldronL", geo: pauldron(-1), at: [-0.58, 1.12, 0], parent: "body" },
-      { name: "pauldronR", geo: pauldron(1), at: [0.58, 1.12, 0], parent: "body" },
+      { name: "pauldronL", geo: pauldron(-1), at: [-0.62, 1.18, 0.02], parent: "body" },
+      { name: "pauldronR", geo: pauldron(1), at: [0.62, 1.18, 0.02], parent: "body" },
       { name: "head", geo: headG, at: [0, 1.42, 0.04], parent: "body" },
       { name: "armL", geo: arm(-1), at: [-0.58, 0.98, 0.02], parent: "body" },
       { name: "armR", geo: arm(1), at: [0.58, 0.98, 0.02], parent: "body" },
