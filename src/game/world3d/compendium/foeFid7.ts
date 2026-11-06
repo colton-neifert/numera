@@ -94,10 +94,10 @@ export function needlewaspFid(): ModelDef {
   const legs = [-1, 1].map((s) => bugLegs(s, [0.14, 0.04, -0.06], 0.3, -0.1, -0.4, 0.022, yel, yelD, "#1a0c04", "shell", 0.08));
   const bodyG = merge([body, ...eyes, ...highlight, ...mand, ...ant, ...legs]);
   return {
-    // NEEDLE_FID3: lift body so legs + forward-curled stinger clear the ground
-    height: 1.05,
+    // NEEDLE_FID3b: higher hover so legs + forward-curled stinger clear foelab ground
+    height: 1.2,
     parts: [
-      { name: "body", geo: bodyG, at: [0, 0.58, 0] },
+      { name: "body", geo: bodyG, at: [0, 0.95, 0] },
       { name: "wingL", geo: insectWing(-1, 0.42, 0.14, 0.22, "#c8dce8"), at: [-0.1, 0.16, 0.0], parent: "body" },
       { name: "wingR", geo: insectWing(1, 0.42, 0.14, 0.22, "#c8dce8"), at: [0.1, 0.16, 0.0], parent: "body" },
     ],

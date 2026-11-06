@@ -90,7 +90,7 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
         if (st === "hit" || st === "stun") body.rotation.y = Math.sin(c * 10) * 0.4; // blink wobble
         if (st === "defeat") body.rotation.x = Math.min(1.2, age * 2.5);
       }
-      body.position.y = Math.sin(c * (sp === "rookbeak" ? 7 : sp === "hexrobe" || sp === "duskmage" || sp === "tidemage" || sp === "stonemage" ? 3 : 15)) * 0.05;
+      body.position.y = (sp === "needlewasp" ? 0.15 : 0) + Math.sin(c * (sp === "rookbeak" ? 7 : sp === "hexrobe" || sp === "duskmage" || sp === "tidemage" || sp === "stonemage" ? 3 : 15)) * 0.05;
       break;
     }
     case "grubgob": {
