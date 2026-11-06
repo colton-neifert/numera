@@ -57,9 +57,10 @@ function beetleFid(iron: boolean): ModelDef {
   // IRONB_FID2: larger glowing yellow-orange orbs. SHELL_FID3: round yellow glow eyes (no angry lids).
   const eyes = iron
     ? [-1, 1].flatMap((s) => {
-        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.095, 0.095, 0.07], "#ffb020", { k: 0.03, pbr: "glow" })], 0.01), "#ffb020", 0.02, 3 + s), "glow");
-        const pupil = surf(paint(sculpt([ell([0, 0, 0.045], [0.03, 0.04, 0.02], "#100804", { k: 0.012 })], 0.008), "#100804", 0.01, 5 + s), "wet");
-        return [T(orb, s * 0.14, 0.07, 0.82), T(pupil, s * 0.14, 0.07, 0.82)];
+        // IRONB_FID3: slightly larger orbs + clearer pupils
+        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.105, 0.105, 0.075], "#ffb020", { k: 0.03, pbr: "glow" })], 0.01), "#ffb020", 0.02, 3 + s), "glow");
+        const pupil = surf(paint(sculpt([ell([0, 0, 0.05], [0.038, 0.045, 0.025], "#100804", { k: 0.012 })], 0.008), "#100804", 0.01, 5 + s), "wet");
+        return [T(orb, s * 0.15, 0.08, 0.82), T(pupil, s * 0.15, 0.08, 0.82)];
       })
     : [-1, 1].flatMap((s) => {
         const orb = surf(paint(sculpt([ell([0, 0, 0], [0.09, 0.09, 0.065], "#ffcc20", { k: 0.03, pbr: "glow" })], 0.01), "#ffcc20", 0.02, 3 + s), "glow");
@@ -79,10 +80,13 @@ function beetleFid(iron: boolean): ModelDef {
     ell([0, -0.3, -0.06], [0.6, 0.3, 0.7], shellC, { sub: true, k: 0.04 }),
     ell([0, 0.4, -0.06], [0.025, 0.06, 0.62], "#060404", { sub: true, k: 0.015 }),
     ...both([
-      // SHELL_FID2: thicker gold side stripes (Beetle card); iron keeps denser set
-      ell([0.42, 0.06, -0.06], [iron ? 0.06 : 0.085, iron ? 0.07 : 0.09, 0.58], stripe, { paint: true, k: 0.02, rot: [0, 0, 0.6] }),
-      ell([0.22, 0.31, 0.1], [iron ? 0.04 : 0.055, iron ? 0.04 : 0.055, 0.32], stripe, { paint: true, k: 0.02, rot: [0, 0, 0.3] }),
-      ...(iron ? [ell([0.3, 0.26, -0.2], [0.05, 0.05, 0.3], stripe, { paint: true, k: 0.02, rot: [0, 0, 0.4] })] : [
+      // SHELL_FID2 / IRONB_FID3: thicker/brighter gold side stripes
+      ell([0.42, 0.06, -0.06], [iron ? 0.075 : 0.085, iron ? 0.085 : 0.09, 0.58], stripe, { paint: true, k: 0.02, rot: [0, 0, 0.6] }),
+      ell([0.22, 0.31, 0.1], [iron ? 0.055 : 0.055, iron ? 0.055 : 0.055, 0.32], stripe, { paint: true, k: 0.02, rot: [0, 0, 0.3] }),
+      ...(iron ? [
+        ell([0.3, 0.26, -0.2], [0.06, 0.06, 0.32], stripe, { paint: true, k: 0.02, rot: [0, 0, 0.4] }),
+        ell([0.36, 0.18, 0.15], [0.05, 0.05, 0.28], "#f0a028", { paint: true, k: 0.02, rot: [0, 0, 0.5] }), // IRONB_FID3 brighter accent
+      ] : [
         ell([0.32, 0.22, -0.18], [0.05, 0.05, 0.28], stripe, { paint: true, k: 0.02, rot: [0, 0, 0.35] }),
       ]),
     ]),
@@ -102,7 +106,7 @@ function beetleFid(iron: boolean): ModelDef {
   };
 }
 export const shellbugFid = () => beetleFid(false); // SHELL_FID3: round yellow eyes + gold head
-export const ironbackFid = () => beetleFid(true);
+export const ironbackFid = () => beetleFid(true); // IRONB_FID3: brighter gold + bigger glow eyes
 
 // ---------------------------------------------------------------- Grit Ant (sheet: Giant Ant)
 export function gritantFid(): ModelDef { // GRIT_FID3: thorax back spikes + bigger dark mandibles (Giant Ant card)
