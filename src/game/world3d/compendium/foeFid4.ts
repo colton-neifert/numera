@@ -14,12 +14,12 @@ const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
 
 // ---------------------------------------------------------------- turtles
-function turtleFid(big: boolean): ModelDef {
+function turtleFid(big: boolean): ModelDef { // BOULD_FID2: mossy shell + big orange eyes + thick plated legs
   const S = big ? 1.5 : 1;
   const bodyY = big ? 0.55 : 0.4;
   const g0 = -bodyY / S; // ground in body space (unscaled)
-  const shellC = big ? "#6a6a3a" : "#4a7a2e", seam = big ? "#4a3a22" : "#7a4a1e", plateHi = big ? "#8a8048" : "#6a9a3a";
-  const skin = big ? "#7a9440" : "#9ab040", skinD = big ? "#4a6024" : "#5a7a24", belly = "#e8d498", beak = "#3a2a18";
+  const shellC = big ? "#5a7a38" : "#4a7a2e", seam = big ? "#3a4a20" : "#7a4a1e", plateHi = big ? "#7a9a48" : "#6a9a3a";
+  const skin = big ? "#6a8a38" : "#9ab040", skinD = big ? "#3a5020" : "#5a7a24", belly = "#e8d498", beak = "#3a2a18";
   // shell (pivot slightly above the body origin): a high dome tiled with raised polygonal scutes (Voronoi cells
   // with dark seams, lighter centres), a ring of marginal scutes around the rim, a cream plastron underneath
   const cells: [number, number, number][] = [[0, 0.5, 0]];
@@ -50,24 +50,31 @@ function turtleFid(big: boolean): ModelDef {
   });
   const shellG = merge([shell]).scale(S, S, S);
   // head (pivot at the body origin; the neck reaches forward out of the shell): heavy beaked skull, angry brow
+  // BOULD_FID2 / SNAP_FID: bigger head + large orange eyes for Giant Turtle card
+  const hs = big ? 1.22 : 1;
   const head = sculpt([
-    cone([0, 0.0, 0.45], [0, 0.1, 0.82], 0.15, 0.13, skin, { lump: 0.006, freq: 24, groove: 0.3 }),
-    ell([0, 0.13, 0.92], [0.2, 0.17, 0.24], skin, { k: 0.08, lump: 0.004, freq: 20 }),
-    ell([0, 0.24, 0.98], [0.17, 0.05, 0.12], skinD, { k: 0.05, rot: [-0.3, 0, 0] }),
-    cone([0, 0.12, 1.02], [0, 0.04, 1.16], 0.1, 0.035, beak, { k: 0.04, pbr: "shell" }),
-    ell([0, 0.0, 1.04], [0.12, 0.04, 0.1], "#5a1410", { sub: true, k: 0.02, pbr: "wet" }),
-    ell([0, -0.02, 0.88], [0.17, 0.08, 0.2], belly, { paint: true, k: 0.06 }),
-    ...[0, 1, 2].map((i) => ell([0, 0.12 + i * 0.03, 0.55 + i * 0.12], [0.14, 0.03, 0.04], skinD, { paint: true, k: 0.03 })),
+    cone([0, 0.0, 0.45], [0, 0.1, 0.82], 0.15 * hs, 0.13 * hs, skin, { lump: 0.006, freq: 24, groove: 0.3 }),
+    ell([0, 0.13 * hs, 0.92], [0.2 * hs, 0.17 * hs, 0.24 * hs], skin, { k: 0.08, lump: 0.004, freq: 20 }),
+    ell([0, 0.24 * hs, 0.98], [0.17 * hs, 0.05 * hs, 0.12 * hs], skinD, { k: 0.05, rot: [-0.3, 0, 0] }),
+    cone([0, 0.12 * hs, 1.02], [0, 0.04 * hs, 1.16 + (big ? 0.06 : 0)], 0.1 * hs, 0.035 * hs, beak, { k: 0.04, pbr: "shell" }),
+    ell([0, 0.0, 1.04], [0.12 * hs, 0.04 * hs, 0.1 * hs], "#5a1410", { sub: true, k: 0.02, pbr: "wet" }),
+    ell([0, -0.02, 0.88], [0.17 * hs, 0.08 * hs, 0.2 * hs], belly, { paint: true, k: 0.06 }),
+    ...[0, 1, 2].map((i) => ell([0, 0.12 + i * 0.03, 0.55 + i * 0.12], [0.14 * hs, 0.03, 0.04], skinD, { paint: true, k: 0.03 })),
   ], 0.016);
-  const eyes = [-1, 1].flatMap((s) => eye(0.065, "#ffd020", "#100804", 13 + s, s).map((g) => T(R(g, 0, s * 0.55, 0), s * 0.15, 0.2, 1.0)));
+  const eyeR = big ? 0.10 : 0.065;
+  const eyeC = big ? "#ff9020" : "#ffd020";
+  const eyes = [-1, 1].flatMap((s) => eye(eyeR, eyeC, "#100804", 13 + s, s).map((g) => T(R(g, 0, s * 0.55, 0), s * 0.15 * hs, 0.2 * hs, 1.0)));
   const headG = merge([head, ...eyes]).scale(S, S, S);
   // body: four thick scaly legs with claws + a pointed tail (static under the shell)
   const legPrims: Prim[] = [];
   const claws: G[] = [];
   for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]] as const) {
     const top: [number, number, number] = [sx * 0.46, -0.02, sz * 0.42], foot: [number, number, number] = [sx * 0.56, g0 + 0.06, sz * 0.5];
-    legPrims.push(cone(top, foot, 0.16, 0.13, skin, { k: 0.04, lump: 0.01, freq: 18, groove: 0.4 }));
-    legPrims.push(ell([foot[0], g0 + 0.05, foot[2] + 0.05], [0.15, 0.06, 0.17], skinD, { k: 0.05 }));
+    const legR = big ? 0.20 : 0.16, legR2 = big ? 0.17 : 0.13;
+    legPrims.push(cone(top, foot, legR, legR2, skin, { k: 0.04, lump: 0.01, freq: 18, groove: 0.4 }));
+    // rocky knee plates (Giant Turtle card)
+    if (big) legPrims.push(ell([(top[0] + foot[0]) * 0.5, (top[1] + foot[1]) * 0.5, (top[2] + foot[2]) * 0.5], [0.14, 0.10, 0.14], "#5a4a28", { k: 0.04, pbr: "stone" }));
+    legPrims.push(ell([foot[0], g0 + 0.05, foot[2] + 0.05], [big ? 0.18 : 0.15, 0.06, big ? 0.20 : 0.17], skinD, { k: 0.05 }));
     for (let i = -1; i <= 1; i++) claws.push(T(R(surf(paint(horn(0.025, 0.07, 0.3, 5), "#2a2018", 0.05, 20 + i), "tooth"), Math.PI / 2, 0, 0), foot[0] + i * 0.06, g0 + 0.03, foot[2] + 0.2));
   }
   legPrims.push(cone([0, -0.02, -0.6], [0, -0.1, -0.92], 0.1, 0.02, skin, { k: 0.05 }));
