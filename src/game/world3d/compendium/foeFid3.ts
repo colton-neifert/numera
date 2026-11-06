@@ -93,7 +93,7 @@ export const hangspinnerFid = () =>
 
 // ---------------------------------------------------------------- Hopplegs / Ember Hopplegs (sheet: Tektite / Tektite (Red))
 export function hopperFid(kind: "hopplegs" | "emberhop"): ModelDef {
-  // HOP_FID (blue Tektite) / EMBER_FID (red Fire Tektite): soft curious face; ember = yellow eyes, smooth red shell, shorter legs.
+  // HOP_FID2 (blue Tektite) / EMBER_FID (red Fire Tektite): soft curious face; hopplegs = glossy black round eyes (no angry lids).
   const ember = kind === "emberhop";
   const pal = ember
     ? { shell: "#c8281e", shellD: "#7a1410", spot: "#c8281e", leg: "#5a1812", tip: "#2a0806", eye: "#ffe040", pupil: "#101018" }
@@ -106,24 +106,28 @@ export function hopperFid(kind: "hopplegs" | "emberhop"): ModelDef {
     }
   }
   const body = sculpt([
-    ell([0, 0.06, -0.02], [0.48, 0.42, 0.46], pal.shell, { pbr: ember ? "wet" : "shell", lump: ember ? 0.003 : 0.012, freq: ember ? 4 : 8 }),
+    // HOP_FID2: bumpier blue shell + soft curious face (no angry sockets)
+    ell([0, 0.06, -0.02], [0.48, 0.42, 0.46], pal.shell, { pbr: ember ? "wet" : "shell", lump: ember ? 0.003 : 0.018, freq: ember ? 4 : 10 }),
     ell([0, -0.16, 0.08], [0.36, 0.18, 0.34], pal.shellD, { k: 0.1, pbr: "chitin" }),
-    // Soft wide mouth (card: flat teeth / tiny downturn, not a snarl)
-    ell([0, -0.08, 0.4], [ember ? 0.12 : 0.18, ember ? 0.04 : 0.06, 0.07], "#1a0606", { sub: true, k: 0.03, pbr: "wet" }),
-    ...(ember ? [] : both([ell([0.18, 0.08, 0.4], [0.13, 0.12, 0.07], "#0a0a14", { sub: true, k: 0.03, pbr: "wet" })])),
+    // Soft tiny mouth (card: small slit, not a snarl)
+    ell([0, -0.08, 0.42], [ember ? 0.12 : 0.10, ember ? 0.04 : 0.035, 0.06], "#1a0606", { sub: true, k: 0.025, pbr: "wet" }),
     ...spots,
   ], 0.02);
-  // Eyes: ember = round yellow glow orbs (no angry lid from eye()); hopplegs keep soft dark eye().
+  // Eyes: both kinds use round orbs — hopplegs = big glossy black discs (card), no angry lid from eye()
   const eyes = ember
     ? [-1, 1].flatMap((s) => {
         const orb = surf(paint(sculpt([ell([0, 0, 0], [0.11, 0.11, 0.08], pal.eye, { k: 0.04, pbr: "glow" })], 0.01), pal.eye, 0.02, 6 + s), "glow");
         const pupil = surf(paint(sculpt([ell([0, 0, 0.05], [0.035, 0.055, 0.02], pal.pupil, { k: 0.015 })], 0.008), pal.pupil, 0.01, 8 + s), "wet");
         return [T(orb, s * 0.17, 0.06, 0.42), T(pupil, s * 0.17, 0.06, 0.42)];
       })
-    : [-1, 1].flatMap((s) => eye(0.12, pal.eye, pal.pupil, 6 + s, s).map((g) => T(R(g, 0, s * 0.15, 0), s * 0.18, 0.08, 0.42)));
+    : [-1, 1].flatMap((s) => {
+        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.13, 0.13, 0.09], pal.eye, { k: 0.045, pbr: "wet" })], 0.01), pal.eye, 0.015, 6 + s), "wet");
+        const hi = surf(paint(sculpt([ell([0.03, 0.04, 0.05], [0.035, 0.03, 0.02], "#3a3a48", { k: 0.012 })], 0.008), "#3a3a48", 0.01, 8 + s), "wet");
+        return [T(orb, s * 0.16, 0.07, 0.44), T(hi, s * 0.16, 0.07, 0.44)];
+      });
   const teeth = ember
     ? [-0.8, 0.8].map((i) => T(R(surf(paint(horn(0.014, 0.028, 0, 4), "#f0e4c0", 0.04, 9 + i), "tooth"), Math.PI, 0, 0), i * 0.05, -0.07, 0.42)) // tiny teeth
-    : [-1.5, -0.5, 0.5, 1.5].map((i) => T(R(surf(paint(horn(0.018, 0.035, 0, 4), "#f0e4c0", 0.04, 9 + i), "tooth"), Math.PI, 0, 0), i * 0.055, -0.06, 0.43));
+    : [-0.6, 0.6].map((i) => T(R(surf(paint(horn(0.012, 0.022, 0, 4), "#e8a040", 0.04, 9 + i), "tooth"), Math.PI, 0, 0), i * 0.04, -0.07, 0.44)); // HOP_FID2: tiny orange nubs
   // Ember: two static front pedipalps so silhouette reads 6-legged like the card (pose still drives 4 walk legs)
   const palps = ember
     ? [-1, 1].map((s) => {
