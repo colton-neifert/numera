@@ -2,9 +2,10 @@ Run 177 night block — 2026-11-05 ~9:30 PM CT (America/Chicago) — hard stop 2
 
 DONE this slice (~8:40–9:30 CT)
 Priority Mask/Gull: MASK_FID9, GULL_FID8
+GLOOM_FID4 dual swords
 
 Soft-foe sculpt FID wave + SBS:
-- TOMB_FID2, IRON_FID2b, GLOOM_FID3, BONESA_FID2
+- TOMB_FID2, IRON_FID2b, GLOOM_FID4, BONESA_FID2
 - CRAG_FID3, CRAGP_FID3, GILD_FID3
 - GLIM_FID2b, BLAST_FID2b, FUSE_FID2, BOMB_FID2
 - SNAPF_FID3b, GLOW_FID2, SENT_FID2b
@@ -20,8 +21,8 @@ CHECKS
 REMAINS (night → 2 AM / later)
 - Payton review HERO_BODY before any hero ship
 - Ship creature polish to LIVE only after hero cleared OR hero reverted off tip
-- Optional: hulk bosses (moss/thorn/rubble/cairn/magma), Mask/Gull fine-tune, dual-sword Gloom
+- Optional: Mask/Gull fine-tune, hulk bosses, jelly polish
 
-HEAD tip: see git log (MASK_FID9 / GULL_FID8)
+HEAD tip: d168268c+ (GLOOM_FID4; see git log)
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
