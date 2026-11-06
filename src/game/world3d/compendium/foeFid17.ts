@@ -1,5 +1,5 @@
 /**
- * Run 177 FIDELITY: Gloomknight (Darknut) + Bonesarcher (Stalfos Archer).
+ * Run 177 FIDELITY: Gloomknight (Darknut) + Bonesarcher (Stalfos Archer) + Cragmaw (Dodongo).
  */
 import * as THREE from "three";
 import { merge, paint, surf } from "./foeGeo";
@@ -179,6 +179,76 @@ export function bonesarcherFid(): ModelDef {
       { name: "armR", geo: merge([arm(1), T(bow, 0.05, -0.25, 0.05)]), at: [0.32, 0.85, 0.02], parent: "body" },
       { name: "legL", geo: leg(-1), at: [-0.14, 0.05, 0], parent: "body" },
       { name: "legR", geo: leg(1), at: [0.14, 0.05, 0], parent: "body" },
+    ],
+  };
+}
+
+
+export function cragmawFid(): ModelDef {
+  // CRAG_FID3: Dodongo card — elongated red lizard, cream belly, yellow dorsal spikes, wedge head, slit eyes
+  const hide = "#c02818", hideL = "#e04028", dark = "#6a1810", belly = "#e8d0a0";
+  const eyeC = "#ffe020", spike = "#f0d878", hornC = "#3a1810";
+  const CL = { lump: 0.005, freq: 7, pbr: "skin" as const };
+
+  const body = sculpt([
+    // elongated torso — longer than stock blob
+    ell([0, 0.08, -0.05], [0.48, 0.38, 0.72], hide, { k: 0.1, ...CL }),
+    ell([0, -0.02, -0.05], [0.42, 0.28, 0.68], belly, { paint: true, k: 0.1 }),
+    // haunches
+    ell([0, 0.12, -0.55], [0.42, 0.34, 0.36], hideL, { k: 0.09, ...CL }),
+    // neck bridge
+    ell([0, 0.18, 0.55], [0.28, 0.24, 0.28], hide, { k: 0.08, ...CL }),
+    // dorsal yellow rocky spikes along spine
+    ...[0.5, 0.25, 0.0, -0.25, -0.5].map((z, i) =>
+      cone([0, 0.38, z], [0, 0.62 - Math.abs(i - 2) * 0.03, z - 0.02], 0.09, 0.025, spike, { k: 0.025 })),
+    // front legs
+    ...[-1, 1].flatMap((s) => [
+      cone([s * 0.32, -0.05, 0.35], [s * 0.38, -0.42, 0.40], 0.12, 0.10, hide, { k: 0.04, ...CL }),
+      ell([s * 0.38, -0.48, 0.48], [0.12, 0.08, 0.16], belly, { k: 0.03 }),
+    ]),
+    // back legs
+    ...[-1, 1].flatMap((s) => [
+      cone([s * 0.36, -0.02, -0.45], [s * 0.42, -0.40, -0.50], 0.14, 0.11, hideL, { k: 0.04, ...CL }),
+      ell([s * 0.42, -0.46, -0.42], [0.13, 0.09, 0.17], belly, { k: 0.03 }),
+    ]),
+    // stubby tail
+    cone([0, 0.08, -0.85], [0, 0.02, -1.15], 0.16, 0.05, hide, { k: 0.04, ...CL }),
+  ], 0.014);
+
+  const head = sculpt([
+    // wedge skull
+    ell([0, 0.05, 0.05], [0.30, 0.26, 0.36], hide, { k: 0.08, ...CL }),
+    ell([0, -0.02, 0.28], [0.22, 0.16, 0.22], dark, { k: 0.06, ...CL }),
+    // brow ridges
+    ...both([ell([0.14, 0.14, 0.22], [0.10, 0.06, 0.10], dark, { k: 0.03 })]),
+    // forehead crest / horn
+    cone([0, 0.18, 0.05], [0, 0.40, -0.05], 0.08, 0.025, hornC, { k: 0.025 }),
+    // side horns
+    ...both([cone([0.18, 0.16, -0.05], [0.28, 0.32, -0.12], 0.05, 0.018, hornC, { k: 0.02 })]),
+    // upper teeth row hint
+    ...[-2, -1, 0, 1, 2].map((i) =>
+      ell([i * 0.05, -0.08, 0.38], [0.025, 0.035, 0.02], "#f0e8d0", { k: 0.01 })),
+  ], 0.011);
+
+  const eyes = [-1, 1].flatMap((s) => [
+    T(surf(paint(new THREE.SphereGeometry(0.08, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.16, 0.10, 0.28),
+    T(surf(paint(new THREE.BoxGeometry(0.06, 0.025, 0.02, 1, 1, 1), "#101010", 0.04, 4 + s), "skin"), s * 0.16, 0.10, 0.35),
+  ]);
+  const headG = merge([head, ...eyes]);
+
+  const jaw = sculpt([
+    ell([0, 0, 0.05], [0.24, 0.12, 0.30], dark, { k: 0.05, ...CL }),
+    ell([0, 0.04, 0.08], [0.20, 0.08, 0.26], belly, { paint: true, k: 0.045 }),
+    ...[-1.5, -0.5, 0.5, 1.5].map((i) =>
+      ell([i * 0.06, 0.06, 0.30], [0.025, 0.04, 0.02], "#f0e8d0", { k: 0.01 })),
+  ], 0.01);
+
+  return {
+    height: 1.55,
+    parts: [
+      { name: "body", geo: body, at: [0, 0.55, 0] },
+      { name: "head", geo: headG, at: [0, 0.35, 0.85], parent: "body" },
+      { name: "jaw", geo: jaw, at: [0, -0.12, 0.12], parent: "head" },
     ],
   };
 }
