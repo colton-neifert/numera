@@ -2,14 +2,14 @@ Run 177 night block — 2026-11-05 ~9:25 PM CT (America/Chicago) — hard stop 2
 
 DONE this slice (~8:40–9:25 CT)
 Priority Mask/Gull:
-- MASK_FID8 — flatter skull plate, taller hood, thicker grey gauntlets
-- GULL_FID7 — wider hat, denser ginger muzzle/beard, cream waist sash
+- MASK_FID8, GULL_FID7
 
-Soft-foe fidelity wave:
+Soft-foe fidelity wave (new sculpt FIDs + SBS):
 - TOMB_FID2, IRON_FID2b, GLOOM_FID3, BONESA_FID2
 - CRAG_FID3, CRAGP_FID3, GILD_FID3
 - GLIM_FID2b, BLAST_FID2b, FUSE_FID2
-- Earlier tonight: wizard suite / WRAP_FID2 / jellies / real-card SBS
+- SNAPF_FID3b, GLOW_FID2, SENT_FID2
+- Earlier: wizard suite / WRAP_FID2 / jellies / real-card SBS
 
 CHECKS
 - tsc clean
@@ -21,9 +21,8 @@ CHECKS
 REMAINS (night → 2 AM / later)
 - Payton review HERO_BODY before any hero ship
 - Ship creature polish to LIVE only after hero cleared OR hero reverted off tip
-- Optional: snapfin / glowgulper / sentinelnight / more soft foes
-- Further polish: Mask legs, Gull stance, Ironhulk plate, Gloom dual swords, Blastbloom gap
+- Optional more soft foes / further polish (Mask legs, Gull stance, Iron plate, dual-sword Gloom)
 
-HEAD tip: 2efd90a6 (see git log)
+HEAD tip: 1deb4ec5 (see git log)
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
