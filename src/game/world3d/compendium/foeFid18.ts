@@ -177,11 +177,12 @@ export function snapfinFid(): ModelDef {
     ell([0, 0.08, 0.52], [0.14, 0.12, 0.14], belly, { paint: true, k: 0.05 }),
     // brow nubs
     ...both([ell([0.10, 0.26, 0.40], [0.05, 0.05, 0.05], hideD, { k: 0.02 })]),
-    // legs (bipedal stance — card) — longer so they read under body
+    // SNAPF_FID3c: thick raptor legs wide outside body so they read (Fish card)
     ...[-1, 1].flatMap((s) => [
-      cone([s * 0.16, -0.08, 0.08], [s * 0.18, -0.48, 0.12], 0.10, 0.08, hide, { k: 0.03, ...CL }),
-      ell([s * 0.18, -0.28, 0.10], [0.09, 0.06, 0.09], hideD, { paint: true, k: 0.025 }),
-      ell([s * 0.18, -0.55, 0.18], [0.11, 0.07, 0.16], belly, { k: 0.03 }),
+      cone([s * 0.22, -0.05, 0.10], [s * 0.28, -0.55, 0.15], 0.12, 0.10, hide, { k: 0.035, ...CL }),
+      ell([s * 0.26, -0.30, 0.12], [0.11, 0.08, 0.11], hideD, { paint: true, k: 0.03 }),
+      ell([s * 0.28, -0.62, 0.22], [0.13, 0.09, 0.20], belly, { k: 0.035 }),
+      ell([s * 0.28, -0.68, 0.32], [0.08, 0.05, 0.10], hideD, { k: 0.025 }), // claw tip
     ]),
     // tiny arms
     ...[-1, 1].map((s) =>
@@ -206,7 +207,7 @@ export function snapfinFid(): ModelDef {
   return {
     height: 0.85,
     parts: [
-      { name: "body", geo: merge([body, ...eyes, ...teeth]), at: [0, 0.58, 0] }, // SNAPF_FID3b: raise for legs
+      { name: "body", geo: merge([body, ...eyes, ...teeth]), at: [0, 0.68, 0] }, // SNAPF_FID3c: raise for raptor legs
       { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
