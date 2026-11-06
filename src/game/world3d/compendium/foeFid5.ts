@@ -4,7 +4,7 @@
  * Same part names / pivots as the batch models so poses and brains are unchanged.
  */
 import * as THREE from "three";
-import { eye, horn, merge, paint, surf, type PbrKind } from "./foeGeo";
+import { horn, merge, paint, surf, type PbrKind } from "./foeGeo";
 import { sculpt, ell, cone, type Prim } from "./foeSculpt";
 import { both } from "./foeFid1";
 import type { ModelDef } from "./foeModels";
@@ -146,15 +146,24 @@ export function gritantFid(): ModelDef {
 }
 
 // ---------------------------------------------------------------- Stingtail (sheet: Scorpion)
-export function stingtailFid(): ModelDef {
-  const shell = "#4a3020", plate = "#6a4830", belly = "#d8c8a0", dark = "#1e140c", amber = "#a87840"; /* STING_FID */
+export function stingtailFid(): ModelDef { // STING_FID3: skull face plate + round yellow eyes (Scorpion card)
+  const shell = "#4a3020", plate = "#6a4830", belly = "#d8c8a0", dark = "#1e140c", amber = "#a87840", bone = "#c8b898";
   const body = sculpt([
     ...[0, 1, 2, 3].map((i) => ell([0, 0, -0.1 - i * 0.26], [0.4 - i * 0.03, 0.18, 0.2], i % 2 ? shell : plate, { k: 0.05, pbr: "shell" })),
     ell([0, 0.02, 0.3], [0.36, 0.17, 0.26], plate, { k: 0.07, pbr: "shell" }),
     ell([0, -0.12, -0.4], [0.32, 0.08, 0.6], belly, { paint: true, k: 0.06 }),
-    ell([0, 0.0, 0.52], [0.14, 0.05, 0.06], "#200606", { sub: true, k: 0.02 }),
+    // STING_FID3: pale skull/face plate on the head (Scorpion card)
+    ell([0, 0.08, 0.48], [0.22, 0.16, 0.18], bone, { k: 0.05, pbr: "shell" }),
+    ell([0, 0.02, 0.58], [0.16, 0.1, 0.12], bone, { k: 0.04, pbr: "shell" }),
+    ell([0, -0.02, 0.62], [0.14, 0.06, 0.08], "#200606", { sub: true, k: 0.02 }),
+    ell([0, -0.04, 0.56], [0.12, 0.04, 0.1], "#5a1010", { paint: true, k: 0.02 }),
   ], 0.02);
-  const eyes = [-1, 1].flatMap((s) => eye(0.06, "#ffcc20", "#140a04", 10 + s, s).map((g) => T(g, s * 0.1, 0.13, 0.5)));
+  // STING_FID3: large round yellow glow eyes (no angry lids)
+  const eyes = [-1, 1].flatMap((s) => {
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.085, 0.085, 0.06], "#ffcc20", { k: 0.03, pbr: "glow" })], 0.01), "#ffcc20", 0.02, 10 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.045], [0.035, 0.04, 0.022], "#140a04", { k: 0.012 })], 0.008), "#140a04", 0.01, 12 + s), "wet");
+    return [T(orb, s * 0.12, 0.14, 0.58), T(pupil, s * 0.12, 0.14, 0.58)];
+  });
   const bodyG = merge([body, ...eyes]);
   // tail: a jointed arch of shrinking plated segments with amber joints, a bulb and a hooked stinger
   const tp: Prim[] = [];
