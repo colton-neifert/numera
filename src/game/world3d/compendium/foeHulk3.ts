@@ -448,22 +448,26 @@ export function rubblehulk3(): ModelDef {
 
 /** Cairn Titan (Stone Talus): an upright humanoid of big angular grey stones, small rock head with orange eyes, ore on its back. */
 export function cairntitan3(): ModelDef {
-  const grey = pal("#73767a", "#686b6e", "#5c5f62", "#7e8184");
-  const kit: Kit = { col: (_n, _p, k) => grey(k), crack: ["#2e3032", "#282a2c"], crackPbr: PBR.stone, dens: 3, edge: 0.11, crackW: 0.034, relief: 0.028, groove: 0.03 };
+  // CAIRN_FID2: Stone Talus — wider upright hulk, orange face core, ear-horns (card)
+  const grey = pal("#73767a", "#686b6e", "#5c5f62", "#7e8184", "#8a8d90");
+  const kit: Kit = { col: (_n, _p, k) => grey(k), crack: ["#2e3032", "#282a2c", "#1e2022"], crackPbr: PBR.stone, dens: 3.2, edge: 0.12, crackW: 0.036, relief: 0.03, groove: 0.032 };
   const ore = [0, 1, 2].map((i) => stone([(i - 1) * 0.14, 1.12 + (i % 2) * 0.12, -0.46], [0.09, 0.13, 0.07], 90 + i, "#40e0ff", { pbr: "glow", rot: [0.3, 0, (i - 1) * 0.4] }));
+  // orange/gold face core (card) + ear-horn nubs
+  const faceCore = stone([0, 0.08, 0.30], [0.06, 0.06, 0.05], 95, "#ff9a28", { pbr: "glow", detail: 1 });
+  const ears = [-1, 1].map((s) => stone([s * 0.22, 0.22, -0.02], [0.07, 0.12, 0.07], 96 + s, "#686b6e", { detail: 1 }));
   return hulk3({
-    kit, seed: 59, hipY: 0.9, shoulder: [0.76, 1.25, 0.0], hip: [0.3, 0.0, 0], head: [0, 1.47, 0.1],
+    kit, seed: 59, hipY: 0.95, shoulder: [0.84, 1.28, 0.0], hip: [0.34, 0.0, 0], head: [0, 1.52, 0.12],
     torso: [
-      M([0, 0.1, 0], [0.46, 0.24, 0.36]), // hip stone
-      M([0, 0.5, 0.02], [0.48, 0.26, 0.36], [0, 0.3, 0]), // belly stone
-      M([0, 0.98, 0.04], [0.68, 0.34, 0.44], [0, -0.2, 0.05]), // chest slab
-      M([-0.24, 0.98, 0.34], [0.3, 0.24, 0.16]), M([0.24, 0.98, 0.34], [0.3, 0.24, 0.16]), // pec slabs
-      M([-0.58, 1.22, 0], [0.34, 0.3, 0.34]), M([0.58, 1.22, 0], [0.34, 0.3, 0.34]), // shoulder stones
+      M([0, 0.1, 0], [0.50, 0.24, 0.38]), // hip stone
+      M([0, 0.5, 0.02], [0.52, 0.28, 0.38], [0, 0.3, 0]), // belly stone
+      M([0, 0.98, 0.04], [0.74, 0.36, 0.46], [0, -0.2, 0.05]), // chest slab — wider
+      M([-0.28, 0.98, 0.36], [0.32, 0.26, 0.18]), M([0.28, 0.98, 0.36], [0.32, 0.26, 0.18]), // pec slabs
+      M([-0.66, 1.26, 0], [0.38, 0.32, 0.36]), M([0.66, 1.26, 0], [0.38, 0.32, 0.36]), // shoulder stones
     ].map((m) => ({ ...m, flat: 0.9 })),
-    skull: [M([0, 0.12, 0], [0.28, 0.25, 0.27], undefined, { flat: 0.9 }), M([0, 0.2, 0.16], [0.28, 0.07, 0.12], [0.2, 0, 0], { cells: 2 })],
-    eye: { col: "#ff9a28", x: 0.11, y: 0.1, z: 0.28, r: 0.038 },
-    arm: { elbow: [0, -0.56, 0.0], wrist: [0, -1.0, 0.08], upper: [0.22, 0.24], fore: [0.25, 0.26], bicep: 0.17, fist: [0.27, 0.18, 0.25], fingers: 3 },
-    leg: { knee: [0.03, -0.42, 0.14], ankle: [0, -0.74, -0.02], thigh: [0.25, 0.27], shin: [0.22, 0.24], foot: [0.26, 0.1, 0.32], footZ: 0.09 },
-    extra: { body: ore },
+    skull: [M([0, 0.12, 0], [0.30, 0.26, 0.28], undefined, { flat: 0.9 }), M([0, 0.06, 0.22], [0.26, 0.12, 0.16], [0.25, 0, 0], { cells: 2 })], // protruding jaw
+    eye: { col: "#ff9a28", x: 0.12, y: 0.12, z: 0.30, r: 0.045 },
+    arm: { elbow: [0, -0.58, 0.0], wrist: [0, -1.05, 0.08], upper: [0.24, 0.26], fore: [0.27, 0.28], bicep: 0.19, fist: [0.30, 0.20, 0.28], fingers: 3 },
+    leg: { knee: [0.03, -0.42, 0.14], ankle: [0, -0.74, -0.02], thigh: [0.27, 0.29], shin: [0.24, 0.26], foot: [0.28, 0.1, 0.34], footZ: 0.09 },
+    extra: { body: ore, head: [faceCore, ...ears] },
   });
 }
