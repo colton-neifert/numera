@@ -1,43 +1,21 @@
-Run 177 night block — 2026-11-05 ~10:05 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~10:06 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice (~9:43–10:05 CT) — night executor resume after 9:30 FID wave
-Priority Mask/Gull/Snapfin + ALL listed hulk bosses:
-- MASK_FID10b/11: legs outside + leather X + arms out + matte gauntlets
-- GULL_FID9: cream muzzle + round spaulders + wider stance
-- SNAPF_FID4c/4d: bipedal raptor legs hard-merged + seated teeth
-- IRON_FID4b, BOULD_FID2, MAGMA_FID3, RUBBLE_FID2
-- COIL_FID2, BRAMBLE_FID2, THORN_FID2, CAIRN_FID2
-- HUD-fake→real-card: already REAL for glimmerbub/wrapwalker/gildedhang/bonesarcher/tombshuffler/ironhulk
+DONE this slice (~9:43–10:06 CT)
+Priority queue COMPLETE + extras:
+- MASK_FID10b/11, GULL_FID9, SNAPF_FID4c/4d
+- Hulks: IRON_FID4b, BOULD_FID2, MAGMA_FID3, RUBBLE_FID2, COIL_FID2,
+  BRAMBLE_FID2, THORN_FID2, CAIRN_FID2
+- Extras: GLOOM_FID5, HISS_FID3
+- HUD-fake→real-card already REAL for tracked set
 
-Earlier tonight (~8:40–9:30 CT): MASK_FID9/9b, GULL_FID8/8b, soft-foe sculpt wave
+CHECKS: tsc clean; npm 431/431; LIVE unchanged 20261105T204441Z-0ed9ec7
+HERO_BODY parked HERO_HEAD_K=0.62 — NOT deploying. No push.
 
-CHECKS
-- tsc clean
-- npm test 431/431
-- LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79)
-  NOT deploying: HEAD carries parked HERO_BODY (Payton review)
-- HERO_BODY parked — HERO_HEAD_K=0.62 (lock 0.62–0.7); SBS screenshots/run177/hero-fid/
-- No push
+REMAINS → 2 AM
+- Payton HERO_BODY review before ship
+- Optional further soft-foe FID (cragmaw/glowgulper/etc.)
+- LIVE ship only after hero cleared OR reverted off tip
 
-REMAINS (night → 2 AM / later)
-- Payton review HERO_BODY before any hero ship
-- Ship creature polish to LIVE only after hero cleared OR hero reverted off tip
-- Optional further concept fine-tune on any soft SBS
-- Night block continues until 2:00 AM CT hard stop
-
-SBS paths (this slice)
-- screenshots/run177/maskedcolossus-fid/
-- screenshots/run177/gullbrig-fid/
-- screenshots/run177/snapfin-fid/
-- screenshots/run177/ironhulk-fid/
-- screenshots/run177/boulderback-fid/
-- screenshots/run177/magmahulk-fid/
-- screenshots/run177/rubblehulk-fid/
-- screenshots/run177/coilcrusher-fid/
-- screenshots/run177/brambleback-fid/
-- screenshots/run177/thornhulk-fid/
-- screenshots/run177/cairntitan-fid/
-
-HEAD tip: 3f0b682b
+HEAD tip: 44bcba69
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
