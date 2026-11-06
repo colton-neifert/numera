@@ -260,7 +260,7 @@ export function snapfinFid(): ModelDef {
 }
 
 export function glowgulperFid(): ModelDef {
-  // GLOW_FID3: taller Lantern Fish silhouette + orange jaw + jagged teeth + side glow ribs
+  // GLOW_FID4: bigger orange jagged teeth + brighter side glow ribs (Lantern Fish card)
   const bodyC = "#2a4a8a", bodyD = "#122048", belly = "#3a6a8a";
   const muzzle = "#e08030", eyeC = "#ffe040", dark = "#0a1020", fin = "#5a3070", glow = "#ffe060";
   const CL = { lump: 0.004, freq: 7, pbr: "skin" as const };
@@ -287,20 +287,21 @@ export function glowgulperFid(): ModelDef {
     // angler lure
     cone([0, 0.28, 0.30], [0.04, 0.62, 0.52], 0.025, 0.02, dark, { k: 0.012 }),
     ell([0.05, 0.66, 0.56], [0.09, 0.09, 0.09], glow, { k: 0.025, pbr: "glow" }),
-    // side glow rib spots (card)
-    ...[-0.05, 0.10, 0.25].flatMap((z) => [
-      ell([0.20, 0.08, z], [0.035, 0.05, 0.035], "#ff8030", { k: 0.012, pbr: "glow" }),
-      ell([-0.20, 0.08, z], [0.035, 0.05, 0.035], "#ff8030", { k: 0.012, pbr: "glow" }),
+    // GLOW_FID4: brighter longer side glow ribs (card orange skeletal lines)
+    ...[-0.10, 0.05, 0.20, 0.32].flatMap((z) => [
+      ell([0.22, 0.10, z], [0.04, 0.08, 0.04], "#ff9040", { k: 0.014, pbr: "glow" }),
+      ell([-0.22, 0.10, z], [0.04, 0.08, 0.04], "#ff9040", { k: 0.014, pbr: "glow" }),
     ]),
   ], 0.011);
 
   const eyes = [-1, 1].map((s) =>
-    T(surf(paint(new THREE.SphereGeometry(0.085, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.14, 0.16, 0.48));
+    T(surf(paint(new THREE.SphereGeometry(0.09, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.14, 0.16, 0.48));
+  // GLOW_FID4: larger orange jagged teeth (card)
   const teeth: G[] = [];
-  for (let i = 0; i < 8; i++) {
-    const u = (i / 7) - 0.5;
-    const h = 0.06 + (i % 2) * 0.03;
-    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.028, h, 0.022, 1, 1, 1), "#ffe080", 0.04, 10 + i), "tooth"), u * 0.20, -0.02, 0.58));
+  for (let i = 0; i < 9; i++) {
+    const u = (i / 8) - 0.5;
+    const h = 0.10 + (i % 2) * 0.05;
+    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.032, h, 0.028, 1, 1, 1), "#ffc050", 0.04, 10 + i), "tooth"), u * 0.22, -0.04, 0.60));
   }
   const stub = () => sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], bodyC, { k: 0.005 })], 0.02);
 
