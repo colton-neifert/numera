@@ -133,6 +133,8 @@ export const broodweaverFid = () =>
   spiderFid({ body: "#7a4a22", abdo: "#5a3014", mark: "#ff9020", face: "#8a5a30", leg: "#7a4a22", band: "#d08030", tip: "#2a180c", eye: "#ffd030", abdoPbr: "fur", legPbr: "fur", hair: 1.6, size: 1.95, bodyY: 0.72, legLen: 0.95, fangs: 1.6, markKind: "spots" }); // BROOD_FID3
 export const hangspinnerFid = () => // HANG_FID3: 4-eye skull plate + round front eyes + bigger fangs
   spiderFid({ body: "#1e1a22", abdo: "#141018", mark: "#e8d8b0", face: "#2a2430", leg: "#1e1a22", band: "#3a3040", tip: "#0c0a0e", eye: "#ffb020", abdoPbr: "shell", legPbr: "chitin", hair: 0, size: 1.5, bodyY: 0.65, legLen: 1.0, fangs: 1.7, markKind: "skull" });
+export const gildedhangFid = () => // GILD_FID4: gold Skulltula via shared spiderFid (front skull plate + 8 hooked legs)
+  spiderFid({ body: "#e0b828", abdo: "#c89818", mark: "#f8f0d0", face: "#f0d050", leg: "#d0a020", band: "#a07810", tip: "#3a2808", eye: "#ff4028", abdoPbr: "metal", legPbr: "metal", hair: 0, size: 1.55, bodyY: 0.68, legLen: 1.02, fangs: 1.65, markKind: "skull" });
 
 // ---------------------------------------------------------------- Hopplegs / Ember Hopplegs (sheet: Tektite / Tektite (Red))
 export function hopperFid(kind: "hopplegs" | "emberhop"): ModelDef {

@@ -13,7 +13,7 @@ import { brambleback, dashclaw, hogbrute, needlewasp, rattlebones, ropesnap } fr
 import { boulderback, broodweaver, coilcrusher, hangspinner, ironback, snapshell } from "./foeModels4";
 import { grubgobFid, hogbruteFid, tuskrumpFid } from "./foeFid1";
 import { dashclawFid, gulpblobFid, snapvineFid } from "./foeFid2";
-import { broodweaverFid, hangspinnerFid, hopperFid, webskitterFid } from "./foeFid3";
+import { broodweaverFid, hangspinnerFid, gildedhangFid, hopperFid, webskitterFid } from "./foeFid3";
 import { boulderbackFid, coilcrusherFid, hissletFid, ropesnapFid, snapshellFid } from "./foeFid4";
 import { gritantFid, ironbackFid, shellbugFid, stingtailFid } from "./foeFid5";
 import { batFid } from "./foeFid6";
@@ -25,7 +25,7 @@ import { maskedcolossusFid } from "./foeFid13";
 import { gullbrigFid } from "./foeFid14";
 import { stonemageFid, tidemageFid, hexrobeFid, duskmageFid } from "./foeFid15";
 import { wrapwalkerFid, tombshufflerFid, ironhulkFid } from "./foeFid16";
-import { gloomknightFid, bonesarcherFid, cragmawFid, cragpupFid, gildedhangFid } from "./foeFid17";
+import { gloomknightFid, bonesarcherFid, cragmawFid, cragpupFid } from "./foeFid17";
 import { glimmerbubFid, blastbloomFid, fusemouseFid, snapfinFid, glowgulperFid, sentinelnightFid, bombletFid } from "./foeFid18";
 import { reedscaleFid } from "./foeFid11";
 import { bubbleclutchFid, finfolkFidR, finfolkFidS, whirlgustFid } from "./foeFid12";
