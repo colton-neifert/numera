@@ -419,16 +419,23 @@ export function mossgolem3(): ModelDef {
     l.translate(sd * 0.16, -0.02 + (i % 2) * 0.06, 0.1);
     return l;
   });
-  // Larger orange-brown core on the chest (card).
-  const core = stone([0, 0.48 * s, 0.55 * s], [0.11, 0.12, 0.08], 61, "#e87828", { pbr: "glow", detail: 1 });
-  const coreRim = stone([0, 0.48 * s, 0.5 * s], [0.14, 0.14, 0.04], 62, "#6a4a28", { detail: 1 });
+  // MOSS_FID3: brighter chest core + denser cheek/shoulder moss clumps (Plant Golem card)
+  const core = stone([0, 0.48 * s, 0.55 * s], [0.125, 0.13, 0.09], 61, "#ff9020", { pbr: "glow", detail: 1 });
+  const coreRim = stone([0, 0.48 * s, 0.5 * s], [0.15, 0.15, 0.045], 62, "#6a4a28", { detail: 1 });
+  const shoulderMoss = Array.from({ length: 6 }, (_, i) => {
+    const sd = i < 3 ? -1 : 1;
+    const l = surf(paint(petal(0.08, 0.2, 0.22, 3), i % 2 ? "#6aaa3a" : "#8ac858", 0.05, 80 + i), "fur");
+    l.rotateY(sd * 0.7);
+    l.translate(sd * (0.42 + (i % 3) * 0.04), 0.55 + (i % 3) * 0.05, 0.18 - (i % 3) * 0.04);
+    return l;
+  });
   return hulk3({
     ...g,
     kit,
     seed: 37,
-    // Card eyes are glowing red, not orange.
-    eye: { col: "#ff2820", x: 0.1 * s, y: 0.055 * s, z: 0.25 * s, r: 0.048 },
-    extra: { body: [coreRim, core], head: [...crest, ...horns, ...cheekMoss] },
+    // MOSS_FID3: larger glowing orange-red eyes (card)
+    eye: { col: "#ff4020", x: 0.11 * s, y: 0.055 * s, z: 0.26 * s, r: 0.062 },
+    extra: { body: [coreRim, core, ...shoulderMoss], head: [...crest, ...horns, ...cheekMoss] },
   });
 }
 
