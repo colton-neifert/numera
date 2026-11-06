@@ -109,3 +109,12 @@ export function tidemageFid(): ModelDef {
     belt: "#5a3a22", accent: "#d0a028", weapon: "ice",
   });
 }
+
+export function hexrobeFid(): ModelDef {
+  // HEX_FID2: Wizzrobe — purple tall hat + pale grin + glowing blue staff orb
+  return wizardFid({
+    robe: "#5a2a88", robeD: "#2a1048", robeL: "#7a48b0",
+    skin: "#e8e0f0", skinD: "#c0b0d0", eyeGlow: "#ffb030",
+    belt: "#5a3a22", accent: "#d0a028", weapon: "ice", // reuse ice as blue glow orb staff
+  });
+}
