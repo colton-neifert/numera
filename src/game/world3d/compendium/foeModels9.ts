@@ -90,8 +90,8 @@ export function blazejelly(): ModelDef {
     const g = surf(paint(blob(0.07, 0.16 + (i % 2) * 0.05, 0.07, 3 + i, 0.06), i % 2 ? flame : "#ff6020", 0.1, 3 + i), "ember");
     return T(g, Math.sin(a) * 0.12, 0.4 + (i % 2) * 0.06, Math.cos(a) * 0.08);
   });
-  // BLAZE_FID3: taller oval white glow eyes (Flame Chuchu card)
-  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.09, 0.12, 0.055, 8 + s, 0, 10, 6), "#fff8e0", 0.03, 8), "glow"), s * 0.14, 0.12, 0.38));
+  // BLAZE_FID4: taller oval orange-yellow glow eyes (Flame Chuchu card — not white)
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.085, 0.115, 0.05, 8 + s, 0, 10, 6), "#ffc028", 0.03, 8), "glow"), s * 0.14, 0.12, 0.38));
   const mouth = T(paint(blob(0.15, 0.04, 0.055, 10, 0.02), "#2a0806", 0.03, 10), 0, -0.04, 0.4);
   const jagged = [-2, -1, 0, 1, 2].map((i) =>
     T(surf(paint(blob(0.025, 0.035 + (Math.abs(i) % 2) * 0.015, 0.02, 20 + i, 0), "#1a0404", 0.03, 20 + i), "wet"), i * 0.035, -0.02, 0.42));
