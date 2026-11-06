@@ -86,25 +86,27 @@ export function maskedcolossusFid(): ModelDef {
 
   // heavy grey gauntlet arms held out to the sides (card stance)
   const arm = (s: number) => {
-    // MASK_FID5b: card arms = short navy stub then BIG grey gauntlet (not long navy tubes)
+    // MASK_FID5c: navy sleeve bridges shoulder→gauntlet (no Rayman float gap)
     const g = sculpt([
-      // short navy shoulder stub under robe
-      cone([0, 0, 0], [s * 0.08, -0.1, 0.02], 0.14, 0.13, navy, { k: 0.05, ...CL }),
-      // massive iron pauldron
-      ell([s * 0.1, -0.08, 0.04], [0.2, 0.14, 0.18], iron, { k: 0.045, pbr: "metal" }),
-      ell([s * 0.12, -0.02, 0.06], [0.16, 0.08, 0.16], gold, { paint: true, k: 0.03 }),
+      // navy upper arm from shoulder into gauntlet
+      cone([0, 0, 0], [s * 0.12, -0.22, 0.04], 0.15, 0.13, navy, { k: 0.05, ...CL }),
+      ell([s * 0.06, -0.06, 0.03], [0.16, 0.1, 0.15], navyD, { k: 0.04, ...CL }),
+      // iron pauldron over the sleeve
+      ell([s * 0.1, -0.1, 0.05], [0.18, 0.12, 0.16], iron, { k: 0.04, pbr: "metal" }),
+      ell([s * 0.12, -0.04, 0.07], [0.14, 0.07, 0.14], gold, { paint: true, k: 0.025 }),
       // thick gauntlet forearm
-      cone([s * 0.12, -0.14, 0.04], [s * 0.2, -0.48, 0.08], 0.15, 0.18, iron, { k: 0.05, pbr: "metal" }),
-      ell([s * 0.17, -0.3, 0.06], [0.18, 0.07, 0.18], gold, { paint: true, k: 0.03 }),
+      cone([s * 0.12, -0.22, 0.04], [s * 0.22, -0.52, 0.08], 0.14, 0.17, iron, { k: 0.045, pbr: "metal" }),
+      ell([s * 0.17, -0.34, 0.06], [0.17, 0.06, 0.17], gold, { paint: true, k: 0.025 }),
       // fist brick
-      ell([s * 0.22, -0.55, 0.1], [0.19, 0.18, 0.2], ironD, { k: 0.045, pbr: "metal" }),
-      ell([s * 0.22, -0.66, 0.12], [0.16, 0.1, 0.16], iron, { k: 0.04, pbr: "metal" }),
+      ell([s * 0.24, -0.58, 0.1], [0.18, 0.16, 0.18], ironD, { k: 0.04, pbr: "metal" }),
+      ell([s * 0.24, -0.68, 0.12], [0.15, 0.09, 0.15], iron, { k: 0.035, pbr: "metal" }),
       ...[-1, 0, 1].map((i) =>
-        ell([s * 0.22 + i * 0.055, -0.74, 0.16], [0.045, 0.055, 0.05], ironD, { k: 0.015, pbr: "metal" })),
+        ell([s * 0.24 + i * 0.05, -0.76, 0.15], [0.04, 0.05, 0.045], ironD, { k: 0.012, pbr: "metal" })),
     ], 0.012);
     return g;
   };
 
-  const bodyG = merge([body, legs, T(merge([head, ...eyes, ...teeth]), 0, 1.22, 0.02), T(arm(-1), -0.58, 1.02, 0.02), T(arm(1), 0.58, 1.02, 0.02)]);
+  // attach at shoulder edge of broadened torso (was -0.58 float)
+  const bodyG = merge([body, legs, T(merge([head, ...eyes, ...teeth]), 0, 1.22, 0.02), T(arm(-1), -0.42, 0.98, 0.02), T(arm(1), 0.42, 0.98, 0.02)]);
   return { height: 2.65, parts: [{ name: "body", geo: bodyG, at: [0, 0.52, 0] }] };
 }
