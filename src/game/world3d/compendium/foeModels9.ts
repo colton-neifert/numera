@@ -90,8 +90,8 @@ export function blazejelly(): ModelDef {
     const g = surf(paint(blob(0.07, 0.16 + (i % 2) * 0.05, 0.07, 3 + i, 0.06), i % 2 ? flame : "#ff6020", 0.1, 3 + i), "ember");
     return T(g, Math.sin(a) * 0.12, 0.4 + (i % 2) * 0.06, Math.cos(a) * 0.08);
   });
-  // BLAZE_FID2: rounder horizontal glow eyes + jagged serrated mouth (Flame Chuchu card)
-  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.11, 0.09, 0.055, 8 + s, 0, 10, 6), "#fff8e0", 0.03, 8), "glow"), s * 0.14, 0.1, 0.38));
+  // BLAZE_FID3: taller oval white glow eyes (Flame Chuchu card)
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.09, 0.12, 0.055, 8 + s, 0, 10, 6), "#fff8e0", 0.03, 8), "glow"), s * 0.14, 0.12, 0.38));
   const mouth = T(paint(blob(0.15, 0.04, 0.055, 10, 0.02), "#2a0806", 0.03, 10), 0, -0.04, 0.4);
   const jagged = [-2, -1, 0, 1, 2].map((i) =>
     T(surf(paint(blob(0.025, 0.035 + (Math.abs(i) % 2) * 0.015, 0.02, 20 + i, 0), "#1a0404", 0.03, 20 + i), "wet"), i * 0.035, -0.02, 0.42));
@@ -118,12 +118,10 @@ export function frostjelly(): ModelDef {
     const a = -0.5 + i * 0.5;
     return T(R(surf(paint(horn(0.04, 0.14, -0.15, 5), ice, 0.05, 3 + i), "wet"), -0.4, a, 0), Math.sin(a) * 0.1, 0.36, Math.cos(a) * 0.06);
   });
-  // FROSTJ_FID2: rounder horizontal glow eyes + jagged mouth (Ice Chuchu card)
-  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.11, 0.09, 0.055, 9 + s, 0, 10, 6), "#e8f8ff", 0.03, 9), "glow"), s * 0.14, 0.1, 0.38));
-  const mouth = T(paint(blob(0.15, 0.04, 0.055, 11, 0.02), "#041018", 0.03, 11), 0, -0.04, 0.4);
-  const jagged = [-2, -1, 0, 1, 2].map((i) =>
-    T(surf(paint(blob(0.025, 0.035 + (Math.abs(i) % 2) * 0.015, 0.02, 30 + i, 0), "#020810", 0.03, 30 + i), "wet"), i * 0.035, -0.02, 0.42));
-  const bodyG = merge([body, crest, ...crystals, ...eyes, mouth, ...jagged]);
+  // FROSTJ_FID3: dark blue teardrop eyes + soft wavy mouth (Ice Chuchu card) — no white orbs / jagged teeth
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.08, 0.11, 0.05, 9 + s, 0, 10, 6), "#1a3860", 0.03, 9), "wet"), s * 0.13, 0.12, 0.38));
+  const mouth = T(paint(blob(0.14, 0.035, 0.05, 11, 0.02), "#0a2040", 0.03, 11), 0, -0.02, 0.4);
+  const bodyG = merge([body, crest, ...crystals, ...eyes, mouth]);
   return {
     height: 0.9,
     parts: [
