@@ -235,47 +235,54 @@ export function snapfinFid(): ModelDef {
 }
 
 export function glowgulperFid(): ModelDef {
-  // GLOW_FID2: Lantern Fish — deep blue body, orange muzzle, yellow jagged teeth, angler lure, purple fins
+  // GLOW_FID3: taller Lantern Fish silhouette + orange jaw + jagged teeth + side glow ribs
   const bodyC = "#2a4a8a", bodyD = "#122048", belly = "#3a6a8a";
   const muzzle = "#e08030", eyeC = "#ffe040", dark = "#0a1020", fin = "#5a3070", glow = "#ffe060";
   const CL = { lump: 0.004, freq: 7, pbr: "skin" as const };
 
   const body = sculpt([
-    ell([0, 0.05, -0.05], [0.32, 0.26, 0.50], bodyC, { k: 0.09, ...CL }),
-    ell([0, -0.04, -0.05], [0.26, 0.18, 0.44], belly, { paint: true, k: 0.08 }),
-    // orange muzzle / face
-    ell([0, 0.02, 0.42], [0.22, 0.18, 0.22], muzzle, { k: 0.07, ...CL }),
-    ell([0, -0.02, 0.52], [0.16, 0.12, 0.12], "#c06020", { paint: true, k: 0.05 }),
-    // dorsal fin (purple/dark)
-    cone([0, 0.28, 0.0], [0, 0.50, -0.08], 0.12, 0.025, fin, { k: 0.03 }),
+    // taller/deeper fish body (card — not ground slug)
+    ell([0, 0.12, -0.05], [0.28, 0.36, 0.48], bodyC, { k: 0.09, ...CL }),
+    ell([0, -0.08, -0.05], [0.22, 0.20, 0.42], belly, { paint: true, k: 0.08 }),
+    // orange muzzle / lower jaw mass
+    ell([0, 0.06, 0.40], [0.22, 0.20, 0.24], muzzle, { k: 0.07, ...CL }),
+    ell([0, -0.08, 0.46], [0.20, 0.14, 0.20], "#c06020", { paint: true, k: 0.05 }),
+    ell([0, -0.14, 0.52], [0.16, 0.08, 0.14], "#a05018", { paint: true, k: 0.04 }),
+    // dorsal fin (purple)
+    cone([0, 0.42, 0.0], [0, 0.72, -0.10], 0.12, 0.025, fin, { k: 0.03 }),
+    ell([0, 0.58, -0.04], [0.04, 0.14, 0.10], fin, { k: 0.025 }),
     // side fins
-    ...both([ell([0.30, 0.0, 0.05], [0.14, 0.04, 0.18], fin, { k: 0.03, rot: [0, 0, 0.4] })]),
+    ...both([ell([0.28, 0.0, 0.05], [0.14, 0.04, 0.18], fin, { k: 0.03, rot: [0, 0, 0.4] })]),
+    // belly fins
+    ...both([ell([0.10, -0.22, 0.10], [0.06, 0.10, 0.10], fin, { k: 0.025 })]),
     // tail
-    cone([0, 0.05, -0.50], [0, 0.05, -0.75], 0.14, 0.03, bodyD, { k: 0.03 }),
-    ell([0, 0.16, -0.72], [0.04, 0.14, 0.10], fin, { k: 0.03 }),
-    ell([0, -0.06, -0.72], [0.04, 0.12, 0.10], fin, { k: 0.03 }),
-    // angler lure stalk + glow bulb
-    cone([0, 0.20, 0.35], [0.05, 0.48, 0.55], 0.025, 0.02, dark, { k: 0.012 }),
-    ell([0.06, 0.52, 0.58], [0.09, 0.09, 0.09], glow, { k: 0.025, pbr: "glow" }),
-    // side glow spots (card)
-    ell([0.22, 0.05, 0.15], [0.04, 0.04, 0.04], "#ff8030", { k: 0.015, pbr: "glow" }),
-    ell([-0.22, 0.05, 0.15], [0.04, 0.04, 0.04], "#ff8030", { k: 0.015, pbr: "glow" }),
+    cone([0, 0.08, -0.48], [0, 0.08, -0.78], 0.14, 0.03, bodyD, { k: 0.03 }),
+    ell([0, 0.22, -0.74], [0.04, 0.16, 0.10], fin, { k: 0.03 }),
+    ell([0, -0.06, -0.74], [0.04, 0.14, 0.10], fin, { k: 0.03 }),
+    // angler lure
+    cone([0, 0.28, 0.30], [0.04, 0.62, 0.52], 0.025, 0.02, dark, { k: 0.012 }),
+    ell([0.05, 0.66, 0.56], [0.09, 0.09, 0.09], glow, { k: 0.025, pbr: "glow" }),
+    // side glow rib spots (card)
+    ...[-0.05, 0.10, 0.25].flatMap((z) => [
+      ell([0.20, 0.08, z], [0.035, 0.05, 0.035], "#ff8030", { k: 0.012, pbr: "glow" }),
+      ell([-0.20, 0.08, z], [0.035, 0.05, 0.035], "#ff8030", { k: 0.012, pbr: "glow" }),
+    ]),
   ], 0.011);
 
   const eyes = [-1, 1].map((s) =>
-    T(surf(paint(new THREE.SphereGeometry(0.075, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.12, 0.10, 0.50));
+    T(surf(paint(new THREE.SphereGeometry(0.085, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.14, 0.16, 0.48));
   const teeth: G[] = [];
-  for (let i = 0; i < 6; i++) {
-    const u = (i / 5) - 0.5;
-    const h = 0.05 + (i % 2) * 0.02;
-    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.03, h, 0.025, 1, 1, 1), "#ffe080", 0.04, 10 + i), "tooth"), u * 0.18, -0.04, 0.58));
+  for (let i = 0; i < 8; i++) {
+    const u = (i / 7) - 0.5;
+    const h = 0.06 + (i % 2) * 0.03;
+    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.028, h, 0.022, 1, 1, 1), "#ffe080", 0.04, 10 + i), "tooth"), u * 0.20, -0.02, 0.58));
   }
   const stub = () => sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], bodyC, { k: 0.005 })], 0.02);
 
   return {
-    height: 0.95,
+    height: 1.15,
     parts: [
-      { name: "body", geo: merge([body, ...eyes, ...teeth]), at: [0, 0.35, 0] },
+      { name: "body", geo: merge([body, ...eyes, ...teeth]), at: [0, 0.48, 0] },
       { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
