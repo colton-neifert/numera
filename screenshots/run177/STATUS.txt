@@ -1,31 +1,30 @@
-Run 177 night block — 2026-11-05 ~8:24 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~8:50 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE
-- HERO_BODY from-scratch rebuild PARKED on visual-overhaul for Payton eyes (NOT on LIVE)
-  - HERO_HEAD_K 0.93 → 0.62 (lock 0.62–0.7; do NOT restore 0.93)
-  - Sturdy thick legs, below-knee folded boots, #3b2a20 trousers, cream #e8dcc4 sleeves,
-    olive #4e5c36 tunic, draped #5a3d28 cape, gold pendant, pointed ears, brown almonds,
-    sword in fist, A-pose, visible neck; CharLab itemsAway cleared for blade draw
-  - SBS/overlay: screenshots/run177/hero-fid/
-      side-full.png side-face.png side-three.png side-profile.png
-      overlay-silhouette.png overlay-ref.jpg
-      body-full.jpg body-face.jpg body-three.jpg body-side.jpg body-ref.jpg
-  - Overlay head ~matches concept; legs thicker/shorter (sturdy). Still slightly squat
-    vs concept athletic — Payton eyes before LIVE.
-- MASK_FID5c (arms/hood + bridged sleeves) + GULL_FID4 (face/hat) on branch, NOT LIVE
-  - MASK_FID5c: navy sleeve bridges shoulder→gauntlet (less float); legs still FID4 separate
-  - Gullbrig SBS under screenshots/run177/gullbrig-fid/
+DONE this slice (~8:40–8:50 CT)
+- MASK_FID6 — hood/skull mask plate polish vs Giant Masked Man card
+  - Flatter white skull plate + chin, larger panda sockets, one bright gold eye + dim ember,
+    gold diamond crest + red gem, bulkier hood/horns, more teeth on grin
+  - SBS: screenshots/run177/maskedcolossus-fid/side-by-side.png (+ side-face.png)
+  - Legs still FID4 separate (unchanged)
+- GULL_FID5 — Pirate face/hat polish
+  - Ginger/orange beard + cheek fur + sideburns, simian muzzle, eye-patch (one big white eye /
+    one dark), wider pirate brim + taller crown + bigger gold emblem
+  - SBS: screenshots/run177/gullbrig-fid/side-by-side.png (+ side-face.png)
+- HUD-fake → real-card SBS (6 leftovers): bonesarcher, gildedhang, glimmerbub, wrapwalker,
+  tombshuffler, ironhulk — concept.png now sheet crops; SBS refreshed with existing models
 
 CHECKS
 - tsc clean
-- npm test 431/431
+- npm test: see latest run
 - LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79 MASK_FID4+GULL_FID3)
+  NOT deploying: HEAD still carries parked HERO_BODY (Payton eyes)
 
 REMAINS (night → 2 AM)
-- Payton review HERO_BODY; ship only if he likes proportions
-- Maskedcolossus: more hood/mask plate polish vs card if still soft
-- Gullbrig: more face/hat polish if still soft vs Pirate card
-- Leftover HUD-fake → real-card SBS
+- Payton review HERO_BODY; ship only if he likes proportions (HERO_HEAD_K=0.62)
+- Maskedcolossus legs still soft vs card (FID4 separate) — optional further polish
+- Gullbrig coat/belt/spaulders detail if still soft after face/hat
+- Ship MASK/GULL to LIVE only after hero cleared OR hero reverted off tip
 
 HEAD tip: see git log
 HERO_HEAD_K: 0.62
+LIVE: 20261105T204441Z-0ed9ec7

@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function gullbrigFid(): ModelDef {
-  // GULL_FID4: Pirate card — face/hat mass — dual CURVED cutlasses held out/down, wider stance, navy coat + gold spaulders
+  // GULL_FID5: Pirate card — ginger beard/fur + muzzle + eye patch + wider hat brim/crown; dual curved cutlasses
   const navy = "#1e2c48", navyD = "#121820", gold = "#d0a028", skin = "#d4a878", skinD = "#a87850";
   const belt = "#5a3a22", boot = "#1a1418", eyeW = "#f8f4ec";
   const CL = { lump: 0.002, freq: 10, pbr: "cloth" as const };
@@ -32,31 +32,54 @@ export function gullbrigFid(): ModelDef {
   ], 0.016);
 
   const head = sculpt([
-    // GULL_FID4: bigger simian face mass + heavy pirate hat (card)
-    ell([0, 0.02, 0.02], [0.3, 0.28, 0.28], skin, { k: 0.09, lump: 0.004, freq: 12 }),
-    ell([0, -0.12, 0.14], [0.24, 0.16, 0.18], skin, { k: 0.07 }),
-    ell([0, -0.02, 0.26], [0.15, 0.1, 0.1], skinD, { paint: true, k: 0.055 }),
-    // heavy brow shelf + gritted open grin
-    ell([0, 0.12, 0.24], [0.24, 0.055, 0.08], skinD, { k: 0.035, rot: [-0.4, 0, 0] }),
-    ell([0, -0.15, 0.26], [0.16, 0.07, 0.09], "#140606", { sub: true, k: 0.03, pbr: "wet" }),
-    ell([0, -0.22, 0.2], [0.16, 0.06, 0.09], skinD, { paint: true, k: 0.035 }),
+    // GULL_FID5: simian pirate face — ginger fur mass + muzzle + heavy brow (Pirate card)
+    ell([0, 0.02, 0.02], [0.30, 0.28, 0.28], skin, { k: 0.09, lump: 0.004, freq: 12 }),
+    // ginger/orange cheek + crown fur (card: ginger pirate)
+    ell([0, 0.08, -0.02], [0.28, 0.18, 0.26], "#c87838", { k: 0.08, lump: 0.005, freq: 10 }),
+    ...both([ell([0.18, 0.0, 0.06], [0.10, 0.12, 0.12], "#c07030", { k: 0.05 })]),
+    // prominent muzzle / snout push
+    ell([0, -0.10, 0.20], [0.22, 0.14, 0.20], skin, { k: 0.07 }),
+    ell([0, -0.04, 0.30], [0.14, 0.10, 0.12], skinD, { paint: true, k: 0.055 }),
+    // heavy brow shelf
+    ell([0, 0.14, 0.24], [0.26, 0.06, 0.09], skinD, { k: 0.035, rot: [-0.45, 0, 0] }),
+    // gritted open grin cavity
+    ell([0, -0.14, 0.28], [0.17, 0.075, 0.10], "#140606", { sub: true, k: 0.03, pbr: "wet" }),
+    ell([0, -0.22, 0.22], [0.17, 0.07, 0.10], skinD, { paint: true, k: 0.035 }),
+    // ginger beard / chin whiskers (card signature) — push forward so front cam reads orange
+    ell([0, -0.26, 0.22], [0.20, 0.14, 0.16], "#c87030", { k: 0.06, lump: 0.007, freq: 9 }),
+    ell([0, -0.34, 0.16], [0.14, 0.12, 0.12], "#a85820", { k: 0.05 }),
+    ell([0, -0.18, 0.28], [0.14, 0.08, 0.08], "#d08038", { k: 0.04 }),
+    ...both([ell([0.14, -0.24, 0.20], [0.09, 0.11, 0.09], "#c06828", { k: 0.04 })]),
+    // sideburns under hat brim
+    ...both([ell([0.22, 0.02, 0.08], [0.08, 0.14, 0.08], "#b86028", { k: 0.05 })]),
     // cheek / jaw bulk
-    ...both([ell([0.16, -0.05, 0.12], [0.09, 0.1, 0.1], skin, { k: 0.04 })]),
-    // wide flat pirate hat — thicker brim + taller crown + gold emblem
-    ell([0, 0.24, -0.02], [0.46, 0.05, 0.42], navyD, { k: 0.03, ...CL }),
-    ell([0, 0.22, 0.1], [0.42, 0.04, 0.3], navy, { k: 0.025, ...CL }),
-    ell([0, 0.34, -0.04], [0.24, 0.14, 0.22], navy, { k: 0.07, ...CL }),
-    ell([0, 0.28, 0.3], [0.055, 0.05, 0.03], gold, { k: 0.015, pbr: "metal" }),
-  ], 0.012);
+    ...both([ell([0.16, -0.05, 0.12], [0.09, 0.10, 0.10], skin, { k: 0.04 })]),
+    // GULL_FID5: wider pirate hat — thicker brim flare + taller crown + gold emblem
+    ell([0, 0.26, -0.02], [0.50, 0.045, 0.46], navyD, { k: 0.03, ...CL }),
+    ell([0, 0.24, 0.12], [0.46, 0.04, 0.32], navy, { k: 0.025, ...CL }),
+    // brim dips at sides (pirate silhouette)
+    ...both([ell([0.36, 0.22, 0.0], [0.14, 0.035, 0.22], navyD, { k: 0.025, ...CL })]),
+    ell([0, 0.38, -0.04], [0.26, 0.16, 0.24], navy, { k: 0.08, ...CL }),
+    ell([0, 0.48, -0.06], [0.14, 0.08, 0.14], navyD, { k: 0.05, ...CL }),
+    // gold hat emblem (larger, readable)
+    ell([0, 0.30, 0.34], [0.07, 0.06, 0.035], gold, { k: 0.018, pbr: "metal" }),
+    box([0, 0.30, 0.36], [0.04, 0.04, 0.02], "#e8c050", { rad: 0.005, k: 0.01, pbr: "metal" }),
+  ], 0.011);
 
-  const eyes = [-1, 1].flatMap((s) => [
-    T(surf(paint(new THREE.SphereGeometry(0.075, 10, 8), eyeW, 0.02, 3 + s), "skin"), s * 0.11, 0.05, 0.26),
-    T(surf(paint(new THREE.SphereGeometry(0.038, 8, 6), "#141010", 0.02, 5 + s), "skin"), s * 0.11, 0.05, 0.31),
-  ]);
+  // GULL_FID5: left eye big white (card); right eye dark/patched
+  const eyes = [
+    T(surf(paint(new THREE.SphereGeometry(0.085, 10, 8), eyeW, 0.02, 3), "skin"), -0.11, 0.05, 0.26),
+    T(surf(paint(new THREE.SphereGeometry(0.042, 8, 6), "#141010", 0.02, 5), "skin"), -0.11, 0.05, 0.32),
+    // patched / dark right eye
+    T(surf(paint(new THREE.SphereGeometry(0.07, 10, 8), "#2a1810", 0.02, 4), "skin"), 0.11, 0.05, 0.26),
+    T(surf(paint(new THREE.SphereGeometry(0.03, 8, 6), "#0a0808", 0.02, 6), "skin"), 0.11, 0.05, 0.30),
+    // thin eye-patch strap across brow
+    T(surf(paint(new THREE.BoxGeometry(0.34, 0.025, 0.02, 1, 1, 1), "#1a1010", 0.05, 7), "leather"), 0.0, 0.12, 0.22),
+  ];
   const teeth: G[] = [];
   for (let i = 0; i < 6; i++) {
     const u = (i / 5) - 0.5;
-    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.028, 0.04, 0.022, 1, 1, 1), "#f4ecd8", 0.04, 20 + i), "tooth"), u * 0.18, -0.12, 0.26));
+    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.028, 0.045, 0.022, 1, 1, 1), "#f4ecd8", 0.04, 20 + i), "tooth"), u * 0.18, -0.11, 0.28));
   }
   const headG = merge([head, ...eyes, ...teeth]);
 

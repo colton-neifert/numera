@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function maskedcolossusFid(): ModelDef {
-  // MASK_FID5: Giant Masked Man — heavier arms/hood mass — separate-sculpt legs (no remesh blob into robe), wide short stance, raised hem
+  // MASK_FID6: Giant Masked Man — skull mask plate + panda sockets + one lit eye + gold crest; hood/horns bulk; legs still FID4 separate
   const navy = "#243048", navyD = "#141828", gold = "#d0a030", mask = "#f0e8d8", maskD = "#c8b898";
   const socket = "#0a0a10", gem = "#e03028", iron = "#4a4a52", ironD = "#2a2a30", skin = "#6a5848";
   const CL = { lump: 0.003, freq: 8, groove: 0.2, pbr: "cloth" as const };
@@ -54,35 +54,44 @@ export function maskedcolossusFid(): ModelDef {
   ], 0.01);
 
   const head = sculpt([
-    // MASK_FID5: bigger hood mass (card: bulky navy cowl + pointed ear-horns)
-    ell([0, 0.1, 0.0], [0.38, 0.38, 0.34], navy, { k: 0.09, ...CL }),
-    ell([0, 0.22, -0.04], [0.34, 0.22, 0.3], navyD, { k: 0.07, ...CL }),
-    cone([0, 0.34, -0.04], [0, 0.58, -0.1], 0.3, 0.07, navy, { k: 0.06, ...CL }), // pointed hood top
-    // thicker hood horns / ears (card silhouette)
-    ...both([cone([0.26, 0.3, -0.02], [0.38, 0.5, -0.08], 0.07, 0.025, navyD, { k: 0.025, ...CL })]),
-    ...both([ell([0.24, 0.28, 0.0], [0.08, 0.08, 0.08], navy, { k: 0.03, ...CL })]),
-    // white skull mask plate — broader
-    ell([0, 0.05, 0.24], [0.28, 0.3, 0.11], mask, { k: 0.04, pbr: "bone" }),
-    ell([0, -0.02, 0.26], [0.24, 0.15, 0.09], maskD, { paint: true, k: 0.05 }),
-    // black eye sockets (large circular panda markings)
+    // MASK_FID6: bulkier navy cowl + taller pointed hood + thicker ear-horns (card silhouette)
+    ell([0, 0.08, -0.02], [0.40, 0.40, 0.36], navy, { k: 0.1, ...CL }),
+    ell([0, 0.24, -0.06], [0.36, 0.24, 0.32], navyD, { k: 0.08, ...CL }),
+    cone([0, 0.36, -0.06], [0, 0.64, -0.14], 0.32, 0.06, navy, { k: 0.07, ...CL }),
+    // ear-horns flare out + up (card: two pointed nubs on hood)
+    ...both([cone([0.28, 0.32, -0.02], [0.44, 0.56, -0.1], 0.085, 0.022, navyD, { k: 0.03, ...CL })]),
+    ...both([ell([0.26, 0.30, 0.02], [0.09, 0.09, 0.09], navy, { k: 0.035, ...CL })]),
+    // white skull MASK PLATE — flatter face disk with chin (not a smooth blob)
+    ell([0, 0.04, 0.26], [0.30, 0.32, 0.10], mask, { k: 0.035, pbr: "bone" }),
+    ell([0, -0.08, 0.28], [0.26, 0.18, 0.09], maskD, { paint: true, k: 0.045 }),
+    // jaw / chin plate under the grin
+    ell([0, -0.22, 0.26], [0.20, 0.10, 0.08], mask, { k: 0.04, pbr: "bone" }),
+    // LARGE black panda eye sockets (card: dramatic hollows)
     ...both([
-      ell([0.11, 0.1, 0.3], [0.11, 0.11, 0.055], socket, { k: 0.02, pbr: "skin" }),
-      ell([0.11, 0.1, 0.32], [0.065, 0.065, 0.04], "#050508", { sub: true, k: 0.015 }),
+      ell([0.12, 0.10, 0.32], [0.13, 0.13, 0.06], socket, { k: 0.025, pbr: "skin" }),
+      ell([0.12, 0.10, 0.34], [0.08, 0.08, 0.045], "#050508", { sub: true, k: 0.018 }),
     ]),
-    // nose + open grinning mouth cavity
-    ell([0, 0.0, 0.32], [0.04, 0.045, 0.035], socket, { k: 0.01 }),
-    ell([0, -0.15, 0.3], [0.15, 0.075, 0.065], socket, { sub: true, k: 0.02 }),
-    // red forehead gem on the hood
-    ell([0, 0.36, 0.2], [0.05, 0.05, 0.035], gem, { k: 0.015, pbr: "glow" }),
-  ], 0.012);
+    // nose cavity
+    ell([0, -0.02, 0.34], [0.045, 0.05, 0.04], socket, { k: 0.012 }),
+    // wide open grinning mouth cavity (card: jagged open grin)
+    ell([0, -0.16, 0.32], [0.18, 0.09, 0.07], socket, { sub: true, k: 0.025 }),
+    // gold/copper diamond crest on forehead (card emblem)
+    box([0, 0.38, 0.22], [0.07, 0.07, 0.035], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, 0.785] }),
+    ell([0, 0.38, 0.24], [0.035, 0.035, 0.025], gem, { k: 0.01, pbr: "glow" }),
+  ], 0.011);
 
-  // teeth along the grin
+  // teeth along the grin — more of them, slightly uneven (card grimace)
   const teeth: G[] = [];
-  for (let i = 0; i < 5; i++) {
-    const u = (i / 4) - 0.5;
-    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.035, 0.045, 0.025, 1, 1, 1), "#f8f0e0", 0.04, 40 + i), "tooth"), u * 0.2, -0.12, 0.3));
+  for (let i = 0; i < 7; i++) {
+    const u = (i / 6) - 0.5;
+    const h = 0.04 + (i % 2) * 0.012;
+    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.032, h, 0.025, 1, 1, 1), "#f8f0e0", 0.04, 40 + i), "tooth"), u * 0.24, -0.13, 0.32));
   }
-  const eyes = [-1, 1].map((s) => T(surf(paint(new THREE.SphereGeometry(0.035, 10, 8), "#ffb020", 0.02, 3 + s), "glow"), s * 0.1, 0.1, 0.29));
+  // MASK_FID6: left eye (s=-1) brighter gold glow; right eye dim ember (card: one lit eye)
+  const eyes = [
+    T(surf(paint(new THREE.SphereGeometry(0.042, 10, 8), "#ffc028", 0.02, 2), "glow"), -0.11, 0.10, 0.31),
+    T(surf(paint(new THREE.SphereGeometry(0.028, 8, 6), "#6a4010", 0.02, 4), "glow"), 0.11, 0.10, 0.31),
+  ];
 
   // heavy grey gauntlet arms held out to the sides (card stance)
   const arm = (s: number) => {
