@@ -18,6 +18,6 @@ REMAINS for day block:
   - Snapfin still short of tall raptor silhouette vs Fish card (optional FID6)
   - Soft-foe FID largely caught up after tonight's wave
 
-HEAD tip: f7284c2f
+HEAD tip: 2a8635f5 (+ STATUS tip)
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
