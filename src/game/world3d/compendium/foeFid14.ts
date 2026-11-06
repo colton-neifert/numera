@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function gullbrigFid(): ModelDef {
-  // GULL_FID7: Pirate card — wider hat, denser ginger muzzle/beard, cream waist sash + open coat, larger spaulders
+  // GULL_FID8: larger cream open-coat V + denser ginger cheeks (FID7 hat/sash kept)
   const navy = "#1e2c48", navyD = "#121820", gold = "#d0a028", skin = "#d4a878", skinD = "#a87850";
   const belt = "#5a3a22", boot = "#1a1418", eyeW = "#f8f4ec", cream = "#e8dcc8", creamL = "#f4ebe0";
   const CL = { lump: 0.002, freq: 10, pbr: "cloth" as const };
@@ -22,10 +22,10 @@ export function gullbrigFid(): ModelDef {
     cone([0, 0.52, 0.02], [0, 0.02, 0.02], 0.2, 0.3, navy, { ...CL }),
     ell([0, 0.52, 0.02], [0.28, 0.18, 0.22], navy, { k: 0.08, ...CL }),
     ell([0, 0.22, 0.02], [0.30, 0.16, 0.24], navyD, { paint: true, k: 0.1 }),
-    // GULL_FID7: cream open-coat V + wide waist sash (Pirate card)
-    ell([0, 0.42, 0.20], [0.16, 0.28, 0.09], cream, { k: 0.055 }),
-    ell([0, 0.46, 0.22], [0.11, 0.20, 0.055], creamL, { paint: true, k: 0.04 }),
-    box([0, 0.38, 0.22], [0.045, 0.24, 0.03], "#d8c8b0", { rad: 0.01, k: 0.015 }),
+    // GULL_FID8: larger cream open-coat V (Pirate card)
+    ell([0, 0.42, 0.22], [0.18, 0.30, 0.10], cream, { k: 0.055 }),
+    ell([0, 0.48, 0.24], [0.13, 0.22, 0.06], creamL, { paint: true, k: 0.04 }),
+    box([0, 0.40, 0.24], [0.05, 0.26, 0.035], "#d8c8b0", { rad: 0.01, k: 0.015 }),
     // cream waist sash band (card: sash around midsection)
     ell([0, 0.14, 0.04], [0.32, 0.055, 0.26], cream, { paint: true, k: 0.03 }),
     ell([0, 0.14, 0.26], [0.06, 0.06, 0.04], gold, { k: 0.015, pbr: "metal" }),

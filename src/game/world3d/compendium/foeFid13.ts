@@ -13,22 +13,21 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function maskedcolossusFid(): ModelDef {
-  // MASK_FID8: Giant Masked Man — flatter skull plate, taller pointed hood, thicker grey gauntlets, navy reads bluer
+  // MASK_FID9: stockier torso + stronger gold X + clearer chin plate (still FID8 hood/gauntlets)
   const navy = "#1e2a44", navyD = "#101628", gold = "#d0a030", mask = "#f4ecdc", maskD = "#c8b898";
   const socket = "#0a0a10", gem = "#e03028", iron = "#9a9aa4", ironD = "#585860", skin = "#6a5848";
   const CL = { lump: 0.003, freq: 8, groove: 0.2, pbr: "cloth" as const };
 
   // torso only — hem ends above the hips so legs stay readable
   const body = sculpt([
-    cone([0, 0.95, 0], [0, 0.28, 0.02], 0.28, 0.38, navy, { ...CL }),
-    ell([0, 0.95, 0], [0.40, 0.24, 0.30], navy, { k: 0.08, ...CL }), // MASK_FID5: broader shoulders
-    ell([0, 0.55, 0.02], [0.40, 0.26, 0.32], navyD, { paint: true, k: 0.12 }),
-    // short flap hem just below belt (not a long skirt that swallows legs)
-    ell([0, 0.36, 0.02], [0.30, 0.045, 0.26], navy, { k: 0.04, ...CL }), // raised hem for leg read
-    // gold X harness across chest
-    box([0.0, 0.85, 0.28], [0.22, 0.035, 0.03], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, 0.55] }),
-    box([0.0, 0.85, 0.28], [0.22, 0.035, 0.03], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, -0.55] }),
-    ell([0, 0.85, 0.3], [0.07, 0.07, 0.04], gold, { k: 0.02, pbr: "metal" }),
+    cone([0, 0.95, 0], [0, 0.28, 0.02], 0.32, 0.42, navy, { ...CL }),
+    ell([0, 0.95, 0], [0.46, 0.26, 0.34], navy, { k: 0.08, ...CL }), // MASK_FID9: stockier shoulders
+    ell([0, 0.55, 0.02], [0.46, 0.28, 0.36], navyD, { paint: true, k: 0.12 }),
+    ell([0, 0.36, 0.02], [0.34, 0.05, 0.28], navy, { k: 0.04, ...CL }),
+    // gold X harness — thicker straps (card)
+    box([0.0, 0.85, 0.32], [0.26, 0.045, 0.04], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, 0.55] }),
+    box([0.0, 0.85, 0.32], [0.26, 0.045, 0.04], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, -0.55] }),
+    ell([0, 0.85, 0.34], [0.09, 0.09, 0.05], gold, { k: 0.02, pbr: "metal" }),
     // belt with three gold skull buckles (card)
     ell([0, 0.42, 0.05], [0.4, 0.05, 0.34], ironD, { paint: true, k: 0.03 }),
     ell([-0.12, 0.42, 0.32], [0.05, 0.05, 0.03], gold, { k: 0.015, pbr: "metal" }),
