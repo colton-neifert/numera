@@ -195,9 +195,14 @@ function finfolkFid(spear: boolean): ModelDef {
   const sideFins = [-1, 1].map((s) =>
     T(R(leaf(spear ? 0.2 : 0.24, spear ? 0.11 : 0.13, 0.014, crest, 0.0, crestD), 0, s < 0 ? Math.PI : 0, s * (spear ? 0.55 : 0.7)), s * (spear ? 0.17 : 0.22), spear ? 0.06 : 0.04, -0.04),
   );
-  const eyes = [-1, 1].flatMap((s) =>
-    eye(spear ? 0.048 : 0.062, "#ffd21e", "#141008", 3 + s, s).map((g) => T(R(g, 0, s * 0.28, 0), s * (spear ? 0.09 : 0.12), spear ? 0.1 : 0.08, spear ? 0.18 : 0.2)),
-  );
+  // FINRAIDER_FID2: Zora card = large round yellow glow eyes (no angry lids). Spearman keeps prior.
+  const eyes = spear
+    ? [-1, 1].flatMap((s) => eye(0.048, "#ffd21e", "#141008", 3 + s, s).map((g) => T(R(g, 0, s * 0.28, 0), s * 0.09, 0.1, 0.18)))
+    : [-1, 1].flatMap((s) => {
+        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.095, 0.095, 0.065], "#ffd21e", { k: 0.03, pbr: "glow" })], 0.01), "#ffd21e", 0.02, 3 + s), "glow");
+        const pupil = surf(paint(sculpt([ell([0, 0, 0.045], [0.03, 0.04, 0.02], "#141008", { k: 0.012 })], 0.008), "#141008", 0.01, 5 + s), "wet");
+        return [T(orb, s * 0.13, 0.10, 0.22), T(pupil, s * 0.13, 0.10, 0.22)];
+      });
   const teeth = spear ? [] : fangs(5, 0.18, 0.04, -1, 8, 0.035).map((g) => T(g, 0, -0.02, 0.26));
   const headG = merge([head, crestG, ...sideFins, ...eyes, ...teeth]);
 
