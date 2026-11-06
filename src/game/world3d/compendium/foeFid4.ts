@@ -158,8 +158,8 @@ function snakeFid(p: SnakePal): ModelDef {
 // Hisslet (Snake card / HISS_FID): teal-green back + gold belly, dark edge bands at color break, triangular open-mouth head, slit yellow eyes
 export const hissletFid = () =>
   snakeFid({ back: "#1a7a58", belly: "#ffd84a", band: "#f07818", band2: "#0c2818", eye: "#ffe860", pattern: "band", fat: 0.82, r: [0.19, 0.19, 0.18, 0.16, 0.14, 0.11, 0.08], lens: [0.64, 0.62, 0.58, 0.54, 0.5, 0.44], headS: 1.22, y0: 0.16 }); // HISS_FID2: teal+gold card + Payton orange stripe accents, longer/thinner
-// Coilcrusher (Giant Snake): bigger green+orange banded swamp serpent
+// Coilcrusher (Giant Snake / COIL_FID2): thick coiled mass, gold belly, dark olive+black jagged bands, hooded head
 export const coilcrusherFid = () =>
-  snakeFid({ back: "#2a6a22", belly: "#f0c840", band: "#e89018", band2: "#1a3a12", eye: "#ffe860", pattern: "band", fat: 0.78, r: [0.3, 0.3, 0.29, 0.27, 0.24, 0.2, 0.14], lens: [0.85, 0.85, 0.82, 0.78, 0.74, 0.68], headS: 1.55, y0: 0.28 }); // SNAKE v3
+  snakeFid({ back: "#3a4a1a", belly: "#e8c040", band: "#1a2810", band2: "#0a1008", eye: "#ffe040", pattern: "diamond", fat: 1.05, r: [0.32, 0.32, 0.30, 0.28, 0.24, 0.20, 0.14], lens: [0.88, 0.86, 0.84, 0.80, 0.74, 0.68], headS: 1.45, y0: 0.22 }); // COIL_FID2: thicker lower coil + dark camouflage bands
 export const ropesnapFid = () =>
   snakeFid({ back: "#7a4a24", belly: "#a87848", band: "#3a2210", band2: "#4a2e14", eye: "#1a1008", pattern: "rope", fat: 1.4, r: [0.15, 0.15, 0.15, 0.14, 0.13, 0.12, 0.1], lens: [0.45, 0.45, 0.44, 0.42, 0.4, 0.38], headS: 0.5, y0: 0.12 }); // ROPE_FID: fatter rope, tiny head
