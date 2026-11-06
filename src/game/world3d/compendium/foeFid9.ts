@@ -114,7 +114,8 @@ export function stonesentryFid(): ModelDef {
     box([0.1, 0.78, 0.36], [0.16, 0.05, 0.05], "#100c08", { sub: true, rad: 0.01, k: 0.01 }),
     ell([0.02, 1.25, 0.37], [0.012, 0.08, 0.01], mortar, { paint: true, k: 0.01, rot: [0, 0, 0.5] }),
   ], 0.01);
-  const eyes = [-1, 1].map((s) => T(R(surf(paint(blob(0.055, 0.028, 0.022, 30 + s, 0, 8, 6), "#ff9020", 0.02, 30), "glow"), 0, 0, s * 0.3), 0.1 + s * 0.11, 1.07, 0.33)); // STONE_FID: brighter orange glow
+  // STONE_FID2: larger yellow-orange glow slots (Armos card)
+  const eyes = [-1, 1].map((s) => T(R(surf(paint(blob(0.07, 0.036, 0.028, 30 + s, 0, 8, 6), "#ffb020", 0.02, 30), "glow"), 0, 0, s * 0.3), 0.1 + s * 0.11, 1.07, 0.34));
   const teeth = [-2, -1, 0, 1, 2].map((i) => T(surf(paint(new THREE.BoxGeometry(0.045, 0.05, 0.03, 1, 1, 1), "#b8ac90", 0.04, 40 + i), "stone"), 0.1 + i * 0.058, 0.8, 0.35));
   return { height: 2.2, parts: [{ name: "body", geo: merge([block, face, ...eyes, ...teeth]), at: [0, 0, 0] }] };
 }
