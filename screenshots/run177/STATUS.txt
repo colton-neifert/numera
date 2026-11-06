@@ -1,18 +1,23 @@
-Run 177 night block — 2026-11-06 ~12:21 AM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-06 ~12:54 AM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE (~9:43 PM–12:21 AM CT) night executor — soft-foe FID wave
-This resume (~11:45 PM–12:21 AM) soft-foe FID commits:
-  BOULD TUSK BUZZ BRAMBLE SHELL STING GRIT HISS WEB
-  HANG SNAPSH IRONB BROOD FLIT ROOK COIL CINDER+FROST
-  ROPE GULP SHAM STONE EMBER RATTLE
-  (+ fixed grit/shell/sting/flit/web concept crops)
+DONE (~12:42–12:54 AM CT) night executor resume — soft-foe / boss FID polish
+  GILD_FID4   gold Skulltula via shared spiderFid + front skull plate
+  SNAPF_FID5e lean Fish card + separate digitigrade legs (still chibi vs raptor card)
+  CAIRN_FID3  dark eye sockets + larger orange glow eyes
+  GULL_FID10  matched white eyes (dropped asymmetric patch)
+  IRON_FID5   darker bronze Iron Knuckle + glow seams only (no bright stripes)
+  RUBBLE_FID3 larger recessed yellow glow eyes
 
 CHECKS: tsc clean; npm 431/431
 LIVE unchanged 20261105T204441Z-0ed9ec7 — NOT deploying (HERO_BODY parked)
 HERO_HEAD_K=0.62. No push. src commit-clean.
 
-REMAINS → 2 AM: more soft-foe FID optional; Payton HERO review before LIVE
+REMAINS for day block:
+  - Payton HERO_BODY review (HEAD_K=0.62) before any LIVE deploy
+  - Snapfin still short of tall raptor silhouette vs Fish card (optional FID6)
+  - Maskedcolossus hood/arm mass polish optional (MASK_FID11)
+  - Soft-foe FID largely caught up after tonight's wave
 
-HEAD tip: 373afa90
+HEAD tip: e00f2dcb
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
