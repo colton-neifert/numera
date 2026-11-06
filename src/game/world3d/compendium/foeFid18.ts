@@ -177,10 +177,11 @@ export function snapfinFid(): ModelDef {
     ell([0, 0.08, 0.52], [0.14, 0.12, 0.14], belly, { paint: true, k: 0.05 }),
     // brow nubs
     ...both([ell([0.10, 0.26, 0.40], [0.05, 0.05, 0.05], hideD, { k: 0.02 })]),
-    // legs (bipedal stance — card)
+    // legs (bipedal stance — card) — longer so they read under body
     ...[-1, 1].flatMap((s) => [
-      cone([s * 0.14, -0.05, 0.05], [s * 0.16, -0.32, 0.08], 0.09, 0.07, hide, { k: 0.03, ...CL }),
-      ell([s * 0.16, -0.38, 0.14], [0.09, 0.06, 0.14], belly, { k: 0.025 }),
+      cone([s * 0.16, -0.08, 0.08], [s * 0.18, -0.48, 0.12], 0.10, 0.08, hide, { k: 0.03, ...CL }),
+      ell([s * 0.18, -0.28, 0.10], [0.09, 0.06, 0.09], hideD, { paint: true, k: 0.025 }),
+      ell([s * 0.18, -0.55, 0.18], [0.11, 0.07, 0.16], belly, { k: 0.03 }),
     ]),
     // tiny arms
     ...[-1, 1].map((s) =>
@@ -205,7 +206,7 @@ export function snapfinFid(): ModelDef {
   return {
     height: 0.85,
     parts: [
-      { name: "body", geo: merge([body, ...eyes, ...teeth]), at: [0, 0.42, 0] },
+      { name: "body", geo: merge([body, ...eyes, ...teeth]), at: [0, 0.58, 0] }, // SNAPF_FID3b: raise for legs
       { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
@@ -257,5 +258,58 @@ export function glowgulperFid(): ModelDef {
       { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
+  };
+}
+
+
+export function sentinelnightFid(): ModelDef {
+  // SENT_FID2: Armos Knight — bronze/grey plate bulk, short sturdy legs, flared pauldrons, orange glow eyes, crest
+  const plate = "#8a7a58", plateL = "#a89870", plateD = "#4a4030", dark = "#2a2418";
+  const glow = "#ffe040", trim = "#c0a040";
+  const CL = { lump: 0.004, freq: 7, pbr: "metal" as const };
+
+  const body = sculpt([
+    cone([0, 1.1, 0], [0, 0.25, 0.02], 0.38, 0.50, plateD, { ...CL }),
+    ell([0, 1.05, 0], [0.48, 0.30, 0.40], plate, { k: 0.09, ...CL }),
+    ell([0, 0.60, 0.02], [0.50, 0.28, 0.42], plateD, { paint: true, k: 0.11 }),
+    // breastplate
+    ell([0, 0.95, 0.30], [0.36, 0.28, 0.12], plateL, { k: 0.06, pbr: "metal" }),
+    box([0, 0.95, 0.36], [0.22, 0.22, 0.05], plate, { rad: 0.02, k: 0.025, pbr: "metal" }),
+    // cyan/teal back gem hint (stock had cyan gem) — keep small front trim
+    ell([0, 0.85, 0.40], [0.06, 0.08, 0.04], "#50f0ff", { k: 0.02, pbr: "glow" }),
+    // skirt plates
+    ell([0, 0.22, 0.02], [0.44, 0.12, 0.36], plate, { k: 0.05, ...CL }),
+    // flared pauldrons
+    ...both([ell([0.42, 1.15, 0], [0.26, 0.18, 0.26], plateL, { k: 0.06, pbr: "metal" })]),
+    ...both([ell([0.48, 1.20, 0.05], [0.14, 0.10, 0.14], trim, { k: 0.03, pbr: "metal" })]),
+    // arms + 3-finger fists
+    ...[-1, 1].flatMap((s) => [
+      cone([s * 0.48, 1.05, 0.05], [s * 0.55, 0.55, 0.10], 0.14, 0.16, plate, { k: 0.04, ...CL }),
+      ell([s * 0.52, 0.80, 0.08], [0.14, 0.06, 0.14], trim, { paint: true, k: 0.025 }),
+      ell([s * 0.56, 0.42, 0.12], [0.16, 0.14, 0.16], plateD, { k: 0.04, pbr: "metal" }),
+      ...[-1, 0, 1].map((i) =>
+        ell([s * 0.56 + i * 0.05, 0.28, 0.16], [0.04, 0.06, 0.045], plateD, { k: 0.012, pbr: "metal" })),
+    ]),
+    // short sturdy legs
+    ...[-1, 1].flatMap((s) => [
+      cone([s * 0.20, 0.15, 0.02], [s * 0.24, -0.35, 0.06], 0.16, 0.14, plate, { k: 0.04, ...CL }),
+      ell([s * 0.24, -0.42, 0.16], [0.18, 0.12, 0.26], plateD, { k: 0.04, pbr: "metal" }),
+      ell([s * 0.24, -0.32, 0.08], [0.14, 0.05, 0.14], trim, { paint: true, k: 0.02 }),
+    ]),
+    // head / helm
+    ell([0, 1.45, 0.04], [0.26, 0.26, 0.26], plate, { k: 0.08, ...CL }),
+    ell([0, 1.58, -0.02], [0.20, 0.14, 0.20], plateD, { k: 0.06, ...CL }),
+    // pointed crest
+    cone([0, 1.65, -0.04], [0, 1.95, -0.12], 0.12, 0.03, dark, { k: 0.03, ...CL }),
+    // visor
+    ell([0, 1.45, 0.24], [0.20, 0.05, 0.05], dark, { k: 0.02 }),
+  ], 0.013);
+
+  const eyes = [-1, 1].map((s) =>
+    T(surf(paint(new THREE.SphereGeometry(0.055, 10, 8), glow, 0.02, 2 + s), "glow"), s * 0.09, 1.45, 0.24));
+
+  return {
+    height: 2.5,
+    parts: [{ name: "body", geo: merge([body, ...eyes]), at: [0, 0.55, 0] }],
   };
 }
