@@ -181,13 +181,19 @@ function skeletonFid(kind: "rattlebones" | "shambler"): ModelDef {
       ],
     };
   }
-  // Shambler: dirtier, greyer bones with grave-rag wraps; long reaching claws
+  // SHAM_FID2: Redead card — glowing orange belly core + bigger skull
   const wrapA = sculpt([ell([0, -0.4, 0.02], [0.045, 0.06, 0.045], p.cloth, { lump: 0.006, freq: 30, groove: 0.5, pbr: "cloth" })], 0.008);
+  const core = sculpt([
+    ell([0, 0.18, 0.06], [0.12, 0.14, 0.10], p.glow, { k: 0.05, pbr: "glow" }),
+    ell([0, 0.18, 0.06], [0.08, 0.10, 0.07], "#ffd060", { k: 0.04, pbr: "glow" }),
+  ], 0.012);
+  const torG = merge([tor, core]);
+  const bigHead = head.clone().scale(1.18, 1.18, 1.18);
   return {
     height: 1.8,
     parts: [
-      { name: "body", geo: tor, at: [0, 0.5, 0] },
-      { name: "head", geo: T(head, 0, 0.12, 0), at: [0, 1.0, 0.1], parent: "body" },
+      { name: "body", geo: torG, at: [0, 0.5, 0] },
+      { name: "head", geo: T(bigHead, 0, 0.12, 0), at: [0, 1.0, 0.1], parent: "body" },
       { name: "armL", geo: merge([arm(p, 0.25), wrapA.clone()]), at: [-0.4, 0.76, 0.04], parent: "body" },
       { name: "armR", geo: merge([arm(p, 0.25), wrapA]), at: [0.4, 0.76, 0.04], parent: "body" },
       { name: "legL", geo: legG, at: [-0.15, 0.02, 0], parent: "body" },
