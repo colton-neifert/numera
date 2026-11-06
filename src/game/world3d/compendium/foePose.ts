@@ -544,7 +544,8 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       base.rotation.set(0, Math.sin(c * 0.5) * 0.05, 0);
       stem.rotation.set(lean * 0.4 + sway * 0.3, 0, sway);
       body.rotation.set(lean * 0.5, Math.sin(c * 1.1) * 0.1, sway * 0.5);
-      body.position.y = 0.95 + bob;
+      // BLAST_FID3: nest bud in stem cup (was 0.95 float gap)
+      body.position.y = 0.16 + bob;
       break;
     }
 

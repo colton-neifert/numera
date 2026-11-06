@@ -58,25 +58,31 @@ export function glimmerbubFid(): ModelDef {
 }
 
 export function blastbloomFid(): ModelDef {
-  // BLAST_FID2b: Bomb Flower — connected leafy base + stem + red/cream striped bud, yellow eyes in petal slit
+  // BLAST_FID3: squat Bomb Flower — short stem, pointed leaves, bud nestled in cup
   const leaf = "#2e6a1e", leafDk = "#1a4010", stem = "#3a5a20";
   const red = "#c02828", cream = "#f0d8c0", eyeC = "#ffe040", dark = "#5a1010";
   const CL = { lump: 0.003, freq: 8, pbr: "cloth" as const };
 
   const base = sculpt([
+    // pointed jagged leaves (card) — not sausage lobes
     ...[0, 1, 2, 3, 4, 5].map((i) => {
       const a = (i / 6) * Math.PI * 2;
-      return ell([Math.sin(a) * 0.28, 0.04, Math.cos(a) * 0.28], [0.18, 0.05, 0.22], i % 2 ? leaf : leafDk, {
-        k: 0.04, ...CL, rot: [0.4, a, 0],
-      });
+      // BLAST_FID3: flatter card-like leaf skirt (not tall cones)
+      return cone(
+        [Math.sin(a) * 0.06, 0.05, Math.cos(a) * 0.06],
+        [Math.sin(a) * 0.42, 0.01, Math.cos(a) * 0.42],
+        0.12, 0.015, i % 2 ? leaf : leafDk,
+        { k: 0.04, ...CL },
+      );
     }),
-    ell([0, 0.08, 0], [0.16, 0.08, 0.16], leafDk, { k: 0.04, ...CL }),
-  ], 0.012);
+    ell([0, 0.05, 0], [0.16, 0.05, 0.16], leafDk, { k: 0.035, ...CL }),
+  ], 0.011);
 
   const stalk = sculpt([
-    cone([0, 0, 0], [0, 0.55, 0], 0.09, 0.08, stem, { k: 0.03, ...CL }),
-    ell([0, 0.28, 0], [0.10, 0.06, 0.10], leaf, { paint: true, k: 0.025 }),
-    ell([0, 0.52, 0], [0.12, 0.08, 0.12], leafDk, { k: 0.035, ...CL }), // cup under bud
+    // SHORT stem so bud sits low (card squat read)
+    cone([0, 0, 0], [0, 0.22, 0], 0.08, 0.09, stem, { k: 0.025, ...CL }),
+    ell([0, 0.12, 0], [0.10, 0.05, 0.10], leaf, { paint: true, k: 0.02 }),
+    ell([0, 0.22, 0], [0.14, 0.08, 0.14], leafDk, { k: 0.03, ...CL }), // cup under bud
   ], 0.01);
 
   const bud = sculpt([
@@ -103,11 +109,11 @@ export function blastbloomFid(): ModelDef {
   const stub = () => sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], cream, { k: 0.005 })], 0.02);
 
   return {
-    height: 1.05,
+    height: 0.72,
     parts: [
       { name: "base", geo: base, at: [0, 0, 0] },
       { name: "stem", geo: stalk, at: [0, 0.10, 0], parent: "base" },
-      { name: "body", geo: fruitG, at: [0, 0.54, 0], parent: "stem" }, // BLAST_FID2b: nest in stem cup
+      { name: "body", geo: fruitG, at: [0, 0.16, 0], parent: "stem" }, // BLAST_FID3: nest low in stem cup
       { name: "jawU", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "jawL", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
@@ -351,7 +357,7 @@ export function sentinelnightFid(): ModelDef {
 
 
 export function bombletFid(): ModelDef {
-  // BOMB_FID2: Mini Bomb card — glossy purple sphere, gold fuse cap, lit spark, orange eyes, jagged mouth, flame tail, tiny feet
+  // BOMB_FID3: Mini Bomb — flame fuse tip + longer flame tail
   const shell = "#5a2880", shellL = "#7a40a0", dark = "#1a0c28", gold = "#c8a040";
   const eyeC = "#ff8020", foot = "#3a2418", flame = "#ff7020", flameHi = "#ffe060";
   const CL = { lump: 0.003, freq: 8, pbr: "wet" as const };
@@ -361,15 +367,17 @@ export function bombletFid(): ModelDef {
     ell([-0.08, 0.14, 0.12], [0.14, 0.12, 0.12], shellL, { paint: true, k: 0.06 }),
     // gold fuse cap
     ell([0, 0.32, 0], [0.12, 0.06, 0.12], gold, { k: 0.03, pbr: "metal" }),
-    // fuse wick
-    cone([0.02, 0.36, 0], [0.08, 0.52, 0.04], 0.02, 0.015, "#2a2010", { k: 0.01, pbr: "leather" }),
-    ell([0.09, 0.54, 0.05], [0.05, 0.06, 0.05], "#80e060", { k: 0.015, pbr: "glow" }),
+    // fuse wick + flame tip (card spark, not soft green orb)
+    cone([0.02, 0.36, 0], [0.06, 0.50, 0.03], 0.02, 0.015, "#2a2010", { k: 0.01, pbr: "leather" }),
+    cone([0.06, 0.50, 0.03], [0.08, 0.62, 0.06], 0.05, 0.01, flame, { k: 0.015, pbr: "glow" }),
+    ell([0.08, 0.58, 0.05], [0.04, 0.05, 0.04], flameHi, { k: 0.012, pbr: "glow" }),
     // mouth cavity
     ell([0, -0.06, 0.28], [0.16, 0.07, 0.08], dark, { k: 0.03 }),
     ell([0, -0.06, 0.30], [0.13, 0.05, 0.05], "#0a0410", { sub: true, k: 0.025 }),
-    // flame tail
-    ell([0, -0.02, -0.34], [0.08, 0.07, 0.12], flame, { k: 0.04, pbr: "glow" }),
-    ell([0, 0.04, -0.44], [0.05, 0.08, 0.08], flameHi, { k: 0.03, pbr: "glow" }),
+    // longer flame tail (card)
+    ell([0, -0.02, -0.34], [0.09, 0.08, 0.14], flame, { k: 0.04, pbr: "glow" }),
+    cone([0, 0.0, -0.42], [0, 0.06, -0.62], 0.07, 0.015, flameHi, { k: 0.025, pbr: "glow" }),
+    ell([0, 0.08, -0.58], [0.04, 0.06, 0.05], "#fff0a0", { k: 0.015, pbr: "glow" }),
     // tiny feet
     ...[-1, 1].map((s) =>
       ell([s * 0.12, -0.28, 0.08], [0.06, 0.05, 0.10], foot, { k: 0.025, pbr: "leather" })),
