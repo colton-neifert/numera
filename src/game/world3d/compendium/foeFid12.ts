@@ -123,27 +123,29 @@ export function bubbleclutchFid(): ModelDef {
     paint2(g, c0, c1, -r, r, seed);
     return surf(g, "wet");
   };
-  const main = skin(0.44, 1, "#3a98d8", "#c8ecff");
-  const s1 = T(skin(0.22, 2, "#4aa8e0", "#d8f2ff"), -0.42, -0.1, -0.1);
-  const s2 = T(skin(0.16, 3, "#5ab4e8", "#e0f6ff"), 0.38, 0.18, -0.18);
-  const s3 = T(skin(0.1, 4, "#6ac0f0", "#e8f8ff"), 0.18, -0.32, 0.12); // trailing nub
-  // Soft purple face mass inside (card) — simple eyes + wavy mouth, no fangs.
+  // BUBBLE_FID3: floating cluster (pose zeros body.y) — bake lift into mesh; denser satellite bubbles
+  const lift = 0.55;
+  const main = T(skin(0.44, 1, "#3a98d8", "#c8ecff"), 0, lift, 0);
+  const s1 = T(skin(0.24, 2, "#4aa8e0", "#d8f2ff"), -0.4, lift + 0.05, -0.08);
+  const s2 = T(skin(0.18, 3, "#5ab4e8", "#e0f6ff"), 0.4, lift + 0.22, -0.16);
+  const s3 = T(skin(0.13, 4, "#6ac0f0", "#e8f8ff"), 0.22, lift - 0.22, 0.14);
+  const s4 = T(skin(0.11, 5, "#70c8f4", "#f0fbff"), -0.28, lift + 0.28, 0.12);
+  // Soft purple face mass inside (card)
   const face = sculpt([
-    ell([0, 0.02, 0.06], [0.22, 0.2, 0.18], "#3a2a78", { lump: 0.012, freq: 10 }),
-    ell([0, -0.05, 0.2], [0.14, 0.04, 0.045], "#2a1a58", { k: 0.025 }), // BUBBLE_FID2 soft smile
+    ell([0, lift + 0.02, 0.06], [0.22, 0.2, 0.18], "#3a2a78", { lump: 0.012, freq: 10 }),
+    ell([0, lift - 0.05, 0.2], [0.14, 0.04, 0.045], "#2a1a58", { k: 0.025 }),
   ], 0.012);
-  // BUBBLE_FID2: cute dark oval eyes (Bubbles card) — no angry lids from eye()
-  const eyes = [-1, 1].map((s) => T(surf(paint(sculpt([ell([0, 0, 0], [0.045, 0.055, 0.03], "#1a1028", { k: 0.02, pbr: "wet" })], 0.008), "#1a1028", 0.01, 5 + s), "wet"), s * 0.08, 0.06, 0.22));
-  const shine = T(R(paint(leaf(0.18, 0.06, 0.01, "#ffffff"), "#ffffff", 0, 30), 0, 0.45, 0.7), -0.18, 0.24, 0.36);
-  const droplets = Array.from({ length: 6 }, (_, i) => {
-    const a = i * 1.15;
-    return T(skin(0.035 + (i % 3) * 0.01, 10 + i, "#a8dcff", "#ffffff"), Math.cos(a) * 0.55, Math.sin(a * 1.3) * 0.25, Math.sin(a) * 0.4);
+  const eyes = [-1, 1].map((s) => T(surf(paint(sculpt([ell([0, 0, 0], [0.045, 0.055, 0.03], "#1a1028", { k: 0.02, pbr: "wet" })], 0.008), "#1a1028", 0.01, 5 + s), "wet"), s * 0.08, lift + 0.06, 0.22));
+  const shine = T(R(paint(leaf(0.18, 0.06, 0.01, "#ffffff"), "#ffffff", 0, 30), 0, 0.45, 0.7), -0.18, lift + 0.24, 0.36);
+  const droplets = Array.from({ length: 7 }, (_, i) => {
+    const a = i * 1.05;
+    return T(skin(0.04 + (i % 3) * 0.012, 10 + i, "#a8dcff", "#ffffff"), Math.cos(a) * 0.58, lift + Math.sin(a * 1.3) * 0.28, Math.sin(a) * 0.42);
   });
   return {
-    height: 1.0,
+    height: 1.2,
     parts: [
-      { name: "body", geo: merge([face, ...eyes, surf(shine, "glow"), ...droplets]), at: [0, 0.45, 0] },
-      { name: "bubble", geo: merge([main, s1, s2, s3]), at: [0, 0, 0], parent: "body", glass: true },
+      { name: "body", geo: merge([face, ...eyes, surf(shine, "glow"), ...droplets]), at: [0, 0, 0] },
+      { name: "bubble", geo: merge([main, s1, s2, s3, s4]), at: [0, 0, 0], parent: "body", glass: true },
       { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
