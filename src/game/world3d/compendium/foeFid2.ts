@@ -14,7 +14,7 @@ const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y)
 
 // ---------------------------------------------------------------- Dashclaw (sheet: Raptor)
 export function dashclawFid(): ModelDef {
-  const red = "#8a2a1c", redD = "#4a140c", cream = "#e8d0a0", stripe = "#2a1008", claw = "#2a1c14", crest = "#2a1810"; // DASH_FID3: cream thighs + leather + neck crest
+  const red = "#8a2a1c", redD = "#4a140c", cream = "#e8d0a0", stripe = "#2a1008", claw = "#2a1c14", crest = "#2a1810"; // DASH_FID4: longer snout + white-sclera eyes
   const scales = { lump: 0.004, freq: 22, groove: 0.15, pbr: "leather" as const }; // DASH_FID3: leather hide not fur
   // body (pivot at the hips): forward-leaning torso, S-neck up to the head, thin clawed arms, dorsal ridge
   const ridge: Prim[] = [];
@@ -33,13 +33,14 @@ export function dashclawFid(): ModelDef {
   ], 0.02);
   const handClaws = [-1, 1].flatMap((s) => [-1, 0, 1].map((i) => T(R(surf(paint(horn(0.018, 0.09, -0.5, 5), claw, 0.04, 30 + i), "tooth"), Math.PI * 0.6, i * 0.3, 0), s * 0.22 + i * 0.025, -0.3, 0.75)));
   const bodyG = merge([body, ...handClaws]);
-  // head (pivot at the top of the neck): long wedge skull, open toothy jaws, swept crest, glaring yellow eyes
+  // head (pivot at the top of the neck): DASH_FID4 longer pointed snout + white-sclera eyes (Raptor card)
   const head = sculpt([
-    ell([0, 0.04, 0.06], [0.15, 0.15, 0.2], red, scales),
-    cone([0, 0.04, 0.12], [0, 0.0, 0.5], 0.13, 0.055, red, { k: 0.07, ...scales }),
-    cone([0, -0.07, 0.04], [0, -0.17, 0.44], 0.09, 0.04, cream, { k: 0.04 }),
-    ell([0, -0.06, 0.32], [0.1, 0.045, 0.22], "#3a0a08", { sub: true, k: 0.02, pbr: "wet", rot: [0.18, 0, 0] }),
-    ell([0, 0.13, 0.16], [0.14, 0.04, 0.09], redD, { k: 0.04, rot: [-0.2, 0, 0] }),
+    ell([0, 0.04, 0.06], [0.14, 0.14, 0.18], red, scales),
+    // longer tapering beak snout (card — pointed, not blunt wedge)
+    cone([0, 0.04, 0.10], [0, -0.02, 0.62], 0.12, 0.035, red, { k: 0.06, ...scales }),
+    cone([0, -0.06, 0.04], [0, -0.14, 0.55], 0.085, 0.03, cream, { k: 0.04 }),
+    ell([0, -0.06, 0.36], [0.09, 0.04, 0.26], "#3a0a08", { sub: true, k: 0.02, pbr: "wet", rot: [0.15, 0, 0] }),
+    ell([0, 0.12, 0.14], [0.12, 0.035, 0.08], redD, { k: 0.035, rot: [-0.2, 0, 0] }),
   ], 0.014);
   // DASH_FID3: crest runs head→neck (card)
   const fins = [0, 1, 2, 3, 4].map((i) => {
@@ -48,9 +49,14 @@ export function dashclawFid(): ModelDef {
     R(f, 0.25 + i * 0.1, 0, 0);
     return T(f, 0, 0.16 - i * 0.04, 0.12 - i * 0.12);
   });
-  const eyes = [-1, 1].flatMap((s) => eye(0.055, "#ffb81e", "#100804", 14 + s, s).map((g) => T(R(g, 0, s * 0.7, 0), s * 0.12, 0.08, 0.18)));
-  const tU = teethRow(6, 0.12, 0.04, 0.012, "#f4ecd2", -1, 3).map((g) => R(T(g, 0, -0.04, 0.36), 0, 0, 0));
-  const tL = teethRow(5, 0.1, 0.035, 0.012, "#ece0c4", 1, 7).map((g) => T(g, 0, -0.11, 0.33));
+  // DASH_FID4: round white sclera + dark pupil (card — not fierce yellow lids)
+  const eyes = [-1, 1].flatMap((s) => {
+    const sclera = surf(paint(sculpt([ell([0, 0, 0], [0.06, 0.055, 0.04], "#f4f0e8", { k: 0.02, pbr: "wet" })], 0.008), "#f4f0e8", 0.015, 14 + s), "wet");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.025], [0.028, 0.032, 0.018], "#100804", { k: 0.01 })], 0.006), "#100804", 0.01, 16 + s), "wet");
+    return [T(sclera, s * 0.11, 0.09, 0.16), T(pupil, s * 0.11, 0.09, 0.16)];
+  });
+  const tU = teethRow(6, 0.12, 0.04, 0.012, "#f4ecd2", -1, 3).map((g) => R(T(g, 0, -0.04, 0.42), 0, 0, 0));
+  const tL = teethRow(5, 0.1, 0.035, 0.012, "#ece0c4", 1, 7).map((g) => T(g, 0, -0.11, 0.40));
   const headG = merge([head, ...fins, ...eyes, ...tU, ...tL]);
   // tail (pivot at the hips' back): a long tapering whip with the back stripes, tip lifted
   const tail = sculpt([
