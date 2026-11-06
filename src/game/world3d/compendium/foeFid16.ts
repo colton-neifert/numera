@@ -88,32 +88,32 @@ export function wrapwalkerFid(): ModelDef {
 }
 
 export function tombshufflerFid(): ModelDef {
-  // TOMB_FID2: Mummy card — pale clay body + bright wraps, yellow eyes, wide grin, stubby stance
-  const clay = "#c8b080", clayD = "#8a7048", wrap = "#ebe4c8", brown = "#5a3a22";
-  const CL = { lump: 0.004, freq: 8, pbr: "stone" as const };
+  // TOMB_FID3: Mummy card — denser bandage wraps, larger yellow glow eyes, wide grin
+  const clay = "#c8b080", clayD = "#8a7048", wrap = "#ebe4c8", wrapD = "#d8ccb0", brown = "#5a3a22";
+  const CL = { lump: 0.005, freq: 14, groove: 0.45, pbr: "cloth" as const };
 
   const torso = sculpt([
-    cone([0, 0.72, 0.02], [0, 0.05, 0.02], 0.24, 0.36, clay, { ...CL }),
-    ell([0, 0.72, 0.02], [0.3, 0.2, 0.26], clay, { k: 0.09, ...CL }),
-    ell([0, 0.28, 0.02], [0.34, 0.22, 0.3], clayD, { paint: true, k: 0.11 }),
-    ...[0.2, 0.42, 0.62].map((y) =>
-      ell([0, y, 0.02], [0.36, 0.045, 0.32], wrap, { paint: true, k: 0.025 })),
+    cone([0, 0.72, 0.02], [0, 0.05, 0.02], 0.24, 0.36, wrap, { ...CL }),
+    ell([0, 0.72, 0.02], [0.3, 0.2, 0.26], wrap, { k: 0.09, ...CL }),
+    ell([0, 0.28, 0.02], [0.34, 0.22, 0.3], wrapD, { paint: true, k: 0.11 }),
+    ...[0.12, 0.24, 0.36, 0.48, 0.60, 0.72].map((y) =>
+      ell([0, y, 0.02], [0.37, 0.04, 0.33], y % 0.24 < 0.12 ? wrapD : clayD, { paint: true, k: 0.02 })),
     ell([0, 0.14, 0.05], [0.35, 0.05, 0.3], brown, { paint: true, k: 0.03, pbr: "leather" }),
     ell([0, 0.14, 0.32], [0.055, 0.055, 0.035], "#d0a028", { k: 0.015, pbr: "metal" }),
   ], 0.014);
 
   const head = sculpt([
-    ell([0, 0.05, 0.02], [0.32, 0.3, 0.3], clay, { k: 0.09, lump: 0.005, freq: 10 }),
-    ell([0, 0.18, -0.02], [0.26, 0.14, 0.24], wrap, { k: 0.06 }),
+    ell([0, 0.05, 0.02], [0.32, 0.3, 0.3], wrap, { k: 0.09, lump: 0.006, freq: 12, groove: 0.4, pbr: "cloth" }),
+    ell([0, 0.18, -0.02], [0.26, 0.14, 0.24], wrapD, { k: 0.06, pbr: "cloth" }),
     ...both([
-      ell([0.11, 0.08, 0.26], [0.11, 0.11, 0.055], "#1a0a08", { k: 0.025, pbr: "skin" }),
+      ell([0.12, 0.08, 0.28], [0.13, 0.13, 0.06], "#1a0a08", { k: 0.025, pbr: "skin" }),
     ]),
     ell([0, -0.1, 0.26], [0.16, 0.09, 0.09], "#140808", { sub: true, k: 0.03, pbr: "wet" }),
-    ell([0, -0.18, 0.2], [0.14, 0.07, 0.09], clayD, { paint: true, k: 0.035 }),
+    ell([0, -0.18, 0.2], [0.14, 0.07, 0.09], wrapD, { paint: true, k: 0.035 }),
   ], 0.012);
 
   const eyes = [-1, 1].map((s) =>
-    T(surf(paint(new THREE.SphereGeometry(0.065, 10, 8), "#ff9020", 0.02, 3 + s), "glow"), s * 0.1, 0.08, 0.26));
+    T(surf(paint(new THREE.SphereGeometry(0.085, 10, 8), "#ffb020", 0.02, 3 + s), "glow"), s * 0.11, 0.08, 0.28));
   const teeth: G[] = [];
   for (let i = 0; i < 5; i++) {
     const u = (i / 4) - 0.5;
