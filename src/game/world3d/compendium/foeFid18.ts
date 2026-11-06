@@ -375,9 +375,9 @@ export function sentinelnightFid(): ModelDef {
 
 
 export function bombletFid(): ModelDef {
-  // BOMB_FID3: Mini Bomb — flame fuse tip + longer flame tail
+  // BOMB_FID4: Mini Bomb — pupils in eyes + thin orange bird legs + flame fuse/tail
   const shell = "#5a2880", shellL = "#7a40a0", dark = "#1a0c28", gold = "#c8a040";
-  const eyeC = "#ff8020", foot = "#3a2418", flame = "#ff7020", flameHi = "#ffe060";
+  const eyeC = "#ff8020", foot = "#c86820", flame = "#ff7020", flameHi = "#ffe060";
   const CL = { lump: 0.003, freq: 8, pbr: "wet" as const };
 
   const body = sculpt([
@@ -396,13 +396,19 @@ export function bombletFid(): ModelDef {
     ell([0, -0.02, -0.34], [0.09, 0.08, 0.14], flame, { k: 0.04, pbr: "glow" }),
     cone([0, 0.0, -0.42], [0, 0.06, -0.62], 0.07, 0.015, flameHi, { k: 0.025, pbr: "glow" }),
     ell([0, 0.08, -0.58], [0.04, 0.06, 0.05], "#fff0a0", { k: 0.015, pbr: "glow" }),
-    // tiny feet
-    ...[-1, 1].map((s) =>
-      ell([s * 0.12, -0.28, 0.08], [0.06, 0.05, 0.10], foot, { k: 0.025, pbr: "leather" })),
+    // BOMB_FID4: thin orange bird legs (card)
+    ...[-1, 1].flatMap((s) => [
+      cone([s * 0.1, -0.22, 0.06], [s * 0.12, -0.34, 0.1], 0.025, 0.018, foot, { k: 0.015, pbr: "leather" }),
+      ell([s * 0.12, -0.36, 0.14], [0.04, 0.02, 0.06], foot, { k: 0.015, pbr: "leather" }),
+    ]),
   ], 0.011);
 
-  const eyes = [-1, 1].map((s) =>
-    T(surf(paint(new THREE.SphereGeometry(0.05, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.11, 0.08, 0.28));
+  // BOMB_FID4: orange glow eyes + dark pupils (card)
+  const eyes = [-1, 1].flatMap((s) => {
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.055, 0.055, 0.04], eyeC, { k: 0.02, pbr: "glow" })], 0.01), eyeC, 0.02, 2 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.03], [0.02, 0.025, 0.015], "#100810", { k: 0.01 })], 0.008), "#100810", 0.01, 4 + s), "wet");
+    return [T(orb, s * 0.11, 0.08, 0.28), T(pupil, s * 0.11, 0.08, 0.28)];
+  });
   const teeth: G[] = [];
   for (let i = 0; i < 5; i++) {
     const u = (i / 4) - 0.5;
