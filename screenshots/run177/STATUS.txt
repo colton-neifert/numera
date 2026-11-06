@@ -1,12 +1,10 @@
-Run 177 night block — 2026-11-06 ~12:17 AM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-06 ~12:21 AM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE (~9:43 PM–12:17 AM CT) night executor — soft-foe FID wave
-This resume (~11:45 PM–12:17 AM) soft-foe FID commits (19):
-  BOULD_FID3 TUSK_FID3 BUZZ_FID3 BRAMBLE_FID3
-  SHELL_FID3 STING_FID3 GRIT_FID3 HISS_FID4 WEB_FID3
-  HANG_FID3 SNAPSH_FID3 IRONB_FID3 BROOD_FID3
-  FLIT_FID3 ROOK_FID3 COIL_FID3 CINDER+FROST_FID3
-  ROPE_FID3 GULP_FID4
+DONE (~9:43 PM–12:21 AM CT) night executor — soft-foe FID wave
+This resume (~11:45 PM–12:21 AM) soft-foe FID commits:
+  BOULD TUSK BUZZ BRAMBLE SHELL STING GRIT HISS WEB
+  HANG SNAPSH IRONB BROOD FLIT ROOK COIL CINDER+FROST
+  ROPE GULP SHAM STONE EMBER RATTLE
   (+ fixed grit/shell/sting/flit/web concept crops)
 
 CHECKS: tsc clean; npm 431/431
@@ -15,6 +13,6 @@ HERO_HEAD_K=0.62. No push. src commit-clean.
 
 REMAINS → 2 AM: more soft-foe FID optional; Payton HERO review before LIVE
 
-HEAD tip: 836d805c
+HEAD tip: 373afa90
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
