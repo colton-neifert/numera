@@ -35,17 +35,23 @@ function spiderFid(p: SpiderPal): ModelDef {
     }
   }
   if (p.markKind === "skull") {
-    // HANG_FID2d: raised Skulltula FACE on abdomen rear (-Z), like GILD — cream plate + sockets + grin
-    marks.push(ell([0, 0.12, -0.68], [0.22, 0.20, 0.08], "#f0e0b8", { k: 0.035, pbr: "bone" }));
-    marks.push(ell([0, 0.02, -0.70], [0.18, 0.12, 0.06], "#d8c898", { paint: true, k: 0.03 }));
-    marks.push(...both([ell([0.08, 0.14, -0.74], [0.075, 0.07, 0.04], "#0a080c", { k: 0.02 })]));
-    marks.push(...both([ell([0.08, 0.14, -0.76], [0.03, 0.028, 0.02], "#ffb020", { k: 0.012, pbr: "glow" })]));
-    marks.push(ell([0, 0.04, -0.76], [0.03, 0.04, 0.03], "#0a080c", { k: 0.015 }));
-    marks.push(ell([0, -0.06, -0.74], [0.12, 0.05, 0.04], "#0a080c", { sub: true, k: 0.02 }));
+    // HANG_FID3: cream bone mark on abdomen rear (subtle) — main face plate is on cephalothorax front below
+    marks.push(ell([0, 0.18, -0.55], [0.14, 0.12, 0.06], "#e8d8b0", { paint: true, k: 0.04 }));
   }
   const body = sculpt([
     ell([0, 0.02, 0.12], [0.22, 0.15, 0.24], p.body, { pbr: p.legPbr, ...hairy }),
     ell([0, 0.05, 0.31], [0.17, 0.14, 0.11], p.face, { k: 0.08 }),
+    // HANG_FID3: Skulltula cream face plate on FRONT (card) with 4 glow sockets + grin
+    ...(p.markKind === "skull" ? [
+      ell([0, 0.08, 0.40], [0.20, 0.18, 0.08], "#f0e0b8", { k: 0.035, pbr: "bone" }),
+      ell([0, 0.0, 0.42], [0.16, 0.1, 0.06], "#d8c898", { paint: true, k: 0.03 }),
+      ...both([ell([0.08, 0.12, 0.46], [0.06, 0.055, 0.035], "#0a080c", { k: 0.02 })]),
+      ...both([ell([0.08, 0.12, 0.48], [0.03, 0.028, 0.02], "#ffb020", { k: 0.012, pbr: "glow" })]),
+      ...both([ell([0.045, 0.05, 0.46], [0.035, 0.03, 0.028], "#0a080c", { k: 0.015 })]),
+      ...both([ell([0.045, 0.05, 0.48], [0.016, 0.014, 0.012], "#ffb020", { k: 0.01, pbr: "glow" })]),
+      ell([0, 0.02, 0.48], [0.025, 0.03, 0.025], "#0a080c", { k: 0.012 }),
+      ell([0, -0.06, 0.46], [0.1, 0.04, 0.035], "#0a080c", { sub: true, k: 0.02 }),
+    ] as Prim[] : []),
     ell([0, 0.14, -0.32], [0.36, 0.3, 0.4], p.abdo, { k: 0.07, pbr: p.abdoPbr, ...(p.abdoPbr === "shell" ? {} : hairy) }),
     cone([0, 0.06, -0.7], [0, 0.04, -0.76], 0.05, 0.02, p.abdo, { k: 0.03 }),
     ...marks,
@@ -70,6 +76,8 @@ function spiderFid(p: SpiderPal): ModelDef {
           return [T(orb, s * 0.05, 0.15, 0.36), T(pupil, s * 0.05, 0.15, 0.36)];
         }),
       ]
+    : p.markKind === "skull"
+    ? [] // HANG_FID3: eyes live on the front skull plate (sculpted above)
     : [
         ...[-1, 1].flatMap((s) => eye(0.062, p.eye, "#100404", 40 + s, s).map((g) => T(R(g, 0, s * 0.35, 0), s * 0.075, 0.1, 0.4))),
         ...[-1, 1].flatMap((s) => eye(0.035, p.eye, "#100404", 44 + s, s).map((g) => T(R(g, 0, s * 0.7, 0), s * 0.14, 0.13, 0.35))),
@@ -111,8 +119,8 @@ export const webskitterFid = () => // WEB_FID3: 4 glow eyes + brighter orange ma
   spiderFid({ body: "#5a3a22", abdo: "#3e2a1a", mark: "#f08828", face: "#7a7468", leg: "#5a3a22", band: "#3a2414", tip: "#1e140c", eye: "#ffc020", abdoPbr: "chitin", legPbr: "fur", hair: 1, size: 1.55, bodyY: 0.6, legLen: 0.95, fangs: 1.2, markKind: "chevron" });
 export const broodweaverFid = () =>
   spiderFid({ body: "#7a4a22", abdo: "#5a3014", mark: "#ff9020", face: "#8a5a30", leg: "#7a4a22", band: "#d08030", tip: "#2a180c", eye: "#ffd030", abdoPbr: "fur", legPbr: "fur", hair: 1.6, size: 1.95, bodyY: 0.72, legLen: 0.95, fangs: 1.6, markKind: "spots" }); // BROOD_FID2
-export const hangspinnerFid = () =>
-  spiderFid({ body: "#1e1a22", abdo: "#141018", mark: "#e8d8b0", face: "#2a2430", leg: "#1e1a22", band: "#3a3040", tip: "#0c0a0e", eye: "#ffb020", abdoPbr: "shell", legPbr: "chitin", hair: 0, size: 1.5, bodyY: 0.65, legLen: 1.0, fangs: 1.15, markKind: "skull" }); // HANG_FID2
+export const hangspinnerFid = () => // HANG_FID3: 4-eye skull plate + round front eyes + bigger fangs
+  spiderFid({ body: "#1e1a22", abdo: "#141018", mark: "#e8d8b0", face: "#2a2430", leg: "#1e1a22", band: "#3a3040", tip: "#0c0a0e", eye: "#ffb020", abdoPbr: "shell", legPbr: "chitin", hair: 0, size: 1.5, bodyY: 0.65, legLen: 1.0, fangs: 1.7, markKind: "skull" });
 
 // ---------------------------------------------------------------- Hopplegs / Ember Hopplegs (sheet: Tektite / Tektite (Red))
 export function hopperFid(kind: "hopplegs" | "emberhop"): ModelDef {
