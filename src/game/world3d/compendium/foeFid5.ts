@@ -40,24 +40,32 @@ function beetleFid(iron: boolean): ModelDef {
   const S = iron ? 1.15 : 1;
   const bodyY = iron ? 0.42 : 0.38;
   const g = -bodyY / S;
-  const shellC = iron ? "#1e1c22" : "#1a1612", stripe = iron ? "#d07a1a" : "#e0a020", head = iron ? "#5a5650" : "#1e1a16", legC = iron ? "#5a4a40" : "#3a2a20";
+  // SHELL_FID3: gold-accent head vs Beetle card (iron keeps stone grey)
+  const shellC = iron ? "#1e1c22" : "#1a1612", stripe = iron ? "#d07a1a" : "#e0a020", head = iron ? "#5a5650" : "#c89628", legC = iron ? "#5a4a40" : "#3a2a20";
   // body (pivot at the hips): dark segmented belly, thorax shield, a heavy head with glaring eyes, mandibles / horn
   const body = sculpt([
     ell([0, -0.06, -0.05], [0.42, 0.18, 0.56], "#2a221c", { pbr: "chitin" }),
     ...[0, 1, 2, 3].map((i) => ell([0, -0.14, 0.2 - i * 0.18], [0.36 - i * 0.02, 0.04, 0.06], "#4a3a2a", { paint: true, k: 0.02 })),
     ell([0, 0.06, 0.5], [0.34, 0.2, 0.2], shellC, { k: 0.05, pbr: "shell" }),
     ell([0, 0.02, 0.7], [0.26, 0.17, 0.16], head, { k: 0.05, pbr: iron ? "stone" : "shell" }),
-    ...(iron ? [ell([0, -0.02, 0.84], [0.12, 0.05, 0.04], "#1a0a08", { sub: true, k: 0.02 }), ...both([ell([0.1, 0.05, 0.82], [0.07, 0.06, 0.04], "#0c0a08", { sub: true, k: 0.02 })])] : []),
+    ...(iron ? [ell([0, -0.02, 0.84], [0.12, 0.05, 0.04], "#1a0a08", { sub: true, k: 0.02 }), ...both([ell([0.1, 0.05, 0.82], [0.07, 0.06, 0.04], "#0c0a08", { sub: true, k: 0.02 })])] : [
+      // SHELL_FID3: brighter gold face plate / thorax trim (Beetle card)
+      ell([0, 0.08, 0.62], [0.28, 0.06, 0.14], stripe, { paint: true, k: 0.03 }),
+    ]),
     ell([0, 0.12, 0.5], [0.36, 0.035, 0.2], stripe, { paint: true, k: 0.02 }),
   ], 0.018);
-  // IRONB_FID2: larger glowing yellow-orange orbs (Iron Beetle card); shellbug keeps prior size
+  // IRONB_FID2: larger glowing yellow-orange orbs. SHELL_FID3: round yellow glow eyes (no angry lids).
   const eyes = iron
     ? [-1, 1].flatMap((s) => {
         const orb = surf(paint(sculpt([ell([0, 0, 0], [0.095, 0.095, 0.07], "#ffb020", { k: 0.03, pbr: "glow" })], 0.01), "#ffb020", 0.02, 3 + s), "glow");
         const pupil = surf(paint(sculpt([ell([0, 0, 0.045], [0.03, 0.04, 0.02], "#100804", { k: 0.012 })], 0.008), "#100804", 0.01, 5 + s), "wet");
         return [T(orb, s * 0.14, 0.07, 0.82), T(pupil, s * 0.14, 0.07, 0.82)];
       })
-    : [-1, 1].flatMap((s) => eye(0.075, "#ffcc20", "#100804", 3 + s, s).map((gg) => T(R(gg, 0, s * 0.45, 0), s * 0.13, 0.06, 0.82)));
+    : [-1, 1].flatMap((s) => {
+        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.09, 0.09, 0.065], "#ffcc20", { k: 0.03, pbr: "glow" })], 0.01), "#ffcc20", 0.02, 3 + s), "glow");
+        const pupil = surf(paint(sculpt([ell([0, 0, 0.05], [0.028, 0.035, 0.018], "#100804", { k: 0.01 })], 0.008), "#100804", 0.01, 5 + s), "wet");
+        return [T(orb, s * 0.14, 0.08, 0.82), T(pupil, s * 0.14, 0.08, 0.82)];
+      });
   const mand = [-1, 1].map((s) => T(R(surf(paint(horn(0.04, 0.2, 0.25 * s, 6), "#1a120c", 0.04, 6), "tooth"), Math.PI / 2, 0, -s * 0.5), s * 0.1, -0.06, 0.82));
   const hornG = iron ? [] : [T(R(surf(paint(horn(0.05, 0.24, 0.45, 7), "#2a221c", 0.04, 7), "shell"), 0.7, 0, 0), 0, 0.12, 0.8)];
   const antennae = [-1, 1].map((s) => {
@@ -93,7 +101,7 @@ function beetleFid(iron: boolean): ModelDef {
     ],
   };
 }
-export const shellbugFid = () => beetleFid(false);
+export const shellbugFid = () => beetleFid(false); // SHELL_FID3: round yellow eyes + gold head
 export const ironbackFid = () => beetleFid(true);
 
 // ---------------------------------------------------------------- Grit Ant (sheet: Giant Ant)
