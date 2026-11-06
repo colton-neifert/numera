@@ -14,7 +14,7 @@ const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
 
 // ---------------------------------------------------------------- turtles
-function turtleFid(big: boolean): ModelDef { // BOULD_FID2: mossy shell + big orange eyes + thick plated legs
+function turtleFid(big: boolean): ModelDef { // BOULD_FID3: round orange eyes (no sleepy slits) + darker rocky knee plates
   const S = big ? 1.5 : 1;
   const bodyY = big ? 0.55 : 0.4;
   const g0 = -bodyY / S; // ground in body space (unscaled)
@@ -61,9 +61,14 @@ function turtleFid(big: boolean): ModelDef { // BOULD_FID2: mossy shell + big or
     ell([0, -0.02, 0.88], [0.17 * hs, 0.08 * hs, 0.2 * hs], belly, { paint: true, k: 0.06 }),
     ...[0, 1, 2].map((i) => ell([0, 0.12 + i * 0.03, 0.55 + i * 0.12], [0.14 * hs, 0.03, 0.04], skinD, { paint: true, k: 0.03 })),
   ], 0.016);
-  // SNAPSH_FID2: Turtle card = large round dark eyes + yellow pupils (no angry lids). BOULD keeps orange glare.
+  // SNAPSH_FID2: Turtle card = large round dark eyes + yellow pupils. BOULD_FID3: round orange eyes + dark pupils (no angry lids).
   const eyes = big
-    ? [-1, 1].flatMap((s) => eye(0.10, "#ff9020", "#100804", 13 + s, s).map((g) => T(R(g, 0, s * 0.55, 0), s * 0.15 * hs, 0.2 * hs, 1.0)))
+    ? [-1, 1].flatMap((s) => {
+        // BOULD_FID3: round orange glow orbs + dark pupils proud of the surface (no angry/sleepy lids)
+        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.115, 0.115, 0.075], "#ff9020", { k: 0.035, pbr: "glow" })], 0.01), "#ff9020", 0.02, 13 + s), "glow");
+        const pupil = surf(paint(sculpt([ell([0, 0, 0.055], [0.05, 0.055, 0.03], "#100804", { k: 0.015 })], 0.008), "#100804", 0.01, 15 + s), "wet");
+        return [T(orb, s * 0.16 * hs, 0.19 * hs, 1.02), T(pupil, s * 0.16 * hs, 0.19 * hs, 1.02)];
+      })
     : [-1, 1].flatMap((s) => {
         // dark wet orb + prominent yellow pupil (Turtle card) sitting proud of the surface
         const orb = surf(paint(sculpt([ell([0, 0, 0], [0.09, 0.09, 0.065], "#141c0c", { k: 0.03, pbr: "wet" })], 0.01), "#141c0c", 0.015, 13 + s), "wet");
@@ -80,7 +85,15 @@ function turtleFid(big: boolean): ModelDef { // BOULD_FID2: mossy shell + big or
     const legR = big ? 0.20 : 0.16, legR2 = big ? 0.17 : 0.13;
     legPrims.push(cone(top, foot, legR, legR2, skin, { k: 0.04, lump: 0.01, freq: 18, groove: 0.4 }));
     // rocky knee plates (Giant Turtle card)
-    if (big) legPrims.push(ell([(top[0] + foot[0]) * 0.5, (top[1] + foot[1]) * 0.5, (top[2] + foot[2]) * 0.5], [0.14, 0.10, 0.14], "#5a4a28", { k: 0.04, pbr: "stone" }));
+    if (big) {
+      // BOULD_FID3: darker jagged rocky knee plates (Giant Turtle card — shell-like pads on front of thighs)
+      const kx = (top[0] + foot[0]) * 0.48 + sx * 0.04;
+      const ky = (top[1] + foot[1]) * 0.55 + 0.02;
+      const kz = (top[2] + foot[2]) * 0.48 + sz * 0.04;
+      legPrims.push(ell([kx, ky, kz], [0.18, 0.14, 0.18], "#4a3820", { k: 0.04, pbr: "stone", lump: 0.02, freq: 10 }));
+      legPrims.push(ell([kx + sx * 0.02, ky - 0.08, kz + sz * 0.02], [0.14, 0.09, 0.14], "#2e2414", { k: 0.03, pbr: "stone", lump: 0.015, freq: 12 }));
+      legPrims.push(ell([kx + sx * 0.06, ky - 0.02, kz + sz * 0.06], [0.08, 0.1, 0.08], "#5a4830", { k: 0.025, pbr: "stone" }));
+    }
     legPrims.push(ell([foot[0], g0 + 0.05, foot[2] + 0.05], [big ? 0.18 : 0.15, 0.06, big ? 0.20 : 0.17], skinD, { k: 0.05 }));
     for (let i = -1; i <= 1; i++) claws.push(T(R(surf(paint(horn(0.025, 0.07, 0.3, 5), "#2a2018", 0.05, 20 + i), "tooth"), Math.PI / 2, 0, 0), foot[0] + i * 0.06, g0 + 0.03, foot[2] + 0.2));
   }
