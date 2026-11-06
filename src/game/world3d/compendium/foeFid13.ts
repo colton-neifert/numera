@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function maskedcolossusFid(): ModelDef {
-  // MASK_FID10b: legs outside + leather X + arms out (standing) + grey plates/black fists
+  // MASK_FID11: matte (non-chrome) grey gauntlets — leather PBR plates
   const navy = "#1e2a44", navyD = "#101628", gold = "#d0a030", mask = "#f4ecdc", maskD = "#c8b898";
   const socket = "#0a0a10", gem = "#e03028", iron = "#9a9aa4", ironD = "#585860", skin = "#6a5848";
   const CL = { lump: 0.003, freq: 8, groove: 0.2, pbr: "cloth" as const };
@@ -97,19 +97,16 @@ export function maskedcolossusFid(): ModelDef {
     T(surf(paint(new THREE.SphereGeometry(0.028, 8, 6), "#5a3010", 0.02, 4), "glow"), 0.13, 0.10, 0.34),
   ];
 
-  // MASK_FID10b: arms OUT to sides (standing read) + lighter grey plates + black fists
+  // MASK_FID11: matte dark-grey segmented plates (leather PBR = no chrome) + black fists
   const arm = (s: number) => {
     const g = sculpt([
-      // short navy cuff then OUTWARD (not hanging to the ground)
       cone([0, 0, 0], [s * 0.28, -0.08, 0.06], 0.14, 0.13, navy, { k: 0.04, ...CL }),
-      ell([s * 0.28, -0.04, 0.08], [0.20, 0.15, 0.18], "#8a8a94", { k: 0.035, pbr: "metal" }),
+      ell([s * 0.28, -0.04, 0.08], [0.20, 0.15, 0.18], "#6a6a72", { k: 0.035, pbr: "leather" }),
       ell([s * 0.30, 0.02, 0.10], [0.14, 0.07, 0.13], gold, { paint: true, k: 0.02 }),
-      // forearm continues out+slightly down
-      cone([s * 0.28, -0.08, 0.08], [s * 0.55, -0.28, 0.14], 0.15, 0.17, "#7a7a84", { k: 0.035, pbr: "metal" }),
-      ell([s * 0.38, -0.14, 0.10], [0.17, 0.05, 0.17], "#4a4a52", { paint: true, k: 0.018 }),
+      cone([s * 0.28, -0.08, 0.08], [s * 0.55, -0.28, 0.14], 0.15, 0.17, "#5a5a62", { k: 0.035, pbr: "leather" }),
+      ell([s * 0.38, -0.14, 0.10], [0.17, 0.05, 0.17], "#3a3a42", { paint: true, k: 0.018 }),
       ell([s * 0.46, -0.20, 0.12], [0.175, 0.05, 0.175], gold, { paint: true, k: 0.02 }),
-      ell([s * 0.52, -0.26, 0.13], [0.16, 0.045, 0.16], "#4a4a52", { paint: true, k: 0.016 }),
-      // BLACK glove fist at end of outstretched arm
+      ell([s * 0.52, -0.26, 0.13], [0.16, 0.045, 0.16], "#3a3a42", { paint: true, k: 0.016 }),
       ell([s * 0.60, -0.34, 0.16], [0.16, 0.14, 0.16], "#121018", { k: 0.03, pbr: "leather" }),
       ell([s * 0.64, -0.42, 0.18], [0.13, 0.09, 0.13], "#0a0a10", { k: 0.025, pbr: "leather" }),
       ...[-1, 0, 1].map((i) =>
