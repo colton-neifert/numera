@@ -118,9 +118,9 @@ export function frostjelly(): ModelDef {
     const a = -0.5 + i * 0.5;
     return T(R(surf(paint(horn(0.04, 0.14, -0.15, 5), ice, 0.05, 3 + i), "wet"), -0.4, a, 0), Math.sin(a) * 0.1, 0.36, Math.cos(a) * 0.06);
   });
-  // FROSTJ_FID3: dark blue teardrop eyes + soft wavy mouth (Ice Chuchu card) — no white orbs / jagged teeth
-  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.08, 0.11, 0.05, 9 + s, 0, 10, 6), "#1a3860", 0.03, 9), "wet"), s * 0.13, 0.12, 0.38));
-  const mouth = T(paint(blob(0.14, 0.035, 0.05, 11, 0.02), "#0a2040", 0.03, 11), 0, -0.02, 0.4);
+  // FROSTJ_FID4: soft white/ice glow oval eyes (Ice Chuchu card) + soft wavy mouth — no dark teardrops
+  const eyes = [-1, 1].map((s) => T(surf(paint(blob(0.085, 0.1, 0.05, 9 + s, 0, 10, 6), "#e8f6ff", 0.03, 9), "glow"), s * 0.13, 0.12, 0.38));
+  const mouth = T(paint(blob(0.14, 0.035, 0.05, 11, 0.02), "#1a5080", 0.03, 11), 0, -0.02, 0.4);
   const bodyG = merge([body, crest, ...crystals, ...eyes, mouth]);
   return {
     height: 0.9,
