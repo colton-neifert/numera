@@ -70,9 +70,9 @@ function turtleFid(big: boolean): ModelDef { // BOULD_FID3: round orange eyes (n
         return [T(orb, s * 0.16 * hs, 0.19 * hs, 1.02), T(pupil, s * 0.16 * hs, 0.19 * hs, 1.02)];
       })
     : [-1, 1].flatMap((s) => {
-        // dark wet orb + prominent yellow pupil (Turtle card) sitting proud of the surface
-        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.09, 0.09, 0.065], "#141c0c", { k: 0.03, pbr: "wet" })], 0.01), "#141c0c", 0.015, 13 + s), "wet");
-        const pupil = surf(paint(sculpt([ell([0, 0, 0.055], [0.042, 0.048, 0.028], "#ffe040", { k: 0.015, pbr: "glow" })], 0.008), "#ffe040", 0.01, 15 + s), "glow");
+        // SNAPSH_FID3: larger dark orbs + brighter yellow pupils (Turtle card)
+        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.105, 0.105, 0.07], "#141c0c", { k: 0.03, pbr: "wet" })], 0.01), "#141c0c", 0.015, 13 + s), "wet");
+        const pupil = surf(paint(sculpt([ell([0, 0, 0.055], [0.05, 0.055, 0.032], "#ffe040", { k: 0.015, pbr: "glow" })], 0.008), "#ffe040", 0.01, 15 + s), "glow");
         const hi = surf(paint(sculpt([ell([0.025, 0.03, 0.06], [0.02, 0.016, 0.012], "#6a8050", { k: 0.01 })], 0.006), "#6a8050", 0.008, 17 + s), "wet");
         return [T(orb, s * 0.15 * hs, 0.18 * hs, 1.0), T(pupil, s * 0.15 * hs, 0.18 * hs, 1.0), T(hi, s * 0.15 * hs, 0.18 * hs, 1.0)];
       });
@@ -108,7 +108,7 @@ function turtleFid(big: boolean): ModelDef { // BOULD_FID3: round orange eyes (n
     ],
   };
 }
-export const snapshellFid = () => turtleFid(false);
+export const snapshellFid = () => turtleFid(false); // SNAPSH_FID3: larger yellow pupils
 export const boulderbackFid = () => turtleFid(true);
 
 // ---------------------------------------------------------------- snakes
