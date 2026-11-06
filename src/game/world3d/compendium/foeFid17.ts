@@ -1,5 +1,5 @@
 /**
- * Run 177 FIDELITY: Gloomknight (Darknut) + Bonesarcher (Stalfos Archer) + Cragmaw (Dodongo).
+ * Run 177 FIDELITY: Gloomknight / Bonesarcher / Cragmaw / Cragpup / Gildedhang fidelity.
  */
 import * as THREE from "three";
 import { merge, paint, surf } from "./foeGeo";
@@ -249,6 +249,98 @@ export function cragmawFid(): ModelDef {
       { name: "body", geo: body, at: [0, 0.55, 0] },
       { name: "head", geo: headG, at: [0, 0.35, 0.85], parent: "body" },
       { name: "jaw", geo: jaw, at: [0, -0.12, 0.12], parent: "head" },
+    ],
+  };
+}
+
+
+export function cragpupFid(): ModelDef {
+  // CRAGP_FID3: Dodongo Jr. — compact red pup, cream belly, cream horns, yellow eyes
+  const hide = "#c04020", dark = "#6a2010", belly = "#f0d8a0", eyeC = "#ffe020", horn = "#d8c8a0";
+  const CL = { lump: 0.004, freq: 8, pbr: "skin" as const };
+
+  const body = sculpt([
+    ell([0, 0.05, 0], [0.32, 0.26, 0.40], hide, { k: 0.09, ...CL }),
+    ell([0, -0.04, 0], [0.28, 0.18, 0.36], belly, { paint: true, k: 0.09 }),
+    ...[0.15, -0.05, -0.25].map((z) =>
+      cone([0, 0.26, z], [0, 0.42, z - 0.02], 0.055, 0.018, dark, { k: 0.02 })),
+    ...[-1, 1].flatMap((s) => [
+      cone([s * 0.20, -0.05, 0.18], [s * 0.24, -0.28, 0.22], 0.08, 0.07, hide, { k: 0.03, ...CL }),
+      ell([s * 0.24, -0.32, 0.26], [0.08, 0.055, 0.10], belly, { k: 0.025 }),
+      cone([s * 0.22, -0.02, -0.22], [s * 0.26, -0.26, -0.26], 0.09, 0.075, hide, { k: 0.03, ...CL }),
+      ell([s * 0.26, -0.30, -0.22], [0.085, 0.055, 0.11], belly, { k: 0.025 }),
+    ]),
+  ], 0.012);
+
+  const head = sculpt([
+    ell([0, 0.02, 0.02], [0.22, 0.20, 0.24], hide, { k: 0.07, ...CL }),
+    ell([0, -0.04, 0.18], [0.12, 0.10, 0.14], dark, { k: 0.05, ...CL }),
+    ...both([ell([0.10, 0.10, 0.14], [0.07, 0.04, 0.07], dark, { k: 0.025 })]),
+    ...both([cone([0.12, 0.12, -0.02], [0.18, 0.28, -0.06], 0.04, 0.015, horn, { k: 0.015 })]),
+    ...[-1, 0, 1].map((i) =>
+      ell([i * 0.04, -0.06, 0.28], [0.02, 0.03, 0.015], "#f0e8d0", { k: 0.008 })),
+  ], 0.01);
+
+  const eyes = [-1, 1].flatMap((s) => [
+    T(surf(paint(new THREE.SphereGeometry(0.055, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.10, 0.06, 0.20),
+    T(surf(paint(new THREE.BoxGeometry(0.04, 0.018, 0.015, 1, 1, 1), "#101010", 0.04, 4 + s), "skin"), s * 0.10, 0.06, 0.25),
+  ]);
+
+  return {
+    height: 0.95,
+    parts: [
+      { name: "body", geo: body, at: [0, 0.40, 0] },
+      { name: "head", geo: merge([head, ...eyes]), at: [0, 0.18, 0.40], parent: "body" },
+    ],
+  };
+}
+
+export function gildedhangFid(): ModelDef {
+  // GILD_FID2: Gold Skulltula — gold skull abdomen with dark sockets, token, red eyes, spindly hooked legs
+  const gold = "#e0b828", goldL = "#f0d050", dark = "#4a3810", shine = "#fff080";
+  const bone = "#f8f0d8", eyeC = "#ff4028";
+  const CL = { lump: 0.003, freq: 8, pbr: "metal" as const };
+
+  const body = sculpt([
+    ell([0, 0.05, 0.18], [0.26, 0.22, 0.26], gold, { k: 0.08, ...CL }),
+    ell([0, 0.08, -0.40], [0.40, 0.34, 0.42], gold, { k: 0.09, ...CL }),
+    ell([0, 0.18, -0.40], [0.34, 0.22, 0.36], goldL, { paint: true, k: 0.08 }),
+    ell([0, 0.32, -0.38], [0.28, 0.10, 0.24], shine, { k: 0.04, pbr: "bone" }),
+    ...both([ell([0.10, 0.34, -0.28], [0.09, 0.07, 0.06], dark, { k: 0.025 })]),
+    ...both([ell([0.10, 0.34, -0.26], [0.055, 0.04, 0.04], "#1a1008", { sub: true, k: 0.018 })]),
+    ell([0, 0.28, -0.22], [0.04, 0.05, 0.04], dark, { k: 0.015 }),
+    ell([0, 0.42, -0.20], [0.10, 0.04, 0.10], shine, { k: 0.02, pbr: "metal" }),
+    box([0, 0.44, -0.20], [0.06, 0.03, 0.06], "#fff8c0", { rad: 0.01, k: 0.012, pbr: "metal" }),
+    ...both([cone([0.06, -0.08, 0.32], [0.08, -0.22, 0.40], 0.04, 0.015, bone, { k: 0.015 })]),
+  ], 0.012);
+
+  const eyes = [-1, 1].flatMap((s) => [
+    T(surf(paint(new THREE.SphereGeometry(0.07, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.10, 0.08, 0.34),
+    T(surf(paint(new THREE.SphereGeometry(0.035, 8, 6), eyeC, 0.02, 4 + s), "glow"), s * 0.18, 0.12, 0.26),
+  ]);
+  const bodyG = merge([body, ...eyes]);
+
+  const leg = (s: number) => {
+    const segs: G[] = [];
+    for (let i = 0; i < 4; i++) {
+      const z = 0.16 - i * 0.12;
+      const out = 0.55 + i * 0.04;
+      segs.push(sculpt([
+        cone([0, 0, z], [s * out * 0.55, -0.15, z + s * 0.02], 0.04, 0.035, gold, { k: 0.02, ...CL }),
+        cone([s * out * 0.55, -0.15, z + s * 0.02], [s * out, -0.42, z + s * 0.06], 0.035, 0.028, goldL, { k: 0.018, ...CL }),
+        cone([s * out, -0.42, z + s * 0.06], [s * out * 1.05, -0.55, z + s * 0.02], 0.028, 0.012, dark, { k: 0.012 }),
+        ell([s * out, -0.48, z + s * 0.04], [0.035, 0.035, 0.035], dark, { k: 0.012 }),
+      ], 0.01));
+    }
+    return merge(segs);
+  };
+
+  return {
+    height: 1.2,
+    parts: [
+      { name: "body", geo: bodyG, at: [0, 0.70, 0] },
+      { name: "legsL", geo: leg(-1), at: [0, 0, 0], parent: "body" },
+      { name: "legsR", geo: leg(1), at: [0, 0, 0], parent: "body" },
     ],
   };
 }
