@@ -77,19 +77,19 @@ export function needlewaspFid(): ModelDef {
     cone([0, -0.42, -0.55], [0, -0.5, -0.22], 0.06, 0.045, orgD, { k: 0.025, pbr: "shell" }),
     cone([0, -0.5, -0.22], [0, -0.42, 0.05], 0.045, 0.02, "#e8c070", { k: 0.02, pbr: "tooth" }),
   ], 0.014);
-  // solid black glossy oval eyes (card) — no yellow angry lids
+  // NEEDLE_FID4: flatter oval black eyes flush to head (card)
   const eyes = [-1, 1].map((s) => {
-    const g = surf(paint(blob(0.09, 0.08, 0.05, 20 + s, 0, 10, 8), blk, 0.02, 20), "wet");
-    return T(R(g, 0, s * 0.4, 0), s * 0.1, 0.1, 0.38);
+    const g = surf(paint(blob(0.1, 0.075, 0.04, 20 + s, 0, 10, 8), blk, 0.02, 20), "wet");
+    return T(R(g, 0, s * 0.35, 0), s * 0.11, 0.1, 0.37);
   });
   const highlight = [-1, 1].map((s) => T(surf(paint(blob(0.02, 0.025, 0.01, 22 + s, 0), "#e8e8f0", 0.01, 22), "wet"), s * 0.08, 0.13, 0.42));
   const mand = [-1, 1].map((s) => T(R(surf(paint(horn(0.025, 0.12, 0.5 * s, 5), "#3a1a08", 0.03, 40 + s), "tooth"), Math.PI, 0, -s * 0.5), s * 0.06, -0.08, 0.42));
-  // long yellow leaf / rabbit antennae (card) — big and readable
+  // NEEDLE_FID4: longer swept-back yellow leaf antennae (card) — big and readable from side
   const ant = [-1, 1].map((s) => {
-    const leafA = leaf(0.42, 0.11, 0.022, yel, 0.035, yelD);
+    const leafA = leaf(0.55, 0.13, 0.025, yel, 0.04, yelD);
     R(leafA, 0, Math.PI / 2, 0);
-    R(leafA, -1.05, 0, s * 0.7);
-    return T(leafA, s * 0.05, 0.22, 0.32);
+    R(leafA, -1.25, 0, s * 0.55);
+    return T(leafA, s * 0.06, 0.26, 0.28);
   });
   const legs = [-1, 1].map((s) => bugLegs(s, [0.14, 0.04, -0.06], 0.3, -0.1, -0.4, 0.022, yel, yelD, "#1a0c04", "shell", 0.08));
   const bodyG = merge([body, ...eyes, ...highlight, ...mand, ...ant, ...legs]);
