@@ -1,0 +1,38 @@
+{
+  "concept": "01M6PBPRDXYAEVBWGGHWKEP65Q.png",
+  "source_pixels": [
+    598,
+    872
+  ],
+  "measurement_method": "Full concept viewed enlarged to 1196x1744. Chin is the lower skin contour, not the neck/cape. Head width excludes ear tips. Belts and cape are not used to claim leg length.",
+  "landmarks": {
+    "head_top_y": 84,
+    "chin_y": 220,
+    "shoulder_center_y": 270,
+    "belt_center_y": 452,
+    "sole_y": 837
+  },
+  "ratios": {
+    "overall_hair_to_chin_head_count": 5.54,
+    "belt_to_floor_fraction": 0.51,
+    "shoulder_width_to_head_width": 1.84
+  },
+  "palette": {
+    "tunic": "#4e5c36",
+    "sleeves": "#e8dcc4",
+    "cape": "#5a3d28",
+    "trousers": "#3b2a20",
+    "accent": "gold",
+    "eyes": "brown"
+  },
+  "silhouette_features": [
+    "No hat",
+    "Messy blond locks frame forehead and cheek",
+    "Modest pointed ears",
+    "Sleeveless tunic over long sleeves",
+    "Dark hood-down cape at back knee",
+    "Slim thighs, folded-cuff high boots",
+    "Sword pointing down"
+  ],
+  "measurement_note": "Verified on enlarged reference, approximate to the image. 5.54 heads total, belt floor .51, shoulder width 1.84x cranial width. Source image stays outside deployed assets."
+}

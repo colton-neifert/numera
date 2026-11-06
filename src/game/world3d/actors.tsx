@@ -65,6 +65,7 @@ import { doorReach } from "./reachPose";
 import { chestKindOf, chestPose, chestPosing } from "./chestFeel";
 import { stepTurnStop, turnStopInit } from "./turnStop";
 import { FLIP_AIR, FLIP_PRE, FLIP_RFOOT, backflipPose } from "./heroFlip";
+import { AuthoredHeroPart } from "./AuthoredHero";
 import { horseBodyGeo, horseHeadGeo, horseLowerLegGeo, horseManeGeo, horseNeckGeo, horseTailGeo, horseUpperLegGeo } from "./horseGeo";
 import { chaseStep, makeChase } from "./animalCalm";
 /** Run 177 ANIMAL_CALM: the horse's run-at tracker (she only bolts from a long unbroken run straight at her). */
@@ -457,7 +458,7 @@ const _listenQ = new THREE.Quaternion();
 const _soleV = new THREE.Vector3();
 const _soleS = new THREE.Vector3();
 /** Run 121: lowest hero sole vertex vs live.y standing still (m). */
-const HERO_SOLE_REST = -0.223 - 0.03 * 1.1; // Run 177 HERO_BODY: baseline shin extra (sturdy not stump)
+const HERO_SOLE_REST = -0.1386; // New authored boot lowest joint-local vertex.
 const _lookE = new THREE.Euler();
 const _lookQ = new THREE.Quaternion();
 
@@ -547,7 +548,7 @@ const BODY_LIFT = 0.04;
  * in the world. On foot the whole hero is lifted to stand on the ground; ride/zip/swim/climb/faint keep their tuned heights. */
 const NPC_LIFT = 0.214;
 const NPC_KID_LIFT = 0.178;
-const HERO_STAND_LIFT = 0.22 + 0.03 * 1.1; // + HERO_SHIN_EXTRA Run 177 HERO_BODY
+const HERO_STAND_LIFT = 0.165; // Authored joint coordinates preserve existing hero world scale.
 /** Run 101: how far the body sinks at the bottom of the faint kneel (knees and shins just on the ground). */
 const FAINT_DROP = -0.11;
 /** Run 103: share of the faint drop allowed at shin fold s (0..1), from the measured lowest leg point with no
@@ -3543,6 +3544,7 @@ export function Humanoid({
     }
   });
 
+  if (hero) return <AuthoredHeroPart refs={{ standLift, root, bodyLift, torso, chest, blob, head, hairSwing, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot, blade }} legacy={{ axe, bow, nocked, strA, strB, sling, boom, bomb, pole: poleG, bottle: bottleG, hook: hookG, shield, shieldUp: shieldUpG, sheath, flute, rock: rockG, bottleIn }} />;
   return (
     <group ref={standLift}>
     <group ref={root} scale={[kid ? KID_WIDE : hero ? 1.1 : bodyScale * bodyWide, kid ? KID_TALL : hero ? 1.1 : bodyScale, kid ? KID_WIDE : hero ? 1.1 : bodyScale * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
