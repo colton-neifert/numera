@@ -138,12 +138,9 @@ function batFid(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
   const toes = [-1, 1].flatMap((s) => [-0.3, 0, 0.3].map((a) => T(R(surf(paint(horn(0.01, 0.06, 0.6, 4), "#e8dcc0", 0.02, 3), "tooth"), Math.PI * 0.85, a, 0), s * 0.1, -0.42, 0.02)));
   const extra: G[] = [];
   // FROST_FID: no ice-horn crown — Ice Keese card is clean deep-blue bat
+  // CINDER_FID2: Fire Keese card — two small pointed ears only (no flame crown spikes)
   if (kind === "cinderwing") {
-    for (let i = 0; i < 5; i++) {
-      const f = surf(paint(petal(0.05, 0.18 + (i % 2) * 0.06, 0.5, 5), i === 2 ? "#ffe060" : "#ff7a1a", 0.08, 30 + i), "ember");
-      R(f, -0.4, 0, (i - 2) * 0.35);
-      extra.push(T(f, (i - 2) * 0.05, 0.2, -0.08));
-    }
+    /* ears already in body prims; skip ember crown */
   }
   const bodyG = merge([body, ...eyes, ...fangs, ...toes, ...extra]);
   const wingR = batWing(p);
