@@ -1,18 +1,21 @@
-Run 177 night block — 2026-11-05 ~10:16 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~10:22 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE (~9:43–10:16 CT) night executor — priority queue COMPLETE + extras
+DONE (~9:43–10:22 CT) night executor — priority queue COMPLETE + soft-foe wave
 Mask/Gull/Snapfin: MASK_FID10b/11, GULL_FID9, SNAPF_FID4c/4d
 All listed hulks: IRON_FID4b BOULD_FID2 MAGMA_FID3 RUBBLE_FID2 COIL_FID2
                   BRAMBLE_FID2 THORN_FID2 CAIRN_FID2
-Extras: GLOOM_FID5 HISS_FID3 CRAG_FID4 GLOW_FID3 FUSE_FID3b (Bombchu)
-        WRAP_FID3 SENT_FID3 BLAST_FID3 BOMB_FID3
+Extras soft: GLOOM_FID5 HISS_FID3 CRAG_FID4 GLOW_FID3 FUSE_FID3b WRAP_FID3 SENT_FID3
+             BLAST_FID3 BOMB_FID3 HOP_FID2 SNAPV_FID2 DASH_FID3 REED_FID2
+             GULP_FID3 MGOB_FID2
+HUD-fake→real-card: already REAL for tracked set
 
 CHECKS: tsc clean; npm 431/431
 LIVE unchanged 20261105T204441Z-0ed9ec7 — NOT deploying (HERO_BODY parked)
 HERO_HEAD_K=0.62. No push. src commit-clean.
 
-REMAINS → 2 AM: more soft-foe FID optional; Payton HERO review before LIVE
+REMAINS → 2 AM: more soft-foe FID optional (ropesnap pretzel, shambler ribs…);
+                Payton HERO review before LIVE
 
-HEAD tip: 59049cdc
+HEAD tip: ba5d2e31
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
