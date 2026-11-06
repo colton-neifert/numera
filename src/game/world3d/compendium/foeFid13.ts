@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function maskedcolossusFid(): ModelDef {
-  // MASK_FID11: matte (non-chrome) grey gauntlets — leather PBR plates
+  // MASK_FID12: bulkier hood mass + thicker hanging gauntlet arms (card)
   const navy = "#1e2a44", navyD = "#101628", gold = "#d0a030", mask = "#f4ecdc", maskD = "#c8b898";
   const socket = "#0a0a10", gem = "#e03028", iron = "#9a9aa4", ironD = "#585860", skin = "#6a5848";
   const CL = { lump: 0.003, freq: 8, groove: 0.2, pbr: "cloth" as const };
@@ -56,14 +56,14 @@ export function maskedcolossusFid(): ModelDef {
   ], 0.009);
 
   const head = sculpt([
-    // MASK_FID8: bulkier navy cowl + taller pointed hood peak + thicker ear-horns
-    ell([0, 0.06, -0.04], [0.42, 0.38, 0.38], navy, { k: 0.1, ...CL }),
-    ell([0, 0.26, -0.08], [0.38, 0.26, 0.34], navyD, { k: 0.08, ...CL }),
-    cone([0, 0.40, -0.08], [0, 0.78, -0.18], 0.34, 0.05, navy, { k: 0.07, ...CL }),
-    ell([0, 0.70, -0.16], [0.10, 0.10, 0.10], navyD, { k: 0.04, ...CL }),
+    // MASK_FID12: bulkier navy cowl / hood mass (card: heavy pointed hood)
+    ell([0, 0.08, -0.04], [0.48, 0.42, 0.42], navy, { k: 0.1, ...CL }),
+    ell([0, 0.30, -0.10], [0.44, 0.30, 0.38], navyD, { k: 0.08, ...CL }),
+    cone([0, 0.44, -0.10], [0, 0.88, -0.22], 0.38, 0.055, navy, { k: 0.07, ...CL }),
+    ell([0, 0.80, -0.20], [0.12, 0.12, 0.12], navyD, { k: 0.04, ...CL }),
     // ear-horns flare out + up (card: two pointed nubs on hood)
-    ...both([cone([0.30, 0.34, -0.02], [0.50, 0.62, -0.12], 0.095, 0.02, navyD, { k: 0.03, ...CL })]),
-    ...both([ell([0.28, 0.32, 0.02], [0.10, 0.10, 0.10], navy, { k: 0.035, ...CL })]),
+    ...both([cone([0.34, 0.36, -0.02], [0.56, 0.68, -0.14], 0.11, 0.022, navyD, { k: 0.03, ...CL })]),
+    ...both([ell([0.32, 0.34, 0.02], [0.12, 0.12, 0.12], navy, { k: 0.035, ...CL })]),
     // MASK_FID8: flatter white SKULL PLATE — thin face disk + jaw (card mask, not blob)
     ell([0, 0.02, 0.30], [0.32, 0.34, 0.075], mask, { k: 0.028, pbr: "bone" }),
     ell([0, -0.10, 0.32], [0.28, 0.18, 0.07], maskD, { paint: true, k: 0.04 }),
@@ -97,25 +97,25 @@ export function maskedcolossusFid(): ModelDef {
     T(surf(paint(new THREE.SphereGeometry(0.028, 8, 6), "#5a3010", 0.02, 4), "glow"), 0.13, 0.10, 0.34),
   ];
 
-  // MASK_FID11: matte dark-grey segmented plates (leather PBR = no chrome) + black fists
+  // MASK_FID12: thicker hanging matte gauntlets (card: heavy grey arms)
   const arm = (s: number) => {
     const g = sculpt([
-      cone([0, 0, 0], [s * 0.28, -0.08, 0.06], 0.14, 0.13, navy, { k: 0.04, ...CL }),
-      ell([s * 0.28, -0.04, 0.08], [0.20, 0.15, 0.18], "#6a6a72", { k: 0.035, pbr: "leather" }),
-      ell([s * 0.30, 0.02, 0.10], [0.14, 0.07, 0.13], gold, { paint: true, k: 0.02 }),
-      cone([s * 0.28, -0.08, 0.08], [s * 0.55, -0.28, 0.14], 0.15, 0.17, "#5a5a62", { k: 0.035, pbr: "leather" }),
-      ell([s * 0.38, -0.14, 0.10], [0.17, 0.05, 0.17], "#3a3a42", { paint: true, k: 0.018 }),
-      ell([s * 0.46, -0.20, 0.12], [0.175, 0.05, 0.175], gold, { paint: true, k: 0.02 }),
-      ell([s * 0.52, -0.26, 0.13], [0.16, 0.045, 0.16], "#3a3a42", { paint: true, k: 0.016 }),
-      ell([s * 0.60, -0.34, 0.16], [0.16, 0.14, 0.16], "#121018", { k: 0.03, pbr: "leather" }),
-      ell([s * 0.64, -0.42, 0.18], [0.13, 0.09, 0.13], "#0a0a10", { k: 0.025, pbr: "leather" }),
+      cone([0, 0, 0], [s * 0.22, -0.22, 0.08], 0.16, 0.15, navy, { k: 0.04, ...CL }),
+      ell([s * 0.22, -0.18, 0.10], [0.24, 0.18, 0.22], "#6a6a72", { k: 0.035, pbr: "leather" }),
+      ell([s * 0.24, -0.12, 0.12], [0.16, 0.08, 0.15], gold, { paint: true, k: 0.02 }),
+      cone([s * 0.22, -0.22, 0.10], [s * 0.42, -0.55, 0.16], 0.18, 0.20, "#5a5a62", { k: 0.035, pbr: "leather" }),
+      ell([s * 0.28, -0.32, 0.12], [0.20, 0.06, 0.20], "#3a3a42", { paint: true, k: 0.018 }),
+      ell([s * 0.34, -0.42, 0.14], [0.20, 0.06, 0.20], gold, { paint: true, k: 0.02 }),
+      ell([s * 0.38, -0.50, 0.15], [0.18, 0.05, 0.18], "#3a3a42", { paint: true, k: 0.016 }),
+      ell([s * 0.46, -0.66, 0.18], [0.19, 0.16, 0.19], "#121018", { k: 0.03, pbr: "leather" }),
+      ell([s * 0.48, -0.78, 0.20], [0.15, 0.11, 0.15], "#0a0a10", { k: 0.025, pbr: "leather" }),
       ...[-1, 0, 1].map((i) =>
-        ell([s * 0.64 + i * 0.05, -0.50, 0.20], [0.035, 0.05, 0.045], "#1a1418", { k: 0.01, pbr: "leather" })),
+        ell([s * 0.48 + i * 0.055, -0.88, 0.22], [0.04, 0.055, 0.05], "#1a1418", { k: 0.01, pbr: "leather" })),
     ], 0.011);
     return g;
   };
 
   // attach at shoulder edge of broadened torso (was -0.58 float)
-  const bodyG = merge([body, legs, T(merge([head, ...eyes, ...teeth]), 0, 1.22, 0.02), T(arm(-1), -0.48, 1.02, 0.02), T(arm(1), 0.48, 1.02, 0.02)]);
+  const bodyG = merge([body, legs, T(merge([head, ...eyes, ...teeth]), 0, 1.22, 0.02), T(arm(-1), -0.52, 1.00, 0.02), T(arm(1), 0.52, 1.00, 0.02)]);
   return { height: 2.95, parts: [{ name: "body", geo: bodyG, at: [0, 0.78, 0] }] }; // MASK_FID10: raise for wide planted boots
 }
