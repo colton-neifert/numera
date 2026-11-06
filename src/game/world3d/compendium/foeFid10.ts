@@ -33,16 +33,18 @@ export function maskedGobFid(): ModelDef {
     ...both([ell([0.3, 0.58, 0.0], [0.14, 0.1, 0.16], robeD, { k: 0.05, ...CL })]), // shoulder folds
   ], 0.016);
   // head: shadowed face behind a gold goggle-mask, under a tall crooked hat
+  // MGOB_FID2: larger ornate gold face-mask with cheek ridges (Mask Moblin card)
   const head = sculpt([
     ell([0, 0.02, 0.02], [0.22, 0.24, 0.22], "#2a1424", { pbr: "skin" }),
-    ell([0, 0.02, 0.15], [0.21, 0.25, 0.1], trim, { k: 0.04, pbr: "metal" }),
+    ell([0, 0.0, 0.14], [0.24, 0.28, 0.14], trim, { k: 0.05, pbr: "metal" }), // full face plate
     ...both([
-      ell([0.09, 0.07, 0.24], [0.065, 0.065, 0.04], "#a8781c", { k: 0.02, pbr: "metal" }), // goggle rim
-      ell([0.09, 0.07, 0.27], [0.045, 0.045, 0.06], "#0c0604", { sub: true, k: 0.01 }),
-      ell([0.17, -0.06, 0.2], [0.012, 0.08, 0.02], "#b02018", { paint: true, k: 0.01, rot: [0, 0, 0.3] }), // war paint
+      ell([0.10, 0.08, 0.26], [0.08, 0.08, 0.05], "#c8a030", { k: 0.02, pbr: "metal" }), // goggle rim
+      ell([0.10, 0.08, 0.30], [0.05, 0.05, 0.06], "#0c0604", { sub: true, k: 0.01 }),
+      ell([0.18, 0.0, 0.22], [0.05, 0.10, 0.04], "#a8781c", { k: 0.025, pbr: "metal" }), // cheek ridge
+      ell([0.17, -0.08, 0.2], [0.012, 0.08, 0.02], "#b02018", { paint: true, k: 0.01, rot: [0, 0, 0.3] }),
     ]),
-    cone([0, 0.04, 0.25], [0, -0.1, 0.3], 0.025, 0.03, "#a8781c", { k: 0.02, pbr: "metal" }), // nose ridge
-    ell([0, -0.16, 0.24], [0.1, 0.025, 0.06], "#0c0604", { sub: true, k: 0.01 }),
+    cone([0, 0.04, 0.26], [0, -0.12, 0.32], 0.03, 0.035, "#c8a030", { k: 0.02, pbr: "metal" }), // nose ridge
+    ell([0, -0.18, 0.26], [0.12, 0.03, 0.07], "#0c0604", { sub: true, k: 0.015 }), // jagged mouth
     // hat: wide brim, tall cone bent back at the tip, gold band
     ell([0, 0.2, 0], [0.44, 0.03, 0.42], robe, { k: 0.03, ...CL }),
     cone([0, 0.22, -0.01], [0, 0.56, -0.06], 0.25, 0.13, robe, { k: 0.04, ...CL }),

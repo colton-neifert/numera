@@ -85,7 +85,7 @@ export function dashclawFid(): ModelDef {
 
 // ---------------------------------------------------------------- Gulpblob (sheet: Like Like — a giant toothy maw)
 export function gulpblobFid(): ModelDef {
-  // GULP_FID2: Like Like card — matte green/tan/brown irregular quilt, deep red maw, leafy green feet
+  // GULP_FID3: Like Like card — matte green/tan/brown irregular quilt, deep red maw, leafy green feet
   const shell = "#c4a878", shellD = "#6a4028", shellG = "#4a7a30", moss = "#5a8a28", gum = "#d02838", maw = "#6a0c14", tooth = "#f2ead0", leafC = "#3a7224";
   const plates: Prim[] = [];
   const plateCols = [shell, shellD, shellG, shell, shellG, shellD];
@@ -113,12 +113,19 @@ export function gulpblobFid(): ModelDef {
     ell([0, 0.5, 0.12], [0.62, 0.16, 0.6], maw, { sub: true, k: 0.08, pbr: "wet" }),
     ell([0, 0.46, 0.16], [0.5, 0.1, 0.48], gum, { k: 0.05, pbr: "wet" }),
     ...plates,
-    // thicker leafy foot pads (card's mossy green limbs)
+    // GULP_FID3: stub pads; pointed leafy feet added as hard-merge geos below
     ...[0, 1, 2, 3, 4, 5].map((i) => {
       const a = (i / 6) * Math.PI * 2 + 0.3;
-      return ell([Math.sin(a) * 0.68, 0.1, Math.cos(a) * 0.6], [0.28, 0.12, 0.2], leafC, { k: 0.08, pbr: "fur", lump: 0.015, freq: 14, groove: 0.4, rot: [0.15, a, 0] });
+      return ell([Math.sin(a) * 0.55, 0.08, Math.cos(a) * 0.5], [0.16, 0.08, 0.14], leafC, { k: 0.06, pbr: "fur", lump: 0.01, freq: 12, groove: 0.35, rot: [0.1, a, 0] });
     }),
   ], 0.03, { colorFn: quilt });
+  const leafFeet = [0, 1, 2, 3, 4, 5].map((i) => {
+    const a = (i / 6) * Math.PI * 2 + 0.3;
+    const l = leaf(0.42, 0.18, 0.03, leafC, 0.04, moss);
+    R(l, 0.55, 0, 0);
+    R(l, 0, a, 0);
+    return T(l, Math.sin(a) * 0.72, 0.02, Math.cos(a) * 0.62);
+  });
   const lowTeeth: G[] = [];
   for (let i = 0; i < 7; i++) {
     const a = -1.1 + (i / 6) * 2.2;
@@ -126,7 +133,7 @@ export function gulpblobFid(): ModelDef {
     R(t, -0.25, 0, 0);
     lowTeeth.push(T(t, Math.sin(a) * 0.55, 0.5, Math.cos(a) * 0.5 + 0.1));
   }
-  const bodyG = merge([lower, ...lowTeeth]);
+  const bodyG = merge([lower, ...leafFeet, ...lowTeeth]);
   const lid = sculpt([
     ell([0, 0.1, 0.5], [0.78, 0.42, 0.74], shell, { pbr: "skin", lump: 0.008, freq: 12, groove: 0.4 }),
     ell([0, -0.04, 0.5], [0.8, 0.08, 0.76], shellD, { paint: true, k: 0.06 }),
