@@ -88,12 +88,11 @@ export function maskedGobFid(): ModelDef {
 }
 
 // ---------------------------------------------------------------- Brambleback (sheet: Thorny)
-// BRAM_FID2: bulb head on a thin vine stalk, yellow glow eyes, red thorn-teeth,
-// thick thorny vine-arms that curve DOWN from the head (card), clawed hands, splayed root legs.
+// BRAMBLE_FID3: bulb head, dark eyes, woody brown thorns, gnarlier vine-arms, blunt briar tips, splayed root legs.
 export function bramblebackFid(): ModelDef {
   const green = "#4a8a28", greenD = "#2a5a14", vine = "#3a6a1c", maroon = "#6a1830", maroonD = "#3a0c18";
-  // BRAMBLE_FID2: dark eyes + denser thorns (Venus-flytrap plant card)
-  const eyeY = "#ffe14a", tooth = "#c82828", bark = "#5a3a1a", claw = "#3a2410";
+  // BRAMBLE_FID3: woody brown thorns + gnarlier vine arms (Thorny plant card)
+  const eyeY = "#ffe14a", tooth = "#c82828", bark = "#5a3a1a", barkHi = "#7a5230", claw = "#3a2410";
   // BODY: bulb head on a thin vine stalk + splayed root legs + face
   const pod = sculpt([
     // bulb head — maroon crown fading to green chin (card)
@@ -130,7 +129,7 @@ export function bramblebackFid(): ModelDef {
       const x = Math.sin(a) * (0.1 + t * 0.32);
       const y = -0.02 - t * 0.48;
       const z = Math.cos(a) * (0.1 + t * 0.32);
-      const th = surf(paint2(horn(0.02, 0.08, 0, 5), bark, tooth, 0, 0.1, 200 + i * 3 + Math.floor(t * 4)), "tooth");
+      const th = surf(paint2(horn(0.022, 0.09, 0, 5), bark, barkHi, 0, 0.1, 200 + i * 3 + Math.floor(t * 4)), "tooth");
       R(th, 0.6, a, 0);
       legThorns.push(T(th, x, y, z));
     }
@@ -150,7 +149,7 @@ export function bramblebackFid(): ModelDef {
   // small crown thorns on the bulb (body-owned so they stay when spines tuck)
   const crown = [0, 1, 2, 3, 4].map((i) => {
     const a = -0.85 + (i / 4) * 1.7;
-    const g = surf(paint2(horn(0.035, 0.13 + (i % 2) * 0.04, -0.05, 5), maroonD, tooth, 0, 0.12, 70 + i), "tooth");
+    const g = surf(paint2(horn(0.04, 0.15 + (i % 2) * 0.05, -0.05, 5), maroonD, barkHi, 0, 0.12, 70 + i), "tooth");
     R(g, 0.95, 0, a * 0.25);
     R(g, 0, a, 0);
     return T(g, Math.sin(a) * 0.14, 0.86, Math.cos(a) * 0.1 - 0.02);
@@ -170,26 +169,31 @@ export function bramblebackFid(): ModelDef {
       const y = 0.55 - t * 0.85;
       const z = 0.08 + Math.sin(t * Math.PI * 0.9) * 0.22;
       const p: V3 = [x, y, z];
-      if (prev) vp.push(cone(prev, p, 0.1 - t * 0.045, 0.09 - t * 0.04, t > 0.7 ? greenD : vine, { k: 0.025, pbr: "wood" }));
+      // BRAMBLE_FID3: lumpier gnarled vine segments
+      if (prev) vp.push(cone(prev, p, 0.11 - t * 0.04, 0.095 - t * 0.035, t > 0.7 ? greenD : vine, { k: 0.03, pbr: "wood", lump: 0.014, freq: 12, groove: 0.4 }));
       prev = p;
       if (t > 0.04 && t < 0.95) {
-        // denser thorn coverage (card: brambles all along vines)
-        const th = surf(paint2(horn(0.022, 0.10 + (seed % 3) * 0.02, 0, 5), bark, tooth, 0, 0.1, seed++), "tooth");
+        // woody brown thorns (card) — not bright red spikes
+        const th = surf(paint2(horn(0.024, 0.11 + (seed % 3) * 0.025, 0.05, 5), bark, barkHi, 0, 0.1, seed++), "tooth");
         R(th, 0.2 * ((seed % 3) - 1), 0, -side * Math.PI / 2);
-        thorns.push(T(th, x + side * 0.055, y + 0.02, z + ((seed % 2) * 0.03 - 0.015)));
+        thorns.push(T(th, x + side * 0.06, y + 0.02, z + ((seed % 2) * 0.03 - 0.015)));
         if (seed % 2 === 0) {
-          const th2 = surf(paint2(horn(0.018, 0.08, 0, 5), bark, tooth, 0, 0.1, seed++), "tooth");
+          const th2 = surf(paint2(horn(0.02, 0.09, 0.04, 5), bark, "#8a6040", 0, 0.1, seed++), "tooth");
           R(th2, -0.3, 0, side * Math.PI / 2);
-          thorns.push(T(th2, x - side * 0.04, y - 0.01, z));
+          thorns.push(T(th2, x - side * 0.045, y - 0.01, z));
         }
       }
     }
-    // three-finger claw hand at the tip
-    for (const i of [-1, 0, 1]) {
+    // BRAMBLE_FID3: blunt woody tip cluster (card — rounded briar ends, not sharp claws)
+    {
       const tip: V3 = [side * 0.28, -0.3, 0.08];
-      const f = surf(paint(horn(0.02, 0.1, 0.2, 5), claw, 0.03, 90 + i), "tooth");
-      R(f, 1.1, 0, side * (0.4 + i * 0.45));
-      hands.push(T(f, tip[0] + i * 0.03, tip[1], tip[2] + 0.06));
+      const pad = surf(paint(sculpt([ell([0, 0, 0], [0.07, 0.06, 0.07], greenD, { k: 0.03, pbr: "wood" })], 0.01), greenD, 0.03, 90), "wood");
+      hands.push(T(pad, tip[0], tip[1], tip[2] + 0.04));
+      for (const i of [-1, 0, 1]) {
+        const f = surf(paint(horn(0.022, 0.08, 0.15, 5), bark, 0.03, 90 + i), "tooth");
+        R(f, 0.9, 0, side * (0.35 + i * 0.4));
+        hands.push(T(f, tip[0] + i * 0.035, tip[1] + 0.01, tip[2] + 0.07));
+      }
     }
   }
   const vines = sculpt(vp, 0.012);
