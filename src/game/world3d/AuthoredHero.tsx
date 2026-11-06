@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { RefObject } from "react";
@@ -16,7 +15,7 @@ import {
 import { HookModel } from "./hookshot";
 import { GroundBlob } from "./mats";
 
-/** Original flat-faceted mesh, articulated by the game's existing Humanoid. */
+/** Original continuous cartoon adventurer, articulated by existing animation anchors. */
 type GroupRef = RefObject<THREE.Group | null>;
 type MeshRef = RefObject<THREE.Mesh | null>;
 type Props = {
@@ -65,7 +64,7 @@ type Props = {
 };
 /** Smooth rounded adventurer. All refs remain children of Humanoid's animation driver. */
 export function AuthoredHeroPart({ refs, legacy }: Props) {
-  const { scene } = useGLTF("/game/hero-smooth.glb");
+  const { scene } = useGLTF("/game/hero-smooth.glb?v=180");
   const parts = new Map(scene.children.map((part) => [part.name, part]));
   return (
     <group ref={refs.standLift}>
@@ -87,7 +86,7 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
               <group
                 key={side}
                 ref={side < 0 ? refs.lArm : refs.rArm}
-                position={[side * 0.285, 0.43, 0.03]}
+                position={[side * 0.228, 0.415, 0.01]}
               >
                 <JointMeshes part={parts.get(side < 0 ? "armL" : "armR")} />
                 <group ref={side < 0 ? refs.lFore : refs.rFore} position={[0, -0.295, 0.01]}>
@@ -110,7 +109,7 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
                 </group>
               </group>
             ))}
-            <group ref={legacy.shield} visible={false} position={[0, 0.24, 0.22]} scale={0.65}>
+            <group ref={legacy.shield} visible={false} position={[0.025, 0.205, 0.232]} rotation={[0.10, 0, -0.15]} scale={0.40}>
               <HeroShield />
             </group>
             <group
@@ -147,22 +146,9 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
 }
 
 function JointMeshes({ part }: { part?: THREE.Object3D }) {
-  const clone = useMemo(() => {
-    if (!part) return null;
-    const group = part.clone(true);
-    group.position.set(0, 0, 0);
-    group.quaternion.identity();
-    group.scale.set(1, 1, 1);
-    group.traverse((o) => {
-      if (o instanceof THREE.Mesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
-    return group;
-  }, [part]);
-  return clone ? <primitive object={clone} /> : null;
+  return part ? <primitive object={part} /> : null;
 }
+
 function HeldEquipment({ refs, legacy }: Props) {
   return (
     <>
@@ -330,4 +316,4 @@ function LegacyBow({
     </group>
   );
 }
-useGLTF.preload("/game/hero-smooth.glb");
+useGLTF.preload("/game/hero-smooth.glb?v=180");
