@@ -1,26 +1,37 @@
 Run 177 night block — 2026-11-05 ~8:25 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
+HEAD tip: bb1e1ae4 (MASK_FID5 + GULL_FID4)
+Hero park: 9e21eedc (+ 4dcce6b6 SBS refresh @ HEAD_K 0.62)
+
 DONE
-- HERO_BODY from-scratch rebuild PARKED (commit 9e21eedc) — NOT on LIVE
-  - HEAD_K 0.65 (lock 0.62–0.7), sturdy legs, knee boots, brown trousers,
-    cream sleeves, olive tunic, draped cape, gold pendant, bigger brown almonds
-  - Payton shots: /workspace/numera/screenshots/run177/hero-fid/side-full.png
-    side-face.png side-three.png body-full.jpg body-face.jpg body-three.jpg
-    body-ref.jpg body-side.jpg
-  - Still reads chibi vs concept → needs Payton eyes before LIVE
-- MASK_FID5 — heavier arms/hood/shoulders vs Giant Masked Man (committed, not LIVE)
-  - SBS: /workspace/numera/screenshots/run177/maskedcolossus-fid/side-by-side.png
-- GULL_FID4 — bigger simian face + thicker pirate hat mass (committed, not LIVE)
-  - SBS: /workspace/numera/screenshots/run177/gullbrig-fid/side-by-side.png
+- HERO_BODY from-scratch rebuild PARKED — NOT on LIVE
+  - HERO_HEAD_K = 0.62 (lock 0.62–0.7; do NOT restore 0.93)
+  - Sturdy legs, knee boots, #3b2a20 trousers, cream sleeves, olive tunic,
+    draped #5a3d28 cape, gold pendant, bigger brown almonds, A-pose
+  - Payton shots (absolute):
+    /workspace/numera/screenshots/run177/hero-fid/side-full.png
+    /workspace/numera/screenshots/run177/hero-fid/side-face.png
+    /workspace/numera/screenshots/run177/hero-fid/side-three.png
+    /workspace/numera/screenshots/run177/hero-fid/side-profile.png
+    /workspace/numera/screenshots/run177/hero-fid/body-full.jpg
+    /workspace/numera/screenshots/run177/hero-fid/body-face.jpg
+    /workspace/numera/screenshots/run177/hero-fid/body-three.jpg
+    /workspace/numera/screenshots/run177/hero-fid/body-ref.jpg
+    /workspace/numera/screenshots/run177/hero-fid/overlay-silhouette.png
+  - Still reads shorter/chibi vs concept → needs Payton eyes before LIVE
+- MASK_FID5 — heavier arms/hood/shoulders (committed, not LIVE)
+  - /workspace/numera/screenshots/run177/maskedcolossus-fid/side-by-side.png
+- GULL_FID4 — bigger face + thicker pirate hat (committed, not LIVE)
+  - /workspace/numera/screenshots/run177/gullbrig-fid/side-by-side.png
 
 CHECKS
 - tsc clean; npm test 431/431
-- LIVE https://numera.hppth.com — STILL 20261105T204441Z-0ed9ec7 (0ed9ec79)
-  Reason: hero park is on HEAD; deploying would ship unfinished hero. No deploy tonight.
+- LIVE https://numera.hppth.com = 20261105T204441Z-0ed9ec7 (0ed9ec79)
+  No deploy: hero park is on HEAD; deploying would ship unfinished hero.
 
 REMAINS
-- Payton hero review → ship hero OR revert hero then deploy MASK/GULL (+hero-safe HEAD)
-- Maskedcolossus further silhouette if Payton wants (still softer than card)
-- Gullbrig further face/hat if still soft vs Pirate card
-- Leftover HUD-fake → real-card SBS
+- Payton hero review → ship hero, OR revert hero then deploy MASK/GULL
+- Maskedcolossus further silhouette if needed
+- Gullbrig further face/hat if still soft
+- Leftover HUD-fake → real-card SBS (many *-fid concepts still small HUD crops)
 - App Store–ready: no
