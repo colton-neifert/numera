@@ -161,5 +161,43 @@ export const hissletFid = () =>
 // Coilcrusher (Giant Snake / COIL_FID2): thick coiled mass, gold belly, dark olive+black jagged bands, hooded head
 export const coilcrusherFid = () =>
   snakeFid({ back: "#3a4a1a", belly: "#e8c040", band: "#1a2810", band2: "#0a1008", eye: "#ffe040", pattern: "diamond", fat: 1.05, r: [0.32, 0.32, 0.30, 0.28, 0.24, 0.20, 0.14], lens: [0.88, 0.86, 0.84, 0.80, 0.74, 0.68], headS: 1.45, y0: 0.22 }); // COIL_FID2: thicker lower coil + dark camouflage bands
-export const ropesnapFid = () =>
-  snakeFid({ back: "#7a4a24", belly: "#a87848", band: "#3a2210", band2: "#4a2e14", eye: "#1a1008", pattern: "rope", fat: 1.4, r: [0.15, 0.15, 0.15, 0.14, 0.13, 0.12, 0.1], lens: [0.45, 0.45, 0.44, 0.42, 0.4, 0.38], headS: 0.5, y0: 0.12 }); // ROPE_FID: fatter rope, tiny head
+// ROPE_FID2: Rope card — double-loop pretzel arches + central knot (not a snake coil)
+export function ropesnapFid(): ModelDef {
+  const rope = "#7a4a24", ropeL = "#a87848", ropeD = "#3a2210", eyeC = "#1a1008";
+  const RS = { lump: 0.01, freq: 18, groove: 0.45, pbr: "leather" as const };
+  // one arch as a short chain of cones (keep counts low for SDF)
+  const arch = (s: number): Prim[] => [
+    cone([s * 0.08, 0.12, 0], [s * 0.36, 0.50, 0.04], 0.14, 0.12, rope, { k: 0.05, ...RS }),
+    cone([s * 0.36, 0.50, 0.04], [s * 0.42, 0.88, 0], 0.12, 0.11, rope, { k: 0.05, ...RS }),
+    cone([s * 0.42, 0.88, 0], [s * 0.18, 1.05, -0.02], 0.11, 0.12, ropeL, { k: 0.05, ...RS }),
+    cone([s * 0.18, 1.05, -0.02], [s * 0.04, 0.55, 0.02], 0.12, 0.14, rope, { k: 0.05, ...RS }),
+    ell([s * 0.38, 0.10, 0.02], [0.14, 0.08, 0.12], ropeD, { k: 0.04, ...RS }),
+  ];
+  const knot = sculpt([
+    ell([0, 0.40, 0], [0.24, 0.22, 0.24], rope, { k: 0.07, ...RS }),
+    ell([0, 0.46, 0.10], [0.18, 0.14, 0.14], ropeL, { paint: true, k: 0.05 }),
+    ...arch(-1),
+    ...arch(1),
+  ], 0.02);
+  const face = sculpt([
+    ell([0, 0.52, 0.20], [0.08, 0.07, 0.06], ropeD, { k: 0.025 }),
+    ell([0, 0.46, 0.24], [0.06, 0.03, 0.04], "#2a1008", { sub: true, k: 0.015 }),
+  ], 0.012);
+  const eyes = [-1, 1].map((s) =>
+    T(surf(paint(sculpt([ell([0, 0, 0], [0.035, 0.035, 0.03], eyeC, { k: 0.012, pbr: "wet" })], 0.01), eyeC, 0.015, 2 + s), "wet"), s * 0.06, 0.54, 0.24));
+  const bodyG = merge([knot, face, ...eyes]);
+  const stub = () => sculpt([ell([0, 0, 0], [0.03, 0.03, 0.03], rope, { k: 0.008 })], 0.02);
+  return {
+    height: 1.25,
+    parts: [
+      { name: "seg0", geo: bodyG, at: [0, 0.05, 0] },
+      { name: "head", geo: stub(), at: [0, 0.5, 0.18], parent: "seg0" },
+      { name: "seg1", geo: stub(), at: [0, 0, -0.08], parent: "seg0" },
+      { name: "seg2", geo: stub(), at: [0, 0, -0.04], parent: "seg1" },
+      { name: "seg3", geo: stub(), at: [0, 0, -0.04], parent: "seg2" },
+      { name: "seg4", geo: stub(), at: [0, 0, -0.04], parent: "seg3" },
+      { name: "seg5", geo: stub(), at: [0, 0, -0.04], parent: "seg4" },
+      { name: "seg6", geo: stub(), at: [0, 0, -0.04], parent: "seg5" },
+    ],
+  };
+}

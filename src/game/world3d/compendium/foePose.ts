@@ -321,16 +321,28 @@ export function pose(sp: SpeciesId, f: Foe, parts: Record<string, THREE.Group>, 
       body.rotation.set(flip, 0, roll);
       break;
     }
+    case "ropesnap": {
+      // ROPE_FID2: baked pretzel body — keep pose near-static so silhouette holds
+      const s0 = P("seg0"), head = P("head");
+      let bob = Math.sin(c * 1.6) * 0.02, lean = 0, roll = 0;
+      if (st === "windup") lean = -0.12 * Math.min(1, age / 0.3);
+      if (st === "attack") lean = 0.25;
+      if (st === "hit" || st === "stun") roll = Math.sin(age * 28) * 0.2;
+      if (st === "defeat") lean = Math.min(1.0, age * 2.2);
+      s0.position.set(0, 0.08 + bob, 0);
+      s0.rotation.set(lean, Math.sin(c * 1.1) * 0.05, roll);
+      if (head) head.rotation.set(0, 0, 0);
+      break;
+    }
     case "hisslet":
-    case "ropesnap":
     case "coilcrusher": {
       const s0 = P("seg0"), s1 = P("seg1"), s2 = P("seg2"), s3 = P("seg3"), head = P("head");
       const s4 = parts["seg4"];
       const giant = sp === "coilcrusher";
-      const sp2 = st === "attack" && sp === "ropesnap" ? 16 : st === "move" ? (giant ? 5 : 7) : 2.2;
-      const amp = st === "move" || (st === "attack" && sp === "ropesnap") ? (giant ? 0.35 : 0.45) : (giant ? 0.18 : 0.14);
+      const sp2 = st === "move" ? (giant ? 5 : 7) : 2.2;
+      const amp = st === "move" ? (giant ? 0.35 : 0.45) : (giant ? 0.18 : 0.14);
       let rear = 0, lunge = 0, roll = 0, jaw = 0;
-      const dart = sp === "ropesnap";
+      const dart = false;
       // Run 177 SNAKE v2: idle = tall S-rear over a tight ground coil (Payton: NOT a flat tube)
       if (st === "idle") rear = (dart ? 0.55 : giant ? 0.6 : 0.65) + Math.sin(c * 1.3) * 0.05; // ROPE_FID: coiled idle for ropesnap too
       if (st === "windup") rear = Math.min(1, age / 0.3) * (dart ? 0.6 : giant ? 0.85 : 0.9);
