@@ -229,7 +229,12 @@ export function hogbruteFid(): ModelDef {
     ...both([ell([0.12, 0.08, 0.27], [0.06, 0.05, 0.04], "#ffb070", { paint: true, k: 0.02 })]),
     ell([0, 0.05, -0.12], [0.24, 0.2, 0.18], armorD, { k: 0.05, pbr: "leather" }),
   ], 0.018);
-  const eyes = [-1, 1].flatMap((s) => eye(0.068, "#ffcc30", "#200804", 15 + s, s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.12, 0.08, 0.29)));
+  // HOG_FID4: round orange glow eyes (Moblin card — no angry lids from eye())
+  const eyes = [-1, 1].flatMap((s) => {
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.075, 0.075, 0.055], "#ffcc30", { k: 0.03, pbr: "glow" })], 0.01), "#ffcc30", 0.02, 15 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.035], [0.03, 0.04, 0.022], "#200804", { k: 0.012 })], 0.008), "#200804", 0.01, 17 + s), "wet");
+    return [T(orb, s * 0.12, 0.08, 0.29), T(pupil, s * 0.12, 0.08, 0.29)];
+  });
   const upper = teethRow(6, 0.26, 0.05, 0.02, "#ece0c0", -1, 5).map((g) => T(g, 0, -0.03, 0.36));
   const fangs = [-1, 1].map((s) => T(surf(paint(horn(0.03, 0.12, 0.1, 6), "#f4ecd0", 0.04, 33), "tooth"), s * 0.13, -0.16, 0.33));
   const horns = [-1, 1].map((s) => T(R(surf(paint(horn(0.055, 0.3, -0.45, 8), "#e8c840", 0.05, 35 + s), "bone"), -0.1, 0, s * -0.35), s * 0.15, 0.28, 0.02)); // HOG_FID: yellow horns vs Moblin card
