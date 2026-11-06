@@ -146,84 +146,95 @@ export function tombshufflerFid(): ModelDef {
 
 
 export function ironhulkFid(): ModelDef {
-  // IRON_FID3: lighter bronze-grey plates + wider pauldrons (Iron Knuckle card)
-  const plate = "#9a9488", plateL = "#b8b0a0", plateD = "#6a6458", rust = "#8a5a30"; // IRON_FID3 lighter bronze-grey
+  // IRON_FID4: Iron Knuckle V-torso + angular pauldrons + bigger gauntlets (card)
+  const plate = "#8a8478", plateL = "#b0a898", plateD = "#5a5448", rust = "#a06838";
   const glow = "#ff7020", glowL = "#ffc048", trim = "#c8a848";
   const CL = { lump: 0.004, freq: 7, pbr: "metal" as const };
 
+  // V-torso: wide shoulders taper to narrower waist (card — not pear belly)
   const torso = sculpt([
-    cone([0, 1.0, 0], [0, 0.18, 0.02], 0.40, 0.55, plateD, { ...CL }),
-    ell([0, 1.0, 0], [0.52, 0.32, 0.42], plate, { k: 0.09, ...CL }),
-    ell([0, 0.58, 0.02], [0.54, 0.30, 0.44], plateD, { paint: true, k: 0.12 }),
-    // breastplate panels — lighter bronze read
-    ell([0, 0.90, 0.32], [0.38, 0.30, 0.14], plateL, { k: 0.06, pbr: "metal" }),
-    box([0, 0.90, 0.38], [0.24, 0.24, 0.06], plate, { rad: 0.02, k: 0.025, pbr: "metal" }),
-    // orange glow chest core
-    ell([0, 0.72, 0.42], [0.10, 0.20, 0.05], glow, { k: 0.02, pbr: "glow" }),
-    ell([0, 0.72, 0.44], [0.055, 0.14, 0.035], glowL, { k: 0.015, pbr: "glow" }),
+    cone([0, 1.05, 0], [0, 0.22, 0.02], 0.48, 0.36, plateD, { ...CL }),
+    ell([0, 1.05, 0], [0.58, 0.30, 0.40], plate, { k: 0.08, ...CL }),
+    ell([0, 0.70, 0.02], [0.46, 0.26, 0.36], plateD, { paint: true, k: 0.10 }),
+    ell([0, 0.38, 0.02], [0.34, 0.16, 0.28], plate, { k: 0.06, ...CL }),
+    // segmented breastplate slabs
+    box([0, 0.95, 0.34], [0.36, 0.28, 0.10], plateL, { rad: 0.025, k: 0.03, pbr: "metal" }),
+    box([-0.18, 0.78, 0.32], [0.16, 0.18, 0.08], plate, { rad: 0.02, k: 0.025, pbr: "metal" }),
+    box([0.18, 0.78, 0.32], [0.16, 0.18, 0.08], plate, { rad: 0.02, k: 0.025, pbr: "metal" }),
+    // orange glow chest seam + core
+    ell([0, 0.85, 0.42], [0.06, 0.22, 0.04], glow, { k: 0.015, pbr: "glow" }),
+    ell([0, 0.72, 0.44], [0.08, 0.10, 0.05], glowL, { k: 0.015, pbr: "glow" }),
     // waist furnace glow ring
-    ell([0, 0.30, 0.05], [0.50, 0.07, 0.42], glow, { paint: true, k: 0.03 }),
-    ell([0, 0.30, 0.05], [0.46, 0.045, 0.38], plateD, { paint: true, k: 0.025 }),
-    ell([0, 0.30, 0.40], [0.07, 0.055, 0.045], glowL, { k: 0.015, pbr: "glow" }),
-    // skirt plates
-    ell([0, 0.10, 0.02], [0.48, 0.14, 0.40], plate, { k: 0.05, ...CL }),
-    ...both([ell([0.22, 0.08, 0.20], [0.14, 0.12, 0.12], plateL, { k: 0.04, pbr: "metal" })]),
-  ], 0.014);
+    ell([0, 0.28, 0.04], [0.36, 0.06, 0.30], glow, { paint: true, k: 0.025 }),
+    ell([0, 0.28, 0.04], [0.32, 0.04, 0.26], plateD, { paint: true, k: 0.02 }),
+    ell([0, 0.28, 0.30], [0.06, 0.05, 0.04], glowL, { k: 0.012, pbr: "glow" }),
+    // hip skirt plates
+    ell([0, 0.12, 0.02], [0.40, 0.12, 0.32], plate, { k: 0.045, ...CL }),
+    ...both([box([0.20, 0.10, 0.18], [0.12, 0.14, 0.10], plateL, { rad: 0.02, k: 0.03, pbr: "metal" })]),
+  ], 0.013);
 
   const head = sculpt([
-    ell([0, 0.06, 0.02], [0.24, 0.26, 0.24], plate, { k: 0.08, ...CL }),
-    ell([0, 0.20, -0.02], [0.20, 0.12, 0.20], plateD, { k: 0.06, ...CL }),
-    ell([0, 0.05, 0.22], [0.20, 0.045, 0.055], "#0a0808", { k: 0.02 }),
-    ell([0, -0.08, 0.22], [0.12, 0.055, 0.055], "#0a0808", { sub: true, k: 0.025 }),
-    ell([0, -0.08, 0.24], [0.09, 0.035, 0.04], glow, { k: 0.015, pbr: "glow" }),
-    ...both([cone([0.12, 0.24, -0.02], [0.18, 0.42, -0.06], 0.05, 0.018, plateD, { k: 0.02, ...CL })]),
-    ...both([ell([0.14, 0.0, 0.10], [0.07, 0.11, 0.09], plateL, { k: 0.035, pbr: "metal" })]),
-  ], 0.011);
+    ell([0, 0.04, 0.02], [0.22, 0.24, 0.22], plate, { k: 0.07, ...CL }),
+    ell([0, 0.16, -0.02], [0.18, 0.10, 0.18], plateD, { k: 0.05, ...CL }),
+    // dark visor band + mouth vent
+    ell([0, 0.04, 0.20], [0.18, 0.04, 0.05], "#0a0808", { k: 0.018 }),
+    ell([0, -0.08, 0.20], [0.11, 0.05, 0.05], "#0a0808", { sub: true, k: 0.02 }),
+    ell([0, -0.08, 0.22], [0.08, 0.03, 0.035], glow, { k: 0.012, pbr: "glow" }),
+    // side spikes / ear nubs (card)
+    ...both([cone([0.14, 0.14, -0.02], [0.22, 0.36, -0.08], 0.045, 0.014, plateD, { k: 0.018, ...CL })]),
+    ...both([ell([0.14, 0.0, 0.08], [0.06, 0.10, 0.08], plateL, { k: 0.03, pbr: "metal" })]),
+  ], 0.01);
 
   const eyes = [-1, 1].map((s) =>
-    T(surf(paint(new THREE.SphereGeometry(0.06, 10, 8), glowL, 0.02, 2 + s), "glow"), s * 0.085, 0.07, 0.22));
+    T(surf(paint(new THREE.SphereGeometry(0.055, 10, 8), glowL, 0.02, 2 + s), "glow"), s * 0.08, 0.06, 0.20));
   const headG = merge([head, ...eyes]);
 
+  // angular layered pauldrons (card: sharp plate stacks, not soft blobs)
   const pauldron = (s: number) => sculpt([
-    // huge rounded pauldron mass (card: massive shoulders)
-    ell([0, 0, 0], [0.34, 0.24, 0.34], plate, { k: 0.07, ...CL }),
-    ell([s * 0.08, 0.10, 0.06], [0.26, 0.14, 0.26], plateL, { k: 0.055, pbr: "metal" }),
-    ell([s * 0.04, -0.06, 0.08], [0.22, 0.12, 0.22], plateD, { k: 0.05, pbr: "metal" }),
+    box([0, 0.02, 0], [0.34, 0.22, 0.34], plate, { rad: 0.045, k: 0.04, pbr: "metal" }),
+    box([s * 0.08, 0.12, 0.06], [0.26, 0.14, 0.28], plateL, { rad: 0.035, k: 0.03, pbr: "metal" }),
+    box([s * 0.06, -0.10, 0.08], [0.24, 0.12, 0.26], plateD, { rad: 0.03, k: 0.028, pbr: "metal" }),
+    ell([s * 0.04, 0.02, 0.02], [0.30, 0.18, 0.30], plate, { k: 0.05, ...CL }),
+    // 3 upright spikes on pauldron
     ...[0, 1, 2].map((i) =>
-      cone([s * (0.10 + i * 0.05), 0.14, -0.08 + i * 0.09], [s * (0.14 + i * 0.06), 0.36, -0.12 + i * 0.09], 0.055, 0.015, rust, { k: 0.015 })),
-  ], 0.012);
-
-  const arm = (s: number) => sculpt([
-    cone([0, 0, 0], [s * 0.14, -0.38, 0.04], 0.18, 0.16, plate, { k: 0.045, ...CL }),
-    ell([s * 0.07, -0.18, 0.04], [0.18, 0.09, 0.18], plateL, { paint: true, k: 0.03 }),
-    cone([s * 0.14, -0.38, 0.04], [s * 0.20, -0.74, 0.08], 0.16, 0.18, plateD, { k: 0.04, ...CL }),
-    ell([s * 0.17, -0.52, 0.06], [0.18, 0.07, 0.18], trim, { paint: true, k: 0.025 }),
-    // 3-finger fist (Iron Knuckle — bare fists, no weapon)
-    ell([s * 0.22, -0.82, 0.10], [0.18, 0.15, 0.17], plate, { k: 0.04, pbr: "metal" }),
-    ell([s * 0.22, -0.92, 0.12], [0.15, 0.08, 0.14], plateL, { k: 0.035, pbr: "metal" }),
-    ...[-1, 0, 1].map((i) =>
-      ell([s * 0.22 + i * 0.065, -1.00, 0.16], [0.05, 0.08, 0.055], plateD, { k: 0.015, pbr: "metal" })),
+      cone([s * (0.02 + i * 0.06), 0.16, -0.08 + i * 0.08], [s * (0.04 + i * 0.07), 0.40, -0.10 + i * 0.08], 0.05, 0.012, rust, { k: 0.012 })),
   ], 0.011);
 
+  const arm = (s: number) => sculpt([
+    cone([0, 0, 0], [s * 0.12, -0.36, 0.04], 0.17, 0.15, plate, { k: 0.04, ...CL }),
+    ell([s * 0.06, -0.16, 0.04], [0.17, 0.08, 0.17], plateL, { paint: true, k: 0.028 }),
+    // thick gauntlet forearm
+    cone([s * 0.12, -0.36, 0.04], [s * 0.22, -0.78, 0.10], 0.17, 0.20, plateD, { k: 0.035, ...CL }),
+    ell([s * 0.16, -0.50, 0.06], [0.19, 0.07, 0.19], trim, { paint: true, k: 0.022 }),
+    ell([s * 0.18, -0.62, 0.08], [0.20, 0.06, 0.20], plateL, { paint: true, k: 0.02 }),
+    // big 3-finger fist
+    ell([s * 0.24, -0.88, 0.12], [0.20, 0.16, 0.18], plate, { k: 0.035, pbr: "metal" }),
+    ell([s * 0.24, -1.00, 0.14], [0.17, 0.10, 0.15], plateL, { k: 0.03, pbr: "metal" }),
+    ...[-1, 0, 1].map((i) =>
+      ell([s * 0.24 + i * 0.07, -1.10, 0.18], [0.055, 0.09, 0.06], plateD, { k: 0.014, pbr: "metal" })),
+  ], 0.01);
+
   const leg = (s: number) => sculpt([
-    cone([0, 0, 0], [s * 0.10, -0.42, 0.04], 0.20, 0.16, plate, { k: 0.04, ...CL }),
-    ell([s * 0.05, -0.20, 0.04], [0.17, 0.08, 0.17], plateL, { paint: true, k: 0.03 }),
-    ell([s * 0.10, -0.52, 0.16], [0.20, 0.13, 0.28], plateD, { k: 0.04, pbr: "metal" }),
-    ell([s * 0.10, -0.44, 0.08], [0.15, 0.055, 0.15], trim, { paint: true, k: 0.02 }),
-  ], 0.012);
+    cone([0, 0, 0], [s * 0.12, -0.38, 0.04], 0.18, 0.15, plate, { k: 0.035, ...CL }),
+    ell([s * 0.06, -0.18, 0.04], [0.16, 0.08, 0.16], plateL, { paint: true, k: 0.025 }),
+    // shin plate + broad boot
+    cone([s * 0.12, -0.38, 0.04], [s * 0.14, -0.58, 0.10], 0.14, 0.15, plateD, { k: 0.03, ...CL }),
+    ell([s * 0.14, -0.66, 0.18], [0.20, 0.12, 0.28], plateD, { k: 0.035, pbr: "metal" }),
+    ell([s * 0.14, -0.56, 0.08], [0.15, 0.05, 0.15], trim, { paint: true, k: 0.018 }),
+  ], 0.011);
 
   return {
-    height: 2.75,
+    height: 2.85,
     parts: [
-      { name: "body", geo: torso, at: [0, 0.58, 0] },
+      { name: "body", geo: torso, at: [0, 0.70, 0] },
       { name: "chest", geo: sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], plate, { k: 0.005 })], 0.02), at: [0, 0.7, 0.4], parent: "body" },
-      { name: "pauldronL", geo: pauldron(-1), at: [-0.62, 1.18, 0.02], parent: "body" },
-      { name: "pauldronR", geo: pauldron(1), at: [0.62, 1.18, 0.02], parent: "body" },
-      { name: "head", geo: headG, at: [0, 1.42, 0.04], parent: "body" },
-      { name: "armL", geo: arm(-1), at: [-0.58, 0.98, 0.02], parent: "body" },
-      { name: "armR", geo: arm(1), at: [0.58, 0.98, 0.02], parent: "body" },
-      { name: "legL", geo: leg(-1), at: [-0.30, 0.05, 0], parent: "body" },
-      { name: "legR", geo: leg(1), at: [0.30, 0.05, 0], parent: "body" },
+      { name: "pauldronL", geo: pauldron(-1), at: [-0.78, 1.24, 0.04], parent: "body" },
+      { name: "pauldronR", geo: pauldron(1), at: [0.78, 1.24, 0.04], parent: "body" },
+      { name: "head", geo: headG, at: [0, 1.48, 0.04], parent: "body" },
+      { name: "armL", geo: arm(-1), at: [-0.62, 1.00, 0.02], parent: "body" },
+      { name: "armR", geo: arm(1), at: [0.62, 1.00, 0.02], parent: "body" },
+      { name: "legL", geo: leg(-1), at: [-0.28, 0.08, 0], parent: "body" },
+      { name: "legR", geo: leg(1), at: [0.28, 0.08, 0], parent: "body" },
     ],
   };
 }
