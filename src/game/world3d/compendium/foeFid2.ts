@@ -160,7 +160,8 @@ export function gulpblobFid(): ModelDef {
 
 // ---------------------------------------------------------------- Snapvine (sheet: Deku Baba — a sprout with a face)
 export function snapvineFid(): ModelDef {
-  const leafC = "#4a8a2a", leafD = "#2a5a1a", stemC = "#4a7a24", head = "#c4a040", headD = "#7a5a18" /* SNAP_FID */, bark = "#a07a3a";
+  // SNAPV_FID2: mottled orange/green pumpkin head (Deku Baba card), round yellow eyes, longer vine arms
+  const leafC = "#4a8a2a", leafD = "#2a5a1a", stemC = "#3a6a20", head = "#c87828", headD = "#3a6a1c", bark = "#a07a3a", headHi = "#e8a040";
   // base: a ring of big jagged leaves around a bulb
   const baseParts: G[] = [];
   for (let i = 0; i < 7; i++) {
@@ -175,9 +176,11 @@ export function snapvineFid(): ModelDef {
   const stemPrims: Prim[] = [];
   for (let i = 0; i < 5; i++) stemPrims.push(cone([Math.sin(i * 0.9) * 0.05, i * 0.25, 0], [Math.sin((i + 1) * 0.9) * 0.05, (i + 1) * 0.25, 0], 0.11 - i * 0.01, 0.1 - i * 0.01, stemC, { k: 0.05, lump: 0.008, freq: 22, groove: 0.4 }));
   for (const s of [-1, 1]) {
-    stemPrims.push(cone([0, 0.62, 0], [s * 0.3, 0.8, 0.06], 0.05, 0.035, stemC, { k: 0.05 }));
-    stemPrims.push(cone([s * 0.3, 0.8, 0.06], [s * 0.5, 0.7, 0.14], 0.035, 0.03, stemC, { k: 0.03 }));
-    stemPrims.push(cone([s * 0.5, 0.7, 0.14], [s * 0.6, 0.86, 0.2], 0.03, 0.02, stemC, { k: 0.03 }));
+    // longer reaching vine arms with thorn nubs (card)
+    stemPrims.push(cone([0, 0.55, 0], [s * 0.38, 0.72, 0.10], 0.055, 0.04, stemC, { k: 0.05 }));
+    stemPrims.push(cone([s * 0.38, 0.72, 0.10], [s * 0.62, 0.58, 0.22], 0.04, 0.032, stemC, { k: 0.03 }));
+    stemPrims.push(cone([s * 0.62, 0.58, 0.22], [s * 0.78, 0.78, 0.30], 0.032, 0.022, stemC, { k: 0.03 }));
+    stemPrims.push(ell([s * 0.78, 0.78, 0.30], [0.05, 0.06, 0.05], leafC, { k: 0.02 })); // tip bud
   }
   const stemBody = sculpt(stemPrims, 0.018);
   const armLeaves = [-1, 1].flatMap((s) => [0, 1].map((j) => {
@@ -190,10 +193,11 @@ export function snapvineFid(): ModelDef {
   const stemG = merge([stemBody, ...armLeaves, ...thorns]);
   // head (two halves hinged at the back): a striped gourd skull with big glowing eyes over a toothy jaw
   const upper = sculpt([
-    ell([0, 0.16, 0.24], [0.36, 0.34, 0.34], head, { lump: 0.01, freq: 9, groove: 0.3 }),
-    ...[-2, -1, 0, 1, 2].map((i) => ell([i * 0.14, 0.2, 0.24], [0.03, 0.36, 0.36], headD, { paint: true, k: 0.04 })),
-    ...both([ell([0.15, 0.2, 0.52], [0.11, 0.12, 0.08], "#1a0c04", { sub: true, k: 0.04 })]),
-    ell([0, 0.36, 0.36], [0.26, 0.05, 0.1], headD, { k: 0.05, rot: [-0.3, 0, 0] }),
+    ell([0, 0.16, 0.24], [0.38, 0.36, 0.36], head, { lump: 0.014, freq: 8, groove: 0.25, pbr: "shell" }),
+    // mottled green patches over orange pumpkin
+    ...[-1.5, -0.5, 0.5, 1.5].map((i) => ell([i * 0.16, 0.22, 0.18], [0.10, 0.22, 0.28], headD, { paint: true, k: 0.05 })),
+    ell([0, 0.34, 0.10], [0.22, 0.12, 0.22], headD, { paint: true, k: 0.06 }),
+    ell([0.18, 0.08, 0.30], [0.12, 0.10, 0.12], headHi, { paint: true, k: 0.04 }),
     ell([0, -0.08, 0.3], [0.32, 0.12, 0.3], "#2a0806", { sub: true, k: 0.03, pbr: "wet" }),
   ], 0.018);
   const crown = [0, 1, 2].map((i) => {
@@ -202,13 +206,18 @@ export function snapvineFid(): ModelDef {
     R(l, 1.2 + (i - 1) * 0.3, 0, (i - 1) * 0.5);
     return T(l, (i - 1) * 0.06, 0.46, 0.18);
   });
-  const eyes = [-1, 1].flatMap((s) => eye(0.105, "#ffcc20", "#100804", 66 + s, s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.15, 0.2, 0.52)));
+  // round yellow glow orbs (no angry lids)
+  const eyes = [-1, 1].flatMap((s) => {
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.11, 0.11, 0.08], "#ffcc20", { k: 0.04, pbr: "glow" })], 0.01), "#ffcc20", 0.02, 66 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.05], [0.04, 0.05, 0.02], "#100804", { k: 0.012 })], 0.008), "#100804", 0.01, 70 + s), "wet");
+    return [T(orb, s * 0.15, 0.22, 0.54), T(pupil, s * 0.15, 0.22, 0.54)];
+  });
   const tU = teethRow(7, 0.4, 0.07, 0.024, "#f0e4c0", -1, 2).map((g) => T(g, 0, 0.0, 0.48));
   const upperG = merge([upper, ...crown, ...eyes, ...tU]);
   const lower = sculpt([
-    ell([0, -0.08, 0.22], [0.3, 0.14, 0.3], head, { lump: 0.01, freq: 9 }),
+    ell([0, -0.08, 0.22], [0.32, 0.14, 0.3], head, { lump: 0.01, freq: 9, pbr: "shell" }),
     ell([0, 0.02, 0.26], [0.24, 0.08, 0.24], "#2a0806", { sub: true, k: 0.03, pbr: "wet" }),
-    ...[-1, 0, 1].map((i) => ell([i * 0.14, -0.1, 0.22], [0.03, 0.16, 0.32], headD, { paint: true, k: 0.04 })),
+    ...[-1, 0, 1].map((i) => ell([i * 0.14, -0.08, 0.20], [0.08, 0.10, 0.22], headD, { paint: true, k: 0.04 })),
   ], 0.018);
   const tL = teethRow(6, 0.34, 0.06, 0.022, "#e8dcb8", 1, 8).map((g) => T(g, 0, 0.0, 0.44));
   const lowerG = merge([lower, ...tL]);
