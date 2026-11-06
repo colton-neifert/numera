@@ -11,32 +11,37 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function glimmerbubFid(): ModelDef {
-  // GLIM_FID2: Bubble card — translucent cyan sphere, asymmetric eyes (one lit), jagged mouth, soft glow aura
+  // GLIM_FID2b: Bubble card — translucent cyan sphere, asymmetric eyes (one lit), jagged mouth, soft glow aura
   const bubble = "#70c8e8", bubbleL = "#a8e8f8", dark = "#2a1840", glow = "#e8f8ff";
   const CL = { lump: 0.002, freq: 6, pbr: "wet" as const };
 
   const body = sculpt([
-    ell([0, 0, 0], [0.42, 0.42, 0.42], bubble, { k: 0.1, ...CL }),
-    ell([0, 0.08, 0.05], [0.36, 0.34, 0.36], bubbleL, { paint: true, k: 0.09 }),
-    // specular highlight blob
-    ell([-0.12, 0.18, 0.28], [0.10, 0.08, 0.06], glow, { k: 0.03, pbr: "glow" }),
+    ell([0, 0, 0], [0.40, 0.40, 0.40], bubble, { k: 0.1, ...CL }),
+    ell([0, 0.06, 0.04], [0.34, 0.32, 0.34], bubbleL, { paint: true, k: 0.09 }),
+    // specular highlight
+    ell([-0.14, 0.16, 0.30], [0.10, 0.08, 0.06], glow, { k: 0.03, pbr: "glow" }),
     // cheek blush
-    ...both([ell([0.16, -0.06, 0.32], [0.07, 0.05, 0.04], "#d080a0", { k: 0.02 })]),
-    // jagged frown mouth
-    ell([0, -0.16, 0.36], [0.14, 0.04, 0.05], dark, { sub: true, k: 0.02 }),
+    ...both([ell([0.16, -0.08, 0.34], [0.08, 0.055, 0.04], "#d080a0", { k: 0.02 })]),
+    // jagged frown mouth — larger + forward (card scribble mouth)
+    ell([0, -0.20, 0.38], [0.18, 0.06, 0.07], dark, { k: 0.025 }),
+    ell([0, -0.20, 0.42], [0.14, 0.035, 0.045], "#140820", { sub: true, k: 0.02 }),
+    ...[-2, -1, 0, 1, 2].map((i) =>
+      ell([i * 0.035, -0.16, 0.42], [0.02, 0.025, 0.015], dark, { k: 0.01 })),
   ], 0.012);
 
-  // asymmetric eyes — left lit white, right dark (card)
+  // GLIM_FID2b: asymmetric eyes pushed forward (card: one lit, one dark)
   const eyes = [
-    T(surf(paint(new THREE.SphereGeometry(0.09, 12, 10), glow, 0.02, 2), "glow"), -0.12, 0.02, 0.34),
-    T(surf(paint(new THREE.SphereGeometry(0.04, 8, 6), "#a080e0", 0.02, 3), "glow"), -0.12, 0.02, 0.40),
-    T(surf(paint(new THREE.SphereGeometry(0.085, 12, 10), dark, 0.02, 4), "skin"), 0.12, 0.02, 0.34),
+    T(surf(paint(new THREE.SphereGeometry(0.10, 12, 10), glow, 0.02, 2), "glow"), -0.13, 0.04, 0.36),
+    T(surf(paint(new THREE.SphereGeometry(0.045, 8, 6), "#c0a0ff", 0.02, 3), "glow"), -0.13, 0.04, 0.44),
+    T(surf(paint(new THREE.SphereGeometry(0.095, 12, 10), dark, 0.02, 4), "skin"), 0.13, 0.04, 0.36),
+    T(surf(paint(new THREE.SphereGeometry(0.04, 8, 6), "#1a1028", 0.02, 5), "skin"), 0.13, 0.04, 0.42),
   ];
-  // soft outer aura (slightly larger translucent shell)
-  const aura = surf(paint(new THREE.SphereGeometry(0.50, 16, 12), "#80e0ff", 0.08, 5), "glow");
-  aura.translate(0, 0, 0);
+  // thin glow rim (not a covering shell)
+  const rim = sculpt([
+    ell([0, 0, 0], [0.46, 0.46, 0.46], "#80e0ff", { k: 0.08, pbr: "glow" }),
+  ], 0.02);
 
-  const bodyG = merge([aura, body, ...eyes]);
+  const bodyG = merge([rim, body, ...eyes]);
   // tiny fin nubs (pose expects wings)
   const wing = (s: number) => sculpt([
     ell([0, 0, 0], [0.10, 0.06, 0.14], bubbleL, { k: 0.04, ...CL }),
@@ -53,7 +58,7 @@ export function glimmerbubFid(): ModelDef {
 }
 
 export function blastbloomFid(): ModelDef {
-  // BLAST_FID2: Bomb Flower — connected leafy base + stem + red/cream striped bud, yellow eyes in petal slit
+  // BLAST_FID2b: Bomb Flower — connected leafy base + stem + red/cream striped bud, yellow eyes in petal slit
   const leaf = "#2e6a1e", leafDk = "#1a4010", stem = "#3a5a20";
   const red = "#c02828", cream = "#f0d8c0", eyeC = "#ffe040", dark = "#5a1010";
   const CL = { lump: 0.003, freq: 8, pbr: "cloth" as const };
@@ -69,8 +74,9 @@ export function blastbloomFid(): ModelDef {
   ], 0.012);
 
   const stalk = sculpt([
-    cone([0, 0, 0], [0, 0.32, 0], 0.08, 0.07, stem, { k: 0.03, ...CL }),
-    ell([0, 0.16, 0], [0.09, 0.05, 0.09], leaf, { paint: true, k: 0.025 }),
+    cone([0, 0, 0], [0, 0.55, 0], 0.09, 0.08, stem, { k: 0.03, ...CL }),
+    ell([0, 0.28, 0], [0.10, 0.06, 0.10], leaf, { paint: true, k: 0.025 }),
+    ell([0, 0.52, 0], [0.12, 0.08, 0.12], leafDk, { k: 0.035, ...CL }), // cup under bud
   ], 0.01);
 
   const bud = sculpt([
@@ -101,7 +107,7 @@ export function blastbloomFid(): ModelDef {
     parts: [
       { name: "base", geo: base, at: [0, 0, 0] },
       { name: "stem", geo: stalk, at: [0, 0.10, 0], parent: "base" },
-      { name: "body", geo: fruitG, at: [0, 0.48, 0], parent: "stem" },
+      { name: "body", geo: fruitG, at: [0, 0.54, 0], parent: "stem" }, // BLAST_FID2b: nest in stem cup
       { name: "jawU", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "jawL", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
