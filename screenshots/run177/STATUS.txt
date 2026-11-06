@@ -1,26 +1,34 @@
-Run 177 night block — 2026-11-05 ~8:20 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~8:22 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
 DONE this slice
-- HERO_BODY from-scratch rebuild PARKED for Payton eyes (NOT on LIVE)
-  - HERO_HEAD_K 0.93 → 0.65 (lock band 0.62–0.7; do NOT restore 0.93)
-  - Sturdy thighs/shins, below-knee folded boots, #3b2a20 trousers,
+- HERO_BODY from-scratch rebuild PARKED on visual-overhaul for Payton eyes (NOT on LIVE)
+  - HERO_HEAD_K 0.93 → 0.62 (lock band 0.62–0.7; do NOT restore 0.93)
+  - Sturdy thick legs (no stretch lengthen), below-knee folded boots, #3b2a20 trousers,
     cream #e8dcc4 sleeves, olive #4e5c36 tunic, draped #5a3d28 cape,
-    gold compass pendant (reads gold), smaller ears, bigger brown almonds,
-    relaxed A-pose, visible neck/collar
-  - SBS for Payton: screenshots/run177/hero-fid/side-full.png,
-    side-face.png, side-three.png, body-full.jpg, body-face.jpg,
-    body-three.jpg, body-ref.jpg, body-side.jpg
-  - Honest call: still shorter/chibi vs concept (not clearly better than
-    5a40b228 overlay). Per steering: needs Payton eyes before LIVE.
-    Hero WIP on visual-overhaul; LIVE stays 0ed9ec79 / 20261105T204441Z-0ed9ec7.
+    gold compass pendant, long pointed ears, brown almond eyes, sword in fist,
+    relaxed A-pose, visible neck/collar; CharLab clears itemsAway so blade draws
+  - SBS / overlay for Payton:
+      screenshots/run177/hero-fid/side-full.png
+      screenshots/run177/hero-fid/side-face.png
+      screenshots/run177/hero-fid/side-three.png
+      screenshots/run177/hero-fid/side-profile.png
+      screenshots/run177/hero-fid/overlay-silhouette.png
+      screenshots/run177/hero-fid/overlay-ref.jpg
+      screenshots/run177/hero-fid/body-full.jpg
+      screenshots/run177/hero-fid/body-face.jpg
+      screenshots/run177/hero-fid/body-three.jpg
+      screenshots/run177/hero-fid/body-side.jpg
+      screenshots/run177/hero-fid/body-ref.jpg
+  - Overlay: head silhouette close to concept; legs thicker/shorter (sturdy vs stretch).
+    Still slightly squat vs concept athletic — needs Payton eyes before LIVE.
+    LIVE stays 0ed9ec79 / 20261105T204441Z-0ed9ec7 (MASK_FID4 + GULL_FID3).
 
 CHECKS
-- tsc clean
-- npm test (this commit)
+- tsc / npm test: see follow-up commit note
 - LIVE unchanged — hero NOT deployed
 
-REMAINS (night → next)
+REMAINS (night → 2 AM)
 - Payton review of HERO_BODY park shots; ship only if he likes proportions
-- Maskedcolossus: arms/hood mass polish vs Giant Masked Man; refresh SBS
+- Maskedcolossus: arms/hood mass polish (MASK_FID5 WIP may be in parallel) + SBS
 - Gullbrig: face/hat mass polish vs Pirate card if soft; refresh SBS
 - Leftover HUD-fake → real-card SBS
