@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function gullbrigFid(): ModelDef {
-  // GULL_FID3: Pirate card — dual CURVED cutlasses held out/down, wider stance, navy coat + gold spaulders
+  // GULL_FID4: Pirate card — face/hat mass — dual CURVED cutlasses held out/down, wider stance, navy coat + gold spaulders
   const navy = "#1e2c48", navyD = "#121820", gold = "#d0a028", skin = "#d4a878", skinD = "#a87850";
   const belt = "#5a3a22", boot = "#1a1418", eyeW = "#f8f4ec";
   const CL = { lump: 0.002, freq: 10, pbr: "cloth" as const };
@@ -32,22 +32,26 @@ export function gullbrigFid(): ModelDef {
   ], 0.016);
 
   const head = sculpt([
-    ell([0, 0.0, 0.02], [0.26, 0.25, 0.24], skin, { k: 0.08, lump: 0.003, freq: 12 }),
-    ell([0, -0.1, 0.14], [0.2, 0.14, 0.16], skin, { k: 0.06 }),
-    ell([0, -0.02, 0.24], [0.13, 0.09, 0.09], skinD, { paint: true, k: 0.05 }),
-    // heavy brow + open gritted grin
-    ell([0, 0.1, 0.22], [0.2, 0.045, 0.07], skinD, { k: 0.03, rot: [-0.35, 0, 0] }),
-    ell([0, -0.14, 0.24], [0.14, 0.06, 0.08], "#140606", { sub: true, k: 0.025, pbr: "wet" }),
-    ell([0, -0.2, 0.18], [0.14, 0.05, 0.08], skinD, { paint: true, k: 0.03 }),
-    // wide flat pirate hat (short crown, big brim) + gold emblem
-    ell([0, 0.2, -0.02], [0.38, 0.035, 0.36], navyD, { k: 0.025, ...CL }),
-    ell([0, 0.28, -0.04], [0.2, 0.1, 0.18], navy, { k: 0.06, ...CL }),
-    ell([0, 0.24, 0.26], [0.045, 0.04, 0.025], gold, { k: 0.012, pbr: "metal" }),
+    // GULL_FID4: bigger simian face mass + heavy pirate hat (card)
+    ell([0, 0.02, 0.02], [0.3, 0.28, 0.28], skin, { k: 0.09, lump: 0.004, freq: 12 }),
+    ell([0, -0.12, 0.14], [0.24, 0.16, 0.18], skin, { k: 0.07 }),
+    ell([0, -0.02, 0.26], [0.15, 0.1, 0.1], skinD, { paint: true, k: 0.055 }),
+    // heavy brow shelf + gritted open grin
+    ell([0, 0.12, 0.24], [0.24, 0.055, 0.08], skinD, { k: 0.035, rot: [-0.4, 0, 0] }),
+    ell([0, -0.15, 0.26], [0.16, 0.07, 0.09], "#140606", { sub: true, k: 0.03, pbr: "wet" }),
+    ell([0, -0.22, 0.2], [0.16, 0.06, 0.09], skinD, { paint: true, k: 0.035 }),
+    // cheek / jaw bulk
+    ...both([ell([0.16, -0.05, 0.12], [0.09, 0.1, 0.1], skin, { k: 0.04 })]),
+    // wide flat pirate hat — thicker brim + taller crown + gold emblem
+    ell([0, 0.24, -0.02], [0.46, 0.05, 0.42], navyD, { k: 0.03, ...CL }),
+    ell([0, 0.22, 0.1], [0.42, 0.04, 0.3], navy, { k: 0.025, ...CL }),
+    ell([0, 0.34, -0.04], [0.24, 0.14, 0.22], navy, { k: 0.07, ...CL }),
+    ell([0, 0.28, 0.3], [0.055, 0.05, 0.03], gold, { k: 0.015, pbr: "metal" }),
   ], 0.012);
 
   const eyes = [-1, 1].flatMap((s) => [
-    T(surf(paint(new THREE.SphereGeometry(0.06, 10, 8), eyeW, 0.02, 3 + s), "skin"), s * 0.1, 0.04, 0.24),
-    T(surf(paint(new THREE.SphereGeometry(0.03, 8, 6), "#141010", 0.02, 5 + s), "skin"), s * 0.1, 0.04, 0.285),
+    T(surf(paint(new THREE.SphereGeometry(0.075, 10, 8), eyeW, 0.02, 3 + s), "skin"), s * 0.11, 0.05, 0.26),
+    T(surf(paint(new THREE.SphereGeometry(0.038, 8, 6), "#141010", 0.02, 5 + s), "skin"), s * 0.11, 0.05, 0.31),
   ]);
   const teeth: G[] = [];
   for (let i = 0; i < 6; i++) {

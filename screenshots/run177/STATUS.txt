@@ -1,34 +1,26 @@
-Run 177 night block — 2026-11-05 ~8:22 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~8:25 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice
-- HERO_BODY from-scratch rebuild PARKED on visual-overhaul for Payton eyes (NOT on LIVE)
-  - HERO_HEAD_K 0.93 → 0.62 (lock band 0.62–0.7; do NOT restore 0.93)
-  - Sturdy thick legs (no stretch lengthen), below-knee folded boots, #3b2a20 trousers,
-    cream #e8dcc4 sleeves, olive #4e5c36 tunic, draped #5a3d28 cape,
-    gold compass pendant, long pointed ears, brown almond eyes, sword in fist,
-    relaxed A-pose, visible neck/collar; CharLab clears itemsAway so blade draws
-  - SBS / overlay for Payton:
-      screenshots/run177/hero-fid/side-full.png
-      screenshots/run177/hero-fid/side-face.png
-      screenshots/run177/hero-fid/side-three.png
-      screenshots/run177/hero-fid/side-profile.png
-      screenshots/run177/hero-fid/overlay-silhouette.png
-      screenshots/run177/hero-fid/overlay-ref.jpg
-      screenshots/run177/hero-fid/body-full.jpg
-      screenshots/run177/hero-fid/body-face.jpg
-      screenshots/run177/hero-fid/body-three.jpg
-      screenshots/run177/hero-fid/body-side.jpg
-      screenshots/run177/hero-fid/body-ref.jpg
-  - Overlay: head silhouette close to concept; legs thicker/shorter (sturdy vs stretch).
-    Still slightly squat vs concept athletic — needs Payton eyes before LIVE.
-    LIVE stays 0ed9ec79 / 20261105T204441Z-0ed9ec7 (MASK_FID4 + GULL_FID3).
+DONE
+- HERO_BODY from-scratch rebuild PARKED (commit 9e21eedc) — NOT on LIVE
+  - HEAD_K 0.65 (lock 0.62–0.7), sturdy legs, knee boots, brown trousers,
+    cream sleeves, olive tunic, draped cape, gold pendant, bigger brown almonds
+  - Payton shots: /workspace/numera/screenshots/run177/hero-fid/side-full.png
+    side-face.png side-three.png body-full.jpg body-face.jpg body-three.jpg
+    body-ref.jpg body-side.jpg
+  - Still reads chibi vs concept → needs Payton eyes before LIVE
+- MASK_FID5 — heavier arms/hood/shoulders vs Giant Masked Man (committed, not LIVE)
+  - SBS: /workspace/numera/screenshots/run177/maskedcolossus-fid/side-by-side.png
+- GULL_FID4 — bigger simian face + thicker pirate hat mass (committed, not LIVE)
+  - SBS: /workspace/numera/screenshots/run177/gullbrig-fid/side-by-side.png
 
 CHECKS
-- tsc / npm test: see follow-up commit note
-- LIVE unchanged — hero NOT deployed
+- tsc clean; npm test 431/431
+- LIVE https://numera.hppth.com — STILL 20261105T204441Z-0ed9ec7 (0ed9ec79)
+  Reason: hero park is on HEAD; deploying would ship unfinished hero. No deploy tonight.
 
-REMAINS (night → 2 AM)
-- Payton review of HERO_BODY park shots; ship only if he likes proportions
-- Maskedcolossus: arms/hood mass polish (MASK_FID5 WIP may be in parallel) + SBS
-- Gullbrig: face/hat mass polish vs Pirate card if soft; refresh SBS
+REMAINS
+- Payton hero review → ship hero OR revert hero then deploy MASK/GULL (+hero-safe HEAD)
+- Maskedcolossus further silhouette if Payton wants (still softer than card)
+- Gullbrig further face/hat if still soft vs Pirate card
 - Leftover HUD-fake → real-card SBS
+- App Store–ready: no
