@@ -1,18 +1,26 @@
-Run 177 day block — 2026-11-05 ~2:45 PM CT (America/Chicago) — HARD STOP 3:00 CT (no new ships)
+Run 177 night block — 2026-11-05 ~8:20 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this final slice (~2:40–2:45 CT)
-- MASK_FID4 — Maskedcolossus legs sculpted SEPARATELY (no remesh blob into robe),
-  raised hem, wide short stance, bigger boots + knee/shin rings; refreshed SBS
-- GULL_FID3 — Gullbrig curved multi-segment cutlasses held out/down (Pirate card),
-  wider stance; refreshed SBS
-- Hero HERO_HEAD_K stays 0.93 — untouched
+DONE this slice
+- HERO_BODY from-scratch rebuild PARKED for Payton eyes (NOT on LIVE)
+  - HERO_HEAD_K 0.93 → 0.65 (lock band 0.62–0.7; do NOT restore 0.93)
+  - Sturdy thighs/shins, below-knee folded boots, #3b2a20 trousers,
+    cream #e8dcc4 sleeves, olive #4e5c36 tunic, draped #5a3d28 cape,
+    gold compass pendant (reads gold), smaller ears, bigger brown almonds,
+    relaxed A-pose, visible neck/collar
+  - SBS for Payton: screenshots/run177/hero-fid/side-full.png,
+    side-face.png, side-three.png, body-full.jpg, body-face.jpg,
+    body-three.jpg, body-ref.jpg, body-side.jpg
+  - Honest call: still shorter/chibi vs concept (not clearly better than
+    5a40b228 overlay). Per steering: needs Payton eyes before LIVE.
+    Hero WIP on visual-overhaul; LIVE stays 0ed9ec79 / 20261105T204441Z-0ed9ec7.
 
 CHECKS
-- tsc clean; npm test 431/431
-- LIVE https://numera.hppth.com — 20261105T204441Z-0ed9ec7 (HEAD 0ed9ec79)
+- tsc clean
+- npm test (this commit)
+- LIVE unchanged — hero NOT deployed
 
-REMAINS after 3 PM stop
-- Maskedcolossus: further silhouette polish vs Giant Masked Man (arms/hood mass;
-  card is waist-up so legs invent-to-match stocky biped)
-- Gullbrig: face/hat mass polish vs Pirate card if still soft
-- Any leftover HUD-fake→real-card SBS leftovers
+REMAINS (night → next)
+- Payton review of HERO_BODY park shots; ship only if he likes proportions
+- Maskedcolossus: arms/hood mass polish vs Giant Masked Man; refresh SBS
+- Gullbrig: face/hat mass polish vs Pirate card if soft; refresh SBS
+- Leftover HUD-fake → real-card SBS

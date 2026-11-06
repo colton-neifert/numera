@@ -66,6 +66,7 @@ function Light() {
     live.charView = false;
     live.hasSword = true;
     live.hasShield = true;
+    live.itemsAway = false; // Run 177 HERO_BODY: ensure sword draws in fist for SBS
     live.holding = (new URLSearchParams(window.location.search).get("hold") as typeof live.holding) ?? "sword";
     live.grounded = true;
     const anim = new URLSearchParams(window.location.search).get("anim");
@@ -130,11 +131,11 @@ function Light() {
 }
 
 const CAMS: Record<string, { p: [number, number, number]; t: [number, number, number]; fov: number }> = {
-  front: { p: [0, 1.25, -4.6], t: [0, 1.05, 0], fov: 30 },
-  face: { p: [0.12, 1.78, -1.35], t: [0, 1.68, 0], fov: 24 },
-  side: { p: [-4.6, 1.25, 0], t: [0, 1.05, 0], fov: 30 },
-  back: { p: [0.6, 1.5, 4.6], t: [0, 1.05, 0], fov: 30 },
-  three: { p: [-2.6, 1.5, -3.9], t: [0, 1.05, 0], fov: 30 },
+  front: { p: [0, 1.2, -4.8], t: [0, 1.0, 0], fov: 30 }, // Run 177 HERO_BODY short sturdy
+  face: { p: [0.1, 1.72, -1.45], t: [0, 1.62, 0], fov: 26 },
+  side: { p: [-4.8, 1.2, 0], t: [0, 1.0, 0], fov: 30 },
+  back: { p: [0.6, 1.4, 4.8], t: [0, 1.0, 0], fov: 30 },
+  three: { p: [-2.6, 1.35, -3.9], t: [0, 1.0, 0], fov: 30 },
   wide: { p: [0, 2.2, -11], t: [0, 1.1, 0], fov: 34 },
   top: { p: [0.3, 3.4, -1.1], t: [0, 1.4, 0], fov: 30 },
   headback: { p: [0.5, 1.75, 1.9], t: [0, 1.42, 0], fov: 30 },
