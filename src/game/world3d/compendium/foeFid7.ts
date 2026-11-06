@@ -167,7 +167,12 @@ export function rookbeakFid(): ModelDef {
     ...both([ell([0.035, 0.31, 0.62], [0.012, 0.012, 0.014], "#100808", { sub: true, k: 0.006 })]),
     ...both([ell([0.1, 0.38, 0.42], [0.1, 0.028, 0.05], "#0a0a10", { k: 0.03, rot: [0, 0, 0.5] })]),
   ], 0.014);
-  const eyes = [-1, 1].flatMap((s) => roundEye(0.06, "#ffd020", "#0a0a10", s, 4 + s).map((g) => T(R(g, 0, s * 0.62, 0), s * 0.13, 0.32, 0.42)));
+  // ROOK_FID3: round yellow glow eyes + pupils (Crow card — no angry lids)
+  const eyes = [-1, 1].flatMap((s) => {
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.075, 0.075, 0.055], "#ffd020", { k: 0.03, pbr: "glow" })], 0.01), "#ffd020", 0.02, 4 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.04], [0.028, 0.035, 0.018], "#0a0a10", { k: 0.01 })], 0.008), "#0a0a10", 0.01, 6 + s), "wet");
+    return [T(orb, s * 0.13, 0.32, 0.42), T(pupil, s * 0.13, 0.32, 0.42)];
+  });
   const teeth = [-1, 1].flatMap((s) => [0, 1, 2, 3, 4].flatMap((i) => {
     const t = surf(paint(horn(0.015, 0.055, 0, 4), "#fff4dc", 0.02, 50 + i), "tooth");
     R(t, Math.PI, 0, 0);
