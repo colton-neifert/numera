@@ -266,42 +266,77 @@ export function cragmawFid(): ModelDef {
 
 
 export function cragpupFid(): ModelDef {
-  // CRAGP_FID3: Dodongo Jr. — compact red pup, cream belly, cream horns, yellow eyes
-  const hide = "#c04020", dark = "#6a2010", belly = "#f0d8a0", eyeC = "#ffe020", horn = "#d8c8a0";
-  const CL = { lump: 0.004, freq: 8, pbr: "skin" as const };
+  // CRAGP_FID4: Dodongo Jr. — tan hide + royal-blue segmented shell (card), yellow eyes, no red pup
+  const hide = "#d4b078", hideD = "#a07848", belly = "#f0e0b8", shell = "#1e3a8a", shellL = "#2a4caa", shellD = "#142860";
+  const eyeC = "#ffe028", claw = "#3a2818";
+  const CL = { lump: 0.005, freq: 9, pbr: "skin" as const };
+  const SH = { lump: 0.004, freq: 7, pbr: "shell" as const };
 
+  // tan body + cream belly + stout legs with blue elbow plates
   const body = sculpt([
-    ell([0, 0.05, 0], [0.32, 0.26, 0.40], hide, { k: 0.09, ...CL }),
-    ell([0, -0.04, 0], [0.28, 0.18, 0.36], belly, { paint: true, k: 0.09 }),
-    ...[0.15, -0.05, -0.25].map((z) =>
-      cone([0, 0.26, z], [0, 0.42, z - 0.02], 0.055, 0.018, dark, { k: 0.02 })),
+    ell([0, 0.06, -0.02], [0.30, 0.22, 0.38], hide, { k: 0.08, ...CL }),
+    ell([0, -0.04, 0.02], [0.26, 0.14, 0.34], belly, { paint: true, k: 0.08 }),
+    // short pointed tail with blue tip
+    cone([0, 0.04, -0.36], [0, 0.02, -0.62], 0.08, 0.04, hide, { k: 0.03, ...CL }),
+    cone([0, 0.02, -0.58], [0, 0.0, -0.72], 0.045, 0.018, shell, { k: 0.02, ...SH }),
+    // front legs
     ...[-1, 1].flatMap((s) => [
-      cone([s * 0.20, -0.05, 0.18], [s * 0.24, -0.28, 0.22], 0.08, 0.07, hide, { k: 0.03, ...CL }),
-      ell([s * 0.24, -0.32, 0.26], [0.08, 0.055, 0.10], belly, { k: 0.025 }),
-      cone([s * 0.22, -0.02, -0.22], [s * 0.26, -0.26, -0.26], 0.09, 0.075, hide, { k: 0.03, ...CL }),
-      ell([s * 0.26, -0.30, -0.22], [0.085, 0.055, 0.11], belly, { k: 0.025 }),
+      cone([s * 0.18, -0.02, 0.22], [s * 0.22, -0.22, 0.28], 0.075, 0.06, hide, { k: 0.03, ...CL }),
+      // blue elbow plate (card)
+      ell([s * 0.20, -0.10, 0.24], [0.07, 0.06, 0.08], shell, { k: 0.025, ...SH }),
+      ell([s * 0.22, -0.28, 0.32], [0.075, 0.045, 0.09], hideD, { k: 0.02 }),
+      ell([s * 0.22, -0.30, 0.38], [0.04, 0.025, 0.035], claw, { k: 0.012 }),
+    ]),
+    // hind legs
+    ...[-1, 1].flatMap((s) => [
+      cone([s * 0.20, 0.0, -0.20], [s * 0.24, -0.22, -0.24], 0.085, 0.065, hide, { k: 0.03, ...CL }),
+      ell([s * 0.22, -0.08, -0.20], [0.07, 0.055, 0.07], shell, { k: 0.022, ...SH }),
+      ell([s * 0.24, -0.28, -0.20], [0.08, 0.045, 0.10], hideD, { k: 0.02 }),
+      ell([s * 0.24, -0.30, -0.14], [0.04, 0.025, 0.035], claw, { k: 0.012 }),
     ]),
   ], 0.012);
 
-  const head = sculpt([
-    ell([0, 0.02, 0.02], [0.22, 0.20, 0.24], hide, { k: 0.07, ...CL }),
-    ell([0, -0.04, 0.18], [0.12, 0.10, 0.14], dark, { k: 0.05, ...CL }),
-    ...both([ell([0.10, 0.10, 0.14], [0.07, 0.04, 0.07], dark, { k: 0.025 })]),
-    ...both([cone([0.12, 0.12, -0.02], [0.18, 0.28, -0.06], 0.04, 0.015, horn, { k: 0.015 })]),
-    ...[-1, 0, 1].map((i) =>
-      ell([i * 0.04, -0.06, 0.28], [0.02, 0.03, 0.015], "#f0e8d0", { k: 0.008 })),
+  // royal-blue segmented shell plates + white spine scutes
+  const shellPlates = sculpt([
+    ell([0, 0.28, 0.05], [0.28, 0.12, 0.22], shell, { k: 0.05, ...SH }),
+    ell([0, 0.26, -0.12], [0.30, 0.14, 0.20], shellL, { k: 0.05, ...SH }),
+    ell([0, 0.24, -0.28], [0.26, 0.12, 0.16], shellD, { k: 0.045, ...SH }),
+    // ridge seams
+    ell([0, 0.34, 0.0], [0.06, 0.04, 0.36], shellD, { paint: true, k: 0.03 }),
+    // white spine scutes (card)
+    ...[0.10, -0.02, -0.16, -0.28].map((z) =>
+      cone([0, 0.34, z], [0, 0.46, z - 0.01], 0.035, 0.012, "#f0ece0", { k: 0.012 })),
   ], 0.01);
 
+  // tan head + blue skull cap, yellow round eyes, open mouth
+  const head = sculpt([
+    ell([0, 0.02, 0.02], [0.20, 0.16, 0.22], hide, { k: 0.06, ...CL }),
+    // blue head plate / cap (card)
+    ell([0, 0.10, -0.02], [0.18, 0.10, 0.18], shell, { k: 0.05, ...SH }),
+    ell([0, 0.12, -0.08], [0.14, 0.08, 0.12], shellD, { paint: true, k: 0.04 }),
+    // snout
+    ell([0, -0.02, 0.20], [0.12, 0.10, 0.14], hideD, { k: 0.04, ...CL }),
+    ell([0, -0.04, 0.28], [0.10, 0.07, 0.08], hide, { k: 0.03 }),
+    // open mouth
+    ell([0, -0.06, 0.26], [0.09, 0.04, 0.08], "#6a1810", { sub: true, k: 0.02, pbr: "wet" }),
+    // tiny teeth
+    ...[-1, 0, 1].map((i) =>
+      ell([i * 0.035, -0.04, 0.32], [0.015, 0.02, 0.012], "#f0e8d0", { k: 0.006 })),
+    // tiny ear nubs (card)
+    ...both([ell([0.16, 0.10, -0.02], [0.03, 0.045, 0.03], hideD, { k: 0.015 })]),
+  ], 0.01);
+
+  // round yellow eyes + dark pupils (card — not sleepy slits)
   const eyes = [-1, 1].flatMap((s) => [
-    T(surf(paint(new THREE.SphereGeometry(0.055, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.10, 0.06, 0.20),
-    T(surf(paint(new THREE.BoxGeometry(0.04, 0.018, 0.015, 1, 1, 1), "#101010", 0.04, 4 + s), "skin"), s * 0.10, 0.06, 0.25),
+    T(surf(paint(new THREE.SphereGeometry(0.055, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.10, 0.06, 0.18),
+    T(surf(paint(new THREE.SphereGeometry(0.028, 8, 6), "#101010", 0.04, 4 + s), "wet"), s * 0.10, 0.06, 0.225),
   ]);
 
   return {
     height: 0.95,
     parts: [
-      { name: "body", geo: body, at: [0, 0.40, 0] },
-      { name: "head", geo: merge([head, ...eyes]), at: [0, 0.18, 0.40], parent: "body" },
+      { name: "body", geo: merge([body, shellPlates]), at: [0, 0.40, 0] },
+      { name: "head", geo: merge([head, ...eyes]), at: [0, 0.16, 0.42], parent: "body" },
     ],
   };
 }
