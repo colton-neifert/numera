@@ -34,14 +34,14 @@ function wizardFid(opts: {
     ell([0, 0.68, 0.26], [0.12, 0.1, 0.08], skinD, { paint: true, k: 0.05 }),
     ell([0, 0.78, 0.26], [0.16, 0.04, 0.08], skinD, { k: 0.03, rot: [-0.3, 0, 0] }),
     ell([0, 0.62, 0.28], [0.12, 0.07, 0.08], "#1a0a08", { sub: true, k: 0.03, pbr: "wet" }),
-    // tall floppy pointed hat
-    ell([0, 0.92, 0.0], [0.34, 0.06, 0.34], robeD, { k: 0.03, ...CL }),
-    cone([0, 0.92, -0.02], [0, 1.55, -0.18], 0.22, 0.04, robe, { k: 0.06, ...CL }),
-    ell([0, 1.35, -0.12], [0.1, 0.12, 0.1], robeL, { k: 0.05, ...CL }),
-    // hat band
-    ell([0, 0.95, 0.08], [0.24, 0.04, 0.22], accent, { k: 0.02, pbr: "metal" }),
-    ...[-1, 0, 1].map((i) =>
-      box([i * 0.12, 1.02, 0.18], [0.04, 0.07, 0.03], accent, { rad: 0.008, k: 0.012, pbr: "metal" })),
+    // HEX_FID3: taller floppy pointed hat (Wizzrobe card) — tip curls back
+    ell([0, 0.92, 0.0], [0.36, 0.055, 0.36], robeD, { k: 0.03, ...CL }),
+    cone([0, 0.92, -0.02], [0.05, 1.72, -0.28], 0.24, 0.035, robe, { k: 0.07, ...CL }),
+    ell([0.06, 1.55, -0.22], [0.09, 0.14, 0.09], robeL, { k: 0.05, ...CL }),
+    ell([0.08, 1.72, -0.30], [0.05, 0.06, 0.05], robe, { k: 0.03, ...CL }),
+    // hat band + gold buckle
+    ell([0, 0.95, 0.08], [0.26, 0.04, 0.24], accent, { k: 0.02, pbr: "metal" }),
+    ell([0, 0.96, 0.28], [0.05, 0.05, 0.03], gold, { k: 0.015, pbr: "metal" }),
   ], 0.014);
 
   const eyes = [-1, 1].flatMap((s) => [
@@ -122,7 +122,7 @@ export function tidemageFid(): ModelDef {
 }
 
 export function hexrobeFid(): ModelDef {
-  // HEX_FID2: Wizzrobe — purple tall hat + pale grin + glowing blue staff orb
+  // HEX_FID3: Wizzrobe — taller floppy purple hat + pale grin + glowing blue staff orb
   return wizardFid({
     robe: "#5a2a88", robeD: "#2a1048", robeL: "#7a48b0",
     skin: "#e8e0f0", skinD: "#c0b0d0", eyeGlow: "#ffb030",
