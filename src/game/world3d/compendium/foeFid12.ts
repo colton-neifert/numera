@@ -62,56 +62,38 @@ function windBand(turns: number, r0: number, r1: number, h: number, w: number, p
 }
 
 export function whirlgustFid(): ModelDef {
-  // Run 177 WHIRL_FID: Payton Tornado card — wide flat top (T), curved taper tip, soft blue/white bands, gold inner glow.
+  // WHIRL_FID2: Tornado card — soft blue/white funnel, flat crown, gold nest; NO face, NO brown debris.
   const H = 1.75;
   const bands: G[] = [];
-  // Wider top radius + stronger flare; more ribbon layers for fluid look.
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 10; i++) {
     bands.push(
       windBand(
-        2.4 + (i % 3) * 0.35,
-        0.03 + i * 0.008,
-        0.78 + (i % 2) * 0.22, // flatter, wider crown
-        H - (i % 4) * 0.08,
-        0.14 + (i % 3) * 0.05,
-        (i / 9) * Math.PI * 2,
-        i % 2 ? "#7ab0e8" : "#4a88d0",
-        i % 2 ? "#d8ecff" : "#a8d0f8",
+        2.5 + (i % 3) * 0.32,
+        0.028 + i * 0.007,
+        0.82 + (i % 2) * 0.2,
+        H - (i % 4) * 0.07,
+        0.12 + (i % 3) * 0.045,
+        (i / 10) * Math.PI * 2,
+        i % 2 ? "#9cc8f0" : "#6aa0e0",
+        i % 2 ? "#eef6ff" : "#c8e4ff",
       ),
     );
   }
-  // Cap disk at the top (card's flat swirl crown).
   const cap = sculpt([
-    ell([0, H - 0.02, 0], [0.72, 0.08, 0.72], "#3a78c0", { k: 0.08, lump: 0.02, freq: 6, groove: 0.4 }),
-    ell([0, H + 0.02, 0], [0.55, 0.05, 0.55], "#6aa8e0", { k: 0.06, lump: 0.015, freq: 5 }),
+    ell([0, H - 0.02, 0], [0.78, 0.07, 0.78], "#5a98d8", { k: 0.08, lump: 0.018, freq: 6, groove: 0.35 }),
+    ell([0, H + 0.02, 0], [0.58, 0.05, 0.58], "#8abef0", { k: 0.06, lump: 0.012, freq: 5 }),
   ], 0.02);
-  // Churning core — tip curves slightly; gold glow nest under the crown.
   const core = sculpt([
-    cone([0.04, 0.0, 0], [0, 0.55, 0.05], 0.03, 0.14, "#5a7690", { lump: 0.025, freq: 9, groove: 0.55 }),
-    cone([0, 0.55, 0.05], [0, 1.35, 0], 0.14, 0.42, "#6c88a2", { k: 0.1, lump: 0.035, freq: 7, groove: 0.55 }),
-    ell([0, 1.45, 0], [0.5, 0.1, 0.5], "#7f9ab2", { k: 0.1, lump: 0.025, freq: 7, groove: 0.4 }),
-    ell([0, 1.52, 0], [0.28, 0.1, 0.28], "#ffd878", { k: 0.06, pbr: "glow" }), // gold inner glow (card)
-    ell([0, 1.05, 0.28], [0.14, 0.07, 0.07], "#1a2230", { sub: true, k: 0.04 }),
+    cone([0.03, 0.0, 0], [0, 0.55, 0.04], 0.028, 0.13, "#7aa0c8", { lump: 0.02, freq: 9, groove: 0.45 }),
+    cone([0, 0.55, 0.04], [0, 1.35, 0], 0.13, 0.4, "#8ab0d8", { k: 0.1, lump: 0.028, freq: 7, groove: 0.45 }),
+    ell([0, 1.45, 0], [0.48, 0.09, 0.48], "#a0c4e8", { k: 0.1, lump: 0.02, freq: 7, groove: 0.35 }),
+    ell([0, 1.52, 0], [0.3, 0.11, 0.3], "#ffe090", { k: 0.06, pbr: "glow" }), // gold inner glow (card)
+    ell([0, 1.58, 0], [0.16, 0.06, 0.16], "#fff6c8", { k: 0.04, pbr: "glow" }),
   ], 0.028);
-  const eyes = [-1, 1].flatMap((s) => eye(0.05, "#ff3a1a", "#200404", 3 + s, s).map((g) => T(R(g, 0, s * 0.3, 0), s * 0.09, 1.05, 0.3)));
-  const debris = Array.from({ length: 11 }, (_, i) => {
-    const a = i * 2.15, y = 0.18 + (i / 11) * 1.45, r = 0.18 + (y / H) * 0.7;
-    return T(
-      R(
-        paint(i % 3 ? leaf(0.11, 0.055, 0.01, i % 2 ? "#6a8a30" : "#8a6a30") : blob(0.045, 0.035, 0.045, i, 0.2), i % 3 ? (i % 2 ? "#6a8a30" : "#8a6a30") : "#7a6a58", 0.1, 40 + i),
-        i,
-        a,
-        i * 0.7,
-      ),
-      Math.cos(a) * r,
-      y,
-      Math.sin(a) * r,
-    );
-  });
   return {
     height: 2.0,
     parts: [
-      { name: "body", geo: merge([core, cap, ...eyes, ...debris]), at: [0, 0, 0] },
+      { name: "body", geo: merge([core, cap]), at: [0, 0, 0] },
       { name: "swirl", geo: merge(bands), at: [0, 0, 0], parent: "body", glass: true },
       { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" },
