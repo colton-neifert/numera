@@ -12,7 +12,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function wrapwalkerFid(): ModelDef {
-  // WRAP_FID3: Gibdo — no chest X, shoulder wrap pads, thinner waist, layered wrap bands
+  // WRAP_FID4: Gibdo — larger recessed glow eyes; no chest X, shoulder pads, thin waist
   const wrap = "#e8dcc0", wrapD = "#c8b898", stain = "#a89060", brown = "#5a3a22";
   const CL = { lump: 0.004, freq: 8, pbr: "cloth" as const };
 
@@ -39,17 +39,21 @@ export function wrapwalkerFid(): ModelDef {
     ell([0, 0.2, -0.04], [0.28, 0.18, 0.26], wrapD, { k: 0.07, ...CL }),
     // loose wrap tassels
     ...both([cone([0.22, 0.15, -0.05], [0.34, -0.05, -0.1], 0.05, 0.02, wrap, { k: 0.025, ...CL })]),
-    // big yellow glow eye sockets
+    // WRAP_FID4: deeper eye sockets for recessed glow
     ...both([
-      ell([0.12, 0.08, 0.28], [0.12, 0.12, 0.06], "#1a0a08", { k: 0.025, pbr: "skin" }),
+      ell([0.12, 0.08, 0.28], [0.14, 0.14, 0.08], "#1a0a08", { k: 0.03, pbr: "skin" }),
     ]),
     // wide open grin
     ell([0, -0.12, 0.28], [0.18, 0.1, 0.1], "#140808", { sub: true, k: 0.035, pbr: "wet" }),
     ell([0, -0.2, 0.22], [0.16, 0.08, 0.1], wrapD, { paint: true, k: 0.04 }),
   ], 0.012);
 
-  const eyes = [-1, 1].map((s) =>
-    T(surf(paint(new THREE.SphereGeometry(0.07, 10, 8), "#ffb020", 0.02, 3 + s), "glow"), s * 0.11, 0.08, 0.28));
+  // WRAP_FID4: larger yellow glow eyes sitting forward in deep sockets (Gibdo card)
+  const eyes = [-1, 1].flatMap((s) => {
+    const orb = T(surf(paint(new THREE.SphereGeometry(0.1, 10, 8), "#ffc028", 0.02, 3 + s), "glow"), s * 0.12, 0.08, 0.30);
+    const hi = T(surf(paint(new THREE.SphereGeometry(0.03, 8, 6), "#fff4c8", 0.01, 5 + s), "glow"), s * 0.12 + 0.025, 0.1, 0.36);
+    return [orb, hi];
+  });
   const teeth: G[] = [];
   for (let i = 0; i < 6; i++) {
     const u = (i / 5) - 0.5;
