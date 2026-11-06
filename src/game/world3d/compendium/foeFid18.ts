@@ -314,3 +314,51 @@ export function sentinelnightFid(): ModelDef {
     parts: [{ name: "body", geo: merge([body, ...eyes]), at: [0, 0.55, 0] }],
   };
 }
+
+
+export function bombletFid(): ModelDef {
+  // BOMB_FID2: Mini Bomb card — glossy purple sphere, gold fuse cap, lit spark, orange eyes, jagged mouth, flame tail, tiny feet
+  const shell = "#5a2880", shellL = "#7a40a0", dark = "#1a0c28", gold = "#c8a040";
+  const eyeC = "#ff8020", foot = "#3a2418", flame = "#ff7020", flameHi = "#ffe060";
+  const CL = { lump: 0.003, freq: 8, pbr: "wet" as const };
+
+  const body = sculpt([
+    ell([0, 0.05, 0], [0.32, 0.30, 0.32], shell, { k: 0.09, ...CL }),
+    ell([-0.08, 0.14, 0.12], [0.14, 0.12, 0.12], shellL, { paint: true, k: 0.06 }),
+    // gold fuse cap
+    ell([0, 0.32, 0], [0.12, 0.06, 0.12], gold, { k: 0.03, pbr: "metal" }),
+    // fuse wick
+    cone([0.02, 0.36, 0], [0.08, 0.52, 0.04], 0.02, 0.015, "#2a2010", { k: 0.01, pbr: "leather" }),
+    ell([0.09, 0.54, 0.05], [0.05, 0.06, 0.05], "#80e060", { k: 0.015, pbr: "glow" }),
+    // mouth cavity
+    ell([0, -0.06, 0.28], [0.16, 0.07, 0.08], dark, { k: 0.03 }),
+    ell([0, -0.06, 0.30], [0.13, 0.05, 0.05], "#0a0410", { sub: true, k: 0.025 }),
+    // flame tail
+    ell([0, -0.02, -0.34], [0.08, 0.07, 0.12], flame, { k: 0.04, pbr: "glow" }),
+    ell([0, 0.04, -0.44], [0.05, 0.08, 0.08], flameHi, { k: 0.03, pbr: "glow" }),
+    // tiny feet
+    ...[-1, 1].map((s) =>
+      ell([s * 0.12, -0.28, 0.08], [0.06, 0.05, 0.10], foot, { k: 0.025, pbr: "leather" })),
+  ], 0.011);
+
+  const eyes = [-1, 1].map((s) =>
+    T(surf(paint(new THREE.SphereGeometry(0.05, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.11, 0.08, 0.28));
+  const teeth: G[] = [];
+  for (let i = 0; i < 5; i++) {
+    const u = (i / 4) - 0.5;
+    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.028, 0.035, 0.02, 1, 1, 1), "#f0c860", 0.04, 10 + i), "tooth"), u * 0.16, -0.03, 0.30));
+  }
+  const stub = () => sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], shell, { k: 0.005 })], 0.02);
+
+  return {
+    height: 0.72,
+    parts: [
+      { name: "body", geo: merge([body, ...eyes, ...teeth]), at: [0, 0.35, 0] },
+      { name: "legL", geo: stub(), at: [0, 0, 0], parent: "body" },
+      { name: "legR", geo: stub(), at: [0, 0, 0], parent: "body" },
+      { name: "head", geo: stub(), at: [0, 0, 0], parent: "body" },
+      { name: "armL", geo: stub(), at: [0, 0, 0], parent: "body" },
+      { name: "armR", geo: stub(), at: [0, 0, 0], parent: "body" },
+    ],
+  };
+}
