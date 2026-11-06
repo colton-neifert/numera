@@ -32,7 +32,7 @@ export function reedscaleFid(): ModelDef {
   // ---- head (pivot at the neck top): long flat-topped snout reaching forward, jaw hanging open
   const head = sculpt([
     ell([0, 0.06, -0.02], [0.15, 0.13, 0.17], SC, { lump: 0.004, freq: 22, groove: 0.3 }),
-    cone([0, 0.06, 0.04], [0, 0.02, 0.48], 0.13, 0.07, SC, { k: 0.06, lump: 0.003, freq: 26, groove: 0.3 }), // REED_FID2: thicker croc snout
+    cone([0, 0.06, 0.04], [0, 0.0, 0.52], 0.12, 0.055, SC, { k: 0.06, lump: 0.003, freq: 26, groove: 0.3 }), // REED_FID3: longer flatter croc snout
     ...both([ell([0.08, 0.13, 0.08], [0.06, 0.04, 0.07], SCD, { k: 0.04 })]), // brow ridges
     ...both([ell([0.035, 0.07, 0.42], [0.016, 0.012, 0.014], "#100806", { sub: true, k: 0.01 })]), // nostrils
     cone([0, -0.07, 0.02], [0, -0.13, 0.44], 0.09, 0.05, SC, { k: 0.05 }), // lower jaw (open)
@@ -59,10 +59,10 @@ export function reedscaleFid(): ModelDef {
     // leather vest: open front over the scaly belly, dark trim
     ...both([ell([0.1, 0.5, 0.02], [0.13, 0.18, 0.14], VEST, { k: 0.015, pbr: "leather", rot: [0.35, 0, 0], lump: 0.003, freq: 34, groove: 0.4 })]),
     ell([0, 0.52, -0.06], [0.22, 0.2, 0.13], VEST, { k: 0.015, pbr: "leather", rot: [0.35, 0, 0] }),
-    // REED_FID2: cream chest + white bandage wrap + gold buckle (card)
-    ell([0, 0.44, 0.14], [0.12, 0.22, 0.10], "#e8e0c8", { paint: true, k: 0.02 }),
-    ell([0, 0.36, 0.16], [0.14, 0.10, 0.08], "#f4f0e0", { paint: true, k: 0.02, pbr: "cloth" }), // wrap band
-    ell([0, 0.28, 0.15], [0.13, 0.06, 0.07], "#e8e0c8", { paint: true, k: 0.015, pbr: "cloth" }),
+    // REED_FID3: cream chest + discrete white bandage strips (card — not one solid white blob)
+    ell([0, 0.44, 0.14], [0.11, 0.20, 0.09], "#e8e0c8", { paint: true, k: 0.02 }),
+    ...[0.52, 0.44, 0.36, 0.28].map((y, i): Prim =>
+      ell([0, y, 0.155], [0.13 + (i % 2) * 0.02, 0.035, 0.07], i % 2 ? "#f8f4e8" : "#e8e0c8", { paint: true, k: 0.015, pbr: "cloth" })),
     ...both([cone([0.09, 0.36, 0.15], [0.07, 0.62, 0.12], 0.012, 0.012, VESTD, { paint: true, k: 0.01 })]),
     box([0, 0.17, 0.0], [0.16, 0.035, 0.13], VESTD, { rad: 0.02, k: 0.015, pbr: "leather" }), // belt
     ell([0, 0.17, 0.13], [0.05, 0.05, 0.02], "#d4a028", { k: 0.01, pbr: "metal" }), // gold buckle
