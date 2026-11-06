@@ -26,9 +26,13 @@ function spiderFid(p: SpiderPal): ModelDef {
   // body: cephalothorax + face, a big abdomen with markings, chelicerae with fangs, short pedipalps
   const marks: Prim[] = [];
   if (p.markKind === "chevron") for (let i = 0; i < 4; i++) marks.push(...both([ell([0.12 - i * 0.02, 0.36 - i * 0.03, -0.18 - i * 0.14], [0.11, 0.05, 0.04], p.mark, { paint: true, k: 0.03, rot: [0, 0.6, 0] })]));
-  if (p.markKind === "spots") for (let i = 0; i < 7; i++) {
-    const a = i * 2.39, r = 0.12 + (i % 3) * 0.08;
-    marks.push(ell([Math.cos(a) * r, 0.38 - r * 0.4, -0.32 + Math.sin(a) * r], [0.06, 0.06, 0.06], p.mark, { paint: true, k: 0.03 }));
+  if (p.markKind === "spots") {
+    // BROOD_FID2: denser brighter orange gem spots (Giant Spider card)
+    for (let i = 0; i < 12; i++) {
+      const a = i * 2.15, r = 0.10 + (i % 4) * 0.07;
+      const sz = 0.055 + (i % 3) * 0.015;
+      marks.push(ell([Math.cos(a) * r, 0.40 - r * 0.35, -0.28 + Math.sin(a) * r], [sz, sz * 0.85, sz], p.mark, { paint: true, k: 0.025, pbr: "glow" }));
+    }
   }
   if (p.markKind === "skull") {
     // HANG_FID2d: raised Skulltula FACE on abdomen rear (-Z), like GILD — cream plate + sockets + grin
@@ -92,7 +96,7 @@ function spiderFid(p: SpiderPal): ModelDef {
 export const webskitterFid = () =>
   spiderFid({ body: "#5a3a22", abdo: "#3e2a1a", mark: "#a06a30", face: "#7a7468", leg: "#5a3a22", band: "#3a2414", tip: "#1e140c", eye: "#ffc020", abdoPbr: "chitin", legPbr: "fur", hair: 1, size: 1.55, bodyY: 0.6, legLen: 0.95, fangs: 1.2, markKind: "chevron" });
 export const broodweaverFid = () =>
-  spiderFid({ body: "#7a4a22", abdo: "#5a3014", mark: "#e08a2a", face: "#8a5a30", leg: "#7a4a22", band: "#d08030", tip: "#2a180c", eye: "#ffd030", abdoPbr: "fur", legPbr: "fur", hair: 1.6, size: 1.95, bodyY: 0.72, legLen: 0.95, fangs: 1.6, markKind: "spots" });
+  spiderFid({ body: "#7a4a22", abdo: "#5a3014", mark: "#ff9020", face: "#8a5a30", leg: "#7a4a22", band: "#d08030", tip: "#2a180c", eye: "#ffd030", abdoPbr: "fur", legPbr: "fur", hair: 1.6, size: 1.95, bodyY: 0.72, legLen: 0.95, fangs: 1.6, markKind: "spots" }); // BROOD_FID2
 export const hangspinnerFid = () =>
   spiderFid({ body: "#1e1a22", abdo: "#141018", mark: "#e8d8b0", face: "#2a2430", leg: "#1e1a22", band: "#3a3040", tip: "#0c0a0e", eye: "#ffb020", abdoPbr: "shell", legPbr: "chitin", hair: 0, size: 1.5, bodyY: 0.65, legLen: 1.0, fangs: 1.15, markKind: "skull" }); // HANG_FID2
 
