@@ -9,6 +9,8 @@ Priority Mask/Gull/Snapfin + hulk bosses:
 - BOULD_FID2: mossy shell + orange eyes + thick legs
 - MAGMA_FID3: charcoal basalt + thick lava + round orange eyes
 - RUBBLE_FID2: chest socket void + jagged grey
+- COIL_FID2: thicker coil + dark camo bands
+- BRAMBLE_FID2: dark eyes + denser thorns
 
 Earlier tonight (~8:40–9:30 CT): MASK_FID9/9b, GULL_FID8/8b, soft-foe sculpt wave, IRON_FID3, SNAPF_FID3c
 
@@ -23,7 +25,7 @@ REMAINS (night → 2 AM / later)
 - Payton review HERO_BODY before any hero ship
 - Ship creature polish to LIVE only after hero cleared OR hero reverted off tip
 - Optional: further Mask/Gull/Snapfin fine-tune vs concept
-- Hulk remains: Thornhulk, Cairn Titan, Brambleback, Coilcrusher polish
+- Hulk remains: Thornhulk, Cairn Titan polish
 - Leftover HUD-fake→real-card SBS
 
 SBS paths
@@ -34,7 +36,9 @@ SBS paths
 - screenshots/run177/boulderback-fid/
 - screenshots/run177/magmahulk-fid/
 - screenshots/run177/rubblehulk-fid/
+- screenshots/run177/coilcrusher-fid/
+- screenshots/run177/brambleback-fid/
 
-HEAD tip: 6892f6b6
+HEAD tip: cfce4079
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
