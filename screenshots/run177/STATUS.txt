@@ -1,21 +1,19 @@
-Run 177 night block — 2026-11-05 ~10:06 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~10:09 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice (~9:43–10:06 CT)
-Priority queue COMPLETE + extras:
-- MASK_FID10b/11, GULL_FID9, SNAPF_FID4c/4d
-- Hulks: IRON_FID4b, BOULD_FID2, MAGMA_FID3, RUBBLE_FID2, COIL_FID2,
-  BRAMBLE_FID2, THORN_FID2, CAIRN_FID2
-- Extras: GLOOM_FID5, HISS_FID3
-- HUD-fake→real-card already REAL for tracked set
+DONE (~9:43–10:09 CT) night executor
+Priority COMPLETE:
+MASK_FID10b/11, GULL_FID9, SNAPF_FID4c/4d
+Hulks: IRON_FID4b BOULD_FID2 MAGMA_FID3 RUBBLE_FID2 COIL_FID2
+       BRAMBLE_FID2 THORN_FID2 CAIRN_FID2
+Extras: GLOOM_FID5 HISS_FID3 CRAG_FID4 GLOW_FID3
+HUD-fake→real-card already REAL for tracked set
 
-CHECKS: tsc clean; npm 431/431; LIVE unchanged 20261105T204441Z-0ed9ec7
-HERO_BODY parked HERO_HEAD_K=0.62 — NOT deploying. No push.
+CHECKS: tsc clean; npm 431/431
+LIVE unchanged 20261105T204441Z-0ed9ec7 — NOT deploying (HERO_BODY parked)
+HERO_HEAD_K=0.62 lock. No push.
 
-REMAINS → 2 AM
-- Payton HERO_BODY review before ship
-- Optional further soft-foe FID (cragmaw/glowgulper/etc.)
-- LIVE ship only after hero cleared OR reverted off tip
+REMAINS → 2 AM: optional more soft-foe FID; Payton HERO review before LIVE
 
-HEAD tip: 44bcba69
+HEAD tip: 2e3e802d
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
