@@ -1,3 +1,26 @@
+Run 177 day block — 2026-11-06 ~9:50 AM CT (America/Chicago) — hard stop 3:00 PM CT
+
+DONE (~9:38–9:50 AM CT) day executor — SNAPF_FID6
+  SNAPF_FID6  tall Fish-card raptor: standing height BAKED into mesh (flyer pose
+              was zeroing body.y and burying legs → false chibi). Thick digitigrade
+              Z-legs with cream shin wraps + orange claws, bigger head, pink tongue,
+              cream belly. Fresh SBS under screenshots/run177/snapfin-fid/.
+
+CHECKS: tsc clean; npm 431/431
+LIVE unchanged 20261105T204441Z-0ed9ec7 — NOT deploying (HERO_BODY parked)
+HERO_HEAD_K=0.62. No push. src commit-clean aside from this FID.
+
+REMAINS for day block:
+  - Payton HERO_BODY review (HEAD_K=0.62) before any LIVE deploy
+  - Optional moss polish (if time after SNAPF)
+  - Soft-foe FID largely caught up
+
+HEAD tip: 3ebbccec
+HERO_HEAD_K: 0.62
+LIVE: 20261105T204441Z-0ed9ec7
+
+---
+
 Run 177 night block — 2026-11-06 ~12:56 AM CT (America/Chicago) — hard stop 2:00 AM CT
 
 DONE (~12:42–12:56 AM CT) night executor resume — soft-foe / boss FID polish
