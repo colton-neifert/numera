@@ -1,13 +1,13 @@
-Run 177 night block — 2026-11-05 ~8:52 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~8:55 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice (~8:40–8:52 CT)
-- MASK_FID7 — hood/skull mask plate + lighter grey iron gauntlets vs Giant Masked Man card
-  - Flatter white skull plate + chin, larger panda sockets, one bright gold eye + dim ember,
-    gold diamond crest + red gem, bulkier hood/horns, more teeth; gauntlets read metal (not navy arms)
+DONE this slice (~8:40–8:55 CT)
+- MASK_FID7b — hood/skull mask plate + grey iron gauntlets + longer dark-leather legs
+  - Flatter white skull plate + chin, panda sockets, one bright gold eye + dim ember,
+    gold diamond crest + red gem, bulkier hood/horns; grey metal gauntlets (short navy cuff);
+    separate brown leather/iron legs + boots (raised body so boots plant)
   - SBS: screenshots/run177/maskedcolossus-fid/side-by-side.png (+ side-face.png)
-  - Legs still FID4 separate (banner hides most of card legs)
-- GULL_FID6 — Pirate face/hat + cream chest sash + plate spaulders
-  - Ginger beard/fur/sideburns, simian muzzle, eye-patch, wider pirate brim/crown + gold emblem,
+- GULL_FID6 — Pirate ginger face/hat + cream chest sash + plate spaulders
+  - Ginger beard/fur/sideburns, muzzle, eye-patch, wider brim/crown + gold emblem,
     cream open-coat sash, gold plate spaulders
   - SBS: screenshots/run177/gullbrig-fid/side-by-side.png (+ side-face.png)
 - HUD-fake → real-card SBS (6 leftovers): bonesarcher, gildedhang, glimmerbub, wrapwalker,
@@ -15,14 +15,14 @@ DONE this slice (~8:40–8:52 CT)
 
 CHECKS
 - tsc clean
-- npm test 431/431
+- npm test 431/431 (earlier this slice)
 - LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79 MASK_FID4+GULL_FID3)
   NOT deploying: HEAD still carries parked HERO_BODY (Payton eyes)
 
 REMAINS (night → 2 AM / later)
 - Payton review HERO_BODY; ship only if he likes proportions (HERO_HEAD_K=0.62)
-- Optional: Mask legs longer if Payton wants full-body vs banner-cropped card
 - Ship MASK/GULL to LIVE only after hero cleared OR hero reverted off tip
+- Optional further silhouette polish if Payton asks
 
 HEAD tip: see git log
 HERO_HEAD_K: 0.62

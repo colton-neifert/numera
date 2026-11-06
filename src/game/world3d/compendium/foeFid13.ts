@@ -24,7 +24,7 @@ export function maskedcolossusFid(): ModelDef {
     ell([0, 0.95, 0], [0.40, 0.24, 0.30], navy, { k: 0.08, ...CL }), // MASK_FID5: broader shoulders
     ell([0, 0.55, 0.02], [0.40, 0.26, 0.32], navyD, { paint: true, k: 0.12 }),
     // short flap hem just below belt (not a long skirt that swallows legs)
-    ell([0, 0.34, 0.02], [0.32, 0.05, 0.28], navy, { k: 0.04, ...CL }),
+    ell([0, 0.36, 0.02], [0.30, 0.045, 0.26], navy, { k: 0.04, ...CL }), // raised hem for leg read
     // gold X harness across chest
     box([0.0, 0.85, 0.28], [0.22, 0.035, 0.03], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, 0.55] }),
     box([0.0, 0.85, 0.28], [0.22, 0.035, 0.03], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, -0.55] }),
@@ -36,20 +36,20 @@ export function maskedcolossusFid(): ModelDef {
     ell([0.12, 0.42, 0.32], [0.05, 0.05, 0.03], gold, { k: 0.015, pbr: "metal" }),
   ], 0.016);
 
-  // MASK_FID4: legs sculpted SEPARATELY then merge()'d — remeshing into body was the bean silhouette
+  // MASK_FID7b: legs SEPARATE — dark leather/iron (not navy) so they read against the robe
   const legs = sculpt([
     ...[-1, 1].flatMap((s) => [
-      // thick thighs, WIDE stance so crotch gap reads against card silhouette
-      cone([s * 0.30, 0.30, 0.02], [s * 0.36, -0.02, 0.06], 0.16, 0.14, navyD, { k: 0.03, ...CL }),
-      // shins angled slightly out
-      cone([s * 0.36, -0.02, 0.06], [s * 0.40, -0.38, 0.10], 0.135, 0.125, navy, { k: 0.028, ...CL }),
-      // knee + shin plate rings (break the navy cylinder)
-      ell([s * 0.36, -0.02, 0.10], [0.13, 0.08, 0.13], iron, { k: 0.025, pbr: "metal" }),
-      ell([s * 0.38, -0.18, 0.08], [0.14, 0.045, 0.14], gold, { paint: true, k: 0.02 }),
+      // thick thighs, WIDE stance — dark leather
+      cone([s * 0.28, 0.32, 0.02], [s * 0.34, -0.06, 0.06], 0.155, 0.135, "#2a2018", { k: 0.03, pbr: "leather" }),
+      // longer shins angled out
+      cone([s * 0.34, -0.06, 0.06], [s * 0.42, -0.52, 0.12], 0.13, 0.12, "#1a1410", { k: 0.028, pbr: "leather" }),
+      // knee + shin plate rings
+      ell([s * 0.34, -0.06, 0.10], [0.13, 0.08, 0.13], iron, { k: 0.025, pbr: "metal" }),
+      ell([s * 0.38, -0.28, 0.10], [0.14, 0.045, 0.14], gold, { paint: true, k: 0.02 }),
       // big forward boots planted wide
-      ell([s * 0.40, -0.46, 0.18], [0.17, 0.12, 0.28], iron, { k: 0.04, pbr: "metal" }),
-      ell([s * 0.40, -0.32, 0.08], [0.15, 0.05, 0.15], gold, { paint: true, k: 0.02 }),
-      ell([s * 0.40, -0.22, 0.06], [0.135, 0.04, 0.135], ironD, { paint: true, k: 0.02 }),
+      ell([s * 0.42, -0.62, 0.20], [0.18, 0.13, 0.30], iron, { k: 0.04, pbr: "metal" }),
+      ell([s * 0.42, -0.48, 0.10], [0.15, 0.05, 0.15], gold, { paint: true, k: 0.02 }),
+      ell([s * 0.42, -0.38, 0.08], [0.135, 0.04, 0.135], ironD, { paint: true, k: 0.02 }),
     ]),
   ], 0.01);
 
@@ -116,5 +116,5 @@ export function maskedcolossusFid(): ModelDef {
 
   // attach at shoulder edge of broadened torso (was -0.58 float)
   const bodyG = merge([body, legs, T(merge([head, ...eyes, ...teeth]), 0, 1.22, 0.02), T(arm(-1), -0.42, 0.98, 0.02), T(arm(1), 0.42, 0.98, 0.02)]);
-  return { height: 2.65, parts: [{ name: "body", geo: bodyG, at: [0, 0.52, 0] }] };
+  return { height: 2.85, parts: [{ name: "body", geo: bodyG, at: [0, 0.68, 0] }] }; // MASK_FID7b: raise for longer boots
 }
