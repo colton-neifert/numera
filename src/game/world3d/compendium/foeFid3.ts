@@ -160,9 +160,10 @@ export function hopperFid(kind: "hopplegs" | "emberhop"): ModelDef {
   // EMBER_FID2: larger Fire Tektite glow eyes
   const eyes = ember
     ? [-1, 1].flatMap((s) => {
-        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.13, 0.13, 0.09], pal.eye, { k: 0.04, pbr: "glow" })], 0.01), pal.eye, 0.02, 6 + s), "glow");
-        const pupil = surf(paint(sculpt([ell([0, 0, 0.055], [0.04, 0.06, 0.022], pal.pupil, { k: 0.015 })], 0.008), pal.pupil, 0.01, 8 + s), "wet");
-        return [T(orb, s * 0.18, 0.07, 0.44), T(pupil, s * 0.18, 0.07, 0.44)];
+        // EMBER_FID3: even larger Fire Tektite glow eyes + clear pupils
+        const orb = surf(paint(sculpt([ell([0, 0, 0], [0.145, 0.145, 0.1], pal.eye, { k: 0.04, pbr: "glow" })], 0.01), pal.eye, 0.02, 6 + s), "glow");
+        const pupil = surf(paint(sculpt([ell([0, 0, 0.06], [0.045, 0.065, 0.025], pal.pupil, { k: 0.015 })], 0.008), pal.pupil, 0.01, 8 + s), "wet");
+        return [T(orb, s * 0.19, 0.08, 0.45), T(pupil, s * 0.19, 0.08, 0.45)];
       })
     : [-1, 1].flatMap((s) => {
         // HOP_FID3: flatter disc eyes (less ball-pop) + white specular like card
