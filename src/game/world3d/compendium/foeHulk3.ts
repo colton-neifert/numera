@@ -370,11 +370,12 @@ export function thornhulk3(): ModelDef {
   const plate = stone([0, 0.5 * s, 0.52 * s], [0.14, 0.12, 0.05], 60, "#6a4a2a", { detail: 1 });
   const emblem = stone([0, 0.5 * s, 0.56 * s], [0.09, 0.1, 0.04], 61, "#ffd040", { pbr: "glow", detail: 1 });
   const eyeSocket = stone([0, 0.54 * s, 0.58 * s], [0.035, 0.028, 0.02], 62, "#1a1008", { detail: 1 });
+  // THORN_FID2: larger yellow eyes + clearer chest emblem (Plant Golem card)
   return hulk3({
     ...g,
     kit,
     seed: 23,
-    eye: { col: "#ffe050", x: 0.1 * s, y: 0.055 * s, z: 0.25 * s, r: 0.05 },
+    eye: { col: "#ffe050", x: 0.11 * s, y: 0.06 * s, z: 0.26 * s, r: 0.07 },
     extra: { body: [plate, emblem, eyeSocket], head: nubs },
   });
 }
