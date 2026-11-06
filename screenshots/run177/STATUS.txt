@@ -1,13 +1,12 @@
-Run 177 night block — 2026-11-05 ~9:10 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~9:15 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice (~8:40–9:10 CT)
+DONE this slice (~8:40–9:15 CT)
 - MASK_FID7b — Giant Masked Man: skull mask, grey gauntlets, dark-leather legs
 - GULL_FID6b — Pirate: ginger face/hat, cream sash, plate spaulders
 - HUD-fake → real-card SBS x6 (bonesarcher/gildedhang/glimmerbub/wrapwalker/tombshuffler/ironhulk)
-- Wizard suite via shared wizardFid:
-  - STONE_FID (Earth Wizzrobe) / TIDE_FID2 (Water Wizzrobe)
-  - HEX_FID2 (Wizzrobe) / DUSK_FID3 (Dark Wizard — yellow sash + wood staff)
-- BLAZE_FID2 / FROSTJ_FID2 — rounder eyes + jagged mouths; real Chuchu cards
+- Wizard suite (shared wizardFid): STONE_FID / TIDE_FID2 / HEX_FID2 / DUSK_FID3
+- WRAP_FID2 — Wrapwalker from Gibdo card (cream wraps, yellow eyes, X chest, brown boots)
+- BLAZE_FID2 / FROSTJ_FID2 — jelly eyes/mouth; real Chuchu cards
 - Real-card SBS: Blastbloom/Bomblet + Gloomknight/Cragmaw/Cragpup
 
 CHECKS
@@ -19,7 +18,7 @@ CHECKS
 REMAINS (night → 2 AM / later)
 - Payton review HERO_BODY (HERO_HEAD_K=0.62)
 - Ship creature polish to LIVE only after hero cleared OR hero reverted off tip
-- Optional: more soft-foe fidelity
+- Optional: Tombshuffler/Ironhulk sculpt FID; more soft-foe fidelity
 
 HEAD tip: see git log
 HERO_HEAD_K: 0.62
