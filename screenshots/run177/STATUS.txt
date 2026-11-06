@@ -1,5 +1,45 @@
 ---
 
+Run 182 day resume — 2026-11-06 ~2:41–3:00 PM CT (America/Chicago) — HARD STOP 3:00 PM CT
+
+STILL BROKEN — skinned hero NOT review-ready (do not show Payton / do not deploy)
+
+DIAGNOSIS (inspected shots + GLB + AuthoredHero bind):
+  1. Prior run181 claim was wrong: screenshots/run181/skinned/final-*.jpg are
+     contorted / floating / limb-over-head / green mass; bind-verify.json ok:false.
+  2. AuthoredHero bindMode=detached path is unsafe: reparenting bones under Humanoid
+     anchors then bone.position/rotation=0 + calculateInverses with
+     updateWorldMatrix(..., false) left stale Blender rest orientations in the
+     inverses → inverted/contorted limbs. Preserve-world / rest-only attempts this
+     block did not produce a grounded un-contorted hero in charlab before hard stop.
+  3. GLB rest proportions are also wrong for a standing hero: joint layout copies
+     Humanoid offsets with ankles ~y=-0.13 and cape to ~y=-0.50 (feet/hands below
+     ground; Blender rest render buries legs; long cape hides lower body). IBM /
+     bone hierarchy load in Three, but silhouette is not a grounded adventurer.
+  4. Visual verifies this block (Read jpgs): screenshots/run182/skinned/
+     (rest-*, lifted-*, noclone-*, static-bindpose-*, blender-rest.png,
+     blender-front.png). None are review-OK.
+
+RESUME TONIGHT (8 PM–2 AM CT):
+  A. Re-author scripts/author-hero-skinned.py: feet on y=0, hips ~0.85–1.0,
+     head ~1.5–1.7, arms at sides not to the floor, shorter cape; keep smooth
+     continuous limbs; regenerate public/game/hero-skinned.glb.
+  B. Fix AuthoredHero bind: either (i) preserve bone world on reparent and KEEP
+     GLTF boneInverses (no calculateInverses after zeroing), or (ii) copy only
+     Humanoid rotations onto intact armature bones each frame (no reparent).
+  C. Charlab idle/walk/face shots + Read jpgs before any "ready" claim.
+  D. No push / no LIVE until visually OK.
+
+CHECKS this block: not re-run full suite (no coherent fix landed).
+AuthoredHero.tsx restored to HEAD (6cfc44c3 bind) — still broken, not shipped.
+LIVE unchanged 20261105T204441Z-0ed9ec7 — NOT deploying.
+No push.
+
+HEAD tip: (see commit after STATUS)
+LIVE: 20261105T204441Z-0ed9ec7
+
+---
+
 Run 181 day resume — 2026-11-06 ~2:13–2:50 PM CT (America/Chicago) — hard stop 3:00 PM CT
 
 DONE day executor — SKINNED_HERO WIP
