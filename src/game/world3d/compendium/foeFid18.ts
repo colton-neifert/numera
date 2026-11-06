@@ -11,7 +11,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function glimmerbubFid(): ModelDef {
-  // GLIM_FID2b: Bubble card — translucent cyan sphere, asymmetric eyes (one lit), jagged mouth, soft glow aura
+  // GLIM_FID3: Bubble card — floating full sphere (not grounded dome), asymmetric eyes, jagged mouth
   const bubble = "#70c8e8", bubbleL = "#a8e8f8", dark = "#2a1840", glow = "#e8f8ff";
   const CL = { lump: 0.002, freq: 6, pbr: "wet" as const };
 
@@ -47,12 +47,17 @@ export function glimmerbubFid(): ModelDef {
     ell([0, 0, 0], [0.10, 0.06, 0.14], bubbleL, { k: 0.04, ...CL }),
   ], 0.01);
 
+  // tiny invisible wing stubs for pose (no side nubs that read as grounded hemispheres)
+  const stub = (s: number) => sculpt([
+    ell([0, 0, 0], [0.01, 0.01, 0.01], bubble, { k: 0.005 }),
+  ], 0.005);
+
   return {
-    height: 1.0,
+    height: 1.15,
     parts: [
-      { name: "body", geo: bodyG, at: [0, 0.5, 0] },
-      { name: "wingL", geo: wing(-1), at: [-0.40, 0.0, -0.05], parent: "body" },
-      { name: "wingR", geo: wing(1), at: [0.40, 0.0, -0.05], parent: "body" },
+      { name: "body", geo: bodyG, at: [0, 0.95, 0] }, // GLIM_FID3: float clear of ground
+      { name: "wingL", geo: stub(-1), at: [-0.40, 0.0, -0.05], parent: "body" },
+      { name: "wingR", geo: stub(1), at: [0.40, 0.0, -0.05], parent: "body" },
     ],
   };
 }
