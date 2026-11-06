@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function gullbrigFid(): ModelDef {
-  // GULL_FID9: rounder gold spaulders + cream muzzle + wider pirate stance
+  // GULL_FID10: matched white eyes (drop patch) + cream muzzle + round spaulders
   const navy = "#1e2c48", navyD = "#121820", gold = "#d0a028", skin = "#d4a878", skinD = "#a87850";
   const belt = "#5a3a22", boot = "#1a1418", eyeW = "#f8f4ec", cream = "#e8dcc8", creamL = "#f4ebe0";
   const CL = { lump: 0.002, freq: 10, pbr: "cloth" as const };
@@ -75,16 +75,11 @@ export function gullbrigFid(): ModelDef {
     box([0, 0.30, 0.38], [0.045, 0.045, 0.022], "#e8c050", { rad: 0.005, k: 0.01, pbr: "metal" }),
   ], 0.011);
 
-  // GULL_FID5: left eye big white (card); right eye dark/patched
-  const eyes = [
-    T(surf(paint(new THREE.SphereGeometry(0.095, 10, 8), eyeW, 0.02, 3), "skin"), -0.12, 0.05, 0.28),
-    T(surf(paint(new THREE.SphereGeometry(0.048, 8, 6), "#141010", 0.02, 5), "skin"), -0.12, 0.05, 0.34),
-    // patched / dark right eye
-    T(surf(paint(new THREE.SphereGeometry(0.075, 10, 8), "#2a1810", 0.02, 4), "skin"), 0.12, 0.05, 0.28),
-    T(surf(paint(new THREE.SphereGeometry(0.03, 8, 6), "#0a0808", 0.02, 6), "skin"), 0.12, 0.05, 0.32),
-    // eye-patch strap across brow
-    T(surf(paint(new THREE.BoxGeometry(0.36, 0.028, 0.02, 1, 1, 1), "#1a1010", 0.05, 7), "leather"), 0.0, 0.12, 0.24),
-  ];
+  // GULL_FID10: both eyes white sclera + dark pupils (Pirate card — no patch)
+  const eyes = [-1, 1].flatMap((s) => [
+    T(surf(paint(new THREE.SphereGeometry(0.09, 10, 8), eyeW, 0.02, 3 + s), "skin"), s * 0.12, 0.05, 0.28),
+    T(surf(paint(new THREE.SphereGeometry(0.042, 8, 6), "#141010", 0.02, 5 + s), "skin"), s * 0.12, 0.05, 0.34),
+  ]);
   const teeth: G[] = [];
   for (let i = 0; i < 6; i++) {
     const u = (i / 5) - 0.5;
