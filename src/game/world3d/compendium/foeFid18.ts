@@ -115,53 +115,50 @@ export function blastbloomFid(): ModelDef {
 }
 
 export function fusemouseFid(): ModelDef {
-  // FUSE_FID3: Bombchu card — navy blue avian body, yellow beak+eyes, orange bird legs, black bomb+lit fuse on back
+  // FUSE_FID3b: Bombchu card — navy avian + bomb; head + 4 leg parts for tuskrump/fusemouse pose
   const blue = "#1e3a8a", blueL = "#2a4aa0", blueD = "#121e48";
-  const beak = "#e8b028", leg = "#e07028", bomb = "#1a1a1a", fuse = "#e89838", eyeC = "#ffe040", dark = "#0a1020";
+  const beak = "#e8b028", legC = "#e07028", bomb = "#1a1a1a", fuse = "#e89838", eyeC = "#ffe040", dark = "#0a1020";
   const CL = { lump: 0.003, freq: 10, pbr: "cloth" as const };
 
-  const body = sculpt([
-    // plump navy bird body
+  const torso = sculpt([
     ell([0, 0.12, 0.0], [0.28, 0.26, 0.32], blue, { k: 0.09, ...CL }),
     ell([0, 0.02, 0.04], [0.22, 0.16, 0.26], blueL, { paint: true, k: 0.07 }),
-    // head
-    ell([0, 0.28, 0.22], [0.20, 0.18, 0.20], blue, { k: 0.07, ...CL }),
-    // yellow beak
-    cone([0, 0.22, 0.36], [0, 0.20, 0.52], 0.08, 0.03, beak, { k: 0.025, pbr: "shell" }),
-    ell([0, 0.22, 0.40], [0.07, 0.05, 0.08], "#d09820", { paint: true, k: 0.02 }),
-    // small wings tucked
     ...both([ell([0.26, 0.12, 0.0], [0.10, 0.14, 0.16], blueD, { k: 0.04, rot: [0.2, 0, 0.5] })]),
-    // black bomb strapped on back
+    // black bomb on back
     ell([0, 0.32, -0.18], [0.16, 0.16, 0.16], bomb, { k: 0.045, pbr: "metal" }),
     ell([0, 0.28, -0.18], [0.17, 0.04, 0.17], "#3a3a3a", { paint: true, k: 0.02 }),
-    // lit fuse
     cone([0, 0.44, -0.18], [0.02, 0.62, -0.14], 0.028, 0.016, fuse, { k: 0.012 }),
     ell([0.03, 0.64, -0.12], [0.05, 0.055, 0.05], "#ffe060", { k: 0.015, pbr: "glow" }),
-    // orange bird legs (3-toe)
-    ...[-1, 1].flatMap((s) => [
-      cone([s * 0.10, -0.05, 0.06], [s * 0.12, -0.32, 0.10], 0.045, 0.035, leg, { k: 0.02 }),
-      ell([s * 0.12, -0.36, 0.14], [0.08, 0.04, 0.10], leg, { k: 0.015 }),
-      ...[-1, 0, 1].map((i) =>
-        ell([s * 0.12 + i * 0.035, -0.38, 0.20], [0.02, 0.025, 0.04], "#c05818", { k: 0.01 })),
-    ]),
-    // tiny tail stub
     cone([0, 0.08, -0.30], [0, 0.04, -0.42], 0.06, 0.02, blueD, { k: 0.02 }),
   ], 0.011);
 
+  const head = sculpt([
+    ell([0, 0.0, 0.0], [0.20, 0.18, 0.20], blue, { k: 0.07, ...CL }),
+    cone([0, -0.04, 0.14], [0, -0.06, 0.32], 0.08, 0.03, beak, { k: 0.025, pbr: "shell" }),
+    ell([0, -0.04, 0.18], [0.07, 0.05, 0.08], "#d09820", { paint: true, k: 0.02 }),
+  ], 0.01);
   const eyes = [-1, 1].flatMap((s) => [
-    T(surf(paint(new THREE.SphereGeometry(0.07, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.10, 0.30, 0.34),
-    T(surf(paint(new THREE.SphereGeometry(0.03, 8, 6), dark, 0.02, 4 + s), "skin"), s * 0.10, 0.30, 0.40),
+    T(surf(paint(new THREE.SphereGeometry(0.07, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.10, 0.04, 0.12),
+    T(surf(paint(new THREE.SphereGeometry(0.03, 8, 6), dark, 0.02, 4 + s), "skin"), s * 0.10, 0.04, 0.18),
   ]);
-  const stub = () => sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], blue, { k: 0.005 })], 0.02);
+  const headG = merge([head, ...eyes]);
+
+  const leg = () => sculpt([
+    cone([0, 0, 0], [0, -0.28, 0.04], 0.045, 0.035, legC, { k: 0.02 }),
+    ell([0, -0.32, 0.08], [0.08, 0.04, 0.10], legC, { k: 0.015 }),
+    ...[-1, 0, 1].map((i) =>
+      ell([i * 0.035, -0.34, 0.14], [0.02, 0.025, 0.04], "#c05818", { k: 0.01 })),
+  ], 0.01);
 
   return {
     height: 0.85,
     parts: [
-      { name: "body", geo: merge([body, ...eyes]), at: [0, 0.40, 0] },
-      { name: "legFL", geo: stub(), at: [0, 0, 0], parent: "body" },
-      { name: "legFR", geo: stub(), at: [0, 0, 0], parent: "body" },
-      { name: "legBL", geo: stub(), at: [0, 0, 0], parent: "body" },
-      { name: "legBR", geo: stub(), at: [0, 0, 0], parent: "body" },
+      { name: "body", geo: torso, at: [0, 0.40, 0] },
+      { name: "head", geo: headG, at: [0, 0.28, 0.22], parent: "body" },
+      { name: "legFL", geo: leg(), at: [-0.10, -0.02, 0.12], parent: "body" },
+      { name: "legFR", geo: leg(), at: [0.10, -0.02, 0.12], parent: "body" },
+      { name: "legBL", geo: leg(), at: [-0.10, 0.0, -0.14], parent: "body" },
+      { name: "legBR", geo: leg(), at: [0.10, 0.0, -0.14], parent: "body" },
     ],
   };
 }
