@@ -155,9 +155,9 @@ function snakeFid(p: SnakePal): ModelDef {
   for (let i = 1; i <= p.lens.length; i++) parts.push({ name: `seg${i}`, geo: seg(i), at: [0, 0, -p.lens[i - 1]!], parent: `seg${i - 1}` });
   return { height: p.y0 * 4.5, parts };
 }
-// Hisslet (Snake card / HISS_FID): teal-green back + gold belly, dark edge bands at color break, triangular open-mouth head, slit yellow eyes
+// Hisslet (Snake card / HISS_FID3): teal back + gold belly, dark blotch bands, lower thicker coil, scary open mouth
 export const hissletFid = () =>
-  snakeFid({ back: "#1a7a58", belly: "#ffd84a", band: "#f07818", band2: "#0c2818", eye: "#ffe860", pattern: "band", fat: 0.82, r: [0.19, 0.19, 0.18, 0.16, 0.14, 0.11, 0.08], lens: [0.64, 0.62, 0.58, 0.54, 0.5, 0.44], headS: 1.22, y0: 0.16 }); // HISS_FID2: teal+gold card + Payton orange stripe accents, longer/thinner
+  snakeFid({ back: "#1a6a48", belly: "#ffd84a", band: "#e07018", band2: "#0a2014", eye: "#ffe040", pattern: "diamond", fat: 0.95, r: [0.20, 0.20, 0.19, 0.17, 0.14, 0.11, 0.08], lens: [0.66, 0.64, 0.60, 0.56, 0.50, 0.44], headS: 1.28, y0: 0.14 }); // HISS_FID3: thicker lower coil + dark diamond blotches
 // Coilcrusher (Giant Snake / COIL_FID2): thick coiled mass, gold belly, dark olive+black jagged bands, hooded head
 export const coilcrusherFid = () =>
   snakeFid({ back: "#3a4a1a", belly: "#e8c040", band: "#1a2810", band2: "#0a1008", eye: "#ffe040", pattern: "diamond", fat: 1.05, r: [0.32, 0.32, 0.30, 0.28, 0.24, 0.20, 0.14], lens: [0.88, 0.86, 0.84, 0.80, 0.74, 0.68], headS: 1.45, y0: 0.22 }); // COIL_FID2: thicker lower coil + dark camouflage bands
