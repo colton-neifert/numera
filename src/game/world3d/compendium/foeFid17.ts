@@ -11,23 +11,26 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function gloomknightFid(): ModelDef {
-  // GLOOM_FID4: Darknut card — dark plate bulk, gold trim X, yellow visor eyes, crest, sword, detachable plates
+  // GLOOM_FID5: V-torso + bigger forward glow eyes + wider stance (Darknut card)
   const plate = "#2a2e38", plateL = "#3e4450", plateD = "#14161c";
   const gold = "#c09030", glow = "#ffe028", cloth = "#3a2030";
   const CL = { lump: 0.003, freq: 8, pbr: "metal" as const };
 
   const torso = sculpt([
-    cone([0, 0.85, 0], [0, 0.12, 0.02], 0.34, 0.46, plateD, { ...CL }),
-    ell([0, 0.85, 0], [0.44, 0.26, 0.36], plate, { k: 0.09, ...CL }),
-    ell([0, 0.48, 0.02], [0.46, 0.24, 0.38], plateD, { paint: true, k: 0.11 }),
+    // V-silhouette: wide shoulders taper to waist (card — not egg blob)
+    cone([0, 0.90, 0], [0, 0.22, 0.02], 0.42, 0.30, plateD, { ...CL }),
+    ell([0, 0.90, 0], [0.50, 0.26, 0.36], plate, { k: 0.08, ...CL }),
+    ell([0, 0.55, 0.02], [0.38, 0.22, 0.32], plateD, { paint: true, k: 0.09 }),
+    ell([0, 0.30, 0.02], [0.30, 0.12, 0.26], plate, { k: 0.05, ...CL }),
     // gold X harness (card)
-    box([0, 0.78, 0.30], [0.24, 0.04, 0.035], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, 0.55] }),
-    box([0, 0.78, 0.30], [0.24, 0.04, 0.035], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, -0.55] }),
-    ell([0, 0.78, 0.32], [0.07, 0.07, 0.04], gold, { k: 0.02, pbr: "metal" }),
+    box([0, 0.78, 0.32], [0.26, 0.045, 0.04], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, 0.55] }),
+    box([0, 0.78, 0.32], [0.26, 0.045, 0.04], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, -0.55] }),
+    ell([0, 0.78, 0.36], [0.08, 0.08, 0.045], gold, { k: 0.02, pbr: "metal" }),
     // belt
-    ell([0, 0.28, 0.04], [0.44, 0.05, 0.36], gold, { paint: true, k: 0.03 }),
-    // cloth skirt
-    ell([0, 0.08, 0.02], [0.40, 0.14, 0.34], cloth, { k: 0.05, pbr: "cloth" }),
+    ell([0, 0.26, 0.04], [0.34, 0.05, 0.28], gold, { paint: true, k: 0.03 }),
+    // tattered cloth skirt (card)
+    ell([0, 0.06, 0.02], [0.34, 0.16, 0.28], cloth, { k: 0.05, pbr: "cloth" }),
+    ell([0, -0.06, 0.08], [0.12, 0.16, 0.10], cloth, { k: 0.04, pbr: "cloth" }),
   ], 0.014);
 
   const chestPlate = sculpt([
@@ -49,8 +52,11 @@ export function gloomknightFid(): ModelDef {
     ell([0, -0.14, 0.08], [0.18, 0.10, 0.16], cloth, { k: 0.04, pbr: "cloth" }),
   ], 0.011);
 
-  const eyes = [-1, 1].map((s) =>
-    T(surf(paint(new THREE.SphereGeometry(0.045, 10, 8), glow, 0.02, 2 + s), "glow"), s * 0.09, 0.06, 0.24));
+  // GLOOM_FID5: bigger yellow glow eyes pushed forward through visor
+  const eyes = [-1, 1].flatMap((s) => [
+    T(surf(paint(new THREE.SphereGeometry(0.06, 10, 8), glow, 0.02, 2 + s), "glow"), s * 0.10, 0.07, 0.28),
+    T(surf(paint(new THREE.SphereGeometry(0.035, 8, 6), "#fff0a0", 0.02, 4 + s), "glow"), s * 0.10, 0.07, 0.32),
+  ]);
   const headG = merge([head, ...eyes]);
 
   const pauldron = (s: number) => sculpt([
@@ -85,14 +91,14 @@ export function gloomknightFid(): ModelDef {
     parts: [
       { name: "body", geo: torso, at: [0, 0.52, 0] },
       { name: "chest", geo: chestPlate, at: [0, 0.72, 0.34], parent: "body" },
-      { name: "pauldronL", geo: pauldron(-1), at: [-0.48, 0.95, 0], parent: "body" },
-      { name: "pauldronR", geo: pauldron(1), at: [0.48, 0.95, 0], parent: "body" },
+      { name: "pauldronL", geo: pauldron(-1), at: [-0.56, 1.00, 0], parent: "body" },
+      { name: "pauldronR", geo: pauldron(1), at: [0.56, 1.00, 0], parent: "body" },
       { name: "head", geo: headG, at: [0, 1.22, 0.04], parent: "body" },
       // GLOOM_FID4: dual swords (Darknut card)
       { name: "armL", geo: merge([arm(-1), T(sword, -0.12, -0.55, 0.08)]), at: [-0.50, 0.85, 0.02], parent: "body" },
       { name: "armR", geo: merge([arm(1), T(sword, 0.12, -0.55, 0.08)]), at: [0.50, 0.85, 0.02], parent: "body" },
-      { name: "legL", geo: leg(-1), at: [-0.22, 0.05, 0], parent: "body" },
-      { name: "legR", geo: leg(1), at: [0.22, 0.05, 0], parent: "body" },
+      { name: "legL", geo: leg(-1), at: [-0.28, 0.05, 0], parent: "body" },
+      { name: "legR", geo: leg(1), at: [0.28, 0.05, 0], parent: "body" },
     ],
   };
 }
