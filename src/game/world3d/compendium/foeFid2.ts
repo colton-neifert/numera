@@ -91,7 +91,7 @@ export function dashclawFid(): ModelDef {
 
 // ---------------------------------------------------------------- Gulpblob (sheet: Like Like — a giant toothy maw)
 export function gulpblobFid(): ModelDef {
-  // GULP_FID3: Like Like card — matte green/tan/brown irregular quilt, deep red maw, leafy green feet
+  // GULP_FID4: Like Like card — quilt + irregular cream teeth + leafy green feet
   const shell = "#c4a878", shellD = "#6a4028", shellG = "#4a7a30", moss = "#5a8a28", gum = "#d02838", maw = "#6a0c14", tooth = "#f2ead0", leafC = "#3a7224";
   const plates: Prim[] = [];
   const plateCols = [shell, shellD, shellG, shell, shellG, shellD];
@@ -154,11 +154,14 @@ export function gulpblobFid(): ModelDef {
     ell([0, 0.52, 0.42], [0.42, 0.12, 0.42], moss, { k: 0.08, pbr: "fur", lump: 0.02, freq: 18, groove: 0.5 }),
   ], 0.03, { colorFn: quilt });
   const upTeeth: G[] = [];
+  const upCols = ["#f2ead0", "#e8d8a0", "#f6eed8", "#e0d090", "#f0e4c0", "#d8c888", "#f4ecd2", "#e8d8a0"];
   for (let i = 0; i < 8; i++) {
     const a = -1.2 + (i / 7) * 2.4;
-    const t = surf(paint(horn(0.07 + (i % 2) * 0.025, 0.18 + (i % 2) * 0.1, 0, 6), tooth, 0.08, 40 + i), "tooth");
-    R(t, Math.PI + 0.25, 0, 0);
-    upTeeth.push(T(t, Math.sin(a) * 0.62, -0.05, Math.cos(a) * 0.58 + 0.52));
+    const len = 0.14 + (i % 3) * 0.06 + (i % 2) * 0.04;
+    const rad = 0.055 + (i % 2) * 0.03;
+    const tt = surf(paint(horn(rad, len, (i % 3 - 1) * 0.12, 6), upCols[i]!, 0.1, 40 + i), "tooth");
+    R(tt, Math.PI + 0.2 + (i % 3) * 0.06, (i % 2) * -0.08, 0);
+    upTeeth.push(T(tt, Math.sin(a) * 0.62, -0.05, Math.cos(a) * 0.58 + 0.52));
   }
   // keep a subtle tongue but darker so red maw reads first (card)
   const tongue = sculpt([cone([0, 0.42, -0.05], [0, 0.48, 0.35], 0.12, 0.08, "#a01828", { pbr: "wet" })], 0.02);
