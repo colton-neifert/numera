@@ -12,23 +12,25 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function wrapwalkerFid(): ModelDef {
-  // WRAP_FID2: Gibdo card — cream wraps, huge head grin, yellow glow eyes, brown boots/cuffs
+  // WRAP_FID3: Gibdo — no chest X, shoulder wrap pads, thinner waist, layered wrap bands
   const wrap = "#e8dcc0", wrapD = "#c8b898", stain = "#a89060", brown = "#5a3a22";
   const CL = { lump: 0.004, freq: 8, pbr: "cloth" as const };
 
   const torso = sculpt([
-    cone([0, 0.7, 0.02], [0, 0.05, 0.02], 0.22, 0.32, wrap, { ...CL }),
-    ell([0, 0.7, 0.02], [0.28, 0.18, 0.24], wrap, { k: 0.08, ...CL }),
-    ell([0, 0.25, 0.02], [0.32, 0.2, 0.28], wrapD, { paint: true, k: 0.1 }),
-    // wrap bands
-    ...[0.15, 0.35, 0.55].map((y) =>
-      ell([0, y, 0.02], [0.34, 0.04, 0.3], stain, { paint: true, k: 0.025 })),
-    // chest cross wraps (card)
-    box([0, 0.55, 0.26], [0.2, 0.035, 0.03], stain, { rad: 0.01, k: 0.015, rot: [0, 0, 0.5] }),
-    box([0, 0.55, 0.26], [0.2, 0.035, 0.03], stain, { rad: 0.01, k: 0.015, rot: [0, 0, -0.5] }),
+    // wider shoulders taper to thinner waist (Gibdo card — not pill)
+    cone([0, 0.78, 0.02], [0, 0.18, 0.02], 0.30, 0.22, wrap, { ...CL }),
+    ell([0, 0.78, 0.02], [0.34, 0.18, 0.26], wrap, { k: 0.07, ...CL }),
+    ell([0, 0.45, 0.02], [0.26, 0.18, 0.24], wrapD, { paint: true, k: 0.08 }),
+    ell([0, 0.22, 0.02], [0.24, 0.12, 0.22], wrap, { k: 0.05, ...CL }),
+    // layered wrap bands (no chest X — card has none)
+    ...[0.20, 0.38, 0.55, 0.70].map((y) =>
+      ell([0, y, 0.02], [0.28 + (y > 0.5 ? 0.06 : 0), 0.035, 0.26], stain, { paint: true, k: 0.02 })),
+    // shoulder wrap pads
+    ...both([ell([0.30, 0.82, 0.02], [0.14, 0.12, 0.14], wrapD, { k: 0.04, ...CL })]),
+    ...both([ell([0.32, 0.86, 0.06], [0.08, 0.06, 0.08], stain, { paint: true, k: 0.025 })]),
     // belt
-    ell([0, 0.12, 0.05], [0.33, 0.045, 0.28], brown, { paint: true, k: 0.03, pbr: "leather" }),
-    ell([0, 0.12, 0.3], [0.05, 0.05, 0.03], "#d0a028", { k: 0.015, pbr: "metal" }),
+    ell([0, 0.14, 0.04], [0.28, 0.045, 0.24], brown, { paint: true, k: 0.03, pbr: "leather" }),
+    ell([0, 0.14, 0.26], [0.05, 0.05, 0.03], "#d0a028", { k: 0.015, pbr: "metal" }),
   ], 0.014);
 
   const head = sculpt([
@@ -79,8 +81,8 @@ export function wrapwalkerFid(): ModelDef {
       { name: "head", geo: headG, at: [0, 1.15, 0.04], parent: "body" },
       { name: "armL", geo: arm(-1), at: [-0.38, 0.95, 0], parent: "body" },
       { name: "armR", geo: arm(1), at: [0.38, 0.95, 0], parent: "body" },
-      { name: "legL", geo: leg(-1), at: [-0.18, 0.05, 0], parent: "body" },
-      { name: "legR", geo: leg(1), at: [0.18, 0.05, 0], parent: "body" },
+      { name: "legL", geo: leg(-1), at: [-0.24, 0.05, 0], parent: "body" },
+      { name: "legR", geo: leg(1), at: [0.24, 0.05, 0], parent: "body" },
     ],
   };
 }

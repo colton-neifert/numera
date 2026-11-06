@@ -294,25 +294,28 @@ export function glowgulperFid(): ModelDef {
 
 
 export function sentinelnightFid(): ModelDef {
-  // SENT_FID2: Armos Knight — bronze/grey plate bulk, short sturdy legs, flared pauldrons, orange glow eyes, crest
+  // SENT_FID3: Armos Knight V-torso + wider pauldrons + matte plates (card)
   const plate = "#8a7a58", plateL = "#a89870", plateD = "#4a4030", dark = "#2a2418";
   const glow = "#ffe040", trim = "#c0a040";
   const CL = { lump: 0.004, freq: 7, pbr: "metal" as const };
 
   const body = sculpt([
-    cone([0, 1.1, 0], [0, 0.25, 0.02], 0.38, 0.50, plateD, { ...CL }),
-    ell([0, 1.05, 0], [0.48, 0.30, 0.40], plate, { k: 0.09, ...CL }),
-    ell([0, 0.60, 0.02], [0.50, 0.28, 0.42], plateD, { paint: true, k: 0.11 }),
-    // breastplate
-    ell([0, 0.95, 0.30], [0.36, 0.28, 0.12], plateL, { k: 0.06, pbr: "metal" }),
-    box([0, 0.95, 0.36], [0.22, 0.22, 0.05], plate, { rad: 0.02, k: 0.025, pbr: "metal" }),
-    // cyan/teal back gem hint (stock had cyan gem) — keep small front trim
-    ell([0, 0.85, 0.40], [0.06, 0.08, 0.04], "#50f0ff", { k: 0.02, pbr: "glow" }),
+    // V-silhouette wide shoulders (Armos Knight card — not pear)
+    cone([0, 1.15, 0], [0, 0.30, 0.02], 0.48, 0.34, plateD, { ...CL }),
+    ell([0, 1.12, 0], [0.54, 0.28, 0.40], plate, { k: 0.08, ...CL }),
+    ell([0, 0.70, 0.02], [0.42, 0.26, 0.36], plateD, { paint: true, k: 0.09 }),
+    ell([0, 0.38, 0.02], [0.34, 0.16, 0.30], plate, { k: 0.05, ...CL }),
+    // breastplate slabs
+    box([0, 1.0, 0.34], [0.28, 0.26, 0.08], plateL, { rad: 0.025, k: 0.03, pbr: "leather" }),
+    box([-0.14, 0.82, 0.32], [0.14, 0.16, 0.06], plate, { rad: 0.02, k: 0.025, pbr: "leather" }),
+    box([0.14, 0.82, 0.32], [0.14, 0.16, 0.06], plate, { rad: 0.02, k: 0.025, pbr: "leather" }),
+    // small chest glow gem
+    ell([0, 0.88, 0.40], [0.06, 0.07, 0.04], "#50f0ff", { k: 0.02, pbr: "glow" }),
     // skirt plates
-    ell([0, 0.22, 0.02], [0.44, 0.12, 0.36], plate, { k: 0.05, ...CL }),
-    // flared pauldrons
-    ...both([ell([0.42, 1.15, 0], [0.26, 0.18, 0.26], plateL, { k: 0.06, pbr: "metal" })]),
-    ...both([ell([0.48, 1.20, 0.05], [0.14, 0.10, 0.14], trim, { k: 0.03, pbr: "metal" })]),
+    ell([0, 0.22, 0.02], [0.40, 0.12, 0.32], plate, { k: 0.05, ...CL }),
+    // wider flared pauldrons
+    ...both([ell([0.52, 1.20, 0], [0.28, 0.20, 0.28], plateL, { k: 0.055, pbr: "leather" })]),
+    ...both([ell([0.58, 1.26, 0.06], [0.14, 0.10, 0.14], trim, { k: 0.03, pbr: "metal" })]),
     // arms + 3-finger fists
     ...[-1, 1].flatMap((s) => [
       cone([s * 0.48, 1.05, 0.05], [s * 0.55, 0.55, 0.10], 0.14, 0.16, plate, { k: 0.04, ...CL }),
