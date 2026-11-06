@@ -253,14 +253,18 @@ export function hogbruteFid(): ModelDef {
   const spearG = merge([spear, surf(paint(tip, "#b8bcc8", 0.04, 9), "metal")]);
   R(spearG, Math.PI / 2, 0, 0);
   T(spearG, 0.05, -0.7, 0.12);
-  // legs (hip pivot): dark cloth thighs, tan wrapped shins, big dark feet with toe claws
-  const leg = sculpt([
-    cone([0, 0, 0], [0.03, -0.22, 0.04], 0.17, 0.13, cloth, { pbr: "cloth", lump: 0.006, freq: 20, groove: 0.3 }),
-    cone([0.03, -0.22, 0.04], [0, -0.38, 0], 0.12, 0.1, tan, { k: 0.05, pbr: "cloth", lump: 0.006, freq: 30, groove: 0.4 }),
-    ell([0, -0.41, 0.08], [0.15, 0.07, 0.21], "#2e2228", { k: 0.05, pbr: "leather" }),
-  ], 0.02);
-  const toes = [-1, 0, 1].map((i) => T(R(surf(paint(horn(0.025, 0.08, 0, 5), "#1a1410", 0.05, 70 + i), "tooth"), Math.PI / 2, i * 0.3, 0), i * 0.07, -0.43, 0.27));
-  const legG = merge([leg, ...toes]);
+  // HOG_FID2: mismatched legs (card) — left pale tan, right dark
+  const mkLeg = (thigh: string, shin: string, foot: string) => {
+    const g = sculpt([
+      cone([0, 0, 0], [0.03, -0.22, 0.04], 0.17, 0.13, thigh, { pbr: "cloth", lump: 0.006, freq: 20, groove: 0.3 }),
+      cone([0.03, -0.22, 0.04], [0, -0.38, 0], 0.12, 0.1, shin, { k: 0.05, pbr: "cloth", lump: 0.006, freq: 30, groove: 0.4 }),
+      ell([0, -0.41, 0.08], [0.15, 0.07, 0.21], foot, { k: 0.05, pbr: "leather" }),
+    ], 0.02);
+    const toes = [-1, 0, 1].map((i) => T(R(surf(paint(horn(0.025, 0.08, 0, 5), "#1a1410", 0.05, 70 + i), "tooth"), Math.PI / 2, i * 0.3, 0), i * 0.07, -0.43, 0.27));
+    return merge([g, ...toes]);
+  };
+  const legL = mkLeg(tan, "#e8d0a8", "#5a4838");
+  const legR = mkLeg(cloth, "#2e2228", "#1a1410");
   return {
     height: 2.2,
     parts: [
@@ -268,8 +272,8 @@ export function hogbruteFid(): ModelDef {
       { name: "head", geo: headG.scale(1.05, 1.05, 1.05), at: [0, 0.86, 0.34], parent: "body" },
       { name: "armL", geo: merge([arm.clone()]).rotateZ(-0.25), at: [-0.72, 0.76, 0.04], parent: "body" },
       { name: "armR", geo: merge([arm.clone(), spearG]).rotateZ(0.2), at: [0.72, 0.76, 0.04], parent: "body" },
-      { name: "legL", geo: legG.clone().rotateZ(-0.12), at: [-0.24, 0.04, 0], parent: "body" },
-      { name: "legR", geo: legG.clone().rotateZ(0.12), at: [0.24, 0.04, 0], parent: "body" },
+      { name: "legL", geo: legL.rotateZ(-0.12), at: [-0.24, 0.04, 0], parent: "body" },
+      { name: "legR", geo: legR.rotateZ(0.12), at: [0.24, 0.04, 0], parent: "body" },
     ],
   };
 }
