@@ -169,15 +169,17 @@ function skeletonFid(kind: "rattlebones" | "shambler"): ModelDef {
     : { bone: "#b4aa92", shade: "#857a62", grime: "#2e281c", cloth: "#8a4a1a", clothD: "#3a2a1a", glow: "#ff3a1a" };
   const tor = torso(p), head = skull(p), legG = leg(p);
   if (kind === "rattlebones") {
+    // RATTLE_FID2: stockier squat Stalfos (card) — lower stance, bigger skull, wider feet
+    const bigHead = head.clone().scale(1.14, 1.14, 1.14);
     return {
-      height: 1.9,
+      height: 1.65,
       parts: [
-        { name: "body", geo: tor, at: [0, 0.5, 0] },
-        { name: "head", geo: T(head, 0, 0.08, 0), at: [0, 1.12, 0.02], parent: "body" },
-        { name: "armL", geo: arm(p, 0.1), at: [-0.38, 0.86, 0.02], parent: "body" },
-        { name: "armR", geo: merge([arm(p, 0), blade()]), at: [0.38, 0.86, 0.02], parent: "body" },
-        { name: "legL", geo: legG, at: [-0.16, 0.02, 0], parent: "body" },
-        { name: "legR", geo: legG, at: [0.16, 0.02, 0], parent: "body" },
+        { name: "body", geo: tor, at: [0, 0.42, 0] },
+        { name: "head", geo: T(bigHead, 0, 0.06, 0), at: [0, 0.98, 0.04], parent: "body" },
+        { name: "armL", geo: arm(p, 0.15), at: [-0.40, 0.78, 0.02], parent: "body" },
+        { name: "armR", geo: merge([arm(p, 0.05), blade()]), at: [0.40, 0.78, 0.02], parent: "body" },
+        { name: "legL", geo: legG, at: [-0.20, 0.02, 0], parent: "body" },
+        { name: "legR", geo: legG, at: [0.20, 0.02, 0], parent: "body" },
       ],
     };
   }
