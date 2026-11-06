@@ -1,28 +1,27 @@
-Run 177 night block — 2026-11-05 ~8:55 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~8:56 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice (~8:40–8:55 CT)
+DONE this slice (~8:40–8:56 CT)
 - MASK_FID7b — hood/skull mask plate + grey iron gauntlets + longer dark-leather legs
-  - Flatter white skull plate + chin, panda sockets, one bright gold eye + dim ember,
-    gold diamond crest + red gem, bulkier hood/horns; grey metal gauntlets (short navy cuff);
-    separate brown leather/iron legs + boots (raised body so boots plant)
-  - SBS: screenshots/run177/maskedcolossus-fid/side-by-side.png (+ side-face.png)
-- GULL_FID6 — Pirate ginger face/hat + cream chest sash + plate spaulders
-  - Ginger beard/fur/sideburns, muzzle, eye-patch, wider brim/crown + gold emblem,
-    cream open-coat sash, gold plate spaulders
-  - SBS: screenshots/run177/gullbrig-fid/side-by-side.png (+ side-face.png)
+  - SBS: screenshots/run177/maskedcolossus-fid/
+- GULL_FID6b — Pirate ginger face/hat + cream chest sash + plate spaulders
+  - SBS: screenshots/run177/gullbrig-fid/
 - HUD-fake → real-card SBS (6 leftovers): bonesarcher, gildedhang, glimmerbub, wrapwalker,
   tombshuffler, ironhulk — concept.png now sheet crops; SBS refreshed
+- STONE_FID — Stonemage rebuilt from Earth Wizzrobe card (was black/pear soft model)
+  - Earth-brown tall hat + gold band spikes, pale grinning face, chest straps,
+    jagged dark stone-blade staff; body/wingL/wingR for wizard pose
+  - SBS: screenshots/run177/stonemage-fid/side-by-side.png
 
 CHECKS
 - tsc clean
-- npm test 431/431 (earlier this slice)
+- npm test 431/431
 - LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79 MASK_FID4+GULL_FID3)
   NOT deploying: HEAD still carries parked HERO_BODY (Payton eyes)
 
 REMAINS (night → 2 AM / later)
 - Payton review HERO_BODY; ship only if he likes proportions (HERO_HEAD_K=0.62)
-- Ship MASK/GULL to LIVE only after hero cleared OR hero reverted off tip
-- Optional further silhouette polish if Payton asks
+- Ship MASK/GULL/STONE to LIVE only after hero cleared OR hero reverted off tip
+- Optional: Stonemage robe quilt/floppy-hat curl polish; Tidemage similar pass
 
 HEAD tip: see git log
 HERO_HEAD_K: 0.62

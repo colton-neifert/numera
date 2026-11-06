@@ -23,6 +23,7 @@ import { lanternwispFid, stonesentryFid } from "./foeFid9";
 import { bramblebackFid, maskedGobFid } from "./foeFid10";
 import { maskedcolossusFid } from "./foeFid13";
 import { gullbrigFid } from "./foeFid14";
+import { stonemageFid } from "./foeFid15";
 import { reedscaleFid } from "./foeFid11";
 import { bubbleclutchFid, finfolkFidR, finfolkFidS, whirlgustFid } from "./foeFid12";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
@@ -376,7 +377,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "blazejelly" ? blazejelly()
       : sp === "frostjelly" ? frostjelly()
       : sp === "tidemage" ? tidemage()
-      : sp === "stonemage" ? stonemage()
+      : sp === "stonemage" ? stonemageFid()
       : sp === "whirlgust" ? whirlgustFid()
       : sp === "bubbleclutch" ? bubbleclutchFid()
       : sp === "finfolk" ? finfolkFidR()
