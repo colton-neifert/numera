@@ -4,7 +4,7 @@
  * ribcage, knobby joints, long clawed fingers, a ragged loincloth. Same part names / pivots as the batch models.
  */
 import * as THREE from "three";
-import { blob, merge, paint, surf } from "./foeGeo";
+import { blob, horn, merge, paint, surf } from "./foeGeo";
 import { sculpt, ell, cone, box, type Prim } from "./foeSculpt";
 import { both, leaf, teethRow } from "./foeFid1";
 import type { ModelDef } from "./foeModels";
@@ -183,14 +183,26 @@ function skeletonFid(kind: "rattlebones" | "shambler"): ModelDef {
       ],
     };
   }
-  // SHAM_FID2: Redead card — glowing orange belly core + bigger skull
+  // SHAM_FID3: Redead card — glow core + bigger skull + visible teeth grin
   const wrapA = sculpt([ell([0, -0.4, 0.02], [0.045, 0.06, 0.045], p.cloth, { lump: 0.006, freq: 30, groove: 0.5, pbr: "cloth" })], 0.008);
   const core = sculpt([
     ell([0, 0.18, 0.06], [0.12, 0.14, 0.10], p.glow, { k: 0.05, pbr: "glow" }),
     ell([0, 0.18, 0.06], [0.08, 0.10, 0.07], "#ffd060", { k: 0.04, pbr: "glow" }),
   ], 0.012);
   const torG = merge([tor, core]);
-  const bigHead = head.clone().scale(1.18, 1.18, 1.18);
+  // SHAM_FID3: flat upper/lower teeth so the Redead grin reads in foelab
+  const teeth = [
+    ...[-2, -1, 0, 1, 2].map((i) => {
+      const g = surf(paint(horn(0.018, 0.05, 0, 4), "#f0e8d0", 0.04, 30 + i), "tooth");
+      R(g, Math.PI, 0, 0);
+      return T(g, i * 0.028, -0.14, 0.20);
+    }),
+    ...[-2, -1, 0, 1, 2].map((i) => {
+      const g = surf(paint(horn(0.016, 0.04, 0, 4), "#e8dcc0", 0.04, 40 + i), "tooth");
+      return T(g, i * 0.026, -0.22, 0.18);
+    }),
+  ];
+  const bigHead = merge([head, ...teeth]).scale(1.18, 1.18, 1.18);
   return {
     height: 1.8,
     parts: [
