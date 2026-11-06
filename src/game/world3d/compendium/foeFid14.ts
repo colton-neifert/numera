@@ -22,9 +22,10 @@ export function gullbrigFid(): ModelDef {
     cone([0, 0.52, 0.02], [0, 0.02, 0.02], 0.2, 0.3, navy, { ...CL }),
     ell([0, 0.52, 0.02], [0.26, 0.17, 0.2], navy, { k: 0.08, ...CL }),
     ell([0, 0.22, 0.02], [0.29, 0.15, 0.23], navyD, { paint: true, k: 0.1 }),
-    // GULL_FID6: cream chest sash / open coat front (Pirate card)
-    ell([0, 0.38, 0.18], [0.12, 0.22, 0.06], "#e8dcc8", { k: 0.05 }),
-    ell([0, 0.42, 0.2], [0.08, 0.14, 0.04], "#f4ebe0", { paint: true, k: 0.04 }),
+    // GULL_FID6: cream chest sash / open coat front (Pirate card) — larger readable V
+    ell([0, 0.40, 0.20], [0.14, 0.26, 0.08], "#e8dcc8", { k: 0.055 }),
+    ell([0, 0.44, 0.22], [0.10, 0.18, 0.05], "#f4ebe0", { paint: true, k: 0.04 }),
+    box([0, 0.36, 0.22], [0.04, 0.22, 0.03], "#d8c8b0", { rad: 0.01, k: 0.015 }),
     // gold plate spaulders (card — flat plates, not just spheres)
     ...both([box([0.28, 0.55, 0.04], [0.14, 0.1, 0.12], gold, { rad: 0.03, k: 0.03, pbr: "metal" })]),
     ...both([ell([0.3, 0.55, 0.1], [0.06, 0.05, 0.05], "#e8c050", { k: 0.015, pbr: "metal" })]),
