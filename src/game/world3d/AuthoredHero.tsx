@@ -1,5 +1,7 @@
 import { useGLTF } from "@react-three/drei";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { RefObject } from "react";
 import {
   FireSword,
@@ -15,7 +17,7 @@ import {
 import { HookModel } from "./hookshot";
 import { GroundBlob } from "./mats";
 
-/** Original continuous cartoon adventurer, articulated by existing animation anchors. */
+/** Smooth skinned cartoon adventurer. Continuous limbs via armature; bones driven by Humanoid anchors. */
 type GroupRef = RefObject<THREE.Group | null>;
 type MeshRef = RefObject<THREE.Mesh | null>;
 type Props = {
@@ -62,10 +64,103 @@ type Props = {
     bottleIn: RefObject<(THREE.Object3D | null)[]>;
   };
 };
-/** Smooth rounded adventurer. All refs remain children of Humanoid's animation driver. */
+
+const BONE_TO_REF = [
+  ["torso", "torso"],
+  ["head", "head"],
+  ["lArm", "lArm"],
+  ["rArm", "rArm"],
+  ["lFore", "lFore"],
+  ["rFore", "rFore"],
+  ["lHand", "lHand"],
+  ["rHand", "rHand"],
+  ["lLeg", "lLeg"],
+  ["rLeg", "rLeg"],
+  ["lShin", "lShin"],
+  ["rShin", "rShin"],
+  ["lBoot", "lBoot"],
+  ["rBoot", "rBoot"],
+] as const;
+
+type RefKey = (typeof BONE_TO_REF)[number][1];
+
+const GLB = "/game/hero-skinned.glb?v=181";
+
 export function AuthoredHeroPart({ refs, legacy }: Props) {
-  const { scene } = useGLTF("/game/hero-smooth.glb?v=180");
-  const parts = new Map(scene.children.map((part) => [part.name, part]));
+  const { scene } = useGLTF(GLB);
+  const skinnedRoot = useMemo(() => {
+    const root = cloneSkinned(scene);
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.frustumCulled = false;
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        for (const mat of mats) {
+          if (mat && "roughness" in mat) {
+            // Match in-game lambert-ish look a bit more closely.
+            (mat as THREE.MeshStandardMaterial).roughness = 0.92;
+            (mat as THREE.MeshStandardMaterial).metalness = 0.02;
+          }
+        }
+      }
+    });
+    return root;
+  }, [scene]);
+
+  const bones = useMemo(() => {
+    const map = new Map<string, THREE.Bone>();
+    skinnedRoot.traverse((o) => {
+      if ((o as THREE.Bone).isBone) map.set(o.name, o as THREE.Bone);
+    });
+    return map;
+  }, [skinnedRoot]);
+
+  const skinnedMeshes = useMemo(() => {
+    const list: THREE.SkinnedMesh[] = [];
+    skinnedRoot.traverse((o) => {
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh) list.push(o as THREE.SkinnedMesh);
+    });
+    return list;
+  }, [skinnedRoot]);
+
+  const bound = useRef(false);
+
+  useLayoutEffect(() => {
+    if (bound.current) return;
+    const pairs: { bone: THREE.Bone; group: THREE.Group }[] = [];
+    for (const [boneName, refKey] of BONE_TO_REF) {
+      const bone = bones.get(boneName);
+      const group = refs[refKey as RefKey].current;
+      if (!bone || !group) return;
+      pairs.push({ bone, group });
+    }
+    bound.current = true;
+
+    for (const { bone, group } of pairs) {
+      // Drive skinning from the existing Humanoid animation anchors.
+      group.add(bone);
+      bone.position.set(0, 0, 0);
+      bone.rotation.set(0, 0, 0);
+      bone.scale.set(1, 1, 1);
+      bone.updateMatrix();
+    }
+
+    // Bones now live under Humanoid anchors (outside the SkinnedMesh subgraph),
+    // so skinning must use detached bind mode + inverses taken at this rest pose.
+    for (const { group } of pairs) {
+      group.rotation.set(0, 0, 0);
+      group.updateWorldMatrix(true, false);
+    }
+    skinnedRoot.updateMatrixWorld(true);
+    for (const mesh of skinnedMeshes) {
+      mesh.bindMode = "detached";
+      mesh.updateMatrixWorld(true);
+      mesh.skeleton.calculateInverses();
+      mesh.bind(mesh.skeleton, new THREE.Matrix4());
+    }
+  });
+
   return (
     <group ref={refs.standLift}>
       <group ref={refs.root} scale={1.1}>
@@ -73,30 +168,27 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
           <GroundBlob radius={0.5} opacity={0.32} y={0.02} />
         </group>
         <group ref={refs.bodyLift} position={[0, 0.04, 0]}>
+          {/* Continuous skinned body; bones reparented onto the anchors below. */}
+          <primitive object={skinnedRoot} />
           <group ref={refs.torso} name="heroTorso">
-            <JointMeshes part={parts.get("torso")} />
             <group ref={refs.chest} name="heroChest" />
             <group ref={refs.head} name="heroHead">
-              <JointMeshes part={parts.get("head")} />
               <group ref={refs.hairSwing}>
                 <HeroFlute ref={legacy.flute} />
               </group>
             </group>
-            {[-1, 1].map((side) => (
+            {([-1, 1] as const).map((side) => (
               <group
                 key={side}
                 ref={side < 0 ? refs.lArm : refs.rArm}
                 position={[side * 0.228, 0.415, 0.01]}
               >
-                <JointMeshes part={parts.get(side < 0 ? "armL" : "armR")} />
                 <group ref={side < 0 ? refs.lFore : refs.rFore} position={[0, -0.295, 0.01]}>
-                  <JointMeshes part={parts.get(side < 0 ? "foreL" : "foreR")} />
                   <LegacyShield ref={legacy.shieldUp} side={side} />
                   <group
                     ref={side < 0 ? refs.lHand : refs.rHand}
                     position={[side * -0.008, -0.262, 0.025]}
                   >
-                    <JointMeshes part={parts.get(side < 0 ? "handL" : "handR")} />
                     {side < 0 ? (
                       <mesh ref={legacy.rock} visible={false}>
                         <dodecahedronGeometry args={[0.1, 0]} />
@@ -109,7 +201,13 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
                 </group>
               </group>
             ))}
-            <group ref={legacy.shield} visible={false} position={[0.025, 0.205, 0.232]} rotation={[0.10, 0, -0.15]} scale={0.40}>
+            <group
+              ref={legacy.shield}
+              visible={false}
+              position={[0.025, 0.205, 0.232]}
+              rotation={[0.1, 0, -0.15]}
+              scale={0.4}
+            >
               <HeroShield />
             </group>
             <group
@@ -124,18 +222,10 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
               </mesh>
             </group>
           </group>
-          {[-1, 1].map((side) => (
-            <group
-              key={side}
-              ref={side < 0 ? refs.lLeg : refs.rLeg}
-              position={[side * 0.14, 0.52, 0]}
-            >
-              <JointMeshes part={parts.get(side < 0 ? "thighL" : "thighR")} />
+          {([-1, 1] as const).map((side) => (
+            <group key={side} ref={side < 0 ? refs.lLeg : refs.rLeg} position={[side * 0.14, 0.52, 0]}>
               <group ref={side < 0 ? refs.lShin : refs.rShin} position={[0, -0.32, 0]}>
-                <JointMeshes part={parts.get(side < 0 ? "shinL" : "shinR")} />
-                <group ref={side < 0 ? refs.lBoot : refs.rBoot} position={[0, -0.33, -0.02]}>
-                  <JointMeshes part={parts.get(side < 0 ? "bootL" : "bootR")} />
-                </group>
+                <group ref={side < 0 ? refs.lBoot : refs.rBoot} position={[0, -0.33, -0.02]} />
               </group>
             </group>
           ))}
@@ -143,10 +233,6 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
       </group>
     </group>
   );
-}
-
-function JointMeshes({ part }: { part?: THREE.Object3D }) {
-  return part ? <primitive object={part} /> : null;
 }
 
 function HeldEquipment({ refs, legacy }: Props) {
@@ -287,12 +373,7 @@ function LegacyBow({
   strB: MeshRef;
 }) {
   return (
-    <group
-      ref={ref}
-      visible={false}
-      position={[0.03, -0.07, -0.015]}
-      rotation={[Math.PI / 2, 0, 0.4]}
-    >
+    <group ref={ref} visible={false} position={[0.03, -0.07, -0.015]} rotation={[Math.PI / 2, 0, 0.4]}>
       <group position={[0.28, 0, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.28, 0.02, 4, 12, Math.PI]} />
@@ -316,4 +397,4 @@ function LegacyBow({
     </group>
   );
 }
-useGLTF.preload("/game/hero-smooth.glb?v=180");
+useGLTF.preload(GLB);

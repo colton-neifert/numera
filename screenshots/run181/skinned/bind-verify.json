@@ -1,0 +1,33 @@
+{
+  "meshes": 24,
+  "bones": [
+    "torso",
+    "head",
+    "lArm",
+    "lFore",
+    "lHand",
+    "rArm",
+    "rFore",
+    "rHand",
+    "lLeg",
+    "lShin",
+    "lBoot",
+    "rLeg",
+    "rShin",
+    "rBoot"
+  ],
+  "sampleMesh": "armR_tunic",
+  "sampleVertY": 0.14,
+  "rest": [
+    0.1824,
+    0.14,
+    0.0476
+  ],
+  "bent": [
+    0.1824,
+    0.1451,
+    0.0333
+  ],
+  "moved": 0.0152,
+  "ok": false
+}

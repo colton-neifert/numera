@@ -1,3 +1,26 @@
+---
+
+Run 181 day resume — 2026-11-06 ~2:13–2:50 PM CT (America/Chicago) — hard stop 3:00 PM CT
+
+DONE day executor — SKINNED_HERO WIP
+  GOAL        Payton: forget concept match; smooth nice-looking hero with real
+              armature + continuous (skinned) limbs, not sausage segments.
+  AUTHOR      scripts/author-hero-skinned.py → public/game/hero-skinned.glb
+              (~10.3k tris, 14 bones matching Humanoid anchors, olive/cream/cape palette)
+  WIRE        AuthoredHero.tsx loads hero-skinned.glb; bones reparented under
+              existing animation anchors; bindMode=detached + rest-pose inverses.
+              Failed ContinuousLimbs CPU path left parked (not re-enabled).
+  SHOTS       screenshots/run181/skinned/ (fixed-*, final-*, stats.json, bind-verify.json)
+  CHECKS      tsc clean; npm 431/431
+  LIVE        unchanged 20261105T204441Z-0ed9ec7 — NOT deploying (needs Payton review)
+  NOTES       Limbs are truly skinned/continuous in the in-game hero path. Box is
+              software WebGL only — lab shots may look soft. Pose/grounding polish
+              and silhouette QA still remain for Payton before any LIVE.
+
+HEAD tip: 885c2d1a
+LIVE: 20261105T204441Z-0ed9ec7
+No push.
+
 Run 177 day block — 2026-11-06 ~9:56 AM CT (America/Chicago) — hard stop 3:00 PM CT
 
 DONE (~9:38–9:56 AM CT) day executor
