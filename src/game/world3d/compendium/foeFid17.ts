@@ -192,7 +192,7 @@ export function bonesarcherFid(): ModelDef {
 
 
 export function cragmawFid(): ModelDef {
-  // CRAG_FID3: Dodongo card — elongated red lizard, cream belly, yellow dorsal spikes, wedge head, slit eyes
+  // CRAG_FID4: sharper wedge snout + large swept horns + slit eyes (Dodongo card)
   const hide = "#c02818", hideL = "#e04028", dark = "#6a1810", belly = "#e8d0a0";
   const eyeC = "#ffe020", spike = "#f0d878", hornC = "#3a1810";
   const CL = { lump: 0.005, freq: 7, pbr: "skin" as const };
@@ -223,23 +223,27 @@ export function cragmawFid(): ModelDef {
   ], 0.014);
 
   const head = sculpt([
-    // wedge skull
-    ell([0, 0.05, 0.05], [0.30, 0.26, 0.36], hide, { k: 0.08, ...CL }),
-    ell([0, -0.02, 0.28], [0.22, 0.16, 0.22], dark, { k: 0.06, ...CL }),
-    // brow ridges
-    ...both([ell([0.14, 0.14, 0.22], [0.10, 0.06, 0.10], dark, { k: 0.03 })]),
-    // forehead crest / horn
-    cone([0, 0.18, 0.05], [0, 0.40, -0.05], 0.08, 0.025, hornC, { k: 0.025 }),
-    // side horns
-    ...both([cone([0.18, 0.16, -0.05], [0.28, 0.32, -0.12], 0.05, 0.018, hornC, { k: 0.02 })]),
-    // upper teeth row hint
+    // CRAG_FID4: longer wedge skull (card predatory snout, not bulb)
+    cone([0, 0.06, -0.05], [0, 0.02, 0.55], 0.28, 0.12, hide, { k: 0.07, ...CL }),
+    ell([0, 0.08, 0.05], [0.28, 0.24, 0.30], hide, { k: 0.07, ...CL }),
+    ell([0, -0.02, 0.35], [0.18, 0.14, 0.22], dark, { k: 0.05, ...CL }),
+    ell([0, 0.0, 0.52], [0.12, 0.10, 0.12], dark, { k: 0.04, ...CL }), // hooked tip
+    // heavy brow shelf
+    ell([0, 0.18, 0.22], [0.26, 0.07, 0.14], dark, { k: 0.03, rot: [-0.35, 0, 0] }),
+    ...both([ell([0.14, 0.16, 0.20], [0.10, 0.07, 0.10], dark, { k: 0.03 })]),
+    // LARGE swept-back horns (card)
+    ...both([cone([0.16, 0.22, 0.0], [0.38, 0.48, -0.28], 0.08, 0.02, hornC, { k: 0.025 })]),
+    ...both([ell([0.18, 0.20, 0.02], [0.08, 0.08, 0.08], hornC, { k: 0.03 })]),
+    // forehead crest
+    cone([0, 0.22, 0.05], [0, 0.42, -0.08], 0.07, 0.02, hornC, { k: 0.02 }),
+    // upper teeth
     ...[-2, -1, 0, 1, 2].map((i) =>
-      ell([i * 0.05, -0.08, 0.38], [0.025, 0.035, 0.02], "#f0e8d0", { k: 0.01 })),
+      ell([i * 0.045, -0.06, 0.48], [0.022, 0.04, 0.02], "#f0e8d0", { k: 0.01 })),
   ], 0.011);
 
   const eyes = [-1, 1].flatMap((s) => [
-    T(surf(paint(new THREE.SphereGeometry(0.08, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.16, 0.10, 0.28),
-    T(surf(paint(new THREE.BoxGeometry(0.06, 0.025, 0.02, 1, 1, 1), "#101010", 0.04, 4 + s), "skin"), s * 0.16, 0.10, 0.35),
+    T(surf(paint(new THREE.SphereGeometry(0.075, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.15, 0.12, 0.30),
+    T(surf(paint(new THREE.BoxGeometry(0.055, 0.022, 0.018, 1, 1, 1), "#101010", 0.04, 4 + s), "skin"), s * 0.15, 0.12, 0.37),
   ]);
   const headG = merge([head, ...eyes]);
 
