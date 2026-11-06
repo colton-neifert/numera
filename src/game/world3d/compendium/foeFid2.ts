@@ -14,8 +14,8 @@ const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y)
 
 // ---------------------------------------------------------------- Dashclaw (sheet: Raptor)
 export function dashclawFid(): ModelDef {
-  const red = "#8a2a1c", redD = "#4a140c", cream = "#e8d0a0", stripe = "#2a1008", claw = "#2a1c14", crest = "#2a1810"; // DASH_FID2: deeper maroon vs Raptor card
-  const scales = { lump: 0.006, freq: 34, groove: 0.25 };
+  const red = "#8a2a1c", redD = "#4a140c", cream = "#e8d0a0", stripe = "#2a1008", claw = "#2a1c14", crest = "#2a1810"; // DASH_FID3: cream thighs + leather + neck crest
+  const scales = { lump: 0.004, freq: 22, groove: 0.15, pbr: "leather" as const }; // DASH_FID3: leather hide not fur
   // body (pivot at the hips): forward-leaning torso, S-neck up to the head, thin clawed arms, dorsal ridge
   const ridge: Prim[] = [];
   for (let i = 0; i < 7; i++) ridge.push(cone([0, 0.28 - i * 0.02, 0.35 - i * 0.14], [0, 0.42 - i * 0.03, 0.27 - i * 0.14], 0.045, 0.008, redD, { k: 0.03, pbr: "chitin" }));
@@ -41,11 +41,12 @@ export function dashclawFid(): ModelDef {
     ell([0, -0.06, 0.32], [0.1, 0.045, 0.22], "#3a0a08", { sub: true, k: 0.02, pbr: "wet", rot: [0.18, 0, 0] }),
     ell([0, 0.13, 0.16], [0.14, 0.04, 0.09], redD, { k: 0.04, rot: [-0.2, 0, 0] }),
   ], 0.014);
-  const fins = [0, 1, 2].map((i) => {
-    const f = leaf(0.22 - i * 0.035, 0.07, 0.015, crest, 0.025, "#5a3a28"); // dark wispy crest
+  // DASH_FID3: crest runs head→neck (card)
+  const fins = [0, 1, 2, 3, 4].map((i) => {
+    const f = leaf(0.24 - i * 0.028, 0.075, 0.015, crest, 0.025, "#5a3a28");
     R(f, 0, Math.PI / 2, 0);
-    R(f, 0.35 + i * 0.12, 0, 0);
-    return T(f, 0, 0.15 - i * 0.03, 0.1 - i * 0.1);
+    R(f, 0.25 + i * 0.1, 0, 0);
+    return T(f, 0, 0.16 - i * 0.04, 0.12 - i * 0.12);
   });
   const eyes = [-1, 1].flatMap((s) => eye(0.055, "#ffb81e", "#100804", 14 + s, s).map((g) => T(R(g, 0, s * 0.7, 0), s * 0.12, 0.08, 0.18)));
   const tU = teethRow(6, 0.12, 0.04, 0.012, "#f4ecd2", -1, 3).map((g) => R(T(g, 0, -0.04, 0.36), 0, 0, 0));
@@ -60,11 +61,12 @@ export function dashclawFid(): ModelDef {
     cone([0, -0.12, 0], [0, -0.02, -0.7], 0.1, 0.05, cream, { paint: true, k: 0.05 }),
   ], 0.02);
   // legs (pivot at the hip): big drumstick thigh, back-bent shin, long foot, sickle claw
+  // DASH_FID3: cream drumstick thighs (card), leather hide, dark shin/foot
   const leg = sculpt([
-    ell([0, -0.12, 0.02], [0.14, 0.25, 0.19], red, { rot: [0.3, 0, 0], ...scales }),
-    cone([0, -0.28, 0.08], [0, -0.48, -0.1], 0.08, 0.05, red, { k: 0.05 }),
-    cone([0, -0.48, -0.1], [0, -0.7, 0.02], 0.05, 0.04, redD, { k: 0.03 }),
-    ell([0, -0.72, 0.1], [0.07, 0.035, 0.14], redD, { k: 0.03 }),
+    ell([0, -0.12, 0.02], [0.15, 0.26, 0.20], cream, { rot: [0.3, 0, 0], lump: 0.004, freq: 18, pbr: "leather" }),
+    cone([0, -0.28, 0.08], [0, -0.48, -0.1], 0.08, 0.05, redD, { k: 0.05, pbr: "leather" }),
+    cone([0, -0.48, -0.1], [0, -0.7, 0.02], 0.05, 0.04, claw, { k: 0.03, pbr: "leather" }),
+    ell([0, -0.72, 0.1], [0.07, 0.035, 0.14], claw, { k: 0.03, pbr: "leather" }),
   ], 0.016);
   const toes = [-1, 0, 1].map((i) => T(R(surf(paint(horn(0.022, 0.08, 0.3, 5), claw, 0.04, 40 + i), "tooth"), Math.PI / 2, i * 0.35, 0), i * 0.04, -0.73, 0.22));
   const sickle = T(R(surf(paint(horn(0.03, 0.14, -0.8, 6), "#f0e6cc", 0.04, 45), "tooth"), 0.5, 0, 0), 0.04, -0.7, 0.08);
