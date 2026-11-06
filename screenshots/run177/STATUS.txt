@@ -1,23 +1,24 @@
-Run 177 night block — 2026-11-05 ~9:02 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~9:01 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice (~8:40–9:02 CT)
+DONE this slice (~8:40–9:01 CT)
 - MASK_FID7b — Giant Masked Man: skull mask plate, grey gauntlets, dark-leather legs
 - GULL_FID6b — Pirate: ginger face/hat, cream sash, plate spaulders
 - HUD-fake → real-card SBS x6 (bonesarcher/gildedhang/glimmerbub/wrapwalker/tombshuffler/ironhulk)
 - STONE_FID — Stonemage from Earth Wizzrobe card
 - TIDE_FID2 — Tidemage from Water Wizzrobe card
 - BLAZE_FID2 / FROSTJ_FID2 — rounder eyes + jagged mouths; real Flame/Ice Chuchu cards
+- Real-card SBS: Blastbloom (Bomb Flower) + Bomblet (Mini Bomb)
 
 CHECKS
 - tsc clean
-- npm test 431/431 (earlier; jelly is local model tweak)
+- npm test 431/431
 - LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79)
   NOT deploying: HEAD still carries parked HERO_BODY (Payton eyes)
 
 REMAINS (night → 2 AM / later)
 - Payton review HERO_BODY (HERO_HEAD_K=0.62)
 - Ship creature polish to LIVE only after hero cleared OR hero reverted off tip
-- Optional: more soft-foe fidelity (bomblet/blastbloom/etc.)
+- Optional: more soft-foe fidelity
 
 HEAD tip: see git log
 HERO_HEAD_K: 0.62
