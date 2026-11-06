@@ -232,14 +232,23 @@ export function hogbruteFid(): ModelDef {
     return T(e, s * 0.24, 0.12, -0.06);
   });
   const headG = merge([head, ...eyes, ...upper, ...fangs, ...horns, ...ears]);
-  // arms (shoulder pivot): dark plate bracer, red forearm, huge dark fist
-  const arm = sculpt([
-    cone([0, 0, 0], [0.03, -0.32, 0.02], 0.15, 0.12, armor, { pbr: "rust" }),
-    cone([0.03, -0.32, 0.02], [0.05, -0.58, 0.1], 0.12, 0.1, red, { k: 0.06 }),
-    ell([0.05, -0.46, 0.07], [0.13, 0.08, 0.13], armorD, { k: 0.03, pbr: "rust" }),
-    ell([0.05, -0.68, 0.12], [0.15, 0.13, 0.14], "#3a2a2c", { k: 0.06, pbr: "leather" }),
-    ...[-1, 0, 1].map((i) => ell([0.05 + i * 0.07, -0.72, 0.24], [0.045, 0.05, 0.05], "#3a2a2c", { k: 0.03, pbr: "leather" })),
-  ], 0.022);
+  // HOG_FID3 arms (card): left pale tan wrap, right dark plate + red forearm + fist
+  const mkArm = (upper: string, mid: string, fist: string, bands: boolean) => {
+    const prims: Prim[] = [
+      cone([0, 0, 0], [0.03, -0.32, 0.02], 0.15, 0.12, upper, { pbr: bands ? "rust" : "cloth", lump: 0.006, freq: 18, groove: 0.3 }),
+      cone([0.03, -0.32, 0.02], [0.05, -0.58, 0.1], 0.12, 0.1, mid, { k: 0.06 }),
+      ell([0.05, -0.46, 0.07], [0.13, 0.08, 0.13], bands ? armorD : "#a89068", { k: 0.03, pbr: bands ? "rust" : "cloth" }),
+      ell([0.05, -0.68, 0.12], [0.15, 0.13, 0.14], fist, { k: 0.06, pbr: "leather" }),
+      ...[-1, 0, 1].map((i) => ell([0.05 + i * 0.07, -0.72, 0.24], [0.045, 0.05, 0.05], fist, { k: 0.03, pbr: "leather" })),
+    ];
+    if (bands) {
+      prims.push(ell([0.05, -0.40, 0.08], [0.13, 0.035, 0.13], armorD, { paint: true, k: 0.02 }));
+      prims.push(ell([0.05, -0.52, 0.1], [0.12, 0.03, 0.12], armorD, { paint: true, k: 0.02 }));
+    }
+    return sculpt(prims, 0.022);
+  };
+  const armL = mkArm(tan, "#e8d0a8", "#5a4838", false);
+  const armR = mkArm(armor, red, "#3a2a2c", true);
   const spear = sculpt([
     cone([0, 1.0, 0], [0, -0.95, 0], 0.035, 0.04, "#7a5432", { pbr: "wood", lump: 0.004, freq: 30, groove: 0.4 }),
     cone([0, 0.82, 0], [0, 0.94, 0], 0.05, 0.05, "#3a2414", { k: 0.01, pbr: "leather" }),
@@ -271,8 +280,8 @@ export function hogbruteFid(): ModelDef {
     parts: [
       { name: "body", geo: torsoG, at: [0, 0.46, 0] },
       { name: "head", geo: headG.scale(1.05, 1.05, 1.05), at: [0, 0.86, 0.34], parent: "body" },
-      { name: "armL", geo: merge([arm.clone()]).rotateZ(-0.25), at: [-0.72, 0.76, 0.04], parent: "body" },
-      { name: "armR", geo: merge([arm.clone(), spearG]).rotateZ(0.2), at: [0.72, 0.76, 0.04], parent: "body" },
+      { name: "armL", geo: armL.rotateZ(-0.25), at: [-0.72, 0.76, 0.04], parent: "body" },
+      { name: "armR", geo: merge([armR, spearG]).rotateZ(0.2), at: [0.72, 0.76, 0.04], parent: "body" },
       { name: "legL", geo: legL.rotateZ(-0.12), at: [-0.24, 0.04, 0], parent: "body" },
       { name: "legR", geo: legR.rotateZ(0.12), at: [0.24, 0.04, 0], parent: "body" },
     ],
