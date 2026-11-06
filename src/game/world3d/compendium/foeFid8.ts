@@ -169,8 +169,19 @@ function skeletonFid(kind: "rattlebones" | "shambler"): ModelDef {
     : { bone: "#b4aa92", shade: "#857a62", grime: "#2e281c", cloth: "#8a4a1a", clothD: "#3a2a1a", glow: "#ff3a1a" };
   const tor = torso(p), head = skull(p), legG = leg(p);
   if (kind === "rattlebones") {
-    // RATTLE_FID2: stockier squat Stalfos (card) — lower stance, bigger skull, wider feet
-    const bigHead = head.clone().scale(1.14, 1.14, 1.14);
+    // RATTLE_FID3: stockier squat Stalfos + visible teeth grin
+    const teeth = [
+      ...[-2, -1, 0, 1, 2].map((i) => {
+        const g = surf(paint(horn(0.016, 0.045, 0, 4), "#f0e8d0", 0.04, 50 + i), "tooth");
+        R(g, Math.PI, 0, 0);
+        return T(g, i * 0.026, -0.14, 0.20);
+      }),
+      ...[-2, -1, 0, 1, 2].map((i) => {
+        const g = surf(paint(horn(0.014, 0.035, 0, 4), "#e8dcc0", 0.04, 60 + i), "tooth");
+        return T(g, i * 0.024, -0.22, 0.18);
+      }),
+    ];
+    const bigHead = merge([head, ...teeth]).scale(1.14, 1.14, 1.14);
     return {
       height: 1.65,
       parts: [
