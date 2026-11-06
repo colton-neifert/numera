@@ -162,7 +162,7 @@ export function fusemouseFid(): ModelDef {
 
 
 export function snapfinFid(): ModelDef {
-  // SNAPF_FID4c: thinner digitigrade legs FAR outside + raised upright torso (clear biped, not mounds)
+  // SNAPF_FID4d: teeth seated in snout + bipedal legs (Fish card)
   const hide = "#2a8a28", hideD = "#1a5a18", belly = "#e8d8a8", bellyD = "#d0c090", eyeC = "#ffe020", dark = "#0a2010";
   const CL = { lump: 0.004, freq: 8, pbr: "skin" as const };
 
@@ -178,6 +178,7 @@ export function snapfinFid(): ModelDef {
     ell([0, 0.48, 0.26], [0.22, 0.20, 0.24], hide, { k: 0.065, ...CL }),
     ell([0, 0.40, 0.44], [0.15, 0.14, 0.16], belly, { paint: true, k: 0.05 }),
     ell([0, 0.42, 0.56], [0.11, 0.10, 0.11], bellyD, { paint: true, k: 0.04 }),
+    ell([0, 0.32, 0.54], [0.10, 0.05, 0.08], "#1a1008", { sub: true, k: 0.02, pbr: "wet" }),
     ell([0, 0.58, 0.30], [0.20, 0.055, 0.11], hideD, { k: 0.025, rot: [-0.4, 0, 0] }),
     ...both([ell([0.12, 0.60, 0.26], [0.05, 0.05, 0.05], hideD, { k: 0.018 })]),
     // tiny fin-arms
@@ -215,8 +216,12 @@ export function snapfinFid(): ModelDef {
   const teeth: G[] = [];
   for (let i = 0; i < 6; i++) {
     const u = (i / 5) - 0.5;
-    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.028, 0.055, 0.022, 1, 1, 1), "#f8f0e0", 0.04, 10 + i), "tooth"), u * 0.16, 0.34, 0.60));
+    // seated inside snout opening (not floating out front)
+    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.026, 0.045, 0.02, 1, 1, 1), "#f8f0e0", 0.04, 10 + i), "tooth"), u * 0.14, 0.30, 0.52));
   }
+  // mouth cavity so teeth read as a maw
+  // (cavity baked into torso via subtractive ell above snout tip — add small dark lip)
+
   const stub = () => sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], hide, { k: 0.005 })], 0.02);
 
   return {
