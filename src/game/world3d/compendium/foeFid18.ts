@@ -162,52 +162,67 @@ export function fusemouseFid(): ModelDef {
 
 
 export function snapfinFid(): ModelDef {
-  // SNAPF_FID3: Fish card — bipedal green land-fish, cream belly, yellow slit eyes, dorsal fin, toothy snout, legs
-  const hide = "#2a8a28", hideD = "#1a5a18", belly = "#e8d8a8", eyeC = "#ffe020", dark = "#0a2010";
+  // SNAPF_FID4c: thinner digitigrade legs FAR outside + raised upright torso (clear biped, not mounds)
+  const hide = "#2a8a28", hideD = "#1a5a18", belly = "#e8d8a8", bellyD = "#d0c090", eyeC = "#ffe020", dark = "#0a2010";
   const CL = { lump: 0.004, freq: 8, pbr: "skin" as const };
 
-  const body = sculpt([
-    ell([0, 0.12, 0], [0.28, 0.24, 0.40], hide, { k: 0.09, ...CL }),
-    ell([0, 0.0, 0.02], [0.24, 0.18, 0.36], belly, { paint: true, k: 0.08 }),
+  const torso = sculpt([
+    // upright egg torso (taller than wide)
+    ell([0, 0.30, 0.0], [0.22, 0.34, 0.24], hide, { k: 0.08, ...CL }),
+    ell([0, 0.14, 0.06], [0.18, 0.24, 0.20], belly, { paint: true, k: 0.07 }),
+    ell([0, 0.0, 0.04], [0.14, 0.12, 0.14], bellyD, { paint: true, k: 0.05 }),
     // dorsal fin
-    cone([0, 0.30, 0.05], [0, 0.52, -0.02], 0.10, 0.02, hideD, { k: 0.025 }),
-    ell([0, 0.40, 0.0], [0.04, 0.12, 0.10], hideD, { k: 0.03 }),
-    // head / snout
-    ell([0, 0.14, 0.38], [0.22, 0.18, 0.24], hide, { k: 0.07, ...CL }),
-    ell([0, 0.08, 0.52], [0.14, 0.12, 0.14], belly, { paint: true, k: 0.05 }),
-    // brow nubs
-    ...both([ell([0.10, 0.26, 0.40], [0.05, 0.05, 0.05], hideD, { k: 0.02 })]),
-    // SNAPF_FID3c: thick raptor legs wide outside body so they read (Fish card)
-    ...[-1, 1].flatMap((s) => [
-      cone([s * 0.22, -0.05, 0.10], [s * 0.28, -0.55, 0.15], 0.12, 0.10, hide, { k: 0.035, ...CL }),
-      ell([s * 0.26, -0.30, 0.12], [0.11, 0.08, 0.11], hideD, { paint: true, k: 0.03 }),
-      ell([s * 0.28, -0.62, 0.22], [0.13, 0.09, 0.20], belly, { k: 0.035 }),
-      ell([s * 0.28, -0.68, 0.32], [0.08, 0.05, 0.10], hideD, { k: 0.025 }), // claw tip
-    ]),
-    // tiny arms
+    cone([0, 0.52, -0.06], [0, 0.82, -0.14], 0.09, 0.018, hideD, { k: 0.02 }),
+    ell([0, 0.68, -0.10], [0.035, 0.14, 0.09], hideD, { k: 0.025 }),
+    // large head / snout forward (hunched predator)
+    ell([0, 0.48, 0.26], [0.22, 0.20, 0.24], hide, { k: 0.065, ...CL }),
+    ell([0, 0.40, 0.44], [0.15, 0.14, 0.16], belly, { paint: true, k: 0.05 }),
+    ell([0, 0.42, 0.56], [0.11, 0.10, 0.11], bellyD, { paint: true, k: 0.04 }),
+    ell([0, 0.58, 0.30], [0.20, 0.055, 0.11], hideD, { k: 0.025, rot: [-0.4, 0, 0] }),
+    ...both([ell([0.12, 0.60, 0.26], [0.05, 0.05, 0.05], hideD, { k: 0.018 })]),
+    // tiny fin-arms
     ...[-1, 1].map((s) =>
-      cone([s * 0.22, 0.10, 0.15], [s * 0.28, -0.05, 0.22], 0.05, 0.04, hide, { k: 0.02, ...CL })),
-    // tail fin
-    cone([0, 0.10, -0.40], [0, 0.08, -0.62], 0.12, 0.03, hideD, { k: 0.03 }),
-    ell([0, 0.18, -0.58], [0.04, 0.12, 0.08], hideD, { k: 0.025 }),
-    ell([0, 0.0, -0.58], [0.04, 0.10, 0.08], hideD, { k: 0.025 }),
-  ], 0.011);
+      cone([s * 0.18, 0.28, 0.12], [s * 0.30, 0.14, 0.26], 0.05, 0.03, hide, { k: 0.018, ...CL })),
+    // short tail
+    cone([0, 0.12, -0.22], [0, 0.08, -0.48], 0.10, 0.035, hideD, { k: 0.025 }),
+    ell([0, 0.16, -0.46], [0.03, 0.11, 0.07], hideD, { k: 0.02 }),
+    ell([0, 0.0, -0.46], [0.03, 0.09, 0.07], hideD, { k: 0.02 }),
+  ], 0.01);
+
+  // skinny raptor legs — clear air gap under torso
+  const legs = sculpt([
+    ...[-1, 1].flatMap((s) => [
+      // hip nub
+      ell([s * 0.20, 0.02, 0.02], [0.09, 0.09, 0.09], hide, { k: 0.02, ...CL }),
+      // long thigh out+down
+      cone([s * 0.22, 0.0, 0.02], [s * 0.52, -0.42, 0.08], 0.10, 0.085, hide, { k: 0.02, ...CL }),
+      // knee
+      ell([s * 0.52, -0.42, 0.10], [0.09, 0.08, 0.09], hideD, { paint: true, k: 0.018 }),
+      // shin forward (digitigrade)
+      cone([s * 0.52, -0.42, 0.08], [s * 0.48, -0.88, 0.28], 0.08, 0.07, hideD, { k: 0.018, ...CL }),
+      // cream foot + claws
+      ell([s * 0.48, -0.94, 0.38], [0.12, 0.07, 0.20], belly, { k: 0.02 }),
+      ell([s * 0.48, -0.96, 0.52], [0.07, 0.04, 0.09], hideD, { k: 0.014 }),
+      ell([s * 0.42, -0.96, 0.48], [0.04, 0.035, 0.07], hideD, { k: 0.01 }),
+      ell([s * 0.54, -0.96, 0.48], [0.04, 0.035, 0.07], hideD, { k: 0.01 }),
+    ]),
+  ], 0.007);
 
   const eyes = [-1, 1].flatMap((s) => [
-    T(surf(paint(new THREE.SphereGeometry(0.07, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.12, 0.18, 0.48),
-    T(surf(paint(new THREE.BoxGeometry(0.045, 0.02, 0.015, 1, 1, 1), dark, 0.04, 4 + s), "skin"), s * 0.12, 0.18, 0.54),
+    T(surf(paint(new THREE.SphereGeometry(0.085, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.14, 0.52, 0.40),
+    T(surf(paint(new THREE.BoxGeometry(0.055, 0.022, 0.016, 1, 1, 1), dark, 0.04, 4 + s), "skin"), s * 0.14, 0.52, 0.48),
   ]);
   const teeth: G[] = [];
-  for (let i = 0; i < 5; i++) {
-    const u = (i / 4) - 0.5;
-    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.025, 0.04, 0.02, 1, 1, 1), "#f8f0e0", 0.04, 10 + i), "tooth"), u * 0.16, 0.02, 0.58));
+  for (let i = 0; i < 6; i++) {
+    const u = (i / 5) - 0.5;
+    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.028, 0.055, 0.022, 1, 1, 1), "#f8f0e0", 0.04, 10 + i), "tooth"), u * 0.16, 0.34, 0.60));
   }
   const stub = () => sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], hide, { k: 0.005 })], 0.02);
 
   return {
-    height: 0.85,
+    height: 1.55,
     parts: [
-      { name: "body", geo: merge([body, ...eyes, ...teeth]), at: [0, 0.68, 0] }, // SNAPF_FID3c: raise for raptor legs
+      { name: "body", geo: merge([torso, legs, ...eyes, ...teeth]), at: [0, 1.05, 0] },
       { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
