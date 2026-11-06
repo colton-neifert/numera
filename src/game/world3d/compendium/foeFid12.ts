@@ -294,15 +294,16 @@ function finfolkFid(spear: boolean): ModelDef {
   ], 0.011);
   const toeFin = T(R(leaf(0.14, 0.08, 0.01, crest, 0.0, crestD), 0, -Math.PI / 2, 0), 0, -0.44, 0.1);
   const legG = merge([leg, toeFin]);
+  // FINRAIDER_FID3: squat Zora body — seat head on neck (was floating at 0.86)
   return {
-    height: spear ? 1.95 : 1.8,
+    height: spear ? 1.95 : 1.7,
     parts: [
-      { name: "body", geo: torsoG, at: [0, 0.42, 0] },
-      { name: "head", geo: headG, at: [0, 0.86, 0.1], parent: "body" },
-      { name: "armL", geo: armFor(1), at: [-0.26, 0.58, 0], parent: "body" },
-      { name: "armR", geo: armR, at: [0.26, 0.58, 0], parent: "body" },
-      { name: "legL", geo: legG.clone(), at: [-0.12, 0.02, 0], parent: "body" },
-      { name: "legR", geo: legG, at: [0.12, 0.02, 0], parent: "body" },
+      { name: "body", geo: torsoG, at: [0, spear ? 0.42 : 0.38, 0] },
+      { name: "head", geo: headG, at: [0, spear ? 0.86 : 0.68, spear ? 0.1 : 0.08], parent: "body" },
+      { name: "armL", geo: armFor(1), at: [spear ? -0.26 : -0.30, spear ? 0.58 : 0.48, 0], parent: "body" },
+      { name: "armR", geo: armR, at: [spear ? 0.26 : 0.30, spear ? 0.58 : 0.48, 0], parent: "body" },
+      { name: "legL", geo: legG.clone(), at: [spear ? -0.12 : -0.14, 0.02, 0], parent: "body" },
+      { name: "legR", geo: legG, at: [spear ? 0.12 : 0.14, 0.02, 0], parent: "body" },
     ],
   };
 }
