@@ -20,7 +20,7 @@ const GHOST_PBR = [0.35, 0, 0.32] as const; // soft self-glow: still shaded, but
 export function lanternwispFid(): ModelDef {
   // WISP_FID2: Poe card — pale sheet ghost, S-curve curl, hollow black ovals + glints,
   // wide wavy wail mouth, stubby downward nubs, taper tip painted with thin glowing blue streak (no wire spikes).
-  const pale = "#c8d4fc", mid = "#9aacf0", blue = "#6a88f0", deep = "#4058d8", tip = "#88b8ff", glowC = "#e8f0ff";
+  const pale = "#a8c0fc", mid = "#7898f0", blue = "#5080f0", deep = "#3060e0", tip = "#70b0ff", glowC = "#d0e8ff"; // WISP_FID3: more ethereal blue
   const body = sculpt([
     ell([0, 0.55, 0.04], [0.34, 0.36, 0.32], pale, { k: 0.08 }),
     cone([0, 0.42, 0.04], [0.04, 0.08, -0.02], 0.33, 0.27, pale, { k: 0.16 }),
@@ -29,8 +29,8 @@ export function lanternwispFid(): ModelDef {
     cone([-0.16, -0.18, -0.08], [-0.26, -0.4, -0.18], 0.17, 0.09, blue, { k: 0.1 }),
     cone([-0.26, -0.4, -0.18], [-0.18, -0.55, -0.34], 0.09, 0.04, deep, { k: 0.06 }),
     // thin tip curls slightly UP (card) — solid sheet, not a separate wire
-    cone([-0.18, -0.55, -0.34], [-0.06, -0.48, -0.48], 0.04, 0.012, tip, { k: 0.04, pbr: "glow" }),
-    ell([-0.06, -0.48, -0.48], [0.02, 0.02, 0.02], glowC, { k: 0.012, pbr: "glow" }),
+    cone([-0.18, -0.55, -0.34], [-0.06, -0.48, -0.48], 0.045, 0.016, tip, { k: 0.04, pbr: "glow" }),
+    ell([-0.06, -0.48, -0.48], [0.035, 0.035, 0.035], glowC, { k: 0.015, pbr: "glow" }), // WISP_FID3 brighter tip
     ell([0.02, 0.12, 0], [0.28, 0.22, 0.26], blue, { paint: true, k: 0.22 }),
     // hollow oval eyes
     ...both([ell([0.12, 0.58, 0.3], [0.1, 0.13, 0.07], "#04050c", { sub: true, k: 0.02 })]),
