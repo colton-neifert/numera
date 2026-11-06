@@ -113,6 +113,9 @@ export function grubgobFid(): ModelDef {
     ell([0, -0.18, 0.22], [0.15, 0.04, 0.08], skinD, { paint: true, k: 0.05 }),
     ell([0, 0.3, -0.05], [0.2, 0.08, 0.2], skinD, { paint: true, k: 0.1 }),
     cone([0, 0.28, 0.12], [0, 0.38, 0.18], 0.035, 0.01, "#2a1810", { k: 0.02, pbr: "tooth" }), // GOB_FID: small forehead horn
+    // GOB_FID4: dark brow/helmet plate across forehead (Bokoblin card)
+    ell([0, 0.22, 0.18], [0.22, 0.07, 0.12], "#2a2018", { k: 0.05, pbr: "leather", rot: [-0.35, 0, 0] }),
+    ell([0, 0.26, 0.05], [0.2, 0.08, 0.18], "#1e1814", { paint: true, k: 0.08 }),
   ], 0.016);
   const ears = [-1, 1].map((s) => {
     const e = leaf(0.42, 0.22, 0.028, skinD, 0.0, "#f08a5a"); // GOB_FID2: slightly shorter blunt ears vs card
@@ -121,7 +124,12 @@ export function grubgobFid(): ModelDef {
     R(e, 0, s * 0.45, 0);
     return T(e, s * 0.21, 0.08, -0.01);
   });
-  const eyes = [-1, 1].flatMap((s) => eye(0.065, "#ffb020", "#1a0804", 12 + s, s).map((g) => T(R(g, 0, s * 0.28, 0), s * 0.11, 0.07, 0.29))); // GOB_FID: yellow-orange glow eyes vs Bokoblin card
+  // GOB_FID4: round yellow-orange glow orbs (no angry lids) vs Bokoblin card
+  const eyes = [-1, 1].flatMap((s) => {
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.07, 0.07, 0.05], "#ffb020", { k: 0.03, pbr: "glow" })], 0.01), "#ffb020", 0.02, 12 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.03], [0.028, 0.038, 0.02], "#1a0804", { k: 0.012 })], 0.008), "#1a0804", 0.01, 14 + s), "wet");
+    return [T(orb, s * 0.11, 0.07, 0.29), T(pupil, s * 0.11, 0.07, 0.29)];
+  });
   const upper = jagTeeth(8, 0.28, 0.04, 0.028, "#eadcae", -1, 2, 0.05, 0.07).map((g) => T(g, 0, -0.075, 0.24)); // GOB_FID: flatter teeth
   const lower = jagTeeth(7, 0.24, 0.035, 0.026, "#d8c690", 1, 6, 0.045, 0.065).map((g) => T(g, 0, -0.16, 0.24));
   const headG = merge([head, ...ears, ...eyes, ...upper, ...lower]);
