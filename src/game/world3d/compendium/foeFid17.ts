@@ -1,0 +1,184 @@
+/**
+ * Run 177 FIDELITY: Gloomknight (Darknut) + Bonesarcher (Stalfos Archer).
+ */
+import * as THREE from "three";
+import { merge, paint, surf } from "./foeGeo";
+import { sculpt, ell, cone, box } from "./foeSculpt";
+import { both } from "./foeFid1";
+import type { ModelDef } from "./foeModels";
+
+type G = THREE.BufferGeometry;
+const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
+
+export function gloomknightFid(): ModelDef {
+  // GLOOM_FID3: Darknut card — dark plate bulk, gold trim X, yellow visor eyes, crest, sword, detachable plates
+  const plate = "#2a2e38", plateL = "#3e4450", plateD = "#14161c";
+  const gold = "#c09030", glow = "#ffe028", cloth = "#3a2030";
+  const CL = { lump: 0.003, freq: 8, pbr: "metal" as const };
+
+  const torso = sculpt([
+    cone([0, 0.85, 0], [0, 0.12, 0.02], 0.34, 0.46, plateD, { ...CL }),
+    ell([0, 0.85, 0], [0.44, 0.26, 0.36], plate, { k: 0.09, ...CL }),
+    ell([0, 0.48, 0.02], [0.46, 0.24, 0.38], plateD, { paint: true, k: 0.11 }),
+    // gold X harness (card)
+    box([0, 0.78, 0.30], [0.24, 0.04, 0.035], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, 0.55] }),
+    box([0, 0.78, 0.30], [0.24, 0.04, 0.035], gold, { rad: 0.01, k: 0.015, pbr: "metal", rot: [0, 0, -0.55] }),
+    ell([0, 0.78, 0.32], [0.07, 0.07, 0.04], gold, { k: 0.02, pbr: "metal" }),
+    // belt
+    ell([0, 0.28, 0.04], [0.44, 0.05, 0.36], gold, { paint: true, k: 0.03 }),
+    // cloth skirt
+    ell([0, 0.08, 0.02], [0.40, 0.14, 0.34], cloth, { k: 0.05, pbr: "cloth" }),
+  ], 0.014);
+
+  const chestPlate = sculpt([
+    ell([0, 0, 0], [0.36, 0.28, 0.12], plateL, { k: 0.06, ...CL }),
+    box([0, 0, 0.04], [0.22, 0.22, 0.05], plate, { rad: 0.02, k: 0.025, pbr: "metal" }),
+  ], 0.012);
+
+  const head = sculpt([
+    ell([0, 0.06, 0.02], [0.26, 0.28, 0.26], plate, { k: 0.08, ...CL }),
+    ell([0, 0.22, -0.02], [0.22, 0.14, 0.22], plateD, { k: 0.06, ...CL }),
+    // pointed crest (card — dark pointed helm, not red spike)
+    cone([0, 0.28, -0.04], [0, 0.58, -0.12], 0.14, 0.03, plateD, { k: 0.04, ...CL }),
+    ell([0, 0.52, -0.10], [0.05, 0.08, 0.05], plate, { k: 0.025, ...CL }),
+    // side horns
+    ...both([cone([0.16, 0.22, 0], [0.28, 0.40, -0.06], 0.055, 0.018, plateD, { k: 0.02, ...CL })]),
+    // visor slit
+    ell([0, 0.06, 0.24], [0.22, 0.045, 0.055], "#0a080c", { k: 0.02 }),
+    // neck cloth
+    ell([0, -0.14, 0.08], [0.18, 0.10, 0.16], cloth, { k: 0.04, pbr: "cloth" }),
+  ], 0.011);
+
+  const eyes = [-1, 1].map((s) =>
+    T(surf(paint(new THREE.SphereGeometry(0.045, 10, 8), glow, 0.02, 2 + s), "glow"), s * 0.09, 0.06, 0.24));
+  const headG = merge([head, ...eyes]);
+
+  const pauldron = (s: number) => sculpt([
+    ell([0, 0, 0], [0.26, 0.18, 0.26], plate, { k: 0.06, ...CL }),
+    ell([s * 0.06, 0.08, 0.04], [0.20, 0.12, 0.20], plateL, { k: 0.05, pbr: "metal" }),
+    ell([s * 0.04, 0.10, 0.10], [0.08, 0.06, 0.06], gold, { k: 0.02, pbr: "metal" }),
+  ], 0.012);
+
+  const arm = (s: number) => sculpt([
+    cone([0, 0, 0], [s * 0.12, -0.36, 0.04], 0.14, 0.12, plate, { k: 0.04, ...CL }),
+    ell([s * 0.06, -0.16, 0.04], [0.14, 0.07, 0.14], plateL, { paint: true, k: 0.03 }),
+    cone([s * 0.12, -0.36, 0.04], [s * 0.18, -0.68, 0.08], 0.12, 0.14, plateD, { k: 0.035, ...CL }),
+    ell([s * 0.15, -0.50, 0.06], [0.14, 0.055, 0.14], gold, { paint: true, k: 0.025 }),
+    ell([s * 0.20, -0.76, 0.10], [0.14, 0.12, 0.14], plate, { k: 0.035, pbr: "metal" }),
+  ], 0.011);
+
+  const sword = sculpt([
+    cone([0, 0, 0], [0, -0.95, 0.04], 0.035, 0.03, "#4a3a28", { k: 0.012, pbr: "leather" }),
+    box([0, -0.08, 0.04], [0.16, 0.04, 0.05], gold, { rad: 0.01, k: 0.015, pbr: "metal" }),
+    cone([0, -0.10, 0.04], [0, -0.95, 0.06], 0.07, 0.02, "#c8d0dc", { k: 0.015, pbr: "metal" }),
+    ell([0, -0.50, 0.07], [0.03, 0.28, 0.02], "#e0e8f0", { paint: true, k: 0.015 }),
+  ], 0.01);
+
+  const leg = (s: number) => sculpt([
+    cone([0, 0, 0], [s * 0.08, -0.38, 0.04], 0.15, 0.13, plate, { k: 0.035, ...CL }),
+    ell([s * 0.04, -0.18, 0.04], [0.14, 0.06, 0.14], plateL, { paint: true, k: 0.025 }),
+    ell([s * 0.08, -0.48, 0.14], [0.16, 0.10, 0.24], plateD, { k: 0.035, pbr: "metal" }),
+  ], 0.012);
+
+  return {
+    height: 2.4,
+    parts: [
+      { name: "body", geo: torso, at: [0, 0.52, 0] },
+      { name: "chest", geo: chestPlate, at: [0, 0.72, 0.34], parent: "body" },
+      { name: "pauldronL", geo: pauldron(-1), at: [-0.48, 0.95, 0], parent: "body" },
+      { name: "pauldronR", geo: pauldron(1), at: [0.48, 0.95, 0], parent: "body" },
+      { name: "head", geo: headG, at: [0, 1.22, 0.04], parent: "body" },
+      { name: "armL", geo: arm(-1), at: [-0.50, 0.85, 0.02], parent: "body" },
+      { name: "armR", geo: merge([arm(1), T(sword, 0.12, -0.55, 0.08)]), at: [0.50, 0.85, 0.02], parent: "body" },
+      { name: "legL", geo: leg(-1), at: [-0.22, 0.05, 0], parent: "body" },
+      { name: "legR", geo: leg(1), at: [0.22, 0.05, 0], parent: "body" },
+    ],
+  };
+}
+
+export function bonesarcherFid(): ModelDef {
+  // BONESA_FID2: Stalfos Archer — weathered brown bone, pointed helm, one yellow glow eye, bow, chest glow emblem
+  const bone = "#c8b090", boneL = "#e0d0b0", boneD = "#8a7048";
+  const helm = "#5a5860", helmD = "#2a2830", wood = "#7a5030", glow = "#ffe020", leather = "#3a2818";
+  const CL = { lump: 0.004, freq: 9, pbr: "bone" as const };
+
+  const torso = sculpt([
+    // spine
+    cone([0, 0.75, -0.04], [0, 0.15, -0.02], 0.05, 0.06, boneD, { k: 0.02, ...CL }),
+    // ribs
+    ...[0.25, 0.40, 0.55, 0.68].map((y, i) =>
+      ell([0, y, 0.02], [0.26 - i * 0.02, 0.04, 0.18], i % 2 ? bone : boneL, { k: 0.025, ...CL })),
+    // pelvis
+    ell([0, 0.12, 0.02], [0.22, 0.10, 0.16], bone, { k: 0.04, ...CL }),
+    // belt + gold buckle
+    ell([0, 0.18, 0.04], [0.24, 0.04, 0.18], leather, { paint: true, k: 0.025, pbr: "leather" }),
+    ell([0, 0.18, 0.18], [0.05, 0.05, 0.03], "#d0a028", { k: 0.012, pbr: "metal" }),
+    // chest glow emblem (card)
+    ell([0, 0.55, 0.18], [0.07, 0.07, 0.04], glow, { k: 0.02, pbr: "glow" }),
+  ], 0.012);
+
+  const head = sculpt([
+    // skull
+    ell([0, 0.04, 0.02], [0.22, 0.24, 0.22], boneL, { k: 0.07, ...CL }),
+    ell([0, -0.08, 0.04], [0.18, 0.10, 0.16], bone, { k: 0.05, ...CL }),
+    // sockets
+    ...both([ell([0.09, 0.08, 0.18], [0.08, 0.09, 0.05], "#0a0808", { k: 0.02, pbr: "skin" })]),
+    // nose cavity
+    ell([0, 0.0, 0.20], [0.04, 0.05, 0.04], "#0a0808", { k: 0.015 }),
+    // open jaw grin
+    ell([0, -0.12, 0.16], [0.14, 0.06, 0.10], "#140c08", { sub: true, k: 0.03 }),
+    ell([0, -0.18, 0.12], [0.14, 0.06, 0.10], boneD, { paint: true, k: 0.03 }),
+    // pointed helm (card)
+    ell([0, 0.18, -0.02], [0.24, 0.10, 0.24], helm, { k: 0.05, pbr: "metal" }),
+    cone([0, 0.24, -0.04], [0, 0.48, -0.10], 0.18, 0.03, helmD, { k: 0.04, pbr: "metal" }),
+    ...both([ell([0.14, 0.16, 0.04], [0.06, 0.08, 0.08], helmD, { k: 0.03, pbr: "metal" })]),
+  ], 0.011);
+
+  // one lit yellow eye (card); other dark
+  const eyes = [
+    // card: viewer's-left eye lit (character's right = +X)
+    T(surf(paint(new THREE.SphereGeometry(0.04, 10, 8), glow, 0.02, 2), "glow"), 0.09, 0.08, 0.18),
+    T(surf(paint(new THREE.SphereGeometry(0.025, 8, 6), "#2a1810", 0.02, 4), "skin"), -0.09, 0.08, 0.18),
+  ];
+  const teeth: G[] = [];
+  for (let i = 0; i < 5; i++) {
+    const u = (i / 4) - 0.5;
+    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.025, 0.035, 0.02, 1, 1, 1), boneL, 0.04, 20 + i), "tooth"), u * 0.16, -0.10, 0.16));
+  }
+  const headG = merge([head, ...eyes, ...teeth]);
+
+  const arm = (s: number) => sculpt([
+    cone([0, 0, 0], [s * 0.10, -0.30, 0.04], 0.06, 0.05, bone, { k: 0.025, ...CL }),
+    ell([s * 0.05, -0.15, 0.02], [0.07, 0.05, 0.07], boneL, { k: 0.025 }),
+    cone([s * 0.10, -0.30, 0.04], [s * 0.16, -0.55, 0.08], 0.05, 0.055, boneD, { k: 0.02, ...CL }),
+    // gauntlet cuff
+    ell([s * 0.16, -0.58, 0.08], [0.08, 0.07, 0.08], leather, { k: 0.025, pbr: "leather" }),
+  ], 0.01);
+
+  const bow = sculpt([
+    cone([0, 0.35, 0], [0, -0.35, 0], 0.025, 0.025, wood, { k: 0.012, pbr: "leather" }),
+    cone([0, 0.35, 0], [0.08, 0.55, 0.04], 0.03, 0.015, wood, { k: 0.012, pbr: "leather" }),
+    cone([0, -0.35, 0], [0.08, -0.55, 0.04], 0.03, 0.015, wood, { k: 0.012, pbr: "leather" }),
+    // string
+    cone([0.08, 0.50, 0.04], [0.08, -0.50, 0.04], 0.008, 0.008, "#d0c8a8", { k: 0.005 }),
+  ], 0.01);
+
+  const leg = (s: number) => sculpt([
+    cone([0, 0, 0], [s * 0.06, -0.32, 0.04], 0.07, 0.06, bone, { k: 0.025, ...CL }),
+    ell([s * 0.03, -0.16, 0.02], [0.07, 0.05, 0.07], boneL, { k: 0.02 }),
+    // boot
+    ell([s * 0.06, -0.40, 0.10], [0.10, 0.07, 0.16], leather, { k: 0.025, pbr: "leather" }),
+  ], 0.011);
+
+  return {
+    height: 1.9,
+    parts: [
+      { name: "body", geo: torso, at: [0, 0.48, 0] },
+      { name: "head", geo: headG, at: [0, 1.12, 0.02], parent: "body" },
+      { name: "armL", geo: arm(-1), at: [-0.32, 0.85, 0.02], parent: "body" },
+      { name: "armR", geo: merge([arm(1), T(bow, 0.05, -0.25, 0.05)]), at: [0.32, 0.85, 0.02], parent: "body" },
+      { name: "legL", geo: leg(-1), at: [-0.14, 0.05, 0], parent: "body" },
+      { name: "legR", geo: leg(1), at: [0.14, 0.05, 0], parent: "body" },
+    ],
+  };
+}

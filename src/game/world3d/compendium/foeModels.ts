@@ -25,6 +25,7 @@ import { maskedcolossusFid } from "./foeFid13";
 import { gullbrigFid } from "./foeFid14";
 import { stonemageFid, tidemageFid, hexrobeFid, duskmageFid } from "./foeFid15";
 import { wrapwalkerFid, tombshufflerFid, ironhulkFid } from "./foeFid16";
+import { gloomknightFid, bonesarcherFid } from "./foeFid17";
 import { reedscaleFid } from "./foeFid11";
 import { bubbleclutchFid, finfolkFidR, finfolkFidS, whirlgustFid } from "./foeFid12";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
@@ -356,8 +357,8 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "buzzbee" ? buzzbeeFid()
       : sp === "gulpblob" ? gulpblobFid()
       : sp === "shambler" ? shamblerFid()
-      : sp === "bonesarcher" ? bonesarcher()
-      : sp === "gloomknight" ? gloomknight()
+      : sp === "bonesarcher" ? bonesarcherFid()
+      : sp === "gloomknight" ? gloomknightFid()
       : sp === "cragmaw" ? cragmaw()
       : sp === "cragpup" ? cragpup()
       : sp === "gildedhang" ? gildedhang()
