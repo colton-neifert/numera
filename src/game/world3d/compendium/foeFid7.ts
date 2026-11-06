@@ -106,7 +106,7 @@ export function needlewaspFid(): ModelDef {
 
 // ---------------------------------------------------------------- Buzzblade Bee (sheet: Peahat — an orange-faced bee)
 export function buzzbeeFid(): ModelDef {
-  // BUZZ_FID2: Beamos/Beehive card — orange fuzzy head, manic white eyes, black collar, yellow/black stripes, ORANGE feathered tail (not white sting)
+  // BUZZ_FID3: Peahat card — orange snout + yellow eyes w/ pupils + visible teeth grin + denser orange feathered tail
   const yel = "#f0b020", blk = "#1e140e", org = "#e8601a", orgD = "#a03a10", orgT = "#ff7a28";
   const fur = { lump: 0.012, freq: 26, groove: 0.45, pbr: "fur" as const };
   const prims: Prim[] = [
@@ -116,26 +116,28 @@ export function buzzbeeFid(): ModelDef {
     // fuzzy thorax / black ruff collar
     ell([0, 0.04, 0.02], [0.27, 0.26, 0.24], blk, { k: 0.06, ...fur }),
     ell([0, 0.0, 0.2], [0.28, 0.22, 0.08], blk, { ...fur, k: 0.05 }),
-    // orange head: manic grin, NO angry brow
+    // orange head + proud snout (Peahat card)
     ell([0, 0.06, 0.34], [0.24, 0.2, 0.19], org, { k: 0.05, pbr: "skin" }),
-    ell([0, 0.02, 0.46], [0.14, 0.1, 0.06], org, { k: 0.05 }),
-    ell([0, -0.06, 0.5], [0.15, 0.05, 0.08], "#3a0808", { sub: true, k: 0.02 }),
-    ell([0, -0.06, 0.46], [0.17, 0.07, 0.1], "#6a1010", { paint: true, k: 0.02 }),
+    ell([0, 0.0, 0.52], [0.16, 0.12, 0.12], org, { k: 0.05 }), // longer snout
+    ell([0, 0.12, 0.38], [0.18, 0.04, 0.1], orgD, { k: 0.04, rot: [-0.2, 0, 0] }), // soft brow ridge
+    ell([0, -0.04, 0.56], [0.14, 0.06, 0.1], "#3a0808", { sub: true, k: 0.025 }), // open mouth cavity
+    ell([0, -0.05, 0.5], [0.16, 0.05, 0.1], "#6a1010", { paint: true, k: 0.02 }),
   ];
   const body = sculpt(prims, 0.014);
-  // BUZZ_FID2: wide curious white orbs (no angry lids from roundEye)
+  // BUZZ_FID3: large yellow-orange eyes + dark pupils (card), no angry lids
   const eyes = [-1, 1].flatMap((s) => {
-    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.09, 0.09, 0.07], "#fff8f0", { k: 0.03, pbr: "glow" })], 0.01), "#fff8f0", 0.02, 13 + s), "glow");
-    const pupil = surf(paint(sculpt([ell([0, 0, 0.05], [0.03, 0.04, 0.02], "#1a1008", { k: 0.012 })], 0.008), "#1a1008", 0.01, 15 + s), "wet");
-    return [T(orb, s * 0.12, 0.10, 0.48), T(pupil, s * 0.12, 0.10, 0.48)];
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.1, 0.1, 0.075], "#ffb020", { k: 0.03, pbr: "glow" })], 0.01), "#ffb020", 0.02, 13 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.055], [0.04, 0.048, 0.025], "#1a1008", { k: 0.012 })], 0.008), "#1a1008", 0.01, 15 + s), "wet");
+    return [T(orb, s * 0.13, 0.12, 0.46), T(pupil, s * 0.13, 0.12, 0.46)];
   });
-  const teeth = [...teethRow(5, 0.18, 0.035, 0.014, "#fff6e0", -1, 3).map((g) => T(g, 0, -0.03, 0.53)), ...teethRow(4, 0.14, 0.025, 0.012, "#fff6e0", 1, 7).map((g) => T(g, 0, -0.09, 0.52))];
-  // denser ruffled orange/red feathered tail (card)
-  const tail = [-3, -2, -1, 0, 1, 2, 3].map((i) => {
+  // teeth proud of the snout so the manic grin reads in foelab shots
+  const teeth = [...teethRow(5, 0.2, 0.04, 0.016, "#fff6e0", -1, 3).map((g) => T(g, 0, -0.01, 0.58)), ...teethRow(4, 0.16, 0.03, 0.014, "#fff6e0", 1, 7).map((g) => T(g, 0, -0.08, 0.56))];
+  // denser ruffled orange/red feathered tail fan (card — not a tiny sting tip)
+  const tail = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => {
     const g = sculpt([
-      cone([0, 0, 0], [i * 0.05, 0.10 + Math.abs(i) * 0.03, -0.42], 0.06, 0.015, i % 2 ? orgT : "#ff5020", { k: 0.035, ...fur }),
+      cone([0, 0, 0], [i * 0.06, 0.14 + Math.abs(i) * 0.04, -0.55], 0.07, 0.012, i % 2 ? orgT : "#ff5020", { k: 0.035, ...fur }),
     ], 0.012);
-    return T(g, i * 0.025, -0.02, -0.70);
+    return T(g, i * 0.03, -0.02, -0.68);
   });
   const ant = [-1, 1].map((s) => sculpt([cone([s * 0.08, 0.22, 0.4], [s * 0.14, 0.42, 0.46], 0.014, 0.01, blk), cone([s * 0.14, 0.42, 0.46], [s * 0.2, 0.5, 0.58], 0.01, 0.022, blk, { k: 0.01 })], 0.009));
   const legs = [-1, 1].map((s) => bugLegs(s, [0.12, -0.02, -0.16], 0.36, -0.18, -0.5, 0.034, blk, "#3a2a1a", "#0c0806", "chitin", 0.14));
