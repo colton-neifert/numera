@@ -296,12 +296,22 @@ export function tuskrumpFid(): ModelDef {
     const s = i % 2 ? 1 : -1;
     tufts.push(cone([s * 0.4, 0.25 - i * 0.03, 0.65 - i * 0.12], [s * 0.6, 0.38 - i * 0.04, 0.45 - i * 0.12], 0.08, 0.01, furD, { k: 0.06, pbr: "fur" }));
   }
+  // TUSK_FID2: jagged dark dorsal spike ridge (Wild Boar card) — readable along the back
+  const spikes: Prim[] = [];
+  for (let i = 0; i < 9; i++) {
+    const u = i / 8;
+    const z = 0.55 - u * 1.35;
+    const y = 0.55 + Math.sin(Math.min(1, u * 1.4) * Math.PI * 0.5) * 0.18 - u * 0.18;
+    const h = 0.28 - u * 0.1;
+    spikes.push(cone([0, y, z], [0, y + h, z - 0.04], 0.07 - u * 0.03, 0.008, i % 2 ? mane : "#2a1810", { k: 0.03, pbr: "tooth" }));
+  }
   const body = sculpt([
     ell([0, -0.02, -0.15], [0.56, 0.52, 0.78], fur, shag),
     ell([0, 0.2, 0.42], [0.6, 0.62, 0.55], fur, { ...shag, k: 0.25 }),
     ell([0, -0.02, -0.68], [0.46, 0.46, 0.38], fur, { ...shag, k: 0.2 }),
     ell([0, -0.08, 0.78], [0.44, 0.48, 0.32], furL, { ...shag, k: 0.2, lump: 0.035 }),
     ...tufts,
+    ...spikes,
     cone([0, 0.1, -1.0], [0, -0.25, -1.18], 0.05, 0.03, furD, { k: 0.05, pbr: "fur" }),
     ell([0, -0.3, -1.22], [0.07, 0.12, 0.06], mane, { k: 0.04, pbr: "fur", lump: 0.02, freq: 30 }),
     ell([0, -0.5, 0], [0.45, 0.2, 0.7], "#b88a58", { paint: true, k: 0.12 }),
