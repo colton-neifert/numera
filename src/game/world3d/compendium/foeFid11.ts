@@ -15,7 +15,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
 
-const SC = "#3f8a34", SCD = "#24561f", SCL = "#7ab048", BELLY = "#c8d27a", VEST = "#6a4424", VESTD = "#3e2614", MOUTH = "#3a0c0a", TOOTH = "#efe6c8", CLAW = "#1a1410";
+const SC = "#3f8a34", SCD = "#24561f", SCL = "#7ab048", BELLY = "#d8e8a8", VEST = "#6a4424", VESTD = "#3e2614", MOUTH = "#3a0c0a", TOOTH = "#efe6c8", CLAW = "#1a1410";
 
 function teeth(n: number, span: number, len: number, dir: number, seed: number): G[] {
   const out: G[] = [];
@@ -32,10 +32,10 @@ export function reedscaleFid(): ModelDef {
   // ---- head (pivot at the neck top): long flat-topped snout reaching forward, jaw hanging open
   const head = sculpt([
     ell([0, 0.06, -0.02], [0.15, 0.13, 0.17], SC, { lump: 0.004, freq: 22, groove: 0.3 }),
-    cone([0, 0.06, 0.04], [0, 0.02, 0.42], 0.11, 0.06, SC, { k: 0.06, lump: 0.003, freq: 26, groove: 0.3 }), // upper snout
+    cone([0, 0.06, 0.04], [0, 0.02, 0.48], 0.13, 0.07, SC, { k: 0.06, lump: 0.003, freq: 26, groove: 0.3 }), // REED_FID2: thicker croc snout
     ...both([ell([0.08, 0.13, 0.08], [0.06, 0.04, 0.07], SCD, { k: 0.04 })]), // brow ridges
     ...both([ell([0.035, 0.07, 0.42], [0.016, 0.012, 0.014], "#100806", { sub: true, k: 0.01 })]), // nostrils
-    cone([0, -0.07, 0.02], [0, -0.13, 0.38], 0.08, 0.045, SC, { k: 0.05 }), // lower jaw (open)
+    cone([0, -0.07, 0.02], [0, -0.13, 0.44], 0.09, 0.05, SC, { k: 0.05 }), // lower jaw (open)
     ell([0, -0.04, 0.2], [0.075, 0.05, 0.2], MOUTH, { sub: true, k: 0.02, pbr: "wet" }), // the gape
     ell([0, -0.06, 0.18], [0.06, 0.02, 0.16], "#a03a30", { k: 0.02, pbr: "wet" }), // tongue
     ell([0, -0.13, 0.18], [0.07, 0.03, 0.18], BELLY, { paint: true, k: 0.04 }),
@@ -59,10 +59,14 @@ export function reedscaleFid(): ModelDef {
     // leather vest: open front over the scaly belly, dark trim
     ...both([ell([0.1, 0.5, 0.02], [0.13, 0.18, 0.14], VEST, { k: 0.015, pbr: "leather", rot: [0.35, 0, 0], lump: 0.003, freq: 34, groove: 0.4 })]),
     ell([0, 0.52, -0.06], [0.22, 0.2, 0.13], VEST, { k: 0.015, pbr: "leather", rot: [0.35, 0, 0] }),
-    ell([0, 0.42, 0.17], [0.05, 0.2, 0.06], BELLY, { paint: true, k: 0.015 }),
+    // REED_FID2: cream chest + white bandage wrap + gold buckle (card)
+    ell([0, 0.44, 0.14], [0.12, 0.22, 0.10], "#e8e0c8", { paint: true, k: 0.02 }),
+    ell([0, 0.36, 0.16], [0.14, 0.10, 0.08], "#f4f0e0", { paint: true, k: 0.02, pbr: "cloth" }), // wrap band
+    ell([0, 0.28, 0.15], [0.13, 0.06, 0.07], "#e8e0c8", { paint: true, k: 0.015, pbr: "cloth" }),
     ...both([cone([0.09, 0.36, 0.15], [0.07, 0.62, 0.12], 0.012, 0.012, VESTD, { paint: true, k: 0.01 })]),
-    box([0, 0.17, 0.0], [0.155, 0.03, 0.125], VESTD, { rad: 0.02, k: 0.015, pbr: "leather" }), // belt
-    box([0, 0.17, 0.125], [0.03, 0.03, 0.01], "#b08a3a", { rad: 0.008, k: 0.005, pbr: "metal" }),
+    box([0, 0.17, 0.0], [0.16, 0.035, 0.13], VESTD, { rad: 0.02, k: 0.015, pbr: "leather" }), // belt
+    ell([0, 0.17, 0.13], [0.05, 0.05, 0.02], "#d4a028", { k: 0.01, pbr: "metal" }), // gold buckle
+    ell([0, 0.17, 0.145], [0.025, 0.025, 0.012], "#f0c040", { k: 0.008, pbr: "metal" }),
     ell([0, 0.05, 0.07], [0.1, 0.09, 0.05], VEST, { k: 0.03, pbr: "leather", lump: 0.004, freq: 30, groove: 0.4 }), // loin flap
     ell([0, 0.05, -0.07], [0.1, 0.08, 0.05], VESTD, { k: 0.03, pbr: "leather" }),
   ], 0.016, {});
