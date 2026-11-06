@@ -1,23 +1,23 @@
-Run 177 night block — 2026-11-05 ~9:00 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~9:02 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice (~8:40–9:00 CT)
-- MASK_FID7b — hood/skull mask + grey gauntlets + dark-leather legs (Giant Masked Man)
-- GULL_FID6b — ginger face/hat + cream sash + plate spaulders (Pirate)
-- HUD-fake → real-card SBS x6: bonesarcher, gildedhang, glimmerbub, wrapwalker,
-  tombshuffler, ironhulk
-- STONE_FID — Stonemage from Earth Wizzrobe card (was soft pear / black SBS)
-- TIDE_FID2 — Tidemage from Water Wizzrobe card (blue tall hat, belt, ice wand)
+DONE this slice (~8:40–9:02 CT)
+- MASK_FID7b — Giant Masked Man: skull mask plate, grey gauntlets, dark-leather legs
+- GULL_FID6b — Pirate: ginger face/hat, cream sash, plate spaulders
+- HUD-fake → real-card SBS x6 (bonesarcher/gildedhang/glimmerbub/wrapwalker/tombshuffler/ironhulk)
+- STONE_FID — Stonemage from Earth Wizzrobe card
+- TIDE_FID2 — Tidemage from Water Wizzrobe card
+- BLAZE_FID2 / FROSTJ_FID2 — rounder eyes + jagged mouths; real Flame/Ice Chuchu cards
 
 CHECKS
 - tsc clean
-- npm test 431/431
+- npm test 431/431 (earlier; jelly is local model tweak)
 - LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79)
   NOT deploying: HEAD still carries parked HERO_BODY (Payton eyes)
 
 REMAINS (night → 2 AM / later)
-- Payton review HERO_BODY (HERO_HEAD_K=0.62); ship only if he likes proportions
-- Ship MASK/GULL/STONE/TIDE to LIVE only after hero cleared OR hero reverted off tip
-- Optional: more wizard robe quilt / floppy-hat curl polish
+- Payton review HERO_BODY (HERO_HEAD_K=0.62)
+- Ship creature polish to LIVE only after hero cleared OR hero reverted off tip
+- Optional: more soft-foe fidelity (bomblet/blastbloom/etc.)
 
 HEAD tip: see git log
 HERO_HEAD_K: 0.62
