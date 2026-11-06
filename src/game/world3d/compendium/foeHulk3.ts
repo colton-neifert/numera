@@ -397,13 +397,20 @@ export function mossgolem3(): ModelDef {
   };
   const s = 0.92;
   const g = gorilla(kit, 37, s);
-  // Pointed leafy crest on the small head (card silhouette).
+  // MOSS_FID2: taller pointed twin horns + leafy crest (card silhouette)
   const crest = Array.from({ length: 5 }, (_, i) => {
-    const l = surf(paint(petal(0.09, 0.36, 0.16, 4), i % 2 ? "#5a9a32" : "#7aba48", 0.05, 50 + i), "fur");
-    l.rotateX(-1.05);
+    const l = surf(paint(petal(0.09, 0.42, 0.16, 4), i % 2 ? "#5a9a32" : "#7aba48", 0.05, 50 + i), "fur");
+    l.rotateX(-1.15);
     l.rotateZ((i - 2) * 0.28);
-    l.translate((i - 2) * 0.05, 0.22, 0.02);
+    l.translate((i - 2) * 0.05, 0.26, 0.02);
     return l;
+  });
+  const horns = [-1, 1].map((s) => {
+    const h = surf(paint(petal(0.07, 0.28, 0.12, 4), "#4e8a2c", 0.04, 70 + s), "fur");
+    h.rotateX(-1.4);
+    h.rotateZ(s * 0.55);
+    h.translate(s * 0.12, 0.32, -0.02);
+    return h;
   });
   const cheekMoss = Array.from({ length: 4 }, (_, i) => {
     const sd = i < 2 ? -1 : 1;
@@ -421,7 +428,7 @@ export function mossgolem3(): ModelDef {
     seed: 37,
     // Card eyes are glowing red, not orange.
     eye: { col: "#ff2820", x: 0.1 * s, y: 0.055 * s, z: 0.25 * s, r: 0.048 },
-    extra: { body: [coreRim, core], head: [...crest, ...cheekMoss] },
+    extra: { body: [coreRim, core], head: [...crest, ...horns, ...cheekMoss] },
   });
 }
 
