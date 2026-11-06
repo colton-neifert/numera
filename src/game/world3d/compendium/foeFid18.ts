@@ -115,47 +115,53 @@ export function blastbloomFid(): ModelDef {
 }
 
 export function fusemouseFid(): ModelDef {
-  // FUSE_FID2: brown mouse + black bomb on back + lit fuse, orange eyes, white fangs
-  const fur = "#8a6a48", furL = "#a88860", dark = "#3a2a20";
-  const bomb = "#2a2a2a", fuse = "#e89838", eyeC = "#ff5030", tooth = "#f0e8d0";
-  const CL = { lump: 0.004, freq: 9, pbr: "cloth" as const };
+  // FUSE_FID3: Bombchu card — navy blue avian body, yellow beak+eyes, orange bird legs, black bomb+lit fuse on back
+  const blue = "#1e3a8a", blueL = "#2a4aa0", blueD = "#121e48";
+  const beak = "#e8b028", leg = "#e07028", bomb = "#1a1a1a", fuse = "#e89838", eyeC = "#ffe040", dark = "#0a1020";
+  const CL = { lump: 0.003, freq: 10, pbr: "cloth" as const };
 
   const body = sculpt([
-    ell([0, 0.05, -0.02], [0.32, 0.24, 0.40], fur, { k: 0.09, ...CL }),
-    ell([0, 0.12, -0.02], [0.28, 0.16, 0.36], furL, { paint: true, k: 0.08 }),
+    // plump navy bird body
+    ell([0, 0.12, 0.0], [0.28, 0.26, 0.32], blue, { k: 0.09, ...CL }),
+    ell([0, 0.02, 0.04], [0.22, 0.16, 0.26], blueL, { paint: true, k: 0.07 }),
     // head
-    ell([0, 0.10, 0.38], [0.22, 0.18, 0.22], fur, { k: 0.07, ...CL }),
-    ell([0, 0.06, 0.48], [0.14, 0.12, 0.12], furL, { paint: true, k: 0.05 }),
-    // ears
-    ...both([ell([0.14, 0.22, 0.32], [0.07, 0.10, 0.05], fur, { k: 0.03, ...CL })]),
-    ...both([ell([0.14, 0.22, 0.34], [0.04, 0.06, 0.03], "#c09070", { k: 0.02 })]),
-    // bomb on back
-    ell([0, 0.28, -0.15], [0.14, 0.14, 0.14], bomb, { k: 0.04, pbr: "metal" }),
-    cone([0, 0.38, -0.15], [0.04, 0.55, -0.12], 0.025, 0.015, fuse, { k: 0.012 }),
-    ell([0.05, 0.56, -0.10], [0.04, 0.05, 0.04], "#ffe060", { k: 0.015, pbr: "glow" }),
-    // legs
+    ell([0, 0.28, 0.22], [0.20, 0.18, 0.20], blue, { k: 0.07, ...CL }),
+    // yellow beak
+    cone([0, 0.22, 0.36], [0, 0.20, 0.52], 0.08, 0.03, beak, { k: 0.025, pbr: "shell" }),
+    ell([0, 0.22, 0.40], [0.07, 0.05, 0.08], "#d09820", { paint: true, k: 0.02 }),
+    // small wings tucked
+    ...both([ell([0.26, 0.12, 0.0], [0.10, 0.14, 0.16], blueD, { k: 0.04, rot: [0.2, 0, 0.5] })]),
+    // black bomb strapped on back
+    ell([0, 0.32, -0.18], [0.16, 0.16, 0.16], bomb, { k: 0.045, pbr: "metal" }),
+    ell([0, 0.28, -0.18], [0.17, 0.04, 0.17], "#3a3a3a", { paint: true, k: 0.02 }),
+    // lit fuse
+    cone([0, 0.44, -0.18], [0.02, 0.62, -0.14], 0.028, 0.016, fuse, { k: 0.012 }),
+    ell([0.03, 0.64, -0.12], [0.05, 0.055, 0.05], "#ffe060", { k: 0.015, pbr: "glow" }),
+    // orange bird legs (3-toe)
     ...[-1, 1].flatMap((s) => [
-      cone([s * 0.16, -0.05, 0.18], [s * 0.18, -0.28, 0.20], 0.06, 0.05, dark, { k: 0.025, pbr: "leather" }),
-      cone([s * 0.16, -0.02, -0.22], [s * 0.18, -0.26, -0.24], 0.06, 0.05, dark, { k: 0.025, pbr: "leather" }),
+      cone([s * 0.10, -0.05, 0.06], [s * 0.12, -0.32, 0.10], 0.045, 0.035, leg, { k: 0.02 }),
+      ell([s * 0.12, -0.36, 0.14], [0.08, 0.04, 0.10], leg, { k: 0.015 }),
+      ...[-1, 0, 1].map((i) =>
+        ell([s * 0.12 + i * 0.035, -0.38, 0.20], [0.02, 0.025, 0.04], "#c05818", { k: 0.01 })),
     ]),
+    // tiny tail stub
+    cone([0, 0.08, -0.30], [0, 0.04, -0.42], 0.06, 0.02, blueD, { k: 0.02 }),
   ], 0.011);
 
-  const eyes = [-1, 1].map((s) =>
-    T(surf(paint(new THREE.SphereGeometry(0.045, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.09, 0.12, 0.52));
-  const fangs = [-1, 1].map((s) =>
-    T(surf(paint(new THREE.ConeGeometry(0.03, 0.08, 5), tooth, 0.04, 4 + s), "tooth"), s * 0.05, 0.0, 0.55));
-
-  const stub = () => sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], fur, { k: 0.005 })], 0.02);
+  const eyes = [-1, 1].flatMap((s) => [
+    T(surf(paint(new THREE.SphereGeometry(0.07, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.10, 0.30, 0.34),
+    T(surf(paint(new THREE.SphereGeometry(0.03, 8, 6), dark, 0.02, 4 + s), "skin"), s * 0.10, 0.30, 0.40),
+  ]);
+  const stub = () => sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], blue, { k: 0.005 })], 0.02);
 
   return {
-    height: 0.75,
+    height: 0.85,
     parts: [
-      { name: "body", geo: merge([body, ...eyes, ...fangs]), at: [0, 0.35, 0] },
+      { name: "body", geo: merge([body, ...eyes]), at: [0, 0.40, 0] },
       { name: "legFL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "legFR", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "legBL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "legBR", geo: stub(), at: [0, 0, 0], parent: "body" },
-      { name: "head", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
   };
 }
