@@ -105,7 +105,7 @@ export const shellbugFid = () => beetleFid(false); // SHELL_FID3: round yellow e
 export const ironbackFid = () => beetleFid(true);
 
 // ---------------------------------------------------------------- Grit Ant (sheet: Giant Ant)
-export function gritantFid(): ModelDef {
+export function gritantFid(): ModelDef { // GRIT_FID3: thorax back spikes + bigger dark mandibles (Giant Ant card)
   const red = "#b02a18", redD = "#5a140c", hi = "#e05a30";
   const body = sculpt([
     ell([0, 0.02, 0.02], [0.2, 0.17, 0.3], red, { pbr: "shell", rot: [-0.2, 0, 0] }),
@@ -113,6 +113,9 @@ export function gritantFid(): ModelDef {
     ell([0, 0.12, -0.8], [0.36, 0.3, 0.46], red, { k: 0.06, pbr: "shell" }),
     ...[0, 1, 2].map((i) => ell([0, 0.12, -0.62 - i * 0.18], [0.38, 0.32, 0.03], redD, { paint: true, k: 0.02 })),
     ell([0, 0.36, -0.7], [0.2, 0.06, 0.24], hi, { paint: true, k: 0.06 }),
+    // GRIT_FID3: dark curved back spikes arching over thorax (Giant Ant card)
+    ...[-1, 0, 1].map((s): Prim => cone([s * 0.06, 0.22, -0.05], [s * 0.1, 0.42, -0.28], 0.04, 0.01, redD, { k: 0.02, pbr: "shell" })),
+    ...[-1, 1].map((s): Prim => cone([s * 0.1, 0.18, 0.05], [s * 0.16, 0.36, -0.12], 0.03, 0.008, "#2a0c08", { k: 0.015, pbr: "shell" })),
   ], 0.018);
   const head = sculpt([
     ell([0, 0.02, 0.1], [0.25, 0.22, 0.22], red, { pbr: "shell" }),
@@ -124,8 +127,12 @@ export function gritantFid(): ModelDef {
     const pupil = surf(paint(sculpt([ell([0, 0, 0.045], [0.035, 0.045, 0.02], "#1a0c04", { k: 0.012 })], 0.008), "#1a0c04", 0.01, 8 + s), "wet");
     return [T(orb, s * 0.16, 0.07, 0.24), T(pupil, s * 0.16, 0.07, 0.24)];
   });
+  // GRIT_FID3: bigger darker serrated mandibles
   const mand = [-1, 1].map((s) => {
-    const m = sculpt([cone([0, 0, 0], [s * -0.06, -0.04, 0.2], 0.05, 0.02, redD, { pbr: "shell" }), cone([s * -0.06, -0.04, 0.2], [s * -0.13, -0.05, 0.26], 0.02, 0.008, redD, { k: 0.01, pbr: "shell" })], 0.01);
+    const m = sculpt([
+      cone([0, 0, 0], [s * -0.08, -0.05, 0.26], 0.06, 0.022, "#2a0c08", { pbr: "shell" }),
+      cone([s * -0.08, -0.05, 0.26], [s * -0.16, -0.06, 0.34], 0.022, 0.008, "#1a0604", { k: 0.01, pbr: "shell" }),
+    ], 0.01);
     return T(m, s * 0.1, -0.08, 0.24);
   });
   const ant = [-1, 1].map((s) => {
