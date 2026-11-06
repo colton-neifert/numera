@@ -1,11 +1,11 @@
-Run 177 night block — 2026-11-05 ~10:50 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~10:53 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE (~9:43–10:50 CT) night executor — priority COMPLETE + soft-foe wave
+DONE (~9:43–10:53 CT) night executor — priority COMPLETE + soft-foe wave
 Mask/Gull/Snapfin + all listed hulks shipped earlier in block
-Soft extras: BLAST BOMB HOP SNAPV DASH REED GULP MGOB ROPE BUZZ SHAM
-             NEEDLE_FID3b CINDER MOSS
-             HOG_FID2 GOB_FID3 SNAPSH_FID2 IRONB_FID2 FROST_FID2 WHIRL_FID2
-             (+ earlier GLOOM/HISS/CRAG/GLOW/FUSE/WRAP/SENT)
+Soft extras earlier: BLAST BOMB HOP SNAPV DASH REED GULP MGOB ROPE BUZZ SHAM
+                     NEEDLE_FID3b CINDER MOSS (+ GLOOM/HISS/CRAG/GLOW/FUSE/WRAP/SENT)
+This resume (~10:38–10:53): HOG_FID2 GOB_FID3 SNAPSH_FID2 IRONB_FID2 FROST_FID2
+                              WHIRL_FID2 HANG_FID2 GRIT_FID2
 
 CHECKS: tsc clean; npm 431/431
 LIVE unchanged 20261105T204441Z-0ed9ec7 — NOT deploying (HERO_BODY parked)
@@ -13,6 +13,6 @@ HERO_HEAD_K=0.62. No push. src commit-clean.
 
 REMAINS → 2 AM: more soft-foe FID optional; Payton HERO review before LIVE
 
-HEAD tip: 5c73720a
+HEAD tip: df195676
 HERO_HEAD_K: 0.62
 LIVE: 20261105T204441Z-0ed9ec7
