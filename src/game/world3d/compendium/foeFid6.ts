@@ -96,7 +96,7 @@ function batFid(kind: "flitwing" | "frostwing" | "cinderwing"): ModelDef {
     ell([0, 0, 0], [0.28, 0.27, 0.25], p.fur, { lump: 0.007, freq: 31, groove: 0.4, pbr: "fur" }),
     ell([0, -0.2, -0.02], [0.2, 0.14, 0.18], p.fur, { k: 0.08, lump: 0.007, freq: 31, groove: 0.4, pbr: "fur" }),
     ell([0, -0.12, 0.16], [0.18, 0.16, 0.1], p.belly, { paint: true, k: 0.06 }),
-    ...(kind === "flitwing" ? both([ell([0.1, 0.14, 0.2], [0.1, 0.028, 0.05], p.furD, { k: 0.03, rot: [0, 0, 0.5] })]) : []), // FROST/CINDER: softer face
+    // FLIT_FID2: no angry brow ridges (Keese card is soft curious face)
     ell([0, 0.02, 0.24], [0.07, 0.05, 0.05], p.fur, { k: 0.04 }),
     ...both([ell([0.025, 0.03, 0.285], [0.012, 0.012, 0.012], "#05030a", { sub: true, k: 0.005 })]),
     // mouth: a wide open snarl
