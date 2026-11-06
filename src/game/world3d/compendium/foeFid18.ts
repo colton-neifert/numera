@@ -1,5 +1,5 @@
 /**
- * Run 177 FIDELITY: Glimmerbub (Bubble) + Blastbloom (Bomb Flower) + Fusemouse.
+ * Run 177 FIDELITY: Glimmerbub / Blastbloom / Fusemouse / Snapfin / Glowgulper.
  */
 import * as THREE from "three";
 import { merge, paint, surf } from "./foeGeo";
@@ -156,6 +156,106 @@ export function fusemouseFid(): ModelDef {
       { name: "legBL", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "legBR", geo: stub(), at: [0, 0, 0], parent: "body" },
       { name: "head", geo: stub(), at: [0, 0, 0], parent: "body" },
+    ],
+  };
+}
+
+
+export function snapfinFid(): ModelDef {
+  // SNAPF_FID3: Fish card — bipedal green land-fish, cream belly, yellow slit eyes, dorsal fin, toothy snout, legs
+  const hide = "#2a8a28", hideD = "#1a5a18", belly = "#e8d8a8", eyeC = "#ffe020", dark = "#0a2010";
+  const CL = { lump: 0.004, freq: 8, pbr: "skin" as const };
+
+  const body = sculpt([
+    ell([0, 0.12, 0], [0.28, 0.24, 0.40], hide, { k: 0.09, ...CL }),
+    ell([0, 0.0, 0.02], [0.24, 0.18, 0.36], belly, { paint: true, k: 0.08 }),
+    // dorsal fin
+    cone([0, 0.30, 0.05], [0, 0.52, -0.02], 0.10, 0.02, hideD, { k: 0.025 }),
+    ell([0, 0.40, 0.0], [0.04, 0.12, 0.10], hideD, { k: 0.03 }),
+    // head / snout
+    ell([0, 0.14, 0.38], [0.22, 0.18, 0.24], hide, { k: 0.07, ...CL }),
+    ell([0, 0.08, 0.52], [0.14, 0.12, 0.14], belly, { paint: true, k: 0.05 }),
+    // brow nubs
+    ...both([ell([0.10, 0.26, 0.40], [0.05, 0.05, 0.05], hideD, { k: 0.02 })]),
+    // legs (bipedal stance — card)
+    ...[-1, 1].flatMap((s) => [
+      cone([s * 0.14, -0.05, 0.05], [s * 0.16, -0.32, 0.08], 0.09, 0.07, hide, { k: 0.03, ...CL }),
+      ell([s * 0.16, -0.38, 0.14], [0.09, 0.06, 0.14], belly, { k: 0.025 }),
+    ]),
+    // tiny arms
+    ...[-1, 1].map((s) =>
+      cone([s * 0.22, 0.10, 0.15], [s * 0.28, -0.05, 0.22], 0.05, 0.04, hide, { k: 0.02, ...CL })),
+    // tail fin
+    cone([0, 0.10, -0.40], [0, 0.08, -0.62], 0.12, 0.03, hideD, { k: 0.03 }),
+    ell([0, 0.18, -0.58], [0.04, 0.12, 0.08], hideD, { k: 0.025 }),
+    ell([0, 0.0, -0.58], [0.04, 0.10, 0.08], hideD, { k: 0.025 }),
+  ], 0.011);
+
+  const eyes = [-1, 1].flatMap((s) => [
+    T(surf(paint(new THREE.SphereGeometry(0.07, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.12, 0.18, 0.48),
+    T(surf(paint(new THREE.BoxGeometry(0.045, 0.02, 0.015, 1, 1, 1), dark, 0.04, 4 + s), "skin"), s * 0.12, 0.18, 0.54),
+  ]);
+  const teeth: G[] = [];
+  for (let i = 0; i < 5; i++) {
+    const u = (i / 4) - 0.5;
+    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.025, 0.04, 0.02, 1, 1, 1), "#f8f0e0", 0.04, 10 + i), "tooth"), u * 0.16, 0.02, 0.58));
+  }
+  const stub = () => sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], hide, { k: 0.005 })], 0.02);
+
+  return {
+    height: 0.85,
+    parts: [
+      { name: "body", geo: merge([body, ...eyes, ...teeth]), at: [0, 0.42, 0] },
+      { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" },
+      { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" },
+    ],
+  };
+}
+
+export function glowgulperFid(): ModelDef {
+  // GLOW_FID2: Lantern Fish — deep blue body, orange muzzle, yellow jagged teeth, angler lure, purple fins
+  const bodyC = "#2a4a8a", bodyD = "#122048", belly = "#3a6a8a";
+  const muzzle = "#e08030", eyeC = "#ffe040", dark = "#0a1020", fin = "#5a3070", glow = "#ffe060";
+  const CL = { lump: 0.004, freq: 7, pbr: "skin" as const };
+
+  const body = sculpt([
+    ell([0, 0.05, -0.05], [0.32, 0.26, 0.50], bodyC, { k: 0.09, ...CL }),
+    ell([0, -0.04, -0.05], [0.26, 0.18, 0.44], belly, { paint: true, k: 0.08 }),
+    // orange muzzle / face
+    ell([0, 0.02, 0.42], [0.22, 0.18, 0.22], muzzle, { k: 0.07, ...CL }),
+    ell([0, -0.02, 0.52], [0.16, 0.12, 0.12], "#c06020", { paint: true, k: 0.05 }),
+    // dorsal fin (purple/dark)
+    cone([0, 0.28, 0.0], [0, 0.50, -0.08], 0.12, 0.025, fin, { k: 0.03 }),
+    // side fins
+    ...both([ell([0.30, 0.0, 0.05], [0.14, 0.04, 0.18], fin, { k: 0.03, rot: [0, 0, 0.4] })]),
+    // tail
+    cone([0, 0.05, -0.50], [0, 0.05, -0.75], 0.14, 0.03, bodyD, { k: 0.03 }),
+    ell([0, 0.16, -0.72], [0.04, 0.14, 0.10], fin, { k: 0.03 }),
+    ell([0, -0.06, -0.72], [0.04, 0.12, 0.10], fin, { k: 0.03 }),
+    // angler lure stalk + glow bulb
+    cone([0, 0.20, 0.35], [0.05, 0.48, 0.55], 0.025, 0.02, dark, { k: 0.012 }),
+    ell([0.06, 0.52, 0.58], [0.09, 0.09, 0.09], glow, { k: 0.025, pbr: "glow" }),
+    // side glow spots (card)
+    ell([0.22, 0.05, 0.15], [0.04, 0.04, 0.04], "#ff8030", { k: 0.015, pbr: "glow" }),
+    ell([-0.22, 0.05, 0.15], [0.04, 0.04, 0.04], "#ff8030", { k: 0.015, pbr: "glow" }),
+  ], 0.011);
+
+  const eyes = [-1, 1].map((s) =>
+    T(surf(paint(new THREE.SphereGeometry(0.075, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.12, 0.10, 0.50));
+  const teeth: G[] = [];
+  for (let i = 0; i < 6; i++) {
+    const u = (i / 5) - 0.5;
+    const h = 0.05 + (i % 2) * 0.02;
+    teeth.push(T(surf(paint(new THREE.BoxGeometry(0.03, h, 0.025, 1, 1, 1), "#ffe080", 0.04, 10 + i), "tooth"), u * 0.18, -0.04, 0.58));
+  }
+  const stub = () => sculpt([ell([0, 0, 0], [0.02, 0.02, 0.02], bodyC, { k: 0.005 })], 0.02);
+
+  return {
+    height: 0.95,
+    parts: [
+      { name: "body", geo: merge([body, ...eyes, ...teeth]), at: [0, 0.35, 0] },
+      { name: "wingL", geo: stub(), at: [0, 0, 0], parent: "body" },
+      { name: "wingR", geo: stub(), at: [0, 0, 0], parent: "body" },
     ],
   };
 }
