@@ -325,18 +325,26 @@ function gorilla(kit: Kit, seed: number, s: number, hot = 0): Omit<Body3, "eye" 
 
 /** Magmahulk (Volcanic Golem): dark maroon basalt plates split by thin glowing lava cracks, hot fists, glowing eyes. */
 export function magmahulk3(): ModelDef {
-  // Payton / MAGMA_FID: dark red-brown charcoal rock + THIN bright glowing lava cracks, hunched gorilla, big arms, glowing eyes
-  // (not loose black rocks with tan gaps — one solid faceted mesh per mass)
-  const rock = pal("#2e140c", "#3a1810", "#24100a", "#4a2014", "#32160c");
+  // MAGMA_FID3: charcoal basalt + THICKER lava veins + round orange eye orbs (Volcanic Golem card)
+  const rock = pal("#1a1410", "#2a2018", "#12100c", "#3a2a20", "#221810");
   const kit: Kit = {
     col: (_n, _p, k) => rock(k),
-    crack: ["#ffe060", "#ffc028", "#ff9010", "#ff7010"],
-    crackPbr: [1, 0, 1.35],
-    dens: 3.6, edge: 0.09, crackW: 0.014, box: 0.5, relief: 0.02, groove: 0.012,
-    ember: "#ff8010",
+    crack: ["#ffe060", "#ffc028", "#ff9010", "#ff6010", "#ff4010"],
+    crackPbr: [1, 0, 1.55],
+    dens: 3.4, edge: 0.1, crackW: 0.028, box: 0.55, relief: 0.024, groove: 0.02,
+    ember: "#ff7010",
   };
   const g = gorilla(kit, 11, 1, 0.95);
-  return hulk3({ ...g, kit, seed: 11, eye: { col: "#ffd040", x: 0.11, y: 0.052, z: 0.245, r: 0.092 } }); // MAGMA_FID2: hotter lava + bigger eyes
+  // round glowing eye orbs (card) layered on head
+  const orbs = [-1, 1].map((s) =>
+    stone([s * 0.12, 0.06, 0.28], [0.09, 0.09, 0.09], 310 + s, "#ff9020", { pbr: "glow", jit: 0.05 }));
+  return hulk3({
+    ...g,
+    kit,
+    seed: 11,
+    eye: { col: "#ffb028", x: 0.12, y: 0.055, z: 0.26, r: 0.07 },
+    extra: { head: orbs },
+  });
 }
 
 /** Thornhulk (Plant Golem stone-leaf): Payton card — smooth brown stone plates, yellow eyes, yellow chest emblem, 3-finger fists. */
