@@ -13,9 +13,10 @@ const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 function wizardFid(opts: {
   robe: string; robeD: string; robeL: string; skin: string; skinD: string;
-  eyeGlow: string; belt: string; accent: string; weapon: "stone" | "ice";
+  eyeGlow: string; belt: string; accent: string; weapon: "stone" | "ice" | "wood";
+  sash?: string;
 }): ModelDef {
-  const { robe, robeD, robeL, skin, skinD, eyeGlow, belt, accent, weapon } = opts;
+  const { robe, robeD, robeL, skin, skinD, eyeGlow, belt, accent, weapon, sash } = opts;
   const gold = "#d0a028";
   const CL = { lump: 0.003, freq: 9, pbr: "cloth" as const };
 
@@ -26,6 +27,8 @@ function wizardFid(opts: {
     // belt
     ell([0, 0.2, 0.05], [0.3, 0.045, 0.26], belt, { paint: true, k: 0.03, pbr: "leather" }),
     ell([0, 0.2, 0.28], [0.055, 0.055, 0.035], gold, { k: 0.015, pbr: "metal" }),
+    // optional bright sash (Dark Wizard card)
+    ...(sash ? [ell([0, 0.28, 0.08], [0.32, 0.055, 0.28], sash, { paint: true, k: 0.03 })] : []),
     // pale / skull face under tall hat
     ell([0, 0.72, 0.18], [0.18, 0.16, 0.14], skin, { k: 0.06 }),
     ell([0, 0.68, 0.26], [0.12, 0.1, 0.08], skinD, { paint: true, k: 0.05 }),
@@ -74,8 +77,16 @@ function wizardFid(opts: {
           ell([0.37, 0.55, 0.04], [0.1, 0.16, 0.05], rockL, { paint: true, k: 0.04 }),
           ell([0.4, 0.7, -0.02], [0.06, 0.1, 0.04], rock, { k: 0.03, pbr: "stone" }),
         ]
+      : weapon === "wood"
+      ? [
+          // gnarled wooden forked staff (Dark Wizard card)
+          cone([0.36, 0.35, 0.05], [0.38, 0.8, 0.0], 0.04, 0.025, "#6a4420", { k: 0.02, pbr: "wood" }),
+          ell([0.38, 0.78, 0.0], [0.06, 0.06, 0.06], "#3a2410", { k: 0.02, pbr: "wood" }),
+          cone([0.38, 0.78, 0.0], [0.48, 0.95, 0.05], 0.025, 0.01, "#3a2410", { k: 0.015, pbr: "wood" }),
+          cone([0.38, 0.78, 0.0], [0.28, 0.95, -0.02], 0.025, 0.01, "#6a4420", { k: 0.015, pbr: "wood" }),
+        ]
       : [
-          // ice crystal wand
+          // ice / magic crystal wand
           cone([0.36, 0.35, 0.05], [0.38, 0.78, 0.0], 0.06, 0.02, ice, { k: 0.025, pbr: "glow" }),
           ell([0.38, 0.82, 0.0], [0.1, 0.1, 0.1], iceL, { k: 0.03, pbr: "glow" }),
           ell([0.38, 0.55, 0.04], [0.05, 0.12, 0.04], ice, { paint: true, k: 0.03 }),
@@ -116,5 +127,14 @@ export function hexrobeFid(): ModelDef {
     robe: "#5a2a88", robeD: "#2a1048", robeL: "#7a48b0",
     skin: "#e8e0f0", skinD: "#c0b0d0", eyeGlow: "#ffb030",
     belt: "#5a3a22", accent: "#d0a028", weapon: "ice", // reuse ice as blue glow orb staff
+  });
+}
+
+export function duskmageFid(): ModelDef {
+  // DUSK_FID3: Dark Wizard — navy tall hat + yellow sash + gnarled wood staff
+  return wizardFid({
+    robe: "#1a2048", robeD: "#0c1028", robeL: "#2a3870",
+    skin: "#e0d0b8", skinD: "#c0b090", eyeGlow: "#1a1008",
+    belt: "#5a3a22", accent: "#d0a028", weapon: "wood", sash: "#e8c028",
   });
 }
