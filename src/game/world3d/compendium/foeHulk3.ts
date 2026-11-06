@@ -426,18 +426,22 @@ export function mossgolem3(): ModelDef {
 
 /** Rubblehulk (Rock Golem): one big round grey boulder body with dark seams, face set into the front, stubby limbs. */
 export function rubblehulk3(): ModelDef {
-  const grey = pal("#76797c", "#6a6d70", "#83868a", "#5e6164", "#7c7f80");
-  const kit: Kit = { col: (_n, _p, k) => grey(k), crack: ["#2c2e30", "#25272a"], crackPbr: PBR.stone, dens: 4, edge: 0.1, crackW: 0.032, relief: 0.024, groove: 0.026 };
-  const holes = [-1, 1].map((s) => stone([s * 0.17, 0.0, 0.2], [0.085, 0.07, 0.06], 80 + s, "#141210", { jit: 0.12 }));
+  // RUBBLE_FID2: Rock Golem — darker jagged grey, chest socket void, recessed yellow eye (card)
+  const grey = pal("#6a6d70", "#5a5d60", "#787b7e", "#4e5154", "#707378", "#8a8d90");
+  const kit: Kit = { col: (_n, _p, k) => grey(k), crack: ["#1a1c1e", "#121416", "#2a2c2e"], crackPbr: PBR.stone, dens: 4.4, edge: 0.12, crackW: 0.038, relief: 0.032, groove: 0.03 };
+  const holes = [-1, 1].map((s) => stone([s * 0.17, 0.0, 0.2], [0.09, 0.075, 0.065], 80 + s, "#0a0a0c", { jit: 0.14 }));
+  // dark circular chest socket / void (card)
+  const socketRim = stone([0, 0.42, 0.58], [0.16, 0.16, 0.06], 88, "#3a3c40", { detail: 1 });
+  const socketVoid = stone([0, 0.42, 0.62], [0.11, 0.11, 0.08], 89, "#08080a", { detail: 1 });
   return hulk3({
-    kit, seed: 47, hipY: 0.42, shoulder: [0.76, 0.62, 0.0], hip: [0.3, 0.02, 0], head: [0, 0.78, 0.48],
-    torso: [M([0, 0.55, 0], [0.8, 0.72, 0.72]), M([0, 0.12, 0.02], [0.55, 0.3, 0.5]), M([-0.5, 0.8, 0.05], [0.36, 0.34, 0.4]), M([0.5, 0.8, 0.05], [0.36, 0.34, 0.4])],
+    kit, seed: 47, hipY: 0.42, shoulder: [0.80, 0.62, 0.0], hip: [0.32, 0.02, 0], head: [0, 0.78, 0.48],
+    torso: [M([0, 0.55, 0], [0.86, 0.74, 0.74]), M([0, 0.12, 0.02], [0.58, 0.3, 0.52]), M([-0.54, 0.82, 0.05], [0.38, 0.36, 0.42]), M([0.54, 0.82, 0.05], [0.38, 0.36, 0.42])],
     // the face is part of the boulder: a brow ledge over two dark eye holes with yellow glints
     skull: [M([0, 0.1, 0.1], [0.34, 0.12, 0.16], [0.15, 0, 0], { cells: 3 })],
-    eye: { col: "#ffd040", x: 0.17, y: 0.02, z: 0.28, r: 0.028 },
+    eye: { col: "#ffe040", x: 0.17, y: 0.02, z: 0.30, r: 0.036 },
     arm: { elbow: [0, -0.4, 0.02], wrist: [0, -0.76, 0.06], upper: [0.23, 0.25], fore: [0.26, 0.27], bicep: 0.18, fist: [0.26, 0.16, 0.24], fingers: 3 },
     leg: { knee: [0.02, -0.17, 0.12], ankle: [0, -0.32, -0.01], thigh: [0.25, 0.26], shin: [0.21, 0.22], foot: [0.25, 0.08, 0.28], footZ: 0.08 },
-    extra: { head: holes },
+    extra: { head: holes, body: [socketRim, socketVoid] },
   });
 }
 
