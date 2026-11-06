@@ -28,7 +28,11 @@ function wizardFid(opts: {
     ell([0, 0.2, 0.05], [0.3, 0.045, 0.26], belt, { paint: true, k: 0.03, pbr: "leather" }),
     ell([0, 0.2, 0.28], [0.055, 0.055, 0.035], gold, { k: 0.015, pbr: "metal" }),
     // optional bright sash (Dark Wizard card)
-    ...(sash ? [ell([0, 0.28, 0.08], [0.32, 0.055, 0.28], sash, { paint: true, k: 0.03 })] : []),
+    // DUSK_FID4: thicker bright yellow sash band (Dark Wizard card)
+    ...(sash ? [
+      ell([0, 0.30, 0.08], [0.34, 0.08, 0.30], sash, { paint: true, k: 0.035 }),
+      ell([0, 0.30, 0.30], [0.06, 0.06, 0.04], "#f0d050", { k: 0.02, pbr: "metal" }),
+    ] : []),
     // pale / skull face under tall hat
     ell([0, 0.72, 0.18], [0.18, 0.16, 0.14], skin, { k: 0.06 }),
     ell([0, 0.68, 0.26], [0.12, 0.1, 0.08], skinD, { paint: true, k: 0.05 }),
