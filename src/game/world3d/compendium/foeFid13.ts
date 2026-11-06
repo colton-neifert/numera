@@ -13,9 +13,9 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function maskedcolossusFid(): ModelDef {
-  // MASK_FID6: Giant Masked Man — skull mask plate + panda sockets + one lit eye + gold crest; hood/horns bulk; legs still FID4 separate
+  // MASK_FID7: Giant Masked Man — FID6 mask/hood + lighter grey iron gauntlets (card metal, not navy arms); legs still FID4 separate
   const navy = "#243048", navyD = "#141828", gold = "#d0a030", mask = "#f0e8d8", maskD = "#c8b898";
-  const socket = "#0a0a10", gem = "#e03028", iron = "#4a4a52", ironD = "#2a2a30", skin = "#6a5848";
+  const socket = "#0a0a10", gem = "#e03028", iron = "#8a8a94", ironD = "#505058", skin = "#6a5848"; // MASK_FID7: lighter iron so gauntlets read grey
   const CL = { lump: 0.003, freq: 8, groove: 0.2, pbr: "cloth" as const };
 
   // torso only — hem ends above the hips so legs stay readable
@@ -97,15 +97,14 @@ export function maskedcolossusFid(): ModelDef {
   const arm = (s: number) => {
     // MASK_FID5c: navy sleeve bridges shoulder→gauntlet (no Rayman float gap)
     const g = sculpt([
-      // navy upper arm from shoulder into gauntlet
-      cone([0, 0, 0], [s * 0.12, -0.22, 0.04], 0.15, 0.13, navy, { k: 0.05, ...CL }),
-      ell([s * 0.06, -0.06, 0.03], [0.16, 0.1, 0.15], navyD, { k: 0.04, ...CL }),
-      // iron pauldron over the sleeve
-      ell([s * 0.1, -0.1, 0.05], [0.18, 0.12, 0.16], iron, { k: 0.04, pbr: "metal" }),
-      ell([s * 0.12, -0.04, 0.07], [0.14, 0.07, 0.14], gold, { paint: true, k: 0.025 }),
-      // thick gauntlet forearm
-      cone([s * 0.12, -0.22, 0.04], [s * 0.22, -0.52, 0.08], 0.14, 0.17, iron, { k: 0.045, pbr: "metal" }),
-      ell([s * 0.17, -0.34, 0.06], [0.17, 0.06, 0.17], gold, { paint: true, k: 0.025 }),
+      // short navy cuff at shoulder (card: grey gauntlets dominate the arm)
+      cone([0, 0, 0], [s * 0.08, -0.12, 0.03], 0.14, 0.12, navy, { k: 0.045, ...CL }),
+      // iron pauldron + gauntlet mass (card metal)
+      ell([s * 0.1, -0.08, 0.05], [0.19, 0.13, 0.17], iron, { k: 0.04, pbr: "metal" }),
+      ell([s * 0.12, -0.02, 0.07], [0.14, 0.07, 0.14], gold, { paint: true, k: 0.025 }),
+      // thick grey gauntlet forearm
+      cone([s * 0.1, -0.16, 0.04], [s * 0.22, -0.52, 0.08], 0.15, 0.18, iron, { k: 0.045, pbr: "metal" }),
+      ell([s * 0.17, -0.34, 0.06], [0.18, 0.06, 0.18], gold, { paint: true, k: 0.025 }),
       // fist brick
       ell([s * 0.24, -0.58, 0.1], [0.18, 0.16, 0.18], ironD, { k: 0.04, pbr: "metal" }),
       ell([s * 0.24, -0.68, 0.12], [0.15, 0.09, 0.15], iron, { k: 0.035, pbr: "metal" }),

@@ -1,28 +1,27 @@
-Run 177 night block — 2026-11-05 ~8:50 PM CT (America/Chicago) — hard stop 2:00 AM CT
+Run 177 night block — 2026-11-05 ~8:52 PM CT (America/Chicago) — hard stop 2:00 AM CT
 
-DONE this slice (~8:40–8:50 CT)
-- MASK_FID6 — hood/skull mask plate polish vs Giant Masked Man card
+DONE this slice (~8:40–8:52 CT)
+- MASK_FID7 — hood/skull mask plate + lighter grey iron gauntlets vs Giant Masked Man card
   - Flatter white skull plate + chin, larger panda sockets, one bright gold eye + dim ember,
-    gold diamond crest + red gem, bulkier hood/horns, more teeth on grin
+    gold diamond crest + red gem, bulkier hood/horns, more teeth; gauntlets read metal (not navy arms)
   - SBS: screenshots/run177/maskedcolossus-fid/side-by-side.png (+ side-face.png)
-  - Legs still FID4 separate (unchanged)
-- GULL_FID5 — Pirate face/hat polish
-  - Ginger/orange beard + cheek fur + sideburns, simian muzzle, eye-patch (one big white eye /
-    one dark), wider pirate brim + taller crown + bigger gold emblem
+  - Legs still FID4 separate (banner hides most of card legs)
+- GULL_FID6 — Pirate face/hat + cream chest sash + plate spaulders
+  - Ginger beard/fur/sideburns, simian muzzle, eye-patch, wider pirate brim/crown + gold emblem,
+    cream open-coat sash, gold plate spaulders
   - SBS: screenshots/run177/gullbrig-fid/side-by-side.png (+ side-face.png)
 - HUD-fake → real-card SBS (6 leftovers): bonesarcher, gildedhang, glimmerbub, wrapwalker,
-  tombshuffler, ironhulk — concept.png now sheet crops; SBS refreshed with existing models
+  tombshuffler, ironhulk — concept.png now sheet crops; SBS refreshed
 
 CHECKS
 - tsc clean
-- npm test: see latest run
+- npm test 431/431
 - LIVE unchanged — 20261105T204441Z-0ed9ec7 (src 0ed9ec79 MASK_FID4+GULL_FID3)
   NOT deploying: HEAD still carries parked HERO_BODY (Payton eyes)
 
-REMAINS (night → 2 AM)
+REMAINS (night → 2 AM / later)
 - Payton review HERO_BODY; ship only if he likes proportions (HERO_HEAD_K=0.62)
-- Maskedcolossus legs still soft vs card (FID4 separate) — optional further polish
-- Gullbrig coat/belt/spaulders detail if still soft after face/hat
+- Optional: Mask legs longer if Payton wants full-body vs banner-cropped card
 - Ship MASK/GULL to LIVE only after hero cleared OR hero reverted off tip
 
 HEAD tip: see git log

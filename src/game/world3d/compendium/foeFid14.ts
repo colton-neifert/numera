@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function gullbrigFid(): ModelDef {
-  // GULL_FID5: Pirate card — ginger beard/fur + muzzle + eye patch + wider hat brim/crown; dual curved cutlasses
+  // GULL_FID6: Pirate card — FID5 face/hat + cream chest sash + plate spaulders; dual curved cutlasses
   const navy = "#1e2c48", navyD = "#121820", gold = "#d0a028", skin = "#d4a878", skinD = "#a87850";
   const belt = "#5a3a22", boot = "#1a1418", eyeW = "#f8f4ec";
   const CL = { lump: 0.002, freq: 10, pbr: "cloth" as const };
@@ -22,12 +22,15 @@ export function gullbrigFid(): ModelDef {
     cone([0, 0.52, 0.02], [0, 0.02, 0.02], 0.2, 0.3, navy, { ...CL }),
     ell([0, 0.52, 0.02], [0.26, 0.17, 0.2], navy, { k: 0.08, ...CL }),
     ell([0, 0.22, 0.02], [0.29, 0.15, 0.23], navyD, { paint: true, k: 0.1 }),
-    // gold spaulders (card)
-    ...both([ell([0.28, 0.55, 0.02], [0.11, 0.08, 0.11], gold, { k: 0.03, pbr: "metal" })]),
-    ...both([ell([0.3, 0.55, 0.08], [0.05, 0.04, 0.045], "#e8c050", { k: 0.015, pbr: "metal" })]),
+    // GULL_FID6: cream chest sash / open coat front (Pirate card)
+    ell([0, 0.38, 0.18], [0.12, 0.22, 0.06], "#e8dcc8", { k: 0.05 }),
+    ell([0, 0.42, 0.2], [0.08, 0.14, 0.04], "#f4ebe0", { paint: true, k: 0.04 }),
+    // gold plate spaulders (card — flat plates, not just spheres)
+    ...both([box([0.28, 0.55, 0.04], [0.14, 0.1, 0.12], gold, { rad: 0.03, k: 0.03, pbr: "metal" })]),
+    ...both([ell([0.3, 0.55, 0.1], [0.06, 0.05, 0.05], "#e8c050", { k: 0.015, pbr: "metal" })]),
     // brown belt + buckle + hip pouch
     ell([0, 0.1, 0.02], [0.3, 0.045, 0.24], belt, { paint: true, k: 0.03, pbr: "leather" }),
-    ell([0, 0.1, 0.24], [0.045, 0.045, 0.03], gold, { k: 0.012, pbr: "metal" }),
+    ell([0, 0.1, 0.24], [0.055, 0.055, 0.035], gold, { k: 0.012, pbr: "metal" }),
     ell([0.2, 0.0, 0.16], [0.08, 0.09, 0.055], "#7a5030", { k: 0.03, pbr: "leather" }),
   ], 0.016);
 
