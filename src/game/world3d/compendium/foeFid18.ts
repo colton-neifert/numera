@@ -121,7 +121,7 @@ export function blastbloomFid(): ModelDef {
 }
 
 export function fusemouseFid(): ModelDef {
-  // FUSE_FID3b: Bombchu card — navy avian + bomb; head + 4 leg parts for tuskrump/fusemouse pose
+  // FUSE_FID4: Bombchu card — navy avian biped (2 thin orange bird legs); BL/BR invisible stubs keep pose API
   const blue = "#1e3a8a", blueL = "#2a4aa0", blueD = "#121e48";
   const beak = "#e8b028", legC = "#e07028", bomb = "#1a1a1a", fuse = "#e89838", eyeC = "#ffe040", dark = "#0a1020";
   const CL = { lump: 0.003, freq: 10, pbr: "cloth" as const };
@@ -129,42 +129,53 @@ export function fusemouseFid(): ModelDef {
   const torso = sculpt([
     ell([0, 0.12, 0.0], [0.28, 0.26, 0.32], blue, { k: 0.09, ...CL }),
     ell([0, 0.02, 0.04], [0.22, 0.16, 0.26], blueL, { paint: true, k: 0.07 }),
+    // folded wing ovals (card)
     ...both([ell([0.26, 0.12, 0.0], [0.10, 0.14, 0.16], blueD, { k: 0.04, rot: [0.2, 0, 0.5] })]),
-    // black bomb on back
+    // black bomb on back + lit fuse spark
     ell([0, 0.32, -0.18], [0.16, 0.16, 0.16], bomb, { k: 0.045, pbr: "metal" }),
     ell([0, 0.28, -0.18], [0.17, 0.04, 0.17], "#3a3a3a", { paint: true, k: 0.02 }),
     cone([0, 0.44, -0.18], [0.02, 0.62, -0.14], 0.028, 0.016, fuse, { k: 0.012 }),
     ell([0.03, 0.64, -0.12], [0.05, 0.055, 0.05], "#ffe060", { k: 0.015, pbr: "glow" }),
+    // small tail tuft
     cone([0, 0.08, -0.30], [0, 0.04, -0.42], 0.06, 0.02, blueD, { k: 0.02 }),
   ], 0.011);
 
   const head = sculpt([
     ell([0, 0.0, 0.0], [0.20, 0.18, 0.20], blue, { k: 0.07, ...CL }),
-    cone([0, -0.04, 0.14], [0, -0.06, 0.32], 0.08, 0.03, beak, { k: 0.025, pbr: "shell" }),
-    ell([0, -0.04, 0.18], [0.07, 0.05, 0.08], "#d09820", { paint: true, k: 0.02 }),
+    // sharper forward beak (card — not thick down-pyramid)
+    cone([0, -0.02, 0.16], [0, -0.04, 0.38], 0.06, 0.018, beak, { k: 0.02, pbr: "shell" }),
+    ell([0, -0.02, 0.22], [0.05, 0.035, 0.06], "#d09820", { paint: true, k: 0.015 }),
   ], 0.01);
+  // forward-looking alert eyes (pupils centered, not sad-down)
   const eyes = [-1, 1].flatMap((s) => [
-    T(surf(paint(new THREE.SphereGeometry(0.07, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.10, 0.04, 0.12),
-    T(surf(paint(new THREE.SphereGeometry(0.03, 8, 6), dark, 0.02, 4 + s), "skin"), s * 0.10, 0.04, 0.18),
+    T(surf(paint(new THREE.SphereGeometry(0.065, 10, 8), eyeC, 0.02, 2 + s), "glow"), s * 0.10, 0.05, 0.14),
+    T(surf(paint(new THREE.SphereGeometry(0.028, 8, 6), dark, 0.02, 4 + s), "skin"), s * 0.10, 0.05, 0.195),
   ]);
   const headG = merge([head, ...eyes]);
 
-  const leg = () => sculpt([
-    cone([0, 0, 0], [0, -0.28, 0.04], 0.045, 0.035, legC, { k: 0.02 }),
-    ell([0, -0.32, 0.08], [0.08, 0.04, 0.10], legC, { k: 0.015 }),
+  // thin bird legs (card: 2 skinny orange sticks)
+  const birdLeg = () => sculpt([
+    cone([0, 0, 0], [0, -0.22, 0.02], 0.028, 0.02, legC, { k: 0.015 }),
+    cone([0, -0.22, 0.02], [0, -0.38, 0.06], 0.02, 0.016, legC, { k: 0.012 }),
+    ell([0, -0.40, 0.10], [0.055, 0.025, 0.08], legC, { k: 0.012 }),
     ...[-1, 0, 1].map((i) =>
-      ell([i * 0.035, -0.34, 0.14], [0.02, 0.025, 0.04], "#c05818", { k: 0.01 })),
-  ], 0.01);
+      ell([i * 0.028, -0.41, 0.16], [0.015, 0.018, 0.035], "#c05818", { k: 0.008 })),
+  ], 0.008);
+
+  // invisible pose stubs so BL/BR anim still exists without showing 4 pillars
+  const stub = () => sculpt([
+    ell([0, 0, 0], [0.01, 0.01, 0.01], blue, { k: 0.005 }),
+  ], 0.005);
 
   return {
     height: 0.85,
     parts: [
-      { name: "body", geo: torso, at: [0, 0.40, 0] },
+      { name: "body", geo: torso, at: [0, 0.48, 0] },
       { name: "head", geo: headG, at: [0, 0.28, 0.22], parent: "body" },
-      { name: "legFL", geo: leg(), at: [-0.10, -0.02, 0.12], parent: "body" },
-      { name: "legFR", geo: leg(), at: [0.10, -0.02, 0.12], parent: "body" },
-      { name: "legBL", geo: leg(), at: [-0.10, 0.0, -0.14], parent: "body" },
-      { name: "legBR", geo: leg(), at: [0.10, 0.0, -0.14], parent: "body" },
+      { name: "legFL", geo: birdLeg(), at: [-0.08, -0.02, 0.06], parent: "body" },
+      { name: "legFR", geo: birdLeg(), at: [0.08, -0.02, 0.06], parent: "body" },
+      { name: "legBL", geo: stub(), at: [-0.06, 0.04, -0.10], parent: "body" },
+      { name: "legBR", geo: stub(), at: [0.06, 0.04, -0.10], parent: "body" },
     ],
   };
 }
