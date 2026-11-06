@@ -289,7 +289,7 @@ export function hogbruteFid(): ModelDef {
 }
 
 // ---------------------------------------------------------------- Tuskrump (sheet: Wild Boar)
-export function tuskrumpFid(): ModelDef {
+export function tuskrumpFid(): ModelDef { // TUSK_FID3: round yellow eyes (no lids) + denser neck mane + thicker legs
   const fur = "#93592c", furD = "#5e3416", furL = "#d2a46a", mane = "#4a2810", hoof = "#2a1c14", snout = "#a86a4c", tusk = "#efe2c4";
   const shag = { pbr: "fur" as const, lump: 0.014, freq: 17, groove: 0.3 };
   // body (pivot at its centre): huge shoulder hump sloping down to small haunches, shaggy coat, cream chest ruff
@@ -304,6 +304,14 @@ export function tuskrumpFid(): ModelDef {
   for (let i = 0; i < 6; i++) {
     const s = i % 2 ? 1 : -1;
     tufts.push(cone([s * 0.4, 0.25 - i * 0.03, 0.65 - i * 0.12], [s * 0.6, 0.38 - i * 0.04, 0.45 - i * 0.12], 0.08, 0.01, furD, { k: 0.06, pbr: "fur" }));
+  }
+  // TUSK_FID3: denser upright neck/shoulder mane (Wild Boar card — shaggy bristles over the nape)
+  for (let i = 0; i < 14; i++) {
+    const u = i / 13;
+    const s = (i % 3) - 1;
+    const z = 0.85 - u * 0.55;
+    const y0 = 0.42 + (1 - u) * 0.12;
+    tufts.push(cone([s * 0.1, y0, z], [s * 0.16, y0 + 0.42 - u * 0.08, z - 0.08], 0.11 - u * 0.03, 0.015, i % 2 ? mane : "#2a1810", { k: 0.06, pbr: "fur", lump: 0.012, freq: 22, groove: 0.45 }));
   }
   // TUSK_FID2: jagged dark dorsal spike ridge (Wild Boar card) — readable along the back
   const spikes: Prim[] = [];
@@ -342,20 +350,27 @@ export function tuskrumpFid(): ModelDef {
     R(e, -0.35, 0, 0);
     return T(e, s * 0.24, 0.34, 0.02);
   });
-  const eyes = [-1, 1].flatMap((s) => eye(0.088, "#ffc820", "#140804", 15 + s, s).map((g) => T(R(g, 0, s * 0.55, 0), s * 0.25, 0.14, 0.48)));
-  const tusks = [-1, 1].map((s) => {
-    const t = surf(paint(horn(0.08, 0.55, 0.45, 8), tusk, 0.05, 10 + s), "tooth");
-    R(t, -0.35, 0, s * -0.6);
-    return T(t, s * 0.19, -0.2, 0.72);
+  // TUSK_FID3: large round yellow eyes + dark pupils (no angry/sleepy lids from eye())
+  const eyes = [-1, 1].flatMap((s) => {
+    const orb = surf(paint(sculpt([ell([0, 0, 0], [0.1, 0.1, 0.07], "#ffc820", { k: 0.03, pbr: "glow" })], 0.01), "#ffc820", 0.02, 15 + s), "glow");
+    const pupil = surf(paint(sculpt([ell([0, 0, 0.05], [0.045, 0.05, 0.028], "#140804", { k: 0.012 })], 0.008), "#140804", 0.01, 17 + s), "wet");
+    return [T(orb, s * 0.26, 0.16, 0.5), T(pupil, s * 0.26, 0.16, 0.5)];
+  });
+  const tusks = [-1, 1].flatMap((s) => {
+    const tuskG = surf(paint(horn(0.09, 0.58, 0.45, 8), tusk, 0.05, 10 + s), "tooth");
+    R(tuskG, -0.35, 0, s * -0.6);
+    const ring = surf(paint(sculpt([ell([0, 0, 0], [0.07, 0.07, 0.035], "#e8c040", { k: 0.02, pbr: "metal" })], 0.008), "#e8c040", 0.015, 30 + s), "metal");
+    return [T(tuskG, s * 0.19, -0.2, 0.72), T(ring, s * 0.2, -0.16, 0.7)];
   });
   const fangs = [-1, 1].map((s) => T(surf(paint(horn(0.025, 0.08, 0, 5), tusk, 0.04, 20), "tooth"), s * 0.1, -0.24, 0.84));
   const headG = merge([head, ...ears, ...eyes, ...tusks, ...fangs]);
   // legs (pivot at the shoulder/hip): thick furred upper leg, short shin, glossy split hoof
+  // TUSK_FID3: thicker pillar legs vs Wild Boar card
   const leg = sculpt([
-    cone([0, 0.05, 0], [0, -0.22, 0.02], 0.2, 0.13, fur, { pbr: "fur", lump: 0.02, freq: 13, groove: 0.5 }),
-    cone([0, -0.22, 0.02], [0, -0.37, 0.03], 0.11, 0.09, furD, { k: 0.05, pbr: "fur" }),
-    ell([0, -0.41, 0.06], [0.11, 0.05, 0.12], hoof, { k: 0.04, pbr: "shell" }),
-    ell([0, -0.41, 0.17], [0.02, 0.06, 0.04], "#000000", { sub: true, k: 0.01 }),
+    cone([0, 0.06, 0], [0, -0.22, 0.02], 0.24, 0.16, fur, { pbr: "fur", lump: 0.02, freq: 13, groove: 0.5 }),
+    cone([0, -0.22, 0.02], [0, -0.37, 0.03], 0.14, 0.11, furD, { k: 0.05, pbr: "fur" }),
+    ell([0, -0.41, 0.06], [0.13, 0.055, 0.14], hoof, { k: 0.04, pbr: "shell" }),
+    ell([0, -0.41, 0.18], [0.025, 0.06, 0.045], "#000000", { sub: true, k: 0.01 }),
   ], 0.02);
   return {
     height: 1.6,
