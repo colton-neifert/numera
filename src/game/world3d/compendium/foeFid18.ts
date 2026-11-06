@@ -301,12 +301,13 @@ export function sentinelnightFid(): ModelDef {
     ell([0, 1.58, -0.02], [0.20, 0.14, 0.20], plateD, { k: 0.06, ...CL }),
     // pointed crest
     cone([0, 1.65, -0.04], [0, 1.95, -0.12], 0.12, 0.03, dark, { k: 0.03, ...CL }),
-    // visor
-    ell([0, 1.45, 0.24], [0.20, 0.05, 0.05], dark, { k: 0.02 }),
+    // visor cavity
+    ell([0, 1.46, 0.26], [0.22, 0.08, 0.06], dark, { k: 0.025 }),
   ], 0.013);
 
+  // SENT_FID2b: larger orange glow eyes (card)
   const eyes = [-1, 1].map((s) =>
-    T(surf(paint(new THREE.SphereGeometry(0.055, 10, 8), glow, 0.02, 2 + s), "glow"), s * 0.09, 1.45, 0.24));
+    T(surf(paint(new THREE.SphereGeometry(0.08, 10, 8), glow, 0.02, 2 + s), "glow"), s * 0.10, 1.46, 0.26));
 
   return {
     height: 2.5,
