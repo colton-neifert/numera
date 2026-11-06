@@ -122,9 +122,10 @@ export function bubbleclutchFid(): ModelDef {
   // Soft purple face mass inside (card) — simple eyes + wavy mouth, no fangs.
   const face = sculpt([
     ell([0, 0.02, 0.06], [0.22, 0.2, 0.18], "#3a2a78", { lump: 0.012, freq: 10 }),
-    ell([0, -0.06, 0.2], [0.12, 0.035, 0.04], "#2a1a58", { k: 0.02 }), // wavy mouth cavity
+    ell([0, -0.05, 0.2], [0.14, 0.04, 0.045], "#2a1a58", { k: 0.025 }), // BUBBLE_FID2 soft smile
   ], 0.012);
-  const eyes = [-1, 1].flatMap((s) => eye(0.038, "#1a1028", "#f0f4ff", 5 + s, s).map((g) => T(g, s * 0.08, 0.05, 0.22)));
+  // BUBBLE_FID2: cute dark oval eyes (Bubbles card) — no angry lids from eye()
+  const eyes = [-1, 1].map((s) => T(surf(paint(sculpt([ell([0, 0, 0], [0.045, 0.055, 0.03], "#1a1028", { k: 0.02, pbr: "wet" })], 0.008), "#1a1028", 0.01, 5 + s), "wet"), s * 0.08, 0.06, 0.22));
   const shine = T(R(paint(leaf(0.18, 0.06, 0.01, "#ffffff"), "#ffffff", 0, 30), 0, 0.45, 0.7), -0.18, 0.24, 0.36);
   const droplets = Array.from({ length: 6 }, (_, i) => {
     const a = i * 1.15;
