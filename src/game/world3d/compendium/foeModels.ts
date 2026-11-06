@@ -26,6 +26,7 @@ import { gullbrigFid } from "./foeFid14";
 import { stonemageFid, tidemageFid, hexrobeFid, duskmageFid } from "./foeFid15";
 import { wrapwalkerFid, tombshufflerFid, ironhulkFid } from "./foeFid16";
 import { gloomknightFid, bonesarcherFid, cragmawFid, cragpupFid, gildedhangFid } from "./foeFid17";
+import { glimmerbubFid, blastbloomFid, fusemouseFid } from "./foeFid18";
 import { reedscaleFid } from "./foeFid11";
 import { bubbleclutchFid, finfolkFidR, finfolkFidS, whirlgustFid } from "./foeFid12";
 import { buzzbee, gulpblob, lanternwisp, maskedGob, shambler, stonesentry } from "./foeModels5";
@@ -362,7 +363,7 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "cragmaw" ? cragmawFid()
       : sp === "cragpup" ? cragpupFid()
       : sp === "gildedhang" ? gildedhangFid()
-      : sp === "glimmerbub" ? glimmerbub()
+      : sp === "glimmerbub" ? glimmerbubFid()
       : sp === "hexrobe" ? hexrobeFid()
       : sp === "duskmage" ? duskmageFid()
       : sp === "wrapwalker" ? wrapwalkerFid()
@@ -373,8 +374,8 @@ export function modelFor(sp: SpeciesId): ModelDef {
       : sp === "sentinelnight" ? sentinelnight()
       : sp === "maskedcolossus" ? maskedcolossusFid()
       : sp === "gullbrig" ? gullbrigFid()
-      : sp === "fusemouse" ? fusemouse()
-      : sp === "blastbloom" ? blastbloom()
+      : sp === "fusemouse" ? fusemouseFid()
+      : sp === "blastbloom" ? blastbloomFid()
       : sp === "bomblet" ? bomblet()
       : sp === "blazejelly" ? blazejelly()
       : sp === "frostjelly" ? frostjelly()
