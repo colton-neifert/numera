@@ -104,9 +104,9 @@ export function gloomknightFid(): ModelDef {
 }
 
 export function bonesarcherFid(): ModelDef {
-  // BONESA_FID2: Stalfos Archer — weathered brown bone, pointed helm, one yellow glow eye, bow, chest glow emblem
+  // BONESA_FID3: Stalfos Archer — silver spiky helm + brighter lit eye (card)
   const bone = "#c8b090", boneL = "#e0d0b0", boneD = "#8a7048";
-  const helm = "#5a5860", helmD = "#2a2830", wood = "#7a5030", glow = "#ffe020", leather = "#3a2818";
+  const helm = "#a8b0bc", helmL = "#d0d8e0", helmD = "#5a6470", wood = "#7a5030", glow = "#ffe020", leather = "#3a2818";
   const CL = { lump: 0.004, freq: 9, pbr: "bone" as const };
 
   const torso = sculpt([
@@ -135,17 +135,25 @@ export function bonesarcherFid(): ModelDef {
     // open jaw grin
     ell([0, -0.12, 0.16], [0.14, 0.06, 0.10], "#140c08", { sub: true, k: 0.03 }),
     ell([0, -0.18, 0.12], [0.14, 0.06, 0.10], boneD, { paint: true, k: 0.03 }),
-    // pointed helm (card)
-    ell([0, 0.18, -0.02], [0.24, 0.10, 0.24], helm, { k: 0.05, pbr: "metal" }),
-    cone([0, 0.24, -0.04], [0, 0.48, -0.10], 0.18, 0.03, helmD, { k: 0.04, pbr: "metal" }),
-    ...both([ell([0.14, 0.16, 0.04], [0.06, 0.08, 0.08], helmD, { k: 0.03, pbr: "metal" })]),
+    // BONESA_FID3: silver spiky Stalfos helm (card — jagged crest + side spikes, not brown cone)
+    ell([0, 0.16, -0.02], [0.26, 0.12, 0.26], helm, { k: 0.05, pbr: "metal" }),
+    ell([0, 0.22, -0.04], [0.22, 0.08, 0.22], helmL, { paint: true, k: 0.04, pbr: "metal" }),
+    // central jagged crest
+    cone([0, 0.26, -0.02], [0, 0.52, -0.08], 0.10, 0.02, helmL, { k: 0.03, pbr: "metal" }),
+    cone([0, 0.40, -0.06], [0.06, 0.58, -0.02], 0.04, 0.012, helmD, { k: 0.015, pbr: "metal" }),
+    cone([0, 0.40, -0.06], [-0.06, 0.58, -0.02], 0.04, 0.012, helmD, { k: 0.015, pbr: "metal" }),
+    // side spikes
+    ...both([cone([0.18, 0.18, 0.0], [0.34, 0.36, -0.06], 0.05, 0.015, helm, { k: 0.02, pbr: "metal" })]),
+    ...both([cone([0.16, 0.12, 0.08], [0.28, 0.22, 0.16], 0.04, 0.012, helmD, { k: 0.015, pbr: "metal" })]),
+    ...both([ell([0.14, 0.14, 0.04], [0.07, 0.08, 0.08], helmD, { k: 0.03, pbr: "metal" })]),
   ], 0.011);
 
-  // one lit yellow eye (card); other dark
+  // one bright lit yellow eye (card); other dark socket
   const eyes = [
     // card: viewer's-left eye lit (character's right = +X)
-    T(surf(paint(new THREE.SphereGeometry(0.04, 10, 8), glow, 0.02, 2), "glow"), 0.09, 0.08, 0.18),
-    T(surf(paint(new THREE.SphereGeometry(0.025, 8, 6), "#2a1810", 0.02, 4), "skin"), -0.09, 0.08, 0.18),
+    T(surf(paint(new THREE.SphereGeometry(0.055, 10, 8), glow, 0.02, 2), "glow"), 0.09, 0.08, 0.18),
+    T(surf(paint(new THREE.SphereGeometry(0.03, 8, 6), "#ffe080", 0.02, 3), "glow"), 0.09, 0.08, 0.22),
+    T(surf(paint(new THREE.SphereGeometry(0.03, 8, 6), "#1a1010", 0.02, 4), "skin"), -0.09, 0.08, 0.18),
   ];
   const teeth: G[] = [];
   for (let i = 0; i < 5; i++) {
