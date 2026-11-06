@@ -11,7 +11,7 @@ type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function gloomknightFid(): ModelDef {
-  // GLOOM_FID3: Darknut card — dark plate bulk, gold trim X, yellow visor eyes, crest, sword, detachable plates
+  // GLOOM_FID4: Darknut card — dark plate bulk, gold trim X, yellow visor eyes, crest, sword, detachable plates
   const plate = "#2a2e38", plateL = "#3e4450", plateD = "#14161c";
   const gold = "#c09030", glow = "#ffe028", cloth = "#3a2030";
   const CL = { lump: 0.003, freq: 8, pbr: "metal" as const };
@@ -88,7 +88,8 @@ export function gloomknightFid(): ModelDef {
       { name: "pauldronL", geo: pauldron(-1), at: [-0.48, 0.95, 0], parent: "body" },
       { name: "pauldronR", geo: pauldron(1), at: [0.48, 0.95, 0], parent: "body" },
       { name: "head", geo: headG, at: [0, 1.22, 0.04], parent: "body" },
-      { name: "armL", geo: arm(-1), at: [-0.50, 0.85, 0.02], parent: "body" },
+      // GLOOM_FID4: dual swords (Darknut card)
+      { name: "armL", geo: merge([arm(-1), T(sword, -0.12, -0.55, 0.08)]), at: [-0.50, 0.85, 0.02], parent: "body" },
       { name: "armR", geo: merge([arm(1), T(sword, 0.12, -0.55, 0.08)]), at: [0.50, 0.85, 0.02], parent: "body" },
       { name: "legL", geo: leg(-1), at: [-0.22, 0.05, 0], parent: "body" },
       { name: "legR", geo: leg(1), at: [0.22, 0.05, 0], parent: "body" },
