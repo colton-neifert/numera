@@ -17,7 +17,8 @@ const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y)
 
 // ---------------------------------------------------------------- Masked Grubgob (sheet: Mask Moblin)
 export function maskedGobFid(): ModelDef {
-  const robe = "#5a2a72", robeD = "#36184a", trim = "#c8962a", glove = "#5a1a3a", gloveD = "#3a0e24", boot = "#3a2414", wood = "#6a4424";
+  // MGOB_FID3: floppy purple hat + tan upper arms + purple gloves (Mask Moblin card)
+  const robe = "#5a2a72", robeD = "#36184a", trim = "#c8962a", glove = "#5a1a3a", gloveD = "#3a0e24", boot = "#3a2414", wood = "#6a4424", skin = "#d4a878";
   const CL = { lump: 0.003, freq: 9, groove: 0.25, pbr: "cloth" as const };
   const body = sculpt([
     cone([0, 0.6, 0], [0, -0.32, 0.0], 0.27, 0.42, robe, { ...CL }),
@@ -45,22 +46,26 @@ export function maskedGobFid(): ModelDef {
     ]),
     cone([0, 0.04, 0.26], [0, -0.12, 0.32], 0.03, 0.035, "#c8a030", { k: 0.02, pbr: "metal" }), // nose ridge
     ell([0, -0.18, 0.26], [0.12, 0.03, 0.07], "#0c0604", { sub: true, k: 0.015 }), // jagged mouth
-    // hat: wide brim, tall cone bent back at the tip, gold band
-    ell([0, 0.2, 0], [0.44, 0.03, 0.42], robe, { k: 0.03, ...CL }),
-    cone([0, 0.22, -0.01], [0, 0.56, -0.06], 0.25, 0.13, robe, { k: 0.04, ...CL }),
-    cone([0, 0.56, -0.06], [0.06, 0.84, -0.28], 0.13, 0.02, robe, { k: 0.05, ...CL }),
-    ell([0, 0.27, -0.01], [0.26, 0.04, 0.26], trim, { paint: true, k: 0.015 }),
-    ell([0, 0.205, 0], [0.45, 0.012, 0.43], robeD, { paint: true, k: 0.02 }),
+    // MGOB_FID3: wider brim + taller softer flop (card — not rigid cone)
+    ell([0, 0.18, 0], [0.50, 0.035, 0.48], robe, { k: 0.03, ...CL }),
+    cone([0, 0.20, -0.01], [0, 0.52, -0.08], 0.28, 0.16, robe, { k: 0.05, ...CL }),
+    cone([0, 0.52, -0.08], [0.12, 0.78, -0.38], 0.16, 0.04, robe, { k: 0.06, ...CL }),
+    cone([0.12, 0.78, -0.38], [0.22, 0.72, -0.55], 0.04, 0.02, robeD, { k: 0.03, ...CL }), // soft tip flop
+    ell([0, 0.26, -0.01], [0.28, 0.045, 0.28], trim, { paint: true, k: 0.015 }),
+    ell([0, 0.185, 0], [0.51, 0.012, 0.49], robeD, { paint: true, k: 0.02 }),
   ], 0.011);
-  const eyes = [-1, 1].map((s) => T(surf(paint(new THREE.SphereGeometry(0.03, 10, 8), "#ffb020", 0.02, 3), "glow"), s * 0.09, 0.07, 0.235));
+  // larger yellow goggle glow (card)
+  const eyes = [-1, 1].map((s) => T(surf(paint(new THREE.SphereGeometry(0.045, 10, 8), "#ffc028", 0.02, 3), "glow"), s * 0.10, 0.08, 0.26));
   const teeth = teethRow(6, 0.15, 0.03, 0.012, "#efe4c8", -1, 5).map((g) => T(g, 0, -0.14, 0.27));
   const headG = merge([head, ...eyes, ...teeth]);
+  // MGOB_FID3: tan upper arm + purple gauntlet (card)
   const arm = () => sculpt([
-    cone([0, 0, 0], [0, -0.34, 0.02], 0.12, 0.15, robe, { ...CL }),
-    ell([0, -0.36, 0.02], [0.15, 0.04, 0.15], trim, { paint: true, k: 0.02 }),
-    ell([0, -0.44, 0.03], [0.1, 0.1, 0.1], glove, { k: 0.04, pbr: "leather" }),
-    ell([0, -0.4, 0.03], [0.11, 0.05, 0.11], gloveD, { k: 0.03, pbr: "leather" }), // cuff
-    ...[-1, 0, 1].map((i): Prim => cone([i * 0.04, -0.5, 0.05], [i * 0.05, -0.56, 0.1], 0.03, 0.022, glove, { k: 0.02, pbr: "leather" })),
+    cone([0, 0, 0], [0, -0.22, 0.02], 0.11, 0.10, skin, { lump: 0.003, freq: 8, pbr: "skin" }),
+    ell([0, -0.22, 0.02], [0.12, 0.05, 0.12], trim, { paint: true, k: 0.02 }), // gold cuff ring
+    cone([0, -0.22, 0.02], [0, -0.40, 0.03], 0.13, 0.14, glove, { k: 0.04, pbr: "leather" }),
+    ell([0, -0.44, 0.04], [0.11, 0.10, 0.11], glove, { k: 0.04, pbr: "leather" }),
+    ell([0, -0.40, 0.03], [0.12, 0.05, 0.12], gloveD, { k: 0.03, pbr: "leather" }),
+    ...[-1, 0, 1].map((i): Prim => cone([i * 0.04, -0.5, 0.05], [i * 0.05, -0.58, 0.1], 0.03, 0.022, glove, { k: 0.02, pbr: "leather" })),
   ], 0.012);
   const staff = sculpt([
     cone([0, -0.52, -0.3], [0, -0.5, 0.6], 0.035, 0.03, wood, { lump: 0.006, freq: 20, groove: 0.5, pbr: "wood" }),
