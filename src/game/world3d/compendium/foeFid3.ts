@@ -173,7 +173,7 @@ export function hopperFid(kind: "hopplegs" | "emberhop"): ModelDef {
       });
   const teeth = ember
     ? [-0.8, 0.8].map((i) => T(R(surf(paint(horn(0.014, 0.028, 0, 4), "#f0e4c0", 0.04, 9 + i), "tooth"), Math.PI, 0, 0), i * 0.05, -0.07, 0.42)) // tiny teeth
-    : [-1.1, -0.35, 0.35, 1.1].map((i) => T(R(surf(paint(horn(0.016, 0.038, 0, 4), "#e8c060", 0.04, 9 + i), "tooth"), Math.PI, 0, 0), i * 0.055, -0.10, 0.44)); // HOP_FID3: wider yellow grimace teeth
+    : [-1.2, -0.4, 0.4, 1.2].map((i) => T(surf(paint(new THREE.BoxGeometry(0.042, 0.036, 0.032, 1, 1, 1), "#e8c060", 0.04, 9 + i), "tooth"), i * 0.05, -0.088, 0.455)); // HOP_FID4: square blocky yellow teeth (card)
   // Ember: two static front pedipalps so silhouette reads 6-legged like the card (pose still drives 4 walk legs)
   const palps = ember
     ? [-1, 1].map((s) => {
