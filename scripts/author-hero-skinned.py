@@ -8,7 +8,7 @@ from mathutils import Vector, Matrix
 
 ROOT = "/workspace/numera"
 OUT = ROOT + "/public/game/hero-skinned.glb"
-STATS = ROOT + "/screenshots/run183/stats.json"
+STATS = ROOT + "/screenshots/run197/stats.json"
 
 # Clear scene
 bpy.ops.object.select_all(action="SELECT")
@@ -186,16 +186,24 @@ track(
     make_tube(
         "tunic",
         [
-            (-0.16, 0, 0, 0.176, 0.118),
-            (-0.13, 0, 0, 0.182, 0.124),
-            (0.12, 0, 0, 0.190, 0.130),
-            (0.30, 0, 0, 0.200, 0.132),
-            (0.38, 0, 0, 0.190, 0.120),
-            (0.43, 0, 0, 0.120, 0.090),
-            (0.455, 0, 0, 0.070, 0.063),
+            # Run 197 TUNIC_FIT: even, hugging tunic: soft skirt that flares just past the thighs (so the
+            # pants never poke out at the hips), straight waist under the belt, chest, rounded shoulders that
+            # reach the arm sockets, then the collar.
+            (-0.205, 0, 0.004, 0.240, 0.180),
+            (-0.175, 0, 0.004, 0.248, 0.186),
+            (-0.11, 0, 0.002, 0.240, 0.174),
+            (-0.045, 0, 0, 0.218, 0.154),
+            (0.0, 0, 0, 0.199, 0.135),
+            (0.05, 0, 0, 0.199, 0.135),
+            (0.16, 0, 0, 0.202, 0.137),
+            (0.28, 0, 0, 0.210, 0.138),
+            (0.355, 0, 0, 0.214, 0.130),
+            (0.41, 0, 0, 0.178, 0.108),
+            (0.445, 0, 0, 0.110, 0.080),
+            (0.462, 0, 0, 0.072, 0.064),
         ],
         "tunic",
-        12,
+        16,
         1,
     ),
     "body",
@@ -214,8 +222,25 @@ track(
     ),
     "body",
 )
-track(make_tube("belt", [(-0.035, 0, 0, 0.186, 0.126), (0.012, 0, 0, 0.184, 0.125)], "boot", 14, 0), "body")
-track(make_box("buckle", (0, -0.008, -0.129), (0.059, 0.048, 0.016), "gold", 0.008), "body")
+# Run 197 BELT_FLUSH: rounded belt band sized just outside the straight waist (no facets for the tunic to poke
+# through), buckle sunk a little into the band so there is never a gap behind it.
+track(
+    make_tube(
+        "belt",
+        [
+            (-0.004, 0, 0, 0.197, 0.133),
+            (0.002, 0, 0, 0.208, 0.143),
+            (0.040, 0, 0, 0.208, 0.143),
+            (0.046, 0, 0, 0.197, 0.133),
+        ],
+        "boot",
+        24,
+        1,
+    ),
+    "body",
+)
+track(make_box("buckle", (0, 0.021, -0.144), (0.070, 0.056, 0.022), "gold", 0.009), "body")
+track(make_box("buckleIn", (0, 0.021, -0.1545), (0.036, 0.026, 0.004), "boot", 0.003), "body")
 
 # Cape
 vs, fs = [], []
@@ -223,8 +248,10 @@ N, R = 18, 5
 for j in range(R):
     t = j / (R - 1)
     for i in range(N + 1):
-        a = math.radians(-116 + 232 * i / N)
-        w = 0.171 + 0.135 * (t ** 0.8)
+        # Run 197: narrower short cape that stays on the back (it used to drape over the upper arms, so swinging
+        # arms cut through it and it read as a flap hanging off one side).
+        a = math.radians(-98 + 196 * i / N)
+        w = 0.176 + 0.07 * (t ** 0.8)
         d = 0.096 + 0.067 * t + 0.009 * math.cos(i * math.pi / 3)
         vs.append(game_to_blender(math.sin(a) * w, 0.414 - 0.30 * t + 0.022 * math.cos(a) * t, math.cos(a) * d + 0.062))
 for j in range(R - 1):
@@ -290,6 +317,8 @@ track(
     "head",
 )
 track(make_ell("hairCap", (0, 0.882, 0.041), (0.179, 0.106, 0.141), "hairTop"), "head")
+# Run 197: hair over the back of the head (the back view was a bare skin dome below the cap).
+track(make_ell("hairBack", (0, 0.79, 0.052), (0.172, 0.135, 0.112), "hair", 18, 12), "head")
 for k, arr in enumerate(
     [
         [(-0.154, 0.865, -0.018, 0.058, 0.048), (-0.091, 0.928, -0.064, 0.077, 0.040), (-0.019, 0.887, -0.107, 0.067, 0.030), (0.058, 0.809, -0.118, 0.052, 0.020), (0.072, 0.758, -0.107, 0.006, 0.004)],
@@ -335,12 +364,14 @@ for side, letter in ((-1, "L"), (1, "R")):
         make_tube(
             f"sleeve{letter}",
             [
-                (sh.y + 0.02, sh.x + side * 0.01, sh.z, 0.053, 0.051),
-                (sh.y - 0.05, sh.x + side * 0.04, sh.z, 0.069, 0.060),
-                (sh.y - 0.14, sh.x + side * 0.02, sh.z - 0.005, 0.078, 0.073),
-                (sh.y - 0.22, sh.x - side * 0.01, sh.z - 0.005, 0.079, 0.074),
-                ((sh.y + el.y) * 0.5, (sh.x + el.x) * 0.5, (sh.z + el.z) * 0.5, 0.070, 0.065),
-                (el.y + 0.02, el.x, el.z, 0.055, 0.050),
+                # Run 197: shoulder cap starts inside the torso's rounded shoulder; slimmer sleeve (no puffy pad).
+                (sh.y + 0.03, sh.x - side * 0.035, sh.z, 0.040, 0.044),
+                (sh.y + 0.005, sh.x - side * 0.005, sh.z, 0.060, 0.060),
+                (sh.y - 0.06, sh.x + side * 0.004, sh.z, 0.066, 0.063),
+                (sh.y - 0.16, sh.x + side * 0.002, sh.z - 0.003, 0.064, 0.061),
+                (el.y + 0.06, el.x, el.z, 0.062, 0.059),
+                (el.y + 0.0, el.x, el.z, 0.062, 0.059),
+                (el.y - 0.012, el.x, el.z, 0.054, 0.051),
             ],
             "tunic",
             12,
@@ -391,25 +422,16 @@ for side, letter in ((-1, "L"), (1, "R")):
     toe = ankle + Vector((0, -0.05, -0.10))
     track(
         make_tube(
-            f"pantU{letter}",
+            f"pant{letter}",
             [
-                (hip.y + 0.05, hip.x, hip.z, 0.091, 0.088),
-                (hip.y - 0.08, hip.x, hip.z, 0.094, 0.087),
-                ((hip.y + knee.y) * 0.5, hip.x, hip.z - 0.005, 0.080, 0.072),
-                (knee.y + 0.04, hip.x, hip.z - 0.005, 0.069, 0.063),
-            ],
-            "pants",
-            12,
-            1,
-        ),
-        f"leg{letter}",
-    )
-    track(
-        make_tube(
-            f"pantL{letter}",
-            [
-                (knee.y + 0.03, hip.x, hip.z - 0.005, 0.078, 0.068),
-                ((knee.y + ankle.y) * 0.55, hip.x, hip.z - 0.010, 0.065, 0.058),
+                # Run 197: one continuous trouser leg hip → ankle (the two-piece leg opened a seam at the knee).
+                (hip.y + 0.03, hip.x * 0.55, hip.z, 0.058, 0.062),
+                (hip.y - 0.03, hip.x * 0.85, hip.z, 0.076, 0.076),
+                (hip.y - 0.09, hip.x, hip.z, 0.082, 0.079),
+                ((hip.y + knee.y) * 0.5, hip.x, hip.z - 0.004, 0.075, 0.071),
+                (knee.y + 0.035, hip.x, hip.z - 0.005, 0.068, 0.064),
+                (knee.y - 0.03, hip.x, hip.z - 0.007, 0.067, 0.062),
+                ((knee.y + ankle.y) * 0.55, hip.x, hip.z - 0.010, 0.062, 0.056),
                 (ankle.y + 0.06, hip.x, hip.z - 0.015, 0.055, 0.050),
                 (ankle.y + 0.02, hip.x, ankle.z, 0.050, 0.048),
             ],
@@ -495,9 +517,12 @@ for (region, mat_name), entry in buckets.items():
     bpy.context.collection.objects.link(obj)
     obj["region"] = region
     sel(obj)
-    dec = obj.modifiers.new("budget", "DECIMATE")
-    dec.ratio = 0.72
-    bpy.ops.object.modifier_apply(modifier=dec.name)
+    # Run 197: no decimation on the clothes/body (it tore small see-through gaps around the belt and buckle);
+    # only the dense head pieces are thinned a little.
+    if region == "head":
+        dec = obj.modifiers.new("budget", "DECIMATE")
+        dec.ratio = 0.8
+        bpy.ops.object.modifier_apply(modifier=dec.name)
     tris += sum(len(f.vertices) - 2 for f in obj.data.polygons)
     region_meshes[region].append(obj)
 
@@ -677,6 +702,15 @@ for region, obj in joined.items():
         gco = blender_to_game(v.co)
         if region == "body":
             wmap = weight_body(gco)
+            # Run 197 SKIRT_LEGS: the tunic skirt below the hips follows the thighs part-way (each side its own
+            # leg, the middle a blend) so a striding leg never pushes through the hem and the skirt swings.
+            hip_y = LEG_POS["L"].y - TORSO_Y
+            if gco.y < hip_y + 0.05:
+                wl = smoothstep((hip_y + 0.05 - gco.y) / 0.17) * 0.75
+                sL = clamp01(0.5 - gco.x / 0.18)
+                wmap = {k: v * (1 - wl) for k, v in wmap.items()}
+                wmap["lLeg"] = wl * sL
+                wmap["rLeg"] = wl * (1 - sL)
             # also tiny bleed to arms near shoulders
             for letter in ("L", "R"):
                 sh = ARM_POS[letter]
@@ -693,6 +727,12 @@ for region, obj in joined.items():
         elif region in ("armL", "armR"):
             letter = region[-1]
             wmap = weight_arm(gco, letter)
+            # Run 197: the shoulder cap stays half with the torso so it doesn't lift off the body when the arm swings.
+            shy = ARM_POS[letter].y
+            if gco.y > shy - 0.07:
+                wt = smoothstep((gco.y - (shy - 0.07)) / 0.1) * 0.5
+                wmap = {k: v * (1 - wt) for k, v in wmap.items()}
+                wmap["torso"] = wt
         elif region in ("legL", "legR"):
             letter = region[-1]
             wmap = weight_leg(gco, letter)

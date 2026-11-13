@@ -1,0 +1,28 @@
+{
+  "triangles": 15834,
+  "meshes": [
+    "body",
+    "head",
+    "armL",
+    "armR",
+    "legL",
+    "legR"
+  ],
+  "bones": [
+    "torso",
+    "head",
+    "lArm",
+    "lFore",
+    "lHand",
+    "rArm",
+    "rFore",
+    "rHand",
+    "lLeg",
+    "lShin",
+    "lBoot",
+    "rLeg",
+    "rShin",
+    "rBoot"
+  ],
+  "out": "/workspace/numera/public/game/hero-skinned.glb"
+}

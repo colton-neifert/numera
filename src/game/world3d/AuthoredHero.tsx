@@ -84,7 +84,7 @@ const BONE_TO_REF = [
 
 type RefKey = (typeof BONE_TO_REF)[number][1];
 
-const GLB = "/game/hero-skinned.glb?v=185";
+const GLB = "/game/hero-skinned.glb?v=197";
 
 export function AuthoredHeroPart({ refs, legacy }: Props) {
   const { scene } = useGLTF(GLB);
