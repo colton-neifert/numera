@@ -1614,6 +1614,12 @@ export function OverworldScreen() {
           <p className="mt-0.5 text-[11px] leading-tight tracking-wide text-[#f6f1e6] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
             <span className="text-[#e8d48a] uppercase">{realmShown ? meta.name : meta.region}</span> · <span className="font-display font-semibold">{realmShown || meta.name}</span>
           </p>
+          <span
+            data-testid="find-pip-chip"
+            className={`pointer-events-none rounded-full bg-black/45 font-semibold text-amber-100 drop-shadow ${smUi ? "px-2 py-0.5 text-[10px]" : "px-3 py-0.5 text-xs"}`}
+          >
+            {rescueDone(cleared) ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${foundSteps(cleared).length}/${RESCUE_STEPS.length}`}
+          </span>
           {hudOpen ? (
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-xs text-[#e8d48a] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
               <GemRow gems={gems} />
@@ -1693,11 +1699,6 @@ export function OverworldScreen() {
       <div className={`pointer-events-none absolute z-30 ${pack ? "hidden" : ""} ${smUi ? "right-[7.6rem] bottom-3" : padUi ? "right-[8.4rem] bottom-3" : "right-4 bottom-4"}`}>
         <Minimap show={worldId === "meadow" && !live.house} size={smUi ? 84 : padUi ? 100 : 120} />
       </div>
-      {!pack ? (
-        <div className="pointer-events-none absolute left-4 bottom-4 z-30 rounded-full bg-black/45 px-3 py-1 text-xs font-semibold text-amber-100 drop-shadow">
-          {rescueDone(cleared) ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${foundSteps(cleared).length}/${RESCUE_STEPS.length}`}
-        </div>
-      ) : null}
       <SecretToast />
       <AirMeter />
       <UnderTint />
