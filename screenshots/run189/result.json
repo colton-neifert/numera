@@ -1,0 +1,74 @@
+{
+ "lake": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 44,
+   "world": "lake"
+  }
+ },
+ "grave": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 42,
+   "world": "grave"
+  }
+ },
+ "waste": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 40,
+   "world": "waste"
+  }
+ },
+ "echo": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 38,
+   "world": "echo"
+  }
+ },
+ "ridge": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 38,
+   "world": "ridge"
+  }
+ },
+ "spire": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 34,
+   "world": "spire"
+  }
+ }
+}

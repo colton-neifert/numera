@@ -1,0 +1,53 @@
+{
+ "crater": {
+  "spot": {
+   "x": 0,
+   "z": -432
+  },
+  "before": {
+   "x": 0,
+   "z": -426,
+   "hp": 44,
+   "world": "crater"
+  }
+ },
+ "marsh": {
+  "spot": {
+   "x": 0,
+   "z": -560
+  },
+  "before": {
+   "x": 0,
+   "z": -554,
+   "hp": 40,
+   "world": "marsh"
+  }
+ },
+ "cavern": {
+  "spot": {
+   "x": 0,
+   "z": -560
+  },
+  "before": {
+   "x": 0,
+   "z": -554,
+   "hp": 32,
+   "world": "cavern"
+  }
+ },
+ "keep": {
+  "err": "no spot fn"
+ },
+ "grove": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 30,
+   "world": "grove"
+  }
+ }
+}

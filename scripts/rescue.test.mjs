@@ -24,3 +24,11 @@ test("entrance hint only before the place is cleared", () => {
 test("found line names the item", () => {
   assert.match(R.foundLine("lake"), /Blue Key/);
 });
+test("touching a temple pickup counts the step before the temple is cleared", () => {
+  assert.equal(R.foundSteps([]).length, 0);
+  assert.equal(R.foundSteps([], { [R.pickupKey("marsh")]: 1 }).length, 1);
+  assert.equal(R.foundSteps(["marsh"], { [R.pickupKey("marsh")]: 1 }).length, 1);
+  assert.match(R.rescueGoal([], { [R.pickupKey("crater")]: 1 }), /1 of 14/);
+  assert.match(R.pickupLine("cavern"), /Sun Key/);
+  assert.equal(R.pickupLine("meadow"), "");
+});

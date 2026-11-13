@@ -199,6 +199,7 @@ export function OverworldScreen() {
   const metNpcs = useGame((s) => s.metNpcs);
   const markMetNpc = useGame((s) => s.markMetNpc);
   const cleared = useGame((s) => s.worldsCleared);
+  const rescueQuests = useGame((s) => s.quests);
   const hasSword = useGame((s) => s.hasSword);
   const hasAxe = useGame((s) => s.hasAxe);
   const hasBow = useGame((s) => s.hasBow);
@@ -1618,7 +1619,7 @@ export function OverworldScreen() {
             data-testid="find-pip-chip"
             className={`pointer-events-none rounded-full bg-black/45 font-semibold text-amber-100 drop-shadow ${smUi ? "px-2 py-0.5 text-[10px]" : "px-3 py-0.5 text-xs"}`}
           >
-            {rescueDone(cleared) ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${foundSteps(cleared).length}/${RESCUE_STEPS.length}`}
+            {rescueDone(cleared) ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${foundSteps(cleared, rescueQuests).length}/${RESCUE_STEPS.length}`}
           </span>
           {hudOpen ? (
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-xs text-[#e8d48a] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">

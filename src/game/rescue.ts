@@ -42,8 +42,18 @@ export function stepFor(world: string | null | undefined): RescueStep | null {
   return RESCUE_STEPS.find((s) => s.world === world) ?? null;
 }
 
-export function foundSteps(cleared: readonly string[]): RescueStep[] {
-  return RESCUE_STEPS.filter((s) => cleared.includes(s.world));
+/** Quest key set when the hero touches a temple's pickup (so a step counts as found before the temple is cleared). */
+export const pickupKey = (world: string) => `rp_${world}`;
+
+export function foundSteps(cleared: readonly string[], quests?: Record<string, number> | null): RescueStep[] {
+  return RESCUE_STEPS.filter((s) => cleared.includes(s.world) || (quests?.[pickupKey(s.world)] ?? 0) > 0);
+}
+
+/** What the hero reads on touching the item in a temple. */
+export function pickupLine(world: string): string {
+  const s = stepFor(world);
+  if (!s) return "";
+  return `You found: ${s.item} (${KIND_LABEL[s.kind]}). ${s.found}`;
 }
 
 export function nextRescueStep(cleared: readonly string[]): RescueStep | null {
@@ -57,9 +67,9 @@ export function rescueDone(cleared: readonly string[]): boolean {
 /** Opening goal, shown at the start and on the hub. */
 export const OPENING_GOAL = `Your best friend ${FRIEND_NAME} was taken! Explore the temples. Each one hides a clue, a key or a tool to bring ${FRIEND_NAME} home.`;
 
-export function rescueGoal(cleared: readonly string[]): string {
+export function rescueGoal(cleared: readonly string[], quests?: Record<string, number> | null): string {
   if (rescueDone(cleared)) return `You rescued ${FRIEND_NAME}! Best friends forever.`;
-  const n = foundSteps(cleared).length;
+  const n = foundSteps(cleared, quests).length;
   if (n === 0) return OPENING_GOAL;
   const next = nextRescueStep(cleared);
   return `Find ${FRIEND_NAME}! You have ${n} of ${RESCUE_STEPS.length}.${next ? ` Next: ${next.why}` : ""}`;

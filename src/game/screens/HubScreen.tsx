@@ -28,6 +28,7 @@ export function HubScreen() {
   const outfit = useGame((s) => s.outfit);
   const grade = useGame((s) => s.grade);
   const cleared = useGame((s) => s.worldsCleared);
+  const rescueQuests = useGame((s) => s.quests);
   const heroName = useGame((s) => s.heroName);
   const metNpcs = useGame((s) => s.metNpcs);
   const collected = useGame((s) => s.collected);
@@ -145,16 +146,16 @@ export function HubScreen() {
 
         <section className="panel mt-4 rounded-xl px-4 py-3" aria-label="Find Pip">
           <p className="text-[11px] tracking-[0.16em] text-[#e8d48a] uppercase">Find {FRIEND_NAME}</p>
-          <p className="mt-2 text-sm leading-relaxed">{rescueGoal(cleared)}</p>
-          {foundSteps(cleared).length > 0 ? (
+          <p className="mt-2 text-sm leading-relaxed">{rescueGoal(cleared, rescueQuests)}</p>
+          {foundSteps(cleared, rescueQuests).length > 0 ? (
             <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
-              {foundSteps(cleared).map((st) => (
+              {foundSteps(cleared, rescueQuests).map((st) => (
                 <li key={st.world} className="rounded-full border border-[#c9a227]/50 px-2 py-0.5" title={st.found}>
                   {KIND_LABEL[st.kind]}: {st.item}
                 </li>
               ))}
               <li className="px-1 py-0.5 text-muted">
-                {foundSteps(cleared).length}/{RESCUE_STEPS.length}
+                {foundSteps(cleared, rescueQuests).length}/{RESCUE_STEPS.length}
               </li>
             </ul>
           ) : null}

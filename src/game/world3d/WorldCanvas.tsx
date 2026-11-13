@@ -154,6 +154,7 @@ import { Ashmaw } from "./ashmaw";
 import { Brinecoil, brineCamDesired, brineCamFinal, brineCamLook, brineMood } from "./brinecoil";
 import { Thornmantis } from "./thornmantis";
 import { DungeonShell, DungeonGem, clampDungeon, dungeonGemSpot } from "./dungeon";
+import { StoryPickup } from "./storyPickup";
 import {
   PUZZLES,
   resumeRuntime,
@@ -7230,6 +7231,7 @@ function WorldScene({
           {cheap && worldId !== "arena" && worldId !== "keep" ? null : <BiomeDress worldId={worldId} />}
           {isDungeon(worldId) || worldId === "keep" ? <DungeonShell worldId={worldId} /> : null}
           {isDungeon(worldId) ? <DungeonGem worldId={worldId} /> : null}
+          {isDungeon(worldId) || worldId === "keep" ? <StoryPickup worldId={worldId} /> : null}
           <DungeonTraps worldId={worldId} />
           <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} />
           <FoeShots paused={paused} worldId={worldId} />

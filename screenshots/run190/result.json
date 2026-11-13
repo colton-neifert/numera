@@ -1,0 +1,50 @@
+{
+ "echo": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 44,
+   "world": "echo"
+  }
+ },
+ "fen": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 44,
+   "world": "fen"
+  }
+ },
+ "hollow": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 42,
+   "world": "hollow"
+  }
+ },
+ "vault": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 37,
+   "world": "vault"
+  }
+ }
+}
