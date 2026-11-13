@@ -36,10 +36,10 @@ function columnOpen(x: number) {
   return false;
 }
 
-const ROCK_LOW = new THREE.Color("#6f6250");
-const ROCK_MID = new THREE.Color("#8a8072");
-const ROCK_HI = new THREE.Color("#a29a8e");
-const SNOW = new THREE.Color("#eef2f6");
+const ROCK_LOW = new THREE.Color("#8e6c48");
+const ROCK_MID = new THREE.Color("#b08c60");
+const ROCK_HI = new THREE.Color("#c8a878");
+const SNOW = new THREE.Color("#f6ead2");
 const MOSS = new THREE.Color("#5f7040");
 
 /**
@@ -166,7 +166,7 @@ function Steps({ cx, half }: { cx: number; half: number }) {
       {pads.map((p, i) => (
         <mesh key={i} position={[cx, p.y, p.z]} receiveShadow castShadow>
           <boxGeometry args={[half * 2, p.h, 4]} />
-          {lamb(i % 2 ? "#7a6248" : "#6a5640", { kind: "stone" })}
+          {lamb(i % 2 ? "#8e6c48" : "#6a5640", { kind: "stone" })}
         </mesh>
       ))}
     </group>
@@ -301,7 +301,7 @@ export function MountainRange() {
         return (
           <mesh position={[-42, top - lift + h * 0.5, 256]} castShadow receiveShadow>
             <boxGeometry args={[6, h, 8]} />
-            {lamb("#7a6248", { kind: "stone" })}
+            {lamb("#8e6c48", { kind: "stone" })}
           </mesh>
         );
       })()}

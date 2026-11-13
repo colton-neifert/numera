@@ -3,9 +3,9 @@ import { vnoise } from "./grid";
 
 /** Key-art meadow palette. Ground and grass blades share it so blades melt into the turf. */
 export const GROUND = {
-  dark: new THREE.Color("#3a6e22"),
-  base: new THREE.Color("#55892c"),
-  light: new THREE.Color("#7fab36"),
+  dark: new THREE.Color("#46692e"),
+  base: new THREE.Color("#6c8a3c"),
+  light: new THREE.Color("#94a84a"),
   // Run 177 MEADOW_GREEN: slightly less yellow hilltop wash (was #a4bb48).
   sun: new THREE.Color("#8fb43a"),
   tip: new THREE.Color("#9fc544"),
@@ -40,7 +40,7 @@ export function turfWarm(x: number, z: number) {
 
 export function turfTint(x: number, z: number, out: THREE.Color) {
   const w = turfWarm(x, z);
-  if (w > 0.5) out.lerp(WARM, Math.min(1, (w - 0.5) * 3) * 0.38);
+  if (w > 0.5) out.lerp(WARM, Math.min(1, (w - 0.5) * 3) * 0.5);
   else out.lerp(COOL, Math.min(1, (0.5 - w) * 3) * 0.42);
   const c = vnoise(x * 0.05 - 29, z * 0.05 + 7);
   if (c > 0.58) out.multiplyScalar(1 - Math.min(1, (c - 0.58) * 3.5) * 0.26);

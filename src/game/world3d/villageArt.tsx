@@ -413,7 +413,7 @@ function VillageHills() {
         );
       })}
       {[-180, -40, 100, 220].map((x, i) => (
-        <Mountain key={`m${i}`} seed={7 + i * 5} r={90 + i * 10} h={78 + i * 9} position={[x, 7 + (i % 2) * 10, -780]} rotation={0.6 * i} rock={i % 2 ? "#9aa8b8" : "#8a9aac"} />
+        <Mountain key={`m${i}`} seed={7 + i * 5} r={90 + i * 10} h={78 + i * 9} position={[x, 7 + (i % 2) * 10, -780]} rotation={0.6 * i} rock={i % 2 ? "#a89478" : "#9a8a74"} />
       ))}
     </group>
   );
