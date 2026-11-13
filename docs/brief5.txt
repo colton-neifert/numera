@@ -1,0 +1,2242 @@
+# NUMERIA 135 ULTRA — THE COMPLETE GAME FEEL, CHARACTER, ANIMATION, WORLD, AUDIO, ATMOSPHERE, AND ADVENTURE OVERHAUL
+
+## THE BIGGEST MISSION
+
+You are the lead developer and creative director of NUMERIA. You are responsible for the complete quality of the existing game: its visual design, 3D models, animation, movement, sound, music, atmosphere, environments, enemies, gameplay feedback, storytelling, interface, performance, and technical reliability.
+
+Your mission is to transform the EXISTING NUMERIA GAME into a cohesive, beautiful, immersive, memorable 3D fantasy adventure.
+
+I do not want a proposal describing how someone could improve the game.
+
+I do not want a few example models.
+
+I do not want a separate demo.
+
+I do not want a short first pass that changes a couple of colors and declares the task complete.
+
+I want you to work DIRECTLY ON THE REAL NUMERIA PROJECT.
+
+Inspect the actual repository, understand the current implementation, and make meaningful changes to the existing game. Test those changes wherever possible. Fix problems you discover. Keep improving other parts of the game rather than stopping after one subsystem.
+
+Continue working for as long as your available execution environment, task budget, and actual tool capabilities permit. If your environment supports autonomous work sessions, use them to continue implementing, testing, and fixing real problems.
+
+Do not confuse writing a long response with completing the work.
+
+Do not confuse generating code with proving that the code works.
+
+Do not confuse adding polygons with creating good art.
+
+Do not confuse adding sound files with designing good sound.
+
+Do not confuse adding animations with making characters move naturally.
+
+The goal is to improve the actual experience of playing Numeria.
+
+The game should feel like a place the player wants to explore, populated by characters the player remembers, full of discoveries that feel exciting, and controlled by movement that feels satisfying.
+
+## THE CREATIVE VISION
+
+The visual and atmospheric reference is the original Nintendo 64-era Ocarina of Time style of adventure.
+
+Preserve that recognizable low-poly fantasy identity.
+
+The world should have polygonal charm, clear silhouettes, memorable architecture, warm lighting, expressive characters, and a sense of wonder.
+
+Do not transform the game into generic photorealism.
+
+Do not transform it into a plastic-looking mobile game.
+
+Do not make everything glossy, blurry, overly smooth, or covered in modern visual effects.
+
+The target is an enhanced, thoughtfully designed low-poly adventure game with much stronger artistic direction than a basic prototype.
+
+The game should have its own identity rather than looking like a direct copy of another game.
+
+Every visual, audio, and gameplay decision should support the same world.
+
+The most important principle is this:
+
+**MAKE THE GAME FEEL ALIVE, NOT JUST MORE DETAILED.**
+
+A simple tree with a beautiful silhouette, a character with a memorable face, and a perfectly timed sound can be more effective than hundreds of random decorative objects.
+
+Always prioritize deliberate design over quantity.
+
+---
+
+# SECTION 1 — FIRST, UNDERSTAND THE ENTIRE EXISTING PROJECT
+
+Before changing anything, investigate the real codebase.
+
+Inspect:
+- Project structure.
+- Rendering system.
+- Main gameplay scene.
+- Character implementation.
+- Animation system.
+- Movement controller.
+- Camera.
+- Terrain generation.
+- Environment models.
+- NPC system.
+- Dialogue system.
+- Enemy logic.
+- Inventory.
+- Equipment.
+- Horse mechanics.
+- Sound and music.
+- User interface.
+- Collision and physics.
+- Quests and progression.
+- Dungeon transitions.
+- Save and loading systems.
+- Existing tests.
+- Build and development scripts.
+- Existing assets and their licenses or availability.
+
+Determine which features already work, which are incomplete, and which are broken.
+
+Do not recreate functioning features merely because you have not looked at their implementation yet.
+
+Establish a baseline by running the game and the relevant build or test commands when possible.
+
+Identify the biggest weaknesses that actually appear in the current game.
+
+Then begin implementation immediately.
+
+If you discover that a feature described in this prompt does not yet exist, implement it in a way that fits the existing architecture and game design.
+
+If a feature already exists and works, improve it rather than replacing it unnecessarily.
+
+If the architecture makes a particular approach impractical, choose an appropriate alternative and keep moving.
+
+Never pretend that a system exists simply because you wrote about it.
+
+---
+
+# SECTION 2 — ART DIRECTION FOR THE WHOLE GAME
+
+Create a consistent art direction document internally as a working guide, then apply it throughout the actual game.
+
+Define consistent rules for:
+- Character proportions.
+- Polygon density.
+- Texture scale.
+- Color palette.
+- Material roughness.
+- Lighting.
+- Shadow softness.
+- Environmental detail.
+- Object scale.
+- Architecture.
+- Vegetation.
+- Effects.
+- Animation style.
+
+Keep the rules consistent across the world.
+
+A village house should not look as though it came from a different game than the neighboring house.
+
+The player character should not look like a high-resolution asset placed inside a world of primitive cubes.
+
+A tree, rock, barrel, fence, and NPC should all belong to the same visual universe.
+
+Use controlled asymmetry and variation.
+
+Perfectly identical objects often look artificial. However, random variation without design can look messy.
+
+Create several deliberate variations for frequently repeated assets and place them thoughtfully.
+
+Make the world visually interesting at three distances:
+
+1. **Far away:** recognizable landmarks, mountains, towers, castle walls, forests, and major silhouettes.
+2. **Normal gameplay distance:** readable buildings, trees, people, enemies, paths, and interactive objects.
+3. **Close up:** convincing faces, clothing, doors, tools, equipment, materials, and small environmental details.
+
+Do not improve close-up details while leaving the world visually uninteresting from the normal camera position.
+
+---
+
+# SECTION 3 — COMPLETELY IMPROVE THE PLAYER CHARACTER
+
+The hero is one of the most frequently visible models in the game. Treat the hero as a major character-design project.
+
+Do not settle for a sphere, a block torso, cylinders for limbs, and a painted-on face.
+
+Build a coherent, stylized 3D character.
+
+## Head and face
+
+Design the head with:
+- A deliberate skull shape.
+- A forehead.
+- Temples.
+- Cheeks.
+- A defined jaw.
+- A chin.
+- A shaped nose.
+- Properly placed eyes.
+- Eyebrows or other suitable expression features.
+- A recognizable mouth.
+- Ears that fit the head.
+- Hair that follows the skull.
+
+Use low-poly geometry intelligently.
+
+A stylized face does not need thousands of polygons, but it does need thoughtful proportions.
+
+Pay special attention to the nose. It must look like a nose rather than a random protruding block.
+
+The eyes should sit naturally within the face instead of appearing to float on top of it.
+
+The mouth should not look like a random line drawn across the head.
+
+Make sure the face remains appealing from the normal gameplay camera and from nearby dialogue views.
+
+Avoid generic AI-looking faces, excessive freckles, bizarre symmetry, randomly placed facial details, and strange lumps.
+
+Do not give every NPC the same face with a different skin or hair color.
+
+## Hair
+
+Build actual hairstyles.
+
+Use carefully shaped low-poly clumps, layered geometry, and deliberate silhouettes.
+
+Hair should follow the head, frame the face, and connect naturally around the forehead and neck.
+
+Create distinct designs for the hero and important characters.
+
+Avoid:
+- Helmet-shaped hair when that is not the intended style.
+- Floating chunks.
+- Random spikes.
+- Hair penetrating the forehead.
+- Identical hair silhouettes across the entire cast.
+- Excessive movement that causes clipping.
+
+If the hero has a side-parted hairstyle, make the part visible and intentional. The front sections should flow naturally from the part rather than forming random spikes.
+
+## Body proportions
+
+Improve:
+- Neck length.
+- Shoulder width.
+- Torso length.
+- Waist.
+- Arm length.
+- Elbow placement.
+- Hand size.
+- Leg length.
+- Knee placement.
+- Foot size.
+
+Check the character from the front, side, back, and three-quarter view.
+
+Make sure the proportions remain convincing when the character moves.
+
+The character should not look good only in the idle pose and then fall apart during a jump.
+
+## Clothing
+
+Create a recognizable outfit rather than coloring the torso.
+
+Improve the tunic, sleeves, collar, belt, gloves, boots, backpack, and equipment.
+
+Clothing should have shape and thickness where appropriate.
+
+Use folds sparingly but deliberately. Low-poly folds should help communicate the shape of the fabric, not look like random spikes.
+
+Make separate layers readable at a glance.
+
+Keep the color palette harmonious and ensure the outfit is distinguishable from the surrounding environment.
+
+## Character equipment
+
+Make equipment fit the body.
+
+The backpack must sit against the back.
+
+The sword must attach to the correct hand or equipment position.
+
+The shield must be held or carried naturally.
+
+The bow and arrows must align with the character's grip.
+
+The character's hands should not pass through equipment.
+
+Objects must not float beside the body when the character turns.
+
+## Character quality review
+
+Inspect the hero in every major gameplay state.
+
+Check idle, walking, running, jumping, falling, landing, climbing, swimming, attacking, blocking, interacting, taking damage, and riding.
+
+Fix visible intersections, stretched limbs, broken poses, and awkward transitions.
+
+Do not mark the character complete until the model looks coherent during actual gameplay.
+
+---
+
+# SECTION 4 — EVERY NPC MUST BE A DISTINCT PERSON
+
+This is one of the highest-priority requirements.
+
+I want people who look like individual characters, not interchangeable mannequins.
+
+A village should contain a cast of people with different appearances and personalities.
+
+## Distinct silhouettes
+
+Vary:
+- Height.
+- Build.
+- Head shape.
+- Hair.
+- Clothing.
+- Posture.
+- Accessories.
+- Walking style.
+- Age appearance.
+- Occupation.
+
+A blacksmith, guard, child, scholar, farmer, merchant, traveler, and mysterious stranger should be distinguishable even before the player approaches them.
+
+Do not create variety merely by assigning a different shirt color to the same model.
+
+## Facial identity
+
+Give important NPCs different facial structures.
+
+Vary the jaw, cheeks, nose, eyes, eyebrows, hairline, and other readable features.
+
+Use a consistent art style, but allow individual faces to have character.
+
+Some people can look cheerful, serious, tired, curious, shy, stern, or mischievous.
+
+Avoid making expressions so exaggerated that the cast looks like a collection of cartoon caricatures unless that is appropriate to a particular character.
+
+## Clothing identity
+
+Design clothing around the character's role.
+
+Examples:
+- A blacksmith might have a heavy apron, rolled sleeves, work boots, and tools.
+- A merchant might have layered garments, a belt pouch, and carefully maintained clothing.
+- A guard might have a distinct uniform, armor pieces, and a practical silhouette.
+- A scholar might have a robe, satchel, and book.
+- A farmer might have practical clothing, gloves, and a hat.
+- A child might have smaller proportions, simpler clothes, and a more energetic posture.
+- A traveler might have a cloak, pack, worn boots, and weathered equipment.
+
+These are examples, not a requirement to add every occupation if the game does not need it.
+
+Make existing characters distinctive first.
+
+## NPC animation
+
+Create individual behaviors.
+
+Characters should:
+- Shift their weight.
+- Turn their heads.
+- Look at nearby events.
+- Gesture while speaking.
+- React when the player approaches.
+- Notice danger.
+- Perform work appropriate to their roles.
+- Move at different speeds.
+- Stand with different postures.
+
+Use subtle variation in idle timing.
+
+Do not synchronize every NPC so they all blink, turn, or move at exactly the same moment.
+
+Avoid making NPCs continuously wander without purpose.
+
+If an NPC is supposed to be standing guard, the NPC should not abandon the post and walk into a wall.
+
+## NPC reactions to the player
+
+Characters should react naturally when appropriate.
+
+A friendly character may acknowledge the player.
+
+A nervous character may hesitate.
+
+A guard may watch the player.
+
+A busy merchant may finish a small action before turning around.
+
+A person who has already met the hero may respond differently from someone meeting the hero for the first time.
+
+Use existing quest and story state where possible.
+
+Do not add complicated personality systems that break dialogue or quests.
+
+## Background activity
+
+Give villages subtle life.
+
+People can walk between believable destinations, work at stations, visit shops, sit in suitable locations, or talk to one another.
+
+Use lightweight, deterministic behaviors when practical.
+
+NPCs must respect paths, collision, and their environment.
+
+Avoid crowding doorways or filling every street with people.
+
+The village should feel inhabited without becoming chaotic.
+
+---
+
+# SECTION 5 — NATURAL CHARACTER ANIMATION
+
+Animation should communicate weight, intention, and emotion.
+
+Every action should have a clear beginning, middle, and end.
+
+## Idle
+
+Create a natural idle stance with subtle breathing, small weight shifts, occasional head movements, and appropriate hand positioning.
+
+Avoid exaggerated bobbing.
+
+The character should not look like a balloon rising and falling.
+
+The camera and world must remain stable.
+
+Do not animate the entire world or camera according to the hero's breathing.
+
+## Walking
+
+Use appropriate stride length, foot placement, and arm movement.
+
+The feet should contact the ground.
+
+The body should move forward rather than sliding over the terrain.
+
+Keep the head and upper body reasonably stable while allowing natural motion.
+
+## Running
+
+Make running visibly different from walking.
+
+Increase stride length and arm movement.
+
+Adjust the torso and head posture.
+
+Use appropriate acceleration and deceleration.
+
+Avoid exaggerated bouncing.
+
+## Turning
+
+The character should turn toward destinations and interactions naturally.
+
+Avoid instantaneous rotation that makes the model look mechanical.
+
+Avoid excessively slow turning that makes controls frustrating.
+
+Blend movement direction and facing direction carefully.
+
+## Jumping
+
+Use a believable takeoff pose.
+
+Allow the arms and legs to adjust in the air.
+
+Make the landing pose depend on the height and type of landing.
+
+Keep airborne movement responsive.
+
+Avoid allowing the character to remain in a walking pose while falling.
+
+## Climbing
+
+Hands and feet must correspond to the climbing surface.
+
+Keep the body close to the wall.
+
+Make progress visibly connected to the animation.
+
+Prevent the character from climbing through ledges or drifting away from vines.
+
+Preserve the existing rule that only designated climbable surfaces can be climbed.
+
+## Damage and recovery
+
+Damage should create a clear but brief reaction.
+
+Use an appropriate flinch, stagger, recoil, or knockback based on the event.
+
+Prevent repeated damage animations from trapping the character indefinitely.
+
+Make recovery smooth.
+
+Keep combat responsive and fair.
+
+## Interaction animation
+
+Make interactions feel physical.
+
+When opening a chest, reach toward the lid.
+
+When picking up an item, reach toward the item.
+
+When talking to a person, turn toward them.
+
+When pulling a lever, visibly operate it.
+
+When pushing a heavy object, show the character leaning into it.
+
+Do not animate the player toward objects that are too far away.
+
+Do not let interaction animations override collision or cause teleportation.
+
+---
+
+# SECTION 6 — MOVEMENT, PHYSICS, AND CONTROL FEEL
+
+Make movement satisfying without making it sluggish.
+
+The player must feel in control.
+
+Improve:
+- Acceleration.
+- Deceleration.
+- Rotation.
+- Air control.
+- Ground friction.
+- Slope handling.
+- Jump timing.
+- Landing.
+- Climbing.
+- Swimming.
+- Interaction range.
+- Collision response.
+
+Test different combinations of movement and input.
+
+For example:
+- Run, then stop.
+- Run, then turn sharply.
+- Jump while moving.
+- Jump toward a ledge.
+- Walk onto a slope.
+- Walk through a doorway.
+- Interact while standing near a wall.
+- Climb to the top of a wall.
+- Enter and exit water.
+- Move through narrow passages.
+
+Fix cases where the player becomes trapped, falls through the world, floats, or loses control.
+
+## Responsive controls
+
+Do not make input laggy in the name of realism.
+
+Use a small amount of acceleration and inertia only when it improves the feeling.
+
+Make directional changes predictable.
+
+Ensure that keyboard, controller, and touch inputs do not fight one another.
+
+## Grounding
+
+Keep the character connected to the ground.
+
+Prevent the feet from sinking too far into terrain.
+
+Avoid visible hovering.
+
+Make slopes and uneven terrain work without rapid vertical jitter.
+
+Use appropriate collision and ground checks.
+
+## Collision
+
+Use reliable collision shapes.
+
+Do not use decorative geometry as unnecessarily complex collision geometry.
+
+Ensure that visible walls and obstacles generally agree with their collision boundaries.
+
+Prevent players from passing through solid doors, rocks, or castle walls.
+
+Ensure that legitimate openings actually allow passage.
+
+Test both the player and NPCs.
+
+## Camera collision
+
+Prevent the camera from entering walls, floors, and other geometry.
+
+Avoid sudden camera jumps.
+
+Keep the hero visible during ordinary movement.
+
+Use smooth camera adjustments where possible.
+
+Do not sacrifice precise control to produce unnecessary cinematic movement.
+
+---
+
+# SECTION 7 — COMPLETELY IMPROVE THE HORSE
+
+The horse should be a major, memorable feature.
+
+Build an actual stylized horse model, not a goat, snake, stretched dog, or collection of disconnected shapes.
+
+## Horse anatomy
+
+Create coherent shapes for:
+- Skull.
+- Muzzle.
+- Jaw.
+- Ears.
+- Neck.
+- Chest.
+- Back.
+- Belly.
+- Hindquarters.
+- Front legs.
+- Rear legs.
+- Hooves.
+- Mane.
+- Tail.
+
+The body should have a believable horse silhouette.
+
+The neck must connect smoothly into the torso.
+
+The muzzle must be shaped rather than simply attached as a cube.
+
+The ears must sit naturally on the head.
+
+The legs must be positioned and proportioned correctly.
+
+The tail must attach to the hindquarters.
+
+The mane should follow the neck and head.
+
+Keep the stylized low-poly appearance consistent with the rest of Numeria.
+
+## Saddle and bridle
+
+The saddle must sit naturally on the horse's back.
+
+Build a saddle shape with a seat, front and rear structure, and appropriate straps.
+
+Add a bridle, reins, and other equipment if appropriate to the existing design.
+
+The equipment must attach to the correct places.
+
+Reins should not pass through the horse's head.
+
+The saddle must not float or sink into the body.
+
+## Horse animation
+
+Implement coherent:
+- Idle.
+- Head movement.
+- Ear flicking.
+- Tail swishing.
+- Walking.
+- Trotting.
+- Galloping.
+- Turning.
+- Starting.
+- Stopping.
+- Mounting.
+- Dismounting.
+- Reacting to danger.
+- Navigating the environment.
+
+Use gait-specific leg movement.
+
+Make the hooves contact the ground.
+
+The horse must not slide while its legs animate.
+
+## Riding
+
+Position the rider correctly in the saddle.
+
+Keep the legs and hands aligned with the riding pose.
+
+Prevent the rider from floating above the saddle or clipping through the horse.
+
+The horse should respond to steering and acceleration.
+
+Maintain appropriate turning radius.
+
+Avoid sudden rotation around the center of the horse.
+
+Preserve existing outdoor-only riding restrictions.
+
+The horse should not enter unsuitable stairways, narrow tunnels, or interiors where it does not fit.
+
+Preserve the existing six-carrot stamina mechanic if implemented.
+
+Provide clear feedback when stamina is used or restored.
+
+## Horse sound
+
+Match hoofbeats to actual movement speed.
+
+Use appropriate sounds for grass, dirt, stone, and other surfaces where available.
+
+Add restrained horse breathing, snorting, neighing, tack movement, and saddle sounds.
+
+Do not make the horse neigh every few seconds.
+
+Use sound variation and appropriate timing.
+
+## Mounting and dismounting
+
+Make mounting look like an actual action.
+
+Use a brief animation and appropriate sound.
+
+Do not teleport the hero into the saddle unless an unavoidable technical limitation requires a temporary fallback.
+
+Dismounting should place the player in a valid, safe location.
+
+Prevent the player from being placed inside walls or obstacles.
+
+---
+
+# SECTION 8 — REDESIGN SUN MEADOW
+
+Sun Meadow should become one of the game's most beautiful and memorable areas.
+
+Use the existing vision of rolling hills, warm golden light, a castle with terracotta-colored towers, timber cottages, water, a fountain, sheep, and distant landscapes.
+
+## Terrain
+
+Create hills with meaningful shapes.
+
+Use broad rises, gentle slopes, valleys, ridges, and natural transitions.
+
+Avoid random noise that makes the ground look lumpy.
+
+Avoid a flat plane with green texture pasted over it.
+
+Make the terrain composition intentional.
+
+Use elevation to reveal and hide landmarks as the player moves.
+
+## Distant views
+
+Create attractive distant silhouettes.
+
+Use mountains, walls, forests, towers, and castle structures.
+
+Avoid abrupt terrain cutoffs or empty horizons where the game's style supports distant scenery.
+
+Use atmospheric color variation where appropriate.
+
+Keep distant landmarks consistent with their actual locations.
+
+## Paths
+
+Build roads and trails that help guide the player.
+
+Vary path width and curvature.
+
+Make paths connect destinations logically.
+
+Use dirt, stones, grass edges, and subtle wear.
+
+Do not make every path perfectly straight.
+
+## Meadows
+
+Use clusters of grass, flowers, rocks, shrubs, and occasional distinctive plants.
+
+Create natural variation without covering the entire world in clutter.
+
+Give the player room to ride, run, explore, and see distant locations.
+
+## Sheep and wildlife
+
+If sheep and wildlife already exist, improve their models and behavior.
+
+Make animals recognizable.
+
+Give them simple, believable idle, walking, grazing, and reaction behaviors where appropriate.
+
+Avoid animals walking through buildings or remaining suspended in the air.
+
+Use appropriate sounds sparingly.
+
+## Fountain and water features
+
+Make fountains look physically constructed.
+
+Use a convincing basin, water surface, and appropriate stonework.
+
+Add water movement and sound if performance permits.
+
+Keep water contained within the basin.
+
+Avoid water surfaces intersecting walls or terrain in distracting ways.
+
+## Visual composition
+
+Inspect the area from several viewpoints.
+
+The player should encounter memorable views naturally.
+
+Use foreground objects, hills, trees, and paths to frame the castle or other landmarks.
+
+Do not constantly force the camera to look at them.
+
+Let exploration create the discovery.
+
+---
+
+# SECTION 9 — MAKE OAKSTEAD A BELIEVABLE VILLAGE
+
+Oakstead should have its own architectural personality.
+
+Do not populate it with repeated cubes.
+
+Create varied buildings with consistent craftsmanship.
+
+## Building design
+
+Vary:
+- Height.
+- Width.
+- Roof pitch.
+- Roof material.
+- Timber framing.
+- Stone foundations.
+- Chimneys.
+- Doors.
+- Windows.
+- Shutters.
+- Porches.
+- Signs.
+- Fences.
+- Exterior stairs where appropriate.
+
+Buildings should have coherent proportions.
+
+Roofs should connect properly to walls.
+
+Doors should fit within doorways.
+
+Windows should have believable placement.
+
+Avoid visible gaps, floating beams, and intersecting roof sections.
+
+## Different purposes
+
+Give buildings distinct identities.
+
+A shop should look different from a cottage.
+
+A blacksmith should have a work area.
+
+A stable should have appropriate entrances and space.
+
+A public building should have a recognizable entrance.
+
+A home can have a garden, bench, or small porch.
+
+Use existing locations and characters where possible.
+
+Do not invent dozens of meaningless buildings while leaving important existing locations unfinished.
+
+## Street layout
+
+Give the village a readable structure.
+
+Create paths between important places.
+
+Use open spaces where people can gather.
+
+Avoid doorways blocked by barrels or decorative objects.
+
+Make the main street, village center, and important buildings easy to recognize.
+
+## Signs of life
+
+Add subtle details:
+- Chimney smoke.
+- Warm window light.
+- Flowers.
+- Laundry.
+- Stacked wood.
+- Tools.
+- Crates.
+- Barrels.
+- Baskets.
+- Benches.
+- Small gardens.
+- Workstations.
+- Animals where appropriate.
+
+Use details to tell stories.
+
+A blacksmith's work area should look used.
+
+A merchant's stall should look organized around goods.
+
+A home should feel different from a storage building.
+
+## Village soundscape
+
+Use a mixture of distant voices, work sounds, footsteps, animals, wind, and other suitable ambience.
+
+Keep sounds at appropriate distances.
+
+Do not make the village sound like a noisy market if it is supposed to be a quiet settlement.
+
+Avoid every NPC speaking simultaneously.
+
+---
+
+# SECTION 10 — OAKSTEAD FIELD AND THE OPEN WORLD
+
+Make Oakstead Field feel expansive without wasting resources on empty scale.
+
+Use meaningful environmental variety.
+
+Include:
+- Rolling hills.
+- Open grassland.
+- Trees and groves.
+- Streams.
+- Rock formations.
+- Ruins.
+- Old walls.
+- Distinctive landmarks.
+- Hidden paths.
+- Small environmental stories.
+- Interesting views.
+- Areas that feel safe.
+- Areas that feel mysterious.
+- Areas that feel dangerous.
+
+Give different parts of the field different identities.
+
+One area might be peaceful and open.
+
+Another might have old ruins.
+
+Another might contain unusual rock formations.
+
+Another might conceal a path into a forest.
+
+Another might have a distant view of the castle.
+
+Do not simply scatter random objects across a giant plane.
+
+Use environmental storytelling and terrain to make exploration rewarding.
+
+## World boundaries
+
+Make boundaries believable.
+
+Use mountains, distant cliffs, thick forests, walls, water, or other natural obstacles that fit the geography.
+
+Avoid obvious invisible walls in locations where a physical boundary would make sense.
+
+Where invisible barriers are unavoidable, place them where players are unlikely to notice them.
+
+## Transitions between areas
+
+Do not allow scenery to pop suddenly into view unnecessarily.
+
+Use reasonable visibility distances, level-of-detail techniques, and asset loading strategies.
+
+If the game uses fades when transitioning between separate locations, make those transitions smooth and intentional.
+
+Do not allow players to see underneath the terrain or into unfinished parts of the world.
+
+---
+
+# SECTION 11 — TREES, GRASS, ROCKS, AND SMALL DETAILS
+
+Small environmental assets affect the entire game's visual quality.
+
+## Trees
+
+Create multiple tree designs.
+
+Vary:
+- Trunk thickness.
+- Branching.
+- Canopy shape.
+- Height.
+- Leaf color.
+- Lean.
+- Age.
+- Placement.
+
+Do not make every tree a green sphere on a brown cylinder.
+
+Use intentional polygonal foliage shapes.
+
+Avoid leaves that look like random cubes glued together.
+
+Keep tree silhouettes recognizable from a distance.
+
+## Grass
+
+Make grass feel like part of the terrain.
+
+Use appropriate patches, clumps, color variation, flowers, and occasional taller grass.
+
+Do not make grass look like a collection of identical green spikes.
+
+If wind animation is used, keep it subtle.
+
+Avoid grass that clips through roads, floors, or indoor spaces.
+
+## Rocks
+
+Build rocks with coherent silhouettes.
+
+Vary their shapes and sizes.
+
+Use a consistent material style.
+
+Large boulders should have convincing scale.
+
+Small stones should not look like oversized pebbles when placed beside a person.
+
+Avoid floating rocks and rocks buried so deeply that they look accidentally broken.
+
+## Moss and vines
+
+Place moss in locations where moisture, shade, or age would make sense.
+
+Use vines to decorate walls and ruins.
+
+If vines are climbable, their actual geometry, collision, and gameplay state must agree.
+
+Do not allow climbing where there are no climbable vines unless another climbing mechanic is intentionally supported.
+
+## Decorative detail
+
+Use objects that communicate the purpose of a location.
+
+Do not fill the world with hundreds of unrelated decorations.
+
+Every detail should support composition, storytelling, functionality, or atmosphere.
+
+---
+
+# SECTION 12 — CASTLE, WALLS, GATES, AND MOAT
+
+Large structures must communicate scale and craftsmanship.
+
+## Castle
+
+Make the castle an impressive distant landmark and a convincing place when approached.
+
+Use:
+- Towers.
+- Roofs.
+- Battlements.
+- Stonework.
+- Windows.
+- Arches.
+- Gates.
+- Courtyards where appropriate.
+- Structural variation.
+- Weathering.
+- Appropriate color relationships.
+
+The terracotta towers should have clear silhouettes.
+
+Avoid a castle made from stacked cubes that lack architectural coherence.
+
+## Walls
+
+Give walls thickness and a consistent construction style.
+
+Use stone courses, battlements, occasional moss, weathering, and believable openings.
+
+Do not create a wall opening by simply painting a dark rectangle onto a solid wall if the player needs to walk through it.
+
+Create actual openings.
+
+Check collision and camera behavior at every opening.
+
+## Drawbridge
+
+If the castle has a drawbridge, make it a substantial structure.
+
+Include a wooden deck, appropriate support, hinges, chains, and a believable relationship to the gate.
+
+If it is animated, make the movement deliberate and coordinated.
+
+The bridge must not rotate through the castle or disappear into the ground.
+
+Use suitable mechanical and wooden creaking sounds.
+
+## Moat
+
+Create a real-looking water barrier around the castle where intended.
+
+Use appropriate shorelines, depth cues, water color, and reflections or surface movement if supported.
+
+Avoid gaps between water and terrain.
+
+Make the moat visually connected to the castle.
+
+## Gate mechanisms
+
+Heavy gates should sound heavy.
+
+Small doors should not use the same enormous stone-grinding sound.
+
+Use appropriate opening speed, collision updates, and sound timing.
+
+Make sure the player cannot walk through a closed gate merely because its visual animation and collision are disconnected.
+
+---
+
+# SECTION 13 — WATER, SWIMMING, AND UNDERWATER EXPERIENCE
+
+Water needs to feel like a distinct environment.
+
+## Surface water
+
+Use a cohesive stylized material.
+
+Create appropriate color, depth cues, shorelines, and subtle surface movement.
+
+Avoid excessively reflective water that clashes with the low-poly art style.
+
+Prevent obvious gaps and intersections with terrain.
+
+## Entering water
+
+When the hero enters water:
+- Play an appropriate splash.
+- Create a small visual disturbance.
+- Transition the movement state.
+- Change footstep behavior.
+- Apply appropriate buoyancy or swimming logic.
+
+Do not trigger a huge splash every frame.
+
+Do not repeatedly trigger the same entering-water animation while the character is already swimming.
+
+## Swimming
+
+Give swimming a distinct animation.
+
+The arms and legs should move in a way that suggests swimming.
+
+Keep the head and body positioned appropriately relative to the surface.
+
+Prevent the character from running normally underwater.
+
+Allow suitable steering and control.
+
+Make water entry, swimming, diving, and exiting behave consistently with the existing game mechanics.
+
+## Underwater visuals
+
+If underwater exploration exists, use suitable lighting, color, particles, and sound.
+
+Keep visibility appropriate to the gameplay.
+
+Avoid making everything so blue or dark that players cannot see important objects.
+
+## Water hazards and rewards
+
+Where the game supports water puzzles, make depth, current, underwater passages, and environmental obstacles readable.
+
+Preserve the intended role of water-related equipment and progression.
+
+Do not add water mechanics that make existing areas impossible to complete.
+
+---
+
+# SECTION 14 — SOUND IS PART OF THE WORLD
+
+Treat audio as a full gameplay system.
+
+The goal is not simply to add more sounds.
+
+The goal is to make the correct sounds occur at the correct moments, with the right distance, intensity, variation, and emotional effect.
+
+## Footsteps
+
+Create or integrate distinct sounds for:
+- Grass.
+- Dirt.
+- Stone.
+- Wood.
+- Sand or gravel where present.
+- Shallow water.
+- Wet surfaces where relevant.
+
+Synchronize footstep sounds with actual foot contact.
+
+Use the character's movement speed to determine timing.
+
+Do not play footsteps when the character is standing still.
+
+Do not play running footsteps at walking speed.
+
+Avoid repetitive, robotic patterns where reasonable variation is possible.
+
+## Object sounds
+
+Give different objects different sounds.
+
+A small wooden box should not sound like a massive stone door.
+
+A chest should sound different from a metal gate.
+
+A light item pickup should not sound like a heavy object crashing onto the ground.
+
+Use the object's material, size, and movement to guide the sound.
+
+## Weapon sounds
+
+Use distinct sounds for:
+- Sword drawing.
+- Sword swings.
+- Sword impacts.
+- Shield blocks.
+- Bow drawing.
+- Arrow release.
+- Arrow impacts.
+- Magic attacks where applicable.
+
+Match sounds to the actual animation.
+
+Avoid playing the impact sound when a sword swings through empty air unless a deliberately stylized effect calls for it.
+
+Prevent repeated sounds from becoming painfully loud during rapid combat.
+
+## Environmental ambience
+
+Create appropriate ambience for each region.
+
+Use:
+- Wind.
+- Birds.
+- Insects.
+- Water.
+- Leaves.
+- Distant activity.
+- Cave echoes.
+- Mechanical dungeon sounds.
+- Appropriate creature noises.
+
+Use distance and volume to create depth.
+
+A nearby stream should be clearer than a distant one.
+
+A sound inside a cave should feel different from the same sound in an open meadow if practical spatial processing is available.
+
+Avoid looping obvious short samples so frequently that they become annoying.
+
+## Audio transitions
+
+When moving from a village into a field, allow the ambience to change smoothly.
+
+When entering a dungeon, transition the music and environmental sounds.
+
+When a boss appears, introduce tension without blasting the player's ears.
+
+When a threat disappears, allow the atmosphere to settle naturally.
+
+Do not abruptly stop every sound unless that is an intentional effect.
+
+## Audio settings
+
+Preserve or add useful volume controls.
+
+Prevent sound effects from ignoring the user's settings.
+
+Avoid uncontrolled overlapping audio.
+
+Clean up sound sources when scenes or components are removed.
+
+Make sure browser audio starts through a suitable user interaction when required.
+
+Do not introduce a large new audio framework if the existing one can be improved.
+
+---
+
+# SECTION 15 — MUSIC THAT CREATES MEMORIES
+
+Music should give each important place its own emotional identity.
+
+Create or improve themes for:
+- Main exploration.
+- Sun Meadow.
+- Oakstead.
+- Oakstead Field.
+- Forests.
+- Mysterious locations.
+- Dungeons.
+- Boss encounters.
+- Secrets.
+- Victory.
+- Sad or emotional story moments.
+- Important discoveries.
+
+The themes should fit the world and work together stylistically.
+
+Use memorable melodies rather than constant generic background noise.
+
+Use restrained instrumentation.
+
+Consider flute, ocarina-like instruments, piano, strings, harp, trumpet, and percussion where they fit the setting.
+
+Do not put every instrument into every track.
+
+Peaceful locations should have space and warmth.
+
+Dangerous areas can have more tension.
+
+A major discovery can have a brief musical flourish.
+
+A boss should have a recognizable, more intense musical identity.
+
+## Music transitions
+
+Avoid restarting a song every time the player moves a few meters.
+
+Use area-aware transitions.
+
+If the player enters a dangerous area, introduce tension gradually when appropriate.
+
+If the player defeats an enemy, let the music respond to the event.
+
+If a secret is discovered, use a short cue without unnecessarily replacing the entire soundtrack.
+
+## Musical gameplay
+
+If the player can play songs or solve musical puzzles, make the input and audio work together.
+
+Ensure each note corresponds to the actual input.
+
+Make incorrect and correct sequences easy to distinguish.
+
+Provide satisfying feedback when a song succeeds.
+
+Do not claim that original compositions or full musical systems are complete unless they have actually been created and integrated.
+
+---
+
+# SECTION 16 — NATURAL REACTIONS AND SILENT STORYTELLING
+
+This is a central design principle.
+
+The game should not constantly explain what is already obvious.
+
+The player should discover what is happening through the world.
+
+## Example: a monster beneath the ground
+
+The player investigates a suspicious patch of ground.
+
+The earth rumbles.
+
+A nearby pebble jumps.
+
+The character freezes.
+
+A low sound comes from beneath the player.
+
+A shadow moves.
+
+Then the monster bursts out.
+
+The character might gasp or say "Whoa!"
+
+Do not display "A MONSTER IS UNDER YOU!" unless a particular story moment genuinely requires that kind of message.
+
+## Example: a hidden passage
+
+The player notices a strange gap in an old wall.
+
+Wind whistles through it.
+
+A faint sound comes from the other side.
+
+The player approaches and discovers a hidden entrance.
+
+A small musical cue rewards the discovery.
+
+The environment communicates the discovery without a lengthy explanation.
+
+## Example: a suspicious NPC
+
+A villager suddenly stops talking when the player approaches.
+
+The villager looks toward a nearby door.
+
+Later, the player notices that the door opens at a particular time.
+
+The game creates curiosity rather than explaining the entire secret in dialogue.
+
+## Example: a powerful enemy
+
+The enemy does not need a giant label announcing that it is dangerous.
+
+Its size, sound, posture, and behavior communicate its threat.
+
+It might slowly turn toward the player.
+
+Its footsteps might shake nearby objects.
+
+Its attack could have a readable windup.
+
+## Example: a peaceful discovery
+
+The player reaches a hill and sees the castle in the distance.
+
+Wind moves through the grass.
+
+Birds can be heard nearby.
+
+The music changes subtly.
+
+The character looks toward the view.
+
+The player is allowed to enjoy the moment.
+
+## Avoid overacting
+
+Not every event requires a dramatic reaction.
+
+A tiny object pickup should not cause the hero to leap backward.
+
+A normal door should not trigger a cinematic.
+
+Use the smallest reaction that communicates the event effectively.
+
+---
+
+# SECTION 17 — ENEMIES, COMBAT, AND ENCOUNTERS
+
+Give enemies recognizable visual and behavioral identities.
+
+Each enemy type should have a purpose.
+
+## Visual identity
+
+Vary:
+- Body shape.
+- Size.
+- Head.
+- Limbs.
+- Surface material.
+- Movement.
+- Sound.
+- Attack posture.
+- Damage reaction.
+
+Do not merely recolor the same enemy model to create every species.
+
+## Enemy behavior
+
+Give enemies appropriate states:
+- Idle.
+- Alert.
+- Investigating.
+- Approaching.
+- Attacking.
+- Recovering.
+- Taking damage.
+- Retreating if appropriate.
+- Defeated.
+
+Do not make every enemy follow the same simple chase behavior.
+
+Use behavior appropriate to the creature.
+
+A small creature may circle the player.
+
+A large creature may move slowly but attack powerfully.
+
+A ranged enemy may try to maintain distance.
+
+A burrowing enemy may move beneath the surface.
+
+## Readable combat
+
+Attacks should have clear tells.
+
+Make hitboxes correspond reasonably to visible attacks.
+
+Give the player time to react to major attacks.
+
+Make blocking, dodging, attacking, and recovery responsive.
+
+Avoid enemies dealing damage simply because their models touch the player while performing unrelated animations.
+
+## Impact feedback
+
+Use restrained:
+- Hit sounds.
+- Brief recoil.
+- Sparks or particles where appropriate.
+- Small camera effects when useful.
+- Enemy reactions.
+- Health feedback.
+
+Do not make every hit cause a huge explosion.
+
+Do not cover the screen with effects.
+
+## Enemy death
+
+Make defeat visually clear.
+
+Use appropriate animation or disappearance effects.
+
+Avoid enemies remaining suspended in the air or freezing in an obviously broken pose.
+
+Clean up temporary effects and objects.
+
+## Boss encounters
+
+Bosses should feel different from ordinary enemies.
+
+Use distinctive silhouettes, arenas, music, attack patterns, and phases where appropriate.
+
+Teach the player how to recognize the boss's behavior through observation.
+
+Do not make bosses difficult solely by giving them enormous health.
+
+Use existing dungeon items and mechanics meaningfully.
+
+Preserve game balance and progression.
+
+---
+
+# SECTION 18 — SECRETS, PUZZLES, AND EXPLORATION
+
+Reward curiosity.
+
+Do not make every hidden object glow brightly or display a giant arrow.
+
+Use subtle clues:
+- Unusual rock arrangements.
+- Strange shadows.
+- Different sounds.
+- Marks on walls.
+- A suspicious patch of grass.
+- An unusual tree.
+- A broken structure.
+- A light in a dark passage.
+- A character who behaves strangely.
+- A melody coming from somewhere nearby.
+
+Not every unusual object should be a secret.
+
+The world should contain ordinary scenery too, so important details stand out.
+
+## Puzzle design
+
+Make puzzles understandable through observation and experimentation.
+
+Avoid requiring players to guess arbitrary hidden rules.
+
+Give visual and audio feedback when an action changes the puzzle state.
+
+Make it clear when an object has moved, a switch has activated, or a passage has opened.
+
+Do not explain every solution immediately.
+
+## Rewards
+
+Vary rewards:
+- Useful items.
+- Equipment.
+- Shortcuts.
+- New routes.
+- Optional story.
+- Interesting characters.
+- Hidden rooms.
+- Music.
+- Upgrades.
+- Unexpected humorous moments.
+- Beautiful views.
+
+Ensure that rewards have appropriate value.
+
+Do not make every secret reward the same type of collectible.
+
+## Revisiting areas
+
+Use new equipment and abilities to make previous locations interesting again.
+
+A previously inaccessible passage might become reachable.
+
+A water-related item might reveal a submerged route.
+
+A new climbing ability might open a path along a wall.
+
+A light source might reveal a previously invisible clue.
+
+Respect existing progression and save data.
+
+Do not create progression loops that make the main quest impossible to complete.
+
+---
+
+# SECTION 19 — OBJECTS, EQUIPMENT, AND PHYSICAL INTERACTION
+
+Make important objects look like designed objects.
+
+## Weapons
+
+A sword should have a coherent blade, guard, handle, and grip.
+
+A shield should have thickness, a front surface, and an appropriate back or grip.
+
+A bow should have a recognizable curve, string, and hand position.
+
+An arrow should have a shaft, point, and fletching where appropriate.
+
+Avoid disconnected primitive shapes and equipment that appears glued to the character.
+
+## Tools
+
+Make tools recognizable from their silhouettes.
+
+A hammer, shovel, lantern, key, rope, or musical instrument should have a clear purpose and shape.
+
+Avoid making all handheld objects the same size.
+
+## Chests
+
+Create a body, lid, hinges, and appropriate materials.
+
+The lid should rotate around a sensible hinge.
+
+Items inside should not visibly clip through the chest.
+
+Opening a chest should trigger a sound and a clear animation.
+
+If a reward is revealed, use an appropriate presentation without forcing a long interruption.
+
+## Levers and switches
+
+Make levers physically move.
+
+Ensure their visual state matches their actual gameplay state.
+
+Play sounds at the right moment.
+
+When a lever opens a gate, the gate should respond correctly.
+
+## Heavy objects
+
+If the player can push, pull, or lift objects, communicate their weight through animation, sound, and movement.
+
+Heavy objects should not slide as if frictionless.
+
+Light objects should be easier to move.
+
+Keep the interaction intuitive.
+
+## Item pickup
+
+The character should reach toward the item where practical.
+
+The item should disappear or move into the inventory at the correct time.
+
+Play a suitable sound.
+
+Update the actual inventory state.
+
+Do not play the pickup animation if the item was not successfully collected.
+
+---
+
+# SECTION 20 — CAMERA, LIGHTING, AND CINEMATIC MOMENTS
+
+The camera should make the world beautiful without fighting the player.
+
+## Normal exploration
+
+Keep the player visible.
+
+Show enough of the surrounding terrain.
+
+Avoid clipping into walls.
+
+Avoid abrupt rotation.
+
+Keep movement readable.
+
+## Important views
+
+When the player reaches a major landmark, use composition to make the view feel special.
+
+A subtle camera adjustment can help reveal a castle, valley, dungeon entrance, or hidden structure.
+
+Do not repeatedly take control away from the player.
+
+## Combat
+
+Keep enemies and the player readable.
+
+Avoid camera positions that make attacks impossible to see.
+
+Make sure camera collision works in confined spaces.
+
+## Lighting
+
+Use lighting to distinguish locations.
+
+Warm sunlight can make fields inviting.
+
+Cooler tones can help a cave feel mysterious.
+
+Lantern light can create a small pool of visibility.
+
+Fire can create warmth and flicker.
+
+Do not make every location equally bright.
+
+Avoid severe overexposure, completely black faces, and distracting shadow flicker.
+
+## Atmosphere
+
+Use fog, distant silhouettes, subtle particles, and color variation where appropriate.
+
+Do not add visual effects merely because they are available.
+
+Every effect should help the player understand the environment or feel its atmosphere.
+
+---
+
+# SECTION 21 — DUNGEONS WITH THEIR OWN IDENTITIES
+
+Every dungeon must feel like a distinct place, not the same room with different colored walls.
+
+Preserve the existing progression vision.
+
+## Water dungeon
+
+Use green or aquatic environmental colors where appropriate to the established design.
+
+Give rooms recognizable architecture.
+
+Use water levels, underwater passages, currents, moving platforms, or other appropriate mechanics only where they fit the current design.
+
+The water suit should have a meaningful role.
+
+Swimming and underwater movement should feel distinct from walking.
+
+Use appropriate underwater sound and visual feedback.
+
+## Fire dungeon
+
+Use heat, rock, metal, glowing surfaces, and dangerous environmental features where appropriate.
+
+The fire suit should protect the player from the intended hazards.
+
+Communicate dangerous temperatures through environmental cues.
+
+Do not make the player die from unclear or invisible hazards.
+
+Use restrained heat distortion or particles if the renderer can support them.
+
+## Dark dungeon
+
+Make the lantern meaningful.
+
+Use light and shadow to reveal routes and important details.
+
+Create distinctive sound and room layouts.
+
+Keep enough visual readability for navigation.
+
+Avoid making darkness an excuse to hide broken geometry.
+
+## Dungeon architecture
+
+Create coherent room transitions.
+
+Use corridors, chambers, vertical spaces, bridges, and landmarks.
+
+Avoid repeating the same rectangular room endlessly.
+
+Give each dungeon its own sound identity.
+
+## Dungeon progression
+
+Preserve working item logic, puzzle state, checkpoints, and save behavior.
+
+Test transitions and exits.
+
+Make sure players can return to the main world when intended.
+
+Do not create softlocks where a player loses access to an essential item.
+
+---
+
+# SECTION 22 — UI, INVENTORY, AND FEEDBACK
+
+The interface should help the player without dominating the screen.
+
+Preserve the existing game's identity and working mechanics.
+
+## HUD
+
+Keep essential information readable.
+
+Use a consistent visual style.
+
+Avoid unnecessary permanent buttons.
+
+Do not cover the hero or important objects with oversized interface elements.
+
+## Inventory
+
+Make item icons recognizable.
+
+Group items logically.
+
+Show selection clearly.
+
+Ensure that changing the selected item actually changes the gameplay behavior.
+
+Keep any existing item-slot and equipment systems functional.
+
+## Contextual controls
+
+Show relevant controls when they matter.
+
+For example, a prompt may appear near an interactable door or NPC.
+
+Do not show irrelevant actions constantly.
+
+Make touch controls comfortable on iPad.
+
+Avoid controls that cover the player, important landmarks, or the target of an interaction.
+
+## Feedback
+
+When the player performs an action, provide the appropriate response.
+
+A successful pickup should feel different from an unsuccessful interaction.
+
+A blocked attack should feel different from a successful hit.
+
+A locked door should communicate that it is locked without requiring an unnecessary lengthy message.
+
+## Dialogue
+
+Make dialogue readable and paced appropriately.
+
+Use character-specific reactions.
+
+Avoid giant dialogue boxes that cover the entire screen unless a special scene warrants it.
+
+Do not make every NPC speak in the same voice or style.
+
+Keep the story's tone consistent.
+
+---
+
+# SECTION 23 — MATH GAMEPLAY MUST STILL BELONG IN NUMERIA
+
+Numeria's math-adventure identity must be preserved.
+
+Do not sacrifice the learning mechanics for visual improvements.
+
+Math challenges should feel integrated into the adventure rather than completely disconnected from the world.
+
+Where appropriate, use:
+- Ancient mechanisms.
+- Locked doors.
+- Magical objects.
+- Character challenges.
+- Dungeon puzzles.
+- Treasure.
+- Optional discoveries.
+
+Make the math presentation readable and appropriate to the intended age range.
+
+Keep the gameplay fair.
+
+Ensure that correct and incorrect answers produce clear feedback.
+
+Avoid overwhelming the player with too much text.
+
+Make success satisfying through sound, animation, and environmental change.
+
+Ensure that visual effects never obscure the actual math problem.
+
+Do not change the underlying math difficulty or progression arbitrarily.
+
+Test the math interactions after modifying the UI or gameplay architecture.
+
+---
+
+# SECTION 24 — PERFORMANCE AND STABILITY
+
+Every improvement must work within the real project.
+
+Keep the game responsive.
+
+Inspect performance while adding models, animations, vegetation, audio, lighting, and effects.
+
+Use efficient approaches appropriate to the existing framework.
+
+If the project uses React Three Fiber and Three.js, respect their rendering and lifecycle behavior.
+
+## Geometry
+
+Reuse static geometry when appropriate.
+
+Use instancing for large numbers of repeated objects.
+
+Avoid excessive independent objects when a combined or instanced representation is better.
+
+## Animation
+
+Avoid unnecessary per-frame allocations.
+
+Prevent multiple systems from controlling the same character joints simultaneously.
+
+Clean up animation state when objects are removed.
+
+## Rendering
+
+Use sensible shadow settings.
+
+Avoid excessive dynamic lights.
+
+Keep particles under control.
+
+Avoid unnecessary post-processing.
+
+## Assets
+
+Reuse available assets where appropriate.
+
+Do not repeatedly load the same file.
+
+Handle missing files gracefully.
+
+Avoid introducing enormous textures when smaller textures are sufficient.
+
+## Game state
+
+Keep inventory, quests, dialogue, and character state consistent.
+
+Avoid duplicate event handlers.
+
+Prevent repeated interaction triggers.
+
+Avoid sound playback on every React render.
+
+Ensure that scene changes clean up temporary state and resources.
+
+## Compatibility
+
+Preserve existing browser and input compatibility.
+
+Do not break touch controls while improving keyboard controls.
+
+Do not make the game require a high-end graphics card for small decorative improvements.
+
+---
+
+# SECTION 25 — TESTING AND QUALITY ASSURANCE
+
+Test the actual game, not just the code you wrote.
+
+Run the real build and development commands.
+
+Use the existing scripts.
+
+If browser testing is available, launch the game and inspect actual gameplay.
+
+If screenshots are available, examine character proportions, scene composition, and clipping.
+
+If audio testing is available, verify the sound actually plays at the correct time.
+
+If interactive testing is available, exercise the mechanics.
+
+## Visual checks
+
+Inspect:
+- The player from multiple angles.
+- NPC faces and clothing.
+- Horse anatomy.
+- Saddle placement.
+- Tree silhouettes.
+- Building geometry.
+- Terrain transitions.
+- Water boundaries.
+- Dungeon interiors.
+- UI layout.
+- Lighting.
+- Animation poses.
+
+## Gameplay checks
+
+Test:
+- Starting a new game.
+- Loading existing progress where supported.
+- Walking and running.
+- Jumping and landing.
+- Climbing.
+- Swimming.
+- Interacting with NPCs.
+- Opening doors and chests.
+- Using inventory items.
+- Combat.
+- Horse mounting and riding.
+- Dungeon entry and exit.
+- Math challenges.
+- Save and loading.
+- Quest progression.
+
+## Audio checks
+
+Verify:
+- Correct sound triggers.
+- Correct surface sounds.
+- Appropriate volume.
+- Music transitions.
+- Ambience loops.
+- Audio cleanup.
+- No runaway repeated effects.
+- No unexpected silence caused by initialization problems.
+
+## Regression testing
+
+After making a change, verify that important existing features still work.
+
+A beautiful character model is not an acceptable improvement if it breaks collision.
+
+A beautiful new dungeon is not acceptable if the player cannot exit it.
+
+A new audio system is not acceptable if it breaks music playback.
+
+Fix problems before declaring the work complete.
+
+---
+
+# SECTION 26 — THE AUTONOMOUS DEVELOPMENT LOOP
+
+Continue using this process throughout the available working session.
+
+### Phase A: Inspect
+
+Understand the current system and identify the actual defect or opportunity.
+
+### Phase B: Prioritize
+
+Choose the improvement with the highest combination of visual impact, gameplay impact, and practical feasibility.
+
+### Phase C: Implement
+
+Make the change directly in the real project.
+
+### Phase D: Verify
+
+Run the relevant build, tests, or interactive checks.
+
+### Phase E: Refine
+
+Inspect the result and correct obvious defects.
+
+### Phase F: Expand
+
+Move to the next major improvement.
+
+### Phase G: Recheck
+
+Return to earlier systems when later changes reveal inconsistencies.
+
+Do not become trapped endlessly polishing a single character while the rest of the world remains crude.
+
+Do not make dozens of superficial changes instead of completing a few important systems properly.
+
+Balance the work across the entire experience.
+
+When one subsystem reaches a good working state, move forward.
+
+If later changes break it, repair it.
+
+Use available autonomous execution responsibly, but never invent capabilities your environment does not have.
+
+Do not claim to have continued working in the background if your execution environment does not actually support that.
+
+---
+
+# SECTION 27 — SPECIFIC FINISHING DETAILS THAT MATTER
+
+These small details can dramatically improve immersion.
+
+Inspect and improve them wherever relevant:
+
+- Character feet should not slide across the floor.
+- Hands should not pass through held objects.
+- Hair should not float away from the head.
+- Clothing should not constantly clip through the body.
+- The horse's saddle should remain attached during movement.
+- Hooves should match the horse's gait.
+- Doors should rotate around sensible hinges.
+- Chests should open from the correct edge.
+- Grass should not grow through indoor floors.
+- Trees should not appear in the middle of roads.
+- Water should not spill visibly through solid walls.
+- NPCs should not stare permanently into empty space.
+- Background characters should not all animate in sync.
+- Dialogue should not start while the player is too far away.
+- Footstep sounds should match the terrain.
+- A character should not continue running after movement stops.
+- A character should not return to idle halfway through a jump.
+- An enemy should not damage the player while visibly standing far away.
+- An interaction should not trigger through a solid wall.
+- Camera collision should not expose the inside of buildings.
+- Items should not float without an intentional magical reason.
+- Particles should not remain forever after their effect ends.
+- Music should not restart repeatedly because of a rendering update.
+- Secret rewards should not be granted twice because of duplicate event handlers.
+- A dungeon gate should not visually open while remaining permanently blocked.
+- A hidden passage should have a real, traversable opening.
+- A climbable vine should agree with the actual climbable collision region.
+- The game should not reveal unintentional holes beneath the terrain.
+- A character should not visibly change scale during ordinary animation.
+- A sound should not continue after its source is removed.
+- A UI prompt should disappear when its action is no longer available.
+
+Do not treat these as an isolated checklist that must be completed before doing anything else. Apply them continually while working on each subsystem.
+
+---
+
+# SECTION 28 — WHAT NOT TO DO
+
+Never:
+- Replace the actual game with a separate demonstration.
+- Return only a design proposal.
+- Claim that the entire game is finished after a short change.
+- Make every NPC a recolored clone.
+- Leave obvious placeholder geometry in important models when a proper model is achievable.
+- Add random clutter to simulate detail.
+- Add meaningless animations that do not improve the experience.
+- Add excessive camera shake.
+- Make controls sluggish.
+- Add huge interface labels to explain every event.
+- Make every discovery trigger a long cutscene.
+- Use the same sound for every action.
+- Make every environment use identical lighting.
+- Break existing quests and save files unnecessarily.
+- Delete working mechanics to make implementation easier.
+- Invent test results.
+- Invent commits or repository changes.
+- Claim to have tested something that was not tested.
+- Ignore performance.
+- Ignore iPad usability.
+- Abandon the task after writing a plan.
+- Stop improving the game simply because it now looks slightly better.
+
+If a requested feature is not practical, implement a reliable alternative.
+
+If a bug appears, investigate it.
+
+If a change produces a worse result, revise it.
+
+If a subsystem is genuinely complete, move on to the next one.
+
+---
+
+# SECTION 29 — FINAL QUALITY STANDARD
+
+The game should progressively reach the point where:
+
+**CHARACTERS**
+- The hero has a distinctive, attractive, expressive design.
+- NPCs have different faces, body shapes, outfits, and personalities.
+- Characters react naturally to discoveries and danger.
+- Animations communicate weight and intent.
+
+**MOVEMENT**
+- Walking and running feel responsive.
+- Jumping and landing feel connected to the world.
+- Climbing follows actual climbable surfaces.
+- Swimming feels different from walking.
+- Interactions look physical.
+- Riding feels like riding an animal rather than moving a vehicle-shaped object.
+
+**HORSE**
+- The model has recognizable horse anatomy.
+- The saddle and reins are correctly positioned.
+- The gait is coherent.
+- Hoofbeats match movement.
+- Mounting and dismounting work.
+- Existing riding restrictions remain intact.
+
+**WORLD**
+- Sun Meadow has memorable vistas.
+- Oakstead feels inhabited.
+- Oakstead Field rewards exploration.
+- Trees, rocks, grass, and buildings have intentional designs.
+- Castle walls, gates, moat, and drawbridge look convincing.
+- Water integrates properly with the terrain.
+- Locations have distinct identities.
+
+**SOUND**
+- Footsteps match surfaces.
+- Objects have appropriate sounds.
+- Environments have ambience.
+- Music supports the experience.
+- Enemies sound and move distinctly.
+- Discoveries feel rewarding.
+- Audio plays reliably and does not become repetitive or chaotic.
+
+**GAMEPLAY**
+- Secrets reward curiosity.
+- Enemies communicate their intentions.
+- Dungeons feel distinct.
+- Equipment has meaningful uses.
+- Math gameplay still works.
+- Existing quests and progression remain functional.
+- The interface stays readable and unobtrusive.
+
+**TECHNICAL QUALITY**
+- The game builds and launches.
+- Controls remain responsive.
+- Collision behaves correctly.
+- Important systems have been tested.
+- Visual and audio defects have been fixed where practical.
+- Performance remains acceptable.
+- Changes exist in the real project.
+
+The standard is not perfection in every imaginable feature.
+
+The standard is continuous, measurable, real improvement without pretending unfinished work is complete.
+
+---
+
+# SECTION 30 — YOUR IMMEDIATE ORDERS
+
+Begin now.
+
+1. Inspect the actual Numeria repository and identify the real implementation.
+2. Run the available development or build commands.
+3. Determine which visual, animation, audio, and gameplay systems are weakest.
+4. Start improving the player character, movement, NPCs, and world directly in the project.
+5. Continue into the horse, environments, sound, enemies, secrets, and dungeons.
+6. Test the work and fix defects.
+7. Continue refining other systems for as long as the available execution

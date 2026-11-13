@@ -1,0 +1,11 @@
+Brief 13 (2026-10-17, from Payton): "NUMERIA: THE ULTIMATE OCARINA-OF-TIME-STYLE GAME OVERHAUL - keep working until the game is actually finished".
+25 parts: understand the project and preserve it; N64 low-poly visual style; the hero as a real game character
+(face, hair, clothing with no clipping, equipment, feet on the ground, smooth animations for every action); responsive movement;
+a living world (subtle wind, water, smoke, flags, animals, NPC routines); Sun Meadow, Oakstead, castle and drawbridge, field landmarks;
+varied grass and trees with instancing; Zelda interactions (cut grass, pots, blocks, chests, keys, switches, ladders, vines, bomb walls);
+physical block push and pull; satisfying sword combat; readable enemies; the horse as a companion; exciting chests and rewards;
+a compact inventory with working items; original music and synced SFX; a cinematic but playable camera and mood lighting;
+distinct dungeons with no softlocks; NPC personalities and quests; iPad usability; performance and clean code; test the real game;
+priority order: critical, then visual foundation, then feel, then adventure systems, then polish; a nonstop loop; honest final report.
+Payton's immediate asks (same day): fix front/back-reversed poses (talk gesture, sit, inner ears), clean up the tunic,
+two-handed flute pose with sway, finger moves and music notes, a visible mask, and a rare companion bubble with plain-words enemy tips.

@@ -1,0 +1,12 @@
+BRIEF 6 - LOOK, FEEL, SOUND, AND IMMERSION OVERHAUL (28 parts, summary)
+Do real work on the real game, not plans. Fix root causes, not offsets. Mark unverifiable things unverified.
+Priority order:
+1 Stability.
+2 Hero: clean face with defined nose, no freckles, side-parted swept modeled hair that reads from the back, structured clothing, equipment fit, walk/run/turn weight, jump anticipation/landing, reach/bend on pickups and doors, no world bob.
+  Horse: true horse silhouette, saddle with raised pommel/cantle, reins, mount/dismount, gaits, hoof sounds, rare neighs, carrot meter, no stairs/tunnels.
+3 World: Sun Meadow rolling terrain, varied tree types (no lollipops), non-grid flowers/rocks, water that looks like water, grazing sheep; Oakstead roofs with thickness/overhang, chimneys, flower boxes, connecting paths; castle with terracotta towers, moat, huge drawbridge with chains/hinges, moss; every region and dungeon distinct.
+4 Lighting/sky/atmosphere: warm sun, soft shadows, no heavy fog/bloom, cooler caves, fires as light sources, stable, no flicker.
+5 Animation/interaction: chest lids and doors on hinges, switches respond, sword stays in hand, bow aligned, enemy hit reactions.
+6 Sound: region ambience (wind, birds, insects, water near streams/fountains); surface footsteps that stop when still; distinct SFX for chest, door, pickup, switch, damage, defeat, puzzle solved; smooth music transitions, no stacking/restarts; ORIGINAL music only (no Zelda melodies).
+7 UI: OoT-style item slots, readable icons, contextual prompts, minimal iPad buttons, scaling.
+8 Full polish/bug pass: floating, z-fighting, clipping, popping, console errors.

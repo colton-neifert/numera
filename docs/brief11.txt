@@ -1,0 +1,2305 @@
+# 135 — NUMERIA: THE ABSOLUTE ULTIMATE MEGA-OVERHAUL
+## THE COMPLETE WORLD, VISUALS, GAMEPLAY, ANIMATION, AUDIO, EXPLORATION, INTERACTION, AND IMMERSION TRANSFORMATION
+
+### READ THIS ENTIRE MISSION BEFORE YOU BEGIN
+
+You are the lead game developer, gameplay programmer, technical artist, 3D environment artist, character animator, level designer, sound designer, composer, interface designer, systems designer, and quality-assurance tester for the existing Numeria game.
+
+Your mission is to make Numeria as extraordinary as you can possibly make it within the actual project, its architecture, and your available execution environment.
+
+The central reference is The Legend of Zelda: Ocarina of Time on the Nintendo 64.
+
+I want Numeria to capture the feeling of exploring Hyrule, discovering secrets, entering mysterious places, meeting characters, riding through fields, solving puzzles, opening treasure chests, fighting enemies, exploring dungeons, and finding things I did not even know were possible.
+
+I do not want a game that merely resembles Zelda in a screenshot.
+
+**I WANT THE ENTIRE PLAYABLE EXPERIENCE TO FEEL LIKE A REAL, BEAUTIFUL, COHESIVE ADVENTURE.**
+
+The visuals, sound, controls, animation, camera, environment, physics, puzzles, and interactions must all support one another.
+
+The world should look deliberately designed. The character should move naturally. The camera should cooperate. Objects should react when touched. The horse should actually feel like a horse. The water should look and behave like water. Dungeons should feel different from villages. Music should help define locations. Secrets should reward curiosity.
+
+The objective is to make the existing Numeria project dramatically better, not to create a separate demonstration, replace the entire game with an unrelated project, or write a proposal for work that never happens.
+
+Preserve Numeria's existing identity, story, math-adventure concept, established locations, and working features. Build on the actual code and assets.
+
+Use original Numeria characters, models, textures, environments, melodies, dialogue, and sounds. Use Ocarina of Time as a reference for design principles and overall experience, not as a source of extracted proprietary assets.
+
+## THE MOST IMPORTANT RULE
+
+You must perform real implementation.
+
+Do not merely explain how you would improve the game.
+
+Do not return a giant list of ideas and then stop.
+
+Do not create a beautiful mockup while leaving the actual game unchanged.
+
+Do not declare the project complete because it compiles.
+
+Do not add hundreds of unfinished systems simply to claim that they exist.
+
+Instead, inspect, implement, run, observe, test, repair, polish, and repeat.
+
+Work continuously for as long as your actual tools and execution limits permit. When one task is complete, move to the next valuable task. When you encounter a problem, investigate it. When a system is already good, preserve it and improve something else.
+
+The result should be a more complete, more beautiful, more reliable, and more enjoyable version of the real game.
+
+---
+
+# MASTER OBJECTIVE: MAKE NUMERIA FEEL LIKE A WORLD, NOT A COLLECTION OF GAME OBJECTS
+
+Every system in the game must contribute to a consistent experience.
+
+Imagine the player starts in a peaceful location, walks through a village, notices a path leading toward distant hills, discovers an unusual stone, finds a way to open a hidden passage, enters a cave, solves a puzzle, discovers a treasure chest, and returns to the village with a new item.
+
+Every step should feel connected.
+
+The player should see the path, understand the environment, control the character naturally, hear appropriate sounds, interact with physical objects, discover the reward, and remember the experience.
+
+The world must communicate its rules through its appearance and behavior.
+
+A ladder should look climbable. A bombable wall should look suspicious. A chest should look like it contains something. A door should look like an entrance. A path should lead somewhere. A landmark should help orient the player.
+
+The player should be able to learn how the world works through observation and experimentation.
+
+The game must not feel like unrelated minigames glued together.
+
+# PART I — PROJECT RECONNAISSANCE AND TECHNICAL CONTROL
+
+## 1. Inspect the entire real project
+
+Before making major changes, inspect the actual Numeria repository and application.
+
+Determine the real structure, technology stack, entry points, rendering system, scene organization, player controller, camera, physics and collision implementation, asset pipeline, UI, audio, save system, region management, and existing gameplay systems.
+
+Examine the code rather than assuming what it contains.
+
+If the project uses React Three Fiber, Three.js, or another established renderer, understand how the existing architecture works before changing it.
+
+Identify the actual scripts used to install, launch, build, and test the game.
+
+Inspect available assets and determine which are reusable, which need improvement, and which are placeholders.
+
+Find:
+
+- Broken imports.
+- Missing files.
+- Duplicate event handlers.
+- Conflicting movement systems.
+- Unnecessary rendering work.
+- Incorrect object cleanup.
+- Bad collision detection.
+- Inconsistent world coordinates.
+- Unreliable scene transitions.
+- Memory leaks.
+- Audio lifecycle problems.
+- Unstable save-state logic.
+- Broken touch controls.
+- Existing features that appear implemented but do not actually work.
+
+Keep an internal record of the important issues and the changes you make.
+
+## 2. Establish a stable baseline
+
+Launch the game before undertaking a major overhaul whenever the environment permits.
+
+Check that the current version works and note existing errors.
+
+If the game does not launch, repair that problem before piling new features on top.
+
+Use the existing scripts and dependencies. Avoid unnecessary framework replacements.
+
+Do not upgrade half the project's dependencies merely because newer versions exist.
+
+Do not delete functional systems to simplify your work.
+
+## 3. Maintain a working project
+
+Make changes in logical groups.
+
+After each substantial group, run the relevant checks and, where possible, launch the application.
+
+If a change breaks an existing system, fix it before continuing.
+
+Prefer small, verifiable improvements to huge, untested rewrites.
+
+Keep the main branch and working project in a usable state whenever possible.
+
+If Git is available, inspect the current changes before editing and preserve a sensible recovery point when appropriate.
+
+Never overwrite unrelated work without understanding it.
+
+## 4. Work through the entire game
+
+Do not spend all your time on the opening scene.
+
+Inspect every available region, interior, dungeon, character, item, interaction, and transition.
+
+Improve the weakest parts first.
+
+A beautiful starting area cannot compensate for a broken world beyond it.
+
+---
+
+# PART II — THE COMPLETE VISUAL IDENTITY
+
+## 5. Establish one coherent art direction
+
+Numeria should have the charm and readability of an N64-era fantasy adventure.
+
+Use:
+
+- Deliberate low-poly geometry.
+- Distinctive silhouettes.
+- Rich but controlled colors.
+- Simple, readable materials.
+- Carefully composed terrain.
+- Stylized environmental details.
+- Consistent proportions.
+- Attractive lighting.
+- Clear material separation.
+- Recognizable architectural styles.
+- A consistent level of visual detail.
+
+The goal is not to make every model primitive. The goal is to make every model look as though it belongs in the same game.
+
+Avoid the appearance of random assets taken from unrelated games.
+
+Avoid excessively smooth, generic, plastic-looking models.
+
+Avoid photorealistic textures mixed with crude low-poly geometry.
+
+Avoid modern glossy effects that clash with the N64-inspired look.
+
+Avoid making everything blurry in an attempt to imitate old graphics.
+
+The original N64 visual style worked because shapes, colors, lighting, composition, and animation were designed together.
+
+Reproduce those principles with modern technical reliability.
+
+## 6. Build a visual consistency guide
+
+Establish consistent conventions for:
+
+- Character proportions.
+- Head and hand size.
+- Tree height.
+- Doorway dimensions.
+- Building scale.
+- Rock geometry.
+- Grass colors.
+- Water colors.
+- Stone materials.
+- Wood materials.
+- Metal materials.
+- Lighting.
+- Shadow softness.
+- Fog.
+- UI elements.
+- Item icons.
+- Particle effects.
+
+Use the guide when creating or repairing assets.
+
+Do not make every object identical. Consistency means belonging to the same world, not having no variety.
+
+## 7. Fix material quality
+
+Inspect every important material.
+
+Make wood look like wood, stone look like stone, water look like water, and metal look like metal.
+
+Use controlled differences in color, roughness, texture, and geometry.
+
+Correct incorrect normals, broken transparency, z-fighting, and material settings that cause objects to look unexpectedly shiny or dark.
+
+Avoid stretching textures across large objects until they become visibly distorted.
+
+Where vertex colors provide a cleaner low-poly appearance, use them.
+
+Keep materials readable at normal gameplay distances.
+
+## 8. Fix silhouettes before tiny details
+
+At ordinary camera distances, every major object must be recognizable.
+
+If a tree looks like a green blob, improve its shape.
+
+If a castle looks like a stack of cubes, improve its architecture.
+
+If a horse looks like a goat, improve its anatomy and proportions.
+
+If the hero looks like a mannequin, improve the body silhouette, clothing, hair, and pose.
+
+If a dungeon looks like an empty gray box, improve its architecture and composition.
+
+Do not waste hours polishing tiny details that cannot be seen while playing.
+
+## 9. Improve visual depth
+
+Create a convincing sense of distance through layered terrain, distant mountains, silhouettes, carefully controlled atmospheric perspective, and appropriate lighting.
+
+Use foreground objects to frame distant landmarks.
+
+Ensure faraway scenery does not pop into existence abruptly.
+
+Avoid fog so thick that the world disappears.
+
+Make the world look expansive without requiring an enormous number of expensive objects.
+
+## 10. Eliminate visual defects
+
+Inspect for:
+
+- Floating objects.
+- Holes in the ground.
+- Terrain seams.
+- Jagged or inverted normals.
+- Objects intersecting buildings.
+- Doors that do not fit their frames.
+- Trees growing through roofs.
+- Grass covering important paths.
+- Shadows separated from their objects.
+- Flickering surfaces.
+- Incorrect transparency.
+- Unnatural scale.
+- Missing textures.
+- Repeated identical props.
+- Badly fitted equipment.
+- Unfinished placeholder models.
+- Unintentional gaps in walls.
+- Objects that disappear while still visible.
+- Objects that remain visible after being removed.
+
+Fix root causes whenever practical.
+
+---
+
+# PART III — SUN MEADOW AND THE OVERWORLD
+
+## 11. Turn Sun Meadow into a signature location
+
+Sun Meadow should be one of the most memorable parts of Numeria.
+
+Build upon its existing identity and established scenery.
+
+It should contain attractive rolling hills, open grasslands, winding paths, clusters of trees, rocks, streams, a pond, small bridges, fences, animals, distant mountains, cottages, and views toward important destinations.
+
+The landscape should not look like a flat green plane decorated with randomly scattered objects.
+
+Create deliberate terrain shapes.
+
+Make some areas broad and open, some sheltered by trees, and some narrow and mysterious.
+
+Use elevation to create viewpoints, hidden valleys, and paths that disappear behind hills.
+
+Make the field interesting at walking speed and while riding the horse.
+
+## 12. Design memorable landmarks
+
+Give the field a collection of recognizable landmarks.
+
+Possible examples include:
+
+- A distinctive lone tree.
+- A hilltop ruin.
+- A small stone bridge.
+- A pond with a rocky shoreline.
+- A cluster of unusually shaped rocks.
+- An old wooden windmill.
+- A ruined watchtower.
+- A distant castle.
+- A cave entrance.
+- A fenced meadow with sheep.
+- An unusual standing stone.
+- A narrow path between hills.
+- A viewpoint overlooking the village.
+
+Select locations that suit the existing map.
+
+Do not add every idea blindly.
+
+Each landmark should help the player remember where they are or give them a reason to investigate.
+
+## 13. Make the terrain genuinely traversable
+
+Every hill, path, ledge, stream, and cliff must have appropriate collision.
+
+Ensure that the player can walk where the terrain appears walkable and is blocked where the environment appears solid.
+
+Correct the relationship between terrain height and placed objects.
+
+Prevent the player from falling through the map, walking through cliffs, or getting stuck on tiny invisible edges.
+
+If the terrain is procedurally generated, make the generation deterministic where necessary so landmarks, collision, and transitions remain stable.
+
+## 14. Improve paths and natural navigation
+
+Paths should guide the player without forcing them along narrow corridors.
+
+Use changes in terrain, vegetation, fences, lighting, and landmarks to communicate direction.
+
+Provide several meaningful ways to explore an area where the map supports it.
+
+A shortcut should feel useful.
+
+A winding path should have a purpose.
+
+A dead end should ideally reward the player with scenery, a secret, a collectible, or a meaningful discovery.
+
+Do not put an enormous floating arrow over every destination.
+
+## 15. Populate the field intelligently
+
+Create environmental variety without clutter.
+
+Use different grass patches, small flowers, bushes, stones, fallen logs, trees, and occasional props.
+
+Vary tree rotation and silhouette while preserving the visual style.
+
+Use appropriate spacing around roads, buildings, doors, climbing surfaces, and combat areas.
+
+Do not generate random objects directly inside the player's route.
+
+Ensure the horse can navigate the intended riding areas.
+
+## 16. Make distant scenery believable
+
+Mountains, castles, towers, and other landmarks should look attached to the landscape.
+
+Use silhouettes and atmospheric perspective to create distance.
+
+Avoid tiny buildings that suddenly become enormous when approached.
+
+Avoid scenery that appears close but cannot be reached unless it is clearly decorative background scenery.
+
+When a visible landmark is intended to be reachable, provide a plausible route.
+
+## 17. Make the world react subtly
+
+Add small, appropriate environmental reactions:
+
+- Grass reacting to movement.
+- Animals turning their heads.
+- Water ripples.
+- Wind moving foliage.
+- Small birds crossing the sky.
+- Leaves falling in selected areas.
+- Dust around dry paths.
+- Light splashes near shorelines.
+- Environmental particles in caves.
+
+Use restraint. Do not make everything move all the time.
+
+---
+
+# PART IV — OAKSTEAD AND ITS SURROUNDINGS
+
+## 18. Make Oakstead feel inhabited
+
+Oakstead should have the atmosphere of a real fantasy village.
+
+Improve the layout, paths, houses, shopfronts, fences, gardens, central gathering area, signs, and NPC placement.
+
+Make it easy to understand where the player can go.
+
+Give the village a recognizable center and several distinctive corners.
+
+Make houses feel constructed rather than assembled from floating primitives.
+
+## 19. Improve every building
+
+Each building should have:
+
+- A coherent foundation.
+- Walls that meet properly.
+- A believable roof.
+- Appropriate doors.
+- Readable windows.
+- Suitable wood and stone materials.
+- Correct collision.
+- Proper placement on the terrain.
+- A recognizable silhouette.
+
+Use timber beams, roof supports, stone bases, shutters, chimneys, and other details where appropriate.
+
+Do not put all details on every building.
+
+Create variation through building shape, roof color, materials, signs, and surrounding props.
+
+## 20. Make interiors worthwhile
+
+Where interiors exist or are appropriate, make them feel like real spaces.
+
+Use coherent floor and wall geometry, readable lighting, sensible object placement, and suitable entrances.
+
+Add furniture, shelves, tables, beds, tools, fireplaces, or other objects according to the room's purpose.
+
+Objects should be properly scaled and placed.
+
+The player should not arrive inside a wall or face the wrong direction after entering.
+
+If a building has an interior, ensure the entrance and exit work reliably.
+
+## 21. Give shops actual functionality
+
+Shops should have a clear identity.
+
+Where a shop system exists, make buying, selling, dialogue, item displays, currency, and inventory updates work correctly.
+
+If a shop sells an item, the player must receive that item.
+
+Prevent duplicate purchases from repeated button presses.
+
+Make unavailable items visually distinct.
+
+Keep shop menus readable and compatible with desktop and iPad.
+
+Do not build a decorative shop interface that cannot complete a transaction.
+
+## 22. Improve the village's characters
+
+Place NPCs in sensible locations.
+
+Make them face the right direction, use appropriate animations, and interact naturally with the player.
+
+Give important characters recognizable appearances.
+
+Avoid crowding all NPCs into the same tiny area.
+
+Where appropriate, create short walking routes and simple routines.
+
+Keep NPC movement inside valid navigable areas.
+
+## 23. Add environmental storytelling
+
+Show how villagers live through their surroundings.
+
+A farmer might stand near a garden. A carpenter might be near timber. A shopkeeper might stand behind a counter. A guard might patrol a gate.
+
+These details should reinforce the world.
+
+Do not add meaningless animations that conflict with dialogue or important interactions.
+
+---
+
+# PART V — CASTLE, WALLS, GATES, AND DISTANT DESTINATIONS
+
+## 24. Make the castle a true landmark
+
+The castle should be recognizable from the surrounding landscape.
+
+Build an original architectural identity using towers, stone walls, roofs, battlements, banners, arches, and a coherent overall silhouette.
+
+Use proportions that make sense from both far away and nearby.
+
+Avoid castles made of disconnected blocks with no architectural logic.
+
+## 25. Make the moat and drawbridge convincing
+
+If the castle has a moat, give it real water geometry, believable depth, appropriate shorelines, and collision.
+
+If the drawbridge is interactive, make it physically convincing.
+
+The bridge should rotate around its actual hinge or use another deliberate mechanical motion.
+
+Chains should be placed appropriately and animate only when supported by the mechanism.
+
+Make the gate, bridge, and castle entrance operate as a coherent system.
+
+## 26. Improve walls and passages
+
+Walls should look solid and constructed.
+
+Use stones, caps, supports, moss, and vines appropriately.
+
+If a wall has a hole that leads to another area, make it a real passage with a functional transition.
+
+Do not allow the player to pass through decorative sections that should be solid.
+
+Ensure gates, doors, and passages have consistent collision.
+
+---
+
+# PART VI — THE HERO AND CHARACTER SYSTEM
+
+## 27. Rebuild weak character models properly
+
+Inspect the main hero and all important NPCs.
+
+Improve anatomy, proportions, silhouettes, clothing, hair, facial features, and materials.
+
+Keep the low-poly fantasy style.
+
+Avoid generic mannequin faces, random freckles, strange marks, overly realistic skin, distorted noses, mismatched eyes, and plastic-looking hair.
+
+Use simple, readable facial features appropriate to the intended style.
+
+Make the hero recognizable from the front, side, back, and three-quarter view.
+
+## 28. Improve the hero's hair and clothing
+
+Hair should have a clear silhouette and direction.
+
+Clothing should follow the body rather than floating away from it.
+
+Sleeves, gloves, belts, boots, collars, and straps should fit correctly.
+
+Avoid surfaces that intersect badly during movement.
+
+Make the character's outfit readable at normal camera distance.
+
+## 29. Improve facial animation
+
+If the engine supports it, use subtle head turns, blinking, and other simple expressions.
+
+Do not add exaggerated facial movement that clashes with the low-poly style.
+
+During dialogue, the character should face the speaker appropriately.
+
+Keep the face stable and readable.
+
+## 30. Create a complete animation library
+
+Inspect every existing animation and identify missing or broken transitions.
+
+Implement or improve:
+
+- Idle.
+- Walking.
+- Running.
+- Turning.
+- Stopping.
+- Jumping.
+- Falling.
+- Landing.
+- Climbing.
+- Swimming.
+- Sword attacks.
+- Shield blocking.
+- Bow aiming.
+- Bow firing.
+- Bomb placement.
+- Item use.
+- Object lifting.
+- Object carrying.
+- Object throwing.
+- Talking.
+- Interacting.
+- Opening chests.
+- Collecting items.
+- Taking damage.
+- Recovering.
+- Defeat.
+- Mounting a horse.
+- Riding.
+- Dismounting.
+
+Only add animations that fit the supported gameplay systems.
+
+Prevent abrupt snapping between animations.
+
+## 31. Fix animation blending
+
+Movement, combat, and interaction animations should transition cleanly.
+
+Prevent the character from sliding across the floor while standing still.
+
+Prevent the legs from continuing to run after movement stops.
+
+Prevent the sword arm from twisting unnaturally.
+
+Prevent the character from remaining in a damaged pose after recovery.
+
+Use appropriate animation priorities and state transitions.
+
+If the project uses skeletal animation, inspect the actual rig and bone assignments.
+
+If it uses procedural animation, ensure the calculations are stable and consistent.
+
+## 32. Make animation match movement
+
+The character should move through the world in a way that matches the animation.
+
+Do not let the character's legs run while the collision body remains stationary.
+
+Do not let the character glide when the walking animation is slow.
+
+Synchronize footstep timing with actual movement and terrain.
+
+The character should turn and stop in a believable way without making controls sluggish.
+
+## 33. Prevent idle animation problems
+
+The hero should not make the entire world appear to bob or breathe.
+
+Keep idle movement subtle.
+
+Ensure camera movement is independent of unnecessary body animation.
+
+Avoid constant exaggerated head movement.
+
+---
+
+# PART VII — MOVEMENT, CAMERA, AND PHYSICS
+
+## 34. Make ordinary movement excellent
+
+Inspect the complete movement controller.
+
+Improve acceleration, deceleration, rotation, jumping, collision, slopes, and stopping.
+
+The player should feel responsive rather than slippery or robotic.
+
+Make walking and running speeds appropriate for the size of the world.
+
+Do not change movement speeds arbitrarily without testing how they affect the map.
+
+## 35. Create a dependable jump system
+
+Make jumping consistent.
+
+Use proper ground detection, jump timing, vertical velocity, landing detection, and collision.
+
+Prevent double-jumping unless intentionally supported.
+
+Prevent repeated jumps from one held input.
+
+Make the player land correctly on platforms and slopes.
+
+Ensure falling does not leave the character stuck in an airborne animation.
+
+## 36. Improve collision
+
+The player must collide correctly with walls, rocks, doors, cliffs, buildings, and other solid objects.
+
+Use suitable collision shapes instead of relying on unnecessarily complicated render geometry.
+
+Prevent the player from getting stuck inside corners.
+
+Prevent small decorative objects from blocking the player unless that behavior is intentional.
+
+Ensure collision shapes update when doors open, rocks break, or objects move.
+
+## 37. Improve the third-person camera
+
+Create a stable camera that follows the player naturally.
+
+Avoid excessive smoothing, sudden jumps, jitter, and clipping.
+
+Use sensible distance and height.
+
+Handle walls, narrow passages, low ceilings, and slopes.
+
+Keep the player visible during combat.
+
+Provide appropriate camera behavior while riding a horse.
+
+Restore control cleanly after dialogue or special events.
+
+## 38. Improve camera framing
+
+Use the camera to help communicate the world.
+
+Important landmarks should be visible when appropriate.
+
+Avoid positioning the camera so that buildings, trees, or walls constantly obscure the player.
+
+When the player is near an interactive object, make sure the object and character can both be seen.
+
+Do not force cinematic camera movement for every ordinary action.
+
+## 39. Add useful target interaction
+
+If the architecture supports target locking or focus, make it reliable.
+
+The player should be able to focus on an appropriate NPC, enemy, or object.
+
+Show a clear indication of the current target.
+
+Prevent targeting through walls or choosing an irrelevant object behind the player.
+
+Release the target cleanly when it disappears or becomes invalid.
+
+Do not force target locking into situations where free camera movement is more useful.
+
+## 40. Make all input states recover correctly
+
+Inspect keyboard, controller, mouse, and touch input handling.
+
+Ensure movement keys are released when menus open, dialogue begins, a scene changes, or the application loses focus.
+
+Prevent stuck inputs.
+
+Prevent one press from triggering several interactions.
+
+Ensure the player cannot accidentally attack repeatedly while trying to select a menu option.
+
+---
+
+# PART VIII — EVERYDAY ENVIRONMENTAL INTERACTIONS
+
+## 41. Build a consistent interaction framework
+
+Use a reusable system for interacting with objects where appropriate.
+
+Objects should be able to declare which actions they support.
+
+The system should detect nearby valid objects, select the most appropriate target, show the correct prompt, and invoke the correct interaction.
+
+Avoid creating separate, conflicting interaction logic for every object.
+
+Do not let prompts appear through walls.
+
+Prevent an object on the other side of a room from becoming the active interaction target.
+
+## 42. Treasure chests
+
+Make chests physical objects with actual lids, hinges, opening animations, sounds, and reward logic.
+
+Create appropriate visual variation for different kinds of treasure.
+
+The player should receive the reward exactly once.
+
+Save opened states when appropriate.
+
+Prevent duplicate rewards, broken lid positions, and repeated opening animations.
+
+## 43. Pots and crates
+
+Create breakable containers with believable low-poly construction.
+
+When broken, they should produce appropriate sounds and brief debris effects.
+
+Rewards should spawn only when the container is actually destroyed.
+
+Remove collision when the object is destroyed.
+
+Avoid leaving invisible barriers or endless particle effects.
+
+## 44. Grass cutting
+
+Make grass cuttable where intended.
+
+Use recognizable grass-clump models.
+
+Implement sword interaction, visible cutting, sound, particles, and correct state changes.
+
+Prevent the grass from immediately reappearing unless intended.
+
+Ensure grass collision does not remain after the blades are removed.
+
+Balance rewards so that cutting every clump is not required for progression.
+
+## 45. Bushes and plants
+
+Allow suitable bushes to be cut or interacted with.
+
+Use clear silhouettes to distinguish destructible plants from decorative vegetation where necessary.
+
+Make the interaction produce a coherent visual and audio response.
+
+Avoid leaving invisible collision after destruction.
+
+## 46. Bombable rocks and cracked walls
+
+Create recognizable visual clues.
+
+Implement actual bomb placement, fuse timing, explosion radius, collision checks, destructible states, and rewards.
+
+Make explosions affect eligible nearby objects without passing through walls incorrectly.
+
+Reveal a real entrance when a wall is destroyed.
+
+Do not create a secret entrance that leads to an empty void.
+
+## 47. Movable blocks and crates
+
+Make pushable objects obey sensible movement constraints.
+
+Prevent them from sliding forever, clipping through walls, or sinking into the ground.
+
+Provide appropriate animations and sounds.
+
+Use movable objects to support meaningful puzzles.
+
+## 48. Switches, levers, and pressure plates
+
+Create consistent activation rules.
+
+Switches should physically move or change state.
+
+Levers should have a visible movement.
+
+Pressure plates should respond to appropriate weights or objects.
+
+Doors and bridges should respond to the correct mechanisms.
+
+Save puzzle states when necessary.
+
+Prevent a switch from activating repeatedly every frame.
+
+## 49. Doors, locks, and keys
+
+Doors should have appropriate frames, hinges, handles, collision, and animations.
+
+Locked doors should require the correct conditions.
+
+Keys should be consumed or retained according to the game's intended rules.
+
+Door state must remain consistent after transitions or reloads.
+
+Avoid doors that look open but still block the player.
+
+## 50. Pickups and collectibles
+
+Make collectible items easy to recognize.
+
+Use appropriate collection animations, sounds, and feedback.
+
+Prevent rewards from being collected multiple times.
+
+Ensure the inventory actually updates.
+
+Use sensible placement so items do not float or become trapped in walls.
+
+## 51. Hidden passages
+
+Create real passages behind appropriate obstacles.
+
+Use correct geometry, lighting, collision, transitions, and destination placement.
+
+If an opening is visible from the outside, ensure its interior does not reveal an unfinished void.
+
+Make the player able to return unless the passage is deliberately one-way.
+
+## 52. Environmental reactions
+
+Where appropriate, allow objects to react to attacks, explosions, water, fire, movement, or other supported mechanics.
+
+Keep reactions predictable and consistent.
+
+Do not implement complicated physics for decorative objects if simple scripted movement produces a more stable result.
+
+---
+
+# PART IX — CLIMBING, LEDGES, AND TRAVERSAL
+
+## 53. Ladders
+
+Make ladders physically aligned with the surface they connect to.
+
+Implement correct detection, attachment, animation, climbing speed, and dismounting.
+
+The player must not climb invisible space next to the ladder.
+
+Ensure the top and bottom transitions work.
+
+## 54. Vines
+
+Make climbable vines visible and attached to suitable surfaces.
+
+Only designated vines should be climbable.
+
+The player should align with the surface and move predictably.
+
+Prevent the character from climbing through walls or drifting sideways.
+
+Add suitable hand and foot animation.
+
+## 55. Ledges and climbing transitions
+
+If supported, allow the player to climb over suitable ledges.
+
+Make the transition deliberate and collision-safe.
+
+Do not allow arbitrary climbing on every vertical wall.
+
+Use recognizable geometry to indicate intended traversal.
+
+## 56. Ropes, bridges, and narrow crossings
+
+Where the game contains ropes or narrow bridges, ensure movement is reliable.
+
+Prevent the player from falling because of tiny collision gaps.
+
+Make bridges physically connected to their supports.
+
+Use suitable movement rules for narrow crossings where necessary.
+
+## 57. Traversal puzzles
+
+Combine traversal with environmental clues.
+
+A ladder might lead to a switch. Vines might lead to a hidden ledge. A bridge might provide access to a new area.
+
+Do not add traversal objects that have no purpose unless they contribute meaningfully to the scenery.
+
+---
+
+# PART X — THE HORSE AND RIDING EXPERIENCE
+
+## 58. Build a convincing horse model
+
+The horse should have coherent anatomy, including its head, neck, torso, legs, mane, tail, ears, and saddle.
+
+Avoid a horse that resembles a goat, dog, snake, or blocky toy.
+
+Use an original low-poly fantasy style that fits the game.
+
+Make the model look good from normal gameplay distances.
+
+## 59. Fit the saddle correctly
+
+The saddle must sit on the horse's back.
+
+Straps should align with the body where practical.
+
+The rider should sit on the saddle rather than floating above it or clipping into the horse.
+
+Correct the rider's leg placement, posture, and orientation.
+
+Keep equipment attached correctly as the horse moves.
+
+## 60. Implement proper mounting and dismounting
+
+Mounting should be a visible action.
+
+The player should approach the horse, trigger the action, perform the animation, and arrive at the correct riding position.
+
+Dismounting should restore the player's normal movement and collision.
+
+Prevent the player and horse from occupying impossible positions during transitions.
+
+## 61. Improve horse locomotion
+
+Implement or refine walking, trotting, and galloping where supported.
+
+Use gait animations appropriate to movement speed.
+
+Make turning and stopping believable.
+
+Avoid instant sideways movement or unnatural rotations.
+
+Keep the horse grounded on terrain.
+
+## 62. Make riding useful
+
+Allow the horse to make appropriate areas easier and more enjoyable to explore.
+
+Provide responsive controls and sensible acceleration.
+
+Prevent the horse from clipping through large obstacles.
+
+Do not allow it to enter narrow tunnels or climb stairs if the model cannot physically fit.
+
+If the game has a stamina or carrot meter, make it readable and functional.
+
+## 63. Add horse sounds
+
+Synchronize hoof sounds with actual footfalls and gait.
+
+Add occasional original horse sounds where appropriate.
+
+Prevent hoof sounds from continuing when the horse stops.
+
+Avoid excessive repetition.
+
+## 64. Ensure the horse and rider form one coherent system
+
+The rider must follow the horse's position and rotation correctly.
+
+The saddle must remain aligned.
+
+The camera should behave appropriately while mounted.
+
+Dismounting should restore the player controller without leaving hidden riding state active.
+
+Test the complete sequence rather than inspecting the horse model alone.
+
+---
+
+# PART XI — WATER, SWIMMING, AND UNDERWATER SPACES
+
+## 65. Improve water rendering
+
+Make water visually distinct from grass, glass, and colored floors.
+
+Use coherent color, surface movement, lighting, highlights, and shorelines.
+
+Avoid excessive transparency that makes depth impossible to judge.
+
+Avoid neon-blue surfaces.
+
+## 66. Make water meet the terrain correctly
+
+Prevent gaps between the water and shoreline.
+
+Ensure terrain does not unexpectedly protrude through the surface.
+
+Create suitable shallow and deep areas where supported.
+
+Keep water surfaces at intentional heights.
+
+## 67. Implement water interaction
+
+Where swimming exists, improve entry, exit, buoyancy, movement, and collision.
+
+The player should not walk through deep water as though it were grass.
+
+Add appropriate splashes and sounds.
+
+Make the character return to normal movement reliably after leaving water.
+
+## 68. Underwater gameplay
+
+If supported, improve underwater visibility, lighting, movement, and collision.
+
+Use suitable visual effects without obscuring hazards or objectives.
+
+If special equipment is required, make that requirement clear through the game's established progression.
+
+Do not build an elaborate underwater system that cannot be tested or integrated with the existing game.
+
+## 69. Water-based puzzles
+
+Use water levels, floating objects, channels, or underwater routes when they fit the game.
+
+Ensure puzzle state, collision, and water visuals agree.
+
+Do not allow the player to solve a puzzle by clipping through the environment.
+
+---
+
+# PART XII — COMBAT, WEAPONS, AND ENEMIES
+
+## 70. Sword combat
+
+Improve sword geometry, grip, attack animations, hit detection, and impact feedback.
+
+Support appropriate attacks based on the existing controller.
+
+Use deliberate attack timing and sensible recovery.
+
+Prevent hits from registering before the weapon reaches the target.
+
+Avoid hitboxes that extend far beyond the visible sword.
+
+## 71. Shield combat
+
+Make the shield look correctly attached to the arm.
+
+Give blocking an appropriate animation and clear feedback.
+
+Ensure blocks work only under the intended conditions.
+
+Make successful blocks distinguishable from attacks that get through.
+
+## 72. Bow and arrows
+
+Make the bow visibly follow the character's hands.
+
+Implement appropriate aiming and firing animations.
+
+Ensure arrows travel along a consistent trajectory and interact with eligible targets.
+
+Prevent arrows from appearing in impossible positions.
+
+Make ammunition and item selection behave consistently.
+
+## 73. Bombs
+
+Bombs should be actual gameplay objects.
+
+Implement placement, fuse timing, explosion, effects, collision, damage, and destruction logic.
+
+Make bombs readable and predictable.
+
+Prevent infinite bomb spawning or explosions triggered repeatedly from one input.
+
+## 74. Returning projectiles and special tools
+
+If the game supports a boomerang or another returning item, make its movement, target interaction, return path, and recovery reliable.
+
+Give each special item a distinctive role.
+
+Avoid implementing several nearly identical items without meaningful differences.
+
+## 75. Enemy intelligence
+
+Create readable enemy behaviors.
+
+Enemies should be able to patrol, detect the player, approach, attack, recover, retreat, or return to their original area where appropriate.
+
+Prevent enemies from attacking through walls.
+
+Prevent them from jittering, spinning, or becoming stuck.
+
+Use simple, robust AI rather than unnecessarily complicated behavior.
+
+## 76. Enemy animation
+
+Give enemies clear idle, movement, attack, damage, and defeat animations.
+
+Match sound effects to animation events.
+
+Ensure attack poses correspond to actual damage windows.
+
+Do not allow defeated enemies to continue moving or attacking.
+
+## 77. Enemy variety
+
+Improve existing enemies before adding many new ones.
+
+Where appropriate, create different enemy roles: fast attackers, slow heavy enemies, defensive enemies, ranged attackers, or puzzle-specific creatures.
+
+Use original Numeria designs.
+
+Make silhouettes and behavior distinguishable without relying only on color changes.
+
+## 78. Boss encounters
+
+Where boss systems exist, make bosses distinct from normal enemies.
+
+Use a memorable arena, readable attacks, vulnerability windows, clear feedback, and a satisfying conclusion.
+
+Tie the boss to the environment and dungeon mechanics.
+
+Make the boss beatable using intended controls.
+
+Ensure victory updates the correct progression state.
+
+## 79. Combat rewards
+
+Give enemies appropriate defeat feedback and rewards.
+
+Avoid random reward explosions.
+
+Prevent repeated reward spawning from one defeated enemy.
+
+Make combat worthwhile without requiring unnecessary grinding.
+
+---
+
+# PART XIII — DUNGEONS AND INTERIOR DESIGN
+
+## 80. Give every dungeon its own identity
+
+Dungeons must not all be identical rooms with different colored lights.
+
+Each should have a distinctive architectural style, atmosphere, palette, puzzle language, and progression.
+
+Use the existing story and world to determine appropriate themes.
+
+Possible themes include overgrown ruins, water-filled chambers, heat and fire, darkness, ancient stone, and magical mathematical trials.
+
+These are options, not a requirement to create all of them immediately.
+
+## 81. Improve room composition
+
+Every room should have a clear purpose.
+
+Use coherent geometry, pillars, platforms, corridors, bridges, stairs, gates, doors, and landmarks as appropriate.
+
+Avoid giant empty rooms unless emptiness is intentionally part of the atmosphere.
+
+Avoid rooms so cluttered that the player cannot understand the layout.
+
+## 82. Design meaningful dungeon progression
+
+A well-designed dungeon should introduce its environment, teach its mechanics, challenge the player, reward observation, and build toward a climax.
+
+Use keys, switches, movable objects, special items, and environmental changes where appropriate.
+
+Ensure every required puzzle can actually be solved.
+
+## 83. Make doors and keys reliable
+
+Track lock states correctly.
+
+Ensure keys are consumed or retained according to the intended rules.
+
+Do not allow locked doors to open from the wrong switch.
+
+Do not allow a puzzle to become impossible because an object moved into an inaccessible location.
+
+## 84. Build visual clues into puzzles
+
+Use markings, object placement, lighting, symbols, environmental architecture, and NPC hints.
+
+The player should be able to reason about what to do.
+
+Do not rely on invisible triggers without any indication.
+
+## 85. Make dungeon rewards meaningful
+
+A reward should help the player progress, improve their abilities, unlock an area, complete a quest, or provide another understandable benefit.
+
+Show the discovery clearly.
+
+Update the inventory and save state correctly.
+
+## 86. Polish dungeon entrances and exits
+
+Ensure transitions work from both directions.
+
+Place the player at a safe destination.
+
+Restore the camera and controls.
+
+Prevent duplicate scene loading.
+
+Make entrances recognizable and visually connected to the world.
+
+---
+
+# PART XIV — MATH AND ADVENTURE PROGRESSION
+
+## 87. Keep Numeria's math integrated into the world
+
+Numeria is not supposed to lose its own identity while gaining Zelda-style immersion.
+
+Make math part of the adventure.
+
+Use number locks, spatial reasoning, patterns, sequences, measurements, symbols, and other suitable mathematical mechanics.
+
+Puzzles should belong to their environment.
+
+## 88. Make puzzles understandable
+
+Give the player clues.
+
+Introduce new mechanics in manageable steps.
+
+Allow experimentation when it is safe and sensible.
+
+Use NPC hints or environmental explanations where appropriate.
+
+Do not make the player solve an unrelated worksheet every few minutes.
+
+## 89. Connect math to physical mechanisms
+
+Where appropriate, use mathematical solutions to operate real in-world mechanisms.
+
+A correct solution might open a door, activate a bridge, reveal a passage, change a water level, or unlock a reward.
+
+The visual result must match the logical result.
+
+## 90. Preserve difficulty and progression
+
+Do not make every puzzle trivial.
+
+Do not make every puzzle require guessing.
+
+Build from simpler mechanics toward combinations of previously learned ideas.
+
+Test solutions and reset behavior.
+
+## 91. Reward learning
+
+Use appropriate feedback when the player succeeds.
+
+When the player fails, provide enough information to understand the mistake without automatically giving away the complete solution.
+
+Keep the experience adventurous.
+
+---
+
+# PART XV — MUSIC, SOUND, AND ATMOSPHERE
+
+## 92. Build an original musical identity
+
+Numeria needs its own memorable musical themes.
+
+Create original compositions inspired by the emotional qualities of classic adventure-game music.
+
+Use appropriate instruments such as flute, trumpet, strings, piano, plucked instruments, and gentle percussion where available.
+
+Do not copy copyrighted Zelda melodies.
+
+## 93. Give regions distinct soundscapes
+
+Create suitable original music and ambience for the village, overworld, forest, caves, dungeons, interiors, and major encounters.
+
+Not every location needs continuous music.
+
+Silence and subtle ambience can be useful in mysterious areas.
+
+## 94. Improve music transitions
+
+Music should change naturally when the player enters another region or begins a special encounter.
+
+Prevent abrupt restarts, overlapping tracks, repeated loops that become irritating, and music that continues after an area unloads.
+
+Use fades where appropriate.
+
+## 95. Create a complete sound-effect library
+
+Audit missing or weak sounds for:
+
+- Footsteps.
+- Grass movement.
+- Stone movement.
+- Wooden floors.
+- Water.
+- Sword swings.
+- Sword impacts.
+- Shield blocks.
+- Enemy attacks.
+- Enemy damage.
+- Enemy defeat.
+- Chests.
+- Collectibles.
+- Doors.
+- Keys.
+- Switches.
+- Levers.
+- Ladders.
+- Climbing.
+- Bombs.
+- Explosions.
+- Breaking objects.
+- Moving blocks.
+- Horse movement.
+- NPC interactions.
+- UI selection.
+- UI confirmation.
+- Magical effects.
+- Secret discoveries.
+- Scene transitions.
+
+Use appropriate sounds for the action and material.
+
+## 96. Synchronize sounds with animations
+
+Play sounds when the relevant event occurs.
+
+A footstep should match the foot reaching the ground.
+
+A sword impact should match contact.
+
+A switch sound should occur when it activates.
+
+A chest sound should correspond to the lid's movement.
+
+Prevent sounds from firing every frame.
+
+## 97. Improve audio mixing
+
+Use sensible volume levels and avoid clipping.
+
+Vary repeated sounds where practical.
+
+Use spatial positioning if the existing engine supports it.
+
+Prevent audio from continuing after an object or scene is removed.
+
+Respect browser autoplay restrictions.
+
+## 98. Make discoveries sound exciting
+
+Important rewards, secret passages, and major puzzle completions should have distinctive original audio cues.
+
+Keep the effects brief and appropriate.
+
+Avoid excessively loud sounds or repetitive victory jingles.
+
+---
+
+# PART XVI — MUSICAL INSTRUMENT AND MAGICAL INTERACTIONS
+
+## 99. Improve the musical instrument
+
+If Numeria includes an instrument, give it a proper model, usable controls, and appropriate animation.
+
+Notes should correspond to the player's input.
+
+The instrument should not be a decorative object with no sound.
+
+## 100. Create reliable song recognition
+
+If the game includes songs, implement a predictable input and recognition system.
+
+Give feedback for correct and incorrect sequences.
+
+Prevent repeated inputs from being counted several times unintentionally.
+
+Make the interface clear enough that players understand how to play.
+
+## 101. Make songs affect the world
+
+Where appropriate, original melodies can activate mechanisms, reveal hidden passages, communicate with creatures, or influence environmental puzzles.
+
+The effect should be visible and reliable.
+
+Do not activate a secret merely because the player happens to play a similar random sequence unless that is the intended design.
+
+---
+
+# PART XVII — THE INVENTORY, BACKPACK, AND INTERFACE
+
+## 102. Make the inventory feel like part of the adventure
+
+Use a consistent visual design.
+
+Keep item slots readable and compact.
+
+Use clear icons and appropriate feedback.
+
+Avoid modern dashboard styling that clashes with the world.
+
+## 103. Make every displayed item real
+
+If an item appears in the inventory, verify that it has a valid state and intended behavior.
+
+Do not show fake item slots that cannot be used.
+
+Make selection, equipping, using, collecting, and consuming items consistent.
+
+## 104. Improve the HUD
+
+Polish health, resource meters, item slots, interaction prompts, and any existing quest indicators.
+
+Use clear spacing and readable contrast.
+
+Avoid covering the center of the screen.
+
+## 105. Make controls contextual
+
+Show relevant actions when the player approaches an appropriate object.
+
+Examples include talking, opening, climbing, grabbing, mounting, entering, and activating.
+
+Do not display all possible controls permanently.
+
+Hide prompts when the object is no longer valid.
+
+## 106. Improve pause and settings menus
+
+Ensure the pause menu works reliably.
+
+Provide sensible settings where supported.
+
+Make returning to the game restore the correct state.
+
+Prevent menus from leaving movement or attack inputs active.
+
+## 107. Make desktop and iPad controls work
+
+Check screen scaling, touch target size, input responsiveness, aspect ratio, and menu navigation.
+
+Avoid tiny controls that are difficult to tap.
+
+Avoid giant permanent controls that obscure gameplay.
+
+Keep keyboard and touch behavior consistent.
+
+## 108. Improve loading and transition screens
+
+Use clean transitions where necessary.
+
+Avoid long blank screens.
+
+Prevent the player from interacting with a half-loaded scene.
+
+Restore the correct camera, controls, audio, and world state afterward.
+
+---
+
+# PART XVIII — SAVING, QUESTS, AND WORLD STATE
+
+## 109. Make progress persist correctly
+
+Inspect the existing save system.
+
+Preserve important progression, including collected items, opened chests, completed puzzles, unlocked areas, defeated bosses, and relevant quest states.
+
+Save the correct data at sensible points.
+
+## 110. Prevent state corruption
+
+Do not save transient animation frames or incomplete object states that make the world impossible to continue.
+
+Use appropriate defaults when older saves lack new fields.
+
+Handle invalid or missing save data gracefully.
+
+## 111. Prevent duplicate rewards
+
+Ensure that a chest, enemy, quest, or collectible cannot grant the same one-time reward repeatedly.
+
+Test reloading and revisiting areas.
+
+## 112. Make quests understandable
+
+Use the existing quest system where possible.
+
+Give the player clear information about important objectives without overwhelming the screen.
+
+Update quest state only when the appropriate condition is fulfilled.
+
+Do not mark quests complete just because the player enters the relevant room.
+
+## 113. Make world changes consistent
+
+If a bridge opens, a wall breaks, a door unlocks, or a boss is defeated, ensure the change persists as intended.
+
+Keep visuals, collision, progression, and save state synchronized.
+
+---
+
+# PART XIX — REGION TRANSITIONS AND WORLD CONNECTIVITY
+
+## 114. Make the world feel connected
+
+Every doorway, cave entrance, tunnel, wall opening, and region transition must work coherently.
+
+Use sensible transitions.
+
+Ensure destinations exist and have correct entry positions.
+
+## 115. Preserve player orientation
+
+When moving between connected areas, place the player at an appropriate position and orientation.
+
+Avoid spawning inside walls or facing the wrong direction.
+
+## 116. Prevent transition loops
+
+Ensure the player cannot repeatedly trigger both sides of a doorway or teleport back and forth between areas.
+
+Use appropriate trigger logic and transition state.
+
+## 117. Make loading reliable
+
+If regions load asynchronously, prevent the player from entering incomplete scenes.
+
+Clean up old scene resources appropriately.
+
+Keep important world state consistent across region boundaries.
+
+---
+
+# PART XX — LIGHTING, WEATHER, AND TIME
+
+## 118. Improve lighting
+
+Use lighting to create depth and mood.
+
+The village should feel welcoming, forests sheltered, caves enclosed, and dungeons mysterious.
+
+Use suitable light sources and controlled contrast.
+
+Avoid overly dark scenes that hide essential gameplay.
+
+## 119. Improve shadows
+
+Use appropriate shadow quality for the project's performance budget.
+
+Prevent detached shadows, flickering, and shadows that appear through solid objects.
+
+Do not enable expensive shadow effects on every object without testing performance.
+
+## 120. Improve atmospheric perspective
+
+Use restrained fog or distance fading to integrate distant scenery.
+
+Keep important landmarks visible.
+
+Avoid making the entire world gray or washed out.
+
+## 121. Weather and time of day
+
+If the game already has weather or a time system, polish it.
+
+If the architecture can support it reliably, consider subtle daylight variation, nighttime lighting, wind, or light rain.
+
+Make sure lighting changes do not interfere with visibility or puzzle readability.
+
+Do not sacrifice essential systems for an elaborate weather simulation.
+
+---
+
+# PART XXI — ACCESSIBILITY AND PLAYABILITY
+
+## 122. Make the game understandable
+
+Players should understand basic controls and important mechanics.
+
+Use concise prompts, clear visual clues, and appropriate tutorials.
+
+Do not fill the screen with permanent instructions.
+
+## 123. Support different screen sizes
+
+Check desktop and iPad layouts.
+
+Ensure the camera, HUD, menus, and interaction prompts adapt appropriately.
+
+Prevent interface elements from extending beyond the visible screen.
+
+## 124. Make interaction forgiving but fair
+
+Use reasonable interaction distances.
+
+Avoid requiring pixel-perfect positioning for ordinary objects.
+
+Do not allow the player to activate objects from across the room.
+
+Make the interaction target visible and predictable.
+
+## 125. Improve failure recovery
+
+If the player falls, dies, or becomes stuck, provide a reliable recovery path.
+
+Prevent loss of important progression.
+
+Ensure respawning restores the correct controls and camera.
+
+---
+
+# PART XXII — PERFORMANCE AND TECHNICAL QUALITY
+
+## 126. Keep the frame rate stable
+
+Inspect expensive rendering, excessive geometry, repeated material creation, unnecessary updates, and particle counts.
+
+Optimize the actual bottlenecks rather than blindly simplifying everything.
+
+## 127. Clean up resources
+
+Dispose of resources when they are no longer needed where required by the engine.
+
+Remove event listeners and animation loops properly.
+
+Avoid memory leaks from repeated scene transitions.
+
+## 128. Use efficient environment systems
+
+Reuse materials and compatible assets.
+
+Use appropriate instancing or batching where beneficial and supported.
+
+Do not sacrifice important visual variety for optimization if the scene is already performing well.
+
+## 129. Avoid per-frame inefficiencies
+
+Inspect frequently executed code.
+
+Avoid unnecessary allocations, repeated searches through large object collections, and needless state updates on every frame.
+
+Use appropriate update mechanisms for the existing engine.
+
+## 130. Keep code understandable
+
+Use reusable components and clear responsibilities.
+
+Avoid duplicating the same interaction logic in many unrelated files.
+
+Do not build an overly complicated framework for a simple feature.
+
+Document important non-obvious behavior.
+
+## 131. Maintain compatibility
+
+Preserve the project's established build and launch workflow.
+
+Avoid unnecessary dependencies.
+
+If a dependency is required, verify that it installs and works in the current environment.
+
+---
+
+# PART XXIII — A COMPLETE QUALITY-ASSURANCE PROGRAM
+
+## 132. Test the complete opening sequence
+
+Verify that the game launches, renders correctly, accepts input, and allows the player to begin playing.
+
+Check for obvious visual defects immediately.
+
+## 133. Test the player controller
+
+Test walking, running, turning, stopping, jumping, falling, landing, and interaction.
+
+Check that movement and camera behavior remain stable near walls and on slopes.
+
+## 134. Test every major interaction
+
+Test chests, doors, switches, ladders, vines, breakable objects, movable blocks, and other supported mechanics.
+
+Verify the visible result, collision, sound, and saved state.
+
+## 135. Test every item
+
+For each usable item, verify its actual behavior.
+
+Do not count a button lighting up as a successful implementation.
+
+## 136. Test combat
+
+Verify attack timing, collision, enemy health, damage feedback, death states, rewards, and recovery.
+
+## 137. Test horse riding
+
+Mount, ride, turn, stop, cross intended terrain, and dismount.
+
+Check rider placement, saddle alignment, hoof sounds, camera behavior, and collision.
+
+## 138. Test region transitions
+
+Enter and leave buildings, caves, and dungeons.
+
+Check destination position, camera orientation, input state, audio, and saved progression.
+
+## 139. Test the inventory and UI
+
+Verify that all controls respond correctly.
+
+Check that the interface does not interfere with movement.
+
+Test different aspect ratios and touch controls.
+
+## 140. Test saving and reloading
+
+Collect an item, open a chest, solve a puzzle, and change an appropriate world state.
+
+Reload and verify the expected result.
+
+## 141. Test performance
+
+Observe the game during normal movement, complex scenes, combat, and transitions.
+
+Look for major frame drops, memory leaks, or runaway effects.
+
+## 142. Test actual gameplay, not just code
+
+A function that exists does not prove the feature works.
+
+A model that renders does not prove it is correctly placed.
+
+A button that responds does not prove the resulting action is correct.
+
+Test the complete experience whenever tools permit.
+
+If a feature cannot be tested interactively, state that limitation honestly.
+
+---
+
+# PART XXIV — THE AUTOMATIC IMPROVEMENT LOOP
+
+This section is one of the most important instructions in the entire mission.
+
+After completing any major group of changes, perform another quality pass.
+
+### Pass A: Observe
+
+Inspect the actual game or available runtime output.
+
+Identify what looks wrong, what feels wrong, what is missing, and what is inconsistent.
+
+### Pass B: Prioritize
+
+Choose the highest-impact issues.
+
+Do not focus on tiny cosmetic improvements while major movement or collision problems remain.
+
+### Pass C: Implement
+
+Modify the actual code, assets, materials, animations, sounds, or scene configuration.
+
+Do not substitute a written suggestion for implementation.
+
+### Pass D: Test
+
+Run the application and test the affected systems.
+
+Check surrounding systems for regressions.
+
+### Pass E: Repair
+
+Fix errors caused by the changes.
+
+Do not ignore a broken build or hide a console error.
+
+### Pass F: Polish
+
+Improve timing, consistency, responsiveness, and visual quality.
+
+### Pass G: Repeat
+
+Find the next weakest area and continue.
+
+Do not end the task after one successful pass.
+
+Do not stop merely because the first version looks better.
+
+Repeat until the available environment genuinely prevents additional useful work.
+
+---
+
+# PART XXV — HOW TO DECIDE WHAT TO DO NEXT
+
+Use this priority system, adapting it to the actual state of the game.
+
+## Highest priority: The foundation
+
+Fix broken builds, player controls, camera behavior, collision, rendering, and serious stability issues.
+
+## Next: The entire game's visual identity
+
+Improve the hero, terrain, environment, architecture, lighting, materials, and animation consistency.
+
+## Next: The core adventure loop
+
+Improve exploration, interactions, rewards, items, NPCs, and environmental puzzles.
+
+## Next: Major gameplay systems
+
+Improve combat, enemies, horse riding, dungeons, and progression.
+
+## Next: Atmosphere and presentation
+
+Improve music, sound, environmental reactions, transitions, and UI.
+
+## Next: Content depth
+
+Add meaningful secrets, optional challenges, new interactions, and carefully chosen locations.
+
+## Final: Repeated polish
+
+Fix small defects, improve timing, verify performance, and retest the game.
+
+Do not follow this priority order blindly if an important blocker requires immediate attention.
+
+---
+
+# PART XXVI — STRICT IMPLEMENTATION RULES
+
+1. Work on the actual Numeria project.
+2. Preserve existing working features.
+3. Inspect before changing architecture.
+4. Implement rather than merely suggest.
+5. Do not create fake gameplay.
+6. Do not claim untested features work.
+7. Do not replace the game with a mockup.
+8. Do not remove functionality just to simplify development.
+9. Do not create unnecessary dependencies.
+10. Do not leave serious known bugs unaddressed when they can reasonably be fixed.
+11. Do not spend the entire task on one region.
+12. Do not add dozens of unfinished features while core systems remain broken.
+13. Do not fill the world with meaningless clutter.
+14. Do not make the visuals overly realistic if that clashes with the art direction.
+15. Do not make everything blurry to imitate the N64.
+16. Do not copy proprietary game assets or music.
+17. Do not break the existing story or math progression.
+18. Do not leave invisible collision after destroying an object.
+19. Do not allow duplicate rewards.
+20. Do not let audio or particle effects run forever.
+21. Do not leave controls stuck after dialogue or transitions.
+22. Do not report a successful test without evidence.
+23. Do not stop after writing a plan.
+24. Do not stop after the first successful build.
+25. Do not stop while there is still time to perform a clearly valuable next step.
+
+If you reach an actual limitation, investigate alternatives before giving up.
+
+If an asset is missing, create an appropriate original replacement if feasible.
+
+If a system is too complicated to implement fully, create a smaller, functional, well-integrated version rather than a fake placeholder.
+
+If you cannot use a particular testing tool, use the strongest available alternative and accurately describe the limitation.
+
+---
+
+# PART XXVII — THE EXTRAORDINARY DETAILS PASS
+
+Once the fundamental systems are in good shape, inspect the game again specifically for details that distinguish a memorable adventure from an ordinary 3D game.
+
+Consider these categories.
+
+### Physical presence
+
+Do objects appear to have weight?
+
+Do doors have hinges?
+
+Do crates sit on the ground?
+
+Do rocks have convincing contact with the terrain?
+
+Does the horse's saddle fit?
+
+Does the character hold the sword correctly?
+
+Do items remain attached to the correct hand?
+
+### Environmental logic
+
+Do paths lead somewhere?
+
+Are ladders attached to useful surfaces?
+
+Are fences placed where people would actually use them?
+
+Are trees positioned naturally?
+
+Does the castle have a plausible entrance?
+
+Do rivers meet the terrain properly?
+
+Are caves dark enough to feel enclosed but still playable?
+
+### Feedback
+
+Can the player tell when an action succeeds?
+
+Does an object react visibly?
+
+Does a switch remain activated?
+
+Does a reward appear at the right time?
+
+Does the audio match the action?
+
+Does the UI communicate the result?
+
+### Visual storytelling
+
+Can the player tell which locations are important?
+
+Do unusual objects suggest possible secrets?
+
+Do buildings communicate their purpose?
+
+Do NPCs look as though they belong in their environment?
+
+Does each dungeon have a recognizable identity?
+
+### Consistency
+
+Does the hero look like the same character in every region?
+
+Do the same materials look consistent?
+
+Do controls behave the same way across scenes?
+
+Do items work according to consistent rules?
+
+Does the world maintain its scale?
+
+### Reliability
+
+Can the player repeat the interaction safely?
+
+Can the player leave and return?
+
+Does progress persist?
+
+Does the camera recover correctly?
+
+Does the application remain stable?
+
+Find the weakest examples and improve them.
+
+---
+
+# PART XXVIII — THE COMPLETE ZELDA-STYLE EXPERIENCE CHECKLIST
+
+Use this as a final broad audit, not a demand to implement every possible mechanic regardless of relevance.
+
+### The hero
+
+- [ ] Recognizable low-poly character.
+- [ ] Properly fitted clothing and equipment.
+- [ ] Good idle, walk, run, jump, and landing animations.
+- [ ] Responsive movement.
+- [ ] Reliable interaction.
+- [ ] Correct weapon attachment.
+- [ ] Correct collision.
+- [ ] Stable camera.
+
+### The world
+
+- [ ] Rolling terrain.
+- [ ] Distinctive landmarks.
+- [ ] Beautiful field composition.
+- [ ] Believable village.
+- [ ] Attractive architecture.
+- [ ] Distant scenery.
+- [ ] Correct terrain collision.
+- [ ] Natural vegetation placement.
+- [ ] Meaningful exploration routes.
+- [ ] Interesting secrets.
+
+### Environmental interactions
+
+- [ ] Chests.
+- [ ] Breakable containers.
+- [ ] Grass cutting.
+- [ ] Destructible obstacles.
+- [ ] Bombable walls.
+- [ ] Doors and locks.
+- [ ] Switches and levers.
+- [ ] Movable objects.
+- [ ] Ladders.
+- [ ] Climbable vines.
+- [ ] Pickups and rewards.
+- [ ] Correct collision updates.
+
+### Adventure mechanics
+
+- [ ] Functional inventory.
+- [ ] Usable items.
+- [ ] Sword and shield.
+- [ ] Ranged combat where supported.
+- [ ] Horse riding where supported.
+- [ ] Water interaction.
+- [ ] Environmental puzzles.
+- [ ] Original musical interactions where supported.
+- [ ] Meaningful quest progression.
+- [ ] Reliable saving.
+
+### Characters and enemies
+
+- [ ] Distinctive NPCs.
+- [ ] Useful dialogue.
+- [ ] Correct NPC placement.
+- [ ] Readable enemy behavior.
+- [ ] Functional combat.
+- [ ] Proper enemy animations.
+- [ ] Boss encounters where supported.
+- [ ] Correct reward handling.
+
+### Atmosphere
+
+- [ ] Original regional music.
+- [ ] Appropriate sound effects.
+- [ ] Correct footstep sounds.
+- [ ] Environmental ambience.
+- [ ] Good lighting.
+- [ ] Controlled shadows.
+- [ ] Water effects.
+- [ ] Subtle environmental animation.
+- [ ] Smooth transitions.
+
+### Technical quality
+
+- [ ] Application launches.
+- [ ] No serious new runtime errors.
+- [ ] No major collision failures.
+- [ ] No broken transitions.
+- [ ] No duplicate rewards.
+- [ ] No stuck controls.
+- [ ] Stable performance.
+- [ ] Working desktop controls.
+- [ ] Working iPad controls.
+- [ ] Reliable progression and saving.
+- [ ] Honest test results.
+
+For each item, distinguish between fully working, partially working, not implemented, and not applicable.
+
+Do not mark a feature complete merely because a related object exists.
+
+---
+
+# PART XXIX — THE FINAL VISUAL AND GAMEPLAY AUDIT
+
+After the main improvements, conduct one more pass through the game.
+
+Look for anything that still makes the experience feel cheap, unfinished, or disconnected.
+
+Examine the world from the player's normal camera angle.
+
+Watch the hero walk, run, turn, jump, stop, and interact.
+
+Watch the horse move and turn.
+
+Observe the character in different lighting.
+
+Inspect buildings from close range and at a distance.
+
+Open every kind of chest that can be reached.
+
+Test the main items.
+
+Enter and exit important locations.
+
+Listen to the music transitions.
+
+Check the UI on the intended screen sizes.
+
+Look for visual seams, clipping, floating objects, repeated models, broken animations, bad materials, and incorrect collision.
+
+Fix the most important remaining defects.
+
+Then repeat the audit if time and tools allow.
+
+Do not invent a perfect result. Improve the actual project as far as you can.
+
+---
+
+# PART XXX — WHAT SUCCESS SHOULD FEEL LIKE
+
+The final result should not simply be a longer game.
+
+It should be a better game.
+
+I should be able to enter Numeria and immediately feel that its world has a coherent visual identity.
+
+The hero should look like a real fantasy adventurer.
+
+The village should feel like a place people inhabit.
+
+The field should invite exploration.
+
+The castle should feel important.
+
+The horse should be convincing.
+
+The water should look like water.
+
+The camera should help rather than hinder.
+
+The controls should feel natural.
+
+The objects should react to me.
+
+The music should help me remember locations.
+
+The sound effects should make actions satisfying.
+
+The dungeons should feel mysterious.
+
+The puzzles should reward observation.
+
+The secrets should make me curious.
+
+The rewards should feel deserved.
+
+The world should respond consistently to what I do.
+
+The interface should get out of the way when I am exploring.
+
+The game should feel polished without losing the charm of an N64-era adventure.
+
+I want to discover details that I did not specifically request. Use your judgment as an experienced game developer to identify missing systems, weak design decisions, and opportunities for improvement.
+
+Do not limit yourself to the examples in this prompt. The examples describe the standard of quality and breadth I want. If you discover a better way to achieve that standard, implement it.
+
+However, every new feature must fit the actual project, be technically feasible, and improve the experience rather than merely increase the feature count.
+
+---
+
+# PART XXXI — YOUR WORK MUST CONTINUE UNTIL THE AVAILABLE LIMIT
+
+You are not finished when you have made the first changes.
+
+You are not finished when the game compiles.
+
+You are not finished when you have added a few models.
+
+You are not finished when you have created one attractive screenshot.
+
+You are not finished when you have written a report.
+
+You are not finished when you have implemented only the easiest items on this list.
+
+Continue examining, improving, testing, and fixing the real game for as long as your environment permits.
+
+Use every available productive step.
+
+If you finish improving the environment, inspect animation.
+
+If animation is good, inspect interaction.
+
+If interaction is good, inspect audio.
+
+If audio is good, inspect dungeon progression.
+
+If dungeon progression is good, inspect performance.
+
+If performance is good, inspect consistency and polish.
+
+If a feature is already excellent, leave it alone and move to a weaker area.
+
+If you have additional time after the major work, make another pass through the entire project.
+
+Do not pad your final report with claims about work you did not perform.
+
+The quality of the actual changes matters more than the length of the report.
+
+# FINAL EXECUTION COMMAND
+
+BEGIN BY INSPECTING THE REAL NUMERIA PROJECT.
+
+Determine what has already been implemented and what remains weak.
+
+Preserve the working game.
+
+Make the highest-impact improvements first.
+
+Implement the changes directly.
+
+Run the actual application.
+
+Test the affected features.
+
+Fix the bugs.
+
+Continue to the next subsystem.
+
+Repeat the complete improvement cycle.
+
+Do not stop to ask me to choose between dozens of minor options. Make sensible decisions based on the existing project and the stated art direction.
+
+Do not waste the available execution time repeatedly explaining what you intend to do.
+
+Make progress.
+
+If you hit a real blocker, investigate an alternative.
+
+If a system is already good, preserve it.
+
+If something is unfinished, improve it.
+
+If something is broken, repair it.
+
+If something is ugly, make it better.
+
+If something looks good but does not work, make it work.
+
+If something works but feels bad, improve the interaction.
+
+If something is complete, test it and move forward.
+
+**MAKE THE ACTUAL NUMERIA GAME AS BEAUTIFUL, COHESIVE, IMMERSIVE, RESPONSIVE, AND FUN AS YOU CAN POSSIBLY MAKE IT.**
+
+**LOOK LIKE A CLASSIC N64 FANTASY ADVENTURE.**
+
+**FEEL LIKE A REAL ZELDA-STYLE ADVENTURE.**
+
+**KEEP NUMERIA'S OWN IDENTITY.**
+
+**IMPLEMENT. TEST. REPAIR. POLISH. REPEAT.**
+
+**DO NOT STOP AT A PLAN. DO NOT STOP AT A DEMO. DO NOT STOP AT THE FIRST PASS.**
+
+**USE YOUR BEST JUDGMENT AND KEEP WORKING UNTIL YOU HAVE EXHAUSTED THE USEFUL WORK YOUR ACTUAL ENVIRONMENT CAN PERFORM.**
+
+At the end, provide a short, honest report containing:
+
+1. The actual changes made.
+2. The main systems improved.
+3. The tests performed.
+4. Any bugs found and repaired.
+5. Any limitations that prevented further work.
+6. The remaining unfinished features.
+7. The command needed to launch the updated project.
+
+Your job is not to promise that Numeria will become extraordinary.
+
+Your job is to make it better, verify the improvements, and keep going.
+
+**THIS IS THE ULTIMATE NUMERIA OVERHAUL. BEGIN NOW.**

@@ -1,0 +1,11 @@
+Brief 10 ("Part 2", 2026-10-16), priorities in order:
+1 Movement feel: accel/decel, turn smoothing, jump arc + landing dust/sound, no repeat-jump on held button,
+  clear stale input after menus/talk.
+2 Climbing: ladder/vine top and bottom exits, no wall clipping.
+3 Action feel: chest lid hinge, reward presentation, no double-collect; switches stay down; doors/gates move visibly.
+4 Distinct strategies per enemy type; no attacks through walls.
+5 NPCs face the player and stay still during dialogue.
+6 Sun Meadow landmarks/sightlines + one real clued secret.
+7 Per-surface footsteps + ambient sound zones.
+8 Scale consistency audit.
+Same rules/tests; report together with brief 9, including how to launch.

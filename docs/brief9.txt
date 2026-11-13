@@ -1,0 +1,9 @@
+Brief 9 (2026-10-16): "MASSIVE OCARINA OF TIME LOOK, FEEL, GAMEPLAY, AND IMMERSION OVERHAUL" — 29 phases.
+Largely repeats brief6/brief8: N64 low-poly world, Sun Meadow, Oakstead, castle, hero, camera, chests, pots,
+grass, bushes, bombs, ladders, vines, push/pull, switches, secrets, sword/shield, enemies, horse, water, trees,
+rocks, music/SFX, inventory, dungeons, NPC dialogue, instrument songs, UI, lighting, transitions, saves, polish,
+performance, testing. Keep the Run 25/26 anime-style characters (separate user request).
+Named likely gaps: breakable pots/crates (shards, sound, one-time drops, no leftover collision); cuttable bushes;
+distinct original music per region with crossfades (no Zelda melodies); footstep/impact variation; shield block
+pose/sound/feedback; dialogue typewriter with skip; game-over/respawn; lever animation; anything else broken.
+Final note: how to run (npm run dev, port 8080).

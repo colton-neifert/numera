@@ -1,0 +1,13 @@
+Brief 14 (Payton, 2026-10-17 10:22 PM CT): "135 — NUMERIA: THE AUTONOMOUS MASTER OVERHAUL"
+Core: find your own problems, invent fitting improvements, keep working (inspect→identify→prioritize→implement→run→test→observe→fix→repeat).
+Keep a self-discovered backlog in 10 buckets: 1 critical bugs, 2 major visual, 3 movement/controls/animation, 4 missing interactions,
+5 world/exploration, 6 sound/music, 7 puzzles/secrets/dungeons, 8 performance/iPad, 9 small polish, 10 creative additions.
+Parts: think for yourself; inspect real project first; N64/OoT low-poly look (no photoreal, no freckles, side-parted hair);
+alive world with restraint; movement/game feel (jump anticipation/landing, staged block push brace-push-pause-push-settle with scrape sound);
+contextual prompts only when near usable things; Zelda-like interactions (grass cut, pots, chests with celebration, push/pull, ladders, vines,
+doors, switches, levers, pressure plates, keys, bombable rocks, shortcuts); combat anticipation/contact/recovery + synced sounds;
+horse as full feature (mount/dismount, hooves synced, six-carrot stamina kept, blocked from stairs/tunnels);
+sound audit for every action + original regional music; puzzles built on learned mechanics, no softlocks, real bosses with patterns;
+world storytelling, landmarks, castle approach + drawbridge chains; iPad UI (touch, no scroll/select, legible); performance measured not guessed;
+self-critique after each batch; keep working to the limit; final checklist; report implemented/tested/partial/proposed honestly.
+No copying Zelda assets/music/maps. Preserve story, saves, math, regions, carrots.

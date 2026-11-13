@@ -1,0 +1,16 @@
+Brief 7 (2026-10-15): ANIME / KAWAII cartoon character transformation.
+Rebuild the people's art style as a reusable system, not just new eyes.
+- Slightly larger heads and appealing cartoon proportions.
+- Large expressive anime eyes with irises, pupils and a tasteful highlight. Eye shapes, sizes and colours differ per character. No creepy stares.
+- Small fitting noses, small mouths, soft cheeks (blush, not freckles), designed eyebrows.
+- Expression states: happy, curious, worried, surprised, excited, sad, determined, sleepy, confused, angry, embarrassed, laughing. Drive them from gameplay: shopkeeper smiles on greet, worried villagers look worried, someone celebrates a solved math puzzle, kids look amazed.
+- Hair built from coherent locks/clumps. Hairstyles differ (side-parted flowing hero hair that reads from behind, messy, neat child, long, braids, ponytails, buns). Hair attached to the head, with subtle motion.
+- Role-specific clothing and accessories (farmer, child, shopkeeper, guard, musician, scholar, magical), not recolours. Hero: clear tunic, belt, trousers, boots.
+- Coherent joins at neck, shoulders, hands and boots; good from the back.
+- Body language matches expressions (wave, point, celebrate, surprised, listen while talking).
+- Expressive dialogue: face/portrait or expression change when talking, plus a text reveal.
+- Personality-specific lines that react to quest progress where state exists.
+- Later: horse in matching cartoon style; world, lighting, sound, UI, gameplay polish consistent with the style.
+- Palette rich (greens, sky blue, wood, terracotta, gold, cream), not all pink, no thick black outlines, not plastic.
+- PRESERVE all gameplay, story, saves, math, horse carrots, regions. No copied assets/audio. Optimized for iPad.
+- Fixed rules kept: no freckles; hero hair side-parted and swept.

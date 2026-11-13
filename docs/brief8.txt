@@ -1,0 +1,25 @@
+Brief 8 (2026-10-15): COMPLETE OCARINA OF TIME GAMEPLAY TRANSFORMATION (35 sections) - gameplay track G1 summary
+
+Priority order:
+1. Z-targeting: small bright green upside-down triangle above a valid target; bobs gently, billboards, lock-in animation.
+   Targets = enemies, NPCs, switches, suspicious objects, boss weak points (never decor). Selection by distance, line of
+   sight and camera angle. Sticky lock, player can cycle. Keyboard, gamepad and iPad touch.
+2. Target-relative movement while locked: face the target, walk backward (own animation, no turning), strafe/circle,
+   normalized diagonals, camera framing hero and target.
+3. Backflip (back + jump while locked), side jumps (left/right + jump), roll / jump attack: real arcs, collision,
+   landing, no air spam; one coherent movement-state machine.
+4. Camera: collision, smooth lock-on transitions, auto-jump off ledges with momentum (never on flat ground or walls),
+   landing / fall recovery.
+5. Contextual blue A label (Talk, Open, Read, Climb, Mount, Lift, Throw...) only for actions that can succeed; green B sword.
+6. Sword and shield: hit timing in the animation, knockback, block.
+7. Chests: Open prompt, lid on its hinge, one-time reward, locked chests need a key, major-treasure moment.
+8. Ladders and vines as real climb states.
+9. Bombs destroy cracked rocks, remove collision, persistent state.
+10. Grass cutting and drops via the real inventory.
+11. Lift, carry, throw, push, pull.
+12. Doors, keys, switches, shortcuts with persistent state.
+13. Enemy state machines, hearts with i-frames, defeat/recovery.
+14+. Items, water, horse, instrument melodies, secrets, dungeons, saves, iPad touch polish, regression.
+
+Constraints: preserve the math gameplay and story; original audio only; everything functional (no fake buttons).
+Run 27 scope: items 1-5 thoroughly, then down the list as time allows. Headless Chrome probes on :8080.
