@@ -32,3 +32,10 @@ test("touching a temple pickup counts the step before the temple is cleared", ()
   assert.match(R.pickupLine("cavern"), /Sun Key/);
   assert.equal(R.pickupLine("meadow"), "");
 });
+test("door tease names the kind of thing inside, only until it is found", () => {
+  assert.match(R.gateTease("marsh", []), /clue for Pip/);
+  assert.match(R.gateTease("cavern", []), /key for Pip/);
+  assert.equal(R.gateTease("marsh", ["marsh"]), null);
+  assert.equal(R.gateTease("marsh", [], { [R.pickupKey("marsh")]: 1 }), null);
+  assert.equal(R.gateTease("meadow", []), null);
+});

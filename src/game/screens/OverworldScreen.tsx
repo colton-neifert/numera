@@ -13,7 +13,7 @@ import { Component, useEffect, useId, useRef, useState, type ReactNode } from "r
 import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
-import { FRIEND_NAME, OPENING_GOAL, RESCUE_STEPS, entranceLine, foundLine, foundSteps, rescueDone } from "../rescue";
+import { FRIEND_NAME, OPENING_GOAL, RESCUE_STEPS, entranceLine, foundLine, foundSteps, gateTease, rescueDone } from "../rescue";
 import { CompassRose, GemRow, HeartGain, Hearts, QuestWhisper, Rupees, SecretToast } from "../components/Hud";
 import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
@@ -1900,7 +1900,10 @@ export function OverworldScreen() {
           onClick={() => queueTalk()}
         >
           {live.nearCave || live.nearGate
-            ? padUi ? "Go in" : "Go in · F"
+            ? <>
+                {padUi ? "Go in" : "Go in · F"}
+                {gateTease(live.nearGate ?? "cavern", cleared, rescueQuests) ? <span className="block text-[11px] font-normal text-amber-200" data-testid="gate-tease">{gateTease(live.nearGate ?? "cavern", cleared, rescueQuests)}</span> : null}
+              </>
             : live.nearHouse === "sum-shrine" || live.house === "sum-shrine"
               ? live.house
                 ? padUi ? "Leave the shrine" : "Leave the shrine · F"

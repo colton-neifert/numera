@@ -88,3 +88,10 @@ export function entranceLine(world: string | null | undefined, cleared: readonly
   if (!s || cleared.includes(s.world)) return null;
   return s.why;
 }
+
+/** Small line on the "Go in" prompt at a temple door: what is inside for Pip (only before it is found). */
+export function gateTease(world: string | null | undefined, cleared: readonly string[], quests?: Record<string, number> | null): string | null {
+  const s = stepFor(world);
+  if (!s || cleared.includes(s.world) || (quests?.[pickupKey(s.world)] ?? 0) > 0) return null;
+  return `Inside: ${KIND_LABEL[s.kind].toLowerCase()} for ${FRIEND_NAME}`;
+}
