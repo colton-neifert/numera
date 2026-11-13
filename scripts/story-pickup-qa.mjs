@@ -15,6 +15,7 @@ await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 30
 await page.evaluate(() => window.__gameTest.boot());
 await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && document.querySelector("canvas"), null, { timeout: 60000 });
 await page.waitForTimeout(2500);
+await page.evaluate(() => window.__gameTest.set({ worldsCleared: ["ridge","spire","fen","hollow"] })); // vault needs the third arc cleared
 const res = {};
 for (const w of only) {
   await page.evaluate((w) => window.__gameTest.enter(w), w);

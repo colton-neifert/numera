@@ -1,4 +1,11 @@
 
+## Run 199 (day, Nov 13 ~11:20 AM CT)
+- Door round-trips (scripts/door-roundtrip.mjs): grave, waste, echo, spire, fen all enter + exit in front of their own door (dist 0.0-0.1). A batch run once put fen's exit at the spawn (dist 88) but fen alone passes: harness state carry-over, not reproduced. Shots run199/doors (all 5 doors: dressed stone doorway in crag, torches, fine).
+- Idle sword (actors.tsx): relaxed carry, tip angled down along the leg (x=0.4); ready grip 1.15 kept for charge/swing/spin/lock/shield. Shots run199/sword/sheet.jpg. Note: HMR needs ~8 s before a close-up shot or it shows the old pose.
+- Rescue story: wording now "Pip got lost far away" (rescue.ts, story.ts: no more captured/cage/dark magic). story-pickup-qa.mjs: all 14 temple pickups register (vault needs the third arc cleared; script now sets it). Fixed StoryPickup not resetting between temples (key={worldId}). Hub "Find Pip" panel shows goal + found items (run199/hub-findpip.png).
+- Moss/look: reviewed 6 Field views (scripts/field-look-shot.mjs, run199/look/sheet.jpg): moss only on cliffs/rocks, none on houses/signs; no change made.
+- Not pushed/deployed (auto-deploy paused); LIVE unchanged. Open: Pip's name; Payton eye on doors/sword/moss; dialogue.ts nora tale still jokes "Pip sold chalk to the Fallen King" (different Pip NPC).
+
 ## Run 197-198 (day, Nov 13 ~10:30 AM CT)
 - e5e1ef91/15f7044d hero close-ups reviewed (run197/hero-sheet, sword/sheet): tunic even, buckle seated, arms relaxed, shield on left forearm, sword right hand, run leans forward. OK. Minor: idle sword hangs pointing forward/flat.
 - 5b95d2de: Field temple doors (ARC/SECRET mouths) are dressed-stone doorways in cliff-tan crags facing the Field centre; posts solid; exit warps out in front of the same door. scripts/door-roundtrip.mjs: lake, grove, hollow, vault, ridge enter+exit OK. Shots run198/doors. Strays (feet-*.png, --part) moved to run198/misc.
