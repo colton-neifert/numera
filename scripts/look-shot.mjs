@@ -52,6 +52,7 @@ const cams = {
   dusk: { x: 3, z: -60, yaw: Math.PI, day: 0.72, cam: null },
   night: { x: 3, z: -60, yaw: Math.PI, day: 0.92, cam: null },
 };
+if (process.env.CAMS) Object.assign(cams, JSON.parse(process.env.CAMS));
 const only = process.argv[4] ? process.argv[4].split(",") : Object.keys(cams);
 for (const name of only) {
   const c = cams[name];
@@ -74,6 +75,36 @@ for (const name of only) {
   // Count real frames, not seconds: software GL can take seconds per frame.
   await page.evaluate((n) => new Promise((res) => { let k = 0; const t = () => (++k >= n ? res(0) : requestAnimationFrame(t)); requestAnimationFrame(t); }), Number(process.env.FRAMES || 6));
   await shot(name);
+  if (process.env.NEAR) {
+    const [px, py, pz, rad] = JSON.parse(process.env.NEAR);
+    const r = await page.evaluate(([px, py, pz, rad]) => {
+      const st = window.__three; const out = [];
+      st.scene.updateMatrixWorld(true);
+      st.scene.traverse((o) => {
+        if (!o.isMesh || !o.geometry) return;
+        const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+        const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+        const dx = Math.max(b.min.x - px, 0, px - b.max.x), dy = Math.max(b.min.y - py, 0, py - b.max.y), dz = Math.max(b.min.z - pz, 0, pz - b.max.z);
+        if (Math.hypot(dx, dy, dz) < rad) { const n = []; let p = o; while (p && n.length < 6) { n.push(p.name || p.type); p = p.parent; } out.push(n.join("<") + " tris=" + ((g.index ? g.index.count : g.attributes.position.count) / 3 | 0) + " bb=" + [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map((v) => v.toFixed(0)).join(",") + " vis=" + o.visible + " mat=" + (o.material?.type)); }
+      });
+      return out;
+    }, [px, py, pz, rad]);
+    console.log("near", JSON.stringify(r, null, 1));
+  }
+  if (process.env.PROBE) {
+    const pts = JSON.parse(process.env.PROBE);
+    const r = await page.evaluate((pts) => {
+      const st = window.__three; const out = [];
+      const cam = st.camera; const THREE_Ray = st.raycaster.constructor;
+      for (const [u, v] of pts) {
+        st.raycaster.setFromCamera({ x: u * 2 - 1, y: 1 - v * 2 }, cam);
+        const hits = st.raycaster.intersectObjects(st.scene.children, true).filter((h) => h.distance > 1.5).slice(0, 3);
+        out.push([ "cam " + cam.position.toArray().map((n)=>n.toFixed(1)) + " dir " + st.raycaster.ray.direction.toArray().map((n)=>n.toFixed(3)) ]); out.push(hits.map((h) => { let n = [], o = h.object; while (o && n.length < 5) { n.push(o.name || o.type); o = o.parent; } const gg=h.object.geometry; if(!gg.boundingBox) gg.computeBoundingBox(); const bb=gg.boundingBox.clone().applyMatrix4(h.object.matrixWorld); return "bb="+[bb.min.x,bb.min.y,bb.min.z,bb.max.x,bb.max.y,bb.max.z].map((v)=>v.toFixed(0))+" "+(h.object.geometry?.type||"") + "/" + (h.object.material?.color?.getHexString?.()||"") + " " + n.join("<") + " @" + h.point.x.toFixed(1) + "," + h.point.y.toFixed(1) + "," + h.point.z.toFixed(1) + " d" + h.distance.toFixed(1); }));
+      }
+      return out;
+    }, pts);
+    console.log("probe", JSON.stringify(r, null, 1));
+  }
 }
 console.log("logs", JSON.stringify(logs.slice(0, 8)));
 await browser.close();

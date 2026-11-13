@@ -11,7 +11,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { playerMaxHp } from "../content";
 import { lamb } from "./mats";
-import { rockDetailMaterial, smoothByPosition, subdivideRock } from "./rockMat";
+import { rockDetailMaterial, rockGeo, rockSolidMaterial, smoothByPosition, subdivideRock } from "./rockMat";
 
 /**
  * Run 158 CANYON_WALL (Payton, OoT reference): Oakstead Field's border was three rows of stacked pine cones and a
@@ -577,6 +577,19 @@ function buildPaths() {
 export function CanyonRing() {
   const geo = useMemo(buildRing, []);
   const paths = useMemo(buildPaths, []);
+  const gatePlugs = useMemo(() => {
+    const out: { k: string; pos: [number, number, number]; ry: number; size: [number, number, number]; v: number }[] = [];
+    for (const f of pathFrames()) {
+      for (const sd of [-1, 1]) {
+        const rc = 7.2;
+        const w = toWorld(f, sd * 7.7, rc);
+        const g = heightAt(w.x, w.z);
+        const H = f.hTop * 0.9;
+        out.push({ k: `${f.g.id}${sd}`, pos: [w.x, g + H * 0.3, w.z], ry: Math.atan2(-f.tz, f.tx), size: [2.3, H * 0.95, 7.2], v: sd > 0 ? 2 : 4 });
+      }
+    }
+    return out;
+  }, []);
   return (
     <group userData={{ noCull: true }}>
       {/* Run 177 CLIFFS: triplanar cracked-rock material (world-position mapped). The old UV map stretched down the
@@ -587,6 +600,13 @@ export function CanyonRing() {
       <mesh geometry={paths} castShadow receiveShadow>
         <primitive object={rockDetailMaterial(0.075, 1.2)} attach="material" />
       </mesh>
+      {/* Run 191 PLACE_LOOK: seal the thin sky slit where a gate's rock block meets the ring's cut end. Hidden solid
+          plugs that overlap both (buried in the rock, never in the walking path). */}
+      {gatePlugs.map((pl) => (
+        <mesh key={pl.k} geometry={rockGeo(1, pl.v)} position={pl.pos} rotation={[0, pl.ry, 0]} scale={pl.size} castShadow receiveShadow>
+          <primitive object={rockSolidMaterial("#8a7252", 0.075, 1.2)} attach="material" />
+        </mesh>
+      ))}
       {NOOKS.map((n) => (
         <NookView key={n.id} n={n} />
       ))}
