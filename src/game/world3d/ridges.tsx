@@ -210,7 +210,7 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
   const open = Math.max(8, r * (o.half - 0.016) * 2 * 0.9);
   const depth = thick * 2.05;
   const h = o.kind === "cave" ? 6.2 : o.kind === "river" ? 7.2 : 8.4;
-  const stone = o.kind === "brick" ? "#9c8468" : o.kind === "hollow" ? "#6a5344" : "#8d7b68";
+  const stone = o.kind === "brick" ? "#9c8468" : o.kind === "hollow" ? "#8c7358" : "#8d7b68";
   const pier = open * 0.5 + 2.55;
   // Run 177 CLIFF_SOLID: solid fill volumes first (no sky slits), then dressed rock lumps on the surface.
   const ry = yawOut(o.a);
@@ -347,11 +347,7 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
         {lamb("#9d7c5c", { kind: "stone" })}
       </mesh>
       {/* Run 192: the three thin floating "brick course" bands that hung in the gap read as stray beams — removed. */}
-      {o.kind === "hollow" ? (
-        <mesh geometry={rockGeo(1.1, 8)} position={[0, 0.32, 0]} scale={[open * 0.5, 0.3, depth * 0.3]} rotation={[0, 0.4, 0]}>
-          {lamb("#6a5340", { kind: "wood" })}
-        </mesh>
-      ) : null}
+      {/* Run 196: the flat dark slab in the hollow gap read as a floating beam — removed. */}
     </group>
   );
 }
