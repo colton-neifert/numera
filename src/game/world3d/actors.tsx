@@ -1366,7 +1366,9 @@ export function Humanoid({
       const mode = live.blade === "fire" ? "fire" : live.blade === "ice" ? "ice" : live.blade === "knife" ? "knife" : "steel";
       for (const child of blade.current.children) if (child.name) child.visible = child.name === mode; // the unnamed BladeGlow runs itself
       // Default grip (blade up and forward from the fist); the spin attack swings it out along the arm.
-      blade.current.rotation.set(1.15, 0.05, 0.08);
+      // Run 199: relaxed idle carry, tip angled down along the leg; in a fight/charge/lock-on it is the ready grip.
+      const ready = live.charging || live.swinging || live.spinning || Boolean(live.lock) || live.shieldUp;
+      blade.current.rotation.set(ready ? 1.15 : 0.4, 0.05, ready ? 0.08 : 0.1);
     }
     // Run 98: every held item is stowed while the hands reach into a chest (the sword already was): the axe
     // showed in the fist and got waved about once the item card was dismissed (getItem cleared mid-reach).
