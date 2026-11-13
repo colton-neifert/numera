@@ -1,0 +1,6 @@
+Run 193 (night block, Nov 12 ~11:50 PM-12:20 AM CT) on visual-overhaul.
+1) Skinned hero: re-checked at HEAD ce877eaf. Tunic is symmetric (fixed earlier in 96f61be3; the lopsided look was in older run183 shots). Walk and run clearly differ from idle: run leans forward with arm+leg swing, walk shows stride and arm swing. Shots: screenshots/run193/seq/sheet.jpg (idle/walk/run x4 frames, side), before/sheet.jpg (three+side), before2/sheet.jpg (wide/front/back). No code change needed.
+2) Field exits widened 20% (OPENING_WIDEN=1.2 in ridgeData.ts, visual + walkable). Shots: screenshots/run193/exits/ (north, east, castle, lake) vs run192/sign-north.jpg. Castle shot shows a flat grey slab on the left rock (pre-existing, not checked).
+3) Temple entrances: not retried (software GL needs very long waits). Still open.
+Checks: tsc --noEmit clean, npm test 437/437. Nothing pushed/deployed; LIVE unchanged.
+Open: temple entrances review, Pip's real name, Payton eye on moss/look and widened exits, castle exit grey slab.

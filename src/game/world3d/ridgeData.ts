@@ -11,7 +11,9 @@ export const RIDGE_CREST = 18;
 
 export type Opening = { id: string; a: number; half: number; name: string; kind: "pass" | "brick" | "hollow" | "river" | "cave" | "climb" };
 
-export const OPENINGS: Opening[] = [
+/** Run 193: Field exits widened ~20% (Payton: walk-through openings should be wider). */
+const OPENING_WIDEN = 1.2;
+export const OPENINGS: Opening[] = ([
   { id: "north", a: Math.PI / 2, half: 0.078, name: "The North Pass", kind: "pass" },
   { id: "east", a: 0.05, half: 0.074, name: "The Stone Road", kind: "brick" },
   { id: "south", a: -1.35, half: 0.076, name: "The Hollow", kind: "hollow" },
@@ -29,7 +31,7 @@ export const OPENINGS: Opening[] = [
   { id: "dunes", a: -0.4, half: 0.066, name: "The Buried Dunes", kind: "pass" },
   // Run 177 FIELD_HUB day: 12th hub cut → Castle Road (Oakstead Field south-gate approach; land inside ring).
   { id: "castle", a: -2.72, half: 0.066, name: "Castle Road", kind: "brick" },
-];
+] as Opening[]).map((o) => ({ ...o, half: o.half * OPENING_WIDEN }));
 
 /**
  * Run 116: the hidden west (hush wood, hamlet, the cave, the forgotten trunks, the veil pool and the trails between
