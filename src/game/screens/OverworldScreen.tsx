@@ -13,7 +13,7 @@ import { Component, useEffect, useId, useRef, useState, type ReactNode } from "r
 import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
-import { OPENING_GOAL, entranceLine, foundLine } from "../rescue";
+import { FRIEND_NAME, OPENING_GOAL, RESCUE_STEPS, entranceLine, foundLine, foundSteps, rescueDone } from "../rescue";
 import { CompassRose, GemRow, HeartGain, Hearts, QuestWhisper, Rupees, SecretToast } from "../components/Hud";
 import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
@@ -1693,6 +1693,11 @@ export function OverworldScreen() {
       <div className={`pointer-events-none absolute z-30 ${pack ? "hidden" : ""} ${smUi ? "right-[7.6rem] bottom-3" : padUi ? "right-[8.4rem] bottom-3" : "right-4 bottom-4"}`}>
         <Minimap show={worldId === "meadow" && !live.house} size={smUi ? 84 : padUi ? 100 : 120} />
       </div>
+      {!pack ? (
+        <div className="pointer-events-none absolute left-4 bottom-4 z-30 rounded-full bg-black/45 px-3 py-1 text-xs font-semibold text-amber-100 drop-shadow">
+          {rescueDone(cleared) ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${foundSteps(cleared).length}/${RESCUE_STEPS.length}`}
+        </div>
+      ) : null}
       <SecretToast />
       <AirMeter />
       <UnderTint />
