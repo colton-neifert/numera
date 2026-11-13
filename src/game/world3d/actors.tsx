@@ -3085,7 +3085,7 @@ export function Humanoid({
     // Run 177 RUN_LEAN (Payton: run leaned back / kicked feet up): on this rig +x on root tips the shoulders BACK
     // (hop uses -0.14; sneak crouch's +0.32 reads as a fold, not a run lean). Lean FORWARD with negative pitch,
     // harder as he speeds up; shoulders still counter-twist against the hips.
-    const gaitLean = walk ? -(sprinting ? 0.34 : running ? 0.22 : 0.07) - (gb - 0.5) * 0.06 : 0;
+    const gaitLean = walk ? -(sprinting ? 0.42 : running ? 0.32 : 0.11) - (gb - 0.5) * 0.06 : 0;
     root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? gaitLean : Math.sin(phase.current * 0.5) * 0.015);
     root.current.rotation.y = walk ? ce * (running ? 0.07 : 0.05) : -0.42 * sideTurn.current; // Run 158 SHIELD_ARM: side-on behind the shield
     if (!walk && sideTurn.current > 0 && torso.current) torso.current.rotation.y += 0.14 * sideTurn.current; // shoulders a touch back to the front
