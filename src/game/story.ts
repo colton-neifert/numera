@@ -52,7 +52,7 @@ export const PROLOGUE: StoryBeat[] = [
     kicker: "Pip",
     vid: "/game/story/you.mp4",
     lines: [
-      "Your best friend Pip is gone. The dark magic took him.",
+      "Your best friend Pip got lost somewhere far away.",
       "Every temple hides a clue, a key or a tool. Follow them. Bring Pip home.",
     ],
   },
