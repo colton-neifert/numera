@@ -103,6 +103,15 @@ export function rockDetailMaterial(scale = 0.09, strength = 1) {
           // Subtle warm chip highlight on ledge lips.
           d = mix(d, d * vec3(1.08, 1.02, 0.94), ledge * 0.35 * uRockK);
           diffuseColor.rgb *= d;
+          // Run 190 PLACE_LOOK: damp moss on old cliff rock only (ledge tops, cracks, shaded folds), mixed greens with
+          // yellowy + dark spots and soft edges that fade into the rock. Never on the whole face.
+          float mg = sin(vRockW.x * 0.37 + vRockW.z * 0.29) * sin(vRockW.z * 0.41 - vRockW.y * 0.33 + 1.3) * 0.5 + 0.5;
+          float mf = sin(vRockW.x * 0.9 + vRockW.y * 0.7) * sin(vRockW.z * 0.8 - vRockW.y * 0.6) * 0.5 + 0.5;
+          float damp = smoothstep(0.62, 0.92, vRockN.y) * 0.8 + crack * 0.12;
+          float mossA = smoothstep(0.5, 0.8, mg) * damp * uRockK;
+          vec3 mossC = mix(vec3(0.22, 0.34, 0.14), vec3(0.4, 0.45, 0.17), smoothstep(0.3, 0.8, mf));
+          mossC = mix(mossC, vec3(0.12, 0.2, 0.1), smoothstep(0.6, 0.95, mg) * 0.6);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mossC, clamp(mossA, 0.0, 0.6));
         }`,
       );
   };
