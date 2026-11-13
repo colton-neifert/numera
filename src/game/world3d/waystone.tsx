@@ -15,7 +15,7 @@ import { CASTLE_FIELD, castleFieldD, fieldEdgePoint, heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { beginRealm, onSurface } from "./realms";
-import { rockDetailMaterial, rockGeo, subdivideRock } from "./rockMat";
+import { rockDetailMaterial, rockGeo, rockSolidMaterial, subdivideRock } from "./rockMat";
 import { StaticMerge } from "./staticMerge";
 import { GARROW_AT, PLUG_R, SHAFT_DEPTH, WAY, WAY_BEDROLL, WAY_FAR_SPAWN, WAY_FIRE, WAY_FLOOR, WAY_GAP_HALF, WAY_LOG, WAY_MARK, WAY_R, WAY_RISE_FROM, WAY_SPAWN, WAY_STONE, WAY_WOLVES } from "./waystoneShape";
 
@@ -36,6 +36,19 @@ export const GAP = edgeFrame();
 /** Where you come back out: at the gap's lip, facing away from the cliff; the walk-through carries him ~3.4 m out. */
 export const GAP_OUT = { x: GAP.x + GAP.nx * 0.5, z: GAP.z + GAP.nz * 0.5, yaw: Math.atan2(-GAP.nx, -GAP.nz) };
 void CASTLE_FIELD;
+
+const GAP_LUMPS: { r: number; v: number; p: [number, number, number]; s: [number, number, number]; rot: [number, number, number]; c: string }[] = [
+  // flanks: tall, leaning into the wall behind (local -z), wide so they merge with the face
+  { r: 2.6, v: 1, p: [-3.5, 2.3, -1.3], s: [0.75, 2.1, 1.4], rot: [0, 0.3, 0.05], c: "#a08462" },
+  { r: 2.4, v: 4, p: [3.55, 2.3, -1.4], s: [0.75, 2.15, 1.4], rot: [0, -0.4, -0.05], c: "#98795a" },
+  { r: 1.8, v: 2, p: [-2.9, 5.0, -1.6], s: [1.1, 1.0, 1.3], rot: [0.1, 0.8, 0.1], c: "#8e7350" },
+  { r: 1.8, v: 3, p: [2.9, 5.0, -1.6], s: [1.1, 1.0, 1.3], rot: [0.1, -0.6, -0.1], c: "#a08462" },
+  // brow over the opening: low and wide, flush with the cliff face (no dome)
+  { r: 2.4, v: 5, p: [0, 5.9, -1.7], s: [1.5, 0.6, 1.1], rot: [0.05, 0.2, 0], c: "#8e7350" },
+  // foot rubble in the same rock
+  { r: 0.7, v: 3, p: [-2.1, 0.2, 0.7], s: [1.3, 0.7, 1], rot: [0.2, 0.9, 0.1], c: "#8e7350" },
+  { r: 0.55, v: 1, p: [2.0, 0.15, 0.8], s: [1.2, 0.7, 1], rot: [0.1, 0.2, 0.2], c: "#a08462" },
+];
 
 function OaksteadGap() {
   const y = heightAt(GAP.x, GAP.z);
@@ -68,24 +81,22 @@ function GapRocks() {
           <boxGeometry args={[2.6, 0.5, 4.4]} />
           {lamb("#4a3a2a", { kind: "stone" })}
         </mesh>
-        {/* flanking buttresses and a lintel boulder so it reads as a crack in the cliff, not a door */}
-        <mesh geometry={rockGeo(2.4, 1)} position={[-2.9, 1.9, -0.6]} scale={[0.9, 1.9, 1]} castShadow>
-          {lamb("#8a6a4a", { kind: "stone" })}
-        </mesh>
-        <mesh geometry={rockGeo(2.6, 4)} position={[3.0, 2.1, -0.7]} scale={[0.95, 2.0, 1]} castShadow>
-          {lamb("#7e6044", { kind: "stone" })}
-        </mesh>
-        <mesh geometry={rockGeo(2.2, 2)} position={[0.2, 6.0, -0.9]} scale={[1.5, 0.75, 1]} castShadow>
-          {lamb("#8a6a4a", { kind: "stone" })}
-        </mesh>
         <mesh geometry={rockGeo(0.6, 3)} position={[-1.9, 0.25, 0.9]}>
-          {lamb("#7a6048", { kind: "stone" })}
+          {lamb("#6a5238", { kind: "stone" })}
         </mesh>
       </StaticMerge>
       <mesh position={[0, 2.3, -3.5]}>
         <planeGeometry args={[2.7, 4.8]} />
         <meshBasicMaterial color="#050608" />
       </mesh>
+      {/* Run 191 PLACE_LOOK: the mouth is a ragged crack worn into the cliff, not pasted domed boulders. Tall, wide
+          cliff-coloured lumps (same cracked-rock material as the wall) overlap the wall on both sides and over the
+          top, so the face flows into the opening; low rubble at the foot. */}
+      {GAP_LUMPS.map((l, i) => (
+        <mesh key={`gl${i}`} geometry={rockGeo(l.r, l.v)} position={l.p} scale={l.s} rotation={l.rot} castShadow receiveShadow>
+          <primitive object={rockSolidMaterial(l.c, 0.075, 1.2)} attach="material" />
+        </mesh>
+      ))}
       {/* a faint fade into the dark, so the gap has depth */}
       <mesh position={[0, 2.3, -1.2]}>
         <planeGeometry args={[2.6, 4.6]} />
