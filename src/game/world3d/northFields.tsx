@@ -9,6 +9,7 @@ import { waterU } from "./lush/waterRuns";
 import { ellipseR, RIDGE_C, RIDGE_RX, RIDGE_RZ, RIDGE_THICK } from "./ridgeData";
 import { LushTree, treeGeo, treeMaterial } from "./lush/trees";
 import { live } from "./live";
+import { HUB_EXITS, hubSignSpot } from "./fieldHub";
 import { useGame } from "../store";
 import { secretFound, payOnce } from "./discovery";
 import { Instanced, seeded, type Inst } from "./hushWood";
@@ -45,8 +46,15 @@ function innerMargin(x: number, z: number) {
   return ellipseR(a, RIDGE_RX, RIDGE_RZ) - RIDGE_THICK - Math.hypot(x - RIDGE_C.x, z - RIDGE_C.z);
 }
 const SPOTS = [LOOKOUT, HOLLOW_OAK, BENCH, LOOK_OAK];
+// Run 196: keep boulders/bushes off the Field exit signposts (lake exit had a big bush blob in front of its sign).
+let signSpots: { x: number; z: number }[] | null = null;
+function nearHubSign(x: number, z: number) {
+  signSpots ??= HUB_EXITS.map((e) => hubSignSpot(e.id));
+  return signSpots.some((p) => Math.hypot(p.x - x, p.z - z) < 16);
+}
 function free(x: number, z: number, near: { x: number; z: number }[], clear: number) {
   if (innerMargin(x, z) < 8) return false;
+  if (nearHubSign(x, z)) return false;
   if (Math.hypot(x, z - KEEP_Z) < 58) return false;
   if (SPOTS.some((p) => Math.hypot(p.x - x, p.z - z) < 6)) return false;
   if (pathU(x, z) > 0.01 || waterU(x, z, 3) > 0) return false;
