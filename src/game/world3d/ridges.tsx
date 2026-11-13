@@ -346,15 +346,9 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
       <mesh geometry={rockGeo(3.1)} position={[open * 0.5 + 2.4, sit(open * 0.5 + 2.4, depth * 0.4 + 12, 3.1), depth * 0.4 + 12]} rotation={[0.35, 0.1, 0]} castShadow>
         {lamb("#9d7c5c", { kind: "stone" })}
       </mesh>
-      {o.kind === "brick"
-        ? [0.32, 0.55, 0.78].map((t, i) => (
-            <mesh key={t} geometry={rockGeo(0.55 + i * 0.08, 6 + i)} position={[0, h * t, depth * 0.46]} scale={[open / 1.15 + 0.4, 0.22, 0.55]} rotation={[1.2, 0, 0]} castShadow>
-              {lamb("#d8c4a0", { kind: "stone" })}
-            </mesh>
-          ))
-        : null}
+      {/* Run 192: the three thin floating "brick course" bands that hung in the gap read as stray beams — removed. */}
       {o.kind === "hollow" ? (
-        <mesh geometry={rockGeo(1.1, 8)} position={[0, 2.2, 0]} scale={[open * 0.55, 0.28, depth * 0.55]} rotation={[0.2, 0.4, 0]}>
+        <mesh geometry={rockGeo(1.1, 8)} position={[0, 0.32, 0]} scale={[open * 0.5, 0.3, depth * 0.3]} rotation={[0, 0.4, 0]}>
           {lamb("#6a5340", { kind: "wood" })}
         </mesh>
       ) : null}
