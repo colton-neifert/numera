@@ -205,7 +205,8 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
                 position={[side * 0.228, 0.415, 0.01]}
               >
                 <group ref={side < 0 ? refs.lFore : refs.rFore} position={[0, -0.295, 0.01]}>
-                  <LegacyShield ref={legacy.shieldUp} side={side} />
+                  {/* Run 197: shield only on the LEFT forearm (both sides shared one ref, so it showed on the sword arm). */}
+                  {side < 0 && <LegacyShield ref={legacy.shieldUp} side={side} />}
                   <group
                     ref={side < 0 ? refs.lHand : refs.rHand}
                     position={[side * -0.008, -0.262, 0.025]}

@@ -19,12 +19,12 @@ page.on("pageerror", (e) => console.log("PAGE", e.message.slice(0, 300)));
 for (const anim of anims) {
   const [vx, vz] = CAM[views[0]];
   const q = (v) => { const [x, z] = CAM[v]; return `p=${(x * D).toFixed(3)},${CY},${(z * D).toFixed(3)}&t=0,${TY},0&fov=30`; };
-  await page.goto(`http://127.0.0.1:8080/charlab?who=hero&cam=custom&hold=none&anim=${anim}&${q(views[0])}${process.env.XQ || ""}&t0=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.goto(`http://127.0.0.1:8080/charlab?who=hero&cam=custom&hold=${process.env.HOLD || "none"}&anim=${anim}&${q(views[0])}${process.env.XQ || ""}&t0=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForSelector("canvas", { timeout: 90000 });
   await page.waitForTimeout(3500);
   void vx; void vz;
   for (const v of views) {
-    await page.evaluate((qs) => history.replaceState(null, "", `/charlab?who=hero&cam=custom&hold=none&anim=${qs.anim}&${qs.q}${qs.x}`), { anim, q: q(v), x: process.env.XQ || "" });
+    await page.evaluate((qs) => history.replaceState(null, "", `/charlab?who=hero&cam=custom&hold=${process.env.HOLD || "none"}&anim=${qs.anim}&${qs.q}${qs.x}`), { anim, q: q(v), x: process.env.XQ || "" });
     for (const [i, t] of TIMES.entries()) {
       await page.waitForTimeout(i === 0 ? 450 : t);
       const url = await page.evaluate(() => document.querySelector("canvas").toDataURL("image/jpeg", 0.9));
