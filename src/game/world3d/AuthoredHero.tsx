@@ -84,7 +84,7 @@ const BONE_TO_REF = [
 
 type RefKey = (typeof BONE_TO_REF)[number][1];
 
-const GLB = "/game/hero-skinned.glb?v=184";
+const GLB = "/game/hero-skinned.glb?v=185";
 
 export function AuthoredHeroPart({ refs, legacy }: Props) {
   const { scene } = useGLTF(GLB);
@@ -157,7 +157,9 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
     const newRel = new Map<THREE.Bone, THREE.Quaternion>();
     const sc = new THREE.Vector3();
     const ps = new THREE.Vector3();
+    const rest = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("rest");
     const apply = () => {
+      if (rest) return;
       skinnedRoot.getWorldQuaternion(rootQ);
       rootQ.invert();
       newRel.clear();
