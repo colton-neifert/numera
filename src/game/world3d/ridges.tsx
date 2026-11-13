@@ -210,7 +210,7 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
   const open = Math.max(8, r * (o.half - 0.016) * 2 * 0.9);
   const depth = thick * 2.05;
   const h = o.kind === "cave" ? 6.2 : o.kind === "river" ? 7.2 : 8.4;
-  const stone = o.kind === "brick" ? "#b9a48a" : o.kind === "hollow" ? "#6a5344" : "#8d7b68";
+  const stone = o.kind === "brick" ? "#9c8468" : o.kind === "hollow" ? "#6a5344" : "#8d7b68";
   const pier = open * 0.5 + 2.55;
   // Run 177 CLIFF_SOLID: solid fill volumes first (no sky slits), then dressed rock lumps on the surface.
   const ry = yawOut(o.a);
@@ -298,11 +298,11 @@ function Arch({ o, r, thick = RIDGE_THICK }: { o: Opening; r: number; thick?: nu
       })}
       {/* Solid lintel / vault plug — one sealed span. */}
       <mesh position={[0, h * 0.92, 0]} castShadow receiveShadow>
-        <primitive object={slab(open + 9.5, 5.6, depth * 1.12)} attach="geometry" />
+        <primitive object={slab(open + 6.6, 5.6, depth * 1.12)} attach="geometry" />
         <primitive object={rockSolidMaterial(stone)} attach="material" />
       </mesh>
       <mesh position={[0, h * 1.2, depth * 0.04]} castShadow receiveShadow>
-        <primitive object={slab(open + 7.0, 4.0, depth * 1.0)} attach="geometry" />
+        <primitive object={slab(open + 5.0, 4.0, depth * 1.0)} attach="geometry" />
         <primitive object={rockSolidMaterial("#9a8268")} attach="material" />
       </mesh>
       {/* Vault dress rocks overlapping the solid lintel. */}

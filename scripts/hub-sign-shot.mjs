@@ -34,7 +34,7 @@ for (const id of ids) {
   if (process.env.PROBE) {
     const r = await page.evaluate((pts) => { const st = window.__three; const out = [];
       for (const [u, v] of pts) { st.raycaster.setFromCamera({ x: u * 2 - 1, y: 1 - v * 2 }, st.camera);
-        out.push(st.raycaster.intersectObjects(st.scene.children, true).filter((h) => h.distance > 1.5).slice(0, 4).map((h) => { let n = [], o = h.object; while (o && n.length < 6) { n.push(o.name || o.type); o = o.parent; } const g = h.object.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(h.object.matrixWorld); return n.join("<") + " bb=" + [b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z].map((x) => x.toFixed(1)) + " d" + h.distance.toFixed(1); })); }
+        out.push(st.raycaster.intersectObjects(st.scene.children, true).filter((h) => h.distance > 1.5).slice(0, 4).map((h) => { let n = [], o = h.object; while (o && n.length < 6) { n.push(o.name || o.type); o = o.parent; } const g = h.object.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(h.object.matrixWorld); const m = h.object.material; return (m?.type)+"#"+(m?.color?.getHexString?.())+" map="+!!m?.map+" "+n.join("<") + " bb=" + [b.min.x,b.min.y,b.min.z,b.max.x,b.max.y,b.max.z].map((x) => x.toFixed(1)) + " d" + h.distance.toFixed(1); })); }
       return out; }, JSON.parse(process.env.PROBE));
     console.log("probe", id, JSON.stringify(r, null, 1));
   }
