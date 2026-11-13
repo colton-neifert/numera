@@ -84,7 +84,7 @@ const BONE_TO_REF = [
 
 type RefKey = (typeof BONE_TO_REF)[number][1];
 
-const GLB = "/game/hero-skinned.glb?v=181";
+const GLB = "/game/hero-skinned.glb?v=184";
 
 export function AuthoredHeroPart({ refs, legacy }: Props) {
   const { scene } = useGLTF(GLB);
@@ -108,14 +108,6 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
     return root;
   }, [scene]);
 
-  const bones = useMemo(() => {
-    const map = new Map<string, THREE.Bone>();
-    skinnedRoot.traverse((o) => {
-      if ((o as THREE.Bone).isBone) map.set(o.name, o as THREE.Bone);
-    });
-    return map;
-  }, [skinnedRoot]);
-
   const skinnedMeshes = useMemo(() => {
     const list: THREE.SkinnedMesh[] = [];
     skinnedRoot.traverse((o) => {
@@ -124,42 +116,69 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
     return list;
   }, [skinnedRoot]);
 
-  const bound = useRef(false);
+  // Bones stay inside the skinned armature (no reparenting, GLTF inverse binds untouched). Each frame, just
+  // before drawing, the Humanoid anchor rotations are copied onto the matching bones as world-space deltas.
+  const rig = useMemo(() => {
+    const list: {
+      bone: THREE.Bone;
+      refKey: RefKey | null;
+      restRel: THREE.Quaternion;
+      parentBone: THREE.Bone | null;
+      parentRestRel: THREE.Quaternion;
+    }[] = [];
+    const rel = new Map<THREE.Object3D, THREE.Quaternion>();
+    skinnedRoot.updateMatrixWorld(true);
+    const rootInv = new THREE.Quaternion();
+    skinnedRoot.getWorldQuaternion(rootInv).invert();
+    const q = new THREE.Quaternion();
+    skinnedRoot.traverse((o) => {
+      o.getWorldQuaternion(q);
+      rel.set(o, rootInv.clone().multiply(q));
+    });
+    const keyOf = new Map<string, RefKey>(BONE_TO_REF.map(([n, k]) => [n, k]));
+    skinnedRoot.traverse((o) => {
+      if (!(o as THREE.Bone).isBone) return;
+      const par = o.parent;
+      list.push({
+        bone: o as THREE.Bone,
+        refKey: keyOf.get(o.name) ?? null,
+        restRel: rel.get(o)!.clone(),
+        parentBone: par && (par as THREE.Bone).isBone ? (par as THREE.Bone) : null,
+        parentRestRel: par ? rel.get(par)!.clone() : new THREE.Quaternion(),
+      });
+    });
+    return list;
+  }, [skinnedRoot]);
 
   useLayoutEffect(() => {
-    if (bound.current) return;
-    const pairs: { bone: THREE.Bone; group: THREE.Group }[] = [];
-    for (const [boneName, refKey] of BONE_TO_REF) {
-      const bone = bones.get(boneName);
-      const group = refs[refKey as RefKey].current;
-      if (!bone || !group) return;
-      pairs.push({ bone, group });
-    }
-    bound.current = true;
-
-    for (const { bone, group } of pairs) {
-      // Drive skinning from the existing Humanoid animation anchors.
-      group.add(bone);
-      bone.position.set(0, 0, 0);
-      bone.rotation.set(0, 0, 0);
-      bone.scale.set(1, 1, 1);
-      bone.updateMatrix();
-    }
-
-    // Bones now live under Humanoid anchors (outside the SkinnedMesh subgraph),
-    // so skinning must use detached bind mode + inverses taken at this rest pose.
-    for (const { group } of pairs) {
-      group.rotation.set(0, 0, 0);
-      group.updateWorldMatrix(true, false);
-    }
-    skinnedRoot.updateMatrixWorld(true);
-    for (const mesh of skinnedMeshes) {
-      mesh.bindMode = "detached";
-      mesh.updateMatrixWorld(true);
-      mesh.skeleton.calculateInverses();
-      mesh.bind(mesh.skeleton, new THREE.Matrix4());
-    }
-  });
+    const qA = new THREE.Quaternion();
+    const rootQ = new THREE.Quaternion();
+    const qRel = new THREE.Quaternion();
+    const newRel = new Map<THREE.Bone, THREE.Quaternion>();
+    const sc = new THREE.Vector3();
+    const ps = new THREE.Vector3();
+    const apply = () => {
+      skinnedRoot.getWorldQuaternion(rootQ);
+      rootQ.invert();
+      newRel.clear();
+      for (const r of rig) {
+        const g = r.refKey ? refs[r.refKey].current : null;
+        const out = new THREE.Quaternion();
+        if (g) {
+          g.updateWorldMatrix(true, false);
+          g.matrixWorld.decompose(ps, qA, sc);
+          qRel.copy(rootQ).multiply(qA);
+          out.copy(qRel).multiply(r.restRel);
+        } else out.copy(r.restRel);
+        newRel.set(r.bone, out);
+        const parentQ = r.parentBone ? newRel.get(r.parentBone)! : r.parentRestRel;
+        r.bone.quaternion.copy(parentQ).invert().multiply(out);
+      }
+      skinnedRoot.updateMatrixWorld(true);
+    };
+    for (const m of skinnedMeshes) m.onBeforeRender = apply;
+    apply();
+  }, [rig, skinnedMeshes, skinnedRoot, refs]);
 
   return (
     <group ref={refs.standLift}>
@@ -168,7 +187,7 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
           <GroundBlob radius={0.5} opacity={0.32} y={0.02} />
         </group>
         <group ref={refs.bodyLift} position={[0, 0.04, 0]}>
-          {/* Continuous skinned body; bones reparented onto the anchors below. */}
+          {/* Continuous skinned body; armature driven by the anchors below. */}
           <primitive object={skinnedRoot} />
           <group ref={refs.torso} name="heroTorso">
             <group ref={refs.chest} name="heroChest" />

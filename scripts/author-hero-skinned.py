@@ -8,7 +8,7 @@ from mathutils import Vector, Matrix
 
 ROOT = "/workspace/numera"
 OUT = ROOT + "/public/game/hero-skinned.glb"
-STATS = ROOT + "/screenshots/run181/skinned/stats.json"
+STATS = ROOT + "/screenshots/run183/stats.json"
 
 # Clear scene
 bpy.ops.object.select_all(action="SELECT")
@@ -225,7 +225,7 @@ for j in range(R):
         a = math.radians(-116 + 232 * i / N)
         w = 0.171 + 0.135 * (t ** 0.8)
         d = 0.096 + 0.067 * t + 0.009 * math.cos(i * math.pi / 3)
-        vs.append(game_to_blender(math.sin(a) * w, 0.414 - 0.905 * t + 0.022 * math.cos(a) * t, math.cos(a) * d + 0.062))
+        vs.append(game_to_blender(math.sin(a) * w, 0.414 - 0.30 * t + 0.022 * math.cos(a) * t, math.cos(a) * d + 0.062))
 for j in range(R - 1):
     for i in range(N):
         v = j * (N + 1) + i
@@ -534,10 +534,15 @@ bpy.ops.object.mode_set(mode="EDIT")
 eb = arm_data.edit_bones
 
 
+TORSO_Y = 0.58  # heroTorso anchor sits 0.58 above bodyLift; torso-local art/bones lift by this
+LEG_BONES = ("lLeg", "rLeg", "lShin", "rShin", "lBoot", "rBoot")
+
+
 def add_bone(name, head_game, tail_game, parent=None):
     b = eb.new(name)
-    b.head = game_to_blender(*head_game)
-    b.tail = game_to_blender(*tail_game)
+    dy = 0.0 if name in LEG_BONES else TORSO_Y
+    b.head = game_to_blender(head_game[0], head_game[1] + dy, head_game[2])
+    b.tail = game_to_blender(tail_game[0], tail_game[1] + dy, tail_game[2])
     b.use_connect = False
     if parent is not None:
         b.parent = parent
@@ -568,7 +573,7 @@ for letter in ("L", "R"):
     toe = ankle + Vector((0, -0.02, -0.12))
     prefix = "l" if letter == "L" else "r"
     # Legs parented to torso for a single armature root (bodyLift is identity-ish)
-    lg = add_bone(f"{prefix}Leg", tuple(hip), tuple(knee), torso_b)
+    lg = add_bone(f"{prefix}Leg", tuple(hip), tuple(knee), None)
     shn = add_bone(f"{prefix}Shin", tuple(knee), tuple(ankle), lg)
     bt = add_bone(f"{prefix}Boot", tuple(ankle), tuple(toe), shn)
     leg_bones[letter] = (lg, shn, bt)
@@ -703,7 +708,11 @@ for region, obj in joined.items():
     obj.parent = arm_obj
     skinned.append(obj)
 
-# Ensure armature rest
+# Lift torso-local regions into bodyLift space (legs are already there)
+for o in skinned:
+    if o.name in ("body", "head", "armL", "armR"):
+        for v in o.data.vertices:
+            v.co.z += TORSO_Y
 bpy.context.view_layer.update()
 
 final_tris = sum(sum(len(f.vertices) - 2 for f in o.data.polygons) for o in skinned)
