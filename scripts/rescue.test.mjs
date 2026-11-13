@@ -1,0 +1,26 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as R from "../src/game/rescue.ts";
+
+test("every temple gives exactly one clue, key or tool", () => {
+  const worlds = R.RESCUE_STEPS.map((s) => s.world);
+  assert.equal(new Set(worlds).size, worlds.length);
+  for (const s of R.RESCUE_STEPS) {
+    assert.ok(["clue", "key", "tool"].includes(s.kind));
+    assert.ok(s.item && s.found && s.why);
+    assert.ok(s.found.length < 140 && s.why.length < 140, s.world);
+  }
+});
+test("goal starts with the opening and moves forward", () => {
+  assert.equal(R.rescueGoal([]), R.OPENING_GOAL);
+  assert.match(R.rescueGoal(["crater"]), /1 of 14/);
+  assert.match(R.rescueGoal(["vault"]), /rescued/);
+});
+test("entrance hint only before the place is cleared", () => {
+  assert.ok(R.entranceLine("marsh", []));
+  assert.equal(R.entranceLine("marsh", ["marsh"]), null);
+  assert.equal(R.entranceLine("meadow", []), null);
+});
+test("found line names the item", () => {
+  assert.match(R.foundLine("lake"), /Blue Key/);
+});

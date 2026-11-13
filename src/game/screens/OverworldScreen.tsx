@@ -13,6 +13,7 @@ import { Component, useEffect, useId, useRef, useState, type ReactNode } from "r
 import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
+import { OPENING_GOAL, entranceLine, foundLine } from "../rescue";
 import { CompassRose, GemRow, HeartGain, Hearts, QuestWhisper, Rupees, SecretToast } from "../components/Hud";
 import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
@@ -446,6 +447,23 @@ export function OverworldScreen() {
       if (!pack) live.paused = false;
     };
   }, [coach, pack]);
+
+  // Rescue story (Payton): the opening goal once in the meadow, and a "why go in" line at each temple door.
+  useEffect(() => {
+    if (!worldId) return;
+    const g = useGame.getState();
+    const cleared = g.worldsCleared ?? [];
+    const timer = window.setTimeout(() => {
+      if (worldId === "meadow" && cleared.length === 0 && !(g.quests?.rescueIntro ?? 0)) {
+        g.setQuest("rescueIntro", 1);
+        companion.tip = OPENING_GOAL;
+        return;
+      }
+      const line = entranceLine(worldId, cleared);
+      if (line) companion.tip = line;
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [worldId]);
 
   useEffect(() => {
     if (!worldId) return;
@@ -1318,7 +1336,7 @@ export function OverworldScreen() {
         window.setTimeout(() => clearWorld(worldId), 4200);
         return;
       }
-      setWhisper("You did it! This place is safe now.");
+      setWhisper(foundLine(worldId));
       clearWorld(worldId);
     },
   };

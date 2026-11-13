@@ -48,6 +48,14 @@ export const PROLOGUE: StoryBeat[] = [
       "And it is pointing at you.",
     ],
   },
+  {
+    kicker: "Pip",
+    vid: "/game/story/you.mp4",
+    lines: [
+      "Your best friend Pip is gone. The dark magic took him.",
+      "Every temple hides a clue, a key or a tool. Follow them. Bring Pip home.",
+    ],
+  },
 ];
 
 export const FALSE_DAWN: StoryBeat[] = [

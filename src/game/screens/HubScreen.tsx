@@ -13,6 +13,7 @@ import {
 } from "../content";
 import { sfx, setMuted } from "../audio";
 import { FairyHint, GemRow, Hearts, Rupees } from "../components/Hud";
+import { FRIEND_NAME, KIND_LABEL, RESCUE_STEPS, foundSteps, rescueGoal } from "../rescue";
 import { heardTales } from "../dialogue";
 import { enterSavedPlace } from "../saves";
 import { useGame, worldUnlocked } from "../store";
@@ -141,6 +142,23 @@ export function HubScreen() {
             heroName,
           )} />
         </div>
+
+        <section className="panel mt-4 rounded-xl px-4 py-3" aria-label="Find Pip">
+          <p className="text-[11px] tracking-[0.16em] text-[#e8d48a] uppercase">Find {FRIEND_NAME}</p>
+          <p className="mt-2 text-sm leading-relaxed">{rescueGoal(cleared)}</p>
+          {foundSteps(cleared).length > 0 ? (
+            <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
+              {foundSteps(cleared).map((st) => (
+                <li key={st.world} className="rounded-full border border-[#c9a227]/50 px-2 py-0.5" title={st.found}>
+                  {KIND_LABEL[st.kind]}: {st.item}
+                </li>
+              ))}
+              <li className="px-1 py-0.5 text-muted">
+                {foundSteps(cleared).length}/{RESCUE_STEPS.length}
+              </li>
+            </ul>
+          ) : null}
+        </section>
 
         {heardTales(metNpcs).length > 0 ? (
           <section className="panel mt-4 rounded-xl px-4 py-3">
