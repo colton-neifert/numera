@@ -1,6 +1,6 @@
 import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND } from "../order";
 import { payOnce } from "./discovery";
-import { rockGeo } from "./rockMat";
+import { rockGeo, rockSolidMaterial } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import { Stump } from "./stump";
 import { LushRiver, pondDisc, waterMaterial } from "./lush/water";
@@ -90,6 +90,21 @@ export const ARC_MOUTHS: { world: WorldId; x: number; z: number; color: string; 
 /** Brief 20: jewel temples whose old field arch is gone (Sun Hollow: its own mouth; Fire: the shaft; Water: the pond swirl). */
 export function noFieldArch(world: WorldId | string) {
   return world === "cavern" || (world === "crater" && FIRE_NEEDS_WAYSTONE) || (world === "marsh" && MARSH_BY_POND);
+}
+
+/**
+ * Run 197 DOOR_FACING: the later temples' arches and the secret caves face the middle of the Field (they all faced
+ * +z, so from the Field you walked up to the blank back of a rock). The three jewel gates keep +z.
+ */
+export function mouthYaw(m: { world: WorldId | string; x: number; z: number }) {
+  if (TEMPLE_GATES.some((g) => g.world === m.world)) return 0;
+  return Math.atan2(-m.x, -m.z);
+}
+/** A point `d` m out in front of a mouth (along its facing); `side` m to its right. */
+export function mouthFront(m: { world: WorldId | string; x: number; z: number }, d: number, side = 0) {
+  const yaw = mouthYaw(m);
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  return { x: m.x + s * d + c * side, z: m.z + c * d - s * side };
 }
 
 export function worldGateOpen(world: WorldId, cleared: string[], gems: Record<GemId, boolean> | Record<string, boolean>) {
@@ -752,17 +767,22 @@ function MillHouse() {
  */
 // Run 177 CLIFF_SOLID: slightly fatter collide so the hero cannot wedge between shoulder rocks.
 const ARCH_CRAG = { back: 3.3, r: 3.55 };
+const ARCH_POST = { x: 1.42, z: 0.85, r: 0.62 };
 export function collideArchCrags(nx: number, nz: number) {
   if (!onSurfaceCheap()) return null;
   for (const g of [...TEMPLE_GATES, ...ARC_MOUTHS]) {
     if (noFieldArch(g.world) || !worldGateOpen(g.world, useGame.getState().worldsCleared, useGame.getState().gems)) continue; // brief 20: shut = not there
-    const cx = g.x;
-    const cz = g.z - ARCH_CRAG.back;
-    const dx = nx - cx;
-    const dz = nz - cz;
+    const c = mouthFront(g, -ARCH_CRAG.back);
+    const dx = nx - c.x;
+    const dz = nz - c.z;
     const d = Math.hypot(dx, dz);
-    if (d >= ARCH_CRAG.r || d < 1e-4) continue;
-    return { x: cx + (dx / d) * ARCH_CRAG.r, z: cz + (dz / d) * ARCH_CRAG.r };
+    if (d < ARCH_CRAG.r && d > 1e-4) return { x: c.x + (dx / d) * ARCH_CRAG.r, z: c.z + (dz / d) * ARCH_CRAG.r };
+    // Run 197: the two dressed-stone door posts are solid too.
+    for (const sd of [-1, 1]) {
+      const pp = mouthFront(g, ARCH_POST.z, sd * ARCH_POST.x);
+      const px = nx - pp.x, pz = nz - pp.z, pd = Math.hypot(px, pz);
+      if (pd < ARCH_POST.r && pd > 1e-4) return { x: pp.x + (px / pd) * ARCH_POST.r, z: pp.z + (pz / pd) * ARCH_POST.r };
+    }
   }
   return null;
 }
@@ -790,7 +810,7 @@ function mouthHoleGeo() {
 }
 // Run 177 CLIFF_SOLID: denser overlapping masses so sky does not leak through "paper" seams.
 const CRAG_ROCKS: { p: [number, number, number]; r: number; s: [number, number, number]; c: string }[] = [
-  { p: [0, 2.3, -2.9], r: 3.15, s: [1.9, 1.35, 1.25], c: "#6a5c4a" },
+  { p: [0, 2.3, -3.95], r: 3.15, s: [1.9, 1.35, 1.25], c: "#6a5c4a" }, // Run 197: set back so it doesn't fill the doorway
   { p: [-2.55, 1.5, -1.55], r: 2.35, s: [1.15, 1.25, 1.15], c: "#5e5242" },
   { p: [2.55, 1.4, -1.55], r: 2.35, s: [1.2, 1.2, 1.15], c: "#665846" },
   { p: [-1.15, 1.55, -2.35], r: 2.1, s: [1.2, 1.15, 1.1], c: "#645648" },
@@ -798,11 +818,33 @@ const CRAG_ROCKS: { p: [number, number, number]; r: number; s: [number, number, 
   { p: [0.35, 4.15, -2.15], r: 1.85, s: [1.55, 0.95, 1.25], c: "#726450" },
   { p: [-1.55, 3.55, -1.85], r: 1.55, s: [1.15, 1.0, 1.1], c: "#5a4e40" },
   { p: [1.7, 3.4, -1.9], r: 1.55, s: [1.15, 0.95, 1.1], c: "#6e604c" },
-  { p: [0, 2.6, -1.55], r: 2.4, s: [1.45, 1.2, 1.0], c: "#68604c" }, // solid core plug
+  { p: [0, 2.9, -2.6], r: 2.4, s: [1.45, 1.2, 1.0], c: "#68604c" }, // solid core plug (Run 197: set back behind the passage)
   { p: [-2.9, 2.6, -2.2], r: 1.7, s: [1.05, 1.35, 1.15], c: "#5c5040" },
   { p: [2.9, 2.55, -2.2], r: 1.7, s: [1.05, 1.35, 1.15], c: "#625644" },
 ];
-function GateArch({ x, z, color, open }: { x: number; z: number; color: string; open: boolean }) {
+// Run 197 PLACE_LOOK (Field temple doors): cliff-coloured cracked-rock crag (same material and warm tans as the ring
+// cliffs, not dark faceted brown blobs) with a dressed-stone temple doorway set into it: two posts, a lintel with the
+// carved medallion, a threshold step and a tall dark opening that fades into the hill.
+const CRAG_TANS = ["#a08462", "#98795a", "#8e7350", "#a68a66"];
+function doorHoleGeo() {
+  const g = new THREE.PlaneGeometry(1, 1, 6, 8);
+  const pos = g.attributes.position!;
+  const col: number[] = [];
+  const a = new THREE.Color("#030202");
+  const b = new THREE.Color("#2e2216");
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const u = Math.abs(pos.getX(i)) * 2;
+    const v = pos.getY(i) + 0.5; // 0 bottom .. 1 top
+    const r = Math.max(u, Math.abs(v - 0.42) * 1.6);
+    c.copy(a).lerp(b, Math.min(1, r * r));
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+let doorHole: THREE.BufferGeometry | null = null;
+function GateArch({ x, z, color, open, yaw = 0 }: { x: number; z: number; color: string; open: boolean; yaw?: number }) {
   const y = heightAt(x, z);
   const beam = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(({ clock }) => {
@@ -810,53 +852,74 @@ function GateArch({ x, z, color, open }: { x: number; z: number; color: string; 
     if (beam.current) beam.current.opacity = 0.16 + Math.sin(t * 1.3) * 0.05;
   });
   const inset = useMemo(() => new THREE.Color(color).multiplyScalar(0.8), [color]);
+  doorHole ??= doorHoleGeo();
+  const dressed = "#b9a888";
+  const dressedDark = "#a49478";
   return (
-    <group position={[x, y, z]}>
-      {/* The crag the mouth is cut into: back wall, two shoulders and a cap, sunk into the ground. */}
+    <group position={[x, y, z]} rotation={[0, yaw, 0]}>
+      {/* The crag the doorway is set into: back wall, two shoulders and a cap, sunk into the ground. */}
       {CRAG_ROCKS.map((r, i) => (
-        <mesh geometry={rockGeo(r.r)} key={`c${i}`} position={r.p} rotation={[0.2 * i, i * 1.3, 0.1 * (i % 3)]} scale={r.s} castShadow receiveShadow>
-          {lamb(r.c, { kind: "stone" })}
+        <mesh geometry={rockGeo(r.r, i % 6)} key={`c${i}`} position={r.p} rotation={[0.2 * i, i * 1.3, 0.1 * (i % 3)]} scale={r.s} castShadow receiveShadow>
+          <primitive object={rockSolidMaterial(CRAG_TANS[i % CRAG_TANS.length], 0.075, 1.2)} attach="material" />
         </mesh>
       ))}
-      {/* Moss along the crag's top. */}
-      {[-1.6, 0.2, 1.9].map((s, i) => (
-        <mesh key={`mo${i}`} position={[s, 4.7 - Math.abs(s) * 0.45, -1.5 + i * 0.1]} rotation={[0.1, i, 0]} scale={[1.2, 0.32, 0.8]}>
-          <dodecahedronGeometry args={[0.7, 0]} />
-          {lamb(i % 2 ? "#4a7a30" : "#3d6a28")}
+      {/* Foot rubble in the same rock, so the crag sits in the ground. */}
+      {[-2.6, 2.7, -3.1, 3.2].map((s, i) => (
+        <mesh geometry={rockGeo(0.55 + (i % 2) * 0.2, (i + 2) % 6)} key={`k${i}`} position={[s, 0.18, 0.2 - (i > 1 ? 1.1 : 0)]} rotation={[0.3, i * 0.9, 0.2]} scale={[1.1, 0.6, 0.9]} castShadow>
+          <primitive object={rockSolidMaterial(CRAG_TANS[(i + 1) % CRAG_TANS.length], 0.075, 1.2)} attach="material" />
         </mesh>
       ))}
-      {/* Grounding skirt so the arch sits in the hill, not on it. */}
-      {[-2.4, 2.5, -1.9, 2.0].map((s, i) => (
-        <mesh geometry={rockGeo(0.55 + (i % 2) * 0.2)} key={`k${i}`} position={[s, 0.2, -0.6 - (i % 2) * 0.7]} rotation={[0.3, i * 0.9, 0.2]} scale={[1, 0.6, 0.9]} castShadow>
-          {lamb(i % 2 ? "#856748" : "#947350", { kind: "stone" })}
-        </mesh>
-      ))}
-      {[-1.35, 1.35].map((s) => (
-        <mesh geometry={rockGeo(1.15)} key={s} position={[s, 1.15, -0.2]} castShadow>
-          {lamb("#856748", { kind: "stone" })}
-        </mesh>
-      ))}
-      <mesh geometry={rockGeo(1.45)} position={[0, 2.15, -0.35]} castShadow>
-        {lamb("#6e563b", { kind: "stone" })}
+      {/* Dark passage behind the opening (side walls + floor), so it has depth from an angle. */}
+      <mesh position={[0, 1.45, -0.2]}>
+        <boxGeometry args={[2.2, 2.9, 1.9]} />
+        <meshBasicMaterial color="#070504" side={THREE.BackSide} />
       </mesh>
-      {/* Keystone: a carved stone medallion with a small inset of the temple's colour. */}
-      <group position={[0, 2.6, 1.08]} rotation={[0.22, 0, 0]}>
+      <mesh geometry={doorHole} position={[0, 1.45, 0.72]} scale={[2.16, 2.9, 1]}>
+        <meshBasicMaterial vertexColors toneMapped={false} />
+      </mesh>
+      {/* Dressed-stone doorway: posts, lintel, threshold step. */}
+      {[-1, 1].map((sd) => (
+        <group key={`post${sd}`} position={[sd * ARCH_POST.x, 0, ARCH_POST.z]}>
+          <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.92, 0.32, 0.92]} />
+            {lamb(dressedDark, { kind: "stone" })}
+          </mesh>
+          <mesh position={[0, 1.65, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.68, 2.7, 0.7]} />
+            {lamb(dressed, { kind: "stone" })}
+          </mesh>
+          <mesh position={[0, 3.05, 0]} castShadow>
+            <boxGeometry args={[0.84, 0.22, 0.84]} />
+            {lamb(dressedDark, { kind: "stone" })}
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 3.38, ARCH_POST.z]} castShadow receiveShadow>
+        <boxGeometry args={[3.85, 0.5, 0.86]} />
+        {lamb(dressed, { kind: "stone" })}
+      </mesh>
+      <mesh position={[0, 3.72, ARCH_POST.z - 0.05]} castShadow>
+        <boxGeometry args={[3.2, 0.2, 0.7]} />
+        {lamb(dressedDark, { kind: "stone" })}
+      </mesh>
+      <mesh position={[0, 0.06, 1.15]} receiveShadow>
+        <boxGeometry args={[2.5, 0.14, 1.0]} />
+        {lamb(dressedDark, { kind: "stone" })}
+      </mesh>
+      {/* Keystone medallion on the lintel with a small inset of the temple's colour. */}
+      <group position={[0, 3.38, ARCH_POST.z + 0.45]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.46, 0.5, 0.18, 8]} />
-          {lamb("#8a7c66", { kind: "stone" })}
+          <cylinderGeometry args={[0.42, 0.46, 0.14, 12]} />
+          {lamb("#c8b896", { kind: "stone" })}
         </mesh>
-        <mesh position={[0, 0, 0.1]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.24, 0.26, 0.06, 6]} />
+        <mesh position={[0, 0, 0.08]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.22, 0.24, 0.06, 10]} />
           <meshLambertMaterial color={inset} emissive={color} emissiveIntensity={open ? 0.32 : 0.06} />
         </mesh>
       </group>
-      {/* The hole: a recess that shades to black, with a dark tunnel behind it. */}
-      <mesh geometry={mouthHoleGeo()} position={[0, 1.02, 0.62]} rotation={[-0.12, 0, 0]} scale={[0.82, 0.98, 1]}>
-        <meshBasicMaterial vertexColors toneMapped={false} />
-      </mesh>
-      {/* Torch posts with real flames. */}
-      {[-2.15, 2.15].map((s) => (
-        <group key={`t${s}`} position={[s, 0, 0.9]}>
+      {/* Torch posts with real flames, just outside the doorway. */}
+      {[-2.25, 2.25].map((s) => (
+        <group key={`t${s}`} position={[s, 0, 1.45]}>
           <mesh position={[0, 0.8, 0]} castShadow>
             <cylinderGeometry args={[0.08, 0.11, 1.6, 6]} />
             {lamb("#4a3220", { kind: "wood" })}
@@ -872,16 +935,9 @@ function GateArch({ x, z, color, open }: { x: number; z: number; color: string; 
           ) : null}
         </group>
       ))}
-      {/* Worn path stones leading in. */}
-      {[0, 1, 2].map((i) => (
-        <mesh key={`p${i}`} position={[i % 2 ? 0.3 : -0.25, 0.04, 1.4 + i * 0.9]} rotation={[-Math.PI / 2, 0, i * 0.7]} receiveShadow>
-          <circleGeometry args={[0.42, 7]} />
-          {lamb("#8a7a64", { kind: "stone" })}
-        </mesh>
-      ))}
       {open ? (
         <>
-          <pointLight position={[0, 1.6, 1.6]} color="#ffa050" intensity={1.6} distance={6} />
+          <pointLight position={[0, 1.6, 2.0]} color="#ffa050" intensity={1.6} distance={6} />
           {/* Faint beacon so a kid can spot the temple from far off. */}
           <mesh position={[0, 11.5, -0.35]}>
             <cylinderGeometry args={[0.35, 0.6, 14, 8, 1, true]} />
@@ -931,12 +987,13 @@ function trailStart(x: number, z: number) {
 }
 
 /** Flat stepping stones from the nearest path to the gate's mouth, so the spot reads as a destination. */
-function GateTrail({ x, z }: { x: number; z: number }) {
+function GateTrail({ x, z, end }: { x: number; z: number; end?: { x: number; z: number } }) {
+  const ex0 = end?.x ?? x, ez0 = end?.z ?? z + 2.6;
   const stones = useMemo(() => {
-    const a = trailStart(x, z);
+    const a = trailStart(ex0, ez0);
     if (!a) return [];
-    const ex = x;
-    const ez = z + 2.6;
+    const ex = ex0;
+    const ez = ez0;
     const len = Math.hypot(ex - a.x, ez - a.z);
     const n = Math.max(2, Math.round(len / 1.5));
     const out: { x: number; z: number; y: number; r: number; s: number }[] = [];
@@ -948,7 +1005,7 @@ function GateTrail({ x, z }: { x: number; z: number }) {
       out.push({ x: sx, z: sz, y: heightAt(sx, sz), r: i * 1.7, s: 0.42 + ((i * 7) % 3) * 0.06 });
     }
     return out;
-  }, [x, z]);
+  }, [ex0, ez0]);
   return (
     <group name="gateTrail">
       {stones.map((st, i) => (
@@ -1021,8 +1078,8 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
       <RetainingWalls />
       {TEMPLE_GATES.filter((g) => !noFieldArch(g.world) && worldGateOpen(g.world, cleared, gems)).map((g) => (
         <Near key={g.world} x={g.x} z={g.z} r={160}>
-          <GateArch x={g.x} z={g.z} color={g.color} open />
-          <GateTrail x={g.x} z={g.z} />
+          <GateArch x={g.x} z={g.z} color={g.color} open yaw={mouthYaw(g)} />
+          <GateTrail x={g.x} z={g.z} end={mouthFront(g, 2.6)} />
         </Near>
       ))}
       {SECRET_MOUTHS.filter((m) => worldGateOpen(m.world, cleared, gems)).map((m) => (
@@ -1032,8 +1089,8 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
       ))}
       {ARC_MOUTHS.filter((g) => worldGateOpen(g.world, cleared, gems)).map((g) => (
         <Near key={g.world} x={g.x} z={g.z} r={160}>
-          <GateArch x={g.x} z={g.z} color={g.color} open />
-          <GateTrail x={g.x} z={g.z} />
+          <GateArch x={g.x} z={g.z} color={g.color} open yaw={mouthYaw(g)} />
+          <GateTrail x={g.x} z={g.z} end={mouthFront(g, 2.6)} />
         </Near>
       ))}
     </group>

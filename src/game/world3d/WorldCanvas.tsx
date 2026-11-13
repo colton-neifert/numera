@@ -136,6 +136,7 @@ import {
   ARC_MOUTHS,
   collideArchCrags,
   worldGateOpen,
+  mouthFront,
   noFieldArch,
   PADDOCK,
   inVillage,
@@ -4524,8 +4525,11 @@ function Player({
         else if (worldId === "marsh" && MARSH_BY_POND) beginRoomWarp("meadow", DOCK.x + 1.6, DOCK.z, fieldActors(worldId).gate); // brief 20 phase 8: out on the pond dock
         else if (worldId === "cavern" && FOREST_BY_ROOTS) beginRoomWarp("meadow", ROOT_OUT.x, ROOT_OUT.z, fieldActors(worldId).gate); // brief 20 phase 11: Mossy Hollow
         else if (worldId === "keep") beginRoomWarp("meadow", 0, KEEP_Z - 14, { x: 0, z: KEEP_Z - 12 });
-        else if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, fieldActors(worldId).gate);
-        else beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, fieldActors(worldId).gate);
+        else if (own) {
+          // Run 197 DOOR_FACING: out in front of the mouth along the way it faces (secret caves / later arches face the Field).
+          const f = mouthFront(own, 4.5);
+          beginRoomWarp("meadow", f.x, f.z, fieldActors(worldId).gate);
+        } else beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, fieldActors(worldId).gate);
       } else if (live.nearHorse && g.hasHorse && !live.mounted && live.mountT <= 0 && Math.abs(live.speed) < 7 && live.horseFlee < 0.08) {
         live.mountT = 0.01;
         live.speed = 0;
@@ -4604,10 +4608,15 @@ function Player({
         if (worldId === "crater" && FIRE_NEEDS_WAYSTONE) beginRoomWarp("meadow", WAY_OUT.x, WAY_OUT.z, gate);
         else if (worldId === "marsh" && MARSH_BY_POND) beginRoomWarp("meadow", DOCK.x + 1.6, DOCK.z, gate); // brief 20 phase 8: the pond dock
         else if (worldId === "cavern" && FOREST_BY_ROOTS) beginRoomWarp("meadow", ROOT_OUT.x, ROOT_OUT.z, gate); // brief 20 phase 11: Mossy Hollow
-        else if (own) beginRoomWarp("meadow", own.x, own.z + 4.5, gate);
+        else if (own) { const f = mouthFront(own, 4.5); beginRoomWarp("meadow", f.x, f.z, gate); }
         else {
-          const back = secret ?? CAVE_MOUTH;
-          beginRoomWarp("meadow", back.x, back.z + 3.6, gate);
+          // Run 197: the later temples (lake, grave, ...) walked out at Sun Hollow's old cave mouth; now each comes out
+          // in front of its own Field door, along the way that door faces.
+          const back = secret ?? ARC_MOUTHS.find((m) => m.world === worldId);
+          if (back) {
+            const f = mouthFront(back, 3.6);
+            beginRoomWarp("meadow", f.x, f.z, gate);
+          } else beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, gate);
         }
       }
     }
