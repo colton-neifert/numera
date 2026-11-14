@@ -1967,21 +1967,23 @@ export type CrystalSpot = { id: string; x: number; z: number; y?: number };
  */
 const MEADOW_MOVE: Record<string, { x: number; z: number; y?: number; kind?: string }> = {
   // the broken watchtower on the hill: glyphites
-  "meadow-e9": { x: 42, z: 20, kind: "glyphite" },
+  "meadow-e9": { x: 64, z: 6, kind: "glyphite" },
   "meadow-e4": { x: 33, z: 25.2, kind: "glyphite" },
   "meadow-e5": { x: 33, z: 14.8, kind: "glyphite" },
   // north-west wood edge: timesprouts
   "meadow-e6": { x: -55, z: 55.2, kind: "timesprout" },
-  "meadow-e10": { x: -55, z: 44.8, kind: "timesprout" },
+  "meadow-e10": { x: -84, z: 32, kind: "timesprout" },
   "meadow-e11": { x: -46.6, z: 58.4, kind: "timesprout" },
   // the reedy pond corner, south-west: bog lizards
   "meadow-e12": { x: -120, z: -160, kind: "driplet" },
-  "meadow-e13": { x: -113, z: -153, kind: "driplet" },
+  "meadow-e13": { x: -90, z: -184, kind: "driplet" },
   "meadow-e14": { x: -127, z: -155, kind: "driplet" },
   // the east wood edge: emberlings
   "meadow-e18": { x: 122, z: -74, kind: "emberling" },
-  "meadow-e19": { x: 113, z: -68.8, kind: "emberling" },
+  "meadow-e19": { x: 140, z: -40, kind: "emberling" },
   "meadow-e20": { x: 113, z: -79.2, kind: "emberling" },
+  // Run 205: spread apart so no three foes stand within 40 m, and no two species share a 40 m patch
+  "meadow-e8": { x: -150, z: -104, kind: "forestfang" },
   // crystals: hidden corners
   "meadow-c8": { x: 52, z: 46.2 },
   "meadow-c9": { x: 80, z: -44 },
@@ -2011,8 +2013,14 @@ function outOfTown<T extends { id: string; x: number; z: number }>(list: T[]): T
     return { ...s, x: VX + Math.cos(a) * (VR + 16), z: VZ + Math.sin(a) * (VR + 16) };
   });
 }
+/**
+ * Run 205 FOE_HABITAT (Payton: fewer foes, spread out, not clumped or mixed): meadow foes retired from the spawn list
+ * (ids stay free, so saves keep their flags): the third of each wood/ruin/pond trio, a glyphite that spawned standing
+ * in the river, the umbral that stood among the village-edge timesprouts, and the third village-edge timesprout. scripts/foe-habitat.test.mjs guards it.
+ */
+const MEADOW_RETIRED = new Set(["meadow-e5", "meadow-e11", "meadow-e14", "meadow-e20", "meadow-e7", "meadow-e48", "meadow-e17"]);
 function moveIn<T extends { id: string; x: number; z: number }>(list: T[]): T[] {
-  return list.map((s) => (MEADOW_MOVE[s.id] ? { ...s, ...MEADOW_MOVE[s.id] } : s));
+  return list.filter((s) => !MEADOW_RETIRED.has(s.id)).map((s) => (MEADOW_MOVE[s.id] ? { ...s, ...MEADOW_MOVE[s.id] } : s));
 }
 
 export function fieldActors(world: WorldId): {
