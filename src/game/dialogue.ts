@@ -2031,6 +2031,70 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
       { speaker: "Dozy", text: (live.napSay || "I was asleep.").replaceAll("{name}", name) },
     ],
   },
+  {
+    // Run 209 FIELD_LIFE (Payton): a traveling shopkeeper on the east Field road, not Bess in town.
+    id: "kettle",
+    name: "Kettle",
+    world: "meadow",
+    x: 112,
+    z: -102,
+    worldAt: true,
+    stay: true,
+    facing: -1.2,
+    look: L("#6a3a78", "#e8c040", { hair: "#3a2418", kit: "vest", shirt: "#efe6d4", kerchief: "#c04040", hat: "green", prop: "basket", build: "heavy" }),
+    lines: ({ name }) => [
+      { speaker: "Kettle", text: `${name}. I walk the Field with a pack, not a stall. Hearts and snacks if you have rupees. I move with the sun.` },
+      { speaker: "Kettle", text: "If you need a real shop, Bess keeps the board in Oakstead. I just happen to be on the road." },
+    ],
+  },
+  {
+    // A Field farmer, separate from Holt by the village rows.
+    id: "barley",
+    name: "Barley",
+    world: "meadow",
+    x: -110,
+    z: -56,
+    worldAt: true,
+    stay: true,
+    facing: 0.8,
+    look: L("#5a3a22", "#c9a227", { hair: "#6a4a28", beard: true, kit: "vest", shirt: "#a83838", pants: "#3a5a38", prop: "pitchfork" }),
+    lines: ({ name }) => [
+      { speaker: "Barley", text: `${name}. These west rows are mine. The dirt is good if you let it rest.` },
+      { speaker: "Barley", text: "Holt counts sacks in town. I count clouds. If the flowers look brighter today, that is the Field being kind." },
+    ],
+  },
+  {
+    // A lost explorer out on the north-east Field.
+    id: "orrin",
+    name: "Orrin",
+    world: "meadow",
+    x: 96,
+    z: 36,
+    worldAt: true,
+    stay: true,
+    facing: 2.4,
+    look: L("#4a5a48", "#c9a227", { hair: "#c8c0b4", kit: "cloak", stoop: 0.04, prop: "scroll", hat: "green", beard: true }),
+    lines: ({ name }) => [
+      { speaker: "Orrin", text: `${name}. I had a map, and then I had a wind. Now I have a hill and a guess.` },
+      { speaker: "Orrin", text: "If you see a far tower, I am trying to find the path to it. I just cannot tell which rise is which." },
+    ],
+  },
+  {
+    // Someone who saw Pip, with a clue line.
+    id: "cora",
+    name: "Cora",
+    world: "meadow",
+    x: -100,
+    z: -40,
+    worldAt: true,
+    stay: true,
+    facing: 0.3,
+    look: L("#3d6a68", "#c9a227", { hair: "#8a4a28", longHair: true, kit: "pinafore", shirt: "#efe6d4", pants: "#3d6a68", prop: "flowers", eyeShape: "round" }),
+    lines: ({ name }) => [
+      { speaker: "Cora", text: `${name}. I saw a boy go by, a red scarf flying. He said he was exploring alone.` },
+      { speaker: "Cora", text: "He pointed at a big tower far away and did not come back this way. If you are looking for Pip, that is the trail I would follow." },
+    ],
+  },
 ]);
 
 export function npcsIn(world: WorldId): NpcDef[] {

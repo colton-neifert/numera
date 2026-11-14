@@ -1408,16 +1408,18 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     let dNear = 55;
     let dFar = 480;
     if (worldId === "meadow") {
-      // Warm adventure day: honey key light, clear blue sky, a soft sunlit haze that IS the sky's horizon.
-      dSunC = "#ffd89a";
-      dSky = "#8cc4f2";
-      dGnd = "#7a9a2c";
-      dFog = "#b8d8ee";
-      dBg = "#b8d8ee";
-      dSun = 1.55 + Math.max(0, elev) * 0.2;
-      dHemi = 0.48;
-      dAmb = 0.32;
-      dNear = 150;
+      // Run 209 FIELD_GOLD (Payton: golden sunset colors on Numera Field). Keep the day/night
+      // clock; warm the Field's daytime key and haze toward honey gold so it is not a cold noon
+      // blue. Night and the real dusk sunset band stay as they are.
+      dSunC = "#ffc070";
+      dSky = "#f0c898";
+      dGnd = "#8a8a38";
+      dFog = "#f0c090";
+      dBg = "#e8c8a0";
+      dSun = 1.5 + Math.max(0, elev) * 0.2;
+      dHemi = 0.5;
+      dAmb = 0.3;
+      dNear = 140;
       dFar = 760;
     }
     if (hr >= 6.2 && hr < 11 && !studio) {

@@ -116,6 +116,8 @@ export function OaksteadField() {
       <FieldMill />
       <FieldCopses />
       <FieldDeer />
+      {/* Run 209: a second deer on the west Field, so deer (plural) wander both sides. */}
+      <FieldDeer home={{ x: -118, z: -24 }} bed={{ x: -124, z: -78 }} />
     </group>
   );
 }
@@ -484,7 +486,7 @@ function wrapA(a: number) {
  * (Run 177 ANIMAL_CALM) — only an unbroken run straight at it from afar makes it bound away, keep its
  * distance, then wander back. At night it walks to the copse and beds down (legs folded, head up).
  */
-function FieldDeer() {
+function FieldDeer({ home = DEER_HOME, bed = DEER_BED }: { home?: { x: number; z: number }; bed?: { x: number; z: number } }) {
   const root = useRef<THREE.Group>(null);
   const neck = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
@@ -493,8 +495,8 @@ function FieldDeer() {
   const legs = useRef<(THREE.Group | null)[]>([]);
   const body = useRef<THREE.Group>(null);
   const st = useRef({
-    x: DEER_HOME.x,
-    z: DEER_HOME.z,
+    x: home.x,
+    z: home.z,
     yaw: 0.6,
     mode: "graze" as DeerMode,
     t: 0,
@@ -519,8 +521,8 @@ function FieldDeer() {
     // Only think when someone could see it (it still gets home at night while you're away).
     if (dHero > 160) {
       if (live.night && s.mode !== "bed") {
-        s.x = DEER_BED.x;
-        s.z = DEER_BED.z;
+        s.x = bed.x;
+        s.z = bed.z;
         s.mode = "bed";
         s.lie = 1;
         g.position.set(s.x, sampleH(s.x, s.z) - 0.52, s.z);
@@ -540,12 +542,12 @@ function FieldDeer() {
       // Run off, but stay in the field near home (no bolting into the brook or the ridge).
       let tx = s.x + Math.sin(away) * 30;
       let tz = s.z + Math.cos(away) * 30;
-      const hx = tx - DEER_HOME.x;
-      const hz = tz - DEER_HOME.z;
+      const hx = tx - home.x;
+      const hz = tz - home.z;
       const hd = Math.hypot(hx, hz);
       if (hd > 36) {
-        tx = DEER_HOME.x + (hx / hd) * 36;
-        tz = DEER_HOME.z + (hz / hd) * 36;
+        tx = home.x + (hx / hd) * 36;
+        tz = home.z + (hz / hd) * 36;
       }
       s.tx = Math.max(103, tx);
       s.tz = tz;
@@ -553,8 +555,8 @@ function FieldDeer() {
       s.tailUp = 1;
     }
     if (live.night && (s.mode === "graze" || s.mode === "look" || s.mode === "walk" || s.mode === "away")) {
-      s.tx = DEER_BED.x;
-      s.tz = DEER_BED.z;
+      s.tx = bed.x;
+      s.tz = bed.z;
       set("return");
     }
     if (!live.night && s.mode === "bed") set("look", 1.5);
@@ -566,13 +568,13 @@ function FieldDeer() {
         if (Math.random() < 0.55) {
           s.next = (s.next + 1 + Math.floor(Math.random() * 3)) % DEER_SPOTS.length;
           const [ox, oz] = DEER_SPOTS[s.next]!;
-          s.tx = DEER_HOME.x + ox;
-          s.tz = DEER_HOME.z + oz;
+          s.tx = home.x + ox;
+          s.tz = home.z + oz;
           set("walk");
         } else set("graze", 3.5 + Math.random() * 4);
       } else if (s.mode === "away") {
-        s.tx = DEER_HOME.x + DEER_SPOTS[0]![0];
-        s.tz = DEER_HOME.z + DEER_SPOTS[0]![1];
+        s.tx = home.x + DEER_SPOTS[0]![0];
+        s.tz = home.z + DEER_SPOTS[0]![1];
         set("return");
       }
     }
