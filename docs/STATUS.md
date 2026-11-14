@@ -48,3 +48,7 @@
 - b5d9fe3d Moss: the boulder-top moss was buried inside the stone (top y 0.34s vs real top 0.72s), only slivers showed. Now on the top face and at the stone's foot, sized to the rock (2-3 caps per big boulder), lighter mixed/yellowy greens (near-black greens dropped), fuzz blades kept. Placement moved to mossSpots.ts; scripts/moss-audit.mjs (+ moss.test.mjs): no patch in a house pad (hub-sign check skipped in plain node, fieldHub needs the browser). Shots run205/moss..moss4 (moss4 = after).
 - Ledge/run: scripts/ledge-fall-probe.mjs (platform 1.6 m up, hold W): ledgeHops fires, max rise 0 (no float), falls straight down. Headless swiftshader gives only 1-2 frames per probe, so it is coarse. run200 hero sheet shows run leaning forward. No code change.
 - tsc clean, npm 442/442. Not pushed/deployed. Open: Pip's name; Payton eye on moss/doors/hero; moss near hub signs not machine-checked.
+
+## Run 206 (day block, review only)
+- Reviewed grave (run199/doors) and ridge (run204/secret2) entrances: both dressed-stone doorway in a crag with torches, look consistent. tsc clean, npm tests pass (0 fail). No code change, no deploy.
+- Open: grave door sits on a slope so the doorstep/left jamb hangs slightly above ground (sink or add a footing); hub-sign moss check and App Store items from docs/qa-playthrough.md not started.
