@@ -1,3 +1,8 @@
+## Run 210 (day, Nov 14 ~4:40 PM CT)
+- Field fill after run209 looked too empty (tiny deer/rabbits, small flower patches). Wider instanced flower carpets in several colors (two meshes, iPad-safe). Deer scale 1.05 → 1.5; rabbits already bumped a little. Orrin moved to an open east-Field spot (128, 8) facing the Far Tower. Far Tower landmark on the NE ridge (164, 154), ~70 m original dark spire with a faint shadowy aura; no boss fight; kept off the Lizard Jail gate at 150, 110. Three walk-up buried mounds (not boxes) use payOnce + secretFound: field-cache-east/west/south (15/12/20 rupees). Hero mesh not touched.
+- Shots viewed: screenshots/run210/carpets-wide.jpg (clearly fuller), deer-west.jpg (deer readable next to the hero), orrin-tower.jpg, tower-horizon.jpg, field-sunset.jpg, tower-near.jpg (clean silhouette, no loose ribs). Honest: carpets-close.jpg stems still chunky/dark; cache mounds are small; the aura is visible as a soft oval.
+- tsc clean, npm 445/445. Field to be deployed (story already live). Not pushed. Mini games still queued.
+
 
 ## Run 209 (day, Nov 14 ~4:15 PM CT)
 - Payton's story is in (keep the name Pip): Pip went exploring alone and did not come back. He is stuck at the top of the Far Tower, guarded by a huge shadow dragon (story/hub text only; no boss fight this run). Each of the 14 temples still gives one clue, key or tool. Clues now include Pip's notes, drawings, hat and scarf, and the trail points at the Far Tower, not Crown Cave as the end. Opening, hub Find Pip panel, temple entrance hints, and the last story card all say this. Village kid stays Posy. Market button said "Talk to Pip" (stall is Tumble) — now "Talk to Tumble".
