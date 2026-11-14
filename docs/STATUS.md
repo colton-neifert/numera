@@ -18,3 +18,8 @@
 
 ## Run 194-195 (night, Nov 13 ~12:40 AM CT)
 - b3bc3748: tighter exit lintel + darker brick arch stone; shots run194/195 for all 12 Field exit signposts: all signs upright, arrow-shaped, beside opening. Open: `lake` exit has big green blob (bush/rock?) near the sign, `nw` exit view is very dark/occluded. Pip's name still pending. Nothing pushed/deployed.
+
+## Run 200 (night, Nov 13 ~8:30 PM CT)
+- Hero close-up re-shoot at HEAD 33b6de60 (screenshots/run200/hero-sheet.jpg; idle front/q34/back, run q34/right): tunic even, belt/buckle seated, arms relaxed, shield on back, run leans forward. No code change needed.
+- Temple starts (run196 sheets) re-viewed: all render; grave (dark navy) and ridge still the plainest. No change made this block.
+- Not pushed/deployed. Open: Pip's name; Payton eye on hero/doors/moss; grave/ridge entrance polish; nora "Pip sold chalk" name clash.
