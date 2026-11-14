@@ -29,10 +29,10 @@ for (const id of ids) {
   const hx = dx - rx * dist - rz * side, hz = dz - rz * dist + rx * side;
   await page.evaluate(([hx, hz]) => { const l = window.__gameTest.live(); Object.assign(l, { x: hx, z: hz, speed: 0, day: 0.47, lock: null, hint: "", house: null }); l.warpTo = { x: hx, z: hz }; }, [hx, hz]);
   await page.waitForTimeout(2500);
-  await page.evaluate(([hx, hz, dx, dz]) => {
+  await page.evaluate(([hx, hz, dx, dz, camy]) => {
     const l = window.__gameTest.live(); const gh = window.__groundAt?.(hx, hz) ?? l.y; const gd = window.__groundAt?.(dx, dz) ?? gh;
-    l.shotCam = { x: hx, y: gh + Number(window.__CAMY || 2.6), z: hz, lx: dx, ly: gd + 2, lz: dz };
-  }, [hx, hz, dx, dz]);
+    l.shotCam = { x: hx, y: gh + camy, z: hz, lx: dx, ly: gd + 2, lz: dz };
+  }, [hx, hz, dx, dz, Number(process.env.CAMY || 2.6)]);
   await page.waitForTimeout(1500);
   if (process.env.PROBE) {
     const r = await page.evaluate((pts) => { const st = window.__three; const out = [];

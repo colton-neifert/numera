@@ -1,0 +1,174 @@
+{
+ "crater": {
+  "spot": {
+   "x": 0,
+   "z": -432
+  },
+  "before": {
+   "x": 0,
+   "z": -426,
+   "hp": 44,
+   "world": "crater"
+  },
+  "got": 1
+ },
+ "marsh": {
+  "spot": {
+   "x": 0,
+   "z": -560
+  },
+  "before": {
+   "x": 0,
+   "z": -554,
+   "hp": 37,
+   "world": "marsh"
+  },
+  "got": 1
+ },
+ "cavern": {
+  "spot": {
+   "x": 0,
+   "z": -560
+  },
+  "before": {
+   "x": 0,
+   "z": -554,
+   "hp": 31,
+   "world": "cavern"
+  },
+  "got": 1
+ },
+ "keep": {
+  "spot": {
+   "x": 9,
+   "z": -3
+  },
+  "before": {
+   "x": 9,
+   "z": 3,
+   "hp": 25,
+   "world": "keep"
+  },
+  "got": 1
+ },
+ "grove": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 21,
+   "world": "grove"
+  },
+  "got": 1
+ },
+ "lake": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 17,
+   "world": "lake"
+  },
+  "got": 1
+ },
+ "grave": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 11,
+   "world": "grave"
+  },
+  "got": 1
+ },
+ "waste": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 7,
+   "world": "waste"
+  },
+  "got": 1
+ },
+ "echo": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 1,
+   "world": "echo"
+  },
+  "got": 1
+ },
+ "ridge": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 1,
+   "world": "ridge"
+  },
+  "got": 1
+ },
+ "spire": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 1,
+   "world": "spire"
+  },
+  "got": 1
+ },
+ "fen": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 1,
+   "world": "fen"
+  },
+  "got": 1
+ },
+ "hollow": {
+  "spot": {
+   "x": 0,
+   "z": -688
+  },
+  "before": {
+   "x": 0,
+   "z": -682,
+   "hp": 1,
+   "world": "hollow"
+  },
+  "got": 1
+ },
+ "vault": {
+  "err": "no spot fn"
+ }
+}

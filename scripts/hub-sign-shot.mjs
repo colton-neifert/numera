@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 const out = process.argv[2] || "screenshots/run192"; mkdirSync(out, { recursive: true });
 const ids = (process.argv[3] || "north,east,south,west,ne,nw,se,deer,secret,lake,dunes,castle").split(",");
 const RC = JSON.parse(process.env.RC || "{\"x\":0,\"z\":0}");
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH,
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
   args: ["--no-sandbox","--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 await page.goto("http://127.0.0.1:8080/", { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -25,11 +25,25 @@ for (const id of ids) {
     return { s, hx, hz, rx, rz };
   }, [id, RC, Number(process.env.DIST || 9), Number(process.env.SIDE || 0)]);
   await page.waitForTimeout(1500);
-  await page.evaluate(([i]) => {
+  const camInfo = await page.evaluate(([i, camy]) => {
     const live = window.__gameTest.live();
     const gh = window.__groundAt?.(i.hx, i.hz) ?? live.y;
-    live.shotCam = { x: i.hx + i.rz*0, y: gh + Number(process.env.CAMY || 2.2), z: i.hz, lx: i.s.x + i.rx * 4, ly: gh + 1.5, lz: i.s.z + i.rz * 4 };
-  }, [info]);
+    let cx = i.hx, cz = i.hz, cy = gh + camy;
+    const lx = i.s.x + i.rx * 4, ly = gh + 1.5, lz = i.s.z + i.rz * 4;
+    // keep camera outside rock: raycast from the look point toward the camera, stop short of the first hit
+    const st = window.__three; let pulled = 0;
+    if (st) {
+      const THREE = st.camera.position.constructor; const ox = i.s.x, oy = gh + 1.5, oz = i.s.z; const o = new THREE(ox, oy, oz); const d = new THREE(cx - ox, cy - oy, cz - oz); const len = d.length(); d.normalize();
+      st.raycaster.set(o, d); st.raycaster.far = len;
+      const hits = st.raycaster.intersectObjects(st.scene.children, true).filter((h) => h.object.visible && h.distance > 1.5);
+      const solid = hits.find((h) => h.distance < len - 0.3);
+      if (solid) { const nd = Math.max(solid.distance - 0.6, 2); cx = ox + d.x * nd; cy = oy + d.y * nd; cz = oz + d.z * nd; pulled = len - nd; }
+      st.raycaster.far = Infinity;
+    }
+    live.shotCam = { x: cx, y: cy, z: cz, lx, ly, lz };
+    return { pulled };
+  }, [info, Number(process.env.CAMY || 2.2)]);
+  if (camInfo.pulled) console.log(id, "camera pulled in", camInfo.pulled.toFixed(1));
   await page.evaluate(() => new Promise((res) => { let k = 0; const t = () => (++k >= 6 ? res(0) : requestAnimationFrame(t)); requestAnimationFrame(t); }));
   if (process.env.PROBE) {
     const r = await page.evaluate((pts) => { const st = window.__three; const out = [];

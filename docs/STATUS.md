@@ -29,3 +29,10 @@
 - Re-checked run200 hero sheet: tunic even, buckle seated, arms relaxed, run leans forward. OK, no change.
 - nora tale no longer says "Pip sold chalk" (that clashed with the rescue friend and the village kid Pip) -> "A peddler sold chalk...". Note: village kid NPC "Pip" (dialogue.ts ~322) still shares the name with the rescue friend placeholder; resolves when Payton names the friend.
 - tsc clean, npm 437/437. Not pushed/deployed. Open: Pip's name; grave/ridge entrance polish; Payton eye on hero/doors/moss.
+
+## Run 203 (night, Nov 13 ~9:25 PM CT)
+- Shot scripts fixed: hub-sign-shot.mjs and arch-door-shot.mjs read DIST/SIDE/CAMY inside the browser (never took effect); now passed as args. hub-sign-shot also raycasts sign->camera and pulls the camera in front of rock; default chrome path. Shots run203/signs (12 signs, sheet.jpg), run203/near (DIST=5 SIDE=-3 CAMY=1.8), run203/doors (10 Field doors).
+- Signs: all small wooden arrow-boards on one post, grass at base, no overhead sign. Big cliff lintel fills the top of frames (the exit arch itself, not a clip). nw close shot shows the hero body at the camera, not a game bug.
+- Doors: 8 arc temples = dressed-stone doorway in crag + torches, fine. grove/ridge are the optional "secret" rock mouths (dark hole, rocks, drips) - intentionally plainer. Echo door sits next to a big tree (SIDE=6 shot ok).
+- Story: story-pickup-qa all 14 temples register 1 pickup (vault passes alone; in a batch it said "no spot" after hp 1). rescue.ts text per temple verified (clue/key/tool, 14 steps ending with finding Pip).
+- tsc clean, npm 437/437. Not pushed/deployed.
