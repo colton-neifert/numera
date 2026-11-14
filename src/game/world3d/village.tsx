@@ -844,7 +844,8 @@ function doorHoleGeo() {
   return g;
 }
 let doorHole: THREE.BufferGeometry | null = null;
-function GateArch({ x, z, color, open, yaw = 0 }: { x: number; z: number; color: string; open: boolean; yaw?: number }) {
+/** secret: an optional cave (grove, ridge). No beacon beam and no lit torches, so it reads as a hidden find, not a temple door. */
+function GateArch({ x, z, color, open, yaw = 0, secret = false }: { x: number; z: number; color: string; open: boolean; yaw?: number; secret?: boolean }) {
   const y = heightAt(x, z);
   const beam = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(({ clock }) => {
@@ -914,11 +915,11 @@ function GateArch({ x, z, color, open, yaw = 0 }: { x: number; z: number; color:
         </mesh>
         <mesh position={[0, 0, 0.08]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.22, 0.24, 0.06, 10]} />
-          <meshLambertMaterial color={inset} emissive={color} emissiveIntensity={open ? 0.32 : 0.06} />
+          <meshLambertMaterial color={inset} emissive={color} emissiveIntensity={open && !secret ? 0.32 : 0.06} />
         </mesh>
       </group>
       {/* Torch posts with real flames, just outside the doorway. */}
-      {[-2.25, 2.25].map((s) => (
+      {(secret ? [] : [-2.25, 2.25]).map((s) => (
         <group key={`t${s}`} position={[s, 0, 1.45]}>
           <mesh position={[0, 0.8, 0]} castShadow>
             <cylinderGeometry args={[0.08, 0.11, 1.6, 6]} />
@@ -937,12 +938,14 @@ function GateArch({ x, z, color, open, yaw = 0 }: { x: number; z: number; color:
       ))}
       {open ? (
         <>
-          <pointLight position={[0, 1.6, 2.0]} color="#ffa050" intensity={1.6} distance={6} />
-          {/* Faint beacon so a kid can spot the temple from far off. */}
-          <mesh position={[0, 11.5, -0.35]}>
-            <cylinderGeometry args={[0.35, 0.6, 14, 8, 1, true]} />
-            <meshBasicMaterial ref={beam} color={color} transparent opacity={0.16} depthWrite={false} side={THREE.DoubleSide} />
-          </mesh>
+          {secret ? null : <pointLight position={[0, 1.6, 2.0]} color="#ffa050" intensity={1.6} distance={6} />}
+          {/* Faint beacon so a kid can spot the temple from far off (not for secret caves). */}
+          {secret ? null : (
+            <mesh position={[0, 11.5, -0.35]}>
+              <cylinderGeometry args={[0.35, 0.6, 14, 8, 1, true]} />
+              <meshBasicMaterial ref={beam} color={color} transparent opacity={0.16} depthWrite={false} side={THREE.DoubleSide} />
+            </mesh>
+          )}
         </>
       ) : null}
     </group>
@@ -1018,51 +1021,6 @@ function GateTrail({ x, z, end }: { x: number; z: number; end?: { x: number; z: 
   );
 }
 
-/** Optional caves: a dark hole framed in a ring of rubble, not a black disc stuck to the field. */
-function SecretMouth({ x, z }: { x: number; z: number }) {
-  const y = heightAt(x, z);
-  const ring = useMemo(
-    () =>
-      Array.from({ length: 9 }, (_, i) => {
-        const a = -Math.PI * 0.62 + (i / 8) * Math.PI * 1.24;
-        return { x: Math.sin(a) * 2.05, y: Math.cos(a) * 2.05, s: 0.55 + ((i * 37) % 5) * 0.08, r: i * 0.9 };
-      }),
-    [],
-  );
-  return (
-    <group position={[x, y, z]} rotation={[0, Math.atan2(-x, -z), 0]}>
-      <mesh position={[0, 1.7, 0.08]}>
-        <circleGeometry args={[1.7, 20]} />
-        <meshBasicMaterial color="#07080a" side={THREE.DoubleSide} />
-      </mesh>
-      {/* Back mound so the hole has depth from any side. */}
-      <mesh geometry={rockGeo(2.3)} position={[0, 1.5, -2.7]} scale={[1.35, 1.1, 1]} castShadow>
-        {lamb("#6b563a", { kind: "stone" })}
-      </mesh>
-      {ring.map((r, i) => (
-        <mesh geometry={rockGeo(r.s)} key={i} position={[r.x, 1.7 + r.y, 0]} rotation={[r.r, r.r * 0.6, 0.3]} castShadow>
-          {lamb(i % 2 ? "#7c6343" : "#624d35", { kind: "stone" })}
-        </mesh>
-      ))}
-      {/* Moss lip + a couple of hanging vines. */}
-      <mesh position={[0, 3.75, 0.1]} scale={[1.6, 0.35, 0.7]}>
-        <dodecahedronGeometry args={[0.8, 0]} />
-        {lamb("#3d6a28")}
-      </mesh>
-      {[-0.6, 0.15, 0.7].map((s, i) => (
-        <mesh key={`v${i}`} position={[s, 3.0 - i * 0.1, 0.2]}>
-          <cylinderGeometry args={[0.03, 0.05, 1.1 + i * 0.25, 4]} />
-          {lamb("#3d6a28")}
-        </mesh>
-      ))}
-      <mesh position={[0, 0.04, 1.4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[1.3, 9]} />
-        {lamb("#7a6448", { kind: "dirt" })}
-      </mesh>
-    </group>
-  );
-}
-
 /** Temple gates and secret caves live out in the wilds, so they get their own Near rings (not the village's). */
 // Brief 20 phase 1 HIDE_SEALED (Payton: the rock caves "shouldn't all be there" at the start): an entrance that is not
 // open yet is not drawn at all (no arch, no trail, no collision, no "Sealed" hint); it appears on its turn. Phase 2:
@@ -1084,7 +1042,7 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
       ))}
       {SECRET_MOUTHS.filter((m) => worldGateOpen(m.world, cleared, gems)).map((m) => (
         <Near key={m.world} x={m.x} z={m.z} r={110}>
-          <GateArch x={m.x} z={m.z} color={m.world === "grove" ? "#6a9a58" : "#b0a088"} open yaw={mouthYaw(m)} />
+          <GateArch x={m.x} z={m.z} color={m.world === "grove" ? "#6a9a58" : "#b0a088"} open secret yaw={mouthYaw(m)} />
         </Near>
       ))}
       {ARC_MOUTHS.filter((g) => worldGateOpen(g.world, cleared, gems)).map((g) => (
