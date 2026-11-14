@@ -36,3 +36,8 @@
 - Doors: 8 arc temples = dressed-stone doorway in crag + torches, fine. grove/ridge are the optional "secret" rock mouths (dark hole, rocks, drips) - intentionally plainer. Echo door sits next to a big tree (SIDE=6 shot ok).
 - Story: story-pickup-qa all 14 temples register 1 pickup (vault passes alone; in a batch it said "no spot" after hp 1). rescue.ts text per temple verified (clue/key/tool, 14 steps ending with finding Pip).
 - tsc clean, npm 437/437. Not pushed/deployed.
+
+## Run 204 (night, Nov 13 ~9:50 PM CT)
+- Optional grove/ridge Field caves were a floating rubble ring around a black disc; now the same dressed-stone doorway in a crag as the other 8 (village.tsx: SECRET_MOUTHS use GateArch, muted color; old SecretMouth now unused). door-roundtrip grove,ridge: enter + exit at the door (dist 0.0/0.1). Shots run204/secret(old), secret2(new).
+- All 14 temple starts re-shot (run204/sheet.jpg): all render, none dark/broken; hero relaxed. Grave is deliberately a dim night crypt.
+- tsc clean, npm 437/437. Not pushed/deployed. Open: Pip's name; Payton eye on doors/hero/moss; secret-cave light beam may be too visible.

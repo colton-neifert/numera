@@ -1084,7 +1084,7 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
       ))}
       {SECRET_MOUTHS.filter((m) => worldGateOpen(m.world, cleared, gems)).map((m) => (
         <Near key={m.world} x={m.x} z={m.z} r={110}>
-          <SecretMouth x={m.x} z={m.z} />
+          <GateArch x={m.x} z={m.z} color={m.world === "grove" ? "#6a9a58" : "#b0a088"} open yaw={mouthYaw(m)} />
         </Near>
       ))}
       {ARC_MOUTHS.filter((g) => worldGateOpen(g.world, cleared, gems)).map((g) => (
