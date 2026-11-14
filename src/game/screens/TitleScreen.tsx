@@ -330,10 +330,12 @@ export function TitleScreen() {
   }, []);
 
   useEffect(() => {
-    const w = window as Window & { __titlePhase?: (p: string) => void };
+    const w = window as Window & { __titlePhase?: (p: string) => void; __titleBeat?: (n: number) => void };
     w.__titlePhase = (p) => setPhase(p as typeof phase);
+    w.__titleBeat = (n) => setBeat(n);
     return () => {
       delete w.__titlePhase;
+      delete w.__titleBeat;
     };
   }, []);
 

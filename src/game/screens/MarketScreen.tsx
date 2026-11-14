@@ -6,7 +6,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import type { OutfitId, WeaponId } from "../types";
 
-const PIP = (name: string, cleared: string[]) => [
+const TUMBLE = (name: string, cleared: string[]) => [
   talk("{name}! Tumble’s stall. I used to sell chalk to the Academy. Now I sell what still works.", name),
   "Nora sent you? Fine. I sold the Fallen King the last stick of chalk the night the windows went dark. He did not pay. I do not like to say that.",
   cleared.includes("meadow")
@@ -38,8 +38,8 @@ export function MarketScreen() {
   const cleared = useGame((s) => s.worldsCleared);
   const currentW = weaponById(weapon);
   const currentO = outfitById(outfit);
-  const lines = PIP(cleanName(heroName), cleared);
-  const [pip, setPip] = useState(0);
+  const lines = TUMBLE(cleanName(heroName), cleared);
+  const [line, setLine] = useState(0);
 
   return (
     <div className="relative isolate flex h-full flex-col overflow-y-auto">
@@ -52,7 +52,7 @@ export function MarketScreen() {
               The Market
             </h1>
             <p className="mt-2 max-w-lg text-sm text-muted">
-              {lines[pip] ?? talk("{name}! The stall is open.", heroName)}
+              {lines[line] ?? talk("{name}! The stall is open.", heroName)}
             </p>
             <Button
               size="sm"
@@ -60,10 +60,10 @@ export function MarketScreen() {
               className="mt-2"
               onClick={() => {
                 sfx.select();
-                setPip((p) => (p + 1) % lines.length);
+                setLine((p) => (p + 1) % lines.length);
               }}
             >
-              Talk to Pip
+              Talk to Tumble
             </Button>
           </div>
           <div className="text-right">

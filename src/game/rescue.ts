@@ -1,7 +1,11 @@
 /**
- * Numeria's rescue story (Payton, 2026-11-12): the hero's best friend Pip got lost somewhere far away (not captured, not cursed).
- * Every temple holds one clue, key or tool that gets the hero closer to Pip. Everything here is derived from
- * worldsCleared, so it needs no new save data. Keep every line short and kid-readable (Payton is 11).
+ * Numeria's rescue story (Payton, 2026-11-14): the hero's best friend is named Pip.
+ * Pip went exploring alone and did not come back. He is stuck at the top of a big
+ * tower (the Far Tower), guarded by a huge shadow dragon (final boss; bloodless,
+ * kid-friendly, no gore). Every temple holds one clue, key or tool that gets the
+ * hero closer: Pip's notes, his drawings, and his lost stuff (hat, scarf, and more).
+ * Everything here is derived from worldsCleared, so it needs no new save data.
+ * Keep every line short and kid-readable (Payton is 11).
  */
 
 export const FRIEND_NAME = "Pip";
@@ -20,20 +24,20 @@ export type RescueStep = {
 
 /** In the order the game walks them. */
 export const RESCUE_STEPS: RescueStep[] = [
-  { world: "crater", kind: "clue", item: "Pip's Red Scarf", found: "Pip's scarf smells like smoke. The trail leads toward the castle.", why: "A red scarf is stuck on a rock. It looks like Pip's! Look deeper for more." },
-  { world: "marsh", kind: "clue", item: "Pip's Soggy Map", found: "A wet map with a circle drawn on the castle. Pip was marking the way he planned to go.", why: "Pip walked through here. Something of his must be left in the reeds." },
-  { world: "cavern", kind: "key", item: "Sun Key", found: "The Sun Key opens the castle gate. Pip is somewhere past it.", why: "A gold glow hides in this hollow. It may be a key to the castle." },
-  { world: "keep", kind: "clue", item: "The King's Note", found: "A note in Pip's writing: \"I got lost out past the lights. Follow them!\"", why: "The castle is where the trail ends. Find out where Pip wandered off to." },
-  { world: "grove", kind: "tool", item: "Leaf Compass", found: "The Leaf Compass always turns toward Pip.", why: "The first light is in the forest. Pip's trail may start there." },
-  { world: "lake", kind: "key", item: "Blue Key", found: "The Blue Key fits a drop-shaped lock. It is the lock on the door Pip is stuck behind.", why: "A blue key shines under the lake. Pip is stuck behind a blue lock." },
-  { world: "grave", kind: "clue", item: "Pip's Lantern", found: "Pip's lantern is still warm. He is alive, and he is close.", why: "Pip's lantern light was seen here. Look for him in the dark." },
-  { world: "waste", kind: "tool", item: "Sand Goggles", found: "Sand Goggles let you see through the dust storms. Now you can follow the trail.", why: "The dust hides Pip's footprints. A pair of goggles may help." },
-  { world: "echo", kind: "clue", item: "Pip's Voice", found: "An echo of Pip: \"I'm up high! Keep climbing!\"", why: "A faint voice calls out in this hall. It sounds like Pip!" },
-  { world: "ridge", kind: "key", item: "Ridge Key", found: "The Ridge Key opens the door of the Clock Tower.", why: "Pip said he was up high. The ridge leads to the tower." },
-  { world: "spire", kind: "tool", item: "Clock Gear", found: "The Clock Gear can wind the old bridge in Glass Swamp.", why: "The tower hides a gear that moves things. Climb to the top." },
-  { world: "fen", kind: "clue", item: "Glass Feather", found: "Pip's feather pin points to Thunder Hollow. He went that way!", why: "Pip dropped something here. Look in the mirror water." },
-  { world: "hollow", kind: "key", item: "Thunder Key", found: "The Thunder Key opens the door of Crown Cave. Pip is inside!", why: "A key hums with thunder here. It opens the last cave." },
-  { world: "vault", kind: "clue", item: "Pip!", found: "You found Pip! He is safe. Best friends are the best.", why: "This is it. Pip is in Crown Cave. Go get your best friend!" },
+  { world: "crater", kind: "clue", item: "Pip's Red Scarf", found: "Pip's red scarf is caught on a rock. He went exploring this way.", why: "A red scarf is stuck on a rock. It looks like Pip's! Look deeper for more." },
+  { world: "marsh", kind: "clue", item: "Pip's Drawing", found: "A drawing in the mud: a big tower far away. Pip was heading there.", why: "Pip walked through here. He may have left a drawing in the reeds." },
+  { world: "cavern", kind: "key", item: "Sun Key", found: "The Sun Key opens the castle gate. The trail to the Far Tower goes past it.", why: "A gold glow hides in this hollow. It may be a key to the castle." },
+  { world: "keep", kind: "clue", item: "Pip's Note", found: "Pip's note: \"I went exploring alone. I see a big tower far away! Follow me.\"", why: "Pip may have left a note in the castle. Find out where he wandered next." },
+  { world: "grove", kind: "tool", item: "Leaf Compass", found: "The Leaf Compass always turns toward Pip, and toward the Far Tower.", why: "The first light is in the forest. Pip's trail may start there." },
+  { world: "lake", kind: "key", item: "Blue Key", found: "The Blue Key opens a water gate on the path to the Far Tower.", why: "A blue key shines under the lake. It may open a gate on Pip's trail." },
+  { world: "grave", kind: "clue", item: "Pip's Hat", found: "Pip's hat is here, still warm from the sun. He is alive, and he is close.", why: "Someone saw Pip's hat in the dark. Look for more of his things." },
+  { world: "waste", kind: "tool", item: "Sand Goggles", found: "Sand Goggles let you see through the dust. A tall tower shows on the horizon!", why: "The dust hides Pip's footprints. A pair of goggles may help." },
+  { world: "echo", kind: "clue", item: "Pip's Last Note", found: "Pip's note: \"A huge shadow sits on the tower. I climbed up. Help!\"", why: "A faint scrap of paper flutters in this hall. It may be from Pip!" },
+  { world: "ridge", kind: "key", item: "Ridge Key", found: "The Ridge Key opens the high path. From there you can see the Far Tower.", why: "Pip said he climbed up high. The ridge leads toward the tower." },
+  { world: "spire", kind: "tool", item: "Clock Gear", found: "The Clock Gear can wind the old bridge toward the Far Tower.", why: "The clock tower hides a gear that moves a bridge. Climb to the top." },
+  { world: "fen", kind: "clue", item: "Pip's Last Drawing", found: "Pip's last drawing points past Thunder Hollow, straight at the Far Tower.", why: "Pip dropped a drawing here. Look in the mirror water." },
+  { world: "hollow", kind: "key", item: "Thunder Key", found: "The Thunder Key opens Crown Cave, the last cave before the Far Tower.", why: "A key hums with thunder here. It opens the last cave on the way to the tower." },
+  { world: "vault", kind: "clue", item: "Pip!", found: "You found Pip at the top of the Far Tower! He is safe. Best friends are the best.", why: "This path leads to the Far Tower. Pip is at the top. A huge shadow dragon guards him." },
 ];
 
 export const KIND_LABEL: Record<RescueKind, string> = { clue: "Clue", key: "Key", tool: "Tool" };
@@ -65,14 +69,14 @@ export function rescueDone(cleared: readonly string[]): boolean {
 }
 
 /** Opening goal, shown at the start and on the hub. */
-export const OPENING_GOAL = `Your best friend ${FRIEND_NAME} got lost far away! Explore the temples. Each one hides a clue, a key or a tool to bring ${FRIEND_NAME} home.`;
+export const OPENING_GOAL = `Your best friend ${FRIEND_NAME} went exploring alone and did not come back. He is stuck at the top of a big tower, guarded by a huge shadow dragon. Explore the temples. Each one hides a clue, a key or a tool to bring ${FRIEND_NAME} home.`;
 
 export function rescueGoal(cleared: readonly string[], quests?: Record<string, number> | null): string {
-  if (rescueDone(cleared)) return `You rescued ${FRIEND_NAME}! Best friends forever.`;
+  if (rescueDone(cleared)) return `You rescued ${FRIEND_NAME} from the Far Tower! Best friends forever.`;
   const n = foundSteps(cleared, quests).length;
   if (n === 0) return OPENING_GOAL;
   const next = nextRescueStep(cleared);
-  return `Find ${FRIEND_NAME}! You have ${n} of ${RESCUE_STEPS.length}.${next ? ` Next: ${next.why}` : ""}`;
+  return `Find ${FRIEND_NAME} at the Far Tower! You have ${n} of ${RESCUE_STEPS.length}.${next ? ` Next: ${next.why}` : ""}`;
 }
 
 /** What the hero reads on clearing a place. */

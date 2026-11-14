@@ -39,3 +39,24 @@ test("door tease names the kind of thing inside, only until it is found", () => 
   assert.equal(R.gateTease("marsh", [], { [R.pickupKey("marsh")]: 1 }), null);
   assert.equal(R.gateTease("meadow", []), null);
 });
+
+test("opening and end name the Far Tower and the shadow dragon", () => {
+  assert.match(R.OPENING_GOAL, /exploring alone/);
+  assert.match(R.OPENING_GOAL, /shadow dragon/);
+  assert.match(R.OPENING_GOAL, /big tower/);
+  assert.match(R.rescueGoal(["vault"]), /rescued/);
+  assert.match(R.rescueGoal(["vault"]), /Far Tower/);
+  assert.match(R.foundLine("vault"), /Far Tower/);
+  assert.match(R.entranceLine("vault", []), /shadow dragon/);
+});
+test("clues include Pip's notes, drawings, hat and scarf", () => {
+  const items = R.RESCUE_STEPS.map((s) => s.item).join(" | ");
+  assert.match(items, /Scarf/);
+  assert.match(items, /Hat/);
+  assert.match(items, /Note/);
+  assert.match(items, /Drawing/);
+});
+test("no temple line says Pip was taken or captured", () => {
+  const blob = [R.OPENING_GOAL, ...R.RESCUE_STEPS.flatMap((s) => [s.found, s.why, s.item])].join("\n");
+  assert.equal(/\b(taken|captured|caged|kidnapped)\b/i.test(blob), false);
+});

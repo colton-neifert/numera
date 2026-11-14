@@ -52,8 +52,8 @@ export const PROLOGUE: StoryBeat[] = [
     kicker: "Pip",
     vid: "/game/story/you.mp4",
     lines: [
-      "Your best friend Pip got lost somewhere far away.",
-      "Every temple hides a clue, a key or a tool. Follow them. Bring Pip home.",
+      "Your best friend Pip went exploring alone and did not come back.",
+      "He is stuck at the top of a big tower, guarded by a huge shadow dragon. Every temple hides a clue, a key or a tool. Follow them. Bring Pip home.",
     ],
   },
 ];
@@ -208,7 +208,7 @@ export const VAULT_END: StoryBeat[] = [
     kicker: "Home",
     vid: "/game/story/vale.mp4",
     lines: [
-      "The magic is gone. The valley is safe.",
+      "The magic is gone. The valley is safe. Pip is home from the Far Tower.",
       "A horse waits in the meadow. The Arena is still there if you want a fight that does not end.",
     ],
   },
