@@ -52,3 +52,7 @@
 ## Run 206 (day block, review only)
 - Reviewed grave (run199/doors) and ridge (run204/secret2) entrances: both dressed-stone doorway in a crag with torches, look consistent. tsc clean, npm tests pass (0 fail). No code change, no deploy.
 - Open: grave door sits on a slope so the doorstep/left jamb hangs slightly above ground (sink or add a footing); hub-sign moss check and App Store items from docs/qa-playthrough.md not started.
+
+## Run 207 (day block)
+- Field temple doors (GateArch): door posts and threshold step now have deep stone footings below grade, so the grave door on a slope no longer hangs above ground. Shot: screenshots/run207/door/door-grave-s-4.jpg (left jamb meets the hill). tsc clean, npm 442/442. Not pushed/deployed.
+- Open: hub-sign moss check not done; App Store items; Pip's name.

@@ -881,6 +881,11 @@ function GateArch({ x, z, color, open, yaw = 0, secret = false }: { x: number; z
       {/* Dressed-stone doorway: posts, lintel, threshold step. */}
       {[-1, 1].map((sd) => (
         <group key={`post${sd}`} position={[sd * ARCH_POST.x, 0, ARCH_POST.z]}>
+          {/* Footing: runs well below grade so a door on a slope never hangs above the ground. */}
+          <mesh position={[0, -0.7, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.96, 1.8, 0.96]} />
+            {lamb(dressedDark, { kind: "stone" })}
+          </mesh>
           <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
             <boxGeometry args={[0.92, 0.32, 0.92]} />
             {lamb(dressedDark, { kind: "stone" })}
@@ -901,6 +906,10 @@ function GateArch({ x, z, color, open, yaw = 0, secret = false }: { x: number; z
       </mesh>
       <mesh position={[0, 3.72, ARCH_POST.z - 0.05]} castShadow>
         <boxGeometry args={[3.2, 0.2, 0.7]} />
+        {lamb(dressedDark, { kind: "stone" })}
+      </mesh>
+      <mesh position={[0, -0.65, 1.15]} receiveShadow>
+        <boxGeometry args={[2.5, 1.5, 1.0]} />
         {lamb(dressedDark, { kind: "stone" })}
       </mesh>
       <mesh position={[0, 0.06, 1.15]} receiveShadow>
