@@ -2108,7 +2108,7 @@ const TALES: Record<string, string> = {
   ink: "East of Pell’s table, a loft still keeps the first drawings of the Vale.",
   mira: "The Oak chose a child who still counted true. The Fallen King would not leave a leftover.",
   tallow: "The sheep come home one short when a remainder walks.",
-  nora: "Pip sold chalk to the Fallen King, and pretends he did not.",
+  nora: "A peddler sold chalk to the Fallen King, and pretends he did not.",
   willow: "Willow kept a seat for the boy who would not finish.",
   cobb: "The smaller gardener jumps Holt’s rows after dark.",
   rook: "The castle sits north of Oakstead, up the long green hill.",

@@ -23,3 +23,8 @@
 - Hero close-up re-shoot at HEAD 33b6de60 (screenshots/run200/hero-sheet.jpg; idle front/q34/back, run q34/right): tunic even, belt/buckle seated, arms relaxed, shield on back, run leans forward. No code change needed.
 - Temple starts (run196 sheets) re-viewed: all render; grave (dark navy) and ridge still the plainest. No change made this block.
 - Not pushed/deployed. Open: Pip's name; Payton eye on hero/doors/moss; grave/ridge entrance polish; nora "Pip sold chalk" name clash.
+
+## Run 201 (night, Nov 13 ~8:50 PM CT)
+- Re-checked run200 hero sheet: tunic even, buckle seated, arms relaxed, run leans forward. OK, no change.
+- nora tale no longer says "Pip sold chalk" (that clashed with the rescue friend and the village kid Pip) -> "A peddler sold chalk...". Note: village kid NPC "Pip" (dialogue.ts ~322) still shares the name with the rescue friend placeholder; resolves when Payton names the friend.
+- tsc clean, npm 437/437. Not pushed/deployed. Open: Pip's name; grave/ridge entrance polish; Payton eye on hero/doors/moss.
