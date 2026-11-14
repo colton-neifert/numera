@@ -2,3 +2,7 @@ Run 209: Pip story (exploring alone, Far Tower, shadow dragon, notes/drawings/ha
 Shots viewed: hub-start.png, hub-mid.png, opening-pip.png (text-only card, no still).
 Market button: Talk to Tumble. Village kid stays Posy.
 Queued later: Field sunset/flowers/deer/rabbits/NPCs; mini games; caves/chests/grottos; tower landmark; boss fight.
+
+Field start (not deployed): golden daytime grade, flower patches, east+west deer, 3 rabbits, Kettle/Barley/Orrin/Cora.
+Viewed: field-gold2, field-sunset, flowers2, deer-rabbits, west-deer, kettle2, cora2, barley2, orrin2.
+Fixed: Kettle was in the brook; Cora cam was inside a wall. Orrin is talkable but cramped at a cliff. No tower landmark. Mini games/caves/chests/grottos still queued.
