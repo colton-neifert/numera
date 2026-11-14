@@ -664,7 +664,7 @@ function FieldDeer({ home = DEER_HOME, bed = DEER_BED }: { home?: { x: number; z
     [0.13, -0.36],
   ];
   return (
-    <group ref={root} name="fieldDeer" scale={1.05}>
+    <group ref={root} name="fieldDeer" scale={1.5}>
       <group ref={body}>
         {/* Barrel and chest. */}
         <mesh position={[0, 0.86, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>

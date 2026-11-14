@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { inPathBlock } from "./wallPath";
 import { WildPondShore } from "./wildPond";
 import { FogCull } from "./fogCull";
-import { FieldFlowers, FieldRabbits } from "./fieldLife";
+import { FieldFlowers, FieldRabbits, FarTower, FieldCaches } from "./fieldLife";
 import { LightBudget } from "./lightBudget";
 import { ShaderWarm } from "./shaderWarm";
 import { heightAt, fieldHeight, pondU, POND, WILD_POND, wildPondY, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids, standingInWater, moatRing, onStreamBridge } from "./field";
@@ -2262,6 +2262,8 @@ export function MeadowArt() {
         <CastleWay /* Run 148 CASTLE_WAY */ />
         <FieldFlowers />
         <FieldRabbits />
+        <FarTower />
+        <FieldCaches />
       </group>
       <GrottoRoom />
     </>
