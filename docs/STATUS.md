@@ -56,3 +56,4 @@
 ## Run 207 (day block)
 - Field temple doors (GateArch): door posts and threshold step now have deep stone footings below grade, so the grave door on a slope no longer hangs above ground. Shot: screenshots/run207/door/door-grave-s-4.jpg (left jamb meets the hill). tsc clean, npm 442/442. Not pushed/deployed.
 - Open: hub-sign moss check not done; App Store items; Pip's name.
+- Run208 (14 Nov, day block): hub-sign moss check (DIST=8 SIDE=-7 CAMY=2.2, shots screenshots/run208 north/east/west): no moss on signs, only grass tufts at post bases; no change needed. docs/qa-playthrough.md has no App Store readiness list, so none started. tsc clean, npm 442/442.
