@@ -10,7 +10,7 @@ export const WRITE_TO = [
   { id: "willow", name: "Willow" },
   { id: "nora", name: "Nora" },
   { id: "nana", name: "Nana" },
-  { id: "pip", name: "Pip" },
+  { id: "pip", name: "Posy" },
   { id: "ash", name: "Ash" },
   { id: "pell", name: "Pell" },
   { id: "bram", name: "Bram" },
@@ -112,7 +112,7 @@ const REPLIES: Record<string, Letter> = {
   },
   pip: {
     id: "reply-pip",
-    from: "Pip",
+    from: "Posy",
     lines: (name) => [
       `${name}! I got mail!! Me!!`,
       "I will write back with a bigger stick next time.",
@@ -232,7 +232,7 @@ export function craftReply(from: string, name: string, body: string): string[] {
   if (from === "Nana") {
     return [`${name}. Your words found my table. ${q}.`, "The kettle is on. Come in when you like."];
   }
-  if (from === "Pip") {
+  if (from === "Posy") {
     return [`${name}! You wrote ${q}!!`, "I will write back with a bigger stick next time. Promise."];
   }
   if (from === "Hal") {

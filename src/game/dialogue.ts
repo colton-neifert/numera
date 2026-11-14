@@ -82,7 +82,7 @@ function missMira(who: string, name: string): TalkLine | null {
     Cobb: `Mira used to count my crates. Now she counts leaves. I miss the even numbers.`,
     Brin: `Mira won’t play. She’s in the apples again. Tell her the top bunk is still Tess’s.`,
     Pell: `Mira has not sat for stew. She is in that tree. The long table misses her.`,
-    Pip: `Mira is up the tree!! Nana says come down. She does not come down.`,
+    Posy: `Mira is up the tree!! Nana says come down. She does not come down.`,
     Nana: `That girl is in the apples again. I saved her a bowl. It is getting cold.`,
     Tuck: `Mira left a stitch on my bench. Then she went back to the tree. I miss the quiet.`,
     Miller: `Mira used to bring the even sacks. Now I hear her in the leaves. The mill misses her.`,
@@ -117,7 +117,7 @@ function noticeHorse(who: string, name: string): TalkLine | null {
     Cobb: `${horse}’s steps are even. I respect even steps.`,
     Brin: `Can ${horse} jump the bunk?? Tess said no.`,
     Pell: `${horse} may not come in. I will bring carrots out.`,
-    Pip: `Horse!! Horse!! Nana look!!`,
+    Posy: `Horse!! Horse!! Nana look!!`,
     Nana: `A good animal, ${name}. Speak soft and she will listen.`,
     Tuck: `${horse} would muss the wool. Still, what a coat.`,
     Miller: `Keep ${horse} off the grain. She may have an apple later.`,
@@ -155,7 +155,7 @@ function thanksRook(who: string, name: string, id: string): TalkLine | null {
     Cobb: `I was inspecting the west path. At speed. Thank you.`,
     Brin: `I ran with Tess. You stayed. Thank you.`,
     Pell: `The long table was empty. Now it is not. Thank you.`,
-    Pip: `Nana pulled me. You fought him. Thank you!!`,
+    Posy: `Nana pulled me. You fought him. Thank you!!`,
     Nana: `I took the children. You took Rook. Bless you.`,
     Tuck: `I dropped a stitch and ran. Thank you for the quiet.`,
     Miller: `The mill hid me. You did the work. Thank you.`,
@@ -319,7 +319,7 @@ const NPCS_RAW: NpcDef[] = [
   },
   {
     id: "pip",
-    name: "Pip",
+    name: "Posy",
     world: "meadow",
     x: -24,
     z: -66,
@@ -329,12 +329,12 @@ const NPCS_RAW: NpcDef[] = [
     look: L("#8a3a38", "#c9a227", { hair: "#4a3220", pants: "#8a3a38", shirt: "#efe6d4", kit: "dress", kerchief: "#c8b090", prop: "lamb", longHair: true }),
     lines: ({ name }) => {
       const lines = [
-        { speaker: "Pip", text: `${name}!! This is my house!! Nana’s is the other warm one!!` },
-        { speaker: "Pip", text: "The castle is far. Walk north until the stone gets tall." },
+        { speaker: "Posy", text: `${name}!! This is my house!! Nana’s is the other warm one!!` },
+        { speaker: "Posy", text: "The castle is far. Walk north until the stone gets tall." },
       ];
       if (quietKept()) {
         lines.push({
-          speaker: "Pip",
+          speaker: "Posy",
           text: "The bell rang and nobody was there!! Nana said wind. Wind does not leave a glove.",
         });
       }

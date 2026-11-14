@@ -33,7 +33,7 @@ export const HOUSES = [
 		id: "home",
 		world: "meadow",
 		...vWorld(-24, -66),
-		name: "Pip’s house",
+		name: "Posy’s house",
 		kind: "home"
 	},
 	{

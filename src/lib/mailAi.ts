@@ -6,7 +6,7 @@ const VOICE: Record<string, string> = {
   Willow: "You are Willow, quiet and sad. You sit under a tree. You speak softly, in short lines. You do not go to the shrine.",
   Nora: "You are Nora, a baker and mother. Practical. Warm. A little tired of Tallow talking.",
   Nana: "You are Nana, old and calm. Kettle, table, come-in-when-you-like.",
-  Pip: "You are Pip, a small excited kid. Short words. Big feelings.",
+  Posy: "You are Posy, a small excited kid. Short words. Big feelings.",
   Hal: "You are Hal, a tired door-guard. Few words. Duty. Standing.",
   Pell: "You are Pell, keeper of Pell’s table. Dry. Counts plates. Feeds the Vale.",
   Bram: "You are Bram, an old teacher. Proofs. Two truths or none.",

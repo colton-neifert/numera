@@ -17,7 +17,7 @@ const PEOPLE: Record<string, Persona> = {
   Lark: { voice: "eve", rate: 1.08, kind: "kid-girl" },
   Fairy: { voice: "eve", rate: 1.06, kind: "girl" },
   Tallow: { voice: "cosmo", rate: 1.14, kind: "kid-boy" },
-  Pip: { voice: "helios", rate: 1.16, kind: "kid-boy" },
+  Posy: { voice: "helios", rate: 1.16, kind: "kid-boy" },
   Echo: { voice: "sirius", rate: 1.1, kind: "kid-boy" },
   Hal: { voice: "castor", rate: 0.96, kind: "man" },
   Bram: { voice: "lux", rate: 0.84, kind: "old-man" },
@@ -43,7 +43,7 @@ function confFor(speaker: string): Persona {
   if (s.includes("sign") || s.includes("weathered") || s.includes("letter")) return PEOPLE.Sign!;
   if (s.includes("note") || s.includes("scrap")) return PEOPLE.Note!;
   if (s.includes("nana") || s.includes("old")) return PEOPLE.Nana!;
-  if (s.includes("boy") || s.includes("kid") || s.includes("child")) return PEOPLE.Pip!;
+  if (s.includes("boy") || s.includes("kid") || s.includes("child")) return PEOPLE.Posy!;
   if (s.includes("girl")) return PEOPLE.Lark!;
   return { voice: "sal", rate: 0.98, kind: "man" };
 }

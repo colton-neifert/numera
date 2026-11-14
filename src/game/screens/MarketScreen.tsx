@@ -7,7 +7,7 @@ import { useGame } from "../store";
 import type { OutfitId, WeaponId } from "../types";
 
 const PIP = (name: string, cleared: string[]) => [
-  talk("{name}! Pip’s stall. I used to sell chalk to the Academy. Now I sell what still works.", name),
+  talk("{name}! Tumble’s stall. I used to sell chalk to the Academy. Now I sell what still works.", name),
   "Nora sent you? Fine. I sold the Fallen King the last stick of chalk the night the windows went dark. He did not pay. I do not like to say that.",
   cleared.includes("meadow")
     ? "Sum woke. Mira’s bird told me. Ember Oak will burn a shade if you have the rupees."
