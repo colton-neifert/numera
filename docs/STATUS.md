@@ -1,4 +1,11 @@
 
+## Run 209 (day, Nov 14 ~4:15 PM CT)
+- Payton's story is in (keep the name Pip): Pip went exploring alone and did not come back. He is stuck at the top of the Far Tower, guarded by a huge shadow dragon (story/hub text only; no boss fight this run). Each of the 14 temples still gives one clue, key or tool. Clues now include Pip's notes, drawings, hat and scarf, and the trail points at the Far Tower, not Crown Cave as the end. Opening, hub Find Pip panel, temple entrance hints, and the last story card all say this. Village kid stays Posy. Market button said "Talk to Pip" (stall is Tumble) — now "Talk to Tumble".
+- Shots (viewed): screenshots/run209/hub-start.png, hub-mid.png (scarf, drawing, Sun Key chips), opening-pip.png (text card on black; this beat has no still picture, same as before). tsc clean, npm 445/445. Story/text only to be deployed; no hero mesh change.
+- Queued for later Field work (not this commit): golden sunset grade + colorful flower patches; deer and rabbits; traveling shopkeeper, farmer, lost explorer, someone who saw Pip; mini games (horse races, target practice, fishing, treasure digging); secret caves, buried chests, grottos. A Far Tower landmark on the Field is a nice-to-have.
+- Open: Payton eye on the new story text; Field look (places feel empty / colors / sameness); no boss fight yet.
+
+
 ## Run 199 (day, Nov 13 ~11:20 AM CT)
 - Run 202: village kid NPC renamed Pip -> Posy (dialogue.ts speaker/name, speech.ts voice, mail.ts, mailAi.ts, house name); market stall now "Tumble’s stall". Npc id stays "pip" internally. Pip = rescue friend only. Shots run202: grave/ridge starts fine; 12 hub signposts (run202/signs/sheet.jpg) are small wooden posts with arrow board, no overhead sign; several shots have the camera inside cliff rock (ne fully dark) - harness camera, not game. Open: Pip real name, Payton review.
 - Door round-trips (scripts/door-roundtrip.mjs): grave, waste, echo, spire, fen all enter + exit in front of their own door (dist 0.0-0.1). A batch run once put fen's exit at the spawn (dist 88) but fen alone passes: harness state carry-over, not reproduced. Shots run199/doors (all 5 doors: dressed stone doorway in crag, torches, fine).
