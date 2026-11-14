@@ -150,7 +150,15 @@ export function HubScreen() {
           {foundSteps(cleared, rescueQuests).length > 0 ? (
             <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
               {foundSteps(cleared, rescueQuests).map((st) => (
-                <li key={st.world} className="rounded-full border border-[#c9a227]/50 px-2 py-0.5" title={st.found}>
+                <li
+                  key={st.world}
+                  className={
+                    st.item.includes("Scarf")
+                      ? "rounded-full border border-[#c42a22]/80 bg-[#c42a22]/20 px-2 py-0.5 text-[#f2c4c0]"
+                      : "rounded-full border border-[#c9a227]/50 px-2 py-0.5"
+                  }
+                  title={st.found}
+                >
                   {KIND_LABEL[st.kind]}: {st.item}
                 </li>
               ))}

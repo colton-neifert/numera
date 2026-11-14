@@ -2009,7 +2009,7 @@ export function OverworldScreen() {
               className="mt-3 flex flex-wrap gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                const n = cleanName(horseDraft) || "Rowan";
+                const n = cleanName(horseDraft) || "Clover";
                 setHorseName(n);
                 useGame.getState().grantHorse();
                 live.hasHorse = true;
@@ -2027,7 +2027,7 @@ export function OverworldScreen() {
                 onChange={(ev) => setHorseDraft(ev.target.value)}
                 autoFocus
                 maxLength={12}
-                placeholder="Rowan"
+                placeholder="Clover"
                 className="min-h-12 flex-1 rounded-md border border-white/20 bg-[#1a1410] px-3 text-base text-[#efe6d4] outline-none"
               />
               <Button type="submit" size="sm" variant="accent">

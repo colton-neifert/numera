@@ -3,7 +3,8 @@
  * Colorful flower patches (real cupped heads, not box blooms) across the Field. Grass stays
  * clumped at bases of signs/houses/trees/walls — these patches are flowers only, no open-ground grass.
  * A few rabbits hop near the east deer.
- * Run 210: much wider flower carpets; Far Tower on the NE rim; three buried field caches.
+ * Run 210: much wider flower carpets; Far Tower landmark; three buried field caches.
+ * Run 211: Far Tower moved to the middle of the Field; purple aura; clearer cache markers; thinner stems.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -22,7 +23,8 @@ import { sampleH } from "./lush/grid";
 
 const HEAD = flowerHeadGeo();
 const STEM = (() => {
-  const g = new THREE.CylinderGeometry(0.018, 0.026, 0.1, 5, 1, true).translate(0, 0.05, 0);
+  // Run 211: thinner, slightly taller stems so close-ups are not chunky dark sticks.
+  const g = new THREE.CylinderGeometry(0.007, 0.011, 0.16, 5, 1, true).translate(0, 0.08, 0);
   g.computeVertexNormals();
   return g;
 })();
@@ -33,12 +35,12 @@ function canPlant(x: number, z: number) {
   if (Math.hypot(x - VX, z - VZ) < 52) return false;
   if (pathU(x, z) > 0.18) return false;
   if (waterU(x, z, 3) > 0) return false;
-  if (Math.hypot(x - FAR_TOWER.x, z - FAR_TOWER.z) < 14) return false;
+  if (Math.hypot(x - FAR_TOWER.x, z - FAR_TOWER.z) < 16) return false;
   return true;
 }
 
-/** The Far Tower sits on the north-east rim, a silhouette on the Field horizon. */
-export const FAR_TOWER = { x: 164, z: 154 };
+/** The Far Tower stands in the middle of Numera Field, west of the keep road. Story landmark only; not enterable yet. */
+export const FAR_TOWER = { x: -40, z: -24 };
 
 /** Run 210: wide carpets, not tiny clumps. */
 const CARPET_SEEDS: [number, number][] = [
@@ -87,8 +89,8 @@ function useFlowerLists() {
         const s = 1.7 + rnd() * 1.15;
         const ry = rnd() * 6;
         const c = rnd() < 0.5 ? pal : rnd() < 0.75 ? pal2 : pal3;
-        stems.push({ x, y: y - 0.01, z, sx: s, sy: s * (0.55 + rnd() * 0.2), sz: s, ry, c: "#3d6a32" });
-        heads.push({ x, y: y + 0.1 * s, z, sx: s, sy: s, sz: s, ry, c });
+        stems.push({ x, y: y - 0.01, z, sx: 0.7 + rnd() * 0.25, sy: s * (1.05 + rnd() * 0.25), sz: 0.7 + rnd() * 0.25, ry, c: "#4a8a38" });
+        heads.push({ x, y: y + 0.16 * s, z, sx: s, sy: s, sz: s, ry, c });
       }
     };
     for (const [cx, cz] of large) plant(cx, cz, 10 + rnd() * 7, 110 + Math.floor(rnd() * 70));
@@ -102,8 +104,8 @@ function useFlowerLists() {
       const s = 1.4 + rnd() * 0.7;
       const c = BLOOM_COLORS[Math.floor(rnd() * BLOOM_COLORS.length)]!;
       const ry = rnd() * 6;
-      stems.push({ x, y: y - 0.01, z, sx: s, sy: s * 0.6, sz: s, ry, c: "#3d6a32" });
-      heads.push({ x, y: y + 0.1 * s, z, sx: s, sy: s, sz: s, ry, c });
+      stems.push({ x, y: y - 0.01, z, sx: 0.65, sy: s * 1.05, sz: 0.65, ry, c: "#4a8a38" });
+      heads.push({ x, y: y + 0.16 * s, z, sx: s, sy: s, sz: s, ry, c });
     }
     return { heads, stems };
   }, []);
@@ -113,7 +115,7 @@ export function FieldFlowers() {
   const lay = useFlowerLists();
   return (
     <group name="fieldFlowers">
-      <Instanced geo={STEM} list={lay.stems} color="#3d6a32" />
+      <Instanced geo={STEM} list={lay.stems} color="#4a8a38" />
       <Instanced geo={HEAD} list={lay.heads} color="#ffffff" />
     </group>
   );
@@ -295,7 +297,7 @@ export function FieldRabbits() {
 }
 
 
-/** The Far Tower: Pip's last landmark, on the north-east rim of the Field. Story goal only; no boss fight here. */
+/** The Far Tower: Pip's last landmark, in the middle of the Field. Story goal only; no boss fight here. */
 function farTowerGeo() {
   const parts: THREE.BufferGeometry[] = [];
   const add = (g: THREE.BufferGeometry) => {
@@ -323,7 +325,7 @@ function farTowerGeo() {
 export function FarTower() {
   const geo = useMemo(farTowerGeo, []);
   const aura = useRef<THREE.Mesh>(null);
-  const y = heightAt(FAR_TOWER.x, FAR_TOWER.z) - 0.4;
+  const y = heightAt(FAR_TOWER.x, FAR_TOWER.z) - 0.15;
   useEffect(() => {
     treeSolids.set("farTower", [{ x: FAR_TOWER.x, z: FAR_TOWER.z, r: 5.2 }]);
     return () => {
@@ -335,7 +337,7 @@ export function FarTower() {
   useFrame(({ clock }) => {
     const m = aura.current;
     if (m) {
-      const u = 0.13 + Math.sin(clock.elapsedTime * 0.7) * 0.04;
+      const u = 0.16 + Math.sin(clock.elapsedTime * 0.7) * 0.05;
       (m.material as THREE.MeshBasicMaterial).opacity = u;
       const s = 1 + Math.sin(clock.elapsedTime * 0.45) * 0.04;
       m.scale.set(s, 2.8 * s, s);
@@ -352,10 +354,10 @@ export function FarTower() {
       <mesh geometry={geo} castShadow receiveShadow>
         <meshLambertMaterial color="#4a4558" />
       </mesh>
-      {/* Faint shadowy aura: a tall soft veil, not a fight, not gore. */}
+      {/* Faint shadowy purple aura: a tall soft veil, not a fight, not gore. */}
       <mesh ref={aura} position={[0, 40, 0]}>
         <sphereGeometry args={[11, 16, 12]} />
-        <meshBasicMaterial color="#2a2040" transparent opacity={0.14} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial color="#5a28a8" transparent opacity={0.16} depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -370,13 +372,14 @@ const CACHES: { id: string; x: number; z: number; coins: number; found: string }
 function FieldCache({ c }: { c: (typeof CACHES)[number] }) {
   const taken0 = (useGame.getState().openedChests ?? []).includes(`pay:${c.id}`);
   const [taken, setTaken] = useState(taken0);
-  const glint = useRef<THREE.Mesh>(null);
+  const glint = useRef<THREE.Group>(null);
   const y = heightAt(c.x, c.z);
   useFrame(({ clock }) => {
     if (glint.current) {
       glint.current.visible = !taken;
-      const s = 0.7 + Math.sin(clock.elapsedTime * 3.2) * 0.2;
+      const s = 0.85 + Math.sin(clock.elapsedTime * 2.8) * 0.25;
       glint.current.scale.setScalar(s);
+      glint.current.rotation.y = clock.elapsedTime * 1.4;
     }
     if (taken || live.house) return;
     if (Math.hypot(live.x - c.x, live.z - c.z) < 1.8) {
@@ -390,26 +393,43 @@ function FieldCache({ c }: { c: (typeof CACHES)[number] }) {
   });
   return (
     <group position={[c.x, y - 0.02, c.z]}>
-      {/* Earth mound, slightly opened once found. Not a box. */}
-      <mesh position={[0, 0.12, 0]} scale={[1.15, 0.38, 1.05]} receiveShadow>
+      {/* Darker, taller earth mound with a stick marker so it can be spotted from a short walk. Not a box. */}
+      <mesh position={[0, 0.22, 0]} scale={[1.35, 0.62, 1.25]} receiveShadow>
         <icosahedronGeometry args={[0.7, 0]} />
-        {lamb("#6a5438", { kind: "dirt" })}
+        {lamb("#3d2a16", { kind: "dirt" })}
       </mesh>
       {taken ? (
-        <mesh position={[0.45, 0.08, 0.15]} rotation={[0.4, 0.8, 0.2]} scale={[0.55, 0.12, 0.42]}>
+        <mesh position={[0.5, 0.1, 0.18]} rotation={[0.4, 0.8, 0.2]} scale={[0.55, 0.12, 0.42]}>
           <cylinderGeometry args={[0.35, 0.4, 0.16, 8]} />
           {lamb("#6a4a24", { kind: "wood" })}
         </mesh>
       ) : (
-        <mesh position={[0, 0.22, 0]} rotation={[0.15, 0.4, 0]}>
-          <cylinderGeometry args={[0.28, 0.32, 0.14, 8]} />
-          {lamb("#7a5a30", { kind: "wood" })}
-        </mesh>
+        <>
+          <mesh position={[0, 0.38, 0]} rotation={[0.12, 0.3, 0]}>
+            <cylinderGeometry args={[0.3, 0.36, 0.16, 8]} />
+            {lamb("#6a4a24", { kind: "wood" })}
+          </mesh>
+          {/* Lean stick marker + a little cloth scrap. */}
+          <mesh position={[0.22, 0.72, 0.06]} rotation={[0.18, 0.1, 0.22]}>
+            <cylinderGeometry args={[0.028, 0.036, 0.95, 6]} />
+            {lamb("#5a3a1c", { kind: "wood" })}
+          </mesh>
+          <mesh position={[0.34, 0.95, 0.12]} rotation={[0.2, 0.4, 1.1]} scale={[0.7, 0.08, 0.35]}>
+            <cylinderGeometry args={[0.16, 0.2, 0.08, 8]} />
+            {lamb("#c42a22", { kind: "cloth" })}
+          </mesh>
+        </>
       )}
-      <mesh ref={glint} position={[0, 0.42, 0]} visible={!taken}>
-        <sphereGeometry args={[0.08, 8, 6]} />
-        <meshBasicMaterial color="#ffe9a0" transparent opacity={0.85} depthWrite={false} toneMapped={false} />
-      </mesh>
+      <group ref={glint} position={[0, 0.85, 0]} visible={!taken}>
+        <mesh>
+          <octahedronGeometry args={[0.13, 0]} />
+          <meshBasicMaterial color="#ffe9a0" transparent opacity={0.9} depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh position={[0.16, 0.1, -0.08]} scale={0.55}>
+          <octahedronGeometry args={[0.13, 0]} />
+          <meshBasicMaterial color="#fff6c8" transparent opacity={0.75} depthWrite={false} toneMapped={false} />
+        </mesh>
+      </group>
     </group>
   );
 }

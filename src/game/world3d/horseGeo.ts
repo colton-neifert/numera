@@ -126,13 +126,47 @@ function once(key: string, make: () => THREE.BufferGeometry) {
   return g;
 }
 
-export const HORSE_COAT = "#a86838";
+export const HORSE_COAT = "#efeae3"; // Run 211: Clover is white with black spots (Payton)
 const COAT = HORSE_COAT;
-const BELLY = "#94582e";
-const DARK = "#7a4424";
-const MANE = "#1f140b";
-const MUZZLE = "#5a3420";
-const BLAZE = "#efe6d4";
+const BELLY = "#e6dfd4";
+const DARK = "#1a1612";
+const MANE = "#1a1410";
+const MUZZLE = "#c9b6a8";
+const BLAZE = "#f7f4ee";
+const SPOT = new THREE.Color("#1a1612");
+
+/** Appaloosa-style rounded black patches on the white coat. */
+function spotted(p: THREE.Vector3, c: THREE.Color, scale = 2.2) {
+  const fx = p.x * scale;
+  const fy = p.y * scale;
+  const fz = p.z * scale;
+  const cx = Math.floor(fx + 10);
+  const cy = Math.floor(fy + 10);
+  const cz = Math.floor(fz + 10);
+  let best = 9;
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const ix = cx + dx;
+        const iy = cy + dy;
+        const iz = cz + dz;
+        const h = Math.sin(ix * 12.9898 + iy * 78.233 + iz * 37.719) * 43758.5453;
+        const r = h - Math.floor(h);
+        if (r < 0.58) continue;
+        const jx = Math.sin(ix * 3.1 + iy) * 0.28;
+        const jy = Math.sin(iy * 5.2 + iz) * 0.28;
+        const jz = Math.sin(iz * 4.3 + ix) * 0.28;
+        const rad = 0.2 + r * 0.18;
+        const d = Math.hypot(fx - (ix + 0.5 + jx), fy - (iy + 0.5 + jy), fz - (iz + 0.5 + jz)) / rad;
+        if (d < best) best = d;
+      }
+    }
+  }
+  if (best < 1) {
+    const k = best < 0.65 ? 1 : 1 - (best - 0.65) / 0.35;
+    c.lerp(SPOT, k);
+  }
+}
 
 /** Body in root space: deep chest, sprung barrel, round rump (top under the saddle at y ~1.28). */
 export function horseBodyGeo() {
@@ -153,8 +187,8 @@ export function horseBodyGeo() {
       16,
       4,
       (p, n, c) => {
-        // Darker belly underneath, a touch lighter on top (sun-bleached back).
         if (n.y < -0.35) c.lerp(new THREE.Color(BELLY), Math.min(1, (-n.y - 0.35) * 2));
+        spotted(p, c, 2.15);
       },
     ),
   );
@@ -174,6 +208,7 @@ export function horseNeckGeo() {
       ],
       12,
       3,
+      (p, n, c) => spotted(p, c, 2.4),
     ),
   );
 }
@@ -195,8 +230,8 @@ export function horseHeadGeo() {
       12,
       3,
       (p, n, c) => {
-        // Blaze: the front of the face (facing forward and up), narrow, from the brow to above the muzzle.
         if (Math.abs(p.x) < 0.035 && n.z < -0.25 && n.y > 0.15 && p.z < -0.6 && p.z > -0.95) c.set(BLAZE);
+        if (p.z > -0.95) spotted(p, c, 2.6);
       },
     ),
   );
@@ -266,6 +301,7 @@ export function horseUpperLegGeo(front: boolean) {
           ],
       10,
       3,
+      (p, n, c) => spotted(p, c, 3.2),
     ),
   );
 }
@@ -273,16 +309,19 @@ export function horseLowerLegGeo(sock: boolean) {
   return once(`lower${sock}`, () =>
     sweep(
       [
-        { y: 0.03, z: 0.01, rx: 0.05, ry: 0.05, c: DARK },
-        { y: -0.02, z: 0.01, rx: 0.062, ry: 0.066, c: DARK },
-        { y: -0.16, z: 0.01, rx: 0.052, ry: 0.058, c: DARK },
-        { y: -0.29, z: 0.012, rx: 0.058, ry: 0.06, c: sock ? BLAZE : DARK },
-        { y: -0.34, z: 0.02, rx: 0.07, ry: 0.07, c: sock ? BLAZE : DARK },
-        { y: -0.4, z: 0.03, rx: 0.068, ry: 0.07, c: sock ? BLAZE : DARK },
-        { y: -0.42, z: 0.03, rx: 0.02, ry: 0.02, c: sock ? BLAZE : DARK },
+        { y: 0.03, z: 0.01, rx: 0.05, ry: 0.05, c: COAT },
+        { y: -0.02, z: 0.01, rx: 0.062, ry: 0.066, c: COAT },
+        { y: -0.16, z: 0.01, rx: 0.052, ry: 0.058, c: COAT },
+        { y: -0.29, z: 0.012, rx: 0.058, ry: 0.06, c: sock ? BLAZE : COAT },
+        { y: -0.34, z: 0.02, rx: 0.07, ry: 0.07, c: sock ? BLAZE : COAT },
+        { y: -0.4, z: 0.03, rx: 0.068, ry: 0.07, c: DARK },
+        { y: -0.42, z: 0.03, rx: 0.02, ry: 0.02, c: DARK },
       ],
       10,
       3,
+      (p, n, c) => {
+        if (p.y > -0.36) spotted(p, c, 3.4);
+      },
     ),
   );
 }

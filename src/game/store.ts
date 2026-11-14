@@ -919,7 +919,7 @@ export const useGame = create<GameStore>()(
         return true;
       },
       grantHorse: () => set({ hasHorse: true }),
-      setHorseName: (name) => set({ horseName: name.trim().slice(0, 12) || "Rowan" }),
+      setHorseName: (name) => set({ horseName: name.trim().slice(0, 12) || "Clover" }),
       grantOcarina: () => set({ hasOcarina: true }),
       learnSong: (id) => {
         const ok = ["oak", "sun", "horse", "time", "lull", "storm"];

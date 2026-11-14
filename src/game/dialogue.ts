@@ -2072,11 +2072,11 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     z: 8,
     worldAt: true,
     stay: true,
-    facing: Math.atan2(164 - 128, 154 - 8),
+    facing: Math.atan2(-40 - 128, -24 - 8),
     look: L("#4a5a48", "#c9a227", { hair: "#c8c0b4", kit: "cloak", stoop: 0.04, prop: "scroll", hat: "green", beard: true }),
     lines: ({ name }) => [
       { speaker: "Orrin", text: `${name}. I had a map, and then I had a wind. Now I have a hill and a guess.` },
-      { speaker: "Orrin", text: "If you see a far tower, I am trying to find the path to it. I just cannot tell which rise is which." },
+      { speaker: "Orrin", text: "The Far Tower stands in the middle of the Field. I keep walking past it and still lose the path." },
     ],
   },
   {
@@ -2091,8 +2091,8 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     facing: 0.3,
     look: L("#3d6a68", "#c9a227", { hair: "#8a4a28", longHair: true, kit: "pinafore", shirt: "#efe6d4", pants: "#3d6a68", prop: "flowers", eyeShape: "round" }),
     lines: ({ name }) => [
-      { speaker: "Cora", text: `${name}. I saw a boy go by, a red scarf flying. He said he was exploring alone.` },
-      { speaker: "Cora", text: "He pointed at a big tower far away and did not come back this way. If you are looking for Pip, that is the trail I would follow." },
+      { speaker: "Cora", text: `${name}. I saw a boy go by — red hair, freckles, a red scarf flying. He said he was exploring alone.` },
+      { speaker: "Cora", text: "He pointed at a big tower in the middle of the Field and did not come back this way. If you are looking for Pip, that is the trail I would follow." },
     ],
   },
 ]);

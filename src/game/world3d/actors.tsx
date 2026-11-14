@@ -5331,10 +5331,10 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       }
     } else beat.current = live.horsePhase;
   });
-  // Chestnut — warm brown so she never reads as grey under day light.
-  const coat = "#a86838";
-  const dark = "#7a4424";
-  const mane = "#1a1008";
+  // Clover — white with black spots (Payton, 14 Nov).
+  const coat = "#efeae3";
+  const dark = "#1a1612";
+  const mane = "#1a1410";
   const hoof = "#1a1410";
   const leather = "#4a2e18";
   const blanket = "#8a3038";

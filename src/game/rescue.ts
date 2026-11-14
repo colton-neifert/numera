@@ -1,7 +1,7 @@
 /**
  * Numeria's rescue story (Payton, 2026-11-14): the hero's best friend is named Pip.
- * Pip went exploring alone and did not come back. He is stuck at the top of a big
- * tower (the Far Tower), guarded by a huge shadow dragon (final boss; bloodless,
+ * Pip (red hair, freckles, a red scarf) went exploring alone and did not come back. He is stuck at the top of a big
+ * tower in the middle of Numera Field (the Far Tower), guarded by a huge shadow dragon (final boss; bloodless,
  * kid-friendly, no gore). Every temple holds one clue, key or tool that gets the
  * hero closer: Pip's notes, his drawings, and his lost stuff (hat, scarf, and more).
  * Everything here is derived from worldsCleared, so it needs no new save data.
@@ -25,13 +25,13 @@ export type RescueStep = {
 /** In the order the game walks them. */
 export const RESCUE_STEPS: RescueStep[] = [
   { world: "crater", kind: "clue", item: "Pip's Red Scarf", found: "Pip's red scarf is caught on a rock. He went exploring this way.", why: "A red scarf is stuck on a rock. It looks like Pip's! Look deeper for more." },
-  { world: "marsh", kind: "clue", item: "Pip's Drawing", found: "A drawing in the mud: a big tower far away. Pip was heading there.", why: "Pip walked through here. He may have left a drawing in the reeds." },
+  { world: "marsh", kind: "clue", item: "Pip's Drawing", found: "A drawing in the mud: a big tower in the middle of the Field. Pip was heading there.", why: "Pip walked through here. He may have left a drawing in the reeds." },
   { world: "cavern", kind: "key", item: "Sun Key", found: "The Sun Key opens the castle gate. The trail to the Far Tower goes past it.", why: "A gold glow hides in this hollow. It may be a key to the castle." },
-  { world: "keep", kind: "clue", item: "Pip's Note", found: "Pip's note: \"I went exploring alone. I see a big tower far away! Follow me.\"", why: "Pip may have left a note in the castle. Find out where he wandered next." },
+  { world: "keep", kind: "clue", item: "Pip's Note", found: "Pip's note: \"I went exploring alone. I see a big tower in the middle of the Field! Follow me.\"", why: "Pip may have left a note in the castle. Find out where he wandered next." },
   { world: "grove", kind: "tool", item: "Leaf Compass", found: "The Leaf Compass always turns toward Pip, and toward the Far Tower.", why: "The first light is in the forest. Pip's trail may start there." },
   { world: "lake", kind: "key", item: "Blue Key", found: "The Blue Key opens a water gate on the path to the Far Tower.", why: "A blue key shines under the lake. It may open a gate on Pip's trail." },
   { world: "grave", kind: "clue", item: "Pip's Hat", found: "Pip's hat is here, still warm from the sun. He is alive, and he is close.", why: "Someone saw Pip's hat in the dark. Look for more of his things." },
-  { world: "waste", kind: "tool", item: "Sand Goggles", found: "Sand Goggles let you see through the dust. A tall tower shows on the horizon!", why: "The dust hides Pip's footprints. A pair of goggles may help." },
+  { world: "waste", kind: "tool", item: "Sand Goggles", found: "Sand Goggles let you see through the dust. A tall tower stands in the middle of the Field!", why: "The dust hides Pip's footprints. A pair of goggles may help." },
   { world: "echo", kind: "clue", item: "Pip's Last Note", found: "Pip's note: \"A huge shadow sits on the tower. I climbed up. Help!\"", why: "A faint scrap of paper flutters in this hall. It may be from Pip!" },
   { world: "ridge", kind: "key", item: "Ridge Key", found: "The Ridge Key opens the high path. From there you can see the Far Tower.", why: "Pip said he climbed up high. The ridge leads toward the tower." },
   { world: "spire", kind: "tool", item: "Clock Gear", found: "The Clock Gear can wind the old bridge toward the Far Tower.", why: "The clock tower hides a gear that moves a bridge. Climb to the top." },
@@ -69,7 +69,7 @@ export function rescueDone(cleared: readonly string[]): boolean {
 }
 
 /** Opening goal, shown at the start and on the hub. */
-export const OPENING_GOAL = `Your best friend ${FRIEND_NAME} went exploring alone and did not come back. He is stuck at the top of a big tower, guarded by a huge shadow dragon. Explore the temples. Each one hides a clue, a key or a tool to bring ${FRIEND_NAME} home.`;
+export const OPENING_GOAL = `Your best friend ${FRIEND_NAME} went exploring alone and did not come back. ${FRIEND_NAME} has red hair, freckles and a red scarf. He is stuck at the top of a big tower in the middle of Numera Field, guarded by a huge shadow dragon. Explore the temples. Each one hides a clue, a key or a tool to bring ${FRIEND_NAME} home.`;
 
 export function rescueGoal(cleared: readonly string[], quests?: Record<string, number> | null): string {
   if (rescueDone(cleared)) return `You rescued ${FRIEND_NAME} from the Far Tower! Best friends forever.`;
