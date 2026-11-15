@@ -7,11 +7,20 @@
 import { actionLabel } from "./actionLabel";
 import { queueRoll, queueSheathe, queueTalk, queueThrow, touchState } from "./input";
 import { live } from "./world3d/live";
+import { useGame } from "./store";
+import { worldToRoom, treasureNear, TREASURE_REALM } from "./world3d/lakeTreasure";
 
 type AKind = "act" | "throw" | "listen" | "roll" | "sheathe" | "none";
 
 function aKind(): { kind: AKind; label: string } {
   const act = actionLabel();
+  // Run 231: a treasure within reach is a plain press, never Put away / Listen (the room's hint flickers by a frame, and
+  // with the sword out the first A tap used to sheathe it instead of taking the staff).
+  if (!act && live.realm === TREASURE_REALM) {
+    const p = worldToRoom(live.x, live.z);
+    const near = treasureNear(p.x, p.z);
+    if (near && (useGame.getState().quests?.[near.quest] ?? 0) !== 1) return { kind: "act", label: "Take" };
+  }
   if (act) return { kind: "act", label: act };
   if (live.heldRock || live.heldWood) return { kind: "throw", label: "Throw" };
   if (live.listen && live.stillT > 0.9 && !live.talking) return { kind: "listen", label: "Listen" };

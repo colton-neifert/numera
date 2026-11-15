@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 function nextWallet(max) {
   if (max < 200) return 200;
@@ -78,4 +79,15 @@ test("bags grow by 20 and cap at 80", () => {
 test("eight feathers and five shells", () => {
   assert.equal(8, 8);
   assert.equal(5, 5);
+});
+
+test("Run 231: a press eaten in a realm is left as a spare so the treasure room sees the first tap", () => {
+  const src = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  assert.match(src, /talk && !onSurface\(\) && live\.realm !== "waystone"[^\n]*\{\s*\n[^\n]*\n[^\n]*\n\s*live\.spareTalkT = live\.playT;/);
+});
+
+test("Run 231: A near a treasure is a plain press (not Put away) so the first tap takes it", () => {
+  const src = readFileSync("src/game/aButton.ts", "utf8");
+  assert.match(src, /live\.realm === TREASURE_REALM/);
+  assert.match(src, /label: "Take"/);
 });

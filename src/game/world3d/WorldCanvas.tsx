@@ -4595,6 +4595,10 @@ function Player({
         // in the frame and used to never see it.
         live.spareTalkT = live.playT;
       }
+    } else if (talk && !onSurface() && live.realm !== "waystone" && !leapTook && !caveTalk && !paleTalk && !eventTalk && !shopTook && !regionTook && !freeze && !live.doorMath) {
+      // Run 231: in a realm (treasure room, hideout...) the press above was eaten at the top of the controller and
+      // nothing stamped it, so a realm's own talk spot (take the staff) only saw the second tap. Leave it as a spare.
+      live.spareTalkT = live.playT;
     }
 
     if (!freeze && !live.roomWarp && !live.realmWarp && !live.house && worldId === "meadow") {
