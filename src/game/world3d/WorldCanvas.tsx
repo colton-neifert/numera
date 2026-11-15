@@ -9,6 +9,7 @@ import { MapleRace } from "./mapleRace";
 import { DarkWoods } from "./darkWoods";
 import { OnyxCine } from "./onyxFieldCine";
 import { MossCine } from "./mossMeetCine";
+import { HideCine } from "./pipHideoutCine";
 import { GemDive, dive, startDive } from "./gemDive";
 import { PantryWorld, stepPantry } from "./pantryPlay";
 import { stepShirtReact } from "./shirtReact";
@@ -1786,13 +1787,21 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     if (worldId === "meadow" && live.inForest && !live.house) {
       // Run 148 FOREST_POCKET: under the canopy. Dim green-brown air that hides everything past the tree wall.
       const dk = live.night ? 0.5 : 1;
-      fogCol.current.lerp(tmpA.current.set(live.night ? "#0a110c" : "#223020"), 0.88);
+      // Run 221: from Pip's lookout (well above the floor) open the fog so the Far Tower can be seen.
+      const high = live.y - heightAt(live.x, live.z) > 7;
+      fogCol.current.lerp(tmpA.current.set(live.night ? "#0a110c" : "#223020"), high ? 0.35 : 0.88);
       // Run 149 FOREST_CLEAN: a notch darker under the canopy (was sun 0.5, sky/ambient 0.68).
-      fogNear = Math.min(fogNear, 8);
-      fogFar = Math.min(fogFar, 40);
-      sunI *= 0.4 + 0.1 * (1 - dk);
-      hemiI *= 0.56;
-      ambI *= 0.56;
+      fogNear = Math.min(fogNear, high ? 24 : 8);
+      fogFar = Math.min(fogFar, high ? 220 : 40);
+      if (high) {
+        sunI *= 0.78;
+        hemiI *= 0.85;
+        ambI *= 0.85;
+      } else {
+        sunI *= 0.4 + 0.1 * (1 - dk);
+        hemiI *= 0.56;
+        ambI *= 0.56;
+      }
     }
     atmo.horizon.copy(fogCol.current);
     {
@@ -7164,6 +7173,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}
       {worldId === "meadow" && !inside ? <OnyxCine /> : null}
       {worldId === "meadow" && !inside ? <MossCine /> : null}
+      {worldId === "meadow" && !inside ? <HideCine /> : null}
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />

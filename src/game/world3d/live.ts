@@ -883,7 +883,7 @@ export const live = {
   townBack: null as null | { t: number; x: number; z: number },
   /** Brief 20 phase 5: the Waystone Hollow cutscene (walk-in, Garrow's talk, the ground giving way, the drop). */
   cine: null as null | {
-    kind: "waystone" | "rise" | "roots" | "onyx" | "moss";
+    kind: "waystone" | "rise" | "roots" | "onyx" | "moss" | "hide";
     phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open" | "swoop" | "roar" | "fire" | "land";
     t: number;
     short: boolean;
@@ -895,6 +895,8 @@ export const live = {
   onyxSide: false,
   /** Run 219: freeze Mossbeard meet cine time for screenshots. Session only, not saved. */
   mossHold: false,
+  /** Run 221: freeze Pip hideout door cine for screenshots. Session only, not saved. */
+  hideHold: false,
   /** Run 220: storybook request ("new" only from a fresh start, "replay" from the menu). Session only. */
   storybook: null as null | "new" | "replay",
   storyOpen: false,

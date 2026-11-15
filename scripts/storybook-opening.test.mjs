@@ -32,3 +32,20 @@ test("storybook files have no box/sphere or Nintendo names and use narration (no
     assert.equal(/Mumble/.test(t), false, f);
   }
 });
+
+test("storybook dragon is a clear dragon, not a slug", () => {
+  const text = readFileSync(new URL("../src/game/components/Storybook.tsx", import.meta.url), "utf8");
+  const i = text.indexOf("function Dragon");
+  const j = text.indexOf("function Pic", i);
+  const d = text.slice(i, j);
+  assert.match(d, /S-neck|S neck|S-neck/i);
+  assert.match(d, /horn/i);
+  assert.match(d, /bat wing/i);
+  assert.match(d, /spade/i);
+  assert.match(d, /leg/i);
+  assert.match(d, /#b070ff/);
+  // two distinct horn paths, a diamond-ish spade, and a scalloped wing
+  assert.equal((d.match(/L66 -82|L84 -86/g) || []).length >= 1, true);
+  assert.match(d, /L-112 6/);
+  assert.match(d, /L-10 -70/);
+});

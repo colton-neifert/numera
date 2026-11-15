@@ -23,6 +23,7 @@ import {
   TREE_AT, RUINS_AT, JAR_AT, POTIONS_AT, POTION_COST, POTION_MS, FIREFLY_QUEST,
   HEART_ID, MAP_ID, FOX_HOMES, SQUIRREL_HOMES, OWL_PERCHES,
 } from "./darkWoodsData";
+import { PipHideTree } from "./pipHideoutArt";
 
 /** Soft radial disc used for fog sprites, ground shade, mushroom halos and door glow. */
 let SOFT_TEX: THREE.CanvasTexture | null = null;
@@ -91,7 +92,7 @@ function canPlantWood(x: number, z: number) {
   if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 3) return false;
   if (Math.hypot(x - HOUSE_AT.x, z - HOUSE_AT.z) < 10) return false;
   if (Math.hypot(x - CAVE_AT.x, z - CAVE_AT.z) < 7.4) return false;
-  if (Math.hypot(x - TREE_AT.x, z - TREE_AT.z) < 5.5) return false;
+  if (Math.hypot(x - TREE_AT.x, z - TREE_AT.z) < 10) return false;
   if (Math.hypot(x - RUINS_AT.x, z - RUINS_AT.z) < 8.6) return false;
   if (Math.hypot(x - MOSSBEARD_AT.x, z - MOSSBEARD_AT.z) < 4) return false;
   for (const f of FOX_HOMES) {
@@ -982,46 +983,6 @@ function PlayerFireflies() {
   );
 }
 
-function AncientTree() {
-  const y = heightAt(TREE_AT.x, TREE_AT.z);
-  useEffect(() => {
-    treeSolids.set("pipTree", [{ x: TREE_AT.x, z: TREE_AT.z, r: 2.8 }]);
-    return () => { treeSolids.delete("pipTree"); };
-  }, []);
-  const near = useRef(false);
-  useFrame(() => {
-    const d = Math.hypot(live.x - TREE_AT.x, live.z - TREE_AT.z);
-    if (d < 2.4 && !live.house) {
-      live.hint = "A round door in the old tree. Maybe a secret knock would open it.";
-      if (!near.current) {
-        near.current = true;
-        live.banner = "Pip's old hideout";
-        live.bannerMs = 1500;
-      }
-    } else if (d > 4) near.current = false;
-  });
-  return (
-    <group position={[TREE_AT.x, y, TREE_AT.z]} rotation={[0, -0.5, 0]}>
-      <mesh position={[0, 2.4, 0]}>
-        <cylinderGeometry args={[1.35, 1.7, 4.8, 10]} />
-        {lamb("#4a3424", { kind: "wood" })}
-      </mesh>
-      <mesh position={[0, 6.2, 0]} scale={[1.3, 0.9, 1.3]}>
-        <icosahedronGeometry args={[2.4, 0]} />
-        {lamb("#6a3a18")}
-      </mesh>
-      <mesh position={[0, 1.15, 1.55]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.48, 0.52, 0.22, 12]} />
-        {lamb("#3a2416", { kind: "wood" })}
-      </mesh>
-      <mesh position={[0, 1.15, 1.66]} rotation={[Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.4, 12]} />
-        <meshBasicMaterial color="#1a120c" />
-      </mesh>
-    </group>
-  );
-}
-
 const STONE_ORDER = [1, 0, 2];
 
 function bookGeo() {
@@ -1237,7 +1198,7 @@ export function DarkWoods() {
       <PotionStump />
       <FireflyJar />
       <PlayerFireflies />
-      <AncientTree />
+      <PipHideTree />
       <MossyRuins />
       <WoodsBanner />
     </group>

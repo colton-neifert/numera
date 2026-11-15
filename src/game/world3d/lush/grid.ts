@@ -202,6 +202,8 @@ export function grassBlock(x: number, z: number) {
   const ws = waterSurfaceAt(x, z);
   if (ws != null && ws > sampleH(x, z) - 0.02) return 0;
   if (bare) for (const b of bare) if (Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz) return 0;
+  // Run 221: Pip's hideout tree — no meadow flowers through the floor.
+  if (Math.hypot(x + 90, z + 145) < 3.4) return 0;
   const B = rocksNear(x, z);
   const ix = Math.floor(x / 8);
   const iz = Math.floor(z / 8);

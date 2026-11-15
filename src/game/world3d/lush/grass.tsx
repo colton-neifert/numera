@@ -280,6 +280,8 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     const r1 = rnd();
     const r2 = rnd();
     const r3 = rnd();
+    // Run 221: keep meadow flowers out of Pip's hideout tree.
+    if (Math.hypot(x + 90, z + 145) < 3.5) continue;
     if (!grassHug(x, z)) continue; // Run 177: open ground has no 3D blades
     let m = sampleGrass(x, z);
     if (m > 0) m *= grassBlock(x, z);
