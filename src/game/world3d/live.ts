@@ -38,6 +38,9 @@ export const live = {
   coachOn: false,
   devOpen: false,
   cheatFast: false,
+  /** Run 214: Mossbeard's blue (speed) and green (jump) potions. Session timers, not saved. */
+  potionFastUntil: 0,
+  potionJumpUntil: 0,
   cheatFly: false,
   god: false,
   showCol: false,

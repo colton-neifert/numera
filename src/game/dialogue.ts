@@ -2134,6 +2134,36 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
       ];
     },
   },
+  {
+    // Run 214 DARK_WOODS (Payton): Mossbeard, a kind old wizard in the dark woods.
+    id: "mossbeard",
+    name: "Mossbeard",
+    world: "meadow",
+    x: -128,
+    z: -156,
+    worldAt: true,
+    stay: true,
+    facing: 0.7,
+    look: L("#1a3a8a", "#c9a227", {
+      hair: "#f2f0e6",
+      beard: true,
+      kit: "cloak",
+      shirt: "#243a7a",
+      pants: "#1a2a4a",
+      elder: true,
+      stoop: 0.1,
+      prop: "stick",
+      mouth: "smile",
+      eyes: "#7a9ad0",
+    }),
+    lines: ({ name }) => [
+      { speaker: "Mossbeard", text: "Ah, I've been expecting you!" },
+      { speaker: "Mossbeard", text: `I am Mossbeard, ${name}. These woods keep a kind quiet, if you treat them gently.` },
+      { speaker: "Mossbeard", text: "A boy with red hair and a red scarf passed this way. He was heading for the Far Tower — he said he saw a strange light at the top. If you are looking for Pip, that is the path I would follow." },
+      { speaker: "Mossbeard", text: "If you want a little light in the dark, I can teach you to call the fireflies. The jar on my stump will help you remember." },
+      { speaker: "Mossbeard", text: "I also keep simple potions. Red mends a tired heart. Blue makes your feet quick for a while. Green gives you a high jump for a while. They're on the stump — take what you can pay for." },
+    ],
+  },
 ]);
 
 export function npcsIn(world: WorldId): NpcDef[] {

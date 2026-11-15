@@ -7,12 +7,12 @@ Payton, 14 Nov 2026: cut the 14-temple trail to about 8, done one after another,
 | # | Display name | Existing world id | Tools (Payton) | Boss (Payton) | Notes |
 |---|---|---|---|---|---|
 | 1 | Green Forest | `grove` | Slingshot | Giant mossy beetle | First temple. Bloodless bug, leafy and mossy, fits the dark woods. |
-| 2 | Sun Hollow | `cavern` | Lantern, bow, sun mirror | — | Already the “dark mouth” / Sun Key place. Keep the warm first-light feel. |
-| 3 | Blue Lake | `lake` | Swim flippers, fishing rod, water boots | Giant crab | Sits next to Juniper’s lake and the dark woods. Bloodless crab. |
-| 4 | Reed Crypt | `marsh` | Boomerang | — | Already in the game as Reed Crypt. |
-| 5 | Cinder Pit | `crater` | Bombs, fire shield, big hammer | — | Already the fire / Waystone pit. |
-| 6 | Night Grave | `grave` | Goggles to see in the dark | — | Spooky but not too scary (Payton). |
-| 7 | High Ridge | `ridge` | Grappling hook | — | The hook is what reaches the Far Tower’s high door. |
+| 2 | Sun Hollow | `cavern` | Lantern (main), bow, sun mirror | Fire lion | Already the “dark mouth” / Sun Key place. Keep the warm first-light feel. Bloodless lion. |
+| 3 | Blue Lake | `lake` | Swim flippers to dive deep (main), fishing rod, water boots | Giant crab | Sits next to Juniper’s lake and the dark woods. Bloodless crab. |
+| 4 | Reed Crypt | `marsh` | Boomerang | Giant frog | Already in the game as Reed Crypt. Bloodless frog. |
+| 5 | Cinder Pit | `crater` | Bombs (main), fire shield, big hammer | Rock giant | Already the fire / Waystone pit. Bloodless stone giant. |
+| 6 | Night Grave | `grave` | Goggles to see in the dark | Silly skeleton king | Spooky but not too scary (Payton). Bloodless and a little funny. |
+| 7 | High Ridge | `ridge` | Grappling hook | Mountain yeti | The hook is what reaches the Far Tower’s high door. Bloodless yeti. |
 | 8 | Clock Tower | `spire` | A tool that freezes time | Giant robot owl | Hardest, right before the Far Tower. Bloodless clockwork owl, not a Nintendo owl. |
 
 Then: **the Far Tower** (not a current `WorldId`). High door; floors with push-block, light-mirror, math-lock, and timed-switch puzzles; shadow bats, wolves, and knights (bloodless). Final boss **Onyx**: a huge shadow dragon, black with a purple glow, dark fire, flies and swoops, deep rumbly roar. You beat Onyx with tools from every temple, and Pip helps. Pip at the top says “I knew you’d come!”
@@ -69,3 +69,31 @@ Do this in `load` / `enterSavedPlace` (and any title Continue path), once, behin
 - Do not shrink `RESCUE_STEPS`, `WorldId`, or Field doors in this commit.
 - Do not rename world ids (`grove` stays Green Forest, and so on).
 - Do not wipe `worldsCleared` or story items in anyone’s save.
+
+
+## Later Field story (Payton, not this pass)
+
+Do not build these until a later reviewed pass. Run 214 starts the Dark Woods look; interiors and big set pieces come after.
+
+### Pip’s hideout tree
+A giant ancient tree with a door. Opens with a **secret knock pattern**. Inside: Pip’s journal, a drawing of the tower, his spare hat, snacks he left, a cozy bed, a rope ladder to a **lookout that can see the Far Tower**, and a secret tunnel to the crystal cave.
+
+### Hidden crystal cave
+Blue crystals, a big treasure chest, another Pip drawing, an underground waterfall, and **Sapphire**, Onyx’s baby (blue like the crystals). She **sleeps on the ground** and only floats when awake, with slow, big wing flaps (same rule as Onyx). When she wakes she gives a **dragon scale shield**. She comes to the ending party with Onyx.
+
+### Mossy ruins / sunken library
+A forgotten sunken library (nobody takes care of it). Half-buried mossy stone walls, broken shelves, stacks of old books. The books tell the history of Numeria; some float and glow; one hides a secret map. The light-the-stones puzzle glows **blue**. The first wizards made the magic crystal long ago. The secret map leads to a **giant treasure deep under the lake**.
+
+### Lake treasure (after Blue Lake flippers)
+A lever **behind a waterfall** drains or fills the lake (toggle). Juniper (blond braids and overalls, fishes at the lake) worries about her fish; they swim into a little safe pond while the lake is empty. Treasure: tons of rupees; a shiny magic sword that **freezes enemies for a moment**; a golden crown that **just looks fancy**; a first wizard’s staff that **heals you slowly**; and **Nightfall**, a big black two-handed sword that hits twice as hard but is heavy and slow like an axe.
+
+### Look and sky (later art)
+Sunsets orange and pink. Night sky: lots of twinkly stars and shooting stars. Keep the Far Tower as Payton loved it in run 213.
+
+### Cutscenes (Payton wants lots)
+Dialogue in cutscenes: **text bubbles** with funny little **procedural mumble** sounds (not full voice acting). All skippable, played-once save flags.
+**First to make (after the woods ship):** Onyx swoops over Numera Field toward the Far Tower the first time you enter the Field. Existing saves that already visited the Field should still see it once (new flag, not “has been to the Field”). Onyx (black, purple glow, floats with slow big wing flaps) **roars really loud**, **breathes dark fire** (purple-black, bloodless) into the sky, then **lands on top of the Far Tower**.
+Then, later: meeting Mossbeard (“Ah, I’ve been expecting you!”); Pip’s tree door / secret knock; Sapphire waking; draining the lake; each temple boss intro; the ending party (Onyx and Sapphire come).
+
+### Opening (later)
+The game starts with a **storybook intro** that tells the legend (the first wizards made the crystal; Onyx). The player is not told Pip is missing by an NPC — they **find Pip's note themselves**.
