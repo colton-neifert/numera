@@ -10,6 +10,9 @@ import { DarkWoods } from "./darkWoods";
 import { OnyxCine } from "./onyxFieldCine";
 import { MossCine } from "./mossMeetCine";
 import { HideCine } from "./pipHideoutCine";
+import { SapphireCine } from "./pipCrystalCine";
+import { CrystalCave } from "./pipCrystalArt";
+import { collideCrystal, CRYSTAL_AT } from "./pipCrystal";
 import { GemDive, dive, startDive } from "./gemDive";
 import { PantryWorld, stepPantry } from "./pantryPlay";
 import { stepShirtReact } from "./shirtReact";
@@ -947,6 +950,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     return { x, z };
   }
   if (!onSurface()) {
+    if (live.realm === "crystal") return collideCrystal(x, z) ?? { x, z };
     if (live.realm === "grotto") return collideGrotto(x, z) ?? { x, z };
     if (live.realm === "sled") return collideSled(x, z) ?? { x, z };
     if (live.realm === "jail") return collideJail(x, z) ?? { x, z };
@@ -3815,7 +3819,7 @@ function Player({
       // lifted you to the roof line, so shops and cottages showed a floating hero and a camera above the walls.
       // Run 58: never while riding: the rider was lifted onto cottage roof edges and floated 2 m over the horse.
       const perch = worldId === "meadow" && !live.mounted && (!live.house || live.house === "yours") ? roofAt(live.x, live.z, worldId) : 0;
-      const terrain0 = live.house || live.dungeon || live.flat || live.realm === "waystone" ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
+      const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
       const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
@@ -7174,6 +7178,8 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <OnyxCine /> : null}
       {worldId === "meadow" && !inside ? <MossCine /> : null}
       {worldId === "meadow" && !inside ? <HideCine /> : null}
+      {worldId === "meadow" && !inside ? <SapphireCine /> : null}
+      {worldId === "meadow" && !inside ? <CrystalCave /> : null}
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />

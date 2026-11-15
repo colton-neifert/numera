@@ -24,6 +24,8 @@ import {
   doorWorld, pushKnock, openTrunkSolids, closedTrunkSolid, lookoutRect, onLookout,
 } from "./pipHideout";
 import { startHideCine, hideDoorAngle } from "./pipHideoutCine";
+import { enterCrystal } from "./pipCrystalEnter";
+import { CRYSTAL_QUEST } from "./pipCrystal";
 
 /** Door mesh taps set this; the tree useFrame consumes it as a knock. */
 export const hideDoorTap = { flagged: false };
@@ -284,31 +286,65 @@ function CozyBed({ quilt }: { quilt: THREE.CanvasTexture }) {
   );
 }
 
-function Hatch() {
+function Hatch({ open }: { open: boolean }) {
+  const frame = useMemo(() => {
+    const s = new THREE.Shape();
+    const o = 0.58, i = 0.45;
+    s.moveTo(-o, -o);
+    s.lineTo(o, -o);
+    s.lineTo(o, o);
+    s.lineTo(-o, o);
+    s.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(-i, -i);
+    hole.lineTo(-i, i);
+    hole.lineTo(i, i);
+    hole.lineTo(i, -i);
+    hole.closePath();
+    s.holes.push(hole);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.09, bevelEnabled: false, curveSegments: 1 });
+    g.rotateX(-Math.PI / 2);
+    return g;
+  }, []);
+  useEffect(() => () => frame.dispose(), [frame]);
   return (
-    <group position={[0.15, FLOOR_Y + 0.04, -1.2]}>
-      <mesh>
-        <cylinderGeometry args={[0.66, 0.66, 0.06, 14]} />
-        {lamb("#3a2414", { kind: "wood" })}
+    <group position={[0.15, FLOOR_Y + 0.03, -1.2]}>
+      {/* dark well so an open lid shows a hole, not floorboards */}
+      <mesh position={[0, -0.35, 0]}>
+        <cylinderGeometry args={[0.42, 0.36, 0.8, 12]} />
+        <meshBasicMaterial color="#050308" />
       </mesh>
-      {[-0.4, -0.2, 0, 0.2, 0.4].map((x, i) => (
-        <mesh key={i} position={[x, 0.08, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.32]}>
-          <cylinderGeometry args={[0.1, 0.1, 1.2, 8]} />
-          {lamb(i % 2 ? "#8a5a30" : "#4a2e18", { kind: "wood" })}
+      <mesh position={[0, -0.72, 0]}>
+        <circleGeometry args={[0.34, 12]} />
+        <meshBasicMaterial color="#123048" toneMapped={false} />
+      </mesh>
+      <mesh geometry={frame}>
+        {lamb("#4a3018", { kind: "wood" })}
+      </mesh>
+      {/* lid hinged on the -Z edge of the square frame */}
+      <group position={[0, 0.05, -0.45]} rotation={[open ? -1.2 : 0, 0, 0]}>
+        <mesh position={[0, 0.0, 0.45]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.88, 0.88]} />
+          <meshLambertMaterial color="#3a2410" side={THREE.DoubleSide} />
         </mesh>
-      ))}
-      {/* iron hinges */}
-      {[-0.22, 0.22].map((x) => (
-        <mesh key={`h${x}`} position={[x, 0.08, -0.5]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.028, 0.028, 0.18, 8]} />
+        {[-0.36, -0.18, 0, 0.18, 0.36].map((x, i) => (
+          <mesh key={i} position={[x, 0.015, 0.45]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.16, 0.88]} />
+            <meshLambertMaterial color={i % 2 ? "#8a5a30" : "#5a381c"} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+        {[-0.22, 0.22].map((x) => (
+          <mesh key={`h${x}`} position={[x, 0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.022, 0.022, 0.16, 8]} />
+            {lamb("#2c2c32", { kind: "metal" })}
+          </mesh>
+        ))}
+        {/* iron ring on the free edge */}
+        <mesh position={[0, 0.07, 0.78]} rotation={[0, 0, 0]}>
+          <torusGeometry args={[0.1, 0.02, 8, 16]} />
           {lamb("#2c2c32", { kind: "metal" })}
         </mesh>
-      ))}
-      {/* iron pull ring */}
-      <mesh position={[0, 0.12, 0.28]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.11, 0.022, 8, 14]} />
-        {lamb("#2c2c32", { kind: "metal" })}
-      </mesh>
+      </group>
     </group>
   );
 }
@@ -559,13 +595,14 @@ function Door({ hingeRef }: { hingeRef: RefObject<THREE.Group | null> }) {
   );
 }
 
-function Interior({ tex, quilt, rug, win, glow, open }: {
+function Interior({ tex, quilt, rug, win, glow, open, hatchOpen }: {
   tex: THREE.CanvasTexture;
   quilt: THREE.CanvasTexture;
   rug: THREE.CanvasTexture;
   win: THREE.CanvasTexture;
   glow: THREE.CanvasTexture;
   open: boolean;
+  hatchOpen: boolean;
 }) {
   return (
     <group>
@@ -587,7 +624,7 @@ function Interior({ tex, quilt, rug, win, glow, open }: {
         {lamb("#5a3a24", { kind: "wood" })}
       </mesh>
       <CozyBed quilt={quilt} />
-      <Hatch />
+      <Hatch open={hatchOpen} />
       <DeskJournal />
       <SnackBasket pos={[1.35, FLOOR_Y, -0.45]} />
       <HatOnPeg />
@@ -643,6 +680,7 @@ function BarkNote() {
 export function PipHideTree() {
   const y = heightAt(TREE_AT.x, TREE_AT.z);
   const opened = useGame((s) => s.quests[HIDE_QUEST] === 1);
+  const hatchOpen = useGame((s) => s.quests[CRYSTAL_QUEST] === 1);
   const doorAng = useRef(0);
   const hingeRef = useRef<THREE.Group>(null);
   const knocks = useRef<number[]>([]);
@@ -721,7 +759,7 @@ export function PipHideTree() {
     } else if (inside && dJournal < 1.15) {
       live.hint = "Pip's journal. Tap to read.";
     } else if (inside && dHatch < 1.05) {
-      live.hint = "A closed hatch in the floor.";
+      live.hint = hatchOpen ? "An open hatch. Tap to climb down." : "A hatch in the floor.";
     } else if (dNote < 1.3 && !inside) {
       live.hint = "A little note is pinned to the bark.";
     } else if (dDoor < 2.2 && openNow && !inside) {
@@ -756,7 +794,8 @@ export function PipHideTree() {
     }
     if (inside && dHatch < 1.1) {
       live.banner = HATCH_HINT;
-      live.bannerMs = 2200;
+      live.bannerMs = 1600;
+      enterCrystal();
       return;
     }
     if (dNote < 1.35 && !inside) {
@@ -780,9 +819,11 @@ export function PipHideTree() {
     <group name="pipHideTree" position={[TREE_AT.x, y, TREE_AT.z]} rotation={[0, TREE_YAW, 0]}>
       {[0, 1, 2, 3, 4, 5].map((i) => {
         const a = (i / 6) * Math.PI * 2 + 0.2;
+        // Keep roots on the door-facing outer half so faceted ends cannot poke into the back wall.
+        if (Math.cos(a) < 0.05) return null;
         return (
-          <mesh key={i} position={[Math.sin(a) * 3.55, 0.05, Math.cos(a) * 3.55]} rotation={[1.15, a, 0]}>
-            <cylinderGeometry args={[0.22, 0.42, 1.7, 8]} />
+          <mesh key={i} position={[Math.sin(a) * 4.25, 0.12, Math.cos(a) * 4.25]} rotation={[1.38, a, 0]}>
+            <cylinderGeometry args={[0.2, 0.38, 1.85, 8]} />
             {lamb("#3a2818", { kind: "wood" })}
           </mesh>
         );
@@ -826,7 +867,7 @@ export function PipHideTree() {
       </mesh>
       <Door hingeRef={hingeRef} />
       <BarkNote />
-      <Interior tex={tex} quilt={quilt} rug={rug} win={win} glow={glow} open={opened} />
+      <Interior tex={tex} quilt={quilt} rug={rug} win={win} glow={glow} open={opened} hatchOpen={hatchOpen} />
       <LookoutDeck />
       <mesh position={[0.15, 3.4, 3.0]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.18, 0.22, 0.2, 10]} />

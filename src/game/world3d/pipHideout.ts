@@ -35,7 +35,7 @@ export const HIDE_TIMING = {
 export const DOOR_HINT = "A round door in the old tree. The carving says ••  •  (knock twice, wait, knock once).";
 export const OPEN_HINT = "Step inside Pip's hideout.";
 export const KNOCK_NOTE = "If you ever forget the door: knock twice, wait a breath, then knock once. — Pip";
-export const HATCH_HINT = "The tunnel isn't open yet. It looks like it goes down toward a crystal cave.";
+export const HATCH_HINT = "A hatch in the floor. Tap to climb down to the crystal cave.";
 export const HIDE_LINE = "Pip's hideout!";
 
 export const JOURNAL_FROM = "Pip's Journal";

@@ -16,11 +16,13 @@ import {
   boneGeo, onyxSpadeGeo, onyxSpikeGeo,
 } from "./onyxGeo";
 
-export type OnyxGlow = "purple" | "gold";
-export type OnyxPose = "fly" | "perch";
+export type OnyxGlow = "purple" | "gold" | "teal";
+export type OnyxPose = "fly" | "perch" | "sleep";
 
 export const ONYX_PURPLE = "#7a3cff";
 export const ONYX_GOLD = "#d4a24a";
+export const ONYX_TEAL = "#3ad0e8";
+export const ONYX_TEAL_BODY = "#2a6a84";
 export const ONYX_BODY = "#100c12";
 /** Local chest height above the perch so tucked/standing legs sit on the crown, tail stays above it. */
 export const ONYX_PERCH_CHEST = 1.05;
@@ -32,11 +34,12 @@ const rimMats: Partial<Record<OnyxGlow, THREE.MeshBasicMaterial>> = {};
 export function onyxMat(glow: OnyxGlow = "purple") {
   const hit = mats[glow];
   if (hit) return hit;
-  const rim = glow === "gold" ? ONYX_GOLD : ONYX_PURPLE;
+  const rim = glow === "gold" ? ONYX_GOLD : glow === "teal" ? ONYX_TEAL : ONYX_PURPLE;
+  const body = glow === "teal" ? ONYX_TEAL_BODY : ONYX_BODY;
   const m = new THREE.MeshLambertMaterial({
-    color: ONYX_BODY,
+    color: body,
     emissive: new THREE.Color(rim),
-    emissiveIntensity: 0.015,
+    emissiveIntensity: glow === "teal" ? 0.4 : 0.015,
   });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uRim = { value: new THREE.Color(rim) };
@@ -61,7 +64,7 @@ function rimMat(glow: OnyxGlow) {
   const hit = rimMats[glow];
   if (hit) return hit;
   const m = new THREE.MeshBasicMaterial({
-    color: glow === "gold" ? ONYX_GOLD : ONYX_PURPLE,
+    color: glow === "gold" ? ONYX_GOLD : glow === "teal" ? ONYX_TEAL : ONYX_PURPLE,
     toneMapped: false,
   });
   rimMats[glow] = m;
@@ -70,7 +73,7 @@ function rimMat(glow: OnyxGlow) {
 
 function eyeMat(glow: OnyxGlow) {
   return new THREE.MeshBasicMaterial({
-    color: glow === "gold" ? ONYX_GOLD : ONYX_PURPLE,
+    color: glow === "gold" ? ONYX_GOLD : glow === "teal" ? ONYX_TEAL : ONYX_PURPLE,
     toneMapped: false,
   });
 }
@@ -81,6 +84,7 @@ export function Onyx({
   flap = 0.55,
   jaw = 0,
   scale = ONYX_SCALE,
+  cute = false,
   mouthRef,
   flapRef: flapProp,
   jawRef: jawProp,
@@ -91,6 +95,7 @@ export function Onyx({
   flap?: number;
   jaw?: number;
   scale?: number;
+  cute?: boolean;
   mouthRef?: MutableRefObject<THREE.Group | null>;
   flapRef?: MutableRefObject<number>;
   jawRef?: MutableRefObject<number>;
@@ -165,37 +170,45 @@ export function Onyx({
   const rim = useMemo(() => rimMat(glow), [glow]);
   const eye = useMemo(() => eyeMat(glow), [glow]);
   const wingSkin = useMemo(() => {
-    const c = glow === "gold" ? "#3a2a12" : "#1a1020";
-    const e = glow === "gold" ? ONYX_GOLD : "#4a2088";
+    const c = glow === "gold" ? "#3a2a12" : glow === "teal" ? "#1e5a6e" : "#1a1020";
+    const e = glow === "gold" ? ONYX_GOLD : glow === "teal" ? "#2a98b0" : "#4a2088";
     return new THREE.MeshLambertMaterial({
       color: c,
       emissive: e,
-      emissiveIntensity: 0.08,
+      emissiveIntensity: glow === "teal" ? 0.3 : 0.08,
       side: THREE.DoubleSide,
     });
   }, [glow]);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    const fly = poseRef.current === "fly";
+    const pose = poseRef.current;
+    const sleep = pose === "sleep";
+    const fly = pose === "fly";
     const f = flapRef.current;
     // Slow big flaps: f is 0..1-ish from the cine; add a little follow-through on the outer wing.
-    const flapAng = fly ? (0.15 + f * 0.85) * 0.85 : 0.22 + f * 0.2;
-    const outer = fly ? Math.sin(t * 2.05 + 0.6) * 0.18 : 0.08;
+    // Sleep: wings stay folded against the body. No floating — only a tiny breath.
+    const flapAng = sleep ? 0.08 : fly ? (0.15 + f * 0.85) * 0.85 : 0.22 + f * 0.2;
+    const outer = sleep ? 0.02 : fly ? Math.sin(t * 2.05 + 0.6) * 0.18 : 0.08;
     if (lWing.current) lWing.current.rotation.z = flapAng;
     if (rWing.current) rWing.current.rotation.z = -flapAng;
     if (lOut.current) lOut.current.rotation.z = outer;
     if (rOut.current) rOut.current.rotation.z = -outer;
-    if (jawG.current) jawG.current.rotation.x = jawRef.current * 0.55;
+    if (jawG.current) jawG.current.rotation.x = sleep ? 0.04 : jawRef.current * 0.55;
     if (neck.current) {
-      neck.current.rotation.x = Math.sin(t * 0.7) * (fly ? 0.06 : 0.03);
-      neck.current.rotation.y = Math.sin(t * 0.45) * (fly ? 0.05 : 0.02);
+      neck.current.rotation.x = sleep ? 0.55 + Math.sin(t * 1.15) * 0.02 : Math.sin(t * 0.7) * (fly ? 0.06 : 0.03);
+      neck.current.rotation.y = sleep ? 0.85 : Math.sin(t * 0.45) * (fly ? 0.05 : 0.02);
     }
     if (tail.current) {
-      tail.current.rotation.x = Math.sin(t * 0.65 + 0.4) * (fly ? 0.08 : 0.03);
-      tail.current.rotation.y = Math.sin(t * 0.5) * (fly ? 0.07 : 0.03);
+      tail.current.rotation.x = sleep ? 0.25 : Math.sin(t * 0.65 + 0.4) * (fly ? 0.08 : 0.03);
+      tail.current.rotation.y = sleep ? 1.05 + Math.sin(t * 0.8) * 0.03 : Math.sin(t * 0.5) * (fly ? 0.07 : 0.03);
     }
-    if (bob.current) bob.current.position.y = fly ? Math.sin(t * 0.9) * 0.08 : Math.sin(t * 0.5) * 0.02;
+    if (bob.current) {
+      // Sleep stays on the ground: no float bob, only a soft belly breath.
+      bob.current.position.y = sleep ? 0 : fly ? Math.sin(t * 0.9) * 0.08 : Math.sin(t * 0.5) * 0.02;
+      const breath = sleep ? 1 + Math.sin(t * 1.15) * 0.025 : 1;
+      bob.current.scale.set(1, breath, 1);
+    }
     // Legs fold at each hip (see Leg). Do not rotate this parent — that flips the hind legs over the back.
     if (legs.current) legs.current.rotation.x = 0;
   });
@@ -215,7 +228,7 @@ export function Onyx({
           <mesh key={`sp${i}`} geometry={geos.spike} material={skin} position={[p.x, p.y, p.z]} frustumCulled={false} />
         ))}
 
-        <group ref={neck}>
+        <group ref={neck} scale={cute ? 1.28 : 1}>
           <group position={[0, 0.42, 2.42]}>
             <mesh geometry={geos.skull} material={skin} frustumCulled={false} />
             <mesh geometry={geos.hornL} material={skin} frustumCulled={false} />
