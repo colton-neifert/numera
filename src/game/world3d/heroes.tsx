@@ -22,6 +22,7 @@ type HairLook = {
   cap?: string;
   longHair?: boolean;
   beard?: boolean;
+  beardLong?: boolean;
   kerchief?: string;
   glasses?: boolean;
   mustache?: boolean;
@@ -1312,7 +1313,22 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
             </mesh>
           ))
         : null}
-      {style === "beard" || look.beard ? (
+      {look.beardLong ? (
+        <group position={[0, 0.54, -0.18]}>
+          <mesh position={[0, -0.08, 0]} scale={[0.85, 1.15, 0.7]} castShadow>
+            <icosahedronGeometry args={[0.16, 1]} />
+            {lamb(shade(color, -0.06), { kind: "hair", flat: true })}
+          </mesh>
+          <mesh position={[0, -0.26, 0.01]} scale={[0.55, 1.25, 0.45]} rotation={[0.18, 0, 0]} castShadow>
+            <icosahedronGeometry args={[0.13, 1]} />
+            {lamb(shade(color, -0.12), { kind: "hair", flat: true })}
+          </mesh>
+          <mesh position={[0, -0.4, 0.02]} scale={[0.35, 1.05, 0.32]} rotation={[0.22, 0, 0]} castShadow>
+            <icosahedronGeometry args={[0.1, 0]} />
+            {lamb(shade(color, -0.16), { kind: "hair", flat: true })}
+          </mesh>
+        </group>
+      ) : style === "beard" || look.beard ? (
         <mesh position={[0, 0.57, -0.17]} scale={[1.05, 0.85, 0.6]} castShadow>
           <icosahedronGeometry args={[0.15, 0]} />
           {lamb(shade(color, -0.1), { kind: "hair", flat: true })}

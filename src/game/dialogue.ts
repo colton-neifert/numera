@@ -2147,6 +2147,7 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     look: L("#1a3a8a", "#c9a227", {
       hair: "#f2f0e6",
       beard: true,
+      beardLong: true,
       kit: "cloak",
       shirt: "#243a7a",
       pants: "#1a2a4a",

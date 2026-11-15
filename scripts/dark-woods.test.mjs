@@ -50,6 +50,12 @@ test("potion prices and firefly quest key are stable", () => {
   assert.equal(HEART_ID, "woods-ruins");
 });
 
+test("woods art avoids box and ball primitives", () => {
+  const text = readFileSync(new URL("../src/game/world3d/darkWoods.tsx", import.meta.url), "utf8");
+  assert.equal(/boxGeometry/i.test(text), false, "no boxGeometry");
+  assert.equal(/sphereGeometry/i.test(text), false, "no sphereGeometry");
+});
+
 test("new woods text has no Nintendo names", () => {
   const files = [
     "src/game/world3d/darkWoodsData.ts",

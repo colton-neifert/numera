@@ -10,7 +10,7 @@ export const RING_R = 198;
 export const HOUSE_AT = { x: -130, z: -155 };
 export const MOSSBEARD_AT = { x: -128, z: -156 };
 export const CAVE_AT = { x: -125, z: -140 };
-export const FISH_AT = { x: -104, z: -166.4 };
+export const FISH_AT = { x: -105, z: -164.6 };
 export const TREE_AT = { x: -90, z: -145 };
 export const RUINS_AT = { x: -118, z: -138 };
 export const JAR_AT = { x: -129.4, z: -157.2 };
@@ -33,7 +33,7 @@ export function inWoods(x: number, z: number, pad = 0): boolean {
 }
 
 export const FOX_HOMES: { x: number; z: number; hideX: number; hideZ: number }[] = [
-  { x: -96, z: -142, hideX: -92, hideZ: -138 },
+  { x: -118, z: -134, hideX: -122, hideZ: -138 },
   { x: -116, z: -162, hideX: -120, hideZ: -164 },
 ];
 

@@ -190,6 +190,8 @@ export type HumanLook = {
   /** Body silhouette: height / width, not just shirt colour. */
   build?: "tall" | "stocky" | "slim" | "heavy";
   beard?: boolean;
+  /** Long hanging wizard beard (Mossbeard). */
+  beardLong?: boolean;
   shirt?: string;
   /** Run 46: villager wears `pants` as given (villagers otherwise share the blue trousers). */
   pantsOwn?: boolean;
