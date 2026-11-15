@@ -199,6 +199,7 @@ import { nearLadder, startClimb, hopOffLadder, fieldLadders, snapToLadder, ladde
 import { beginZip, stepZip } from "./zipPlay";
 import { gateItems } from "./itemStow";
 import { HeartPlay } from "./heartPlay";
+import { grottoCam } from "./lakeLever";
 import { ValeFeel, creekLift, collideFall, collideCreek, collideLog, collideGlade, collideStone } from "./valeFeel";
 import { YearsMark, houseLift, SleighPass } from "./years";
 import { Moments } from "./moments";
@@ -4750,7 +4751,7 @@ function Player({
     if (!(live.ocarina && !live.mounted && !live.house && !live.swim) && !(live.bottleLook > 0.15 && !live.mounted && !live.house && !live.swim)) songCamOn.v = false;
 
     // Run 158 b29 WALL_PATHS: low camera along a gate's canyon path (never up where the open top would show).
-    const wpCam = worldId === "meadow" && onSurface() && !live.house && !live.shotCam && !live.balloonRide ? wallPathCam() : null;
+    const wpCam = worldId === "meadow" && onSurface() && !live.house && !live.shotCam && !live.balloonRide ? wallPathCam() ?? grottoCam(live.x, live.z, live.y, live.cave) : null; // Run 228: cozy fixed grotto cam
     // Run 158 BALLOON_CHART: the camera sits where his eyes are while he reads Gale's map, so his hair is hidden.
     if (group.current) group.current.visible = !(live.balloonRide && live.balloonMap);
     if (!(worldId === "meadow" && marketCamOn())) mktCam.current = false;

@@ -17,7 +17,7 @@ import { clampWorldToView } from "./onyxCine";
 import {
   DRAIN_QUEST, DRAIN_CINE_QUEST, DRAIN_TIMING,
   LEVER_HINT, LEVER_HINT_FILL, DOOR_HINT, DRAIN_LINE,
-  LEVER_AT, SAFE_POND, TREASURE_DOOR, DOOR_LOOK, LAKE, GROTTO_AT,
+  LEVER_AT, LEVER_LOOK, GROTTO_LOOK, SAFE_POND, TREASURE_DOOR, DOOR_LOOK, LAKE, GROTTO_AT,
   canSkipDrain, drainProgress, drainCam, drainPark,
 } from "./lakeLever";
 
@@ -372,7 +372,7 @@ function DrainCine() {
 
 function LeverAndHooks() {
   const handle = useRef<THREE.Group>(null);
-  const tilt = useRef(0.55);
+  const tilt = useRef(LEVER_LOOK.tiltUp);
   useFrame((_, dt) => {
     if (live.house || live.realm === "crystal") return;
     const g = useGame.getState();
@@ -387,7 +387,7 @@ function LeverAndHooks() {
       else setPondDrain(next);
     }
     const drained = pondDrainAmt() > POND_DRAIN_MAX * 0.5;
-    const wantTilt = drained ? 1.15 : 0.45;
+    const wantTilt = drained ? LEVER_LOOK.tiltDown : LEVER_LOOK.tiltUp;
     tilt.current += (wantTilt - tilt.current) * Math.min(1, dt * 4);
     if (handle.current) handle.current.rotation.x = 0;
 
@@ -411,88 +411,89 @@ function LeverAndHooks() {
   });
   const ly = heightAt(LEVER_AT.x, LEVER_AT.z);
   return (
-    <group position={[LEVER_AT.x, ly, LEVER_AT.z]} ref={handle} userData={{ noCull: true, noCamHit: true }}>
+    <group position={[LEVER_AT.x, ly + 0.08, LEVER_AT.z]} ref={handle} userData={{ noCull: true, noCamHit: true, noCamFade: true }}>
       <LeverInner tiltRef={tilt} />
     </group>
   );
 }
 
 function LeverInner({ tiltRef }: { tiltRef: { current: number } }) {
-  const g = useRef<THREE.Group>(null);
-  useFrame(() => {
-    if (g.current) g.current.rotation.x = 0;
-  });
-  // Re-read tilt each frame by putting the moving handle in its own component.
+  // Run 228: a short, chunky lever that swings side to side, so it reads from the mouth camera.
   const bar = useRef<THREE.Group>(null);
   useFrame(() => {
-    if (bar.current) bar.current.rotation.x = tiltRef.current;
+    if (bar.current) bar.current.rotation.z = tiltRef.current;
   });
+  const L = LEVER_LOOK;
   const base = useMemo(() => lathe([
-    [0.00, 0.16],
-    [0.22, 0.15],
-    [0.26, 0.08],
-    [0.28, 0.00],
-    [0.22, -0.04],
+    [0.00, 0.20],
+    [0.2, 0.19],
+    [0.27, 0.12],
+    [0.31, 0.02],
+    [0.3, -0.04],
     [0.00, -0.05],
   ], 12), []);
-  const grip = useMemo(() => lathe([
-    [0.00, 0.11],
-    [0.06, 0.10],
-    [0.07, 0.02],
-    [0.05, -0.06],
-    [0.00, -0.08],
-  ], 10), []);
+  const knob = useMemo(() => lathe([
+    [0.00, 0.10],
+    [0.06, 0.095],
+    [0.095, 0.05],
+    [0.1, 0.0],
+    [0.085, -0.05],
+    [0.045, -0.08],
+    [0.00, -0.085],
+  ], 12), []);
   const gear = useMemo(() => lathe([
-    [0.00, 0.05],
-    [0.16, 0.05],
-    [0.22, 0.035],
-    [0.22, -0.035],
-    [0.16, -0.05],
-    [0.00, -0.05],
+    [0.00, 0.045],
+    [0.15, 0.045],
+    [0.19, 0.03],
+    [0.19, -0.03],
+    [0.15, -0.045],
+    [0.00, -0.045],
   ], 16), []);
-  useEffect(() => () => { base.dispose(); grip.dispose(); gear.dispose(); }, [base, grip, gear]);
+  useEffect(() => () => { base.dispose(); knob.dispose(); gear.dispose(); }, [base, knob, gear]);
+  const h = L.handle;
   return (
-    <group ref={g} rotation={[0, 0.35, 0]}>
-      <mesh geometry={base} position={[0, 0.22, 0]} scale={[1.45, 1.5, 1.45]} castShadow>
-        <meshLambertMaterial color="#6a6860" />
+    <group>
+      <mesh geometry={base} position={[0, 0.05, 0]} castShadow receiveShadow>
+        <meshLambertMaterial color="#6e6a60" />
       </mesh>
-      <mesh position={[0, 0.42, 0]} rotation={[Math.PI / 2, 0, 0.4]} geometry={gear} castShadow>
-        <meshLambertMaterial color="#8a7a48" />
-      </mesh>
-      {Array.from({ length: 8 }, (_, i) => {
-        const a = (i / 8) * Math.PI * 2;
-        return (
-          <mesh key={i} position={[Math.cos(a) * 0.23, 0.42, Math.sin(a) * 0.23]} rotation={[0, -a, 0]} castShadow>
-            <cylinderGeometry args={[0.03, 0.03, 0.08, 5]} />
-            <meshLambertMaterial color="#7a6a40" />
-          </mesh>
-        );
-      })}
-      <group ref={bar} position={[0, 0.44, 0]}>
-        <mesh position={[0, 0.55, 0]} castShadow>
-          <cylinderGeometry args={[0.055, 0.07, 1.35, 8]} />
-          <meshLambertMaterial color="#6a4a28" />
+      {/* Brass gear on the front face, facing the mouth. */}
+      <group position={[0, 0.3, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh geometry={gear} castShadow>
+          <meshLambertMaterial color={L.brass} emissive="#5a3a10" emissiveIntensity={0.25} />
         </mesh>
-        <mesh position={[0, 1.18, 0]}>
-          <mesh geometry={grip} scale={[1.25, 1.2, 1.25]}>
-            <meshLambertMaterial color="#3a3228" />
-          </mesh>
+        {Array.from({ length: 8 }, (_, i) => {
+          const a = (i / 8) * Math.PI * 2;
+          return (
+            <mesh key={i} position={[Math.cos(a) * 0.205, 0, Math.sin(a) * 0.205]} rotation={[0, -a, 0]}>
+              <cylinderGeometry args={[0.028, 0.028, 0.07, 5]} />
+              <meshLambertMaterial color={L.brass} />
+            </mesh>
+          );
+        })}
+      </group>
+      <group ref={bar} position={[0, 0.3, 0.06]}>
+        <mesh position={[0, h * 0.5, 0]} castShadow>
+          <cylinderGeometry args={[0.05, 0.065, h, 8]} />
+          <meshLambertMaterial color={L.wood} />
         </mesh>
-        <mesh position={[0, 0.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.09, 0.018, 8, 12]} />
-          <meshLambertMaterial color="#8a7a48" />
+        <mesh position={[0, h * 0.25, 0]}>
+          <torusGeometry args={[0.07, 0.016, 6, 12]} />
+          <meshLambertMaterial color={L.brass} />
+        </mesh>
+        <mesh geometry={knob} position={[0, h + 0.06, 0]} scale={1.2} castShadow>
+          <meshLambertMaterial color={L.knob} emissive="#3a0e06" emissiveIntensity={0.3} />
         </mesh>
       </group>
-      {Array.from({ length: 7 }, (_, i) => (
-        <mesh key={`c${i}`} position={[0.18 + i * 0.07, 0.28 - i * 0.11, 0.16]} rotation={[0.7, 0.2, 0.1]}>
-          <torusGeometry args={[0.045, 0.012, 6, 8]} />
-          <meshLambertMaterial color="#6a5a38" />
+      {/* Little up / down arrows carved into the base so you can see which way it goes. */}
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[sd * 0.24, 0.24, 0.19]} rotation={[0, 0, sd > 0 ? Math.PI : 0]}>
+          <circleGeometry args={[0.05, 3]} />
+          <meshBasicMaterial color={sd > 0 ? "#7ec8ff" : "#e8c070"} toneMapped={false} />
         </mesh>
       ))}
     </group>
   );
 }
-
 
 function rockIco(s = 0.7) {
   return new THREE.IcosahedronGeometry(s, 0);
@@ -706,66 +707,152 @@ function chestLid() {
   ], 10);
 }
 
+let glowTex: THREE.CanvasTexture | null = null;
+function softGlow() {
+  if (glowTex) return glowTex;
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.35, "rgba(255,255,255,0.45)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  glowTex = new THREE.CanvasTexture(c);
+  return glowTex;
+}
+
+/** Run 228: a cozy nook — higher ceiling, stone floor, moss cushions, a warm lantern, and the chest in view. */
 function GrottoNook() {
   const y = heightAt(GROTTO_AT.x, GROTTO_AT.z);
+  const G = GROTTO_LOOK;
   const wall = useMemo(() => new THREE.IcosahedronGeometry(1.15, 1), []);
+  const cushion = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
   const body = useMemo(chestBody, []);
   const lid = useMemo(chestLid, []);
-  const moss = useMemo(() => lathe([
-    [0.00, 0.02],
-    [0.16, 0.03],
-    [0.22, 0.01],
-    [0.18, -0.01],
-    [0.00, -0.02],
+  const lamp = useMemo(() => lathe([
+    [0.00, 0.17],
+    [0.04, 0.17],
+    [0.09, 0.12],
+    [0.1, 0.0],
+    [0.09, -0.1],
+    [0.05, -0.13],
+    [0.00, -0.13],
   ], 8), []);
-  useEffect(() => () => { wall.dispose(); body.dispose(); lid.dispose(); moss.dispose(); }, [wall, body, lid, moss]);
+  const flicker = useRef<THREE.Sprite>(null);
+  useFrame(({ clock }) => {
+    const f = flicker.current;
+    if (!f) return;
+    const t = clock.elapsedTime;
+    const k = 1 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 2.1) * 0.04;
+    f.scale.set(1.5 * k, 1.5 * k, 1);
+  });
+  useEffect(() => () => { wall.dispose(); cushion.dispose(); body.dispose(); lid.dispose(); lamp.dispose(); }, [wall, cushion, body, lid, lamp]);
+  const cy = G.ceilingY;
   const rocks = [
-    { x: -2.35, y: 1.15, z: -0.15, s: [1.1, 1.7, 1.55], ry: 0.4 },
-    { x: 2.4, y: 1.2, z: -0.1, s: [1.1, 1.75, 1.5], ry: 1.1 },
-    { x: -1.7, y: 1.2, z: -2.05, s: [1.15, 1.55, 1.05], ry: 0.8 },
-    { x: 1.75, y: 1.25, z: -2.0, s: [1.1, 1.5, 1.1], ry: 2.1 },
-    { x: 0, y: 2.72, z: -0.4, s: [2.05, 0.48, 1.95], ry: 0.3 },
-    { x: -1.55, y: 2.15, z: 1.05, s: [0.95, 0.48, 0.8], ry: 0.6 },
-    { x: 1.6, y: 2.1, z: 1.1, s: [0.9, 0.46, 0.8], ry: 1.4 },
-    { x: 0.05, y: 0.9, z: -2.35, s: [1.35, 1.25, 0.85], ry: 0.2 },
+    { x: -2.35, y: 1.3, z: -0.15, s: [1.1, 1.85, 1.55], ry: 0.4 },
+    { x: 2.4, y: 1.35, z: -0.1, s: [1.1, 1.9, 1.5], ry: 1.1 },
+    { x: -1.75, y: 1.3, z: -2.2, s: [1.15, 1.7, 1.05], ry: 0.8 },
+    { x: 1.8, y: 1.35, z: -2.15, s: [1.1, 1.65, 1.1], ry: 2.1 },
+    { x: 0, y: cy + 0.35, z: -0.5, s: [2.15, 0.5, 2.05], ry: 0.3 },
+    { x: -1.6, y: cy - 0.35, z: 1.05, s: [0.95, 0.5, 0.8], ry: 0.6 },
+    { x: 1.65, y: cy - 0.4, z: 1.1, s: [0.9, 0.48, 0.8], ry: 1.4 },
+    { x: 0.05, y: 1.0, z: -2.6, s: [1.35, 1.4, 0.85], ry: 0.2 },
+  ];
+  const cushions = [
+    [-1.55, 0.06, -0.3, 0.42, 0.14, 0.34],
+    [-1.45, 0.06, 0.35, 0.36, 0.12, 0.3],
+    [1.45, 0.06, 0.25, 0.4, 0.13, 0.32],
+    [1.35, 0.06, -1.25, 0.34, 0.11, 0.26],
+    [-0.75, 0.06, -1.65, 0.3, 0.1, 0.24],
+    [-1.25, 1.95, -1.45, 0.38, 0.14, 0.3],
+    [1.3, 2.05, -1.45, 0.36, 0.13, 0.28],
+  ];
+  const flags = [
+    [-0.55, -0.35, 0.5], [0.45, -0.25, 0.46], [0.0, 0.55, 0.52], [-0.75, 0.75, 0.42], [0.8, 0.8, 0.44],
+    [0.1, 1.45, 0.48], [-0.6, 1.6, 0.4], [0.75, 1.6, 0.4], [0.0, -1.0, 0.44],
   ];
   return (
     <group position={[GROTTO_AT.x, y, GROTTO_AT.z]} userData={{ noCull: true, noCamHit: true }}>
       {rocks.map((r, i) => (
         <mesh key={i} geometry={wall} position={[r.x, r.y, r.z]} scale={r.s as unknown as [number, number, number]} rotation={[0.15 * (i % 3), r.ry, 0.08]} castShadow receiveShadow>
-          <meshLambertMaterial color={i % 2 ? "#5a4a3c" : "#4a4036"} />
+          <meshLambertMaterial color={i % 2 ? "#6a5848" : "#5a4c40"} />
         </mesh>
       ))}
-      <mesh position={[0, 0.05, -0.15]} receiveShadow>
-        <cylinderGeometry args={[1.55, 1.65, 0.12, 10]} />
-        <meshLambertMaterial color="#5a5046" />
+      {/* Stone floor, reaching right to the mouth so no grass pokes in. */}
+      <mesh position={[0, 0.04, 0.1]} receiveShadow>
+        <cylinderGeometry args={[1.95, 2.05, 0.12, 12]} />
+        <meshLambertMaterial color={G.floor} />
       </mesh>
-      {[[-0.9, 0.55, 0.7], [1.05, 0.7, 0.2], [-0.4, 1.55, -0.5], [0.7, 1.4, 0.85], [-1.3, 1.1, -0.6]].map((m, i) => (
-        <mesh key={`m${i}`} geometry={moss} position={m as unknown as [number, number, number]} rotation={[-0.4, i, 0.2]} scale={0.7 + (i % 3) * 0.25}>
-          <meshLambertMaterial color="#3d6a38" emissive="#1a3a18" emissiveIntensity={0.18} />
+      {flags.map((f, i) => (
+        <mesh key={`f${i}`} position={[f[0], 0.11, f[1]]} rotation={[0, i * 0.9, 0]} receiveShadow>
+          <cylinderGeometry args={[f[2], f[2] * 1.04, 0.04, 6]} />
+          <meshLambertMaterial color={i % 2 ? "#7a6e60" : "#6e6456"} />
         </mesh>
       ))}
-      {Array.from({ length: 5 }, (_, i) => (
-        <mesh key={`d${i}`} position={[-0.35 + i * 0.22, 1.85 - (i % 3) * 0.12, 0.15]}>
-          <capsuleGeometry args={[0.018, 0.1, 3, 6]} />
+      {cushions.map((m, i) => (
+        <mesh key={`m${i}`} geometry={cushion} position={[m[0], m[1] + m[4] * 0.5, m[2]]} scale={[m[3], m[4], m[5]]} rotation={[0, i * 1.3, 0]} castShadow>
+          <meshLambertMaterial color={i % 2 ? G.mossDark : G.moss} emissive="#1a3a18" emissiveIntensity={0.18} />
+        </mesh>
+      ))}
+      {/* Warm lantern on a peg on the left wall. */}
+      <group position={[-1.2, 1.75, -0.95]}>
+        <mesh position={[0.2, 0.32, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.025, 0.025, 0.42, 6]} />
+          <meshLambertMaterial color="#4a3a28" />
+        </mesh>
+        <mesh position={[0.36, 0.2, 0]}>
+          <cylinderGeometry args={[0.01, 0.01, 0.22, 4]} />
+          <meshLambertMaterial color="#2a2018" />
+        </mesh>
+        <group position={[0.36, -0.02, 0]}>
+          <mesh geometry={lamp}>
+            <meshBasicMaterial color={G.lantern} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 0.19, 0]}>
+            <coneGeometry args={[0.12, 0.1, 6]} />
+            <meshLambertMaterial color="#3a2a1a" />
+          </mesh>
+          <mesh position={[0, -0.15, 0]}>
+            <cylinderGeometry args={[0.1, 0.08, 0.04, 6]} />
+            <meshLambertMaterial color="#3a2a1a" />
+          </mesh>
+          <sprite ref={flicker} scale={[1.5, 1.5, 1]}>
+            <spriteMaterial map={softGlow()} color="#ffb85a" transparent opacity={0.55} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} fog={false} />
+          </sprite>
+        </group>
+      </group>
+      {/* A soft warm pool of light on the floor under the lantern (no real light: cheap on iPad). */}
+      <mesh position={[-0.75, 0.14, -0.75]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[1.25, 18]} />
+        <meshBasicMaterial map={softGlow()} color="#ffb060" transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </mesh>
+      {Array.from({ length: 3 }, (_, i) => (
+        <mesh key={`d${i}`} position={[-0.6 + i * 0.6, cy - 0.32 - (i % 2) * 0.08, -0.2 + i * 0.25]}>
+          <capsuleGeometry args={[0.016, 0.08, 3, 6]} />
           <meshBasicMaterial color="#9ec8d8" transparent opacity={0.55} toneMapped={false} />
         </mesh>
       ))}
-      <mesh position={[0, 1.15, 2.05]} rotation={[0, 0, 0]}>
-        <circleGeometry args={[0.55, 12]} />
-        <meshBasicMaterial color="#c8e4f0" transparent opacity={0.18} toneMapped={false} depthWrite={false} />
-      </mesh>
-      <group position={[0.95, 0, 0.55]} rotation={[0, -0.5, 0]}>
-        <mesh geometry={body} scale={[1, 1, 1.6]} rotation={[0, 0, 0]} castShadow>
-          <meshLambertMaterial color="#6a4a28" />
+      {/* Chest tucked in the back-left corner under the lantern, facing the mouth. */}
+      <group position={[-1.0, 0.12, -1.05]} rotation={[0, 0.55, 0]}>
+        <mesh geometry={body} scale={[1.25, 1, 0.85]} castShadow>
+          <meshLambertMaterial color="#7a5230" />
         </mesh>
-        <mesh geometry={lid} position={[0, 0.32, 0]} scale={[1, 1, 1.6]} castShadow>
-          <meshLambertMaterial color="#7a5a32" />
+        <mesh geometry={lid} position={[0, 0.32, 0]} scale={[1.25, 1, 0.85]} castShadow>
+          <meshLambertMaterial color="#8a6238" />
         </mesh>
-        <mesh position={[0, 0.16, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.2, 0.018, 6, 12]} />
-          <meshLambertMaterial color="#8a7a48" />
+        <mesh position={[0, 0.3, 0.21]}>
+          <cylinderGeometry args={[0.05, 0.05, 0.04, 8]} />
+          <meshLambertMaterial color="#c09a48" />
         </mesh>
+        {[-0.18, 0.18].map((bx) => (
+          <mesh key={bx} position={[bx, 0.17, 0.205]}>
+            <cylinderGeometry args={[0.018, 0.018, 0.34, 5]} />
+            <meshLambertMaterial color="#c09a48" />
+          </mesh>
+        ))}
       </group>
     </group>
   );

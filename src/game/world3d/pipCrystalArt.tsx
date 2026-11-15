@@ -448,6 +448,8 @@ export function CrystalCave() {
     else if (dD < 1.45) live.hint = DRAW_HINT;
     else if (dE < 1.5) live.hint = EXIT_HINT;
 
+    // Run 228: only take a talk press when something is in reach (do not swallow presses meant for others).
+    if (!(dS < 2.5 || dC < 1.6 || dD < 1.55 || dE < 1.6)) return;
     if (!consumeTalkOrSpare()) return;
     if (dS < 2.5) {
       live.banner = SAPP_SLEEP_NOTE;

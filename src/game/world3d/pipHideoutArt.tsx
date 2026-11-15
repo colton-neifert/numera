@@ -768,7 +768,11 @@ export function PipHideTree() {
 
     const tapped = hideDoorTap.flagged;
     hideDoorTap.flagged = false;
-    const press = consumeTalkOrSpare() || tapped;
+    // Run 228: only take the talk press when something here is in reach. It used to swallow every press in the
+    // Field, so the lake lever (and anything else that reads talk after this) never heard the tap.
+    const inReach = (!openNow && dDoor < 2.25) || (inside && (dJournal < 1.2 || dHatch < 1.1)) || (dNote < 1.35 && !inside);
+    if (!tapped && !inReach) return;
+    const press = tapped || consumeTalkOrSpare();
     if (!press) return;
     const now = live.playT;
 

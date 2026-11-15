@@ -63,7 +63,7 @@ test("safe pond and door sit near the lake, Juniper stands on the bank", () => {
   const dJ = Math.hypot(JUNIPER_AT.x - LAKE.x, JUNIPER_AT.z - LAKE.z);
   assert.ok(dJ > LAKE.r * 0.7 && dJ < LAKE.r * 1.6, String(dJ));
   const dLever = Math.hypot(LEVER_AT.x - GROTTO_AT.x, LEVER_AT.z - GROTTO_AT.z);
-  assert.ok(dLever < 1.2);
+  assert.ok(dLever < 1.5); // Run 228: lever moved to the back wall
 });
 
 test("hints, skip, and camera look over the lake as water lowers", () => {

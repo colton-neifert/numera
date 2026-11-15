@@ -319,7 +319,7 @@ export function consumeTalk(): boolean {
   if (!touchState.talkQueued) return false;
   touchState.talkQueued = false;
   // Dev probe aid: who took the last talk press.
-  if (import.meta.env?.DEV && typeof window !== "undefined") (window as unknown as { __talkBy?: string }).__talkBy = new Error().stack?.split("\n")[2]?.trim() ?? "";
+  if (import.meta.env?.DEV && typeof window !== "undefined") (window as unknown as { __talkBy?: string }).__talkBy = new Error().stack?.split("\n").slice(2, 5).map((l) => l.trim()).join(" | ") ?? "";
   return true;
 }
 

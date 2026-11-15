@@ -18,7 +18,12 @@ export const DRAIN_TIMING = { skipAfter: 0.4, end: 5.8, water: 4.8 };
 export const LAKE = { x: -104, z: -176, r: 9.4 };
 export const LAKE_FALL = { x: LAKE.x - 7.4, z: LAKE.z - LAKE.r * 0.78 };
 export const GROTTO_AT = { x: LAKE_FALL.x - 1.2, z: LAKE_FALL.z - 5.6 };
-export const LEVER_AT = { x: GROTTO_AT.x, z: GROTTO_AT.z - 0.75 };
+/** Run 228: the lever sits against the back wall so the hero stands in front of it, not on it. */
+export const LEVER_AT = { x: GROTTO_AT.x + 0.55, z: GROTTO_AT.z - 1.25 };
+/** Run 228: short, chunky handle that swings side to side (reads from the mouth camera). */
+export const LEVER_LOOK = { handle: 0.62, knob: "#b8452e", wood: "#7a5230", brass: "#c09a48", tiltUp: 0.38, tiltDown: -0.62 };
+/** Run 228: cozy nook bits. */
+export const GROTTO_LOOK = { lantern: "#ffcf7a", moss: "#4f8a3e", mossDark: "#3a6a30", floor: "#6a5e50", ceilingY: 3.05 };
 export const SAFE_POND = { x: LAKE.x + 5.4, z: LAKE.z + 9.8, r: 1.7 };
 export const TREASURE_DOOR = { x: LAKE.x - 1.4, z: LAKE.z - 2.0, yaw: 0.35 };
 /** Restyle later: sizes and glow for the lakebed door. About twice the hero's height. */
@@ -56,4 +61,23 @@ export function drainCam(t: number, fullY: number, surfaceY: number) {
 
 export function drainPark() {
   return { x: LAKE_FALL.x + 2.4, z: LAKE_FALL.z + 3.2, yaw: -2.4 };
+}
+
+/**
+ * Run 228: a fixed, cozy camera for the grotto behind the falls. It sits at the nook's mouth, a little high,
+ * and looks in at the hero and the lever, so the follow camera never ends up inside the rock (iPad / touch safe:
+ * no extra input). Returns null outside the grotto.
+ */
+export function grottoCam(x: number, z: number, y: number, inCave: boolean) {
+  if (!inCave) return null;
+  if (Math.hypot(x - GROTTO_AT.x, z - GROTTO_AT.z) > 3.2) return null;
+  const sx = Math.max(-1, Math.min(1, (x - GROTTO_AT.x) / 1.7));
+  return {
+    x: GROTTO_AT.x + 0.85 + sx * 0.3,
+    y: y + 2.05,
+    z: GROTTO_AT.z + 2.35,
+    lx: x * 0.4 + LEVER_AT.x * 0.6 - 0.15,
+    ly: y + 0.7,
+    lz: z * 0.45 + LEVER_AT.z * 0.55,
+  };
 }
