@@ -1,0 +1,15 @@
+Run 228 — day block, Nov 15 ~10:30 AM CT
+
+Lever grotto polish behind the pond waterfall.
+- Short chunky lever (handle 0.62, red knob, brass gear, up/down arrows) at the back wall; swings side to side.
+- Cozy nook: higher ceiling, flagstone floor to the mouth, moss cushions (no leaf cards), warm lantern glow (no real light), chest in the back-left corner.
+- Fixed grotto camera at the nook mouth (grottoCam) instead of the follow cam that sat inside the rock.
+- Bug fix: Pip's hideout tree took every A/talk press in the Field, so the lever could never be pulled by a real tap. It (and the crystal cave) now only take a press when something is in reach.
+
+Shots (real touch walk-in with hasTouch, follow camera, no debug camera)
+- walkin-play.jpg — just through the falls: lantern, flagstones, lever by the hero
+- walkin-lever.jpg — same, a step in
+- walkin-pulled.jpg — after a finger tap on A: drain cutscene starts ("The lake is going down!")
+- lever.jpg — debug close-up of the new lever
+
+Gaps: chest not visible in the gameplay frame; a green moss blob at the lower right; time-of-day caption ("Morning. Dew. Birds.") overlays the drain cine; a turtle and a blue critter still stand near the drained bed edge in the cine.

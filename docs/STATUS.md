@@ -1,3 +1,9 @@
+## Run 228 (day block, Nov 15 ~10:30 AM CT)
+- Lever grotto polish: short chunky lever (red knob, brass gear, up/down arrows) at the back wall that swings side to side; higher ceiling, flagstone floor out to the mouth, moss cushions instead of leaf cards, a warm lantern glow (sprite only, no real light for iPad), chest in the back-left corner. `LEVER_LOOK` / `GROTTO_LOOK` hold the look.
+- New fixed grotto camera (`grottoCam` in lakeLever.ts, used after `wallPathCam()`): it sits at the nook mouth and looks in, instead of the follow cam that ended up inside the rock.
+- Real bug found with a touch (hasTouch) walk-in: Pip's hideout tree called consumeTalkOrSpare every frame anywhere in the Field, so a real A tap at the lever never reached it (run225-227 had only driven the pull from the test hook). The tree and the crystal cave now only take a press when something is in reach. A finger tap on A now pulls the lever and the drain cutscene plays.
+- Shots: screenshots/run228/walkin-play.jpg, walkin-lever.jpg, walkin-pulled.jpg (real gameplay camera), lever.jpg (debug close-up). Gaps: chest not in the gameplay frame; green moss blob lower right; time-of-day caption overlays the drain cine; a turtle and a blue critter near the drained bed edge.
+- tsc clean, npm 516/516. Sapphire's wake trigger still TBD (waiting on Payton).
 ## Run 227 (early Nov 15 ~1:50 AM CT)
 - Parent review of run226: the drained lake bed now reads well. This last night pass restyled the plain brown treasure door, got honest shots of the lever grotto, and moved leftover water critters off the empty bed.
 - Far Tower, the hero mesh, and Sapphire's mesh were not edited. Wake, the secret map, and opening the door were not in this pass.
