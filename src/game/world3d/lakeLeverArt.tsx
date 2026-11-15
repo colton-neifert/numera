@@ -902,12 +902,23 @@ function GrottoNook() {
     [0.00, -0.13],
   ], 8), []);
   const flicker = useRef<THREE.Sprite>(null);
+  const flicker2 = useRef<THREE.Sprite>(null);
+  const mossHang = [
+    [-2.0, 2.3, -0.9, 0.5, 0.32], [-1.4, 2.5, -2.0, 0.55, 0.3], [0.9, 2.55, -2.15, 0.5, 0.34],
+    [2.0, 2.3, -1.0, 0.5, 0.3], [0.0, 2.6, -2.35, 0.6, 0.28], [-2.1, 1.0, 0.2, 0.4, 0.5], [2.1, 1.1, 0.3, 0.4, 0.5],
+  ];
   useFrame(({ clock }) => {
-    const f = flicker.current;
-    if (!f) return;
     const t = clock.elapsedTime;
-    const k = 1 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 2.1) * 0.04;
-    f.scale.set(1.5 * k, 1.5 * k, 1);
+    const f = flicker.current;
+    if (f) {
+      const k = 1 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 2.1) * 0.04;
+      f.scale.set(1.5 * k, 1.5 * k, 1);
+    }
+    const f2 = flicker2.current;
+    if (f2) {
+      const k = 1 + Math.sin(t * 6.1 + 1) * 0.05 + Math.sin(t * 1.7) * 0.04;
+      f2.scale.set(1.7 * k, 1.7 * k, 1);
+    }
   });
   useEffect(() => () => { wall.dispose(); cushion.dispose(); body.dispose(); lid.dispose(); lamp.dispose(); }, [wall, cushion, body, lid, lamp]);
   const cy = G.ceilingY;
@@ -938,7 +949,13 @@ function GrottoNook() {
     <group position={[GROTTO_AT.x, y, GROTTO_AT.z]} userData={{ noCull: true, noCamHit: true }}>
       {rocks.map((r, i) => (
         <mesh key={i} geometry={wall} position={[r.x, r.y, r.z]} scale={r.s as unknown as [number, number, number]} rotation={[0.15 * (i % 3), r.ry, 0.08]} castShadow receiveShadow>
-          <meshLambertMaterial color={i % 2 ? "#6a5848" : "#5a4c40"} />
+          <meshLambertMaterial color={i % 3 === 0 ? "#6a6a4c" : i % 2 ? "#6e6450" : "#5e5a46"} emissive="#3a2a14" emissiveIntensity={0.4} />
+        </mesh>
+      ))}
+      {/* Run 232: moss caps on the wall rocks so the nook reads green and warm, not just brown. */}
+      {rocks.slice(0, 4).concat(rocks.slice(7)).map((r, i) => (
+        <mesh key={`mc${i}`} geometry={cushion} position={[r.x * 0.9, r.y + r.s[1] * 0.55, r.z + 0.35]} scale={[r.s[0] * 0.55, 0.22, r.s[2] * 0.5]} rotation={[0, r.ry, 0]}>
+          <meshLambertMaterial color={i % 2 ? "#6fae46" : "#5c9a3c"} emissive="#2a5a20" emissiveIntensity={0.35} />
         </mesh>
       ))}
       {/* Stone floor, reaching right to the mouth so no grass pokes in. */}
@@ -989,6 +1006,48 @@ function GrottoNook() {
         <circleGeometry args={[1.25, 18]} />
         <meshBasicMaterial map={softGlow()} color="#ffb060" transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
       </mesh>
+      {/* Run 232: a second lantern by the lever, hanging moss, glowing mushrooms and a cool-green fall glow so the nook is not brown. */}
+      <group position={[1.35, 1.7, -1.7]}>
+        <mesh position={[0, 0.2, 0]}>
+          <cylinderGeometry args={[0.012, 0.012, 0.4, 4]} />
+          <meshLambertMaterial color="#2a2018" />
+        </mesh>
+        <mesh geometry={lamp} position={[0, -0.05, 0]}>
+          <meshBasicMaterial color={G.lantern} toneMapped={false} />
+        </mesh>
+        <mesh position={[0, 0.14, 0]}>
+          <coneGeometry args={[0.12, 0.1, 6]} />
+          <meshLambertMaterial color="#3a2a1a" />
+        </mesh>
+        <sprite ref={flicker2} scale={[1.7, 1.7, 1]}>
+          <spriteMaterial map={softGlow()} color="#ffbe6a" transparent opacity={0.6} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} fog={false} />
+        </sprite>
+      </group>
+      <mesh position={[0.9, 0.16, -1.3]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[1.3, 18]} />
+        <meshBasicMaterial map={softGlow()} color="#ffb868" transparent opacity={0.38} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 1.6, -2.2]}>
+        <circleGeometry args={[2.1, 18]} />
+        <meshBasicMaterial map={softGlow()} color="#ffd890" transparent opacity={0.22} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </mesh>
+      {mossHang.map((m, i) => (
+        <mesh key={`mh${i}`} geometry={cushion} position={[m[0], m[1], m[2]]} scale={[m[3], m[4], m[3] * 0.7]} rotation={[0.2, i * 1.1, 0]}>
+          <meshLambertMaterial color={i % 2 ? "#6fae46" : "#5c9a3c"} emissive="#2a5a20" emissiveIntensity={0.3} />
+        </mesh>
+      ))}
+      {[[-1.9, 0.2, 0.1], [1.9, 0.2, 0.2], [-1.0, 0.18, -1.9], [1.1, 0.18, -2.0], [0.2, 0.18, -2.3]].map((m, i) => (
+        <group key={`mu${i}`} position={[m[0], m[1], m[2]]}>
+          <mesh position={[0, 0.08, 0]}>
+            <cylinderGeometry args={[0.025, 0.035, 0.16, 5]} />
+            <meshLambertMaterial color="#d8e8d0" />
+          </mesh>
+          <mesh position={[0, 0.18, 0]} scale={[1, 0.55, 1]}>
+            <icosahedronGeometry args={[0.1 + (i % 2) * 0.03, 1]} />
+            <meshBasicMaterial color={i % 2 ? "#8ee8c8" : "#9ad8ff"} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
       {Array.from({ length: 3 }, (_, i) => (
         <mesh key={`d${i}`} position={[-0.6 + i * 0.6, cy - 0.32 - (i % 2) * 0.08, -0.2 + i * 0.25]}>
           <capsuleGeometry args={[0.016, 0.08, 3, 6]} />

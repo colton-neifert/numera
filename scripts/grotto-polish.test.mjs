@@ -37,3 +37,11 @@ test("Pip's hideout and crystal cave no longer swallow every talk press", () => 
   const cry = readFileSync("src/game/world3d/pipCrystalArt.tsx", "utf8");
   assert.match(cry, /if \(!\(dS < 2\.5 \|\| dC < 1\.6 \|\| dD < 1\.55 \|\| dE < 1\.6\)\) return;/);
 });
+
+test("Run 232: second lantern + moss in the grotto, treasure hints hold briefly (no blink)", () => {
+  const art = readFileSync("src/game/world3d/lakeLeverArt.tsx", "utf8");
+  assert.match(art, /flicker2/);
+  assert.match(art, /mossHang/);
+  const tr = readFileSync("src/game/world3d/lakeTreasureArt.tsx", "utf8");
+  assert.match(tr, /hintHold/);
+});

@@ -212,7 +212,9 @@ export function TreasureRoom() {
   const items = useRef<(THREE.Group | null)[]>([]);
   const rupeesTaken = useRef(false);
   const ducked = useRef(false);
-  useFrame(({ clock }) => {
+  // Run 232: hold the last hint for a moment so it does not blink at the edge of a treasure's reach.
+  const hintHold = useRef({ text: "", t: 0 });
+  useFrame(({ clock }, dt) => {
     const here = live.realm === TREASURE_REALM;
     if (root.current) root.current.visible = here;
     if (here || ducked.current) setMusicDuck(here);
@@ -237,8 +239,11 @@ export function TreasureRoom() {
     }
     const near = treasureNear(p.x, p.z);
     const open = near && q(near.quest) !== 1 ? near : null;
-    if (open) live.hint = open.hint;
-    else if (dExit < 2.4) live.hint = EXIT_HINT;
+    const hh = hintHold.current;
+    const want = open ? open.hint : dExit < 2.4 ? EXIT_HINT : "";
+    if (want) { hh.text = want; hh.t = 0.3; } else if (hh.t > 0) hh.t -= dt;
+    if (want) live.hint = want;
+    else if (hh.t > 0 && hh.text) live.hint = hh.text;
     if (!open) return;
     if (!consumeTalkOrSpare()) return;
     takeTreasure(open.id);

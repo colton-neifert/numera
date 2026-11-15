@@ -74,10 +74,10 @@ export function grottoCam(x: number, z: number, y: number, inCave: boolean) {
   const sx = Math.max(-1, Math.min(1, (x - GROTTO_AT.x) / 1.7));
   return {
     x: GROTTO_AT.x + 0.85 + sx * 0.3,
-    y: y + 2.05,
+    y: y + 2.45,
     z: GROTTO_AT.z + 2.35,
     lx: x * 0.4 + LEVER_AT.x * 0.6 - 0.15,
-    ly: y + 0.7,
+    ly: y + 0.55,
     lz: z * 0.45 + LEVER_AT.z * 0.55,
   };
 }

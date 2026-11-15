@@ -492,7 +492,7 @@ function PondFall() {
         live.roomFadeOut = false;
       }
     }
-    if (live.cave) live.dusk = Math.max(live.dusk, 0.78);
+    if (live.cave) live.dusk = Math.max(live.dusk, 0.5);
   });
   return (
     <group>
