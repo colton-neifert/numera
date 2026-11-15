@@ -212,25 +212,32 @@ function FallsSheet({ x, z, tall, wide = 2.6 }: { x: number; z: number; tall: nu
   const w = wide;
   return (
     <group position={[x, mid, z]} rotation={[0, Math.PI / 2, 0]}>
-      <mesh>
-        <planeGeometry args={[w, h]} />
-        {lamb("#d7eef8", { transparent: true, opacity: 0.5, side: THREE.DoubleSide })}
-      </mesh>
-      <mesh position={[0.1, -0.16, 0.14]}>
-        <planeGeometry args={[w * 0.58, h * 0.92]} />
-        {lamb("#f4fbff", { transparent: true, opacity: 0.38, side: THREE.DoubleSide })}
-      </mesh>
-      <mesh position={[-0.12, -0.1, 0.22]}>
-        <planeGeometry args={[w * 0.36, h * 0.85]} />
-        {lamb("#e8f6fb", { transparent: true, opacity: 0.32, side: THREE.DoubleSide })}
-      </mesh>
+      {/* Run 230: braided streaks (uneven widths and lengths, a slight lean) so it reads as falling water, not one glass pane. */}
+      {STREAKS.map(([ox, sw, sh, lean, op], i) => (
+        <mesh key={i} position={[ox * w, h * (1 - sh) * 0.5 * (i % 2 ? 1 : 0.6) - 0.02 * i, 0.05 + i * 0.045]} rotation={[lean, 0, 0]}>
+          <planeGeometry args={[sw * w, h * sh]} />
+          {lamb(i % 2 ? "#f4fbff" : "#d7eef8", { transparent: true, opacity: op, side: THREE.DoubleSide })}
+        </mesh>
+      ))}
       <mesh position={[0, -h * 0.48, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
         <circleGeometry args={[Math.min(1.05, w * 0.42), 14]} />
-        {lamb("#eef6f8", { transparent: true, opacity: 0.35, side: THREE.DoubleSide })}
+        {lamb("#eef6f8", { transparent: true, opacity: 0.4, side: THREE.DoubleSide })}
+      </mesh>
+      <mesh position={[0, -h * 0.47, 0.32]} rotation={[Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[Math.min(0.5, w * 0.2), Math.min(0.95, w * 0.4), 14]} />
+        {lamb("#ffffff", { transparent: true, opacity: 0.5, side: THREE.DoubleSide })}
       </mesh>
     </group>
   );
 }
+/** [x offset (of width), strip width (of width), strip length (of height), lean, opacity] */
+const STREAKS: [number, number, number, number, number][] = [
+  [-0.3, 0.16, 1, 0.02, 0.4],
+  [-0.12, 0.2, 0.9, -0.015, 0.5],
+  [0.06, 0.12, 1, 0.01, 0.38],
+  [0.22, 0.22, 0.82, -0.02, 0.45],
+  [0.36, 0.09, 0.94, 0.015, 0.36],
+];
 
 function ValleyWater() {
   return (
