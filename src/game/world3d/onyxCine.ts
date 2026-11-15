@@ -1,3 +1,5 @@
+import * as THREE from "three";
+
 /**
  * Run 216: Onyx's first-Field-entry cutscene helpers (pure data, safe for unit tests).
  * New played-once quest flag, so old saves that already visited the Field still see it once.
@@ -46,3 +48,28 @@ export function onyxRealmOk(realm: string | null | undefined) {
   return !realm || realm === "surface";
 }
 
+/** Nudge a world point so a sprite of worldW × worldH stays inside the camera's safe area (any aspect, including iPad 4:3). */
+export function clampWorldToView(
+  preferred: THREE.Vector3,
+  camera: THREE.PerspectiveCamera,
+  worldW: number,
+  worldH: number,
+  out = new THREE.Vector3(),
+  pad = 0.07,
+): THREE.Vector3 {
+  const world = preferred === out ? preferred.clone() : preferred;
+  const view = world.clone().applyMatrix4(camera.matrixWorldInverse);
+  const dist = Math.abs(view.z) || 0.001;
+  out.copy(world);
+  out.project(camera);
+  const halfH = Math.tan((camera.fov * Math.PI) / 360) * dist;
+  const halfW = halfH * camera.aspect;
+  const nx = (worldW * 0.5) / halfW;
+  const ny = (worldH * 0.5) / halfH;
+  const maxX = Math.max(0, 1 - pad - nx);
+  const maxY = Math.max(0, 1 - pad - ny);
+  out.x = Math.min(maxX, Math.max(-maxX, out.x));
+  out.y = Math.min(maxY, Math.max(-maxY, out.y));
+  out.unproject(camera);
+  return out;
+}

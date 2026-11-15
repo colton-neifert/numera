@@ -9,8 +9,9 @@ export function taperSweep(
   radius: number[] | ((t: number) => number),
   tubular = 18,
   radial = 7,
+  curveType: THREE.CurveType = "catmullrom",
 ): THREE.BufferGeometry {
-  const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.22);
+  const curve = new THREE.CatmullRomCurve3(pts, false, curveType, 0.22);
   const frames = curve.computeFrenetFrames(tubular, false);
   const pos: number[] = [];
   const nrm: number[] = [];
@@ -180,19 +181,37 @@ export function onyxJawGeo(): THREE.BufferGeometry {
   return g;
 }
 
-/** Bat membrane in the wing's local space (shoulder at origin, +X out, -Z back). */
+function lerp3(a: [number, number, number], b: [number, number, number], t: number): [number, number, number] {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+/** Bat membrane in the wing's local space (shoulder at origin, +X out, -Z back).
+ *  Trailing edge is scalloped inward between finger tips, not a kite/paddle. */
 export function onyxWingOutline(side: 1 | -1): [number, number, number][] {
   const s = side;
-  return [
-    [0, 0.02, 0],
-    [1.15 * s, 0.14, 0.28],
-    [2.18 * s, 0.18, 0.10],
-    [2.58 * s, 0.10, -0.48],
-    [2.32 * s, 0.00, -1.12],
-    [1.55 * s, -0.04, -1.62],
-    [0.58 * s, 0.00, -1.48],
-    [0.08 * s, 0.04, -0.52],
+  const shoulder: [number, number, number] = [0, 0.02, 0];
+  const wrist: [number, number, number] = [1.15 * s, 0.14, 0.28];
+  const tips: [number, number, number][] = [
+    [2.22 * s, 0.18, 0.12],
+    [2.62 * s, 0.10, -0.42],
+    [2.38 * s, 0.01, -1.05],
+    [1.62 * s, -0.04, -1.58],
+    [0.62 * s, 0.00, -1.52],
   ];
+  const root: [number, number, number] = [0.08 * s, 0.04, -0.50];
+  const out: [number, number, number][] = [shoulder, wrist, tips[0]!];
+  for (let i = 0; i < tips.length - 1; i++) {
+    const a = tips[i]!, b = tips[i + 1]!;
+    const steps = 4;
+    for (let k = 1; k <= steps; k++) {
+      const u = k / steps;
+      const mid = lerp3(a, b, u);
+      const scoop = Math.sin(u * Math.PI);
+      out.push(lerp3(mid, wrist, 0.42 * scoop));
+    }
+  }
+  out.push(root);
+  return out;
 }
 
 export function onyxWingMembrane(side: 1 | -1): THREE.BufferGeometry {
@@ -206,11 +225,15 @@ export function onyxWingMembrane(side: 1 | -1): THREE.BufferGeometry {
   const pos: number[] = [];
   const idx: number[] = [];
   for (const p of camber) pos.push(p[0], p[1], p[2]);
-  // Fan from the shoulder through the outline. Winding is consistent for both sides.
-  for (let i = 1; i < camber.length - 1; i++) {
-    if (side > 0) idx.push(0, i, i + 1);
-    else idx.push(0, i + 1, i);
+  const last = camber.length - 1;
+  // Fan from the wrist (1) through the finger tips and scallops so the trailing edge stays scalloped.
+  for (let i = 2; i < last; i++) {
+    if (side > 0) idx.push(1, i, i + 1);
+    else idx.push(1, i + 1, i);
   }
+  // Inner arm: shoulder to wrist to the trailing root.
+  if (side > 0) idx.push(0, 1, last);
+  else idx.push(0, last, 1);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
@@ -220,6 +243,7 @@ export function onyxWingMembrane(side: 1 | -1): THREE.BufferGeometry {
 }
 
 export function onyxWingTrail(side: 1 | -1) {
+  // Purple rim follows the scalloped trailing edge, from the leading tip to the root.
   const outline = onyxWingOutline(side).slice(2);
   const pos: number[] = [];
   const idx: number[] = [];
@@ -242,10 +266,11 @@ export function onyxWingTrail(side: 1 | -1) {
 export const ONYX_WING_BONES: [number, number, number][][] = [
   // each bone is [start, end] in +X wing space; mirrored for -X
   [[0, 0, 0], [1.15, 0.14, 0.28]],
-  [[1.15, 0.14, 0.28], [2.18, 0.18, 0.10]],
-  [[1.15, 0.14, 0.28], [2.58, 0.10, -0.48]],
-  [[1.15, 0.14, 0.28], [2.32, 0.00, -1.12]],
-  [[1.15, 0.14, 0.28], [1.55, -0.04, -1.62]],
+  [[1.15, 0.14, 0.28], [2.22, 0.18, 0.12]],
+  [[1.15, 0.14, 0.28], [2.62, 0.10, -0.42]],
+  [[1.15, 0.14, 0.28], [2.38, 0.01, -1.05]],
+  [[1.15, 0.14, 0.28], [1.62, -0.04, -1.58]],
+  [[1.15, 0.14, 0.28], [0.62, 0.00, -1.52]],
 ];
 
 export function boneGeo(len: number, r0 = 0.035, r1 = 0.016) {
@@ -256,24 +281,42 @@ export function boneGeo(len: number, r0 = 0.035, r1 = 0.016) {
 }
 
 export function onyxSpadeGeo() {
+  // Vertical blade pointing -Z so the spade reads from the side, not a thin horizontal flake.
   const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.quadraticCurveTo(0.22, 0.08, 0.18, 0.32);
-  shape.quadraticCurveTo(0.0, 0.22, -0.18, 0.32);
-  shape.quadraticCurveTo(-0.22, 0.08, 0, 0);
-  const g = new THREE.ShapeGeometry(shape, 3);
-  // XY -> XZ, slightly thick by duplicating? Shape is flat; give it a little Y by extrusion via scale after
-  const pos = g.getAttribute("position");
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i);
-    pos.setXYZ(i, x, 0, -y);
-  }
+  shape.moveTo(-0.03, 0);
+  shape.lineTo(-0.03, 0.05);
+  shape.quadraticCurveTo(-0.22, 0.08, -0.24, 0.22);
+  shape.quadraticCurveTo(-0.16, 0.32, 0, 0.46);
+  shape.quadraticCurveTo(0.16, 0.32, 0.24, 0.22);
+  shape.quadraticCurveTo(0.22, 0.08, 0.03, 0.05);
+  shape.lineTo(0.03, 0);
+  shape.closePath();
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false, curveSegments: 5, steps: 1 });
+  // (x=width, y=length, z=thick) -> (z=thick, x=width-up, -y=back)
+  g.applyMatrix4(new THREE.Matrix4().set(
+    0, 0, 1, 0,
+    1, 0, 0, 0,
+    0, -1, 0, 0,
+    0, 0, 0, 1,
+  ));
   g.computeVertexNormals();
+  g.computeBoundingSphere();
   return g;
 }
 
+/** A small spine spike that hooks backward. Centripetal curve so it doesn't overshoot. */
+export function onyxSpikeGeo() {
+  return taperSweep(
+    [V(0, 0, 0), V(0, 0.10, -0.05), V(0, 0.17, -0.14), V(0, 0.20, -0.26)],
+    [0.042, 0.028, 0.014, 0.004],
+    6,
+    5,
+    "centripetal",
+  );
+}
+
 export function onyxSpikePts(z: number, y = 0.38) {
-  return [V(0, y, z), V(0, y + 0.10, z - 0.02), V(0, y + 0.22, z - 0.08)];
+  return [V(0, y, z), V(0, y + 0.10, z - 0.05), V(0, y + 0.17, z - 0.14), V(0, y + 0.20, z - 0.26)];
 }
 
 export function countOnyxTris(geos: THREE.BufferGeometry[]) {
@@ -295,7 +338,7 @@ export function measureOnyxTris() {
     onyxWingTrail(-1),
     onyxWingTrail(1),
   ];
-  for (let i = 0; i < 6; i++) geos.push(new THREE.ConeGeometry(0.045, 0.26, 5));
+  for (let i = 0; i < 6; i++) geos.push(onyxSpikeGeo());
   for (const side of [-1, 1] as const) {
     for (const [a, b] of ONYX_WING_BONES) {
       const dx = (b![0]! - a![0]!) * side, dy = b![1]! - a![1]!, dz = b![2]! - a![2]!;

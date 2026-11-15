@@ -14,7 +14,7 @@ import { FAR_TOWER } from "./fieldLife";
 import { useGame } from "../store";
 import { playOnyxFire, playOnyxMumble, playOnyxRoar } from "./onyxCineAudio";
 import {
-  ONYX_QUEST, ONYX_PERCH_LOCAL_Y, ONYX_TIMING, onyxPhaseAt, onyxU, canSkipOnyx, onyxRealmOk,
+  ONYX_QUEST, ONYX_PERCH_LOCAL_Y, ONYX_TIMING, onyxPhaseAt, onyxU, canSkipOnyx, onyxRealmOk, clampWorldToView,
 } from "./onyxCine";
 import { Onyx, ONYX_PERCH_CHEST, ONYX_SCALE, type OnyxPose } from "./onyx";
 
@@ -35,6 +35,23 @@ function softTex() {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   return t;
+}
+
+function fireTex() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(64, 64, 3, 64, 64, 64);
+  // Deep purple core fading to black-violet smoke. No near-white so additive can't blow out.
+  g.addColorStop(0, "rgba(58, 18, 120, 0.38)");
+  g.addColorStop(0.3, "rgba(36, 10, 72, 0.26)");
+  g.addColorStop(0.62, "rgba(14, 4, 28, 0.14)");
+  g.addColorStop(1, "rgba(4, 0, 10, 0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
 }
 
 function bubbleTex(text: string) {
@@ -197,14 +214,23 @@ function finishCine() {
   live.banner = "";
 }
 
+const BUBBLE_SIZE = { w: 8.5, h: 2.65 };
+const _bubblePos = new THREE.Vector3();
+const _shotCam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+
 function DarkFire({ fireRef, origin }: { fireRef: MutableRefObject<number>; origin: MutableRefObject<THREE.Group | null> }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const n = 22;
+  const n = 42;
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const tex = useMemo(() => fireTex(), []);
+  useEffect(() => () => tex.dispose(), [tex]);
   const seeds = useMemo(() => Array.from({ length: n }, (_, i) => ({
-    a: i * 0.7, s: 0.15 + (i % 5) * 0.05, w: 0.7 + (i % 4) * 0.15,
+    a: i * 0.73,
+    u0: i / n,
+    w: 0.22 + (i % 6) * 0.045,
+    spin: (i % 2 === 0 ? 1 : -1) * (0.6 + (i % 5) * 0.12),
   })), []);
-  useFrame(({ clock }) => {
+  useFrame(({ camera, clock }) => {
     const m = mesh.current;
     if (!m) return;
     const on = fireRef.current;
@@ -218,30 +244,43 @@ function DarkFire({ fireRef, origin }: { fireRef: MutableRefObject<number>; orig
       src.getWorldPosition(wp);
       src.getWorldQuaternion(wq);
     }
-    const fwd = new THREE.Vector3(0, 0.45, 1).applyQuaternion(wq).normalize();
+    // Up and slightly forward out of the open jaw.
+    const fwd = new THREE.Vector3(0, 0.92, 0.28).applyQuaternion(wq).normalize();
     const t = clock.elapsedTime;
-    const ox = wp.x, oy = wp.y, oz = wp.z;
     for (let i = 0; i < n; i++) {
       const s = seeds[i]!;
-      const u = ((t * s.w + s.a) % 1.6) / 1.6;
-      const along = u * 11;
-      const spread = u * 0.55;
+      const u = (s.u0 + t * s.w * 0.18) % 1;
+      const along = u * 9.5;
+      // Tight at the mouth, a little wider mid-column, tapering as smoke.
+      const rad = (0.05 + Math.sin(u * Math.PI) * 0.28 + u * u * 0.35);
+      const swirl = s.a + u * s.spin;
       dummy.position.set(
-        ox + fwd.x * along + Math.cos(s.a) * spread,
-        oy + fwd.y * along + u * 2.2,
-        oz + fwd.z * along + Math.sin(s.a) * spread,
+        wp.x + fwd.x * along + Math.cos(swirl) * rad,
+        wp.y + fwd.y * along,
+        wp.z + fwd.z * along + Math.sin(swirl) * rad,
       );
-      dummy.scale.setScalar(s.s * (1.0 - u * 0.55) * on);
-      dummy.rotation.set(u * 2, s.a, 0);
+      const sz = (1.55 - u * 0.85) * (0.7 + on * 0.45);
+      dummy.scale.set(sz, sz * (1.15 + u * 0.35), 1);
+      dummy.quaternion.copy(camera.quaternion);
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
     }
     m.instanceMatrix.needsUpdate = true;
   });
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, n]} frustumCulled={false}>
-      <icosahedronGeometry args={[1, 0]} />
-      <meshBasicMaterial color="#5a28c8" transparent opacity={0.78} depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} fog={false} />
+    <instancedMesh ref={mesh} args={[undefined, undefined, n]} frustumCulled={false} userData={{ noCull: true, noCamHit: true, noCamFade: true }}>
+      <planeGeometry args={[1, 1]} />
+      <meshBasicMaterial
+        map={tex}
+        color="#3a1870"
+        transparent
+        opacity={0.95}
+        depthWrite={false}
+        toneMapped={false}
+        blending={THREE.AdditiveBlending}
+        fog={false}
+        side={THREE.DoubleSide}
+      />
     </instancedMesh>
   );
 }
@@ -269,7 +308,7 @@ export function OnyxCine() {
 
   useEffect(() => () => { halo.dispose(); bubbleMap.current?.dispose(); }, [halo]);
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     const seen = (useGame.getState().quests ?? {})[ONYX_QUEST] === 1;
     if (!started.current && !seen) {
       wait.current += dt;
@@ -356,7 +395,28 @@ export function OnyxCine() {
           mat.map = bubbleMap.current;
           mat.needsUpdate = true;
         }
-        bubble.current.position.set(p.x, p.y + 3.6, p.z);
+        _bubblePos.set(p.x, p.y + 3.6, p.z);
+        const shot = live.shotCam;
+        const cam = state.camera as THREE.PerspectiveCamera;
+        let bw = BUBBLE_SIZE.w, bh = BUBBLE_SIZE.h;
+        if (shot && cam) {
+          _shotCam.fov = cam.fov || 50;
+          _shotCam.aspect = (state.size?.width && state.size.height) ? state.size.width / state.size.height : cam.aspect || 16 / 9;
+          _shotCam.near = cam.near || 0.1;
+          _shotCam.far = cam.far || 400;
+          _shotCam.position.set(shot.x, shot.y, shot.z);
+          _shotCam.lookAt(shot.lx, shot.ly, shot.lz);
+          _shotCam.updateProjectionMatrix();
+          _shotCam.updateMatrixWorld(true);
+          const viewZ = Math.abs(_bubblePos.clone().applyMatrix4(_shotCam.matrixWorldInverse).z) || 0.001;
+          const halfH = Math.tan((_shotCam.fov * Math.PI) / 360) * viewZ;
+          const fit = Math.min(1, (0.22 * halfH) / (BUBBLE_SIZE.h * 0.5), (0.42 * halfH * _shotCam.aspect) / (BUBBLE_SIZE.w * 0.5));
+          bw = BUBBLE_SIZE.w * fit;
+          bh = BUBBLE_SIZE.h * fit;
+          clampWorldToView(_bubblePos, _shotCam, bw, bh, _bubblePos);
+        }
+        bubble.current.scale.set(bw, bh, 1);
+        bubble.current.position.copy(_bubblePos);
       }
     }
   });
@@ -367,7 +427,7 @@ export function OnyxCine() {
         <Onyx mouthRef={mouth} flapRef={flap} jawRef={jaw} poseRef={pose} />
       </group>
       <DarkFire fireRef={fireAmt} origin={mouth} />
-      <sprite ref={bubble} scale={[8.5, 2.65, 1]} visible={false}>
+      <sprite ref={bubble} scale={[BUBBLE_SIZE.w, BUBBLE_SIZE.h, 1]} visible={false}>
         <spriteMaterial map={halo} transparent depthWrite={false} toneMapped={false} fog={false} />
       </sprite>
     </group>

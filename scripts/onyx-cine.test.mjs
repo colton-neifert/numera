@@ -83,3 +83,54 @@ test("Onyx cine and geo stay free of box and sphere primitives", () => {
     assert.equal(banned.test(text), false, f + " nintendo");
   }
 });
+
+
+import { clampWorldToView } from "../src/game/world3d/onyxCine.ts";
+import * as THREE from "three";
+
+test("Onyx dark fire uses soft billboard planes, not icosahedrons", () => {
+  const text = readFileSync(new URL("../src/game/world3d/onyxFieldCine.tsx", import.meta.url), "utf8");
+  assert.equal(/IcosahedronGeometry|<icosahedronGeometry/.test(text), false, "fire should not use icosahedrons");
+  assert.match(text, /planeGeometry/);
+  assert.match(text, /fireTex/);
+  assert.match(text, /AdditiveBlending/);
+});
+
+test("Onyx wing outline is scalloped between finger tips", () => {
+  const text = readFileSync(new URL("../src/game/world3d/onyxGeo.ts", import.meta.url), "utf8");
+  assert.match(text, /scallop/);
+  assert.match(text, /scoop/);
+});
+
+test("speech bubbles stay inside the camera safe area on wide and iPad aspects", () => {
+  const run = (aspect, label) => {
+    const cam = new THREE.PerspectiveCamera(50, aspect, 0.1, 400);
+    cam.position.set(0, 0, 8);
+    cam.lookAt(0, 0, 0);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true);
+    const preferred = new THREE.Vector3(0, 12, 0); // way above the frame
+    const out = clampWorldToView(preferred, cam, 8.5, 2.65);
+    const ndc = out.clone().project(cam);
+    const dist = Math.abs(out.clone().applyMatrix4(cam.matrixWorldInverse).z);
+    const halfH = Math.tan((50 * Math.PI) / 360) * dist;
+    const top = ndc.y + (2.65 * 0.5) / halfH;
+    assert.ok(top <= 0.95, label + " bubble top off screen: " + top);
+    assert.ok(ndc.y <= 1, label + " ndc y " + ndc.y);
+  };
+  run(1100 / 640, "wide 16:9");
+  run(1024 / 768, "iPad 4:3");
+  // same-vector: out === preferred must not project before measuring distance
+  const cam = new THREE.PerspectiveCamera(50, 1100 / 640, 0.1, 400);
+  cam.position.set(0, 0, 8);
+  cam.lookAt(0, 0, 0);
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld(true);
+  const same = new THREE.Vector3(0, 12, 0);
+  clampWorldToView(same, cam, 8.5, 2.65, same);
+  const ndc = same.clone().project(cam);
+  const dist = Math.abs(same.clone().applyMatrix4(cam.matrixWorldInverse).z);
+  const halfH = Math.tan((50 * Math.PI) / 360) * dist;
+  const top = ndc.y + (2.65 * 0.5) / halfH;
+  assert.ok(top <= 0.95, "same-vector bubble top off screen: " + top);
+});

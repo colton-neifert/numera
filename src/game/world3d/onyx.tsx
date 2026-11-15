@@ -13,7 +13,7 @@ import * as THREE from "three";
 import {
   taperSweep, onyxBodyPts, onyxBodyRadii, onyxTailPts, onyxTailRadii,
   onyxSkullGeo, onyxJawGeo, onyxWingMembrane, onyxWingTrail, ONYX_WING_BONES,
-  boneGeo, onyxSpadeGeo,
+  boneGeo, onyxSpadeGeo, onyxSpikeGeo,
 } from "./onyxGeo";
 
 export type OnyxGlow = "purple" | "gold";
@@ -138,8 +138,7 @@ export function Onyx({
     const memR = onyxWingMembrane(1);
     const trailL = onyxWingTrail(-1);
     const trailR = onyxWingTrail(1);
-    const spike = new THREE.ConeGeometry(0.045, 0.26, 5);
-    spike.translate(0, 0.13, 0);
+    const spike = onyxSpikeGeo();
     const bodyPts = onyxBodyPts();
     const bodyRad = onyxBodyRadii();
     const spikeAt = bodyPts.slice(1, 7).map((p, i) => ({
@@ -213,7 +212,7 @@ export function Onyx({
       <group ref={bob}>
         <mesh geometry={geos.body} material={skin} frustumCulled={false} />
         {geos.spikeAt.map((p, i) => (
-          <mesh key={`sp${i}`} geometry={geos.spike} material={skin} position={[p.x, p.y, p.z]} rotation={[0.55, 0, 0]} frustumCulled={false} />
+          <mesh key={`sp${i}`} geometry={geos.spike} material={skin} position={[p.x, p.y, p.z]} frustumCulled={false} />
         ))}
 
         <group ref={neck}>
@@ -232,7 +231,7 @@ export function Onyx({
 
         <group ref={tail} position={[0, 0.00, -1.35]}>
           <mesh geometry={geos.tailGeo} material={skin} frustumCulled={false} />
-          <mesh geometry={geos.spade} material={skin} position={[0, 0.18, -3.70]} scale={[1.2, 1, 1.2]} frustumCulled={false} />
+          <mesh geometry={geos.spade} material={skin} position={[0, 0.08, -3.70]} scale={[1.05, 1.05, 1.05]} frustumCulled={false} />
         </group>
 
         <Wing side={-1} grp={lWing} outer={lOut} geos={geos} skin={skin} wingSkin={wingSkin} rim={rim} />
