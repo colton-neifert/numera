@@ -29,13 +29,15 @@ export type Face = {
 /** Designed faces only. A plain cliff is not one of these. */
 export const FACES: Face[] = [
   {
+    // Run 213: this used to stand in the open Field as a dark box next to Maple (52, -62).
+    // It belongs on Flint's forge so the purse-on-the-roof secret still works.
     id: "roof",
-    x: 52,
-    z: -62,
+    x: 40,
+    z: -57.6,
     along: "x",
     side: -1,
-    half: 1.65,
-    h: 3.2,
+    half: 2.15,
+    h: 3.35,
     vine: true,
     prize: "coins",
     n: 12,
@@ -344,6 +346,9 @@ function FaceMesh({ f }: { f: Face }) {
   const leafRows = [0.12, 0.28, 0.44, 0.6, 0.76, 0.9];
   return (
     <group position={[f.x, y, f.z]} rotation={[0, rot, 0]}>
+      {/* The forge-roof climb uses the house wall; don't draw a free-standing box. */}
+      {f.id !== "roof" ? (
+        <>
       {/* Base plinth sits in the dirt so vines look rooted. */}
       <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
         <boxGeometry args={[f.half * 2.12, 0.55, 0.88]} />
@@ -363,6 +368,8 @@ function FaceMesh({ f }: { f: Face }) {
           {lamb(f.vine ? "#4a443c" : "#6a645c")}
         </mesh>
       ))}
+        </>
+      ) : null}
       {/* Bare walls: smooth face, no holds, no ladder hints. */}
       {!f.vine ? (
         <>
@@ -428,11 +435,13 @@ function FaceMesh({ f }: { f: Face }) {
           ))}
         </group>
       )}
-      {/* Crest ledge only — grass on top, not a climb cue on the face. */}
+      {/* Crest ledge only — grass on top, not a climb cue on the face. Hidden on the forge roof climb. */}
+      {f.id !== "roof" ? (
       <mesh position={[0, f.h + 0.08, -f.side * 1.05]} receiveShadow>
         <boxGeometry args={[f.half * 1.6, 0.16, 1.9]} />
         {lamb("#6a8a48")}
       </mesh>
+      ) : null}
     </group>
   );
 }

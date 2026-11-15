@@ -2,7 +2,7 @@
  * Run 212: Maple's flower-field horse races. Ring gates, log and stream jumps,
  * clock mode and a versus race with Buck on a shiny black horse.
  */
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sfx } from "../audio";
@@ -63,6 +63,62 @@ type Run = {
 };
 
 const run: { cur: Run | null } = { cur: null };
+type Drive = { path: { x: number; z: number }[]; i: number; spd: number };
+const drive: { cur: Drive | null } = { cur: null };
+
+function behindGate(g: { x: number; z: number; yaw: number }, dist: number) {
+  return { x: g.x + Math.sin(g.yaw) * dist, z: g.z + Math.cos(g.yaw) * dist };
+}
+
+function placeHorse(x: number, z: number, yaw?: number) {
+  live.x = x;
+  live.z = z;
+  live.y = heightAt(x, z) + 0.15;
+  live.mounted = true;
+  live.house = null;
+  live.speed = 0;
+  live.horseX = x;
+  live.horseZ = z;
+  live.horseLeft = { x, z };
+  if (yaw != null) {
+    live.yaw = yaw;
+    live.horseYaw = yaw;
+  }
+}
+
+function stepDrive(dt: number) {
+  const d = drive.cur;
+  if (!d) return;
+  const r = run.cur;
+  if (r?.done) {
+    drive.cur = null;
+    return;
+  }
+  const target = d.path[d.i];
+  if (!target) {
+    drive.cur = null;
+    return;
+  }
+  const dx = target.x - live.x;
+  const dz = target.z - live.z;
+  const dist = Math.hypot(dx, dz) || 0.001;
+  live.yaw = Math.atan2(-dx, -dz);
+  live.horseYaw = live.yaw;
+  const step = Math.min(dist, d.spd * dt);
+  const nx = live.x + (dx / dist) * step;
+  const nz = live.z + (dz / dist) * step;
+  let lift = 0.15;
+  for (const h of MAPLE_LOGS) {
+    if (Math.hypot(nx - h.x, nz - h.z) < 4.5) {
+      lift = 1.7;
+      live.horseJump = true;
+    }
+  }
+  placeHorse(nx, nz, live.yaw);
+  live.y = heightAt(nx, nz) + lift;
+  if (dist <= Math.max(1.2, d.spd * dt * 1.1)) d.i += 1;
+}
+
 
 function fresh(mode: Mode): Run {
   const brag = BUCK_LINES[Math.floor(Math.random() * BUCK_LINES.length)]!;
@@ -258,12 +314,39 @@ export function mapleRaceState() {
   return run.cur;
 }
 
+export function cancelMapleRace() {
+  run.cur = null;
+  drive.cur = null;
+}
+
+/** Browser QA: ride the track at a set speed so we can confirm finishes and prizes. */
+export function debugMapleRide(kind: "clock" | "versus" | "versus-lose") {
+  cancelMapleRace();
+  const versus = kind !== "clock";
+  const start = versus ? VS_START : CLOCK_START;
+  const path = [behindGate(start, 0.4), ...RACE_GATES.slice(1), RACE_GATES[0]!];
+  // Start just outside the ring, then drive in so the start trigger fires.
+  const back = behindGate(start, 4.2);
+  placeHorse(back.x, back.z, start.yaw);
+  path.unshift(behindGate(start, 0.3));
+  drive.cur = { path, i: 0, spd: kind === "versus-lose" ? 11 : 21 };
+}
+
 declare global {
   interface Window {
-    __mapleRace?: { results: typeof debugMapleResults; state: typeof mapleRaceState };
+    __mapleRace?: {
+      results: typeof debugMapleResults;
+      state: typeof mapleRaceState;
+      cancel: typeof cancelMapleRace;
+      ride: typeof debugMapleRide;
+      drive: () => { i: number; n: number; spd: number } | null;
+      pos: () => { x: number; z: number; y: number; mounted: boolean; house: string | null };
+    };
   }
 }
-if (typeof window !== "undefined") window.__mapleRace = { results: debugMapleResults, state: mapleRaceState };
+if (typeof window !== "undefined") {
+  window.__mapleRace = { results: debugMapleResults, state: mapleRaceState, cancel: cancelMapleRace, ride: debugMapleRide, drive: () => drive.cur && { i: drive.cur.i, n: drive.cur.path.length, spd: drive.cur.spd }, pos: () => ({ x: live.x, z: live.z, y: live.y, mounted: live.mounted, house: live.house }) };
+}
 
 function RaceRing({ g, kind }: { g: RaceGate; kind: "gold" | "purple" | "check" }) {
   const y = heightAt(g.x, g.z) + 1.55;
@@ -367,12 +450,48 @@ function BuckRider({ jumping }: { jumping?: boolean }) {
   );
 }
 
+function RanchSign() {
+  const y = heightAt(MAPLE_AT.x - 4.2, MAPLE_AT.z - 1.6);
+  return (
+    <group position={[MAPLE_AT.x - 4.2, y, MAPLE_AT.z - 1.6]} rotation={[0, 0.35, 0]}>
+      {[-0.55, 0.55].map((x) => (
+        <mesh key={x} position={[x, 1.15, 0]} castShadow>
+          <cylinderGeometry args={[0.07, 0.08, 2.3, 7]} />
+          {lamb("#6a4a2c", { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0, 2.05, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.05, 0.05, 1.3, 6]} />
+        {lamb("#5a3a22", { kind: "wood" })}
+      </mesh>
+      {/* Oval wooden plaque (flat cylinder, not a box). */}
+      <mesh position={[0, 1.55, 0.05]} rotation={[Math.PI / 2, 0, 0]} scale={[1.35, 1, 0.85]} castShadow>
+        <cylinderGeometry args={[0.42, 0.42, 0.07, 16]} />
+        {lamb("#8a6238", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, 1.55, 0.09]} rotation={[Math.PI / 2, 0, 0]} scale={[1.25, 1, 0.75]}>
+        <cylinderGeometry args={[0.34, 0.34, 0.02, 16]} />
+        {lamb("#c9a227", { kind: "wood" })}
+      </mesh>
+      {/* Horseshoe icon. */}
+      <mesh position={[0, 1.58, 0.16]} rotation={[Math.PI / 2, 0, Math.PI]} castShadow>
+        <torusGeometry args={[0.2, 0.045, 6, 14, Math.PI * 1.35]} />
+        {lamb("#4a4a50", { kind: "metal" })}
+      </mesh>
+    </group>
+  );
+}
+
 export function MapleRace() {
+  useEffect(() => {
+    window.__mapleRace = { results: debugMapleResults, state: mapleRaceState, cancel: cancelMapleRace, ride: debugMapleRide, drive: () => drive.cur && { i: drive.cur.i, n: drive.cur.path.length, spd: drive.cur.spd }, pos: () => ({ x: live.x, z: live.z, y: live.y, mounted: live.mounted, house: live.house }) };
+  }, []);
   const vis = useRef<THREE.Group>(null);
   const buckRef = useRef<THREE.Group>(null);
   const gates = useMemo(() => RACE_GATES, []);
   useFrame((_, dt0) => {
-    const dt = Math.min(0.1, dt0);
+    const dt = Math.min(drive.cur ? 0.28 : 0.1, dt0);
+    stepDrive(dt);
     stepRace(dt);
     const r = run.cur;
     const g = buckRef.current;
@@ -396,6 +515,7 @@ export function MapleRace() {
       {MAPLE_LOGS.map((h, i) => (
         <RaceLog key={i} h={h} />
       ))}
+      <RanchSign />
       <group ref={buckRef} position={[BUCK_WAIT.x, heightAt(BUCK_WAIT.x, BUCK_WAIT.z), BUCK_WAIT.z]} rotation={[0, 2.4, 0]}>
         <ShinyBlackHorse />
         <BuckRider />
