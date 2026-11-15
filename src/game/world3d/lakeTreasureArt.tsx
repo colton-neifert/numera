@@ -255,7 +255,7 @@ export function TreasureRoom() {
       {/* Dark stone dome so the Field sky never shows. */}
       <mesh position={[0, 2.2, 0]} scale={[1, 0.62, 1]}>
         <icosahedronGeometry args={[ROOM_R + 2.4, 2]} />
-        <meshLambertMaterial color="#121a26" side={THREE.BackSide} emissive="#0e2236" emissiveIntensity={0.55} />
+        <meshLambertMaterial color="#1a2638" side={THREE.BackSide} emissive="#16304c" emissiveIntensity={0.9} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} receiveShadow>
         <circleGeometry args={[ROOM_R + 0.6, 32]} />
@@ -323,6 +323,9 @@ export function TreasureRoom() {
       ))}
       <pointLight position={[0, 3.6, -3.2]} color="#ffe2a0" intensity={8} distance={16} decay={1.4} />
       <pointLight position={[0, 4.2, 3.0]} color="#7ec8ff" intensity={6} distance={16} decay={1.4} />
+      {/* Run 233: fill so the stair side and back pillars are not a black void. */}
+      <pointLight position={[0, 3.4, 5.5]} color="#9fd0ff" intensity={5} distance={12} decay={1.4} />
+      <pointLight position={[0, 5, 0.5]} color="#b8d8ff" intensity={3} distance={18} decay={1.2} />
     </group>
   );
 }

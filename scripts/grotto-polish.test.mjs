@@ -45,3 +45,10 @@ test("Run 232: second lantern + moss in the grotto, treasure hints hold briefly 
   const tr = readFileSync("src/game/world3d/lakeTreasureArt.tsx", "utf8");
   assert.match(tr, /hintHold/);
 });
+
+test("Run 233: grotto rocks are mossy green, treasure room has fill light", () => {
+  const art = readFileSync("src/game/world3d/lakeLeverArt.tsx", "utf8");
+  assert.match(art, /#5c7240/);
+  const tr = readFileSync("src/game/world3d/lakeTreasureArt.tsx", "utf8");
+  assert.match(tr, /Run 233: fill/);
+});

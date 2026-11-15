@@ -949,7 +949,7 @@ function GrottoNook() {
     <group position={[GROTTO_AT.x, y, GROTTO_AT.z]} userData={{ noCull: true, noCamHit: true }}>
       {rocks.map((r, i) => (
         <mesh key={i} geometry={wall} position={[r.x, r.y, r.z]} scale={r.s as unknown as [number, number, number]} rotation={[0.15 * (i % 3), r.ry, 0.08]} castShadow receiveShadow>
-          <meshLambertMaterial color={i % 3 === 0 ? "#6a6a4c" : i % 2 ? "#6e6450" : "#5e5a46"} emissive="#3a2a14" emissiveIntensity={0.4} />
+          <meshLambertMaterial color={i % 3 === 0 ? "#5c7240" : i % 2 ? "#667a4a" : "#506a3c"} emissive="#1e3a14" emissiveIntensity={0.45} />
         </mesh>
       ))}
       {/* Run 232: moss caps on the wall rocks so the nook reads green and warm, not just brown. */}
