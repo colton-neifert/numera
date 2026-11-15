@@ -15,6 +15,8 @@ import {
   ThrowKnife,
 } from "./heroes";
 import { HookModel } from "./hookshot";
+import { ShinySword, NightfallSword } from "./treasureModels";
+import { HeroCrown } from "./lakeTreasureArt";
 import { GroundBlob } from "./mats";
 
 /** Smooth skinned cartoon adventurer. Continuous limbs via armature; bones driven by Humanoid anchors. */
@@ -197,6 +199,7 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
               <group ref={refs.hairSwing}>
                 <HeroFlute ref={legacy.flute} />
               </group>
+              <HeroCrown />
             </group>
             {([-1, 1] as const).map((side) => (
               <group
@@ -305,6 +308,13 @@ function HeldEquipment({ refs, legacy }: Props) {
         </group>
         <group name="knife">
           <ThrowKnife />
+        </group>
+        {/* Run 229: treasure-room blades. */}
+        <group name="shiny">
+          <ShinySword />
+        </group>
+        <group name="nightfall" scale={1.18}>
+          <NightfallSword />
         </group>
       </group>
     </>

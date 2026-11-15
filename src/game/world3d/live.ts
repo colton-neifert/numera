@@ -124,7 +124,9 @@ export const live = {
   axeSlam: false,
   slamU: 0,
   holding: "sword" as "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "bottle" | "hook" | "none",
-  blade: "steel" as "steel" | "fire" | "ice" | "knife",
+  blade: "steel" as "steel" | "fire" | "ice" | "knife" | "shiny" | "nightfall",
+  /** Run 229: Shiny Magic Sword freeze — foe id -> playT it thaws. Session only. */
+  foeFreeze: {} as Record<string, number>,
   gliding: false,
   secretGot: 0,
   axes: [] as { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; yaw: number; stuck: boolean }[],
@@ -885,7 +887,7 @@ export const live = {
   townBack: null as null | { t: number; x: number; z: number },
   /** Brief 20 phase 5: the Waystone Hollow cutscene (walk-in, Garrow's talk, the ground giving way, the drop). */
   cine: null as null | {
-    kind: "waystone" | "rise" | "roots" | "onyx" | "moss" | "hide" | "sapp" | "drain";
+    kind: "waystone" | "rise" | "roots" | "onyx" | "moss" | "hide" | "sapp" | "drain" | "lakedoor";
     phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open" | "swoop" | "roar" | "fire" | "land";
     t: number;
     short: boolean;

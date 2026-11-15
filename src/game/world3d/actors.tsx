@@ -1368,7 +1368,7 @@ export function Humanoid({
           }
         }
       }
-      const mode = live.blade === "fire" ? "fire" : live.blade === "ice" ? "ice" : live.blade === "knife" ? "knife" : "steel";
+      const mode = live.blade === "fire" ? "fire" : live.blade === "ice" ? "ice" : live.blade === "knife" ? "knife" : live.blade === "shiny" ? "shiny" : live.blade === "nightfall" ? "nightfall" : "steel";
       for (const child of blade.current.children) if (child.name) child.visible = child.name === mode; // the unnamed BladeGlow runs itself
       // Default grip (blade up and forward from the fist); the spin attack swings it out along the arm.
       // Run 199: relaxed idle carry, tip angled down along the leg; in a fight/charge/lock-on it is the ready grip.

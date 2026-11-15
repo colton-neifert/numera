@@ -1,3 +1,4 @@
+import { ShinySword, NightfallSword, WizardStaff, GoldCrown } from "./treasureModels";
 import { HookModel } from "./hookshot";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -323,6 +324,11 @@ function Model({ id }: { id: string }) {
     case "key": return <AloftKey />;
     case "heart": return <AloftHeart color="#ff3a5a" />;
     case "container": return <AloftHeart color="#ffc23a" />;
+    case "shiny": return <group rotation={[Math.PI, 0, 0]} scale={1.4}><ShinySword /></group>;
+    case "nightfall": return <group rotation={[Math.PI, 0, 0]} scale={1.2}><NightfallSword /></group>;
+    case "staff": return <group position={[0, -0.6, 0]} scale={0.85}><WizardStaff /></group>;
+    case "crown": return <group scale={2}><GoldCrown /></group>;
+    case "treasure": return <LushGem color="#3ab05a" />;
     default: return <LushGem color="#e8c040" />;
   }
 }

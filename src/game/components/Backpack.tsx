@@ -13,6 +13,7 @@ import { isPad, moveAxes } from "../input";
 import { ItemArt } from "./ItemArt";
 import { PackHero } from "./PackHero";
 import { playerMaxHp } from "../content";
+import { hasSecretMap } from "../world3d/lakeTreasure";
 
 /** Run 156 BACKPACK: three pages on a see-through box (Payton: food, weapons, clothes). */
 type PageId = "food" | "gear" | "clothes";
@@ -22,7 +23,7 @@ const PAGES: { id: PageId; name: string }[] = [
   { id: "clothes", name: "Clothes" },
 ];
 const FOOD = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle", ...PANTRY_IDS]);
-const CLOTHES = new Set<string>(["waterSuit", "heatSuit", "tunic", ...HERO_OUTFITS.map((o) => `outfit-${o.id}`)]);
+const CLOTHES = new Set<string>(["waterSuit", "heatSuit", "tunic", "crown", ...HERO_OUTFITS.map((o) => `outfit-${o.id}`)]);
 const pageOf = (id: string): PageId => (FOOD.has(id) ? "food" : CLOTHES.has(id) ? "clothes" : "gear");
 /** Hearts each food fills (shown on its tile). */
 const HEARTS: Record<string, string> = {
@@ -39,6 +40,11 @@ export type PackId =
   | "fire"
   | "ice"
   | "knife"
+  | "shiny"
+  | "nightfall"
+  | "staff"
+  | "crown"
+  | "secretMap"
   | "shield"
   | "axe"
   | "axes"
@@ -115,6 +121,25 @@ function useOwned(): PackEntry[] {
       action: "equip",
       hold: "sword",
       equipped: holding === "sword" && live.blade === "ice",
+    });
+  // Run 229: the giant treasure under the lake.
+  if ((g.quests?.treasureShiny ?? 0) > 0 && g.hasSword)
+    list.push({
+      id: "shiny",
+      name: "Shiny Magic Sword",
+      blurb: "From the treasure under the lake. A hit freezes an enemy for a moment.",
+      action: "equip",
+      hold: "sword",
+      equipped: holding === "sword" && live.blade === "shiny",
+    });
+  if ((g.quests?.treasureNightfall ?? 0) > 0 && g.hasSword)
+    list.push({
+      id: "nightfall",
+      name: "Nightfall",
+      blurb: "A big black two-handed sword. Twice the damage, but heavy and slow, like an axe.",
+      action: "equip",
+      hold: "sword",
+      equipped: holding === "sword" && live.blade === "nightfall",
     });
   if ((g.quests?.knives ?? 0) > 0)
     list.push({
@@ -296,6 +321,14 @@ function useOwned(): PackEntry[] {
     blurb: "The gold arrow is you.",
     action: "info",
   });
+  if (hasSecretMap(g.openedChests) && (g.quests?.lakeDoorOpen ?? 0) !== 1)
+    list.push({ id: "secretMap", name: "Secret Map", blurb: "Found in the sunken library. It shows a round door under the lake.", action: "info" });
+  if ((g.quests?.treasureStaff ?? 0) > 0)
+    list.push({ id: "staff", name: "First Wizard’s Staff", blurb: "Made by the first wizards. While it is in your pack, it slowly heals you.", action: "info" });
+  if ((g.quests?.treasureCrown ?? 0) > 0) {
+    const on = (g.quests?.crownOn ?? 0) === 1;
+    list.push({ id: "crown", name: "Golden Crown", blurb: on ? "Worn. It just looks fancy. Use to take it off." : "It just looks fancy. Use to wear it.", action: "use", equipped: on });
+  }
   if (live.keys > 0)
     list.push({
       id: "key",
@@ -439,6 +472,8 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     if (cur.id === "fire") live.blade = "fire";
     else if (cur.id === "ice") live.blade = "ice";
     else if (cur.id === "knife") live.blade = "knife";
+    else if (cur.id === "shiny") live.blade = "shiny";
+    else if (cur.id === "nightfall") live.blade = "nightfall";
     else if (cur.hold === "sword") live.blade = "steel";
     holdTool(cur.hold);
     live.holding = cur.hold;
@@ -482,6 +517,12 @@ export function Backpack({ onClose }: { onClose: () => void }) {
         ate(cur.id);
         sfx.heart();
       }
+      return;
+    }
+    if (cur.id === "crown") {
+      const st = useGame.getState();
+      st.setQuest("crownOn", (st.quests?.crownOn ?? 0) === 1 ? 0 : 1);
+      sfx.ok();
       return;
     }
     if (cur.id === "tunic") {

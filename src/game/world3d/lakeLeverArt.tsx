@@ -20,6 +20,12 @@ import {
   LEVER_AT, LEVER_LOOK, GROTTO_LOOK, SAFE_POND, TREASURE_DOOR, DOOR_LOOK, LAKE, GROTTO_AT,
   canSkipDrain, drainProgress, drainCam, drainPark,
 } from "./lakeLever";
+import {
+  DOOR_OPEN_QUEST, DOOR_CINE_QUEST, MAP_HINT, OPEN_DOOR_HINT, DOOR_LINES, DOOR_TIMING,
+  TREASURE_REALM, TREASURE_NAME, ENTRY_LOCAL,
+  hasSecretMap, doorSink, canSkipDoor, doorFront, doorFacingYaw, doorCam, roomLocal,
+} from "./lakeTreasure";
+import { beginRealm } from "./realms";
 
 const BUBBLE_SIZE = { w: 7.6, h: 2.2 };
 const _bubblePos = new THREE.Vector3();
@@ -29,7 +35,7 @@ function lathe(pts: [number, number][], segs = 14) {
   return new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), segs);
 }
 
-function bubbleTex(text: string) {
+export function bubbleTex(text: string) {
   const c = document.createElement("canvas");
   c.width = 512;
   c.height = 160;
@@ -160,11 +166,30 @@ function TreasureDoor() {
   const rune = L.rune;
   const H = L.height;
   const W = L.width;
+  // Run 229: the slab (with its runes and socket) sinks into the ground when the secret map opens it.
+  const slabG = useRef<THREE.Group>(null);
+  const mapDisc = useRef<THREE.Mesh>(null);
+  const dark = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const u = doorSinkNow();
+    if (slabG.current) {
+      slabG.current.position.y = -u * H * 0.98;
+      slabG.current.visible = u < 0.995;
+    }
+    if (mapDisc.current) mapDisc.current.visible = mapInSocket();
+    if (dark.current) dark.current.visible = u > 0.02;
+  });
   return (
     <group position={[x, y, z]} rotation={[0, TREASURE_DOOR.yaw, 0]} userData={{ noCull: true }}>
       <mesh geometry={arch} position={[0, H * 0.5, 0]} castShadow receiveShadow>
         <meshLambertMaterial color={L.stone} />
       </mesh>
+      {/* Behind the slab: a dark stairway going down, so the open door reads as a way in. */}
+      <mesh ref={dark} position={[0, H * 0.4, -0.05]} visible={false}>
+        <planeGeometry args={[W * 0.86, H * 0.8]} />
+        <meshBasicMaterial color="#05080c" toneMapped={false} />
+      </mesh>
+      <group ref={slabG}>
       <mesh geometry={slab} position={[0, H * 0.46, 0.16]} castShadow>
         <meshLambertMaterial color={L.slab} />
       </mesh>
@@ -214,6 +239,12 @@ function TreasureDoor() {
           <circleGeometry args={[0.045, 10]} />
           <meshBasicMaterial color={rune} toneMapped={false} />
         </mesh>
+        {/* The secret map, rolled into a round seal, fitted in the socket. */}
+        <mesh ref={mapDisc} position={[0, 0, 0.03]} visible={false}>
+          <circleGeometry args={[0.125, 16]} />
+          <meshBasicMaterial color="#e8d4a0" toneMapped={false} />
+        </mesh>
+      </group>
       </group>
       <mesh position={[0, H * 0.55, 0.4]} scale={[1.6, 1.8, 1]}>
         <circleGeometry args={[0.7, 16]} />
@@ -370,11 +401,124 @@ function DrainCine() {
   );
 }
 
+// ---- Run 229: secret map -> rune door ----
+function doorSinkNow() {
+  const c = live.cine;
+  if (c?.kind === "lakedoor") return doorSink(c.t);
+  return (useGame.getState().quests[DOOR_OPEN_QUEST] ?? 0) === 1 ? 1 : 0;
+}
+function mapInSocket() {
+  const c = live.cine;
+  if (c?.kind === "lakedoor") return c.t > 0.6;
+  return (useGame.getState().quests[DOOR_OPEN_QUEST] ?? 0) === 1;
+}
+
+function doorPark() {
+  const p = doorFront(2.1);
+  return { x: p.x, z: p.z, yaw: doorFacingYaw() };
+}
+
+function startDoorCine() {
+  if (live.cine || live.storyOpen) return;
+  const p = doorPark();
+  live.x = p.x;
+  live.z = p.z;
+  live.y = heightAt(p.x, p.z);
+  live.speed = 0;
+  live.yaw = p.yaw;
+  live.cine = { kind: "lakedoor", phase: "open", t: 0, short: true };
+  sfx.ok();
+}
+
+function finishDoorCine() {
+  const g = useGame.getState();
+  g.setQuest(DOOR_OPEN_QUEST, 1);
+  g.setQuest(DOOR_CINE_QUEST, 1);
+  live.cine = null;
+  live.shotCam = null;
+  live.banner = "The door is open!";
+  live.bannerMs = 1600;
+}
+
+function DoorCine() {
+  const bubble = useRef<THREE.Sprite>(null);
+  const bubbleMap = useRef<THREE.CanvasTexture | null>(null);
+  const lastText = useRef("");
+  const said = useRef(0);
+  const rumbled = useRef(false);
+  useEffect(() => () => { bubbleMap.current?.dispose(); }, []);
+  useFrame((state, dt) => {
+    const c = live.cine?.kind === "lakedoor" ? live.cine : null;
+    if (!c) {
+      if (bubble.current) bubble.current.visible = false;
+      said.current = 0;
+      rumbled.current = false;
+      return;
+    }
+    c.t += dt;
+    if ((c.skip && canSkipDoor(c.t)) || c.t >= DOOR_TIMING.end) {
+      finishDoorCine();
+      return;
+    }
+    const p = doorPark();
+    live.x = p.x;
+    live.z = p.z;
+    live.y = heightAt(p.x, p.z);
+    live.speed = 0;
+    live.yaw = p.yaw;
+    const ground = heightAt(TREASURE_DOOR.x, TREASURE_DOOR.z);
+    live.shotCam = doorCam(c.t, ground);
+    if (c.t >= 0.8 && said.current < 1) {
+      said.current = 1;
+      playOnyxMumble();
+    }
+    if (c.t >= DOOR_TIMING.line2 && said.current < 2) {
+      said.current = 2;
+      playOnyxMumble();
+    }
+    if (c.t >= DOOR_TIMING.sinkFrom && !rumbled.current) {
+      rumbled.current = true;
+      sfx.thud();
+      live.trauma = Math.min(1, live.trauma + 0.35);
+    }
+    if (!bubble.current) return;
+    const text = c.t >= DOOR_TIMING.line2 ? DOOR_LINES[1]! : c.t >= 0.8 ? DOOR_LINES[0]! : "";
+    bubble.current.visible = Boolean(text);
+    if (!text) return;
+    if (text !== lastText.current) {
+      bubbleMap.current?.dispose();
+      bubbleMap.current = bubbleTex(text);
+      lastText.current = text;
+      (bubble.current.material as THREE.SpriteMaterial).map = bubbleMap.current;
+      (bubble.current.material as THREE.SpriteMaterial).needsUpdate = true;
+    }
+    _bubblePos.set(TREASURE_DOOR.x, ground + DOOR_LOOK.height + 0.9, TREASURE_DOOR.z);
+    const cam = state.camera as THREE.PerspectiveCamera;
+    _shotCam.fov = cam.fov;
+    _shotCam.aspect = cam.aspect;
+    const sc = live.shotCam;
+    if (sc) {
+      _shotCam.position.set(sc.x, sc.y, sc.z);
+      _shotCam.lookAt(sc.lx, sc.ly, sc.lz);
+      _shotCam.updateMatrixWorld();
+      _shotCam.updateProjectionMatrix();
+      clampWorldToView(_bubblePos, _shotCam, DOOR_BUBBLE.w, DOOR_BUBBLE.h, _bubblePos);
+    }
+    bubble.current.position.copy(_bubblePos);
+  });
+  return (
+    <sprite ref={bubble} scale={[DOOR_BUBBLE.w, DOOR_BUBBLE.h, 1]} visible={false} userData={{ noCull: true, noCamHit: true, noCamFade: true }}>
+      <spriteMaterial transparent depthTest={false} depthWrite={false} toneMapped={false} fog={false} />
+    </sprite>
+  );
+}
+const DOOR_BUBBLE = { w: 3.4, h: 1.0 };
+
 function LeverAndHooks() {
   const handle = useRef<THREE.Group>(null);
   const tilt = useRef(LEVER_LOOK.tiltUp);
   useFrame((_, dt) => {
-    if (live.house || live.realm === "crystal") return;
+    if (live.house || live.realm === "crystal" || live.realm === "treasure") return;
     const g = useGame.getState();
     const wantDrained = (g.quests[DRAIN_QUEST] ?? 0) === 1;
     const cineOn = live.cine?.kind === "drain";
@@ -398,14 +542,30 @@ function LeverAndHooks() {
     const dDoor = Math.hypot(live.x - TREASURE_DOOR.x, live.z - TREASURE_DOOR.z);
     const nearDoor = !live.cave && pondDrainAmt() > POND_DRAIN_MAX * 0.7 && dDoor < 1.9 && Math.abs(live.y - doorY) < 2.2;
 
+    const doorOpen = (g.quests[DOOR_OPEN_QUEST] ?? 0) === 1;
+    const haveMap = hasSecretMap(g.openedChests);
     if (nearLever) live.hint = wantDrained ? LEVER_HINT_FILL : LEVER_HINT;
-    else if (nearDoor) live.hint = DOOR_HINT;
+    else if (nearDoor) live.hint = doorOpen ? OPEN_DOOR_HINT : haveMap ? MAP_HINT : DOOR_HINT;
 
+    // Run 229: with the door open, walking into the arch goes down to the treasure room.
+    if (doorOpen && !live.cave && !live.cine && !live.realmWarp && pondDrainAmt() > POND_DRAIN_MAX * 0.7) {
+      const dIn = Math.hypot(live.x - TREASURE_DOOR.x, live.z - TREASURE_DOOR.z);
+      if (dIn < 0.75 && Math.abs(live.y - doorY) < 1.6) {
+        const p = roomLocal(ENTRY_LOCAL.x, ENTRY_LOCAL.z);
+        beginRealm(TREASURE_REALM, TREASURE_NAME, p.x, p.z, 0);
+        return;
+      }
+    }
+
+    if (!nearLever && !nearDoor) return;
     if (consumeTalkOrSpare()) {
       if (nearLever) pullLever();
       else if (nearDoor) {
-        live.banner = DOOR_HINT;
-        live.bannerMs = 1800;
+        if (!doorOpen && haveMap) startDoorCine();
+        else {
+          live.banner = doorOpen ? OPEN_DOOR_HINT : DOOR_HINT;
+          live.bannerMs = 1800;
+        }
       }
     }
   });
@@ -867,6 +1027,7 @@ export function LakeLever() {
       <LakeBed />
       <SafePond />
       <DrainCine />
+      <DoorCine />
     </group>
   );
 }

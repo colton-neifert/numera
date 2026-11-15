@@ -538,6 +538,61 @@ ITEMS.axes = {
     .join(""),
 };
 
+// Run 229: treasure under the lake.
+ITEMS.shiny = {
+  bg: "#18202c",
+  draw: `
+      <polygon points="48,6 55,18 53,62 43,62 41,18" fill="#bfe8ff"/>
+      <polygon points="48,8 51,16 50,60 46,60" fill="#ffffff"/>
+      <polygon points="26,62 70,62 66,70 30,70" fill="#e8c84a"/>
+      <polygon points="48,60 53,66 48,72 43,66" fill="#7ec8ff"/>
+      <polygon points="44,70 52,70 53,86 43,86" fill="#2a3a5a"/>
+      <polygon points="48,86 54,90 48,96 42,90" fill="#bfe8ff"/>
+      <polygon points="30,24 34,28 30,32 26,28" fill="#ffffff"/>
+      <polygon points="66,36 70,40 66,44 62,40" fill="#ffffff"/>
+    `,
+};
+ITEMS.nightfall = {
+  bg: "#1a1622",
+  draw: `
+      <polygon points="48,2 57,14 55,64 41,64 39,14" fill="#2a2830"/>
+      <polygon points="48,6 52,14 51,62 47,62" fill="#4a3a6a"/>
+      <polygon points="20,64 76,64 70,72 26,72" fill="#2a2830"/>
+      <polygon points="48,63 53,68 48,73 43,68" fill="#8a5ad8"/>
+      <polygon points="44,72 52,72 53,92 43,92" fill="#141218"/>
+    `,
+};
+ITEMS.staff = {
+  bg: "#1c2418",
+  draw: `
+      <polygon points="45,22 51,22 52,92 44,92" fill="#6a4a2a"/>
+      <path d="M48 24 Q30 10 46 6 Q62 4 58 20" stroke="#6a4a2a" stroke-width="6" fill="none"/>
+      <polygon points="50,8 58,16 50,24 42,16" fill="#b8f08a"/>
+      <polygon points="43,40 53,40 53,44 43,44" fill="#c9a227"/>
+      <polygon points="43,64 53,64 53,68 43,68" fill="#c9a227"/>
+    `,
+};
+ITEMS.crown = {
+  bg: "#2a2218",
+  draw: `
+      <polygon points="16,70 80,70 80,56 70,30 60,52 48,22 36,52 26,30 16,56" fill="#e8c040"/>
+      <polygon points="16,64 80,64 80,72 16,72" fill="#c9a227"/>
+      <polygon points="30,62 34,58 38,62 34,66" fill="#d03a3a"/>
+      <polygon points="44,62 48,58 52,62 48,66" fill="#3a7ad0"/>
+      <polygon points="58,62 62,58 66,62 62,66" fill="#3ab05a"/>
+    `,
+};
+ITEMS.secretMap = {
+  bg: "#2a2218",
+  draw: `
+      <polygon points="14,20 38,14 58,22 82,16 82,78 58,84 38,76 14,82" fill="#e8d4a0"/>
+      <polygon points="38,14 58,22 58,84 38,76" fill="#d8c08a"/>
+      <circle cx="56" cy="54" r="9" fill="none" stroke="#3a6a88" stroke-width="3"/>
+      <path d="M22 70 Q34 52 50 54" stroke="#6a4a28" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
+      <path d="M52 50 L60 58 M60 50 L52 58" stroke="#a03a2a" stroke-width="3"/>
+    `,
+};
+
 export const WARE_ART: Record<string, string> = {
   arrows: "arrows",
   axes: "axe",

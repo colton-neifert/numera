@@ -390,7 +390,7 @@ function LushGrassField({ low }: { low: boolean }) {
   useFrame(({ camera, clock }, dt) => {
     const g = group.current;
     if (!g) return;
-    g.visible = !live.house && !live.dungeon && live.realm !== "crystal";
+    g.visible = !live.house && !live.dungeon && live.realm !== "crystal" && live.realm !== "treasure";
     if (!g.visible) return;
     uniforms.uTime.value = clock.elapsedTime;
     uniforms.uHero.value.set(live.x, live.y, live.z);

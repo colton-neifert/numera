@@ -1040,7 +1040,7 @@ function MossyRuins() {
               payOnce(MAP_ID, 0);
               secretFound(MAP_ID);
             }
-            live.listen = "The stones glow a soft blue. Under the last one is a hidden heart, and a faded map pointing under the lake.";
+            live.listen = "The stones glow a soft blue. Under the last one is a hidden heart, and a secret map that shows a round door under the lake.";
             live.banner = "You found a hidden heart!";
             live.bannerMs = 2000;
           }

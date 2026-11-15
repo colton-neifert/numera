@@ -200,6 +200,8 @@ import { beginZip, stepZip } from "./zipPlay";
 import { gateItems } from "./itemStow";
 import { HeartPlay } from "./heartPlay";
 import { grottoCam } from "./lakeLever";
+import { TREASURE_REALM, TREASURE_AT, collideRoom, FREEZE_S, bladeMult, swingRate, runScale } from "./lakeTreasure";
+import { TreasureRoom, FrozenFoes, StaffHeal } from "./lakeTreasureArt";
 import { ValeFeel, creekLift, collideFall, collideCreek, collideLog, collideGlade, collideStone } from "./valeFeel";
 import { YearsMark, houseLift, SleighPass } from "./years";
 import { Moments } from "./moments";
@@ -688,6 +690,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   if (live.playT - (live.foeHitT[id] ?? -9) < 0.42) return false;
   const bonus = elementBonus(kind, element);
   const max = fieldHits(kind);
+  mult *= bladeMult(element); // Run 229: Nightfall hits twice as hard
   // Run 152 SPIN_MULT: a spin multiplies the whole normal hit (blade element bonus included): x2 / x3 / x4.
   const hp = (live.foeHp[id] ?? max) - Math.max(1, dmg + bonus) * mult;
   live.foeHitT[id] = live.playT;
@@ -711,7 +714,14 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   // Run 157 HIT_FEEL: 75-90 ms hit-stop (the blade catches), a short camera kick, then knockback in FoeBody.
   live.hitStop = Math.max(live.hitStop, dmg > 1 ? 0.09 : 0.075);
   live.trauma = Math.min(1, live.trauma + (dmg > 1 ? 0.4 : 0.28));
-  if (hp > 0) return "hit";
+  if (hp > 0) {
+    // Run 229: the Shiny Magic Sword freezes what it hits for a moment.
+    if (element === "shiny") {
+      live.foeFreeze[id] = live.playT + FREEZE_S;
+      sfx.frost();
+    }
+    return "hit";
+  }
   const def = ENEMIES[kind];
   justKilled.set(id, live.playT);
   g.markDefeated(worldId, id);
@@ -953,6 +963,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   }
   if (!onSurface()) {
     if (live.realm === "crystal") return collideCrystal(x, z) ?? { x, z };
+    if (live.realm === TREASURE_REALM) return collideRoom(x, z) ?? { x, z };
     if (live.realm === "grotto") return collideGrotto(x, z) ?? { x, z };
     if (live.realm === "sled") return collideSled(x, z) ?? { x, z };
     if (live.realm === "jail") return collideJail(x, z) ?? { x, z };
@@ -3245,7 +3256,7 @@ function Player({
       // Run 158 PACE (Payton: "always going too fast"): about 30% slower on foot, OoT-like. Was walk 6.4 / run 16.5.
       const walkCap = sneaking ? 2.6 : 4.6;
       const chargeCrawl = live.charging && !live.mounted; // Run 150: sword held back = a very slow walk
-      const runCap = (live.mounted ? 20 : 11.5) * (live.cheatFast ? 3.4 : 1) * glide;
+      const runCap = (live.mounted ? 20 : 11.5 * runScale(live.blade, live.holding)) * (live.cheatFast ? 3.4 : 1) * glide;
       let speedMag = 0;
       if (stickPush > 0.1) {
         if (stickPush < 0.45) speedMag = walkCap * ((stickPush - 0.1) / 0.35);
@@ -3821,7 +3832,7 @@ function Player({
       // lifted you to the roof line, so shops and cottages showed a floating hero and a camera above the walls.
       // Run 58: never while riding: the rider was lifted onto cottage roof edges and floated 2 m over the horse.
       const perch = worldId === "meadow" && !live.mounted && (!live.house || live.house === "yours") ? roofAt(live.x, live.z, worldId) : 0;
-      const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
+      const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
       const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
@@ -4109,7 +4120,7 @@ function Player({
 
     if (!freeze && !live.zipping && !live.climbing) {
       if (live.swinging) {
-        live.swingU += dt * (live.swingKind === 3 ? 1.7 : 4.1);
+        live.swingU += dt * (live.swingKind === 3 ? 1.7 : 4.1) * swingRate(live.blade); // Run 229: Nightfall swings slow
         // Run 108: the whoosh played on the button, ~150 ms before the blade was seen crossing the front (the
         // wind-up runs to u 0.24 and the joints ease in behind the pose). It now starts as the cut does, so its
         // peak (~80 ms in) lands with the blade.
@@ -4117,7 +4128,7 @@ function Player({
           cutCue.current = 1;
           if (live.blade === "fire") sfx.fireSwing();
           else if (live.blade === "ice") sfx.iceSwing();
-          else if (live.blade !== "knife") sfx.swing(live.swingKind === 2);
+          else if (live.blade !== "knife") sfx.swing(live.swingKind === 2 || live.blade === "nightfall");
         }
         if (live.swingKind === 3) {
           if (live.swingU > 0.22 && slamCue.current < 1) {
@@ -6235,7 +6246,9 @@ function FoeBody({
         live.bossHp = live.foeHp[spot.id] ?? live.bossMax;
       }
       const hitAgo = live.playT - (live.foeHitT[spot.id] ?? -9);
-      const stunned = hitAgo < 0.42;
+      const frozen = (live.foeFreeze[spot.id] ?? -9) > live.playT; // Run 229: Shiny Magic Sword
+      if (frozen) wind.current = 0;
+      const stunned = hitAgo < 0.42 || frozen;
       const aggroNow = d < aggroR;
       if (aggroNow && !wasAggro.current && !boss && hitAgo > 1) alertT.current = spot.kind === "emberling" ? 0.22 : spot.kind === "glyphite" ? 0 : 0.42;
       wasAggro.current = aggroNow;
@@ -6583,7 +6596,7 @@ function FoeBody({
         const wall = collideFoe(pos.current.x, pos.current.z, worldId);
         pos.current.x = wall.x;
         pos.current.z = wall.z;
-      } else if (d < 1.42 + foeBodyR(spot.kind) * 1.6 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId) && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0) {
+      } else if (d < 1.42 + foeBodyR(spot.kind) * 1.6 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId) && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0 && !frozen) {
         // Windup by kind (same damage): wolves telegraph longest, slimes snap quick.
         // Run 115: every wind-up 0.32-0.4 s (Bog Lizard was 0.2, most 0.26) with a tell pose and sound.
         const wolfish = isWolfishFoe(spot.kind);
@@ -7183,6 +7196,9 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <SapphireCine /> : null}
       {worldId === "meadow" && !inside ? <CrystalCave /> : null}
       {worldId === "meadow" && !inside ? <LakeLever /> : null}
+      {worldId === "meadow" && !inside ? <TreasureRoom /> : null}
+      <FrozenFoes />
+      <StaffHeal />
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />
