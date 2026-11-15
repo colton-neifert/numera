@@ -11,6 +11,7 @@ import { OnyxCine } from "./onyxFieldCine";
 import { MossCine } from "./mossMeetCine";
 import { HideCine } from "./pipHideoutCine";
 import { SapphireCine } from "./pipCrystalCine";
+import { LakeLever } from "./lakeLeverArt";
 import { CrystalCave } from "./pipCrystalArt";
 import { collideCrystal, CRYSTAL_AT } from "./pipCrystal";
 import { GemDive, dive, startDive } from "./gemDive";
@@ -90,7 +91,7 @@ import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind
 import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
-import { heightAt, pondU, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, moatGate, vPull } from "./field";
+import { heightAt, pondU, pondWetU, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, moatGate, vPull } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import {
@@ -3356,7 +3357,7 @@ function Player({
         if (worldId !== "meadow" || live.house) return null;
         if (rise < -0.8 && standingInWater(px, pz)) return "creek";
         if (onTerraceStairs(px, pz, 0.1) && !onTerraceStairs(live.x, live.z, 0.2)) return "stairs";
-        if ((pondU(px, pz) > 0.4 || (moatRing(px, pz) > 0.42 && !onDrawbridge(px, pz))) && !(pondU(live.x, live.z) > 0.4)) return "deep";
+        if ((pondWetU(px, pz) > 0.4 || (moatRing(px, pz) > 0.42 && !onDrawbridge(px, pz))) && !(pondWetU(live.x, live.z) > 0.4)) return "deep";
         return null;
       };
       let horseWhy: ReturnType<typeof horseBlock> = null;
@@ -3696,7 +3697,7 @@ function Player({
       }
       }
 
-      const wet = pondU(live.x, live.z);
+      const wet = pondWetU(live.x, live.z);
       const inMoat = moatRing(live.x, live.z) > 0.42 && !onDrawbridge(live.x, live.z);
       const wasSwim = live.swim;
       // Brief 20 phase 9a: the Reed Crypt's pools are swimmable too.
@@ -7180,6 +7181,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <HideCine /> : null}
       {worldId === "meadow" && !inside ? <SapphireCine /> : null}
       {worldId === "meadow" && !inside ? <CrystalCave /> : null}
+      {worldId === "meadow" && !inside ? <LakeLever /> : null}
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />

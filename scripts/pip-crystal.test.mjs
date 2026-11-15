@@ -131,8 +131,21 @@ test("Sapphire is a dedicated baby dragon, not a scaled Onyx, and stays on the g
   assert.match(sap, /lidTex/);
   assert.match(sap, /wingShape/);
   assert.match(sap, /tailSweep/);
+  assert.match(sap, /neckGeo/);
+  assert.match(sap, /earFrill/);
+  assert.match(sap, /hornSweep/);
+  assert.match(sap, /nostril/);
+  assert.match(sap, /teardrop|bean/);
+  assert.match(sap, /back ridge|nubGeo/);
   assert.equal(/boxGeometry|sphereGeometry/.test(sap), false);
   assert.equal(/spike|finger bone/i.test(sap) && /no spikes/.test(sap), true);
+});
+
+test("the tall crystal no longer sits in front of the waterfall", () => {
+  const art = readFileSync("src/game/world3d/pipCrystalArt.tsx", "utf8");
+  assert.equal(art.includes("[0.4, 0.1, 6.0, 0.5, 1.7"), false);
+  assert.equal(art.includes("[1.6, 0.1, 7.4, 0.48, 1.5"), false);
+  assert.match(art, /\[3\.6, 0\.1, 5\.2, 0\.5, 1\.7/);
 });
 
 test("waterfall is a scrolling curved sheet with foam, and tunnel moss is flat patches", () => {

@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_TRUNK, TREE_HOME, TREE_HOUSE_H, TREE_HD, POND, pondSurfaceY } from "./field";
+import { heightAt, TREE_TRUNK, TREE_HOME, TREE_HOUSE_H, TREE_HD, POND, pondSurfaceY, mainPondDrained } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -211,9 +211,13 @@ function LilyPads() {
     { x: POND.x + 0.4, z: POND.z + 3.8 },
     { x: POND.x + 2.2, z: POND.z + 2.6 },
   ];
-  const wy = pondSurfaceY();
+  const root = useRef<THREE.Group>(null);
   useFrame(() => {
     if (live.house) return;
+    const dry = mainPondDrained();
+    const wy = pondSurfaceY();
+    if (root.current) root.current.visible = !dry;
+    if (dry) return;
     for (const p of pads) {
       addTrapSpot(p.x, p.z, 0.55, wy + 0.08 - heightAt(p.x, p.z));
       const d = Math.hypot(live.x - p.x, live.z - p.z);
@@ -224,8 +228,9 @@ function LilyPads() {
     }
     if (Math.hypot(live.x - POND.x, live.z - POND.z) < POND.r * 0.9) live.listen = live.listen || "Lily pads. Hop.";
   }, -2);
+  const wy = pondSurfaceY();
   return (
-    <group>
+    <group ref={root}>
       {pads.map((p, i) => (
         <mesh key={i} position={[p.x, wy + 0.04, p.z]} rotation={[-Math.PI / 2, 0, i * 0.4]}>
           <circleGeometry args={[0.48, 8]} />

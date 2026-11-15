@@ -1225,8 +1225,44 @@ export function pondU(x: number, z: number) {
   return Math.max(a, b, c, d, hushSwimU(x, z));
 }
 
+/** Still-full water height. Pond-basin carving always uses this, never the drained surface. */
+export const POND_FULL_Y = VILLAGE_Y - 0.92;
+/** Keep in sync with lakeLever.ts DRAIN_MAX. */
+export const POND_DRAIN_MAX = 1.32;
+let pondDrain = 0;
+export function setPondDrain(n: number) {
+  pondDrain = Math.max(0, Math.min(POND_DRAIN_MAX, n));
+}
+export function pondDrainAmt() {
+  return pondDrain;
+}
 export function pondSurfaceY() {
-  return VILLAGE_Y - 0.92;
+  return POND_FULL_Y - pondDrain;
+}
+export function mainPondDrained() {
+  return pondDrain > POND_DRAIN_MAX * 0.8;
+}
+export function inMainPondBasin(x: number, z: number) {
+  const wobble = 1 + 0.16 * Math.sin(x * 0.38) + 0.12 * Math.cos(z * 0.34);
+  const dx = (x - POND.x) / (POND.r * 1.1 * wobble);
+  const dz = (z - POND.z) / (POND.r * 0.8 * wobble);
+  return Math.hypot(dx, dz) < 1.05;
+}
+/** Like pondU, but the main woods lake reads dry once the water has dropped off the bed. */
+export function pondWetU(x: number, z: number) {
+  const u = pondU(x, z);
+  if (!inMainPondBasin(x, z)) return u;
+  if (pondDrain <= 0.04) return u;
+  const a = Math.atan2(z - POND.z, x - POND.x);
+  const wob = 1 + 0.12 * Math.sin(a * 2.5) + 0.08 * Math.cos(a * 4.1);
+  const q = Math.hypot((x - POND.x) / (POND.r * 1.1 * wob), (z - POND.z) / (POND.r * 0.98 * wob));
+  const pw = 1 + 0.16 * Math.sin(x * 0.38) + 0.12 * Math.cos(z * 0.34);
+  const sw = Math.max(0, 1 - Math.hypot((x - POND.x) / (POND.r * 1.1 * pw), (z - POND.z) / (POND.r * 0.8 * pw)));
+  const uu = Math.max(0, Math.min(1, (sw - 0.4) / 0.24));
+  const bed = POND_FULL_Y - 0.24 - 1.05 * uu * uu * (3 - 2 * uu);
+  if (q < 1 && pondSurfaceY() <= bed + 0.08) return 0;
+  if (pondDrain > POND_DRAIN_MAX * 0.55 && u < 0.7) return 0;
+  return u;
 }
 
 /**
@@ -1329,7 +1365,7 @@ function pondBasin(x: number, z: number, y: number) {
   const qMain = Math.hypot(dx / (POND.r * 1.1 * wob), dz / (POND.r * 0.98 * wob));
   const qFall = Math.hypot((x - POND_PLUNGE.x) / POND_PLUNGE.rx, (z - POND_PLUNGE.z) / POND_PLUNGE.rz);
   const q = Math.min(qMain, qFall);
-  const S = pondSurfaceY();
+  const S = POND_FULL_Y;
   if (q < 1) {
     // Deep water only where the hero actually swims (pondU > 0.62); the rest is a wading shelf,
     // so you never walk chest-deep along the bottom.
@@ -1363,7 +1399,8 @@ function onMainPond(x: number, z: number) {
 export function standingInWater(x: number, z: number) {
   if (pondFrozen && onMainPond(x, z)) return false;
   // Run 136: the wild pond's shallow shelf is wading too (splash steps, wet feet), not just its deep middle.
-  return pondU(x, z) > 0.48 || waterU(x, z, 0.15) > 0.78 || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96 || inBrook(x, z);
+  // Run 225: a drained woods lake is dry floor, not a swim. Other ponds still use pondU via pondWetU.
+  return pondWetU(x, z) > 0.48 || waterU(x, z, 0.15) > 0.78 || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96 || inBrook(x, z);
 }
 
 export function footKind(x: number, z: number, indoor?: boolean, dungeon?: boolean): "grass" | "stone" | "dirt" | "wood" | "water" {

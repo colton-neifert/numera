@@ -11,7 +11,7 @@ import * as THREE from "three";
 import type { WorldId } from "../types";
 import type { GemId } from "../content";
 import { useGame, worldUnlocked } from "../store";
-import { heightAt, padRetainWalls, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, WELL_AT, WELL_TWO, vPull } from "./field";
+import { heightAt, padRetainWalls, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, pondDrainAmt, POND_DRAIN_MAX, WELL_AT, WELL_TWO, vPull } from "./field";
 import { pushAabb } from "./house";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -1076,7 +1076,13 @@ export function PondWater() {
   }, []);
   useFrame(({ clock }) => {
     if (!water.current) return;
-    water.current.position.y = pondSurfaceY() + Math.sin(clock.elapsedTime * 0.5) * 0.03;
+    const u = pondDrainAmt() / POND_DRAIN_MAX;
+    const bob = u > 0.92 ? 0 : Math.sin(clock.elapsedTime * 0.5) * 0.03;
+    water.current.position.y = pondSurfaceY() + bob;
+    // The shelf goes dry first; the disc shrinks toward the deep middle so the door is not covered.
+    const s = Math.max(0.06, 1 - u * 0.94);
+    water.current.scale.set(s, 1, s);
+    water.current.visible = u < 0.985;
   });
   return (
     <group>

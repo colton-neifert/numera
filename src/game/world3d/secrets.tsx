@@ -11,7 +11,7 @@ import { secretFound, toyCoins, payWin, payOnce } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
-import { heightAt, vWorld, VX, VZ, POLE_CHEST, POND, WATER_Y, isDeepDungeon, fieldActors, DOCK, ECHO_GLADE, blownRocks, rockGone, COW_PAD, FAIRY_RING, PICNIC_AT, FAR_POND, LONELY_CHEST, KEEP_OUT, PIG_AT, BALLOON_AT, BOTTLE_AT, GOAT_AT, SHROOM_AT, BEE_AT, KITE_AT, RABBIT_AT, CAMP_AT, SHEEP_AT, SNOW_AT, STAR_HILL, GIANT_AT, ICE_AT, OWL_AT, BUSH_AT, CRATE_AT, TALK_TREE, FLAG_AT, DESERT_AT, BELL_AT, LOG_AT, WIND_HILL, MOON_POND, LOST_CART, HAT_ROCK, BALL_AT, SNEEZE_TREE, MOLE_AT, SHY_AT, TINY_HOLE, BARREL_AT, PUMPKIN_AT, ECHO_ROCK, SCARECROW_AT, GEYSER_AT, LIGHT_AT, FACE_AT, FOX_AT, MAIL_NOWHERE, RED_SHROOM, PLANE_AT, GHOST_BENCH, PAINT_DOOR, CONCH_AT, BEAN_AT, POTATO_AT, SEE_AT, WHOOP_AT, BANANA_AT, LEMON_AT, DANDELION_AT, SWING_AT, CLOVER_AT, SLEEP_GIANT, STONE_RING, MIRROR_LAKE, CANNON_AT, FOSSIL_AT, SWORD_STONE, HAMMOCK_AT, WET_PAINT, CRAB_AT, VANE_AT, LOOK_AT, LOOK_LADDER, LAUNDRY_AT, BOUNCE_AT, WHALE_AT, NEEDLE_AT, CLOUD_PIER, ICE_CROWN, SAND_SHIP, WELL_AT, KEEP_Z, RIDE_AT, SOCK_PEAK, CLOCK_WOOD, FLOWER_SEA, SNORE_HILL, RAINBOW_ARCH, ANT_TABLE, BIRD_STACK, LOST_SHOE, ORCHARD_TREE, FOOT_AT, PUSH_AT, MILL_AT, BREAD_HILL, EDGE_MAIL, STAIR_NONE, CHESS_AT, DOOR_FIELD, YOU_COMPASS, CONE_AT, PIANO_AT, SPOON_AT, BOAT_AT, CAT_AT, WISH_AT, CART_AT, CUP_AT, UMBRELLA_AT, SLIDE_AT, HAT_FAR, WHOOP_AT_TOWN, SANDWICH_AT, BOUNCE_HOUSE, CARD_AT, SPIRE_AT, CHEESE_AT, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_LADDER, pondU, pondSurfaceY, vPullT, vPull } from "./field";
+import { heightAt, vWorld, VX, VZ, POLE_CHEST, POND, WATER_Y, isDeepDungeon, fieldActors, DOCK, ECHO_GLADE, blownRocks, rockGone, COW_PAD, FAIRY_RING, PICNIC_AT, FAR_POND, LONELY_CHEST, KEEP_OUT, PIG_AT, BALLOON_AT, BOTTLE_AT, GOAT_AT, SHROOM_AT, BEE_AT, KITE_AT, RABBIT_AT, CAMP_AT, SHEEP_AT, SNOW_AT, STAR_HILL, GIANT_AT, ICE_AT, OWL_AT, BUSH_AT, CRATE_AT, TALK_TREE, FLAG_AT, DESERT_AT, BELL_AT, LOG_AT, WIND_HILL, MOON_POND, LOST_CART, HAT_ROCK, BALL_AT, SNEEZE_TREE, MOLE_AT, SHY_AT, TINY_HOLE, BARREL_AT, PUMPKIN_AT, ECHO_ROCK, SCARECROW_AT, GEYSER_AT, LIGHT_AT, FACE_AT, FOX_AT, MAIL_NOWHERE, RED_SHROOM, PLANE_AT, GHOST_BENCH, PAINT_DOOR, CONCH_AT, BEAN_AT, POTATO_AT, SEE_AT, WHOOP_AT, BANANA_AT, LEMON_AT, DANDELION_AT, SWING_AT, CLOVER_AT, SLEEP_GIANT, STONE_RING, MIRROR_LAKE, CANNON_AT, FOSSIL_AT, SWORD_STONE, HAMMOCK_AT, WET_PAINT, CRAB_AT, VANE_AT, LOOK_AT, LOOK_LADDER, LAUNDRY_AT, BOUNCE_AT, WHALE_AT, NEEDLE_AT, CLOUD_PIER, ICE_CROWN, SAND_SHIP, WELL_AT, KEEP_Z, RIDE_AT, SOCK_PEAK, CLOCK_WOOD, FLOWER_SEA, SNORE_HILL, RAINBOW_ARCH, ANT_TABLE, BIRD_STACK, LOST_SHOE, ORCHARD_TREE, FOOT_AT, PUSH_AT, MILL_AT, BREAD_HILL, EDGE_MAIL, STAIR_NONE, CHESS_AT, DOOR_FIELD, YOU_COMPASS, CONE_AT, PIANO_AT, SPOON_AT, BOAT_AT, CAT_AT, WISH_AT, CART_AT, CUP_AT, UMBRELLA_AT, SLIDE_AT, HAT_FAR, WHOOP_AT_TOWN, SANDWICH_AT, BOUNCE_HOUSE, CARD_AT, SPIRE_AT, CHEESE_AT, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_LADDER, pondU, pondSurfaceY, mainPondDrained, vPullT, vPull } from "./field";
 import { live, gameClock, duskAmt } from "./live";
 import { bunkSpots, HOUSES, houseSize, roofAt } from "./house";
 import { sfx } from "../audio";
@@ -5510,8 +5510,12 @@ function PondSteps() {
     }
   });
   const y = pondSurfaceY() + 0.04;
+  const root = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (root.current) root.current.visible = !mainPondDrained();
+  });
   return (
-    <group>
+    <group ref={root}>
       {pts.map(([x, z], i) => (
         <mesh key={i} position={[x, y, z]} rotation={[-Math.PI / 2, 0, i * 0.4]} castShadow>
           <circleGeometry args={[0.48, 7]} />
@@ -10065,7 +10069,11 @@ function PondRaft() {
         if (!live.smashed.raftride) pay(8, "A raft. Jump when you want off.", "raftride");
       }
     }
-    if (g.current) g.current.position.set(pos.current.x, pondSurfaceY() + 0.08, pos.current.z);
+    if (g.current) {
+      const dry = mainPondDrained();
+      g.current.visible = !dry;
+      if (!dry) g.current.position.set(pos.current.x, pondSurfaceY() + 0.08, pos.current.z);
+    }
   });
   return (
     <group ref={g} position={[POND.x + 2.4, 1, POND.z + 1.2]}>

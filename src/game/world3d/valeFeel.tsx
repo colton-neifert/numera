@@ -479,7 +479,7 @@ function PondFall() {
         } else {
           live.x = FALL.x;
           live.z = FALL.z + 1.5;
-          live.y = yPond + 0.2;
+          live.y = Math.max(heightAt(FALL.x, FALL.z + 1.5), pondSurfaceY()) + 0.2;
           live.cave = false;
           live.wetT = 2;
         }

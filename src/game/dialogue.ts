@@ -4,6 +4,7 @@ import { live, gameClock } from "./world3d/live";
 import { inVillage } from "./world3d/village";
 import { houseLive } from "./world3d/house";
 import { vWorld, WELL_AT, TREE_HOME, POND, RIDE_AT } from "./world3d/field";
+import { JUNIPER_AT, DRAIN_QUEST, DRAIN_CINE_QUEST } from "./world3d/lakeLever";
 import { hushLogCleared, seenCave, seenHush, seenVeil } from "./world3d/hidden";
 import { quietKept } from "./world3d/quietFlag";
 import { useGame } from "./store";
@@ -1600,6 +1601,38 @@ const NPCS_RAW: NpcDef[] = [
       ];
     },
   },
+
+  {
+    id: "juniper",
+    name: "Juniper",
+    world: "meadow",
+    worldAt: true,
+    x: JUNIPER_AT.x,
+    z: JUNIPER_AT.z,
+    facing: JUNIPER_AT.facing,
+    stay: true,
+    look: L("#5a7a48", "#c9a227", { hair: "#d4b05a", hairStyle: "braid", longHair: true, kit: "overalls", shirt: "#efe6d4", lashes: "long", mouth: "smile", eyeShape: "round" }),
+    lines: ({ name, quests }) => {
+      const drained = (quests?.[DRAIN_QUEST] ?? 0) === 1;
+      const seen = (quests?.[DRAIN_CINE_QUEST] ?? 0) === 1;
+      if (drained) {
+        return [
+          { speaker: "Juniper", text: `${name}! The lake — my fish!` },
+          { speaker: "Juniper", text: "Oh. They're all right. See that little pond? They swam right in. I made it for them, just in case." },
+        ];
+      }
+      if (seen) {
+        return [
+          { speaker: "Juniper", text: `The lake came back, ${name}. My fish like the little pond too, just in case.` },
+          { speaker: "Juniper", text: "There's a waterfall on the far bank. I always wondered what was behind it." },
+        ];
+      }
+      return [
+        { speaker: "Juniper", text: `I fish here, ${name}. The water is so clear today.` },
+        { speaker: "Juniper", text: "There's a waterfall on the far bank. I always wondered what was behind it." },
+      ];
+    },
+  },
   {
     id: "gale",
     name: "Gale",
@@ -2252,6 +2285,7 @@ const TALES: Record<string, string> = {
   bramble: "Bramble’s scarecrow is losing to crows. A swing would help.",
   fern: "Fern pins Oakstead’s whispers to the board by the fire.",
   finn: "Finn sits the pond dock and sells the catch to Pax.",
+  juniper: "Juniper fishes at the lake in overalls, and keeps a little pond for her fish.",
   gale: "Gale keeps a balloon out in the east field, by the old ruin. Ten rupees, and she flies you anywhere on her map.",
   ivy: "Wren's cousin Ivy did not go to the low towns. She still sets two bowls.",
   quill: "Quill watches the castle as a tooth of stone and will not finish the tower's story.",

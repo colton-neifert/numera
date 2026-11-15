@@ -8,6 +8,7 @@ import {
   LOOK_AT,
   POND,
   pondSurfaceY,
+  mainPondDrained,
   KEEP_Z,
 } from "./field";
 import { inVillage } from "./village";
@@ -247,10 +248,15 @@ function PondSteps() {
       { x: POND_ISLE.x, z: POND_ISLE.z },
     ];
   }, []);
+  const root = useRef<THREE.Group>(null);
   const wy = pondSurfaceY();
   useFrame(() => {
     if (live.house) return;
-    for (const s of stones) addTrapSpot(s.x, s.z, 0.72, wy + 0.16 - heightAt(s.x, s.z));
+    const dry = mainPondDrained();
+    if (root.current) root.current.visible = !dry;
+    if (dry) return;
+    const wyNow = pondSurfaceY();
+    for (const s of stones) addTrapSpot(s.x, s.z, 0.72, wyNow + 0.16 - heightAt(s.x, s.z));
     const d = Math.hypot(live.x - POND_ISLE.x, live.z - POND_ISLE.z);
     if (d < 1.15 && live.grounded && !live.swim) {
       pay(12, "pondIsle");
@@ -262,7 +268,7 @@ function PondSteps() {
   }, -2);
   return (
     <Near x={POND.x} z={POND.z} r={36}>
-      <group>
+      <group ref={root}>
         {stones.map((s, i) => (
           <mesh key={i} position={[s.x, wy + 0.1, s.z]} rotation={[0.08, i * 0.7, 0.04]} castShadow>
             <cylinderGeometry args={[i === 3 ? 1.15 : 0.55, i === 3 ? 1.25 : 0.62, 0.22, 7]} />

@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_TRUNK, DOCK, pondU, pondSurfaceY } from "./field";
+import { heightAt, TREE_TRUNK, DOCK, pondU, pondWetU, pondSurfaceY, mainPondDrained } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -33,8 +33,8 @@ function DockFish() {
   const bob = useRef<THREE.Mesh>(null);
   useFrame((_, dt) => {
     if (live.house) return;
-    const onDock = Math.abs(live.x - DOCK.x) < 2.2 && Math.abs(live.z - DOCK.z) < 1.8 && live.grounded;
-    const byWater = pondU(live.x, live.z) > 0.05 && pondU(live.x, live.z) < 0.35;
+    const onDock = Math.abs(live.x - DOCK.x) < 2.2 && Math.abs(live.z - DOCK.z) < 1.8 && live.grounded && !mainPondDrained();
+    const byWater = pondWetU(live.x, live.z) > 0.05 && pondWetU(live.x, live.z) < 0.35;
     const fishing = (onDock || byWater) && live.stillT > 0.8 && (live.holding === "pole" || live.carry === "stick");
     if (fishing && !bite.current) {
       wait.current += dt;
