@@ -883,12 +883,15 @@ export const live = {
   townBack: null as null | { t: number; x: number; z: number },
   /** Brief 20 phase 5: the Waystone Hollow cutscene (walk-in, Garrow's talk, the ground giving way, the drop). */
   cine: null as null | {
-    kind: "waystone" | "rise" | "roots";
-    phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open";
+    kind: "waystone" | "rise" | "roots" | "onyx";
+    phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open" | "swoop" | "roar" | "fire" | "land";
     t: number;
     short: boolean;
     skip?: boolean;
   },
+  /** Run 216: freeze Onyx cine time for screenshots. Session only, not saved. */
+  onyxHold: false,
+
   /** Brief 20 phase 8: he came up the shaft on the Fire Jewel's stone (the Hollow plays the ride-up arrival). */
   liftArrive: false,
   /** Brief 20 phase 8: the pond whirlpool spinning him down into the Reed Crypt. */

@@ -7,6 +7,7 @@ import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { MapleRace } from "./mapleRace";
 import { DarkWoods } from "./darkWoods";
+import { OnyxCine } from "./onyxFieldCine";
 import { GemDive, dive, startDive } from "./gemDive";
 import { PantryWorld, stepPantry } from "./pantryPlay";
 import { stepShirtReact } from "./shirtReact";
@@ -7160,6 +7161,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}
+      {worldId === "meadow" && !inside ? <OnyxCine /> : null}
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />

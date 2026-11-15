@@ -822,6 +822,7 @@ function seenBefore() {
 /** Brief 20 phase 5: the walk-in cutscene is skippable only if this device has watched it before. */
 export function wayCanSkip() {
   const c = live.cine;
+  if (c?.kind === "onyx") return c.t > 0.4;
   if (c?.kind === "rise") return Boolean(c.t > 1 && c.phase !== "open" && (c.phase !== "rise" || seenBefore()) && riseSeenBefore());
   return Boolean(c && c.t > 1 && c.phase !== "fall" && c.phase !== "rumble" && seenBefore());
 }
@@ -1089,6 +1090,8 @@ export function stepWaystone(dt: number) {
   if (live.cine) {
     // Brief 20 phase 11: roots-open cine runs in Mossy Hollow (deepwood); leave it alone.
     if (live.cine.kind === "roots") return;
+    // Run 216: the Field Onyx swoop is not a Waystone cine; do not clear it on the surface.
+    if (live.cine.kind === "onyx") return;
     if (live.realm !== "waystone") {
       live.cine = null;
       return;

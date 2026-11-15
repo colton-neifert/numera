@@ -311,7 +311,7 @@ function GlowMushrooms() {
       out.push({ x, z, y: heightAt(x, z), s, spotted, c: new THREE.Color(col) });
     };
     const cluster: [number, number][] = [[-108, -150], [-110, -149], [-106, -151], [-109, -147], [-111, -152], [-104, -148], [-107, -153]];
-    cluster.forEach(([x, z], i) => plant(x, z, 0.55 + (i % 3) * 0.12, SHROOM_COLS[i % SHROOM_COLS.length]!, i % 2 === 0));
+    cluster.forEach(([x, z], i) => plant(x, z, 0.85 + (i % 3) * 0.22, SHROOM_COLS[i % SHROOM_COLS.length]!, i % 2 === 0));
     for (let i = 0; i < 48; i++) {
       const a = rnd() * Math.PI * 2;
       const r = 4 + Math.sqrt(rnd()) * (WOODS_R - 6);
@@ -319,8 +319,11 @@ function GlowMushrooms() {
       const z = WOODS_AT.z + Math.sin(a) * r;
       if (!inWoods(x, z, -3) || waterU(x, z, 2) > 0) continue;
       if (Math.hypot(x - HOUSE_AT.x, z - HOUSE_AT.z) < 4) continue;
-      plant(x, z, 0.38 + rnd() * 0.42, SHROOM_COLS[Math.floor(rnd() * SHROOM_COLS.length)]!, rnd() > 0.55);
+      plant(x, z, 0.58 + rnd() * 0.55, SHROOM_COLS[Math.floor(rnd() * SHROOM_COLS.length)]!, rnd() > 0.55);
     }
+    [[-108, -147], [-114, -154], [-102, -151]].forEach(([x, z], i) => {
+      plant(x, z, 1.35 + i * 0.12, SHROOM_COLS[(i + 2) % SHROOM_COLS.length]!, true);
+    });
     return out;
   }, []);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -433,21 +436,20 @@ function WoodsShade() {
     const spots = [
       WOODS_AT,
       { x: WOODS_AT.x - 10, z: WOODS_AT.z },
-      { x: WOODS_AT.x + 8, z: WOODS_AT.z - 6 },
       { x: WOODS_AT.x - 6, z: WOODS_AT.z + 8 },
       { x: HOUSE_AT.x + 4, z: HOUSE_AT.z + 4 },
       { x: RUINS_AT.x, z: RUINS_AT.z },
     ];
     return spots
-      .filter((p) => inWoods(p.x, p.z, -2) && Math.hypot(p.x - POND.x, p.z - POND.z) > POND.r + 6)
-      .map((p) => ({ x: p.x, z: p.z, y: heightAt(p.x, p.z) + 0.03, s: 16 }));
+      .filter((p) => inWoods(p.x, p.z, -2) && Math.hypot(p.x - POND.x, p.z - POND.z) > POND.r + 28)
+      .map((p) => ({ x: p.x, z: p.z, y: heightAt(p.x, p.z) + 0.03, s: 10 }));
   }, []);
   return (
     <group name="woodsShade">
       {pads.map((p, i) => (
         <mesh key={i} position={[p.x, p.y, p.z]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
           <planeGeometry args={[p.s, p.s]} />
-          <meshBasicMaterial map={tex} color={i === 0 ? "#152824" : "#0e1c22"} transparent opacity={i === 0 ? 0.42 : 0.28} depthWrite={false} />
+          <meshBasicMaterial map={tex} color={i === 0 ? "#152824" : "#0e1c22"} transparent opacity={i === 0 ? 0.36 : 0.22} depthWrite={false} alphaTest={0.12} />
         </mesh>
       ))}
     </group>
@@ -465,7 +467,8 @@ function WoodsFog() {
       const x = WOODS_AT.x + Math.cos(a) * r;
       const z = WOODS_AT.z + Math.sin(a) * r;
       if (!inRing(x, z, 196)) continue;
-      if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 8) continue;
+      if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 28) continue;
+      if (z < POND.z + 20) continue;
       out.push({ x, z, y: heightAt(x, z) + 0.55 + rnd() * 0.4, sx: 4.2 + rnd() * 2.2, sy: 2.1 + rnd() * 1.1 });
     }
     return out;
@@ -494,7 +497,7 @@ function WoodsFog() {
           position={[c.x, c.y, c.z]}
           scale={[c.sx, c.sy, 1]}
         >
-          <spriteMaterial map={tex} color="#b4c6c8" transparent opacity={0.22} depthWrite={false} toneMapped={false} />
+          <spriteMaterial map={tex} color="#b4c6c8" transparent opacity={0.16} depthWrite={false} toneMapped={false} alphaTest={0.08} />
         </sprite>
       ))}
     </group>
@@ -1110,44 +1113,60 @@ function MossyRuins() {
   return (
     <group position={[0, 0, 0]}>
       <mesh position={[RUINS_AT.x, y + 0.02, RUINS_AT.z]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[7.2, 6.2]} />
-        <meshBasicMaterial map={tex} color="#1a2a22" transparent opacity={0.4} depthWrite={false} />
+        <planeGeometry args={[5.6, 4.8]} />
+        <meshBasicMaterial map={tex} color="#1a2a22" transparent opacity={0.32} depthWrite={false} alphaTest={0.1} />
       </mesh>
       {walls.map((w, i) => (
-        <group key={i} position={[RUINS_AT.x + w.x, y + w.h * (0.5 - w.sink * 0.35), RUINS_AT.z + w.z]} rotation={[0.05, w.ry, 0.04]}>
-          <mesh scale={[w.s, 1, 0.42]}>
-            <cylinderGeometry args={[0.55, 0.72, w.h, 7]} />
+        <group key={i} position={[RUINS_AT.x + w.x, y + w.h * (0.5 - w.sink * 0.35), RUINS_AT.z + w.z]} rotation={[0.04, w.ry, 0.06 * ((i % 2) * 2 - 1)]}>
+          <mesh scale={[w.s * 1.05, 1, 0.38]}>
+            <cylinderGeometry args={[0.48, 0.7, w.h, 8]} />
             {lamb(w.moss ? "#3d5344" : "#5a5848", { kind: "stone" })}
           </mesh>
+          <mesh position={[0, w.h * 0.42, 0]} scale={[w.s * 0.7, 0.28, 0.45]}>
+            <icosahedronGeometry args={[0.55, 0]} />
+            {lamb(w.moss ? "#3a5844" : "#4a4a42", { kind: "stone" })}
+          </mesh>
+          <mesh position={[0.08, w.h * 0.05, 0.18]} scale={[0.7, 0.22, 0.5]}>
+            <icosahedronGeometry args={[0.48, 0]} />
+            {lamb("#2e5a38")}
+          </mesh>
           {w.moss ? (
-            <mesh position={[0, w.h * 0.22, 0.12]} scale={[0.55, 0.18, 0.35]}>
-              <icosahedronGeometry args={[0.5, 0]} />
-              {lamb("#2e5a38")}
+            <mesh position={[-0.1, w.h * 0.28, 0.16]} scale={[0.6, 0.2, 0.4]}>
+              <icosahedronGeometry args={[0.42, 0]} />
+              {lamb("#356a40")}
             </mesh>
           ) : null}
         </group>
       ))}
-      {/* Broken shelves — uprights and fallen planks, no boxy primitives. */}
-      {[[-1.1, 0.3, 0.2], [0.9, -0.6, -0.4]].map(([dx, dz, lean], i) => (
-        <group key={`sh${i}`} position={[RUINS_AT.x + dx, y, RUINS_AT.z + dz]} rotation={[0, i * 0.8, lean]}>
-          {[-0.45, 0.45].map((px) => (
+      {/* Shelves with rows of book spines, plus one broken/leaning case. */}
+      {[[-1.15, 0.35, 0.08, 0], [0.95, -0.55, -0.12, 0.85]].map(([dx, dz, lean, yaw], i) => (
+        <group key={`sh${i}`} position={[RUINS_AT.x + dx, y, RUINS_AT.z + dz]} rotation={[0, yaw, lean]}>
+          {[-0.52, 0.52].map((px) => (
             <mesh key={px} position={[px, 0.7, 0]}>
-              <cylinderGeometry args={[0.06, 0.07, 1.4, 6]} />
+              <cylinderGeometry args={[0.055, 0.07, 1.4, 6]} />
               {lamb("#5a3a22", { kind: "wood" })}
             </mesh>
           ))}
-          {[0.35, 0.7, 1.05].map((py, k) => (
-            <mesh key={k} position={[0, py - (i === 1 && k === 2 ? 0.55 : 0), i === 1 && k === 2 ? 0.3 : 0]} rotation={[0, 0, i === 1 && k === 2 ? 0.9 : Math.PI / 2]}>
-              <cylinderGeometry args={[0.04, 0.04, 1.05, 6]} />
-              {lamb(k === 2 && i === 1 ? "#4a3020" : "#6a4a28", { kind: "wood" })}
-            </mesh>
+          {[0.32, 0.68, 1.04].map((py, k) => (
+            <group key={k} position={[0, py - (i === 1 && k === 2 ? 0.5 : 0), i === 1 && k === 2 ? 0.28 : 0]} rotation={[0, 0, i === 1 && k === 2 ? 0.95 : 0]}>
+              <mesh rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.04, 0.04, 1.12, 6]} />
+                {lamb(k === 2 && i === 1 ? "#4a3020" : "#6a4a28", { kind: "wood" })}
+              </mesh>
+              {i === 1 && k === 2 ? null : Array.from({ length: 8 }, (_, b) => (
+                <mesh key={b} position={[-0.42 + b * 0.12, 0.12, 0]} rotation={[0, 0, 0]}>
+                  <cylinderGeometry args={[0.035, 0.04, 0.2 + (b % 3) * 0.04, 6]} />
+                  {lamb(BOOK_COLS[(i + k + b) % BOOK_COLS.length]!, { kind: "wood" })}
+                </mesh>
+              ))}
+            </group>
           ))}
         </group>
       ))}
       {stacks.map((st, i) => (
         <group key={`st${i}`} position={[RUINS_AT.x + st.x, y, RUINS_AT.z + st.z]} rotation={[0, st.ry, 0]}>
           {Array.from({ length: st.n }, (_, k) => (
-            <mesh key={k} geometry={book} position={[0, 0.07 + k * 0.085, 0]} rotation={[0, k * 0.15, 0]} scale={[1, 1, 0.9 + (k % 3) * 0.08]}>
+            <mesh key={k} geometry={book} position={[0, 0.08 + k * 0.1, 0]} rotation={[0, k * 0.18, 0]} scale={[1.15, 1.15, 1 + (k % 3) * 0.1]}>
               {lamb(BOOK_COLS[(i + k) % BOOK_COLS.length]!, { kind: "wood" })}
             </mesh>
           ))}
