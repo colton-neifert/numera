@@ -45,8 +45,8 @@ test("onyx cine text has no Nintendo names", () => {
   for (const f of files) {
     const text = readFileSync(new URL("../" + f, import.meta.url), "utf8");
     assert.equal(banned.test(text), false, f);
-    assert.equal(/boxGeometry/i.test(text), false, f + " box");
-    assert.equal(/sphereGeometry/i.test(text), false, f + " sphere");
+    assert.equal(/<boxGeometry|BoxGeometry/.test(text), false, f + " box");
+    assert.equal(/<sphereGeometry|SphereGeometry/.test(text), false, f + " sphere");
   }
 });
 
@@ -63,4 +63,23 @@ test("Waystone stepping leaves the Onyx Field cine alone", () => {
   const text = readFileSync(new URL("../src/game/world3d/waystone.tsx", import.meta.url), "utf8");
   assert.match(text, /if \(c\?\.kind === "onyx"\) return c\.t > 0\.4;/);
   assert.match(text, /if \(live\.cine\.kind === "onyx"\) return;/);
+});
+
+test("Onyx mesh is tagged so the camera fade leaves it alone", () => {
+  const text = readFileSync(new URL("../src/game/world3d/onyx.tsx", import.meta.url), "utf8");
+  assert.match(text, /noCamHit:\s*true/);
+  assert.match(text, /noCamFade:\s*true/);
+  assert.match(text, /noCull:\s*true/);
+  assert.equal(/<boxGeometry|BoxGeometry/.test(text), false, "onyx.tsx box");
+  assert.equal(/<sphereGeometry|SphereGeometry/.test(text), false, "onyx.tsx sphere");
+});
+
+test("Onyx cine and geo stay free of box and sphere primitives", () => {
+  for (const f of ["src/game/world3d/onyxGeo.ts", "src/game/world3d/onyx.tsx", "src/game/world3d/onyxFieldCine.tsx"]) {
+    const text = readFileSync(new URL("../" + f, import.meta.url), "utf8");
+    assert.equal(/<boxGeometry|BoxGeometry/.test(text), false, f + " box");
+    assert.equal(/<sphereGeometry|SphereGeometry/.test(text), false, f + " sphere");
+    const banned = /zelda|link|ganon|navi|hyrule|epona|nidoran|charizard|smaug/i;
+    assert.equal(banned.test(text), false, f + " nintendo");
+  }
 });

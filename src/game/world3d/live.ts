@@ -891,6 +891,8 @@ export const live = {
   },
   /** Run 216: freeze Onyx cine time for screenshots. Session only, not saved. */
   onyxHold: false,
+  /** Run 217: side-on turntable camera for Onyx screenshots. Session only. */
+  onyxSide: false,
 
   /** Brief 20 phase 8: he came up the shaft on the Fire Jewel's stone (the Hollow plays the ride-up arrival). */
   liftArrive: false,
