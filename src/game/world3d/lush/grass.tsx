@@ -6,6 +6,7 @@ import { sfx } from "../../audio";
 import { spawnClippings } from "../longGrass";
 import { atmo, gfxLevel } from "./atmo";
 import { grassBlock, grassHug, landMul, sampleGrass, sampleH, seeded, vnoise } from "./grid";
+import { hideoutFootprint } from "../pipHideout";
 import { GROUND, groundShade, turfColor, turfTint, turfWarm } from "./palette";
 
 /**
@@ -212,6 +213,10 @@ function grassMaterial(t: Tier, u: Uniforms) {
         lp.xz += (away / max(dl, 0.001)) * push * 0.34 * hh;
         lp.y -= push * 0.16 * hh;
         vec3 transformed = lp + aOffset;
+        // Run 222: never let blades/flowers poke through Pip's hideout floor.
+        if (distance(aOffset.xz, vec2(-90.0, -145.0)) < 5.0) {
+          transformed = vec3(0.0, -80.0, 0.0);
+        }
         vLushH = hh; vLushRnd = aParams.w; vLushRoot = aRoot; vLushWorld = transformed; vLushPart = uv.x; vLushWarm = aParams.z;`,
       );
     sh.fragmentShader = sh.fragmentShader
@@ -263,6 +268,12 @@ type Tile = { mesh: THREE.Mesh; tx: number; tz: number; tier: Tier };
 const _col = new THREE.Color();
 const _mul: [number, number, number] = [1, 1, 1];
 
+function cullHideoutOffsets(off: Float32Array, n: number) {
+  for (let i = 0; i < n; i++) {
+    if (hideoutFootprint(off[i * 3]!, off[i * 3 + 2]!)) off[i * 3 + 1] = -40;
+  }
+}
+
 function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) {
   const rnd = seeded((tx * 73856093) ^ (tz * 19349663) ^ (t.id.charCodeAt(0) * 83492791));
   const x0 = tx * t.tile;
@@ -280,8 +291,8 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     const r1 = rnd();
     const r2 = rnd();
     const r3 = rnd();
-    // Run 221: keep meadow flowers out of Pip's hideout tree.
-    if (Math.hypot(x + 90, z + 145) < 3.5) continue;
+    // Run 222: fully exclude grass and flowers from Pip's hideout (and under the floor).
+    if (hideoutFootprint(x, z)) continue;
     if (!grassHug(x, z)) continue; // Run 177: open ground has no 3D blades
     let m = sampleGrass(x, z);
     if (m > 0) m *= grassBlock(x, z);
@@ -327,6 +338,7 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
   g.setAttribute("position", base.getAttribute("position"));
   g.setAttribute("normal", base.getAttribute("normal"));
   g.setAttribute("uv", base.getAttribute("uv"));
+  cullHideoutOffsets(off, n);
   g.setAttribute("aOffset", new THREE.InstancedBufferAttribute(off.subarray(0, n * 3), 3));
   g.setAttribute("aParams", new THREE.InstancedBufferAttribute(par.subarray(0, n * 4), 4));
   g.setAttribute("aRoot", new THREE.InstancedBufferAttribute(root.subarray(0, n * 3), 3));

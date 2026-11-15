@@ -9,6 +9,7 @@ import {
   treeToTower, lookoutWorld, doorWorld,
   hidePark, hideCam, canSkipHide, doorSwing, pushKnock, knockPairOk, knockPauseOk,
   openTrunkSolids, closedTrunkSolid, lookoutRect, onLookout, FAR_TOWER_AT,
+  hideoutFootprint, FOOTPRINT_R, FLOOR_R, FLOOR_Y,
 } from "../src/game/world3d/pipHideout.ts";
 
 test("hideout flags are new keys and do not collide", () => {
@@ -145,4 +146,46 @@ test("tree stays at the run214 woods spot", () => {
   assert.ok(TRUNK_R > 2.2);
   assert.ok(DOOR_Z > 2.4);
   assert.ok(LOOKOUT_OUT > 5);
+});
+
+test("hideout footprint covers the tree and floor, not the far meadow", () => {
+  assert.equal(hideoutFootprint(TREE_AT.x, TREE_AT.z), true);
+  assert.equal(hideoutFootprint(TREE_AT.x + 3.5, TREE_AT.z), true);
+  assert.equal(hideoutFootprint(TREE_AT.x + FOOTPRINT_R + 0.2, TREE_AT.z), false);
+  assert.equal(hideoutFootprint(0, 0), false);
+  assert.ok(FOOTPRINT_R > TRUNK_R);
+  assert.ok(FLOOR_R > 2.5 && FLOOR_R < 3.2, "floor should seal under the inner wall");
+  assert.ok(FLOOR_Y > 0.05 && FLOOR_Y < 0.4);
+});
+
+test("door cine at late t looks into the room, not at the door slab", () => {
+  const door = doorWorld();
+  const cam = hideCam(4, 2.4);
+  const lookToTree = Math.hypot(cam.lx - TREE_AT.x, cam.lz - TREE_AT.z);
+  const lookToDoor = Math.hypot(cam.lx - door.x, cam.lz - door.z);
+  assert.ok(lookToTree < TRUNK_R, "look should land inside the trunk, got " + lookToTree);
+  assert.ok(lookToTree < lookToDoor, "look should be closer to the room than the door");
+  const camToTree = Math.hypot(cam.x - TREE_AT.x, cam.z - TREE_AT.z);
+  assert.ok(camToTree > TRUNK_R, "camera stays outside the trunk");
+});
+
+test("hideout art is a warm lived-in room with recognizable props", () => {
+  const art = readFileSync(new URL("../src/game/world3d/pipHideoutArt.tsx", import.meta.url), "utf8");
+  for (const needle of [
+    "quiltTex", "rugTex", "windowTex", "glowDiscTex",
+    "HangingLantern", "RoundWindow", "SnackBasket", "DeskJournal",
+    "HatOnPeg", "pointLight", "FLOOR_R", "FLOOR_Y",
+  ]) {
+    assert.ok(art.includes(needle), "missing " + needle);
+  }
+  assert.match(art, /kind: "metal"/);
+  assert.match(art, /trapdoor|iron ring|pull ring/i);
+  const grass = readFileSync(new URL("../src/game/world3d/lush/grass.tsx", import.meta.url), "utf8");
+  const grid = readFileSync(new URL("../src/game/world3d/lush/grid.ts", import.meta.url), "utf8");
+  const woods = readFileSync(new URL("../src/game/world3d/darkWoods.tsx", import.meta.url), "utf8");
+  const life = readFileSync(new URL("../src/game/world3d/fieldLife.tsx", import.meta.url), "utf8");
+  assert.match(grass, /hideoutFootprint/);
+  assert.match(grid, /hideoutFootprint/);
+  assert.match(woods, /hideoutFootprint/);
+  assert.match(life, /hideoutFootprint/);
 });

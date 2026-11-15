@@ -2,6 +2,7 @@ import { JAIL_Z, KEEP_Z, TERRAIN_REV, VX, VZ, VR, fieldHeight, housePads, onStre
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, ellipseR } from "../ridgeData";
 import { LANDS, landW, riverU } from "../lands";
 import { waterU, creekU, waterSurfaceAt } from "./waterRuns";
+import { hideoutFootprint } from "../pipHideout";
 
 /** World metres per height-grid cell. Terrain, grass and flowers all sample this one grid so they agree. */
 export const CELL = 1.5;
@@ -154,6 +155,7 @@ function rocksNear(x: number, z: number) {
  * Open meadow stays the green ground texture alone (cheaper on iPad).
  */
 export function grassHug(x: number, z: number) {
+  if (hideoutFootprint(x, z)) return 0;
   for (const p of housePads()) {
     const d = Math.hypot(x - p.x, z - p.z) - Math.max(p.hx, p.hz);
     if (d < 2.4) return 1;
@@ -202,8 +204,8 @@ export function grassBlock(x: number, z: number) {
   const ws = waterSurfaceAt(x, z);
   if (ws != null && ws > sampleH(x, z) - 0.02) return 0;
   if (bare) for (const b of bare) if (Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz) return 0;
-  // Run 221: Pip's hideout tree — no meadow flowers through the floor.
-  if (Math.hypot(x + 90, z + 145) < 3.4) return 0;
+  // Run 222: fully exclude grass/flowers from Pip's hideout footprint.
+  if (hideoutFootprint(x, z)) return 0;
   const B = rocksNear(x, z);
   const ix = Math.floor(x / 8);
   const iz = Math.floor(z / 8);

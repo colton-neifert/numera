@@ -22,6 +22,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { payOnce, secretFound } from "./discovery";
 import { useGame } from "../store";
 import { sampleH } from "./lush/grid";
+import { hideoutFootprint } from "./pipHideout";
 
 const HEAD = flowerHeadGeo();
 const STEM = (() => {
@@ -38,6 +39,8 @@ function canPlant(x: number, z: number) {
   if (pathU(x, z) > 0.18) return false;
   if (waterU(x, z, 3) > 0) return false;
   if (Math.hypot(x - FAR_TOWER.x, z - FAR_TOWER.z) < 20) return false;
+  // Run 222: Pip's hideout floor must stay clear of meadow flowers.
+  if (hideoutFootprint(x, z)) return false;
   return true;
 }
 

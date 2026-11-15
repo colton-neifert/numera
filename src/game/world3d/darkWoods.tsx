@@ -24,6 +24,7 @@ import {
   HEART_ID, MAP_ID, FOX_HOMES, SQUIRREL_HOMES, OWL_PERCHES,
 } from "./darkWoodsData";
 import { PipHideTree } from "./pipHideoutArt";
+import { hideoutFootprint } from "./pipHideout";
 
 /** Soft radial disc used for fog sprites, ground shade, mushroom halos and door glow. */
 let SOFT_TEX: THREE.CanvasTexture | null = null;
@@ -188,6 +189,7 @@ function FallCarpet() {
       const z = WOODS_AT.z + Math.sin(a) * r;
       if (!inWoods(x, z, -0.5) || waterU(x, z, 2) > 0) continue;
       if (Math.hypot(x - HOUSE_AT.x, z - HOUSE_AT.z) < 3.5) continue;
+      if (hideoutFootprint(x, z)) continue;
       const s = 0.45 + rnd() * 0.55;
       out.push({
         x, y: heightAt(x, z) + 0.015, z,

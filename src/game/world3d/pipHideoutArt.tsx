@@ -18,7 +18,7 @@ import { setClimbRect, clearClimbRects } from "./ledgeClimb";
 import { TREE_AT } from "./darkWoodsData";
 import {
   HIDE_QUEST, HIDE_PAY, HIDE_JOURNAL, HIDE_LOOK, HIDE_LOOK_PAY,
-  TREE_YAW, TRUNK_R, TRUNK_H, DOOR_Y, DOOR_Z, DOOR_R, LOOKOUT_H, LOOKOUT_OUT,
+  TREE_YAW, TRUNK_R, TRUNK_H, FLOOR_R, FLOOR_Y, DOOR_Y, DOOR_Z, DOOR_R, LOOKOUT_H, LOOKOUT_OUT,
   DOOR_HINT, OPEN_HINT, KNOCK_NOTE, HATCH_HINT, JOURNAL_FROM, JOURNAL_LINES,
   treeToTower, treeLocal, lookDirLocal, lookoutWorld, ladderWorld, ladderYaw,
   doorWorld, pushKnock, openTrunkSolids, closedTrunkSolid, lookoutRect, onLookout,
@@ -27,12 +27,6 @@ import { startHideCine, hideDoorAngle } from "./pipHideoutCine";
 
 /** Door mesh taps set this; the tree useFrame consumes it as a knock. */
 export const hideDoorTap = { flagged: false };
-
-function journalBook() {
-  const g = new THREE.CylinderGeometry(0.13, 0.13, 0.3, 8);
-  g.rotateZ(Math.PI / 2);
-  return g;
-}
 
 function towerSketchTex() {
   const c = document.createElement("canvas");
@@ -90,62 +84,201 @@ function towerSketchTex() {
   return tex;
 }
 
-function Hat({ pos }: { pos: [number, number, number] }) {
+function quiltTex() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const ctx = c.getContext("2d")!;
+  const cols = ["#7a3a2a", "#c8a878", "#4a7a48", "#d8c4a0", "#8a5a2a", "#6a8a58"];
+  const s = 32;
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      ctx.fillStyle = cols[(x + y * 3) % cols.length]!;
+      ctx.fillRect(x * s, y * s, s, s);
+    }
+  }
+  ctx.strokeStyle = "rgba(80, 50, 30, 0.45)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 8; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * s, 0);
+    ctx.lineTo(i * s, 256);
+    ctx.moveTo(0, i * s);
+    ctx.lineTo(256, i * s);
+    ctx.stroke();
+  }
+  // a few running-stitch dashes
+  ctx.strokeStyle = "rgba(240, 220, 180, 0.7)";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 5]);
+  for (let i = 1; i < 8; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * s, 8);
+    ctx.lineTo(i * s, 248);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function rugTex() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#6a2e22";
+  ctx.fillRect(0, 0, 256, 256);
+  const rings = ["#8a4a32", "#d2b07a", "#5a2a1c", "#c89868", "#7a3a28"];
+  for (let i = 0; i < rings.length; i++) {
+    ctx.beginPath();
+    ctx.arc(128, 128, 118 - i * 20, 0, Math.PI * 2);
+    ctx.strokeStyle = rings[i]!;
+    ctx.lineWidth = 14;
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(128, 128, 16, 0, Math.PI * 2);
+  ctx.fillStyle = "#d2b07a";
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function windowTex() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(64, 78, 8, 64, 50, 70);
+  g.addColorStop(0, "#ffe8a0");
+  g.addColorStop(0.35, "#f0a050");
+  g.addColorStop(0.7, "#d06040");
+  g.addColorStop(1, "#6a3a80");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function glowDiscTex() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const ctx = c.getContext("2d")!;
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,220,140,1)");
+  g.addColorStop(0.35, "rgba(255,170,80,0.55)");
+  g.addColorStop(0.75, "rgba(255,120,40,0.12)");
+  g.addColorStop(1, "rgba(255,120,40,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function Apple({ pos, s = 1, col = "#c43a2a" }: { pos: [number, number, number]; s?: number; col?: string }) {
   return (
-    <group position={pos} rotation={[0.15, 0.4, 0.1]}>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.28, 0.3, 0.05, 12]} />
-        {lamb("#5a3a22", { kind: "wood" })}
+    <group position={pos} scale={s} rotation={[0.15 * s, s * 1.3, 0.1]}>
+      <mesh>
+        <icosahedronGeometry args={[0.09, 1]} />
+        {lamb(col)}
       </mesh>
-      <mesh position={[0, 0.14, 0]}>
-        <coneGeometry args={[0.18, 0.28, 10]} />
-        {lamb("#6a4024")}
+      <mesh position={[0, 0.1, 0]}>
+        <cylinderGeometry args={[0.01, 0.014, 0.07, 6]} />
+        {lamb("#3a2414", { kind: "wood" })}
       </mesh>
-      <mesh position={[0, 0.02, 0.22]} rotation={[0.6, 0, 0]}>
-        <cylinderGeometry args={[0.04, 0.05, 0.1, 8]} />
-        {lamb("#c8402a")}
+      <mesh position={[0.035, 0.09, 0]} rotation={[0, 0, 0.9]}>
+        <coneGeometry args={[0.035, 0.06, 6]} />
+        {lamb("#3a6a28")}
       </mesh>
     </group>
   );
 }
 
-function Snacks({ pos }: { pos: [number, number, number] }) {
+function SnackBasket({ pos }: { pos: [number, number, number] }) {
+  const pts = useMemo(() => [
+    new THREE.Vector2(0.04, 0),
+    new THREE.Vector2(0.16, 0.02),
+    new THREE.Vector2(0.2, 0.08),
+    new THREE.Vector2(0.19, 0.16),
+    new THREE.Vector2(0.17, 0.2),
+  ], []);
   return (
     <group position={pos}>
-      <mesh>
-        <icosahedronGeometry args={[0.11, 0]} />
-        {lamb("#c4402a")}
+      <mesh rotation={[0, 0.3, 0]}>
+        <latheGeometry args={[pts, 12]} />
+        {lamb("#8a5a30", { kind: "wood" })}
       </mesh>
-      <mesh position={[0.2, 0.02, 0.04]}>
-        <icosahedronGeometry args={[0.1, 0]} />
-        {lamb("#d05030")}
+      <mesh position={[0, 0.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.175, 0.018, 6, 14]} />
+        {lamb("#6a4020", { kind: "wood" })}
       </mesh>
-      <mesh position={[-0.2, 0.04, 0.06]} rotation={[0, 0, 0.4]}>
-        <cylinderGeometry args={[0.07, 0.08, 0.22, 8]} />
+      <mesh position={[0.12, 0.26, 0]} rotation={[0.2, 0.4, 1.2]}>
+        <cylinderGeometry args={[0.07, 0.08, 0.2, 8]} />
         {lamb("#d2b07a")}
       </mesh>
+      <mesh position={[0.12, 0.26, 0]} rotation={[0.2, 0.4, 1.2]}>
+        <cylinderGeometry args={[0.05, 0.06, 0.16, 8]} />
+        {lamb("#efe0b8")}
+      </mesh>
+      <Apple pos={[-0.06, 0.24, 0.04]} col="#c43a2a" />
+      <Apple pos={[0.05, 0.22, -0.06]} s={0.9} col="#d05030" />
+      <Apple pos={[-0.02, 0.28, -0.05]} s={0.8} col="#a83028" />
     </group>
   );
 }
 
-function CozyBed() {
+function CozyBed({ quilt }: { quilt: THREE.CanvasTexture }) {
   return (
-    <group position={[-1.25, 0.08, 0.15]} rotation={[0, 0.15, 0]}>
-      <mesh position={[0, 0.16, 0]}>
-        <cylinderGeometry args={[0.48, 0.52, 0.18, 10]} />
-        {lamb("#7a4a28", { kind: "wood" })}
+    <group position={[-1.15, FLOOR_Y, 0.15]} rotation={[0, 0.12, 0]}>
+      {([[-0.4, -0.7], [0.4, -0.7], [-0.4, 0.7], [0.4, 0.7]] as [number, number][]).map(([x, z], i) => (
+        <mesh key={i} position={[x, 0.22, z]}>
+          <cylinderGeometry args={[0.05, 0.06, 0.44, 8]} />
+          {lamb("#6a4024", { kind: "wood" })}
+        </mesh>
+      ))}
+      {[-0.4, 0.4].map((x) => (
+        <mesh key={`s${x}`} position={[x, 0.28, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.035, 0.035, 1.4, 8]} />
+          {lamb("#6a4024", { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.28, -0.7]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.035, 0.035, 0.86, 8]} />
+        {lamb("#6a4024", { kind: "wood" })}
       </mesh>
-      <mesh position={[0, 0.28, 0]} scale={[1.15, 0.45, 1.7]}>
-        <cylinderGeometry args={[0.42, 0.44, 0.22, 10]} />
-        {lamb("#c8b89a")}
+      <mesh position={[0, 0.28, 0.7]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.035, 0.035, 0.86, 8]} />
+        {lamb("#6a4024", { kind: "wood" })}
       </mesh>
-      <mesh position={[0, 0.38, 0.05]} scale={[1.05, 0.28, 1.5]}>
-        <cylinderGeometry args={[0.4, 0.42, 0.16, 10]} />
-        {lamb("#6a8a5a")}
+      {/* headboard */}
+      <mesh position={[0, 0.62, -0.78]}>
+        <cylinderGeometry args={[0.08, 0.1, 0.9, 10]} />
+        {lamb("#6a4024", { kind: "wood" })}
       </mesh>
-      <mesh position={[0.02, 0.48, -0.48]} scale={[1, 0.55, 0.7]}>
-        <icosahedronGeometry args={[0.22, 0]} />
+      <mesh position={[0, 0.95, -0.78]} rotation={[0, 0, Math.PI / 2]} scale={[0.35, 1, 1]}>
+        <cylinderGeometry args={[0.16, 0.16, 0.86, 10]} />
+        {lamb("#6a4024", { kind: "wood" })}
+      </mesh>
+      {/* mattress */}
+      <mesh position={[0, 0.4, 0.02]} scale={[1, 0.35, 1.7]}>
+        <cylinderGeometry args={[0.42, 0.44, 0.28, 12]} />
         {lamb("#efe4c8")}
+      </mesh>
+      {/* quilt */}
+      <mesh position={[0, 0.52, 0.12]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.9, 1.15]} />
+        <meshLambertMaterial map={quilt} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[-0.16, 0.58, -0.48]} rotation={[0.15, 0.2, -0.15]} scale={[1.05, 0.55, 0.75]}>
+        <icosahedronGeometry args={[0.2, 1]} />
+        {lamb("#f4ead4")}
+      </mesh>
+      <mesh position={[0.16, 0.56, -0.42]} rotation={[-0.1, -0.3, 0.1]} scale={[1, 0.5, 0.7]}>
+        <icosahedronGeometry args={[0.18, 1]} />
+        {lamb("#efe0c4")}
       </mesh>
     </group>
   );
@@ -153,28 +286,163 @@ function CozyBed() {
 
 function Hatch() {
   return (
-    <group position={[0.1, 0.1, -1.15]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.58, 0.58, 0.08, 12]} />
+    <group position={[0.15, FLOOR_Y + 0.04, -1.2]}>
+      <mesh>
+        <cylinderGeometry args={[0.66, 0.66, 0.06, 14]} />
         {lamb("#3a2414", { kind: "wood" })}
       </mesh>
-      <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0.4]}>
-        <cylinderGeometry args={[0.46, 0.46, 0.06, 12]} />
-        {lamb("#5a3a20", { kind: "wood" })}
-      </mesh>
-      {[-0.16, 0, 0.16].map((x) => (
-        <mesh key={x} position={[x, 0.07, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.03, 0.03, 0.85, 6]} />
-          {lamb("#6a4a28", { kind: "wood" })}
+      {[-0.4, -0.2, 0, 0.2, 0.4].map((x, i) => (
+        <mesh key={i} position={[x, 0.08, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.32]}>
+          <cylinderGeometry args={[0.1, 0.1, 1.2, 8]} />
+          {lamb(i % 2 ? "#8a5a30" : "#4a2e18", { kind: "wood" })}
         </mesh>
       ))}
-      <mesh position={[0, 0.14, 0.28]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.09, 0.025, 8, 12]} />
-        {lamb("#c8a060")}
+      {/* iron hinges */}
+      {[-0.22, 0.22].map((x) => (
+        <mesh key={`h${x}`} position={[x, 0.08, -0.5]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.028, 0.028, 0.18, 8]} />
+          {lamb("#2c2c32", { kind: "metal" })}
+        </mesh>
+      ))}
+      {/* iron pull ring */}
+      <mesh position={[0, 0.12, 0.28]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.11, 0.022, 8, 14]} />
+        {lamb("#2c2c32", { kind: "metal" })}
       </mesh>
     </group>
   );
 }
+
+function DeskJournal() {
+  return (
+    <group position={[1.15, FLOOR_Y, 0.45]}>
+      {([[-0.28, -0.16], [0.28, -0.16], [-0.28, 0.16], [0.28, 0.16]] as [number, number][]).map(([x, z], i) => (
+        <mesh key={i} position={[x, 0.34, z]}>
+          <cylinderGeometry args={[0.035, 0.04, 0.68, 8]} />
+          {lamb("#5a3a22", { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.7, 0]}>
+        <cylinderGeometry args={[0.42, 0.44, 0.07, 12]} />
+        {lamb("#7a4e2c", { kind: "wood" })}
+      </mesh>
+      {/* leather journal, clearly a book */}
+      <group position={[0.02, 0.775, 0.02]} rotation={[0, 0.45, 0]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} scale={[0.18, 1, 1]}>
+          <cylinderGeometry args={[0.16, 0.16, 0.3, 12]} />
+          {lamb("#6a2a1c", { kind: "leather" })}
+        </mesh>
+        <mesh position={[0.01, 0.02, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.14, 1, 1]}>
+          <cylinderGeometry args={[0.145, 0.145, 0.26, 12]} />
+          {lamb("#f3e6c4")}
+        </mesh>
+        <mesh position={[-0.14, 0.01, 0]}>
+          <cylinderGeometry args={[0.03, 0.03, 0.3, 8]} />
+          {lamb("#5a2014", { kind: "leather" })}
+        </mesh>
+        <mesh position={[0.04, 0.035, 0]} rotation={[0.12, 0, Math.PI / 2]} scale={[0.16, 1, 1]}>
+          <cylinderGeometry args={[0.15, 0.15, 0.28, 12]} />
+          {lamb("#7a3220", { kind: "leather" })}
+        </mesh>
+      </group>
+      {/* little candle on the desk */}
+      <mesh position={[-0.22, 0.8, 0.12]}>
+        <cylinderGeometry args={[0.035, 0.04, 0.14, 8]} />
+        {lamb("#f4ead4")}
+      </mesh>
+      <mesh position={[-0.22, 0.92, 0.12]}>
+        <coneGeometry args={[0.03, 0.12, 8]} />
+        <meshBasicMaterial color="#ffc060" toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function HatOnPeg() {
+  return (
+    <group position={[2.28, 1.55, 1.18]}>
+      <mesh position={[0.12, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.03, 0.035, 0.28, 8]} />
+        {lamb("#5a3a22", { kind: "wood" })}
+      </mesh>
+      <group position={[-0.02, -0.08, 0]} rotation={[0.55, 0.2, 0.15]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.26, 0.28, 0.045, 14]} />
+          {lamb("#5a3a22", { kind: "wood" })}
+        </mesh>
+        <mesh position={[0, 0.13, 0]}>
+          <coneGeometry args={[0.16, 0.26, 12]} />
+          {lamb("#6a4024")}
+        </mesh>
+        <mesh position={[0, 0.02, 0]}>
+          <torusGeometry args={[0.155, 0.025, 8, 14]} />
+          {lamb("#c8402a")}
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+function RoundWindow({ tex }: { tex: THREE.CanvasTexture }) {
+  // Punched through the +X wall, sunset glass facing into the room.
+  const x = 2.48;
+  const y = 1.58;
+  const z = -0.45;
+  return (
+    <group position={[x, y, z]} rotation={[0, -Math.PI / 2, 0]}>
+      <mesh>
+        <torusGeometry args={[0.4, 0.06, 8, 18]} />
+        {lamb("#4a3018", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, 0, -0.06]}>
+        <circleGeometry args={[0.37, 18]} />
+        <meshBasicMaterial map={tex} color="#ffc090" toneMapped={false} side={THREE.DoubleSide} />
+      </mesh>
+      {/* sash */}
+      <mesh>
+        <cylinderGeometry args={[0.018, 0.018, 0.66, 8]} />
+        {lamb("#3a2414", { kind: "wood" })}
+      </mesh>
+      <mesh rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.018, 0.018, 0.66, 8]} />
+        {lamb("#3a2414", { kind: "wood" })}
+      </mesh>
+    </group>
+  );
+}
+
+function HangingLantern() {
+  return (
+    <group position={[0.05, 2.05, 0.15]}>
+      <mesh position={[0, 0.28, 0]}>
+        <cylinderGeometry args={[0.015, 0.015, 0.5, 6]} />
+        {lamb("#4a3018", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, 0.06, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.1, 0.018, 8, 12]} />
+        {lamb("#c8a060", { kind: "metal" })}
+      </mesh>
+      <mesh>
+        <cylinderGeometry args={[0.11, 0.13, 0.28, 10]} />
+        <meshBasicMaterial color="#ffc878" transparent opacity={0.85} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0.16, 0]}>
+        <cylinderGeometry args={[0.13, 0.1, 0.06, 10]} />
+        {lamb("#5a3a22", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, -0.16, 0]}>
+        <cylinderGeometry args={[0.1, 0.12, 0.05, 10]} />
+        {lamb("#5a3a22", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, -0.02, 0]}>
+        <coneGeometry args={[0.04, 0.14, 8]} />
+        <meshBasicMaterial color="#ffe090" toneMapped={false} />
+      </mesh>
+      <pointLight color="#ffb06a" intensity={1.85} distance={6.5} decay={2} />
+    </group>
+  );
+}
+
 
 function RopeLadder() {
   const d = lookDirLocal();
@@ -291,59 +559,74 @@ function Door({ hingeRef }: { hingeRef: RefObject<THREE.Group | null> }) {
   );
 }
 
-function Interior({ tex }: { tex: THREE.CanvasTexture }) {
+function Interior({ tex, quilt, rug, win, glow, open }: {
+  tex: THREE.CanvasTexture;
+  quilt: THREE.CanvasTexture;
+  rug: THREE.CanvasTexture;
+  win: THREE.CanvasTexture;
+  glow: THREE.CanvasTexture;
+  open: boolean;
+}) {
   return (
     <group>
-      <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[TRUNK_R - 0.35, 16]} />
-        {lamb("#6a4a2c", { kind: "wood" })}
+      {/* solid floor plug + skirt so turf and flowers cannot poke through */}
+      <mesh position={[0, FLOOR_Y - 1.0, 0]}>
+        <cylinderGeometry args={[FLOOR_R, FLOOR_R + 0.12, 2.0, 16]} />
+        {lamb("#5a3a22", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, FLOOR_Y + 0.03, 0]}>
+        <cylinderGeometry args={[FLOOR_R, FLOOR_R, 0.08, 16]} />
+        {lamb("#8a5a32", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, FLOOR_Y + 0.05, 0.15]} rotation={[-Math.PI / 2, 0, 0.2]}>
+        <circleGeometry args={[1.05, 20]} />
+        <meshLambertMaterial map={rug} />
       </mesh>
       <mesh position={[0, TRUNK_H * 0.42, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.55, TRUNK_R - 0.3, 16]} />
-        {lamb("#3a2818", { kind: "wood" })}
+        {lamb("#5a3a24", { kind: "wood" })}
       </mesh>
-      <CozyBed />
+      <CozyBed quilt={quilt} />
       <Hatch />
-      <group position={[1.05, 0.42, 0.35]}>
+      <DeskJournal />
+      <SnackBasket pos={[1.35, FLOOR_Y, -0.45]} />
+      <HatOnPeg />
+      {/* tower drawing, pinned at eye level, facing into the room */}
+      <group position={[0.35, 1.52, -2.72]}>
         <mesh>
-          <cylinderGeometry args={[0.22, 0.28, 0.7, 8]} />
+          <cylinderGeometry args={[0.02, 0.02, 1.15, 10]} />
           {lamb("#5a3a22", { kind: "wood" })}
         </mesh>
-        <mesh position={[0, 0.46, 0.02]} rotation={[0.1, 0.4, 0.08]}>
-          <cylinderGeometry args={[0.16, 0.16, 0.38, 8]} />
-          {lamb("#7a2e24", { kind: "wood" })}
+        <mesh rotation={[0, 0, Math.PI / 2]} scale={[0.7, 1, 1]}>
+          <cylinderGeometry args={[0.02, 0.02, 0.95, 10]} />
+          {lamb("#5a3a22", { kind: "wood" })}
         </mesh>
-        <mesh position={[0, 0.52, 0.02]} rotation={[0.1, 0.4, 0.08]}>
-          <cylinderGeometry args={[0.13, 0.13, 0.32, 8]} />
-          {lamb("#e8d7b0")}
+        <mesh position={[0, 0, 0.03]}>
+          <planeGeometry args={[0.86, 1.08]} />
+          <meshBasicMaterial map={tex} toneMapped={false} />
+        </mesh>
+        <mesh position={[0, 0.52, 0.06]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.035, 0.04, 0.06, 8]} />
+          {lamb("#c8a060")}
         </mesh>
       </group>
-      <mesh position={[0.15, 1.55, -TRUNK_R + 0.42]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[0.7, 0.88]} />
-        <meshBasicMaterial map={tex} toneMapped={false} />
-      </mesh>
-      <Hat pos={[1.55, 1.55, 0.85]} />
-      <mesh position={[1.55, 1.15, 0.85]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.03, 0.03, 0.28, 6]} />
-        {lamb("#4a3018", { kind: "wood" })}
-      </mesh>
-      <mesh position={[1.45, 0.95, -0.45]} rotation={[0, 0.4, 0]}>
-        <cylinderGeometry args={[0.18, 0.2, 0.08, 10]} />
-        {lamb("#5a3a22", { kind: "wood" })}
-      </mesh>
-      <Snacks pos={[1.45, 1.12, -0.45]} />
-      <mesh position={[-0.15, 0.95, 1.4]}>
-        <cylinderGeometry args={[0.05, 0.06, 0.16, 8]} />
-        {lamb("#6a4a28", { kind: "wood" })}
-      </mesh>
-      <mesh position={[-0.15, 1.12, 1.4]}>
-        <coneGeometry args={[0.05, 0.16, 8]} />
-        <meshBasicMaterial color="#ffc060" toneMapped={false} />
-      </mesh>
+      <RoundWindow tex={win} />
+      <HangingLantern />
       <RopeLadder />
+      {open ? (
+        <>
+          <sprite position={[0, 1.15, DOOR_Z - 0.85]} scale={[1.15, 1.35, 1]}>
+            <spriteMaterial map={glow} color="#ffc878" transparent depthWrite={false} opacity={0.5} toneMapped={false} fog={false} />
+          </sprite>
+          <sprite position={[0, 0.55, DOOR_Z - 0.35]} scale={[0.9, 0.7, 1]}>
+            <spriteMaterial map={glow} color="#ffd090" transparent depthWrite={false} opacity={0.4} toneMapped={false} fog={false} />
+          </sprite>
+        </>
+      ) : null}
     </group>
   );
 }
+
 
 function BarkNote() {
   return (
@@ -366,7 +649,17 @@ export function PipHideTree() {
   const nearBanner = useRef(false);
   const lookPaid = useRef(false);
   const tex = useMemo(() => towerSketchTex(), []);
-  useEffect(() => () => tex.dispose(), [tex]);
+  const quilt = useMemo(() => quiltTex(), []);
+  const rug = useMemo(() => rugTex(), []);
+  const win = useMemo(() => windowTex(), []);
+  const glow = useMemo(() => glowDiscTex(), []);
+  useEffect(() => () => {
+    tex.dispose();
+    quilt.dispose();
+    rug.dispose();
+    win.dispose();
+    glow.dispose();
+  }, [tex, quilt, rug, win, glow]);
 
   useEffect(() => {
     const L = ladderWorld();
@@ -412,9 +705,9 @@ export function PipHideTree() {
     const dDoor = Math.hypot(live.x - door.x, live.z - door.z);
     const note = treeLocal(1.05, DOOR_Z + 0.15);
     const dNote = Math.hypot(live.x - note.x, live.z - note.z);
-    const journal = treeLocal(1.05, 0.35);
+    const journal = treeLocal(1.15, 0.45);
     const dJournal = Math.hypot(live.x - journal.x, live.z - journal.z);
-    const hatch = treeLocal(0.1, -1.15);
+    const hatch = treeLocal(0.15, -1.2);
     const dHatch = Math.hypot(live.x - hatch.x, live.z - hatch.z);
     const inside = Math.hypot(live.x - TREE_AT.x, live.z - TREE_AT.z) < TRUNK_R - 0.2 && openNow;
 
@@ -472,8 +765,9 @@ export function PipHideTree() {
     }
   });
 
+  // Three.js cylinder: theta 0 is +Z (x=r sin θ, z=r cos θ). Gap of 1.05 rad is the door at local +Z.
   const openTheta = 2 * Math.PI - 1.05;
-  const thetaStart = Math.PI / 2 + 0.52;
+  const thetaStart = 0.525;
   const g = useMemo(() => new THREE.CylinderGeometry(2.35, 3.15, TRUNK_H, 14, 1, true, 0, Math.PI * 2), []);
   const gOpen = useMemo(() => new THREE.CylinderGeometry(2.35, 3.15, TRUNK_H, 14, 1, true, thetaStart, openTheta), []);
   const innerClosed = useMemo(() => new THREE.CylinderGeometry(2.22, 2.95, TRUNK_H - 0.2, 14, 1, true), []);
@@ -487,8 +781,8 @@ export function PipHideTree() {
       {[0, 1, 2, 3, 4, 5].map((i) => {
         const a = (i / 6) * Math.PI * 2 + 0.2;
         return (
-          <mesh key={i} position={[Math.sin(a) * 2.4, 0.35, Math.cos(a) * 2.4]} rotation={[0.7, a, 0]}>
-            <cylinderGeometry args={[0.28, 0.55, 2.1, 8]} />
+          <mesh key={i} position={[Math.sin(a) * 3.55, 0.05, Math.cos(a) * 3.55]} rotation={[1.15, a, 0]}>
+            <cylinderGeometry args={[0.22, 0.42, 1.7, 8]} />
             {lamb("#3a2818", { kind: "wood" })}
           </mesh>
         );
@@ -497,7 +791,7 @@ export function PipHideTree() {
         {lamb("#4a3220", { kind: "wood", side: THREE.DoubleSide })}
       </mesh>
       <mesh position={[0, TRUNK_H / 2, 0]} geometry={opened ? innerOpen : innerClosed}>
-        {lamb("#5a3a24", { kind: "wood", side: THREE.DoubleSide, emissive: "#3a2414", emit: 0.22 })}
+        {lamb("#6a4a30", { kind: "wood", side: THREE.DoubleSide, emissive: "#4a2a12", emit: 0.38 })}
       </mesh>
       {[
         [1.6, 8.4, -0.4, 0.5, 0.9, 3.6],
@@ -532,7 +826,7 @@ export function PipHideTree() {
       </mesh>
       <Door hingeRef={hingeRef} />
       <BarkNote />
-      <Interior tex={tex} />
+      <Interior tex={tex} quilt={quilt} rug={rug} win={win} glow={glow} open={opened} />
       <LookoutDeck />
       <mesh position={[0.15, 3.4, 3.0]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.18, 0.22, 0.2, 10]} />

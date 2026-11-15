@@ -19,6 +19,9 @@ export const DOOR_Z = 3.22;
 export const DOOR_R = 0.72;
 export const LOOKOUT_H = 9.7;
 export const LOOKOUT_OUT = 6.15;
+export const FOOTPRINT_R = 5.0;
+export const FLOOR_R = 3.02;
+export const FLOOR_Y = 0.12;
 export const FAR_TOWER_AT = { x: -40, z: -24 };
 
 export const HIDE_TIMING = {
@@ -103,18 +106,23 @@ export function hidePark() {
   return { x: d.x, z: d.z, yaw: Math.atan2(-(door.x - d.x), -(door.z - d.z)) };
 }
 
+/** True under the hideout trunk and a little past the roots — no meadow grass or flowers. */
+export function hideoutFootprint(x: number, z: number, r = FOOTPRINT_R) {
+  return Math.hypot(x - TREE_AT.x, z - TREE_AT.z) < r;
+}
+
 export function hideCam(ground: number, t: number) {
-  const door = doorWorld();
   const u = Math.max(0, Math.min(1, t / 2.4));
   const ease = u * u * (3 - 2 * u);
-  const cam = treeLocal(-2.35 - 0.2 * ease, DOOR_Z + 5.6 - 1.1 * ease);
-  const look = treeLocal(0.15, DOOR_Z - 0.6 * ease);
+  // Stand on-axis in front of the door, then ease closer so the lit room is in frame.
+  const cam = treeLocal(0.08, DOOR_Z + 4.7 - 1.15 * ease);
+  const look = treeLocal(0.15, DOOR_Z - 0.35 - 2.15 * ease);
   return {
     x: cam.x,
-    y: ground + 2.05 + 0.25 * ease,
+    y: ground + 1.46 + 0.06 * ease,
     z: cam.z,
     lx: look.x,
-    ly: ground + 1.35,
+    ly: ground + 1.08,
     lz: look.z,
   };
 }
