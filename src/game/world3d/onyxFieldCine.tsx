@@ -37,22 +37,24 @@ function softTex() {
   return t;
 }
 
-function fireTex(kind: "core" | "wisp") {
+function fireTex(kind: "core" | "wisp" | "glow") {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const ctx = c.getContext("2d")!;
-  const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+  const g = ctx.createRadialGradient(64, 64, 1, 64, 64, 64);
   if (kind === "core") {
-    // Opaque dark violet so the lower column reads on both the dragon and the sky.
-    g.addColorStop(0, "rgba(52, 16, 110, 1)");
-    g.addColorStop(0.22, "rgba(36, 10, 82, 0.95)");
-    g.addColorStop(0.5, "rgba(24, 6, 58, 0.7)");
-    g.addColorStop(0.82, "rgba(14, 4, 36, 0.22)");
-    g.addColorStop(1, "rgba(8, 2, 20, 0)");
+    // Smooth falloff so many overlapping sprites melt into one stream (no visible circle edges).
+    g.addColorStop(0, "rgba(46, 14, 100, 0.8)");
+    g.addColorStop(0.35, "rgba(34, 10, 78, 0.55)");
+    g.addColorStop(0.7, "rgba(20, 6, 48, 0.18)");
+    g.addColorStop(1, "rgba(10, 2, 24, 0)");
+  } else if (kind === "glow") {
+    g.addColorStop(0, "rgba(190, 130, 255, 0.85)");
+    g.addColorStop(0.4, "rgba(130, 70, 230, 0.35)");
+    g.addColorStop(1, "rgba(60, 20, 140, 0)");
   } else {
-    g.addColorStop(0, "rgba(48, 16, 110, 0.55)");
-    g.addColorStop(0.35, "rgba(28, 8, 70, 0.28)");
-    g.addColorStop(0.7, "rgba(14, 4, 36, 0.1)");
+    g.addColorStop(0, "rgba(48, 16, 110, 0.45)");
+    g.addColorStop(0.45, "rgba(28, 8, 70, 0.2)");
     g.addColorStop(1, "rgba(4, 0, 12, 0)");
   }
   ctx.fillStyle = g;
@@ -215,6 +217,7 @@ function camAt(t: number, p: Pose, landY: number) {
 function canStart() {
   if ((useGame.getState().quests ?? {})[ONYX_QUEST] === 1) return false;
   if (live.cine) return false;
+  if (live.storyOpen || live.storybook) return false;
   if (!onyxRealmOk(live.realm)) return false;
   if (live.house || live.dungeon || live.warp || live.roomWarp || live.realmWarp) return false;
   return true;
@@ -231,28 +234,32 @@ const BUBBLE_SIZE = { w: 8.5, h: 2.65 };
 const _bubblePos = new THREE.Vector3();
 const _shotCam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
 
+/** Run 220: fire path point at u (0 mouth .. 1 tip): out of the jaws, then arcing up with the head. */
+function firePoint(wp: THREE.Vector3, wq: THREE.Quaternion, u: number, out: THREE.Vector3) {
+  const dir = _fireDir.set(0, 0.12 + u * 0.85, 1).applyQuaternion(wq).normalize();
+  const along = u * 7.2 - 0.12;
+  return out.copy(wp).addScaledVector(dir, along);
+}
+const _fireDir = new THREE.Vector3();
+const _fa = new THREE.Vector3();
+const _fb = new THREE.Vector3();
+const _camInv = new THREE.Quaternion();
+const _spin = new THREE.Quaternion();
+const _zAxis = new THREE.Vector3(0, 0, 1);
+
+/** Many small overlapping billboards, stretched along the stream's direction, so it reads as one flowing stream. */
 function DarkFire({ fireRef, origin }: { fireRef: MutableRefObject<number>; origin: MutableRefObject<THREE.Group | null> }) {
   const core = useRef<THREE.InstancedMesh>(null);
+  const glow = useRef<THREE.InstancedMesh>(null);
   const wisp = useRef<THREE.InstancedMesh>(null);
-  const nCore = 36;
-  const nWisp = 24;
+  const nCore = 110;
+  const nGlow = 80;
+  const nWisp = 30;
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const coreTex = useMemo(() => fireTex("core"), []);
+  const glowTex = useMemo(() => fireTex("glow"), []);
   const wispTex = useMemo(() => fireTex("wisp"), []);
-  useEffect(() => () => { coreTex.dispose(); wispTex.dispose(); }, [coreTex, wispTex]);
-  const coreSeeds = useMemo(() => Array.from({ length: nCore }, (_, i) => ({
-    a: i * 0.71,
-    u0: Math.pow(i / (nCore - 1), 1.8) * 0.55,
-    w: 0.12 + (i % 5) * 0.02,
-    spin: (i % 2 === 0 ? 1 : -1) * (0.3 + (i % 4) * 0.08),
-    pin: i < 12,
-  })), []);
-  const wispSeeds = useMemo(() => Array.from({ length: nWisp }, (_, i) => ({
-    a: i * 0.83 + 0.4,
-    u0: 0.35 + Math.pow(i / (nWisp - 1), 1.15) * 0.65,
-    w: 0.16 + (i % 6) * 0.025,
-    spin: (i % 2 === 0 ? 1 : -1) * (0.45 + (i % 5) * 0.1),
-  })), []);
+  useEffect(() => () => { coreTex.dispose(); glowTex.dispose(); wispTex.dispose(); }, [coreTex, glowTex, wispTex]);
 
   useFrame(({ camera, clock }) => {
     const on = fireRef.current;
@@ -265,65 +272,59 @@ function DarkFire({ fireRef, origin }: { fireRef: MutableRefObject<number>; orig
       src.getWorldQuaternion(wq);
     }
     const t = clock.elapsedTime;
-    const place = (
-      mesh: THREE.InstancedMesh | null,
-      seeds: { a: number; u0: number; w: number; spin: number; pin?: boolean }[],
-      mode: "core" | "wisp",
-    ) => {
+    _camInv.copy(camera.quaternion).invert();
+    const place = (mesh: THREE.InstancedMesh | null, n: number, mode: "core" | "glow" | "wisp") => {
       if (!mesh) return;
       mesh.visible = on > 0.15;
       if (!mesh.visible) return;
-      for (let i = 0; i < seeds.length; i++) {
-        const s = seeds[i]!;
-        const u = s.pin ? (i / 12) * 0.1 : (s.u0 + (t * s.w * 0.1)) % 1;
-        const dir = new THREE.Vector3(0, 0.12 + u * 0.85, 1).applyQuaternion(wq).normalize();
-        const along = s.pin ? 0.08 + u * 0.7 : (mode === "core" ? 0.15 + u * 4.2 : 2.0 + u * 6.0);
-        const rad = s.pin ? 0.03 : (mode === "core" ? 0.04 + u * u * 0.28 : 0.12 + u * 0.55);
-        const swirl = s.a + u * s.spin;
-        dummy.position.set(
-          wp.x + dir.x * along + Math.cos(swirl) * rad,
-          wp.y + dir.y * along,
-          wp.z + dir.z * along + Math.sin(swirl) * rad,
-        );
-        const sz = mode === "core"
-          ? (s.pin ? 0.55 : 0.72 - u * 0.18) * (0.95 + on * 0.15)
-          : (0.7 + u * 0.35) * (0.75 + on * 0.2);
-        dummy.scale.set(sz, sz * (1.1 + u * 0.35), 1);
-        dummy.quaternion.copy(camera.quaternion);
+      const span = mode === "glow" ? 0.62 : mode === "wisp" ? 0.55 : 1;
+      const start = mode === "wisp" ? 0.45 : 0;
+      for (let i = 0; i < n; i++) {
+        // Evenly spaced and flowing outward, so neighbours always overlap.
+        const u = start + (((i / n) + t * 0.45) % 1) * span;
+        firePoint(wp, wq, u, _fa);
+        firePoint(wp, wq, Math.min(1, u + 0.02), _fb);
+        // Small wobble so the edge flickers instead of looking like a tube.
+        const wobAmp = (mode === "glow" ? 0.015 : 0.03) + u * (mode === "glow" ? 0.08 : 0.16);
+        const wob = Math.sin(t * 9 + i * 1.7) * wobAmp;
+        const wob2 = Math.cos(t * 7.3 + i * 2.3) * wobAmp;
+        dummy.position.set(_fa.x + wob, _fa.y + wob2 * 0.6, _fa.z + wob2);
+        // Stretch along the stream's on-screen direction.
+        const tan = _fb.sub(_fa).applyQuaternion(_camInv);
+        const ang = Math.atan2(tan.y, tan.x) - Math.PI / 2;
+        _spin.setFromAxisAngle(_zAxis, ang);
+        dummy.quaternion.copy(camera.quaternion).multiply(_spin);
+        const flick = 0.85 + 0.15 * Math.sin(t * 13 + i * 0.9);
+        let w: number;
+        if (mode === "core") w = (0.32 + u * 0.75) * flick;
+        else if (mode === "glow") w = (0.16 + u * 0.32) * flick;
+        else w = (0.9 + u * 0.9) * flick;
+        const stretch = mode === "wisp" ? 1.4 : 2.3;
+        const k = 0.9 + on * 0.1;
+        dummy.scale.set(w * k, w * stretch * k, 1);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
     };
-    place(core.current, coreSeeds, "core");
-    place(wisp.current, wispSeeds, "wisp");
+    place(core.current, nCore, "core");
+    place(glow.current, nGlow, "glow");
+    place(wisp.current, nWisp, "wisp");
   });
 
   return (
     <group userData={{ noCull: true, noCamHit: true, noCamFade: true }}>
-      <instancedMesh ref={core} args={[undefined, undefined, nCore]} frustumCulled={false}>
+      <instancedMesh ref={wisp} args={[undefined, undefined, nWisp]} frustumCulled={false} renderOrder={10}>
         <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial
-          map={coreTex}
-          color="#4a1880"
-          transparent
-          depthWrite={false}
-          depthTest={false}
-          toneMapped={false}
-          fog={false}
-        />
+        <meshBasicMaterial map={wispTex} color="#3a1a70" transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
       </instancedMesh>
-      <instancedMesh ref={wisp} args={[undefined, undefined, nWisp]} frustumCulled={false}>
+      <instancedMesh ref={core} args={[undefined, undefined, nCore]} frustumCulled={false} renderOrder={11}>
         <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial
-          map={wispTex}
-          color="#2a1460"
-          transparent
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-          toneMapped={false}
-          fog={false}
-        />
+        <meshBasicMaterial map={coreTex} color="#4a1880" transparent depthWrite={false} depthTest={false} toneMapped={false} fog={false} />
+      </instancedMesh>
+      <instancedMesh ref={glow} args={[undefined, undefined, nGlow]} frustumCulled={false} renderOrder={12}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial map={glowTex} color="#b070ff" transparent depthWrite={false} depthTest={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
       </instancedMesh>
     </group>
   );

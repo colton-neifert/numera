@@ -119,8 +119,7 @@ test("dark fire starts in the open jaw and arcs forward then up", () => {
   assert.match(tsx, /mouthRef.*position=\{\[0, 0\.05, 0\.70\]\}/);
   const fire = readFileSync(new URL("../src/game/world3d/onyxFieldCine.tsx", import.meta.url), "utf8");
   assert.match(fire, /0, 0\.12 \+ u \* 0\.85, 1/);
-  assert.match(fire, /s\.pin/);
-  assert.match(fire, /Math\.pow\(i \/ \(nCore - 1\), 1\.8\)/);
+  assert.match(fire, /firePoint/);
   assert.match(fire, /#4a1880/);
   assert.match(fire, /fireTex\("core"\)/);
 });
@@ -156,4 +155,13 @@ test("speech bubbles stay inside the camera safe area on wide and iPad aspects",
   const halfH = Math.tan((50 * Math.PI) / 360) * dist;
   const top = ndc.y + (2.65 * 0.5) / halfH;
   assert.ok(top <= 0.95, "same-vector bubble top off screen: " + top);
+});
+
+test("dark fire is a dense stretched stream, not a few separate balls", () => {
+  const fire = readFileSync(new URL("../src/game/world3d/onyxFieldCine.tsx", import.meta.url), "utf8");
+  const n = Number(/const nCore = (\d+)/.exec(fire)?.[1] ?? 0);
+  assert.ok(n >= 80, "many overlapping core sprites, got " + n);
+  assert.match(fire, /stretch/);
+  assert.match(fire, /flick/);
+  assert.match(fire, /fireTex\("glow"\)/);
 });

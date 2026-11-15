@@ -630,18 +630,25 @@ function SleepyOwl() {
         <icosahedronGeometry args={[0.22, 1]} />
         {lamb("#6a5a40")}
       </mesh>
-      <mesh position={[0, 0.02, 0.14]} scale={[0.85, 0.7, 0.55]}>
-        <icosahedronGeometry args={[0.14, 0]} />
-        {lamb("#efe6d0")}
+      {/* Run 220: a pale heart-shaped face disc with sleepy closed eyes, so the owl reads from the meet camera. */}
+      <mesh position={[0, 0.04, 0.17]} scale={[1.05, 0.95, 0.35]}>
+        <icosahedronGeometry args={[0.15, 1]} />
+        {lamb("#f2e8d2")}
       </mesh>
-      {[-0.07, 0.07].map((lx) => (
-        <mesh key={lx} position={[lx, 0.08, 0.18]} scale={[1, 0.32, 1]}>
-          <icosahedronGeometry args={[0.055, 0]} />
-          {lamb("#2a2018")}
+      {[-1, 1].map((sd) => (
+        <mesh key={`eye${sd}`} position={[sd * 0.065, 0.07, 0.225]} rotation={[0, 0, Math.PI]}>
+          <torusGeometry args={[0.04, 0.012, 4, 10, Math.PI]} />
+          <meshBasicMaterial color="#1a120a" />
         </mesh>
       ))}
-      <mesh position={[0, 0.0, 0.22]} rotation={[Math.PI / 2, 0, 0]}>
-        <coneGeometry args={[0.035, 0.08, 5]} />
+      {[-1, 1].map((sd) => (
+        <mesh key={`tuft${sd}`} position={[sd * 0.12, 0.22, 0.02]} rotation={[0, 0, -sd * 0.35]}>
+          <coneGeometry args={[0.045, 0.12, 5]} />
+          {lamb("#5a4a32")}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.0, 0.235]} rotation={[Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[0.03, 0.07, 5]} />
         {lamb("#e09030")}
       </mesh>
       {[-1, 1].map((s) => (

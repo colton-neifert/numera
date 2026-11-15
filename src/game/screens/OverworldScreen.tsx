@@ -1,3 +1,4 @@
+import { Storybook } from "../components/Storybook";
 import { BALLOON_PRICE } from "../world3d/balloonFlight";
 import { wayCanSkip } from "../world3d/waystone";
 import { useSmallScreen } from "../useSmallScreen";
@@ -1457,6 +1458,7 @@ export function OverworldScreen() {
 
   return (
     <div className="relative h-full w-full bg-[#3a4a28]">
+      <Storybook />
       {mini ? (
         // Run 154 MINIGAMES: one overlay for every side game (minigame.ts): title, info, JUMP when asked, Stop.
         <div className="pointer-events-none absolute inset-0 z-40">
@@ -1675,6 +1677,9 @@ export function OverworldScreen() {
                   </button>
                   <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); sfx.map(); leaveOverworld(); }}>
                     🗺️ Map
+                  </button>
+                  <button type="button" data-testid="menu-story" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); live.storybook = "replay"; }}>
+                    📖 Story
                   </button>
                   {hasHorse ? (
                     <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); live.horseCall = true; sfx.neigh(); }}>

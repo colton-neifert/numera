@@ -192,6 +192,8 @@ export type HumanLook = {
   beard?: boolean;
   /** Long hanging wizard beard (Mossbeard). */
   beardLong?: boolean;
+  /** Run 220: extra whole-body size for a few NPCs (Mossbeard ~1.25). */
+  size?: number;
   shirt?: string;
   /** Run 46: villager wears `pants` as given (villagers otherwise share the blue trousers). */
   pantsOwn?: boolean;
@@ -1211,6 +1213,7 @@ export function Humanoid({
             : build === "slim"
               ? 0.92
               : 1;
+  const sized = bodyScale * (hero || kid ? 1 : (look.size ?? 1));
   const bodyWide = build === "stocky" || build === "heavy" ? 1.14 : build === "slim" || look.elder ? 0.9 : 1;
   const shirtCol = hero ? look.tunic : look.shirt ?? look.tunic;
   const bare = Boolean(hero && !girl && look.bare);
@@ -3553,7 +3556,7 @@ export function Humanoid({
   if (hero) return <AuthoredHeroPart refs={{ standLift, root, bodyLift, torso, chest, blob, head, hairSwing, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot, blade }} legacy={{ axe, bow, nocked, strA, strB, sling, boom, bomb, pole: poleG, bottle: bottleG, hook: hookG, shield, shieldUp: shieldUpG, sheath, flute, rock: rockG, bottleIn }} />;
   return (
     <group ref={standLift}>
-    <group ref={root} scale={[kid ? KID_WIDE : hero ? 1.1 : bodyScale * bodyWide, kid ? KID_TALL : hero ? 1.1 : bodyScale, kid ? KID_WIDE : hero ? 1.1 : bodyScale * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
+    <group ref={root} scale={[kid ? KID_WIDE : hero ? 1.1 : sized * bodyWide, kid ? KID_TALL : hero ? 1.1 : sized, kid ? KID_WIDE : hero ? 1.1 : sized * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
       <group ref={blob}>
         <GroundBlob radius={hero ? 0.5 : 0.4} opacity={0.32} y={0.02} />
       </group>

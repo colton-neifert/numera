@@ -895,6 +895,9 @@ export const live = {
   onyxSide: false,
   /** Run 219: freeze Mossbeard meet cine time for screenshots. Session only, not saved. */
   mossHold: false,
+  /** Run 220: storybook request ("new" only from a fresh start, "replay" from the menu). Session only. */
+  storybook: null as null | "new" | "replay",
+  storyOpen: false,
 
   /** Brief 20 phase 8: he came up the shaft on the Fire Jewel's stone (the Hollow plays the ride-up arrival). */
   liftArrive: false,

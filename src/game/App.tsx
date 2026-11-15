@@ -110,6 +110,7 @@ export function GameApp() {
       // Save round-trip hooks for QA: new file with a look, write the active slot, and Continue a slot.
       newGame: (name: string, gender: "boy" | "girl", look?: Record<string, unknown>) => {
         startNew(0, name, "g23", gender, look as never);
+        live.storybook = "new";
         useGame.getState().enterWorld("meadow");
       },
       save: () => writeActive(),

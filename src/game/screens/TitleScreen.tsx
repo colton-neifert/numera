@@ -1,3 +1,4 @@
+import { live } from "../world3d/live";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { SignedIn, SignedOut, UserButton } from "@/lib/auth/gates";
@@ -745,6 +746,7 @@ export function TitleScreen() {
                 setHeroGender("boy");
                 setHeroLook(BOY_LOOK);
                 startNew(file, cleanName(draft), g, "boy", BOY_LOOK);
+                live.storybook = "new";
               }}
             >
               Continue
