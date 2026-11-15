@@ -224,14 +224,14 @@ export function Onyx({
             <mesh geometry={geos.eye} material={eye} position={[0.14, 0.10, 0.36]} rotation={[0, 0.35, 0]} frustumCulled={false} />
             <group ref={jawG} position={[0, -0.06, 0.08]}>
               <mesh geometry={geos.jawGeo} material={skin} frustumCulled={false} />
+              <group ref={mouthRef} position={[0, 0.05, 0.70]} />
             </group>
-            <group ref={mouthRef} position={[0, 0.02, 0.95]} />
           </group>
         </group>
 
         <group ref={tail} position={[0, 0.00, -1.35]}>
           <mesh geometry={geos.tailGeo} material={skin} frustumCulled={false} />
-          <mesh geometry={geos.spade} material={skin} position={[0, 0.08, -3.70]} scale={[1.05, 1.05, 1.05]} frustumCulled={false} />
+          <mesh geometry={geos.spade} material={skin} position={[0, 0.06, -3.70]} scale={[1, 1, 1]} frustumCulled={false} />
         </group>
 
         <Wing side={-1} grp={lWing} outer={lOut} geos={geos} skin={skin} wingSkin={wingSkin} rim={rim} />
@@ -260,7 +260,7 @@ function Wing({
   rim: THREE.Material;
 }) {
   const bones = useMemo(() => {
-    return ONYX_WING_BONES.map(([a, b]) => {
+    return ONYX_WING_BONES.map(([a, b], i) => {
       const from: [number, number, number] = [a![0]! * side, a![1]!, a![2]!];
       const to: [number, number, number] = [b![0]! * side, b![1]!, b![2]!];
       const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
@@ -269,7 +269,7 @@ function Wing({
         new THREE.Vector3(0, 0, 1),
         new THREE.Vector3(dx / len, dy / len, dz / len),
       );
-      return { from, q, len, geo: boneGeo(len, 0.042, 0.016) };
+      return { from, q, len, geo: boneGeo(len, i === 0 ? 0.085 : 0.07, i === 0 ? 0.045 : 0.028) };
     });
   }, [side]);
   useEffect(() => () => { bones.forEach((b) => b.geo.dispose()); }, [bones]);

@@ -37,16 +37,24 @@ function softTex() {
   return t;
 }
 
-function fireTex() {
+function fireTex(kind: "core" | "wisp") {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const ctx = c.getContext("2d")!;
-  const g = ctx.createRadialGradient(64, 64, 3, 64, 64, 64);
-  // Deep purple core fading to black-violet smoke. No near-white so additive can't blow out.
-  g.addColorStop(0, "rgba(58, 18, 120, 0.38)");
-  g.addColorStop(0.3, "rgba(36, 10, 72, 0.26)");
-  g.addColorStop(0.62, "rgba(14, 4, 28, 0.14)");
-  g.addColorStop(1, "rgba(4, 0, 10, 0)");
+  const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+  if (kind === "core") {
+    // Opaque dark violet so the lower column reads on both the dragon and the sky.
+    g.addColorStop(0, "rgba(52, 16, 110, 1)");
+    g.addColorStop(0.22, "rgba(36, 10, 82, 0.95)");
+    g.addColorStop(0.5, "rgba(24, 6, 58, 0.7)");
+    g.addColorStop(0.82, "rgba(14, 4, 36, 0.22)");
+    g.addColorStop(1, "rgba(8, 2, 20, 0)");
+  } else {
+    g.addColorStop(0, "rgba(48, 16, 110, 0.55)");
+    g.addColorStop(0.35, "rgba(28, 8, 70, 0.28)");
+    g.addColorStop(0.7, "rgba(14, 4, 36, 0.1)");
+    g.addColorStop(1, "rgba(4, 0, 12, 0)");
+  }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(c);
@@ -177,12 +185,17 @@ function camAt(t: number, p: Pose, landY: number) {
     };
   }
   if (phase === "fire") {
-    // Keep Onyx in the lower half and the dark fire climbing into the sky.
+    // 3/4 on the open jaw so the plume is seen leaving the mouth and arcing up.
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+    const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+    const mx = p.x + fx * 3.4, my = p.y + 0.85, mz = p.z + fz * 3.4;
     return {
-      x: p.x - 12,
-      y: p.y + 0.4,
-      z: p.z - 16,
-      lx: p.x, ly: p.y + 2.6, lz: p.z + 0.4,
+      x: mx + fx * 1.6 + rx * 7.4,
+      y: my + 0.35,
+      z: mz + fz * 1.6 + rz * 7.4,
+      lx: mx + fx * 2.2,
+      ly: my + 1.6,
+      lz: mz + fz * 2.2,
     };
   }
   // land / done: a clear mid-field view of the loved Far Tower with Onyx on the crown
@@ -219,23 +232,30 @@ const _bubblePos = new THREE.Vector3();
 const _shotCam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
 
 function DarkFire({ fireRef, origin }: { fireRef: MutableRefObject<number>; origin: MutableRefObject<THREE.Group | null> }) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  const n = 42;
+  const core = useRef<THREE.InstancedMesh>(null);
+  const wisp = useRef<THREE.InstancedMesh>(null);
+  const nCore = 36;
+  const nWisp = 24;
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  const tex = useMemo(() => fireTex(), []);
-  useEffect(() => () => tex.dispose(), [tex]);
-  const seeds = useMemo(() => Array.from({ length: n }, (_, i) => ({
-    a: i * 0.73,
-    u0: i / n,
-    w: 0.22 + (i % 6) * 0.045,
-    spin: (i % 2 === 0 ? 1 : -1) * (0.6 + (i % 5) * 0.12),
+  const coreTex = useMemo(() => fireTex("core"), []);
+  const wispTex = useMemo(() => fireTex("wisp"), []);
+  useEffect(() => () => { coreTex.dispose(); wispTex.dispose(); }, [coreTex, wispTex]);
+  const coreSeeds = useMemo(() => Array.from({ length: nCore }, (_, i) => ({
+    a: i * 0.71,
+    u0: Math.pow(i / (nCore - 1), 1.8) * 0.55,
+    w: 0.12 + (i % 5) * 0.02,
+    spin: (i % 2 === 0 ? 1 : -1) * (0.3 + (i % 4) * 0.08),
+    pin: i < 12,
   })), []);
+  const wispSeeds = useMemo(() => Array.from({ length: nWisp }, (_, i) => ({
+    a: i * 0.83 + 0.4,
+    u0: 0.35 + Math.pow(i / (nWisp - 1), 1.15) * 0.65,
+    w: 0.16 + (i % 6) * 0.025,
+    spin: (i % 2 === 0 ? 1 : -1) * (0.45 + (i % 5) * 0.1),
+  })), []);
+
   useFrame(({ camera, clock }) => {
-    const m = mesh.current;
-    if (!m) return;
     const on = fireRef.current;
-    m.visible = on > 0.15;
-    if (!m.visible) return;
     const src = origin.current;
     const wp = new THREE.Vector3();
     const wq = new THREE.Quaternion();
@@ -244,47 +264,70 @@ function DarkFire({ fireRef, origin }: { fireRef: MutableRefObject<number>; orig
       src.getWorldPosition(wp);
       src.getWorldQuaternion(wq);
     }
-    // Up and slightly forward out of the open jaw.
-    const fwd = new THREE.Vector3(0, 0.92, 0.28).applyQuaternion(wq).normalize();
     const t = clock.elapsedTime;
-    for (let i = 0; i < n; i++) {
-      const s = seeds[i]!;
-      const u = (s.u0 + t * s.w * 0.18) % 1;
-      const along = u * 9.5;
-      // Tight at the mouth, a little wider mid-column, tapering as smoke.
-      const rad = (0.05 + Math.sin(u * Math.PI) * 0.28 + u * u * 0.35);
-      const swirl = s.a + u * s.spin;
-      dummy.position.set(
-        wp.x + fwd.x * along + Math.cos(swirl) * rad,
-        wp.y + fwd.y * along,
-        wp.z + fwd.z * along + Math.sin(swirl) * rad,
-      );
-      const sz = (1.55 - u * 0.85) * (0.7 + on * 0.45);
-      dummy.scale.set(sz, sz * (1.15 + u * 0.35), 1);
-      dummy.quaternion.copy(camera.quaternion);
-      dummy.updateMatrix();
-      m.setMatrixAt(i, dummy.matrix);
-    }
-    m.instanceMatrix.needsUpdate = true;
+    const place = (
+      mesh: THREE.InstancedMesh | null,
+      seeds: { a: number; u0: number; w: number; spin: number; pin?: boolean }[],
+      mode: "core" | "wisp",
+    ) => {
+      if (!mesh) return;
+      mesh.visible = on > 0.15;
+      if (!mesh.visible) return;
+      for (let i = 0; i < seeds.length; i++) {
+        const s = seeds[i]!;
+        const u = s.pin ? (i / 12) * 0.1 : (s.u0 + (t * s.w * 0.1)) % 1;
+        const dir = new THREE.Vector3(0, 0.12 + u * 0.85, 1).applyQuaternion(wq).normalize();
+        const along = s.pin ? 0.08 + u * 0.7 : (mode === "core" ? 0.15 + u * 4.2 : 2.0 + u * 6.0);
+        const rad = s.pin ? 0.03 : (mode === "core" ? 0.04 + u * u * 0.28 : 0.12 + u * 0.55);
+        const swirl = s.a + u * s.spin;
+        dummy.position.set(
+          wp.x + dir.x * along + Math.cos(swirl) * rad,
+          wp.y + dir.y * along,
+          wp.z + dir.z * along + Math.sin(swirl) * rad,
+        );
+        const sz = mode === "core"
+          ? (s.pin ? 0.55 : 0.72 - u * 0.18) * (0.95 + on * 0.15)
+          : (0.7 + u * 0.35) * (0.75 + on * 0.2);
+        dummy.scale.set(sz, sz * (1.1 + u * 0.35), 1);
+        dummy.quaternion.copy(camera.quaternion);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+    place(core.current, coreSeeds, "core");
+    place(wisp.current, wispSeeds, "wisp");
   });
+
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, n]} frustumCulled={false} userData={{ noCull: true, noCamHit: true, noCamFade: true }}>
-      <planeGeometry args={[1, 1]} />
-      <meshBasicMaterial
-        map={tex}
-        color="#3a1870"
-        transparent
-        opacity={0.95}
-        depthWrite={false}
-        toneMapped={false}
-        blending={THREE.AdditiveBlending}
-        fog={false}
-        side={THREE.DoubleSide}
-      />
-    </instancedMesh>
+    <group userData={{ noCull: true, noCamHit: true, noCamFade: true }}>
+      <instancedMesh ref={core} args={[undefined, undefined, nCore]} frustumCulled={false}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial
+          map={coreTex}
+          color="#4a1880"
+          transparent
+          depthWrite={false}
+          depthTest={false}
+          toneMapped={false}
+          fog={false}
+        />
+      </instancedMesh>
+      <instancedMesh ref={wisp} args={[undefined, undefined, nWisp]} frustumCulled={false}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial
+          map={wispTex}
+          color="#2a1460"
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
+          fog={false}
+        />
+      </instancedMesh>
+    </group>
   );
 }
-
 
 
 export function OnyxCine() {

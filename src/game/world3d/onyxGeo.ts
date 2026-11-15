@@ -185,32 +185,50 @@ function lerp3(a: [number, number, number], b: [number, number, number], t: numb
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
+function bez3(a: [number, number, number], c: [number, number, number], b: [number, number, number], t: number): [number, number, number] {
+  const u = 1 - t;
+  return [
+    u * u * a[0] + 2 * u * t * c[0] + t * t * b[0],
+    u * u * a[1] + 2 * u * t * c[1] + t * t * b[1],
+    u * u * a[2] + 2 * u * t * c[2] + t * t * b[2],
+  ];
+}
+
+/** Deep smooth concave bite between two finger tips, pulled toward the wrist. */
+function scallopBay(
+  a: [number, number, number],
+  b: [number, number, number],
+  wrist: [number, number, number],
+  depth: number,
+  steps = 8,
+): [number, number, number][] {
+  const mid = lerp3(a, b, 0.5);
+  const ctrl = lerp3(mid, wrist, depth);
+  const pts: [number, number, number][] = [];
+  for (let k = 1; k <= steps; k++) pts.push(bez3(a, ctrl, b, k / steps));
+  return pts;
+}
+
 /** Bat membrane in the wing's local space (shoulder at origin, +X out, -Z back).
- *  Trailing edge is scalloped inward between finger tips, not a kite/paddle. */
+ *  5 finger tips with 5 deep smooth concave scallops between them (not a fringe of thin strands). */
 export function onyxWingOutline(side: 1 | -1): [number, number, number][] {
   const s = side;
   const shoulder: [number, number, number] = [0, 0.02, 0];
-  const wrist: [number, number, number] = [1.15 * s, 0.14, 0.28];
+  const wrist: [number, number, number] = [1.12 * s, 0.14, 0.26];
   const tips: [number, number, number][] = [
-    [2.22 * s, 0.18, 0.12],
-    [2.62 * s, 0.10, -0.42],
-    [2.38 * s, 0.01, -1.05],
-    [1.62 * s, -0.04, -1.58],
-    [0.62 * s, 0.00, -1.52],
+    [2.20 * s, 0.18, 0.20],
+    [2.68 * s, 0.12, -0.32],
+    [2.42 * s, 0.04, -0.98],
+    [1.58 * s, -0.02, -1.52],
+    [0.58 * s, 0.02, -1.38],
   ];
-  const root: [number, number, number] = [0.08 * s, 0.04, -0.50];
+  const root: [number, number, number] = [0.10 * s, 0.04, -0.42];
   const out: [number, number, number][] = [shoulder, wrist, tips[0]!];
   for (let i = 0; i < tips.length - 1; i++) {
-    const a = tips[i]!, b = tips[i + 1]!;
-    const steps = 4;
-    for (let k = 1; k <= steps; k++) {
-      const u = k / steps;
-      const mid = lerp3(a, b, u);
-      const scoop = Math.sin(u * Math.PI);
-      out.push(lerp3(mid, wrist, 0.42 * scoop));
-    }
+    out.push(...scallopBay(tips[i]!, tips[i + 1]!, wrist, 0.34, 8));
   }
-  out.push(root);
+  // Fifth scallop, last finger back to the body.
+  out.push(...scallopBay(tips[tips.length - 1]!, root, wrist, 0.26, 6));
   return out;
 }
 
@@ -248,7 +266,7 @@ export function onyxWingTrail(side: 1 | -1) {
   const pos: number[] = [];
   const idx: number[] = [];
   for (const p of outline) {
-    pos.push(p[0]!, p[1]! + 0.018, p[2]!, p[0]!, p[1]! - 0.018, p[2]!);
+    pos.push(p[0]!, p[1]! + 0.04, p[2]!, p[0]!, p[1]! - 0.04, p[2]!);
   }
   for (let i = 0; i < outline.length - 1; i++) {
     const a = i * 2;
@@ -264,16 +282,16 @@ export function onyxWingTrail(side: 1 | -1) {
 }
 
 export const ONYX_WING_BONES: [number, number, number][][] = [
-  // each bone is [start, end] in +X wing space; mirrored for -X
-  [[0, 0, 0], [1.15, 0.14, 0.28]],
-  [[1.15, 0.14, 0.28], [2.22, 0.18, 0.12]],
-  [[1.15, 0.14, 0.28], [2.62, 0.10, -0.42]],
-  [[1.15, 0.14, 0.28], [2.38, 0.01, -1.05]],
-  [[1.15, 0.14, 0.28], [1.62, -0.04, -1.58]],
-  [[1.15, 0.14, 0.28], [0.62, 0.00, -1.52]],
+  // arm + 5 thicker finger bones in +X wing space; mirrored for -X
+  [[0, 0, 0], [1.12, 0.14, 0.26]],
+  [[1.12, 0.14, 0.26], [2.20, 0.18, 0.20]],
+  [[1.12, 0.14, 0.26], [2.68, 0.12, -0.32]],
+  [[1.12, 0.14, 0.26], [2.42, 0.04, -0.98]],
+  [[1.12, 0.14, 0.26], [1.58, -0.02, -1.52]],
+  [[1.12, 0.14, 0.26], [0.58, 0.02, -1.38]],
 ];
 
-export function boneGeo(len: number, r0 = 0.035, r1 = 0.016) {
+export function boneGeo(len: number, r0 = 0.07, r1 = 0.026) {
   const g = new THREE.CylinderGeometry(r1, r0, len, 5, 1, false);
   g.rotateX(Math.PI / 2);
   g.translate(0, 0, len / 2);
@@ -283,15 +301,15 @@ export function boneGeo(len: number, r0 = 0.035, r1 = 0.016) {
 export function onyxSpadeGeo() {
   // Vertical blade pointing -Z so the spade reads from the side, not a thin horizontal flake.
   const shape = new THREE.Shape();
-  shape.moveTo(-0.03, 0);
-  shape.lineTo(-0.03, 0.05);
-  shape.quadraticCurveTo(-0.22, 0.08, -0.24, 0.22);
-  shape.quadraticCurveTo(-0.16, 0.32, 0, 0.46);
-  shape.quadraticCurveTo(0.16, 0.32, 0.24, 0.22);
-  shape.quadraticCurveTo(0.22, 0.08, 0.03, 0.05);
-  shape.lineTo(0.03, 0);
+  shape.moveTo(-0.02, 0);
+  shape.lineTo(-0.02, 0.03);
+  shape.quadraticCurveTo(-0.11, 0.05, -0.12, 0.12);
+  shape.quadraticCurveTo(-0.08, 0.17, 0, 0.24);
+  shape.quadraticCurveTo(0.08, 0.17, 0.12, 0.12);
+  shape.quadraticCurveTo(0.11, 0.05, 0.02, 0.03);
+  shape.lineTo(0.02, 0);
   shape.closePath();
-  const g = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false, curveSegments: 5, steps: 1 });
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 0.035, bevelEnabled: false, curveSegments: 5, steps: 1 });
   // (x=width, y=length, z=thick) -> (z=thick, x=width-up, -y=back)
   g.applyMatrix4(new THREE.Matrix4().set(
     0, 0, 1, 0,

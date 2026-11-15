@@ -883,7 +883,7 @@ export const live = {
   townBack: null as null | { t: number; x: number; z: number },
   /** Brief 20 phase 5: the Waystone Hollow cutscene (walk-in, Garrow's talk, the ground giving way, the drop). */
   cine: null as null | {
-    kind: "waystone" | "rise" | "roots" | "onyx";
+    kind: "waystone" | "rise" | "roots" | "onyx" | "moss";
     phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open" | "swoop" | "roar" | "fire" | "land";
     t: number;
     short: boolean;
@@ -893,6 +893,8 @@ export const live = {
   onyxHold: false,
   /** Run 217: side-on turntable camera for Onyx screenshots. Session only. */
   onyxSide: false,
+  /** Run 219: freeze Mossbeard meet cine time for screenshots. Session only, not saved. */
+  mossHold: false,
 
   /** Brief 20 phase 8: he came up the shaft on the Fire Jewel's stone (the Hollow plays the ride-up arrival). */
   liftArrive: false,

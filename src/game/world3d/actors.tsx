@@ -4625,7 +4625,7 @@ export function N64Person({
       // Run 23: once the hero walks off, a posted guard turns back to his post instead of staring after them.
       yaw.current = facing;
     }
-    if (talking) yaw.current = Math.atan2(-(live.x - px), -(live.z - pz));
+    if (talking || (id === "mossbeard" && live.cine?.kind === "moss")) yaw.current = Math.atan2(-(live.x - px), -(live.z - pz));
     if (live.bellT > 0) yaw.current = Math.atan2(-(BELL_AT.x - px), -(BELL_AT.z - pz));
     punch.current = Math.max(0, punch.current - dt);
     tag.current = Math.max(0, tag.current - dt);

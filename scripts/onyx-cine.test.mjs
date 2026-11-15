@@ -98,8 +98,31 @@ test("Onyx dark fire uses soft billboard planes, not icosahedrons", () => {
 
 test("Onyx wing outline is scalloped between finger tips", () => {
   const text = readFileSync(new URL("../src/game/world3d/onyxGeo.ts", import.meta.url), "utf8");
-  assert.match(text, /scallop/);
-  assert.match(text, /scoop/);
+  assert.match(text, /scallopBay/);
+  assert.match(text, /5 finger tips/);
+});
+
+test("Onyx wings have five finger bones and a half-head tail spade", async () => {
+  const { ONYX_WING_BONES, onyxWingOutline } = await import("../src/game/world3d/onyxGeo.ts");
+  assert.equal(ONYX_WING_BONES.length, 6, "arm plus five fingers");
+  const outline = onyxWingOutline(1);
+  // shoulder, wrist, first tip, then 4*8 + 6 scallop samples
+  assert.ok(outline.length >= 3 + 8 * 4 + 6);
+  const tsx = readFileSync(new URL("../src/game/world3d/onyx.tsx", import.meta.url), "utf8");
+  assert.match(tsx, /spade.*scale=\{\[1, 1, 1\]\}/);
+  const geo = readFileSync(new URL("../src/game/world3d/onyxGeo.ts", import.meta.url), "utf8");
+  assert.match(geo, /quadraticCurveTo\(-0\.08, 0\.17, 0, 0\.24\)/);
+});
+
+test("dark fire starts in the open jaw and arcs forward then up", () => {
+  const tsx = readFileSync(new URL("../src/game/world3d/onyx.tsx", import.meta.url), "utf8");
+  assert.match(tsx, /mouthRef.*position=\{\[0, 0\.05, 0\.70\]\}/);
+  const fire = readFileSync(new URL("../src/game/world3d/onyxFieldCine.tsx", import.meta.url), "utf8");
+  assert.match(fire, /0, 0\.12 \+ u \* 0\.85, 1/);
+  assert.match(fire, /s\.pin/);
+  assert.match(fire, /Math\.pow\(i \/ \(nCore - 1\), 1\.8\)/);
+  assert.match(fire, /#4a1880/);
+  assert.match(fire, /fireTex\("core"\)/);
 });
 
 test("speech bubbles stay inside the camera safe area on wide and iPad aspects", () => {

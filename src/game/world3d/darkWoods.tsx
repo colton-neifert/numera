@@ -616,10 +616,8 @@ function PerchedOwl({ p }: { p: { x: number; z: number; y: number } }) {
 }
 
 function SleepyOwl() {
-  const yaw = 0.7;
-  const x = HOUSE_AT.x + 0.35;
-  const z = HOUSE_AT.z - 0.15;
-  const y0 = heightAt(HOUSE_AT.x, HOUSE_AT.z) + 3.55;
+  // Local to the mushroom house: front of the cap, facing the glowing door.
+  const y0 = 4.38;
   const ref = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const g = ref.current;
@@ -627,7 +625,7 @@ function SleepyOwl() {
     g.position.y = y0 + Math.sin(clock.elapsedTime * 0.7) * 0.03;
   });
   return (
-    <group ref={ref} position={[x, y0, z]} rotation={[0, yaw + Math.PI, 0]} scale={1.35}>
+    <group ref={ref} position={[0.15, y0, 2.15]} rotation={[0, 0, 0]} scale={1.7}>
       <mesh>
         <icosahedronGeometry args={[0.22, 1]} />
         {lamb("#6a5a40")}
@@ -852,6 +850,7 @@ function MushroomHouse() {
         <circleGeometry args={[1.3, 12]} />
         <meshBasicMaterial map={softDiscTex()} color="#ff9a40" transparent opacity={0.28} depthWrite={false} toneMapped={false} />
       </mesh>
+      <SleepyOwl />
     </group>
   );
 }
@@ -1228,7 +1227,6 @@ export function DarkWoods() {
       {SQUIRREL_HOMES.map((h, i) => <Squirrel key={i} home={h} />)}
       {OWL_PERCHES.map((p, i) => <PerchedOwl key={i} p={p} />)}
       <MushroomHouse />
-      <SleepyOwl />
       <PotionStump />
       <FireflyJar />
       <PlayerFireflies />
