@@ -21,6 +21,15 @@ export const GROTTO_AT = { x: LAKE_FALL.x - 1.2, z: LAKE_FALL.z - 5.6 };
 export const LEVER_AT = { x: GROTTO_AT.x, z: GROTTO_AT.z - 0.75 };
 export const SAFE_POND = { x: LAKE.x + 5.4, z: LAKE.z + 9.8, r: 1.7 };
 export const TREASURE_DOOR = { x: LAKE.x - 1.4, z: LAKE.z - 2.0, yaw: 0.35 };
+/** Restyle later: sizes and glow for the lakebed door. About twice the hero's height. */
+export const DOOR_LOOK = {
+  height: 3.4,
+  width: 2.2,
+  stone: "#6a6860",
+  slab: "#4a4842",
+  rune: "#7ec8ff",
+  runeDim: "#3a6a88",
+};
 export const JUNIPER_AT = { x: LAKE.x + 4.4, z: LAKE.z + 8.15, facing: 0.15 };
 
 export function canSkipDrain(t: number) {

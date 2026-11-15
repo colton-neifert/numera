@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   DRAIN_QUEST, DRAIN_CINE_QUEST, DRAIN_MAX, BED_DEPTH, DRAIN_TIMING,
   LEVER_HINT, LEVER_HINT_FILL, DOOR_HINT, DRAIN_LINE,
-  LAKE, LAKE_FALL, GROTTO_AT, LEVER_AT, SAFE_POND, TREASURE_DOOR, JUNIPER_AT,
+  LAKE, LAKE_FALL, GROTTO_AT, LEVER_AT, SAFE_POND, TREASURE_DOOR, DOOR_LOOK, JUNIPER_AT,
   canSkipDrain, drainProgress, drainCam, drainPark,
 } from "../src/game/world3d/lakeLever.ts";
 
@@ -57,6 +57,9 @@ test("safe pond and door sit near the lake, Juniper stands on the bank", () => {
   assert.ok(dSafe > LAKE.r * 0.85 && dSafe < LAKE.r * 1.8, String(dSafe));
   const dDoor = Math.hypot(TREASURE_DOOR.x - LAKE.x, TREASURE_DOOR.z - LAKE.z);
   assert.ok(dDoor < LAKE.r * 0.7, String(dDoor));
+  assert.ok(DOOR_LOOK.height >= 3.2, "door should be about twice the hero");
+  assert.ok(DOOR_LOOK.width >= 2, String(DOOR_LOOK.width));
+  assert.match(DOOR_LOOK.rune, /#7ec8ff/i);
   const dJ = Math.hypot(JUNIPER_AT.x - LAKE.x, JUNIPER_AT.z - LAKE.z);
   assert.ok(dJ > LAKE.r * 0.7 && dJ < LAKE.r * 1.6, String(dJ));
   const dLever = Math.hypot(LEVER_AT.x - GROTTO_AT.x, LEVER_AT.z - GROTTO_AT.z);
@@ -117,6 +120,16 @@ test("hooks are in place and fishing / swimming respect a drained lake", () => {
   assert.match(art, /mudGeo/);
   assert.match(art, /hullGeo/);
   assert.match(art, /shellGeo/);
+  assert.match(art, /DOOR_LOOK/);
+  assert.match(art, /map socket/);
+  assert.match(art, /color=\{rune\}/);
+  assert.match(art, /toneMapped=\{false\}/);
+  const liveFlag = readFileSync("src/game/world3d/live.ts", "utf8");
+  assert.match(liveFlag, /hidePondCliff/);
+
+  const meadow = readFileSync("src/game/world3d/meadowArt.tsx", "utf8");
+  assert.match(meadow, /POND\.x - 8\.6/);
+  assert.match(vale, /hidePondCliff/);
 });
 
 test("lake lever art has no box or sphere primitives and no Nintendo names", () => {

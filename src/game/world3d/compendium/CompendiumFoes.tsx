@@ -76,6 +76,26 @@ function FoeView({ L }: { L: Live }) {
     const g = root.current;
     if (!g) return;
     const f = L.foe;
+    const waterKind =
+      f.sp === "finfolk" ||
+      f.sp === "finfolkspear" ||
+      f.sp === "bubbleclutch" ||
+      f.sp === "snapfin" ||
+      f.sp === "glowgulper" ||
+      f.sp === "snapshell" ||
+      f.sp === "tidemage" ||
+      f.sp === "glimmerbub";
+    if (mainPondDrained() && !live.dungeon && (waterKind || inMainPondBasin(f.homeX, f.homeZ) || inMainPondBasin(f.x, f.z))) {
+      const hx = f.homeX - POND.x, hz = f.homeZ - POND.z;
+      const hd = Math.hypot(hx, hz);
+      const keepOut = waterKind ? POND.r * 2.8 : POND.r * 1.85;
+      f.x = POND.x + (hd < 0.8 ? keepOut : (hx / hd) * keepOut);
+      f.z = POND.z + (hd < 0.8 ? 0 : (hz / hd) * keepOut);
+      if (waterKind) {
+        g.visible = false;
+        return;
+      }
+    }
     const on = f.st !== "gone" && Math.hypot(f.x - live.x, f.z - live.z) < ACTIVE_R && !live.house && !live.dungeon;
     g.visible = on;
     if (!on) return;
@@ -174,9 +194,6 @@ export function CompendiumFoes() {
         if (!live.hint) live.hint = def.tip;
         sfx.hit();
       }
-      const px = f.x, pz = f.z;
-      const ev = stepFoe(f, dt, gs.hp > 0 && !live.mounted ? hero : { ...hero, slash: live.mounted ? hero.slash : null }, solid.current);
-      // Ground foes stay out of ponds/creeks; water kinds (Finfolk, Bubble Clutch, etc.) swim there.
       const waterKind =
         f.sp === "finfolk" ||
         f.sp === "finfolkspear" ||
@@ -186,18 +203,31 @@ export function CompendiumFoes() {
         f.sp === "snapshell" ||
         f.sp === "tidemage" ||
         f.sp === "glimmerbub";
+      // Run 227: pond water foes stay in the woods while the lake is empty, and their step is skipped so they cannot walk back in.
+      if (mainPondDrained() && !live.dungeon && (waterKind || inMainPondBasin(f.homeX, f.homeZ) || inMainPondBasin(f.x, f.z))) {
+        const hx = f.homeX - POND.x, hz = f.homeZ - POND.z;
+        const hd = Math.hypot(hx, hz);
+        const keepOut = waterKind ? POND.r * 2.8 : POND.r * 1.85;
+        if (hd < 0.8 || hd < keepOut * 1.05 || inMainPondBasin(f.homeX, f.homeZ) || inMainPondBasin(f.x, f.z)) {
+          f.x = POND.x + (hd < 0.8 ? keepOut : (hx / hd) * keepOut);
+          f.z = POND.z + (hd < 0.8 ? 0 : (hz / hd) * keepOut);
+          if (waterKind || inMainPondBasin(f.homeX, f.homeZ)) continue;
+        }
+      }
+      const px = f.x, pz = f.z;
+      const ev = stepFoe(f, dt, gs.hp > 0 && !live.mounted ? hero : { ...hero, slash: live.mounted ? hero.slash : null }, solid.current);
+      // Ground foes stay out of ponds/creeks; water kinds (Finfolk, Bubble Clutch, etc.) swim there.
       if (!waterKind && def.ai !== "flyer" && (f.x !== px || f.z !== pz) && standingInWater(f.x, f.z) && !standingInWater(px, pz)) {
         f.x = px;
         f.z = pz;
       }
-      // Run 226: the emptied woods lake is not a place for field foes to wander.
       if (mainPondDrained() && !live.dungeon) {
         const dx = f.x - POND.x, dz = f.z - POND.z;
-        const d0 = Math.hypot(dx, dz) || 1;
-        const keepOut = waterKind ? POND.r * 2.15 : POND.r * 1.7;
-        if (d0 < keepOut || inMainPondBasin(f.x, f.z)) {
-          f.x = POND.x + (dx / d0) * keepOut;
-          f.z = POND.z + (dz / d0) * keepOut;
+        const d0 = Math.hypot(dx, dz);
+        const keepOut = waterKind ? POND.r * 2.8 : POND.r * 1.85;
+        if (d0 < 0.8 || d0 < keepOut || inMainPondBasin(f.x, f.z)) {
+          f.x = POND.x + (d0 < 0.8 ? keepOut : (dx / d0) * keepOut);
+          f.z = POND.z + (d0 < 0.8 ? 0 : (dz / d0) * keepOut);
         }
       }
       for (const e of ev) {

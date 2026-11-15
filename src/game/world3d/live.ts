@@ -79,6 +79,8 @@ export const live = {
   },
   flyWave: null as string | null,
   shotCam: null as null | { x: number; y: number; z: number; lx: number; ly: number; lz: number },
+  /** Session-only. Hides the woods-pond waterfall cliff so a debug camera can sit in the lever nook. Never saved. */
+  hidePondCliff: false,
   bazaar: null as null | {
     shop: string;
     shopName: string;

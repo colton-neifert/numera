@@ -438,9 +438,11 @@ function WadeRings() {
 function PondFall() {
   const going = useRef<"" | "in" | "out">("");
   const t = useRef(0);
+  const cliff = useRef<THREE.Group>(null);
   const yCave = heightAt(GROTTO.x, GROTTO.z);
   const yPond = POND_FULL_Y;
   useFrame((_, dt) => {
+    if (cliff.current) cliff.current.visible = !live.hidePondCliff;
     if (live.house) return;
     const dFall = Math.hypot(live.x - FALL.x, live.z - FALL.z);
     const dCave = Math.hypot(live.x - GROTTO.x, live.z - GROTTO.z);
@@ -495,7 +497,9 @@ function PondFall() {
   return (
     <group>
       {/* Rock face grown out of the bank; curtain on the collider's walk-through gap (|dx| < 1.05). */}
-      <RockFall x={FALL.x} y={yPond} z={FALL.z + 0.2} w={6.6} h={7} d={2.4} fallW={2.1} pool={POND_PLUNGE.rz} poolZ={POND_PLUNGE.z - FALL.z - 0.2} sink={1.6} />
+      <group ref={cliff} userData={{ noCamHit: true, noCull: true }}>
+        <RockFall x={FALL.x} y={yPond} z={FALL.z + 0.2} w={6.6} h={7} d={2.4} fallW={2.1} pool={POND_PLUNGE.rz} poolZ={POND_PLUNGE.z - FALL.z - 0.2} sink={1.6} />
+      </group>
       {/* Run 226: the boxy room and gold cube were replaced by GrottoNook in lakeLeverArt. */}
     </group>
   );

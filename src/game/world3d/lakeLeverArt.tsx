@@ -17,7 +17,7 @@ import { clampWorldToView } from "./onyxCine";
 import {
   DRAIN_QUEST, DRAIN_CINE_QUEST, DRAIN_TIMING,
   LEVER_HINT, LEVER_HINT_FILL, DOOR_HINT, DRAIN_LINE,
-  LEVER_AT, SAFE_POND, TREASURE_DOOR, LAKE, GROTTO_AT,
+  LEVER_AT, SAFE_POND, TREASURE_DOOR, DOOR_LOOK, LAKE, GROTTO_AT,
   canSkipDrain, drainProgress, drainCam, drainPark,
 } from "./lakeLever";
 
@@ -109,26 +109,30 @@ function pullLever() {
 }
 
 function TreasureDoor() {
+  const L = DOOR_LOOK;
   const arch = useMemo(() => {
+    const H = L.height;
+    const W = L.width * 0.5;
+    const th = 0.24;
     const s = new THREE.Shape();
-    s.moveTo(-0.85, 0);
-    s.lineTo(-0.85, 1.15);
-    s.quadraticCurveTo(-0.85, 1.7, 0, 1.78);
-    s.quadraticCurveTo(0.85, 1.7, 0.85, 1.15);
-    s.lineTo(0.85, 0);
-    s.lineTo(0.62, 0);
-    s.lineTo(0.62, 1.12);
-    s.quadraticCurveTo(0.62, 1.42, 0, 1.5);
-    s.quadraticCurveTo(-0.62, 1.42, -0.62, 1.12);
-    s.lineTo(-0.62, 0);
+    s.moveTo(-W - th, 0);
+    s.lineTo(-W - th, H * 0.68);
+    s.quadraticCurveTo(-W - th, H, 0, H);
+    s.quadraticCurveTo(W + th, H, W + th, H * 0.68);
+    s.lineTo(W + th, 0);
+    s.lineTo(W, 0);
+    s.lineTo(W, H * 0.66);
+    s.quadraticCurveTo(W, H - th * 1.15, 0, H - th * 1.1);
+    s.quadraticCurveTo(-W, H - th * 1.15, -W, H * 0.66);
+    s.lineTo(-W, 0);
     s.closePath();
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.38, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 10 });
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.52, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2, curveSegments: 16 });
     g.center();
     return g;
   }, []);
   const slab = useMemo(() => {
+    const w = L.width * 0.42, h = L.height * 0.42, r = 0.12;
     const s = new THREE.Shape();
-    const w = 0.52, h = 0.7, r = 0.08;
     s.moveTo(-w + r, -h);
     s.lineTo(w - r, -h);
     s.quadraticCurveTo(w, -h, w, -h + r);
@@ -138,34 +142,102 @@ function TreasureDoor() {
     s.quadraticCurveTo(-w, h, -w, h - r);
     s.lineTo(-w, -h + r);
     s.quadraticCurveTo(-w, -h, -w + r, -h);
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 6 });
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2, curveSegments: 8 });
     g.center();
     return g;
   }, []);
-  useEffect(() => () => { arch.dispose(); slab.dispose(); }, [arch, slab]);
+  const moss = useMemo(() => lathe([
+    [0.00, 0.03],
+    [0.18, 0.04],
+    [0.26, 0.01],
+    [0.2, -0.02],
+    [0.00, -0.03],
+  ], 8), []);
+  useEffect(() => () => { arch.dispose(); slab.dispose(); moss.dispose(); }, [arch, slab, moss]);
   const x = TREASURE_DOOR.x;
   const z = TREASURE_DOOR.z;
   const y = heightAt(x, z);
+  const rune = L.rune;
+  const H = L.height;
+  const W = L.width;
   return (
-    <group position={[x, y, z]} rotation={[0, TREASURE_DOOR.yaw, 0]}>
-      <mesh geometry={arch} position={[0, 0.85, 0]} castShadow>
-        <meshLambertMaterial color="#6a6860" />
+    <group position={[x, y, z]} rotation={[0, TREASURE_DOOR.yaw, 0]} userData={{ noCull: true }}>
+      <mesh geometry={arch} position={[0, H * 0.5, 0]} castShadow receiveShadow>
+        <meshLambertMaterial color={L.stone} />
       </mesh>
-      <mesh geometry={slab} position={[0, 0.78, 0.12]}>
-        <meshLambertMaterial color="#4a4842" />
+      <mesh geometry={slab} position={[0, H * 0.46, 0.16]} castShadow>
+        <meshLambertMaterial color={L.slab} />
       </mesh>
-      <mesh position={[0, 1.15, 0.22]} rotation={[0, 0, 0]}>
-        <circleGeometry args={[0.14, 12]} />
-        <meshLambertMaterial color="#3a6a78" emissive="#1a4050" emissiveIntensity={0.45} />
+      {/* Soft blue runes, same glow as the library puzzle stones. Easy to restyle via DOOR_LOOK.rune. */}
+      {[[0, H * 0.92, 0.32, "ring"], [-W * 0.38, H * 0.62, 0.32, "dash"], [W * 0.38, H * 0.62, 0.32, "dash"], [-W * 0.22, H * 0.82, 0.32, "dot"], [W * 0.22, H * 0.82, 0.32, "dot"], [0, H * 0.18, 0.34, "chevron"]].map((r, i) => (
+        <group key={`rn${i}`} position={[r[0] as number, r[1] as number, r[2] as number]}>
+          {r[3] === "ring" ? (
+            <mesh rotation={[0, 0, 0]}>
+              <torusGeometry args={[0.11, 0.018, 8, 16]} />
+              <meshBasicMaterial color={rune} toneMapped={false} />
+            </mesh>
+          ) : r[3] === "dash" ? (
+            <mesh rotation={[0, 0, i % 2 ? 0.5 : -0.5]}>
+              <cylinderGeometry args={[0.018, 0.018, 0.22, 6]} />
+              <meshBasicMaterial color={rune} toneMapped={false} />
+            </mesh>
+          ) : r[3] === "dot" ? (
+            <mesh>
+              <icosahedronGeometry args={[0.045, 0]} />
+              <meshBasicMaterial color={rune} toneMapped={false} />
+            </mesh>
+          ) : (
+            <group rotation={[0, 0, 0]}>
+              <mesh position={[-0.05, 0.04, 0]} rotation={[0, 0, 0.7]}>
+                <cylinderGeometry args={[0.016, 0.016, 0.16, 6]} />
+                <meshBasicMaterial color={rune} toneMapped={false} />
+              </mesh>
+              <mesh position={[0.05, 0.04, 0]} rotation={[0, 0, -0.7]}>
+                <cylinderGeometry args={[0.016, 0.016, 0.16, 6]} />
+                <meshBasicMaterial color={rune} toneMapped={false} />
+              </mesh>
+            </group>
+          )}
+        </group>
+      ))}
+      {/* Round map socket — a recessed keyhole for the secret map. */}
+      <group position={[0, H * 0.52, 0.28]}>
+        <mesh rotation={[0, 0, 0]}>
+          <torusGeometry args={[0.16, 0.035, 8, 18]} />
+          <meshLambertMaterial color={L.runeDim} emissive={rune} emissiveIntensity={0.55} />
+        </mesh>
+        <mesh>
+          <circleGeometry args={[0.13, 16]} />
+          <meshBasicMaterial color="#1a2830" toneMapped={false} />
+        </mesh>
+        <mesh position={[0, 0, 0.01]}>
+          <circleGeometry args={[0.045, 10]} />
+          <meshBasicMaterial color={rune} toneMapped={false} />
+        </mesh>
+      </group>
+      <mesh position={[0, H * 0.55, 0.4]} scale={[1.6, 1.8, 1]}>
+        <circleGeometry args={[0.7, 16]} />
+        <meshBasicMaterial color={rune} transparent opacity={0.16} toneMapped={false} depthWrite={false} />
       </mesh>
-      {[[-1.15, 0.7, -0.45, 1.1], [1.2, 0.85, -0.4, 1.2], [0, 1.7, -0.55, 1.35], [-0.7, 1.35, -0.7, 0.95], [0.75, 1.4, -0.65, 1.0]].map((r, i) => (
+      {[[-W * 0.55, H * 0.22, 0.38], [W * 0.5, H * 0.35, 0.36], [0, H * 0.95, 0.18], [-W * 0.15, H * 1.02, 0.05]].map((m, i) => (
+        <mesh key={`ms${i}`} geometry={moss} position={m as unknown as [number, number, number]} rotation={[-0.5, i * 0.8, 0.2]} scale={0.85 + (i % 3) * 0.2}>
+          <meshLambertMaterial color="#3d6a38" emissive="#1a3a18" emissiveIntensity={0.16} />
+        </mesh>
+      ))}
+      {Array.from({ length: 4 }, (_, i) => (
+        <mesh key={`dr${i}`} position={[-0.35 + i * 0.22, H * 0.88 - (i % 3) * 0.1, 0.3]}>
+          <capsuleGeometry args={[0.016, 0.09, 3, 6]} />
+          <meshBasicMaterial color="#9ec8d8" transparent opacity={0.5} toneMapped={false} />
+        </mesh>
+      ))}
+      {[[-W * 0.85, 0.85, -0.55, 1.35], [W * 0.9, 1.0, -0.5, 1.45], [0, H * 0.85, -0.7, 1.55], [-W * 0.45, H * 0.55, -0.75, 1.15], [W * 0.5, H * 0.6, -0.7, 1.2]].map((r, i) => (
         <mesh key={i} position={[r[0], r[1], r[2]]} scale={r[3]} rotation={[0.2 * i, i * 0.7, 0.1]} castShadow>
           <icosahedronGeometry args={[0.7, 0]} />
           <meshLambertMaterial color={i % 2 ? "#6a6558" : "#5a564c"} />
         </mesh>
       ))}
-      <mesh position={[0, 0.08, 0.35]} rotation={[-0.08, 0, 0]} receiveShadow>
-        <cylinderGeometry args={[1.15, 1.25, 0.22, 8]} />
+      <mesh position={[0, 0.1, 0.4]} rotation={[-0.08, 0, 0]} receiveShadow>
+        <cylinderGeometry args={[W * 0.7, W * 0.78, 0.24, 8]} />
         <meshLambertMaterial color="#5a564c" />
       </mesh>
     </group>
@@ -324,7 +396,7 @@ function LeverAndHooks() {
     const nearLever = live.cave && dLever < 1.6 && Math.abs(live.y - ly) < 2.5;
     const doorY = heightAt(TREASURE_DOOR.x, TREASURE_DOOR.z);
     const dDoor = Math.hypot(live.x - TREASURE_DOOR.x, live.z - TREASURE_DOOR.z);
-    const nearDoor = !live.cave && pondDrainAmt() > POND_DRAIN_MAX * 0.7 && dDoor < 1.5 && Math.abs(live.y - doorY) < 1.6;
+    const nearDoor = !live.cave && pondDrainAmt() > POND_DRAIN_MAX * 0.7 && dDoor < 1.9 && Math.abs(live.y - doorY) < 2.2;
 
     if (nearLever) live.hint = wantDrained ? LEVER_HINT_FILL : LEVER_HINT;
     else if (nearDoor) live.hint = DOOR_HINT;
@@ -648,14 +720,14 @@ function GrottoNook() {
   ], 8), []);
   useEffect(() => () => { wall.dispose(); body.dispose(); lid.dispose(); moss.dispose(); }, [wall, body, lid, moss]);
   const rocks = [
-    { x: -1.85, y: 0.9, z: 0.2, s: [1.35, 1.5, 1.4], ry: 0.4 },
-    { x: 1.9, y: 0.95, z: 0.15, s: [1.4, 1.55, 1.35], ry: 1.1 },
-    { x: -1.7, y: 1.0, z: -1.3, s: [1.3, 1.45, 1.3], ry: 0.8 },
-    { x: 1.75, y: 1.05, z: -1.25, s: [1.25, 1.4, 1.35], ry: 2.1 },
-    { x: 0, y: 2.62, z: -0.2, s: [1.9, 0.5, 1.7], ry: 0.3 },
-    { x: -1.1, y: 1.95, z: 0.6, s: [1.1, 0.55, 1.0], ry: 0.6 },
-    { x: 1.15, y: 1.9, z: 0.7, s: [1.05, 0.5, 1.05], ry: 1.4 },
-    { x: 0.15, y: 0.35, z: -1.55, s: [1.6, 0.9, 0.9], ry: 0.2 },
+    { x: -2.35, y: 1.15, z: -0.15, s: [1.1, 1.7, 1.55], ry: 0.4 },
+    { x: 2.4, y: 1.2, z: -0.1, s: [1.1, 1.75, 1.5], ry: 1.1 },
+    { x: -1.7, y: 1.2, z: -2.05, s: [1.15, 1.55, 1.05], ry: 0.8 },
+    { x: 1.75, y: 1.25, z: -2.0, s: [1.1, 1.5, 1.1], ry: 2.1 },
+    { x: 0, y: 2.72, z: -0.4, s: [2.05, 0.48, 1.95], ry: 0.3 },
+    { x: -1.55, y: 2.15, z: 1.05, s: [0.95, 0.48, 0.8], ry: 0.6 },
+    { x: 1.6, y: 2.1, z: 1.1, s: [0.9, 0.46, 0.8], ry: 1.4 },
+    { x: 0.05, y: 0.9, z: -2.35, s: [1.35, 1.25, 0.85], ry: 0.2 },
   ];
   return (
     <group position={[GROTTO_AT.x, y, GROTTO_AT.z]} userData={{ noCull: true, noCamHit: true }}>
@@ -664,6 +736,10 @@ function GrottoNook() {
           <meshLambertMaterial color={i % 2 ? "#5a4a3c" : "#4a4036"} />
         </mesh>
       ))}
+      <mesh position={[0, 0.05, -0.15]} receiveShadow>
+        <cylinderGeometry args={[1.55, 1.65, 0.12, 10]} />
+        <meshLambertMaterial color="#5a5046" />
+      </mesh>
       {[[-0.9, 0.55, 0.7], [1.05, 0.7, 0.2], [-0.4, 1.55, -0.5], [0.7, 1.4, 0.85], [-1.3, 1.1, -0.6]].map((m, i) => (
         <mesh key={`m${i}`} geometry={moss} position={m as unknown as [number, number, number]} rotation={[-0.4, i, 0.2]} scale={0.7 + (i % 3) * 0.25}>
           <meshLambertMaterial color="#3d6a38" emissive="#1a3a18" emissiveIntensity={0.18} />
@@ -679,7 +755,7 @@ function GrottoNook() {
         <circleGeometry args={[0.55, 12]} />
         <meshBasicMaterial color="#c8e4f0" transparent opacity={0.18} toneMapped={false} depthWrite={false} />
       </mesh>
-      <group position={[1.15, 0, 0.35]} rotation={[0, -0.5, 0]}>
+      <group position={[0.95, 0, 0.55]} rotation={[0, -0.5, 0]}>
         <mesh geometry={body} scale={[1, 1, 1.6]} rotation={[0, 0, 0]} castShadow>
           <meshLambertMaterial color="#6a4a28" />
         </mesh>

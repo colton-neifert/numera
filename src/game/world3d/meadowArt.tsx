@@ -1649,6 +1649,8 @@ export function BroadTrees() {
       if (!force && blocked(x, z)) return;
       // Never on a road, house footprint, or border-cliff crest — even when forced.
       if (pathU(x, z) > 0.3 || inHouse(x, z) || onCliffCrest(x, z)) return;
+      // Keep the woods-pond waterfall nook open (an oak was planted through the lever cave).
+      if (Math.hypot(x - (POND.x - 8.6), z - (POND.z - 12.93)) < 6.5) return;
       if (!field && inCastleField(x, z, 6)) return; // Run 153: nothing in Oakstead Field but the castle (and b32's two groves)
       if (inPathBlock(x, z, 2)) return;
       // Run 107: slot counts every tree that passed the old checks, so skipping a wet one doesn't reshuffle the rest.
