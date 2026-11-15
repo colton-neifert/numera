@@ -13,7 +13,7 @@ import { useGame } from "../store";
 import { consumeTalkOrSpare } from "../input";
 import { setMusicDuck } from "../audio";
 import { revealItem } from "../items";
-import { Onyx } from "./onyx";
+import { Sapphire } from "./sapphire";
 import { startSapphireCine } from "./pipCrystalCine";
 import { exitCrystal } from "./pipCrystalEnter";
 import {
@@ -108,21 +108,6 @@ function kindSketchTex() {
   return tex;
 }
 
-function zTex() {
-  const c = document.createElement("canvas");
-  c.width = 64;
-  c.height = 64;
-  const ctx = c.getContext("2d")!;
-  ctx.clearRect(0, 0, 64, 64);
-  ctx.fillStyle = "rgba(200, 240, 255, 0.95)";
-  ctx.font = "700 48px Georgia, serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("z", 32, 36);
-  const t = new THREE.CanvasTexture(c);
-  t.needsUpdate = true;
-  return t;
-}
 
 const CRYSTALS: [number, number, number, number, number, number, string][] = [
   [3.8, 0.15, 1.2, 0.55, 1.6, 0.12, "#4ae0ff"],
@@ -248,23 +233,169 @@ function CaveChest({ open }: { open: boolean }) {
   );
 }
 
+function fallTex() {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 256;
+  const ctx = c.getContext("2d")!;
+  ctx.clearRect(0, 0, 128, 256);
+  ctx.fillStyle = "rgba(150, 225, 255, 0.35)";
+  ctx.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 16; i++) {
+    const x0 = (i * 17 + 10) % 128;
+    const w = 2 + (i % 3);
+    const amp = 3 + (i % 4);
+    ctx.fillStyle = i % 3 === 0 ? "rgba(255,255,255,0.75)" : "rgba(160, 230, 255, 0.55)";
+    ctx.beginPath();
+    for (let y = 0; y <= 256; y++) {
+      const x = x0 + Math.sin((y / 256) * Math.PI * 2) * amp;
+      if (y === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    for (let y = 256; y >= 0; y--) {
+      const x = x0 + w + Math.sin((y / 256) * Math.PI * 2) * amp;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1.4, 2.2);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function foamTex() {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext("2d")!;
+  ctx.clearRect(0, 0, 128, 128);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const r = 28 + (i % 3) * 8;
+    ctx.beginPath();
+    ctx.arc(64 + Math.cos(a) * 18, 64 + Math.sin(a) * 18, r * 0.28, 0, Math.PI * 2);
+    ctx.fillStyle = i % 2 ? "rgba(255,255,255,0.55)" : "rgba(180,240,255,0.4)";
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.arc(64, 64, 18, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(230, 250, 255, 0.35)";
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function mossTex() {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext("2d")!;
+  ctx.clearRect(0, 0, 128, 128);
+  const blot = (x: number, y: number, r: number, col: string) => {
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, col);
+    g.addColorStop(0.65, col);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  blot(64, 64, 60, "rgba(120, 255, 150, 0.9)");
+  blot(40, 50, 36, "rgba(80, 220, 120, 0.8)");
+  blot(86, 70, 32, "rgba(180, 255, 140, 0.75)");
+  blot(58, 88, 28, "rgba(90, 200, 110, 0.7)");
+  blot(70, 38, 22, "rgba(160, 255, 170, 0.65)");
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function waterSheetGeo() {
+  // Slightly curved falling sheet: leans toward the pool as it drops.
+  const g = new THREE.PlaneGeometry(1.15, 3.5, 8, 20);
+  const pos = g.attributes.position!;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const x = pos.getX(i);
+    const v = (y + 1.75) / 3.5; // 0 at the top, 1 at the bottom
+    pos.setZ(i, 0.55 * v * v + Math.sin(x * 3.2) * 0.04 * v);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 function Falls() {
+  const fall = useMemo(() => fallTex(), []);
+  const foam = useMemo(() => foamTex(), []);
+  const sheet = useMemo(() => waterSheetGeo(), []);
+  const fallMat = useRef<THREE.MeshBasicMaterial>(null);
+  const fallMat2 = useRef<THREE.MeshBasicMaterial>(null);
+  const foamSpin = useRef<THREE.Group>(null);
+  const mist = useRef<THREE.Group>(null);
+  useEffect(() => () => {
+    fall.dispose();
+    foam.dispose();
+    sheet.dispose();
+  }, [fall, foam, sheet]);
+  useFrame((_, dt) => {
+    if (fallMat.current?.map) fallMat.current.map.offset.y = (fallMat.current.map.offset.y + dt * 0.55) % 1;
+    if (fallMat2.current?.map) fallMat2.current.map.offset.y = (fallMat2.current.map.offset.y + dt * 0.72) % 1;
+    if (foamSpin.current) foamSpin.current.rotation.y += dt * 0.25;
+    if (mist.current) {
+      const t = fallMat.current?.map?.offset.y ?? 0;
+      mist.current.children.forEach((ch, i) => {
+        const u = (t * 0.8 + i * 0.3) % 1;
+        ch.position.set((i - 1) * 0.28, 0.25 + u * 0.7, -0.55 - u * 0.15);
+        const s = 0.35 + u * 0.35;
+        ch.scale.set(s, s * 0.7, 1);
+        ((ch as THREE.Sprite).material as THREE.SpriteMaterial).opacity = 0.45 * (1 - u);
+      });
+    }
+  });
   return (
     <group position={[-0.2, 0, 8.2]}>
-      {[-0.45, -0.1, 0.28].map((x, i) => (
-        <mesh key={i} position={[x, 1.7, 0.05]} rotation={[0, 0.08 * (i - 1), 0]}>
-          <planeGeometry args={[0.42 + i * 0.08, 3.3]} />
-          <meshBasicMaterial color={i === 1 ? "#9af0ff" : "#4ec8e8"} transparent opacity={0.38 + i * 0.08} toneMapped={false} side={THREE.DoubleSide} depthWrite={false} />
+      <mesh geometry={sheet} position={[0, 1.85, 0.15]} rotation={[0.08, 0, 0]}>
+        <meshBasicMaterial ref={fallMat} map={fall} color="#8ee8ff" transparent opacity={0.62} toneMapped={false} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+      <mesh geometry={sheet} position={[0.08, 1.85, 0.08]} rotation={[0.1, 0.04, 0]} scale={[0.82, 1, 1]}>
+        <meshBasicMaterial ref={fallMat2} map={fall} color="#dff8ff" transparent opacity={0.4} toneMapped={false} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+      {/* glowing pool */}
+      <mesh position={[0, 0.03, -0.85]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[1.7, 20]} />
+        <meshBasicMaterial color="#123850" transparent opacity={0.9} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0.06, -0.85]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[1.25, 18]} />
+        <meshBasicMaterial color="#5ce8ff" transparent opacity={0.5} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0.08, -0.85]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.7, 16]} />
+        <meshBasicMaterial color="#d8fbff" transparent opacity={0.35} toneMapped={false} />
+      </mesh>
+      <group ref={foamSpin} position={[0, 0.14, -0.15]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.7, 16]} />
+          <meshBasicMaterial map={foam} transparent opacity={0.8} toneMapped={false} depthWrite={false} />
         </mesh>
-      ))}
-      <mesh position={[0, 0.04, -0.7]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[1.55, 18]} />
-        <meshBasicMaterial color="#1a6a80" transparent opacity={0.75} toneMapped={false} />
-      </mesh>
-      <mesh position={[0, 0.07, -0.7]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[1.15, 16]} />
-        <meshBasicMaterial color="#5ce8ff" transparent opacity={0.35} toneMapped={false} />
-      </mesh>
+        <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.35, 0.62, 16]} />
+          <meshBasicMaterial color="#e8fbff" transparent opacity={0.45} toneMapped={false} depthWrite={false} />
+        </mesh>
+      </group>
+      <group ref={mist}>
+        {[0, 1, 2].map((i) => (
+          <sprite key={i} position={[0, 0.3, -0.5]} scale={[0.5, 0.35, 1]}>
+            <spriteMaterial map={foam} transparent depthWrite={false} toneMapped={false} color="#d8f8ff" opacity={0.4} />
+          </sprite>
+        ))}
+      </group>
       {[[-1.3, 0.2, -0.1], [1.2, 0.25, -0.3], [-0.8, 0.15, -1.5], [0.9, 0.18, -1.4]].map((p, i) => (
         <mesh key={`r${i}`} position={p as [number, number, number]} scale={[1, 0.55, 0.85]}>
           <icosahedronGeometry args={[0.32, 0]} />
@@ -275,36 +406,10 @@ function Falls() {
   );
 }
 
-function SleepZs({ map }: { map: THREE.CanvasTexture }) {
-  const g = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    const root = g.current;
-    if (!root) return;
-    root.children.forEach((ch, i) => {
-      const u = (t * 0.35 + i * 0.33) % 1;
-      ch.position.set(0.35 + i * 0.18 + Math.sin(t * 0.8 + i) * 0.08, 0.85 + u * 1.15, 0.55 + i * 0.05);
-      const s = 0.22 + u * 0.18;
-      ch.scale.set(s, s, 1);
-      const mat = (ch as THREE.Sprite).material as THREE.SpriteMaterial;
-      mat.opacity = 1 - u;
-    });
-  });
-  return (
-    <group ref={g}>
-      {[0, 1, 2].map((i) => (
-        <sprite key={i} scale={[0.28, 0.28, 1]}>
-          <spriteMaterial map={map} transparent depthWrite={false} toneMapped={false} fog={false} />
-        </sprite>
-      ))}
-    </group>
-  );
-}
-
 export function CrystalCave() {
   const ground = useMemo(() => heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z), []);
   const sketch = useMemo(() => kindSketchTex(), []);
-  const zz = useMemo(() => zTex(), []);
+  const moss = useMemo(() => mossTex(), []);
   const ducked = useRef(false);
   const root = useRef<THREE.Group>(null);
   const opened = useGame((s) => (s.openedChests ?? []).includes(`pay:${SAPP_CHEST}`));
@@ -312,9 +417,9 @@ export function CrystalCave() {
 
   useEffect(() => () => {
     sketch.dispose();
-    zz.dispose();
+    moss.dispose();
     if (ducked.current) setMusicDuck(false);
-  }, [sketch, zz]);
+  }, [sketch, moss]);
 
   useFrame(() => {
     const here = live.realm === CRYSTAL_REALM;
@@ -408,11 +513,21 @@ export function CrystalCave() {
           </mesh>
         </group>
       ))}
-      {/* Glowing moss */}
-      {[[-1.05, 0.35, -13.4], [1.1, 0.5, -11.2], [-0.9, 1.6, -8.8], [0.95, 0.3, -6.4], [-1.0, 1.4, -5.0], [0.2, 2.0, -9.8]].map((p, i) => (
-        <mesh key={`m${i}`} position={p as [number, number, number]} scale={[1.1, 0.45, 0.8]}>
-          <icosahedronGeometry args={[0.16, 0]} />
-          <meshBasicMaterial color={i % 2 ? "#7dff9a" : "#b6ff7a"} toneMapped={false} />
+      {/* Glowing moss — flat soft patches on the floor and walls, not pills. */}
+      {([
+        [-0.7, 0.02, -13.4, -Math.PI / 2, 0, 0.2, 0.7],
+        [0.55, 0.02, -11.0, -Math.PI / 2, 0, -0.3, 0.55],
+        [-0.4, 0.02, -8.6, -Math.PI / 2, 0, 0.4, 0.65],
+        [0.5, 0.02, -6.2, -Math.PI / 2, 0, 0.1, 0.5],
+        [-1.28, 0.85, -12.2, 0, Math.PI / 2, 0.3, 0.55],
+        [1.28, 1.15, -9.6, 0, -Math.PI / 2, -0.2, 0.6],
+        [-1.28, 1.45, -7.2, 0, Math.PI / 2, 0.15, 0.48],
+        [1.28, 0.7, -5.4, 0, -Math.PI / 2, 0.4, 0.52],
+        [0.15, 2.05, -9.8, Math.PI / 2, 0, 0, 0.45],
+      ] as [number, number, number, number, number, number, number][]).map((p, i) => (
+        <mesh key={`m${i}`} position={[p[0], p[1], p[2]]} rotation={[p[3], p[4], p[5]]} scale={[p[6], p[6] * 0.75, 1]}>
+          <circleGeometry args={[0.42, 12]} />
+          <meshBasicMaterial map={moss} color={i % 2 ? "#9dffb0" : "#c8ff90"} transparent depthWrite={false} toneMapped={false} />
         </mesh>
       ))}
       {/* One warm lantern in the tunnel */}
@@ -452,14 +567,9 @@ export function CrystalCave() {
         </mesh>
       </group>
 
-      {/* Sapphire: Onyx's baby, blue, curled on the ground, not floating. */}
-      <mesh position={[sapp.x - CRYSTAL_AT.x, 0.0, sapp.z - CRYSTAL_AT.z]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[1.5, 20]} />
-        <meshBasicMaterial color="#2a90b0" transparent opacity={0.35} toneMapped={false} depthWrite={false} />
-      </mesh>
-      <group position={[sapp.x - CRYSTAL_AT.x, 0.3, sapp.z - CRYSTAL_AT.z]} rotation={[0, -0.95, 0]}>
-        <Onyx pose="sleep" glow="teal" cute scale={0.6} flap={0.05} />
-        <SleepZs map={zz} />
+      {/* Sapphire: dedicated baby dragon, curled on the ground like a sleeping puppy. */}
+      <group position={[sapp.x - CRYSTAL_AT.x, 0.0, sapp.z - CRYSTAL_AT.z]} rotation={[0, -0.7, 0]}>
+        <Sapphire pose="sleep" />
       </group>
     </group>
   );

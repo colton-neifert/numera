@@ -18,7 +18,7 @@ const ART = [
   "src/game/world3d/pipCrystalEnter.ts",
   "src/game/world3d/pipCrystal.ts",
   "src/game/world3d/pipHideoutArt.tsx",
-  "src/game/world3d/onyx.tsx",
+  "src/game/world3d/sapphire.tsx",
 ];
 
 test("crystal flags are new keys and do not collide", () => {
@@ -116,19 +116,36 @@ test("new cave art has no box or sphere primitives and no Nintendo names", () =>
   }
 });
 
-test("Sapphire reuses Onyx sleep/teal/cute and stays on the ground", () => {
-  const onyx = readFileSync("src/game/world3d/onyx.tsx", "utf8");
-  assert.match(onyx, /"teal"/);
-  assert.match(onyx, /"sleep"/);
-  assert.match(onyx, /cute \? 1\.28/);
-  assert.match(onyx, /bob\.current\.position\.y = sleep \? 0/);
+test("Sapphire is a dedicated baby dragon, not a scaled Onyx, and stays on the ground while asleep", () => {
   const art = readFileSync("src/game/world3d/pipCrystalArt.tsx", "utf8");
-  assert.match(art, /pose="sleep"/);
-  assert.match(art, /glow="teal"/);
-  assert.match(art, /\bcute\b/);
-  assert.match(art, /<Onyx /);
-  assert.match(art, /noCamHit/);
-  assert.match(art, /SleepZs/);
+  const sap = readFileSync("src/game/world3d/sapphire.tsx", "utf8");
+  assert.equal(/<Onyx /.test(art), false);
+  assert.match(art, /<Sapphire pose="sleep"/);
+  assert.match(sap, /export function Sapphire/);
+  assert.match(sap, /SapphirePose = "sleep" \| "stand" \| "float"/);
+  assert.match(sap, /chubbyBody|LatheGeometry/);
+  assert.match(sap, /noCamHit/);
+  assert.match(sap, /noCamFade/);
+  assert.match(sap, /SleepZs/);
+  assert.match(sap, /bob\.current\.position\.y = sleep \|\| p === "stand" \? 0/);
+  assert.match(sap, /lidTex/);
+  assert.match(sap, /wingShape/);
+  assert.match(sap, /tailSweep/);
+  assert.equal(/boxGeometry|sphereGeometry/.test(sap), false);
+  assert.equal(/spike|finger bone/i.test(sap) && /no spikes/.test(sap), true);
+});
+
+test("waterfall is a scrolling curved sheet with foam, and tunnel moss is flat patches", () => {
+  const art = readFileSync("src/game/world3d/pipCrystalArt.tsx", "utf8");
+  assert.match(art, /function waterSheetGeo/);
+  assert.match(art, /offset\.y/);
+  assert.match(art, /foamTex/);
+  assert.match(art, /mossTex/);
+  assert.match(art, /flat soft patches/);
+  // moss in the tunnel is no longer icosahedron "pills"
+  const mossBlock = art.slice(art.indexOf("Glowing moss"), art.indexOf("One warm lantern"));
+  assert.equal(/icosahedronGeometry/.test(mossBlock), false);
+  assert.match(mossBlock, /circleGeometry/);
 });
 
 test("WorldCanvas, waystone, grass, and hatch hooks are in place", () => {
