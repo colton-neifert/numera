@@ -1,0 +1,11 @@
+Run 215 Dark Woods look fix (Nov 14 ~8:48 PM CT)
+
+woods-wide.jpg — dusky grove from the pond, dark pines, pink/orange sky, mushroom house cap, small fall leaves. Sky is clean; a faint dithered haze still sits over the pond on the right (SwiftShader).
+mushrooms.jpg — smaller rounded caps with stems, undersides, soft glow halos, mixed colors, brighter near the hero, tiny orange/red/gold leaves on a darker floor.
+wizard.jpg — Mossbeard from the front: long white beard, blue robe, potion bottles and firefly jar, mushroom house cap and stem. Door/window glow and the sleepy owl are not clear in this angle (glow reads in ruins.jpg).
+animals.jpg — cave rock pile with the sleeping bear in front (still quite simple). House and Mossbeard in the back.
+animals-fox.jpg — orange fox in the foreground; sunken library (shelves, books, floating glow books, blue stones) behind.
+animals-fish.jpg — fishing bear on the north pond bank (still sausage-like), pond and waterfall beyond.
+ruins.jpg — best library shot: mossy half-sunk walls, broken shelves, book stacks, floating glowing books, blue puzzle stones, house door/window glow in the distance.
+
+tsc clean, 454/454 tests. Not pushed.
