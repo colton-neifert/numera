@@ -2095,6 +2095,45 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
       { speaker: "Cora", text: "He pointed at a big tower in the middle of the Field and did not come back this way. If you are looking for Pip, that is the trail I would follow." },
     ],
   },
+  {
+    // Run 212: Maple runs horse races through the flower Field (Payton).
+    id: "maple",
+    name: "Maple",
+    world: "meadow",
+    x: 56,
+    z: -72,
+    worldAt: true,
+    stay: true,
+    facing: 0.4,
+    look: L("#8a3a22", "#c9a227", {
+      hair: "#c42a22",
+      hairStyle: "braid",
+      longHair: true,
+      hat: "wide",
+      kit: "vest",
+      shirt: "#efe6d4",
+      pants: "#3a4a38",
+      boots: "#4a3020",
+      build: "slim",
+      eyeShape: "round",
+    }),
+    lines: ({ name, hasHorse }) => {
+      const won = (useGame.getState().heartsFrom ?? []).includes("maple-race") || (useGame.getState().openedChests ?? []).includes("pay:maple-race-rupees");
+      if (won) {
+        return [
+          { speaker: "Maple", text: `Yeehaw! Nice ridin'! ${name}, that was a pretty run through the flowers.` },
+          { speaker: "Maple", text: "Want another go? Ride the gold ring to race the clock, or the purple ring to race my cousin Buck. He likes to talk big, but he's a good sport." },
+        ];
+      }
+      return [
+        { speaker: "Maple", text: `Name's Maple. I run the races through these flower fields, ${name}.` },
+        { speaker: "Maple", text: hasHorse
+          ? "Hop on Clover and ride through the gold ring to race the clock. Jump the logs and the little stream! A good time wins rupees, and a great one wins a heart piece."
+          : "Come back on a horse and I'll time you. The gold ring is a race against the clock. Jump the logs and the little stream!" },
+        { speaker: "Maple", text: "The purple ring is a race against my cousin Buck. He likes to brag, and he rides a shiny black horse. Friendly as they come, just loud about it." },
+      ];
+    },
+  },
 ]);
 
 export function npcsIn(world: WorldId): NpcDef[] {

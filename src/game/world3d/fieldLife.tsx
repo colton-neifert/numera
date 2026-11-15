@@ -5,6 +5,8 @@
  * A few rabbits hop near the east deer.
  * Run 210: much wider flower carpets; Far Tower landmark; three buried field caches.
  * Run 211: Far Tower moved to the middle of the Field; purple aura; clearer cache markers; thinner stems.
+ * Run 212: castle-like Far Tower (no oval billboard); brown soil cache mounds;
+ * glowing mushrooms and moss at the base (Payton: mysterious, magical).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -35,7 +37,7 @@ function canPlant(x: number, z: number) {
   if (Math.hypot(x - VX, z - VZ) < 52) return false;
   if (pathU(x, z) > 0.18) return false;
   if (waterU(x, z, 3) > 0) return false;
-  if (Math.hypot(x - FAR_TOWER.x, z - FAR_TOWER.z) < 16) return false;
+  if (Math.hypot(x - FAR_TOWER.x, z - FAR_TOWER.z) < 20) return false;
   return true;
 }
 
@@ -298,23 +300,85 @@ export function FieldRabbits() {
 
 
 /** The Far Tower: Pip's last landmark, in the middle of the Field. Story goal only; no boss fight here. */
+const STONE = "#3e3c48";
+const STONE_DK = "#2e2c34";
+const TRIM = "#5c3a70";
+const ROCK = "#4a463c";
+
+function tinted(g: THREE.BufferGeometry, hex: string) {
+  const c = new THREE.Color(hex);
+  const count = (g.getAttribute("position") as THREE.BufferAttribute).count;
+  const col = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const n = 0.9 + ((i * 17) % 13) * 0.012;
+    col[i * 3] = c.r * n;
+    col[i * 3 + 1] = c.g * n;
+    col[i * 3 + 2] = c.b * n;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const ni = g.toNonIndexed();
+  g.dispose();
+  return ni;
+}
+
 function farTowerGeo() {
   const parts: THREE.BufferGeometry[] = [];
-  const add = (g: THREE.BufferGeometry) => {
-    parts.push(g.toNonIndexed());
-  };
-  // ~70 m: a tall original spire that can clear the north ridge from mid-Field.
-  add(new THREE.CylinderGeometry(4.2, 5.1, 3.0, 10, 2).translate(0, 1.5, 0));
-  add(new THREE.CylinderGeometry(1.85, 3.35, 48, 10, 6).translate(0, 27.0, 0));
-  add(new THREE.CylinderGeometry(2.5, 2.55, 1.6, 10).translate(0, 22, 0));
-  add(new THREE.CylinderGeometry(2.7, 2.05, 4.2, 10).translate(0, 53.0, 0));
-  add(new THREE.ConeGeometry(3.0, 12, 10).translate(0, 61.1, 0));
-  add(new THREE.ConeGeometry(0.42, 3.2, 6).translate(0, 68.7, 0));
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.18;
-    const rib = new THREE.CylinderGeometry(0.2, 0.28, 46, 5).translate(0, 26, 0);
-    rib.translate(Math.cos(a) * 2.15, 0, Math.sin(a) * 2.15);
-    add(rib);
+  const add = (g: THREE.BufferGeometry, hex: string) => parts.push(tinted(g, hex));
+  // Wider, stepped keep — a spooky castle, not a skinny spike. ~52 m to the perch.
+  add(new THREE.CylinderGeometry(7.6, 8.6, 4.2, 12, 2).translate(0, 2.1, 0), STONE_DK);
+  add(new THREE.CylinderGeometry(5.6, 6.6, 14, 12, 3).translate(0, 11.2, 0), STONE);
+  add(new THREE.CylinderGeometry(4.4, 5.4, 16, 12, 3).translate(0, 26.2, 0), STONE);
+  add(new THREE.CylinderGeometry(3.8, 4.5, 10, 12, 2).translate(0, 39.2, 0), STONE);
+  // Story rings / purple trim.
+  add(new THREE.CylinderGeometry(6.85, 6.9, 0.7, 12).translate(0, 4.3, 0), TRIM);
+  add(new THREE.CylinderGeometry(5.55, 5.6, 0.55, 12).translate(0, 18.3, 0), TRIM);
+  add(new THREE.CylinderGeometry(4.55, 4.6, 0.5, 12).translate(0, 34.3, 0), TRIM);
+  add(new THREE.CylinderGeometry(4.7, 4.8, 0.7, 12).translate(0, 44.4, 0), TRIM);
+  // Crown platform and a flat perch for the dragon later.
+  add(new THREE.CylinderGeometry(5.4, 5.0, 1.6, 12).translate(0, 45.6, 0), STONE_DK);
+  add(new THREE.CylinderGeometry(2.6, 3.0, 0.7, 10).translate(0, 46.7, 0), TRIM);
+  // Jagged merlons around the crown.
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.1;
+    const merlon = new THREE.CylinderGeometry(0.32, 0.7, 2.6, 6).translate(0, 47.6, 0);
+    merlon.translate(Math.cos(a) * 4.6, 0, Math.sin(a) * 4.6);
+    add(merlon, i % 2 ? TRIM : STONE_DK);
+  }
+  // Buttresses, wide at the foot, leaning slightly in.
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.2;
+    const foot = new THREE.CylinderGeometry(0.55, 1.15, 8.5, 6).translate(0, 4.2, 0);
+    foot.rotateZ(0.12);
+    foot.translate(Math.cos(a) * 6.9, 0, Math.sin(a) * 6.9);
+    add(foot, STONE_DK);
+    const rise = new THREE.CylinderGeometry(0.32, 0.55, 10, 6).translate(0, 12.5, 0);
+    rise.translate(Math.cos(a) * 6.1, 0, Math.sin(a) * 6.1);
+    add(rise, STONE);
+  }
+  // Two shallow balconies (slabs + posts, no boxes).
+  for (const [ang, y, rad] of [[0.4, 19.2, 6.2], [3.5, 35.2, 5.15]] as [number, number, number][]) {
+    const slab = new THREE.CylinderGeometry(1.35, 1.45, 0.32, 8).translate(0, y, 0);
+    slab.translate(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
+    add(slab, STONE_DK);
+    for (const o of [-0.55, 0, 0.55]) {
+      const post = new THREE.CylinderGeometry(0.07, 0.08, 1.05, 5).translate(0, y + 0.6, 0);
+      const px = Math.cos(ang) * (rad + 0.7) + Math.cos(ang + Math.PI / 2) * o;
+      const pz = Math.sin(ang) * (rad + 0.7) + Math.sin(ang + Math.PI / 2) * o;
+      post.translate(px, 0, pz);
+      add(post, TRIM);
+    }
+  }
+  // Broken rocks around the foot.
+  const rnd = seeded(212);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + rnd() * 0.3;
+    const r = 8.6 + rnd() * 2.4;
+    const s = 0.55 + rnd() * 0.7;
+    const rock = new THREE.IcosahedronGeometry(s, 0);
+    rock.rotateY(rnd() * 6);
+    rock.rotateX(rnd() * 1.2);
+    rock.translate(Math.cos(a) * r, s * 0.35, Math.sin(a) * r);
+    add(rock, i % 2 ? ROCK : STONE_DK);
   }
   const g = mergeGeometries(parts)!;
   g.computeVertexNormals();
@@ -322,25 +386,147 @@ function farTowerGeo() {
   return g;
 }
 
+function farTowerWindows() {
+  const parts: THREE.BufferGeometry[] = [];
+  const slots: [number, number, number][] = [
+    [0.15, 12.4, 6.15], [1.2, 13.1, 6.15], [2.3, 12.6, 6.15],
+    [0.5, 24.5, 5.05], [2.4, 25.2, 5.05], [3.7, 24.8, 5.05],
+    [1.1, 37.4, 4.15], [2.9, 38.0, 4.15],
+  ];
+  for (const [a, y, rad] of slots) {
+    const slit = new THREE.CylinderGeometry(0.09, 0.11, 1.55, 6);
+    slit.scale(1, 1, 0.45);
+    slit.translate(Math.cos(a) * rad, y, Math.sin(a) * rad);
+    parts.push(slit.toNonIndexed());
+    slit.dispose();
+  }
+  const g = mergeGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  return g;
+}
+
+const WISP_N = 28;
+
+function TowerWisps() {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const seeds = useMemo(
+    () =>
+      Array.from({ length: WISP_N }, (_, i) => ({
+        a: (i / WISP_N) * Math.PI * 2,
+        r: 3.2 + (i % 5) * 0.65,
+        y: 44 + (i % 7) * 1.45,
+        s: 0.16 + (i % 3) * 0.05,
+        w: 0.22 + (i % 4) * 0.07,
+      })),
+    [],
+  );
+  useFrame(({ clock }) => {
+    const m = ref.current;
+    if (!m) return;
+    const t = clock.elapsedTime;
+    for (let i = 0; i < seeds.length; i++) {
+      const s = seeds[i]!;
+      const a = s.a + t * s.w;
+      dummy.position.set(Math.cos(a) * s.r, s.y + Math.sin(t * 0.65 + i) * 0.7, Math.sin(a) * s.r);
+      dummy.scale.set(s.s * 0.7, s.s * 2.2, s.s * 0.7);
+      dummy.rotation.set(0.3, a, 0.5);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, WISP_N]} frustumCulled={false}>
+      <octahedronGeometry args={[1, 0]} />
+      <meshBasicMaterial color="#7a48c8" transparent opacity={0.32} depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} />
+    </instancedMesh>
+  );
+}
+
+function towerBaseLife() {
+  const solid: THREE.BufferGeometry[] = [];
+  const glow: THREE.BufferGeometry[] = [];
+  const rnd = seeded(214);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + rnd() * 0.35;
+    const r = 7.3 + rnd() * 2.6;
+    const moss = new THREE.IcosahedronGeometry(0.5 + rnd() * 0.32, 0);
+    moss.scale(1.5, 0.16 + rnd() * 0.06, 1.15);
+    moss.rotateY(rnd() * 6);
+    moss.translate(Math.cos(a) * r, 0.07, Math.sin(a) * r);
+    solid.push(tinted(moss, i % 2 ? "#3a6a44" : "#2a5238"));
+    const gMoss = new THREE.IcosahedronGeometry(0.42 + rnd() * 0.2, 0);
+    gMoss.scale(1.35, 0.12, 1.05);
+    gMoss.translate(Math.cos(a) * r, 0.09, Math.sin(a) * r);
+    glow.push(gMoss.toNonIndexed());
+    gMoss.dispose();
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + 0.4 + rnd() * 0.45;
+    const r = 8.15 + rnd() * 2.1;
+    const h = 0.28 + rnd() * 0.2;
+    const stem = new THREE.CylinderGeometry(0.035, 0.05, h, 6);
+    stem.translate(Math.cos(a) * r, h * 0.5, Math.sin(a) * r);
+    solid.push(tinted(stem, "#d4c4a4"));
+    const cap = new THREE.IcosahedronGeometry(0.22 + rnd() * 0.1, 0);
+    cap.scale(1.25, 0.45, 1.25);
+    cap.translate(Math.cos(a) * r, h + 0.08, Math.sin(a) * r);
+    const capGlow = cap.clone();
+    solid.push(tinted(cap, i % 3 === 0 ? "#5a3a80" : i % 3 === 1 ? "#3a6a58" : "#4a4870"));
+    glow.push(capGlow.toNonIndexed());
+    capGlow.dispose();
+  }
+  const s = mergeGeometries(solid)!;
+  const g = mergeGeometries(glow)!;
+  s.computeVertexNormals();
+  solid.forEach((p) => p.dispose());
+  glow.forEach((p) => p.dispose());
+  return { solid: s, glow: g };
+}
+
+function TowerBaseLife() {
+  const geos = useMemo(towerBaseLife, []);
+  const glow = useRef<THREE.Mesh>(null);
+  useEffect(() => () => {
+    geos.solid.dispose();
+    geos.glow.dispose();
+  }, [geos]);
+  useFrame(({ clock }) => {
+    const m = glow.current;
+    if (m) (m.material as THREE.MeshBasicMaterial).opacity = 0.28 + Math.sin(clock.elapsedTime * 1.1) * 0.1;
+  });
+  return (
+    <group>
+      <mesh geometry={geos.solid} receiveShadow>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      <mesh ref={glow} geometry={geos.glow}>
+        <meshBasicMaterial color="#6a48b0" transparent opacity={0.3} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
 export function FarTower() {
   const geo = useMemo(farTowerGeo, []);
-  const aura = useRef<THREE.Mesh>(null);
-  const y = heightAt(FAR_TOWER.x, FAR_TOWER.z) - 0.15;
+  const windows = useMemo(farTowerWindows, []);
+  const ring = useRef<THREE.Mesh>(null);
+  const y = heightAt(FAR_TOWER.x, FAR_TOWER.z) - 0.12;
   useEffect(() => {
-    treeSolids.set("farTower", [{ x: FAR_TOWER.x, z: FAR_TOWER.z, r: 5.2 }]);
+    treeSolids.set("farTower", [{ x: FAR_TOWER.x, z: FAR_TOWER.z, r: 9.8 }]);
     return () => {
       treeSolids.delete("farTower");
       geo.dispose();
+      windows.dispose();
     };
-  }, [geo]);
+  }, [geo, windows]);
   const near = useRef(false);
   useFrame(({ clock }) => {
-    const m = aura.current;
+    const m = ring.current;
     if (m) {
-      const u = 0.16 + Math.sin(clock.elapsedTime * 0.7) * 0.05;
+      const u = 0.16 + Math.sin(clock.elapsedTime * 0.55) * 0.05;
       (m.material as THREE.MeshBasicMaterial).opacity = u;
-      const s = 1 + Math.sin(clock.elapsedTime * 0.45) * 0.04;
-      m.scale.set(s, 2.8 * s, s);
     }
     const d = Math.hypot(live.x - FAR_TOWER.x, live.z - FAR_TOWER.z);
     if (d < 80 && !live.house && !near.current) {
@@ -352,13 +538,18 @@ export function FarTower() {
   return (
     <group name="farTower" position={[FAR_TOWER.x, y, FAR_TOWER.z]}>
       <mesh geometry={geo} castShadow receiveShadow>
-        <meshLambertMaterial color="#4a4558" />
+        <meshLambertMaterial vertexColors />
       </mesh>
-      {/* Faint shadowy purple aura: a tall soft veil, not a fight, not gore. */}
-      <mesh ref={aura} position={[0, 40, 0]}>
-        <sphereGeometry args={[11, 16, 12]} />
-        <meshBasicMaterial color="#5a28a8" transparent opacity={0.16} depthWrite={false} toneMapped={false} />
+      <mesh geometry={windows}>
+        <meshBasicMaterial color="#8a5ad0" transparent opacity={0.72} depthWrite={false} toneMapped={false} />
       </mesh>
+      {/* Soft ground glow ring — not a hard oval. */}
+      <mesh ref={ring} position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[8.4, 1.15, 8, 24]} />
+        <meshBasicMaterial color="#5a28a8" transparent opacity={0.18} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <TowerWisps />
+      <TowerBaseLife />
     </group>
   );
 }
@@ -393,11 +584,26 @@ function FieldCache({ c }: { c: (typeof CACHES)[number] }) {
   });
   return (
     <group position={[c.x, y - 0.02, c.z]}>
-      {/* Darker, taller earth mound with a stick marker so it can be spotted from a short walk. Not a box. */}
-      <mesh position={[0, 0.22, 0]} scale={[1.35, 0.62, 1.25]} receiveShadow>
+      {/* Brown loose soil with a lighter rim and a few pebbles. Not a black blob. */}
+      <mesh position={[0, 0.2, 0]} scale={[1.32, 0.52, 1.22]} receiveShadow>
         <icosahedronGeometry args={[0.7, 0]} />
-        {lamb("#3d2a16", { kind: "dirt" })}
+        {lamb("#a06a3c", { kind: "dirt" })}
       </mesh>
+      <mesh position={[0, 0.08, 0]} scale={[1.7, 0.22, 1.55]} receiveShadow>
+        <icosahedronGeometry args={[0.7, 0]} />
+        {lamb("#c4a070", { kind: "dirt" })}
+      </mesh>
+      {([
+        [0.62, 0.08, 0.28, 0.14, "#8a7a62"],
+        [-0.55, 0.07, 0.4, 0.12, "#6e6250"],
+        [0.2, 0.06, -0.62, 0.13, "#9a8a70"],
+        [-0.35, 0.07, -0.38, 0.1, "#7a6a52"],
+      ] as [number, number, number, number, string][]).map(([x, y, z, s, c], i) => (
+        <mesh key={i} position={[x, y, z]} scale={s} rotation={[0.3 * i, 0.7 * i, 0.2]}>
+          <icosahedronGeometry args={[1, 0]} />
+          {lamb(c, { kind: "stone" })}
+        </mesh>
+      ))}
       {taken ? (
         <mesh position={[0.5, 0.1, 0.18]} rotation={[0.4, 0.8, 0.2]} scale={[0.55, 0.12, 0.42]}>
           <cylinderGeometry args={[0.35, 0.4, 0.16, 8]} />

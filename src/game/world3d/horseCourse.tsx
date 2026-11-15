@@ -12,7 +12,7 @@ import { live } from "./live";
 import { fmtTime, registerMini } from "./minigame";
 
 /** A fence line. Default runs along z (blocks motion in x); `alongX` runs along x (blocks motion in z). */
-export type Hurdle = { x: number; z: number; half: number; h: number; course?: number; alongX?: boolean };
+export type Hurdle = { x: number; z: number; half: number; h: number; course?: number; alongX?: boolean; maple?: boolean };
 /** Course runs along +x. */
 // Run 154 FIELD2: the course now lies inside the bigger Oakstead Field, east of the castle path.
 export const COURSE = { x: 40, z: 60, len: 80 };
@@ -212,7 +212,7 @@ export function HorseCourse() {
   });
   return (
     <group ref={vis}>
-      {HURDLES.map((h, i) => (
+      {HURDLES.filter((h) => !h.maple).map((h, i) => (
         <Fence key={i} h={h} />
       ))}
       <Flags x={COURSE.x} />
