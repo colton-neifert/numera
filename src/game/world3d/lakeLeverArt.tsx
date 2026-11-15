@@ -540,7 +540,7 @@ function LeverAndHooks() {
     const nearLever = live.cave && dLever < 1.6 && Math.abs(live.y - ly) < 2.5;
     const doorY = heightAt(TREASURE_DOOR.x, TREASURE_DOOR.z);
     const dDoor = Math.hypot(live.x - TREASURE_DOOR.x, live.z - TREASURE_DOOR.z);
-    const nearDoor = !live.cave && pondDrainAmt() > POND_DRAIN_MAX * 0.7 && dDoor < 1.9 && Math.abs(live.y - doorY) < 2.2;
+    const nearDoor = !live.cave && pondDrainAmt() > POND_DRAIN_MAX * 0.7 && dDoor < 2.6 && Math.abs(live.y - doorY) < 2.2;
 
     const doorOpen = (g.quests[DOOR_OPEN_QUEST] ?? 0) === 1;
     const haveMap = hasSecretMap(g.openedChests);
