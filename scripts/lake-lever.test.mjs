@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  DRAIN_QUEST, DRAIN_CINE_QUEST, DRAIN_MAX, DRAIN_TIMING,
+  DRAIN_QUEST, DRAIN_CINE_QUEST, DRAIN_MAX, BED_DEPTH, DRAIN_TIMING,
   LEVER_HINT, LEVER_HINT_FILL, DOOR_HINT, DRAIN_LINE,
   LAKE, LAKE_FALL, GROTTO_AT, LEVER_AT, SAFE_POND, TREASURE_DOOR, JUNIPER_AT,
   canSkipDrain, drainProgress, drainCam, drainPark,
@@ -16,7 +16,9 @@ const FILES = [
 test("drain flags are new keys and do not collide", () => {
   assert.equal(DRAIN_QUEST, "lakeDrained");
   assert.equal(DRAIN_CINE_QUEST, "lakeDrainCine");
-  assert.equal(DRAIN_MAX, 1.32);
+  assert.equal(DRAIN_MAX, 3.72);
+  assert.ok(BED_DEPTH >= 3);
+
   const keys = [DRAIN_QUEST, DRAIN_CINE_QUEST];
   assert.equal(new Set(keys).size, keys.length);
   const reserved = new Set([
@@ -39,7 +41,9 @@ test("positions stay on the woods lake and behind the existing waterfall", () =>
   const field = readFileSync("src/game/world3d/field.ts", "utf8");
   assert.match(field, /export const POND = \{ x: -104, z: -176, r: 9\.4 \}/);
   assert.match(field, /POND_FULL_Y/);
-  assert.match(field, /POND_DRAIN_MAX = 1\.32/);
+  assert.match(field, /POND_DRAIN_MAX = 3\.72/);
+  assert.match(field, /POND_BED_DEPTH = 3\.6/);
+  assert.match(field, /TERRAIN_REV = 67/);
   assert.match(field, /const S = POND_FULL_Y/);
   assert.match(field, /function pondWetU/);
   assert.match(field, /pondWetU\(x, z\) > 0\.48/);
@@ -97,9 +101,22 @@ test("hooks are in place and fishing / swimming respect a drained lake", () => {
   assert.match(talk, /name: "Juniper"/);
   assert.match(talk, /hairStyle: "braid"/);
   assert.match(talk, /kit: "overalls"/);
+  assert.match(talk, /pants: "#3a5478"/);
   assert.match(talk, /little pond/);
   assert.match(talk, /DRAIN_QUEST/);
   assert.match(talk, /worldAt: true/);
+  const actors = readFileSync("src/game/world3d/actors.tsx", "utf8");
+  assert.match(actors, /kit === "overalls" \? false/);
+  assert.match(village, /function PondOutlet/);
+  const vale = readFileSync("src/game/world3d/valeFeel.tsx", "utf8");
+  assert.doesNotMatch(vale, /emissive="#c9a227"/);
+  assert.match(vale, /GrottoNook/);
+  const art = readFileSync("src/game/world3d/lakeLeverArt.tsx", "utf8");
+  assert.match(art, /function GrottoNook/);
+  assert.match(art, /function LakeBed/);
+  assert.match(art, /mudGeo/);
+  assert.match(art, /hullGeo/);
+  assert.match(art, /shellGeo/);
 });
 
 test("lake lever art has no box or sphere primitives and no Nintendo names", () => {

@@ -204,23 +204,28 @@ function SpiralMark({ x, y, z, rot = 0, scale = 1 }: { x: number; y: number; z: 
   );
 }
 
-function FallsSheet({ x, z, tall }: { x: number; z: number; tall: number }) {
+function FallsSheet({ x, z, tall, wide = 2.6 }: { x: number; z: number; tall: number; wide?: number }) {
   const foot = yAt(x + 2.2, z);
   const crown = yAt(x - 2.4, z);
   const h = Math.max(tall, crown - foot + 1.4);
   const mid = foot + h * 0.5;
+  const w = wide;
   return (
     <group position={[x, mid, z]} rotation={[0, Math.PI / 2, 0]}>
       <mesh>
-        <planeGeometry args={[7.2, h]} />
-        {lamb("#d7eef8", { transparent: true, opacity: 0.55, side: THREE.DoubleSide })}
+        <planeGeometry args={[w, h]} />
+        {lamb("#d7eef8", { transparent: true, opacity: 0.5, side: THREE.DoubleSide })}
       </mesh>
-      <mesh position={[0, -0.2, 0.18]}>
-        <planeGeometry args={[5.4, h * 0.92]} />
+      <mesh position={[0.1, -0.16, 0.14]}>
+        <planeGeometry args={[w * 0.58, h * 0.92]} />
         {lamb("#f4fbff", { transparent: true, opacity: 0.38, side: THREE.DoubleSide })}
       </mesh>
-      <mesh position={[0, -h * 0.42, 0.35]} rotation={[Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[2.4, 14]} />
+      <mesh position={[-0.12, -0.1, 0.22]}>
+        <planeGeometry args={[w * 0.36, h * 0.85]} />
+        {lamb("#e8f6fb", { transparent: true, opacity: 0.32, side: THREE.DoubleSide })}
+      </mesh>
+      <mesh position={[0, -h * 0.48, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[Math.min(1.05, w * 0.42), 14]} />
         {lamb("#eef6f8", { transparent: true, opacity: 0.35, side: THREE.DoubleSide })}
       </mesh>
     </group>
@@ -233,7 +238,7 @@ function ValleyWater() {
       <LushPond x={HUSH_POOL.x} z={HUSH_POOL.z} r={HUSH_POOL.r} />
       <LushRiver pts={STREAM} w={2.2} lift={0.08} />
       <LushRiver pts={WHISPER} w={1.35} lift={0.06} />
-      <FallsSheet x={HUSH_FALLS.x} z={HUSH_FALLS.z} tall={8} />
+      <FallsSheet x={HUSH_FALLS.x} z={HUSH_FALLS.z} tall={8} wide={4.2} />
       <Rock x={HUSH_FALLS.x + 0.4} z={HUSH_FALLS.z - 4.4} s={1.8} />
       <Rock x={HUSH_FALLS.x + 0.2} z={HUSH_FALLS.z + 4.6} s={1.6} tint="#5c534c" />
     </group>
@@ -724,10 +729,10 @@ function Quiets() {
       <Rock x={CRACK.x - 2.3} z={CRACK.z + 1.7} s={1.3} />
       <Rock x={CRACK.x - 2.3} z={CRACK.z - 1.7} s={1.35} tint="#4e4944" />
       <SpiralMark x={CRACK.x - 1.5} y={yAt(CRACK.x - 1.5, CRACK.z) + 0.7} z={CRACK.z} rot={Math.PI / 2} scale={0.6} />
-      <FallsSheet x={WHISPER_END.x} z={WHISPER_END.z} tall={3.2} />
+      <FallsSheet x={WHISPER_END.x} z={WHISPER_END.z} tall={3.2} wide={1.7} />
       <Rock x={WHISPER_END.x - 1.4} z={WHISPER_END.z + 0.4} s={1.5} />
       <Rock x={WHISPER_END.x} z={WHISPER_END.z - 1.3} s={1.2} />
-      <FallsSheet x={DECOY_FALLS.x} z={DECOY_FALLS.z} tall={5.5} />
+      <FallsSheet x={DECOY_FALLS.x} z={DECOY_FALLS.z} tall={5.5} wide={2.8} />
       <Rock x={DECOY_FALLS.x - 1.6} z={DECOY_FALLS.z} s={2.1} tint="#6a645c" />
       <Rock x={DECOY_FALLS.x - 0.3} z={DECOY_FALLS.z - 2.5} s={1.3} />
       <Rock x={DECOY_FALLS.x - 0.3} z={DECOY_FALLS.z + 2.5} s={1.25} />

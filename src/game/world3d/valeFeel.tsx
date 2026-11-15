@@ -3,7 +3,7 @@ import { rockGeo } from "./rockMat";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, POND, POND_FALL, POND_PLUNGE, pondU, pondSurfaceY, standingInWater, vPull } from "./field";
+import { heightAt, POND, POND_FALL, POND_PLUNGE, POND_FULL_Y, pondU, pondSurfaceY, standingInWater, vPull } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -439,7 +439,7 @@ function PondFall() {
   const going = useRef<"" | "in" | "out">("");
   const t = useRef(0);
   const yCave = heightAt(GROTTO.x, GROTTO.z);
-  const yPond = pondSurfaceY();
+  const yPond = POND_FULL_Y;
   useFrame((_, dt) => {
     if (live.house) return;
     const dFall = Math.hypot(live.x - FALL.x, live.z - FALL.z);
@@ -496,34 +496,7 @@ function PondFall() {
     <group>
       {/* Rock face grown out of the bank; curtain on the collider's walk-through gap (|dx| < 1.05). */}
       <RockFall x={FALL.x} y={yPond} z={FALL.z + 0.2} w={6.6} h={7} d={2.4} fallW={2.1} pool={POND_PLUNGE.rz} poolZ={POND_PLUNGE.z - FALL.z - 0.2} sink={1.6} />
-      <group position={[GROTTO.x, yCave, GROTTO.z]}>
-        <mesh position={[0, 1.45, 2.35]} castShadow>
-          <boxGeometry args={[4.8, 2.9, 0.5]} />
-          {lamb("#2a2218")}
-        </mesh>
-        {[-2.2, 2.2].map((s) => (
-          <mesh key={s} position={[s, 1.45, 0.35]} castShadow>
-            <boxGeometry args={[0.45, 2.9, 4.2]} />
-            {lamb("#2a2218")}
-          </mesh>
-        ))}
-        <mesh position={[0, 2.95, 0.35]}>
-          <boxGeometry args={[4.8, 0.3, 4.4]} />
-          {lamb("#1a140e")}
-        </mesh>
-        <mesh position={[0, 0.3, 0.5]} castShadow>
-          <boxGeometry args={[0.55, 0.4, 0.4]} />
-          {lamb("#6a4a28")}
-        </mesh>
-        <mesh position={[0, 0.62, 0.15]} castShadow>
-          <boxGeometry args={[0.55, 0.28, 0.4]} />
-          <meshLambertMaterial color="#c9a227" emissive="#c9a227" emissiveIntensity={live.smashed.fallcave ? 0 : 0.45} />
-        </mesh>
-        <mesh position={[0.78, 0.34, 1.2]}>
-          <sphereGeometry args={[0.16, 6, 5]} />
-          <meshLambertMaterial color="#68a050" emissive="#3a6a28" emissiveIntensity={0.85} />
-        </mesh>
-      </group>
+      {/* Run 226: the boxy room and gold cube were replaced by GrottoNook in lakeLeverArt. */}
     </group>
   );
 }

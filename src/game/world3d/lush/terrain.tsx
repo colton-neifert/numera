@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { KEEP_Z, PATH_RUNS, TERRAIN_REV, TREES, VZ, housePads, pondU, pathU } from "../field";
+import { KEEP_Z, PATH_RUNS, TERRAIN_REV, TREES, VZ, housePads, pondU, pathU, inMainPondBasin } from "../field";
 import { hushBank } from "../hidden";
 import { riverU } from "../lands";
 import { live } from "../live";
@@ -76,6 +76,9 @@ function pathFringe(x: number, z: number) {
   return best;
 }
 const _mul: [number, number, number] = [1, 1, 1];
+let _lakeMud: THREE.Color | null = null;
+let _lakeWet: THREE.Color | null = null;
+let _lakeStain: THREE.Color | null = null;
 
 function groundColor(x: number, z: number, y: number, slope: number, out: THREE.Color) {
   turfTint(x, z, turfColor(groundShade(x, z), out));
@@ -87,7 +90,16 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
   const wu = waterU(x, z, 0.9);
   const cu = creekU(x, z);
   const onPad = housePads().some((p) => Math.abs(x - p.x) < p.hx && Math.abs(z - p.z) < p.hz);
-  if (!onPad && pu > 0.86) {
+  if (!onPad && inMainPondBasin(x, z)) {
+    // Run 226: the woods lake bed is wet dark mud, not a grassy clearing, with a stain ring at the old water line.
+    const lakeMud = _lakeMud ?? (_lakeMud = new THREE.Color("#3a3222"));
+    const lakeWet = _lakeWet ?? (_lakeWet = new THREE.Color("#2a241c"));
+    const lakeStain = _lakeStain ?? (_lakeStain = new THREE.Color("#4a3c2c"));
+    const u = Math.max(0, Math.min(1, pu));
+    if (u > 0.04 && u < 0.28) out.lerp(lakeStain, (1 - Math.abs(u - 0.14) / 0.14) * 0.85);
+    if (u > 0.16) out.lerp(lakeMud, Math.min(1, (u - 0.16) / 0.3) * 0.95);
+    if (u > 0.45) out.lerp(lakeWet, Math.min(1, (u - 0.45) / 0.35) * 0.7);
+  } else if (!onPad && pu > 0.86) {
     const shore = Math.min(1, (pu - 0.86) / 0.08);
     out.lerp(GROUND.sand, shore * 0.35);
     if (pu > 0.94) out.lerp(GROUND.mud, Math.min(1, (pu - 0.94) / 0.06) * 0.65);
@@ -109,7 +121,7 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
   if (hb > 0.15) out.lerp(GROUND.sand, Math.min(1, (hb - 0.15) * 1.4) * 0.7);
   if (!onPad) {
     const wet = Math.max(pu, ru, wu, cu);
-    if (wet > 0.5 && wet <= 0.88) out.lerp(ZONE_RICH, Math.min(1, (wet - 0.5) / 0.25) * 0.5);
+    if (!inMainPondBasin(x, z) && wet > 0.5 && wet <= 0.88) out.lerp(ZONE_RICH, Math.min(1, (wet - 0.5) / 0.25) * 0.5);
     const sh = treeShade(x, z);
     if (sh > 0) out.lerp(ZONE_SHADE, Math.min(1, sh * 1.6) * 0.55);
     const fr = pathFringe(x, z);
@@ -121,6 +133,16 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
   out.r = Math.min(1, out.r * _mul[0]);
   out.g = Math.min(1, out.g * _mul[1]);
   out.b = Math.min(1, out.b * _mul[2]);
+  // Re-tint after land mul so the woods green multiplier cannot turn the empty bed back into grass.
+  if (!onPad && inMainPondBasin(x, z)) {
+    const lakeMud = _lakeMud ?? (_lakeMud = new THREE.Color("#3a3222"));
+    const lakeWet = _lakeWet ?? (_lakeWet = new THREE.Color("#2a241c"));
+    const lakeStain = _lakeStain ?? (_lakeStain = new THREE.Color("#4a3c2c"));
+    const u = Math.max(0, Math.min(1, pu));
+    if (u > 0.02 && u < 0.34) out.lerp(lakeStain, (1 - Math.abs(u - 0.16) / 0.16) * 0.92);
+    if (u > 0.10) out.lerp(lakeMud, Math.min(1, (u - 0.10) / 0.28));
+    if (u > 0.36) out.lerp(lakeWet, Math.min(1, (u - 0.36) / 0.32));
+  }
   return out;
 }
 

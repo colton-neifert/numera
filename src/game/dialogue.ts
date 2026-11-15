@@ -53,14 +53,15 @@ export type TalkCtx = {
 };
 
 function L(tunic: string, sash: string, extra: Partial<HumanLook> = {}): HumanLook {
-  const dress = Boolean(extra.longHair || extra.kit === "dress" || extra.kit === "pinafore");
+  const overalls = extra.kit === "overalls";
+  const dress = !overalls && Boolean(extra.longHair || extra.kit === "dress" || extra.kit === "pinafore");
   return {
     tunic,
     sash,
     hair: extra.hair ?? "#4a3220",
     skin: extra.skin ?? "#c49674",
     boots: extra.boots ?? "#3a2820",
-    pants: extra.pants ?? (dress ? tunic : "#3a5a88"),
+    pants: extra.pants ?? (dress ? tunic : overalls ? "#3a5478" : "#3a5a88"),
     mouth: extra.mouth ?? "smile",
     blush: extra.blush ?? "#e8a090",
     ...extra,
@@ -1611,7 +1612,7 @@ const NPCS_RAW: NpcDef[] = [
     z: JUNIPER_AT.z,
     facing: JUNIPER_AT.facing,
     stay: true,
-    look: L("#5a7a48", "#c9a227", { hair: "#d4b05a", hairStyle: "braid", longHair: true, kit: "overalls", shirt: "#efe6d4", lashes: "long", mouth: "smile", eyeShape: "round" }),
+    look: L("#3a5478", "#c9a227", { hair: "#d4b05a", hairStyle: "braid", longHair: true, kit: "overalls", shirt: "#efe6d4", pants: "#3a5478", lashes: "long", mouth: "smile", eyeShape: "round" }),
     lines: ({ name, quests }) => {
       const drained = (quests?.[DRAIN_QUEST] ?? 0) === 1;
       const seen = (quests?.[DRAIN_CINE_QUEST] ?? 0) === 1;

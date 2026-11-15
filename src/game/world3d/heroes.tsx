@@ -1427,6 +1427,7 @@ export function NpcOutfit({
     apron?: string;
     shirt?: string;
     scarf?: string;
+    pants?: string;
   };
 }) {
   const kit = look.kit;
@@ -1462,15 +1463,15 @@ export function NpcOutfit({
       ) : null}
       {kit === "overalls" ? (
         <>
-          {/* Bib front — farmer silhouette, not a vest. */}
-          {panel("ob", look.tunic, FRONT, 1.35, 0.48, 0.12, 0.24, 0.255)}
-          {panel("ol", look.tunic, FRONT + 1.35, 1.2, 0.2, -0.28, 0.24, 0.28)}
-          {panel("or", look.tunic, FRONT - 1.35, 1.2, 0.2, -0.28, 0.24, 0.28)}
-          {panel("obb", look.tunic, BACK, 2.2, 0.2, -0.28, 0.24, 0.28)}
+          {/* Bib front, side panels and straps — denim, so overalls read as overalls, not a jumper. */}
+          {panel("ob", look.pants ?? look.tunic, FRONT, 1.35, 0.48, 0.12, 0.24, 0.255)}
+          {panel("ol", look.pants ?? look.tunic, FRONT + 1.35, 1.2, 0.2, -0.28, 0.24, 0.28)}
+          {panel("or", look.pants ?? look.tunic, FRONT - 1.35, 1.2, 0.2, -0.28, 0.24, 0.28)}
+          {panel("obb", look.pants ?? look.tunic, BACK, 1.6, 0.22, 0.02, 0.24, 0.26)}
           {[-1, 1].map((sd) => (
             <mesh key={sd} position={[sd * 0.1, 0.42, -0.14]} rotation={[0.55, 0, sd * 0.08]} castShadow>
               <boxGeometry args={[0.05, 0.28, 0.02]} />
-              {lamb(look.tunic, { kind: "cloth" })}
+              {lamb(look.pants ?? look.tunic, { kind: "cloth" })}
             </mesh>
           ))}
           <mesh position={[0, 0.14, -0.17]}>

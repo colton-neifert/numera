@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_TRUNK, TREE_HOME, TREE_HOUSE_H, TREE_LADDER, TREE_HD, TREE_DECK_D, DOCK, WELL_AT, pondU, POND } from "./field";
+import { heightAt, TREE_TRUNK, TREE_HOME, TREE_HOUSE_H, TREE_LADDER, TREE_HD, TREE_DECK_D, DOCK, WELL_AT, pondU, POND , mainPondDrained } from "./field";
 import { FOUNTAIN, HAY, STALL, MILL_AT, MILL_WHEEL, PADDOCK, FIRE_PIT, WAGON_AT } from "./village";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -350,6 +350,7 @@ function TipDock() {
   const y = heightAt(DOCK.x, DOCK.z);
   const end = { x: DOCK.x - 2.6, z: DOCK.z };
   useFrame((_, dt) => {
+    if (g.current) g.current.visible = !mainPondDrained();
     if (live.house) return;
     const onEnd = Math.hypot(live.x - end.x, live.z - end.z) < 1.15 && live.y < y + 1.4;
     const onNear = Math.hypot(live.x - DOCK.x, live.z - DOCK.z) < 1.1;

@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sfx } from "../audio";
 import { live } from "./live";
-import { POND, VX, VZ, heightAt, vPull } from "./field";
+import { POND, VX, VZ, heightAt, vPull, mainPondDrained, inMainPondBasin } from "./field";
 
 /** Height of the fence post the village sparrow sits on. */
 const BIRD_PERCH = 1.15;
@@ -49,7 +49,7 @@ export function Moments() {
     }
     if (frogG.current) {
       const lift = f.gone ? -1 : f.hop > 0 ? Math.sin(Math.min(1, f.hop) * Math.PI) * 0.7 : 0;
-      frogG.current.visible = !f.gone;
+      frogG.current.visible = !f.gone && !(mainPondDrained() && inMainPondBasin(f.x, f.z));
       frogG.current.position.set(f.x, heightAt(f.x, f.z) + 0.12 + lift, f.z);
     }
 

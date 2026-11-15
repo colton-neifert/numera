@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { useGame, shieldFacing } from "../../store";
 import { sfx } from "../../audio";
 import { live } from "../live";
-import { heightAt, standingInWater } from "../field";
+import { heightAt, standingInWater, mainPondDrained, inMainPondBasin, POND } from "../field";
 import { puffAt, sparkAt } from "../fx";
 import { SPAWNS, SPECIES, type SpeciesId } from "./foeDefs";
 import { makeFoe, rollDrop, stepFoe, type Foe, type HeroIn, type Solid } from "./foeBrain";
@@ -189,6 +189,16 @@ export function CompendiumFoes() {
       if (!waterKind && def.ai !== "flyer" && (f.x !== px || f.z !== pz) && standingInWater(f.x, f.z) && !standingInWater(px, pz)) {
         f.x = px;
         f.z = pz;
+      }
+      // Run 226: the emptied woods lake is not a place for field foes to wander.
+      if (mainPondDrained() && !live.dungeon) {
+        const dx = f.x - POND.x, dz = f.z - POND.z;
+        const d0 = Math.hypot(dx, dz) || 1;
+        const keepOut = waterKind ? POND.r * 2.15 : POND.r * 1.7;
+        if (d0 < keepOut || inMainPondBasin(f.x, f.z)) {
+          f.x = POND.x + (dx / d0) * keepOut;
+          f.z = POND.z + (dz / d0) * keepOut;
+        }
       }
       for (const e of ev) {
         if (e.k === "noticed" && !L.told && d < def.sight) {

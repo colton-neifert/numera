@@ -5,7 +5,8 @@
  */
 export const DRAIN_QUEST = "lakeDrained";
 export const DRAIN_CINE_QUEST = "lakeDrainCine";
-export const DRAIN_MAX = 1.32;
+export const DRAIN_MAX = 3.72;
+export const BED_DEPTH = 3.6;
 
 export const LEVER_HINT = "A big old lever. Tap to pull it.";
 export const LEVER_HINT_FILL = "Tap to push the lever back and refill the lake.";
@@ -35,12 +36,12 @@ export function drainCam(t: number, fullY: number, surfaceY: number) {
   const u = Math.max(0, Math.min(1, t / DRAIN_TIMING.end));
   const ease = u * u * (3 - 2 * u);
   return {
-    x: LAKE.x + 16.5 - 1.2 * ease,
-    y: fullY + 5.8 + 4.2 * ease,
-    z: LAKE.z + 6.5 - 1.0 * ease,
-    lx: LAKE.x - 0.4,
-    ly: surfaceY + 0.2,
-    lz: LAKE.z,
+    x: LAKE.x + 17.5 - 0.6 * ease,
+    y: fullY + 6.2 + 6.4 * ease,
+    z: LAKE.z + 7.2 - 0.4 * ease,
+    lx: LAKE.x - 0.6,
+    ly: surfaceY + 0.15,
+    lz: LAKE.z - 0.4,
   };
 }
 

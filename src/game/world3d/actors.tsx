@@ -1195,7 +1195,7 @@ export function Humanoid({
   const hatOn = Boolean(look.cap && look.cap !== "none");
   void hatOn;
   const girl = Boolean(look.longHair) || Boolean(hero && look.heroGirl);
-  const dress = Boolean(look.longHair) || look.kit === "dress" || look.kit === "pinafore";
+  const dress = look.kit === "overalls" ? false : (Boolean(look.longHair) || look.kit === "dress" || look.kit === "pinafore");
   const build = look.build ?? (look.elder ? "slim" : undefined);
   // Brief 7: stable per-villager hairstyle and role (accessories, farmer straw hats); explicit look fields win.
   const role = useMemo(() => npcRole(moodId, look, kid), [moodId, look, kid]);

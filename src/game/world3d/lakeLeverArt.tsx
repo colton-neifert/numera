@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
-import { heightAt, POND_FULL_Y, POND_DRAIN_MAX, setPondDrain, pondDrainAmt, pondSurfaceY, mainPondDrained } from "./field";
+import { heightAt, POND, POND_FALL, POND_FULL_Y, POND_DRAIN_MAX, setPondDrain, pondDrainAmt, pondSurfaceY, mainPondDrained, pondBedY } from "./field";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { consumeTalkOrSpare } from "../input";
@@ -17,7 +17,7 @@ import { clampWorldToView } from "./onyxCine";
 import {
   DRAIN_QUEST, DRAIN_CINE_QUEST, DRAIN_TIMING,
   LEVER_HINT, LEVER_HINT_FILL, DOOR_HINT, DRAIN_LINE,
-  LEVER_AT, SAFE_POND, TREASURE_DOOR, LAKE,
+  LEVER_AT, SAFE_POND, TREASURE_DOOR, LAKE, GROTTO_AT,
   canSkipDrain, drainProgress, drainCam, drainPark,
 } from "./lakeLever";
 
@@ -154,9 +154,19 @@ function TreasureDoor() {
       <mesh geometry={slab} position={[0, 0.78, 0.12]}>
         <meshLambertMaterial color="#4a4842" />
       </mesh>
-      <mesh position={[0, 1.05, 0.19]} rotation={[0, 0, 0]}>
-        <circleGeometry args={[0.12, 12]} />
-        <meshLambertMaterial color="#3a6a78" emissive="#1a4050" emissiveIntensity={0.35} />
+      <mesh position={[0, 1.15, 0.22]} rotation={[0, 0, 0]}>
+        <circleGeometry args={[0.14, 12]} />
+        <meshLambertMaterial color="#3a6a78" emissive="#1a4050" emissiveIntensity={0.45} />
+      </mesh>
+      {[[-1.15, 0.7, -0.45, 1.1], [1.2, 0.85, -0.4, 1.2], [0, 1.7, -0.55, 1.35], [-0.7, 1.35, -0.7, 0.95], [0.75, 1.4, -0.65, 1.0]].map((r, i) => (
+        <mesh key={i} position={[r[0], r[1], r[2]]} scale={r[3]} rotation={[0.2 * i, i * 0.7, 0.1]} castShadow>
+          <icosahedronGeometry args={[0.7, 0]} />
+          <meshLambertMaterial color={i % 2 ? "#6a6558" : "#5a564c"} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.08, 0.35]} rotation={[-0.08, 0, 0]} receiveShadow>
+        <cylinderGeometry args={[1.15, 1.25, 0.22, 8]} />
+        <meshLambertMaterial color="#5a564c" />
       </mesh>
     </group>
   );
@@ -360,24 +370,324 @@ function LeverInner({ tiltRef }: { tiltRef: { current: number } }) {
     [0.05, -0.06],
     [0.00, -0.08],
   ], 10), []);
-  useEffect(() => () => { base.dispose(); grip.dispose(); }, [base, grip]);
+  const gear = useMemo(() => lathe([
+    [0.00, 0.05],
+    [0.16, 0.05],
+    [0.22, 0.035],
+    [0.22, -0.035],
+    [0.16, -0.05],
+    [0.00, -0.05],
+  ], 16), []);
+  useEffect(() => () => { base.dispose(); grip.dispose(); gear.dispose(); }, [base, grip, gear]);
   return (
     <group ref={g} rotation={[0, 0.35, 0]}>
-      <mesh geometry={base} position={[0, 0.16, 0]} castShadow>
-        <meshLambertMaterial color="#6a6458" />
+      <mesh geometry={base} position={[0, 0.22, 0]} scale={[1.45, 1.5, 1.45]} castShadow>
+        <meshLambertMaterial color="#6a6860" />
       </mesh>
-      <group ref={bar} position={[0, 0.34, 0]}>
-        <mesh position={[0, 0.42, 0]} castShadow>
-          <cylinderGeometry args={[0.045, 0.055, 1.15, 8]} />
+      <mesh position={[0, 0.42, 0]} rotation={[Math.PI / 2, 0, 0.4]} geometry={gear} castShadow>
+        <meshLambertMaterial color="#8a7a48" />
+      </mesh>
+      {Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2;
+        return (
+          <mesh key={i} position={[Math.cos(a) * 0.23, 0.42, Math.sin(a) * 0.23]} rotation={[0, -a, 0]} castShadow>
+            <cylinderGeometry args={[0.03, 0.03, 0.08, 5]} />
+            <meshLambertMaterial color="#7a6a40" />
+          </mesh>
+        );
+      })}
+      <group ref={bar} position={[0, 0.44, 0]}>
+        <mesh position={[0, 0.55, 0]} castShadow>
+          <cylinderGeometry args={[0.055, 0.07, 1.35, 8]} />
           <meshLambertMaterial color="#6a4a28" />
         </mesh>
-        <mesh position={[0, 0.95, 0]}>
-          <mesh geometry={grip}>
+        <mesh position={[0, 1.18, 0]}>
+          <mesh geometry={grip} scale={[1.25, 1.2, 1.25]}>
             <meshLambertMaterial color="#3a3228" />
           </mesh>
         </mesh>
-        <mesh position={[0, 0.22, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.07, 0.016, 8, 12]} />
+        <mesh position={[0, 0.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.09, 0.018, 8, 12]} />
+          <meshLambertMaterial color="#8a7a48" />
+        </mesh>
+      </group>
+      {Array.from({ length: 7 }, (_, i) => (
+        <mesh key={`c${i}`} position={[0.18 + i * 0.07, 0.28 - i * 0.11, 0.16]} rotation={[0.7, 0.2, 0.1]}>
+          <torusGeometry args={[0.045, 0.012, 6, 8]} />
+          <meshLambertMaterial color="#6a5a38" />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+
+function rockIco(s = 0.7) {
+  return new THREE.IcosahedronGeometry(s, 0);
+}
+
+function mudGeo() {
+  const g = new THREE.BufferGeometry();
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  const rings = 18;
+  const segs = 40;
+  const pts: THREE.Vector3[] = [];
+  for (let j = 0; j <= rings; j++) {
+    const q = 0.02 + (0.98 * j) / rings;
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const wob = 1 + 0.12 * Math.sin(a * 2.5) + 0.08 * Math.cos(a * 4.1);
+      const x = POND.x + Math.cos(a) * POND.r * 1.1 * wob * q;
+      const z = POND.z + Math.sin(a) * POND.r * 0.98 * wob * q;
+      const y = pondBedY(x, z) + 0.08;
+      pts.push(new THREE.Vector3(x, y, z));
+    }
+  }
+  for (const p of pts) pos.push(p.x, p.y, p.z);
+  for (let j = 0; j < rings; j++) {
+    for (let i = 0; i < segs; i++) {
+      const a = j * (segs + 1) + i;
+      const b = a + 1;
+      const c = a + (segs + 1);
+      const d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  void nrm;
+  return g;
+}
+
+function shellGeo() {
+  return lathe([
+    [0.00, 0.00],
+    [0.04, 0.02],
+    [0.09, 0.035],
+    [0.13, 0.02],
+    [0.14, 0.00],
+    [0.08, -0.01],
+    [0.00, -0.005],
+  ], 10);
+}
+
+function hullGeo() {
+  const s = new THREE.Shape();
+  s.moveTo(-0.9, 0);
+  s.quadraticCurveTo(-0.7, 0.28, 0, 0.32);
+  s.quadraticCurveTo(0.7, 0.28, 0.9, 0);
+  s.quadraticCurveTo(0.7, -0.22, 0, -0.26);
+  s.quadraticCurveTo(-0.7, -0.22, -0.9, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.38, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 8 });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, 0.08, 0);
+  return g;
+}
+
+function LakeBed() {
+  const root = useRef<THREE.Group>(null);
+  const mud = useMemo(mudGeo, []);
+  const shell = useMemo(shellGeo, []);
+  const hull = useMemo(hullGeo, []);
+  const ico = useMemo(() => rockIco(0.55), []);
+  useEffect(() => () => { mud.dispose(); shell.dispose(); hull.dispose(); ico.dispose(); }, [mud, shell, hull, ico]);
+  const steps = useMemo(() => {
+    const out: { x: number; z: number; s: number }[] = [];
+    const x0 = POND.x + 7.4, z0 = POND.z + 1.6;
+    const x1 = TREASURE_DOOR.x + 0.15, z1 = TREASURE_DOOR.z + 0.9;
+    for (let i = 0; i < 9; i++) {
+      const u = i / 8;
+      const wob = Math.sin(i * 1.3) * 0.35;
+      out.push({
+        x: x0 + (x1 - x0) * u + wob * 0.4,
+        z: z0 + (z1 - z0) * u - wob * 0.2,
+        s: 0.42 + (i % 3) * 0.08,
+      });
+    }
+    return out;
+  }, []);
+  const rocks = useMemo(() => {
+    const rnd = (n: number) => {
+      const x = Math.sin(n * 127.1) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    return Array.from({ length: 16 }, (_, i) => {
+      const a = (i / 16) * Math.PI * 2 + rnd(i) * 0.4;
+      const q = 0.28 + rnd(i + 3) * 0.55;
+      const wob = 1 + 0.12 * Math.sin(a * 2.5);
+      return {
+        x: POND.x + Math.cos(a) * POND.r * 1.05 * wob * q,
+        z: POND.z + Math.sin(a) * POND.r * 0.95 * wob * q,
+        s: 0.35 + rnd(i + 7) * 0.7,
+        ry: rnd(i + 11) * 6,
+      };
+    });
+  }, []);
+  const shells = useMemo(() => {
+    return Array.from({ length: 11 }, (_, i) => {
+      const a = 0.4 + i * 0.55;
+      const q = 0.22 + (i % 4) * 0.12;
+      return {
+        x: POND.x + Math.cos(a) * POND.r * 0.85 * q + ((i % 3) - 1) * 0.8,
+        z: POND.z + Math.sin(a) * POND.r * 0.8 * q,
+        ry: a,
+        s: 0.7 + (i % 3) * 0.25,
+      };
+    });
+  }, []);
+  const weed = useMemo(() => {
+    return Array.from({ length: 9 }, (_, i) => {
+      const a = i * 0.7 + 0.2;
+      const q = 0.35 + (i % 3) * 0.15;
+      return {
+        x: POND.x + Math.cos(a) * POND.r * 0.7 * q,
+        z: POND.z + Math.sin(a) * POND.r * 0.65 * q,
+        yaw: a,
+      };
+    });
+  }, []);
+  useFrame(() => {
+    if (root.current) root.current.visible = pondDrainAmt() > POND_DRAIN_MAX * 0.28;
+  });
+  const boatX = POND.x + 3.2;
+  const boatZ = POND.z + 3.6;
+  const stainY = POND_FULL_Y - 0.04;
+  return (
+    <group ref={root} visible={false} userData={{ noCull: true }}>
+      <mesh geometry={mud} receiveShadow>
+        <meshLambertMaterial color="#3d3428" polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+      </mesh>
+      <mesh position={[POND.x, stainY, POND.z]} rotation={[-Math.PI / 2, 0, 0]} scale={[POND.r * 1.12, POND.r * 1.0, 1]}>
+        <ringGeometry args={[0.86, 1.02, 40]} />
+        <meshLambertMaterial color="#2e2820" transparent opacity={0.72} side={THREE.DoubleSide} />
+      </mesh>
+      {[[POND.x + 1.6, POND.z + 0.8, 0.95], [POND.x - 2.4, POND.z + 1.6, 0.7], [POND.x + 0.4, POND.z - 3.1, 0.8], [POND_FALL.x + 0.3, POND_FALL.z + 1.6, 1.15]].map((p, i) => (
+        <mesh key={`pud${i}`} position={[p[0], pondBedY(p[0], p[1]) + 0.04, p[1]]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[p[2], 16]} />
+          <meshBasicMaterial color="#2a6070" transparent opacity={0.7} toneMapped={false} />
+        </mesh>
+      ))}
+      {steps.map((s, i) => (
+        <mesh key={`st${i}`} position={[s.x, pondBedY(s.x, s.z) + 0.07, s.z]} rotation={[0.06, i * 0.4, 0.03]} castShadow receiveShadow>
+          <cylinderGeometry args={[s.s, s.s * 1.08, 0.16, 7]} />
+          <meshLambertMaterial color={i % 2 ? "#6a6558" : "#5a564c"} />
+        </mesh>
+      ))}
+      {rocks.map((r, i) => (
+        <mesh key={`rk${i}`} geometry={ico} position={[r.x, pondBedY(r.x, r.z) + r.s * 0.2, r.z]} scale={[r.s * 1.2, r.s * 0.7, r.s]} rotation={[0.2, r.ry, 0.1]} castShadow>
+          <meshLambertMaterial color={i % 3 ? "#6a5a48" : "#5a5246"} />
+        </mesh>
+      ))}
+      {shells.map((s, i) => (
+        <mesh key={`sh${i}`} geometry={shell} position={[s.x, pondBedY(s.x, s.z) + 0.04, s.z]} rotation={[-0.4, s.ry, 0.15]} scale={s.s} castShadow>
+          <meshLambertMaterial color={i % 2 ? "#d8c8b0" : "#c4b49a"} />
+        </mesh>
+      ))}
+      {weed.map((w, i) => (
+        <mesh key={`w${i}`} position={[w.x, pondBedY(w.x, w.z) + 0.04, w.z]} rotation={[1.15, w.yaw, 0.1]}>
+          <coneGeometry args={[0.07, 0.55 + (i % 3) * 0.12, 5]} />
+          <meshLambertMaterial color={i % 2 ? "#3a5a38" : "#2a4a30"} />
+        </mesh>
+      ))}
+      <group position={[boatX, pondBedY(boatX, boatZ), boatZ]} rotation={[0.12, -0.7, 0.08]}>
+        <mesh geometry={hull} castShadow receiveShadow>
+          <meshLambertMaterial color="#6a4a28" />
+        </mesh>
+        <mesh position={[0, 0.16, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.03, 0.03, 1.2, 6]} />
+          <meshLambertMaterial color="#5a3a22" />
+        </mesh>
+        <mesh position={[0.55, 0.22, 0.15]} rotation={[0.2, 0.4, 0.9]}>
+          <cylinderGeometry args={[0.025, 0.03, 1.05, 6]} />
+          <meshLambertMaterial color="#4a3220" />
+        </mesh>
+        <mesh position={[-1.15, 0.08, 0.05]} rotation={[0.4, 0, 0.5]}>
+          <torusGeometry args={[0.16, 0.03, 6, 10]} />
+          <meshLambertMaterial color="#6a5a38" />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+function chestBody() {
+  return lathe([
+    [0.00, 0.00],
+    [0.22, 0.00],
+    [0.24, 0.04],
+    [0.24, 0.28],
+    [0.22, 0.32],
+    [0.00, 0.32],
+  ], 10);
+}
+
+function chestLid() {
+  return lathe([
+    [0.00, 0.00],
+    [0.22, 0.00],
+    [0.24, 0.04],
+    [0.2, 0.14],
+    [0.00, 0.16],
+  ], 10);
+}
+
+function GrottoNook() {
+  const y = heightAt(GROTTO_AT.x, GROTTO_AT.z);
+  const wall = useMemo(() => new THREE.IcosahedronGeometry(1.15, 1), []);
+  const body = useMemo(chestBody, []);
+  const lid = useMemo(chestLid, []);
+  const moss = useMemo(() => lathe([
+    [0.00, 0.02],
+    [0.16, 0.03],
+    [0.22, 0.01],
+    [0.18, -0.01],
+    [0.00, -0.02],
+  ], 8), []);
+  useEffect(() => () => { wall.dispose(); body.dispose(); lid.dispose(); moss.dispose(); }, [wall, body, lid, moss]);
+  const rocks = [
+    { x: -1.85, y: 0.9, z: 0.2, s: [1.35, 1.5, 1.4], ry: 0.4 },
+    { x: 1.9, y: 0.95, z: 0.15, s: [1.4, 1.55, 1.35], ry: 1.1 },
+    { x: -1.7, y: 1.0, z: -1.3, s: [1.3, 1.45, 1.3], ry: 0.8 },
+    { x: 1.75, y: 1.05, z: -1.25, s: [1.25, 1.4, 1.35], ry: 2.1 },
+    { x: 0, y: 2.62, z: -0.2, s: [1.9, 0.5, 1.7], ry: 0.3 },
+    { x: -1.1, y: 1.95, z: 0.6, s: [1.1, 0.55, 1.0], ry: 0.6 },
+    { x: 1.15, y: 1.9, z: 0.7, s: [1.05, 0.5, 1.05], ry: 1.4 },
+    { x: 0.15, y: 0.35, z: -1.55, s: [1.6, 0.9, 0.9], ry: 0.2 },
+  ];
+  return (
+    <group position={[GROTTO_AT.x, y, GROTTO_AT.z]} userData={{ noCull: true, noCamHit: true }}>
+      {rocks.map((r, i) => (
+        <mesh key={i} geometry={wall} position={[r.x, r.y, r.z]} scale={r.s as unknown as [number, number, number]} rotation={[0.15 * (i % 3), r.ry, 0.08]} castShadow receiveShadow>
+          <meshLambertMaterial color={i % 2 ? "#5a4a3c" : "#4a4036"} />
+        </mesh>
+      ))}
+      {[[-0.9, 0.55, 0.7], [1.05, 0.7, 0.2], [-0.4, 1.55, -0.5], [0.7, 1.4, 0.85], [-1.3, 1.1, -0.6]].map((m, i) => (
+        <mesh key={`m${i}`} geometry={moss} position={m as unknown as [number, number, number]} rotation={[-0.4, i, 0.2]} scale={0.7 + (i % 3) * 0.25}>
+          <meshLambertMaterial color="#3d6a38" emissive="#1a3a18" emissiveIntensity={0.18} />
+        </mesh>
+      ))}
+      {Array.from({ length: 5 }, (_, i) => (
+        <mesh key={`d${i}`} position={[-0.35 + i * 0.22, 1.85 - (i % 3) * 0.12, 0.15]}>
+          <capsuleGeometry args={[0.018, 0.1, 3, 6]} />
+          <meshBasicMaterial color="#9ec8d8" transparent opacity={0.55} toneMapped={false} />
+        </mesh>
+      ))}
+      <mesh position={[0, 1.15, 2.05]} rotation={[0, 0, 0]}>
+        <circleGeometry args={[0.55, 12]} />
+        <meshBasicMaterial color="#c8e4f0" transparent opacity={0.18} toneMapped={false} depthWrite={false} />
+      </mesh>
+      <group position={[1.15, 0, 0.35]} rotation={[0, -0.5, 0]}>
+        <mesh geometry={body} scale={[1, 1, 1.6]} rotation={[0, 0, 0]} castShadow>
+          <meshLambertMaterial color="#6a4a28" />
+        </mesh>
+        <mesh geometry={lid} position={[0, 0.32, 0]} scale={[1, 1, 1.6]} castShadow>
+          <meshLambertMaterial color="#7a5a32" />
+        </mesh>
+        <mesh position={[0, 0.16, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.2, 0.018, 6, 12]} />
           <meshLambertMaterial color="#8a7a48" />
         </mesh>
       </group>
@@ -388,8 +698,10 @@ function LeverInner({ tiltRef }: { tiltRef: { current: number } }) {
 export function LakeLever() {
   return (
     <group>
+      <GrottoNook />
       <LeverAndHooks />
       <TreasureDoor />
+      <LakeBed />
       <SafePond />
       <DrainCine />
     </group>

@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { sfx } from "../audio";
 import { marshRevealed } from "../order";
 import { useGame } from "../store";
-import { POND, pondSurfaceY } from "./field";
+import { POND, pondSurfaceY, mainPondDrained } from "./field";
 import { live } from "./live";
 import { beamGeo } from "./waystone";
 
@@ -70,7 +70,7 @@ export function PondSwirl() {
   const beamM = useRef<THREE.MeshBasicMaterial>(null);
   const glowM = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(({ clock }, dt) => {
-    const on = swirlOn() && !live.house && (!live.realm || live.realm === "surface");
+    const on = swirlOn() && !mainPondDrained() && !live.house && (!live.realm || live.realm === "surface");
     if (root.current) root.current.visible = on;
     if (!on) return;
     const t = clock.elapsedTime;
@@ -133,6 +133,7 @@ export function stepPondSwirl(dt: number) {
   }
   if (live.roomWarp || live.warp || live.realmWarp || live.house || live.mounted || live.cine) return;
   if (live.realm && live.realm !== "surface") return;
+  if (mainPondDrained()) return;
   const d = Math.hypot(live.x - SWIRL.x, live.z - SWIRL.z);
   if (d > 9) return;
   if (!swirlOn()) return;

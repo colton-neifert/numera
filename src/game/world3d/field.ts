@@ -783,7 +783,7 @@ function terrainY(x: number, z: number): number {
 }
 
 const HF_N = HF_SEGS + 1;
-export const TERRAIN_REV = 64;
+export const TERRAIN_REV = 67;
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -1227,8 +1227,10 @@ export function pondU(x: number, z: number) {
 
 /** Still-full water height. Pond-basin carving always uses this, never the drained surface. */
 export const POND_FULL_Y = VILLAGE_Y - 0.92;
-/** Keep in sync with lakeLever.ts DRAIN_MAX. */
-export const POND_DRAIN_MAX = 1.32;
+/** Deep middle of the woods lake, metres below the full surface. Keep in sync with lakeLever.ts. */
+export const POND_BED_DEPTH = 3.6;
+/** Keep in sync with lakeLever.ts DRAIN_MAX. A hair past the bed so the floor goes dry. */
+export const POND_DRAIN_MAX = 3.72;
 let pondDrain = 0;
 export function setPondDrain(n: number) {
   pondDrain = Math.max(0, Math.min(POND_DRAIN_MAX, n));
@@ -1256,10 +1258,7 @@ export function pondWetU(x: number, z: number) {
   const a = Math.atan2(z - POND.z, x - POND.x);
   const wob = 1 + 0.12 * Math.sin(a * 2.5) + 0.08 * Math.cos(a * 4.1);
   const q = Math.hypot((x - POND.x) / (POND.r * 1.1 * wob), (z - POND.z) / (POND.r * 0.98 * wob));
-  const pw = 1 + 0.16 * Math.sin(x * 0.38) + 0.12 * Math.cos(z * 0.34);
-  const sw = Math.max(0, 1 - Math.hypot((x - POND.x) / (POND.r * 1.1 * pw), (z - POND.z) / (POND.r * 0.8 * pw)));
-  const uu = Math.max(0, Math.min(1, (sw - 0.4) / 0.24));
-  const bed = POND_FULL_Y - 0.24 - 1.05 * uu * uu * (3 - 2 * uu);
+  const bed = pondBedY(x, z);
   if (q < 1 && pondSurfaceY() <= bed + 0.08) return 0;
   if (pondDrain > POND_DRAIN_MAX * 0.55 && u < 0.7) return 0;
   return u;
@@ -1367,15 +1366,13 @@ function pondBasin(x: number, z: number, y: number) {
   const q = Math.min(qMain, qFall);
   const S = POND_FULL_Y;
   if (q < 1) {
-    // Deep water only where the hero actually swims (pondU > 0.62); the rest is a wading shelf,
-    // so you never walk chest-deep along the bottom.
-    const pw = 1 + 0.16 * Math.sin(x * 0.38) + 0.12 * Math.cos(z * 0.34);
-    const sw = Math.max(0, 1 - Math.hypot(dx / (POND.r * 1.1 * pw), dz / (POND.r * 0.8 * pw)));
-    const u = Math.max(0, Math.min(1, (sw - 0.4) / 0.24));
-    const bed = S - 0.24 - 1.05 * u * u * (3 - 2 * u);
+    // Run 226: a real lake bed — several metres down, with a gentle walkable slope
+    // from the shore to a flatter deep middle (the treasure door sits there).
+    const u = Math.max(0, Math.min(1, (0.98 - q) / 0.70));
+    const s = u * u * (3 - 2 * u);
+    const bed = S - 0.18 - POND_BED_DEPTH * s;
     const rim = S + 0.2;
-    // Inside the shore: a gentle shelf down to the bed (never above the rim).
-    const t = Math.max(0, Math.min(1, (1 - q) / 0.18));
+    const t = Math.max(0, Math.min(1, (1 - q) / 0.16));
     return Math.min(rim, rim + (bed - rim) * t);
   }
   if (q < 1.6) {
@@ -1384,6 +1381,28 @@ function pondBasin(x: number, z: number, y: number) {
     return S + 0.2 + (y - S - 0.2) * k;
   }
   return y;
+}
+
+/** Floor height of the woods lake at (x, z), even outside the water. */
+export function pondBedY(x: number, z: number) {
+  return pondBasin(x, z, POND_FULL_Y + 8);
+}
+
+/** The pond's short outlet ditch (TOWN_DRAIN in lush/waterRuns). */
+export function nearTownDrain(x: number, z: number) {
+  // Segments: (-94,-174) -> (-86,-168) -> (-80,-164). Keep in sync with waterRuns.
+  const segs: [number, number, number, number][] = [
+    [-94, -174, -86, -168],
+    [-86, -168, -80, -164],
+  ];
+  for (const [ax, az, bx, bz] of segs) {
+    const dx = bx - ax, dz = bz - az;
+    const len2 = dx * dx + dz * dz || 1;
+    let u = ((x - ax) * dx + (z - az) * dz) / len2;
+    u = Math.max(0, Math.min(1, u));
+    if (Math.hypot(x - (ax + dx * u), z - (az + dz * u)) < 2.2) return true;
+  }
+  return false;
 }
 
 let pondFrozen = false;
@@ -1400,7 +1419,8 @@ export function standingInWater(x: number, z: number) {
   if (pondFrozen && onMainPond(x, z)) return false;
   // Run 136: the wild pond's shallow shelf is wading too (splash steps, wet feet), not just its deep middle.
   // Run 225: a drained woods lake is dry floor, not a swim. Other ponds still use pondU via pondWetU.
-  return pondWetU(x, z) > 0.48 || waterU(x, z, 0.15) > 0.78 || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96 || inBrook(x, z);
+  const stream = waterU(x, z, 0.15) > 0.78 && !(mainPondDrained() && nearTownDrain(x, z));
+  return pondWetU(x, z) > 0.48 || stream || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96 || inBrook(x, z);
 }
 
 export function footKind(x: number, z: number, indoor?: boolean, dungeon?: boolean): "grass" | "stone" | "dirt" | "wood" | "water" {

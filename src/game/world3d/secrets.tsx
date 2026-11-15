@@ -2253,7 +2253,7 @@ function FrogChorus() {
     if (!g.current) return;
     const near = Math.hypot(live.x - POND.x, live.z - POND.z) < POND.r + 4;
     const on = live.songOk && near;
-    g.current.visible = on || (live.night && near);
+    g.current.visible = !mainPondDrained() && (on || (live.night && near));
     g.current.children.forEach((c, i) => {
       const t = clock.elapsedTime * 1.4 + i;
       c.position.y = 0.08 + Math.max(0, Math.sin(t * 3) * 0.12);
@@ -2991,8 +2991,12 @@ function PondFrog() {
       g.current.visible = false;
       return;
     }
-    g.current.visible = true;
     const p = pos.current;
+    if (mainPondDrained()) {
+      g.current.visible = false;
+      return;
+    }
+    g.current.visible = true;
     const t = performance.now() * 0.0005;
     p.x = POND.x + Math.cos(t) * (POND.r * 0.82);
     p.z = POND.z + Math.sin(t) * (POND.r * 0.82);

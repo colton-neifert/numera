@@ -11,7 +11,7 @@ import * as THREE from "three";
 import type { WorldId } from "../types";
 import type { GemId } from "../content";
 import { useGame, worldUnlocked } from "../store";
-import { heightAt, padRetainWalls, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, pondDrainAmt, POND_DRAIN_MAX, WELL_AT, WELL_TWO, vPull } from "./field";
+import { heightAt, padRetainWalls, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, pondDrainAmt, POND_DRAIN_MAX, mainPondDrained, WELL_AT, WELL_TWO, vPull } from "./field";
 import { pushAabb } from "./house";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -1064,6 +1064,20 @@ export function DungeonMouths({ worldId }: { worldId: WorldId }) {
   );
 }
 
+
+function PondOutlet() {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (g.current) g.current.visible = !mainPondDrained();
+  });
+  return (
+    <group ref={g}>
+      <LushRiver pts={TOWN_DRAIN} w={1.9} lift={0.12} bank={0.4} />
+      <SpringHead pts={TOWN_DRAIN} half={0.95} bank={0.4} sink />
+    </group>
+  );
+}
+
 /** Its own Near ring in WorldCanvas: inside Village it unmounted whenever you actually stood at the pond. */
 export function PondWater() {
   const water = useRef<THREE.Mesh>(null);
@@ -1090,8 +1104,7 @@ export function PondWater() {
         <primitive object={waterMaterial("calm")} attach="material" />
       </mesh>
       {/* The pond's outlet lives here, not in TownLife: that ring is 78 m round the square and never reached it. */}
-      <LushRiver pts={TOWN_DRAIN} w={1.9} lift={0.12} bank={0.4} />
-      <SpringHead pts={TOWN_DRAIN} half={0.95} bank={0.4} sink />
+      <PondOutlet />
       {Array.from({ length: 14 }, (_, i) => {
         // Pebbles half-sunk on the waterline instead of flat brown discs on the grass.
         const a = (i / 14) * Math.PI * 2 + 0.1 + (i % 3) * 0.07;
