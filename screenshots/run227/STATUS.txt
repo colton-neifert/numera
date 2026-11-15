@@ -1,0 +1,24 @@
+Run 227 — last night pass, ~1:50 AM CT Nov 15
+
+Treasure door: ancient carved stone arch ~2x hero height, dark slab, softly glowing library-blue runes, round map socket, wet moss and drips, faint glow in the dark bed. Style is in DOOR_LOOK so it is easy to restyle.
+
+Grotto: hidePondCliff (session-only, never saved) + tree keep-out + opened nook. lever.jpg, grotto-wide.jpg, and lever-side.jpg show the geared lever, stone base, moss, and drips. grotto-chest.jpg shows the wooden lid but looks out the mouth.
+
+Lake bed: glowgulper and other water foes are parked off the empty basin. lake-drained.jpg and bed-path.jpg have no leftover critter by the door.
+
+Shots
+- treasure-door.jpg, door-close.jpg — strong; tall rune door, map socket, no critter
+- lake-drained.jpg, bed-path.jpg — muddy bowl, path, door glow, empty bed
+- lever.jpg, grotto-wide.jpg, lever-side.jpg — first clean interior frames of the geared lever
+- grotto-chest.jpg — chest lid visible, but the frame looks out the mouth
+
+Gaps
+- Lever handle reaches the ceiling in close shots
+- Green grass still peeks at the nook mouth
+- Moss is a simple leaf card
+- No clean chest close-up
+- Whisper End ribbon still billboard-like
+- Boat not reshot up close
+- Wake, secret map, and door unlock not in this pass
+
+tsc clean, npm 513/513. Far Tower / hero / Sapphire meshes not edited. Never pushed.
