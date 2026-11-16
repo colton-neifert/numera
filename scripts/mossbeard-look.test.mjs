@@ -8,7 +8,7 @@ const actors = readFileSync("src/game/world3d/actors.tsx", "utf8");
 const face = readFileSync("src/game/world3d/lush/face.tsx", "utf8");
 
 const moss = dialogue.slice(dialogue.indexOf('id: "mossbeard"'), dialogue.indexOf('id: "mossbeard"') + 2200);
-const beard = heroes.slice(heroes.indexOf("{look.beardLong"), heroes.indexOf("{look.beardLong") + 2800);
+const beard = heroes.slice(heroes.indexOf("{look.beardLong"), heroes.indexOf("{look.beardLong") + 4500);
 
 test("Mossbeard is an old chubby wizard in a purple starry robe and tall hat", () => {
   assert.match(moss, /kit: "robe"/);
@@ -47,13 +47,29 @@ test("Mossbeard look text stays original and faith-friendly", () => {
 });
 
 
-test("hat brim is raised and tilted back, and the long beard starts below the nose", () => {
+test("wizard hat sits on the head with a plum band, and the beard is long and full", () => {
   const hatAt = heroes.indexOf("{wizard ?");
-  const hat = heroes.slice(hatAt, hatAt + 900);
-  assert.match(hat, /position=\{\[0, 1\.28, 0\.02\]\}/);
-  assert.match(hat, /rotation=\{\[0\.12, 0\.05, 0\]\}/);
-  // Old mustache sat on the bulb nose (y 0.655, z -0.27). Every long-beard lump must start under it.
-  const lumps = [...beard.matchAll(/\[-?[\d.]+, ([\d.]+), -?[\d.]+, /g)].map((m) => Number(m[1]));
-  assert.ok(lumps.length >= 10, "beard lumps");
-  assert.ok(Math.max(...lumps) <= 0.60, "top lump y " + Math.max(...lumps));
+  const hat = heroes.slice(hatAt, hatAt + 2400);
+  // Seated on the skull, just above the brows — not floating over a bald crown.
+  assert.match(hat, /position=\{\[0, 0\.97, 0\.02\]\}/);
+  assert.match(hat, /rotation=\{\[0\.04, 0\.04, 0\]\}/);
+  // Thin dark-plum band hugging the cone; no gold ring.
+  assert.match(hat, /#3a1848/);
+  assert.doesNotMatch(hat, /#c9a227/);
+  assert.doesNotMatch(hat, /torusGeometry/);
+  assert.match(hat, /tuft/);
+  // Hollow opening so the crown goes inside the hat (no closed floor at r 0).
+  const geo = heroes.slice(heroes.indexOf("function wizardHatGeo"), heroes.indexOf("function wizardHatGeo") + 1200);
+  assert.doesNotMatch(geo, /\[0\.00, 0\.00\]/);
+  // Beard: mustache under the nose, then a long drape over the chest to mid-belly.
+  const lumps = [...beard.matchAll(/\[(-?[\d.]+), (-?[\d.]+), (-?[\d.]+), /g)].map((m) => ({
+    x: Number(m[1]), y: Number(m[2]), z: Number(m[3]),
+  }));
+  assert.ok(lumps.length >= 18, "beard lumps " + lumps.length);
+  const ys = lumps.map((p) => p.y);
+  const zs = lumps.map((p) => p.z);
+  assert.ok(Math.max(...ys) <= 0.70, "top lump y " + Math.max(...ys));
+  assert.ok(Math.max(...ys) >= 0.62, "mustache under the nose");
+  assert.ok(Math.min(...ys) <= -0.14, "beard reaches mid-belly " + Math.min(...ys));
+  assert.ok(Math.min(...zs) <= -0.50, "beard drapes over the robe front " + Math.min(...zs));
 });

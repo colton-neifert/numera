@@ -115,19 +115,25 @@ function starClothMap(base: string, star = "#f3e6a8") {
 let _wizardHatGeo: THREE.LatheGeometry | null = null;
 function wizardHatGeo() {
   if (_wizardHatGeo) return _wizardHatGeo;
+  // Hollow cone: the brim plane sits on the skull just above the brows, and the
+  // opening stays open so the crown can go inside. The brim is nearly flat with a
+  // slight downward lip, not curled up into a floating ring.
   const pts = [
-    [0.00, 0.86],
-    [0.016, 0.82],
-    [0.055, 0.56],
-    [0.10, 0.32],
-    [0.145, 0.12],
-    [0.175, 0.055],
-    [0.20, 0.05],
-    [0.34, 0.075],
-    [0.38, 0.09],
-    [0.36, 0.04],
-    [0.16, 0.00],
-    [0.00, 0.00],
+    [0.000, 1.14],
+    [0.018, 1.08],
+    [0.055, 0.80],
+    [0.105, 0.50],
+    [0.155, 0.24],
+    [0.198, 0.10],
+    [0.218, 0.068],
+    [0.226, 0.048],
+    [0.30, 0.028],
+    [0.38, 0.012],
+    [0.42, 0.000],
+    [0.41, -0.016],
+    [0.30, -0.012],
+    [0.25, 0.006],
+    [0.26, 0.028],
   ].map(([x, y]) => new THREE.Vector2(x, y));
   _wizardHatGeo = new THREE.LatheGeometry(pts, 22);
   return _wizardHatGeo;
@@ -1433,28 +1439,37 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
       {look.beardLong ? (
         <group>
           {([
-            // Soft off-white cloud: rounded lumps only (no stretched spikes). The beard starts
-            // under the nose so the bulb tip, brows and eyes stay open; the mass hangs over the belly.
-            [-0.14, 0.56, -0.20, 0.085, 1.05, 0.95, 1.0, -0.02],
-            [0.14, 0.56, -0.20, 0.085, 1.05, 0.95, 1.0, -0.02],
-            [-0.10, 0.52, -0.23, 0.07, 1.1, 0.9, 1.0, 0.04],
-            [0.10, 0.52, -0.23, 0.07, 1.1, 0.9, 1.0, 0.04],
-            [-0.055, 0.585, -0.24, 0.04, 1.05, 0.65, 0.85, 0.0],
-            [0.055, 0.585, -0.24, 0.04, 1.05, 0.65, 0.85, 0.0],
-            [0.0, 0.48, -0.22, 0.12, 1.2, 1.05, 1.15, -0.04],
-            [-0.11, 0.44, -0.20, 0.10, 1.1, 1.05, 1.0, 0.02],
-            [0.11, 0.44, -0.20, 0.10, 1.1, 1.05, 1.0, 0.02],
-            [0.0, 0.32, -0.22, 0.145, 1.25, 1.1, 1.2, -0.06],
-            [-0.12, 0.22, -0.18, 0.11, 1.15, 1.05, 1.05, 0.0],
-            [0.12, 0.22, -0.18, 0.11, 1.15, 1.05, 1.05, 0.0],
-            [0.0, 0.10, -0.21, 0.15, 1.3, 1.15, 1.25, -0.08],
-            [-0.10, -0.04, -0.17, 0.12, 1.15, 1.1, 1.05, 0.04],
-            [0.10, -0.04, -0.17, 0.12, 1.15, 1.1, 1.05, 0.04],
-            [0.0, -0.18, -0.20, 0.145, 1.25, 1.15, 1.2, -0.10],
-            [-0.08, -0.34, -0.16, 0.11, 1.15, 1.1, 1.05, 0.02],
-            [0.08, -0.34, -0.16, 0.11, 1.15, 1.1, 1.05, 0.02],
-            [0.0, -0.50, -0.18, 0.125, 1.2, 1.15, 1.15, -0.08],
-            [0.0, -0.64, -0.16, 0.10, 1.15, 1.05, 1.1, -0.12],
+            // Big fluffy beard: starts under the nose and cheeks (bulb, brows and eyes stay open),
+            // then drapes over the chest to mid-belly, wider at the bottom, with a soft curled tip.
+            // A parted white mustache sits under the nose. Lower lumps sit in front of the robe.
+            [-0.08, 0.642, -0.295, 0.042, 1.45, 0.52, 0.85, 0.02],
+            [0.08, 0.642, -0.295, 0.042, 1.45, 0.52, 0.85, 0.02],
+            [-0.14, 0.58, -0.26, 0.07, 1.15, 0.8, 0.95, -0.02],
+            [0.14, 0.58, -0.26, 0.07, 1.15, 0.8, 0.95, -0.02],
+            [-0.18, 0.52, -0.24, 0.065, 1.05, 0.9, 0.9, 0.04],
+            [0.18, 0.52, -0.24, 0.065, 1.05, 0.9, 0.9, 0.04],
+            [0.0, 0.52, -0.29, 0.075, 1.1, 0.75, 0.95, -0.04],
+            [-0.12, 0.46, -0.31, 0.085, 1.15, 0.9, 1.0, 0.02],
+            [0.12, 0.46, -0.31, 0.085, 1.15, 0.9, 1.0, 0.02],
+            [0.0, 0.40, -0.34, 0.11, 1.2, 0.95, 1.05, -0.04],
+            [-0.16, 0.34, -0.36, 0.10, 1.15, 1.0, 1.0, 0.0],
+            [0.16, 0.34, -0.36, 0.10, 1.15, 1.0, 1.0, 0.0],
+            [0.0, 0.26, -0.40, 0.13, 1.25, 1.0, 1.05, -0.06],
+            [-0.20, 0.20, -0.40, 0.11, 1.2, 1.0, 1.0, 0.04],
+            [0.20, 0.20, -0.40, 0.11, 1.2, 1.0, 1.0, 0.04],
+            [0.0, 0.12, -0.46, 0.14, 1.3, 1.05, 1.08, -0.04],
+            [-0.24, 0.06, -0.46, 0.12, 1.25, 1.0, 1.05, 0.02],
+            [0.24, 0.06, -0.46, 0.12, 1.25, 1.0, 1.05, 0.02],
+            [0.0, 0.00, -0.52, 0.15, 1.35, 1.05, 1.1, -0.08],
+            [-0.26, -0.06, -0.50, 0.13, 1.25, 1.0, 1.05, 0.04],
+            [0.26, -0.06, -0.50, 0.13, 1.25, 1.0, 1.05, 0.04],
+            [0.0, -0.12, -0.56, 0.14, 1.3, 1.0, 1.08, -0.04],
+            [-0.20, -0.16, -0.52, 0.11, 1.2, 0.95, 1.0, 0.02],
+            [0.20, -0.16, -0.52, 0.11, 1.2, 0.95, 1.0, 0.02],
+            [0.04, -0.24, -0.54, 0.11, 1.15, 0.85, 1.0, -0.02],
+            [0.10, -0.30, -0.50, 0.085, 1.1, 0.7, 0.95, 0.04],
+            [0.14, -0.34, -0.42, 0.07, 1.05, 0.65, 0.9, -0.04],
+            [0.08, -0.36, -0.34, 0.055, 1.0, 0.65, 0.85, 0.06],
           ] as [number, number, number, number, number, number, number, number][]).map(([x, y, z, r, sx, sy, sz, shadeAmt], i) => (
             <mesh key={`bl${i}`} position={[x, y, z]} scale={[sx, sy, sz]} rotation={[0.12, i * 0.35, i % 2 ? 0.08 : -0.08]} castShadow>
               <icosahedronGeometry args={[r, 2]} />
@@ -1525,21 +1540,43 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
         </group>
       ) : null}
       {wizard ? (
-        <group position={[0, 1.28, 0.02]} rotation={[0.12, 0.05, 0]} userData={{ noCamHit: true, noCamFade: true }}>
-          <mesh geometry={wizardHatGeo()} castShadow>
-            {lamb("#ffffff", { kind: "cloth", flat: true, map: starClothMap(look.tunic ?? "#5b2d8c") })}
-          </mesh>
-          <mesh position={[0, 0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.195, 0.018, 6, 16]} />
-            {lamb("#c9a227", { kind: "metal", flat: true })}
-          </mesh>
-          {[[0.08, 0.22, 0.1], [-0.09, 0.38, 0.05], [0.05, 0.54, -0.06], [-0.04, 0.68, 0.03], [0.03, 0.78, 0.02]].map((p, i) => (
-            <mesh key={`hs${i}`} position={p as [number, number, number]}>
-              <icosahedronGeometry args={[0.016 + (i % 3) * 0.003, 1]} />
-              <meshBasicMaterial color="#f3e6a8" toneMapped={false} />
+        <>
+          {/* Soft white tufts peek out from under the brim at the temples and nape. */}
+          {([
+            [-0.26, 0.96, -0.14, 0.058],
+            [0.26, 0.96, -0.14, 0.058],
+            [-0.30, 0.94, -0.02, 0.052],
+            [0.30, 0.94, -0.02, 0.052],
+            [-0.28, 0.92, 0.10, 0.05],
+            [0.28, 0.92, 0.10, 0.05],
+            [-0.20, 0.90, 0.18, 0.052],
+            [0.20, 0.90, 0.18, 0.052],
+            [0.0, 0.88, 0.26, 0.058],
+            [-0.12, 0.86, 0.24, 0.05],
+            [0.12, 0.86, 0.24, 0.05],
+          ] as [number, number, number, number][]).map(([x, y, z, r], i) => (
+            <mesh key={`tuft${i}`} position={[x, y, z]} scale={[1.05, 0.85, 0.95]} rotation={[0.15, i * 0.4, i % 2 ? 0.2 : -0.2]} castShadow>
+              <icosahedronGeometry args={[r, 1]} />
+              {lamb(shade(color, i % 2 ? 0.04 : -0.06), { kind: "hair" })}
             </mesh>
           ))}
-        </group>
+          {/* Brim rests on the skull just above the brows. A thin dark-plum band hugs the cone, not a floating ring. */}
+          <group position={[0, 0.97, 0.02]} rotation={[0.04, 0.04, 0]} userData={{ noCamHit: true, noCamFade: true }}>
+            <mesh geometry={wizardHatGeo()} castShadow>
+              {lamb("#ffffff", { kind: "cloth", flat: true, map: starClothMap(look.tunic ?? "#5b2d8c") })}
+            </mesh>
+            <mesh position={[0, 0.058, 0]} castShadow>
+              <cylinderGeometry args={[0.224, 0.230, 0.036, 20]} />
+              {lamb("#3a1848", { kind: "cloth", flat: true })}
+            </mesh>
+            {[[0.08, 0.28, 0.1], [-0.09, 0.48, 0.05], [0.05, 0.68, -0.06], [-0.04, 0.86, 0.03], [0.03, 1.00, 0.02]].map((p, i) => (
+              <mesh key={`hs${i}`} position={p as [number, number, number]}>
+                <icosahedronGeometry args={[0.016 + (i % 3) * 0.003, 1]} />
+                <meshBasicMaterial color="#f3e6a8" toneMapped={false} />
+              </mesh>
+            ))}
+          </group>
+        </>
       ) : null}
       {hat === "hood" ? (
         // Soft cowl: an open cylinder around the head and a short back drape. Not a ball lump.
