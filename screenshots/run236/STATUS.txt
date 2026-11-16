@@ -1,0 +1,14 @@
+Run 236 — Mossbeard's new look (day block, Nov 16 ~9:45 AM CT)
+
+Payton: old, chubby/fat, big fluffy white beard, purple robe with stars, tall pointy purple wizard hat with stars to match.
+
+What I viewed (SwiftShader, gfx=high, dusk 17.9):
+- moss-house.jpg — Best character read from the front: tall pointy purple hat with cream stars and a gold band, big white beard, elf ears, purple robe with star speckles, staff, fireflies. He sits in the lower center; the lower robe is cropped.
+- moss-meet.jpg — Closer hat, gold band, fluffy white beard, and ears.
+- moss-close.jpg — Tight hat close (cone, stars, gold ring, brim, beard top). Some stars read as little rectangles in SwiftShader.
+- moss-hat.jpg — Best full scene: mushroom house and sleepy owl, Mossbeard in the starry purple robe with staff, potions on the table, hero in frame for scale (he looks stouter than the hero).
+- moss-side.jpg — Weak. The magenta mushroom cap fills the frame; only a hat tip shows.
+
+Honest gaps: chunky faceted beard; face/eyes mostly hidden by the beard and brim; chubby body is clearest in moss-hat, not the tight fronts; moss-side clips the house. Other villagers and the hero were not changed. Waterfall-stops-when-drained was not started.
+
+tsc clean, 534/534 tests. Not pushed.
