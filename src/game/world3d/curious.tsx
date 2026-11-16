@@ -20,7 +20,7 @@ const NAPPER: HumanLook = {
   boots: "#3a2820",
   pants: "#6a5a40",
   shirt: "#efe6d4",
-  kit: "vest",
+  kit: "sweater",
   kerchief: "#8a4030",
   prop: "basket",
   build: "heavy",

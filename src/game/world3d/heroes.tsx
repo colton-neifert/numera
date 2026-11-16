@@ -1345,7 +1345,7 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
   const wizard = hat === "wizard";
   // Under a hat or kerchief only the side, nape and long locks are grown, so nothing pokes through the cloth.
   const brim = hat === "wide" || hat === "straw";
-  const covered = Boolean(look.kerchief || wizard || (hat && !brim));
+  const covered = Boolean(look.kerchief || wizard || hat === "hood" || (hat && !brim));
   const bunStyle = style === "bun" || style === "greybun";
   // A named style wins over the plain longHair flag (Lily's braid used to render as loose long hair).
   const hairStyle =
@@ -1371,7 +1371,7 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
   const spikes = style === "spiky";
   const bunAt = useMemo(() => scalpAt(180, 58).toArray(), []);
   const capCol = look.kerchief ?? (hat === "helm" ? "#8a9098" : hat === "green" ? "#3a5a38" : hat === "beret" ? "#5a3a22" : look.cap && look.cap !== "none" ? look.cap : "#6a4a2c");
-  const capKind = look.kerchief ? "kerchief" : hat === "helm" ? "helm" : hat === "beret" ? "beret" : wizard ? null : hat && hat !== "wide" ? "cap" : null;
+  const capKind = look.kerchief ? "kerchief" : hat === "helm" ? "helm" : hat === "beret" ? "beret" : wizard || hat === "hood" ? null : hat && hat !== "wide" && hat !== "hood" ? "cap" : null;
   const knotAt = useMemo(() => scalpAt(180, 4).toArray(), []);
   return (
     <group>
@@ -1540,6 +1540,19 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
           ))}
         </group>
       ) : null}
+      {hat === "hood" ? (
+        // Soft cowl: an open cylinder around the head and a short back drape. Not a ball lump.
+        <group>
+          <mesh position={[0, 1.04, 0.03]} rotation={[0.18, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.2, 0.25, 0.3, 12, 1, true, 0.35, Math.PI * 1.75]} />
+            {lamb(look.tunic ?? capCol, { kind: "cloth", side: THREE.DoubleSide, flat: true })}
+          </mesh>
+          <mesh position={[0, 0.86, 0.12]} rotation={[0.75, 0, 0]} scale={[1.05, 0.65, 1]} castShadow>
+            <cylinderGeometry args={[0.18, 0.22, 0.18, 12, 1, true]} />
+            {lamb(look.tunic ?? capCol, { kind: "cloth", side: THREE.DoubleSide, flat: true })}
+          </mesh>
+        </group>
+      ) : null}
       {look.glasses ? (
         <group position={[0, 0.82, -0.28]}>
           {[-1, 1].map((s) => (
@@ -1581,6 +1594,7 @@ export function NpcOutfit({
     hat?: string;
     stars?: boolean;
     wide?: number;
+    shawl?: string;
   };
 }) {
   const kit = look.kit;
@@ -1678,8 +1692,8 @@ export function NpcOutfit({
       ) : null}
       {kit === "cloak" || kit === "robe" || kit === "scholar" ? (
         <>
-          {panel("ck", kit === "scholar" ? "#3a4a68" : look.tunic, BACK, 3.8, 0.55, look.stars ? -0.58 : -0.42, 0.2, look.stars ? 0.56 : 0.42)}
-          {panel("cf", kit === "scholar" ? shade("#3a4a68", 0.1) : shade(look.tunic, 0.08), FRONT, 2.85, 0.35, look.stars ? -0.58 : -0.38, look.stars ? 0.30 : 0.22, look.stars ? 0.58 : 0.38)}
+          {panel("ck", look.tunic, BACK, 3.8, 0.55, look.stars ? -0.58 : -0.42, 0.2, look.stars ? 0.56 : 0.42)}
+          {panel("cf", shade(look.tunic, 0.08), FRONT, 2.85, 0.35, look.stars ? -0.58 : -0.38, look.stars ? 0.30 : 0.22, look.stars ? 0.58 : 0.38)}
           {look.stars ? (
             <>
               <mesh position={[0, -0.02, -0.24]} scale={[1.55, 1.35, 1.5]} castShadow>
@@ -1705,7 +1719,7 @@ export function NpcOutfit({
               ))
             : null}
           {/* Hood lump for elders / scholars. A tall wizard hat takes its place. */}
-          {kit !== "scholar" && look.hat !== "wizard" ? (
+          {kit !== "scholar" && look.hat !== "wizard" && !look.hat ? (
             <mesh position={[0, 0.62, 0.12]} scale={[1.15, 0.7, 1]} castShadow>
               <sphereGeometry args={[0.14, 8, 6]} />
               {lamb(look.tunic, { kind: "cloth" })}
@@ -1737,6 +1751,75 @@ export function NpcOutfit({
             </mesh>
           ))}
         </>
+      ) : null}
+      {kit === "tunic" ? (
+        <>
+          {panel("tf", look.tunic, FRONT, 3.3, 0.5, -0.22, 0.24, 0.29)}
+          {panel("tb", look.tunic, BACK, 3.3, 0.5, -0.22, 0.24, 0.29)}
+        </>
+      ) : null}
+      {kit === "coat" ? (
+        <>
+          {panel("cl", look.tunic, FRONT + 1.15, 1.85, 0.52, -0.5, 0.24, 0.33)}
+          {panel("cr", look.tunic, FRONT - 1.15, 1.85, 0.52, -0.5, 0.24, 0.33)}
+          {panel("cb", look.tunic, BACK, 2.4, 0.52, -0.54, 0.24, 0.35)}
+          <mesh position={[0, 0.54, -0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.75, 0.45]} castShadow>
+            <torusGeometry args={[0.12, 0.032, 6, 14, Math.PI]} />
+            {lamb(shade(look.tunic, -0.1), { kind: "cloth" })}
+          </mesh>
+        </>
+      ) : null}
+      {kit === "smock" ? (
+        <>
+          {panel("sf", look.tunic, FRONT, 3.2, 0.5, -0.42, 0.26, 0.37)}
+          {panel("sb", look.tunic, BACK, 3.2, 0.5, -0.42, 0.26, 0.37)}
+          {panel("sy", shade(look.tunic, -0.1), FRONT, 3.0, 0.5, 0.28, 0.255, 0.26)}
+        </>
+      ) : null}
+      {kit === "sweater" ? (
+        <>
+          {panel("swf", look.tunic, FRONT, 3.4, 0.5, -0.1, 0.25, 0.275)}
+          {panel("swb", look.tunic, BACK, 3.4, 0.5, -0.1, 0.25, 0.275)}
+          <mesh position={[0, 0.52, -0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.8, 0.5]} castShadow>
+            <torusGeometry args={[0.11, 0.03, 8, 16]} />
+            {lamb(shade(look.tunic, 0.08), { kind: "cloth" })}
+          </mesh>
+        </>
+      ) : null}
+      {kit === "cape" ? (
+        <>
+          {panel("cp", look.tunic, BACK, 4.2, 0.56, -0.48, 0.2, 0.46)}
+          {panel("cpl", look.tunic, FRONT + 1.55, 1.35, 0.52, -0.22, 0.205, 0.3)}
+          {panel("cpr", look.tunic, FRONT - 1.55, 1.35, 0.52, -0.22, 0.205, 0.3)}
+          <mesh position={[0, 0.5, -0.16]} castShadow>
+            <icosahedronGeometry args={[0.03, 1]} />
+            {lamb("#c9a227", { kind: "metal" })}
+          </mesh>
+        </>
+      ) : null}
+      {kit === "suspenders" ? (
+        <>
+          {[-1, 1].map((sd) => (
+            <mesh key={sd} position={[sd * 0.1, 0.28, -0.15]} rotation={[0.55, 0, sd * 0.1]} castShadow>
+              <cylinderGeometry args={[0.016, 0.016, 0.42, 8]} />
+              {lamb(look.sash, { kind: "leather" })}
+            </mesh>
+          ))}
+        </>
+      ) : null}
+      {look.shawl ? (
+        <group>
+          <mesh position={[0, 0.48, 0.02]} rotation={[0.35, 0, 0]} scale={[1.15, 0.7, 0.85]} castShadow>
+            <torusGeometry args={[0.16, 0.055, 6, 16]} />
+            {lamb(look.shawl ?? look.tunic, { kind: "cloth" })}
+          </mesh>
+          {[-1, 1].map((sd) => (
+            <mesh key={sd} position={[sd * 0.1, 0.2, -0.17]} rotation={[0.28, 0, sd * 0.15]} castShadow>
+              <cylinderGeometry args={[0.04, 0.05, 0.38, 8]} />
+              {lamb(look.shawl ?? look.tunic, { kind: "cloth" })}
+            </mesh>
+          ))}
+        </group>
       ) : null}
       {look.scarf ? (
         <group>

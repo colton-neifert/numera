@@ -27,6 +27,7 @@ export function npcRole(id: string | undefined, look: StyleIn, kid?: boolean): R
   if (kid) return "child";
   switch (look.kit) {
     case "overalls":
+    case "smock":
       return "farmer";
     case "apron":
       return "shopkeeper";

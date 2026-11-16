@@ -174,3 +174,103 @@ test("art stays original and faith-friendly (no Nintendo names, no Veyr)", () =>
     assert.doesNotMatch(src, /\bVeyr\b/, name);
   }
 });
+
+
+const actorsSrc = readFileSync("src/game/world3d/actors.tsx", "utf8");
+const heroesSrc = readFileSync("src/game/world3d/heroes.tsx", "utf8");
+const KIDS = new Set(["tallow", "pip", "bram", "sela", "oak2", "oak3", "nima"]);
+
+function field(look, key) {
+  const m = look.match(new RegExp(`(?:^|[,\\s{])${key}:\\s*("[^"]+"|[0-9.]+|true|false)`));
+  return m ? m[1] : "";
+}
+
+function tunicOf(look) {
+  const m = look.match(/L\("([^"]+)"/);
+  return m ? m[1] : "";
+}
+
+function lookOf(ident) {
+  const needle = `\n    id: "${ident}"`;
+  const at = dialogue.indexOf(needle);
+  if (at < 0) return "";
+  const lookAt = dialogue.indexOf("look:", at);
+  const nextId = dialogue.indexOf("\n    id: ", at + needle.length);
+  if (lookAt < 0 || (nextId > 0 && lookAt > nextId)) return "";
+  const open = dialogue.indexOf("L(", lookAt);
+  if (open < 0 || (nextId > 0 && open > nextId)) return "";
+  let depth = 0;
+  for (let i = open + 2; i < dialogue.length; i++) {
+    if (dialogue[i] === "(") depth++;
+    else if (dialogue[i] === ")") {
+      if (depth === 0) return dialogue.slice(lookAt, i + 1);
+      depth--;
+    }
+  }
+  return "";
+}
+
+test("no two adults share the same kit, shirt, tunic and pants", () => {
+  const seen = new Map();
+  const dups = [];
+  const vestClones = [];
+  for (const id of personIds()) {
+    if (KIDS.has(id)) continue;
+    const look = lookOf(id);
+    assert.ok(look, id);
+    const sig = [field(look, "kit"), field(look, "shirt"), tunicOf(look), field(look, "pants")].join("|");
+    if (seen.has(sig)) dups.push(`${id} same clothes as ${seen.get(sig)} (${sig})`);
+    else seen.set(sig, id);
+    if (field(look, "kit") === '"vest"') {
+      const vestSig = [field(look, "shirt"), field(look, "pants")].join("|");
+      vestClones.push(`${id}:${vestSig}`);
+    }
+  }
+  assert.equal(dups.length, 0, dups.join("; "));
+  assert.equal(vestClones.length, 0, "adults still in vests: " + vestClones.join("; "));
+});
+
+test("grey-haired elders have distinct silhouettes", () => {
+  const nana = lookOf("nana");
+  const gran = lookOf("gran");
+  const silo = lookOf("silo");
+  const odd = lookOf("odd");
+  const orrin = lookOf("orrin");
+  assert.match(nana, /kit: "cape"/);
+  assert.match(nana, /stoop: 0.18/);
+  assert.match(nana, /prop: "stick"/);
+  assert.match(nana, /build: "slim"/);
+  assert.match(gran, /kit: "sweater"/);
+  assert.match(gran, /shawl: "#c45c48"/);
+  assert.match(gran, /kerchief: "#d8b090"/);
+  assert.match(gran, /build: "heavy"/);
+  assert.match(silo, /kit: "coat"/);
+  assert.match(silo, /build: "tall"/);
+  assert.match(silo, /hairStyle: "short"/);
+  assert.doesNotMatch(silo, /hairStyle: "greybun"/);
+  assert.match(odd, /kit: "suspenders"/);
+  assert.match(odd, /stoop: 0.16/);
+  assert.match(orrin, /kit: "coat"/);
+  assert.match(orrin, /hat: "wide"/);
+  assert.match(orrin, /beard: true/);
+  const silhouettes = ["nana", "gran", "silo", "odd", "orrin", "tuck", "pell", "moss"].map((id) => {
+    const look = lookOf(id);
+    return [id, field(look, "kit"), field(look, "build"), field(look, "hat"), field(look, "shawl"), field(look, "kerchief"), field(look, "prop"), field(look, "stoop"), field(look, "size")].join("|");
+  });
+  assert.equal(new Set(silhouettes).size, silhouettes.length, silhouettes.join(" / "));
+});
+
+test("new clothing kits exist, pants colors are honored, scholar robes use tunic color", () => {
+  assert.match(heroesSrc, /kit === "coat"/);
+  assert.match(heroesSrc, /kit === "smock"/);
+  assert.match(heroesSrc, /kit === "sweater"/);
+  assert.match(heroesSrc, /kit === "cape"/);
+  assert.match(heroesSrc, /kit === "suspenders"/);
+  assert.match(heroesSrc, /kit === "tunic"/);
+  assert.match(heroesSrc, /look.shawl/);
+  assert.match(heroesSrc, /hat === "hood"/);
+  assert.match(actorsSrc, /const pantsCol = look.pants/);
+  assert.doesNotMatch(actorsSrc, /pantsOwn \? look.pants : "#3a5a88"/);
+  assert.doesNotMatch(heroesSrc, /kit === "scholar" \? "#3a4a68"/);
+  assert.match(curious, /kit: "sweater"/);
+});

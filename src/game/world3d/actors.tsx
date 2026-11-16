@@ -209,7 +209,9 @@ export type HumanLook = {
   hairStyle?: string;
   /** The girl hero: girl face, scarf and satchel, her own long hairstyle, but tunic and trousers (not a dress). */
   heroGirl?: boolean;
-  kit?: "apron" | "overalls" | "vest" | "robe" | "cloak" | "guard" | "pinafore" | "dress" | "scholar";
+  kit?: "apron" | "overalls" | "vest" | "robe" | "cloak" | "guard" | "pinafore" | "dress" | "scholar" | "coat" | "smock" | "sweater" | "cape" | "tunic" | "suspenders";
+  /** A draped shoulder shawl (Gran). */
+  shawl?: string;
   prop?: "lamb" | "flowers" | "pitchfork" | "flute" | "bread" | "net" | "scroll" | "veggies" | "herbs" | "cloth" | "spear" | "book" | "can" | "hammer" | "stick" | "basket";
   kerchief?: string;
   scarf?: string;
@@ -1227,7 +1229,8 @@ export function Humanoid({
   const bare = Boolean(hero && !girl && look.bare);
   const bodyCloth = bare ? look.skin : shirtCol;
   const topKind = bare ? "skin" : "cloth";
-  const pantsCol = dress || hero || look.pantsOwn ? look.pants : "#3a5a88";
+  // Run 239: named pants always win. The old default navy made vest-and-shirt men look identical.
+  const pantsCol = look.pants ?? (dress ? look.tunic : "#3a5a88");
   const sleeveCol = look.shirt && look.shirt !== look.tunic ? look.shirt : bodyCloth;
   const longSleeve = !dress;
 
