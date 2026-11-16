@@ -202,7 +202,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -92.0,
     facing: 0.55,
     chore: "pick",
-    look: L("#3d7a48", "#c9a227", { hair: "#6a3a22", mouth: "smile", longHair: true, shirt: "#efe6d4", kit: "pinafore", prop: "basket", lashes: "long", build: "slim", hairStyle: "braid", scarf: "#c45c38" }),
+    look: L("#8a4a58", "#d4a060", { hair: "#6a3220", hairStyle: "braid", longHair: true, kit: "pinafore", shirt: "#f0e2d0", pants: "#6a3840", scarf: "#c45c58", prop: "basket", lashes: "long", mouth: "smile", build: "slim", size: 1.02, nose: "pointy", face: "fine", eyes: "#3d6a38", eyeShape: "round", skin: "#e8c4a0", boots: "#4a2a20" }),
     lines: ({ name }) => [
       {
         speaker: "Mira",
@@ -242,7 +242,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -104.5,
     facing: 0.15,
     kid: true,
-    look: L("#5a3a22", "#c9a227", { hair: "#6a4224", skin: "#f0c8a8", pants: "#3a3228", shirt: "#efe6d4", kit: "vest", eyeShape: "round" }),
+    look: L("#2a6a68", "#c9a227", { hair: "#a85a28", hairStyle: "messy", kit: "vest", shirt: "#efe0c4", pants: "#3a4a48", mouth: "smile", build: "slim", size: 0.96, nose: "button", face: "round", eyes: "#3d6a38", eyeShape: "wide", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name }) => [
       {
         speaker: "Tallow",
@@ -281,7 +281,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -2.2,
     z: -88.5,
     facing: 3.05,
-    look: L("#8a3a38", "#c9a227", { hair: "#5a3a28", shirt: "#efe6d4", kit: "apron", apron: "#efe6d4", kerchief: "#c8b090", prop: "bread", longHair: true, pants: "#8a3a38", build: "stocky", hairStyle: "bun" }),
+    look: L("#8a4030", "#e8dcc4", { hair: "#5a3a22", hairStyle: "bun", kit: "apron", apron: "#efe6d4", shirt: "#f2e6d0", pants: "#5a3a30", kerchief: "#c45c48", prop: "bread", mouth: "smile", build: "heavy", size: 0.96, wide: 1.14, nose: "wide", face: "round", eyes: "#b07a30", eyeShape: "round", skin: "#e0b090", boots: "#4a2a18" }),
     lines: ({ name, hasOcarina, songs, quests }) => {
       const q = quests?.["nora-basket"] ?? 0;
       if (q >= 2) {
@@ -329,7 +329,7 @@ const NPCS_RAW: NpcDef[] = [
     facing: 2.4,
     kid: true,
     indoor: "home",
-    look: L("#8a3a38", "#c9a227", { hair: "#4a3220", pants: "#8a3a38", shirt: "#efe6d4", kit: "dress", kerchief: "#c8b090", prop: "lamb", longHair: true }),
+    look: L("#c48aa0", "#e8c878", { hair: "#c4a05a", hairStyle: "pony", longHair: true, kit: "dress", shirt: "#f0e4d4", pants: "#c48aa0", kerchief: "#e8a0b0", prop: "lamb", lashes: "long", mouth: "smile", build: "slim", size: 0.94, nose: "button", face: "round", eyes: "#6aa0c8", eyeShape: "wide", skin: "#f0c8a8", boots: "#6a4a30" }),
     lines: ({ name }) => {
       const lines = [
         { speaker: "Posy", text: `${name}!! This is my house!! Nana’s is the other warm one!!` },
@@ -352,7 +352,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -66,
     facing: 0.4,
     indoor: "cabin",
-    look: L("#6a4a68", "#c9a227", { hair: "#c8c0b4", kit: "cloak", hairStyle: "greybun", stoop: 0.08, elder: true, build: "slim", prop: "stick" }),
+    look: L("#6a6478", "#b0a070", { hair: "#c8c4b8", hairStyle: "greybun", kit: "cloak", shirt: "#e6dcc8", pants: "#4a4858", prop: "stick", elder: true, stoop: 0.12, mouth: "smile", build: "slim", size: 0.94, nose: "hook", face: "long", eyes: "#6a7080", eyeShape: "narrow", skin: "#e8c4a8", boots: "#3a3028" }),
     lines: ({ name, quests, coins }) => {
       const tonic = quests?.tonic ?? 0;
       if (tonic >= 2) {
@@ -422,7 +422,7 @@ const NPCS_RAW: NpcDef[] = [
     z: TREE_HOME.z - 2.55,
     facing: 2.6,
     indoor: "yours",
-    look: L("#6a4a48", "#c9a227", { hair: "#d0c8bc", kit: "cloak", hairStyle: "greybun", stoop: 0.1, shirt: "#efe6d4" }),
+    look: L("#6a4a38", "#c4a060", { hair: "#e8e4d8", hairStyle: "greybun", kit: "cloak", shirt: "#efe6d4", pants: "#4a3828", mouth: "smile", elder: true, stoop: 0.08, build: "slim", size: 0.97, nose: "button", face: "deep", eyes: "#5a3a22", eyeShape: "round", skin: "#e8c0a0", boots: "#3a2820" }),
     lines: ({ name, quests, hasHorse, gems, hour }) => {
       if (live.homecoming) {
         live.homecoming = false;
@@ -519,7 +519,7 @@ const NPCS_RAW: NpcDef[] = [
     facing: 0.4,
     indoor: "yours",
     kid: true,
-    look: L("#3a5a88", "#c9a227", { hair: "#5c3a22", pants: "#3a5a88", shirt: "#a83838", kit: "vest", eyeShape: "round" }),
+    look: L("#3a6a40", "#b8963a", { hair: "#2a1a12", hairStyle: "short", kit: "vest", shirt: "#e8dcc4", pants: "#2a3a30", mouth: "smile", build: "stocky", size: 0.98, nose: "line", face: "square", eyes: "#5a3a22", eyeShape: "keen", skin: "#d4a07a", boots: "#3a2820" }),
     lines: ({ name, hasHorse }) => {
       if (live.night) {
         return [
@@ -578,16 +578,7 @@ const NPCS_RAW: NpcDef[] = [
     facing: 3.4,
     indoor: "yours",
     kid: true,
-    look: L("#8a3a58", "#c9a227", {
-      hair: "#4a3220",
-      pants: "#8a3a58",
-      shirt: "#efe6d4",
-      kit: "dress",
-      longHair: true,
-      lashes: "long",
-      eyeShape: "round",
-      prop: "flowers",
-    }),
+    look: L("#c45c70", "#e8c878", { hair: "#d4a878", hairStyle: "long", longHair: true, kit: "dress", shirt: "#f4e8dc", pants: "#c45c70", prop: "flowers", lashes: "long", mouth: "smile", build: "slim", size: 1.04, nose: "round", face: "fine", eyes: "#6b6a32", eyeShape: "round", skin: "#f0c8a8", boots: "#6a4a30" }),
     lines: ({ name }) => {
       if (live.night) {
         return [
@@ -644,7 +635,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 32,
     z: -112,
     facing: 0,
-    look: L("#5a3a28", "#c9a227", { hair: "#2a2018", kit: "cloak", hat: "wide", mustache: true, beard: true, shirt: "#3a5a88", prop: "cloth" }),
+    look: L("#7a3a28", "#c4a060", { hair: "#9a9080", hairStyle: "wavy", kit: "cloak", shirt: "#e8d8c4", pants: "#4a2a20", hat: "wide", beard: true, mustache: true, mouth: "smile", build: "stocky", size: 1.06, wide: 1.08, nose: "wide", face: "square", eyes: "#5a3a22", eyeShape: "narrow", skin: "#d4a07a", boots: "#3a2418" }),
     lines: ({ name, quests, met }) => {
       const told = (quests?.["arc:family"] ?? 0) >= 1;
       const knows = (met ?? []).includes("hester");
@@ -690,7 +681,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 42.5,
     z: -95.5,
     facing: 2.8,
-    look: L("#3a4a78", "#c9a227", { hair: "#3a2820", glasses: true, kit: "scholar", shirt: "#7a4a78", prop: "scroll", build: "tall", hairStyle: "parted" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
+    look: L("#2a3a5a", "#c9a227", { hair: "#d8d0c0", hairStyle: "parted", kit: "scholar", shirt: "#efe8dc", pants: "#2a3048", glasses: true, prop: "book", mouth: "smile", build: "tall", size: 1.12, nose: "hook", face: "long", eyes: "#4a5870", eyeShape: "keen", skin: "#e8c4a0", boots: "#3a3028" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name, quests }) => {
       const four = (quests?.["holt-four"] ?? 0) >= 1;
       const done = (quests?.["arc:sack"] ?? 0) >= 3;
@@ -722,7 +713,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 38.8,
     z: -94.2,
     facing: 3.4,
-    look: L("#6a4a28", "#c9a227", { hair: "#4a3220", shirt: "#c8703a", kit: "overalls", hat: "beret", prop: "pitchfork", build: "heavy", hairStyle: "short" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
+    look: L("#4a5a30", "#a88830", { hair: "#3a2418", hairStyle: "short", kit: "overalls", shirt: "#e6d4b8", pants: "#3a4a28", hat: "beret", prop: "pitchfork", beard: true, mouth: "smile", build: "heavy", size: 1.08, wide: 1.14, nose: "wide", face: "square", eyes: "#4a7a48", eyeShape: "round", skin: "#c49670", boots: "#3a2820" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name, quests }) => {
       const four = (quests?.["holt-four"] ?? 0) >= 1;
       if (four) {
@@ -753,7 +744,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -10.9,
     z: -97.2,
     facing: -0.75,
-    look: L("#6a4a28", "#c9a227", { hair: "#6a3a22", hairStyle: "bun", shirt: "#c89a3a", kit: "overalls" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
+    look: L("#5a4a38", "#c4a060", { hair: "#2a1a12", hairStyle: "bun", kit: "overalls", shirt: "#efe6d4", pants: "#3a4a40", mouth: "smile", build: "slim", size: 0.98, nose: "pointy", face: "fine", eyes: "#5a3a22", eyeShape: "round", lashes: "long", skin: "#e0b090", boots: "#3a2820" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name, cleared }) => [
       { speaker: "Wren", text: `${name}. Wipe your feet.` },
       // Brief 20 phase 2: the rumor points at the NEXT jewel temple only (Fire, then Water, then Forest).
@@ -777,7 +768,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -3.1,
     z: -89.5,
     facing: -0.2,
-    look: L("#4a5a38", "#c9a227", { hair: "#6a4228", shirt: "#6a6a68", kit: "vest" }),
+    look: L("#8a4a28", "#d4b060", { hair: "#c8b070", hairStyle: "wavy", kit: "vest", shirt: "#f0e6d4", pants: "#4a3a28", mouth: "smile", build: "stocky", size: 1.03, nose: "line", face: "broad", eyes: "#6b6a32", eyeShape: "keen", skin: "#e0b090", boots: "#4a2a18" }),
     lines: ({ name, cleared }) => [
       { speaker: "Cole", text: `Oakstead is small, ${name}. I like it that way.` },
       {
@@ -799,7 +790,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -74,
     facing: 3.5,
     kid: true,
-    look: L("#3d7a48", "#c9a227", { hair: "#8a4a28", pants: "#3d7a48", shirt: "#efe6d4", kit: "pinafore", prop: "flowers", longHair: true, eyeShape: "round" }),
+    look: L("#7a9a78", "#e8c878", { hair: "#8a3a22", hairStyle: "pony", longHair: true, kit: "pinafore", shirt: "#f4eee0", pants: "#5a7a58", prop: "flowers", lashes: "long", mouth: "smile", build: "slim", size: 1.02, nose: "button", face: "round", eyes: "#3d6a38", eyeShape: "wide", skin: "#f0c8a8", boots: "#6a4a30" }),
     lines: ({ name, quests }) => {
       if ((quests?.tessSkip ?? 0) >= 2) {
         return [
@@ -821,7 +812,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -88,
     facing: 0.3,
     kid: true,
-    look: L("#5a3a22", "#c9a227", { hair: "#2a2018", hairStyle: "curly", pants: "#3a5a88", shirt: "#2a2824", kit: "vest" }),
+    look: L("#3a6a88", "#c9a227", { hair: "#b44a32", hairStyle: "curly", kit: "vest", shirt: "#e8f0f4", pants: "#2a4a60", mouth: "smile", build: "stocky", size: 0.97, nose: "wide", face: "round", eyes: "#4a7aaa", eyeShape: "wide", skin: "#e8b898", boots: "#3a2820" }),
     lines: ({ name }) => [
       { speaker: "Brin", text: `${name}. Tess says the top bunk is hers. I counted. She is right. I hate it.` },
       { speaker: "Brin", text: "Race me to the well!! Twelve counts. If you beat it I pay you." },
@@ -834,7 +825,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 8,
     z: -96,
     facing: 1.7,
-    look: L("#5a3a22", "#c9a227", { hair: "#c8c0b4", hat: "beret", mustache: true, kit: "overalls", shirt: "#5a7aa8" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
+    look: L("#6a6848", "#c4a060", { hair: "#8a8478", hairStyle: "parted", kit: "overalls", shirt: "#efe6d0", pants: "#4a4a38", hat: "beret", mustache: true, mouth: "smile", build: "stocky", size: 0.98, nose: "hook", face: "broad", eyes: "#6a7080", eyeShape: "narrow", skin: "#d4a07a", boots: "#3a2820" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name }) => [
       { speaker: "Oat", text: `The mill turns, ${name}. If the count is wrong, sit. The wheel will finish it.` },
     ],
@@ -846,7 +837,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -6,
     z: -92,
     facing: 2.8,
-    look: L("#3d6a48", "#c9a227", { hair: "#c8c0b4", kerchief: "#3a5a38", kit: "apron", apron: "#efe6d4", prop: "can", stoop: 0.06 }),
+    look: L("#c47a6a", "#e8dcc4", { hair: "#7a6a58", hairStyle: "bun", kit: "apron", apron: "#f0e4d4", shirt: "#f4e8dc", pants: "#6a4a40", kerchief: "#8a7060", mouth: "smile", build: "stocky", size: 0.90, wide: 1.10, nose: "button", face: "round", eyes: "#b07a30", eyeShape: "round", skin: "#e8c4a0", boots: "#4a2a18" }),
     lines: ({ name }) => [
       { speaker: "Nell", text: `${name}. Night listener. Don’t open for fangs. Don’t open for Rook either.` },
       { speaker: "Nell", text: live.night ? "Oat should have been at the mill. Reed should have been counting wood. The stone has their names now." : "If the mill is quiet, sit. If a name is missing, say it." },
@@ -859,7 +850,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 22,
     z: -90,
     facing: 4.0,
-    look: L("#4a5a38", "#c9a227", { hair: "#3a3228", beard: true, hat: "green", shirt: "#6a6a68", kit: "vest", prop: "net" }),
+    look: L("#2a5a58", "#a88830", { hair: "#5a3a22", hairStyle: "messy", kit: "vest", shirt: "#e0d4c0", pants: "#2a3a3a", hat: "green", beard: true, prop: "net", mouth: "smile", build: "stocky", size: 1.05, nose: "hook", face: "deep", eyes: "#2a6a68", eyeShape: "narrow", skin: "#c49670", boots: "#3a2820" }),
     lines: ({ name, quests }) => {
       const crossed = Boolean(live.smashed.creeklog);
       const helped = (quests?.["nora-basket"] ?? 0) >= 2;
@@ -896,16 +887,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 12.5,
     z: -79.2,
     facing: 0.45,
-    look: L("#5a3a22", "#c9a227", {
-      hair: "#3a2418",
-      pants: "#3a5a88",
-      boots: "#5a3a22",
-      shirt: "#a83838",
-      kit: "vest",
-      mouth: "smile",
-      brows: "neutral",
-      eyes: "#3a5a38",
-    }),
+    look: L("#2a3228", "#8a9a48", { hair: "#1a1410", hairStyle: "messy", kit: "vest", shirt: "#d8d0c4", pants: "#1a2018", mouth: "smile", build: "slim", size: 1.04, nose: "pointy", face: "fine", eyes: "#3d6a38", eyeShape: "keen", skin: "#c49670", boots: "#2a2018" }),
     lines: ({ name, quests }) => {
       const q = quests?.ash ?? 0;
       const huntDone = (useGame.getState().defeated.meadow ?? []).includes("ash-hunt");
@@ -989,7 +971,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -2,
     z: -80,
     facing: 0.4,
-    look: L("#2a241c", "#c9a227", { hair: "#1a1410", cap: "#3a3228", mouth: "frown", brows: "worried", eyes: "#c9a227" }),
+    look: L("#3a2450", "#c4a040", { hair: "#1a1410", hairStyle: "wavy", kit: "cloak", shirt: "#2a2038", pants: "#1a1420", hat: "cap", mouth: "frown", build: "slim", size: 1.02, nose: "hook", face: "deep", eyes: "#c4a040", eyeShape: "sharp", skin: "#b07a58", boots: "#2a1a14" }),
     lines: ({ name }) => [
       {
         speaker: "Dusk",
@@ -1025,7 +1007,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 3.2,
     z: -84,
     facing: 2.4,
-    look: L("#3a2a28", "#8a3a38", { hair: "#1a1410", boots: "#1a1410", pants: "#2a2018", cap: "#2a1818", mouth: "smile", brows: "raised", eyes: "#4a3a38" }),
+    look: L("#2a4a50", "#8a9aa0", { hair: "#6a6860", hairStyle: "short", kit: "vest", shirt: "#d0d4d0", pants: "#1a2828", hat: "cap", mouth: "smile", build: "tall", size: 1.10, nose: "line", face: "square", eyes: "#4a5870", eyeShape: "narrow", skin: "#d4a07a", boots: "#2a2420" }),
     lines: ({ name, quests }) => {
       const beaten = (useGame.getState().defeated.meadow ?? []).includes("rook");
       if (live.night && useGame.getState().hasSword && !beaten && !live.rookFight) {
@@ -1068,7 +1050,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -115.4,
     facing: 3.6,
     indoor: "mill",
-    look: L("#6a4a28", "#c9a227", { hair: "#3a2820", hat: "beret", mustache: true, kit: "overalls", shirt: "#efe6d4" }),
+    look: L("#6a4a30", "#c4a060", { hair: "#5a3a22", hairStyle: "wavy", kit: "overalls", shirt: "#efe6d4", pants: "#5a4a30", hat: "beret", mustache: true, mouth: "smile", build: "stocky", size: 1.04, nose: "wide", face: "broad", eyes: "#5a3a22", eyeShape: "round", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name, hasOcarina, songs, quests, wood }) => {
       if (hasOcarina && !(songs ?? []).includes("mill")) {
         return [
@@ -1111,7 +1093,7 @@ const NPCS_RAW: NpcDef[] = [
     worldAt: true,
     facing: Math.PI,
     indoor: "shop",
-    look: L("#3d6a48", "#c9a227", { hair: "#3a2418", kerchief: "#3a5a38", kit: "apron", apron: "#efe6d4", shirt: "#efe6d4", prop: "veggies", longHair: true }),
+    look: L("#c4a050", "#e8dcc4", { hair: "#6a3a22", hairStyle: "long", longHair: true, kit: "apron", apron: "#efe0c0", shirt: "#f4ead8", pants: "#6a5030", kerchief: "#c47a48", prop: "veggies", mouth: "smile", build: "stocky", size: 0.93, wide: 1.10, nose: "wide", face: "round", eyes: "#6b6a32", eyeShape: "round", skin: "#e8c4a0", boots: "#4a2a18" }),
     lines: ({ name, hasHorse }) => [
       {
         speaker: "Bess",
@@ -1128,7 +1110,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 10.4,
     z: -54.2,
     facing: 3.1,
-    look: L("#4a5a38", "#c9a227", { hair: "#3a2820", beard: true, hat: "green", shirt: "#a83838", kit: "vest", prop: "net" }),
+    look: L("#8a4a30", "#c4a060", { hair: "#6a2a18", hairStyle: "wavy", kit: "vest", shirt: "#e8d8c4", pants: "#4a3020", beard: true, prop: "net", mouth: "smile", build: "slim", size: 1.01, nose: "pointy", face: "long", eyes: "#4a7aaa", eyeShape: "keen", skin: "#d4a07a", boots: "#3a2820" }),
     lines: ({ name }) => [
       { speaker: "Pax", text: `${name}. I buy what the Vale grows. Mushrooms. Fish. Don’t bring me Rook.` },
       {
@@ -1149,7 +1131,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 8.5,
     z: -96.0,
     facing: 2.5,
-    look: L("#6a4a28", "#c9a227", { hair: "#c8c0b4", hat: "beret", mustache: true, kit: "overalls", shirt: "#6a4a28" }),
+    look: L("#8a8068", "#c4a060", { hair: "#c8c4b8", hairStyle: "short", kit: "overalls", shirt: "#efe6d4", pants: "#6a6450", hat: "beret", mustache: true, mouth: "smile", build: "stocky", size: 0.91, wide: 1.08, stoop: 0.05, nose: "wide", face: "broad", eyes: "#6a7080", eyeShape: "narrow", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name, coins, coinsMax }) => {
       if ((coinsMax ?? 100) >= 200) {
         return [{ speaker: "Tuck", text: `${name}. The bigger bag sits well. Don’t fill it with leftover chalk.` }];
@@ -1168,7 +1150,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -126,
     facing: 0.2,
     indoor: "inn",
-    look: L("#3d6a48", "#c9a227", { hair: "#d4c08a", kit: "cloak", shirt: "#efe6d4", prop: "herbs", longHair: true }),
+    look: L("#3a5a40", "#8aaa60", { hair: "#2a1a12", hairStyle: "long", longHair: true, kit: "cloak", shirt: "#e8e0d0", pants: "#2a3a28", prop: "herbs", lashes: "long", mouth: "smile", build: "slim", size: 1.01, nose: "pointy", face: "fine", eyes: "#3d6a38", eyeShape: "round", skin: "#e8b898", boots: "#3a2820" }),
     lines: ({ name, quests }) => [
       { speaker: "Lila", text: `${name}. Rooms upstairs. Stairs twice. Don’t wake Mae.` },
       { speaker: "Lila", text: (quests?.["manor-even"] ?? 0) >= 1
@@ -1184,7 +1166,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -126.3,
     facing: 2.2,
     indoor: "inn",
-    look: L("#5a3a22", "#c9a227", { hair: "#1a1410", shirt: "#2a2824", kit: "vest" }),
+    look: L("#6a2a30", "#c4a060", { hair: "#3a2418", hairStyle: "short", kit: "vest", shirt: "#efe0d0", pants: "#3a2020", mouth: "smile", build: "heavy", size: 1.06, wide: 1.10, nose: "line", face: "broad", eyes: "#5a3a22", eyeShape: "round", skin: "#d4a07a", boots: "#3a2418" }),
     lines: ({ name, quests }) => [
       { speaker: "Gil", text: (quests?.["inn-four"] ?? 0) >= 1
         ? `${name}. Quieter up there. I can sweep without counting snores.`
@@ -1199,7 +1181,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -126,
     facing: 3.1,
     indoor: "inn",
-    look: L("#d47848", "#e8d48a", { hair: "#d4b05a", shirt: "#efe6d4", kit: "pinafore", longHair: true }),
+    look: L("#d8c8b0", "#c9a227", { hair: "#c8b070", hairStyle: "long", longHair: true, kit: "pinafore", shirt: "#f6eee0", pants: "#8a7a60", lashes: "long", mouth: "smile", build: "slim", size: 1.00, nose: "button", face: "fine", eyes: "#4a7aaa", eyeShape: "round", skin: "#f0c8a8", boots: "#6a4a30" }),
     lines: ({ name, quests }) => [
       { speaker: "Mae", text: `${name}. I like the hall. The stairs turn twice.` },
       { speaker: "Mae", text: (quests?.["inn-four"] ?? 0) >= 1
@@ -1214,7 +1196,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -30,
     z: -120,
     facing: 0.9,
-    look: L("#3a4a68", "#c9a227", { hair: "#3a2820", glasses: true, kit: "scholar", shirt: "#b04a3a", prop: "scroll" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
+    look: L("#3a4a68", "#c9a227", { hair: "#e2d0a8", hairStyle: "parted", kit: "scholar", shirt: "#f0e8dc", pants: "#2a3048", glasses: true, mouth: "smile", build: "tall", size: 1.08, nose: "hook", face: "long", eyes: "#6aa0c8", eyeShape: "keen", skin: "#e8c4a0", boots: "#3a3028" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name, quests }) => {
       const quiet = (quests?.["inn-four"] ?? 0) >= 1;
       const hour = (quests?.["lark-hour"] ?? 0) >= 1;
@@ -1240,7 +1222,7 @@ const NPCS_RAW: NpcDef[] = [
     worldAt: true,
     facing: 2.9,
     stay: true,
-    look: L("#6a5030", "#c9a227", { hair: "#3a2418", mouth: "line", shirt: "#efe6d4" }),
+    look: L("#4a6a48", "#b8963a", { hair: "#2a1a12", hairStyle: "wavy", kit: "vest", shirt: "#e0e4d4", pants: "#2a3a28", mouth: "smile", build: "tall", size: 1.07, nose: "line", face: "long", eyes: "#b07a30", eyeShape: "keen", skin: "#c49670", boots: "#3a2820" }),
     lines: ({ quests }) =>
       (quests?.years ?? 0) >= 3
         ? [{ speaker: "Wren", text: "That house past the south rise has a light now. It did not, before." }]
@@ -1257,7 +1239,7 @@ const NPCS_RAW: NpcDef[] = [
     worldAt: true,
     facing: 2.7,
     stay: true,
-    look: L("#4a5a48", "#c9a227", { hair: "#c8c0b4", kit: "cloak", stoop: 0.06 }),
+    look: L("#5a4a38", "#8a7a58", { hair: "#9a9080", hairStyle: "messy", kit: "cloak", shirt: "#d8d0c0", pants: "#3a3228", stoop: 0.16, mouth: "smile", build: "slim", size: 0.92, nose: "hook", face: "deep", eyes: "#6a7080", eyeShape: "keen", skin: "#d4a07a", boots: "#3a2820" }),
     lines: ({ quests }) =>
       (quests?.years ?? 0) >= 3
         ? [{ speaker: "Odd", text: "People walk wide of grandfather's house. Something answers if you stand in the door." }]
@@ -1272,7 +1254,7 @@ const NPCS_RAW: NpcDef[] = [
     worldAt: true,
     facing: 1.1,
     stay: true,
-    look: L("#8a4058", "#c9a227", { hair: "#6a3a22", longHair: true, mouth: "smile", shirt: "#efe6d4" }),
+    look: L("#6a3a58", "#d4a060", { hair: "#2a1a12", hairStyle: "long", longHair: true, kit: "dress", shirt: "#f0e4dc", pants: "#6a3a58", lashes: "long", mouth: "smile", build: "slim", size: 1.03, nose: "pointy", face: "long", eyes: "#3d6a38", eyeShape: "round", skin: "#e8b898", boots: "#4a2a20" }),
     lines: ({ quests }) =>
       (quests?.years ?? 0) >= 3
         ? [{ speaker: "Nell", text: "I don't look at that upstairs window anymore." }]
@@ -1287,7 +1269,7 @@ const NPCS_RAW: NpcDef[] = [
     worldAt: true,
     facing: 0.6,
     stay: true,
-    look: L("#3a4a68", "#c9a227", { hair: "#2a2018", mouth: "frown", shirt: "#3a7a78" }), // Run 148 VILLAGE_COLOR (was #d8d0c4)
+    look: L("#2a5a58", "#8aaa80", { hair: "#1a1410", hairStyle: "spiky", kit: "vest", shirt: "#d0e0dc", pants: "#1a3030", mouth: "frown", build: "tall", size: 1.11, nose: "line", face: "square", eyes: "#3a2418", eyeShape: "sharp", skin: "#c49670", boots: "#2a2018" }), // Run 148 VILLAGE_COLOR (was #d8d0c4)
     lines: ({ quests }) =>
       (quests?.years ?? 0) >= 3
         ? [{ speaker: "Brant", text: "Still a shed. If there's a lantern, it's a traveler. Don't make a ghost of it." }]
@@ -1303,7 +1285,7 @@ const NPCS_RAW: NpcDef[] = [
     x: 3.4,
     z: -20,
     facing: 0,
-    look: L("#3a5a88", "#c9a227", { hair: "#3a2820", kit: "guard", hat: "helm", shirt: "#efe6d4", prop: "spear", mouth: "frown", build: "tall" }),
+    look: L("#6a3038", "#c9a227", { hair: "#8a3a22", hairStyle: "short", kit: "guard", shirt: "#e8d8c4", pants: "#3a2024", hat: "helm", prop: "spear", mustache: true, mouth: "smile", build: "tall", size: 1.14, nose: "hook", face: "long", eyes: "#5a3a22", eyeShape: "keen", skin: "#d4a07a", boots: "#3a2420" }),
     lines: ({ name, cleared, hasOcarina, hasHorse, songs }) => {
       if (hasOcarina && hasHorse) {
         if (songs?.includes("horse")) {
@@ -1345,7 +1327,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -94,
     facing: 3.4,
     indoor: "loft",
-    look: L("#4a3a28", "#c9a227", { hair: "#d8d0c4", glasses: true, beard: true, kit: "scholar", shirt: "#efe6d4", prop: "book", mouth: "smile", eyeShape: "narrow", pants: "#3a3228", stoop: 0.04 }),
+    look: L("#3a3428", "#c9a227", { hair: "#1a1410", hairStyle: "parted", kit: "scholar", shirt: "#e8e0d0", pants: "#2a2418", glasses: true, beard: true, prop: "book", mouth: "smile", build: "slim", size: 1.00, nose: "hook", face: "long", eyes: "#4a5870", eyeShape: "narrow", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name }) => [
       { speaker: "Ink", text: `${name}. This loft is where the Vale was counted onto cloth before it was counted into dirt.` },
       { speaker: "Ink", text: "Three gems. A leftover. A boy who would not leave a remainder. We painted it until it would stand up and walk." },
@@ -1394,7 +1376,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -45.6,
     facing: 3.4,
     stay: true,
-    look: L("#4a4a48", "#c9a227", { hair: "#2a2018", beard: true, kit: "overalls", shirt: "#6a4a28", prop: "hammer", hat: "beret", pants: "#3a3228", build: "stocky", hairStyle: "short" }),
+    look: L("#4a3a30", "#8a7a58", { hair: "#1a1410", hairStyle: "short", kit: "overalls", shirt: "#d8c8b0", pants: "#3a3228", hat: "beret", prop: "hammer", beard: true, mouth: "smile", build: "stocky", size: 1.07, wide: 1.08, nose: "wide", face: "square", eyes: "#5a3a22", eyeShape: "narrow", skin: "#b07a58", boots: "#2a2018" }),
     lines: ({ name, rocks, quests, hour }) => {
       const q = quests?.["flint-ore"] ?? 0;
       const night = (hour ?? 12) >= 20 || (hour ?? 12) < 6;
@@ -1467,7 +1449,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -97.5,
     facing: 3.6,
     stay: true,
-    look: L("#6a4a28", "#c9a227", { hair: "#4a3220", kit: "overalls", hat: "beret", prop: "pitchfork", shirt: "#efe6d4", kerchief: "#3a5a38" }),
+    look: L("#5a6a38", "#c4a060", { hair: "#c8b070", hairStyle: "messy", kit: "overalls", shirt: "#efe6d0", pants: "#4a5a30", hat: "straw", prop: "pitchfork", mouth: "smile", build: "tall", size: 1.09, nose: "button", face: "broad", eyes: "#3d6a38", eyeShape: "round", skin: "#d4a07a", boots: "#3a2820" }),
     lines: ({ name, quests, hour }) => {
       const q = quests?.["bramble-crow"] ?? 0;
       const night = (hour ?? 12) >= 20 || (hour ?? 12) < 6;
@@ -1526,7 +1508,7 @@ const NPCS_RAW: NpcDef[] = [
     facing: 3.5,
     stay: true,
     worldAt: true,
-    look: L("#3a4a68", "#c9a227", { hair: "#6a3a22", glasses: true, kit: "scholar", shirt: "#efe6d4", prop: "scroll", longHair: true }),
+    look: L("#3a5a48", "#a8c878", { hair: "#6a3a22", hairStyle: "long", longHair: true, kit: "scholar", shirt: "#e8f0e8", pants: "#2a3a30", glasses: true, lashes: "long", mouth: "smile", build: "slim", size: 1.02, nose: "pointy", face: "fine", eyes: "#4a7a48", eyeShape: "round", skin: "#e8c4a0", boots: "#3a3028" }),
     lines: ({ name, hour, quests }) => {
       const h = hour ?? 12;
       const night = h >= 20 || h < 6;
@@ -1557,7 +1539,7 @@ const NPCS_RAW: NpcDef[] = [
     z: POND.z + 1.15,
     facing: 2.2,
     stay: true,
-    look: L("#3a5a88", "#c9a227", { hair: "#3a2820", kit: "vest", shirt: "#efe6d4", prop: "net", hat: "green" }),
+    look: L("#3a5a68", "#c4a060", { hair: "#c8b070", hairStyle: "messy", kit: "vest", shirt: "#e8e4d4", pants: "#2a3a48", prop: "net", mouth: "smile", build: "stocky", size: 1.00, nose: "button", face: "round", eyes: "#4a7aaa", eyeShape: "wide", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name, hour, quests }) => {
       const night = (hour ?? 12) >= 20 || (hour ?? 12) < 6;
       const q = quests?.["finn-tally"] ?? 0;
@@ -1613,7 +1595,7 @@ const NPCS_RAW: NpcDef[] = [
     z: JUNIPER_AT.z,
     facing: JUNIPER_AT.facing,
     stay: true,
-    look: L("#3a5478", "#c9a227", { hair: "#d4b05a", hairStyle: "braid", longHair: true, kit: "overalls", shirt: "#efe6d4", pants: "#3a5478", lashes: "long", mouth: "smile", eyeShape: "round" }),
+    look: L("#3a5478", "#c9a227", { hair: "#d4b05a", hairStyle: "braid", longHair: true, kit: "overalls", shirt: "#efe6d4", pants: "#3a5478", lashes: "long", mouth: "smile", eyeShape: "round", eyes: "#5a7a3a", nose: "round", face: "fine", build: "slim", size: 1.00, skin: "#e8c4a0", boots: "#3a2820" }),
     lines: ({ name, quests }) => {
       const drained = (quests?.[DRAIN_QUEST] ?? 0) === 1;
       const seen = (quests?.[DRAIN_CINE_QUEST] ?? 0) === 1;
@@ -1644,7 +1626,7 @@ const NPCS_RAW: NpcDef[] = [
     x: RIDE_AT.x + 1.6,
     z: RIDE_AT.z + 0.8,
     facing: -0.4,
-    look: L("#3a5a78", "#c9a227", { hair: "#4a3220", kit: "vest", shirt: "#efe6d4", hat: "green", mouth: "smile" }),
+    look: L("#5a6a70", "#c9a227", { hair: "#d8c490", hairStyle: "wavy", kit: "vest", shirt: "#e8ece8", pants: "#3a4a50", hat: "green", mouth: "smile", build: "tall", size: 1.10, nose: "hook", face: "long", eyes: "#4a7a68", eyeShape: "keen", skin: "#e8c4a0", boots: "#3a2820" }),
     lines: ({ name, coins }) => {
       if (live.balloonRide) {
         return [
@@ -1704,7 +1686,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -234,
     z: -346.5,
     facing: 0.5,
-    look: L("#4a5a38", "#6a8a48", { hair: "#6a3a22", hairStyle: "bun", shirt: "#efe6d4", kit: "overalls", kerchief: "#3a5a38", longHair: true }),
+    look: L("#3a4a30", "#8aaa60", { hair: "#2a1a12", hairStyle: "bun", kit: "overalls", shirt: "#e8e4d4", pants: "#2a3a28", kerchief: "#3a6a40", lashes: "long", mouth: "smile", build: "slim", size: 0.94, nose: "button", face: "fine", eyes: "#5a3a22", eyeShape: "round", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name, hour, met }) => {
       const night = (hour ?? 12) >= 20 || (hour ?? 12) < 6;
       const lines: TalkLine[] = [
@@ -1729,7 +1711,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -332,
     z: -144.2,
     facing: 2.4,
-    look: L("#3a3a48", "#c9a227", { hair: "#c8b090", shirt: "#d9d3c4", kit: "scholar", prop: "scroll" }),
+    look: L("#d8d0c0", "#8a7a58", { hair: "#e2d0a8", hairStyle: "parted", kit: "scholar", shirt: "#f4efe4", pants: "#6a6458", prop: "scroll", mouth: "smile", build: "tall", size: 1.09, nose: "line", face: "long", eyes: "#4a5870", eyeShape: "keen", skin: "#f0c8a8", boots: "#4a3a28" }),
     lines: ({ name, met }) => {
       const readCup = (met ?? []).includes("hush-carving");
       const readBoy = (met ?? []).includes("veyr-scrap");
@@ -1759,7 +1741,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -188,
     z: -174,
     facing: 1.2,
-    look: L("#4a4038", "#6a5a40", { hair: "#c8c0b4", beard: true, kit: "cloak", stoop: 0.18, elder: true, prop: "stick", mouth: "flat", build: "slim", hairStyle: "greybun" }),
+    look: L("#4a5a68", "#b0a070", { hair: "#e8e4d8", hairStyle: "greybun", kit: "cloak", shirt: "#e6e0d4", pants: "#3a4850", elder: true, stoop: 0.18, mouth: "smile", build: "slim", size: 0.95, nose: "hook", face: "long", eyes: "#8a9088", eyeShape: "narrow", skin: "#e8c4a8", boots: "#3a3028" }),
     lines: ({ name, met }) => [
       { speaker: "Silo", text: `${name}. If the town counted you, walk back up. I am not a number.` },
       {
@@ -1779,7 +1761,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -232,
     z: -254,
     facing: 0.2,
-    look: L("#3a4a38", "#2a3828", { hair: "#6a7a62", kit: "cloak", stoop: 0.22, elder: true, mouth: "flat", eyes: "#6a8a58" }),
+    look: L("#3a5a38", "#8a9a48", { hair: "#7a8a70", hairStyle: "wavy", kit: "cloak", shirt: "#d8dcc8", pants: "#2a3a28", beard: true, elder: true, stoop: 0.08, mouth: "smile", build: "stocky", size: 0.96, wide: 1.08, nose: "wide", face: "round", eyes: "#4a7a48", eyeShape: "round", skin: "#c49670", boots: "#3a2820" }),
     lines: ({ name }) => [
       { speaker: "Moss", text: `${name}. Sun is a loud neighbor. I live under it.` },
       {
@@ -1798,7 +1780,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -22,
     z: -112,
     facing: 0.8,
-    look: L("#2a2428", "#6a5a40", { hair: "#1a1412", kit: "cloak", hat: "wide", beard: true, mouth: "frown", prop: "scroll" }),
+    look: L("#3a3428", "#8a7a58", { hair: "#2a1a12", hairStyle: "wavy", kit: "cloak", shirt: "#c8c0b0", pants: "#2a2418", hat: "wide", beard: true, mouth: "frown", build: "tall", size: 1.08, nose: "hook", face: "square", eyes: "#3a2418", eyeShape: "narrow", skin: "#b07a58", boots: "#2a1a14" }),
     lines: ({ name }) => [
       { speaker: "Vetch", text: `${name}. Daytime mouths lie politely. I only unpack after dark.` },
       { speaker: "Vetch", text: "Wren says her cousin left. The cousin says Wren is loud. I sell neither. I repeat them until one of you walks." },
@@ -1813,7 +1795,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -328,
     z: -150,
     facing: 0.4,
-    look: L("#6a4a58", "#c9a227", { hair: "#3a2418", hairStyle: "bun", longHair: true, kit: "dress", shirt: "#efe6d4", kerchief: "#6a4a38" }),
+    look: L("#7a2a38", "#d4a060", { hair: "#8a3a22", hairStyle: "bun", kit: "dress", shirt: "#f0e0d8", pants: "#7a2a38", kerchief: "#d8a0a0", lashes: "long", mouth: "smile", build: "stocky", size: 0.97, nose: "button", face: "round", eyes: "#6b6a32", eyeShape: "round", skin: "#e8b898", boots: "#4a2a20" }),
     lines: ({ name, quests }) => {
       const told = (quests?.["arc:family"] ?? 0) >= 1;
       return [
@@ -1837,7 +1819,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -334,
     z: -151.2,
     facing: 1.1,
-    look: L("#c47a4a", "#c9a227", { hair: "#3a2418", kit: "pinafore", shirt: "#efe6d4", longHair: true, eyeShape: "round", prop: "bread" }),
+    look: L("#d49a68", "#e8dcc4", { hair: "#1a1410", hairStyle: "curly", kit: "pinafore", shirt: "#f4eadc", pants: "#b07a48", prop: "bread", lashes: "long", mouth: "smile", build: "stocky", size: 0.92, nose: "button", face: "round", eyes: "#3a2418", eyeShape: "wide", skin: "#c49670", boots: "#4a2a18" }),
     lines: ({ name, quests }) => [
       {
         speaker: "Nima",
@@ -2063,7 +2045,7 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     worldAt: true,
     stay: true,
     facing: 0.5,
-    look: L("#6a4a2e", "#7a5a32", { hair: "#a8a49a", beard: true, mustache: true, kit: "cloak", scarf: "#3e7a3a", prop: "stick", build: "heavy", brows: "neutral", stoop: 0.03 }),
+    look: L("#3a4a30", "#6a8a38", { hair: "#6a6860", hairStyle: "wavy", kit: "cloak", shirt: "#d8d4c4", pants: "#2a3220", scarf: "#3a6a38", beard: true, mustache: true, prop: "stick", mouth: "smile", build: "heavy", size: 1.10, wide: 1.12, nose: "hook", face: "square", eyes: "#b07a30", eyeShape: "narrow", skin: "#c49670", boots: "#3a2820" }),
     lines: (ctx) => garrowLines(ctx),
   },
   {
@@ -2076,6 +2058,7 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     x: 0,
     z: 0,
     facing: 0,
+    look: L("#c8b898", "#c45c48", { hair: "#a85a28", hairStyle: "messy", kit: "vest", shirt: "#efe6d4", pants: "#6a5a40", kerchief: "#8a4030", prop: "basket", mouth: "smile", build: "heavy", size: 1.05, wide: 1.12, nose: "button", face: "round", eyes: "#5a3a22", eyeShape: "narrow", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name }) => [
       { speaker: "Dozy", text: live.napShout || "Huh?!" },
       { speaker: "Dozy", text: (live.napSay || "I was asleep.").replaceAll("{name}", name) },
@@ -2091,7 +2074,7 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     worldAt: true,
     stay: true,
     facing: -1.2,
-    look: L("#6a3a78", "#e8c040", { hair: "#3a2418", kit: "vest", shirt: "#efe6d4", kerchief: "#c04040", hat: "green", prop: "basket", build: "heavy" }),
+    look: L("#8a5a30", "#d4b060", { hair: "#7a5a38", hairStyle: "wavy", kit: "apron", apron: "#d8c8a8", shirt: "#efe0d0", pants: "#5a3a20", hat: "straw", kerchief: "#3a5a78", prop: "basket", mouth: "smile", build: "stocky", size: 1.04, wide: 1.08, nose: "wide", face: "broad", eyes: "#4a5870", eyeShape: "round", skin: "#d4a07a", boots: "#3a2820" }),
     lines: ({ name }) => [
       { speaker: "Kettle", text: `${name}. I walk the Field with a pack, not a stall. Hearts and snacks if you have rupees. I move with the sun.` },
       { speaker: "Kettle", text: "If you need a real shop, Bess keeps the board in Oakstead. I just happen to be on the road." },
@@ -2107,7 +2090,7 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     worldAt: true,
     stay: true,
     facing: 0.8,
-    look: L("#5a3a22", "#c9a227", { hair: "#6a4a28", beard: true, kit: "vest", shirt: "#a83838", pants: "#3a5a38", prop: "pitchfork" }),
+    look: L("#a88848", "#c4a060", { hair: "#d8c490", hairStyle: "wavy", kit: "vest", shirt: "#efe6d0", pants: "#6a5a30", hat: "straw", beard: true, prop: "pitchfork", mouth: "smile", build: "stocky", size: 1.03, nose: "wide", face: "square", eyes: "#4a7a48", eyeShape: "round", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name }) => [
       { speaker: "Barley", text: `${name}. These west rows are mine. The dirt is good if you let it rest.` },
       { speaker: "Barley", text: "Holt counts sacks in town. I count clouds. If the flowers look brighter today, that is the Field being kind." },
@@ -2123,7 +2106,7 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     worldAt: true,
     stay: true,
     facing: Math.atan2(-40 - 128, -24 - 8),
-    look: L("#4a5a48", "#c9a227", { hair: "#c8c0b4", kit: "cloak", stoop: 0.04, prop: "scroll", hat: "green", beard: true }),
+    look: L("#5a5848", "#c4a060", { hair: "#c8c4b8", hairStyle: "wavy", kit: "cloak", shirt: "#e8e0d0", pants: "#3a3a30", hat: "wide", beard: true, prop: "scroll", mouth: "smile", elder: true, stoop: 0.10, build: "slim", size: 1.04, nose: "hook", face: "long", eyes: "#4a5870", eyeShape: "keen", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name }) => [
       { speaker: "Orrin", text: `${name}. I had a map, and then I had a wind. Now I have a hill and a guess.` },
       { speaker: "Orrin", text: "The Far Tower stands in the middle of the Field. I keep walking past it and still lose the path." },
@@ -2139,7 +2122,7 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     worldAt: true,
     stay: true,
     facing: 0.3,
-    look: L("#3d6a68", "#c9a227", { hair: "#8a4a28", longHair: true, kit: "pinafore", shirt: "#efe6d4", pants: "#3d6a68", prop: "flowers", eyeShape: "round" }),
+    look: L("#6a8ab0", "#e8c878", { hair: "#a85a28", hairStyle: "pony", longHair: true, kit: "pinafore", shirt: "#f4eee8", pants: "#4a6a88", prop: "flowers", lashes: "long", mouth: "smile", build: "slim", size: 0.99, nose: "button", face: "round", eyes: "#6aa0c8", eyeShape: "wide", skin: "#f0c8a8", boots: "#4a2a20" }),
     lines: ({ name }) => [
       { speaker: "Cora", text: `${name}. I saw a boy go by — red hair, freckles, a red scarf flying. He said he was exploring alone.` },
       { speaker: "Cora", text: "He pointed at a big tower in the middle of the Field and did not come back this way. If you are looking for Pip, that is the trail I would follow." },
@@ -2155,18 +2138,7 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     worldAt: true,
     stay: true,
     facing: 0.4,
-    look: L("#8a3a22", "#c9a227", {
-      hair: "#c42a22",
-      hairStyle: "braid",
-      longHair: true,
-      hat: "wide",
-      kit: "vest",
-      shirt: "#efe6d4",
-      pants: "#3a4a38",
-      boots: "#4a3020",
-      build: "slim",
-      eyeShape: "round",
-    }),
+    look: L("#8a3a28", "#d4a040", { hair: "#a83828", hairStyle: "braid", longHair: true, kit: "vest", shirt: "#f0e0d4", pants: "#5a2a20", hat: "wide", lashes: "long", mouth: "smile", build: "slim", size: 0.98, nose: "pointy", face: "fine", eyes: "#c4a040", eyeShape: "keen", skin: "#e8b898", boots: "#3a2820" }),
     lines: ({ name, hasHorse }) => {
       const won = (useGame.getState().heartsFrom ?? []).includes("maple-race") || (useGame.getState().openedChests ?? []).includes("pay:maple-race-rupees");
       if (won) {
@@ -2226,6 +2198,14 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
 ]);
 
 export function npcsIn(world: WorldId): NpcDef[] {
+  const lineupIds =
+    typeof window !== "undefined"
+      ? (window as unknown as { __npcLineup?: { ids?: string[] } }).__npcLineup?.ids
+      : undefined;
+  if (lineupIds?.length) {
+    const want = new Set(lineupIds);
+    return NPCS.filter((n) => want.has(n.id) && (!n.kind || n.kind === "person"));
+  }
   return NPCS.filter((n) => {
     if (n.world !== world) return false;
     // Run 177 OAKSTEAD_SMALL: Gale's balloon is gone; hide her. Drop NPCs whose home building was retired.

@@ -6908,11 +6908,14 @@ const SONG_TEACHERS = new Set(["mira", "tallow", "hal", "bram", "nana", "willow"
 function FieldNpcs({ worldId }: { worldId: WorldId }) {
   const [inside, setInside] = useState(false);
   const [at, setAt] = useState({ x: live.x, z: live.z });
+  const [lineupOn, setLineupOn] = useState(false);
   // Run 148 NPC_HIGH: the first render ran before onCreated set live.quality to "high", took the cheap path (six
   // nearest to the spawn spot) and never re-rendered on high, so high graphics showed only the keep folk and Hal:
   // Oakstead's villagers were missing. Re-render once the quality the list was built for is stale.
   const builtCheap = useRef<boolean | null>(null);
   useFrame(() => {
+    const lu = Boolean((window as unknown as { __npcLineup?: unknown }).__npcLineup);
+    if (lu !== lineupOn) setLineupOn(lu);
     const v = Boolean(live.house);
     if (v !== inside) setInside(v);
     if (builtCheap.current !== null && builtCheap.current !== (live.quality !== "high")) {
@@ -6930,7 +6933,7 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
   const cheap = live.quality !== "high";
   builtCheap.current = cheap;
   const shown = (() => {
-    if (!cheap) return list;
+    if (lineupOn || !cheap) return list;
     const houseId = live.house;
     const family = list.filter((n) => n.indoor && n.indoor === houseId);
     const rest = list
@@ -6953,7 +6956,8 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
     <group>
       {shown.map((n) => {
         // Run 139: Pip and Nana are drawn in their rooms by house.tsx (one each, at their room spots).
-        if (n.id === "pip" || n.id === "nana") return null;
+        // Run 238: a shot lineup may pull them onto the field for a side-by-side portrait.
+        if (!lineupOn && (n.id === "pip" || n.id === "nana")) return null;
         if (n.kind === "sign") return <N64Sign key={n.id} x={n.x} z={n.z} />;
         if (n.kind === "note") return <N64Note key={n.id} x={n.x} z={n.z} />;
         if (n.kind === "stone") return <N64Gossip key={n.id} x={n.x} z={n.z} />;

@@ -182,6 +182,8 @@ export type HumanLook = {
   lashes?: string;
   mouth?: string;
   nose?: string;
+  /** Named skull: broad, long, deep, round, square, fine. */
+  face?: "broad" | "long" | "deep" | "round" | "square" | "fine";
   brows?: string;
   blush?: string;
   blushAmt?: number;
@@ -1219,7 +1221,7 @@ export function Humanoid({
             : build === "slim"
               ? 0.92
               : 1;
-  const sized = bodyScale * (hero || kid ? 1 : (look.size ?? 1));
+  const sized = bodyScale * (hero ? 1 : (look.size ?? 1));
   const bodyWide = (build === "stocky" || build === "heavy" ? 1.14 : build === "slim" || look.elder ? 0.9 : 1) * (look.wide ?? 1);
   const shirtCol = hero ? look.tunic : look.shirt ?? look.tunic;
   const bare = Boolean(hero && !girl && look.bare);
@@ -3562,7 +3564,7 @@ export function Humanoid({
   if (hero) return <AuthoredHeroPart refs={{ standLift, root, bodyLift, torso, chest, blob, head, hairSwing, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot, blade }} legacy={{ axe, bow, nocked, strA, strB, sling, boom, bomb, pole: poleG, bottle: bottleG, hook: hookG, shield, shieldUp: shieldUpG, sheath, flute, rock: rockG, bottleIn }} />;
   return (
     <group ref={standLift}>
-    <group ref={root} scale={[kid ? KID_WIDE : hero ? 1.1 : sized * bodyWide, kid ? KID_TALL : hero ? 1.1 : sized, kid ? KID_WIDE : hero ? 1.1 : sized * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
+    <group ref={root} scale={[kid ? KID_WIDE * sized * (look.wide ?? 1) : hero ? 1.1 : sized * bodyWide, kid ? KID_TALL * sized : hero ? 1.1 : sized, kid ? KID_WIDE * sized * (look.wide ?? 1) : hero ? 1.1 : sized * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
       <group ref={blob}>
         <GroundBlob radius={hero ? 0.5 : 0.4} opacity={0.32} y={0.02} />
       </group>
@@ -4398,6 +4400,7 @@ export function N64Person({
   holdTray?: boolean;
 }) {
   const root = useRef<THREE.Group>(null);
+  const wasLined = useRef(false);
   const climbDown = useRef(0); // Run 148 MIRA_CLIMB
   const body = useMemo(() => npcBody(kid ? undefined : id, look), [id, kid, look]);
   const shownLook = useMemo(() => {
@@ -4852,11 +4855,38 @@ export function N64Person({
       gait.current = false;
       sitPose.current = true;
     }
+    const lineup =
+      typeof window !== "undefined"
+        ? (window as unknown as {
+            __npcLineup?: { x: number; y: number; z: number; spacing: number; cols?: number; ids: string[]; yaw?: number };
+          }).__npcLineup
+        : undefined;
+    const lined = Boolean(lineup && id && lineup.ids.includes(id));
+    if (lined && lineup && id) {
+      const i = lineup.ids.indexOf(id);
+      const cols = lineup.cols && lineup.cols > 0 ? lineup.cols : lineup.ids.length;
+      px = lineup.x + (i % cols) * lineup.spacing;
+      pz = lineup.z + Math.floor(i / cols) * lineup.spacing;
+      yaw.current = lineup.yaw ?? 0;
+      shownYaw.current = yaw.current;
+      gait.current = false;
+      sitPose.current = false;
+      climbDown.current = 1;
+      root.current.visible = true;
+      root.current.userData.noCull = true;
+    } else if (wasLined.current) {
+      px = x;
+      pz = z;
+      yaw.current = facing;
+      shownYaw.current = facing;
+    }
+    wasLined.current = lined;
     pos.current = { x: px, z: pz };
     if (id) live.npcPos[id] = { x: px, z: pz, yaw: shownYaw.current, kid: Boolean(kid) };
+    // Lineup may pass a y, but live.y is often a stale/warp height; prefer the real ground under the slot.
     const gy = id && live.carryKid === id
       ? live.y + (live.mounted ? 0.78 : 1.18)
-      : id === "gale" && live.balloonRide ? live.y : (floorY ?? heightAt(px, pz));
+      : id === "gale" && live.balloonRide ? live.y : (floorY && !lined ? floorY : heightAt(px, pz));
     // Run 148 MIRA_CLIMB: talking to Mira waited on live.climbed, which nothing ever set, so her talk never opened
     // (the TALK prompt hung). She now hops down from the apple ledge first (0.5 s), then the talk opens.
     let climbY = id === "mira" && chore === "pick" ? 1.85 : 0;
@@ -4897,7 +4927,7 @@ export function N64Person({
       const maxStep = (kid ? 7.5 : 5.5) * tdt;
       shownYaw.current += Math.max(-maxStep, Math.min(maxStep, dy * Math.min(1, tdt * 9)));
     }
-    root.current.rotation.y = shownYaw.current;
+    root.current.rotation.y = lined && lineup ? (lineup.yaw ?? 0) : shownYaw.current;
   });
   return (
     <group ref={root} name={id ? `npc-${id}` : undefined}>

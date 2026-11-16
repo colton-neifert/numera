@@ -23,17 +23,165 @@ function angDiff(a: number, b: number) {
   return d;
 }
 
-const GUARD: HumanLook = {
-  tunic: "#6a3030",
-  sash: "#c9a227",
-  hair: "#2a2018",
-  skin: "#e0b090",
+/** Keep-gate guard: stocky and bearded, distinct from tall Hal in the village. */
+const GATE_LOOK: HumanLook = {
+  tunic: "#5a2a2a",
+  sash: "#a88830",
+  hair: "#1a1410",
+  skin: "#d4a07a",
   boots: "#3a2820",
-  pants: "#2a2420",
-  shirt: "#efe6d4",
+  pants: "#2a2020",
+  shirt: "#c8b090",
   kit: "guard",
+  hat: "helm",
   beard: true,
+  mustache: true,
+  build: "stocky",
+  size: 1.08,
+  wide: 1.08,
+  nose: "hook",
+  face: "square",
+  eyes: "#3a2418",
+  eyeShape: "narrow",
+  hairStyle: "short",
+  mouth: "smile",
 };
+
+/** Each stall keeper is their own person (not one apron with a different tunic). */
+const KEEPER_LOOKS: Record<string, HumanLook> = {
+  // Bram at the arms stall (grown, not the treehouse boy).
+  arms: {
+    tunic: "#6a3030",
+    sash: "#c4a060",
+    hair: "#1a1410",
+    skin: "#c49670",
+    boots: "#3a2418",
+    pants: "#3a2020",
+    shirt: "#e8d4c0",
+    kit: "apron",
+    apron: "#8a4040",
+    beard: true,
+    mustache: true,
+    hairStyle: "short",
+    build: "stocky",
+    size: 1.06,
+    wide: 1.08,
+    nose: "hook",
+    face: "square",
+    eyes: "#5a3a22",
+    eyeShape: "narrow",
+    mouth: "smile",
+  },
+  // Mira at the buckle (not the same Mira who sits in the apple tree).
+  shields: {
+    tunic: "#3a5a88",
+    sash: "#d4b060",
+    hair: "#2a1a12",
+    skin: "#e8c4a0",
+    boots: "#3a2820",
+    pants: "#2a3a58",
+    shirt: "#eef0f4",
+    kit: "apron",
+    apron: "#4a6a98",
+    hairStyle: "pony",
+    longHair: true,
+    lashes: "long",
+    build: "slim",
+    size: 1.04,
+    nose: "pointy",
+    face: "fine",
+    eyes: "#6aa0c8",
+    eyeShape: "round",
+    mouth: "smile",
+  },
+  // Ned, adventure stall.
+  adventure: {
+    tunic: "#a86830",
+    sash: "#c9a227",
+    hair: "#c8b070",
+    skin: "#d4a07a",
+    boots: "#3a2820",
+    pants: "#4a3a20",
+    shirt: "#efe6d0",
+    kit: "apron",
+    apron: "#c48a48",
+    hairStyle: "messy",
+    build: "stocky",
+    size: 1.02,
+    nose: "wide",
+    face: "broad",
+    eyes: "#3d6a38",
+    eyeShape: "wide",
+    mouth: "smile",
+  },
+  // Lise, food stall.
+  food: {
+    tunic: "#d8b070",
+    sash: "#e8dcc4",
+    hair: "#5a3a22",
+    skin: "#e0b090",
+    boots: "#4a2a18",
+    pants: "#6a5030",
+    shirt: "#f4ead8",
+    kit: "apron",
+    apron: "#efe0c0",
+    hairStyle: "bun",
+    kerchief: "#c47a48",
+    build: "heavy",
+    size: 0.95,
+    wide: 1.12,
+    nose: "wide",
+    face: "round",
+    eyes: "#b07a30",
+    eyeShape: "round",
+    mouth: "smile",
+  },
+  // Wren at the potion stall (not the village Wren or the field Wren).
+  potion: {
+    tunic: "#2a5a48",
+    sash: "#c4a060",
+    hair: "#8a8478",
+    skin: "#e0b090",
+    boots: "#3a3028",
+    pants: "#1a3a30",
+    shirt: "#e8f0e8",
+    kit: "apron",
+    apron: "#3a6a58",
+    hairStyle: "parted",
+    glasses: true,
+    build: "slim",
+    size: 1.03,
+    nose: "hook",
+    face: "long",
+    eyes: "#4a7a68",
+    eyeShape: "keen",
+    mouth: "smile",
+  },
+  // Quin, odd stall.
+  odd: {
+    tunic: "#4a3068",
+    sash: "#c4a040",
+    hair: "#2a1830",
+    skin: "#c49670",
+    boots: "#2a1a14",
+    pants: "#2a1830",
+    shirt: "#d8d0e0",
+    kit: "apron",
+    apron: "#5a3a78",
+    hairStyle: "curly",
+    build: "slim",
+    size: 0.94,
+    nose: "pointy",
+    face: "deep",
+    eyes: "#c4a040",
+    eyeShape: "sharp",
+    mouth: "smile",
+  },
+};
+
+function keeperLook(shop: { id: string; tunic: string }): HumanLook {
+  return KEEPER_LOOKS[shop.id] ?? { ...GATE_LOOK, kit: "apron", beard: false, hat: undefined, tunic: shop.tunic };
+}
 
 type Stock = { id: string; name: string; blurb: string; price: number; tint: string; /** Run 161: hearts it fills, shown as heart icons (hp; -1 = all). */ hp?: number };
 type Shop = {
@@ -677,7 +825,7 @@ export function CastleYard() {
   });
   return (
     <group>
-      <N64Person look={GUARD} x={GATE_GUARD.x} z={GATE_GUARD.z} facing={Math.PI} stay seed={11} id="keep-gate" />
+      <N64Person look={GATE_LOOK} x={GATE_GUARD.x} z={GATE_GUARD.z} facing={Math.PI} stay seed={11} id="keep-gate" />
     </group>
   );
 }
@@ -736,7 +884,7 @@ export function MarketStalls() {
       {SHOPS.map((s) => (
         <N64Person
           key={s.id}
-          look={{ ...GUARD, tunic: s.tunic, kit: "apron", beard: false, hair: "#5a3a22" }}
+          look={keeperLook(s)}
           x={s.x - 0.35}
           z={s.z + 0.3}
           floorY={y}

@@ -33,7 +33,7 @@ export function npcBody(id: string | undefined, look: { build?: NpcBuild; stoop?
  * same round nose. Give each id a stable face structure: head width/height/depth (long, broad, narrow,
  * square jaw) and a nose kind. A look that names its own nose keeps it.
  */
-const NOSES = ["round", "pointy", "round", "line", "pointy"];
+const NOSES = ["round", "pointy", "round", "line", "pointy", "hook", "button", "wide"];
 const HEADS: [number, number, number][] = [
   [1, 1, 1],
   [1.04, 0.97, 1.01], // broad
@@ -41,8 +41,22 @@ const HEADS: [number, number, number][] = [
   [0.97, 1.01, 1.04], // deep, strong brow
   [1.03, 0.99, 0.97], // round, flat
 ];
-export function npcFace(id: string | undefined, nose?: string): { nose: string; head: [number, number, number] } {
-  if (!id) return { nose: nose ?? "round", head: [1, 1, 1] };
+/** Named skulls, a bit stronger than the hash table so two neighbours actually read as different people. */
+const HEAD_NAMED: Record<string, [number, number, number]> = {
+  broad: [1.10, 0.94, 1.04],
+  long: [0.90, 1.10, 0.97],
+  deep: [0.96, 1.00, 1.10],
+  round: [1.08, 0.97, 0.94],
+  square: [1.10, 0.93, 1.06],
+  fine: [0.88, 1.04, 0.94],
+};
+export function npcFace(
+  id: string | undefined,
+  nose?: string,
+  face?: string,
+): { nose: string; head: [number, number, number] } {
+  const named = face ? HEAD_NAMED[face] : undefined;
+  if (!id) return { nose: nose ?? "round", head: named ?? [1, 1, 1] };
   const h = idHash(id + ":face");
-  return { nose: nose ?? NOSES[h % NOSES.length], head: HEADS[(h >>> 5) % HEADS.length] };
+  return { nose: nose ?? NOSES[h % NOSES.length], head: named ?? HEADS[(h >>> 5) % HEADS.length] };
 }

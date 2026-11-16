@@ -886,17 +886,38 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
         <mesh geometry={heroNoseGeo()} position={[bridge[0], bridge[1] - 0.012, bridge[2]]} scale={[0.62, 0.72, 0.9]} castShadow>
           {lamb(tone(skin, 0.02), { kind: "skin" })}
         </mesh>
-      ) : // NPC noses (Run 23): a soft button, a forward-and-down point, or a narrow bridge. The old cone pointed
-      // up and out, so from the front it read as a dark speck rather than a nose.
+      ) : // NPC noses: a soft button, a forward-and-down point, a narrow bridge, a hook, or a wide tip.
+      // (The old upward cone read as a dark speck from the front, not a nose.)
       nose === "line" ? (
         <mesh position={[tip[0], tip[1] + 0.012, tip[2] - 0.004]} rotation={[0.18, 0, 0]} castShadow>
-          <boxGeometry args={[0.02, 0.07, 0.026]} />
+          <cylinderGeometry args={[0.011, 0.014, 0.07, 6]} />
           {lamb(tone(skin, -0.04), { kind: "skin", flat: true })}
         </mesh>
       ) : nose === "pointy" ? (
         <mesh position={[tip[0], tip[1] - 0.004, tip[2] - 0.014]} rotation={[-1.85, 0, 0]} castShadow>
           <coneGeometry args={[0.024, 0.06, 5]} />
           {lamb(tone(skin, -0.04), { kind: "skin", flat: true })}
+        </mesh>
+      ) : nose === "hook" ? (
+        <group>
+          <mesh position={[bridge[0], bridge[1] - 0.01, bridge[2] - 0.008]} rotation={[-1.15, 0, 0]} castShadow>
+            <coneGeometry args={[0.02, 0.05, 5]} />
+            {lamb(tone(skin, -0.03), { kind: "skin", flat: true })}
+          </mesh>
+          <mesh position={[tip[0], tip[1] - 0.02, tip[2] - 0.03]} rotation={[-2.35, 0, 0]} castShadow>
+            <coneGeometry args={[0.016, 0.042, 5]} />
+            {lamb(tone(skin, -0.05), { kind: "skin", flat: true })}
+          </mesh>
+        </group>
+      ) : nose === "wide" ? (
+        <mesh position={[tip[0], tip[1] - 0.008, tip[2] - 0.016]} scale={[1.55, 0.72, 0.95]} castShadow>
+          <icosahedronGeometry args={[0.03, 1]} />
+          {lamb(tone(skin, -0.04), { kind: "skin" })}
+        </mesh>
+      ) : nose === "button" ? (
+        <mesh position={[tip[0], tip[1] + 0.004, tip[2] - 0.004]} scale={[0.85, 0.72, 0.8]} castShadow>
+          <icosahedronGeometry args={[0.022, 1]} />
+          {lamb(tone(skin, -0.03), { kind: "skin" })}
         </mesh>
       ) : nose === "bulb" ? (
         // Mossbeard: a distinct big round nose, different from the hero's faceted bridge and the tiny NPC button.

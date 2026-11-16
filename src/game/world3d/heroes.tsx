@@ -32,6 +32,8 @@ type HairLook = {
   stars?: boolean;
   hairStyle?: string;
   nose?: string;
+  /** Named skull: broad, long, deep, round, square, fine. */
+  face?: string;
   brows?: string;
   bushyBrows?: boolean;
 };
@@ -1008,7 +1010,7 @@ export function HeroHead({
   const asleep = mood.brows === "none" && mood.mouth === "line";
   const eyeStyle = heroFace ? HERO_EYES : npcEyes(npc?.moodId);
   const eyeMode = mood.eyes ?? "open";
-  const nf = npcFace(npc?.moodId, look.nose);
+  const nf = npcFace(npc?.moodId, look.nose, look.face);
   return (
     <group scale={heroFace ? HERO_HEAD_SCALE : nf.head}>
       <LushSkull skin={look.skin} nose={heroFace ? "hero" : nf.nose} />
@@ -1406,6 +1408,27 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
               {lamb(color, { kind: "hair", flat: true })}
             </mesh>
           ))
+        : null}
+      {(style === "curly" || style === "fluffy") && !covered
+        ? (
+            // Soft ring of lock-clumps so curly hair is not just messy-with-a-label.
+            <group>
+              {[
+                [-0.14, 1.00, -0.02, 0.055],
+                [0.14, 1.00, -0.02, 0.055],
+                [-0.08, 1.08, 0.06, 0.05],
+                [0.08, 1.08, 0.06, 0.05],
+                [0, 1.10, -0.08, 0.058],
+                [-0.16, 0.92, 0.06, 0.048],
+                [0.16, 0.92, 0.06, 0.048],
+              ].map(([x, y, z, r], i) => (
+                <mesh key={i} position={[x, y, z]} scale={[1, 0.85, 0.9]} castShadow>
+                  <icosahedronGeometry args={[r, 1]} />
+                  {lamb(i % 2 ? shade(color, 0.06) : shade(color, -0.08), { kind: "hair", flat: true })}
+                </mesh>
+              ))}
+            </group>
+          )
         : null}
       {look.beardLong ? (
         <group>

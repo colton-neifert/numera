@@ -26,6 +26,8 @@ test("deterministic, explicit build kept, varied cast", () => {
 test("npcFace: stable, explicit nose kept, varied noses and head shapes", () => {
   assert.deepEqual(b.npcFace("oak3"), b.npcFace("oak3"));
   assert.equal(b.npcFace("oak3", "line").nose, "line");
+  assert.deepEqual(b.npcFace("oak3", "hook", "fine").head, [0.88, 1.04, 0.94]);
+  assert.equal(b.npcFace("oak3", "hook", "fine").nose, "hook");
   const ids = Array.from({ length: 20 }, (_, i) => "v" + i);
   assert.ok(new Set(ids.map((i) => b.npcFace(i).nose)).size >= 3);
   assert.ok(new Set(ids.map((i) => b.npcFace(i).head.join())).size >= 4);

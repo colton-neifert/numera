@@ -11,7 +11,28 @@ import { consumeTalk } from "../input";
 import { Humanoid, type HumanLook } from "./actors";
 
 // Run 148 SLEEPER: a real villager body (was two boxes), a sleepy farmhand in a patched vest.
-const NAPPER: HumanLook = { tunic: "#7a5a3a", sash: "#3d4a62", hair: "#5a3a22", skin: "#e2b48e", boots: "#4a3220", pants: "#3d4a62", shirt: "#d8cfb8", kit: "vest", build: "stocky", brows: "neutral", mouth: "smile", eyes: "#4a3a2a" };
+const NAPPER: HumanLook = {
+  tunic: "#c8b898",
+  sash: "#c45c48",
+  hair: "#a85a28",
+  hairStyle: "messy",
+  skin: "#e0b090",
+  boots: "#3a2820",
+  pants: "#6a5a40",
+  shirt: "#efe6d4",
+  kit: "vest",
+  kerchief: "#8a4030",
+  prop: "basket",
+  build: "heavy",
+  size: 1.05,
+  wide: 1.12,
+  nose: "button",
+  face: "round",
+  eyes: "#5a3a22",
+  eyeShape: "narrow",
+  brows: "neutral",
+  mouth: "smile",
+};
 
 // Run 148 SLEEPER: was (-4, -136), in the creek bed (1.1 m under the bank, out of sight). Dry grass south of it now.
 const BED = { ...vPull(-3, -143) };
@@ -202,6 +223,21 @@ export function Curious() {
       }
       body.current.rotation.y = phase.current === "sleep" ? 0 : face.current;
       body.current.rotation.x = up ? -st * 0.35 : Math.sin(Math.min(1, lieK.current / 0.4) * Math.PI) * 0.25 * (phase.current === "lie" ? 1 : 0);
+      const lineup = (window as unknown as {
+        __npcLineup?: { x: number; y: number; z: number; spacing: number; cols?: number; ids: string[]; yaw?: number };
+      }).__npcLineup;
+      const li = lineup ? lineup.ids.indexOf("napper") : -1;
+      if (lineup && li >= 0) {
+        const cols = lineup.cols && lineup.cols > 0 ? lineup.cols : lineup.ids.length;
+        phase.current = "up";
+        lieK.current = 0;
+        asleep.current = false;
+        const nx = lineup.x + (li % cols) * lineup.spacing;
+        const nz = lineup.z + Math.floor(li / cols) * lineup.spacing;
+        body.current.position.set(nx, heightAt(nx, nz), nz);
+        body.current.rotation.set(0, lineup.yaw ?? 0, 0);
+        body.current.userData.noCull = true;
+      }
       if (bang.current) {
         bang.current.visible = st > 0.05;
         bang.current.position.set(p.x, y + 2.0 + st * 0.15, p.z);
@@ -344,8 +380,8 @@ export function Curious() {
   const yWin = heightAt(WINDOW.x, WINDOW.z);
   return (
     <group>
-      <group ref={body} position={[BED.x, yBed, BED.z]}>
-        <Humanoid look={NAPPER} scare={scare} sleep={asleep} />
+      <group ref={body} name="npc-napper" position={[BED.x, yBed, BED.z]}>
+        <Humanoid look={NAPPER} scare={scare} sleep={asleep} moodId="napper" />
       </group>
       {[0, 1, 2].map((i) => (
         <group key={i} ref={(g) => (zs.current[i] = g)}>
