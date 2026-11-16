@@ -27,6 +27,9 @@ type HairLook = {
   glasses?: boolean;
   mustache?: boolean;
   hat?: string;
+  /** Robe / wizard-hat cloth colour, when the hat should match a tunic. */
+  tunic?: string;
+  stars?: boolean;
   hairStyle?: string;
   nose?: string;
   brows?: string;
@@ -52,6 +55,69 @@ function shade(hex: string, amt: number) {
   if (amt >= 0) c.lerp(new THREE.Color("#ffffff"), amt);
   else c.lerp(new THREE.Color("#1a100c"), -amt);
   return `#${c.getHexString()}`;
+}
+
+const _starMaps = new Map<string, THREE.CanvasTexture>();
+/** Purple (or any) cloth with little gold/cream stars, shared by Mossbeard's robe and hat. */
+function starClothMap(base: string, star = "#f3e6a8") {
+  const key = `${base}|${star}`;
+  const hit = _starMaps.get(key);
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 256, 256);
+  const paint = (x: number, y: number, r: number, col: string) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 - Math.PI / 2;
+      const rad = i % 2 ? r * 0.36 : r;
+      const px = x + Math.cos(a) * rad;
+      const py = y + Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  };
+  const spots: [number, number, number, number][] = [
+    [36, 40, 7, 0], [92, 28, 5, 1], [158, 48, 8, 0], [214, 22, 5, 1],
+    [48, 108, 6, 1], [118, 96, 8, 0], [186, 114, 5, 1], [236, 88, 6, 0],
+    [24, 176, 5, 1], [86, 164, 7, 0], [150, 188, 5, 1], [208, 160, 8, 0],
+    [60, 230, 6, 0], [132, 220, 5, 1], [200, 232, 7, 0],
+  ];
+  for (const [x, y, r, dim] of spots) paint(x, y, r, dim ? shade(star, -0.12) : star);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  tex.needsUpdate = true;
+  _starMaps.set(key, tex);
+  return tex;
+}
+
+let _wizardHatGeo: THREE.LatheGeometry | null = null;
+function wizardHatGeo() {
+  if (_wizardHatGeo) return _wizardHatGeo;
+  const pts = [
+    [0.00, 0.86],
+    [0.016, 0.82],
+    [0.055, 0.56],
+    [0.10, 0.32],
+    [0.145, 0.12],
+    [0.175, 0.04],
+    [0.20, 0.03],
+    [0.36, 0.026],
+    [0.38, 0.012],
+    [0.34, 0.00],
+    [0.16, 0.00],
+    [0.00, 0.00],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  _wizardHatGeo = new THREE.LatheGeometry(pts, 22);
+  return _wizardHatGeo;
 }
 
 function irisInner(hex: string) {
@@ -1247,9 +1313,10 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
   const color = look.hair;
   const style = look.hairStyle || (look.longHair ? "long" : look.beard ? "beard" : look.cap ? "cap" : (seed + color.length) % 5);
   const hat = look.hat || (look.cap && look.cap !== "none" ? "cap" : undefined);
+  const wizard = hat === "wizard";
   // Under a hat or kerchief only the side, nape and long locks are grown, so nothing pokes through the cloth.
   const brim = hat === "wide" || hat === "straw";
-  const covered = Boolean(look.kerchief || (hat && !brim));
+  const covered = Boolean(look.kerchief || wizard || (hat && !brim));
   const bunStyle = style === "bun" || style === "greybun";
   // A named style wins over the plain longHair flag (Lily's braid used to render as loose long hair).
   const hairStyle =
@@ -1275,7 +1342,7 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
   const spikes = style === "spiky";
   const bunAt = useMemo(() => scalpAt(180, 58).toArray(), []);
   const capCol = look.kerchief ?? (hat === "helm" ? "#8a9098" : hat === "green" ? "#3a5a38" : hat === "beret" ? "#5a3a22" : look.cap && look.cap !== "none" ? look.cap : "#6a4a2c");
-  const capKind = look.kerchief ? "kerchief" : hat === "helm" ? "helm" : hat === "beret" ? "beret" : hat && hat !== "wide" ? "cap" : null;
+  const capKind = look.kerchief ? "kerchief" : hat === "helm" ? "helm" : hat === "beret" ? "beret" : wizard ? null : hat && hat !== "wide" ? "cap" : null;
   const knotAt = useMemo(() => scalpAt(180, 4).toArray(), []);
   return (
     <group>
@@ -1315,16 +1382,32 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
         : null}
       {look.beardLong ? (
         <group position={[0, 0.54, -0.18]}>
-          <mesh position={[0, -0.08, 0]} scale={[0.85, 1.15, 0.7]} castShadow>
-            <icosahedronGeometry args={[0.16, 1]} />
+          <mesh position={[-0.1, 0.0, 0.03]} scale={[0.58, 0.75, 0.5]} rotation={[0.1, 0.4, -0.15]} castShadow>
+            <icosahedronGeometry args={[0.13, 1]} />
+            {lamb(shade(color, -0.04), { kind: "hair", flat: true })}
+          </mesh>
+          <mesh position={[0.1, 0.0, 0.03]} scale={[0.58, 0.75, 0.5]} rotation={[0.1, -0.4, 0.15]} castShadow>
+            <icosahedronGeometry args={[0.13, 1]} />
+            {lamb(shade(color, -0.04), { kind: "hair", flat: true })}
+          </mesh>
+          <mesh position={[0, -0.12, 0]} scale={[1.08, 1.4, 0.88]} castShadow>
+            <icosahedronGeometry args={[0.17, 1]} />
             {lamb(shade(color, -0.06), { kind: "hair", flat: true })}
           </mesh>
-          <mesh position={[0, -0.26, 0.01]} scale={[0.55, 1.25, 0.45]} rotation={[0.18, 0, 0]} castShadow>
-            <icosahedronGeometry args={[0.13, 1]} />
+          <mesh position={[-0.07, -0.28, 0.04]} scale={[0.5, 1.05, 0.42]} rotation={[0.2, 0.3, -0.1]} castShadow>
+            <icosahedronGeometry args={[0.12, 1]} />
+            {lamb(shade(color, -0.1), { kind: "hair", flat: true })}
+          </mesh>
+          <mesh position={[0.07, -0.28, 0.04]} scale={[0.5, 1.05, 0.42]} rotation={[0.2, -0.3, 0.1]} castShadow>
+            <icosahedronGeometry args={[0.12, 1]} />
+            {lamb(shade(color, -0.1), { kind: "hair", flat: true })}
+          </mesh>
+          <mesh position={[0, -0.38, 0.02]} scale={[0.72, 1.5, 0.58]} rotation={[0.2, 0, 0]} castShadow>
+            <icosahedronGeometry args={[0.14, 1]} />
             {lamb(shade(color, -0.12), { kind: "hair", flat: true })}
           </mesh>
-          <mesh position={[0, -0.4, 0.02]} scale={[0.35, 1.05, 0.32]} rotation={[0.22, 0, 0]} castShadow>
-            <icosahedronGeometry args={[0.1, 0]} />
+          <mesh position={[0, -0.58, 0.04]} scale={[0.42, 1.25, 0.36]} rotation={[0.28, 0, 0]} castShadow>
+            <icosahedronGeometry args={[0.11, 0]} />
             {lamb(shade(color, -0.16), { kind: "hair", flat: true })}
           </mesh>
         </group>
@@ -1390,6 +1473,23 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
           </mesh>
         </group>
       ) : null}
+      {wizard ? (
+        <group position={[0, 1.14, 0.02]} rotation={[-0.12, 0.08, 0]} userData={{ noCamHit: true, noCamFade: true }}>
+          <mesh geometry={wizardHatGeo()} castShadow>
+            {lamb("#ffffff", { kind: "cloth", flat: true, map: starClothMap(look.tunic ?? "#5b2d8c") })}
+          </mesh>
+          <mesh position={[0, 0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.195, 0.018, 6, 16]} />
+            {lamb("#c9a227", { kind: "metal", flat: true })}
+          </mesh>
+          {[[0.08, 0.22, 0.1], [-0.09, 0.38, 0.05], [0.05, 0.54, -0.06], [-0.04, 0.68, 0.03], [0.03, 0.78, 0.02]].map((p, i) => (
+            <mesh key={`hs${i}`} position={p as [number, number, number]} rotation={[0.4, i * 0.9, 0.2]} scale={0.7 + (i % 3) * 0.15}>
+              <octahedronGeometry args={[0.03, 0]} />
+              <meshBasicMaterial color="#f3e6a8" toneMapped={false} />
+            </mesh>
+          ))}
+        </group>
+      ) : null}
       {look.glasses ? (
         <group position={[0, 0.82, -0.28]}>
           {[-1, 1].map((s) => (
@@ -1428,14 +1528,19 @@ export function NpcOutfit({
     shirt?: string;
     scarf?: string;
     pants?: string;
+    hat?: string;
+    stars?: boolean;
+    wide?: number;
   };
 }) {
   const kit = look.kit;
+  const starMap = look.stars ? starClothMap(look.tunic) : null;
+  const cloth = (color: string) => lamb(starMap ? "#ffffff" : color, { kind: "cloth", side: THREE.DoubleSide, map: starMap });
   // Everything here is cut to the torso's oval section (x 0.96, z 0.74) so clothes sit on the body.
   const panel = (key: string, color: string, centre: number, arc: number, top: number, bottom: number, rTop: number, rBottom: number, kind: "cloth" | "leather" = "cloth") => (
     <mesh key={key} position={[0, (top + bottom) / 2, 0.02]} scale={[0.96, 1, 0.74]} castShadow>
       <cylinderGeometry args={[rTop, rBottom, top - bottom, 14, 1, true, centre - arc / 2, arc]} />
-      {lamb(color, { kind, side: THREE.DoubleSide })}
+      {kind === "cloth" && starMap ? cloth(color) : lamb(color, { kind, side: THREE.DoubleSide })}
     </mesh>
   );
   const FRONT = Math.PI;
@@ -1523,14 +1628,28 @@ export function NpcOutfit({
       ) : null}
       {kit === "cloak" || kit === "robe" || kit === "scholar" ? (
         <>
-          {panel("ck", kit === "scholar" ? "#3a4a68" : look.tunic, BACK, 3.8, 0.55, -0.42, 0.2, 0.42)}
-          {panel("cf", kit === "scholar" ? shade("#3a4a68", 0.1) : shade(look.tunic, 0.08), FRONT, 2.4, 0.35, -0.38, 0.22, 0.38)}
+          {panel("ck", kit === "scholar" ? "#3a4a68" : look.tunic, BACK, 3.8, 0.55, look.stars ? -0.55 : -0.42, 0.2, look.stars ? 0.5 : 0.42)}
+          {panel("cf", kit === "scholar" ? shade("#3a4a68", 0.1) : shade(look.tunic, 0.08), FRONT, 2.6, 0.35, look.stars ? -0.52 : -0.38, look.stars ? 0.26 : 0.22, look.stars ? 0.46 : 0.38)}
+          {look.stars ? (
+            <mesh position={[0, 0.08, -0.16]} scale={[1.15, 0.85, 0.9]} castShadow>
+              <icosahedronGeometry args={[0.16, 1]} />
+              {lamb("#ffffff", { kind: "cloth", map: starMap })}
+            </mesh>
+          ) : null}
           <mesh position={[0, 0.5, -0.13]}>
             <sphereGeometry args={[0.024, 8, 6]} />
             {lamb("#c9a227", { kind: "metal" })}
           </mesh>
-          {/* Hood lump for elders / scholars. */}
-          {kit !== "scholar" ? (
+          {look.stars
+            ? [[-0.12, 0.22, -0.24], [0.14, 0.02, -0.26], [0.0, -0.2, -0.28], [-0.16, -0.08, -0.22], [0.18, 0.28, -0.2]].map((p, i) => (
+                <mesh key={`rs${i}`} position={p as [number, number, number]} rotation={[0.3, i, 0.2]} scale={0.8 + (i % 3) * 0.15}>
+                  <octahedronGeometry args={[0.028, 0]} />
+                  <meshBasicMaterial color="#f3e6a8" toneMapped={false} />
+                </mesh>
+              ))
+            : null}
+          {/* Hood lump for elders / scholars. A tall wizard hat takes its place. */}
+          {kit !== "scholar" && look.hat !== "wizard" ? (
             <mesh position={[0, 0.62, 0.12]} scale={[1.15, 0.7, 1]} castShadow>
               <sphereGeometry args={[0.14, 8, 6]} />
               {lamb(look.tunic, { kind: "cloth" })}

@@ -1,6 +1,6 @@
 /**
  * Run 219: first-talk cutscene with Mossbeard.
- * Skippable, played-once flag. Frames his long beard and blue robe,
+ * Skippable, played-once flag. Frames his long beard, purple starry robe, and wizard hat,
  * the mushroom house door glow, and the sleepy owl on the cap.
  * Text bubble plus a funny procedural mumble. Far Tower / hero mesh not touched.
  */

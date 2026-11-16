@@ -21,17 +21,17 @@ export function canSkipMoss(t: number): boolean {
   return t > MOSS_TIMING.canSkipAfter;
 }
 
-/** Camera in front of the glowing door, framing the beard, blue robe, cap, and sleepy owl. */
+/** Camera in front of the glowing door, framing the beard, purple starry robe, wizard hat, and sleepy owl. */
 export function mossCam(ground: number) {
   const yaw = MOSS_YAW;
   const fx = Math.sin(yaw), fz = Math.cos(yaw);
   const rx = Math.cos(yaw), rz = -Math.sin(yaw);
   return {
     x: MOSS_HOUSE.x + fx * 8.2 + rx * 2.35,
-    y: ground + 1.9,
+    y: ground + 2.05,
     z: MOSS_HOUSE.z + fz * 8.2 + rz * 2.35,
     lx: MOSS_HOUSE.x + fx * 0.35 + rx * 1.85,
-    ly: ground + 2.55,
+    ly: ground + 2.72,
     lz: MOSS_HOUSE.z + fz * 0.35 + rz * 1.85,
   };
 }

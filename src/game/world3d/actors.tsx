@@ -194,6 +194,10 @@ export type HumanLook = {
   beardLong?: boolean;
   /** Run 220: extra whole-body size for a few NPCs (Mossbeard ~1.25). */
   size?: number;
+  /** Extra width on top of build (Mossbeard's chubby look). */
+  wide?: number;
+  /** Little stars on a robe or wizard hat. */
+  stars?: boolean;
   shirt?: string;
   /** Run 46: villager wears `pants` as given (villagers otherwise share the blue trousers). */
   pantsOwn?: boolean;
@@ -1214,7 +1218,7 @@ export function Humanoid({
               ? 0.92
               : 1;
   const sized = bodyScale * (hero || kid ? 1 : (look.size ?? 1));
-  const bodyWide = build === "stocky" || build === "heavy" ? 1.14 : build === "slim" || look.elder ? 0.9 : 1;
+  const bodyWide = (build === "stocky" || build === "heavy" ? 1.14 : build === "slim" || look.elder ? 0.9 : 1) * (look.wide ?? 1);
   const shirtCol = hero ? look.tunic : look.shirt ?? look.tunic;
   const bare = Boolean(hero && !girl && look.bare);
   const bodyCloth = bare ? look.skin : shirtCol;
