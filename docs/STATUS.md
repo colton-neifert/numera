@@ -261,3 +261,9 @@
 - Field temple doors (GateArch): door posts and threshold step now have deep stone footings below grade, so the grave door on a slope no longer hangs above ground. Shot: screenshots/run207/door/door-grave-s-4.jpg (left jamb meets the hill). tsc clean, npm 442/442. Not pushed/deployed.
 - Open: hub-sign moss check not done; App Store items; Pip's name.
 - Run208 (14 Nov, day block): hub-sign moss check (DIST=8 SIDE=-7 CAMY=2.2, shots screenshots/run208 north/east/west): no moss on signs, only grass tufts at post bases; no change needed. docs/qa-playthrough.md has no App Store readiness list, so none started. tsc clean, npm 442/442.
+## Run 243 (day block, Nov 16 ~12:45 PM CT) — Far Tower high door committed and deployed
+- The prior executor's uncommitted Run 235 work (farDoor.ts, farDoorArt.tsx, far-door.test.mjs, hooks in App/companion/input/hookshot/live/meadowArt/waystone) was a coherent feature, so it was committed (21cd47f5, ba100d35) and deployed as release 20261116T183956Z-ba100d3. Re-viewed run235 shots (hook aim at the tower; balcony "Locked! 3 of 8 marks glow.").
+- Left alone on purpose: package-lock.json (56 lines removed, unrelated) and run192 sign screenshot changes.
+- Phase B open question: the grappling hook currently lives in the Reed Crypt (`whook`, marsh = temple 4, inside a hand-built Hookshot Room that needs it), while docs/temple-plan.md puts it at High Ridge (temple 7). Moving it would break the Reed Crypt flow, so NOT done; needs Payton's call (keep hook in Reed Crypt, or give Reed Crypt the boomerang and build a hook room at High Ridge).
+- App Store gaps: docs/qa-playthrough.md has no App Store list, so nothing to build.
+- Sapphire wake still waits on Payton. tsc clean, npm 546/546. Not pushed.
