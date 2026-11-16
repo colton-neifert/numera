@@ -1,0 +1,14 @@
+Run 237 — Mossbeard polish + pond waterfall stops when drained
+(day block, Nov 16 ~10:10 AM CT)
+
+Viewed (SwiftShader, gfx=high, dusk 17.9):
+- moss-front.jpg — Best full-body: hat tip to robe hem. Tall pointy purple hat with cream dots and a gold band, soft fluffy white beard, elf ears, staff, a wide bell-shaped purple robe (the chubby read is clear). Fireflies. A small tree edge on the left.
+- moss-side.jpg — Best 3/4 full-body; the round robe/belly reads from this angle too.
+- moss-face.jpg — Closest usable upper-body 3/4 (ears and a band of skin under the brim, fluffy beard). Not a tight face close-up: tighter cameras sit inside the mushroom cap. Eyes, the big round nose, and bushy white brows are hard to read at this distance; the brim and beard still hide most of the face.
+- moss-hero.jpg — Mossbeard beside the slimmer hero, mushroom house and sleepy owl, potions on the stump.
+- fall-before.jpg — Pond waterfall pouring (sheet, streaks, foam, splash).
+- fall-after.jpg — Same camera after lakeDrained: the curtain, foam and splash are gone; the dark grotto mouth is open, the lakebed is dry, a few wet drips remain on the rocks.
+
+Honest gaps: no tight face close-up (mushroom cap overhang). Face details (bulb nose, twinkly blue eyes, bushy brows) are in the mesh but not clearly proven in a close shot. Beard is much softer than run 236 but still faceted lumps. moss-front has a sliver of a tree on the left. A couple of drip dots can still be seen in the grotto dark.
+
+tsc clean, 535/535 tests. Not pushed. Not deployed (other uncommitted Far Tower door work is in the tree).
