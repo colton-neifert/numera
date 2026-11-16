@@ -494,7 +494,7 @@ const CAM_FOOT = 6.2;
 const _sightTo = new THREE.Vector3();
 const _talkTry = new THREE.Vector3();
 /** Run 141: NPCs standing on a step (m): Bess's step behind the stall counter (house.tsx). */
-const TALK_LIFT: Record<string, number> = { shopkeep: 0.5 };
+const TALK_LIFT: Record<string, number> = { shopkeep: 0.5, mossbeard: 0.55 };
 /** Run 139: indoors the shoulder shot is for a face-to-face talk; across a shop counter the room camera stays. */
 function talkNear(p: { x: number; z: number }) {
   return Math.hypot(live.x - p.x, live.z - p.z) < 4;

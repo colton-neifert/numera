@@ -27,9 +27,9 @@ export const GROTTO_AT = { x: LAKE_FALL.x - 1.2, z: LAKE_FALL.z - 5.6 };
 /** Run 228: the lever sits against the back wall so the hero stands in front of it, not on it. */
 export const LEVER_AT = { x: GROTTO_AT.x + 0.55, z: GROTTO_AT.z - 1.25 };
 /** Run 228: short, chunky handle that swings side to side (reads from the mouth camera). */
-export const LEVER_LOOK = { handle: 0.62, knob: "#b8452e", wood: "#7a5230", brass: "#c09a48", tiltUp: 0.38, tiltDown: -0.62 };
+export const LEVER_LOOK = { handle: 0.40, knob: "#b8452e", wood: "#7a5230", brass: "#c09a48", tiltUp: 0.32, tiltDown: -0.55 };
 /** Run 228: cozy nook bits. */
-export const GROTTO_LOOK = { lantern: "#ffcf7a", moss: "#4f8a3e", mossDark: "#3a6a30", floor: "#5c6a4a", ceilingY: 3.05 };
+export const GROTTO_LOOK = { lantern: "#ffcf7a", moss: "#4f8a3e", mossDark: "#3a6a30", floor: "#3a4a30", ceilingY: 3.05 };
 export const SAFE_POND = { x: LAKE.x + 5.4, z: LAKE.z + 9.8, r: 1.7 };
 export const TREASURE_DOOR = { x: LAKE.x - 1.4, z: LAKE.z - 2.0, yaw: 0.35 };
 /** Restyle later: sizes and glow for the lakebed door. About twice the hero's height. */

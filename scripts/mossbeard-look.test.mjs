@@ -45,3 +45,15 @@ test("wizard hat, star cloth, fluffy beard, bulb nose and bushy brows are in the
 test("Mossbeard look text stays original and faith-friendly", () => {
   assert.doesNotMatch(moss, /link|zelda|nintendo|ganon|navi|veyr/i);
 });
+
+
+test("hat brim is raised and tilted back, and the long beard starts below the nose", () => {
+  const hatAt = heroes.indexOf("{wizard ?");
+  const hat = heroes.slice(hatAt, hatAt + 900);
+  assert.match(hat, /position=\{\[0, 1\.28, 0\.02\]\}/);
+  assert.match(hat, /rotation=\{\[0\.12, 0\.05, 0\]\}/);
+  // Old mustache sat on the bulb nose (y 0.655, z -0.27). Every long-beard lump must start under it.
+  const lumps = [...beard.matchAll(/\[-?[\d.]+, ([\d.]+), -?[\d.]+, /g)].map((m) => Number(m[1]));
+  assert.ok(lumps.length >= 10, "beard lumps");
+  assert.ok(Math.max(...lumps) <= 0.60, "top lump y " + Math.max(...lumps));
+});

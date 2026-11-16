@@ -640,7 +640,7 @@ function LeverInner({ tiltRef }: { tiltRef: { current: number } }) {
           <torusGeometry args={[0.07, 0.016, 6, 12]} />
           <meshLambertMaterial color={L.brass} />
         </mesh>
-        <mesh geometry={knob} position={[0, h + 0.06, 0]} scale={1.2} castShadow>
+        <mesh geometry={knob} position={[0, h + 0.05, 0]} scale={1.35} castShadow>
           <meshLambertMaterial color={L.knob} emissive="#3a0e06" emissiveIntensity={0.3} />
         </mesh>
       </group>
@@ -944,6 +944,53 @@ function GrottoNook() {
   const flags = [
     [-0.55, -0.35, 0.5], [0.45, -0.25, 0.46], [0.0, 0.55, 0.52], [-0.75, 0.75, 0.42], [0.8, 0.8, 0.44],
     [0.1, 1.45, 0.48], [-0.6, 1.6, 0.4], [0.75, 1.6, 0.4], [0.0, -1.0, 0.44],
+    [-1.2, -0.15, 0.44], [1.15, -0.2, 0.42], [-1.35, 0.55, 0.4], [1.3, 0.5, 0.4],
+    [-1.1, 1.2, 0.42], [1.15, 1.15, 0.4], [-0.4, 0.15, 0.38], [0.5, 1.0, 0.4],
+    [-1.5, 1.85, 0.46], [-0.3, 2.0, 0.5], [0.85, 1.95, 0.46], [1.5, 1.7, 0.42],
+    [0.15, 2.25, 0.5], [-0.9, 2.3, 0.44], [0.95, 2.35, 0.44],
+  ];
+  const mouthRocks = [
+    [-1.35, 0.08, 2.15, 0.7, 0.18, 0.55],
+    [-0.45, 0.07, 2.4, 0.8, 0.16, 0.6],
+    [0.5, 0.07, 2.45, 0.75, 0.16, 0.58],
+    [1.35, 0.08, 2.2, 0.7, 0.18, 0.55],
+    [0.0, 0.06, 2.7, 0.95, 0.15, 0.55],
+    [-1.7, 0.08, 1.7, 0.55, 0.16, 0.5],
+    [1.7, 0.08, 1.75, 0.55, 0.16, 0.5],
+  ];
+  const mouthMoss = [
+    [-1.1, 0.14, 2.2, 0.5, 0.1, 0.4],
+    [0.0, 0.13, 2.5, 0.65, 0.1, 0.45],
+    [1.15, 0.14, 2.25, 0.5, 0.1, 0.4],
+    [-0.55, 0.13, 2.65, 0.45, 0.09, 0.35],
+    [0.6, 0.13, 2.7, 0.45, 0.09, 0.35],
+  ];
+  // x, placeholderY, z, radius, thickness, unused, rotX, rotZ
+  const slopePads = [
+    [-1.55, 0, -0.6, 0.85, 0.22, 0, -0.18, 0.04],
+    [-1.65, 0, 0.3, 0.9, 0.22, 0, -0.16, 0.05],
+    [-1.55, 0, 1.15, 0.85, 0.2, 0, -0.14, 0.04],
+    [-1.35, 0, 1.9, 0.8, 0.2, 0, -0.12, 0.04],
+    [-0.7, 0, -0.5, 0.7, 0.18, 0, -0.12, 0.02],
+    [-0.85, 0, 0.5, 0.75, 0.18, 0, -0.12, 0.02],
+    [-0.7, 0, 1.4, 0.7, 0.18, 0, -0.1, 0.02],
+    [-1.1, 0, -1.15, 0.7, 0.2, 0, -0.16, 0.03],
+    [0.9, 0, 1.6, 0.7, 0.16, 0, 0.08, -0.04],
+    [1.4, 0, 1.1, 0.65, 0.16, 0, 0.1, -0.05],
+    [-0.2, 0, 1.8, 0.75, 0.16, 0, -0.06, 0],
+    [-1.8, 0, 0.8, 0.7, 0.22, 0, -0.12, 0.06],
+    [-1.15, 0, 0.15, 1.15, 0.28, 0, -0.2, 0.04],
+    [-1.25, 0, 0.95, 1.2, 0.28, 0, -0.18, 0.04],
+    [-0.95, 0, 1.7, 1.05, 0.24, 0, -0.14, 0.03],
+    [-1.7, 0, -0.15, 1.05, 0.28, 0, -0.2, 0.05],
+    [-0.4, 0, 0.35, 0.95, 0.22, 0, -0.14, 0.02],
+  ];
+  const slopeMoss = [
+    [-1.5, 0, 0.2, 0.7, 0.12, 0.55],
+    [-1.45, 0, 1.3, 0.65, 0.12, 0.5],
+    [-1.2, 0, 2.0, 0.6, 0.11, 0.5],
+    [-0.6, 0, 0.8, 0.55, 0.1, 0.45],
+    [-1.6, 0, -0.7, 0.6, 0.12, 0.5],
   ];
   return (
     <group position={[GROTTO_AT.x, y, GROTTO_AT.z]} userData={{ noCull: true, noCamHit: true }}>
@@ -958,17 +1005,51 @@ function GrottoNook() {
           <meshLambertMaterial color={i % 2 ? "#6fae46" : "#5c9a3c"} emissive="#2a5a20" emissiveIntensity={0.35} />
         </mesh>
       ))}
-      {/* Stone floor, reaching right to the mouth so no grass pokes in. */}
-      <mesh position={[0, 0.04, 0.1]} receiveShadow>
-        <cylinderGeometry args={[1.95, 2.05, 0.12, 12]} />
+      {/* Dark mossy underlay, fully paved over so the old smooth orange slab never shows. */}
+      <mesh position={[0, 0.03, 0.35]} receiveShadow>
+        <cylinderGeometry args={[2.15, 2.25, 0.1, 14]} />
+        <meshLambertMaterial color={G.floor} />
+      </mesh>
+      <mesh position={[0, 0.035, 1.85]} receiveShadow>
+        <cylinderGeometry args={[1.45, 1.55, 0.1, 12]} />
         <meshLambertMaterial color={G.floor} />
       </mesh>
       {flags.map((f, i) => (
         <mesh key={`f${i}`} position={[f[0], 0.11, f[1]]} rotation={[0, i * 0.9, 0]} receiveShadow>
-          <cylinderGeometry args={[f[2], f[2] * 1.04, 0.04, 6]} />
-          <meshLambertMaterial color={i % 2 ? "#7a6e60" : "#6e6456"} />
+          <cylinderGeometry args={[f[2], f[2] * 1.04, 0.05, 6]} />
+          <meshLambertMaterial color={i % 2 ? "#5a6848" : "#4a5a3c"} />
         </mesh>
       ))}
+      {/* Run 240: rock-and-moss apron at the nook mouth so meadow grass cannot poke in. */}
+      {mouthRocks.map((r, i) => (
+        <mesh key={`mr${i}`} geometry={cushion} position={[r[0], r[1], r[2]]} scale={[r[3], r[4], r[5]]} rotation={[0.1, i * 0.7, 0.05]} receiveShadow>
+          <meshLambertMaterial color={i % 2 ? "#5a6844" : "#4a5a38"} />
+        </mesh>
+      ))}
+      {mouthMoss.map((m, i) => (
+        <mesh key={`mm${i}`} geometry={cushion} position={[m[0], m[1], m[2]]} scale={[m[3], m[4], m[5]]} rotation={[0, i * 1.1, 0]}>
+          <meshLambertMaterial color={i % 2 ? G.mossDark : G.moss} emissive="#1a3a18" emissiveIntensity={0.2} />
+        </mesh>
+      ))}
+      {/* Run 240: the meadow dirt bank is higher on the left and back than the nook floor, and used to show
+          as a smooth orange-brown slab. Each pad sits on the real ground so that bank is paved over. */}
+      {slopePads.map((s, i) => {
+        const wy = heightAt(GROTTO_AT.x + s[0], GROTTO_AT.z + s[2]) - y + 0.26;
+        return (
+          <mesh key={`sp${i}`} position={[s[0], wy, s[2]]} rotation={[s[6], i * 0.5, s[7]]} receiveShadow>
+            <cylinderGeometry args={[s[3], s[3] * 1.06, s[4], 7]} />
+            <meshLambertMaterial color={i % 2 ? "#4e5c40" : "#44563a"} />
+          </mesh>
+        );
+      })}
+      {slopeMoss.map((m, i) => {
+        const wy = heightAt(GROTTO_AT.x + m[0], GROTTO_AT.z + m[2]) - y + 0.3;
+        return (
+          <mesh key={`sm${i}`} geometry={cushion} position={[m[0], wy, m[2]]} scale={[m[3], m[4], m[5]]} rotation={[0.1, i * 0.9, 0]}>
+            <meshLambertMaterial color={i % 2 ? G.mossDark : G.moss} emissive="#1a3a18" emissiveIntensity={0.22} />
+          </mesh>
+        );
+      })}
       {cushions.map((m, i) => (
         <mesh key={`m${i}`} geometry={cushion} position={[m[0], m[1] + m[4] * 0.5, m[2]]} scale={[m[3], m[4], m[5]]} rotation={[0, i * 1.3, 0]} castShadow>
           <meshLambertMaterial color={i % 2 ? G.mossDark : G.moss} emissive="#1a3a18" emissiveIntensity={0.18} />

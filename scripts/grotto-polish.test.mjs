@@ -52,3 +52,16 @@ test("Run 233: grotto rocks are mossy green, treasure room has fill light", () =
   const tr = readFileSync("src/game/world3d/lakeTreasureArt.tsx", "utf8");
   assert.match(tr, /Run 233: fill/);
 });
+
+
+test("Run 240: shorter lever, paved mossy floor, rock-and-moss mouth apron", () => {
+  assert.ok(LEVER_LOOK.handle <= 0.45, "handle was still long enough to read as poking the ceiling");
+  assert.equal(GROTTO_LOOK.floor, "#3a4a30");
+  const art = readFileSync("src/game/world3d/lakeLeverArt.tsx", "utf8");
+  assert.match(art, /mouthRocks/);
+  assert.match(art, /mouthMoss/);
+  assert.match(art, /slopePads/);
+  assert.match(art, /Dark mossy underlay/);
+  assert.doesNotMatch(art, /#5c6a4a/);
+  assert.doesNotMatch(art, /#7a6e60/);
+});

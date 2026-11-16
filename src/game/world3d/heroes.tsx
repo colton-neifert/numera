@@ -121,11 +121,11 @@ function wizardHatGeo() {
     [0.055, 0.56],
     [0.10, 0.32],
     [0.145, 0.12],
-    [0.175, 0.04],
-    [0.20, 0.03],
-    [0.36, 0.026],
-    [0.38, 0.012],
-    [0.34, 0.00],
+    [0.175, 0.055],
+    [0.20, 0.05],
+    [0.34, 0.075],
+    [0.38, 0.09],
+    [0.36, 0.04],
     [0.16, 0.00],
     [0.00, 0.00],
   ].map(([x, y]) => new THREE.Vector2(x, y));
@@ -1433,14 +1433,15 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
       {look.beardLong ? (
         <group>
           {([
-            // Soft off-white cloud: rounded lumps only (no stretched spikes). Cheeks and a small
-            // mustache leave the nose and eyes open; the mass hangs down over the belly.
-            [-0.13, 0.62, -0.20, 0.09, 1.05, 0.95, 1.0, -0.02],
-            [0.13, 0.62, -0.20, 0.09, 1.05, 0.95, 1.0, -0.02],
-            [-0.09, 0.58, -0.24, 0.075, 1.1, 0.9, 1.0, 0.04],
-            [0.09, 0.58, -0.24, 0.075, 1.1, 0.9, 1.0, 0.04],
-            [0.0, 0.655, -0.27, 0.055, 1.25, 0.7, 0.9, 0.0],
-            [0.0, 0.50, -0.23, 0.13, 1.2, 1.05, 1.15, -0.04],
+            // Soft off-white cloud: rounded lumps only (no stretched spikes). The beard starts
+            // under the nose so the bulb tip, brows and eyes stay open; the mass hangs over the belly.
+            [-0.14, 0.56, -0.20, 0.085, 1.05, 0.95, 1.0, -0.02],
+            [0.14, 0.56, -0.20, 0.085, 1.05, 0.95, 1.0, -0.02],
+            [-0.10, 0.52, -0.23, 0.07, 1.1, 0.9, 1.0, 0.04],
+            [0.10, 0.52, -0.23, 0.07, 1.1, 0.9, 1.0, 0.04],
+            [-0.055, 0.585, -0.24, 0.04, 1.05, 0.65, 0.85, 0.0],
+            [0.055, 0.585, -0.24, 0.04, 1.05, 0.65, 0.85, 0.0],
+            [0.0, 0.48, -0.22, 0.12, 1.2, 1.05, 1.15, -0.04],
             [-0.11, 0.44, -0.20, 0.10, 1.1, 1.05, 1.0, 0.02],
             [0.11, 0.44, -0.20, 0.10, 1.1, 1.05, 1.0, 0.02],
             [0.0, 0.32, -0.22, 0.145, 1.25, 1.1, 1.2, -0.06],
@@ -1524,7 +1525,7 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
         </group>
       ) : null}
       {wizard ? (
-        <group position={[0, 1.18, 0.01]} rotation={[-0.06, 0.05, 0]} userData={{ noCamHit: true, noCamFade: true }}>
+        <group position={[0, 1.28, 0.02]} rotation={[0.12, 0.05, 0]} userData={{ noCamHit: true, noCamFade: true }}>
           <mesh geometry={wizardHatGeo()} castShadow>
             {lamb("#ffffff", { kind: "cloth", flat: true, map: starClothMap(look.tunic ?? "#5b2d8c") })}
           </mesh>
