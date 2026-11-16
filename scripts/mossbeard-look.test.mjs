@@ -8,7 +8,7 @@ const actors = readFileSync("src/game/world3d/actors.tsx", "utf8");
 const face = readFileSync("src/game/world3d/lush/face.tsx", "utf8");
 
 const moss = dialogue.slice(dialogue.indexOf('id: "mossbeard"'), dialogue.indexOf('id: "mossbeard"') + 2200);
-const beard = heroes.slice(heroes.indexOf("{look.beardLong"), heroes.indexOf("{look.beardLong") + 4500);
+const beard = heroes.slice(heroes.indexOf("{look.beardLong"), heroes.indexOf(') : style === "beard" || look.beard'));
 
 test("Mossbeard is an old chubby wizard in a purple starry robe and tall hat", () => {
   assert.match(moss, /kit: "robe"/);
@@ -36,9 +36,10 @@ test("wizard hat, star cloth, fluffy beard, bulb nose and bushy brows are in the
   assert.match(actors, /bushyBrows\?: boolean/);
   assert.match(face, /nose === "bulb"/);
   assert.match(heroes, /ctx\.arc/);
-  // Beard lumps stay rounded: no needle-thin scales, high-detail icosahedrons.
-  assert.match(beard, /icosahedronGeometry args=\{\[r, 2\]\}/);
-  assert.doesNotMatch(beard, /scale=\{\[0\.42, 1\.25, 0\.36\]\}/);
+  // Long beard is a sculpted volume plus tapered locks, not a cluster of puffs.
+  assert.match(heroes, /function wizardBeardVolumeGeo/);
+  assert.match(heroes, /function taperedStrandGeo/);
+  assert.doesNotMatch(beard, /icosahedronGeometry|sphereGeometry/i);
   assert.doesNotMatch(heroes.slice(heroes.indexOf("function wizardHatGeo"), heroes.indexOf("function wizardHatGeo") + 900), /boxGeometry|sphereGeometry/i);
 });
 
@@ -61,15 +62,18 @@ test("wizard hat sits on the head with a plum band, and the beard is long and fu
   // Hollow opening so the crown goes inside the hat (no closed floor at r 0).
   const geo = heroes.slice(heroes.indexOf("function wizardHatGeo"), heroes.indexOf("function wizardHatGeo") + 1200);
   assert.doesNotMatch(geo, /\[0\.00, 0\.00\]/);
-  // Beard: mustache under the nose, then a long drape over the chest to mid-belly.
-  const lumps = [...beard.matchAll(/\[(-?[\d.]+), (-?[\d.]+), (-?[\d.]+), /g)].map((m) => ({
-    x: Number(m[1]), y: Number(m[2]), z: Number(m[3]),
-  }));
-  assert.ok(lumps.length >= 18, "beard lumps " + lumps.length);
-  const ys = lumps.map((p) => p.y);
-  const zs = lumps.map((p) => p.z);
-  assert.ok(Math.max(...ys) <= 0.70, "top lump y " + Math.max(...ys));
-  assert.ok(Math.max(...ys) >= 0.62, "mustache under the nose");
-  assert.ok(Math.min(...ys) <= -0.14, "beard reaches mid-belly " + Math.min(...ys));
-  assert.ok(Math.min(...zs) <= -0.50, "beard drapes over the robe front " + Math.min(...zs));
+  // Hair on him is tapered locks, not puffs: beard, hat tufts and bushy brows.
+  assert.doesNotMatch(beard, /icosahedronGeometry|sphereGeometry/i);
+  assert.doesNotMatch(hat, /tuft[\s\S]{0,400}icosahedronGeometry/);
+  const browsAt = heroes.indexOf("look.bushyBrows && !asleep");
+  const brows = heroes.slice(browsAt, browsAt + 1800);
+  assert.match(brows, /HairStrand/);
+  assert.doesNotMatch(brows, /icosahedronGeometry|sphereGeometry/i);
+  // Mustache under the nose, volume + locks hanging to mid-belly.
+  assert.match(beard, /mustache-l/);
+  assert.match(beard, /wizardBeardVolumeGeo/);
+  const lockCount = (beard.match(/id: "lock-/g) || []).length;
+  assert.ok(lockCount >= 6 && lockCount <= 10, "lock count " + lockCount);
+  assert.match(heroes, /\[0\.00, -0\.88\]/); // volume tip at mid-belly
+  assert.match(beard, /0\.642/); // mustache under the nose
 });

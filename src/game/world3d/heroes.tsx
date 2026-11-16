@@ -139,6 +139,118 @@ function wizardHatGeo() {
   return _wizardHatGeo;
 }
 
+/** Off-white wizard beard / brow / tuft hair. The underside and core stay a little darker. */
+const BEARD_LIT = "#f4efe6";
+const BEARD_DIM = "#d9d0c2";
+
+/** A hanging, slightly flattened lock that tapers from root to tip along a curved path. */
+function taperedStrandGeo(pts: THREE.Vector3[], r0: number, r1: number, radial = 6, flat = 0.62) {
+  const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.18);
+  const segs = Math.max(8, (pts.length - 1) * 5);
+  const frames = curve.computeFrenetFrames(segs, false);
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const p = curve.getPointAt(u);
+    const n = frames.normals[i]!;
+    const b = frames.binormals[i]!;
+    const r = r0 * (1 - u) + r1 * u;
+    for (let k = 0; k < radial; k++) {
+      const a = (k / radial) * Math.PI * 2;
+      const ox = Math.cos(a) * r;
+      const oy = Math.sin(a) * r * flat;
+      pos.push(p.x + n.x * ox + b.x * oy, p.y + n.y * ox + b.y * oy, p.z + n.z * ox + b.z * oy);
+    }
+  }
+  for (let i = 0; i < segs; i++) {
+    for (let k = 0; k < radial; k++) {
+      const k2 = (k + 1) % radial;
+      const a = i * radial + k;
+      const b0 = i * radial + k2;
+      const c = (i + 1) * radial + k;
+      const d = (i + 1) * radial + k2;
+      idx.push(a, c, b0, b0, c, d);
+    }
+  }
+  const tip = pos.length / 3;
+  const pTip = curve.getPointAt(1);
+  pos.push(pTip.x, pTip.y, pTip.z);
+  const last = segs * radial;
+  for (let k = 0; k < radial; k++) idx.push(last + k, tip, last + ((k + 1) % radial));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+const _strandCache = new Map<string, THREE.BufferGeometry>();
+function strandGeo(id: string, pts: [number, number, number][], r0: number, r1: number, radial = 6, flat = 0.62) {
+  const hit = _strandCache.get(id);
+  if (hit) return hit;
+  const g = taperedStrandGeo(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), r0, r1, radial, flat);
+  _strandCache.set(id, g);
+  return g;
+}
+
+function HairStrand({
+  id,
+  pts,
+  r0,
+  r1,
+  color,
+  flat = 0.62,
+}: {
+  id: string;
+  pts: [number, number, number][];
+  r0: number;
+  r1: number;
+  color: string;
+  flat?: number;
+}) {
+  return (
+    <mesh geometry={strandGeo(id, pts, r0, r1, 8, flat)} castShadow>
+      {lamb(color, { kind: "hair" })}
+    </mesh>
+  );
+}
+
+/** Spade-shaped beard core: wide at the chest, tapering to a soft point at mid-belly, with shallow vertical grooves. */
+let _wizardBeardVol: THREE.LatheGeometry | null = null;
+function wizardBeardVolumeGeo() {
+  if (_wizardBeardVol) return _wizardBeardVol;
+  const pts = [
+    [0.00, 0.05],
+    [0.09, 0.02],
+    [0.13, -0.08],
+    [0.18, -0.22],
+    [0.24, -0.36],
+    [0.28, -0.50],
+    [0.27, -0.58],
+    [0.22, -0.68],
+    [0.14, -0.78],
+    [0.06, -0.85],
+    [0.00, -0.88],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  const geo = new THREE.LatheGeometry(pts, 28);
+  const att = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < att.count; i++) {
+    const x = att.getX(i);
+    const z = att.getZ(i);
+    const a = Math.atan2(z, x);
+    const r = Math.hypot(x, z);
+    if (r < 1e-5) continue;
+    const groove = 1 - 0.055 * (0.5 + 0.5 * Math.cos(a * 8));
+    att.setX(i, x * groove);
+    att.setZ(i, z * groove);
+  }
+  att.needsUpdate = true;
+  geo.computeVertexNormals();
+  _wizardBeardVol = geo;
+  return geo;
+}
+
 function irisInner(hex: string) {
   const c = new THREE.Color(hex);
   const hsl = { h: 0, s: 0, l: 0 };
@@ -1035,14 +1147,30 @@ export function HeroHead({
         <group>
           {([-1, 1] as const).map((sd) => (
             <group key={`bb${sd}`}>
-              <mesh position={[sd * 0.10, 0.915, -0.255]} rotation={[0.2, sd * 0.18, sd * -0.12]} scale={[1.15, 0.7, 0.7]} castShadow>
-                <icosahedronGeometry args={[0.055, 1]} />
-                {lamb(shade("#f3efe6", -0.04), { kind: "hair" })}
-              </mesh>
-              <mesh position={[sd * 0.155, 0.905, -0.23]} rotation={[0.15, sd * 0.3, sd * -0.08]} scale={[0.85, 0.58, 0.6]} castShadow>
-                <icosahedronGeometry args={[0.04, 1]} />
-                {lamb(shade("#f3efe6", -0.1), { kind: "hair" })}
-              </mesh>
+              <HairStrand
+                id={`brow-in-${sd}`}
+                pts={[[sd * 0.07, 0.908, -0.265], [sd * 0.11, 0.922, -0.262], [sd * 0.145, 0.916, -0.252]]}
+                r0={0.015}
+                r1={0.006}
+                flat={0.42}
+                color={shade(BEARD_LIT, -0.04)}
+              />
+              <HairStrand
+                id={`brow-mid-${sd}`}
+                pts={[[sd * 0.12, 0.918, -0.255], [sd * 0.16, 0.912, -0.245], [sd * 0.19, 0.900, -0.232]]}
+                r0={0.014}
+                r1={0.006}
+                flat={0.42}
+                color={shade(BEARD_LIT, -0.08)}
+              />
+              <HairStrand
+                id={`brow-out-${sd}`}
+                pts={[[sd * 0.16, 0.910, -0.240], [sd * 0.195, 0.900, -0.228], [sd * 0.22, 0.888, -0.210]]}
+                r0={0.012}
+                r1={0.005}
+                flat={0.42}
+                color={shade(BEARD_LIT, -0.12)}
+              />
             </group>
           ))}
         </group>
@@ -1438,46 +1566,44 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
         : null}
       {look.beardLong ? (
         <group>
-          {([
-            // Big fluffy beard: starts under the nose and cheeks (bulb, brows and eyes stay open),
-            // then drapes over the chest to mid-belly, wider at the bottom, with a soft curled tip.
-            // A parted white mustache sits under the nose. Lower lumps sit in front of the robe.
-            [-0.08, 0.642, -0.295, 0.042, 1.45, 0.52, 0.85, 0.02],
-            [0.08, 0.642, -0.295, 0.042, 1.45, 0.52, 0.85, 0.02],
-            [-0.14, 0.58, -0.26, 0.07, 1.15, 0.8, 0.95, -0.02],
-            [0.14, 0.58, -0.26, 0.07, 1.15, 0.8, 0.95, -0.02],
-            [-0.18, 0.52, -0.24, 0.065, 1.05, 0.9, 0.9, 0.04],
-            [0.18, 0.52, -0.24, 0.065, 1.05, 0.9, 0.9, 0.04],
-            [0.0, 0.52, -0.29, 0.075, 1.1, 0.75, 0.95, -0.04],
-            [-0.12, 0.46, -0.31, 0.085, 1.15, 0.9, 1.0, 0.02],
-            [0.12, 0.46, -0.31, 0.085, 1.15, 0.9, 1.0, 0.02],
-            [0.0, 0.40, -0.34, 0.11, 1.2, 0.95, 1.05, -0.04],
-            [-0.16, 0.34, -0.36, 0.10, 1.15, 1.0, 1.0, 0.0],
-            [0.16, 0.34, -0.36, 0.10, 1.15, 1.0, 1.0, 0.0],
-            [0.0, 0.26, -0.40, 0.13, 1.25, 1.0, 1.05, -0.06],
-            [-0.20, 0.20, -0.40, 0.11, 1.2, 1.0, 1.0, 0.04],
-            [0.20, 0.20, -0.40, 0.11, 1.2, 1.0, 1.0, 0.04],
-            [0.0, 0.12, -0.46, 0.14, 1.3, 1.05, 1.08, -0.04],
-            [-0.24, 0.06, -0.46, 0.12, 1.25, 1.0, 1.05, 0.02],
-            [0.24, 0.06, -0.46, 0.12, 1.25, 1.0, 1.05, 0.02],
-            [0.0, 0.00, -0.52, 0.15, 1.35, 1.05, 1.1, -0.08],
-            [-0.26, -0.06, -0.50, 0.13, 1.25, 1.0, 1.05, 0.04],
-            [0.26, -0.06, -0.50, 0.13, 1.25, 1.0, 1.05, 0.04],
-            [0.0, -0.12, -0.56, 0.14, 1.3, 1.0, 1.08, -0.04],
-            [-0.20, -0.16, -0.52, 0.11, 1.2, 0.95, 1.0, 0.02],
-            [0.20, -0.16, -0.52, 0.11, 1.2, 0.95, 1.0, 0.02],
-            [0.04, -0.24, -0.54, 0.11, 1.15, 0.85, 1.0, -0.02],
-            [0.10, -0.30, -0.50, 0.085, 1.1, 0.7, 0.95, 0.04],
-            [0.14, -0.34, -0.42, 0.07, 1.05, 0.65, 0.9, -0.04],
-            [0.08, -0.36, -0.34, 0.055, 1.0, 0.65, 0.85, 0.06],
-          ] as [number, number, number, number, number, number, number, number][]).map(([x, y, z, r, sx, sy, sz, shadeAmt], i) => (
-            <mesh key={`bl${i}`} position={[x, y, z]} scale={[sx, sy, sz]} rotation={[0.12, i * 0.35, i % 2 ? 0.08 : -0.08]} castShadow>
-              <icosahedronGeometry args={[r, 2]} />
-              {lamb(shade("#f3efe6", shadeAmt), { kind: "hair" })}
+          {/* Handlebar mustache under the nose, tapered and drooping at the ends. The face stays open. */}
+          <HairStrand
+            id="mustache-l"
+            pts={[[-0.015, 0.642, -0.295], [-0.07, 0.638, -0.302], [-0.13, 0.615, -0.29], [-0.165, 0.565, -0.268]]}
+            r0={0.022}
+            r1={0.008}
+            flat={0.52}
+            color={BEARD_LIT}
+          />
+          <HairStrand
+            id="mustache-r"
+            pts={[[0.015, 0.642, -0.295], [0.07, 0.638, -0.302], [0.13, 0.615, -0.29], [0.165, 0.565, -0.268]]}
+            r0={0.022}
+            r1={0.008}
+            flat={0.52}
+            color={BEARD_LIT}
+          />
+          {/* Main volume + overlapping locks. Local space hangs from the chin to mid-belly, tipped over the robe. */}
+          <group position={[0, 0.52, -0.22]} rotation={[0.28, 0, 0]}>
+            <mesh geometry={wizardBeardVolumeGeo()} scale={[1.2, 1, 1.18]} castShadow>
+              {lamb(BEARD_DIM, { kind: "hair" })}
             </mesh>
-          ))}
+            {([
+              { id: "lock-c", pts: [[0.00, -0.02, -0.14], [0.01, -0.28, -0.28], [0.02, -0.52, -0.36], [0.04, -0.74, -0.28], [0.08, -0.88, -0.10]] as [number, number, number][], r0: 0.10, r1: 0.032, col: 0.06 },
+              { id: "lock-lc", pts: [[-0.08, 0.00, -0.13], [-0.09, -0.26, -0.27], [-0.10, -0.50, -0.34], [-0.08, -0.72, -0.26], [-0.06, -0.84, -0.10]] as [number, number, number][], r0: 0.092, r1: 0.03, col: -0.02 },
+              { id: "lock-rc", pts: [[0.08, 0.00, -0.13], [0.10, -0.26, -0.27], [0.11, -0.50, -0.34], [0.10, -0.70, -0.26], [0.08, -0.84, -0.10]] as [number, number, number][], r0: 0.092, r1: 0.03, col: 0.02 },
+              { id: "lock-l", pts: [[-0.15, 0.02, -0.10], [-0.17, -0.18, -0.22], [-0.17, -0.40, -0.28], [-0.15, -0.60, -0.22], [-0.12, -0.74, -0.10]] as [number, number, number][], r0: 0.09, r1: 0.03, col: -0.06 },
+              { id: "lock-r", pts: [[0.15, 0.02, -0.10], [0.17, -0.18, -0.22], [0.17, -0.40, -0.28], [0.15, -0.60, -0.22], [0.12, -0.74, -0.10]] as [number, number, number][], r0: 0.09, r1: 0.03, col: -0.04 },
+              { id: "lock-ol", pts: [[-0.04, -0.08, -0.20], [-0.05, -0.34, -0.34], [-0.04, -0.58, -0.38], [-0.02, -0.80, -0.24]] as [number, number, number][], r0: 0.08, r1: 0.026, col: 0.08 },
+              { id: "lock-or", pts: [[0.04, -0.08, -0.20], [0.06, -0.34, -0.34], [0.07, -0.58, -0.38], [0.06, -0.80, -0.24]] as [number, number, number][], r0: 0.08, r1: 0.026, col: 0.07 },
+              { id: "lock-cl", pts: [[-0.13, 0.08, -0.06], [-0.15, -0.10, -0.18], [-0.14, -0.30, -0.28], [-0.10, -0.52, -0.30]] as [number, number, number][], r0: 0.07, r1: 0.024, col: 0.0 },
+              { id: "lock-cr", pts: [[0.13, 0.08, -0.06], [0.15, -0.10, -0.18], [0.14, -0.30, -0.28], [0.10, -0.52, -0.30]] as [number, number, number][], r0: 0.07, r1: 0.024, col: 0.0 },
+            ]).map((L) => (
+              <HairStrand key={L.id} id={L.id} pts={L.pts} r0={L.r0} r1={L.r1} flat={0.86} color={shade(BEARD_LIT, L.col)} />
+            ))}
+          </group>
         </group>
-      ) : style === "beard" || look.beard ? (
+            ) : style === "beard" || look.beard ? (
         <mesh position={[0, 0.57, -0.17]} scale={[1.05, 0.85, 0.6]} castShadow>
           <icosahedronGeometry args={[0.15, 0]} />
           {lamb(shade(color, -0.1), { kind: "hair", flat: true })}
@@ -1541,24 +1667,19 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
       ) : null}
       {wizard ? (
         <>
-          {/* Soft white tufts peek out from under the brim at the temples and nape. */}
+          {/* Short tapered locks peek out from under the brim at the temples and nape. */}
           {([
-            [-0.26, 0.96, -0.14, 0.058],
-            [0.26, 0.96, -0.14, 0.058],
-            [-0.30, 0.94, -0.02, 0.052],
-            [0.30, 0.94, -0.02, 0.052],
-            [-0.28, 0.92, 0.10, 0.05],
-            [0.28, 0.92, 0.10, 0.05],
-            [-0.20, 0.90, 0.18, 0.052],
-            [0.20, 0.90, 0.18, 0.052],
-            [0.0, 0.88, 0.26, 0.058],
-            [-0.12, 0.86, 0.24, 0.05],
-            [0.12, 0.86, 0.24, 0.05],
-          ] as [number, number, number, number][]).map(([x, y, z, r], i) => (
-            <mesh key={`tuft${i}`} position={[x, y, z]} scale={[1.05, 0.85, 0.95]} rotation={[0.15, i * 0.4, i % 2 ? 0.2 : -0.2]} castShadow>
-              <icosahedronGeometry args={[r, 1]} />
-              {lamb(shade(color, i % 2 ? 0.04 : -0.06), { kind: "hair" })}
-            </mesh>
+            { id: "tuft-lt", pts: [[-0.24, 0.99, -0.12], [-0.28, 0.94, -0.14], [-0.31, 0.88, -0.11]] as [number, number, number][], col: 0.04 },
+            { id: "tuft-rt", pts: [[0.24, 0.99, -0.12], [0.28, 0.94, -0.14], [0.31, 0.88, -0.11]] as [number, number, number][], col: 0.04 },
+            { id: "tuft-ls", pts: [[-0.29, 0.97, 0.00], [-0.33, 0.91, 0.02], [-0.34, 0.85, 0.05]] as [number, number, number][], col: -0.04 },
+            { id: "tuft-rs", pts: [[0.29, 0.97, 0.00], [0.33, 0.91, 0.02], [0.34, 0.85, 0.05]] as [number, number, number][], col: -0.04 },
+            { id: "tuft-lb", pts: [[-0.20, 0.96, 0.16], [-0.22, 0.90, 0.20], [-0.20, 0.84, 0.22]] as [number, number, number][], col: 0.02 },
+            { id: "tuft-rb", pts: [[0.20, 0.96, 0.16], [0.22, 0.90, 0.20], [0.20, 0.84, 0.22]] as [number, number, number][], col: 0.02 },
+            { id: "tuft-n", pts: [[0.00, 0.96, 0.24], [0.02, 0.90, 0.28], [0.00, 0.84, 0.30]] as [number, number, number][], col: -0.06 },
+            { id: "tuft-nl", pts: [[-0.10, 0.95, 0.22], [-0.12, 0.89, 0.26], [-0.10, 0.83, 0.27]] as [number, number, number][], col: 0.0 },
+            { id: "tuft-nr", pts: [[0.10, 0.95, 0.22], [0.12, 0.89, 0.26], [0.10, 0.83, 0.27]] as [number, number, number][], col: 0.0 },
+          ]).map((T) => (
+            <HairStrand key={T.id} id={T.id} pts={T.pts} r0={0.038} r1={0.012} flat={0.6} color={shade(color, T.col)} />
           ))}
           {/* Brim rests on the skull just above the brows. A thin dark-plum band hugs the cone, not a floating ring. */}
           <group position={[0, 0.97, 0.02]} rotation={[0.04, 0.04, 0]} userData={{ noCamHit: true, noCamFade: true }}>
