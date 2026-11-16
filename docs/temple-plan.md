@@ -1,4 +1,6 @@
-# 8-temple plan (design only — no code in this pass)
+# 8-temple plan
+
+**Status (run 234, 16 Nov 2026):** phase A is built — story order, one-after-another gates, dropped temples optional, Pip-found moved to `quests.foundPip`, save migration (`src/game/templePlan.ts`). Still to do: Far Tower high door + High Ridge hook, new tools/bosses, Far Tower interior and ending.
 
 Payton, 14 Nov 2026: cut the 14-temple trail to about 8, done one after another, so the Far Tower in the middle of the Field has a reason you cannot walk in on day one. The door is high up; temple tools (especially the High Ridge grappling hook) are how you climb in. This document is the plan only. Do not change temple lists, doors, or saves until a later pass reviews this and migrates carefully.
 

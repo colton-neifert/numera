@@ -1175,20 +1175,20 @@ export function OverworldScreen() {
         live.story = null;
         setReel(null);
         if (reel.id === "king-fall" && worldId === "keep") {
-          setWhisper("Walk into the light. Green Forest is next.");
+          setWhisper("Walk into the light. Then back to Pip's trail.");
           const cleared = useGame.getState().worldsCleared;
           if (!cleared.includes("keep")) useGame.setState({ worldsCleared: [...cleared, "keep"] });
           live.warp = { x: 0, z: -12.2, to: "grove" };
-          live.hint = "Walk into the light. Green Forest is first.";
+          live.hint = "Walk into the light.";
           playTheme("keep");
         } else if (reel.id === "false-dawn") {
           live.hint = "He took the light. Go in the castle.";
           playTheme("keep");
         } else if (reel.id === "echo-end" && worldId === "echo") {
-          setWhisper("The Last Shadow got away again. Go to Proof Ridge next.");
+          setWhisper("The Last Shadow got away again. Back to Pip's trail.");
           const cleared = useGame.getState().worldsCleared;
           if (!cleared.includes("echo")) useGame.setState({ worldsCleared: [...cleared, "echo"] });
-          live.hint = "Walk into the light. Proof Ridge is first.";
+          live.hint = "Walk into the light.";
           playTheme("dungeon");
         } else if (reel.id === "vault-end" && worldId === "vault") {
           setWhisper("The last bit of dark magic is gone!");
@@ -1323,12 +1323,12 @@ export function OverworldScreen() {
         return;
       }
       if (worldId === "keep") {
-        setWhisper("Walk into the light. Green Forest is next.");
+        setWhisper("Walk into the light. Then back to Pip's trail.");
         window.setTimeout(() => clearWorld(worldId), 2800);
         return;
       }
       if (worldId === "echo") {
-        setWhisper("The Last Shadow got away again. Go to Proof Ridge next.");
+        setWhisper("The Last Shadow got away again. Back to Pip's trail.");
         const cleared = useGame.getState().worldsCleared;
         if (!cleared.includes("echo")) useGame.setState({ worldsCleared: [...cleared, "echo"] });
         return;
@@ -1338,7 +1338,7 @@ export function OverworldScreen() {
         window.setTimeout(() => clearWorld(worldId), 4200);
         return;
       }
-      setWhisper(foundLine(worldId));
+      setWhisper(foundLine(worldId, useGame.getState().worldsCleared));
       clearWorld(worldId);
     },
   };
@@ -1621,7 +1621,7 @@ export function OverworldScreen() {
             data-testid="find-pip-chip"
             className={`pointer-events-none rounded-full bg-black/45 font-semibold text-amber-100 drop-shadow ${smUi ? "px-2 py-0.5 text-[10px]" : "px-3 py-0.5 text-xs"}`}
           >
-            {rescueDone(cleared) ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${foundSteps(cleared, rescueQuests).length}/${RESCUE_STEPS.length}`}
+            {rescueDone(cleared, rescueQuests) ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${foundSteps(cleared, rescueQuests).length}/${RESCUE_STEPS.length}`}
           </span>
           {hudOpen ? (
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-xs text-[#e8d48a] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">

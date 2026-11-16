@@ -13,7 +13,8 @@ import { sfx } from "./audio";
 import { addHeart } from "./hearts";
 import { distinctLooks } from "./outfits";
 import { GARROW_AT } from "./world3d/waystoneShape";
-import { marshRevealed } from "./order";
+import { craterTurn, marshRevealed } from "./order";
+import { nextTemple, TEMPLE_NAME, TEMPLE_WHERE } from "./templePlan";
 
 export type TalkPick = { label: string; say: TalkLine[]; act?: string };
 export type TalkLine = { speaker: string; text: string; picks?: TalkPick[] };
@@ -1965,6 +1966,17 @@ function decorate(placed: NpcDef): NpcDef {
 export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
   const G = (text: string): TalkLine => ({ speaker: "Garrow", text });
   const fire = Boolean(gems?.ruby), water = Boolean(gems?.sapphire), sun = Boolean(gems?.emerald);
+  // Run 234 (8-temple plan): the Cinder Pit is 5th now. Before its turn the stone sleeps and Garrow points on.
+  const clearedNow = useGame.getState().worldsCleared ?? [];
+  if (!fire && !clearedNow.includes("crater") && !craterTurn(clearedNow, quests)) {
+    const nt = nextTemple(clearedNow);
+    return [
+      G(met.includes("garrow") ? `${name}! Back again? Good.` : `There you are, ${name}. I'm Garrow. I keep the Waystone.`),
+      G("Your friend Pip came past here. Walking fast, toward the big tower."),
+      G("The stone under us is asleep. It wakes when your turn comes."),
+      ...(nt ? [G(`Follow Pip's trail first. Next is ${TEMPLE_NAME[nt]}. ${TEMPLE_WHERE[nt]}`)] : []),
+    ];
+  }
   if (!met.includes("garrow")) {
     return [
       G((quests?.years ?? 0) >= 3 ? `There you are, ${name}. Three years, and look how tall you got.` : `There you are, ${name}. Sword on your back. Shield on your arm. Good.`),
@@ -1996,6 +2008,10 @@ export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
       G(`Three rings. The Waystone is whole. That's the lock, ${name}.`),
       G("Take the jewels to the castle. The altar in the great hall has three holes. You know what to do."),
       G(`And ${name}? The oak's leaf looked greener this morning.`),
+      ...(() => {
+        const nt = nextTemple(clearedNow);
+        return nt ? [G(`Pip's trail goes on too. Next is ${TEMPLE_NAME[nt]}.`)] : [];
+      })(),
     ];
   }
   if (!fire) return [G(`The shaft goes straight down to the Cinder Pit, ${name}. Find the Fire Jewel. I'll keep the fire warm.`)];

@@ -1,4 +1,5 @@
 import { migrateRelics, type SuitWear } from "./relics";
+import { migrateTemplePlan8 } from "./templePlan";
 import { normPantry } from "./pantry";
 import { DEFAULT_OUTFIT, DEFAULT_WEAPON, playerMaxHp, type GemId } from "./content";
 import { DEFAULT_LOOK, type HeroLookPick } from "./looks";
@@ -173,7 +174,7 @@ export function emptySave(name = ""): SaveData {
     gems: { emerald: false, ruby: false, sapphire: false },
     gemsPlaced: [],
     openedChests: [],
-    quests: {},
+    quests: { templePlan8: 1 }, // run 234: new files start on the 8-temple plan
     fish: 0,
     cooked: 0,
     pantry: {},
@@ -435,7 +436,7 @@ export function loadSlot(i: number) {
     gemsPlaced: data.gemsPlaced ?? [],
     openedChests: data.openedChests ?? [],
     mathSpots: normMathSpots(data.mathSpots),
-    quests: data.quests ?? {},
+    quests: migrateTemplePlan8(data.worldsCleared, data.quests ?? {}, data.gems), // run 234: 8-temple plan
     fish: data.fish ?? 0,
     cooked: data.cooked ?? 0,
     pantry: normPantry(data.pantry),
@@ -525,7 +526,7 @@ export function continueSlot() {
     gemsPlaced: data.gemsPlaced ?? [],
     openedChests: data.openedChests ?? [],
     mathSpots: normMathSpots(data.mathSpots),
-    quests: data.quests ?? {},
+    quests: migrateTemplePlan8(data.worldsCleared, data.quests ?? {}, data.gems), // run 234: 8-temple plan
     fish: data.fish ?? 0,
     cooked: data.cooked ?? 0,
     pantry: normPantry(data.pantry),

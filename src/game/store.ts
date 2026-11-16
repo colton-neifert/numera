@@ -1,4 +1,5 @@
 import { isJewelWorld, jewelOpen } from "./order";
+import { isPlanTemple, migrateTemplePlan8, templeOpen } from "./templePlan";
 import { normHeroOutfit, type HeroOutfitId } from "./heroOutfits";
 import { live, parseDinnerInvite, formatHour, afterMeal, blankDine } from "./world3d/live";
 import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix } from "./audio";
@@ -432,7 +433,7 @@ export const useGame = create<GameStore>()(
       mathSpots: { signs: [], doors: [], at: {} },
       heartsExtra: 0,
       heartsFrom: [],
-      quests: {},
+      quests: { templePlan8: 1 },
       mailGot: [],
       mailSent: [],
       mailWait: [],
@@ -1719,6 +1720,8 @@ export const useGame = create<GameStore>()(
           heroOutfit: normHeroOutfit((p as unknown as Record<string, unknown>).heroOutfit),
           mathSpots: normMathSpots(p.mathSpots),
           pantry: normPantry(p.pantry),
+          // Run 234: 8-temple plan save migration (adds quest keys once; never removes progress).
+          quests: migrateTemplePlan8(p.worldsCleared, p.quests ?? {}, p.gems ?? current.gems),
         };
       },
     },
@@ -1731,6 +1734,12 @@ export function worldUnlocked(
   gems?: Record<GemId, boolean>,
 ): boolean {
   if (world === "meadow") return true;
+  // Run 234: Payton's 8 temples go one after another (templePlan.ts). Crater's shaft still needs Garrow (jewelOpen).
+  if (isPlanTemple(world)) {
+    const q = useGame.getState().quests;
+    if (world === "crater") return jewelOpen("crater", cleared, q);
+    return templeOpen(world, cleared, q);
+  }
   // Brief 20 phase 2: Fire -> Water -> Forest (crater, marsh, cavern), checked before SECOND_ARC (crater is in both).
   if (isJewelWorld(world)) return jewelOpen(world, cleared, useGame.getState().quests);
   if (world === "keep") return Boolean(gems?.emerald && gems?.ruby && gems?.sapphire);

@@ -1,6 +1,7 @@
 import type { GemId } from "./content";
 import { live } from "./world3d/live";
 import { leaveExempt } from "./townKit";
+import { foundPip, nextTemple, TEMPLE_COUNT, TEMPLE_NAME, TEMPLE_WHERE, templesCleared } from "./templePlan";
 
 export type HintSnap = {
   hasSword: boolean;
@@ -65,9 +66,7 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "gem", "shrine", "sum", "orange", "spiritual", "jewel")) {
-    if (!s.gems.ruby) return fireWay(s);
-    if (!s.gems.sapphire) return "Water next. Garrow felt it in the village pond, south of town. Look for the swirl under the blue beam.";
-    if (!s.gems.emerald) return "The Sun Jewel is last. Mossy Hollow, past your own tree. The old roots are open now.";
+    if (!s.gems.emerald || !s.gems.ruby || !s.gems.sapphire) return trailClue(s) ?? "Follow Pip's trail. The jewels come with the temples.";
     if (s.gemsPlaced.length < 3) return "You hold all three. Walk them to the castle.";
     return "They already sit. What happens next is not a gift.";
   }
@@ -81,7 +80,7 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "bomb", "bombs", "crag", "rock", "ruby", "cinder", "crater")) {
-    if (has(q, "crag", "ruby", "cinder", "crater")) return `The Cinder Pit is the first jewel temple. ${fireWay(s)} Light the bowls one, two, three.`;
+    if (has(q, "crag", "ruby", "cinder", "crater")) return `The Cinder Pit is fifth on Pip's trail. ${fireWay(s).replace("Fire first. ", "")} Light the bowls one, two, three.`;
     if (!s.hasBombs) return "The Bomb Bag waits in a chest in the Cinder Pit, the fire temple.";
     return "Loud balls crack cracked walls. Look for the cracks.";
   }
@@ -224,23 +223,26 @@ function fireWay(s: HintSnap): string {
   return "Fire first. The shaft in Waystone Hollow drops straight down into the Cinder Pit.";
 }
 
+/** Run 234: the next temple on Payton's 8-temple trail, or the Far Tower once all 8 are done (null once Pip is found). */
+function trailClue(s: HintSnap): string | null {
+  const nt = nextTemple(s.worldsCleared);
+  if (!nt) return foundPip(s.quests) ? null : `All ${TEMPLE_COUNT} temples are done. Pip is up the Far Tower. The door is high. Look up.`;
+  const n = templesCleared(s.worldsCleared);
+  const lead = n === 0 ? `${TEMPLE_NAME[nt]} first.` : `${TEMPLE_NAME[nt]} next.`;
+  if (nt === "crater") return fireWay(s).replace("Fire first.", lead);
+  return `${lead} ${TEMPLE_WHERE[nt]}`;
+}
+
 function nextClue(s: HintSnap): string {
   if (!s.metNpcs.includes("oak-note") && !s.hasSword) return "Start with words on a tree, not with a fight.";
   if (!s.hasSword) return "The first blade is not in a house. It is under a tree in the field.";
   // Brief 20 phase 3: nobody leaves Oakstead without a sword AND a shield.
   if (!s.hasShield && !leaveExempt(s)) return "Ash gives a shield after his lesson. Swing three times, then hold V for a big spin. Nobody leaves Oakstead without both.";
-  if (!s.gems.ruby) return fireWay(s);
-  if (!s.gems.sapphire) return "The pond south of Oakstead swirls now. A blue beam stands over it. Swim in.";
+  // Run 234 (Payton's 8-temple plan): one temple after another; only the next one is named.
+  const t = trailClue(s);
+  if (t) return t;
   if (!s.hasOcarina) return "After the blade, look west. A smaller chest keeps a quieter gift.";
   if (!s.songs.includes("oak")) return "Someone in the village still sings to the trees.";
-  if (!s.gems.emerald) return "Garrow said Mossy Hollow. Past your own tree, the roots are open. Walk. The map will not carry you.";
-  if (!s.hasBombs) return "The fire temple keeps a Bomb Bag in a chest. Cracked walls hate bombs.";
-  if (s.gemsPlaced.length < 3) return "Three stones want three mouths. The keep is not a temple yet.";
-  if (!s.worldsCleared.includes("keep")) return "The keep will not be kind. Wait for the swing.";
   if (!s.hasHorse) return s.hasSword ? "West of the first blade. Name her." : "The sword is in a chest in the meadow. A horse waits just west of it.";
-  if (!s.worldsCleared.includes("grove")) return "The leftover split. The first of the five is green.";
-  if (!s.worldsCleared.includes("vault") && s.worldsCleared.includes("keep")) {
-    return "The map still has temples with no names on the first page. Open it.";
-  }
   return "The count is whole enough. Walk. Ask something smaller if you are stuck on a thing.";
 }

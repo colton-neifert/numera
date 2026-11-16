@@ -78,7 +78,7 @@ export function completeGamePatch() {
     worldsCleared: [...WORLD_ORDER],
     heartsExtra,
     heartsFrom: ["emerald", "ruby", "sapphire", "keep", "grove", "lake", "crater", "grave", "waste", "echo"],
-    quests: { ash: 5, rook: 3, mira: 2, horse: 2, mill: 2 },
+    quests: { templePlan8: 1, ash: 5, rook: 3, mira: 2, horse: 2, mill: 2 },
     metNpcs: [
       "mira",
       "tallow",

@@ -1,6 +1,7 @@
 import { live } from "./world3d/live";
 import type { GemId } from "./content";
 import { useGame } from "./store";
+import { foundPip, nextTemple, TEMPLE_COUNT, TEMPLE_NAME, TEMPLE_WHERE, templesCleared } from "./templePlan";
 
 export function nextStep(s: {
   hasSword: boolean;
@@ -22,67 +23,33 @@ export function nextStep(s: {
   if (!s.hasSword) {
     return "Ash in the paddock hall will put a blade in your hand. Or walk the keep road — a lone cedar hides a chest.";
   }
-  // Brief 20 phase 2: the jewel temples go in order - Fire, then Water, then Forest. Only the next one is named.
-  if (!s.gems.ruby) {
-    return (useGame.getState().quests?.wayMet ?? 0) < 1
-      ? "The Fire Jewel is first. Find the dark gap in the cliff beside the castle road gate, just north of Oakstead. Garrow keeps a camp in there, by an old stone."
-      : "The Fire Jewel is first. The shaft in Waystone Hollow drops into the Cinder Pit. Light the bowls the way the wall counts: one, then two, then three.";
+  // Run 234 (Payton's 8-temple plan): one temple after another, in his order. Only the next one is named.
+  const q = useGame.getState().quests;
+  const nt = nextTemple(cleared);
+  if (nt) {
+    const n = templesCleared(cleared);
+    const lead = n === 0 ? `${TEMPLE_NAME[nt]} is first on Pip's trail.` : `${n} of ${TEMPLE_COUNT} temples done. ${TEMPLE_NAME[nt]} is next.`;
+    if (nt === "crater") {
+      return (q?.wayMet ?? 0) < 1
+        ? `${lead} Find the dark gap in the cliff beside the castle road gate, just north of Oakstead. Garrow keeps a camp in there, by an old stone.`
+        : `${lead} The shaft in Waystone Hollow drops into the Cinder Pit. Light the bowls the way the wall counts: one, then two, then three.`;
+    }
+    if (nt === "marsh") return `${lead} A swirl turns in the village pond south of Oakstead. Swim right into it. Push matching stones. Hit the eye. The wall’s colors are not left to right.`;
+    if (nt === "cavern") return `${lead} Mossy Hollow, past your own tree — the old roots are open. Sun Hollow is a whole jungle temple: stones, a four-mouth hall, then numbers, suns, and a bow.`;
+    return `${lead} ${TEMPLE_WHERE[nt]}`;
   }
-  if (!s.gems.sapphire) {
-    return "The Water Jewel is next. A swirl turns in the village pond south of Oakstead, under a blue beam. Swim right into it. Push matching stones. Hit the eye. The wall’s colors are not left to right.";
+  if (!foundPip(q)) {
+    return `All ${TEMPLE_COUNT} temples are done! Pip is at the top of the Far Tower, in the middle of the Field. Its door is high up.`;
+  }
+  // Optional old paths (not needed for Pip): the castle jewels and the old temples still work.
+  if (s.gems.emerald && s.gems.ruby && s.gems.sapphire && s.gemsPlaced.length < 3) {
+    return "Extra: you have all three jewels. The castle altar has three holes.";
   }
   if (!s.hasOcarina) {
     return "A reed flute sits in a chest near the shrine. Walk up to it.";
   }
   if (!s.songs.includes("oak")) {
     return "Mira will teach you a song for the flute. Talk to her.";
-  }
-  if (!s.gems.emerald) {
-    return "The Sun Jewel is last. Mossy Hollow, past your own tree — the old roots are open. Sun Hollow is a whole jungle temple: stones, a four-mouth hall, then numbers, suns, and a bow.";
-  }
-  if (s.gems.emerald && s.gems.ruby && s.gems.sapphire && s.gemsPlaced.length < 3) {
-    return "You have all three jewels. Take them into the castle. Put them in the three holes at the altar.";
-  }
-  if (s.gemsPlaced.length >= 3 && !s.metNpcs.includes("false-dawn") && !cleared.includes("keep")) {
-    return "The jewels sit. Something is about to happen.";
-  }
-  if (s.gemsPlaced.length >= 3 && !cleared.includes("keep")) {
-    return "He took the light. Go in the castle. Wait until he swings. Then hit him.";
-  }
-  if (cleared.includes("keep") && !cleared.includes("grove")) {
-    return s.hasHorse
-      ? "His magic hid. Green Forest is first. A long walk, then the light."
-      : "His magic hid. A horse waits west of the sword. Green Forest is next.";
-  }
-  if (cleared.includes("grove") && !cleared.includes("crater")) {
-    return "The forest is done. Fire Mountain is next.";
-  }
-  if (cleared.includes("crater") && !cleared.includes("lake")) {
-    return "The mountain is done. Blue Lake is next.";
-  }
-  if (cleared.includes("lake") && !cleared.includes("grave")) {
-    return "The lake is done. Night Grave is next.";
-  }
-  if (cleared.includes("grave") && !cleared.includes("waste")) {
-    return "The grave is done. Sand Land is last of the five.";
-  }
-  if (cleared.includes("waste") && !cleared.includes("echo")) {
-    return "Five places are done. The Last Hall has opened. Walk the halls. Then stop him.";
-  }
-  if (cleared.includes("echo") && !cleared.includes("ridge")) {
-    return "The magic split again. High Ridge is first.";
-  }
-  if (cleared.includes("ridge") && !cleared.includes("spire")) {
-    return "The ridge is done. Clock Tower is next.";
-  }
-  if (cleared.includes("spire") && !cleared.includes("fen")) {
-    return "The tower is done. Glass Swamp is next.";
-  }
-  if (cleared.includes("fen") && !cleared.includes("hollow")) {
-    return "The swamp is done. Thunder Hollow is next.";
-  }
-  if (cleared.includes("hollow") && !cleared.includes("vault")) {
-    return "Four quiet temples are done. Crown Cave has opened.";
   }
   if (!s.hasHorse) {
     return s.hasSword

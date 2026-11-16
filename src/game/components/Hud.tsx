@@ -2,13 +2,14 @@ import { vPull } from "../world3d/field";
 import { useEffect, useRef, useId, useState, memo } from "react";
 import type { GemId } from "../content";
 import { GEM_META, GEM_ORDER, WORLD_META } from "../content";
-import { FIRE_NEEDS_WAYSTONE, FOREST_BY_ROOTS, MARSH_BY_POND, mapTemple, nextJewelTemple } from "../order";
+import { FIRE_NEEDS_WAYSTONE, FOREST_BY_ROOTS, MARSH_BY_POND } from "../order";
+import { nextTemple, templeOpen } from "../templePlan";
 import { SWIRL } from "../world3d/pondSwirl";
 import { DEEP_IN } from "../world3d/forestPocket";
 import { GAP } from "../world3d/waystone";
 import { live } from "../world3d/live";
 import { secretToast } from "../world3d/discovery";
-import { TEMPLE_GATES, VX, VZ } from "../world3d/village";
+import { ARC_MOUTHS, SECRET_MOUTHS, TEMPLE_GATES, VX, VZ } from "../world3d/village";
 import { POND, vWorld, WILD_POND, KEEP_Z, CASTLE_FIELD, FIELD_EAST, ECHO_GLADE, LOOK_AT, RIDE_AT, TREE_HOME, WATCH_SPIRE, ELDER_OAK, HORN_PEAK } from "../world3d/field";
 import { HUSH, seenHush } from "../world3d/hidden";
 import { askClue, type HintSnap } from "../askHint";
@@ -424,17 +425,23 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
   const quests = useGame((s) => s.quests);
   // Brief 20 phase 2: the map marks the NEXT jewel temple only (once its entrance is open), not every temple mouth.
   const cleared = useGame((s) => s.worldsCleared);
-  const next = mapTemple(cleared, quests) ?? (FIRE_NEEDS_WAYSTONE && nextJewelTemple(cleared) === "crater" ? "crater" : null);
-  // Brief 20 phase 5: Fire's way in is Waystone Hollow (the gap by the castle road gate), not the old red arch.
-  const found = TEMPLE_GATES.filter((g) => g.world === next).map((g) =>
-    g.world === "crater" && FIRE_NEEDS_WAYSTONE
-      ? { ...g, x: GAP.x, z: GAP.z, label: "Waystone Hollow" }
-      : g.world === "marsh" && MARSH_BY_POND
-        ? { ...g, x: SWIRL.x, z: SWIRL.z, label: "The swirl" } // brief 20 phase 8: the pond whirlpool
-        : g.world === "cavern" && FOREST_BY_ROOTS
-          ? { ...g, x: DEEP_IN.x, z: DEEP_IN.z, label: "Mossy Hollow" } // brief 20 phase 11: home-wood south log
-          : { ...g, label: "" },
-  );
+  // Run 234: the map marks the NEXT temple on Payton's 8-temple trail (once its way in is open), not every mouth.
+  const nt = nextTemple(cleared);
+  const next = nt && templeOpen(nt, cleared, quests) ? nt : null;
+  const mouths = [
+    ...TEMPLE_GATES,
+    ...ARC_MOUTHS,
+    ...SECRET_MOUTHS.map((m) => ({ ...m, color: "#d8c890" })),
+  ];
+  const found = !next
+    ? []
+    : next === "crater" && FIRE_NEEDS_WAYSTONE
+      ? [{ world: "crater" as const, x: GAP.x, z: GAP.z, color: "#d42838", label: "Waystone Hollow" }]
+      : next === "marsh" && MARSH_BY_POND
+        ? [{ world: "marsh" as const, x: SWIRL.x, z: SWIRL.z, color: "#2a6ad8", label: "The swirl" }]
+        : next === "cavern" && FOREST_BY_ROOTS
+          ? [{ world: "cavern" as const, x: DEEP_IN.x, z: DEEP_IN.z, color: "#e07a28", label: "Mossy Hollow" }]
+          : mouths.filter((g) => g.world === next).map((g) => ({ world: g.world, x: g.x, z: g.z, color: g.color, label: "" }));
   const youRef = useRef<HTMLSpanElement>(null);
   const [stain, setStain] = useState(false);
   useEffect(() => {

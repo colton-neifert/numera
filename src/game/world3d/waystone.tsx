@@ -9,7 +9,7 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { sfx } from "../audio";
 import { useGame } from "../store";
-import { FIRE_NEEDS_WAYSTONE, forestTalkDue, marshRevealed, riseTalkDue } from "../order";
+import { craterTurn, FIRE_NEEDS_WAYSTONE, forestTalkDue, marshRevealed, riseTalkDue } from "../order";
 import { StoneWolf } from "./caveMouth";
 import { CASTLE_FIELD, castleFieldD, fieldEdgePoint, heightAt } from "./field";
 import { live } from "./live";
@@ -1192,7 +1192,8 @@ export function stepWaystone(dt: number) {
     g.setQuest("heard_crater", 1);
   }
   // Brief 20 phase 5: the first time in (any save) with no Fire Jewel yet, the walk-in, Garrow's talk and the fall.
-  if (FIRE_NEEDS_WAYSTONE && !live.wayHoleOpen && !g.gems.ruby && !live.talking && !live.pendingTalk && !live.mounted && !live.paused) {
+  // Run 234: only on the Cinder Pit's turn (5th on Payton's 8-temple trail); before that Garrow just talks.
+  if (FIRE_NEEDS_WAYSTONE && !live.wayHoleOpen && !g.gems.ruby && craterTurn(g.worldsCleared, g.quests) && !live.talking && !live.pendingTalk && !live.mounted && !live.paused) {
     startCine();
     return;
   }

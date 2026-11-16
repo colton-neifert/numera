@@ -1,4 +1,4 @@
-// Brief 20 phase 2: jewel temple order (pure): Fire (crater) -> Water (marsh) -> Forest (cavern); old saves keep working.
+// Brief 20 phase 2 / run 234: jewel temple gates (pure). Run 234 moved WHEN they open to Payton's 8-temple order.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import ts from "typescript";
@@ -7,58 +7,47 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 const dir = mkdtempSync(join(tmpdir(), "order-"));
-writeFileSync(join(dir, "o.mjs"), ts.transpileModule(readFileSync("src/game/order.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText);
+const tp = (f) => ts.transpileModule(readFileSync(f, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
+// Run 234: order.ts reads the 8-temple plan (templePlan.ts) for WHEN each jewel temple opens.
+writeFileSync(join(dir, "templePlan.mjs"), tp("src/game/templePlan.ts"));
+writeFileSync(join(dir, "o.mjs"), tp("src/game/order.ts").replace(/from "\.\/templePlan"/g, 'from "./templePlan.mjs"'));
 const o = await import(pathToFileURL(join(dir, "o.mjs")).href);
 const open = (cleared, q = {}) => o.JEWEL_ORDER.filter((w) => o.jewelOpen(w, cleared, q));
 
-test("order is Fire, Water, Forest", () => {
-  assert.deepEqual([...o.JEWEL_ORDER], ["crater", "marsh", "cavern"]);
-});
-
-test("fresh save: only Fire is open (Water and Forest are hidden)", () => {
-  assert.deepEqual(open([]), o.FIRE_NEEDS_WAYSTONE ? [] : ["crater"]);
-  assert.deepEqual(open([], { wayMet: 1 }), ["crater"]);
-  assert.equal(o.nextJewelTemple([]), "crater");
-  assert.equal(o.mapTemple([], { wayMet: 1 }), "crater");
-});
-
-test("each cleared temple opens the next, one at a time", () => {
-  assert.deepEqual(open(["crater"]), ["crater", "marsh"]);
-  assert.deepEqual(open(["crater", "marsh"]), ["crater", "marsh", "cavern"]);
-  assert.equal(o.nextJewelTemple(["crater"]), "marsh");
-  assert.equal(o.mapTemple(["crater"], {}), "marsh");
-  assert.equal(o.nextJewelTemple(["crater", "marsh", "cavern"]), null);
-  assert.equal(o.mapTemple(["crater", "marsh", "cavern"], {}), null);
-});
-
-test("old save that cleared Sun Hollow first keeps it open; Fire open; Water waits for Fire", () => {
-  const c = ["meadow", "cavern"];
-  assert.ok(o.jewelOpen("cavern", c, { wayMet: 1 }));
-  assert.ok(o.jewelOpen("crater", c, { wayMet: 1 }));
-  assert.ok(!o.jewelOpen("marsh", c, { wayMet: 1 }));
-  assert.equal(o.nextJewelTemple(c), "crater");
-});
-
-test("old save with Water cleared but not Fire: Water stays enterable, Forest opens", () => {
-  const c = ["marsh"];
-  assert.ok(o.jewelOpen("marsh", c, {}));
-  assert.ok(o.jewelOpen("cavern", c, {}));
-  assert.equal(o.nextJewelTemple(c), "crater");
-});
-
-test("heard_ flags open a temple early; heard() follows cleared", () => {
-  assert.ok(o.jewelOpen("marsh", [], { heard_marsh: 1 }));
-  assert.ok(o.heard("marsh", ["crater"], {}));
-  assert.ok(!o.heard("cavern", ["crater"], {}));
-  assert.ok(o.heard("cavern", ["crater", "marsh"], {}));
+test("run 234: the jewel temples open on their turn in Payton's 8-temple order (Forest, Sun, Lake, Reed, Cinder)", () => {
+  // Fresh save: none of the three jewel temples is open (Green Forest is first, and it is not a jewel temple).
+  assert.deepEqual(open([]), []);
+  assert.deepEqual(open([], { wayMet: 1 }), []); // meeting Garrow early does not open the shaft
+  // Green Forest done -> Sun Hollow's roots open.
+  assert.deepEqual(open(["grove"]), ["cavern"]);
+  // + Sun Hollow + Blue Lake -> Reed Crypt (pond swirl).
+  assert.deepEqual(open(["grove", "cavern", "lake"]), ["marsh", "cavern"]);
+  // + Reed Crypt -> Cinder Pit, but only once Garrow has been met (his shaft is the only way in).
+  const four = ["grove", "cavern", "lake", "marsh"];
+  assert.ok(!o.jewelOpen("crater", four, {}));
+  assert.ok(o.jewelOpen("crater", four, { wayMet: 1 }));
+  assert.ok(o.craterTurn(four, {}));
+  assert.ok(!o.craterTurn(["grove", "cavern", "lake"], {}));
   assert.ok(o.isJewelWorld("crater") && !o.isJewelWorld("grove"));
 });
 
-test("store, content and village use the new order (source check)", () => {
+test("run 234: old saves keep their way in (tp8 flags / unlock index from the migration)", () => {
+  // An old Brief-20 save that cleared Fire first (crater) and was told about water keeps both open.
+  assert.ok(o.jewelOpen("crater", ["crater"], {}));
+  assert.ok(o.jewelOpen("marsh", ["crater"], { tp8_open_marsh: 1 }));
+  assert.ok(o.marshRevealed(["crater"], { tp8_open_marsh: 1 }));
+  // Unlock index 4 (old save credited 4 steps) opens everything up to the Cinder Pit.
+  assert.ok(o.cavernRevealed([], { tp8Unlock: 4 }));
+  assert.ok(o.marshRevealed([], { tp8Unlock: 4 }));
+  assert.ok(o.craterTurn([], { tp8Unlock: 4 }));
+  assert.ok(!o.craterTurn([], { tp8Unlock: 3 }));
+});
+
+test("store, content and village use the plan order (source check)", () => {
   const store = readFileSync("src/game/store.ts", "utf8");
-  assert.match(store, /isJewelWorld\(world\)\) return jewelOpen/);
+  assert.match(store, /isPlanTemple\(world\)/);
+  assert.match(store, /migrateTemplePlan8/);
   const content = readFileSync("src/game/content.ts", "utf8");
-  assert.match(content, /FIRST_ARC: WorldId\[\] = \["meadow", "crater", "marsh", "cavern", "keep"\]/);
   assert.match(content, /GEM_ORDER: GemId\[\] = \["ruby", "sapphire", "emerald"\]/);
   const village = readFileSync("src/game/world3d/village.tsx", "utf8");
   assert.doesNotMatch(village, /SealedCrag/);
@@ -90,38 +79,21 @@ test("phase 6: the Fire Temple is shorter and an old resume past its new back wa
   assert.deepEqual(l.clampResumeToRooms("marsh", 3, l.roomZ(11)), { x: 3, z: l.roomZ(11) });
 });
 
-test("phase 8: the water reveal waits for Garrow's talk after the ride up", () => {
-  // fresh path: fell (wayMet 2), rode the lift up (crater cleared) -> not yet revealed; talk due
-  assert.equal(o.marshRevealed(["crater"], { wayMet: 2 }), false);
-  assert.equal(o.riseTalkDue({ ruby: true }, ["crater"], { wayMet: 2 }), true);
-  // Garrow's talk: wayMet 3 + heard_marsh
-  assert.equal(o.marshRevealed(["crater"], { wayMet: 3, heard_marsh: 1 }), true);
-  assert.equal(o.riseTalkDue({ ruby: true }, ["crater"], { wayMet: 3, heard_marsh: 1 }), false);
-  // old saves that cleared Fire the old way count as told
-  assert.equal(o.marshRevealed(["crater"], {}), true);
-  assert.equal(o.marshRevealed(["crater"], { wayMet: 1 }), true);
-  assert.equal(o.marshRevealed(["cavern", "crater", "marsh"], {}), true);
-  // nothing cleared: hidden
-  assert.equal(o.marshRevealed([], { wayMet: 2 }), false);
-  assert.equal(o.riseTalkDue({}, [], { wayMet: 2 }), false);
+test("run 234: Garrow's old water / forest talks never fire out of order on the new trail", () => {
+  // New order: Water (marsh) and Sun (cavern) are both done before Fire, so neither talk is due after the ride up.
+  const five = ["grove", "cavern", "lake", "marsh", "crater"];
+  assert.equal(o.riseTalkDue({ ruby: true, sapphire: true, emerald: true }, five, { wayMet: 2 }), false);
+  assert.equal(o.forestTalkDue({ ruby: true, sapphire: true, emerald: true }, five, {}), false);
+  assert.equal(o.marshRevealed([], {}), false);
+  assert.equal(o.cavernRevealed([], {}), false);
+  assert.equal(o.cavernRevealed(["grove"], {}), true);
 });
 
 test("phase 9a: sealed in the Reed Crypt until it is cleared", () => {
   assert.equal(o.sealedIn("marsh", ["crater"]), o.MARSH_BY_POND);
   assert.equal(o.sealedIn("marsh", ["crater", "marsh"]), false);
   assert.equal(o.sealedIn("crater", []), o.FIRE_NEEDS_WAYSTONE);
-  assert.equal(o.sealedIn("cavern", []), o.FOREST_BY_ROOTS); // phase 11: sealed even before Water, once FOREST_BY_ROOTS
-});
-
-test("phase 11: forest reveal waits for Garrow's third talk after Water", () => {
-  assert.equal(o.cavernRevealed(["marsh"], {}, { sapphire: true }), false); // talk due
-  assert.equal(o.forestTalkDue({ sapphire: true }, ["marsh"], {}), true);
-  assert.equal(o.cavernRevealed(["marsh"], { heard_cavern: 1 }, { sapphire: true }), true);
-  assert.equal(o.forestTalkDue({ sapphire: true }, ["marsh"], { heard_cavern: 1 }), false);
-  assert.equal(o.cavernRevealed(["marsh", "cavern"], {}, { sapphire: true, emerald: true }), true);
-  // old save / no gems arg: marsh cleared counts as revealed
-  assert.equal(o.cavernRevealed(["marsh"], {}), true);
-  assert.equal(o.cavernRevealed([], {}), false);
+  assert.equal(o.sealedIn("cavern", []), o.FOREST_BY_ROOTS);
 });
 
 test("phase 13 old-save matrix: field open / dungeons shut until Waystone; bombRock crag gone; no sealed entrance renders", () => {
@@ -131,8 +103,9 @@ test("phase 13 old-save matrix: field open / dungeons shut until Waystone; bombR
   assert.ok(!o.jewelOpen("crater", [], {}));
   assert.ok(!o.jewelOpen("marsh", [], {}));
   assert.ok(!o.jewelOpen("cavern", [], {}));
-  // After meeting Garrow: Fire opens, others still shut
-  assert.deepEqual(open([], { wayMet: 1 }), ["crater"]);
+  // Run 234: meeting Garrow alone no longer opens Fire (it is 5th now); an old save keeps it via tp8_open_crater.
+  assert.deepEqual(open([], { wayMet: 1 }), []);
+  assert.deepEqual(open([], { wayMet: 1, tp8_open_crater: 1 }), ["crater"]);
   // Case 4: sealed crag / bombRock retired from the field (source); Fire needs the shaft
   assert.equal(o.FIRE_NEEDS_WAYSTONE, true);
   const village = readFileSync("src/game/world3d/village.tsx", "utf8");

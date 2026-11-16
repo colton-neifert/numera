@@ -6,6 +6,7 @@ import { heightAt, TREE_HOME, TREE_TRUNK, POND, pondSurfaceY, KEEP_Z, WELL_AT, L
 import { live, duskAmt } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
+import { TEMPLE_NAME, TEMPLE_ORDER, TEMPLE_WHERE } from "../templePlan";
 import { revealItem } from "../items";
 import { consumeTalk as consumeTalkRaw, consumeTalkOrSpare } from "../input";
 
@@ -93,18 +94,19 @@ function Objective() {
     }
     const g = useGame.getState();
     const talked = (g.quests?.granTalk ?? 0) >= 1;
-    // Brief 20 phase 2: the first jewel temple is the Cinder Pit (crater) now, then the pond's, then Sun Hollow.
-    const first = g.currentWorld === "crater" || (g.worldsCleared ?? []).includes("crater");
-    const gems = g.gems;
-    if (first && !(g.worldsCleared ?? []).includes("crater")) {
+    // Run 234 (Payton's 8-temple plan): the first temple is the Green Forest now (was the Cinder Pit).
+    const cl = g.worldsCleared ?? [];
+    const firstT = TEMPLE_ORDER[0];
+    const firstDone = cl.includes(firstT) || cl.includes("crater"); // crater: old saves' first temple
+    if (g.currentWorld === firstT && !cl.includes(firstT)) {
       live.objective = "";
       return;
     }
-    if ((g.worldsCleared ?? []).includes("crater") && !live.house) {
+    if (firstDone && !live.house) {
       live.objective = live.smashed.homecoming || live.house === "yours" ? "" : "Gran kept the soup.";
       return;
     }
-    if (gems?.ruby) {
+    if (firstDone) {
       live.objective = "";
       return;
     }
@@ -116,8 +118,7 @@ function Objective() {
       live.objective = "Oakstead is down the hill.";
       return;
     }
-    // Brief 20 phase 5: the way to the Fire Temple is Garrow's Waystone Hollow, then its shaft.
-    live.objective = (useGame.getState().quests?.wayMet ?? 0) < 1 ? "Find the rock gap by the castle road gate, north of Oakstead." : "The shaft in Waystone Hollow leads down.";
+    live.objective = `${TEMPLE_NAME[firstT]} is first: ${TEMPLE_WHERE[firstT]}`;
   });
   return null;
 }

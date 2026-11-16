@@ -9,7 +9,8 @@ import { pathToFileURL } from "node:url";
 const dir = mkdtempSync(join(tmpdir(), "reed-"));
 mkdirSync(join(dir, "w"));
 const tr = (src, out, fix = (s) => s) => writeFileSync(join(dir, out), fix(ts.transpileModule(readFileSync(src, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText));
-tr("src/game/order.ts", "order.mjs");
+tr("src/game/templePlan.ts", "templePlan.mjs"); // run 234: order.ts reads the 8-temple plan
+tr("src/game/order.ts", "order.mjs", (s) => s.replace('"./templePlan"', '"./templePlan.mjs"'));
 tr("src/game/world3d/dungeonLayout.ts", "w/dungeonLayout.mjs");
 tr("src/game/world3d/jewelGraph.ts", "w/jewelGraph.mjs", (s) => s.replace('"../types"', '"../types.mjs"').replace('"./dungeonLayout"', '"./dungeonLayout.mjs"'));
 tr("src/game/world3d/brinecoilRules.ts", "w/brinecoilRules.mjs", (s) => s.replace('"./dungeonLayout"', '"./dungeonLayout.mjs"'));

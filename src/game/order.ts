@@ -1,3 +1,4 @@
+import { templeOpen } from "./templePlan";
 /**
  * Brief 20 phase 2 (Payton): the three jewel temples go IN ORDER - Fire (Cinder Pit, `crater`), then Water (Reed Crypt,
  * `marsh`), then Forest (Sun Hollow, `cavern`). Pure helpers (no store import) so tests can run them directly.
@@ -21,24 +22,31 @@ export const FOREST_BY_ROOTS = true;
 
 type Q = Record<string, number> | undefined | null;
 
+// Run 234 (Payton's 8-temple plan): the three jewel temples are no longer Fire -> Water -> Forest. The order is
+// Green Forest, Sun Hollow, Blue Lake, Reed Crypt, Cinder Pit, ... (templePlan.ts). The entrances are the same
+// (Mossy Hollow roots, pond swirl, Waystone shaft); only WHEN they open moved to templeOpen().
+
 export function isJewelWorld(w: string): w is JewelWorld {
   return (JEWEL_ORDER as readonly string[]).includes(w);
 }
 
 /** Heard of a temple: told about it, it's cleared, or the one before it is cleared (old saves). */
 export function heard(world: JewelWorld, cleared: readonly string[], quests: Q): boolean {
-  if ((quests?.[`heard_${world}`] ?? 0) >= 1 || cleared.includes(world)) return true;
-  const i = JEWEL_ORDER.indexOf(world);
-  if (i === 0) return !FIRE_NEEDS_WAYSTONE || (quests?.wayMet ?? 0) >= 1;
-  return cleared.includes(JEWEL_ORDER[i - 1]!);
+  return jewelOpen(world, cleared, quests);
 }
 
 /** A jewel temple can be entered (its field entrance is drawn and walkable). */
 export function jewelOpen(world: JewelWorld, cleared: readonly string[], quests: Q): boolean {
   if (cleared.includes(world)) return true;
-  const i = JEWEL_ORDER.indexOf(world);
-  if (i === 0) return !FIRE_NEEDS_WAYSTONE || (quests?.wayMet ?? 0) >= 1;
-  return cleared.includes(JEWEL_ORDER[i - 1]!) || (quests?.[`heard_${world}`] ?? 0) >= 1;
+  if (!templeOpen(world, cleared, quests)) return false;
+  // The Cinder Pit's only way in is still Garrow's shaft: its turn has come AND you have met him.
+  if (world === "crater") return !FIRE_NEEDS_WAYSTONE || (quests?.wayMet ?? 0) >= 1;
+  return true;
+}
+
+/** Run 234: the Cinder Pit's turn has come on the 8-temple trail (Garrow may start the shaft walk-in). */
+export function craterTurn(cleared: readonly string[], quests: Q): boolean {
+  return templeOpen("crater", cleared, quests);
 }
 
 /** The next jewel temple still to clear (in the new order), or null once all three are done. */
@@ -73,8 +81,8 @@ export function sealedIn(world: string, cleared: readonly string[]): boolean {
  * is not 2) count as told; a save that just rode the lift up (`wayMet` 2) waits for Garrow's talk.
  */
 export function marshRevealed(cleared: readonly string[], quests: Q): boolean {
-  if ((quests?.heard_marsh ?? 0) >= 1 || cleared.includes("marsh")) return true;
-  return cleared.includes("crater") && (quests?.wayMet ?? 0) !== 2;
+  // Run 234: the swirl opens on the Reed Crypt's turn (after Blue Lake), not after Garrow's Fire talk.
+  return cleared.includes("marsh") || templeOpen("marsh", cleared, quests);
 }
 
 /** Brief 20 phase 8: Garrow's "you came back up" talk is still due (holding the Fire Jewel, not yet told about water). */
@@ -87,12 +95,9 @@ export function riseTalkDue(gems: Record<string, boolean> | undefined | null, cl
  * Mossy Hollow roots open. Old saves that already cleared the Reed Crypt count as told (roots show). A save that
  * just earned Water waits for Garrow's third talk (`forestTalkDue`) before the roots unwind.
  */
-export function cavernRevealed(cleared: readonly string[], quests: Q, gems?: Record<string, boolean> | null): boolean {
-  if ((quests?.heard_cavern ?? 0) >= 1 || cleared.includes("cavern")) return true;
-  if (!cleared.includes("marsh")) return false;
-  // Holding the Water Jewel and not yet told: keep shut until Garrow speaks (mirrors marshRevealed / wayMet 2).
-  if (gems && forestTalkDue(gems, cleared, quests)) return false;
-  return true;
+export function cavernRevealed(cleared: readonly string[], quests: Q, _gems?: Record<string, boolean> | null): boolean {
+  // Run 234: the Mossy Hollow roots open on Sun Hollow's turn (right after the Green Forest).
+  return cleared.includes("cavern") || templeOpen("cavern", cleared, quests);
 }
 
 /** Brief 20 phase 11: Garrow's "two rings / Mossy Hollow" talk is still due (holding Water, not Sun, not yet told). */

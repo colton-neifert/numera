@@ -1,6 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as R from "../src/game/rescue.ts";
+import ts from "typescript";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+// Run 234: rescue.ts imports the 8-temple plan, so transpile both into a temp dir (node can't resolve "./templePlan").
+const dir = mkdtempSync(join(tmpdir(), "rescue-"));
+const tp = (f) => ts.transpileModule(readFileSync(f, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
+writeFileSync(join(dir, "templePlan.mjs"), tp("src/game/templePlan.ts"));
+writeFileSync(join(dir, "rescue.mjs"), tp("src/game/rescue.ts").replace(/from "\.\/templePlan"/g, 'from "./templePlan.mjs"'));
+const R = await import(pathToFileURL(join(dir, "rescue.mjs")).href);
 
 test("every temple gives exactly one clue, key or tool", () => {
   const worlds = R.RESCUE_STEPS.map((s) => s.world);
@@ -13,8 +23,10 @@ test("every temple gives exactly one clue, key or tool", () => {
 });
 test("goal starts with the opening and moves forward", () => {
   assert.equal(R.rescueGoal([]), R.OPENING_GOAL);
-  assert.match(R.rescueGoal(["crater"]), /1 of 14/);
-  assert.match(R.rescueGoal(["vault"]), /rescued/);
+  assert.match(R.rescueGoal(["grove"]), /1 of 8/);
+  // Run 234: Crown Cave no longer finds Pip; the ending is quests.foundPip (Far Tower).
+  assert.doesNotMatch(R.rescueGoal(["vault"]), /rescued/);
+  assert.match(R.rescueGoal(["vault"], { foundPip: 1 }), /rescued/);
 });
 test("entrance hint only before the place is cleared", () => {
   assert.ok(R.entranceLine("marsh", []));
@@ -28,7 +40,7 @@ test("touching a temple pickup counts the step before the temple is cleared", ()
   assert.equal(R.foundSteps([]).length, 0);
   assert.equal(R.foundSteps([], { [R.pickupKey("marsh")]: 1 }).length, 1);
   assert.equal(R.foundSteps(["marsh"], { [R.pickupKey("marsh")]: 1 }).length, 1);
-  assert.match(R.rescueGoal([], { [R.pickupKey("crater")]: 1 }), /1 of 14/);
+  assert.match(R.rescueGoal([], { [R.pickupKey("crater")]: 1 }), /1 of 8/);
   assert.match(R.pickupLine("cavern"), /Sun Key/);
   assert.equal(R.pickupLine("meadow"), "");
 });
@@ -50,19 +62,44 @@ test("opening and end name the Far Tower and the shadow dragon", () => {
   assert.match(R.OPENING_GOAL, /red scarf/);
   assert.match(R.foundLine("marsh"), /middle of the Field/);
   assert.match(R.foundLine("keep"), /middle of the Field/);
-  assert.match(R.rescueGoal(["vault"]), /rescued/);
-  assert.match(R.rescueGoal(["vault"]), /Far Tower/);
+  assert.match(R.rescueGoal([], { foundPip: 1 }), /rescued/);
+  assert.match(R.rescueGoal([], { foundPip: 1 }), /Far Tower/);
+  assert.match(R.FAR_TOWER_STEP.found, /Far Tower/);
   assert.match(R.foundLine("vault"), /Far Tower/);
-  assert.match(R.entranceLine("vault", []), /shadow dragon/);
+  assert.match(R.entranceLine("vault", []), /Far Tower/);
 });
 test("clues include Pip's notes, drawings, hat and scarf", () => {
-  const items = R.RESCUE_STEPS.map((s) => s.item).join(" | ");
+  const items = [...R.RESCUE_STEPS, ...R.EXTRA_STEPS].map((s) => s.item).join(" | ");
   assert.match(items, /Scarf/);
   assert.match(items, /Hat/);
   assert.match(items, /Note/);
   assert.match(items, /Drawing/);
 });
 test("no temple line says Pip was taken or captured", () => {
-  const blob = [R.OPENING_GOAL, ...R.RESCUE_STEPS.flatMap((s) => [s.found, s.why, s.item])].join("\n");
+  const blob = [R.OPENING_GOAL, ...[...R.RESCUE_STEPS, ...R.EXTRA_STEPS].flatMap((s) => [s.found, s.why, s.item])].join("\n");
   assert.equal(/\b(taken|captured|caged|kidnapped)\b/i.test(blob), false);
+});
+
+test("run 234: the 8 temples in Payton's order, the 6 dropped ones are extras", () => {
+  assert.deepEqual(R.RESCUE_STEPS.map((s) => s.world), ["grove", "cavern", "lake", "marsh", "crater", "grave", "ridge", "spire"]);
+  assert.deepEqual(R.EXTRA_STEPS.map((s) => s.world).sort(), ["echo", "fen", "hollow", "keep", "vault", "waste"]);
+  for (const s of R.EXTRA_STEPS) {
+    assert.ok(R.isExtraStep(s.world));
+    assert.match(R.gateTease(s.world, []), /not needed/);
+    assert.ok(R.pickupLine(s.world).includes(s.item));
+  }
+  // No step (main or extra) says Pip was found except the Far Tower ending.
+  for (const s of [...R.RESCUE_STEPS, ...R.EXTRA_STEPS]) assert.doesNotMatch(s.found, /You found Pip/);
+  assert.equal(R.rescueDone(["vault"]), false);
+  assert.equal(R.rescueDone([], { foundPip: 1 }), true);
+});
+test("run 234: found line names the next temple; all 8 points to the Far Tower", () => {
+  assert.match(R.foundLine("grove", []), /Next: Sun Hollow/);
+  assert.match(R.foundLine("cavern", ["grove"]), /Next: Blue Lake/);
+  const seven = ["grove", "cavern", "lake", "marsh", "crater", "grave", "ridge"];
+  assert.match(R.foundLine("spire", seven), /All 8 temples are done/);
+  assert.match(R.rescueGoal([...seven, "spire"]), /All 8 temples are done/);
+  assert.match(R.rescueGoal(["grove"]), /Next: Sun Hollow/);
+  // Extras never claim a next step.
+  assert.doesNotMatch(R.foundLine("waste", []), /Next:/);
 });
