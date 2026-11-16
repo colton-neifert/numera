@@ -192,6 +192,8 @@ export type HumanLook = {
   beard?: boolean;
   /** Long hanging wizard beard (Mossbeard). */
   beardLong?: boolean;
+  /** Soft white brow clouds (Mossbeard). */
+  bushyBrows?: boolean;
   /** Run 220: extra whole-body size for a few NPCs (Mossbeard ~1.25). */
   size?: number;
   /** Extra width on top of build (Mossbeard's chubby look). */

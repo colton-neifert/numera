@@ -6,7 +6,8 @@ import { useMemo, useRef } from "react";
 import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { fieldHeight } from "./field";
+import { fieldHeight, pondDrainAmt, POND_DRAIN_MAX } from "./field";
+import { pondFallFlow } from "./lakeLever";
 import { registerWaterRibbon, waterCarve } from "./lush/waterRuns";
 import { pondDisc, waterMaterial, waterTime } from "./lush/water";
 import { lamb } from "./mats";
@@ -184,6 +185,7 @@ export function RockFall({
   pool = 2.4,
   poolZ,
   sink = 1.2,
+  drainWithPond = false,
 }: {
   x: number;
   y: number;
@@ -197,16 +199,31 @@ export function RockFall({
   /** Local z of the plunge pool's centre (defaults to just in front of the curtain). */
   poolZ?: number;
   sink?: number;
+  /** When set, the pond waterfall sheet, foam and splash fade out as the lake drains. */
+  drainWithPond?: boolean;
 }) {
   const mist = useRef<THREE.Group>(null);
+  const water = useRef<THREE.Group>(null);
+  const drips = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (!mist.current) return;
     const t = clock.elapsedTime;
+    const flow = drainWithPond ? pondFallFlow(pondDrainAmt(), POND_DRAIN_MAX) : 1;
+    if (water.current) water.current.visible = flow > 0.06;
+    if (drips.current) {
+      drips.current.visible = flow < 0.2;
+      drips.current.children.forEach((c, i) => {
+        const u = (t * 0.35 + i * 0.23) % 1;
+        c.position.y = 1.2 + (1 - u) * (h * 0.55);
+        const mat = (c as THREE.Mesh).material as THREE.MeshBasicMaterial;
+        if (mat) mat.opacity = 0.45 * (1 - u) * (1 - flow);
+      });
+    }
+    if (!mist.current) return;
     mist.current.children.forEach((c, i) => {
       const u = (t * 0.7 + i * 0.27) % 1;
       c.position.y = 0.2 + u * 1.3;
       c.scale.setScalar(0.5 + u * 0.9);
-      ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.32 * (1 - u);
+      ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.32 * (1 - u) * flow;
     });
   });
   const poolGeo = useDisposable(() => (pool > 0 ? pondDisc(pool * 1.2, pool, (a) => 1 + 0.1 * Math.sin(a * 3 + 1), 28) : null), [pool]);
@@ -237,7 +254,8 @@ export function RockFall({
         <planeGeometry args={[fallW * 0.9, lipY - 0.6]} />
         <meshBasicMaterial color="#14110d" />
       </mesh>
-      {/* Source pool and channel on top. */}
+      {/* Source pool, curtain, foam and splash — hidden when the lake is drained. */}
+      <group ref={water}>
       <mesh position={[0, h + 0.33, -d * 0.55]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[fallW * 0.95, d * 0.95]} />
         <primitive object={waterMaterial()} attach="material" />
@@ -265,6 +283,16 @@ export function RockFall({
           <mesh key={i} position={[o * fallW, 0.4, (i % 2) * 0.3]}>
             <icosahedronGeometry args={[0.45, 0]} />
             <meshBasicMaterial color="#f2f8fa" transparent opacity={0.3} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
+      </group>
+      {/* Wet drips on the rock after the falls stop. */}
+      <group ref={drips} visible={false}>
+        {[[-0.62, 0.08], [-0.78, -0.12], [0.58, 0.1], [0.74, -0.08], [-0.5, -0.2]].map(([sx, sz], i) => (
+          <mesh key={`drip${i}`} position={[sx * fallW, 2.4, sz]}>
+            <icosahedronGeometry args={[0.045, 0]} />
+            <meshBasicMaterial color="#c5dbe4" transparent opacity={0.4} depthWrite={false} />
           </mesh>
         ))}
       </group>

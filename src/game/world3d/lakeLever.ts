@@ -6,6 +6,12 @@
 export const DRAIN_QUEST = "lakeDrained";
 export const DRAIN_CINE_QUEST = "lakeDrainCine";
 export const DRAIN_MAX = 3.72;
+
+/** 1 = full pour, 0 = the pond waterfall has stopped (lake drained). */
+export function pondFallFlow(drainAmt: number, drainMax = DRAIN_MAX) {
+  if (drainMax <= 0) return 1;
+  return Math.max(0, Math.min(1, 1 - drainAmt / drainMax));
+}
 export const BED_DEPTH = 3.6;
 
 export const LEVER_HINT = "A big old lever. Tap to pull it.";

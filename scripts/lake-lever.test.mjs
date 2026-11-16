@@ -5,7 +5,7 @@ import {
   DRAIN_QUEST, DRAIN_CINE_QUEST, DRAIN_MAX, BED_DEPTH, DRAIN_TIMING,
   LEVER_HINT, LEVER_HINT_FILL, DOOR_HINT, DRAIN_LINE,
   LAKE, LAKE_FALL, GROTTO_AT, LEVER_AT, SAFE_POND, TREASURE_DOOR, DOOR_LOOK, JUNIPER_AT,
-  canSkipDrain, drainProgress, drainCam, drainPark,
+  canSkipDrain, drainProgress, drainCam, drainPark, pondFallFlow,
 } from "../src/game/world3d/lakeLever.ts";
 
 const FILES = [
@@ -146,4 +146,19 @@ test("does not touch temple lists, Far Tower, or the hero mesh", () => {
   const content = readFileSync("src/game/content.ts", "utf8");
   // This test only reads content.ts; it does not edit it.
   assert.ok(content.length > 100);
+});
+
+test("the pond waterfall stops when the lake is drained and pours again on refill", () => {
+  assert.equal(pondFallFlow(0), 1);
+  assert.equal(pondFallFlow(DRAIN_MAX), 0);
+  assert.equal(pondFallFlow(DRAIN_MAX * 0.5), 0.5);
+  assert.equal(pondFallFlow(-1), 1);
+  assert.equal(pondFallFlow(DRAIN_MAX + 1), 0);
+  const water = readFileSync("src/game/world3d/waterArt.tsx", "utf8");
+  const vale = readFileSync("src/game/world3d/valeFeel.tsx", "utf8");
+  assert.match(vale, /drainWithPond/);
+  assert.match(water, /drainWithPond/);
+  assert.match(water, /pondFallFlow/);
+  assert.match(water, /const water = useRef/);
+  assert.match(water, /drips/);
 });

@@ -498,7 +498,7 @@ function PondFall() {
     <group>
       {/* Rock face grown out of the bank; curtain on the collider's walk-through gap (|dx| < 1.05). */}
       <group ref={cliff} userData={{ noCamHit: true, noCull: true }}>
-        <RockFall x={FALL.x} y={yPond} z={FALL.z + 0.2} w={6.6} h={7} d={2.4} fallW={2.1} pool={POND_PLUNGE.rz} poolZ={POND_PLUNGE.z - FALL.z - 0.2} sink={1.6} />
+        <RockFall x={FALL.x} y={yPond} z={FALL.z + 0.2} w={6.6} h={7} d={2.4} fallW={2.1} pool={POND_PLUNGE.rz} poolZ={POND_PLUNGE.z - FALL.z - 0.2} sink={1.6} drainWithPond />
       </group>
       {/* Run 226: the boxy room and gold cube were replaced by GrottoNook in lakeLeverArt. */}
     </group>

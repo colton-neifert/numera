@@ -33,6 +33,7 @@ type HairLook = {
   hairStyle?: string;
   nose?: string;
   brows?: string;
+  bushyBrows?: boolean;
 };
 
 import { HAIR_WIND, lamb as matLamb } from "./mats";
@@ -69,12 +70,18 @@ function starClothMap(base: string, star = "#f3e6a8") {
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, 256, 256);
-  const paint = (x: number, y: number, r: number, col: string) => {
+  const dot = (x: number, y: number, r: number, col: string) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  const star4 = (x: number, y: number, r: number, col: string) => {
     ctx.fillStyle = col;
     ctx.beginPath();
     for (let i = 0; i < 8; i++) {
       const a = (i * Math.PI) / 4 - Math.PI / 2;
-      const rad = i % 2 ? r * 0.36 : r;
+      const rad = i % 2 ? r * 0.42 : r;
       const px = x + Math.cos(a) * rad;
       const py = y + Math.sin(a) * rad;
       if (i === 0) ctx.moveTo(px, py);
@@ -83,17 +90,21 @@ function starClothMap(base: string, star = "#f3e6a8") {
     ctx.closePath();
     ctx.fill();
   };
-  const spots: [number, number, number, number][] = [
-    [36, 40, 7, 0], [92, 28, 5, 1], [158, 48, 8, 0], [214, 22, 5, 1],
-    [48, 108, 6, 1], [118, 96, 8, 0], [186, 114, 5, 1], [236, 88, 6, 0],
-    [24, 176, 5, 1], [86, 164, 7, 0], [150, 188, 5, 1], [208, 160, 8, 0],
-    [60, 230, 6, 0], [132, 220, 5, 1], [200, 232, 7, 0],
+  // Mostly soft dots, plus a few chunky 4-point stars — thin needle points read as rectangles in SwiftShader.
+  const dots: [number, number, number, number][] = [
+    [28, 36, 4.5, 0], [70, 22, 3.2, 1], [110, 48, 3.8, 0], [168, 26, 3, 1], [214, 44, 4.2, 0],
+    [40, 92, 3.4, 1], [96, 80, 4, 0], [148, 104, 3.2, 1], [200, 88, 3.6, 0], [236, 120, 3, 1],
+    [22, 150, 3.5, 0], [78, 172, 4, 1], [132, 148, 3.2, 0], [188, 176, 3.8, 1], [230, 158, 3, 0],
+    [52, 216, 3.6, 1], [108, 228, 3, 0], [164, 210, 4, 1], [220, 230, 3.4, 0],
   ];
-  for (const [x, y, r, dim] of spots) paint(x, y, r, dim ? shade(star, -0.12) : star);
+  for (const [x, y, r, dim] of dots) dot(x, y, r, dim ? shade(star, -0.1) : star);
+  for (const [x, y, r] of [[58, 58, 8], [176, 64, 7], [100, 190, 8], [210, 200, 7]] as [number, number, number][]) {
+    star4(x, y, r, star);
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 2);
+  tex.repeat.set(1.35, 1.35);
   tex.needsUpdate = true;
   _starMaps.set(key, tex);
   return tex;
@@ -1011,7 +1022,23 @@ export function HeroHead({
         <LushLids wide={wide} />
       </group>
       {asleep ? <LushLids wide={wide} /> : null}
-      <LushBrows kind={mood.brows} girl={girl} hero={heroFace} color={heroFace ? "#a07834" /* Run 147z28: lighter gold (ref brows read blond).  Run 147z17: gold-brown from the ref brows (117,85,39), a touch lighter since ink renders darker */ : shade(look.hair ?? "#3a2416", -0.35)} eyeTop={0.074 * wide * eyeStyle.sy * (eyeMode === "wide" ? 1.08 : 1)} />
+      <LushBrows kind={look.bushyBrows ? "neutral" : mood.brows} girl={girl} hero={heroFace} color={heroFace ? "#a07834" /* Run 147z28: lighter gold (ref brows read blond).  Run 147z17: gold-brown from the ref brows (117,85,39), a touch lighter since ink renders darker */ : look.bushyBrows ? "#efeae0" : shade(look.hair ?? "#3a2416", -0.35)} eyeTop={0.074 * wide * eyeStyle.sy * (eyeMode === "wide" ? 1.08 : 1)} />
+      {look.bushyBrows && !asleep ? (
+        <group>
+          {([-1, 1] as const).map((sd) => (
+            <group key={`bb${sd}`}>
+              <mesh position={[sd * 0.10, 0.915, -0.255]} rotation={[0.2, sd * 0.18, sd * -0.12]} scale={[1.15, 0.7, 0.7]} castShadow>
+                <icosahedronGeometry args={[0.055, 1]} />
+                {lamb(shade("#f3efe6", -0.04), { kind: "hair" })}
+              </mesh>
+              <mesh position={[sd * 0.155, 0.905, -0.23]} rotation={[0.15, sd * 0.3, sd * -0.08]} scale={[0.85, 0.58, 0.6]} castShadow>
+                <icosahedronGeometry args={[0.04, 1]} />
+                {lamb(shade("#f3efe6", -0.1), { kind: "hair" })}
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ) : null}
       <LushMouth kind={mood.mouth} skin={heroFace ? look.skin : undefined} />
     </group>
   );
@@ -1381,35 +1408,35 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
           ))
         : null}
       {look.beardLong ? (
-        <group position={[0, 0.54, -0.18]}>
-          <mesh position={[-0.1, 0.0, 0.03]} scale={[0.58, 0.75, 0.5]} rotation={[0.1, 0.4, -0.15]} castShadow>
-            <icosahedronGeometry args={[0.13, 1]} />
-            {lamb(shade(color, -0.04), { kind: "hair", flat: true })}
-          </mesh>
-          <mesh position={[0.1, 0.0, 0.03]} scale={[0.58, 0.75, 0.5]} rotation={[0.1, -0.4, 0.15]} castShadow>
-            <icosahedronGeometry args={[0.13, 1]} />
-            {lamb(shade(color, -0.04), { kind: "hair", flat: true })}
-          </mesh>
-          <mesh position={[0, -0.12, 0]} scale={[1.08, 1.4, 0.88]} castShadow>
-            <icosahedronGeometry args={[0.17, 1]} />
-            {lamb(shade(color, -0.06), { kind: "hair", flat: true })}
-          </mesh>
-          <mesh position={[-0.07, -0.28, 0.04]} scale={[0.5, 1.05, 0.42]} rotation={[0.2, 0.3, -0.1]} castShadow>
-            <icosahedronGeometry args={[0.12, 1]} />
-            {lamb(shade(color, -0.1), { kind: "hair", flat: true })}
-          </mesh>
-          <mesh position={[0.07, -0.28, 0.04]} scale={[0.5, 1.05, 0.42]} rotation={[0.2, -0.3, 0.1]} castShadow>
-            <icosahedronGeometry args={[0.12, 1]} />
-            {lamb(shade(color, -0.1), { kind: "hair", flat: true })}
-          </mesh>
-          <mesh position={[0, -0.38, 0.02]} scale={[0.72, 1.5, 0.58]} rotation={[0.2, 0, 0]} castShadow>
-            <icosahedronGeometry args={[0.14, 1]} />
-            {lamb(shade(color, -0.12), { kind: "hair", flat: true })}
-          </mesh>
-          <mesh position={[0, -0.58, 0.04]} scale={[0.42, 1.25, 0.36]} rotation={[0.28, 0, 0]} castShadow>
-            <icosahedronGeometry args={[0.11, 0]} />
-            {lamb(shade(color, -0.16), { kind: "hair", flat: true })}
-          </mesh>
+        <group>
+          {([
+            // Soft off-white cloud: rounded lumps only (no stretched spikes). Cheeks and a small
+            // mustache leave the nose and eyes open; the mass hangs down over the belly.
+            [-0.13, 0.62, -0.20, 0.09, 1.05, 0.95, 1.0, -0.02],
+            [0.13, 0.62, -0.20, 0.09, 1.05, 0.95, 1.0, -0.02],
+            [-0.09, 0.58, -0.24, 0.075, 1.1, 0.9, 1.0, 0.04],
+            [0.09, 0.58, -0.24, 0.075, 1.1, 0.9, 1.0, 0.04],
+            [0.0, 0.655, -0.27, 0.055, 1.25, 0.7, 0.9, 0.0],
+            [0.0, 0.50, -0.23, 0.13, 1.2, 1.05, 1.15, -0.04],
+            [-0.11, 0.44, -0.20, 0.10, 1.1, 1.05, 1.0, 0.02],
+            [0.11, 0.44, -0.20, 0.10, 1.1, 1.05, 1.0, 0.02],
+            [0.0, 0.32, -0.22, 0.145, 1.25, 1.1, 1.2, -0.06],
+            [-0.12, 0.22, -0.18, 0.11, 1.15, 1.05, 1.05, 0.0],
+            [0.12, 0.22, -0.18, 0.11, 1.15, 1.05, 1.05, 0.0],
+            [0.0, 0.10, -0.21, 0.15, 1.3, 1.15, 1.25, -0.08],
+            [-0.10, -0.04, -0.17, 0.12, 1.15, 1.1, 1.05, 0.04],
+            [0.10, -0.04, -0.17, 0.12, 1.15, 1.1, 1.05, 0.04],
+            [0.0, -0.18, -0.20, 0.145, 1.25, 1.15, 1.2, -0.10],
+            [-0.08, -0.34, -0.16, 0.11, 1.15, 1.1, 1.05, 0.02],
+            [0.08, -0.34, -0.16, 0.11, 1.15, 1.1, 1.05, 0.02],
+            [0.0, -0.50, -0.18, 0.125, 1.2, 1.15, 1.15, -0.08],
+            [0.0, -0.64, -0.16, 0.10, 1.15, 1.05, 1.1, -0.12],
+          ] as [number, number, number, number, number, number, number, number][]).map(([x, y, z, r, sx, sy, sz, shadeAmt], i) => (
+            <mesh key={`bl${i}`} position={[x, y, z]} scale={[sx, sy, sz]} rotation={[0.12, i * 0.35, i % 2 ? 0.08 : -0.08]} castShadow>
+              <icosahedronGeometry args={[r, 2]} />
+              {lamb(shade("#f3efe6", shadeAmt), { kind: "hair" })}
+            </mesh>
+          ))}
         </group>
       ) : style === "beard" || look.beard ? (
         <mesh position={[0, 0.57, -0.17]} scale={[1.05, 0.85, 0.6]} castShadow>
@@ -1474,7 +1501,7 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
         </group>
       ) : null}
       {wizard ? (
-        <group position={[0, 1.14, 0.02]} rotation={[-0.12, 0.08, 0]} userData={{ noCamHit: true, noCamFade: true }}>
+        <group position={[0, 1.18, 0.01]} rotation={[-0.06, 0.05, 0]} userData={{ noCamHit: true, noCamFade: true }}>
           <mesh geometry={wizardHatGeo()} castShadow>
             {lamb("#ffffff", { kind: "cloth", flat: true, map: starClothMap(look.tunic ?? "#5b2d8c") })}
           </mesh>
@@ -1483,8 +1510,8 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
             {lamb("#c9a227", { kind: "metal", flat: true })}
           </mesh>
           {[[0.08, 0.22, 0.1], [-0.09, 0.38, 0.05], [0.05, 0.54, -0.06], [-0.04, 0.68, 0.03], [0.03, 0.78, 0.02]].map((p, i) => (
-            <mesh key={`hs${i}`} position={p as [number, number, number]} rotation={[0.4, i * 0.9, 0.2]} scale={0.7 + (i % 3) * 0.15}>
-              <octahedronGeometry args={[0.03, 0]} />
+            <mesh key={`hs${i}`} position={p as [number, number, number]}>
+              <icosahedronGeometry args={[0.016 + (i % 3) * 0.003, 1]} />
               <meshBasicMaterial color="#f3e6a8" toneMapped={false} />
             </mesh>
           ))}
@@ -1628,22 +1655,28 @@ export function NpcOutfit({
       ) : null}
       {kit === "cloak" || kit === "robe" || kit === "scholar" ? (
         <>
-          {panel("ck", kit === "scholar" ? "#3a4a68" : look.tunic, BACK, 3.8, 0.55, look.stars ? -0.55 : -0.42, 0.2, look.stars ? 0.5 : 0.42)}
-          {panel("cf", kit === "scholar" ? shade("#3a4a68", 0.1) : shade(look.tunic, 0.08), FRONT, 2.6, 0.35, look.stars ? -0.52 : -0.38, look.stars ? 0.26 : 0.22, look.stars ? 0.46 : 0.38)}
+          {panel("ck", kit === "scholar" ? "#3a4a68" : look.tunic, BACK, 3.8, 0.55, look.stars ? -0.58 : -0.42, 0.2, look.stars ? 0.56 : 0.42)}
+          {panel("cf", kit === "scholar" ? shade("#3a4a68", 0.1) : shade(look.tunic, 0.08), FRONT, 2.85, 0.35, look.stars ? -0.58 : -0.38, look.stars ? 0.30 : 0.22, look.stars ? 0.58 : 0.38)}
           {look.stars ? (
-            <mesh position={[0, 0.08, -0.16]} scale={[1.15, 0.85, 0.9]} castShadow>
-              <icosahedronGeometry args={[0.16, 1]} />
-              {lamb("#ffffff", { kind: "cloth", map: starMap })}
-            </mesh>
+            <>
+              <mesh position={[0, -0.02, -0.24]} scale={[1.55, 1.35, 1.5]} castShadow>
+                <icosahedronGeometry args={[0.22, 1]} />
+                {lamb("#ffffff", { kind: "cloth", map: starMap })}
+              </mesh>
+              <mesh position={[0, 0.16, -0.18]} scale={[1.2, 0.9, 1.15]} castShadow>
+                <icosahedronGeometry args={[0.15, 1]} />
+                {lamb("#ffffff", { kind: "cloth", map: starMap })}
+              </mesh>
+            </>
           ) : null}
           <mesh position={[0, 0.5, -0.13]}>
             <sphereGeometry args={[0.024, 8, 6]} />
             {lamb("#c9a227", { kind: "metal" })}
           </mesh>
           {look.stars
-            ? [[-0.12, 0.22, -0.24], [0.14, 0.02, -0.26], [0.0, -0.2, -0.28], [-0.16, -0.08, -0.22], [0.18, 0.28, -0.2]].map((p, i) => (
-                <mesh key={`rs${i}`} position={p as [number, number, number]} rotation={[0.3, i, 0.2]} scale={0.8 + (i % 3) * 0.15}>
-                  <octahedronGeometry args={[0.028, 0]} />
+            ? [[-0.12, 0.22, -0.30], [0.14, 0.02, -0.34], [0.0, -0.22, -0.36], [-0.16, -0.08, -0.28], [0.18, 0.28, -0.26]].map((p, i) => (
+                <mesh key={`rs${i}`} position={p as [number, number, number]}>
+                  <icosahedronGeometry args={[0.016 + (i % 3) * 0.003, 1]} />
                   <meshBasicMaterial color="#f3e6a8" toneMapped={false} />
                 </mesh>
               ))

@@ -898,6 +898,18 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
           <coneGeometry args={[0.024, 0.06, 5]} />
           {lamb(tone(skin, -0.04), { kind: "skin", flat: true })}
         </mesh>
+      ) : nose === "bulb" ? (
+        // Mossbeard: a distinct big round nose, different from the hero's faceted bridge and the tiny NPC button.
+        <group>
+          <mesh position={[bridge[0], bridge[1] - 0.02, bridge[2] - 0.01]} scale={[0.7, 0.9, 0.85]} castShadow>
+            <icosahedronGeometry args={[0.028, 1]} />
+            {lamb(tone(skin, -0.02), { kind: "skin" })}
+          </mesh>
+          <mesh position={[tip[0], tip[1] - 0.012, tip[2] - 0.028]} scale={[1.15, 0.95, 1.05]} castShadow>
+            <icosahedronGeometry args={[0.052, 1]} />
+            {lamb(tone(skin, -0.05), { kind: "skin" })}
+          </mesh>
+        </group>
       ) : (
         <mesh position={[tip[0], tip[1] - 0.006, tip[2] - 0.006]} scale={[1, 0.82, 0.78]} castShadow>
           <icosahedronGeometry args={[0.027, 0]} />
