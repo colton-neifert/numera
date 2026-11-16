@@ -11,6 +11,7 @@ import { inPathBlock } from "./wallPath";
 import { WildPondShore } from "./wildPond";
 import { FogCull } from "./fogCull";
 import { FieldFlowers, FieldRabbits, FarTower, FieldCaches } from "./fieldLife";
+import { FarDoor } from "./farDoorArt";
 import { LightBudget } from "./lightBudget";
 import { ShaderWarm } from "./shaderWarm";
 import { heightAt, fieldHeight, pondU, POND, WILD_POND, wildPondY, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids, standingInWater, moatRing, onStreamBridge } from "./field";
@@ -2265,6 +2266,7 @@ export function MeadowArt() {
         <FieldFlowers />
         <FieldRabbits />
         <FarTower />
+        <FarDoor /* run 235: the high door + hook ring (8-temple plan phase B) */ />
         <FieldCaches />
       </group>
       <GrottoRoom />

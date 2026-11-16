@@ -670,6 +670,7 @@ declare global {
       save?: () => void;
       resume?: (i?: number) => void;
       state?: () => Record<string, unknown>;
+      hookPeek?: () => { rings: string[]; aim: unknown };
     };
   }
 }

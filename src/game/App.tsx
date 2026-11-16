@@ -1,4 +1,5 @@
 import { bottleUse } from "./world3d/bottles";
+import { fieldRings, hookAim } from "./world3d/hookshot";
 import { dive } from "./world3d/gemDive";
 import { pinRun } from "./world3d/sledHill";
 import { jailState } from "./world3d/jailQuest";
@@ -119,6 +120,8 @@ export function GameApp() {
         enterSavedPlace();
       },
       state: () => useGame.getState() as unknown as Record<string, unknown>,
+      // Run 235: QA peek at the Field hook rings (Far Tower high door) and the current hook aim.
+      hookPeek: () => ({ rings: fieldRings().map((r) => r.id), aim: hookAim() }),
     };
     return () => {
       window.removeEventListener("pointerdown", unlock);

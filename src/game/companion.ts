@@ -129,10 +129,14 @@ const HELP: Record<string, string> = {
 };
 
 const HELP_RX: [RegExp, (m: RegExpMatchArray) => string][] = [
+  // Run 235 Far Tower high door (farDoor.ts farDoorNearHint): the gold ring for the grappling hook.
+  [/^(A gold ring shines up by a high door!.*|A door, way up high, with a gold ring above it\..*|The high door(?:\. Hook| is up there).*)$/, (m) => m[1]!],
   [/^You learned (.+?)\. (.+)$/, (m) => `You learned ${m[1]}! ${m[2]}`],
   [/^Room (\d+)\. Stairs on the right, then a landing, then left\.$/, (m) => `Your room is ${m[1]}. Take the stairs on the right, then go left.`],
 ];
 const ACT_RX: [RegExp, (m: RegExpMatchArray) => string][] = [
+  // Run 235 Far Tower high door (farDoor.ts farDoorLines): what the lock marks mean, after the hook cutscene.
+  [/^(The high door (?:has \d+ marks|swings open).*)$/, (m) => m[1]!],
   [/^(\d+) more\.$/, (m) => `${m[1]} more!`],
   // Brief 20 phase 3: Ash's friendly blocker at the edge of Oakstead and his shield gift (townKit.ts, AshHall).
   [/^(Ash: (?:Whoa, .+! Not without a sword AND a shield|A shield and no sword|Not without a shield|And a shield\.|Good spin\. Here, your shield).*)$/, (m) => m[1]!],

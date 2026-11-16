@@ -35,6 +35,24 @@ export const hookMovers = {
  * Brief 20 phase 9d: hook targets inside a temple (the Reed Crypt's gold rings). A temple room mounts them; while
  * the hero is in a temple the field's trees and rocks (same x/z, other realm) are ignored.
  */
+/**
+ * Run 235: hook rings out in the Field (the Far Tower's high door ring). A hit calls onHit (no pull, the chain comes
+ * back); the owner starts its own cutscene. `y` is the ring's real height so the laser points up at it.
+ */
+export type FieldRing = { id: string; x: number; z: number; y: number; r: number; onHit: () => void };
+const fieldRingSets = new Map<string, FieldRing>();
+export function setFieldRing(ring: FieldRing | null, id?: string) {
+  if (ring) fieldRingSets.set(ring.id, ring);
+  else if (id) fieldRingSets.delete(id);
+}
+export function fieldRings(): FieldRing[] {
+  return [...fieldRingSets.values()];
+}
+const RING_PREFIX = "ring:";
+function fieldRingFor(mover: string | null | undefined): FieldRing | null {
+  if (!mover || !mover.startsWith(RING_PREFIX)) return null;
+  return fieldRingSets.get(mover.slice(RING_PREFIX.length)) ?? null;
+}
 const templeHookSets = new Map<string, { x: number; z: number }[]>();
 let templeHooks: { x: number; z: number }[] = [];
 /** Each temple room registers its rings under its own key (null removes them). */
@@ -54,6 +72,7 @@ function solidsNear(x: number, z: number): Circle[] {
     return out;
   }
   const near = (c: { x: number; z: number }) => Math.abs(c.x - x) < HOOK_RANGE + 4 && Math.abs(c.z - z) < HOOK_RANGE + 4;
+  for (const r of fieldRingSets.values()) if (near(r)) out.push({ x: r.x, z: r.z, r: r.r, wood: false, mover: RING_PREFIX + r.id });
   for (const [k, list] of treeSolids) {
     const wood = WOOD_KEYS.includes(k);
     for (const t of list) if (near(t)) out.push({ x: t.x, z: t.z, r: Math.max(0.25, t.r), wood });
@@ -70,6 +89,7 @@ export function hookAim(): { x: number; z: number; d: number; wood: boolean; foe
   const lk = live.lock as { x?: number; z?: number } | null;
   if (lk && typeof lk.x === "number" && typeof lk.z === "number") yaw = Math.atan2(-(lk.x - live.x), -(lk.z - live.z));
   else if (live.dungeon || hookMovers.list.length) yaw = ringAssist(yaw, live.x, live.z, [...templeHooks, ...hookMovers.list]);
+  else if (fieldRingSets.size) yaw = ringAssist(yaw, live.x, live.z, [...fieldRingSets.values()]); // run 235: iPad-friendly aim
   const fx = -Math.sin(yaw);
   const fz = -Math.cos(yaw);
   let best = HOOK_RANGE;
@@ -140,7 +160,13 @@ export function tickHook(dt: number): string | null {
   if (h.phase === "out") {
     h.tip = Math.min(h.d, h.tip + dt * 34);
     if (h.tip >= h.d) {
-      if (h.mover) {
+      const fr = fieldRingFor(h.mover);
+      if (fr) {
+        // run 235: a Field ring (Far Tower high door): its owner takes over (cutscene), the chain comes back.
+        h.phase = "back";
+        sfx.material("metal", true);
+        fr.onHit();
+      } else if (h.mover) {
         // phase 10: Brinecoil shell rings — pop, then come back (no pull)
         hookMovers.onHit?.(h.mover);
         h.phase = "back";
@@ -202,7 +228,7 @@ export function HookFx() {
     const span = (mesh: THREE.Object3D, x1: number, z1: number, len: number) => {
       const full = Math.hypot(x1 - live.x, z1 - live.z) || 1;
       const u = Math.min(1, len / full);
-      const y1 = heightAt(x1, z1) + AIM_Y;
+      const y1 = fieldRingFor(h?.mover)?.y ?? heightAt(x1, z1) + AIM_Y;
       v.set((x1 - live.x) * u, (y1 - y0) * u, (z1 - live.z) * u);
       const l = v.length();
       mesh.position.set(live.x + v.x * 0.5, y0 + v.y * 0.5, live.z + v.z * 0.5);
@@ -226,7 +252,7 @@ export function HookFx() {
           const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
           from.set(live.x + fx * 0.55, live.y + AIM_Y + 0.12, live.z + fz * 0.55);
         }
-        const y1 = heightAt(a.x, a.z) + AIM_Y;
+        const y1 = fieldRingFor(a.mover)?.y ?? heightAt(a.x, a.z) + AIM_Y; // run 235: aim up at a high Field ring
         v.set(a.x - from.x, y1 - from.y, a.z - from.z);
         const l = v.length();
         if (l > 0.05) {
