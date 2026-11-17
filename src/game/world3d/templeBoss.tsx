@@ -8,12 +8,14 @@ import type { MutableRefObject } from "react";
 import type { FangPose, FighterAct } from "./n64";
 import { MossyBeetle, BEETLE_NAME, BEETLE_TIP } from "./beetle";
 import { GiantCrab, CRAB_NAME, CRAB_TIP } from "./crab";
+import { MountainYeti, YETI_NAME, YETI_TIP } from "./yeti";
 import { SillySkeletonKing, SKELETON_NAME, SKELETON_TIP } from "./skeletonKing";
 
 export const TEMPLE_BOSS_BODY: Record<string, { name: string; tip: string }> = {
   grove: { name: BEETLE_NAME, tip: BEETLE_TIP },
   lake: { name: CRAB_NAME, tip: CRAB_TIP },
   grave: { name: SKELETON_NAME, tip: SKELETON_TIP },
+  ridge: { name: YETI_NAME, tip: YETI_TIP },
 };
 
 /** True when this foe is a temple's special warden. */
@@ -27,5 +29,6 @@ export function templeBossName(worldId: string) {
 export function TempleBossBody({ worldId, seed, poseRef, act }: { worldId: string; seed: number; poseRef: MutableRefObject<FangPose>; act?: FighterAct }) {
   if (worldId === "lake") return <GiantCrab seed={seed} poseRef={poseRef} act={act} />;
   if (worldId === "grave") return <SillySkeletonKing seed={seed} poseRef={poseRef} act={act} />;
+  if (worldId === "ridge") return <MountainYeti seed={seed} poseRef={poseRef} act={act} />;
   return <MossyBeetle seed={seed} poseRef={poseRef} act={act} />;
 }

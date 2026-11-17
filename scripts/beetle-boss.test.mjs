@@ -48,3 +48,12 @@ test("crab has eight legs; skeleton king is bloodless and silly (crown, jaw, sce
   assert.match(skel, /tired = now === "sit"/);
   assert.match(skel, /rotation=\{\[0, Math\.PI, 0\]\}/);
 });
+
+const yeti = readFileSync("src/game/world3d/yeti.tsx", "utf8");
+test("High Ridge's boss is the Mountain Yeti (bloodless, roars for the tell, plops down when tired)", () => {
+  assert.match(reg, /ridge: \{ name: YETI_NAME/);
+  assert.match(yeti, /YETI_NAME = "Mountain Yeti"/);
+  assert.match(yeti, /tired = now === "sit"/);
+  assert.match(yeti, /rotation=\{\[0, Math\.PI, 0\]\}/);
+  assert.match(yeti, /horn/i);
+});
