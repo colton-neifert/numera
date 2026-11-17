@@ -57,3 +57,12 @@ test("High Ridge's boss is the Mountain Yeti (bloodless, roars for the tell, plo
   assert.match(yeti, /rotation=\{\[0, Math\.PI, 0\]\}/);
   assert.match(yeti, /horn/i);
 });
+
+const owl = readFileSync("src/game/world3d/clockOwl.tsx", "utf8");
+test("Clock Tower's boss is the Giant Robot Owl (clockwork, clock-face eyes, winds down when tired)", () => {
+  assert.match(reg, /spire: \{ name: OWL_NAME/);
+  assert.match(owl, /OWL_NAME = "Giant Robot Owl"/);
+  assert.match(owl, /clock-face eyes/);
+  assert.match(owl, /tired = now === "sit"/);
+  assert.match(owl, /rotation=\{\[0, Math\.PI, 0\]\}/);
+});
