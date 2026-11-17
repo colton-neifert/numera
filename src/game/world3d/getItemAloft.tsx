@@ -1,3 +1,4 @@
+import { AloftFlippers } from "./flipperModel";
 import { ShinySword, NightfallSword, WizardStaff, GoldCrown } from "./treasureModels";
 import { HookModel } from "./hookshot";
 import { useRef, useState } from "react";
@@ -308,6 +309,7 @@ function Model({ id }: { id: string }) {
     case "boom": return <HeroBoom scale={0.6} />;
     case "bombs": return <AloftBomb />;
     case "lantern": return <AloftLantern />;
+    case "flippers": return <AloftFlippers />;
     case "tonic": return <AloftTonic />;
     case "fish": return <AloftFish />;
     case "pole": return <AloftPole />;

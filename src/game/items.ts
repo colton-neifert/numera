@@ -2,7 +2,7 @@ import { playFanfare } from "./audio";
 import { useGame } from "./store";
 import { live } from "./world3d/live";
 
-export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic" | "waterSuit" | "heatSuit" | "lantern" | "hook" | "shield" | "treasure" | "shiny" | "nightfall" | "staff" | "crown";
+export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic" | "waterSuit" | "heatSuit" | "lantern" | "hook" | "shield" | "treasure" | "shiny" | "nightfall" | "staff" | "crown" | "flippers";
 
 export const GETS: Record<GetId, { title: string; blurb: string }> = {
   waterSuit: { title: "You got the Water Suit!", blurb: "Blue-green scales. Swim as deep and as long as you like." },
@@ -41,6 +41,7 @@ export const GETS: Record<GetId, { title: string; blurb: string }> = {
   nightfall: { title: "You got Nightfall!", blurb: "A big black two-handed sword. Twice the damage, but heavy and slow, like an axe." },
   staff: { title: "You got the First Wizard’s Staff!", blurb: "Made by the first wizards. While it is in your pack, it slowly heals you." },
   crown: { title: "You got the Golden Crown!", blurb: "It just looks fancy. Wear it or take it off from your backpack." },
+  flippers: { title: "You got the Swim Flippers!", blurb: "Swim faster. In deep water, hold the dive button to sink all the way to the bottom." },
   tonic: { title: "You got Nana’s Drink!", blurb: "Drink it from the backpack. Every heart fills. Nana refills it for ten rupees." },
 };
 
@@ -53,7 +54,7 @@ export function revealItem(id: GetId, fromChest = false): boolean {
   else if (id === "ruby") playFanfare("fire");
   else if (id === "sapphire") playFanfare("water");
   else if (id === "treasure" || id === "shiny" || id === "nightfall" || id === "staff" || id === "crown") playFanfare("full");
-  else if (id === "sword" || id === "shield" || id === "bow" || id === "boom" || id === "bombs" || id === "ocarina" || id === "container" || id === "horse" || id === "key") playFanfare("full");
+  else if (id === "sword" || id === "shield" || id === "bow" || id === "boom" || id === "bombs" || id === "ocarina" || id === "flippers" || id === "container" || id === "horse" || id === "key") playFanfare("full");
   else playFanfare("short");
   return true;
 }

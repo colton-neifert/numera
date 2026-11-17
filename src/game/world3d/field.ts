@@ -1388,6 +1388,20 @@ export function pondBedY(x: number, z: number) {
   return pondBasin(x, z, POND_FULL_Y + 8);
 }
 
+/**
+ * Run 249: since Run 226 dug the woods lake 3.6 m deep, the swimmer used to sit on its bed under the water
+ * (the swim floor was the old 0.22 m water line). Where the water here is deeper than this, he swims at the
+ * surface instead. Returns the surface height, or null when he is not in deep woods-lake water.
+ */
+export const MAIN_SWIM_DEPTH = 1.1;
+/** The swimmer's feet sit this far under the surface (the swim pose lifts him 0.55-0.85 m): waist-deep at the water line. */
+export const MAIN_SWIM_SINK = 1.0;
+export function mainPondSwimY(x: number, z: number): number | null {
+  if (!inMainPondBasin(x, z)) return null;
+  const s = pondSurfaceY();
+  return s - pondBedY(x, z) > MAIN_SWIM_DEPTH ? s : null;
+}
+
 /** The pond's short outlet ditch (TOWN_DRAIN in lush/waterRuns). */
 export function nearTownDrain(x: number, z: number) {
   // Segments: (-94,-174) -> (-86,-168) -> (-80,-164). Keep in sync with waterRuns.

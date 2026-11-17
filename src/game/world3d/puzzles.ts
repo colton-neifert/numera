@@ -22,7 +22,7 @@ export type ChestSpot = {
   z: number;
   need: "key" | "plates" | "none" | "lock" | "climb";
   coins: number;
-  item?: "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "heart" | "compass" | "hook";
+  item?: "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "heart" | "compass" | "hook" | "flippers";
   /** Brief 20 phase 9e: a temple chest standing on a raised ledge (its floor height; default 0). */
   y?: number;
 };
@@ -31,7 +31,7 @@ export type MuralSpot = { x: number; z: number; yaw: number; colors: string[]; c
 export type PadSpot = { id: string; x: number; z: number; n: number; color?: string };
 export type TorchSpot = { id: string; x: number; z: number; color?: string };
 
-const BIG_LOOT = new Set(["sword", "axe", "ocarina", "bow", "sling", "boom", "bombs", "compass", "hook", "hammer", "windcutter"]); // Run 154: weapons come from big chests
+const BIG_LOOT = new Set(["sword", "axe", "ocarina", "bow", "sling", "boom", "bombs", "compass", "hook", "hammer", "windcutter", "flippers"]); // Run 154: weapons come from big chests
 
 export function chestTier(ch: { item?: string; coins?: number }): "big" | "small" {
   return ch.item && BIG_LOOT.has(ch.item) ? "big" : "small";
@@ -437,7 +437,8 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     switches: [{ id: "ls", x: -22.4, z: roomZ(1) }],
     doors: doorsFor("l", "plates"),
     keys: [{ id: "lk", x: 22.4, z: roomZ(2), need: "switch" }],
-    chests: prizeChests("l", 0, "boom"),
+    // Run 249: Payton's Blue Lake tool, the Swim Flippers, in a big chest on the west side of room 6 (flippers.ts).
+    chests: [...prizeChests("l", 0, "boom"), { id: "lfl", x: -18.2, z: roomZ(6), need: "none", coins: 0, item: "flippers" }],
     pads: [
       { id: "lpd0", x: -12.2, z: roomZ(3) + 4, n: 1, color: "#c9a227" },
       { id: "lpd1", x: -4.2, z: roomZ(3) + 4, n: 2, color: "#2a6ad8" },

@@ -326,6 +326,19 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="44,50 52,50 52,60 44,60" fill="#c9a227"/>
     `,
   },
+  flippers: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="14,20 36,14 42,40 40,84 28,90 10,84 8,40" fill="#1a7a8a"/>
+      <polygon points="18,24 32,20 36,40 34,80 26,84 14,80 13,42" fill="#2fb6c8"/>
+      <polygon points="20,44 30,42 31,78 21,78" fill="#7ae0ea"/>
+      <polygon points="14,20 36,14 38,26 16,30" fill="#e8c040"/>
+      <polygon points="60,14 82,20 88,40 86,84 68,90 56,84 54,40" fill="#1a7a8a"/>
+      <polygon points="64,20 78,24 83,42 82,80 70,84 62,80 60,40" fill="#2fb6c8"/>
+      <polygon points="66,42 76,44 75,78 65,78" fill="#7ae0ea"/>
+      <polygon points="60,14 82,20 80,30 58,26" fill="#e8c040"/>
+    `,
+  },
   lantern: {
     bg: "#2a2218",
     draw: `

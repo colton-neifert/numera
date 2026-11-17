@@ -69,6 +69,7 @@ export type PackId =
   | "rock"
   | "rupee"
   | "lantern"
+  | "flippers"
   | "waterSuit"
   | "heatSuit"
   | "bottle"
@@ -283,6 +284,13 @@ function useOwned(): PackEntry[] {
       id: "lantern",
       name: "Lantern",
       blurb: "Hangs on your hip. It lights up by itself in dark places.",
+      action: "info",
+    });
+  if ((g.quests?.flippers ?? 0) >= 1)
+    list.push({
+      id: "flippers",
+      name: "Swim Flippers",
+      blurb: "You put them on by yourself in the water. Swim faster. In deep water, hold the dive button to sink to the bottom.",
       action: "info",
     });
   {

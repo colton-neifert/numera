@@ -1,3 +1,4 @@
+import { SunkenChest } from "./sunkenChest";
 import { lamb } from "./mats";
 import { rockGeo } from "./rockMat";
 import { ChestAppear } from "./chestAppear";
@@ -103,6 +104,7 @@ export function HiddenSecrets({ worldId }: { worldId: WorldId }) {
       {worldId === "meadow" ? <QuestPlay /> : null}
       {worldId === "meadow" ? <SavePlay /> : null}
       {worldId === "meadow" ? <FishPlay /> : null}
+      {worldId === "meadow" ? <SunkenChest /> : null /* Run 249: the deep-dive chest (Swim Flippers) */}
       {/* peoplePlay.tsx as a whole is not mounted; only the keep crack wall (Brief 5/6 §16) is wired in. */}
       {worldId === "meadow" ? <CrackWall /> : null}
       {worldId === "marsh" ? <MarshReedHeart /> : null}

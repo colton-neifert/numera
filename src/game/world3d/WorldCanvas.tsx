@@ -1,3 +1,4 @@
+import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
 import { payOnce } from "./discovery";
 import { MAIL_UI } from "../features";
 import { Dollhouse } from "./dollhouse";
@@ -91,7 +92,7 @@ import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind
 import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
-import { heightAt, pondU, pondWetU, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, moatGate, vPull } from "./field";
+import { heightAt, pondU, pondWetU, mainPondSwimY, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, moatGate, vPull } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import {
@@ -912,6 +913,16 @@ function grantChestItem(item: string | undefined, coins: number, chestId?: strin
     } else {
       g.setQuest("hook", 1);
       revealItem("hook", true);
+    }
+  } else if (item === "flippers") {
+    // Run 249: Blue Lake's Swim Flippers (quests.flippers). A save that has them gets rupees instead.
+    if (hasFlippers(g.quests)) {
+      g.addCoins(OWNED_CHEST_RUPEES);
+      revealItem("coin", true);
+    } else {
+      g.setQuest(FLIPPERS_QUEST, 1);
+      revealItem("flippers", true);
+      live.hint = "Swim Flippers! Swim faster. In deep water, hold the dive button to sink to the bottom.";
     }
   } else if (item === "compass") {
     g.grantCompass();
@@ -2053,6 +2064,10 @@ function Player({
   const gripStow = useRef(false);
   const pushPauseUntil = useRef(-99);
   const swimSplashCd = useRef(0);
+  const diveDepth = useRef(0); // Run 249: metres below the swim height (Swim Flippers dive deep)
+  const swimSurf = useRef<number | null>(null);
+  const wasSwimDeep = useRef(false);
+  const flipHinted = useRef(false);
   const wasHome = useRef(true);
   const homeFor = useRef(0);
   const innKnocks = useRef(0);
@@ -3265,7 +3280,7 @@ function Player({
       }
       if (chargeCrawl) speedMag = Math.min(speedMag, 1.4);
       if ((live.potionFastUntil ?? 0) > performance.now()) speedMag *= 1.45;
-      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 : 1) * guard; // swimming ran at full sprint speed
+      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 * swimSpeedMul(hasFlippers(useGame.getState().quests)) : 1) * guard; // swimming ran at full sprint speed
       // smoother on foot (was 62 stop / 82 go: near-instant); exp(-dt*k) keeps it frame-rate independent
       const accel = ice ? 8 : wading ? 18 : Math.abs(drive) < 0.04 ? 30 : 22;
       if (live.mounted) {
@@ -3716,7 +3731,11 @@ function Player({
       // Brief 20 phase 9a: the Reed Crypt's pools are swimmable too.
       // (Down at the water only: a hero standing on a raft just over the surface is not swimming.)
       const poolSwim = worldId === "marsh" && live.dungeon && inMarshPool(live.x, live.z) && live.y < POOL_SURF - 0.15;
-      live.swim = (wet > 0.62 || inMoat || poolSwim) && !live.house && !live.mounted;
+      // Run 249: in the deep woods lake he swims at the surface (mainPondSwimY), not along the bed.
+      const mainSwim = worldId === "meadow" && !live.dungeon && !live.house ? mainPondSwimY(live.x, live.z) : null;
+      const inMainLake = worldId === "meadow" && !live.dungeon && !live.house && inMainPondBasin(live.x, live.z);
+      swimSurf.current = mainSwim;
+      live.swim = ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted;
       // Wading in off the bank used to switch to swimming silently (only a fall splashed). Splash and ring once
       // on the way in, with a cooldown so bobbing at the edge doesn't machine-gun it.
       swimSplashCd.current = Math.max(0, swimSplashCd.current - dt);
@@ -3875,7 +3894,7 @@ function Player({
           ground = Math.min(ground, live.y);
         } else if (ct > 0) ground = Math.max(ground, ct);
       }
-      if (live.grounded && !live.ledge && !live.climbing && !live.zipping && !live.mounted && !live.house && !live.grottoPop && !live.springPop && ground - live.y > 0.85 && Number.isFinite(lastGood.current.x)) {
+      if (live.grounded && !live.ledge && !live.climbing && !live.zipping && !live.mounted && !live.house && !live.grottoPop && !live.springPop && diveDepth.current < 0.3 && ground - live.y > 0.85 && Number.isFinite(lastGood.current.x)) {
         live.x = lastGood.current.x;
         live.z = lastGood.current.z;
         live.speed *= 0.3;
@@ -4016,7 +4035,25 @@ function Player({
         live.y += vy.current * dt;
         // A NaN ground (a lift or trap helper returning NaN) made "y <= floor" never true: the hero fell forever
         // with a finite y, which the position guard can't see. Fall back to bare terrain, then the last good y.
-        const floor0 = live.swim ? Math.max(ground, live.dungeon && worldId === "marsh" ? POOL_SURF - 0.62 : 0.22) : ground;
+        // Run 249 SWIM_FLIPPERS: with the Blue Lake flippers, holding dive sinks him toward the bed (smooth, both ways).
+        const swimBase = swimSurf.current != null ? swimSurf.current - MAIN_SWIM_SINK : 0.22;
+        {
+          const flip = hasFlippers(useGame.getState().quests);
+          const open = live.swim && !live.dungeon && !live.house;
+          // Swimming in from the shallows (or bobbing up after a walk on the bed) rises smoothly instead of popping.
+          if (open && !wasSwimDeep.current && swimBase - live.y > 0.1) diveDepth.current = Math.min(swimBase - live.y, Math.max(0, swimBase - terrain));
+          wasSwimDeep.current = open;
+          diveDepth.current = open ? stepDiveDepth(diveDepth.current, dt, live.under, flip, swimBase - terrain) : 0;
+          if (open && live.under && !flip && !flipHinted.current && swimBase - terrain > 2.2) {
+            flipHinted.current = true;
+            live.hint = "You can only dip under. Flippers would let you dive deep.";
+          }
+        }
+        const floor0 = live.swim
+          ? diveDepth.current > 0.001
+            ? Math.max(terrain + 0.3, swimBase - diveDepth.current)
+            : Math.max(ground, live.dungeon && worldId === "marsh" ? POOL_SURF - 0.62 : swimBase)
+          : ground;
         const floor = Number.isFinite(floor0) ? floor0 : Number.isFinite(heightAt(live.x, live.z)) ? heightAt(live.x, live.z) : lastGood.current.y;
         if (live.y <= floor) {
           if (!live.grounded && vy.current < -2 && sink > -0.5) {
@@ -5294,7 +5331,9 @@ function Player({
     if (live.swim && !live.dungeon) {
       // Diving (diveU→1): drop the eye under the surface just behind and above the hero, and pull in a little.
       const u = live.diveU;
-      desired.y = Math.max(desired.y, live.y + 0.95) * (1 - u) + (live.y + 0.42) * u;
+      // Run 249: in the woods lake he floats waist-deep (feet MAIN_SWIM_SINK under), so keep the eye over the surface.
+      const eyeMin = swimSurf.current != null ? Math.max(live.y + 0.95, swimSurf.current + 0.6) : live.y + 0.95;
+      desired.y = Math.max(desired.y, eyeMin) * (1 - u) + (live.y + 0.42 + (swimSurf.current != null ? 0.55 : 0)) * u;
       if (u > 0.01) {
         desired.x = live.x + (desired.x - live.x) * (1 - u * 0.35);
         desired.z = live.z + (desired.z - live.z) * (1 - u * 0.35);

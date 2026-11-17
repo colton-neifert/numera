@@ -1,5 +1,7 @@
+import { HeroFlippers } from "./flipperModel";
 import { useGLTF } from "@react-three/drei";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { createPortal } from "@react-three/fiber";
+import { Fragment, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { RefObject } from "react";
@@ -152,6 +154,20 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
     return list;
   }, [skinnedRoot]);
 
+  // Run 249: Swim Flippers ride on the skinned foot bones (the boot anchors sit where the rest pose had them, not
+  // where the skinned feet end up). The child group undoes the bone's rest rotation so the fin is in the anchor's
+  // frame (toe = -z, sole down), and its scale undoes the armature's scale.
+  const footMounts = useMemo(() => {
+    skinnedRoot.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    return rig
+      .filter((x) => x.refKey === "lBoot" || x.refKey === "rBoot")
+      .map((x) => {
+        x.bone.getWorldScale(v);
+        return { bone: x.bone, key: x.refKey as string, inv: x.restRel.clone().invert(), s: 1 / (v.x || 1) };
+      });
+  }, [rig, skinnedRoot]);
+
   useLayoutEffect(() => {
     const qA = new THREE.Quaternion();
     const rootQ = new THREE.Quaternion();
@@ -193,6 +209,16 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
         <group ref={refs.bodyLift} position={[0, 0.04, 0]}>
           {/* Continuous skinned body; armature driven by the anchors below. */}
           <primitive object={skinnedRoot} />
+          {footMounts.map((f) => (
+            <Fragment key={f.key}>
+              {createPortal(
+                <group quaternion={f.inv} scale={f.s}>
+                  <HeroFlippers />
+                </group>,
+                f.bone,
+              )}
+            </Fragment>
+          ))}
           <group ref={refs.torso} name="heroTorso">
             <group ref={refs.chest} name="heroChest" />
             <group ref={refs.head} name="heroHead">
