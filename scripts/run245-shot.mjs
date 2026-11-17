@@ -20,13 +20,14 @@ console.log("boss", JSON.stringify(boss));
 await page.addStyleTag({ content: `body *:not(canvas):not(:has(canvas)) { opacity: 0 !important; }` });
 await page.evaluate(([x, z]) => { const l = window.__gameTest.live(); l.god = true; l.warpTo = { x, z }; }, [boss.x, boss.z + 7]);
 await page.waitForTimeout(2500);
+await page.evaluate((v) => { window.__ly = v; }, parseFloat(process.env.LY || "0.7"));
 for (let i = 0; i < 6; i++) {
   const s = await page.evaluate((id) => {
     const l = window.__gameTest.live(); const p = l.foeTrack[id]; if (!p) return null;
     const dx = p.x - l.x, dz = p.z - l.z; const d = Math.hypot(dx, dz) || 1;
     // camera 5.5 m off to the side and a little behind the hero, looking at the beetle
     const sx = dz / d, sz = -dx / d;
-    l.shotCam = { x: p.x - dx / d * 8.5 + sx * 3.0, y: 2.8, z: p.z - dz / d * 8.5 + sz * 3.0, lx: p.x, ly: 0.7, lz: p.z };
+    l.shotCam = { x: p.x - dx / d * 8.5 + sx * 3.0, y: 3.2, z: p.z - dz / d * 8.5 + sz * 3.0, lx: p.x, ly: window.__ly, lz: p.z };
     l.yaw = Math.atan2(-dx, -dz);
     return { p, hp: l.foeHp[id], title: l.bossTitle };
   }, boss.id);

@@ -27,3 +27,24 @@ test("only the grove warden is swapped; the fight rules and other temples are un
   assert.match(canvas, /noteFoe\(`boss-\$\{worldId\}`/);
   assert.match(companion, /noteFoe\(kind: string, tipOverride\?: string\)/);
 });
+
+const reg = readFileSync("src/game/world3d/templeBoss.tsx", "utf8");
+const crab = readFileSync("src/game/world3d/crab.tsx", "utf8");
+const skel = readFileSync("src/game/world3d/skeletonKing.tsx", "utf8");
+
+test("temple boss registry: grove beetle, lake crab, grave skeleton king; other temples keep their own bosses", () => {
+  assert.match(reg, /grove: \{ name: BEETLE_NAME/);
+  assert.match(reg, /lake: \{ name: CRAB_NAME/);
+  assert.match(reg, /grave: \{ name: SKELETON_NAME/);
+  assert.doesNotMatch(reg, /cavern: \{|marsh: \{|crater: \{/);
+  assert.match(crab, /CRAB_NAME = "Giant Crab"/);
+  assert.match(skel, /SKELETON_NAME = "Silly Skeleton King"/);
+});
+
+test("crab has eight legs; skeleton king is bloodless and silly (crown, jaw, scepter, flops when tired)", () => {
+  assert.match(crab, /LEG_Z = \[0\.5, 0\.17, -0\.17, -0\.5\]/);
+  assert.match(crab, /rotation=\{\[0, Math\.PI, 0\]\}/);
+  assert.match(skel, /too-small gold crown/);
+  assert.match(skel, /tired = now === "sit"/);
+  assert.match(skel, /rotation=\{\[0, Math\.PI, 0\]\}/);
+});
