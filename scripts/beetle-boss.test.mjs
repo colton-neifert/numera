@@ -21,9 +21,9 @@ test("the beetle has six legs, a pop-open shell for the tell, and a tired pose",
 });
 
 test("only the grove warden is swapped; the fight rules and other temples are untouched", () => {
-  assert.match(canvas, /isBeetleBoss\(worldId, spot\.kind\) \? \(\s*<MossyBeetle/);
+  assert.match(canvas, /isTempleBoss\(worldId, spot\.kind\) \? \(\s*<TempleBossBody/);
   assert.match(canvas, /<N64Foe kind=\{spot\.kind\}/);
-  assert.match(canvas, /BEETLE_NAME : "The Hollow Warden"/);
-  assert.match(canvas, /noteFoe\("beetle", BEETLE_TIP\)/);
+  assert.match(canvas, /templeBossName\(worldId\) : "The Hollow Warden"/);
+  assert.match(canvas, /noteFoe\(`boss-\$\{worldId\}`/);
   assert.match(companion, /noteFoe\(kind: string, tipOverride\?: string\)/);
 });

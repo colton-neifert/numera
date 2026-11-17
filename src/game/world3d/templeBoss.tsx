@@ -1,0 +1,28 @@
+/**
+ * Run 246: which bespoke body a temple's last-room warden wears (Payton's boss list, docs/temple-plan.md).
+ * Every one of these rides the shared warden fight rules in WorldCanvas (FoeBody); only body, title and tip change.
+ * Only the generic wardens are swapped (grove, lake, ...). Sun Hollow, Reed Crypt and Cinder Pit keep their own
+ * hand-built bosses until Payton decides about them.
+ */
+import type { MutableRefObject } from "react";
+import type { FangPose, FighterAct } from "./n64";
+import { MossyBeetle, BEETLE_NAME, BEETLE_TIP } from "./beetle";
+import { GiantCrab, CRAB_NAME, CRAB_TIP } from "./crab";
+
+export const TEMPLE_BOSS_BODY: Record<string, { name: string; tip: string }> = {
+  grove: { name: BEETLE_NAME, tip: BEETLE_TIP },
+  lake: { name: CRAB_NAME, tip: CRAB_TIP },
+};
+
+/** True when this foe is a temple's special warden. */
+export function isTempleBoss(worldId: string, kind: string) {
+  return kind === "warden" && worldId in TEMPLE_BOSS_BODY;
+}
+export function templeBossName(worldId: string) {
+  return TEMPLE_BOSS_BODY[worldId]?.name ?? "The Hollow Warden";
+}
+
+export function TempleBossBody({ worldId, seed, poseRef, act }: { worldId: string; seed: number; poseRef: MutableRefObject<FangPose>; act?: FighterAct }) {
+  if (worldId === "lake") return <GiantCrab seed={seed} poseRef={poseRef} act={act} />;
+  return <MossyBeetle seed={seed} poseRef={poseRef} act={act} />;
+}

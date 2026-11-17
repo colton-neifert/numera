@@ -13,9 +13,9 @@ await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 30
 await page.evaluate(() => window.__gameTest.boot());
 await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest, null, { timeout: 90000 });
 await page.waitForTimeout(2000);
-await page.evaluate(() => window.__gameTest.enter("grove"));
+await page.evaluate((w) => window.__gameTest.enter(w), process.argv[3] || "grove");
 await page.waitForTimeout(7000);
-const boss = await page.evaluate(async () => { const F = await import("/src/game/world3d/field.ts"); return F.fieldActors("grove").enemies.find((e) => /warden/.test(e.kind)); });
+const boss = await page.evaluate(async (w) => { const F = await import("/src/game/world3d/field.ts"); return F.fieldActors(w).enemies.find((e) => /warden/.test(e.kind)); }, process.argv[3] || "grove");
 console.log("boss", JSON.stringify(boss));
 await page.addStyleTag({ content: `body *:not(canvas):not(:has(canvas)) { opacity: 0 !important; }` });
 await page.evaluate(([x, z]) => { const l = window.__gameTest.live(); l.god = true; l.warpTo = { x, z }; }, [boss.x, boss.z + 7]);

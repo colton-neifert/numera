@@ -209,7 +209,7 @@ import { Terraces, terraceLift, collideTerrace, onTerraceStairs } from "./terrac
 import { SecretCave, collideSecret } from "./secretCave";
 import { BladeAltars } from "./bladeAltars";
 import { noteFoe } from "../companion";
-import { MossyBeetle, isBeetleBoss, BEETLE_NAME, BEETLE_TIP } from "./beetle";
+import { TempleBossBody, isTempleBoss, templeBossName, TEMPLE_BOSS_BODY } from "./templeBoss";
 import { ReturnGates, collideReturn } from "./returnGates";
 import { Nooks, collideNooks } from "./nooks";
 import { Curious } from "./curious";
@@ -6221,7 +6221,7 @@ function FoeBody({
       if (d < aggroR) {
         live.aggroIds.add(spot.id);
         // Run 89: the first time a kind of enemy notices you, the helper bubble names it and says what beats it.
-        if (isBeetleBoss(worldId, spot.kind)) noteFoe("beetle", BEETLE_TIP);
+        if (isTempleBoss(worldId, spot.kind)) noteFoe(`boss-${worldId}`, TEMPLE_BOSS_BODY[worldId]!.tip);
         else noteFoe(spot.kind);
       }
       else live.aggroIds.delete(spot.id);
@@ -6246,7 +6246,7 @@ function FoeBody({
       }
       if (boss && d < aggroR) {
         live.bossSeen = live.playT;
-        if (!phase2) live.bossTitle = spot.kind === "leftover" ? "The Iron Champion" : live.bossTitle || (isBeetleBoss(worldId, spot.kind) ? BEETLE_NAME : "The Hollow Warden");
+        if (!phase2) live.bossTitle = spot.kind === "leftover" ? "The Iron Champion" : live.bossTitle || (isTempleBoss(worldId, spot.kind) ? templeBossName(worldId) : "The Hollow Warden");
         live.bossTitleT = Math.max(live.bossTitleT, 0.4);
         live.bossMax = fieldHits(spot.kind);
         live.bossHp = live.foeHp[spot.id] ?? live.bossMax;
@@ -6776,8 +6776,8 @@ function FoeBody({
   const hurt = live.playT - (live.foeHitT[spot.id] ?? -9) < 0.38;
   return (
     <group ref={root}>
-      {isBeetleBoss(worldId, spot.kind) ? (
-        <MossyBeetle seed={seed} poseRef={poseRef} act={hurt ? "hurt" : undefined} />
+      {isTempleBoss(worldId, spot.kind) ? (
+        <TempleBossBody worldId={worldId} seed={seed} poseRef={poseRef} act={hurt ? "hurt" : undefined} />
       ) : (
         <N64Foe kind={spot.kind} seed={seed} world={worldId} pose="walk" poseRef={poseRef} act={hurt ? "hurt" : undefined} vary />
       )}
