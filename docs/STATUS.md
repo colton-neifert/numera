@@ -267,3 +267,5 @@
 - Phase B open question: the grappling hook currently lives in the Reed Crypt (`whook`, marsh = temple 4, inside a hand-built Hookshot Room that needs it), while docs/temple-plan.md puts it at High Ridge (temple 7). Moving it would break the Reed Crypt flow, so NOT done; needs Payton's call (keep hook in Reed Crypt, or give Reed Crypt the boomerang and build a hook room at High Ridge).
 - App Store gaps: docs/qa-playthrough.md has no App Store list, so nothing to build.
 - Sapphire wake still waits on Payton. tsc clean, npm 546/546. Not pushed.
+## Run 244 (night block, Nov 16 ~9:10 PM CT) — Mossbeard belly loop gone
+- The faint white loop around Mossbeard's belly was the cream beard core (lathe) sticking out past the hair locks at the sides. Core is now narrower (scale 0.78 x 0.8) so only the locks show. Shots: `screenshots/run244/moss-belly-clean.jpg`, `moss-belly-close.jpg`. tsc clean, npm 546/546. Hook question (Reed Crypt vs High Ridge) still waits on Payton.

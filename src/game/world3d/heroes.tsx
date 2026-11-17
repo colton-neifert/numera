@@ -1585,7 +1585,7 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
           />
           {/* Main volume + overlapping locks. Local space hangs from the chin to mid-belly, tipped over the robe. */}
           <group position={[0, 0.52, -0.22]} rotation={[0.28, 0, 0]}>
-            <mesh geometry={wizardBeardVolumeGeo()} scale={[1.2, 1, 1.18]} castShadow>
+            <mesh geometry={wizardBeardVolumeGeo()} scale={[0.78, 1, 0.8]} castShadow>
               {lamb(BEARD_DIM, { kind: "hair" })}
             </mesh>
             {([
