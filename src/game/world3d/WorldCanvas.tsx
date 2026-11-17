@@ -209,6 +209,7 @@ import { Terraces, terraceLift, collideTerrace, onTerraceStairs } from "./terrac
 import { SecretCave, collideSecret } from "./secretCave";
 import { BladeAltars } from "./bladeAltars";
 import { noteFoe } from "../companion";
+import { MossyBeetle, isBeetleBoss, BEETLE_NAME, BEETLE_TIP } from "./beetle";
 import { ReturnGates, collideReturn } from "./returnGates";
 import { Nooks, collideNooks } from "./nooks";
 import { Curious } from "./curious";
@@ -6220,7 +6221,8 @@ function FoeBody({
       if (d < aggroR) {
         live.aggroIds.add(spot.id);
         // Run 89: the first time a kind of enemy notices you, the helper bubble names it and says what beats it.
-        noteFoe(spot.kind);
+        if (isBeetleBoss(worldId, spot.kind)) noteFoe("beetle", BEETLE_TIP);
+        else noteFoe(spot.kind);
       }
       else live.aggroIds.delete(spot.id);
       if (spot.kind === "sandwight" && d < aggroR && d > 3) {
@@ -6244,7 +6246,7 @@ function FoeBody({
       }
       if (boss && d < aggroR) {
         live.bossSeen = live.playT;
-        if (!phase2) live.bossTitle = spot.kind === "leftover" ? "The Iron Champion" : live.bossTitle || "The Hollow Warden";
+        if (!phase2) live.bossTitle = spot.kind === "leftover" ? "The Iron Champion" : live.bossTitle || (isBeetleBoss(worldId, spot.kind) ? BEETLE_NAME : "The Hollow Warden");
         live.bossTitleT = Math.max(live.bossTitleT, 0.4);
         live.bossMax = fieldHits(spot.kind);
         live.bossHp = live.foeHp[spot.id] ?? live.bossMax;
@@ -6774,7 +6776,11 @@ function FoeBody({
   const hurt = live.playT - (live.foeHitT[spot.id] ?? -9) < 0.38;
   return (
     <group ref={root}>
-      <N64Foe kind={spot.kind} seed={seed} world={worldId} pose="walk" poseRef={poseRef} act={hurt ? "hurt" : undefined} vary />
+      {isBeetleBoss(worldId, spot.kind) ? (
+        <MossyBeetle seed={seed} poseRef={poseRef} act={hurt ? "hurt" : undefined} />
+      ) : (
+        <N64Foe kind={spot.kind} seed={seed} world={worldId} pose="walk" poseRef={poseRef} act={hurt ? "hurt" : undefined} vary />
+      )}
       {hurt ? (
         <mesh position={[0, 0.85, 0.2]}>
           <octahedronGeometry args={[0.18, 0]} />

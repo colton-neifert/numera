@@ -34,8 +34,8 @@ export const FOE_TIPS: Record<string, string> = {
 export const companion = { tip: "" };
 
 /** Call when a foe of this kind notices you. Shows its tip once per save. */
-export function noteFoe(kind: string) {
-  const tip = FOE_TIPS[kind];
+export function noteFoe(kind: string, tipOverride?: string) {
+  const tip = tipOverride ?? FOE_TIPS[kind];
   if (!tip) return;
   const g = useGame.getState();
   const key = `seen-${kind}`;
