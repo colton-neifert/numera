@@ -36,7 +36,7 @@ test("temple boss registry: grove beetle, lake crab, grave skeleton king; other 
   assert.match(reg, /grove: \{ name: BEETLE_NAME/);
   assert.match(reg, /lake: \{ name: CRAB_NAME/);
   assert.match(reg, /grave: \{ name: SKELETON_NAME/);
-  assert.doesNotMatch(reg, /cavern: \{|crater: \{/);
+  assert.doesNotMatch(reg, /cavern: \{/);
   assert.match(crab, /CRAB_NAME = "Giant Crab"/);
   assert.match(skel, /SKELETON_NAME = "Silly Skeleton King"/);
 });
@@ -74,4 +74,12 @@ test("Reed Crypt's boss is the Giant Frog (bloodless, puffs its throat for the t
   assert.match(frog, /tired = now === "sit"/);
   assert.match(frog, /rotation=\{\[0, Math\.PI, 0\]\}/);
   assert.match(frog, /throat/);
+});
+
+const rockg = readFileSync("src/game/world3d/rockGiant.tsx", "utf8");
+test("Cinder Pit's boss is the Rock Giant (bloodless stone brute, glowing chest for the tell, sits when tired)", () => {
+  assert.match(reg, /crater: \{ name: ROCKGIANT_NAME/);
+  assert.match(rockg, /ROCKGIANT_NAME = "Rock Giant"/);
+  assert.match(rockg, /tired = now === "sit"/);
+  assert.match(rockg, /rotation=\{\[0, Math\.PI, 0\]\}/);
 });
