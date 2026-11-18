@@ -12,10 +12,13 @@ export function dungeonRoomCount(world: WorldId): number {
   if (world === "cavern" || world === "marsh") return 12;
   // Brief 20 phase 6: the Fire Temple is the first dungeon, so it is shorter (was 14 rooms).
   if (world === "crater") return FIRE_ROOMS;
+  // Run 252: the Far Tower inside is 8 floors (4 puzzle floors, 2 fight floors, Onyx's floor, the top).
+  if (world === "tower") return TOWER_ROOMS;
   return 14;
 }
 
 export const FIRE_ROOMS = 10;
+export const TOWER_ROOMS = 8;
 
 /**
  * Brief 20 phase 6: an old save resuming inside a temple that got shorter lands in the nearest room that still

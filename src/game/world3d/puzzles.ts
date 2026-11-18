@@ -6,7 +6,14 @@ import { lastRoomZ, roomZ, splitZ } from "./dungeonLayout";
 /** faces: which sides can be pushed from (n = hero north of it pushing south, etc.); omitted = any face. */
 export type Block = { id: string; x: number; z: number; color?: string; faces?: ("n" | "s" | "e" | "w")[] };
 export type Plate = { id: string; x: number; z: number; color?: string; /** Run 176: climb-room plate; ignored by the temple door. */ climb?: boolean };
-export type SwitchSpot = { id: string; x: number; z: number; ranged?: boolean };
+export type SwitchSpot = {
+  id: string;
+  x: number;
+  z: number;
+  ranged?: boolean;
+  /** Run 252 (Far Tower timed switch): the lever's door stays open this many seconds unless you get through it. */
+  timed?: number;
+};
 export type DoorNeed = "plates" | "switch" | "key" | "switch2" | "key2" | "boss" | "shortcut" | "pads" | "eyes" | "far" | "foes" | "trap";
 export type Door = { id: string; x: number; z: number; w: number; need: DoorNeed; axis?: "x" | "z" };
 export type KeySpot = {
@@ -107,7 +114,7 @@ export function climbBlockPuzzle(world: WorldId): { blocks: Block[]; plates: Pla
 
 /** Temples that get the room-2 climb balcony (climbRoom.tsx skips cavern). */
 export function hasClimbRoom(world: WorldId) {
-  return world !== "meadow" && world !== "keep" && world !== "arena" && world !== "cavern";
+  return world !== "meadow" && world !== "keep" && world !== "arena" && world !== "cavern" && world !== "tower";
 }
 
 /** Merge the climb stone/plate/chest into a temple's puzzle list (idempotent by id). */
@@ -130,6 +137,87 @@ function prizeChests(p: string, coins: number, item?: ChestSpot["item"]): ChestS
     { id: `${p}c3`, x: 18.2, z: roomZ(6), need: "none", coins: 12 },
   ];
 }
+
+/** Run 252: Far Tower floor puzzles (room i spans z splitZ(i)..splitZ(i-1); its far door is at splitZ(i)). */
+export const TOWER_TIMED_SECONDS = 12;
+export const TOWER_PUZZLES: PuzzleSpec = {
+  hint: "Push the stones onto the plates. Bounce the light. Do the sum. Then beat the clock.",
+  // Floor 1: push-block. Purple stone on the purple plate, gold on gold.
+  blocks: [
+    { id: "twb1", x: -11, z: roomZ(0) + 5, color: "#8a5ad0" },
+    { id: "twb2", x: 11, z: roomZ(0) + 5, color: "#e0b040" },
+  ],
+  plates: [
+    { id: "twp1", x: -11, z: roomZ(0) - 3.5, color: "#8a5ad0" },
+    { id: "twp2", x: 11, z: roomZ(0) - 3.5, color: "#e0b040" },
+  ],
+  // Floor 4: the timed lever, far from its door (about 34 m to run).
+  switches: [{ id: "tws", x: 15, z: roomZ(3) + 28, timed: TOWER_TIMED_SECONDS }],
+  doors: [
+    { id: "twd", x: 0, z: splitZ(0), w: 8.8, need: "plates" },
+    { id: "twd2", x: 0, z: splitZ(1), w: 8.8, need: "eyes" },
+    { id: "twd3", x: 0, z: splitZ(2), w: 8.8, need: "pads" },
+    { id: "twd4", x: 0, z: splitZ(3), w: 8.8, need: "switch" },
+    { id: "twd5", x: 0, z: splitZ(4), w: 8.8, need: "trap" },
+    // The way up to the top floor: a big door that stays shut for now (Onyx is behind it).
+    { id: "twd6", x: 0, z: splitZ(5), w: 8.8, need: "boss" },
+  ],
+  keys: [],
+  chests: [
+    { id: "twc1", x: -20, z: roomZ(2) + 30, need: "none", coins: 40 },
+    { id: "twc2", x: 20, z: roomZ(3) + 40, need: "none", coins: 15, item: "heart" },
+    { id: "twc3", x: -18, z: roomZ(5) + 30, need: "none", coins: 60 },
+  ],
+  // Floor 2: light mirrors. Hit them so the light bounces moon -> star -> sun -> crystal (the order on the wall).
+  eyes: [
+    { id: "twe0", x: -12.2, z: roomZ(1) + 4, color: "#e0b040", size: 0.95 },
+    { id: "twe1", x: -4.2, z: roomZ(1) + 4, color: "#a8c8ff", size: 0.95 },
+    { id: "twe2", x: 4.2, z: roomZ(1) + 4, color: "#a070e0", size: 0.95 },
+    { id: "twe3", x: 12.2, z: roomZ(1) + 4, color: "#f4f0e0", size: 0.95 },
+  ],
+  eyeOrder: [3, 1, 0, 2],
+  // Floor 3: math lock. Three rows of four: step 3, then 4, then how many in all.
+  pads: [
+    { id: "twn0", x: -12.2, z: roomZ(2) + 2, n: 7, color: "#4a3a62" },
+    { id: "twn1", x: -4.2, z: roomZ(2) + 2, n: 3, color: "#8a5ad0" },
+    { id: "twn2", x: 4.2, z: roomZ(2) + 2, n: 12, color: "#e0b040" },
+    { id: "twn3", x: 12.2, z: roomZ(2) + 2, n: 4, color: "#8a5ad0" },
+    { id: "twn4", x: -8.2, z: roomZ(2) - 3, n: 9, color: "#4a3a62" },
+    { id: "twn5", x: 8.2, z: roomZ(2) - 3, n: 6, color: "#4a3a62" },
+  ],
+  padOrder: [3, 4, 12],
+  murals: [
+    {
+      x: 0,
+      z: roomZ(1) + 12.4,
+      yaw: 0,
+      colors: ["#f4f0e0", "#a8c8ff", "#e0b040", "#a070e0"],
+      caption: "Light mirrors! Hit them so the light goes moon, star, sun, then crystal.",
+    },
+    {
+      x: 0,
+      z: roomZ(2) + 12.4,
+      yaw: 0,
+      colors: ["#8a5ad0", "#8a5ad0", "#e0b040"],
+      caption: "Three rows of four stars. Step on 3, then 4, then how many in all.",
+      dots: [3, 4, 12],
+    },
+    {
+      x: -14,
+      z: roomZ(3) + 36,
+      yaw: 0,
+      colors: ["#e0b040", "#e0b040"],
+      caption: "Hit the lever, then RUN! The door only stays open for a little while.",
+    },
+    {
+      x: -14,
+      z: roomZ(5) - 1,
+      yaw: 0,
+      colors: ["#6a30c0", "#2a2238"],
+      caption: "A huge door. Something big breathes on the other side...",
+    },
+  ],
+};
 
 export const PUZZLES: Record<WorldId, PuzzleSpec> = {
   meadow: {
@@ -652,6 +740,9 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
       },
     ],
   },
+  // Run 252: the Far Tower inside (Payton's plan): push-block floor, light-mirror floor, math-lock floor,
+  // timed-switch floor, then two shadow-monster floors. The big door to the top stays shut until Onyx's pass.
+  tower: TOWER_PUZZLES,
   arena: {
     hint: "The hour turns. Cut the ring. Waves do not wait.",
     blocks: [],
@@ -706,6 +797,8 @@ export type PuzzleRuntime = {
   lastPadT: number;
   told: Set<string>;
   hitLatch: Set<string>;
+  /** Run 252: seconds left on a timed lever (0 = not running). */
+  timedT: number;
 };
 
 export function chestSaveId(world: WorldId, id: string) {
@@ -794,6 +887,7 @@ export function makeRuntime(world: WorldId): PuzzleRuntime {
     lastPadT: 0,
     told: new Set(),
     hitLatch: new Set(),
+    timedT: 0,
   };
 }
 
@@ -1043,6 +1137,33 @@ export function stepPuzzle(
     // Run 175 LEVERS: the switch is a lever; with a sword it must be struck (sword, arrow, boomerang), not walked
     // into. Without a sword (blade false) walking into it still pulls it, so no dungeon can lock.
     const leverHit = blade ? projectile(s.x, s.z, 0.85) : struck(s.x, s.z, 0.85);
+    if (s.timed) {
+      // Run 252: timed switch. The door opens for s.timed seconds; get through it and it stays open for good.
+      const door = spec.doors.find((d) => d.need === "switch");
+      if (rt.switchOn && !rt.opened.has("timed") && door && pz < door.z - 1.5) {
+        rt.opened.add("timed");
+        rt.timedT = 0;
+        say("timedOk", "You made it through! The door stays open now.", "chime");
+      } else if (rt.switchOn && !rt.opened.has("timed")) {
+        const before = Math.ceil(rt.timedT);
+        rt.timedT -= dt;
+        const after = Math.ceil(rt.timedT);
+        if (rt.timedT <= 0) {
+          rt.switchOn = false;
+          rt.timedT = 0;
+          rt.told.delete("timed");
+          blurt("Too slow! The door shut. Hit the lever and try again.", "miss");
+        } else if (after !== before && after <= 5) blurt(`${after}...`, null);
+      } else if (!rt.switchOn && leverHit) {
+        rt.switchOn = true;
+        rt.timedT = s.timed;
+        rt.told.delete("timedRun");
+        blurt(`Tick-tock! The door is open. Run! ${s.timed} seconds!`, "ok");
+      } else if (!rt.switchOn && blade && Math.hypot(px - s.x, pz - s.z) < 1.3) {
+        say("leverTip", "A lever. Hit it with your sword!", null);
+      }
+      continue;
+    }
     if (!rt.switchOn && leverHit) {
       rt.switchOn = true;
       say("switch", "Clank! You hit the lever. A key came out.", "ok");

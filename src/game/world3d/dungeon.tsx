@@ -195,7 +195,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
         ? "#e07030"
         : worldId === "grave"
           ? "#8878c0"
-          : worldId === "echo" || worldId === "vault"
+          : worldId === "echo" || worldId === "vault" || worldId === "tower"
             ? "#a070d0"
             : worldId === "marsh" || worldId === "fen"
               ? "#40a090"
@@ -226,7 +226,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
               ? "#7a8a5a"
               : tint.grass;
   // Run 39: each styled temple has its own ground (planks, ruin flags, crystal, tower boards, polished stone, heartwood).
-  const STYLE_FLOOR: Partial<Record<WorldId, string>> = { fen: "#4e7040", echo: "#3c3654", spire: "#7a5a3c", vault: "#d6cab0", hollow: "#8a6038", grave: floor, grove: "#6a8a4a", lake: "#6aa8b8", waste: "#d8a466", ridge: "#a8844c" };
+  const STYLE_FLOOR: Partial<Record<WorldId, string>> = { fen: "#4e7040", echo: "#3c3654", tower: "#3a3448", spire: "#7a5a3c", vault: "#d6cab0", hollow: "#8a6038", grave: floor, grove: "#6a8a4a", lake: "#6aa8b8", waste: "#d8a466", ridge: "#a8844c" };
   floor = STYLE_FLOOR[worldId] ?? floor;
   const wall = cave ? "#4a4038" : iWall(worldId, tint);
   const ceil = cave ? "#1a2414" : "#1a1410"; // Brief 20 phase 11: leafy canopy shade
@@ -395,7 +395,7 @@ function RoomDress({
   const px = side * 22;
   const water = worldId === "lake" || worldId === "marsh" || worldId === "fen";
   const fire = worldId === "crater" || worldId === "hollow";
-  const dark = worldId === "grave" || worldId === "spire" || worldId === "echo" || worldId === "vault";
+  const dark = worldId === "grave" || worldId === "spire" || worldId === "echo" || worldId === "vault" || worldId === "tower";
   return (
     <group>
       <mesh position={[px, 8.2, z + 8]} rotation={[Math.PI, 0, 0]} castShadow>
@@ -668,7 +668,7 @@ function iWall(worldId: WorldId, tint: { grass: string; leaf: string }) {
   if (worldId === "lake") return "#2a4a68";
   if (worldId === "grave") return "#4a4e58";
   if (worldId === "waste") return "#8a6a40";
-  if (worldId === "echo" || worldId === "vault") return "#3a2848";
+  if (worldId === "echo" || worldId === "vault" || worldId === "tower") return "#3a2848";
   if (worldId === "ridge") return "#3a4a28";
   if (worldId === "spire") return "#4a4e58";
   if (worldId === "fen") return "#2a5a48";

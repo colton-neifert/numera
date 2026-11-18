@@ -357,6 +357,7 @@ export const useGame = create<GameStore>()(
         hollow: [],
         vault: [],
         arena: [],
+        tower: [],
       },
       collected: {
         meadow: [],
@@ -375,6 +376,7 @@ export const useGame = create<GameStore>()(
         hollow: [],
         vault: [],
         arena: [],
+        tower: [],
       },
       currentWorld: null,
       resumeAt: null,

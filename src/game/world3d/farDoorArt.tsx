@@ -18,6 +18,7 @@ import {
   FD_TOWER, FD_LOOK, FD_FACE_YAW, FD_HERO_YAW, FD_RING_Y, FD_RING_TARGET_R, FD_RING_HIT_R, FD_STAND, FD_TIMING,
   FD_SEEN_QUEST, FD_OPEN_QUEST, FD_DIR, FD_BALCONY,
   doorLocal, doorWorld, wallR, marksLit, doorOpens, farDoorLines, farDoorNearHint, farDoorCam, canSkipFarDoor, fdU,
+  farDoorEnters, FD_ENTER_AT, TOWER_SPAWN,
 } from "./farDoor";
 
 const _bubblePos = new THREE.Vector3();
@@ -45,6 +46,13 @@ function finishFarDoorCine() {
   if (doorOpens(cleared)) g.setQuest(FD_OPEN_QUEST, 1);
   live.cine = null;
   live.shotCam = null;
+  if (farDoorEnters(cleared)) {
+    // Run 252: the door is open - step through it into the Far Tower (fade from the balcony; no drop back down).
+    live.speed = 0;
+    live.hint = "Into the Far Tower! Pip is somewhere at the top.";
+    if (!live.roomWarp && !live.warp) live.roomWarp = { to: "tower", x: TOWER_SPAWN.x, z: TOWER_SPAWN.z, t: 0, phase: "out" };
+    return;
+  }
   live.x = from.x;
   live.z = from.z;
   live.y = heightAt(from.x, from.z);
@@ -170,7 +178,8 @@ function DoorCine() {
       return;
     }
     c.t += dt;
-    if ((c.skip && canSkipFarDoor(c.t)) || c.t >= FD_TIMING.end) {
+    const enters = farDoorEnters(useGame.getState().worldsCleared ?? []);
+    if ((c.skip && canSkipFarDoor(c.t)) || c.t >= FD_TIMING.end || (enters && c.t >= FD_ENTER_AT)) {
       finishFarDoorCine();
       return;
     }

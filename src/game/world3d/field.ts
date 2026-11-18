@@ -2396,6 +2396,21 @@ export function fieldActors(world: WorldId): {
         gate: { x: 0, z: 22.2 },
       };
     }
+    if (world === "tower") {
+      // Run 252: Far Tower shadow monsters (bloodless; they puff into smoke). Floor 5: shadow wolves.
+      // Floor 6: shadow knights (armored) and one more wolf. Shadow bats swoop on both (emberBat.tsx TOWER lanes).
+      return {
+        enemies: [
+          { id: "tower-e0", kind: "shadowfang", x: -10, z: roomZ(4) + 8 },
+          { id: "tower-e1", kind: "shadowfang", x: 10, z: roomZ(4) + 2 },
+          { id: "tower-e2", kind: "armoredfang", x: -9, z: roomZ(5) + 6 },
+          { id: "tower-e3", kind: "armoredfang", x: 9, z: roomZ(5) + 2 },
+          { id: "tower-e4", kind: "shadowfang", x: 0, z: roomZ(5) + 14 },
+        ],
+        crystals: [],
+        gate: { x: 0, z: 22.2 },
+      };
+    }
     const n = dungeonRoomCount(world);
     const kind = LEVELS[world].enemies[0]?.kind ?? "glyphite";
     const enemies: FieldSpot[] = [];
@@ -2451,4 +2466,6 @@ export const WORLD_TINT: Record<
   vault: { grass: "#3a2a48", leaf: "#2a1a38", fog: "#6a5088", sky: [36, 12, 58] },
   // Run 116: sand ground (was meadow green), so low graphics, which skip the 38 m sand disc, still show sand.
   arena: { grass: "#9c7634", leaf: "#4a6a30", fog: "#a8c090", sky: [40, 50, 18] },
+  // Run 252: Far Tower inside - dark slate stone with a purple hush (Onyx's colours).
+  tower: { grass: "#4a4458", leaf: "#2e2840", fog: "#5a4a78", sky: [22, 14, 40] },
 };

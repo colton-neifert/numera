@@ -347,4 +347,14 @@ export const WORLD_META: Record<
     platform: "#b89048",
     stone: "waves until it is quiet",
   },
+  // Run 252: the Far Tower inside (not a temple; not in WORLD_ORDER). Entered by the high door once all 8 marks glow.
+  tower: {
+    name: "The Far Tower",
+    region: "Up to the top",
+    enemy: "umbral",
+    bg: "/game/maps/overworld-vault.jpg",
+    sky: "#2a1a3a",
+    platform: "#4a3a5a",
+    stone: "the light at the top",
+  },
 };

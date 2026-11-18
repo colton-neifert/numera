@@ -117,6 +117,7 @@ const EMPTY_MAP = {
   hollow: [],
   vault: [],
   arena: [],
+  tower: [],
 } as Record<WorldId, string[]>;
 
 export function emptySave(name = ""): SaveData {

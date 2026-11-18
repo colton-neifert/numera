@@ -4,7 +4,7 @@ import type { WorldId } from "../types";
 import { DUNGEON_ROOM, dungeonRoomCount, roomZ } from "./dungeonLayout";
 
 export function darkWorld(worldId: WorldId) {
-  return worldId === "grave" || worldId === "spire" || worldId === "echo" || worldId === "vault";
+  return worldId === "grave" || worldId === "spire" || worldId === "echo" || worldId === "vault" || worldId === "tower";
 }
 
 export function hash(n: number) {

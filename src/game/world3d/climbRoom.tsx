@@ -21,7 +21,7 @@ const MID = { x0: -31, x1: -28.4, z0: 8.2, z1: 10.6, rise: 1.4 };
 const LAD_X = -24.75, LAD_DZ = 5;
 
 export function ClimbRoom({ worldId }: { worldId: WorldId }) {
-  const on = isDungeon(worldId) && worldId !== "cavern";
+  const on = isDungeon(worldId) && worldId !== "cavern" && worldId !== "tower"; // Run 252: no climb balcony in the Far Tower
   const z = roomZ(2);
   const paid = useRef(false);
   useEffect(() => {

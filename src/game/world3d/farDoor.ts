@@ -82,7 +82,7 @@ export function farDoorLines(cleared: readonly string[]): { bubble: string; hint
   if (doorOpens(cleared)) {
     return {
       bubble: "All 8 marks glow! It opens!",
-      hint: "The high door swings open. Stairs go up into the dark. Pip is up there! (The tower's inside comes in the next update.)",
+      hint: "The high door swings open. Stairs go up into the dark. Pip is up there!",
     };
   }
   return {
@@ -90,6 +90,19 @@ export function farDoorLines(cleared: readonly string[]): { bubble: string; hint
     hint: `The high door has ${TEMPLE_COUNT} marks, one for each temple on Pip's trail. ${n} glow. Clear them all and it will open.`,
   };
 }
+
+/** Run 252: where the Far Tower inside starts (generic dungeon room 0 spawn) and where walking out puts you. */
+export const TOWER_SPAWN = { x: 0, z: 16.2 };
+/** Out on the grass in front of the high-door side, just past the hook-ring target. */
+export function towerOutSpot() {
+  return doorWorld(FD_RING_TARGET_R + 2.2);
+}
+/** Run 252: hooking the ring with all 8 marks lit takes you inside after the door opens (no drop back). */
+export function farDoorEnters(cleared: readonly string[]) {
+  return doorOpens(cleared);
+}
+/** In the cutscene, when an open door starts the walk-in fade (after the door has slid down). */
+export const FD_ENTER_AT = FD_TIMING.open + 1.9;
 
 /** Hint when near the tower on the door side (no cutscene). */
 export function farDoorNearHint(hasHook: boolean, seen: boolean): string {

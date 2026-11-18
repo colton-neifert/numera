@@ -67,6 +67,10 @@ function FoeTusks({ len, curl, spread, y, z }: { len: number; curl: number; spre
 }
 
 function coatOf(kind: string, world?: string) {
+  // Run 252: Far Tower shadow knights - the armored Fang in black-violet plate with purple eyes.
+  if (world === "tower" && kind === "armoredfang") {
+    return { fur: "#2c2838", belly: "#4c4460", dark: "#0e0a16", shade: "#1c1828", snout: "#3c3650", paw: "#16121e", eye: "#b070ff", scaled: false };
+  }
   const regional = fangTrait(kind);
   if (regional) return regional.coat;
   const snow = world === "grave" || world === "spire";

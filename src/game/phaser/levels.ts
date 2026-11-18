@@ -92,4 +92,5 @@ export const LEVELS: Record<WorldId, LevelDef> = {
   hollow: pack("hollow", "emberling", 60),
   vault: pack("vault", "umbral", 68, true),
   arena: pack("arena", "umbral", 16),
+  tower: pack("tower", "umbral", 72, true),
 };

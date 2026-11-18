@@ -15,7 +15,8 @@ export type WorldId =
   | "fen"
   | "hollow"
   | "vault"
-  | "arena";
+  | "arena"
+  | "tower";
 export type Screen = "title" | "hub" | "overworld" | "combat" | "market" | "gameover";
 export type SpellId = "leaf" | "fire" | "ice" | "storm" | "mend" | "ward";
 export type Element = "leaf" | "fire" | "ice" | "storm";

@@ -23,12 +23,14 @@ import { HEART_CHEST, HEART_FALL, HEART_LEDGE, HOOK_CHEST, HOOK_FALL, POOL_HOLES
  */
 
 type Shape = "long" | "round" | "tiered" | "atrium" | "cross";
-export const STYLED: WorldId[] = ["marsh", "fen", "echo", "grave", "spire", "vault", "crater", "hollow", "grove", "lake", "waste", "ridge"];
+export const STYLED: WorldId[] = ["marsh", "fen", "echo", "grave", "spire", "vault", "crater", "hollow", "grove", "lake", "waste", "ridge", "tower"];
 const SHAPES: Partial<Record<WorldId, Shape[]>> = {
   // Run 177 DUNGEON_GRAPH: jewel temples get longer, more distinct shape sequences (one per room).
   marsh: ["round", "atrium", "long", "round", "atrium", "long", "cross", "long", "atrium", "tiered", "cross", "round"],
   fen: ["tiered", "round", "atrium", "tiered", "cross"],
   echo: ["long", "long", "round", "atrium"],
+  // Run 252: Far Tower floors - round tower rooms, an atrium for the fights, round again for the top.
+  tower: ["round", "round", "round", "round", "atrium", "atrium", "round", "round"],
   grave: ["long", "cross", "atrium", "long", "tiered"],
   spire: ["round", "round", "atrium", "round"],
   vault: ["cross", "long", "cross", "atrium"],
@@ -47,6 +49,7 @@ const CFG: Record<string, { ceil: Ceil; side: number; cross: number; outer: numb
   marsh: { ceil: "sky", side: 0, cross: 6, outer: 0, top: 0 },
   fen: { ceil: "broken", side: 7, cross: 9, outer: 7, top: 12 },
   echo: { ceil: "crystal", side: 30, cross: 30, outer: 30, top: 30 },
+  tower: { ceil: "crystal", side: 30, cross: 30, outer: 30, top: 30 },
   grave: { ceil: "barrel", side: 8, cross: 15, outer: 8, top: 15 },
   spire: { ceil: "shaft", side: 46, cross: 46, outer: 46, top: 46 },
   vault: { ceil: "coffer", side: 12, cross: 12, outer: 12, top: 12 },
@@ -69,6 +72,7 @@ export const STYLE_ATMOS: Partial<Record<WorldId, Atmos>> = {
   marsh: { key: "#ffd89c", sky: "#9cd0c0", gnd: "#2a4a2a", fog: "#7eaa98", bg: "#86b4a4", hemi: 0.9, sun: 0.82, amb: 0.32, near: 30, far: 150 },
   fen: { key: "#fff0c8", sky: "#a8dcc4", gnd: "#2e4a2a", fog: "#94c4ae", bg: "#a4d2bc", hemi: 0.88, sun: 0.78, amb: 0.3, near: 30, far: 150 },
   echo: { key: "#c8a8ff", sky: "#9a80d8", gnd: "#241a3a", fog: "#160e26", bg: "#160e26", hemi: 0.68, sun: 0.32, amb: 0.3, near: 20, far: 90 },
+  tower: { key: "#d0b8ff", sky: "#8a78c0", gnd: "#221a30", fog: "#140c22", bg: "#120a1e", hemi: 0.72, sun: 0.34, amb: 0.32, near: 20, far: 90 },
   grave: { key: "#b4a8e4", sky: "#6a6aa8", gnd: "#1c1a28", fog: "#16142a", bg: "#0e0c1c", hemi: 0.62, sun: 0.3, amb: 0.3, near: 16, far: 76 },
   spire: { key: "#ffc890", sky: "#c8a882", gnd: "#3a2a1a", fog: "#24180e", bg: "#120c06", hemi: 0.7, sun: 0.34, amb: 0.3, near: 20, far: 95 },
   vault: { key: "#ffd890", sky: "#e8d0a0", gnd: "#4a3a24", fog: "#2a2014", bg: "#2a2014", hemi: 0.78, sun: 0.34, amb: 0.32, near: 18, far: 84 },
@@ -188,6 +192,8 @@ const PAL: Partial<Record<WorldId, Pal>> = {
   marsh: { wood: { c: "#8a6238", tex: "plank" }, dark: { c: "#4a3420" }, water: { c: "#1e6a5e", e: "#0e4a40", ei: 0.5 }, reed: { c: "#5e9a36" }, rope: { c: "#b8a070" }, lamp: { c: "#ffd27a", e: "#ffb040", ei: 1.4 }, inlay: { c: "#5a3e22" }, far: { c: "#3a5a4e" } },
   fen: { stone: { c: "#a8946c" }, moss: { c: "#4c9e34" }, root: { c: "#4a3a28" }, slab: { c: "#b89e70" }, glow: { c: "#c8f8d0", e: "#8ae0a8", ei: 1.0 }, inlay: { c: "#e6d2a0" }, far: { c: "#4e7a4a" }, frame: { c: "#d8c49a" }, glass: { c: "#bfe8d4", e: "#9ad8c0", ei: 0.25, o: 0.3, ds: true }, pot: { c: "#b06a40" }, lily: { c: "#4a9a48" } },
   echo: { crystal: { c: "#c8a8f8", e: "#8a60e0", ei: 0.85 }, crystal2: { c: "#8ad0f0", e: "#40a0e0", ei: 0.8 }, rock: { c: "#3e3852", ds: true }, floor: { c: "#5a4a80", e: "#3a2860", ei: 0.5 }, inlay: { c: "#8a70d0", e: "#5a3aa0", ei: 0.5 } },
+  // Run 252: Far Tower - slate stone, purple dark-magic crystals, a few gold ones (the light at the top).
+  tower: { crystal: { c: "#a070e0", e: "#6a30c0", ei: 0.9 }, crystal2: { c: "#f0d070", e: "#c09030", ei: 0.7 }, rock: { c: "#3a3646", ds: true }, floor: { c: "#4a4258", e: "#2a2040", ei: 0.35 }, inlay: { c: "#7a5ab0", e: "#4a2a90", ei: 0.5 } },
   grave: { stone: { c: "#7e7a96", ds: true }, dark: { c: "#46425a" }, tomb: { c: "#9890a8" }, candle: { c: "#f4e0b0", e: "#ffcf70", ei: 1.3 }, iron: { c: "#2c2c32" }, glass: { c: "#8070c0", e: "#6a50c0", ei: 0.9 }, inlay: { c: "#3a3e4a" } },
   spire: { brass: { c: "#d8b060", e: "#5a4010", ei: 0.3 }, wood: { c: "#8a6040" }, stone: { c: "#8a8478", ds: true }, face: { c: "#f4ecd4", e: "#6a6450", ei: 0.4 }, iron: { c: "#3a3a40" }, inlay: { c: "#c8a050", e: "#4a3008", ei: 0.25 } },
   vault: { stone: { c: "#d0c4ac" }, gold: { c: "#e8b840", e: "#7a5410", ei: 0.5 }, dark: { c: "#6a5a48" }, panel: { c: "#8a2a2a", ds: true }, red: { c: "#9a2a2a" }, inlay: { c: "#e0b040", e: "#6a4808", ei: 0.35 } },
@@ -322,7 +328,7 @@ function build(world: WorldId, base: Wall[]) {
 
   const walls = styleWalls(world);
   const n = dungeonRoomCount(world);
-  const wallMat: Record<string, string> = { fen: "glass", echo: "rock", grave: "stone", spire: "stone", vault: "stone", crater: "brick", hollow: "bark", grove: "hedge", lake: "tile", waste: "sand", ridge: "stone", marsh: "wood" };
+  const wallMat: Record<string, string> = { fen: "glass", echo: "rock", tower: "rock", grave: "stone", spire: "stone", vault: "stone", crater: "brick", hollow: "bark", grove: "hedge", lake: "tile", waste: "sand", ridge: "stone", marsh: "wood" };
   const wm = wallMat[world]!;
 
   // ---- Base walls (outer x=±48, end walls, door walls), at this temple's own height. ----
@@ -395,7 +401,7 @@ function build(world: WorldId, base: Wall[]) {
       box("stone", w.x, 6, w.z, 1.5, 12, 1.5);
       box("gold", w.x, 11.8, w.z, 1.8, 0.3, 1.8);
       box("gold", w.x, 0.2, w.z, 1.8, 0.3, 1.8);
-    } else if (world === "echo") cone(hash(w.z) > 0.5 ? "crystal" : "crystal2", w.x, 5, w.z, 1.0, 10);
+    } else if (world === "echo" || world === "tower") cone(hash(w.z) > 0.5 ? "crystal" : "crystal2", w.x, 5, w.z, 1.0, 10);
     else if (world === "spire") cyl("brass", w.x, 8, w.z, 0.55, 16);
     else if (world === "grove") {
       cyl("trunk", w.x, 5, w.z, 0.8, 10);
@@ -600,7 +606,7 @@ function build(world: WorldId, base: Wall[]) {
         arch("frame", 0, 9, fz, 5.4, 4, 26);
         box("glass", 0, 11, a, 9.6, 3.6, 0.12);
       }
-    } else if (world === "echo") {
+    } else if (world === "echo" || world === "tower") {
       for (let k = 0; k < 10; k++) {
         const t = (k + 0.5) / 10;
         const z = a + t * L;

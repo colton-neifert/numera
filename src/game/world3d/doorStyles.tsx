@@ -23,6 +23,7 @@ const STYLES: Partial<Record<WorldId | "planks", DoorStyle>> = {
   hollow: { post: "#5a3c22", lintel: "#6a4628", slab: "#2a1c10", trim: "#7a5434", kind: "roots" },
   vault: { post: "#c8b890", lintel: "#e0b848", slab: "#8a2a2a", trim: "#e8b840", kind: "panel", glow: "#7a5410" },
   echo: { post: "#3e3852", lintel: "#4e4866", slab: "#3a3058", trim: "#c8a8f8", kind: "crystal", glow: "#8a60e0" },
+  tower: { post: "#3a3646", lintel: "#4a4458", slab: "#2a2238", trim: "#a070e0", kind: "crystal", glow: "#6a30c0" },
   lake: { post: "#3a7a98", lintel: "#4a8aa8", slab: "#2a6080", trim: "#f0e0d0", kind: "shell", glow: "#806050" },
   waste: { post: "#b08a50", lintel: "#c09858", slab: "#d8b878", trim: "#f0c040", kind: "sun", glow: "#a06810" },
   grove: { post: "#5a4028", lintel: "#5a4028", slab: "#2e4a22", trim: "#78b048", kind: "hedge" },

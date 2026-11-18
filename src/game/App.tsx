@@ -200,6 +200,7 @@ export function GameApp() {
             hollow: remote.defeated.hollow ?? [],
             vault: remote.defeated.vault ?? [],
             arena: remote.defeated.arena ?? [],
+            tower: remote.defeated.tower ?? [],
           },
           collected: {
             meadow: remote.collected.meadow ?? [],
@@ -218,6 +219,7 @@ export function GameApp() {
             hollow: remote.collected.hollow ?? [],
             vault: remote.collected.vault ?? [],
             arena: remote.collected.arena ?? [],
+            tower: remote.collected.tower ?? [],
           },
           ...(remote.loadout
             ? {

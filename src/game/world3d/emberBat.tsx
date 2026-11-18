@@ -24,6 +24,17 @@ export const EMBER_BAT_LANES: BatLane[] = [
   { room: 7, z: 2, x0: 12, x1: -12, speed: 4.0, phase: 2.2 },
   { room: 7, z: 11, x0: -12, x1: 12, speed: 3.8, phase: 1.1 },
 ];
+/** Run 252: Far Tower shadow bats (floors 5 and 6), same swoop rules, black with purple glow. */
+export const TOWER_BAT_LANES: BatLane[] = [
+  { room: 4, z: 14, x0: -12, x1: 12, speed: 3.8, phase: 0.3 },
+  { room: 4, z: -2, x0: 12, x1: -12, speed: 4.2, phase: 1.4 },
+  { room: 5, z: 20, x0: -12, x1: 12, speed: 4.0, phase: 0.8 },
+  { room: 5, z: 8, x0: 12, x1: -12, speed: 4.4, phase: 2.0 },
+];
+const BAT_LOOK = {
+  ember: { rock: "#2a1a14", wing: "#3a1a12", wingE: "#ff4a10", glow: "#ff7a1e", glowE: "#ff5a10" },
+  shadow: { rock: "#16121e", wing: "#221a30", wingE: "#7a40e0", glow: "#c890ff", glowE: "#9a50ff" },
+};
 export const BAT_HURT = 2;
 /** Counters for QA scripts. */
 export const batStats = { pops: 0, stings: 0 };
@@ -72,14 +83,14 @@ function batGeometry() {
   return { body, wing, ear, eye, bone };
 }
 
-function Bat({ lane, idx, alive }: { lane: BatLane; idx: number; alive: React.MutableRefObject<boolean[]> }) {
+function Bat({ lane, idx, alive, look }: { lane: BatLane; idx: number; alive: React.MutableRefObject<boolean[]>; look: (typeof BAT_LOOK)["ember"] }) {
   const g = useRef<THREE.Group>(null);
   const lw = useRef<THREE.Group>(null);
   const rw = useRef<THREE.Group>(null);
   const geo = useMemo(batGeometry, []);
-  const rock = () => lamb("#2a1a14", { kind: "stone" });
-  const wing = () => lamb("#3a1a12", { emissive: "#ff4a10", emit: 0.18, side: THREE.DoubleSide });
-  const glow = () => lamb("#ff7a1e", { emissive: "#ff5a10", emit: 1.2 });
+  const rock = () => lamb(look.rock, { kind: "stone" });
+  const wing = () => lamb(look.wing, { emissive: look.wingE, emit: 0.18, side: THREE.DoubleSide });
+  const glow = () => lamb(look.glow, { emissive: look.glowE, emit: 1.2 });
   useFrame(() => {
     if (!g.current) return;
     const dbg = (window as unknown as { __emberBats?: { groups?: THREE.Group[] } }).__emberBats;
@@ -120,7 +131,8 @@ function Bat({ lane, idx, alive }: { lane: BatLane; idx: number; alive: React.Mu
 }
 
 export function EmberBats({ worldId }: { worldId: WorldId }) {
-  const lanes = worldId === "crater" ? EMBER_BAT_LANES : [];
+  const lanes = worldId === "crater" ? EMBER_BAT_LANES : worldId === "tower" ? TOWER_BAT_LANES : [];
+  const shadow = worldId === "tower";
   const alive = useRef<boolean[]>(lanes.map(() => true));
   const away = useRef<boolean[]>(lanes.map(() => true));
   const cool = useRef(0);
@@ -144,7 +156,9 @@ export function EmberBats({ worldId }: { worldId: WorldId }) {
       const by = 2.0 - dip;
       if (d < 6 && !told.current) {
         told.current = true;
-        live.hint = "Ember Bat! It flies in a line. Wait, then hit it as it swoops past.";
+        live.hint = shadow
+          ? "Shadow Bat! It flies in a line. Wait, then hit it as it swoops past."
+          : "Ember Bat! It flies in a line. Wait, then hit it as it swoops past.";
       }
       if (live.swinging && live.swingU > 0.3 && live.swingU < 0.72 && d < 1.8 && by - live.y < 2.1) {
         alive.current[i] = false;
@@ -170,7 +184,7 @@ export function EmberBats({ worldId }: { worldId: WorldId }) {
   return (
     <group>
       {lanes.map((l, i) => (
-        <Bat key={i} lane={l} idx={i} alive={alive} />
+        <Bat key={i} lane={l} idx={i} alive={alive} look={shadow ? BAT_LOOK.shadow : BAT_LOOK.ember} />
       ))}
     </group>
   );
