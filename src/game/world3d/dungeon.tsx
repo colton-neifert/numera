@@ -796,7 +796,7 @@ export function DungeonGem({ worldId }: { worldId: WorldId }) {
 
 export function DungeonAltar({ worldId }: { worldId: WorldId }) {
   if (!isDungeon(worldId)) return null;
-  if (worldId === "cavern" || worldId === "marsh" || worldId === "crater") return null;
+  if (worldId === "cavern" || worldId === "marsh" || worldId === "crater" || worldId === "tower") return null; // Run 253: tower has its crystal
   return <AltarBody worldId={worldId} />;
 }
 

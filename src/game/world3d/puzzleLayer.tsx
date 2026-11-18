@@ -159,6 +159,12 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
       }
     }
 
+    // Run 253: Onyx beaten opens the way up to the top of the Far Tower (door need "boss").
+    if (worldId === "tower" && !rt.hasBoss && (useGame.getState().defeated.tower ?? []).includes("tower-warden")) {
+      rt.hasBoss = true;
+      live.hint = "Onyx is beaten! The door to the top is open. Pip is up there!";
+      sfx.chime();
+    }
     live.dungeonDoors = spec.doors.filter((d) => !doorOpen(rt, d)).map((d) => ({ x: d.x, z: d.z, w: d.w, axis: d.axis }));
 
     if (live.dungFlags.mix) rt.switch2On = true;

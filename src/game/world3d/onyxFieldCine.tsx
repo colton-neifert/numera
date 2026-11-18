@@ -12,6 +12,7 @@ import { live } from "./live";
 import { heightAt } from "./field";
 import { FAR_TOWER } from "./fieldLife";
 import { useGame } from "../store";
+import { QUEST_ONYX_GOOD } from "../farTowerTop";
 import { playOnyxFire, playOnyxMumble, playOnyxRoar } from "./onyxCineAudio";
 import {
   ONYX_QUEST, ONYX_PERCH_LOCAL_Y, ONYX_TIMING, onyxPhaseAt, onyxU, canSkipOnyx, onyxRealmOk, clampWorldToView,
@@ -22,7 +23,7 @@ function perchY() {
   return heightAt(FAR_TOWER.x, FAR_TOWER.z) - 0.12 + ONYX_PERCH_LOCAL_Y;
 }
 
-function softTex() {
+export function softTex() {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
   const ctx = c.getContext("2d")!;
@@ -248,7 +249,7 @@ const _spin = new THREE.Quaternion();
 const _zAxis = new THREE.Vector3(0, 0, 1);
 
 /** Many small overlapping billboards, stretched along the stream's direction, so it reads as one flowing stream. */
-function DarkFire({ fireRef, origin }: { fireRef: MutableRefObject<number>; origin: MutableRefObject<THREE.Group | null> }) {
+export function DarkFire({ fireRef, origin }: { fireRef: MutableRefObject<number>; origin: MutableRefObject<THREE.Group | null> }) {
   const core = useRef<THREE.InstancedMesh>(null);
   const glow = useRef<THREE.InstancedMesh>(null);
   const wisp = useRef<THREE.InstancedMesh>(null);
@@ -332,6 +333,8 @@ function DarkFire({ fireRef, origin }: { fireRef: MutableRefObject<number>; orig
 
 
 export function OnyxCine() {
+  // Run 253: after the ending Onyx is good again - still black, but his glow is gold (Payton).
+  const good = useGame((s) => (s.quests ?? {})[QUEST_ONYX_GOOD] === 1);
   const root = useRef<THREE.Group>(null);
   const flap = useRef(0.2);
   const glow = useRef(0.3);
@@ -468,7 +471,7 @@ export function OnyxCine() {
   return (
     <group name="onyxCine" userData={{ noCull: true, noCamHit: true, noCamFade: true }}>
       <group ref={root} userData={{ noCull: true, noCamHit: true, noCamFade: true }}>
-        <Onyx mouthRef={mouth} flapRef={flap} jawRef={jaw} poseRef={pose} />
+        <Onyx glow={good ? "gold" : "purple"} mouthRef={mouth} flapRef={flap} jawRef={jaw} poseRef={pose} />
       </group>
       <DarkFire fireRef={fireAmt} origin={mouth} />
       <sprite ref={bubble} scale={[BUBBLE_SIZE.w, BUBBLE_SIZE.h, 1]} visible={false}>

@@ -2406,6 +2406,8 @@ export function fieldActors(world: WorldId): {
           { id: "tower-e2", kind: "armoredfang", x: -9, z: roomZ(5) + 6 },
           { id: "tower-e3", kind: "armoredfang", x: 9, z: roomZ(5) + 2 },
           { id: "tower-e4", kind: "shadowfang", x: 0, z: roomZ(5) + 14 },
+          // Run 253: Onyx, the final boss, on floor 7 (templeBoss.tsx draws him; warden fight rules).
+          { id: "tower-warden", kind: "warden", x: 0, z: roomZ(6) + 22 },
         ],
         crystals: [],
         gate: { x: 0, z: 22.2 },

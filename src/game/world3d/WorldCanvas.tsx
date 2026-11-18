@@ -212,6 +212,7 @@ import { BladeAltars } from "./bladeAltars";
 import { noteFoe } from "../companion";
 import { TempleBossBody, isTempleBoss, templeBossName, TEMPLE_BOSS_BODY } from "./templeBoss";
 import { towerOutSpot } from "./farDoor";
+import { FarTowerTop } from "./farTowerTopArt";
 import { ReturnGates, collideReturn } from "./returnGates";
 import { Nooks, collideNooks } from "./nooks";
 import { Curious } from "./curious";
@@ -7227,6 +7228,7 @@ function WorldScene({
       {worldId === "marsh" ? <DriftJellies /> : null}
       {worldId === "marsh" ? <Brinecoil /> : null}
       {worldId === "crater" || worldId === "tower" ? <EmberBats worldId={worldId} /> : null}
+      {worldId === "tower" ? <FarTowerTop /> : null}
       {worldId === "cavern" ? <ForestFoes worldId={worldId} /> : null}
       {worldId === "meadow" ? <CompendiumFoes /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}

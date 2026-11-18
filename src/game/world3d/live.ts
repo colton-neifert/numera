@@ -906,7 +906,7 @@ export const live = {
   /** Run 223: cooldown so climbing the hatch / leaving the cave does not immediately re-enter. Session only. */
   crystalGate: 0,
   /** Run 220: storybook request ("new" only from a fresh start, "replay" from the menu). Session only. */
-  storybook: null as null | "new" | "replay",
+  storybook: null as null | "new" | "replay" | "ending",
   storyOpen: false,
 
   /** Brief 20 phase 8: he came up the shaft on the Fire Jewel's stone (the Hollow plays the ride-up arrival). */

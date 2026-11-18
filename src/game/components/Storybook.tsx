@@ -5,7 +5,8 @@
 import { useEffect, useState } from "react";
 import { live } from "../world3d/live";
 import { useGame } from "../store";
-import { STORYBOOK_PAGES, STORYBOOK_QUEST, storybookShouldOpen, type StoryPic } from "../storybookPages";
+import { STORYBOOK_PAGES, STORYBOOK_QUEST, ENDING_PAGES, ENDING_QUEST, storybookShouldOpen, type StoryPic } from "../storybookPages";
+import { towerOutSpot } from "../world3d/farDoor";
 
 const INK = "#3b2a1a";
 const k = { stroke: INK, strokeWidth: 3, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -35,7 +36,7 @@ function Crystal({ cx, cy, glow }: { cx: number; cy: number; glow: string }) {
   );
 }
 
-function Dragon({ x, y, sc = 1 }: { x: number; y: number; sc?: number }) {
+function Dragon({ x, y, sc = 1, gold = false }: { x: number; y: number; sc?: number; gold?: boolean }) {
   // Run 221: a clear dragon (S-neck, horns, bat wing, legs, tail spade), not a slug.
   return (
     <g transform={`translate(${x} ${y}) scale(${sc})`} strokeLinecap="round" strokeLinejoin="round">
@@ -59,7 +60,24 @@ function Dragon({ x, y, sc = 1 }: { x: number; y: number; sc?: number }) {
       <path d="M6 -8 L-10 -70 L16 -42 L30 -86 L42 -40 L68 -66 L40 -14 L22 -6 Z" fill="#2a2234" fillOpacity={0.55} {...k} />
       <path d="M6 -8 L-10 -70 M6 -8 L16 -42 M6 -8 L30 -86 M6 -8 L68 -66" {...s} strokeWidth={2.2} />
       <path d="M-10 -70 Q3 -56 16 -42 Q23 -64 30 -86 Q36 -54 42 -40 Q55 -53 68 -66" fill="none" stroke={INK} strokeWidth={2} />
-      <circle cx={98} cy={-48} r={2.7} fill="#b070ff" />
+      <circle cx={98} cy={-48} r={2.7} fill={gold ? "#ffcc40" : "#b070ff"} />
+      {gold ? <path d="M-30 -20 C-10 -40 40 -50 70 -40 M-24 26 C0 34 30 30 44 18" stroke="#e8b040" strokeWidth={2.5} fill="none" strokeDasharray="5 5" /> : null}
+    </g>
+  );
+}
+
+/** Run 253: a little kid (hero or Pip) in ink. */
+function Kid({ x, y, hair, tunic, scarf, wave = false, sc = 1 }: { x: number; y: number; hair: string; tunic: string; scarf?: string; wave?: boolean; sc?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${sc})`}>
+      <path d="M-9 0 L-7 -22 L7 -22 L9 0 Z" fill={tunic} fillOpacity={0.75} {...k} />
+      <path d="M-5 0 L-5 12 M5 0 L5 12" {...s} />
+      <path d={wave ? "M7 -18 L16 -32" : "M7 -18 L12 -6"} {...s} />
+      <path d="M-7 -18 L-12 -6" {...s} />
+      <circle cx={0} cy={-30} r={8} fill="#f3dfc0" {...k} />
+      <path d="M-8 -32 Q-6 -42 0 -40 Q6 -42 8 -32 Q4 -36 0 -35 Q-4 -36 -8 -32 Z" fill={hair} {...k} strokeWidth={2} />
+      {scarf ? <path d="M-7 -22 Q0 -18 7 -22 L10 -12 L6 -13" fill={scarf} stroke={INK} strokeWidth={2} /> : null}
+      <path d="M-3 -27 Q0 -24 3 -27" {...s} strokeWidth={1.5} />
     </g>
   );
 }
@@ -119,6 +137,77 @@ function Pic({ pic }: { pic: StoryPic }) {
           <path d="M110 100 l6 -6 M120 92 l8 -4" {...s} strokeWidth={2} />
         </g>
       );
+    case "found":
+      return (
+        <g>
+          <path d="M20 170 L300 170" {...s} />
+          <path d="M60 170 L60 60 M260 170 L260 60" {...s} strokeWidth={2} />
+          <Kid x={140} y={158} hair="#d5ae6d" tunic="#3a6a32" sc={1.5} />
+          <Kid x={182} y={158} hair="#c8501e" tunic="#3a6a9a" scarf="#d4302a" wave sc={1.5} />
+          <path d="M160 90 q-6 -10 0 -14 q6 4 0 14 M160 90 q6 -10 0 -14" fill="#d4302a" fillOpacity={0.7} stroke={INK} strokeWidth={1.5} />
+        </g>
+      );
+    case "take":
+      return (
+        <g>
+          <path d="M120 170 L200 170 L190 150 L130 150 Z" fill="#8a7a68" fillOpacity={0.5} {...k} />
+          <Crystal cx={160} cy={96} glow="#f2c64a" />
+          {[0, 1, 2].map((i) => <path key={i} d={`M${130 + i * 30} 70 q-10 -20 4 -36 q10 -12 -2 -24`} stroke="#5a3a8a" strokeWidth={2.5} fill="none" strokeDasharray="4 6" opacity={0.6} />)}
+          <Kid x={98} y={168} hair="#d5ae6d" tunic="#3a6a32" wave sc={1.3} />
+        </g>
+      );
+    case "goldOnyx":
+      return (
+        <g>
+          <circle cx={160} cy={95} r={80} fill="#f2c64a" opacity={0.18} />
+          <Dragon x={140} y={118} gold />
+        </g>
+      );
+    case "light":
+      return (
+        <g>
+          <path d="M20 160 Q80 130 140 150 Q200 120 300 150" {...s} />
+          {[40, 70, 250, 280].map((x) => <path key={x} d={`M${x} 160 L${x + 10} 124 L${x + 20} 160 Z`} fill="#3c6a4a" fillOpacity={0.5} {...k} />)}
+          <path d="M150 170 L154 70 L166 70 L170 170 Z" fill="#5a5560" fillOpacity={0.5} {...k} />
+          <Crystal cx={160} cy={50} glow="#f2c64a" />
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => {
+            const a = (i / 10) * Math.PI * 2;
+            return <path key={i} d={`M${160 + Math.cos(a) * 40} ${50 + Math.sin(a) * 40} L${160 + Math.cos(a) * 80} ${50 + Math.sin(a) * 80}`} stroke="#d9a630" strokeWidth={2} strokeLinecap="round" />;
+          })}
+        </g>
+      );
+    case "glider":
+      return (
+        <g>
+          <path d="M90 60 Q160 20 230 60 Q160 46 90 60 Z" fill="#5a9a3a" fillOpacity={0.75} {...k} />
+          <path d="M160 32 L160 58 M120 50 L160 40 L200 50" {...s} strokeWidth={1.8} />
+          <path d="M150 58 L160 80 L170 58" {...s} strokeWidth={1.5} />
+          <Kid x={160} y={112} hair="#d5ae6d" tunic="#3a6a32" sc={1.1} />
+          <path d="M30 170 Q100 150 160 165 Q230 150 300 168" {...s} />
+          {[60, 100, 230, 270].map((x) => <path key={x} d={`M${x} 140 q6 -6 12 0`} {...s} strokeWidth={1.5} />)}
+        </g>
+      );
+    case "party":
+      return (
+        <g>
+          <path d="M20 172 L300 172" {...s} />
+          <path d="M30 40 Q90 60 160 40 Q230 60 290 40" stroke={INK} strokeWidth={1.5} fill="none" />
+          {[50, 80, 110, 140, 170, 200, 230, 260].map((x, i) => <path key={x} d={`M${x} ${46 + (i % 2) * 4} l6 12 l6 -12 Z`} fill={["#d4302a", "#e8b040", "#3a6a9a", "#5a9a3a"][i % 4]} {...k} strokeWidth={1.2} />)}
+          <Dragon x={80} y={120} sc={0.6} gold />
+          <g transform="translate(250 150) scale(0.5)"><path d="M-20 10 C-20 -10 20 -14 30 0 C36 10 20 20 0 20 Z" fill="#4a8ad8" fillOpacity={0.8} {...k} /><path d="M24 -2 C34 -16 50 -14 52 -4 L40 0 Z" fill="#4a8ad8" fillOpacity={0.8} {...k} /><path d="M0 -6 L-14 -30 L10 -12 Z" fill="#4a8ad8" fillOpacity={0.5} {...k} /></g>
+          <Kid x={150} y={160} hair="#d5ae6d" tunic="#3a6a32" wave />
+          <Kid x={180} y={160} hair="#c8501e" tunic="#3a6a9a" scarf="#d4302a" wave />
+          <Wizard x={215} hat="#7a4a9a" />
+        </g>
+      );
+    case "end":
+      return (
+        <g>
+          <Crystal cx={160} cy={92} glow="#f2c64a" />
+          <path d="M70 160 Q160 130 250 160" {...s} />
+          <path d="M100 40 l3 -8 l3 8 M220 50 l3 -8 l3 8 M60 80 l3 -8 l3 8 M260 90 l3 -8 l3 8" {...s} strokeWidth={2} />
+        </g>
+      );
     case "note":
       return (
         <g>
@@ -135,6 +224,7 @@ export function Storybook() {
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
   const [replay, setReplay] = useState(false);
+  const [ending, setEnding] = useState(false);
 
   useEffect(() => {
     const t = window.setInterval(() => {
@@ -144,6 +234,7 @@ export function Storybook() {
       live.storybook = null;
       if (!storybookShouldOpen(flag, useGame.getState().quests)) return;
       setReplay(flag === "replay");
+      setEnding(flag === "ending");
       setPage(0);
       setOpen(true);
       live.storyOpen = true;
@@ -152,16 +243,26 @@ export function Storybook() {
     return () => window.clearInterval(t);
   }, [open]);
 
+  const pages = ending ? ENDING_PAGES : STORYBOOK_PAGES;
   const close = () => {
-    if (!replay) useGame.getState().setQuest(STORYBOOK_QUEST, 1);
+    if (ending) {
+      // Run 253: the ending book closes back on the Field, at the foot of the Far Tower (gold Onyx on top).
+      useGame.getState().setQuest(ENDING_QUEST, 1);
+      if (useGame.getState().currentWorld === "tower" && !live.roomWarp && !live.warp) {
+        const o = towerOutSpot();
+        live.roomWarp = { to: "meadow", x: o.x, z: o.z, t: 0, phase: "out" };
+      }
+      live.hint = "Pip is safe! Onyx is good again. Jump to use your leaf glider!";
+    } else if (!replay) useGame.getState().setQuest(STORYBOOK_QUEST, 1);
     setOpen(false);
+    setEnding(false);
     live.storyOpen = false;
     live.paused = false;
   };
 
   if (!open) return null;
-  const p = STORYBOOK_PAGES[page]!;
-  const last = page >= STORYBOOK_PAGES.length - 1;
+  const p = pages[page]!;
+  const last = page >= pages.length - 1;
   const isNote = p.pic === "note";
   return (
     <div
@@ -178,7 +279,7 @@ export function Storybook() {
           maxHeight: "94vh",
         }}
       >
-        <p className="text-xs tracking-widest uppercase opacity-60">The Legend of Numeria</p>
+        <p className="text-xs tracking-widest uppercase opacity-60">{ending ? "The Rescue of Pip" : "The Legend of Numeria"}</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">{p.title}</h2>
         <svg viewBox="0 0 320 190" className="my-2 w-full max-w-md" style={{ maxHeight: "42vh" }} aria-hidden>
           <Pic pic={p.pic} />
@@ -187,8 +288,8 @@ export function Storybook() {
           {isNote ? `“${p.text}”` : p.text}
         </p>
         <div className="mt-3 flex w-full items-center justify-between text-sm">
-          <span className="opacity-60">{page + 1} / {STORYBOOK_PAGES.length}</span>
-          <span className="opacity-70">{last ? "Tap to begin" : "Tap to turn the page"}</span>
+          <span className="opacity-60">{page + 1} / {pages.length}</span>
+          <span className="opacity-70">{last ? (ending ? "Tap to finish" : "Tap to begin") : "Tap to turn the page"}</span>
           <button
             type="button"
             data-testid="storybook-skip"

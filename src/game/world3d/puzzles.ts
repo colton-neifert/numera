@@ -159,8 +159,9 @@ export const TOWER_PUZZLES: PuzzleSpec = {
     { id: "twd3", x: 0, z: splitZ(2), w: 8.8, need: "pads" },
     { id: "twd4", x: 0, z: splitZ(3), w: 8.8, need: "switch" },
     { id: "twd5", x: 0, z: splitZ(4), w: 8.8, need: "trap" },
-    // The way up to the top floor: a big door that stays shut for now (Onyx is behind it).
-    { id: "twd6", x: 0, z: splitZ(5), w: 8.8, need: "boss" },
+    // Run 253: into Onyx's floor (slams shut behind you until Onyx is beaten), then up to the top (opens when he is).
+    { id: "twd6", x: 0, z: splitZ(5), w: 8.8, need: "trap" },
+    { id: "twd7", x: 0, z: splitZ(6), w: 8.8, need: "boss" },
   ],
   keys: [],
   chests: [
@@ -214,7 +215,7 @@ export const TOWER_PUZZLES: PuzzleSpec = {
       z: roomZ(5) - 1,
       yaw: 0,
       colors: ["#6a30c0", "#2a2238"],
-      caption: "A huge door. Something big breathes on the other side...",
+      caption: "A huge door. Something big breathes on the other side... Be brave!",
     },
   ],
 };
