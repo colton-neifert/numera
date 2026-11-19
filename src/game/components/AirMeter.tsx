@@ -45,3 +45,35 @@ export function UnderTint() {
     />
   );
 }
+
+/**
+ * Run 254: Dark Goggles on (dark place + goggles owned). A soft green-teal rim at the screen edges and a small
+ * goggles chip under the hearts, so a player knows the tool is working. One static gradient, no canvas cost.
+ */
+export function GoggleRim() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const id = window.setInterval(() => setOn((p) => (p === live.gogglesOn ? p : live.gogglesOn)), 250);
+    return () => window.clearInterval(id);
+  }, []);
+  if (!on) return null;
+  return (
+    <>
+      <div
+        className="pointer-events-none absolute inset-0 z-[5]"
+        data-testid="goggle-rim"
+        style={{ background: "radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 62%, rgba(40,200,150,0.16) 88%, rgba(10,60,44,0.38) 100%)" }}
+      />
+      <div className="pointer-events-none absolute left-3 top-[7rem] z-30 flex items-center gap-1.5 rounded-full border border-[#3ad8a8]/60 bg-[#0c1a16]/75 px-2.5 py-0.5 text-xs font-semibold text-[#c8fff0] [@media(pointer:coarse)]:text-sm">
+        <svg viewBox="0 0 100 60" width="22" height="13" aria-hidden>
+          <rect x="44" y="24" width="12" height="8" fill="#c9a227" />
+          <circle cx="28" cy="28" r="18" fill="#8a6a2a" />
+          <circle cx="72" cy="28" r="18" fill="#8a6a2a" />
+          <circle cx="28" cy="28" r="12" fill="#3ad8a8" />
+          <circle cx="72" cy="28" r="12" fill="#3ad8a8" />
+        </svg>
+        Goggles on
+      </div>
+    </>
+  );
+}

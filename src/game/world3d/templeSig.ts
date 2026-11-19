@@ -82,9 +82,10 @@ export function graveFloor(x: number, z: number) {
   return pathDist(x, z, GRAVE_PATH) < GRAVE_PATH_HW ? 0 : PIT_Y;
 }
 /** 0..1 how clearly a path stone at distance d shows (lantern widens it). */
-export function graveReveal(d: number, lantern: boolean, solved: boolean) {
+export function graveReveal(d: number, lantern: boolean, solved: boolean, goggles = false) {
   if (solved) return 1;
-  const r = lantern ? 6.5 : 4.4;
+  // Run 254: the Dark Goggles (Night Grave's tool) show the stones much further out (goggles.ts revealRadius).
+  const r = goggles ? 9.5 : lantern ? 6.5 : 4.4;
   return Math.max(0, Math.min(1, (r - d) / 2.2));
 }
 

@@ -32,7 +32,7 @@ test("flippers are a new quest flag: old saves and new games start without them"
 
 test("they are found in a big chest in the Blue Lake temple; the old Boomerang chest is untouched", () => {
   assert.match(puzzles, /chests: \[\.\.\.prizeChests\("l", 0, "boom"\), \{ id: "lfl", x: -18\.2, z: roomZ\(6\), need: "none", coins: 0, item: "flippers" \}\]/);
-  assert.match(puzzles, /"windcutter", "flippers"\]\);/); // big chest
+  assert.match(puzzles, /"windcutter", "flippers"[^\]]*\]\);/); // big chest (Run 254: more big tools may follow)
   assert.match(canvas, /item === "flippers"[\s\S]{0,300}g\.setQuest\(FLIPPERS_QUEST, 1\);\s*revealItem\("flippers", true\);/);
   assert.match(canvas, /hasFlippers\(g\.quests\)\) \{\s*g\.addCoins\(OWNED_CHEST_RUPEES\)/); // a second chest pays rupees
   assert.match(items, /flippers: \{ title: "You got the Swim Flippers!"/);

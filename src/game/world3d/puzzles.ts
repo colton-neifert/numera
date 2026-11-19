@@ -29,7 +29,7 @@ export type ChestSpot = {
   z: number;
   need: "key" | "plates" | "none" | "lock" | "climb";
   coins: number;
-  item?: "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "heart" | "compass" | "hook" | "flippers";
+  item?: "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "heart" | "compass" | "hook" | "flippers" | "goggles";
   /** Brief 20 phase 9e: a temple chest standing on a raised ledge (its floor height; default 0). */
   y?: number;
 };
@@ -38,7 +38,7 @@ export type MuralSpot = { x: number; z: number; yaw: number; colors: string[]; c
 export type PadSpot = { id: string; x: number; z: number; n: number; color?: string };
 export type TorchSpot = { id: string; x: number; z: number; color?: string };
 
-const BIG_LOOT = new Set(["sword", "axe", "ocarina", "bow", "sling", "boom", "bombs", "compass", "hook", "hammer", "windcutter", "flippers"]); // Run 154: weapons come from big chests
+const BIG_LOOT = new Set(["sword", "axe", "ocarina", "bow", "sling", "boom", "bombs", "compass", "hook", "hammer", "windcutter", "flippers", "goggles"]); // Run 154: weapons come from big chests
 
 export function chestTier(ch: { item?: string; coins?: number }): "big" | "small" {
   return ch.item && BIG_LOOT.has(ch.item) ? "big" : "small";
@@ -547,12 +547,13 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     ],
   },
   grave: {
-    hint: "Night-eye first. Two stones. Key. Then the unseen path: the stones show only near you, so follow the blue fires. Then watch the three lights and copy them.",
+    hint: "Night-eye first. Two stones. Key, and the Dark Goggles. Then the unseen path: the stones show only near you, so follow the blue fires. Then watch the three lights and copy them.",
     ...blockSet("n", null, true),
     switches: [{ id: "ns", x: 22.4, z: roomZ(0) + 2 }],
     doors: doorsFor("n", "switch"),
     keys: [{ id: "nk", x: -22.4, z: roomZ(2), need: "plates" }],
-    chests: prizeChests("n", 26),
+    // Run 254: Payton's Night Grave tool, the Dark Goggles, in a big chest in room 2 (east), before the unseen path.
+    chests: [...prizeChests("n", 26), { id: "ngg", x: 18.2, z: roomZ(2) + 4, need: "none", coins: 0, item: "goggles" }],
     eyes: [
       { id: "ne0", x: -10.2, z: roomZ(3), color: "#c8d0e8", size: 1 },
       { id: "ne1", x: 0, z: roomZ(3), color: "#8878c0", size: 1 },

@@ -1,0 +1,17 @@
+import { chromium } from "playwright";
+const out = "screenshots/run254";
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: false });
+const errs = [];
+page.on("pageerror", (e) => errs.push("PAGE " + e.message.slice(0, 200)));
+page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errs.push(m.type() + " " + m.text().slice(0, 200)); });
+await page.goto("http://127.0.0.1:8080/?t=" + Date.now(), { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.waitForTimeout(8000);
+await page.screenshot({ path: `${out}/audit-title.jpg`, type: "jpeg", quality: 80 });
+await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 30000 });
+await page.evaluate(() => window.__gameTest.newGame("Tester", "boy"));
+await page.waitForTimeout(6000);
+await page.screenshot({ path: `${out}/audit-newgame.jpg`, type: "jpeg", quality: 80 });
+console.log(JSON.stringify(await page.evaluate(() => ({ s: window.__gameTest.get().screen, w: window.__gameTest.get().world, sb: window.__gameTest.live().storybook }))));
+console.log(errs.slice(0, 40).join("\n"));
+await browser.close();

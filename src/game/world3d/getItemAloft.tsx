@@ -211,6 +211,34 @@ function AloftLantern() {
     </group>
   );
 }
+/** Run 254: the Dark Goggles: two round brass rims with glowing green lenses and a leather strap. */
+function AloftGoggles() {
+  return (
+    <group scale={1.3} rotation={[0.25, 0, 0]}>
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * 0.1, 0, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.08, 0.08, 0.06, 12]} />
+            {lamb("#a07a30", { kind: "metal" })}
+          </mesh>
+          <mesh position={[0, 0, 0.032]}>
+            <circleGeometry args={[0.064, 12]} />
+            {lamb("#3ad8a8", { emissive: "#2ac890", emit: 1.2 })}
+          </mesh>
+        </group>
+      ))}
+      <mesh>
+        <boxGeometry args={[0.06, 0.025, 0.03]} />
+        {lamb("#a07a30", { kind: "metal" })}
+      </mesh>
+      <mesh position={[0, 0, -0.07]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.17, 0.014, 5, 16, Math.PI]} />
+        {lamb("#5a3a22")}
+      </mesh>
+      <Halo r={0.3} color="#3ad8a8" opacity={0.25} />
+    </group>
+  );
+}
 /** Run 139: Nana's drink fell through to the gem. A round glass bottle of red drink with a cork. */
 function AloftTonic() {
   return (
@@ -310,6 +338,7 @@ function Model({ id }: { id: string }) {
     case "bombs": return <AloftBomb />;
     case "lantern": return <AloftLantern />;
     case "flippers": return <AloftFlippers />;
+    case "goggles": return <AloftGoggles />;
     case "tonic": return <AloftTonic />;
     case "fish": return <AloftFish />;
     case "pole": return <AloftPole />;

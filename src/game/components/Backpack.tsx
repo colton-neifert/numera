@@ -70,6 +70,7 @@ export type PackId =
   | "rupee"
   | "lantern"
   | "flippers"
+  | "goggles"
   | "waterSuit"
   | "heatSuit"
   | "bottle"
@@ -291,6 +292,13 @@ function useOwned(): PackEntry[] {
       id: "flippers",
       name: "Swim Flippers",
       blurb: "You put them on by yourself in the water. Swim faster. In deep water, hold the dive button to sink to the bottom.",
+      action: "info",
+    });
+  if ((g.quests?.goggles ?? 0) >= 1)
+    list.push({
+      id: "goggles",
+      name: "Dark Goggles",
+      blurb: "They go on by themselves in dark places. The dark gets lighter, and hidden stones show from far away.",
       action: "info",
     });
   {

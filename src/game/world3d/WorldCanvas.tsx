@@ -1,4 +1,5 @@
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
+import { GOGGLES_QUEST, goggleView, hasGoggles } from "../goggles";
 import { payOnce } from "./discovery";
 import { MAIL_UI } from "../features";
 import { Dollhouse } from "./dollhouse";
@@ -239,7 +240,7 @@ import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { watchFieldHub } from "./fieldHub";
 import { collideFieldProps } from "./oakField";
 import { darkWorld } from "./darkProps";
-import { HipLantern, RelicHazards } from "./relicPlay";
+import { HipLantern, lanternWorld, RelicHazards } from "./relicPlay";
 import { EmberBats } from "./emberBat";
 import { ForestFoes } from "./forestFoes";
 import { CompendiumFoes } from "./compendium/CompendiumFoes";
@@ -925,6 +926,16 @@ function grantChestItem(item: string | undefined, coins: number, chestId?: strin
       g.setQuest(FLIPPERS_QUEST, 1);
       revealItem("flippers", true);
       live.hint = "Swim Flippers! Swim faster. In deep water, hold the dive button to sink to the bottom.";
+    }
+  } else if (item === "goggles") {
+    // Run 254: Night Grave's Dark Goggles (quests.goggles). A save that has them gets rupees instead.
+    if (hasGoggles(g.quests)) {
+      g.addCoins(OWNED_CHEST_RUPEES);
+      revealItem("coin", true);
+    } else {
+      g.setQuest(GOGGLES_QUEST, 1);
+      revealItem("goggles", true);
+      live.hint = "Dark Goggles! In dark places they go on by themselves. The hidden stones show from far away.";
     }
   } else if (item === "compass") {
     g.grantCompass();
@@ -1681,6 +1692,18 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         fogNear += (18 - fogNear) * bm;
         fogFar += (85 - fogFar) * bm;
       }
+    }
+    // Run 254: Dark Goggles. In a dark place (lantern places: Night Grave, Clock Tower, Far Tower, old dark temples)
+    // they go on by themselves: fog pushed back and a little more fill. No extra lights (iPad-safe).
+    const gogOn = !studio && (isDungeon(worldId) || live.dungeon) && lanternWorld(worldId) && hasGoggles(useGame.getState().quests);
+    live.gogglesOn = gogOn;
+    if (gogOn) {
+      const gv = goggleView({ near: fogNear, far: fogFar, hemi: hemiI, amb: ambI });
+      fogNear = gv.near;
+      fogFar = gv.far;
+      hemiI = gv.hemi;
+      ambI = gv.amb;
+      hemiSky.current.lerp(tmpA.current.set("#7ac8b0"), 0.2);
     }
     if (studio === "shade") {
       sunI *= 0.35;

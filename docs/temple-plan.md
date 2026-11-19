@@ -1,6 +1,6 @@
 # 8-temple plan
 
-**Status (run 234, 16 Nov 2026):** phase A is built — story order, one-after-another gates, dropped temples optional, Pip-found moved to `quests.foundPip`, save migration (`src/game/templePlan.ts`). Still to do: Far Tower high door + High Ridge hook, new tools/bosses, Far Tower interior and ending.
+**Status (run 254, 19 Nov 2026):** phases A and B are built — story order and gates, save migration (`src/game/templePlan.ts`), all 8 temple bosses (Runs 245-251), Far Tower high door + hook ring (Run 235), Far Tower inside (Run 252), Onyx, Pip at the top and the ending book (Run 253). Tools: Slingshot (Green Forest), Lantern + Bow (Sun Hollow), Swim Flippers + Boomerang (Blue Lake), Grappling Hook (Reed Crypt, not High Ridge — Payton's call), Bombs (Cinder Pit), Dark Goggles (Night Grave, Run 254). Still open: Time Freezer (Clock Tower), the secondary tools (Sun Mirror, Fishing Rod/Water Boots, Fire Shield, Big Hammer). App Store audit: `docs/appstore-ready.md`.
 
 Payton, 14 Nov 2026: cut the 14-temple trail to about 8, done one after another, so the Far Tower in the middle of the Field has a reason you cannot walk in on day one. The door is high up; temple tools (especially the High Ridge grappling hook) are how you climb in. This document is the plan only. Do not change temple lists, doors, or saves until a later pass reviews this and migrates carefully.
 

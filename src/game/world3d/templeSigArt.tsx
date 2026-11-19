@@ -332,6 +332,7 @@ const TILE_LIT = new THREE.Color("#c8d4ff");
 
 function GraveRoom() {
   const lantern = useGame((s) => s.hasLantern);
+  const goggles = useGame((s) => (s.quests?.goggles ?? 0) >= 1); // Run 254: Dark Goggles
   const tiles = useMemo(graveTiles, []);
   const tileGeo = useMemo(() => slabGeo(GRAVE_PATH_HW * 2 + 0.1, 0.5, TILE_STEP + 0.05, 0.1), []);
   const inst = useRef<THREE.InstancedMesh>(null);
@@ -372,7 +373,7 @@ function GraveRoom() {
     if (m) {
       for (let i = 0; i < tiles.length; i++) {
         const tl = tiles[i]!;
-        const k = graveReveal(Math.hypot(live.x - tl.x, live.z - tl.z), lantern, sig.solved);
+        const k = graveReveal(Math.hypot(live.x - tl.x, live.z - tl.z), lantern, sig.solved, goggles);
         tmp.copy(PIT_COL).lerp(sig.solved ? TILE_COL : TILE_LIT, k);
         m.setColorAt(i, tmp);
       }

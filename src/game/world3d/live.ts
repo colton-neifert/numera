@@ -626,6 +626,8 @@ export const live = {
   bossTitleT: 0,
   bossSeen: -9,
   bossHp: 0,
+  /** Run 254: the Dark Goggles are on (dark place + goggles owned); the HUD shows a soft goggle rim. */
+  gogglesOn: false,
   bossMax: 0,
   bossDying: false,
   bossDown: false,
