@@ -1,3 +1,4 @@
+import { STORE_BUILD } from "../storeBuild";
 import { live } from "../world3d/live";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -413,7 +414,7 @@ export function TitleScreen() {
           {phase === "ride" ? "" : "The Legend of Numera"}
         </p>
         <div className="flex min-h-8 items-center gap-4">
-          {isPending ? (
+          {STORE_BUILD ? null /* Run 257: no accounts in the App Store build (no sign-in, so no account to delete) */ : isPending ? (
             <div className="h-8 w-24 animate-pulse rounded-md bg-white/10" />
           ) : (
             <>

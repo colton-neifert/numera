@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { STORE_BUILD } from "../game/storeBuild";
 
 // Run 148 PAYTON_WAND: client-only (the game modules it uses touch window/three, which broke SSR with a 500).
 const PaytonWand = lazy(() => import("../game/components/PaytonWand").then((m) => ({ default: m.PaytonWand })));
 function WandMount() {
   const [on, setOn] = useState(false);
   useEffect(() => {
+    if (STORE_BUILD) return; // Run 257: no secret wand in the App Store build
     try {
       setOn(new URLSearchParams(window.location.search).has("wand") || window.localStorage.getItem("numera.wand") === "1");
     } catch {
@@ -49,7 +51,7 @@ export const Route = createRootRoute({
       { name: "mobile-web-app-capable", content: "yes" },
       {
         name: "description",
-        content: "The Legend of Numera — an adventure through the Vale. Explore temples, meet villagers, and restore the three jewels.",
+        content: "The Legend of Numera — Pip went to see a strange light and did not come back. Explore eight temples, meet the villagers, and find your friend.",
       },
     ],
     links: [

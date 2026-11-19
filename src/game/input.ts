@@ -1,3 +1,4 @@
+import { STORE_BUILD } from "./storeBuild";
 import { live } from "./world3d/live";
 import { sfx, startOcarina, stopOcarina, setMusicDuck } from "./audio";
 import { useGame } from "./store";
@@ -488,7 +489,7 @@ export function bindGameKeys(): () => void {
       e.preventDefault();
     }
     if (!e.repeat) {
-      if (e.code === "F2" || e.code === "Backquote") {
+      if ((e.code === "F2" || e.code === "Backquote") && !STORE_BUILD) {
         live.devOpen = !live.devOpen;
         e.preventDefault();
       }

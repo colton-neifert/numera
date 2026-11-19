@@ -1,3 +1,4 @@
+import { STORE_BUILD } from "../storeBuild";
 import { Storybook } from "../components/Storybook";
 import { BALLOON_PRICE } from "../world3d/balloonFlight";
 import { wayCanSkip } from "../world3d/waystone";
@@ -156,7 +157,7 @@ class WorldBoundary extends Component<{ children: ReactNode }, { err: string }> 
 
 /** Run 158 NO_CHEATS: dev builds, or the live game opened with ?dev=1. */
 const DEV_UI =
-  import.meta.env.DEV || (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1");
+  import.meta.env.DEV || (!STORE_BUILD && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1");
 
 function CoordsHud() {
   const [txt, setTxt] = useState("");
