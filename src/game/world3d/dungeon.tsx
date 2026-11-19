@@ -739,7 +739,21 @@ export function dungeonPrizeAt(world: WorldId) {
 }
 
 /** Where a temple's jewel sits while it is still unclaimed (null once taken, or for temples with no jewel). */
-export function dungeonGemSpot(worldId: WorldId, gems: { emerald: boolean; ruby: boolean; sapphire: boolean }, quests?: Record<string, number>, cleared?: boolean) {
+/**
+ * Run 260 (blocker 8 playthrough): Green Forest, Blue Lake, Night Grave, High Ridge and Clock Tower have no jewel, so nothing
+ * ever cleared them (onGate only fired from a jewel pedestal) and the 8-temple story stopped after temple 1. Their warden
+ * now leaves a glowing clear stone on the altar at the end of the temple; walking onto it clears the temple (onGate).
+ */
+export const CLEAR_STONE_TEMPLES = ["grove", "lake", "grave", "ridge", "spire"] as const;
+export function clearStoneSpot(worldId: WorldId, defeated?: readonly string[], cleared?: boolean) {
+  if (!(CLEAR_STONE_TEMPLES as readonly string[]).includes(worldId)) return null;
+  if (cleared || !(defeated ?? []).includes(`${worldId}-warden`)) return null;
+  return { x: 0, z: lastRoomZ(worldId), color: "#e8c030", emissive: "#ffe070" };
+}
+
+export function dungeonGemSpot(worldId: WorldId, gems: { emerald: boolean; ruby: boolean; sapphire: boolean }, quests?: Record<string, number>, cleared?: boolean, defeated?: readonly string[]) {
+  const stone = clearStoneSpot(worldId, defeated, cleared);
+  if (stone) return stone;
   // Sun Hollow's back wall is splitZ(11) = lastRoomZ - 7.6; the old -14 put the jewel 6 m behind it (unreachable on foot).
   return worldId === "cavern" && !gems.emerald
       ? // Brief 20 phase 12: the Sun Jewel appears on the glade pedestal once Thornmantis is beaten
@@ -772,7 +786,8 @@ export function DungeonGem({ worldId }: { worldId: WorldId }) {
   });
   const quests = useGame((s) => s.quests);
   const cleared = useGame((s) => s.worldsCleared.includes(worldId));
-  const spot = dungeonGemSpot(worldId, gems, quests, cleared);
+  const defeated = useGame((s) => s.defeated[worldId]);
+  const spot = dungeonGemSpot(worldId, gems, quests, cleared, defeated);
   if (!spot) return null;
   const y = heightAt(spot.x, spot.z);
   return (

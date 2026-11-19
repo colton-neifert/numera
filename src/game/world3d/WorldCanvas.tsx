@@ -4740,7 +4740,7 @@ function Player({
     if (!isDungeon(worldId)) gemTaken.current = false;
     if (!freeze && !live.roomWarp && isDungeon(worldId) && !gemTaken.current) {
       const gs0 = useGame.getState();
-      const spot = dungeonGemSpot(worldId, gs0.gems, gs0.quests, gs0.worldsCleared.includes(worldId));
+      const spot = dungeonGemSpot(worldId, gs0.gems, gs0.quests, gs0.worldsCleared.includes(worldId), gs0.defeated[worldId]);
       if (spot && Math.hypot(live.x - spot.x, live.z - spot.z) < 1.4) {
         gemTaken.current = true;
         sfx.chime();
