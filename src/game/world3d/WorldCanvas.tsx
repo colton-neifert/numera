@@ -6818,6 +6818,7 @@ function FoeBody({
     setFlash(live.playT - (live.foeHitT[spot.id] ?? -9) < 0.11);
     live.foeTrack[spot.id] = { x: pos.current.x, z: pos.current.z };
     live.foeKind[spot.id] = spot.kind;
+    live.foePose[spot.id] = poseRef.current;
     const bury = hideU.current;
     root.current.position.set(pos.current.x, heightAt(pos.current.x, pos.current.z) + hopY.current - bury * 0.42, pos.current.z);
     {

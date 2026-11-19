@@ -321,3 +321,7 @@
 ## Run 258 (day block, Nov 19 ~9:30 AM CT) — Far Tower console error fixed (duplicate pot ids)
 - The React "two children with the same key" error in the Far Tower (4x per visit) was the breakable pots: `potLayout` puts pots in rooms [0, 3, 6, 9, n-2], and in the 8-room tower n-2 = 6, so room 6 got two sets with the same ids (`tower-pot-6-0/1`), drawn twice. The room list is now de-duplicated; pot ids (and saved smashed pots) in every other place are unchanged.
 - Proof: `screenshots/_dupkey254.mjs` printed the two keys before and nothing after. No Payton shot (nothing to see). tsc clean, npm 579/579 (new `scripts/pot-ids.test.mjs`). Not pushed.
+## Run 261 (day block, Nov 19 HST morning) — QA playthrough strikes bosses while winded
+- `live.foePose[id]` (set in FoeBody each frame) exposes each foe's pose; `scripts/qa-playthrough8.mjs` (new, tracked) taps V when the boss is "sit" (winded) so the guard doesn't glance it off, else a charged spin every 6 s.
+- Harness fixes: after the boss it faced the wrong way (yaw π walked away from the clear stone); now yaw 0. `keys()` tolerates the controls hook vanishing when the temple clears. `PT_VERBOSE=1` logs the walk.
+- Proof: `node scripts/qa-playthrough8.mjs --only=grove` -> boss down, "cleared by the game", RESULT ok. tsc clean, npm 581/581. Not pushed.

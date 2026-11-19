@@ -345,6 +345,8 @@ export const live = {
   hook: null as null | { phase: "out" | "pull" | "back"; t: number; x: number; z: number; d: number; wood: boolean; foe: string | null; tip: number; y0?: number; mover?: string | null },
   /** Run 152: spot kinds by id, for the hook's hit. */
   foeKind: {} as Record<string, string>,
+  /** Run 260: each foe's current pose (read by the QA playthrough to strike a boss while it is winded). */
+  foePose: {} as Record<string, string>,
   /** Run 150 SHIELD_KNEEL: kneeling behind the raised shield; tilt -1 (low) .. 1 (high). */
   shieldKneel: false,
   /** Run 150 SPIN_LEVELS: charge level while holding (0 none, 1 blue, 2 yellow, 3 red) and the level of the spin. */
