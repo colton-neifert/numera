@@ -48,3 +48,4 @@ Status column is updated as runs finish.
 ## Run log
 - Run 254: blocker 1 (Dark Goggles) DONE — Night Grave chest `ngg`, auto-on in dark places, wider unseen path, HUD chip.
 - Run 255: blocker 2 (Time Freezer) DONE — Clock Tower chest `spt`, C button, freezes monsters 4 s (bosses 2 s), stops the Far Tower timed lever.
+- Run 256: blocker 3 (boss tip over the boss title on iPad) DONE — tip drops under the bar while a boss title is up.

@@ -1710,8 +1710,9 @@ export function OverworldScreen() {
       <UnderTint />
       <GoggleRim />
       <TimeFreezeTint />
-      {/* On touch the bottom-right is the button cluster: the whisper sat on top of Sword. Top-centre there. */}
-      <div className={`pointer-events-none absolute z-30 ${padUi ? "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16" : "right-4 bottom-40"}`}>
+      {/* On touch the bottom-right is the button cluster: the whisper sat on top of Sword. Top-centre there.
+          Run 256: while a boss name + health bar is up (top 4.6rem, ~4.5rem tall when big) the tip drops below it. */}
+      <div className={`pointer-events-none absolute z-30 ${padUi ? (bossTitle ? "top-[10.6rem] left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-[8.6rem]" : "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16") : "right-4 bottom-40"}`} data-testid="whisper-slot">
         <QuestWhisper text={padHint(whisper)} />
       </div>
 

@@ -92,7 +92,7 @@ export function TimeFreezeTint() {
   return (
     <>
       <div className="pointer-events-none absolute inset-0 z-[5]" data-testid="time-freeze" style={{ background: "radial-gradient(ellipse 80% 75% at 50% 50%, rgba(150,210,255,0.06) 40%, rgba(120,190,255,0.28) 100%)" }} />
-      <div className="pointer-events-none absolute left-1/2 top-[8.6rem] z-30 -translate-x-1/2 rounded-full border border-[#bfe8ff]/70 bg-[#0c1a2a]/80 px-3 py-1 text-sm font-semibold text-[#e0f4ff]">
+      <div className="pointer-events-none absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#bfe8ff]/70 bg-[#0c1a2a]/80 px-3 py-1 text-sm font-semibold text-[#e0f4ff]">
         Time stopped! {left}
       </div>
     </>
