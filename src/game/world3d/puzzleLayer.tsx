@@ -53,6 +53,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
     if (live.slash) hits.push({ x: live.slash.x, z: live.slash.z, r: live.slash.r ?? 1.2 });
     for (const a of live.arrows) hits.push({ x: a.x, z: a.z, r: a.kind === "seed" ? 0.5 : 0.7 });
     for (const b of live.booms) hits.push({ x: b.x, z: b.z, r: 0.9 });
+    rt.holdTime = live.timeFreezeUntil > live.playT; // Run 254: Time Freezer
     const cue = stepPuzzle(worldId, rt, spec, live.x, live.z, dt, hits, performance.now(), useGame.getState().hasSword);
     if (cue.hint) live.hint = cue.hint;
     if (cue.sfx === "ok") sfx.ok();

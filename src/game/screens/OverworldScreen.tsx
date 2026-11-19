@@ -29,7 +29,7 @@ import { queueTalk, queueJump, clearQueuedInput, isPad, padHint, consumeListen }
 import { useGame } from "../store";
 import type { WorldId } from "../types";
 import { GETS, revealItem, type GetId } from "../items";
-import { AirMeter, GoggleRim, UnderTint } from "../components/AirMeter";
+import { AirMeter, GoggleRim, TimeFreezeTint, UnderTint } from "../components/AirMeter";
 import { SONGS, TEACH, completeSong, notePhrase } from "../songs";
 import { startLesson } from "../songLesson"; // Run 148 SONG_LESSON
 import { SongStaff } from "../components/SongStaff"; // Run 148 SONG_LESSON
@@ -1709,6 +1709,7 @@ export function OverworldScreen() {
       <AirMeter />
       <UnderTint />
       <GoggleRim />
+      <TimeFreezeTint />
       {/* On touch the bottom-right is the button cluster: the whisper sat on top of Sword. Top-centre there. */}
       <div className={`pointer-events-none absolute z-30 ${padUi ? "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16" : "right-4 bottom-40"}`}>
         <QuestWhisper text={padHint(whisper)} />

@@ -1,5 +1,7 @@
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
 import { GOGGLES_QUEST, goggleView, hasGoggles } from "../goggles";
+import { hasTimeFreezer, TF_QUEST } from "../timeFreeze";
+import { autoAssignC } from "../cButtons";
 import { payOnce } from "./discovery";
 import { MAIL_UI } from "../features";
 import { Dollhouse } from "./dollhouse";
@@ -926,6 +928,17 @@ function grantChestItem(item: string | undefined, coins: number, chestId?: strin
       g.setQuest(FLIPPERS_QUEST, 1);
       revealItem("flippers", true);
       live.hint = "Swim Flippers! Swim faster. In deep water, hold the dive button to sink to the bottom.";
+    }
+  } else if (item === "freeze") {
+    // Run 254: Clock Tower's Time Freezer (quests.timeFreezer), put on a free C button. A second chest pays rupees.
+    if (hasTimeFreezer(g.quests)) {
+      g.addCoins(OWNED_CHEST_RUPEES);
+      revealItem("coin", true);
+    } else {
+      g.setQuest(TF_QUEST, 1);
+      autoAssignC("freeze");
+      revealItem("freeze", true);
+      live.hint = "The Time Freezer! It is on a C button. Press it: monsters near you freeze, and a ticking lever stops.";
     }
   } else if (item === "goggles") {
     // Run 254: Night Grave's Dark Goggles (quests.goggles). A save that has them gets rupees instead.

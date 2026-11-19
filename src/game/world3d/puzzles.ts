@@ -29,7 +29,7 @@ export type ChestSpot = {
   z: number;
   need: "key" | "plates" | "none" | "lock" | "climb";
   coins: number;
-  item?: "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "heart" | "compass" | "hook" | "flippers" | "goggles";
+  item?: "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "heart" | "compass" | "hook" | "flippers" | "goggles" | "freeze";
   /** Brief 20 phase 9e: a temple chest standing on a raised ledge (its floor height; default 0). */
   y?: number;
 };
@@ -38,7 +38,7 @@ export type MuralSpot = { x: number; z: number; yaw: number; colors: string[]; c
 export type PadSpot = { id: string; x: number; z: number; n: number; color?: string };
 export type TorchSpot = { id: string; x: number; z: number; color?: string };
 
-const BIG_LOOT = new Set(["sword", "axe", "ocarina", "bow", "sling", "boom", "bombs", "compass", "hook", "hammer", "windcutter", "flippers", "goggles"]); // Run 154: weapons come from big chests
+const BIG_LOOT = new Set(["sword", "axe", "ocarina", "bow", "sling", "boom", "bombs", "compass", "hook", "hammer", "windcutter", "flippers", "goggles", "freeze"]); // Run 154: weapons come from big chests
 
 export function chestTier(ch: { item?: string; coins?: number }): "big" | "small" {
   return ch.item && BIG_LOOT.has(ch.item) ? "big" : "small";
@@ -141,7 +141,7 @@ function prizeChests(p: string, coins: number, item?: ChestSpot["item"]): ChestS
 /** Run 252: Far Tower floor puzzles (room i spans z splitZ(i)..splitZ(i-1); its far door is at splitZ(i)). */
 export const TOWER_TIMED_SECONDS = 12;
 export const TOWER_PUZZLES: PuzzleSpec = {
-  hint: "Push the stones onto the plates. Bounce the light. Do the sum. Then beat the clock.",
+  hint: "Push the stones onto the plates. Bounce the light. Do the sum. Then beat the clock (the Time Freezer can stop it).",
   // Floor 1: push-block. Purple stone on the purple plate, gold on gold.
   blocks: [
     { id: "twb1", x: -11, z: roomZ(0) + 5, color: "#8a5ad0" },
@@ -651,7 +651,8 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     switches: [{ id: "sps", x: 22.4, z: roomZ(0) + 2 }],
     doors: doorsFor("sp", "switch"),
     keys: [{ id: "spk", x: -22.4, z: roomZ(2), need: "plates" }],
-    chests: prizeChests("sp", 24),
+    // Run 254: Payton's Clock Tower tool, the Time Freezer, in a big chest in room 2 (east).
+    chests: [...prizeChests("sp", 24), { id: "spt", x: 18.2, z: roomZ(2) + 4, need: "none", coins: 0, item: "freeze" }],
     pads: clockPads("spp", roomZ(3)),
     padOrder: [1, 2, 3, 4],
     murals: [
@@ -801,6 +802,8 @@ export type PuzzleRuntime = {
   hitLatch: Set<string>;
   /** Run 252: seconds left on a timed lever (0 = not running). */
   timedT: number;
+  /** Run 254: time is stopped (Time Freezer): a running timed lever does not count down. Set by the caller. */
+  holdTime?: boolean;
 };
 
 export function chestSaveId(world: WorldId, id: string) {
@@ -1148,7 +1151,7 @@ export function stepPuzzle(
         say("timedOk", "You made it through! The door stays open now.", "chime");
       } else if (rt.switchOn && !rt.opened.has("timed")) {
         const before = Math.ceil(rt.timedT);
-        rt.timedT -= dt;
+        if (!rt.holdTime) rt.timedT -= dt; // Run 254: the Time Freezer stops the countdown
         const after = Math.ceil(rt.timedT);
         if (rt.timedT <= 0) {
           rt.switchOn = false;

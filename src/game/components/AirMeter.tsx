@@ -77,3 +77,24 @@ export function GoggleRim() {
     </>
   );
 }
+
+/** Run 254: Time Freezer running: a cool blue wash and a "Time stopped!" chip. Polls the game clock at 8 Hz. */
+export function TimeFreezeTint() {
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const v = Math.max(0, Math.ceil(live.timeFreezeUntil - live.playT));
+      setLeft((p) => (p === v ? p : v));
+    }, 125);
+    return () => window.clearInterval(id);
+  }, []);
+  if (left <= 0) return null;
+  return (
+    <>
+      <div className="pointer-events-none absolute inset-0 z-[5]" data-testid="time-freeze" style={{ background: "radial-gradient(ellipse 80% 75% at 50% 50%, rgba(150,210,255,0.06) 40%, rgba(120,190,255,0.28) 100%)" }} />
+      <div className="pointer-events-none absolute left-1/2 top-[8.6rem] z-30 -translate-x-1/2 rounded-full border border-[#bfe8ff]/70 bg-[#0c1a2a]/80 px-3 py-1 text-sm font-semibold text-[#e0f4ff]">
+        Time stopped! {left}
+      </div>
+    </>
+  );
+}

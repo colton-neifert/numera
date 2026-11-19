@@ -12,8 +12,8 @@ import { aLabel, pressA, releaseA } from "../aButton";
 import { queueSwing, touchState } from "../input";
 import { useSmallScreen } from "../useSmallScreen";
 
-const C_ICON: Record<CItem, string> = { axe: "🪓", bow: "🏹", sling: "🌰", boom: "🪃", bomb: "💣", pole: "🎣", bottle: "🫙", ocarina: "🎵", hook: "🪝", fire: "🔥" };
-const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute", hook: "Grapple Hook", fire: "Fire Ring" };
+const C_ICON: Record<CItem, string> = { axe: "🪓", bow: "🏹", sling: "🌰", boom: "🪃", bomb: "💣", pole: "🎣", bottle: "🫙", ocarina: "🎵", hook: "🪝", fire: "🔥", freeze: "⏱️" };
+const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute", hook: "Grapple Hook", fire: "Fire Ring", freeze: "Time Freezer" };
 const TRI: Record<string, string> = {
   up: "border-x-[7px] border-b-[10px] border-x-transparent border-b-[#8a6a08]",
   down: "border-x-[7px] border-t-[10px] border-x-transparent border-t-[#8a6a08]",

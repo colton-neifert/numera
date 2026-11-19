@@ -239,6 +239,38 @@ function AloftGoggles() {
     </group>
   );
 }
+/** Run 254: the Time Freezer: a round brass clock with a blue face, gold hands and a winding knob. */
+function AloftFreezer() {
+  return (
+    <group scale={1.3}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.17, 0.17, 0.07, 18]} />
+        {lamb("#c9a227", { kind: "metal" })}
+      </mesh>
+      <mesh position={[0, 0, 0.037]}>
+        <circleGeometry args={[0.14, 18]} />
+        {lamb("#bfe8ff", { emissive: "#7ac8ff", emit: 0.9 })}
+      </mesh>
+      <mesh position={[0, 0.04, 0.042]}>
+        <boxGeometry args={[0.018, 0.09, 0.01]} />
+        {lamb("#5a3a10")}
+      </mesh>
+      <mesh position={[0.03, 0, 0.042]} rotation={[0, 0, -Math.PI / 2]}>
+        <boxGeometry args={[0.016, 0.065, 0.01]} />
+        {lamb("#5a3a10")}
+      </mesh>
+      <mesh position={[0, 0.2, 0]}>
+        <cylinderGeometry args={[0.035, 0.035, 0.05, 8]} />
+        {lamb("#c9a227", { kind: "metal" })}
+      </mesh>
+      <mesh position={[0, 0.25, 0]}>
+        <torusGeometry args={[0.04, 0.012, 5, 10]} />
+        {lamb("#c9a227", { kind: "metal" })}
+      </mesh>
+      <Halo r={0.32} color="#7ac8ff" opacity={0.28} />
+    </group>
+  );
+}
 /** Run 139: Nana's drink fell through to the gem. A round glass bottle of red drink with a cork. */
 function AloftTonic() {
   return (
@@ -339,6 +371,7 @@ function Model({ id }: { id: string }) {
     case "lantern": return <AloftLantern />;
     case "flippers": return <AloftFlippers />;
     case "goggles": return <AloftGoggles />;
+    case "freeze": return <AloftFreezer />;
     case "tonic": return <AloftTonic />;
     case "fish": return <AloftFish />;
     case "pole": return <AloftPole />;

@@ -339,6 +339,17 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="60,14 82,20 80,30 58,26" fill="#e8c040"/>
     `,
   },
+  freeze: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="44,6 56,6 56,16 44,16" fill="#c9a227"/>
+      <polygon points="50,14 78,26 90,52 78,80 50,92 22,80 10,52 22,26" fill="#c9a227"/>
+      <polygon points="50,22 72,31 82,52 72,74 50,84 28,74 18,52 28,31" fill="#bfe8ff"/>
+      <polygon points="48,30 52,30 52,54 48,54" fill="#5a3a10"/>
+      <polygon points="50,50 68,56 66,60 48,54" fill="#5a3a10"/>
+      <polygon points="30,36 36,34 34,40" fill="#ffffff"/>
+    `,
+  },
   goggles: {
     bg: "#2a2218",
     draw: `

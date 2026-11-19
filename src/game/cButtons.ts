@@ -10,8 +10,9 @@ import { sfx } from "./audio";
 import { drawItem, noteHold, putAway } from "./world3d/itemStow";
 import { queueSwing } from "./input";
 import { castSkill } from "./skills";
+import { freezeUntil, TF_COOLDOWN, TF_SECONDS, windUpLeft } from "./timeFreeze";
 
-export const C_ITEMS = ["axe", "bow", "sling", "boom", "bomb", "pole", "bottle", "ocarina", "hook", "fire"] as const;
+export const C_ITEMS = ["axe", "bow", "sling", "boom", "bomb", "pole", "bottle", "ocarina", "hook", "fire", "freeze"] as const; // Run 254: freeze appended (saved codes are indexes)
 export type CItem = (typeof C_ITEMS)[number];
 export const C_DIRS = ["up", "right", "down", "left"] as const;
 
@@ -28,6 +29,7 @@ export function ownsC(g: G, it: CItem): boolean {
     case "ocarina": return !!g.hasOcarina;
     case "hook": return (g.quests?.hook ?? 0) >= 1;
     case "fire": return (g.quests?.magic ?? 0) >= 1 && (g.quests?.skill_fire ?? 0) >= 1;
+    case "freeze": return (g.quests?.timeFreezer ?? 0) >= 1;
   }
 }
 export function cSlots(g: G): (CItem | null)[] {
@@ -64,6 +66,10 @@ export function pressC(i: number) {
     castSkill("fire");
     return;
   }
+  if (it === "freeze") {
+    fireTimeFreezer();
+    return;
+  }
   if (it === "ocarina") {
     live.ocarina = !live.ocarina;
     live.songBuf = "";
@@ -81,4 +87,32 @@ export function pressC(i: number) {
   live.shieldUp = false;
   noteHold(it);
   drawItem();
+}
+
+/** Run 254: Clock Tower's Time Freezer. Stops time around you (monsters, a running timed lever), then winds up. */
+export function fireTimeFreezer() {
+  const now = live.playT;
+  const left = windUpLeft(live.timeFreezeReady, now);
+  if (left > 0) {
+    sfx.locked();
+    live.noItemMsg = `The Time Freezer is winding up... ${Math.ceil(left)}`;
+    return;
+  }
+  Object.assign(live.foeFreeze, freezeUntil(live.foeTrack, live.x, live.z, now, live.foeFreeze));
+  live.timeFreezeUntil = now + TF_SECONDS;
+  live.timeFreezeReady = now + TF_COOLDOWN;
+  sfx.frost();
+  sfx.chime();
+}
+
+/** Run 254: put a newly found C item on the first empty C button (no button picked = nothing changes). */
+export function autoAssignC(it: CItem) {
+  const g = useGame.getState();
+  const codes = [0, 1, 2, 3].map((i) => g.quests?.[`c${i}`] ?? 0);
+  if (codes.includes(C_ITEMS.indexOf(it) + 1)) return;
+  const free = cSlots(g).findIndex((s) => !s);
+  if (free < 0) return;
+  const q = { ...(g.quests ?? {}) };
+  q[`c${free}`] = C_ITEMS.indexOf(it) + 1;
+  useGame.setState({ quests: q });
 }

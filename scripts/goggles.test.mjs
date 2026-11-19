@@ -32,7 +32,7 @@ test("goggles show the unseen path further than the lantern, and lift the dark",
 test("Night Grave has a big goggles chest before the unseen path, and it is granted once", () => {
   const puzzles = read("src/game/world3d/puzzles.ts");
   assert.match(puzzles, /id: "ngg", x: 18\.2, z: roomZ\(2\) \+ 4, need: "none", coins: 0, item: "goggles"/);
-  assert.match(puzzles, /"flippers", "goggles"\]\)/, "goggles are big loot");
+  assert.match(puzzles, /"flippers", "goggles"[^\]]*\]\)/, "goggles are big loot");
   const canvas = read("src/game/world3d/WorldCanvas.tsx");
   assert.match(canvas, /item === "goggles"/);
   assert.match(canvas, /setQuest\(GOGGLES_QUEST, 1\)/);

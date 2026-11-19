@@ -628,6 +628,9 @@ export const live = {
   bossHp: 0,
   /** Run 254: the Dark Goggles are on (dark place + goggles owned); the HUD shows a soft goggle rim. */
   gogglesOn: false,
+  /** Run 254: Time Freezer. Time is stopped until this game-clock time; it can be used again from timeFreezeReady. */
+  timeFreezeUntil: -9,
+  timeFreezeReady: -9,
   bossMax: 0,
   bossDying: false,
   bossDown: false,

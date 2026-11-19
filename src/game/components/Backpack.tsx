@@ -71,6 +71,7 @@ export type PackId =
   | "lantern"
   | "flippers"
   | "goggles"
+  | "freeze"
   | "waterSuit"
   | "heatSuit"
   | "bottle"
@@ -299,6 +300,13 @@ function useOwned(): PackEntry[] {
       id: "goggles",
       name: "Dark Goggles",
       blurb: "They go on by themselves in dark places. The dark gets lighter, and hidden stones show from far away.",
+      action: "info",
+    });
+  if ((g.quests?.timeFreezer ?? 0) >= 1)
+    list.push({
+      id: "freeze",
+      name: "Time Freezer",
+      blurb: "Put it on a C button (hold a C button to pick). Press it: monsters near you freeze, and a ticking lever stops. Then it winds up again.",
       action: "info",
     });
   {
