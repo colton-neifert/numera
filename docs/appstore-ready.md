@@ -51,3 +51,4 @@ Status column is updated as runs finish.
 - Run 256: blocker 3 (boss tip over the boss title on iPad) DONE — tip drops under the bar while a boss title is up.
 - Run 257: blocker 4 (hidden dev wand) and the stale description DONE for the store build — `VITE_STORE_BUILD=1` removes wand, F2 panel, ?dev=1 cheats and the sign-in link (blocker 6 then needs no account deletion). The web build keeps them.
 - Run 258: blocker 7 (duplicate-key console error in the Far Tower) DONE — duplicate pot ids in room 6.
+- Run 259: blocker 5 (placeholder icon) DONE — new crystal-over-Far-Tower sunset icon (192/180/512/maskable in public/__grok, square no-alpha 1024 master in docs/appstore-icon-1024.png). Page description was fixed in Run 257.
