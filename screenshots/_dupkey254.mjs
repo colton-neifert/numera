@@ -1,0 +1,12 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+page.on("console", async (m) => { if (m.type() === "error" && /same key/.test(m.text())) { const a = await Promise.all(m.args().map((x) => x.jsonValue().catch(() => "?"))); console.log("DUP", JSON.stringify(a.slice(1)).slice(0, 1500)); } });
+await page.goto("http://127.0.0.1:8080/?t=" + Date.now(), { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 60000 });
+await page.evaluate(() => window.__gameTest.boot());
+await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld", null, { timeout: 90000 });
+await page.waitForTimeout(2000);
+await page.evaluate(() => { const T = window.__gameTest; const g = T.store(); for (const k of ["onyxFieldSwoop", "storybookSeen", "introSeen"]) g.setQuest(k, 1); T.set({ hasSword: true, worldsCleared: ["grove", "cavern", "lake", "marsh", "crater", "grave", "ridge", "spire"] }); T.enter("tower"); });
+await page.waitForTimeout(12000);
+await browser.close();

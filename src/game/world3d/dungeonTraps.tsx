@@ -680,10 +680,12 @@ function WeightGate({ east = false }: { east?: boolean }) {
   );
 }
 
-function potLayout(world: WorldId) {
+export function potLayout(world: WorldId) {
   const n = dungeonRoomCount(world);
   const spots: { id: string; x: number; z: number }[] = [];
-  const rooms = [0, 3, 6, 9, Math.max(0, n - 2)];
+  // Run 258: de-duplicated. In the 8-room Far Tower n - 2 = 6 repeated room 6, so two pots shared an id
+  // (React "two children with the same key" and one pot drawn twice). Ids are unchanged for every other place.
+  const rooms = [...new Set([0, 3, 6, 9, Math.max(0, n - 2)])];
   const offs: [number, number][] = [
     [-6.4, 5.2],
     [6.4, -6.2],
