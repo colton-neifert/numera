@@ -86,7 +86,7 @@ async function fight(w, id, maxS = 240, opt = {}) {
   await W(3500);
   await page.mouse.click(450, 320);
   await page.keyboard.press("Digit1"); // a tool chest equips the new tool; Digit1 = sword (as a player would)
-  const t0 = Date.now(); let last = "", hits = 0, prev = null, spinAt = 0;
+  const t0 = Date.now(); let last = "", hits = 0, prev = null, spinAt = 0, lastChange = Date.now();
   while ((Date.now() - t0) / 1000 < maxS) {
     const s = await ev((id) => { const T = window.__gameTest; const l = T.live(); const g = T.store(); const p = l.foeTrack?.[id]; const w = g.currentWorld; if (g.hp < 20) T.set({ hp: Math.min(g.hp + 24, 44) });
       return { x: l.x, z: l.z, p, lock: Boolean(l.lock), bhp: l.bossHp, def: (g.defeated?.[w] ?? []).includes(id), hp: g.hp, scr: g.screen, w, q: Boolean(g.doorQuiz || g.combat) }; }, id);
@@ -94,14 +94,29 @@ async function fight(w, id, maxS = 240, opt = {}) {
     if (s.q) { await ev(() => window.__gameTest.quiz(true)); }
     if (prev !== null && s.hp < prev) hits++;
     prev = s.hp;
-    const line = `bhp=${s.bhp} lock=${s.lock} hp=${s.hp} scr=${s.scr} q=${s.q}`; if (line !== last && process.env.PT_VERBOSE) console.log(((Date.now() - t0) / 1000).toFixed(0), line, s.p ? `d=${Math.hypot(s.p.x - s.x, s.p.z - s.z).toFixed(1)}` : "nofoe"); last = line;
+    const line = `bhp=${s.bhp} lock=${s.lock} hp=${s.hp} scr=${s.scr} q=${s.q} pose=${await ev((id) => window.__gameTest.live().foePose?.[id], id)}`; if (line !== last && process.env.PT_VERBOSE) console.log(((Date.now() - t0) / 1000).toFixed(0), line, s.p ? `d=${Math.hypot(s.p.x - s.x, s.p.z - s.z).toFixed(1)}` : "nofoe"); if (line !== last) lastChange = Date.now();
+    else if (Date.now() - lastChange > 15000) {
+      lastChange = Date.now();
+      const st = await ev(() => { const L = window.__gameTest.live(); const g = window.__gameTest.store(); return { paused: L.paused, story: Boolean(L.story), talking: Boolean(L.talking), roomWarp: Boolean(L.roomWarp), chest: Boolean(L.chestOpen), getItem: Boolean(L.getItem), playT: L.playT, hint: L.hint, x: L.x, z: L.z, screen: g.screen, overlays: Object.keys(g).filter((k) => /cut|story|overlay|modal|dialog|pause|menu|quiz|combat/i.test(k) && g[k] && typeof g[k] !== "function") }; });
+      note("stall", `${w}: fight state unchanged 15 s ${JSON.stringify(st).slice(0, 400)}`);
+      await page.screenshot({ path: `/tmp/pt/stall-${w}-${Date.now()}.jpg` }).catch(() => {});
+    }
+    last = line;
     const d = s.p ? Math.hypot(s.p.x - s.x, s.p.z - s.z) : 99;
-    if (s.p && d > 3.4) await ev((p) => { const l = window.__gameTest.live(); const dx = l.x - p.x, dz = l.z - p.z, m = Math.hypot(dx, dz) || 1; l.warpTo = { x: p.x + (dx / m) * 2.4, z: p.z + (dz / m) * 2.4 }; }, s.p);
+    const pose = await ev((id) => window.__gameTest.live().foePose?.[id], id);
+    if (s.p && d > 3.4 && pose !== "hiss") await ev((p) => { const l = window.__gameTest.live(); const dx = l.x - p.x, dz = l.z - p.z, m = Math.hypot(dx, dz) || 1; l.warpTo = { x: p.x + (dx / m) * 2.4, z: p.z + (dz / m) * 2.4 }; }, s.p);
     if (!s.lock) await page.keyboard.press("KeyZ");
     // Boss guard glances frontal cuts off unless it is winded (pose "sit" after its lunge): strike then, like a player would.
     // Otherwise hold V for the charged spin (always lands) every so often.
-    const pose = await ev((id) => window.__gameTest.live().foePose?.[id], id);
-    if (pose === "sit") { await page.keyboard.down("KeyV"); await W(90); await page.keyboard.up("KeyV"); await W(150); }
+    if (pose === "sit" && s.p) {
+      // winded: step in to sword range (walking help only) and cut 2-3 times while the window is open
+      await ev((p) => { const l = window.__gameTest.live(); const dx = l.x - p.x, dz = l.z - p.z, m = Math.hypot(dx, dz) || 1; if (m > 2) l.warpTo = { x: p.x + (dx / m) * 1.7, z: p.z + (dz / m) * 1.7 }; }, s.p);
+      for (let c = 0; c < 3; c++) { await page.keyboard.down("KeyV"); await W(90); await page.keyboard.up("KeyV"); await W(200); if ((await ev((id) => window.__gameTest.live().foePose?.[id], id)) !== "sit") break; }
+    } else if (pose === "hiss" && s.p && d < 5) {
+      // the lunge tell: step back out of reach (a player would roll or back off)
+      await ev((p) => { const l = window.__gameTest.live(); const dx = l.x - p.x, dz = l.z - p.z, m = Math.hypot(dx, dz) || 1; l.warpTo = { x: p.x + (dx / m) * 6.5, z: p.z + (dz / m) * 6.5 }; }, s.p);
+      await W(150);
+    }
     else if (Date.now() - spinAt > 6000) { spinAt = Date.now(); await page.keyboard.down("KeyV"); await W(480); await page.keyboard.up("KeyV"); await W(500); }
     else await W(60);
     if (!(await ev(() => window.__gameTest.live().holding === "sword"))) await page.keyboard.press("Digit1");
@@ -178,7 +193,7 @@ for (const w of ORDER) {
   }
   const sec = await fight(w, `${w}-warden`, 420);
   if (sec === -2) { note("note", `${w}: no ${w}-warden spot`); continue; }
-  if (sec < 0) { fail(`${w}: boss not beaten in 240 s`); stop(w); break; }
+  if (sec < 0) { fail(`${w}: boss not beaten in 420 s`); stop(w); break; }
   note("ok", `${w}: boss down after ${sec.toFixed(0)} s of real play`);
   // the end of the temple: walk (real W key) onto the glowing altar stone in the last room
   const endZ = await ev(async (w) => (await import("/src/game/world3d/dungeonLayout.ts")).lastRoomZ(w), w);
