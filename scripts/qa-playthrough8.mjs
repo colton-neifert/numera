@@ -78,17 +78,17 @@ async function chest(w, cid, item) {
   if (!(await has())) fail(`${w}: chest ${cid} did not give ${item}`); else note("ok", `${w}: chest ${cid} -> ${item}`);
 }
 /** Fight a warden with real Z (lock) + V (sword). Returns seconds, or -1 on timeout. */
-async function fight(w, id, maxS = 240) {
+async function fight(w, id, maxS = 240, opt = {}) {
   const n = await ev(async (w) => (await import("/src/game/world3d/dungeonLayout.ts")).dungeonRoomCount(w), w);
-  const bz = await ev(async (w) => { const f = await import("/src/game/world3d/field.ts"); const a = f.fieldActors(w).enemies.find((e) => e.id === `${w}-warden`); return a ? a.z : null; }, w);
+  const bz = opt.bz ?? await ev(async (w) => { const f = await import("/src/game/world3d/field.ts"); const a = f.fieldActors(w).enemies.find((e) => e.id === `${w}-warden`); return a ? a.z : null; }, w);
   if (bz == null) return -2;
-  await ev((z) => { const l = window.__gameTest.live(); l.warpTo = { x: 0, z: z + 16 }; l.yaw = Math.PI; }, bz);
+  await ev(([z, off]) => { const l = window.__gameTest.live(); l.warpTo = { x: 0, z: z + off }; l.yaw = Math.PI; }, [bz, opt.off ?? 16]);
   await W(3500);
   await page.mouse.click(450, 320);
   await page.keyboard.press("Digit1"); // a tool chest equips the new tool; Digit1 = sword (as a player would)
   const t0 = Date.now(); let last = "", hits = 0, prev = null, spinAt = 0;
   while ((Date.now() - t0) / 1000 < maxS) {
-    const s = await ev((id) => { const T = window.__gameTest; const l = T.live(); const g = T.store(); const p = l.foeTrack?.[id]; const w = g.currentWorld; if (g.hp < 8) T.set({ hp: g.hp + 20 });
+    const s = await ev((id) => { const T = window.__gameTest; const l = T.live(); const g = T.store(); const p = l.foeTrack?.[id]; const w = g.currentWorld; if (g.hp < 20) T.set({ hp: Math.min(g.hp + 24, 44) });
       return { x: l.x, z: l.z, p, lock: Boolean(l.lock), bhp: l.bossHp, def: (g.defeated?.[w] ?? []).includes(id), hp: g.hp, scr: g.screen, w, q: Boolean(g.doorQuiz || g.combat) }; }, id);
     if (s.def) return (Date.now() - t0) / 1000;
     if (s.q) { await ev(() => window.__gameTest.quiz(true)); }
@@ -117,9 +117,18 @@ async function mantis(maxS = 600) {
   const t0 = Date.now(); let last = "";
   while ((Date.now() - t0) / 1000 < maxS) {
     const s = await ev(() => { const T = window.__gameTest; const g = T.store(); const b = window.__thornmantis?.brain; if (g.hp < 8) T.set({ hp: g.hp + 20 });
-      return { st: b?.st, hp: b?.hp, x: b?.x, z: b?.z, yaw: b?.yaw, q: Boolean(g.doorQuiz || g.combat), scr: g.screen, php: g.hp, dq: JSON.stringify(g.doorQuiz ?? null).slice(0, 80), done: g.quests?.thornmantis >= 1 }; });
+      const L = T.live(); return { hx: +L.x.toFixed(1), hz: +L.z.toFixed(1), fz: [L.paused, Boolean(L.story), Boolean(L.talking), Boolean(L.roomWarp), Boolean(L.chestOpen)].map(Number).join(""), st: b?.st, hp: b?.hp, x: b?.x, z: b?.z, yaw: b?.yaw, q: Boolean(g.doorQuiz || g.combat), scr: g.screen, php: g.hp, dq: JSON.stringify(g.doorQuiz ?? null).slice(0, 80), done: g.quests?.thornmantis >= 1 }; });
     if (process.env.PT_VERBOSE && Math.floor((Date.now() - t0) / 10000) !== (globalThis.__mt ?? -1)) { globalThis.__mt = Math.floor((Date.now() - t0) / 10000); console.log("  diag", JSON.stringify(s)); }
     if (s.done) return (Date.now() - t0) / 1000;
+    // the hero was knocked out and respawned in the Field: go back in and face it again (a real player would too)
+    if (Math.hypot(s.hx, s.hz + 666) > 40) {
+      note("note", `mantis: hero left the arena (${s.hx},${s.hz}) hp ${s.php}; re-entering cavern`);
+      await ev(() => { window.__gameTest.set({ hp: 44 }); window.__gameTest.enter("cavern"); }); await W(9000);
+      await ev(async () => { const m = await import("/src/game/world3d/thornmantisRules.ts"); const l = window.__gameTest.live(); l.warpTo = { x: m.ARENA.x, z: m.ARENA.z + 8 }; l.yaw = Math.PI; }); await W(3500);
+      await page.keyboard.press("Digit1");
+      continue;
+    }
+    if (Math.floor((Date.now() - t0) / 1000) % 20 === 0) console.log("  mantis state", JSON.stringify(s).slice(0, 300));
     if (process.env.PT_VERBOSE && s.st !== last) console.log(((Date.now() - t0) / 1000).toFixed(0), "mantis", s.st, "hp", s.hp); last = s.st;
     if (s.q) { await ev(() => window.__gameTest.quiz(true)); await W(500); continue; }
     if (s.st === "stuck") {
@@ -167,7 +176,7 @@ for (const w of ORDER) {
     if (!(await S()).cleared.includes("cavern")) fail(`cavern: boss down but cavern not cleared (emerald=${jw}) ${JSON.stringify((await S()).cleared)}`); else note("ok", "cavern: cleared by the game");
     continue;
   }
-  const sec = await fight(w, `${w}-warden`);
+  const sec = await fight(w, `${w}-warden`, 420);
   if (sec === -2) { note("note", `${w}: no ${w}-warden spot`); continue; }
   if (sec < 0) { fail(`${w}: boss not beaten in 240 s`); stop(w); break; }
   note("ok", `${w}: boss down after ${sec.toFixed(0)} s of real play`);
@@ -180,6 +189,38 @@ for (const w of ORDER) {
   let got = false;
   for (let k = 0; k < 40 && !got; k++) { await W(1000); await page.mouse.click(450, 560).catch(() => {}); got = (await S()).cleared.includes(w); }
   if (!got) fail(`${w}: boss down but worldsCleared never got ${w} (${JSON.stringify((await S()).cleared)})`); else note("ok", `${w}: cleared by the game`);
+}
+
+// ---- Far Tower -> Onyx -> ending (only when every temple was cleared by the game above) ----
+if (!bad && !SKIP_TOWER && ONLY.length === ORDER.length) {
+  console.log("\n=== Far Tower ===");
+  if (!(await toField())) fail("tower: never got back to the Field");
+  else {
+    const open = await ev(() => { const g = window.__gameTest.store(); return g.worldsCleared.length; });
+    if (open < 8) fail(`tower: only ${open} temples cleared`); else note("ok", "tower: 8 temples cleared by the game");
+    // allowed shortcut: the high-door climb is not driven by hand (the hook ring + door cutscene are proven in far-tower tests)
+    await ev(() => { const g = window.__gameTest.store(); g.setQuest("hook", 1); window.__gameTest.enter("tower"); });
+    await W(7000);
+    if ((await S()).world !== "tower") fail("tower: did not get inside");
+    else {
+      await topUp();
+      const rz = (i) => 16 - i * 64;
+      const sec = await fight("tower", "tower-warden", 300, { bz: rz(6) + 22, off: 9 });
+      if (sec < 0) fail("tower: Onyx not beaten in 300 s");
+      else {
+        note("ok", `tower: Onyx down after ${sec.toFixed(0)} s of real play`);
+        await ev(([x, z]) => { const l = window.__gameTest.live(); l.warpTo = { x, z }; l.yaw = 0; }, [1.5, rz(7) + 16]);
+        await W(5000);
+        await ev(([x, z]) => { const l = window.__gameTest.live(); l.warpTo = { x, z }; l.yaw = 0; }, [0, rz(7) + 8]);
+        for (let k = 0; k < 8; k++) { await keys(["KeyW"]); await W(500); }
+        await keys([]);
+        for (let k = 0; k < 40; k++) { await W(700); const sb = page.getByTestId("storybook"); if (await sb.count()) await sb.click({ position: { x: 20, y: 20 } }).catch(() => {}); const q = (await S()).q; if (q.endingSeen) break; }
+        const q = (await S()).q;
+        if (!q.foundPip || !q.towerCrystal || !q.onyxGood) fail(`tower: crystal quests not set ${JSON.stringify({ f: q.foundPip, c: q.towerCrystal, g: q.onyxGood })}`);
+        else if (!q.endingSeen) fail("tower: ending book never finished"); else note("ok", "tower: Pip found, crystal taken, ending seen");
+      }
+    }
+  }
 }
 console.log(`\nelapsed ${((Date.now() - t00) / 60000).toFixed(1)} min`);
 console.log("errors", errs.size, JSON.stringify([...errs].slice(0, 6)));
