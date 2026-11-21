@@ -8,6 +8,7 @@ import { chromium } from "playwright";
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${d}`).split("=")[1];
 const ORDER = ["grove", "cavern", "lake", "marsh", "crater", "grave", "ridge", "spire"];
 const ONLY = arg("only", "") ? arg("only", "").split(",") : ORDER;
+const PRE = Number(arg("pre", "0")); // test shortcut: mark the first N temples cleared (via clearWorld) so a later temple can be run alone
 const SKIP_TOWER = arg("tower", "1") === "0";
 const TOOL = { grove: ["gc", "sling"], cavern: ["csling", "bow"], lake: ["lfl", "flippers"], marsh: ["whook", "hook"], crater: ["fc", "bombs"], grave: ["ngg", "goggles"], ridge: null, spire: ["spt", "freeze"] };
 const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
@@ -32,6 +33,7 @@ await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 60
 await ev(() => window.__gameTest.boot());
 await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest, null, { timeout: 90000 });
 await W(2500);
+if (PRE) await ev(async ([n, order]) => { const g = window.__gameTest.store(); for (const t of order.slice(0, n)) g.clearWorld(t); }, [PRE, ORDER]);
 const SEEN = ["onyxFieldSwoop", "storybookSeen", "mossbeardMeet", "rescueIntro", "leftTown", "introSeen"];
 await ev((SEEN) => { const g = window.__gameTest.store(); for (const k of SEEN) g.setQuest(k, 1); window.__gameTest.set({ hasSword: true, hasShield: true }); }, SEEN);
 
