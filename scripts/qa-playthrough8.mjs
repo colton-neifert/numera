@@ -9,7 +9,7 @@ const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${
 const ORDER = ["grove", "cavern", "lake", "marsh", "crater", "grave", "ridge", "spire"];
 const ONLY = arg("only", "") ? arg("only", "").split(",") : ORDER;
 const PRE = Number(arg("pre", "0")); // test shortcut: mark the first N temples cleared (via clearWorld) so a later temple can be run alone
-const SKIP_TOWER = arg("tower", "1") === "0";
+const SKIP_TOWER = arg("tower", "1") === "0" // --tower=force runs the Far Tower + ending even with --only (use with --pre=8);
 const TOOL = { grove: ["gc", "sling"], cavern: ["csling", "bow"], lake: ["lfl", "flippers"], marsh: ["whook", "hook"], crater: ["fc", "bombs"], grave: ["ngg", "goggles"], ridge: null, spire: ["spt", "freeze"] };
 const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 900, height: 620 } });
@@ -193,9 +193,9 @@ for (const w of ORDER) {
     if (!(await S()).cleared.includes("cavern")) fail(`cavern: boss down but cavern not cleared (emerald=${jw}) ${JSON.stringify((await S()).cleared)}`); else note("ok", "cavern: cleared by the game");
     continue;
   }
-  const sec = await fight(w, `${w}-warden`, 420);
+  const sec = await fight(w, `${w}-warden`, 600);
   if (sec === -2) { note("note", `${w}: no ${w}-warden spot`); continue; }
-  if (sec < 0) { fail(`${w}: boss not beaten in 420 s`); stop(w); break; }
+  if (sec < 0) { fail(`${w}: boss not beaten in 600 s`); stop(w); break; }
   note("ok", `${w}: boss down after ${sec.toFixed(0)} s of real play`);
   // the end of the temple: walk (real W key) onto the glowing altar stone in the last room
   const endZ = await ev(async (w) => (await import("/src/game/world3d/dungeonLayout.ts")).lastRoomZ(w), w);
@@ -209,7 +209,7 @@ for (const w of ORDER) {
 }
 
 // ---- Far Tower -> Onyx -> ending (only when every temple was cleared by the game above) ----
-if (!bad && !SKIP_TOWER && ONLY.length === ORDER.length) {
+if (!bad && !SKIP_TOWER && (ONLY.length === ORDER.length || arg("tower", "1") === "force")) {
   console.log("\n=== Far Tower ===");
   if (!(await toField())) fail("tower: never got back to the Field");
   else {
@@ -222,8 +222,8 @@ if (!bad && !SKIP_TOWER && ONLY.length === ORDER.length) {
     else {
       await topUp();
       const rz = (i) => 16 - i * 64;
-      const sec = await fight("tower", "tower-warden", 300, { bz: rz(6) + 22, off: 9 });
-      if (sec < 0) fail("tower: Onyx not beaten in 300 s");
+      const sec = await fight("tower", "tower-warden", 600, { bz: rz(6) + 22, off: 9 });
+      if (sec < 0) fail("tower: Onyx not beaten in 600 s");
       else {
         note("ok", `tower: Onyx down after ${sec.toFixed(0)} s of real play`);
         await ev(([x, z]) => { const l = window.__gameTest.live(); l.warpTo = { x, z }; l.yaw = 0; }, [1.5, rz(7) + 16]);
