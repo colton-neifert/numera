@@ -76,6 +76,7 @@ async function chest(w, cid, item) {
     for (let k = 0; k < 12; k++) { await W(700); if (await ev(() => window.__gameTest.live().getItem)) break; }
     for (let k = 0; k < 6; k++) { await page.mouse.click(450, 520); await W(500); if (!(await ev(() => window.__gameTest.live().getItem))) break; }
     if (process.env.PT_VERBOSE) console.log("chest", w, cid, "attempt", attempt, "owned", await has(), JSON.stringify(await S()));
+    if (process.env.PT_VERBOSE && !(await has())) console.log("  live", await ev(() => { const L = window.__gameTest.live(); const g = window.__gameTest.store(); const o = {}; for (const k in L) { const v = L[k]; if (v && typeof v !== "function" && typeof v !== "object") o[k] = v; else if (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length < 6) o[k] = v; } return JSON.stringify({ dq: g.doorQuiz, combat: g.combat, screen: g.screen, live: o }).slice(0, 3000); }));
   }
   if (!(await has())) fail(`${w}: chest ${cid} did not give ${item}`); else note("ok", `${w}: chest ${cid} -> ${item}`);
 }
@@ -87,6 +88,7 @@ async function fight(w, id, maxS = 240, opt = {}) {
   await ev(([z, off]) => { const l = window.__gameTest.live(); l.warpTo = { x: 0, z: z + off }; l.yaw = Math.PI; }, [bz, opt.off ?? 16]);
   await W(3500);
   await page.mouse.click(450, 320);
+  if (process.env.PT_VERBOSE) console.log("  fight-start live", await ev(() => { const L = window.__gameTest.live(); const o = {}; for (const k in L) { const v = L[k]; if (v && typeof v !== "function" && (typeof v !== "object" || (!Array.isArray(v) && Object.keys(v).length < 6))) o[k] = v; } return JSON.stringify(o).slice(0, 4000); }));
   await page.keyboard.press("Digit1"); // a tool chest equips the new tool; Digit1 = sword (as a player would)
   const t0 = Date.now(); let last = "", hits = 0, prev = null, spinAt = 0, lastChange = Date.now();
   while ((Date.now() - t0) / 1000 < maxS) {
