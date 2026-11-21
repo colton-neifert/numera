@@ -325,3 +325,5 @@
 - `live.foePose[id]` (set in FoeBody each frame) exposes each foe's pose; `scripts/qa-playthrough8.mjs` (new, tracked) taps V when the boss is "sit" (winded) so the guard doesn't glance it off, else a charged spin every 6 s.
 - Harness fixes: after the boss it faced the wrong way (yaw π walked away from the clear stone); now yaw 0. `keys()` tolerates the controls hook vanishing when the temple clears. `PT_VERBOSE=1` logs the walk.
 - Proof: `node scripts/qa-playthrough8.mjs --only=grove` -> boss down, "cleared by the game", RESULT ok. tsc clean, npm 581/581. Not pushed.
+## Run 262 (day block, Nov 21 HST morning) — QA playthrough8 verified
+- Resumed after the failed block. Committed the verbose-only diagnostics in `scripts/qa-playthrough8.mjs`. Real-input QA: `--only=none --pre=8 --tower=force` (Far Tower -> Onyx down in 125 s -> Pip found, crystal, ending seen) RESULT ok; `--only=lake --pre=2` (previous 420 s failure) boss down in 125 s, cleared by the game, RESULT ok. No game code changed, so no deploy. npm 581/581. Not pushed.
