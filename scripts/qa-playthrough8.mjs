@@ -9,7 +9,7 @@ const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) ?? `=${
 const ORDER = ["grove", "cavern", "lake", "marsh", "crater", "grave", "ridge", "spire"];
 const ONLY = arg("only", "") ? arg("only", "").split(",") : ORDER;
 const PRE = Number(arg("pre", "0")); // test shortcut: mark the first N temples cleared (via clearWorld) so a later temple can be run alone
-const SKIP_TOWER = arg("tower", "1") === "0" // --tower=force runs the Far Tower + ending even with --only (use with --pre=8);
+const SKIP_TOWER = arg("tower", "1") === "0"; // --tower=force runs the Far Tower + ending even with --only (use with --pre=8);
 const TOOL = { grove: ["gc", "sling"], cavern: ["csling", "bow"], lake: ["lfl", "flippers"], marsh: ["whook", "hook"], crater: ["fc", "bombs"], grave: ["ngg", "goggles"], ridge: null, spire: ["spt", "freeze"] };
 const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 900, height: 620 } });
@@ -93,7 +93,7 @@ async function fight(w, id, maxS = 240, opt = {}) {
   const t0 = Date.now(); let last = "", hits = 0, prev = null, spinAt = 0, lastChange = Date.now();
   while ((Date.now() - t0) / 1000 < maxS) {
     const s = await ev((id) => { const T = window.__gameTest; const l = T.live(); const g = T.store(); const p = l.foeTrack?.[id]; const w = g.currentWorld; if (g.hp < 20) T.set({ hp: Math.min(g.hp + 24, 44) });
-      return { x: l.x, z: l.z, p, lock: Boolean(l.lock), bhp: l.bossHp, def: (g.defeated?.[w] ?? []).includes(id), hp: g.hp, scr: g.screen, w, q: Boolean(g.doorQuiz || g.combat) }; }, id);
+      return { x: l.x, z: l.z, p, lock: Boolean(l.lock), lockId: l.lock?.id ?? null, bhp: l.bossHp, def: (g.defeated?.[w] ?? []).includes(id), hp: g.hp, scr: g.screen, w, q: Boolean(g.doorQuiz || g.combat) }; }, id);
     if (s.def) return (Date.now() - t0) / 1000;
     if (s.q) { await ev(() => window.__gameTest.quiz(true)); }
     if (prev !== null && s.hp < prev) hits++;
@@ -108,14 +108,22 @@ async function fight(w, id, maxS = 240, opt = {}) {
     last = line;
     const d = s.p ? Math.hypot(s.p.x - s.x, s.p.z - s.z) : 99;
     const pose = await ev((id) => window.__gameTest.live().foePose?.[id], id);
-    if (s.p && d > 3.4 && pose !== "hiss") await ev((p) => { const l = window.__gameTest.live(); const dx = l.x - p.x, dz = l.z - p.z, m = Math.hypot(dx, dz) || 1; l.warpTo = { x: p.x + (dx / m) * 2.4, z: p.z + (dz / m) * 2.4 }; }, s.p);
+    // stay close (2.4 m) and face it. Before Run 263 the Z press at the start often caught a "focus" lock (nothing in
+    // view yet), which never turns the hero to the boss: every cut went the wrong way and only the spins landed.
+    if (s.p && (d > 3.4 || d < 1.2) && pose !== "hiss") await ev((p) => { const l = window.__gameTest.live(); const dx = l.x - p.x, dz = l.z - p.z, m = Math.hypot(dx, dz) || 1; l.warpTo = { x: p.x + (dx / m) * 2.4, z: p.z + (dz / m) * 2.4 }; l.yaw = Math.atan2(dx, dz); }, s.p);
+    else if (s.p) await ev((p) => { const l = window.__gameTest.live(); l.yaw = Math.atan2(l.x - p.x, l.z - p.z); }, s.p);
     if (!s.lock) await page.keyboard.press("KeyZ");
+    else if (s.lockId !== id) { await page.keyboard.press("KeyZ"); await W(120); await page.keyboard.press("KeyZ"); } // re-target the boss, as a player would
     // Boss guard glances frontal cuts off unless it is winded (pose "sit" after its lunge): strike then, like a player would.
     // Otherwise hold V for the charged spin (always lands) every so often.
     if (pose === "sit" && s.p) {
       // winded: step in to sword range (walking help only) and cut 2-3 times while the window is open
-      await ev((p) => { const l = window.__gameTest.live(); const dx = l.x - p.x, dz = l.z - p.z, m = Math.hypot(dx, dz) || 1; if (m > 2) l.warpTo = { x: p.x + (dx / m) * 1.7, z: p.z + (dz / m) * 1.7 }; }, s.p);
-      for (let c = 0; c < 3; c++) { await page.keyboard.down("KeyV"); await W(90); await page.keyboard.up("KeyV"); await W(200); if ((await ev((id) => window.__gameTest.live().foePose?.[id], id)) !== "sit") break; }
+      await ev((p) => { const l = window.__gameTest.live(); const dx = l.x - p.x, dz = l.z - p.z, m = Math.hypot(dx, dz) || 1; if (m > 2) l.warpTo = { x: p.x + (dx / m) * 1.7, z: p.z + (dz / m) * 1.7 }; l.yaw = Math.atan2(dx, dz); /* face it, as a player turns to it */ }, s.p);
+      for (let c = 0; c < 3; c++) {
+        await page.keyboard.down("KeyV"); await W(90); await page.keyboard.up("KeyV"); await W(200);
+        if (process.env.PT_VERBOSE) console.log("  cut", await ev(([id, p]) => { const l = window.__gameTest.live(); const want = Math.atan2(-(p.x - l.x), -(p.z - l.z)); return JSON.stringify({ d: +Math.hypot(p.x - l.x, p.z - l.z).toFixed(2), yaw: +l.yaw.toFixed(2), want: +want.toFixed(2), hold: l.holding, sw: l.swinging, hitAgo: +(l.playT - (l.foeHitT[id] ?? -9)).toFixed(2), glanceAgo: +(l.playT - (l.foeHitT["g-" + id] ?? -9)).toFixed(2), flash: l.heroFlash, knock: Boolean(l.knock) }); }, [id, s.p]));
+        if ((await ev((id) => window.__gameTest.live().foePose?.[id], id)) !== "sit") break;
+      }
     } else if (pose === "hiss" && s.p && d < 5) {
       // the lunge tell: step back out of reach (a player would roll or back off)
       await ev((p) => { const l = window.__gameTest.live(); const dx = l.x - p.x, dz = l.z - p.z, m = Math.hypot(dx, dz) || 1; l.warpTo = { x: p.x + (dx / m) * 6.5, z: p.z + (dz / m) * 6.5 }; }, s.p);
@@ -147,7 +155,7 @@ async function mantis(maxS = 600) {
       await page.keyboard.press("Digit1");
       continue;
     }
-    if (Math.floor((Date.now() - t0) / 1000) % 20 === 0) console.log("  mantis state", JSON.stringify(s).slice(0, 300));
+    if (process.env.PT_VERBOSE && Math.floor((Date.now() - t0) / 1000) % 20 === 0) console.log("  mantis state", JSON.stringify(s).slice(0, 300));
     if (process.env.PT_VERBOSE && s.st !== last) console.log(((Date.now() - t0) / 1000).toFixed(0), "mantis", s.st, "hp", s.hp); last = s.st;
     if (s.q) { await ev(() => window.__gameTest.quiz(true)); await W(500); continue; }
     if (s.st === "stuck") {
@@ -165,6 +173,75 @@ async function mantis(maxS = 600) {
   return -1;
 }
 
+/** The jewel temples' hand-built bosses (Reed Crypt Brinecoil, Cinder Pit Ashmaw). Real sword (V), real hook shots (V while
+ *  holding the hook, C key to draw it), core/gill quiz answered. Shortcuts: walking (warps), the hook is aimed at the ring
+ *  (yaw set; the game's own ring assist does the rest), and Ashmaw's mouth shot is a placed seed (like the mantis eye seed:
+ *  aiming a throw through swiftshader is flaky). Returns seconds or -1. */
+async function jewelBoss(w, maxS = 600) {
+  const isBrine = w === "marsh";
+  const glob = isBrine ? "__brinecoil" : "__ashmaw";
+  const arena = await ev(async (isBrine) => isBrine ? (await import("/src/game/world3d/brinecoilRules.ts")).PLATFORMS : [(await import("/src/game/world3d/ashmawRules.ts")).ARENA], isBrine);
+  // stand where a player would: the north platform of the lake / the island in front of the bridge
+  const home = isBrine ? arena[0] : { x: arena[0].x, z: arena[0].z + 7 };
+  await ev((p) => { const l = window.__gameTest.live(); l.warpTo = { x: p.x, z: p.z }; l.yaw = 0; }, home);
+  await W(3500);
+  await page.keyboard.press("Digit1");
+  const t0 = Date.now(); let last = "";
+  while ((Date.now() - t0) / 1000 < maxS) {
+    const s = await ev((glob) => { const T = window.__gameTest; const g = T.store(); if (g.hp < 20) T.set({ hp: Math.min(g.hp + 24, 44) });
+      const B = window[glob]; const b = B?.brain; const L = T.live();
+      return { st: b?.st, hp: b?.hp, x: b?.x, z: b?.z, slump: b?.slumpAt, dbg: b?.dbg, rings: B?.rings ? B.rings().map((r) => ({ x: r.x, y: r.y, z: r.z })) : [], hx: L.x, hz: L.z, hold: L.holding, hook: Boolean(L.hook),
+        q: Boolean(g.doorQuiz || g.combat), done: (g.quests?.[glob === "__brinecoil" ? "brinecoil" : "ashmaw"] ?? 0) >= 1, php: g.hp, w: g.currentWorld }; }, glob);
+    if (s.done) return (Date.now() - t0) / 1000;
+    if (s.w !== w) { note("note", `${w}: hero left the temple (${s.w}) hp ${s.php}; re-entering`); await ev((w) => { window.__gameTest.set({ hp: 44 }); window.__gameTest.enter(w); }, w); await W(9000); await ev((p) => { const l = window.__gameTest.live(); l.warpTo = { x: p.x, z: p.z }; }, home); await W(3500); continue; }
+    if (s.st !== last) { if (process.env.PT_VERBOSE) console.log(((Date.now() - t0) / 1000).toFixed(0), w, s.st, "hp", s.hp, "player", s.php); last = s.st; }
+    if (s.q) { await ev(() => window.__gameTest.quiz(true)); await W(500); continue; }
+    if (isBrine && s.st === "roar" && s.rings.length && !s.hook) {
+      // draw the hook with its C key (assign it to C-left first if no slot has it, as a player would from the picker)
+      if (s.hold !== "hook") {
+        const slot = await ev(async () => { const c = await import("/src/game/cButtons.ts"); const g = window.__gameTest.store(); let i = c.cSlots(g).indexOf("hook"); if (i < 0) { c.assignC(3, "hook"); i = 3; } return i; });
+        await page.keyboard.press(`Digit${slot + 3}`); await W(350);
+      }
+      const r = s.rings[0];
+      await ev((r) => { const l = window.__gameTest.live(); l.lock = null; l.yaw = Math.atan2(-(r.x - l.x), -(r.z - l.z)); }, r);
+      await tap("KeyV", 90); await W(700);
+      continue;
+    }
+    const down = isBrine ? s.st === "slump" : s.st === "stun";
+    if (down) {
+      if (s.hold !== "sword") { await page.keyboard.press("Digit1"); await W(150); }
+      const c = isBrine ? s.slump : { x: s.x, z: s.z };
+      await ev(([c, a, isBrine]) => { const l = window.__gameTest.live(); let dx = l.x - c.x, dz = l.z - c.z; const m = Math.hypot(dx, dz) || 1; let p = { x: c.x + (dx / m) * (isBrine ? 1.6 : 3.2), z: c.z + (dz / m) * (isBrine ? 1.6 : 3.2) };
+        if (!isBrine) { const ox = p.x - a.x, oz = p.z - a.z, d = Math.hypot(ox, oz); if (d > 11.5) p = { x: a.x + (ox / d) * 11.5, z: a.z + (oz / d) * 11.5 }; }
+        l.warpTo = p; l.yaw = Math.atan2(-(c.x - p.x), -(c.z - p.z)); }, [c, arena[0], isBrine]);
+      await W(250);
+      await tap("KeyV", 90); await W(260);
+      continue;
+    }
+    if (!isBrine && s.st === "breath" && s.dbg) {
+      // the open mouth: a seed placed in it (shortcut for the aimed throw)
+      await ev((d) => { const l = window.__gameTest.live(); for (const y of [2, 3.4, 4.8]) l.arrows.push({ x: d.mx, y, z: d.mz, vx: 0, vy: 0, vz: 0, age: 0, kind: "seed" }); }, s.dbg);
+      await W(200);
+      continue;
+    }
+    // otherwise keep to the safe spot (back on the platform / island if knocked off)
+    if (Math.hypot(s.hx - home.x, s.hz - home.z) > (isBrine ? 2.2 : 6)) await ev((p) => { const l = window.__gameTest.live(); l.warpTo = { x: p.x, z: p.z }; }, home);
+    if (s.hold !== "sword" && !isBrine) await page.keyboard.press("Digit1");
+    await W(120);
+  }
+  return -1;
+}
+/** Walk onto the jewel's pedestal (dungeonGemSpot) and wait for the game to clear the temple. */
+async function takeJewel(w) {
+  for (let k = 0; k < 40; k++) {
+    const sp = await ev(async (w) => { const d = await import("/src/game/world3d/dungeon.tsx"); const g = window.__gameTest.store(); return d.dungeonGemSpot(w, g.gems, g.quests, g.worldsCleared.includes(w), g.defeated[w]); }, w);
+    if (sp) await ev((p) => { const l = window.__gameTest.live(); if (Math.hypot(l.x - p.x, l.z - p.z) > 0.6) { l.warpTo = { x: p.x, z: p.z + 0.2 }; } }, sp);
+    await W(1000); await page.mouse.click(450, 560).catch(() => {});
+    if ((await S()).cleared.includes(w)) return true;
+  }
+  return false;
+}
+
 const t00 = Date.now();
 for (const w of ORDER) {
   const i = ORDER.indexOf(w);
@@ -172,11 +249,12 @@ for (const w of ORDER) {
   console.log(`\n=== ${i + 1}. ${w} ===`);
   if (!(await toField())) { fail(`${w}: never got back to the Field`); break; }
   await W(1000);
+  // shortcut: talking to Garrow in Waystone Hollow (wayMet) is not driven; the Cinder Pit shaft needs it
+  await ev(() => window.__gameTest.set({ quests: { ...window.__gameTest.store().quests, wayMet: 1 } }));
   const open = await ev(async (ORDER) => { const v = await import("/src/game/store.ts"); const g = window.__gameTest.store(); return ORDER.filter((t) => v.worldUnlocked(t, g.worldsCleared, g.gems)); }, ORDER);
   const want = ORDER.slice(0, i + 1).filter((t) => true);
   note("info", `doors open before ${w}: ${open.join(",")}`);
   if (JSON.stringify(open) !== JSON.stringify(want)) fail(`${w}: wrong doors open (${open.join(",")}), wanted ${want.join(",")}`);
-  await ev(() => window.__gameTest.set({ quests: { ...window.__gameTest.store().quests, wayMet: 1 } }));
   await wayIn(w);
   await W(9000);
   if ((await S()).world !== w) { fail(`${w}: not inside after door`); stop(w); break; }
@@ -193,6 +271,15 @@ for (const w of ORDER) {
     for (let k = 0; k < 30; k++) { await W(1000); await page.mouse.click(450, 560).catch(() => {}); if ((await S()).cleared.includes("cavern")) break; }
     const jw = await ev(() => window.__gameTest.store().gems?.emerald);
     if (!(await S()).cleared.includes("cavern")) fail(`cavern: boss down but cavern not cleared (emerald=${jw}) ${JSON.stringify((await S()).cleared)}`); else note("ok", "cavern: cleared by the game");
+    continue;
+  }
+  if (w === "marsh" || w === "crater") {
+    const name = w === "marsh" ? "Brinecoil" : "Ashmaw";
+    const sec = await jewelBoss(w);
+    if (sec < 0) { fail(`${w}: ${name} not beaten in 600 s`); stop(w); break; }
+    note("ok", `${w}: ${name} down after ${sec.toFixed(0)} s`);
+    if (!(await takeJewel(w))) { fail(`${w}: boss down but ${w} not cleared ${JSON.stringify((await S()).cleared)}`); stop(w); break; }
+    note("ok", `${w}: jewel taken, cleared by the game`);
     continue;
   }
   const sec = await fight(w, `${w}-warden`, 600);
