@@ -377,12 +377,16 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
         });
       }
       awayRef.current = true;
+      delete live.bossTrack["ashmaw-boss"];
       if (root.current) root.current.visible = false;
       return;
     }
     awayRef.current = false;
     if (root.current) root.current.visible = true;
-    const frozen = live.paused || Boolean(live.story) || Boolean(live.talking) || Boolean(live.roomWarp);
+    // Run 264: the Time Freezer / Shiny Sword hold this boss too.
+    if (b.st !== "sleep" && (b.st as string) !== "defeat" && (b.st as string) !== "gone" && (b.st as string) !== "crumble") live.bossTrack["ashmaw-boss"] = { x: b.x, z: b.z };
+    else delete live.bossTrack["ashmaw-boss"];
+    const frozen = (live.foeFreeze["ashmaw-boss"] ?? -9) > live.playT || live.paused || Boolean(live.story) || Boolean(live.talking) || Boolean(live.roomWarp);
     if (frozen) return;
     b.t += dt;
     b.hurtCool = Math.max(0, b.hurtCool - dt);

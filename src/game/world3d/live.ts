@@ -449,6 +449,8 @@ export const live = {
   songAura: null as { color: string; t: number } | null,
   hideFairy: false,
   foes: [] as { x: number; z: number }[],
+  /** Run 264: hand-built bosses (Thornmantis, Brinecoil, Ashmaw) report here so the Time Freezer can reach them. */
+  bossTrack: {} as Record<string, { x: number; z: number }>,
   foeTrack: {} as Record<string, { x: number; z: number }>,
   foeShots: [] as { x: number; y: number; z: number; vx: number; vz: number; age: number; fire?: boolean }[],
   npcPos: {} as Record<string, { x: number; z: number; yaw?: number; kid?: boolean }>,

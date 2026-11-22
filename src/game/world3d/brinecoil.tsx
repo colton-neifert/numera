@@ -714,13 +714,17 @@ function Serpent() {
     if (!near) {
       if (!awayRef.current && b.st !== "defeat" && b.st !== "gone") resetBrain();
       awayRef.current = true;
+      delete live.bossTrack["brinecoil-boss"];
       hookMovers.list = [];
       if (root.current) root.current.visible = false;
       return;
     }
     awayRef.current = false;
     if (root.current) root.current.visible = true;
-    const frozen = live.paused || Boolean(live.story) || Boolean(live.talking) || Boolean(live.roomWarp) || Boolean(live.chestOpen);
+    // Run 264: the Time Freezer / Shiny Sword hold this boss too.
+    if (b.st !== "sleep" && (b.st as string) !== "defeat" && (b.st as string) !== "gone" && (b.st as string) !== "crumble") live.bossTrack["brinecoil-boss"] = { x: b.x, z: b.z };
+    else delete live.bossTrack["brinecoil-boss"];
+    const frozen = (live.foeFreeze["brinecoil-boss"] ?? -9) > live.playT || live.paused || Boolean(live.story) || Boolean(live.talking) || Boolean(live.roomWarp) || Boolean(live.chestOpen);
     const p2 = b.hp <= PHASE2_HP;
     const fast = p2 ? 1.3 : 1;
     if (!frozen) {

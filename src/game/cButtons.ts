@@ -98,7 +98,7 @@ export function fireTimeFreezer() {
     live.noItemMsg = `The Time Freezer is winding up... ${Math.ceil(left)}`;
     return;
   }
-  Object.assign(live.foeFreeze, freezeUntil(live.foeTrack, live.x, live.z, now, live.foeFreeze));
+  Object.assign(live.foeFreeze, freezeUntil({ ...live.foeTrack, ...live.bossTrack }, live.x, live.z, now, live.foeFreeze));
   live.timeFreezeUntil = now + TF_SECONDS;
   live.timeFreezeReady = now + TF_COOLDOWN;
   sfx.frost();

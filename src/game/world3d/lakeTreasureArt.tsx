@@ -343,7 +343,7 @@ export function FrozenFoes() {
         delete live.foeFreeze[id];
         continue;
       }
-      const p = live.foeTrack[id];
+      const p = live.foeTrack[id] ?? live.bossTrack[id];
       const g = pool.current[n];
       if (!p || !g) continue;
       g.visible = true;
