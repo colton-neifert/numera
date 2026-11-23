@@ -15,6 +15,7 @@ import { useGame, shieldFacing } from "../store";
 import { revealItem } from "../items";
 import { sfx } from "../audio";
 import { live } from "./live";
+import { FREEZE_S } from "./lakeTreasure";
 import { puffAt } from "./fx";
 import {
   ARENA,
@@ -700,6 +701,7 @@ function Mantis() {
               break;
             }
             b.hp -= 1;
+            if (live.blade === "shiny") live.foeFreeze["thornmantis-boss"] = live.playT + FREEZE_S; // Run 266: Shiny Sword freezes bosses too
             thornStats.seedHits++;
             live.hitStop = Math.max(live.hitStop, 0.09);
             live.spark = 1;

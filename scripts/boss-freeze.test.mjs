@@ -14,3 +14,9 @@ for (const [f, id] of [["thornmantis", "thornmantis-boss"], ["brinecoil", "brine
 test("freezer fires on bossTrack", () => {
   assert.ok(readFileSync("src/game/cButtons.ts", "utf8").includes("...live.bossTrack"));
 });
+for (const [f, id] of [["thornmantis", "thornmantis-boss"], ["brinecoil", "brinecoil-boss"], ["ashmaw", "ashmaw-boss"]]) {
+  test(`${f}: Shiny Sword hit freezes the boss`, () => {
+    const s = readFileSync(`src/game/world3d/${f}.tsx`, "utf8");
+    assert.ok(s.includes(`live.blade === "shiny") live.foeFreeze["${id}"] = live.playT + FREEZE_S`));
+  });
+}

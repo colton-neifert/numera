@@ -6,6 +6,7 @@ import { sfx } from "../audio";
 import { revealItem } from "../items";
 import { gentleHurt } from "../relics";
 import { live } from "./live";
+import { FREEZE_S } from "./lakeTreasure";
 import { lamb } from "./mats";
 import { puffAt } from "./fx";
 import { buildWolfGeo, type PartGeo } from "./ashmawModel";
@@ -658,6 +659,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
             break;
           }
           b.hp -= 1;
+          if (live.blade === "shiny") live.foeFreeze["ashmaw-boss"] = live.playT + FREEZE_S; // Run 266: Shiny Sword freezes bosses too
           ashStats.hits++;
           live.hitStop = Math.max(live.hitStop, 0.09);
           live.spark = 1;

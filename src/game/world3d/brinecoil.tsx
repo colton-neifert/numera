@@ -31,6 +31,7 @@ import { useGame, shieldFacing } from "../store";
 import { revealItem } from "../items";
 import { sfx } from "../audio";
 import { live } from "./live";
+import { FREEZE_S } from "./lakeTreasure";
 import { puffAt, splashAt } from "./fx";
 import { hookMovers } from "./hookshot";
 import { POOL_SURF, SWIRL_POOL_ON } from "./swirlPool";
@@ -1098,6 +1099,7 @@ function Serpent() {
               break;
             }
             b.hp -= 1;
+            if (live.blade === "shiny") live.foeFreeze["brinecoil-boss"] = live.playT + FREEZE_S; // Run 266: Shiny Sword freezes bosses too
             brineStats.gillHits++;
             live.hitStop = Math.max(live.hitStop, 0.09);
             live.spark = 1;

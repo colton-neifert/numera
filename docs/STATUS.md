@@ -336,3 +336,6 @@
 ## Run 265 (day block, Nov 22 ~11:30 AM CT) — Time Freezer verified live on Ashmaw
 - Run 264 was already live (hp `current/version.txt` = eb0ebf4f). Real-browser check (`scripts/run265-boss-freeze.mjs`, dev server, SwiftShader): in the Cinder Pit with Ashmaw in "prowl", it moved 3.83 units in 1 s uncast; after the 3 key ("Time stopped!"), `foeFreeze["ashmaw-boss"]` read 1.65 s and the boss moved 0.00 for the next 1 s; after the thaw it went on to "breath". 0 page errors. Shot: `screenshots/run265/ashmaw-frozen.jpg` (HUD "Time stopped!"; the arena is very dark, so the shot is HUD proof only).
 - Not browser-checked: Thornmantis and Brinecoil (same code path). Shiny Sword hits still don't freeze them. No game code changed, so no deploy. Not pushed.
+## Run 266 (night block, Nov 22 ~8:45 PM CT) — Shiny Sword now freezes the temple bosses
+- Gap from Runs 255/264: the Shiny Magic Sword's freeze only worked on field foes. Thornmantis, Brinecoil and Ashmaw now set `live.foeFreeze[<id>-boss] = playT + FREEZE_S` (1.8 s) on each landed core hit when `live.blade === "shiny"`; they already obey that flag (Run 264).
+- Proof: tsc clean, npm 588/588 (new source checks in `scripts/boss-freeze.test.mjs`). Not played in a browser (a boss only takes hits while stunned). Thornmantis/Brinecoil Time Freezer still not browser-checked.
