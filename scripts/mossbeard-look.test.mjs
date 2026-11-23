@@ -69,11 +69,23 @@ test("wizard hat sits on the head with a plum band, and the beard is long and fu
   const brows = heroes.slice(browsAt, browsAt + 1800);
   assert.match(brows, /HairStrand/);
   assert.doesNotMatch(brows, /icosahedronGeometry|sphereGeometry/i);
-  // Mustache under the nose, volume + locks hanging to mid-belly.
+  // Mustache under the nose, a closed chin-to-belly bib, and locks that start on the face.
   assert.match(beard, /mustache-l/);
   assert.match(beard, /wizardBeardVolumeGeo/);
   const lockCount = (beard.match(/id: "lock-/g) || []).length;
-  assert.ok(lockCount >= 6 && lockCount <= 10, "lock count " + lockCount);
-  assert.match(heroes, /\[0\.00, -0\.88\]/); // volume tip at mid-belly
+  assert.ok(lockCount >= 6 && lockCount <= 12, "lock count " + lockCount);
+  assert.match(beard, /cheek-l/);
+  assert.match(beard, /jaw-l/);
+  assert.match(beard, /burn-l/);
+  assert.match(beard, /chin-l/);
+  // Closed bib in hair space, not a full lathe that can wrap a white ring around the belly.
+  const volAt = heroes.indexOf("function wizardBeardVolumeGeo");
+  const vol = heroes.slice(volAt, volAt + 2800);
+  assert.match(vol, /solid front bib/i);
+  assert.doesNotMatch(vol, /LatheGeometry/);
+  assert.match(vol, /y: -0\.42/); // volume tip at mid-belly
   assert.match(beard, /0\.642/); // mustache under the nose
+  // Locks root on the chin / jaw (y around 0.56-0.59), not in a group hanging below it.
+  assert.match(beard, /0\.575/);
+  assert.doesNotMatch(beard, /rotation=\{\[0\.28, 0, 0\]\}/);
 });

@@ -187,10 +187,11 @@ function taperedStrandGeo(pts: THREE.Vector3[], r0: number, r1: number, radial =
 
 const _strandCache = new Map<string, THREE.BufferGeometry>();
 function strandGeo(id: string, pts: [number, number, number][], r0: number, r1: number, radial = 6, flat = 0.62) {
-  const hit = _strandCache.get(id);
+  const key = `${id}:${radial}:${flat.toFixed(3)}`;
+  const hit = _strandCache.get(key);
   if (hit) return hit;
   const g = taperedStrandGeo(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), r0, r1, radial, flat);
-  _strandCache.set(id, g);
+  _strandCache.set(key, g);
   return g;
 }
 
@@ -201,6 +202,7 @@ function HairStrand({
   r1,
   color,
   flat = 0.62,
+  radial = 8,
 }: {
   id: string;
   pts: [number, number, number][];
@@ -208,44 +210,83 @@ function HairStrand({
   r1: number;
   color: string;
   flat?: number;
+  radial?: number;
 }) {
   return (
-    <mesh geometry={strandGeo(id, pts, r0, r1, 8, flat)} castShadow>
+    <mesh geometry={strandGeo(id, pts, r0, r1, radial, flat)} castShadow>
       {lamb(color, { kind: "hair" })}
     </mesh>
   );
 }
 
-/** Spade-shaped beard core: wide at the chest, tapering to a soft point at mid-belly, with shallow vertical grooves. */
-let _wizardBeardVol: THREE.LatheGeometry | null = null;
+/** Solid front bib for the long wizard beard. Cups the chin and drapes over the chest as a closed volume,
+ *  so it cannot wrap a white ring around the belly the way a full lathe did. Hair space, front is -Z. */
+let _wizardBeardVol: THREE.BufferGeometry | null = null;
 function wizardBeardVolumeGeo() {
   if (_wizardBeardVol) return _wizardBeardVol;
-  const pts = [
-    [0.00, 0.05],
-    [0.09, 0.02],
-    [0.13, -0.08],
-    [0.18, -0.22],
-    [0.24, -0.36],
-    [0.28, -0.50],
-    [0.27, -0.58],
-    [0.22, -0.68],
-    [0.14, -0.78],
-    [0.06, -0.85],
-    [0.00, -0.88],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  const geo = new THREE.LatheGeometry(pts, 28);
-  const att = geo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < att.count; i++) {
-    const x = att.getX(i);
-    const z = att.getZ(i);
-    const a = Math.atan2(z, x);
-    const r = Math.hypot(x, z);
-    if (r < 1e-5) continue;
-    const groove = 1 - 0.055 * (0.5 + 0.5 * Math.cos(a * 8));
-    att.setX(i, x * groove);
-    att.setZ(i, z * groove);
+  // Solid front bib: slices from a small chin cap down to a soft mid-belly tip. zF is the front, zB the back (toward the robe).
+  // The top tucks under the chin and along the neck; it only flares forward once it has cleared the jaw,
+  // so a side view does not show a floating curtain or a white ring around the belly.
+  const slices: { y: number; rx: number; zF: number; zB: number }[] = [
+    { y: 0.62, rx: 0.050, zF: -0.21, zB: -0.10 },
+    { y: 0.56, rx: 0.130, zF: -0.22, zB: -0.02 },
+    { y: 0.48, rx: 0.160, zF: -0.24, zB: -0.01 },
+    { y: 0.38, rx: 0.175, zF: -0.30, zB: -0.04 },
+    { y: 0.24, rx: 0.195, zF: -0.43, zB: -0.14 },
+    { y: 0.08, rx: 0.205, zF: -0.50, zB: -0.20 },
+    { y: -0.08, rx: 0.185, zF: -0.50, zB: -0.22 },
+    { y: -0.22, rx: 0.135, zF: -0.42, zB: -0.20 },
+    { y: -0.34, rx: 0.070, zF: -0.32, zB: -0.18 },
+    { y: -0.42, rx: 0.000, zF: -0.24, zB: -0.24 },
+  ];
+  const segs = 16;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const rings: number[] = [];
+  for (let s = 0; s < slices.length; s++) {
+    const sl = slices[s]!;
+    const start = pos.length / 3;
+    rings.push(start);
+    const tip = s === slices.length - 1 || sl.rx < 1e-5;
+    if (tip) {
+      pos.push(0, sl.y, sl.zF);
+      continue;
+    }
+    const zMid = (sl.zF + sl.zB) * 0.5;
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const sn = Math.sin(a);
+      const cs = Math.cos(a);
+      // Shallow front grooves so a peek of the core still reads as hair, not a smooth shell.
+      const groove = sn >= 0 ? 1 - 0.07 * (0.5 + 0.5 * Math.cos(a * 7)) : 1;
+      pos.push(sl.rx * cs * groove, sl.y, zMid + (sn >= 0 ? sl.zF - zMid : zMid - sl.zB) * sn);
+    }
   }
-  att.needsUpdate = true;
+  // Side walls: rings go right → front → left → back (CCW from +Y). Outward winding is (A, A2, B).
+  for (let s = 0; s < slices.length - 2; s++) {
+    const a = rings[s]!;
+    const b = rings[s + 1]!;
+    for (let i = 0; i < segs; i++) {
+      const i2 = (i + 1) % segs;
+      idx.push(a + i, a + i2, b + i, a + i2, b + i2, b + i);
+    }
+  }
+  const lastRing = rings[slices.length - 2]!;
+  const tip = rings[slices.length - 1]!;
+  for (let i = 0; i < segs; i++) {
+    idx.push(lastRing + i, lastRing + ((i + 1) % segs), tip);
+  }
+  // Chin cap, slightly above the first ring so the core sits on the chin instead of starting under it.
+  const cap = pos.length / 3;
+  const topSl = slices[0]!;
+  pos.push(0, topSl.y + 0.025, (topSl.zF + topSl.zB) * 0.5);
+  const top = rings[0]!;
+  for (let i = 0; i < segs; i++) {
+    idx.push(cap, top + ((i + 1) % segs), top + i);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
   geo.computeVertexNormals();
   _wizardBeardVol = geo;
   return geo;
@@ -1566,42 +1607,58 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
         : null}
       {look.beardLong ? (
         <group>
-          {/* Handlebar mustache under the nose, tapered and drooping at the ends. The face stays open. */}
+          {/* Handlebar mustache under the nose, tapered and drooping into the cheek beard. The face stays open. */}
           <HairStrand
             id="mustache-l"
-            pts={[[-0.015, 0.642, -0.295], [-0.07, 0.638, -0.302], [-0.13, 0.615, -0.29], [-0.165, 0.565, -0.268]]}
-            r0={0.022}
-            r1={0.008}
-            flat={0.52}
+            pts={[[-0.015, 0.642, -0.295], [-0.075, 0.636, -0.300], [-0.135, 0.605, -0.275], [-0.185, 0.548, -0.230]]}
+            r0={0.026}
+            r1={0.014}
+            flat={0.70}
+            radial={12}
             color={BEARD_LIT}
           />
           <HairStrand
             id="mustache-r"
-            pts={[[0.015, 0.642, -0.295], [0.07, 0.638, -0.302], [0.13, 0.615, -0.29], [0.165, 0.565, -0.268]]}
-            r0={0.022}
-            r1={0.008}
-            flat={0.52}
+            pts={[[0.015, 0.642, -0.295], [0.075, 0.636, -0.300], [0.135, 0.605, -0.275], [0.185, 0.548, -0.230]]}
+            r0={0.026}
+            r1={0.014}
+            flat={0.70}
+            radial={12}
             color={BEARD_LIT}
           />
-          {/* Main volume + overlapping locks. Local space hangs from the chin to mid-belly, tipped over the robe. */}
-          <group position={[0, 0.52, -0.22]} rotation={[0.28, 0, 0]}>
-            <mesh geometry={wizardBeardVolumeGeo()} scale={[0.78, 1, 0.8]} castShadow>
-              {lamb(BEARD_DIM, { kind: "hair" })}
-            </mesh>
-            {([
-              { id: "lock-c", pts: [[0.00, -0.02, -0.14], [0.01, -0.28, -0.28], [0.02, -0.52, -0.36], [0.04, -0.74, -0.28], [0.08, -0.88, -0.10]] as [number, number, number][], r0: 0.10, r1: 0.032, col: 0.06 },
-              { id: "lock-lc", pts: [[-0.08, 0.00, -0.13], [-0.09, -0.26, -0.27], [-0.10, -0.50, -0.34], [-0.08, -0.72, -0.26], [-0.06, -0.84, -0.10]] as [number, number, number][], r0: 0.092, r1: 0.03, col: -0.02 },
-              { id: "lock-rc", pts: [[0.08, 0.00, -0.13], [0.10, -0.26, -0.27], [0.11, -0.50, -0.34], [0.10, -0.70, -0.26], [0.08, -0.84, -0.10]] as [number, number, number][], r0: 0.092, r1: 0.03, col: 0.02 },
-              { id: "lock-l", pts: [[-0.15, 0.02, -0.10], [-0.17, -0.18, -0.22], [-0.17, -0.40, -0.28], [-0.15, -0.60, -0.22], [-0.12, -0.74, -0.10]] as [number, number, number][], r0: 0.09, r1: 0.03, col: -0.06 },
-              { id: "lock-r", pts: [[0.15, 0.02, -0.10], [0.17, -0.18, -0.22], [0.17, -0.40, -0.28], [0.15, -0.60, -0.22], [0.12, -0.74, -0.10]] as [number, number, number][], r0: 0.09, r1: 0.03, col: -0.04 },
-              { id: "lock-ol", pts: [[-0.04, -0.08, -0.20], [-0.05, -0.34, -0.34], [-0.04, -0.58, -0.38], [-0.02, -0.80, -0.24]] as [number, number, number][], r0: 0.08, r1: 0.026, col: 0.08 },
-              { id: "lock-or", pts: [[0.04, -0.08, -0.20], [0.06, -0.34, -0.34], [0.07, -0.58, -0.38], [0.06, -0.80, -0.24]] as [number, number, number][], r0: 0.08, r1: 0.026, col: 0.07 },
-              { id: "lock-cl", pts: [[-0.13, 0.08, -0.06], [-0.15, -0.10, -0.18], [-0.14, -0.30, -0.28], [-0.10, -0.52, -0.30]] as [number, number, number][], r0: 0.07, r1: 0.024, col: 0.0 },
-              { id: "lock-cr", pts: [[0.13, 0.08, -0.06], [0.15, -0.10, -0.18], [0.14, -0.30, -0.28], [0.10, -0.52, -0.30]] as [number, number, number][], r0: 0.07, r1: 0.024, col: 0.0 },
-            ]).map((L) => (
-              <HairStrand key={L.id} id={L.id} pts={L.pts} r0={L.r0} r1={L.r1} flat={0.86} color={shade(BEARD_LIT, L.col)} />
-            ))}
-          </group>
+          {/* Sideburns stay on the sides of the face (near the ears), then cheek, jaw and under-chin locks fill the attach. */}
+          {([
+            { id: "burn-l", pts: [[-0.27, 0.94, -0.06], [-0.29, 0.86, 0.02], [-0.28, 0.76, 0.00], [-0.25, 0.66, -0.06], [-0.20, 0.56, -0.14]] as [number, number, number][], r0: 0.058, r1: 0.040, col: -0.04, flat: 0.88 },
+            { id: "burn-r", pts: [[0.27, 0.94, -0.06], [0.29, 0.86, 0.02], [0.28, 0.76, 0.00], [0.25, 0.66, -0.06], [0.20, 0.56, -0.14]] as [number, number, number][], r0: 0.058, r1: 0.040, col: -0.04, flat: 0.88 },
+            { id: "cheek-l", pts: [[-0.23, 0.80, -0.12], [-0.22, 0.70, -0.16], [-0.19, 0.60, -0.18], [-0.16, 0.48, -0.24], [-0.14, 0.32, -0.36]] as [number, number, number][], r0: 0.068, r1: 0.044, col: 0.02, flat: 0.88 },
+            { id: "cheek-r", pts: [[0.23, 0.80, -0.12], [0.22, 0.70, -0.16], [0.19, 0.60, -0.18], [0.16, 0.48, -0.24], [0.14, 0.32, -0.36]] as [number, number, number][], r0: 0.068, r1: 0.044, col: 0.02, flat: 0.88 },
+            { id: "jaw-l", pts: [[-0.20, 0.62, -0.08], [-0.14, 0.55, -0.12], [-0.06, 0.51, -0.16], [0.00, 0.47, -0.20]] as [number, number, number][], r0: 0.068, r1: 0.050, col: -0.02, flat: 0.90 },
+            { id: "jaw-r", pts: [[0.20, 0.62, -0.08], [0.14, 0.55, -0.12], [0.06, 0.51, -0.16], [0.00, 0.47, -0.20]] as [number, number, number][], r0: 0.068, r1: 0.050, col: -0.02, flat: 0.90 },
+            { id: "chin-l", pts: [[-0.06, 0.595, -0.21], [-0.07, 0.52, -0.20], [-0.08, 0.40, -0.28], [-0.08, 0.26, -0.40]] as [number, number, number][], r0: 0.082, r1: 0.052, col: 0.04, flat: 0.90 },
+            { id: "chin-r", pts: [[0.06, 0.595, -0.21], [0.07, 0.52, -0.20], [0.08, 0.40, -0.28], [0.08, 0.26, -0.40]] as [number, number, number][], r0: 0.082, r1: 0.052, col: 0.04, flat: 0.90 },
+            { id: "under-c", pts: [[0.00, 0.545, -0.12], [0.01, 0.48, -0.08], [0.02, 0.36, -0.16], [0.03, 0.20, -0.30]] as [number, number, number][], r0: 0.080, r1: 0.052, col: -0.06, flat: 0.90 },
+            { id: "under-l", pts: [[-0.09, 0.54, -0.10], [-0.10, 0.46, -0.08], [-0.10, 0.32, -0.18], [-0.09, 0.16, -0.32]] as [number, number, number][], r0: 0.070, r1: 0.046, col: -0.08, flat: 0.90 },
+            { id: "under-r", pts: [[0.09, 0.54, -0.10], [0.10, 0.46, -0.08], [0.10, 0.32, -0.18], [0.09, 0.16, -0.32]] as [number, number, number][], r0: 0.070, r1: 0.046, col: -0.08, flat: 0.90 },
+          ]).map((L) => (
+            <HairStrand key={L.id} id={L.id} pts={L.pts} r0={L.r0} r1={L.r1} flat={L.flat} radial={12} color={shade(BEARD_LIT, L.col)} />
+          ))}
+          {/* Closed bib stays inset under the locks so the core does not read as a smooth shell. */}
+          <mesh geometry={wizardBeardVolumeGeo()} castShadow>
+            {lamb(shade(BEARD_DIM, -0.12), { kind: "hair", side: THREE.DoubleSide })}
+          </mesh>
+          {([
+            { id: "lock-c", pts: [[0.00, 0.575, -0.23], [0.02, 0.46, -0.28], [0.03, 0.28, -0.40], [0.04, 0.08, -0.50], [0.03, -0.10, -0.50], [0.06, -0.26, -0.40], [0.08, -0.40, -0.26]] as [number, number, number][], r0: 0.130, r1: 0.046, col: 0.06 },
+            { id: "lock-lc", pts: [[-0.07, 0.570, -0.22], [-0.08, 0.44, -0.27], [-0.10, 0.26, -0.38], [-0.10, 0.06, -0.48], [-0.08, -0.12, -0.48], [-0.05, -0.28, -0.38], [-0.03, -0.38, -0.24]] as [number, number, number][], r0: 0.120, r1: 0.042, col: -0.02 },
+            { id: "lock-rc", pts: [[0.07, 0.570, -0.22], [0.09, 0.44, -0.27], [0.11, 0.26, -0.38], [0.11, 0.06, -0.48], [0.09, -0.10, -0.48], [0.07, -0.26, -0.38], [0.05, -0.38, -0.24]] as [number, number, number][], r0: 0.120, r1: 0.042, col: 0.02 },
+            { id: "lock-l", pts: [[-0.14, 0.565, -0.20], [-0.16, 0.44, -0.26], [-0.17, 0.26, -0.36], [-0.16, 0.06, -0.44], [-0.14, -0.10, -0.44], [-0.11, -0.24, -0.34], [-0.08, -0.34, -0.22]] as [number, number, number][], r0: 0.112, r1: 0.040, col: -0.06 },
+            { id: "lock-r", pts: [[0.14, 0.565, -0.20], [0.16, 0.44, -0.26], [0.17, 0.26, -0.36], [0.16, 0.06, -0.44], [0.14, -0.10, -0.44], [0.11, -0.24, -0.34], [0.08, -0.34, -0.22]] as [number, number, number][], r0: 0.112, r1: 0.040, col: -0.04 },
+            { id: "lock-ol", pts: [[-0.04, 0.555, -0.25], [-0.05, 0.38, -0.34], [-0.04, 0.18, -0.46], [-0.03, 0.00, -0.52], [-0.01, -0.18, -0.46], [0.02, -0.32, -0.32]] as [number, number, number][], r0: 0.105, r1: 0.038, col: 0.08 },
+            { id: "lock-or", pts: [[0.04, 0.555, -0.25], [0.06, 0.38, -0.34], [0.07, 0.18, -0.46], [0.06, 0.00, -0.52], [0.05, -0.18, -0.46], [0.03, -0.32, -0.32]] as [number, number, number][], r0: 0.105, r1: 0.038, col: 0.07 },
+            { id: "lock-cl", pts: [[-0.11, 0.585, -0.19], [-0.13, 0.46, -0.25], [-0.14, 0.28, -0.36], [-0.13, 0.08, -0.46], [-0.10, -0.08, -0.46], [-0.07, -0.22, -0.36]] as [number, number, number][], r0: 0.095, r1: 0.036, col: 0.0 },
+            { id: "lock-cr", pts: [[0.11, 0.585, -0.19], [0.13, 0.46, -0.25], [0.14, 0.28, -0.36], [0.13, 0.08, -0.46], [0.10, -0.08, -0.46], [0.07, -0.22, -0.36]] as [number, number, number][], r0: 0.095, r1: 0.036, col: 0.0 },
+          ]).map((L) => (
+            <HairStrand key={L.id} id={L.id} pts={L.pts} r0={L.r0} r1={L.r1} flat={0.90} radial={12} color={shade(BEARD_LIT, L.col)} />
+          ))}
         </group>
             ) : style === "beard" || look.beard ? (
         <mesh position={[0, 0.57, -0.17]} scale={[1.05, 0.85, 0.6]} castShadow>
