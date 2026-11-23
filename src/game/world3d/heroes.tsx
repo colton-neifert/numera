@@ -219,27 +219,25 @@ function HairStrand({
   );
 }
 
-/** Solid front bib for the long wizard beard. Cups the chin and drapes over the chest as a closed volume,
- *  so it cannot wrap a white ring around the belly the way a full lathe did. Hair space, front is -Z. */
+/** Ridged hugging under-fill for the long wizard beard (hair space, front is -Z). It sits just behind the
+ *  visible locks and follows the robe so gaps between tresses are not see-through purple, without a smooth
+ *  floating bib or a full lathe that can wrap a white ring around the belly. */
 let _wizardBeardVol: THREE.BufferGeometry | null = null;
 function wizardBeardVolumeGeo() {
   if (_wizardBeardVol) return _wizardBeardVol;
-  // Solid front bib: slices from a small chin cap down to a soft mid-belly tip. zF is the front, zB the back (toward the robe).
-  // The top tucks under the chin. Mid slices flare forward past the chubby belly (front ~z -0.56)
-  // so the closed bib drapes on top of the robe instead of letting the belly punch through.
+  // Ridged hugging under-fill: each slice stays close to the robe (zB) with a front (zF) just behind the locks.
+  // Strong front grooves so a peek still reads as hair, not a smooth plastic apron.
   const slices: { y: number; rx: number; zF: number; zB: number }[] = [
-    { y: 0.62, rx: 0.050, zF: -0.21, zB: -0.10 },
-    { y: 0.56, rx: 0.130, zF: -0.22, zB: -0.02 },
-    { y: 0.48, rx: 0.165, zF: -0.28, zB: -0.06 },
-    { y: 0.36, rx: 0.195, zF: -0.48, zB: -0.22 },
-    { y: 0.22, rx: 0.220, zF: -0.66, zB: -0.48 },
-    { y: 0.08, rx: 0.235, zF: -0.78, zB: -0.62 },
-    { y: -0.08, rx: 0.220, zF: -0.76, zB: -0.60 },
-    { y: -0.22, rx: 0.165, zF: -0.62, zB: -0.44 },
-    { y: -0.34, rx: 0.090, zF: -0.46, zB: -0.32 },
-    { y: -0.42, rx: 0.000, zF: -0.34, zB: -0.34 },
+    { y: 0.62, rx: 0.050, zF: -0.20, zB: -0.10 },
+    { y: 0.54, rx: 0.155, zF: -0.22, zB: -0.08 },
+    { y: 0.42, rx: 0.225, zF: -0.26, zB: -0.10 },
+    { y: 0.28, rx: 0.240, zF: -0.32, zB: -0.16 },
+    { y: 0.12, rx: 0.220, zF: -0.38, zB: -0.24 },
+    { y: -0.02, rx: 0.215, zF: -0.40, zB: -0.30 },
+    { y: -0.14, rx: 0.160, zF: -0.37, zB: -0.28 },
+    { y: -0.20, rx: 0.000, zF: -0.32, zB: -0.32 },
   ];
-  const segs = 16;
+  const segs = 20;
   const pos: number[] = [];
   const idx: number[] = [];
   const rings: number[] = [];
@@ -257,9 +255,10 @@ function wizardBeardVolumeGeo() {
       const a = (i / segs) * Math.PI * 2;
       const sn = Math.sin(a);
       const cs = Math.cos(a);
-      // Shallow front grooves so a peek of the core still reads as hair, not a smooth shell.
-      const groove = sn >= 0 ? 1 - 0.07 * (0.5 + 0.5 * Math.cos(a * 7)) : 1;
-      pos.push(sl.rx * cs * groove, sl.y, zMid + (sn >= 0 ? sl.zF - zMid : zMid - sl.zB) * sn);
+      // Deep front grooves so a peek of the under-fill still reads as hair, not a smooth shell.
+      const groove = sn >= 0 ? 1 - 0.18 * (0.5 + 0.5 * Math.cos(a * 9)) : 1;
+      const zRipple = sn >= 0 ? 0.012 * Math.sin(a * 5) : 0;
+      pos.push(sl.rx * cs * groove, sl.y, zMid + (sn >= 0 ? sl.zF - zMid : zMid - sl.zB) * sn + zRipple);
     }
   }
   // Side walls: rings go right → front → left → back (CCW from +Y). Outward winding is (A, A2, B).
@@ -1657,35 +1656,40 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
           {([
             { id: "burn-l", pts: [[-0.27, 0.94, -0.06], [-0.29, 0.86, 0.02], [-0.28, 0.76, 0.00], [-0.25, 0.66, -0.06], [-0.20, 0.56, -0.14]] as [number, number, number][], r0: 0.058, r1: 0.040, col: -0.04, flat: 0.88 },
             { id: "burn-r", pts: [[0.27, 0.94, -0.06], [0.29, 0.86, 0.02], [0.28, 0.76, 0.00], [0.25, 0.66, -0.06], [0.20, 0.56, -0.14]] as [number, number, number][], r0: 0.058, r1: 0.040, col: -0.04, flat: 0.88 },
-            { id: "cheek-l", pts: [[-0.23, 0.80, -0.12], [-0.22, 0.70, -0.16], [-0.19, 0.60, -0.20], [-0.16, 0.44, -0.36], [-0.14, 0.24, -0.58], [-0.12, 0.06, -0.72]] as [number, number, number][], r0: 0.070, r1: 0.050, col: 0.02, flat: 0.88 },
-            { id: "cheek-r", pts: [[0.23, 0.80, -0.12], [0.22, 0.70, -0.16], [0.19, 0.60, -0.20], [0.16, 0.44, -0.36], [0.14, 0.24, -0.58], [0.12, 0.06, -0.72]] as [number, number, number][], r0: 0.070, r1: 0.050, col: 0.02, flat: 0.88 },
+            { id: "cheek-l", pts: [[-0.23, 0.80, -0.12], [-0.22, 0.70, -0.16], [-0.19, 0.60, -0.20], [-0.17, 0.44, -0.28], [-0.15, 0.24, -0.36], [-0.13, 0.08, -0.38]] as [number, number, number][], r0: 0.068, r1: 0.046, col: 0.02, flat: 0.88 },
+            { id: "cheek-r", pts: [[0.23, 0.80, -0.12], [0.22, 0.70, -0.16], [0.19, 0.60, -0.20], [0.17, 0.44, -0.28], [0.15, 0.24, -0.36], [0.13, 0.08, -0.38]] as [number, number, number][], r0: 0.068, r1: 0.046, col: 0.02, flat: 0.88 },
             { id: "jaw-l", pts: [[-0.20, 0.62, -0.08], [-0.14, 0.55, -0.12], [-0.06, 0.51, -0.16], [0.00, 0.47, -0.22]] as [number, number, number][], r0: 0.068, r1: 0.050, col: -0.02, flat: 0.90 },
             { id: "jaw-r", pts: [[0.20, 0.62, -0.08], [0.14, 0.55, -0.12], [0.06, 0.51, -0.16], [0.00, 0.47, -0.22]] as [number, number, number][], r0: 0.068, r1: 0.050, col: -0.02, flat: 0.90 },
-            { id: "chin-l", pts: [[-0.06, 0.595, -0.21], [-0.07, 0.52, -0.24], [-0.08, 0.36, -0.44], [-0.08, 0.16, -0.64], [-0.06, -0.02, -0.74]] as [number, number, number][], r0: 0.086, r1: 0.056, col: 0.04, flat: 0.90 },
-            { id: "chin-r", pts: [[0.06, 0.595, -0.21], [0.07, 0.52, -0.24], [0.08, 0.36, -0.44], [0.08, 0.16, -0.64], [0.06, -0.02, -0.74]] as [number, number, number][], r0: 0.086, r1: 0.056, col: 0.04, flat: 0.90 },
-            { id: "under-c", pts: [[0.00, 0.545, -0.12], [0.01, 0.46, -0.14], [0.02, 0.30, -0.36], [0.03, 0.12, -0.62], [0.04, -0.04, -0.74]] as [number, number, number][], r0: 0.084, r1: 0.056, col: -0.06, flat: 0.90 },
-            { id: "under-l", pts: [[-0.09, 0.54, -0.10], [-0.10, 0.44, -0.16], [-0.10, 0.28, -0.38], [-0.09, 0.10, -0.62], [-0.07, -0.06, -0.72]] as [number, number, number][], r0: 0.074, r1: 0.050, col: -0.08, flat: 0.90 },
-            { id: "under-r", pts: [[0.09, 0.54, -0.10], [0.10, 0.44, -0.16], [0.10, 0.28, -0.38], [0.09, 0.10, -0.62], [0.07, -0.06, -0.72]] as [number, number, number][], r0: 0.074, r1: 0.050, col: -0.08, flat: 0.90 },
+            { id: "chin-l", pts: [[-0.06, 0.595, -0.21], [-0.07, 0.50, -0.25], [-0.08, 0.34, -0.30], [-0.07, 0.16, -0.36], [-0.05, 0.00, -0.38]] as [number, number, number][], r0: 0.078, r1: 0.048, col: 0.04, flat: 0.90 },
+            { id: "chin-r", pts: [[0.06, 0.595, -0.21], [0.07, 0.50, -0.25], [0.08, 0.34, -0.30], [0.07, 0.16, -0.36], [0.05, 0.00, -0.38]] as [number, number, number][], r0: 0.078, r1: 0.048, col: 0.04, flat: 0.90 },
+            { id: "under-c", pts: [[0.00, 0.545, -0.12], [0.01, 0.46, -0.18], [0.02, 0.30, -0.26], [0.02, 0.12, -0.34], [0.03, -0.02, -0.36]] as [number, number, number][], r0: 0.074, r1: 0.048, col: -0.06, flat: 0.90 },
+            { id: "under-l", pts: [[-0.09, 0.54, -0.10], [-0.10, 0.42, -0.18], [-0.10, 0.26, -0.28], [-0.08, 0.10, -0.35], [-0.06, -0.04, -0.36]] as [number, number, number][], r0: 0.068, r1: 0.046, col: -0.08, flat: 0.90 },
+            { id: "under-r", pts: [[0.09, 0.54, -0.10], [0.10, 0.42, -0.18], [0.10, 0.26, -0.28], [0.08, 0.10, -0.35], [0.06, -0.04, -0.36]] as [number, number, number][], r0: 0.068, r1: 0.046, col: -0.08, flat: 0.90 },
           ]).map((L) => (
             <HairStrand key={L.id} id={L.id} pts={L.pts} r0={L.r0} r1={L.r1} flat={L.flat} radial={12} color={shade(BEARD_LIT, L.col)} />
           ))}
-          {/* Closed bib stays inset under the locks so the core does not read as a smooth shell. */}
+          {/* Ridged hugging under-fill behind the locks, so gaps are not see-through. Locks stay the visible hair. */}
           <mesh geometry={wizardBeardVolumeGeo()} castShadow>
-            {lamb(shade(BEARD_DIM, -0.12), { kind: "hair", side: THREE.DoubleSide })}
+            {lamb(shade(BEARD_LIT, -0.06), { kind: "hair", side: THREE.DoubleSide })}
           </mesh>
           {([
-            { id: "lock-c", pts: [[0.00, 0.575, -0.23], [0.02, 0.46, -0.32], [0.03, 0.28, -0.54], [0.04, 0.08, -0.76], [0.03, -0.10, -0.74], [0.06, -0.26, -0.58], [0.08, -0.40, -0.38]] as [number, number, number][], r0: 0.132, r1: 0.058, col: 0.06 },
-            { id: "lock-lc", pts: [[-0.07, 0.570, -0.22], [-0.08, 0.44, -0.32], [-0.10, 0.26, -0.52], [-0.10, 0.06, -0.74], [-0.08, -0.12, -0.72], [-0.05, -0.28, -0.56], [-0.03, -0.38, -0.36]] as [number, number, number][], r0: 0.122, r1: 0.056, col: -0.02 },
-            { id: "lock-rc", pts: [[0.07, 0.570, -0.22], [0.09, 0.44, -0.32], [0.11, 0.26, -0.52], [0.11, 0.06, -0.74], [0.09, -0.10, -0.72], [0.07, -0.26, -0.56], [0.05, -0.38, -0.36]] as [number, number, number][], r0: 0.122, r1: 0.056, col: 0.02 },
-            { id: "lock-l", pts: [[-0.14, 0.565, -0.20], [-0.16, 0.44, -0.30], [-0.17, 0.26, -0.50], [-0.16, 0.06, -0.70], [-0.14, -0.10, -0.68], [-0.11, -0.24, -0.52], [-0.08, -0.34, -0.34]] as [number, number, number][], r0: 0.116, r1: 0.054, col: -0.06 },
-            { id: "lock-r", pts: [[0.14, 0.565, -0.20], [0.16, 0.44, -0.30], [0.17, 0.26, -0.50], [0.16, 0.06, -0.70], [0.14, -0.10, -0.68], [0.11, -0.24, -0.52], [0.08, -0.34, -0.34]] as [number, number, number][], r0: 0.116, r1: 0.054, col: -0.04 },
-            { id: "lock-ol", pts: [[-0.04, 0.555, -0.25], [-0.05, 0.38, -0.44], [-0.04, 0.16, -0.68], [-0.03, -0.02, -0.78], [-0.01, -0.18, -0.66], [0.02, -0.32, -0.44]] as [number, number, number][], r0: 0.110, r1: 0.054, col: 0.08 },
-            { id: "lock-or", pts: [[0.04, 0.555, -0.25], [0.06, 0.38, -0.44], [0.07, 0.16, -0.68], [0.06, -0.02, -0.78], [0.05, -0.18, -0.66], [0.03, -0.32, -0.44]] as [number, number, number][], r0: 0.110, r1: 0.054, col: 0.07 },
-            { id: "lock-cl", pts: [[-0.11, 0.585, -0.19], [-0.13, 0.46, -0.30], [-0.14, 0.28, -0.50], [-0.13, 0.08, -0.72], [-0.10, -0.08, -0.70], [-0.07, -0.22, -0.54]] as [number, number, number][], r0: 0.100, r1: 0.052, col: 0.0 },
-            { id: "lock-cr", pts: [[0.11, 0.585, -0.19], [0.13, 0.46, -0.30], [0.14, 0.28, -0.50], [0.13, 0.08, -0.72], [0.10, -0.08, -0.70], [0.07, -0.22, -0.54]] as [number, number, number][], r0: 0.100, r1: 0.052, col: 0.0 },
+            { id: "lock-c", pts: [[0.00, 0.575, -0.23], [0.015, 0.44, -0.26], [0.02, 0.28, -0.31], [0.015, 0.12, -0.37], [0.02, -0.02, -0.40], [0.03, -0.14, -0.36], [0.04, -0.22, -0.30]] as [number, number, number][], r0: 0.104, r1: 0.058, col: 0.06 },
+            { id: "lock-c2", pts: [[0.02, 0.568, -0.21], [0.03, 0.42, -0.25], [0.025, 0.26, -0.31], [0.03, 0.10, -0.37], [0.025, -0.04, -0.39], [0.02, -0.18, -0.33]] as [number, number, number][], r0: 0.092, r1: 0.054, col: -0.03 },
+            { id: "lock-lc", pts: [[-0.065, 0.570, -0.22], [-0.07, 0.42, -0.26], [-0.068, 0.26, -0.31], [-0.07, 0.10, -0.37], [-0.06, -0.04, -0.39], [-0.055, -0.18, -0.33]] as [number, number, number][], r0: 0.104, r1: 0.058, col: -0.02 },
+            { id: "lock-rc", pts: [[0.065, 0.570, -0.22], [0.07, 0.42, -0.26], [0.068, 0.26, -0.31], [0.07, 0.10, -0.37], [0.06, -0.04, -0.39], [0.055, -0.18, -0.33]] as [number, number, number][], r0: 0.104, r1: 0.058, col: 0.02 },
+            { id: "lock-l", pts: [[-0.12, 0.565, -0.20], [-0.125, 0.42, -0.25], [-0.12, 0.26, -0.30], [-0.125, 0.10, -0.35], [-0.11, -0.04, -0.36], [-0.10, -0.16, -0.30]] as [number, number, number][], r0: 0.098, r1: 0.056, col: -0.06 },
+            { id: "lock-r", pts: [[0.12, 0.565, -0.20], [0.125, 0.42, -0.25], [0.12, 0.26, -0.30], [0.125, 0.10, -0.35], [0.11, -0.04, -0.36], [0.10, -0.16, -0.30]] as [number, number, number][], r0: 0.098, r1: 0.056, col: -0.04 },
+            { id: "lock-ol", pts: [[-0.04, 0.555, -0.24], [-0.045, 0.38, -0.28], [-0.04, 0.20, -0.34], [-0.035, 0.04, -0.40], [-0.03, -0.10, -0.38], [-0.02, -0.20, -0.32]] as [number, number, number][], r0: 0.090, r1: 0.056, col: 0.08 },
+            { id: "lock-or", pts: [[0.04, 0.555, -0.24], [0.045, 0.38, -0.28], [0.04, 0.20, -0.34], [0.035, 0.04, -0.40], [0.03, -0.10, -0.38], [0.02, -0.20, -0.32]] as [number, number, number][], r0: 0.090, r1: 0.056, col: 0.07 },
+            { id: "lock-cl", pts: [[-0.10, 0.585, -0.19], [-0.105, 0.44, -0.24], [-0.10, 0.28, -0.30], [-0.10, 0.12, -0.35], [-0.09, -0.02, -0.36], [-0.08, -0.14, -0.30]] as [number, number, number][], r0: 0.094, r1: 0.054, col: 0.0 },
+            { id: "lock-cr", pts: [[0.10, 0.585, -0.19], [0.105, 0.44, -0.24], [0.10, 0.28, -0.30], [0.10, 0.12, -0.35], [0.09, -0.02, -0.36], [0.08, -0.14, -0.30]] as [number, number, number][], r0: 0.094, r1: 0.054, col: 0.0 },
+            { id: "lock-w", pts: [[-0.02, 0.560, -0.22], [-0.015, 0.40, -0.27], [-0.02, 0.22, -0.33], [-0.01, 0.06, -0.39], [0.00, -0.08, -0.37], [0.01, -0.20, -0.31]] as [number, number, number][], r0: 0.088, r1: 0.054, col: 0.04 },
+            { id: "lock-xl", pts: [[-0.16, 0.560, -0.18], [-0.17, 0.40, -0.24], [-0.165, 0.22, -0.30], [-0.15, 0.06, -0.34], [-0.14, -0.08, -0.34], [-0.12, -0.18, -0.28]] as [number, number, number][], r0: 0.096, r1: 0.056, col: -0.03 },
+            { id: "lock-xr", pts: [[0.16, 0.560, -0.18], [0.17, 0.40, -0.24], [0.165, 0.22, -0.30], [0.15, 0.06, -0.34], [0.14, -0.08, -0.34], [0.12, -0.18, -0.28]] as [number, number, number][], r0: 0.096, r1: 0.056, col: -0.01 },
           ]).map((L) => (
-            <HairStrand key={L.id} id={L.id} pts={L.pts} r0={L.r0} r1={L.r1} flat={0.90} radial={12} color={shade(BEARD_LIT, L.col)} />
+            <HairStrand key={L.id} id={L.id} pts={L.pts} r0={L.r0} r1={L.r1} flat={0.88} radial={12} color={shade(BEARD_LIT, L.col)} />
           ))}
+
         </group>
             ) : style === "beard" || look.beard ? (
         <mesh position={[0, 0.57, -0.17]} scale={[1.05, 0.85, 0.6]} castShadow>
@@ -1939,11 +1943,12 @@ export function NpcOutfit({
           {panel("cf", shade(look.tunic, 0.08), FRONT, 2.85, 0.35, look.stars ? -0.58 : -0.38, look.stars ? 0.30 : 0.22, look.stars ? 0.58 : 0.38)}
           {look.stars ? (
             <>
-              <mesh position={[0, -0.02, -0.24]} scale={[1.55, 1.35, 1.5]} castShadow>
+              {/* Wide, round midsection so he still reads chubby, but less forward poke so the beard can hug the robe. */}
+              <mesh position={[0, -0.02, -0.14]} scale={[1.62, 1.38, 1.05]} castShadow>
                 <icosahedronGeometry args={[0.22, 1]} />
                 {lamb("#ffffff", { kind: "cloth", map: starMap })}
               </mesh>
-              <mesh position={[0, 0.16, -0.18]} scale={[1.2, 0.9, 1.15]} castShadow>
+              <mesh position={[0, 0.18, -0.12]} scale={[1.28, 0.95, 0.95]} castShadow>
                 <icosahedronGeometry args={[0.15, 1]} />
                 {lamb("#ffffff", { kind: "cloth", map: starMap })}
               </mesh>
