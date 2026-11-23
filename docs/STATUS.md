@@ -339,3 +339,6 @@
 ## Run 266 (night block, Nov 22 ~8:45 PM CT) — Shiny Sword now freezes the temple bosses
 - Gap from Runs 255/264: the Shiny Magic Sword's freeze only worked on field foes. Thornmantis, Brinecoil and Ashmaw now set `live.foeFreeze[<id>-boss] = playT + FREEZE_S` (1.8 s) on each landed core hit when `live.blade === "shiny"`; they already obey that flag (Run 264).
 - Proof: tsc clean, npm 588/588 (new source checks in `scripts/boss-freeze.test.mjs`). Not played in a browser (a boss only takes hits while stunned). Thornmantis/Brinecoil Time Freezer still not browser-checked.
+## Run 267 (day block, Nov 23 ~10:30 AM CT) — Time Freezer browser-checked on Thornmantis and Brinecoil
+- Run 266 was already live (hp `current/version.txt` = e842c9d9). New `scripts/run267-boss-freeze.mjs <cavern|marsh>` (dev server, SwiftShader; boss woken via its debug hook, bosses must NOT be in worldsCleared). Thornmantis: cast with the 3 key → `foeFreeze["thornmantis-boss"]` 1.62 s, state held in "swipe", moved 0.00; Brinecoil: freeze 1.65 s, held, moved 0.00; both thawed and went on. 0 page errors. Note: the Freezer only reaches bosses within 18 m (`TF_RADIUS`); from 20 m away it correctly does nothing.
+- No game code changed, so no deploy. Remaining open items are Payton's calls (glider story, tool placement, Sapphire wake). Not pushed.
