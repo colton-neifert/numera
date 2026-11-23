@@ -76,10 +76,34 @@ test("Reed Crypt's boss is the Giant Frog (bloodless, puffs its throat for the t
   assert.match(frog, /throat/);
 });
 
+test("the Giant Frog is a scary swamp monster (no ball/box primitives, brow, fangs, spines, veined throat)", () => {
+  assert.doesNotMatch(frog, /sphereGeometry/);
+  assert.doesNotMatch(frog, /boxGeometry/);
+  assert.match(frog, /brow/);
+  assert.match(frog, /fang/i);
+  assert.match(frog, /spine/i);
+  assert.match(frog, /VEIN/);
+  assert.match(frog, /latheGeometry/);
+  assert.match(frog, /octahedronGeometry/);
+  assert.match(frog, /swamp/);
+});
+
 const rockg = readFileSync("src/game/world3d/rockGiant.tsx", "utf8");
 test("Cinder Pit's boss is the Rock Giant (bloodless stone brute, glowing chest for the tell, sits when tired)", () => {
   assert.match(reg, /crater: \{ name: ROCKGIANT_NAME/);
   assert.match(rockg, /ROCKGIANT_NAME = "Rock Giant"/);
   assert.match(rockg, /tired = now === "sit"/);
   assert.match(rockg, /rotation=\{\[0, Math\.PI, 0\]\}/);
+});
+
+test("the Rock Giant is a jagged lava golem (no ball/box primitives, magma veins, brow, ember-core crystal)", () => {
+  assert.doesNotMatch(rockg, /sphereGeometry/);
+  assert.doesNotMatch(rockg, /boxGeometry/);
+  assert.match(rockg, /brow/);
+  assert.match(rockg, /ember-core/);
+  assert.match(rockg, /magma/i);
+  assert.match(rockg, /obsidian/i);
+  assert.match(rockg, /octahedronGeometry/);
+  assert.match(rockg, /tetrahedronGeometry/);
+  assert.match(rockg, /lava golem/);
 });
