@@ -84,7 +84,11 @@ test("wizard hat sits on the head with a plum band, and the beard is long and fu
   assert.match(vol, /solid front bib/i);
   assert.doesNotMatch(vol, /LatheGeometry/);
   assert.match(vol, /y: -0\.42/); // volume tip at mid-belly
+  // Mid-bib and hanging locks flare in front of the chubby belly (front ~z -0.56).
+  assert.match(vol, /zF: -0\.78/);
   assert.match(beard, /0\.642/); // mustache under the nose
+  assert.match(beard, /mustache-lb/);
+  assert.match(beard, /r0=\{0\.034\}/);
   // Locks root on the chin / jaw (y around 0.56-0.59), not in a group hanging below it.
   assert.match(beard, /0\.575/);
   assert.doesNotMatch(beard, /rotation=\{\[0\.28, 0, 0\]\}/);
