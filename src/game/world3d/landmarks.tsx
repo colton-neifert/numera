@@ -9,12 +9,13 @@ import { isChestOpen, markChestOpen } from "./puzzles";
 import { sfx } from "../audio";
 import { secretFound } from "./discovery";
 import { consumeTalkOrSpare } from "../input";
+import { FootBridge } from "./footBridge";
 
 /**
  * Brief 9/Run 33: Sun Meadow landmarks you can steer by from far off, and one clued secret.
  * - LONE_TREE: a single broad tree on the bare mound north-east of the spawn.
  * - RUIN_TOWER: a broken stone watchtower on the hill west of the keep road.
- * - STREAM_BRIDGE (field.ts): an arched stone bridge over the east stream; walkable (heightAt).
+ * - STREAM_BRIDGE (field.ts): a timber footbridge over the east stream (footBridge.tsx, Run 290); walkable (heightAt).
  * - Secret: the rock outcrop under the lone tree has a pale, cracked face (the clue). A bomb opens it;
  *   inside is the meadow chest "crackchest" (puzzles.ts, saved once like every chest).
  */
@@ -177,47 +178,6 @@ function RuinTower() {
         <boxGeometry args={[1.6, 0.4, 0.6]} />
         {moss}
       </mesh>
-    </group>
-  );
-}
-
-function StoneBridge() {
-  const B = STREAM_BRIDGE;
-  const stone = lamb("#a39a8a");
-  const dark = lamb("#7a7266");
-  const n = 14;
-  const segs = useMemo(() => {
-    const out: { x: number; y: number; rot: number }[] = [];
-    for (let i = 0; i < n; i++) {
-      const t0 = i / n;
-      const t1 = (i + 1) / n;
-      const xa = B.x0 + (B.x1 - B.x0) * t0;
-      const xb = B.x0 + (B.x1 - B.x0) * t1;
-      const ya = streamBridgeY(xa);
-      const yb = streamBridgeY(xb);
-      out.push({ x: (xa + xb) / 2, y: (ya + yb) / 2, rot: Math.atan2(yb - ya, xb - xa) });
-    }
-    return out;
-  }, [B]);
-  const segW = (B.x1 - B.x0) / n + 0.06;
-  return (
-    <group>
-      {segs.map((s, i) => (
-        <group key={i} position={[s.x, s.y, B.z]} rotation={[0, 0, s.rot]}>
-          <mesh position={[0, -0.22, 0]} castShadow receiveShadow>
-            <boxGeometry args={[segW, 0.44, B.half * 2]} />
-            {stone}
-          </mesh>
-          <mesh position={[0, 0.3, B.half - 0.15]}>
-            <boxGeometry args={[segW, 0.6, 0.3]} />
-            {dark}
-          </mesh>
-          <mesh position={[0, 0.3, -B.half + 0.15]}>
-            <boxGeometry args={[segW, 0.6, 0.3]} />
-            {dark}
-          </mesh>
-        </group>
-      ))}
     </group>
   );
 }
@@ -463,7 +423,7 @@ export function Landmarks() {
     <group>
       <LoneTree />
       <RuinTower />
-      <StoneBridge />
+      <FootBridge />
       <FordStones />
       <Outcrop />
       <KnightStatue />

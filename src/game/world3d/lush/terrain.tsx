@@ -33,6 +33,11 @@ const _c = new THREE.Color();
 // near water. Trees are bucketed once into 8 m cells so the per-vertex lookup stays a few distance checks.
 const ZONE_RICH = new THREE.Color("#2f7424");
 const ZONE_SHADE = new THREE.Color("#2c5a1c");
+const BANK_DAMP = new THREE.Color("#4b4430");
+function smoothU(v: number, a: number, b: number) {
+  const u = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+}
 const TREE_CELL = 8;
 let treeGrid: Map<string, { x: number; z: number; r: number }[]> | null = null;
 function treeShade(x: number, z: number) {
@@ -108,17 +113,11 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
     if (pu > 0.94) out.lerp(GROUND.mud, Math.min(1, (pu - 0.94) / 0.06) * 0.65);
   }
   const ru = riverU(x, z);
-  if (!onPad && ru > 0.88) {
-    out.lerp(GROUND.sand, Math.min(1, (ru - 0.88) * 6) * 0.4);
-    if (ru > 0.96) out.lerp(GROUND.mud, Math.min(1, (ru - 0.96) / 0.04) * 0.5);
-  }
-  if (!onPad && wu > 0.9) {
-    out.lerp(GROUND.sand, Math.min(1, (wu - 0.9) * 6) * 0.35);
-    if (wu > 0.97) out.lerp(GROUND.mud, Math.min(1, (wu - 0.97) / 0.03) * 0.45);
-  }
-  if (!onPad && cu > 0.78) {
-    out.lerp(GROUND.sand, Math.min(1, (cu - 0.78) * 4) * 0.35);
-    if (cu > 0.92) out.lerp(GROUND.mud, Math.min(1, (cu - 0.92) / 0.08) * 0.5);
+  // Run 290: river and creek banks fade through damp dark soil into the water instead of a pale sand band with a
+  // hard brown edge (Payton's night shot by the east river). Wide smoothstep, no sand.
+  if (!onPad) {
+    const bank = Math.max(smoothU(ru, 0.8, 1.0), smoothU(waterU(x, z, 3.2), 0.5, 0.95), smoothU(cu, 0.7, 1.0));
+    if (bank > 0) out.lerp(BANK_DAMP, bank * 0.62);
   }
   const hb = hushBank(x, z);
   if (hb > 0.15) out.lerp(GROUND.sand, Math.min(1, (hb - 0.15) * 1.4) * 0.7);

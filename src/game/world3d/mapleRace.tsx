@@ -348,18 +348,59 @@ if (typeof window !== "undefined") {
   window.__mapleRace = { results: debugMapleResults, state: mapleRaceState, cancel: cancelMapleRace, ride: debugMapleRide, drive: () => drive.cur && { i: drive.cur.i, n: drive.cur.path.length, spd: drive.cur.spd }, pos: () => ({ x: live.x, z: live.z, y: live.y, mounted: live.mounted, house: live.house }) };
 }
 
-function RaceRing({ g, kind }: { g: RaceGate; kind: "gold" | "purple" | "check" }) {
-  const y = heightAt(g.x, g.z) + 1.55;
-  const color = kind === "gold" ? "#e0b44a" : kind === "purple" ? "#7a4ab8" : "#d8c878";
+/** Run 290: soft round glow for the gate's ground mark (no hard edge, no square). */
+let gateGlowTex: THREE.CanvasTexture | null = null;
+function gateGlow() {
+  if (gateGlowTex) return gateGlowTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, "rgba(255,255,255,0.9)");
+  grd.addColorStop(0.45, "rgba(255,255,255,0.35)");
+  grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  gateGlowTex = new THREE.CanvasTexture(c);
+  return gateGlowTex;
+}
+
+/**
+ * Run 290: the race gates were 3 m hollow glowing ellipses hanging over the field all day and night (Payton: "big
+ * yellow and purple rings floating in the air"). Now each gate is a pair of weathered wooden posts with a small
+ * cloth pennant, and only the gate that matters (a start gate when idle, the next gate while racing) gets a small
+ * soft glow on the ground between its posts. Triggers are unchanged (same x/z/yaw).
+ */
+function RaceRing({ g, kind, idx }: { g: RaceGate; kind: "gold" | "purple" | "check"; idx: number }) {
+  const y = heightAt(g.x, g.z);
+  const cloth = kind === "gold" ? "#b8893a" : kind === "purple" ? "#5e4a7a" : "#8a7a52";
+  const glow = useRef<THREE.Mesh>(null);
+  const map = useMemo(() => gateGlow(), []);
+  useFrame(({ clock }) => {
+    const m = glow.current;
+    if (!m) return;
+    const r = run.cur;
+    const on = r && !r.done ? idx >= 0 && r.next === idx : kind !== "check";
+    m.visible = Boolean(on);
+    if (on) (m.material as THREE.MeshBasicMaterial).opacity = 0.32 + Math.sin(clock.elapsedTime * 2.2) * 0.1;
+  });
   return (
     <group position={[g.x, y, g.z]} rotation={[0, g.yaw, 0]}>
-      <mesh>
-        <torusGeometry args={[1.55, 0.1, 8, 20]} />
-        <meshBasicMaterial color={color} transparent opacity={0.85} toneMapped={false} />
-      </mesh>
-      <mesh>
-        <torusGeometry args={[1.55, 0.04, 6, 16]} />
-        <meshBasicMaterial color="#fff4c8" transparent opacity={0.35} depthWrite={false} toneMapped={false} />
+      {[-1.6, 1.6].map((px) => (
+        <group key={px} position={[px, 0, 0]}>
+          <mesh position={[0, 0.85, 0]} castShadow>
+            <cylinderGeometry args={[0.07, 0.09, 1.7, 6]} />
+            {lamb("#6b5136")}
+          </mesh>
+          <mesh position={[px > 0 ? -0.2 : 0.2, 1.48, 0]} rotation={[0, 0, px > 0 ? 0.08 : -0.08]}>
+            <planeGeometry args={[0.34, 0.24]} />
+            <meshLambertMaterial color={cloth} side={THREE.DoubleSide} />
+          </mesh>
+        </group>
+      ))}
+      <mesh ref={glow} position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <planeGeometry args={[3.2, 1.4]} />
+        <meshBasicMaterial map={map} color={kind === "purple" ? "#c8b8ff" : "#ffe6a0"} transparent opacity={0.3} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -509,9 +550,9 @@ export function MapleRace() {
   return (
     <group ref={vis}>
       {gates.map((g, i) => (
-        <RaceRing key={i} g={g} kind={i === 0 ? "gold" : "check"} />
+        <RaceRing key={i} g={g} idx={i} kind={i === 0 ? "gold" : "check"} />
       ))}
-      <RaceRing g={VS_START} kind="purple" />
+      <RaceRing g={VS_START} idx={-1} kind="purple" />
       {MAPLE_LOGS.map((h, i) => (
         <RaceLog key={i} h={h} />
       ))}

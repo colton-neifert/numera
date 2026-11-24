@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { heightAt, pondU, pathU } from "./field";
 import { live } from "./live";
 import { useDisposable } from "./useDisposable";
+import { softDot } from "./softDot";
 
 /**
  * Butterflies over flower patches by day, fireflies by night, around the hero only.
@@ -128,7 +129,7 @@ export function AmbientBugs() {
         <meshBasicMaterial side={THREE.DoubleSide} />
       </instancedMesh>
       <points ref={ff} geometry={ffGeo} frustumCulled={false} visible={false}>
-        <pointsMaterial color="#e4f890" size={0.2} sizeAttenuation transparent opacity={0.8} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <pointsMaterial map={softDot()} color="#e4f890" size={0.32} sizeAttenuation transparent opacity={0.8} depthWrite={false} blending={THREE.AdditiveBlending} />
       </points>
     </group>
   );

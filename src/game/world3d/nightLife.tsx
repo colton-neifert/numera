@@ -7,6 +7,7 @@ import { FIRE_PIT } from "./village";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { useDisposable } from "./useDisposable";
+import { softDot } from "./softDot";
 
 const POSTS: [number, number][] = [
   [TREE_LADDER.x - 1.2, TREE_LADDER.z + 6.4],
@@ -124,7 +125,7 @@ function Fireflies() {
   });
   return (
     <points ref={pts} geometry={geo} visible={false}>
-      <pointsMaterial color="#d8f080" size={0.22} sizeAttenuation transparent opacity={0.85} depthWrite={false} />
+      <pointsMaterial map={softDot()} color="#d8f080" size={0.352} sizeAttenuation transparent opacity={0.85} depthWrite={false} />
     </points>
   );
 }

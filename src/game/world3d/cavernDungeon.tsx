@@ -11,6 +11,7 @@ import { revealItem } from "../items";
 import { CAVERN_SHAPE, roomZ } from "./dungeonLayout";
 import { lamb } from "./mats";
 import { useDisposable } from "./useDisposable";
+import { softDot } from "./softDot";
 
 /**
  * Sun Hollow — first dungeon. Varied rooms around a four-mouth hub.
@@ -229,7 +230,7 @@ function DustMotes({ z }: { z: number }) {
   });
   return (
     <points ref={pts} geometry={geo} frustumCulled={false}>
-      <pointsMaterial color="#efe4c0" size={0.055} sizeAttenuation transparent opacity={0.45} depthWrite={false} />
+      <pointsMaterial map={softDot()} color="#efe4c0" size={0.088} sizeAttenuation transparent opacity={0.45} depthWrite={false} />
     </points>
   );
 }
@@ -743,7 +744,7 @@ function CaveDrips() {
   });
   return (
     <points ref={pts} geometry={geo} frustumCulled={false}>
-      <pointsMaterial color="#c8d4c8" size={0.08} sizeAttenuation transparent opacity={0.55} depthWrite={false} />
+      <pointsMaterial map={softDot()} color="#c8d4c8" size={0.128} sizeAttenuation transparent opacity={0.55} depthWrite={false} />
     </points>
   );
 }

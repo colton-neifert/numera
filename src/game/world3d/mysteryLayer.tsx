@@ -13,6 +13,7 @@ import { N64Person, RupeeMesh, HeartContainerMesh, HERO_LOOK } from "./actors";
 import { puffAt } from "./fx";
 import type { WorldId } from "../types";
 import { useDisposable } from "./useDisposable";
+import { softDot } from "./softDot";
 
 const CHESTS = [
   { ...vPull(VX + 18, VZ - 22) },
@@ -99,7 +100,7 @@ function RainVeil() {
   });
   return (
     <points ref={ref} geometry={geo} frustumCulled={false}>
-      <pointsMaterial color="#c8dce8" size={0.07} transparent opacity={0.55} depthWrite={false} />
+      <pointsMaterial map={softDot()} color="#c8dce8" size={0.07} transparent opacity={0.55} depthWrite={false} />
     </points>
   );
 }

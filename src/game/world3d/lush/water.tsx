@@ -119,64 +119,59 @@ export function waterMaterial(kind: WaterKind = "river") {
         #endif
       }
       void main() {
+        // Run 290 (realistic water, Payton: "everything realistic, not cartoon"): no painted crest squiggles or
+        // white foam band. Layered fine ripples drift with the flow, Schlick fresnel mirrors the sky, the middle
+        // reads deep and dark, and the shallow edge turns clear so the bed and the bank show through.
         vec2 p = vW.xz;
-        float e = 0.18;
+        float e = 0.12;
         float h0 = height(p);
+        vec2 q = p * 3.1 + vec2(uTime * 0.55, uTime * 0.21);
+        float f0 = noise(q);
+        float fx = noise(q + vec2(0.17, 0.0)) - f0;
+        float fz = noise(q + vec2(0.0, 0.17)) - f0;
         #ifdef CALM
-        vec3 n = normalize(vec3(h0 - height(p + vec2(e, 0.0)), 1.6, h0 - height(p + vec2(0.0, e))));
+        vec3 n = normalize(vec3((h0 - height(p + vec2(e, 0.0))) * 0.8 + fx * 0.12, 1.0, (h0 - height(p + vec2(0.0, e))) * 0.8 + fz * 0.12));
         #else
-        vec3 n = normalize(vec3(h0 - height(p + vec2(e, 0.0)), 0.62, h0 - height(p + vec2(0.0, e))));
+        vec3 n = normalize(vec3((h0 - height(p + vec2(e, 0.0))) * 0.9 + fx * 0.35, 1.0, (h0 - height(p + vec2(0.0, e))) * 0.9 + fz * 0.35));
         #endif
         vec3 V = normalize(cameraPosition - vW);
-        float fres = pow(1.0 - max(dot(V, n), 0.0), 3.4);
-        // Centre of a ribbon is deep; pond circles have aEdge=0 and stay mid-depth.
+        float cosV = max(dot(V, n), 0.0);
+        float fres = 0.02 + 0.98 * pow(1.0 - cosV, 5.0);
         float shore = clamp(vEdge, 0.0, 1.0);
-        float shallow = smoothstep(0.25, 0.95, shore);
+        float shallow = smoothstep(0.2, 0.95, shore);
         #ifdef CALM
-        vec3 deep = vec3(0.03, 0.24, 0.36);
-        vec3 mid = vec3(0.1, 0.44, 0.52);
-        vec3 pale = vec3(0.4, 0.7, 0.68);
+        vec3 deep = vec3(0.025, 0.075, 0.07);
+        vec3 shal = vec3(0.16, 0.2, 0.13);
         #else
-        vec3 deep = vec3(0.02, 0.28, 0.62);
-        vec3 mid = vec3(0.08, 0.55, 0.82);
-        vec3 pale = vec3(0.45, 0.82, 0.92);
+        vec3 deep = vec3(0.03, 0.09, 0.1);
+        vec3 shal = vec3(0.2, 0.22, 0.15);
         #endif
-        vec3 col = mix(deep, mix(mid, pale, h0 * 0.45), 0.35 + shallow * 0.65);
-        vec3 sky = mix(uSky, uZen, 0.55);
-        #ifdef CALM
-        col = mix(col, sky, clamp(0.03 + fres * 0.42, 0.0, 0.36));
-        #else
-        col = mix(col, sky, clamp(fres * 0.28, 0.0, 0.28));
-        #endif
+        // Body colour: dark depth in the middle, olive-brown clear shallows (the bed seen through the water).
+        vec3 body = mix(deep, shal, shallow * 0.85);
+        body *= 0.85 + 0.3 * h0;
+        // Sky reflection: horizon colour at grazing angles, zenith overhead.
         vec3 R = reflect(-V, n);
+        vec3 sky = mix(uSky, uZen, clamp(R.y * 1.4, 0.0, 1.0));
+        vec3 col = mix(body, sky, clamp(fres * 1.25, 0.0, 0.85));
         #ifdef CALM
-        float spec = pow(max(dot(R, uSunDir), 0.0), 320.0);
+        float spec = pow(max(dot(R, uSunDir), 0.0), 420.0);
         #else
-        float spec = pow(max(dot(R, uSunDir), 0.0), 110.0);
+        float spec = pow(max(dot(R, uSunDir), 0.0), 180.0);
         #endif
-        col += uSunColor * spec * (0.7 + 0.5 * (1.0 - shallow));
+        col += uSunColor * spec * 1.1 * (1.0 - uGlow * 0.6);
         {
-          // Golden hour: the surface warms toward the sky and a wide path of glints sparkles toward the sun.
           float lane = pow(max(dot(R, uSunDir), 0.0), 40.0);
-          float spark = smoothstep(0.74, 0.9, noise(p * 6.5 + vec2(uTime * 0.9, -uTime * 0.6)));
-          vec3 dusky = mix(vec3(0.008, 0.006, 0.018), uSky * uSky * 0.14, 0.3 + fres * 0.6);
-          // The noon sun spec would read as a white blaze at this grazing angle; golden hour owns it.
-          col -= uSunColor * spec * (0.7 + 0.5 * (1.0 - shallow)) * uGlow;
-          col = mix(col, dusky, uGlow * 0.8);
-          col += vec3(1.0, 0.42, 0.08) * (lane * 0.12 + (0.2 + lane) * spark * 0.6) * uGlow;
+          float spark = smoothstep(0.8, 0.95, noise(p * 6.5 + vec2(uTime * 0.9, -uTime * 0.6)));
+          col += vec3(1.0, 0.55, 0.22) * (lane * 0.18 + lane * spark * 0.5) * uGlow;
         }
-        float crest = smoothstep(0.62, 0.66, h0) * (1.0 - smoothstep(0.66, 0.72, h0));
-        #ifdef CALM
-        crest *= 0.35;
-        #endif
-        col += vec3(0.9, 0.97, 1.0) * crest * 0.16 * (1.0 - uGlow * 0.85);
-        // Foam only on the bank, so grass never picks up a white sheen.
-        float foam = smoothstep(0.84, 1.0, shore);
-        col = mix(col, vec3(0.86, 0.94, 0.92), foam * 0.5);
-        // Night: desaturated, dark moonlit water that mirrors the night sky, not a glowing royal blue.
-        vec3 nightCol = vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(0.07, 0.1, 0.19) + uSky * (0.3 + fres * 0.6) + uSunColor * spec * 0.6;
+        // Night: moonlit. Mostly a dark mirror of the night sky with a cool sheen; no glowing blue.
+        vec3 nightBody = deep * 0.25;
+        vec3 nsky = mix(vec3(dot(uSky, vec3(0.3, 0.5, 0.2))), uSky, 0.4) * 0.85;
+        vec3 nightCol = mix(nightBody, nsky, clamp(fres * 1.4 + 0.05, 0.0, 0.9)) + vec3(0.75, 0.82, 1.0) * spec * 0.5;
         col = mix(col, nightCol, uNight);
-        float alpha = mix(0.97, 0.88, shallow) + foam * 0.08;
+        // Clear at the very edge so the ribbon melts into its bank instead of ending in a hard line.
+        float alpha = mix(0.93, 0.18, smoothstep(0.45, 1.0, shore));
+        alpha = max(alpha, fres * 0.9 * (1.0 - smoothstep(0.85, 1.0, shore)));
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

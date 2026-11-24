@@ -26,6 +26,7 @@ import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
 import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
+import { softDot } from "./softDot";
 import { SledGate, SledHill, collideSled, collideSledGate, onSledHill, stepSled, trySledJump, watchIsleSled } from "./sledHill";
 import { sledFlipPose } from "./sledShape";
 import { FLIP_G, FLIP_LAND, FLIP_PRE, FLIP_RFOOT, FLIP_VY, backflipPose, flipArcY, flipSpin } from "./heroFlip";
@@ -2033,7 +2034,7 @@ function NightStars() {
   return (
     <group>
       <points ref={ref} geometry={geo} visible={false} frustumCulled={false}>
-        <pointsMaterial color="#e8f0ff" size={0.55} sizeAttenuation transparent opacity={0} depthWrite={false} fog={false} />
+        <pointsMaterial map={softDot()} color="#e8f0ff" size={0.9} sizeAttenuation transparent opacity={0} depthWrite={false} fog={false} />
       </points>
       <group ref={moon} visible={false} frustumCulled={false}>
         <mesh position={[58, 96, -70]}>

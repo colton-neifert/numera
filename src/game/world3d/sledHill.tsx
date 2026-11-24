@@ -17,6 +17,7 @@ import { CLIFF_Z, SledIgloo, collideIgloo } from "./sledIgloo";
 import { beginRealm, onSurface } from "./realms";
 import { ISLAND_ON } from "./island/islandShape";
 import { ISLE_SLED_WEST, SLED, SLED_END, SLED_HALF, SLED_PINS, SLED_RAMP, SLED_SLOPE0, SLED_SLOPE1, SLED_TOP, inSledZone, sledBankPushSlope, sledBankSlope, sledFlipPose, sledFloor, sledHeight, sledRamp } from "./sledShape";
+import { softDot } from "./softDot";
 
 /** The tunnel mouth in Oakstead Field (east side), opening west toward the castle path. */
 export const SLED_GATE = { x: 140, z: 70 };
@@ -617,7 +618,7 @@ export function SledHill() {
       </mesh>
       {/* Glints: tiny bright specks in the snow that shimmer. */}
       <points geometry={sparkle}>
-        <pointsMaterial ref={sparkMat} color="#ffffff" size={0.09} sizeAttenuation transparent opacity={0.7} depthWrite={false} toneMapped={false} />
+        <pointsMaterial map={softDot()} ref={sparkMat} color="#ffffff" size={0.144} sizeAttenuation transparent opacity={0.7} depthWrite={false} toneMapped={false} />
       </points>
       {/* All pines bake into one mesh (iPad: one draw, not ~600). */}
       <mesh geometry={treeGeo}>
