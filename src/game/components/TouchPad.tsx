@@ -182,7 +182,7 @@ function MoveStick({ sm }: { sm?: boolean }) {
   return (
     <div
       ref={base}
-      className={`pointer-events-auto absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${sm ? "left-3 size-[7.5rem]" : "left-4 size-40"} flex items-center justify-center rounded-full border-2 border-[#c9a227]/55 bg-[#1a1410]/55 shadow-[inset_0_0_0_1px_#5a4818] touch-none select-none`}
+      className={`pointer-events-auto absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${sm ? "left-3 size-[7.5rem]" : "left-4 size-40"} flex items-center justify-center rounded-full border-0 bg-[#1a1410]/50 shadow-[0_2px_8px_rgba(0,0,0,0.4)] touch-none select-none`}
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -200,7 +200,7 @@ function MoveStick({ sm }: { sm?: boolean }) {
     >
       <div
         ref={nub}
-        className={`${sm ? "size-12" : "size-16"} rounded-full border-2 border-[#e8d48a] bg-[#c9a227]/80 shadow-md will-change-transform`}
+        className={`${sm ? "size-12" : "size-16"} rounded-full border-0 bg-[#c9a227]/80 shadow-md will-change-transform`}
       />
     </div>
   );
@@ -256,7 +256,7 @@ function Act({
     <button
       type="button"
       data-act={label}
-      className={`pointer-events-auto select-none touch-none rounded-full border-2 font-semibold shadow-md ${faded ? "opacity-45" : ""} ${pop ? "act-pop" : ""} ${
+      className={`pointer-events-auto select-none touch-none rounded-full border-0 font-semibold shadow-md ${faded ? "opacity-45" : ""} ${pop ? "act-pop" : ""} ${
         big
           ? "h-[4.6rem] min-w-[4.6rem] px-3 text-lg"
           : sm

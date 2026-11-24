@@ -120,11 +120,7 @@ export const Minimap = memo(function Minimap({ show, size = 112 }: { show: boole
           g.drawImage(image, ix - w / 2, iz - w / 2, w, w, 0, 0, s, s);
         }
         g.restore();
-        g.strokeStyle = "rgba(240,220,150,0.9)";
-        g.lineWidth = 2;
-        g.beginPath();
-        g.arc(s / 2, s / 2, s / 2 - 2, 0, Math.PI * 2);
-        g.stroke();
+        // Run 275: no gold ring around the minimap.
         // North tick.
         g.fillStyle = "#f6e6a0";
         g.font = `bold ${Math.round(s * 0.11)}px sans-serif`;
@@ -155,8 +151,6 @@ export const Minimap = memo(function Minimap({ show, size = 112 }: { show: boole
         g.translate(s / 2, s / 2);
         g.rotate((yawDeg(live.yaw) * Math.PI) / 180);
         g.fillStyle = "#ffe23a";
-        g.strokeStyle = "#5a3a08";
-        g.lineWidth = 1.5;
         g.beginPath();
         g.moveTo(0, -s * 0.085);
         g.lineTo(s * 0.06, s * 0.065);
@@ -164,7 +158,6 @@ export const Minimap = memo(function Minimap({ show, size = 112 }: { show: boole
         g.lineTo(-s * 0.06, s * 0.065);
         g.closePath();
         g.fill();
-        g.stroke();
         g.restore();
       }
       id = window.setTimeout(tick, 100);

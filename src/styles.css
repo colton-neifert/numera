@@ -265,31 +265,19 @@ button:focus-visible {
 
 .heart-icon {
   display: block;
-  fill: #3a2018;
-  stroke: #1a100c;
-  stroke-width: 1.1;
-  stroke-linejoin: round;
+  overflow: visible;
+  fill: none;
+  stroke: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.55));
 }
 
-.heart-icon.full {
-  fill: #e23b3b;
-  filter: drop-shadow(0 0 3px rgb(226 59 59 / 0.45));
-}
-
-.heart-icon.empty {
-  fill: #2a1c18;
-}
-
+.heart-icon.full,
 .heart-icon.half {
-  fill: #2a1c18;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)) drop-shadow(0 0 3px rgb(255 90 110 / 0.35));
 }
 
 .heart-icon .heart-empty {
-  fill: #2a1c18;
-}
-
-.heart-icon.half .heart-half {
-  fill: #e23b3b;
+  fill: #2a1618;
   stroke: none;
 }
 
@@ -342,10 +330,10 @@ button:focus-visible {
   height: 0.72rem;
   margin-top: 1px;
   overflow: visible;
-  border: 2px solid #f2ecd8;
+  border: 0;
   border-radius: 2px 0 0 2px;
-  background: rgb(14 26 14 / 0.82);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+  background: rgb(14 26 14 / 0.72);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
   clip-path: polygon(0 0, calc(100% - 0.42rem) 0, 100% 50%, calc(100% - 0.42rem) 100%, 0 100%);
 }
 .oot-magic-sm { width: 6rem; height: 0.62rem; }
@@ -1099,73 +1087,87 @@ body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }
 .story-still { animation: story-push 12s ease-out forwards; filter: saturate(1.05) blur(0.6px); }
 
 
-/* Run 274 Phase A: quiet HUD collect popups. Transform/opacity only for iPad. */
+/* Run 275: head-anchored collect popups. No card or outline. Transform/opacity only for iPad. */
 .collect-pop {
   position: fixed;
   left: 50%;
-  bottom: 22%;
+  bottom: 28%;
   z-index: 42;
   display: flex;
   flex-direction: column-reverse;
-  align-items: center;
-  gap: 0.5rem;
+  align-items: flex-start;
+  gap: 0.15rem;
   pointer-events: none;
   transform: translateX(-50%);
 }
-@media (pointer: coarse) {
-  .collect-pop { bottom: 26%; }
+.collect-pop.is-anchored {
+  bottom: auto;
+  /* Sit just above the head point, a hair to the right of it. */
+  transform: translate(8px, -86%);
 }
 .collect-card {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  min-width: 11.5rem;
-  padding: 0.45rem 0.95rem 0.45rem 0.45rem;
-  border-radius: 0.95rem;
-  background: linear-gradient(180deg, rgb(42 32 20 / 0.94), rgb(16 12 8 / 0.94));
-  border: 1.5px solid #e8c040;
-  box-shadow: 0 0 0 1px #5a4010, 0 10px 28px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 230 160 / 0.28);
-  animation: collect-in 0.38s cubic-bezier(0.2, 0.85, 0.3, 1) both;
+  gap: 0.28rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: collect-in 0.12s cubic-bezier(0.15, 1.45, 0.4, 1) both;
 }
-.collect-card.is-out { animation: collect-out 0.3s ease-in forwards; }
-.collect-card.is-full { border-color: #fff0a0; box-shadow: 0 0 0 1px #5a4010, 0 10px 28px rgb(0 0 0 / 0.55), 0 0 16px rgb(232 192 64 / 0.45), inset 0 1px 0 rgb(255 230 160 / 0.4); }
+.collect-card.is-out { animation: collect-out 0.28s ease-in forwards; }
 .collect-art {
-  width: 3.15rem;
-  height: 3.15rem;
+  width: 1.65rem;
+  height: 1.65rem;
   flex: none;
-  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.45));
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px #000) drop-shadow(0 2px 5px rgb(0 0 0 / 0.85));
 }
+/* Hide the dark rounded plaque behind the icon so the item itself floats. */
+.collect-art > rect { display: none; }
 .collect-copy { display: flex; flex-direction: column; min-width: 0; }
-.collect-name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #e8d48a;
-  text-shadow: 0 1px 2px #000;
-}
 .collect-count {
-  margin: 0.05rem 0 0;
+  margin: 0;
   display: flex;
   align-items: baseline;
-  gap: 0.28rem;
-  font-family: var(--font-display);
+  gap: 0.2rem;
+  font-family: "Cinzel Decorative", "Cinzel", var(--font-display);
   font-weight: 700;
+  font-style: italic;
   line-height: 1;
-  color: #f3e2a0;
-  text-shadow: 0 1px 0 #5a4010, 0 2px 8px rgb(0 0 0 / 0.55), 0 0 12px rgb(232 192 64 / 0.28);
+  color: #ffe7a0;
+  text-shadow: 0 0 4px #000, 0 1px 2px #000, 0 2px 8px rgb(0 0 0 / 0.95), 0 0 14px rgb(0 0 0 / 0.8), 0 0 16px rgb(232 192 64 / 0.35);
 }
-.collect-have { font-size: 1.72rem; letter-spacing: 0.04em; }
+.collect-have {
+  font-size: 2.05rem;
+  letter-spacing: 0.02em;
+  transform: skewX(-8deg);
+  transform-origin: left bottom;
+}
+.collect-delta {
+  font-size: 1.05rem;
+  transform: skewX(-8deg);
+  transform-origin: left bottom;
+}
+.collect-card.is-up .collect-have,
+.collect-card.is-up .collect-delta {
+  color: #b8ff7a;
+  text-shadow: 0 0 4px #000, 0 1px 2px #000, 0 0 10px #000, 0 2px 8px rgb(0 0 0 / 0.95), 0 0 16px rgb(40 255 70 / 0.95), 0 0 28px rgb(80 255 90 / 0.85);
+}
+.collect-card.is-down .collect-have,
+.collect-card.is-down .collect-delta {
+  color: #ff6a6a;
+  text-shadow: 0 0 4px #000, 0 1px 2px #000, 0 0 10px #000, 0 2px 8px rgb(0 0 0 / 0.95), 0 0 16px rgb(255 40 40 / 0.95), 0 0 28px rgb(255 60 60 / 0.85);
+}
 .collect-slash {
-  font-size: 1.2rem;
+  font-size: 0.95rem;
   font-weight: 400;
-  color: #c9a227;
-  opacity: 0.8;
-  transform: translateY(-0.06em);
+  color: #e8d48a;
+  opacity: 0.7;
+  transform: skewX(-8deg) translateY(-0.06em);
 }
-.collect-max { font-size: 1.28rem; letter-spacing: 0.04em; color: #e8d48a; }
+.collect-max { font-size: 0.95rem; letter-spacing: 0.04em; color: #e8d48a; opacity: 0.75; transform: skewX(-8deg); }
 .collect-full {
   margin-left: 0.2rem;
   font-size: 0.72rem;

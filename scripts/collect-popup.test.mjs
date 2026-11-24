@@ -115,7 +115,9 @@ test("rapid grabs of the same item refresh one card; different items stack, then
   assert.equal(cards.length, 1);
   assert.equal(cards[0].have, 16);
   assert.equal(cards[0].gained, 4);
-  assert.equal(cards[0].until, 200 + C.HOLD_MS);
+  assert.equal(cards[0].shown, 12);
+  assert.equal(cards[0].from, 12);
+  assert.equal(cards[0].until, 200 + 4 * C.TICK_MS + C.HOLD_MS);
 
   const kinds = ["arrows", "bombs", "seeds", "apples"].map((id, i) => {
     const before = C.collectSnapshot(s, 0);
@@ -139,9 +141,12 @@ test("a fading card is replaced from the queue after it times out", () => {
   let { cards, queue } = C.applyCollectEvents([], [], evs, 0);
   assert.equal(cards.length, 3);
   assert.equal(queue.length, 1);
-  ({ cards, queue } = C.tickCollectCards(cards, queue, C.HOLD_MS));
+  ({ cards, queue } = C.tickCollectCards(cards, queue, C.TICK_MS));
+  assert.ok(cards.every((c) => c.shown === c.have));
+  const fadeAt = C.TICK_MS + C.HOLD_MS;
+  ({ cards, queue } = C.tickCollectCards(cards, queue, fadeAt));
   assert.equal(cards.filter((c) => c.fading).length, 3);
-  ({ cards, queue } = C.tickCollectCards(cards, queue, C.HOLD_MS + C.FADE_MS));
+  ({ cards, queue } = C.tickCollectCards(cards, queue, fadeAt + C.FADE_MS));
   assert.equal(cards.length, 1);
   assert.equal(cards[0].id, "seeds");
   assert.equal(queue.length, 0);
@@ -199,3 +204,116 @@ test("the HUD no longer keeps always-on coin or Find Pip chips, and the popup is
   assert.match(over, /showMagic/);
 });
 
+test("the collect popup has no outlined card or plaque behind the icon and counts", () => {
+  const css = readFileSync("src/styles.css", "utf8");
+  const start = css.indexOf(".collect-card {");
+  const end = css.indexOf(".collect-card.is-out");
+  assert.ok(start >= 0 && end > start);
+  const card = css.slice(start, end);
+  assert.match(card, /background:\s*none/);
+  assert.match(card, /border:\s*0/);
+  assert.match(card, /box-shadow:\s*none/);
+  assert.doesNotMatch(card, /border:\s*1/);
+  assert.match(css, /\.collect-art > rect \{ display: none/);
+  assert.match(css, /text-shadow/);
+});
+
+
+
+test("rollPlan is one clink per coin, five for five, and a capped longer roll for a huge grab", () => {
+  assert.deepEqual(C.rollPlan(1), { clinks: 1, step: 1, duration: C.TICK_MS });
+  assert.deepEqual(C.rollPlan(5), { clinks: 5, step: 1, duration: 5 * C.TICK_MS });
+  const big = C.rollPlan(100);
+  assert.equal(big.clinks, C.MAX_CLINKS);
+  assert.equal(big.step, Math.ceil(100 / C.MAX_CLINKS));
+  assert.equal(big.duration, C.MAX_CLINKS * C.TICK_MS);
+  assert.ok(big.duration < 100 * C.TICK_MS);
+});
+
+test("a new card starts at the old count and ticks toward the new one, clinking once per step", () => {
+  C.resetCollectKeys();
+  const s = base();
+  const ev = C.diffCollects(C.collectSnapshot(s, 0), C.collectSnapshot({ ...s, coins: 17 }, 0), { ...s, coins: 17 })[0];
+  let { cards, queue } = C.applyCollectEvents([], [], [ev], 0);
+  assert.equal(cards[0].shown, 12);
+  assert.equal(cards[0].from, 12);
+  assert.equal(cards[0].have, 17);
+  assert.equal(cards[0].dir, "up");
+  let clinks = 0;
+  ({ cards, queue, clinks } = C.tickCollectCards(cards, queue, C.TICK_MS));
+  assert.equal(cards[0].shown, 13);
+  assert.equal(clinks, 1);
+  ({ cards, queue, clinks } = C.tickCollectCards(cards, queue, 5 * C.TICK_MS));
+  assert.equal(cards[0].shown, 17);
+  assert.equal(clinks, 4);
+  assert.equal(C.formatDelta(5), "+5");
+});
+
+test("spending coins pops downward with a minus sign, and other spends do not", () => {
+  const s = { ...base(), coins: 20, arrows: 8 };
+  const spend = C.diffCollects(C.collectSnapshot(s, 0), C.collectSnapshot({ ...s, coins: 15 }, 0), { ...s, coins: 15 });
+  assert.equal(spend.length, 1);
+  assert.equal(spend[0].id, "coins");
+  assert.equal(spend[0].dir, "down");
+  assert.equal(spend[0].gained, 5);
+  assert.equal(spend[0].have, 15);
+  assert.equal(C.formatDelta(-5), "−5");
+  assert.match(C.collectAria(spend[0]), /−5/);
+  C.resetCollectKeys();
+  let { cards } = C.applyCollectEvents([], [], spend, 0);
+  assert.equal(cards[0].shown, 20);
+  const ticked = C.tickCollectCards(cards, [], C.TICK_MS);
+  assert.equal(ticked.cards[0].shown, 19);
+  assert.equal(ticked.clinks, 1);
+  const shot = C.diffCollects(C.collectSnapshot(s, 0), C.collectSnapshot({ ...s, arrows: 7 }, 0), { ...s, arrows: 7 });
+  assert.equal(shot.length, 0);
+});
+
+test("the cap is shown only when the bag is nearly or fully full", () => {
+  assert.equal(C.showCap(13, 100, false), false);
+  assert.equal(C.showCap(85, 100, false), true);
+  assert.equal(C.showCap(100, 100, true), true);
+  assert.equal(C.showCap(4, null, false), false);
+});
+
+test("head projection puts a world point in front of the camera onto the screen, a little to the right of the hero", () => {
+  const cam = { x: 0, y: 2.4, z: 5.8 };
+  const look = { x: 0, y: 1.32, z: 0 };
+  const mid = C.projectWorldToScreen(look.x, look.y, look.z, cam, look, C.CAM_FOV, 16 / 9, 1600, 900);
+  assert.ok(mid);
+  assert.ok(Math.abs(mid.x - 800) < 2);
+  assert.ok(Math.abs(mid.y - 450) < 2);
+  const hero = { x: 0, y: 0, z: 0 };
+  const world = C.headPopupWorld(hero, cam, look);
+  assert.ok(world.y > hero.y + 1.3);
+  const at = C.projectWorldToScreen(world.x, world.y, world.z, cam, look, C.CAM_FOV, 16 / 9, 1600, 900);
+  assert.ok(at);
+  assert.ok(at.x > mid.x);
+  assert.ok(at.y < mid.y);
+});
+
+test("hearts are shiny enamel with no outline and no emblem, and front-screen HUD chrome has no hard outlines", () => {
+  const hud = readFileSync("src/game/components/Hud.tsx", "utf8");
+  const start = hud.indexOf("export function HeartIcon");
+  const heart = hud.slice(start, hud.indexOf("export function", start + 10) === -1 ? start + 2500 : hud.indexOf("export function", start + 10) || start + 2500);
+  // If HeartIcon is last export near Compass, just slice a window.
+  const icon = hud.slice(start, start + 1800);
+  assert.match(icon, /linearGradient/);
+  assert.match(icon, /radialGradient/);
+  assert.doesNotMatch(icon, /emblem|oak-leaf|star path|HeartEmblem|symbol/i);
+  assert.doesNotMatch(icon, /stroke="#1a100c"/);
+  const css = readFileSync("src/styles.css", "utf8");
+  const hs = css.indexOf(".heart-icon {");
+  const hcss = css.slice(hs, hs + 500);
+  assert.match(hcss, /stroke:\s*none/);
+  assert.doesNotMatch(hcss, /stroke:\s*#1a100c/);
+  assert.match(css, /\.oot-magic[\s\S]{0,280}border:\s*0/);
+  const cluster = readFileSync("src/game/components/ItemCluster.tsx", "utf8");
+  assert.doesNotMatch(cluster, /border-2/);
+  const pad = readFileSync("src/game/components/TouchPad.tsx", "utf8");
+  assert.doesNotMatch(pad, /border-2/);
+  const over = readFileSync("src/game/screens/OverworldScreen.tsx", "utf8");
+  assert.doesNotMatch(over, /rounded-full border-2 border-\[#c9a227\]\/70/);
+  const mini = readFileSync("src/game/components/Minimap.tsx", "utf8");
+  assert.doesNotMatch(mini, /rgba\(240,220,150,0\.9\)/);
+});

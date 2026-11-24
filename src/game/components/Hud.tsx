@@ -61,7 +61,8 @@ export function HeartGain({ hp, label, size = 14, className = "" }: { hp?: numbe
 }
 
 export function HeartIcon({ state, size, beat = false }: { state: "full" | "half" | "empty"; size: number; beat?: boolean }) {
-  const clipId = useId().replace(/:/g, "");
+  const gid = useId().replace(/:/g, "");
+  const fill = state !== "empty";
   return (
     <svg
       width={size}
@@ -70,16 +71,31 @@ export function HeartIcon({ state, size, beat = false }: { state: "full" | "half
       className={`heart-icon ${state}${beat ? " heart-beat" : ""}`}
       aria-hidden
     >
-      {state === "half" ? (
-        <defs>
-          <clipPath id={clipId}>
+      <defs>
+        <linearGradient id={`${gid}g`} x1="6" y1="3" x2="17" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ffc4cc" />
+          <stop offset="0.28" stopColor="#ff5a72" />
+          <stop offset="0.62" stopColor="#c41c38" />
+          <stop offset="1" stopColor="#6a1020" />
+        </linearGradient>
+        <radialGradient id={`${gid}h`} cx="36%" cy="30%" r="46%">
+          <stop offset="0" stopColor="#fff6f7" stopOpacity="0.9" />
+          <stop offset="0.4" stopColor="#ff9aaa" stopOpacity="0.28" />
+          <stop offset="1" stopColor="#ff9aaa" stopOpacity="0" />
+        </radialGradient>
+        {state === "half" ? (
+          <clipPath id={`${gid}c`}>
             <rect x="0" y="0" width="12" height="24" />
           </clipPath>
-        </defs>
-      ) : null}
+        ) : null}
+      </defs>
       <path d={HEART_PATH} className="heart-empty" />
-      {state === "full" ? <path d={HEART_PATH} /> : null}
-      {state === "half" ? <path d={HEART_PATH} clipPath={`url(#${clipId})`} className="heart-half" /> : null}
+      {fill ? (
+        <path d={HEART_PATH} fill={`url(#${gid}g)`} clipPath={state === "half" ? `url(#${gid}c)` : undefined} />
+      ) : null}
+      {fill ? (
+        <path d={HEART_PATH} fill={`url(#${gid}h)`} clipPath={state === "half" ? `url(#${gid}c)` : undefined} />
+      ) : null}
     </svg>
   );
 }
@@ -173,8 +189,7 @@ export const CompassRose = memo(function CompassRose() {
           outside its rim. */}
       <svg viewBox="0 0 72 72" className="h-[4.5rem] w-[4.5rem] shrink-0 drop-shadow" aria-hidden>
         <g transform="translate(36 36) scale(0.76) translate(-36 -36)">
-        <circle cx="36" cy="36" r="23.5" fill="#1a2418" stroke="#c9a227" strokeWidth="2.4" />
-        <circle cx="36" cy="36" r="20.4" fill="none" stroke="#3d4a32" strokeWidth="0.7" />
+        <circle cx="36" cy="36" r="23.5" fill="#1a2418" stroke="none" />
         {Array.from({ length: 8 }, (_, i) => {
           const a = (i * Math.PI) / 4;
           const outer = 20.2;
@@ -214,15 +229,12 @@ export const CompassRose = memo(function CompassRose() {
           <polygon
             points="36,11.4 41.6,24.2 37.2,21.6 37.2,49.2 36,55.2 34.8,49.2 34.8,21.6 30.4,24.2"
             fill="#f6f1e6"
-            stroke="#1a1410"
-            strokeWidth="0.85"
-            strokeLinejoin="round"
           />
         </g>
         <g ref={home}>
-          <polygon points="36,14.6 38.6,20.4 36,18.8 33.4,20.4" fill="#e8c040" stroke="#5a4010" strokeWidth="0.45" />
+          <polygon points="36,14.6 38.6,20.4 36,18.8 33.4,20.4" fill="#e8c040" />
         </g>
-        <circle cx="36" cy="36" r="2.5" fill="#c9a227" stroke="#1a1410" strokeWidth="0.6" />
+        <circle cx="36" cy="36" r="2.5" fill="#c9a227" />
         </g>
       </svg>
       <span ref={label} className="min-w-[1.4em] text-center text-[16px] font-bold leading-none tracking-wide text-[#e8d48a]">
@@ -245,7 +257,7 @@ export function QuestWhisper({ text }: { text: string }) {
   if (!text) return null;
   return (
     // Run 135: 16 px on touch (14 px read small over the field on iPad), a little wider so a tip stays two lines.
-    <div className="pointer-events-none max-w-xs rounded-lg border border-[#c9a227]/40 bg-[#120e0a]/80 px-3 py-2 text-sm text-[#f6f1e6] [@media(pointer:coarse)]:max-w-sm [@media(pointer:coarse)]:text-base">
+    <div className="pointer-events-none max-w-xs rounded-lg border-0 bg-[#120e0a]/80 px-3 py-2 text-sm text-[#f6f1e6] shadow-[0_2px_8px_rgba(0,0,0,0.45)] [@media(pointer:coarse)]:max-w-sm [@media(pointer:coarse)]:text-base">
       <p>{text}</p>
     </div>
   );

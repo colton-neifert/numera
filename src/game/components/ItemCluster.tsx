@@ -59,7 +59,7 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
             type="button"
             data-cbtn={`C-${d}`}
             aria-label={`C ${d} · ${it ? C_NAME[it] : "Empty"}`}
-            className={`absolute ${(sm ? POS_SM : POS)[i]} flex ${small ? "size-[1.9rem] text-sm" : "size-[2.5rem] text-xl"} items-center justify-center rounded-full border-2 border-[#ffe9a0] bg-[radial-gradient(circle_at_35%_30%,#ffd968,#e89a1c_70%,#b86a10)] leading-none shadow-[0_2px_4px_rgba(0,0,0,0.55)] ${press === i ? "scale-90" : ""} ${it && (g.holding === it) ? "ring-2 ring-white" : ""}`}
+            className={`absolute ${(sm ? POS_SM : POS)[i]} flex ${small ? "size-[1.9rem] text-sm" : "size-[2.5rem] text-xl"} items-center justify-center rounded-full border-0 bg-[radial-gradient(circle_at_35%_30%,#ffd968,#e89a1c_70%,#b86a10)] leading-none shadow-[0_2px_6px_rgba(0,0,0,0.55)] ${press === i ? "scale-90" : ""} ${it && (g.holding === it) ? "brightness-125" : ""}`}
             onPointerDown={(e) => {
               e.stopPropagation();
               setPress(i);
@@ -99,7 +99,7 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
           {owned.length === 0 ? <div className="text-xs opacity-80">No items yet. (The sword stays on B.)</div> : null}
           <div className="grid grid-cols-4 gap-1">
             {owned.map((it) => (
-              <button key={it} type="button" data-cpick={it} title={C_NAME[it]} className="flex size-11 items-center justify-center rounded-full border-2 border-[#fff0a0] bg-[#e0b62a] text-lg" onClick={() => { assignC(pick, it); setPick(null); }}>
+              <button key={it} type="button" data-cpick={it} title={C_NAME[it]} className="flex size-11 items-center justify-center rounded-full border-0 bg-[#e0b62a] text-lg shadow-[0_2px_6px_rgba(0,0,0,0.45)]" onClick={() => { assignC(pick, it); setPick(null); }}>
                 {it === "bottle" ? bottleIcon(g) : C_ICON[it]}
               </button>
             ))}
@@ -168,7 +168,7 @@ function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "g
   const s = size === "lg" ? "size-14 text-2xl" : size === "sm" ? "size-11 text-xl" : "size-9 text-lg";
   return (
     <div className="relative flex flex-col items-center" title={label} aria-label={label} data-cbtn={label}>
-      <div className={`${s} ${ring} ${dim ? "opacity-40" : ""} flex items-center justify-center rounded-full border-2 leading-none shadow-[0_2px_4px_rgba(0,0,0,0.55)]`}>
+      <div className={`${s} ${ring} ${dim ? "opacity-40" : ""} flex items-center justify-center rounded-full border-0 leading-none shadow-[0_2px_6px_rgba(0,0,0,0.55)]`}>
         <span className="drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]">{icon}</span>
       </div>
       {sub ? <span className="absolute -bottom-1.5 rounded bg-[#120e0a]/90 px-1 text-[11px] leading-tight font-semibold tabular text-[#f6f1e6]">{sub}</span> : null}
@@ -254,7 +254,7 @@ export function ItemCluster(p: Props) {
       <div className="relative flex flex-col items-center">
         {/* Run 158 OOT_HUD: the blue A button carries its context word on its face (Talk, Open, Check…). */}
         <div
-          className={`flex ${sm ? "h-11 min-w-11 px-1.5" : "h-14 min-w-14 px-2"} items-center justify-center rounded-full border-2 border-[#c8dcff] bg-[radial-gradient(circle_at_35%_30%,#7aa8ff,#2a5fd0_65%,#1a3a8a)] shadow-[0_2px_4px_rgba(0,0,0,0.55)] ${!act && !p.riding && !low ? "opacity-60" : ""}`}
+          className={`flex ${sm ? "h-11 min-w-11 px-1.5" : "h-14 min-w-14 px-2"} items-center justify-center rounded-full border-0 bg-[radial-gradient(circle_at_35%_30%,#7aa8ff,#2a5fd0_65%,#1a3a8a)] shadow-[0_2px_6px_rgba(0,0,0,0.55)] ${!act && !p.riding && !low ? "opacity-60" : ""}`}
           title={act ? `A · ${act}` : "A · Action"}
           aria-label={act ? `A · ${act}` : p.riding ? "A · Riding" : low ? "A · Low health" : "A · Action"}
           data-cbtn={act ? `A · ${act}` : "A · Action"}

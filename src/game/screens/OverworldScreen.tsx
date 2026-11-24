@@ -1672,7 +1672,7 @@ export function OverworldScreen() {
                 type="button"
                 aria-label="Menu"
                 data-act="Menu"
-                className={`pointer-events-auto flex items-center justify-center rounded-full border-2 border-[#c9a227]/70 bg-[#1a1410]/85 text-[#f6f1e6] shadow-md ${smUi ? "size-11 text-lg" : "size-12 text-xl"}`}
+                className={`pointer-events-auto flex items-center justify-center rounded-full border-0 bg-[#1a1410]/80 text-[#f6f1e6] shadow-[0_2px_6px_rgba(0,0,0,0.5)] ${smUi ? "size-11 text-lg" : "size-12 text-xl"}`}
                 onClick={() => {
                   sfx.select();
                   setPadMenu((o) => !o);
