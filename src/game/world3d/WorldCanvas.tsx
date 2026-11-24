@@ -1,5 +1,6 @@
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
 import { CORE as ISLE_CORE, ISLAND_ON, islandStep } from "./island/islandShape";
+import { remapIsleSave } from "./isleSave";
 import { GOGGLES_QUEST, goggleView, hasGoggles } from "../goggles";
 import { hasTimeFreezer, TF_QUEST } from "../timeFreeze";
 import { autoAssignC } from "../cButtons";
@@ -2167,9 +2168,17 @@ function Player({
     if (live.warpTo && !finiteXZ(live.warpTo)) live.warpTo = null;
     spawnedAt.current = live.playT;
     if (live.warpTo) {
-      const p = live.warpTo;
+      const fix = worldId === "meadow" ? remapIsleSave(live.warpTo.x, live.warpTo.z) : null;
+      const p = fix ? { x: fix.x, z: fix.z } : live.warpTo;
       // Brief 20 phase 5: temples are never inside a realm; coming back into Waystone Hollow (from the Cinder Pit) is.
       if (worldId !== "meadow") {
+        live.realm = "surface";
+        live.realmName = "";
+      } else if (fix) {
+        live.realm = fix.realm;
+        live.realmName = fix.realmName;
+      } else if (ISLAND_ON) {
+        // Island pockets stay on the surface so the Field and island art stay visible.
         live.realm = "surface";
         live.realmName = "";
       } else if (inWayZone(p.x, p.z)) {

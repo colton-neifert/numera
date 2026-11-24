@@ -435,3 +435,25 @@ test("Run 289: Oldroot Cave mouth is a real place just past the NW cut (flag onl
   assert.ok(Math.hypot(-142.6 - 2400, 151.6 - 2400) > 1000);
 });
 
+test("Run 290: the island is on in the browser unless ?island=0 or a remembered off", () => {
+  assert.equal(I.islandFlagFrom(null, null, false), false);
+  assert.equal(I.islandFlagFrom(null, null, true), true);
+  assert.equal(I.islandFlagFrom(null, "0", true), false);
+  assert.equal(I.islandFlagFrom(null, "1", true), true);
+  assert.equal(I.islandFlagFrom("0", "1", true), false);
+  assert.equal(I.islandFlagFrom("1", "0", true), true);
+  assert.equal(I.ISLAND_ON, false); // this file runs in node
+  const src = readFileSync("src/game/world3d/island/islandShape.ts", "utf8");
+  assert.match(src, /localStorage.setItem\("numera.island", "0"\)/);
+  assert.match(src, /stored !== "0"/);
+  const save = readFileSync("src/game/world3d/isleSave.ts", "utf8");
+  assert.match(save, /export function remapIsleSave/);
+  assert.match(save, /ISLE_WAY/);
+  assert.match(save, /ISLE_SLED/);
+  assert.match(save, /ISLE_GLADES/);
+  const field = readFileSync("src/game/world3d/field.ts", "utf8");
+  assert.match(field, /CAVE_FLOOR/);
+  const saves = readFileSync("src/game/saves.ts", "utf8");
+  assert.match(saves, /remapIsleSave/);
+});
+

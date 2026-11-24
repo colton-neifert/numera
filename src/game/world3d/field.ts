@@ -5,6 +5,8 @@ import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone } from "./d
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
 import { ISLE_WAY_PATH, ISLE_WAY_PATH_HALF, inWayZone, wayHeight, WAY_FLOOR } from "./waystoneShape";
 import { ISLE_MOUTH, ISLE_MOUTH_FLOOR, ISLE_OLDROOT_PATH, ISLE_OLDROOT_PATH_HALF, mouthLocal } from "./oldrootShape";
+import { CAVE_AT, CAVE_FLOOR } from "./realms";
+import { remapIsleSave } from "./isleSave";
 import type { WorldId } from "../types";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
@@ -1082,6 +1084,8 @@ export function fieldHeight(x: number, z: number): number {
   // Island Plan Phase 3: the glades sit on the natural ground; only the far realm is a flat floor.
   if (!ISLAND_ON && inDeepZone(x, z)) return DEEP_FLOOR;
   if (inMarketZone(x, z)) return MARKET_FLOOR;
+  // Run 290: keep the far cave interior on a flat floor when the island sea would otherwise swallow it.
+  if (ISLAND_ON && Math.abs(x - CAVE_AT.x) < 16 && Math.abs(z - CAVE_AT.z) < 20) return CAVE_FLOOR;
   if (!ISLAND_ON && inWayZone(x, z)) return WAY_FLOOR; // the open shaft is in heightAt (this one is cached on a grid)
   return eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z);
 }
@@ -1176,7 +1180,7 @@ function fieldHeightRaw(x: number, z: number, noWild = false): number {
   if (!noWild) y = brookChannel(x, z, wildPondBasin(x, z, y));
   const mu = moatRing(x, z);
   if (mu > 0) y -= mu * mu * 1.65;
-  // Island Plan Phase 1 (flag off by default): outside the heartland the ground becomes the island.
+  // Island Plan Phase 1 (on by default since Run 290; still off in node / tests): outside the heartland the ground becomes the island.
   // The vale river keeps its channel all the way to the sea.
   if (ISLAND_ON) y = islandHeight(x, z, y + carve) - carve;
   if (ISLAND_ON) y = isleWayMouth(x, z, y);
@@ -2089,15 +2093,12 @@ export function spawnOnField(
   resume: { x: number; y: number } | null,
 ): { x: number; z: number } {
   if (world === "meadow") {
-    if (
-      resume &&
-      Number.isFinite(resume.x) &&
-      Number.isFinite(resume.y) &&
-      Math.abs(resume.x) < 250 &&
-      resume.y < 4 &&
-      resume.y > -400
-    ) {
-      return { x: resume.x, z: resume.y };
+    if (resume && Number.isFinite(resume.x) && Number.isFinite(resume.y)) {
+      const fix = remapIsleSave(resume.x, resume.y);
+      if (fix) return { x: fix.x, z: fix.z };
+      if (Math.abs(resume.x) < 250 && resume.y < 4 && resume.y > -400) {
+        return { x: resume.x, z: resume.y };
+      }
     }
     // Run 148 FOREST_POCKET: new games (and unreadable resumes) start in the home wood, below the tree-house ladder.
     return { x: TREE_LADDER.x, z: TREE_LADDER.z + 2.2 };

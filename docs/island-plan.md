@@ -442,10 +442,10 @@ Smaller follow-ups (not blockers): whether stepping on a platform unlocks it eve
 
 ## Phase 1 progress (Run 275, Nov 23 2026)
 
-Prototype is in, behind a flag that is **off by default** (live game unchanged; `TERRAIN_REV` stays 67 when off).
+Prototype is in. Since Run 290 the island is **on by default** in the browser (`TERRAIN_REV` is 67 + the island offset). In node / tests the flag stays off.
 
-- Turn on: open the game with `?island=1` (remembered in localStorage `numera.island`); turn off with `?island=0`.
-- Debug hops: `?island=1&isle=beach|canyon|windcliff|peak|lookout|pines|dry|tallgrass|rim`.
+- Turn off: open the game with `?island=0` (remembered in localStorage `numera.island` as `"0"`); turn on again with `?island=1` or by clearing that key.
+- Debug hops: `?isle=beach|canyon|windcliff|peak|lookout|pines|dry|tallgrass|rim` (add `&island=0` only if you have turned the island off).
 - Code: `src/game/world3d/island/islandShape.ts` (pure shape math, biomes, walking rule, pines, paint),
   `src/game/world3d/island/islandArt.tsx` (sea, pines, tall grass, Wind Cliff pennant, hops, stats);
   hooks in `field.ts`, `lush/grid.ts`, `lush/terrain.tsx`, `ridgeData.ts`, `meadowArt.tsx`, `WorldCanvas.tsx` — all gated by `ISLAND_ON`.
@@ -666,3 +666,17 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
   in `scripts/island-shape.test.mjs`.
 - **Gaps:** not visually verified. The cave interior is still the far-realm room (boxy walls, fade-in). The
   leftover Field mouth still fades into the same cave.
+
+### Run 290 (Nov 24 2026 day) — island on by default in the normal game
+- The big island is on for everyone: no `?island=1` needed. `?island=0` still turns it off and is remembered
+  (`numera.island` = `"0"`). Node / tests stay flag-off, so existing height tests are unchanged.
+- **Safe load:** old saves taken in a far-off Waystone / Sled / Mossy Hollow / Owl Glade pocket are remapped to
+  the real island landing (`remapIsleSave`). Market, the Stockade, and the Oldroot interior stay at their far
+  coords and keep their realm. The cave interior gets a stable floor (`CAVE_FLOOR`) so the island sea cannot
+  swallow it. New games still start at the home-wood ladder. Death still wakes you in Oakstead.
+- Parked Run 289 (the NW Oldroot mouth) becomes live with this, because the island is no longer hidden behind
+  a query flag. It was not visually verified at park time.
+- Tests: "Run 290" in `scripts/island-shape.test.mjs`. tsc clean, 632 tests.
+- Shots (plain URL, no query): `screenshots/run290/payton/fresh_start.jpg`, `loaded_save.jpg`, `walkout_cut.jpg`.
+  A close-up of the new NW crag was attempted (`oldroot_mouth.jpg`) but the camera sat in the ridge rock;
+  the cut shot is the verified view of that exit.

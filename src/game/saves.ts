@@ -14,6 +14,8 @@ import { horseSpotIsSafe, normalizeLook, placeIsSafe } from "./saveRules";
 import { WAY_SPAWN, inWayZone } from "./world3d/waystoneShape";
 import { GLADES, inDeepZone } from "./world3d/deepShape";
 import { inMarketZone } from "./world3d/marketShape";
+import { remapIsleSave } from "./world3d/isleSave";
+import { ISLAND_ON } from "./world3d/island/islandShape";
 import { RIDE_AT, clampPlayable, moatRing, onDrawbridge, standingInWater, vPull } from "./world3d/field";
 
 export type SaveData = {
@@ -373,6 +375,10 @@ function restoreBalloon(spot: { x: number; z: number } | null | undefined) {
 }
 
 function restoreHorse(spot: { x: number; z: number } | null | undefined) {
+  if (spot) {
+    const fix = remapIsleSave(spot.x, spot.z);
+    if (fix && fix.realm === "surface") spot = { x: fix.x, z: fix.z };
+  }
   const ok = horseSpotIsSafe(spot, horseGround);
   live.horseLeft = ok ? { x: spot!.x, z: spot!.z } : null;
   // Null makes the horse re-seat herself in the paddock the next time she mounts.
@@ -597,6 +603,16 @@ function dryGround(world: string, x: number, z: number) {
 }
 
 export function enterSavedPlace() {
+  // Run 290: move old far-realm save spots onto the island (or keep far interiors in-realm) before the
+  // dry-ground check, so a Waystone / Sled / cave file is not thrown away as "in the sea".
+  if (live.place && live.place.world === "meadow" && !live.place.house) {
+    const fix = remapIsleSave(live.place.x, live.place.z);
+    if (fix) {
+      live.place = { ...live.place, x: fix.x, z: fix.z };
+      live.realm = fix.realm;
+      live.realmName = fix.realmName;
+    }
+  }
   let place = placeIsSafe(live.place, dryGround) ? live.place : null;
   // Run 177 FIELD_HUB: missing/unsafe place → resume at last field exit cut, else a safe field spawn.
   if (!place && live.lastExit && Number.isFinite(live.lastExit.x) && Number.isFinite(live.lastExit.z)) {
@@ -622,23 +638,29 @@ export function enterSavedPlace() {
       const p = safeFromRing(place.x, place.z);
       place.x = p.x;
       place.z = p.z;
-      live.realm = "surface";
-      live.realmName = "";
-      // Brief 20 phase 4: saved inside Waystone Hollow (a realm far off the map): resume in the Hollow, not on an
-      // empty plain at the same spot.
-      if (inWayZone(place.x, place.z)) {
-        live.realm = "waystone";
-        live.realmName = "Waystone Hollow";
-        place.x = WAY_SPAWN.x;
-        place.z = WAY_SPAWN.z + 3.6;
-      } else if (inDeepZone(place.x, place.z)) {
-        // Same for the Deepwood glades and the Market (they used to resume on the empty plain under them).
-        const g = GLADES.reduce((a, b) => (Math.hypot(place.x - b.x, place.z - b.z) < Math.hypot(place.x - a.x, place.z - a.z) ? b : a));
-        live.realm = "deepwood";
-        live.realmName = g.name;
-      } else if (inMarketZone(place.x, place.z)) {
-        live.realm = "market";
-        live.realmName = "The Market";
+      const already = remapIsleSave(place.x, place.z);
+      if (already) {
+        place.x = already.x;
+        place.z = already.z;
+        live.realm = already.realm;
+        live.realmName = already.realmName;
+      } else {
+        live.realm = "surface";
+        live.realmName = "";
+        // Flag off: saved inside a far pocket still resumes in that realm, not on the empty plain.
+        if (!ISLAND_ON && inWayZone(place.x, place.z)) {
+          live.realm = "waystone";
+          live.realmName = "Waystone Hollow";
+          place.x = WAY_SPAWN.x;
+          place.z = WAY_SPAWN.z + 3.6;
+        } else if (!ISLAND_ON && inDeepZone(place.x, place.z)) {
+          const g = GLADES.reduce((a, b) => (Math.hypot(place.x - b.x, place.z - b.z) < Math.hypot(place.x - a.x, place.z - a.z) ? b : a));
+          live.realm = "deepwood";
+          live.realmName = g.name;
+        } else if (inMarketZone(place.x, place.z)) {
+          live.realm = "market";
+          live.realmName = "The Market";
+        }
       }
     }
     live.warpTo = { x: place.x, z: place.z };

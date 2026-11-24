@@ -2,11 +2,12 @@
  * Island Plan Phase 1 (Run 275): the seamless island prototype. PURE MATH ONLY — no three.js, no React, no imports
  * from field.ts (field imports this), so node tests can load it on its own.
  *
- * Everything here is behind ISLAND_ON. With the flag off (the default, and always in node / tests) nothing calls
- * islandHeight and the live game is byte-for-byte the old Field.
+ * Everything here is behind ISLAND_ON. In the browser the island is on by default (Run 290). In node / tests
+ * there is no window, so the flag stays off and nothing calls islandHeight (the old Field, byte-for-byte).
  *
- * Turn it on:  ?island=1  (remembered in localStorage "numera.island"; ?island=0 turns it off again).
- * Jump to a spot for a look: ?island=1&isle=beach | canyon | windcliff | peak | pines | dry | tallgrass | lookout
+ * Turn it off:  ?island=0  (remembered in localStorage "numera.island" as "0"; ?island=1 turns it on again).
+ * Jump to a spot for a look: ?isle=beach | canyon | windcliff | peak | pines | dry | tallgrass | lookout
+ *   (add &island=0 if you have previously turned the island off).
  *
  * Layout (+Z is north). The heartland (Oakstead, the castle, the Far Tower) is never touched: inside CORE_IN the
  * old ground is returned unchanged, and it blends to the island shape by CORE_OUT.
@@ -19,6 +20,17 @@
  *   all round    : a wide sand beach sloping into a calm shallow sea
  */
 
+/**
+ * Resolve the island flag. No window (node / tests / SSR) is always off.
+ * In the browser the island is on unless this visit or a remembered preference is "0".
+ */
+export function islandFlagFrom(search: string | null, stored: string | null, hasWindow: boolean): boolean {
+  if (!hasWindow) return false;
+  if (search === "1") return true;
+  if (search === "0") return false;
+  return stored !== "0";
+}
+
 function readFlag(): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -28,16 +40,16 @@ function readFlag(): boolean {
       return true;
     }
     if (v === "0") {
-      window.localStorage.removeItem("numera.island");
+      window.localStorage.setItem("numera.island", "0");
       return false;
     }
-    return window.localStorage.getItem("numera.island") === "1";
+    return islandFlagFrom(null, window.localStorage.getItem("numera.island"), true);
   } catch {
-    return false;
+    return true;
   }
 }
 
-/** Read once at load. Off by default. */
+/** Read once at load. On by default in the browser; off in node / tests. */
 export const ISLAND_ON: boolean = readFlag();
 
 /** Sea level for the island ocean. Well under the heartland floor (the village sits at 5.4). */

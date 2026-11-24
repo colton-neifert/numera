@@ -16,6 +16,8 @@ export function setRealmLeaveRedirect(fn: LeaveRedirect | null) {
 /** A cave is not "Oakstead, but lower." It is another world that you walk into. */
 export const MOUTH = MOUTH_HOME;
 export const CAVE_AT = { x: 2400, z: 2400 };
+/** Stable floor under the far interior, so island sea height cannot sink the cave when the island is on. */
+export const CAVE_FLOOR = 0;
 
 /** Remember which mouth you walked into so leaving the cave puts you back there. */
 let lastMouth: CaveMouth = MOUTH_HOME;
