@@ -5,6 +5,7 @@ import { BALLOON_AT, GIANT_AT, KEEP_Z, LIGHT_AT, MILL_AT, SPIRE_AT, STAR_HILL, f
 import { TREE } from "./giantTreeData";
 import { SUN_RING } from "./eastFields";
 import { live } from "./live";
+import { CORE as ISLE_CORE, ISLAND_ON } from "./island/islandShape";
 
 /**
  * Run 142 (iPad): distance culling past the fog. The overworld had no distance culling, so a view across the map drew ~2000
@@ -147,7 +148,8 @@ function check(it: Item, cam: THREE.Vector3, far: number, pxPerM: number) {
   // Run 148 (iPad): a far villager's buttons, eyes and buckles are a few px; on the low tier NPC parts go at 4x the
   // speck size from npcNear out (the body, head and hair stay, so the figure still reads).
   const nk = it.npc ? cullPx.npc : 1;
-  const tiny = dc > (it.npc ? cullPx.npcNear : cullPx.near) && (it.hidden ? px < cullPx.show * cullPx.scale * nk : px < cullPx.hide * cullPx.scale * nk);
+  const ik = isleK > 1 && dc > ISLE_NEAR ? isleK : 1;
+  const tiny = dc > (it.npc ? cullPx.npcNear : cullPx.near) && (it.hidden ? px < cullPx.show * cullPx.scale * nk * ik : px < cullPx.hide * cullPx.scale * nk * ik);
   const npcGone = it.npc && dc > (it.hidden ? cullPx.npcFar - 12 : cullPx.npcFar);
   const fogged = (it.hidden ? d > far + SHOW : d > far + HIDE) || npcGone;
   const hide = (fogged || tiny) && !exemptSize(v.x, v.y, v.z, wr) && ((tiny && cullPx.zones) || npcGone || !inZone(v.x, v.z, wr));
@@ -157,6 +159,16 @@ function check(it: Item, cam: THREE.Vector3, far: number, pxPerM: number) {
     else o.layers.enable(0);
   }
 }
+
+/**
+ * Island Plan Phase 1 (flag only): out on the island the haze opens to ~1.7 km, so a lookout sees the whole heartland and
+ * every pier lump, fence post and villager button in it (~1800 calls on the low tier). While the camera is out past the
+ * heartland, props farther than ISLE_NEAR m use ISLE_K times the speck size (houses and trees still read; lumps a few px
+ * across go). Back in the heartland this is 1 and nothing changes.
+ */
+const ISLE_NEAR = 260;
+const ISLE_K = 4;
+let isleK = 1;
 
 const dbs = new THREE.Vector2();
 /** Drawing-buffer pixels per metre at 1 m distance for this camera (vertical); fall back to a 60° view. */
@@ -216,6 +228,7 @@ export function FogCull() {
     const n = s.items.length;
     if (!n) return;
     const cam = camera.getWorldPosition(camPos);
+    isleK = ISLAND_ON && Math.hypot(cam.x - ISLE_CORE.x, cam.z - ISLE_CORE.z) > 480 ? ISLE_K : 1;
     const px = pxPerMetre(camera, gl);
     for (let k = 0; k < Math.min(PER_FRAME, n); k++) {
       if (s.i >= n) s.i = 0;
