@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Mountain } from "./mountain";
+import { ISLAND_ON } from "./island/islandShape";
 import { heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
@@ -454,7 +455,8 @@ export function Ridges() {
       {OPENINGS.filter((o) => o.kind !== "cave" && !HUB_EXIT_IDS.has(o.id)).map((o) => (
         <Rockfall key={`r${o.id}`} o={o} />
       ))}
-      {BACKDROP.map((p) => (
+      {/* Island Plan Phase 1: the real island's mountains replace these painted backdrop peaks when the flag is on. */}
+      {!ISLAND_ON && BACKDROP.map((p) => (
         <Mountain key={p.a} seed={Math.round(p.a * 10)} r={46} h={p.h} position={[Math.cos(p.a) * p.d, -p.h * 0.15, Math.sin(p.a) * p.d]} rotation={p.a * 2} rock="#d2b07a" snow="#ecd6a8" />
       ))}
     </group>
