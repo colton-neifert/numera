@@ -57,10 +57,41 @@ test("open ground grows real blades (no base-only grassHug gate) with capped den
 
 test("night sky draws a textured moon in the shader (no ball mesh) and the moonlight matches it", () => {
   const sky = read("src/game/world3d/lush/sky.tsx");
-  assert.match(sky, /moonDir = normalize\(vec3\(0\.55, 0\.42, -0\.72\)\)/);
+  assert.match(sky, /moonDir = normalize\(vec3\(0\.55, 0\.25, -0\.72\)\)/);
   assert.match(sky, /float seas/);
   const wc = read("src/game/world3d/WorldCanvas.tsx");
-  assert.match(wc, /px \+ 0\.55 \* ml, py \+ 0\.42 \* ml, pz - 0\.72 \* ml/);
+  assert.match(wc, /px \+ 0\.55 \* ml, py \+ 0\.25 \* ml, pz - 0\.72 \* ml/);
   const stars = wc.slice(wc.indexOf("function NightStars"), wc.indexOf("const PUSH_REACH"));
   assert.ok(!/sphereGeometry/.test(stars), "no sphere moon");
+});
+
+test("look pass 3: trees are tapered tubes + alpha leaf cards (no sphere lobes, no cone skirts)", () => {
+  const kit = read("src/game/world3d/lush/treeKit.ts");
+  const trees = read("src/game/world3d/lush/trees.tsx");
+  for (const s of [kit, trees]) {
+    assert.ok(!/SphereGeometry|ConeGeometry|CylinderGeometry/.test(s), "no primitive lobes / skirts / cylinders");
+  }
+  assert.match(kit, /export function leafAtlas/);
+  assert.match(kit, /function leafCrown/);
+  assert.match(kit, /function pineGeo\(seed: number, lite: boolean\)/);
+  assert.match(trees, /alphaTest: 0\.4/);
+  assert.match(trees, /map: leafAtlas\(\)/);
+  assert.match(trees, /vBark\.z < 1\.5/, "procedural bark");
+});
+
+test("look pass 3: cliffs use the layered strata rock (moss on tops only) and boulders at the ridge foot", () => {
+  const r = read("src/game/world3d/rockMat.ts");
+  assert.match(r, /const ROCK_BODY/);
+  assert.equal((r.match(/\+ ROCK_BODY\)/g) ?? []).length, 2, "both rock materials");
+  assert.match(r, /float top = smoothstep\(0\.74, 0\.92, vRockN\.y\)/);
+  assert.ok(!/float damp = /.test(r), "no face moss smudges");
+  assert.match(read("src/game/world3d/ridges.tsx"), /<RidgeFootBoulders \/>/);
+});
+
+test("look pass 3: horizon cumulus heaps in the sky, wood steps on the footbridge, iPad grass recovers", () => {
+  assert.match(read("src/game/world3d/lush/sky.tsx"), /float heaps\(vec3 d, out float lit\)/);
+  assert.match(read("src/game/world3d/field.ts"), /if \(onStreamBridge\(x, z\)\) return "wood";/);
+  const post = read("src/game/world3d/lush/post.tsx");
+  assert.match(post, /fps > 42 && !live\.house && atmo\.grass < 0\.55/);
+  assert.match(read("src/game/world3d/lush/atmo.ts"), /const q = getQuality\(\);\s*live\.quality = q;/, "?quality= drives gfxLevel");
 });

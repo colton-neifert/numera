@@ -1821,7 +1821,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         if (dusk > 0.55) {
           const ml = 140;
           // Look pass 2: moonlight comes from the sky-shader moon (lush/sky.tsx MOON_DIR), low enough to be seen.
-          sun.current.position.set(px + 0.55 * ml, py + 0.42 * ml, pz - 0.72 * ml);
+          sun.current.position.set(px + 0.55 * ml, py + 0.25 * ml, pz - 0.72 * ml); // look pass 3: moon ~15 deg
           sun.current.target.position.set(px, py, pz);
         } else {
           // Low sun behind-left. Snap the shadow volume so the map does not swim.

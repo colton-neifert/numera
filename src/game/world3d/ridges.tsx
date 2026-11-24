@@ -192,6 +192,67 @@ function RidgeRocks() {
 }
 
 /**
+ * Look pass 3 CLIFFS: faceted boulders bedded along the inner foot of the ring cliff (half sunk, mostly inside the
+ * wall so they don't block the walk line), so the wall meets the meadow with fallen rock instead of a clean seam.
+ * Three instanced shapes, a few hundred rocks; fewer on the low tier.
+ */
+function RidgeFootBoulders() {
+  const meshes = useMemo(() => {
+    const low = live.quality !== "high";
+    const items: { x: number; y: number; z: number; s: number; r: number; v: number; t: number }[][] = [[], [], []];
+    const blocked = (a: number) =>
+      OPENINGS.some((o) => Math.abs(angDiff(a, o.a)) < o.half + 0.01) || !!islePassAt(a, 0.01);
+    const STEP = 0.018;
+    let i = 0;
+    for (let a = 0; a < Math.PI * 2; a += STEP, i++) {
+      if (blocked(a)) continue;
+      const h = hash2(i, 41);
+      if (h > (low ? 0.38 : 0.62)) continue;
+      const n = h < 0.12 ? 3 : h < 0.3 ? 2 : 1;
+      for (let k = 0; k < n; k++) {
+        const s = 0.55 + Math.pow(hash2(i, 43 + k), 2) * 1.05;
+        const aa = a + (hash2(i, 47 + k) - 0.5) * STEP * 1.6;
+        const rad = ellipseR(aa, RIDGE_RX, RIDGE_RZ) - RIDGE_THICK - 0.2 + s * 0.45 + k * 0.4;
+        const x = RIDGE_C.x + Math.cos(aa) * rad;
+        const z = RIDGE_C.z + Math.sin(aa) * rad;
+        const v = Math.floor(hash2(i, 51 + k) * 3);
+        items[v]!.push({ x, z, y: heightAt(x, z) - s * 0.28, s, r: hash2(i, 53 + k) * 6.28, v, t: hash2(i, 57 + k) });
+      }
+    }
+    const mat = rockSolidMaterial("#9a8a76", 0.075, 1.15);
+    const o = new THREE.Object3D();
+    const c = new THREE.Color();
+    return items.map((list, v) => {
+      const m = new THREE.InstancedMesh(rockGeo(1, v + 1), mat, Math.max(1, list.length));
+      m.count = list.length;
+      list.forEach((b, j) => {
+        o.position.set(b.x, b.y, b.z);
+        o.rotation.set((b.t - 0.5) * 0.5, b.r, (b.t - 0.5) * 0.3);
+        o.scale.set(b.s * (1 + b.t * 0.3), b.s * (0.75 + b.t * 0.2), b.s);
+        o.updateMatrix();
+        m.setMatrixAt(j, o.matrix);
+        m.setColorAt(j, c.setRGB(0.9 + b.t * 0.2, 0.88 + b.t * 0.18, 0.86 + b.t * 0.16));
+      });
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      m.computeBoundingSphere();
+      m.castShadow = !low;
+      m.receiveShadow = true;
+      m.name = "ridge:footBoulders";
+      return m;
+    });
+  }, []);
+  useLayoutEffect(() => () => meshes.forEach((m) => m.dispose()), [meshes]);
+  return (
+    <group>
+      {meshes.map((m, i) => (
+        <primitive key={i} object={m} />
+      ))}
+    </group>
+  );
+}
+
+/**
  * Run 177 ARCH_ROCK: the arch piers / tunnel walls / lintels were plain boxes (flat faces, straight edges). Each is
  * now a subdivided box pushed by smooth noise into a rough rock slab — same footprint (overlaps keep the passage
  * sealed), no boxy silhouette. Cached by size.
@@ -484,6 +545,7 @@ export function Ridges() {
   return (
     <group>
       <RidgeRocks />
+      <RidgeFootBoulders />
       <HubSigns />
       <LushRiver pts={WEST_BROOK} w={2.6} bank={0.35} />
       <SpringHead pts={WEST_BROOK} half={1.3} bank={0.35} />

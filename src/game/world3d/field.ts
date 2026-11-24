@@ -1506,7 +1506,7 @@ export function footCall(x: number, z: number, world: WorldId, indoor?: boolean)
   if (world === "arena") return Math.hypot(x, z) < 38 ? "dirt" : footKind(x, z, false, false);
   if (world === "meadow") {
     if (onDrawbridge(x, z)) return "wood";
-    if (onStreamBridge(x, z)) return "stone";
+    if (onStreamBridge(x, z)) return "wood"; // Look pass 3: the timber footbridge (footBridge.tsx)
   }
   return footKind(x, z, false, isDungeon(world));
 }

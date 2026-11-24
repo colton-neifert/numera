@@ -68,12 +68,21 @@ export function LushRender() {
         g.cool = 2;
         return;
       }
-      if (atmo.grass > 0.2) {
-        atmo.grass = 0;
+      // Look pass 3: step grass down instead of zeroing it (high: to 0; low/iPad: never below a thin 0.15 floor).
+      if (atmo.grass > (high ? 0.2 : 0.15)) {
+        atmo.grass = high ? 0 : Math.max(0.15, atmo.grass - 0.2);
         g.cool = 1;
       }
     }
-    if (!high) return;
+    if (!high) {
+      // Look pass 3: on low (iPad) grass used to stay gone for good after one slow second. Grow it back in small
+      // steps once frames are smooth again, up to the low-tier share (0.55).
+      if (fps > 42 && !live.house && atmo.grass < 0.55) {
+        atmo.grass = Math.min(0.55, atmo.grass + 0.08);
+        g.cool = 1;
+      }
+      return;
+    }
     const maxDpr = Math.min(1.15, window.devicePixelRatio || 1);
     if (fps < 40) {
       if (g.dpr > 1) {

@@ -10,6 +10,7 @@ import { sfx } from "../audio";
 import { secretFound } from "./discovery";
 import { consumeTalkOrSpare } from "../input";
 import { FootBridge } from "./footBridge";
+import { LushTree } from "./lush/trees";
 
 /**
  * Brief 9/Run 33: Sun Meadow landmarks you can steer by from far off, and one clued secret.
@@ -103,35 +104,11 @@ export function collideLandmarks(nx: number, nz: number): { x: number; z: number
   return hit ? { x, z } : null;
 }
 
+/** Look pass 3: the lone hill tree is a big painterly oak (leaf-card canopy, flared trunk) instead of a cylinder
+ *  under three faceted icosahedron crowns. Same spot and trunk width (~0.95 m at the foot). */
 function LoneTree() {
   const y = useMemo(() => heightAt(LONE_TREE.x, LONE_TREE.z), []);
-  const bark = lamb("#5a3a20");
-  const leaf = lamb("#3e7d2c");
-  const leaf2 = lamb("#55993a");
-  return (
-    <group position={[LONE_TREE.x, y - 0.2, LONE_TREE.z]}>
-      <mesh position={[0, 3.2, 0]} castShadow>
-        <cylinderGeometry args={[0.55, 0.95, 6.4, 7]} />
-        {bark}
-      </mesh>
-      <mesh position={[1.3, 5.6, 0.3]} rotation={[0, 0, -0.8]}>
-        <cylinderGeometry args={[0.22, 0.38, 3, 6]} />
-        {bark}
-      </mesh>
-      <mesh position={[0, 9, 0]} castShadow>
-        <icosahedronGeometry args={[5.2, 0]} />
-        {leaf}
-      </mesh>
-      <mesh position={[3.4, 7.6, 1.2]} castShadow>
-        <icosahedronGeometry args={[3.2, 0]} />
-        {leaf2}
-      </mesh>
-      <mesh position={[-3, 7.9, -1.4]} castShadow>
-        <icosahedronGeometry args={[3, 0]} />
-        {leaf2}
-      </mesh>
-    </group>
-  );
+  return <LushTree kind="oak" variant={2} scale={2.3} position={[LONE_TREE.x, y - 0.25, LONE_TREE.z]} rotation={[0, 0.7, 0]} />;
 }
 
 function RuinTower() {

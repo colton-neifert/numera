@@ -57,7 +57,7 @@ const FRAG_NIGHT = /* glsl */ `
       sky += sc3 * star * (L == 0 ? 1.1 : 0.5) * (1.0 + band * 0.6);
     }
     // The moon: a big disc (~3.4 deg) with darker seas, limb darkening, a soft wide glow and a tight bright halo.
-    vec3 moonDir = normalize(vec3(0.55, 0.42, -0.72)); // MOON_DIR (WorldCanvas night key)
+    vec3 moonDir = normalize(vec3(0.55, 0.25, -0.72)); // MOON_DIR (WorldCanvas night key); look pass 3: ~15 deg up so it sits in frame
     float md = dot(d, moonDir);
     float R = 0.0295;
     vec3 mx = normalize(cross(moonDir, vec3(0.0, 1.0, 0.0)));
@@ -95,11 +95,37 @@ const CLOUDS = (oct: number) => /* glsl */ `
   float clouds(vec2 p){
     float base = fbm(p * 0.32 + vec2(uTime * 0.005, 0.0));
     float detail = fbm(p * 1.35 - vec2(uTime * 0.009, uTime * 0.003));
-    return smoothstep(0.46, 0.78, base * 0.85 + detail * 0.3);
+    return smoothstep(0.43, 0.74, base * 0.85 + detail * 0.3);
+  }
+  // Look pass 3: a ring of big cumulus heaps standing on the horizon (flat grey bases, sunlit billowing tops), so
+  // clouds show in ordinary third-person frames that only see the lowest ~20 degrees of sky.
+  float heaps(vec3 d, out float lit){
+    float e = d.y;
+    vec2 ring = normalize(d.xz + 1e-4);
+    float big = fbm(ring * 2.4 + vec2(uTime * 0.0015, 5.0));
+    float h = max(0.0, big - 0.36) * 0.9;
+    float base = 0.07 + 0.04 * noise(ring * 6.0 + 3.0);
+    float rough = fbm(vec2(ring.x * 21.0 + ring.y * 9.0, e * 46.0) + ring * 11.0);
+    float top = base + h * (0.7 + 0.6 * rough);
+    float c = smoothstep(0.0, 0.01, top - e) * smoothstep(base - 0.006, base + 0.012, e) * smoothstep(0.0, 0.02, h);
+    lit = clamp((e - base) / max(0.012, top - base), 0.0, 1.0);
+    return c;
   }
   vec3 cloudDeck(vec3 sky, vec3 d, float sd){
+    float nightK = 1.0 - smoothstep(0.2, 0.55, uDusk);
+    if (d.y > 0.02 && d.y < 0.5) {
+      float hl;
+      float hc = heaps(d, hl);
+      if (hc > 0.001) {
+        vec3 hs = mix(uShade, vec3(0.6, 0.66, 0.78), 0.5 * (1.0 - uGlow));
+        vec3 hcc = mix(hs, uCloud * 1.06, smoothstep(0.05, 0.85, hl));
+        hcc += uSunColor * pow(sd, 3.0) * 0.45 * hl;
+        hcc = mix(hcc, uHorizon, 0.3);
+        sky = mix(sky, hcc, hc * 0.95 * nightK);
+      }
+    }
     if (d.y <= 0.015) return sky;
-    vec2 cp = d.xz / (d.y + 0.12) * 1.25;
+    vec2 cp = d.xz / (d.y + 0.12) * 0.85;
     float c = clouds(cp);
     if (c <= 0.001) return sky;
     vec2 toSun = normalize(uSunDir.xz + 0.0001) * 0.3;
@@ -109,8 +135,8 @@ const CLOUDS = (oct: number) => /* glsl */ `
     cc += uSunColor * pow(sd, 4.0) * 0.5 * lit;
     // Aerial perspective: low clouds melt into the horizon haze.
     float far = 1.0 - smoothstep(0.02, 0.35, d.y);
-    cc = mix(cc, uHorizon, far * 0.55);
-    float horizonFade = smoothstep(0.015, 0.14, d.y);
+    cc = mix(cc, uHorizon, far * 0.4);
+    float horizonFade = smoothstep(0.02, 0.1, d.y);
     float nightCut = 1.0 - smoothstep(0.2, 0.55, uDusk);
     return mix(sky, cc, c * horizonFade * 0.92 * nightCut);
   }
