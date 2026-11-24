@@ -1,0 +1,446 @@
+/**
+ * Island Plan Phase 1 (Run 275): the seamless island prototype. PURE MATH ONLY — no three.js, no React, no imports
+ * from field.ts (field imports this), so node tests can load it on its own.
+ *
+ * Everything here is behind ISLAND_ON. With the flag off (the default, and always in node / tests) nothing calls
+ * islandHeight and the live game is byte-for-byte the old Field.
+ *
+ * Turn it on:  ?island=1  (remembered in localStorage "numera.island"; ?island=0 turns it off again).
+ * Jump to a spot for a look: ?island=1&isle=beach | canyon | windcliff | peak | pines | dry | tallgrass | lookout
+ *
+ * Layout (+Z is north). The heartland (Oakstead, the castle, the Far Tower) is never touched: inside CORE_IN the
+ * old ground is returned unchanged, and it blends to the island shape by CORE_OUT.
+ *   north        : a mountain spine, peaks 150-205 m, rocky, snow on the very tops, two lookout shelves
+ *   north-east   : a high mesa cut by a stepped grand canyon that runs out to the east coast
+ *   NE, near home: the Wind Cliff, a sheer 58 m butte reserved for the Skybelt workshop quest
+ *   west / NW    : pine forests and pine highlands
+ *   east / SE    : dry badlands with flat-topped mesas
+ *   south-west   : tall-grass plains with soft wind hills
+ *   all round    : a wide sand beach sloping into a calm shallow sea
+ */
+
+function readFlag(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const v = new URLSearchParams(window.location.search).get("island");
+    if (v === "1") {
+      window.localStorage.setItem("numera.island", "1");
+      return true;
+    }
+    if (v === "0") {
+      window.localStorage.removeItem("numera.island");
+      return false;
+    }
+    return window.localStorage.getItem("numera.island") === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Read once at load. Off by default. */
+export const ISLAND_ON: boolean = readFlag();
+
+/** Sea level for the island ocean. Well under the heartland floor (the village sits at 5.4). */
+export const SEA_Y = -2.2;
+
+/** Island centre and half-size (m). About 3.2 km east-west, 3 km north-south. */
+export const ISLE = { x: 0, z: -20, rx: 1620, rz: 1500 };
+
+/** The heartland keep-out: untouched inside CORE_IN, fully island by CORE_OUT (distance from the Field centre). */
+export const CORE = { x: 0, z: -8 };
+export const CORE_IN = 560;
+export const CORE_OUT = 700;
+
+/**
+ * Reserved for Phase 4: the Workshop on the Wind Cliff (Skybelt quest). A tall prow at the south end of the
+ * north-east mesa: flat top (the workshop goes here), a sheer ~65 m south face toward Oakstead (the climb), and it
+ * joins the mesa behind it. Nothing is built on it yet.
+ */
+export const WIND_CLIFF = { x: 520, z: 540, top: 74, rIn: 30, rOut: 41 };
+/** The "kind way" up onto the mesa: a long ramp from the dry land in the east (no climbing needed). */
+export const MESA_RAMP = { ax: 1060, az: 110, bx: 905, bz: 335, half: 7 };
+
+const MOUNT_SPINE: [number, number][] = [
+  [-940, 800],
+  [-440, 1000],
+  [40, 1080],
+  [460, 1000],
+  [840, 800],
+];
+const PEAKS: [number, number, number, number][] = [
+  // x, z, height, radius
+  [-440, 1010, 188, 300],
+  [40, 1090, 205, 320],
+  [470, 1010, 176, 290],
+  [-880, 830, 146, 260],
+  [830, 810, 150, 250],
+];
+/** Lookout shelves: flat stone ledges with a view back to the Far Tower. y is solved lazily. */
+export const LOOKOUTS: { id: string; x: number; z: number; r: number }[] = [
+  { id: "spine", x: -170, z: 905, r: 11 },
+  { id: "rim", x: 820, z: 640, r: 10 },
+  { id: "pinehigh", x: -980, z: 420, r: 10 },
+];
+export const CANYON_RUN: [number, number][] = [
+  [380, 840],
+  [700, 600],
+  [1000, 440],
+  [1300, 330],
+  [1700, 270],
+];
+const MESAS: [number, number, number, number, number][] = [
+  // x, z, rIn, rOut, h  (dry badlands)
+  [900, -300, 62, 76, 32],
+  [1180, -560, 82, 98, 42],
+  [990, -790, 50, 61, 26],
+  [1320, -230, 44, 54, 24],
+];
+
+function sstep(a: number, b: number, v: number) {
+  const u = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+}
+
+function hash2(ix: number, iz: number) {
+  let h = (ix * 374761393 + iz * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+/** Smooth value noise, 0..1. */
+export function vnoise(x: number, z: number) {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz);
+  const b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1);
+  const d = hash2(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+
+function fbm(x: number, z: number) {
+  return vnoise(x, z) * 0.55 + vnoise(x * 2.03 + 17, z * 2.03 - 9) * 0.3 + vnoise(x * 4.1 - 31, z * 4.1 + 5) * 0.15;
+}
+
+/** Distance to a polyline, plus how far along it (0..1) the nearest point is. */
+function polyDist(x: number, z: number, pts: [number, number][]) {
+  let best = Infinity;
+  let along = 0;
+  let total = 0;
+  const lens: number[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const l = Math.hypot(pts[i + 1]![0] - pts[i]![0], pts[i + 1]![1] - pts[i]![1]);
+    lens.push(l);
+    total += l;
+  }
+  let acc = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i]!;
+    const b = pts[i + 1]!;
+    const vx = b[0] - a[0];
+    const vz = b[1] - a[1];
+    const l2 = vx * vx + vz * vz || 1;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / l2));
+    const d = Math.hypot(x - (a[0] + vx * t), z - (a[1] + vz * t));
+    if (d < best) {
+      best = d;
+      along = (acc + t * lens[i]!) / total;
+    }
+    acc += lens[i]!;
+  }
+  return { d: best, along };
+}
+
+/** 0 at the island centre, 1 on the (wavy) coastline, > 1 out at sea. */
+export function coastQ(x: number, z: number) {
+  const dx = (x - ISLE.x) / ISLE.rx;
+  const dz = (z - ISLE.z) / ISLE.rz;
+  const a = Math.atan2(dz, dx);
+  const wob = 1 + 0.07 * Math.sin(3 * a + 0.4) + 0.05 * Math.cos(5 * a + 1.3) + 0.03 * Math.sin(9 * a + 2.1) + 0.016 * Math.sin(17 * a + 0.7);
+  return Math.hypot(dx, dz) / wob;
+}
+
+/** 1 deep in the heartland (old ground kept), 0 out on the new island. */
+export function coreKeep(x: number, z: number) {
+  const d = Math.hypot(x - CORE.x, z - CORE.z);
+  return 1 - sstep(CORE_IN, CORE_OUT, d);
+}
+
+/** Biome weights, 0..1 each (they overlap softly). */
+export type IsleBiome = { pine: number; dry: number; tall: number; mount: number; mesa: number; spineD: number; canyon: { d: number; along: number } };
+export function islandBiome(x: number, z: number): IsleBiome {
+  const w = (cx: number, cz: number, r: number) => 1 - sstep(r * 0.55, r, Math.hypot(x - cx, z - cz));
+  const pine = Math.max(w(-1060, -120, 620), w(-920, 460, 520), w(-560, 760, 360) * 0.85);
+  const dry = Math.max(w(1060, -480, 640), w(640, -980, 380) * 0.8);
+  const tall = Math.max(w(-880, -860, 560), w(-300, -1080, 380) * 0.9);
+  const sp = polyDist(x, z, MOUNT_SPINE).d;
+  const mount = 1 - sstep(220, 420, sp);
+  const canyon = polyDist(x, z, CANYON_RUN);
+  const cd = canyon.d + (vnoise(x * 0.02, z * 0.02) - 0.5) * 34;
+  const mesa = 1 - sstep(180, 196, cd);
+  return { pine, dry, tall, mount, mesa, spineD: sp, canyon };
+}
+
+/** The canyon: 1 on the river floor, 0 up on the rims. Also gives the floor's height. */
+export function canyonCut(x: number, z: number, pd?: { d: number; along: number }) {
+  const { d, along } = pd ?? polyDist(x, z, CANYON_RUN);
+  const wob = Math.sin(along * 37) * 5 + Math.sin(along * 91 + 1.2) * 2.5;
+  const dd = Math.max(0, d + wob);
+  const floor = 22 - along * (22 - (SEA_Y - 0.6));
+  // Stepped walls: three tall risers with narrow shelves between, so it reads as a real canyon, not a V.
+  const f = sstep(22, 84, dd);
+  const k = f * 3;
+  const step = Math.floor(Math.min(2.999, k));
+  const frac = k - step;
+  const terr = (step + sstep(0.35, 0.95, frac)) / 3;
+  return { open: 1 - terr, floor, d: dd };
+}
+
+let lookY: number[] | null = null;
+function lookoutY(i: number) {
+  if (!lookY) {
+    lookY = LOOKOUTS.map((l) => islandMacroRaw(l.x, l.z));
+  }
+  return lookY[i]!;
+}
+
+/** The island's own ground (before blending into the heartland). */
+function islandMacroRaw(x: number, z: number): number {
+  const q = coastQ(x, z);
+  const b = islandBiome(x, z);
+  // Rolling base.
+  let y =
+    7.6 +
+    Math.sin(x * 0.0041 + 1.1) * Math.cos(z * 0.0037 - 0.4) * 3.4 +
+    Math.sin(x * 0.011 - z * 0.009) * 1.9 +
+    Math.sin(x * 0.027 + z * 0.021 + 0.8) * 0.9;
+  // Tall-grass plains: soft long wind hills.
+  y += b.tall * (Math.sin(x * 0.012 + z * 0.004) * 3.2 + 2.0);
+  // Pine forests and highlands: hillier.
+  y += b.pine * (fbm(x * 0.006, z * 0.006) * 26 + Math.max(0, z - 100) * 0.035);
+  // Dry badlands: flat, cracked, a little low, with steep mesas.
+  y -= b.dry * 0.6;
+  for (const [mx, mz, rIn, rOut, h] of MESAS) {
+    const d = Math.hypot(x - mx, z - mz) * (1 + 0.08 * Math.sin(Math.atan2(z - mz, x - mx) * 5 + mx));
+    if (d < rOut) y += h * (d <= rIn ? 1 : sstep(0, 1, 1 - (d - rIn) / (rOut - rIn)));
+  }
+  // Mountains: a ridged spine and sharp peaks, rough rock.
+  if (b.mount > 0) {
+    const sp = b.spineD;
+    const spine = Math.pow(Math.max(0, 1 - sp / 420), 1.6) * 84;
+    let peak = 0;
+    for (const [px, pz, h, r] of PEAKS) {
+      const d = Math.hypot(x - px, z - pz);
+      if (d < r) peak = Math.max(peak, Math.pow(1 - d / r, 1.45) * h);
+    }
+    const rough = (1 - Math.abs(fbm(x * 0.012, z * 0.012) * 2 - 1)) * 18;
+    y += Math.max(spine, peak) + rough * sstep(0, 0.4, b.mount);
+  }
+  // North-east mesa and the grand canyon cut into it.
+  if (b.mesa > 0) {
+    const c = canyonCut(x, z, b.canyon);
+    const mesaTop = 62 + fbm(x * 0.01, z * 0.01) * 6;
+    // Two tall risers with a shelf between: a real cliff wall, not a smooth hill.
+    const t = b.mesa;
+    const stepT = t < 0.5 ? sstep(0, 0.5, t) * 0.45 : 0.45 + sstep(0.5, 1, t) * 0.55;
+    const top = Math.max(y, y + (mesaTop - y) * stepT);
+    y = top + (c.floor - top) * c.open;
+  }
+  // The Wind Cliff: a sheer butte, flat on top, close enough to see from the north Field.
+  {
+    const W = WIND_CLIFF;
+    const a = Math.atan2(z - W.z, x - W.x);
+    const d = Math.hypot(x - W.x, z - W.z) * (1 + 0.06 * Math.sin(a * 4 + 0.9) + 0.03 * Math.sin(a * 9));
+    // Sheer all round (the south face toward Oakstead is the climbing wall); the north side meets the mesa.
+    if (d < W.rOut) {
+      const u = d <= W.rIn ? 1 : 1 - (d - W.rIn) / (W.rOut - W.rIn);
+      y = Math.max(y, y + (W.top - y) * Math.pow(Math.max(0, u), 0.3));
+    }
+  }
+  // The ramp up onto the mesa from the east (an embankment with a walkable top).
+  {
+    const R = MESA_RAMP;
+    const vx = R.bx - R.ax;
+    const vz = R.bz - R.az;
+    const l2 = vx * vx + vz * vz;
+    const t = Math.max(0, Math.min(1, ((x - R.ax) * vx + (z - R.az) * vz) / l2));
+    const d = Math.hypot(x - (R.ax + vx * t), z - (R.az + vz * t));
+    if (d < R.half + 40) {
+      const deck = 7 + t * 58;
+      // Fill below the deck (an embankment with 1:1 sides), and cut a notch where the mesa edge stands higher.
+      const side = d <= R.half ? 1 : 1 - (d - R.half) / 40;
+      const want = deck - (1 - side) * 40 * 0.9;
+      if (want > y) y = want;
+      const cut = 1 - sstep(R.half, R.half + 5, d);
+      if (cut > 0 && y > deck) y += (deck - y) * cut;
+    }
+  }
+  // Lookout shelves: flatten a little ledge at its own height.
+  for (let i = 0; i < LOOKOUTS.length; i++) {
+    const L = LOOKOUTS[i]!;
+    const d = Math.hypot(x - L.x, z - L.z);
+    if (d < L.r * 1.8 && lookY) {
+      const t = 1 - sstep(L.r, L.r * 1.8, d);
+      y += (lookY[i]! - y) * t;
+    }
+  }
+  // Coast: inland ground eases down to a wide gentle beach, then a shallow shelf into the sea.
+  const beachTop = SEA_Y + 2.1;
+  if (q > 0.86) {
+    const t = sstep(0.86, 0.955, q);
+    y += (beachTop - y) * t;
+  }
+  if (q > 0.955) {
+    const t = Math.min(1, (q - 0.955) / 0.045);
+    y = beachTop + (SEA_Y - 0.35 - beachTop) * t;
+  }
+  if (q > 1) {
+    y = SEA_Y - 0.35 - (q - 1) * 1500 * 0.045;
+    y = Math.max(y, SEA_Y - 36);
+  }
+  return y;
+}
+
+/** Island ground at (x, z), with lookout ledges. */
+export function islandMacro(x: number, z: number) {
+  if (!lookY) for (let i = 0; i < LOOKOUTS.length; i++) lookoutY(i);
+  return islandMacroRaw(x, z);
+}
+
+/**
+ * The hook field.ts calls (only when ISLAND_ON). `y` is the old ground; inside the heartland it is returned
+ * unchanged, outside it becomes the island.
+ */
+export function islandHeight(x: number, z: number, y: number) {
+  const keep = coreKeep(x, z);
+  if (keep >= 1) return y;
+  const m = islandMacro(x, z);
+  return m + (y - m) * keep;
+}
+
+/** Where a lookout shelf stands (for markers / the camera). */
+export function lookoutAt(id: string) {
+  const i = LOOKOUTS.findIndex((l) => l.id === id);
+  if (i < 0) return null;
+  return { ...LOOKOUTS[i]!, y: lookoutY(i) };
+}
+
+/** Debug spawn spots for ?isle= (looking at the island). yaw 0 faces -Z (south). */
+export const ISLE_SPOTS: Record<string, { x: number; z: number; yaw: number }> = {
+  beach: { x: -40, z: -1335, yaw: Math.PI },
+  canyon: { x: 1000, z: 520, yaw: -2.3 },
+  windcliff: { x: 470, z: 520, yaw: Math.PI * 0.95 },
+  peak: { x: 40, z: 1090, yaw: 0 },
+  lookout: { x: -170, z: 905, yaw: 0.2 },
+  pines: { x: -1000, z: -100, yaw: 0.6 },
+  dry: { x: 900, z: -420, yaw: -2.6 },
+  tallgrass: { x: -820, z: -820, yaw: 2.4 },
+  rim: { x: 820, z: 640, yaw: -2.0 },
+};
+
+/**
+ * Island walking rules (prototype): no walking straight up a cliff face, and no walking out into deep sea.
+ * Returns a replacement target, or null if the step is fine. Only outside the heartland.
+ */
+export function islandStep(fx: number, fz: number, tx: number, tz: number, ground: (x: number, z: number) => number, airborne: boolean) {
+  if (coreKeep(tx, tz) > 0.5) return null;
+  const ok = (x: number, z: number) => {
+    const h = ground(x, z);
+    if (h < SEA_Y - 1.05) return false;
+    if (airborne) return true;
+    const s = Math.hypot(x - fx, z - fz);
+    const rise = h - ground(fx, fz);
+    // About 58 degrees: steep hills are fine, cliff faces are not.
+    return rise <= s * 1.6 + 0.03;
+  };
+  if (ok(tx, tz)) return null;
+  if (ok(tx, fz)) return { x: tx, z: fz };
+  if (ok(fx, tz)) return { x: fx, z: tz };
+  return { x: fx, z: fz };
+}
+
+/** Pine spots for the island forests: a jittered grid, thinned by biome, slope, beach and core. */
+export function islandPines(ground: (x: number, z: number) => number, lite: boolean) {
+  const out: { x: number; z: number; s: number; seed: number }[] = [];
+  const step = lite ? 17 : 13;
+  for (let gz = -1400; gz <= 1300; gz += step) {
+    for (let gx = -1650; gx <= 1650; gx += step) {
+      const ix = Math.round(gx / step);
+      const iz = Math.round(gz / step);
+      const x = gx + (hash2(ix, iz) - 0.5) * step * 0.9;
+      const z = gz + (hash2(iz + 7, ix - 3) - 0.5) * step * 0.9;
+      if (coreKeep(x, z) > 0.02) continue;
+      const q = coastQ(x, z);
+      if (q > 0.9) continue;
+      const b = islandBiome(x, z);
+      // Pines in the forests, a scatter up the mountain flanks, none on the dry land or in the canyon.
+      let want = b.pine * (0.35 + 0.65 * sstep(0.35, 0.62, vnoise(x * 0.012, z * 0.012)));
+      want = Math.max(want, b.mount * 0.28 * sstep(0.5, 0.7, vnoise(x * 0.02 + 4, z * 0.02)));
+      want *= 1 - b.dry;
+      want *= 1 - b.mesa * 0.85;
+      if (hash2(ix * 3 + 1, iz * 5 - 2) > want) continue;
+      const h = ground(x, z);
+      if (h < SEA_Y + 2.6 || h > 150) continue;
+      const sl = Math.abs(ground(x + 2, z) - ground(x - 2, z)) + Math.abs(ground(x, z + 2) - ground(x, z - 2));
+      if (sl > 3.2) continue;
+      if (Math.hypot(x - WIND_CLIFF.x, z - WIND_CLIFF.z) < WIND_CLIFF.rOut + 8) continue;
+      out.push({ x, z, s: 1.05 + hash2(ix - 9, iz + 4) * 0.75, seed: ix * 131 + iz * 17 });
+    }
+  }
+  return out;
+}
+
+/**
+ * Ground paint for the island (terrain vertex colours). Returns how much of each look to lay over the grass:
+ * sand on the beach, dry earth on the badlands, rock on steep faces and high peaks, snow on the very tops,
+ * dark needle-floor under the pines, gold-green in the tall-grass plains.
+ */
+export function islandPaint(x: number, z: number, y: number, slope: number) {
+  const keep = coreKeep(x, z);
+  if (keep >= 1) return null;
+  const k = 1 - keep;
+  const b = islandBiome(x, z);
+  const n = vnoise(x * 0.05, z * 0.05);
+  const sand = (1 - sstep(SEA_Y + 2.4, SEA_Y + 3.6 + n * 0.8, y)) * sstep(0.8, 0.9, coastQ(x, z));
+  const wet = 1 - sstep(SEA_Y - 0.2, SEA_Y + 0.5, y);
+  const rock = Math.max(sstep(0.7, 1.3, slope), b.mount * sstep(70, 120, y + n * 14), b.mesa * sstep(0.45, 0.9, slope));
+  const snow = sstep(160, 180, y + n * 10) * (slope < 1.1 ? 1 : 0.3);
+  const canyon = canyonCut(x, z, b.canyon);
+  const floor = b.mesa * canyon.open * (1 - sand);
+  return {
+    k,
+    sand: sand * k,
+    wet: wet * k,
+    rock: rock * k,
+    snow: snow * k,
+    dry: Math.max(b.dry, floor * 0.7, b.mesa * 0.4) * k,
+    pine: b.pine * k,
+    tall: b.tall * k,
+  };
+}
+
+/** How much grass grows here, 0..1 (the beach, rock, snow and dry land stay bare). */
+export function islandLush(x: number, z: number, y: number) {
+  const keep = coreKeep(x, z);
+  if (keep >= 1) return 1;
+  const b = islandBiome(x, z);
+  let m = 1;
+  m -= (1 - sstep(SEA_Y + 2.6, SEA_Y + 4, y)) * 0.98;
+  m -= b.dry * 0.75;
+  m -= sstep(90, 130, y) * 0.8;
+  return keep + (1 - keep) * Math.max(0, m);
+}
+
+/** Tall grass: 0..1 how thick the knee-high grass stands here (the tall-grass plains, in soft patches). */
+export function islandTallU(x: number, z: number, y: number) {
+  if (coreKeep(x, z) > 0.05) return 0;
+  const b = islandBiome(x, z);
+  if (b.tall < 0.05) return 0;
+  if (y < SEA_Y + 3.2) return 0;
+  const patch = sstep(0.3, 0.55, vnoise(x * 0.03 + 11, z * 0.03 - 4));
+  return b.tall * patch * (1 - b.dry);
+}

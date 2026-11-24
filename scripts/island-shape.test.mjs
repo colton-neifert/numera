@@ -1,0 +1,118 @@
+// Run 275 Island Plan Phase 1: the island prototype's pure shape math (flag off by default; heartland untouched).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import ts from "typescript";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const dir = mkdtempSync(join(tmpdir(), "island-"));
+const js = ts.transpileModule(readFileSync("src/game/world3d/island/islandShape.ts", "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+writeFileSync(join(dir, "islandShape.mjs"), js);
+const I = await import(pathToFileURL(join(dir, "islandShape.mjs")).href);
+const H = (x, z, old = 4) => I.islandHeight(x, z, old);
+
+test("flag is off by default (no window: node, tests, SSR)", () => {
+  assert.equal(I.ISLAND_ON, false);
+});
+
+test("field.ts only bumps the terrain revision when the flag is on", () => {
+  const src = readFileSync("src/game/world3d/field.ts", "utf8");
+  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1000 : 0\);/);
+  assert.match(src, /if \(ISLAND_ON\) y = islandHeight\(/);
+});
+
+test("the heartland keeps its old ground exactly (Oakstead, castle, Far Tower)", () => {
+  for (const [x, z] of [[0, -108], [0, 96], [-40, -24], [-104, -176], [250, -8], [-248, 310], [258, -120]]) {
+    for (const old of [-3, 0, 5.4, 17.4, 40]) assert.equal(H(x, z, old), old, `${x},${z}`);
+  }
+});
+
+test("there is a real coast: beach sand above the sea, then sea all round", () => {
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * Math.PI * 2;
+    let r = 700;
+    while (I.coastQ(I.ISLE.x + Math.cos(a) * r, I.ISLE.z + Math.sin(a) * r) < 1) r += 4;
+    const x = I.ISLE.x + Math.cos(a) * r;
+    const z = I.ISLE.z + Math.sin(a) * r;
+    assert.ok(H(x + Math.cos(a) * 120, z + Math.sin(a) * 120) < I.SEA_Y - 3, `sea past the coast at angle ${k}`);
+    assert.ok(H(x - Math.cos(a) * 90, z - Math.sin(a) * 90) > I.SEA_Y, `land inside the coast at angle ${k}`);
+    assert.ok(r > 1200 && r < 1900, `island radius ${r} at angle ${k}`);
+  }
+});
+
+test("no inland sea: open land inside the coast never dips under sea level (outside the canyon mouth)", () => {
+  for (let z = -1300; z <= 1100; z += 37) {
+    for (let x = -1300; x <= 1300; x += 37) {
+      if (I.coastQ(x, z) > 0.9 || I.canyonCut(x, z).d < 90) continue;
+      assert.ok(H(x, z) > I.SEA_Y + 0.5, `${x},${z} = ${H(x, z)}`);
+    }
+  }
+});
+
+test("big verticality: mountains past 150 m, a deep canyon, a tall Wind Cliff", () => {
+  const peak = Math.max(...[[40, 1090], [-440, 1010], [470, 1010]].map(([x, z]) => H(x, z)));
+  assert.ok(peak > 150, `peak ${peak}`);
+  const rim = H(820, 640);
+  const floor = H(1000, 440);
+  assert.ok(rim - floor > 40, `canyon depth ${rim - floor}`);
+  const W = I.WIND_CLIFF;
+  assert.ok(Math.abs(H(W.x, W.z) - W.top) < 0.5, "workshop top is flat at its height");
+  assert.ok(H(W.x, W.z) - H(W.x, W.z - 75) > 50, "sheer south face above the plain");
+  // Far Tower stays the tall thing at home: no peak within 700 m of it.
+  for (let a = 0; a < 6.28; a += 0.2) assert.ok(H(-40 + Math.cos(a) * 700, -24 + Math.sin(a) * 700) < 90);
+});
+
+test("the mesa has a walkable ramp (kind way) and lookouts are flat ledges", () => {
+  const R = I.MESA_RAMP;
+  let prev = H(R.ax, R.az);
+  for (let t = 0.05; t <= 1.0001; t += 0.05) {
+    const x = R.ax + (R.bx - R.ax) * t;
+    const z = R.az + (R.bz - R.az) * t;
+    const h = H(x, z);
+    const run = Math.hypot(R.bx - R.ax, R.bz - R.az) * 0.05;
+    assert.ok(h - prev < run * 1.2, `ramp too steep at t=${t.toFixed(2)}`);
+    prev = h;
+  }
+  assert.ok(prev > 55, "ramp reaches the mesa top");
+  for (const L of I.LOOKOUTS) {
+    const c = H(L.x, L.z);
+    for (const [dx, dz] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) assert.ok(Math.abs(H(L.x + dx, L.z + dz) - c) < 0.6, L.id);
+  }
+});
+
+test("walking rules: no straight up a cliff, no walking into deep sea, slopes and the core are free", () => {
+  const ground = (x, z) => H(x, z);
+  const W = I.WIND_CLIFF;
+  // At the foot of the south face, stepping into the wall is blocked.
+  let z = W.z - 80;
+  while (ground(W.x, z + 0.3) - ground(W.x, z) < 0.6) z += 0.1;
+  assert.deepEqual(I.islandStep(W.x, z, W.x, z + 0.3, ground, false), { x: W.x, z });
+  // In the air (a jump or a fall) the rise rule does not apply.
+  assert.equal(I.islandStep(W.x, z, W.x, z + 0.3, ground, true), null);
+  // Far out at sea is refused.
+  assert.ok(I.islandStep(0, -1700, 0, -1760, ground, false));
+  // Gentle ground is fine.
+  assert.equal(I.islandStep(-800, -800, -800.2, -800.1, ground, false), null);
+  // The heartland is never touched.
+  assert.equal(I.islandStep(0, -100, 0, -100.3, () => 999, false), null);
+});
+
+test("pines and tall grass land where they belong", () => {
+  const ground = (x, z) => H(x, z);
+  const lite = I.islandPines(ground, true);
+  const full = I.islandPines(ground, false);
+  assert.ok(full.length > 2500 && full.length < 7000, `pines ${full.length}`);
+  assert.ok(lite.length < full.length * 0.75, "the iPad tier plants fewer");
+  for (const p of full) {
+    assert.ok(I.coreKeep(p.x, p.z) <= 0.02, "no island pine in the heartland");
+    assert.ok(ground(p.x, p.z) > I.SEA_Y + 2.5, "no pine on the beach");
+  }
+  let tall = 0;
+  for (let x = -1000; x < -700; x += 5) for (let z = -1000; z < -700; z += 5) if (I.islandTallU(x, z, ground(x, z)) > 0.2) tall++;
+  assert.ok(tall > 300, `tall grass cells ${tall}`);
+  assert.equal(I.islandTallU(0, -108, 5), 0);
+});
