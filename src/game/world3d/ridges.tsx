@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Mountain } from "./mountain";
+import { StaticMerge } from "./staticMerge";
 import { ISLAND_ON } from "./island/islandShape";
 import { heightAt } from "./field";
 import { live } from "./live";
@@ -447,13 +448,19 @@ export function Ridges() {
       <LushRiver pts={WEST_BROOK} w={2.6} bank={0.35} />
       <SpringHead pts={WEST_BROOK} half={1.3} bank={0.35} />
       <SpringHead pts={WEST_BROOK} half={1.3} bank={0.35} sink />
+      {/* Run 278 (iPad): each arch / rockfall is ~25 static rock pieces; bake each into a few draw calls
+          (StaticMerge: same look, one mesh per material setup), so a view along the ridge stops costing ~400 calls. */}
       {OPENINGS.map((o) => (
-        <Arch key={o.id} o={o} r={ellipseR(o.a, RIDGE_RX, RIDGE_RZ)} />
+        <StaticMerge key={o.id}>
+          <Arch o={o} r={ellipseR(o.a, RIDGE_RX, RIDGE_RZ)} />
+        </StaticMerge>
       ))}
       {/* Run 116: cave openings lead into the hidden west (no rockfall). Run 177 FIELD_HUB: north/east/south/west
           fade-load real areas, so their rockfall dead-ends are gone too. */}
       {OPENINGS.filter((o) => o.kind !== "cave" && !HUB_EXIT_IDS.has(o.id)).map((o) => (
-        <Rockfall key={`r${o.id}`} o={o} />
+        <StaticMerge key={`r${o.id}`}>
+          <Rockfall o={o} />
+        </StaticMerge>
       ))}
       {/* Island Plan Phase 1: the real island's mountains replace these painted backdrop peaks when the flag is on. */}
       {!ISLAND_ON && BACKDROP.map((p) => (
