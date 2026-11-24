@@ -327,9 +327,12 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "castle",
     name: "Castle Road",
+    walkOut: true,
     halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
+      // Flag off only: the fade landed back inside the Field at the Oakstead Field south gate.
+      // With the island on, you just walk out the southwest cut (no hop).
       hubSurfaceFrom.id = "castle";
       noteLastExit(fieldHome("castle"));
       sfx.wind();

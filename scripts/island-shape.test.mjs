@@ -166,13 +166,14 @@ test("Phase 2 island passes: clear of every hub opening (with the saddle ramp), 
 test("Phase 2 walk-out cuts: same-ground hub places walk out with the flag on; realms and flag-off still fade", () => {
   const src = readFileSync("src/game/world3d/fieldHub.ts", "utf8");
   const walk = [...src.matchAll(/id: "(\w+)",\n    name: "[^"]+",\n    walkOut: true,/g)].map((m) => m[1]).sort();
-  assert.deepEqual(walk, ["dunes", "deer", "lake", "north", "secret", "west"].sort());
+  assert.deepEqual(walk, ["castle", "dunes", "deer", "lake", "north", "secret", "west"].sort());
   // Realm exits (separate pockets) never walk out.
-  for (const id of ["east", "south", "ne", "nw", "se", "castle"]) assert.ok(!walk.includes(id), id);
+  for (const id of ["east", "south", "ne", "nw", "se"]) assert.ok(!walk.includes(id), id);
   assert.match(src, /export function isleWalkOut\(e: HubExit, on = ISLAND_ON\) \{\n  return on && e\.walkOut === true;/);
   // The fade loop skips walk-out cuts before any trigger logic.
   const loop = src.slice(src.indexOf("for (const e of HUB_EXITS) {\n    const o = opening(e.id);"));
   assert.ok(loop.indexOf("isleWalkOut(e)") < loop.indexOf("e.start()"));
   // Every walk-out place sits inside the island's kept core (old ground, no island reshaping).
-  for (const [x, z] of [[-248, 265], [-320, -148], [-168, -228], [-146, -230], [244, -110], [0, 262]]) assert.ok(I.coreKeep(x, z) >= 1, `${x},${z}`);
+  // Castle Road's walk-out is the ground just past the southwest cut (the old fade hopped back to 0,42).
+  for (const [x, z] of [[-248, 265], [-320, -148], [-168, -228], [-146, -230], [244, -110], [0, 262], [-234, -113]]) assert.ok(I.coreKeep(x, z) >= 1, `${x},${z}`);
 });

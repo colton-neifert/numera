@@ -498,5 +498,20 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
   no fade (dunes 24 s, hamlet 21 s, mountain pass 18 s, veil 39 s, hush 66 s, far pond 76 s at SwiftShader speed).
   Test: "Phase 2 walk-out cuts" in `scripts/island-shape.test.mjs`.
 - **Gaps:** the walk to Far Pond passes the old dark box-like range props north of the ring (they were only ever seen
-  after the fade); the dunes pocket by the cut is mostly grass. Next: Castle Road cut, then the realm pockets as real
-  places (Phase 3), and cleaning up the legacy far props on the flag build.
+  after the fade); the dunes pocket by the cut is mostly grass. Next (done in Run 281): Castle Road cut, then the realm
+  pockets as real places (Phase 3), and cleaning up the legacy far props on the flag build.
+
+### Run 281 (Nov 24 2026 day, flag only)
+- **Castle Road walk-out:** with the flag on, the southwest hub cut (`id: "castle"`, `walkOut: true`) no longer fades.
+  You walk out through the opening; the banner names it Castle Road; crossing it still sets `lastExit` for Continue.
+  The old fade hopped back inside the Field to the Oakstead Field south gate at `(0, 42)` — that hop is flag-off only
+  now, and the return disk at `(16, 40)` never arms on the flag build (it only arms after a fade). Realm cuts (Sled
+  Hill, Mossy Hollow, Waystone Hollow, Oldroot Cave, The Market) still fade. Flag off: unchanged (walk into the
+  Castle Road cut still fades and lands at `(0, 42)`, checked in the browser).
+- Proof: `screenshots/_r281castle.mjs` (sprint out through the cut): flag on, no fade, `lastExit=castle`, arrived
+  ~22 m past the wall at (-232.5, -112.3) in 21 s (SwiftShader). Flag off: fade at +2.9 m, land at (0, 42).
+  Shots: `screenshots/run281/payton/on_1b_lookout.jpg`, `on_2_through.jpg` (banner), `on_3_outside.jpg`.
+  Flag-off fade frame: `screenshots/run281/off_3_outside.jpg`. Test: "Phase 2 walk-out cuts" now includes castle.
+- **Gaps:** the floor of the cut is grass, not a brick or dirt road (a faint path sits off to the right outside).
+  The next leftover from Run 280 still stands: dark box-like range props north of the wall on the Far Pond walk,
+  and the dunes pocket by the cut is mostly grass. Then Phase 3 (realm pockets as real places).
