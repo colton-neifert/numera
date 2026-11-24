@@ -365,8 +365,9 @@ function useIsleHop() {
 /** Dev readout for perf checks: window.__isleStats = last frame's draw calls / triangles (flag mode only). */
 function IslandStats() {
   const frames = useRef(0);
-  useFrame(({ gl, camera }) => {
+  useFrame(({ gl, camera, scene }) => {
     frames.current++;
+    if (import.meta.env.DEV) (window as unknown as { __isleScene?: unknown }).__isleScene = { scene, camera };
     (window as unknown as { __isleStats?: unknown }).__isleStats = {
       calls: gl.info.render.calls,
       tris: gl.info.render.triangles,
