@@ -8,6 +8,7 @@ import { live } from "../live";
 import { waterU, creekU } from "./waterRuns";
 import { CELL, gridH, keepRoadU, landMul } from "./grid";
 import { GROUND, groundShade, turfColor, turfTint } from "./palette";
+import { ISLAND_ON, islandPaint } from "../island/islandShape";
 
 /**
  * Chunked terrain that actually follows `heightAt`.
@@ -143,7 +144,31 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
     if (u > 0.10) out.lerp(lakeMud, Math.min(1, (u - 0.10) / 0.28));
     if (u > 0.36) out.lerp(lakeWet, Math.min(1, (u - 0.36) / 0.32));
   }
+  if (ISLAND_ON) islandColor(x, z, y, slope, out);
   return out;
+}
+
+// Island Plan Phase 1 (flag): beach sand, dry badlands, rock faces, snow tops, pine floor, gold tall grass.
+const ISLE_COL = {
+  sand: new THREE.Color("#e8d4a2"),
+  wet: new THREE.Color("#b49c70"),
+  dry: new THREE.Color("#b8955c"),
+  rock: new THREE.Color("#8c8276"),
+  rockDark: new THREE.Color("#6a625a"),
+  snow: new THREE.Color("#eef1f4"),
+  pine: new THREE.Color("#2e4a24"),
+  tall: new THREE.Color("#a0a848"),
+};
+function islandColor(x: number, z: number, y: number, slope: number, out: THREE.Color) {
+  const p = islandPaint(x, z, y, slope);
+  if (!p) return;
+  if (p.tall > 0.02) out.lerp(ISLE_COL.tall, p.tall * 0.55);
+  if (p.pine > 0.02) out.lerp(ISLE_COL.pine, p.pine * 0.6);
+  if (p.dry > 0.02) out.lerp(ISLE_COL.dry, p.dry * 0.85);
+  if (p.rock > 0.02) out.lerp(Math.sin(y * 0.7 + x * 0.05) > 0.2 ? ISLE_COL.rockDark : ISLE_COL.rock, p.rock * 0.92);
+  if (p.snow > 0.02) out.lerp(ISLE_COL.snow, p.snow * 0.95);
+  if (p.sand > 0.02) out.lerp(ISLE_COL.sand, p.sand);
+  if (p.wet > 0.02) out.lerp(ISLE_COL.wet, p.wet * 0.8);
 }
 
 function buildChunk(cx: number, cz: number, lod: Lod) {
@@ -374,7 +399,10 @@ export function LushTerrain() {
     if (!g) return;
     const cheap = live.quality !== "high";
     // Cheap (iPad): 3x3 near chunks plus a 3x3 coarse far ring, so the valley never ends in a void at ~100 m.
-    const ringOf = (lod: Lod) => (cheap ? (lod.id === "n" ? 1 : lod.id === "f" ? 1 : 0) : lod.ring);
+    // Island Plan Phase 1 (flag only): the island needs its far silhouette on iPad too, so cheap keeps a 5x5 far
+    // ring (covers ~480 m, where the vast ring's sink fades) and one cheap vast ring (9 chunks at 24 m cells).
+    const ringOf = (lod: Lod) =>
+      cheap ? (lod.id === "n" ? 1 : lod.id === "f" ? (ISLAND_ON ? 2 : 1) : ISLAND_ON ? 1 : 0) : lod.ring;
     const t0 = performance.now();
     // Is the ring that must cover a coarser ring's hole fully there?
     const ringHas = (lod: Lod, r: number) => {
@@ -392,7 +420,7 @@ export function LushTerrain() {
     // A QA shot camera is a teleport: fill in at once rather than over a second of frames.
     const budget = live.shotCam ? 600 : live.house ? 3 : covered[0] ? 4 : cheap ? 8 : 12;
     LODS.forEach((lod, li) => {
-      if (cheap && lod.id === "v") return;
+      if (cheap && lod.id === "v" && !ISLAND_ON) return;
       const ring = ringOf(lod);
       const ccx = Math.floor(camera.position.x / lod.size);
       const ccz = Math.floor(camera.position.z / lod.size);

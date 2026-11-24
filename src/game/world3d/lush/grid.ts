@@ -1,4 +1,5 @@
 import { JAIL_Z, KEEP_Z, TERRAIN_REV, VX, VZ, VR, fieldHeight, housePads, onStreamBridge, pathU, pondU, ROCKS, rockRadius, rockGone, treeSolids } from "../field";
+import { ISLAND_ON, coreKeep, islandLush } from "../island/islandShape";
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, ellipseR } from "../ridgeData";
 import { LANDS, landW, riverU } from "../lands";
 import { waterU, creekU, waterSurfaceAt } from "./waterRuns";
@@ -107,6 +108,8 @@ export function setBareBoxes(list: { x: number; z: number; hx: number; hz: numbe
 /** 0 … 1 — how much grass may grow at a point. */
 export function grassAt(x: number, z: number) {
   let m = lushness(x, z);
+  // Island Plan Phase 1 (flag): bare beach, dry badlands and high rock.
+  if (ISLAND_ON && coreKeep(x, z) < 1) m *= islandLush(x, z, fieldHeight(x, z));
   if (m <= 0.02) return 0;
   const p = pathU(x, z);
   if (p > 0) m *= 1 - smooth(0.02, 0.4, p);

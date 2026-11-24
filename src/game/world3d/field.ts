@@ -1,4 +1,5 @@
 import { inSledZone, sledHeight } from "./sledShape";
+import { ISLAND_ON, islandHeight } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { inDeepZone, DEEP_FLOOR } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
@@ -783,7 +784,8 @@ function terrainY(x: number, z: number): number {
 }
 
 const HF_N = HF_SEGS + 1;
-export const TERRAIN_REV = 67;
+/** Island Plan Phase 1: the island prototype (flag, off by default) bakes its own chunks, so it never mixes caches. */
+export const TERRAIN_REV = 67 + (ISLAND_ON ? 1000 : 0);
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -1172,6 +1174,9 @@ function fieldHeightRaw(x: number, z: number, noWild = false): number {
   if (!noWild) y = brookChannel(x, z, wildPondBasin(x, z, y));
   const mu = moatRing(x, z);
   if (mu > 0) y -= mu * mu * 1.65;
+  // Island Plan Phase 1 (flag off by default): outside the heartland the ground becomes the island.
+  // The vale river keeps its channel all the way to the sea.
+  if (ISLAND_ON) y = islandHeight(x, z, y + carve) - carve;
   return y;
 }
 

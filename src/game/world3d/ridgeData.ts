@@ -1,5 +1,6 @@
 /** Heartland mountain ring. The rock is the wall. Openings are the only ways through. */
 import { live } from "./live";
+import { ISLAND_ON } from "./island/islandShape";
 import { HUSH, HAMLET, FORGOT, VEIL, CRACK, DECOY_FALLS, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL, caveU } from "./hidden";
 
 export const RIDGE_C = { x: 0, z: -8 };
@@ -187,6 +188,8 @@ export function collideRidge(nx: number, nz: number): { x: number; z: number } |
   const rad0 = ellipseR(a, RIDGE_RX, RIDGE_RZ);
   const outer = rad0 + RIDGE_THICK;
   if (dist > outer + 0.2) {
+    // Island Plan Phase 1 (flag): past the ring is the island now, open country all the way to the beach.
+    if (ISLAND_ON) return null;
     if (hiddenWest(nx, nz) || hubLand(nx, nz)) return null;
     // Out of the hidden west / hub land onto ground past the ring that leads nowhere: stop at its edge, don't fling.
     if (hiddenWest(live.x, live.z) || hubLand(live.x, live.z)) return { x: live.x, z: live.z };
