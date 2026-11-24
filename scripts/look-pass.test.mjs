@@ -57,10 +57,10 @@ test("open ground grows real blades (no base-only grassHug gate) with capped den
 
 test("night sky draws a textured moon in the shader (no ball mesh) and the moonlight matches it", () => {
   const sky = read("src/game/world3d/lush/sky.tsx");
-  assert.match(sky, /moonDir = normalize\(vec3\(0\.55, 0\.31, -0\.72\)\)/);
+  assert.match(sky, /moonDir = normalize\(vec3\(0\.978, 0\.122, 0\.172\)\)/);
   assert.match(sky, /float seas/);
   const wc = read("src/game/world3d/WorldCanvas.tsx");
-  assert.match(wc, /px \+ 0\.55 \* ml, py \+ 0\.31 \* ml, pz - 0\.72 \* ml/);
+  assert.match(wc, /px \+ 0\.97 \* ml, py \+ 0\.31 \* ml, pz \+ 0\.171 \* ml/);
   const stars = wc.slice(wc.indexOf("function NightStars"), wc.indexOf("const PUSH_REACH"));
   assert.ok(!/sphereGeometry/.test(stars), "no sphere moon");
 });

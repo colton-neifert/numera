@@ -6,7 +6,7 @@ import { brookBedY, heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { LushTree, treeMaterial } from "./lush/trees";
-import { BARK, LEAF, REG, crownMasses, curve, finish, leafCrown, newBuf, tube } from "./lush/treeKit";
+import { LEAF, REG, crownMasses, curve, finish, leafCrown, newBuf, tube } from "./lush/treeKit";
 import { seeded } from "./lush/grid";
 import { rockGeo, rockSolidMaterial } from "./rockMat";
 import { useGame } from "../store";
@@ -19,6 +19,14 @@ import { CLIMB, MOUTH_0, MOUTH_1, MOUTH_HALF, TREE, VALLEY, passageZ, treeLift }
 const gtTaper = (n: number, r0: number, r1: number, pw = 1) => Array.from({ length: n }, (_, i) => r0 + (r1 - r0) * Math.pow(i / (n - 1), pw));
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const giantCache = new Map<string, THREE.BufferGeometry>();
+// darker old bark; type 3 = broken bark plates (no long furrows that ring round an arch like a slinky)
+const GBARK = { lit: new THREE.Color("#7a5e44"), mid: new THREE.Color("#5a4230"), dark: new THREE.Color("#35271c") };
+/** Gnarl a centreline: push the inner points about (ends stay put). */
+function gnarl(pts: THREE.Vector3[], rnd: () => number, amt: number) {
+  for (let i = 1; i < pts.length - 1; i++) pts[i]!.add(V3((rnd() - 0.5) * amt, (rnd() - 0.5) * amt * 0.6, (rnd() - 0.5) * amt));
+  return pts;
+}
+const lumpy = (radii: number[], rnd: () => number, k = 0.28) => radii.map((r) => r * (1 - k / 2 + rnd() * k));
 /** Local to the tree base (TREE.x, heightAt(TREE), TREE.z). */
 export function giantGeo(lite: boolean) {
   const key = lite ? "L" : "H";
@@ -33,7 +41,7 @@ export function giantGeo(lite: boolean) {
   // trunk: stands on the hollow's roof and the buttresses
   const top = V3(2, 43, -1);
   const trunk = curve(V3(0.5, 6.4, 1), top, V3(1.2, 0, -0.6), lite ? 8 : 14);
-  tube(buf, trunk, gtTaper(trunk.length, 11.5, 3.2, 0.75), { sides: lite ? 18 : 30, pal: BARK, type: 1, barkScale: 0.2, rnd, flare: 0.3, lobes: 7 });
+  tube(buf, trunk, gtTaper(trunk.length, 11.5, 3.2, 0.75), { sides: lite ? 18 : 30, pal: GBARK, type: 3, barkScale: 0.45, rnd, flare: 0.3, lobes: 7 });
   // buttress roots: from the lower trunk out and down to the ground, never across the passage
   const legs = lite ? 10 : 14;
   for (let i = 0; i < legs; i++) {
@@ -45,8 +53,8 @@ export function giantGeo(lite: boolean) {
     if (inPassage(fx, fz, 2.8) || inPassage(mx, mz, 2.8)) continue;
     const from = V3(d.x * 6.5, 15 + rnd() * 4, 1 + d.z * 6.5);
     const to = V3(fx, gy(fx, fz) - 1.2, fz);
-    const pts = curve(from, to, V3(d.x * 2.5, 2.5, d.z * 2.5), lite ? 5 : 8);
-    tube(buf, pts, gtTaper(pts.length, 5.6 + rnd() * 1.2, 1.4, 0.8), { sides: lite ? 8 : 12, pal: BARK, type: 1, barkScale: 0.2, rnd, groundAO: true });
+    const pts = gnarl(curve(from, to, V3(d.x * 2.5, 2.5, d.z * 2.5), lite ? 5 : 8), rnd, 1.6);
+    tube(buf, pts, lumpy(gtTaper(pts.length, 5.6 + rnd() * 1.2, 1.4, 0.8), rnd), { sides: lite ? 8 : 12, pal: GBARK, type: 3, barkScale: 0.45, rnd, groundAO: true });
   }
   // arched root ribs over the hollow (a vault you walk through), wider where the root pocket opens to the south
   const rib = (lx: number, W: number, Ws: number, H: number, r: number) => {
@@ -57,11 +65,12 @@ export function giantGeo(lite: boolean) {
       const th = (k / n) * Math.PI;
       const w = th < Math.PI / 2 ? W : Ws;
       const base = gy(lx, zc);
-      pts.push(V3(lx + (rnd() - 0.5) * 0.4, base + Math.sin(th) * H, zc + Math.cos(th) * w));
+      const j = k > 0 && k < n ? 1 : 0;
+      pts.push(V3(lx + (rnd() - 0.5) * 0.9 * j, base + Math.sin(th) * H + (rnd() - 0.5) * 0.7 * j, zc + Math.cos(th) * w + (rnd() - 0.5) * 0.6 * j));
     }
     pts.push(V3(lx, gy(lx, zc - Ws) - 0.8, zc - Ws));
-    const radii = pts.map((_, k) => r * (1.15 - 0.3 * Math.sin((k / (pts.length - 1)) * Math.PI)));
-    tube(buf, pts, radii, { sides: lite ? 6 : 9, pal: BARK, type: 1, barkScale: 0.2, rnd, groundAO: true });
+    const radii = pts.map((_, k) => r * (1.2 - 0.35 * Math.sin((k / (pts.length - 1)) * Math.PI)) * (0.8 + rnd() * 0.4));
+    tube(buf, pts, radii, { sides: lite ? 6 : 9, pal: GBARK, type: 3, barkScale: 0.45, rnd, groundAO: true });
   };
   const nRibs = 16;
   for (let i = 0; i <= nRibs; i++) {
@@ -75,7 +84,7 @@ export function giantGeo(lite: boolean) {
   const step = CLIMB[CLIMB.length - 1]!;
   const sx = step.x - TREE.x, sz = step.z - TREE.z;
   const limb = curve(V3(sx * 0.35, 24, sz * 0.35), V3(sx * 1.08, gy(sx, sz) + step.y - 1.0, sz * 1.08), V3(0, 2.5, 0), lite ? 5 : 8);
-  tube(buf, limb, gtTaper(limb.length, 3.0, 1.3), { sides: lite ? 7 : 10, pal: BARK, type: 1, barkScale: 0.2, rnd });
+  tube(buf, limb, gtTaper(limb.length, 3.0, 1.3), { sides: lite ? 7 : 10, pal: GBARK, type: 3, barkScale: 0.45, rnd });
   // crown
   const c = V3(2, 47, -1);
   const R = 21, H = 10.5;
@@ -85,9 +94,59 @@ export function giantGeo(lite: boolean) {
     const from = V3(top.x * 0.75, 30 + rnd() * 6, top.z * 0.75);
     const to = m.p.clone().lerp(c, 0.3);
     const pts = curve(from, to, V3(0, (to.y - from.y) * 0.35, 0), lite ? 4 : 6);
-    tube(buf, pts, gtTaper(pts.length, 3.2, 0.7), { sides: lite ? 6 : 9, pal: BARK, type: 1, barkScale: 0.2, rnd, sway: 0.01 });
+    tube(buf, pts, gtTaper(pts.length, 3.2, 0.7), { sides: lite ? 6 : 9, pal: GBARK, type: 3, barkScale: 0.45, rnd, sway: 0.01 });
   }
   leafCrown(buf, rnd, { c, R, H }, masses, { clusters: lite ? 260 : 720, cards: lite ? 2 : 3, size: lite ? 5.6 : 4.2, pal: LEAF, reg: REG.broad, sway: 0.04 });
+  // the climb: gnarled rooty stumps (were 3.4 m boxes), tops cut flat to stand on
+  CLIMB.forEach((st, i) => {
+    const lx = st.x - TREE.x, lz = st.z - TREE.z;
+    const lift = treeLift(st.x, st.z);
+    const topY = gy(lx, lz) - lift + Math.max(0.5, lift);
+    const h = Math.max(0.5, lift) + 1.2;
+    const pts = gnarl(curve(V3(lx, topY - h, lz), V3(lx + (rnd() - 0.5) * 0.3, topY, lz + (rnd() - 0.5) * 0.3), V3((rnd() - 0.5) * 0.4, 0, (rnd() - 0.5) * 0.4), lite ? 4 : 6), rnd, 0.25);
+    const r0 = 1.85;
+    tube(buf, pts, lumpy(gtTaper(pts.length, r0 * 1.15, r0 * 0.95), rnd, 0.12), { sides: lite ? 9 : 14, pal: GBARK, type: 3, barkScale: 0.6, rnd, flare: 0.5, lobes: 4 + (i % 3) });
+    // flat cut top (a fan), lighter heartwood
+    const tp = pts[pts.length - 1]!;
+    const S = lite ? 9 : 14;
+    const heart = new THREE.Color("#a08462");
+    for (let k = 0; k < S; k++) {
+      for (const a of [k, k + 1, -1]) {
+        const ang = (a / S) * Math.PI * 2;
+        const rr = a < 0 ? 0 : r0 * 0.95;
+        buf.pos.push(tp.x + Math.cos(ang) * rr, tp.y + 0.02, tp.z + Math.sin(ang) * rr);
+        buf.nrm.push(0, 1, 0);
+        buf.col.push(heart.r, heart.g, heart.b);
+        buf.sway.push(0);
+        buf.uv.push(0.5, 1.0);
+        buf.bark.push(Math.cos(ang) * rr * 2, Math.sin(ang) * rr * 2, 3);
+      }
+    }
+    // two roots off each stump into the ground
+    for (let q = 0; q < 3; q++) {
+      const a = rnd() * Math.PI * 2;
+      const d = V3(Math.cos(a), 0, Math.sin(a));
+      const e = V3(lx + d.x * 4.2, 0, lz + d.z * 4.2);
+      e.y = gy(e.x, e.z) - 0.4;
+      const rp = curve(V3(lx + d.x * 1.2, topY - h * 0.55, lz + d.z * 1.2), e, V3(0, 0.5, 0), 4);
+      tube(buf, rp, gtTaper(rp.length, 0.75, 0.15), { sides: 6, pal: GBARK, type: 3, barkScale: 0.6, rnd });
+    }
+  });
+  // moss and damp at the feet of every root, arch and stump: wood within ~3 m of the ground goes dark and green
+  {
+    const moss = new THREE.Color("#3f5a26"), mossL = new THREE.Color("#5f7a34"), tmpC = new THREE.Color();
+    for (let i = 0; i < buf.pos.length / 3; i++) {
+      if (buf.bark[i * 3 + 2]! < 0.5) continue;
+      const x = buf.pos[i * 3]!, y = buf.pos[i * 3 + 1]!, z = buf.pos[i * 3 + 2]!;
+      const above = y - gy(x, z);
+      const k = Math.max(0, Math.min(1, 1 - above / 3.2));
+      if (k <= 0) continue;
+      const n = 0.5 + 0.5 * Math.sin(x * 0.9 + z * 1.3) * Math.sin(z * 0.7 - x * 0.4 + y * 1.1);
+      tmpC.setRGB(buf.col[i * 3]!, buf.col[i * 3 + 1]!, buf.col[i * 3 + 2]!).multiplyScalar(1 - 0.35 * k);
+      tmpC.lerp(n > 0.5 ? mossL : moss, k * (0.35 + 0.5 * n));
+      buf.col[i * 3] = tmpC.r; buf.col[i * 3 + 1] = tmpC.g; buf.col[i * 3 + 2] = tmpC.b;
+    }
+  }
   const g = finish(buf);
   giantCache.set(key, g);
   return g;
@@ -122,6 +181,16 @@ function Tunnel() {
       ))}
     </group>
   );
+}
+
+let pot: THREE.BufferGeometry | null = null;
+function potGeo() {
+  if (pot) return pot;
+  const pr: THREE.Vector2[] = [];
+  const prof: [number, number][] = [[0.0, 0], [0.26, 0.02], [0.4, 0.2], [0.43, 0.38], [0.36, 0.58], [0.22, 0.7], [0.2, 0.78], [0.26, 0.84], [0.24, 0.86], [0.17, 0.8]];
+  for (const [r, h] of prof) pr.push(new THREE.Vector2(r, h));
+  pot = new THREE.LatheGeometry(pr, 16);
+  return pot;
 }
 
 function Trunk() {
@@ -171,6 +240,26 @@ function ValleyBowl() {
   );
 }
 
+// Look pass 3c: the valley deer from smooth tapered tubes (was boxes): barrel body, neck, long head, ears, tail and
+// four slim legs that still swing in diagonal pairs.
+const DEER_PAL = { lit: new THREE.Color("#b98450"), mid: new THREE.Color("#8f5e34"), dark: new THREE.Color("#5e3c22") };
+let deerGeos: { body: THREE.BufferGeometry; leg: THREE.BufferGeometry } | null = null;
+function deerGeo() {
+  if (deerGeos) return deerGeos;
+  const rnd = seeded(4242);
+  const o = { sides: 10, pal: DEER_PAL, type: 1 as const, rnd };
+  const b = newBuf();
+  tube(b, curve(V3(0, 0.74, 0.46), V3(0, 0.8, -0.42), V3(0, 0.04, 0), 8), [0.06, 0.15, 0.2, 0.22, 0.22, 0.21, 0.19, 0.15, 0.08], o);
+  tube(b, curve(V3(0, 0.82, -0.34), V3(0, 1.14, -0.52), V3(0, 0, 0.04), 5), [0.12, 0.1, 0.085, 0.075, 0.07, 0.07], o);
+  tube(b, curve(V3(0, 1.15, -0.48), V3(0, 1.03, -0.78), V3(0, 0.03, 0), 5), [0.07, 0.085, 0.075, 0.06, 0.042, 0.02], o);
+  for (const sx of [-1, 1]) tube(b, curve(V3(sx * 0.04, 1.19, -0.5), V3(sx * 0.14, 1.3, -0.46), V3(0, 0.02, 0), 3), [0.03, 0.035, 0.025, 0.006], o);
+  tube(b, curve(V3(0, 0.84, 0.44), V3(0, 0.7, 0.56), V3(0, 0.03, 0), 3), [0.04, 0.045, 0.03, 0.006], { ...o, pal: { lit: new THREE.Color("#f0e6d8"), mid: new THREE.Color("#d8ccbc"), dark: new THREE.Color("#a89a88") } });
+  const l = newBuf();
+  tube(l, curve(V3(0, 0.06, 0), V3(0, -0.5, 0.02), V3(0, 0, -0.03), 5), [0.07, 0.05, 0.035, 0.03, 0.026, 0.022], { ...o, sides: 7 });
+  const fix = (g: THREE.BufferGeometry) => (g.deleteAttribute("aBark"), g.deleteAttribute("aSway"), g);
+  deerGeos = { body: fix(finish(b)), leg: fix(finish(l)) };
+  return deerGeos;
+}
 function Deer() {
   const ref = useRef<THREE.Group>(null);
   const legs = useRef<(THREE.Group | null)[]>([]);
@@ -187,40 +276,28 @@ function Deer() {
       if (l) l.rotation.x = Math.sin(ph + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.38;
     });
   });
-  // It used to be a body, head and ears with no legs, hovering half a metre over the valley floor.
+  const g = deerGeo();
   const legAt: [number, number][] = [
-    [-0.13, -0.32],
-    [0.13, -0.32],
-    [-0.13, 0.32],
-    [0.13, 0.32],
+    [-0.1, -0.3],
+    [0.1, -0.3],
+    [-0.1, 0.32],
+    [0.1, 0.32],
   ];
   return (
     <group ref={ref}>
-      <mesh position={[0, 0.7, 0]} castShadow>
-        <boxGeometry args={[0.4, 0.45, 0.9]} />
-        {lamb("#8a5a32")}
+      <mesh geometry={g.body} castShadow>
+        <meshLambertMaterial vertexColors />
       </mesh>
-      <mesh position={[0, 1.05, -0.45]} castShadow>
-        <boxGeometry args={[0.22, 0.28, 0.28]} />
-        {lamb("#a07040")}
-      </mesh>
-      {[-0.12, 0.12].map((x) => (
-        <mesh key={x} position={[x, 1.35, -0.5]}>
-          <boxGeometry args={[0.06, 0.28, 0.06]} />
-          {lamb("#6a4a30")}
-        </mesh>
-      ))}
       {legAt.map(([x, z], i) => (
         <group
           key={i}
           ref={(el) => {
             legs.current[i] = el;
           }}
-          position={[x, 0.52, z]}
+          position={[x, 0.56, z]}
         >
-          <mesh position={[0, -0.26, 0]} castShadow>
-            <boxGeometry args={[0.07, 0.52, 0.07]} />
-            {lamb("#6a4a30")}
+          <mesh geometry={g.leg} castShadow>
+            <meshLambertMaterial vertexColors />
           </mesh>
         </group>
       ))}
@@ -327,25 +404,11 @@ export function GiantTree() {
       <Tunnel />
       <ValleyBowl />
       <ForestLane />
-      {CLIMB.map((p, i) => {
-        const lift = treeLift(p.x, p.z);
-        const h = Math.max(0.5, lift);
-        const gy = heightAt(p.x, p.z);
-        return (
-          <mesh key={i} position={[p.x, gy - lift + h * 0.5, p.z]} rotation={[0, i * 1.3, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[1.75, 2.05, h, 11]} />
-            {lamb("#7a5a3a", { kind: "wood" })}
-          </mesh>
-        );
-      })}
-      <mesh position={[TREE.x + 2, y + 1.2, passageZ(TREE.x + 2) - 7]}>
-        <boxGeometry args={[2.2, 1.6, 0.3]} />
-        {lamb("#c4a060")}
+      {/* the root-pocket cache: a lathe-turned clay pot by a mossy stone (were a sign board and a box) */}
+      <mesh geometry={potGeo()} position={[TREE.x + 2, y + 0.02, passageZ(TREE.x + 2) - 7.4]} castShadow receiveShadow>
+        <meshLambertMaterial color="#c9905a" />
       </mesh>
-      <mesh position={[TREE.x + 2, y + 0.4, passageZ(TREE.x + 2) - 7.4]}>
-        <boxGeometry args={[0.8, 0.8, 0.8]} />
-        {lamb("#e8d48a")}
-      </mesh>
+      <mesh geometry={rockGeo(1, 2)} material={rockSolidMaterial("#8a8070", 0.09, 1.0)} position={[TREE.x + 3.1, y + 0.25, passageZ(TREE.x + 2) - 7.0]} scale={[0.6, 0.45, 0.5]} castShadow receiveShadow />
     </group>
   );
 }
