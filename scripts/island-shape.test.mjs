@@ -29,7 +29,7 @@ test("flag is off by default (no window: node, tests, SSR)", () => {
 
 test("field.ts only bumps the terrain revision when the flag is on", () => {
   const src = readFileSync("src/game/world3d/field.ts", "utf8");
-  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1002 : 0\);/);
+  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1003 : 0\);/);
   assert.match(src, /if \(ISLAND_ON\) y = islandHeight\(/);
 });
 
@@ -220,6 +220,7 @@ test("Phase 3 Sled Hill: island hill sits east of the ridge, north of the Giant 
   assert.equal(Sled.ISLE_SLED_WEST, 256);
   // On the snow, north of the Giant Tree.
   assert.ok(Sled.isleInSledZone(290, 140));
+  assert.ok(Sled.isleInSledZone(290, 110), "south ramp");
   assert.ok(Sled.isleInSledZone(270, 130));
   assert.ok(Sled.isleInSledZone(320, 280));
   // The cut, the Field, the Giant Tree, Oakstead, High Ridge, and the dunes stay off the sled ground.
@@ -238,4 +239,30 @@ test("Phase 3 Sled Hill: island hill sits east of the ridge, north of the Giant 
   assert.match(hub, /id: "east",\n    name: "Sled Hill",\n    walkOut: true,/);
   const hill = readFileSync("src/game/world3d/sledHill.tsx", "utf8");
   assert.match(hill, /export function onSledHill\(\) \{\n  return live\.realm === "sled" \|\| \(ISLAND_ON && onSurface\(\) && inSledZone/);
+});
+
+test("Run 284: Sled Hill snow buries grass; a trail runs from the Stone Road cut to the hill", () => {
+  assert.ok(Sled.isleSledCover(290, 155) > 0.9);
+  assert.ok(Sled.isleSledCover(290, 200) > 0.9);
+  assert.equal(Sled.isleSledCover(312, 72), 0, "Giant Tree");
+  assert.equal(Sled.isleSledCover(249, 5), 0, "the cut");
+  const path = Sled.ISLE_SLED_PATH;
+  assert.ok(path.length >= 4);
+  const first = path[0];
+  const last = path[path.length - 1];
+  assert.ok(first[0] > 240 && first[0] < 252 && first[1] > 2 && first[1] < 8, "starts in the Stone Road cut");
+  assert.ok(Sled.isleInSledZone(last[0], last[1] + 8), "ends at the hill");
+  for (const [x, z] of path) {
+    assert.ok(x > 240, "does not wander west into the Field");
+    assert.ok(Math.hypot(x - 312, z - 72) > 22, "clears the Giant Tree");
+    if (z > 12) assert.ok(x >= Sled.ISLE_SLED_WEST, "outside the cut, stays east of the ridge");
+  }
+  const grid = readFileSync("src/game/world3d/lush/grid.ts", "utf8");
+  assert.match(grid, /m \*= 1 - isleSledCover\(x, z\)/);
+  const terrain = readFileSync("src/game/world3d/lush/terrain.tsx", "utf8");
+  assert.match(terrain, /isleSledCover\(x, z\)/);
+  const field = readFileSync("src/game/world3d/field.ts", "utf8");
+  assert.match(field, /ISLE_SLED_PATH/);
+  const igloo = readFileSync("src/game/world3d/sledIgloo.tsx", "utf8");
+  assert.match(igloo, /!ISLAND_ON && \(/);
 });

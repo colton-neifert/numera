@@ -552,3 +552,19 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
   as a leftover shortcut. The surface hill does not use the snow-outfit cold hazard (the far realm still does).
   Far Pond water visibility is still a leftover from Run 282, not in this ship. Remaining pockets: Mossy Hollow,
   Waystone Hollow, Oldroot Cave, The Market.
+
+### Run 284 (Nov 24 2026 day, flag only) — Sled Hill snow and the Stone Road path
+- **Grass through the snow:** with the flag on, `isleSledCover` kills 3D grass and flowers on the hill, and the
+  ground under the snow is painted white so green does not show through. The snow mesh sits 8 cm above the ground.
+  Flag off: unchanged (the far realm already had its own snow).
+- **Path to the hill:** a packed-dirt trail (`ISLE_SLED_PATH`) runs from the Stone Road cut (~246, 4.3) north to the
+  south lip of the hill (~290, 118), east of the ridge and west of the Giant Tree. Flag off: the cut floor is still
+  grass (`screenshots/run284/flagoff/off_cut.jpg`).
+- The old back cliff that boxed in the loading-zone hill is hidden with the flag on, so you can walk up from the
+  south (the igloo stays). The south approach still rises fairly quickly (~10 m over ~10 m near the lip).
+- Terrain revision: island offset 1002 → 1003. Test: "Run 284" in `scripts/island-shape.test.mjs`.
+  Payton shots: `screenshots/run284/payton/before_downhill.jpg`, `after_downhill.jpg`, `after_cut_path.jpg`,
+  `after_path_mid.jpg`.
+- **Gaps:** a little green can still show at the far edge where the snow meets the mountain. The south lip is a
+  short steep rise. The Field tunnel mound still fades to the hill. Far Pond water visibility is still outstanding.
+  Remaining pockets: Mossy Hollow, Waystone Hollow, Oldroot Cave, The Market.

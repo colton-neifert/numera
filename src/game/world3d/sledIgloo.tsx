@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rockGeo } from "./rockMat";
+import { ISLAND_ON } from "./island/islandShape";
 import { SLED, SLED_TOP, sledHeight } from "./sledShape";
 
 /** The cliff face line (z) behind the top pad; everything north of it is rock. */
@@ -112,9 +113,12 @@ export function SledIgloo() {
   const R = IGLOO.r;
   return (
     <group>
-      <mesh geometry={cliff} receiveShadow>
-        <meshLambertMaterial vertexColors flatShading />
-      </mesh>
+      {/* Island Plan Phase 3: the old back cliff boxed in a loading zone. On the surface the path walks up from the south, so the cliff is hidden (the igloo stays). */}
+      {!ISLAND_ON && (
+        <mesh geometry={cliff} receiveShadow>
+          <meshLambertMaterial vertexColors flatShading />
+        </mesh>
+      )}
       <group position={[IGLOO.x, y0, IGLOO.z]}>
         {/* The dome (a little taller than a half-sphere), its back half buried in the rock. */}
         <mesh scale={[1, 0.82, 1]}>

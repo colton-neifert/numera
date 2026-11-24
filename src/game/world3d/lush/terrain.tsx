@@ -9,6 +9,7 @@ import { waterU, creekU } from "./waterRuns";
 import { CELL, gridH, keepRoadU, landMul } from "./grid";
 import { GROUND, groundShade, turfColor, turfTint } from "./palette";
 import { ISLAND_ON, duneSand, islandPaint } from "../island/islandShape";
+import { isleSledCover } from "../sledShape";
 
 /**
  * Chunked terrain that actually follows `heightAt`.
@@ -174,6 +175,9 @@ function islandColor(x: number, z: number, y: number, slope: number, out: THREE.
   // Buried Dunes pocket sits inside the kept core, so islandPaint does not reach it.
   const dune = duneSand(x, z);
   if (dune > 0.02) out.lerp(ISLE_COL.dune, dune);
+  // Run 284 (flag): paint the ground under Sled Hill snow so green does not show through.
+  const sled = isleSledCover(x, z);
+  if (sled > 0.02) out.lerp(ISLE_COL.snow, sled);
 }
 
 function buildChunk(cx: number, cz: number, lod: Lod) {

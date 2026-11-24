@@ -440,8 +440,8 @@ export function SledHill() {
       let z = cz + pos.getZ(i);
       // Island: keep snow east of the ridge and on the hill itself (not over the Giant Tree to the south).
       if (ISLAND_ON && x < ISLE_SLED_WEST) x = ISLE_SLED_WEST;
-      if (ISLAND_ON && z < SLED_TOP - 6) z = SLED_TOP - 6;
-      pos.setXYZ(i, x, sledHeight(x, z) + 0.03, z);
+      if (ISLAND_ON && z < SLED_TOP - 20) z = SLED_TOP - 20;
+      pos.setXYZ(i, x, sledHeight(x, z) + 0.08, z);
     }
     g.computeVertexNormals();
     const nrm = g.attributes.normal as THREE.BufferAttribute;

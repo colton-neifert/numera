@@ -12,6 +12,21 @@ export const SLED_HOME = { x: 4400, z: 4400 };
  */
 export const ISLE_SLED = { x: 290, z: 215 };
 export const ISLE_SLED_WEST = 256;
+/**
+ * Island Plan Phase 3 polish (flag): a packed-dirt trail from the Stone Road cut north to the hill,
+ * staying east of the ridge and west of the Giant Tree / brook.
+ */
+export const ISLE_SLED_PATH: readonly (readonly [number, number])[] = [
+  [246, 4.3],
+  [252, 4.6],
+  [260, 10],
+  [272, 28],
+  [284, 52],
+  [286, 88],
+  [290, 118],
+];
+export const ISLE_SLED_PATH_HALF = 2.4;
+
 export const SLED = ISLAND_ON ? ISLE_SLED : SLED_HOME;
 /** Along the run (+z downhill): top pad, slope, run-out with the pins, exit tunnel. */
 export const SLED_TOP = SLED.z - 90;
@@ -27,7 +42,16 @@ const LOW_H = ISLAND_ON ? 1.2 : 4;
 export function isleInSledZone(x: number, z: number) {
   const top = ISLE_SLED.z - 90;
   const end = top + 168;
-  return x >= ISLE_SLED_WEST && x < ISLE_SLED.x + 72 && z > top - 8 && z < end + 16;
+  return x >= ISLE_SLED_WEST && x < ISLE_SLED.x + 72 && z > top - 20 && z < end + 16;
+}
+
+/** 0..1: how much this point is the island snow hill (feathers at the zone edge). */
+export function isleSledCover(x: number, z: number) {
+  if (!isleInSledZone(x, z)) return 0;
+  const top = ISLE_SLED.z - 90;
+  const end = top + 168;
+  const edge = Math.min(x - ISLE_SLED_WEST, ISLE_SLED.x + 72 - x, z - (top - 20), end + 16 - z);
+  return Math.min(1, Math.max(0, edge / 4));
 }
 
 export function inSledZone(x: number, z: number) {

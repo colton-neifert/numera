@@ -1,5 +1,6 @@
 import { JAIL_Z, KEEP_Z, TERRAIN_REV, VX, VZ, VR, fieldHeight, housePads, onStreamBridge, pathU, pondU, ROCKS, rockRadius, rockGone, treeSolids } from "../field";
 import { ISLAND_ON, coreKeep, duneSand, islandLush } from "../island/islandShape";
+import { isleSledCover } from "../sledShape";
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, ellipseR } from "../ridgeData";
 import { LANDS, landW, riverU } from "../lands";
 import { waterU, creekU, waterSurfaceAt } from "./waterRuns";
@@ -112,6 +113,8 @@ export function grassAt(x: number, z: number) {
   if (ISLAND_ON && coreKeep(x, z) < 1) m *= islandLush(x, z, fieldHeight(x, z));
   // Run 282 (flag): Buried Dunes sand through the cut — the pocket is inside the kept core, so islandLush misses it.
   if (ISLAND_ON) m *= 1 - duneSand(x, z);
+  // Run 284 (flag): no blades or flowers through the Sled Hill snow.
+  if (ISLAND_ON) m *= 1 - isleSledCover(x, z);
   if (m <= 0.02) return 0;
   const p = pathU(x, z);
   if (p > 0) m *= 1 - smooth(0.02, 0.4, p);
@@ -201,6 +204,7 @@ export function grassHug(x: number, z: number) {
  * edge between grid points still got grass (probe: 593 road, 250 rock, 6168 house-floor leaks). 0 = no blade.
  */
 export function grassBlock(x: number, z: number) {
+  if (ISLAND_ON && isleSledCover(x, z) > 0.05) return 0;
   if (pathU(x, z) > 0.4) return 0;
   if (keepRoadU(x, z) > 0.5) return 0;
   // Run 91: 21 blades stood under the east stream bridge and poked up through its low ends.
