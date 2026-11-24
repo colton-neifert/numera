@@ -143,6 +143,13 @@ float lushN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2
         }`,
       )
       .replace(
+        "#include <lights_fragment_end>",
+        `#include <lights_fragment_end>
+        // Look pass 3c: leaves are matte. Facing the moon (or a low sun), rough GGX sheen on the crown normals washed
+        // whole canopies out to pale grey-white at night.
+        if (vBark.z < 0.5) { reflectedLight.directSpecular *= 0.12; reflectedLight.indirectSpecular *= 0.25; }`,
+      )
+      .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
         {
@@ -298,4 +305,49 @@ export function LushTree({
 >) {
   const nVar = kind === "pine" ? PINE_VARIANTS : kind === "bush" ? BUSH_VARIANTS : kind === "oak" ? OAK_VARIANTS : SHAPE_VARIANTS;
   return <mesh geometry={treeGeo(kind, Math.abs(variant) % nVar)} material={treeMaterial()} scale={scale} castShadow receiveShadow {...rest} />;
+}
+
+export type PineSpot = { x: number; y: number; z: number; s: number; sy?: number; ry: number; tint?: string };
+/**
+ * Look pass 3c: lush pines from plain placements (hush wood, dark woods), replacing their old cone-tier pines. One
+ * instanced draw per pine variant with the shared tree material (leaf cards, bark, sway, sight-line dither); each
+ * tree's tint multiplies the needle colours (blue-green for the hush wood, dusky for the dark woods).
+ */
+export function LushPines({ spots, name, castShadow = true }: { spots: PineSpot[]; name: string; castShadow?: boolean }) {
+  const meshes = useMemo(() => {
+    const mat = treeMaterial();
+    const bins: PineSpot[][] = Array.from({ length: PINE_VARIANTS }, () => []);
+    spots.forEach((p, i) => bins[(i * 7 + 3) % PINE_VARIANTS]!.push(p));
+    const o = new THREE.Object3D();
+    const c = new THREE.Color();
+    const out: THREE.InstancedMesh[] = [];
+    bins.forEach((b, v) => {
+      if (!b.length) return;
+      const im = new THREE.InstancedMesh(treeGeo("pine", v), mat, b.length);
+      im.name = `tree:pine:${name}`;
+      b.forEach((p, i) => {
+        o.position.set(p.x, p.y, p.z);
+        o.rotation.set(0, p.ry, 0);
+        o.scale.set(p.s, p.sy ?? p.s, p.s);
+        o.updateMatrix();
+        im.setMatrixAt(i, o.matrix);
+        im.setColorAt(i, c.set(p.tint ?? "#ffffff"));
+      });
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.computeBoundingSphere();
+      im.castShadow = castShadow;
+      im.receiveShadow = true;
+      out.push(im);
+    });
+    return out;
+  }, [spots, name, castShadow]);
+  useEffect(() => () => meshes.forEach((m) => m.dispose()), [meshes]);
+  return (
+    <>
+      {meshes.map((m) => (
+        <primitive key={m.uuid} object={m} />
+      ))}
+    </>
+  );
 }

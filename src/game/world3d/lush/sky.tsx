@@ -57,7 +57,7 @@ const FRAG_NIGHT = /* glsl */ `
       sky += sc3 * star * (L == 0 ? 1.1 : 0.5) * (1.0 + band * 0.6);
     }
     // The moon: a big disc (~3.4 deg) with darker seas, limb darkening, a soft wide glow and a tight bright halo.
-    vec3 moonDir = normalize(vec3(0.55, 0.25, -0.72)); // MOON_DIR (WorldCanvas night key); look pass 3: ~15 deg up so it sits in frame
+    vec3 moonDir = normalize(vec3(0.55, 0.31, -0.72)); // MOON_DIR (WorldCanvas night key); look pass 3: ~19 deg up, in the default frame
     float md = dot(d, moonDir);
     float R = 0.0295;
     vec3 mx = normalize(cross(moonDir, vec3(0.0, 1.0, 0.0)));

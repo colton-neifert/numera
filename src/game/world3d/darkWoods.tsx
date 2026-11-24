@@ -14,7 +14,8 @@ import { heightAt, pathU, VX, VZ, treeSolids, POND } from "./field";
 import { waterU } from "./lush/waterRuns";
 import { live } from "./live";
 import { lamb } from "./mats";
-import { seeded, type Inst } from "./hushWood";
+import { seeded } from "./hushWood";
+import { LushPines, type PineSpot } from "./lush/trees";
 import { payOnce, secretFound } from "./discovery";
 import { useGame } from "../store";
 import { stepWoodsAudio } from "./darkWoodsAudio";
@@ -46,45 +47,6 @@ function softDiscTex() {
   return tex;
 }
 
-function tint(g: THREE.BufferGeometry, hex: string) {
-  const c = new THREE.Color(hex);
-  const ni = g.index ? g.toNonIndexed() : g;
-  const n = ni.getAttribute("position").count;
-  const col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    const m = 0.88 + ((i * 17) % 9) * 0.02;
-    col[i * 3] = c.r * m;
-    col[i * 3 + 1] = c.g * m;
-    col[i * 3 + 2] = c.b * m;
-  }
-  ni.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  return ni;
-}
-
-function darkPineGeo(seed: number) {
-  const rnd = seeded(800 + seed);
-  const parts: THREE.BufferGeometry[] = [];
-  const h = 7.2 + rnd() * 2.4;
-  const trunk = new THREE.CylinderGeometry(0.16 + rnd() * 0.06, 0.28 + rnd() * 0.08, h * 0.55, 7);
-  trunk.translate(0, h * 0.275, 0);
-  parts.push(tint(trunk, "#4a3828"));
-  const tiers = 5;
-  for (let i = 0; i < tiers; i++) {
-    const u = i / (tiers - 1);
-    const r = (2.15 - u * 1.55) * (0.92 + rnd() * 0.16);
-    const th = 2.4 - u * 0.45;
-    const y = h * 0.28 + u * h * 0.62;
-    const cone = new THREE.ConeGeometry(r, th, 8, 1, true);
-    cone.translate(0, y, 0);
-    const green = u > 0.7 ? "#3e6254" : u > 0.35 ? "#325448" : "#27463e";
-    parts.push(tint(cone, green));
-  }
-  const g = mergeGeometries(parts)!;
-  parts.forEach((p) => p.dispose());
-  g.computeVertexNormals();
-  return g;
-}
-
 function canPlantWood(x: number, z: number) {
   if (!inWoods(x, z, -1.5) || !inRing(x, z, 196)) return false;
   if (Math.hypot(x - VX, z - VZ) < 56) return false;
@@ -106,19 +68,21 @@ function canPlantWood(x: number, z: number) {
   return true;
 }
 
+/** Look pass 3c: the woods' pines are lush pines (were a cylinder under five open cones), in a dusky cool tint. */
+const DARK_TINTS = ["#86a294", "#7a988e", "#8ea59a"];
 function WoodsPines() {
-  const geos = useMemo(() => [darkPineGeo(1), darkPineGeo(2), darkPineGeo(3)], []);
   const lists = useMemo(() => {
     const rnd = seeded(214);
-    const bins: Inst[][] = [[], [], []];
+    const pines: PineSpot[] = [];
     const spots: { x: number; z: number; r: number }[] = [];
     const tryPlace = (x: number, z: number) => {
       if (!canPlantWood(x, z)) return;
       if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 3.45)) return;
       const y = heightAt(x, z);
       const s = 0.95 + rnd() * 0.55;
-      const kind = Math.floor(rnd() * 3);
-      bins[kind]!.push({ x, y, z, sx: s, sy: s * (0.95 + rnd() * 0.2), sz: s, ry: rnd() * 6, c: "#1e3826" });
+      rnd(); // (was the old cone-pine shape pick; keeps the layout seed stream unchanged)
+      const sy = s * (0.95 + rnd() * 0.2);
+      pines.push({ x, y, z, s: s * 1.08, sy: sy * 1.12, ry: rnd() * 6, tint: DARK_TINTS[pines.length % DARK_TINTS.length] });
       spots.push({ x, z, r: 1.1 * s });
     };
     for (let i = 0; i < 120; i++) {
@@ -126,44 +90,16 @@ function WoodsPines() {
       const r = Math.sqrt(rnd()) * (WOODS_R - 2);
       tryPlace(WOODS_AT.x + Math.cos(a) * r, WOODS_AT.z + Math.sin(a) * r);
     }
-    return { bins, spots };
+    return { pines, spots };
   }, []);
   useEffect(() => {
     treeSolids.set("darkWoods", lists.spots);
-    return () => {
-      treeSolids.delete("darkWoods");
-      geos.forEach((g) => g.dispose());
-    };
-  }, [geos, lists.spots]);
+    return () => void treeSolids.delete("darkWoods");
+  }, [lists.spots]);
   return (
     <group name="darkPines">
-      {geos.map((geo, i) => lists.bins[i]!.length ? (
-        <PineInstances key={i} geo={geo} list={lists.bins[i]!} />
-      ) : null)}
+      <LushPines spots={lists.pines} name="darkWoods" />
     </group>
-  );
-}
-
-function PineInstances({ geo, list }: { geo: THREE.BufferGeometry; list: Inst[] }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  useEffect(() => {
-    const m = ref.current;
-    if (!m) return;
-    const o = new THREE.Object3D();
-    list.forEach((p, i) => {
-      o.position.set(p.x, p.y, p.z);
-      o.rotation.set(0, p.ry, 0);
-      o.scale.set(p.sx, p.sy, p.sz);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    });
-    m.instanceMatrix.needsUpdate = true;
-    m.computeBoundingSphere();
-  }, [list]);
-  return (
-    <instancedMesh ref={ref} args={[geo, undefined, list.length]} castShadow receiveShadow>
-      <meshLambertMaterial vertexColors />
-    </instancedMesh>
   );
 }
 

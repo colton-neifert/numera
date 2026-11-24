@@ -5,29 +5,92 @@ import * as THREE from "three";
 import { brookBedY, heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { LushTree, treeMaterial } from "./lush/trees";
+import { BARK, LEAF, REG, crownMasses, curve, finish, leafCrown, newBuf, tube } from "./lush/treeKit";
+import { seeded } from "./lush/grid";
+import { rockGeo, rockSolidMaterial } from "./rockMat";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { CLIMB, MOUTH_0, MOUTH_1, MOUTH_HALF, TREE, VALLEY, passageZ, treeLift } from "./giantTreeData";
 
-function Bark({ p, a, c = "#6a442c" }: { p: [number, number, number]; a: [number, number, number]; c?: string }) {
-  return (
-    <mesh position={p} castShadow receiveShadow>
-      <boxGeometry args={a} />
-      {lamb(c, { kind: "wood" })}
-    </mesh>
-  );
-}
-
-function Mouth({ x }: { x: number }) {
-  const z = passageZ(x);
-  const y = heightAt(x, z);
-  return (
-    <group>
-      <Bark p={[x, y + 6.2, z - 6.2]} a={[4.2, 13, 3.6]} c="#5a3824" />
-      <Bark p={[x, y + 6.2, z + 6.2]} a={[4.2, 13, 3.6]} c="#5a3824" />
-      <Bark p={[x, y + 12.2, z]} a={[4.4, 3.2, 16]} c="#4e321f" />
-    </group>
-  );
+// ---- Look pass 3c: the giant tree as a real tree (was a bark box with six green cones). One geometry, the shared
+// lush tree material: a vast furrowed trunk raised on buttress roots over the hollow, arched root ribs for the
+// tunnel and both mouths, huge limbs (one reaching down to the climb's high branch) and a broad leaf-card crown.
+const gtTaper = (n: number, r0: number, r1: number, pw = 1) => Array.from({ length: n }, (_, i) => r0 + (r1 - r0) * Math.pow(i / (n - 1), pw));
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const giantCache = new Map<string, THREE.BufferGeometry>();
+/** Local to the tree base (TREE.x, heightAt(TREE), TREE.z). */
+export function giantGeo(lite: boolean) {
+  const key = lite ? "L" : "H";
+  const hit = giantCache.get(key);
+  if (hit) return hit;
+  const rnd = seeded(31207);
+  const buf = newBuf();
+  const y0 = heightAt(TREE.x, TREE.z);
+  const gy = (lx: number, lz: number) => heightAt(TREE.x + lx, TREE.z + lz) - y0;
+  const pz = (lx: number) => passageZ(TREE.x + lx) - TREE.z;
+  const inPassage = (lx: number, lz: number, pad: number) => lx > MOUTH_0 - TREE.x - pad && lx < MOUTH_1 - TREE.x + pad && Math.abs(lz - pz(Math.max(MOUTH_0 - TREE.x, Math.min(MOUTH_1 - TREE.x, lx)))) < MOUTH_HALF + pad;
+  // trunk: stands on the hollow's roof and the buttresses
+  const top = V3(2, 37, -1);
+  const trunk = curve(V3(0.5, 6.4, 1), top, V3(1.2, 0, -0.6), lite ? 8 : 14);
+  tube(buf, trunk, gtTaper(trunk.length, 11.5, 5.6, 0.65), { sides: lite ? 18 : 30, pal: BARK, type: 1, rnd, flare: 0.3, lobes: 7 });
+  // buttress roots: from the lower trunk out and down to the ground, never across the passage
+  const legs = lite ? 10 : 14;
+  for (let i = 0; i < legs; i++) {
+    const a = (i / legs) * Math.PI * 2 + (rnd() - 0.5) * 0.25;
+    const d = V3(Math.cos(a), 0, Math.sin(a));
+    const fr = 15.5 + rnd() * 4;
+    const fx = d.x * fr, fz = 1 + d.z * fr;
+    const mx = d.x * fr * 0.62, mz = 1 + d.z * fr * 0.62;
+    if (inPassage(fx, fz, 2.8) || inPassage(mx, mz, 2.8)) continue;
+    const from = V3(d.x * 6.5, 15 + rnd() * 4, 1 + d.z * 6.5);
+    const to = V3(fx, gy(fx, fz) - 1.2, fz);
+    const pts = curve(from, to, V3(d.x * 2.5, 2.5, d.z * 2.5), lite ? 5 : 8);
+    tube(buf, pts, gtTaper(pts.length, 5.6 + rnd() * 1.2, 1.4, 0.8), { sides: lite ? 8 : 12, pal: BARK, type: 1, rnd, groundAO: true });
+  }
+  // arched root ribs over the hollow (a vault you walk through), wider where the root pocket opens to the south
+  const rib = (lx: number, W: number, Ws: number, H: number, r: number) => {
+    const zc = pz(lx);
+    const pts: THREE.Vector3[] = [V3(lx, gy(lx, zc + W) - 0.8, zc + W)];
+    const n = lite ? 8 : 12;
+    for (let k = 0; k <= n; k++) {
+      const th = (k / n) * Math.PI;
+      const w = th < Math.PI / 2 ? W : Ws;
+      const base = gy(lx, zc);
+      pts.push(V3(lx + (rnd() - 0.5) * 0.4, base + Math.sin(th) * H, zc + Math.cos(th) * w));
+    }
+    pts.push(V3(lx, gy(lx, zc - Ws) - 0.8, zc - Ws));
+    const radii = pts.map((_, k) => r * (1.15 - 0.3 * Math.sin((k / (pts.length - 1)) * Math.PI)));
+    tube(buf, pts, radii, { sides: lite ? 6 : 9, pal: BARK, type: 1, rnd, groundAO: true });
+  };
+  const nRibs = 16;
+  for (let i = 0; i <= nRibs; i++) {
+    const lx = MOUTH_0 - TREE.x + ((MOUTH_1 - MOUTH_0) * i) / nRibs;
+    const pocket = Math.abs(lx - 2) < 3.6;
+    rib(lx, 5.9, pocket ? 10.5 : 5.9, 7.6, 1.6);
+  }
+  rib(MOUTH_0 - TREE.x, 7.2, 7.2, 11, 2.5);
+  rib(MOUTH_1 - TREE.x, 7.2, 7.2, 11, 2.5);
+  // the climb's high branch: a great limb reaching down to the top step
+  const step = CLIMB[CLIMB.length - 1]!;
+  const sx = step.x - TREE.x, sz = step.z - TREE.z;
+  const limb = curve(V3(sx * 0.35, 24, sz * 0.35), V3(sx * 1.08, gy(sx, sz) + step.y - 1.0, sz * 1.08), V3(0, 2.5, 0), lite ? 5 : 8);
+  tube(buf, limb, gtTaper(limb.length, 3.0, 1.3), { sides: lite ? 7 : 10, pal: BARK, type: 1, rnd });
+  // crown
+  const c = V3(2, 47, -1);
+  const R = 21, H = 10.5;
+  const masses = crownMasses(rnd, c, R, H, 9);
+  for (let i = 1; i < masses.length; i++) {
+    const m = masses[i]!;
+    const from = V3(top.x * 0.8, 31 + rnd() * 5, top.z * 0.8);
+    const to = m.p.clone().lerp(c, 0.3);
+    const pts = curve(from, to, V3(0, (to.y - from.y) * 0.35, 0), lite ? 4 : 6);
+    tube(buf, pts, gtTaper(pts.length, 3.2, 0.7), { sides: lite ? 6 : 9, pal: BARK, type: 1, rnd, sway: 0.01 });
+  }
+  leafCrown(buf, rnd, { c, R, H }, masses, { clusters: lite ? 260 : 720, cards: lite ? 2 : 3, size: lite ? 5.6 : 4.2, pal: LEAF, reg: REG.broad, sway: 0.04 });
+  const g = finish(buf);
+  giantCache.set(key, g);
+  return g;
 }
 
 function Tunnel() {
@@ -43,10 +106,6 @@ function Tunnel() {
     <group>
       {ribs.map((r, i) => (
         <group key={i} position={[r.x, r.y, r.z]}>
-          <Bark p={[0, 3.4, -(MOUTH_HALF + 1.3)]} a={[3.2, 7.2, 2.4]} />
-          <Bark p={[0, 3.4, MOUTH_HALF + 1.3]} a={[3.2, 7.2, 2.4]} c={i % 3 === 0 ? "#5a3a26" : "#6a442c"} />
-          <Bark p={[0, 7.3, 0]} a={[3.2, 1.5, MOUTH_HALF * 2 + 4]} c="#5c3c28" />
-          {i % 4 === 2 ? <Bark p={[0, 5.6, 0]} a={[0.4, 0.35, MOUTH_HALF * 2]} c="#4a3424" /> : null}
           {i % 5 === 1 ? (
             <mesh position={[0.8, 0.28, -1.2]}>
               <coneGeometry args={[0.28, 0.4, 6]} />
@@ -67,32 +126,13 @@ function Tunnel() {
 
 function Trunk() {
   const y = heightAt(TREE.x, TREE.z);
+  const lite = live.quality !== "high";
   return (
     <group position={[TREE.x, y, TREE.z]}>
-      <Bark p={[0, 22, 0]} a={[20, 26, 18]} c="#6b4630" />
-      <Bark p={[0, 38, 0]} a={[13, 10, 12]} c="#5e3e2a" />
-      {[0, 1, 2, 3, 4].map((i) => {
-        const a = (i / 5) * Math.PI * 2;
-        return (
-          <mesh key={i} position={[Math.cos(a) * 7, 42, Math.sin(a) * 6]} castShadow>
-            <coneGeometry args={[9, 14, 6]} />
-            {lamb(i % 2 ? "#1f6a32" : "#2f8a40")}
-          </mesh>
-        );
-      })}
-      <mesh position={[0, 50, 0]} castShadow>
-        <coneGeometry args={[6, 9, 6]} />
-        {lamb("#3aaa52")}
-      </mesh>
-      {[-1, 1].map((s) => (
-        <Bark key={s} p={[s * 8, 1.1, 10]} a={[3, 2.2, 8]} c="#5a3c28" />
-      ))}
-      <Bark p={[-12, 0.8, 0]} a={[8, 1.6, 3]} />
-      <Bark p={[11, 0.7, -2]} a={[7, 1.4, 2.6]} />
-      {/* Vine at the mouth: hangs from the underside of the trunk (y 9). It was a 3.2 m strand floating
-          between 2.9 and 6.1 m, attached to nothing. */}
+      <mesh geometry={giantGeo(lite)} material={treeMaterial()} castShadow receiveShadow />
+      {/* Vine at the mouth: hangs from the underside of the trunk. */}
       <mesh position={[-6, 6.0, -MOUTH_HALF - 0.2]}>
-        <boxGeometry args={[0.25, 6.0, 0.25]} />
+        <cylinderGeometry args={[0.1, 0.16, 6.0, 6]} />
         {lamb("#2f6a34")}
       </mesh>
     </group>
@@ -113,10 +153,7 @@ function ValleyBowl() {
         const z = VALLEY.z + Math.sin(a) * 24;
         const gy = heightAt(x, z);
         return (
-          <mesh key={i} position={[x, gy + 6, z]} rotation={[0, -a, 0]} castShadow receiveShadow>
-            <boxGeometry args={[9, 12, 6]} />
-            {lamb(i % 2 ? "#7a6248" : "#6a5640", { kind: "stone" })}
-          </mesh>
+          <mesh key={i} geometry={rockGeo(1, i % 6)} material={rockSolidMaterial(i % 2 ? "#8a7a66" : "#7a6c5a", 0.075, 1.15)} position={[x, gy + 4.5, z]} rotation={[0, -a + 0.3 * Math.sin(i * 2.1), 0]} scale={[3.6, 7.2, 5.4]} castShadow receiveShadow />
         );
       })}
       <mesh position={[VALLEY.x, y + 0.04, VALLEY.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -127,16 +164,8 @@ function ValleyBowl() {
         <circleGeometry args={[4.2, 16]} />
         {lamb("#3a88b0")}
       </mesh>
-      <mesh position={[VALLEY.x - 6, y + 1.6, VALLEY.z + 4]} castShadow>
-        <boxGeometry args={[1.2, 3.2, 0.8]} />
-        {lamb("#d8d0c4", { kind: "stone" })}
-      </mesh>
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <mesh key={i} position={[VALLEY.x + Math.cos(i) * 8, y + 0.25, VALLEY.z - 4 + Math.sin(i) * 5]}>
-          <coneGeometry args={[0.16, 0.4, 5]} />
-          {lamb(i % 2 ? "#e090a8" : "#f0d868")}
-        </mesh>
-      ))}
+      {/* the valley stone (its cache is a quest trigger by position) */}
+      <mesh geometry={rockGeo(1, 4)} material={rockSolidMaterial("#cfc6b8", 0.09, 1.0)} position={[VALLEY.x - 6, y + 1.3, VALLEY.z + 4]} scale={[0.75, 1.75, 0.55]} castShadow receiveShadow />
       <Deer />
     </group>
   );
@@ -213,16 +242,7 @@ function ForestLane() {
       {spots.map(([x, z], i) => {
         const y = heightAt(x!, z!);
         return (
-          <group key={i} position={[x, y, z]}>
-            <mesh position={[0, 1.3, 0]} castShadow>
-              <boxGeometry args={[0.45, 2.6, 0.45]} />
-              {lamb("#5a4030", { kind: "wood" })}
-            </mesh>
-            <mesh position={[0, 3.1, 0]} castShadow>
-              <coneGeometry args={[1.5, 2.6, 6]} />
-              {lamb("#1f5a32")}
-            </mesh>
-          </group>
+          <LushTree key={i} kind="pine" variant={i} scale={0.62 + (i % 3) * 0.06} position={[x!, y - 0.1, z!]} rotation={[0, i * 1.7, 0]} />
         );
       })}
       {/* Run 140: the brook follows the valley floor (it was one flat 46 m plane at the centre's height: ~2 m in the air at one end, buried at the other). */}
@@ -305,8 +325,6 @@ export function GiantTree() {
     <group>
       <Trunk />
       <Tunnel />
-      <Mouth x={MOUTH_0} />
-      <Mouth x={MOUTH_1} />
       <ValleyBowl />
       <ForestLane />
       {CLIMB.map((p, i) => {

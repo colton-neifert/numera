@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { canyonTex } from "./canyonWall";
 import { shadeFillPatch } from "./mats";
+import { live } from "./live";
 
 export function smoothByPosition(geo: THREE.BufferGeometry, creaseDeg = 50) {
   const pos = geo.getAttribute("position");
@@ -105,70 +106,92 @@ function rockGrainTex() {
 const ROCK_HEAD = /* glsl */ `
 float rkH(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
 float rkH2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec3 rkH3(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
+  return fract(sin(p) * 43758.5453); }
 float rkN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(rkH2(i), rkH2(i + vec2(1.0, 0.0)), f.x), mix(rkH2(i + vec2(0.0, 1.0)), rkH2(i + vec2(1.0, 1.0)), f.x), f.y); }
+// 3-D cells: x = F1, y = F2, z = cell id hash. Each cell is one fractured block face.
+vec3 rkCell(vec3 p) {
+  vec3 i = floor(p); vec3 f = fract(p);
+  float f1 = 8.0, f2 = 8.0, id = 0.0;
+  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec3 g = vec3(float(x), float(y), float(z));
+    vec3 o = rkH3(i + g);
+    vec3 r = g + o - f;
+    float d = dot(r, r);
+    if (d < f1) { f2 = f1; f1 = d; id = o.x + o.y * 7.0 + o.z * 13.0; } else if (d < f2) { f2 = d; }
+  }
+  return vec3(sqrt(f1), sqrt(f2), fract(id));
+}
+// set in the colour pass, used by the normal pass: this block's fracture-plane tilt (world space) and strength
+vec3 rkTilt = vec3(0.0); float rkTiltK = 0.0;
 `;
+/**
+ * Look pass 3b CLIFFS: real stone. Blocky fracture faces from 3-D cells (squashed so blocks are wider than tall),
+ * each block its own grey / tan tone and a slight facet light, dark cracks along the block edges (plus finer cracks on
+ * High), low-contrast grain, green vertex tints pulled back to stone on steep faces, and moss as soft patches on tops.
+ */
 const ROCK_BODY = /* glsl */ `
 {
   vec3 w = abs(vRockN); w = pow(w, vec3(8.0)); w /= (w.x + w.y + w.z + 1e-4);
   vec3 p = vRockW * uRockScale * 3.2;
   float g1 = dot(texture2D(uRockTex, p.zy).rgb * w.x + texture2D(uRockTex, p.xz).rgb * w.y + texture2D(uRockTex, p.xy).rgb * w.z, vec3(0.333));
-  vec3 p2 = p * 3.3 + 0.37;
-  float g2 = dot(texture2D(uRockTex, p2.zy).rgb * w.x + texture2D(uRockTex, p2.xz).rgb * w.y + texture2D(uRockTex, p2.xy).rgb * w.z, vec3(0.333));
-  float grain = g1 * 0.55 + g2 * 0.45;
   float steep = clamp(1.0 - abs(vRockN.y) * 1.25, 0.0, 1.0);
-  // strata: ~2.2 m layers, gently warped so they follow the land, not ruler lines
-  float warp = (rkN(vRockW.xz * 0.03) - 0.5) * 5.0 + (rkN(vRockW.xz * 0.12 + 7.0) - 0.5) * 1.2;
-  // uneven layer thickness (a slow wobble in the layer rate), so it reads as rock beds, not planks
-  float yy = vRockW.y + warp;
-  float sy = yy * 0.2 + sin(yy * 0.13 + warp) * 0.6;
-  float li = floor(sy);
-  float lf = fract(sy);
-  float aa = fwidth(sy) * 1.2;
-  float lt = rkH(li + 0.37);
-  vec3 layerC = mix(vec3(0.84, 0.82, 0.78), vec3(1.06, 1.0, 0.92), lt);
-  // many beds are cool grey stone; a few warm ochre ones
-  layerC = mix(layerC, vec3(0.78, 0.8, 0.82), step(0.45, rkH(li * 1.7 + 3.1)) * 0.75);
-  layerC = mix(layerC, vec3(1.08, 0.95, 0.8), step(0.88, rkH(li * 2.9 + 1.3)) * 0.5);
-  // bedding seams only show in places (gated by noise), thin and soft
-  float seamGate = smoothstep(0.55, 0.8, rkN(vRockW.xz * 0.09 + li * 3.7));
-  float bed = (1.0 - smoothstep(0.0, 0.035 + aa, lf)) * seamGate;
-  float lip = smoothstep(0.9 - aa, 0.985, lf) * seamGate;
-  // broken fracture blotches break up the bands
-  float frac = smoothstep(0.55, 0.8, rkN(vec2(dot(vRockW.xz, vec2(0.7, 0.7)) * 0.35, yy * 0.5)));
-  // vertical joints: shift every layer, only on steep faces
-  vec2 jd = normalize(vec2(vRockN.z, -vRockN.x) + 1e-4);
-  float ju = dot(vRockW.xz, jd) * 0.34 + rkH(li * 3.3) * 7.0;
-  float jw = fwidth(ju) * 1.5;
-  float joint = smoothstep(0.92 - jw, 0.975, abs(fract(ju) - 0.5) * 2.0) * step(0.35, rkH(li * 5.1 + floor(ju)));
-  float k = uRockK;
-  vec3 d = mix(vec3(1.0), layerC, 0.6 * k) * mix(1.0, 0.5 + grain * 0.8, k);
-  d *= mix(1.0, 0.7, bed * steep * k);
-  d *= mix(1.0, 1.1, lip * steep * k);
-  d *= mix(1.0, 0.8, frac * steep * k);
-  d *= mix(1.0, 0.58, joint * steep * k * 0.85);
-  // ambient-occluded undersides of ledges
-  d *= mix(1.0, 0.82, smoothstep(-0.1, -0.6, vRockN.y) * k);
-  diffuseColor.rgb *= d;
-  // moss: tops only (up-facing), crisp patches with soft edges, never on the faces
   float top = smoothstep(0.74, 0.92, vRockN.y);
-  float pch = smoothstep(0.42, 0.62, rkN(vRockW.xz * 0.38) * 0.7 + rkN(vRockW.xz * 1.9) * 0.3);
+  // bare stone everywhere: green vertex tints (old ledge moss bands / smears) go back to stone; moss below is patches
+  float lumC = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+  float greenX = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 6.0, 0.0, 1.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lumC * 1.1, lumC * 1.02, lumC * 0.92), greenX);
+  // blocks: 3-D cells, wider than tall, warped a little so rows are not ruled
+  vec3 q = vRockW * vec3(0.11, 0.24, 0.11) + vec3(rkN(vRockW.xz * 0.04) * 0.7, rkN(vRockW.zy * 0.05) * 0.3, 0.0);
+  vec3 c = rkCell(q);
+  float edge = c.y - c.x;
+  // only some block edges are open cracks (the rest are tight joints shown by the facet change alone)
+  float gate = smoothstep(0.42, 0.68, rkN(vRockW.xy * 0.13 + vRockW.zx * 0.11));
+  float crack = (1.0 - smoothstep(0.004, 0.026 + fwidth(edge) * 1.2, edge)) * gate;
+  float tone = c.z;
+  vec3 stone = mix(vec3(0.76, 0.77, 0.78), vec3(1.05, 0.96, 0.83), smoothstep(0.2, 0.8, tone));
+  stone = mix(stone, vec3(0.62, 0.62, 0.64), step(0.86, fract(tone * 7.3)) * 0.55);
+  // each block is a fracture plane: its own tilt (lit differently), set here for the normal pass
+  rkTilt = rkH3(vec3(tone * 91.7, tone * 37.1, tone * 13.3)) * 2.0 - 1.0;
+  rkTiltK = 0.42 * uRockK * (1.0 - top * 0.7);
+  float facet = 0.94 + 0.12 * fract(tone * 3.7);
+  #ifdef ROCK_HIGH
+    vec3 c2 = rkCell(vRockW * vec3(0.55, 0.9, 0.55) + 5.3);
+    float crack2 = (1.0 - smoothstep(0.006, 0.03 + fwidth(c2.y - c2.x) * 1.2, c2.y - c2.x)) * smoothstep(0.55, 0.8, rkN(vRockW.xz * 0.37 + vRockW.y * 0.2));
+  #else
+    float crack2 = 0.0;
+  #endif
+  float k = uRockK;
+  vec3 d = mix(vec3(1.0), stone * facet, 0.7 * k) * mix(1.0, 0.8 + g1 * 0.34, k);
+  d *= mix(1.0, 0.42, crack * (0.4 + steep * 0.6) * k);
+  d *= mix(1.0, 0.72, crack2 * steep * k);
+  // under-ledge occlusion
+  d *= mix(1.0, 0.8, smoothstep(-0.1, -0.6, vRockN.y) * k);
+  diffuseColor.rgb *= d;
+  // moss: soft patches on up-facing tops only
+  float pch = smoothstep(0.42, 0.72, rkN(vRockW.xz * 0.22) * 0.65 + rkN(vRockW.xz * 1.3) * 0.35);
   float mossA = top * pch * k;
-  vec3 mossC = mix(vec3(0.24, 0.36, 0.13), vec3(0.42, 0.5, 0.18), rkN(vRockW.xz * 2.7));
-  diffuseColor.rgb = mix(diffuseColor.rgb, mossC * (0.85 + grain * 0.3), clamp(mossA, 0.0, 0.85));
+  vec3 mossC = mix(vec3(0.27, 0.37, 0.16), vec3(0.4, 0.46, 0.2), rkN(vRockW.xz * 2.7));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mossC * (0.85 + g1 * 0.3), clamp(mossA, 0.0, 0.8));
 }
+`;
+/** Normal pass: tilt the shading normal per block, so fractured faces catch the light as separate planes. */
+const ROCK_NORMAL = /* glsl */ `
+  normal = normalize(normal + (viewMatrix * vec4(rkTilt, 0.0)).xyz * rkTiltK);
 `;
 
 const cache = new Map<string, THREE.MeshLambertMaterial>();
 /** scale: texture repeats per metre (small = big blotches). */
 export function rockDetailMaterial(scale = 0.09, strength = 1) {
   // Run 177 CLIFF_SOLID: cracked ledge rock (no smear-stripe bands that read as mud paper).
-  const k = `${scale}:${strength}:strata3`;
+  const k = `${scale}:${strength}:cells3c:${live.quality}`;
   const hit = cache.get(k);
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   const tex = rockGrainTex();
-  m.customProgramCacheKey = () => `rock-detail-strata3-${k}`;
+  m.customProgramCacheKey = () => `rock-detail-${k}`;
+  if (live.quality === "high") m.defines = { ROCK_HIGH: "" };
   const fill = shadeFillPatch(0.4); // Run 161 CLIFF_FILL: shaded faces keep their warm brown
   m.onBeforeCompile = (sh) => {
     fill(sh);
@@ -180,7 +203,8 @@ export function rockDetailMaterial(scale = 0.09, strength = 1) {
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRockN = normalize(mat3(modelMatrix) * objectNormal);");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; uniform float uRockScale; uniform float uRockK; varying vec3 vRockW; varying vec3 vRockN;\n" + ROCK_HEAD)
-      .replace("#include <color_fragment>", "#include <color_fragment>\n" + ROCK_BODY);
+      .replace("#include <color_fragment>", "#include <color_fragment>\n" + ROCK_BODY)
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + ROCK_NORMAL);
   };
   cache.set(k, m);
   return m;
@@ -250,12 +274,13 @@ export function subdivideRock(geo: THREE.BufferGeometry, o: { levels?: number; a
 const solidCache = new Map<string, THREE.MeshLambertMaterial>();
 /** Run 177 CLIFF_SOLID: cracked rock look for solid fill meshes (no vertex colours needed). */
 export function rockSolidMaterial(color = "#8a7252", scale = 0.08, strength = 1.1) {
-  const k = `${color}:${scale}:${strength}:strata3`;
+  const k = `${color}:${scale}:${strength}:cells3c:${live.quality}`;
   const hit = solidCache.get(k);
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ color });
   const tex = rockGrainTex();
-  m.customProgramCacheKey = () => `rock-solid-strata3-${k}`;
+  m.customProgramCacheKey = () => `rock-solid-${k}`;
+  if (live.quality === "high") m.defines = { ROCK_HIGH: "" };
   const fill = shadeFillPatch(0.35);
   m.onBeforeCompile = (sh) => {
     fill(sh);
@@ -267,7 +292,8 @@ export function rockSolidMaterial(color = "#8a7252", scale = 0.08, strength = 1.
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRockN = normalize(mat3(modelMatrix) * objectNormal);");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; uniform float uRockScale; uniform float uRockK; varying vec3 vRockW; varying vec3 vRockN;\n" + ROCK_HEAD)
-      .replace("#include <color_fragment>", "#include <color_fragment>\n" + ROCK_BODY);
+      .replace("#include <color_fragment>", "#include <color_fragment>\n" + ROCK_BODY)
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + ROCK_NORMAL);
   };
   solidCache.set(k, m);
   return m;

@@ -71,7 +71,7 @@ export function spawnClippings(x: number, y: number, z: number, n: number, sprea
 }
 
 const PLAIN_TINT = new THREE.Color("#3f8a3a");
-const HEART_TINT = new THREE.Color("#d0507e");
+const HEART_TINT = new THREE.Color("#c9789c"); // look pass 3b: soft rose, like a flowering pink grass
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
@@ -85,9 +85,42 @@ export function LongGrass() {
   const clips = useRef(CLIP_POOL);
   const dirty = useRef(true);
   const geo = useMemo(() => {
-    // Three crossed blades, flat-shaded, pivot at the base.
-    const g = new THREE.ConeGeometry(0.16, 1, 4, 1, true);
-    g.translate(0, 0.5, 0);
+    // Look pass 3b: a natural clump of 9 tapered, arching blades (was a 4-sided open cone that read as a green
+    // spike). Pivot at the base, ~1 tall; vertex colour runs dark at the root to light at the tip.
+    const pos: number[] = [], col: number[] = [];
+    const N = 9, SEG = 4;
+    for (let b = 0; b < N; b++) {
+      const a = (b / N) * Math.PI * 2 + Math.sin(b * 12.9) * 0.4;
+      const lean = 0.18 + ((b * 37) % 10) / 10 * 0.32;
+      const h = 0.7 + ((b * 53) % 10) / 10 * 0.3;
+      const w = 0.035 + ((b * 17) % 10) / 10 * 0.02;
+      const dx = Math.cos(a), dz = Math.sin(a), sx = -dz, sz = dx;
+      const ring = (t: number) => {
+        const y = h * t * (1 - lean * 0.35 * t);
+        const out = lean * t * t * h + 0.03;
+        const ww = w * (1 - t * 0.92);
+        return [dx * out, y, dz * out, ww] as const;
+      };
+      for (let k = 0; k < SEG; k++) {
+        const [x0, y0, z0, w0] = ring(k / SEG), [x1, y1, z1, w1] = ring((k + 1) / SEG);
+        const q = [
+          [x0 - sx * w0, y0, z0 - sz * w0, k / SEG],
+          [x0 + sx * w0, y0, z0 + sz * w0, k / SEG],
+          [x1 + sx * w1, y1, z1 + sz * w1, (k + 1) / SEG],
+          [x1 - sx * w1, y1, z1 - sz * w1, (k + 1) / SEG],
+        ];
+        for (const i of [0, 1, 2, 0, 2, 3]) {
+          const v = q[i]!;
+          pos.push(v[0]!, v[1]!, v[2]!);
+          const c = 0.42 + 0.68 * v[3]!;
+          col.push(c, c, c * 0.92);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
     return g;
   }, []);
   if (typeof window !== "undefined") (window as unknown as { __longGrass?: Tuft[] }).__longGrass = tufts;
@@ -182,7 +215,7 @@ export function LongGrass() {
   return (
     <>
       <instancedMesh ref={mesh} args={[geo, undefined, tufts.length]} frustumCulled={false} castShadow={false}>
-        <meshLambertMaterial color="#ffffff" flatShading side={THREE.DoubleSide} />
+        <meshLambertMaterial color="#ffffff" vertexColors side={THREE.DoubleSide} />
       </instancedMesh>
       <instancedMesh ref={clipMesh} args={[undefined, undefined, CLIPS]} frustumCulled={false}>
         <planeGeometry args={[0.07, 0.16]} />
