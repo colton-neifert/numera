@@ -14,6 +14,8 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { BOY_LOOK, GIRL_LOOK } from "../looks";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { softSkinMat } from "./people/softSkin";
+import { SoftHand, drapeGeo, sleeveFolds } from "./people/softBody";
 import { useGame } from "../store";
 import { HookModel } from "./hookshot";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
@@ -22,7 +24,7 @@ import { live } from "./live";
 import { lineExpr } from "./expression";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
-import { npcBody } from "./npcBody";
+import { npcBody, npcFace } from "./npcBody";
 import { collideHouses, collideSheep, HOUSES, interiorHalf } from "./house";
 import { collideVillage } from "./village";
 import { gaitFor, hoofHits } from "../sfxSched";
@@ -264,6 +266,8 @@ function lamb(color: string, opts?: { emissive?: string; emit?: number; map?: TH
   // Run 291 REAL_FOLK: villager cloth gets a painted fabric grain (soft tonal mottling over a fine weave), so a
   // tunic reads as linen or wool in the light instead of flat plastic. One shared 128 px texture for everyone.
   if (opts?.kind === "cloth" && !opts.map && typeof document !== "undefined") return heroLamb(color, { ...opts, map: fabricTex() });
+  // Run 292 PEOPLE_PASS2: smooth skin (necks, bare arms, legs) shares the soft skin material (wrap light, warm rim).
+  if (opts?.kind === "skin" && !opts.flat && !opts.map && !opts.emit) return <primitive object={softSkinMat(color)} attach="material" dispose={null} />;
   return heroLamb(color, opts);
 }
 
@@ -630,6 +634,10 @@ const PUSH_LIFT = 0.05;
 const PULL_REACH = 0.34;
 /** Run 41: short, snug sleeves so the shoulder and upper-arm shape shows below them. */
 const SLEEVE_TRIM: [number, number, number] = [0.9, 0.62, 0.9];
+/** Run 292 PEOPLE_PASS2: villager upper arms were 16 cm across (thicker than a thigh); slimmer arms and the
+ *  over-sleeve hugging them, so shoulders stop reading as puffed balloons. */
+const NPC_ARM_SLIM: [number, number, number] = [0.84, 1, 0.84];
+const NPC_SLEEVE_TRIM: [number, number, number] = [0.8, 0.66, 0.8];
 const THIGH_LEN = 0.32;
 const SHIN_LEN = 0.3;
 const UPPER_ARM_GEO = shapedLimb(0.27, [[0, 0.08], [0.14, 0.072], [0.4, 0.071], [0.62, 0.06], [0.85, 0.049], [1, 0.05]]);
@@ -695,18 +703,21 @@ const HERO_BOOT_SCALE: [number, number, number] = [1.12, 1.32, 1.1];
 const HERO_SHIN_OVAL: [number, number, number] = [1.1, (SHIN_LEN + HERO_SHIN_EXTRA) / SHIN_LEN, 1.14];
 void limb;
 /** Short set-in sleeve: a soft cap that flares to an open cuff. */
+/** Run 292 PEOPLE_PASS2: the villager over-sleeve tapers down the arm (shoulder cap, then hugging, a small
+ *  turned hem) instead of a bell that puffed the shoulder out. */
 const SLEEVE_GEO = lathe(
   [
-    [0.001, 0.105],
-    [0.05, 0.098],
-    [0.09, 0.07],
-    [0.106, 0.02],
-    [0.112, -0.06],
-    [0.122, -0.15],
-    [0.112, -0.152],
-    [0.09, -0.11],
+    [0.001, 0.1],
+    [0.05, 0.094],
+    [0.086, 0.068],
+    [0.098, 0.02],
+    [0.094, -0.06],
+    [0.09, -0.13],
+    [0.094, -0.142],
+    [0.088, -0.152],
+    [0.078, -0.12],
   ],
-  18,
+  24,
 );
 
 /** Run 95: the hero's sleeve hugs the upper arm (UPPER_ARM_GEO is r 0.08 at the joint, ~0.071 by the bicep):
@@ -1075,6 +1086,16 @@ const BODICE_GEO = lathe([
   [0.226, 0.27],
   [0.208, 0.16],
 ], 24);
+
+/** Run 292 PEOPLE_PASS2 (Payton: clothes with folds, not boxes): soft drape on villager shirts and dresses
+ *  (deepening toward the hem), compression folds at elbows, cuffs and knees. Villager-only geometries. */
+drapeGeo(SHIRT_GEO, 0.16, -0.1, 0.009, 6, 0.7);
+drapeGeo(DRESS_GEO, 0.12, -0.415, 0.016, 6, 1.9);
+drapeGeo(SLEEVE_GEO, 0.0, -0.152, 0.006, 5, 0.3);
+sleeveFolds(UPPER_ARM_GEO, 0.27, [0.6, 0.9], 0.0035);
+sleeveFolds(NPC_SLEEVE_FORE_GEO, 0.24, [0.12, 0.62], 0.003);
+sleeveFolds(THIGH_GEO, THIGH_LEN, [0.92], 0.003);
+sleeveFolds(SHIN_GEO, SHIN_LEN, [0.08, 0.8], 0.0028);
 
 const BOW_R = 0.28;
 /** Draw-arm keys [pull, armX, armY, armZ, foreX, foreY]: rest, hand on the string, mid-arc, cheek anchor. */
@@ -3866,7 +3887,11 @@ export function Humanoid({
                 lids={lids}
                 npc={{ talking, scare, mad, wave, sit: sitPose, moodId, sleep, kid }}
               />
-              <NpcHair look={styled} seed={(look.tunic?.length ?? 0) + (look.hair?.length ?? 0)} />
+              {/* Run 292: hair wears the same per-villager skull fit as the face (npcFace head scale), so the
+                  sculpted hair shell hugs the head instead of sinking under a taller or wider skull. */}
+              <group scale={npcFace(moodId, look.nose, look.face).head}>
+                <NpcHair look={styled} seed={(look.tunic?.length ?? 0) + (look.hair?.length ?? 0)} />
+              </group>
               <RoleGear role={role} part="head" longHair={Boolean(look.longHair)} />
             </>
           )}
@@ -3951,14 +3976,14 @@ export function Humanoid({
 
         <group ref={lArm} name={hero ? "heroArmL" : undefined} position={[-0.285, 0.41, 0.02]}>
           {hero ? <OutfitGear slot="arm" sd={-1} /> : null}
-          <mesh geometry={hero ? HERO_UPPER_ARM_GEO : longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
+          <mesh geometry={hero ? HERO_UPPER_ARM_GEO : longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_UPPER_ARM : NPC_ARM_SLIM} castShadow>
             {lamb(hero ? (look.shirt ?? "#e8dcc4") : sleeveCol, { kind: "cloth", flat: Boolean(hero) }) /* Run 177 HERO_BODY: faceted cream sleeves */}
           </mesh>
           {/* Run 177 HERO_FID: no bicep sphere under sleeve */}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? null /* Run 177 HERO_FID3: sleeveless green tunic over cream longs (concept) */ : (
-            <mesh geometry={SLEEVE_GEO} position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} scale={SLEEVE_TRIM} castShadow>
+            <mesh geometry={SLEEVE_GEO} position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} scale={NPC_SLEEVE_TRIM} castShadow>
               {lamb(bodyCloth, { kind: "cloth" })}
             </mesh>
           )}
@@ -3978,7 +4003,7 @@ export function Humanoid({
               {/* Run 158 HAND_MIRROR (Payton): both fists used the same right-hand mesh, so the left thumb sat on the
                   outside. The left fist is now mirrored; empty fists also turn palm-in, thumb forward (lHandIn). */}
               <group ref={lHandIn} scale={hero ? [-1, 1, 1] : undefined}>
-                <HandFingers skin={look.skin} round={false} /* Run 177 HERO_FID2: faceted fists, no lumpy spheres */ />
+                {hero ? <HandFingers skin={look.skin} round={false} /* Run 177 HERO_FID2: faceted fists, no lumpy spheres */ /> : <SoftHand skin={look.skin} side={-1} /* Run 292: real villager hands */ />}
                 {hero ? <FluteFingers seed={0.37} skin={look.skin} /> : null}
               </group>
             </group>
@@ -3998,14 +4023,14 @@ export function Humanoid({
 
         <group ref={rArm} name={hero ? "heroArmR" : undefined} position={[0.285, 0.41, 0.02]}>
           {hero ? <OutfitGear slot="arm" sd={1} /> : null}
-          <mesh geometry={hero ? HERO_UPPER_ARM_GEO : longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_UPPER_ARM : undefined} castShadow>
+          <mesh geometry={hero ? HERO_UPPER_ARM_GEO : longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_UPPER_ARM : NPC_ARM_SLIM} castShadow>
             {lamb(hero ? (look.shirt ?? "#e8dcc4") : sleeveCol, { kind: "cloth", flat: Boolean(hero) }) /* Run 177 HERO_BODY: faceted cream sleeves */}
           </mesh>
           {/* Run 177 HERO_FID: no bicep sphere under sleeve */}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? null /* Run 177 HERO_FID3: sleeveless green tunic over cream longs (concept) */ : (
-            <mesh geometry={SLEEVE_GEO} position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} scale={SLEEVE_TRIM} castShadow>
+            <mesh geometry={SLEEVE_GEO} position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} scale={NPC_SLEEVE_TRIM} castShadow>
               {lamb(bodyCloth, { kind: "cloth" })}
             </mesh>
           )}
@@ -4023,7 +4048,7 @@ export function Humanoid({
             <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
               {hero ? <OutfitGear slot="hand" sd={1} /> : null}
               <group ref={rHandIn}>
-                <HandFingers skin={look.skin} round={false} /* Run 177 HERO_FID2: faceted fists, no lumpy spheres */ />
+                {hero ? <HandFingers skin={look.skin} round={false} /* Run 177 HERO_FID2: faceted fists, no lumpy spheres */ /> : <SoftHand skin={look.skin} side={1} /* Run 292: real villager hands */ />}
                 {hero ? <FluteFingers seed={1.81} skin={look.skin} /> : null}
               </group>
             </group>

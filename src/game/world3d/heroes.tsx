@@ -41,7 +41,9 @@ type HairLook = {
 import { HAIR_WIND, lamb as matLamb } from "./mats";
 import { capGeo, hairGeos, heroCapGeo, heroLab, scalpAt, type HairStyle } from "./hairLocks";
 const HERO_CAP_GEO = heroCapGeo();
-import { LushBlush, LushBrows, LushEyes, LushLids, LushMouth, LushSkull } from "./lush/face";
+import { SoftHair } from "./people/softHair";
+import { buttonGeo, drapeGeo, strapGeo, thickPanelGeo } from "./people/softBody";
+import { LushBlush, LushBrows, LushEyes, LushLids, LushMouth, LushSkull, SoftBrows, SoftEyes, SoftMouth, SoftShut } from "./lush/face";
 import { useDisposable } from "./useDisposable";
 import { updateHeroFace } from "./heroFace";
 
@@ -1198,17 +1200,25 @@ export function HeroHead({
   return (
     <group scale={heroFace ? HERO_HEAD_SCALE : nf.head}>
       <LushSkull skin={look.skin} nose={heroFace ? "hero" : nf.nose} human={!heroFace} />
-      <LushBlush seed={heroFace ? "hero" : npc?.moodId ?? look.skin} color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? 0 : Math.min(0.4, look.blushAmt ?? 0.2))} />
+      <LushBlush seed={heroFace ? "hero" : npc?.moodId ?? look.skin} color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? 0 : Math.min(0.4, look.blushAmt ?? 0.2))} soft={!heroFace} />
       <group ref={whites}>
         <group visible={!asleep}>
-          <LushEyes color={heroFace ? look.eyes ?? "#4a2e18" : npcIris(npc?.moodId, look.eyes)} wide={wide} lashes={showLashes} gaze={heroFace} mode={eyeMode} style={eyeStyle} skin={look.skin} />
+          {heroFace ? (
+            <LushEyes color={look.eyes ?? "#4a2e18"} wide={wide} lashes={showLashes} gaze={heroFace} mode={eyeMode} style={eyeStyle} skin={look.skin} />
+          ) : (
+            // Run 292 PEOPLE_PASS2: soft-shaded villager eyes (no ink outline).
+            <SoftEyes color={npcIris(npc?.moodId, look.eyes)} wide={wide} lashes={showLashes} mode={eyeMode} style={eyeStyle} skin={look.skin} />
+          )}
         </group>
       </group>
       <group ref={lids} visible={false}>
-        <LushLids wide={wide} />
+        {heroFace ? <LushLids wide={wide} /> : <SoftShut wide={wide} skin={look.skin} sx={eyeStyle.sx} />}
       </group>
-      {asleep ? <LushLids wide={wide} /> : null}
-      <LushBrows kind={look.bushyBrows ? "neutral" : mood.brows} girl={girl} hero={heroFace} color={heroFace ? "#a07834" /* Run 147z28: lighter gold (ref brows read blond).  Run 147z17: gold-brown from the ref brows (117,85,39), a touch lighter since ink renders darker */ : look.bushyBrows ? "#efeae0" : shade(look.hair ?? "#3a2416", -0.35)} eyeTop={0.074 * wide * eyeStyle.sy * (eyeMode === "wide" ? 1.08 : 1)} />
+      {asleep ? (heroFace ? <LushLids wide={wide} /> : <SoftShut wide={wide} skin={look.skin} sx={eyeStyle.sx} />) : null}
+      {heroFace || look.bushyBrows ? null : (
+        <SoftBrows kind={mood.brows} girl={girl} color={shade(look.hair ?? "#3a2416", -0.28)} eyeTop={0.074 * wide * eyeStyle.sy * (eyeMode === "wide" ? 1.15 : 1) * 0.88} />
+      )}
+      {!heroFace && !look.bushyBrows ? null : <LushBrows kind={look.bushyBrows ? "neutral" : mood.brows} girl={girl} hero={heroFace} color={heroFace ? "#a07834" /* Run 147z28: lighter gold (ref brows read blond).  Run 147z17: gold-brown from the ref brows (117,85,39), a touch lighter since ink renders darker */ : look.bushyBrows ? "#efeae0" : shade(look.hair ?? "#3a2416", -0.35)} eyeTop={0.074 * wide * eyeStyle.sy * (eyeMode === "wide" ? 1.08 : 1)} />}
       {look.bushyBrows && !asleep ? (
         <group>
           {([-1, 1] as const).map((sd) => (
@@ -1241,7 +1251,7 @@ export function HeroHead({
           ))}
         </group>
       ) : null}
-      <LushMouth kind={mood.mouth} skin={heroFace ? look.skin : undefined} />
+      {heroFace ? <LushMouth kind={mood.mouth} skin={look.skin} /> : <SoftMouth kind={mood.mouth} skin={look.skin} />}
     </group>
   );
 }
@@ -1575,61 +1585,14 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
   const knotAt = useMemo(() => scalpAt(180, 4).toArray(), []);
   return (
     <group>
-      <HeroHair color={color} style={hairStyle} under={covered || brim} />
-      {bun && !covered ? (
-        // Bun from three wound locks around a core, with a cloth tie, so it reads as gathered hair, not a ball.
-        <group position={[bunAt[0], bunAt[1] + 0.04, bunAt[2] + 0.06]}>
-          <mesh castShadow scale={[1, 0.9, 0.9]}>
-            <icosahedronGeometry args={[0.085, 1]} />
-            {lamb(shade(color, -0.12), { kind: "hair", flat: true })}
-          </mesh>
-          {[0, 1, 2].map((k) => (
-            <mesh key={k} rotation={[0.4, (k * Math.PI * 2) / 3, 0.9]} position={[Math.cos(k * 2.1) * 0.03, 0.01, Math.sin(k * 2.1) * 0.03]} scale={[1, 0.42, 0.55]} castShadow>
-              <torusGeometry args={[0.07, 0.03, 5, 9, Math.PI * 1.3]} />
-              {lamb(k === 1 ? shade(color, 0.08) : color, { kind: "hair", flat: true })}
-            </mesh>
-          ))}
-          <mesh position={[0, -0.05, -0.05]} rotation={[0.9, 0, 0]}>
-            <torusGeometry args={[0.05, 0.014, 5, 10]} />
-            {lamb("#b8463a", { kind: "cloth", flat: true })}
-          </mesh>
-        </group>
-      ) : null}
-      {bowl && !covered ? (
-        <mesh position={[0, 0.98, 0.02]} scale={[1.15, 0.55, 1.1]} castShadow>
-          <sphereGeometry args={[0.22, 10, 8]} />
-          {lamb(color, { kind: "hair", flat: true })}
-        </mesh>
-      ) : null}
-      {spikes && !covered
-        ? [-0.08, -0.02, 0.06].map((x, i) => (
-            <mesh key={i} position={[x, 1.12 + i * 0.01, 0.02 - i * 0.02]} rotation={[0.15, 0, x * 2]} castShadow>
-              <coneGeometry args={[0.05, 0.14 + i * 0.02, 5]} />
-              {lamb(color, { kind: "hair", flat: true })}
-            </mesh>
-          ))
-        : null}
-      {(style === "curly" || style === "fluffy") && !covered
-        ? (
-            // Soft ring of lock-clumps so curly hair is not just messy-with-a-label.
-            <group>
-              {[
-                [-0.14, 1.00, -0.02, 0.055],
-                [0.14, 1.00, -0.02, 0.055],
-                [-0.08, 1.08, 0.06, 0.05],
-                [0.08, 1.08, 0.06, 0.05],
-                [0, 1.10, -0.08, 0.058],
-                [-0.16, 0.92, 0.06, 0.048],
-                [0.16, 0.92, 0.06, 0.048],
-              ].map(([x, y, z, r], i) => (
-                <mesh key={i} position={[x, y, z]} scale={[1, 0.85, 0.9]} castShadow>
-                  <icosahedronGeometry args={[r, 1]} />
-                  {lamb(i % 2 ? shade(color, 0.06) : shade(color, -0.08), { kind: "hair", flat: true })}
-                </mesh>
-              ))}
-            </group>
-          )
-        : null}
+      {/* Run 292 PEOPLE_PASS2: sculpted hair volumes (smooth shell + curtain / pony / braid / bun) replace the
+          faceted strand planks and the ball/cone extras. */}
+      <SoftHair
+        color={color}
+        kind={bowl ? "short" : spikes ? "spiky" : style === "curly" || style === "fluffy" ? "curly" : hairStyle}
+        under={covered || brim}
+        bun={bun && !covered}
+      />
       {look.beardLong ? (
         <group>
           {/* Fuller handlebar mustache: two soft halves meet under the nose and flow into the cheek beard. The mouth stays open. */}
@@ -1852,7 +1815,7 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
 
 /** Run 159 NPC_CLOTH: the dress kit's full skirt, round and pleated (was a 12-sided open can). */
 // An A-line from the waist (the old can was widest at the top, so the skirt sat on the hips like a lampshade).
-const DRESS_FLARE = pleat(new THREE.CylinderGeometry(0.2, 0.34, 0.55, 40, 6, true), 0.2, -0.275, 13, 0.07);
+const DRESS_FLARE = drapeGeo(pleat(new THREE.CylinderGeometry(0.2, 0.34, 0.55, 40, 8, true), 0.2, -0.275, 13, 0.07), 0.1, -0.275, 0.014, 5, 2.4); // Run 292: soft drape
 export function NpcOutfit({
   look,
 }: {
@@ -1875,9 +1838,9 @@ export function NpcOutfit({
   const cloth = (color: string) => lamb(starMap ? "#ffffff" : color, { kind: "cloth", side: THREE.DoubleSide, map: starMap });
   // Everything here is cut to the torso's oval section (x 0.96, z 0.74) so clothes sit on the body.
   const panel = (key: string, color: string, centre: number, arc: number, top: number, bottom: number, rTop: number, rBottom: number, kind: "cloth" | "leather" = "cloth") => (
-    <mesh key={key} position={[0, (top + bottom) / 2, 0.02]} scale={[0.96, 1, 0.74]} castShadow>
-      <cylinderGeometry args={[rTop, rBottom, top - bottom, 14, 1, true, centre - arc / 2, arc]} />
-      {kind === "cloth" && starMap ? cloth(color) : lamb(color, { kind, side: THREE.DoubleSide })}
+    // Run 292 PEOPLE_PASS2: panels have real thickness, rolled edges and soft folds (was a zero-thickness can slice).
+    <mesh key={key} geometry={thickPanelGeo(rTop + 0.006, rBottom + 0.012, top - bottom, centre - arc / 2, arc, kind === "leather" ? 0.016 : 0.012, kind === "leather" ? 0.004 : 0.006)} position={[0, (top + bottom) / 2, 0.02]} scale={[0.96, 1, 0.74]} castShadow>
+      {kind === "cloth" && starMap ? cloth(color) : lamb(color, { kind })}
     </mesh>
   );
   const FRONT = Math.PI;
@@ -1896,8 +1859,7 @@ export function NpcOutfit({
           {panel("vr", look.tunic, FRONT - 1.2, 1.7, 0.5, -0.02, 0.232, 0.262)}
           {panel("vb", look.tunic, BACK, 1.5, 0.5, -0.02, 0.232, 0.262)}
           {[0.3, 0.18].map((y) => (
-            <mesh key={y} position={[0.07, y, -0.168]}>
-              <sphereGeometry args={[0.016, 8, 6]} />
+            <mesh key={y} geometry={buttonGeo()} position={[0.07, y, -0.176]}>
               {lamb("#c9a227", { kind: "metal" })}
             </mesh>
           ))}
@@ -1911,13 +1873,11 @@ export function NpcOutfit({
           {panel("or", look.pants ?? look.tunic, FRONT - 1.35, 1.2, 0.2, -0.28, 0.24, 0.28)}
           {panel("obb", look.pants ?? look.tunic, BACK, 1.6, 0.22, 0.02, 0.24, 0.26)}
           {[-1, 1].map((sd) => (
-            <mesh key={sd} position={[sd * 0.1, 0.42, -0.14]} rotation={[0.55, 0, sd * 0.08]} castShadow>
-              <boxGeometry args={[0.05, 0.28, 0.02]} />
+            <mesh key={sd} geometry={strapGeo()} position={[sd * 0.1, 0.42, -0.14]} rotation={[0.55, 0, sd * 0.08]} scale={[0.05, 0.28, 0.02]} castShadow>
               {lamb(look.pants ?? look.tunic, { kind: "cloth" })}
             </mesh>
           ))}
-          <mesh position={[0, 0.14, -0.17]}>
-            <sphereGeometry args={[0.02, 6, 5]} />
+          <mesh geometry={buttonGeo()} position={[0, 0.14, -0.178]} scale={1.2}>
             {lamb("#c9a227", { kind: "metal" })}
           </mesh>
         </>
@@ -1927,13 +1887,11 @@ export function NpcOutfit({
           {panel("ap", look.apron ?? "#efe6d4", FRONT, 1.55, 0.38, -0.32, 0.255, 0.32)}
           {panel("apb", look.apron ?? "#efe6d4", FRONT, 6.2, 0.12, 0.06, 0.256, 0.258)}
           {/* Pocket square — baker/cook cue. */}
-          <mesh position={[0.08, 0.02, -0.2]} castShadow>
-            <boxGeometry args={[0.1, 0.08, 0.02]} />
+          <mesh geometry={strapGeo()} position={[0.08, 0.02, -0.2]} scale={[0.1, 0.08, 0.016]} castShadow>
             {lamb(shade(look.apron ?? "#efe6d4", -0.12), { kind: "cloth" })}
           </mesh>
           {[-1, 1].map((sd) => (
-            <mesh key={sd} position={[sd * 0.12, 0.44, -0.12]} rotation={[0.5, 0, sd * 0.15]} castShadow>
-              <boxGeometry args={[0.035, 0.22, 0.012]} />
+            <mesh key={sd} geometry={strapGeo()} position={[sd * 0.12, 0.44, -0.12]} rotation={[0.5, 0, sd * 0.15]} scale={[0.035, 0.22, 0.012]} castShadow>
               {lamb(look.apron ?? "#efe6d4", { kind: "cloth" })}
             </mesh>
           ))}
@@ -1944,8 +1902,7 @@ export function NpcOutfit({
           {panel("pf", look.tunic, FRONT, 1.7, 0.4, -0.28, 0.25, 0.32)}
           {panel("pb", look.tunic, BACK, 1.4, 0.35, -0.2, 0.24, 0.3)}
           {[-1, 1].map((sd) => (
-            <mesh key={sd} position={[sd * 0.1, 0.46, -0.13]} rotation={[0.5, 0, sd * 0.12]}>
-              <boxGeometry args={[0.04, 0.2, 0.012]} />
+            <mesh key={sd} geometry={strapGeo()} position={[sd * 0.1, 0.46, -0.13]} rotation={[0.5, 0, sd * 0.12]} scale={[0.04, 0.2, 0.012]}>
               {lamb(look.tunic, { kind: "cloth" })}
             </mesh>
           ))}
@@ -1957,9 +1914,8 @@ export function NpcOutfit({
           <mesh geometry={DRESS_FLARE} position={[0, -0.18, 0.02]} scale={[1.15, 1, 1.05]} castShadow>
             {lamb(look.tunic, { kind: "cloth", side: THREE.DoubleSide })}
           </mesh>
-          <mesh position={[0, 0.12, 0.02]} scale={[0.98, 1, 0.76]} castShadow>
-            <cylinderGeometry args={[0.22, 0.24, 0.28, 12, 1, true]} />
-            {lamb(look.shirt ?? shade(look.tunic, 0.15), { kind: "cloth", side: THREE.DoubleSide })}
+          <mesh geometry={thickPanelGeo(0.22, 0.24, 0.28, 0, Math.PI * 2, 0.01, 0)} position={[0, 0.12, 0.02]} scale={[0.98, 1, 0.76]} castShadow>
+            {lamb(look.shirt ?? shade(look.tunic, 0.15), { kind: "cloth" })}
           </mesh>
         </>
       ) : null}

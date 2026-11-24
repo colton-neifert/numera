@@ -19,6 +19,7 @@ import { sampleH } from "../world3d/lush/grid";
 import { NPCS } from "../dialogue";
 import { heroLab } from "../world3d/hairLocks";
 import { browLab } from "../world3d/lush/face";
+import { HeroProposal } from "../world3d/people/heroProposal";
 // Run 147z17: ?brow=mad|sad|... forces the hero brow expression (QA of each brow shape).
 if (typeof window !== "undefined") browLab.kind = new URLSearchParams(window.location.search).get("brow") ?? "";
 
@@ -225,6 +226,9 @@ export function CharLab() {
     // unchanged). His own colours and centre-part hair on the natural-proportion villager rig. ?who=heroreal, or
     // ?who=heroduo to stand him beside today's hero.
     { key: "heroreal", node: <Humanoid look={HERO_REAL} moodId="heroreal" /> },
+    // Run 292 HERO_PROPOSAL: a sculpted-from-scratch painterly-real hero (lab only, NOT in the game).
+    // ?who=heropro alone, ?who=heroproduo beside today's hero.
+    { key: "heropro", node: <group scale={1.2}><HeroProposal /></group> /* matched to today's hero height */ },
   ];
   // Run 147: ?who=npc&npc=lila&mood=sad&talk=1 shows a real villager's look with a mood (and a talking mouth).
   const labNpc = who === "npc" ? NPCS.find((n) => n.id === (q.get("npc") ?? "lila")) : undefined;
@@ -271,7 +275,7 @@ export function CharLab() {
       </div>
     );
   }
-  const shown = who === "all" ? cast.filter((c) => c.key !== "heroreal") : who === "duel" ? cast.filter((c) => c.key === "hero" || c.key === "foe") : who === "heroduo" ? cast.filter((c) => c.key === "hero" || c.key === "heroreal") : who === "village" ? [] : cast.filter((c) => c.key === who);
+  const shown = who === "all" ? cast.filter((c) => c.key !== "heroreal" && c.key !== "heropro") : who === "duel" ? cast.filter((c) => c.key === "hero" || c.key === "foe") : who === "heroduo" ? cast.filter((c) => c.key === "hero" || c.key === "heroreal") : who === "heroproduo" ? cast.filter((c) => c.key === "hero" || c.key === "heropro") : who === "village" ? [] : cast.filter((c) => c.key === who);
   const villageMood = q.get("mood") ?? "happy";
   return (
     <div style={{ position: "fixed", inset: 0, background: "#f1d3a2" }}>

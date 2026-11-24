@@ -1,3 +1,4 @@
+import { enemiesOn } from "../foesSwitch";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type * as THREE from "three";
@@ -42,7 +43,8 @@ export function shotFromVid(vid?: string, kicker?: string): StoryKind {
   if (v.includes("jewel") || k.includes("jewel")) return "jewels";
   if (v.includes("oak") || k.includes("oak") || k.includes("lesson")) return "oak";
   if (v.includes("thief") || k.includes("veyr") || k.includes("fallen")) return "thief";
-  if (v.includes("lizard") || k.includes("lizard")) return "lizards";
+  // Run 292: no monsters on story cards while enemies are off (foesSwitch.ts); the lizard guards card shows the vale.
+  if (v.includes("lizard") || k.includes("lizard")) return enemiesOn() ? "lizards" : "vale";
   if (v.includes("you")) return "you";
   if (v.includes("king")) return "king";
   return "vale";

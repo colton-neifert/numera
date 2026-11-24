@@ -5,6 +5,9 @@ import * as THREE from "three";
 import { heroGaze } from "../heroFace";
 import { live } from "../live";
 import { lamb } from "../mats";
+import { softSkinMat } from "../people/softSkin";
+import { noseGeo } from "../people/softBody";
+import { getQuality } from "../../quality";
 import type { EyeMode, EyeStyle } from "../expression";
 const DEFAULT_EYES: EyeStyle = { sx: 1, sy: 1, tilt: 0, pupil: 1, iris: 1, spark2: false };
 
@@ -637,12 +640,12 @@ export function LushMouth({ kind, skin }: { kind: string; skin?: string }) {
   );
 }
 
-export function LushBlush({ color, amount, seed = "" }: { color: string; amount: number; seed?: string }) {
+export function LushBlush({ color, amount, seed = "", soft }: { color: string; amount: number; seed?: string; /** Run 292: villagers get a soft oval only (no anime hatch lines). */ soft?: boolean }) {
   // Varied per character (Run 32): a soft oval or three little anime hatch lines, always high under the eyes.
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
-  const lines = (h & 1) === 1;
-  const op = Math.min(0.6, amount * 0.55);
+  const lines = !soft && (h & 1) === 1;
+  const op = Math.min(0.6, amount * 0.55) * (soft ? 0.6 : 1);
   return (
     <group>
       {[-1, 1].map((sd) =>
@@ -875,9 +878,7 @@ function HumanEars({ skin }: { skin: string }) {
         // Flat against the side of the head at eye-to-nose height, the front edge in and the back edge flared out a little.
         <group key={sd} position={[sd * 0.272, 0.772, 0.04]} rotation={[0, sd * (Math.PI / 2 - 0.32), 0]} scale={[sd, 1, 1]}>
           <group rotation={[0, 0, -0.12]}>
-            <mesh geometry={humanEarGeo()} castShadow>
-              {lamb(skin, { kind: "skin", rim: true })}
-            </mesh>
+            <mesh geometry={humanEarGeo()} material={softSkinMat(skin)} castShadow dispose={null} />
             <mesh geometry={humanConchaGeo()}>
               {lamb(bowl, { kind: "skin" })}
             </mesh>
@@ -899,9 +900,14 @@ export function LushSkull({ skin, nose = "round", human }: { skin: string; nose?
   const bridge = useMemo(() => onFace(0, 0.772), []);
   return (
     <group>
-      <mesh geometry={nose === "hero" ? heroHeadGeo() : headGeo()} castShadow receiveShadow>
-        {lamb(skin, { kind: "skin", rim: true, flat: nose === "hero" })}
-      </mesh>
+      {human ? (
+        // Run 292: villagers wear the soft skin (wrap light, warm scatter at the edges) instead of flat Lambert.
+        <mesh geometry={headGeo()} material={softSkinMat(skin)} castShadow receiveShadow dispose={null} />
+      ) : (
+        <mesh geometry={nose === "hero" ? heroHeadGeo() : headGeo()} castShadow receiveShadow>
+          {lamb(skin, { kind: "skin", rim: true, flat: nose === "hero" })}
+        </mesh>
+      )}
       {human ? <HumanEars skin={skin} /> : null}
       {/* Run 165: the ears sit in one named group so a closed helm (Heavy Armor outfit) can hide them. */}
       <group name={nose === "hero" ? "heroEars" : undefined} visible={!human}>
@@ -945,7 +951,10 @@ export function LushSkull({ skin, nose = "round", human }: { skin: string; nose?
         </group>
       ))}
       </group>
-      {nose === "hero" ? (
+      {human ? (
+        // Run 292: a sculpted nose (bridge, rounded tip, wings) grown from between the eyes, per-villager kind.
+        <mesh geometry={noseGeo(nose, getQuality() === "high")} material={softSkinMat(skin)} position={[bridge[0], bridge[1] + 0.02, bridge[2] + 0.016]} scale={1.3} castShadow dispose={null} />
+      ) : nose === "hero" ? (
         // Faceted nose that grows out of the face: bridge from between the eyes, a ridge, a rounded tip and
         // two small wings, so it reads as a shape in profile instead of a pasted-on plank.
         <mesh geometry={heroNoseGeo()} position={[bridge[0], bridge[1] - 0.012, bridge[2]]} scale={[0.62, 0.72, 0.9]} castShadow>
@@ -1002,6 +1011,211 @@ export function LushSkull({ skin, nose = "round", human }: { skin: string; nose?
           {lamb(tone(skin, -0.04), { kind: "skin", flat: true })}
         </mesh>
       )}
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Run 292 PEOPLE_PASS2 (Payton: painterly-real villagers, "no anime ink eyes"): soft-shaded villager eyes, lids,
+ * brows and lips. No black outlines: a warm socket shadow, an almond warm-white eye with the upper lid's shadow
+ * across it, a layered iris clipped by the lids, a thin brown lash line, a faint crease and lower lid, feathered
+ * brows and coloured lips. The hero keeps LushEyes / LushBrows / LushMouth.
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Filled convex polygon (fan from its centroid), wrapped on the face. */
+function poly(key: string, pts: [number, number][], lift: number) {
+  return cached(`p${key},${lift}`, () => {
+    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+    const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    const all: [number, number][] = [[cx, cy], ...pts];
+    const tris: number[] = [];
+    for (let i = 0; i < pts.length; i++) tris.push(0, 1 + ((i + 1) % pts.length), 1 + i);
+    return wrap(all, tris, lift);
+  });
+}
+
+function mixHex(a: string, b: string, t: number) {
+  return `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
+}
+
+type Almond = { up: (t: number) => [number, number]; lo: (t: number) => [number, number]; upY: (x: number) => number; loY: (x: number) => number };
+/** Almond eye: t runs inner corner (0) to outer corner (1). The upper lid peaks a little toward the inside. */
+function almond(sd: number, rx: number, ry: number, tilt: number, open = 1, lowLift = 0): Almond {
+  const cx = sd * EYE_X;
+  const xAt = (t: number) => cx + sd * (-rx + 2 * rx * t);
+  const yT = (t: number) => EYE_Y - ry * 0.12 + (t - 0.5) * tilt * rx;
+  const upH = (t: number) => ry * open * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.85)), 0.8);
+  const loH = (t: number) => ry * (0.62 - lowLift) * Math.pow(Math.sin(Math.PI * Math.pow(t, 1.1)), 1.15);
+  const up = (t: number) => [xAt(t), yT(t) + upH(t)] as [number, number];
+  const lo = (t: number) => [xAt(t), yT(t) - loH(t)] as [number, number];
+  const tOf = (x: number) => Math.min(1, Math.max(0, ((x - cx) * sd + rx) / (2 * rx)));
+  return { up, lo, upY: (x) => up(tOf(x))[1], loY: (x) => lo(tOf(x))[1] };
+}
+const samp = (f: (t: number) => [number, number], n: number, t0 = 0, t1 = 1) => Array.from({ length: n }, (_, i) => f(t0 + ((t1 - t0) * i) / (n - 1)));
+
+export function SoftEyes({ color, wide = 1, mode = "open", style, skin, lashes, keyId = "" }: { color: string; wide?: number; mode?: EyeMode; style?: EyeStyle; skin: string; lashes?: boolean; keyId?: string }) {
+  const tone3 = useMemo(() => irisTones(color), [color]);
+  const st = style ?? DEFAULT_EYES;
+  const rx = 0.058 * wide * st.sx * 0.92;
+  const ry = 0.074 * wide * st.sy * (mode === "wide" ? 1.15 : 1);
+  const lid = mixHex(skin, "#5a2a1e", 0.42);
+  const socket = mixHex(skin, "#6a3326", 0.55);
+  const lash = mixHex("#2a1810", skin, 0.12);
+  const k = `${wide.toFixed(3)},${st.sx},${st.sy.toFixed(3)},${st.tilt},${mode},${lashes ? 1 : 0}`;
+  if (mode === "happy" || mode === "closed") return <SoftShut wide={wide} skin={skin} happy={mode === "happy"} sx={st.sx} />;
+  return (
+    <group>
+      {[-1, 1].map((sd) => {
+        const A = almond(sd, rx, ry, st.tilt * 0.5);
+        const cx = sd * EYE_X;
+        const upper = samp(A.up, 15);
+        const lower = samp(A.lo, 15);
+        const ri = Math.min(ry * 0.98, rx * 0.56) * st.iris;
+        const icy = EYE_Y - ry * 0.02;
+        const icx = cx + sd * rx * 0.02;
+        // Iris disc clipped to the eye opening (a hair inside the lids).
+        const clip = (rr: number, n: number) =>
+          Array.from({ length: n }, (_, i) => {
+            const a = (i / n) * Math.PI * 2;
+            const x = icx + Math.cos(a) * rr;
+            const y = icy + Math.sin(a) * rr;
+            return [x, Math.min(A.upY(x) - 0.0012, Math.max(A.loY(x) + 0.0012, y))] as [number, number];
+          });
+        // The upper lid's shadow on the eye: a band under the lid line.
+        const shadowLo = upper.map(([x, y], i) => [x, y - ry * 0.34 * Math.sin((Math.PI * i) / 14)] as [number, number]);
+        const crease = samp((t) => { const [x, y] = A.up(t); return [x + sd * rx * 0.04, y + ry * 0.42 + ry * 0.1 * Math.sin(Math.PI * t)]; }, 11, 0.1, 0.95);
+        const lashW = (u: number) => {
+          const t = sd > 0 ? u : u; // inner → outer along the sample order
+          return (lashes ? 0.0062 : 0.0042) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, t * 1.15)));
+        };
+        return (
+          <group key={sd}>
+            {/* soft socket shade: two feathered layers above and around the eye */}
+            <Ink geo={ellipse(cx + sd * rx * 0.05, EYE_Y + ry * 0.35, rx * 1.55, ry * 1.55, sd * 0.1, MM, 22, 3)} color={socket} layer={1} opacity={0.14} />
+            <Ink geo={ellipse(cx + sd * rx * 0.02, EYE_Y + ry * 0.12, rx * 1.22, ry * 1.08, sd * 0.06, MM * 1.5, 22, 3)} color={socket} layer={2} opacity={0.18} />
+            {/* crease */}
+            <Ink geo={stroke(`sCr${sd},${k}`, sd > 0 ? crease : crease, (u) => 0.0032 * Math.sin(Math.PI * u), MM * 2.5)} color={lid} layer={3} opacity={0.4} />
+            {/* sclera: warm off-white, darker toward the corners */}
+            <Ink geo={lens(`sEw${sd},${k}`, upper, lower, MM * 3)} color="#e9ddd0" layer={4} />
+            <Ink geo={ellipse(icx, icy, rx * 0.72, ry * 0.5, 0, MM * 3.3, 18, 2)} color="#f6efe6" layer={5} opacity={0.55} />
+            {/* iris: dark rim, mid tone, lighter inner ring, pupil, clipped by the lids */}
+            <Ink geo={poly(`sIr${sd},${k}`, clip(ri, 22), MM * 4)} color={tone3.rim} layer={6} />
+            <Ink geo={poly(`sIm${sd},${k}`, clip(ri * 0.82, 20), MM * 4.5)} color={tone3.mid} layer={7} />
+            <Ink geo={poly(`sIl${sd},${k}`, clip(ri * 0.55, 18), MM * 5)} color={tone3.low} layer={8} opacity={0.6} />
+            <Ink geo={poly(`sPu${sd},${k}`, clip(ri * 0.36 * st.pupil, 16), MM * 5.5)} color="#1b120d" layer={9} />
+            {/* lid shadow across the top of the eye and iris */}
+            <Ink geo={lens(`sSh${sd},${k}`, upper, shadowLo, MM * 6)} color="#6a4636" layer={10} opacity={0.32} />
+            {/* soft catch-light */}
+            <Ink geo={ellipse(icx - ri * 0.32, icy + ri * 0.3, ri * 0.2, ri * 0.16, 0, MM * 6.5, 12, 1)} color="#fffaf2" glow={0.4} layer={11} opacity={0.75} />
+            {/* upper lash line: thin warm brown, tapered at the inner corner, a short flick outside */}
+            <Ink geo={stroke(`sLa${sd},${k}`, [...upper.slice(1), [upper[14]![0] + sd * rx * 0.12, upper[14]![1] + ry * 0.12]], lashW, MM * 7)} color={lash} layer={12} opacity={0.92} />
+            {/* lower lid: a faint warm line */}
+            <Ink geo={stroke(`sLo${sd},${k}`, lower.slice(2, 14), (u) => 0.0024 * Math.sin(Math.PI * u), MM * 7)} color={lid} layer={12} opacity={0.5} />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/** Closed (blink, sleep) or smiling-shut villager eyes: a soft lid line and crease, no black ink. */
+export function SoftShut({ wide = 1, skin, happy, sx = 1 }: { wide?: number; skin: string; happy?: boolean; sx?: number }) {
+  const rx = 0.058 * wide * sx * 0.92;
+  const lid = mixHex(skin, "#5a2a1e", 0.42);
+  const lash = mixHex("#2a1810", skin, 0.12);
+  return (
+    <group>
+      {[-1, 1].map((sd) => {
+        const cx = sd * EYE_X;
+        const line = arc(cx, EYE_Y + (happy ? -0.012 : 0.004), rx, happy ? 0.022 : 0.016, happy ? Math.PI * 0.08 : Math.PI * 1.06, happy ? Math.PI * 0.92 : Math.PI * 1.94, 14);
+        const crease = arc(cx, EYE_Y + 0.016, rx * 0.92, 0.03, Math.PI * 0.12, Math.PI * 0.88, 11);
+        return (
+          <group key={sd}>
+            <Ink geo={ellipse(cx, EYE_Y + 0.012, rx * 1.3, 0.045, 0, MM, 20, 2)} color={mixHex(skin, "#6a3326", 0.5)} layer={1} opacity={0.14} />
+            <Ink geo={stroke(`shC${sd},${wide},${happy ? 1 : 0}`, crease, (u) => 0.003 * Math.sin(Math.PI * u), MM * 2.5)} color={lid} layer={3} opacity={0.38} />
+            <Ink geo={stroke(`shL${sd},${wide},${happy ? 1 : 0}`, line, (u) => 0.0026 + 0.0032 * Math.sin(Math.PI * u), MM * 4)} color={lash} layer={4} opacity={0.85} />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/** Feathered villager brows: a soft wide under-layer and a finer hair-coloured stroke, never pure black. */
+export function SoftBrows({ kind, girl, color, eyeTop }: { kind: string; girl?: boolean; color: string; eyeTop: number }) {
+  if (kind === "none") return null;
+  const tilt = (sd: number) =>
+    kind === "mad" ? sd * -0.34 : kind === "brave" ? sd * -0.16 : kind === "sad" || kind === "worried" ? sd * 0.3 : kind === "raised" ? sd * 0.08 : kind === "quirk" ? (sd > 0 ? 0.14 : -0.04) : sd * (girl ? 0.1 : -0.04);
+  const lift = (sd: number) => (kind === "raised" ? 0.012 : kind === "mad" ? -0.008 : kind === "quirk" && sd > 0 ? 0.016 : 0);
+  return (
+    <group>
+      {[-1, 1].map((sd) => {
+        const t = tilt(sd);
+        const cx = sd * (EYE_X + 0.008);
+        const cy = EYE_Y + eyeTop + 0.036 + lift(sd);
+        const line = Array.from({ length: 11 }, (_, i) => {
+          const u = i / 10 - 0.5;
+          const x = u * 0.112;
+          const y = -u * u * 0.05 + (sd * u > 0 ? 0 : 0.004);
+          return [cx + x * Math.cos(t) - y * Math.sin(t), cy + x * Math.sin(t) + y * Math.cos(t)] as [number, number];
+        });
+        const inner = (u: number) => (sd > 0 ? 1 - u : u); // 1 at the nose end
+        const w = (u: number) => (girl ? 0.014 : 0.019) * (0.3 + 0.7 * Math.sin(Math.PI * (0.15 + 0.7 * (1 - inner(u) * 0.6))));
+        return (
+          <group key={sd}>
+            <Ink geo={stroke(`sbS${sd},${kind},${girl ? 1 : 0},${eyeTop.toFixed(4)}`, line, (u) => w(u) * 1.7, MM * 5)} color={color} layer={5} opacity={0.22} />
+            <Ink geo={stroke(`sbM${sd},${kind},${girl ? 1 : 0},${eyeTop.toFixed(4)}`, line, w, MM * 6)} color={color} layer={6} opacity={0.78} />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/** Villager lips: coloured upper and lower lip with a soft parting line; open mouths are warm, not ink-black. */
+export function SoftMouth({ kind, skin }: { kind: string; skin: string }) {
+  if (kind === "none") return null;
+  const lipUp = mixHex(skin, "#a8524a", 0.42);
+  const lipLo = mixHex(skin, "#c06a5e", 0.34);
+  const part = mixHex(skin, "#5a2420", 0.62);
+  const inside = "#5e2a26";
+  const smile = kind === "smile" || kind === "grin" ? 1 : kind === "smirk" ? 0.6 : kind === "frown" ? -0.7 : 0;
+  const n = 13;
+  const W = kind === "grin" ? 0.118 : 0.096;
+  const mid = (u: number) => MOUTH_Y - 0.012 + smile * (u * u) * 0.08 - (smile > 0 ? 0.004 : 0) + (kind === "smirk" ? Math.max(0, u) * 0.012 : 0);
+  if (kind === "o" || kind === "talk" || kind === "shout") {
+    const rw = kind === "o" ? 0.024 : kind === "shout" ? 0.056 : 0.044;
+    const rh = kind === "o" ? 0.03 : kind === "shout" ? 0.04 : 0.028;
+    const cy = MOUTH_Y - 0.012;
+    return (
+      <group>
+        <Ink geo={ellipse(0, cy, rw * 1.25, rh * 1.25, 0, MM * 2, 20, 2)} color={lipLo} layer={2} opacity={0.75} />
+        <Ink geo={ellipse(0, cy, rw, rh, 0, MM * 3, 20, 2)} color={inside} layer={3} />
+        {kind !== "o" ? <Ink geo={ellipse(0, cy + rh * 0.62, rw * 0.7, rh * 0.22, 0, MM * 4, 14, 1)} color="#efe4d6" layer={4} opacity={0.85} /> : null}
+        <Ink geo={ellipse(0, cy - rh * 0.5, rw * 0.6, rh * 0.32, 0, MM * 4, 14, 1)} color="#b45a52" layer={4} opacity={0.8} />
+      </group>
+    );
+  }
+  const line = Array.from({ length: n }, (_, i) => {
+    const u = i / (n - 1) - 0.5;
+    return [u * W, mid(u)] as [number, number];
+  });
+  const upTop = line.map(([x, y], i) => {
+    const u = i / (n - 1) - 0.5;
+    // Cupid's bow: two soft peaks either side of the centre dip.
+    const bow = 0.011 * Math.cos(u * Math.PI) * (1 - 0.35 * Math.exp(-(u * u) / 0.004));
+    return [x, y + bow] as [number, number];
+  });
+  const loBot = line.map(([x, y], i) => [x * 0.96, y - 0.016 * Math.pow(Math.cos((i / (n - 1) - 0.5) * Math.PI), 1.2)] as [number, number]);
+  return (
+    <group>
+      <Ink geo={lens(`smU${kind}`, upTop, line, MM * 2)} color={lipUp} layer={2} opacity={0.62} />
+      <Ink geo={lens(`smL${kind}`, line, loBot, MM * 2)} color={lipLo} layer={2} opacity={0.55} />
+      <Ink geo={ellipse(0, mid(0) - 0.009, 0.014, 0.0035, 0, MM * 3, 10, 1)} color="#f2c8b8" layer={3} opacity={0.35} />
+      {kind === "grin" ? (
+        <Ink geo={lens("smT", line, line.map(([x, y], i) => [x * 0.92, y - 0.012 * Math.sin((Math.PI * i) / (n - 1))] as [number, number]), MM * 3)} color="#f1e8dc" layer={3} opacity={0.9} />
+      ) : null}
+      <Ink geo={stroke(`smP${kind}`, line, (u) => 0.0018 + 0.0024 * Math.sin(Math.PI * u), MM * 4)} color={part} layer={4} opacity={0.8} />
     </group>
   );
 }
