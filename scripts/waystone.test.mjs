@@ -8,8 +8,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 const dir = mkdtempSync(join(tmpdir(), "way-"));
+writeFileSync(join(dir, "islandShape.mjs"), "export const ISLAND_ON = false;\n");
 const load = async (f, n) => {
-  writeFileSync(join(dir, n), ts.transpileModule(readFileSync(f, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText);
+  const src = readFileSync(f, "utf8").replaceAll("./island/islandShape", pathToFileURL(join(dir, "islandShape.mjs")).href);
+  writeFileSync(join(dir, n), ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText);
   return import(pathToFileURL(join(dir, n)).href);
 };
 const w = await load("src/game/world3d/waystoneShape.ts", "w.mjs");

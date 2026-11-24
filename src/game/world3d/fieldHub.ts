@@ -33,7 +33,7 @@ export type HubExit = {
   start: () => void;
   /**
    * Island Plan Phase 2 (flag only): the place is on the same ground just past the cut, so with the island on you
-   * simply walk out to it — no fade, no hop. Remaining realm exits (deepwood, waystone, oldroot, market) still fade.
+   * simply walk out to it — no fade, no hop. Remaining realm exits (waystone, oldroot, market) still fade.
    */
   walkOut?: boolean;
   /** Optional surface return disk (realm exits handle their own way home). */
@@ -160,6 +160,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "south",
     name: "Mossy Hollow",
+    walkOut: true,
     halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {

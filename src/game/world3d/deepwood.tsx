@@ -11,20 +11,30 @@ import * as THREE from "three";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { live } from "./live";
-import { beginRealm } from "./realms";
+import { beginRealm, onSurface } from "./realms";
+import { ISLAND_ON } from "./island/islandShape";
 import { sparkAt } from "./fx";
-import { DEEP_FLOOR, GLADES } from "./deepShape";
+import { DEEP_FLOOR, GLADES, inDeepZone } from "./deepShape";
+import { heightAt } from "./field";
 import { collideRootArch, RootArch, stepRootArch, stepRootsCine } from "./rootArch";
 import { DEEP_A, DEEP_IN, FOREST, HollowLog, LOG_R, Trees, hash, type Tree } from "./forestPocket";
 
 type Glade = (typeof GLADES)[number];
 /** Logs: [glade index, angle (0 = +z/north), goes to]. */
-type LogDef = { g: number; a: number; to: "home" | number };
-const LOGS: LogDef[] = [
+type LogDef = { g: number; a: number; to: "home" | number; ghost?: boolean };
+const HOME_LOGS: LogDef[] = [
   { g: 0, a: Math.PI, to: "home" },
   { g: 0, a: 0, to: 1 },
   { g: 1, a: Math.PI, to: 0 },
 ];
+// Island: the north gap of Mossy Hollow faces The Hollow cut; Owl Glade sits further south.
+const ISLE_LOGS: LogDef[] = [
+  // Ghost: keeps the north tree-gap open for the walk-in, but no log blocks the path from the cut.
+  { g: 0, a: 0, to: "home", ghost: true },
+  { g: 0, a: Math.PI, to: 1 },
+  { g: 1, a: 0, to: 0 },
+];
+const LOGS: LogDef[] = ISLAND_ON ? ISLE_LOGS : HOME_LOGS;
 const ldir = (a: number) => ({ x: Math.sin(a), z: Math.cos(a) });
 const mouth = (l: LogDef) => {
   const g = GLADES[l.g]!;
@@ -68,8 +78,8 @@ function innerTrees(gi: number, n: number, avoid: { x: number; z: number; r: num
   return out;
 }
 
-const G0 = GLADES[0];
-const G1 = GLADES[1];
+const G0 = GLADES[0]!;
+const G1 = GLADES[1]!;
 export const POOL = { x: G1.x - 4, z: G1.z + 3, r: 2.6 };
 export const STUMP = { x: G1.x + 6, z: G1.z + 5 };
 const OWL = { x: G1.x - 4, z: G1.z + 7.4 };
@@ -99,10 +109,37 @@ function gladeOf(x: number, z: number) {
   return best;
 }
 
+
+export function onDeepwood() {
+  return live.realm === "deepwood" || (ISLAND_ON && onSurface() && inDeepZone(live.x, live.z));
+}
+
+function floorY(x: number, z: number) {
+  return ISLAND_ON ? heightAt(x, z) : DEEP_FLOOR;
+}
+
+/** Island Plan Phase 3: name the glade when you walk in (the cut itself is still "The Hollow"). */
+export function watchIsleDeep() {
+  if (!ISLAND_ON || !onSurface() || live.realmWarp || live.roomWarp || live.house) return;
+  let name = "";
+  for (const g of GLADES) {
+    if (Math.hypot(live.x - g.x, live.z - g.z) < g.r + 2) {
+      name = g.name;
+      break;
+    }
+  }
+  if (!name) return;
+  if (live.banner && live.banner !== name && live.banner !== "The Hollow") return;
+  if (live.banner !== name) {
+    live.banner = name;
+    live.bannerMs = 1400;
+  }
+}
+
 /** Hero region clamp: inside the glade's ring (the boulders and trunks are where he stops), off inner trunks, the
  * pool's stone rim, the stump and owl, and only the mouth lane of each log. */
 export function collideDeep(nx: number, nz: number) {
-  if (live.realm !== "deepwood") return null;
+  if (!onDeepwood()) return null;
   const gi = gladeOf(live.x, live.z);
   const g = GLADES[gi]!;
   let x = nx;
@@ -118,9 +155,14 @@ export function collideDeep(nx: number, nz: number) {
   };
   const lim = g.r - 0.8;
   const d = Math.hypot(x - g.x, z - g.z);
-  if (d > lim) {
+  // Island Plan Phase 3: on the surface the woods are open; the old circle rail stays in the far realm.
+  const rail = !(ISLAND_ON && live.realm !== "deepwood");
+  if (rail && d > lim) {
     x = g.x + ((x - g.x) / d) * lim;
     z = g.z + ((z - g.z) / d) * lim;
+  }
+  if (ISLAND_ON && live.realm !== "deepwood") {
+    for (const ring of RINGS) for (const t of ring ?? []) push(t.x, t.z, t.r * 0.55 + 0.35);
   }
   for (const t of INNER[gi]!) push(t.x, t.z, t.r * 0.55 + 0.35);
   if (gi === 1) {
@@ -140,7 +182,7 @@ export function collideDeep(nx: number, nz: number) {
   const ra = collideRootArch(x, z);
   if (ra) { x = ra.x; z = ra.z; }
   for (const l of LOGS) {
-    if (l.g !== gi) continue;
+    if (l.g !== gi || l.ghost) continue;
     const dd = ldir(l.a);
     const lx = x - g.x;
     const lz = z - g.z;
@@ -181,8 +223,8 @@ export function stepDeep(dt: number, talk: boolean) {
     stepRootsCine(dt);
     return;
   }
-  if (live.realm !== "deepwood" || live.realmWarp) {
-    if (live.realm !== "deepwood") deepState.lastGlade = -1;
+  if (!onDeepwood() || live.realmWarp) {
+    if (!onDeepwood()) deepState.lastGlade = -1;
     return;
   }
   stepRootArch(dt);
@@ -192,9 +234,11 @@ export function stepDeep(dt: number, talk: boolean) {
     if (gi === 0) deepState.eaten = 0; // the mushrooms grow back each time you come in
   }
   for (const l of LOGS) {
-    if (l.g !== gi) continue;
+    if (l.g !== gi || l.ghost) continue;
     const m = mouth(l);
     if (Math.hypot(live.x - m.x, live.z - m.z) < 1.15) {
+      // Island Plan Phase 3 (flag): already on the surface — walk through, no fade.
+      if (ISLAND_ON) continue;
       sfx.creak();
       if (l.to === "home") {
         // Run 177 FIELD_HUB: if Mossy Hollow was entered from Numeria Field's south gap, that gap is the way back.
@@ -221,14 +265,14 @@ export function stepDeep(dt: number, talk: boolean) {
       if (useGame.getState().hp > before) {
         deepState.eaten |= 1 << i;
         sfx.heal();
-        sparkAt(m.x, DEEP_FLOOR + 0.4, m.z, 8);
+        sparkAt(m.x, floorY(m.x, m.z) + 0.4, m.z, 8);
         say("Heart mushroom! +1 heart");
       } else {
         // Run 157 PANTRY: full hearts? It goes in the backpack for later instead.
         deepState.eaten |= 1 << i;
         useGame.getState().addMushroom();
         sfx.pick();
-        sparkAt(m.x, DEEP_FLOOR + 0.4, m.z, 6);
+        sparkAt(m.x, floorY(m.x, m.z) + 0.4, m.z, 6);
         say("Hearts are full, so the heart mushroom goes in your backpack.");
       }
     });
@@ -242,7 +286,7 @@ export function stepDeep(dt: number, talk: boolean) {
         payOnce("deepwood#1", 30);
         sfx.chest();
         sfx.coin();
-        sparkAt(STUMP.x, DEEP_FLOOR + 1.2, STUMP.z, 10);
+        sparkAt(STUMP.x, floorY(STUMP.x, STUMP.z) + 1.2, STUMP.z, 10);
         say("You found 30 coins in the old stump chest!", 3200);
       }
     }
@@ -254,7 +298,7 @@ function Ground() {
     <group>
       {GLADES.map((g) => (
         <group key={g.id}>
-          <mesh position={[g.x, DEEP_FLOOR - 0.02, g.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <mesh position={[g.x, floorY(g.x, g.z) - 0.02, g.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <circleGeometry args={[g.r + 9, 40]} />
             <meshLambertMaterial color="#3e5228" />
           </mesh>
@@ -262,7 +306,7 @@ function Ground() {
             const a = hash(i * 3.7 + g.r) * Math.PI * 2;
             const rr = hash(i * 1.9 + g.r) * (g.r - 2);
             return (
-              <mesh key={i} position={[g.x + Math.sin(a) * rr, DEEP_FLOOR + 0.005, g.z + Math.cos(a) * rr]} rotation={[-Math.PI / 2, 0, a]}>
+              <mesh key={i} position={[g.x + Math.sin(a) * rr, floorY(g.x + Math.sin(a) * rr, g.z + Math.cos(a) * rr) + 0.005, g.z + Math.cos(a) * rr]} rotation={[-Math.PI / 2, 0, a]}>
                 <circleGeometry args={[0.8 + hash(i) * 1.6, 9]} />
                 <meshLambertMaterial color={hash(i * 5) > 0.5 ? "#4f6a2e" : "#33451f"} />
               </mesh>
@@ -271,11 +315,11 @@ function Ground() {
         </group>
       ))}
       {/* A worn dirt path between each glade's logs. */}
-      <mesh position={[G0.x, DEEP_FLOOR + 0.01, G0.z]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[G0.x, floorY(G0.x, G0.z) + 0.01, G0.z]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[2.2, G0.r * 2 - 4]} />
         <meshLambertMaterial color="#5a4a30" />
       </mesh>
-      <mesh position={[G1.x, DEEP_FLOOR + 0.01, G1.z - G1.r / 2 + 1]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[G1.x, floorY(G1.x, G1.z - G1.r / 2 + 1) + 0.01, G1.z - G1.r / 2 + 1]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[2.2, G1.r - 2]} />
         <meshLambertMaterial color="#5a4a30" />
       </mesh>
@@ -303,7 +347,7 @@ function Boulders() {
     if (!ref.current || ref.current.userData.done) return;
     const m = new THREE.Matrix4();
     list.forEach((b, k) => {
-      m.compose(new THREE.Vector3(b.x, DEEP_FLOOR + b.s * 0.45, b.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(hash(b.i) * 3, hash(b.i * 2) * 3, 0)), new THREE.Vector3(b.s * 1.4, b.s, b.s * 1.2));
+      m.compose(new THREE.Vector3(b.x, floorY(b.x, b.z) + b.s * 0.45, b.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(hash(b.i) * 3, hash(b.i * 2) * 3, 0)), new THREE.Vector3(b.s * 1.4, b.s, b.s * 1.2));
       ref.current!.setMatrixAt(k, m);
     });
     ref.current.instanceMatrix.needsUpdate = true;
@@ -320,11 +364,11 @@ function Boulders() {
 function Logs() {
   return (
     <group>
-      {LOGS.map((l, i) => {
+      {LOGS.filter((l) => !l.ghost).map((l, i) => {
         const g = GLADES[l.g]!;
         const d = ldir(l.a);
         return (
-          <group key={i} position={[g.x + d.x * (g.r + 0.4), DEEP_FLOOR + LOG_R * 0.7, g.z + d.z * (g.r + 0.4)]} rotation={[0, l.a, 0]}>
+          <group key={i} position={[g.x + d.x * (g.r + 0.4), floorY(g.x + d.x * (g.r + 0.4), g.z + d.z * (g.r + 0.4)) + LOG_R * 0.7, g.z + d.z * (g.r + 0.4)]} rotation={[0, l.a, 0]}>
             <HollowLog len={6} />
           </group>
         );
@@ -349,7 +393,7 @@ function Ferns() {
   return (
     <group>
       {spots.map((f, i) => (
-        <group key={i} position={[f.x, DEEP_FLOOR, f.z]} rotation={[0, f.a, 0]} scale={f.s}>
+        <group key={i} position={[f.x, floorY(f.x, f.z), f.z]} rotation={[0, f.a, 0]} scale={f.s}>
           {[0, 1, 2, 3, 4].map((k) => (
             <mesh key={k} position={[Math.sin(k * 1.26) * 0.35, 0.35, Math.cos(k * 1.26) * 0.35]} rotation={[0.9 * Math.cos(k * 1.26), k * 1.26, -0.9 * Math.sin(k * 1.26) * 0]}>
               <coneGeometry args={[0.22, 1.0, 4]} />
@@ -375,7 +419,7 @@ function Mushrooms() {
   return (
     <group>
       {MUSHROOMS.map((m, i) => (
-        <group key={i} ref={(r) => { refs.current[i] = r; }} position={[m.x, DEEP_FLOOR, m.z]}>
+        <group key={i} ref={(r) => { refs.current[i] = r; }} position={[m.x, floorY(m.x, m.z), m.z]}>
           <mesh position={[0, 0.22, 0]}>
             <cylinderGeometry args={[0.09, 0.12, 0.44, 7]} />
             <meshLambertMaterial color="#f2e6d0" />
@@ -404,7 +448,7 @@ function Mushrooms() {
 
 function Fallen() {
   return (
-    <group position={[FALLEN.x, DEEP_FLOOR + 0.75, FALLEN.z]} rotation={[0, FALLEN.a, 0]}>
+    <group position={[FALLEN.x, floorY(FALLEN.x, FALLEN.z) + 0.75, FALLEN.z]} rotation={[0, FALLEN.a, 0]}>
       <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
         <cylinderGeometry args={[0.75, 0.85, FALLEN.len, 10]} />
         <meshLambertMaterial color="#5a3e26" flatShading />
@@ -429,7 +473,7 @@ function OwlGlade() {
   return (
     <group>
       {/* The pool and its stone rim (the rim is what stops you). */}
-      <mesh position={[POOL.x, DEEP_FLOOR + 0.04, POOL.z]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[POOL.x, floorY(POOL.x, POOL.z) + 0.04, POOL.z]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[POOL.r, 28]} />
         <meshLambertMaterial color="#2a5a6a" emissive="#0c2a34" />
       </mesh>
@@ -437,13 +481,13 @@ function OwlGlade() {
         const a = (i / 16) * Math.PI * 2;
         const s = 0.35 + hash(i * 3) * 0.2;
         return (
-          <mesh geometry={rockGeo(s)} key={i} position={[POOL.x + Math.sin(a) * (POOL.r + 0.25), DEEP_FLOOR + s * 0.6, POOL.z + Math.cos(a) * (POOL.r + 0.25)]} scale={[1.3, 1, 1]} rotation={[0, a, 0]}>
+          <mesh geometry={rockGeo(s)} key={i} position={[POOL.x + Math.sin(a) * (POOL.r + 0.25), floorY(POOL.x + Math.sin(a) * (POOL.r + 0.25), POOL.z + Math.cos(a) * (POOL.r + 0.25)) + s * 0.6, POOL.z + Math.cos(a) * (POOL.r + 0.25)]} scale={[1.3, 1, 1]} rotation={[0, a, 0]}>
             <meshLambertMaterial color="#9d7f5c" />
           </mesh>
         );
       })}
       {/* Stone owl on a plinth. */}
-      <group position={[OWL.x, DEEP_FLOOR, OWL.z]} rotation={[0, Math.PI, 0]}>
+      <group position={[OWL.x, floorY(OWL.x, OWL.z), OWL.z]} rotation={[0, Math.PI, 0]}>
         <mesh position={[0, 0.4, 0]}>
           <boxGeometry args={[1.0, 0.8, 1.0]} />
           <meshLambertMaterial color="#6e6e64" flatShading />
@@ -474,7 +518,7 @@ function OwlGlade() {
         </mesh>
       </group>
       {/* The old stump with a chest set into its top. */}
-      <group position={[STUMP.x, DEEP_FLOOR, STUMP.z]}>
+      <group position={[STUMP.x, floorY(STUMP.x, STUMP.z), STUMP.z]}>
         <mesh position={[0, 0.45, 0]} castShadow>
           <cylinderGeometry args={[0.95, 1.15, 0.9, 10]} />
           <meshLambertMaterial color="#5a3e26" flatShading />
@@ -512,7 +556,7 @@ function Shafts() {
           const a = hash(i * 7 + gi * 3) * Math.PI * 2;
           const rr = 3 + hash(i * 5 + gi) * (g.r - 7);
           return (
-            <mesh key={`${gi}${i}`} position={[g.x + Math.sin(a) * rr, DEEP_FLOOR + 6, g.z + Math.cos(a) * rr]} rotation={[0, a, 0.25]}>
+            <mesh key={`${gi}${i}`} position={[g.x + Math.sin(a) * rr, floorY(g.x + Math.sin(a) * rr, g.z + Math.cos(a) * rr) + 6, g.z + Math.cos(a) * rr]} rotation={[0, a, 0.25]}>
               <planeGeometry args={[1.6, 13]} />
               <meshBasicMaterial color="#fff4c0" transparent opacity={0.08} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
             </mesh>
@@ -538,7 +582,7 @@ function Fireflies() {
       const gl = GLADES[i % 2]!;
       const a = hash(i) * Math.PI * 2 + t * 0.08 * (hash(i * 3) - 0.5);
       const rr = 2 + hash(i * 2) * (gl.r - 4);
-      pos.setXYZ(i, gl.x + Math.sin(a) * rr + Math.sin(t * 0.7 + i) * 0.6, DEEP_FLOOR + 0.8 + hash(i * 4) * 2.5 + Math.sin(t * 1.3 + i) * 0.3, gl.z + Math.cos(a) * rr);
+      pos.setXYZ(i, gl.x + Math.sin(a) * rr + Math.sin(t * 0.7 + i) * 0.6, floorY(gl.x, gl.z) + 0.8 + hash(i * 4) * 2.5 + Math.sin(t * 1.3 + i) * 0.3, gl.z + Math.cos(a) * rr);
     }
     pos.needsUpdate = true;
   });
@@ -550,8 +594,12 @@ function Fireflies() {
 }
 
 export function Deepwood() {
+  const root = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (root.current) root.current.visible = onDeepwood() || ISLAND_ON;
+  });
   return (
-    <group>
+    <group ref={root} visible={false}>
       <Ground />
       <Trees list={RINGS[0]!} />
       <Trees list={RINGS[1]!} />

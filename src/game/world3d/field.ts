@@ -1,7 +1,7 @@
 import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./sledShape";
 import { ISLAND_ON, islandHeight } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
-import { inDeepZone, DEEP_FLOOR } from "./deepShape";
+import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
 import { inWayZone, wayHeight, WAY_FLOOR } from "./waystoneShape";
 import type { WorldId } from "../types";
@@ -785,7 +785,7 @@ function terrainY(x: number, z: number): number {
 
 const HF_N = HF_SEGS + 1;
 /** Island Plan Phase 1: the island prototype (flag, off by default) bakes its own chunks, so it never mixes caches. */
-export const TERRAIN_REV = 67 + (ISLAND_ON ? 1003 : 0);
+export const TERRAIN_REV = 67 + (ISLAND_ON ? 1005 : 0);
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -1078,7 +1078,8 @@ export function padRetainWalls() {
 export function fieldHeight(x: number, z: number): number {
   if (inSledZone(x, z)) return sledHeight(x, z);
   if (inJailZone(x, z)) return JAIL_FLOOR;
-  if (inDeepZone(x, z)) return DEEP_FLOOR;
+  // Island Plan Phase 3: the glades sit on the natural ground; only the far realm is a flat floor.
+  if (!ISLAND_ON && inDeepZone(x, z)) return DEEP_FLOOR;
   if (inMarketZone(x, z)) return MARKET_FLOOR;
   if (inWayZone(x, z)) return WAY_FLOOR; // the open shaft is in heightAt (this one is cached on a grid)
   return eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z);
@@ -1567,6 +1568,14 @@ export function pathU(x: number, z: number) {
       const b = ISLE_SLED_PATH[i + 1]!;
       const d = distSeg(x, z, a[0], a[1], b[0], b[1]);
       const u = 1 - d / ISLE_SLED_PATH_HALF;
+      if (u > best) best = u;
+    }
+    // Run 285 (flag): trail from The Hollow cut south to Mossy Hollow.
+    for (let i = 0; i < ISLE_DEEP_PATH.length - 1; i++) {
+      const a = ISLE_DEEP_PATH[i]!;
+      const b = ISLE_DEEP_PATH[i + 1]!;
+      const d = distSeg(x, z, a[0], a[1], b[0], b[1]);
+      const u = 1 - d / ISLE_DEEP_PATH_HALF;
       if (u > best) best = u;
     }
   }

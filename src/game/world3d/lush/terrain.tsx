@@ -10,6 +10,7 @@ import { CELL, gridH, keepRoadU, landMul } from "./grid";
 import { GROUND, groundShade, turfColor, turfTint } from "./palette";
 import { ISLAND_ON, duneSand, islandPaint } from "../island/islandShape";
 import { isleSledCover } from "../sledShape";
+import { isleDeepCover } from "../deepShape";
 
 /**
  * Chunked terrain that actually follows `heightAt`.
@@ -158,6 +159,7 @@ const ISLE_COL = {
   rock: new THREE.Color("#8c8276"),
   rockDark: new THREE.Color("#6a625a"),
   snow: new THREE.Color("#eef1f4"),
+  moss: new THREE.Color("#3a5a32"),
   pine: new THREE.Color("#2e4a24"),
   tall: new THREE.Color("#a0a848"),
 };
@@ -178,6 +180,8 @@ function islandColor(x: number, z: number, y: number, slope: number, out: THREE.
   // Run 284 (flag): paint the ground under Sled Hill snow so green does not show through.
   const sled = isleSledCover(x, z);
   if (sled > 0.02) out.lerp(ISLE_COL.snow, sled);
+  const moss = isleDeepCover(x, z);
+  if (moss > 0.02) out.lerp(ISLE_COL.moss, moss * 0.7);
 }
 
 function buildChunk(cx: number, cz: number, lod: Lod) {

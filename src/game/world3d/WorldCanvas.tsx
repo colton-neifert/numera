@@ -89,7 +89,7 @@ import { WandChest } from "./wandChest";
 import { SpinGlow } from "./spinGlow";
 import { SwordTrail } from "./swordTrail";
 import { ForestPocket, clampForestCam } from "./forestPocket";
-import { Deepwood, clampDeepCam, collideDeep, stepDeep } from "./deepwood";
+import { Deepwood, clampDeepCam, collideDeep, onDeepwood, stepDeep, watchIsleDeep } from "./deepwood";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { actionLabel } from "../actionLabel";
 import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind } from "./targeting";
@@ -1010,7 +1010,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (onSledHill()) return collideSled(x, z) ?? { x, z };
     if (live.realm === "jail") return collideJail(x, z) ?? { x, z };
     if (live.realm === "market") return collideMarket(x, z) ?? { x, z };
-    if (live.realm === "deepwood") return collideDeep(x, z) ?? { x, z };
+    if (onDeepwood()) return collideDeep(x, z) ?? { x, z };
     if (live.realm === "waystone") return collideWay(x, z) ?? { x, z };
     const caveSpace = collideCave(x, z);
     return caveSpace ?? { x, z };
@@ -4718,6 +4718,7 @@ function Player({
       watchFieldHub();
       watchRangeGate();
       watchIsleSled();
+      watchIsleDeep();
       watchChart();
       tickEvents(dt);
       const dCave = Math.hypot(live.x - CAVE_MOUTH.x, live.z - CAVE_MOUTH.z);

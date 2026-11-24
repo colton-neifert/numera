@@ -131,7 +131,22 @@ export function fieldBowl(x: number, z: number, oakEase = 0) {
     const t = Math.min(1, (d - rad) / outFade);
     fall = 1 - t * t * (3 - 2 * t);
   }
-  return u * u * 7 * k * k * (3 - 2 * k) * oak * fall;
+  let y = u * u * 7 * k * k * (3 - 2 * k) * oak * fall;
+  // Run 285 (flag): The Hollow mouth sits on Oakstead's r=88 bowl cut, which left a ~7 m grassy wall in the gap.
+  // Flatten the bowl through the opening so the walk-out is a path, not a cliff. Flag-off is unchanged.
+  if (ISLAND_ON && y > 0) {
+    const a = Math.atan2(dz, dx);
+    const da = Math.abs(angDiff(a, -1.35));
+    const half = 0.076 * OPENING_WIDEN;
+    if (da < half + 0.05) {
+      const alongU = Math.max(0, 1 - Math.abs(d - rad) / 22);
+      const along = alongU * alongU * (3 - 2 * alongU);
+      const sideT = Math.max(0, Math.min(1, (da - half * 0.55) / 0.06));
+      const side = 1 - sideT * sideT * (3 - 2 * sideT);
+      y *= 1 - along * side;
+    }
+  }
+  return y;
 }
 
 function holeOn(a: number, openings: Opening[], thickPad: boolean) {

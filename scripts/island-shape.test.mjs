@@ -22,6 +22,14 @@ writeFileSync(join(dir, "sledShape.mjs"), ts.transpileModule(sledSrc, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 }).outputText);
 const Sled = await import(pathToFileURL(join(dir, "sledShape.mjs")).href);
+const deepSrc = readFileSync("src/game/world3d/deepShape.ts", "utf8").replace(
+  './island/islandShape',
+  pathToFileURL(join(dir, "islandShape.mjs")).href,
+);
+writeFileSync(join(dir, "deepShape.mjs"), ts.transpileModule(deepSrc, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText);
+const Deep = await import(pathToFileURL(join(dir, "deepShape.mjs")).href);
 
 test("flag is off by default (no window: node, tests, SSR)", () => {
   assert.equal(I.ISLAND_ON, false);
@@ -29,7 +37,7 @@ test("flag is off by default (no window: node, tests, SSR)", () => {
 
 test("field.ts only bumps the terrain revision when the flag is on", () => {
   const src = readFileSync("src/game/world3d/field.ts", "utf8");
-  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1003 : 0\);/);
+  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1005 : 0\);/);
   assert.match(src, /if \(ISLAND_ON\) y = islandHeight\(/);
 });
 
@@ -174,9 +182,9 @@ test("Phase 2 island passes: clear of every hub opening (with the saddle ramp), 
 test("Phase 2 walk-out cuts: same-ground hub places walk out with the flag on; realms and flag-off still fade", () => {
   const src = readFileSync("src/game/world3d/fieldHub.ts", "utf8");
   const walk = [...src.matchAll(/id: "(\w+)",\n    name: "[^"]+",\n    walkOut: true,/g)].map((m) => m[1]).sort();
-  assert.deepEqual(walk, ["castle", "dunes", "deer", "east", "lake", "north", "secret", "west"].sort());
-  // Realm exits (separate pockets) never walk out.
-  for (const id of ["south", "ne", "nw", "se"]) assert.ok(!walk.includes(id), id);
+  assert.deepEqual(walk, ["castle", "dunes", "deer", "east", "lake", "north", "secret", "south", "west"].sort());
+  // Remaining realm exits still fade.
+  for (const id of ["ne", "nw", "se"]) assert.ok(!walk.includes(id), id);
   assert.match(src, /export function isleWalkOut\(e: HubExit, on = ISLAND_ON\) \{\n  return on && e\.walkOut === true;/);
   // The fade loop skips walk-out cuts before any trigger logic.
   const loop = src.slice(src.indexOf("for (const e of HUB_EXITS) {\n    const o = opening(e.id);"));
@@ -265,4 +273,59 @@ test("Run 284: Sled Hill snow buries grass; a trail runs from the Stone Road cut
   assert.match(field, /ISLE_SLED_PATH/);
   const igloo = readFileSync("src/game/world3d/sledIgloo.tsx", "utf8");
   assert.match(igloo, /!ISLAND_ON && \(/);
+});
+
+test("Phase 3 Mossy Hollow: island glades sit just south of The Hollow cut, west of the river", () => {
+  const moss = Deep.ISLE_GLADES.find((g) => g.id === "moss");
+  const owl = Deep.ISLE_GLADES.find((g) => g.id === "owl");
+  assert.ok(moss && owl);
+  assert.equal(moss.x, 45);
+  assert.equal(moss.z, -225);
+  assert.equal(moss.r, 17);
+  assert.equal(owl.x, 40);
+  assert.equal(owl.z, -278);
+  assert.equal(owl.r, 15);
+  assert.ok(Deep.isleInDeepZone(45, -225));
+  assert.ok(Deep.isleInDeepZone(40, -278));
+  assert.ok(Deep.isleInDeepZone(45, -240), "between the glades");
+  // The cut, the Field, Oakstead, the river, HUSH, the Giant Tree, and the dunes stay out.
+  assert.ok(!Deep.isleInDeepZone(41.6, -193.3), "The Hollow cut");
+  assert.ok(!Deep.isleInDeepZone(0, 20), "inside the Field");
+  assert.ok(!Deep.isleInDeepZone(0, -108), "Oakstead");
+  assert.ok(!Deep.isleInDeepZone(84, -200), "vale river at the cut");
+  assert.ok(!Deep.isleInDeepZone(70, -268), "vale river mid");
+  assert.ok(!Deep.isleInDeepZone(-196, -228), "HUSH wood");
+  assert.ok(!Deep.isleInDeepZone(312, 72), "Giant Tree");
+  assert.ok(!Deep.isleInDeepZone(258, -120), "Buried Dunes");
+  assert.equal(Deep.isleDeepCover(45, -225) > 0.9, true);
+  assert.equal(Deep.isleDeepCover(41.6, -193.3), 0, "no moss paint in the cut");
+  assert.equal(Deep.isleDeepCover(0, -108), 0);
+  // Flag-off homes stay far off the map.
+  assert.equal(Deep.DEEP_HOME_GLADES[0].x, 6000);
+  assert.equal(Deep.DEEP_HOME_GLADES[0].z, 6000);
+  assert.equal(Deep.GLADES[0].x, 6000, "node tests run with the flag off");
+
+  const hub = readFileSync("src/game/world3d/fieldHub.ts", "utf8");
+  assert.match(hub, /id: "south",\n    name: "Mossy Hollow",\n    walkOut: true,/);
+  const field = readFileSync("src/game/world3d/field.ts", "utf8");
+  assert.match(field, /if \(!ISLAND_ON && inDeepZone\(x, z\)\) return DEEP_FLOOR;/);
+  assert.match(field, /ISLE_DEEP_PATH/);
+  const path = Deep.ISLE_DEEP_PATH;
+  assert.ok(path.length >= 3);
+  const first = path[0];
+  const last = path[path.length - 1];
+  assert.ok(first[0] > 35 && first[0] < 50 && first[1] > -190 && first[1] < -180, "starts at The Hollow cut");
+  assert.ok(Math.hypot(last[0] - 45, last[1] - -225) < 17, "ends at Mossy Hollow");
+  for (const [x, z] of path) {
+    assert.ok(x < 65, "stays west of the vale river");
+  }
+  const deep = readFileSync("src/game/world3d/deepwood.tsx", "utf8");
+  assert.match(deep, /export function onDeepwood\(\) \{\n  return live\.realm === "deepwood" \|\| \(ISLAND_ON && onSurface\(\) && inDeepZone/);
+  assert.match(deep, /if \(ISLAND_ON\) continue;/);
+  const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  assert.match(canvas, /watchIsleDeep\(\)/);
+  const terrain = readFileSync("src/game/world3d/lush/terrain.tsx", "utf8");
+  assert.match(terrain, /isleDeepCover\(x, z\)/);
+  const ridge = readFileSync("src/game/world3d/ridgeData.ts", "utf8");
+  assert.match(ridge, /The Hollow mouth sits on Oakstead's r=88 bowl cut/);
 });

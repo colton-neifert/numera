@@ -568,3 +568,29 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
 - **Gaps:** a little green can still show at the far edge where the snow meets the mountain. The south lip is a
   short steep rise. The Field tunnel mound still fades to the hill. Far Pond water visibility is still outstanding.
   Remaining pockets: Mossy Hollow, Waystone Hollow, Oldroot Cave, The Market.
+
+### Run 285 (Nov 24 2026 day, flag only) — Phase 3: Mossy Hollow
+- **Mossy Hollow on the island:** with the flag on, the south hub cut (`id: "south"`, `walkOut: true`) no longer
+  fades. You walk out The Hollow and keep going, on foot, to a real mossy glade on the surface. The glades live at
+  `ISLE_GLADES`: Mossy Hollow (45, -225, r=17) and Owl Glade (40, -278, r=15), just south of the cut, west of the
+  vale river, on natural ground (the old far-realm floor at y=5 is not stamped here). A packed-dirt trail
+  (`ISLE_DEEP_PATH`) runs from the cut to the north gap of Mossy Hollow. The north tree-gap is open (the old home
+  log is a ghost, so it does not block the walk-in); a real log still joins the two glades to the south. `onDeepwood()`
+  drives collision, mushrooms, and the stump chest on the surface (or in the old far realm). Walking into each glade
+  banners "Mossy Hollow" / "Owl Glade" (the cut itself is still "The Hollow"). Logs do not fade when the flag is on.
+  The ground in the glades is tinted moss-green (`isleDeepCover`).
+- **Walkable mouth:** The Hollow sits on Oakstead's r=88 field-bowl cut, which left a ~7 m grassy wall in the gap.
+  With the flag on, `fieldBowl` is notched through that opening so the walk is a path, not a cliff. Flag off:
+  unchanged — the south cut still fades to the far realm at (6000, 6000).
+- Terrain revision: island offset 1003 → 1005. Tests: "Phase 3 Mossy Hollow" in `scripts/island-shape.test.mjs`;
+  `scripts/waystone.test.mjs` stubs `ISLAND_ON` so it can still load `deepShape.ts`.
+  Proof: `screenshots/_r285moss.mjs` (sprint out the cut, no fade, banners The Hollow then Mossy Hollow) and
+  `screenshots/_r285retake.mjs`. Payton shots: `screenshots/run285/payton/walkout_{1_approach,2_through,3_hollow,4_inside,5_owl}.jpg`.
+- **Gaps:** the home-wood south log (`FOREST` / `DEEP_IN`) still fades to the far glades as a leftover shortcut,
+  like `SledGate`. The root arch to Sun Hollow still fades once you walk into the open mouth (a cave/temple fade is
+  allowed). A Grove Lizard often wanders the Field side of this cut (cleared from Payton frames). The owl statue
+  can be easy to miss behind the pool rim. Sled Hill leftovers (green at the snow/mountain edge, the steep south lip)
+  were not in this ship. The dark boxy block on the Stone Road path in `after_path_mid.jpg` is the pre-existing
+  Giant Tree (box trunks, roots, and mouths in `giantTree.tsx`), not new island art; a cheap cylinder on the main
+  shaft still left the boxy roots and mouths, so the tree was left as it was. Far Pond water visibility is still
+  outstanding. Remaining pockets: Waystone Hollow, Oldroot Cave, The Market.

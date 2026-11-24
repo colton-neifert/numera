@@ -7,8 +7,11 @@ import * as THREE from "three";
 import { sfx } from "../audio";
 import { cavernRevealed, FOREST_BY_ROOTS } from "../order";
 import { useGame } from "../store";
-import { DEEP_FLOOR, GLADES } from "./deepShape";
+import { inDeepZone, GLADES } from "./deepShape";
+import { heightAt } from "./field";
+import { ISLAND_ON } from "./island/islandShape";
 import { live } from "./live";
+import { onSurface } from "./realms";
 import { beamGeo } from "./waystone";
 
 const G0 = GLADES[0]!;
@@ -30,6 +33,15 @@ export const ROOT_OUT = {
 
 const OPEN_HALF = 1.55;
 
+function inDeepPlay() {
+  return live.realm === "deepwood" || (ISLAND_ON && onSurface() && inDeepZone(live.x, live.z));
+}
+
+function archFloor() {
+  return heightAt(ROOT_ARCH.x, ROOT_ARCH.z);
+}
+
+
 /** Roots are walkable (told about the forest, or Sun Hollow already cleared). */
 export function rootsOpenNow() {
   if (!FOREST_BY_ROOTS) return false;
@@ -39,7 +51,7 @@ export function rootsOpenNow() {
 
 /** Collision: when shut, the east wall is a solid root wall; when open, only the side pillars block. */
 export function collideRootArch(nx: number, nz: number): { x: number; z: number } | null {
-  if (live.realm !== "deepwood") return null;
+  if (!inDeepPlay()) return null;
   if (gladeOf() !== 0) return null;
   let x = nx, z = nz;
   const lx = x - ROOT_ARCH.x, lz = z - ROOT_ARCH.z;
@@ -75,7 +87,7 @@ function gladeOf() {
 /** One-time roots-open cutscene + walk-in warp to Sun Hollow. */
 export function stepRootArch(dt: number) {
   if (!FOREST_BY_ROOTS) return;
-  if (live.realm !== "deepwood" || live.realmWarp || live.roomWarp || live.cine) return;
+  if (!inDeepPlay() || live.realmWarp || live.roomWarp || live.cine) return;
   if (gladeOf() !== 0) return;
   const g = useGame.getState();
   if (!rootsOpenNow()) return;
@@ -153,7 +165,7 @@ export function RootArch() {
       const open = (useGame.getState().quests?.rootsOpen ?? 0) >= 1 ? 1 : rootsFx.open;
       // Curtain of roots lifts / peels to the sides.
       curtain.current.scale.y = Math.max(0.05, 1 - open);
-      curtain.current.position.y = DEEP_FLOOR + 2.2 * open;
+      curtain.current.position.y = 2.2 * open;
       curtain.current.visible = open < 0.98;
     }
   });
@@ -164,7 +176,7 @@ export function RootArch() {
   }
   const yaw = ARCH_A;
   return (
-    <group position={[ROOT_ARCH.x, DEEP_FLOOR, ROOT_ARCH.z]} rotation={[0, yaw, 0]}>
+    <group position={[ROOT_ARCH.x, archFloor(), ROOT_ARCH.z]} rotation={[0, yaw, 0]}>
       {/* Two thick trunk pillars. */}
       {[-1, 1].map((s) => (
         <group key={s} position={[s * 2.15, 0, 0.15]}>
