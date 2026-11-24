@@ -481,3 +481,22 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
   Looking back in from outside the south can cost ~1.7k draw calls (whole heartland in view). The scripted walk check
   only steered cleanly through the Pinewood Cut (the test harness's camera-relative keys drift); the other three are
   verified by collision probe and shots, not a full scripted walk.
+
+### Run 280 (Nov 24 2026 day, flag only)
+- **Run 279 verified:** live `current/version.txt` = a725b844 (release 20261124T073241Z-a725b84); tsc clean, npm 622/622.
+  Flag-off check: every Run 279 path is behind `ISLAND_ON` (`islePassAt` returns null, `PassTalus` and the 1-level
+  subdivide are gated); a flag-off walk at the Pinewood Cut angle is stopped by the wall 12 m short
+  (`screenshots/run280/flagoff_pinewood_*.jpg`). Flag-on walk through the Pinewood Cut: no fade, banner at the wall,
+  out onto open ground (`screenshots/run280/payton/pass_pinewood_*.jpg`, script `screenshots/_r280passwalk.mjs`).
+- **Walk-out hub cuts:** with the flag on, the six hub cuts whose place is on the same ground just past the wall
+  (`walkOut: true` in `fieldHub.ts`: The Mountain Pass, The Veil Pool, Hush Wood, Hidden Hamlet, Far Pond, The Buried
+  Dunes) no longer fade — you walk out to the place; the banner names the cut; crossing it still sets `lastExit` for
+  Continue. Their return disks never arm (they only arm after a fade). Realm cuts (Sled Hill, Mossy Hollow, Waystone
+  Hollow, Oldroot Cave, The Market) and Castle Road (it lands back inside the Field) still fade. Flag off: unchanged
+  (dunes walk-out still fades, checked in the browser).
+- Proof: `screenshots/_r280walkout.mjs` (steers out through each cut to the old fade landing spot): all six arrive with
+  no fade (dunes 24 s, hamlet 21 s, mountain pass 18 s, veil 39 s, hush 66 s, far pond 76 s at SwiftShader speed).
+  Test: "Phase 2 walk-out cuts" in `scripts/island-shape.test.mjs`.
+- **Gaps:** the walk to Far Pond passes the old dark box-like range props north of the ring (they were only ever seen
+  after the fade); the dunes pocket by the cut is mostly grass. Next: Castle Road cut, then the realm pockets as real
+  places (Phase 3), and cleaning up the legacy far props on the flag build.

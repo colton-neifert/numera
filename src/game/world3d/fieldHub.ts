@@ -21,6 +21,7 @@ import { WAY_SPAWN } from "./waystoneShape";
 import { MARKET } from "./marketShape";
 import { HUSH, HAMLET } from "./hidden";
 import { FAR_POND, DESERT_AT } from "./field";
+import { ISLAND_ON } from "./island/islandShape";
 
 export type HubExit = {
   id: string;
@@ -30,6 +31,11 @@ export type HubExit = {
   /** How far past the ridge edge (m) before the fade takes over. */
   triggerOut: number;
   start: () => void;
+  /**
+   * Island Plan Phase 2 (flag only): the place is on the same ground just past the cut, so with the island on you
+   * simply walk out to it — no fade, no hop. Realm exits (sled, deepwood, waystone, oldroot, market) still fade.
+   */
+  walkOut?: boolean;
   /** Optional surface return disk (realm exits handle their own way home). */
   ret?: { x: number; z: number; r: number; name: string; xTo: number; zTo: number; yaw: number };
 };
@@ -120,6 +126,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "north",
     name: "The Mountain Pass",
+    walkOut: true,
     halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
@@ -164,6 +171,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "west",
     name: "The Veil Pool",
+    walkOut: true,
     halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
@@ -220,6 +228,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "deer",
     name: "Hush Wood",
+    walkOut: true,
     halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
@@ -243,6 +252,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "secret",
     name: "Hidden Hamlet",
+    walkOut: true,
     halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
@@ -264,6 +274,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "lake",
     name: "Far Pond",
+    walkOut: true,
     halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
@@ -286,6 +297,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "dunes",
     name: "The Buried Dunes",
+    walkOut: true,
     halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {
@@ -365,6 +377,11 @@ export function hubSignSpot(id: string) {
   return { ...p, yaw, flip, tip, name: HUB_EXITS.find((e) => e.id === id)?.name ?? o.name };
 }
 
+/** True when this hub cut is a plain walk-through (island flag on and the place is on the same ground). */
+export function isleWalkOut(e: HubExit, on = ISLAND_ON) {
+  return on && e.walkOut === true;
+}
+
 let coolUntil = 0;
 const armed = new Map<string, boolean>();
 
@@ -412,6 +429,12 @@ export function watchFieldHub() {
 
   for (const e of HUB_EXITS) {
     const o = opening(e.id);
+    // Island Plan Phase 2 (flag): walk-out cuts never fade; crossing one still remembers it for Continue.
+    if (isleWalkOut(e)) {
+      const rad = ellipseR(o.a, RIDGE_RX, RIDGE_RZ);
+      if (Math.abs(angDiff(a, o.a)) < o.half * e.halfMul && Math.abs(dist - rad) < 2.5) noteLastExit(fieldHome(e.id));
+      continue;
+    }
     if (Math.abs(angDiff(a, o.a)) > o.half * e.halfMul) {
       armed.set(e.id, true);
       continue;
