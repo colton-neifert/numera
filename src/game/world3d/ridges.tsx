@@ -172,7 +172,10 @@ export function ridgeGeo() {
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   // Run 177 CLIFF_SOLID: moderate bulges (big amp punched deep creases / see-through folds).
-  const fine = subdivideRock(geo, { levels: 2, amp: 3.8, freq: 0.055, ground: heightAt });
+  // Run 279 (iPad, flag only): on low graphics the island build subdivides the ring once, not twice (~1/4 the
+  // ~330k triangles); the bulge noise is the same, just sampled coarser. Flag off keeps two levels.
+  const levels = ISLAND_ON && live.quality !== "high" ? 1 : 2;
+  const fine = subdivideRock(geo, { levels, amp: 3.8, freq: 0.055, ground: heightAt });
   smoothByPosition(fine, 34);
   fine.computeBoundingSphere();
   return fine;
