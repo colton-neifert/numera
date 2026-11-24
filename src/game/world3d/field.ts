@@ -785,7 +785,7 @@ function terrainY(x: number, z: number): number {
 
 const HF_N = HF_SEGS + 1;
 /** Island Plan Phase 1: the island prototype (flag, off by default) bakes its own chunks, so it never mixes caches. */
-export const TERRAIN_REV = 67 + (ISLAND_ON ? 1000 : 0);
+export const TERRAIN_REV = 67 + (ISLAND_ON ? 1001 : 0);
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -1544,6 +1544,21 @@ export function pathU(x: number, z: number) {
       const b = pts[i + 1]!;
       const d = distSeg(x, z, a[0], a[1], b[0], b[1]);
       const u = 1 - d / run.half;
+      if (u > best) best = u;
+    }
+  }
+  if (ISLAND_ON) {
+    // Run 282 (flag): packed dirt through the Castle Road southwest cut (was grass under the opening).
+    const castle = [
+      [-197.6, -96.8],
+      [-212.3, -103.2],
+      [-237.8, -114.8],
+    ] as const;
+    for (let i = 0; i < castle.length - 1; i++) {
+      const a = castle[i]!;
+      const b = castle[i + 1]!;
+      const d = distSeg(x, z, a[0], a[1], b[0], b[1]);
+      const u = 1 - d / 2.6;
       if (u > best) best = u;
     }
   }

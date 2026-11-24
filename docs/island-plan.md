@@ -513,5 +513,22 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
   Shots: `screenshots/run281/payton/on_1b_lookout.jpg`, `on_2_through.jpg` (banner), `on_3_outside.jpg`.
   Flag-off fade frame: `screenshots/run281/off_3_outside.jpg`. Test: "Phase 2 walk-out cuts" now includes castle.
 - **Gaps:** the floor of the cut is grass, not a brick or dirt road (a faint path sits off to the right outside).
-  The next leftover from Run 280 still stands: dark box-like range props north of the wall on the Far Pond walk,
-  and the dunes pocket by the cut is mostly grass. Then Phase 3 (realm pockets as real places).
+  The next leftover from Run 280 (dark box-like range props on the Far Pond walk, and grass at the dunes cut) is
+  done in Run 282. Then Phase 3 (realm pockets as real places).
+
+### Run 282 (Nov 24 2026 day, flag only)
+- **Far Pond props:** the dark boxy `Ribs` and `Mouth` frames on the old mountain-range openings (PASS, CAVE, MINE,
+  CLEFT) are hidden with the flag on. The faceted range rock itself stays. Flag off: the frames still draw (checked
+  at the cave mouth, `screenshots/run282/flagoff/off_pond_ribs.jpg`).
+- **Buried Dunes sand:** a soft sand disc (`duneSand` in `islandShape.ts`, solid to 48 m, fade to 76 m around
+  `DESERT_AT` / `DUNE_POCKET` 258,-120) now reaches the southeast ridge cut (~59 m). Terrain is painted sand and
+  grass is suppressed, flag only. The old 28 m sand plate is unchanged for flag-off. Heartland, Oakstead, the keep,
+  and Far Pond stay clear (tested).
+- **Castle Road floor (cheap extra):** with the flag on, a packed-dirt path runs through the southwest cut. Flag off:
+  the cut floor is still grass (`screenshots/run282/flagoff/off_castle_cut.jpg`).
+- Terrain revision: island offset 1000 → 1001 so flag-on chunks rebuild. Test: "Run 282" in `scripts/island-shape.test.mjs`.
+  Proof shots: `screenshots/run282/payton/walkout_pond_clean.jpg`, `walkout_dunes_cut.jpg`, `walkout_dunes_sand.jpg`,
+  `walkout_castle_path.jpg`.
+- **Gaps:** Far Pond's water is still easy to miss from the south-bank landing — the old range wall sits across
+  z≈266–334, and the pond is at (-248, 310). Distant pale ruin-like arches still show on the far hills (not the dark
+  box frames this pass hid). Next: Island Plan Phase 3 (realm pockets as real places on the island).

@@ -21,7 +21,7 @@ test("flag is off by default (no window: node, tests, SSR)", () => {
 
 test("field.ts only bumps the terrain revision when the flag is on", () => {
   const src = readFileSync("src/game/world3d/field.ts", "utf8");
-  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1000 : 0\);/);
+  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1001 : 0\);/);
   assert.match(src, /if \(ISLAND_ON\) y = islandHeight\(/);
 });
 
@@ -176,4 +176,32 @@ test("Phase 2 walk-out cuts: same-ground hub places walk out with the flag on; r
   // Every walk-out place sits inside the island's kept core (old ground, no island reshaping).
   // Castle Road's walk-out is the ground just past the southwest cut (the old fade hopped back to 0,42).
   for (const [x, z] of [[-248, 265], [-320, -148], [-168, -228], [-146, -230], [244, -110], [0, 262], [-234, -113]]) assert.ok(I.coreKeep(x, z) >= 1, `${x},${z}`);
+});
+
+test("Run 282: Buried Dunes sand reaches the southeast cut; the heartland stays clear", () => {
+  // Pocket centre and the old fade landing are solid sand.
+  assert.equal(I.duneSand(258, -120), 1);
+  assert.equal(I.duneSand(244, -110), 1);
+  // The ridge cut itself (~59 m from the pocket) must already read as sand, not grass.
+  assert.ok(I.duneSand(205.1, -94.7) > 0.4, "sand at the dunes cut");
+  // A little inside the ring is only a soft edge; Oakstead, the keep, and Far Pond stay clear.
+  assert.ok(I.duneSand(194, -90) < 0.25, "soft edge just inside the cut");
+  assert.equal(I.duneSand(0, -108), 0);
+  assert.equal(I.duneSand(0, 96), 0);
+  assert.equal(I.duneSand(-248, 310), 0);
+  // Matches the existing DESERT_AT in field.ts.
+  const field = readFileSync("src/game/world3d/field.ts", "utf8");
+  assert.match(field, /export const DESERT_AT = \{ x: 258, z: -120 \}/);
+  assert.equal(I.DUNE_POCKET.x, 258);
+  assert.equal(I.DUNE_POCKET.z, -120);
+  // Terrain and grass hooks are flag-only, and the range's boxy ribs stay off on the flag build.
+  const terrain = readFileSync("src/game/world3d/lush/terrain.tsx", "utf8");
+  assert.match(terrain, /const dune = duneSand\(x, z\);/);
+  const grass = readFileSync("src/game/world3d/lush/grid.ts", "utf8");
+  assert.match(grass, /if \(ISLAND_ON\) m \*= 1 - duneSand\(x, z\);/);
+  const range = readFileSync("src/game/world3d/range.tsx", "utf8");
+  assert.match(range, /\{!ISLAND_ON && \([\s\S]*<Ribs pts=\{PASS\}/);
+  assert.match(range, /\{!ISLAND_ON && \([\s\S]*<Mouth x=\{south.x\}/);
+  // Castle Road cut gets a packed-dirt path only with the flag on (pathU is a no-op in node because ISLAND_ON is false).
+  assert.match(field, /if \(ISLAND_ON\) \{[\s\S]*Castle Road southwest cut[\s\S]*\[-212\.3, -103\.2\]/);
 });

@@ -8,7 +8,7 @@ import { live } from "../live";
 import { waterU, creekU } from "./waterRuns";
 import { CELL, gridH, keepRoadU, landMul } from "./grid";
 import { GROUND, groundShade, turfColor, turfTint } from "./palette";
-import { ISLAND_ON, islandPaint } from "../island/islandShape";
+import { ISLAND_ON, duneSand, islandPaint } from "../island/islandShape";
 
 /**
  * Chunked terrain that actually follows `heightAt`.
@@ -151,6 +151,7 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
 // Island Plan Phase 1 (flag): beach sand, dry badlands, rock faces, snow tops, pine floor, gold tall grass.
 const ISLE_COL = {
   sand: new THREE.Color("#e8d4a2"),
+  dune: new THREE.Color("#c9a85a"),
   wet: new THREE.Color("#b49c70"),
   dry: new THREE.Color("#b8955c"),
   rock: new THREE.Color("#8c8276"),
@@ -161,14 +162,18 @@ const ISLE_COL = {
 };
 function islandColor(x: number, z: number, y: number, slope: number, out: THREE.Color) {
   const p = islandPaint(x, z, y, slope);
-  if (!p) return;
-  if (p.tall > 0.02) out.lerp(ISLE_COL.tall, p.tall * 0.55);
-  if (p.pine > 0.02) out.lerp(ISLE_COL.pine, p.pine * 0.6);
-  if (p.dry > 0.02) out.lerp(ISLE_COL.dry, p.dry * 0.85);
-  if (p.rock > 0.02) out.lerp(Math.sin(y * 0.7 + x * 0.05) > 0.2 ? ISLE_COL.rockDark : ISLE_COL.rock, p.rock * 0.92);
-  if (p.snow > 0.02) out.lerp(ISLE_COL.snow, p.snow * 0.95);
-  if (p.sand > 0.02) out.lerp(ISLE_COL.sand, p.sand);
-  if (p.wet > 0.02) out.lerp(ISLE_COL.wet, p.wet * 0.8);
+  if (p) {
+    if (p.tall > 0.02) out.lerp(ISLE_COL.tall, p.tall * 0.55);
+    if (p.pine > 0.02) out.lerp(ISLE_COL.pine, p.pine * 0.6);
+    if (p.dry > 0.02) out.lerp(ISLE_COL.dry, p.dry * 0.85);
+    if (p.rock > 0.02) out.lerp(Math.sin(y * 0.7 + x * 0.05) > 0.2 ? ISLE_COL.rockDark : ISLE_COL.rock, p.rock * 0.92);
+    if (p.snow > 0.02) out.lerp(ISLE_COL.snow, p.snow * 0.95);
+    if (p.sand > 0.02) out.lerp(ISLE_COL.sand, p.sand);
+    if (p.wet > 0.02) out.lerp(ISLE_COL.wet, p.wet * 0.8);
+  }
+  // Buried Dunes pocket sits inside the kept core, so islandPaint does not reach it.
+  const dune = duneSand(x, z);
+  if (dune > 0.02) out.lerp(ISLE_COL.dune, dune);
 }
 
 function buildChunk(cx: number, cz: number, lod: Lod) {

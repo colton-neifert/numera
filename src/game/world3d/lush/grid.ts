@@ -1,5 +1,5 @@
 import { JAIL_Z, KEEP_Z, TERRAIN_REV, VX, VZ, VR, fieldHeight, housePads, onStreamBridge, pathU, pondU, ROCKS, rockRadius, rockGone, treeSolids } from "../field";
-import { ISLAND_ON, coreKeep, islandLush } from "../island/islandShape";
+import { ISLAND_ON, coreKeep, duneSand, islandLush } from "../island/islandShape";
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, ellipseR } from "../ridgeData";
 import { LANDS, landW, riverU } from "../lands";
 import { waterU, creekU, waterSurfaceAt } from "./waterRuns";
@@ -110,6 +110,8 @@ export function grassAt(x: number, z: number) {
   let m = lushness(x, z);
   // Island Plan Phase 1 (flag): bare beach, dry badlands and high rock.
   if (ISLAND_ON && coreKeep(x, z) < 1) m *= islandLush(x, z, fieldHeight(x, z));
+  // Run 282 (flag): Buried Dunes sand through the cut — the pocket is inside the kept core, so islandLush misses it.
+  if (ISLAND_ON) m *= 1 - duneSand(x, z);
   if (m <= 0.02) return 0;
   const p = pathU(x, z);
   if (p > 0) m *= 1 - smooth(0.02, 0.4, p);

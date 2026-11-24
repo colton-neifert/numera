@@ -170,6 +170,18 @@ export function coreKeep(x: number, z: number) {
   return 1 - sstep(CORE_IN, CORE_OUT, d);
 }
 
+/**
+ * Run 282 (flag only): Buried Dunes sand. The old 28 m disc at DESERT_AT (258, -120) stopped short of the
+ * southeast ridge cut (~59 m away), so the walk-out was still grass. Soft sand from the pocket through the cut.
+ * Pure; callers apply it only when ISLAND_ON.
+ */
+export const DUNE_POCKET = { x: 258, z: -120 };
+const DUNE_IN = 48;
+const DUNE_OUT = 76;
+export function duneSand(x: number, z: number) {
+  return 1 - sstep(DUNE_IN, DUNE_OUT, Math.hypot(x - DUNE_POCKET.x, z - DUNE_POCKET.z));
+}
+
 /** Biome weights, 0..1 each (they overlap softly). */
 export type IsleBiome = { pine: number; dry: number; tall: number; mount: number; mesa: number; spineD: number; canyon: { d: number; along: number } };
 export function islandBiome(x: number, z: number): IsleBiome {

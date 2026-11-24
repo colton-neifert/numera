@@ -25,6 +25,7 @@ import {
   rangeLift,
 } from "./rangeData";
 import { useDisposable } from "./useDisposable";
+import { ISLAND_ON } from "./island/islandShape";
 
 function columnOpen(x: number) {
   for (let z = RANGE_Z - RANGE_HALF; z <= RANGE_Z + RANGE_HALF; z += 10) {
@@ -281,10 +282,14 @@ export function MountainRange() {
   return (
     <group>
       <Rocks />
-      <Ribs pts={PASS} half={6.2} tall={8.2} />
-      <Ribs pts={CAVE} half={3.4} tall={6.2} />
-      <Ribs pts={MINE} half={3.2} tall={5.8} />
-      <Ribs pts={CLEFT} half={3} tall={6} />
+      {!ISLAND_ON && (
+        <>
+          <Ribs pts={PASS} half={6.2} tall={8.2} />
+          <Ribs pts={CAVE} half={3.4} tall={6.2} />
+          <Ribs pts={MINE} half={3.2} tall={5.8} />
+          <Ribs pts={CLEFT} half={3} tall={6} />
+        </>
+      )}
       {PASS.map((p, i) =>
         i === 0 || i === PASS.length - 1 ? (
           <mesh geometry={rockGeo(1)} key={i} position={[p.x, heightAt(p.x, p.z) + 32, p.z]} rotation={[0.2, i * 0.9, 0]} scale={[13, 19, 10]} castShadow>
@@ -292,8 +297,12 @@ export function MountainRange() {
           </mesh>
         ) : null,
       )}
-      <Mouth x={south.x} z={south.z} half={7} h={9} />
-      <Mouth x={north.x} z={north.z} half={7} h={9} />
+      {!ISLAND_ON && (
+        <>
+          <Mouth x={south.x} z={south.z} half={7} h={9} />
+          <Mouth x={north.x} z={north.z} half={7} h={9} />
+        </>
+      )}
       {(() => {
         const lift = rangeLift(-42, 256);
         const top = heightAt(-42, 256);
