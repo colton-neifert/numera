@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Mountain } from "./mountain";
 import { StaticMerge } from "./staticMerge";
-import { ISLAND_ON } from "./island/islandShape";
+import { ISLAND_ON, ISLE_PASSES, islePassAt, islePassNotch } from "./island/islandShape";
 import { heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
@@ -90,7 +90,8 @@ export function ridgeGeo() {
   const STEP = 0.034;
   const N = Math.round((Math.PI * 2) / STEP);
   // Run 177 CLIFF_SOLID: ridge runs closer to the arch so strip ends meet solid pier fills.
-  const blocked = (a: number) => OPENINGS.some((o) => Math.abs(angDiff(a, o.a)) < (o.kind === "climb" ? o.half : o.half - 0.008));
+  const blocked = (a: number) =>
+    OPENINGS.some((o) => Math.abs(angDiff(a, o.a)) < (o.kind === "climb" ? o.half : o.half - 0.008)) || !!islePassAt(a, 0.004);
   const tmp = new THREE.Color();
   const e1 = new THREE.Vector3();
   const e2 = new THREE.Vector3();
@@ -133,7 +134,10 @@ export function ridgeGeo() {
     // Smooth crest: a slow roll plus a broad crag swell, no per-column spikes. Steps keep their height ratio.
     const crag = Math.max(0, ringNoise(t / 2.4, Math.ceil(N / 2.4), 77) - 0.7) / 0.3;
     const H = 14 + ringNoise(t / 7, Math.ceil(N / 7), 5) * 11 + ringNoise(t / 3.2, Math.ceil(N / 3.2), 9) * 3 + crag * crag * 5;
-    const y = foot ? base - 1.2 : base + H * row.k + (hash2(i, r + 31) - 0.5) * 2 * row.jy;
+    // Island Plan Phase 2 (flag): the crest saddles down to the ground into each island pass, so the cut reads as a
+    // worn gap in the same rock (no arch, no end caps showing). n = 0 at the pass edge, 1 a ramp away.
+    const n = ISLAND_ON ? islePassNotch(a) : 1;
+    const y = foot ? base - 1.2 : n < 1 ? base - 1.6 * (1 - n) + (H * row.k + (hash2(i, r + 31) - 0.5) * 2 * row.jy) * n : base + H * row.k + (hash2(i, r + 31) - 0.5) * 2 * row.jy;
     return new THREE.Vector3(x, y, z);
   };
   const strip = (angles: number[]) => {
@@ -393,6 +397,39 @@ function Rockfall({ o }: { o: Opening }) {
   );
 }
 
+/**
+ * Island Plan Phase 2 (flag): fallen rock at the foot of each pass's saddle walls, so the cut reads as weathered
+ * (talus banks along both sides, none in the walking line). Same chiselled rock as the rockfalls; StaticMerge'd.
+ */
+function PassTalus() {
+  const rocks = useMemo(() => {
+    const out: { x: number; y: number; z: number; s: number; ry: number; c: string }[] = [];
+    ISLE_PASSES.forEach((p, pi) => {
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 9; i++) {
+          const h = hash2(pi * 31 + i, side + 4);
+          const a = p.a + side * (p.half + 0.004 + h * 0.03);
+          const rr = ellipseR(a, RIDGE_RX, RIDGE_RZ) + (i / 8 - 0.5) * RIDGE_THICK * 2.6 + (hash2(i, pi) - 0.5) * 3;
+          const x = RIDGE_C.x + Math.cos(a) * rr;
+          const z = RIDGE_C.z + Math.sin(a) * rr;
+          const sz = 1.3 + hash2(i, pi + side * 7) * 2.2 + h * 1.2;
+          out.push({ x, y: heightAt(x, z) + sz * 0.25, z, s: sz, ry: hash2(i, pi + 13) * 6, c: h > 0.5 ? "#8d7b68" : "#a48c70" });
+        }
+      }
+    });
+    return out;
+  }, []);
+  return (
+    <group>
+      {rocks.map((r, i) => (
+        <mesh geometry={rockGeo(r.s, i % 6)} key={i} position={[r.x, r.y, r.z]} rotation={[r.ry * 0.3, r.ry, 0.2]} scale={[1, 0.78, 1]} castShadow receiveShadow>
+          {lamb(r.c, { kind: "stone" })}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 const BACKDROP = [
   { a: 0.4, d: 690, h: 96 },
   { a: 1.1, d: 740, h: 120 },
@@ -462,6 +499,11 @@ export function Ridges() {
           <Rockfall o={o} />
         </StaticMerge>
       ))}
+      {ISLAND_ON && (
+        <StaticMerge>
+          <PassTalus />
+        </StaticMerge>
+      )}
       {/* Island Plan Phase 1: the real island's mountains replace these painted backdrop peaks when the flag is on. */}
       {!ISLAND_ON && BACKDROP.map((p) => (
         <Mountain key={p.a} seed={Math.round(p.a * 10)} r={46} h={p.h} position={[Math.cos(p.a) * p.d, -p.h * 0.15, Math.sin(p.a) * p.d]} rotation={p.a * 2} rock="#d2b07a" snow="#ecd6a8" />
