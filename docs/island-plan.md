@@ -4,7 +4,7 @@
 
 **Branch:** `visual-overhaul`. **Repo:** `/workspace/numera`. **Must run on iPad.** **Never push.** Do not deploy hero-mesh changes (including a belt worn on the hero) without Payton's yes and pictures first. Do not change the Far Tower's look — Payton loves it.
 
-Standing rules for every later build pass: original assets only; no Nintendo names in the game; bloodless; faith-friendly (no saint or halo imagery; energy wings are tech vanes, not angel wings); never show "Veyr"; no ball or boxy primitives for characters; keep saves and math working; be honest about what was tested.
+Standing rules for every later build pass: original assets only; no Nintendo names in the game; bloodless; faith-friendly (no saint or halo imagery; Skybelt wings are metal robotic wings, not angel wings); never show "Veyr"; no ball or boxy primitives for characters; keep saves and math working; be honest about what was tested.
 
 A *work block* here is one day or night session (the 9 AM CT or 8 PM CT block), roughly a few hours of focused work.
 
@@ -12,7 +12,7 @@ A *work block* here is one day or night session (the 9 AM CT or 8 PM CT block), 
 
 ## For Payton (short version)
 
-Numeria becomes one huge island you can walk all the way around. The edge is sand and little calm white waves, not big crashing ones. The land has grass, pine forests, tall-grass fields, dry rocky places, a lake, and real tall cliffs, deep canyons, and mountains with lookout spots. You will not fade to black when you walk from the town to the woods to the lake — it is all one world. You can open a map of the whole island and see where you are. Cool stone Oak Platforms with the Oakstead tree-and-leaves mark let you play a song on your flute, slowly disappear, then float down from the sky at the place you picked. A hard early quest gives you the Skybelt, a thick robotic belt: jump, then jump again in the air, the belt opens, glowing wings slide out, and you glide and steer. You can also climb cliff walls. Later, ringing a giant bell wakes Sapphire, and you can fly her anywhere. Houses, caves, and temples still use doors.
+Numeria becomes one huge island you can walk all the way around. The edge is sand and little calm white waves, not big crashing ones. The land has grass, pine forests, tall-grass fields, dry rocky places, a lake, and real tall cliffs, deep canyons, and mountains with lookout spots. You will not fade to black when you walk from the town to the woods to the lake — it is all one world. You can open a map of the whole island and see where you are. Cool stone Oak Platforms with the Oakstead tree-and-leaves mark let you play a song on your flute, slowly disappear, then float down from the sky at the place you picked. A hard early quest gives you the Skybelt, a thick robotic belt: jump, then jump again in the air, the belt opens, metal wings snap out, and you glide and steer. You can also climb cliff walls. Later, ringing a giant bell wakes Sapphire, and you can fly her anywhere. Houses, caves, and temples still use doors.
 
 Honest time: a first walkable island with a beach and some biomes can show in about 3–4 days. The quiet new item popups can show even sooner. The whole island, climbing, Skybelt, map, platforms, and dragon flight will take about 4–6 weeks of day and night work, done in stages.
 
@@ -238,7 +238,7 @@ This is **not** a cloth cape and **not** named after any film weapon. In the gam
 1. Jump.
 2. Jump again in the air.
 3. The hero rotates onto their stomach.
-4. The belt’s sides open; **glowing energy wings** slide out from the sides (a sharp, bright unfold — like energy blades, original art, no trademarked names in dialogue or UI).
+4. The belt’s sides open; **shiny metal robotic wings** snap out from the sides (a sharp mechanical unfold, Payton: "not lightsaber, metal", original art, no trademarked names in dialogue or UI).
 5. Then you **glide down slowly** and **steer**. You cannot hover forever; you always come down.
 
 **First time only:** a short cutscene. The player is held still. The camera steps in, the belt sides open, the wings shoot out, then control returns. A flag (`quests.skybeltCine`) remembers it so it does not replay. Later uses are instant (flip, open, fly).
