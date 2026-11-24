@@ -165,12 +165,12 @@ export function Instanced({ geo, list, color, basic, cast, lift = 0 }: { geo: TH
 
 /** Look pass 3c: the hush wood's trees are lush pines (were a cylinder trunk under three cones), tinted blue-green.
  *  The shared tree material dithers trunks and boughs on the camera-to-hero sight line, so nothing hides him. */
-const HUSH_TINT: Record<string, string> = { "#2c5a50": "#a9d2c6", "#24493f": "#93b9b0", "#2a4f55": "#98bcc6" };
+const HUSH_TINT: Record<string, string> = { "#2c5a50": "#c4eadc", "#24493f": "#b0d6c8", "#2a4f55": "#b4d6e0" };
 function hushPines(trunks: Inst[], tiers: Inst[]): PineSpot[] {
   return trunks.map((t, i) => {
     const top = tiers[i * 3 + 2]!;
     const h = top.y + top.sy - t.y;
-    return { x: t.x, y: t.y + 0.1, z: t.z, s: 1.25 * t.sx, sy: h / 7.6, ry: t.ry, tint: HUSH_TINT[tiers[i * 3]!.c ?? ""] ?? "#a0c8c0" };
+    return { x: t.x, y: t.y + 0.1, z: t.z, s: 1.25 * t.sx, sy: h / 7.6, ry: t.ry, tint: HUSH_TINT[tiers[i * 3]!.c ?? ""] ?? "#bce0d4" };
   });
 }
 

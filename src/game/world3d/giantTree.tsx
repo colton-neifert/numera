@@ -31,9 +31,9 @@ export function giantGeo(lite: boolean) {
   const pz = (lx: number) => passageZ(TREE.x + lx) - TREE.z;
   const inPassage = (lx: number, lz: number, pad: number) => lx > MOUTH_0 - TREE.x - pad && lx < MOUTH_1 - TREE.x + pad && Math.abs(lz - pz(Math.max(MOUTH_0 - TREE.x, Math.min(MOUTH_1 - TREE.x, lx)))) < MOUTH_HALF + pad;
   // trunk: stands on the hollow's roof and the buttresses
-  const top = V3(2, 37, -1);
+  const top = V3(2, 43, -1);
   const trunk = curve(V3(0.5, 6.4, 1), top, V3(1.2, 0, -0.6), lite ? 8 : 14);
-  tube(buf, trunk, gtTaper(trunk.length, 11.5, 5.6, 0.65), { sides: lite ? 18 : 30, pal: BARK, type: 1, rnd, flare: 0.3, lobes: 7 });
+  tube(buf, trunk, gtTaper(trunk.length, 11.5, 3.2, 0.75), { sides: lite ? 18 : 30, pal: BARK, type: 1, barkScale: 0.2, rnd, flare: 0.3, lobes: 7 });
   // buttress roots: from the lower trunk out and down to the ground, never across the passage
   const legs = lite ? 10 : 14;
   for (let i = 0; i < legs; i++) {
@@ -46,7 +46,7 @@ export function giantGeo(lite: boolean) {
     const from = V3(d.x * 6.5, 15 + rnd() * 4, 1 + d.z * 6.5);
     const to = V3(fx, gy(fx, fz) - 1.2, fz);
     const pts = curve(from, to, V3(d.x * 2.5, 2.5, d.z * 2.5), lite ? 5 : 8);
-    tube(buf, pts, gtTaper(pts.length, 5.6 + rnd() * 1.2, 1.4, 0.8), { sides: lite ? 8 : 12, pal: BARK, type: 1, rnd, groundAO: true });
+    tube(buf, pts, gtTaper(pts.length, 5.6 + rnd() * 1.2, 1.4, 0.8), { sides: lite ? 8 : 12, pal: BARK, type: 1, barkScale: 0.2, rnd, groundAO: true });
   }
   // arched root ribs over the hollow (a vault you walk through), wider where the root pocket opens to the south
   const rib = (lx: number, W: number, Ws: number, H: number, r: number) => {
@@ -61,7 +61,7 @@ export function giantGeo(lite: boolean) {
     }
     pts.push(V3(lx, gy(lx, zc - Ws) - 0.8, zc - Ws));
     const radii = pts.map((_, k) => r * (1.15 - 0.3 * Math.sin((k / (pts.length - 1)) * Math.PI)));
-    tube(buf, pts, radii, { sides: lite ? 6 : 9, pal: BARK, type: 1, rnd, groundAO: true });
+    tube(buf, pts, radii, { sides: lite ? 6 : 9, pal: BARK, type: 1, barkScale: 0.2, rnd, groundAO: true });
   };
   const nRibs = 16;
   for (let i = 0; i <= nRibs; i++) {
@@ -75,17 +75,17 @@ export function giantGeo(lite: boolean) {
   const step = CLIMB[CLIMB.length - 1]!;
   const sx = step.x - TREE.x, sz = step.z - TREE.z;
   const limb = curve(V3(sx * 0.35, 24, sz * 0.35), V3(sx * 1.08, gy(sx, sz) + step.y - 1.0, sz * 1.08), V3(0, 2.5, 0), lite ? 5 : 8);
-  tube(buf, limb, gtTaper(limb.length, 3.0, 1.3), { sides: lite ? 7 : 10, pal: BARK, type: 1, rnd });
+  tube(buf, limb, gtTaper(limb.length, 3.0, 1.3), { sides: lite ? 7 : 10, pal: BARK, type: 1, barkScale: 0.2, rnd });
   // crown
   const c = V3(2, 47, -1);
   const R = 21, H = 10.5;
   const masses = crownMasses(rnd, c, R, H, 9);
   for (let i = 1; i < masses.length; i++) {
     const m = masses[i]!;
-    const from = V3(top.x * 0.8, 31 + rnd() * 5, top.z * 0.8);
+    const from = V3(top.x * 0.75, 30 + rnd() * 6, top.z * 0.75);
     const to = m.p.clone().lerp(c, 0.3);
     const pts = curve(from, to, V3(0, (to.y - from.y) * 0.35, 0), lite ? 4 : 6);
-    tube(buf, pts, gtTaper(pts.length, 3.2, 0.7), { sides: lite ? 6 : 9, pal: BARK, type: 1, rnd, sway: 0.01 });
+    tube(buf, pts, gtTaper(pts.length, 3.2, 0.7), { sides: lite ? 6 : 9, pal: BARK, type: 1, barkScale: 0.2, rnd, sway: 0.01 });
   }
   leafCrown(buf, rnd, { c, R, H }, masses, { clusters: lite ? 260 : 720, cards: lite ? 2 : 3, size: lite ? 5.6 : 4.2, pal: LEAF, reg: REG.broad, sway: 0.04 });
   const g = finish(buf);
@@ -332,9 +332,9 @@ export function GiantTree() {
         const h = Math.max(0.5, lift);
         const gy = heightAt(p.x, p.z);
         return (
-          <mesh key={i} position={[p.x, gy - lift + h * 0.5, p.z]} castShadow receiveShadow>
-            <boxGeometry args={[3.4, h, 3.4]} />
-            {lamb("#5a3c28", { kind: "wood" })}
+          <mesh key={i} position={[p.x, gy - lift + h * 0.5, p.z]} rotation={[0, i * 1.3, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[1.75, 2.05, h, 11]} />
+            {lamb("#7a5a3a", { kind: "wood" })}
           </mesh>
         );
       })}

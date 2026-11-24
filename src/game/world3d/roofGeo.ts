@@ -35,7 +35,36 @@ function rng(seed: number) {
 const CACHE = new Map<string, THREE.BufferGeometry>();
 let MAT: THREE.MeshStandardMaterial | null = null;
 export function roofMaterial() {
-  if (!MAT) MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0 });
+  if (!MAT) {
+    MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0 });
+    // Look pass 3c: thatch faces (aStraw = 1) get fine straw strands running down the slope, bundle tone drift and a
+    // ragged darker butt, so a thatched roof reads as straw instead of planks. Other roofs have no aStraw (reads 0).
+    MAT.customProgramCacheKey = () => "roof-straw";
+    MAT.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute float aStraw; varying float vStraw; varying vec3 vRoofP;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvStraw = aStraw; vRoofP = position;");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", `#include <common>
+varying float vStraw; varying vec3 vRoofP;
+float stH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float stN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(stH(i), stH(i + vec2(1.0, 0.0)), f.x), mix(stH(i + vec2(0.0, 1.0)), stH(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+  if (vStraw > 0.5) {
+    vec2 q = vec2(vRoofP.x, vRoofP.y * 0.9 + abs(vRoofP.z) * 0.45);
+    float fine = stN(vec2(q.x * 46.0, q.y * 2.2)) * 0.6 + stN(vec2(q.x * 97.0, q.y * 4.5 + 3.0)) * 0.4;
+    float fade = 1.0 - smoothstep(0.6, 2.2, fwidth(q.x * 46.0));
+    float strand = mix(0.5, fine, fade);
+    float bundle = stN(vec2(q.x * 3.1, q.y * 1.4));
+    diffuseColor.rgb *= (0.72 + 0.5 * strand) * (0.9 + 0.2 * bundle);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.92, 0.96, 0.86), smoothstep(0.55, 0.85, bundle) * 0.5);
+  }`,
+        );
+    };
+  }
   return MAT;
 }
 
@@ -49,8 +78,11 @@ export function roofGeo(w: number, d: number, color: string, gable: "plaster" | 
   const col: number[] = [];
   const base = new THREE.Color(color);
   const tmp = new THREE.Color();
+  const strawA: number[] = [];
+  let straw = 0;
   const tri = (a: V, b: V, c: V, k: THREE.Color) => {
     pos.push(...a, ...b, ...c);
+    strawA.push(straw, straw, straw);
     for (let i = 0; i < 3; i++) col.push(k.r, k.g, k.b);
   };
   // a,b,c,d counter-clockwise seen from the outside.
@@ -149,8 +181,10 @@ export function roofGeo(w: number, d: number, color: string, gable: "plaster" | 
         // Continuous shaggy course: the butt thickness wanders smoothly along x, so bundles swell and dip.
         const tf = (x: number) => P.butt * (0.8 + 0.25 * Math.sin(x * 2.3 + i * 1.7) + 0.15 * Math.sin(x * 5.1 + i * 0.6));
         const t0 = tf(x0), t1 = tf(x1);
+        straw = 1;
         quad(at(x0, s0, t0), at(x1, s0, t1), at(x1, s1, 0.02), at(x0, s1, 0.02), k);
         quad(at(x0, s0, -0.01), at(x1, s0, -0.01), at(x1, s0, t1), at(x0, s0, t0), kb);
+        straw = 0;
       } else {
         quad(at(x0, sl, t), at(x1, sl, t), at(x1, s1, 0.015), at(x0, s1, 0.015), k);
         quad(at(x0, sl, -0.01), at(x1, sl, -0.01), at(x1, sl, t), at(x0, sl, t), kb);
@@ -189,6 +223,8 @@ export function roofGeo(w: number, d: number, color: string, gable: "plaster" | 
     const c = col.slice((i / 3) * 3, (i / 3) * 3 + 9);
     // flip: a, c, b
     pos.push(v[0]!, v[1]!, -v[2]!, v[6]!, v[7]!, -v[8]!, v[3]!, v[4]!, -v[5]!);
+    const sv = strawA[i / 3]!;
+    strawA.push(sv, sv, sv);
     // north slope a touch darker (it faces away from the sun mostly)
     for (let q = 0; q < 9; q++) col.push(c[q]! * 0.9);
   }
@@ -198,6 +234,7 @@ export function roofGeo(w: number, d: number, color: string, gable: "plaster" | 
     const yC = yR + (style === "thatch" ? 0.08 : 0.02);
     const capL = style === "thatch" ? 1.2 : 0.5;
     const nc = Math.ceil((2 * xr + 0.1) / capL);
+    straw = style === "thatch" ? 1 : 0;
     const SEG = 6;
     for (let c = 0; c < nc; c++) {
       const x0 = -xr - 0.05 + c * ((2 * xr + 0.1) / nc), x1 = x0 + (2 * xr + 0.1) / nc;
@@ -216,6 +253,7 @@ export function roofGeo(w: number, d: number, color: string, gable: "plaster" | 
       }
     }
   }
+  straw = 0;
   // Gable ends following the roof line (from the wall top up to the underside of the deck).
   {
     const xg = w * 0.5 + 0.01;
@@ -263,6 +301,7 @@ export function roofGeo(w: number, d: number, color: string, gable: "plaster" | 
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  if (style === "thatch") g.setAttribute("aStraw", new THREE.Float32BufferAttribute(strawA, 1));
   g.computeVertexNormals();
   g.computeBoundingBox();
   g.computeBoundingSphere();

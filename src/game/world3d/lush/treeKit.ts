@@ -195,6 +195,8 @@ type TubeOpts = {
   sway?: number;
   /** Darken toward the ground (trunks). */
   groundAO?: boolean;
+  /** Bark pattern scale (1 = normal furrow size; < 1 = broader furrows, for the giant tree). */
+  barkScale?: number;
 };
 /** A smooth tapered tube along a centreline (parallel-transport frames), soft radial normals, bark coords. */
 export function tube(buf: Buf, pts: THREE.Vector3[], radii: number[], o: TubeOpts) {
@@ -233,7 +235,8 @@ export function tube(buf: Buf, pts: THREE.Vector3[], radii: number[], o: TubeOpt
       const c = shade((streak - 0.5) * 1.6 + (tone - 0.5) * 0.4, o.pal);
       const ao = o.groundAO ? 0.6 + 0.4 * Math.min(1, Math.max(0, pts[i]!.y) / 1.4) : 1;
       rC.push(c.r * ao, c.g * ao, c.b * ao);
-      rB.push((j / o.sides) * Math.max(0.6, circ / 0.5), along / 0.5);
+      const bs = o.barkScale ?? 1;
+      rB.push((j / o.sides) * Math.max(0.6, circ / 0.5) * bs, (along / 0.5) * bs);
     }
     ringP.push(rP);
     ringN.push(rN);

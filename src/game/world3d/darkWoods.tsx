@@ -69,7 +69,7 @@ function canPlantWood(x: number, z: number) {
 }
 
 /** Look pass 3c: the woods' pines are lush pines (were a cylinder under five open cones), in a dusky cool tint. */
-const DARK_TINTS = ["#86a294", "#7a988e", "#8ea59a"];
+const DARK_TINTS = ["#a8c6b4", "#9cbcac", "#b2c8ba"];
 function WoodsPines() {
   const lists = useMemo(() => {
     const rnd = seeded(214);
