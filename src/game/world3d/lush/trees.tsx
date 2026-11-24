@@ -147,7 +147,9 @@ float lushN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2
         `#include <lights_fragment_end>
         // Look pass 3c: leaves are matte. Facing the moon (or a low sun), rough GGX sheen on the crown normals washed
         // whole canopies out to pale grey-white at night.
-        if (vBark.z < 0.5) { reflectedLight.directSpecular *= 0.12; reflectedLight.indirectSpecular *= 0.25; }`,
+        if (vBark.z < 0.5) { reflectedLight.directSpecular *= 0.12; reflectedLight.indirectSpecular *= 0.25; }
+        // Look pass 3f: bark is matte too; grazing Fresnel drew pale lines along every arch rib in the giant tree's tunnel.
+        else { reflectedLight.directSpecular *= 0.3; reflectedLight.indirectSpecular *= 0.15; }`,
       )
       .replace(
         "#include <emissivemap_fragment>",

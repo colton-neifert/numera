@@ -71,7 +71,22 @@ export function giantGeo(lite: boolean) {
     }
     pts.push(V3(lx, gy(lx, zc - Ws) - 0.8, zc - Ws));
     const radii = pts.map((_, k) => r * (1.2 - 0.35 * Math.sin((k / (pts.length - 1)) * Math.PI)) * (0.8 + rnd() * 0.4));
-    tube(buf, pts, radii, { sides: lite ? 6 : 9, pal: GBARK, type: 3, barkScale: 0.45, rnd, groundAO: true });
+    if (lite) {
+      tube(buf, pts, radii, { sides: 6, pal: GBARK, type: 3, barkScale: 0.45, rnd, groundAO: true });
+      return;
+    }
+    // Look pass 3f (faceted vault): run the same jittered points through a smooth spline at 2.5x the samples, and
+    // more sides, so the arch reads as one curved root instead of kinked straight segments. Same rnd() calls as before.
+    const sp = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+    const m = Math.round(pts.length * 2.5);
+    const sm = sp.getSpacedPoints(m - 1);
+    const sr = sm.map((_, k) => {
+      const f = (k / (m - 1)) * (radii.length - 1);
+      const i0 = Math.floor(f), i1 = Math.min(radii.length - 1, i0 + 1);
+      const t = f - i0, e = t * t * (3 - 2 * t);
+      return radii[i0]! * (1 - e) + radii[i1]! * e;
+    });
+    tube(buf, sm, sr, { sides: 14, pal: GBARK, type: 3, barkScale: 0.45, rnd, groundAO: true });
   };
   const nRibs = 16;
   for (let i = 0; i <= nRibs; i++) {
