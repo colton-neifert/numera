@@ -4270,11 +4270,17 @@ export function Humanoid({
           </group>
         ) : null}
       </group>
+      {lw && (lw.cut === "kilt" || lw.cut === "skirt") ? (
+        <group position={[0, 0.6, 0]} scale={kid ? [KID_LEG, KID_LEG, KID_LEG] : [1, NPC_LEG, 1]}>
+          <PleatSkirt color={lw.color} len={lw.cut === "kilt" ? 0.27 : 0.36} pleats={lw.pleats ?? 16} trim={lw.trim} belt={lw.belt} />
+        </group>
+      ) : null}
       <group ref={lLeg} name={hero ? "heroLegL" : "npcLegL"} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : hero ? 1 : NPC_LEG_SCALE}>
         {hero ? <OutfitGear slot="thigh" /> : null}
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : [LEG_OVAL[0] * legFull, LEG_OVAL[1], LEG_OVAL[2] * legFull]} castShadow>
           {lamb(thighCol, { kind: thighCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
         </mesh>
+        {lw?.cut === "shorts" ? <LegBand y={-THIGH_LEN * 0.82} r={0.074 * legFull} color={lw.cuff ?? tintHex(pantsCol, -0.1)} h={0.03} /> : null}
         {hero ? (
           <mesh name="heroShorts" position={[0, -0.15, 0.005]} scale={[0.92, 1, 1]} castShadow /* Run 148 HERO_SIT_KNEE hides it seated. Run 147z9 HERO_SHORTS: baggy cream shorts peeking below the tunic (ref) */>
             <cylinderGeometry args={[0.098, 0.115, 0.24, 6]} />
@@ -4286,6 +4292,8 @@ export function Humanoid({
           <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : [LEG_OVAL[0] * (shinCol === look.skin ? 0.9 : legFull), LEG_OVAL[1], LEG_OVAL[2] * (shinCol === look.skin ? 0.9 : legFull)]} castShadow>
             {lamb(shinCol, { kind: shinCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
           </mesh>
+          {lw?.gather ? <LegBand y={lw.cut === "knickers" ? -SHIN_LEN * 0.18 : -SHIN_LEN * 0.82} r={0.062 * legFull} color={lw.gather} h={0.016} /> : null}
+          {lw?.shinStrap ? <LegBand y={-SHIN_LEN * 0.55} r={0.05} color={lw.shinStrap} h={0.018} buckle /> : null}
           {hero ? (
             <mesh name="heroKnee" position={[0, 0.01, -0.028]} rotation={[0.2, 0, 0]} castShadow /* Run 177 HERO_FID2: flat knee plate, no ball joint */>
               <boxGeometry args={[0.07, 0.055, 0.04]} />
@@ -4308,6 +4316,7 @@ export function Humanoid({
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : [LEG_OVAL[0] * legFull, LEG_OVAL[1], LEG_OVAL[2] * legFull]} castShadow>
           {lamb(thighCol, { kind: thighCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
         </mesh>
+        {lw?.cut === "shorts" ? <LegBand y={-THIGH_LEN * 0.82} r={0.074 * legFull} color={lw.cuff ?? tintHex(pantsCol, -0.1)} h={0.03} /> : null}
         {hero ? (
           <mesh name="heroShorts" position={[0, -0.15, 0.005]} scale={[0.92, 1, 1]} castShadow /* Run 148 HERO_SIT_KNEE hides it seated. Run 147z9 HERO_SHORTS: baggy cream shorts peeking below the tunic (ref) */>
             <cylinderGeometry args={[0.098, 0.115, 0.24, 6]} />
@@ -4319,6 +4328,8 @@ export function Humanoid({
           <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : [LEG_OVAL[0] * (shinCol === look.skin ? 0.9 : legFull), LEG_OVAL[1], LEG_OVAL[2] * (shinCol === look.skin ? 0.9 : legFull)]} castShadow>
             {lamb(shinCol, { kind: shinCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
           </mesh>
+          {lw?.gather ? <LegBand y={lw.cut === "knickers" ? -SHIN_LEN * 0.18 : -SHIN_LEN * 0.82} r={0.062 * legFull} color={lw.gather} h={0.016} /> : null}
+          {lw?.shinStrap ? <LegBand y={-SHIN_LEN * 0.55} r={0.05} color={lw.shinStrap} h={0.018} buckle /> : null}
           {hero ? (
             <mesh name="heroKnee" position={[0, 0.01, -0.028]} rotation={[0.2, 0, 0]} castShadow /* Run 177 HERO_FID2: flat knee plate, no ball joint */>
               <boxGeometry args={[0.07, 0.055, 0.04]} />
@@ -4332,17 +4343,11 @@ export function Humanoid({
           )}
           <group ref={rBoot} position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]} scale={hero ? HERO_BOOT_SCALE : undefined}>
             {hero && outfitHidesBoot(heroOutfitNow) ? null : <HeroBoot color={look.boots} hero={hero} />}
-      {lw && (lw.cut === "kilt" || lw.cut === "skirt") ? (
-        <group position={[0, 0.6, 0]} scale={kid ? [KID_LEG, KID_LEG, KID_LEG] : [1, NPC_LEG, 1]}>
-          <PleatSkirt color={lw.color} len={lw.cut === "kilt" ? 0.27 : 0.36} pleats={lw.pleats ?? 16} trim={lw.trim} belt={lw.belt} />
-        </group>
-      ) : null}
             {hero ? <OutfitGear slot="boot" /> : null}
           </group>
         </group>
       </group>
       </group>
-        {lw?.cut === "shorts" ? <LegBand y={-THIGH_LEN * 0.82} r={0.074 * legFull} color={lw.cuff ?? tintHex(pantsCol, -0.1)} h={0.03} /> : null}
     </group>
     </group>
   );
@@ -4354,8 +4359,6 @@ function HeroHats() {
   const kite = useRef<THREE.Group>(null);
   const mask = useRef<THREE.Group>(null);
   const pumpkin = useRef<THREE.Group>(null);
-          {lw?.gather ? <LegBand y={lw.cut === "knickers" ? -SHIN_LEN * 0.18 : -SHIN_LEN * 0.82} r={0.062 * legFull} color={lw.gather} h={0.016} /> : null}
-          {lw?.shinStrap ? <LegBand y={-SHIN_LEN * 0.55} r={0.05} color={lw.shinStrap} h={0.018} buckle /> : null}
   const giant = useRef<THREE.Group>(null);
   const pot = useRef<THREE.Group>(null);
   const leaf = useRef<THREE.Group>(null);
@@ -4378,7 +4381,6 @@ function HeroHats() {
           <meshLambertMaterial color="#3a6a88" side={THREE.DoubleSide} />
         </mesh>
         <mesh position={[0, -0.42, 0]}>
-        {lw?.cut === "shorts" ? <LegBand y={-THIGH_LEN * 0.82} r={0.074 * legFull} color={lw.cuff ?? tintHex(pantsCol, -0.1)} h={0.03} /> : null}
           <cylinderGeometry args={[0.008, 0.008, 0.4, 4]} />
           <meshLambertMaterial color="#efe6d4" />
         </mesh>
@@ -4390,8 +4392,6 @@ function HeroHats() {
           <sphereGeometry args={[0.2, 10, 8]} />
           <meshLambertMaterial color="#f6f2ea" />
         </mesh>
-          {lw?.gather ? <LegBand y={lw.cut === "knickers" ? -SHIN_LEN * 0.18 : -SHIN_LEN * 0.82} r={0.062 * legFull} color={lw.gather} h={0.016} /> : null}
-          {lw?.shinStrap ? <LegBand y={-SHIN_LEN * 0.55} r={0.05} color={lw.shinStrap} h={0.018} buckle /> : null}
         {[-1, 1].map((sd) => (
           <group key={sd}>
             <mesh position={[sd * 0.075, 0.03, -0.1]} rotation={[0, 0, sd * -0.4]} scale={[1.3, 0.75, 0.4]}>
