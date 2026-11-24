@@ -146,3 +146,19 @@ test("rocks: cliff slabs on steep faces, boulders in the rocky biomes, none in t
   assert.ok(near(520, 540, 60).filter((r) => r.kind === 0).length >= 6, "slabs on the Wind Cliff");
   assert.ok(near(0, -1640, 80).filter((r) => r.kind === 0).length === 0, "no cliff slabs on the beach");
 });
+
+test("Phase 2 island passes: clear of every hub opening (with the saddle ramp), shut while the flag is off", () => {
+  const src = readFileSync("src/game/world3d/ridgeData.ts", "utf8");
+  const widen = Number(/OPENING_WIDEN = ([\d.]+)/.exec(src)[1]);
+  const block = src.slice(src.indexOf("export const OPENINGS"), src.indexOf("OPENING_WIDEN }))"));
+  const opens = [...block.matchAll(/a: ([^,]+), half: ([\d.]+)/g)].map((m) => ({ a: Function(`return ${m[1]}`)(), half: Number(m[2]) * widen }));
+  assert.ok(opens.length >= 12);
+  const ang = (d) => Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+  for (const p of I.ISLE_PASSES) {
+    for (const o of opens) assert.ok(ang(p.a - o.a) > p.half + 0.075 + o.half + 0.02, `${p.id} vs ${o.a}`);
+    assert.equal(I.islePassAt(p.a), null);
+    assert.equal(I.islePassOf(p.a).id, p.id);
+    assert.equal(I.islePassNotch(p.a), 0);
+    assert.equal(I.islePassNotch(p.a + p.half + 0.08), 1);
+  }
+});
