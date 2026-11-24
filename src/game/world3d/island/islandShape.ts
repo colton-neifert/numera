@@ -490,7 +490,10 @@ export function islandRocksCell(ci: number, cj: number, lite: boolean): IsleRock
         const sheer = Math.min(1, Math.max(0, (slope - 1.4) / 1.6));
         const sy = 1.25 + r1 * 0.9;
         const inD = s * (0.25 + sheer * 0.35);
-        out.push({ x: x - dx * inD, y: y - s * (0.35 + sheer * sy * 0.45), z: z - dz * inD, s, sy, yaw: Math.atan2(dx, dz), tilt: (r2 - 0.5) * 0.3 * (1 - sheer), kind: 0, tone: r4 });
+        // Never taller than the ground just uphill (no obelisks standing proud of a rim).
+        const up = islandMacro(x - dx * s * 1.2, z - dz * s * 1.2);
+        const yy = Math.min(y - s * (0.35 + sheer * sy * 0.45), up - s * sy * 0.95);
+        out.push({ x: x - dx * inD, y: yy, z: z - dz * inD, s, sy, yaw: Math.atan2(dx, dz), tilt: (r2 - 0.5) * 0.3 * (1 - sheer), kind: 0, tone: r4 });
         continue;
       }
       const b = islandBiome(x, z);
