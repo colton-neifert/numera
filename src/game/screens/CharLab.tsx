@@ -145,6 +145,10 @@ const CAMS: Record<string, { p: [number, number, number]; t: [number, number, nu
   facefront: { p: [0, 1.75, -1.3], t: [0, 1.68, 0], fov: 24 },
   hand: { p: [-0.9, 1.1, -1.4], t: [0.3, 0.75, 0], fov: 30 },
   grip: { p: [1.0, 0.9, -0.8], t: [0.3, 0.6, -0.08], fov: 30 },
+  // Run NUM-3: a wide lab turf shot of the villager lineup.
+  village: { p: [0, 5.4, -18], t: [0, 1.2, 2.2], fov: 36 },
+  villageclose: { p: [0, 2.2, -9.5], t: [0, 1.15, 0.4], fov: 34 },
+  villagefaces: { p: [0, 1.55, -5.4], t: [0, 1.22, 0], fov: 32 },
 };
 
 function Cam({ cam }: { cam: string }) {
@@ -226,8 +230,20 @@ export function CharLab() {
       live.talking = true;
       live.talkNpc = labNpc.id;
     }
-    cast.push({ key: "npc", node: <Humanoid look={labNpc.look as HumanLook} talking={Boolean(q.get("talk"))} moodId={labNpc.id} /> });
+    live.noBlink = true;
+    cast.push({ key: "npc", node: <Humanoid look={labNpc.look as HumanLook} talking={Boolean(q.get("talk"))} moodId={labNpc.id} kid={Boolean(labNpc.kid)} /> });
   }
+  // Run NUM-3: ?who=village lines up real villagers on the lab turf so face art can be checked without the world.
+  const VILLAGE_IDS = [
+    "pip", "tallow", "bram", "sela", "oak2", "oak3", "nima", "oak5", "shopkeep", "tuck", "ivy", "odd", "nana", "gran",
+    "mira", "nora", "oak0", "oak1", "oak4", "mae", "lila", "fern", "hester", "cora", "maple", "juniper", "nell", "ink",
+    "pell", "mill-man", "flint", "pax", "finn", "gil", "kettle", "barley", "moss", "lark", "wren", "ash", "dusk", "rook",
+    "cobb", "holt", "bramble", "brant", "hal", "vetch", "garrow", "orrin", "napper", "oak6", "quill", "gale", "silo", "mossbeard",
+  ];
+  const villageIds = who === "village" ? (q.get("ids") ? q.get("ids")!.split(",").filter(Boolean) : VILLAGE_IDS) : [];
+  const villageCols = Number(q.get("cols") ?? (villageIds.length <= 10 ? villageIds.length : 14));
+  const villageGap = Number(q.get("gap") ?? 1.7);
+  if (who === "village") live.noBlink = true;
   if (who === "items") {
     return (
       <div style={{ position: "fixed", inset: 0, background: "#f1d3a2" }}>
@@ -250,7 +266,8 @@ export function CharLab() {
       </div>
     );
   }
-  const shown = who === "all" ? cast : who === "duel" ? cast.filter((c) => c.key === "hero" || c.key === "foe") : cast.filter((c) => c.key === who);
+  const shown = who === "all" ? cast : who === "duel" ? cast.filter((c) => c.key === "hero" || c.key === "foe") : who === "village" ? [] : cast.filter((c) => c.key === who);
+  const villageMood = q.get("mood") ?? "happy";
   return (
     <div style={{ position: "fixed", inset: 0, background: "#f1d3a2" }}>
       <Canvas
@@ -265,7 +282,7 @@ export function CharLab() {
         <Light />
         <LushSky />
         <LushTreeClock />
-        <Cam cam={cam} />
+        <Cam cam={who === "village" && cam === "three" ? "village" : cam} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <circleGeometry args={[60, 48]} />
           <meshStandardMaterial color="#5c9230" roughness={0.96} />
@@ -277,6 +294,22 @@ export function CharLab() {
             {c.node}
           </group>
         ))}
+        {who === "village"
+          ? villageIds.map((id, i) => {
+              const n = NPCS.find((p) => p.id === id);
+              if (!n) return null;
+              live.npcMood[n.id] = villageMood as (typeof live.npcMood)[string];
+              const col = i % villageCols;
+              const row = Math.floor(i / villageCols);
+              const x = (col - (villageCols - 1) / 2) * -villageGap;
+              const z = row * villageGap;
+              return (
+                <group key={id} position={[x, 0, z]}>
+                  <Humanoid look={n.look as HumanLook} moodId={n.id} kid={Boolean(n.kid)} />
+                </group>
+              );
+            })
+          : null}
       </Canvas>
     </div>
   );
