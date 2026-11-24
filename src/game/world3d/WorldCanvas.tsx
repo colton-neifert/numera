@@ -1497,14 +1497,16 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       // Run 209 FIELD_GOLD (Payton: golden sunset colors on Numera Field). Keep the day/night
       // clock; warm the Field's daytime key and haze toward honey gold so it is not a cold noon
       // blue. Night and the real dusk sunset band stay as they are.
-      dSunC = "#ffc070";
-      dSky = "#f0c898";
-      dGnd = "#8a8a38";
-      dFog = "#f0c090";
-      dBg = "#e8c8a0";
-      dSun = 1.5 + Math.max(0, elev) * 0.2;
-      dHemi = 0.5;
-      dAmb = 0.3;
+      // Look pass 2 (Payton's painterly reference): warm strong sun, cool sky-blue fill so shadows go cool,
+      // and blue aerial haze so far hills fade blue. Replaces the Run 209 honey-gold noon.
+      dSunC = "#ffdcaa";
+      dSky = "#9fbce6";
+      dGnd = "#5e6a34";
+      dFog = "#b4cae2";
+      dBg = "#8fb6e2";
+      dSun = 1.75 + Math.max(0, elev) * 0.2;
+      dHemi = 0.52;
+      dAmb = 0.22;
       dNear = 140;
       dFar = 760;
     }
@@ -1532,14 +1534,16 @@ function DayNight({ worldId }: { worldId: WorldId }) {
 
     // Night reads as night: a cool moon key over deep-blue fill. Kept bright enough that paths, foes and
     // edges stay readable on an iPad; warm windows, lanterns and torches carry the colour (NightGlow).
-    const nSun = 0.62;
-    const nHemi = 0.44;
-    const nAmb = 0.24;
-    const nSunC = "#aec4f0";
-    const nSky = "#3c5aa8";
-    const nGnd = "#1c2438";
-    const nFog = "#16244a";
-    const nBg = "#0c1428";
+    // Look pass 2 (Payton's reference: deep blue-purple night, big moon): a cool silver moon key with real
+    // contrast, desaturated blue-violet sky fill, violet haze. Grass reads blue-grey under the moon, not neon.
+    const nSun = 0.78;
+    const nHemi = 0.4;
+    const nAmb = 0.16;
+    const nSunC = "#c6d2f2";
+    const nSky = "#4a5284";
+    const nGnd = "#14141f";
+    const nFog = "#1d1c3e";
+    const nBg = "#0c0c26";
     const nNear = 52;
     const nFar = 380;
 
@@ -1816,7 +1820,8 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       if (worldId === "meadow" && !studio) {
         if (dusk > 0.55) {
           const ml = 140;
-          sun.current.position.set(px + 0.42 * ml, py + 0.72 * ml, pz - 0.48 * ml);
+          // Look pass 2: moonlight comes from the sky-shader moon (lush/sky.tsx MOON_DIR), low enough to be seen.
+          sun.current.position.set(px + 0.55 * ml, py + 0.42 * ml, pz - 0.72 * ml);
           sun.current.target.position.set(px, py, pz);
         } else {
           // Low sun behind-left. Snap the shadow volume so the map does not swim.
@@ -1911,7 +1916,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     {
       // Run 76: a blue-hour step (dusk 0.4-0.8) between the sunset and night skies.
       const blue = dusk >= 0.4 && dusk < 0.8;
-      const zen = dusk <= 0 ? "#3a82e2" : dusk < 0.4 ? "#4c5aa2" : blue ? "#232c6a" : "#070d22";
+      const zen = dusk <= 0 ? "#2a6fd8" : dusk < 0.4 ? "#4c5aa2" : blue ? "#26246a" : "#0a0a2a";
       tmpA.current.set(zen);
       atmo.zenith.lerp(tmpA.current, 0.08);
       tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? "#ffc888" : blue ? "#c8a0c0" : "#46507a");
@@ -1939,11 +1944,12 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       rim.current.color.set(live.night ? "#a8b8e0" : worldId === "meadow" ? "#ffc070" : "#ffd8a0");
     }
     if (hemi.current) {
-      hemi.current.intensity = hemiI + (hi ? 0 : 0.18);
+      // Look pass 2: the low-tier lift is smaller at night so moonlight keeps its contrast.
+      hemi.current.intensity = hemiI + (hi ? 0 : live.night ? 0.08 : 0.18);
       hemi.current.color.copy(hemiSky.current);
       hemi.current.groundColor.copy(hemiGnd.current);
     }
-    if (amb.current) amb.current.intensity = ambI + (hi ? 0 : 0.2);
+    if (amb.current) amb.current.intensity = ambI + (hi ? 0 : live.night ? 0.08 : 0.2);
     scene.background = bgCol.current;
     if (hi && env && scene.environment !== env) scene.environment = env;
     scene.environmentIntensity = 0;
@@ -2038,16 +2044,8 @@ function NightStars() {
       <points ref={ref} geometry={geo} visible={false} frustumCulled={false}>
         <pointsMaterial map={softDot()} color="#e8f0ff" size={0.9} sizeAttenuation transparent opacity={0} depthWrite={false} fog={false} />
       </points>
-      <group ref={moon} visible={false} frustumCulled={false}>
-        <mesh position={[58, 96, -70]}>
-          <sphereGeometry args={[9, 16, 12]} />
-          <meshBasicMaterial color="#eef0e2" fog={false} />
-        </mesh>
-        <mesh position={[58, 96, -70]}>
-          <sphereGeometry args={[14, 12, 10]} />
-          <meshBasicMaterial color="#c8d4f0" transparent opacity={0.1} depthWrite={false} fog={false} />
-        </mesh>
-      </group>
+      {/* Look pass 2: the moon is drawn by the sky shader (lush/sky.tsx: textured disc, soft glow), not a ball mesh. */}
+      <group ref={moon} visible={false} frustumCulled={false} />
     </group>
   );
 }

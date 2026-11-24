@@ -29,29 +29,96 @@ const FRAG_HEAD = /* glsl */ `
 `;
 
 const FRAG_NIGHT = /* glsl */ `
-  if (uDusk > 0.35 && d.y > 0.22) {
+  if (uDusk > 0.35) {
+    // Look pass 2 (Payton: "night with a realistic moon"; reference: deep blue-purple night, big glowing moon).
     float night = smoothstep(0.35, 0.82, uDusk);
-    // Run 278: each star is a small soft point inside its cell (it used to fill the whole cell, which read as
-    // pale see-through rectangles in the dusk sky).
-    vec2 sp = vec2(atan(d.z, d.x), asin(clamp(d.y, -1.0, 1.0))) * vec2(180.0, 110.0);
-    vec2 cell = floor(sp);
-    float h = hash(cell);
-    vec2 ctr = vec2(0.3) + 0.4 * vec2(hash(cell + 17.3), hash(cell + 41.9));
-    float pt = smoothstep(0.11, 0.0, length(fract(sp) - ctr));
-    float tw = 0.55 + 0.45 * hash(vec2(h, floor(uTime * 2.2 + h * 9.0)));
-    float star = smoothstep(0.985, 0.996, h) * pt * tw * night * smoothstep(0.22, 0.4, d.y);
-    sky += vec3(0.9, 0.94, 1.0) * star * 0.7;
-    vec3 moonDir = normalize(vec3(0.42, 0.72, -0.48));
-    float md = max(dot(d, moonDir), 0.0);
-    float disc = smoothstep(0.9986, 0.9995, md);
-    float halo = pow(md, 64.0) * 0.12;
-    sky += vec3(0.96, 0.97, 0.9) * disc * night;
-    sky += vec3(0.42, 0.5, 0.72) * halo * night;
+    float upN = max(d.y, 0.0);
+    // Deep violet-blue overhead, a faint purple glow low on the horizon.
+    vec3 nGrad = mix(vec3(0.11, 0.09, 0.2), vec3(0.012, 0.016, 0.06), pow(smoothstep(0.0, 0.7, upN), 0.7));
+    sky = mix(sky, nGrad, night * 0.85 * smoothstep(-0.05, 0.05, d.y));
+    // A soft milky band of faint light across the sky.
+    vec3 bandN = normalize(vec3(0.35, 0.25, 0.9));
+    float band = exp(-pow(dot(d, bandN) / 0.16, 2.0));
+    float bandTex = 0.55 + 0.45 * sin(d.x * 23.0 + d.z * 17.0) * sin(d.y * 31.0 - d.x * 9.0);
+    sky += vec3(0.16, 0.15, 0.26) * band * bandTex * night * smoothstep(0.05, 0.35, d.y) * 0.5;
+    // Stars: two layers (many faint, a few bright), each a small soft point in its cell, gently twinkling.
+    for (int L = 0; L < 2; L++) {
+      float sc = L == 0 ? 1.0 : 2.3;
+      vec2 sp = vec2(atan(d.z, d.x), asin(clamp(d.y, -1.0, 1.0))) * vec2(180.0, 110.0) * sc;
+      vec2 cell = floor(sp);
+      float h = hash(cell + float(L) * 37.0);
+      vec2 ctr = vec2(0.3) + 0.4 * vec2(hash(cell + 17.3), hash(cell + 41.9));
+      float rad = L == 0 ? 0.13 : 0.1;
+      float pt = smoothstep(rad, 0.0, length(fract(sp) - ctr));
+      float tw = 0.6 + 0.4 * hash(vec2(h, floor(uTime * 2.2 + h * 9.0)));
+      float thr = L == 0 ? 0.982 : 0.955;
+      float star = smoothstep(thr, thr + 0.012, h) * pt * tw * night * smoothstep(0.04, 0.3, d.y);
+      vec3 sc3 = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.9, 0.78), hash(cell + 3.1));
+      sky += sc3 * star * (L == 0 ? 1.1 : 0.5) * (1.0 + band * 0.6);
+    }
+    // The moon: a big disc (~3.4 deg) with darker seas, limb darkening, a soft wide glow and a tight bright halo.
+    vec3 moonDir = normalize(vec3(0.55, 0.42, -0.72)); // MOON_DIR (WorldCanvas night key)
+    float md = dot(d, moonDir);
+    float R = 0.0295;
+    vec3 mx = normalize(cross(moonDir, vec3(0.0, 1.0, 0.0)));
+    vec3 my = cross(mx, moonDir);
+    vec2 mp = vec2(dot(d, mx), dot(d, my)) / R;
+    float mr = length(mp);
+    if (md > 0.0) {
+      float disc = smoothstep(1.0, 0.965, mr);
+      float limb = sqrt(max(0.0, 1.0 - mr * mr));
+      float seas = 0.0;
+      seas += smoothstep(0.42, 0.18, length(mp - vec2(-0.25, 0.22)));
+      seas += smoothstep(0.34, 0.12, length(mp - vec2(0.22, 0.32))) * 0.8;
+      seas += smoothstep(0.3, 0.1, length(mp - vec2(0.05, -0.3))) * 0.7;
+      seas += smoothstep(0.22, 0.05, length(mp - vec2(0.42, -0.08))) * 0.6;
+      float grain = hash(floor(mp * 14.0)) * 0.08;
+      vec3 moonC = vec3(0.98, 0.97, 0.9) * (1.0 - clamp(seas, 0.0, 1.0) * 0.32 - grain) * (0.62 + 0.38 * limb);
+      sky = mix(sky, moonC * 1.25, disc * night);
+      float glow = exp(-max(mr - 1.0, 0.0) * 0.55) * 0.18 + exp(-max(mr - 1.0, 0.0) * 3.0) * 0.28;
+      sky += vec3(0.55, 0.6, 0.85) * glow * (1.0 - disc) * night;
+    }
+  }
+`;
+
+const CLOUDS = (oct: number) => /* glsl */ `
+  float noise(vec2 p){
+    vec2 i = floor(p); vec2 f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+    return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
+  }
+  float fbm(vec2 p){
+    float v = 0.0; float a = 0.5;
+    for (int i = 0; i < ${oct}; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }
+    return v;
+  }
+  // Look pass 2: big soft cumulus. Broad billows with a lumpy top, bright sunlit side, cool blue-grey underside.
+  float clouds(vec2 p){
+    float base = fbm(p * 0.32 + vec2(uTime * 0.005, 0.0));
+    float detail = fbm(p * 1.35 - vec2(uTime * 0.009, uTime * 0.003));
+    return smoothstep(0.46, 0.78, base * 0.85 + detail * 0.3);
+  }
+  vec3 cloudDeck(vec3 sky, vec3 d, float sd){
+    if (d.y <= 0.015) return sky;
+    vec2 cp = d.xz / (d.y + 0.12) * 1.25;
+    float c = clouds(cp);
+    if (c <= 0.001) return sky;
+    vec2 toSun = normalize(uSunDir.xz + 0.0001) * 0.3;
+    float lit = clamp(c - clouds(cp + toSun) * 0.9 + 0.5, 0.0, 1.0);
+    vec3 shade = mix(uShade, vec3(0.55, 0.62, 0.74), 0.5 * (1.0 - uGlow));
+    vec3 cc = mix(shade, uCloud * 1.05, lit);
+    cc += uSunColor * pow(sd, 4.0) * 0.5 * lit;
+    // Aerial perspective: low clouds melt into the horizon haze.
+    float far = 1.0 - smoothstep(0.02, 0.35, d.y);
+    cc = mix(cc, uHorizon, far * 0.55);
+    float horizonFade = smoothstep(0.015, 0.14, d.y);
+    float nightCut = 1.0 - smoothstep(0.2, 0.55, uDusk);
+    return mix(sky, cc, c * horizonFade * 0.92 * nightCut);
   }
 `;
 
 const FRAG_LOW = /* glsl */ `
   ${FRAG_HEAD}
+  ${CLOUDS(3)}
   void main() {
     vec3 d = skyDir();
     float up = max(d.y, 0.0);
@@ -73,6 +140,7 @@ const FRAG_LOW = /* glsl */ `
     vec3 sunC = mix(uSunColor, vec3(1.0, 0.42, 0.1), uGlow * 0.8);
     sky += sunC * (pow(sd, 6.0) * 0.38 + pow(sd, 48.0) * 0.55) * (0.35 + day * 0.65);
     sky += mix(uSunColor, vec3(1.0, 0.5, 0.16), uGlow) * smoothstep(0.9994 - uGlow * 0.0012, 0.9998 - uGlow * 0.0009, sd) * (3.0 * day * (1.0 - uGlow * 0.75) + uGlow * 0.6);
+    sky = cloudDeck(sky, d, sd);
     sky = mix(sky, uHorizon, smoothstep(0.0, -0.08, d.y));
     ${FRAG_NIGHT}
     gl_FragColor = vec4(sky, 1.0);
@@ -83,20 +151,7 @@ const FRAG_LOW = /* glsl */ `
 
 const FRAG_HIGH = /* glsl */ `
   ${FRAG_HEAD}
-  float noise(vec2 p){
-    vec2 i = floor(p); vec2 f = fract(p); vec2 u = f*f*(3.0-2.0*f);
-    return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
-  }
-  float fbm(vec2 p){
-    float v = 0.0; float a = 0.5;
-    for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }
-    return v;
-  }
-  float clouds(vec2 p){
-    float base = fbm(p * 0.55 + vec2(uTime * 0.006, 0.0));
-    float detail = fbm(p * 1.9 - vec2(uTime * 0.011, uTime * 0.004));
-    return smoothstep(0.4, 0.74, base * 0.8 + detail * 0.34);
-  }
+  ${CLOUDS(5)}
   void main() {
     vec3 d = skyDir();
     float up = max(d.y, 0.0);
@@ -118,17 +173,7 @@ const FRAG_HIGH = /* glsl */ `
     vec3 sunC = mix(uSunColor, vec3(1.0, 0.42, 0.1), uGlow * 0.8);
     sky += sunC * (pow(sd, 6.0) * 0.38 + pow(sd, 48.0) * 0.55) * (0.35 + day * 0.65);
     sky += mix(uSunColor, vec3(1.0, 0.5, 0.16), uGlow) * smoothstep(0.9994 - uGlow * 0.0012, 0.9998 - uGlow * 0.0009, sd) * (3.0 * day * (1.0 - uGlow * 0.75) + uGlow * 0.6);
-    if (d.y > 0.015) {
-      vec2 cp = d.xz / (d.y + 0.16) * 1.35;
-      float c = clouds(cp);
-      vec2 toSun = normalize(uSunDir.xz + 0.0001) * 0.22;
-      float lit = clamp(c - clouds(cp + toSun) + 0.55, 0.0, 1.0);
-      vec3 cc = mix(uShade, uCloud, lit);
-      cc += uSunColor * pow(sd, 3.0) * 0.45 * lit;
-      float horizonFade = smoothstep(0.015, 0.2, d.y);
-      float nightCut = 1.0 - smoothstep(0.2, 0.55, uDusk);
-      sky = mix(sky, cc, c * horizonFade * 0.9 * nightCut);
-    }
+    sky = cloudDeck(sky, d, sd);
     sky = mix(sky, uHorizon, smoothstep(0.0, -0.08, d.y));
     ${FRAG_NIGHT}
     gl_FragColor = vec4(sky, 1.0);
@@ -137,7 +182,7 @@ const FRAG_HIGH = /* glsl */ `
   }
 `;
 
-/** Painted golden-hour sky. Low gfx skips the fbm cloud deck so SwiftShader can keep a playable frame. */
+/** Painted sky. Low gfx draws a 3-octave cloud deck (look pass 2), high a 5-octave one. */
 export function LushSky() {
   const mesh = useRef<THREE.Mesh>(null);
   const { gl, camera, size } = useThree();

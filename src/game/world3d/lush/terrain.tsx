@@ -7,7 +7,8 @@ import { riverU } from "../lands";
 import { live } from "../live";
 import { waterU, creekU } from "./waterRuns";
 import { CELL, gridH, keepRoadU, landMul } from "./grid";
-import { GROUND, groundShade, turfColor, turfTint } from "./palette";
+import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint } from "./palette";
+import { atmo } from "./atmo";
 import { ISLAND_ON, duneSand, islandPaint } from "../island/islandShape";
 import { isleSledCover } from "../sledShape";
 import { isleDeepCover } from "../deepShape";
@@ -363,6 +364,7 @@ function groundMaterial(level: number, shared: Shared) {
     sh.uniforms.uDirt = { value: GROUND.dirt };
     sh.uniforms.uDirtDark = { value: GROUND.dirtDark };
     sh.uniforms.uSink = shared.uSink[level]!;
+    sh.uniforms.uNightDesat = NIGHT_DESAT;
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vLushPos;\nuniform float uSink;`)
       .replace(
@@ -376,7 +378,7 @@ function groundMaterial(level: number, shared: Shared) {
         "#include <common>",
         `#include <common>
         varying vec3 vLushPos;
-        uniform sampler2D uMask; uniform vec3 uMaskRect; uniform vec3 uDirt; uniform vec3 uDirtDark;
+        uniform sampler2D uMask; uniform vec3 uMaskRect; uniform vec3 uDirt; uniform vec3 uDirtDark; uniform float uNightDesat;
         ${NOISE_GLSL}`,
       )
       .replace(
@@ -397,7 +399,8 @@ function groundMaterial(level: number, shared: Shared) {
             dirt *= 0.9 + lushNoise(wp * 13.0) * 0.18;
             diffuseColor.rgb = mix(diffuseColor.rgb, dirt, k);
           }
-        }`,
+        }
+        ${NIGHT_DESAT_GLSL}`,
       );
   };
   return m;
@@ -416,6 +419,10 @@ export function LushTerrain() {
   useFrame(({ camera }) => {
     const g = group.current;
     if (!g) return;
+    {
+      const u = Math.max(0, Math.min(1, (atmo.dusk - 0.45) / 0.4));
+      NIGHT_DESAT.value = u * u * (3 - 2 * u);
+    }
     const cheap = live.quality !== "high";
     // Cheap (iPad): 3x3 near chunks plus a 3x3 coarse far ring, so the valley never ends in a void at ~100 m.
     // Island Plan Phase 1 (flag only): the island needs its far silhouette on iPad too, so cheap keeps a 5x5 far

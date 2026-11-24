@@ -5,9 +5,9 @@ import { live } from "../live";
 import { sfx } from "../../audio";
 import { spawnClippings } from "../longGrass";
 import { atmo, gfxLevel } from "./atmo";
-import { grassBlock, grassHug, landMul, sampleGrass, sampleH, seeded, vnoise } from "./grid";
+import { grassBlock, landMul, sampleGrass, sampleH, seeded, vnoise } from "./grid";
 import { hideoutFootprint } from "../pipHideout";
-import { GROUND, groundShade, turfColor, turfTint, turfWarm } from "./palette";
+import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint, turfWarm } from "./palette";
 
 /**
  * Key-art grass: real blades, everywhere you look.
@@ -33,17 +33,23 @@ type Tier = {
   flower?: boolean;
 };
 
+/**
+ * Look pass 2 (Payton: "grass like real grass, actually coming out of the ground"). This overrides the Run 177
+ * GRASS_BASE rule (blades only at bases): dense thin blades now cover open ground, in two bands that fade by
+ * distance (a near band of fine blades, a mid band of fuller clumps), with a density cap per tier.
+ * High = desktop (Payton's Mac), Low = iPad / software. atmo.grass (frame governor) still trims both.
+ */
 const TIERS_HIGH: Tier[] = [
-  // Run 177 GRASS_BASE: sparse base-hugging only (was density 3.6 open field).
-  { id: "a", tile: 16, radius: 28, density: 0.55, fadeIn: [-2, -1], fadeOut: [18, 28], blades: 4, width: 0.07, height: 0.32, spread: 0.16, segs: 1 },
-  { id: "f", tile: 20, radius: 32, density: 0.06, fadeIn: [-2, -1], fadeOut: [22, 32], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
+  { id: "a", tile: 12, radius: 24, density: 16, fadeIn: [-2, -1], fadeOut: [17, 24], blades: 6, width: 0.045, height: 0.44, spread: 0.13, segs: 3 },
+  { id: "b", tile: 20, radius: 60, density: 2.6, fadeIn: [14, 20], fadeOut: [44, 60], blades: 8, width: 0.075, height: 0.52, spread: 0.24, segs: 2 },
+  { id: "f", tile: 20, radius: 36, density: 0.06, fadeIn: [-2, -1], fadeOut: [26, 36], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
 ];
 
-/** Software / iPad path: one short layer, close to the player, so the meadow is still green. */
+/** iPad / software path: the same look with fewer, slightly wider blades and shorter reach. */
 const TIERS_LOW: Tier[] = [
-  // iPad: even leaner base clumps only.
-  { id: "a", tile: 18, radius: 26, density: 0.35, fadeIn: [-2, -1], fadeOut: [18, 26], blades: 3, width: 0.07, height: 0.26, spread: 0.14, segs: 1 },
-  { id: "f", tile: 18, radius: 20, density: 0.05, fadeIn: [-2, -1], fadeOut: [14, 20], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
+  { id: "a", tile: 14, radius: 18, density: 9, fadeIn: [-2, -1], fadeOut: [13, 18], blades: 5, width: 0.055, height: 0.38, spread: 0.13, segs: 2 },
+  { id: "b", tile: 20, radius: 34, density: 1.4, fadeIn: [11, 16], fadeOut: [26, 34], blades: 6, width: 0.085, height: 0.46, spread: 0.22, segs: 1 },
+  { id: "f", tile: 18, radius: 22, density: 0.05, fadeIn: [-2, -1], fadeOut: [15, 22], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
 ];
 
 /** A clump of tapered, forward-curving blades. uv.y = height along the blade. */
@@ -169,6 +175,7 @@ function grassMaterial(t: Tier, u: Uniforms) {
       uFadeIn: { value: new THREE.Vector2(...t.fadeIn) },
       uFadeOut: { value: new THREE.Vector2(...t.fadeOut) },
       uTip: { value: GROUND.tip },
+      uNightDesat: NIGHT_DESAT,
       uDry: { value: GROUND.dry },
     });
     sh.vertexShader = sh.vertexShader
@@ -223,7 +230,7 @@ function grassMaterial(t: Tier, u: Uniforms) {
       .replace(
         "#include <common>",
         `#include <common>
-        uniform vec3 uTip; uniform vec3 uDry; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uBack;
+        uniform vec3 uTip; uniform vec3 uDry; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uBack; uniform float uNightDesat;
         varying float vLushH; varying float vLushRnd; varying vec3 vLushRoot; varying vec3 vLushWorld; varying float vLushPart; varying float vLushWarm;`,
       )
       .replace(
@@ -232,9 +239,10 @@ function grassMaterial(t: Tier, u: Uniforms) {
         vec3 lushTipCol = mix(uTip, uDry, smoothstep(0.72, 1.0, vLushRnd) * 0.45);
         lushTipCol = mix(vLushRoot * 1.75, lushTipCol, 0.42);
         // The patch tint reaches the tips: straw-gold tips in warm patches, deep blue-green in cool ones.
-        lushTipCol = mix(lushTipCol, vec3(0.84, 0.78, 0.36), smoothstep(0.52, 0.85, vLushWarm) * 0.6);
+        lushTipCol = mix(lushTipCol, vec3(0.7, 0.7, 0.34), smoothstep(0.52, 0.85, vLushWarm) * 0.45);
         lushTipCol = mix(lushTipCol, vec3(0.30, 0.58, 0.36), (1.0 - smoothstep(0.15, 0.48, vLushWarm)) * 0.55);
-        vec3 lushCol = mix(vLushRoot * 0.82, lushTipCol, smoothstep(0.05, 0.95, vLushH));
+        // Look pass 2: dark, shaded roots rising to lit tips (blades come out of the ground, not sit on it).
+        vec3 lushCol = mix(vLushRoot * 0.42, lushTipCol, smoothstep(0.0, 0.9, vLushH));
         // Blade-to-blade value jitter so a lawn never reads as one flat sheet.
         lushCol *= 0.9 + vLushRnd * 0.2;
         #if LUSH_FLOWER == 1
@@ -242,7 +250,8 @@ function grassMaterial(t: Tier, u: Uniforms) {
           vec3 heart = vLushRnd < 0.5 ? vec3(1.0, 0.8, 0.2) : vec3(0.85, 0.5, 0.12);
           lushCol = vLushPart < 0.5 ? mix(vLushRoot * 0.8, vLushRoot * 1.5, vLushH) : (vLushPart < 1.5 ? petal : heart);
         #endif
-        diffuseColor.rgb = lushCol;`,
+        diffuseColor.rgb = lushCol;
+        ${NIGHT_DESAT_GLSL}`,
       )
       .replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>\nnormal = normalize(vNormal);`)
       .replace(
@@ -293,7 +302,6 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     const r3 = rnd();
     // Run 222: fully exclude grass and flowers from Pip's hideout (and under the floor).
     if (hideoutFootprint(x, z)) continue;
-    if (!grassHug(x, z)) continue; // Run 177: open ground has no 3D blades
     let m = sampleGrass(x, z);
     if (m > 0) m *= grassBlock(x, z);
     const clump = vnoise(x * 0.22 + 3.1, z * 0.22 - 7.3);
@@ -304,7 +312,8 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
       const sunny = Math.max(0, (warm - 0.55) * 2.6);
       m *= Math.max(Math.max(0, (drift - 0.48) * 3.2), 0.07 + sunny * 2.4) * (0.3 + inPatch * 0.7);
     } else {
-      m *= 0.35 + inPatch * 0.65;
+      // Look pass 2: open lawn is covered; patches only vary it a little (was 0.35 + 0.65).
+      m *= 0.72 + inPatch * 0.28;
     }
     if (r1 >= m) continue;
     const y = sampleH(x, z);

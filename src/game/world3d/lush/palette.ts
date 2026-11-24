@@ -52,3 +52,15 @@ export function turfColor(v: number, out: THREE.Color) {
   if (v > 0.5) out.lerp(GROUND.light, Math.min(1, (v - 0.5) * 2.2));
   return out;
 }
+
+/**
+ * Look pass 2: 0 by day … 1 at full night. Ground and grass shaders desaturate toward a cool moonlit grey-blue by
+ * this amount (night vision loses colour), so a moonlit field reads blue-grey instead of neon green.
+ */
+export const NIGHT_DESAT = { value: 0 };
+export const NIGHT_DESAT_GLSL = /* glsl */ `
+  {
+    float lumN = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lumN) * vec3(0.6, 0.7, 0.9), uNightDesat * 0.55);
+  }
+`;
