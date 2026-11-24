@@ -1,3 +1,4 @@
+import { normStaminaMax } from "./stamina";
 import { migrateRelics, type SuitWear } from "./relics";
 import { migrateTemplePlan8 } from "./templePlan";
 import { normPantry } from "./pantry";
@@ -59,6 +60,8 @@ export type SaveData = {
   seeds?: number;
   seedsMax?: number;
   coinsMax?: number;
+  /** Run 294: max stamina in wheels (1..3). Missing on old saves = 1. */
+  staminaMax?: number;
   hasHorse: boolean;
   horseName?: string;
   hasOcarina: boolean;
@@ -164,6 +167,7 @@ export function emptySave(name = ""): SaveData {
     seeds: 0,
     seedsMax: 20,
     coinsMax: 100,
+    staminaMax: 1,
     hasHorse: false,
     horseName: "",
     hasOcarina: false,
@@ -307,6 +311,7 @@ export function snapshotSave(): SaveData {
     seeds: s.seeds ?? 0,
     seedsMax: s.seedsMax ?? 20,
     coinsMax: s.coinsMax ?? 100,
+    staminaMax: normStaminaMax(s.staminaMax),
     hasHorse: Boolean(s.hasHorse),
     horseName: s.horseName ?? "",
     hasOcarina: s.hasOcarina ?? false,
@@ -438,6 +443,7 @@ export function loadSlot(i: number) {
     seeds: data.seeds ?? 0,
     seedsMax: data.seedsMax ?? 20,
     coinsMax: data.coinsMax ?? 100,
+    staminaMax: normStaminaMax(data.staminaMax),
     songs: data.songs ?? [],
     gems: data.gems ?? { emerald: false, ruby: false, sapphire: false },
     gemsPlaced: data.gemsPlaced ?? [],
@@ -528,6 +534,7 @@ export function continueSlot() {
     seeds: data.seeds ?? 0,
     seedsMax: data.seedsMax ?? 20,
     coinsMax: data.coinsMax ?? 100,
+    staminaMax: normStaminaMax(data.staminaMax),
     songs: data.songs ?? [],
     gems: data.gems ?? { emerald: false, ruby: false, sapphire: false },
     gemsPlaced: data.gemsPlaced ?? [],

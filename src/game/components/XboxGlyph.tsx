@@ -6,7 +6,7 @@ const FACE: Record<string, { bg: string; fg: string; label: string }> = {
   Y: { bg: "#d4a017", fg: "#1a1408", label: "Y" },
 };
 
-const PILL = new Set(["LB", "RB", "LT", "RT", "LS", "RS", "Start", "View", "MENU"]);
+const PILL = new Set(["D-pad", "LB", "RB", "LT", "RT", "LS", "RS", "Start", "View", "MENU"]);
 
 export function XboxGlyph({
   name,

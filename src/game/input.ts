@@ -75,6 +75,8 @@ export const touchState = {
   jumpAt: 0,
   jumpQueued: false,
   sprintHeld: false,
+  /** Run 294: iPad Sprint button is a toggle (cleared when winded or when the stick lets go). */
+  sprintToggle: false,
   slideQueued: false,
   slideHeld: false,
   talkQueued: false,
@@ -151,7 +153,7 @@ export function consumeSlide(): boolean {
 }
 
 export function isSprintHeld(): boolean {
-  return touchState.sprintHeld || isHeld("ShiftLeft") || isHeld("ShiftRight");
+  return touchState.sprintHeld || touchState.sprintToggle || isHeld("ShiftLeft") || isHeld("ShiftRight");
 }
 
 /**
@@ -219,8 +221,8 @@ function movingNow() {
 
 /**
  * Xbox / standard Gamepad: left stick moves, right stick looks (yaw and pitch),
- * A jumps or interacts, X attacks, B rolls, Y uses an item, LB/RB cycle or open
- * the weapon wheel, LT targets, Start opens the menu. Polled from moveAxes and
+ * A jumps or interacts, X attacks, B rolls, Y uses an item, LB (held) sprints, RB / D-pad cycle,
+ * RB held opens the weapon wheel, LT targets, Start opens the menu. Polled from moveAxes and
  * from PadFocusHost (so menus still work while the canvas is paused).
  */
 let fieldPadAt = -1;

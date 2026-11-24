@@ -16,6 +16,8 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
   const [flute, setFlute] = useState(false);
   const [locked, setLocked] = useState(false);
   const [focusHeld, setFocusHeld] = useState(false);
+  const [sprintOn, setSprintOn] = useState(false);
+  const [winded, setWinded] = useState(false);
   const sm = useSmallScreen();
 
   useEffect(() => {
@@ -32,6 +34,8 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
       setLocked(Boolean(live.lock && live.lock.kind !== "focus"));
       // A no-target focus lock is still a lock: show Unlock so the second tap reads right.
       setFocusHeld(live.lock?.kind === "focus");
+      setSprintOn(touchState.sprintToggle);
+      setWinded(Boolean(live.winded));
     }, 200);
     return () => {
       window.removeEventListener("resize", go);
@@ -49,6 +53,7 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
       touchState.slideHeld = false;
       touchState.jumpHeld = false;
       touchState.brakeHeld = false;
+      touchState.sprintToggle = false;
     },
     [],
   );
@@ -99,6 +104,21 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
           <Act sm={sm} label="R · Guard" tone="r" onDown={() => { touchState.shieldHeld = true; }} onUp={() => { touchState.shieldHeld = false; }} />
         ) : null}
         <div className="flex items-end gap-2">
+          {/* Run 294 SPRINT: a toggle on iPad (tap once, then run with the stick); lets go when winded or stopped. */}
+          {!mounted ? (
+            <Act
+              sm={sm}
+              label={winded ? "Puff…" : sprintOn ? "Sprint ✓" : "Sprint"}
+              gold={sprintOn}
+              faded={winded}
+              onDown={() => {
+                if (live.winded) return;
+                touchState.sprintToggle = !touchState.sprintToggle;
+                setSprintOn(touchState.sprintToggle);
+              }}
+              onUp={() => {}}
+            />
+          ) : null}
           <Act sm={sm} label={locked || focusHeld ? "Z · Off" : "Z · Lock"} gold onDown={() => queueTarget()} onUp={() => {}} />
           <Act
             sm={sm}

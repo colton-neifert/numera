@@ -30,6 +30,9 @@ export const live = {
   rollBack: false,
   rollU: 0,
   sprinting: false,
+  /** Run 294 STAMINA: really sprinting this frame (sprint held, moving, stamina left) / out of breath. */
+  sprintBoost: false,
+  winded: false,
   landSquash: 0,
   jumpStretch: 0,
   /** Vertical speed, so the pose can tuck on the way up and reach on the way down. */

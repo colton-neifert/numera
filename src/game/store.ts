@@ -1,3 +1,4 @@
+import { grantedMax, normStaminaMax } from "./stamina";
 import { isJewelWorld, jewelOpen } from "./order";
 import { isPlanTemple, migrateTemplePlan8, templeOpen } from "./templePlan";
 import { normHeroOutfit, type HeroOutfitId } from "./heroOutfits";
@@ -127,6 +128,10 @@ type GameStore = {
   hasHorse: boolean;
   horseName: string;
   horseFeed: number;
+  /** Run 294 STAMINA: max stamina in wheels (1..3, half steps); gifts from challenges raise it. */
+  staminaMax: number;
+  /** Run 294: a challenge gift: +0.5 wheel by default (capped at 3). Returns the new max. */
+  grantStamina: (amount?: number) => number;
   hasOcarina: boolean;
   hasCompass: boolean;
   hasPole: boolean;
@@ -413,6 +418,7 @@ export const useGame = create<GameStore>()(
       hasHorse: false,
       horseName: "",
       horseFeed: 0,
+      staminaMax: 1,
       hasOcarina: false,
       hasCompass: false,
       hasPole: false,
@@ -718,6 +724,11 @@ export const useGame = create<GameStore>()(
         if ((coinsMax ?? 100) >= 200 || coins < 100) return false;
         set({ coins: coins - 100, coinsMax: 200 });
         return true;
+      },
+      grantStamina: (amount = 0.5) => {
+        const next = grantedMax(get().staminaMax, amount);
+        set({ staminaMax: next });
+        return next;
       },
       buyHorseFeed: () => {
         const { coins, hasHorse, horseFeed } = get();
@@ -1678,6 +1689,7 @@ export const useGame = create<GameStore>()(
         hasHorse: s.hasHorse,
         horseName: s.horseName ?? "",
         horseFeed: s.horseFeed ?? 0,
+        staminaMax: normStaminaMax(s.staminaMax),
         hasOcarina: s.hasOcarina,
         hasCompass: s.hasCompass,
         hasPole: s.hasPole,
@@ -1716,6 +1728,7 @@ export const useGame = create<GameStore>()(
           mathStreak: typeof p.mathStreak === "number" ? p.mathStreak : 0,
           houseWood: typeof p.houseWood === "number" ? p.houseWood : 0,
           horseFeed: typeof p.horseFeed === "number" ? p.horseFeed : 0,
+          staminaMax: normStaminaMax((p as unknown as Record<string, unknown>).staminaMax), // Run 294: old saves = 1 wheel
           horseName: typeof p.horseName === "string" ? p.horseName : "",
           hasHorse: Boolean(p.horseName),
           ...migrateRelics(p as unknown as Record<string, unknown>),

@@ -99,7 +99,7 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
             }}
           >
             {it ? <span className="drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]">{icon}</span> : <span className={`block size-0 ${TRI[d]}`} />}
-            {padOn ? <span className="absolute -top-1 -left-1"><XboxGlyph name={i === 0 ? "LB" : i === 1 ? "RB" : "Y"} /></span> : !pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-0.5 text-[9px] leading-tight font-semibold text-[#e8d48a]">{i + 3}</span> : null}
+            {padOn ? <span className="absolute -top-1 -left-1"><XboxGlyph name={i === 0 ? "D-pad" : i === 1 ? "RB" : "Y"} /></span> : !pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-0.5 text-[9px] leading-tight font-semibold text-[#e8d48a]">{i + 3}</span> : null}
           </button>
         );
       })}

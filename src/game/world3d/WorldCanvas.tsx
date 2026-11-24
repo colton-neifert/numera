@@ -301,6 +301,7 @@ import { FIRE_NEEDS_WAYSTONE, FOREST_BY_ROOTS, MARSH_BY_POND, sealedIn } from ".
 import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
+import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
 
 export type WorldHooks = {
   onEncounter: (encounter: Encounter, at: { x: number; y: number }) => void;
@@ -3369,6 +3370,17 @@ function Player({
       }
       if (chargeCrawl) speedMag = Math.min(speedMag, 1.4);
       if ((live.potionFastUntil ?? 0) > performance.now()) speedMag *= 1.45;
+      // Run 294 STAMINA + SPRINT (Payton): hold LB / Shift (or the iPad Sprint toggle) to sprint; it drains the
+      // stamina wheel. Empty = winded: a slow plod until the wheel has filled back up.
+      {
+        const wantSprint =
+          !freeze && isSprintHeld() && !live.mounted && !live.swim && !sneaking && !chargeCrawl && !live.shieldUp && !wading && !live.climbing && !live.balloonRide && !live.lock && !live.gliding && stickPush > 0.45;
+        const stamMul = tickHeroStamina(dt, wantSprint, !live.mounted && stickPush > 0.1 && Math.abs(live.speed) > 1);
+        if (!live.mounted) {
+          if (live.winded) speedMag = Math.min(speedMag, walkCap * 0.9);
+          else speedMag *= stamMul;
+        }
+      }
       const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 * swimSpeedMul(hasFlippers(useGame.getState().quests)) : 1) * guard; // swimming ran at full sprint speed
       // smoother on foot (was 62 stop / 82 go: near-instant); exp(-dt*k) keeps it frame-rate independent
       const accel = ice ? 8 : wading ? 18 : Math.abs(drive) < 0.04 ? 30 : 22;
@@ -7468,6 +7480,8 @@ function WorldScene({
           <PuzzleLayer worldId={worldId} puzzle={puzzle} />
           <LedgeStones />
           <AimReticle />
+          <StaminaWheel />
+          <SweatDrops />
           <ClimbSteps worldId={worldId} />
           <ClimbRoom worldId={worldId} />
           <FieldNpcs worldId={worldId} />

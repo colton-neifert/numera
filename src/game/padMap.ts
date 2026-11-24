@@ -1,7 +1,8 @@
 /**
  * Xbox / standard Gamepad mapping (pure). Left stick moves, right stick looks,
  * A jumps or interacts, X attacks, B backs or rolls, Y uses an item,
- * LB/RB cycle or open the weapon wheel, LT targets, Start opens the menu,
+ * LB (or a left-stick click) held = sprint (Run 294, Payton's pick), RB taps cycle items / held opens the item
+ * wheel, D-pad left/right also cycle items in the field, LT targets, Start opens the menu,
  * D-pad navigates menus. Radial deadzone. No DOM.
  */
 export const PAD = {
@@ -170,10 +171,15 @@ export function mapPadFrame(
   const shield = btn(curr, PAD.RT);
   if (shield !== btn(prev, PAD.RT)) actions.push({ type: "shield", held: shield });
 
-  const sprint = btn(curr, PAD.LS);
-  if (sprint !== btn(prev, PAD.LS)) actions.push({ type: "sprint", held: sprint });
+  // Run 294 SPRINT: hold LB (Payton's pick) or click the left stick.
+  const sprint = btn(curr, PAD.LB) || btn(curr, PAD.LS);
+  if (sprint !== (btn(prev, PAD.LB) || btn(prev, PAD.LS))) actions.push({ type: "sprint", held: sprint });
+  // LB moved to sprint, so the D-pad cycles items too (left = back, right = on).
+  if (edge(prev, curr, PAD.LEFT)) actions.push({ type: "cycleItem", dir: -1 });
+  if (edge(prev, curr, PAD.RIGHT)) actions.push({ type: "cycleItem", dir: 1 });
+  holds.lb = -1;
 
-  // LB / RB: hold opens the wheel, tap cycles.
+  // RB: hold opens the wheel, tap cycles.
   const bump = (i: number, key: "lb" | "rb", dir: 1 | -1) => {
     if (edge(prev, curr, i)) holds[key] = now;
     if (btn(curr, i) && holds[key] >= 0 && !wheelOpen && now - holds[key] >= WHEEL_HOLD_MS) {
@@ -186,8 +192,9 @@ export function mapPadFrame(
       holds[key] = -1;
     }
   };
-  bump(PAD.LB, "lb", -1);
   bump(PAD.RB, "rb", 1);
+  // Closing a wheel opened earlier with LB (older build) still works on release.
+  if (wheelOpen && released(prev, curr, PAD.LB)) actions.push({ type: "wheel", open: false });
 
   return { actions, move, look, used };
 }
@@ -220,7 +227,7 @@ export function xboxHint(s: string): string {
     .replace(/H to /g, "")
     .replace(/ · Space jump/g, " · A jump")
     .replace(/Hold Space/g, "Hold A")
-    .replace(/Slide gallop/g, "Hold LS")
+    .replace(/Slide gallop/g, "Hold LB")
     .replace(/Hit Q to listen\.?/g, "Press A to listen.")
     .replace(/Hold F to go under/g, "Hold A to go under")
     .replace(/\b(press|Press|Hit|hit) V\b/g, (m) => (m[0] === m[0]!.toUpperCase() ? "Press X" : "press X"))
@@ -255,6 +262,6 @@ export const XBOX_LABEL: Record<string, string> = {
   target: "LT",
   menu: "Start",
   shield: "RT",
-  sprint: "LS",
-  wheel: "LB / RB",
+  sprint: "LB",
+  wheel: "RB",
 };

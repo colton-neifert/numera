@@ -1,4 +1,4 @@
-/** Hold LB or RB to open a C-item wheel; release or press A to use the highlighted item. */
+/** Hold RB (LB is sprint since run 294) to open a C-item wheel; release or press A to use the highlighted item. */
 import { useEffect, useState } from "react";
 import { bottleIcon, cSlots, pressC, type CItem } from "../cButtons";
 import { useGame } from "../store";

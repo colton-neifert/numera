@@ -1366,6 +1366,9 @@ export function Humanoid({
     if (h && j?.pre && Math.abs(h.quaternion.dot(j.written)) > 1 - 1e-9) h.quaternion.copy(j.pre);
   };
   const turnStop = useRef(turnStopInit());
+  /** Run 294 SPRINT / WINDED blends (0..1), eased so the lean and the puffing come and go smoothly. */
+  const dashW = useRef(0);
+  const windW = useRef(0);
   const poseFrame = (dt: number) => {
     if (!root.current) return;
     // Run 177 BACKFLIP_REAL: the ankles are only tilted by the backflip block below; level them every other frame.
@@ -2994,7 +2997,7 @@ export function Humanoid({
     if (lLeg.current) lLeg.current.position.set(-0.15, 0.52, walk ? ce * 0.04 : 0);
     if (rLeg.current) rLeg.current.position.set(0.15, 0.52, walk ? -ce * 0.04 : 0);
     const gaitSpd = hero ? heroMove() : 0;
-    const sprinting = walk && (viewA === "sprint" || (hero && gaitSpd > 9.2));
+    const sprinting = walk && (viewA === "sprint" || (hero && (live.sprintBoost || gaitSpd > 13))); // Run 294: the hero's sprint is the LB / Shift dash now (a plain run is a run)
     const running = walk && (sprinting || viewA === "run" || (hero && gaitSpd > 5.4));
     // Run 177 RUN_LEAN: forward-biased stride (strong reach, soft trail) so feet don't kick up behind; natural knee cycle.
     const stride = walk ? (kid ? 0.4 : 0.55) * (sprinting ? 1.55 : running ? 1.28 : 1) * gStride : 0;
@@ -3203,6 +3206,65 @@ export function Humanoid({
     if (walk && torso.current) torso.current.rotation.y = -ce * (sprinting ? 0.2 : running ? 0.16 : 0.1);
     root.current.position.y = hopY.current + (walk ? (1 - Math.abs(ce)) * (running ? 0.05 : 0.028) * gBob - Math.min(lAir, rAir) * 0.02 : 0) - (walk ? 0 : land * 0.03) - pelvisDrop;
     if (hero && live.shieldKneel) root.current.position.y -= 0.36; // Run 150 SHIELD_KNEEL: down on one knee
+    // Run 294 SPRINT (Payton: "leaning forward while sprinting"): the dash tips the whole body into the run, the
+    // chest down, chin level, forearms bent past square and pumping hard from the shoulder, a longer stride.
+    // WINDED: out of stamina he hunches and puffs (fast shoulder heave); standing still he braces hands on knees.
+    if (hero) {
+      const ok = !hopping && !slam && live.grounded && !live.mounted && !live.swim && !live.climbing && !act;
+      const k = Math.min(1, dt * 6);
+      dashW.current += ((ok && walk && sprinting && live.sprintBoost ? 1 : 0) - dashW.current) * k;
+      windW.current += ((ok && live.winded ? 1 : 0) - windW.current) * Math.min(1, dt * 4);
+      const d = dashW.current;
+      if (d > 0.01) {
+        root.current.rotation.x -= 0.17 * d;
+        if (torso.current) torso.current.rotation.x -= 0.1 * d;
+        if (head.current) head.current.rotation.x += 0.2 * d;
+        const pump = 1 + 0.55 * d;
+        if (lArm.current) lArm.current.rotation.x = lArm.current.rotation.x * pump - 0.12 * d;
+        if (rArm.current) rArm.current.rotation.x = rArm.current.rotation.x * pump - 0.12 * d;
+        if (lArm.current) lArm.current.rotation.z += 0.08 * d;
+        if (rArm.current) rArm.current.rotation.z -= 0.08 * d;
+        if (lFore.current) lFore.current.rotation.x += 0.25 * d;
+        if (rFore.current) rFore.current.rotation.x += 0.25 * d;
+        if (lLeg.current) lLeg.current.rotation.x *= 1 + 0.18 * d;
+        if (rLeg.current) rLeg.current.rotation.x *= 1 + 0.18 * d;
+        root.current.position.y -= 0.025 * d;
+      }
+      const w = windW.current;
+      if (w > 0.01) {
+        const heave = Math.sin(live.playT * 9.5);
+        if (walk) {
+          root.current.rotation.x -= 0.1 * w;
+          if (torso.current) {
+            torso.current.rotation.x -= 0.14 * w;
+            torso.current.position.y += heave * 0.012 * w;
+          }
+          if (head.current) head.current.rotation.x += 0.1 * w + heave * 0.04 * w;
+          if (lArm.current) lArm.current.rotation.x *= 1 - 0.45 * w;
+          if (rArm.current) rArm.current.rotation.x *= 1 - 0.45 * w;
+          if (lFore.current) lFore.current.rotation.x *= 1 - 0.4 * w;
+          if (rFore.current) rFore.current.rotation.x *= 1 - 0.4 * w;
+        } else {
+          // Hands on knees: hips back, chest down over bent knees, arms reaching down to the thighs, puffing.
+          const mixR = (o: THREE.Object3D | null, x: number, y: number, z: number) => {
+            if (!o) return;
+            o.rotation.set(o.rotation.x + (x - o.rotation.x) * w, o.rotation.y + (y - o.rotation.y) * w, o.rotation.z + (z - o.rotation.z) * w);
+          };
+          mixR(lLeg.current, 0.42, 0, 0.12);
+          mixR(rLeg.current, 0.36, 0, -0.12);
+          if (lShin.current) lShin.current.rotation.x += (-0.62 - lShin.current.rotation.x) * w;
+          if (rShin.current) rShin.current.rotation.x += (-0.56 - rShin.current.rotation.x) * w;
+          mixR(torso.current, -0.62 + heave * 0.035, 0, 0);
+          mixR(head.current, 0.42 + heave * 0.05, 0, 0);
+          mixR(lArm.current, 0.42, 0.1, -0.22);
+          mixR(rArm.current, 0.42, -0.1, 0.22);
+          mixR(lFore.current, 0.25, 0.04, 0.05);
+          mixR(rFore.current, 0.25, -0.04, -0.05);
+          root.current.rotation.x += (0.12 - root.current.rotation.x) * w;
+          root.current.position.y -= 0.1 * w;
+        }
+      }
+    }
     // Run 60: turn and stop accents on top of the gait (visual only; see turnStop.ts).
     if (hero && !hopping && !slam && live.grounded && !live.mounted && !live.swim && !live.climbing) {
       const o = stepTurnStop(turnStop.current, Math.min(dt, 0.05), heroMove(), live.yawRate || 0);
