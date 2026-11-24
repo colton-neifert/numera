@@ -455,3 +455,10 @@ Prototype is in, behind a flag that is **off by default** (live game unchanged; 
 Known gaps: ridge wall still closes the heartland (Phase 2 passes); cliffs are heightfield only (no rock meshes/props);
 no canyon river; legacy far props sit on the new terrain; lookout view back at the Field hits ~1800 draw calls / 1M tris
 on low (needs impostors); saves made on the island with the flag on load onto old far terrain with it off; no real-iPad fps yet.
+
+### Run 278 (Nov 23 night)
+- Old tan backdrop peaks outside the ridge are hidden with the flag on (`ridges.tsx`).
+- The pale see-through rectangles in the dusk sky were the shader stars filling whole sky cells; stars are now small soft points (`lush/sky.tsx`, affects flag-off too — a fix).
+- Lookout draw calls: FogCull's speck rule is 4x stronger past 260 m while the camera is out on the island; ridge arches and rockfalls are baked with StaticMerge; the grotto nook sleeps past 260 m. Lookout (low tier, SwiftShader) ~1780 → ~800 calls.
+- Rocks: `islandRocksCell` (pure, tested) + `island/islandRocks.tsx`: chiselled cliff slabs bedded into steep faces and loose boulders in the mountains/mesa/badlands, 4 instanced draws, cell-cached, distance-limited.
+- Canyon river: one soft-banked flowing ribbon down the canyon floor to the sea.
