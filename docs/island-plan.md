@@ -594,3 +594,18 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
   Giant Tree (box trunks, roots, and mouths in `giantTree.tsx`), not new island art; a cheap cylinder on the main
   shaft still left the boxy roots and mouths, so the tree was left as it was. Far Pond water visibility is still
   outstanding. Remaining pockets: Waystone Hollow, Oldroot Cave, The Market.
+
+### Run 286 (Nov 24 2026 day) — soft fireflies + prettier Owl Glade
+- **Fireflies / motes:** the Deepwood points used a bare `pointsMaterial` (no map), so they read as big pale
+  squares in Mossy Hollow and Owl Glade. They now use a soft radial sprite, size-attenuated, additive, a little
+  smaller. **This is a shared particle** — the same `Fireflies()` draws in the flag-off far-realm Deepwood as well.
+  Called out because it is not flag-only.
+- **Owl Glade:** the pool and owl were hugging the north tree-wall, so the glade read as a tiny pool jammed against
+  a flat cliff in a dark frame. The pool now sits in the open middle (slightly larger), the stone owl stands on a
+  round plinth beside it facing the north walk-in, a dirt path stops short of the water, and soft light shafts plus a
+  small fill light open the clearing. The boxy plinth is gone. **Shared art** (same `OwlGlade()` in the far realm).
+- No terrain-revision bump (no ground-height change). Test: "Run 286" in `scripts/island-shape.test.mjs` (628 tests).
+  Payton shots: `screenshots/run286/payton/mossy_inside.jpg`, `owl_clearing.jpg`, `owl_statue.jpg`.
+- **Gaps:** a tree trunk can still clip the left of the wide owl frame. The home-wood south log still fades to the
+  far glades. Giant Tree boxiness and Sled Hill leftovers are unchanged. Far Pond water visibility is still
+  outstanding. Next (Payton's pick, before Waystone / Oldroot / Market): rocky cliffs and a canyon river, flag only.

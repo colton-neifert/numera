@@ -80,9 +80,10 @@ function innerTrees(gi: number, n: number, avoid: { x: number; z: number; r: num
 
 const G0 = GLADES[0]!;
 const G1 = GLADES[1]!;
-export const POOL = { x: G1.x - 4, z: G1.z + 3, r: 2.6 };
-export const STUMP = { x: G1.x + 6, z: G1.z + 5 };
-const OWL = { x: G1.x - 4, z: G1.z + 7.4 };
+// Run 286: pool and owl sit in the open middle of the glade (they used to hug the north tree-wall).
+export const POOL = { x: G1.x - 0.4, z: G1.z - 1.1, r: 3.2 };
+export const STUMP = { x: G1.x - 5.4, z: G1.z + 3.2 };
+const OWL = { x: G1.x + 3.6, z: G1.z - 3.8 };
 const FALLEN = { x: G0.x + 6.5, z: G0.z + 3, a: 0.7, len: 9 };
 export const MUSHROOMS = [
   [-7, -3], [-9, 5], [5, -7], [9, -1], [-3, 9], [3, 11],
@@ -168,7 +169,7 @@ export function collideDeep(nx: number, nz: number) {
   if (gi === 1) {
     push(POOL.x, POOL.z, POOL.r + 0.5);
     push(STUMP.x, STUMP.z, 1.1);
-    push(OWL.x, OWL.z, 0.9);
+    push(OWL.x, OWL.z, 1.15);
   } else {
     // The fallen tree: a capsule.
     const ux = Math.sin(FALLEN.a);
@@ -319,8 +320,8 @@ function Ground() {
         <planeGeometry args={[2.2, G0.r * 2 - 4]} />
         <meshLambertMaterial color="#5a4a30" />
       </mesh>
-      <mesh position={[G1.x, floorY(G1.x, G1.z - G1.r / 2 + 1) + 0.01, G1.z - G1.r / 2 + 1]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[2.2, G1.r - 2]} />
+      <mesh position={[G1.x, floorY(G1.x, G1.z + 7.2) + 0.01, G1.z + 7.2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2.0, 8.4]} />
         <meshLambertMaterial color="#5a4a30" />
       </mesh>
     </group>
@@ -475,7 +476,11 @@ function OwlGlade() {
       {/* The pool and its stone rim (the rim is what stops you). */}
       <mesh position={[POOL.x, floorY(POOL.x, POOL.z) + 0.04, POOL.z]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[POOL.r, 28]} />
-        <meshLambertMaterial color="#2a5a6a" emissive="#0c2a34" />
+        <meshLambertMaterial color="#2a5a6a" emissive="#16384a" emissiveIntensity={0.35} />
+      </mesh>
+      <mesh position={[POOL.x, floorY(POOL.x, POOL.z) + 0.05, POOL.z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[POOL.r * 0.45, 20]} />
+        <meshBasicMaterial color="#6aa0b0" transparent opacity={0.22} depthWrite={false} />
       </mesh>
       {[...Array(16)].map((_, i) => {
         const a = (i / 16) * Math.PI * 2;
@@ -486,34 +491,51 @@ function OwlGlade() {
           </mesh>
         );
       })}
-      {/* Stone owl on a plinth. */}
+      {/* Stone owl on a round plinth, facing the north walk-in. Soft shaft so the clearing isn't a dark pit. */}
+      <mesh position={[POOL.x, floorY(POOL.x, POOL.z) + 8.4, POOL.z]} rotation={[0.18, 0.4, 0]}>
+        <planeGeometry args={[3.0, 10]} />
+        <meshBasicMaterial color="#fff4c0" transparent opacity={0.14} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+      </mesh>
+      <mesh position={[OWL.x, floorY(OWL.x, OWL.z) + 8.0, OWL.z]} rotation={[0.12, -0.2, 0]}>
+        <planeGeometry args={[2.0, 9]} />
+        <meshBasicMaterial color="#ffe9a0" transparent opacity={0.12} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+      </mesh>
+      <pointLight color="#ffe7a8" intensity={0.7} distance={10} position={[OWL.x, floorY(OWL.x, OWL.z) + 3.2, OWL.z]} />
       <group position={[OWL.x, floorY(OWL.x, OWL.z), OWL.z]} rotation={[0, Math.PI, 0]}>
-        <mesh position={[0, 0.4, 0]}>
-          <boxGeometry args={[1.0, 0.8, 1.0]} />
+        <mesh position={[0, 0.28, 0]} receiveShadow>
+          <cylinderGeometry args={[0.7, 0.82, 0.56, 10]} />
           <meshLambertMaterial color="#6e6e64" flatShading />
         </mesh>
-        <mesh position={[0, 1.25, 0]} scale={[1, 1.25, 0.9]}>
-          <sphereGeometry args={[0.45, 10, 8]} />
+        <mesh position={[0, 0.58, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.7, 10]} />
+          <meshLambertMaterial color="#8a8a7c" />
+        </mesh>
+        <mesh position={[0, 1.35, 0]} scale={[1, 1.35, 0.92]} castShadow>
+          <sphereGeometry args={[0.52, 10, 8]} />
           <meshLambertMaterial color="#8a8a7c" flatShading />
         </mesh>
-        <mesh position={[0, 1.85, 0]}>
-          <sphereGeometry args={[0.33, 10, 8]} />
+        <mesh position={[0, 2.05, 0]} castShadow>
+          <sphereGeometry args={[0.36, 10, 8]} />
           <meshLambertMaterial color="#8a8a7c" flatShading />
         </mesh>
         {[-1, 1].map((s) => (
           <group key={s}>
-            <mesh position={[s * 0.13, 1.9, -0.28]}>
-              <sphereGeometry args={[0.09, 8, 6]} />
+            <mesh position={[s * 0.55, 1.35, 0.05]} rotation={[0.15, 0, s * 0.55]} scale={[0.22, 0.7, 0.85]} castShadow>
+              <cylinderGeometry args={[0.45, 0.25, 1.1, 8]} />
+              <meshLambertMaterial color="#7e7e72" flatShading />
+            </mesh>
+            <mesh position={[s * 0.14, 2.1, -0.3]}>
+              <sphereGeometry args={[0.1, 8, 6]} />
               <meshBasicMaterial color="#e8d070" />
             </mesh>
-            <mesh position={[s * 0.2, 2.16, 0]} rotation={[0, 0, -s * 0.4]}>
-              <coneGeometry args={[0.07, 0.22, 4]} />
+            <mesh position={[s * 0.22, 2.4, 0]} rotation={[0, 0, -s * 0.4]}>
+              <coneGeometry args={[0.08, 0.24, 4]} />
               <meshLambertMaterial color="#8a8a7c" />
             </mesh>
           </group>
         ))}
-        <mesh position={[0, 1.78, -0.32]} rotation={[-Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.05, 0.14, 4]} />
+        <mesh position={[0, 1.98, -0.36]} rotation={[-Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.06, 0.16, 4]} />
           <meshLambertMaterial color="#b09040" />
         </mesh>
       </group>
@@ -567,6 +589,25 @@ function Shafts() {
   );
 }
 
+/** Soft round glow so fireflies read as motes, not square pixels (Run 286). Shared with the flag-off far realm. */
+let fireflyDot: THREE.CanvasTexture | null = null;
+function fireflyTex() {
+  if (fireflyDot) return fireflyDot;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, "rgba(255,255,255,1)");
+  grd.addColorStop(0.35, "rgba(255,255,255,0.55)");
+  grd.addColorStop(0.7, "rgba(255,255,255,0.1)");
+  grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  fireflyDot = new THREE.CanvasTexture(c);
+  fireflyDot.needsUpdate = true;
+  return fireflyDot;
+}
+
 function Fireflies() {
   const ref = useRef<THREE.Points>(null);
   const geo = useMemo(() => {
@@ -575,6 +616,7 @@ function Fireflies() {
     g.setAttribute("position", new THREE.BufferAttribute(p, 3));
     return g;
   }, []);
+  const map = useMemo(() => fireflyTex(), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     const pos = geo.getAttribute("position") as THREE.BufferAttribute;
@@ -587,8 +629,18 @@ function Fireflies() {
     pos.needsUpdate = true;
   });
   return (
-    <points ref={ref} geometry={geo}>
-      <pointsMaterial color="#e8ff9a" size={0.14} transparent opacity={0.85} depthWrite={false} />
+    <points ref={ref} geometry={geo} frustumCulled={false}>
+      <pointsMaterial
+        map={map}
+        color="#e8ff9a"
+        size={0.09}
+        sizeAttenuation
+        transparent
+        opacity={0.9}
+        blending={THREE.AdditiveBlending}
+        depthWrite={false}
+        toneMapped={false}
+      />
     </points>
   );
 }

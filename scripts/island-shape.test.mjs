@@ -329,3 +329,18 @@ test("Phase 3 Mossy Hollow: island glades sit just south of The Hollow cut, west
   const ridge = readFileSync("src/game/world3d/ridgeData.ts", "utf8");
   assert.match(ridge, /The Hollow mouth sits on Oakstead's r=88 bowl cut/);
 });
+
+test("Run 286: deepwood fireflies are soft and round; Owl Glade props sit in the clearing", () => {
+  const deep = readFileSync("src/game/world3d/deepwood.tsx", "utf8");
+  // Shared particle (flag-on island and flag-off far realm): radial sprite, not a bare square point.
+  assert.match(deep, /function fireflyTex\(\)/);
+  assert.match(deep, /createRadialGradient/);
+  assert.match(deep, /map=\{map\}/);
+  assert.match(deep, /sizeAttenuation/);
+  assert.match(deep, /blending=\{THREE\.AdditiveBlending\}/);
+  // Pool and owl moved off the north tree-wall into the open middle.
+  assert.match(deep, /export const POOL = \{ x: G1\.x - 0\.4, z: G1\.z - 1\.1, r: 3\.2 \}/);
+  assert.match(deep, /const OWL = \{ x: G1\.x \+ 3\.6, z: G1\.z - 3\.8 \}/);
+  assert.match(deep, /cylinderGeometry args=\{\[0\.7, 0\.82, 0\.56, 10\]\}/);
+  assert.doesNotMatch(deep, /Stone owl[\s\S]*boxGeometry args=\{\[1\.0, 0\.8, 1\.0\]\}/);
+});
