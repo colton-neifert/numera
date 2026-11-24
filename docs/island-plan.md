@@ -462,3 +462,22 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
 - Lookout draw calls: FogCull's speck rule is 4x stronger past 260 m while the camera is out on the island; ridge arches and rockfalls are baked with StaticMerge; the grotto nook sleeps past 260 m. Lookout (low tier, SwiftShader) ~1780 → ~800 calls.
 - Rocks: `islandRocksCell` (pure, tested) + `island/islandRocks.tsx`: chiselled cliff slabs bedded into steep faces and loose boulders in the mountains/mesa/badlands, 4 instanced draws, cell-cached, distance-limited.
 - Canyon river: one soft-banked flowing ribbon down the canyon floor to the sea.
+
+## Phase 2 progress (Run 279, Nov 24 2026 night, flag only)
+
+- **Four open-sky ridge passes** (`ISLE_PASSES` in `island/islandShape.ts`), clear of every hub exit plus the saddle ramp
+  (test-checked): The Wind Road (0.63 rad, ENE toward the Wind Cliff), The Shore Gap (-1.02, SSE toward the beach),
+  The Pinewood Cut (π, W toward the pines), The Highland Cut (1.92, NNW toward the mountains). Half-widths 0.058-0.06 rad
+  (~28-30 m wide gaps). Hub exits still fade as before.
+- **Walk-through:** `collideRidge` lets you through a pass (`islePassAt`, 0.016 rad edge pad); a straight probe from 30 m
+  inside to 30 m outside is clear for all four. Walk banner shows the pass name. No fade, no load.
+- **Ground:** with the flag on, `fieldBowl` eases its 7 m rise back down over 50 m outside the wall instead of stopping
+  dead at rad+6 (that was a 7-9 m drop the wall used to hide). Measured Pinewood walk: 8.1 m at the wall, 0.1 m at +83 m.
+- **Look:** the ridge crest saddles down to the ground into each pass (`islePassNotch`, 0.075 rad ramp), so the cut is the
+  same subdivided ridge rock with no hollow strip ends; nine chiselled talus rocks per side (StaticMerge, one batch).
+- **iPad:** flag on + low graphics subdivides the ring once instead of twice (~1/4 of ~330k ridge triangles).
+- **Gaps:** outside each pass is the old flat outer ground until the island rises (~560 m out); no roads/paths yet.
+  The Shore Gap's outside is near the hidden-west caves' land, so it is a shortcut around them on the flag build.
+  Looking back in from outside the south can cost ~1.7k draw calls (whole heartland in view). The scripted walk check
+  only steered cleanly through the Pinewood Cut (the test harness's camera-relative keys drift); the other three are
+  verified by collision probe and shots, not a full scripted walk.
