@@ -238,7 +238,7 @@ This is **not** a cloth cape and **not** named after any film weapon. In the gam
 1. Jump.
 2. Jump again in the air.
 3. The hero rotates onto their stomach.
-4. The belt’s sides open; **shiny metal robotic wings** snap out from the sides (a sharp mechanical unfold, Payton: "not lightsaber, metal", original art, no trademarked names in dialogue or UI).
+4. The belt’s sides open; **shiny silver metal robotic wings (armor is shiny silver too)** snap out from the sides (a sharp mechanical unfold, Payton: "not lightsaber, metal", original art, no trademarked names in dialogue or UI).
 5. Then you **glide down slowly** and **steer**. You cannot hover forever; you always come down.
 
 **First time only:** a short cutscene. The player is held still. The camera steps in, the belt sides open, the wings shoot out, then control returns. A flag (`quests.skybeltCine`) remembers it so it does not replay. Later uses are instant (flip, open, fly).
