@@ -88,6 +88,25 @@ test("the Giant Frog is a scary swamp monster (no ball/box primitives, brow, fan
   assert.match(frog, /swamp/);
 });
 
+test("the Giant Frog is 1.6–2× bigger, and marsh hitboxes / tongue reach / hop / intro cam scale with him", () => {
+  const m = frog.match(/export const FROG_SCALE = ([0-9.]+)/);
+  assert.ok(m, "FROG_SCALE is exported");
+  const s = Number(m[1]);
+  assert.ok(s >= 1.6 && s <= 2, `FROG_SCALE ${s} should be about 1.6 to 2`);
+  assert.match(frog, /scale=\{FROG_SCALE\}/);
+  assert.match(frog, /shotCam/);
+  const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  const temple = readFileSync("src/game/world3d/templeBoss.tsx", "utf8");
+  assert.match(temple, /templeBossScale/);
+  assert.match(temple, /templeBossSwipe/);
+  assert.match(canvas, /templeBossScale\(worldId\)/);
+  assert.match(canvas, /templeBossSwipe\(worldId\)/);
+  assert.match(canvas, /foeBodyR\(spot\.kind, worldId\)/);
+  assert.match(canvas, /worldId === "marsh" && live\.bossTitle === "Giant Frog"/);
+  // Rock Giant and other wardens must stay at scale 1.
+  assert.match(temple, /worldId === "marsh" \? FROG_SCALE : 1/);
+});
+
 const rockg = readFileSync("src/game/world3d/rockGiant.tsx", "utf8");
 test("Cinder Pit's boss is the Rock Giant (bloodless stone brute, glowing chest for the tell, sits when tired)", () => {
   assert.match(reg, /crater: \{ name: ROCKGIANT_NAME/);

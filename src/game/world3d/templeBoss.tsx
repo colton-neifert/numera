@@ -8,7 +8,7 @@ import type { MutableRefObject } from "react";
 import type { FangPose, FighterAct } from "./n64";
 import { MossyBeetle, BEETLE_NAME, BEETLE_TIP } from "./beetle";
 import { GiantCrab, CRAB_NAME, CRAB_TIP } from "./crab";
-import { GiantFrog, FROG_NAME, FROG_TIP } from "./frog";
+import { GiantFrog, FROG_NAME, FROG_TIP, FROG_SCALE } from "./frog";
 import { RockGiant, ROCKGIANT_NAME, ROCKGIANT_TIP } from "./rockGiant";
 import { MountainYeti, YETI_NAME, YETI_TIP } from "./yeti";
 import { GiantRobotOwl, OWL_NAME, OWL_TIP } from "./clockOwl";
@@ -28,6 +28,16 @@ export const TEMPLE_BOSS_BODY: Record<string, { name: string; tip: string }> = {
 };
 
 /** True when this foe is a temple's special warden. */
+/** Run 273: only the Giant Frog is larger than the default warden. Other temple bosses stay 1. */
+export function templeBossScale(worldId: string) {
+  return worldId === "marsh" ? FROG_SCALE : 1;
+}
+
+/** Lunge / tongue reach in meters. Scales with the frog so the tell still matches the hit. */
+export function templeBossSwipe(worldId: string, base = 3.8) {
+  return base * templeBossScale(worldId);
+}
+
 export function isTempleBoss(worldId: string, kind: string) {
   return kind === "warden" && worldId in TEMPLE_BOSS_BODY;
 }

@@ -1,5 +1,5 @@
 /**
- * Run 272: the GIANT FROG, Reed Crypt's boss — a scary swamp-monster frog that still reads as a frog
+ * Run 273: the GIANT FROG, Reed Crypt's boss — a scary swamp-monster frog, now about 1.8× so he towers over the hero
  * (Payton: Run 271 "still needs work"). Same fight rules as every temple warden; only the body changed
  * (templeBoss.tsx). Built facing +z and turned round (foes face -z here).
  * Classic silhouette: wide flat head, bulging eye-bumps on top, huge wide mouth, squat body, big folded
@@ -13,10 +13,14 @@ import { useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { FangPose, FighterAct } from "./n64";
+import { live } from "./live";
 
 export const FROG_NAME = "Giant Frog";
 export const FROG_TIP =
   "That's the Giant Frog! His throat puffs up big right before a long tongue lash and a hop. Hop out of the way, then hit him when he flops down to catch his breath.";
+
+/** Run 272 was hero-sized; Payton asked to make him tower. Applied on the mesh; fight reach uses the same value. */
+export const FROG_SCALE = 1.8;
 
 const SKIN = "#3f7244";
 const SKIN_MID = "#548a4c";
@@ -37,6 +41,7 @@ const EYE_DARK = "#161208";
 
 const v2 = (x: number, y: number) => new THREE.Vector2(x, y);
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const _introP = new THREE.Vector3();
 
 // squat, long toad body (lathed around Y, then stretched in Z)
 const BODY_PTS = [v2(0.22, 0.02), v2(0.7, 0.12), v2(0.98, 0.32), v2(1.02, 0.58), v2(0.86, 0.82), v2(0.48, 0.98), v2(0.1, 1.06)];
@@ -79,7 +84,8 @@ export function GiantFrog({ pose = "walk", poseRef, act, seed = 0 }: { pose?: Fa
   const eyeR = useRef<THREE.Group>(null);
   const legR = useRef<THREE.Group>(null);
   const legL = useRef<THREE.Group>(null);
-  const feel = useRef({ phase: seed * 0.9, puff: 0, lash: 0, flop: 0, guard: 0, wob: 0 });
+  const wrap = useRef<THREE.Group>(null);
+  const feel = useRef({ phase: seed * 0.9, puff: 0, lash: 0, flop: 0, guard: 0, wob: 0, intro: 2.1 });
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -116,6 +122,30 @@ export function GiantFrog({ pose = "walk", poseRef, act, seed = 0 }: { pose?: Fa
     if (eyeR.current) eyeR.current.scale.set(1, blink, 1);
     if (legR.current) legR.current.rotation.x = hop * 0.7 - f.flop * 0.35;
     if (legL.current) legL.current.rotation.x = hop * 0.7 - f.flop * 0.35;
+    // Short intro: when the hero first comes close, frame a mid 3/4 from the hero's side so the bigger frog is fully in view.
+    if (f.intro > 0 && wrap.current) {
+      const p = wrap.current.getWorldPosition(_introP);
+      const dx = live.x - p.x;
+      const dz = live.z - p.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 18) {
+        f.intro -= dt;
+        const inv = 1 / (d || 1);
+        const ux = dx * inv;
+        const uz = dz * inv;
+        const sx = -uz;
+        const sz = ux;
+        live.shotCam = {
+          x: p.x + ux * 11.2 + sx * 5.2,
+          y: p.y + 4.8,
+          z: p.z + uz * 11.2 + sz * 5.2,
+          lx: p.x,
+          ly: p.y + 2.15,
+          lz: p.z,
+        };
+        if (f.intro <= 0) live.shotCam = null;
+      }
+    }
   });
 
   const web = (spread: number, len: number, color: string) => (
@@ -246,7 +276,7 @@ export function GiantFrog({ pose = "walk", poseRef, act, seed = 0 }: { pose?: Fa
   ] as const;
 
   return (
-    <group rotation={[0, Math.PI, 0]}>
+    <group ref={wrap} scale={FROG_SCALE} rotation={[0, Math.PI, 0]}>
       <group ref={root}>
         {rearLeg(1, legR)}
         {rearLeg(-1, legL)}

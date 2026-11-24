@@ -213,7 +213,7 @@ import { Terraces, terraceLift, collideTerrace, onTerraceStairs } from "./terrac
 import { SecretCave, collideSecret } from "./secretCave";
 import { BladeAltars } from "./bladeAltars";
 import { noteFoe } from "../companion";
-import { TempleBossBody, isTempleBoss, templeBossName, TEMPLE_BOSS_BODY } from "./templeBoss";
+import { TempleBossBody, isTempleBoss, templeBossName, TEMPLE_BOSS_BODY, templeBossScale, templeBossSwipe } from "./templeBoss";
 import { towerOutSpot } from "./farDoor";
 import { FarTowerTop } from "./farTowerTopArt";
 import { ReturnGates, collideReturn } from "./returnGates";
@@ -428,11 +428,14 @@ function stepMount(dt: number) {
 /** How far a boss may stray from its spawn (a temple's last room is ~20 m across). */
 const BOSS_LEASH = 8.5;
 
-function foeBodyR(kind: string) {
+function foeBodyR(kind: string, worldId?: string) {
   const scale = kind === "giantfang" ? 1.85 : kind === "minifang" ? 0.62 : kind === "armoredfang" || kind === "berserkerfang" ? 1.25 : 1;
   const inner = (kind === "leftover" || kind === "warden" ? 2.05 : kind === "nag" ? 2.15 : kind === "remainder" ? 1.5 : 1.28) * scale;
   const outer = kind === "warden" || kind === "remainder" ? 1.55 : 1;
-  return Math.max(0, 0.36 * ((inner * outer) / 1.28 - 1));
+  // Run 273: the Giant Frog's mesh is FROG_SCALE larger, so marsh hitboxes grow with him. Other wardens stay 1.
+  let r = Math.max(0, 0.36 * ((inner * outer) / 1.28 - 1));
+  if (worldId && isTempleBoss(worldId, kind)) r *= templeBossScale(worldId);
+  return r;
 }
 
 function fieldHits(kind: string) {
@@ -5137,7 +5140,7 @@ function Player({
     // Run 109: on horseback 8.2 m left the rider ~1/6 of the frame at 1024x768; closer at a walk, opening a little at a gallop.
     // Run 176 OOT_FEEL: during an automatic ledge climb, pull in so arms/feet read from the gameplay camera.
     const ledgeCam = Boolean(live.ledge);
-    camDist.current += ((live.mounted ? 6.9 + Math.min(1, Math.abs(live.speed) / 14) * 0.9 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : ledgeCam ? 5.1 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * (ledgeCam ? 7.5 : 4.6)));
+    camDist.current += ((live.mounted ? 6.9 + Math.min(1, Math.abs(live.speed) / 14) * 0.9 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 + (worldId === "marsh" && live.bossTitle === "Giant Frog" ? 3.2 : 0) : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : ledgeCam ? 5.1 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * (ledgeCam ? 7.5 : 4.6)));
     // Run 124: at the castle gate the chase camera framed only ~12 m up, so the towers were cut off. Within ~20 m of
     // the drawbridge's outer end (KEEP_Z - MOAT_OUT, z 62), facing the castle, pull back a little, sit lower and aim higher: the castle reads huge.
     const gateW = worldId === "meadow" && !live.house && !live.dungeon && !live.zipping && !lockOn && !inCave && !wide
@@ -6222,7 +6225,7 @@ function FoeBody({
       hopY.current = Math.max(hopY.current, 0.12 + dying.current * 0.15);
       poseRef.current = "hiss";
       const fall = Math.max(0.55, 1 - dying.current * 0.55);
-      root.current.position.set(pos.current.x, heightAt(pos.current.x, pos.current.z) + hopY.current * 0.25, pos.current.z);
+      root.current.position.set(pos.current.x, heightAt(pos.current.x, pos.current.z) + hopY.current * 0.25 * templeBossScale(worldId), pos.current.z);
       root.current.rotation.y = yaw.current;
       root.current.rotation.z = Math.min(1.35, dying.current * 4.4);
       root.current.scale.set(fall, fall * 0.92, fall);
@@ -6470,7 +6473,7 @@ function FoeBody({
             pos.current.z += (dz / (d || 1)) * sp * 3.1 * dt;
             hopY.current = 0.08;
             poseRef.current = "swipe";
-            if (d < 3.8 && touchingHero() && live.playT - swipeAt.current > 0.4) {
+            if (d < templeBossSwipe(worldId) && touchingHero() && live.playT - swipeAt.current > 0.4) {
               swipeAt.current = live.playT;
               puffAt(pos.current.x, pos.current.z, undefined, true);
               live.spark = Math.max(live.spark, 0.9);
@@ -6618,7 +6621,7 @@ function FoeBody({
         }
       }
       // Reach plus the body: bigger foes are hittable at their visual edge (see foeBodyR).
-      const bodyR = foeBodyR(spot.kind);
+      const bodyR = foeBodyR(spot.kind, worldId);
       // Boss guard: outside its vulnerable window (winded after a lunge) a frontal sword hit glances off.
       // Spin and jump attacks, and hits from behind, still land.
       // The glyphite guard blocks frontal cuts too, except just after its own swipe (its opening).
@@ -6681,7 +6684,7 @@ function FoeBody({
         const wall = collideFoe(pos.current.x, pos.current.z, worldId);
         pos.current.x = wall.x;
         pos.current.z = wall.z;
-      } else if (d < 1.42 + foeBodyR(spot.kind) * 1.6 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId) && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0 && !frozen) {
+      } else if (d < 1.42 + foeBodyR(spot.kind, worldId) * 1.6 && !wallBetween(pos.current.x, pos.current.z, live.x, live.z, worldId) && !live.rolling && hideU.current < 0.4 && !live.god && live.heroFlash < 0.22 && hitAgo > 0.2 && live.playT - swipeAt.current > 1.08 && wind.current <= 0 && !frozen) {
         // Windup by kind (same damage): wolves telegraph longest, slimes snap quick.
         // Run 115: every wind-up 0.32-0.4 s (Bog Lizard was 0.2, most 0.26) with a tell pose and sound.
         const wolfish = isWolfishFoe(spot.kind);
@@ -6809,7 +6812,7 @@ function FoeBody({
       const gz = pos.current.z - live.z;
       const gd = Math.hypot(gx, gz);
       // Big foes: x1.6 the body size (the warden's snout reaches ~2 m ahead of its middle and crossed his shoulder).
-      const gap = 1.1 + foeBodyR(spot.kind) * 1.6;
+      const gap = 1.1 + foeBodyR(spot.kind, worldId) * 1.6;
       if (gd < gap && gd > 1e-4 && !live.mounted && Math.abs(heightAt(pos.current.x, pos.current.z) - live.y) < 1.2) {
         pos.current.x = live.x + (gx / gd) * gap;
         pos.current.z = live.z + (gz / gd) * gap;
@@ -6820,7 +6823,7 @@ function FoeBody({
     live.foeKind[spot.id] = spot.kind;
     live.foePose[spot.id] = poseRef.current;
     const bury = hideU.current;
-    root.current.position.set(pos.current.x, heightAt(pos.current.x, pos.current.z) + hopY.current - bury * 0.42, pos.current.z);
+    root.current.position.set(pos.current.x, heightAt(pos.current.x, pos.current.z) + hopY.current * templeBossScale(worldId) - bury * 0.42, pos.current.z);
     {
       // Turn at a capped rate (fast in a fight, lazy on patrol) instead of snapping to the new heading.
       let dy = yaw.current - shownYaw.current;
