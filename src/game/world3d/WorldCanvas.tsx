@@ -279,7 +279,7 @@ import { CountStones } from "./countStones";
 import { NightLife } from "./nightLife";
 import { CaveMouth } from "./caveMouth";
 import { resetTownEdge, watchTownEdge } from "./townEdge";
-import { WaystoneHollow, clampWayCam, collideWay, stepWaystone, wayCineCam } from "./waystone";
+import { WaystoneHollow, clampWayCam, collideWay, stepWaystone, watchIsleWay, wayCineCam } from "./waystone";
 import { inWayZone, WAY_MARK, WAY_OUT } from "./waystoneShape";
 import { ROOT_OUT } from "./rootArch";
 import { inDeepZone } from "./deepShape";
@@ -1328,6 +1328,15 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
         x = hid.x;
         z = hid.z;
       }
+    }
+  }
+  // Run 288 (flag): Waystone Hollow's cliff walls sit on the surface just past the NE cut.
+  if (ISLAND_ON && worldId === "meadow") {
+    const way = collideWay(x, z);
+    if (way) {
+      if (colTrace.on) colTrace.tags.push("way");
+      x = way.x;
+      z = way.z;
     }
   }
   return { x, z };
@@ -3922,7 +3931,7 @@ function Player({
       // lifted you to the roof line, so shops and cottages showed a floating hero and a camera above the walls.
       // Run 58: never while riding: the rider was lifted onto cottage roof edges and floated 2 m over the horse.
       const perch = worldId === "meadow" && !live.mounted && (!live.house || live.house === "yours") ? roofAt(live.x, live.z, worldId) : 0;
-      const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
+      const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" || (ISLAND_ON && inWayZone(live.x, live.z)) ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
       const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
@@ -4719,6 +4728,7 @@ function Player({
       watchRangeGate();
       watchIsleSled();
       watchIsleDeep();
+      watchIsleWay();
       watchChart();
       tickEvents(dt);
       const dCave = Math.hypot(live.x - CAVE_MOUTH.x, live.z - CAVE_MOUTH.z);

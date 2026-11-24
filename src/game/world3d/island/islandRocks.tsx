@@ -243,8 +243,9 @@ function CanyonRiver() {
       const wob = Math.sin(acc * 0.016) * 3.0 + Math.sin(acc * 0.037 + 1.1) * 1.5;
       const cx = x + nx * wob, cz = z + nz * wob;
       let half = 5.4 + Math.sin(acc * 0.011) * 1.2 + Math.sin(acc * 0.029 + 0.6) * 0.6;
-      if (q > 0.8) half += ((q - 0.8) / 0.28) * 9;
-      half = Math.max(4.6, Math.min(16.5, half));
+      // Run 288 (flag): flare into a soft delta as the ribbon reaches the sand and the sea.
+      if (q > 0.72) half += ((q - 0.72) / 0.36) * 14;
+      half = Math.max(4.6, Math.min(22, half));
       const ew = Math.sin(acc * 0.07 + 0.4) * 0.7;
       for (const sd of [-1, -0.5, 0, 0.5, 1]) {
         const h = half + ew * sd;

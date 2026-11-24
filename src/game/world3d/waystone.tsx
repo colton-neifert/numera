@@ -15,9 +15,10 @@ import { CASTLE_FIELD, castleFieldD, fieldEdgePoint, heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { beginRealm, onSurface } from "./realms";
+import { ISLAND_ON } from "./island/islandShape";
 import { rockDetailMaterial, rockGeo, rockSolidMaterial, subdivideRock } from "./rockMat";
 import { StaticMerge } from "./staticMerge";
-import { GARROW_AT, PLUG_R, SHAFT_DEPTH, WAY, WAY_BEDROLL, WAY_FAR_SPAWN, WAY_FIRE, WAY_FLOOR, WAY_GAP_HALF, WAY_LOG, WAY_MARK, WAY_R, WAY_RISE_FROM, WAY_SPAWN, WAY_STONE, WAY_WOLVES } from "./waystoneShape";
+import { GARROW_AT, PLUG_R, SHAFT_DEPTH, WAY, WAY_BEDROLL, WAY_FAR_SPAWN, WAY_FIRE, WAY_FLOOR, WAY_GAP_HALF, WAY_LOG, WAY_MARK, WAY_R, WAY_RISE_FROM, WAY_SPAWN, WAY_STONE, WAY_WOLVES, inWayZone } from "./waystoneShape";
 
 // ---------------------------------------------------------------- the Oakstead side: a dark gap in the road cliff
 /** Field-edge angle of the gap: west of the south ("village") road gate, clear of its rock block. */
@@ -741,7 +742,9 @@ function Camp() {
           {lamb("#6e665a", { kind: "stone" })}
         </mesh>
       ))}
-      {/* the way-in slot: dark rock sides and floor so it reads as a crack, not a hole in a texture */}
+      {/* the way-in slot: dark rock sides and floor so it reads as a crack, not a hole in a texture.
+          Run 288 (flag): hidden on the island — the NE ridge cut is the way in, and the boxes sat in the opening. */}
+      {!ISLAND_ON && (
       <group position={[WAY.x, WAY_FLOOR, WAY.z - WAY_R - 1.6]}>
         {[-1, 1].map((s) => (
           <mesh key={s} position={[s * (WAY_GAP_HALF + 0.3), 2.4, -0.6]}>
@@ -754,6 +757,7 @@ function Camp() {
           {lamb("#4a3a2a", { kind: "stone" })}
         </mesh>
       </group>
+      )}
     </StaticMerge>
   );
 }
@@ -769,10 +773,12 @@ function Hollow() {
       <mesh geometry={cliff} castShadow receiveShadow>
         <primitive object={rockDetailMaterial()} attach="material" />
       </mesh>
+      {!ISLAND_ON && (
       <mesh position={[WAY.x, WAY_FLOOR + 2.4, WAY.z - WAY_R - 4.0]}>
         <planeGeometry args={[2.8, 5]} />
         <meshBasicMaterial color="#050608" />
       </mesh>
+      )}
       {/* brief 20 phase 8: the far slot (north), a dark crack in the cliff; boulders plug it until it opens */}
       <group position={[WAY.x, WAY_FLOOR, WAY.z + WAY_R + 0.9]} rotation={[0, Math.PI, 0]}>
         <GapRocks />
@@ -792,11 +798,27 @@ function Hollow() {
   );
 }
 
-/** Both ends: the Oakstead gap (field) and the Hollow (far off the map; only drawn while you're there). */
+/** On the island the hollow sits on the surface just past the NE cut, so the same art and play run there too. */
+export function onWaystone() {
+  return live.realm === "waystone" || (ISLAND_ON && onSurface() && inWayZone(live.x, live.z));
+}
+
+/** Island Plan Phase 3 (Run 288, flag): name the hollow when you walk in. The cut is already "Waystone Hollow". */
+export function watchIsleWay() {
+  if (!ISLAND_ON || !onSurface() || live.realmWarp || live.roomWarp || live.house) return;
+  if (!inWayZone(live.x, live.z)) return;
+  if (live.banner && live.banner !== "Waystone Hollow") return;
+  if (live.banner !== "Waystone Hollow") {
+    live.banner = "Waystone Hollow";
+    live.bannerMs = 1400;
+  }
+}
+
+/** Both ends: the Oakstead gap (field) and the Hollow (far off the map, or on the island just past the NE cut). */
 export function WaystoneHollow() {
   const inner = useRef<THREE.Group>(null);
   useFrame(() => {
-    const on = live.realm === "waystone" || live.realmWarp?.realm === "waystone";
+    const on = live.realm === "waystone" || live.realmWarp?.realm === "waystone" || (ISLAND_ON && Math.hypot(live.x - WAY.x, live.z - WAY.z) < 90);
     if (inner.current && inner.current.visible !== on) inner.current.visible = on;
   });
   return (
@@ -1091,8 +1113,8 @@ function stepRise(dt: number) {
 export function stepWaystone(dt: number) {
   // Brief 20 phase 8: coming up the shaft on the Fire Jewel's stone (Ashmaw's lift, phase 7d) - the ride up starts
   // as soon as he's in the Hollow, under the fade-in.
-  if (live.liftArrive && live.realm === "waystone" && !live.cine) startRise();
-  else if (live.liftArrive && live.realm !== "waystone" && !live.roomWarp && !live.warp) live.liftArrive = false;
+  if (live.liftArrive && onWaystone() && !live.cine) startRise();
+  else if (live.liftArrive && !onWaystone() && !live.roomWarp && !live.warp) live.liftArrive = false;
   if (live.cine) {
     // Brief 20 phase 11: roots-open cine runs in Mossy Hollow (deepwood); leave it alone.
     if (live.cine.kind === "roots") return;
@@ -1104,7 +1126,7 @@ export function stepWaystone(dt: number) {
     if (live.cine.kind === "drain") return;
     if (live.cine.kind === "lakedoor") return;
     if (live.cine.kind === "fardoor") return; // run 235: Far Tower high door (farDoorArt.tsx)
-    if (live.realm !== "waystone") {
+    if (live.realm !== "waystone" && !onWaystone()) {
       live.cine = null;
       return;
     }
@@ -1121,7 +1143,7 @@ export function stepWaystone(dt: number) {
     wayFx.rise = -1;
   }
   if (live.realmWarp || live.roomWarp || live.house) return;
-  if (onSurface()) {
+  if (onSurface() && !(ISLAND_ON && inWayZone(live.x, live.z))) {
     // Brief 20 phase 8: the far gap's field-side mouth (inner face of the same cliff) leads back into the Hollow.
     if (farOpenNow && !live.mounted) {
       const fx = live.x - FAR_GAP.x, fz = live.z - FAR_GAP.z;
@@ -1147,9 +1169,11 @@ export function stepWaystone(dt: number) {
     }
     return;
   }
-  if (live.realm !== "waystone") return;
+  if (live.realm !== "waystone" && !(ISLAND_ON && onSurface() && inWayZone(live.x, live.z))) return;
   const lx = live.x - WAY.x, lz = live.z - WAY.z;
   if (lz < -WAY_R - 0.6 && Math.abs(lx) < WAY_GAP_HALF + 0.2) {
+    // Run 288 (flag): the south gap just walks out onto the island path. Flag off still fades to the Field mouth.
+    if (ISLAND_ON) return;
     sfx.creak();
     live.yaw = 0; // walk on out through the slot
     // Run 177 FIELD_HUB: surface redirect lands at the ne hub cut when armed.
@@ -1157,7 +1181,9 @@ export function stepWaystone(dt: number) {
     return;
   }
   // Brief 20 phase 8: the far gap (north) comes out on Oakstead Field, once it has opened.
+  // On the island it opens onto more island ground, no fade.
   if (farOpenNow && lz > WAY_R + 0.6 && Math.abs(lx) < WAY_GAP_HALF + 0.2) {
+    if (ISLAND_ON) return;
     sfx.creak();
     live.yaw = Math.PI;
     beginRealm("surface", "", FAR_OUT.x, FAR_OUT.z, FAR_OUT.yaw, true);
@@ -1213,7 +1239,7 @@ export function stepWaystone(dt: number) {
 }
 
 export function collideWay(nx: number, nz: number) {
-  if (live.realm !== "waystone") return null;
+  if (live.realm !== "waystone" && !(ISLAND_ON && onSurface() && inWayZone(nx, nz))) return null;
   let x = nx, z = nz;
   const push = (cx: number, cz: number, r: number) => {
     const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz);
@@ -1237,8 +1263,10 @@ export function collideWay(nx: number, nz: number) {
     x = WAY.x + (lx / d) * lim;
     z = WAY.z + (lz / d) * lim;
   }
-  if (inSlot && lz < -WAY_R - 2.5) z = WAY.z - WAY_R - 2.5;
-  if (inFar && lz > WAY_R + 2.5) z = WAY.z + WAY_R + 2.5;
+  if (!(ISLAND_ON && live.realm !== "waystone")) {
+    if (inSlot && lz < -WAY_R - 2.5) z = WAY.z - WAY_R - 2.5;
+    if (inFar && lz > WAY_R + 2.5) z = WAY.z + WAY_R + 2.5;
+  }
   push(WAY_STONE.x, WAY_STONE.z, 1.45);
   // Brief 20 phase 5: the rope rail round the open shaft (its gap faces the Waystone; step through it to jump in)
   if (live.wayHoleOpen && !live.cine) {
@@ -1264,6 +1292,7 @@ export function collideWay(nx: number, nz: number) {
 }
 
 export function clampWayCam(cam: THREE.Camera) {
+  if (ISLAND_ON && live.realm !== "waystone") return;
   if (live.realm !== "waystone") return;
   const dx = cam.position.x - WAY.x, dz = cam.position.z - WAY.z;
   const d = Math.hypot(dx, dz);
@@ -1285,7 +1314,7 @@ export { GARROW_AT };
 const camTo = { x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0, k: 3 };
 export function wayCineCam() {
   const c = live.cine;
-  if (!c || live.realm !== "waystone") return null;
+  if (!c || (live.realm !== "waystone" && !onWaystone())) return null;
   const hx = live.x, hz = live.z;
   const mx = (WAY_MARK.x + GARROW_AT.x) / 2, mz = (WAY_MARK.z + GARROW_AT.z) / 2;
   // the side of the hero-Garrow line away from the stone (south), so the stone stands behind them

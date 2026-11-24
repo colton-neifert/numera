@@ -1,13 +1,25 @@
-// Brief 20 phase 4: Waystone Hollow (realm "waystone"), a small round clearing walled in by tall tan cliffs, far off
-// the map. Local +z points away from the way in (the Oakstead gap is at the south, -z). Pure shape data, no imports,
-// so field.ts can use it for the floor.
-export const WAY = { x: 6800, z: 6800 };
-export const WAY_FLOOR = 30; // phase 5: high enough to fall a long way down the shaft (meadow floors never go below 0)
+// Brief 20 phase 4: Waystone Hollow (realm "waystone"), a small round clearing walled in by tall tan cliffs.
+// Flag off: far off the map at WAY_HOME. Flag on (Run 288): a real place just outside the NE ridge cut.
+// Local +z points away from the way in (the entrance is at the south, -z).
+import { ISLAND_ON } from "./island/islandShape";
+
+export const WAY_HOME = { x: 6800, z: 6800 };
+/** Centre of the island hollow: south gap faces the NE cut, about 16 m past the lip. */
+export const ISLE_WAY = { x: 132.6, z: 192.9 };
+export const WAY = ISLAND_ON ? ISLE_WAY : WAY_HOME;
+export const WAY_FLOOR = ISLAND_ON ? 5.35 : 30; // island floor matches the ground just past the NE cut; far-realm stays 30
 /** Walkable clearing radius; the cliff foot starts just past it. */
 export const WAY_R = 15.5;
 export function inWayZone(x: number, z: number) {
+  if (ISLAND_ON) return Math.hypot(x - WAY.x, z - WAY.z) < WAY_R + 4;
   return Math.abs(x - WAY.x) < 60 && Math.abs(z - WAY.z) < 60;
 }
+/** Run 288 (flag): packed dirt from the NE cut to the south gap. */
+export const ISLE_WAY_PATH: readonly (readonly [number, number])[] = [
+  [125.6, 167.7],
+  [132.6, 177.4],
+];
+export const ISLE_WAY_PATH_HALF = 2.3;
 /** Brief 20 phase 5: the round plug over the shaft (where Garrow's walk-in stops you), and whether it has fallen. */
 export const PLUG_R = 2.6;
 export const SHAFT_DEPTH = 14;

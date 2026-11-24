@@ -3,14 +3,14 @@ import { ISLAND_ON, islandHeight } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
-import { inWayZone, wayHeight, WAY_FLOOR } from "./waystoneShape";
+import { ISLE_WAY_PATH, ISLE_WAY_PATH_HALF, inWayZone, wayHeight, WAY_FLOOR } from "./waystoneShape";
 import type { WorldId } from "../types";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
 import { clampResumeToRooms, dungeonRoomCount, roomZ } from "./dungeonLayout";
 import { waterCarve, waterU, creekU, runNear } from "./lush/waterRuns";
 import { hushDelta, hushShallow, hushSwimU, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL, caveU, HUSH, FORGOT, VEIL } from "./hidden";
-import { ridgeLift, fieldBowl } from "./ridgeData";
+import { RIDGE_C, RIDGE_RX, RIDGE_RZ, angDiff, ellipseR, fieldBowl, ridgeLift } from "./ridgeData";
 import { treeLift } from "./giantTreeData";
 import { rangeLift } from "./rangeData";
 import { canyonLift } from "./canyonData";
@@ -785,7 +785,7 @@ function terrainY(x: number, z: number): number {
 
 const HF_N = HF_SEGS + 1;
 /** Island Plan Phase 1: the island prototype (flag, off by default) bakes its own chunks, so it never mixes caches. */
-export const TERRAIN_REV = 67 + (ISLAND_ON ? 1006 : 0);
+export const TERRAIN_REV = 67 + (ISLAND_ON ? 1008 : 0);
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -1081,7 +1081,7 @@ export function fieldHeight(x: number, z: number): number {
   // Island Plan Phase 3: the glades sit on the natural ground; only the far realm is a flat floor.
   if (!ISLAND_ON && inDeepZone(x, z)) return DEEP_FLOOR;
   if (inMarketZone(x, z)) return MARKET_FLOOR;
-  if (inWayZone(x, z)) return WAY_FLOOR; // the open shaft is in heightAt (this one is cached on a grid)
+  if (!ISLAND_ON && inWayZone(x, z)) return WAY_FLOOR; // the open shaft is in heightAt (this one is cached on a grid)
   return eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z);
 }
 
@@ -1178,7 +1178,29 @@ function fieldHeightRaw(x: number, z: number, noWild = false): number {
   // Island Plan Phase 1 (flag off by default): outside the heartland the ground becomes the island.
   // The vale river keeps its channel all the way to the sea.
   if (ISLAND_ON) y = islandHeight(x, z, y + carve) - carve;
+  if (ISLAND_ON) y = isleWayMouth(x, z, y);
   return y;
+}
+
+/** Run 288 (flag): a gentle ramp through the NE cut so the Field floor (~3 m) meets the island hollow (~5.4 m). */
+function isleWayMouth(x: number, z: number, y: number): number {
+  const dx = x - RIDGE_C.x, dz = z - RIDGE_C.z;
+  const d = Math.hypot(dx, dz) || 0.001;
+  const a = Math.atan2(dz, dx);
+  const half = 0.07 * 1.2;
+  const da = Math.abs(angDiff(a, 0.95));
+  if (da > half + 0.07) return y;
+  const rad = ellipseR(a, RIDGE_RX, RIDGE_RZ);
+  const along = d - rad;
+  const a0 = -18, a1 = 16;
+  if (along < a0 || along > a1) return y;
+  const y0 = 2.85; // Field floor just inside the cut
+  const y1 = 5.35; // island hollow floor
+  const t = (along - a0) / (a1 - a0);
+  const u = t * t * (3 - 2 * t);
+  const sideT = Math.max(0, Math.min(1, (da - half * 0.5) / (half * 0.5 + 0.07)));
+  const side = 1 - sideT * sideT * (3 - 2 * sideT);
+  return y + (y0 + (y1 - y0) * u - y) * side;
 }
 
 function baseHeight(x: number, z: number): number {
@@ -1576,6 +1598,14 @@ export function pathU(x: number, z: number) {
       const b = ISLE_DEEP_PATH[i + 1]!;
       const d = distSeg(x, z, a[0], a[1], b[0], b[1]);
       const u = 1 - d / ISLE_DEEP_PATH_HALF;
+      if (u > best) best = u;
+    }
+    // Run 288 (flag): trail from the NE cut into Waystone Hollow.
+    for (let i = 0; i < ISLE_WAY_PATH.length - 1; i++) {
+      const a = ISLE_WAY_PATH[i]!;
+      const b = ISLE_WAY_PATH[i + 1]!;
+      const d = distSeg(x, z, a[0], a[1], b[0], b[1]);
+      const u = 1 - d / ISLE_WAY_PATH_HALF;
       if (u > best) best = u;
     }
   }

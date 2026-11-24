@@ -136,14 +136,16 @@ export function fieldBowl(x: number, z: number, oakEase = 0) {
   // Flatten the bowl through the opening so the walk-out is a path, not a cliff. Flag-off is unchanged.
   if (ISLAND_ON && y > 0) {
     const a = Math.atan2(dz, dx);
-    const da = Math.abs(angDiff(a, -1.35));
-    const half = 0.076 * OPENING_WIDEN;
-    if (da < half + 0.05) {
-      const alongU = Math.max(0, 1 - Math.abs(d - rad) / 22);
-      const along = alongU * alongU * (3 - 2 * alongU);
-      const sideT = Math.max(0, Math.min(1, (da - half * 0.55) / 0.06));
-      const side = 1 - sideT * sideT * (3 - 2 * sideT);
-      y *= 1 - along * side;
+    for (const [mid, h0] of [[-1.35, 0.076], [0.95, 0.07]] as const) {
+      const da = Math.abs(angDiff(a, mid));
+      const half = h0 * OPENING_WIDEN;
+      if (da < half + 0.05) {
+        const alongU = Math.max(0, 1 - Math.abs(d - rad) / 22);
+        const along = alongU * alongU * (3 - 2 * alongU);
+        const sideT = Math.max(0, Math.min(1, (da - half * 0.55) / 0.06));
+        const side = 1 - sideT * sideT * (3 - 2 * sideT);
+        y *= 1 - along * side;
+      }
     }
   }
   return y;

@@ -627,3 +627,23 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
   rectangular from some angles. A few wall stones sit slightly off the terrace faces when you look straight across
   the cut. The home-wood south log, Giant Tree boxiness, Sled Hill leftovers, and Far Pond water visibility are
   unchanged. Next: Waystone Hollow, then Oldroot Cave, then The Market, one at a time.
+
+### Run 288 (Nov 24 2026 day, flag only) — Waystone Hollow as a real place
+- **Waystone Hollow on the island:** with the flag on, the NE hub cut (`id: "ne"`, `walkOut: true`) no longer fades.
+  You walk out through the ridge gap, on a dirt path and a gentle ramp (Field floor ~3 m up to the hollow at 5.35 m),
+  into a real tan-cliff clearing just past the cut (`ISLE_WAY` at 132.6, 192.9). Garrow, the Waystone, the stone wolves,
+  the camp, and the shaft all sit there on the surface. `onWaystone()` / `watchIsleWay()` / `collideWay()` run on the
+  surface in the tight zone (`WAY_R + 4`). Walking back out the south gap is just walking, no fade. The far-realm slot
+  boxes and the black plane are hidden so they do not sit in the ridge opening. Flag off: unchanged — the NE cut still
+  fades to the far pocket at (6800, 6800), and `WAY_FLOOR` stays 30.
+- **Leftover fades:** the original Field rock gap (`GAP`, by the castle-road gate) and the later far gap (`FAR_GAP`)
+  still fade/hop into the hollow (they land on the island site when the flag is on). Same kind of leftover shortcut as
+  the home-wood south log.
+- **River mouth (cheap extra):** the canyon ribbon flares a little wider on the sand (`q > 0.72`, half up to 22 m). It
+  is still a soft ribbon, not a wide natural delta.
+- Terrain revision: island offset 1006 → 1008 (ramp + path). Tests: "Run 288" and the Phase 2 walk-out list in
+  `scripts/island-shape.test.mjs`. Payton shots: `screenshots/run288/payton/walkout_1.jpg`, `walkout_2.jpg`,
+  `inside.jpg`.
+- **Gaps:** the ridge opening has a low stone ceiling (the wall's underside). The hollow's packed floor reads a little
+  paler than the grass around the disk edge. The original Field gap still fades. Far Pond water, Sled leftovers, and
+  Giant Tree boxiness are unchanged. The river mouth is only a modest flare. Next: Oldroot Cave, then The Market.
