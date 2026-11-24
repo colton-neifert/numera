@@ -1,4 +1,5 @@
 import { live } from "./live";
+import { caveMouths, mouthLocal, mouthWorld, MOUTH_HOME, type CaveMouth } from "./oldrootShape";
 
 /** Optional leave redirect (field hub round-trip). Set by fieldHub; avoids a circular import. */
 export type LeaveRedirect = (
@@ -13,8 +14,11 @@ export function setRealmLeaveRedirect(fn: LeaveRedirect | null) {
 }
 
 /** A cave is not "Oakstead, but lower." It is another world that you walk into. */
-export const MOUTH = { x: -86, z: -16 };
+export const MOUTH = MOUTH_HOME;
 export const CAVE_AT = { x: 2400, z: 2400 };
+
+/** Remember which mouth you walked into so leaving the cave puts you back there. */
+let lastMouth: CaveMouth = MOUTH_HOME;
 
 export function onSurface() {
   return !live.realm || live.realm === "surface";
@@ -38,26 +42,39 @@ export function beginRealm(realm: string, name: string, x: number, z: number, ya
 export function watchRealm() {
   if (live.realmWarp || live.roomWarp || live.house) return;
   if (onSurface()) {
-    const inside = Math.abs(live.x - MOUTH.x) < 1.7 && live.z < MOUTH.z - 9.2 && live.z > MOUTH.z - 13;
-    if (inside) beginRealm("oldroot", "Oldroot Cave", CAVE_AT.x, CAVE_AT.z + 4, 0);
+    for (const m of caveMouths()) {
+      const loc = mouthLocal(m, live.x, live.z);
+      const inside = Math.abs(loc.x) < 1.7 && loc.z < -9.2 && loc.z > -13;
+      if (inside) {
+        lastMouth = m;
+        beginRealm("oldroot", "Oldroot Cave", CAVE_AT.x, CAVE_AT.z + 4, 0);
+        return;
+      }
+    }
     return;
   }
   if (live.realm === "oldroot") {
     const leaving = Math.abs(live.x - CAVE_AT.x) < 1.8 && live.z < CAVE_AT.z - 9.4;
-    if (leaving) beginRealm("surface", "", MOUTH.x, MOUTH.z + 3.5, Math.PI);
+    if (leaving) {
+      const p = mouthWorld(lastMouth, 0, 3.5);
+      beginRealm("surface", "", p.x, p.z, lastMouth.yaw + Math.PI);
+    }
   }
 }
 
 export function collideMouth(nx: number, nz: number) {
   if (!onSurface()) return null;
-  const dx = nx - MOUTH.x;
-  const dz = nz - MOUTH.z;
-  if (dz > 2 || dz < -12.5 || Math.abs(dx) > 6) return null;
-  // Run 123: the open slot reaches the front face (0.6); a 0.4 cut left a 0.2 m band that shoved a hero walking
-  // straight in to dx +1.7, just outside the realm trigger (|dx| < 1.7), so the walk-in never opened the cave.
-  if (Math.abs(dx) < 1.7 && dz < 0.6) return null;
-  if (dz < 0.6 && Math.abs(dx) < 5.2) return { x: MOUTH.x + Math.sign(dx || 1) * 1.7, z: nz };
-  if (Math.abs(dx) < 5 && dz < -11.6) return { x: nx, z: MOUTH.z - 11.4 };
+  for (const m of caveMouths()) {
+    const loc = mouthLocal(m, nx, nz);
+    const dx = loc.x;
+    const dz = loc.z;
+    if (dz > 2 || dz < -12.5 || Math.abs(dx) > 6) continue;
+    // Run 123: the open slot reaches the front face (0.6); a 0.4 cut left a 0.2 m band that shoved a hero walking
+    // straight in to dx +1.7, just outside the realm trigger (|dx| < 1.7), so the walk-in never opened the cave.
+    if (Math.abs(dx) < 1.7 && dz < 0.6) continue;
+    if (dz < 0.6 && Math.abs(dx) < 5.2) return mouthWorld(m, Math.sign(dx || 1) * 1.7, dz);
+    if (Math.abs(dx) < 5 && dz < -11.6) return mouthWorld(m, dx, -11.4);
+  }
   return null;
 }
 

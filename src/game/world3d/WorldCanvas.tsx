@@ -257,7 +257,7 @@ import { collideMouth, collideCave, watchRealm, onSurface } from "./realms";
 import { watchChart } from "./chart";
 import { collidePale, stepPale } from "./lostOutpost";
 import { stepEvents, tickEvents } from "./worldEvents";
-import { stepOldroot, Oldroot } from "./oldroot";
+import { stepOldroot, Oldroot, watchIsleOldroot } from "./oldroot";
 import { collideGiant } from "./giantTreeData";
 import { Finds, collideFinds } from "./finds";
 import { BombRocks, collideRockHoles, collideGrotto, shatterRocks } from "./bombRocks";
@@ -4729,6 +4729,7 @@ function Player({
       watchIsleSled();
       watchIsleDeep();
       watchIsleWay();
+      watchIsleOldroot();
       watchChart();
       tickEvents(dt);
       const dCave = Math.hypot(live.x - CAVE_MOUTH.x, live.z - CAVE_MOUTH.z);

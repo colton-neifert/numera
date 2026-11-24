@@ -209,6 +209,7 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "nw",
     name: "Oldroot Cave",
+    walkOut: true,
     halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {

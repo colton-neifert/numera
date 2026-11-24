@@ -8,8 +8,10 @@ import { live } from "./live";
 import { lamb } from "./mats";
 import { useGame } from "../store";
 import { sfx, setMusicDuck } from "../audio";
-import { CAVE_AT, MOUTH, onSurface } from "./realms";
+import { CAVE_AT, onSurface } from "./realms";
 import { Instanced, type Inst } from "./hushWood";
+import { ISLAND_ON } from "./island/islandShape";
+import { caveMouths, inIsleMouthZone, mouthWorld, type CaveMouth } from "./oldrootShape";
 
 /**
  * Run 123: the mouth was two brown boxes under a slab. Now a crag of big rough boulders with a dark throat:
@@ -18,17 +20,21 @@ import { Instanced, type Inst } from "./hushWood";
  * (|dx| < 1.6, under 5 m) stays clear. 4 draws (throat, back, rocks, moss).
  */
 const ROCK_GEO = rockGeo(1, 2); // Run 158 BRIEF19_ROCKS
-function useCrag() {
+function useCrag(mouth: CaveMouth) {
   return useMemo(() => {
-    const y0 = heightAt(MOUTH.x, MOUTH.z);
-    const gl = (x: number, z: number) => heightAt(MOUTH.x + x, MOUTH.z + z) - y0;
+    const y0 = heightAt(mouth.x, mouth.z);
+    const gl = (x: number, z: number) => {
+      const w = mouthWorld(mouth, x, z);
+      return heightAt(w.x, w.z) - y0;
+    };
     const rocks: Inst[] = [];
     const moss: Inst[] = [];
     const cols = ["#74593e", "#816445", "#675138", "#8e6f4c", "#5e4b33"];
     let k = 0;
     const rock = (x: number, y: number | null, z: number, r: number, sy = 0.85, sx = 1) => {
       const yy = y ?? gl(x, z) + r * sy * 0.45;
-      rocks.push({ x: MOUTH.x + x, y: y0 + yy, z: MOUTH.z + z, sx: r * sx, sy: r * sy, sz: r, ry: (k * 1.37) % 6.28, c: cols[k++ % cols.length] });
+      const w = mouthWorld(mouth, x, z);
+      rocks.push({ x: w.x, y: y0 + yy, z: w.z, sx: r * sx, sy: r * sy, sz: r, ry: (k * 1.37) % 6.28, c: cols[k++ % cols.length] });
     };
     // front ring round the opening (the hole is |x| < 1.6, up to ~5 m)
     for (const s of [-1, 1]) {
@@ -49,17 +55,19 @@ function useCrag() {
     // rubble at the foot
     for (const [x, z, r] of [[-5.4, 1.2, 0.55], [5.0, 1.4, 0.5], [-3.6, 2.0, 0.4], [3.4, 1.9, 0.35], [-5.8, -5, 0.7], [5.6, -8, 0.65]] as const) rock(x, null, z, r, 0.7);
     // moss on the top stones
-    for (const [x, z, r] of [[0, 0.2, 1.1], [-1.4, -3, 1.4], [1.6, -6.6, 1.5], [-0.8, -9.6, 1.3], [-3.3, -4.4, 1.0], [3.4, -9, 1.0]] as const)
-      moss.push({ x: MOUTH.x + x, y: y0 + (z > -1 ? 7.25 : Math.abs(x) > 2.5 ? 6.55 : 8.25), z: MOUTH.z + z, sx: r, sy: 0.22, sz: r * 0.9, ry: x, c: x > 0 ? "#4f7a34" : "#5a8a3c" });
+    for (const [x, z, r] of [[0, 0.2, 1.1], [-1.4, -3, 1.4], [1.6, -6.6, 1.5], [-0.8, -9.6, 1.3], [-3.3, -4.4, 1.0], [3.4, -9, 1.0]] as const) {
+      const w = mouthWorld(mouth, x, z);
+      moss.push({ x: w.x, y: y0 + (z > -1 ? 7.25 : Math.abs(x) > 2.5 ? 6.55 : 8.25), z: w.z, sx: r, sy: 0.22, sz: r * 0.9, ry: x, c: x > 0 ? "#4f7a34" : "#5a8a3c" });
+    }
     return { y0, rocks, moss };
-  }, []);
+  }, [mouth.x, mouth.z, mouth.yaw]);
 }
 
-function Mouth() {
-  const { y0, rocks, moss } = useCrag();
+function Mouth({ mouth }: { mouth: CaveMouth }) {
+  const { y0, rocks, moss } = useCrag(mouth);
   return (
     <group>
-      <group position={[MOUTH.x, y0, MOUTH.z]}>
+      <group position={[mouth.x, y0, mouth.z]} rotation={[0, mouth.yaw, 0]}>
         {[-1, 1].map((s) => (
           <mesh key={s} position={[s * 1.95, 2.4, -5.4]} receiveShadow>
             <boxGeometry args={[0.7, 6.4, 11.2]} />
@@ -160,9 +168,21 @@ export function stepOldroot(talk: boolean) {
   return false;
 }
 
+/** Island Plan Phase 3 (Run 289, flag): name the cave when you walk up to the island mouth. */
+export function watchIsleOldroot() {
+  if (!ISLAND_ON || !onSurface() || live.realmWarp || live.roomWarp || live.house) return;
+  if (!inIsleMouthZone(live.x, live.z)) return;
+  if (live.banner && live.banner !== "Oldroot Cave") return;
+  if (live.banner !== "Oldroot Cave") {
+    live.banner = "Oldroot Cave";
+    live.bannerMs = 1400;
+  }
+}
+
 export function Oldroot() {
   const mouth = useRef<THREE.Group>(null);
   const cave = useRef<THREE.Group>(null);
+  const mouths = caveMouths();
   useFrame(() => {
     const surface = onSurface();
     if (mouth.current) mouth.current.visible = surface;
@@ -171,7 +191,9 @@ export function Oldroot() {
   return (
     <group>
       <group ref={mouth}>
-        <Mouth />
+        {mouths.map((m, i) => (
+          <Mouth key={i} mouth={m} />
+        ))}
       </group>
       <group ref={cave}>
         <Cave />

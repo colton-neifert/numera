@@ -210,13 +210,21 @@ function floorTint(x: number, z: number, c: THREE.Color) {
     Math.hypot(x, z - 4.2) < 2.6 ? 0.9 : 0,
   );
   const edge = Math.min(1, Math.max(0, (Math.hypot(x, z) - (WAY_R - 3)) / 4));
-  c.setRGB(0.3 + n * 0.04, 0.5 + n * 0.06, 0.2 + n * 0.03);
-  if (path) c.lerp(TMP_DIRT, path * 0.85);
-  c.lerp(TMP_EDGE, edge * 0.6);
+  if (ISLAND_ON) {
+    // Run 289 (flag): deeper turf, rim fades into the grass instead of a pale packed disk.
+    c.setRGB(0.23 + n * 0.04, 0.38 + n * 0.05, 0.17 + n * 0.03);
+    if (path) c.lerp(TMP_DIRT, path * 0.55);
+    c.lerp(TMP_ISLE_GRASS, edge * 0.9);
+  } else {
+    c.setRGB(0.3 + n * 0.04, 0.5 + n * 0.06, 0.2 + n * 0.03);
+    if (path) c.lerp(TMP_DIRT, path * 0.85);
+    c.lerp(TMP_EDGE, edge * 0.6);
+  }
   return c;
 }
 const TMP_DIRT = new THREE.Color(0.52, 0.41, 0.28);
 const TMP_EDGE = new THREE.Color(0.34, 0.3, 0.22);
+const TMP_ISLE_GRASS = new THREE.Color("#3a5a32");
 const MK = { x: WAY_MARK.x - WAY.x, z: WAY_MARK.z - WAY.z }; // the plug's middle, local
 const CUT_R = PLUG_R + 0.7; // floor cells whose middle is this close to MARK are left out (the lip covers the seam)
 

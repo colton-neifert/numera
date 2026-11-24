@@ -12,6 +12,8 @@ import { secretToast } from "../world3d/discovery";
 import { ARC_MOUTHS, SECRET_MOUTHS, TEMPLE_GATES, VX, VZ } from "../world3d/village";
 import { POND, vWorld, WILD_POND, KEEP_Z, CASTLE_FIELD, FIELD_EAST, ECHO_GLADE, LOOK_AT, RIDE_AT, TREE_HOME, WATCH_SPIRE, ELDER_OAK, HORN_PEAK } from "../world3d/field";
 import { HUSH, seenHush } from "../world3d/hidden";
+import { ISLAND_ON } from "../world3d/island/islandShape";
+import { ISLE_MOUTH } from "../world3d/oldrootShape";
 import { askClue, type HintSnap } from "../askHint";
 import { useGame } from "../store";
 import { sfx } from "../audio";
@@ -430,7 +432,7 @@ const MAP_MARKS: { id: string; label: string; x: number; z: number; kind: "town"
   { id: "gorge", label: "The Gorge", x: 0, z: -280, kind: "gate", need: "map_gorge" },
   { id: "green", label: "Greenreach", x: 8, z: -340, kind: "town", need: "map_green" },
   { id: "valley", label: "Hidden Valley", x: 364, z: 80, kind: "shrine", need: "map_valley" },
-  { id: "root", label: "Oldroot Cave", x: -86, z: -16, kind: "cave", need: "map_oldroot" },
+  { id: "root", label: "Oldroot Cave", x: ISLAND_ON ? ISLE_MOUTH.x : -86, z: ISLAND_ON ? ISLE_MOUTH.z : -16, kind: "cave", need: "map_oldroot" },
 ];
 
 export function ValeMap({ you }: { you?: { x: number; z: number } }) {

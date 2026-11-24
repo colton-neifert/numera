@@ -647,3 +647,22 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
 - **Gaps:** the ridge opening has a low stone ceiling (the wall's underside). The hollow's packed floor reads a little
   paler than the grass around the disk edge. The original Field gap still fades. Far Pond water, Sled leftovers, and
   Giant Tree boxiness are unchanged. The river mouth is only a modest flare. Next: Oldroot Cave, then The Market.
+
+### Run 289 (Nov 24 2026 day, flag only) — Oldroot Cave mouth, PARKED (not deployed)
+- Work is committed and tested (`tsc` clean, 631 tests) but was parked before screenshots or deploy, after
+  Payton asked to pause places and dungeons and focus on a realistic look. Live stays Run 288. Do not deploy
+  this until walk-out shots are taken and inspected. The Market was not started.
+- **Cave mouth on the island:** with the flag on, the NW hub cut (`id: "nw"`, `walkOut: true`) no longer fades.
+  You walk out through the ridge gap, on a dirt path, to a real cave mouth just past the lip (`ISLE_MOUTH` at
+  -142.6, 151.6, facing the cut). A small level terrace (`ISLE_MOUTH_FLOOR` = 8 m) sits under the crag so the
+  throat is even. Walking into the mouth still fades into the cave interior at `CAVE_AT` (a true inside-the-rock
+  room; the plan allows that fade *in*). Leaving the cave returns you to the mouth you entered. The original
+  Field mouth at (-86, -16) stays in place as a leftover second entrance, and the Vale map pin moves to the
+  island mouth when the flag is on. Flag off: unchanged — the NW cut still fades straight to the interior, and
+  only the Field mouth exists.
+- **Waystone floor (cheap extra):** the packed hollow floor tints toward the surrounding island grass at the
+  disk edge, so the clearing blends into the turf instead of reading as a pale patch.
+- Terrain revision: island offset 1008 → 1009 (terrace + path). Tests: "Run 289" and the Phase 2 walk-out list
+  in `scripts/island-shape.test.mjs`.
+- **Gaps:** not visually verified. The cave interior is still the far-realm room (boxy walls, fade-in). The
+  leftover Field mouth still fades into the same cave.

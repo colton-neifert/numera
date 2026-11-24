@@ -37,7 +37,7 @@ test("flag is off by default (no window: node, tests, SSR)", () => {
 
 test("field.ts only bumps the terrain revision when the flag is on", () => {
   const src = readFileSync("src/game/world3d/field.ts", "utf8");
-  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1008 : 0\);/);
+  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1009 : 0\);/);
   assert.match(src, /if \(ISLAND_ON\) y = islandHeight\(/);
 });
 
@@ -182,9 +182,9 @@ test("Phase 2 island passes: clear of every hub opening (with the saddle ramp), 
 test("Phase 2 walk-out cuts: same-ground hub places walk out with the flag on; realms and flag-off still fade", () => {
   const src = readFileSync("src/game/world3d/fieldHub.ts", "utf8");
   const walk = [...src.matchAll(/id: "(\w+)",\n    name: "[^"]+",\n    walkOut: true,/g)].map((m) => m[1]).sort();
-  assert.deepEqual(walk, ["castle", "dunes", "deer", "east", "lake", "ne", "north", "secret", "south", "west"].sort());
+  assert.deepEqual(walk, ["castle", "dunes", "deer", "east", "lake", "ne", "north", "nw", "secret", "south", "west"].sort());
   // Remaining realm exits still fade.
-  for (const id of ["nw", "se"]) assert.ok(!walk.includes(id), id);
+  for (const id of ["se"]) assert.ok(!walk.includes(id), id);
   assert.match(src, /export function isleWalkOut\(e: HubExit, on = ISLAND_ON\) \{\n  return on && e\.walkOut === true;/);
   // The fade loop skips walk-out cuts before any trigger logic.
   const loop = src.slice(src.indexOf("for (const e of HUB_EXITS) {\n    const o = opening(e.id);"));
@@ -406,3 +406,32 @@ test("Run 288: Waystone Hollow is a real place just past the NE cut (flag only)"
   const rocks = readFileSync("src/game/world3d/island/islandRocks.tsx", "utf8");
   assert.match(rocks, /flare into a soft delta/);
 });
+
+test("Run 289: Oldroot Cave mouth is a real place just past the NW cut (flag only)", () => {
+  const hub = readFileSync("src/game/world3d/fieldHub.ts", "utf8");
+  assert.match(hub, /id: "nw",\n    name: "Oldroot Cave",\n    walkOut: true,/);
+  const shape = readFileSync("src/game/world3d/oldrootShape.ts", "utf8");
+  assert.match(shape, /export const ISLE_MOUTH/);
+  assert.match(shape, /x: -142\.6/);
+  assert.match(shape, /z: 151\.6/);
+  assert.match(shape, /ISLE_OLDROOT_PATH/);
+  const realms = readFileSync("src/game/world3d/realms.ts", "utf8");
+  assert.match(realms, /for \(const m of caveMouths\(\)\)/);
+  assert.match(realms, /lastMouth/);
+  const root = readFileSync("src/game/world3d/oldroot.tsx", "utf8");
+  assert.match(root, /export function watchIsleOldroot\(\)/);
+  const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  assert.match(canvas, /watchIsleOldroot\(\)/);
+  const field = readFileSync("src/game/world3d/field.ts", "utf8");
+  assert.match(field, /isleOldrootPad/);
+  assert.match(field, /ISLE_OLDROOT_PATH/);
+  const way = readFileSync("src/game/world3d/waystone.tsx", "utf8");
+  assert.match(way, /TMP_ISLE_GRASS/);
+  // With the flag off (this file's I.ISLAND_ON), the Field mouth stays put.
+  assert.equal(I.ISLAND_ON, false);
+  // The island mouth sits a short walk past the NW lip and is not the Field mouth or the far interior.
+  assert.ok(Math.hypot(-142.6 - -133.2, 151.6 - 141.1) > 10 && Math.hypot(-142.6 - -133.2, 151.6 - 141.1) < 25);
+  assert.ok(Math.hypot(-142.6 - -86, 151.6 - -16) > 100);
+  assert.ok(Math.hypot(-142.6 - 2400, 151.6 - 2400) > 1000);
+});
+

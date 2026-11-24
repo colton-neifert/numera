@@ -4,6 +4,7 @@ import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
 import { ISLE_WAY_PATH, ISLE_WAY_PATH_HALF, inWayZone, wayHeight, WAY_FLOOR } from "./waystoneShape";
+import { ISLE_MOUTH, ISLE_MOUTH_FLOOR, ISLE_OLDROOT_PATH, ISLE_OLDROOT_PATH_HALF, mouthLocal } from "./oldrootShape";
 import type { WorldId } from "../types";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
@@ -785,7 +786,7 @@ function terrainY(x: number, z: number): number {
 
 const HF_N = HF_SEGS + 1;
 /** Island Plan Phase 1: the island prototype (flag, off by default) bakes its own chunks, so it never mixes caches. */
-export const TERRAIN_REV = 67 + (ISLAND_ON ? 1008 : 0);
+export const TERRAIN_REV = 67 + (ISLAND_ON ? 1009 : 0);
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -1179,7 +1180,21 @@ function fieldHeightRaw(x: number, z: number, noWild = false): number {
   // The vale river keeps its channel all the way to the sea.
   if (ISLAND_ON) y = islandHeight(x, z, y + carve) - carve;
   if (ISLAND_ON) y = isleWayMouth(x, z, y);
+  if (ISLAND_ON) y = isleOldrootPad(x, z, y);
   return y;
+}
+
+/** Run 289 (flag): a level terrace under the island cave mouth so the crag sits on even ground. */
+function isleOldrootPad(x: number, z: number, y: number): number {
+  const loc = mouthLocal(ISLE_MOUTH, x, z);
+  const ax = Math.max(0, Math.abs(loc.x) - 7.5);
+  const az = loc.z > 3.5 ? loc.z - 3.5 : loc.z < -13.5 ? -13.5 - loc.z : 0;
+  const d = Math.hypot(ax, az);
+  const blend = 5.5;
+  if (d >= blend) return y;
+  const t = 1 - d / blend;
+  const u = t * t * (3 - 2 * t);
+  return y + (ISLE_MOUTH_FLOOR - y) * u;
 }
 
 /** Run 288 (flag): a gentle ramp through the NE cut so the Field floor (~3 m) meets the island hollow (~5.4 m). */
@@ -1606,6 +1621,14 @@ export function pathU(x: number, z: number) {
       const b = ISLE_WAY_PATH[i + 1]!;
       const d = distSeg(x, z, a[0], a[1], b[0], b[1]);
       const u = 1 - d / ISLE_WAY_PATH_HALF;
+      if (u > best) best = u;
+    }
+    // Run 289 (flag): trail from the NW cut to the island cave mouth.
+    for (let i = 0; i < ISLE_OLDROOT_PATH.length - 1; i++) {
+      const a = ISLE_OLDROOT_PATH[i]!;
+      const b = ISLE_OLDROOT_PATH[i + 1]!;
+      const d = distSeg(x, z, a[0], a[1], b[0], b[1]);
+      const u = 1 - d / ISLE_OLDROOT_PATH_HALF;
       if (u > best) best = u;
     }
   }
