@@ -1,6 +1,6 @@
 /** Heartland mountain ring. The rock is the wall. Openings are the only ways through. */
 import { live } from "./live";
-import { ISLAND_ON } from "./island/islandShape";
+import { ISLAND_ON, islePassAt } from "./island/islandShape";
 import { HUSH, HAMLET, FORGOT, VEIL, CRACK, DECOY_FALLS, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL, caveU } from "./hidden";
 
 export const RIDGE_C = { x: 0, z: -8 };
@@ -105,7 +105,10 @@ export function fieldBowl(x: number, z: number, oakEase = 0) {
   const d = Math.hypot(dx, dz);
   const rad = ellipseR(Math.atan2(dz, dx), RIDGE_RX, RIDGE_RZ);
   const start = rad - 78;
-  if (d < start || d > rad + 6) return 0;
+  // Island Plan Phase 2 (flag): past the wall the rise eases back down over 50 m instead of stopping dead at
+  // rad + 6 (a 7-9 m drop that only the wall hid; the island passes open onto it).
+  const outFade = ISLAND_ON ? 50 : 6;
+  if (d < start || d > rad + outFade) return 0;
   const dO = Math.hypot(x, z + 108);
   if (dO < 88) return 0;
   let oak = 1;
@@ -123,7 +126,12 @@ export function fieldBowl(x: number, z: number, oakEase = 0) {
   if (dk < 42) return 0;
   const k = Math.min(1, (dk - 42) / 18);
   const u = Math.min(1, (d - start) / 78);
-  return u * u * 7 * k * k * (3 - 2 * k) * oak;
+  let fall = 1;
+  if (ISLAND_ON && d > rad) {
+    const t = Math.min(1, (d - rad) / outFade);
+    fall = 1 - t * t * (3 - 2 * t);
+  }
+  return u * u * 7 * k * k * (3 - 2 * k) * oak * fall;
 }
 
 function holeOn(a: number, openings: Opening[], thickPad: boolean) {
@@ -180,6 +188,8 @@ export function collideRidge(nx: number, nz: number): { x: number; z: number } |
     if (dist < rad - band.thick || dist > rad + band.thick) continue;
     const hole = holeOn(a, band.openings, true);
     if (hole && hole.kind !== "climb") return null;
+    // Island Plan Phase 2 (flag): the island passes are open rock cuts, walk straight through.
+    if (islePassAt(a, 0.016)) return null;
     // Run 177 CLIFF_SOLID: stop ~1.15 m short of the rock band so crease/ledge pockets cannot wedge him.
     const target = dist < rad ? rad - band.thick - 1.15 : rad + band.thick + 1.15;
     const s = target / dist;
@@ -211,6 +221,14 @@ export function watchRidgeGate() {
   const dz = live.z - RIDGE_C.z;
   const dist = Math.hypot(dx, dz) || 0.001;
   const a = Math.atan2(dz, dx);
+  const pass = islePassAt(a, 0.03);
+  if (pass && Math.abs(dist - ellipseR(pass.a, RIDGE_RX, RIDGE_RZ)) < 2.2) {
+    if (live.banner !== pass.name) {
+      live.banner = pass.name;
+      live.bannerMs = 1400;
+    }
+    return;
+  }
   for (const o of OPENINGS) {
     if (o.kind === "climb") continue;
     if (Math.abs(angDiff(a, o.a)) > o.half * 0.55) continue;
