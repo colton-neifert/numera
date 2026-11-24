@@ -11,9 +11,17 @@ import { C_DIRS, C_ITEMS, assignC, bottleIcon, cSlots, ownsC, pressC, type CItem
 import { aLabel, pressA, releaseA } from "../aButton";
 import { queueSwing, touchState } from "../input";
 import { useSmallScreen } from "../useSmallScreen";
+import { isGamepadActive, selectedCIndex, subscribePad } from "../padState";
+import { XboxGlyph } from "./XboxGlyph";
 
 const C_ICON: Record<CItem, string> = { axe: "🪓", bow: "🏹", sling: "🌰", boom: "🪃", bomb: "💣", pole: "🎣", bottle: "🫙", ocarina: "🎵", hook: "🪝", fire: "🔥", freeze: "⏱️" };
 const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute", hook: "Grapple Hook", fire: "Fire Ring", freeze: "Time Freezer" };
+function usePadOn() {
+  const [on, setOn] = useState(isGamepadActive);
+  useEffect(() => subscribePad(() => setOn(isGamepadActive())), []);
+  return on;
+}
+
 const TRI: Record<string, string> = {
   up: "border-x-[7px] border-b-[10px] border-x-transparent border-b-[#8a6a08]",
   down: "border-x-[7px] border-t-[10px] border-x-transparent border-t-[#8a6a08]",
@@ -32,6 +40,9 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
   const slots = cSlots(g);
   const [pick, setPick] = useState<number | null>(null);
   const [press, setPress] = useState<number | null>(null);
+  const padOn = usePadOn();
+  const [sel, setSel] = useState(selectedCIndex);
+  useEffect(() => subscribePad(() => setSel(selectedCIndex())), []);
   const hold = useRef(0);
   useEffect(() => {
     const t = (e: KeyboardEvent) => {
@@ -59,7 +70,7 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
             type="button"
             data-cbtn={`C-${d}`}
             aria-label={`C ${d} · ${it ? C_NAME[it] : "Empty"}`}
-            className={`absolute ${(sm ? POS_SM : POS)[i]} flex ${small ? "size-[1.9rem] text-sm" : "size-[2.5rem] text-xl"} items-center justify-center rounded-full border-0 bg-[radial-gradient(circle_at_35%_30%,#ffd968,#e89a1c_70%,#b86a10)] leading-none shadow-[0_2px_6px_rgba(0,0,0,0.55)] ${press === i ? "scale-90" : ""} ${it && (g.holding === it) ? "brightness-125" : ""}`}
+            className={`absolute ${(sm ? POS_SM : POS)[i]} flex ${small ? "size-[1.9rem] text-sm" : "size-[2.5rem] text-xl"} items-center justify-center rounded-full border-0 bg-[radial-gradient(circle_at_35%_30%,#ffd968,#e89a1c_70%,#b86a10)] leading-none shadow-[0_2px_6px_rgba(0,0,0,0.55)] ${press === i ? "scale-90" : ""} ${it && (g.holding === it) ? "brightness-125" : ""} ${padOn && sel === i ? "ring-2 ring-white" : ""}`}
             onPointerDown={(e) => {
               e.stopPropagation();
               setPress(i);
@@ -88,7 +99,7 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
             }}
           >
             {it ? <span className="drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]">{icon}</span> : <span className={`block size-0 ${TRI[d]}`} />}
-            {!pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-0.5 text-[9px] leading-tight font-semibold text-[#e8d48a]">{i + 3}</span> : null}
+            {padOn ? <span className="absolute -top-1 -left-1"><XboxGlyph name={i === 0 ? "LB" : i === 1 ? "RB" : "Y"} /></span> : !pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-0.5 text-[9px] leading-tight font-semibold text-[#e8d48a]">{i + 3}</span> : null}
           </button>
         );
       })}
@@ -229,6 +240,7 @@ function usePadA(pad: boolean) {
 }
 
 export function ItemCluster(p: Props) {
+  const padOn = usePadOn();
   const blade = p.holding === "axe" || p.holding === "axes" ? "axe" : "sword";
   const low = p.hp <= Math.max(1, p.maxHp * 0.25);
   const sm = useSmallScreen() && p.pad;
@@ -248,7 +260,7 @@ export function ItemCluster(p: Props) {
           touchState.swingHeld = false;
         }}
       >
-        <Btn color="green" size={sm ? "sm" : "lg"} icon={p.hasSword || blade === "axe" ? ICON[blade]! : ""} label={`B · ${p.hasSword || blade === "axe" ? NAME[blade] : "No blade"}`} keyName={p.pad ? undefined : "V"} dim={!p.hasSword && blade !== "axe"} />
+        <Btn color="green" size={sm ? "sm" : "lg"} icon={p.hasSword || blade === "axe" ? ICON[blade]! : ""} label={`${padOn ? "X" : "B"} · ${p.hasSword || blade === "axe" ? NAME[blade] : "No blade"}`} keyName={p.pad ? undefined : padOn ? "X" : "V"} dim={!p.hasSword && blade !== "axe"} />
       </Press>
       <Press on={p.pad} label={act ? `A · ${act}` : "A"} onDown={pressA} onUp={releaseA}>
       <div className="relative flex flex-col items-center">
@@ -264,12 +276,13 @@ export function ItemCluster(p: Props) {
           </span>
         </div>
         {low && !act ? <span className="absolute -bottom-1.5 rounded bg-[#120e0a]/90 px-1 text-[11px] font-semibold tabular text-[#f6f1e6]">{`${Math.ceil(p.hp)}/${p.maxHp}`}</span> : null}
-        {act && !p.pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-1 text-[11px] leading-tight font-semibold text-[#e8d48a]">F</span> : null}
+        {act && !p.pad && !padOn ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-1 text-[11px] leading-tight font-semibold text-[#e8d48a]">F</span> : null}
+        {padOn ? <span className="absolute -top-1 -left-1"><XboxGlyph name="A" /></span> : null}
       </div>
       </Press>
       {/* on touch the shield is the R button down by the thumb, so it doesn't repeat up here */}
       {/* Run 177 HUD_OOT: shield is R (steel), not a fourth yellow C — keeps the three yellow item buttons readable. */}
-      {p.hasShield && !p.pad ? <Btn color="steel" icon={ICON.shield!} label="R · Shield" keyName="R" /> : null}
+      {p.hasShield && !p.pad ? <Btn color="steel" icon={ICON.shield!} label={padOn ? "RT · Shield" : "R · Shield"} keyName={padOn ? "RT" : "R"} /> : null}
       <CDiamond pad={p.pad} count={p.count} ammo={p.ammo} sm={sm} />
       {p.riding ? (
         <div className="flex flex-col items-center" aria-label={`Carrots ${p.carrots} of 6`} data-cbtn="carrots">

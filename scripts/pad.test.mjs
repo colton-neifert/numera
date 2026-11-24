@@ -1,21 +1,28 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import {
+  PAD,
+  DEADZONE_MOVE,
+  WHEEL_HOLD_MS,
+  NAV_FIRST_MS,
+  NAV_REPEAT_MS,
+  radialDeadzone,
+  padMoveFromStick,
+  padLookFromStick,
+  emptySample,
+  freshHolds,
+  mapPadFrame,
+  xboxHint,
+} from "../src/game/padMap.ts";
 
-function radialDeadzone(x, y, dz = 0.18) {
-  const m = Math.hypot(x, y);
-  if (m < dz) return { x: 0, y: 0 };
-  const scale = ((m - dz) / (1 - dz)) / m;
-  return { x: x * scale, y: y * scale };
+function sample(buttons = {}, axes = [0, 0, 0, 0]) {
+  const pressed = [];
+  for (const [k, v] of Object.entries(buttons)) pressed[PAD[k]] = v;
+  return { connected: true, buttons: pressed, axes };
 }
 
-function padMoveFromStick(lx, ly) {
-  const s = radialDeadzone(lx, ly, 0.18);
-  return { steer: -s.x, throttle: -s.y };
-}
-
-function padLookFromStick(rx) {
-  const s = radialDeadzone(rx, 0, 0.22);
-  return -s.x;
+function types(tick) {
+  return tick.actions.map((a) => (a.dir ? `${a.type}:${a.dir}` : a.open != null ? `${a.type}:${a.open}` : a.type));
 }
 
 describe("xbox pad mapping", () => {
@@ -40,16 +47,131 @@ describe("xbox pad mapping", () => {
     assert.ok(m.throttle > 0.9, `throttle ${m.throttle}`);
   });
 
-  it("right stick right looks right (negative look, same as T)", () => {
-    const look = padLookFromStick(1);
-    assert.ok(look < -0.7, `look ${look}`);
+  it("right stick right looks right (negative lookX, same as T)", () => {
+    const look = padLookFromStick(1, 0);
+    assert.ok(look.lookX < -0.7, `lookX ${look.lookX}`);
+  });
+
+  it("right stick up looks up (positive lookY)", () => {
+    const look = padLookFromStick(0, -1);
+    assert.ok(look.lookY > 0.7, `lookY ${look.lookY}`);
+  });
+
+  it("right stick noise is deadzoned", () => {
+    const look = padLookFromStick(0.05, 0.05);
+    assert.equal(look.lookX, 0);
+    assert.equal(look.lookY, 0);
   });
 
   it("standard xbox button indices", () => {
-    const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9 };
     assert.equal(PAD.A, 0);
+    assert.equal(PAD.B, 1);
     assert.equal(PAD.X, 2);
+    assert.equal(PAD.Y, 3);
+    assert.equal(PAD.LB, 4);
     assert.equal(PAD.RB, 5);
+    assert.equal(PAD.LT, 6);
+    assert.equal(PAD.RT, 7);
     assert.equal(PAD.MENU, 9);
+    assert.equal(PAD.UP, 12);
+    assert.equal(PAD.DOWN, 13);
+    assert.equal(PAD.LEFT, 14);
+    assert.equal(PAD.RIGHT, 15);
+  });
+
+  it("field: A interacts, X attacks, B rolls, Y uses an item", () => {
+    const holds = freshHolds();
+    const prev = emptySample();
+    const curr = sample({ A: true, X: true, B: true, Y: true });
+    const tick = mapPadFrame(prev, curr, "field", 0, holds, false);
+    assert.deepEqual(new Set(types(tick)), new Set(["interact", "attack", "roll", "useItem"]));
+  });
+
+  it("field: LT targets and Start opens the menu", () => {
+    const tick = mapPadFrame(emptySample(), sample({ LT: true, MENU: true }), "field", 0, freshHolds(), false);
+    assert.ok(types(tick).includes("target"));
+    assert.ok(types(tick).includes("menu"));
+  });
+
+  it("field: RT edges shield and LS edges sprint", () => {
+    const holds = freshHolds();
+    const down = mapPadFrame(emptySample(), sample({ RT: true, LS: true }), "field", 0, holds, false);
+    assert.ok(down.actions.some((a) => a.type === "shield" && a.held));
+    assert.ok(down.actions.some((a) => a.type === "sprint" && a.held));
+    const up = mapPadFrame(sample({ RT: true, LS: true }), sample({}), "field", 16, holds, false);
+    assert.ok(up.actions.some((a) => a.type === "shield" && !a.held));
+    assert.ok(up.actions.some((a) => a.type === "sprint" && !a.held));
+  });
+
+  it("LB/RB tap cycles items, hold opens the wheel", () => {
+    const holds = freshHolds();
+    const t0 = mapPadFrame(emptySample(), sample({ RB: true }), "field", 0, holds, false);
+    assert.equal(t0.actions.length, 0);
+    const tTap = mapPadFrame(sample({ RB: true }), sample({}), "field", 120, holds, false);
+    assert.deepEqual(types(tTap), ["cycleItem:1"]);
+    assert.equal(tTap.actions[0].dir, 1);
+
+    const h2 = freshHolds();
+    mapPadFrame(emptySample(), sample({ LB: true }), "field", 0, h2, false);
+    const held = mapPadFrame(sample({ LB: true }), sample({ LB: true }), "field", WHEEL_HOLD_MS + 10, h2, false);
+    assert.deepEqual(types(held), ["wheel:true"]);
+  });
+
+  it("menu: D-pad and left stick navigate, A confirms, B goes back, Start closes", () => {
+    const holds = freshHolds();
+    const dpad = mapPadFrame(emptySample(), sample({ DOWN: true, A: true, B: true, MENU: true }), "menu", 0, holds, false);
+    const set = new Set(types(dpad));
+    assert.ok(set.has("nav:down"));
+    assert.ok(set.has("confirm"));
+    assert.ok(set.has("back"));
+    assert.ok(set.has("menu"));
+
+    const h2 = freshHolds();
+    const stick = mapPadFrame(emptySample(), sample({}, [0.9, 0, 0, 0]), "menu", 0, h2, false);
+    // +steer is left (stick right is negative steer... wait: padMoveFromStick(0.9, 0) is steer: -0.9, so right)
+    // navDirFrom: steer > 0.55 is left, steer < -0.55 is right.
+    assert.deepEqual(types(stick), ["nav:right"]);
+  });
+
+  it("menu: held D-pad repeats after a delay, not every frame", () => {
+    const holds = freshHolds();
+    const down = sample({ DOWN: true });
+    const first = mapPadFrame(emptySample(), down, "menu", 0, holds, false);
+    assert.deepEqual(types(first), ["nav:down"]);
+    const mid = mapPadFrame(down, down, "menu", 100, holds, false);
+    assert.deepEqual(types(mid), []);
+    const again = mapPadFrame(down, down, "menu", NAV_FIRST_MS + NAV_REPEAT_MS, holds, false);
+    assert.deepEqual(types(again), ["nav:down"]);
+    const tooSoon = mapPadFrame(down, down, "menu", NAV_FIRST_MS + NAV_REPEAT_MS + 20, holds, false);
+    assert.deepEqual(types(tooSoon), []);
+  });
+
+  it("menu mode does not fire jump, attack, or roll", () => {
+    const tick = mapPadFrame(emptySample(), sample({ A: true, X: true, B: true, Y: true }), "menu", 0, freshHolds(), false);
+    const t = types(tick);
+    assert.ok(!t.includes("interact"));
+    assert.ok(!t.includes("attack"));
+    assert.ok(!t.includes("roll"));
+    assert.ok(!t.includes("useItem"));
+    assert.ok(t.includes("confirm"));
+    assert.ok(t.includes("back"));
+  });
+
+  it("a disconnected pad yields no movement", () => {
+    const tick = mapPadFrame(emptySample(), emptySample(), "field", 0, freshHolds(), false);
+    assert.equal(tick.move.steer, 0);
+    assert.equal(tick.move.throttle, 0);
+    assert.equal(tick.used, false);
+  });
+
+  it("xboxHint rewrites keyboard prompts", () => {
+    assert.equal(xboxHint("Hit F to talk"), "Press A to talk");
+    assert.equal(xboxHint("press V"), "press X");
+    assert.match(xboxHint("W / S or up / down · A or Space to pick"), /D-pad/);
+    assert.match(xboxHint("Hold R"), /RT/);
+  });
+
+  it("DEADZONE_MOVE is the documented 0.18", () => {
+    assert.equal(DEADZONE_MOVE, 0.18);
   });
 });

@@ -5,7 +5,7 @@
  * This replaced the separate Look, Throw, Listen, Slide and Sheath buttons.
  */
 import { actionLabel } from "./actionLabel";
-import { queueRoll, queueSheathe, queueTalk, queueThrow, touchState } from "./input";
+import { queueJump, queueRoll, queueSheathe, queueTalk, queueThrow, touchState } from "./input";
 import { live } from "./world3d/live";
 import { useGame } from "./store";
 import { worldToRoom, treasureNear, TREASURE_REALM } from "./world3d/lakeTreasure";
@@ -49,4 +49,18 @@ export function pressA() {
 
 export function releaseA() {
   touchState.talkHeld = false;
+}
+
+/** Xbox A in the field: interact when there is something to do, otherwise jump. B is the roll. */
+export function pressPadA() {
+  const k = aKind().kind;
+  if (k === "throw") queueThrow();
+  else if (k === "listen") touchState.listenQueued = true;
+  else if (k === "sheathe") queueSheathe();
+  else if (k === "act") {
+    touchState.talkHeld = true;
+    queueTalk();
+  } else {
+    queueJump();
+  }
 }

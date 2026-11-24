@@ -7,6 +7,7 @@ import { useGame } from "../store";
 import type { MathProblem } from "../types";
 import { live } from "../world3d/live";
 import { puffAt } from "../world3d/fx";
+import { isGamepadActive } from "../padState";
 
 export function FightOverlay() {
   const combat = useGame((s) => s.combat);
@@ -32,7 +33,8 @@ export function FightOverlay() {
   const solving = Boolean(doorQuiz) || combat?.phase === "solve";
   const triesLeft = doorQuiz?.tries ?? combat?.triesLeft ?? 2;
 
-  const pad = typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
+  const touchPad = typeof window !== "undefined" && (window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
+  const pad = touchPad || isGamepadActive();
 
   useEffect(() => {
     const key = doorQuiz ? `door-${doorQuiz.kind}-${doorQuiz.houseId}-${doorQuiz.need ?? 1}` : combat?.phase === "solve" ? "combat-solve" : "boot";

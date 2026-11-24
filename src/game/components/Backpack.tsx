@@ -10,6 +10,7 @@ import { ValeMap, HeartGain } from "./Hud";
 import { MixBox } from "./MixBox";
 import { spawnOnField } from "../world3d/field";
 import { isPad, moveAxes } from "../input";
+import { SettingsPanel } from "./SettingsPanel";
 import { ItemArt } from "./ItemArt";
 import { PackHero } from "./PackHero";
 import { playerMaxHp } from "../content";
@@ -826,6 +827,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
             className="min-h-14 min-w-28 rounded-xl border-2 border-[#8a6a38] px-6 text-lg font-semibold text-[#d8c8a8]"
             style={{ background: "#1a1410" }}
             onPointerDown={onClose}
+            data-pad-back="1"
           >
             Back
           </button>
@@ -940,6 +942,9 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           >
             Stuck? Return to a safe spot
           </button>
+          <div className="mt-3">
+            <SettingsPanel />
+          </div>
         </div>
       </div>
     </div>

@@ -4,6 +4,17 @@ import { sfx, startOcarina, stopOcarina, setMusicDuck } from "./audio";
 import { useGame } from "./store";
 import { NOTE_FREQ, NOTE_LETTER, peekSong, completeSong, pushNote } from "./songs";
 import { lessonNote } from "./songLesson";
+import { pressPadA } from "./aButton";
+import { cSlots, pressC } from "./cButtons";
+import { xboxHint, type PadAction } from "./padMap";
+import {
+  currentPadMode,
+  isGamepadActive,
+  selectedCIndex,
+  setSelectedC,
+  setWheelOpen,
+  tickPad,
+} from "./padState";
 
 /** Run 55: invalid-action feedback. A key for an item you haven't found yet gives a dull "nope" (at most every
  *  0.4 s) and a one-line hint (the whisper slot shows each line at most once per 30 s), instead of nothing. */
@@ -24,6 +35,7 @@ export function isPad(): boolean {
 }
 
 export function padHint(s: string) {
+  if (isGamepadActive()) return xboxHint(s);
   if (!isPad()) return s;
   return s
     .replace(/Hit F to /g, "")
@@ -206,37 +218,66 @@ function movingNow() {
 }
 
 /**
- * Gamepad (Brief 8): standard mapping. Left stick moves, right stick turns the camera, A jump, B sword,
- * X action (talk/open/read), Y cycles the Z-target, LB/LT lock-on (Z), RB/RT shield. Polled from moveAxes
- * (once per frame); presses are edge-detected and feed the same queues as keyboard and touch.
+ * Xbox / standard Gamepad: left stick moves, right stick looks (yaw and pitch),
+ * A jumps or interacts, X attacks, B rolls, Y uses an item, LB/RB cycle or open
+ * the weapon wheel, LT targets, Start opens the menu. Polled from moveAxes and
+ * from PadFocusHost (so menus still work while the canvas is paused).
  */
-const padPrev: boolean[] = [];
-let padX = 0;
-let padY = 0;
-function pollPad() {
-  padX = 0;
-  padY = 0;
-  const pads = typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : [];
-  const gp = Array.from(pads ?? []).find((p) => p && p.connected && p.mapping === "standard");
-  if (!gp) return;
-  const dz = (v: number) => (Math.abs(v) < 0.18 ? 0 : v);
-  padX = dz(gp.axes[0] ?? 0);
-  padY = dz(gp.axes[1] ?? 0);
-  lookDrag.x -= dz(gp.axes[2] ?? 0) * 0.045;
-  const b = (i: number) => Boolean(gp.buttons[i]?.pressed);
-  const edge = (i: number) => b(i) && !padPrev[i];
-  if (edge(0)) queueJump();
-  if (edge(1)) queueSwing();
-  if (edge(2)) queueTalk();
-  if (edge(3) && live.lock) queueTargetNext();
-  if (edge(4) || edge(6)) queueTarget();
-  const shield = b(5) || b(7);
-  if (shield !== Boolean(padPrev[5] || padPrev[7])) touchState.shieldHeld = shield;
-  for (let i = 0; i < gp.buttons.length; i++) padPrev[i] = b(i);
+let fieldPadAt = -1;
+
+function cyclePadItem(dir: 1 | -1) {
+  const slots = cSlots(useGame.getState());
+  const filled = slots.map((s, i) => (s ? i : -1)).filter((i) => i >= 0);
+  if (!filled.length) return;
+  const cur = filled.includes(selectedCIndex()) ? selectedCIndex() : filled[0]!;
+  const next = filled[(filled.indexOf(cur) + dir + filled.length) % filled.length]!;
+  setSelectedC(next);
 }
 
+function useSelectedPadItem() {
+  const slots = cSlots(useGame.getState());
+  let i = selectedCIndex();
+  if (i < 0 || !slots[i]) i = slots.findIndex(Boolean);
+  if (i < 0) return;
+  setSelectedC(i);
+  pressC(i);
+}
+
+export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: number; lookY: number } }, now: number) {
+  if (now === fieldPadAt) return;
+  fieldPadAt = now;
+  lookDrag.x += tick.look.lookX * 0.045;
+  lookDrag.y += tick.look.lookY * 0.028;
+  for (const a of tick.actions) {
+    if (a.type === "interact") pressPadA();
+    else if (a.type === "roll") queueRoll();
+    else if (a.type === "attack") {
+      if (a.held) {
+        queueSwing();
+        touchState.swingHeld = true;
+      } else touchState.swingHeld = false;
+    } else if (a.type === "useItem") useSelectedPadItem();
+    else if (a.type === "cycleItem") cyclePadItem(a.dir);
+    else if (a.type === "wheel") setWheelOpen(a.open);
+    else if (a.type === "target") queueTarget();
+    else if (a.type === "menu") live.wantPause = true;
+    else if (a.type === "shield") touchState.shieldHeld = a.held;
+    else if (a.type === "sprint") touchState.sprintHeld = a.held;
+    else if (a.type === "camAlign") {
+      touchState.camAlignQueued = true;
+      sfx.select();
+    }
+  }
+}
+
+export { isGamepadActive };
+
 export function moveAxes(): { steer: number; throttle: number } {
-  pollPad();
+  const mode = currentPadMode();
+  const now = typeof performance !== "undefined" ? performance.now() : 0;
+  const tick = tickPad(mode, now);
+  if (mode === "field") applyFieldPad(tick, now);
+  else if (live.bazaar) touchState.stickX = -tick.move.steer;
   let steer = 0;
   let throttle = 0;
   if (isHeld("KeyA") || isHeld("ArrowLeft") || touchState.left) steer += 1;
@@ -244,16 +285,14 @@ export function moveAxes(): { steer: number; throttle: number } {
   if (isHeld("KeyW") || isHeld("ArrowUp") || touchState.forward) throttle += 1;
   if (isHeld("KeyS") || isHeld("ArrowDown") || touchState.back) throttle -= 1;
   const mag = Math.hypot(touchState.stickX, touchState.stickY);
-  if (mag > 0.1) {
+  if (mag > 0.1 && !live.bazaar) {
     const n = Math.min(1, mag);
     steer -= (touchState.stickX / mag) * n;
     throttle += (-touchState.stickY / mag) * n;
   }
-  const pm = Math.hypot(padX, padY);
-  if (pm > 0) {
-    const n = Math.min(1, pm);
-    steer -= (padX / pm) * n;
-    throttle += (-padY / pm) * n;
+  if (mode === "field") {
+    steer += tick.move.steer;
+    throttle += tick.move.throttle;
   }
   if (steer > 1) steer = 1;
   if (steer < -1) steer = -1;

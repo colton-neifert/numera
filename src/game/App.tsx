@@ -17,6 +17,7 @@ import { writeActive, startNew, loadSlot, enterSavedPlace } from "./saves";
 import { useGame } from "./store";
 import { MysteryBoot } from "./world3d/mysteryLayer";
 import { live } from "./world3d/live";
+import { PadFocusHost } from "./components/PadFocusHost";
 
 const CLOUD_PULL = false as boolean;
 
@@ -286,6 +287,7 @@ export function GameApp() {
       {screen === "hub" && <HubScreen />}
       {screen === "overworld" && <OverworldScreen />}
       {screen === "gameover" && <GameOverScreen />}
+      <PadFocusHost />
     </div>
   );
 }

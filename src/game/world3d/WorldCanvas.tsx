@@ -273,7 +273,8 @@ import { AlivePlay, collideAlive } from "./alivePlay";
 import { LushRender } from "./lush/post";
 import { LowPolyClouds, LushSky } from "./lush/sky";
 import { GEM_TINTS, LushGem } from "./lush/gems";
-import { atmo, gfxLevel } from "./lush/atmo";
+import { atmo, gfxLevel, qualitySettings } from "./lush/atmo";
+import { getQuality, noteFpsSample, subscribeQuality } from "../quality";
 import { sampleH } from "./lush/grid";
 import { Near } from "./nearMount";
 import { GeoSweep } from "./geoSweep";
@@ -1840,7 +1841,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       sun.current.target.updateMatrixWorld();
       sun.current.castShadow = hi;
       if (hi) {
-        const res = 512;
+        const res = qualitySettings().shadowMapSize;
         if (sun.current.shadow.mapSize.x !== res) {
           sun.current.shadow.mapSize.set(res, res);
           sun.current.shadow.map?.dispose();
@@ -1978,8 +1979,8 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         intensity={1.62}
         color="#ffb060"
         castShadow={false}
-        shadow-mapSize-width={512}
-        shadow-mapSize-height={512}
+        shadow-mapSize-width={qualitySettings().shadowMapSize}
+        shadow-mapSize-height={qualitySettings().shadowMapSize}
         shadow-camera-near={4}
         shadow-camera-far={90}
         shadow-camera-left={-28}
@@ -7491,6 +7492,23 @@ function WorldScene({
 
 const WorldSceneMemo = memo(WorldScene);
 
+
+function QualityFpsProbe() {
+  const acc = useRef({ t: 0, n: 0 });
+  useFrame((_, dt) => {
+    const fps = dt > 0 ? 1 / dt : 0;
+    if (fps <= 0) return;
+    acc.current.t += dt;
+    acc.current.n++;
+    if (acc.current.t >= 0.5) {
+      noteFpsSample(acc.current.n / acc.current.t);
+      acc.current.t = 0;
+      acc.current.n = 0;
+    }
+  });
+  return null;
+}
+
 export function WorldCanvas({
   worldId,
   defeated,
@@ -7511,6 +7529,9 @@ export function WorldCanvas({
   // the quality at mount (villager list, tree LOD, terrain, lights, zip line, fx, shadows) built its Low version on
   // High. The scene now mounts only once the quality is known.
   const [gfxReady, setGfxReady] = useState(false);
+  const [tier, setTier] = useState(() => getQuality());
+  useEffect(() => subscribeQuality((q) => setTier(q)), []);
+  const qs = qualitySettings();
   // Run 148 GROUND_FLAG: set the dungeon flag before the scene mounts. It used to flip only in the spawn effect,
   // after every prop had already read heightAt() with the previous world's ground, so on a direct entry plates,
   // pads, traps, chests, reeds and graves in every temple floated 2-16 m up (and meadow props sank on the way out).
@@ -7532,15 +7553,16 @@ export function WorldCanvas({
   );
   return (
     <Canvas
+      key={`gfx-${tier}`}
       className={`h-full w-full ${paused ? "pointer-events-none" : ""}`}
       shadows={false}
-      camera={{ fov: 50, near: 0.2, far: 2600, position: [14, 8, -48] }}
-      dpr={1}
+      camera={{ fov: 50, near: 0.2, far: qs.drawDistance, position: [14, 8, -48] }}
+      dpr={qs.pixelRatio}
       gl={{
-        antialias: false,
+        antialias: qs.antialias,
         alpha: false,
         preserveDrawingBuffer: false,
-        powerPreference: "default",
+        powerPreference: tier === "high" ? "high-performance" : "default",
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.08,
       }}
@@ -7549,15 +7571,18 @@ export function WorldCanvas({
         if (import.meta.env.DEV) (window as unknown as { __three?: unknown }).__three = state;
         const hi = gfxLevel(gl) === "high";
         live.quality = hi ? "high" : "low";
+        const s = qualitySettings();
         gl.shadowMap.enabled = hi;
         gl.shadowMap.type = hi ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
         gl.outputColorSpace = THREE.SRGBColorSpace;
         if (!hi) gl.toneMapping = THREE.NoToneMapping;
-        state.setDpr(hi ? 1 : 0.5);
+        state.setDpr(s.pixelRatio);
         if (import.meta.env.DEV) (window as unknown as { __gfx?: string }).__gfx = live.quality;
+        if (getQuality() !== tier) setTier(getQuality());
         setGfxReady(true);
       }}
     >
+      {gfxReady ? <QualityFpsProbe /> : null}
       {gfxReady ? <WorldSceneMemo
         worldId={worldId}
         defeated={defeated}

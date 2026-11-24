@@ -1705,6 +1705,9 @@ export function OverworldScreen() {
                       🐎 Call horse
                     </button>
                   ) : null}
+                  <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); (window as unknown as { __openQuality?: () => void }).__openQuality?.(); }}>
+                    ⚙️ Settings
+                  </button>
                 </div>
               ) : null}
             </div>

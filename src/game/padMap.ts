@@ -1,0 +1,260 @@
+/**
+ * Xbox / standard Gamepad mapping (pure). Left stick moves, right stick looks,
+ * A jumps or interacts, X attacks, B backs or rolls, Y uses an item,
+ * LB/RB cycle or open the weapon wheel, LT targets, Start opens the menu,
+ * D-pad navigates menus. Radial deadzone. No DOM.
+ */
+export const PAD = {
+  A: 0,
+  B: 1,
+  X: 2,
+  Y: 3,
+  LB: 4,
+  RB: 5,
+  LT: 6,
+  RT: 7,
+  VIEW: 8,
+  MENU: 9,
+  LS: 10,
+  RS: 11,
+  UP: 12,
+  DOWN: 13,
+  LEFT: 14,
+  RIGHT: 15,
+} as const;
+
+export const DEADZONE_MOVE = 0.18;
+export const DEADZONE_LOOK = 0.22;
+export const WHEEL_HOLD_MS = 280;
+export const NAV_REPEAT_MS = 140;
+export const NAV_FIRST_MS = 280;
+
+export type PadMode = "field" | "menu";
+export type NavDir = "up" | "down" | "left" | "right";
+
+export type PadAction =
+  | { type: "jump" }
+  | { type: "interact" }
+  | { type: "attack"; held: boolean }
+  | { type: "roll" }
+  | { type: "back" }
+  | { type: "useItem" }
+  | { type: "cycleItem"; dir: 1 | -1 }
+  | { type: "wheel"; open: boolean }
+  | { type: "target" }
+  | { type: "menu" }
+  | { type: "nav"; dir: NavDir }
+  | { type: "confirm" }
+  | { type: "shield"; held: boolean }
+  | { type: "sprint"; held: boolean }
+  | { type: "camAlign" };
+
+export type PadButtons = { pressed: boolean[] };
+export type PadSample = {
+  connected: boolean;
+  buttons: boolean[];
+  axes: number[];
+};
+
+export function radialDeadzone(x: number, y: number, dz = DEADZONE_MOVE): { x: number; y: number } {
+  const m = Math.hypot(x, y);
+  if (m < dz) return { x: 0, y: 0 };
+  const scale = (m - dz) / (1 - dz) / m;
+  return { x: x * scale, y: y * scale };
+}
+
+/** Left stick: +steer is left (same as A), +throttle is forward (same as W). */
+export function padMoveFromStick(lx: number, ly: number, dz = DEADZONE_MOVE): { steer: number; throttle: number } {
+  const s = radialDeadzone(lx, ly, dz);
+  return { steer: -s.x, throttle: -s.y };
+}
+
+/** Right stick: +lookX is look left, +lookY is look up. */
+export function padLookFromStick(rx: number, ry: number, dz = DEADZONE_LOOK): { lookX: number; lookY: number } {
+  const s = radialDeadzone(rx, ry, dz);
+  return { lookX: s.x === 0 ? 0 : -s.x, lookY: s.y === 0 ? 0 : -s.y };
+}
+
+export function btn(sample: PadSample, i: number): boolean {
+  return Boolean(sample.buttons[i]);
+}
+
+export function edge(prev: PadSample, curr: PadSample, i: number): boolean {
+  return btn(curr, i) && !btn(prev, i);
+}
+
+export function released(prev: PadSample, curr: PadSample, i: number): boolean {
+  return !btn(curr, i) && btn(prev, i);
+}
+
+export function emptySample(): PadSample {
+  return { connected: false, buttons: [], axes: [0, 0, 0, 0] };
+}
+
+export type PadTick = {
+  actions: PadAction[];
+  move: { steer: number; throttle: number };
+  look: { lookX: number; lookY: number };
+  used: boolean;
+};
+
+export type BumperHold = { lb: number; rb: number; navAt: number; navStart: number; navDir: NavDir | null };
+
+export function freshHolds(): BumperHold {
+  return { lb: -1, rb: -1, navAt: 0, navStart: 0, navDir: null };
+}
+
+/**
+ * Map one frame of a standard-mapping pad into actions. `now` is ms (performance.now).
+ * Bumper holds: a short tap cycles items; holding past WHEEL_HOLD_MS opens the wheel.
+ */
+export function mapPadFrame(
+  prev: PadSample,
+  curr: PadSample,
+  mode: PadMode,
+  now: number,
+  holds: BumperHold,
+  wheelOpen: boolean,
+): PadTick {
+  const actions: PadAction[] = [];
+  const unused: PadTick = { actions, move: { steer: 0, throttle: 0 }, look: { lookX: 0, lookY: 0 }, used: false };
+  if (!curr.connected) {
+    holds.lb = -1;
+    holds.rb = -1;
+    holds.navDir = null;
+    return unused;
+  }
+
+  const ax = curr.axes;
+  const move = padMoveFromStick(ax[0] ?? 0, ax[1] ?? 0);
+  const look = padLookFromStick(ax[2] ?? 0, ax[3] ?? 0);
+  const stickUsed = Math.hypot(move.steer, move.throttle) > 0 || Math.hypot(look.lookX, look.lookY) > 0;
+  const anyBtn = curr.buttons.some(Boolean);
+  const used = stickUsed || anyBtn || prev.buttons.some(Boolean);
+
+  if (mode === "menu") {
+    const dir = navDirFrom(curr, move);
+    if (dir) {
+      if (holds.navDir !== dir) {
+        holds.navDir = dir;
+        holds.navStart = now;
+        holds.navAt = now;
+        actions.push({ type: "nav", dir });
+      } else if (now - holds.navStart >= NAV_FIRST_MS && now - holds.navAt >= NAV_REPEAT_MS) {
+        holds.navAt = now;
+        actions.push({ type: "nav", dir });
+      }
+    } else {
+      holds.navDir = null;
+    }
+    if (edge(prev, curr, PAD.A) || edge(prev, curr, PAD.X)) actions.push({ type: "confirm" });
+    if (edge(prev, curr, PAD.B)) actions.push({ type: "back" });
+    if (edge(prev, curr, PAD.MENU)) actions.push({ type: "menu" });
+    // Close the wheel if it was left open.
+    if (wheelOpen && (released(prev, curr, PAD.LB) || released(prev, curr, PAD.RB) || edge(prev, curr, PAD.B))) {
+      actions.push({ type: "wheel", open: false });
+    }
+    return { actions, move, look: { lookX: 0, lookY: 0 }, used };
+  }
+
+  // Field.
+  if (edge(prev, curr, PAD.A)) actions.push({ type: "interact" }); // caller turns this into jump-or-interact
+  if (edge(prev, curr, PAD.B)) actions.push({ type: "roll" });
+  if (edge(prev, curr, PAD.X)) actions.push({ type: "attack", held: true });
+  if (released(prev, curr, PAD.X)) actions.push({ type: "attack", held: false });
+  if (edge(prev, curr, PAD.Y)) actions.push({ type: "useItem" });
+  if (edge(prev, curr, PAD.LT)) actions.push({ type: "target" });
+  if (edge(prev, curr, PAD.MENU)) actions.push({ type: "menu" });
+  if (edge(prev, curr, PAD.VIEW)) actions.push({ type: "camAlign" });
+
+  const shield = btn(curr, PAD.RT);
+  if (shield !== btn(prev, PAD.RT)) actions.push({ type: "shield", held: shield });
+
+  const sprint = btn(curr, PAD.LS);
+  if (sprint !== btn(prev, PAD.LS)) actions.push({ type: "sprint", held: sprint });
+
+  // LB / RB: hold opens the wheel, tap cycles.
+  const bump = (i: number, key: "lb" | "rb", dir: 1 | -1) => {
+    if (edge(prev, curr, i)) holds[key] = now;
+    if (btn(curr, i) && holds[key] >= 0 && !wheelOpen && now - holds[key] >= WHEEL_HOLD_MS) {
+      actions.push({ type: "wheel", open: true });
+      holds[key] = -1;
+    }
+    if (released(prev, curr, i)) {
+      if (wheelOpen) actions.push({ type: "wheel", open: false });
+      else if (holds[key] >= 0 && now - holds[key] < WHEEL_HOLD_MS) actions.push({ type: "cycleItem", dir });
+      holds[key] = -1;
+    }
+  };
+  bump(PAD.LB, "lb", -1);
+  bump(PAD.RB, "rb", 1);
+
+  return { actions, move, look, used };
+}
+
+function navDirFrom(curr: PadSample, move: { steer: number; throttle: number }): NavDir | null {
+  if (btn(curr, PAD.UP)) return "up";
+  if (btn(curr, PAD.DOWN)) return "down";
+  if (btn(curr, PAD.LEFT)) return "left";
+  if (btn(curr, PAD.RIGHT)) return "right";
+  const STEER = 0.55;
+  if (move.throttle > STEER) return "up";
+  if (move.throttle < -STEER) return "down";
+  if (move.steer > STEER) return "left";
+  if (move.steer < -STEER) return "right";
+  return null;
+}
+
+/** Human-readable Xbox prompt for a keyboard-oriented hint line. */
+export function xboxHint(s: string): string {
+  return s
+    .replace(/Hit F to /g, "Press A to ")
+    .replace(/Hit F — /g, "Press A — ")
+    .replace(/Hit F\.?/g, "Press A")
+    .replace(/ · F\b/g, " · A")
+    .replace(/press F/gi, "press A")
+    .replace(/Press F/g, "Press A")
+    .replace(/Hold F/g, "Hold A")
+    .replace(/Let go of F/g, "Let go of A")
+    .replace(/O · /g, "")
+    .replace(/H to /g, "")
+    .replace(/ · Space jump/g, " · A jump")
+    .replace(/Hold Space/g, "Hold A")
+    .replace(/Slide gallop/g, "Hold LS")
+    .replace(/Hit Q to listen\.?/g, "Press A to listen.")
+    .replace(/Hold F to go under/g, "Hold A to go under")
+    .replace(/\b(press|Press|Hit|hit) V\b/g, (m) => (m[0] === m[0]!.toUpperCase() ? "Press X" : "press X"))
+    .replace(/\bHold V\b/g, "Hold X")
+    .replace(/\bV slashes\b/g, "X slashes")
+    .replace(/\b(press|Press) B\b/g, (m) => (m[0] === "P" ? "Press X" : "press X"))
+    .replace(/\bHold B\b/g, "Hold X")
+    .replace(/\bB swings\b/g, "X swings")
+    .replace(/\bHold R\b/g, "Hold RT")
+    .replace(/\bR holds your shield\b/g, "RT holds your shield")
+    .replace(/A S D F G H · O away/g, "Y for the flute · B away")
+    .replace(/W \/ S or up \/ down · A or Space to pick/g, "D-pad up / down · A to pick")
+    .replace(/W \/ S or 1-\d+ · A or Space to pick/g, "D-pad up / down · A to pick")
+    .replace(/Left \/ right or click to look\. The gold ring is the one you’re on\./g, "D-pad left / right · A to look. The gold ring is the one you’re on.")
+    .replace(/H or F to look at the menu/g, "Press A to look at the menu")
+    .replace(/Tap Yes or No/g, "D-pad · A to pick")
+    .replace(/Tap an answer/g, "D-pad · A to pick")
+    .replace(/Tap a ware to look at it\./g, "D-pad left / right · A to look.")
+    .replace(/Tap Menu\. Prove it first\./g, "Press Start. Prove it first.")
+    .replace(/Tap the notes · Song away/g, "Y for the flute · B away")
+    .replace(/Type the answer/g, "D-pad the numbers · A to prove")
+    .replace(/Tap numbers/g, "D-pad the numbers");
+}
+
+export const XBOX_LABEL: Record<string, string> = {
+  jump: "A",
+  interact: "A",
+  attack: "X",
+  roll: "B",
+  back: "B",
+  item: "Y",
+  target: "LT",
+  menu: "Start",
+  shield: "RT",
+  sprint: "LS",
+  wheel: "LB / RB",
+};

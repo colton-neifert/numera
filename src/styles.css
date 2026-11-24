@@ -1196,3 +1196,13 @@ body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }
   text-shadow: 0 1px 0 #5a4010, 0 1px 4px rgb(0 0 0 / 0.6);
 }
 .pack-count .collect-slash { font-size: 0.9em; }
+
+
+/* Visible focus ring for Xbox / standard gamepad menu navigation. */
+[data-pad-focused="true"] {
+  outline: 3px solid #7acbff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #0b1a2a, 0 0 14px rgba(80, 180, 255, 0.75);
+  position: relative;
+  z-index: 1;
+}
