@@ -31,10 +31,15 @@ const FRAG_HEAD = /* glsl */ `
 const FRAG_NIGHT = /* glsl */ `
   if (uDusk > 0.35 && d.y > 0.22) {
     float night = smoothstep(0.35, 0.82, uDusk);
-    vec2 sp = vec2(atan(d.z, d.x), asin(clamp(d.y, -1.0, 1.0))) * vec2(36.0, 22.0);
-    float h = hash(floor(sp));
+    // Run 278: each star is a small soft point inside its cell (it used to fill the whole cell, which read as
+    // pale see-through rectangles in the dusk sky).
+    vec2 sp = vec2(atan(d.z, d.x), asin(clamp(d.y, -1.0, 1.0))) * vec2(180.0, 110.0);
+    vec2 cell = floor(sp);
+    float h = hash(cell);
+    vec2 ctr = vec2(0.3) + 0.4 * vec2(hash(cell + 17.3), hash(cell + 41.9));
+    float pt = smoothstep(0.11, 0.0, length(fract(sp) - ctr));
     float tw = 0.55 + 0.45 * hash(vec2(h, floor(uTime * 2.2 + h * 9.0)));
-    float star = smoothstep(0.994, 0.9992, h) * tw * night * smoothstep(0.22, 0.4, d.y);
+    float star = smoothstep(0.985, 0.996, h) * pt * tw * night * smoothstep(0.22, 0.4, d.y);
     sky += vec3(0.9, 0.94, 1.0) * star * 0.7;
     vec3 moonDir = normalize(vec3(0.42, 0.72, -0.48));
     float md = max(dot(d, moonDir), 0.0);
