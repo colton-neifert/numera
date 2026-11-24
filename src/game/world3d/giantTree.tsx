@@ -5,9 +5,10 @@ import * as THREE from "three";
 import { brookBedY, heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { pondDisc, waterMaterial } from "./lush/water";
 import { LushTree, treeMaterial } from "./lush/trees";
 import { LEAF, REG, crownMasses, curve, finish, leafCrown, newBuf, tube } from "./lush/treeKit";
-import { seeded } from "./lush/grid";
+import { addBareDisc, seeded } from "./lush/grid";
 import { rockGeo, rockSolidMaterial } from "./rockMat";
 import { useGame } from "../store";
 import { sfx } from "../audio";
@@ -255,10 +256,7 @@ function ValleyBowl() {
         <circleGeometry args={[16, 20]} />
         {lamb("#6a9a48")}
       </mesh>
-      <mesh position={[VALLEY.x + 4, y + 0.08, VALLEY.z + 2]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[4.2, 16]} />
-        {lamb("#3a88b0")}
-      </mesh>
+      <mesh geometry={valleyPond()} material={waterMaterial("calm")} position={[VALLEY.x + 4, y + 0.08, VALLEY.z + 2]} />
       {/* the valley stone (its cache is a quest trigger by position) */}
       <mesh geometry={rockGeo(1, 4)} material={rockSolidMaterial("#cfc6b8", 0.09, 1.0)} position={[VALLEY.x - 6, y + 1.3, VALLEY.z + 4]} scale={[0.75, 1.75, 0.55]} castShadow receiveShadow />
       <Deer />
@@ -349,15 +347,19 @@ function ForestLane() {
         );
       })}
       {/* Run 140: the brook follows the valley floor (it was one flat 46 m plane at the centre's height: ~2 m in the air at one end, buried at the other). */}
-      <mesh geometry={brookGeo()} position={[270, 0, 50]}>
-        {lamb("#2a6aaa")}
-      </mesh>
+      {/* Look pass 3f: real river water (turquoise depth, clear shallow banks, soft ripples), not a flat blue strip. */}
+      <mesh geometry={brookGeo()} material={waterMaterial("river")} position={[270, 0, 50]} />
       {/* a fallen log over the brook (was a plank box) */}
       <mesh geometry={logGeo()} material={treeMaterial()} position={[270, brookY(0) + 0.14, 50]} castShadow receiveShadow />
     </group>
   );
 }
 
+let pond: THREE.BufferGeometry | null = null;
+addBareDisc(VALLEY.x + 4, VALLEY.z + 2, 4.9);
+function valleyPond() {
+  return (pond ??= pondDisc(4.2, 3.6, (a) => 1 + 0.12 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5)));
+}
 let brook: THREE.BufferGeometry | null = null;
 /** Brook surface t metres along it: 0.2 m over its carved bed (field.ts brookChannel). */
 function brookY(t: number) {
@@ -365,7 +367,12 @@ function brookY(t: number) {
 }
 function brookGeo() {
   if (brook) return brook;
-  const g = new THREE.PlaneGeometry(46, 3.0, 23, 1);
+  const g = new THREE.PlaneGeometry(46, 3.4, 46, 6);
+  // aEdge: 0 mid-stream, 1 at the banks (the water shader goes deep turquoise in the middle, clear at the edge).
+  const uv = g.attributes.uv;
+  const edge = new Float32Array(uv.count);
+  for (let i = 0; i < uv.count; i++) edge[i] = Math.pow(Math.abs(uv.getY(i) - 0.5) * 2, 1.4);
+  g.setAttribute("aEdge", new THREE.BufferAttribute(edge, 1));
   g.rotateZ(0.12);
   g.rotateX(-Math.PI / 2);
   const pos = g.attributes.position;

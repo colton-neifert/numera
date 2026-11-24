@@ -101,6 +101,11 @@ export function landMul(x: number, z: number, out: [number, number, number]) {
 
 let bare: { x: number; z: number; hx: number; hz: number }[] | null = null;
 /** Footprints registered by the scene (houses etc.) where nothing grows. */
+/** Look pass 3f: small round no-grass spots (little ponds drawn by their own scene files). */
+const bareDiscs: { x: number; z: number; r: number }[] = [];
+export function addBareDisc(x: number, z: number, r: number) {
+  bareDiscs.push({ x, z, r });
+}
 export function setBareBoxes(list: { x: number; z: number; hx: number; hz: number }[]) {
   bare = list;
   gCache.clear();
@@ -213,6 +218,7 @@ export function grassBlock(x: number, z: number) {
   const ws = waterSurfaceAt(x, z);
   if (ws != null && ws > sampleH(x, z) - 0.02) return 0;
   if (bare) for (const b of bare) if (Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz) return 0;
+  for (const d of bareDiscs) if ((x - d.x) ** 2 + (z - d.z) ** 2 < d.r * d.r) return 0;
   // Run 222: fully exclude grass/flowers from Pip's hideout footprint.
   if (hideoutFootprint(x, z)) return 0;
   const B = rocksNear(x, z);

@@ -57,7 +57,7 @@ const FRAG_NIGHT = /* glsl */ `
       sky += sc3 * star * (L == 0 ? 1.1 : 0.5) * (1.0 + band * 0.6);
     }
     // The moon: a big disc (~3.4 deg) with darker seas, limb darkening, a soft wide glow and a tight bright halo.
-    vec3 moonDir = normalize(vec3(0.978, 0.122, 0.172)); // MOON_DIR (WorldCanvas night key); look pass 3c: ~7 deg up in the east, over the low skyline, so it sits in the default chase frame (top edge ~+11 deg)
+    vec3 moonDir = normalize(vec3(0.981, 0.087, 0.172)); // MOON_DIR (WorldCanvas night key); look pass 3f: ~5 deg up in the east, over the low skyline: the default chase frame top is only +7..+12 deg (pitch -18..-13, fov 50), and at 7 deg the disc was cut by the edge
     float md = dot(d, moonDir);
     float R = 0.0295;
     vec3 mx = normalize(cross(moonDir, vec3(0.0, 1.0, 0.0)));
