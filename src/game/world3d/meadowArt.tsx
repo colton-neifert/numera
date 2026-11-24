@@ -1,4 +1,6 @@
 import { CastleFieldRing } from "./castleFieldArt";
+import { ISLAND_ON } from "./island/islandShape";
+import { IslandArt } from "./island/islandArt";
 import { inCastleField, vPullT, vPull, fieldEdgePoint, castleFieldD, CASTLE_FIELD } from "./field";
 import { regionAt } from "./regionGrade"; // Run 148 REGION_TREES
 import { CastleWay } from "./castleWay"; // Run 148 CASTLE_WAY
@@ -2268,6 +2270,8 @@ export function MeadowArt() {
         <FarTower />
         <FarDoor /* run 235: the high door + hook ring (8-temple plan phase B) */ />
         <FieldCaches />
+        {/* Island Plan Phase 1 (flag, off by default): sea, beaches, island pines. */}
+        {ISLAND_ON ? <IslandArt /> : null}
       </group>
       <GrottoRoom />
     </>

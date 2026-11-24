@@ -1,4 +1,5 @@
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
+import { CORE as ISLE_CORE, ISLAND_ON, islandStep } from "./island/islandShape";
 import { GOGGLES_QUEST, goggleView, hasGoggles } from "../goggles";
 import { hasTimeFreezer, TF_QUEST } from "../timeFreeze";
 import { autoAssignC } from "../cButtons";
@@ -1014,6 +1015,15 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     const caveSpace = collideCave(x, z);
     return caveSpace ?? { x, z };
   }
+  // Island Plan Phase 1 (flag): no walking straight up a cliff face or out into deep sea.
+  if (ISLAND_ON && worldId === "meadow" && people) {
+    const isle = islandStep(live.x, live.z, x, z, heightAt, live.y - heightAt(live.x, live.z) > 0.6);
+    if (isle) {
+      if (colTrace.on) colTrace.tags.push("isle");
+      x = isle.x;
+      z = isle.z;
+    }
+  }
   const jailGate = worldId === "meadow" ? collideJailGate(x, z) : null;
   if (jailGate) {
     if (colTrace.on) colTrace.tags.push("jailGate");
@@ -1852,6 +1862,17 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         // The cliffs ring the map ~150-300 m out; with fog reaching 760 m they took almost none. Pull the far end in.
         fogFar += (400 - fogFar) * k;
         fogNear += (Math.min(fogNear, 75) - fogNear) * k; // 50 ghosted trees ~120 m out in open fields
+      }
+    }
+    if (ISLAND_ON && worldId === "meadow" && onSurface() && !live.house && !live.dungeon && !live.charView) {
+      // Island Plan Phase 1 (flag): out past the heartland, or high on a lookout, open the haze for the big views
+      // (mountains, the canyon, the far coast). Inside the Field nothing changes, so its draw-call budget holds.
+      const out = Math.min(1, Math.max(0, (Math.hypot(live.x - ISLE_CORE.x, live.z - ISLE_CORE.z) - 430) / 220));
+      const lift = Math.min(1, Math.max(0, (live.y - heightAt(live.x, live.z) - 12) / 30));
+      const k = Math.max(out, lift) * (live.night ? 0.5 : 1);
+      if (k > 0.001) {
+        fogNear += (Math.max(fogNear, 260) - fogNear) * k;
+        fogFar += (Math.max(fogFar, 1700) - fogFar) * k;
       }
     }
     if (worldId === "meadow" && live.inForest && !live.house) {
