@@ -444,3 +444,61 @@ export function islandTallU(x: number, z: number, y: number) {
   const patch = sstep(0.3, 0.55, vnoise(x * 0.03 + 11, z * 0.03 - 4));
   return b.tall * patch * (1 - b.dry);
 }
+
+/**
+ * Run 278 rocks: where the island's rocks sit, one ROCK_CELL square at a time (cached by the art; pure here).
+ * - kind 0 "cliff": big upright slabs bedded into steep faces (canyon walls, mesa risers, the Wind Cliff, peak
+ *   flanks), turned to face downhill, so heightfield cliffs read as broken rock, not smeared ground.
+ * - kind 1 "boulder": loose rocks on the mountains, the mesa and the dry badlands, and a few on the beaches.
+ * Nothing inside the heartland (coreKeep > 0) and nothing in the sea.
+ */
+export const ROCK_CELL = 160;
+export type IsleRock = { x: number; y: number; z: number; s: number; sy: number; yaw: number; tilt: number; kind: 0 | 1; tone: number };
+export function islandRocksCell(ci: number, cj: number, lite: boolean): IsleRock[] {
+  const out: IsleRock[] = [];
+  const step = lite ? 10 : 8;
+  const x0 = ci * ROCK_CELL;
+  const z0 = cj * ROCK_CELL;
+  for (let gz = z0; gz < z0 + ROCK_CELL; gz += step) {
+    for (let gx = x0; gx < x0 + ROCK_CELL; gx += step) {
+      const ix = Math.round(gx / step);
+      const iz = Math.round(gz / step);
+      const r1 = hash2(ix * 3 + 11, iz * 5 - 7);
+      const r2 = hash2(ix * 7 - 3, iz * 3 + 19);
+      const x = gx + (r1 - 0.5) * step * 0.9;
+      const z = gz + (r2 - 0.5) * step * 0.9;
+      if (coreKeep(x, z) > 0) continue;
+      const q = coastQ(x, z);
+      if (q > 0.965) continue;
+      const y = islandMacro(x, z);
+      if (y < SEA_Y + 0.4) continue;
+      const e = 3;
+      const hx = islandMacro(x + e, z) - islandMacro(x - e, z);
+      const hz = islandMacro(x, z + e) - islandMacro(x, z - e);
+      const slope = Math.hypot(hx, hz) / (2 * e);
+      const r3 = hash2(ix * 13 + 5, iz * 11 - 2);
+      const r4 = hash2(ix * 17 - 9, iz * 19 + 4);
+      if (slope > 0.95) {
+        // Steep face: dense slabs (fewer on lite).
+        if (r3 > (lite ? 0.42 : 0.55)) continue;
+        const s = 3.2 + r4 * 4.2;
+        // Downhill direction, and push the slab a little into the face so it reads as bedded rock.
+        const dl = Math.hypot(hx, hz) || 1;
+        const dx = -hx / dl;
+        const dz = -hz / dl;
+        out.push({ x: x - dx * s * 0.25, y: y - s * 0.35, z: z - dz * s * 0.25, s, sy: 1.25 + r1 * 0.9, yaw: Math.atan2(dx, dz), tilt: (r2 - 0.5) * 0.3, kind: 0, tone: r4 });
+        continue;
+      }
+      const b = islandBiome(x, z);
+      const beach = q > 0.88 ? 0.035 : 0;
+      const p = Math.max(b.mount * 0.08, b.mesa * 0.07, b.dry * 0.06, beach, slope > 0.5 ? 0.12 : 0);
+      if (r3 > p) continue;
+      const s = 0.6 + r4 * r4 * 2.6;
+      out.push({ x, y: y - s * 0.15, z, s, sy: 0.7 + r1 * 0.5, yaw: r2 * Math.PI * 2, tilt: (r1 - 0.5) * 0.25, kind: 1, tone: r4 });
+    }
+  }
+  return out;
+}
+
+/** The canyon river's centre line (the canyon floor's own line) and where it meets the sea. */
+export const CANYON_RIVER = CANYON_RUN;

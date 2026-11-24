@@ -116,3 +116,33 @@ test("pines and tall grass land where they belong", () => {
   assert.ok(tall > 300, `tall grass cells ${tall}`);
   assert.equal(I.islandTallU(0, -108, 5), 0);
 });
+
+test("rocks: cliff slabs on steep faces, boulders in the rocky biomes, none in the heartland or the sea", () => {
+  let cliff = 0;
+  let boulder = 0;
+  for (let cj = -12; cj < 11; cj += 2) {
+    for (let ci = -12; ci < 12; ci += 2) {
+      const a = I.islandRocksCell(ci, cj, true);
+      assert.deepEqual(a, I.islandRocksCell(ci, cj, true), "placement is deterministic");
+      for (const r of a) {
+        assert.equal(I.coreKeep(r.x, r.z), 0, "no island rock in the heartland");
+        assert.ok(I.islandMacro(r.x, r.z) > I.SEA_Y + 0.3, "no rock out in the sea");
+        assert.ok(r.s > 0.4 && r.s < 8, `rock size ${r.s}`);
+        if (r.kind === 0) cliff++;
+        else boulder++;
+      }
+    }
+  }
+  assert.ok(cliff > 100, `cliff slabs ${cliff}`);
+  assert.ok(boulder > 200, `boulders ${boulder}`);
+  // The Wind Cliff's sheer face gets slabs; the open south beach stays mostly clear.
+  const near = (x, z, R) => {
+    const out = [];
+    for (let cj = Math.floor((z - R) / I.ROCK_CELL); cj <= Math.floor((z + R) / I.ROCK_CELL); cj++)
+      for (let ci = Math.floor((x - R) / I.ROCK_CELL); ci <= Math.floor((x + R) / I.ROCK_CELL); ci++)
+        for (const r of I.islandRocksCell(ci, cj, false)) if (Math.hypot(r.x - x, r.z - z) < R) out.push(r);
+    return out;
+  };
+  assert.ok(near(520, 540, 60).filter((r) => r.kind === 0).length >= 6, "slabs on the Wind Cliff");
+  assert.ok(near(0, -1640, 80).filter((r) => r.kind === 0).length === 0, "no cliff slabs on the beach");
+});
