@@ -158,6 +158,8 @@ const ISLE_COL = {
   dry: new THREE.Color("#b8955c"),
   rock: new THREE.Color("#8c8276"),
   rockDark: new THREE.Color("#6a625a"),
+  bandWarm: new THREE.Color("#a07a52"),
+  bandCool: new THREE.Color("#5e5348"),
   snow: new THREE.Color("#eef1f4"),
   moss: new THREE.Color("#3a5a32"),
   pine: new THREE.Color("#2e4a24"),
@@ -170,6 +172,11 @@ function islandColor(x: number, z: number, y: number, slope: number, out: THREE.
     if (p.pine > 0.02) out.lerp(ISLE_COL.pine, p.pine * 0.6);
     if (p.dry > 0.02) out.lerp(ISLE_COL.dry, p.dry * 0.85);
     if (p.rock > 0.02) out.lerp(Math.sin(y * 0.7 + x * 0.05) > 0.2 ? ISLE_COL.rockDark : ISLE_COL.rock, p.rock * 0.92);
+    // Run 287 (flag): canyon walls read as layered beds, not one flat brown.
+    if (p.wall > 0.08) {
+      const band = Math.sin(y * 0.55 + x * 0.03 + z * 0.02);
+      out.lerp(band > 0.15 ? ISLE_COL.bandWarm : ISLE_COL.bandCool, p.wall * (0.35 + Math.abs(band) * 0.25));
+    }
     if (p.snow > 0.02) out.lerp(ISLE_COL.snow, p.snow * 0.95);
     if (p.sand > 0.02) out.lerp(ISLE_COL.sand, p.sand);
     if (p.wet > 0.02) out.lerp(ISLE_COL.wet, p.wet * 0.8);

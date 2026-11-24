@@ -37,7 +37,7 @@ test("flag is off by default (no window: node, tests, SSR)", () => {
 
 test("field.ts only bumps the terrain revision when the flag is on", () => {
   const src = readFileSync("src/game/world3d/field.ts", "utf8");
-  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1005 : 0\);/);
+  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1006 : 0\);/);
   assert.match(src, /if \(ISLAND_ON\) y = islandHeight\(/);
 });
 
@@ -343,4 +343,43 @@ test("Run 286: deepwood fireflies are soft and round; Owl Glade props sit in the
   assert.match(deep, /const OWL = \{ x: G1\.x \+ 3\.6, z: G1\.z - 3\.8 \}/);
   assert.match(deep, /cylinderGeometry args=\{\[0\.7, 0\.82, 0\.56, 10\]\}/);
   assert.doesNotMatch(deep, /Stone owl[\s\S]*boxGeometry args=\{\[1\.0, 0\.8, 1\.0\]\}/);
+});
+
+test("Run 287: the canyon river meets the beach, and no boxy slabs stand proud of the rim", () => {
+  // The river path has an explicit shoreline vertex, then a short join into the sea.
+  const river = I.CANYON_RIVER;
+  assert.ok(river.length >= 6);
+  const shore = river[river.length - 2];
+  const sea = river[river.length - 1];
+  assert.ok(Math.abs(I.coastQ(shore[0], shore[1]) - 1) < 0.05, `shore q ${I.coastQ(shore[0], shore[1])}`);
+  assert.ok(I.islandMacro(shore[0], shore[1]) < I.SEA_Y + 1.6, "shore is at the water");
+  assert.ok(I.coastQ(sea[0], sea[1]) > 1.0, "last point is past the coast");
+  // Height cut is unchanged: mid-canyon stays a deep walkable floor.
+  const floor = I.islandMacro(1000, 440);
+  const rimH = I.islandMacro(820, 640);
+  assert.ok(I.canyonCut(1000, 440).open > 0.9);
+  assert.ok(rimH - floor > 40, `depth ${rimH - floor}`);
+  // No kind-0 stone on the flat lookout lip pokes above the grass.
+  const L = I.LOOKOUTS.find((l) => l.id === "rim");
+  const cell = I.ROCK_CELL;
+  let proud = 0;
+  for (let ci = Math.floor((L.x - 22) / cell); ci <= Math.floor((L.x + 22) / cell); ci++) {
+    for (let cj = Math.floor((L.z - 22) / cell); cj <= Math.floor((L.z + 22) / cell); cj++) {
+      for (const r of I.islandRocksCell(ci, cj, false)) {
+        if (r.kind !== 0) continue;
+        if (Math.hypot(r.x - L.x, r.z - L.z) > 18) continue;
+        const g = I.islandMacro(r.x, r.z);
+        if (g < rimH - 4) continue; // wall face below the lip is allowed to carry stones
+        const top = r.y + r.s * r.sy * 1.2;
+        if (top > rimH + 0.35) proud++;
+      }
+    }
+  }
+  assert.equal(proud, 0, "no proud rim slabs");
+  const rocks = readFileSync("src/game/world3d/island/islandRocks.tsx", "utf8");
+  assert.match(rocks, /isle:rim-cairn/);
+  assert.match(rocks, /if \(q > 0\.8\) half \+= /);
+  const terrain = readFileSync("src/game/world3d/lush/terrain.tsx", "utf8");
+  assert.match(terrain, /bandWarm/);
+  assert.match(terrain, /p\.wall > 0\.08/);
 });

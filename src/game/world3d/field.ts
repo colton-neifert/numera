@@ -785,7 +785,7 @@ function terrainY(x: number, z: number): number {
 
 const HF_N = HF_SEGS + 1;
 /** Island Plan Phase 1: the island prototype (flag, off by default) bakes its own chunks, so it never mixes caches. */
-export const TERRAIN_REV = 67 + (ISLAND_ON ? 1005 : 0);
+export const TERRAIN_REV = 67 + (ISLAND_ON ? 1006 : 0);
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 

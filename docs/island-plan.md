@@ -609,3 +609,21 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
 - **Gaps:** a tree trunk can still clip the left of the wide owl frame. The home-wood south log still fades to the
   far glades. Giant Tree boxiness and Sled Hill leftovers are unchanged. Far Pond water visibility is still
   outstanding. Next (Payton's pick, before Waystone / Oldroot / Market): rocky cliffs and a canyon river, flag only.
+
+### Run 287 (Nov 24 2026 day, flag only) — rocky cliffs and a canyon river
+- **River to the beach:** the mid-canyon ribbon is no longer a ruler-straight canal. It meanders slightly, stays
+  narrow enough that you can walk the sandy banks, then flares on the sand and fades into the ocean. `CANYON_RIVER`
+  keeps the floor run until an explicit shoreline at (1560, 291) and a short sea join at (1640, 280). The height cut
+  (`CANYON_RUN`) is unchanged, so mid-canyon depth and the rim lookout stay as they were. Shader streaks are softer
+  so they do not read as lane lines.
+- **Layered, faceted walls, no boxy rim slabs:** cliff stones on steep faces are smaller, denser, and bedded under
+  the uphill rim. A rim-lip test skips standing stones in the grass at the top of a cut. Canyon / mesa faces get
+  warmer layered color bands (`islandPaint.wall`, only on steep slopes — the grassy mesa top is left alone). Steep
+  faces stay bare of grass. A small pile of faceted stones marks the rim lookout (`isle:rim-cairn` at 820, 640).
+  Wind Cliff and the Far Tower were not touched.
+- Terrain revision: island offset 1005 → 1006 (paint and lush). Test: "Run 287" in `scripts/island-shape.test.mjs`.
+  Payton shots: `screenshots/run287/payton/floor.jpg`, `rim.jpg`, `mouth.jpg`.
+- **Gaps:** the river still meets the sea as a soft ribbon, not a wide natural delta, so the join can look a little
+  rectangular from some angles. A few wall stones sit slightly off the terrace faces when you look straight across
+  the cut. The home-wood south log, Giant Tree boxiness, Sled Hill leftovers, and Far Pond water visibility are
+  unchanged. Next: Waystone Hollow, then Oldroot Cave, then The Market, one at a time.

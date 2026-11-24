@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { live } from "../live";
 import { rockDetailMaterial, smoothByPosition } from "../rockMat";
 import { useDisposable } from "../useDisposable";
-import { CANYON_RIVER, ROCK_CELL, SEA_Y, canyonCut, islandMacro, islandRocksCell, type IsleRock } from "./islandShape";
+import { CANYON_RIVER, LOOKOUTS, ROCK_CELL, SEA_Y, coastQ, islandMacro, islandRocksCell, type IsleRock } from "./islandShape";
 
 /**
  * Run 278 (Island Plan Phase 1, flag only): original rock cliffs and rock props, and the canyon river.
@@ -195,21 +195,25 @@ varying vec3 vW;
 void main() {
   float e = abs(vEdge);
   // Flowing streaks run downstream; brighter riffles toward the banks.
-  float s1 = sin(vAlong * 0.55 - uTime * 2.4 + vEdge * 2.0) * 0.5 + 0.5;
-  float s2 = sin(vAlong * 1.3 - uTime * 3.6 + vW.x * 0.07) * 0.5 + 0.5;
+  // Soft sparkle, not even lane-lines: mixed wavelengths so the flow does not stripe.
+  float s1 = sin(vAlong * 0.21 - uTime * 1.6 + vEdge * 1.4 + vW.x * 0.03) * 0.5 + 0.5;
+  float s2 = sin(vAlong * 0.47 - uTime * 2.3 + vW.z * 0.04) * 0.5 + 0.5;
+  float s3 = sin(vAlong * 0.09 + vW.x * 0.08 - uTime * 0.7) * 0.5 + 0.5;
   vec3 deep = vec3(0.13, 0.37, 0.42);
   vec3 shal = vec3(0.32, 0.6, 0.58);
-  vec3 col = mix(deep, shal, smoothstep(0.25, 1.0, e));
-  col += vec3(0.85, 0.92, 0.95) * pow(s1 * s2, 6.0) * 0.35 * (1.0 - e * 0.5);
-  col = mix(col, vec3(0.9, 0.95, 0.96), smoothstep(0.82, 0.96, e) * (0.4 + 0.3 * s2));
-  float a = (1.0 - smoothstep(0.9, 1.0, e)) * 0.9;
+  vec3 col = mix(deep, shal, smoothstep(0.2, 0.95, e) * (0.75 + 0.25 * s3));
+  col += vec3(0.85, 0.92, 0.95) * pow(s1 * s2, 5.0) * 0.18 * (1.0 - e * 0.5);
+  col = mix(col, vec3(0.9, 0.95, 0.96), smoothstep(0.78, 0.98, e) * 0.35);
+  float a = (1.0 - smoothstep(0.72, 1.0, e)) * 0.88;
+  // Fade as the ribbon sits on the sea plane so the mouth joins the ocean, not a hard canal end.
+  a *= 1.0 - smoothstep(-2.0, -2.14, vW.y) * 0.5;
   gl_FragColor = vec4(col, a);
   #include <fog_fragment>
 }`;
 
 function CanyonRiver() {
   const geo = useDisposable(() => {
-    // Resample the canyon line every 5 m; the water sits just over the flat floor and stops where it meets the sea.
+    // Resample every 5 m. Slight meander, narrower mid-canyon banks you can walk, a flare on the sand, then a fade into the sea.
     const pts: [number, number][] = [];
     for (let i = 0; i < CANYON_RIVER.length - 1; i++) {
       const [ax, az] = CANYON_RIVER[i]!;
@@ -233,13 +237,18 @@ function CanyonRiver() {
       const nx = -tz / tl, nz = tx / tl;
       if (i > 0) acc += Math.hypot(x - px, z - pz);
       const floor = islandMacro(x, z);
-      // Floor half-width follows the canyon's wobble (the cut is flat while d + wob < 22).
-      const half = Math.max(6, Math.min(12, (22 - (canyonCut(x, z).d - 0)) * 0.5 + 4));
-      const y = Math.max(SEA_Y + 0.08, floor + 0.32);
-      if (floor < SEA_Y - 0.4 && rows > 0) break;
+      const q = coastQ(x, z);
+      if ((q > 1.08 || floor < SEA_Y - 1.6) && rows > 0) break;
+      const y = floor < SEA_Y + 0.2 ? SEA_Y + 0.08 : Math.max(SEA_Y + 0.08, floor + 0.28);
+      const wob = Math.sin(acc * 0.016) * 3.0 + Math.sin(acc * 0.037 + 1.1) * 1.5;
+      const cx = x + nx * wob, cz = z + nz * wob;
+      let half = 5.4 + Math.sin(acc * 0.011) * 1.2 + Math.sin(acc * 0.029 + 0.6) * 0.6;
+      if (q > 0.8) half += ((q - 0.8) / 0.28) * 9;
+      half = Math.max(4.6, Math.min(16.5, half));
+      const ew = Math.sin(acc * 0.07 + 0.4) * 0.7;
       for (const sd of [-1, -0.5, 0, 0.5, 1]) {
-        const wx = x + nx * half * sd, wz = z + nz * half * sd;
-        pos.push(wx, y, wz);
+        const h = half + ew * sd;
+        pos.push(cx + nx * h * sd, y, cz + nz * h * sd);
         edge.push(sd);
         along.push(acc);
       }
@@ -279,11 +288,53 @@ function CanyonRiver() {
   return <mesh ref={ref} geometry={geo} material={mat} name="isle:river" renderOrder={1} />;
 }
 
+
+/** Run 287 (flag): a small pile of faceted stones at the canyon rim lookout, so the ledge reads as a place to stand. */
+function RimCairn() {
+  const items = useMemo(() => {
+    const L = LOOKOUTS.find((l) => l.id === "rim")!;
+    const dx = 700 - L.x, dz = 600 - L.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const ux = dx / len, uz = dz / len;
+    const px = -uz, pz = ux;
+    const ox = L.x + ux * 2.6, oz = L.z + uz * 2.6;
+    const spots: [number, number, number, number, number][] = [
+      [0, 0, 1.2, 0.82, 0.3],
+      [1.25, 0.15, 0.86, 0.7, 1.2],
+      [-1.15, -0.1, 0.74, 0.72, 2.3],
+      [0.35, 0.85, 0.55, 0.6, 0.7],
+    ];
+    return spots.map(([s, t, sc, sy, yaw]) => {
+      const x = ox + px * s + ux * t, z = oz + pz * s + uz * t;
+      return { x, y: islandMacro(x, z) - sc * 0.18, z, s: sc, sy, yaw };
+    });
+  }, []);
+  const geo = useDisposable(() => isleRockGeo(2, 1, false), []);
+  return (
+    <group name="isle:rim-cairn">
+      {items.map((r, i) => (
+        <mesh
+          key={i}
+          geometry={geo}
+          position={[r.x, r.y, r.z]}
+          rotation={[0.06, r.yaw, 0.04]}
+          scale={[r.s, r.s * r.sy, r.s]}
+          castShadow
+          receiveShadow
+        >
+          <meshStandardMaterial color={i === 0 ? "#7a6b5c" : "#8a7b6a"} roughness={0.88} metalness={0.03} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function IslandRockArt() {
   return (
     <>
       <IslandRocks />
       <CanyonRiver />
+      <RimCairn />
     </>
   );
 }

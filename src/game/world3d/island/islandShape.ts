@@ -419,15 +419,23 @@ export function islandPaint(x: number, z: number, y: number, slope: number) {
   const n = vnoise(x * 0.05, z * 0.05);
   const sand = (1 - sstep(SEA_Y + 2.4, SEA_Y + 3.6 + n * 0.8, y)) * sstep(0.8, 0.9, coastQ(x, z));
   const wet = 1 - sstep(SEA_Y - 0.2, SEA_Y + 0.5, y);
-  const rock = Math.max(sstep(0.7, 1.3, slope), b.mount * sstep(70, 120, y + n * 14), b.mesa * sstep(0.45, 0.9, slope));
-  const snow = sstep(160, 180, y + n * 10) * (slope < 1.1 ? 1 : 0.3);
   const canyon = canyonCut(x, z, b.canyon);
+  // Layered beds only on the steep canyon / mesa faces, never the grassy rim top.
+  const wall = b.mesa * (1 - canyon.open) * sstep(0.55, 1.05, slope);
+  const rock = Math.max(
+    sstep(0.7, 1.3, slope),
+    b.mount * sstep(70, 120, y + n * 14),
+    b.mesa * sstep(0.45, 0.9, slope),
+    wall * 0.9,
+  );
+  const snow = sstep(160, 180, y + n * 10) * (slope < 1.1 ? 1 : 0.3);
   const floor = b.mesa * canyon.open * (1 - sand);
   return {
     k,
     sand: sand * k,
     wet: wet * k,
     rock: rock * k,
+    wall: wall * k,
     snow: snow * k,
     dry: Math.max(b.dry, floor * 0.7, b.mesa * 0.4) * k,
     pine: b.pine * k,
@@ -444,6 +452,11 @@ export function islandLush(x: number, z: number, y: number) {
   m -= (1 - sstep(SEA_Y + 2.6, SEA_Y + 4, y)) * 0.98;
   m -= b.dry * 0.75;
   m -= sstep(90, 130, y) * 0.8;
+  // Run 287 (flag): steep canyon / mesa faces stay rock, not grass.
+  const hx = islandMacro(x + 3, z) - islandMacro(x - 3, z);
+  const hz = islandMacro(x, z + 3) - islandMacro(x, z - 3);
+  const slope = Math.hypot(hx, hz) / 6;
+  m -= sstep(0.65, 1.15, slope) * 0.95;
   return keep + (1 - keep) * Math.max(0, m);
 }
 
@@ -459,8 +472,8 @@ export function islandTallU(x: number, z: number, y: number) {
 
 /**
  * Run 278 rocks: where the island's rocks sit, one ROCK_CELL square at a time (cached by the art; pure here).
- * - kind 0 "cliff": big upright slabs bedded into steep faces (canyon walls, mesa risers, the Wind Cliff, peak
- *   flanks), turned to face downhill, so heightfield cliffs read as broken rock, not smeared ground.
+ * - kind 0 "cliff": layered faceted stones bedded into steep faces (canyon walls, mesa risers, the Wind Cliff, peak
+ *   flanks), turned to face downhill, kept under the rim so nothing stands up as a boxy slab in the grass.
  * - kind 1 "boulder": loose rocks on the mountains, the mesa and the dry badlands, and a few on the beaches.
  * Nothing inside the heartland (coreKeep > 0) and nothing in the sea.
  */
@@ -491,21 +504,24 @@ export function islandRocksCell(ci: number, cj: number, lite: boolean): IsleRock
       const r3 = hash2(ix * 13 + 5, iz * 11 - 2);
       const r4 = hash2(ix * 17 - 9, iz * 19 + 4);
       if (slope > 0.95) {
-        // Steep face: dense slabs (fewer on lite).
-        if (r3 > (lite ? 0.42 : 0.55)) continue;
-        const s = 3.2 + r4 * 4.2;
-        // Downhill direction, and push the slab a little into the face so it reads as bedded rock.
+        // Steep face: layered faceted stones (fewer on lite). Never a proud box at the rim.
+        if (r3 > (lite ? 0.4 : 0.52)) continue;
         const dl = Math.hypot(hx, hz) || 1;
         const dx = -hx / dl;
         const dz = -hz / dl;
-        // Sheer walls: bed the slab deeper and lower so it never juts out of the face or spikes above the rim.
         const sheer = Math.min(1, Math.max(0, (slope - 1.4) / 1.6));
-        const sy = 1.25 + r1 * 0.9;
-        const inD = s * (0.25 + sheer * 0.35);
-        // Never taller than the ground just uphill (no obelisks standing proud of a rim).
-        const up = islandMacro(x - dx * s * 1.2, z - dz * s * 1.2);
-        const yy = Math.min(y - s * (0.35 + sheer * sy * 0.45), up - s * sy * 0.95);
-        out.push({ x: x - dx * inD, y: yy, z: z - dz * inD, s, sy, yaw: Math.atan2(dx, dz), tilt: (r2 - 0.5) * 0.3 * (1 - sheer), kind: 0, tone: r4 });
+        const up = islandMacro(x - dx * 8, z - dz * 8);
+        const upNear = islandMacro(x - dx * 3, z - dz * 3);
+        // A rim lip: uphill ground is already the mesa top (almost flat). Skip standing stones here.
+        const rimLip = up - y < 4 && up - upNear < 1.6;
+        if (rimLip) continue;
+        const s = 2.6 + r4 * 3.5;
+        const sy = 1.05 + r1 * 0.55;
+        const inD = s * (0.32 + sheer * 0.4);
+        // Seat low enough that the scaled top (about s*sy*1.2) stays under the uphill rim.
+        const yy = Math.min(y - s * (0.45 + sheer * 0.3), up - s * sy * 1.4);
+        if (yy + s * sy * 1.2 > up + 0.2) continue;
+        out.push({ x: x - dx * inD, y: yy, z: z - dz * inD, s, sy, yaw: Math.atan2(dx, dz), tilt: (r2 - 0.5) * 0.22 * (1 - sheer), kind: 0, tone: r4 });
         continue;
       }
       const b = islandBiome(x, z);
@@ -519,8 +535,16 @@ export function islandRocksCell(ci: number, cj: number, lite: boolean): IsleRock
   return out;
 }
 
-/** The canyon river's centre line (the canyon floor's own line) and where it meets the sea. */
-export const CANYON_RIVER = CANYON_RUN;
+/** The canyon river's centre line. Same as the floor run until the shore, then a short join into the sea
+ *  so the water visibly meets the beach. (CANYON_RUN keeps going farther out for the height cut.) */
+export const CANYON_RIVER: [number, number][] = [
+  [380, 840],
+  [700, 600],
+  [1000, 440],
+  [1300, 330],
+  [1560, 291],
+  [1640, 280],
+];
 
 /**
  * Island Plan Phase 2 (Run 279, flag only): open-sky passes cut through the heartland ridge, so you walk straight
