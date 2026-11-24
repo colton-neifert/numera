@@ -14,6 +14,8 @@ import { ItemArt } from "./ItemArt";
 import { PackHero } from "./PackHero";
 import { playerMaxHp } from "../content";
 import { hasSecretMap } from "../world3d/lakeTreasure";
+import { FRIEND_NAME, RESCUE_STEPS, foundSteps, rescueDone } from "../rescue";
+import { FISH_MAX, PANTRY_MAX } from "../collectPopup";
 
 /** Run 156 BACKPACK: three pages on a see-through box (Payton: food, weapons, clothes). */
 type PageId = "food" | "gear" | "clothes";
@@ -23,6 +25,8 @@ const PAGES: { id: PageId; name: string }[] = [
   { id: "clothes", name: "Clothes" },
 ];
 const FOOD = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle", ...PANTRY_IDS]);
+const EMPTY_CLEARED: string[] = [];
+const EMPTY_QUESTS: Record<string, number> = {};
 const CLOTHES = new Set<string>(["waterSuit", "heatSuit", "tunic", "crown", ...HERO_OUTFITS.map((o) => `outfit-${o.id}`)]);
 const pageOf = (id: string): PageId => (FOOD.has(id) ? "food" : CLOTHES.has(id) ? "clothes" : "gear");
 /** Hearts each food fills (shown on its tile). */
@@ -391,6 +395,7 @@ function useOwned(): PackEntry[] {
       blurb: "Eat raw for one heart, or cook it on a fire for two.",
       action: "use",
       count: g.fish,
+      max: FISH_MAX,
     });
   if ((g.cooked ?? 0) > 0)
     list.push({
@@ -402,7 +407,7 @@ function useOwned(): PackEntry[] {
     });
   for (const id of PANTRY_IDS) {
     const c = g.pantry?.[id] ?? 0;
-    if (c > 0) list.push({ id, name: PANTRY[id].name, blurb: PANTRY[id].blurb, action: "use", count: c });
+    if (c > 0) list.push({ id, name: PANTRY[id].name, blurb: PANTRY[id].blurb, action: "use", count: c, max: PANTRY_MAX });
   }
   if ((g.wood ?? 0) > 0)
     list.push({
@@ -411,6 +416,14 @@ function useOwned(): PackEntry[] {
       blurb: "Add it to the village fire at night.",
       action: "use",
       count: g.wood,
+    });
+  if ((g.rocks ?? 0) > 0)
+    list.push({
+      id: "rock",
+      name: "Rocks",
+      blurb: "Throw them. Sometimes a heart or a rupee is hiding inside.",
+      action: "info",
+      count: g.rocks,
     });
   list.push({
     id: "rupee",
@@ -421,6 +434,18 @@ function useOwned(): PackEntry[] {
     max: g.coinsMax ?? 100,
   });
   return list;
+}
+
+function PipTrail() {
+  const cleared = useGame((s) => s.worldsCleared ?? EMPTY_CLEARED);
+  const quests = useGame((s) => s.quests ?? EMPTY_QUESTS);
+  const safe = rescueDone(cleared, quests);
+  const n = foundSteps(cleared, quests).length;
+  return (
+    <p className="mt-0.5 text-xs font-semibold tracking-wide text-amber-100/90" data-testid="find-pip-pack">
+      {safe ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${n} / ${RESCUE_STEPS.length}`}
+    </p>
+  );
 }
 
 export function Backpack({ onClose }: { onClose: () => void }) {
@@ -656,7 +681,10 @@ export function Backpack({ onClose }: { onClose: () => void }) {
         }}
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="font-display text-2xl tracking-wide text-[#e8d48a] sm:text-3xl">Backpack</p>
+          <div>
+            <p className="font-display text-2xl tracking-wide text-[#e8d48a] sm:text-3xl">Backpack</p>
+            <PipTrail />
+          </div>
           <div className="flex gap-2">
             <button
               type="button"
@@ -716,7 +744,17 @@ export function Backpack({ onClose }: { onClose: () => void }) {
             <p className="font-display text-2xl text-[#f6f1e6] sm:text-3xl">{cur.name}</p>
             <p className="mt-1 text-sm leading-relaxed text-[#d8c8a8] sm:text-base">{cur.blurb}</p>
             <p className="mt-1 text-sm text-[#e8d48a]">
-              {cur.count != null ? (cur.max != null ? `${cur.name.replace(/s$/, "")}: ${cur.count} / ${cur.max}` : `${cur.name}: ${cur.count}`) : null}
+              {cur.count != null ? (
+                <span className="pack-count text-xl sm:text-2xl" data-testid="pack-count">
+                  <span className="collect-have">{cur.count}</span>
+                  {cur.max != null ? (
+                    <>
+                      <span className="collect-slash"> / </span>
+                      <span className="collect-max">{cur.max}</span>
+                    </>
+                  ) : null}
+                </span>
+              ) : null}
               {cur.equipped ? (cur.count != null ? "  ·  Equipped" : "Equipped") : null}
             </p>
           </div>
@@ -1003,7 +1041,7 @@ function PackBox({ items, sel, onPick }: { items: PackEntry[]; sel: number; onPi
                         onPointerDown={(e) => { e.stopPropagation(); onPick(idx); }}
                       >
                         <ItemArt id={it.id} className="h-full w-full" />
-                        {it.count != null ? <span className="absolute right-1 bottom-0.5 text-xs font-bold text-[#f6f1e6]" style={{ textShadow: "0 1px 2px #000" }}>{it.count}</span> : null}
+                        {it.count != null ? <span className="pack-count absolute right-1 bottom-0.5 text-[11px] leading-none sm:text-xs" style={{ textShadow: "0 1px 2px #000" }}>{it.max != null ? `${it.count} / ${it.max}` : it.count}</span> : null}
                         {HEARTS[it.id] ? <span className="absolute top-0.5 left-1 text-xs font-bold text-[#ff8a9a]" style={{ textShadow: "0 1px 2px #000" }}><HeartGain label={HEARTS[it.id]} size={11} /></span> : null}
                         {it.equipped ? <span className="absolute top-0.5 right-1 text-xs text-[#ffd54a]">●</span> : null}
                       </button>

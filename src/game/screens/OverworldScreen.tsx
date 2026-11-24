@@ -16,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
 import { FRIEND_NAME, OPENING_GOAL, RESCUE_STEPS, entranceLine, foundLine, foundSteps, gateTease, rescueDone } from "../rescue";
-import { CompassRose, GemRow, HeartGain, Hearts, QuestWhisper, Rupees, SecretToast } from "../components/Hud";
+import { CompassRose, GemRow, HeartGain, Hearts, QuestWhisper } from "../components/Hud";
+import { CollectPopup } from "../components/CollectPopup";
 import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
 import { testGearPatch, TEST_ALL_GEAR, completeGamePatch, COMPLETE_SAVE, kitExtrasPatch } from "../kit";
@@ -314,6 +315,20 @@ export function OverworldScreen() {
   const [cookOpen, setCookOpen] = useState(false);
   const [mp, setMp] = useState(0);
   const hasMagicMeter = useGame((st) => (st.quests?.magic ?? 0) >= 1);
+  const [magicPulse, setMagicPulse] = useState(false);
+  const lastMp = useRef(1);
+  const showMagic = hasMagicMeter && (mp < 0.98 || magicPulse);
+  useEffect(() => {
+    if (!hasMagicMeter) return;
+    if (mp < lastMp.current - 0.001) {
+      setMagicPulse(true);
+      const t = window.setTimeout(() => setMagicPulse(false), 2200);
+      lastMp.current = mp;
+      return () => window.clearTimeout(t);
+    }
+    lastMp.current = mp;
+    if (mp >= 0.98) setMagicPulse(false);
+  }, [mp, hasMagicMeter]);
   const [mini, setMini] = useState<null | { id: string; hud: MiniHud }>(null);
   const [pickShroom, setPickShroom] = useState(false);
   const [pitExit, setPitExit] = useState(false);
@@ -335,8 +350,6 @@ export function OverworldScreen() {
   const [reel, setReel] = useState<{ id: string; beat: number } | null>(null);
   const [reelFade, setReelFade] = useState(false);
   const lastArea = useRef("field");
-  const realmLabel = useRef("");
-  const [realmShown, setRealmShown] = useState("");
   const lastMusic = useRef<string>("");
   const bannerT = useRef<number | undefined>(undefined);
   const gems = useGame((s) => s.gems);
@@ -661,16 +674,16 @@ export function OverworldScreen() {
         setWriteBack(null);
         stopSpeech();
       }
-      // Run 156: the top-left label follows off-map realms (jail, sled hill, caves) instead of staying on the world name.
-      // Run 177 FIELD_HUB: surface hub pockets set realmName (Buried Dunes, Far Pond, …). "Numeria Field" is the
-      // return-disk name and should not replace Home · Oakstead on the field.
+      // Run 274 Phase A: place names are a banner when you enter, not a permanent chip.
+      // Realms (jail, sled, caves, Buried Dunes, …) and temples use their own names. "Numeria Field"
+      // is the return-disk name and should not replace Oakstead on the field.
       const rl =
         live.realmName && live.realmName !== "Numeria Field" ? live.realmName : "";
-      if (rl !== realmLabel.current) { realmLabel.current = rl; setRealmShown(rl); }
       const snowD = Math.hypot(live.x - SNOW_AT.x, live.z - SNOW_AT.z);
       // Overworld place names only: dungeon rooms reuse meadow-range coordinates (grave room 1 sits on Oakstead's x/z).
-      const outdoors = useGame.getState().currentWorld === "meadow" && (!live.realm || live.realm === "surface") && !live.house;
-      const place = !outdoors
+      const stNow = useGame.getState();
+      const outdoors = stNow.currentWorld === "meadow" && (!live.realm || live.realm === "surface") && !live.house;
+      const fieldPlace = !outdoors
         ? ""
         : live.x < -116 && live.z > -60 && live.z < -52
           ? "The Crack"
@@ -685,6 +698,9 @@ export function OverworldScreen() {
                   : live.area === "village"
                     ? VILLAGE_NAME
                     : "";
+      const worldNow = stNow.currentWorld;
+      const templeName = !outdoors && !live.house && worldNow && worldNow !== "meadow" ? (WORLD_META[worldNow]?.name ?? "") : "";
+      const place = rl || fieldPlace || templeName;
       if (place !== lastArea.current) {
         lastArea.current = place;
         if (place) {
@@ -1588,7 +1604,7 @@ export function OverworldScreen() {
         />
       ) : null}
       {/* Run 158 OOT_HUD (Payton, OoT reference; original art): hearts in rows top-left with the green magic bar right
-          under them, the place name small beneath; B / A / C buttons top-right; coins bottom-left; minimap bottom-right. */}
+          under them, B / A / C buttons top-right; minimap bottom-right. Run 274: no always-on coins or Find Pip chip. */}
       <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]"} ${pack ? "hidden" : ""}`}>
         <div className={`flex flex-col items-start gap-1 ${smUi ? "max-w-[calc(100%-15rem)]" : "max-w-[46%]"}`}>
           <div
@@ -1602,28 +1618,21 @@ export function OverworldScreen() {
           >
             <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 20 : smUi ? 13 : 16} />
           </div>
-          {/* Run 177 HUD_OOT: always show the green magic/power bar under hearts (OoT layout). Empty/dim until
-              Stockade grants magic; fill uses live.mp once unlocked. */}
+          {/* Run 274 Phase A: show the magic bar only once magic exists, and only when it is not full
+              or was just used, so a full bar does not sit on the screen all the time. */}
+          {showMagic ? (
           <div
-            className={`oot-magic ${hasMagicMeter ? "" : "oot-magic-locked"} ${hudOpen ? "oot-magic-lg" : smUi ? "oot-magic-sm" : ""}`}
-            title={hasMagicMeter ? "Magic" : "Magic · not yet"}
+            className={`oot-magic ${hudOpen ? "oot-magic-lg" : smUi ? "oot-magic-sm" : ""}`}
+            title="Magic"
             data-testid="magic-meter"
-            aria-label={hasMagicMeter ? `Magic ${Math.round(mp * 100)} percent` : "Magic not yet"}
+            aria-label={`Magic ${Math.round(mp * 100)} percent`}
           >
             <div
-              className={`oot-magic-fill ${hasMagicMeter && mp >= 1 ? "oot-magic-full" : ""}`}
-              style={{ width: `${hasMagicMeter ? Math.round(Math.max(0, Math.min(1, mp)) * 100) : 0}%` }}
+              className={`oot-magic-fill ${mp >= 1 ? "oot-magic-full" : ""}`}
+              style={{ width: `${Math.round(Math.max(0, Math.min(1, mp)) * 100)}%` }}
             />
           </div>
-          <p className="mt-0.5 text-[11px] leading-tight tracking-wide text-[#f6f1e6] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-            <span className="text-[#e8d48a] uppercase">{realmShown ? meta.name : meta.region}</span> · <span className="font-display font-semibold">{realmShown || meta.name}</span>
-          </p>
-          <span
-            data-testid="find-pip-chip"
-            className={`pointer-events-none rounded-full bg-black/45 font-semibold text-amber-100 drop-shadow ${smUi ? "px-2 py-0.5 text-[10px]" : "px-3 py-0.5 text-xs"}`}
-          >
-            {rescueDone(cleared, rescueQuests) ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${foundSteps(cleared, rescueQuests).length}/${RESCUE_STEPS.length}`}
-          </span>
+          ) : null}
           {hudOpen ? (
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-xs text-[#e8d48a] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
               <GemRow gems={gems} />
@@ -1672,7 +1681,13 @@ export function OverworldScreen() {
                 ☰
               </button>
               {padMenu ? (
-                <div className="pointer-events-auto absolute top-full right-0 z-40 mt-1.5 flex w-40 flex-col gap-1.5 rounded-lg border border-[#c9a227]/60 bg-[#120e0a]/95 p-1.5 shadow-lg" data-testid="pad-menu">
+                <div className="pointer-events-auto absolute top-full right-0 z-40 mt-1.5 flex w-44 flex-col gap-1.5 rounded-lg border border-[#c9a227]/60 bg-[#120e0a]/95 p-1.5 shadow-lg" data-testid="pad-menu">
+                  <p
+                    data-testid="find-pip-chip"
+                    className="rounded-md bg-black/35 px-2 py-1.5 text-xs font-semibold leading-snug text-amber-100"
+                  >
+                    {rescueDone(cleared, rescueQuests) ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${foundSteps(cleared, rescueQuests).length}/${RESCUE_STEPS.length}`}
+                  </p>
                   <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); openPack(); }}>
                     🎒 Backpack
                   </button>
@@ -1693,12 +1708,8 @@ export function OverworldScreen() {
           )}
         </div>
       </div>
-      {/* Run 158 OOT_HUD: coins bottom-left (above the joystick on touch), minimap bottom-right (above the touch buttons). */}
+      {/* Run 274 Phase A: no always-on coin pile. Compass stays when you have it. */}
       <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack ? "hidden" : ""} ${smUi ? "bottom-[9.25rem] left-3" : padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
-        <span className="oot-coins">
-          <Rupees n={coins} max={coinsMax ?? 100} />
-        </span>
-        {/* Run 158 MOBILE_HUD (Payton): no time-of-day readout on the HUD. */}
         {hasCompass ? <span className="pointer-events-auto"><CompassRose /></span> : null}
       </div>
       {/* Run 158 PAD_MAP_FIT: on touch the map sits left of the button stack (above it, it covered the top button whenever
@@ -1706,7 +1717,7 @@ export function OverworldScreen() {
       <div className={`pointer-events-none absolute z-30 ${pack ? "hidden" : ""} ${smUi ? "right-[7.6rem] bottom-3" : padUi ? "right-[8.4rem] bottom-3" : "right-4 bottom-4"}`}>
         <Minimap show={worldId === "meadow" && !live.house} size={smUi ? 84 : padUi ? 100 : 120} />
       </div>
-      <SecretToast />
+      <CollectPopup hidden={pack} />
       <AirMeter />
       <UnderTint />
       <GoggleRim />

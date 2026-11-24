@@ -27,7 +27,7 @@ const POS_SM = ["left-[2.3rem] top-0", "left-[4.6rem] top-[1.95rem]", "left-[2.3
 
 /** Run 151 C_BUTTONS: four yellow C buttons in a diamond. Tap = take the item out (again = use it). An empty one
  *  shows a darker arrow pointing its way; tap it (or long-press a full one) to choose what goes there. Keys 3-6. */
-function CDiamond({ pad, count, ammo, sm }: { pad: boolean; count: { n: number; max: number } | null; ammo?: Partial<Record<CItem, number>>; sm?: boolean }) {
+function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number } | null; ammo?: Partial<Record<CItem, number>>; sm?: boolean }) {
   const g = useGame();
   const slots = cSlots(g);
   const [pick, setPick] = useState<number | null>(null);
@@ -51,7 +51,7 @@ function CDiamond({ pad, count, ammo, sm }: { pad: boolean; count: { n: number; 
       {C_DIRS.map((d, i) => {
         const it = slots[i];
         const icon = it === "bottle" ? bottleIcon(g) : it ? C_ICON[it] : "";
-        const sub = it && ammo && ammo[it] != null ? `${ammo[it]}` : it && it === g.holding && count ? `${count.n}` : undefined;
+        // Run 274 Phase A: ammo counts live on the collect popup and in the backpack, not on the C buttons.
         const small = d === "up" && !pad;
         return (
           <button
@@ -88,7 +88,6 @@ function CDiamond({ pad, count, ammo, sm }: { pad: boolean; count: { n: number; 
             }}
           >
             {it ? <span className="drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]">{icon}</span> : <span className={`block size-0 ${TRI[d]}`} />}
-            {sub ? <span className="absolute -bottom-1 -left-1 rounded px-0.5 text-[11px] leading-tight font-black tabular text-[#7cff5a] [text-shadow:0_1px_1px_#000,0_0_2px_#000]">{sub}</span> : null}
             {!pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-0.5 text-[9px] leading-tight font-semibold text-[#e8d48a]">{i + 3}</span> : null}
           </button>
         );
@@ -278,12 +277,7 @@ export function ItemCluster(p: Props) {
           <span className="text-xs font-semibold tabular text-[#f6c070]">{p.carrots}/6</span>
         </div>
       ) : null}
-      {p.inDungeon || p.keys > 0 ? (
-        <div className="flex flex-col items-center" aria-label={`Small keys ${p.keys}`} data-cbtn="keys">
-          <span className="text-lg leading-none">🗝️</span>
-          <span className="text-xs font-semibold tabular text-[#e8d48a]">×{p.keys}</span>
-        </div>
-      ) : null}
+      {/* Run 274 Phase A: key counts moved to the collect popup and the backpack. */}
     </div>
   );
 }

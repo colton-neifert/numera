@@ -90,6 +90,17 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="22,70 12,82 30,76" fill="#d8c8a8"/>
     `,
   },
+  seed: {
+    bg: "#2a2218",
+    draw: `
+      <ellipse cx="48" cy="58" rx="20" ry="24" fill="#6a4a22"/>
+      <ellipse cx="48" cy="58" rx="16" ry="20" fill="#c4a06a"/>
+      <ellipse cx="42" cy="50" rx="7" ry="9" fill="#e8d4a8"/>
+      <path d="M48 36 Q56 22 66 16" stroke="#5a3a1a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M58 18 Q70 12 74 22 Q66 24 58 18" fill="#3d7a32"/>
+      <path d="M62 16 Q70 14 72 20 Q66 20 62 16" fill="#6aaa48"/>
+    `,
+  },
   sling: {
     bg: "#2a2218",
     draw: `
