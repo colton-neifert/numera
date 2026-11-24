@@ -439,3 +439,19 @@ Smaller follow-ups (not blockers): whether stepping on a platform unlocks it eve
 - No Far Tower mesh or placement changes.
 - No shrinking of `WorldId`, `RESCUE_STEPS`, or temple saves here.
 - No hero-mesh belt until a later reviewed pass with pictures and Payton’s yes.
+
+## Phase 1 progress (Run 275, Nov 23 2026)
+
+Prototype is in, behind a flag that is **off by default** (live game unchanged; `TERRAIN_REV` stays 67 when off).
+
+- Turn on: open the game with `?island=1` (remembered in localStorage `numera.island`); turn off with `?island=0`.
+- Debug hops: `?island=1&isle=beach|canyon|windcliff|peak|lookout|pines|dry|tallgrass|rim`.
+- Code: `src/game/world3d/island/islandShape.ts` (pure shape math, biomes, walking rule, pines, paint),
+  `src/game/world3d/island/islandArt.tsx` (sea, pines, tall grass, Wind Cliff pennant, hops, stats);
+  hooks in `field.ts`, `lush/grid.ts`, `lush/terrain.tsx`, `ridgeData.ts`, `meadowArt.tsx`, `WorldCanvas.tsx` — all gated by `ISLAND_ON`.
+- Tests: `scripts/island-shape.test.mjs` (heartland heights unchanged, coast ring, no inland sea, peak/canyon/cliff sizes, ramp walkable, lookouts flat, walk rules, pines).
+- Skybelt spot reserved: `WIND_CLIFF` (520, 540), top ~74 m, sheer south face, pennant marker.
+
+Known gaps: ridge wall still closes the heartland (Phase 2 passes); cliffs are heightfield only (no rock meshes/props);
+no canyon river; legacy far props sit on the new terrain; lookout view back at the Field hits ~1800 draw calls / 1M tris
+on low (needs impostors); saves made on the island with the flag on load onto old far terrain with it off; no real-iPad fps yet.
