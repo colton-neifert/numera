@@ -887,6 +887,11 @@ function softGlow() {
 /** Run 228: a cozy nook — higher ceiling, stone floor, moss cushions, a warm lantern, and the chest in view. */
 function GrottoNook() {
   const y = heightAt(GROTTO_AT.x, GROTTO_AT.z);
+  // Run 278 (iPad): the nook is ~160 small noCull parts; past 260 m they are specks, so the whole nook sleeps.
+  const nook = useRef<THREE.Group>(null);
+  useFrame(({ camera }) => {
+    if (nook.current) nook.current.visible = Math.hypot(camera.position.x - GROTTO_AT.x, camera.position.z - GROTTO_AT.z) < 260;
+  });
   const G = GROTTO_LOOK;
   const wall = useMemo(() => new THREE.IcosahedronGeometry(1.15, 1), []);
   const cushion = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
@@ -993,7 +998,7 @@ function GrottoNook() {
     [-1.6, 0, -0.7, 0.6, 0.12, 0.5],
   ];
   return (
-    <group position={[GROTTO_AT.x, y, GROTTO_AT.z]} userData={{ noCull: true, noCamHit: true }}>
+    <group ref={nook} position={[GROTTO_AT.x, y, GROTTO_AT.z]} userData={{ noCull: true, noCamHit: true }}>
       {rocks.map((r, i) => (
         <mesh key={i} geometry={wall} position={[r.x, r.y, r.z]} scale={r.s as unknown as [number, number, number]} rotation={[0.15 * (i % 3), r.ry, 0.08]} castShadow receiveShadow>
           <meshLambertMaterial color={i % 3 === 0 ? "#5c7240" : i % 2 ? "#667a4a" : "#506a3c"} emissive="#1e3a14" emissiveIntensity={0.45} />
