@@ -89,6 +89,7 @@ export function handGeo(side: 1 | -1, hi: boolean) {
   const hit = handCache.get(key);
   if (hit) return hit;
   const b: B = { pos: [], idx: [] };
+  const nb_: B = { pos: [], idx: [] };
   const n = hi ? 10 : 7;
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   // Palm: a loft of rounded-rectangle sections from wrist to knuckles.
@@ -131,16 +132,30 @@ export function handGeo(side: 1 | -1, hi: boolean) {
     let ang = 0.06;
     const seg = [0.45, 0.31, 0.24];
     pts.push(p.clone());
-    rad.push(f.r * 1.05);
+    rad.push(f.r * 1.14); // Run 293: a knuckle at the base
+    let lastD = V(0, -1, 0), lastLen = 0;
     seg.forEach((s, k) => {
+      const prev = p.clone();
       ang += f.curl * (k + 1) * 0.55;
       const len = f.l * s;
       // Fingers fan a hair outward from the middle.
       p = p.clone().add(V(f.x * 0.06, -Math.cos(ang) * len, -Math.sin(ang) * len));
+      // Run 293 (Payton: "make the hands look real"): a slimmer shaft mid-segment, a fuller joint at each knuckle.
+      if (hi) {
+        pts.push(prev.clone().lerp(p, 0.5));
+        rad.push(f.r * (1 - 0.13 * (k + 1)) * 0.93);
+      }
       pts.push(p.clone());
-      rad.push(f.r * (1 - 0.13 * (k + 1)));
+      rad.push(f.r * (1 - 0.13 * (k + 1)) * (k < 2 ? 1.06 : 1));
+      lastD = V(0, -Math.cos(ang), -Math.sin(ang));
+      lastLen = len;
     });
     tube(b, pts, rad, n, 0.9, true);
+    // Nail on the back of the fingertip (−d is along the finger, nb the back of the finger).
+    const nb = V(0, -Math.sin(ang), Math.cos(ang));
+    const rt = f.r * (1 - 0.13 * 3);
+    const c = p.clone().addScaledVector(lastD, -lastLen * 0.32).addScaledVector(nb, rt * 0.78);
+    tube(nb_, [c.clone().addScaledVector(lastD, -0.0048), c.clone().addScaledVector(lastD, 0.0042)], [rt * 0.62, rt * 0.58], 8, 0.22, true);
   }
   // Thumb: from the heel of the palm on +X, out, then forward and down.
   tube(
@@ -151,6 +166,27 @@ export function handGeo(side: 1 | -1, hi: boolean) {
     0.92,
     true,
   );
+  // Thumbnail on the outer face of the thumb tip.
+  {
+    const d = V(-0.006, -0.016, -0.008).normalize();
+    const out = V(0.8, 0.1, -0.5).normalize();
+    const c = V(0.034, -0.066, -0.03).addScaledVector(d, -0.004).addScaledVector(out, 0.0068);
+    tube(nb_, [c.clone().addScaledVector(d, -0.005), c.clone().addScaledVector(d, 0.004)], [0.0055, 0.005], 8, 0.22, true);
+  }
+  nailCache.set(key, finishHand(nb_, side));
+  const g = finishHand(b, side);
+  handCache.set(key, g);
+  return g;
+}
+
+const nailCache = new Map<string, THREE.BufferGeometry>();
+/** Run 293: fingernails for a hand built by handGeo (same transform); draw with a lighter, pinker skin. */
+export function handNailGeo(side: 1 | -1, hi: boolean) {
+  handGeo(side, hi);
+  return nailCache.get(`${side}${hi ? "h" : "l"}`)!;
+}
+
+function finishHand(b: B, side: 1 | -1) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
   g.setIndex(b.idx);
@@ -168,7 +204,6 @@ export function handGeo(side: 1 | -1, hi: boolean) {
   }
   g.computeVertexNormals();
   g.computeBoundingSphere();
-  handCache.set(key, g);
   return g;
 }
 

@@ -269,7 +269,7 @@ test("new clothing kits exist, pants colors are honored, scholar robes use tunic
   assert.match(heroesSrc, /kit === "tunic"/);
   assert.match(heroesSrc, /look.shawl/);
   assert.match(heroesSrc, /hat === "hood"/);
-  assert.match(actorsSrc, /const pantsCol = look.pants/);
+  assert.match(actorsSrc, /const pantsCol = (lw\?\.color \?\? )?look.pants/); // Run 293: a named legwear preset may set it
   assert.doesNotMatch(actorsSrc, /pantsOwn \? look.pants : "#3a5a88"/);
   assert.doesNotMatch(heroesSrc, /kit === "scholar" \? "#3a4a68"/);
   assert.match(curious, /kit: "sweater"/);

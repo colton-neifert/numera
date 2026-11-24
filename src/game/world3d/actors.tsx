@@ -16,6 +16,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { softSkinMat } from "./people/softSkin";
 import { SoftHand, drapeGeo, sleeveFolds } from "./people/softBody";
+import { legwearFor } from "./people/legwear";
 import { useGame } from "../store";
 import { HookModel } from "./hookshot";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
@@ -207,6 +208,8 @@ export type HumanLook = {
   shirt?: string;
   /** Run 46: villager wears `pants` as given (villagers otherwise share the blue trousers). */
   pantsOwn?: boolean;
+  /** Run 293 LEGWEAR: a named preset from people/legwear.ts (Payton's pants sheet). */
+  legwear?: string;
   apron?: string;
   hairStyle?: string;
   /** The girl hero: girl face, scarf and satchel, her own long hairstyle, but tunic and trousers (not a dress). */
@@ -690,8 +693,8 @@ const HERO_CHIN_Y = 0.55;
  * body, a child's ~1/5. Grown about the chin (NPC_CHIN_Y) so the jaw still meets the neck. Villagers only; the hero
  * renders through AuthoredHeroPart and is untouched.
  */
-const NPC_HEAD_K = 0.66;
-const NPC_KID_HEAD_K = 0.86;
+const NPC_HEAD_K = 0.74; // Run 293 FRIENDLY_FACE: head a touch larger than real (was 0.66)
+const NPC_KID_HEAD_K = 0.92; // Run 293 (was 0.86)
 const NPC_CHIN_Y = 0.6;
 const HERO_ARM_SLIM: [number, number, number] = [0.88, 1.12, 0.88]; // Run 147z27: fuller forearms (ref). Run 147z5: 1.12 long so the wrist reaches the hand (was a 3 cm gap)
 /** Run 147z3: longer hero upper arms (ref: hands hang to mid-thigh); the elbow moves down 4 cm with it. */
@@ -1312,7 +1315,12 @@ export function Humanoid({
   const bodyCloth = bare ? look.skin : shirtCol;
   const topKind = bare ? "skin" : "cloth";
   // Run 239: named pants always win. The old default navy made vest-and-shirt men look identical.
-  const pantsCol = look.pants ?? (dress ? look.tunic : "#3a5a88");
+  const lw = hero ? undefined : legwearFor(look.legwear);
+  const pantsCol = lw?.color ?? look.pants ?? (dress ? look.tunic : "#3a5a88");
+  // Run 293 LEGWEAR: shorts, kilts and skirts leave the shins (kilt/skirt: the knees too) bare.
+  const shinCol = lw && (lw.cut === "shorts" || lw.cut === "kilt" || lw.cut === "skirt") ? look.skin : pantsCol;
+  const thighCol = lw && (lw.cut === "kilt" || lw.cut === "skirt") ? look.skin : pantsCol;
+  const legFull = lw?.full ?? 1;
   const sleeveCol = look.shirt && look.shirt !== look.tunic ? look.shirt : bodyCloth;
   const longSleeve = !dress;
 
@@ -3072,7 +3080,7 @@ export function Humanoid({
     // Run 148 NATURAL_ELBOW (Payton: "real movement"): + bends the elbow forward on this rig (see the hurt flinch);
     // the gait used -0.22..-0.6, which bent every walker's elbows backwards. Now a soft bend at rest, more as the
     // arm swings forward, and runners carry their forearms high.
-    const elbowBase = walk ? (hero ? (sprinting ? 1.4 : running ? 1.3 : 0.4) : sprinting ? 1.15 : running ? 0.95 : 0.3) : hero ? 0.5 + breath * 0.6 : 0.14; // Run 197 HERO_LOOSE: softer elbows (Payton: arms looked stiff) // Run 148 HERO_IDLE: relaxed elbows that ease with the breath
+    const elbowBase = walk ? (hero ? (sprinting ? 1.4 : running ? 1.3 : 0.4) : sprinting ? 1.15 : running ? 0.95 : 0.3) : hero ? 0.5 + breath * 0.6 : 0.34 + breath * 0.3; // Run 293 FRIENDLY_FACE: villagers rest with softly bent elbows (was a stiff 0.14) // Run 197 HERO_LOOSE: softer elbows (Payton: arms looked stiff) // Run 148 HERO_IDLE: relaxed elbows that ease with the breath
     const elbowSw = walk ? (hero && running ? 0.3 : running ? 0.35 : 0.42) : 0;
     if (lFore.current) lFore.current.rotation.set(elbowBase + Math.max(0, -ce) * elbowSw, 0.04, 0.05);
     if (rFore.current) rFore.current.rotation.set(elbowBase + Math.max(0, ce) * elbowSw, -0.04, -0.05);
@@ -4202,8 +4210,8 @@ export function Humanoid({
       </group>
       <group ref={lLeg} name={hero ? "heroLegL" : "npcLegL"} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : hero ? 1 : NPC_LEG_SCALE}>
         {hero ? <OutfitGear slot="thigh" /> : null}
-        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
-          {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}
+        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : [LEG_OVAL[0] * legFull, LEG_OVAL[1], LEG_OVAL[2] * legFull]} castShadow>
+          {lamb(thighCol, { kind: thighCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
         </mesh>
         {hero ? (
           <mesh name="heroShorts" position={[0, -0.15, 0.005]} scale={[0.92, 1, 1]} castShadow /* Run 148 HERO_SIT_KNEE hides it seated. Run 147z9 HERO_SHORTS: baggy cream shorts peeking below the tunic (ref) */>
@@ -4213,8 +4221,8 @@ export function Humanoid({
         ) : null}
         <group ref={lShin} position={[0, -THIGH_LEN, 0]}>
           {hero ? <OutfitGear slot="shin" /> : null}
-          <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
-            {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}
+          <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : [LEG_OVAL[0] * (shinCol === look.skin ? 0.9 : legFull), LEG_OVAL[1], LEG_OVAL[2] * (shinCol === look.skin ? 0.9 : legFull)]} castShadow>
+            {lamb(shinCol, { kind: shinCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
           </mesh>
           {hero ? (
             <mesh name="heroKnee" position={[0, 0.01, -0.028]} rotation={[0.2, 0, 0]} castShadow /* Run 177 HERO_FID2: flat knee plate, no ball joint */>
@@ -4224,7 +4232,7 @@ export function Humanoid({
           ) : (
             <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
               <sphereGeometry args={[0.048, 12, 10]} />
-              {lamb(pantsCol, { kind: "cloth" })}
+              {lamb(lw?.cut === "kilt" || lw?.cut === "skirt" ? look.skin : pantsCol, { kind: "cloth" })}
             </mesh>
           )}
           <group ref={lBoot} position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]} scale={hero ? HERO_BOOT_SCALE : undefined}>
@@ -4235,8 +4243,8 @@ export function Humanoid({
       </group>
       <group ref={rLeg} name={hero ? "heroLegR" : "npcLegR"} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : hero ? 1 : NPC_LEG_SCALE}>
         {hero ? <OutfitGear slot="thigh" /> : null}
-        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
-          {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}
+        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : [LEG_OVAL[0] * legFull, LEG_OVAL[1], LEG_OVAL[2] * legFull]} castShadow>
+          {lamb(thighCol, { kind: thighCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
         </mesh>
         {hero ? (
           <mesh name="heroShorts" position={[0, -0.15, 0.005]} scale={[0.92, 1, 1]} castShadow /* Run 148 HERO_SIT_KNEE hides it seated. Run 147z9 HERO_SHORTS: baggy cream shorts peeking below the tunic (ref) */>
@@ -4246,8 +4254,8 @@ export function Humanoid({
         ) : null}
         <group ref={rShin} position={[0, -THIGH_LEN, 0]}>
           {hero ? <OutfitGear slot="shin" /> : null}
-          <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : LEG_OVAL} castShadow>
-            {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}
+          <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : [LEG_OVAL[0] * (shinCol === look.skin ? 0.9 : legFull), LEG_OVAL[1], LEG_OVAL[2] * (shinCol === look.skin ? 0.9 : legFull)]} castShadow>
+            {lamb(shinCol, { kind: shinCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
           </mesh>
           {hero ? (
             <mesh name="heroKnee" position={[0, 0.01, -0.028]} rotation={[0.2, 0, 0]} castShadow /* Run 177 HERO_FID2: flat knee plate, no ball joint */>
@@ -4257,16 +4265,22 @@ export function Humanoid({
           ) : (
             <mesh position={[0, 0.012, -0.05]} scale={[0.9, 1, 0.55]} castShadow>
               <sphereGeometry args={[0.048, 12, 10]} />
-              {lamb(pantsCol, { kind: "cloth" })}
+              {lamb(lw?.cut === "kilt" || lw?.cut === "skirt" ? look.skin : pantsCol, { kind: "cloth" })}
             </mesh>
           )}
           <group ref={rBoot} position={[0, -SHIN_LEN - (hero ? HERO_SHIN_EXTRA : 0), -0.02]} scale={hero ? HERO_BOOT_SCALE : undefined}>
             {hero && outfitHidesBoot(heroOutfitNow) ? null : <HeroBoot color={look.boots} hero={hero} />}
+      {lw && (lw.cut === "kilt" || lw.cut === "skirt") ? (
+        <group position={[0, 0.6, 0]} scale={kid ? [KID_LEG, KID_LEG, KID_LEG] : [1, NPC_LEG, 1]}>
+          <PleatSkirt color={lw.color} len={lw.cut === "kilt" ? 0.27 : 0.36} pleats={lw.pleats ?? 16} trim={lw.trim} belt={lw.belt} />
+        </group>
+      ) : null}
             {hero ? <OutfitGear slot="boot" /> : null}
           </group>
         </group>
       </group>
       </group>
+        {lw?.cut === "shorts" ? <LegBand y={-THIGH_LEN * 0.82} r={0.074 * legFull} color={lw.cuff ?? tintHex(pantsCol, -0.1)} h={0.03} /> : null}
     </group>
     </group>
   );
@@ -4278,6 +4292,8 @@ function HeroHats() {
   const kite = useRef<THREE.Group>(null);
   const mask = useRef<THREE.Group>(null);
   const pumpkin = useRef<THREE.Group>(null);
+          {lw?.gather ? <LegBand y={lw.cut === "knickers" ? -SHIN_LEN * 0.18 : -SHIN_LEN * 0.82} r={0.062 * legFull} color={lw.gather} h={0.016} /> : null}
+          {lw?.shinStrap ? <LegBand y={-SHIN_LEN * 0.55} r={0.05} color={lw.shinStrap} h={0.018} buckle /> : null}
   const giant = useRef<THREE.Group>(null);
   const pot = useRef<THREE.Group>(null);
   const leaf = useRef<THREE.Group>(null);
@@ -4300,6 +4316,7 @@ function HeroHats() {
           <meshLambertMaterial color="#3a6a88" side={THREE.DoubleSide} />
         </mesh>
         <mesh position={[0, -0.42, 0]}>
+        {lw?.cut === "shorts" ? <LegBand y={-THIGH_LEN * 0.82} r={0.074 * legFull} color={lw.cuff ?? tintHex(pantsCol, -0.1)} h={0.03} /> : null}
           <cylinderGeometry args={[0.008, 0.008, 0.4, 4]} />
           <meshLambertMaterial color="#efe6d4" />
         </mesh>
@@ -4311,6 +4328,8 @@ function HeroHats() {
           <sphereGeometry args={[0.2, 10, 8]} />
           <meshLambertMaterial color="#f6f2ea" />
         </mesh>
+          {lw?.gather ? <LegBand y={lw.cut === "knickers" ? -SHIN_LEN * 0.18 : -SHIN_LEN * 0.82} r={0.062 * legFull} color={lw.gather} h={0.016} /> : null}
+          {lw?.shinStrap ? <LegBand y={-SHIN_LEN * 0.55} r={0.05} color={lw.shinStrap} h={0.018} buckle /> : null}
         {[-1, 1].map((sd) => (
           <group key={sd}>
             <mesh position={[sd * 0.075, 0.03, -0.1]} rotation={[0, 0, sd * -0.4]} scale={[1.3, 0.75, 0.4]}>
@@ -5919,4 +5938,84 @@ function flameGlowTex() {
   g.fillRect(0, 0, 64, 64);
   flameTex = new THREE.CanvasTexture(c);
   return flameTex;
+}
+
+
+/* Run 293 LEGWEAR helpers: a gathered band / strap round a limb, and a pleated skirt or kilt. */
+const legBandGeos = new Map<string, THREE.BufferGeometry>();
+function LegBand({ y, r, color, h, buckle }: { y: number; r: number; color: string; h: number; buckle?: boolean }) {
+  const key = `${r.toFixed(4)},${h}`;
+  let g = legBandGeos.get(key);
+  if (!g) {
+    const prof: [number, number][] = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      prof.push([r * (1.05 + 0.08 * Math.sin(Math.PI * t)), h * (0.5 - t)]);
+    }
+    g = lathe(prof, 20);
+    legBandGeos.set(key, g);
+  }
+  return (
+    <group position={[0, y, 0]}>
+      <mesh geometry={g} scale={LEG_OVAL} castShadow>
+        {lamb(color, { kind: "leather" })}
+      </mesh>
+      {buckle ? (
+        <mesh geometry={g} position={[r * 0.95, 0, 0]} scale={[0.18, 1.2, 0.3]}>
+          {lamb("#c9a24a")}
+        </mesh>
+      ) : null}
+    </group>
+  );
+}
+
+const pleatGeos = new Map<string, THREE.BufferGeometry>();
+function pleatSkirtGeo(len: number, pleats: number) {
+  const key = `${len},${pleats}`;
+  const hit = pleatGeos.get(key);
+  if (hit) return hit;
+  const segs = pleats * 6, rows = 10;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= rows; j++) {
+    const t = j / rows;
+    const base = 0.25 + 0.06 * t;
+    for (let i = 0; i <= segs; i++) {
+      const th = (i / segs) * Math.PI * 2;
+      // Knife pleats: a saw-tooth fold that deepens toward the hem.
+      const ph = ((i % 6) / 6);
+      const fold = (ph < 0.66 ? ph / 0.66 : (1 - ph) / 0.34) * (0.004 + 0.014 * t);
+      const r = base + fold;
+      pos.push(Math.sin(th) * r * 0.92, -len * t, Math.cos(th) * r * 0.82);
+    }
+  }
+  const W = segs + 1;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < segs; i++) {
+    const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
+    idx.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  pleatGeos.set(key, g);
+  return g;
+}
+function PleatSkirt({ color, len, pleats, trim, belt }: { color: string; len: number; pleats: number; trim?: string; belt: string }) {
+  const g = pleatSkirtGeo(len, pleats);
+  return (
+    <group>
+      <mesh geometry={g} castShadow receiveShadow>
+        {lamb(color, { kind: "cloth", side: THREE.DoubleSide })}
+      </mesh>
+      {trim ? (
+        <mesh geometry={g} position={[0, -len * 0.93, 0]} scale={[1.012, 0.08, 1.012]}>
+          {lamb(trim, { side: THREE.DoubleSide })}
+        </mesh>
+      ) : null}
+      <mesh geometry={g} position={[0, 0.012, 0]} scale={[1.03, 0.12, 1.03]} castShadow>
+        {lamb(belt, { kind: "leather", side: THREE.DoubleSide })}
+      </mesh>
+    </group>
+  );
 }

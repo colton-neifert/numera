@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { useMemo } from "react";
 import { atmo } from "../lush/atmo";
-import { handGeo } from "./softBody";
+import { handGeo, handNailGeo } from "./softBody";
 import { softHairMat } from "./softHair";
 
 /**
@@ -13,17 +13,20 @@ import { softHairMat } from "./softHair";
  * normals, a handful of shared materials.
  */
 
+// Run 293 NEW_HERO (Payton's pick, numera-feedback/style-sheets/hero-face.png): messy spiky dark-brown hair, simple
+// dark blue-gray eyes with a dark lash line and a catchlight, thin dark brows, a little line for a nose, a calm
+// straight mouth, round human ears, warm light skin; brown work trousers with a belt (pants sheet, top-left) into brown boots.
 const C = {
-  skin: "#e8b898",
-  hair: "#d5ae6d",
+  skin: "#f0c6a6",
+  hair: "#3e2618",
   tunic: "#3a6a32",
   tunicDark: "#2c5226",
   shirt: "#e8dcc4",
-  trousers: "#4a5670",
+  trousers: "#6a4428",
   leather: "#5a3a22",
   leatherLight: "#7a5232",
   brass: "#c9a24a",
-  iris: "#5a3a1e",
+  iris: "#3a4a64",
 };
 
 /* ---------------------------------------------------------------- materials */
@@ -186,7 +189,7 @@ function headPoint(d: THREE.Vector3) {
   const low = Math.max(0, -y);
   const front = Math.max(0, -z);
   // Jaw narrows to a defined chin; cheekbones stay full; the back of the skull is rounder.
-  x *= 1 - 0.36 * Math.pow(low, 1.5) * (0.6 + 0.4 * front);
+  x *= 1 - 0.42 * Math.pow(low, 1.4) * (0.6 + 0.4 * front); // Run 293: soft oval, slightly pointed chin
   x *= 1 + 0.06 * gs(((y + 0.12) ** 2) / 0.02) * front;
   if (z < 0) z *= 0.9 - 0.12 * Math.pow(low, 1.6);
   else z *= 1.04 + 0.04 * Math.max(0, y);
@@ -205,13 +208,13 @@ function headPoint(d: THREE.Vector3) {
     const proj = 0.004 + 0.016 * sm(0.12, -0.3, ny);
     const tipB = gs((d.x * d.x) / 0.01 + ((ny + 0.3) ** 2) / 0.004) * 0.006;
     const wing = gs(((ax - 0.13) ** 2) / 0.003 + ((ny + 0.33) ** 2) / 0.003) * 0.006;
-    p.z -= ridge * proj + tipB + wing;
+    p.z -= (ridge * proj + tipB + wing) * 0.45; // Run 293: a small soft nose; the line is drawn on
     // Lips: upper and lower lip swell, a groove between them, philtrum dip above.
     const lipU = gs((d.x * d.x) / 0.05 + ((ny + 0.55) ** 2) / 0.0012) * 0.0045;
     const lipL = gs((d.x * d.x) / 0.04 + ((ny + 0.63) ** 2) / 0.0016) * 0.005;
     const groove = gs((d.x * d.x) / 0.05 + ((ny + 0.585) ** 2) / 0.0003) * 0.0025;
     const chinPad = gs((d.x * d.x) / 0.03 + ((ny + 0.82) ** 2) / 0.006) * 0.004;
-    p.z -= lipU + lipL - groove + chinPad;
+    p.z -= (lipU + lipL) * 0.5 - groove * 0.6 + chinPad;
   }
   return p;
 }
@@ -228,7 +231,7 @@ function headGeoPro() {
     const t = new THREE.Color(hex);
     return new THREE.Color(t.r / skinL.r, t.g / skinL.g, t.b / skinL.b);
   };
-  const lip = mult("#c8786c"), cheek = mult("#eba48e"), sock = mult("#c99682");
+  const lip = mult("#d89484"), cheek = mult("#f4a898"), sock = mult("#e0b29c"); // Run 293: soft warm cheeks, quiet lips
   for (let i = 0; i < p.count; i++) {
     d.fromBufferAttribute(p, i).normalize();
     // SphereGeometry is +Z forward; our face looks −Z, so flip z.
@@ -239,9 +242,9 @@ function headGeoPro() {
     const c = new THREE.Color(1, 1, 1);
     const ax = Math.abs(d.x);
     const lipW = front * gs((d.x * d.x) / 0.04 + ((d.y + 0.59) ** 2) / 0.003);
-    const cheekW = front * gs(((ax - 0.42) ** 2) / 0.02 + ((d.y + 0.2) ** 2) / 0.02) * 0.5;
+    const cheekW = front * gs(((ax - 0.42) ** 2) / 0.02 + ((d.y + 0.2) ** 2) / 0.02) * 0.85;
     const sockW = front * gs(((ax - 0.34) ** 2) / 0.012 + ((d.y - 0.15) ** 2) / 0.008) * 0.45;
-    c.lerp(lip, lipW * 0.85);
+    c.lerp(lip, lipW * 0.5);
     c.lerp(cheek, cheekW);
     c.lerp(sock, sockW);
     col.push(c.r, c.g, c.b);
@@ -281,9 +284,9 @@ function faceAt(x: number, y: number) {
 }
 
 /* ---------------------------------------------------------------- eyes */
-const EYE_X = 0.0305;
+const EYE_X = 0.035; // Run 293 FRIENDLY_FACE: bigger friendly eyes (was 0.0305 / R 0.0122)
 const EYE_Y = 1.405;
-const EYE_R = 0.0122;
+const EYE_R = 0.0182;
 
 function eyeParts() {
   const ball = lath(Array.from({ length: 13 }, (_, i) => {
@@ -299,10 +302,15 @@ function eyeParts() {
     g.rotateX(-Math.PI / 2);
     return g;
   };
-  const iris = capOf(0.0062, 0.0004);
-  const pupil = capOf(0.0026, 0.0007);
-  const shine = capOf(0.0011, 0.001);
-  shine.translate(-0.0022, 0.0022, 0);
+  // Run 293: a big clear iris with a lighter painted crescent low in it, a dark pupil, one big and one small highlight.
+  const iris = capOf(0.0122, 0.0004);
+  const crescent = capOf(0.0064, 0.00055);
+  crescent.rotateX(-0.24);
+  const pupil = capOf(0.0056, 0.0007);
+  const shine = capOf(0.0028, 0.001);
+  shine.rotateX(0.2).rotateY(0.2);
+  const shine2 = capOf(0.0011, 0.001);
+  shine2.rotateX(-0.22).rotateY(-0.24);
   // Lids: shells a little bigger than the ball over the top 40% (upper) and bottom 22% (lower).
   const lid = (a0: number, a1: number, rr: number) => {
     const g = new THREE.LatheGeometry(Array.from({ length: 9 }, (_, i) => {
@@ -314,7 +322,7 @@ function eyeParts() {
   };
   // Upper lid: hemisphere about +Y cut to cover the top, tilted forward; lower lid the same flipped.
   const upper = lid(0, Math.PI * 0.3, EYE_R * 1.08);
-  upper.rotateX(-0.42);
+  upper.rotateX(-0.36);
   const lower = lid(Math.PI * 0.78, Math.PI, EYE_R * 1.05);
   lower.rotateX(0.3);
   // Lash line along the upper lid edge (front half).
@@ -322,10 +330,10 @@ function eyeParts() {
   const lashPts = Array.from({ length: 9 }, (_, i) => {
     const t = Math.PI * (0.06 + (0.88 * i) / 8);
     const r = Math.sin(edgeA) * EYE_R * 1.1;
-    return new THREE.Vector3(-Math.cos(t) * r, Math.cos(edgeA) * EYE_R * 1.1, -Math.sin(t) * r).applyAxisAngle(V(1, 0, 0), -0.42);
+    return new THREE.Vector3(-Math.cos(t) * r, Math.cos(edgeA) * EYE_R * 1.1, -Math.sin(t) * r).applyAxisAngle(V(1, 0, 0), -0.36);
   });
-  const lash = sweep(lashPts, (t) => 0.0005 + 0.0006 * Math.sin(Math.PI * t), { segs: 16, n: 6, flat: 0.6, capEnd: true, capStart: true });
-  return { ball, iris, pupil, shine, upper, lower, lash };
+  const lash = sweep(lashPts, (t) => 0.0011 + 0.0017 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 1.0)), { segs: 16, n: 6, flat: 0.6, capEnd: true, capStart: true });
+  return { ball, iris, crescent, pupil, shine, shine2, upper, lower, lash };
 }
 
 /* ---------------------------------------------------------------- hair */
@@ -384,31 +392,49 @@ function hairGeos() {
     const p = headPoint(dir(a, e));
     return p.addScaledVector(p.clone().sub(HEAD_C).normalize(), lift);
   };
-  const lock = (pts: THREE.Vector3[], r0: number, r1: number, flat = 0.62) =>
-    sweep(pts, (t, th) => (r0 + (r1 - r0) * t) * (1 - sm(0.82, 1, t) * 0.9) * (1 + 0.1 * Math.cos(th * 3)), { segs: 14, n: 9, flat, capEnd: true, capStart: true });
   const locks: THREE.BufferGeometry[] = [];
-  // A few broad, soft fringe locks swept to his left over the shell's front edge.
-  for (const [a0, a1, k] of [[-30, 8, 1], [-8, 30, 1], [14, 48, 0.9], [-50, -20, 0.8]] as const) {
-    const r = onHead(a0, 62, 0.02);
-    const m = onHead((a0 + a1) / 2, 40, 0.017);
-    const t = onHead(a1, 14 + a1 * 0.12, 0.009);
-    locks.push(lock([r, m, t], 0.02 * k, 0.015 * k, 0.5));
+  // Run 293 NEW_HERO: messy, spiky, layered hair (Payton's reference): many separate pointed locks. A fringe of
+  // spikes falling over the forehead to the brows, crown spikes standing out, side locks over the ear tops, and
+  // nape spikes. Each lock is a flattened swept tube that tapers to a point.
+  const spike = (pts: THREE.Vector3[], r0: number, flat = 0.55) =>
+    sweep(pts, (t, th) => r0 * (1 - 0.92 * Math.pow(t, 1.35)) * (1 + 0.12 * Math.cos(th * 3)), { segs: 14, n: 9, flat, capEnd: true, capStart: true });
+  const jit = (n: number) => Math.sin(n * 12.9898) * 0.5 + Math.sin(n * 4.1414) * 0.5;
+  // Fringe: 12 spikes across the forehead, alternating long and short, tips swept a little to his left.
+  for (let i = 0; i < 10; i++) {
+    const a = -60 + i * 13.3 + jit(i) * 3;
+    const long = i % 3 !== 1;
+    const swing = (i % 2 ? -1 : 1) * (8 + 6 * Math.abs(jit(i + 5)));
+    const r = onHead(a * 0.5, 76, 0.022);
+    const m = onHead(a + swing * 0.3, 48, 0.026);
+    const t = onHead(a + swing, (long ? 16 : 28) + Math.abs(a) * 0.12, 0.012);
+    locks.push(spike([r, m, t], long ? 0.022 : 0.017, 0.32));
   }
-  // Tousled crown locks, lifting and falling back.
-  for (let i = 0; i < 9; i++) {
-    const a = -170 + i * 40 + (i % 2) * 12;
-    const r = onHead(a * 0.3, 82, 0.018);
-    const m = onHead(a, 62, 0.026 + (i % 3) * 0.003);
-    const t = onHead(a * 1.05, 36 - (i % 2) * 8, 0.014);
-    if (i % 2 === 0) locks.push(lock([r, m, t], 0.013, 0.01, 0.85));
+  // Crown: spikes standing out and back in every direction.
+  for (let i = 0; i < 16; i++) {
+    const a = -180 + i * 22.5 + jit(i + 9) * 6;
+    const r = onHead(a * 0.4, 86, 0.016);
+    const m = onHead(a, 64, 0.03 + 0.006 * jit(i));
+    const t = onHead(a * 1.02 + 8, 40 - (i % 3) * 6, 0.03 + 0.008 * (i % 2));
+    locks.push(spike([r, m, t], 0.02, 0.4));
   }
-  // Side and nape locks over the ears and the neck.
-  for (const [a, e1] of [[-95, -8], [95, -8], [-120, -14], [120, -14], [-150, -18], [150, -18], [180, -20], [-165, -22], [165, -22]] as const) {
-    const r = onHead(a, 30, 0.013);
-    const m = onHead(a * 1.02, 10, 0.009);
-    const t = onHead(a * 1.04, e1, 0.004);
-    t.y -= 0.006;
-    locks.push(lock([r, m, t], 0.011, 0.009, 0.55));
+  // Sides over the ear tops and in front of them.
+  for (const sd of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const a = sd * (66 + i * 13);
+      const r = onHead(a, 52, 0.016);
+      const m = onHead(a * 1.02, 22, 0.014);
+      const t = onHead(a * 1.04 - sd * 4, -6 - i * 4 + jit(i) * 4, 0.012);
+      locks.push(spike([r, m, t], 0.014, 0.45));
+    }
+  }
+  // Nape spikes.
+  for (let i = 0; i < 7; i++) {
+    const a = 135 + i * 15;
+    const aa = a > 180 ? a - 360 : a;
+    const r = onHead(aa, 36, 0.016);
+    const m = onHead(aa, 4, 0.013);
+    const t = onHead(aa * 1.01, -20 - (i % 2) * 6, 0.006);
+    locks.push(spike([r, m, t], 0.015, 0.5));
   }
   return { shell, locks };
 }
@@ -466,8 +492,9 @@ function bodyGeos() {
   // Arms: sleeve from shoulder to wrist (cream, tapering, folds at the elbow), bracer on the forearm.
   const arm = (sd: number) => {
     const sh = V(sd * 0.188, 1.19, 0.0);
-    const el = V(sd * 0.222, 0.94, 0.012);
-    const wr = V(sd * 0.232, 0.72, -0.03);
+    // Run 293: relaxed, softly bent elbows (was straight down: el z 0.012, wr 0.72 / z -0.03).
+    const el = V(sd * 0.218, 0.945, 0.03);
+    const wr = V(sd * 0.226, 0.735, -0.068);
     const upper = sweep([sh.clone().add(V(-sd * 0.01, 0.03, 0)), sh, el], (t, th) => (0.05 - 0.012 * t) * (1 + 0.04 * Math.sin(th * 3 + t * 9) * sm(0.6, 1, t)), { segs: 16, n: 14, capStart: true, up: V(0, 0, 1) });
     const fore = sweep([el.clone().add(V(0, 0.03, -0.004)), el, wr], (t, th) => (0.04 - 0.008 * t) * (1 + 0.05 * Math.sin(th * 2 + t * 14) * sm(0.0, 0.3, t) * (1 - sm(0.3, 0.5, t))), { segs: 16, n: 14, up: V(0, 0, 1) });
     const bracer = sweep([el.clone().lerp(wr, 0.45), el.clone().lerp(wr, 0.95)], (t) => 0.043 - 0.005 * t + 0.002 * Math.exp(-((t - 0.05) ** 2) / 0.003) + 0.002 * Math.exp(-((t - 0.95) ** 2) / 0.003), { segs: 8, n: 16, up: V(0, 0, 1) });
@@ -480,7 +507,13 @@ function bodyGeos() {
     const hip = V(sd * 0.085, 0.84, 0.0);
     const knee = V(sd * 0.092, 0.45, -0.012);
     const ank = V(sd * 0.094, 0.11, 0.004);
-    const trousers = sweep([hip.clone().add(V(0, 0.04, 0)), hip, knee, ank], (t, th) => (0.075 - 0.038 * t) * (1 + 0.035 * Math.sin(th * 3 + t * 30) * Math.exp(-((t - 0.52) ** 2) / 0.004)), { segs: 26, n: 14, capStart: true, up: V(0, 0, 1) });
+    // Run 293 (Payton picked the brown work trousers, top-left of his pants sheet): sturdy brown trousers, a little
+    // loose, with soft folds at the hip, a knee bend and bunching where they tuck into the boot tops.
+    const trousers = sweep([hip.clone().add(V(0, 0.04, 0)), hip, knee, ank], (t, th) => {
+      const base = 0.078 - 0.03 * t + 0.004 * Math.exp(-((t - 0.52) ** 2) / 0.01);
+      const folds = 0.045 * Math.sin(th * 3 + t * 30) * Math.exp(-((t - 0.52) ** 2) / 0.006) + 0.05 * Math.sin(th * 5 + t * 40) * sm(0.7, 0.85, t) + 0.02 * Math.sin(th * 2 + t * 7);
+      return base * (1 + folds);
+    }, { segs: 30, n: 16, capStart: true, up: V(0, 0, 1) });
     const shaft = lath([[0.05, 0.36], [0.049, 0.3], [0.046, 0.2], [0.048, 0.1], [0.05, 0.05], [0.001, 0.04]], 18, { ripple: (th, y) => 0.0025 * Math.sin(th * 5 + y * 40) * sm(0.32, 0.18, y) });
     shaft.translate(ank.x, 0, ank.z);
     const cuff = lath([[0.054, 0.375], [0.058, 0.35], [0.057, 0.318], [0.052, 0.312], [0.049, 0.34]], 18);
@@ -494,10 +527,11 @@ function bodyGeos() {
 
 function earGeo() {
   const s = new THREE.Shape();
-  s.moveTo(0, 0.022);
-  s.bezierCurveTo(0.014, 0.026, 0.019, 0.01, 0.016, -0.006);
-  s.bezierCurveTo(0.014, -0.018, 0.006, -0.026, 0.0, -0.024);
-  s.bezierCurveTo(-0.004, -0.012, -0.003, 0.01, 0, 0.022);
+  // Run 293 (Payton: "not pointy ears"): a plain rounded human ear, round on top, soft lobe.
+  s.moveTo(0, 0.018);
+  s.bezierCurveTo(0.008, 0.024, 0.017, 0.018, 0.017, 0.004);
+  s.bezierCurveTo(0.017, -0.01, 0.01, -0.024, 0.002, -0.022);
+  s.bezierCurveTo(-0.004, -0.012, -0.004, 0.008, 0, 0.018);
   const g = new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.002, bevelSegments: 3, curveSegments: 10 });
   g.computeVertexNormals();
   return g;
@@ -505,8 +539,15 @@ function earGeo() {
 
 let GEOS: ReturnType<typeof build> | null = null;
 function build() {
-  return { head: headGeoPro(), eye: eyeParts(), hair: hairGeos(), body: bodyGeos(), ear: earGeo(), hand: [handGeo(-1, true), handGeo(1, true)] as const };
+  return { head: headGeoPro(), eye: eyeParts(), hair: hairGeos(), body: bodyGeos(), ear: earGeo(), hand: [handGeo(-1, true), handGeo(1, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const };
 }
+
+const HEAD_K = 1.12;
+const HIP_Y = 0.84;
+const LEG_K = 1.07; // Payton: only a little longer than normal (+5–10%), not stretchy
+/** Torso + arms height share so the neck top (≈1.29) stays put: (1.29 − 0.84·LEG_K) / (1.29 − 0.84). */
+const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
+const HEAD_PIVOT_Y = 1.3;
 
 export function HeroProposal() {
   const G = useMemo(() => (GEOS ??= build()), []);
@@ -519,11 +560,11 @@ export function HeroProposal() {
           Array.from({ length: 6 }, (_, i) => {
             const u = i / 5;
             const x = sd * (0.014 + u * 0.034);
-            const y = EYE_Y + 0.0175 + Math.sin(u * Math.PI * 0.9) * 0.004 - u * 0.002;
+            const y = EYE_Y + 0.025 + Math.sin(u * Math.PI * 0.9) * 0.004 - u * 0.002;
             const p = faceAt(x, y);
             return p.add(V(0, 0, -0.0015));
           }),
-          (t) => 0.0028 * (1 - 0.7 * t) * Math.min(1, 0.5 + t * 3) + 0.0006,
+          (t) => 0.0024 * (1 - 0.6 * t) * Math.min(1, 0.5 + t * 3) + 0.0006,
           { segs: 14, n: 6, flat: 0.45, capEnd: true, capStart: true },
         ),
       ),
@@ -535,10 +576,23 @@ export function HeroProposal() {
       sweep(
         Array.from({ length: 7 }, (_, i) => {
           const u = i / 6 - 0.5;
-          return faceAt(u * 0.034, HEAD_C.y - 0.585 * HEAD_R.y + u * u * 0.012).add(V(0, 0, -0.0008));
+          return faceAt(u * 0.03, HEAD_C.y - 0.585 * HEAD_R.y + u * u * 0.004).add(V(0, 0, -0.0009));
         }),
-        (t) => 0.0005 + 0.0006 * Math.sin(Math.PI * t),
+        (t) => 0.0005 + 0.0007 * Math.sin(Math.PI * t),
         { segs: 12, n: 6, flat: 0.5, capEnd: true, capStart: true },
+      ),
+    [],
+  );
+  // Run 293: the nose is a little line: a short soft stroke down the side of the tip (light from his right).
+  const noseLine = useMemo(
+    () =>
+      sweep(
+        Array.from({ length: 5 }, (_, i) => {
+          const u = i / 4;
+          return faceAt(0.004 + u * 0.002, HEAD_C.y - 0.3 * HEAD_R.y - u * 0.009).add(V(0, 0, -0.0012));
+        }),
+        (t) => 0.0004 + 0.0006 * Math.sin(Math.PI * t),
+        { segs: 8, n: 6, flat: 0.5, capEnd: true, capStart: true },
       ),
     [],
   );
@@ -546,31 +600,42 @@ export function HeroProposal() {
   const B = G.body;
   return (
     <group>
+      {/* Run 293 FRIENDLY_FACE: head, face and hair a touch larger than real, grown about the chin. */}
+      <group position={[0, HEAD_PIVOT_Y, 0]} scale={HEAD_K}>
+      <group position={[0, -HEAD_PIVOT_Y, 0]}>
       {/* head */}
       <mesh geometry={G.head} material={skinMat(true)} castShadow receiveShadow />
       {[-1, 1].map((sd) => (
         <mesh key={sd} geometry={G.ear} material={skinMat()} position={[sd * 0.079, 1.392, 0.012]} rotation={[0, sd * (Math.PI / 2 - 0.25), 0]} scale={[sd, 1, 1]} castShadow />
       ))}
       {[eyeL, eyeR].map((p, k) => (
-        <group key={k} position={[p.x, p.y, p.z + EYE_R * 0.5]}>
-          <mesh geometry={G.eye.ball} material={plain("#efe6dc")} />
+        <group key={k} position={[p.x, p.y, p.z + EYE_R * 0.58]}>
+          <mesh geometry={G.eye.ball} material={plain("#f6f1ea")} />
           <mesh geometry={G.eye.iris} material={plain(C.iris)} />
+          <mesh geometry={G.eye.crescent} material={plain("#56688a")} />
           <mesh geometry={G.eye.pupil} material={plain("#140c08")} />
           <mesh geometry={G.eye.shine} material={plain("#ffffff", true)} />
+          <mesh geometry={G.eye.shine2} material={plain("#ffffff", true)} />
           <mesh geometry={G.eye.upper} material={skinMat()} />
           <mesh geometry={G.eye.lower} material={skinMat()} />
-          <mesh geometry={G.eye.lash} material={plain("#4a3020")} />
+          <mesh geometry={G.eye.lash} material={plain("#2a1a12")} />
         </group>
       ))}
-      <mesh geometry={mouth} material={plain("#8e4a42")} />
+      <mesh geometry={mouth} material={plain("#8a4a42")} />
+      <mesh geometry={noseLine} material={plain("#d09a84")} />
       {browPts.map((g, i) => (
-        <mesh key={i} geometry={g} material={softHairMat("#8a6a3a", true)} />
+        <mesh key={i} geometry={g} material={plain("#2e1c12")} />
       ))}
       <mesh geometry={G.hair.shell} material={hairMat} castShadow />
       {G.hair.locks.map((g, i) => (
         <mesh key={i} geometry={g} material={hairMat} castShadow />
       ))}
-      {/* body */}
+      </group>
+      </group>
+      {/* body. Run 293 (Payton): longish legs, a shorter body, hands hanging a little below the waist. The legs are
+          stretched from the ground and the torso + arms are shortened about the hip, so the neck still meets the head. */}
+      <group position={[0, HIP_Y * LEG_K, 0]} scale={[1, TORSO_K, 1]}>
+      <group position={[0, -HIP_Y, 0]}>
       <mesh geometry={B.neck} material={skinMat()} castShadow />
       <mesh geometry={B.torso} material={cloth(C.shirt)} castShadow />
       <mesh geometry={B.shirtHem} material={cloth(C.shirt)} castShadow />
@@ -590,9 +655,15 @@ export function HeroProposal() {
           <mesh geometry={a.fore} material={cloth(C.shirt)} castShadow />
           <mesh geometry={a.bracer} material={leather(C.leather)} castShadow />
           <mesh geometry={a.cap} material={cloth(C.tunic)} castShadow />
-          <mesh geometry={G.hand[i]} material={skinMat()} position={[a.wr.x, a.wr.y + 0.012, a.wr.z]} castShadow />
+          <group position={[a.wr.x, a.wr.y + 0.03, a.wr.z]} rotation={[0.4, 0, 0]}>
+            <mesh geometry={G.hand[i]} material={skinMat()} castShadow />
+            <mesh geometry={G.nail[i]} material={plain("#f2c8b8")} />
+          </group>
         </group>
       ))}
+      </group>
+      </group>
+      <group scale={[1, LEG_K, 1]}>
       {B.legs.map((l, i) => (
         <group key={i}>
           <mesh geometry={l.trousers} material={cloth(C.trousers)} castShadow />
@@ -602,6 +673,7 @@ export function HeroProposal() {
           <mesh geometry={l.sole} material={leather("#3a2616")} castShadow />
         </group>
       ))}
+      </group>
     </group>
   );
 }
