@@ -39,10 +39,14 @@ type Tier = {
  * distance (a near band of fine blades, a mid band of fuller clumps), with a density cap per tier.
  * High = desktop (Payton's Mac), Low = iPad / software. atmo.grass (frame governor) still trims both.
  */
+// Look pass 3f (Payton on the Mac: "I can't see the grass 5 feet from the character"): High reaches ~110 m from the
+// camera in three overlapping bands (dense fine blades near, full clumps mid, broad tufts far), each fading into the
+// next and the last into the grass-coloured ground, so there is no ring edge.
 const TIERS_HIGH: Tier[] = [
-  { id: "a", tile: 12, radius: 24, density: 16, fadeIn: [-2, -1], fadeOut: [17, 24], blades: 6, width: 0.045, height: 0.44, spread: 0.13, segs: 3 },
-  { id: "b", tile: 20, radius: 60, density: 2.6, fadeIn: [14, 20], fadeOut: [44, 60], blades: 8, width: 0.075, height: 0.52, spread: 0.24, segs: 2 },
-  { id: "f", tile: 20, radius: 36, density: 0.06, fadeIn: [-2, -1], fadeOut: [26, 36], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
+  { id: "a", tile: 12, radius: 36, density: 16, fadeIn: [-2, -1], fadeOut: [26, 36], blades: 6, width: 0.045, height: 0.44, spread: 0.13, segs: 3 },
+  { id: "b", tile: 20, radius: 80, density: 3.0, fadeIn: [22, 30], fadeOut: [62, 80], blades: 8, width: 0.075, height: 0.52, spread: 0.24, segs: 2 },
+  { id: "c", tile: 24, radius: 115, density: 0.9, fadeIn: [56, 68], fadeOut: [92, 115], blades: 9, width: 0.12, height: 0.6, spread: 0.42, segs: 1 },
+  { id: "f", tile: 20, radius: 50, density: 0.06, fadeIn: [-2, -1], fadeOut: [38, 50], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
 ];
 
 /** iPad / software path: the same look with fewer, slightly wider blades and shorter reach. */

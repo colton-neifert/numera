@@ -240,9 +240,13 @@ const fpsProbe = {
   n: 0,
   sum: 0,
   started: 0,
+  slow: 0,
   sample(fps: number): Quality | null {
     if (fps <= 0 || !Number.isFinite(fps)) return null;
     const now = typeof performance !== "undefined" ? performance.now() : 0;
+    // Look pass 3f: the first ~12 s are loading and shader compiles; never judge the GPU on them (this dropped a
+    // MacBook to the iPad tier for the whole session).
+    if (now < 12000) return null;
     if (!this.started) this.started = now;
     this.n++;
     this.sum += fps;
@@ -251,7 +255,10 @@ const fpsProbe = {
     this.n = 0;
     this.sum = 0;
     this.started = now;
-    if (avg < 28) {
+    if (avg < 28) this.slow++;
+    else this.slow = 0;
+    // two slow windows in a row (~5 s), not one
+    if (this.slow >= 2) {
       autoDropped = true;
       applyQuality("low");
       return "low";
@@ -259,6 +266,7 @@ const fpsProbe = {
     return null;
   },
   reset() {
+    this.slow = 0;
     this.n = 0;
     this.sum = 0;
     this.started = 0;

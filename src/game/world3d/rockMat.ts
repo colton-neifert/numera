@@ -137,11 +137,15 @@ const ROCK_BODY = /* glsl */ `
   vec3 p = vRockW * uRockScale * 3.2;
   float g1 = dot(texture2D(uRockTex, p.zy).rgb * w.x + texture2D(uRockTex, p.xz).rgb * w.y + texture2D(uRockTex, p.xy).rgb * w.z, vec3(0.333));
   float steep = clamp(1.0 - abs(vRockN.y) * 1.25, 0.0, 1.0);
-  float top = smoothstep(0.74, 0.92, vRockN.y);
+  // tops by the TRUE face slope too: tall wall triangles share their rim vertex with the flat top, so the smoothed
+  // normal reads 'up' at the rim and dragged moss down the face as pale green streaks
+  vec3 rkFN = normalize(cross(dFdx(vRockW), dFdy(vRockW)));
+  float top = smoothstep(0.74, 0.92, vRockN.y) * smoothstep(0.8, 0.93, abs(rkFN.y));
   // bare stone everywhere: green vertex tints (old ledge moss bands / smears) go back to stone; moss below is patches
   float lumC = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
-  float greenX = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 6.0, 0.0, 1.0);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lumC * 1.1, lumC * 1.02, lumC * 0.92), greenX);
+  // (pale / olive tints too: anything where green leads red even slightly; those were the green smears down crag faces)
+  float greenX = clamp((diffuseColor.g - max(diffuseColor.r * 0.97, diffuseColor.b)) * 16.0, 0.0, 1.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lumC * 1.12, lumC * 1.0, lumC * 0.88), greenX);
   // blocks: 3-D cells, wider than tall, warped a little so rows are not ruled
   vec3 q = vRockW * vec3(0.11, 0.24, 0.11) + vec3(rkN(vRockW.xz * 0.04) * 0.7, rkN(vRockW.zy * 0.05) * 0.3, 0.0);
   vec3 c = rkCell(q);

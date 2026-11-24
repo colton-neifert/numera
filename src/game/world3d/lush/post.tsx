@@ -34,6 +34,10 @@ export function LushRender() {
   const gov = useRef({ t: 0, n: 0, dpr: 1, cool: 0, worst: 0 });
   /** Low tier (iPad) ladder, see LOW_STEPS. */
   const low = useRef({ level: 0, slow: 0, fast: 0, recovered: false, locked: false, base: 0, dpr: 1, forced: -1 });
+  // Look pass 3f: High starts with the full field (it used to start at the iPad share, 0.55, and only grew past 56 fps).
+  useEffect(() => {
+    if (high) atmo.grass = 1;
+  }, [high]);
   useEffect(() => {
     if (!import.meta.env.DEV || high) return;
     (window as unknown as Record<string, unknown>).__gov = {
@@ -68,9 +72,11 @@ export function LushRender() {
         g.cool = 2;
         return;
       }
-      // Look pass 3: step grass down instead of zeroing it (high: to 0; low/iPad: never below a thin 0.15 floor).
-      if (atmo.grass > (high ? 0.2 : 0.15)) {
-        atmo.grass = high ? 0 : Math.max(0.15, atmo.grass - 0.2);
+      // Look pass 3f: step grass down, never off (high: floor 0.6, the field must stay full on the Mac;
+      // low/iPad: a thin 0.15 floor).
+      const floor = high ? 0.6 : 0.15;
+      if (atmo.grass > floor) {
+        atmo.grass = Math.max(floor, atmo.grass - 0.2);
         g.cool = 1;
       }
     }
@@ -88,10 +94,10 @@ export function LushRender() {
       if (g.dpr > 1) {
         g.dpr = 1;
         state.setDpr(1);
-      } else if (atmo.grass > 0.28) atmo.grass = Math.max(0.28, atmo.grass - 0.22);
+      } else if (atmo.grass > 0.7) atmo.grass = Math.max(0.7, atmo.grass - 0.1);
       g.cool = 1;
-    } else if (fps > 56 && !live.house) {
-      if (atmo.grass < 0.85) atmo.grass = Math.min(0.85, atmo.grass + 0.08);
+    } else if (fps > 48 && !live.house) {
+      if (atmo.grass < 1) atmo.grass = Math.min(1, atmo.grass + 0.1);
       else if (g.dpr < maxDpr) {
         g.dpr = maxDpr;
         state.setDpr(g.dpr);
