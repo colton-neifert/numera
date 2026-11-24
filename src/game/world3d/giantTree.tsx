@@ -103,9 +103,13 @@ export function giantGeo(lite: boolean) {
     const lift = treeLift(st.x, st.z);
     const topY = gy(lx, lz) - lift + Math.max(0.5, lift);
     const h = Math.max(0.5, lift) + 1.2;
-    const pts = gnarl(curve(V3(lx, topY - h, lz), V3(lx + (rnd() - 0.5) * 0.3, topY, lz + (rnd() - 0.5) * 0.3), V3((rnd() - 0.5) * 0.4, 0, (rnd() - 0.5) * 0.4), lite ? 4 : 6), rnd, 0.25);
-    const r0 = 1.85;
-    tube(buf, pts, lumpy(gtTaper(pts.length, r0 * 1.15, r0 * 0.95), rnd, 0.12), { sides: lite ? 9 : 14, pal: GBARK, type: 3, barkScale: 0.6, rnd, flare: 0.5, lobes: 4 + (i % 3) });
+    // each stump its own girth, lean and twist, so neighbours never read as a stack of cylinders
+    const r0 = 1.55 + rnd() * 0.6;
+    const lean = V3((rnd() - 0.5) * 0.9, 0, (rnd() - 0.5) * 0.9);
+    const pts = gnarl(curve(V3(lx - lean.x * 0.5, topY - h, lz - lean.z * 0.5), V3(lx + lean.x * 0.3, topY, lz + lean.z * 0.3), V3(lean.x * 0.4, 0, lean.z * 0.4), lite ? 4 : 7), rnd, 0.5);
+    const radii = lumpy(gtTaper(pts.length, r0 * 1.25, r0 * 0.92, 0.6), rnd, 0.22);
+    radii[radii.length - 1] = r0 * 0.95;
+    tube(buf, pts, radii, { sides: lite ? 10 : 16, pal: GBARK, type: 3, barkScale: 0.6, rnd, flare: 0.9, lobes: 3 + (i % 4) });
     // flat cut top (a fan), lighter heartwood
     const tp = pts[pts.length - 1]!;
     const S = lite ? 9 : 14;
@@ -113,10 +117,12 @@ export function giantGeo(lite: boolean) {
     for (let k = 0; k < S; k++) {
       for (const a of [k, k + 1, -1]) {
         const ang = (a / S) * Math.PI * 2;
-        const rr = a < 0 ? 0 : r0 * 0.95;
-        buf.pos.push(tp.x + Math.cos(ang) * rr, tp.y + 0.02, tp.z + Math.sin(ang) * rr);
+        const rr = a < 0 ? 0 : r0 * 0.95 * (1 + 0.06 * Math.sin(ang * 3 + i));
+        buf.pos.push(tp.x + Math.cos(ang) * rr, tp.y + 0.02 + (a < 0 ? 0.04 : 0), tp.z + Math.sin(ang) * rr);
         buf.nrm.push(0, 1, 0);
-        buf.col.push(heart.r, heart.g, heart.b);
+        // a moss rim creeping over the cut edge
+        const mk = a < 0 ? 0 : 0.35 + 0.35 * Math.sin(ang * 2 + i * 1.7);
+        buf.col.push(heart.r * (1 - mk) + 0.25 * mk, heart.g * (1 - mk) + 0.36 * mk, heart.b * (1 - mk) + 0.14 * mk);
         buf.sway.push(0);
         buf.uv.push(0.5, 1.0);
         buf.bark.push(Math.cos(ang) * rr * 2, Math.sin(ang) * rr * 2, 3);
@@ -166,23 +172,43 @@ function Tunnel() {
       {ribs.map((r, i) => (
         <group key={i} position={[r.x, r.y, r.z]}>
           {i % 5 === 1 ? (
-            <mesh position={[0.8, 0.28, -1.2]}>
-              <coneGeometry args={[0.28, 0.4, 6]} />
+            <mesh geometry={mushGeo()} position={[0.8, 0, -(MOUTH_HALF - 0.4)]} scale={0.9 + (i % 3) * 0.15}>
               {lamb(i % 2 ? "#c45a48" : "#d8c060")}
             </mesh>
           ) : null}
-          {i % 6 === 3 ? (
-            <mesh position={[-1.4, 4.2, 0.4]} rotation={[0.4, 0, 0.2]}>
-              <boxGeometry args={[0.15, 2.4, 0.8]} />
-              {lamb("#e8d9a0", { emissive: "#ffe7a0", emit: 0.55 })}
-            </mesh>
-          ) : null}
+          {/* glowing bracket fungus on the root wall (was a pale board floating mid-tunnel) */}
+          {i % 6 === 3
+            ? [0, 1, 2].map((k) => (
+                <mesh key={k} position={[-0.6 + k * 0.5, 1.4 + k * 0.45, -(MOUTH_HALF + 0.05)]} rotation={[0, -Math.PI / 2, 0]} scale={1 - k * 0.18}>
+                  <cylinderGeometry args={[0.34, 0.38, 0.07, 10, 1, false, 0, Math.PI]} />
+                  {lamb("#e8d9a0", { emissive: "#ffe7a0", emit: 0.55 })}
+                </mesh>
+              ))
+            : null}
         </group>
       ))}
     </group>
   );
 }
 
+let mush: THREE.BufferGeometry | null = null;
+/** A small lathe-turned toadstool: stem, a domed cap with a rolled rim. */
+function mushGeo() {
+  if (mush) return mush;
+  const prof: [number, number][] = [[0.0, 0.0], [0.07, 0.0], [0.06, 0.16], [0.05, 0.24], [0.26, 0.24], [0.27, 0.27], [0.22, 0.34], [0.12, 0.4], [0.0, 0.42]];
+  mush = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(r, h)), 12);
+  return mush;
+}
+let log: THREE.BufferGeometry | null = null;
+function logGeo() {
+  if (log) return log;
+  const rnd = seeded(777);
+  const b = newBuf();
+  const pts = gnarl(curve(V3(0.1, 0, -2.4), V3(-0.1, 0.05, 2.4), V3(0.12, 0.06, 0), 8), rnd, 0.08);
+  tube(b, pts, lumpy(pts.map(() => 0.34), rnd, 0.12), { sides: 10, pal: GBARK, type: 3, barkScale: 0.8, rnd });
+  log = finish(b);
+  return log;
+}
 let pot: THREE.BufferGeometry | null = null;
 function potGeo() {
   if (pot) return pot;
@@ -326,10 +352,8 @@ function ForestLane() {
       <mesh geometry={brookGeo()} position={[270, 0, 50]}>
         {lamb("#2a6aaa")}
       </mesh>
-      <mesh position={[270, brookY(0) + 0.12, 50]} castShadow>
-        <boxGeometry args={[1.4, 0.28, 4.2]} />
-        {lamb("#6a5340", { kind: "wood" })}
-      </mesh>
+      {/* a fallen log over the brook (was a plank box) */}
+      <mesh geometry={logGeo()} material={treeMaterial()} position={[270, brookY(0) + 0.14, 50]} castShadow receiveShadow />
     </group>
   );
 }
