@@ -39,7 +39,7 @@ export function roofMaterial() {
     MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0 });
     // Look pass 3c: thatch faces (aStraw = 1) get fine straw strands running down the slope, bundle tone drift and a
     // ragged darker butt, so a thatched roof reads as straw instead of planks. Other roofs have no aStraw (reads 0).
-    MAT.customProgramCacheKey = () => "roof-straw";
+    MAT.customProgramCacheKey = () => "roof-straw2";
     MAT.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader
         .replace("#include <common>", "#include <common>\nattribute float aStraw; varying float vStraw; varying vec3 vRoofP;")
@@ -55,11 +55,14 @@ float stN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0
           `#include <color_fragment>
   if (vStraw > 0.5) {
     vec2 q = vec2(vRoofP.x, vRoofP.y * 0.9 + abs(vRoofP.z) * 0.45);
+    // Look pass 3f: coarser strands too, so the straw still reads at village distance (the fine ones alias away).
     float fine = stN(vec2(q.x * 46.0, q.y * 2.2)) * 0.6 + stN(vec2(q.x * 97.0, q.y * 4.5 + 3.0)) * 0.4;
     float fade = 1.0 - smoothstep(0.6, 2.2, fwidth(q.x * 46.0));
-    float strand = mix(0.5, fine, fade);
+    float coarse = stN(vec2(q.x * 13.0, q.y * 0.9 + 7.0)) * 0.65 + stN(vec2(q.x * 21.0, q.y * 1.6)) * 0.35;
+    float cfade = 1.0 - smoothstep(0.6, 2.0, fwidth(q.x * 21.0));
+    float strand = mix(0.5, fine, fade) * 0.55 + mix(0.5, coarse, cfade) * 0.45;
     float bundle = stN(vec2(q.x * 3.1, q.y * 1.4));
-    diffuseColor.rgb *= (0.72 + 0.5 * strand) * (0.9 + 0.2 * bundle);
+    diffuseColor.rgb *= (0.66 + 0.68 * strand) * (0.88 + 0.24 * bundle);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.92, 0.96, 0.86), smoothstep(0.55, 0.85, bundle) * 0.5);
   }`,
         );
@@ -129,7 +132,7 @@ export function roofGeo(w: number, d: number, color: string, gable: "plaster" | 
     clay: { course: 0.46, tile: 0.62, butt: 0.075, vary: 0.07, hue: 0.012 },
     slate: { course: 0.34, tile: 0.42, butt: 0.04, vary: 0.09, hue: 0.02 },
     shingle: { course: 0.36, tile: 0.36, butt: 0.05, vary: 0.11, hue: 0.03 },
-    thatch: { course: 0.5, tile: 0.34, butt: 0.2, vary: 0.13, hue: 0.012 },
+    thatch: { course: 0.95, tile: 0.34, butt: 0.15, vary: 0.08, hue: 0.012 },
   }[style];
   const deckCol = shade(base, -0.62);
   const wood = new THREE.Color("#5a3a22");
@@ -181,9 +184,13 @@ export function roofGeo(w: number, d: number, color: string, gable: "plaster" | 
         // Continuous shaggy course: the butt thickness wanders smoothly along x, so bundles swell and dip.
         const tf = (x: number) => P.butt * (0.8 + 0.25 * Math.sin(x * 2.3 + i * 1.7) + 0.15 * Math.sin(x * 5.1 + i * 0.6));
         const t0 = tf(x0), t1 = tf(x1);
+        // Look pass 3f (Payton: thatch "looks like planks"): fewer, deeper courses with a rounded (bulging) profile
+        // instead of a flat slab, and a soft straw-coloured butt instead of a dark plank edge.
+        const sm = s0 + (s1 - s0) * 0.4;
         straw = 1;
-        quad(at(x0, s0, t0), at(x1, s0, t1), at(x1, s1, 0.02), at(x0, s1, 0.02), k);
-        quad(at(x0, s0, -0.01), at(x1, s0, -0.01), at(x1, s0, t1), at(x0, s0, t0), kb);
+        quad(at(x0, s0, t0), at(x1, s0, t1), at(x1, sm, t1 * 0.82), at(x0, sm, t0 * 0.82), shade(k, -0.03));
+        quad(at(x0, sm, t0 * 0.82), at(x1, sm, t1 * 0.82), at(x1, s1, 0.02), at(x0, s1, 0.02), k);
+        quad(at(x0, s0 - 0.004, -0.01), at(x1, s0 - 0.004, -0.01), at(x1, s0, t1), at(x0, s0, t0), shade(k, -0.06));
         straw = 0;
       } else {
         quad(at(x0, sl, t), at(x1, sl, t), at(x1, s1, 0.015), at(x0, s1, 0.015), k);

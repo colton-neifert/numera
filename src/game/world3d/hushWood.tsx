@@ -52,7 +52,47 @@ function free(x: number, z: number, pad: number) {
   return true;
 }
 
-const FERN = new THREE.ConeGeometry(0.55, 0.5, 5, 1, true).translate(0, 0.25, 0);
+/** Look pass 3f: a real fern (was an open cone): seven arching fronds, each a rachis with saw-tooth leaflets
+ *  that shrink to the tip. Both faces are built, so the instanced Lambert needs no DoubleSide. */
+const FERN = fernGeo();
+function fernGeo() {
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const tri = (a: number[], b: number[], c: number[]) => {
+    const ux = b[0]! - a[0]!, uy = b[1]! - a[1]!, uz = b[2]! - a[2]!;
+    const vx = c[0]! - a[0]!, vy = c[1]! - a[1]!, vz = c[2]! - a[2]!;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const l = Math.hypot(nx, ny, nz) || 1;
+    // lean the normals up, so fronds light like foliage instead of flickering facets
+    const n = [nx / l * 0.5, ny / l * 0.5 + 0.5, nz / l * 0.5];
+    for (const v of [a, b, c, a, c, b]) { pos.push(v[0]!, v[1]!, v[2]!); nrm.push(n[0]!, n[1]!, n[2]!); }
+  };
+  const FR = 9, SEG = 15;
+  for (let f = 0; f < FR; f++) {
+    const yaw = (f / FR) * Math.PI * 2 + Math.sin(f * 2.7) * 0.3;
+    const L = 0.62 + 0.14 * Math.sin(f * 1.9);
+    const rise = 0.5 + 0.12 * Math.cos(f * 2.3);
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const at = (u: number, side: number, w: number, fwd: number) => {
+      const r = u * L + fwd;
+      const y = rise * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.72) - u * u * 0.18;
+      return [cy * r - sy * side * w, y + w * 0.12, sy * r + cy * side * w];
+    };
+    for (let k = 0; k < SEG; k++) {
+      const u0 = k / SEG, u1 = (k + 1) / SEG;
+      const w = 0.12 * Math.sin(Math.PI * Math.min(1, u0 * 0.9 + 0.12)) * (1 - u0 * 0.35);
+      // separate leaflets (a small gap between each), angled toward the tip
+      for (const side of [-1, 1]) tri(at(u0, 0, 0, 0), at(u0 + (u1 - u0) * 0.8, 0, 0, 0), at(u1, side, w, 0.03));
+      tri(at(u0, -1, 0.008, 0), at(u1, 1, 0.008, 0), at(u1, -1, 0.008, 0));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
+  g.computeBoundingSphere();
+  return g;
+}
 const CAP = new THREE.SphereGeometry(0.22, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2);
 const SLAB = new THREE.CylinderGeometry(0.55, 0.6, 0.08, 7);
 const POST = new THREE.BoxGeometry(0.12, 1.3, 0.12).translate(0, 0.65, 0);
