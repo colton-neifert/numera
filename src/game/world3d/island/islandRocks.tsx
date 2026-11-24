@@ -77,8 +77,8 @@ function isleRockGeo(variant: number, detail: number, slab: boolean) {
 }
 
 const TONES = {
-  cliff: [new THREE.Color("#a08a72"), new THREE.Color("#8c7a6a"), new THREE.Color("#b29a7c")],
-  boulder: [new THREE.Color("#9a9288"), new THREE.Color("#a8957a"), new THREE.Color("#8a8580")],
+  cliff: [new THREE.Color("#b49c80"), new THREE.Color("#a08c78"), new THREE.Color("#c4aa8a")],
+  boulder: [new THREE.Color("#aaa296"), new THREE.Color("#b8a486"), new THREE.Color("#9c968e")],
 };
 const _c = new THREE.Color();
 const _o = new THREE.Object3D();

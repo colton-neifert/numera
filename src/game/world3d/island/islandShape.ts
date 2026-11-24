@@ -486,7 +486,11 @@ export function islandRocksCell(ci: number, cj: number, lite: boolean): IsleRock
         const dl = Math.hypot(hx, hz) || 1;
         const dx = -hx / dl;
         const dz = -hz / dl;
-        out.push({ x: x - dx * s * 0.25, y: y - s * 0.35, z: z - dz * s * 0.25, s, sy: 1.25 + r1 * 0.9, yaw: Math.atan2(dx, dz), tilt: (r2 - 0.5) * 0.3, kind: 0, tone: r4 });
+        // Sheer walls: bed the slab deeper and lower so it never juts out of the face or spikes above the rim.
+        const sheer = Math.min(1, Math.max(0, (slope - 1.4) / 1.6));
+        const sy = 1.25 + r1 * 0.9;
+        const inD = s * (0.25 + sheer * 0.35);
+        out.push({ x: x - dx * inD, y: y - s * (0.35 + sheer * sy * 0.45), z: z - dz * inD, s, sy, yaw: Math.atan2(dx, dz), tilt: (r2 - 0.5) * 0.3 * (1 - sheer), kind: 0, tone: r4 });
         continue;
       }
       const b = islandBiome(x, z);
