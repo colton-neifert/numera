@@ -414,7 +414,9 @@ export function OnyxCine() {
       }
     }
 
-    if (playing) {
+    // Run 277 CAM_SAFETY: finishCine() above clears the shot camera; never set it again on that same frame
+    // (it stayed stuck high over the Field with no cutscene running, so the hero walked out of view).
+    if (playing && live.cine?.kind === "onyx") {
       live.inForest = false;
       if (live.onyxSide) {
         const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);

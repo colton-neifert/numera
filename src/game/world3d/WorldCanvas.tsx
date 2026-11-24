@@ -2046,6 +2046,14 @@ const PUSH_REACH = 1.7; // Run 175 BIG_BLOCKS: 1.7 m stones (was 1.3 for 0.9 m)
 const SMALL_FIND = /^(coin|arrow|seed|apple|mushroom|wood|fish|cooked)$/;
 const bigFind = () => Boolean(live.getItem) && !SMALL_FIND.test(String(live.getItem));
 
+
+/** Run 277 CAM_SAFETY: a shot camera this far (m) from the hero with no cutscene running is stale. */
+const STALE_SHOT_FAR = 40;
+/** ...or once he has walked this far (m) from where it began, outside a cutscene. */
+const STALE_SHOT_WALK = 14;
+const staleShot = { on: false, t: 0, t0: 0, x: 0, z: 0 };
+const camSnapBack = { on: false };
+
 function Player({
   worldId,
   spawn,
@@ -4864,6 +4872,25 @@ function Player({
     }
 
     if (consumeCamAlign()) orbit.current = 0;
+    // Run 277 CAM_SAFETY (Payton: "I can move but I can't see myself"): a cutscene shot camera left behind with no
+    // cutscene running froze the view far from the hero. Outside a cutscene, a shot camera that sits far from him
+    // (or that he has walked well away from) is dropped and the chase camera snaps back behind him.
+    if (live.shotCam && !live.cine) {
+      const sc = live.shotCam;
+      const far = Math.hypot(sc.x - live.x, sc.y - live.y, sc.z - live.z) > STALE_SHOT_FAR;
+      // Wall-clock seconds, so a slow or hitched device (clamped frame dt) still recovers promptly.
+      const nowS = performance.now() / 1000;
+      if (!staleShot.on) { staleShot.on = true; staleShot.t0 = nowS; staleShot.x = live.x; staleShot.z = live.z; }
+      staleShot.t = nowS - staleShot.t0;
+      const walked = Math.hypot(live.x - staleShot.x, live.z - staleShot.z) > STALE_SHOT_WALK;
+      if ((far && staleShot.t > 0.5) || (walked && staleShot.t > 2.5)) {
+        live.shotCam = null;
+        staleShot.on = false;
+        boot.current = true;
+        camSnapBack.on = true;
+        orbit.current = 0;
+      }
+    } else staleShot.on = false;
     if (!aiming()) aimOn.v = false;
     if (!(live.ocarina && !live.mounted && !live.house && !live.swim) && !(live.bottleLook > 0.15 && !live.mounted && !live.house && !live.swim)) songCamOn.v = false;
 
@@ -5440,8 +5467,9 @@ function Player({
       desired.x += (Math.random() - 0.5) * shake.current * 0.35;
       desired.y += (Math.random() - 0.5) * shake.current * 0.22;
     }
-    if (boot.current && live.house === "yours") {
+    if (boot.current && (live.house === "yours" || camSnapBack.on)) {
       camera.position.copy(desired);
+      camSnapBack.on = false;
       boot.current = false;
     } else {
       const camLerp = lockOn ? 10.2 : live.house ? 10.2 : wide || inCave ? 1.8 : 6.2;
