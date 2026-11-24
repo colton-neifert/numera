@@ -834,8 +834,62 @@ function earRims(f: number) {
   return _rims[f]!;
 }
 
+/**
+ * Run 291 REAL_FOLK: a human ear for villagers (Payton: realistic, painterly, not cartoon). A rounded C outline in
+ * ear space (+x back along the head, +y up): a full helix over the top, the back edge, and a soft lobe at the
+ * bottom, extruded thin with a rounded bevel so it reads as cartilage, plus a darker inset bowl (the concha).
+ */
+let _hEar: THREE.ExtrudeGeometry | null = null;
+let _hConcha: THREE.ExtrudeGeometry | null = null;
+function humanEarShape(k: number) {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, 0.05 * k);
+  sh.bezierCurveTo(0.012 * k, 0.082 * k, 0.062 * k, 0.084 * k, 0.07 * k, 0.04 * k);
+  sh.bezierCurveTo(0.076 * k, 0.006 * k, 0.058 * k, -0.02 * k, 0.046 * k, -0.04 * k);
+  sh.bezierCurveTo(0.04 * k, -0.07 * k, 0.012 * k, -0.084 * k, 0.004 * k, -0.06 * k);
+  sh.bezierCurveTo(-0.004 * k, -0.03 * k, -0.006 * k, 0.02 * k, 0, 0.05 * k);
+  return sh;
+}
+function humanEarGeo() {
+  if (_hEar) return _hEar;
+  const g = new THREE.ExtrudeGeometry(humanEarShape(1), { depth: 0.01, bevelEnabled: true, bevelThickness: 0.007, bevelSize: 0.007, bevelSegments: 3, curveSegments: 14 });
+  g.deleteAttribute("uv");
+  g.computeVertexNormals();
+  _hEar = g;
+  return g;
+}
+function humanConchaGeo() {
+  if (_hConcha) return _hConcha;
+  const g = new THREE.ExtrudeGeometry(humanEarShape(0.62), { depth: 0.004, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2, curveSegments: 10 });
+  g.deleteAttribute("uv");
+  g.translate(0.012, -0.004, 0.016);
+  g.computeVertexNormals();
+  _hConcha = g;
+  return g;
+}
+function HumanEars({ skin }: { skin: string }) {
+  const bowl = useMemo(() => new THREE.Color(skin).lerp(new THREE.Color("#8a4a3a"), 0.4).multiplyScalar(0.8).getStyle(), [skin]);
+  return (
+    <group>
+      {[-1, 1].map((sd) => (
+        // Flat against the side of the head at eye-to-nose height, the front edge in and the back edge flared out a little.
+        <group key={sd} position={[sd * 0.272, 0.772, 0.04]} rotation={[0, sd * (Math.PI / 2 - 0.32), 0]} scale={[sd, 1, 1]}>
+          <group rotation={[0, 0, -0.12]}>
+            <mesh geometry={humanEarGeo()} castShadow>
+              {lamb(skin, { kind: "skin", rim: true })}
+            </mesh>
+            <mesh geometry={humanConchaGeo()}>
+              {lamb(bowl, { kind: "skin" })}
+            </mesh>
+          </group>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 /** Skull, small rounded ears and a button nose that grows out of the face rather than hovering on it. */
-export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: string }) {
+export function LushSkull({ skin, nose = "round", human }: { skin: string; nose?: string; /** Run 291: villagers get human ears. */ human?: boolean }) {
   // Run 147m: the hero's ears measured against the ref mannequin: ~20% shorter, base ~25% broader (scaled in the ear's own frame so its angle stays).
   const earScale: [number, number, number] = nose === "hero" ? [1.32, 1.1, 1.12] /* Run 177 HERO_BODY: long pointed concept ears */ : [1, 1, 1];
   // Run 147s: hero ears sit higher and stick out more (ref).
@@ -848,8 +902,9 @@ export function LushSkull({ skin, nose = "round" }: { skin: string; nose?: strin
       <mesh geometry={nose === "hero" ? heroHeadGeo() : headGeo()} castShadow receiveShadow>
         {lamb(skin, { kind: "skin", rim: true, flat: nose === "hero" })}
       </mesh>
+      {human ? <HumanEars skin={skin} /> : null}
       {/* Run 165: the ears sit in one named group so a closed helm (Heavy Armor outfit) can hide them. */}
-      <group name={nose === "hero" ? "heroEars" : undefined}>
+      <group name={nose === "hero" ? "heroEars" : undefined} visible={!human}>
       {/* Run 66: both ears bake into one draw (vertex colours) instead of 14; they never move on their own. */}
       <StaticMerge>
       {[-1, 1].map((sd) => (

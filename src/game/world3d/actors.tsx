@@ -261,7 +261,54 @@ export const HERO_GIRL_LOOK: HumanLook = {
 export const RIDE_ARM = { pitch: 0.55, yaw: 0.05, roll: 0.26, fore: 0.95 };
 
 function lamb(color: string, opts?: { emissive?: string; emit?: number; map?: THREE.Texture | null; kind?: import("./mats").MatKind; flat?: boolean; side?: THREE.Side }) {
+  // Run 291 REAL_FOLK: villager cloth gets a painted fabric grain (soft tonal mottling over a fine weave), so a
+  // tunic reads as linen or wool in the light instead of flat plastic. One shared 128 px texture for everyone.
+  if (opts?.kind === "cloth" && !opts.map && typeof document !== "undefined") return heroLamb(color, { ...opts, map: fabricTex() });
   return heroLamb(color, opts);
+}
+
+let _fabric: THREE.CanvasTexture | null = null;
+function fabricTex() {
+  if (_fabric) return _fabric;
+  const n = 128;
+  const c = document.createElement("canvas");
+  c.width = c.height = n;
+  const g = c.getContext("2d")!;
+  const img = g.createImageData(n, n);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647), (seed - 1) / 2147483646);
+  // coarse painterly mottling: a few soft value blotches, wrapped so the tile repeats without a seam
+  const blots = Array.from({ length: 14 }, () => ({ x: rnd() * n, y: rnd() * n, r: 14 + rnd() * 26, v: (rnd() - 0.5) * 0.07 }));
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      let v = 0.95;
+      for (const b of blots) {
+        const dx = Math.min(Math.abs(x - b.x), n - Math.abs(x - b.x));
+        const dy = Math.min(Math.abs(y - b.y), n - Math.abs(y - b.y));
+        const d = Math.hypot(dx, dy) / b.r;
+        if (d < 1) v += b.v * (1 - d * d);
+      }
+      // fine weave: warp and weft threads, a soft twill diagonal, and a little fibre noise
+      const warp = Math.sin((x / n) * Math.PI * 2 * 32) * 0.016;
+      const weft = Math.sin((y / n) * Math.PI * 2 * 32) * 0.016;
+      const twill = Math.sin(((x + y) / n) * Math.PI * 2 * 16) * 0.015;
+      v += warp * (y % 2 ? 1 : -1) + weft + twill + (rnd() - 0.5) * 0.03;
+      const k = Math.max(0, Math.min(255, Math.round(v * 255)));
+      const i = (y * n + x) * 4;
+      img.data[i] = k;
+      img.data[i + 1] = Math.round(k * 0.985);
+      img.data[i + 2] = Math.round(k * 0.96);
+      img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 3);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 2;
+  _fabric = t;
+  return t;
 }
 
 function HeroPointedCap({ color }: { color: string }) {
@@ -629,6 +676,15 @@ const HERO_LEG_OVAL: [number, number, number] = [1.08, 1, 1.14];
 /** Run 177 HERO_BODY: head ~1/5.5 total (Payton lock 0.62–0.7). Do NOT restore 0.93. */
 const HERO_HEAD_K = 0.62; // Run 177 HERO_BODY: lock bottom — less chibi vs 0.65/0.68
 const HERO_CHIN_Y = 0.55;
+/**
+ * Run 291 REAL_FOLK (Payton: "realistic, not cartoon"; painterly fantasy, natural proportions): villager heads were
+ * 1.02 (adults) and 1.1 (kids), about a quarter of their height. Natural proportions: an adult head is ~1/7 of the
+ * body, a child's ~1/5. Grown about the chin (NPC_CHIN_Y) so the jaw still meets the neck. Villagers only; the hero
+ * renders through AuthoredHeroPart and is untouched.
+ */
+const NPC_HEAD_K = 0.66;
+const NPC_KID_HEAD_K = 0.86;
+const NPC_CHIN_Y = 0.6;
 const HERO_ARM_SLIM: [number, number, number] = [0.88, 1.12, 0.88]; // Run 147z27: fuller forearms (ref). Run 147z5: 1.12 long so the wrist reaches the hand (was a 3 cm gap)
 /** Run 147z3: longer hero upper arms (ref: hands hang to mid-thigh); the elbow moves down 4 cm with it. */
 const HERO_UPPER_ARM: [number, number, number] = [0.8, 1.15, 0.8];
@@ -1071,6 +1127,11 @@ function heroMove() {
 /** Child build: legs 84% of an adult's (relative), narrower frame, overall a bit taller than the old 0.78 shrink. */
 const KID_LEG = 0.84;
 const KID_DROP = (0.52 + 0.04) * (1 - KID_LEG);
+/** Run 291 REAL_FOLK: adult villagers stand on longer legs (legs ~half the height, not a third). The body rises
+ *  by what the legs gained, the same way kids drop by what theirs lost. Thighs/shins stretch, width stays. */
+const NPC_LEG = 1.16;
+const NPC_LEG_SCALE: [number, number, number] = [0.98, NPC_LEG, 0.98];
+const NPC_LEG_RAISE = (0.52 + 0.04) * (NPC_LEG - 1);
 const KID_TALL = 0.84;
 const KID_WIDE = 0.72;
 
@@ -1531,7 +1592,7 @@ export function Humanoid({
     // Standing/walking they are lifted inside the root (scales with body size); seated poses keep their tuned height.
     if (!hero && bodyLift.current) {
       const npcSit = Boolean(sitPose?.current);
-      bodyLift.current.position.y = BODY_LIFT - (kid ? KID_DROP : 0) + (npcSit ? 0 : kid ? NPC_KID_LIFT : NPC_LIFT);
+      bodyLift.current.position.y = BODY_LIFT - (kid ? KID_DROP : 0) + (npcSit ? 0 : kid ? NPC_KID_LIFT : NPC_LIFT + NPC_LEG_RAISE);
     }
     if (hero && standLift.current) {
       // Run 147z: on the horse the lift follows the mount pose blend (0 standing beside her .. 1 seated), so the walk
@@ -3784,7 +3845,7 @@ export function Humanoid({
         {/* Brief 7: slightly larger cartoon heads, grown about the neck so the chin still meets the collar.
             Run 82: the hero's sat 3.6 cm low, so from the front his chin rested on the collar and the Run 40 neck
             never showed; lifted 4 cm so a short neck reads above the V-neck (same head, hair and ears). */}
-        <group scale={kid ? 1.1 : hero ? HERO_HEAD_K : 1.02} position={[0, kid ? -0.008 : hero ? 0.004 + (1.07 - HERO_HEAD_K) * HERO_CHIN_Y : -0.037, 0]} ref={head} name={hero ? "heroHead" : undefined}>
+        <group scale={kid ? NPC_KID_HEAD_K : hero ? HERO_HEAD_K : NPC_HEAD_K} position={[0, kid ? -0.008 + (1.1 - NPC_KID_HEAD_K) * NPC_CHIN_Y : hero ? 0.004 + (1.07 - HERO_HEAD_K) * HERO_CHIN_Y : -0.037 + (1.02 - NPC_HEAD_K) * NPC_CHIN_Y, 0]} ref={head} name={hero ? "heroHead" : undefined}>
           {hero ? (
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
@@ -4114,7 +4175,7 @@ export function Humanoid({
           </group>
         ) : null}
       </group>
-      <group ref={lLeg} name={hero ? "heroLegL" : "npcLegL"} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
+      <group ref={lLeg} name={hero ? "heroLegL" : "npcLegL"} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : hero ? 1 : NPC_LEG_SCALE}>
         {hero ? <OutfitGear slot="thigh" /> : null}
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}
@@ -4147,7 +4208,7 @@ export function Humanoid({
           </group>
         </group>
       </group>
-      <group ref={rLeg} name={hero ? "heroLegR" : "npcLegR"} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : 1}>
+      <group ref={rLeg} name={hero ? "heroLegR" : "npcLegR"} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : hero ? 1 : NPC_LEG_SCALE}>
         {hero ? <OutfitGear slot="thigh" /> : null}
         <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : LEG_OVAL} castShadow>
           {lamb(pantsCol, { kind: "cloth", flat: Boolean(hero) })}

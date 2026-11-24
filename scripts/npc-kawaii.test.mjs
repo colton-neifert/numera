@@ -25,7 +25,8 @@ test("the hero's eye design and head scale stay exactly as they were", () => {
   assert.match(heroes, /export const HERO_HAIR_VOL: \[number, number, number\] = \[0\.96, 1\.02, 0\.98\]/);
   // Hero eye width is still the Run 177 value; villager scale is on the other branch.
   assert.match(heroes, /const wide = heroFace\s*\n\s*\? 1\.1/);
-  assert.match(heroes, /heroFace \? HERO_EYES : npcEyes\(/);
+  // Run 291 REAL_FOLK: villagers now wrap npcEyes in realEyes (almond, natural size); the hero branch is unchanged.
+  assert.match(heroes, /heroFace \? HERO_EYES : realEyes\(npcEyes\(/);
   assert.match(face, /gaze\s*\n\s*\? heroLash\(/);
 });
 

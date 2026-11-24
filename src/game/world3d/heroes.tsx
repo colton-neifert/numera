@@ -1,4 +1,4 @@
-import { exprFace, lineExpr, moodExpr, npcEyes, npcIris, HERO_EYES, type Expression, type FaceParts } from "./expression";
+import { exprFace, lineExpr, moodExpr, npcEyes, npcIris, HERO_EYES, type EyeStyle, type Expression, type FaceParts } from "./expression";
 import { StaticMerge } from "./staticMerge";
 import { idHash, npcFace } from "./npcBody";
 import { useMemo, useRef, useState, type ReactNode } from "react";
@@ -1119,6 +1119,16 @@ export function ZeldaEar({
   );
 }
 
+/**
+ * Run 291 REAL_FOLK (Payton: realistic, painterly fantasy, "no giant anime eyes"): villager eyes shrink toward a
+ * natural size and turn almond: a touch narrower, much less tall, a smaller pupil and iris share. Kids keep a
+ * little more height. The hero's face (HERO_EYES) is untouched.
+ */
+const NPC_EYE_K = 0.84;
+function realEyes(st: EyeStyle, kid: boolean): EyeStyle {
+  return { ...st, sy: st.sy * (kid ? 0.74 : 0.62), tilt: st.tilt * 0.5, pupil: st.pupil * 0.86, iris: st.iris * 0.96, spark2: false, hl: (st.hl ?? 1) * 0.7 };
+}
+
 export function HeroHead({
   look,
   girl,
@@ -1156,7 +1166,7 @@ export function HeroHead({
             ? 1.08
             : look.eyeShape === "round"
               ? 1.14
-              : 1.12) * (npc?.kid ? 1.08 : 1);
+              : 1.12) * (npc?.kid ? 1.08 : 1) * NPC_EYE_K;
   const showLashes = look.lashes ? look.lashes !== "none" : girl;
   const face = () =>
     npc?.sleep?.current
@@ -1181,12 +1191,13 @@ export function HeroHead({
     if (next.mouth !== mood.mouth || next.brows !== mood.brows || next.eyes !== mood.eyes) setMood(next);
   });
   const asleep = mood.brows === "none" && mood.mouth === "line";
-  const eyeStyle = heroFace ? HERO_EYES : npcEyes(npc?.moodId, look.eyeShape);
+  // Run 291 REAL_FOLK: villager eyes are almond (wider than tall), not tall anime ovals.
+  const eyeStyle = heroFace ? HERO_EYES : realEyes(npcEyes(npc?.moodId, look.eyeShape), Boolean(npc?.kid));
   const eyeMode = mood.eyes ?? "open";
   const nf = npcFace(npc?.moodId, look.nose, look.face);
   return (
     <group scale={heroFace ? HERO_HEAD_SCALE : nf.head}>
-      <LushSkull skin={look.skin} nose={heroFace ? "hero" : nf.nose} />
+      <LushSkull skin={look.skin} nose={heroFace ? "hero" : nf.nose} human={!heroFace} />
       <LushBlush seed={heroFace ? "hero" : npc?.moodId ?? look.skin} color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? 0 : Math.min(0.4, look.blushAmt ?? 0.2))} />
       <group ref={whites}>
         <group visible={!asleep}>

@@ -166,6 +166,7 @@ function Cam({ cam }: { cam: string }) {
 }
 
 const VILLAGER: HumanLook = { ...HERO_LOOK, tunic: "#8a3a38", shirt: "#efe6d4", kit: "dress", kerchief: "#c8b090", longHair: true, pants: "#8a3a38" };
+const HERO_REAL: HumanLook = { ...HERO_LOOK, nose: "pointy", build: "tall", kit: "tunic", sash: "#6a4a2a", hairStyle: "messy", eyeShape: "keen", mouth: "smile", blushAmt: 0.04 };
 const FARMER: HumanLook = { ...HERO_LOOK, tunic: "#5a3a22", shirt: "#a83838", kit: "vest", hairStyle: "curly", pants: "#3a5a88" };
 
 /** /charlab?who=items — loose world/pickup models lined up beside the hero for scale (QA model sheet). */
@@ -220,6 +221,10 @@ export function CharLab() {
     { key: "foe", node: <N64Foe kind={foe} seed={3} pose={(q.get("pose") as "idle") ?? "idle"} world="meadow" /> },
     { key: "foe2", node: <N64Foe kind="timesprout" seed={5} pose="idle" world="meadow" /> },
     { key: "boss", node: <N64Foe kind="remainder" seed={7} pose="idle" world="meadow" /> },
+    // Run 291 REAL_FOLK: a realistic hero PROPOSAL for Payton to okay from pictures (lab only; the game hero is
+    // unchanged). His own colours and centre-part hair on the natural-proportion villager rig. ?who=heroreal, or
+    // ?who=heroduo to stand him beside today's hero.
+    { key: "heroreal", node: <Humanoid look={HERO_REAL} moodId="heroreal" /> },
   ];
   // Run 147: ?who=npc&npc=lila&mood=sad&talk=1 shows a real villager's look with a mood (and a talking mouth).
   const labNpc = who === "npc" ? NPCS.find((n) => n.id === (q.get("npc") ?? "lila")) : undefined;
@@ -266,7 +271,7 @@ export function CharLab() {
       </div>
     );
   }
-  const shown = who === "all" ? cast : who === "duel" ? cast.filter((c) => c.key === "hero" || c.key === "foe") : who === "village" ? [] : cast.filter((c) => c.key === who);
+  const shown = who === "all" ? cast.filter((c) => c.key !== "heroreal") : who === "duel" ? cast.filter((c) => c.key === "hero" || c.key === "foe") : who === "heroduo" ? cast.filter((c) => c.key === "hero" || c.key === "heroreal") : who === "village" ? [] : cast.filter((c) => c.key === who);
   const villageMood = q.get("mood") ?? "happy";
   return (
     <div style={{ position: "fixed", inset: 0, background: "#f1d3a2" }}>
