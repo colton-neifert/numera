@@ -531,4 +531,24 @@ on low (needs impostors); saves made on the island with the flag on load onto ol
   `walkout_castle_path.jpg`.
 - **Gaps:** Far Pond's water is still easy to miss from the south-bank landing — the old range wall sits across
   z≈266–334, and the pond is at (-248, 310). Distant pale ruin-like arches still show on the far hills (not the dark
-  box frames this pass hid). Next: Island Plan Phase 3 (realm pockets as real places on the island).
+  box frames this pass hid). Next (started in Run 283): Island Plan Phase 3 (realm pockets as real places on the island).
+
+### Run 283 (Nov 24 2026 day, flag only) — Phase 3 starts: Sled Hill
+- **Sled Hill on the island:** with the flag on, the east hub cut (`id: "east"`, `walkOut: true`) no longer fades.
+  You walk out The Stone Road and can keep going, on foot, to a real snow hill on the surface. The hill lives at
+  `ISLE_SLED` (290, 215): just east of the ridge (west clip 256) and **north of the Giant Tree** (312, 72) and its
+  valley, so those landmarks stay clear. The run still goes +z, top ~15 m, easing down to the low land. The west
+  bank is opened so the hill does not wall off the approach; the snow mesh is clipped at the ridge and at the
+  south lip. `onSledHill()` drives sledding, collision, and the keeper while you are standing on that snow
+  (or in the old far realm). Walking onto the snow banners "Sled Hill" (the cut itself is still "The Stone Road").
+  The bottom tunnel does not fade you home when you are already on the surface. Flag off: unchanged — the east
+  cut still fades to the far realm at (4400, 4400), checked in the browser (`screenshots/run283/flagoff/off_3_outside.jpg`
+  is the fade-to-black frame).
+- Terrain revision: island offset 1001 → 1002. Test: "Phase 3 Sled Hill" in `scripts/island-shape.test.mjs`.
+  Proof: `screenshots/_r283sled.mjs` (sprint out the cut, no fade, banners Stone Road then Sled Hill, lastExit=east)
+  and `screenshots/_r283reshoot.mjs`. Payton shots: `screenshots/run283/payton/walkout_{1_approach,2_through,3_hill,4_downhill}.jpg`.
+- **Gaps:** there is no path yet from the cut to the hill (~120 m north past the Giant Tree). Grass still pokes
+  through the snow on the lower slope. The Field tunnel mound (`SledGate` at 140, 70) still fades to the hill
+  as a leftover shortcut. The surface hill does not use the snow-outfit cold hazard (the far realm still does).
+  Far Pond water visibility is still a leftover from Run 282, not in this ship. Remaining pockets: Mossy Hollow,
+  Waystone Hollow, Oldroot Cave, The Market.

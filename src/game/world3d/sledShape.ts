@@ -1,17 +1,37 @@
 // Run 155 SLED_HILL: the snowy sledding run is its own area (a loading zone from Oakstead Field), far off the map.
 // Its ground lives here so fieldHeight (terrain, grid, physics) and the sled all read one shape.
-export const SLED = { x: 4400, z: 4400 };
+// Island Plan Phase 3 (flag): the same hill sits just east of the Stone Road cut, on the surface (no fade).
+import { ISLAND_ON } from "./island/islandShape";
+
+/** Flag-off realm, far off the map. */
+export const SLED_HOME = { x: 4400, z: 4400 };
+/**
+ * Island Plan Phase 3: east of the ridge and north of the Giant Tree (312, 72) and its valley, so the hill
+ * does not bury them. Walk out the Stone Road cut and keep going north onto the snow. The run still goes +z.
+ * West edge is clipped at ISLE_SLED_WEST so the ridge stays the Field's ground.
+ */
+export const ISLE_SLED = { x: 290, z: 215 };
+export const ISLE_SLED_WEST = 256;
+export const SLED = ISLAND_ON ? ISLE_SLED : SLED_HOME;
 /** Along the run (+z downhill): top pad, slope, run-out with the pins, exit tunnel. */
 export const SLED_TOP = SLED.z - 90;
 export const SLED_SLOPE0 = SLED_TOP + 10;
 export const SLED_SLOPE1 = SLED_TOP + 120;
 export const SLED_END = SLED_TOP + 168;
 export const SLED_PINS = { x: SLED.x, z: SLED_TOP + 132 };
-export const SLED_HALF = 15;
-const TOP_H = 44;
-const LOW_H = 4;
+export const SLED_HALF = ISLAND_ON ? 12 : 15;
+const TOP_H = ISLAND_ON ? 15 : 44;
+const LOW_H = ISLAND_ON ? 1.2 : 4;
+
+/** Island placement of the hill (flag-on math, always, so tests can check it without the flag). */
+export function isleInSledZone(x: number, z: number) {
+  const top = ISLE_SLED.z - 90;
+  const end = top + 168;
+  return x >= ISLE_SLED_WEST && x < ISLE_SLED.x + 72 && z > top - 8 && z < end + 16;
+}
 
 export function inSledZone(x: number, z: number) {
+  if (ISLAND_ON) return isleInSledZone(x, z);
   return Math.abs(x - SLED.x) < 110 && z > SLED_TOP - 40 && z < SLED_END + 40;
 }
 
@@ -31,10 +51,12 @@ export function sledFloor(z: number) {
  */
 export function sledBank(dx: number) {
   const e = dx - (SLED_HALF - 5);
-  if (e <= 0) return 0;
-  if (e < 8) return 0.05 * e * e;
-  if (e < 30) return 3.2 + 0.8 * (e - 8) - 0.012 * (e - 8) ** 2;
-  return 15 + (e - 30) * 0.42;
+  let h = 0;
+  if (e <= 0) h = 0;
+  else if (e < 8) h = 0.05 * e * e;
+  else if (e < 30) h = 3.2 + 0.8 * (e - 8) - 0.012 * (e - 8) ** 2;
+  else h = 15 + (e - 30) * 0.42;
+  return ISLAND_ON ? h * 0.45 : h;
 }
 /** Run 158 b35: the real bank's slope (m/m) at dx from the middle, for "riding up the sides slows you". */
 export function sledBankSlope(dx: number) {
@@ -68,10 +90,32 @@ export function sledRamp(x: number, z: number) {
   const u = dz / R.len;
   return R.h * u * Math.sqrt(u) * side;
 }
+/** 0 at the Stone Road cut, 1 once you reach the run, so the west bank does not wall off the gap. */
+export function isleWestBankScale(x: number) {
+  const runWest = ISLE_SLED.x - 12;
+  if (x >= runWest) return 1;
+  return Math.min(1, Math.max(0, (x - ISLE_SLED_WEST) / (runWest - ISLE_SLED_WEST)));
+}
+
 export function sledHeight(x: number, z: number) {
   const dx = Math.abs(x - SLED.x);
-  const far = Math.sin(x * 0.045 + 1.3) * Math.sin(z * 0.038) * Math.min(1, Math.max(0, dx - 24) / 20) * 3.5;
-  return sledFloor(Math.min(Math.max(z, SLED_TOP - 30), SLED_END + 30)) + sledBank(dx) + far + moguls(x, z) + sledRamp(x, z) + Math.sin(x * 0.21 + z * 0.13) * 0.12;
+  let far = Math.sin(x * 0.045 + 1.3) * Math.sin(z * 0.038) * Math.min(1, Math.max(0, dx - 24) / 20) * 3.5;
+  let bank = sledBank(dx);
+  if (ISLAND_ON && x < SLED.x) {
+    const s = isleWestBankScale(x);
+    bank *= s * s;
+    far *= s;
+  }
+  const z0 = ISLAND_ON ? SLED_TOP - 4 : SLED_TOP - 30;
+  let floor = sledFloor(Math.min(Math.max(z, z0), SLED_END + 30));
+  if (ISLAND_ON && z < SLED_TOP) {
+    const u = Math.min(1, Math.max(0, (z - (SLED_TOP - 22)) / 22));
+    const rise = u * u * (3 - 2 * u);
+    floor = LOW_H + (TOP_H - LOW_H) * rise;
+    bank *= rise;
+    far *= rise;
+  }
+  return floor + bank + far + moguls(x, z) + sledRamp(x, z) + Math.sin(x * 0.21 + z * 0.13) * 0.12;
 }
 
 /**

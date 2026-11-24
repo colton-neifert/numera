@@ -14,8 +14,9 @@ import { heightAt } from "./field";
 import { live } from "./live";
 import { registerMini } from "./minigame";
 import { CLIFF_Z, SledIgloo, collideIgloo } from "./sledIgloo";
-import { beginRealm } from "./realms";
-import { SLED, SLED_END, SLED_HALF, SLED_PINS, SLED_SLOPE0, SLED_SLOPE1, SLED_TOP, SLED_RAMP, sledBankPushSlope, sledBankSlope, sledFloor, sledHeight, sledRamp, sledFlipPose } from "./sledShape";
+import { beginRealm, onSurface } from "./realms";
+import { ISLAND_ON } from "./island/islandShape";
+import { ISLE_SLED_WEST, SLED, SLED_END, SLED_HALF, SLED_PINS, SLED_RAMP, SLED_SLOPE0, SLED_SLOPE1, SLED_TOP, inSledZone, sledBankPushSlope, sledBankSlope, sledFlipPose, sledFloor, sledHeight, sledRamp } from "./sledShape";
 
 /** The tunnel mouth in Oakstead Field (east side), opening west toward the castle path. */
 export const SLED_GATE = { x: 140, z: 70 };
@@ -44,11 +45,13 @@ function rack(): Pin[] {
 }
 
 export function onSledHill() {
-  return live.realm === "sled";
+  return live.realm === "sled" || (ISLAND_ON && onSurface() && inSledZone(live.x, live.z));
 }
 
 export function collideSled(nx: number, nz: number) {
-  if (live.realm !== "sled") return null;
+  if (!onSledHill()) return null;
+  // Island Plan Phase 3: the surface hill is open land. Keep the old rails only in the far realm.
+  if (ISLAND_ON && live.realm !== "sled") return collideIgloo(nx, nz);
   let x = nx;
   let z = nz;
   // Run 158 b21: on foot he can climb the gentle banks a good way up (the sled keeps its own SLED_HALF + 1 rail).
@@ -63,6 +66,17 @@ export function collideSled(nx: number, nz: number) {
   }
   if (z > SLED_END + 1) z = SLED_END + 1;
   return x === nx && z === nz ? null : { x, z };
+}
+
+/** Island Plan Phase 3: name the hill when you walk onto the snow (the cut itself is still "The Stone Road"). */
+export function watchIsleSled() {
+  if (!ISLAND_ON || !onSurface() || live.realmWarp || live.roomWarp || live.house) return;
+  if (!inSledZone(live.x, live.z)) return;
+  if (live.banner && live.banner !== "Sled Hill" && live.banner !== "The Stone Road") return;
+  if (live.banner !== "Sled Hill") {
+    live.banner = "Sled Hill";
+    live.bannerMs = 1400;
+  }
 }
 
 /** The tunnel mound: solid except its mouth on the west side. */
@@ -126,7 +140,7 @@ function startPins() {
 
 /** Run 158 b35: start a sled anywhere on the hill - shield out, running downhill, jump. Called from the jump branch. */
 export function trySledJump(speed: number) {
-  if (live.realm !== "sled" || live.sled || live.realmWarp) return false;
+  if (!onSledHill() || live.sled || live.realmWarp) return false;
   if (!live.shieldUp || !useGame.getState().hasShield) return false;
   if (live.z > SLED_SLOPE1 || live.z < SLED_TOP) return false;
   if (Math.abs(speed) < 1.6) return false;
@@ -169,7 +183,7 @@ function finishPins() {
 
 /** One sled tick from the player loop (runs while the normal controls are frozen by live.sled). */
 export function stepSled(dt: number, talk: boolean) {
-  const onHill = live.realm === "sled";
+  const onHill = onSledHill();
   live.nearSledder = onHill && !live.sled && Math.hypot(live.x - KEEPER.x, live.z - KEEPER.z) < 2.8;
   if (!onHill) {
     live.sled = null;
@@ -180,8 +194,8 @@ export function stepSled(dt: number, talk: boolean) {
     startPins();
     took = true;
   }
-  // Leave by the bottom tunnel.
-  if (!live.sled && !live.realmWarp && Math.abs(live.x - SLED.x) < 1.6 && live.z > SLED_END - 0.6) {
+  // Leave by the bottom tunnel. Island Plan Phase 3 (flag): already on the surface, just walk back.
+  if (!ISLAND_ON && !live.sled && !live.realmWarp && Math.abs(live.x - SLED.x) < 1.6 && live.z > SLED_END - 0.6) {
     // Run 177 FIELD_HUB: surface redirect lands at the east hub cut when armed.
     beginRealm("surface", "", SLED_GATE.x - 4.2, SLED_GATE.z, Math.PI / 2);
     pinRun.cur = null;
@@ -404,6 +418,7 @@ const KEEPER_LOOK = { tunic: "#b0423a", sash: "#f2e2b0", hair: "#8a5a32", skin: 
 /** Sled Hill itself: snow ground, banks of pines, flags, the keeper, the pins, the spray and the shield under him. */
 export function SledHill() {
   const root = useRef<THREE.Group>(null);
+  const snowLight = useRef<THREE.HemisphereLight>(null);
   const pins = useRef<(THREE.Group | null)[]>([]);
   const shield = useRef<THREE.Group>(null);
   const spray = useRef<THREE.InstancedMesh>(null);
@@ -421,8 +436,11 @@ export function SledHill() {
     const pos = g.attributes.position as THREE.BufferAttribute;
     const cz = (SLED_TOP + SLED_END) / 2;
     for (let i = 0; i < pos.count; i++) {
-      const x = SLED.x + pos.getX(i);
-      const z = cz + pos.getZ(i);
+      let x = SLED.x + pos.getX(i);
+      let z = cz + pos.getZ(i);
+      // Island: keep snow east of the ridge and on the hill itself (not over the Giant Tree to the south).
+      if (ISLAND_ON && x < ISLE_SLED_WEST) x = ISLE_SLED_WEST;
+      if (ISLAND_ON && z < SLED_TOP - 6) z = SLED_TOP - 6;
       pos.setXYZ(i, x, sledHeight(x, z) + 0.03, z);
     }
     g.computeVertexNormals();
@@ -461,6 +479,7 @@ export function SledHill() {
       const rr = Math.sqrt(rnd(k + 47)) * 11;
       const z = gz + Math.sin(a) * rr;
       const x = gx + Math.cos(a) * rr;
+      if (ISLAND_ON && (x < ISLE_SLED_WEST + 2 || z < SLED_TOP - 4)) continue;
       const h0 = sledHeight(x, z);
       const sl = Math.max(Math.abs(sledHeight(x + 1, z) - sledHeight(x - 1, z)), Math.abs(sledHeight(x, z + 1) - sledHeight(x, z - 1))) / 2;
       if (sl > 0.5) continue;
@@ -508,8 +527,10 @@ export function SledHill() {
     const n = 900;
     const p = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      const x = SLED.x + (rnd(i + 400) - 0.5) * 70;
-      const z = SLED_TOP - 10 + rnd(i + 900) * (SLED_END - SLED_TOP + 20);
+      let x = SLED.x + (rnd(i + 400) - 0.5) * 70;
+      let z = SLED_TOP - 10 + rnd(i + 900) * (SLED_END - SLED_TOP + 20);
+      if (ISLAND_ON && x < ISLE_SLED_WEST) x = ISLE_SLED_WEST + 0.4;
+      if (ISLAND_ON && z < SLED_TOP - 4) z = SLED_TOP - 4;
       p.set([x, sledHeight(x, z) + 0.06, z], i * 3);
     }
     const g = new THREE.BufferGeometry();
@@ -522,8 +543,10 @@ export function SledHill() {
   const nextP = useRef(0);
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1);
-    const on = live.realm === "sled";
-    if (root.current) root.current.visible = on;
+    const on = onSledHill();
+    // Island: the hill is a real place on the surface, so the snow stays visible as you walk up from the cut.
+    if (root.current) root.current.visible = on || ISLAND_ON;
+    if (snowLight.current) snowLight.current.visible = on;
     if (!on) return;
     if (sparkMat.current) sparkMat.current.opacity = 0.55 + Math.sin(performance.now() * 0.004) * 0.25;
     stepPins(dt);
@@ -588,7 +611,7 @@ export function SledHill() {
   });
   return (
     <group ref={root} visible={false}>
-      <hemisphereLight args={["#eaf2ff", "#9aa8b8", 0.6]} />
+      <hemisphereLight ref={snowLight} args={["#eaf2ff", "#9aa8b8", 0.6]} />
       <mesh geometry={ground} receiveShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
@@ -631,7 +654,7 @@ export function SledHill() {
         <ringGeometry args={[2.6, 2.8, 32]} />
         <meshBasicMaterial color="#5a8ad0" />
       </mesh>
-      <group ref={keeper}>
+      <group ref={keeper} position={[KEEPER.x, sledHeight(KEEPER.x, KEEPER.z), KEEPER.z]}>
         <Humanoid look={look} gait={gait} wave={wave} />
       </group>
       {Array.from({ length: PIN_N }, (_, i) => (

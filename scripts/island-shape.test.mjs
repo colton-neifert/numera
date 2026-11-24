@@ -14,6 +14,14 @@ const js = ts.transpileModule(readFileSync("src/game/world3d/island/islandShape.
 writeFileSync(join(dir, "islandShape.mjs"), js);
 const I = await import(pathToFileURL(join(dir, "islandShape.mjs")).href);
 const H = (x, z, old = 4) => I.islandHeight(x, z, old);
+const sledSrc = readFileSync("src/game/world3d/sledShape.ts", "utf8").replace(
+  './island/islandShape',
+  pathToFileURL(join(dir, "islandShape.mjs")).href,
+);
+writeFileSync(join(dir, "sledShape.mjs"), ts.transpileModule(sledSrc, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText);
+const Sled = await import(pathToFileURL(join(dir, "sledShape.mjs")).href);
 
 test("flag is off by default (no window: node, tests, SSR)", () => {
   assert.equal(I.ISLAND_ON, false);
@@ -21,7 +29,7 @@ test("flag is off by default (no window: node, tests, SSR)", () => {
 
 test("field.ts only bumps the terrain revision when the flag is on", () => {
   const src = readFileSync("src/game/world3d/field.ts", "utf8");
-  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1001 : 0\);/);
+  assert.match(src, /export const TERRAIN_REV = 67 \+ \(ISLAND_ON \? 1002 : 0\);/);
   assert.match(src, /if \(ISLAND_ON\) y = islandHeight\(/);
 });
 
@@ -166,9 +174,9 @@ test("Phase 2 island passes: clear of every hub opening (with the saddle ramp), 
 test("Phase 2 walk-out cuts: same-ground hub places walk out with the flag on; realms and flag-off still fade", () => {
   const src = readFileSync("src/game/world3d/fieldHub.ts", "utf8");
   const walk = [...src.matchAll(/id: "(\w+)",\n    name: "[^"]+",\n    walkOut: true,/g)].map((m) => m[1]).sort();
-  assert.deepEqual(walk, ["castle", "dunes", "deer", "lake", "north", "secret", "west"].sort());
+  assert.deepEqual(walk, ["castle", "dunes", "deer", "east", "lake", "north", "secret", "west"].sort());
   // Realm exits (separate pockets) never walk out.
-  for (const id of ["east", "south", "ne", "nw", "se"]) assert.ok(!walk.includes(id), id);
+  for (const id of ["south", "ne", "nw", "se"]) assert.ok(!walk.includes(id), id);
   assert.match(src, /export function isleWalkOut\(e: HubExit, on = ISLAND_ON\) \{\n  return on && e\.walkOut === true;/);
   // The fade loop skips walk-out cuts before any trigger logic.
   const loop = src.slice(src.indexOf("for (const e of HUB_EXITS) {\n    const o = opening(e.id);"));
@@ -204,4 +212,30 @@ test("Run 282: Buried Dunes sand reaches the southeast cut; the heartland stays 
   assert.match(range, /\{!ISLAND_ON && \([\s\S]*<Mouth x=\{south.x\}/);
   // Castle Road cut gets a packed-dirt path only with the flag on (pathU is a no-op in node because ISLAND_ON is false).
   assert.match(field, /if \(ISLAND_ON\) \{[\s\S]*Castle Road southwest cut[\s\S]*\[-212\.3, -103\.2\]/);
+});
+
+test("Phase 3 Sled Hill: island hill sits east of the ridge, north of the Giant Tree", () => {
+  assert.equal(Sled.ISLE_SLED.x, 290);
+  assert.equal(Sled.ISLE_SLED.z, 215);
+  assert.equal(Sled.ISLE_SLED_WEST, 256);
+  // On the snow, north of the Giant Tree.
+  assert.ok(Sled.isleInSledZone(290, 140));
+  assert.ok(Sled.isleInSledZone(270, 130));
+  assert.ok(Sled.isleInSledZone(320, 280));
+  // The cut, the Field, the Giant Tree, Oakstead, High Ridge, and the dunes stay off the sled ground.
+  assert.ok(!Sled.isleInSledZone(249, 5), "ridge cut");
+  assert.ok(!Sled.isleInSledZone(290, 20), "just outside the cut");
+  assert.ok(!Sled.isleInSledZone(312, 72), "Giant Tree");
+  assert.ok(!Sled.isleInSledZone(200, 20), "inside the Field");
+  assert.ok(!Sled.isleInSledZone(0, -108), "Oakstead");
+  assert.ok(!Sled.isleInSledZone(190, -30), "High Ridge");
+  assert.ok(!Sled.isleInSledZone(258, -120), "Buried Dunes");
+  assert.equal(Sled.isleWestBankScale(256), 0);
+  assert.equal(Sled.isleWestBankScale(278), 1);
+  assert.equal(Sled.isleWestBankScale(290), 1);
+
+  const hub = readFileSync("src/game/world3d/fieldHub.ts", "utf8");
+  assert.match(hub, /id: "east",\n    name: "Sled Hill",\n    walkOut: true,/);
+  const hill = readFileSync("src/game/world3d/sledHill.tsx", "utf8");
+  assert.match(hill, /export function onSledHill\(\) \{\n  return live\.realm === "sled" \|\| \(ISLAND_ON && onSurface\(\) && inSledZone/);
 });

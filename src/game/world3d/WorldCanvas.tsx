@@ -25,7 +25,7 @@ import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
 import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
-import { SledGate, SledHill, collideSled, collideSledGate, stepSled, trySledJump } from "./sledHill";
+import { SledGate, SledHill, collideSled, collideSledGate, onSledHill, stepSled, trySledJump, watchIsleSled } from "./sledHill";
 import { sledFlipPose } from "./sledShape";
 import { FLIP_G, FLIP_LAND, FLIP_PRE, FLIP_RFOOT, FLIP_VY, backflipPose, flipArcY, flipSpin } from "./heroFlip";
 import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
@@ -1007,7 +1007,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (live.realm === "crystal") return collideCrystal(x, z) ?? { x, z };
     if (live.realm === TREASURE_REALM) return collideRoom(x, z) ?? { x, z };
     if (live.realm === "grotto") return collideGrotto(x, z) ?? { x, z };
-    if (live.realm === "sled") return collideSled(x, z) ?? { x, z };
+    if (onSledHill()) return collideSled(x, z) ?? { x, z };
     if (live.realm === "jail") return collideJail(x, z) ?? { x, z };
     if (live.realm === "market") return collideMarket(x, z) ?? { x, z };
     if (live.realm === "deepwood") return collideDeep(x, z) ?? { x, z };
@@ -3312,7 +3312,7 @@ function Player({
       // Run 150 SHIELD_KNEEL (OoT): shield up on foot = kneel behind it. No walking or turning; up/down on the
       // stick only tilts the shield (up = raised to the sky, down = low to the ground).
       // Run 158 b35: on Sled Hill, raising the shield while already running keeps him running with it out (to jump onto it).
-      const sledRun = live.realm === "sled" && Math.abs(live.speed) > 1.2 && Math.abs(wish) > 0.3;
+      const sledRun = onSledHill() && Math.abs(live.speed) > 1.2 && Math.abs(wish) > 0.3;
       live.shieldKneel = Boolean(live.shieldUp && live.hasShield && live.grounded && !live.mounted && !live.swim && !live.climbing && !sledRun);
       if (live.shieldKneel) {
         live.shieldTilt += (Math.max(-1, Math.min(1, throttle)) - live.shieldTilt) * Math.min(1, dt * 8);
@@ -3891,7 +3891,7 @@ function Player({
           sfx.jump();
         }
         live.lastHop = { kind: live.hop.kind, dist: 0, landed: false };
-      } else if (!freeze && live.realm === "sled" && !live.sled && live.shieldUp && !live.mounted && !live.hop && peekJump() && trySledJump(live.speed) && consumeJump()) {
+      } else if (!freeze && onSledHill() && !live.sled && live.shieldUp && !live.mounted && !live.hop && peekJump() && trySledJump(live.speed) && consumeJump()) {
         // Run 158 b35: on Sled Hill, shield out + running downhill + jump drops him onto the shield anywhere.
         live.jumpStretch = 1;
       } else if (!freeze && !live.balloonRide && !live.zipping && !live.crouch && !live.hop && consumeJump() && (live.grounded || coyote.current > 0) && !live.mounted && !live.swim && live.pigRide <= 0) {
@@ -4717,6 +4717,7 @@ function Player({
       watchRidgeGate();
       watchFieldHub();
       watchRangeGate();
+      watchIsleSled();
       watchChart();
       tickEvents(dt);
       const dCave = Math.hypot(live.x - CAVE_MOUTH.x, live.z - CAVE_MOUTH.z);
