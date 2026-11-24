@@ -18,6 +18,7 @@ import { JAIL, JAIL_FLOOR } from "./jailShape";
 import { grantMagic, teachSkill } from "../skills";
 import { assignC, cSlots } from "../cButtons";
 import { RockCrack } from "./crack";
+import { enemiesOn } from "../foesSwitch";
 
 export const JAIL_GATE = { x: 150, z: 110 };
 const MAN = { x: JAIL_GATE.x - 9.5, z: JAIL_GATE.z + 3.2 };
@@ -240,7 +241,8 @@ export function stepJail(dt: number, talk: boolean) {
     const d = Math.hypot(dx, dz);
     const ahead = dz * g.dir;
     const seen = d < 6.8 && ahead > 0.2 && Math.abs(dx) < ahead * 0.62 && Math.abs(lx) < 2.6;
-    if (seen || d < 1.0) catchHero();
+    // Run 291 NO_ENEMIES: with enemies off the guards are gone, so nobody catches you.
+    if (enemiesOn() && (seen || d < 1.0)) catchHero();
   }
   // Ninjas.
   S.ninjas.forEach((n, i) => stepNinja(n, i, dt));
@@ -256,7 +258,7 @@ function manTalk() {
     live.bannerMs = 4200;
     sfx.ok();
   } else if (n < 5) {
-    live.banner = `"${n} of 5 are home. Stay out of the guards' lantern light!"`;
+    live.banner = enemiesOn() ? `"${n} of 5 are home. Stay out of the guards' lantern light!"` : `"${n} of 5 are home. The cells are just inside."`;
     live.bannerMs = 3000;
     sfx.ok();
   } else if (q("magic") < 1) {
@@ -290,6 +292,18 @@ function stepNinja(n: Ninja, i: number, dt: number) {
     n.x = cx;
     n.z = cz;
     n.y = 5;
+    if (heroInCell(i) && !enemiesOn()) {
+      // Run 291 NO_ENEMIES: no ninja in the rafters; stepping into the cell sets the prisoner free.
+      n.st = "gone";
+      const m = freedMask() | (1 << i);
+      useGame.getState().setQuest("jailFree", m);
+      S.freedT[i] = 0.001;
+      const k = freedCount();
+      live.banner = k >= 5 ? "Prisoner freed! That's all five. Go tell the man outside." : `You unlock the cell. Prisoner freed! (${k}/5)`;
+      live.bannerMs = 3000;
+      sfx.secretFound();
+      return;
+    }
     if (heroInCell(i)) {
       n.st = "drop";
       n.t = 0;
@@ -680,12 +694,12 @@ export function JailInside() {
         <pointLight position={[0, 3.6, 38]} intensity={5} distance={16} decay={1.5} color="#ffc070" />
         <pointLight position={[0, 3.6, 66]} intensity={5} distance={16} decay={1.5} color="#ffc070" />
       </group>
-      {GUARDS.map((_, i) => (
+      {enemiesOn() ? GUARDS.map((_, i) => (
         <GuardMan key={i} i={i} />
-      ))}
+      )) : null}
       {CELLS.map((_, i) => (
         <group key={i}>
-          <NinjaMan i={i} />
+          {enemiesOn() ? <NinjaMan i={i} /> : null}
           <Prisoner i={i} />
         </group>
       ))}

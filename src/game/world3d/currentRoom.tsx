@@ -16,6 +16,7 @@ import { puffAt, splashAt } from "./fx";
 import { live } from "./live";
 import { waterMaterial } from "./lush/water";
 import { POOL_BED, POOL_SURF, RING, RING_HOLE, SWIRL_POOL_ON, inRing, ringFlow } from "./swirlPool";
+import { enemiesOn } from "../foesSwitch";
 
 function paint(g: THREE.BufferGeometry, c: THREE.Color | string, jitter = 0.05, seed = 1) {
   const col = new THREE.Color(c);
@@ -313,7 +314,8 @@ export function CurrentRoom() {
       if (!away.current && !done) crabs.current.forEach((c, i) => { if (!c.alive) Object.assign(c, freshCrabs()[i]); });
       away.current = true;
     } else away.current = false;
-    if (done) crabs.current.forEach((c) => (c.alive = false));
+    // Run 291 NO_ENEMIES: no Snapjaws while enemies are off; the room counts as cleared when you walk in.
+    if (done || !enemiesOn()) crabs.current.forEach((c) => (c.alive = false));
     const gs = useGame.getState();
     let left = 0;
     crabs.current.forEach((c, i) => {
@@ -414,7 +416,7 @@ export function CurrentRoom() {
     if (inRoom && left === 0 && !done && !live.dungFlags.foes) {
       live.dungFlags.foes = true;
       sfx.chime();
-      live.hint = "All the Snapjaws are beaten. The door opened!";
+      live.hint = enemiesOn() ? "All the Snapjaws are beaten. The door opened!" : "The door ahead slides open.";
     }
   }, -1);
   if (!SWIRL_POOL_ON) return null;

@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { useGame, shieldFacing } from "../store";
 import { sfx } from "../audio";
 import { revealItem } from "../items";
+import { enemiesOn } from "../foesSwitch";
+import { PeaceClear } from "./peaceClear";
 import { gentleHurt } from "../relics";
 import { live } from "./live";
 import { FREEZE_S } from "./lakeTreasure";
@@ -228,7 +230,9 @@ export function Ashmaw() {
   return (
     <group>
       <ArenaDress pillarsRef={pillarsRef} />
-      {gone ? <AshPile /> : <Wolf pillarsRef={pillarsRef} />}
+      {gone ? <AshPile /> : enemiesOn() ? <Wolf pillarsRef={pillarsRef} /> : (
+        <PeaceClear quest={QUEST} heart="ashmaw" inArena={(x, z) => onIsland(x, z)} hint="The island is quiet. Look: the Fire Jewel!" />
+      )}
       {gone ? <LiftStone /> : null}
     </group>
   );

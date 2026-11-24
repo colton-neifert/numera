@@ -13,6 +13,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useGame, shieldFacing } from "../store";
 import { revealItem } from "../items";
+import { enemiesOn } from "../foesSwitch";
+import { PeaceClear } from "./peaceClear";
 import { sfx } from "../audio";
 import { live } from "./live";
 import { FREEZE_S } from "./lakeTreasure";
@@ -1070,7 +1072,9 @@ export function Thornmantis() {
   return (
     <group>
       <GladeDress />
-      {gone ? null : <Mantis />}
+      {gone ? null : enemiesOn() ? <Mantis /> : (
+        <PeaceClear quest={QUEST} heart="thornmantis" inArena={(x, z) => inGlade(x, z)} hint="The glade is quiet. Look: the Sun Jewel, on the root pedestal!" />
+      )}
       {gone ? <LiftRoots /> : null}
     </group>
   );

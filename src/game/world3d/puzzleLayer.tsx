@@ -2,7 +2,8 @@ import { useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WorldId } from "../types";
-import { fieldActors, heightAt, isDungeon } from "./field";
+import { fieldActors, fieldActorsAll, heightAt, isDungeon } from "./field";
+import { enemiesOn } from "../foesSwitch";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -41,6 +42,11 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
   const switchWas = useRef<boolean[]>([]);
   const prevZ = useRef<number | null>(null);
   const foeSpots = useMemo(() => fieldActors(worldId).enemies, [worldId]);
+  /** Run 291 NO_ENEMIES: the guardians that would stand in this world (wardens, the keep's boss), for the peaceful clear. */
+  const peaceBosses = useMemo(
+    () => (enemiesOn() ? [] : fieldActorsAll(worldId).enemies.filter((e) => /^(warden|remainder|leftover)$/.test(e.kind))),
+    [worldId],
+  );
   const trapT = useRef(0);
   const slammed = useRef(new Set<string>());
   /** Run 176 BOSS_BARS: brief look-back at the portcullis when it drops (seconds left). */
@@ -120,7 +126,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
           if (!(pz >= d.z - 3 && live.z < d.z - 3)) continue;
           if (slammed.current.has(d.id)) continue;
           if (d.need === "boss") {
-            if ((worldId !== "crater" && worldId !== "cavern") || bossBeaten) continue;
+            if ((worldId !== "crater" && worldId !== "cavern") || bossBeaten || !enemiesOn()) continue;
             slammed.current.add(d.id);
             rt.trapDoor = d.id;
             trapT.current = 0;
@@ -160,10 +166,24 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
       }
     }
 
+    // Run 291 NO_ENEMIES: with enemies off, walking into a guardian's hall counts as beating it (saved like a win),
+    // so the clear stones, the keep and the Far Tower's top door all open as they would after the fight.
+    if (peaceBosses.length && !live.roomWarp) {
+      const g = useGame.getState();
+      const beaten = g.defeated[worldId] ?? [];
+      for (const b of peaceBosses) {
+        if (beaten.includes(b.id) || Math.hypot(live.x - b.x, live.z - b.z) > 14) continue;
+        g.markDefeated(worldId, b.id);
+        if (worldId !== "tower") {
+          live.hint = "The guardian's hall is quiet. The way is open.";
+          sfx.chime();
+        }
+      }
+    }
     // Run 253: Onyx beaten opens the way up to the top of the Far Tower (door need "boss").
     if (worldId === "tower" && !rt.hasBoss && (useGame.getState().defeated.tower ?? []).includes("tower-warden")) {
       rt.hasBoss = true;
-      live.hint = "Onyx is beaten! The door to the top is open. Pip is up there!";
+      live.hint = enemiesOn() ? "Onyx is beaten! The door to the top is open. Pip is up there!" : "The hall is quiet. The door to the top is open. Pip is up there!";
       sfx.chime();
     }
     live.dungeonDoors = spec.doors.filter((d) => !doorOpen(rt, d)).map((d) => ({ x: d.x, z: d.z, w: d.w, axis: d.axis }));

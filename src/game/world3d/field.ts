@@ -17,6 +17,7 @@ import { RIDGE_C, RIDGE_RX, RIDGE_RZ, angDiff, ellipseR, fieldBowl, ridgeLift } 
 import { treeLift } from "./giantTreeData";
 import { rangeLift } from "./rangeData";
 import { canyonLift } from "./canyonData";
+import { enemiesOn } from "../foesSwitch";
 
 /** Oakstead sits on a flat green in the middle. Castle hill is a short walk north. */
 export const VX = 0;
@@ -2185,7 +2186,16 @@ function moveIn<T extends { id: string; x: number; z: number }>(list: T[]): T[] 
   return list.filter((s) => !MEADOW_RETIRED.has(s.id)).map((s) => (MEADOW_MOVE[s.id] ? { ...s, ...MEADOW_MOVE[s.id] } : s));
 }
 
-export function fieldActors(world: WorldId): {
+/**
+ * Run 291 NO_ENEMIES: what the game spawns. With enemies off (foesSwitch.ts) no spot holds a foe; crystals and the
+ * gate are unchanged. fieldActorsAll keeps the full list (the peaceful clear in puzzleLayer reads the guardians).
+ */
+export function fieldActors(world: WorldId): ReturnType<typeof fieldActorsAll> {
+  const all = fieldActorsAll(world);
+  return enemiesOn() ? all : { ...all, enemies: [] };
+}
+
+export function fieldActorsAll(world: WorldId): {
   enemies: FieldSpot[];
   crystals: CrystalSpot[];
   gate: { x: number; z: number };

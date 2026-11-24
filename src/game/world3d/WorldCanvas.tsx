@@ -249,6 +249,7 @@ import { HipLantern, lanternWorld, RelicHazards } from "./relicPlay";
 import { EmberBats } from "./emberBat";
 import { ForestFoes } from "./forestFoes";
 import { CompendiumFoes } from "./compendium/CompendiumFoes";
+import { enemiesOn } from "../foesSwitch";
 import { LavaSpouts } from "./lavaSpout";
 import { LavaBridge } from "./lavaBridge";
 import { CrackedWalls } from "./crackedWalls";
@@ -7337,12 +7338,13 @@ function WorldScene({
       {worldId === "marsh" ? <HookRoom /> : null}
       {worldId === "marsh" ? <HookCrossing /> : null}
       {worldId === "marsh" ? <WaterGates /> : null}
-      {worldId === "marsh" ? <DriftJellies /> : null}
+      {/* Run 291 NO_ENEMIES: every monster below waits behind enemiesOn() (foesSwitch.ts; ?enemies=1 brings them back). */}
+      {worldId === "marsh" && enemiesOn() ? <DriftJellies /> : null}
       {worldId === "marsh" ? <Brinecoil /> : null}
-      {worldId === "crater" || worldId === "tower" ? <EmberBats worldId={worldId} /> : null}
+      {(worldId === "crater" || worldId === "tower") && enemiesOn() ? <EmberBats worldId={worldId} /> : null}
       {worldId === "tower" ? <FarTowerTop /> : null}
-      {worldId === "cavern" ? <ForestFoes worldId={worldId} /> : null}
-      {worldId === "meadow" ? <CompendiumFoes /> : null}
+      {worldId === "cavern" && enemiesOn() ? <ForestFoes worldId={worldId} /> : null}
+      {worldId === "meadow" && enemiesOn() ? <CompendiumFoes /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}
       {worldId === "crater" ? <CrackedWalls /> : null}
@@ -7458,8 +7460,8 @@ function WorldScene({
           {isDungeon(worldId) ? <DungeonGem worldId={worldId} /> : null}
           {isDungeon(worldId) || worldId === "keep" ? <StoryPickup key={worldId} worldId={worldId} /> : null}
           <DungeonTraps worldId={worldId} />
-          <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} />
-          <FoeShots paused={paused} worldId={worldId} />
+          {enemiesOn() ? <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} /> : null}
+          {enemiesOn() ? <FoeShots paused={paused} worldId={worldId} /> : null}
           <ThrownAxes />
           <GetItemAloft />
           <SwordTrail />{/* Run 158 SWING_TRAIL: replaces the pale torus SlashArc */}

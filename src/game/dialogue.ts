@@ -1,3 +1,4 @@
+import { enemiesOn } from "./foesSwitch";
 import type { WorldId } from "./types";
 import type { HumanLook } from "./world3d/actors";
 import { live, gameClock } from "./world3d/live";
@@ -1010,7 +1011,7 @@ const NPCS_RAW: NpcDef[] = [
     look: L("#2a4a50", "#8a9aa0", { hair: "#6a6860", hairStyle: "short", kit: "coat", shirt: "#6a7a80", pants: "#1a2828", hat: "cap", mouth: "smile", build: "tall", size: 1.10, nose: "line", face: "square", eyes: "#4a5870", eyeShape: "narrow", skin: "#d4a07a", boots: "#2a2420" }),
     lines: ({ name, quests }) => {
       const beaten = (useGame.getState().defeated.meadow ?? []).includes("rook");
-      if (live.night && useGame.getState().hasSword && !beaten && !live.rookFight) {
+      if (enemiesOn() && live.night && useGame.getState().hasSword && !beaten && !live.rookFight) {
         return [
           { speaker: "Rook", text: `${name}. You might not like this...` },
           { speaker: "Rook", text: "Stay." },

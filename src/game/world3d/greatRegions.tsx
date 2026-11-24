@@ -1,3 +1,4 @@
+import { enemiesOn } from "../foesSwitch";
 import { payOnce } from "./discovery";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -352,9 +353,14 @@ function SiteView({ s }: { s: Site }) {
         <>
           <Box p={[0, 0.8, 0]} a={[3.4, 1.6, 2.2]} c="#5a5048" />
           <Box p={[0, 0.5, 1.4]} a={[1.4, 0.9, 0.8]} c="#1a1814" />
-          <Wolf ox={4} oz={1} seed={1} />
-          <Wolf ox={-3} oz={4} seed={2} />
-          <Wolf ox={2} oz={-4} seed={4} />
+          {/* Run 291 NO_ENEMIES: the gray-fang wolves wait behind enemiesOn(). */}
+          {enemiesOn() ? (
+            <>
+              <Wolf ox={4} oz={1} seed={1} />
+              <Wolf ox={-3} oz={4} seed={2} />
+              <Wolf ox={2} oz={-4} seed={4} />
+            </>
+          ) : null}
         </>
       ) : null}
       {k === "village" || k === "magic" || k === "haunt" ? (
@@ -393,7 +399,7 @@ function SiteView({ s }: { s: Site }) {
           <Box p={[0, 1.8, -1]} a={[0.4, 1.6, 0.4]} c="#5a5048" />
         </>
       ) : null}
-      {k === "beast" ? <Beast /> : null}
+      {k === "beast" && enemiesOn() ? <Beast /> : null}
       {k === "island" ? (
         <>
           <mesh position={[0, -0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>

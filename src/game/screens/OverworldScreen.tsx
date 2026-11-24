@@ -1,3 +1,4 @@
+import { enemiesOn } from "../foesSwitch";
 import { STORE_BUILD } from "../storeBuild";
 import { Storybook } from "../components/Storybook";
 import { BALLOON_PRICE } from "../world3d/balloonFlight";
@@ -938,6 +939,7 @@ export function OverworldScreen() {
     stopSpeech();
     if (
       talkId === "rook" &&
+      enemiesOn() && // Run 291 NO_ENEMIES: no night duel with Rook while enemies are off
       live.night &&
       useGame.getState().hasSword &&
       !(useGame.getState().defeated.meadow ?? []).includes("rook") &&
@@ -1043,6 +1045,7 @@ export function OverworldScreen() {
     }
     if (
       talkId === "rook" &&
+      enemiesOn() && // Run 291 NO_ENEMIES: no night duel with Rook while enemies are off
       live.night &&
       useGame.getState().hasSword &&
       !(useGame.getState().defeated.meadow ?? []).includes("rook") &&

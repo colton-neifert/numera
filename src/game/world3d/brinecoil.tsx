@@ -29,6 +29,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useGame, shieldFacing } from "../store";
 import { revealItem } from "../items";
+import { enemiesOn } from "../foesSwitch";
+import { PeaceClear } from "./peaceClear";
 import { sfx } from "../audio";
 import { live } from "./live";
 import { FREEZE_S } from "./lakeTreasure";
@@ -1657,7 +1659,9 @@ export function Brinecoil() {
   return (
     <group>
       <LakeDress />
-      {gone ? null : <Serpent />}
+      {gone ? null : enemiesOn() ? <Serpent /> : (
+        <PeaceClear quest={QUEST} heart="brinecoil" inArena={(x, z) => Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r - 0.5} hint="The lake is calm. Look: the Water Jewel, on the middle stone!" />
+      )}
       {gone ? <LiftSpout /> : null}
     </group>
   );
