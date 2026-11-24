@@ -3803,7 +3803,7 @@ export function Humanoid({
                 girl={Boolean(look.longHair)}
                 whites={whites}
                 lids={lids}
-                npc={{ talking, scare, mad, wave, sit: sitPose, moodId, sleep }}
+                npc={{ talking, scare, mad, wave, sit: sitPose, moodId, sleep, kid }}
               />
               <NpcHair look={styled} seed={(look.tunic?.length ?? 0) + (look.hair?.length ?? 0)} />
               <RoleGear role={role} part="head" longHair={Boolean(look.longHair)} />

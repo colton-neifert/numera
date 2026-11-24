@@ -1,6 +1,6 @@
 import { exprFace, lineExpr, moodExpr, npcEyes, npcIris, HERO_EYES, type Expression, type FaceParts } from "./expression";
 import { StaticMerge } from "./staticMerge";
-import { npcFace } from "./npcBody";
+import { idHash, npcFace } from "./npcBody";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -1083,14 +1083,16 @@ export function pickFace(p: {
   if (p.wave) return X("happy");
   if (mood === "eat" || mood === "sip") return { mouth: Math.sin(live.playT * 10) > 0 ? "o" : "line", brows: "neutral", eyes: mood === "sip" ? "happy" : "open" };
   if (p.sit) return X("happy");
-  const seed = p.seed ?? (id ? id.length * 3 : 0);
-  const beat = Math.floor((live.playT + seed * 1.7) / 2.6) % 5;
+  // Run NUM-3: seed from the id hash, not the name length, so neighbours with 4-letter names don't blink and grin in sync.
+  const seed = p.seed ?? (id ? idHash(id) : 0);
+  const beat = Math.floor((live.playT + (seed % 97) * 0.37) / 2.6) % 5;
   if (p.hero) {
     const cycle = ["smile", "smile", "line", "smile", "grin"] as const;
     return { mouth: cycle[beat]!, brows: beat === 4 ? "raised" : "neutral", eyes: "open" };
   }
-  // Idle villagers drift through gentle states (never a fixed stare): neutral, curious, happy, a laugh, a look away.
-  const cycle: Expression[] = ["neutral", "curious", "happy", "laughing", "neutral"];
+  // Idle villagers drift through gentle open-eyed states so the cute anime eyes stay visible. Laughing (closed arcs)
+  // is reserved for a real laugh reaction, not the default loop.
+  const cycle: Expression[] = ["neutral", "curious", "happy", "neutral", "happy"];
   const e = X(cycle[beat]!);
   return beat === 0 && (p.baseMouth || p.baseBrows) ? { ...e, mouth: p.baseMouth ?? e.mouth, brows: p.baseBrows ?? e.brows } : e;
 }
@@ -1138,10 +1140,23 @@ export function HeroHead({
     sleep?: { current: boolean };
     moodId?: string;
     seed?: number;
+    kid?: boolean;
   };
 }) {
   const heroFace = !npc;
-  const wide = heroFace ? 1.1 : look.eyeShape === "wide" /* Run 177 HERO_BODY: concept eye scale */ ? 1.08 : look.eyeShape === "narrow" ? 0.9 : look.eyeShape === "sharp" ? 0.96 : 1.02;
+  // Run NUM-3: villager eye scale follows the authored shape (round/wide/keen/narrow/sharp) and sits in the
+  // hero's cute anime size range. The hero's 1.1 wide is unchanged.
+  const wide = heroFace
+    ? 1.1
+    : (look.eyeShape === "wide"
+        ? 1.16
+        : look.eyeShape === "narrow"
+          ? 0.98
+          : look.eyeShape === "keen" || look.eyeShape === "sharp"
+            ? 1.08
+            : look.eyeShape === "round"
+              ? 1.14
+              : 1.12) * (npc?.kid ? 1.08 : 1);
   const showLashes = look.lashes ? look.lashes !== "none" : girl;
   const face = () =>
     npc?.sleep?.current
@@ -1166,13 +1181,13 @@ export function HeroHead({
     if (next.mouth !== mood.mouth || next.brows !== mood.brows || next.eyes !== mood.eyes) setMood(next);
   });
   const asleep = mood.brows === "none" && mood.mouth === "line";
-  const eyeStyle = heroFace ? HERO_EYES : npcEyes(npc?.moodId);
+  const eyeStyle = heroFace ? HERO_EYES : npcEyes(npc?.moodId, look.eyeShape);
   const eyeMode = mood.eyes ?? "open";
   const nf = npcFace(npc?.moodId, look.nose, look.face);
   return (
     <group scale={heroFace ? HERO_HEAD_SCALE : nf.head}>
       <LushSkull skin={look.skin} nose={heroFace ? "hero" : nf.nose} />
-      <LushBlush seed={heroFace ? "hero" : npc?.moodId ?? look.skin} color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? 0 : Math.min(0.4, look.blushAmt ?? 0.16))} />
+      <LushBlush seed={heroFace ? "hero" : npc?.moodId ?? look.skin} color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? 0 : Math.min(0.4, look.blushAmt ?? 0.2))} />
       <group ref={whites}>
         <group visible={!asleep}>
           <LushEyes color={heroFace ? look.eyes ?? "#4a2e18" : npcIris(npc?.moodId, look.eyes)} wide={wide} lashes={showLashes} gaze={heroFace} mode={eyeMode} style={eyeStyle} skin={look.skin} />

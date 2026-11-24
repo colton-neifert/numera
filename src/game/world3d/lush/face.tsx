@@ -267,6 +267,14 @@ function heroLash(cx: number, rx: number, ry: number, sd: number, rot: number): 
   return pts.map(([x, y]) => [cx + x * c - y * s2, EYE_Y + x * s2 + y * c] as [number, number]);
 }
 
+/** Run NUM-3: villager lash line with a short outer flick, same family as the hero's, a little softer. */
+function animeLash(cx: number, rx: number, ry: number, sd: number, rot: number): [number, number][] {
+  const pts = arc(0, 0, rx * 1.02, ry * 1.02, sd > 0 ? Math.PI * 0.92 : Math.PI * 0.08, sd > 0 ? Math.PI * 0.16 : Math.PI * 0.84, 14);
+  pts.push([sd * rx * 1.12, ry * 0.42]);
+  const c = Math.cos(rot), s2 = Math.sin(rot);
+  return pts.map(([x, y]) => [cx + x * c - y * s2, EYE_Y + x * s2 + y * c] as [number, number]);
+}
+
 export function LushEyes({
   color,
   wide = 1,
@@ -388,8 +396,10 @@ export function LushEyes({
                   ? lidLine
                   : gaze
                     ? heroLash(cx, rx, ry, sd, sd * (-0.08 - st.tilt))
-                    : arc(cx, EYE_Y, rx * 1.02, ry * 1.02, sd > 0 ? Math.PI * 0.94 : Math.PI * 0.06, sd > 0 ? Math.PI * 0.1 : Math.PI * 0.9, 16),
-                (u) => (gaze ? 1.6 : 1) /* Run 147z30: hero lash line heavier (ref) */ * (0.006 + 0.012 * Math.pow(u, 1.4)),
+                    : lashes
+                      ? animeLash(cx, rx, ry, sd, sd * (-0.08 - st.tilt))
+                      : arc(cx, EYE_Y, rx * 1.02, ry * 1.02, sd > 0 ? Math.PI * 0.94 : Math.PI * 0.06, sd > 0 ? Math.PI * 0.12 : Math.PI * 0.88, 16),
+                (u) => (gaze ? 1.6 : lashes ? 1.35 : 1.12) /* Run 147z30: hero lash line heavier (ref); NUM-3: mascara flick only with lashes */ * (0.006 + 0.012 * Math.pow(u, 1.4)),
                 MM * 7,
               )}
               color="#1c100b"
@@ -540,12 +550,12 @@ export function LushBrows({ kind: kind0, girl, color = "#3a2416", eyeTop = 0.08,
       {[-1, 1].map((sd) => {
         const t = hero && kind === "mad" ? sd * 0.42 : hero && kind === "brave" ? sd * 0.2 /* Run 158 HERO_BRAVE: a touch determined, not a scowl */ : tilt(sd);
         const cx = sd * (EYE_X + 0.004);
-        const cy = EYE_Y + (hero ? 0.13 : 0.112) /* Run 147z15: up with the larger eyes */ + liftOf(sd); // Run 147z2: hero brows higher, up under the bangs (ref face close-up)
-        const width = (u: number) => (hero ? 0.05 /* Run 147z28: thicker (ref).  Run 147z17 (ref close-up): a wedge - broad at the temple end, tapering to a point at the nose */ * (0.18 + 0.82 * (sd > 0 ? u : 1 - u)) : (girl ? 0.011 : 0.017) * (0.55 + 0.45 * Math.sin(u * Math.PI)));
+        const cy = EYE_Y + (hero ? 0.13 : 0.122) /* Run 147z15: up with the larger eyes; NUM-3: villager brows sit above the anime eye */ + liftOf(sd); // Run 147z2: hero brows higher, up under the bangs (ref face close-up)
+        const width = (u: number) => (hero ? 0.05 /* Run 147z28: thicker (ref).  Run 147z17 (ref close-up): a wedge - broad at the temple end, tapering to a point at the nose */ * (0.18 + 0.82 * (sd > 0 ? u : 1 - u)) : (girl ? 0.022 : 0.028) * (0.35 + 0.65 * (sd > 0 ? u : 1 - u)));
         const raw = Array.from({ length: 9 }, (_, i) => {
           const u = i / 8 - 0.5;
-          const x = u * (hero ? 0.13 : 0.105);
-          const y = -u * u * (hero ? 0.03 : 0.09);
+          const x = u * (hero ? 0.13 : 0.118);
+          const y = -u * u * (hero ? 0.03 : 0.06);
           return [cx + x * Math.cos(t) - y * Math.sin(t), cy + x * Math.sin(t) + y * Math.cos(t)] as [number, number];
         });
         // Run 147: never let a brow (its lower edge) dip onto the eye: a tilted mad/sad/worried brow on a big NPC eye

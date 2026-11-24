@@ -79,15 +79,33 @@ export function moodExpr(mood: string | undefined): Expression | undefined {
 
 /** Per-character eye design: stable from the id, so two neighbours rarely share eyes. */
 export type EyeStyle = { sx: number; sy: number; tilt: number; pupil: number; iris: number; spark2: boolean; /** Run 147u: main highlight size (1 = default). */ hl?: number };
+/**
+ * Run NUM-3: villager eyes live in the same cute anime family as the hero (almond-to-round, two sparkles)
+ * so a crowd reads as one art style. Named look.eyeShape picks a design; a hash is only the fallback.
+ * HERO_EYES stays the hero's own almond and must not be used for villagers.
+ */
+const SHAPE_NAMED: Record<string, EyeStyle> = {
+  // Soft, slightly round kawaii (kids, kind faces). A gentle oval, not a doll circle.
+  round: { sx: 1.06, sy: 0.74, tilt: 0.04, pupil: 1.04, iris: 1.08, spark2: true, hl: 1.18 },
+  // Bigger, brighter, a little upturned — still an oval so it sits in the hero's family.
+  wide: { sx: 1.14, sy: 0.76, tilt: 0.08, pupil: 1.02, iris: 1.08, spark2: true, hl: 1.22 },
+  // Older or quieter faces: smaller, flatter almond.
+  narrow: { sx: 0.92, sy: 0.64, tilt: -0.08, pupil: 0.96, iris: 1.02, spark2: true, hl: 1.08 },
+  // Determined, close to the hero's almond but not a copy.
+  keen: { sx: 0.98, sy: 0.66, tilt: -0.12, pupil: 1.0, iris: 1.05, spark2: true, hl: 1.12 },
+  // Sharper outer corner, a touch thinner.
+  sharp: { sx: 0.94, sy: 0.60, tilt: -0.16, pupil: 0.94, iris: 1.0, spark2: true, hl: 1.06 },
+};
 const SHAPES: EyeStyle[] = [
-  { sx: 1, sy: 1, tilt: 0, pupil: 1, iris: 1, spark2: true }, // round
-  { sx: 1.08, sy: 0.86, tilt: 0.1, pupil: 0.9, iris: 1.05, spark2: false }, // almond, upturned
-  { sx: 0.94, sy: 1.1, tilt: 0, pupil: 1.08, iris: 1.06, spark2: true }, // tall, doe
-  { sx: 1.04, sy: 0.9, tilt: -0.1, pupil: 0.95, iris: 0.96, spark2: false }, // droopy, gentle
-  { sx: 0.98, sy: 0.96, tilt: 0.05, pupil: 0.85, iris: 0.92, spark2: true }, // small iris, bright
+  { sx: 1.02, sy: 0.78, tilt: 0.02, pupil: 1.02, iris: 1.06, spark2: true, hl: 1.14 },
+  { sx: 1.08, sy: 0.72, tilt: 0.08, pupil: 0.96, iris: 1.05, spark2: true, hl: 1.16 },
+  { sx: 0.96, sy: 0.84, tilt: 0.0, pupil: 1.06, iris: 1.08, spark2: true, hl: 1.18 },
+  { sx: 1.04, sy: 0.68, tilt: -0.10, pupil: 0.98, iris: 1.02, spark2: true, hl: 1.10 },
+  { sx: 0.98, sy: 0.70, tilt: 0.05, pupil: 0.92, iris: 1.04, spark2: true, hl: 1.12 },
 ];
 export const HERO_EYES: EyeStyle = { sx: 0.94, sy: 0.60, /* Run 177 HERO_BODY: concept brown almond (not doll-huge) */ tilt: -0.15, pupil: 1.0, iris: 1.06, spark2: true, hl: 1.2 } // Run 147p: almond, slanted (ref);
-export function npcEyes(id: string | undefined): EyeStyle {
+export function npcEyes(id: string | undefined, shape?: string): EyeStyle {
+  if (shape && SHAPE_NAMED[shape]) return SHAPE_NAMED[shape]!;
   if (!id) return SHAPES[0]!;
   return SHAPES[idHash(id + ":eyes") % SHAPES.length]!;
 }
