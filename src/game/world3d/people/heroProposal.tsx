@@ -9,7 +9,7 @@ import { live } from "../live";
 /**
  * Run 292 HERO_PROPOSAL (Payton: painterly-real, CharLab only, NOT in the game): a teen adventurer sculpted from
  * scratch, not on the villager rig. Natural proportions (~7 heads), a sculpted head with the nose, brow, cheeks,
- * lips and chin in the mesh itself, 3D eyes (eyeball, iris, pupil, lids, lash line), sculpted swept hair, real
+ * lips and chin in the mesh itself, eyes traced from hero-face.png as a painted decal, sculpted swept hair, real
  * hands, a layered tunic over a cream shirt, belt with buckle and pouch, shoulder strap, bracers, trousers and
  * turned-down boots. Today's hero colours. Static pose. Everything is lathe / swept tube / extrude with smooth
  * normals, a handful of shared materials.
@@ -29,7 +29,7 @@ const C = {
   leather: "#5a3a22",
   leatherLight: "#7a5232",
   brass: "#c9a24a",
-  iris: "#252e3a", // Run 297: dark slate / gray-blue like hero-face.png (was bright #3a4a64)
+  iris: "#252e3a", // sampled mid-iris is closer to charcoal #201e1d; eyes are now the traced decal (Run 298)
 };
 
 /* ---------------------------------------------------------------- materials */
@@ -330,7 +330,74 @@ function faceAt(x: number, y: number) {
 /* ---------------------------------------------------------------- eyes */
 const EYE_X = 0.033; // Run 297: a little wider set, to match the reference's spacing
 const EYE_Y = 1.396;
-const EYE_R = 0.0172; // Run 297: a bit smaller than the old friendly round eye, then an almond squash
+const EYE_R = 0.0172; // kept as a size reference for brows / placement
+
+// Run 298 (Payton: "they need to completely match"): the visible eye is a decal copied from
+// hero-face.png. The viewer's-right eye was cropped, traced (lid curves, iris, highlight) and
+// used as the texture (cleaned matte + a slightly sharper lash). The left eye is that texture
+// mirrored so both irises sit toward the nose. The PNG covers source pixels (40, 48)-(52.5, 57.5).
+// Inter-eye distance in the painting is 19.5 px (opening centers ~27 and ~46.5).
+const REF_EYE_SPAN = 19.5;
+const EYE_TEX_SRC = { x0: 40.0, y0: 48.0, x1: 52.5, y1: 57.5 };
+const EYE_TEX_W = ((EYE_TEX_SRC.x1 - EYE_TEX_SRC.x0) / REF_EYE_SPAN) * (2 * EYE_X);
+const EYE_TEX_H = ((EYE_TEX_SRC.y1 - EYE_TEX_SRC.y0) / REF_EYE_SPAN) * (2 * EYE_X);
+
+function eyeCardGeo() {
+  const g = new THREE.PlaneGeometry(EYE_TEX_W, EYE_TEX_H, 24, 16);
+  const pos = g.attributes.position;
+  const R = 0.09;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    // Local +Z goes into the head. Follow the skull in both X and Y so the iris
+    // isn't clipped by the face while the lids stick out.
+    pos.setZ(i, (x * x + y * y) / (2 * R));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+let eyeMap: THREE.Texture | null = null;
+function heroEyeMap() {
+  if (eyeMap) return eyeMap;
+  if (typeof document === "undefined") return null;
+  const tex = new THREE.TextureLoader().load(new URL("./heroEye.png", import.meta.url).href);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  eyeMap = tex;
+  return tex;
+}
+
+function heroEyeMat() {
+  return mat("hero-eye-decal", () => {
+    const map = heroEyeMap();
+    return new THREE.MeshBasicMaterial({
+      map: map ?? undefined,
+      color: "#ffffff",
+      transparent: true,
+      alphaTest: 0.06,
+      depthWrite: true,
+      depthTest: true,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+  });
+}
+
+function eyeOrient(p: THREE.Vector3) {
+  const out = p.clone().sub(HEAD_C).normalize();
+  const z = out.clone().multiplyScalar(-1);
+  const x = V(0, 1, 0).cross(z).normalize();
+  const y = z.clone().cross(x).normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+}
+
 
 function eyeParts() {
   const ball = lath(Array.from({ length: 13 }, (_, i) => {
@@ -679,7 +746,7 @@ function earGeo() {
 
 let GEOS: ReturnType<typeof build> | null = null;
 function build() {
-  return { head: headGeoPro(), eye: eyeParts(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
+  return { head: headGeoPro(), eyeCard: eyeCardGeo(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
 }
 
 const HEAD_K = 1.2; // Run 293b: head a bit bigger again (was 1.12)
@@ -706,7 +773,7 @@ function useFace() {
             const u = i / 5;
             // Run 297: thinner brows, closer to the lid, a soft arch that follows the eye.
             const x = sd * (0.012 + u * 0.036);
-            const y = EYE_Y + 0.015 + Math.sin(u * Math.PI * 0.85) * 0.0036 - u * 0.003;
+            const y = EYE_Y + 0.010 + Math.sin(u * Math.PI * 0.85) * 0.0028 - u * 0.0024;
             const p = faceAt(x, y);
             return p.add(V(0, 0, -0.0015));
           }),
@@ -742,12 +809,13 @@ function useFace() {
       ),
     [],
   );
-  return { eyeL, eyeR, browPts, mouth, noseLine };
+  const eyeOrients = useMemo(() => [eyeOrient(eyeL), eyeOrient(eyeR)] as const, [eyeL, eyeR]);
+  return { eyeL, eyeR, eyeOrients, browPts, mouth, noseLine };
 }
 
 /** Head, face and hair (proposal space), grown about the chin. */
 function HeadPart({ G }: { G: Geos }) {
-  const { eyeL, eyeR, browPts, mouth, noseLine } = useFace();
+  const { eyeL, eyeR, eyeOrients, browPts, mouth, noseLine } = useFace();
   const hairMat = hairPaint(C.hair, false, true); // Run 295: offset locks in front of the cap; no self-shadow blotches
   const hairShellMat = hairPaint(C.hair, true);
   return (
@@ -762,14 +830,8 @@ function HeadPart({ G }: { G: Geos }) {
           </group>
         ))}
         {[eyeL, eyeR].map((p, k) => (
-          <group key={k} position={[p.x, p.y, p.z + EYE_R * 0.36]} scale={[1.06, 0.80, 0.5]} /* Run 297: a narrower almond, still a flattened lens not a ball */>
-            <mesh geometry={G.eye.ball} material={plain("#e6ddd4")} />
-            <mesh geometry={G.eye.iris} material={plain(C.iris)} />
-            <mesh geometry={G.eye.pupil} material={plain("#0c0c10")} />
-            <mesh geometry={G.eye.shine} material={plain("#c5cdd4")} scale={[1, 0.7, 0.45]} />
-            <mesh geometry={G.eye.upper} material={skinMat()} />
-            <mesh geometry={G.eye.lower} material={skinMat()} />
-            <mesh geometry={G.eye.lash} material={plain("#2a1a12")} />
+          <group key={k} position={[p.x, p.y, p.z]} quaternion={eyeOrients[k]} scale={[k === 0 ? -1 : 1, 1, 1]}>
+            <mesh geometry={G.eyeCard} material={heroEyeMat()} position={[0, 0, -0.0036]} renderOrder={2} />
           </group>
         ))}
         <mesh geometry={mouth} material={plain("#8a4a42")} />
