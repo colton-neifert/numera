@@ -196,8 +196,12 @@ function islandColor(x: number, z: number, y: number, slope: number, out: THREE.
     if (p.rock > 0.02) out.lerp(Math.sin(y * 0.7 + x * 0.05) > 0.2 ? ISLE_COL.rockDark : ISLE_COL.rock, p.rock * 0.92);
     // Run 287 (flag): canyon walls read as layered beds, not one flat brown.
     if (p.wall > 0.08) {
-      const band = Math.sin(y * 0.55 + x * 0.03 + z * 0.02);
-      out.lerp(band > 0.15 ? ISLE_COL.bandWarm : ISLE_COL.bandCool, p.wall * (0.35 + Math.abs(band) * 0.25));
+      // Pass 5: beds warped by noise and blended softly (the hard sin threshold read as ruled cardboard stripes).
+      const warp = vnoise(x * 0.018 + 4.2, z * 0.018 - 1.3) * 5 + vnoise(x * 0.06, z * 0.06) * 1.2;
+      const band = Math.sin(y * 0.42 + warp);
+      _dc.copy(ISLE_COL.bandCool).lerp(ISLE_COL.bandWarm, band * 0.5 + 0.5);
+      _dc.lerp(ISLE_COL.clay, Math.max(0, vnoise(x * 0.035 - 7, z * 0.035 + 2) - 0.55) * 1.6);
+      out.lerp(_dc, p.wall * 0.42);
     }
     if (p.snow > 0.02) out.lerp(ISLE_COL.snow, p.snow * 0.95);
     if (p.sand > 0.02) out.lerp(ISLE_COL.sand, p.sand);

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { live } from "../live";
 import { rockDetailMaterial, smoothByPosition } from "../rockMat";
 import { useDisposable } from "../useDisposable";
+import { registerWaterRibbon } from "../lush/waterRuns";
 import { CANYON_RIVER, LOOKOUTS, ROCK_CELL, SEA_Y, coastQ, islandMacro, islandRocksCell, type IsleRock } from "./islandShape";
 
 /**
@@ -265,6 +266,8 @@ function CanyonRiver() {
     g.setAttribute("aAlong", new THREE.Float32BufferAttribute(along, 1));
     g.setIndex(idx);
     g.computeBoundingSphere();
+    // Pass 5: the grass grew straight through this river; register it so the no-grass rule (water + bank lip) sees it.
+    registerWaterRibbon("isleCanyonRiver", pos, idx);
     return g;
   }, []);
   const mat = useMemo(
