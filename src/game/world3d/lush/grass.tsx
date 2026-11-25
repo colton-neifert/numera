@@ -71,23 +71,26 @@ function clumpGeo(t: Tier) {
     const yaw = rnd() * Math.PI * 2;
     const h = t.height * (0.7 + rnd() * 0.6);
     const w = t.width * (0.8 + rnd() * 0.4);
-    const lean = (0.25 + rnd() * 0.45) * h;
+    const lean = (0.28 + rnd() * 0.5) * h;
+    const sway = (rnd() - 0.5) * 0.4 * h;
     const cx = Math.cos(yaw);
     const sx = Math.sin(yaw);
     const base = pos.length / 3;
     const rows = t.segs;
     for (let k = 0; k <= rows; k++) {
       const u = k / (rows + 1);
-      const ww = w * (1 - u * 0.55);
-      const fwd = lean * u * u;
+      // Wider mid, sharper tip, a slight S-bend so blades don't read as stiff plastic strips.
+      const ww = w * (1 - u * u * 0.85);
+      const fwd = lean * (u * u * 0.7 + u * u * u * 0.3);
+      const sideBend = sway * Math.sin(u * Math.PI);
       for (const side of [-1, 1]) {
         const lx = side * ww * 0.5;
-        pos.push(ox + lx * cx + fwd * sx, h * u, oz - lx * sx + fwd * cx);
-        nrm.push(sx, 0, cx);
+        pos.push(ox + lx * cx + fwd * sx + sideBend * cx, h * u, oz - lx * sx + fwd * cx - sideBend * sx);
+        nrm.push(sx, 0.15, cx);
         uv.push(side * 0.5 + 0.5, u);
       }
     }
-    pos.push(ox + lean * sx, h, oz + lean * cx);
+    pos.push(ox + lean * sx + sway * 0.15 * cx, h, oz + lean * cx - sway * 0.15 * sx);
     nrm.push(sx, 0, cx);
     uv.push(0.5, 1);
     for (let k = 0; k < rows; k++) {
@@ -105,57 +108,98 @@ function clumpGeo(t: Tier) {
   return g;
 }
 
-/** Little meadow flower: thin stem, six flat petals, a bead centre. uv.x tags the part. */
+/** Little meadow wildflower: thin stem, five shaped cupped petals, a raised centre. uv.x tags the part. */
 function flowerGeo() {
   const pos: number[] = [];
-  const nrm: number[] = [];
   const uv: number[] = [];
   const idx: number[] = [];
   const h = 1;
+  const push = (x: number, y: number, z: number, part: number, t: number) => {
+    pos.push(x, y, z);
+    uv.push(part, t);
+  };
   // stem (crossed quads), part = 0
   for (const yaw of [0, Math.PI / 2]) {
-    const c = Math.cos(yaw) * 0.018;
-    const s = Math.sin(yaw) * 0.018;
+    const c = Math.cos(yaw) * 0.012;
+    const s = Math.sin(yaw) * 0.012;
     const b = pos.length / 3;
-    pos.push(-c, 0, -s, c, 0, s, -c * 0.6, h, -s * 0.6, c * 0.6, h, s * 0.6);
-    for (let i = 0; i < 4; i++) nrm.push(0, 1, 0);
-    uv.push(0, 0, 0, 0, 0, 0.9, 0, 0.9);
+    push(-c, 0, -s, 0, 0);
+    push(c, 0, s, 0, 0);
+    push(-c * 0.55, h, -s * 0.55, 0, 0.92);
+    push(c * 0.55, h, s * 0.55, 0, 0.92);
     idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
   }
-  // petals, part = 1
-  const petals = 6;
-  for (let p = 0; p < petals; p++) {
-    const a = (p / petals) * Math.PI * 2;
-    const a0 = a - 0.34;
-    const a1 = a + 0.34;
-    const r = 0.15;
+  // two small sepals under the head, still part 0 (green)
+  for (const [yaw, len] of [[0.7, 0.07], [3.5, 0.06]] as const) {
     const b = pos.length / 3;
-    // Cupped a little, so the petals still read from a low camera.
-    pos.push(0, h, 0, Math.cos(a0) * r, h + 0.06, Math.sin(a0) * r, Math.cos(a) * r * 1.25, h + 0.075, Math.sin(a) * r * 1.25, Math.cos(a1) * r, h + 0.06, Math.sin(a1) * r);
-    for (let i = 0; i < 4; i++) nrm.push(0, 1, 0);
-    uv.push(1, 1, 1, 1, 1, 1, 1, 1);
-    idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    push(0, h - 0.04, 0, 0, 0.7);
+    push(c * 0.012, h - 0.01, s * 0.012, 0, 0.8);
+    push(-c * 0.012, h - 0.01, -s * 0.012, 0, 0.8);
+    push(c * len, h + 0.01, s * len, 0, 1);
+    idx.push(b, b + 1, b + 3, b, b + 3, b + 2);
   }
-  // centre, part = 2
+  // five teardrop petals, cupped, soft-shaded via computed normals. part = 1
+  const petals = 5;
+  for (let p = 0; p < petals; p++) {
+    const yaw = (p / petals) * Math.PI * 2 + 0.12;
+    const len = 0.155 + (p % 2) * 0.018;
+    const wid = 0.058 + (p % 3) * 0.006;
+    const cup = 0.055;
+    const tilt = 0.42;
+    const rings = [
+      { t: 0.08, w: 0.2, lift: 0.008 },
+      { t: 0.32, w: 1, lift: 0.028 },
+      { t: 0.62, w: 0.92, lift: 0.05 },
+      { t: 0.85, w: 0.5, lift: 0.07 },
+    ];
+    const rowIdx: number[][] = [];
+    const xform = (lx: number, t: number, lift: number) => {
+      const py = t * len;
+      const pz = -lx * lx * cup * 4 - t * t * 0.02;
+      const cy = Math.cos(tilt), sy = Math.sin(tilt);
+      const y2 = py * cy - pz * sy;
+      const z2 = py * sy + pz * cy;
+      const cw = Math.cos(yaw), sw = Math.sin(yaw);
+      return { x: cw * y2 - sw * lx, y: h + 0.02 + lift, z: sw * y2 + cw * lx };
+    };
+    for (const r of rings) {
+      const ids: number[] = [];
+      for (const side of [-1, 0, 1]) {
+        const q = xform(side * wid * r.w, r.t, r.lift);
+        ids.push(pos.length / 3);
+        push(q.x, q.y, q.z, 1, r.t);
+      }
+      rowIdx.push(ids);
+    }
+    const tip = xform(0, 1, 0.086);
+    const tipI = pos.length / 3;
+    push(tip.x, tip.y, tip.z, 1, 1);
+    for (let r = 0; r < rowIdx.length - 1; r++) {
+      const a = rowIdx[r]!, b = rowIdx[r + 1]!;
+      idx.push(a[0]!, b[0]!, b[1]!, a[0]!, b[1]!, a[1]!);
+      idx.push(a[1]!, b[1]!, b[2]!, a[1]!, b[2]!, a[2]!);
+    }
+    const last = rowIdx[rowIdx.length - 1]!;
+    idx.push(last[0]!, tipI, last[1]!, last[1]!, tipI, last[2]!);
+  }
+  // centre, part = 2 — a small raised disc with a dome so it reads as pollen, not a flat lid
   {
     const b = pos.length / 3;
-    const r = 0.056;
-    pos.push(0, h + 0.06, 0);
-    nrm.push(0, 1, 0);
-    uv.push(2, 1);
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2;
-      pos.push(Math.cos(a) * r, h + 0.03, Math.sin(a) * r);
-      nrm.push(0, 1, 0);
-      uv.push(2, 1);
+    const r = 0.042;
+    push(0, h + 0.072, 0, 2, 1);
+    const ring = 8;
+    for (let k = 0; k < ring; k++) {
+      const a = (k / ring) * Math.PI * 2;
+      push(Math.cos(a) * r, h + 0.04, Math.sin(a) * r, 2, 0.2);
     }
-    for (let k = 0; k < 6; k++) idx.push(b, b + 1 + ((k + 1) % 6), b + 1 + k);
+    for (let k = 0; k < ring; k++) idx.push(b, b + 1 + ((k + 1) % ring), b + 1 + k);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
+  g.computeVertexNormals();
   return g;
 }
 
@@ -240,22 +284,32 @@ function grassMaterial(t: Tier, u: Uniforms) {
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        vec3 lushTipCol = mix(uTip, uDry, smoothstep(0.72, 1.0, vLushRnd) * 0.45);
-        lushTipCol = mix(vLushRoot * 1.75, lushTipCol, 0.42);
-        // The patch tint reaches the tips: straw-gold tips in warm patches, deep blue-green in cool ones.
-        lushTipCol = mix(lushTipCol, vec3(0.7, 0.7, 0.34), smoothstep(0.52, 0.85, vLushWarm) * 0.45);
-        lushTipCol = mix(lushTipCol, vec3(0.30, 0.58, 0.36), (1.0 - smoothstep(0.15, 0.48, vLushWarm)) * 0.55);
+        vec3 lushTipCol = mix(uTip, uDry, smoothstep(0.58, 1.0, vLushRnd) * 0.72);
+        lushTipCol = mix(vLushRoot * 1.55, lushTipCol, 0.55);
+        // The patch tint reaches the tips: straw-gold / yellow tips in warm patches, leafy green in cool ones (not teal).
+        lushTipCol = mix(lushTipCol, vec3(0.82, 0.78, 0.32), smoothstep(0.5, 0.85, vLushWarm) * 0.55);
+        lushTipCol = mix(lushTipCol, vec3(0.46, 0.64, 0.28), (1.0 - smoothstep(0.15, 0.48, vLushWarm)) * 0.4);
         // Look pass 2: dark, shaded roots rising to lit tips (blades come out of the ground, not sit on it).
-        vec3 lushCol = mix(vLushRoot * 0.42, lushTipCol, smoothstep(0.0, 0.9, vLushH));
+        vec3 lushCol = mix(vLushRoot * 0.55, lushTipCol, smoothstep(0.0, 0.85, vLushH));
         // Blade-to-blade value jitter so a lawn never reads as one flat sheet.
-        lushCol *= 0.9 + vLushRnd * 0.2;
+        lushCol *= 0.86 + vLushRnd * 0.3;
         #if LUSH_FLOWER == 1
           vec3 petal = vLushRnd < 0.45 ? vec3(0.98, 0.97, 0.92) : (vLushRnd < 0.75 ? vec3(1.0, 0.84, 0.22) : (vLushRnd < 0.9 ? vec3(0.95, 0.55, 0.62) : vec3(0.62, 0.66, 0.96)));
           vec3 heart = vLushRnd < 0.5 ? vec3(1.0, 0.8, 0.2) : vec3(0.85, 0.5, 0.12);
+          // Soft base-to-tip wash on the petal so it does not read as a flat paper cutout.
+          petal *= mix(0.82, 1.08, clamp(vLushH, 0.0, 1.0));
           lushCol = vLushPart < 0.5 ? mix(vLushRoot * 0.8, vLushRoot * 1.5, vLushH) : (vLushPart < 1.5 ? petal : heart);
         #endif
         diffuseColor.rgb = lushCol;
-        ${NIGHT_DESAT_GLSL}`,
+        ${NIGHT_DESAT_GLSL}
+        {
+          // Moonlit lift: keep blades readable and slightly green-silver, not murky black-teal.
+          float lumG = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+          vec3 moonGrass = mix(diffuseColor.rgb, vec3(0.34, 0.42, 0.32), 0.28);
+          float lift = mix(lumG, max(lumG, 0.16), 0.85);
+          moonGrass = moonGrass / max(lumG, 0.04) * lift;
+          diffuseColor.rgb = mix(diffuseColor.rgb, moonGrass, uNightDesat);
+        }`,
       )
       .replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>\nnormal = normalize(vNormal);`)
       .replace(
@@ -270,6 +324,7 @@ function grassMaterial(t: Tier, u: Uniforms) {
             tipMask *= 0.4;
           #endif
           totalEmissiveRadiance += diffuseColor.rgb * uSunColor * (toward * 0.22 + 0.015) * tipMask * uBack;
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(0.45, 0.55, 0.62) * (0.07 * tipMask * uNightDesat);
         }`,
       );
   };

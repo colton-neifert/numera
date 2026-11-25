@@ -482,8 +482,24 @@ function groundMaterial(level: number, shared: Shared) {
           float fine = face < 0.999 ? mix(lushFine(wp), fineF, face) : fineF;
           float broad = face < 0.999 ? mix(lushNoise(wp * 0.23), broadF, face) : broadF;
           fine = mix(fine, 0.5, face * 0.55); // calmer grain on cliffs
-          diffuseColor.rgb *= 0.86 + fine * 0.2 + broad * 0.1;
+          diffuseColor.rgb *= 0.82 + fine * 0.28 + broad * 0.16;
           float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          // Meadow floor under the blades: soil pockets, darker roots, dry flecks, mixed greens — not flat olive paint.
+          float lawn = (1.0 - face) * (1.0 - smoothstep(0.72, 0.86, lum));
+          if (lawn > 0.05) {
+            float soil = smoothstep(0.6, 0.84, lushNoise(wp * 1.05) * 0.55 + lushNoise(wp * 3.2 + 5.0) * 0.45);
+            float roots = smoothstep(0.72, 0.92, lushNoise(wp * 6.4 + 9.0));
+            float dry = smoothstep(0.8, 0.95, lushNoise(wp * 9.1 - 4.0));
+            float mixG = lushNoise(wp * 0.6 + 2.0);
+            vec3 soilC = mix(uDirtDark, uDirt, fine);
+            vec3 dryC = vec3(0.55, 0.49, 0.26);
+            vec3 coolG = vec3(0.30, 0.42, 0.22);
+            vec3 warmG = vec3(0.44, 0.50, 0.20);
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(coolG, warmG, mixG), 0.2 * lawn);
+            diffuseColor.rgb = mix(diffuseColor.rgb, soilC, soil * 0.42 * lawn);
+            diffuseColor.rgb *= 1.0 - roots * 0.2 * lawn;
+            diffuseColor.rgb = mix(diffuseColor.rgb, dryC, dry * 0.3 * lawn);
+          }
           float snowK = 1.0 - smoothstep(0.72, 0.86, lum); // leave snow alone
           if (stS > 0.12) {
             // Height above the lowest ground nearby: the foot line is level and soft, not the grid's saw-tooth.
