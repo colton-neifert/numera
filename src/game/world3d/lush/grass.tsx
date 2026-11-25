@@ -143,36 +143,37 @@ function flowerGeo() {
   const petals = 5;
   for (let p = 0; p < petals; p++) {
     const yaw = (p / petals) * Math.PI * 2 + 0.12;
-    const len = 0.155 + (p % 2) * 0.018;
-    const wid = 0.058 + (p % 3) * 0.006;
-    const cup = 0.055;
-    const tilt = 0.42;
+    const len = 0.11 + (p % 2) * 0.012;
+    const wid = 0.048 + (p % 3) * 0.005;
+    const cup = 0.03;
+    // Angle from up toward outward: a bowl of petals, so the head reads from a low camera.
+    const open = 1.05;
     const rings = [
-      { t: 0.08, w: 0.2, lift: 0.008 },
-      { t: 0.32, w: 1, lift: 0.028 },
-      { t: 0.62, w: 0.92, lift: 0.05 },
-      { t: 0.85, w: 0.5, lift: 0.07 },
+      { t: 0.08, w: 0.22 },
+      { t: 0.34, w: 1 },
+      { t: 0.64, w: 0.9 },
+      { t: 0.86, w: 0.48 },
     ];
     const rowIdx: number[][] = [];
-    const xform = (lx: number, t: number, lift: number) => {
+    const xform = (lx: number, t: number) => {
       const py = t * len;
-      const pz = -lx * lx * cup * 4 - t * t * 0.02;
-      const cy = Math.cos(tilt), sy = Math.sin(tilt);
-      const y2 = py * cy - pz * sy;
-      const z2 = py * sy + pz * cy;
+      const pz = -(lx * lx) * cup * 18 - t * t * 0.008;
+      const co = Math.cos(open), so = Math.sin(open);
+      const y1 = py * co - pz * so;
+      const z1 = py * so + pz * co;
       const cw = Math.cos(yaw), sw = Math.sin(yaw);
-      return { x: cw * y2 - sw * lx, y: h + 0.02 + lift, z: sw * y2 + cw * lx };
+      return { x: lx * cw + z1 * sw, y: h + 0.018 + y1, z: -lx * sw + z1 * cw };
     };
     for (const r of rings) {
       const ids: number[] = [];
       for (const side of [-1, 0, 1]) {
-        const q = xform(side * wid * r.w, r.t, r.lift);
+        const q = xform(side * wid * r.w, r.t);
         ids.push(pos.length / 3);
         push(q.x, q.y, q.z, 1, r.t);
       }
       rowIdx.push(ids);
     }
-    const tip = xform(0, 1, 0.086);
+    const tip = xform(0, 1);
     const tipI = pos.length / 3;
     push(tip.x, tip.y, tip.z, 1, 1);
     for (let r = 0; r < rowIdx.length - 1; r++) {
@@ -186,12 +187,12 @@ function flowerGeo() {
   // centre, part = 2 — a small raised disc with a dome so it reads as pollen, not a flat lid
   {
     const b = pos.length / 3;
-    const r = 0.042;
-    push(0, h + 0.072, 0, 2, 1);
+    const r = 0.032;
+    push(0, h + 0.055, 0, 2, 1);
     const ring = 8;
     for (let k = 0; k < ring; k++) {
       const a = (k / ring) * Math.PI * 2;
-      push(Math.cos(a) * r, h + 0.04, Math.sin(a) * r, 2, 0.2);
+      push(Math.cos(a) * r, h + 0.038, Math.sin(a) * r, 2, 0.2);
     }
     for (let k = 0; k < ring; k++) idx.push(b, b + 1 + ((k + 1) % ring), b + 1 + k);
   }
