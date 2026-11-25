@@ -661,12 +661,16 @@ function Stall({ shop, y }: { shop: Shop; y: number }) {
         <boxGeometry args={[2.46, 0.06, 0.84]} />
         {lamb("#a07848", { kind: "wood", flat: true })}
       </mesh>
-      {[-0.78, 0, 0.78].map((x) => (
-        <mesh key={x} position={[x, 0.47, COUNTER_Z + 0.365]}>
+      {[-0.78, 0, 0.78].flatMap((x) => [x, x + 1000]).map((xx) => {
+        const x = xx > 500 ? xx - 1000 : xx;
+        const back = xx > 500;
+        return (
+        <mesh key={xx} position={[x, 0.47, COUNTER_Z + (back ? -0.365 : 0.365)]}>
           <boxGeometry args={[0.08, 0.9, 0.02]} />
           {lamb("#4a3220", { kind: "wood" })}
         </mesh>
-      ))}
+        );
+      })}
       <mesh position={[0, 0.62, COUNTER_Z + 0.37]}>
         <boxGeometry args={[2.2, 0.16, 0.02]} />
         {lamb(shop.awning, { kind: "cloth" })}
@@ -684,10 +688,13 @@ function Stall({ shop, y }: { shop: Shop; y: number }) {
           {lamb("#8a6440", { kind: "wood", flat: true })}
         </mesh>
       ))}
-      <mesh position={[0, 0.95, -1.06]}>
-        <boxGeometry args={[2.2, 1.9, 0.04]} />
-        {lamb("#5a3e26", { kind: "wood" })}
-      </mesh>
+      {/* Pass 5: the back is seven weathered planks of uneven height and tone, not one flat brown board. */}
+      {[0, 1, 2, 3, 4, 5, 6].map((k) => (
+        <mesh key={`pl${k}`} position={[(k - 3) * 0.315, 0.95 + ((k * 37) % 5) * 0.012, -1.06 - (k % 2) * 0.008]} rotation={[0, 0, ((k * 13) % 5 - 2) * 0.006]}>
+          <boxGeometry args={[0.3, 1.9 - ((k * 29) % 3) * 0.03, 0.035]} />
+          {lamb(["#5a3e26", "#654630", "#503620", "#6a4a30", "#5e4028", "#4e3520", "#62442c"][k]!, { kind: "wood" })}
+        </mesh>
+      ))}
       {shelf.map((k, i) => {
         const row = i % 2;
         const n = Math.ceil(shelf.length / 2);

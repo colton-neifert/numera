@@ -9,6 +9,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { rockSolidMaterial } from "./rockMat";
+import { cobbleMaterial } from "./lush/cobble";
 import { beginRealm } from "./realms";
 import { StaticMerge } from "./staticMerge";
 import { MARKET, MARKET_FLOOR, PLAZA_R, FOUNTAIN_R } from "./marketShape";
@@ -369,30 +371,16 @@ function Ground() {
         <circleGeometry args={[70, 40]} />
         {lamb("#6f8a4a", { kind: "grass" })}
       </mesh>
-      <mesh position={[0, 0.0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[PLAZA_R + 3.6, 48]} />
-        {lamb("#bab09e", { kind: "stone" })}
+      {/* Pass 5: real cobbles (stones, mortar, grime, darker kerb rings) instead of a flat disc with painted rings and spokes. */}
+      <mesh position={[0, 0.0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={cobbleMaterial("#bab09e", MARKET, [4.5, 8.5, 12.5, 16.5])}>
+        <circleGeometry args={[PLAZA_R + 3.6, 64]} />
       </mesh>
-      {[4.5, 8.5, 12.5, 16.5].map((r, i) => (
-        <mesh key={r} position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <ringGeometry args={[r - 0.18, r + 0.18, 56]} />
-          {lamb(i % 2 ? "#aca08e" : "#a29684", { kind: "stone" })}
-        </mesh>
-      ))}
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
-        <mesh key={`s${k}`} position={[0, 0.011, 0]} rotation={[-Math.PI / 2, 0, (k / 8) * Math.PI * 2]} receiveShadow>
-          <planeGeometry args={[0.28, PLAZA_R * 2]} />
-          {lamb("#aea290", { kind: "stone" })}
-        </mesh>
-      ))}
       {/* lanes */}
-      <mesh position={[0, 0.006, -24]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh position={[0, 0.006, -24]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={cobbleMaterial("#b4a894")}>
         <planeGeometry args={[SOUTH_LANE.hw * 2 + 1, 14]} />
-        {lamb("#bcb09c", { kind: "stone" })}
       </mesh>
-      <mesh position={[0, 0.006, 22]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh position={[0, 0.006, 22]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={cobbleMaterial("#b4a894")}>
         <planeGeometry args={[NORTH_LANE.hw * 2 + 1, 12]} />
-        {lamb("#bcb09c", { kind: "stone" })}
       </mesh>
     </group>
   );
@@ -409,7 +397,7 @@ function TownWall() {
         return (
           <mesh key={k} position={[Math.sin(a) * 30, 4.2, Math.cos(a) * 30]} rotation={[0, a, 0]} castShadow receiveShadow>
             <boxGeometry args={[7.0, 8.4, 1.6]} />
-            {lamb(k % 2 ? "#a49a88" : "#9c927f", { kind: "stone" })}
+            <primitive object={rockSolidMaterial(k % 2 ? "#a49a88" : "#9c927f", 0.16, 0.9)} attach="material" />
           </mesh>
         );
       })}
@@ -417,13 +405,13 @@ function TownWall() {
         <group key={sz} position={[0, 0, sz * 30]}>
           {[-1, 1].map((sx) => (
             <mesh key={sx} position={[sx * 4.4, 5.2, 0]} castShadow>
-              <cylinderGeometry args={[2.0, 2.2, 10.4, 12]} />
-              {lamb("#a39886", { kind: "stone" })}
+              <cylinderGeometry args={[2.0, 2.2, 10.4, 16]} />
+              <primitive object={rockSolidMaterial("#a39886", 0.16, 0.9)} attach="material" />
             </mesh>
           ))}
           <mesh position={[0, 6.9, 0]}>
             <boxGeometry args={[7, 3.0, 1.8]} />
-            {lamb("#9c927f", { kind: "stone" })}
+            <primitive object={rockSolidMaterial("#9c927f", 0.16, 0.9)} attach="material" />
           </mesh>
           <mesh position={[0, 2.7, sz * -0.95]}>
             <boxGeometry args={[4.6, 5.4, 0.1]} />
@@ -435,7 +423,7 @@ function TownWall() {
       <group position={[0, 0, 62]}>
         <mesh position={[0, 11, 0]} castShadow>
           <boxGeometry args={[22, 22, 12]} />
-          {lamb("#b0a690", { kind: "stone" })}
+          <primitive object={rockSolidMaterial("#b0a690", 0.12, 0.8)} attach="material" />
         </mesh>
         {[-11, 0, 11].map((x, i) => (
           <group key={x} position={[x, 0, -6]}>

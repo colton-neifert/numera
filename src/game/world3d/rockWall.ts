@@ -32,6 +32,9 @@ export function rockWallGeo(o: {
   paint: FacetPaint;
   jitter?: number;
   seed?: number;
+  /** Optional per-vertex crest share 0..1: when set, open columns are built too and carved down to the ground
+   *  wherever this falls to 0 (gorges follow the real paths instead of whole columns going missing). */
+  carve?: (x: number, z: number) => number;
 }) {
   const pos: number[] = [];
   const col: number[] = [];
@@ -58,10 +61,13 @@ export function rockWallGeo(o: {
     if (row.k <= 0) return base - 1.5;
     const ix = Math.round(x / (o.step * 0.5)) + seed;
     const top = o.crest(x, base);
-    return base + (top - base) * row.k + (hash2(ix, r) - 0.5) * J * row.k;
+    const cv = o.carve ? o.carve(x, z) : 1;
+    if (cv <= 0.01) return base - 1.5;
+    const kk = row.k * cv;
+    return base + (top - base) * kk + (hash2(ix, r) - 0.5) * J * kk;
   };
   for (let x = o.x0; x <= o.x1; x += o.step) {
-    if (o.open(x)) continue;
+    if (!o.carve && o.open(x)) continue;
     const xs = [x - half, x, x + half];
     const g = xs.map((vx) =>
       o.rows.map((row, r) => {

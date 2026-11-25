@@ -37,23 +37,20 @@ function columnOpen(x: number) {
   return false;
 }
 
-/** Pass 4: crest share by distance to the nearest open (gorge) column: 0.42 at its lip, rising to 1 by 36 m. */
-const _taper = new Map<number, number>();
-function gorgeTaper(x: number) {
-  const key = Math.round(x * 4);
-  const hit = _taper.get(key);
-  if (hit !== undefined) return hit;
-  let d = Infinity;
-  const k0 = Math.round((x - RANGE_X0) / 14);
-  for (let k = k0 - 3; k <= k0 + 3; k++) {
-    const cx = RANGE_X0 + k * 14;
-    if (cx < RANGE_X0 || cx > RANGE_X1) continue;
-    if (columnOpen(cx)) d = Math.min(d, Math.abs(x - cx));
-  }
-  const u = Math.max(0, Math.min(1, (d - 8) / 28));
-  const t = 0.42 + 0.58 * u * u * (3 - 2 * u);
-  _taper.set(key, t);
-  return t;
+/** Pass 5: crest share by clearance from the walk tubes (pass, cave, mine, cleft, chamber): rock is buried within
+ *  3 m of a tube edge and rises to full height 26 m out, so the range is one connected ridge with real gorges
+ *  instead of separate blocks with whole columns cut away. Collision is collideRange (unchanged). */
+const TUBES: [{ x: number; z: number }[], number][] = [
+  [PASS, 6.4],
+  [CAVE, 5.2],
+  [MINE, 5.2],
+  [CLEFT, 4.8],
+];
+function gorgeCarve(x: number, z: number) {
+  let d = Math.hypot(x - CHAMBER.x, z - CHAMBER.z) - CHAMBER.r;
+  for (const [pts, half] of TUBES) d = Math.min(d, pathDist(x, z, pts) - half);
+  const u = Math.max(0, Math.min(1, (d - 3) / 23));
+  return u * u * (3 - 2 * u);
 }
 
 const ROCK_LOW = new THREE.Color("#8e6c48");
@@ -68,10 +65,14 @@ const MOSS = new THREE.Color("#5f7040");
  */
 function rangeGeo() {
   const H = RANGE_HALF + 2;
-  const rows: WallRow[] = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((r) => {
-    const d = -H + (2 * H * r) / 8;
+  // Pass 5: 13 rows (smoother ridge). The Field side (d < 0) keeps its steep wall; the island side falls away in long
+  // concave foothill slopes, so from the north the range rises out of the ground instead of standing on it.
+  const NR = 12;
+  const rows: WallRow[] = Array.from({ length: NR + 1 }, (_, r) => {
+    const d = -H + (2 * H * r) / NR;
     const zn = Math.abs(d) / H;
-    return { d, k: r === 0 || r === 8 ? 0 : 1 - Math.pow(zn, 1.7) };
+    const k = d <= 0 ? 1 - Math.pow(zn, 1.7) : Math.pow(1 - zn, 1.45) * (1 - 0.08 * zn);
+    return { d, k: r === 0 || r === NR ? 0 : k };
   });
   return rockWallGeo({
     zc: RANGE_Z,
@@ -84,16 +85,20 @@ function rangeGeo() {
     crest: (x, base) => {
       const ix = Math.round(x / 7);
       const top = Math.max(54, base + 30) + (hash2(ix, 3) - 0.35) * 26 + (ix % 3 === 0 ? 8 : 0);
-      // Pass 4: shoulders step down into each gorge, so the gaps read as mountain cols, not box ends.
-      return base + (top - base) * gorgeTaper(x);
+      return top;
     },
     open: columnOpen,
+    carve: gorgeCarve,
     paint: ({ cy, ny, rnd, out }) => {
-      if (cy > 66 && ny > 0.35) out.copy(SNOW);
-      else if (cy > 58 && ny > 0.6) out.copy(SNOW).lerp(ROCK_HI, 0.25);
-      else if (cy > 40) out.copy(ROCK_MID).lerp(ROCK_HI, rnd);
-      else out.copy(ROCK_LOW).lerp(ROCK_MID, rnd * 0.7);
-      if (cy < 30 && ny > 0.7) out.lerp(MOSS, 0.55);
+      // Pass 5: soft, jittered height zones (the hard 40 m line read as a painted stripe from afar).
+      const j = (rnd - 0.5) * 16;
+      if (cy + j > 68 && ny > 0.35) out.copy(SNOW);
+      else if (cy + j > 60 && ny > 0.6) out.copy(SNOW).lerp(ROCK_HI, 0.25);
+      else {
+        const u = Math.max(0, Math.min(1, (cy + j - 24) / 30));
+        out.copy(ROCK_LOW).lerp(ROCK_MID, Math.min(1, u * 1.4)).lerp(ROCK_HI, u * rnd * 0.8);
+      }
+      if (cy + j < 32 && ny > 0.62) out.lerp(MOSS, 0.6);
     },
   });
 }
@@ -311,7 +316,8 @@ export function MountainRange() {
           <Ribs pts={CLEFT} half={3} tall={6} />
         </>
       )}
-      {PASS.map((p, i) =>
+      {/* Pass 5: the pass-mouth keystones rested on the Ribs; with the island on the Ribs are gone and they floated. */}
+      {!ISLAND_ON && PASS.map((p, i) =>
         i === 0 || i === PASS.length - 1 ? (
           <mesh geometry={rockGeo(1)} key={i} position={[p.x, heightAt(p.x, p.z) + 32, p.z]} rotation={[0.2, i * 0.9, 0]} scale={[13, 19, 10]} castShadow>
             {lamb("#a58566", { kind: "stone" })}

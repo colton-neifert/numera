@@ -177,7 +177,9 @@ const ROCK_BODY = /* glsl */ `
   // ledges: warped strata bands (only some bands open), each with a lit lip on top and a shadowed overhang below
   float sy = vRockW.y * 0.36 + rkN(vRockW.xz * 0.05) * 1.7 + rkN(vRockW.xz * 0.21) * 0.25;
   float sf = fract(sy);
-  float gateS = smoothstep(0.22, 0.45, rkN(vec2(floor(sy) * 3.7, floor(sy) * 1.3) + vRockW.xz * 0.03)) * steep;
+  // pass 5: far off, ruled bands and joint lines alias into cardboard stripes; fade them to the broad colour drift
+  float rkFar = smoothstep(90.0, 320.0, distance(vRockW, cameraPosition));
+  float gateS = smoothstep(0.22, 0.45, rkN(vec2(floor(sy) * 3.7, floor(sy) * 1.3) + vRockW.xz * 0.03)) * steep * (1.0 - rkFar * 0.9);
   float sw = fwidth(sy);
   float seam = (1.0 - smoothstep(0.0, 0.05 + sw * 1.5, sf)) * gateS;
   float under = smoothstep(0.7, 1.0, sf) * gateS;
@@ -199,6 +201,8 @@ const ROCK_BODY = /* glsl */ `
   vec3 d = mix(vec3(1.0), stone * facet, 0.7 * k) * mix(1.0, 0.8 + g1 * 0.34, k);
   // darker, deeper crevices: a dark core and a soft occluded halo either side
   float halo = (1.0 - smoothstep(0.0, 0.1 + fwidth(edge) * 2.0, edge)) * gate;
+  halo *= 1.0 - rkFar * 0.8;
+  crack *= 1.0 - rkFar * 0.8;
   d *= mix(1.0, 0.82, halo * steep * k);
   d *= mix(1.0, 0.3, crack * (0.4 + steep * 0.6) * k);
   d *= mix(1.0, 0.36, seam * k);
@@ -240,7 +244,7 @@ const cache = new Map<string, THREE.MeshLambertMaterial>();
 /** scale: texture repeats per metre (small = big blotches). */
 export function rockDetailMaterial(scale = 0.09, strength = 1) {
   // Run 177 CLIFF_SOLID: cracked ledge rock (no smear-stripe bands that read as mud paper).
-  const k = `${scale}:${strength}:cells3g:${live.quality}`;
+  const k = `${scale}:${strength}:cells5a:${live.quality}`;
   const hit = cache.get(k);
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -330,7 +334,7 @@ export function subdivideRock(geo: THREE.BufferGeometry, o: { levels?: number; a
 const solidCache = new Map<string, THREE.MeshLambertMaterial>();
 /** Run 177 CLIFF_SOLID: cracked rock look for solid fill meshes (no vertex colours needed). */
 export function rockSolidMaterial(color = "#8a7252", scale = 0.08, strength = 1.1) {
-  const k = `${color}:${scale}:${strength}:cells3g:${live.quality}`;
+  const k = `${color}:${scale}:${strength}:cells5a:${live.quality}`;
   const hit = solidCache.get(k);
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ color });
