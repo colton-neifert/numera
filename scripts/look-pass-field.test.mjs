@@ -15,13 +15,11 @@ test("field bomb-rocks use chiselled rockGeo, not a 12-face dodecahedron", () =>
   assert.ok(!/dodecahedronGeometry/.test(body), "no dodecahedron field boulders or moss caps");
 });
 
-test("meadow flowers are shaped cupped petals with a stem and a centre, not six flat triangles", () => {
+test("meadow flowers in the grass use a complete wildflower plant, not a paper pinwheel", () => {
   const s = read("src/game/world3d/lush/grass.tsx");
   const fn = s.slice(s.indexOf("function flowerGeo"), s.indexOf("type Uniforms"));
-  assert.match(fn, /const petals = 5/);
-  assert.match(fn, /computeVertexNormals/);
-  assert.match(fn, /part = 2/);
-  assert.ok(!/const petals = 6/.test(fn), "no six-triangle paper flower");
+  assert.match(fn, /wildflowerPlantGeo/);
+  assert.ok(!/CircleGeometry/.test(fn), "no disc-petal paper flower");
 });
 
 test("grass keeps night desat and lifts blades so night turf is readable, not murky black-teal", () => {
@@ -71,9 +69,22 @@ test("field rock material is grey-brown boulder-scale stone, not a green turf wa
   assert.match(s, /Thin conforming moss/);
 });
 
-test("meadow flower stems stay mid-green, not a black stick", () => {
-  const g = read("src/game/world3d/lush/grass.tsx");
-  assert.match(g, /vec3\(0\.32, 0\.62, 0\.18\)/);
+test("field wildflowers are complete plants in natural clumps, not lollipops", () => {
+  const w = read("src/game/world3d/wildflowers.ts");
+  assert.match(w, /export function wildflowerPlantGeo/);
+  assert.match(w, /addPetal/);
+  assert.match(w, /addStem/);
+  assert.match(w, /addLeaf/);
+  assert.match(w, /addCenter/);
+  assert.match(w, /"daisy"/);
+  assert.match(w, /"buttercup"/);
+  assert.match(w, /"forget"/);
+  assert.match(w, /Thin curved green stem|thin curved green stem|stemR0: 0\.005/);
   const f = read("src/game/world3d/fieldLife.tsx");
-  assert.match(f, /#48a838/);
+  assert.match(f, /wildflowerPlantGeo/);
+  assert.match(f, /FlowerShotBed/);
+  assert.ok(!/CylinderGeometry\(0\.018, 0\.028/.test(f), "no thick cylinder stem");
+  assert.match(f, /Tight heart with a few looser plants/);
+  const g = read("src/game/world3d/lush/grass.tsx");
+  assert.match(g, /vec3\(0\.30, 0\.52, 0\.16\)/);
 });

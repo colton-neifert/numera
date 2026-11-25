@@ -7,6 +7,7 @@ import { spawnClippings } from "../longGrass";
 import { atmo, gfxLevel } from "./atmo";
 import { grassBlock, landMul, rockOcc, sampleGrass, sampleH, seeded, vnoise } from "./grid";
 import { hideoutFootprint } from "../pipHideout";
+import { wildflowerPlantGeo } from "../wildflowers";
 import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint, turfWarm } from "./palette";
 
 /**
@@ -108,80 +109,9 @@ function clumpGeo(t: Tier) {
   return g;
 }
 
-/** Little meadow wildflower: thin stem, five rounded cupped petals, a raised centre. uv.x tags the part. */
+/** Meadow wildflower in the grass: thin curved stem, 5 teardrop petals, leaves, a raised yellow centre. */
 function flowerGeo() {
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const idx: number[] = [];
-  const h = 1;
-  const push = (x: number, y: number, z: number, part: number, t: number) => {
-    pos.push(x, y, z);
-    uv.push(part, t);
-    return pos.length / 3 - 1;
-  };
-  // stem (crossed quads), part = 0 — a clearly green stalk, not a hair-thin black stick
-  for (const yaw of [0, Math.PI / 2]) {
-    const c = Math.cos(yaw) * 0.028;
-    const s = Math.sin(yaw) * 0.028;
-    const b = pos.length / 3;
-    push(-c, 0, -s, 0, 0);
-    push(c, 0, s, 0, 0);
-    push(-c * 0.6, h, -s * 0.6, 0, 0.92);
-    push(c * 0.6, h, s * 0.6, 0, 0.92);
-    idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
-  }
-  for (const [yaw, len] of [[0.7, 0.055], [3.5, 0.048]] as const) {
-    const b = pos.length / 3;
-    const c = Math.cos(yaw), s = Math.sin(yaw);
-    push(0, h - 0.03, 0, 0, 0.7);
-    push(c * 0.01, h - 0.008, s * 0.01, 0, 0.8);
-    push(-c * 0.01, h - 0.008, -s * 0.01, 0, 0.8);
-    push(c * len, h + 0.012, s * len, 0, 1);
-    idx.push(b, b + 1, b + 3, b, b + 3, b + 2);
-  }
-  // Five rounded oval petals (a cupped disc, not a pointed triangle), opened into a bowl.
-  const petals = 5;
-  for (let p = 0; p < petals; p++) {
-    const yaw = (p / petals) * Math.PI * 2 + 0.1;
-    const disc = new THREE.CircleGeometry(0.052, 8);
-    disc.scale(0.58, 1, 1);
-    const a = disc.attributes.position as THREE.BufferAttribute;
-    for (let k = 0; k < a.count; k++) {
-      const y = a.getY(k);
-      a.setZ(k, a.getZ(k) + y * y * 16);
-    }
-    disc.translate(0, 0.042, 0);
-    disc.rotateX(-Math.PI / 2 + 0.92);
-    disc.rotateY(yaw);
-    disc.translate(0, h + 0.012, 0);
-    const base = pos.length / 3;
-    const ni = disc.index!;
-    const pa = disc.attributes.position as THREE.BufferAttribute;
-    for (let k = 0; k < pa.count; k++) {
-      const py = pa.getY(k) - h;
-      push(pa.getX(k), pa.getY(k), pa.getZ(k), 1, Math.min(1, Math.max(0, py * 8 + 0.2)));
-    }
-    for (let k = 0; k < ni.count; k += 3) idx.push(base + ni.getX(k), base + ni.getX(k + 1), base + ni.getX(k + 2));
-    disc.dispose();
-  }
-  // centre, part = 2
-  {
-    const b = pos.length / 3;
-    const r = 0.028;
-    push(0, h + 0.05, 0, 2, 1);
-    const ring = 8;
-    for (let k = 0; k < ring; k++) {
-      const a = (k / ring) * Math.PI * 2;
-      push(Math.cos(a) * r, h + 0.028, Math.sin(a) * r, 2, 0.2);
-    }
-    for (let k = 0; k < ring; k++) idx.push(b, b + 1 + ((k + 1) % ring), b + 1 + k);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+  return wildflowerPlantGeo("pink", 0);
 }
 
 type Uniforms = {
@@ -275,13 +205,16 @@ function grassMaterial(t: Tier, u: Uniforms) {
         // Blade-to-blade value jitter so a lawn never reads as one flat sheet.
         lushCol *= 0.86 + vLushRnd * 0.3;
         #if LUSH_FLOWER == 1
-          vec3 petal = vLushRnd < 0.45 ? vec3(0.98, 0.97, 0.92) : (vLushRnd < 0.75 ? vec3(1.0, 0.84, 0.22) : (vLushRnd < 0.9 ? vec3(0.95, 0.55, 0.62) : vec3(0.62, 0.66, 0.96)));
-          vec3 heart = vLushRnd < 0.5 ? vec3(1.0, 0.8, 0.2) : vec3(0.85, 0.5, 0.12);
-          // Soft base-to-tip wash on the petal so it does not read as a flat paper cutout.
-          petal *= mix(0.82, 1.08, clamp(vLushH, 0.0, 1.0));
-          // Stems stay mid-green in shade (vLushRoot * 0.8 was going black on thin stalks).
-          vec3 stem = mix(vec3(0.32, 0.62, 0.18), vec3(0.46, 0.78, 0.24), clamp(vLushH, 0.0, 1.0));
-          lushCol = vLushPart < 0.5 ? stem : (vLushPart < 1.5 ? petal : heart);
+          vec3 stem = mix(vec3(0.30, 0.52, 0.16), vec3(0.42, 0.64, 0.20), clamp(vLushH, 0.0, 1.0));
+          vec3 leaf = mix(vec3(0.28, 0.48, 0.14), vec3(0.46, 0.62, 0.18), clamp(vLushH, 0.0, 1.0));
+          vec3 petal;
+          vec3 heart = vec3(0.94, 0.76, 0.18);
+          if (vLushRnd < 0.28) petal = mix(vec3(0.90, 0.85, 0.74), vec3(1.0, 0.98, 0.94), vLushH);
+          else if (vLushRnd < 0.5) petal = mix(vec3(0.86, 0.60, 0.08), vec3(1.0, 0.91, 0.28), vLushH);
+          else if (vLushRnd < 0.7) petal = mix(vec3(0.75, 0.30, 0.42), vec3(0.96, 0.69, 0.78), vLushH);
+          else if (vLushRnd < 0.85) petal = mix(vec3(0.35, 0.22, 0.58), vec3(0.78, 0.62, 0.91), vLushH);
+          else petal = mix(vec3(0.16, 0.36, 0.66), vec3(0.42, 0.66, 0.94), vLushH);
+          lushCol = vLushPart < 0.5 ? stem : (vLushPart < 1.5 ? petal : (vLushPart < 2.5 ? heart : leaf));
         #endif
         diffuseColor.rgb = lushCol;
         ${NIGHT_DESAT_GLSL}
