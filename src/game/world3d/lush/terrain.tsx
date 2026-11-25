@@ -156,10 +156,10 @@ const ISLE_COL = {
   dune: new THREE.Color("#c9a85a"),
   wet: new THREE.Color("#b49c70"),
   dry: new THREE.Color("#b8955c"),
-  rock: new THREE.Color("#8c8276"),
-  rockDark: new THREE.Color("#6a625a"),
+  rock: new THREE.Color("#a0968a"), // pass 6: lighter (shadowed canyon / Windcliff faces went near-black)
+  rockDark: new THREE.Color("#847a70"),
   bandWarm: new THREE.Color("#a07a52"),
-  bandCool: new THREE.Color("#5e5348"),
+  bandCool: new THREE.Color("#7a6c5e"),
   snow: new THREE.Color("#eef1f4"),
   moss: new THREE.Color("#3a5a32"),
   pine: new THREE.Color("#2e4a24"),
@@ -392,18 +392,20 @@ function groundMaterial(level: number, shared: Shared) {
     sh.uniforms.uSink = shared.uSink[level]!;
     sh.uniforms.uNightDesat = NIGHT_DESAT;
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vLushPos;\nuniform float uSink;`)
+      .replace("#include <common>", `#include <common>\nvarying vec3 vLushPos;\nvarying float vLushSteep;\nuniform float uSink;`)
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
         ${level > 0 ? sinkGlsl(level, inner) : ""}
-        vLushPos = transformed;`,
+        vLushPos = transformed;
+        vLushSteep = 1.0 - clamp(normal.y, 0.0, 1.0);`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
         varying vec3 vLushPos;
+        varying float vLushSteep;
         uniform sampler2D uMask; uniform vec3 uMaskRect; uniform vec3 uDirt; uniform vec3 uDirtDark; uniform float uNightDesat;
         ${NOISE_GLSL}`,
       )
@@ -425,6 +427,9 @@ function groundMaterial(level: number, shared: Shared) {
             dirt *= 0.9 + lushNoise(wp * 13.0) * 0.18;
             diffuseColor.rgb = mix(diffuseColor.rgb, dirt, k);
           }
+          // Look pass 6: tall cliff faces (canyon, Windcliff) turned away from the sun went near-black under Lambert;
+          // give steep ground a little sky-bounce of its own colour (fades out at night).
+          totalEmissiveRadiance += diffuseColor.rgb * smoothstep(0.45, 0.8, vLushSteep) * 0.24 * (1.0 - uNightDesat);
         }
         ${NIGHT_DESAT_GLSL}`,
       );
