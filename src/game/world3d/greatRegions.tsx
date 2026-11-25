@@ -312,15 +312,55 @@ const RUIN_STONES = (() => {
     }
   }
   // arch pier (stacked blocks) and the first voussoirs leaning in
-  for (let c = 0; c < 7; c++) out.push({ x: 3.4, y: 0.2 + c * 0.5, z: -1.6, sx: 0.5, sy: 0.52, sz: 0.46, v: c & 7, c: tones[c % 4]!, ry: (rnd() - 0.5) * 0.1 });
-  for (let j = 0; j < 3; j++) {
-    const a = Math.PI - (j + 0.5) * 0.32;
-    out.push({ x: 3.4 - 1.5 - Math.cos(a) * 1.5, y: 3.7 + Math.sin(a) * 1.5 - 1.5 * 0 - 0.1, z: -1.6, sx: 0.4, sy: 0.5, sz: 0.44, v: (j + 3) & 7, c: tones[(j + 1) % 4]!, ry: 0 });
-  }
+  // (pass 6b: the pier itself is squared masonry, built in RuinPier below)
   // rubble at the wall foot
   for (let j = 0; j < 9; j++) out.push({ x: -2.6 + rnd() * 6, y: 0.1, z: -0.9 + rnd() * 0.9, sx: 0.22 + rnd() * 0.25, sy: 0.25 + rnd() * 0.2, sz: 0.22 + rnd() * 0.22, v: j & 7, c: tones[j % 4]!, ry: rnd() * 3 });
   return out;
 })();
+
+/**
+ * Pass 6b: the standing arch pier as squared, coursed masonry (was a thin stack of single lumps): a stepped plinth,
+ * a shaft of dressed blocks laid two to a course in alternating bond, a projecting impost course, and the first three
+ * voussoirs of the fallen arch springing toward the wall. Blocks are slightly irregular and weathered.
+ */
+const PIER_TONES = ["#a49c8c", "#968e80", "#aaa292", "#8e877a"];
+function RuinPier({ x, z, y }: { x: number; z: number; y: number }) {
+  const blocks: { p: [number, number, number]; s: [number, number, number]; r: number; c: string }[] = [];
+  let seed = 31;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // plinth: one wide course
+  blocks.push({ p: [0, 0.18, 0], s: [1.35, 0.42, 1.2], r: 0.02, c: "#8e877a" });
+  const H = 0.46;
+  for (let c = 0; c < 7; c++) {
+    const yy = 0.39 + c * H + H / 2;
+    const alt = c % 2 === 0;
+    for (let k = 0; k < 2; k++) {
+      const off = (k - 0.5) * 0.5;
+      const jitter = (rnd() - 0.5) * 0.03;
+      blocks.push({
+        p: alt ? [off + jitter, yy, 0] : [jitter, yy, off],
+        s: alt ? [0.49, H - 0.03, 0.98] : [0.98, H - 0.03, 0.49],
+        r: (rnd() - 0.5) * 0.04,
+        c: PIER_TONES[Math.floor(rnd() * 4)]!,
+      });
+    }
+  }
+  const top = 0.39 + 7 * H;
+  blocks.push({ p: [0, top + 0.13, 0], s: [1.2, 0.26, 1.12], r: 0.01, c: "#a49c8c" }); // impost
+  // springing of the arch toward the wall (-x): three wedge blocks stepping up and in
+  // (each sits on the one below and steps out toward the arch, joints turning a little more each course)
+  for (let j = 0; j < 3; j++) blocks.push({ p: [-0.12 - j * 0.36, top + 0.26 + 0.2 + j * 0.38, 0], s: [0.62, 0.4, 0.9], r: 0, c: PIER_TONES[(j + 1) % 4]! });
+  return (
+    <group position={[x, y, z]}>
+      {blocks.map((b, i) => (
+        <mesh key={i} position={b.p} rotation={[0, b.r, i > blocks.length - 4 ? (i - blocks.length + 4) * 0.12 : 0]} castShadow receiveShadow>
+          <boxGeometry args={b.s} />
+          <primitive object={rockSolidMaterial(b.c, 0.3, 0.6)} attach="material" />
+        </mesh>
+      ))}
+    </group>
+  );
+}
 
 function RuinSite({ sx, sz, y0 }: { sx: number; sz: number; y0: number }) {
   // follow the hillside: each stone sits on the ground under it, not on the site centre's height
@@ -340,9 +380,7 @@ function RuinSite({ sx, sz, y0 }: { sx: number; sz: number; y0: number }) {
           </mesh>
         ) : null;
       })}
-      <mesh position={[3.4, 1.7 + g(3.4, -1.6), -1.6]} material={rockSolidMaterial("#6e685c", 0.14, 1.0)}>
-        <boxGeometry args={[0.6, 3.6, 0.46]} />
-      </mesh>
+      <RuinPier x={3.4} z={-1.6} y={g(3.4, -1.6)} />
       {/* fallen pier: column drums in the grass */}
       {[0, 1, 2].map((j) => (
         <mesh key={`d${j}`} position={[-1.2 + j * 0.95, 0.34 + g(-1.2 + j * 0.95, 1.6 + j * 0.18), 1.6 + j * 0.18]} rotation={[0, 0.3 + j * 0.15, Math.PI / 2]} castShadow receiveShadow material={rockSolidMaterial("#9a9284", 0.14, 1.0)}>
