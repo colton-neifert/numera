@@ -332,10 +332,10 @@ const EYE_X = 0.033; // Run 297: a little wider set, to match the reference's sp
 const EYE_Y = 1.396;
 const EYE_R = 0.0172; // kept as a size reference for brows / placement
 
-// Run 298 (Payton: "they need to completely match"): the visible eye is a decal copied from
-// hero-face.png. The viewer's-right eye was cropped, traced (lid curves, iris, highlight) and
-// used as the texture (cleaned matte + a slightly sharper lash). The left eye is that texture
-// mirrored so both irises sit toward the nose. The PNG covers source pixels (40, 48)-(52.5, 57.5).
+// Run 300 (Payton: "completely match"; crisp pass): the visible eye is a high-res painted
+// decal built from the Run 298 trace (lid curves, iris, sclera triangle, highlight) as vector
+// shapes, not an upscale of the 12px crop. heroEye.png is the viewer's-right eye; heroEyeL.png
+// is mirrored with the highlight kept in screen-space upper-left. Covers source px (40, 48)-(52.5, 57.5).
 // Inter-eye distance in the painting is 19.5 px (opening centers ~27 and ~46.5).
 const REF_EYE_SPAN = 19.5;
 const EYE_TEX_SRC = { x0: 40.0, y0: 48.0, x1: 52.5, y1: 57.5 };
@@ -357,28 +357,82 @@ function eyeCardGeo() {
   return g;
 }
 
-let eyeMap: THREE.Texture | null = null;
-function heroEyeMap() {
-  if (eyeMap) return eyeMap;
+const eyeMaps: Partial<Record<"R" | "L", THREE.Texture>> = {};
+function heroEyeMap(side: "R" | "L") {
+  const hit = eyeMaps[side];
+  if (hit) return hit;
   if (typeof document === "undefined") return null;
-  const tex = new THREE.TextureLoader().load(new URL("./heroEye.png", import.meta.url).href);
+  const file = side === "L" ? "./heroEyeL.png" : "./heroEye.png";
+  const tex = new THREE.TextureLoader().load(new URL(file, import.meta.url).href);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = true;
-  eyeMap = tex;
+  eyeMaps[side] = tex;
   return tex;
 }
 
-function heroEyeMat() {
-  return mat("hero-eye-decal", () => {
-    const map = heroEyeMap();
+function heroEyeMat(side: "R" | "L") {
+  return mat(`hero-eye-decal-${side}`, () => {
+    const map = heroEyeMap(side);
     return new THREE.MeshBasicMaterial({
       map: map ?? undefined,
       color: "#ffffff",
       transparent: true,
       alphaTest: 0.06,
+      depthWrite: true,
+      depthTest: true,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+  });
+}
+
+// Run 300: brows are a painted stroke on a thin card, not a 3D tube.
+const BROW_W = 0.044;
+const BROW_H = 0.011;
+const BROW_Y = EYE_Y + 0.0165;
+const BROW_X = 0.030;
+
+function browCardGeo() {
+  const g = new THREE.PlaneGeometry(BROW_W, BROW_H, 16, 4);
+  const pos = g.attributes.position;
+  const R = 0.09;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    pos.setZ(i, (x * x + y * y) / (2 * R));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+let browMap: THREE.Texture | null = null;
+function heroBrowMap() {
+  if (browMap) return browMap;
+  if (typeof document === "undefined") return null;
+  const tex = new THREE.TextureLoader().load(new URL("./heroBrow.png", import.meta.url).href);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  browMap = tex;
+  return tex;
+}
+
+function heroBrowMat() {
+  return mat("hero-brow-decal", () => {
+    const map = heroBrowMap();
+    return new THREE.MeshBasicMaterial({
+      map: map ?? undefined,
+      color: "#ffffff",
+      transparent: true,
+      alphaTest: 0.08,
       depthWrite: true,
       depthTest: true,
       toneMapped: false,
@@ -746,7 +800,7 @@ function earGeo() {
 
 let GEOS: ReturnType<typeof build> | null = null;
 function build() {
-  return { head: headGeoPro(), eyeCard: eyeCardGeo(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
+  return { head: headGeoPro(), eyeCard: eyeCardGeo(), browCard: browCardGeo(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
 }
 
 const HEAD_K = 1.2; // Run 293b: head a bit bigger again (was 1.12)
@@ -765,24 +819,9 @@ type Body = Geos["body"];
 function useFace() {
   const eyeL = useMemo(() => faceAt(-EYE_X, EYE_Y), []);
   const eyeR = useMemo(() => faceAt(EYE_X, EYE_Y), []);
-  const browPts = useMemo(
-    () =>
-      [-1, 1].map((sd) =>
-        sweep(
-          Array.from({ length: 6 }, (_, i) => {
-            const u = i / 5;
-            // Run 297: thinner brows, closer to the lid, a soft arch that follows the eye.
-            const x = sd * (0.012 + u * 0.036);
-            const y = EYE_Y + 0.010 + Math.sin(u * Math.PI * 0.85) * 0.0028 - u * 0.0024;
-            const p = faceAt(x, y);
-            return p.add(V(0, 0, -0.0015));
-          }),
-          (t) => 0.00085 * (1 - 0.5 * t) * Math.min(1, 0.5 + t * 3) + 0.00028,
-          { segs: 14, n: 6, flat: 0.45, capEnd: true, capStart: true },
-        ),
-      ),
-    [],
-  );
+  const browL = useMemo(() => faceAt(-BROW_X, BROW_Y), []);
+  const browR = useMemo(() => faceAt(BROW_X, BROW_Y), []);
+  const browOrients = useMemo(() => [eyeOrient(browL), eyeOrient(browR)] as const, [browL, browR]);
   // A small straight calm mouth.
   const mouth = useMemo(
     () =>
@@ -810,12 +849,12 @@ function useFace() {
     [],
   );
   const eyeOrients = useMemo(() => [eyeOrient(eyeL), eyeOrient(eyeR)] as const, [eyeL, eyeR]);
-  return { eyeL, eyeR, eyeOrients, browPts, mouth, noseLine };
+  return { eyeL, eyeR, eyeOrients, browL, browR, browOrients, mouth, noseLine };
 }
 
 /** Head, face and hair (proposal space), grown about the chin. */
 function HeadPart({ G }: { G: Geos }) {
-  const { eyeL, eyeR, eyeOrients, browPts, mouth, noseLine } = useFace();
+  const { eyeL, eyeR, eyeOrients, browL, browR, browOrients, mouth, noseLine } = useFace();
   const hairMat = hairPaint(C.hair, false, true); // Run 295: offset locks in front of the cap; no self-shadow blotches
   const hairShellMat = hairPaint(C.hair, true);
   return (
@@ -830,15 +869,17 @@ function HeadPart({ G }: { G: Geos }) {
           </group>
         ))}
         {[eyeL, eyeR].map((p, k) => (
-          <group key={k} position={[p.x, p.y, p.z]} quaternion={eyeOrients[k]} scale={[k === 0 ? -1 : 1, 1, 1]}>
-            <mesh geometry={G.eyeCard} material={heroEyeMat()} position={[0, 0, -0.0036]} renderOrder={2} />
+          <group key={k} position={[p.x, p.y, p.z]} quaternion={eyeOrients[k]}>
+            <mesh geometry={G.eyeCard} material={heroEyeMat(k === 0 ? "L" : "R")} position={[0, 0, -0.0036]} renderOrder={2} />
+          </group>
+        ))}
+        {[browL, browR].map((p, k) => (
+          <group key={`b${k}`} position={[p.x, p.y, p.z]} quaternion={browOrients[k]} scale={[k === 0 ? -1 : 1, 1, 1]}>
+            <mesh geometry={G.browCard} material={heroBrowMat()} position={[0, 0, -0.0038]} renderOrder={3} />
           </group>
         ))}
         <mesh geometry={mouth} material={plain("#8a4a42")} />
         <mesh geometry={noseLine} material={plain("#d09a84")} />
-        {browPts.map((g, i) => (
-          <mesh key={i} geometry={g} material={plain("#4a3020")} />
-        ))}
         <mesh geometry={G.hair.shell} material={hairShellMat} castShadow renderOrder={0} />
         {G.hair.locks.map((g, i) => (
           <mesh key={i} geometry={g} material={hairMat} renderOrder={1} />
