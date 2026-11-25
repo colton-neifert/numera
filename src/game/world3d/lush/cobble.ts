@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 /**
  * Pass 5: painterly cobbles for paved squares and lanes (the Market plaza read as one flat beige disc).
- * World-space Voronoi stones ~0.3 m across: each stone its own warm/cool tone and a soft domed shade, dark worn
+ * World-space Voronoi stones ~0.2 m across: each stone its own warm/cool tone and a soft domed shade, dark worn
  * mortar between, plus broad grime drift. Lambert + fragment tweak only; one material per colour, cached.
  * Optional rings: darker kerb bands at these radii round `center` (for the fountain square).
  */
@@ -35,27 +35,28 @@ float cbN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
         "#include <color_fragment>",
         `#include <color_fragment>
 {
-  vec2 p = vCobW.xz / 0.3;
+  vec2 p = vCobW.xz / 0.2;
   vec2 ip = floor(p), fp = fract(p);
   float d1 = 8.0, d2 = 8.0; vec2 id = vec2(0.0);
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     vec2 g = vec2(float(i), float(j));
-    vec2 o = 0.15 + 0.7 * cbH(ip + g);
+    vec2 o = 0.3 + 0.4 * cbH(ip + g);
     float dd = length(g + o - fp);
     if (dd < d1) { d2 = d1; d1 = dd; id = ip + g; } else if (dd < d2) d2 = dd;
   }
   float edge = d2 - d1;
   float fw = fwidth(edge) + 1e-4;
-  float mortar = 1.0 - smoothstep(0.03, 0.09 + fw * 1.5, edge);
+  float mortar = 1.0 - smoothstep(0.012, 0.045 + fw * 1.5, edge);
   vec2 hv = cbH(id * 1.7 + 3.1);
   vec3 tone = mix(vec3(0.88, 0.9, 0.95), vec3(1.08, 1.0, 0.88), hv.x) * (0.86 + hv.y * 0.24);
-  float dome = 1.0 - smoothstep(0.0, 0.55, d1) * 0.18;
+  // rounder stones: a domed shade that darkens toward each stone rim
+  float dome = 1.0 - smoothstep(0.05, 0.6, d1) * 0.3 * (1.0 - smoothstep(0.0, 0.25, edge) * 0.4);
   float grime = cbN(vCobW.xz * 0.18) * 0.6 + cbN(vCobW.xz * 0.9) * 0.4;
   vec3 c = diffuseColor.rgb * tone * dome * mix(1.06, 0.84, grime);
   // fade the per-stone detail far off so it does not shimmer
-  float far = smoothstep(18.0, 60.0, length(vCobW - cameraPosition));
+  float far = smoothstep(14.0, 45.0, length(vCobW - cameraPosition));
   c = mix(c, diffuseColor.rgb * mix(1.0, 0.9, grime), far * 0.7);
-  c *= mix(1.0, 0.52, mortar * (1.0 - far * 0.8));
+  c *= mix(1.0, 0.62, mortar * (1.0 - far * 0.8));
   float rr = length(vCobW.xz - uCobC);
   for (int k = 0; k < 4; k++) { float r0 = uCobR[k]; if (r0 > 0.0) c *= mix(1.0, 0.86, 1.0 - smoothstep(0.12, 0.3, abs(rr - r0))); }
   diffuseColor.rgb = c;
