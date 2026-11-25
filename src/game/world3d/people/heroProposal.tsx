@@ -460,25 +460,26 @@ function hairGeos() {
   // in), and every tip is swept up-and-back; everything else still lies flat. Replaces the lumpy crown tufts.
   // Each spike is a lock that starts lying on the cap near the crown and peels off it toward the tip, so it reads as
   // hair lifting, not a cone stuck on.
-  const SPIKES: [number, number, number, number][] = [
-    // tip angle round the head (0 = front), tip elevation, tip lift off the cap, base half-width
-    [58, 64, 0.075, 0.042],
-    [-62, 62, 0.078, 0.042],
-    [84, 48, 0.062, 0.036],
-    [-88, 46, 0.064, 0.036],
-    [126, 50, 0.068, 0.038],
-    [-132, 46, 0.066, 0.038],
-    [168, 40, 0.055, 0.036],
-    [-164, 58, 0.07, 0.038],
+  // Run 293g: no mirrored pair (two big symmetric top spikes read as cat ears from the front). Seven thinner,
+  // uneven spikes of different lengths and leans, the tallest a little off-centre, swept mostly up-and-back.
+  const SPIKES: [number, number, number, number, number][] = [
+    // tip angle round the head (0 = front), tip elevation, tip lift off the cap, base half-width, extra backward sweep
+    [18, 72, 0.088, 0.032, 0.05],
+    [-38, 64, 0.06, 0.027, 0.035],
+    [72, 54, 0.05, 0.025, 0.03],
+    [-97, 48, 0.046, 0.025, 0.018],
+    [138, 54, 0.068, 0.029, 0.025],
+    [-148, 62, 0.074, 0.03, 0.03],
+    [176, 42, 0.048, 0.027, 0.015],
   ];
   // Run 293f: each spike is a thick, rounded, curved lock (not a flat ribbon): its root is buried in the cap partway
   // down from the crown so it grows out of the hair, it bows outward, then tapers to a soft point swept up-and-back.
-  SPIKES.forEach(([a, e, lift, r0], k) => {
+  SPIKES.forEach(([a, e, lift, r0, bk], k) => {
     const s0 = 0.3;
     const pts = [0, 0.25, 0.5, 0.75, 1].map((w) => {
       const u = s0 + (1 - s0) * w;
       const l = -0.004 + (lift + 0.004) * Math.pow(w, 1.6) + 0.006 * Math.sin(Math.PI * w);
-      return onHead(a * (0.35 + 0.65 * u), 84 + (e - 84) * u, l).add(V(0, 0.012 * w * w, 0.02 * w * w));
+      return onHead(a * (0.35 + 0.65 * u), 84 + (e - 84) * u, l).add(V(0, 0.012 * w * w, (0.02 + bk) * w * w));
     });
     const upN = onHead(a, e, 0).sub(HEAD_C).normalize();
     const R = r0 * 0.85;
