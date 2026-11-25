@@ -18,7 +18,8 @@ import { softHairMat } from "./softHair";
 // straight mouth, round human ears, warm light skin; brown work trousers with a belt (pants sheet, top-left) into brown boots.
 const C = {
   skin: "#f0c6a6",
-  hair: "#3e2618",
+  hair: "#6b4a2e",
+  hairHi: "#8a6440",
   tunic: "#3a6a32",
   tunicDark: "#2c5226",
   shirt: "#e8dcc4",
@@ -181,7 +182,7 @@ function lath(prof: [number, number][], segs: number, o: { ripple?: (th: number,
 
 /* ---------------------------------------------------------------- head */
 const HEAD_C = V(0, 1.392, 0.004);
-const HEAD_R = V(0.079, 0.106, 0.094);
+const HEAD_R = V(0.08, 0.099, 0.094); // Run 293b: a shorter, softer oval (was 0.106 tall)
 
 /** Head surface along unit direction d (x right, y up, z back; the face looks down −Z). */
 function headPoint(d: THREE.Vector3) {
@@ -189,7 +190,7 @@ function headPoint(d: THREE.Vector3) {
   const low = Math.max(0, -y);
   const front = Math.max(0, -z);
   // Jaw narrows to a defined chin; cheekbones stay full; the back of the skull is rounder.
-  x *= 1 - 0.42 * Math.pow(low, 1.4) * (0.6 + 0.4 * front); // Run 293: soft oval, slightly pointed chin
+  x *= 1 - 0.5 * Math.pow(low, 1.3) * (0.6 + 0.4 * front); // Run 293b: soft oval, small pointed chin
   x *= 1 + 0.06 * gs(((y + 0.12) ** 2) / 0.02) * front;
   if (z < 0) z *= 0.9 - 0.12 * Math.pow(low, 1.6);
   else z *= 1.04 + 0.04 * Math.max(0, y);
@@ -208,7 +209,7 @@ function headPoint(d: THREE.Vector3) {
     const proj = 0.004 + 0.016 * sm(0.12, -0.3, ny);
     const tipB = gs((d.x * d.x) / 0.01 + ((ny + 0.3) ** 2) / 0.004) * 0.006;
     const wing = gs(((ax - 0.13) ** 2) / 0.003 + ((ny + 0.33) ** 2) / 0.003) * 0.006;
-    p.z -= (ridge * proj + tipB + wing) * 0.45; // Run 293: a small soft nose; the line is drawn on
+    p.z -= (ridge * proj + tipB + wing) * 0.28; // Run 293b: a tiny soft nose; the line is drawn on
     // Lips: upper and lower lip swell, a groove between them, philtrum dip above.
     const lipU = gs((d.x * d.x) / 0.05 + ((ny + 0.55) ** 2) / 0.0012) * 0.0045;
     const lipL = gs((d.x * d.x) / 0.04 + ((ny + 0.63) ** 2) / 0.0016) * 0.005;
@@ -231,7 +232,7 @@ function headGeoPro() {
     const t = new THREE.Color(hex);
     return new THREE.Color(t.r / skinL.r, t.g / skinL.g, t.b / skinL.b);
   };
-  const lip = mult("#d89484"), cheek = mult("#f4a898"), sock = mult("#e0b29c"); // Run 293: soft warm cheeks, quiet lips
+  const lip = mult("#d89484"), cheek = mult("#f4a898"), sock = mult("#e0b29c"), shade = mult("#d49a80"); // Run 293: soft warm cheeks, quiet lips
   for (let i = 0; i < p.count; i++) {
     d.fromBufferAttribute(p, i).normalize();
     // SphereGeometry is +Z forward; our face looks −Z, so flip z.
@@ -247,6 +248,11 @@ function headGeoPro() {
     c.lerp(lip, lipW * 0.5);
     c.lerp(cheek, cheekW);
     c.lerp(sock, sockW);
+    // Run 293b: soft form shading so the face is not a flat mannequin: under the cheekbones, down the jaw sides and
+    // under the chin, and a touch round the temples.
+    const jawW = gs(((ax - 0.62) ** 2) / 0.05 + ((d.y + 0.45) ** 2) / 0.08) * 0.55 + gs((d.x * d.x) / 0.08 + ((d.y + 0.95) ** 2) / 0.02) * 0.45 * front;
+    const tempW = gs(((ax - 0.72) ** 2) / 0.03 + ((d.y - 0.25) ** 2) / 0.05) * 0.3;
+    c.lerp(shade, Math.min(0.8, jawW + tempW));
     col.push(c.r, c.g, c.b);
   }
   // Wind the faces the other way after the z flip.
@@ -284,8 +290,8 @@ function faceAt(x: number, y: number) {
 }
 
 /* ---------------------------------------------------------------- eyes */
-const EYE_X = 0.035; // Run 293 FRIENDLY_FACE: bigger friendly eyes (was 0.0305 / R 0.0122)
-const EYE_Y = 1.405;
+const EYE_X = 0.032; // Run 293 FRIENDLY_FACE: bigger friendly eyes (was 0.0305 / R 0.0122)
+const EYE_Y = 1.396;
 const EYE_R = 0.0182;
 
 function eyeParts() {
@@ -303,10 +309,10 @@ function eyeParts() {
     return g;
   };
   // Run 293: a big clear iris with a lighter painted crescent low in it, a dark pupil, one big and one small highlight.
-  const iris = capOf(0.0122, 0.0004);
-  const crescent = capOf(0.0064, 0.00055);
+  const iris = capOf(0.0138, 0.0004);
+  const crescent = capOf(0.0072, 0.00055);
   crescent.rotateX(-0.24);
-  const pupil = capOf(0.0056, 0.0007);
+  const pupil = capOf(0.0064, 0.0007);
   const shine = capOf(0.0028, 0.001);
   shine.rotateX(0.2).rotateY(0.2);
   const shine2 = capOf(0.0011, 0.001);
@@ -321,18 +327,19 @@ function eyeParts() {
     return g;
   };
   // Upper lid: hemisphere about +Y cut to cover the top, tilted forward; lower lid the same flipped.
-  const upper = lid(0, Math.PI * 0.3, EYE_R * 1.08);
-  upper.rotateX(-0.36);
-  const lower = lid(Math.PI * 0.78, Math.PI, EYE_R * 1.05);
+  // Run 293b: the upper lid comes down over the top of the iris (almond, set into the face).
+  const upper = lid(0, Math.PI * 0.3, EYE_R * 1.06);
+  upper.rotateX(-0.12);
+  const lower = lid(Math.PI * 0.7, Math.PI, EYE_R * 1.05);
   lower.rotateX(0.3);
   // Lash line along the upper lid edge (front half).
   const edgeA = Math.PI * 0.3;
   const lashPts = Array.from({ length: 9 }, (_, i) => {
     const t = Math.PI * (0.06 + (0.88 * i) / 8);
     const r = Math.sin(edgeA) * EYE_R * 1.1;
-    return new THREE.Vector3(-Math.cos(t) * r, Math.cos(edgeA) * EYE_R * 1.1, -Math.sin(t) * r).applyAxisAngle(V(1, 0, 0), -0.36);
+    return new THREE.Vector3(-Math.cos(t) * r, Math.cos(edgeA) * EYE_R * 1.1, -Math.sin(t) * r).applyAxisAngle(V(1, 0, 0), -0.12);
   });
-  const lash = sweep(lashPts, (t) => 0.0011 + 0.0017 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 1.0)), { segs: 16, n: 6, flat: 0.6, capEnd: true, capStart: true });
+  const lash = sweep(lashPts, (t) => 0.0016 + 0.0022 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)), { segs: 16, n: 6, flat: 0.6, capEnd: true, capStart: true });
   return { ball, iris, crescent, pupil, shine, shine2, upper, lower, lash };
 }
 
@@ -363,7 +370,7 @@ function hairGeos() {
       const sweepA = (a + e * 0.5) * D * 11;
       // The fringe (front) keeps a thick rolled edge so it reads as bangs lying over the forehead.
       const fr = gs((a * a) / 1800);
-      const thick = 0.004 + fr * 0.007 * (1 - v) + 0.016 * sm(0, 0.35, v) * (1 + 0.28 * Math.cos(sweepA) * sm(0.1, 0.5, v)) * (1 + 0.35 * sm(40, 85, e));
+      const thick = 0.006 + fr * 0.01 * (1 - v) + 0.03 * sm(0, 0.35, v) * (1 + 0.28 * Math.cos(sweepA) * sm(0.1, 0.5, v)) * (1 + 0.35 * sm(40, 85, e));
       p.addScaledVector(out, thick);
       pos.push(p.x, p.y, p.z);
       uv.push((i / cols) * 7, v * 1.3);
@@ -393,56 +400,67 @@ function hairGeos() {
     return p.addScaledVector(p.clone().sub(HEAD_C).normalize(), lift);
   };
   const locks: THREE.BufferGeometry[] = [];
-  // Run 293 NEW_HERO: messy, spiky, layered hair (Payton's reference): many separate pointed locks. A fringe of
-  // spikes falling over the forehead to the brows, crown spikes standing out, side locks over the ear tops, and
-  // nape spikes. Each lock is a flattened swept tube that tapers to a point.
-  const spike = (pts: THREE.Vector3[], r0: number, flat = 0.55) =>
-    sweep(pts, (t, th) => r0 * (1 - 0.92 * Math.pow(t, 1.35)) * (1 + 0.12 * Math.cos(th * 3)), { segs: 14, n: 9, flat, capEnd: true, capStart: true });
+  // Run 293b NEW_HERO (Payton's picture): big, messy, voluminous spiky hair. A wide silhouette well outside the
+  // skull: long tapered clumps stick OUT all round (up, sideways, back) at varied lengths and overlap; fringe
+  // strands fall over the forehead, a couple between the eyes. Every other clump takes the lighter highlight brown.
+  const hiLocks: THREE.BufferGeometry[] = [];
+  const spike = (pts: THREE.Vector3[], r0: number, flat = 0.45, hi = false) =>
+    (hi ? hiLocks : locks).push(sweep(pts, (t, th) => r0 * (1 - 0.94 * Math.pow(t, 1.25)) * (1 + 0.14 * Math.cos(th * 3)), { segs: 16, n: 9, flat, capEnd: true, capStart: true }));
   const jit = (n: number) => Math.sin(n * 12.9898) * 0.5 + Math.sin(n * 4.1414) * 0.5;
-  // Fringe: 12 spikes across the forehead, alternating long and short, tips swept a little to his left.
-  for (let i = 0; i < 10; i++) {
-    const a = -60 + i * 13.3 + jit(i) * 3;
-    const long = i % 3 !== 1;
-    const swing = (i % 2 ? -1 : 1) * (8 + 6 * Math.abs(jit(i + 5)));
-    const r = onHead(a * 0.5, 76, 0.022);
-    const m = onHead(a + swing * 0.3, 48, 0.026);
-    const t = onHead(a + swing, (long ? 16 : 28) + Math.abs(a) * 0.12, 0.012);
-    locks.push(spike([r, m, t], long ? 0.022 : 0.017, 0.32));
+  let n = 0;
+  // Crown ring: clumps rising off the head and flaring outward all round.
+  for (let i = 0; i < 20; i++, n++) {
+    const a = -180 + i * 18 + jit(n) * 7;
+    const len = 0.07 + 0.035 * Math.abs(jit(n + 2));
+    const r = onHead(a, 70 + jit(n + 1) * 6, 0.02);
+    const m = onHead(a + jit(n + 3) * 8, 52, 0.02 + len * 0.45);
+    const t = onHead(a + jit(n + 4) * 16, 34 + jit(n + 5) * 14, 0.02 + len);
+    spike([r, m, t], 0.026, 0.42, i % 2 === 1);
   }
-  // Crown: spikes standing out and back in every direction.
-  for (let i = 0; i < 16; i++) {
-    const a = -180 + i * 22.5 + jit(i + 9) * 6;
-    const r = onHead(a * 0.4, 86, 0.016);
-    const m = onHead(a, 64, 0.03 + 0.006 * jit(i));
-    const t = onHead(a * 1.02 + 8, 40 - (i % 3) * 6, 0.03 + 0.008 * (i % 2));
-    locks.push(spike([r, m, t], 0.02, 0.4));
+  // Top: a few tall clumps up and back.
+  for (let i = 0; i < 7; i++, n++) {
+    const a = -150 + i * 50 + jit(n) * 10;
+    const r = onHead(a * 0.3, 86, 0.02);
+    const m = onHead(a, 76, 0.05);
+    const t = onHead(a, 62 + jit(n + 1) * 8, 0.1 + 0.02 * jit(n + 2));
+    spike([r, m, t], 0.028, 0.45, i % 2 === 0);
   }
-  // Sides over the ear tops and in front of them.
+  // Sides: clumps sticking out sideways over and behind the ears, tips flicking down.
   for (const sd of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const a = sd * (66 + i * 13);
-      const r = onHead(a, 52, 0.016);
-      const m = onHead(a * 1.02, 22, 0.014);
-      const t = onHead(a * 1.04 - sd * 4, -6 - i * 4 + jit(i) * 4, 0.012);
-      locks.push(spike([r, m, t], 0.014, 0.45));
+    for (let i = 0; i < 5; i++, n++) {
+      const a = sd * (62 + i * 15 + jit(n) * 4);
+      const r = onHead(a, 40, 0.022);
+      const m = onHead(a * 1.02, 18, 0.045);
+      const t = onHead(a * 1.05, -4 - i * 3 + jit(n + 1) * 6, 0.075 + 0.02 * Math.abs(jit(n + 2)));
+      spike([r, m, t], 0.024, 0.42, (i + (sd > 0 ? 1 : 0)) % 2 === 0);
     }
   }
-  // Nape spikes.
-  for (let i = 0; i < 7; i++) {
-    const a = 135 + i * 15;
-    const aa = a > 180 ? a - 360 : a;
-    const r = onHead(aa, 36, 0.016);
-    const m = onHead(aa, 4, 0.013);
-    const t = onHead(aa * 1.01, -20 - (i % 2) * 6, 0.006);
-    locks.push(spike([r, m, t], 0.015, 0.5));
+  // Back: clumps out and down at the nape.
+  for (let i = 0; i < 9; i++, n++) {
+    const aa0 = 128 + i * 13;
+    const a = aa0 > 180 ? aa0 - 360 : aa0;
+    const r = onHead(a, 34, 0.022);
+    const m = onHead(a, 8, 0.045);
+    const t = onHead(a + jit(n) * 10, -18 + jit(n + 1) * 8, 0.07 + 0.02 * Math.abs(jit(n + 3)));
+    spike([r, m, t], 0.024, 0.45, i % 2 === 0);
   }
-  return { shell, locks };
+  // Fringe: strands falling over the forehead; the middle two reach between the eyes.
+  for (let i = 0; i < 11; i++, n++) {
+    const a = -58 + i * 11.6 + jit(n) * 3;
+    const mid = Math.abs(a) < 12;
+    const swing = (i % 2 ? -1 : 1) * (6 + 7 * Math.abs(jit(n + 5)));
+    const r = onHead(a * 0.6, 72, 0.026);
+    const m = onHead(a + swing * 0.4, 42, 0.03);
+    const t = onHead(a + swing, mid ? 2 : 14 + Math.abs(a) * 0.15 + jit(n + 2) * 5, 0.012 + Math.abs(a) * 0.0002);
+    spike([r, m, t], mid ? 0.018 : 0.022, 0.3, i % 3 === 1);
+  }
+  return { shell, locks, hiLocks };
 }
 
 /* ---------------------------------------------------------------- body pieces */
 function bodyGeos() {
   const fold = (amp: number, n: number, y0: number, y1: number, seed = 0) => (th: number, y: number) => amp * sm(y0, y1, y) * (0.6 * Math.sin(th * n + seed) + 0.4 * Math.sin(th * (2 * n + 1) + seed * 2 + y * 20));
-  const neck = lath([[0.001, 1.335], [0.044, 1.33], [0.046, 1.29], [0.049, 1.25], [0.054, 1.22], [0.001, 1.2]], 18, { sz: 0.9 });
+  const neck = lath([[0.001, 1.335], [0.036, 1.33], [0.037, 1.29], [0.04, 1.25], [0.05, 1.22], [0.001, 1.2]], 18, { sz: 0.9 }); // Run 293b: slimmer
   // Shirt torso (shows at the collar and under the tunic's sleeve caps).
   const torso = lath([[0.001, 1.27], [0.056, 1.265], [0.12, 1.24], [0.158, 1.21], [0.17, 1.16], [0.172, 1.06], [0.15, 0.97], [0.142, 0.9], [0.15, 0.82], [0.001, 0.8]], 32, { sz: 0.6 });
   // Tunic: shoulders, chest, nipped waist, then a skirt flaring to mid-thigh with drape folds; a shirt hem under it.
@@ -497,7 +515,7 @@ function bodyGeos() {
     const wr = V(sd * 0.226, 0.735, -0.068);
     const upper = sweep([sh.clone().add(V(-sd * 0.01, 0.03, 0)), sh, el], (t, th) => (0.05 - 0.012 * t) * (1 + 0.04 * Math.sin(th * 3 + t * 9) * sm(0.6, 1, t)), { segs: 16, n: 14, capStart: true, up: V(0, 0, 1) });
     const fore = sweep([el.clone().add(V(0, 0.03, -0.004)), el, wr], (t, th) => (0.04 - 0.008 * t) * (1 + 0.05 * Math.sin(th * 2 + t * 14) * sm(0.0, 0.3, t) * (1 - sm(0.3, 0.5, t))), { segs: 16, n: 14, up: V(0, 0, 1) });
-    const bracer = sweep([el.clone().lerp(wr, 0.45), el.clone().lerp(wr, 0.95)], (t) => 0.043 - 0.005 * t + 0.002 * Math.exp(-((t - 0.05) ** 2) / 0.003) + 0.002 * Math.exp(-((t - 0.95) ** 2) / 0.003), { segs: 8, n: 16, up: V(0, 0, 1) });
+    const bracer = sweep([el.clone().lerp(wr, 0.42), el.clone().lerp(wr, 1.07)], (t) => 0.043 - 0.005 * t + 0.002 * Math.exp(-((t - 0.05) ** 2) / 0.003) + 0.002 * Math.exp(-((t - 0.95) ** 2) / 0.003), { segs: 8, n: 16, up: V(0, 0, 1) });
     // Tunic cap sleeve over the shoulder.
     const cap = sweep([sh.clone().add(V(-sd * 0.028, 0.022, 0)), sh.clone().add(V(sd * 0.004, -0.02, 0.002)), sh.clone().lerp(el, 0.36)], (t) => 0.055 - 0.004 * t + 0.003 * Math.exp(-((t - 1) ** 2) / 0.01), { segs: 10, n: 16, capStart: true, up: V(0, 0, 1) });
     return { upper, fore, bracer, cap, wr };
@@ -539,10 +557,10 @@ function earGeo() {
 
 let GEOS: ReturnType<typeof build> | null = null;
 function build() {
-  return { head: headGeoPro(), eye: eyeParts(), hair: hairGeos(), body: bodyGeos(), ear: earGeo(), hand: [handGeo(-1, true), handGeo(1, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const };
+  return { head: headGeoPro(), eye: eyeParts(), hair: hairGeos(), body: bodyGeos(), ear: earGeo(), hand: [handGeo(-1, true), handGeo(1, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
 }
 
-const HEAD_K = 1.12;
+const HEAD_K = 1.2; // Run 293b: head a bit bigger again (was 1.12)
 const HIP_Y = 0.84;
 const LEG_K = 1.07; // Payton: only a little longer than normal (+5–10%), not stretchy
 /** Torso + arms height share so the neck top (≈1.29) stays put: (1.29 − 0.84·LEG_K) / (1.29 − 0.84). */
@@ -564,7 +582,7 @@ export function HeroProposal() {
             const p = faceAt(x, y);
             return p.add(V(0, 0, -0.0015));
           }),
-          (t) => 0.0024 * (1 - 0.6 * t) * Math.min(1, 0.5 + t * 3) + 0.0006,
+          (t) => 0.0016 * (1 - 0.6 * t) * Math.min(1, 0.5 + t * 3) + 0.0005,
           { segs: 14, n: 6, flat: 0.45, capEnd: true, capStart: true },
         ),
       ),
@@ -576,7 +594,7 @@ export function HeroProposal() {
       sweep(
         Array.from({ length: 7 }, (_, i) => {
           const u = i / 6 - 0.5;
-          return faceAt(u * 0.03, HEAD_C.y - 0.585 * HEAD_R.y + u * u * 0.004).add(V(0, 0, -0.0009));
+          return faceAt(u * 0.024, HEAD_C.y - 0.6 * HEAD_R.y - u * u * 0.002).add(V(0, 0, -0.0009));
         }),
         (t) => 0.0005 + 0.0007 * Math.sin(Math.PI * t),
         { segs: 12, n: 6, flat: 0.5, capEnd: true, capStart: true },
@@ -589,7 +607,7 @@ export function HeroProposal() {
       sweep(
         Array.from({ length: 5 }, (_, i) => {
           const u = i / 4;
-          return faceAt(0.004 + u * 0.002, HEAD_C.y - 0.3 * HEAD_R.y - u * 0.009).add(V(0, 0, -0.0012));
+          return faceAt(0.003 + u * 0.0015, HEAD_C.y - 0.33 * HEAD_R.y - u * 0.006).add(V(0, 0, -0.0012));
         }),
         (t) => 0.0004 + 0.0006 * Math.sin(Math.PI * t),
         { segs: 8, n: 6, flat: 0.5, capEnd: true, capStart: true },
@@ -597,6 +615,7 @@ export function HeroProposal() {
     [],
   );
   const hairMat = softHairMat(C.hair, true);
+  const hairHiMat = softHairMat(C.hairHi, true);
   const B = G.body;
   return (
     <group>
@@ -609,8 +628,8 @@ export function HeroProposal() {
         <mesh key={sd} geometry={G.ear} material={skinMat()} position={[sd * 0.079, 1.392, 0.012]} rotation={[0, sd * (Math.PI / 2 - 0.25), 0]} scale={[sd, 1, 1]} castShadow />
       ))}
       {[eyeL, eyeR].map((p, k) => (
-        <group key={k} position={[p.x, p.y, p.z + EYE_R * 0.58]}>
-          <mesh geometry={G.eye.ball} material={plain("#f6f1ea")} />
+        <group key={k} position={[p.x, p.y, p.z + EYE_R * 0.36]} scale={[1, 0.9, 0.5]} /* Run 293b: a flattened lens set into the face, not a ball on it */>
+          <mesh geometry={G.eye.ball} material={plain("#efe6dc")} />
           <mesh geometry={G.eye.iris} material={plain(C.iris)} />
           <mesh geometry={G.eye.crescent} material={plain("#56688a")} />
           <mesh geometry={G.eye.pupil} material={plain("#140c08")} />
@@ -624,11 +643,14 @@ export function HeroProposal() {
       <mesh geometry={mouth} material={plain("#8a4a42")} />
       <mesh geometry={noseLine} material={plain("#d09a84")} />
       {browPts.map((g, i) => (
-        <mesh key={i} geometry={g} material={plain("#2e1c12")} />
+        <mesh key={i} geometry={g} material={plain("#4a3020")} />
       ))}
       <mesh geometry={G.hair.shell} material={hairMat} castShadow />
       {G.hair.locks.map((g, i) => (
         <mesh key={i} geometry={g} material={hairMat} castShadow />
+      ))}
+      {G.hair.hiLocks.map((g, i) => (
+        <mesh key={`h${i}`} geometry={g} material={hairHiMat} castShadow />
       ))}
       </group>
       </group>
@@ -658,6 +680,8 @@ export function HeroProposal() {
           <group position={[a.wr.x, a.wr.y + 0.03, a.wr.z]} rotation={[0.4, 0, 0]}>
             <mesh geometry={G.hand[i]} material={skinMat()} castShadow />
             <mesh geometry={G.nail[i]} material={plain("#f2c8b8")} />
+            {/* Run 293b: a leather wrist cuff closing the gap between the bracer and the hand (no long bare wrist). */}
+            <mesh geometry={G.cuff} material={leather(C.leather)} castShadow />
           </group>
         </group>
       ))}
