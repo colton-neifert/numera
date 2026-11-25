@@ -570,7 +570,9 @@ function bodyGeos(straight = false) {
     const sole = sweep([V(ank.x, 0.014, ank.z + 0.046), V(ank.x + sd * 0.004, 0.012, ank.z - 0.06), V(ank.x + sd * 0.006, 0.012, ank.z - 0.142)], (t) => 0.044 - 0.006 * t, { segs: 10, n: 12, flat: 0.28, capEnd: true, capStart: true, up: V(0, 1, 0) });
     return { trousers, trousersLo, shaft, cuff, foot, sole, hip, knee, ank };
   };
-  return { neck, torso, tunic, hemTrim, shirtHem, collar, vTrim, belt, strap, buckle, pouch, arms: [arm(-1), arm(1)], legs: [leg(-1), leg(1)] };
+  // Run 293c (rig): a tunic yoke over the top of each shoulder so a raised arm never shows the shirt beneath.
+  const yoke = [-1, 1].map((sd) => sweep([V(sd * 0.075, 1.245, 0.0), V(sd * 0.13, 1.232, 0.0), V(sd * 0.175, 1.2, 0.0), V(sd * 0.195, 1.16, 0.0)], (t) => 0.05 - 0.008 * t, { segs: 12, n: 14, flat: 0.78, capStart: true, capEnd: true, up: V(0, 0, 1) }));
+  return { neck, torso, tunic, hemTrim, shirtHem, collar, vTrim, belt, strap, buckle, pouch, yoke, arms: [arm(-1), arm(1)], legs: [leg(-1), leg(1)] };
 }
 
 function earGeo() {
@@ -749,13 +751,55 @@ function TorsoPart({ B }: { B: Body }) {
     </TorsoSpace>
   );
 }
-function UpperArmPart({ B, i }: { B: Body; i: number }) {
+function UpperArmPart({ B, i, cap = true }: { B: Body; i: number; cap?: boolean }) {
   const a = B.arms[i]!;
   return (
     <TorsoSpace>
       <mesh geometry={a.upper} material={cloth(C.shirt)} castShadow />
+      {cap ? <mesh geometry={a.cap} material={cloth(C.tunic)} castShadow /> : null}
+    </TorsoSpace>
+  );
+}
+/** Run 293c (rig): the tunic's shoulder cap on its own joint that takes half the arm's turn, so a raised arm (the
+ *  overhead cut) never opens a seam between the sleeve and the tunic at the top of the shoulder. */
+function CapPart({ B, i }: { B: Body; i: number }) {
+  const a = B.arms[i]!;
+  return (
+    <TorsoSpace>
       <mesh geometry={a.cap} material={cloth(C.tunic)} castShadow />
     </TorsoSpace>
+  );
+}
+
+/** Run 293c: a shaped leather scabbard with the sword in it, in the live sheath group's frame (blade along −y from
+ *  the throat at y 0.115, flat against the back): tapered body, metal throat and chape, two strap loops, a hilt. */
+function scabbardGeos() {
+  const body = lath([[0.0255, 0.112], [0.026, 0.06], [0.024, -0.1], [0.021, -0.25], [0.017, -0.37], [0.012, -0.425], [0.0015, -0.44]], 20, { sz: 0.42, ripple: (th, y) => 0.0006 * Math.sin(y * 90) });
+  const throat = lath([[0.0285, 0.122], [0.031, 0.118], [0.031, 0.08], [0.029, 0.074]], 20, { sz: 0.46 });
+  const chape = lath([[0.0185, -0.355], [0.0195, -0.362], [0.0158, -0.4], [0.0105, -0.43], [0.0035, -0.448], [0.001, -0.452]], 20, { sz: 0.46 });
+  const loops = [0.035, -0.06].map((y) => lath([[0.0275, y + 0.008], [0.0288, y + 0.006], [0.0288, y - 0.006], [0.0275, y - 0.008]], 20, { sz: 0.5 }));
+  // Strap: a flat leather strip down the scabbard's edge joining the two loops (it hangs from the chest baldric).
+  const strap = sweep([V(0.028, 0.045, 0), V(0.0285, -0.01, 0), V(0.028, -0.07, 0)], () => 0.0075, { segs: 8, n: 8, flat: 0.3, capStart: true, capEnd: true, up: V(1, 0, 0) });
+  const guard = lath([[0.001, 0.131], [0.011, 0.131], [0.013, 0.126], [0.011, 0.121], [0.001, 0.121]], 14, { sx: 4.4, sz: 0.62 }); // a crossguard bar, not a disc
+  const grip = lath([[0.0095, 0.225], [0.011, 0.215], [0.0115, 0.175], [0.011, 0.135], [0.0095, 0.13]], 14, { ripple: (th, y) => 0.0009 * Math.sin(y * 420 + th * 2) });
+  const pommel = lath([[0.001, 0.252], [0.012, 0.248], [0.0165, 0.238], [0.013, 0.226], [0.006, 0.222]], 14);
+  return { body, throat, chape, loops, strap, guard, grip, pommel };
+}
+let SCAB: ReturnType<typeof scabbardGeos> | null = null;
+function Scabbard({ g }: { g: ReturnType<typeof scabbardGeos> }) {
+  return (
+    <>
+      <mesh geometry={g.body} material={leather("#5a3820")} castShadow />
+      <mesh geometry={g.throat} material={plain("#b9b2a2", true)} castShadow />
+      <mesh geometry={g.chape} material={plain("#b9b2a2", true)} castShadow />
+      {g.loops.map((l, i) => (
+        <mesh key={i} geometry={l} material={leather(C.leather)} />
+      ))}
+      <mesh geometry={g.strap} material={leather(C.leather)} castShadow />
+      <mesh geometry={g.guard} material={plain(C.brass, true)} castShadow />
+      <mesh geometry={g.grip} material={leather("#3a2616")} castShadow />
+      <mesh geometry={g.pommel} material={plain(C.brass, true)} castShadow />
+    </>
   );
 }
 function ForeArmPart({ B, i }: { B: Body; i: number }) {
@@ -937,14 +981,27 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     move(gear.shieldUp.current, stowShield.current ? mStow.current : mFore.current);
     move(gear.shield.current, mBack.current);
     move(gear.sheath.current, mSheath.current);
+    // His own scabbard rides inside the live sheath group (its pose and visibility); the live brown bar is hidden.
+    const sh = gear.sheath.current;
+    if (sh && scab.current && scab.current.parent !== sh) {
+      for (const c of sh.children) c.visible = false;
+      sh.add(scab.current);
+      scab.current.visible = true;
+    }
   };
   useLayoutEffect(() => {
     const m = moved.current;
+    const sc = scab.current;
+    const sh = gear?.sheath.current;
     return () => {
+      if (sh && sc) {
+        sh.remove(sc);
+        for (const c of sh.children) c.visible = true;
+      }
       for (const [o, from] of m) from.add(o);
       m.clear();
     };
-  }, []);
+  }, [gear]);
   const J = {
     torso: useRef<THREE.Group>(null),
     head: useRef<THREE.Group>(null),
@@ -956,7 +1013,10 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     boot: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
     open: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
     fist: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    cap: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
   };
+  const scabG = useMemo(() => (SCAB ??= scabbardGeos()), []);
+  const scab = useRef<THREE.Group>(null);
   useFrame(() => {
     const qa = live.qaSwing;
     const heavy = Boolean(live.holding === "sword" && live.blade !== "knife" && ((live.swinging && live.swingKind < 3) || qa));
@@ -1041,6 +1101,15 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       }
     }
     // Fists: the right hand closes whenever it holds something; the left on the hilt or the shield strap.
+    // Shoulder caps follow half of each arm's final turn (after the idle roll and the grip IK).
+    for (let i = 0; i < 2; i++) {
+      const c = J.cap[i]!.current;
+      const a = J.arm[i]!.current;
+      if (c && a) {
+        c.position.copy(a.position);
+        c.quaternion.copy(_qI).slerp(a.quaternion, 0.5);
+      }
+    }
     const holdR = Boolean(mHand.current?.children.some((c) => c.visible));
     const holdL = heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible);
     for (const [k, on] of [[0, holdL], [1, holdR]] as const) {
@@ -1058,10 +1127,18 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
   const backY = (RIG_TORSO_Y - (P.waist.y * RIG_K + RIG_Y)) / RIG_K;
   return (
     <group position={[0, RIG_Y, 0]}>
+    <group ref={scab} visible={false}>
+      <Scabbard g={scabG} />
+    </group>
     <group ref={root} scale={RIG_K}>
       <group ref={J.torso} position={at(P.waist)}>
         <group position={back(P.waist)}>
           <TorsoPart B={B} />
+          <TorsoSpace>
+            {B.yoke.map((g, i) => (
+              <mesh key={i} geometry={g} material={cloth(C.tunic)} castShadow />
+            ))}
+          </TorsoSpace>
         </group>
         <group ref={mBack} position={[0, backY + MOUNT.backDy, MOUNT.backDz]} scale={1 / RIG_K}>
           <group ref={mStow} matrixAutoUpdate={false} matrix={STOW} />
@@ -1075,9 +1152,19 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
         {[0, 1].map((i) => {
           const A = P.arm[i]!;
           return (
+            <group key={`cap${i}`} ref={J.cap[i]} position={at(A.sh, P.waist)}>
+              <group position={back(A.sh)}>
+                <CapPart B={B} i={i} />
+              </group>
+            </group>
+          );
+        })}
+        {[0, 1].map((i) => {
+          const A = P.arm[i]!;
+          return (
             <group key={i} ref={J.arm[i]} position={at(A.sh, P.waist)}>
               <group position={back(A.sh)}>
-                <UpperArmPart B={B} i={i} />
+                <UpperArmPart B={B} i={i} cap={false} />
               </group>
               <group ref={J.fore[i]} position={at(A.el, A.sh)}>
                 <group position={back(A.el)}>
