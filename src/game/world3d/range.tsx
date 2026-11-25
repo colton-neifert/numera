@@ -25,6 +25,8 @@ import {
   rangeLift,
 } from "./rangeData";
 import { useDisposable } from "./useDisposable";
+import { LushTree } from "./lush/trees";
+import { TownHouse } from "./market";
 import { ISLAND_ON, vnoise } from "./island/islandShape";
 
 function columnOpen(x: number) {
@@ -389,17 +391,9 @@ function ForestSide() {
   const y = heightAt(-6, 248);
   return (
     <group position={[-6, y, 248]}>
+      {/* Pass 6: lush pines (were cone-on-a-box toys) */}
       {[0, 1, 2, 3].map((i) => (
-        <group key={i} position={[Math.cos(i) * 8, 0, -4 + (i % 2) * 3]}>
-          <mesh position={[0, 1.4, 0]} castShadow>
-            <boxGeometry args={[0.4, 2.8, 0.4]} />
-            {lamb("#5a4030", { kind: "wood" })}
-          </mesh>
-          <mesh position={[0, 3.2, 0]} castShadow>
-            <coneGeometry args={[1.6, 2.8, 6]} />
-            {lamb("#1f6a34")}
-          </mesh>
-        </group>
+        <LushTree key={i} kind="pine" variant={i} scale={0.6 + (i % 2) * 0.15} rotation={[0, i * 1.7, 0]} position={[Math.cos(i) * 8, 0, -4 + (i % 2) * 3]} />
       ))}
       {[0, 1, 2, 3, 4].map((i) => (
         <mesh key={i} position={[4 + i, 0.2, 2]}>
@@ -436,19 +430,12 @@ function HighCountry() {
         <boxGeometry args={[1.1, 2.2, 1.1]} />
         {lamb("#9aa0a4", { kind: "stone" })}
       </mesh>
-      <mesh position={[55, (ISLAND_ON ? heightAt(55, 360) : y) + 1.3, 360]} castShadow>
-        <boxGeometry args={[3.2, 2.4, 2.6]} />
-        {lamb("#c8c2b4")}
-      </mesh>
-      <mesh position={[55, (ISLAND_ON ? heightAt(55, 360) : y) + 2.7, 360]}>
-        <boxGeometry args={[3.6, 0.4, 3]} />
-        {lamb("#6a6058")}
-      </mesh>
+      {/* Pass 6: a little shepherd's cottage (Market house kit) instead of a box with a slab lid */}
+      <group position={[55, (ISLAND_ON ? heightAt(55, 360) : y) - 0.1, 360]} rotation={[0, Math.PI, 0]} scale={0.55}>
+        <TownHouse w={5.2} d={4.2} h={4.4} i={4} plaster="#d8d0c0" />
+      </group>
       {[0, 1, 2].map((i) => (
-        <mesh key={i} position={[10 + i * 8, heightAt(10 + i * 8, 410) + 1.6, 410]} castShadow>
-          <coneGeometry args={[0.8, 3.2, 5]} />
-          {lamb("#3a5a58")}
-        </mesh>
+        <LushTree key={i} kind="pine" variant={i + 1} scale={0.45 + i * 0.08} rotation={[0, i * 2.1, 0]} position={[10 + i * 8, heightAt(10 + i * 8, 410) - 0.1, 410]} />
       ))}
       <group ref={goat}>
         <mesh position={[0, 0.55, 0]} castShadow>

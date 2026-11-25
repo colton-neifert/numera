@@ -500,22 +500,20 @@ function SiteView({ s }: { s: Site }) {
     <group position={[s.x, y, s.z]}>
       {k === "castle" ? (
         <>
-          <SBox p={[0, 1.2, 0]} a={[3.2, 2.4, 2.2]} c="#efe4cc" />
-          <SBox p={[0, 2.6, 0]} a={[3.6, 0.3, 2.5]} c="#8a3030" />
-          <SBox p={[-3.2, 0.4, 1]} a={[1.4, 0.8, 1.4]} c="#3f6a32" />
+          {/* Pass 6: a garden pavilion wing and clipped shrubs instead of a box with a red slab */}
+          <group position={[0, 0, -0.4]} scale={0.7}>
+            <TownHouse w={4.4} d={3.2} h={4.4} i={2} plaster="#efe4cc" />
+          </group>
+          <LushTree kind="bush" variant={1} scale={0.9} position={[-3.2, 0, 1]} />
+          <LushTree kind="bush" variant={3} scale={0.75} position={[3.0, 0, 1.2]} />
           <SBox p={[2.2, 0.7, -1]} a={[1.1, 1.4, 1.1]} c="#6a5340" />
         </>
       ) : null}
       {k === "forest" ? (
         <>
+          {/* Pass 6: real lush trees (were cone-on-a-stick toys) */}
           {[0, 1, 2, 3, 4].map((i) => (
-            <group key={i} position={[Math.cos(i) * 3.2, 0, Math.sin(i) * 2.4]}>
-              <SBox p={[0, 1.4, 0]} a={[0.4, 2.8, 0.4]} c="#5a4030" />
-              <mesh position={[0, 3.2, 0]} castShadow>
-                <coneGeometry args={[1.3 + (i % 2) * 0.3, 2.4, 6]} />
-                {lamb(i % 2 ? "#1f5a32" : "#2f7a40")}
-              </mesh>
-            </group>
+            <LushTree key={i} kind={i % 2 ? "pine" : "oak"} variant={i} scale={i % 2 ? 0.85 + (i % 3) * 0.12 : 0.9} rotation={[0, i * 1.3, 0]} position={[Math.cos(i) * 3.6, 0, Math.sin(i) * 2.8]} />
           ))}
         </>
       ) : null}
