@@ -20,8 +20,8 @@ import { live } from "../live";
 // straight mouth, round human ears, warm light skin; brown work trousers with a belt (pants sheet, top-left) into brown boots.
 const C = {
   skin: "#f0c6a6",
-  hair: "#402a1a", // Run 295: rich dark brown from hero-face.png (was caramel #6b4a2e)
-  hairHi: "#402a1a",
+  hair: "#5a3b24", // Run 297: a little lighter medium-dark warm brown (Payton); not orange/tan, was #402a1a
+  hairHi: "#5a3b24",
   tunic: "#3a6a32",
   tunicDark: "#2c5226",
   shirt: "#e8dcc4",
@@ -29,7 +29,7 @@ const C = {
   leather: "#5a3a22",
   leatherLight: "#7a5232",
   brass: "#c9a24a",
-  iris: "#3a4a64",
+  iris: "#252e3a", // Run 297: dark slate / gray-blue like hero-face.png (was bright #3a4a64)
 };
 
 /* ---------------------------------------------------------------- materials */
@@ -328,9 +328,9 @@ function faceAt(x: number, y: number) {
 }
 
 /* ---------------------------------------------------------------- eyes */
-const EYE_X = 0.032; // Run 293 FRIENDLY_FACE: bigger friendly eyes (was 0.0305 / R 0.0122)
+const EYE_X = 0.033; // Run 297: a little wider set, to match the reference's spacing
 const EYE_Y = 1.396;
-const EYE_R = 0.0182;
+const EYE_R = 0.0172; // Run 297: a bit smaller than the old friendly round eye, then an almond squash
 
 function eyeParts() {
   const ball = lath(Array.from({ length: 13 }, (_, i) => {
@@ -346,14 +346,14 @@ function eyeParts() {
     g.rotateX(-Math.PI / 2);
     return g;
   };
-  // Run 293: a big clear iris with a lighter painted crescent low in it, a dark pupil, one big and one small highlight.
-  const iris = capOf(0.0138, 0.0004);
-  const crescent = capOf(0.0072, 0.00055);
+  // Run 297 (Payton: "closer to the pic"): iris + pupil read as one dark slate shape; only a small soft highlight.
+  const iris = capOf(0.0152, 0.0004);
+  const crescent = capOf(0.0072, 0.00055); // kept for the return shape; not drawn
   crescent.rotateX(-0.24);
-  const pupil = capOf(0.0064, 0.0007);
-  const shine = capOf(0.0028, 0.001);
-  shine.rotateX(0.2).rotateY(0.2);
-  const shine2 = capOf(0.0011, 0.001);
+  const pupil = capOf(0.0078, 0.0007);
+  const shine = capOf(0.0016, 0.0007);
+  shine.rotateX(0.18).rotateY(0.32);
+  const shine2 = capOf(0.0006, 0.001); // kept for the return shape; not drawn
   shine2.rotateX(-0.22).rotateY(-0.24);
   // Lids: shells a little bigger than the ball over the top 40% (upper) and bottom 22% (lower).
   const lid = (a0: number, a1: number, rr: number) => {
@@ -364,20 +364,19 @@ function eyeParts() {
     g.computeVertexNormals();
     return g;
   };
-  // Upper lid: hemisphere about +Y cut to cover the top, tilted forward; lower lid the same flipped.
-  // Run 293b: the upper lid comes down over the top of the iris (almond, set into the face).
-  const upper = lid(0, Math.PI * 0.3, EYE_R * 1.06);
-  upper.rotateX(-0.12);
-  const lower = lid(Math.PI * 0.7, Math.PI, EYE_R * 1.05);
-  lower.rotateX(0.3);
-  // Lash line along the upper lid edge (front half).
-  const edgeA = Math.PI * 0.3;
+  // Run 297: a narrower almond than before, but still clearly open (the first pass read as a squint).
+  const upper = lid(0, Math.PI * 0.34, EYE_R * 1.06);
+  upper.rotateX(-0.14);
+  const lower = lid(Math.PI * 0.70, Math.PI, EYE_R * 1.05);
+  lower.rotateX(0.26);
+  // Soft dark upper-lid line sitting on the lid edge, not crossing the iris.
+  const edgeA = Math.PI * 0.34;
   const lashPts = Array.from({ length: 9 }, (_, i) => {
-    const t = Math.PI * (0.06 + (0.88 * i) / 8);
-    const r = Math.sin(edgeA) * EYE_R * 1.1;
-    return new THREE.Vector3(-Math.cos(t) * r, Math.cos(edgeA) * EYE_R * 1.1, -Math.sin(t) * r).applyAxisAngle(V(1, 0, 0), -0.12);
+    const t = Math.PI * (0.08 + (0.84 * i) / 8);
+    const r = Math.sin(edgeA) * EYE_R * 1.08;
+    return new THREE.Vector3(-Math.cos(t) * r, Math.cos(edgeA) * EYE_R * 1.08, -Math.sin(t) * r).applyAxisAngle(V(1, 0, 0), -0.14);
   });
-  const lash = sweep(lashPts, (t) => 0.0016 + 0.0022 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)), { segs: 16, n: 6, flat: 0.6, capEnd: true, capStart: true });
+  const lash = sweep(lashPts, (t) => 0.0009 + 0.0011 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)), { segs: 16, n: 6, flat: 0.45, capEnd: true, capStart: true });
   return { ball, iris, crescent, pupil, shine, shine2, upper, lower, lash };
 }
 
@@ -514,17 +513,24 @@ function hairGeos() {
   ];
   // Run 293f: each spike is a thick, rounded, curved lock (not a flat ribbon): its root is buried in the cap partway
   // down from the crown so it grows out of the hair, it bows outward, then tapers to a soft point swept up-and-back.
+  // Run 297 (Payton: "curl a little, not just straight out, and pointier"): height comes on by mid-length, then the
+  // tip hooks back and slightly sideways; a sharper taper to a fine point. Same 7 placements, no mirrored cat-ears.
   SPIKES.forEach(([a, e, lift, r0, bk], k) => {
     const s0 = 0.42; // Run 295: start further from the pole so the front crown stays a smooth cap
-    const pts = [0, 0.25, 0.5, 0.75, 1].map((w) => {
+    const side = a === 0 ? 1 : Math.sign(a);
+    const pts = [0, 0.18, 0.36, 0.55, 0.74, 0.88, 1].map((w) => {
       const u = s0 + (1 - s0) * w;
-      // Run 295: roots sit on the cap (not buried at -0.004, which tore a hole in the crown); tip lift is unchanged.
-      const l = 0.004 + (lift - 0.004) * Math.pow(w, 1.6) + 0.006 * Math.sin(Math.PI * w);
-      return onHead(a * (0.35 + 0.65 * u), 84 + (e - 84) * u, l).add(V(0, 0.012 * w * w, (0.02 + bk) * w * w));
+      // A little curl: height mostly on by mid-length, then the tip eases back (and only a little sideways on the sides).
+      const l = 0.004 + (lift - 0.004) * (1 - Math.pow(1 - w, 1.4)) + 0.008 * Math.sin(Math.PI * w);
+      const back = (0.024 + bk) * (0.4 * w + 0.6 * Math.pow(w, 1.9));
+      const sideK = Math.abs(a) < 30 ? 0.2 : 1;
+      const yaw = side * sideK * (4 + Math.min(10, Math.abs(a) * 0.03)) * Math.pow(w, 1.85);
+      const elev = 84 + (e - 84) * u - 3 * Math.pow(w, 2.5);
+      return onHead(a * (0.35 + 0.65 * u) + yaw, elev, l).add(V(0, 0.007 * w * w, back));
     });
     const upN = onHead(a, e, 0).sub(HEAD_C).normalize();
     const R = r0 * 0.85;
-    (k % 3 === 0 ? hiLocks : locks).push(sweep(pts, (t) => R * (0.25 + 0.75 * sm(0, 0.25, t)) * Math.pow(1 - Math.pow(t, 1.5), 0.9) + 0.0006, { segs: 18, n: 16, flat: 0.82, capEnd: true, capStart: true, up: upN }));
+    (k % 3 === 0 ? hiLocks : locks).push(sweep(pts, (t) => R * (0.22 + 0.78 * sm(0, 0.2, t)) * Math.pow(1 - Math.pow(t, 1.12), 1.45) + 0.00015, { segs: 22, n: 16, flat: 0.78, capEnd: true, capStart: true, up: upN }));
   });
   // Run 293f: small jagged points along the sides and the lower edge (his picture's ragged hem): short, rounded
   // locks that end in a little outward flick below the hairline.
@@ -698,12 +704,13 @@ function useFace() {
         sweep(
           Array.from({ length: 6 }, (_, i) => {
             const u = i / 5;
-            const x = sd * (0.014 + u * 0.034);
-            const y = EYE_Y + 0.025 + Math.sin(u * Math.PI * 0.9) * 0.004 - u * 0.002;
+            // Run 297: thinner brows, closer to the lid, a soft arch that follows the eye.
+            const x = sd * (0.012 + u * 0.036);
+            const y = EYE_Y + 0.015 + Math.sin(u * Math.PI * 0.85) * 0.0036 - u * 0.003;
             const p = faceAt(x, y);
             return p.add(V(0, 0, -0.0015));
           }),
-          (t) => 0.0016 * (1 - 0.6 * t) * Math.min(1, 0.5 + t * 3) + 0.0005,
+          (t) => 0.00085 * (1 - 0.5 * t) * Math.min(1, 0.5 + t * 3) + 0.00028,
           { segs: 14, n: 6, flat: 0.45, capEnd: true, capStart: true },
         ),
       ),
@@ -755,13 +762,11 @@ function HeadPart({ G }: { G: Geos }) {
           </group>
         ))}
         {[eyeL, eyeR].map((p, k) => (
-          <group key={k} position={[p.x, p.y, p.z + EYE_R * 0.36]} scale={[1, 0.9, 0.5]} /* Run 293b: a flattened lens set into the face, not a ball on it */>
-            <mesh geometry={G.eye.ball} material={plain("#efe6dc")} />
+          <group key={k} position={[p.x, p.y, p.z + EYE_R * 0.36]} scale={[1.06, 0.80, 0.5]} /* Run 297: a narrower almond, still a flattened lens not a ball */>
+            <mesh geometry={G.eye.ball} material={plain("#e6ddd4")} />
             <mesh geometry={G.eye.iris} material={plain(C.iris)} />
-            <mesh geometry={G.eye.crescent} material={plain("#56688a")} />
-            <mesh geometry={G.eye.pupil} material={plain("#140c08")} />
-            <mesh geometry={G.eye.shine} material={plain("#ffffff", true)} />
-            <mesh geometry={G.eye.shine2} material={plain("#ffffff", true)} />
+            <mesh geometry={G.eye.pupil} material={plain("#0c0c10")} />
+            <mesh geometry={G.eye.shine} material={plain("#c5cdd4")} scale={[1, 0.7, 0.45]} />
             <mesh geometry={G.eye.upper} material={skinMat()} />
             <mesh geometry={G.eye.lower} material={skinMat()} />
             <mesh geometry={G.eye.lash} material={plain("#2a1a12")} />
