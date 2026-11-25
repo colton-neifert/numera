@@ -427,6 +427,27 @@ function groundMaterial(level: number, shared: Shared) {
             float bed = lushNoise(vec2(np.x * 0.04, vLushPos.y * 0.55 + lushNoise(np * 0.05) * 2.0));
             diffuseColor.rgb *= 1.0 - cs * (0.2 * bed - 0.06);
           }
+          {
+            // Look pass 6b: the vertex colours on tall faces are smeared down long, thin triangles (vertical
+            // streaks). On steep ground paint the rock per pixel instead: wavy grey/warm beds by height, with a
+            // noisy edge so the cliff foot frays into scree and moss instead of a zig-zag line.
+            float fray = (lushNoise(np * 0.35) - 0.5) * 0.3 + (lushNoise(np * 1.7) - 0.5) * 0.12;
+            float cr = smoothstep(0.4, 0.62, vLushSteep + fray);
+            float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+            cr *= 1.0 - smoothstep(0.72, 0.86, lum); // leave snow alone
+            float bw = lushNoise(vec2(np.x * 0.02 + 3.1, vLushPos.y * 0.03)) * 4.0;
+            float bandR = sin(vLushPos.y * 0.42 + bw) * 0.5 + 0.5;
+            vec3 rockC = mix(vec3(0.40, 0.375, 0.34), vec3(0.47, 0.40, 0.32), bandR);
+            float grit = lushNoise(vec2(np.x * 0.9, vLushPos.y * 2.2)) * 0.6 + lushNoise(vec2(np.x * 0.15, vLushPos.y * 0.5)) * 0.4;
+            rockC *= 0.8 + grit * 0.3 + broad * 0.12;
+            diffuseColor.rgb = mix(diffuseColor.rgb, rockC, cr * 0.95);
+            // Scree and moss at the foot: the band just below the cliff, broken up by noise.
+            float foot = smoothstep(0.2, 0.45, vLushSteep + fray) * (1.0 - cr);
+            float pick = lushNoise(np * 0.9 + 17.0);
+            vec3 scree = mix(vec3(0.46, 0.43, 0.39), vec3(0.24, 0.33, 0.17), smoothstep(0.4, 0.65, pick));
+            scree *= 0.85 + lushNoise(wp * 5.3) * 0.3;
+            diffuseColor.rgb = mix(diffuseColor.rgb, scree, foot * 0.6 * (1.0 - smoothstep(0.72, 0.86, lum)));
+          }
           vec2 muv = (wp - uMaskRect.xy) / uMaskRect.z;
           if (muv.x > 0.0 && muv.x < 1.0 && muv.y > 0.0 && muv.y < 1.0) {
             float pm = texture2D(uMask, muv).r;

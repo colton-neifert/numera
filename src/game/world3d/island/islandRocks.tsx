@@ -56,7 +56,7 @@ function isleRockGeo(variant: number, detail: number, slab: boolean) {
     }
     if (slab) {
       t.y *= 1.15;
-      t.z *= 0.62;
+      t.z *= 0.82; // pass 6b: chunkier, so a slab never reads as a flat card
     } else t.y *= 0.74;
     if (t.y < -0.42) t.y = -0.42 + (t.y + 0.42) * 0.15;
     p.setXYZ(i, t.x, t.y, t.z);
@@ -78,8 +78,8 @@ function isleRockGeo(variant: number, detail: number, slab: boolean) {
 }
 
 const TONES = {
-  cliff: [new THREE.Color("#b49c80"), new THREE.Color("#a08c78"), new THREE.Color("#c4aa8a")],
-  boulder: [new THREE.Color("#aaa296"), new THREE.Color("#b8a486"), new THREE.Color("#9c968e")],
+  cliff: [new THREE.Color("#a89e90"), new THREE.Color("#988e82"), new THREE.Color("#b2a490")], // pass 6b: match the cliff rock, not tan cards
+  boulder: [new THREE.Color("#aaa296"), new THREE.Color("#ac9e88"), new THREE.Color("#9c968e")],
 };
 const _c = new THREE.Color();
 const _o = new THREE.Object3D();
