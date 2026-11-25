@@ -20,8 +20,8 @@ import { live } from "../live";
 // straight mouth, round human ears, warm light skin; brown work trousers with a belt (pants sheet, top-left) into brown boots.
 const C = {
   skin: "#f0c6a6",
-  hair: "#6b4a2e",
-  hairHi: "#8a6440",
+  hair: "#402a1a", // Run 295: rich dark brown from hero-face.png (was caramel #6b4a2e)
+  hairHi: "#402a1a",
   tunic: "#3a6a32",
   tunicDark: "#2c5226",
   shirt: "#e8dcc4",
@@ -100,10 +100,16 @@ const skinMat = (vc = false) =>
 const plain = (c: string, shiny = false) =>
   mat(`p${c}${shiny}`, () => (shiny ? new THREE.MeshPhongMaterial({ color: c, shininess: 80, specular: "#ffffff" }) : new THREE.MeshLambertMaterial({ color: c })));
 
-/** Run 294: smooth painted hair — no strand map, no bump — with a soft sheen band. */
-const hairPaint = (c: string, double = false) =>
-  mat(`hp${c}${double ? 1 : 0}`, () => {
-    const m = new THREE.MeshLambertMaterial({ color: c, side: double ? THREE.DoubleSide : THREE.FrontSide });
+/** Run 294: smooth painted hair — no strand map, no bump. Run 295: hair-tinted subtle sheen (not orange); optional polygonOffset so locks sit in front of the cap. */
+const hairPaint = (c: string, double = false, offset = false) =>
+  mat(`hp${c}${double ? 1 : 0}${offset ? 1 : 0}`, () => {
+    const m = new THREE.MeshLambertMaterial({
+      color: c,
+      side: double ? THREE.DoubleSide : THREE.FrontSide,
+      polygonOffset: offset,
+      polygonOffsetFactor: offset ? -2 : 0,
+      polygonOffsetUnits: offset ? -2 : 0,
+    });
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uHrSun = { value: atmo.sunDir };
       sh.uniforms.uHrSunCol = { value: atmo.sunColor };
@@ -118,15 +124,15 @@ const hairPaint = (c: string, double = false) =>
           vec3 hL = normalize((viewMatrix * vec4(uHrSun, 0.0)).xyz);
           vec3 hH = normalize(hL + hV);
           float ndh = max(dot(hN, hH), 0.0);
-          float sheen = smoothstep(0.72, 0.98, ndh) * (1.0 - smoothstep(0.98, 1.0, ndh) * 0.5);
-          totalEmissiveRadiance += uHrSunCol * diffuseColor.rgb * sheen * 0.55;
+          float sheen = smoothstep(0.78, 0.98, ndh) * (1.0 - smoothstep(0.98, 1.0, ndh) * 0.5);
+          totalEmissiveRadiance += diffuseColor.rgb * sheen * 0.36;
           float fr = pow(1.0 - max(dot(hN, hV), 0.0), 2.4);
-          totalEmissiveRadiance += (uHrSunCol * 0.5 + diffuseColor.rgb * 0.5) * fr * 0.35 * smoothstep(-0.3, 0.7, dot(hN, hL));
-          totalEmissiveRadiance += diffuseColor.rgb * 0.05;
+          totalEmissiveRadiance += diffuseColor.rgb * fr * 0.16 * smoothstep(-0.3, 0.7, dot(hN, hL));
+          totalEmissiveRadiance += diffuseColor.rgb * 0.04;
         }`,
         );
     };
-    m.customProgramCacheKey = () => "pro-hair-paint-294";
+    m.customProgramCacheKey = () => "pro-hair-paint-295";
     return m;
   });
 
@@ -402,8 +408,10 @@ function hairGeos() {
       // The fringe (front) keeps a thick rolled edge so it reads as bangs lying over the forehead.
       const fr = gs((a * a) / 1800);
       // Run 293d (Payton: "hair is way too crazy"): a closer cap; the locks lie on it rather than standing off it.
-      // Run 293f: thinner toward the crown. Run 294: drop the leftover high-frequency thickness ripple (those thin dark grooves).
-      const thick = 0.005 + fr * 0.008 * (1 - v) + 0.016 * sm(0, 0.35, v) * (1 + 0.25 * sm(40, 85, e)) * (1 - 0.55 * sm(66, 86, e));
+      // Run 294: drop the leftover high-frequency thickness ripple (those thin dark grooves).
+      // Run 295: keep the crown almost as thick as mid-head, and add a little extra at the front-top so it doesn't pinch into a V.
+      const frontCrown = gs((a * a) / 900) * sm(58, 90, e);
+      const thick = 0.005 + fr * 0.008 * (1 - v) + 0.016 * sm(0, 0.35, v) * (1 + 0.25 * sm(40, 85, e)) * (1 - 0.12 * sm(66, 86, e)) + 0.012 * frontCrown;
       p.addScaledVector(out, thick);
       pos.push(p.x, p.y, p.z);
       uv.push(i / cols, v);
@@ -461,7 +469,7 @@ function hairGeos() {
     // Run 293f: crown locks ride ON the (thinner) crown cap and start as a fine point, so they meet in a calm whorl
     // instead of a cluster of half-buried shards.
     const e1 = 50 + jit(n + 1) * 5, l1 = 0.024 + 0.005 * Math.abs(jit(n + 2));
-    const pts = [0, 0.33, 0.66, 1].map((u) => onHead(a * 0.15 + (a + 10 - a * 0.15) * u, 87 + (e1 - 87) * u, 0.02 + (l1 - 0.02) * u + 0.006 * Math.sin(Math.PI * u)));
+    const pts = [0, 0.33, 0.66, 1].map((u) => onHead(a * 0.3 + (a + 10 - a * 0.3) * u, 80 + (e1 - 80) * u, 0.028 + (l1 + 0.008 - 0.028) * u + 0.006 * Math.sin(Math.PI * u)));
     (i % 2 === 1 ? hiLocks : locks).push(sweep(pts, (t) => 0.03 * sm(0, 0.3, t) * (1 - 0.9 * Math.pow(t, 1.4)) + 0.0006, { segs: 14, n: 16, flat: 0.36, capEnd: true, capStart: false }));
   }
   // Outer layer: from mid-head down to the hairline, tips lifting a touch (the jagged edge of his silhouette).
@@ -507,10 +515,11 @@ function hairGeos() {
   // Run 293f: each spike is a thick, rounded, curved lock (not a flat ribbon): its root is buried in the cap partway
   // down from the crown so it grows out of the hair, it bows outward, then tapers to a soft point swept up-and-back.
   SPIKES.forEach(([a, e, lift, r0, bk], k) => {
-    const s0 = 0.3;
+    const s0 = 0.42; // Run 295: start further from the pole so the front crown stays a smooth cap
     const pts = [0, 0.25, 0.5, 0.75, 1].map((w) => {
       const u = s0 + (1 - s0) * w;
-      const l = -0.004 + (lift + 0.004) * Math.pow(w, 1.6) + 0.006 * Math.sin(Math.PI * w);
+      // Run 295: roots sit on the cap (not buried at -0.004, which tore a hole in the crown); tip lift is unchanged.
+      const l = 0.004 + (lift - 0.004) * Math.pow(w, 1.6) + 0.006 * Math.sin(Math.PI * w);
       return onHead(a * (0.35 + 0.65 * u), 84 + (e - 84) * u, l).add(V(0, 0.012 * w * w, (0.02 + bk) * w * w));
     });
     const upN = onHead(a, e, 0).sub(HEAD_C).normalize();
@@ -531,7 +540,9 @@ function hairGeos() {
   for (let i = 0; i < 11; i++, n++) {
     const a = -50 + i * 10 + jit(n) * 3;
     const swing = (i % 2 ? -1 : 1) * (4 + 4 * Math.abs(jit(n + 5)));
-    lay(a * 0.5, 74, a + swing, BANG_E[i], 0.02, 0.024, 0.024, 0.3, i % 3 === 1, true);
+    // Run 295: sit off the cap, staggered lift, roots start lower and more spread so they don't pinch a crease in the front crown.
+    const liftK = i % 2 ? 0.005 : 0;
+    lay(a * 0.7, 64, a + swing, BANG_E[i], 0.028 + liftK, 0.032 + liftK, 0.022, 0.3, false, true);
   }
   return { shell, locks, hiLocks };
 }
@@ -730,9 +741,8 @@ function useFace() {
 /** Head, face and hair (proposal space), grown about the chin. */
 function HeadPart({ G }: { G: Geos }) {
   const { eyeL, eyeR, browPts, mouth, noseLine } = useFace();
-  const hairMat = hairPaint(C.hair);
-  const hairHiMat = hairPaint(C.hairHi);
-  const hairShellMat = hairPaint(C.hair, true); // Run 293d: the cap shell is seen from outside (was culled)
+  const hairMat = hairPaint(C.hair, false, true); // Run 295: offset locks in front of the cap; no self-shadow blotches
+  const hairShellMat = hairPaint(C.hair, true);
   return (
     <group position={[0, HEAD_PIVOT_Y, 0]} scale={HEAD_K}>
       <group position={[0, -HEAD_PIVOT_Y, 0]}>
@@ -762,12 +772,12 @@ function HeadPart({ G }: { G: Geos }) {
         {browPts.map((g, i) => (
           <mesh key={i} geometry={g} material={plain("#4a3020")} />
         ))}
-        <mesh geometry={G.hair.shell} material={hairShellMat} castShadow />
+        <mesh geometry={G.hair.shell} material={hairShellMat} castShadow renderOrder={0} />
         {G.hair.locks.map((g, i) => (
-          <mesh key={i} geometry={g} material={hairMat} castShadow />
+          <mesh key={i} geometry={g} material={hairMat} renderOrder={1} />
         ))}
         {G.hair.hiLocks.map((g, i) => (
-          <mesh key={`h${i}`} geometry={g} material={hairHiMat} castShadow />
+          <mesh key={`h${i}`} geometry={g} material={hairMat} renderOrder={1} />
         ))}
       </group>
     </group>
