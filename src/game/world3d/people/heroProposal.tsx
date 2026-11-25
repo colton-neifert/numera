@@ -357,7 +357,7 @@ function hairGeos() {
   const line = (a: number) => {
     const aa = Math.abs(a);
     // Forehead high (fringe covers it), down at the temples, over the top of the ears, low at the nape.
-    const base = aa < 40 ? 16 + aa * 0.2 + a * 0.12 : aa < 80 ? 24 - (aa - 40) * 0.3 : aa < 115 ? 12 - (aa - 80) * 0.3 : 1.5 - (aa - 115) * 0.42;
+    const base = aa < 40 ? 26 + aa * 0.0 + a * 0.05 : aa < 80 ? 24 - (aa - 40) * 0.3 : 12 - 50 * sm(92, 145, aa); // Run 293d: a full nape across the back of the head
     return base - 3 * Math.max(0, Math.cos(a * D * 9));
   };
   const dir = (a: number, e: number) => V(Math.sin(a * D) * Math.cos(e * D), Math.sin(e * D), -Math.cos(a * D) * Math.cos(e * D));
@@ -373,7 +373,8 @@ function hairGeos() {
       const sweepA = (a + e * 0.5) * D * 11;
       // The fringe (front) keeps a thick rolled edge so it reads as bangs lying over the forehead.
       const fr = gs((a * a) / 1800);
-      const thick = 0.006 + fr * 0.01 * (1 - v) + 0.03 * sm(0, 0.35, v) * (1 + 0.28 * Math.cos(sweepA) * sm(0.1, 0.5, v)) * (1 + 0.35 * sm(40, 85, e));
+      // Run 293d (Payton: "hair is way too crazy"): a closer cap; the locks lie on it rather than standing off it.
+      const thick = 0.005 + fr * 0.008 * (1 - v) + 0.016 * sm(0, 0.35, v) * (1 + 0.25 * Math.cos(sweepA) * sm(0.1, 0.5, v)) * (1 + 0.25 * sm(40, 85, e));
       p.addScaledVector(out, thick);
       pos.push(p.x, p.y, p.z);
       uv.push((i / cols) * 7, v * 1.3);
@@ -408,77 +409,57 @@ function hairGeos() {
   // strands fall over the forehead, a couple between the eyes. Every other clump takes the lighter highlight brown.
   const hiLocks: THREE.BufferGeometry[] = [];
   const jit = (n: number) => Math.sin(n * 12.9898) * 0.5 + Math.sin(n * 4.1414) * 0.5;
-  let wn = 0;
-  // Run 293c (finer, wispier): each clump is a little slimmer and tapers to a finer point, and splits near its end
-  // into 3 thin strands that fan apart slightly, so the tips read as many fine strands rather than one chunky cone.
-  const spike = (pts: THREE.Vector3[], r0: number, flat = 0.45, hi = false) => {
-    const out = hi ? hiLocks : locks;
-    const rr = r0 * 0.86;
-    out.push(sweep(pts, (t, th) => rr * (1 - 0.97 * Math.pow(t, 1.05)) * (1 + 0.14 * Math.cos(th * 3)), { segs: 16, n: 9, flat, capEnd: true, capStart: true }));
-    const cv = new THREE.CatmullRomCurve3(pts, false, "centripetal");
-    const tip = cv.getPointAt(1);
-    const dir = cv.getTangentAt(1);
-    const len = cv.getLength();
-    const side = new THREE.Vector3().crossVectors(dir, V(0, 1, 0.3)).normalize();
-    const lift = new THREE.Vector3().crossVectors(side, dir).normalize();
-    for (let k = 0; k < 3; k++, wn++) {
-      const u0 = 0.42 + 0.12 * Math.abs(jit(wn * 3.1));
-      const a = (k - 1) * 0.9 + jit(wn * 1.7) * 0.5;
-      const spread = len * (0.12 + 0.06 * Math.abs(jit(wn * 2.3)));
-      const off = side.clone().multiplyScalar(Math.sin(a) * spread).addScaledVector(lift, Math.cos(a) * spread * 0.5 - spread * 0.2);
-      const p0 = cv.getPointAt(u0);
-      const p1 = cv.getPointAt(Math.min(1, u0 + (1 - u0) * 0.55)).addScaledVector(off, 0.45);
-      const p2 = tip.clone().addScaledVector(dir, len * (0.04 + 0.1 * Math.abs(jit(wn * 5.3)))).add(off);
-      const w = rr * (0.3 + 0.08 * jit(wn * 7.1));
-      out.push(sweep([p0, p1, p2], (t) => w * (1 - 0.96 * Math.pow(t, 0.9)), { segs: 10, n: 6, flat: Math.min(1, flat + 0.15), capEnd: true, capStart: true }));
-    }
+  // Run 293d (Payton: "hair is way too crazy"; his picture hero-face.png): tidy, layered short hair. Soft pointed
+  // locks LIE ON the head and sweep down over it, tips just lifting off at the edge, so the silhouette is a neat,
+  // slightly jagged cap a little bigger than the skull. Bangs fall over the forehead; locks cover the tops of the
+  // ears; nothing sticks out sideways or straight up. No split wisps.
+  const lock = (pts: THREE.Vector3[], r0: number, flat = 0.38, hi = false) =>
+    (hi ? hiLocks : locks).push(sweep(pts, (t, th) => r0 * (1 - 0.9 * Math.pow(t, 1.4)) * (1 + 0.1 * Math.cos(th * 3)), { segs: 14, n: 9, flat, capEnd: true, capStart: true }));
+  // A lock that follows the skull from (a0,e0) to (a1,e1), lifting from l0 to l1 off it, bowed outward in the middle.
+  const lay = (a0: number, e0: number, a1: number, e1: number, l0: number, l1: number, r0: number, flat: number, hi: boolean) => {
+    const pts = [0, 0.33, 0.66, 1].map((u) => onHead(a0 + (a1 - a0) * u, e0 + (e1 - e0) * u, l0 + (l1 - l0) * u + 0.006 * Math.sin(Math.PI * u)));
+    lock(pts, r0, flat, hi);
   };
   let n = 0;
-  // Crown ring: clumps rising off the head and flaring outward all round.
-  for (let i = 0; i < 20; i++, n++) {
-    const a = -180 + i * 18 + jit(n) * 7;
-    const len = 0.07 + 0.035 * Math.abs(jit(n + 2));
-    const r = onHead(a, 70 + jit(n + 1) * 6, 0.02);
-    const m = onHead(a + jit(n + 3) * 8, 52, 0.02 + len * 0.45);
-    const t = onHead(a + jit(n + 4) * 16, 34 + jit(n + 5) * 14, 0.02 + len);
-    spike([r, m, t], 0.026, 0.42, i % 2 === 1);
+  // Top layer: from the crown swirl down the head all round (a soft swirl: each lock turns a little as it falls).
+  for (let i = 0; i < 16; i++, n++) {
+    const a = -180 + i * 22.5 + jit(n) * 5;
+    lay(a * 0.15, 86, a + 10, 50 + jit(n + 1) * 5, 0.015, 0.022 + 0.005 * Math.abs(jit(n + 2)), 0.03, 0.36, i % 2 === 1);
   }
-  // Top: a few tall clumps up and back.
-  for (let i = 0; i < 7; i++, n++) {
-    const a = -150 + i * 50 + jit(n) * 10;
-    const r = onHead(a * 0.3, 86, 0.02);
-    const m = onHead(a, 76, 0.05);
-    const t = onHead(a, 62 + jit(n + 1) * 8, 0.1 + 0.02 * jit(n + 2));
-    spike([r, m, t], 0.028, 0.45, i % 2 === 0);
+  // Outer layer: from mid-head down to the hairline, tips lifting a touch (the jagged edge of his silhouette).
+  for (let i = 0; i < 18; i++, n++) {
+    const a = -170 + i * 20 + jit(n) * 4;
+    if (Math.abs(a) < 50) continue; // the front is the fringe
+    const back = Math.abs(a) > 100;
+    lay(a, 62, a + jit(n + 3) * 8, back ? 10 - 44 * sm(92, 145, Math.abs(a)) + jit(n + 4) * 3 : 14 + jit(n + 4) * 5, 0.016, back ? 0.012 : 0.022 + 0.006 * Math.abs(jit(n + 5)), 0.028, 0.36, i % 2 === 0);
   }
-  // Sides: clumps sticking out sideways over and behind the ears, tips flicking down.
+  // Over the ears: a few locks covering the tops of the ears, pointing down.
   for (const sd of [-1, 1]) {
-    for (let i = 0; i < 5; i++, n++) {
-      const a = sd * (62 + i * 15 + jit(n) * 4);
-      const r = onHead(a, 40, 0.022);
-      const m = onHead(a * 1.02, 18, 0.045);
-      const t = onHead(a * 1.05, -4 - i * 3 + jit(n + 1) * 6, 0.075 + 0.02 * Math.abs(jit(n + 2)));
-      spike([r, m, t], 0.024, 0.42, (i + (sd > 0 ? 1 : 0)) % 2 === 0);
+    for (let i = 0; i < 3; i++, n++) {
+      const a = sd * (70 + i * 14);
+      lay(a, 40, a + sd * 4, 2 - i * 2, 0.016, 0.02, 0.022, 0.34, (i + (sd > 0 ? 1 : 0)) % 2 === 0);
     }
   }
-  // Back: clumps out and down at the nape.
-  for (let i = 0; i < 9; i++, n++) {
-    const aa0 = 128 + i * 13;
-    const a = aa0 > 180 ? aa0 - 360 : aa0;
-    const r = onHead(a, 34, 0.022);
-    const m = onHead(a, 8, 0.045);
-    const t = onHead(a + jit(n) * 10, -18 + jit(n + 1) * 8, 0.07 + 0.02 * Math.abs(jit(n + 3)));
-    spike([r, m, t], 0.024, 0.45, i % 2 === 0);
+  // Side locks in front of the ears, down past the cheekbone (his picture), lying flat.
+  for (const sd of [-1, 1]) {
+    for (let i = 0; i < 2; i++, n++) {
+      const a = sd * (58 + i * 9);
+      lay(a, 44, a + sd * 3, -10 - i * 6, 0.016, 0.016, 0.022, 0.3, (i + (sd > 0 ? 0 : 1)) % 2 === 0);
+    }
   }
-  // Fringe: strands falling over the forehead; the middle two reach between the eyes.
+  // A few short tufts at the crown, tipped back (his picture's slightly messy top), kept low.
+  for (let i = 0; i < 4; i++, n++) {
+    const a = 140 + i * 25 + jit(n) * 6;
+    const aa = a > 180 ? a - 360 : a;
+    lay(aa * 0.4, 84, aa, 68, 0.02, 0.036, 0.026, 0.4, i % 2 === 0);
+  }
+  // Fringe: pointed bangs falling over the forehead from the top, the middle ones a little longer.
+  // Run 293d: staggered lengths so the fringe ends in a few soft points, not a straight bowl edge.
+  const BANG_E = [22, 14, 19, 11, 15, 4, 12, 9, 16, 13, 22]; // over the brows; one strand between the eyes
   for (let i = 0; i < 11; i++, n++) {
-    const a = -58 + i * 11.6 + jit(n) * 3;
-    const mid = Math.abs(a) < 12;
-    const swing = (i % 2 ? -1 : 1) * (6 + 7 * Math.abs(jit(n + 5)));
-    const r = onHead(a * 0.6, 72, 0.026);
-    const m = onHead(a + swing * 0.4, 42, 0.03);
-    const t = onHead(a + swing, mid ? 2 : 14 + Math.abs(a) * 0.15 + jit(n + 2) * 5, 0.012 + Math.abs(a) * 0.0002);
-    spike([r, m, t], mid ? 0.018 : 0.022, 0.3, i % 3 === 1);
+    const a = -50 + i * 10 + jit(n) * 3;
+    const swing = (i % 2 ? -1 : 1) * (4 + 4 * Math.abs(jit(n + 5)));
+    lay(a * 0.5, 74, a + swing, BANG_E[i], 0.02, 0.024, 0.024, 0.3, i % 3 === 1);
   }
   return { shell, locks, hiLocks };
 }
@@ -679,6 +660,7 @@ function HeadPart({ G }: { G: Geos }) {
   const { eyeL, eyeR, browPts, mouth, noseLine } = useFace();
   const hairMat = softHairMat(C.hair, true);
   const hairHiMat = softHairMat(C.hairHi, true);
+  const hairShellMat = softHairMat(C.hair, true, true); // Run 293d: the cap shell is seen from outside (was culled)
   return (
     <group position={[0, HEAD_PIVOT_Y, 0]} scale={HEAD_K}>
       <group position={[0, -HEAD_PIVOT_Y, 0]}>
@@ -708,7 +690,7 @@ function HeadPart({ G }: { G: Geos }) {
         {browPts.map((g, i) => (
           <mesh key={i} geometry={g} material={plain("#4a3020")} />
         ))}
-        <mesh geometry={G.hair.shell} material={hairMat} castShadow />
+        <mesh geometry={G.hair.shell} material={hairShellMat} castShadow />
         {G.hair.locks.map((g, i) => (
           <mesh key={i} geometry={g} material={hairMat} castShadow />
         ))}
@@ -932,7 +914,8 @@ const STOW = (() => {
   const carry = new THREE.Matrix4().compose(V(0, -0.13, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, -Math.PI / 2 + 0.25, 0)), V(0.7, 0.7, 0.7));
   return back.multiply(carry.invert());
 })();
-const HEAVY_POLE = V(-0.8, -0.5, 0.35);
+// Run 293d: elbow out, down and FORWARD (the live pole points back, which drove his shorter forearm into his chest).
+const HEAVY_POLE = V(-0.75, -0.55, -0.4);
 const _grip = V(0, 0, 0);
 const _aim = V(0, 0, 0);
 const _fc = V(0, 0, 0);
@@ -1081,6 +1064,11 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       if (lh) lh.quaternion.slerp(_qI, gw);
       const sh0 = P.arm[0]!.sh;
       la.position.set(sh0.x - P.waist.x, sh0.y - P.waist.y, sh0.z - P.waist.z);
+      // Run 293d: reaching across to a hilt by his right shoulder, the left shoulder rolls FORWARD (protraction) so
+      // the upper arm crosses in front of the chest instead of through it (the white sleeve patches in the
+      // overhead cut were the arm buried in the tunic).
+      la.position.z -= 0.09 * gw;
+      la.position.y -= 0.01 * gw;
       const dd = la.position.distanceTo(_aim);
       const over = dd - (P.la + P.lb) * 0.985;
       if (over > 0) la.position.addScaledVector(_fc.copy(_aim).sub(la.position).normalize(), Math.min(over, 0.07) * gw);
@@ -1107,7 +1095,9 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       const a = J.arm[i]!.current;
       if (c && a) {
         c.position.copy(a.position);
-        c.quaternion.copy(_qI).slerp(a.quaternion, 0.5);
+        // Run 293d: while the left hand is on the hilt the arm is turned far across the chest; the cap follows it
+        // more so the green doesn't poke through the sleeve.
+        c.quaternion.copy(_qI).slerp(a.quaternion, i === 0 ? 0.5 + 0.5 * gw : 0.5);
       }
     }
     const holdR = Boolean(mHand.current?.children.some((c) => c.visible));
