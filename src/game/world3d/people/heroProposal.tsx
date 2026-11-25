@@ -847,14 +847,47 @@ const RIG_TORSO_Y = 0.58;
 const RIG_Y = -0.04 - 0.165 / 1.1;
 /** Gear the live rig carries, moved onto his joints while he is shown: everything in the right fist (sword, bow, ...),
  *  the forearm shield, and the back shield + scabbard (actors.tsx keeps setting their local pose and visibility). */
-export type HeroRigGear = { hand: G3; blade: G3; shieldUp: G3; back: G3[] };
+export type HeroRigGear = { hand: G3; blade: G3; shieldUp: G3; shield: G3; sheath: G3 };
 /** Where each live anchor's origin falls on his body, as offsets from his own joint (proposal units). Tuned in CharLab. */
 const MOUNT = {
   hand: V(0.004, -0.004, 0.0), // live rHand origin ≈ the wrist; the fist hangs below it like his
   fore: V(0, 0.0, 0.0),
   backDz: -0.075, // his back is flatter than the live tunic: bring the scabbard and shield in onto it
   backDy: -0.02,
+  sheath: V(0.085, 0.045, 0.012), // Run 293c: the scabbard sits out beside the back shield (live: hidden under it)
 };
+/** Idle arm-angle correction: the live idle angles the arms out for the wider GLB body; his hang closer to the hips. */
+const ARM_IN = 0.13;
+/** Heavy-cut strike window (heavySword.ts keys: wind-up peaks ~0.3, the cut lands by ~0.6): the left hand rides
+ *  the hilt through it and lets go for the wind-up and follow-through. */
+const smw = (a: number, b: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const GRIP_WIN = [
+  [0.26, 0.36, 0.6, 0.7], // cut 1: takes the hilt as the wind-up tips over, rides the cut down
+  [0.2, 0.3, 0.5, 0.6], // cut 2 (rising backhand): lets go as the blade reaches high right
+  [0.24, 0.34, 0.6, 0.7], // cut 3 (overhead): both hands from the top of the lift through the chop
+] as const;
+const leftGripW = (step: number, u: number) => {
+  const w = GRIP_WIN[Math.max(0, Math.min(2, step))]!;
+  return smw(w[0], w[1], u) * (1 - smw(w[2], w[3], u));
+};
+/** The left arm let go of the hilt: hanging a little out and back, elbow softly bent (torso space). */
+const FREE_ARM = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.15, 0, -0.32));
+const FREE_FORE = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.6, 0, 0));
+const Z_AXIS = V(0, 0, 1);
+const _qc = new THREE.Quaternion();
+const _qI = new THREE.Quaternion();
+const _qa = new THREE.Quaternion();
+const _qf = new THREE.Quaternion();
+/** Forearm shield stowed on the back while the sword is two-handed: actors.tsx keeps writing the forearm-carry local
+ *  pose (pos 0,-0.13,0; rot 0.05,-π/2+0.25,0; scale 0.7), so this mount = back-shield pose × inverse(carry pose). */
+const STOW = (() => {
+  const back = new THREE.Matrix4().compose(V(0.025, 0.205, 0.232), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1, 0, -0.15)), V(0.4, 0.4, 0.4));
+  const carry = new THREE.Matrix4().compose(V(0, -0.13, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, -Math.PI / 2 + 0.25, 0)), V(0.7, 0.7, 0.7));
+  return back.multiply(carry.invert());
+})();
 const HEAVY_POLE = V(-0.8, -0.5, 0.35);
 const _grip = V(0, 0, 0);
 const _aim = V(0, 0, 0);
@@ -885,9 +918,12 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
   const mHand = useRef<THREE.Group>(null);
   const mFore = useRef<THREE.Group>(null);
   const mBack = useRef<THREE.Group>(null);
+  const mSheath = useRef<THREE.Group>(null);
+  const mStow = useRef<THREE.Group>(null);
   // Move the live gear onto his joints while he is shown (and back again after). Checked every frame (cheap), since
   // the live gear may not be attached yet when this mounts, and React may re-attach it on a re-render.
   const moved = useRef(new Map<THREE.Object3D, THREE.Object3D>());
+  const stowShield = useRef(false);
   const mountGear = () => {
     if (!gear) return;
     const move = (o: THREE.Object3D | null | undefined, to: THREE.Object3D | null) => {
@@ -897,8 +933,10 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     };
     const h = gear.hand.current;
     if (h) for (const c of [...h.children]) move(c, mHand.current);
-    move(gear.shieldUp.current, mFore.current);
-    for (const g of gear.back) move(g.current, mBack.current);
+    // Two-handed cuts: the forearm shield goes on his back so it never covers his chest mid-swing.
+    move(gear.shieldUp.current, stowShield.current ? mStow.current : mFore.current);
+    move(gear.shield.current, mBack.current);
+    move(gear.sheath.current, mSheath.current);
   };
   useLayoutEffect(() => {
     const m = moved.current;
@@ -920,6 +958,9 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     fist: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
   };
   useFrame(() => {
+    const qa = live.qaSwing;
+    const heavy = Boolean(live.holding === "sword" && live.blade !== "knife" && ((live.swinging && live.swingKind < 3) || qa));
+    stowShield.current = heavy && !live.shieldUp;
     mountGear();
     const cp = (mine: THREE.Group | null, src: THREE.Group | null | undefined) => {
       if (mine && src) mine.quaternion.copy(src.quaternion);
@@ -943,12 +984,29 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       cp(J.shin[i]!.current, s.current);
       cp(J.boot[i]!.current, b.current);
     }
+    // Idle arm-angle correction (his side only): roll each arm in toward the hip, eased out during two-handed cuts.
+    if (!heavy) {
+      for (let i = 0; i < 2; i++) {
+        const a = J.arm[i]!.current;
+        if (a) a.quaternion.premultiply(_qc.setFromAxisAngle(Z_AXIS, i === 0 ? ARM_IN : -ARM_IN));
+      }
+    }
     // Two-handed heavy sword: the live code IKs ITS left arm onto the hilt; re-solve that for his arm lengths and
-    // shoulders, so his left hand closes on the hilt under his right (same rule as actors.tsx, read only).
-    const qa = live.qaSwing;
-    const heavy = live.holding === "sword" && live.blade !== "knife" && ((live.swinging && live.swingKind < 3) || qa);
+    // shoulders, so his left hand closes on the hilt under his right (same rule as actors.tsx, read only). The grip
+    // weight rises into the strike window and falls after it; outside it his left arm swings free.
     const blade = gear?.blade.current;
-    if (heavy && blade?.visible && J.torso.current && J.arm[0]!.current && J.fore[0]!.current && root.current) {
+    const gw = heavy ? leftGripW(qa ? qa.step : live.swingKind, qa ? qa.t : live.swingU) : 0;
+    const la = J.arm[0]!.current;
+    const lf = J.fore[0]!.current;
+    if (la) {
+      const sh0 = P.arm[0]!.sh;
+      la.position.set(sh0.x - P.waist.x, sh0.y - P.waist.y, sh0.z - P.waist.z);
+    }
+    if (heavy && la && lf) {
+      la.quaternion.copy(FREE_ARM);
+      lf.quaternion.copy(FREE_FORE);
+    }
+    if (heavy && gw > 0.001 && blade?.visible && J.torso.current && la && lf && root.current) {
       root.current.updateMatrixWorld(true);
       _grip.set(0, 0.125, 0);
       blade.localToWorld(_grip);
@@ -957,8 +1015,17 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       // the live rig's wrist rotation.
       _aim.copy(_grip);
       const fist = J.fist[0]!.current;
+      // Reach help on his side: a straight wrist (the fist continues the forearm) and the shoulder blade slides
+      // toward the hilt a little when the shorter arm can't quite get there, as a real reach would.
+      const lh = J.hand[0]!.current;
+      if (lh) lh.quaternion.slerp(_qI, gw);
+      const sh0 = P.arm[0]!.sh;
+      la.position.set(sh0.x - P.waist.x, sh0.y - P.waist.y, sh0.z - P.waist.z);
+      const dd = la.position.distanceTo(_aim);
+      const over = dd - (P.la + P.lb) * 0.985;
+      if (over > 0) la.position.addScaledVector(_fc.copy(_aim).sub(la.position).normalize(), Math.min(over, 0.07) * gw);
       for (let it = 0; it < 4; it++) {
-        solveTwoBone(J.arm[0]!.current, J.fore[0]!.current, _aim, P.la, P.lb, HEAVY_POLE);
+        solveTwoBone(la, lf, _aim, P.la, P.lb, HEAVY_POLE);
         if (!fist) break;
         J.torso.current.updateMatrixWorld(true);
         _fc.copy(FIST_C);
@@ -966,10 +1033,16 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
         J.torso.current.worldToLocal(_fc);
         _aim.add(_grip).sub(_fc);
       }
+      if (gw < 0.999) {
+        _qa.copy(la.quaternion);
+        _qf.copy(lf.quaternion);
+        la.quaternion.copy(FREE_ARM).slerp(_qa, gw);
+        lf.quaternion.copy(FREE_FORE).slerp(_qf, gw);
+      }
     }
     // Fists: the right hand closes whenever it holds something; the left on the hilt or the shield strap.
     const holdR = Boolean(mHand.current?.children.some((c) => c.visible));
-    const holdL = Boolean((heavy && blade?.visible) || gear?.shieldUp.current?.visible);
+    const holdL = heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible);
     for (const [k, on] of [[0, holdL], [1, holdR]] as const) {
       const o = J.open[k]!.current;
       const f = J.fist[k]!.current;
@@ -990,7 +1063,10 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
         <group position={back(P.waist)}>
           <TorsoPart B={B} />
         </group>
-        <group ref={mBack} position={[0, backY + MOUNT.backDy, MOUNT.backDz]} scale={1 / RIG_K} />
+        <group ref={mBack} position={[0, backY + MOUNT.backDy, MOUNT.backDz]} scale={1 / RIG_K}>
+          <group ref={mStow} matrixAutoUpdate={false} matrix={STOW} />
+          <group ref={mSheath} position={[MOUNT.sheath.x, MOUNT.sheath.y, MOUNT.sheath.z]} />
+        </group>
         <group ref={J.head} position={at(P.neck, P.waist)}>
           <group position={back(P.neck)}>
             <HeadPart G={G} />

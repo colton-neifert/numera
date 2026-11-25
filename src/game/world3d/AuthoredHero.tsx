@@ -206,7 +206,7 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
   }, [rig, skinnedMeshes, skinnedRoot, refs]);
 
   // Run 293c: the gear the new hero carries on his own joints (CharLab ?newhero=1 only).
-  const heroGear = useMemo(() => ({ hand: refs.rHand, blade: refs.blade, shieldUp: legacy.shieldUp, back: [legacy.shield, legacy.sheath] }), [refs, legacy]);
+  const heroGear = useMemo(() => ({ hand: refs.rHand, blade: refs.blade, shieldUp: legacy.shieldUp, shield: legacy.shield, sheath: legacy.sheath }), [refs, legacy]);
   return (
     <group ref={refs.standLift}>
       <group ref={refs.root} scale={1.1}>
