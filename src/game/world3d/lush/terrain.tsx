@@ -418,6 +418,7 @@ function groundMaterial(level: number, shared: Shared) {
           // texture no longer smears into vertical streaks down Windcliff and the canyon walls.
           vec2 np = mix(wp, vec2(vLushPos.x + vLushPos.z, vLushPos.y * 1.4), smoothstep(0.5, 0.85, vLushSteep));
           float fine = lushNoise(np * 2.3) * 0.6 + lushNoise(np * 7.1) * 0.4;
+          fine = mix(fine, 0.5, smoothstep(0.5, 0.85, vLushSteep) * 0.6); // calmer grain on cliffs (no chevrons)
           float broad = lushNoise(np * 0.23);
           diffuseColor.rgb *= 0.86 + fine * 0.2 + broad * 0.1;
           {
