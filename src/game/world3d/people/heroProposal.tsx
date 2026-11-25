@@ -5,7 +5,6 @@ import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
 import { solveTwoBone } from "../heavySword";
 import { live } from "../live";
-import { softHairMat } from "./softHair";
 
 /**
  * Run 292 HERO_PROPOSAL (Payton: painterly-real, CharLab only, NOT in the game): a teen adventurer sculpted from
@@ -100,6 +99,36 @@ const skinMat = (vc = false) =>
   mat(`s${vc}`, () => patch(new THREE.MeshLambertMaterial({ color: C.skin, vertexColors: vc }), "pro-skin", new THREE.Color(C.skin).lerp(new THREE.Color("#d8452e"), 0.5)));
 const plain = (c: string, shiny = false) =>
   mat(`p${c}${shiny}`, () => (shiny ? new THREE.MeshPhongMaterial({ color: c, shininess: 80, specular: "#ffffff" }) : new THREE.MeshLambertMaterial({ color: c })));
+
+/** Run 294: smooth painted hair — no strand map, no bump — with a soft sheen band. */
+const hairPaint = (c: string, double = false) =>
+  mat(`hp${c}${double ? 1 : 0}`, () => {
+    const m = new THREE.MeshLambertMaterial({ color: c, side: double ? THREE.DoubleSide : THREE.FrontSide });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uHrSun = { value: atmo.sunDir };
+      sh.uniforms.uHrSunCol = { value: atmo.sunColor };
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform vec3 uHrSun; uniform vec3 uHrSunCol;")
+        .replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+        {
+          vec3 hN = normalize(normal);
+          vec3 hV = normalize(vViewPosition);
+          vec3 hL = normalize((viewMatrix * vec4(uHrSun, 0.0)).xyz);
+          vec3 hH = normalize(hL + hV);
+          float ndh = max(dot(hN, hH), 0.0);
+          float sheen = smoothstep(0.72, 0.98, ndh) * (1.0 - smoothstep(0.98, 1.0, ndh) * 0.5);
+          totalEmissiveRadiance += uHrSunCol * diffuseColor.rgb * sheen * 0.55;
+          float fr = pow(1.0 - max(dot(hN, hV), 0.0), 2.4);
+          totalEmissiveRadiance += (uHrSunCol * 0.5 + diffuseColor.rgb * 0.5) * fr * 0.35 * smoothstep(-0.3, 0.7, dot(hN, hL));
+          totalEmissiveRadiance += diffuseColor.rgb * 0.05;
+        }`,
+        );
+    };
+    m.customProgramCacheKey = () => "pro-hair-paint-294";
+    return m;
+  });
 
 /* ---------------------------------------------------------------- geometry helpers */
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -348,7 +377,7 @@ function eyeParts() {
 
 /* ---------------------------------------------------------------- hair */
 function hairGeos() {
-  // Shell over the skull from a hairline to the crown, thick on top, with swept lock ridges.
+  // Shell over the skull from a hairline to the crown, thick on top. Run 294: smooth painted surface (no ridges).
   const cols = 48, rows = 14;
   const pos: number[] = [];
   const uv: number[] = [];
@@ -370,15 +399,14 @@ function hairGeos() {
       const d = dir(a, e);
       const p = headPoint(d);
       const out = p.clone().sub(HEAD_C).normalize();
-      const sweepA = (a + e * 0.5) * D * 11;
       // The fringe (front) keeps a thick rolled edge so it reads as bangs lying over the forehead.
       const fr = gs((a * a) / 1800);
       // Run 293d (Payton: "hair is way too crazy"): a closer cap; the locks lie on it rather than standing off it.
-      // Run 293f: smooth (no ridges) and thinner toward the crown, where ridges cut the lock roots into shards.
-      const thick = 0.005 + fr * 0.008 * (1 - v) + 0.016 * sm(0, 0.35, v) * (1 + 0.25 * Math.cos(sweepA) * sm(0.1, 0.5, v) * (1 - sm(0.6, 0.85, v))) * (1 + 0.25 * sm(40, 85, e)) * (1 - 0.55 * sm(66, 86, e));
+      // Run 293f: thinner toward the crown. Run 294: drop the leftover high-frequency thickness ripple (those thin dark grooves).
+      const thick = 0.005 + fr * 0.008 * (1 - v) + 0.016 * sm(0, 0.35, v) * (1 + 0.25 * sm(40, 85, e)) * (1 - 0.55 * sm(66, 86, e));
       p.addScaledVector(out, thick);
       pos.push(p.x, p.y, p.z);
-      uv.push((i / cols) * 7, v * 1.3);
+      uv.push(i / cols, v);
     }
   }
   const W = cols + 1;
@@ -415,8 +443,9 @@ function hairGeos() {
   // slightly jagged cap a little bigger than the skull. Bangs fall over the forehead; locks cover the tops of the
   // ears; nothing sticks out sideways or straight up. No split wisps.
   // rootIn (Run 293f): the lock starts as a fine point, for locks whose roots meet others (no blunt root ends).
+  // Run 294 (Payton: "all those lines look weird"): a smooth tube, no 3-lobe radius ripples, more sides so shading stays soft.
   const lock = (pts: THREE.Vector3[], r0: number, flat = 0.38, hi = false, rootIn = false) =>
-    (hi ? hiLocks : locks).push(sweep(pts, (t, th) => r0 * (rootIn ? sm(0, 0.3, t) : 1) * (1 - 0.9 * Math.pow(t, 1.4)) * (1 + 0.1 * Math.cos(th * 3)) + (rootIn ? 0.0006 : 0), { segs: 14, n: 9, flat, capEnd: true, capStart: !rootIn }));
+    (hi ? hiLocks : locks).push(sweep(pts, (t) => r0 * (rootIn ? sm(0, 0.3, t) : 1) * (1 - 0.9 * Math.pow(t, 1.4)) + (rootIn ? 0.0006 : 0), { segs: 14, n: 16, flat, capEnd: true, capStart: !rootIn }));
   // A lock that follows the skull from (a0,e0) to (a1,e1), lifting from l0 to l1 off it, bowed outward in the middle.
   const lay = (a0: number, e0: number, a1: number, e1: number, l0: number, l1: number, r0: number, flat: number, hi: boolean, rootIn = false) => {
     const pts = [0, 0.33, 0.66, 1].map((u) => onHead(a0 + (a1 - a0) * u, e0 + (e1 - e0) * u, l0 + (l1 - l0) * u + 0.006 * Math.sin(Math.PI * u)));
@@ -433,7 +462,7 @@ function hairGeos() {
     // instead of a cluster of half-buried shards.
     const e1 = 50 + jit(n + 1) * 5, l1 = 0.024 + 0.005 * Math.abs(jit(n + 2));
     const pts = [0, 0.33, 0.66, 1].map((u) => onHead(a * 0.15 + (a + 10 - a * 0.15) * u, 87 + (e1 - 87) * u, 0.02 + (l1 - 0.02) * u + 0.006 * Math.sin(Math.PI * u)));
-    (i % 2 === 1 ? hiLocks : locks).push(sweep(pts, (t, th) => 0.03 * sm(0, 0.3, t) * (1 - 0.9 * Math.pow(t, 1.4)) * (1 + 0.1 * Math.cos(th * 3)) + 0.0006, { segs: 14, n: 9, flat: 0.36, capEnd: true, capStart: false }));
+    (i % 2 === 1 ? hiLocks : locks).push(sweep(pts, (t) => 0.03 * sm(0, 0.3, t) * (1 - 0.9 * Math.pow(t, 1.4)) + 0.0006, { segs: 14, n: 16, flat: 0.36, capEnd: true, capStart: false }));
   }
   // Outer layer: from mid-head down to the hairline, tips lifting a touch (the jagged edge of his silhouette).
   for (let i = 0; i < 18; i++, n++) {
@@ -486,7 +515,7 @@ function hairGeos() {
     });
     const upN = onHead(a, e, 0).sub(HEAD_C).normalize();
     const R = r0 * 0.85;
-    (k % 3 === 0 ? hiLocks : locks).push(sweep(pts, (t, th) => R * (0.25 + 0.75 * sm(0, 0.25, t)) * Math.pow(1 - Math.pow(t, 1.5), 0.9) * (1 + 0.06 * Math.cos(th * 2)) + 0.0006, { segs: 18, n: 12, flat: 0.82, capEnd: true, capStart: true, up: upN }));
+    (k % 3 === 0 ? hiLocks : locks).push(sweep(pts, (t) => R * (0.25 + 0.75 * sm(0, 0.25, t)) * Math.pow(1 - Math.pow(t, 1.5), 0.9) + 0.0006, { segs: 18, n: 16, flat: 0.82, capEnd: true, capStart: true, up: upN }));
   });
   // Run 293f: small jagged points along the sides and the lower edge (his picture's ragged hem): short, rounded
   // locks that end in a little outward flick below the hairline.
@@ -701,9 +730,9 @@ function useFace() {
 /** Head, face and hair (proposal space), grown about the chin. */
 function HeadPart({ G }: { G: Geos }) {
   const { eyeL, eyeR, browPts, mouth, noseLine } = useFace();
-  const hairMat = softHairMat(C.hair, true);
-  const hairHiMat = softHairMat(C.hairHi, true);
-  const hairShellMat = softHairMat(C.hair, true, true); // Run 293d: the cap shell is seen from outside (was culled)
+  const hairMat = hairPaint(C.hair);
+  const hairHiMat = hairPaint(C.hairHi);
+  const hairShellMat = hairPaint(C.hair, true); // Run 293d: the cap shell is seen from outside (was culled)
   return (
     <group position={[0, HEAD_PIVOT_Y, 0]} scale={HEAD_K}>
       <group position={[0, -HEAD_PIVOT_Y, 0]}>
