@@ -70,7 +70,7 @@ export function MossPatches() {
 
 function MossInst({ color, list, geo }: { color: number; list: Patch[]; geo: THREE.BufferGeometry }) {
   const { mesh, mat } = useMemo(() => {
-    const mat = new THREE.MeshLambertMaterial({ color, flatShading: true });
+    const mat = new THREE.MeshLambertMaterial({ color, flatShading: false });
     const im = new THREE.InstancedMesh(geo, mat, list.length);
     const o = new THREE.Object3D();
     for (let i = 0; i < list.length; i++) {

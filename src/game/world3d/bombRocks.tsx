@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { rockGeo } from "./rockMat";
+import { rockGeo, rockSolidMaterial } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, ROCKS, GROTTO_ROCKS, blownRocks, rockKey, rockGone, rockRadius, type RockSpot } from "./field";
@@ -552,15 +552,16 @@ export function BombRocks() {
         const y = heightAt(r.x, r.z);
         const h = SECRET_INDEX.get(rockKey(r.x, r.z));
         const tell = h === undefined ? -1 : holeTell(h);
-        // Plain rocks: plain grey, no seams. A hiding rock shows one tell.
-        const tint = tell === 1 ? "#9c8462" : i % 3 === 0 ? "#9a948a" : i % 3 === 1 ? "#8c8576" : "#7e7b72";
+        // Look pass (Payton field shot): noise-chiselled boulders, not a 12-face dodecahedron. Warm/cool grey
+        // variants, a darker seated base, moss from the rock shader + existing patches. Tells stay readable.
+        const tints = ["#9a9388", "#8e8778", "#7c7d78", "#948a7c", "#848880", "#8a8076"];
+        const tint = tell === 1 ? "#9c8462" : tints[i % tints.length]!;
+        const geo = rockGeo(1, i % 6);
+        const mat = rockSolidMaterial(tint, 0.14, 1.05);
         return (
           <group key={rockKey(r.x, r.z)}>
-            <group position={[r.x, y + 0.28 * r.s, r.z]} rotation={[0.12, r.r, 0.06]} scale={[r.s, r.s * 0.78, r.s * 0.92]}>
-              <mesh castShadow={r.s > 1}>
-                <dodecahedronGeometry args={[0.72, 0]} />
-                {lamb(tint)}
-              </mesh>
+            <group position={[r.x, y + 0.18 * r.s, r.z]} rotation={[0.08, r.r, 0.04]} scale={[r.s * 0.78, r.s * 0.72, r.s * 0.84]}>
+              <mesh geometry={geo} material={mat} castShadow={r.s > 1} receiveShadow />
               {tell === 0 && (
                 <>
                   <RockCrack r={0.7} tilt={r.k * 2.4} w={0.075} />
@@ -568,18 +569,12 @@ export function BombRocks() {
                 </>
               )}
               {tell === 1 && (
-                <mesh position={[0, 0.42, 0]} scale={[0.7, 0.25, 0.7]}>
-                  <dodecahedronGeometry args={[0.6, 0]} />
-                  {lamb("#6f7a3e")}
-                </mesh>
+                <mesh geometry={rockGeo(1, 4)} material={rockSolidMaterial("#5a6a32", 0.22, 0.5)} position={[0, 0.48, 0]} rotation={[0.15, r.r, 0.1]} scale={[0.42, 0.12, 0.38]} />
               )}
               {[0, 1, 2].map((j) => {
                 const a = r.k * 5.1 + j * 2.2;
                 return (
-                  <mesh key={j} position={[Math.cos(a) * 0.86, -0.3, Math.sin(a) * 0.86]} rotation={[a, a * 0.7, 0]} scale={0.07 + j * 0.02}>
-                    <dodecahedronGeometry args={[1, 0]} />
-                    {lamb(tint)}
-                  </mesh>
+                  <mesh key={j} geometry={rockGeo(1, (i + j + 2) % 6)} material={mat} position={[Math.cos(a) * 0.95, -0.34, Math.sin(a) * 0.95]} rotation={[a, a * 0.7, 0]} scale={0.08 + j * 0.025} />
                 );
               })}
             </group>

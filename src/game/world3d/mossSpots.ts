@@ -26,9 +26,8 @@ export function buildPatches(): Patch[] {
     if (rockGone(r.x, r.z)) continue;
     const rad = rockRadius(r.s);
     if (rad < 0.85) continue;
-    // Run 205: the boulder is a 0.72 dodecahedron scaled (s, 0.78s, 0.92s) and centred 0.28s up (bombRocks.tsx), so its flat top
-    // sits at ~0.72s. The old 0.34s put every top patch inside the stone (only a green sliver showed through).
-    const topY = heightAt(r.x, r.z) + r.s * 0.72;
+    // Look pass field rocks: rockGeo seated ~0.18s up, top lands near 0.70s–0.80s. Keep the cap just on the crown.
+    const topY = heightAt(r.x, r.z) + r.s * 0.7;
     const nt = 2 + Math.floor(rnd() * 2);
     for (let i = 0; i < nt; i++) {
       const a = rnd() * Math.PI * 2;
