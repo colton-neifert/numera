@@ -53,7 +53,7 @@ function gorgeCarve(x: number, z: number) {
   for (const [pts, half] of TUBES) d = Math.min(d, pathDist(x, z, pts) - half);
   // Pass 6: narrower slot gorges (full height 13 m out from the tube edge, was 26), so from afar the range reads as
   // one ridge rather than chunks with sky between them.
-  const u = Math.max(0, Math.min(1, (d - 1.5) / 11.5));
+  const u = Math.max(0, Math.min(1, ISLAND_ON ? (d - 1) / 7 : (d - 1.5) / 11.5)); // island: tighter slots
   return u * u * (3 - 2 * u);
 }
 
@@ -92,7 +92,11 @@ function rangeGeo() {
       if (ISLAND_ON) {
         // Pass 6 (island): rolling massifs (smooth noise) with smaller jitter, instead of a per-column sawtooth.
         const roll = vnoise(x * 0.012 + 7.7, 2.3) * 0.7 + vnoise(x * 0.031 - 1.1, 5.9) * 0.3;
-        return Math.max(54, base + 30) + (roll - 0.4) * 46 + (hash2(ix, 3) - 0.5) * 9;
+        const top = Math.max(54, base + 30) + (roll - 0.4) * 46 + (hash2(ix, 3) - 0.5) * 9;
+        // the two ends shoulder down into the foothills instead of stopping as a sheer cut
+        const u = Math.min(1, Math.max(0, Math.min(x - RANGE_X0, RANGE_X1 - x) / 60));
+        const e = 0.4 + 0.6 * u * u * (3 - 2 * u);
+        return base + (top - base) * e;
       }
       const top = Math.max(54, base + 30) + (hash2(ix, 3) - 0.35) * 26 + (ix % 3 === 0 ? 8 : 0);
       return top;
