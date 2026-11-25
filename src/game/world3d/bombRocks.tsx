@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import { rockGeo, rockSolidMaterial } from "./rockMat";
+import { rockGeo, fieldRockMaterial } from "./rockMat";
+import { grassClumpGeo } from "./grassClump";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, ROCKS, GROTTO_ROCKS, blownRocks, rockKey, rockGone, rockRadius, type RockSpot } from "./field";
@@ -552,12 +553,15 @@ export function BombRocks() {
         const y = heightAt(r.x, r.z);
         const h = SECRET_INDEX.get(rockKey(r.x, r.z));
         const tell = h === undefined ? -1 : holeTell(h);
-        // Look pass (Payton field shot): noise-chiselled boulders, not a 12-face dodecahedron. Warm/cool grey
-        // variants, a darker seated base, moss from the rock shader + existing patches. Tells stay readable.
-        const tints = ["#9a9388", "#8e8778", "#7c7d78", "#948a7c", "#848880", "#8a8076"];
+        // Look pass run301: grey-brown boulder-scale stone (not the cliff shader's green turf wash).
+        // Tells stay readable. Dirt clods and grass tufts sell the seated base. Collision is unchanged.
+        const tints = ["#8e8778", "#94897c", "#7a746c", "#9a8f80", "#837c70", "#8a8074"];
         const tint = tell === 1 ? "#9c8462" : tints[i % tints.length]!;
         const geo = rockGeo(1, i % 6);
-        const mat = rockSolidMaterial(tint, 0.14, 1.05);
+        const mat = fieldRockMaterial(tint);
+        const rad = rockRadius(r.s);
+        const tuftGeo = grassClumpGeo();
+        const dirtMat = fieldRockMaterial("#5c4e3a");
         return (
           <group key={rockKey(r.x, r.z)}>
             <group position={[r.x, y + 0.18 * r.s, r.z]} rotation={[0.08, r.r, 0.04]} scale={[r.s * 0.78, r.s * 0.72, r.s * 0.84]}>
@@ -569,7 +573,7 @@ export function BombRocks() {
                 </>
               )}
               {tell === 1 && (
-                <mesh geometry={rockGeo(1, 4)} material={rockSolidMaterial("#5a6a32", 0.22, 0.5)} position={[0, 0.48, 0]} rotation={[0.15, r.r, 0.1]} scale={[0.42, 0.12, 0.38]} />
+                <mesh geometry={rockGeo(1, 4)} material={fieldRockMaterial("#6a5a3e")} position={[0, 0.48, 0]} rotation={[0.15, r.r, 0.1]} scale={[0.42, 0.12, 0.38]} />
               )}
               {[0, 1, 2].map((j) => {
                 const a = r.k * 5.1 + j * 2.2;
@@ -578,6 +582,16 @@ export function BombRocks() {
                 );
               })}
             </group>
+            <mesh geometry={rockGeo(1, (i + 3) % 6)} material={dirtMat} position={[r.x, y + 0.03, r.z]} rotation={[0.04, r.r, 0.02]} scale={[rad * 1.22, 0.08, rad * 1.12]} receiveShadow />
+            {[0, 1, 2, 3].map((j) => {
+              const a = r.k * 4.3 + j * 1.65;
+              const d = rad * (1.02 + (j % 2) * 0.16);
+              return (
+                <mesh key={`t${j}`} geometry={tuftGeo} position={[r.x + Math.cos(a) * d, y + 0.015, r.z + Math.sin(a) * d]} rotation={[0, a, 0]} scale={0.9 + (j % 3) * 0.18}>
+                  {lamb("#4a7a32")}
+                </mesh>
+              );
+            })}
             {tell === 2 &&
               Array.from({ length: 8 }, (_, j) => {
                 const a = j * 0.785 + r.r;

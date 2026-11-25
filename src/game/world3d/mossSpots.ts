@@ -1,5 +1,5 @@
 // Moss placement (pure data, no React) so scripts/moss-audit.mjs can check it in plain node.
-import { heightAt, ROCKS, rockGone, rockRadius, treeSolids, pondU } from "./field";
+import { heightAt, treeSolids, pondU } from "./field";
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, ellipseR } from "./ridgeData";
 
 export type Patch = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; ci: number; fuzz: boolean };
@@ -19,38 +19,8 @@ export function buildPatches(): Patch[] {
       fuzz: p.fuzz ?? (thick && rnd() > 0.28),
     });
   };
-  // Cap boulder moss — densest visual win, iPad-safe
-  let nRock = 0;
-  for (const r of ROCKS) {
-    if (nRock > 280) break;
-    if (rockGone(r.x, r.z)) continue;
-    const rad = rockRadius(r.s);
-    if (rad < 0.85) continue;
-    // Look pass field rocks: rockGeo seated ~0.18s up, top lands near 0.70s–0.80s. Keep the cap just on the crown.
-    const topY = heightAt(r.x, r.z) + r.s * 0.7;
-    const nt = 2 + Math.floor(rnd() * 2);
-    for (let i = 0; i < nt; i++) {
-      const a = rnd() * Math.PI * 2;
-      const d = rnd() * rad * 0.35;
-      push({
-        x: r.x + Math.cos(a) * d, y: topY + 0.02, z: r.z + Math.sin(a) * d,
-        // Run 205: sized to the stone (a top face is ~0.4s across) so it reads as a moss cap, not a speck.
-        sx: r.s * (0.3 + rnd() * 0.22), sy: 0.1 + rnd() * 0.08, sz: r.s * (0.26 + rnd() * 0.2), ry: rnd() * 6,
-      });
-      nRock++;
-    }
-    if (rnd() > 0.45) {
-      const a = -Math.PI / 2 + (rnd() - 0.5) * 0.9;
-      push({
-        x: r.x + Math.cos(a) * rad * 0.98, // at the stone's foot, on the shady (north) side
-        y: heightAt(r.x, r.z) + 0.03 + rnd() * 0.12,
-        z: r.z + Math.sin(a) * rad * 0.98,
-        sx: r.s * (0.3 + rnd() * 0.25), sy: 0.1 + rnd() * 0.08, sz: r.s * (0.22 + rnd() * 0.2),
-        ry: a + Math.PI / 2,
-      });
-      nRock++;
-    }
-  }
+  // Look pass run301: field boulders carry a thin shader moss on the stone itself. The old
+  // cap discs and tall stick-fuzz sat like pads on the crown, so they are no longer placed here.
   let nTree = 0;
   for (const list of treeSolids.values()) {
     for (const tr of list) {

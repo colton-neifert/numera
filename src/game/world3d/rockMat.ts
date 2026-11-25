@@ -360,6 +360,75 @@ export function rockSolidMaterial(color = "#8a7252", scale = 0.08, strength = 1.
   return m;
 }
 
+const fieldCache = new Map<string, THREE.MeshLambertMaterial>();
+/**
+ * Field boulders only. The shared cliff shader uses a ~10 m cell size and a high-quality
+ * foot turf mix, which turns a 1–2 m rock into a soft green blob. This one is grey-brown
+ * stone at boulder scale: grain, cracks, chips, darker crevices, lighter tops, lichen
+ * flecks, and a thin mixed-green moss on up-facing faces (no turf wash, no pad mesh).
+ */
+const FIELD_ROCK_BODY = /* glsl */ `
+{
+  vec3 N = normalize(vRockN);
+  vec3 w = abs(N); w = pow(w, vec3(4.0)); w /= (w.x + w.y + w.z + 1e-4);
+  vec3 p = vRockW * 1.85;
+  float g1 = dot(texture2D(uRockTex, p.zy).rgb * w.x + texture2D(uRockTex, p.xz).rgb * w.y + texture2D(uRockTex, p.xy).rgb * w.z, vec3(0.333));
+  vec3 c = rkCell(vRockW * vec3(0.95, 1.35, 0.95) + 2.1);
+  float edge = c.y - c.x;
+  // Only some joints open into cracks; the rest stay as a soft crevice so the rock is not a cracked mud ball.
+  float gate = smoothstep(0.64, 0.9, rkN(vRockW.xy * 0.85 + vRockW.zx * 0.7));
+  float crack = (1.0 - smoothstep(0.008, 0.048 + fwidth(edge) * 1.2, edge)) * gate;
+  float joint = 1.0 - smoothstep(0.0, 0.09 + fwidth(edge) * 2.0, edge);
+  vec3 c2 = rkCell(vRockW * 2.6 + 8.4);
+  float chip = (1.0 - smoothstep(0.012, 0.055 + fwidth(c2.y - c2.x), c2.y - c2.x)) * smoothstep(0.7, 0.92, rkN(vRockW.xz * 2.2 + 4.0));
+  // Grey-brown stone, never a green wash. Each fracture face keeps its own warm/cool tone.
+  vec3 stone = mix(vec3(0.70, 0.66, 0.58), vec3(0.92, 0.86, 0.74), fract(c.z * 3.1));
+  stone = mix(stone, vec3(0.58, 0.56, 0.52), step(0.78, fract(c.z * 5.7)) * 0.55);
+  stone *= 0.82 + g1 * 0.32;
+  float up = smoothstep(0.15, 0.95, N.y);
+  // Darker sides and a seated base; lighter top faces catch the sky.
+  stone *= mix(0.74, 1.16, up);
+  stone += vec3(0.05, 0.055, 0.07) * pow(up, 2.0);
+  stone *= mix(1.0, 0.86, joint);
+  stone *= mix(1.0, 0.45, crack);
+  stone *= mix(1.0, 0.7, chip * (1.0 - crack));
+  // Pale lichen flecks, not a green veil.
+  float lich = smoothstep(0.86, 0.96, rkN(vRockW.xz * 7.6 + vRockW.y * 3.2));
+  stone = mix(stone, vec3(0.62, 0.63, 0.48), lich * 0.45 * (0.35 + up * 0.65));
+  // Thin conforming moss on tops: mixed greens, yellow and dark spots, soft edges. Keep it a veil, not a stain.
+  float top = smoothstep(0.62, 0.95, N.y);
+  float mossMask = top * smoothstep(0.58, 0.86, rkN(vRockW.xz * 1.9) * 0.6 + rkN(vRockW.xz * 5.2) * 0.4);
+  mossMask *= 0.32;
+  vec3 mossC = mix(vec3(0.30, 0.38, 0.18), vec3(0.42, 0.46, 0.20), rkN(vRockW.xz * 8.2));
+  mossC = mix(mossC, vec3(0.20, 0.26, 0.12), smoothstep(0.74, 0.94, rkN(vRockW.xz * 11.0 + 3.0)));
+  mossC = mix(mossC, vec3(0.48, 0.50, 0.24), smoothstep(0.8, 0.96, rkN(vRockW.xz * 9.0 - 2.0)) * 0.4);
+  diffuseColor.rgb *= stone;
+  diffuseColor.rgb = mix(diffuseColor.rgb, mossC * (0.88 + g1 * 0.18), mossMask);
+}
+`;
+
+export function fieldRockMaterial(color = "#8a8478") {
+  const k = `field:${color}`;
+  const hit = fieldCache.get(k);
+  if (hit) return hit;
+  const m = new THREE.MeshLambertMaterial({ color });
+  const tex = rockGrainTex();
+  m.customProgramCacheKey = () => `field-rock-${k}`;
+  const fill = shadeFillPatch(0.16);
+  m.onBeforeCompile = (sh) => {
+    fill(sh);
+    sh.uniforms.uRockTex = { value: tex };
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vRockW; varying vec3 vRockN;")
+      .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRockN = normalize(mat3(modelMatrix) * objectNormal);");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; varying vec3 vRockW; varying vec3 vRockN;\n" + ROCK_HEAD)
+      .replace("#include <color_fragment>", "#include <color_fragment>\n" + FIELD_ROCK_BODY);
+  };
+  fieldCache.set(k, m);
+  return m;
+}
+
 const rockCache = new Map<string, THREE.BufferGeometry>();
 /**
  * Run 158 BRIEF19_ROCKS: a natural boulder to replace the 12-face dodecahedron "rock" everywhere. A subdivided
