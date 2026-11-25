@@ -426,10 +426,17 @@ function HighCountry() {
           {lamb("#8a9488")}
         </mesh>
       )}
-      <mesh position={[20, heightAt(20, 390) + 1.1, 390]} castShadow>
-        <boxGeometry args={[1.1, 2.2, 1.1]} />
-        {lamb("#9aa0a4", { kind: "stone" })}
-      </mesh>
+      {/* Pass 6: a stacked-stone cairn (was a grey box) */}
+      {[
+        [0, 0.3, 0, 0.62, 0.55, 0.58, 1],
+        [0.05, 0.85, 0.02, 0.5, 0.45, 0.46, 3],
+        [-0.03, 1.32, 0, 0.4, 0.38, 0.38, 5],
+        [0.02, 1.72, 0.03, 0.3, 0.3, 0.28, 2],
+      ].map(([x, yy, z, sx, sy, sz, v], k) => (
+        <mesh key={`cn${k}`} geometry={rockGeo(1, v)} position={[20 + x!, heightAt(20, 390) + yy!, 390 + z!]} rotation={[0, k * 1.3, 0]} scale={[sx!, sy!, sz!]} castShadow>
+          {lamb(k % 2 ? "#9aa0a4" : "#8a8e8c", { kind: "stone" })}
+        </mesh>
+      ))}
       {/* Pass 6: a little shepherd's cottage (Market house kit) instead of a box with a slab lid */}
       <group position={[55, (ISLAND_ON ? heightAt(55, 360) : y) - 0.1, 360]} rotation={[0, Math.PI, 0]} scale={0.55}>
         <TownHouse w={5.2} d={4.2} h={4.4} i={4} plaster="#d8d0c0" />
@@ -438,14 +445,33 @@ function HighCountry() {
         <LushTree key={i} kind="pine" variant={i + 1} scale={0.45 + i * 0.08} rotation={[0, i * 2.1, 0]} position={[10 + i * 8, heightAt(10 + i * 8, 410) - 0.1, 410]} />
       ))}
       <group ref={goat}>
-        <mesh position={[0, 0.55, 0]} castShadow>
-          <boxGeometry args={[0.45, 0.4, 0.8]} />
+        {/* Pass 6: a goat from tapered round forms (was two boxes): barrel body, neck, head, horns, legs */}
+        <mesh position={[0, 0.58, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.2, 0.22, 0.78, 10]} />
           {lamb("#d8d4cc")}
         </mesh>
-        <mesh position={[0, 0.85, -0.35]}>
-          <boxGeometry args={[0.22, 0.22, 0.22]} />
+        <mesh position={[0, 0.78, -0.42]} rotation={[0.7, 0, 0]}>
+          <cylinderGeometry args={[0.08, 0.11, 0.3, 8]} />
+          {lamb("#d8d4cc")}
+        </mesh>
+        <mesh position={[0, 0.9, -0.55]} rotation={[1.2, 0, 0]}>
+          <cylinderGeometry args={[0.06, 0.1, 0.24, 8]} />
           {lamb("#eeeae2")}
         </mesh>
+        {[-1, 1].map((sx) => (
+          <mesh key={`h${sx}`} position={[sx * 0.05, 1.02, -0.5]} rotation={[-0.6, 0, sx * 0.25]}>
+            <coneGeometry args={[0.025, 0.18, 5]} />
+            {lamb("#6a6050")}
+          </mesh>
+        ))}
+        {[-1, 1].flatMap((sx) =>
+          [-0.28, 0.28].map((lz) => (
+            <mesh key={`l${sx}${lz}`} position={[sx * 0.12, 0.2, lz]}>
+              <cylinderGeometry args={[0.03, 0.025, 0.42, 6]} />
+              {lamb("#c8c2b6")}
+            </mesh>
+          )),
+        )}
       </group>
     </group>
   );
