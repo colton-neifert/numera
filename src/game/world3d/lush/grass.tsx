@@ -119,15 +119,15 @@ function flowerGeo() {
     uv.push(part, t);
     return pos.length / 3 - 1;
   };
-  // stem (crossed quads), part = 0
+  // stem (crossed quads), part = 0 — a clearly green stalk, not a hair-thin black stick
   for (const yaw of [0, Math.PI / 2]) {
-    const c = Math.cos(yaw) * 0.011;
-    const s = Math.sin(yaw) * 0.011;
+    const c = Math.cos(yaw) * 0.028;
+    const s = Math.sin(yaw) * 0.028;
     const b = pos.length / 3;
     push(-c, 0, -s, 0, 0);
     push(c, 0, s, 0, 0);
-    push(-c * 0.55, h, -s * 0.55, 0, 0.92);
-    push(c * 0.55, h, s * 0.55, 0, 0.92);
+    push(-c * 0.6, h, -s * 0.6, 0, 0.92);
+    push(c * 0.6, h, s * 0.6, 0, 0.92);
     idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
   }
   for (const [yaw, len] of [[0.7, 0.055], [3.5, 0.048]] as const) {
@@ -148,10 +148,10 @@ function flowerGeo() {
     const a = disc.attributes.position as THREE.BufferAttribute;
     for (let k = 0; k < a.count; k++) {
       const y = a.getY(k);
-      a.setZ(k, a.getZ(k) + y * y * 10);
+      a.setZ(k, a.getZ(k) + y * y * 16);
     }
     disc.translate(0, 0.042, 0);
-    disc.rotateX(-Math.PI / 2 + 0.72);
+    disc.rotateX(-Math.PI / 2 + 0.92);
     disc.rotateY(yaw);
     disc.translate(0, h + 0.012, 0);
     const base = pos.length / 3;
@@ -279,7 +279,9 @@ function grassMaterial(t: Tier, u: Uniforms) {
           vec3 heart = vLushRnd < 0.5 ? vec3(1.0, 0.8, 0.2) : vec3(0.85, 0.5, 0.12);
           // Soft base-to-tip wash on the petal so it does not read as a flat paper cutout.
           petal *= mix(0.82, 1.08, clamp(vLushH, 0.0, 1.0));
-          lushCol = vLushPart < 0.5 ? mix(vLushRoot * 0.8, vLushRoot * 1.5, vLushH) : (vLushPart < 1.5 ? petal : heart);
+          // Stems stay mid-green in shade (vLushRoot * 0.8 was going black on thin stalks).
+          vec3 stem = mix(vec3(0.32, 0.62, 0.18), vec3(0.46, 0.78, 0.24), clamp(vLushH, 0.0, 1.0));
+          lushCol = vLushPart < 0.5 ? stem : (vLushPart < 1.5 ? petal : heart);
         #endif
         diffuseColor.rgb = lushCol;
         ${NIGHT_DESAT_GLSL}

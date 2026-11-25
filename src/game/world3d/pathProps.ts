@@ -16,9 +16,9 @@ export function flowerHeadGeo() {
     p.scale(0.6, 1, 1);
     // cup the petal and stand it up in a bowl so it does not read as a flat paper pinwheel
     const a = p.attributes.position as THREE.BufferAttribute;
-    for (let k = 0; k < a.count; k++) a.setZ(k, a.getZ(k) + a.getY(k) * a.getY(k) * 11);
+    for (let k = 0; k < a.count; k++) a.setZ(k, a.getZ(k) + a.getY(k) * a.getY(k) * 16);
     p.translate(0, 0.048, 0);
-    p.rotateX(-Math.PI / 2 + 0.78);
+    p.rotateX(-Math.PI / 2 + 0.92);
     p.rotateY((i / 5) * Math.PI * 2);
     parts.push(p.toNonIndexed());
   }

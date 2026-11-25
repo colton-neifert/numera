@@ -183,7 +183,7 @@ function useLayout() {
   }, []);
 }
 
-export function Instanced({ geo, list, color, basic, cast, lift = 0 }: { geo: THREE.BufferGeometry; list: Inst[]; color: string; basic?: boolean; cast?: boolean; lift?: number }) {
+export function Instanced({ geo, list, color, basic, cast, receive, lift = 0 }: { geo: THREE.BufferGeometry; list: Inst[]; color: string; basic?: boolean; cast?: boolean; receive?: boolean; lift?: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const mat = useMemo(() => (basic ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color })), [basic, color]);
   useEffect(() => () => mat.dispose(), [mat]);
@@ -208,7 +208,7 @@ export function Instanced({ geo, list, color, basic, cast, lift = 0 }: { geo: TH
     m.computeBoundingSphere();
   }, [list, lift, mat]);
   if (!list.length) return null;
-  return <instancedMesh ref={ref} args={[geo, mat, list.length]} castShadow={cast} receiveShadow={!basic} />;
+  return <instancedMesh ref={ref} args={[geo, mat, list.length]} castShadow={cast} receiveShadow={receive ?? !basic} />;
 }
 
 /** Look pass 3c: the hush wood's trees are lush pines (were a cylinder trunk under three cones), tinted blue-green.

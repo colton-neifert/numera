@@ -27,8 +27,8 @@ import { hideoutFootprint } from "./pipHideout";
 const HEAD = flowerHeadGeo();
 const HEART = new THREE.CylinderGeometry(0.014, 0.024, 0.014, 8);
 const STEM = (() => {
-  // Run 211: thinner, slightly taller stems so close-ups are not chunky dark sticks.
-  const g = new THREE.CylinderGeometry(0.007, 0.011, 0.16, 5, 1, true).translate(0, 0.08, 0);
+  // Look pass run301: a clearly green stalk, thick enough not to read as a black hair in shade.
+  const g = new THREE.CylinderGeometry(0.018, 0.028, 0.2, 6, 1, true).translate(0, 0.1, 0);
   g.computeVertexNormals();
   return g;
 })();
@@ -96,7 +96,7 @@ function useFlowerLists() {
         const s = 1.2 + rnd() * 0.7;
         const ry = rnd() * 6;
         const c = rnd() < 0.5 ? pal : rnd() < 0.75 ? pal2 : pal3;
-        stems.push({ x, y: y - 0.01, z, sx: 0.7 + rnd() * 0.25, sy: s * (1.05 + rnd() * 0.25), sz: 0.7 + rnd() * 0.25, ry, c: "#4a8a38" });
+        stems.push({ x, y: y - 0.01, z, sx: 0.7 + rnd() * 0.25, sy: s * (1.05 + rnd() * 0.25), sz: 0.7 + rnd() * 0.25, ry, c: "#48a838" });
         heads.push({ x, y: y + 0.16 * s, z, sx: s, sy: s, sz: s, ry, c });
         hearts.push({ x, y: y + 0.175 * s, z, sx: s * 0.45, sy: s * 0.35, sz: s * 0.45, ry, c: "#e8b830" });
       }
@@ -112,7 +112,7 @@ function useFlowerLists() {
       const s = 1.05 + rnd() * 0.45;
       const c = BLOOM_COLORS[Math.floor(rnd() * BLOOM_COLORS.length)]!;
       const ry = rnd() * 6;
-      stems.push({ x, y: y - 0.01, z, sx: 0.65, sy: s * 1.05, sz: 0.65, ry, c: "#4a8a38" });
+      stems.push({ x, y: y - 0.01, z, sx: 0.65, sy: s * 1.05, sz: 0.65, ry, c: "#48a838" });
       heads.push({ x, y: y + 0.16 * s, z, sx: s, sy: s, sz: s, ry, c });
       hearts.push({ x, y: y + 0.175 * s, z, sx: s * 0.45, sy: s * 0.35, sz: s * 0.45, ry, c: "#e8b830" });
     }
@@ -124,7 +124,7 @@ export function FieldFlowers() {
   const lay = useFlowerLists();
   return (
     <group name="fieldFlowers">
-      <Instanced geo={STEM} list={lay.stems} color="#4a8a38" />
+      <Instanced geo={STEM} list={lay.stems} color="#48a838" receive={false} />
       <Instanced geo={HEAD} list={lay.heads} color="#ffffff" />
       <Instanced geo={HEART} list={lay.hearts} color="#e8b830" />
     </group>
