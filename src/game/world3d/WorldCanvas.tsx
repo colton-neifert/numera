@@ -302,6 +302,9 @@ import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
+import { HEAVY_RATE } from "./heavySword";
+/** Run 294: the two-handed heavy combo is for the sword (not the throwing knife). */
+const heavySword = () => live.holding === "sword" && live.blade !== "knife";
 
 export type WorldHooks = {
   onEncounter: (encounter: Encounter, at: { x: number; y: number }) => void;
@@ -4259,11 +4262,11 @@ function Player({
 
     if (!freeze && !live.zipping && !live.climbing) {
       if (live.swinging) {
-        live.swingU += dt * (live.swingKind === 3 ? 1.7 : 4.1) * swingRate(live.blade); // Run 229: Nightfall swings slow
+        live.swingU += dt * (live.swingKind === 3 ? 1.7 : heavySword() ? HEAVY_RATE[live.swingKind] ?? 3 : 4.1) * swingRate(live.blade); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
         // Run 108: the whoosh played on the button, ~150 ms before the blade was seen crossing the front (the
         // wind-up runs to u 0.24 and the joints ease in behind the pose). It now starts as the cut does, so its
         // peak (~80 ms in) lands with the blade.
-        if (live.swingKind !== 3 && cutCue.current === 0 && live.swingU >= 0.24) {
+        if (live.swingKind !== 3 && cutCue.current === 0 && live.swingU >= (heavySword() ? 0.3 : 0.24)) {
           cutCue.current = 1;
           if (live.blade === "fire") sfx.fireSwing();
           else if (live.blade === "ice") sfx.iceSwing();
@@ -4285,9 +4288,18 @@ function Player({
         if (live.swingU >= 1) {
           live.swinging = false;
           live.swingU = 0;
+          live.swingEndAt = live.playT;
         }
       }
       let wantSwing = consumeSwing();
+      // Run 294 HEAVY_SWORD: a press late in a cut is kept and chains the next cut of the combo when this one ends.
+      if (wantSwing && live.swinging && live.swingKind < 3 && live.swingU > 0.3 && heavySword()) {
+        live.swingBuf = true;
+        wantSwing = false;
+      } else if (!live.swinging && live.swingBuf) {
+        live.swingBuf = false;
+        if (live.playT - live.swingEndAt < 0.3) wantSwing = true;
+      }
       let wantBomb = consumeBomb();
       let wantThrow = consumeThrow();
       if (!live.heldRock && !live.heldWood && !live.carry) ({ wantSwing, wantBomb, wantThrow } = gateItems(dt, wantSwing, wantBomb, wantThrow));
@@ -4512,8 +4524,13 @@ function Player({
             live.speed = Math.max(live.speed, 7.5);
             live.jumpAttacks++;
           }
-          live.swingKind = running ? 3 : spd > 1.6 ? 1 : live.combo;
-          live.combo = (live.combo + 1) % 3;
+          // Run 294 HEAVY_SWORD: with the sword, standing or walking, it is the 3-cut combo (cut, backhand, overhead
+          // finisher); a pause of ~0.75 s starts it over at the first cut.
+          const heavy = heavySword();
+          const step = heavy && live.playT - live.swingEndAt > 0.75 ? 0 : live.combo;
+          live.swingKind = running ? 3 : heavy ? step : spd > 1.6 ? 1 : live.combo;
+          live.combo = ((running ? live.combo : step) + 1) % 3;
+          live.heavySeed = Math.random() * 1000;
           live.swinging = true;
           live.swingU = 0;
           if (running) {

@@ -112,6 +112,12 @@ export const live = {
   swingU: 0,
   swingKind: 0,
   combo: 0,
+  /** Run 294 HEAVY_SWORD: the current cut's variation seed, when the last cut ended (playT), a press buffered
+   *  during a cut (chains the next cut), and a QA freeze { step, t } for the pose (null = off). */
+  heavySeed: 0,
+  swingEndAt: -9,
+  swingBuf: false,
+  qaSwing: null as null | { step: number; t: number; seed?: number },
   chargeHold: 0,
   swordDrawn: false,
   drawing: false,

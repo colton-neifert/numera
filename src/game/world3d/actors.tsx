@@ -64,6 +64,10 @@ import {
 import { npcSolidAt } from "./npcSolid";
 import { GroundBlob, lamb as matLamb } from "./mats";
 import { swingCurve } from "./swingCurve";
+import { heavyPose, solveTwoBone } from "./heavySword";
+/** Run 294 HEAVY_SWORD scratch: the left-hand grip point and the left elbow's pole (out, down and back). */
+const HEAVY_GRIP = new THREE.Vector3();
+const HEAVY_POLE = new THREE.Vector3(-0.8, -0.5, 0.35);
 import { doorReach } from "./reachPose";
 import { chestKindOf, chestPose, chestPosing } from "./chestFeel";
 import { stepTurnStop, turnStopInit } from "./turnStop";
@@ -2376,6 +2380,43 @@ export function Humanoid({
       return;
     }
 
+    // Run 294 HEAVY_SWORD: the two-handed 3-cut combo (heavySword.ts). The right arm, chest, hips and legs follow
+    // the cut's keys; the left hand is solved onto the hilt under the right one, so both hands hold the grip.
+    const qaSw = hero ? live.qaSwing : null;
+    if (hero && hold === "sword" && live.blade !== "knife" && ((swing && live.swinging && live.swingKind < 3) || qaSw)) {
+      const step = qaSw ? qaSw.step : live.swingKind;
+      const p = heavyPose(step, qaSw ? qaSw.t : live.swingU, qaSw ? (qaSw.seed ?? 0) : live.heavySeed);
+      if (rArm.current) rArm.current.rotation.set(p.rArm[0], p.rArm[1], p.rArm[2]);
+      if (rFore.current) rFore.current.rotation.set(p.rFore, -0.04, -0.05);
+      if (torso.current) {
+        torso.current.position.y = 0.58;
+        torso.current.rotation.set(p.torso[0], p.torso[1], p.torso[2]);
+      }
+      if (head.current) head.current.rotation.set(p.head[0], p.head[1], 0);
+      root.current.rotation.set(p.rootX, p.rootY, 0);
+      root.current.position.y = hopY.current - p.drop;
+      if (walk) walkLegs();
+      else {
+        if (lLeg.current) {
+          lLeg.current.position.set(-0.16, 0.52, 0);
+          lLeg.current.rotation.set(p.lLeg[0], 0, p.lLeg[1]);
+        }
+        if (rLeg.current) {
+          rLeg.current.position.set(0.16, 0.52, 0);
+          rLeg.current.rotation.set(p.rLeg[0], 0, p.rLeg[1]);
+        }
+        if (lShin.current) lShin.current.rotation.x = p.lShin;
+        if (rShin.current) rShin.current.rotation.x = p.rShin;
+      }
+      if (torso.current && blade.current && lArm.current && lFore.current) {
+        torso.current.updateMatrixWorld(true);
+        HEAVY_GRIP.set(0, 0.125, 0);
+        blade.current.localToWorld(HEAVY_GRIP);
+        torso.current.worldToLocal(HEAVY_GRIP);
+        solveTwoBone(lArm.current, lFore.current, HEAVY_GRIP, 0.295, 0.317, HEAVY_POLE);
+      }
+      return;
+    }
     if (swing) {
       const t = viewA === "swing" && !live.swinging ? Math.sin(phase.current * 1.7) * 0.5 + 0.5 : live.swingU;
       const kind = viewA === "swing" && !live.swinging ? 0 : live.swingKind;
