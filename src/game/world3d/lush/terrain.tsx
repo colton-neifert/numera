@@ -414,9 +414,18 @@ function groundMaterial(level: number, shared: Shared) {
         `#include <color_fragment>
         {
           vec2 wp = vLushPos.xz;
-          float fine = lushNoise(wp * 2.3) * 0.6 + lushNoise(wp * 7.1) * 0.4;
-          float broad = lushNoise(wp * 0.23);
+          // Look pass 6: on cliff faces sample the mottling across the face (x+z, y) instead of top-down, so the
+          // texture no longer smears into vertical streaks down Windcliff and the canyon walls.
+          vec2 np = mix(wp, vec2(vLushPos.x + vLushPos.z, vLushPos.y * 1.4), smoothstep(0.5, 0.85, vLushSteep));
+          float fine = lushNoise(np * 2.3) * 0.6 + lushNoise(np * 7.1) * 0.4;
+          float broad = lushNoise(np * 0.23);
           diffuseColor.rgb *= 0.86 + fine * 0.2 + broad * 0.1;
+          {
+            // cliff strata: soft, wavy horizontal beds break up the vertical smear on tall faces
+            float cs = smoothstep(0.5, 0.85, vLushSteep);
+            float bed = lushNoise(vec2(np.x * 0.04, vLushPos.y * 0.55 + lushNoise(np * 0.05) * 2.0));
+            diffuseColor.rgb *= 1.0 - cs * (0.2 * bed - 0.06);
+          }
           vec2 muv = (wp - uMaskRect.xy) / uMaskRect.z;
           if (muv.x > 0.0 && muv.x < 1.0 && muv.y > 0.0 && muv.y < 1.0) {
             float pm = texture2D(uMask, muv).r;
