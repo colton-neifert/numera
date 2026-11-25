@@ -25,7 +25,7 @@ import {
   rangeLift,
 } from "./rangeData";
 import { useDisposable } from "./useDisposable";
-import { ISLAND_ON } from "./island/islandShape";
+import { ISLAND_ON, vnoise } from "./island/islandShape";
 
 function columnOpen(x: number) {
   for (let z = RANGE_Z - RANGE_HALF; z <= RANGE_Z + RANGE_HALF; z += 10) {
@@ -49,7 +49,9 @@ const TUBES: [{ x: number; z: number }[], number][] = [
 function gorgeCarve(x: number, z: number) {
   let d = Math.hypot(x - CHAMBER.x, z - CHAMBER.z) - CHAMBER.r;
   for (const [pts, half] of TUBES) d = Math.min(d, pathDist(x, z, pts) - half);
-  const u = Math.max(0, Math.min(1, (d - 3) / 23));
+  // Pass 6: narrower slot gorges (full height 13 m out from the tube edge, was 26), so from afar the range reads as
+  // one ridge rather than chunks with sky between them.
+  const u = Math.max(0, Math.min(1, (d - 1.5) / 11.5));
   return u * u * (3 - 2 * u);
 }
 
@@ -58,6 +60,7 @@ const ROCK_MID = new THREE.Color("#b08c60");
 const ROCK_HI = new THREE.Color("#c8a878");
 const SNOW = new THREE.Color("#f6ead2");
 const MOSS = new THREE.Color("#5f7040");
+const TURF = new THREE.Color("#5e7a36");
 
 /**
  * The border range: faceted ridge pieces rather than boxes, so it reads as mountains, not a town wall.
@@ -84,12 +87,17 @@ function rangeGeo() {
     ground: heightAt,
     crest: (x, base) => {
       const ix = Math.round(x / 7);
+      if (ISLAND_ON) {
+        // Pass 6 (island): rolling massifs (smooth noise) with smaller jitter, instead of a per-column sawtooth.
+        const roll = vnoise(x * 0.012 + 7.7, 2.3) * 0.7 + vnoise(x * 0.031 - 1.1, 5.9) * 0.3;
+        return Math.max(54, base + 30) + (roll - 0.4) * 46 + (hash2(ix, 3) - 0.5) * 9;
+      }
       const top = Math.max(54, base + 30) + (hash2(ix, 3) - 0.35) * 26 + (ix % 3 === 0 ? 8 : 0);
       return top;
     },
     open: columnOpen,
     carve: gorgeCarve,
-    paint: ({ cy, ny, rnd, out }) => {
+    paint: ({ cy, ny, rel, rnd, out }) => {
       // Pass 5: soft, jittered height zones (the hard 40 m line read as a painted stripe from afar).
       const j = (rnd - 0.5) * 16;
       if (cy + j > 68 && ny > 0.35) out.copy(SNOW);
@@ -99,6 +107,10 @@ function rangeGeo() {
         out.copy(ROCK_LOW).lerp(ROCK_MID, Math.min(1, u * 1.4)).lerp(ROCK_HI, u * rnd * 0.8);
       }
       if (cy + j < 32 && ny > 0.62) out.lerp(MOSS, 0.6);
+      // Pass 6: the foot grows out of the turf — the lowest facets take the meadow tone whatever their slope, so the
+      // rock has no hard bottom edge against the grass.
+      const foot = 1 - Math.max(0, Math.min(1, (rel + j * 0.4 - 3) / 12));
+      if (foot > 0) out.lerp(TURF, foot * 0.85);
     },
   });
 }
@@ -413,19 +425,22 @@ function HighCountry() {
   });
   return (
     <group>
-      <mesh position={[x, y + 0.04, z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[42, 20]} />
-        {lamb("#8a9488")}
-      </mesh>
+      {/* Pass 6: on the island the foothills roll through here, so the old flat high-country disc would float. */}
+      {ISLAND_ON ? null : (
+        <mesh position={[x, y + 0.04, z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <circleGeometry args={[42, 20]} />
+          {lamb("#8a9488")}
+        </mesh>
+      )}
       <mesh position={[20, heightAt(20, 390) + 1.1, 390]} castShadow>
         <boxGeometry args={[1.1, 2.2, 1.1]} />
         {lamb("#9aa0a4", { kind: "stone" })}
       </mesh>
-      <mesh position={[55, y + 1.3, 360]} castShadow>
+      <mesh position={[55, (ISLAND_ON ? heightAt(55, 360) : y) + 1.3, 360]} castShadow>
         <boxGeometry args={[3.2, 2.4, 2.6]} />
         {lamb("#c8c2b4")}
       </mesh>
-      <mesh position={[55, y + 2.7, 360]}>
+      <mesh position={[55, (ISLAND_ON ? heightAt(55, 360) : y) + 2.7, 360]}>
         <boxGeometry args={[3.6, 0.4, 3]} />
         {lamb("#6a6058")}
       </mesh>

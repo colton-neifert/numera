@@ -1,5 +1,5 @@
 import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./sledShape";
-import { ISLAND_ON, islandHeight } from "./island/islandShape";
+import { ISLAND_ON, islandHeight, vnoise } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
@@ -15,7 +15,7 @@ import { waterCarve, waterU, creekU, runNear } from "./lush/waterRuns";
 import { hushDelta, hushShallow, hushSwimU, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL, caveU, HUSH, FORGOT, VEIL } from "./hidden";
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, angDiff, ellipseR, fieldBowl, ridgeLift } from "./ridgeData";
 import { treeLift } from "./giantTreeData";
-import { rangeLift } from "./rangeData";
+import { RANGE_HALF, RANGE_X0, RANGE_X1, RANGE_Z, rangeLift } from "./rangeData";
 import { canyonLift } from "./canyonData";
 import { enemiesOn } from "../foesSwitch";
 
@@ -1186,7 +1186,33 @@ function fieldHeightRaw(x: number, z: number, noWild = false): number {
   if (ISLAND_ON) y = islandHeight(x, z, y + carve) - carve;
   if (ISLAND_ON) y = isleWayMouth(x, z, y);
   if (ISLAND_ON) y = isleOldrootPad(x, z, y);
+  if (ISLAND_ON) y += rangeFoothills(x, z);
   return y;
+}
+
+/**
+ * Look pass 6 (island only): rolling foothills on the island side of the northern range. From the north the range
+ * stood on a flat plain with hard bases and see-through passes; now the ground swells up to meet it (rising from
+ * inside the rock band, peaking just past its north foot, rolling away over ~100 m), so the range grows out of hills
+ * and the pass mouths sit in a saddle. Walkable everywhere (max slope ~0.45); the rock rides the ground, collision
+ * is unchanged (collideRange is planar).
+ */
+function rangeFoothills(x: number, z: number) {
+  const zz = z - (RANGE_Z + RANGE_HALF);
+  if (zz < -34 || zz > 180) return 0;
+  if (x < RANGE_X0 - 90 || x > RANGE_X1 + 90) return 0;
+  const sm = (a: number, b: number, v: number) => {
+    const u = Math.max(0, Math.min(1, (v - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  const ends = sm(RANGE_X0 - 90, RANGE_X0 + 10, x) * (1 - sm(RANGE_X1 - 10, RANGE_X1 + 90, x));
+  const n1 = vnoise(x * 0.011 + 3.3, z * 0.011 - 8.1);
+  const n2 = vnoise(x * 0.037 - 5.2, z * 0.037 + 1.9);
+  const reach = 110 + n1 * 60;
+  const up = sm(-34, 8, zz);
+  const down = 1 - sm(8, reach, zz);
+  const h = 22 * (0.5 + 0.5 * n1) + 7 * n2;
+  return h * up * down * ends;
 }
 
 /** Run 289 (flag): a level terrace under the island cave mouth so the crag sits on even ground. */
