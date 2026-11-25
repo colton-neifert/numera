@@ -10,14 +10,15 @@ import { live } from "../live";
  * Run 292 HERO_PROPOSAL (Payton: painterly-real; now the default in-game hero): a teen adventurer sculpted from
  * scratch, not on the villager rig. Natural proportions (~7 heads), a sculpted head with the nose, brow, cheeks,
  * lips and chin in the mesh itself, eyes traced from hero-face.png as a painted decal, sculpted swept hair, real
- * hands, a layered tunic over a cream shirt, belt with buckle and pouch, shoulder strap, bracers, trousers and
- * turned-down boots. Today's hero colours. Static pose. Everything is lathe / swept tube / extrude with smooth
- * normals, a handful of shared materials.
+ * hands, brown overalls (bib, shoulder straps with buckles, separate pant legs) over a tucked cream shirt, belt
+ * with buckle and pouch, shoulder strap, bracers and turned-down boots. Today's hero colours. Static pose.
+ * Everything is lathe / swept tube / extrude with smooth normals, a handful of shared materials.
  */
 
 // Run 293 NEW_HERO (Payton's pick, numera-feedback/style-sheets/hero-face.png): messy spiky dark-brown hair, simple
 // dark blue-gray eyes with a dark lash line and a catchlight, thin dark brows, a little line for a nose, a calm
-// straight mouth, round human ears, warm light skin; brown work trousers with a belt (pants sheet, top-left) into brown boots.
+// straight mouth, round human ears, warm light skin; brown overalls (pants sheet, top-left brown) over a tucked
+// cream shirt, a belt into brown boots. (Payton, Run 304: no skirt, shorter body, long legs.)
 const C = {
   skin: "#f0c6a6",
   hair: "#5a3b24", // Run 297: a little lighter medium-dark warm brown (Payton); not orange/tan, was #402a1a
@@ -683,31 +684,85 @@ function hairGeos() {
   return { shell, locks, hiLocks };
 }
 
+/** Hip height (proposal units). Run 304 (Payton): longer legs, shorter body; torso squash keeps the neck top at the same height. */
+const HIP_Y = 0.84;
+const LEG_K = 1.15;
+/** Torso + arms height share so the neck top (≈1.29) stays put: (1.29 − 0.84·LEG_K) / (1.29 − 0.84). */
+const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
+
 /* ---------------------------------------------------------------- body pieces */
 function bodyGeos(straight = false) {
-  const fold = (amp: number, n: number, y0: number, y1: number, seed = 0) => (th: number, y: number) => amp * sm(y0, y1, y) * (0.6 * Math.sin(th * n + seed) + 0.4 * Math.sin(th * (2 * n + 1) + seed * 2 + y * 20));
   const neck = lath([[0.001, 1.335], [0.036, 1.33], [0.037, 1.29], [0.04, 1.25], [0.05, 1.22], [0.001, 1.2]], 18, { sz: 0.9 }); // Run 293b: slimmer
-  // Shirt torso (shows at the collar and under the tunic's sleeve caps).
-  const torso = lath([[0.001, 1.27], [0.056, 1.265], [0.12, 1.24], [0.158, 1.21], [0.17, 1.16], [0.172, 1.06], [0.15, 0.97], [0.142, 0.9], [0.15, 0.82], [0.001, 0.8]], 32, { sz: 0.6 });
-  // Tunic: shoulders, chest, nipped waist, then a skirt flaring to mid-thigh with drape folds; a shirt hem under it.
-  const tunic = lath(
-    [[0.072, 1.262], [0.13, 1.24], [0.163, 1.212], [0.176, 1.17], [0.176, 1.08], [0.156, 0.97], [0.148, 0.9], [0.16, 0.84], [0.19, 0.74], [0.215, 0.64], [0.22, 0.625], [0.2, 0.63]],
-    40,
-    { sz: 0.64, ripple: fold(0.012, 6, 0.86, 0.64, 0.8) },
-  );
-  const hemTrim = lath([[0.216, 0.648], [0.226, 0.635], [0.224, 0.622], [0.214, 0.625]], 40, { sz: 0.64, ripple: fold(0.012, 6, 0.86, 0.64, 0.8) });
-  const shirtHem = lath([[0.18, 0.7], [0.205, 0.64], [0.214, 0.6], [0.2, 0.6]], 40, { sz: 0.64, ripple: fold(0.009, 7, 0.7, 0.6, 2.1) });
+  // Shirt torso: tucked into the overalls waist, no hanging hem. Smooth, higher segment count (clean edges).
+  const torso = lath([[0.001, 1.27], [0.05, 1.266], [0.088, 1.25], [0.128, 1.22], [0.155, 1.17], [0.168, 1.1], [0.17, 1.04], [0.158, 0.97], [0.15, 0.91], [0.148, 0.865], [0.001, 0.85]], 36, { sz: 0.68 });
   const collar = sweep(Array.from({ length: 12 }, (_, i) => {
     const a = (i / 12) * Math.PI * 2;
     return V(Math.sin(a) * 0.056, 1.268 - 0.012 * Math.max(0, -Math.cos(a)), Math.cos(a) * 0.048 + 0.002);
   }), () => 0.009, { closed: true, segs: 24, n: 8, flat: 0.6, up: V(0, 1, 0) });
-  // V-neck trim of the tunic: two rolled edges meeting at the sternum.
-  const vTrim = [-1, 1].map((sd) => sweep([V(sd * 0.07, 1.248, -0.012), V(sd * 0.05, 1.215, -0.085), V(sd * 0.012, 1.16, -0.112), V(0, 1.145, -0.114)], () => 0.0055, { segs: 14, n: 7, flat: 0.6, capEnd: true }));
-  // Belt round the waist with a buckle; a strap from the right shoulder to the left hip.
+  // Overalls: one brown garment — bib, waistband, straps with buckles, and pant legs that split at a visible crotch.
+  // Bib: a flat rounded panel on the chest (wide in X, thin in Z), slightly wider toward the waist.
+  const bib = sweep(
+    [V(0, 1.198, -0.108), V(0, 1.12, -0.122), V(0, 1.02, -0.118), V(0, 0.915, -0.106)],
+    (t) => 0.013 + 0.002 * t,
+    { segs: 18, n: 20, flat: 6.2, capStart: true, capEnd: true, up: V(1, 0, 0) },
+  );
+  // A small front pocket on the bib.
+  const bibPocket = sweep(
+    [V(0, 1.08, -0.128), V(0, 1.02, -0.126), V(0, 0.98, -0.122)],
+    () => 0.007,
+    { segs: 10, n: 16, flat: 6.4, capStart: true, capEnd: true, up: V(1, 0, 0) },
+  );
+  // Waistband: smooth, closed, meeting the bib and the pant tops.
+  const waistband = sweep(Array.from({ length: 24 }, (_, i) => {
+    const a = (i / 24) * Math.PI * 2;
+    return V(Math.sin(a) * 0.15, 0.905 - 0.006 * Math.cos(a), Math.cos(a) * 0.09);
+  }), () => 0.028, { closed: true, segs: 48, n: 12, flat: 0.42, up: V(0, 1, 0) });
+  // Shoulder straps: bib top corners, over the shoulders, down to the back of the waistband.
+  const ovStrap = [-1, 1].map((sd) => sweep(
+    [V(sd * 0.05, 1.165, -0.118), V(sd * 0.06, 1.225, -0.07), V(sd * 0.074, 1.278, 0.0), V(sd * 0.07, 1.24, 0.08), V(sd * 0.054, 1.08, 0.122), V(sd * 0.048, 0.92, 0.118)],
+    () => 0.011,
+    { segs: 28, n: 12, flat: 0.32, capStart: true, capEnd: true, up: V(0, 0, 1) },
+  ));
+  // A short back joiner between the straps (classic overalls).
+  const strapJoin = sweep([V(-0.05, 1.06, 0.126), V(0, 1.065, 0.13), V(0.05, 1.06, 0.126)], () => 0.0085, { segs: 10, n: 10, flat: 0.35, capStart: true, capEnd: true, up: V(0, 1, 0) });
+  // Small brass buckles on the bib, where each strap lands.
+  const strapBuckle = [-1, 1].map((sd) => {
+    const s = new THREE.Shape();
+    const bw = 0.011, bh = 0.008, br = 0.0024;
+    s.moveTo(-bw + br, -bh);
+    s.lineTo(bw - br, -bh);
+    s.quadraticCurveTo(bw, -bh, bw, -bh + br);
+    s.lineTo(bw, bh - br);
+    s.quadraticCurveTo(bw, bh, bw - br, bh);
+    s.lineTo(-bw + br, bh);
+    s.quadraticCurveTo(-bw, bh, -bw, bh - br);
+    s.lineTo(-bw, -bh + br);
+    s.quadraticCurveTo(-bw, -bh, -bw + br, -bh);
+    const hole = new THREE.Path();
+    hole.moveTo(-0.006, -0.004);
+    hole.lineTo(0.006, -0.004);
+    hole.lineTo(0.006, 0.004);
+    hole.lineTo(-0.006, 0.004);
+    hole.lineTo(-0.006, -0.004);
+    s.holes.push(hole);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.0032, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.001, bevelSegments: 2, curveSegments: 5 });
+    g.rotateX(-0.18);
+    g.translate(sd * 0.05, 1.168, -0.126);
+    g.computeVertexNormals();
+    return g;
+  });
+  // Tiny rounded buttons (lathe, not a sphere) under each buckle.
+  const strapBtn = [-1, 1].map((sd) => {
+    const g = lath([[0.001, 0.0028], [0.0055, 0.0022], [0.0062, 0], [0.0055, -0.0022], [0.001, -0.0028]], 14);
+    g.rotateX(Math.PI / 2);
+    g.translate(sd * 0.05, 1.15, -0.124);
+    return g;
+  });
+  // Belt round the waist over the overalls, with a buckle; a satchel strap from the right shoulder to the left hip.
   const belt = sweep(Array.from({ length: 16 }, (_, i) => {
     const a = (i / 16) * Math.PI * 2;
-    return V(Math.sin(a) * 0.158, 0.905 - 0.012 * Math.cos(a), Math.cos(a) * 0.104);
-  }), () => 0.017, { closed: true, segs: 40, n: 8, flat: 0.32, up: V(0, 1, 0) });
+    return V(Math.sin(a) * 0.155, 0.9 - 0.008 * Math.cos(a), Math.cos(a) * 0.094);
+  }), () => 0.013, { closed: true, segs: 40, n: 8, flat: 0.36, up: V(0, 1, 0) });
   const strap = sweep([V(0.12, 1.24, -0.06), V(0.05, 1.12, -0.122), V(-0.07, 0.98, -0.108), V(-0.16, 0.9, -0.04), V(-0.14, 0.95, 0.08), V(0.03, 1.12, 0.12), V(0.12, 1.24, 0.06)], () => 0.012, { closed: true, segs: 50, n: 6, flat: 0.25, up: V(0, 0, 1) });
   const buckleShape = new THREE.Shape();
   const bw = 0.024, bh = 0.02, br = 0.006;
@@ -728,40 +783,60 @@ function bodyGeos(straight = false) {
   hole.lineTo(-0.014, -0.011);
   buckleShape.holes.push(hole);
   const buckle = new THREE.ExtrudeGeometry(buckleShape, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.0018, bevelSegments: 2, curveSegments: 4 });
-  buckle.translate(0, 0.905, -0.118);
+  buckle.translate(0, 0.9, -0.116);
   buckle.computeVertexNormals();
   // Drawstring pouch on the right hip.
   const pouch = lath([[0.004, 0.9], [0.018, 0.895], [0.022, 0.885], [0.02, 0.875], [0.034, 0.85], [0.038, 0.82], [0.03, 0.8], [0.001, 0.795]], 16, { sz: 0.7, ripple: (th, y) => 0.002 * Math.sin(th * 7) * sm(0.88, 0.84, y) });
   pouch.translate(0.15, 0, -0.05);
-  // Arms: sleeve from shoulder to wrist (cream, tapering, folds at the elbow), bracer on the forearm.
+  // A visible crotch gusset so the pant legs read as two separate legs (front and back).
+  const crotchF = sweep([V(-0.045, 0.885, -0.014), V(-0.016, 0.835, -0.028), V(0, 0.81, -0.026), V(0.016, 0.835, -0.028), V(0.045, 0.885, -0.014)], () => 0.018, { segs: 16, n: 14, capStart: true, capEnd: true, up: V(0, 0, 1) });
+  const crotchB = sweep([V(-0.045, 0.885, 0.014), V(-0.016, 0.835, 0.028), V(0, 0.81, 0.026), V(0.016, 0.835, 0.028), V(0.045, 0.885, 0.014)], () => 0.016, { segs: 16, n: 14, capStart: true, capEnd: true, up: V(0, 0, 1) });
+  // Arms: cream shirt sleeve from shoulder to wrist (no tunic cap — those had jagged dark edges), bracer on the forearm.
   const arm = (sd: number) => {
     const sh = V(sd * 0.188, 1.19, 0.0);
     // Run 293: relaxed, softly bent elbows (was straight down: el z 0.012, wr 0.72 / z -0.03).
     // Rigged (straight): the arm hangs straight down at rest and the animation bends it, like the live hero's anchors.
-    const el = straight ? V(sd * 0.2, 0.945, 0.004) : V(sd * 0.218, 0.945, 0.03);
-    const wr = straight ? V(sd * 0.192, 0.735, -0.004) /* Run 293c: hangs closer to the body */ : V(sd * 0.226, 0.735, -0.068);
-    const upper = sweep([sh.clone().add(V(-sd * 0.01, 0.03, 0)), sh, el], (t, th) => (0.05 - 0.012 * t) * (1 + 0.04 * Math.sin(th * 3 + t * 9) * sm(0.6, 1, t)), { segs: 16, n: 14, capStart: true, up: V(0, 0, 1) });
-    const fore = sweep([el.clone().add(V(0, 0.03, -0.004)), el, wr], (t, th) => (0.04 - 0.008 * t) * (1 + 0.05 * Math.sin(th * 2 + t * 14) * sm(0.0, 0.3, t) * (1 - sm(0.3, 0.5, t))), { segs: 16, n: 14, up: V(0, 0, 1) });
+    // Run 304: a little longer so, after the shorter torso squash, the hands still hang a bit past the waist.
+    const el = straight ? V(sd * 0.2, 0.92, 0.004) : V(sd * 0.218, 0.92, 0.03);
+    const wr = straight ? V(sd * 0.192, 0.68, -0.004) : V(sd * 0.226, 0.68, -0.068);
+    // Sleeve grows out of the shoulder with a sloped, rounded head (not a separate ball or a boxy pad).
+    // The top of the sweep is pre-stretched in Y so the torso squash keeps a visible slope.
+    const upper = sweep(
+      [V(sd * 0.105, 1.235, 0), V(sd * 0.155, 1.228, 0), V(sd * 0.185, 1.20, 0), sh, el],
+      (t, th) => (0.038 - 0.009 * t) * (1 + 0.028 * Math.sin(th * 3 + t * 9) * sm(0.55, 1, t)),
+      { segs: 20, n: 18, capStart: false, up: V(0, 0, 1) },
+    );
+    {
+      const pos = upper.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        if (y > 1.16) pos.setY(i, 1.16 + (y - 1.16) / TORSO_K);
+      }
+      upper.computeVertexNormals();
+    }
+    const sleeveCap = upper;
+    const fore = sweep([el.clone().add(V(0, 0.03, -0.004)), el, wr], (t, th) => (0.04 - 0.008 * t) * (1 + 0.05 * Math.sin(th * 2 + t * 14) * sm(0.0, 0.3, t) * (1 - sm(0.3, 0.5, t))), { segs: 18, n: 16, up: V(0, 0, 1) });
     const bracer = sweep([el.clone().lerp(wr, 0.42), el.clone().lerp(wr, 1.07)], (t) => 0.043 - 0.005 * t + 0.002 * Math.exp(-((t - 0.05) ** 2) / 0.003) + 0.002 * Math.exp(-((t - 0.95) ** 2) / 0.003), { segs: 8, n: 16, up: V(0, 0, 1) });
-    // Tunic cap sleeve over the shoulder.
-    const cap = sweep([sh.clone().add(V(-sd * 0.028, 0.022, 0)), sh.clone().add(V(sd * 0.004, -0.02, 0.002)), sh.clone().lerp(el, 0.36)], (t) => 0.055 - 0.004 * t + 0.003 * Math.exp(-((t - 1) ** 2) / 0.01), { segs: 10, n: 16, capStart: true, up: V(0, 0, 1) });
-    return { upper, fore, bracer, cap, sh, el, wr };
+    // Unused: kept so the rig's empty CapPart joint type stays stable.
+    const cap = sleeveCap;
+    return { upper, fore, bracer, cap, sleeveCap, sh, el, wr };
   };
-  // Legs: trousers from hip to ankle with a knee fold; boots with turned-down cuffs and a shaped foot.
+  // Legs: two clearly separate brown overall legs from hip to ankle; a little more space at the inseam.
   const leg = (sd: number) => {
-    const hip = V(sd * 0.085, 0.84, 0.0);
+    const hip = V(sd * 0.095, 0.84, 0.0);
     const knee = V(sd * 0.092, 0.45, -0.012);
     const ank = V(sd * 0.094, 0.11, 0.004);
     // Run 293 (Payton picked the brown work trousers, top-left of his pants sheet): sturdy brown trousers, a little
     // loose, with soft folds at the hip, a knee bend and bunching where they tuck into the boot tops.
     const tr = (t: number, th: number) => {
-      const base = 0.078 - 0.03 * t + 0.004 * Math.exp(-((t - 0.52) ** 2) / 0.01);
-      const folds = 0.045 * Math.sin(th * 3 + t * 30) * Math.exp(-((t - 0.52) ** 2) / 0.006) + 0.05 * Math.sin(th * 5 + t * 40) * sm(0.7, 0.85, t) + 0.02 * Math.sin(th * 2 + t * 7);
+      const base = 0.07 - 0.024 * t + 0.003 * Math.exp(-((t - 0.52) ** 2) / 0.018);
+      const folds = 0.016 * Math.sin(th * 3 + t * 30) * Math.exp(-((t - 0.52) ** 2) / 0.016) + 0.03 * Math.sin(th * 5 + t * 40) * sm(0.7, 0.85, t) + 0.012 * Math.sin(th * 2 + t * 7);
       return base * (1 + folds);
     };
     // Run 293c: two pieces so the knee can bend when rigged: hip to just past the knee, and the knee to the boot.
-    const trousers = sweep([hip.clone().add(V(0, 0.04, 0)), hip, hip.clone().lerp(knee, 0.5), knee, knee.clone().lerp(ank, 0.07)], (t, th) => tr(t * 0.56, th) * (1 - 0.14 * sm(0.8, 1, t)) /* tucks into the lower leg: no knee-pad lip when it bends */, { segs: 20, n: 16, capStart: true, capEnd: true, up: V(0, 0, 1) });
-    const trousersLo = sweep([knee.clone().lerp(hip, 0.06), knee, knee.clone().lerp(ank, 0.5), ank], (t, th) => tr(0.47 + t * 0.53, th) * (1 - 0.04 * (1 - t)), { segs: 18, n: 16, capStart: true, up: V(0, 0, 1) });
+    // Raised a little into the waistband so the skirt is gone and the legs start at the waist.
+    const trousers = sweep([hip.clone().add(V(0, 0.042, 0)), hip, hip.clone().lerp(knee, 0.5), knee, knee.clone().lerp(ank, 0.12)], (t, th) => tr(t * 0.56, th) * (1 - 0.16 * sm(0.75, 1, t)), { segs: 24, n: 20, capStart: true, capEnd: false, up: V(0, 0, 1) });
+    const trousersLo = sweep([knee.clone().lerp(hip, 0.14), knee, knee.clone().lerp(ank, 0.5), ank], (t, th) => tr(0.44 + t * 0.56, th) * (1 - 0.04 * (1 - t)), { segs: 20, n: 20, capStart: false, up: V(0, 0, 1) });
     const shaft = lath([[0.05, 0.36], [0.049, 0.3], [0.046, 0.2], [0.048, 0.1], [0.05, 0.05], [0.001, 0.04]], 18, { ripple: (th, y) => 0.0025 * Math.sin(th * 5 + y * 40) * sm(0.32, 0.18, y) });
     shaft.translate(ank.x, 0, ank.z);
     const cuff = lath([[0.054, 0.375], [0.058, 0.35], [0.057, 0.318], [0.052, 0.312], [0.049, 0.34]], 18);
@@ -770,9 +845,8 @@ function bodyGeos(straight = false) {
     const sole = sweep([V(ank.x, 0.014, ank.z + 0.046), V(ank.x + sd * 0.004, 0.012, ank.z - 0.06), V(ank.x + sd * 0.006, 0.012, ank.z - 0.142)], (t) => 0.044 - 0.006 * t, { segs: 10, n: 12, flat: 0.28, capEnd: true, capStart: true, up: V(0, 1, 0) });
     return { trousers, trousersLo, shaft, cuff, foot, sole, hip, knee, ank };
   };
-  // Run 293c (rig): a tunic yoke over the top of each shoulder so a raised arm never shows the shirt beneath.
-  const yoke = [-1, 1].map((sd) => sweep([V(sd * 0.075, 1.245, 0.0), V(sd * 0.13, 1.232, 0.0), V(sd * 0.175, 1.2, 0.0), V(sd * 0.195, 1.16, 0.0)], (t) => 0.05 - 0.008 * t, { segs: 12, n: 14, flat: 0.78, capStart: true, capEnd: true, up: V(0, 0, 1) }));
-  return { neck, torso, tunic, hemTrim, shirtHem, collar, vTrim, belt, strap, buckle, pouch, yoke, arms: [arm(-1), arm(1)], legs: [leg(-1), leg(1)] };
+  return { neck, torso, bib, bibPocket, waistband, ovStrap, strapJoin, strapBuckle, strapBtn, collar, belt, strap, buckle, pouch, crotchF, crotchB, arms: [arm(-1), arm(1)], legs: [leg(-1), leg(1)] };
+
 }
 
 function earGeo() {
@@ -813,10 +887,6 @@ function build() {
 }
 
 const HEAD_K = 1.2; // Run 293b: head a bit bigger again (was 1.12)
-const HIP_Y = 0.84;
-const LEG_K = 1.07; // Payton: only a little longer than normal (+5–10%), not stretchy
-/** Torso + arms height share so the neck top (≈1.29) stays put: (1.29 − 0.84·LEG_K) / (1.29 − 0.84). */
-const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
 const HEAD_PIVOT_Y = 1.3;
 
 /** Proposal-space point → where it lands after the torso squash (Payton: shorter body). */
@@ -914,17 +984,24 @@ function LegSpace({ children }: { children: ReactNode }) {
 }
 
 function TorsoPart({ B }: { B: Body }) {
+  const ov = cloth(C.trousers);
   return (
     <TorsoSpace>
       <mesh geometry={B.neck} material={skinMat()} castShadow />
       <mesh geometry={B.torso} material={cloth(C.shirt)} castShadow />
-      <mesh geometry={B.shirtHem} material={cloth(C.shirt)} castShadow />
-      {/* receiveShadow caused a blotchy green smudge on the back of the skirt (shadow-map acne). He still casts a shadow. */}
-      <mesh geometry={B.tunic} material={cloth(C.tunic)} castShadow />
-      <mesh geometry={B.hemTrim} material={cloth(C.tunicDark)} castShadow />
       <mesh geometry={B.collar} material={cloth(C.shirt)} castShadow />
-      {B.vTrim.map((g, i) => (
-        <mesh key={i} geometry={g} material={cloth(C.tunicDark)} />
+      <mesh geometry={B.bib} material={ov} castShadow />
+      <mesh geometry={B.bibPocket} material={ov} castShadow />
+      <mesh geometry={B.waistband} material={ov} castShadow />
+      {B.ovStrap.map((g, i) => (
+        <mesh key={`os${i}`} geometry={g} material={ov} castShadow />
+      ))}
+      <mesh geometry={B.strapJoin} material={ov} castShadow />
+      {B.strapBuckle.map((g, i) => (
+        <mesh key={`ob${i}`} geometry={g} material={plain(C.brass, true)} />
+      ))}
+      {B.strapBtn.map((g, i) => (
+        <mesh key={`on${i}`} geometry={g} material={plain(C.brass, true)} />
       ))}
       <mesh geometry={B.strap} material={leather(C.leather)} castShadow />
       <mesh geometry={B.belt} material={leather(C.leather)} castShadow />
@@ -933,24 +1010,17 @@ function TorsoPart({ B }: { B: Body }) {
     </TorsoSpace>
   );
 }
-function UpperArmPart({ B, i, cap = true }: { B: Body; i: number; cap?: boolean }) {
+function UpperArmPart({ B, i }: { B: Body; i: number; cap?: boolean }) {
   const a = B.arms[i]!;
   return (
     <TorsoSpace>
       <mesh geometry={a.upper} material={cloth(C.shirt)} castShadow />
-      {cap ? <mesh geometry={a.cap} material={cloth(C.tunic)} castShadow /> : null}
     </TorsoSpace>
   );
 }
-/** Run 293c (rig): the tunic's shoulder cap on its own joint that takes half the arm's turn, so a raised arm (the
- *  overhead cut) never opens a seam between the sleeve and the tunic at the top of the shoulder. */
-function CapPart({ B, i }: { B: Body; i: number }) {
-  const a = B.arms[i]!;
-  return (
-    <TorsoSpace>
-      <mesh geometry={a.cap} material={cloth(C.tunic)} castShadow />
-    </TorsoSpace>
-  );
+/** Run 304: overalls have no tunic cap; the joint stays so the live rig's cap anchors are unchanged. */
+function CapPart({ B: _B, i: _i }: { B: Body; i: number }) {
+  return null;
 }
 
 /** Run 293c: a shaped leather scabbard with the sword in it, in the live sheath group's frame (blade along −y from
@@ -1040,6 +1110,16 @@ function FootPart({ B, i }: { B: Body; i: number }) {
     </LegSpace>
   );
 }
+/** Crotch gusset in leg space (not squashed with the torso), so the two pant legs stay clearly separate. */
+function CrotchPart({ B }: { B: Body }) {
+  const ov = cloth(C.trousers);
+  return (
+    <LegSpace>
+      <mesh geometry={B.crotchF} material={ov} castShadow />
+      <mesh geometry={B.crotchB} material={ov} castShadow />
+    </LegSpace>
+  );
+}
 
 export function HeroProposal() {
   const G = useMemo(() => (GEOS ??= build()), []);
@@ -1048,6 +1128,7 @@ export function HeroProposal() {
     <group>
       <HeadPart G={G} />
       <TorsoPart B={B} />
+      <CrotchPart B={B} />
       {[0, 1].map((i) => (
         <group key={i}>
           <UpperArmPart B={B} i={i} />
@@ -1324,11 +1405,6 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       <group ref={J.torso} position={at(P.waist)}>
         <group position={back(P.waist)}>
           <TorsoPart B={B} />
-          <TorsoSpace>
-            {B.yoke.map((g, i) => (
-              <mesh key={i} geometry={g} material={cloth(C.tunic)} castShadow />
-            ))}
-          </TorsoSpace>
         </group>
         <group ref={mBack} position={[0, backY + MOUNT.backDy, MOUNT.backDz]} scale={1 / RIG_K}>
           <group ref={mStow} matrixAutoUpdate={false} matrix={STOW} />
@@ -1372,6 +1448,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
           );
         })}
       </group>
+      <CrotchPart B={B} />
       {[0, 1].map((i) => {
         const L = P.leg[i]!;
         return (

@@ -53,7 +53,7 @@ test("new hero proposal (Payton's pick): dark spiky hair, simple blue-gray eyes,
   assert.match(h, /noseLine/);
   assert.match(h, /handNailGeo/);
   const k = Number(h.match(/const LEG_K = ([\d.]+)/)[1]);
-  assert.ok(k >= 1.04 && k <= 1.1, `legs only a little longer (${k})`);
+  assert.ok(k >= 1.1 && k <= 1.18, `longer legs, shorter torso (${k})`);
 });
 
 test("people switch: the friendly-face pass is OFF unless ?faces=new; default villagers use the live face", () => {
