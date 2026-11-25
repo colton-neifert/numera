@@ -170,8 +170,8 @@ function roofGeo(w: number, h: number, len: number) {
  * storey on carved brackets (two-storey houses), real windows (frame, cross mullion, sill, lintel, shutters, warm
  * glass), deep eaves with rafter ends, and a stone chimney with a corbelled cap and a clay pot.
  */
-function TownHouse({ w, d, h, i }: { w: number; d: number; h: number; i: number }) {
-  const plaster = PLASTERS[i % PLASTERS.length]!;
+export function TownHouse({ w, d, h, i, plaster: plasterIn }: { w: number; d: number; h: number; i: number; plaster?: string }) {
+  const plaster = plasterIn ?? PLASTERS[i % PLASTERS.length]!;
   const roof = ROOFS[i % ROOFS.length]!;
   const shut = SHUTTERS[i % SHUTTERS.length]!;
   const two = h > 5.5;
@@ -435,6 +435,20 @@ function Ground() {
   );
 }
 
+let GATE_ARCH: THREE.BufferGeometry | null = null;
+/** 4.6 m wide round-headed opening, 5.4 m to the crown (sill at 0). */
+function gateArchGeo() {
+  if (GATE_ARCH) return GATE_ARCH;
+  const sh = new THREE.Shape();
+  sh.moveTo(-2.3, 0);
+  sh.lineTo(2.3, 0);
+  sh.lineTo(2.3, 3.1);
+  sh.absarc(0, 3.1, 2.3, 0, Math.PI, false);
+  sh.lineTo(-2.3, 0);
+  GATE_ARCH = new THREE.ShapeGeometry(sh, 12);
+  return GATE_ARCH;
+}
+
 /** Town wall closing the view, with a dark gateway at each lane and the castle rising to the north. */
 function TownWall() {
   return (
@@ -462,10 +476,48 @@ function TownWall() {
             <boxGeometry args={[7, 3.0, 1.8]} />
             <primitive object={rockSolidMaterial("#9c927f", 0.16, 0.9)} attach="material" />
           </mesh>
-          <mesh position={[0, 2.7, sz * -0.95]}>
-            <boxGeometry args={[4.6, 5.4, 0.1]} />
-            <meshBasicMaterial color="#0c0a08" />
+          {/* Pass 6: a round-arched gateway (dark passage, stone arch ring, half-raised iron-bound portcullis)
+              instead of a flat black rectangle */}
+          <mesh position={[0, 0, sz * -0.95]} rotation={[0, sz > 0 ? Math.PI : 0, 0]} geometry={gateArchGeo()}>
+            <meshBasicMaterial color="#14100c" side={THREE.DoubleSide} />
           </mesh>
+          <mesh position={[0, 3.1, sz * -0.98]} rotation={[0, 0, 0]}>
+            <torusGeometry args={[2.38, 0.26, 6, 18, Math.PI]} />
+            <primitive object={rockSolidMaterial("#b0a690", 0.16, 0.9)} attach="material" />
+          </mesh>
+          <group position={[0, 0, sz * -1.02]}>
+            {[-1.9, -1.14, -0.38, 0.38, 1.14, 1.9].map((x) => {
+              const top = 3.1 + Math.sqrt(Math.max(0, 2.3 * 2.3 - x * x)) - 0.12; // stays inside the arch
+              return (
+                <mesh key={`pv${x}`} position={[x, (3.3 + top) / 2, 0]}>
+                  <boxGeometry args={[0.1, top - 3.3, 0.1]} />
+                  {lamb("#5a554e", { kind: "metal" })}
+                </mesh>
+              );
+            })}
+            {[3.5, 4.3, 5.0].map((y) => {
+              const half = Math.sqrt(Math.max(0, 2.3 * 2.3 - Math.max(0, y - 3.1) ** 2)) - 0.12;
+              return (
+                <mesh key={`ph${y}`} position={[0, y, 0]}>
+                  <boxGeometry args={[half * 2, 0.1, 0.12]} />
+                  {lamb("#5a554e", { kind: "metal" })}
+                </mesh>
+              );
+            })}
+            {[-1.9, -1.14, -0.38, 0.38, 1.14, 1.9].map((x) => (
+              <mesh key={`pt${x}`} position={[x, 3.18, 0]} rotation={[Math.PI, 0, 0]}>
+                <coneGeometry args={[0.08, 0.3, 5]} />
+                {lamb("#5a554e", { kind: "metal" })}
+              </mesh>
+            ))}
+          </group>
+          {/* merlons on the gate lintel */}
+          {[-3, -1.5, 0, 1.5, 3].map((x) => (
+            <mesh key={`m${x}`} position={[x, 8.85, 0]} castShadow>
+              <boxGeometry args={[0.9, 0.9, 1.8]} />
+              <primitive object={rockSolidMaterial("#9c927f", 0.16, 0.9)} attach="material" />
+            </mesh>
+          ))}
         </group>
       ))}
       {/* the castle beyond the north wall */}

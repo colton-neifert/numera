@@ -1,3 +1,4 @@
+import { TownHouse } from "./market";
 import { enemiesOn } from "../foesSwitch";
 import { payOnce } from "./discovery";
 import { useRef, useState } from "react";
@@ -288,6 +289,87 @@ function archGeo() {
   _arch = new THREE.ShapeGeometry(sh, 10);
   return _arch;
 }
+/**
+ * Look pass 6: "The broken spears" as a real ruin (was three rock lumps): a stretch of coursed wall built stone by
+ * stone with a broken, stepped top; a standing arch pier with the springing of its arch; a fallen pier as drums in
+ * the grass; rubble; and a few weathered wooden spear shafts leaning in the ground. Bloodless; ~2 m footprint core
+ * so the site trigger and collision are unchanged.
+ */
+const RUIN_STONES = (() => {
+  const out: { x: number; y: number; z: number; sx: number; sy: number; sz: number; v: number; c: string; ry: number }[] = [];
+  const tones = ["#9a9284", "#8a8274", "#a49c8c", "#7e776a"];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // wall: 5 m long along x at z = -1.6, courses of ~0.5 m; the top steps down toward the broken end
+  for (let c = 0; c < 6; c++) {
+    let x = -3 + (c % 2) * 0.35;
+    while (x < 2.4) {
+      const len = 0.62 + rnd() * 0.4;
+      const top = 3.0 - Math.max(0, x + 0.6) * 0.95 + Math.sin(x * 2.3) * 0.25;
+      const y = 0.2 + c * 0.48;
+      if (y < top) out.push({ x: x + len / 2, y, z: -1.6 + (rnd() - 0.5) * 0.08, sx: len * 0.62, sy: 0.5, sz: 0.4, v: Math.floor(rnd() * 8), c: tones[Math.floor(rnd() * 4)]!, ry: (rnd() - 0.5) * 0.08 });
+      x += len + 0.03;
+    }
+  }
+  // arch pier (stacked blocks) and the first voussoirs leaning in
+  for (let c = 0; c < 7; c++) out.push({ x: 3.4, y: 0.2 + c * 0.5, z: -1.6, sx: 0.5, sy: 0.52, sz: 0.46, v: c & 7, c: tones[c % 4]!, ry: (rnd() - 0.5) * 0.1 });
+  for (let j = 0; j < 3; j++) {
+    const a = Math.PI - (j + 0.5) * 0.32;
+    out.push({ x: 3.4 - 1.5 - Math.cos(a) * 1.5, y: 3.7 + Math.sin(a) * 1.5 - 1.5 * 0 - 0.1, z: -1.6, sx: 0.4, sy: 0.5, sz: 0.44, v: (j + 3) & 7, c: tones[(j + 1) % 4]!, ry: 0 });
+  }
+  // rubble at the wall foot
+  for (let j = 0; j < 9; j++) out.push({ x: -2.6 + rnd() * 6, y: 0.1, z: -0.9 + rnd() * 0.9, sx: 0.22 + rnd() * 0.25, sy: 0.25 + rnd() * 0.2, sz: 0.22 + rnd() * 0.22, v: j & 7, c: tones[j % 4]!, ry: rnd() * 3 });
+  return out;
+})();
+
+function RuinSite({ sx, sz, y0 }: { sx: number; sz: number; y0: number }) {
+  // follow the hillside: each stone sits on the ground under it, not on the site centre's height
+  const g = (x: number, z: number) => heightAt(sx + x, sz + z + 0.6) - y0 - 0.06;
+  return (
+    <group position={[0, 0, 0.6]}>
+      {RUIN_STONES.map((b, i) => (
+        <mesh key={i} geometry={rockGeo(1, b.v)} material={rockSolidMaterial(b.c, 0.14, 1.0)} position={[b.x, b.y + g(b.x, b.z), b.z]} rotation={[0, b.ry, 0]} scale={[b.sx, b.sy, b.sz]} castShadow receiveShadow />
+      ))}
+      {/* mortared core behind the face stones, so no daylight shows between them */}
+      {Array.from({ length: 9 }, (_, j) => {
+        const x = -2.7 + j * 0.6;
+        const top = 3.0 - Math.max(0, x + 0.6) * 0.95 + Math.sin(x * 2.3) * 0.25 - 0.35;
+        return top > 0.3 ? (
+          <mesh key={`c${j}`} position={[x, top / 2 + g(x, -1.6) - 0.2, -1.6]} material={rockSolidMaterial("#6e685c", 0.14, 1.0)}>
+            <boxGeometry args={[0.62, top + 0.4, 0.42]} />
+          </mesh>
+        ) : null;
+      })}
+      <mesh position={[3.4, 1.7 + g(3.4, -1.6), -1.6]} material={rockSolidMaterial("#6e685c", 0.14, 1.0)}>
+        <boxGeometry args={[0.6, 3.6, 0.46]} />
+      </mesh>
+      {/* fallen pier: column drums in the grass */}
+      {[0, 1, 2].map((j) => (
+        <mesh key={`d${j}`} position={[-1.2 + j * 0.95, 0.34 + g(-1.2 + j * 0.95, 1.6 + j * 0.18), 1.6 + j * 0.18]} rotation={[0, 0.3 + j * 0.15, Math.PI / 2]} castShadow receiveShadow material={rockSolidMaterial("#9a9284", 0.14, 1.0)}>
+          <cylinderGeometry args={[0.36, 0.38, 0.8, 12]} />
+        </mesh>
+      ))}
+      {/* weathered spear shafts, leaning */}
+      {[
+        [-0.6, 0.6, 0.3, 0.2],
+        [0.4, 0.9, -0.25, 0.35],
+        [1.4, 0.4, 0.15, -0.3],
+      ].map(([x, z, rx, rz], j) => (
+        <group key={`s${j}`} position={[x!, g(x!, z!), z!]} rotation={[rx!, j * 1.1, rz!]}>
+          <mesh position={[0, 0.9, 0]} castShadow>
+            <cylinderGeometry args={[0.025, 0.032, 1.8, 6]} />
+            {lamb("#6a5440", { kind: "wood" })}
+          </mesh>
+          <mesh position={[0, 1.88, 0]}>
+            <coneGeometry args={[0.05, 0.2, 4]} />
+            {lamb("#5a5650", { kind: "metal" })}
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function SBox({ p, a, c, y = 0 }: { p: [number, number, number]; a: [number, number, number]; c: string; y?: number }) {
   const [r, g, b] = hexRgb(c);
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
@@ -467,14 +549,17 @@ function SiteView({ s }: { s: Site }) {
       ) : null}
       {k === "village" || k === "magic" || k === "haunt" ? (
         <>
-          {[-3.2, 0, 3.2].map((x, i) => (
-            <group key={x}>
-              <SBox p={[x, 1, 0]} a={[2, 2, 1.8]} c={k === "magic" ? ["#c45a78", "#3a6aaa", "#e0c040"][i]! : k === "haunt" ? "#6a6858" : "#e7d6b8"} />
-              {/* Pass 5: a pitched roof (was a flat slab) */}
-              <mesh position={[x, 2.0 + 0.45, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.32, 1.05, 0.9]} castShadow receiveShadow>
-                <cylinderGeometry args={[1, 1, 2, 3, 1]} />
-                {lamb(k === "haunt" ? "#4a4038" : "#8a3030", { kind: "shingle" })}
-              </mesh>
+          {/* Pass 6: real little timber-framed cottages (the Market house kit at 3/4 size: framed windows, door,
+              eaves, chimney) instead of 2 m toy boxes with a prism roof. Oddwick keeps its bright plasters. */}
+          {[-3.6, 0, 3.6].map((x, i) => (
+            <group key={x} position={[x, 0, -0.3]} rotation={[0, (i - 1) * 0.12, 0]} scale={0.72}>
+              <TownHouse
+                w={4.2}
+                d={3.4}
+                h={4.4}
+                i={i + (k === "magic" ? 3 : 0)}
+                plaster={k === "magic" ? ["#e0a0b0", "#a8c0e0", "#f0dc90"][i]! : k === "haunt" ? "#8a8676" : undefined}
+              />
             </group>
           ))}
           {k !== "haunt" ? [0, 1, 2].map((i) => <SiteFolk key={i} i={i + (k === "magic" ? 1 : 0)} x={-3.2 + i * 3.2 + 0.6} z={1.9 + (i % 2) * 0.6} yaw={(i - 1) * 0.5} />) : null}
@@ -498,7 +583,8 @@ function SiteView({ s }: { s: Site }) {
           ))}
         </>
       ) : null}
-      {k === "ruin" || k === "ancient" || k === "fort" ? (
+      {k === "ruin" ? <RuinSite sx={s.x} sz={s.z} y0={y} /> : null}
+      {k === "ancient" || k === "fort" ? (
         <>
           <SBox p={[-1.5, 1.2, 0]} a={[0.6, 2.4, 2]} c={k === "fort" ? "#6a5848" : "#8a8478"} />
           <SBox p={[1.6, 0.7, 0.4]} a={[0.5, 1.4, 1.6]} c="#6a6860" />
@@ -633,8 +719,32 @@ function Wagon() {
   });
   return (
     <group ref={ref}>
-      <Box p={[0, 0.78, 0]} a={[1.5, 0.42, 2.6]} c="#6a4030" />
-      <Box p={[0, 1.02, 1.28]} a={[1.5, 0.1, 0.06]} c="#4a2c20" />
+      {/* Pass 6: planked bed (floor, side boards with gaps, corner stakes) instead of one brown box */}
+      <Box p={[0, 0.62, 0]} a={[1.44, 0.08, 2.56]} c="#5a3824" />
+      {[-1, 1].flatMap((sx) =>
+        [0.74, 0.92].map((y, k) => (
+          <mesh key={`sb${sx}${k}`} position={[sx * 0.74, y, 0]} castShadow>
+            <boxGeometry args={[0.05, 0.15, 2.6]} />
+            {lamb(k ? "#7a5236" : "#6a4430", { kind: "wood" })}
+          </mesh>
+        )),
+      )}
+      {[-1.28, 1.28].flatMap((z) =>
+        [0.74, 0.92].map((y, k) => (
+          <mesh key={`eb${z}${k}`} position={[0, y, z]}>
+            <boxGeometry args={[1.5, 0.15, 0.05]} />
+            {lamb(k ? "#7a5236" : "#6a4430", { kind: "wood" })}
+          </mesh>
+        )),
+      )}
+      {[-1, 1].flatMap((sx) =>
+        [-1.26, 0, 1.26].map((z) => (
+          <mesh key={`st${sx}${z}`} position={[sx * 0.77, 0.86, z]}>
+            <cylinderGeometry args={[0.035, 0.04, 0.6, 6]} />
+            {lamb("#4a2c20", { kind: "wood" })}
+          </mesh>
+        )),
+      )}
       {[-1, 1].map((sx) =>
         [-0.85, 0.85].map((wz) => (
           <group key={`${sx}${wz}`} position={[sx * 0.82, 0.48, wz]} rotation={[0, Math.PI / 2, 0]}>
@@ -642,12 +752,16 @@ function Wagon() {
               <torusGeometry args={[0.42, 0.06, 6, 14]} />
               {lamb("#3a2618")}
             </mesh>
-            {[0, 1, 2].map((k) => (
-              <mesh key={k} rotation={[0, 0, (k * Math.PI) / 3]}>
-                <boxGeometry args={[0.05, 0.8, 0.05]} />
-                {lamb("#5a3a24")}
+            {[0, 1, 2, 3, 4, 5].map((k) => (
+              <mesh key={k} rotation={[0, 0, (k * Math.PI) / 6]}>
+                <cylinderGeometry args={[0.022, 0.03, 0.8, 5]} />
+                {lamb("#5a3a24", { kind: "wood" })}
               </mesh>
             ))}
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.09, 0.09, 0.16, 10]} />
+              {lamb("#3a2a1c", { kind: "wood" })}
+            </mesh>
           </group>
         )),
       )}
@@ -655,9 +769,29 @@ function Wagon() {
         <cylinderGeometry args={[0.78, 0.78, 2.1, 10, 1, true, Math.PI / 2, Math.PI]} />
         <meshLambertMaterial color="#e8dcc0" side={THREE.DoubleSide} />
       </mesh>
-      <Box p={[0, 0.9, 1.75]} a={[0.08, 0.08, 1.1]} c="#5a3a24" />
-      <Box p={[0.3, 1.08, 0.7]} a={[0.36, 0.26, 0.3]} c="#a86a38" />
-      <Box p={[-0.3, 1.06, 0.8]} a={[0.3, 0.22, 0.26]} c="#7a8a4a" />
+      {/* shafts, a small barrel and a tied sack for cargo */}
+      {[-0.3, 0.3].map((x) => (
+        <mesh key={`sh${x}`} position={[x, 0.66, 1.85]} rotation={[Math.PI / 2 - 0.12, 0, 0]}>
+          <cylinderGeometry args={[0.035, 0.045, 1.3, 6]} />
+          {lamb("#5a3a24", { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0.32, 0.92, 0.75]} castShadow>
+        <cylinderGeometry args={[0.17, 0.17, 0.42, 12]} />
+        {lamb("#8a5a34", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0.32, 0.92, 0.75]}>
+        <cylinderGeometry args={[0.185, 0.185, 0.05, 12]} />
+        {lamb("#3a3028", { kind: "metal" })}
+      </mesh>
+      <mesh position={[-0.3, 0.86, 0.8]} rotation={[0.08, 0.4, -0.06]} castShadow>
+        <cylinderGeometry args={[0.13, 0.21, 0.36, 9]} />
+        {lamb("#b8a070")}
+      </mesh>
+      <mesh position={[-0.3, 1.04, 0.8]}>
+        <coneGeometry args={[0.07, 0.14, 6]} />
+        {lamb("#a89060")}
+      </mesh>
       <group position={[1.35, 0, 0.9]} rotation={[0, 0.5, 0]}>
         <Humanoid look={MERCHANT} moodId="smile" offer />
       </group>
