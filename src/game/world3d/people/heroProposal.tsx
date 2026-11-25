@@ -468,11 +468,11 @@ function hairGeos() {
   const SPIKES: [number, number, number, number, number][] = [
     // tip angle round the head (0 = front), tip elevation, tip lift off the cap, base half-width, extra backward sweep
     [18, 72, 0.088, 0.032, 0.05],
-    [-38, 64, 0.06, 0.027, 0.035],
-    [72, 54, 0.05, 0.025, 0.03],
+    [-38, 62, 0.07, 0.027, 0.018],
+    [72, 56, 0.058, 0.025, 0.02],
     [-97, 48, 0.046, 0.025, 0.018],
-    [138, 54, 0.068, 0.029, 0.025],
-    [-148, 62, 0.074, 0.03, 0.03],
+    [138, 54, 0.062, 0.029, 0.015],
+    [-148, 62, 0.068, 0.03, 0.018],
     [176, 42, 0.048, 0.027, 0.015],
   ];
   // Run 293f: each spike is a thick, rounded, curved lock (not a flat ribbon): its root is buried in the cap partway
