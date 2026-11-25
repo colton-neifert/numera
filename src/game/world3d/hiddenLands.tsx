@@ -306,8 +306,13 @@ function Hamlet() {
         <mesh key={k} geometry={rockGeo(1, (k + 2) % 6)} material={rockSolidMaterial("#6a5a48", 0.12, 1.0)} position={[spots[0]!.x, yAt(spots[0]!.x, spots[0]!.z) + 0.35 + k * 0.62, spots[0]!.z]} rotation={[0, k * 1.3, 0]} scale={[0.5 - k * 0.05, 0.38, 0.48 - k * 0.05]} castShadow receiveShadow />
       ))}
       <mesh position={[HAMLET.x - 0.6, yAt(HAMLET.x - 0.6, HAMLET.z - 1.2) + 1.05, HAMLET.z - 1.2]} rotation={[0, 0, Math.PI / 2 - 0.42]} castShadow>
-        <cylinderGeometry args={[0.1, 0.12, 3.4, 8]} />
-        {lamb("#3a3028", { kind: "wood" })}
+        <cylinderGeometry args={[0.17, 0.21, 3.4, 10]} />
+        {lamb("#6a5440", { kind: "wood" })}
+      </mesh>
+      {/* Pass 5: the beam was a thin black stick; now a weathered timber with a snapped, darker end lying beside it. */}
+      <mesh position={[HAMLET.x + 1.2, yAt(HAMLET.x + 1.2, HAMLET.z - 0.2) + 0.16, HAMLET.z - 0.2]} rotation={[0, 0.9, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.15, 0.17, 1.3, 9]} />
+        {lamb("#4e3e30", { kind: "wood" })}
       </mesh>
       <group position={[-178.5, yAt(-178.5, -246.2), -246.2]} rotation={[0, 0.6, 0]}>
         {/* chopping block with a split half-round on it */}
