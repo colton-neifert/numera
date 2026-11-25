@@ -73,6 +73,17 @@ test("the new hero is the default, with ?oldhero=1 to see the previous mesh", ()
   assert.match(ah, /<primitive object=\{skinnedRoot\} visible=\{!NEW_HERO\} \/>/);
 });
 
+test("hero eye and brow textures use static import.meta.url so Vite ships them", () => {
+  const s = read("src/game/world3d/people/heroProposal.tsx");
+  assert.match(s, /new URL\("\.\/heroEye\.png", import\.meta\.url\)/);
+  assert.match(s, /new URL\("\.\/heroEyeL\.png", import\.meta\.url\)/);
+  assert.match(s, /new URL\("\.\/heroBrow\.png", import\.meta\.url\)/);
+  assert.doesNotMatch(s, /TextureLoader\(\)\.load\(\s*new URL\(\s*file\s*,/);
+  for (const f of ["src/game/world3d/people/heroEye.png", "src/game/world3d/people/heroEyeL.png", "src/game/world3d/people/heroBrow.png"]) {
+    assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
+  }
+});
+
 test("no lizard-guard story card while enemies are off", () => {
   const s = read("src/game/intro/StoryShot.tsx");
   assert.match(s, /return enemiesOn\(\) \? "lizards" : "vale";/);

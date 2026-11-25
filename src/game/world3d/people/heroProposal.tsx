@@ -357,13 +357,22 @@ function eyeCardGeo() {
   return g;
 }
 
+// Vite only inlines new URL() when the first argument is a string literal.
+// The old `const file = side === "L" ? "./heroEyeL.png" : ...; new URL(file, import.meta.url)`
+// was left as a runtime path, so the production chunk requested /assets/heroEye.png and 404'd
+// (heroBrow.png was fine because its URL was a literal and got a hashed asset).
+const HERO_EYE_HREF = {
+  R: new URL("./heroEye.png", import.meta.url).href,
+  L: new URL("./heroEyeL.png", import.meta.url).href,
+} as const;
+const HERO_BROW_HREF = new URL("./heroBrow.png", import.meta.url).href;
+
 const eyeMaps: Partial<Record<"R" | "L", THREE.Texture>> = {};
 function heroEyeMap(side: "R" | "L") {
   const hit = eyeMaps[side];
   if (hit) return hit;
   if (typeof document === "undefined") return null;
-  const file = side === "L" ? "./heroEyeL.png" : "./heroEye.png";
-  const tex = new THREE.TextureLoader().load(new URL(file, import.meta.url).href);
+  const tex = new THREE.TextureLoader().load(HERO_EYE_HREF[side]);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -415,7 +424,7 @@ let browMap: THREE.Texture | null = null;
 function heroBrowMap() {
   if (browMap) return browMap;
   if (typeof document === "undefined") return null;
-  const tex = new THREE.TextureLoader().load(new URL("./heroBrow.png", import.meta.url).href);
+  const tex = new THREE.TextureLoader().load(HERO_BROW_HREF);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
