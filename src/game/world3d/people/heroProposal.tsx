@@ -910,7 +910,8 @@ function TorsoPart({ B }: { B: Body }) {
       <mesh geometry={B.neck} material={skinMat()} castShadow />
       <mesh geometry={B.torso} material={cloth(C.shirt)} castShadow />
       <mesh geometry={B.shirtHem} material={cloth(C.shirt)} castShadow />
-      <mesh geometry={B.tunic} material={cloth(C.tunic)} castShadow receiveShadow />
+      {/* receiveShadow caused a blotchy green smudge on the back of the skirt (shadow-map acne). He still casts a shadow. */}
+      <mesh geometry={B.tunic} material={cloth(C.tunic)} castShadow />
       <mesh geometry={B.hemTrim} material={cloth(C.tunicDark)} castShadow />
       <mesh geometry={B.collar} material={cloth(C.shirt)} castShadow />
       {B.vTrim.map((g, i) => (
