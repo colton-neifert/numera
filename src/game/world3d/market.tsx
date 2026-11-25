@@ -526,12 +526,44 @@ function TownWall() {
           <boxGeometry args={[22, 22, 12]} />
           <primitive object={rockSolidMaterial("#b0a690", 0.12, 0.8)} attach="material" />
         </mesh>
+        {Array.from({ length: 11 }, (_, m) => (
+          <mesh key={`km${m}`} position={[-10 + m * 2, 22.5, -5.8]}>
+            <boxGeometry args={[1.1, 1.0, 0.6]} />
+            <primitive object={rockSolidMaterial("#aca28c", 0.12, 0.8)} attach="material" />
+          </mesh>
+        ))}
+        {[-6, 0, 6].map((x) => (
+          <mesh key={`kw${x}`} position={[x, 15, -6.02]}>
+            <planeGeometry args={[1.0, 2.2]} />
+            <meshBasicMaterial color="#1a1612" side={THREE.DoubleSide} />
+          </mesh>
+        ))}
         {[-11, 0, 11].map((x, i) => (
           <group key={x} position={[x, 0, -6]}>
             <mesh position={[0, i === 1 ? 15 : 13, 0]}>
               <cylinderGeometry args={[2.6, 2.8, i === 1 ? 30 : 26, 16]} />
-              {lamb("#b8ae98", { kind: "stone" })}
+              <primitive object={rockSolidMaterial("#b8ae98", 0.12, 0.8)} attach="material" />
             </mesh>
+            {/* Pass 6: corbelled parapet ring with merlons, and arrow slits, so the towers aren't bare tubes */}
+            <mesh position={[0, (i === 1 ? 30 : 26) - 0.9, 0]}>
+              <cylinderGeometry args={[3.05, 2.6, 1.0, 16]} />
+              <primitive object={rockSolidMaterial("#aca28c", 0.12, 0.8)} attach="material" />
+            </mesh>
+            {Array.from({ length: 10 }, (_, m) => {
+              const a = (m / 10) * Math.PI * 2;
+              return (
+                <mesh key={`tm${m}`} position={[Math.sin(a) * 2.85, (i === 1 ? 30 : 26) - 0.05, Math.cos(a) * 2.85]} rotation={[0, a, 0]}>
+                  <boxGeometry args={[0.9, 0.8, 0.45]} />
+                  <primitive object={rockSolidMaterial("#aca28c", 0.12, 0.8)} attach="material" />
+                </mesh>
+              );
+            })}
+            {[0.35, 0.6].map((h, k) => (
+              <mesh key={`sl${k}`} position={[0, (i === 1 ? 30 : 26) * h, -2.62]}>
+                <planeGeometry args={[0.35, 1.6]} />
+                <meshBasicMaterial color="#1a1612" side={THREE.DoubleSide} />
+              </mesh>
+            ))}
             <mesh position={[0, (i === 1 ? 30 : 26) + 3.2, 0]}>
               <coneGeometry args={[3.2, 6.4, 16]} />
               {lamb("#a8583a", { kind: "shingle" })}
