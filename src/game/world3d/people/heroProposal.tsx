@@ -426,6 +426,9 @@ function hairGeos() {
   // Top layer: from the crown swirl down the head all round (a soft swirl: each lock turns a little as it falls).
   for (let i = 0; i < 16; i++, n++) {
     const a = -180 + 11 + i * 22.5 + jit(n) * 4; // Run 293f: no crown lock runs straight along Z (the sweep frame twists there)
+    // Run 293g: the crown locks running front-to-back (near a=0 / a=180) twist into a spray of slivers (the sweep frame
+    // is degenerate along Z); drop them, the cap, the bangs and the neighbouring locks cover that strip.
+    if (Math.abs(a) < 25 || Math.abs(a) > 160) continue;
     // Run 293f: crown locks ride ON the (thinner) crown cap and start as a fine point, so they meet in a calm whorl
     // instead of a cluster of half-buried shards.
     const e1 = 50 + jit(n + 1) * 5, l1 = 0.024 + 0.005 * Math.abs(jit(n + 2));
