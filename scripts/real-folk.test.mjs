@@ -7,9 +7,9 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("villager heads are natural size and legs are longer; the hero rig is untouched", () => {
   const a = read("src/game/world3d/actors.tsx");
-  const k = Number(a.match(/const NPC_HEAD_K = ([\d.]+);/)[1]);
+  const k = Number(a.match(/const NPC_HEAD_K = (?:NEW_FACES \? [\d.]+ : )?([\d.]+);/)[1]);
   assert.ok(k <= 0.8, `adult head ${k} (was 1.02; Run 293 friendly faces: a touch larger than real)`);
-  assert.ok(Number(a.match(/const NPC_KID_HEAD_K = ([\d.]+);/)[1]) < 1.1);
+  assert.ok(Number(a.match(/const NPC_KID_HEAD_K = (?:NEW_FACES \? [\d.]+ : )?([\d.]+);/)[1]) < 1.1);
   assert.ok(Number(a.match(/const NPC_LEG = ([\d.]+);/)[1]) > 1);
   assert.match(a, /const HERO_HEAD_K = 0\.62;/);
   assert.match(a, /if \(hero\) return <AuthoredHeroPart/);

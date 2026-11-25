@@ -17,6 +17,7 @@ import * as THREE from "three";
 import { softSkinMat } from "./people/softSkin";
 import { SoftHand, drapeGeo, sleeveFolds } from "./people/softBody";
 import { legwearFor } from "./people/legwear";
+import { NEW_FACES } from "./people/peopleSwitch";
 import { useGame } from "../store";
 import { HookModel } from "./hookshot";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
@@ -698,8 +699,8 @@ const HERO_CHIN_Y = 0.55;
  * body, a child's ~1/5. Grown about the chin (NPC_CHIN_Y) so the jaw still meets the neck. Villagers only; the hero
  * renders through AuthoredHeroPart and is untouched.
  */
-const NPC_HEAD_K = 0.74; // Run 293 FRIENDLY_FACE: head a touch larger than real (was 0.66)
-const NPC_KID_HEAD_K = 0.92; // Run 293 (was 0.86)
+const NPC_HEAD_K = NEW_FACES ? 0.74 : 0.66; // Run 293 FRIENDLY_FACE (?faces=new): head a touch larger than real
+const NPC_KID_HEAD_K = NEW_FACES ? 0.92 : 0.86;
 const NPC_CHIN_Y = 0.6;
 const HERO_ARM_SLIM: [number, number, number] = [0.88, 1.12, 0.88]; // Run 147z27: fuller forearms (ref). Run 147z5: 1.12 long so the wrist reaches the hand (was a 3 cm gap)
 /** Run 147z3: longer hero upper arms (ref: hands hang to mid-thigh); the elbow moves down 4 cm with it. */
@@ -1320,7 +1321,7 @@ export function Humanoid({
   const bodyCloth = bare ? look.skin : shirtCol;
   const topKind = bare ? "skin" : "cloth";
   // Run 239: named pants always win. The old default navy made vest-and-shirt men look identical.
-  const lw = hero ? undefined : legwearFor(look.legwear);
+  const lw = hero || !NEW_FACES ? undefined : legwearFor(look.legwear); // Run 293 PEOPLE_SWITCH: ?faces=new only
   const pantsCol = lw?.color ?? look.pants ?? (dress ? look.tunic : "#3a5a88");
   // Run 293 LEGWEAR: shorts, kilts and skirts leave the shins (kilt/skirt: the knees too) bare.
   const shinCol = lw && (lw.cut === "shorts" || lw.cut === "kilt" || lw.cut === "skirt") ? look.skin : pantsCol;
@@ -3152,7 +3153,7 @@ export function Humanoid({
     // Run 148 NATURAL_ELBOW (Payton: "real movement"): + bends the elbow forward on this rig (see the hurt flinch);
     // the gait used -0.22..-0.6, which bent every walker's elbows backwards. Now a soft bend at rest, more as the
     // arm swings forward, and runners carry their forearms high.
-    const elbowBase = walk ? (hero ? (sprinting ? 1.4 : running ? 1.3 : 0.4) : sprinting ? 1.15 : running ? 0.95 : 0.3) : hero ? 0.5 + breath * 0.6 : 0.34 + breath * 0.3; // Run 293 FRIENDLY_FACE: villagers rest with softly bent elbows (was a stiff 0.14) // Run 197 HERO_LOOSE: softer elbows (Payton: arms looked stiff) // Run 148 HERO_IDLE: relaxed elbows that ease with the breath
+    const elbowBase = walk ? (hero ? (sprinting ? 1.4 : running ? 1.3 : 0.4) : sprinting ? 1.15 : running ? 0.95 : 0.3) : hero ? 0.5 + breath * 0.6 : NEW_FACES ? 0.34 + breath * 0.3 : 0.14; // Run 293 FRIENDLY_FACE (?faces=new): villagers rest with softly bent elbows (was a stiff 0.14) // Run 197 HERO_LOOSE: softer elbows (Payton: arms looked stiff) // Run 148 HERO_IDLE: relaxed elbows that ease with the breath
     const elbowSw = walk ? (hero && running ? 0.3 : running ? 0.35 : 0.42) : 0;
     if (lFore.current) lFore.current.rotation.set(elbowBase + Math.max(0, -ce) * elbowSw, 0.04, 0.05);
     if (rFore.current) rFore.current.rotation.set(elbowBase + Math.max(0, ce) * elbowSw, -0.04, -0.05);

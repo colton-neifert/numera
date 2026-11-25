@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { useMemo } from "react";
+import { useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { useFrame } from "@react-three/fiber";
 import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
 import { softHairMat } from "./softHair";
@@ -404,9 +405,32 @@ function hairGeos() {
   // skull: long tapered clumps stick OUT all round (up, sideways, back) at varied lengths and overlap; fringe
   // strands fall over the forehead, a couple between the eyes. Every other clump takes the lighter highlight brown.
   const hiLocks: THREE.BufferGeometry[] = [];
-  const spike = (pts: THREE.Vector3[], r0: number, flat = 0.45, hi = false) =>
-    (hi ? hiLocks : locks).push(sweep(pts, (t, th) => r0 * (1 - 0.94 * Math.pow(t, 1.25)) * (1 + 0.14 * Math.cos(th * 3)), { segs: 16, n: 9, flat, capEnd: true, capStart: true }));
   const jit = (n: number) => Math.sin(n * 12.9898) * 0.5 + Math.sin(n * 4.1414) * 0.5;
+  let wn = 0;
+  // Run 293c (finer, wispier): each clump is a little slimmer and tapers to a finer point, and splits near its end
+  // into 3 thin strands that fan apart slightly, so the tips read as many fine strands rather than one chunky cone.
+  const spike = (pts: THREE.Vector3[], r0: number, flat = 0.45, hi = false) => {
+    const out = hi ? hiLocks : locks;
+    const rr = r0 * 0.86;
+    out.push(sweep(pts, (t, th) => rr * (1 - 0.97 * Math.pow(t, 1.05)) * (1 + 0.14 * Math.cos(th * 3)), { segs: 16, n: 9, flat, capEnd: true, capStart: true }));
+    const cv = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+    const tip = cv.getPointAt(1);
+    const dir = cv.getTangentAt(1);
+    const len = cv.getLength();
+    const side = new THREE.Vector3().crossVectors(dir, V(0, 1, 0.3)).normalize();
+    const lift = new THREE.Vector3().crossVectors(side, dir).normalize();
+    for (let k = 0; k < 3; k++, wn++) {
+      const u0 = 0.42 + 0.12 * Math.abs(jit(wn * 3.1));
+      const a = (k - 1) * 0.9 + jit(wn * 1.7) * 0.5;
+      const spread = len * (0.12 + 0.06 * Math.abs(jit(wn * 2.3)));
+      const off = side.clone().multiplyScalar(Math.sin(a) * spread).addScaledVector(lift, Math.cos(a) * spread * 0.5 - spread * 0.2);
+      const p0 = cv.getPointAt(u0);
+      const p1 = cv.getPointAt(Math.min(1, u0 + (1 - u0) * 0.55)).addScaledVector(off, 0.45);
+      const p2 = tip.clone().addScaledVector(dir, len * (0.04 + 0.1 * Math.abs(jit(wn * 5.3)))).add(off);
+      const w = rr * (0.3 + 0.08 * jit(wn * 7.1));
+      out.push(sweep([p0, p1, p2], (t) => w * (1 - 0.96 * Math.pow(t, 0.9)), { segs: 10, n: 6, flat: Math.min(1, flat + 0.15), capEnd: true, capStart: true }));
+    }
+  };
   let n = 0;
   // Crown ring: clumps rising off the head and flaring outward all round.
   for (let i = 0; i < 20; i++, n++) {
@@ -458,7 +482,7 @@ function hairGeos() {
 }
 
 /* ---------------------------------------------------------------- body pieces */
-function bodyGeos() {
+function bodyGeos(straight = false) {
   const fold = (amp: number, n: number, y0: number, y1: number, seed = 0) => (th: number, y: number) => amp * sm(y0, y1, y) * (0.6 * Math.sin(th * n + seed) + 0.4 * Math.sin(th * (2 * n + 1) + seed * 2 + y * 20));
   const neck = lath([[0.001, 1.335], [0.036, 1.33], [0.037, 1.29], [0.04, 1.25], [0.05, 1.22], [0.001, 1.2]], 18, { sz: 0.9 }); // Run 293b: slimmer
   // Shirt torso (shows at the collar and under the tunic's sleeve caps).
@@ -511,14 +535,15 @@ function bodyGeos() {
   const arm = (sd: number) => {
     const sh = V(sd * 0.188, 1.19, 0.0);
     // Run 293: relaxed, softly bent elbows (was straight down: el z 0.012, wr 0.72 / z -0.03).
-    const el = V(sd * 0.218, 0.945, 0.03);
-    const wr = V(sd * 0.226, 0.735, -0.068);
+    // Rigged (straight): the arm hangs straight down at rest and the animation bends it, like the live hero's anchors.
+    const el = straight ? V(sd * 0.212, 0.945, 0.004) : V(sd * 0.218, 0.945, 0.03);
+    const wr = straight ? V(sd * 0.22, 0.735, -0.004) : V(sd * 0.226, 0.735, -0.068);
     const upper = sweep([sh.clone().add(V(-sd * 0.01, 0.03, 0)), sh, el], (t, th) => (0.05 - 0.012 * t) * (1 + 0.04 * Math.sin(th * 3 + t * 9) * sm(0.6, 1, t)), { segs: 16, n: 14, capStart: true, up: V(0, 0, 1) });
     const fore = sweep([el.clone().add(V(0, 0.03, -0.004)), el, wr], (t, th) => (0.04 - 0.008 * t) * (1 + 0.05 * Math.sin(th * 2 + t * 14) * sm(0.0, 0.3, t) * (1 - sm(0.3, 0.5, t))), { segs: 16, n: 14, up: V(0, 0, 1) });
     const bracer = sweep([el.clone().lerp(wr, 0.42), el.clone().lerp(wr, 1.07)], (t) => 0.043 - 0.005 * t + 0.002 * Math.exp(-((t - 0.05) ** 2) / 0.003) + 0.002 * Math.exp(-((t - 0.95) ** 2) / 0.003), { segs: 8, n: 16, up: V(0, 0, 1) });
     // Tunic cap sleeve over the shoulder.
     const cap = sweep([sh.clone().add(V(-sd * 0.028, 0.022, 0)), sh.clone().add(V(sd * 0.004, -0.02, 0.002)), sh.clone().lerp(el, 0.36)], (t) => 0.055 - 0.004 * t + 0.003 * Math.exp(-((t - 1) ** 2) / 0.01), { segs: 10, n: 16, capStart: true, up: V(0, 0, 1) });
-    return { upper, fore, bracer, cap, wr };
+    return { upper, fore, bracer, cap, sh, el, wr };
   };
   // Legs: trousers from hip to ankle with a knee fold; boots with turned-down cuffs and a shaped foot.
   const leg = (sd: number) => {
@@ -527,37 +552,60 @@ function bodyGeos() {
     const ank = V(sd * 0.094, 0.11, 0.004);
     // Run 293 (Payton picked the brown work trousers, top-left of his pants sheet): sturdy brown trousers, a little
     // loose, with soft folds at the hip, a knee bend and bunching where they tuck into the boot tops.
-    const trousers = sweep([hip.clone().add(V(0, 0.04, 0)), hip, knee, ank], (t, th) => {
+    const tr = (t: number, th: number) => {
       const base = 0.078 - 0.03 * t + 0.004 * Math.exp(-((t - 0.52) ** 2) / 0.01);
       const folds = 0.045 * Math.sin(th * 3 + t * 30) * Math.exp(-((t - 0.52) ** 2) / 0.006) + 0.05 * Math.sin(th * 5 + t * 40) * sm(0.7, 0.85, t) + 0.02 * Math.sin(th * 2 + t * 7);
       return base * (1 + folds);
-    }, { segs: 30, n: 16, capStart: true, up: V(0, 0, 1) });
+    };
+    // Run 293c: two pieces so the knee can bend when rigged: hip to just past the knee, and the knee to the boot.
+    const trousers = sweep([hip.clone().add(V(0, 0.04, 0)), hip, hip.clone().lerp(knee, 0.5), knee, knee.clone().lerp(ank, 0.07)], (t, th) => tr(t * 0.56, th), { segs: 20, n: 16, capStart: true, capEnd: true, up: V(0, 0, 1) });
+    const trousersLo = sweep([knee.clone().lerp(hip, 0.06), knee, knee.clone().lerp(ank, 0.5), ank], (t, th) => tr(0.47 + t * 0.53, th) * (1 - 0.04 * (1 - t)), { segs: 18, n: 16, capStart: true, up: V(0, 0, 1) });
     const shaft = lath([[0.05, 0.36], [0.049, 0.3], [0.046, 0.2], [0.048, 0.1], [0.05, 0.05], [0.001, 0.04]], 18, { ripple: (th, y) => 0.0025 * Math.sin(th * 5 + y * 40) * sm(0.32, 0.18, y) });
     shaft.translate(ank.x, 0, ank.z);
     const cuff = lath([[0.054, 0.375], [0.058, 0.35], [0.057, 0.318], [0.052, 0.312], [0.049, 0.34]], 18);
     cuff.translate(ank.x, 0, ank.z);
     const foot = sweep([V(ank.x, 0.048, ank.z + 0.042), V(ank.x, 0.05, ank.z - 0.02), V(ank.x + sd * 0.004, 0.038, ank.z - 0.1), V(ank.x + sd * 0.006, 0.03, ank.z - 0.13)], (t) => 0.046 - 0.012 * t * t, { segs: 14, n: 14, flat: 0.62, capEnd: true, capStart: true, up: V(0, 1, 0) });
     const sole = sweep([V(ank.x, 0.014, ank.z + 0.046), V(ank.x + sd * 0.004, 0.012, ank.z - 0.06), V(ank.x + sd * 0.006, 0.012, ank.z - 0.142)], (t) => 0.044 - 0.006 * t, { segs: 10, n: 12, flat: 0.28, capEnd: true, capStart: true, up: V(0, 1, 0) });
-    return { trousers, shaft, cuff, foot, sole };
+    return { trousers, trousersLo, shaft, cuff, foot, sole, hip, knee, ank };
   };
   return { neck, torso, tunic, hemTrim, shirtHem, collar, vTrim, belt, strap, buckle, pouch, arms: [arm(-1), arm(1)], legs: [leg(-1), leg(1)] };
 }
 
 function earGeo() {
-  const s = new THREE.Shape();
   // Run 293 (Payton: "not pointy ears"): a plain rounded human ear, round on top, soft lobe.
+  // Run 293c: soft form: a thin, well-rounded base, a rolled rim (helix) curling round the top and back, and a
+  // warmer, darker bowl inside so the ear reads as shaded rather than a flat cut-out.
+  const s = new THREE.Shape();
   s.moveTo(0, 0.018);
   s.bezierCurveTo(0.008, 0.024, 0.017, 0.018, 0.017, 0.004);
   s.bezierCurveTo(0.017, -0.01, 0.01, -0.024, 0.002, -0.022);
   s.bezierCurveTo(-0.004, -0.012, -0.004, 0.008, 0, 0.018);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.002, bevelSegments: 3, curveSegments: 10 });
-  g.computeVertexNormals();
-  return g;
+  const body = new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0034, bevelSize: 0.0026, bevelSegments: 5, curveSegments: 16 });
+  body.computeVertexNormals();
+  // Inner bowl: a smaller copy of the outline, set just proud of the face side and pressed in at the middle.
+  const inner = new THREE.ShapeGeometry(s, 16);
+  {
+    const p = inner.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) * 0.62 + 0.0034;
+      const y = p.getY(i) * 0.6 - 0.0012;
+      p.setXYZ(i, x, y, 0.0064 - 0.0012 * Math.exp(-((x - 0.009) ** 2 + y * y) / 0.00006));
+    }
+    inner.computeVertexNormals();
+  }
+  // Helix rim: from the front top, over the top and down the back to the lobe.
+  const rimPts = Array.from({ length: 9 }, (_, i) => {
+    const u = i / 8;
+    const a = Math.PI * (0.62 - 1.12 * u);
+    return V(0.0085 + Math.cos(a) * 0.0078 * (1 - 0.15 * u), 0.002 + Math.sin(a) * 0.0175 * (1 - 0.1 * u), 0.0058);
+  });
+  const rim = sweep(rimPts, (t) => 0.0024 * (1 - 0.45 * t * t) + 0.0004, { segs: 24, n: 10, capEnd: true, capStart: true, up: V(0, 0, 1) });
+  return { body, inner, rim };
 }
 
 let GEOS: ReturnType<typeof build> | null = null;
 function build() {
-  return { head: headGeoPro(), eye: eyeParts(), hair: hairGeos(), body: bodyGeos(), ear: earGeo(), hand: [handGeo(-1, true), handGeo(1, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
+  return { head: headGeoPro(), eye: eyeParts(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
 }
 
 const HEAD_K = 1.2; // Run 293b: head a bit bigger again (was 1.12)
@@ -567,8 +615,13 @@ const LEG_K = 1.07; // Payton: only a little longer than normal (+5–10%), not 
 const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
 const HEAD_PIVOT_Y = 1.3;
 
-export function HeroProposal() {
-  const G = useMemo(() => (GEOS ??= build()), []);
+/** Proposal-space point → where it lands after the torso squash (Payton: shorter body). */
+const torsoPt = (p: THREE.Vector3) => V(p.x, HIP_Y * LEG_K + (p.y - HIP_Y) * TORSO_K, p.z);
+const legPt = (p: THREE.Vector3) => V(p.x, p.y * LEG_K, p.z);
+type Geos = ReturnType<typeof build>;
+type Body = Geos["body"];
+
+function useFace() {
   const eyeL = useMemo(() => faceAt(-EYE_X, EYE_Y), []);
   const eyeR = useMemo(() => faceAt(EYE_X, EYE_Y), []);
   const browPts = useMemo(
@@ -588,7 +641,7 @@ export function HeroProposal() {
       ),
     [],
   );
-  // Lip parting: a soft warm line in the lip groove, corners lifted a hair (a calm, confident mouth).
+  // A small straight calm mouth.
   const mouth = useMemo(
     () =>
       sweep(
@@ -614,50 +667,70 @@ export function HeroProposal() {
       ),
     [],
   );
+  return { eyeL, eyeR, browPts, mouth, noseLine };
+}
+
+/** Head, face and hair (proposal space), grown about the chin. */
+function HeadPart({ G }: { G: Geos }) {
+  const { eyeL, eyeR, browPts, mouth, noseLine } = useFace();
   const hairMat = softHairMat(C.hair, true);
   const hairHiMat = softHairMat(C.hairHi, true);
-  const B = G.body;
   return (
-    <group>
-      {/* Run 293 FRIENDLY_FACE: head, face and hair a touch larger than real, grown about the chin. */}
-      <group position={[0, HEAD_PIVOT_Y, 0]} scale={HEAD_K}>
+    <group position={[0, HEAD_PIVOT_Y, 0]} scale={HEAD_K}>
       <group position={[0, -HEAD_PIVOT_Y, 0]}>
-      {/* head */}
-      <mesh geometry={G.head} material={skinMat(true)} castShadow receiveShadow />
-      {[-1, 1].map((sd) => (
-        <mesh key={sd} geometry={G.ear} material={skinMat()} position={[sd * 0.079, 1.392, 0.012]} rotation={[0, sd * (Math.PI / 2 - 0.25), 0]} scale={[sd, 1, 1]} castShadow />
-      ))}
-      {[eyeL, eyeR].map((p, k) => (
-        <group key={k} position={[p.x, p.y, p.z + EYE_R * 0.36]} scale={[1, 0.9, 0.5]} /* Run 293b: a flattened lens set into the face, not a ball on it */>
-          <mesh geometry={G.eye.ball} material={plain("#efe6dc")} />
-          <mesh geometry={G.eye.iris} material={plain(C.iris)} />
-          <mesh geometry={G.eye.crescent} material={plain("#56688a")} />
-          <mesh geometry={G.eye.pupil} material={plain("#140c08")} />
-          <mesh geometry={G.eye.shine} material={plain("#ffffff", true)} />
-          <mesh geometry={G.eye.shine2} material={plain("#ffffff", true)} />
-          <mesh geometry={G.eye.upper} material={skinMat()} />
-          <mesh geometry={G.eye.lower} material={skinMat()} />
-          <mesh geometry={G.eye.lash} material={plain("#2a1a12")} />
-        </group>
-      ))}
-      <mesh geometry={mouth} material={plain("#8a4a42")} />
-      <mesh geometry={noseLine} material={plain("#d09a84")} />
-      {browPts.map((g, i) => (
-        <mesh key={i} geometry={g} material={plain("#4a3020")} />
-      ))}
-      <mesh geometry={G.hair.shell} material={hairMat} castShadow />
-      {G.hair.locks.map((g, i) => (
-        <mesh key={i} geometry={g} material={hairMat} castShadow />
-      ))}
-      {G.hair.hiLocks.map((g, i) => (
-        <mesh key={`h${i}`} geometry={g} material={hairHiMat} castShadow />
-      ))}
+        <mesh geometry={G.head} material={skinMat(true)} castShadow receiveShadow />
+        {[-1, 1].map((sd) => (
+          <group key={sd} position={[sd * 0.079, 1.392, 0.012]} rotation={[0, sd * (Math.PI / 2 - 0.25), 0]} scale={[sd, 1, 1]}>
+            <mesh geometry={G.ear.body} material={skinMat()} castShadow />
+            <mesh geometry={G.ear.inner} material={plain("#d99c84")} />
+            <mesh geometry={G.ear.rim} material={skinMat()} castShadow />
+          </group>
+        ))}
+        {[eyeL, eyeR].map((p, k) => (
+          <group key={k} position={[p.x, p.y, p.z + EYE_R * 0.36]} scale={[1, 0.9, 0.5]} /* Run 293b: a flattened lens set into the face, not a ball on it */>
+            <mesh geometry={G.eye.ball} material={plain("#efe6dc")} />
+            <mesh geometry={G.eye.iris} material={plain(C.iris)} />
+            <mesh geometry={G.eye.crescent} material={plain("#56688a")} />
+            <mesh geometry={G.eye.pupil} material={plain("#140c08")} />
+            <mesh geometry={G.eye.shine} material={plain("#ffffff", true)} />
+            <mesh geometry={G.eye.shine2} material={plain("#ffffff", true)} />
+            <mesh geometry={G.eye.upper} material={skinMat()} />
+            <mesh geometry={G.eye.lower} material={skinMat()} />
+            <mesh geometry={G.eye.lash} material={plain("#2a1a12")} />
+          </group>
+        ))}
+        <mesh geometry={mouth} material={plain("#8a4a42")} />
+        <mesh geometry={noseLine} material={plain("#d09a84")} />
+        {browPts.map((g, i) => (
+          <mesh key={i} geometry={g} material={plain("#4a3020")} />
+        ))}
+        <mesh geometry={G.hair.shell} material={hairMat} castShadow />
+        {G.hair.locks.map((g, i) => (
+          <mesh key={i} geometry={g} material={hairMat} castShadow />
+        ))}
+        {G.hair.hiLocks.map((g, i) => (
+          <mesh key={`h${i}`} geometry={g} material={hairHiMat} castShadow />
+        ))}
       </group>
-      </group>
-      {/* body. Run 293 (Payton): longish legs, a shorter body, hands hanging a little below the waist. The legs are
-          stretched from the ground and the torso + arms are shortened about the hip, so the neck still meets the head. */}
-      <group position={[0, HIP_Y * LEG_K, 0]} scale={[1, TORSO_K, 1]}>
-      <group position={[0, -HIP_Y, 0]}>
+    </group>
+  );
+}
+
+/** Torso squash wrapper (Payton: longish legs, a shorter body). */
+function TorsoSpace({ children }: { children: ReactNode }) {
+  return (
+    <group position={[0, HIP_Y * LEG_K, 0]} scale={[1, TORSO_K, 1]}>
+      <group position={[0, -HIP_Y, 0]}>{children}</group>
+    </group>
+  );
+}
+function LegSpace({ children }: { children: ReactNode }) {
+  return <group scale={[1, LEG_K, 1]}>{children}</group>;
+}
+
+function TorsoPart({ B }: { B: Body }) {
+  return (
+    <TorsoSpace>
       <mesh geometry={B.neck} material={skinMat()} castShadow />
       <mesh geometry={B.torso} material={cloth(C.shirt)} castShadow />
       <mesh geometry={B.shirtHem} material={cloth(C.shirt)} castShadow />
@@ -671,33 +744,199 @@ export function HeroProposal() {
       <mesh geometry={B.belt} material={leather(C.leather)} castShadow />
       <mesh geometry={B.buckle} material={plain(C.brass, true)} />
       <mesh geometry={B.pouch} material={leather(C.leatherLight)} castShadow />
-      {B.arms.map((a, i) => (
+    </TorsoSpace>
+  );
+}
+function UpperArmPart({ B, i }: { B: Body; i: number }) {
+  const a = B.arms[i]!;
+  return (
+    <TorsoSpace>
+      <mesh geometry={a.upper} material={cloth(C.shirt)} castShadow />
+      <mesh geometry={a.cap} material={cloth(C.tunic)} castShadow />
+    </TorsoSpace>
+  );
+}
+function ForeArmPart({ B, i }: { B: Body; i: number }) {
+  const a = B.arms[i]!;
+  return (
+    <TorsoSpace>
+      <mesh geometry={a.fore} material={cloth(C.shirt)} castShadow />
+      <mesh geometry={a.bracer} material={leather(C.leather)} castShadow />
+    </TorsoSpace>
+  );
+}
+/** Hand at the wrist (not squashed, so the fingers keep their real shape). */
+function HandPart({ G, B, i, tilt }: { G: Geos; B: Body; i: number; tilt: number }) {
+  const w = torsoPt(B.arms[i]!.wr);
+  return (
+    <group position={[w.x, w.y + 0.03, w.z]} rotation={[tilt, 0, 0]}>
+      <mesh geometry={G.hand[i]} material={skinMat()} castShadow />
+      <mesh geometry={G.nail[i]} material={plain("#f2c8b8")} />
+      {/* Run 293b: a leather wrist cuff closing the gap between the bracer and the hand (no long bare wrist). */}
+      <mesh geometry={G.cuff} material={leather(C.leather)} castShadow />
+    </group>
+  );
+}
+function ThighPart({ B, i }: { B: Body; i: number }) {
+  return (
+    <LegSpace>
+      <mesh geometry={B.legs[i]!.trousers} material={cloth(C.trousers)} castShadow />
+    </LegSpace>
+  );
+}
+function ShinPart({ B, i }: { B: Body; i: number }) {
+  const l = B.legs[i]!;
+  return (
+    <LegSpace>
+      <mesh geometry={l.trousersLo} material={cloth(C.trousers)} castShadow />
+      <mesh geometry={l.shaft} material={leather(C.leather)} castShadow />
+      <mesh geometry={l.cuff} material={leather(C.leatherLight)} castShadow />
+    </LegSpace>
+  );
+}
+function FootPart({ B, i }: { B: Body; i: number }) {
+  const l = B.legs[i]!;
+  return (
+    <LegSpace>
+      <mesh geometry={l.foot} material={leather(C.leather)} castShadow />
+      <mesh geometry={l.sole} material={leather("#3a2616")} castShadow />
+    </LegSpace>
+  );
+}
+
+export function HeroProposal() {
+  const G = useMemo(() => (GEOS ??= build()), []);
+  const B = G.body;
+  return (
+    <group>
+      <HeadPart G={G} />
+      <TorsoPart B={B} />
+      {[0, 1].map((i) => (
         <group key={i}>
-          <mesh geometry={a.upper} material={cloth(C.shirt)} castShadow />
-          <mesh geometry={a.fore} material={cloth(C.shirt)} castShadow />
-          <mesh geometry={a.bracer} material={leather(C.leather)} castShadow />
-          <mesh geometry={a.cap} material={cloth(C.tunic)} castShadow />
-          <group position={[a.wr.x, a.wr.y + 0.03, a.wr.z]} rotation={[0.4, 0, 0]}>
-            <mesh geometry={G.hand[i]} material={skinMat()} castShadow />
-            <mesh geometry={G.nail[i]} material={plain("#f2c8b8")} />
-            {/* Run 293b: a leather wrist cuff closing the gap between the bracer and the hand (no long bare wrist). */}
-            <mesh geometry={G.cuff} material={leather(C.leather)} castShadow />
+          <UpperArmPart B={B} i={i} />
+          <ForeArmPart B={B} i={i} />
+          <HandPart G={G} B={B} i={i} tilt={0.4} />
+          <ThighPart B={B} i={i} />
+          <ShinPart B={B} i={i} />
+          <FootPart B={B} i={i} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* ---------------------------------------------------------------- rig */
+type G3 = RefObject<THREE.Group | null>;
+export type HeroRigRefs = { root: G3; torso: G3; head: G3; lArm: G3; rArm: G3; lFore: G3; rFore: G3; lHand: G3; rHand: G3; lLeg: G3; rLeg: G3; lShin: G3; rShin: G3; lBoot: G3; rBoot: G3 };
+/** Proposal → live-hero root space (the live root is scaled 1.1; the proposal matches today's hero at 1.2). */
+const RIG_K = 1.2 / 1.1;
+/** The live rig's torso rest height (actors.tsx sets torso.position.y = 0.58 + breath). */
+const RIG_TORSO_Y = 0.58;
+
+/**
+ * Run 293c NEW_HERO_RIG (CharLab only, ?newhero=1): the new hero's parts ride the live hero's joints. Each part sits
+ * in its own joint group at the proposal's pivot (shoulder, elbow, wrist, hip, knee, ankle, neck, waist) and copies
+ * that joint's local rotation from the live rig every frame, so every existing animation (idle, walk, run, sprint,
+ * sword) drives him without any change to the animation code. Positions stay the proposal's own (his proportions).
+ */
+export function HeroProposalRig({ refs }: { refs: HeroRigRefs }) {
+  const G = useMemo(() => (GEOS ??= build()), []);
+  const B = G.bodyRig;
+  const P = useMemo(() => {
+    const waist = V(0, HIP_Y * LEG_K + 0.04, 0);
+    const neck = V(0, HEAD_PIVOT_Y, 0);
+    const arm = B.arms.map((a) => ({ sh: torsoPt(a.sh), el: torsoPt(a.el), wr: torsoPt(a.wr) }));
+    const leg = B.legs.map((l) => ({ hip: legPt(l.hip), knee: legPt(l.knee), ank: legPt(l.ank) }));
+    return { waist, neck, arm, leg };
+  }, [B]);
+  const J = {
+    torso: useRef<THREE.Group>(null),
+    head: useRef<THREE.Group>(null),
+    arm: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    fore: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    hand: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    leg: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    shin: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    boot: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+  };
+  useFrame(() => {
+    const cp = (mine: THREE.Group | null, src: THREE.Group | null | undefined) => {
+      if (mine && src) mine.quaternion.copy(src.quaternion);
+    };
+    const t = refs.torso.current;
+    if (J.torso.current && t) {
+      J.torso.current.quaternion.copy(t.quaternion);
+      J.torso.current.position.set(P.waist.x + t.position.x / RIG_K, P.waist.y + (t.position.y - RIG_TORSO_Y) / RIG_K, P.waist.z + t.position.z / RIG_K);
+    }
+    cp(J.head.current, refs.head.current);
+    const side = [
+      [refs.lArm, refs.lFore, refs.lHand, refs.lLeg, refs.lShin, refs.lBoot],
+      [refs.rArm, refs.rFore, refs.rHand, refs.rLeg, refs.rShin, refs.rBoot],
+    ] as const;
+    for (let i = 0; i < 2; i++) {
+      const [a, f, h, l, s, b] = side[i]!;
+      cp(J.arm[i]!.current, a.current);
+      cp(J.fore[i]!.current, f.current);
+      cp(J.hand[i]!.current, h.current);
+      cp(J.leg[i]!.current, l.current);
+      cp(J.shin[i]!.current, s.current);
+      cp(J.boot[i]!.current, b.current);
+    }
+  });
+  const at = (p: THREE.Vector3, parent?: THREE.Vector3): [number, number, number] => (parent ? [p.x - parent.x, p.y - parent.y, p.z - parent.z] : [p.x, p.y, p.z]);
+  const back = (p: THREE.Vector3): [number, number, number] => [-p.x, -p.y, -p.z];
+  return (
+    <group scale={RIG_K}>
+      <group ref={J.torso} position={at(P.waist)}>
+        <group position={back(P.waist)}>
+          <TorsoPart B={B} />
+        </group>
+        <group ref={J.head} position={at(P.neck, P.waist)}>
+          <group position={back(P.neck)}>
+            <HeadPart G={G} />
           </group>
         </group>
-      ))}
+        {[0, 1].map((i) => {
+          const A = P.arm[i]!;
+          return (
+            <group key={i} ref={J.arm[i]} position={at(A.sh, P.waist)}>
+              <group position={back(A.sh)}>
+                <UpperArmPart B={B} i={i} />
+              </group>
+              <group ref={J.fore[i]} position={at(A.el, A.sh)}>
+                <group position={back(A.el)}>
+                  <ForeArmPart B={B} i={i} />
+                </group>
+                <group ref={J.hand[i]} position={at(A.wr, A.el)}>
+                  <group position={back(A.wr)}>
+                    <HandPart G={G} B={B} i={i} tilt={0} />
+                  </group>
+                </group>
+              </group>
+            </group>
+          );
+        })}
       </group>
-      </group>
-      <group scale={[1, LEG_K, 1]}>
-      {B.legs.map((l, i) => (
-        <group key={i}>
-          <mesh geometry={l.trousers} material={cloth(C.trousers)} castShadow />
-          <mesh geometry={l.shaft} material={leather(C.leather)} castShadow />
-          <mesh geometry={l.cuff} material={leather(C.leatherLight)} castShadow />
-          <mesh geometry={l.foot} material={leather(C.leather)} castShadow />
-          <mesh geometry={l.sole} material={leather("#3a2616")} castShadow />
-        </group>
-      ))}
-      </group>
+      {[0, 1].map((i) => {
+        const L = P.leg[i]!;
+        return (
+          <group key={i} ref={J.leg[i]} position={at(L.hip)}>
+            <group position={back(L.hip)}>
+              <ThighPart B={B} i={i} />
+            </group>
+            <group ref={J.shin[i]} position={at(L.knee, L.hip)}>
+              <group position={back(L.knee)}>
+                <ShinPart B={B} i={i} />
+              </group>
+              <group ref={J.boot[i]} position={at(L.ank, L.knee)}>
+                <group position={back(L.ank)}>
+                  <FootPart B={B} i={i} />
+                </group>
+              </group>
+            </group>
+          </group>
+        );
+      })}
     </group>
   );
 }

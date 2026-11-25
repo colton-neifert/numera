@@ -17,13 +17,13 @@ test("villager heads use the presets: SoftEyes, SoftMouth and the nose all take 
   const h = read("src/game/world3d/heroes.tsx");
   assert.match(h, /const fp = faceFor\(npc\?\.moodId/);
   assert.match(h, /<SoftEyes [^>]*preset=\{fp\.eye\}/);
-  assert.match(h, /<SoftMouth [^>]*preset=\{fp\.mouth\}/);
-  assert.match(h, /nose=\{heroFace \? "hero" : fp\.nose\.kind\}[^>]*noseScale=\{fp\.nose\.scale\}/);
+  assert.match(h, /<SoftMouth [^>]*preset=\{NEW_FACES \? fp\.mouth : undefined\}/);
+  assert.match(h, /nose=\{heroFace \? "hero" : NEW_FACES \? fp\.nose\.kind : nf\.nose\}[^>]*noseScale=\{NEW_FACES \? fp\.nose\.scale : undefined\}/);
   // Friendly, not chibi: eyes and heads a little larger than real, within limits.
-  const k = Number(h.match(/const NPC_EYE_K = ([\d.]+)/)[1]);
+  const k = Number(h.match(/const NPC_EYE_K = NEW_FACES \? ([\d.]+) : 0\.84;/)[1]);
   assert.ok(k >= 0.95 && k <= 1.2, `eye scale ${k}`);
   const a = read("src/game/world3d/actors.tsx");
-  const head = Number(a.match(/const NPC_HEAD_K = ([\d.]+)/)[1]);
+  const head = Number(a.match(/const NPC_HEAD_K = NEW_FACES \? ([\d.]+) : 0\.66;/)[1]);
   assert.ok(head > 0.66 && head <= 0.82, `head scale ${head}`);
 });
 
@@ -42,7 +42,7 @@ test("Payton's sheets are presets: nine legwear cuts and five cloaks; villagers 
   const c = read("src/game/world3d/people/cloaks.ts");
   for (const n of ["greenWool", "rustRed", "blue", "brownFur", "darkRedFur"]) assert.match(c, new RegExp(`\\b${n}:`));
   const a = read("src/game/world3d/actors.tsx");
-  assert.match(a, /const lw = hero \? undefined : legwearFor\(look\.legwear\)/);
+  assert.match(a, /const lw = hero \|\| !NEW_FACES \? undefined : legwearFor\(look\.legwear\)/);
 });
 
 test("new hero proposal (Payton's pick): dark spiky hair, simple blue-gray eyes, line nose, brown trousers, nails", () => {
@@ -54,4 +54,17 @@ test("new hero proposal (Payton's pick): dark spiky hair, simple blue-gray eyes,
   assert.match(h, /handNailGeo/);
   const k = Number(h.match(/const LEG_K = ([\d.]+)/)[1]);
   assert.ok(k >= 1.04 && k <= 1.1, `legs only a little longer (${k})`);
+});
+
+test("people switch: the friendly-face pass is OFF unless ?faces=new; default villagers use the live face", () => {
+  const sw = read("src/game/world3d/people/peopleSwitch.ts");
+  assert.match(sw, /get\("faces"\) === "new"/);
+  const h = read("src/game/world3d/heroes.tsx");
+  assert.match(h, /\(NEW_FACES \? NewFace : \{ \.\.\.NewFace, \.\.\.LiveFace \}\)/);
+  const live = read("src/game/world3d/lush/faceLive.tsx");
+  assert.match(live, /export function SoftEyes/);
+  const a = read("src/game/world3d/actors.tsx");
+  assert.match(a, /hero \? 0\.5 \+ breath \* 0\.6 : NEW_FACES \? 0\.34 \+ breath \* 0\.3 : 0\.14;/);
+  const b = read("src/game/world3d/people/softBody.tsx");
+  assert.match(b, /real = hi && NEW_FACES/);
 });

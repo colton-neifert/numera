@@ -43,8 +43,12 @@ import { capGeo, hairGeos, heroCapGeo, heroLab, scalpAt, type HairStyle } from "
 const HERO_CAP_GEO = heroCapGeo();
 import { SoftHair } from "./people/softHair";
 import { buttonGeo, drapeGeo, strapGeo, thickPanelGeo } from "./people/softBody";
-import { FRIENDLY_EYE_RY, LushBlush, LushBrows, LushEyes, LushLids, LushMouth, LushSkull, SoftBrows, SoftEyes, SoftMouth, SoftShut } from "./lush/face";
+import * as NewFace from "./lush/face";
+import * as LiveFace from "./lush/faceLive";
 import { faceFor } from "./people/facePresets";
+import { NEW_FACES } from "./people/peopleSwitch";
+// Run 293 PEOPLE_SWITCH: the friendly-face pass only with ?faces=new; otherwise the live face, exactly as deployed.
+const { FRIENDLY_EYE_RY, LushBlush, LushBrows, LushEyes, LushLids, LushMouth, LushSkull, SoftBrows, SoftEyes, SoftMouth, SoftShut } = (NEW_FACES ? NewFace : { ...NewFace, ...LiveFace }) as typeof NewFace;
 import { useDisposable } from "./useDisposable";
 import { updateHeroFace } from "./heroFace";
 
@@ -1127,7 +1131,7 @@ export function ZeldaEar({
  * natural size and turn almond: a touch narrower, much less tall, a smaller pupil and iris share. Kids keep a
  * little more height. The hero's face (HERO_EYES) is untouched.
  */
-const NPC_EYE_K = 1.06; // Run 293 FRIENDLY_FACE: eyes bigger than real (was 0.84)
+const NPC_EYE_K = NEW_FACES ? 1.06 : 0.84; // Run 293 FRIENDLY_FACE (?faces=new): eyes bigger than real
 function realEyes(st: EyeStyle, kid: boolean): EyeStyle {
   return { ...st, sy: st.sy * (kid ? 0.74 : 0.62), tilt: st.tilt * 0.5, pupil: st.pupil * 0.86, iris: st.iris * 0.96, spark2: false, hl: (st.hl ?? 1) * 0.7 };
 }
@@ -1202,24 +1206,24 @@ export function HeroHead({
   const fp = faceFor(npc?.moodId, look as Parameters<typeof faceFor>[1], girl);
   return (
     <group scale={heroFace ? HERO_HEAD_SCALE : nf.head}>
-      <LushSkull skin={look.skin} nose={heroFace ? "hero" : fp.nose.kind} human={!heroFace} noseScale={fp.nose.scale} />
-      <LushBlush seed={heroFace ? "hero" : npc?.moodId ?? look.skin} color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? 0 : Math.max(0.3, Math.min(0.5, look.blushAmt ?? 0.3)))} soft={!heroFace} />
+      <LushSkull skin={look.skin} nose={heroFace ? "hero" : NEW_FACES ? fp.nose.kind : nf.nose} human={!heroFace} noseScale={NEW_FACES ? fp.nose.scale : undefined} />
+      <LushBlush seed={heroFace ? "hero" : npc?.moodId ?? look.skin} color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? 0 : (NEW_FACES ? Math.max(0.3, Math.min(0.5, look.blushAmt ?? 0.3)) : Math.min(0.4, look.blushAmt ?? 0.2)))} soft={!heroFace} />
       <group ref={whites}>
         <group visible={!asleep}>
           {heroFace ? (
             <LushEyes color={look.eyes ?? "#4a2e18"} wide={wide} lashes={showLashes} gaze={heroFace} mode={eyeMode} style={eyeStyle} skin={look.skin} />
           ) : (
             // Run 292 PEOPLE_PASS2: soft-shaded villager eyes (no ink outline).
-            <SoftEyes color={npcIris(npc?.moodId, look.eyes)} wide={wide} mode={eyeMode} preset={fp.eye} skin={look.skin} />
+            <SoftEyes color={npcIris(npc?.moodId, look.eyes)} wide={wide} mode={eyeMode} preset={fp.eye} skin={look.skin} {...(NEW_FACES ? {} : { lashes: showLashes, style: eyeStyle })} />
           )}
         </group>
       </group>
       <group ref={lids} visible={false}>
-        {heroFace ? <LushLids wide={wide} /> : <SoftShut wide={wide} skin={look.skin} sx={fp.eye.sx} />}
+        {heroFace ? <LushLids wide={wide} /> : <SoftShut wide={wide} skin={look.skin} sx={NEW_FACES ? fp.eye.sx : eyeStyle.sx} />}
       </group>
-      {asleep ? (heroFace ? <LushLids wide={wide} /> : <SoftShut wide={wide} skin={look.skin} sx={fp.eye.sx} />) : null}
+      {asleep ? (heroFace ? <LushLids wide={wide} /> : <SoftShut wide={wide} skin={look.skin} sx={NEW_FACES ? fp.eye.sx : eyeStyle.sx} />) : null}
       {heroFace || look.bushyBrows ? null : (
-        <SoftBrows kind={mood.brows} girl={girl} color={shade(look.hair ?? "#3a2416", -0.28)} eyeTop={FRIENDLY_EYE_RY * wide * fp.eye.sy * (1 - fp.eye.lid * 0.5) * (eyeMode === "wide" ? 1.12 : 1)} />
+        <SoftBrows kind={mood.brows} girl={girl} color={shade(look.hair ?? "#3a2416", -0.28)} eyeTop={NEW_FACES ? FRIENDLY_EYE_RY * wide * fp.eye.sy * (1 - fp.eye.lid * 0.5) * (eyeMode === "wide" ? 1.12 : 1) : 0.074 * wide * eyeStyle.sy * (eyeMode === "wide" ? 1.15 : 1) * 0.88} />
       )}
       {!heroFace && !look.bushyBrows ? null : <LushBrows kind={look.bushyBrows ? "neutral" : mood.brows} girl={girl} hero={heroFace} color={heroFace ? "#a07834" /* Run 147z28: lighter gold (ref brows read blond).  Run 147z17: gold-brown from the ref brows (117,85,39), a touch lighter since ink renders darker */ : look.bushyBrows ? "#efeae0" : shade(look.hair ?? "#3a2416", -0.35)} eyeTop={0.074 * wide * eyeStyle.sy * (eyeMode === "wide" ? 1.08 : 1)} />}
       {look.bushyBrows && !asleep ? (
@@ -1254,7 +1258,7 @@ export function HeroHead({
           ))}
         </group>
       ) : null}
-      {heroFace ? <LushMouth kind={mood.mouth} skin={look.skin} /> : <SoftMouth kind={mood.mouth} skin={look.skin} preset={fp.mouth} />}
+      {heroFace ? <LushMouth kind={mood.mouth} skin={look.skin} /> : <SoftMouth kind={mood.mouth} skin={look.skin} preset={NEW_FACES ? fp.mouth : undefined} />}
     </group>
   );
 }

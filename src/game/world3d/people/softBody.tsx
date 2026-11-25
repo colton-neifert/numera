@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { NEW_FACES } from "./peopleSwitch";
 import { getQuality } from "../../quality";
 import { softSkinMat } from "./softSkin";
 
@@ -84,8 +85,9 @@ const handCache = new Map<string, THREE.BufferGeometry>();
  * (a right hand, palm forward), then turned so the palm faces the body and the thumb points forward; the left hand
  * is the mirror.
  */
-export function handGeo(side: 1 | -1, hi: boolean) {
-  const key = `${side}${hi ? "h" : "l"}`;
+/** `real` (Run 293, ?faces=new or the CharLab hero proposal): knuckled fingers with slimmer shafts. Off = the live hand. */
+export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES) {
+  const key = `${side}${hi ? "h" : "l"}${real ? "r" : ""}`;
   const hit = handCache.get(key);
   if (hit) return hit;
   const b: B = { pos: [], idx: [] };
@@ -132,7 +134,7 @@ export function handGeo(side: 1 | -1, hi: boolean) {
     let ang = 0.06;
     const seg = [0.45, 0.31, 0.24];
     pts.push(p.clone());
-    rad.push(f.r * 1.14); // Run 293: a knuckle at the base
+    rad.push(f.r * (real ? 1.14 : 1.05)); // Run 293: a knuckle at the base
     let lastD = V(0, -1, 0), lastLen = 0;
     seg.forEach((s, k) => {
       const prev = p.clone();
@@ -141,16 +143,33 @@ export function handGeo(side: 1 | -1, hi: boolean) {
       // Fingers fan a hair outward from the middle.
       p = p.clone().add(V(f.x * 0.06, -Math.cos(ang) * len, -Math.sin(ang) * len));
       // Run 293 (Payton: "make the hands look real"): a slimmer shaft mid-segment, a fuller joint at each knuckle.
-      if (hi) {
+      if (real) {
         pts.push(prev.clone().lerp(p, 0.5));
         rad.push(f.r * (1 - 0.13 * (k + 1)) * 0.93);
       }
       pts.push(p.clone());
-      rad.push(f.r * (1 - 0.13 * (k + 1)) * (k < 2 ? 1.06 : 1));
+      rad.push(f.r * (1 - 0.13 * (k + 1)) * (real && k < 2 ? 1.06 : 1));
       lastD = V(0, -Math.cos(ang), -Math.sin(ang));
       lastLen = len;
     });
-    tube(b, pts, rad, n, 0.9, true);
+    if (real) {
+      // Run 293c (smooth fingers): resample along a spline with eased radii and rounder sections, so the knuckles
+      // swell and the shafts slim smoothly instead of in faceted steps.
+      const cv = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+      const m = (pts.length - 1) * 4;
+      const sp: THREE.Vector3[] = [];
+      const sr: number[] = [];
+      for (let j = 0; j <= m; j++) {
+        const u = j / m;
+        sp.push(cv.getPoint(u));
+        const f = u * (pts.length - 1);
+        const k0 = Math.min(pts.length - 2, Math.floor(f));
+        const w = f - k0;
+        const e = w * w * (3 - 2 * w);
+        sr.push(rad[k0]! * (1 - e) + rad[k0 + 1]! * e);
+      }
+      tube(b, sp, sr, 14, 0.9, true);
+    } else tube(b, pts, rad, n, 0.9, true);
     // Nail on the back of the fingertip (−d is along the finger, nb the back of the finger).
     const nb = V(0, -Math.sin(ang), Math.cos(ang));
     const rt = f.r * (1 - 0.13 * 3);
@@ -182,8 +201,8 @@ export function handGeo(side: 1 | -1, hi: boolean) {
 const nailCache = new Map<string, THREE.BufferGeometry>();
 /** Run 293: fingernails for a hand built by handGeo (same transform); draw with a lighter, pinker skin. */
 export function handNailGeo(side: 1 | -1, hi: boolean) {
-  handGeo(side, hi);
-  return nailCache.get(`${side}${hi ? "h" : "l"}`)!;
+  handGeo(side, hi, true);
+  return nailCache.get(`${side}${hi ? "h" : "l"}r`)!;
 }
 
 function finishHand(b: B, side: 1 | -1) {
