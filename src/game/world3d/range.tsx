@@ -37,6 +37,25 @@ function columnOpen(x: number) {
   return false;
 }
 
+/** Pass 4: crest share by distance to the nearest open (gorge) column: 0.42 at its lip, rising to 1 by 36 m. */
+const _taper = new Map<number, number>();
+function gorgeTaper(x: number) {
+  const key = Math.round(x * 4);
+  const hit = _taper.get(key);
+  if (hit !== undefined) return hit;
+  let d = Infinity;
+  const k0 = Math.round((x - RANGE_X0) / 14);
+  for (let k = k0 - 3; k <= k0 + 3; k++) {
+    const cx = RANGE_X0 + k * 14;
+    if (cx < RANGE_X0 || cx > RANGE_X1) continue;
+    if (columnOpen(cx)) d = Math.min(d, Math.abs(x - cx));
+  }
+  const u = Math.max(0, Math.min(1, (d - 8) / 28));
+  const t = 0.42 + 0.58 * u * u * (3 - 2 * u);
+  _taper.set(key, t);
+  return t;
+}
+
 const ROCK_LOW = new THREE.Color("#8e6c48");
 const ROCK_MID = new THREE.Color("#b08c60");
 const ROCK_HI = new THREE.Color("#c8a878");
@@ -64,7 +83,9 @@ function rangeGeo() {
     ground: heightAt,
     crest: (x, base) => {
       const ix = Math.round(x / 7);
-      return Math.max(54, base + 30) + (hash2(ix, 3) - 0.35) * 26 + (ix % 3 === 0 ? 8 : 0);
+      const top = Math.max(54, base + 30) + (hash2(ix, 3) - 0.35) * 26 + (ix % 3 === 0 ? 8 : 0);
+      // Pass 4: shoulders step down into each gorge, so the gaps read as mountain cols, not box ends.
+      return base + (top - base) * gorgeTaper(x);
     },
     open: columnOpen,
     paint: ({ cy, ny, rnd, out }) => {

@@ -9,7 +9,7 @@ import { waterU, creekU } from "./waterRuns";
 import { CELL, gridH, keepRoadU, landMul } from "./grid";
 import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint } from "./palette";
 import { atmo } from "./atmo";
-import { ISLAND_ON, duneSand, islandPaint } from "../island/islandShape";
+import { ISLAND_ON, duneSand, islandPaint, vnoise } from "../island/islandShape";
 import { isleSledCover } from "../sledShape";
 import { isleDeepCover } from "../deepShape";
 
@@ -164,13 +164,35 @@ const ISLE_COL = {
   moss: new THREE.Color("#3a5a32"),
   pine: new THREE.Color("#2e4a24"),
   tall: new THREE.Color("#a0a848"),
+  clay: new THREE.Color("#a65e3c"),
+  caliche: new THREE.Color("#d8c49a"),
+  sage: new THREE.Color("#7c7e50"),
+  wash: new THREE.Color("#8a6a48"),
 };
+const _dc = new THREE.Color();
+/** Pass 4: badlands earth is a painted mix (red clay drifts, pale caliche crusts, sage scrub, dark washes), not one flat ochre. */
+function dryEarth(x: number, z: number, y: number, slope: number, out: THREE.Color) {
+  out.copy(ISLE_COL.dry);
+  const big = vnoise(x * 0.021 + 3.1, z * 0.021 - 7.7);
+  const mid = vnoise(x * 0.07 - 11, z * 0.07 + 4);
+  const fine = vnoise(x * 0.31 + 5, z * 0.31 - 2);
+  out.lerp(ISLE_COL.clay, Math.max(0, Math.min(1, (big - 0.45) * 2.4)) * 0.75);
+  out.lerp(ISLE_COL.caliche, Math.max(0, Math.min(1, (mid - 0.62) * 3.2)) * 0.6);
+  const scrub = vnoise(x * 0.12 + 21, z * 0.12 + 9);
+  out.lerp(ISLE_COL.sage, Math.max(0, Math.min(1, (scrub - 0.6) * 3)) * 0.55);
+  // Washes: low ground runs darker and damper; slopes pick up clay streaks by height.
+  const wash = Math.max(0, Math.min(1, (0.35 - mid) * 3)) * (1 - Math.min(1, slope * 2));
+  out.lerp(ISLE_COL.wash, wash * 0.45);
+  if (slope > 0.25) out.lerp(Math.sin(y * 0.9 + x * 0.02) > 0.3 ? ISLE_COL.clay : ISLE_COL.bandCool, Math.min(1, (slope - 0.25) * 1.5) * 0.35);
+  out.multiplyScalar(0.88 + fine * 0.22);
+  return out;
+}
 function islandColor(x: number, z: number, y: number, slope: number, out: THREE.Color) {
   const p = islandPaint(x, z, y, slope);
   if (p) {
     if (p.tall > 0.02) out.lerp(ISLE_COL.tall, p.tall * 0.55);
     if (p.pine > 0.02) out.lerp(ISLE_COL.pine, p.pine * 0.6);
-    if (p.dry > 0.02) out.lerp(ISLE_COL.dry, p.dry * 0.85);
+    if (p.dry > 0.02) out.lerp(dryEarth(x, z, y, slope, _dc), p.dry * 0.85);
     if (p.rock > 0.02) out.lerp(Math.sin(y * 0.7 + x * 0.05) > 0.2 ? ISLE_COL.rockDark : ISLE_COL.rock, p.rock * 0.92);
     // Run 287 (flag): canyon walls read as layered beds, not one flat brown.
     if (p.wall > 0.08) {

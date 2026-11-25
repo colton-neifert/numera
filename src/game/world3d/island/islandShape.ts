@@ -462,7 +462,8 @@ export function islandLush(x: number, z: number, y: number) {
   const b = islandBiome(x, z);
   let m = 1;
   m -= (1 - sstep(SEA_Y + 2.6, SEA_Y + 4, y)) * 0.98;
-  m -= b.dry * 0.75;
+  // Pass 4: badlands are bare earth with scrubby grass only in soft washes, not an even thin lawn.
+  m -= b.dry * (0.9 - 0.55 * sstep(0.55, 0.78, vnoise(x * 0.045 + 13, z * 0.045 - 6)));
   m -= sstep(90, 130, y) * 0.8;
   // Run 287 (flag): steep canyon / mesa faces stay rock, not grass.
   const hx = islandMacro(x + 3, z) - islandMacro(x - 3, z);
