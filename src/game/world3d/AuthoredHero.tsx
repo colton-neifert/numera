@@ -205,6 +205,8 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
     apply();
   }, [rig, skinnedMeshes, skinnedRoot, refs]);
 
+  // Run 293c: the gear the new hero carries on his own joints (CharLab ?newhero=1 only).
+  const heroGear = useMemo(() => ({ hand: refs.rHand, blade: refs.blade, shieldUp: legacy.shieldUp, back: [legacy.shield, legacy.sheath] }), [refs, legacy]);
   return (
     <group ref={refs.standLift}>
       <group ref={refs.root} scale={1.1}>
@@ -216,10 +218,7 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
           <primitive object={skinnedRoot} visible={!NEW_HERO} />
           {/* Run 293c NEW_HERO_RIG (CharLab ?newhero=1 only): Payton's new hero riding these same anchors. */}
           {NEW_HERO ? (
-            // Undo the GLB-only lifts (bodyLift 0.04 here, actors HERO_STAND_LIFT 0.165 outside this 1.1 root): his soles are at 0.
-            <group position={[0, -0.04 - 0.165 / 1.1, 0]}>
-              <HeroProposalRig refs={refs} />
-            </group>
+            <HeroProposalRig refs={refs} gear={heroGear} />
           ) : null}
           {footMounts.map((f) => (
             <Fragment key={f.key}>

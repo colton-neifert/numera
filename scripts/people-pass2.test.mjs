@@ -68,7 +68,7 @@ test("the sculpted hero proposal is CharLab only", () => {
   const ah = read("src/game/world3d/AuthoredHero.tsx");
   assert.match(ah, /const NEW_HERO =[^;]*pathname\.startsWith\("\/charlab"\)[^;]*get\("newhero"\) === "1"/);
   assert.equal((ah.match(/<HeroProposalRig /g) || []).length, 1);
-  assert.match(ah, /\{NEW_HERO \? \([^]*<HeroProposalRig refs=\{refs\} \/>[^]*\) : null\}/);
+  assert.match(ah, /\{NEW_HERO \? \([^]*<HeroProposalRig refs=\{refs\} gear=\{heroGear\} \/>[^]*\) : null\}/);
   assert.match(ah, /<primitive object=\{skinnedRoot\} visible=\{!NEW_HERO\} \/>/);
 });
 

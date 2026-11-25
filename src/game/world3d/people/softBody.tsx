@@ -86,8 +86,10 @@ const handCache = new Map<string, THREE.BufferGeometry>();
  * is the mirror.
  */
 /** `real` (Run 293, ?faces=new or the CharLab hero proposal): knuckled fingers with slimmer shafts. Off = the live hand. */
-export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES) {
-  const key = `${side}${hi ? "h" : "l"}${real ? "r" : ""}`;
+/** `grip` (Run 293c, real hands only): a closed fist round a hilt or strap, thumb wrapped over the fingers. */
+export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES, grip = false) {
+  const key = `${side}${hi ? "h" : "l"}${real ? "r" : ""}${grip && real ? "g" : ""}`;
+  const gk = grip && real ? 1 : 0;
   const hit = handCache.get(key);
   if (hit) return hit;
   const b: B = { pos: [], idx: [] };
@@ -127,7 +129,8 @@ export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES) {
     { x: -0.0075, l: 0.061, r: 0.008, curl: 0.44 },
     { x: -0.0225, l: 0.048, r: 0.0072, curl: 0.52 },
   ];
-  for (const f of fingers) {
+  for (const f0 of fingers) {
+    const f = gk ? { ...f0, curl: 0.66 + f0.curl * 0.25 } : f0;
     const pts: THREE.Vector3[] = [];
     const rad: number[] = [];
     let p = V(f.x, -0.068, 0.0);
@@ -152,24 +155,9 @@ export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES) {
       lastD = V(0, -Math.cos(ang), -Math.sin(ang));
       lastLen = len;
     });
-    if (real) {
-      // Run 293c (smooth fingers): resample along a spline with eased radii and rounder sections, so the knuckles
-      // swell and the shafts slim smoothly instead of in faceted steps.
-      const cv = new THREE.CatmullRomCurve3(pts, false, "centripetal");
-      const m = (pts.length - 1) * 4;
-      const sp: THREE.Vector3[] = [];
-      const sr: number[] = [];
-      for (let j = 0; j <= m; j++) {
-        const u = j / m;
-        sp.push(cv.getPoint(u));
-        const f = u * (pts.length - 1);
-        const k0 = Math.min(pts.length - 2, Math.floor(f));
-        const w = f - k0;
-        const e = w * w * (3 - 2 * w);
-        sr.push(rad[k0]! * (1 - e) + rad[k0 + 1]! * e);
-      }
-      tube(b, sp, sr, 14, 0.9, true);
-    } else tube(b, pts, rad, n, 0.9, true);
+    // Run 293c (smooth fingers): resampled along a spline with eased radii and rounder sections (real hands only).
+    if (real) smoothTube(b, pts, rad, 0.9);
+    else tube(b, pts, rad, n, 0.9, true);
     // Nail on the back of the fingertip (−d is along the finger, nb the back of the finger).
     const nb = V(0, -Math.sin(ang), Math.cos(ang));
     const rt = f.r * (1 - 0.13 * 3);
@@ -177,19 +165,20 @@ export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES) {
     tube(nb_, [c.clone().addScaledVector(lastD, -0.0048), c.clone().addScaledVector(lastD, 0.0042)], [rt * 0.62, rt * 0.58], 8, 0.22, true);
   }
   // Thumb: from the heel of the palm on +X, out, then forward and down.
-  tube(
-    b,
-    [V(0.022, -0.016, -0.004), V(0.036, -0.032, -0.012), V(0.04, -0.05, -0.022), V(0.034, -0.066, -0.03)],
-    [0.012, 0.0102, 0.0092, 0.0082],
-    n,
-    0.92,
-    true,
-  );
+  {
+    const tp = gk
+      ? [V(0.022, -0.016, -0.004), V(0.034, -0.034, -0.016), V(0.03, -0.052, -0.036), V(0.014, -0.062, -0.044)] // wrapped over the curled fingers
+      : [V(0.022, -0.016, -0.004), V(0.036, -0.032, -0.012), V(0.04, -0.05, -0.022), V(0.034, -0.066, -0.03)];
+    const tr = [0.012, 0.0102, 0.0092, 0.0082];
+    // Run 293c: the thumb gets the same smooth spline as the fingers, with a soft swell at its middle joint.
+    if (real) smoothTube(b, tp, [0.0124, 0.0106, 0.0096, 0.0084], 0.92);
+    else tube(b, tp, tr, n, 0.92, true);
+  }
   // Thumbnail on the outer face of the thumb tip.
   {
-    const d = V(-0.006, -0.016, -0.008).normalize();
-    const out = V(0.8, 0.1, -0.5).normalize();
-    const c = V(0.034, -0.066, -0.03).addScaledVector(d, -0.004).addScaledVector(out, 0.0068);
+    const d = gk ? V(-0.016, -0.01, -0.008).normalize() : V(-0.006, -0.016, -0.008).normalize();
+    const out = gk ? V(0.2, 0.1, -0.95).normalize() : V(0.8, 0.1, -0.5).normalize();
+    const c = (gk ? V(0.014, -0.062, -0.044) : V(0.034, -0.066, -0.03)).addScaledVector(d, -0.004).addScaledVector(out, 0.0068);
     tube(nb_, [c.clone().addScaledVector(d, -0.005), c.clone().addScaledVector(d, 0.004)], [0.0055, 0.005], 8, 0.22, true);
   }
   nailCache.set(key, finishHand(nb_, side));
@@ -198,11 +187,29 @@ export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES) {
   return g;
 }
 
+/** Run 293c: a tube through `pts` resampled on a centripetal spline (4 rows per span) with smoothstep-eased radii. */
+function smoothTube(b: B, pts: THREE.Vector3[], rad: number[], flat: number) {
+  const cv = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+  const m = (pts.length - 1) * 4;
+  const sp: THREE.Vector3[] = [];
+  const sr: number[] = [];
+  for (let j = 0; j <= m; j++) {
+    const u = j / m;
+    sp.push(cv.getPoint(u));
+    const f = u * (pts.length - 1);
+    const k0 = Math.min(pts.length - 2, Math.floor(f));
+    const w = f - k0;
+    const e = w * w * (3 - 2 * w);
+    sr.push(rad[k0]! * (1 - e) + rad[k0 + 1]! * e);
+  }
+  tube(b, sp, sr, 14, flat, true);
+}
+
 const nailCache = new Map<string, THREE.BufferGeometry>();
 /** Run 293: fingernails for a hand built by handGeo (same transform); draw with a lighter, pinker skin. */
-export function handNailGeo(side: 1 | -1, hi: boolean) {
-  handGeo(side, hi, true);
-  return nailCache.get(`${side}${hi ? "h" : "l"}r`)!;
+export function handNailGeo(side: 1 | -1, hi: boolean, grip = false) {
+  handGeo(side, hi, true, grip);
+  return nailCache.get(`${side}${hi ? "h" : "l"}r${grip ? "g" : ""}`)!;
 }
 
 function finishHand(b: B, side: 1 | -1) {

@@ -1,8 +1,10 @@
 import * as THREE from "three";
-import { useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
+import { solveTwoBone } from "../heavySword";
+import { live } from "../live";
 import { softHairMat } from "./softHair";
 
 /**
@@ -536,8 +538,8 @@ function bodyGeos(straight = false) {
     const sh = V(sd * 0.188, 1.19, 0.0);
     // Run 293: relaxed, softly bent elbows (was straight down: el z 0.012, wr 0.72 / z -0.03).
     // Rigged (straight): the arm hangs straight down at rest and the animation bends it, like the live hero's anchors.
-    const el = straight ? V(sd * 0.212, 0.945, 0.004) : V(sd * 0.218, 0.945, 0.03);
-    const wr = straight ? V(sd * 0.22, 0.735, -0.004) : V(sd * 0.226, 0.735, -0.068);
+    const el = straight ? V(sd * 0.2, 0.945, 0.004) : V(sd * 0.218, 0.945, 0.03);
+    const wr = straight ? V(sd * 0.192, 0.735, -0.004) /* Run 293c: hangs closer to the body */ : V(sd * 0.226, 0.735, -0.068);
     const upper = sweep([sh.clone().add(V(-sd * 0.01, 0.03, 0)), sh, el], (t, th) => (0.05 - 0.012 * t) * (1 + 0.04 * Math.sin(th * 3 + t * 9) * sm(0.6, 1, t)), { segs: 16, n: 14, capStart: true, up: V(0, 0, 1) });
     const fore = sweep([el.clone().add(V(0, 0.03, -0.004)), el, wr], (t, th) => (0.04 - 0.008 * t) * (1 + 0.05 * Math.sin(th * 2 + t * 14) * sm(0.0, 0.3, t) * (1 - sm(0.3, 0.5, t))), { segs: 16, n: 14, up: V(0, 0, 1) });
     const bracer = sweep([el.clone().lerp(wr, 0.42), el.clone().lerp(wr, 1.07)], (t) => 0.043 - 0.005 * t + 0.002 * Math.exp(-((t - 0.05) ** 2) / 0.003) + 0.002 * Math.exp(-((t - 0.95) ** 2) / 0.003), { segs: 8, n: 16, up: V(0, 0, 1) });
@@ -580,7 +582,7 @@ function earGeo() {
   s.bezierCurveTo(0.008, 0.024, 0.017, 0.018, 0.017, 0.004);
   s.bezierCurveTo(0.017, -0.01, 0.01, -0.024, 0.002, -0.022);
   s.bezierCurveTo(-0.004, -0.012, -0.004, 0.008, 0, 0.018);
-  const body = new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: true, bevelThickness: 0.0034, bevelSize: 0.0026, bevelSegments: 5, curveSegments: 16 });
+  const body = new THREE.ExtrudeGeometry(s, { depth: 0.0052, bevelEnabled: true, bevelThickness: 0.0042, bevelSize: 0.0028, bevelSegments: 5, curveSegments: 16 } /* Run 293c: thicker so it reads from the side */);
   body.computeVertexNormals();
   // Inner bowl: a smaller copy of the outline, set just proud of the face side and pressed in at the middle.
   const inner = new THREE.ShapeGeometry(s, 16);
@@ -589,7 +591,7 @@ function earGeo() {
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i) * 0.62 + 0.0034;
       const y = p.getY(i) * 0.6 - 0.0012;
-      p.setXYZ(i, x, y, 0.0064 - 0.0012 * Math.exp(-((x - 0.009) ** 2 + y * y) / 0.00006));
+      p.setXYZ(i, x, y, 0.0098 - 0.0016 * Math.exp(-((x - 0.009) ** 2 + y * y) / 0.00006));
     }
     inner.computeVertexNormals();
   }
@@ -597,15 +599,15 @@ function earGeo() {
   const rimPts = Array.from({ length: 9 }, (_, i) => {
     const u = i / 8;
     const a = Math.PI * (0.62 - 1.12 * u);
-    return V(0.0085 + Math.cos(a) * 0.0078 * (1 - 0.15 * u), 0.002 + Math.sin(a) * 0.0175 * (1 - 0.1 * u), 0.0058);
+    return V(0.0085 + Math.cos(a) * 0.0078 * (1 - 0.15 * u), 0.002 + Math.sin(a) * 0.0175 * (1 - 0.1 * u), 0.0092);
   });
-  const rim = sweep(rimPts, (t) => 0.0024 * (1 - 0.45 * t * t) + 0.0004, { segs: 24, n: 10, capEnd: true, capStart: true, up: V(0, 0, 1) });
+  const rim = sweep(rimPts, (t) => 0.0032 * (1 - 0.45 * t * t) + 0.0005, { segs: 24, n: 10, capEnd: true, capStart: true, up: V(0, 0, 1) });
   return { body, inner, rim };
 }
 
 let GEOS: ReturnType<typeof build> | null = null;
 function build() {
-  return { head: headGeoPro(), eye: eyeParts(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
+  return { head: headGeoPro(), eye: eyeParts(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
 }
 
 const HEAD_K = 1.2; // Run 293b: head a bit bigger again (was 1.12)
@@ -766,12 +768,21 @@ function ForeArmPart({ B, i }: { B: Body; i: number }) {
   );
 }
 /** Hand at the wrist (not squashed, so the fingers keep their real shape). */
-function HandPart({ G, B, i, tilt }: { G: Geos; B: Body; i: number; tilt: number }) {
+function HandPart({ G, B, i, tilt, open, fist }: { G: Geos; B: Body; i: number; tilt: number; open?: RefObject<THREE.Group | null>; fist?: RefObject<THREE.Group | null> }) {
   const w = torsoPt(B.arms[i]!.wr);
   return (
     <group position={[w.x, w.y + 0.03, w.z]} rotation={[tilt, 0, 0]}>
-      <mesh geometry={G.hand[i]} material={skinMat()} castShadow />
-      <mesh geometry={G.nail[i]} material={plain("#f2c8b8")} />
+      <group ref={open}>
+        <mesh geometry={G.hand[i]} material={skinMat()} castShadow />
+        <mesh geometry={G.nail[i]} material={plain("#f2c8b8")} />
+      </group>
+      {/* Run 293c: a closed fist, shown (rig only) while the hand holds the sword, an item or the shield strap. */}
+      {fist ? (
+        <group ref={fist} name="nhFist" visible={false}>
+          <mesh geometry={G.fist[i]} material={skinMat()} castShadow />
+          <mesh geometry={G.fistNail[i]} material={plain("#f2c8b8")} />
+        </group>
+      ) : null}
       {/* Run 293b: a leather wrist cuff closing the gap between the bracer and the hand (no long bare wrist). */}
       <mesh geometry={G.cuff} material={leather(C.leather)} castShadow />
     </group>
@@ -832,6 +843,24 @@ export type HeroRigRefs = { root: G3; torso: G3; head: G3; lArm: G3; rArm: G3; l
 const RIG_K = 1.2 / 1.1;
 /** The live rig's torso rest height (actors.tsx sets torso.position.y = 0.58 + breath). */
 const RIG_TORSO_Y = 0.58;
+/** Undo the GLB-only lifts (bodyLift 0.04, actors HERO_STAND_LIFT 0.165 outside the 1.1 root): his soles sit at 0. */
+const RIG_Y = -0.04 - 0.165 / 1.1;
+/** Gear the live rig carries, moved onto his joints while he is shown: everything in the right fist (sword, bow, ...),
+ *  the forearm shield, and the back shield + scabbard (actors.tsx keeps setting their local pose and visibility). */
+export type HeroRigGear = { hand: G3; blade: G3; shieldUp: G3; back: G3[] };
+/** Where each live anchor's origin falls on his body, as offsets from his own joint (proposal units). Tuned in CharLab. */
+const MOUNT = {
+  hand: V(0.004, -0.004, 0.0), // live rHand origin ≈ the wrist; the fist hangs below it like his
+  fore: V(0, 0.0, 0.0),
+  backDz: -0.075, // his back is flatter than the live tunic: bring the scabbard and shield in onto it
+  backDy: -0.02,
+};
+const HEAVY_POLE = V(-0.8, -0.5, 0.35);
+const _grip = V(0, 0, 0);
+const _aim = V(0, 0, 0);
+const _fc = V(0, 0, 0);
+/** The middle of the closed fist in hand space (the hilt runs through here). */
+const FIST_C = V(0, -0.065, -0.018);
 
 /**
  * Run 293c NEW_HERO_RIG (CharLab only, ?newhero=1): the new hero's parts ride the live hero's joints. Each part sits
@@ -839,7 +868,7 @@ const RIG_TORSO_Y = 0.58;
  * that joint's local rotation from the live rig every frame, so every existing animation (idle, walk, run, sprint,
  * sword) drives him without any change to the animation code. Positions stay the proposal's own (his proportions).
  */
-export function HeroProposalRig({ refs }: { refs: HeroRigRefs }) {
+export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: HeroRigGear }) {
   const G = useMemo(() => (GEOS ??= build()), []);
   const B = G.bodyRig;
   const P = useMemo(() => {
@@ -847,8 +876,37 @@ export function HeroProposalRig({ refs }: { refs: HeroRigRefs }) {
     const neck = V(0, HEAD_PIVOT_Y, 0);
     const arm = B.arms.map((a) => ({ sh: torsoPt(a.sh), el: torsoPt(a.el), wr: torsoPt(a.wr) }));
     const leg = B.legs.map((l) => ({ hip: legPt(l.hip), knee: legPt(l.knee), ank: legPt(l.ank) }));
-    return { waist, neck, arm, leg };
+    // Left arm lengths for the two-handed grip: shoulder→elbow, elbow→grip (wrist + the fist below it).
+    const la = P_len(arm[0]!.sh, arm[0]!.el);
+    const lb = P_len(arm[0]!.el, arm[0]!.wr) + 0.058;
+    return { waist, neck, arm, leg, la, lb };
   }, [B]);
+  const root = useRef<THREE.Group>(null);
+  const mHand = useRef<THREE.Group>(null);
+  const mFore = useRef<THREE.Group>(null);
+  const mBack = useRef<THREE.Group>(null);
+  // Move the live gear onto his joints while he is shown (and back again after). Checked every frame (cheap), since
+  // the live gear may not be attached yet when this mounts, and React may re-attach it on a re-render.
+  const moved = useRef(new Map<THREE.Object3D, THREE.Object3D>());
+  const mountGear = () => {
+    if (!gear) return;
+    const move = (o: THREE.Object3D | null | undefined, to: THREE.Object3D | null) => {
+      if (!o || !to || !o.parent || o.parent === to) return;
+      if (!moved.current.has(o)) moved.current.set(o, o.parent);
+      to.add(o);
+    };
+    const h = gear.hand.current;
+    if (h) for (const c of [...h.children]) move(c, mHand.current);
+    move(gear.shieldUp.current, mFore.current);
+    for (const g of gear.back) move(g.current, mBack.current);
+  };
+  useLayoutEffect(() => {
+    const m = moved.current;
+    return () => {
+      for (const [o, from] of m) from.add(o);
+      m.clear();
+    };
+  }, []);
   const J = {
     torso: useRef<THREE.Group>(null),
     head: useRef<THREE.Group>(null),
@@ -858,8 +916,11 @@ export function HeroProposalRig({ refs }: { refs: HeroRigRefs }) {
     leg: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
     shin: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
     boot: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    open: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    fist: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
   };
   useFrame(() => {
+    mountGear();
     const cp = (mine: THREE.Group | null, src: THREE.Group | null | undefined) => {
       if (mine && src) mine.quaternion.copy(src.quaternion);
     };
@@ -882,15 +943,54 @@ export function HeroProposalRig({ refs }: { refs: HeroRigRefs }) {
       cp(J.shin[i]!.current, s.current);
       cp(J.boot[i]!.current, b.current);
     }
+    // Two-handed heavy sword: the live code IKs ITS left arm onto the hilt; re-solve that for his arm lengths and
+    // shoulders, so his left hand closes on the hilt under his right (same rule as actors.tsx, read only).
+    const qa = live.qaSwing;
+    const heavy = live.holding === "sword" && live.blade !== "knife" && ((live.swinging && live.swingKind < 3) || qa);
+    const blade = gear?.blade.current;
+    if (heavy && blade?.visible && J.torso.current && J.arm[0]!.current && J.fore[0]!.current && root.current) {
+      root.current.updateMatrixWorld(true);
+      _grip.set(0, 0.125, 0);
+      blade.localToWorld(_grip);
+      J.torso.current.worldToLocal(_grip);
+      // A few passes that aim the actual fist centre (not the forearm line) at the grip, since the hand joint keeps
+      // the live rig's wrist rotation.
+      _aim.copy(_grip);
+      const fist = J.fist[0]!.current;
+      for (let it = 0; it < 4; it++) {
+        solveTwoBone(J.arm[0]!.current, J.fore[0]!.current, _aim, P.la, P.lb, HEAVY_POLE);
+        if (!fist) break;
+        J.torso.current.updateMatrixWorld(true);
+        _fc.copy(FIST_C);
+        fist.localToWorld(_fc);
+        J.torso.current.worldToLocal(_fc);
+        _aim.add(_grip).sub(_fc);
+      }
+    }
+    // Fists: the right hand closes whenever it holds something; the left on the hilt or the shield strap.
+    const holdR = Boolean(mHand.current?.children.some((c) => c.visible));
+    const holdL = Boolean((heavy && blade?.visible) || gear?.shieldUp.current?.visible);
+    for (const [k, on] of [[0, holdL], [1, holdR]] as const) {
+      const o = J.open[k]!.current;
+      const f = J.fist[k]!.current;
+      if (o && f) {
+        o.visible = !on;
+        f.visible = on;
+      }
+    }
   });
   const at = (p: THREE.Vector3, parent?: THREE.Vector3): [number, number, number] => (parent ? [p.x - parent.x, p.y - parent.y, p.z - parent.z] : [p.x, p.y, p.z]);
   const back = (p: THREE.Vector3): [number, number, number] => [-p.x, -p.y, -p.z];
+  // The live torso anchor sits at 0.58 (bodyLift space); his waist is higher, so the back mount drops to match.
+  const backY = (RIG_TORSO_Y - (P.waist.y * RIG_K + RIG_Y)) / RIG_K;
   return (
-    <group scale={RIG_K}>
+    <group position={[0, RIG_Y, 0]}>
+    <group ref={root} scale={RIG_K}>
       <group ref={J.torso} position={at(P.waist)}>
         <group position={back(P.waist)}>
           <TorsoPart B={B} />
         </group>
+        <group ref={mBack} position={[0, backY + MOUNT.backDy, MOUNT.backDz]} scale={1 / RIG_K} />
         <group ref={J.head} position={at(P.neck, P.waist)}>
           <group position={back(P.neck)}>
             <HeadPart G={G} />
@@ -907,10 +1007,12 @@ export function HeroProposalRig({ refs }: { refs: HeroRigRefs }) {
                 <group position={back(A.el)}>
                   <ForeArmPart B={B} i={i} />
                 </group>
+                {i === 0 ? <group ref={mFore} position={[MOUNT.fore.x, MOUNT.fore.y, MOUNT.fore.z]} scale={1 / RIG_K} /> : null}
                 <group ref={J.hand[i]} position={at(A.wr, A.el)}>
                   <group position={back(A.wr)}>
-                    <HandPart G={G} B={B} i={i} tilt={0} />
+                    <HandPart G={G} B={B} i={i} tilt={0} open={J.open[i]} fist={J.fist[i]} />
                   </group>
+                  {i === 1 ? <group ref={mHand} name="nhHandMount" position={[MOUNT.hand.x, MOUNT.hand.y, MOUNT.hand.z]} scale={1 / RIG_K} /> : null}
                 </group>
               </group>
             </group>
@@ -938,5 +1040,7 @@ export function HeroProposalRig({ refs }: { refs: HeroRigRefs }) {
         );
       })}
     </group>
+    </group>
   );
 }
+const P_len = (a: THREE.Vector3, b: THREE.Vector3) => a.distanceTo(b);
