@@ -424,14 +424,16 @@ function hairGeos() {
   // Top layer: from the crown swirl down the head all round (a soft swirl: each lock turns a little as it falls).
   for (let i = 0; i < 16; i++, n++) {
     const a = -180 + i * 22.5 + jit(n) * 5;
-    lay(a * 0.15, 86, a + 10, 50 + jit(n + 1) * 5, 0.015, 0.022 + 0.005 * Math.abs(jit(n + 2)), 0.03, 0.36, i % 2 === 1);
+    lay(a * 0.3, 82, a + 10, 50 + jit(n + 1) * 5, 0.008, 0.022 + 0.005 * Math.abs(jit(n + 2)), 0.03, 0.36, i % 2 === 1);
   }
   // Outer layer: from mid-head down to the hairline, tips lifting a touch (the jagged edge of his silhouette).
   for (let i = 0; i < 18; i++, n++) {
     const a = -170 + i * 20 + jit(n) * 4;
     if (Math.abs(a) < 50) continue; // the front is the fringe
     const back = Math.abs(a) > 100;
-    lay(a, 62, a + jit(n + 3) * 8, back ? 10 - 44 * sm(92, 145, Math.abs(a)) + jit(n + 4) * 3 : 14 + jit(n + 4) * 5, 0.016, back ? 0.012 : 0.022 + 0.006 * Math.abs(jit(n + 5)), 0.028, 0.36, i % 2 === 0);
+    // Run 293e: the back locks vary in width, length and lean, so the back isn't a row of even slats.
+    const nape = 10 - 44 * sm(92, 145, Math.abs(a)) + (i % 3 === 0 ? 7 : i % 3 === 1 ? -2 : 3) + jit(n + 4) * 3;
+    lay(a, 62 + jit(n + 6) * 6, a + jit(n + 3) * (back ? 14 : 8), back ? nape : 14 + jit(n + 4) * 5, 0.016, back ? 0.012 + 0.006 * Math.abs(jit(n + 7)) : 0.022 + 0.006 * Math.abs(jit(n + 5)), back ? 0.024 + 0.01 * Math.abs(jit(n + 8)) : 0.028, 0.36, jit(n + 9) > 0.1);
   }
   // Over the ears: a few locks covering the tops of the ears, pointing down.
   for (const sd of [-1, 1]) {
@@ -447,12 +449,26 @@ function hairGeos() {
       lay(a, 44, a + sd * 3, -10 - i * 6, 0.016, 0.016, 0.022, 0.3, (i + (sd > 0 ? 0 : 1)) % 2 === 0);
     }
   }
-  // A few short tufts at the crown, tipped back (his picture's slightly messy top), kept low.
-  for (let i = 0; i < 4; i++, n++) {
-    const a = 140 + i * 25 + jit(n) * 6;
-    const aa = a > 180 ? a - 360 : a;
-    lay(aa * 0.4, 84, aa, 68, 0.02, 0.036, 0.026, 0.4, i % 2 === 0);
-  }
+  // Run 293e (Payton: "a little spikier"): a few soft tapered spikes on the top, crown and sides break the bowl
+  // silhouette, lifting up-and-back / outward like the top of his picture. They rise from the cap (roots tucked
+  // in), and every tip is swept up-and-back; everything else still lies flat. Replaces the lumpy crown tufts.
+  // Each spike is a lock that starts lying on the cap near the crown and peels off it toward the tip, so it reads as
+  // hair lifting, not a cone stuck on.
+  const SPIKES: [number, number, number, number][] = [
+    // tip angle round the head (0 = front), tip elevation, tip lift off the cap, base half-width
+    [58, 64, 0.075, 0.042],
+    [-62, 62, 0.078, 0.042],
+    [84, 48, 0.062, 0.036],
+    [-88, 46, 0.064, 0.036],
+    [126, 50, 0.068, 0.038],
+    [-132, 46, 0.066, 0.038],
+    [168, 40, 0.055, 0.036],
+    [-164, 58, 0.07, 0.038],
+  ];
+  SPIKES.forEach(([a, e, lift, r0], k) => {
+    const pts = [0, 0.33, 0.66, 1].map((u) => onHead(a * (0.35 + 0.65 * u), 84 + (e - 84) * u, 0.008 + (lift - 0.008) * u * u * (1.4 - 0.4 * u)).add(V(0, 0.012 * u * u, 0.02 * u * u)));
+    (k % 3 === 0 ? hiLocks : locks).push(sweep(pts, (t, th) => r0 * Math.pow(1 - t, 1.25) * (1 + 0.08 * Math.cos(th * 3)) + 0.0008, { segs: 14, n: 9, flat: 0.32, capEnd: true, capStart: true }));
+  });
   // Fringe: pointed bangs falling over the forehead from the top, the middle ones a little longer.
   // Run 293d: staggered lengths so the fringe ends in a few soft points, not a straight bowl edge.
   const BANG_E = [22, 14, 19, 11, 15, 4, 12, 9, 16, 13, 22]; // over the brows; one strand between the eyes
