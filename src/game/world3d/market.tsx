@@ -7,7 +7,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { stoneMaterial } from "./castleMat";
+import { stoneMaterialAsIs } from "./castleMat";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { rockSolidMaterial } from "./rockMat";
@@ -521,16 +521,16 @@ function TownWall() {
           ))}
         </group>
       ))}
-      {/* the castle beyond the north wall (pass 6b: coursed ashlar masonry, not the cracked-rock look) */}
+      {/* the castle beyond the north wall (pass 6b: coursed ashlar masonry; pass 7: the same warm cream as the town wall, not the castle grey) */}
       <group position={[0, 0, 62]}>
         <mesh position={[0, 11, 0]} castShadow>
           <boxGeometry args={[22, 22, 12]} />
-          <primitive object={stoneMaterial("#b0a690")} attach="material" />
+          <primitive object={stoneMaterialAsIs("#a8a08c")} attach="material" />
         </mesh>
         {Array.from({ length: 11 }, (_, m) => (
           <mesh key={`km${m}`} position={[-10 + m * 2, 22.5, -5.8]}>
             <boxGeometry args={[1.1, 1.0, 0.6]} />
-            <primitive object={stoneMaterial("#aca28c")} attach="material" />
+            <primitive object={stoneMaterialAsIs("#a49a88")} attach="material" />
           </mesh>
         ))}
         {[-6, 0, 6].map((x) => (
@@ -543,19 +543,19 @@ function TownWall() {
           <group key={x} position={[x, 0, -6]}>
             <mesh position={[0, i === 1 ? 15 : 13, 0]}>
               <cylinderGeometry args={[2.6, 2.8, i === 1 ? 30 : 26, 16]} />
-              <primitive object={stoneMaterial("#b8ae98")} attach="material" />
+              <primitive object={stoneMaterialAsIs("#aea490")} attach="material" />
             </mesh>
             {/* Pass 6: corbelled parapet ring with merlons, and arrow slits, so the towers aren't bare tubes */}
             <mesh position={[0, (i === 1 ? 30 : 26) - 0.9, 0]}>
               <cylinderGeometry args={[3.05, 2.6, 1.0, 16]} />
-              <primitive object={stoneMaterial("#aca28c")} attach="material" />
+              <primitive object={stoneMaterialAsIs("#a49a88")} attach="material" />
             </mesh>
             {Array.from({ length: 10 }, (_, m) => {
               const a = (m / 10) * Math.PI * 2;
               return (
                 <mesh key={`tm${m}`} position={[Math.sin(a) * 2.85, (i === 1 ? 30 : 26) - 0.05, Math.cos(a) * 2.85]} rotation={[0, a, 0]}>
                   <boxGeometry args={[0.9, 0.8, 0.45]} />
-                  <primitive object={stoneMaterial("#aca28c")} attach="material" />
+                  <primitive object={stoneMaterialAsIs("#a49a88")} attach="material" />
                 </mesh>
               );
             })}

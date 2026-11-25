@@ -227,28 +227,65 @@ function buildChunk(cx: number, cz: number, lod: Lod) {
   const pos = new Float32Array(count * 3);
   const nrm = new Float32Array(count * 3);
   const col = new Float32Array(count * 3);
+  const clf = new Float32Array(count * 2);
   const d = CELL * step;
   let minY = Infinity;
   let maxY = -Infinity;
+  // Look pass 7 (Windcliff): a padded height patch so each vertex also knows its neighbourhood. On a heightfield
+  // a cliff that runs across the grid becomes a staircase of long thin triangles: per-vertex steepness and normals
+  // jump from cell to cell, so the rock/grass edge zig-zagged, the face showed chevrons, and a few stretched panels
+  // shaded darker. Steep vertices take a box-averaged normal, and the shader gets a smoothed steepness plus the
+  // local foot height (lowest ground nearby), so the cliff foot is a soft, level line.
+  const PR = 3;
+  const pw = side + PR * 2;
+  const H = new Float32Array(pw * pw);
+  for (let j = 0; j < pw; j++)
+    for (let i = 0; i < pw; i++) H[j * pw + i] = gridH(ix0 + (i - PR) * step, iz0 + (j - PR) * step);
+  const hp = (i: number, j: number) => H[(j + PR) * pw + i + PR]!;
   for (let j = 0; j < side; j++) {
     for (let i = 0; i < side; i++) {
       const ix = ix0 + i * step;
       const iz = iz0 + j * step;
       const x = ix * CELL;
       const z = iz * CELL;
-      const y = gridH(ix, iz);
-      const hx = gridH(ix + step, iz) - gridH(ix - step, iz);
-      const hz = gridH(ix, iz + step) - gridH(ix, iz - step);
+      const y = hp(i, j);
+      const hx = hp(i + 1, j) - hp(i - 1, j);
+      const hz = hp(i, j + 1) - hp(i, j - 1);
       const k = (j * side + i) * 3;
       pos[k] = x;
       pos[k + 1] = y;
       pos[k + 2] = z;
-      const nx = -hx / (2 * d);
-      const nz = -hz / (2 * d);
-      const len = Math.hypot(nx, 1, nz);
+      let nx = -hx / (2 * d);
+      let nz = -hz / (2 * d);
+      let len = Math.hypot(nx, 1, nz);
+      const steep = 1 - 1 / len;
+      let ax = 0;
+      let az = 0;
+      let sAvg = 0;
+      let foot = y;
+      for (let b = -2; b <= 2; b++)
+        for (let a = -2; a <= 2; a++) {
+          const gx = (hp(i + a + 1, j + b) - hp(i + a - 1, j + b)) / (2 * d);
+          const gz = (hp(i + a, j + b + 1) - hp(i + a, j + b - 1)) / (2 * d);
+          ax += gx;
+          az += gz;
+          sAvg += 1 - 1 / Math.hypot(gx, 1, gz);
+        }
+      for (let b = -PR; b <= PR; b++) for (let a = -PR; a <= PR; a++) foot = Math.min(foot, hp(i + a, j + b));
+      sAvg /= 25;
+      // Steep ground: lean the normal toward the neighbourhood's, so a staircase face shades as one face.
+      const w = Math.min(1, Math.max(0, (Math.max(steep, sAvg) - 0.25) / 0.3)) * 0.85;
+      if (w > 0) {
+        nx = nx * (1 - w) - (ax / 25) * w;
+        nz = nz * (1 - w) - (az / 25) * w;
+        len = Math.hypot(nx, 1, nz);
+      }
       nrm[k] = nx / len;
       nrm[k + 1] = 1 / len;
       nrm[k + 2] = nz / len;
+      const c2 = (j * side + i) * 2;
+      clf[c2] = Math.max(sAvg, steep * 0.6 + sAvg * 0.4);
+      clf[c2 + 1] = foot;
       groundColor(x, z, y, Math.hypot(hx, hz) / (2 * d), _c);
       col[k] = _c.r;
       col[k + 1] = _c.g;
@@ -287,6 +324,8 @@ function buildChunk(cx: number, cz: number, lod: Lod) {
     col[dst] = col[src]!;
     col[dst + 1] = col[src + 1]!;
     col[dst + 2] = col[src + 2]!;
+    clf[(base + s) * 2] = clf[border[s]! * 2]!;
+    clf[(base + s) * 2 + 1] = clf[border[s]! * 2 + 1]! - drop;
   }
   for (let s = 0; s < border.length - 1; s++) {
     const a = border[s]!;
@@ -300,6 +339,7 @@ function buildChunk(cx: number, cz: number, lod: Lod) {
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  g.setAttribute("lushCliff", new THREE.BufferAttribute(clf, 2));
   g.setIndex(idx);
   const half = lod.size / 2;
   g.boundingSphere = new THREE.Sphere(
@@ -360,12 +400,19 @@ float lushNoise(vec2 p){
   return mix(mix(lushHash(i), lushHash(i+vec2(1,0)), u.x), mix(lushHash(i+vec2(0,1)), lushHash(i+vec2(1,1)), u.x), u.y);
 }`;
 
-type Shared = { uSink: { value: number }[] };
+type Shared = { uSink: { value: number }[]; uFine: { value: THREE.Vector4 }[] };
 
 /** Vertex snippet: a coarse ring ducks under the finer ring in front of it (world-space distance to camera). */
 function sinkGlsl(level: number, inner: number[]) {
+  // Look pass 7: on a tall cliff a coarse cell lerps from the rim to the foot across 6-24 m, so its face leans out
+  // in front of the fine wall by more than the flat sink (the big pale wedges at Windcliff's foot). Steep coarse
+  // vertices inside the covered zone also drop to below the lowest ground nearby (lushCliff.y).
   return `float lushD = distance((modelMatrix * vec4(transformed, 1.0)).xz, cameraPosition.xz);
-    transformed.y -= ${(0.3 * level).toFixed(2)} + uSink * (1.0 - smoothstep(${inner[0]!.toFixed(1)}, ${inner[1]!.toFixed(1)}, lushD)) * ${inner[2]!.toFixed(1)};`;
+    float lushSk = uSink * (1.0 - smoothstep(${inner[0]!.toFixed(1)}, ${inner[1]!.toFixed(1)}, lushD));
+    transformed.y -= ${(0.3 * level).toFixed(2)} + lushSk * ${inner[2]!.toFixed(1)};
+    vec2 lushW = (modelMatrix * vec4(transformed, 1.0)).xz;
+    float lushIn = step(uFine.x + 0.5, lushW.x) * step(lushW.x, uFine.z - 0.5) * step(uFine.y + 0.5, lushW.y) * step(lushW.y, uFine.w - 0.5);
+    transformed.y = mix(transformed.y, min(transformed.y, lushCliff.y - ${inner[2]!.toFixed(1)}), uSink * lushIn * smoothstep(0.08, 0.3, lushCliff.x));`;
 }
 
 function groundMaterial(level: number, shared: Shared) {
@@ -390,15 +437,17 @@ function groundMaterial(level: number, shared: Shared) {
     sh.uniforms.uDirt = { value: GROUND.dirt };
     sh.uniforms.uDirtDark = { value: GROUND.dirtDark };
     sh.uniforms.uSink = shared.uSink[level]!;
+    sh.uniforms.uFine = shared.uFine[level]!;
     sh.uniforms.uNightDesat = NIGHT_DESAT;
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vLushPos;\nvarying float vLushSteep;\nuniform float uSink;`)
+      .replace("#include <common>", `#include <common>\nvarying vec3 vLushPos;\nvarying float vLushSteep;\nvarying vec3 vLushCliff;\nattribute vec2 lushCliff;\nuniform float uSink;\nuniform vec4 uFine;`)
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
         ${level > 0 ? sinkGlsl(level, inner) : ""}
         vLushPos = transformed;
-        vLushSteep = 1.0 - clamp(normal.y, 0.0, 1.0);`,
+        vLushSteep = 1.0 - clamp(normal.y, 0.0, 1.0);
+        vLushCliff = vec3(lushCliff.x, lushCliff.y - (position.y - transformed.y), abs(normal.x) / (abs(normal.x) + abs(normal.z) + 1e-4));`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace(
@@ -406,47 +455,60 @@ function groundMaterial(level: number, shared: Shared) {
         `#include <common>
         varying vec3 vLushPos;
         varying float vLushSteep;
+        varying vec3 vLushCliff;
         uniform sampler2D uMask; uniform vec3 uMaskRect; uniform vec3 uDirt; uniform vec3 uDirtDark; uniform float uNightDesat;
-        ${NOISE_GLSL}`,
+        ${NOISE_GLSL}
+        float lushFine(vec2 p){ return lushNoise(p * 2.3) * 0.6 + lushNoise(p * 7.1) * 0.4; }`,
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
         {
           vec2 wp = vLushPos.xz;
-          // Look pass 6: on cliff faces sample the mottling across the face (x+z, y) instead of top-down, so the
-          // texture no longer smears into vertical streaks down Windcliff and the canyon walls.
-          vec2 np = mix(wp, vec2(vLushPos.x + vLushPos.z, vLushPos.y * 1.4), smoothstep(0.5, 0.85, vLushSteep));
-          float fine = lushNoise(np * 2.3) * 0.6 + lushNoise(np * 7.1) * 0.4;
-          fine = mix(fine, 0.5, smoothstep(0.5, 0.85, vLushSteep) * 0.6); // calmer grain on cliffs (no chevrons)
-          float broad = lushNoise(np * 0.23);
-          diffuseColor.rgb *= 0.86 + fine * 0.2 + broad * 0.1;
-          {
-            // cliff strata: soft, wavy horizontal beds break up the vertical smear on tall faces
-            float cs = smoothstep(0.5, 0.85, vLushSteep);
-            float bed = lushNoise(vec2(np.x * 0.04, vLushPos.y * 0.55 + lushNoise(np * 0.05) * 2.0));
-            diffuseColor.rgb *= 1.0 - cs * (0.2 * bed - 0.06);
+          // Look pass 7 (Windcliff): smoothed steepness (vLushCliff.x) and triplanar noise on faces. Pass 6 mixed the
+          // noise *coordinates* by steepness, which warped into chevrons wherever the staircase normals jumped; now
+          // the face samples two upright projections (blended by the smoothed normal) and blends the *values*.
+          float stS = vLushCliff.x;
+          float face = smoothstep(0.42, 0.78, stS);
+          float wx = smoothstep(0.25, 0.75, vLushCliff.z);
+          vec2 pA = vec2(vLushPos.z, vLushPos.y * 1.4);
+          vec2 pB = vec2(vLushPos.x, vLushPos.y * 1.4);
+          float fineF = 0.5;
+          float broadF = 0.5;
+          if (face > 0.001) {
+            fineF = wx > 0.98 ? lushFine(pA) : (wx < 0.02 ? lushFine(pB) : mix(lushFine(pB), lushFine(pA), wx));
+            broadF = mix(lushNoise(pB * 0.23), lushNoise(pA * 0.23), wx);
           }
-          {
-            // Look pass 6b: the vertex colours on tall faces are smeared down long, thin triangles (vertical
-            // streaks). On steep ground paint the rock per pixel instead: wavy grey/warm beds by height, with a
-            // noisy edge so the cliff foot frays into scree and moss instead of a zig-zag line.
-            float fray = (lushNoise(np * 0.35) - 0.5) * 0.3 + (lushNoise(np * 1.7) - 0.5) * 0.12;
-            float cr = smoothstep(0.4, 0.62, vLushSteep + fray);
-            float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-            cr *= 1.0 - smoothstep(0.72, 0.86, lum); // leave snow alone
-            float bw = lushNoise(vec2(np.x * 0.02 + 3.1, vLushPos.y * 0.03)) * 4.0;
+          float fine = face < 0.999 ? mix(lushFine(wp), fineF, face) : fineF;
+          float broad = face < 0.999 ? mix(lushNoise(wp * 0.23), broadF, face) : broadF;
+          fine = mix(fine, 0.5, face * 0.55); // calmer grain on cliffs
+          diffuseColor.rgb *= 0.86 + fine * 0.2 + broad * 0.1;
+          float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          float snowK = 1.0 - smoothstep(0.72, 0.86, lum); // leave snow alone
+          if (stS > 0.12) {
+            // Height above the lowest ground nearby: the foot line is level and soft, not the grid's saw-tooth.
+            float above = vLushPos.y - vLushCliff.y;
+            float wob = lushNoise(vec2((wp.x - wp.y) * 0.21, (wp.x + wp.y) * 0.21)) - 0.5;
+            float fray = wob * 0.22 + (fine - 0.5) * 0.12;
+            float cr = smoothstep(0.38, 0.6, stS + fray) * smoothstep(0.25, 1.6, above + wob * 1.6);
+            cr *= snowK;
+            // Rock: broad wavy beds by height (warped slowly along the wall), soft grit across the face.
+            float bw = lushNoise(wp * 0.021 + 3.1) * 4.0 + lushNoise(wp * 0.006) * 3.0;
             float bandR = sin(vLushPos.y * 0.42 + bw) * 0.5 + 0.5;
+            float bed = lushNoise(vec2(lushNoise(wp * 0.04) * 5.0, vLushPos.y * 0.55 + lushNoise(wp * 0.05) * 2.0));
             vec3 rockC = mix(vec3(0.40, 0.375, 0.34), vec3(0.47, 0.40, 0.32), bandR);
-            float grit = lushNoise(vec2(np.x * 0.9, vLushPos.y * 2.2)) * 0.6 + lushNoise(vec2(np.x * 0.15, vLushPos.y * 0.5)) * 0.4;
-            rockC *= 0.8 + grit * 0.3 + broad * 0.12;
-            diffuseColor.rgb = mix(diffuseColor.rgb, rockC, cr * 0.95);
-            // Scree and moss at the foot: the band just below the cliff, broken up by noise.
-            float foot = smoothstep(0.2, 0.45, vLushSteep + fray) * (1.0 - cr);
-            float pick = lushNoise(np * 0.9 + 17.0);
-            vec3 scree = mix(vec3(0.46, 0.43, 0.39), vec3(0.24, 0.33, 0.17), smoothstep(0.4, 0.65, pick));
-            scree *= 0.85 + lushNoise(wp * 5.3) * 0.3;
-            diffuseColor.rgb = mix(diffuseColor.rgb, scree, foot * 0.6 * (1.0 - smoothstep(0.72, 0.86, lum)));
+            float grit = mix(lushNoise(vec2(pB.x * 0.9, vLushPos.y * 2.2)), lushNoise(vec2(pA.x * 0.9, vLushPos.y * 2.2)), wx);
+            rockC *= (0.84 + grit * 0.2 + broad * 0.12) * (1.04 - bed * 0.16);
+            // Damp streaks under the lip and lichen patches, both soft and broad.
+            float lichen = smoothstep(0.62, 0.8, broad + (fine - 0.5) * 0.4);
+            rockC = mix(rockC, vec3(0.36, 0.40, 0.27), lichen * 0.35);
+            diffuseColor.rgb = mix(diffuseColor.rgb, rockC, cr);
+            // Scree and moss apron at the foot (and on the lowest metre of the face), broken up by noise.
+            float apron = smoothstep(0.14, 0.4, stS + fray) * (1.0 - cr) * (1.0 - smoothstep(0.8, 2.6, above));
+            float pick = mix(lushNoise(wp * 0.9 + 17.0), lushNoise(vec2(mix(pB.x, pA.x, wx), vLushPos.y * 1.6) * 0.9 + 17.0), face);
+            vec3 scree = mix(vec3(0.44, 0.41, 0.37), vec3(0.23, 0.32, 0.16), smoothstep(0.35, 0.65, pick));
+            scree *= 0.85 + lushNoise(wp * 5.3 + vLushPos.y) * 0.3;
+            diffuseColor.rgb = mix(diffuseColor.rgb, scree, apron * 0.55 * snowK);
           }
           vec2 muv = (wp - uMaskRect.xy) / uMaskRect.z;
           if (muv.x > 0.0 && muv.x < 1.0 && muv.y > 0.0 && muv.y < 1.0) {
@@ -460,7 +522,7 @@ function groundMaterial(level: number, shared: Shared) {
           }
           // Look pass 6: tall cliff faces (canyon, Windcliff) turned away from the sun went near-black under Lambert;
           // give steep ground a little sky-bounce of its own colour (fades out at night).
-          totalEmissiveRadiance += diffuseColor.rgb * smoothstep(0.35, 0.75, vLushSteep) * 0.32 * (1.0 - uNightDesat);
+          totalEmissiveRadiance += diffuseColor.rgb * smoothstep(0.35, 0.75, vLushCliff.x) * 0.32 * (1.0 - uNightDesat);
         }
         ${NIGHT_DESAT_GLSL}`,
       );
@@ -474,9 +536,13 @@ const geoCache = new Map<string, THREE.BufferGeometry>();
 export function LushTerrain() {
   const group = useRef<THREE.Group>(null);
   const chunks = useRef(new Map<string, Chunk>());
-  const shared = useMemo<Shared>(() => ({ uSink: [{ value: 0 }, { value: 0 }, { value: 0 }] }), []);
+  const shared = useMemo<Shared>(
+    () => ({ uSink: [{ value: 0 }, { value: 0 }, { value: 0 }], uFine: LODS.map(() => ({ value: new THREE.Vector4(1, 1, -1, -1) })) }),
+    [],
+  );
   const mats = useMemo(() => LODS.map((_, i) => groundMaterial(i, shared)), [shared]);
   useEffect(() => () => mats.forEach((m) => m.dispose()), [mats]);
+  if (import.meta.env.DEV) (window as unknown as { __lushSink?: unknown }).__lushSink = { shared, chunks };
 
   useFrame(({ camera }) => {
     const g = group.current;
@@ -557,6 +623,15 @@ export function LushTerrain() {
       const u = shared.uSink[i]!;
       if (covered[i - 1]) u.value = 1;
       else if (!core[i - 1]) u.value = 0;
+      // Square the finer ring really covers (steep coarse vertices inside it drop out of the way).
+      const fl = LODS[i - 1]!;
+      const fr = ringOf(fl);
+      const f = shared.uFine[i]!.value;
+      if (covered[i - 1]) {
+        const fcx = Math.floor(camera.position.x / fl.size);
+        const fcz = Math.floor(camera.position.z / fl.size);
+        f.set((fcx - fr) * fl.size, (fcz - fr) * fl.size, (fcx + fr + 1) * fl.size, (fcz + fr + 1) * fl.size);
+      } else f.set(1, 1, -1, -1);
     }
   });
 

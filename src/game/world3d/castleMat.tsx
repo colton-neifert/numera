@@ -57,11 +57,11 @@ function castleGrey(hex: string) {
   greyTmp.setHSL(0.09, hsl.s * 0.18, 0.16 + hsl.l * 0.38);
   return greyTmp.clone();
 }
-function make(kind: "stone" | "tile", color: string, flat: boolean, emissive?: string, emit?: number) {
-  const key = `${kind}:${color}:${flat ? 1 : 0}:${emissive ?? ""}:${emit ?? 0}`;
+function make(kind: "stone" | "tile", color: string, flat: boolean, emissive?: string, emit?: number, asIs = false) {
+  const key = `${kind}:${color}:${flat ? 1 : 0}:${emissive ?? ""}:${emit ?? 0}:${asIs ? 1 : 0}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const m = new THREE.MeshLambertMaterial({ color: kind === "stone" ? castleGrey(color) : color, flatShading: flat });
+  const m = new THREE.MeshLambertMaterial({ color: kind === "stone" && !asIs ? castleGrey(color) : color, flatShading: flat });
   if (emissive) {
     m.emissive.set(emissive);
     m.emissiveIntensity = emit ?? 0;
@@ -85,4 +85,8 @@ export function tile(color: string) {
 }
 export function stoneMaterial(color: string) {
   return make("stone", color, false);
+}
+/** Look pass 7: ashlar in exactly the given colour (no castle-grey remap), e.g. the Market castle matching its town wall. */
+export function stoneMaterialAsIs(color: string) {
+  return make("stone", color, false, undefined, undefined, true);
 }

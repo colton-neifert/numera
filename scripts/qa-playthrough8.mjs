@@ -162,6 +162,7 @@ async function mantis(maxS = 600) {
       await ev((s) => { const l = window.__gameTest.live(); l.arrows.push({ x: s.x + Math.sin(s.yaw) * 1.1, y: 4.75, z: s.z + Math.cos(s.yaw) * 1.1, vx: 0, vy: 0, vz: 0, age: 0, kind: "seed" }); }, s);
     } else if (s.st === "reel") {
       await ev((s) => { const l = window.__gameTest.live(); l.x = s.x - Math.sin(s.yaw) * 2.3; l.z = s.z - Math.cos(s.yaw) * 2.3; l.y = Math.max(l.y, 0); }, s);
+      if (process.env.PT_VERBOSE) console.log("  reel cut", await ev(() => { const l = window.__gameTest.live(); const b = window.__thornmantis.brain; return JSON.stringify({ hold: l.holding, away: l.itemsAway, drawn: l.swordDrawn, sw: l.swinging, sp: l.spinning, ch: l.charging, d: +Math.hypot(l.x - (b.x - Math.sin(b.yaw) * 0.7), l.z - (b.z - Math.cos(b.yaw) * 0.7)).toFixed(2), y: +l.y.toFixed(2) }); }));
       await page.keyboard.down("KeyV"); await W(600); await page.keyboard.up("KeyV"); await W(100);
       continue;
     } else if (s.st === "swipeTell" || s.st === "chopTell" || s.st === "shadow") {

@@ -530,6 +530,26 @@ export function islandRocksCell(ci: number, cj: number, lite: boolean): IsleRock
         if (rimLip) continue;
         const s = 2.6 + r4 * 3.5;
         const sy = 1.05 + r1 * 0.55;
+        if (sheer > 0.55) {
+          // Look pass 7: a slab half-sunk into a sheer wall showed as a dark ghost panel on the face. On sheer walls
+          // a few fall to the foot instead: walk downhill to where the ground flattens and bed a fallen block there.
+          if (r3 > (lite ? 0.22 : 0.26)) continue;
+          let fx = x, fz = z, ok = false;
+          for (let k = 0; k < 16; k++) {
+            fx += dx * 2.5;
+            fz += dz * 2.5;
+            const gx = islandMacro(fx + 1.5, fz) - islandMacro(fx - 1.5, fz);
+            const gz = islandMacro(fx, fz + 1.5) - islandMacro(fx, fz - 1.5);
+            if (Math.hypot(gx, gz) / 3 < 0.35) { ok = true; break; }
+          }
+          if (!ok) continue;
+          const fs = s * 0.55;
+          fx += dx * fs * 0.6;
+          fz += dz * fs * 0.6;
+          if (coreKeep(fx, fz) > 0 || coastQ(fx, fz) > 0.965 || islandMacro(fx, fz) < SEA_Y + 0.4) continue;
+          out.push({ x: fx, y: islandMacro(fx, fz) - fs * 0.3, z: fz, s: fs, sy: 0.75 + r1 * 0.3, yaw: r2 * Math.PI * 2, tilt: (r1 - 0.5) * 0.35, kind: 0, tone: r4 });
+          continue;
+        }
         const inD = s * (0.32 + sheer * 0.4);
         // Seat low enough that the scaled top (about s*sy*1.2) stays under the uphill rim.
         const yy = Math.min(y - s * (0.45 + sheer * 0.3), up - s * sy * 1.4);

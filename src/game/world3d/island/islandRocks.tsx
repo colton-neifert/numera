@@ -54,6 +54,8 @@ function isleRockGeo(variant: number, detail: number, slab: boolean) {
       const d = t.dot(pl.n);
       if (d > pl.d) t.addScaledVector(pl.n, pl.d - d);
     }
+    // Look pass 7: a little relief back over the fracture planes, so a big cut face is never a flat card.
+    t.multiplyScalar(1 + 0.07 * n3(t.x * 2.1 + s, t.y * 2.1, t.z * 2.1, 13) + 0.035 * n3(t.x * 4.7, t.y * 4.7 + s, t.z * 4.7, 17));
     if (slab) {
       t.y *= 1.15;
       t.z *= 0.82; // pass 6b: chunkier, so a slab never reads as a flat card
@@ -66,7 +68,8 @@ function isleRockGeo(variant: number, detail: number, slab: boolean) {
   const col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i);
-    const k = 0.72 + Math.max(-0.2, Math.min(0.25, y * 0.22)) + (h3(p.getX(i) * 3, y * 3, p.getZ(i) * 3, s) - 0.5) * 0.08;
+    // Look pass 7: stronger top-to-bottom shading (dark seat, lit top) and blotchier tone so big stones have form.
+    const k = 0.68 + Math.max(-0.3, Math.min(0.28, y * 0.3)) + (h3(p.getX(i) * 3, y * 3, p.getZ(i) * 3, s) - 0.5) * 0.16;
     col[i * 3] = k;
     col[i * 3 + 1] = k * 0.97;
     col[i * 3 + 2] = k * 0.92;
@@ -78,7 +81,8 @@ function isleRockGeo(variant: number, detail: number, slab: boolean) {
 }
 
 const TONES = {
-  cliff: [new THREE.Color("#a89e90"), new THREE.Color("#988e82"), new THREE.Color("#b2a490")], // pass 6b: match the cliff rock, not tan cards
+  // Look pass 7: greyer and a touch darker than the face, so a foot stone reads as a stone, not a pale tan card.
+  cliff: [new THREE.Color("#8c857a"), new THREE.Color("#7e786e"), new THREE.Color("#968c7e")],
   boulder: [new THREE.Color("#aaa296"), new THREE.Color("#ac9e88"), new THREE.Color("#9c968e")],
 };
 const _c = new THREE.Color();
