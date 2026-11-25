@@ -374,7 +374,8 @@ function hairGeos() {
       // The fringe (front) keeps a thick rolled edge so it reads as bangs lying over the forehead.
       const fr = gs((a * a) / 1800);
       // Run 293d (Payton: "hair is way too crazy"): a closer cap; the locks lie on it rather than standing off it.
-      const thick = 0.005 + fr * 0.008 * (1 - v) + 0.016 * sm(0, 0.35, v) * (1 + 0.25 * Math.cos(sweepA) * sm(0.1, 0.5, v)) * (1 + 0.25 * sm(40, 85, e));
+      // Run 293f: smooth (no ridges) and thinner toward the crown, where ridges cut the lock roots into shards.
+      const thick = 0.005 + fr * 0.008 * (1 - v) + 0.016 * sm(0, 0.35, v) * (1 + 0.25 * Math.cos(sweepA) * sm(0.1, 0.5, v) * (1 - sm(0.6, 0.85, v))) * (1 + 0.25 * sm(40, 85, e)) * (1 - 0.55 * sm(66, 86, e));
       p.addScaledVector(out, thick);
       pos.push(p.x, p.y, p.z);
       uv.push((i / cols) * 7, v * 1.3);
@@ -413,18 +414,23 @@ function hairGeos() {
   // locks LIE ON the head and sweep down over it, tips just lifting off at the edge, so the silhouette is a neat,
   // slightly jagged cap a little bigger than the skull. Bangs fall over the forehead; locks cover the tops of the
   // ears; nothing sticks out sideways or straight up. No split wisps.
-  const lock = (pts: THREE.Vector3[], r0: number, flat = 0.38, hi = false) =>
-    (hi ? hiLocks : locks).push(sweep(pts, (t, th) => r0 * (1 - 0.9 * Math.pow(t, 1.4)) * (1 + 0.1 * Math.cos(th * 3)), { segs: 14, n: 9, flat, capEnd: true, capStart: true }));
+  // rootIn (Run 293f): the lock starts as a fine point, for locks whose roots meet others (no blunt root ends).
+  const lock = (pts: THREE.Vector3[], r0: number, flat = 0.38, hi = false, rootIn = false) =>
+    (hi ? hiLocks : locks).push(sweep(pts, (t, th) => r0 * (rootIn ? sm(0, 0.3, t) : 1) * (1 - 0.9 * Math.pow(t, 1.4)) * (1 + 0.1 * Math.cos(th * 3)) + (rootIn ? 0.0006 : 0), { segs: 14, n: 9, flat, capEnd: true, capStart: !rootIn }));
   // A lock that follows the skull from (a0,e0) to (a1,e1), lifting from l0 to l1 off it, bowed outward in the middle.
-  const lay = (a0: number, e0: number, a1: number, e1: number, l0: number, l1: number, r0: number, flat: number, hi: boolean) => {
+  const lay = (a0: number, e0: number, a1: number, e1: number, l0: number, l1: number, r0: number, flat: number, hi: boolean, rootIn = false) => {
     const pts = [0, 0.33, 0.66, 1].map((u) => onHead(a0 + (a1 - a0) * u, e0 + (e1 - e0) * u, l0 + (l1 - l0) * u + 0.006 * Math.sin(Math.PI * u)));
-    lock(pts, r0, flat, hi);
+    lock(pts, r0, flat, hi, rootIn);
   };
   let n = 0;
   // Top layer: from the crown swirl down the head all round (a soft swirl: each lock turns a little as it falls).
   for (let i = 0; i < 16; i++, n++) {
-    const a = -180 + i * 22.5 + jit(n) * 5;
-    lay(a * 0.3, 82, a + 10, 50 + jit(n + 1) * 5, 0.008, 0.022 + 0.005 * Math.abs(jit(n + 2)), 0.03, 0.36, i % 2 === 1);
+    const a = -180 + 11 + i * 22.5 + jit(n) * 4; // Run 293f: no crown lock runs straight along Z (the sweep frame twists there)
+    // Run 293f: crown locks ride ON the (thinner) crown cap and start as a fine point, so they meet in a calm whorl
+    // instead of a cluster of half-buried shards.
+    const e1 = 50 + jit(n + 1) * 5, l1 = 0.024 + 0.005 * Math.abs(jit(n + 2));
+    const pts = [0, 0.33, 0.66, 1].map((u) => onHead(a * 0.15 + (a + 10 - a * 0.15) * u, 87 + (e1 - 87) * u, 0.02 + (l1 - 0.02) * u + 0.006 * Math.sin(Math.PI * u)));
+    (i % 2 === 1 ? hiLocks : locks).push(sweep(pts, (t, th) => 0.03 * sm(0, 0.3, t) * (1 - 0.9 * Math.pow(t, 1.4)) * (1 + 0.1 * Math.cos(th * 3)) + 0.0006, { segs: 14, n: 9, flat: 0.36, capEnd: true, capStart: false }));
   }
   // Outer layer: from mid-head down to the hairline, tips lifting a touch (the jagged edge of his silhouette).
   for (let i = 0; i < 18; i++, n++) {
@@ -433,7 +439,7 @@ function hairGeos() {
     const back = Math.abs(a) > 100;
     // Run 293e: the back locks vary in width, length and lean, so the back isn't a row of even slats.
     const nape = 10 - 44 * sm(92, 145, Math.abs(a)) + (i % 3 === 0 ? 7 : i % 3 === 1 ? -2 : 3) + jit(n + 4) * 3;
-    lay(a, 62 + jit(n + 6) * 6, a + jit(n + 3) * (back ? 14 : 8), back ? nape : 14 + jit(n + 4) * 5, 0.016, back ? 0.012 + 0.006 * Math.abs(jit(n + 7)) : 0.022 + 0.006 * Math.abs(jit(n + 5)), back ? 0.024 + 0.01 * Math.abs(jit(n + 8)) : 0.028, 0.36, jit(n + 9) > 0.1);
+    lay(a, 62 + jit(n + 6) * 6, a + jit(n + 3) * (back ? 14 : 8), back ? nape : 14 + jit(n + 4) * 5, 0.016, back ? 0.012 + 0.006 * Math.abs(jit(n + 7)) : 0.022 + 0.006 * Math.abs(jit(n + 5)), back ? 0.024 + 0.01 * Math.abs(jit(n + 8)) : 0.028, 0.36, jit(n + 9) > 0.1, true);
   }
   // Over the ears: a few locks covering the tops of the ears, pointing down.
   for (const sd of [-1, 1]) {
@@ -465,17 +471,34 @@ function hairGeos() {
     [168, 40, 0.055, 0.036],
     [-164, 58, 0.07, 0.038],
   ];
+  // Run 293f: each spike is a thick, rounded, curved lock (not a flat ribbon): its root is buried in the cap partway
+  // down from the crown so it grows out of the hair, it bows outward, then tapers to a soft point swept up-and-back.
   SPIKES.forEach(([a, e, lift, r0], k) => {
-    const pts = [0, 0.33, 0.66, 1].map((u) => onHead(a * (0.35 + 0.65 * u), 84 + (e - 84) * u, 0.008 + (lift - 0.008) * u * u * (1.4 - 0.4 * u)).add(V(0, 0.012 * u * u, 0.02 * u * u)));
-    (k % 3 === 0 ? hiLocks : locks).push(sweep(pts, (t, th) => r0 * Math.pow(1 - t, 1.25) * (1 + 0.08 * Math.cos(th * 3)) + 0.0008, { segs: 14, n: 9, flat: 0.32, capEnd: true, capStart: true }));
+    const s0 = 0.3;
+    const pts = [0, 0.25, 0.5, 0.75, 1].map((w) => {
+      const u = s0 + (1 - s0) * w;
+      const l = -0.004 + (lift + 0.004) * Math.pow(w, 1.6) + 0.006 * Math.sin(Math.PI * w);
+      return onHead(a * (0.35 + 0.65 * u), 84 + (e - 84) * u, l).add(V(0, 0.012 * w * w, 0.02 * w * w));
+    });
+    const upN = onHead(a, e, 0).sub(HEAD_C).normalize();
+    const R = r0 * 0.85;
+    (k % 3 === 0 ? hiLocks : locks).push(sweep(pts, (t, th) => R * (0.25 + 0.75 * sm(0, 0.25, t)) * Math.pow(1 - Math.pow(t, 1.5), 0.9) * (1 + 0.06 * Math.cos(th * 2)) + 0.0006, { segs: 18, n: 12, flat: 0.82, capEnd: true, capStart: true, up: upN }));
   });
+  // Run 293f: small jagged points along the sides and the lower edge (his picture's ragged hem): short, rounded
+  // locks that end in a little outward flick below the hairline.
+  for (let i = 0; i < 14; i++, n++) {
+    const sd = i % 2 ? 1 : -1;
+    const a = sd * (66 + Math.floor(i / 2) * 17 + jit(n) * 5);
+    const e1 = line(a) - 5 - 4 * Math.abs(jit(n + 1));
+    lay(a, e1 + 22, a + sd * 5, e1, 0.012, 0.022 + 0.01 * Math.abs(jit(n + 2)), 0.017, 0.7, jit(n + 3) > 0.2);
+  }
   // Fringe: pointed bangs falling over the forehead from the top, the middle ones a little longer.
   // Run 293d: staggered lengths so the fringe ends in a few soft points, not a straight bowl edge.
   const BANG_E = [22, 14, 19, 11, 15, 4, 12, 9, 16, 13, 22]; // over the brows; one strand between the eyes
   for (let i = 0; i < 11; i++, n++) {
     const a = -50 + i * 10 + jit(n) * 3;
     const swing = (i % 2 ? -1 : 1) * (4 + 4 * Math.abs(jit(n + 5)));
-    lay(a * 0.5, 74, a + swing, BANG_E[i], 0.02, 0.024, 0.024, 0.3, i % 3 === 1);
+    lay(a * 0.5, 74, a + swing, BANG_E[i], 0.02, 0.024, 0.024, 0.3, i % 3 === 1, true);
   }
   return { shell, locks, hiLocks };
 }
