@@ -18,7 +18,7 @@ import { live } from "../live";
 // Run 293 NEW_HERO (Payton's pick, numera-feedback/style-sheets/hero-face.png): messy spiky dark-brown hair, simple
 // dark blue-gray eyes with a dark lash line and a catchlight, thin dark brows, a little line for a nose, a calm
 // straight mouth, round human ears, warm light skin; brown overalls (pants sheet, top-left brown) over a tucked
-// cream shirt, a belt into brown boots. (Payton, Run 304: no skirt, shorter body, long legs.)
+// cream shirt, a belt into brown boots. (Payton, Run 304–305: no skirt, shorter body; legs a little shorter than 1.15.)
 const C = {
   skin: "#f0c6a6",
   hair: "#5a3b24", // Run 297: a little lighter medium-dark warm brown (Payton); not orange/tan, was #402a1a
@@ -27,6 +27,7 @@ const C = {
   tunicDark: "#2c5226",
   shirt: "#e8dcc4",
   trousers: "#6a4428",
+  overalls: "#4a443c", // Run 305: cooler denim-brown so the garment doesn't blend into warm leather boots/belt
   leather: "#5a3a22",
   leatherLight: "#7a5232",
   brass: "#c9a24a",
@@ -684,9 +685,9 @@ function hairGeos() {
   return { shell, locks, hiLocks };
 }
 
-/** Hip height (proposal units). Run 304 (Payton): longer legs, shorter body; torso squash keeps the neck top at the same height. */
+/** Hip height (proposal units). Run 305 (Payton): legs a little shorter than 1.15, torso still shorter than the original. */
 const HIP_Y = 0.84;
-const LEG_K = 1.15;
+const LEG_K = 1.11;
 /** Torso + arms height share so the neck top (≈1.29) stays put: (1.29 − 0.84·LEG_K) / (1.29 − 0.84). */
 const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
 
@@ -694,23 +695,23 @@ const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
 function bodyGeos(straight = false) {
   const neck = lath([[0.001, 1.335], [0.036, 1.33], [0.037, 1.29], [0.04, 1.25], [0.05, 1.22], [0.001, 1.2]], 18, { sz: 0.9 }); // Run 293b: slimmer
   // Shirt torso: tucked into the overalls waist, no hanging hem. Smooth, higher segment count (clean edges).
-  const torso = lath([[0.001, 1.27], [0.05, 1.266], [0.088, 1.25], [0.128, 1.22], [0.155, 1.17], [0.168, 1.1], [0.17, 1.04], [0.158, 0.97], [0.15, 0.91], [0.148, 0.865], [0.001, 0.85]], 36, { sz: 0.68 });
+  const torso = lath([[0.001, 1.27], [0.046, 1.266], [0.078, 1.248], [0.112, 1.22], [0.142, 1.165], [0.162, 1.1], [0.166, 1.04], [0.156, 0.97], [0.15, 0.91], [0.148, 0.865], [0.001, 0.85]], 36, { sz: 0.68 });
   const collar = sweep(Array.from({ length: 12 }, (_, i) => {
     const a = (i / 12) * Math.PI * 2;
     return V(Math.sin(a) * 0.056, 1.268 - 0.012 * Math.max(0, -Math.cos(a)), Math.cos(a) * 0.048 + 0.002);
   }), () => 0.009, { closed: true, segs: 24, n: 8, flat: 0.6, up: V(0, 1, 0) });
-  // Overalls: one brown garment — bib, waistband, straps with buckles, and pant legs that split at a visible crotch.
-  // Bib: a flat rounded panel on the chest (wide in X, thin in Z), slightly wider toward the waist.
+  // Overalls: one denim-brown garment — a tall bib that covers most of the chest, waistband, thicker straps with buckles, and pant legs that split at a visible crotch.
+  // Bib: a wide, tall rounded panel from just under the collar down to the waist.
   const bib = sweep(
-    [V(0, 1.198, -0.108), V(0, 1.12, -0.122), V(0, 1.02, -0.118), V(0, 0.915, -0.106)],
-    (t) => 0.013 + 0.002 * t,
-    { segs: 18, n: 20, flat: 6.2, capStart: true, capEnd: true, up: V(1, 0, 0) },
+    [V(0, 1.248, -0.102), V(0, 1.18, -0.122), V(0, 1.06, -0.124), V(0, 0.96, -0.116), V(0, 0.915, -0.106)],
+    (t) => 0.016 + 0.003 * t,
+    { segs: 20, n: 22, flat: 6.6, capStart: true, capEnd: true, up: V(1, 0, 0) },
   );
-  // A small front pocket on the bib.
+  // A front pocket on the bib, large enough to read at a glance.
   const bibPocket = sweep(
-    [V(0, 1.08, -0.128), V(0, 1.02, -0.126), V(0, 0.98, -0.122)],
-    () => 0.007,
-    { segs: 10, n: 16, flat: 6.4, capStart: true, capEnd: true, up: V(1, 0, 0) },
+    [V(0, 1.12, -0.132), V(0, 1.05, -0.130), V(0, 0.99, -0.124)],
+    () => 0.009,
+    { segs: 12, n: 16, flat: 6.8, capStart: true, capEnd: true, up: V(1, 0, 0) },
   );
   // Waistband: smooth, closed, meeting the bib and the pant tops.
   const waistband = sweep(Array.from({ length: 24 }, (_, i) => {
@@ -719,16 +720,16 @@ function bodyGeos(straight = false) {
   }), () => 0.028, { closed: true, segs: 48, n: 12, flat: 0.42, up: V(0, 1, 0) });
   // Shoulder straps: bib top corners, over the shoulders, down to the back of the waistband.
   const ovStrap = [-1, 1].map((sd) => sweep(
-    [V(sd * 0.05, 1.165, -0.118), V(sd * 0.06, 1.225, -0.07), V(sd * 0.074, 1.278, 0.0), V(sd * 0.07, 1.24, 0.08), V(sd * 0.054, 1.08, 0.122), V(sd * 0.048, 0.92, 0.118)],
-    () => 0.011,
-    { segs: 28, n: 12, flat: 0.32, capStart: true, capEnd: true, up: V(0, 0, 1) },
+    [V(sd * 0.078, 1.22, -0.122), V(sd * 0.082, 1.25, -0.07), V(sd * 0.08, 1.282, 0.0), V(sd * 0.074, 1.24, 0.08), V(sd * 0.06, 1.08, 0.124), V(sd * 0.05, 0.92, 0.118)],
+    () => 0.015,
+    { segs: 28, n: 12, flat: 0.38, capStart: true, capEnd: true, up: V(0, 0, 1) },
   ));
   // A short back joiner between the straps (classic overalls).
-  const strapJoin = sweep([V(-0.05, 1.06, 0.126), V(0, 1.065, 0.13), V(0.05, 1.06, 0.126)], () => 0.0085, { segs: 10, n: 10, flat: 0.35, capStart: true, capEnd: true, up: V(0, 1, 0) });
+  const strapJoin = sweep([V(-0.056, 1.06, 0.128), V(0, 1.065, 0.132), V(0.056, 1.06, 0.128)], () => 0.01, { segs: 10, n: 10, flat: 0.38, capStart: true, capEnd: true, up: V(0, 1, 0) });
   // Small brass buckles on the bib, where each strap lands.
   const strapBuckle = [-1, 1].map((sd) => {
     const s = new THREE.Shape();
-    const bw = 0.011, bh = 0.008, br = 0.0024;
+    const bw = 0.013, bh = 0.0095, br = 0.0026;
     s.moveTo(-bw + br, -bh);
     s.lineTo(bw - br, -bh);
     s.quadraticCurveTo(bw, -bh, bw, -bh + br);
@@ -747,7 +748,7 @@ function bodyGeos(straight = false) {
     s.holes.push(hole);
     const g = new THREE.ExtrudeGeometry(s, { depth: 0.0032, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.001, bevelSegments: 2, curveSegments: 5 });
     g.rotateX(-0.18);
-    g.translate(sd * 0.05, 1.168, -0.126);
+    g.translate(sd * 0.078, 1.222, -0.132);
     g.computeVertexNormals();
     return g;
   });
@@ -755,7 +756,7 @@ function bodyGeos(straight = false) {
   const strapBtn = [-1, 1].map((sd) => {
     const g = lath([[0.001, 0.0028], [0.0055, 0.0022], [0.0062, 0], [0.0055, -0.0022], [0.001, -0.0028]], 14);
     g.rotateX(Math.PI / 2);
-    g.translate(sd * 0.05, 1.15, -0.124);
+    g.translate(sd * 0.078, 1.198, -0.130);
     return g;
   });
   // Belt round the waist over the overalls, with a buckle; a satchel strap from the right shoulder to the left hip.
@@ -802,8 +803,8 @@ function bodyGeos(straight = false) {
     // Sleeve grows out of the shoulder with a sloped, rounded head (not a separate ball or a boxy pad).
     // The top of the sweep is pre-stretched in Y so the torso squash keeps a visible slope.
     const upper = sweep(
-      [V(sd * 0.105, 1.235, 0), V(sd * 0.155, 1.228, 0), V(sd * 0.185, 1.20, 0), sh, el],
-      (t, th) => (0.038 - 0.009 * t) * (1 + 0.028 * Math.sin(th * 3 + t * 9) * sm(0.55, 1, t)),
+      [V(sd * 0.10, 1.228, 0), V(sd * 0.142, 1.215, 0), V(sd * 0.175, 1.195, 0), sh, el],
+      (t, th) => (0.034 - 0.008 * t) * (1 + 0.024 * Math.sin(th * 3 + t * 9) * sm(0.55, 1, t)),
       { segs: 20, n: 18, capStart: false, up: V(0, 0, 1) },
     );
     {
@@ -984,7 +985,7 @@ function LegSpace({ children }: { children: ReactNode }) {
 }
 
 function TorsoPart({ B }: { B: Body }) {
-  const ov = cloth(C.trousers);
+  const ov = cloth(C.overalls);
   return (
     <TorsoSpace>
       <mesh geometry={B.neck} material={skinMat()} castShadow />
@@ -1087,7 +1088,7 @@ function HandPart({ G, B, i, tilt, open, fist }: { G: Geos; B: Body; i: number; 
 function ThighPart({ B, i }: { B: Body; i: number }) {
   return (
     <LegSpace>
-      <mesh geometry={B.legs[i]!.trousers} material={cloth(C.trousers)} castShadow />
+      <mesh geometry={B.legs[i]!.trousers} material={cloth(C.overalls)} castShadow />
     </LegSpace>
   );
 }
@@ -1095,7 +1096,7 @@ function ShinPart({ B, i }: { B: Body; i: number }) {
   const l = B.legs[i]!;
   return (
     <LegSpace>
-      <mesh geometry={l.trousersLo} material={cloth(C.trousers)} castShadow />
+      <mesh geometry={l.trousersLo} material={cloth(C.overalls)} castShadow />
       <mesh geometry={l.shaft} material={leather(C.leather)} castShadow />
       <mesh geometry={l.cuff} material={leather(C.leatherLight)} castShadow />
     </LegSpace>
@@ -1112,7 +1113,7 @@ function FootPart({ B, i }: { B: Body; i: number }) {
 }
 /** Crotch gusset in leg space (not squashed with the torso), so the two pant legs stay clearly separate. */
 function CrotchPart({ B }: { B: Body }) {
-  const ov = cloth(C.trousers);
+  const ov = cloth(C.overalls);
   return (
     <LegSpace>
       <mesh geometry={B.crotchF} material={ov} castShadow />
