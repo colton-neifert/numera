@@ -509,51 +509,46 @@ function Drawbridge() {
 function Approach() {
   const y = fieldHeight(0, KEEP_Z);
   const zPath = KEEP_Z - MOAT_OUT - 12;
-  const flowers = [-8, -5, 5, 8, -6, 6];
   return (
     <group>
       <mesh position={[0, y + 0.04, zPath]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[5.6, 22]} />
         {lamb("#8d6b45", { kind: "dirt" })}
       </mesh>
-      {flowers.map((x, i) => (
-        <mesh key={x} position={[x, y + 0.18, KEEP_Z - MOAT_OUT - 4 - (i % 3)]} castShadow>
-          <coneGeometry args={[0.12, 0.28, 5]} />
-          {lamb(i % 2 ? "#e090a8" : "#f0d060")}
-        </mesh>
-      ))}
-      {[[-16, -8], [15, -6], [-18, 4]].map(([x, dz], i) => (
-        <group key={i} position={[x, y, KEEP_Z - MOAT_OUT + dz]}>
-          <mesh position={[0, 1.1, 0]} castShadow>
-            <boxGeometry args={[0.35, 2.2, 0.35]} />
-            {lamb("#5a4030", { kind: "wood" })}
-          </mesh>
-          <mesh position={[0, 2.5, 0]} castShadow>
-            <coneGeometry args={[1.15, 1.8, 6]} />
-            {lamb(i === 1 ? "#2f7a40" : "#1f5a32")}
-          </mesh>
-        </group>
-      ))}
+      {/* Pass 4: the cone flowers and three box-trunk cone trees were toy props; the real meadow flowers, bushes and pines frame the approach now. */}
       {[-6.8, 6.8].map((x) => (
         <group key={x} position={[x, y, KEEP_Z - MOAT_OUT - 2.4]}>
           <mesh position={[0, 1.6, 0]} castShadow>
-            <boxGeometry args={[0.1, 3.2, 0.1]} />
+            <cylinderGeometry args={[0.05, 0.07, 3.2, 7]} />
             {lamb("#4a3220", { kind: "wood" })}
           </mesh>
           <mesh position={[x > 0 ? -0.55 : 0.55, 2.5, 0]}>
             <boxGeometry args={[1.1, 0.7, 0.06]} />
             {lamb("#8a3030")}
           </mesh>
-          <mesh position={[0, 1.1, 0.12]}>
-            <boxGeometry args={[0.16, 0.22, 0.08]} />
+          <mesh position={[0, 1.1, 0.1]}>
+            <cylinderGeometry args={[0.07, 0.08, 0.22, 8]} />
             {lamb("#e8c878", { emissive: "#e09040", emit: 0.7 })}
           </mesh>
         </group>
       ))}
-      <mesh position={[-8.5, y + 0.35, KEEP_Z - MOAT_OUT - 5]} castShadow>
-        <boxGeometry args={[1.5, 0.45, 0.55]} />
-        {lamb("#6a5340", { kind: "wood" })}
-      </mesh>
+      {/* Pass 4: a split half-log bench on two stumps instead of a plank box. */}
+      <group position={[-8.5, y, KEEP_Z - MOAT_OUT - 5]}>
+        <mesh position={[0, 0.46, 0]} rotation={[Math.PI, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.24, 0.24, 1.6, 10, 1, false, 0, Math.PI]} />
+          {lamb("#6a5340", { kind: "wood" })}
+        </mesh>
+        <mesh position={[0, 0.46, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[1.6, 0.48]} />
+          {lamb("#9a7a56", { kind: "wood" })}
+        </mesh>
+        {[-0.55, 0.55].map((sx) => (
+          <mesh key={sx} position={[sx, 0.12, 0]} castShadow>
+            <cylinderGeometry args={[0.17, 0.2, 0.24, 9]} />
+            {lamb("#5a4030", { kind: "wood" })}
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 }

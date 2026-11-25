@@ -337,6 +337,10 @@ function Hamlet() {
           <cylinderGeometry args={[0.18, 0.18, 1.35, 10, 1, false, 0, Math.PI]} />
           {lamb("#6a5340", { kind: "wood" })}
         </mesh>
+        <mesh position={[0, 0.42, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[1.35, 0.36]} />
+          {lamb("#9a7a56", { kind: "wood" })}
+        </mesh>
         {[-0.48, 0.48].map((bx) => (
           <mesh key={bx} position={[bx, 0.17, 0]} castShadow>
             <cylinderGeometry args={[0.15, 0.18, 0.36, 9]} />

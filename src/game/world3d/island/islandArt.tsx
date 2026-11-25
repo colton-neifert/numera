@@ -177,20 +177,22 @@ function IslandPines() {
  * re-laid on a fixed world grid whenever he has moved 10 m (so clumps never swim), swaying in the wind in the vertex
  * shader and shrinking to nothing at the edge of the disc so nothing pops. One draw call; ~2k clumps high, ~1.1k low.
  */
-function tallClumpGeo() {
+function tallClumpGeo(blades = 9) {
   const pos: number[] = [];
   const col: number[] = [];
-  const blades = 5;
-  const base = new THREE.Color("#5f6a2a");
-  const tip = new THREE.Color("#d8cf78");
+  // Pass 4: fuller, sunnier clumps (9 blades, two rings, warm straw tips) so the plains read as meadow, not dark stakes.
+  const base = new THREE.Color("#6f7d34");
+  const tip = new THREE.Color("#e8dc8e");
+  const tip2 = new THREE.Color("#c9d27a");
   const c = new THREE.Color();
   for (let b = 0; b < blades; b++) {
     const a = (b / blades) * Math.PI * 2 + b * 0.7;
-    const ox = Math.cos(a) * 0.12;
-    const oz = Math.sin(a) * 0.12;
-    const h = 0.85 + ((b * 37) % 5) * 0.11;
-    const w = 0.07;
-    const lean = 0.18 + (b % 2) * 0.1;
+    const ring = b % 3 === 0 ? 0.05 : 0.17;
+    const ox = Math.cos(a) * ring;
+    const oz = Math.sin(a) * ring;
+    const h = 0.8 + ((b * 37) % 5) * 0.12;
+    const w = 0.085;
+    const lean = 0.2 + (b % 3) * 0.09;
     const px = -Math.sin(a) * w;
     const pz = Math.cos(a) * w;
     const tx = ox + Math.cos(a) * lean;
@@ -211,7 +213,7 @@ function tallClumpGeo() {
     ];
     for (const [x, y, z, t] of v) {
       pos.push(x!, y!, z!);
-      c.copy(base).lerp(tip, t!);
+      c.copy(base).lerp(b % 2 ? tip : tip2, t!);
       col.push(c.r, c.g, c.b);
     }
   }
@@ -228,9 +230,9 @@ function tallClumpGeo() {
 function IslandTallGrass() {
   const low = live.quality !== "high";
   const R = low ? 30 : 42;
-  const SP = low ? 1.75 : 1.45;
-  const MAX = low ? 1400 : 2700;
-  const geo = useDisposable(() => tallClumpGeo(), []);
+  const SP = low ? 1.75 : 1.2;
+  const MAX = low ? 1400 : 3900;
+  const geo = useDisposable(() => tallClumpGeo(low ? 6 : 9), [low]);
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uR: { value: R } }), [R]);
   const mat = useMemo(() => {
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
