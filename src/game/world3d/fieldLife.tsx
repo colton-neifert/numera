@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { flowerHeadGeo } from "./pathProps";
+import { FLOWER_BED, FLOWER_KINDS, wildflowerPlantGeo, type FlowerKind } from "./wildflowers";
 import { heightAt, pathU, VX, VZ, KEEP_Z, inCastleField, treeSolids } from "./field";
 import { waterU } from "./lush/waterRuns";
 import { live } from "./live";
@@ -24,14 +24,6 @@ import { useGame } from "../store";
 import { sampleH } from "./lush/grid";
 import { hideoutFootprint } from "./pipHideout";
 
-const HEAD = flowerHeadGeo();
-const HEART = new THREE.CylinderGeometry(0.014, 0.024, 0.014, 8);
-const STEM = (() => {
-  // Look pass run301: a clearly green stalk, thick enough not to read as a black hair in shade.
-  const g = new THREE.CylinderGeometry(0.018, 0.028, 0.2, 6, 1, true).translate(0, 0.1, 0);
-  g.computeVertexNormals();
-  return g;
-})();
 
 function canPlant(x: number, z: number) {
   if (Math.hypot(x, z + 8) > 200) return false;
@@ -58,75 +50,146 @@ const CARPET_SEEDS: [number, number][] = [
   [-130, -80], [50, -10], [160, 50], [-100, 20], [80, -80], [-20, -150],
 ];
 
-const BLOOM_COLORS = ["#e07070", "#e8c040", "#f4f0e8", "#d060a0", "#7068d0", "#f09040", "#60a0e8", "#e8e050", "#f0a0c0", "#c04040", "#f87828", "#88d0f0"];
-
 function useFlowerLists() {
   return useMemo(() => {
-    const rnd = seeded(210);
-    const heads: Inst[] = [];
-    const stems: Inst[] = [];
-    const hearts: Inst[] = [];
-    const large: [number, number][] = [];
-    const mid: [number, number][] = [];
-    const place = (list: [number, number][], x: number, z: number, gap: number) => {
-      if (!canPlant(x, z)) return false;
-      if (large.some(([px, pz]) => Math.hypot(px - x, pz - z) < gap)) return false;
-      if (mid.some(([px, pz]) => Math.hypot(px - x, pz - z) < gap * 0.6)) return false;
-      list.push([x, z]);
+    const rnd = seeded(303);
+    const lists: Record<FlowerKind, [Inst[], Inst[]]> = {
+      daisy: [[], []],
+      buttercup: [[], []],
+      pink: [[], []],
+      purple: [[], []],
+      forget: [[], []],
+    };
+    const centers: { x: number; z: number }[] = [];
+    const gapOk = (x: number, z: number, gap: number) =>
+      centers.every((c) => Math.hypot(c.x - x, c.z - z) >= gap);
+    const tryCenter = (x: number, z: number, gap: number) => {
+      if (!canPlant(x, z) || !gapOk(x, z, gap)) return false;
+      centers.push({ x, z });
       return true;
     };
-    for (const [cx, cz] of CARPET_SEEDS) place(large, cx, cz, 22);
-    for (let k = 0; k < 800 && large.length < 28; k++) {
-      place(large, -160 + rnd() * 340, -210 + rnd() * 340, 22);
-    }
-    for (let k = 0; k < 800 && mid.length < 18; k++) {
-      place(mid, -160 + rnd() * 340, -210 + rnd() * 340, 16);
-    }
-    const plant = (cx: number, cz: number, rad: number, n: number) => {
-      const pal = BLOOM_COLORS[Math.floor(rnd() * BLOOM_COLORS.length)]!;
-      const pal2 = BLOOM_COLORS[Math.floor(rnd() * BLOOM_COLORS.length)]!;
-      const pal3 = BLOOM_COLORS[Math.floor(rnd() * BLOOM_COLORS.length)]!;
-      for (let i = 0; i < n; i++) {
-        const a = rnd() * Math.PI * 2;
-        const r = Math.sqrt(rnd()) * rad;
-        const x = cx + Math.cos(a) * r;
-        const z = cz + Math.sin(a) * r;
-        if (!canPlant(x, z)) continue;
-        const y = heightAt(x, z);
-        const s = 1.2 + rnd() * 0.7;
-        const ry = rnd() * 6;
-        const c = rnd() < 0.5 ? pal : rnd() < 0.75 ? pal2 : pal3;
-        stems.push({ x, y: y - 0.01, z, sx: 0.7 + rnd() * 0.25, sy: s * (1.05 + rnd() * 0.25), sz: 0.7 + rnd() * 0.25, ry, c: "#48a838" });
-        heads.push({ x, y: y + 0.16 * s, z, sx: s, sy: s, sz: s, ry, c });
-        hearts.push({ x, y: y + 0.175 * s, z, sx: s * 0.45, sy: s * 0.35, sz: s * 0.45, ry, c: "#e8b830" });
+    // Prefer the old carpet seeds as clump neighbourhoods, then fill more.
+    for (const [cx, cz] of CARPET_SEEDS) {
+      for (let k = 0; k < 4; k++) {
+        tryCenter(cx + (rnd() - 0.5) * 14, cz + (rnd() - 0.5) * 14, 3.6);
       }
-    };
-    for (const [cx, cz] of large) plant(cx, cz, 10 + rnd() * 7, 110 + Math.floor(rnd() * 70));
-    for (const [cx, cz] of mid) plant(cx, cz, 5 + rnd() * 4, 48 + Math.floor(rnd() * 28));
-    // Light color drifts between carpets so the ground is not bare.
-    for (let k = 0; k < 180; k++) {
-      const x = -160 + rnd() * 340;
-      const z = -210 + rnd() * 340;
-      if (!canPlant(x, z)) continue;
-      const y = heightAt(x, z);
-      const s = 1.05 + rnd() * 0.45;
-      const c = BLOOM_COLORS[Math.floor(rnd() * BLOOM_COLORS.length)]!;
-      const ry = rnd() * 6;
-      stems.push({ x, y: y - 0.01, z, sx: 0.65, sy: s * 1.05, sz: 0.65, ry, c: "#48a838" });
-      heads.push({ x, y: y + 0.16 * s, z, sx: s, sy: s, sz: s, ry, c });
-      hearts.push({ x, y: y + 0.175 * s, z, sx: s * 0.45, sy: s * 0.35, sz: s * 0.45, ry, c: "#e8b830" });
     }
-    return { heads, stems, hearts };
+    for (let k = 0; k < 2000 && centers.length < 140; k++) {
+      tryCenter(-160 + rnd() * 340, -210 + rnd() * 340, 4.2);
+    }
+    const kindAt = (i: number): FlowerKind => FLOWER_KINDS[Math.floor(rnd() * FLOWER_KINDS.length)!]!;
+    const pushPlant = (kind: FlowerKind, x: number, z: number) => {
+      if (!canPlant(x, z)) return;
+      const y = heightAt(x, z);
+      const daisy = kind === "daisy";
+      const forget = kind === "forget";
+      const s = (forget ? 0.85 : daisy ? 1.05 : 0.95) + rnd() * (forget ? 0.2 : 0.35);
+      const v = rnd() < 0.5 ? 0 : 1;
+      lists[kind][v]!.push({
+        x,
+        y,
+        z,
+        sx: s * (0.92 + rnd() * 0.12),
+        sy: s,
+        sz: s * (0.92 + rnd() * 0.12),
+        ry: rnd() * Math.PI * 2,
+        rx: (rnd() - 0.5) * 0.38,
+        rz: (rnd() - 0.5) * 0.32,
+      });
+    };
+    for (let i = 0; i < centers.length; i++) {
+      const c = centers[i]!;
+      const kind = kindAt(i);
+      const n = 4 + Math.floor(rnd() * 6);
+      const rad = 0.4 + rnd() * 0.75;
+      for (let j = 0; j < n; j++) {
+        const a = rnd() * Math.PI * 2;
+        // Tight heart with a few looser plants — a clump, not a filled disc.
+        const r = (rnd() < 0.7 ? 0.55 : 1) * rad * Math.sqrt(rnd());
+        pushPlant(kind, c.x + Math.cos(a) * r, c.z + Math.sin(a) * r);
+      }
+    }
+    return lists;
   }, []);
+}
+
+function flowerBedOn() {
+  return typeof window !== "undefined" && /(?:^|[?&])flowerbed=1(?:&|$)/.test(window.location.search);
+}
+
+function FlowerShotBed() {
+  const on = flowerBedOn();
+  const lay = useMemo(() => {
+    if (!on) return null;
+    const y = heightAt(FLOWER_BED.x, FLOWER_BED.z);
+    const lists: Record<FlowerKind, Inst[]> = { daisy: [], buttercup: [], pink: [], purple: [], forget: [] };
+    FLOWER_KINDS.forEach((kind, i) => {
+      const x = FLOWER_BED.x + i * FLOWER_BED.spacing;
+      const z = FLOWER_BED.z;
+      lists[kind].push({ x, y, z, sx: 1.15, sy: 1.15, sz: 1.15, ry: 0.35, rx: -0.12, rz: 0.04 });
+      lists[kind].push({
+        x: x + 0.16,
+        y,
+        z: z + 0.22,
+        sx: 0.95,
+        sy: 1.0,
+        sz: 0.95,
+        ry: 1.4,
+        rx: 0.18,
+        rz: -0.1,
+      });
+    });
+    return { y, lists };
+  }, [on]);
+  if (!on || !lay) return null;
+  return (
+    <group name="flowerShotBed">
+      {FLOWER_KINDS.map((kind) => (
+        <Instanced
+          key={kind}
+          name={`flowerbed-${kind}`}
+          geo={wildflowerPlantGeo(kind, 0)}
+          list={lay.lists[kind]}
+          color="#ffffff"
+          vertexColors
+          doubleSide
+          receive={false}
+          fill={0.3}
+        />
+      ))}
+    </group>
+  );
 }
 
 export function FieldFlowers() {
   const lay = useFlowerLists();
   return (
     <group name="fieldFlowers">
-      <Instanced geo={STEM} list={lay.stems} color="#48a838" receive={false} />
-      <Instanced geo={HEAD} list={lay.heads} color="#ffffff" />
-      <Instanced geo={HEART} list={lay.hearts} color="#e8b830" />
+      {FLOWER_KINDS.map((kind) => (
+        <group key={kind}>
+          <Instanced
+            name={`wildflower-${kind}-0`}
+            geo={wildflowerPlantGeo(kind, 0)}
+            list={lay[kind][0]!}
+            color="#ffffff"
+            vertexColors
+            doubleSide
+            receive={false}
+            fill={0.3}
+          />
+          <Instanced
+            name={`wildflower-${kind}-1`}
+            geo={wildflowerPlantGeo(kind, 1)}
+            list={lay[kind][1]!}
+            color="#ffffff"
+            vertexColors
+            doubleSide
+            receive={false}
+            fill={0.3}
+          />
+        </group>
+      ))}
+      <FlowerShotBed />
     </group>
   );
 }

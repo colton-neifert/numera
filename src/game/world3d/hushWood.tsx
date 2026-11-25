@@ -5,6 +5,7 @@ import { heightAt, treeSolids } from "./field";
 import { live } from "./live";
 import { HUSH, HUSH_POOL, HUSH_FALLS, STREAM } from "./hidden";
 import { LushPines, type PineSpot } from "./lush/trees";
+import { shadeFillPatch } from "./mats";
 
 /**
  * Run 116: the hush wood as a real wood. It was an empty grass bowl (meadow trees skip "quiet ground" here).
@@ -106,7 +107,7 @@ const LAMP = (() => {
   return new THREE.LatheGeometry(pr.map(([r, h]) => new THREE.Vector2(r, h)), 12);
 })();
 
-export type Inst = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; c?: string };
+export type Inst = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; rx?: number; rz?: number; c?: string };
 
 function useLayout() {
   return useMemo(() => {
@@ -183,18 +184,27 @@ function useLayout() {
   }, []);
 }
 
-export function Instanced({ geo, list, color, basic, cast, receive, lift = 0 }: { geo: THREE.BufferGeometry; list: Inst[]; color: string; basic?: boolean; cast?: boolean; receive?: boolean; lift?: number }) {
+export function Instanced({ geo, list, color, basic, cast, receive, lift = 0, vertexColors, doubleSide, name, fill }: { geo: THREE.BufferGeometry; list: Inst[]; color: string; basic?: boolean; cast?: boolean; receive?: boolean; lift?: number; vertexColors?: boolean; doubleSide?: boolean; name?: string; fill?: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const mat = useMemo(() => (basic ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshLambertMaterial({ color })), [basic, color]);
+  const mat = useMemo(() => {
+    const opts: THREE.MeshLambertMaterialParameters = { color, vertexColors: !!vertexColors, side: doubleSide ? THREE.DoubleSide : THREE.FrontSide };
+    const m = basic ? new THREE.MeshBasicMaterial(opts) : new THREE.MeshLambertMaterial(opts);
+    if (!basic && fill && fill > 0) {
+      const patch = shadeFillPatch(fill);
+      (m as THREE.MeshLambertMaterial).onBeforeCompile = (sh) => patch(sh);
+    }
+    return m;
+  }, [basic, color, vertexColors, doubleSide, fill]);
   useEffect(() => () => mat.dispose(), [mat]);
   useEffect(() => {
     const m = ref.current;
     if (!m) return;
+    if (name) m.name = name;
     const o = new THREE.Object3D();
     const c = new THREE.Color();
     list.forEach((p, i) => {
       o.position.set(p.x, p.y + lift, p.z);
-      o.rotation.set(0, p.ry, 0);
+      o.rotation.set(p.rx ?? 0, p.ry, p.rz ?? 0);
       o.scale.set(p.sx, p.sy, p.sz);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
