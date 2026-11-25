@@ -429,7 +429,7 @@ function groundMaterial(level: number, shared: Shared) {
           }
           // Look pass 6: tall cliff faces (canyon, Windcliff) turned away from the sun went near-black under Lambert;
           // give steep ground a little sky-bounce of its own colour (fades out at night).
-          totalEmissiveRadiance += diffuseColor.rgb * smoothstep(0.45, 0.8, vLushSteep) * 0.24 * (1.0 - uNightDesat);
+          totalEmissiveRadiance += diffuseColor.rgb * smoothstep(0.35, 0.75, vLushSteep) * 0.32 * (1.0 - uNightDesat);
         }
         ${NIGHT_DESAT_GLSL}`,
       );
