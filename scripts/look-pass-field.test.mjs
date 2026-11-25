@@ -9,7 +9,9 @@ test("field bomb-rocks use chiselled rockGeo, not a 12-face dodecahedron", () =>
   const s = read("src/game/world3d/bombRocks.tsx");
   const body = s.slice(s.indexOf("export function BombRocks"), s.indexOf("const SECRET_INDEX"));
   assert.match(body, /rockGeo\(1, i % 6\)/);
-  assert.match(body, /rockSolidMaterial/);
+  assert.match(body, /fieldRockMaterial/);
+  assert.match(body, /grassClumpGeo/);
+  assert.ok(!/rockSolidMaterial\(tint/.test(body), "field boulders use the boulder-scale material, not the cliff turf shader");
   assert.ok(!/dodecahedronGeometry/.test(body), "no dodecahedron field boulders or moss caps");
 });
 
@@ -53,4 +55,25 @@ test("grass blades have an S-bend and a tip-to-root taper", () => {
   const s = read("src/game/world3d/lush/grass.tsx");
   assert.match(s, /sideBend/);
   assert.match(s, /1 - u \* u \* 0\.85/);
+});
+
+test("field boulders do not get pad-and-stick moss caps", () => {
+  const s = read("src/game/world3d/mossSpots.ts");
+  assert.ok(!/Cap boulder moss/.test(s), "no cap-disc moss on field ROCKS");
+  assert.match(s, /thin shader moss/);
+});
+
+test("field rock material is grey-brown boulder-scale stone, not a green turf wash", () => {
+  const s = read("src/game/world3d/rockMat.ts");
+  assert.match(s, /export function fieldRockMaterial/);
+  assert.match(s, /FIELD_ROCK_BODY/);
+  assert.match(s, /never a green wash/);
+  assert.match(s, /Thin conforming moss/);
+});
+
+test("meadow flower stems stay mid-green, not a black stick", () => {
+  const g = read("src/game/world3d/lush/grass.tsx");
+  assert.match(g, /vec3\(0\.32, 0\.62, 0\.18\)/);
+  const f = read("src/game/world3d/fieldLife.tsx");
+  assert.match(f, /#48a838/);
 });

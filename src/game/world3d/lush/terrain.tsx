@@ -482,10 +482,13 @@ function groundMaterial(level: number, shared: Shared) {
           float fine = face < 0.999 ? mix(lushFine(wp), fineF, face) : fineF;
           float broad = face < 0.999 ? mix(lushNoise(wp * 0.23), broadF, face) : broadF;
           fine = mix(fine, 0.5, face * 0.55); // calmer grain on cliffs
-          diffuseColor.rgb *= 0.82 + fine * 0.28 + broad * 0.16;
+          // Stronger grain stays on flat meadow only. Applying it to steep faces darkened the underside
+          // of far cliff lips into a blurry halo.
+          float flatK = 1.0 - face;
+          diffuseColor.rgb *= mix(0.86 + fine * 0.2 + broad * 0.1, 0.82 + fine * 0.28 + broad * 0.16, flatK);
           float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
           // Meadow floor under the blades: soil pockets, darker roots, dry flecks, mixed greens — not flat olive paint.
-          float lawn = (1.0 - face) * (1.0 - smoothstep(0.72, 0.86, lum));
+          float lawn = flatK * (1.0 - smoothstep(0.12, 0.28, stS)) * (1.0 - smoothstep(0.72, 0.86, lum));
           if (lawn > 0.05) {
             float soil = smoothstep(0.6, 0.84, lushNoise(wp * 1.05) * 0.55 + lushNoise(wp * 3.2 + 5.0) * 0.45);
             float roots = smoothstep(0.72, 0.92, lushNoise(wp * 6.4 + 9.0));
