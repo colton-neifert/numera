@@ -1,5 +1,5 @@
 import { InCastleField } from "./castleFieldArt";
-import { rockGeo } from "./rockMat";
+import { rockGeo, rockSolidMaterial } from "./rockMat";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -271,66 +271,78 @@ function Hamlet() {
     ],
     [],
   );
+  const ruinStones = useMemo(() => {
+    const out: { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; rz: number }[] = [];
+    let seed = 913;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (const [dx, dz, w, d, h] of RUIN_WALLS) {
+      const len = Math.max(w, d);
+      const alongX = w >= d;
+      const n = Math.max(2, Math.round(len / 0.55));
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n - 0.5;
+        const x = HAMLET.x + dx + (alongX ? t * len : (rnd() - 0.5) * 0.12);
+        const z = HAMLET.z + dz + (alongX ? (rnd() - 0.5) * 0.12 : t * len);
+        // two or three courses, ragged at the top
+        const courses = Math.max(1, Math.round((h * (0.7 + rnd() * 0.6)) / 0.3));
+        for (let c = 0; c < courses; c++) {
+          const s0 = 0.3 + rnd() * 0.12;
+          out.push({ x, y: yAt(x, z) + 0.08 + c * 0.27, z, sx: alongX ? s0 * 1.1 : 0.24, sy: 0.17 + rnd() * 0.05, sz: alongX ? 0.24 : s0 * 1.1, ry: (rnd() - 0.5) * 0.5, rz: (rnd() - 0.5) * 0.2 });
+        }
+      }
+    }
+    return out;
+  }, []);
   return (
     <group>
       {/* Run 47: the three lone boxes + floating plank didn't read. Now a roofless ruined cottage: broken low stone
           walls round a 5 x 4 m footprint, a chimney stack at one corner and a fallen roof beam leaning on it. */}
-      {RUIN_WALLS.map(([dx, dz, w, d, h], i) => (
-        <mesh key={i} position={[HAMLET.x + dx, yAt(HAMLET.x + dx, HAMLET.z + dz) + h / 2 - 0.25, HAMLET.z + dz]} castShadow receiveShadow>
-          {/* +0.4 m sunk into the slope so the downhill end doesn't float and the uphill end still shows. */}
-          <boxGeometry args={[w, h + 0.4, d]} />
-          {lamb(i % 2 ? "#7a6c5a" : "#6a5a48", { kind: "stone" })}
-        </mesh>
+      {/* Look pass 3g: the ruin is dry-stone rubble now (were box walls, a box chimney and a box headstone-like slab),
+          the roof beam and bench are round timber, the tools are turned wood. */}
+      {ruinStones.map((r, i) => (
+        <mesh key={i} geometry={rockGeo(1, i % 6)} material={rockSolidMaterial(i % 3 ? "#7a6c5a" : "#6a5e4e", 0.12, 1.0)} position={[r.x, r.y, r.z]} rotation={[0, r.ry, r.rz]} scale={[r.sx, r.sy, r.sz]} castShadow receiveShadow />
       ))}
-      <mesh position={[spots[0]!.x, yAt(spots[0]!.x, spots[0]!.z) + 1.1, spots[0]!.z]} castShadow>
-        <boxGeometry args={[0.8, 2.2, 0.8]} />
-        {lamb("#6a5a48", { kind: "stone" })}
-      </mesh>
-      <mesh position={[spots[0]!.x, yAt(spots[0]!.x, spots[0]!.z) + 2.25, spots[0]!.z]}>
-        <boxGeometry args={[0.92, 0.14, 0.92]} />
-        {lamb("#2a2420", { kind: "stone" })}
-      </mesh>
-      <mesh position={[HAMLET.x - 0.6, yAt(HAMLET.x - 0.6, HAMLET.z - 1.2) + 1.05, HAMLET.z - 1.2]} rotation={[0, 0, -0.42]} castShadow>
-        <boxGeometry args={[3.4, 0.18, 0.2]} />
+      {[0, 1, 2].map((k) => (
+        <mesh key={k} geometry={rockGeo(1, (k + 2) % 6)} material={rockSolidMaterial("#6a5a48", 0.12, 1.0)} position={[spots[0]!.x, yAt(spots[0]!.x, spots[0]!.z) + 0.35 + k * 0.62, spots[0]!.z]} rotation={[0, k * 1.3, 0]} scale={[0.5 - k * 0.05, 0.38, 0.48 - k * 0.05]} castShadow receiveShadow />
+      ))}
+      <mesh position={[HAMLET.x - 0.6, yAt(HAMLET.x - 0.6, HAMLET.z - 1.2) + 1.05, HAMLET.z - 1.2]} rotation={[0, 0, Math.PI / 2 - 0.42]} castShadow>
+        <cylinderGeometry args={[0.1, 0.12, 3.4, 8]} />
         {lamb("#3a3028", { kind: "wood" })}
       </mesh>
-      <group position={[-178.5, yAt(-178.5, -246.2), -246.2]} rotation={[0, 0.6, 0.4]}>
-        <mesh castShadow>
-          <cylinderGeometry args={[0.42, 0.42, 0.16, 10]} />
+      <group position={[-178.5, yAt(-178.5, -246.2), -246.2]} rotation={[0, 0.6, 0]}>
+        {/* chopping block with a split half-round on it */}
+        <mesh position={[0, 0.2, 0]} castShadow>
+          <cylinderGeometry args={[0.36, 0.42, 0.4, 11]} />
           {lamb("#5a4030", { kind: "wood" })}
         </mesh>
-        <mesh position={[0.7, 0.05, 0.2]}>
-          <boxGeometry args={[1.1, 0.08, 0.28]} />
-          {lamb("#4a3428", { kind: "wood" })}
+        <mesh position={[0.15, 0.44, 0.05]} rotation={[0, 0.5, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.1, 0.1, 0.55, 8, 1, false, 0, Math.PI]} />
+          {lamb("#8a6a48", { kind: "wood" })}
         </mesh>
       </group>
       <group position={[HAMLET.x + 4.2, yAt(HAMLET.x + 4.2, HAMLET.z + 1.4), HAMLET.z + 1.4]} rotation={[0, 0.8, 0]}>
-        <mesh position={[0, 0.12, 0]}>
-          <boxGeometry args={[0.28, 0.1, 0.1]} />
+        <mesh position={[0, 0.05, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.02, 0.025, 0.42, 6]} />
           {lamb("#8a5a32", { kind: "wood" })}
         </mesh>
-        <mesh position={[0.16, 0.2, 0]}>
-          <boxGeometry args={[0.1, 0.08, 0.06]} />
+        <mesh position={[0.2, 0.06, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.05, 0.05, 0.12, 8]} />
           {lamb("#c9a06a", { kind: "wood" })}
         </mesh>
       </group>
-      <mesh position={[HAMLET.x - 6.4, yAt(HAMLET.x - 6.4, HAMLET.z + 3.2) + 0.38, HAMLET.z + 3.2]} castShadow>
-        <boxGeometry args={[0.7, 0.72, 0.16]} />
-        {lamb("#8a8478", { kind: "stone" })}
-      </mesh>
+      <mesh geometry={rockGeo(1, 5)} material={rockSolidMaterial("#8a8478", 0.12, 1.0)} position={[HAMLET.x - 6.4, yAt(HAMLET.x - 6.4, HAMLET.z + 3.2) + 0.22, HAMLET.z + 3.2]} scale={[0.42, 0.32, 0.36]} castShadow receiveShadow />
       <group position={[-188.2, yAt(-188.2, -244.6), -244.6]} rotation={[0, Math.PI / 2, 0]}>
-        <mesh position={[0, 0.42, 0]}>
-          <boxGeometry args={[1.3, 0.08, 0.36]} />
+        {/* a half-log bench on two stumps */}
+        <mesh position={[0, 0.42, 0]} rotation={[Math.PI, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.18, 0.18, 1.35, 10, 1, false, 0, Math.PI]} />
           {lamb("#6a5340", { kind: "wood" })}
         </mesh>
-        <mesh position={[-0.5, 0.22, 0]}>
-          <boxGeometry args={[0.08, 0.4, 0.32]} />
-          {lamb("#5a4332", { kind: "wood" })}
-        </mesh>
-        <mesh position={[0.5, 0.22, 0]}>
-          <boxGeometry args={[0.08, 0.4, 0.32]} />
-          {lamb("#5a4332", { kind: "wood" })}
-        </mesh>
+        {[-0.48, 0.48].map((bx) => (
+          <mesh key={bx} position={[bx, 0.17, 0]} castShadow>
+            <cylinderGeometry args={[0.15, 0.18, 0.36, 9]} />
+            {lamb("#5a4332", { kind: "wood" })}
+          </mesh>
+        ))}
       </group>
     </group>
   );

@@ -95,8 +95,16 @@ function fernGeo() {
 }
 const CAP = new THREE.SphereGeometry(0.22, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2);
 const SLAB = new THREE.CylinderGeometry(0.55, 0.6, 0.08, 7);
-const POST = new THREE.BoxGeometry(0.12, 1.3, 0.12).translate(0, 0.65, 0);
-const LAMP = new THREE.BoxGeometry(0.26, 0.3, 0.26);
+// Look pass 3g: a turned wooden post with a crook at the top, and a round glass lantern hung from it (were a square
+// stick under a glowing cube).
+const POST = (() => {
+  const pr: [number, number][] = [[0.0, 0], [0.085, 0], [0.075, 0.08], [0.06, 0.25], [0.055, 1.1], [0.065, 1.2], [0.05, 1.3], [0.0, 1.32]];
+  return new THREE.LatheGeometry(pr.map(([r, h]) => new THREE.Vector2(r, h)), 9);
+})();
+const LAMP = (() => {
+  const pr: [number, number][] = [[0.0, -0.17], [0.07, -0.16], [0.12, -0.08], [0.135, 0.02], [0.11, 0.1], [0.06, 0.14], [0.075, 0.16], [0.03, 0.2], [0.0, 0.21]];
+  return new THREE.LatheGeometry(pr.map(([r, h]) => new THREE.Vector2(r, h)), 12);
+})();
 
 export type Inst = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; c?: string };
 

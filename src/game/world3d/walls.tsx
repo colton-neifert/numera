@@ -323,6 +323,63 @@ export function wallHint() {
   live.hint = g.f.vine ? "The vines are thick enough." : "The rock is full of holds.";
 }
 
+/** Vine stem x-offset at height y (shared by the stem tube and its leaves). */
+function vineSway(y: number, i: number) {
+  return Math.sin(y * 1.7 + i * 1.9) * 0.07 + Math.sin(y * 4.1 + i) * 0.025;
+}
+const stemCache = new Map<string, THREE.BufferGeometry>();
+function vineStemGeo(h: number, r: number, i: number) {
+  const key = `${h.toFixed(2)}:${r.toFixed(3)}:${i}`;
+  let g = stemCache.get(key);
+  if (!g) {
+    const pts: THREE.Vector3[] = [];
+    for (let k = 0; k <= 14; k++) {
+      const y = (k / 14) * h;
+      pts.push(new THREE.Vector3(vineSway(y, i), y, Math.sin(y * 2.3 + i) * 0.03));
+    }
+    g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, r * 0.5, 6, false);
+    stemCache.set(key, g);
+  }
+  return g;
+}
+/** A pointed leaf, ~0.26 m, from its stalk end at the origin out along +x. */
+const VINE_LEAF = (() => {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, 0);
+  sh.quadraticCurveTo(0.08, 0.075, 0.26, 0);
+  sh.quadraticCurveTo(0.08, -0.075, 0, 0);
+  return new THREE.ShapeGeometry(sh, 4);
+})();
+/** Forge trellis: two round posts and a lattice of thin laths for the vines to climb. */
+function Trellis({ half, h }: { half: number; h: number }) {
+  const laths: { x: number; y: number; rz: number; len: number }[] = [];
+  for (let k = -2; k <= 2; k++) {
+    for (const d of [-1, 1]) laths.push({ x: k * half * 0.33, y: h * 0.5, rz: d * 0.5, len: h * 0.95 });
+  }
+  return (
+    <group position={[0, 0, 0.42]}>
+      {[-1, 1].map((sx) => (
+        <mesh key={sx} position={[sx * half * 0.98, h * 0.5, 0]} castShadow>
+          <cylinderGeometry args={[0.06, 0.07, h, 8]} />
+          {lamb("#6a4a2c", { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0, h, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.05, 0.05, half * 2.05, 8]} />
+        {lamb("#6a4a2c", { kind: "wood" })}
+      </mesh>
+      <group>
+        {laths.map((l, i) => (
+          <mesh key={i} position={[l.x, l.y, 0.02 * (i % 2)]} rotation={[0, 0, l.rz]}>
+            <cylinderGeometry args={[0.018, 0.018, l.len, 5]} />
+            {lamb("#7a5a38", { kind: "wood" })}
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
 /** Climbable faces grow obvious vines from the dirt to the ledge. Bare faces stay smooth stone. */
 function FaceMesh({ f }: { f: Face }) {
   const vines = useRef<THREE.Group>(null);
@@ -382,55 +439,43 @@ function FaceMesh({ f }: { f: Face }) {
         </>
       ) : (
         <group ref={vines}>
-          {/* Root mound at the foot of every stem. */}
-          {stems.map((s, i) => (
-            <mesh key={`root-${i}`} position={[s.x, 0.08, 0.52]} scale={[1.2, 0.45, 1]} castShadow>
-              <sphereGeometry args={[0.18, 6, 5]} />
-              {lamb("#2a4a22")}
-            </mesh>
-          ))}
-          {/* Continuous vertical vines, ground → top. */}
+          {/* Look pass 3g: real climbing vines (were green poles with box leaves): wavy round stems with a thinner
+              twin, pointed leaves in pairs, and on the forge a wooden trellis to grow up. */}
+          {f.id === "roof" ? <Trellis half={f.half} h={f.h} /> : null}
           {stems.map((s, i) => (
             <group key={`stem-${i}`} position={[s.x, 0, 0.5]}>
-              <mesh position={[s.lean * 0.4, f.h * 0.48, 0.04]} rotation={[0, 0, s.lean]} castShadow>
-                <cylinderGeometry args={[s.thick * 0.85, s.thick, f.h * 0.96, 6]} />
-                {lamb(s.green)}
+              <mesh geometry={vineStemGeo(f.h, s.thick, i)} castShadow>
+                {lamb(i % 2 ? "#3a5a26" : "#46682c")}
               </mesh>
-              {/* Second thinner twist beside the main stem. */}
-              <mesh position={[s.lean * -0.55, f.h * 0.42, 0.1]} rotation={[0.05, 0, -s.lean * 1.4]} castShadow>
-                <cylinderGeometry args={[s.thick * 0.45, s.thick * 0.55, f.h * 0.82, 5]} />
-                {lamb(i % 2 ? "#3a8a40" : "#246a30")}
-              </mesh>
-              {/* Crest latch so the vine clearly tops out. */}
-              <mesh position={[0, f.h - 0.08, 0.12]} castShadow>
-                <sphereGeometry args={[0.14, 6, 5]} />
-                {lamb("#3e9a48")}
+              <mesh geometry={vineStemGeo(f.h * 0.86, s.thick * 0.5, i + 7)} position={[0.06, 0, 0.04]} castShadow>
+                {lamb(i % 2 ? "#4a6a2e" : "#3a5a24")}
               </mesh>
             </group>
           ))}
-          {/* Leaf clusters along the climb — denser mid-wall. */}
           {leafRows.flatMap((t, row) =>
-            stems.map((s, col) => {
-              if ((row + col) % 2 === 0 && row > 0 && row < leafRows.length - 1) return null;
-              const side = (col % 2) * 2 - 1;
-              return (
-                <mesh
-                  key={`lf-${row}-${col}`}
-                  position={[s.x + side * 0.16, f.h * t, 0.62 + (row % 3) * 0.04]}
-                  rotation={[0.35, side * 0.4, side * 0.55]}
-                  castShadow
-                >
-                  <boxGeometry args={[0.28 + (row % 2) * 0.08, 0.05, 0.18]} />
-                  {lamb(row % 2 ? "#4aba50" : "#2e8a38")}
-                </mesh>
-              );
-            }),
+            stems.map((s, col) =>
+              [-1, 1].map((side) => {
+                const k = row * 8 + col * 2 + (side > 0 ? 1 : 0);
+                const wob = Math.sin(k * 2.3) * 0.06;
+                return (
+                  <mesh
+                    key={`lf-${row}-${col}-${side}`}
+                    geometry={VINE_LEAF}
+                    position={[s.x + vineSway(t * f.h, col) + side * 0.05, f.h * t + wob, 0.56 + (k % 3) * 0.03]}
+                    rotation={[-0.5 + wob, side * 0.5, side * (0.9 + wob * 3)]}
+                    scale={0.8 + (k % 4) * 0.12}
+                  >
+                    {lamb(k % 3 === 0 ? "#5a8a34" : k % 3 === 1 ? "#3e6e2a" : "#4a7a2e", { kind: "leaf", side: THREE.DoubleSide })}
+                  </mesh>
+                );
+              }),
+            ),
           )}
           {/* Ground tendrils that crawl onto dirt — sells "from the ground up". */}
           {[-0.9, -0.2, 0.5].map((x, i) => (
             <mesh key={`tendril-${i}`} position={[x * f.half * 0.7, 0.05, 0.7]} rotation={[1.2, 0, i * 0.4]} castShadow>
-              <cylinderGeometry args={[0.04, 0.06, 0.55, 5]} />
-              {lamb("#1e5a28")}
+              <cylinderGeometry args={[0.025, 0.04, 0.55, 6]} />
+              {lamb("#3a5a24")}
             </mesh>
           ))}
         </group>
