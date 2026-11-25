@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { KEEP_Z, fieldHeight, heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { rockGeo, rockSolidMaterial } from "./rockMat";
+import { LushTree } from "./lush/trees";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { playerMaxHp } from "../content";
@@ -265,6 +267,106 @@ export function collideRegions(nx: number, nz: number) {
   return null;
 }
 
+/**
+ * Pass 5: the far-travel sites were raw coloured boxes. SBox keeps their layout but draws each part as what it is:
+ * stone-grey/tan parts become chunky rock masses, near-black parts become a shadowed opening (an arched dark recess),
+ * flat wood becomes planks, wood posts/beams become round timber; bright painted parts (walls, roofs) stay blocks.
+ */
+function hexRgb(c: string) {
+  const v = parseInt(c.slice(1), 16);
+  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255] as const;
+}
+let _arch: THREE.BufferGeometry | null = null;
+function archGeo() {
+  if (_arch) return _arch;
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.5, 0);
+  sh.lineTo(-0.5, 0.55);
+  sh.absarc(0, 0.55, 0.5, Math.PI, 0, true);
+  sh.lineTo(0.5, 0);
+  sh.lineTo(-0.5, 0);
+  _arch = new THREE.ShapeGeometry(sh, 10);
+  return _arch;
+}
+function SBox({ p, a, c, y = 0 }: { p: [number, number, number]; a: [number, number, number]; c: string; y?: number }) {
+  const [r, g, b] = hexRgb(c);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  const lum = r * 0.3 + g * 0.55 + b * 0.15;
+  const sat = mx - mn;
+  const pos: [number, number, number] = [p[0], p[1] + y, p[2]];
+  if (lum < 0.13) {
+    // an opening: dark arch on the front face, sunk a touch so it reads as depth
+    return (
+      <mesh geometry={archGeo()} position={[p[0], p[1] + y - a[1] / 2, p[2] + a[2] / 2 + 0.02]} scale={[a[0], a[1] / 1.05, 1]}>
+        <meshBasicMaterial color="#0c0a08" />
+      </mesh>
+    );
+  }
+  const dims = [...a].sort((u, v) => u - v);
+  // brown masses thicker than a metre are earth / dirt-stone (cliffs, mounds), not timber
+  const wood = r > g && g > b && sat > 0.1 && lum < 0.5 && dims[0]! < 1.0;
+  const stone = !wood && ((sat < 0.14 && lum < 0.82) || (r > g && g >= b && lum < 0.5 && dims[0]! >= 1.0));
+  if (stone) {
+    return <mesh geometry={rockGeo(1, Math.round((p[0] + p[2]) * 7) & 7)} material={rockSolidMaterial(c, 0.14, 1.0)} position={pos} scale={[a[0] * 0.62, a[1] * 0.6, a[2] * 0.62]} castShadow receiveShadow />;
+  }
+  if (wood) {
+    const thin = dims[0]! < 0.45;
+    const post = dims[1]! < 0.75;
+    const axis = a.indexOf(dims[2]!);
+    if (post) {
+      const rad = (dims[0]! + dims[1]!) / 4;
+      const rot: [number, number, number] = axis === 0 ? [0, 0, Math.PI / 2] : axis === 2 ? [Math.PI / 2, 0, 0] : [0, 0, 0];
+      return (
+        <mesh position={pos} rotation={rot} castShadow receiveShadow>
+          <cylinderGeometry args={[rad * 0.92, rad, dims[2]!, 9]} />
+          {lamb(c, { kind: "wood" })}
+        </mesh>
+      );
+    }
+    if (thin) {
+      // planks across the shorter wide side, each its own tone and a hair of gap
+      const thinAx = a.indexOf(dims[0]!);
+      const longAx = axis;
+      const acrossAx = [0, 1, 2].find((k) => k !== thinAx && k !== longAx)!;
+      const n = Math.max(2, Math.round(a[acrossAx]! / 0.32));
+      const w = a[acrossAx]! / n;
+      return (
+        <group position={pos}>
+          {Array.from({ length: n }, (_, k) => {
+            const o: [number, number, number] = [0, 0, 0];
+            o[acrossAx] = (k - (n - 1) / 2) * w;
+            o[thinAx] = ((k * 7) % 3) * 0.008;
+            const sz: [number, number, number] = [a[0], a[1], a[2]];
+            sz[acrossAx] = w - 0.025;
+            sz[longAx] = a[longAx]! * (0.97 + ((k * 5) % 3) * 0.015);
+            const tone = 0.86 + ((k * 37) % 5) * 0.06;
+            return (
+              <mesh key={k} position={o} castShadow receiveShadow>
+                <boxGeometry args={sz} />
+                {lamb(`#${new THREE.Color(r * tone, g * tone, b * tone).getHexString()}`, { kind: "wood" })}
+              </mesh>
+            );
+          })}
+        </group>
+      );
+    }
+    // a big wooden mass (a stump, a crate stack): round timber standing on its long axis
+    const rot: [number, number, number] = axis === 0 ? [0, 0, Math.PI / 2] : axis === 2 ? [Math.PI / 2, 0, 0] : [0, 0, 0];
+    return (
+      <mesh position={pos} rotation={rot} castShadow receiveShadow>
+        <cylinderGeometry args={[dims[1]! * 0.46, dims[1]! * 0.5, dims[2]!, 12]} />
+        {lamb(c, { kind: "wood" })}
+      </mesh>
+    );
+  }
+  return (
+    <mesh position={pos} castShadow receiveShadow>
+      <boxGeometry args={a} />
+      {lamb(c)}
+    </mesh>
+  );
+}
+
 function Box({ p, a, c, y = 0 }: { p: [number, number, number]; a: [number, number, number]; c: string; y?: number }) {
   return (
     <mesh position={[p[0], p[1] + y, p[2]]} castShadow receiveShadow>
@@ -316,17 +418,17 @@ function SiteView({ s }: { s: Site }) {
     <group position={[s.x, y, s.z]}>
       {k === "castle" ? (
         <>
-          <Box p={[0, 1.2, 0]} a={[3.2, 2.4, 2.2]} c="#efe4cc" />
-          <Box p={[0, 2.6, 0]} a={[3.6, 0.3, 2.5]} c="#8a3030" />
-          <Box p={[-3.2, 0.4, 1]} a={[1.4, 0.8, 1.4]} c="#3f6a32" />
-          <Box p={[2.2, 0.7, -1]} a={[1.1, 1.4, 1.1]} c="#6a5340" />
+          <SBox p={[0, 1.2, 0]} a={[3.2, 2.4, 2.2]} c="#efe4cc" />
+          <SBox p={[0, 2.6, 0]} a={[3.6, 0.3, 2.5]} c="#8a3030" />
+          <SBox p={[-3.2, 0.4, 1]} a={[1.4, 0.8, 1.4]} c="#3f6a32" />
+          <SBox p={[2.2, 0.7, -1]} a={[1.1, 1.4, 1.1]} c="#6a5340" />
         </>
       ) : null}
       {k === "forest" ? (
         <>
           {[0, 1, 2, 3, 4].map((i) => (
             <group key={i} position={[Math.cos(i) * 3.2, 0, Math.sin(i) * 2.4]}>
-              <Box p={[0, 1.4, 0]} a={[0.4, 2.8, 0.4]} c="#5a4030" />
+              <SBox p={[0, 1.4, 0]} a={[0.4, 2.8, 0.4]} c="#5a4030" />
               <mesh position={[0, 3.2, 0]} castShadow>
                 <coneGeometry args={[1.3 + (i % 2) * 0.3, 2.4, 6]} />
                 {lamb(i % 2 ? "#1f5a32" : "#2f7a40")}
@@ -337,22 +439,22 @@ function SiteView({ s }: { s: Site }) {
       ) : null}
       {k === "under" || k === "below" ? (
         <>
-          <Box p={[0, 1.6, 0]} a={[4, 3.2, 1.2]} c="#3a3834" />
-          <Box p={[0, 1.1, 0.4]} a={[1.6, 2, 0.8]} c="#141210" />
-          {k === "below" ? <Box p={[2.4, 0.4, 2]} a={[2, 0.3, 2]} c="#3a6858" /> : null}
+          <SBox p={[0, 1.6, 0]} a={[4, 3.2, 1.2]} c="#3a3834" />
+          <SBox p={[0, 1.1, 0.4]} a={[1.6, 2, 0.8]} c="#141210" />
+          {k === "below" ? <SBox p={[2.4, 0.4, 2]} a={[2, 0.3, 2]} c="#3a6858" /> : null}
         </>
       ) : null}
       {k === "climb" ? (
         <>
-          <Box p={[0, 3.2, 0]} a={[6, 6.4, 1.4]} c="#7a6248" />
-          <Box p={[1.2, 2.2, 0.75]} a={[0.8, 0.5, 0.1]} c="#c9a24a" />
-          <Box p={[-1, 1.2, 0.8]} a={[0.3, 1.4, 0.2]} c="#3f6a32" />
+          <SBox p={[0, 3.2, 0]} a={[6, 6.4, 1.4]} c="#7a6248" />
+          <SBox p={[1.2, 2.2, 0.75]} a={[0.8, 0.5, 0.1]} c="#c9a24a" />
+          <SBox p={[-1, 1.2, 0.8]} a={[0.3, 1.4, 0.2]} c="#3f6a32" />
         </>
       ) : null}
       {k === "fang" ? (
         <>
-          <Box p={[0, 0.8, 0]} a={[3.4, 1.6, 2.2]} c="#5a5048" />
-          <Box p={[0, 0.5, 1.4]} a={[1.4, 0.9, 0.8]} c="#1a1814" />
+          <SBox p={[0, 0.8, 0]} a={[3.4, 1.6, 2.2]} c="#5a5048" />
+          <SBox p={[0, 0.5, 1.4]} a={[1.4, 0.9, 0.8]} c="#1a1814" />
           {/* Run 291 NO_ENEMIES: the gray-fang wolves wait behind enemiesOn(). */}
           {enemiesOn() ? (
             <>
@@ -367,8 +469,12 @@ function SiteView({ s }: { s: Site }) {
         <>
           {[-3.2, 0, 3.2].map((x, i) => (
             <group key={x}>
-              <Box p={[x, 1, 0]} a={[2, 2, 1.8]} c={k === "magic" ? ["#c45a78", "#3a6aaa", "#e0c040"][i]! : k === "haunt" ? "#6a6858" : "#e7d6b8"} />
-              <Box p={[x, 2.2, 0]} a={[2.3, 0.4, 2]} c={k === "haunt" ? "#4a4038" : "#8a3030"} />
+              <SBox p={[x, 1, 0]} a={[2, 2, 1.8]} c={k === "magic" ? ["#c45a78", "#3a6aaa", "#e0c040"][i]! : k === "haunt" ? "#6a6858" : "#e7d6b8"} />
+              {/* Pass 5: a pitched roof (was a flat slab) */}
+              <mesh position={[x, 2.0 + 0.45, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.32, 1.05, 0.9]} castShadow receiveShadow>
+                <cylinderGeometry args={[1, 1, 2, 3, 1]} />
+                {lamb(k === "haunt" ? "#4a4038" : "#8a3030", { kind: "shingle" })}
+              </mesh>
             </group>
           ))}
           {k !== "haunt" ? [0, 1, 2].map((i) => <SiteFolk key={i} i={i + (k === "magic" ? 1 : 0)} x={-3.2 + i * 3.2 + 0.6} z={1.9 + (i % 2) * 0.6} yaw={(i - 1) * 0.5} />) : null}
@@ -380,23 +486,23 @@ function SiteView({ s }: { s: Site }) {
             <planeGeometry args={[14, 3.2]} />
             {lamb("#2a6aaa")}
           </mesh>
-          <Box p={[0, 0.4, 0]} a={[2.2, 0.25, 3.4]} c="#6a5340" />
-          <Box p={[4, 1.2, -2]} a={[1.6, 2.4, 1.6]} c="#d8c8a8" />
+          <SBox p={[0, 0.4, 0]} a={[2.2, 0.25, 3.4]} c="#6a5340" />
+          <SBox p={[4, 1.2, -2]} a={[1.6, 2.4, 1.6]} c="#d8c8a8" />
         </>
       ) : null}
       {k === "temple" || k === "math" ? (
         <>
-          <Box p={[0, 1.5, -1]} a={[5, 3, 1]} c="#d8d0c4" />
+          <SBox p={[0, 1.5, -1]} a={[5, 3, 1]} c="#d8d0c4" />
           {[0, 1, 2].map((i) => (
-            <Box key={i} p={[-1.4 + i * 1.4, 0.08, 1.6]} a={[0.9, 0.16, 0.9]} c={i === 2 ? "#c9a24a" : "#8a8478"} />
+            <SBox key={i} p={[-1.4 + i * 1.4, 0.08, 1.6]} a={[0.9, 0.16, 0.9]} c={i === 2 ? "#c9a24a" : "#8a8478"} />
           ))}
         </>
       ) : null}
       {k === "ruin" || k === "ancient" || k === "fort" ? (
         <>
-          <Box p={[-1.5, 1.2, 0]} a={[0.6, 2.4, 2]} c={k === "fort" ? "#6a5848" : "#8a8478"} />
-          <Box p={[1.6, 0.7, 0.4]} a={[0.5, 1.4, 1.6]} c="#6a6860" />
-          <Box p={[0, 1.8, -1]} a={[0.4, 1.6, 0.4]} c="#5a5048" />
+          <SBox p={[-1.5, 1.2, 0]} a={[0.6, 2.4, 2]} c={k === "fort" ? "#6a5848" : "#8a8478"} />
+          <SBox p={[1.6, 0.7, 0.4]} a={[0.5, 1.4, 1.6]} c="#6a6860" />
+          <SBox p={[0, 1.8, -1]} a={[0.4, 1.6, 0.4]} c="#5a5048" />
         </>
       ) : null}
       {k === "beast" && enemiesOn() ? <Beast /> : null}
@@ -406,22 +512,22 @@ function SiteView({ s }: { s: Site }) {
             <circleGeometry args={[8, 20]} />
             {lamb("#2a6aaa")}
           </mesh>
-          <Box p={[0, 0.5, 0]} a={[3, 0.4, 3]} c="#c4a56c" />
-          <Box p={[0, 1.3, 0]} a={[1.6, 1.2, 1.4]} c="#e7d6b8" />
+          <SBox p={[0, 0.5, 0]} a={[3, 0.4, 3]} c="#c4a56c" />
+          <SBox p={[0, 1.3, 0]} a={[1.6, 1.2, 1.4]} c="#e7d6b8" />
         </>
       ) : null}
       {k === "fire" ? (
         <>
-          <Box p={[0, 1.4, 0]} a={[4, 2.8, 3]} c="#2a2424" />
-          <Box p={[0.4, 1.2, 1.2]} a={[1.2, 0.2, 0.3]} c="#e07030" />
-          <Box p={[-0.8, 2, 0.8]} a={[0.4, 0.2, 0.8]} c="#ffb060" />
+          <SBox p={[0, 1.4, 0]} a={[4, 2.8, 3]} c="#2a2424" />
+          <SBox p={[0.4, 1.2, 1.2]} a={[1.2, 0.2, 0.3]} c="#e07030" />
+          <SBox p={[-0.8, 2, 0.8]} a={[0.4, 0.2, 0.8]} c="#ffb060" />
         </>
       ) : null}
       {k === "snow" ? (
         <>
-          <Box p={[0, 1, 0]} a={[2.4, 2, 2]} c="#d8e4ee" />
-          <Box p={[0, 2.3, 0]} a={[2.6, 0.3, 2.2]} c="#8aa0b0" />
-          <Box p={[2.4, 1.5, 0]} a={[0.3, 3, 0.3]} c="#6a5040" />
+          <SBox p={[0, 1, 0]} a={[2.4, 2, 2]} c="#d8e4ee" />
+          <SBox p={[0, 2.3, 0]} a={[2.6, 0.3, 2.2]} c="#8aa0b0" />
+          <SBox p={[2.4, 1.5, 0]} a={[0.3, 3, 0.3]} c="#6a5040" />
         </>
       ) : null}
       {k === "desert" ? (
@@ -430,12 +536,12 @@ function SiteView({ s }: { s: Site }) {
             <coneGeometry args={[3.2, 1.4, 5]} />
             {lamb("#e0c080")}
           </mesh>
-          <Box p={[2, 1.6, 1]} a={[0.6, 3.2, 0.6]} c="#c4b090" />
+          <SBox p={[2, 1.6, 1]} a={[0.6, 3.2, 0.6]} c="#c4b090" />
         </>
       ) : null}
       {k === "machine" ? (
         <>
-          <Box p={[0, 1.5, 0]} a={[3.4, 3, 2]} c="#6a6860" />
+          <SBox p={[0, 1.5, 0]} a={[3.4, 3, 2]} c="#6a6860" />
           <mesh position={[0, 2.2, 1.1]} rotation={[Math.PI / 2, 0, 0]} castShadow>
             <cylinderGeometry args={[0.9, 0.9, 0.3, 8]} />
             {lamb("#a09060")}
@@ -445,7 +551,7 @@ function SiteView({ s }: { s: Site }) {
       {k === "archery" ? (
         <>
           {[0, 1, 2].map((i) => (
-            <Box key={i} p={[i * 1.6 - 1.6, 1.2, -2 - i]} a={[0.8, 1.4, 0.15]} c={i === 1 ? "#c04040" : "#efe6d4"} />
+            <SBox key={i} p={[i * 1.6 - 1.6, 1.2, -2 - i]} a={[0.8, 1.4, 0.15]} c={i === 1 ? "#c04040" : "#efe6d4"} />
           ))}
         </>
       ) : null}
@@ -464,40 +570,42 @@ function SiteView({ s }: { s: Site }) {
       ) : null}
       {k === "rail" ? (
         <>
-          <Box p={[0, 0.08, 0]} a={[1.2, 0.12, 8]} c="#5a4030" />
-          <Box p={[0, 0.4, 1]} a={[1, 0.5, 1.4]} c="#6a5340" />
+          <SBox p={[0, 0.08, 0]} a={[1.2, 0.12, 8]} c="#5a4030" />
+          <SBox p={[0, 0.4, 1]} a={[1, 0.5, 1.4]} c="#6a5340" />
         </>
       ) : null}
       {k === "tree" ? (
         <>
-          <Box p={[0, 4, 0]} a={[2.2, 8, 2.2]} c="#5a4030" />
-          <mesh position={[0, 8.5, 0]} castShadow>
-            <sphereGeometry args={[3.2, 8, 6]} />
-            {lamb("#1f6a34")}
-          </mesh>
+          {/* Pass 5: a real broad oak (was a box trunk under a sphere) */}
+          <LushTree kind="oak" variant={3} scale={2.4} />
         </>
       ) : null}
-      {k === "map" ? <Box p={[0, 0.8, 0]} a={[2.2, 1.2, 1.2]} c="#d8d0c0" /> : null}
+      {k === "map" ? <SBox p={[0, 0.8, 0]} a={[2.2, 1.2, 1.2]} c="#d8d0c0" /> : null}
       {k === "optional" ? (
         <>
-          <Box p={[0, 0.5, 0]} a={[1.6, 1, 1.6]} c="#8a8478" />
-          <Box p={[0, 0.4, 0]} a={[0.7, 0.5, 0.7]} c="#1a1814" />
+          <SBox p={[0, 0.5, 0]} a={[1.6, 1, 1.6]} c="#8a8478" />
+          <SBox p={[0, 0.4, 0]} a={[0.7, 0.5, 0.7]} c="#1a1814" />
         </>
       ) : null}
       {k === "sky" ? (
         <>
-          <Box p={[0, 18, 0]} a={[8, 0.4, 6]} c="#e8eef8" />
-          <Box p={[3, 19.2, 1]} a={[1.2, 2, 1.2]} c="#d8d0c4" />
-          <Box p={[-2, 18.4, -1]} a={[1, 0.6, 1]} c="#8aa0b0" />
+          <SBox p={[0, 18, 0]} a={[8, 0.4, 6]} c="#e8eef8" />
+          <SBox p={[3, 19.2, 1]} a={[1.2, 2, 1.2]} c="#d8d0c4" />
+          <SBox p={[-2, 18.4, -1]} a={[1, 0.6, 1]} c="#8aa0b0" />
         </>
       ) : null}
       {k === "escape" ? (
         <>
-          <Box p={[0, 0.3, 0]} a={[2, 0.2, 8]} c="#6a5340" />
-          <Box p={[0, 1.2, -3]} a={[2.4, 2, 0.3]} c="#5a4030" />
+          <SBox p={[0, 0.3, 0]} a={[2, 0.2, 8]} c="#6a5340" />
+          <SBox p={[0, 1.2, -3]} a={[2.4, 2, 0.3]} c="#5a4030" />
         </>
       ) : null}
-      <Box p={[2.4, 0.35, 0]} a={[0.7, 0.7, 0.7]} c="#e8d48a" />
+      {/* Pass 5: the cache marker is a little cairn with a pale capstone (was a cream cube) */}
+      <group position={[2.4, 0, 0]}>
+        <mesh geometry={rockGeo(1, 2)} material={rockSolidMaterial("#8a8274", 0.12, 1.0)} position={[0, 0.18, 0]} scale={[0.42, 0.26, 0.38]} castShadow receiveShadow />
+        <mesh geometry={rockGeo(1, 4)} material={rockSolidMaterial("#7a7264", 0.12, 1.0)} position={[0.04, 0.46, 0.02]} scale={[0.3, 0.2, 0.28]} rotation={[0, 1.1, 0]} castShadow />
+        <mesh geometry={rockGeo(1, 1)} material={rockSolidMaterial("#d8c890", 0.12, 0.9)} position={[0, 0.66, 0]} scale={[0.2, 0.14, 0.18]} rotation={[0, 2.3, 0]} castShadow />
+      </group>
     </group>
   );
 }
