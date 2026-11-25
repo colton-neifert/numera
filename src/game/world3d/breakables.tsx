@@ -86,6 +86,14 @@ function dropAt(s: Spot, kind: "coin" | "heart", n: number) {
 }
 
 /** Solid only while whole: a broken pot leaves nothing to bump. */
+let _pot: THREE.BufferGeometry | null = null;
+function potGeo() {
+  if (_pot) return _pot;
+  const prof = [[0.001, 0], [0.17, 0], [0.2, 0.04], [0.29, 0.22], [0.31, 0.34], [0.27, 0.5], [0.17, 0.6], [0.14, 0.66], [0.16, 0.7]];
+  _pot = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 16);
+  return _pot;
+}
+
 export function collideBreakables(nx: number, nz: number): { x: number; z: number } | null {
   let x = nx;
   let z = nz;
@@ -334,6 +342,7 @@ export function Breakables() {
   const clayDark = lamb("#7a3e22");
   const wood = lamb("#8a5a2e");
   const woodDark = lamb("#5a3a1c");
+  const woodMid = lamb("#7a4e28");
   const stone = lamb("#8a8a86");
   const moss = lamb("#5a7a3a");
   return (
@@ -342,8 +351,9 @@ export function Breakables() {
         <group key={s.id} ref={(g) => { whole.current[s.id] = g; }} position={[s.x, ys[i]!, s.z]}>
           {s.kind === "pot" ? (
             <>
-              <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.3, 0.22, 0.6, 7]} />{clay}</mesh>
-              <mesh position={[0, 0.66, 0]}><cylinderGeometry args={[0.16, 0.26, 0.14, 7]} />{clayDark}</mesh>
+              {/* Pass 5: a thrown clay jar (lathe profile: foot, belly, shoulder, neck, rolled lip), not two 7-sided cans. */}
+              <mesh geometry={potGeo()} castShadow>{clay}</mesh>
+              <mesh position={[0, 0.69, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.15, 0.03, 6, 16]} />{clayDark}</mesh>
             </>
           ) : s.kind === "rock" ? (
             <>
@@ -352,9 +362,27 @@ export function Breakables() {
             </>
           ) : s.kind === "crate" ? (
             <>
-              <mesh position={[0, 0.45, 0]}><boxGeometry args={[0.9, 0.9, 0.9]} />{wood}</mesh>
-              <mesh position={[0, 0.45, 0.455]} rotation={[0, 0, Math.PI / 4]}><boxGeometry args={[1.12, 0.12, 0.02]} />{woodDark}</mesh>
-              <mesh position={[0, 0.45, -0.455]} rotation={[0, 0, -Math.PI / 4]}><boxGeometry args={[1.12, 0.12, 0.02]} />{woodDark}</mesh>
+              {/* Pass 5: a slatted crate (dark inside showing through the gaps, three slats a side, corner posts,
+                  a diagonal brace) instead of one flat box with two painted stripes. */}
+              <mesh position={[0, 0.45, 0]}><boxGeometry args={[0.8, 0.86, 0.8]} />{woodDark}</mesh>
+              {[0, 1, 2, 3].map((f) => (
+                <group key={f} rotation={[0, (f * Math.PI) / 2, 0]}>
+                  {[-0.29, 0, 0.29].map((sx, k) => (
+                    <mesh key={k} position={[sx, 0.45, 0.42]} rotation={[0, 0, ((f + k) % 3 - 1) * 0.008]}>
+                      <boxGeometry args={[0.25, 0.84, 0.035]} />
+                      {k === 1 ? woodMid : wood}
+                    </mesh>
+                  ))}
+                  <mesh position={[0, 0.45, 0.445]} rotation={[0, 0, f % 2 ? Math.PI / 4 : -Math.PI / 4]}>
+                    <boxGeometry args={[1.08, 0.09, 0.025]} />
+                    {woodDark}
+                  </mesh>
+                  <mesh position={[0.44, 0.45, 0.44]}><cylinderGeometry args={[0.045, 0.045, 0.9, 6]} />{woodDark}</mesh>
+                </group>
+              ))}
+              {[-0.27, 0, 0.27].map((sz, k) => (
+                <mesh key={`t${k}`} position={[0, 0.9, sz]}><boxGeometry args={[0.86, 0.035, 0.24]} />{k === 1 ? wood : woodMid}</mesh>
+              ))}
             </>
           ) : (
             <>

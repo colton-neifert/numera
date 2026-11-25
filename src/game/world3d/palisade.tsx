@@ -111,6 +111,15 @@ export function collidePalisade(nx: number, nz: number): { x: number; z: number 
   return null;
 }
 
+let _stake: THREE.BufferGeometry | null = null;
+/** A peeled, sharpened stake, 1 m tall (scaled by height), ~0.2 m thick. */
+function stakeGeo() {
+  if (_stake) return _stake;
+  const prof = [[0.001, 0], [0.105, 0], [0.11, 0.3], [0.1, 0.62], [0.104, 0.86], [0.06, 0.95], [0.001, 1.0]];
+  _stake = new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 7);
+  return _stake;
+}
+
 function BoardRing({ ring, shade }: { ring: Ring; shade: string }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -120,6 +129,7 @@ function BoardRing({ ring, shade }: { ring: Ring; shade: string }) {
     const q = new THREE.Quaternion();
     const p = new THREE.Vector3();
     const s = new THREE.Vector3();
+    const tint = new THREE.Color();
     const step = 0.82;
     const n = Math.floor((Math.PI * 2 * ring.r) / step);
     let w = 0;
@@ -134,20 +144,32 @@ function BoardRing({ ring, shade }: { ring: Ring; shade: string }) {
       const x = ring.x + Math.cos(a) * ring.r;
       const z = ring.z + Math.sin(a) * ring.r;
       const y = heightAt(x, z) + h * 0.5;
-      p.set(x, y, z);
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a);
-      s.set(0.74, h, 0.1);
-      m.compose(p, q, s);
-      mesh.setMatrixAt(w, m);
-      w++;
+      // Pass 5: two round, sharpened stakes per old board slot (flat 0.74 m boards read as cardboard), each its own
+      // height, lean and bark tone. Same ring, same gaps, same collision.
+      const tx = -Math.sin(a);
+      const tz = Math.cos(a);
+      for (const k of [-1, 1]) {
+        const j = i * 2 + (k > 0 ? 1 : 0);
+        const hh = h * (0.92 + ((j * 37) % 7) * 0.025);
+        const sx = x + tx * k * 0.19;
+        const sz = z + tz * k * 0.19;
+        p.set(sx, heightAt(sx, sz) - 0.05, sz);
+        q.setFromEuler(new THREE.Euler((((j * 13) % 5) - 2) * 0.018, -a + j * 0.9, (((j * 7) % 5) - 2) * 0.02));
+        s.set(1, hh, 1);
+        m.compose(p, q, s);
+        mesh.setMatrixAt(w, m);
+        tint.setRGB(1, 1, 1).multiplyScalar(0.84 + ((j * 29) % 9) * 0.035);
+        mesh.setColorAt(w, tint);
+        w++;
+      }
     }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.count = w;
     mesh.instanceMatrix.needsUpdate = true;
   }, [ring, shade]);
-  const cap = Math.ceil((Math.PI * 2 * ring.r) / 0.82);
+  const cap = Math.ceil((Math.PI * 2 * ring.r) / 0.82) * 2;
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, cap]} castShadow receiveShadow>
-      <boxGeometry args={[1, 1, 1]} />
+    <instancedMesh ref={ref} args={[stakeGeo(), undefined, cap]} castShadow receiveShadow>
       {lamb(shade)}
     </instancedMesh>
   );
