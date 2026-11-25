@@ -108,7 +108,7 @@ function clumpGeo(t: Tier) {
   return g;
 }
 
-/** Little meadow wildflower: thin stem, five shaped cupped petals, a raised centre. uv.x tags the part. */
+/** Little meadow wildflower: thin stem, five rounded cupped petals, a raised centre. uv.x tags the part. */
 function flowerGeo() {
   const pos: number[] = [];
   const uv: number[] = [];
@@ -117,11 +117,12 @@ function flowerGeo() {
   const push = (x: number, y: number, z: number, part: number, t: number) => {
     pos.push(x, y, z);
     uv.push(part, t);
+    return pos.length / 3 - 1;
   };
   // stem (crossed quads), part = 0
   for (const yaw of [0, Math.PI / 2]) {
-    const c = Math.cos(yaw) * 0.012;
-    const s = Math.sin(yaw) * 0.012;
+    const c = Math.cos(yaw) * 0.011;
+    const s = Math.sin(yaw) * 0.011;
     const b = pos.length / 3;
     push(-c, 0, -s, 0, 0);
     push(c, 0, s, 0, 0);
@@ -129,70 +130,49 @@ function flowerGeo() {
     push(c * 0.55, h, s * 0.55, 0, 0.92);
     idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
   }
-  // two small sepals under the head, still part 0 (green)
-  for (const [yaw, len] of [[0.7, 0.07], [3.5, 0.06]] as const) {
+  for (const [yaw, len] of [[0.7, 0.055], [3.5, 0.048]] as const) {
     const b = pos.length / 3;
     const c = Math.cos(yaw), s = Math.sin(yaw);
-    push(0, h - 0.04, 0, 0, 0.7);
-    push(c * 0.012, h - 0.01, s * 0.012, 0, 0.8);
-    push(-c * 0.012, h - 0.01, -s * 0.012, 0, 0.8);
-    push(c * len, h + 0.01, s * len, 0, 1);
+    push(0, h - 0.03, 0, 0, 0.7);
+    push(c * 0.01, h - 0.008, s * 0.01, 0, 0.8);
+    push(-c * 0.01, h - 0.008, -s * 0.01, 0, 0.8);
+    push(c * len, h + 0.012, s * len, 0, 1);
     idx.push(b, b + 1, b + 3, b, b + 3, b + 2);
   }
-  // five teardrop petals, cupped, soft-shaded via computed normals. part = 1
+  // Five rounded oval petals (a cupped disc, not a pointed triangle), opened into a bowl.
   const petals = 5;
   for (let p = 0; p < petals; p++) {
-    const yaw = (p / petals) * Math.PI * 2 + 0.12;
-    const len = 0.11 + (p % 2) * 0.012;
-    const wid = 0.048 + (p % 3) * 0.005;
-    const cup = 0.03;
-    // Angle from up toward outward: a bowl of petals, so the head reads from a low camera.
-    const open = 1.05;
-    const rings = [
-      { t: 0.08, w: 0.22 },
-      { t: 0.34, w: 1 },
-      { t: 0.64, w: 0.9 },
-      { t: 0.86, w: 0.48 },
-    ];
-    const rowIdx: number[][] = [];
-    const xform = (lx: number, t: number) => {
-      const py = t * len;
-      const pz = -(lx * lx) * cup * 18 - t * t * 0.008;
-      const co = Math.cos(open), so = Math.sin(open);
-      const y1 = py * co - pz * so;
-      const z1 = py * so + pz * co;
-      const cw = Math.cos(yaw), sw = Math.sin(yaw);
-      return { x: lx * cw + z1 * sw, y: h + 0.018 + y1, z: -lx * sw + z1 * cw };
-    };
-    for (const r of rings) {
-      const ids: number[] = [];
-      for (const side of [-1, 0, 1]) {
-        const q = xform(side * wid * r.w, r.t);
-        ids.push(pos.length / 3);
-        push(q.x, q.y, q.z, 1, r.t);
-      }
-      rowIdx.push(ids);
+    const yaw = (p / petals) * Math.PI * 2 + 0.1;
+    const disc = new THREE.CircleGeometry(0.052, 8);
+    disc.scale(0.58, 1, 1);
+    const a = disc.attributes.position as THREE.BufferAttribute;
+    for (let k = 0; k < a.count; k++) {
+      const y = a.getY(k);
+      a.setZ(k, a.getZ(k) + y * y * 10);
     }
-    const tip = xform(0, 1);
-    const tipI = pos.length / 3;
-    push(tip.x, tip.y, tip.z, 1, 1);
-    for (let r = 0; r < rowIdx.length - 1; r++) {
-      const a = rowIdx[r]!, b = rowIdx[r + 1]!;
-      idx.push(a[0]!, b[0]!, b[1]!, a[0]!, b[1]!, a[1]!);
-      idx.push(a[1]!, b[1]!, b[2]!, a[1]!, b[2]!, a[2]!);
+    disc.translate(0, 0.042, 0);
+    disc.rotateX(-Math.PI / 2 + 0.72);
+    disc.rotateY(yaw);
+    disc.translate(0, h + 0.012, 0);
+    const base = pos.length / 3;
+    const ni = disc.index!;
+    const pa = disc.attributes.position as THREE.BufferAttribute;
+    for (let k = 0; k < pa.count; k++) {
+      const py = pa.getY(k) - h;
+      push(pa.getX(k), pa.getY(k), pa.getZ(k), 1, Math.min(1, Math.max(0, py * 8 + 0.2)));
     }
-    const last = rowIdx[rowIdx.length - 1]!;
-    idx.push(last[0]!, tipI, last[1]!, last[1]!, tipI, last[2]!);
+    for (let k = 0; k < ni.count; k += 3) idx.push(base + ni.getX(k), base + ni.getX(k + 1), base + ni.getX(k + 2));
+    disc.dispose();
   }
-  // centre, part = 2 — a small raised disc with a dome so it reads as pollen, not a flat lid
+  // centre, part = 2
   {
     const b = pos.length / 3;
-    const r = 0.032;
-    push(0, h + 0.055, 0, 2, 1);
+    const r = 0.028;
+    push(0, h + 0.05, 0, 2, 1);
     const ring = 8;
     for (let k = 0; k < ring; k++) {
       const a = (k / ring) * Math.PI * 2;
-      push(Math.cos(a) * r, h + 0.038, Math.sin(a) * r, 2, 0.2);
+      push(Math.cos(a) * r, h + 0.028, Math.sin(a) * r, 2, 0.2);
     }
     for (let k = 0; k < ring; k++) idx.push(b, b + 1 + ((k + 1) % ring), b + 1 + k);
   }
