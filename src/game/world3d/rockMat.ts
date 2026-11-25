@@ -103,6 +103,20 @@ function rockGrainTex() {
   return t;
 }
 
+/**
+ * Look pass 3g (cliff feet): a camera-centred ground-height patch (256 m at 2 m, built a few rows a frame by
+ * RockFootClock), so High rock can go damp, mossy and grassy where it meets the ground. Half-float, linear.
+ */
+export const FOOT_N = 128;
+export const footU = {
+  uFootTex: { value: null as THREE.DataTexture | null },
+  /** x0, z0, size */
+  uFootO: { value: new THREE.Vector3(0, 0, 256) },
+  uFootOn: { value: 0 },
+};
+const FOOT_HEAD = /* glsl */ `
+uniform sampler2D uFootTex; uniform vec3 uFootO; uniform float uFootOn;
+`;
 const ROCK_HEAD = /* glsl */ `
 float rkH(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
 float rkH2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -151,14 +165,29 @@ const ROCK_BODY = /* glsl */ `
   vec3 c = rkCell(q);
   float edge = c.y - c.x;
   // only some block edges are open cracks (the rest are tight joints shown by the facet change alone)
-  float gate = smoothstep(0.42, 0.68, rkN(vRockW.xy * 0.13 + vRockW.zx * 0.11));
+  float gate = smoothstep(0.55, 0.8, rkN(vRockW.xy * 0.13 + vRockW.zx * 0.11));
   float crack = (1.0 - smoothstep(0.004, 0.026 + fwidth(edge) * 1.2, edge)) * gate;
   float tone = c.z;
   vec3 stone = mix(vec3(0.76, 0.77, 0.78), vec3(1.05, 0.96, 0.83), smoothstep(0.2, 0.8, tone));
   stone = mix(stone, vec3(0.62, 0.62, 0.64), step(0.86, fract(tone * 7.3)) * 0.55);
+  // Look pass 3g (cliffs read as flat paving): broad colour drift across a face (cool grey <-> warm ochre <-> rust)
+  float cv = rkN(vRockW.xz * 0.017 + vRockW.y * 0.012);
+  float cv2 = rkN(vRockW.xz * 0.06 + vRockW.y * 0.05 + 11.0);
+  stone *= mix(vec3(0.9, 0.94, 1.0), vec3(1.07, 0.97, 0.86), cv) * mix(vec3(1.0), vec3(1.06, 0.92, 0.82), smoothstep(0.62, 0.9, cv2) * 0.7);
+  // ledges: warped strata bands (only some bands open), each with a lit lip on top and a shadowed overhang below
+  float sy = vRockW.y * 0.36 + rkN(vRockW.xz * 0.05) * 1.7 + rkN(vRockW.xz * 0.21) * 0.25;
+  float sf = fract(sy);
+  float gateS = smoothstep(0.22, 0.45, rkN(vec2(floor(sy) * 3.7, floor(sy) * 1.3) + vRockW.xz * 0.03)) * steep;
+  float sw = fwidth(sy);
+  float seam = (1.0 - smoothstep(0.0, 0.05 + sw * 1.5, sf)) * gateS;
+  float under = smoothstep(0.7, 1.0, sf) * gateS;
+  float lip = (smoothstep(0.0, 0.04 + sw, sf) - smoothstep(0.06, 0.2, sf)) * gateS;
+  // vertical rain stains
+  float stain = smoothstep(0.58, 0.86, rkN(vec2((vRockW.x + vRockW.z) * 0.32, vRockW.y * 0.035))) * steep;
   // each block is a fracture plane: its own tilt (lit differently), set here for the normal pass
   rkTilt = rkH3(vec3(tone * 91.7, tone * 37.1, tone * 13.3)) * 2.0 - 1.0;
   rkTiltK = 0.42 * uRockK * (1.0 - top * 0.7);
+  rkTilt += vec3(0.0, 2.2 * lip - 1.6 * under, 0.0);
   float facet = 0.94 + 0.12 * fract(tone * 3.7);
   #ifdef ROCK_HIGH
     vec3 c2 = rkCell(vRockW * vec3(0.55, 0.9, 0.55) + 5.3);
@@ -168,7 +197,14 @@ const ROCK_BODY = /* glsl */ `
   #endif
   float k = uRockK;
   vec3 d = mix(vec3(1.0), stone * facet, 0.7 * k) * mix(1.0, 0.8 + g1 * 0.34, k);
-  d *= mix(1.0, 0.42, crack * (0.4 + steep * 0.6) * k);
+  // darker, deeper crevices: a dark core and a soft occluded halo either side
+  float halo = (1.0 - smoothstep(0.0, 0.1 + fwidth(edge) * 2.0, edge)) * gate;
+  d *= mix(1.0, 0.82, halo * steep * k);
+  d *= mix(1.0, 0.3, crack * (0.4 + steep * 0.6) * k);
+  d *= mix(1.0, 0.36, seam * k);
+  d *= mix(1.0, 0.7, under * (1.0 - sf) * 3.0 * k);
+  d *= mix(1.0, 1.12, lip * k);
+  d *= 1.0 - 0.2 * stain * k;
   d *= mix(1.0, 0.72, crack2 * steep * k);
   // under-ledge occlusion
   d *= mix(1.0, 0.8, smoothstep(-0.1, -0.6, vRockN.y) * k);
@@ -178,6 +214,21 @@ const ROCK_BODY = /* glsl */ `
   float mossA = top * pch * k;
   vec3 mossC = mix(vec3(0.27, 0.37, 0.16), vec3(0.4, 0.46, 0.2), rkN(vRockW.xz * 2.7));
   diffuseColor.rgb = mix(diffuseColor.rgb, mossC * (0.85 + g1 * 0.3), clamp(mossA, 0.0, 0.8));
+  #ifdef ROCK_HIGH
+  {
+    // feet: damp dark stone, then creeping moss, then turf where the rock meets the ground (ledge tops grow moss too)
+    vec2 fuv = (vRockW.xz - uFootO.xy) / uFootO.z;
+    float inP = uFootOn * step(0.01, fuv.x) * step(fuv.x, 0.99) * step(0.01, fuv.y) * step(fuv.y, 0.99);
+    float above = vRockW.y - texture2D(uFootTex, fuv).r;
+    float fn = rkN(vRockW.xz * 0.35 + vRockW.y * 0.2);
+    float footWet = inP * (1.0 - smoothstep(0.4, 3.2 + fn * 1.8, above));
+    float mossF = inP * (1.0 - smoothstep(0.1, 1.1 + fn * 1.4, above)) * smoothstep(0.25, 0.6, rkN(vRockW.xz * 0.9 + vRockW.y * 0.6) * 0.7 + fn * 0.3 + 0.15);
+    float turf = inP * (1.0 - smoothstep(-0.1, 0.25 + fn * 0.5, above)) * smoothstep(0.3, 0.6, rkN(vRockW.xz * 1.7 + vRockW.y * 0.9) * 0.6 + fn * 0.4 + 0.1);
+    diffuseColor.rgb *= mix(1.0, 0.62, footWet * k);
+    diffuseColor.rgb = mix(diffuseColor.rgb, mossC * (0.62 + g1 * 0.3), clamp(mossF * 0.8 + lip * 0.25 * pch, 0.0, 0.85) * k);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.27, 0.08), turf * 0.75 * k);
+  }
+  #endif
 }
 `;
 /** Normal pass: tilt the shading normal per block, so fractured faces catch the light as separate planes. */
@@ -189,7 +240,7 @@ const cache = new Map<string, THREE.MeshLambertMaterial>();
 /** scale: texture repeats per metre (small = big blotches). */
 export function rockDetailMaterial(scale = 0.09, strength = 1) {
   // Run 177 CLIFF_SOLID: cracked ledge rock (no smear-stripe bands that read as mud paper).
-  const k = `${scale}:${strength}:cells3c:${live.quality}`;
+  const k = `${scale}:${strength}:cells3g:${live.quality}`;
   const hit = cache.get(k);
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -202,11 +253,12 @@ export function rockDetailMaterial(scale = 0.09, strength = 1) {
     sh.uniforms.uRockTex = { value: tex };
     sh.uniforms.uRockScale = { value: scale };
     sh.uniforms.uRockK = { value: strength };
+    Object.assign(sh.uniforms, footU);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vRockW; varying vec3 vRockN;")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRockN = normalize(mat3(modelMatrix) * objectNormal);");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; uniform float uRockScale; uniform float uRockK; varying vec3 vRockW; varying vec3 vRockN;\n" + ROCK_HEAD)
+      .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; uniform float uRockScale; uniform float uRockK; varying vec3 vRockW; varying vec3 vRockN;\n" + FOOT_HEAD + ROCK_HEAD)
       .replace("#include <color_fragment>", "#include <color_fragment>\n" + ROCK_BODY)
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + ROCK_NORMAL);
   };
@@ -278,7 +330,7 @@ export function subdivideRock(geo: THREE.BufferGeometry, o: { levels?: number; a
 const solidCache = new Map<string, THREE.MeshLambertMaterial>();
 /** Run 177 CLIFF_SOLID: cracked rock look for solid fill meshes (no vertex colours needed). */
 export function rockSolidMaterial(color = "#8a7252", scale = 0.08, strength = 1.1) {
-  const k = `${color}:${scale}:${strength}:cells3c:${live.quality}`;
+  const k = `${color}:${scale}:${strength}:cells3g:${live.quality}`;
   const hit = solidCache.get(k);
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ color });
@@ -291,11 +343,12 @@ export function rockSolidMaterial(color = "#8a7252", scale = 0.08, strength = 1.
     sh.uniforms.uRockTex = { value: tex };
     sh.uniforms.uRockScale = { value: scale };
     sh.uniforms.uRockK = { value: strength };
+    Object.assign(sh.uniforms, footU);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vRockW; varying vec3 vRockN;")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRockN = normalize(mat3(modelMatrix) * objectNormal);");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; uniform float uRockScale; uniform float uRockK; varying vec3 vRockW; varying vec3 vRockN;\n" + ROCK_HEAD)
+      .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; uniform float uRockScale; uniform float uRockK; varying vec3 vRockW; varying vec3 vRockN;\n" + FOOT_HEAD + ROCK_HEAD)
       .replace("#include <color_fragment>", "#include <color_fragment>\n" + ROCK_BODY)
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + ROCK_NORMAL);
   };

@@ -5,7 +5,7 @@ import { live } from "../live";
 import { sfx } from "../../audio";
 import { spawnClippings } from "../longGrass";
 import { atmo, gfxLevel } from "./atmo";
-import { grassBlock, landMul, sampleGrass, sampleH, seeded, vnoise } from "./grid";
+import { grassBlock, landMul, rockOcc, sampleGrass, sampleH, seeded, vnoise } from "./grid";
 import { hideoutFootprint } from "../pipHideout";
 import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint, turfWarm } from "./palette";
 
@@ -399,6 +399,83 @@ function LushGrassField({ low }: { low: boolean }) {
     },
     [kit],
   );
+
+  // Look pass 3g: find rock meshes (cliffs, boulders) and mark the ground cells their surface sits on, a few ms a
+  // frame; tiles under a mesh that marked anything are rebuilt without those blades.
+  const rockScan = useRef({ seen: new Set<number>(), queue: [] as THREE.Mesh[], cur: null as null | { m: THREE.Mesh; t: number; hit: boolean }, next: 0 });
+  useFrame(({ scene, clock }) => {
+    const R = rockScan.current;
+    if (live.house || live.dungeon) return;
+    if (!R.cur && !R.queue.length && clock.elapsedTime > R.next) {
+      R.next = clock.elapsedTime + 2.5;
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || R.seen.has(m.id)) return;
+        const mat = m.material as THREE.Material;
+        const key = !Array.isArray(mat) && mat?.customProgramCacheKey ? mat.customProgramCacheKey() : "";
+        if (!key.startsWith("rock-")) return;
+        R.seen.add(m.id);
+        R.queue.push(m);
+      });
+    }
+    const t0 = performance.now();
+    const pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3(), q = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+    while (performance.now() - t0 < (live.shotCam ? 400 : low ? 1.2 : 2.5)) {
+      if (!R.cur) {
+        const m = R.queue.shift();
+        if (!m) break;
+        m.updateWorldMatrix(true, false);
+        R.cur = { m, t: 0, hit: false };
+      }
+      const { m } = R.cur;
+      const pos = m.geometry.getAttribute("position");
+      const idx = m.geometry.index;
+      const nt = idx ? idx.count / 3 : pos.count / 3;
+      const end = Math.min(nt, R.cur.t + 400);
+      for (let t = R.cur.t; t < end; t++) {
+        const i0 = idx ? idx.getX(t * 3) : t * 3, i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+        pa.fromBufferAttribute(pos, i0).applyMatrix4(m.matrixWorld);
+        pb.fromBufferAttribute(pos, i1).applyMatrix4(m.matrixWorld);
+        pc.fromBufferAttribute(pos, i2).applyMatrix4(m.matrixWorld);
+        const L = Math.max(pa.distanceTo(pb), pb.distanceTo(pc), pc.distanceTo(pa));
+        const n = Math.min(40, Math.max(1, Math.ceil(L / 0.9)));
+        e1.subVectors(pb, pa);
+        e2.subVectors(pc, pa);
+        for (let i = 0; i <= n; i++)
+          for (let j = 0; i + j <= n; j++) {
+            q.copy(pa).addScaledVector(e1, i / n).addScaledVector(e2, j / n);
+            const above = q.y - sampleH(q.x, q.z);
+            if (above > -1.2 && above < 0.8) {
+              const k = `${Math.floor(q.x)},${Math.floor(q.z)}`;
+              if (!rockOcc.has(k)) {
+                rockOcc.add(k);
+                R.cur.hit = true;
+              }
+            }
+          }
+      }
+      R.cur.t = end;
+      if (end < nt) continue;
+      if (R.cur.hit) {
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        const bb = m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld);
+        const g = group.current;
+        for (const [key, tile] of tiles.current) {
+          const t = tile?.tier ?? kit.find((k) => key.startsWith(k.tier.id))?.tier;
+          if (!t) continue;
+          const mm = /(-?\d+),(-?\d+)$/.exec(key)!;
+          const x0 = Number(mm[1]) * t.tile, z0 = Number(mm[2]) * t.tile;
+          if (x0 > bb.max.x || x0 + t.tile < bb.min.x || z0 > bb.max.z || z0 + t.tile < bb.min.z) continue;
+          if (tile && g) {
+            g.remove(tile.mesh);
+            tile.mesh.geometry.dispose();
+          }
+          tiles.current.delete(key);
+        }
+      }
+      R.cur = null;
+    }
+  });
 
   useFrame(({ camera, clock }, dt) => {
     const g = group.current;

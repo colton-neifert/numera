@@ -85,6 +85,8 @@ test("look pass 3: cliffs use the layered strata rock (moss on tops only) and bo
   assert.equal((r.match(/\+ ROCK_BODY\)/g) ?? []).length, 2, "both rock materials");
   assert.match(r, /float top = smoothstep\(0\.74, 0\.92, vRockN\.y\)/);
   assert.ok(!/float damp = /.test(r), "no face moss smudges");
+  // look pass 3g: the only wet/moss below the tops is anchored to the real ground height (cliff feet), High only
+  assert.match(r, /float footWet = inP \* /);
   assert.match(read("src/game/world3d/ridges.tsx"), /<RidgeFootBoulders \/>/);
 });
 

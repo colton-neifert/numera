@@ -6,6 +6,7 @@ import { brookBedY, heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { pondDisc, waterMaterial } from "./lush/water";
+import { registerWaterRibbon } from "./lush/waterRuns";
 import { LushTree, treeMaterial } from "./lush/trees";
 import { LEAF, REG, crownMasses, curve, finish, leafCrown, newBuf, tube } from "./lush/treeKit";
 import { addBareDisc, seeded } from "./lush/grid";
@@ -398,6 +399,8 @@ function brookGeo() {
   }
   g.computeVertexNormals();
   g.computeBoundingSphere();
+  // Look pass 3g: register the surface so no grass grows through the brook or on its bank lip.
+  registerWaterRibbon("giantBrook", pos.array, g.index!.array, 270, 0, 50);
   brook = g;
   return g;
 }

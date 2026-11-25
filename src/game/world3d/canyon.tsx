@@ -7,6 +7,7 @@ import { fieldHeight, heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { waterMaterial } from "./lush/water";
+import { registerWaterRibbon } from "./lush/waterRuns";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -159,7 +160,12 @@ function Bridge() {
 }
 
 function River() {
-  const strips = useMemo(() => [waterStrip(-250, -20, RIVER_Z, 4.2), waterStrip(20, 175, RIVER_Z, 3.6)], []);
+  const strips = useMemo(() => {
+    const l = [waterStrip(-250, -20, RIVER_Z, 4.2), waterStrip(20, 175, RIVER_Z, 3.6)];
+    // Look pass 3g: no grass through the canyon river or on its banks.
+    l.forEach((s, i) => s.g.index && registerWaterRibbon(`canyonRiver${i}`, s.g.getAttribute("position").array, s.g.index.array, s.x, 0, s.z));
+    return l;
+  }, []);
   return (
     <group>
       {strips.map((s, i) => (

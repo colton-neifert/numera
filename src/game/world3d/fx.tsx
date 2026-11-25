@@ -6,6 +6,7 @@ import { live } from "./live";
 import { VX, VZ } from "./village";
 import { sfx } from "../audio";
 import { LushWaterClock } from "./lush/water";
+import { RockFootClock } from "./lush/rockFoot";
 import { atmo } from "./lush/atmo";
 import { WaterFxPools, HeroWaterFx } from "./waterFx";
 import { AmbientLife } from "./ambientLife";
@@ -16,6 +17,7 @@ export function WorldPolish({ worldId: _worldId }: { worldId: string }) {
     <group>
       <LushWaterClock />
       {hi ? <GroundCracks /> : null}
+      {hi ? <RockFootClock /> : null}
       <DustPuffs />
       <WaterRipples />
       <WaterFxPools />

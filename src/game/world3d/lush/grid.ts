@@ -101,6 +101,12 @@ export function landMul(x: number, z: number, out: [number, number, number]) {
 
 let bare: { x: number; z: number; hx: number; hz: number }[] | null = null;
 /** Footprints registered by the scene (houses etc.) where nothing grows. */
+/**
+ * Look pass 3g: 1 m cells where a cliff / boulder surface runs within a few cm..0.8 m of the ground (filled by the
+ * grass field from the rock meshes in the scene). Blades there poked out through the rock as a pale green fringe.
+ */
+export const rockOcc = new Set<string>();
+const BANK: [number, number][] = [[0.75, 0], [-0.75, 0], [0, 0.75], [0, -0.75]];
 /** Look pass 3f: small round no-grass spots (little ponds drawn by their own scene files). */
 const bareDiscs: { x: number; z: number; r: number }[] = [];
 export function addBareDisc(x: number, z: number, r: number) {
@@ -217,8 +223,17 @@ export function grassBlock(x: number, z: number) {
   // Run 93: no blade standing in a drawn river (its root would be under the surface).
   const ws = waterSurfaceAt(x, z);
   if (ws != null && ws > sampleH(x, z) - 0.02) return 0;
+  // Look pass 3g: and none on the bank lip either (blades rooted just above the surface leaned out over the water).
+  {
+    const gh = sampleH(x, z) - 0.45;
+    for (const [dx, dz] of BANK) {
+      const w = waterSurfaceAt(x + dx, z + dz);
+      if (w != null && w > gh) return 0;
+    }
+  }
   if (bare) for (const b of bare) if (Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz) return 0;
   for (const d of bareDiscs) if ((x - d.x) ** 2 + (z - d.z) ** 2 < d.r * d.r) return 0;
+  if (rockOcc.size && rockOcc.has(`${Math.floor(x)},${Math.floor(z)}`)) return 0;
   // Run 222: fully exclude grass/flowers from Pip's hideout footprint.
   if (hideoutFootprint(x, z)) return 0;
   const B = rocksNear(x, z);
