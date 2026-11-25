@@ -20,6 +20,11 @@ import { HookModel } from "./hookshot";
 import { ShinySword, NightfallSword } from "./treasureModels";
 import { HeroCrown } from "./lakeTreasureArt";
 import { GroundBlob } from "./mats";
+import { HeroProposalRig } from "./people/heroProposal";
+
+/** Run 293c: CharLab-only switch for the new hero proposal on the live rig (never in the game). */
+const NEW_HERO =
+  typeof window !== "undefined" && window.location.pathname.startsWith("/charlab") && new URLSearchParams(window.location.search).get("newhero") === "1";
 
 /** Smooth skinned cartoon adventurer. Continuous limbs via armature; bones driven by Humanoid anchors. */
 type GroupRef = RefObject<THREE.Group | null>;
@@ -208,7 +213,14 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
         </group>
         <group ref={refs.bodyLift} position={[0, 0.04, 0]}>
           {/* Continuous skinned body; armature driven by the anchors below. */}
-          <primitive object={skinnedRoot} />
+          <primitive object={skinnedRoot} visible={!NEW_HERO} />
+          {/* Run 293c NEW_HERO_RIG (CharLab ?newhero=1 only): Payton's new hero riding these same anchors. */}
+          {NEW_HERO ? (
+            // Undo the GLB-only lifts (bodyLift 0.04 here, actors HERO_STAND_LIFT 0.165 outside this 1.1 root): his soles are at 0.
+            <group position={[0, -0.04 - 0.165 / 1.1, 0]}>
+              <HeroProposalRig refs={refs} />
+            </group>
+          ) : null}
           {footMounts.map((f) => (
             <Fragment key={f.key}>
               {createPortal(

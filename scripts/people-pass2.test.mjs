@@ -61,9 +61,15 @@ test("the sculpted hero proposal is CharLab only", () => {
   const c = read("src/game/screens/CharLab.tsx");
   assert.match(c, /key: "heropro"/);
   assert.match(c, /who === "heroproduo"/);
-  for (const f of ["src/game/world3d/actors.tsx", "src/game/world3d/WorldCanvas.tsx", "src/game/world3d/AuthoredHero.tsx"]) {
+  for (const f of ["src/game/world3d/actors.tsx", "src/game/world3d/WorldCanvas.tsx"]) {
     assert.doesNotMatch(read(f), /HeroProposal/);
   }
+  // Run 293c: AuthoredHero may mount the rigged proposal only behind the CharLab ?newhero=1 switch.
+  const ah = read("src/game/world3d/AuthoredHero.tsx");
+  assert.match(ah, /const NEW_HERO =[^;]*pathname\.startsWith\("\/charlab"\)[^;]*get\("newhero"\) === "1"/);
+  assert.equal((ah.match(/<HeroProposalRig /g) || []).length, 1);
+  assert.match(ah, /\{NEW_HERO \? \([^]*<HeroProposalRig refs=\{refs\} \/>[^]*\) : null\}/);
+  assert.match(ah, /<primitive object=\{skinnedRoot\} visible=\{!NEW_HERO\} \/>/);
 });
 
 test("no lizard-guard story card while enemies are off", () => {

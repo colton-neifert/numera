@@ -558,7 +558,7 @@ function bodyGeos(straight = false) {
       return base * (1 + folds);
     };
     // Run 293c: two pieces so the knee can bend when rigged: hip to just past the knee, and the knee to the boot.
-    const trousers = sweep([hip.clone().add(V(0, 0.04, 0)), hip, hip.clone().lerp(knee, 0.5), knee, knee.clone().lerp(ank, 0.07)], (t, th) => tr(t * 0.56, th), { segs: 20, n: 16, capStart: true, capEnd: true, up: V(0, 0, 1) });
+    const trousers = sweep([hip.clone().add(V(0, 0.04, 0)), hip, hip.clone().lerp(knee, 0.5), knee, knee.clone().lerp(ank, 0.07)], (t, th) => tr(t * 0.56, th) * (1 - 0.14 * sm(0.8, 1, t)) /* tucks into the lower leg: no knee-pad lip when it bends */, { segs: 20, n: 16, capStart: true, capEnd: true, up: V(0, 0, 1) });
     const trousersLo = sweep([knee.clone().lerp(hip, 0.06), knee, knee.clone().lerp(ank, 0.5), ank], (t, th) => tr(0.47 + t * 0.53, th) * (1 - 0.04 * (1 - t)), { segs: 18, n: 16, capStart: true, up: V(0, 0, 1) });
     const shaft = lath([[0.05, 0.36], [0.049, 0.3], [0.046, 0.2], [0.048, 0.1], [0.05, 0.05], [0.001, 0.04]], 18, { ripple: (th, y) => 0.0025 * Math.sin(th * 5 + y * 40) * sm(0.32, 0.18, y) });
     shaft.translate(ank.x, 0, ank.z);
