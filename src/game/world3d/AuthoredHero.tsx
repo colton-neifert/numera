@@ -22,9 +22,8 @@ import { HeroCrown } from "./lakeTreasureArt";
 import { GroundBlob } from "./mats";
 import { HeroProposalRig } from "./people/heroProposal";
 
-/** Run 293c: CharLab-only switch for the new hero proposal on the live rig (never in the game). */
-const NEW_HERO =
-  typeof window !== "undefined" && window.location.pathname.startsWith("/charlab") && new URLSearchParams(window.location.search).get("newhero") === "1";
+/** Payton approved the new hero as the default (2026-11-25). ?oldhero=1 shows the previous skinned mesh. */
+const NEW_HERO = typeof window === "undefined" || new URLSearchParams(window.location.search).get("oldhero") !== "1";
 
 /** Smooth skinned cartoon adventurer. Continuous limbs via armature; bones driven by Humanoid anchors. */
 type GroupRef = RefObject<THREE.Group | null>;
@@ -205,7 +204,7 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
     apply();
   }, [rig, skinnedMeshes, skinnedRoot, refs]);
 
-  // Run 293c: the gear the new hero carries on his own joints (CharLab ?newhero=1 only).
+  // The gear the new hero carries on his own joints.
   const heroGear = useMemo(() => ({ hand: refs.rHand, blade: refs.blade, shieldUp: legacy.shieldUp, shield: legacy.shield, sheath: legacy.sheath }), [refs, legacy]);
   return (
     <group ref={refs.standLift}>
@@ -216,7 +215,7 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
         <group ref={refs.bodyLift} position={[0, 0.04, 0]}>
           {/* Continuous skinned body; armature driven by the anchors below. */}
           <primitive object={skinnedRoot} visible={!NEW_HERO} />
-          {/* Run 293c NEW_HERO_RIG (CharLab ?newhero=1 only): Payton's new hero riding these same anchors. */}
+          {/* Payton's new hero riding these same anchors. ?oldhero=1 restores the previous skinned mesh. */}
           {NEW_HERO ? (
             <HeroProposalRig refs={refs} gear={heroGear} />
           ) : null}

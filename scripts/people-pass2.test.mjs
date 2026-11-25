@@ -1,5 +1,6 @@
 // Run 292 PEOPLE_PASS2 (Payton: painterly-real villagers): soft eyes, soft skin, sculpted hair, real hands,
-// cloth folds; a sculpted hero proposal that stays in CharLab; no lizard-guard story card while enemies are off.
+// cloth folds; the sculpted new hero is the default in the game (?oldhero=1 restores the previous mesh);
+// no lizard-guard story card while enemies are off.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -56,7 +57,7 @@ test("villagers have fingered hands and folded cloth", () => {
   assert.match(h, /geometry=\{thickPanelGeo\(rTop/);
 });
 
-test("the sculpted hero proposal is CharLab only", () => {
+test("the new hero is the default, with ?oldhero=1 to see the previous mesh", () => {
   assert.ok(existsSync(new URL("../src/game/world3d/people/heroProposal.tsx", import.meta.url)));
   const c = read("src/game/screens/CharLab.tsx");
   assert.match(c, /key: "heropro"/);
@@ -64,9 +65,9 @@ test("the sculpted hero proposal is CharLab only", () => {
   for (const f of ["src/game/world3d/actors.tsx", "src/game/world3d/WorldCanvas.tsx"]) {
     assert.doesNotMatch(read(f), /HeroProposal/);
   }
-  // Run 293c: AuthoredHero may mount the rigged proposal only behind the CharLab ?newhero=1 switch.
+  // Payton approved the new hero as the default (2026-11-25). ?oldhero=1 shows the previous skinned mesh.
   const ah = read("src/game/world3d/AuthoredHero.tsx");
-  assert.match(ah, /const NEW_HERO =[^;]*pathname\.startsWith\("\/charlab"\)[^;]*get\("newhero"\) === "1"/);
+  assert.match(ah, /const NEW_HERO = typeof window === "undefined" || new URLSearchParams\(window.location.search\).get\("oldhero"\) !== "1"/);
   assert.equal((ah.match(/<HeroProposalRig /g) || []).length, 1);
   assert.match(ah, /\{NEW_HERO \? \([^]*<HeroProposalRig refs=\{refs\} gear=\{heroGear\} \/>[^]*\) : null\}/);
   assert.match(ah, /<primitive object=\{skinnedRoot\} visible=\{!NEW_HERO\} \/>/);

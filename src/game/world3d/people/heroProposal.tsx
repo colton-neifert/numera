@@ -7,7 +7,7 @@ import { solveTwoBone } from "../heavySword";
 import { live } from "../live";
 
 /**
- * Run 292 HERO_PROPOSAL (Payton: painterly-real, CharLab only, NOT in the game): a teen adventurer sculpted from
+ * Run 292 HERO_PROPOSAL (Payton: painterly-real; now the default in-game hero): a teen adventurer sculpted from
  * scratch, not on the villager rig. Natural proportions (~7 heads), a sculpted head with the nose, brow, cheeks,
  * lips and chin in the mesh itself, eyes traced from hero-face.png as a painted decal, sculpted swept hair, real
  * hands, a layered tunic over a cream shirt, belt with buckle and pouch, shoulder strap, bracers, trousers and
@@ -1113,7 +1113,7 @@ const _fc = V(0, 0, 0);
 const FIST_C = V(0, -0.065, -0.018);
 
 /**
- * Run 293c NEW_HERO_RIG (CharLab only, ?newhero=1): the new hero's parts ride the live hero's joints. Each part sits
+ * Run 293c NEW_HERO_RIG (default in-game hero; ?oldhero=1 restores the previous mesh): the new hero's parts ride the live hero's joints. Each part sits
  * in its own joint group at the proposal's pivot (shoulder, elbow, wrist, hip, knee, ankle, neck, waist) and copies
  * that joint's local rotation from the live rig every frame, so every existing animation (idle, walk, run, sprint,
  * sword) drives him without any change to the animation code. Positions stay the proposal's own (his proportions).
