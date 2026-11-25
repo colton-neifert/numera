@@ -12,16 +12,19 @@ export function flowerHeadGeo() {
   if (head) return head;
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 5; i++) {
-    const p = new THREE.CircleGeometry(0.06, 7);
-    p.scale(0.62, 1, 1);
-    // cup the petal: lift the tip
+    const p = new THREE.CircleGeometry(0.055, 12);
+    p.scale(0.6, 1, 1);
+    // cup the petal and stand it up in a bowl so it does not read as a flat paper pinwheel
     const a = p.attributes.position as THREE.BufferAttribute;
-    for (let k = 0; k < a.count; k++) a.setZ(k, a.getZ(k) + a.getY(k) * a.getY(k) * 6);
-    p.translate(0, 0.055, 0);
-    p.rotateX(-Math.PI / 2 + 0.5);
+    for (let k = 0; k < a.count; k++) a.setZ(k, a.getZ(k) + a.getY(k) * a.getY(k) * 11);
+    p.translate(0, 0.048, 0);
+    p.rotateX(-Math.PI / 2 + 0.78);
     p.rotateY((i / 5) * Math.PI * 2);
     parts.push(p.toNonIndexed());
   }
+  const mid = new THREE.CylinderGeometry(0.012, 0.022, 0.016, 8);
+  mid.translate(0, 0.012, 0);
+  parts.push(mid.toNonIndexed());
   head = mergeGeometries(parts)!;
   head.computeVertexNormals();
   parts.forEach((g) => g.dispose());

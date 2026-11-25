@@ -25,6 +25,7 @@ import { sampleH } from "./lush/grid";
 import { hideoutFootprint } from "./pipHideout";
 
 const HEAD = flowerHeadGeo();
+const HEART = new THREE.CylinderGeometry(0.014, 0.024, 0.014, 8);
 const STEM = (() => {
   // Run 211: thinner, slightly taller stems so close-ups are not chunky dark sticks.
   const g = new THREE.CylinderGeometry(0.007, 0.011, 0.16, 5, 1, true).translate(0, 0.08, 0);
@@ -64,6 +65,7 @@ function useFlowerLists() {
     const rnd = seeded(210);
     const heads: Inst[] = [];
     const stems: Inst[] = [];
+    const hearts: Inst[] = [];
     const large: [number, number][] = [];
     const mid: [number, number][] = [];
     const place = (list: [number, number][], x: number, z: number, gap: number) => {
@@ -91,11 +93,12 @@ function useFlowerLists() {
         const z = cz + Math.sin(a) * r;
         if (!canPlant(x, z)) continue;
         const y = heightAt(x, z);
-        const s = 1.7 + rnd() * 1.15;
+        const s = 1.2 + rnd() * 0.7;
         const ry = rnd() * 6;
         const c = rnd() < 0.5 ? pal : rnd() < 0.75 ? pal2 : pal3;
         stems.push({ x, y: y - 0.01, z, sx: 0.7 + rnd() * 0.25, sy: s * (1.05 + rnd() * 0.25), sz: 0.7 + rnd() * 0.25, ry, c: "#4a8a38" });
         heads.push({ x, y: y + 0.16 * s, z, sx: s, sy: s, sz: s, ry, c });
+        hearts.push({ x, y: y + 0.175 * s, z, sx: s * 0.45, sy: s * 0.35, sz: s * 0.45, ry, c: "#e8b830" });
       }
     };
     for (const [cx, cz] of large) plant(cx, cz, 10 + rnd() * 7, 110 + Math.floor(rnd() * 70));
@@ -106,13 +109,14 @@ function useFlowerLists() {
       const z = -210 + rnd() * 340;
       if (!canPlant(x, z)) continue;
       const y = heightAt(x, z);
-      const s = 1.4 + rnd() * 0.7;
+      const s = 1.05 + rnd() * 0.45;
       const c = BLOOM_COLORS[Math.floor(rnd() * BLOOM_COLORS.length)]!;
       const ry = rnd() * 6;
       stems.push({ x, y: y - 0.01, z, sx: 0.65, sy: s * 1.05, sz: 0.65, ry, c: "#4a8a38" });
       heads.push({ x, y: y + 0.16 * s, z, sx: s, sy: s, sz: s, ry, c });
+      hearts.push({ x, y: y + 0.175 * s, z, sx: s * 0.45, sy: s * 0.35, sz: s * 0.45, ry, c: "#e8b830" });
     }
-    return { heads, stems };
+    return { heads, stems, hearts };
   }, []);
 }
 
@@ -122,6 +126,7 @@ export function FieldFlowers() {
     <group name="fieldFlowers">
       <Instanced geo={STEM} list={lay.stems} color="#4a8a38" />
       <Instanced geo={HEAD} list={lay.heads} color="#ffffff" />
+      <Instanced geo={HEART} list={lay.hearts} color="#e8b830" />
     </group>
   );
 }
