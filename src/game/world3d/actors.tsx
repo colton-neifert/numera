@@ -65,6 +65,7 @@ import { npcSolidAt } from "./npcSolid";
 import { GroundBlob, lamb as matLamb } from "./mats";
 import { swingCurve } from "./swingCurve";
 import { heavyPose, solveTwoBone } from "./heavySword";
+import { freshVary, idleEnv, stepVary } from "./heroVary";
 /** Run 294 HEAVY_SWORD scratch: the left-hand grip point and the left elbow's pole (out, down and back). */
 const HEAVY_GRIP = new THREE.Vector3();
 const HEAVY_POLE = new THREE.Vector3(-0.8, -0.5, 0.35);
@@ -1373,6 +1374,8 @@ export function Humanoid({
   /** Run 294 SPRINT / WINDED blends (0..1), eased so the lean and the puffing come and go smoothly. */
   const dashW = useRef(0);
   const windW = useRef(0);
+  /** Run 294 ALIVE_MOTION: per-step / per-jump / idle-gesture variation (heroVary.ts). */
+  const vary = useRef(freshVary());
   const poseFrame = (dt: number) => {
     if (!root.current) return;
     // Run 177 BACKFLIP_REAL: the ankles are only tilted by the backflip block below; level them every other frame.
@@ -1596,13 +1599,19 @@ export function Humanoid({
     const mover = hero ? heroMove() : walk ? npcV : 0;
     // Run 148 NPC_GAIT: per-villager walk (from their idle seed): a quick short-stepper, a slow long-strider,
     // a bouncy one, a stiff-armed one. Cadence and stride trade off so the feet still cover the same ground.
+    if (hero) {
+      const standing = !walk && !act && !swing && live.grounded && !live.mounted && !live.talking && !live.charging && !live.spinning && Math.abs(live.speed) < 0.1 && !live.swim && !live.climbing && !live.crouch && !live.shieldUp && !live.sit && !live.ocarina && !live.winded;
+      stepVary(vary.current, dt, phase.current, walk && mover > 0.4, live.grounded, standing, live.landSquash);
+      if (typeof window !== "undefined") (window as unknown as { __heroVary?: unknown }).__heroVary = vary.current; // QA
+    }
+    const hv = vary.current;
     const gv = hero ? 0.5 : Math.min(1, Math.max(0, (seed.tempo - 0.85) / 0.3));
     const ga = hero ? 0.5 : (seed.phase * 0.37) % 1;
     const gb = hero ? 0.5 : (seed.phase * 1.73) % 1;
     const gCad = hero ? 1 : 0.88 + gv * 0.24;
-    const gStride = hero ? 1 : 1 / gCad;
-    const gArm = hero ? 1 : 0.7 + ga * 0.6;
-    const gBob = hero ? 1 : 1.3 + gb * 0.9;
+    const gStride = hero ? hv.stride : 1 / gCad; // Run 294 ALIVE_MOTION: the hero's stride, arm swing and bounce vary step to step
+    const gArm = hero ? hv.arm : 0.7 + ga * 0.6;
+    const gBob = hero ? hv.bob : 1.3 + gb * 0.9;
     const cadence = riding
       ? 10.8
       : scared
@@ -2950,6 +2959,25 @@ export function Humanoid({
       root.current.rotation.x = up ? -0.16 : 0.2;
       root.current.rotation.z = 0;
       root.current.position.y = hopY.current;
+      // Run 294 ALIVE_MOTION: each jump picks an air pose (mirrored at random): 0 balance arms (above), 1 one arm
+      // reaching forward and up, the other swung back, 2 a compact tuck with the arms in front.
+      const jv = vary.current;
+      if (jv.jumpPose === 1) {
+        const fwd = jv.jumpSide > 0 ? rArm.current : lArm.current;
+        const back = jv.jumpSide > 0 ? lArm.current : rArm.current;
+        if (fwd) fwd.rotation.set(up ? 2.2 : 1.7, 0, (jv.jumpSide > 0 ? 1 : -1) * 0.35);
+        if (back) back.rotation.set(-0.55, 0, (jv.jumpSide > 0 ? -1 : 1) * 0.55);
+        root.current.rotation.z = jv.jumpSide * 0.06;
+      } else if (jv.jumpPose === 2) {
+        setArms(0.95, 0.15, 0.3, 0.95, -0.15, -0.3);
+        if (lFore.current) lFore.current.rotation.set(1.15, 0, 0.06);
+        if (rFore.current) rFore.current.rotation.set(1.15, 0, -0.06);
+        if (up) {
+          const hi = jv.jumpSide > 0 ? lLeg.current : rLeg.current;
+          if (hi) hi.rotation.x += 0.25;
+        }
+        root.current.rotation.x += up ? -0.08 : 0;
+      }
       return;
     }
 
@@ -3044,7 +3072,7 @@ export function Humanoid({
     const stride = walk ? (kid ? 0.4 : 0.55) * (sprinting ? 1.55 : running ? 1.28 : 1) * gStride : 0;
     const kneeLift = walk ? (sprinting ? 1.05 : running ? 0.78 : kid ? 0.58 : 0.66) + surfKnee : 0;
     const step = Math.cos(phase.current);
-    const land = hero ? live.landSquash : 0;
+    const land = hero ? live.landSquash * vary.current.landK : 0; // Run 294: each landing a little deeper or lighter
     // Run 105 (audit): the landing squash dropped the body 8 cm and only bent the shins back (toes down), so the
     // boots went 11.6 cm into the ground on touchdown (walking landings too, with no bend at all). Now the knees
     // come forward (thighs +0.3, shins -0.6), and the body drops only the 3 cm the bend makes room for (none while
@@ -3270,6 +3298,48 @@ export function Humanoid({
         if (lLeg.current) lLeg.current.rotation.x *= 1 + 0.18 * d;
         if (rLeg.current) rLeg.current.rotation.x *= 1 + 0.18 * d;
         root.current.position.y -= 0.025 * d;
+      }
+      // Run 294 ALIVE_MOTION: the walk's lean drifts a touch step to step; standing, the idle gestures.
+      if (walk && ok) root.current.rotation.x -= vary.current.lean;
+      const ie = ok && !walk ? idleEnv(vary.current) : 0;
+      if (ie > 0.001 && vary.current.idle) {
+        const sd = vary.current.idleSide;
+        const it = vary.current.idleT;
+        const kind = vary.current.idle;
+        if (kind === "glance") {
+          if (head.current) head.current.rotation.y += sd * 0.7 * ie;
+          if (torso.current) torso.current.rotation.y += sd * 0.28 * ie;
+          root.current.rotation.y += sd * 0.08 * ie;
+        } else if (kind === "shift") {
+          const bent = sd > 0 ? lLeg.current : rLeg.current;
+          const bentShin = sd > 0 ? lShin.current : rShin.current;
+          if (bent) bent.rotation.x += 0.14 * ie;
+          if (bentShin) bentShin.rotation.x -= 0.3 * ie;
+          root.current.rotation.z += -sd * 0.05 * ie;
+          if (torso.current) torso.current.rotation.z += sd * 0.06 * ie;
+          root.current.position.y -= 0.015 * ie;
+        } else if (kind === "shoulders") {
+          const roll = Math.sin((it / 1.6) * Math.PI * 2);
+          if (torso.current) torso.current.rotation.x += roll * 0.07 * ie;
+          if (lArm.current) lArm.current.rotation.z -= (0.1 + roll * 0.06) * ie;
+          if (rArm.current) rArm.current.rotation.z += (0.1 + roll * 0.06) * ie;
+          if (head.current) head.current.rotation.x -= 0.1 * ie;
+        } else if (kind === "scuff") {
+          const leg = sd > 0 ? lLeg.current : rLeg.current;
+          const shin = sd > 0 ? lShin.current : rShin.current;
+          if (head.current) head.current.rotation.x += 0.35 * ie;
+          if (torso.current) torso.current.rotation.x -= 0.06 * ie;
+          if (leg) leg.rotation.x += (0.12 + Math.sin(it * 7) * 0.18) * ie;
+          if (shin) shin.rotation.x -= 0.18 * ie;
+        } else {
+          // breath: a big slow breath in and out (chest lifts, shoulders open, chin up a little)
+          const b = Math.sin(Math.min(1, it / 2) * Math.PI);
+          if (torso.current) torso.current.rotation.x += 0.06 * b * ie;
+          if (lArm.current) lArm.current.rotation.z -= 0.08 * b * ie;
+          if (rArm.current) rArm.current.rotation.z += 0.08 * b * ie;
+          if (head.current) head.current.rotation.x -= 0.1 * b * ie;
+          root.current.position.y += 0.01 * b * ie;
+        }
       }
       const w = windW.current;
       if (w > 0.01) {
