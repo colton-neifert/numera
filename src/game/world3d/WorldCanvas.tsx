@@ -40,6 +40,7 @@ import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
 import { fireHook, tickHook, HookFx, HookPosts } from "./hookshot";
 import { flightAt, landBalloon, tickBalloonHome } from "./balloonFlight";
+import { daddyHoverY } from "./bigDaddy";
 import { chartPose } from "./balloonChart";
 import { STYLE_ATMOS } from "./dungeonStyles";
 import { memo, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
@@ -782,6 +783,7 @@ const GRAV = 48;
 const JUMP = 8.8;
 const HORSE_WALK = 12;
 const HORSE_RUN = 22;
+let daddyWasOn = false;
 const BOMB_WIND = 0.34;
 
 /** A warp/spawn target is only usable with finite numbers (a stray undefined became NaN everywhere: camera, audio). */
@@ -3123,6 +3125,7 @@ function Player({
       live.dismountT > 0;
     // A hop never survives a freeze (math fight, door, cutscene): it would hang mid-air with its clock stopped.
     if (freeze && live.hop) live.hop = null;
+    if (live.house && live.bigDaddy) live.bigDaddy = false;
     if (!paused && !live.paused) stepMount(dt);
     if (live.talking && live.talkNpc) {
       const who = live.npcPos[live.talkNpc];
@@ -3146,6 +3149,7 @@ function Player({
       if (live.mountCool > 0) live.mountCool = Math.max(0, live.mountCool - dt);
       if (
         !live.mounted &&
+        !live.bigDaddy &&
         live.mountT <= 0 &&
         live.mountCool <= 0 &&
         live.nearHorse &&
@@ -3365,7 +3369,7 @@ function Player({
       // Run 158 PACE (Payton: "always going too fast"): about 30% slower on foot, OoT-like. Was walk 6.4 / run 16.5.
       const walkCap = sneaking ? 2.6 : 4.6;
       const chargeCrawl = live.charging && !live.mounted; // Run 150: sword held back = a very slow walk
-      const runCap = (live.mounted ? 20 : 11.5 * runScale(live.blade, live.holding)) * (live.cheatFast ? 3.4 : 1) * glide;
+      const runCap = (live.bigDaddy ? 11.5 * 5 : live.mounted ? 20 : 11.5 * runScale(live.blade, live.holding)) * (live.cheatFast ? 3.4 : 1) * glide;
       let speedMag = 0;
       if (stickPush > 0.1) {
         if (stickPush < 0.45) speedMag = walkCap * ((stickPush - 0.1) / 0.35);
@@ -3377,7 +3381,7 @@ function Player({
       // stamina wheel. Empty = winded: a slow plod until the wheel has filled back up.
       {
         const wantSprint =
-          !freeze && isSprintHeld() && !live.mounted && !live.swim && !sneaking && !chargeCrawl && !live.shieldUp && !wading && !live.climbing && !live.balloonRide && !live.lock && !live.gliding && stickPush > 0.45;
+          !freeze && isSprintHeld() && !live.mounted && !live.bigDaddy && !live.swim && !sneaking && !chargeCrawl && !live.shieldUp && !wading && !live.climbing && !live.balloonRide && !live.lock && !live.gliding && stickPush > 0.45;
         const stamMul = tickHeroStamina(dt, wantSprint, !live.mounted && stickPush > 0.1 && Math.abs(live.speed) > 1);
         if (!live.mounted) {
           if (live.winded) speedMag = Math.min(speedMag, walkCap * 0.9);
@@ -3928,7 +3932,7 @@ function Player({
       } else if (!freeze && onSledHill() && !live.sled && live.shieldUp && !live.mounted && !live.hop && peekJump() && trySledJump(live.speed) && consumeJump()) {
         // Run 158 b35: on Sled Hill, shield out + running downhill + jump drops him onto the shield anywhere.
         live.jumpStretch = 1;
-      } else if (!freeze && !live.balloonRide && !live.zipping && !live.crouch && !live.hop && consumeJump() && (live.grounded || coyote.current > 0) && !live.mounted && !live.swim && live.pigRide <= 0) {
+      } else if (!freeze && !live.balloonRide && !live.zipping && !live.crouch && !live.hop && consumeJump() && (live.grounded || coyote.current > 0) && !live.mounted && !live.bigDaddy && !live.swim && live.pigRide <= 0) {
         vy.current = JUMP * ((live.potionJumpUntil ?? 0) > performance.now() ? 1.5 : 1);
         live.grounded = false;
         coyote.current = 0;
@@ -4026,6 +4030,19 @@ function Player({
           live.springPop = 0;
           live.grounded = false;
           live.y = ground + 0.35;
+        } else if (live.bigDaddy && !live.house) {
+          const groundY = Number.isFinite(heightAt(live.x, live.z)) ? heightAt(live.x, live.z) : lastGood.current.y;
+          live.y = daddyHoverY(groundY, live.playT);
+          vy.current = 0;
+          live.grounded = true;
+          live.gliding = false;
+          if (live.hop) live.hop = null;
+        } else if (daddyWasOn && !live.bigDaddy) {
+          const groundY = Number.isFinite(heightAt(live.x, live.z)) ? heightAt(live.x, live.z) : lastGood.current.y;
+          live.y = groundY;
+          vy.current = 0;
+          live.grounded = true;
+          live.gliding = false;
         } else if (live.cheatFly && !live.house && !live.balloonRide) {
           if (isJumpHeld()) live.y += 9.5 * dt;
           vy.current = 0;
@@ -4214,6 +4231,7 @@ function Player({
         }
       }
       live.airVy = vy.current;
+      daddyWasOn = live.bigDaddy;
       live.jumpStretch = Math.max(0, live.jumpStretch - dt * 4);
       live.landSquash = live.grounded ? Math.max(0, live.landSquash - dt * 5) : 0;
     }
@@ -4648,6 +4666,7 @@ function Player({
         live.nearHorse &&
         useGame.getState().hasHorse &&
         !live.mounted &&
+        !live.bigDaddy &&
         live.mountT <= 0 &&
         live.mountCool <= 0 &&
         live.horseFlee < 0.08 &&
@@ -4720,7 +4739,7 @@ function Player({
           const f = mouthFront(own, 4.5);
           beginRoomWarp("meadow", f.x, f.z, fieldActors(worldId).gate);
         } else beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, fieldActors(worldId).gate);
-      } else if (live.nearHorse && g.hasHorse && !live.mounted && live.mountT <= 0 && Math.abs(live.speed) < 7 && live.horseFlee < 0.08) {
+      } else if (live.nearHorse && g.hasHorse && !live.mounted && !live.bigDaddy && live.mountT <= 0 && Math.abs(live.speed) < 7 && live.horseFlee < 0.08) {
         live.mountT = 0.01;
         live.speed = 0;
         sfx.neigh();
@@ -4897,7 +4916,7 @@ function Player({
     // Steps follow the distance actually covered: pushing into a wall no longer plays footsteps on the spot,
     // and riding leaves the hoofbeats to the horse instead of layering boot steps under them.
     // Run 177 ZTARGET_STRAFE: pure sidestep still plants boot steps (live.speed can be ~0 while locked).
-    if (!freeze && live.grounded && !live.climbing && !live.zipping && !live.mounted && live.groundSpeed > 0.7 && Math.max(Math.abs(live.speed), Math.abs(live.strafe)) > 0.7) {
+    if (!freeze && live.grounded && !live.climbing && !live.zipping && !live.mounted && !live.bigDaddy && live.groundSpeed > 0.7 && Math.max(Math.abs(live.speed), Math.abs(live.strafe)) > 0.7) {
       const spd = Math.min(Math.max(Math.abs(live.speed), Math.abs(live.strafe)), live.groundSpeed);
       // Steps land on the animation's own heel strikes (leg at full forward swing), not on a separate timer.
       // Brief ground-speed blips (bumping into a wall, a collision push-out) must not tick steps: need ~0.2 s of real motion.
@@ -5240,7 +5259,7 @@ function Player({
     // Run 109: on horseback 8.2 m left the rider ~1/6 of the frame at 1024x768; closer at a walk, opening a little at a gallop.
     // Run 176 OOT_FEEL: during an automatic ledge climb, pull in so arms/feet read from the gameplay camera.
     const ledgeCam = Boolean(live.ledge);
-    camDist.current += ((live.mounted ? 6.9 + Math.min(1, Math.abs(live.speed) / 14) * 0.9 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 + (worldId === "marsh" && live.bossTitle === "Giant Frog" ? 3.2 : 0) : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : ledgeCam ? 5.1 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * (ledgeCam ? 7.5 : 4.6)));
+    camDist.current += ((live.bigDaddy ? 7.4 : live.mounted ? 6.9 + Math.min(1, Math.abs(live.speed) / 14) * 0.9 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 + (worldId === "marsh" && live.bossTitle === "Giant Frog" ? 3.2 : 0) : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : ledgeCam ? 5.1 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * (ledgeCam ? 7.5 : 4.6)));
     // Run 124: at the castle gate the chase camera framed only ~12 m up, so the towers were cut off. Within ~20 m of
     // the drawbridge's outer end (KEEP_Z - MOAT_OUT, z 62), facing the castle, pull back a little, sit lower and aim higher: the castle reads huge.
     const gateW = worldId === "meadow" && !live.house && !live.dungeon && !live.zipping && !lockOn && !inCave && !wide
@@ -5250,15 +5269,15 @@ function Player({
     // Run 112: at 2.85 m straight behind, the rider hid the horse; higher and off the shoulder her head and back show.
     // Run 154 EXPLORE_CAM (brief 18): plain exploration on foot sits a little above and behind, tilted gently down,
     // with the hero in the lower middle of the frame (aim lifted and ahead of him). Special cameras are unchanged.
-    const explore = !live.mounted && !live.zipping && !live.house && !live.dungeon && !inCave && !wide && !lockOn && !live.swim;
+    const explore = !live.mounted && !live.bigDaddy && !live.zipping && !live.house && !live.dungeon && !inCave && !wide && !lockOn && !live.swim;
     exploreW.current += ((explore ? 1 : 0) - exploreW.current) * (1 - Math.exp(-dt * 3));
-    const height = exploreW.current * 0.95 + (live.mounted ? 3.7 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 3.05 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35);
+    const height = exploreW.current * 0.95 + (live.bigDaddy ? 3.15 : live.mounted ? 3.7 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 3.05 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35);
     const dist = live.zipping ? camDist.current : live.house === "yours" ? camDist.current : live.house ? 4.9 : camDist.current + gateTilt.current * 1.4;
     const lead = live.house || live.dungeon ? 0 : Math.min(2.2, Math.abs(live.speed) * 0.075);
     const desired = camDesired.current;
     // Run 177 RUN_FEEL: soft foot-plant camera bob while sprinting/running on foot (OoT chase cam bounce).
     const runBob =
-      !live.mounted && !live.zipping && !live.house && !live.rolling && !live.swim && live.grounded && live.groundSpeed > 5.2
+      !live.mounted && !live.bigDaddy && !live.zipping && !live.house && !live.rolling && !live.swim && live.grounded && live.groundSpeed > 5.2
         ? (1 - Math.abs(Math.cos(live.footPhase))) * Math.min(1, (live.groundSpeed - 5.2) / 6) * 0.085
         : 0;
     desired.set(live.x + fx * -dist + fx * lead, live.y + height - gateTilt.current * 0.55 + camPitch.current * 1.6 + (live.rolling ? 1.15 : 0) + runBob, live.z + fz * -dist + fz * lead);

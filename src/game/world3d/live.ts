@@ -45,6 +45,8 @@ export const live = {
   potionFastUntil: 0,
   potionJumpUntil: 0,
   cheatFly: false,
+  /** Run 308 BIG_DADDY: cross-legged hover; session only, not saved. */
+  bigDaddy: false,
   god: false,
   showCol: false,
   showCoords: false,

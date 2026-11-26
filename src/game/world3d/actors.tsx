@@ -1454,7 +1454,7 @@ export function Humanoid({
     // Run 148 HERO_SIT_STOW (Payton): seated, the sword goes back in its sheath and the hands are empty (it lay
     // across the lap through the hands and skirt).
     // Run 148 LESSON_STOW: through a song lesson the sword sits in its back sheath (it stayed in the fist at Bram's).
-    const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling || live.gripStow || live.sit || live.lesson || live.climbing || live.itemsAway)); // Run 148 CLIMB_STOW: both hands on the rungs, sword on the back
+    const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling || live.gripStow || live.sit || live.lesson || live.climbing || live.itemsAway || live.bigDaddy)); // Run 148 CLIMB_STOW: both hands on the rungs, sword on the back
     // Run 113: gripStow covers the grab pause between pull steps (pulling is false there; the blade flashed).
     if (blade.current) {
       blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && !chestPosing() && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
@@ -1489,7 +1489,7 @@ export function Humanoid({
     }
     // Run 98: every held item is stowed while the hands reach into a chest (the sword already was): the axe
     // showed in the fist and got waved about once the item card was dismissed (getItem cleared mid-reach).
-    const stow = Boolean(chestPosing() || live.sit || live.lesson || live.climbing || (hero && live.itemsAway && hold !== "pole")); // Run 149 ITEM_STOW // Run 148 HERO_SIT_STOW, LESSON_STOW
+    const stow = Boolean(chestPosing() || live.sit || live.lesson || live.climbing || live.bigDaddy || (hero && live.itemsAway && hold !== "pole")); // Run 149 ITEM_STOW // Run 148 HERO_SIT_STOW, LESSON_STOW
     if (axe.current) axe.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "axe";
     if (bow.current) bow.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bow";
     if (sling.current) sling.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "sling";
@@ -1645,7 +1645,7 @@ export function Humanoid({
       // to the stirrup and the step down stay on the ground instead of sinking 25 cm the moment the mount starts.
       const riding = live.mounted || live.mountT > 0 || live.dismountT > 0;
       const rideT = live.mounted ? 1 : live.dismountT > 0 ? 1 - Math.min(1, live.dismountT) : live.mountT > 0 ? Math.min(1, live.mountPose) : 0;
-      const offFoot = live.zipping || live.swim || live.climbing || live.passedOut || live.reviveT > 0 || live.sit || live.bed;
+      const offFoot = live.zipping || live.swim || live.climbing || live.passedOut || live.reviveT > 0 || live.sit || live.bed || live.bigDaddy;
       const want = offFoot ? 0 : HERO_STAND_LIFT * (1 - rideT);
       const sl = standLift.current.position;
       if (riding && !offFoot) sl.y = want;
@@ -1789,6 +1789,33 @@ export function Humanoid({
       // Run 106: the pull shifts the body back toward the stone (the controller keeps him a stride off its face).
       pullZ.current += ((live.pulling && live.grounded && !live.mounted ? PULL_REACH : 0) - pullZ.current) * (1 - Math.exp(-Math.min(dt, 0.05) * 10));
       root.current.position.z = pullZ.current;
+    }
+
+    if (hero && live.bigDaddy && !act) {
+      // Run 308 BIG_DADDY: criss-cross sit, legs tucked close, hands on the knees. No glow.
+      setArms(0.75, -0.08, 0.55, 0.75, 0.08, -0.55);
+      if (lFore.current) lFore.current.rotation.set(1.08, 0.18, 0.1);
+      if (rFore.current) rFore.current.rotation.set(1.08, -0.18, -0.1);
+      if (lHand.current) lHand.current.rotation.set(0.5, 0.15, 0.12);
+      if (rHand.current) rHand.current.rotation.set(0.5, -0.15, -0.12);
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.04, 0.45, 0.1);
+        lLeg.current.rotation.set(1.22, 0.82, 0.4);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.04, 0.45, 0.1);
+        rLeg.current.rotation.set(1.28, -0.7, -0.32);
+      }
+      if (lShin.current) lShin.current.rotation.x = -1.85;
+      if (rShin.current) rShin.current.rotation.x = -2.05;
+      if (torso.current) {
+        torso.current.position.y = 0.4;
+        torso.current.rotation.set(0.1, 0, 0);
+      }
+      if (head.current) head.current.rotation.set(0.06, 0, 0);
+      root.current.rotation.set(0.05, 0, 0);
+      root.current.position.y = 0.02;
+      return;
     }
 
     if (hero && (live.mounted || live.mountT > 0 || live.dismountT > 0) && !live.zipping && !act) {

@@ -4,6 +4,7 @@ import { PANTRY, PANTRY_IDS, heartsLabel, type PantryId } from "../pantry";
 import { sfx, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setTalkMix, getTalkMix, setAmbMix, getAmbMix, setMuted } from "../audio";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
+import { toggleBigDaddy } from "../world3d/bigDaddy";
 import { writeActive } from "../saves";
 import { SONGS, completeSong } from "../songs";
 import { ValeMap, HeartGain } from "./Hud";
@@ -687,6 +688,18 @@ export function Backpack({ onClose }: { onClose: () => void }) {
             <PipTrail />
           </div>
           <div className="flex gap-2">
+            <button
+              type="button"
+              data-testid="pack-big-daddy"
+              className="min-h-12 min-w-24 rounded-lg border-2 border-[#e8c547] bg-[#2a1a0a] px-3 text-sm font-semibold text-[#f6e6a8]"
+              onPointerDown={() => {
+                toggleBigDaddy();
+                sfx.select();
+                onClose();
+              }}
+            >
+              Big Daddy
+            </button>
             <button
               type="button"
               className="min-h-12 min-w-20 rounded-lg border-2 border-[#c9a227] bg-[#2a1e14] px-3 text-sm font-semibold text-[#e8d48a]"

@@ -38,6 +38,7 @@ import { startLesson } from "../songLesson"; // Run 148 SONG_LESSON
 import { SongStaff } from "../components/SongStaff"; // Run 148 SONG_LESSON
 import { speakLine, stopSpeech } from "../speech";
 import { live, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
+import { toggleBigDaddy } from "../world3d/bigDaddy";
 import { bazaarChoose, bazaarLeave, bazaarPick, bazaarStock } from "../world3d/castleYard";
 import { WareBoard, WareRow, WareSlot } from "../components/ShopBoard";
 import { KEEP_Z, MOAT_IN, POND, TREE_HOME, heightAt, SNOW_AT, VX, VZ, waterSoundAt } from "../world3d/field";
@@ -1705,6 +1706,9 @@ export function OverworldScreen() {
                       🐎 Call horse
                     </button>
                   ) : null}
+                  <button type="button" data-testid="menu-big-daddy" className="min-h-11 rounded-md border border-[#e8c547] bg-[#2a1a0a] px-3 text-left text-sm font-semibold text-[#f6e6a8]" onClick={() => { setPadMenu(false); toggleBigDaddy(); sfx.select(); }}>
+                    ★ Big Daddy
+                  </button>
                   <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); (window as unknown as { __openQuality?: () => void }).__openQuality?.(); }}>
                     ⚙️ Settings
                   </button>
