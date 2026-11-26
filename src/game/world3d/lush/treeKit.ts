@@ -11,7 +11,7 @@ export type Pal = { top?: THREE.Color; lit: THREE.Color; mid: THREE.Color; dark:
 const C = (h: string) => new THREE.Color(h);
 export const LEAF: Pal = { top: C("#c8de5a"), lit: C("#8fc23c"), mid: C("#559a2f"), dark: C("#2f662b"), deep: C("#1a452c") };
 export const LEAF_WARM: Pal = { top: C("#c9d65a"), lit: C("#97b83c"), mid: C("#5f8f2e"), dark: C("#345f2a"), deep: C("#1d4228") };
-export const PINE: Pal = { top: C("#7aa848"), lit: C("#4a8538"), mid: C("#2c6233"), dark: C("#1b4530"), deep: C("#0f2f28") };
+export const PINE: Pal = { top: C("#a6d05a"), lit: C("#6aa63e"), mid: C("#438a3a"), dark: C("#2b6a37"), deep: C("#1a4a34") };
 export const BIRCH_LEAF: Pal = { top: C("#dbe170"), lit: C("#afcd4e"), mid: C("#80a93b"), dark: C("#4f7a2c"), deep: C("#345a26") };
 export const BARK: Pal = { lit: C("#a07a52"), mid: C("#7a5a3a"), dark: C("#4f3926") };
 export const BARK_GREY: Pal = { lit: C("#9c907e"), mid: C("#75695a"), dark: C("#4c433a") };
@@ -512,7 +512,7 @@ export function pineGeo(seed: number, lite: boolean) {
   const tiers = lite ? 7 : 12;
   const Rb = 2.0 * (0.9 + rnd() * 0.2);
   const turn = rnd() * 6.28;
-  const look = (t: number, s: number) => (p: THREE.Vector3, n: THREE.Vector3) => shade(-0.55 + t * 0.75 + s * 0.35 + n.y * 0.25 + (rnd() - 0.5) * 0.1, PINE);
+  const look = (t: number, s: number) => (p: THREE.Vector3, n: THREE.Vector3) => shade(-0.2 + t * 0.7 + s * 0.35 + n.y * 0.3 + (rnd() - 0.5) * 0.1, PINE).multiplyScalar(1.3);
   for (let i = 0; i < tiers; i++) {
     const t = i / (tiers - 1);
     const y = h * (0.2 + 0.72 * t);
