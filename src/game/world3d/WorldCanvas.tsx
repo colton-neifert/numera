@@ -5579,6 +5579,7 @@ function Player({
       desired.x += (Math.random() - 0.5) * shake.current * 0.35;
       desired.y += (Math.random() - 0.5) * shake.current * 0.22;
     }
+    if (!live.shotCam) {
     if (boot.current && (live.house === "yours" || camSnapBack.on)) {
       camera.position.copy(desired);
       camSnapBack.on = false;
@@ -5587,6 +5588,7 @@ function Player({
       const camLerp = lockOn ? 10.2 : live.house ? 10.2 : wide || inCave ? 1.8 : 6.2;
       camera.position.lerp(desired, 1 - Math.exp(-dt * camLerp));
       boot.current = false;
+    }
     }
     if (worldId === "marsh" && live.dungeon) brineCamFinal(camera.position); // Run 177 BRINE_CAM
     // Run 148 CAM_MIN: running at the camera he could outrun its lag and stop 1.2 m from it; the lens itself keeps
@@ -5607,7 +5609,9 @@ function Player({
     }
     if (worldId === "meadow" && !live.house && !live.shotCam) { clampForestCam(camera); clampDeepCam(camera); clampWayCam(camera); } // Run 148 FOREST_POCKET: never out over the wall
     const calling = Boolean(live.horseCall && !live.mounted && live.horseX != null && !live.house);
-    if (calling) {
+    if (live.shotCam) {
+      // Shot camera already set position + lookAt above; don't re-aim at the hero.
+    } else if (calling) {
       live.speed = 0;
       const hx = live.horseX as number;
       const hz = live.horseZ as number;

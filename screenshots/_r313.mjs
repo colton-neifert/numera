@@ -5,7 +5,7 @@ const views = JSON.parse(process.argv[3] || "null") || [
  ["day_sky",0.25,40,-14,1.8,140,4,60],["day_other",0.25,0,0,2,100,100,10]];
 const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox","--disable-dev-shm-usage","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
-await page.goto("http://127.0.0.1:8080/?quality=high&enemies=0&isle=canyon", { waitUntil: "domcontentloaded", timeout: 90000 });
+await page.goto("http://127.0.0.1:8080/?quality=high&enemies=0", { waitUntil: "domcontentloaded", timeout: 90000 });
 await page.waitForTimeout(2000);
 const skip = page.getByRole("button", { name: /skip/i }).first();
 if (await skip.count()) await skip.click({ force: true });
