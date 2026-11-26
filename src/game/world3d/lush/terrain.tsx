@@ -187,13 +187,28 @@ function dryEarth(x: number, z: number, y: number, slope: number, out: THREE.Col
   out.multiplyScalar(0.88 + fine * 0.22);
   return out;
 }
+/** Run 313: rock faces are faceted coloured stone (warm sandstone, rust, cool slate, mossy ledges), not one flat grey. */
+const STONE = ["#b89468", "#9c6a48", "#8a8590", "#c8a878", "#7d7468", "#a87c58", "#6f7a62"].map((c) => new THREE.Color(c));
+function stoneFacet(x: number, z: number, y: number, out: THREE.Color) {
+  // Blocky plates: noise snapped to steps so neighbouring facets differ in hue, with soft seams between.
+  const n = vnoise(x * 0.045 + 9.1, z * 0.045 - 3.3) * 3 + vnoise(x * 0.15 + y * 0.2, z * 0.15 - y * 0.2) * 1.2;
+  const k = Math.floor(n * 1.7);
+  const i = ((k % STONE.length) + STONE.length) % STONE.length;
+  const j = (i + 1) % STONE.length;
+  const f = n * 1.7 - Math.floor(n * 1.7);
+  out.copy(STONE[i]!).lerp(STONE[j]!, Math.max(0, f - 0.7) * 3.3 * 0.5);
+  // Bedding lines + fine grain, darker in cracks.
+  const bed = Math.sin(y * 1.3 + vnoise(x * 0.05, z * 0.05) * 6);
+  out.multiplyScalar(0.84 + 0.16 * bed + (vnoise(x * 0.6, z * 0.6 + y) - 0.5) * 0.22);
+  return out;
+}
 function islandColor(x: number, z: number, y: number, slope: number, out: THREE.Color) {
   const p = islandPaint(x, z, y, slope);
   if (p) {
     if (p.tall > 0.02) out.lerp(ISLE_COL.tall, p.tall * 0.55);
     if (p.pine > 0.02) out.lerp(ISLE_COL.pine, p.pine * 0.6);
     if (p.dry > 0.02) out.lerp(dryEarth(x, z, y, slope, _dc), p.dry * 0.85);
-    if (p.rock > 0.02) out.lerp(Math.sin(y * 0.7 + x * 0.05) > 0.2 ? ISLE_COL.rockDark : ISLE_COL.rock, p.rock * 0.92);
+    if (p.rock > 0.02) out.lerp(stoneFacet(x, z, y, _dc), p.rock * 0.95);
     // Run 287 (flag): canyon walls read as layered beds, not one flat brown.
     if (p.wall > 0.08) {
       // Pass 5: beds warped by noise and blended softly (the hard sin threshold read as ruled cardboard stripes).
@@ -516,6 +531,22 @@ function groundMaterial(level: number, shared: Shared) {
             float bandR = sin(vLushPos.y * 0.42 + bw) * 0.5 + 0.5;
             float bed = lushNoise(vec2(lushNoise(wp * 0.04) * 5.0, vLushPos.y * 0.55 + lushNoise(wp * 0.05) * 2.0));
             vec3 rockC = mix(vec3(0.40, 0.375, 0.34), vec3(0.47, 0.40, 0.32), bandR);
+            // Run 313: faceted coloured stone. Layered beds (rows by height) split by irregular vertical joints into
+            // chunky blocks; each block picks warm sandstone, rust, cool slate or ochre, with a soft darker joint.
+            {
+              float along = mix(pB.x, pA.x, wx);
+              float rowF = vLushPos.y * 0.34 + lushNoise(vec2(along * 0.03, 5.0)) * 1.2;
+              float row = floor(rowF);
+              float colF = along * 0.06 + fract(sin(row * 78.233) * 43758.5453) * 9.0 + lushNoise(vec2(along * 0.05, row)) * 0.8;
+              float col = floor(colF);
+              float hb = fract(sin(row * 12.9898 + col * 78.233) * 43758.5453);
+              vec3 blk = hb < 0.22 ? vec3(0.54, 0.40, 0.24) : (hb < 0.44 ? vec3(0.47, 0.30, 0.20) : (hb < 0.66 ? vec3(0.40, 0.39, 0.40) : (hb < 0.85 ? vec3(0.56, 0.46, 0.27) : vec3(0.42, 0.40, 0.30))));
+              blk *= 0.88 + fract(hb * 37.0) * 0.24;
+              float jx = min(fract(colF), 1.0 - fract(colF));
+              float jy = min(fract(rowF), 1.0 - fract(rowF));
+              float joint = smoothstep(0.0, 0.07, jx) * smoothstep(0.0, 0.05, jy);
+              rockC = mix(rockC, blk, 0.62) * (0.78 + 0.22 * joint);
+            }
             float grit = mix(lushNoise(vec2(pB.x * 0.9, vLushPos.y * 2.2)), lushNoise(vec2(pA.x * 0.9, vLushPos.y * 2.2)), wx);
             rockC *= (0.84 + grit * 0.2 + broad * 0.12) * (1.04 - bed * 0.16);
             // Damp streaks under the lip and lichen patches, both soft and broad.
