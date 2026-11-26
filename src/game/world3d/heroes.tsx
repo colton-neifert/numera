@@ -319,6 +319,8 @@ const LEATHER = "#5a3a22";
 const GOLD = "#c9a227";
 const STEEL = "#d8e0ea";
 const WOOD = "#c4a06a";
+const BLADE_DARK = "#4b535f"; // Run 316: dark metal blade
+const SILVER = "#d3dae4"; // Run 316: silver crossguard/pommel
 const WOOD_DARK = "#6a4a28";
 
 const BLADE_GEO = (() => {
@@ -356,48 +358,48 @@ const BLADE_GEO = (() => {
 })();
 
 export function HeroSword({ scale = 1 }: { scale?: number }) {
-  // Run 177 HERO_FID3: concept sword — wide steel blade, gold crossguard + center diamond, dark grip, hex gold pommel.
+  // Run 177 HERO_FID3: Run 316 (Payton): dark metal blade, silver crossguard + diamond + pommel, blue grip.
   return (
     <group scale={scale}>
       <StaticMerge>
       <mesh geometry={BLADE_GEO} castShadow>
-        {lamb(STEEL, { kind: "metal", side: THREE.DoubleSide, flat: true })}
+        {lamb(BLADE_DARK, { kind: "metal", side: THREE.DoubleSide, flat: true })}
       </mesh>
       {[-1, 1].map((f) => (
         <mesh key={f} position={[0, -0.38, f * 0.011]}>
           <boxGeometry args={[0.014, 0.5, 0.003]} />
-          {lamb("#a8b0bc", { kind: "metal", flat: true })}
+          {lamb("#7d8896", { kind: "metal", flat: true })}
         </mesh>
       ))}
       <mesh position={[0, -0.085, 0]} castShadow>
         <boxGeometry args={[0.22, 0.038, 0.052]} />
-        {lamb(GOLD, { kind: "metal", flat: true })}
+        {lamb(SILVER, { kind: "metal", flat: true })}
       </mesh>
       {[-1, 1].map((sd) => (
         <mesh key={sd} position={[sd * 0.13, -0.1, 0]} rotation={[0, 0, sd * -0.45]} castShadow>
           <boxGeometry args={[0.09, 0.034, 0.048]} />
-          {lamb(GOLD, { kind: "metal", flat: true })}
+          {lamb(SILVER, { kind: "metal", flat: true })}
         </mesh>
       ))}
       {/* Small gold diamond at guard center (concept) */}
       <mesh position={[0, -0.085, 0.028]} rotation={[0, 0, Math.PI / 4]} castShadow>
         <boxGeometry args={[0.028, 0.028, 0.012]} />
-        {lamb("#e0c050", { kind: "metal", flat: true })}
+        {lamb("#eef2f8", { kind: "metal", flat: true })}
       </mesh>
       <mesh position={[0, 0.06, 0]} castShadow>
         <cylinderGeometry args={[0.022, 0.026, 0.22, 6]} />
-        {lamb("#2a1c14", { kind: "leather", flat: true })}
+        {lamb("#2a52a0", { kind: "leather", flat: true })}
       </mesh>
       {[-0.02, 0.03, 0.08, 0.13].map((y) => (
         <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.025, 0.004, 4, 6]} />
-          {lamb("#1a120c", { kind: "leather", flat: true })}
+          {lamb("#16306a", { kind: "leather", flat: true })}
         </mesh>
       ))}
       {/* Hexagonal gold pommel */}
       <mesh position={[0, 0.2, 0]} castShadow>
         <cylinderGeometry args={[0.038, 0.038, 0.036, 6]} />
-        {lamb(GOLD, { kind: "metal", flat: true })}
+        {lamb(SILVER, { kind: "metal", flat: true })}
       </mesh>
       </StaticMerge>
     </group>

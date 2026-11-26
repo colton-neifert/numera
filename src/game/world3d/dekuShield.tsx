@@ -38,7 +38,7 @@ function outline(n = 24): THREE.Vector2[] {
   return pts;
 }
 
-let GEO: { planks: THREE.BufferGeometry[]; rim: THREE.BufferGeometry; back: THREE.BufferGeometry; rivets: THREE.Vector3[]; emblem: THREE.CanvasTexture; mark: THREE.BufferGeometry } | null = null;
+let GEO: { planks: THREE.BufferGeometry[]; rim: THREE.BufferGeometry; back: THREE.BufferGeometry; rivets: THREE.Vector3[]; emblem: THREE.CanvasTexture; mark: THREE.BufferGeometry; emblemCarved: THREE.CanvasTexture; markBig: THREE.BufferGeometry } | null = null;
 function parts() {
   if (GEO) return GEO;
   const N = 5;
@@ -84,14 +84,19 @@ function parts() {
     rivets.push(new THREE.Vector3(q.x * 0.93, q.y * 0.95 + (q.y < 0 ? 0.0 : -0.01), 0.04 - 0.09 * (q.x / W) * (q.x / W) + 0.012));
   }
   // the mark follows the face's curve so it lies on the planks from any angle
-  const mark = new THREE.PlaneGeometry(0.64, 0.64, 12, 1);
-  const mp = mark.getAttribute("position");
-  for (let v = 0; v < mp.count; v++) {
-    const x = mp.getX(v);
-    mp.setZ(v, 0.031 - 0.09 * (x / W) * (x / W));
-  }
-  mark.computeVertexNormals();
-  GEO = { planks, rim, back, rivets, emblem: emblemTex(), mark };
+  const mkMark = (sz: number) => {
+    const m = new THREE.PlaneGeometry(sz, sz, 12, 1);
+    const mp = m.getAttribute("position");
+    for (let v = 0; v < mp.count; v++) {
+      const x = mp.getX(v);
+      mp.setZ(v, 0.031 - 0.09 * (x / W) * (x / W));
+    }
+    m.computeVertexNormals();
+    return m;
+  };
+  const mark = mkMark(0.64);
+  const markBig = mkMark(0.76); // Run 316: the carved crest fills the middle of the wooden face
+  GEO = { planks, rim, back, rivets, emblem: emblemTex(), mark, emblemCarved: emblemTex(true), markBig };
   return GEO;
 }
 
@@ -102,7 +107,7 @@ function parts() {
  * down at the sides; two roots sweep out along the bottom; diamond sparks ring it (top, upper pair, side pair,
  * lower pair, bottom).
  */
-function emblemTex() {
+function emblemTex(carved = false) {
   const S = 512;
   const c = document.createElement("canvas");
   c.width = c.height = S;
@@ -188,10 +193,17 @@ function emblemTex() {
       g.restore();
     }
   };
+  if (carved) {
+    // Run 316 (Payton): the wooden shield's crest is CARVED into the planks: pale cut-edge lip, deep dark groove.
+    pass("#e0bd82", 2.6, -1.4, -1.8); // lit lip on the upper-left edge of the cut
+    pass("#2a170a", 0.4); // groove
+    pass("#4a2c14", -2.2, 0.4, 0.6); // groove floor, a little lighter
+  } else {
   pass("#2e1c06", 3.2, 1.5, 2.5); // carved shadow, down-right, so it reads as inlaid on the wood
   pass("#a87420", 0.6);
   pass("#d8a640", -1.2, -0.6, -0.6);
   pass("#f2d27a", -4.5, -1.6, -1.6); // pale gold highlight down the middle of every stroke
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -261,17 +273,17 @@ export function DekuShield({ metal = false, burnable = false }: { metal?: boolea
         </mesh>
       ))}
       <mesh geometry={P.rim} castShadow>
-        {metal ? lamb("#b8923e", { kind: "metal" }) : lamb("#8a929c", { kind: "stone" }) /* brushed steel: matte grey, no mirror shine */}
+        {metal ? lamb("#b8923e", { kind: "metal" }) : lamb("#555b64", { kind: "stone" }) /* brushed steel: matte grey, no mirror shine */}
       </mesh>
       {P.rivets.map((v, i) => (
         <mesh key={i} position={v} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.014, 0.017, 0.012, 8]} />
-          {metal ? lamb("#c9a24a", { kind: "metal" }) : lamb("#6e767e", { kind: "stone" })}
+          {metal ? lamb("#c9a24a", { kind: "metal" }) : lamb("#3f444c", { kind: "stone" })}
         </mesh>
       ))}
       {/* the gold mark, on the face, centred a little high */}
-      <mesh geometry={P.mark} position={[0, 0.0, metal ? 0.004 : 0]}>
-        <meshLambertMaterial map={P.emblem} transparent alphaTest={0.4} />
+      <mesh geometry={metal ? P.mark : P.markBig} position={[0, metal ? 0.0 : 0.02, metal ? 0.004 : 0]}>
+        <meshLambertMaterial map={metal ? P.emblem : P.emblemCarved} transparent alphaTest={0.4} />
       </mesh>
       {burnable && !metal ? (
         <group ref={fire} visible={false} position={[0, 0, 0.06]}>
