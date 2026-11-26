@@ -1,3 +1,8 @@
+## Run 312 (day block, Thu Nov 26 ~11:30 AM CT) — lighter, more saturated pine crowns
+- PINE palette brightened/saturated (top #a6d05a, lit #6aa63e, mid #438a3a, dark #2b6a37, deep #1a4a34) and pine needle shading lifted (base -0.55 -> -0.2, x1.3) in `lush/treeKit.ts`. Shots: `screenshots/run312/b_pines.jpg` (before) vs `d_pines.jpg` (after), `f_pond2.jpg` close-up. SwiftShader only.
+- Shot scripts: `screenshots/_r312shots.mjs` (island off), `_r312isle.mjs` (island on, ?isle spots: pines -1000,-100).
+- Remains: canyon/island grey slope walls flat; lake vantage not done (MIRROR_LAKE warp too far to stream in the shot script; village pond is inside a wood); biome lighting.
+
 ## Run 311 (day block, Thu Nov 26 ~11 AM CT) — night pass check + day sky polish
 - Checked the Run 310 night pass in the Field (screenshots/run311/a_night_meadow.jpg, p_1.jpg): moon, moonlit clouds, cooled stone/grass read well; no fix needed. The dotted/stippled patches in some shot-cam frames are the tree sight-line fade (trees.tsx discard) firing because the shot camera sits inside a crown; not a bug in play.
 - Day: cloud edges feathered (wider cloud ramp, softer horizon heaps), brighter cerulean zenith (#3380e2), bluer/slightly stronger distance haze for hazy mountains. Shots: screenshots/run311/c_vista.jpg, c_vista2.jpg (vs b_vista*.jpg before). SwiftShader only.
