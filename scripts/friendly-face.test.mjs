@@ -56,9 +56,9 @@ test("new hero proposal (Payton's pick): dark spiky hair, simple blue-gray eyes,
   assert.ok(k >= 1.1 && k <= 1.18, `longer legs, shorter torso (${k})`);
 });
 
-test("people switch: the friendly-face pass is OFF unless ?faces=new; default villagers use the live face", () => {
+test("people switch: the friendly-face pass is ON by default (Run 314); ?faces=old restores the live face", () => {
   const sw = read("src/game/world3d/people/peopleSwitch.ts");
-  assert.match(sw, /get\("faces"\) === "new"/);
+  assert.match(sw, /get\("faces"\) !== "old"/);
   const h = read("src/game/world3d/heroes.tsx");
   assert.match(h, /\(NEW_FACES \? NewFace : \{ \.\.\.NewFace, \.\.\.LiveFace \}\)/);
   const live = read("src/game/world3d/lush/faceLive.tsx");
