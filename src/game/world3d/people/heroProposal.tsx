@@ -884,7 +884,7 @@ function earGeo() {
 
 let GEOS: ReturnType<typeof build> | null = null;
 function build() {
-  return { head: headGeoPro(), eyeCard: eyeCardGeo(), browCard: browCardGeo(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
+  return { head: headGeoPro(), eyeCard: eyeCardGeo(), browCard: browCardGeo(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, mudra: [handGeo(-1, true, true, false, true), handGeo(1, true, true, false, true)] as const, mudraNail: [handNailGeo(-1, true, false, true), handNailGeo(1, true, false, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
 }
 
 const HEAD_K = 1.2; // Run 293b: head a bit bigger again (was 1.12)
@@ -1065,7 +1065,7 @@ function ForeArmPart({ B, i }: { B: Body; i: number }) {
   );
 }
 /** Hand at the wrist (not squashed, so the fingers keep their real shape). */
-function HandPart({ G, B, i, tilt, open, fist }: { G: Geos; B: Body; i: number; tilt: number; open?: RefObject<THREE.Group | null>; fist?: RefObject<THREE.Group | null> }) {
+function HandPart({ G, B, i, tilt, open, fist, mudra }: { G: Geos; B: Body; i: number; tilt: number; open?: RefObject<THREE.Group | null>; fist?: RefObject<THREE.Group | null>; mudra?: RefObject<THREE.Group | null> }) {
   const w = torsoPt(B.arms[i]!.wr);
   return (
     <group position={[w.x, w.y + 0.03, w.z]} rotation={[tilt, 0, 0]}>
@@ -1078,6 +1078,13 @@ function HandPart({ G, B, i, tilt, open, fist }: { G: Geos; B: Body; i: number; 
         <group ref={fist} name="nhFist" visible={false}>
           <mesh geometry={G.fist[i]} material={skinMat()} castShadow />
           <mesh geometry={G.fistNail[i]} material={plain("#f2c8b8")} />
+        </group>
+      ) : null}
+      {/* Run 309 BIG_DADDY_POSE: the "inner peace" hand (thumb and index tip touching in a circle), Big Daddy only. */}
+      {mudra ? (
+        <group ref={mudra} name="nhMudra" visible={false}>
+          <mesh geometry={G.mudra[i]} material={skinMat()} castShadow />
+          <mesh geometry={G.mudraNail[i]} material={plain("#f2c8b8")} />
         </group>
       ) : null}
       {/* Run 293b: a leather wrist cuff closing the gap between the bracer and the hand (no long bare wrist). */}
@@ -1278,6 +1285,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     boot: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
     open: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
     fist: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    mudra: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
     cap: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
   };
   const scabG = useMemo(() => (SCAB ??= scabbardGeos()), []);
@@ -1310,7 +1318,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       cp(J.boot[i]!.current, b.current);
     }
     // Idle arm-angle correction (his side only): roll each arm in toward the hip, eased out during two-handed cuts.
-    if (!heavy) {
+    if (!heavy && !live.bigDaddy /* Run 309: the Big Daddy pose is solved for his own arms */) {
       for (let i = 0; i < 2; i++) {
         const a = J.arm[i]!.current;
         if (a) a.quaternion.premultiply(_qc.setFromAxisAngle(Z_AXIS, i === 0 ? ARM_IN : -ARM_IN));
@@ -1387,10 +1395,14 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     for (const [k, on] of [[0, holdL], [1, holdR]] as const) {
       const o = J.open[k]!.current;
       const f = J.fist[k]!.current;
+      const m = J.mudra[k]!.current;
+      // Run 309: Big Daddy rests both hands on his knees in the "inner peace" circle (nothing is held then).
+      const zen = live.bigDaddy && !on;
       if (o && f) {
-        o.visible = !on;
+        o.visible = !on && !zen;
         f.visible = on;
       }
+      if (m) m.visible = zen;
     }
   });
   const at = (p: THREE.Vector3, parent?: THREE.Vector3): [number, number, number] => (parent ? [p.x - parent.x, p.y - parent.y, p.z - parent.z] : [p.x, p.y, p.z]);
@@ -1402,8 +1414,8 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     <group ref={scab} visible={false}>
       <Scabbard g={scabG} />
     </group>
-    <group ref={root} scale={RIG_K}>
-      <group ref={J.torso} position={at(P.waist)}>
+    <group ref={root} name="nhRoot" scale={RIG_K}>
+      <group ref={J.torso} name="nhTorso" position={at(P.waist)}>
         <group position={back(P.waist)}>
           <TorsoPart B={B} />
         </group>
@@ -1429,18 +1441,18 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
         {[0, 1].map((i) => {
           const A = P.arm[i]!;
           return (
-            <group key={i} ref={J.arm[i]} position={at(A.sh, P.waist)}>
+            <group key={i} ref={J.arm[i]} name={`nhArm${i}`} position={at(A.sh, P.waist)}>
               <group position={back(A.sh)}>
                 <UpperArmPart B={B} i={i} cap={false} />
               </group>
-              <group ref={J.fore[i]} position={at(A.el, A.sh)}>
+              <group ref={J.fore[i]} name={`nhFore${i}`} position={at(A.el, A.sh)}>
                 <group position={back(A.el)}>
                   <ForeArmPart B={B} i={i} />
                 </group>
                 {i === 0 ? <group ref={mFore} position={[MOUNT.fore.x, MOUNT.fore.y, MOUNT.fore.z]} scale={1 / RIG_K} /> : null}
-                <group ref={J.hand[i]} position={at(A.wr, A.el)}>
+                <group ref={J.hand[i]} name={`nhHand${i}`} position={at(A.wr, A.el)}>
                   <group position={back(A.wr)}>
-                    <HandPart G={G} B={B} i={i} tilt={0} open={J.open[i]} fist={J.fist[i]} />
+                    <HandPart G={G} B={B} i={i} tilt={0} open={J.open[i]} fist={J.fist[i]} mudra={J.mudra[i]} />
                   </group>
                   {i === 1 ? <group ref={mHand} name="nhHandMount" position={[MOUNT.hand.x, MOUNT.hand.y, MOUNT.hand.z]} scale={1 / RIG_K} /> : null}
                 </group>
@@ -1453,15 +1465,15 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       {[0, 1].map((i) => {
         const L = P.leg[i]!;
         return (
-          <group key={i} ref={J.leg[i]} position={at(L.hip)}>
+          <group key={i} ref={J.leg[i]} name={`nhLeg${i}`} position={at(L.hip)}>
             <group position={back(L.hip)}>
               <ThighPart B={B} i={i} />
             </group>
-            <group ref={J.shin[i]} position={at(L.knee, L.hip)}>
+            <group ref={J.shin[i]} name={`nhShin${i}`} position={at(L.knee, L.hip)}>
               <group position={back(L.knee)}>
                 <ShinPart B={B} i={i} />
               </group>
-              <group ref={J.boot[i]} position={at(L.ank, L.knee)}>
+              <group ref={J.boot[i]} name={`nhBoot${i}`} position={at(L.ank, L.knee)}>
                 <group position={back(L.ank)}>
                   <FootPart B={B} i={i} />
                 </group>

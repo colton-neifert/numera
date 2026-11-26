@@ -75,6 +75,7 @@ import { chestKindOf, chestPose, chestPosing } from "./chestFeel";
 import { stepTurnStop, turnStopInit } from "./turnStop";
 import { FLIP_AIR, FLIP_PRE, FLIP_RFOOT, backflipPose } from "./heroFlip";
 import { AuthoredHeroPart } from "./AuthoredHero";
+import { DADDY_POSE } from "./bigDaddyPose";
 import { horseBodyGeo, horseHeadGeo, horseLowerLegGeo, horseManeGeo, horseNeckGeo, horseTailGeo, horseUpperLegGeo } from "./horseGeo";
 import { chaseStep, makeChase } from "./animalCalm";
 /** Run 177 ANIMAL_CALM: the horse's run-at tracker (she only bolts from a long unbroken run straight at her). */
@@ -1337,7 +1338,7 @@ export function Humanoid({
     const b = blendRef.current;
     // Run 158 SHIELD_EASE (Payton): raising and dropping the shield snapped the arm, torso and legs in one frame.
     // Guard is its own pose key now, so the shared joint blend eases both into the block and back out of it.
-    const key = live.mounted || live.mountT > 0 || live.dismountT > 0 ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : live.shieldUp && live.hasShield ? (live.shieldKneel ? "kneel" : "guard") : "base";
+    const key = live.bigDaddy ? "daddy" : live.mounted || live.mountT > 0 || live.dismountT > 0 ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : live.shieldUp && live.hasShield ? (live.shieldKneel ? "kneel" : "guard") : "base";
     // Leaving the guard eases out a little slower (0.4 s), so the shield comes back down rather than dropping.
     const leaveGuard = (b.key === "guard" || b.key === "kneel") && key === "base";
     if (b.key && key !== b.key) { b.t = leaveGuard ? 0.42 : 0.26; b.rate = leaveGuard ? 8 : 15; }
@@ -1792,28 +1793,31 @@ export function Humanoid({
     }
 
     if (hero && live.bigDaddy && !act) {
-      // Run 308 BIG_DADDY: criss-cross sit, legs tucked close, hands on the knees. No glow.
-      setArms(0.75, -0.08, 0.55, 0.75, 0.08, -0.55);
-      if (lFore.current) lFore.current.rotation.set(1.08, 0.18, 0.1);
-      if (rFore.current) rFore.current.rotation.set(1.08, -0.18, -0.1);
-      if (lHand.current) lHand.current.rotation.set(0.5, 0.15, 0.12);
-      if (rHand.current) rHand.current.rotation.set(0.5, -0.15, -0.12);
-      if (lLeg.current) {
-        lLeg.current.position.set(-0.04, 0.45, 0.1);
-        lLeg.current.rotation.set(1.22, 0.82, 0.4);
-      }
-      if (rLeg.current) {
-        rLeg.current.position.set(0.04, 0.45, 0.1);
-        rLeg.current.rotation.set(1.28, -0.7, -0.32);
-      }
-      if (lShin.current) lShin.current.rotation.x = -1.85;
-      if (rShin.current) rShin.current.rotation.x = -2.05;
+      // Run 309 BIG_DADDY_POSE (Payton): tight criss-cross sit, shins crossed and tucked in, hands palm-up on the
+      // knees in the "inner peace" circle (the circle hands are in heroProposal). Solved on the new hero's rig.
+      const D = DADDY_POSE;
+      const rs = (o: THREE.Object3D | null, e: readonly [number, number, number]) => o?.rotation.set(e[0], e[1], e[2]);
+      rs(lArm.current, D.lArm);
+      rs(rArm.current, D.rArm);
+      rs(lFore.current, D.lFore);
+      rs(rFore.current, D.rFore);
+      rs(lHand.current, D.lHand);
+      rs(rHand.current, D.rHand);
+      if (lLeg.current) lLeg.current.position.set(-0.14, 0.52, 0);
+      if (rLeg.current) rLeg.current.position.set(0.14, 0.52, 0);
+      rs(lLeg.current, D.lLeg);
+      rs(rLeg.current, D.rLeg);
+      if (lShin.current) lShin.current.rotation.set(D.lShin, 0, 0);
+      if (rShin.current) rShin.current.rotation.set(D.rShin, 0, 0);
+      rs(lBoot.current, D.lBoot);
+      rs(rBoot.current, D.rBoot);
+      bootTilt.current = true;
       if (torso.current) {
-        torso.current.position.y = 0.4;
-        torso.current.rotation.set(0.1, 0, 0);
+        torso.current.position.y = D.torsoY;
+        rs(torso.current, D.torso);
       }
-      if (head.current) head.current.rotation.set(0.06, 0, 0);
-      root.current.rotation.set(0.05, 0, 0);
+      rs(head.current, D.head);
+      root.current.rotation.set(0, 0, 0);
       root.current.position.y = 0.02;
       return;
     }

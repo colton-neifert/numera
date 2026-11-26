@@ -87,8 +87,11 @@ const handCache = new Map<string, THREE.BufferGeometry>();
  */
 /** `real` (Run 293, ?faces=new or the CharLab hero proposal): knuckled fingers with slimmer shafts. Off = the live hand. */
 /** `grip` (Run 293c, real hands only): a closed fist round a hilt or strap, thumb wrapped over the fingers. */
-export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES, grip = false) {
-  const key = `${side}${hi ? "h" : "l"}${real ? "r" : ""}${grip && real ? "g" : ""}`;
+export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES, grip = false, mudra = false) {
+  // Run 309 BIG_DADDY_POSE: `mudra` = the "inner peace" hand (index curled round to meet the thumb tip in a circle,
+  // the other three fingers loose and a little curled). Real hands only.
+  const mk = mudra && real && !grip ? 1 : 0;
+  const key = `${side}${hi ? "h" : "l"}${real ? "r" : ""}${grip && real ? "g" : ""}${mk ? "m" : ""}`;
   const gk = grip && real ? 1 : 0;
   const hit = handCache.get(key);
   if (hit) return hit;
@@ -129,8 +132,12 @@ export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES, grip 
     { x: -0.0075, l: 0.061, r: 0.008, curl: 0.44 },
     { x: -0.0225, l: 0.048, r: 0.0072, curl: 0.52 },
   ];
-  for (const f0 of fingers) {
-    const f = gk ? { ...f0, curl: 0.66 + f0.curl * 0.25 } : f0;
+  // Mudra curls: the index loops right round (tip back up under the knuckle), the rest stay soft.
+  const MUDRA_CURL = [0.95, 0.42, 0.5, 0.6];
+  // The index bends in a "C" (per-joint turn), so its tip comes back up in front of the knuckles to meet the thumb.
+  const MUDRA_INDEX = [0.84, 1.0, 0.7];
+  for (const [fi, f0] of fingers.entries()) {
+    const f = gk ? { ...f0, curl: 0.66 + f0.curl * 0.25 } : mk ? { ...f0, curl: MUDRA_CURL[fi]! } : f0;
     const pts: THREE.Vector3[] = [];
     const rad: number[] = [];
     let p = V(f.x, -0.068, 0.0);
@@ -141,7 +148,7 @@ export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES, grip 
     let lastD = V(0, -1, 0), lastLen = 0;
     seg.forEach((s, k) => {
       const prev = p.clone();
-      ang += f.curl * (k + 1) * 0.55;
+      ang += mk && fi === 0 ? MUDRA_INDEX[k]! : f.curl * (k + 1) * 0.55;
       const len = f.l * s;
       // Fingers fan a hair outward from the middle.
       p = p.clone().add(V(f.x * 0.06, -Math.cos(ang) * len, -Math.sin(ang) * len));
@@ -168,7 +175,9 @@ export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES, grip 
   {
     const tp = gk
       ? [V(0.022, -0.016, -0.004), V(0.034, -0.034, -0.016), V(0.03, -0.052, -0.036), V(0.014, -0.062, -0.044)] // wrapped over the curled fingers
-      : [V(0.022, -0.016, -0.004), V(0.036, -0.032, -0.012), V(0.04, -0.05, -0.022), V(0.034, -0.066, -0.03)];
+      : mk
+        ? [V(0.022, -0.016, -0.004), V(0.036, -0.03, -0.02), V(0.034, -0.048, -0.038), V(0.028, -0.058, -0.05)] // tip pressed to the index tip
+        : [V(0.022, -0.016, -0.004), V(0.036, -0.032, -0.012), V(0.04, -0.05, -0.022), V(0.034, -0.066, -0.03)];
     const tr = [0.012, 0.0102, 0.0092, 0.0082];
     // Run 293c: the thumb gets the same smooth spline as the fingers, with a soft swell at its middle joint.
     if (real) smoothTube(b, tp, [0.0124, 0.0106, 0.0096, 0.0084], 0.92);
@@ -176,9 +185,9 @@ export function handGeo(side: 1 | -1, hi: boolean, real = hi && NEW_FACES, grip 
   }
   // Thumbnail on the outer face of the thumb tip.
   {
-    const d = gk ? V(-0.016, -0.01, -0.008).normalize() : V(-0.006, -0.016, -0.008).normalize();
-    const out = gk ? V(0.2, 0.1, -0.95).normalize() : V(0.8, 0.1, -0.5).normalize();
-    const c = (gk ? V(0.014, -0.062, -0.044) : V(0.034, -0.066, -0.03)).addScaledVector(d, -0.004).addScaledVector(out, 0.0068);
+    const d = gk ? V(-0.016, -0.01, -0.008).normalize() : mk ? V(-0.006, -0.01, -0.012).normalize() : V(-0.006, -0.016, -0.008).normalize();
+    const out = gk ? V(0.2, 0.1, -0.95).normalize() : mk ? V(0.85, 0.2, -0.45).normalize() : V(0.8, 0.1, -0.5).normalize();
+    const c = (gk ? V(0.014, -0.062, -0.044) : mk ? V(0.028, -0.058, -0.05) : V(0.034, -0.066, -0.03)).addScaledVector(d, -0.004).addScaledVector(out, 0.0068);
     tube(nb_, [c.clone().addScaledVector(d, -0.005), c.clone().addScaledVector(d, 0.004)], [0.0055, 0.005], 8, 0.22, true);
   }
   nailCache.set(key, finishHand(nb_, side));
@@ -207,9 +216,9 @@ function smoothTube(b: B, pts: THREE.Vector3[], rad: number[], flat: number) {
 
 const nailCache = new Map<string, THREE.BufferGeometry>();
 /** Run 293: fingernails for a hand built by handGeo (same transform); draw with a lighter, pinker skin. */
-export function handNailGeo(side: 1 | -1, hi: boolean, grip = false) {
-  handGeo(side, hi, true, grip);
-  return nailCache.get(`${side}${hi ? "h" : "l"}r${grip ? "g" : ""}`)!;
+export function handNailGeo(side: 1 | -1, hi: boolean, grip = false, mudra = false) {
+  handGeo(side, hi, true, grip, mudra);
+  return nailCache.get(`${side}${hi ? "h" : "l"}r${grip ? "g" : ""}${mudra && !grip ? "m" : ""}`)!;
 }
 
 function finishHand(b: B, side: 1 | -1) {
