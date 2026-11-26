@@ -27,7 +27,7 @@ const C = {
   tunicDark: "#2c5226",
   shirt: "#e8dcc4",
   trousers: "#6a4428",
-  overalls: "#86603a", // Run 306: clearly brown (Payton asked for brown pants); lab lighting made #4a443c read black
+  overalls: "#4a443c", // Run 307: Payton said keep the dark overalls (run305 denim-brown)
   leather: "#5a3a22",
   leatherLight: "#7a5232",
   brass: "#c9a24a",
