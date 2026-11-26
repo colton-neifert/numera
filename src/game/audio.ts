@@ -150,6 +150,7 @@ export function setMuted(value: boolean) {
   muted = value;
   muteScore(value);
   if (muted) {
+    stopBikeEngine();
     stopMusic();
     stopLowHealth();
   } else if (theme) playTheme(theme);
@@ -485,7 +486,129 @@ function hyah() {
   });
 }
 
+
+/** Run 315 BIG_DADDY_BIKE (Payton): loud rumbling sports-engine loop. Idle growl that revs higher and louder
+ *  with speed; fades out cleanly on dismount or mute. */
+type BikeEng = {
+  audio: AudioContext;
+  rumble: OscillatorNode;
+  growl: OscillatorNode;
+  growl2: OscillatorNode;
+  lfo: OscillatorNode;
+  lfoGain: GainNode;
+  noise: AudioBufferSourceNode;
+  noiseGain: GainNode;
+  filter: BiquadFilterNode;
+  gain: GainNode;
+};
+let bikeEng: BikeEng | null = null;
+
+function brownNoise(audio: AudioContext) {
+  const n = Math.floor(audio.sampleRate * 1.6);
+  const buf = audio.createBuffer(1, n, audio.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < n; i++) {
+    last = (last + (Math.random() * 2 - 1) * 0.09) * 0.97;
+    d[i] = Math.max(-1, Math.min(1, last * 3.2));
+  }
+  return buf;
+}
+
+export function stopBikeEngine() {
+  if (!bikeEng) return;
+  const e = bikeEng;
+  bikeEng = null;
+  const now = e.audio.currentTime;
+  try {
+    e.gain.gain.cancelScheduledValues(now);
+    e.gain.gain.setValueAtTime(Math.max(0, e.gain.gain.value), now);
+    e.gain.gain.linearRampToValueAtTime(0, now + 0.09);
+  } catch {
+    /* already tearing down */
+  }
+  window.setTimeout(() => {
+    for (const n of [e.rumble, e.growl, e.growl2, e.lfo, e.noise]) {
+      try {
+        n.stop();
+      } catch {
+        /* already stopped */
+      }
+    }
+    try {
+      e.gain.disconnect();
+    } catch {
+      /* already gone */
+    }
+  }, 130);
+}
+
+/** `on` starts or keeps the loop; `speed` (m/s) raises pitch and volume. `on: false` or mute stops it. */
+export function setBikeEngine(on: boolean, speed = 0) {
+  if (muted || !on) {
+    stopBikeEngine();
+    return;
+  }
+  const audio = ac();
+  if (!audio) return;
+  if (!bikeEng) {
+    const rumble = audio.createOscillator();
+    rumble.type = "sine";
+    rumble.frequency.value = 54;
+    const growl = audio.createOscillator();
+    growl.type = "sawtooth";
+    growl.frequency.value = 68;
+    const growl2 = audio.createOscillator();
+    growl2.type = "sawtooth";
+    growl2.frequency.value = 72.5;
+    const lfo = audio.createOscillator();
+    lfo.type = "sine";
+    lfo.frequency.value = 7.5;
+    const lfoGain = audio.createGain();
+    lfoGain.gain.value = 6;
+    lfo.connect(lfoGain);
+    lfoGain.connect(growl.frequency);
+    lfoGain.connect(growl2.frequency);
+    const filter = audio.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 300;
+    filter.Q.value = 1.15;
+    const noiseGain = audio.createGain();
+    noiseGain.gain.value = 0.14;
+    const noise = audio.createBufferSource();
+    noise.buffer = brownNoise(audio);
+    noise.loop = true;
+    const gain = audio.createGain();
+    gain.gain.value = 0;
+    rumble.connect(filter);
+    growl.connect(filter);
+    growl2.connect(filter);
+    noise.connect(noiseGain);
+    noiseGain.connect(filter);
+    filter.connect(gain);
+    tapSfx(gain, audio);
+    rumble.start();
+    growl.start();
+    growl2.start();
+    lfo.start();
+    noise.start();
+    bikeEng = { audio, rumble, growl, growl2, lfo, lfoGain, noise, noiseGain, filter, gain };
+  }
+  const t = Math.min(1, Math.max(0, speed / 38));
+  const now = bikeEng.audio.currentTime;
+  bikeEng.rumble.frequency.setTargetAtTime(52 + t * 78, now, 0.08);
+  bikeEng.growl.frequency.setTargetAtTime(66 + t * 170, now, 0.08);
+  bikeEng.growl2.frequency.setTargetAtTime(70 + t * 176, now, 0.08);
+  bikeEng.filter.frequency.setTargetAtTime(260 + t * 980, now, 0.1);
+  bikeEng.lfo.frequency.setTargetAtTime(6.5 + t * 16, now, 0.1);
+  bikeEng.lfoGain.gain.setTargetAtTime(5 + t * 12, now, 0.1);
+  bikeEng.noiseGain.gain.setTargetAtTime(0.12 + t * 0.2, now, 0.1);
+  // Loud idle rumble that climbs with speed, still short of clipping on a tablet speaker.
+  bikeEng.gain.gain.setTargetAtTime(0.18 + t * 0.26, now, 0.08);
+}
+
 export const sfx = {
+  engine: setBikeEngine,
   ok: () => sting("yes"),
   miss: () => {
     rumble(55, 0.5, 0.3);

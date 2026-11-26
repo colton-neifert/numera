@@ -276,6 +276,7 @@ export function OverworldScreen() {
   const [keys, setKeys] = useState(0);
   const [near, setNear] = useState<string | null>(null);
   const [horse, setHorse] = useState(false);
+  const [bike, setBike] = useState(false);
   const [zip, setZip] = useState(false);
   const [horseStam, setHorseStam] = useState(1);
   const [horseTired, setHorseTired] = useState(false);
@@ -566,9 +567,10 @@ export function OverworldScreen() {
       live.hint = "";
       setKeys(live.keys);
       setNear(live.mounted || live.mountT > 0 || live.dismountT > 0 ? null : live.nearNpc);
-      setHorse(live.nearHorse || live.mounted);
+      setHorse((live.nearHorse || (live.mounted && live.rideKind !== "bike")) && live.rideKind !== "bike");
+      setBike(live.nearBike || (live.mounted && live.rideKind === "bike"));
       setZip(live.nearZip || live.zipping);
-      setRiding(live.mounted);
+      setRiding(live.mounted && live.rideKind !== "bike");
       setNameHorse(live.nameHorse);
       setBuddy(live.ashFollow);
       setHorseStam(live.horseStam);
@@ -1475,7 +1477,7 @@ export function OverworldScreen() {
     if (doorQuiz || live.talking) return;
     startPackQuiz();
   };
-  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || nearDiver || nearSledder || nearJailMan || nearDeepChest || nearPick || (nearCook >= 0 && !cookOpen) || door || chest || (songGate && !song) || swim || zip || horse);
+  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || nearDiver || nearSledder || nearJailMan || nearDeepChest || nearPick || (nearCook >= 0 && !cookOpen) || door || chest || (songGate && !song) || swim || zip || horse || bike);
 
   return (
     <div className="relative h-full w-full bg-[#3a4a28]">
@@ -1982,6 +1984,19 @@ export function OverworldScreen() {
         >
           {live.zipping ? (padUi ? "Let go" : "Jump to let go") : padUi ? "Grab on" : "Grab on · F"}
         </button>
+      ) : bike && !talkId ? (
+        <div className="pointer-events-auto prompt-lift absolute left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2">
+          {live.mounted && live.rideKind === "bike" ? (
+            <div className="panel rounded-md px-3 py-1.5">
+              <p className="text-[10px] tracking-[0.14em] text-[#e8d48a] uppercase">
+                {padUi ? "Hold to rev · Brake" : "Slide to rev · X brake"}
+              </p>
+            </div>
+          ) : null}
+          <button type="button" className="talk-prompt rounded-md px-4 py-2" onClick={() => queueTalk()}>
+            {live.mounted ? (padUi ? "Dismount" : "Dismount · F") : padUi ? "Ride" : "Ride · F"}
+          </button>
+        </div>
       ) : horse && !talkId ? (
         <div className="pointer-events-auto prompt-lift absolute left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2">
           {riding ? (

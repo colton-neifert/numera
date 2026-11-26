@@ -40,7 +40,8 @@ import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
 import { fireHook, tickHook, HookFx, HookPosts } from "./hookshot";
 import { flightAt, landBalloon, tickBalloonHome } from "./balloonFlight";
-import { daddyHoverY } from "./bigDaddy";
+import { BIKE_RUN, BIKE_BURST } from "./bigDaddy";
+import { BikeNear } from "./BigDaddyBike";
 import { chartPose } from "./balloonChart";
 import { STYLE_ATMOS } from "./dungeonStyles";
 import { memo, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
@@ -363,6 +364,26 @@ function horseSpeedStep(speed: number, drive: number, dt: number, wantGallop: bo
   return { speed: v, msg };
 }
 
+let bikeBurst = 0;
+
+function bikeSpeedStep(speed: number, drive: number, dt: number, wantBurst: boolean, brake: boolean) {
+  if (wantBurst && bikeBurst < 0.7) bikeBurst = 1.15;
+  bikeBurst = Math.max(0, bikeBurst - dt);
+  const cap = bikeBurst > 0 ? BIKE_BURST : BIKE_RUN;
+  const want = brake ? 0 : drive < 0 ? -4 * Math.min(1, -drive) : Math.min(1, Math.max(0, drive)) * cap;
+  const rate = brake ? 4 : want > speed ? (bikeBurst > 0 ? 3.2 : 1.8) : Math.abs(drive) < 0.04 ? 1.8 : 2.6;
+  let v = speed + (want - speed) * (1 - Math.exp(-dt * rate));
+  if (Math.abs(v) < 0.15 && Math.abs(want) < 0.01) v = 0;
+  return v;
+}
+
+function mountVehicle() {
+  if (live.rideKind === "bike") {
+    return { x: live.bikeX ?? live.x, z: live.bikeZ ?? live.z, yaw: live.bikeYaw };
+  }
+  return { x: live.horseX ?? live.x, z: live.horseZ ?? live.z, yaw: live.horseYaw ?? live.yaw };
+}
+
 /** Real mount: walk to her left side (round the rump if you came from the right), face along her, then climb:
  *  foot in the stirrup, swing the right leg over, sit. Input is locked the whole way (it is in `freeze`), only a
  *  warp can cut it short, and it always ends exactly on her (no snap of horse to hero). */
@@ -374,9 +395,10 @@ function stepMount(dt: number) {
     if (!live.mounted) live.mountT = 0;
     return;
   }
-  const hx = live.horseX ?? live.x;
-  const hz = live.horseZ ?? live.z;
-  const hy = live.horseYaw ?? live.yaw;
+  const v = mountVehicle();
+  const hx = v.x;
+  const hz = v.z;
+  const hy = v.yaw;
   const rx = Math.cos(hy);
   const rz = -Math.sin(hy);
   const bx = Math.sin(hy);
@@ -783,7 +805,6 @@ const GRAV = 48;
 const JUMP = 8.8;
 const HORSE_WALK = 12;
 const HORSE_RUN = 22;
-let daddyWasOn = false;
 const BOMB_WIND = 0.34;
 
 /** A warp/spawn target is only usable with finite numbers (a stray undefined became NaN everywhere: camera, audio). */
@@ -3001,6 +3022,12 @@ function Player({
       !solidWallBetween(live.x, live.z, hx, hz, worldId) &&
       Math.abs(live.speed) < 7 &&
       live.horseFlee < 0.08;
+    live.nearBike =
+      !live.house &&
+      live.bikeX != null &&
+      live.bikeZ != null &&
+      Math.hypot(live.x - live.bikeX, live.z - live.bikeZ) < 2.2 &&
+      Math.abs(live.speed) < 7;
 
     let nearestNpc: string | null = null;
     let nearestD = 2.85;
@@ -3158,17 +3185,23 @@ function Player({
         !live.bigDaddy &&
         live.mountT <= 0 &&
         live.mountCool <= 0 &&
-        live.nearHorse &&
-        useGame.getState().hasHorse &&
         live.speed > 0.45 &&
         live.speed < 6.6 &&
-        live.horseFlee < 0.08 &&
         !live.talking &&
         !live.cling
       ) {
-        live.mountT = 0.01;
-        live.speed = 0;
-        sfx.neigh();
+        const wantBike = live.nearBike;
+        const wantHorse = live.nearHorse && useGame.getState().hasHorse && live.horseFlee < 0.08;
+        if (wantBike && (!wantHorse || (live.bikeX != null && live.bikeZ != null && Math.hypot(live.x - live.bikeX, live.z - live.bikeZ) <= Math.hypot(live.x - (live.horseX ?? live.x), live.z - (live.horseZ ?? live.z))))) {
+          live.rideKind = "bike";
+          live.mountT = 0.01;
+          live.speed = 0;
+        } else if (wantHorse) {
+          live.rideKind = "horse";
+          live.mountT = 0.01;
+          live.speed = 0;
+          sfx.neigh();
+        }
       }
       if (live.cling > 0) live.speed = 0;
       // Run 67: a house door only says so. Galloping through Oakstead within 1.55 m of any door used to throw you off
@@ -3375,7 +3408,7 @@ function Player({
       // Run 158 PACE (Payton: "always going too fast"): about 30% slower on foot, OoT-like. Was walk 6.4 / run 16.5.
       const walkCap = sneaking ? 2.6 : 4.6;
       const chargeCrawl = live.charging && !live.mounted; // Run 150: sword held back = a very slow walk
-      const runCap = (live.bigDaddy ? 11.5 * 5 : live.mounted ? 20 : 11.5 * runScale(live.blade, live.holding)) * (live.cheatFast ? 3.4 : 1) * glide;
+      const runCap = (live.mounted ? (live.rideKind === "bike" ? BIKE_BURST : 20) : 11.5 * runScale(live.blade, live.holding)) * (live.cheatFast ? 3.4 : 1) * glide;
       let speedMag = 0;
       if (stickPush > 0.1) {
         if (stickPush < 0.45) speedMag = walkCap * ((stickPush - 0.1) / 0.35);
@@ -3397,7 +3430,12 @@ function Player({
       const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 * swimSpeedMul(hasFlippers(useGame.getState().quests)) : 1) * guard; // swimming ran at full sprint speed
       // smoother on foot (was 62 stop / 82 go: near-instant); exp(-dt*k) keeps it frame-rate independent
       const accel = ice ? 8 : wading ? 18 : Math.abs(drive) < 0.04 ? 30 : 22;
-      if (live.mounted) {
+      if (live.mounted && live.rideKind === "bike") {
+        live.speed = bikeSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && (consumeSlide() || (isSlideHeld() && !slideWasHeld)), !freeze && isBrakeHeld());
+        slideWasHeld = isSlideHeld();
+        live.horseGallop = Math.abs(live.speed) > 28;
+        live.horseBrake = !freeze && isBrakeHeld();
+      } else if (live.mounted) {
         const r = horseSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && (consumeSlide() || (isSlideHeld() && !slideWasHeld)), !freeze && isBrakeHeld(), useGame.getState().horseFeed ?? 0, live);
         live.speed = r.speed;
         if (r.msg) live.hint = r.msg;
@@ -4036,19 +4074,6 @@ function Player({
           live.springPop = 0;
           live.grounded = false;
           live.y = ground + 0.35;
-        } else if (live.bigDaddy && !live.house) {
-          const groundY = Number.isFinite(heightAt(live.x, live.z)) ? heightAt(live.x, live.z) : lastGood.current.y;
-          live.y = daddyHoverY(groundY, live.playT);
-          vy.current = 0;
-          live.grounded = true;
-          live.gliding = false;
-          if (live.hop) live.hop = null;
-        } else if (daddyWasOn && !live.bigDaddy) {
-          const groundY = Number.isFinite(heightAt(live.x, live.z)) ? heightAt(live.x, live.z) : lastGood.current.y;
-          live.y = groundY;
-          vy.current = 0;
-          live.grounded = true;
-          live.gliding = false;
         } else if (live.cheatFly && !live.house && !live.balloonRide) {
           if (isJumpHeld()) live.y += 9.5 * dt;
           vy.current = 0;
@@ -4237,7 +4262,6 @@ function Player({
         }
       }
       live.airVy = vy.current;
-      daddyWasOn = live.bigDaddy;
       live.jumpStretch = Math.max(0, live.jumpStretch - dt * 4);
       live.landSquash = live.grounded ? Math.max(0, live.landSquash - dt * 5) : 0;
     }
@@ -4670,6 +4694,7 @@ function Player({
         // flake). Step away from her to talk.
         live.nearNpc &&
         live.nearHorse &&
+        !live.nearBike &&
         useGame.getState().hasHorse &&
         !live.mounted &&
         !live.bigDaddy &&
@@ -4678,6 +4703,7 @@ function Player({
         live.horseFlee < 0.08 &&
         Math.abs(live.speed) < 7
       ) {
+        live.rideKind = "horse";
         live.mountT = 0.01;
         live.speed = 0;
         sfx.neigh();
@@ -4685,11 +4711,13 @@ function Player({
         // In the saddle, F always gets you off (talk once you're down): Ash standing at the paddock used to
         // turn every dismount press into a chat quiz.
         live.mounted &&
-        live.nearHorse
+        (live.nearHorse || live.nearBike)
       ) {
         live.mounted = false;
         live.mountT = 0;
+        live.rideKind = "";
         live.mountCool = 1.4;
+        sfx.engine?.(false, 0);
       } else if (live.nearAltar && live.house === "keep-hall") {
         useGame.getState().placeGem(live.nearAltar as GemId);
         live.nearAltar = null;
@@ -4745,14 +4773,21 @@ function Player({
           const f = mouthFront(own, 4.5);
           beginRoomWarp("meadow", f.x, f.z, fieldActors(worldId).gate);
         } else beginRoomWarp("meadow", CAVE_MOUTH.x, CAVE_MOUTH.z + 3.6, fieldActors(worldId).gate);
+      } else if (live.nearBike && !live.mounted && live.mountT <= 0 && Math.abs(live.speed) < 7) {
+        live.rideKind = "bike";
+        live.mountT = 0.01;
+        live.speed = 0;
       } else if (live.nearHorse && g.hasHorse && !live.mounted && !live.bigDaddy && live.mountT <= 0 && Math.abs(live.speed) < 7 && live.horseFlee < 0.08) {
+        live.rideKind = "horse";
         live.mountT = 0.01;
         live.speed = 0;
         sfx.neigh();
-      } else if (live.mounted && live.nearHorse) {
+      } else if (live.mounted && (live.nearHorse || live.nearBike)) {
         live.mounted = false;
         live.mountT = 0;
+        live.rideKind = "";
         live.mountCool = 1.4;
+        sfx.engine?.(false, 0);
       } else if (!live.mounted && live.mountT <= 0 && g.hasHorse && Math.hypot(live.x - (live.horseX ?? 0), live.z - (live.horseZ ?? 0)) < 3.2 && Math.abs(live.speed) >= 7) {
         live.hint = "She's spooked. Walk up.";
         sfx.neigh();
@@ -5265,7 +5300,7 @@ function Player({
     // Run 109: on horseback 8.2 m left the rider ~1/6 of the frame at 1024x768; closer at a walk, opening a little at a gallop.
     // Run 176 OOT_FEEL: during an automatic ledge climb, pull in so arms/feet read from the gameplay camera.
     const ledgeCam = Boolean(live.ledge);
-    camDist.current += ((live.bigDaddy ? 7.4 : live.mounted ? 6.9 + Math.min(1, Math.abs(live.speed) / 14) * 0.9 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 + (worldId === "marsh" && live.bossTitle === "Giant Frog" ? 3.2 : 0) : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : ledgeCam ? 5.1 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * (ledgeCam ? 7.5 : 4.6)));
+    camDist.current += ((live.mounted && live.rideKind === "bike" ? 6.8 + Math.min(1, Math.abs(live.speed) / 16) * 0.8 : live.mounted ? 6.9 + Math.min(1, Math.abs(live.speed) / 14) * 0.9 : live.zipping ? 8.2 : live.house === "yours" ? 5.4 : live.dungeon ? 6.6 + (worldId === "marsh" && live.bossTitle === "Giant Frog" ? 3.2 : 0) : inCave ? 4.4 : wide ? 11 : lockOn ? 7.2 : ledgeCam ? 5.1 : CAM_FOOT + openWide * 0.5) - camDist.current) * (1 - Math.exp(-dt * (ledgeCam ? 7.5 : 4.6)));
     // Run 124: at the castle gate the chase camera framed only ~12 m up, so the towers were cut off. Within ~20 m of
     // the drawbridge's outer end (KEEP_Z - MOAT_OUT, z 62), facing the castle, pull back a little, sit lower and aim higher: the castle reads huge.
     const gateW = worldId === "meadow" && !live.house && !live.dungeon && !live.zipping && !lockOn && !inCave && !wide
@@ -5277,7 +5312,7 @@ function Player({
     // with the hero in the lower middle of the frame (aim lifted and ahead of him). Special cameras are unchanged.
     const explore = !live.mounted && !live.bigDaddy && !live.zipping && !live.house && !live.dungeon && !inCave && !wide && !lockOn && !live.swim;
     exploreW.current += ((explore ? 1 : 0) - exploreW.current) * (1 - Math.exp(-dt * 3));
-    const height = exploreW.current * 0.95 + (live.bigDaddy ? 3.15 : live.mounted ? 3.7 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 3.05 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35);
+    const height = exploreW.current * 0.95 + (live.mounted && live.rideKind === "bike" ? 2.85 : live.mounted ? 3.7 : live.zipping ? 2.35 : live.house === "yours" ? 2.42 : live.house ? 3.05 : inCave ? 1.62 : wide ? 4.35 : lockOn ? 2.3 : 2.35);
     const dist = live.zipping ? camDist.current : live.house === "yours" ? camDist.current : live.house ? 4.9 : camDist.current + gateTilt.current * 1.4;
     const lead = live.house || live.dungeon ? 0 : Math.min(2.2, Math.abs(live.speed) * 0.075);
     const desired = camDesired.current;
@@ -7501,6 +7536,7 @@ function WorldScene({
                     <AppleOrchard />
                   </Near>
                   <HorseNear />
+                  <BikeNear />
                   <NightGlow />
                   <HiddenLands />
                 </>
@@ -7655,9 +7691,9 @@ function HorseNear() {
   const near = (pad: number) => {
     const home = live.horseLeft ?? PADDOCK;
     return (
-      live.mounted ||
-      live.mountT > 0 ||
-      live.dismountT > 0 ||
+      (live.mounted && live.rideKind !== "bike") ||
+      (live.mountT > 0 && live.rideKind !== "bike") ||
+      (live.dismountT > 0 && live.rideKind !== "bike") ||
       live.horseCall ||
       Math.hypot(live.x - PADDOCK.x, live.z - PADDOCK.z) < 36 + pad ||
       Math.hypot(live.x - home.x, live.z - home.z) < 36 + pad

@@ -24,6 +24,7 @@ export function actionLabel(): string {
   if (live.nearPet) return "Pet";
   if (live.nearHouse) return HOUSES.find((h) => h.id === live.nearHouse)?.locked ? "Knock" : "Enter";
   if (live.nearChest) return live.nearChestLocked ? "" : "Open";
+  if (live.nearBike && !live.mounted) return "Mount";
   if (live.nearHorse && !live.mounted) {
     // Run 55: match what F really does here (the bottom chip used to say it; now this label is the one prompt).
     const g = useGame.getState();

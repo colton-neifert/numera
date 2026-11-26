@@ -1822,6 +1822,39 @@ export function Humanoid({
       return;
     }
 
+    if (hero && (live.mounted || live.mountT > 0 || live.dismountT > 0) && live.rideKind === "bike" && !live.zipping && !act) {
+      const t = live.mounted ? 1 : live.dismountT > 0 ? 1 - Math.min(1, live.dismountT) : Math.min(1, live.mountPose);
+      const settle = t < 0.55 ? Math.min(1, t / 0.55) : 1;
+      const lean = live.mounted ? live.horseLean : 0;
+      const buzz = live.mounted ? Math.sin(live.playT * 42) * (0.006 + Math.min(1, Math.abs(live.speed) / 30) * 0.01) : 0;
+      // Sport tuck: chest over the tank, hands on the low clip-ons, feet on the rearset pegs.
+      setArms(0.2 + settle * 0.95, -0.12 * settle, 0.16 * settle, 0.2 + settle * 0.95, 0.12 * settle, -0.16 * settle);
+      if (lFore.current) lFore.current.rotation.set(0.25 + settle * 0.72, 0.04, 0);
+      if (rFore.current) rFore.current.rotation.set(0.25 + settle * 0.72, -0.04, 0);
+      if (lHand.current) lHand.current.rotation.set(0.15, 0.08, -0.2);
+      if (rHand.current) rHand.current.rotation.set(0.15, -0.08, 0.2);
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.13, 0.48, 0.02);
+        lLeg.current.rotation.set(0.55 + settle * 0.28, 0.06, 0.22);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.13, 0.48, 0.02);
+        rLeg.current.rotation.set(0.55 + settle * 0.28, -0.06, -0.22);
+      }
+      if (lShin.current) lShin.current.rotation.x = -0.4 - settle * 1.05;
+      if (rShin.current) rShin.current.rotation.x = -0.4 - settle * 1.05;
+      if (lBoot.current) lBoot.current.rotation.set(0.15, 0, 0);
+      if (rBoot.current) rBoot.current.rotation.set(0.15, 0, 0);
+      if (torso.current) {
+        torso.current.position.y = 0.58;
+        torso.current.rotation.set(0.18 + settle * 0.28, 0, lean * 0.35);
+      }
+      if (head.current) head.current.rotation.set(-0.08, 0, -lean * 0.4);
+      root.current.rotation.set(-0.04 + settle * 0.1, 0, lean * 0.85);
+      root.current.position.y = 0.18 + settle * 0.28 + buzz;
+      return;
+    }
+
     if (hero && (live.mounted || live.mountT > 0 || live.dismountT > 0) && !live.zipping && !act) {
       const t = live.mounted ? 1 : live.dismountT > 0 ? 1 - Math.min(1, live.dismountT) : Math.min(1, live.mountPose);
       const reach = Math.min(1, t / 0.34);
@@ -5293,7 +5326,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     }
     // Pen radius: she grazes within this of home, or of wherever you left her.
     const lim = 4.3;
-    if (live.mounted) {
+    if (live.mounted && live.rideKind !== "bike") {
       live.horseX = live.x;
       live.horseZ = live.z;
       live.horseYaw = live.yaw;

@@ -45,8 +45,15 @@ export const live = {
   potionFastUntil: 0,
   potionJumpUntil: 0,
   cheatFly: false,
-  /** Run 308 BIG_DADDY: cross-legged hover; session only, not saved. */
+  /** Run 308 leftover: no longer set by the Big Daddy button (old float). Session only. */
   bigDaddy: false,
+  /** Run 315 BIG_DADDY_BIKE: which mount you're on; session only, not saved. */
+  rideKind: "" as "" | "horse" | "bike",
+  bikeX: null as number | null,
+  bikeZ: null as number | null,
+  bikeYaw: 0,
+  nearBike: false,
+  bikeCall: false,
   god: false,
   showCol: false,
   showCoords: false,
