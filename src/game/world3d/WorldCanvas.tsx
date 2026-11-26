@@ -1888,7 +1888,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       // Fades out over dusk 0-0.2 and under golden-hour glow, so sunsets keep their warm band.
       const k = Math.max(0, 1 - dusk / 0.2) * (1 - atmo.glow);
       if (k > 0.001) {
-        fogCol.current.lerp(tmpA.current.set("#b9cde0"), 0.55 * k);
+        fogCol.current.lerp(tmpA.current.set("#aecbe6"), 0.62 * k); // Run 311 HAZY_MTN: bluer, a touch stronger distance haze
         // The cliffs ring the map ~150-300 m out; with fog reaching 760 m they took almost none. Pull the far end in.
         fogFar += (400 - fogFar) * k;
         fogNear += (Math.min(fogNear, 75) - fogNear) * k; // 50 ghosted trees ~120 m out in open fields
@@ -1928,7 +1928,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     {
       // Run 76: a blue-hour step (dusk 0.4-0.8) between the sunset and night skies.
       const blue = dusk >= 0.4 && dusk < 0.8;
-      const zen = dusk <= 0 ? "#2a6fd8" : dusk < 0.4 ? "#4c5aa2" : blue ? "#26246a" : "#0a0a2a";
+      const zen = dusk <= 0 ? "#3380e2" : dusk < 0.4 ? "#4c5aa2" : blue ? "#26246a" : "#0a0a2a";
       tmpA.current.set(zen);
       atmo.zenith.lerp(tmpA.current, 0.08);
       tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? "#ffc888" : blue ? "#c8a0c0" : "#46507a");

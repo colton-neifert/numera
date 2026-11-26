@@ -159,7 +159,7 @@ const CLOUDS = (oct: number) => /* glsl */ `
   float clouds(vec2 p){
     float base = fbm(p * 0.32 + vec2(uTime * 0.005, 0.0));
     float detail = fbm(p * 1.35 - vec2(uTime * 0.009, uTime * 0.003));
-    return smoothstep(0.43, 0.74, base * 0.85 + detail * 0.3);
+    return smoothstep(0.36, 0.8, base * 0.85 + detail * 0.3); // Run 311 SOFT_CLOUD: wider ramp so cloud edges feather out instead of cutting hard
   }
   // Look pass 3: a ring of big cumulus heaps standing on the horizon (flat grey bases, sunlit billowing tops), so
   // clouds show in ordinary third-person frames that only see the lowest ~20 degrees of sky.
@@ -171,7 +171,7 @@ const CLOUDS = (oct: number) => /* glsl */ `
     float base = 0.07 + 0.04 * noise(ring * 6.0 + 3.0);
     float rough = fbm(vec2(ring.x * 21.0 + ring.y * 9.0, e * 46.0) + ring * 11.0);
     float top = base + h * (0.7 + 0.6 * rough);
-    float c = smoothstep(0.0, 0.01, top - e) * smoothstep(base - 0.006, base + 0.012, e) * smoothstep(0.0, 0.02, h);
+    float c = smoothstep(0.0, 0.03, top - e) * smoothstep(base - 0.012, base + 0.03, e) * smoothstep(0.0, 0.02, h);
     lit = clamp((e - base) / max(0.012, top - base), 0.0, 1.0);
     return c;
   }
