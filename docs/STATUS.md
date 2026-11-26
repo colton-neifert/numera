@@ -1,3 +1,8 @@
+## Run 313 (day block, Thu Nov 26 ~12:10 PM CT) — faceted coloured canyon/island rock faces
+- The grey slope was the terrain shader's cliff `rockC` (lush/terrain.tsx, `stS > 0.12` block) plus vertex `ISLE_COL.rock`. Both now give layered coloured stone: shader rows by height split by irregular vertical joints into chunky blocks (warm sandstone, rust, cool slate, ochre, soft darker joint); vertex rock uses `stoneFacet`. Shots: `screenshots/run313/a_canyon2.jpg` (before) vs `f_canyon2.jpg` (after). Script `screenshots/_r313.mjs` (first view is a warm-up so terrain streams; camera inside tree crowns/ground otherwise).
+- Lake/mountain vantage NOT done: small ponds are in woods (camera lands in crowns, g_*.jpg). Sea vantage `i_sea.jpg`/`h_beach2.jpg` shows turquoise surf and new sky; no hazy mountain framing found.
+- Remains: lake+mountain vantage, biome lighting, friendly NPC faces with expressive eyes. Blocks look slightly tiled up close; could add per-block tilt/chips.
+
 ## Run 312 (day block, Thu Nov 26 ~11:30 AM CT) — lighter, more saturated pine crowns
 - PINE palette brightened/saturated (top #a6d05a, lit #6aa63e, mid #438a3a, dark #2b6a37, deep #1a4a34) and pine needle shading lifted (base -0.55 -> -0.2, x1.3) in `lush/treeKit.ts`. Shots: `screenshots/run312/b_pines.jpg` (before) vs `d_pines.jpg` (after), `f_pond2.jpg` close-up. SwiftShader only.
 - Shot scripts: `screenshots/_r312shots.mjs` (island off), `_r312isle.mjs` (island on, ?isle spots: pines -1000,-100).
