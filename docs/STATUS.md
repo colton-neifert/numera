@@ -1,3 +1,10 @@
+## Run 316 (day block, Thu Nov 26 ~2:15 PM CT) — hero sword + shield polish, shirt gap closed
+- Committed the small `WorldCanvas.tsx` shotCam guard (camera no longer lerps/re-aims while a shot cam is set; shot-only).
+- Sword (`heroes.tsx` HeroSword, plus the back-scabbard hilt in `people/heroProposal.tsx`): dark metal blade (#4b535f), silver crossguard/diamond/pommel, blue grip. Fire/Ice swords inherit it.
+- Shield (`dekuShield.tsx`): wooden planks stay; rim and rivets are now dark iron; the Oakstead crest on the wooden face is bigger (0.76 plane, nudged up) and CARVED (dark groove, pale cut lip) instead of gold inlay. The bought steel shield keeps the gold mark.
+- Overalls bib (`heroProposal.tsx` bibs): runs down to the belt, so no white shirt strip above it. Shots: `screenshots/run316/` (front/back/left/right/guard, gap-front, gap-q34), script `screenshots/_r316.mjs`. SwiftShader only; the sword in hand wasn't shot close up (only the scabbard hilt on the back).
+- Remains: bike wheelie / speed-boost button; bike model detail polish; check sword in hand mid-swing.
+
 ## Run 315 (day block, Thu Nov 26 ~1:45 PM CT) — BIG_DADDY_BIKE: ★ Big Daddy summons a sportbike
 - Payton's "Big Daddy" button now summons ONE gold-and-black sportbike beside the hero (session only, not saved; never duplicates; pressing again calls the existing one; blocked indoors; the old cross-legged float is no longer set). F / Mount chip mounts, F dismounts. Cruise 30 m/s (horse gallop is 20), burst cap 38 on Slide. Files: `world3d/bigDaddy.ts`, `bikeGeo.ts` (swept/lathed mesh, no box/sphere), `BigDaddyBike.tsx`, `actors.tsx` (hero riding pose), `WorldCanvas.tsx`, `live.ts` (rideKind/bike*), `audio.ts` (engine), `OverworldScreen.tsx`, `actionLabel.ts`; `scripts/big-daddy.test.mjs` rewritten (6 tests).
 - Shots (SwiftShader, real flow via `scripts/run315-flow.mjs`): `screenshots/run315/flow/1-summon.png`, `2-mounted.png`, `3-riding.png`; model close-ups `screenshots/run315/bike/`.

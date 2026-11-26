@@ -15,13 +15,13 @@ await page.evaluate(() => { const g = window.__gameTest; g.set?.({ hasSword: tru
 await page.addStyleTag({ content: `body *:not(canvas):not(:has(canvas)) { opacity: 0 !important; }` });
 await page.waitForTimeout(3000);
 const shot = async (n) => { const cdp = await page.context().newCDPSession(page); const { data } = await cdp.send("Page.captureScreenshot", { format: "png", fromSurface: true }); writeFileSync(`${out}/${n}.png`, Buffer.from(data, "base64")); await cdp.detach(); };
-const cams = { front: [0, 1.5, 2.6], back: [0, 1.5, -2.6], left: [-2.4, 1.4, 0.3], right: [2.4, 1.4, 0.3] };
+const cams = { front: [0, 1.2, 1.6], q34: [1.2, 1.2, 1.5] };
 for (const [n, [dx, dy, dz]] of Object.entries(cams)) {
   await page.evaluate(([dx, dy, dz]) => { const l = window.__gameTest.live(); l.shotCam = { x: l.x + dx, y: l.y + dy, z: l.z + dz, lx: l.x, ly: l.y + 0.9, lz: l.z }; }, [dx, dy, dz]);
   await page.waitForTimeout(1500);
-  await shot(n);
+  await shot("gap-"+n);
 }
-await page.evaluate(() => { const l = window.__gameTest.live(); l.shieldUp = true; l.shotCam = { x: l.x - 2.2, y: l.y + 1.3, z: l.z + 1.6, lx: l.x, ly: l.y + 0.9, lz: l.z }; });
+
 await page.waitForTimeout(1500);
-await shot("guard");
+
 await browser.close();

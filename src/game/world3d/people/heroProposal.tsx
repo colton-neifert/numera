@@ -703,7 +703,7 @@ function bodyGeos(straight = false) {
   // Overalls: one denim-brown garment — a tall bib that covers most of the chest, waistband, thicker straps with buckles, and pant legs that split at a visible crotch.
   // Bib: a wide, tall rounded panel from just under the collar down to the waist.
   const bib = sweep(
-    [V(0, 1.248, -0.102), V(0, 1.18, -0.122), V(0, 1.06, -0.124), V(0, 0.96, -0.116), V(0, 0.915, -0.106)],
+    [V(0, 1.248, -0.102), V(0, 1.18, -0.122), V(0, 1.06, -0.124), V(0, 0.96, -0.116), V(0, 0.915, -0.115), V(0, 0.872, -0.113)], // Run 316: runs on down under the belt: no white shirt gap
     (t) => 0.016 + 0.003 * t,
     { segs: 20, n: 22, flat: 6.6, capStart: true, capEnd: true, up: V(1, 0, 0) },
   );
@@ -1043,15 +1043,15 @@ function Scabbard({ g }: { g: ReturnType<typeof scabbardGeos> }) {
   return (
     <>
       <mesh geometry={g.body} material={leather("#5a3820")} castShadow />
-      <mesh geometry={g.throat} material={plain("#b9b2a2", true)} castShadow />
-      <mesh geometry={g.chape} material={plain("#b9b2a2", true)} castShadow />
+      <mesh geometry={g.throat} material={plain("#8d949e", true)} castShadow />
+      <mesh geometry={g.chape} material={plain("#8d949e", true)} castShadow />
       {g.loops.map((l, i) => (
         <mesh key={i} geometry={l} material={leather(C.leather)} />
       ))}
       <mesh geometry={g.strap} material={leather(C.leather)} castShadow />
-      <mesh geometry={g.guard} material={plain(C.brass, true)} castShadow />
-      <mesh geometry={g.grip} material={leather("#3a2616")} castShadow />
-      <mesh geometry={g.pommel} material={plain(C.brass, true)} castShadow />
+      <mesh geometry={g.guard} material={plain("#d3dae4", true)} castShadow />
+      <mesh geometry={g.grip} material={leather("#2a52a0")} castShadow />
+      <mesh geometry={g.pommel} material={plain("#d3dae4", true)} castShadow />
     </>
   );
 }
