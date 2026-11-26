@@ -1850,8 +1850,9 @@ export function Humanoid({
         torso.current.rotation.set(0.18 + settle * 0.28, 0, lean * 0.35);
       }
       if (head.current) head.current.rotation.set(-0.08, 0, -lean * 0.4);
-      root.current.rotation.set(-0.04 + settle * 0.1, 0, lean * 0.85);
-      root.current.position.y = 0.18 + settle * 0.28 + buzz;
+      const bp = live.mounted ? live.bikePitch : 0;
+      root.current.rotation.set(-0.04 + settle * 0.1 + bp, 0, lean * 0.85);
+      root.current.position.y = 0.18 + settle * 0.28 + buzz + Math.sin(bp) * 0.72;
       return;
     }
 

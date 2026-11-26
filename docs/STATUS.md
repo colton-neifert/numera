@@ -1,3 +1,7 @@
+## Run 317 (day block, Thu Nov 26 ~2:40 PM CT) — BIKE_WHEELIE: wheelie + speed boost on Big Daddy
+- On the bike: C key, Xbox Y, or the new touch "Wheelie boost" chip (in the bike prompt panel) pops a wheelie (~1.5 s, pitch 0.62 rad about the rear axle so the back tyre stays on the road) with a burst to BIKE_BURST (38). Needs ground contact, not while braking; the rider pitches with the bike (`live.bikeWheelie`/`bikePitch`). Slide/Shift/B-roll boost and Space jump unchanged. Files: `input.ts` (queueWheelie/consumeWheelie), `WorldCanvas.tsx` (bikeSpeedStep), `BigDaddyBike.tsx`, `actors.tsx`, `live.ts`, `OverworldScreen.tsx` hint + button; test in `scripts/big-daddy.test.mjs`.
+- Not visually checked in a browser (tsc + tests only). Remains: eyeball wheelie pitch/rider offset; wheelie sound/smoke; bike model detail polish.
+
 ## Run 316 (day block, Thu Nov 26 ~2:15 PM CT) — hero sword + shield polish, shirt gap closed
 - Committed the small `WorldCanvas.tsx` shotCam guard (camera no longer lerps/re-aims while a shot cam is set; shot-only).
 - Sword (`heroes.tsx` HeroSword, plus the back-scabbard hilt in `people/heroProposal.tsx`): dark metal blade (#4b535f), silver crossguard/diamond/pommel, blue grip. Fire/Ice swords inherit it.

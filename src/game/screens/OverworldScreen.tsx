@@ -28,7 +28,7 @@ import { npcById, type TalkLine, type TalkPick } from "../dialogue";
 import { applyTalkAct, sealMemory } from "../chronicle";
 import { extraTalk } from "../mysteryTalk";
 import { activeMini, cancelMini, type MiniHud } from "../world3d/minigame";
-import { queueTalk, queueJump, clearQueuedInput, isPad, padHint, consumeListen } from "../input";
+import { queueTalk, queueJump, queueWheelie, clearQueuedInput, isPad, padHint, consumeListen } from "../input";
 import { useGame } from "../store";
 import type { WorldId } from "../types";
 import { GETS, revealItem, type GetId } from "../items";
@@ -1989,9 +1989,14 @@ export function OverworldScreen() {
           {live.mounted && live.rideKind === "bike" ? (
             <div className="panel rounded-md px-3 py-1.5">
               <p className="text-[10px] tracking-[0.14em] text-[#e8d48a] uppercase">
-                {padUi ? "Hold to rev · Brake" : "Slide to rev · X brake"}
+                {padUi ? "Hold to rev · Y wheelie · Brake" : "Slide to rev · C wheelie · X brake"}
               </p>
             </div>
+          ) : null}
+          {live.mounted && live.rideKind === "bike" ? (
+            <button type="button" className="talk-prompt rounded-md px-4 py-2" onClick={() => queueWheelie()}>
+              Wheelie boost
+            </button>
           ) : null}
           <button type="button" className="talk-prompt rounded-md px-4 py-2" onClick={() => queueTalk()}>
             {live.mounted ? (padUi ? "Dismount" : "Dismount · F") : padUi ? "Ride" : "Ride · F"}

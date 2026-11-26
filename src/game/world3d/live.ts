@@ -261,6 +261,10 @@ export const live = {
   horseWet: false,
   horseBrake: false,
   horseRear: 0,
+  /** Run 317 BIKE_WHEELIE: seconds of wheelie left on Big Daddy (0 = wheels down). */
+  bikeWheelie: 0,
+  /** Run 317: current wheelie pitch (rad) for the rider to match. */
+  bikePitch: 0,
   horsePhase: 0,
   /** Hero leg-swing phase (rad, legs = sin); heel strikes at π/2 + kπ drive footsteps. */
   footPhase: 0,

@@ -61,6 +61,7 @@ import {
   bindGameKeys,
   consumeBomb,
   consumeJump,
+  consumeWheelie,
   peekJump,
   consumeSwing,
   flushInputs,
@@ -366,7 +367,14 @@ function horseSpeedStep(speed: number, drive: number, dt: number, wantGallop: bo
 
 let bikeBurst = 0;
 
-function bikeSpeedStep(speed: number, drive: number, dt: number, wantBurst: boolean, brake: boolean) {
+function bikeSpeedStep(speed: number, drive: number, dt: number, wantBurst: boolean, brake: boolean, wantWheelie = false) {
+  if (wantWheelie && live.bikeWheelie <= 0 && !brake && live.grounded) {
+    live.bikeWheelie = 1.5;
+    bikeBurst = 1.5;
+    if (drive < 0.3) speed = Math.max(speed, 8);
+  }
+  live.bikeWheelie = Math.max(0, live.bikeWheelie - dt);
+  if (brake) live.bikeWheelie = 0;
   if (wantBurst && bikeBurst < 0.7) bikeBurst = 1.15;
   bikeBurst = Math.max(0, bikeBurst - dt);
   const cap = bikeBurst > 0 ? BIKE_BURST : BIKE_RUN;
@@ -3431,7 +3439,7 @@ function Player({
       // smoother on foot (was 62 stop / 82 go: near-instant); exp(-dt*k) keeps it frame-rate independent
       const accel = ice ? 8 : wading ? 18 : Math.abs(drive) < 0.04 ? 30 : 22;
       if (live.mounted && live.rideKind === "bike") {
-        live.speed = bikeSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && (consumeSlide() || (isSlideHeld() && !slideWasHeld)), !freeze && isBrakeHeld());
+        live.speed = bikeSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && (consumeSlide() || (isSlideHeld() && !slideWasHeld)), !freeze && isBrakeHeld(), !freeze && consumeWheelie());
         slideWasHeld = isSlideHeld();
         live.horseGallop = Math.abs(live.speed) > 28;
         live.horseBrake = !freeze && isBrakeHeld();

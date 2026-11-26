@@ -79,6 +79,7 @@ export const touchState = {
   sprintToggle: false,
   slideQueued: false,
   slideHeld: false,
+  wheelieQueued: false,
   talkQueued: false,
   talkHeld: false,
   listenQueued: false,
@@ -146,6 +147,17 @@ export function queueRoll() {
   touchState.slideQueued = true;
 }
 
+/** Run 317 BIKE_WHEELIE: wheelie + speed boost on Big Daddy (C key, pad Y, touch button). */
+export function queueWheelie() {
+  touchState.wheelieQueued = true;
+}
+
+export function consumeWheelie(): boolean {
+  if (!touchState.wheelieQueued) return false;
+  touchState.wheelieQueued = false;
+  return true;
+}
+
 export function consumeSlide(): boolean {
   if (!touchState.slideQueued) return false;
   touchState.slideQueued = false;
@@ -192,6 +204,7 @@ export function queueTalk() {
 export function clearQueuedInput() {
   touchState.jumpQueued = false;
   touchState.slideQueued = false;
+  touchState.wheelieQueued = false;
   touchState.talkQueued = false;
   touchState.swingQueued = false;
   touchState.bombQueued = false;
@@ -258,7 +271,10 @@ export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: numbe
         queueSwing();
         touchState.swingHeld = true;
       } else touchState.swingHeld = false;
-    } else if (a.type === "useItem") useSelectedPadItem();
+    } else if (a.type === "useItem") {
+      if (live.mounted && live.rideKind === "bike") queueWheelie();
+      else useSelectedPadItem();
+    }
     else if (a.type === "cycleItem") cyclePadItem(a.dir);
     else if (a.type === "wheel") setWheelOpen(a.open);
     else if (a.type === "target") queueTarget();
@@ -550,6 +566,7 @@ export function bindGameKeys(): () => void {
         queueSwing();
         touchState.swingHeld = true;
       }
+      if (e.code === "KeyC" && !e.repeat && live.mounted && live.rideKind === "bike") queueWheelie();
       if (e.code === "KeyB") {
         touchState.bombQueued = true;
         touchState.bombHeld = true;

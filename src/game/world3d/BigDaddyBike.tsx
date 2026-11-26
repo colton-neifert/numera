@@ -71,6 +71,7 @@ export function BigDaddyBike() {
   const spot = useRef<THREE.SpotLight>(null);
   const yawPrev = useRef<number | null>(null);
   const lean = useRef(0);
+  const wheelie = useRef(0);
   const spinA = useRef(0);
 
   const mats = useMemo(() => {
@@ -171,7 +172,18 @@ export function BigDaddyBike() {
 
     root.current.position.set(hx, hy, hz);
     root.current.rotation.order = "YXZ";
-    root.current.rotation.set(0, yaw, lean.current);
+    // Run 317 BIKE_WHEELIE: front wheel up (pitch about the rear axle), eased in and out.
+    const wTarget = live.mounted && live.rideKind === "bike" && live.bikeWheelie > 0 ? 0.62 * Math.min(1, live.bikeWheelie / 0.3, (1.5 - live.bikeWheelie) / 0.25 + 0.01) : 0;
+    wheelie.current += (wTarget - wheelie.current) * (1 - Math.exp(-dt * 10));
+    if (!(live.mounted && live.rideKind === "bike")) live.bikeWheelie = 0;
+    live.bikePitch = wheelie.current;
+    root.current.rotation.set(wheelie.current, yaw, lean.current);
+    if (wheelie.current > 0.001) {
+      // Pivot about the rear axle so the back tyre stays on the road.
+      const piv = new THREE.Vector3(0, BIKE_WHEEL_R.rear, BIKE_REAR_Z);
+      const moved = piv.clone().applyEuler(root.current.rotation);
+      root.current.position.add(piv.clone().applyEuler(new THREE.Euler(0, yaw, 0)).sub(moved));
+    }
 
     const rolling = live.mounted && live.rideKind === "bike" ? live.speed : live.bikeCall ? 16 : 0;
     spinA.current += (rolling / Math.max(0.2, BIKE_WHEEL_R.rear)) * dt;

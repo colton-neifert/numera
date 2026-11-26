@@ -112,3 +112,8 @@ test("the hero shows the thumb-and-index circle hands only in Big Daddy", () => 
   const actors = readFileSync("src/game/world3d/actors.tsx", "utf8");
   assert.match(actors, /const D = DADDY_POSE;/);
 });
+
+test("Run 317 BIKE_WHEELIE: wheelie state exists and starts at rest", () => {
+  assert.equal(live.bikeWheelie, 0);
+  assert.equal(live.bikePitch, 0);
+});
