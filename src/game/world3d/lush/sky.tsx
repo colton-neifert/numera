@@ -30,53 +30,117 @@ const FRAG_HEAD = /* glsl */ `
 
 const FRAG_NIGHT = /* glsl */ `
   if (uDusk > 0.35) {
-    // Look pass 2 (Payton: "night with a realistic moon"; reference: deep blue-purple night, big glowing moon).
+    // Look pass 2 (Payton: "night with a realistic moon"). Run 310 (Payton 11-24: realistic night, realistic moon and
+    // sky, painterly not photoreal): a moonlit navy sky that is brighter low on the horizon and brightest under the
+    // moon, a cratered moon with a soft corona, a fine starfield that fades near the moon, and moonlit clouds.
     float night = smoothstep(0.35, 0.82, uDusk);
     float upN = max(d.y, 0.0);
-    // Deep violet-blue overhead, a faint purple glow low on the horizon.
-    vec3 nGrad = mix(vec3(0.11, 0.09, 0.2), vec3(0.012, 0.016, 0.06), pow(smoothstep(0.0, 0.7, upN), 0.7));
-    sky = mix(sky, nGrad, night * 0.85 * smoothstep(-0.05, 0.05, d.y));
-    // A soft milky band of faint light across the sky.
+    vec3 moonDir = normalize(vec3(0.981, 0.087, 0.172)); // MOON_DIR (WorldCanvas night key); look pass 3f: ~5 deg up in the east, over the low skyline: the default chase frame top is only +7..+12 deg (pitch -18..-13, fov 50), and at 7 deg the disc was cut by the edge
+    float md = dot(d, moonDir);
+    float ang = sqrt(max(0.0, 2.0 - 2.0 * md)); // ~angle (rad) from the moon
+    float mAz = max(dot(normalize(d.xz + vec2(0.0001)), normalize(moonDir.xz)), 0.0);
+    // Deep navy overhead, steel blue near the horizon, a pale moonlit glow on the horizon under the moon.
+    vec3 nGrad = mix(vec3(0.07, 0.095, 0.18), vec3(0.008, 0.016, 0.052), pow(smoothstep(0.0, 0.75, upN), 0.62));
+    nGrad += vec3(0.08, 0.1, 0.16) * pow(mAz, 5.0) * exp(-upN * 4.0);
+    sky = mix(sky, nGrad, night * 0.9 * smoothstep(-0.05, 0.05, d.y));
+    // Moon glare: a broad aureole that lifts the sky around the moon and washes the stars out near it.
+    float aure = exp(-ang * 6.0);
+    sky += vec3(0.1, 0.13, 0.22) * aure * night * 0.55;
+    float glare = smoothstep(0.05, 0.5, ang);
+    // A soft, mottled milky band.
     vec3 bandN = normalize(vec3(0.35, 0.25, 0.9));
-    float band = exp(-pow(dot(d, bandN) / 0.16, 2.0));
-    float bandTex = 0.55 + 0.45 * sin(d.x * 23.0 + d.z * 17.0) * sin(d.y * 31.0 - d.x * 9.0);
-    sky += vec3(0.16, 0.15, 0.26) * band * bandTex * night * smoothstep(0.05, 0.35, d.y) * 0.5;
-    // Stars: two layers (many faint, a few bright), each a small soft point in its cell, gently twinkling.
-    for (int L = 0; L < 2; L++) {
-      float sc = L == 0 ? 1.0 : 2.3;
+    float band = exp(-pow(dot(d, bandN) / 0.17, 2.0));
+    vec2 bp = vec2(atan(d.z, d.x) * 3.0, d.y * 6.0);
+    float bandTex = smoothstep(0.25, 0.85, fbm(bp * 1.7)) * (0.6 + 0.4 * noise(bp * 6.0));
+    float bandDark = smoothstep(0.55, 0.75, noise(bp * 2.3 + 4.0)); // dust lanes
+    sky += vec3(0.13, 0.13, 0.2) * band * bandTex * (1.0 - bandDark * 0.6) * night * smoothstep(0.05, 0.35, d.y) * glare * 0.6;
+    // Stars: three layers (dense faint dust, ordinary stars, a few bright ones), small soft points, gentle twinkle.
+    for (int L = 0; L < 3; L++) {
+      float sc = L == 0 ? 1.0 : (L == 1 ? 2.3 : 3.6);
       vec2 sp = vec2(atan(d.z, d.x), asin(clamp(d.y, -1.0, 1.0))) * vec2(180.0, 110.0) * sc;
       vec2 cell = floor(sp);
       float h = hash(cell + float(L) * 37.0);
       vec2 ctr = vec2(0.3) + 0.4 * vec2(hash(cell + 17.3), hash(cell + 41.9));
-      float rad = L == 0 ? 0.13 : 0.1;
+      float rad = L == 0 ? 0.13 : (L == 1 ? 0.1 : 0.12);
       float pt = smoothstep(rad, 0.0, length(fract(sp) - ctr));
-      float tw = 0.6 + 0.4 * hash(vec2(h, floor(uTime * 2.2 + h * 9.0)));
-      float thr = L == 0 ? 0.982 : 0.955;
-      float star = smoothstep(thr, thr + 0.012, h) * pt * tw * night * smoothstep(0.04, 0.3, d.y);
-      vec3 sc3 = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.9, 0.78), hash(cell + 3.1));
-      sky += sc3 * star * (L == 0 ? 1.1 : 0.5) * (1.0 + band * 0.6);
+      float tw = 0.75 + 0.25 * sin(uTime * (1.3 + h * 2.5) + h * 40.0);
+      float thr = L == 0 ? 0.982 : (L == 1 ? 0.95 : 0.9);
+      float star = smoothstep(thr, thr + 0.012, h) * pt * tw * night * smoothstep(0.04, 0.3, d.y) * glare;
+      vec3 sc3 = mix(vec3(0.72, 0.8, 1.0), vec3(1.0, 0.88, 0.74), hash(cell + 3.1));
+      sky += sc3 * star * (L == 0 ? 1.15 : (L == 1 ? 0.55 : 0.32 + band * 0.4)) * (1.0 + band * 0.6);
     }
-    // The moon: a big disc (~3.4 deg) with darker seas, limb darkening, a soft wide glow and a tight bright halo.
-    vec3 moonDir = normalize(vec3(0.981, 0.087, 0.172)); // MOON_DIR (WorldCanvas night key); look pass 3f: ~5 deg up in the east, over the low skyline: the default chase frame top is only +7..+12 deg (pitch -18..-13, fov 50), and at 7 deg the disc was cut by the edge
-    float md = dot(d, moonDir);
+    // The moon: a ~3.4 deg disc with maria (dark seas), small rimmed craters, fine mottling and limb darkening.
     float R = 0.0295;
     vec3 mx = normalize(cross(moonDir, vec3(0.0, 1.0, 0.0)));
     vec3 my = cross(mx, moonDir);
     vec2 mp = vec2(dot(d, mx), dot(d, my)) / R;
     float mr = length(mp);
+    float disc = 0.0;
     if (md > 0.0) {
-      float disc = smoothstep(1.0, 0.965, mr);
+      disc = smoothstep(1.0, 0.955, mr);
       float limb = sqrt(max(0.0, 1.0 - mr * mr));
       float seas = 0.0;
-      seas += smoothstep(0.42, 0.18, length(mp - vec2(-0.25, 0.22)));
-      seas += smoothstep(0.34, 0.12, length(mp - vec2(0.22, 0.32))) * 0.8;
-      seas += smoothstep(0.3, 0.1, length(mp - vec2(0.05, -0.3))) * 0.7;
-      seas += smoothstep(0.22, 0.05, length(mp - vec2(0.42, -0.08))) * 0.6;
-      float grain = hash(floor(mp * 14.0)) * 0.08;
-      vec3 moonC = vec3(0.98, 0.97, 0.9) * (1.0 - clamp(seas, 0.0, 1.0) * 0.32 - grain) * (0.62 + 0.38 * limb);
-      sky = mix(sky, moonC * 1.25, disc * night);
-      float glow = exp(-max(mr - 1.0, 0.0) * 0.55) * 0.18 + exp(-max(mr - 1.0, 0.0) * 3.0) * 0.28;
-      sky += vec3(0.55, 0.6, 0.85) * glow * (1.0 - disc) * night;
+      seas += smoothstep(0.44, 0.16, length((mp - vec2(-0.26, 0.24)) * vec2(1.0, 1.25)));
+      seas += smoothstep(0.34, 0.1, length(mp - vec2(0.2, 0.34))) * 0.85;
+      seas += smoothstep(0.3, 0.08, length(mp - vec2(0.03, -0.28))) * 0.7;
+      seas += smoothstep(0.22, 0.05, length(mp - vec2(0.44, -0.06))) * 0.65;
+      seas += smoothstep(0.26, 0.06, length(mp - vec2(-0.46, -0.18))) * 0.5;
+      seas *= 0.75 + 0.5 * noise(mp * 5.0 + 3.0);
+      float crat = 0.0;
+      float rims = 0.0;
+      for (int i = 0; i < 9; i++) {
+        float fi = float(i);
+        vec2 cp = vec2(hash(vec2(fi, 2.7)), hash(vec2(fi, 8.1))) * 1.5 - 0.75;
+        float cr = 0.05 + 0.09 * hash(vec2(fi, 5.3));
+        float cd = length(mp - cp) / cr;
+        crat += smoothstep(1.0, 0.6, cd) * 0.55;
+        rims += smoothstep(0.75, 1.0, cd) * smoothstep(1.25, 1.0, cd);
+      }
+      // Tycho-like bright crater with faint rays in the south.
+      vec2 ty = mp - vec2(-0.12, -0.6);
+      float tyd = length(ty);
+      float rays = pow(abs(sin(atan(ty.y, ty.x) * 7.0)), 18.0) * exp(-tyd * 3.5) * 0.35;
+      float mott = noise(mp * 11.0) * 0.6 + noise(mp * 23.0) * 0.4;
+      vec3 moonC = vec3(0.93, 0.93, 0.87);
+      moonC *= 1.0 - clamp(seas, 0.0, 1.0) * 0.34;
+      moonC *= 1.0 - crat * 0.22 + rims * 0.12;
+      moonC *= 0.9 + 0.16 * mott;
+      moonC += vec3(0.08) * (rays + smoothstep(0.08, 0.0, tyd));
+      moonC *= 0.66 + 0.34 * limb;
+      sky = mix(sky, moonC * 1.05, disc * night);
+      // Corona: a tight bright ring of light hugging the disc and a wider soft cool glow.
+      float o = max(mr - 1.0, 0.0);
+      float glow = exp(-o * 0.6) * 0.16 + exp(-o * 2.6) * 0.3;
+      sky += vec3(0.58, 0.64, 0.86) * glow * (1.0 - disc) * night;
+    }
+    // Moonlit clouds: a few soft drifting banks. Dark blue-grey bodies hide the stars; the sides toward the moon and
+    // anything near it catch a silver edge.
+    if (d.y > 0.015) {
+      vec2 cpN = d.xz / (d.y + 0.12) * 0.85;
+      float cN = clouds(cpN * 0.8 + vec2(9.0, -3.0));
+      cN = smoothstep(0.08, 0.9, cN);
+      if (cN > 0.002) {
+        vec2 toMoon = normalize(moonDir.xz) * 0.3;
+        float litN = clamp(cN - smoothstep(0.08, 0.9, clouds((cpN + toMoon) * 0.8 + vec2(9.0, -3.0))) * 0.9 + 0.35, 0.0, 1.0);
+        float nearMoon = exp(-ang * 4.0);
+        vec3 body = vec3(0.05, 0.065, 0.11);
+        vec3 silver = vec3(0.42, 0.47, 0.6) * (0.25 + 1.6 * nearMoon);
+        vec3 ccN = mix(body, silver, litN * (0.45 + 0.55 * nearMoon));
+        ccN = mix(ccN, nGrad * 1.3, (1.0 - smoothstep(0.02, 0.3, d.y)) * 0.45);
+        float aN = cN * smoothstep(0.015, 0.08, d.y) * night * 0.82;
+        // Thin edges over the moon let it glow through.
+        aN *= 1.0 - disc * (1.0 - smoothstep(0.3, 0.8, cN)) * 0.8;
+        sky = mix(sky, ccN, aN);
+      }
+    }
+    // Low cloud heaps along the horizon as soft dark moonlit silhouettes with pale tops.
+    if (d.y > 0.02 && d.y < 0.5) {
+      float hlN;
+      float hcN = heaps(d, hlN);
+      if (hcN > 0.001) {
+        vec3 hN = mix(vec3(0.045, 0.06, 0.1), vec3(0.2, 0.24, 0.34) * (0.6 + 1.2 * pow(mAz, 4.0)), smoothstep(0.35, 1.0, hlN));
+        sky = mix(sky, hN, hcN * 0.7 * night);
+      }
     }
   }
 `;

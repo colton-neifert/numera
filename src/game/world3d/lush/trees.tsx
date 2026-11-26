@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { fieldHeight } from "../field";
 import { live } from "../live";
-import { atmo } from "./atmo";
+import { atmo, NIGHT_COOL } from "./atmo";
 import { seeded } from "./grid";
 import { registerTree } from "../ambientLife";
 
@@ -48,6 +48,7 @@ const uniforms = {
   // Run 67: leaves near the camera or on its sight line to the hero dither away (see LushTreeClock's fade prop).
   uFadeOn: { value: 0 },
   uFadeHero: { value: new THREE.Vector3() },
+  uNightCool: NIGHT_COOL,
 };
 
 let sharedMat: THREE.MeshStandardMaterial | null = null;
@@ -93,7 +94,7 @@ export function treeMaterial() {
       )
       .replace("#include <worldpos_vertex>", `#include <worldpos_vertex>\nvLushW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#ifdef USE_INSTANCING\nvLushW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#endif`);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uBack; uniform float uFadeOn; uniform vec3 uFadeHero; varying float vLushLeaf; varying vec3 vLushW; varying vec3 vBark;
+      .replace("#include <common>", `#include <common>\nuniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uBack; uniform float uNightCool; uniform float uFadeOn; uniform vec3 uFadeHero; varying float vLushLeaf; varying vec3 vLushW; varying vec3 vBark;
 float lushH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float lushN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(lushH(i), lushH(i + vec2(1.0, 0.0)), f.x), mix(lushH(i + vec2(0.0, 1.0)), lushH(i + vec2(1.0, 1.0)), f.x), f.y); }`)
@@ -158,6 +159,16 @@ float lushN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2
           vec3 V = normalize(vLushW - cameraPosition);
           float toward = pow(max(dot(V, uSunDir), 0.0), 3.0);
           totalEmissiveRadiance += diffuseColor.rgb * uSunColor * toward * 0.55 * vLushLeaf * uBack;
+        }
+        if (uNightCool > 0.001) {
+          // Run 310: moonlit crowns. Leaves desaturate toward a cool blue-green and pick up a soft silver sky light on
+          // their upper sides, so canopies keep their shape at night instead of going flat black. Bark gets less.
+          vec3 nW = normalize(inverseTransformDirection(normal, viewMatrix));
+          float lumT = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+          vec3 moonT = mix(diffuseColor.rgb, vec3(lumT) * vec3(0.62, 0.8, 1.0), 0.55);
+          float top = clamp(nW.y * 0.5 + 0.5, 0.0, 1.0);
+          float leafK = vBark.z < 0.5 ? 1.0 : 0.5;
+          totalEmissiveRadiance += moonT * (0.1 + 0.32 * top * top) * uNightCool * leafK;
         }`,
       );
   };

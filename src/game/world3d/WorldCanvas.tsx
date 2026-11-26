@@ -274,7 +274,7 @@ import { AlivePlay, collideAlive } from "./alivePlay";
 import { LushRender } from "./lush/post";
 import { LowPolyClouds, LushSky } from "./lush/sky";
 import { GEM_TINTS, LushGem } from "./lush/gems";
-import { atmo, gfxLevel, qualitySettings } from "./lush/atmo";
+import { atmo, gfxLevel, NIGHT_COOL, qualitySettings } from "./lush/atmo";
 import { getQuality, noteFpsSample, subscribeQuality } from "../quality";
 import { sampleH } from "./lush/grid";
 import { Near } from "./nearMount";
@@ -1542,14 +1542,16 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     // edges stay readable on an iPad; warm windows, lanterns and torches carry the colour (NightGlow).
     // Look pass 2 (Payton's reference: deep blue-purple night, big moon): a cool silver moon key with real
     // contrast, desaturated blue-violet sky fill, violet haze. Grass reads blue-grey under the moon, not neon.
-    const nSun = 0.78;
-    const nHemi = 0.4;
-    const nAmb = 0.16;
-    const nSunC = "#c6d2f2";
-    const nSky = "#4a5284";
-    const nGnd = "#14141f";
-    const nFog = "#1d1c3e";
-    const nBg = "#0c0c26";
+    // Run 310 (Payton 11-24: realistic night): bluer, stronger moon key (silhouettes and moonlit tops read), a steel-blue
+    // sky fill instead of violet, a little ground bounce so undersides are not pitch black, navy haze.
+    const nSun = 0.95;
+    const nHemi = 0.46;
+    const nAmb = 0.17;
+    const nSunC = "#a9bef0";
+    const nSky = "#42598f";
+    const nGnd = "#1a2132";
+    const nFog = "#17213d";
+    const nBg = "#0a1230";
     const nNear = 52;
     const nFar = 380;
 
@@ -1876,6 +1878,10 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     RIM_AMOUNT.value = live.house || live.dungeon ? 0.22 : 0.85 * (1 - dusk * 0.75) + atmo.glow * 0.55;
     atmo.sunI = sunI / 2.5;
     atmo.dusk = dusk;
+    {
+      const u = Math.max(0, Math.min(1, (dusk - 0.45) / 0.4));
+      NIGHT_COOL.value = worldId === "meadow" && !studio && !live.house && !live.dungeon && !live.charView ? u * u * (3 - 2 * u) : 0;
+    }
     if (worldId === "meadow" && !studio && !live.house && !live.dungeon && !live.charView && !live.raining) {
       // Run 148 HAZE_BLUE: OoT-style aerial perspective. In full day the distance haze (fog, and the sky's horizon
       // band, which copies it) cools toward a pale blue, so far cliffs and mountains read blue-grey, not cream.

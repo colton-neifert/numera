@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { atmo } from "./lush/atmo";
+import { atmo, NIGHT_COOL } from "./lush/atmo";
 
 export type MatKind =
   | "skin"
@@ -359,15 +359,27 @@ export function shadeFillPatch(amount = 0.42) {
   return (sh: { uniforms: Record<string, { value: unknown }>; fragmentShader: string }) => {
     sh.uniforms.uFillSun = { value: atmo.sunDir };
     sh.uniforms.uFillAmt = RIM_AMOUNT;
+    sh.uniforms.uNightCool = NIGHT_COOL;
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uFillSun; uniform float uFillAmt;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 uFillSun; uniform float uFillAmt; uniform float uNightCool;")
+      .replace(
+        "#include <color_fragment>",
+        // Run 310: by moonlight stone loses its warm colour (cliffs read orange-brown at night before). Runs after the
+        // rock body, which is inserted directly under the include.
+        `#include <color_fragment>
+        {
+          float lumC = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lumC) * vec3(0.72, 0.8, 0.98), uNightCool * 0.6);
+        }`,
+      )
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
         {
           vec3 fS = normalize((viewMatrix * vec4(uFillSun, 0.0)).xyz);
           float fShade = 1.0 - smoothstep(-0.15, 0.55, dot(normalize(normal), fS));
-          totalEmissiveRadiance += diffuseColor.rgb * (0.08 + ${amount.toFixed(3)} * fShade) * uFillAmt;
+          vec3 fC = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))) * vec3(0.6, 0.72, 1.0), uNightCool);
+          totalEmissiveRadiance += fC * (0.08 + ${amount.toFixed(3)} * fShade) * uFillAmt;
         }`,
       );
   };
@@ -375,6 +387,7 @@ export function shadeFillPatch(amount = 0.42) {
 
 /** Shared dial for the rim strength; DayNight lowers it at night and indoors. */
 export const RIM_AMOUNT = { value: 0.85 };
+
 
 export function lamb(
   color: string,

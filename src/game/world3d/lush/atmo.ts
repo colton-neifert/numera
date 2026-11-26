@@ -31,6 +31,12 @@ export const atmo = {
   grass: 0.55,
 };
 
+/**
+ * Run 310 (realistic night): 0 by day … 1 at full night, outdoors on the Field only (DayNight writes it; 0 in houses,
+ * dungeons and the character lab). Stone and leaves cool and desaturate toward moonlight by this amount.
+ */
+export const NIGHT_COOL = { value: 0 };
+
 export type Gfx = "high" | "low";
 
 function rendererName(gl?: THREE.WebGLRenderer): string {
