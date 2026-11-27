@@ -91,7 +91,7 @@ function LanternPost({ x, z, light = true }: { x: number; z: number; light?: boo
         <sphereGeometry args={[0.1, 6, 5]} />
         <meshBasicMaterial color="#f0b060" />
       </mesh>
-      <sprite ref={halo} position={[0, 1.9, 0]} scale={[2.6, 2.6, 1]} visible={false}>
+      <sprite ref={halo} position={[0, 1.9, 0]} scale={[3.4, 3.4, 1]} visible={false}>
         <spriteMaterial map={softDot()} color="#ffb85c" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
       {light ? <pointLight ref={lit} position={[0, 1.88, 0]} color="#f4c078" intensity={0} distance={10} decay={2} /> : null}

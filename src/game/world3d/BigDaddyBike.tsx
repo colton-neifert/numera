@@ -173,7 +173,7 @@ export function BigDaddyBike() {
     root.current.position.set(hx, hy, hz);
     root.current.rotation.order = "YXZ";
     // Run 317 BIKE_WHEELIE: front wheel up (pitch about the rear axle), eased in and out.
-    const wTarget = live.mounted && live.rideKind === "bike" && live.bikeWheelie > 0 ? 0.62 * Math.min(1, live.bikeWheelie / 0.3, (1.5 - live.bikeWheelie) / 0.25 + 0.01) : 0;
+    const wTarget = live.mounted && live.rideKind === "bike" && live.bikeWheelie > 0 ? 0.52 * Math.min(1, live.bikeWheelie / 0.3, (1.5 - live.bikeWheelie) / 0.25 + 0.01) : 0;
     wheelie.current += (wTarget - wheelie.current) * (1 - Math.exp(-dt * 10));
     if (!(live.mounted && live.rideKind === "bike")) live.bikeWheelie = 0;
     live.bikePitch = wheelie.current;

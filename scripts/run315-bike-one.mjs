@@ -17,7 +17,7 @@ const cams = {
   "night-beam": { ox: 2.0, oy: 0.95, oz: -3.2, ly: 0.4, hide: true, ride: true, night: true },
 };
 
-const spec = cams[kind];
+const spec = process.env.SPEC ? { ...cams["ride-side"], ...JSON.parse(process.env.SPEC) } : cams[kind];
 if (!spec) throw new Error("unknown kind " + kind);
 
 const browser = await chromium.launch({

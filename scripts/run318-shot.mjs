@@ -26,6 +26,7 @@ await p.evaluate((s) => {
     const L = window.__gameTest.live();
     if (s.x != null) { L.x = s.x; L.z = s.z; L.speed = 0; }
     if (s.y != null) L.y = s.y;
+    if (s.bike) { L.yaw = 0; L.bikeX = s.x; L.bikeZ = s.z; L.bikeYaw = 0; L.rideKind = 'bike'; L.mounted = true; L.mountPose = 1; L.bikeCall = false; L.horseLean = 0; if (s.wheelie) L.bikeWheelie = 0.9; }
     if (s.day != null) L.day = s.day;
     if (s.cam) { L.shotCam = s.cam; window.__controlsTest?.setShot?.(s.cam); }
     requestAnimationFrame(tick);

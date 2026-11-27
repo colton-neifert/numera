@@ -1858,7 +1858,9 @@ export function Humanoid({
       if (head.current) head.current.rotation.set(-0.08, 0, -lean * 0.4);
       const bp = live.mounted ? live.bikePitch : 0;
       root.current.rotation.set(-0.04 + settle * 0.1 + bp, 0, lean * 0.85);
-      root.current.position.y = 0.18 + settle * 0.28 + buzz + Math.sin(bp) * 0.72;
+      root.current.position.y = 0.18 + settle * 0.28 + buzz + Math.sin(bp) * 0.72 + 0.33 * (1 - Math.cos(bp));
+      // Run 318 WHEELIE_FIX: rotating about the rear axle (0.72 behind the seat) also shifts the seat a few cm.
+      root.current.position.z = bp > 0.001 ? 0.72 * (1 - Math.cos(bp)) - 0.33 * Math.sin(bp) : 0;
       return;
     }
 

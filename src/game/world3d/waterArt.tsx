@@ -242,7 +242,7 @@ export function RockFall({
         c.position.y = 0.3 + u * (1.6 + h * 0.08);
         c.position.x += Math.sin(t * 0.6 + i) * 0.0015;
         c.scale.setScalar((1.4 + u * 2.6) * Math.max(0.8, fallW / 2.1));
-        ((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = 0.34 * Math.sin(u * Math.PI) * flow;
+        ((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = 0.55 * Math.sin(u * Math.PI) * flow;
       });
     }
     if (!mist.current) return;
