@@ -13,7 +13,7 @@ writeFileSync(join(dir, "live.mjs"), ts.transpileModule(readFileSync("src/game/w
 const daddySrc = readFileSync("src/game/world3d/bigDaddy.ts", "utf8").replace("./live", "./live.mjs");
 writeFileSync(join(dir, "bigDaddy.mjs"), ts.transpileModule(daddySrc, opts).outputText);
 const { live } = await import(pathToFileURL(join(dir, "live.mjs")).href);
-const { toggleBigDaddy, bikeExists, onBike, BIKE_RUN, BIKE_BURST } = await import(pathToFileURL(join(dir, "bigDaddy.mjs")).href);
+const { toggleBigDaddy, bikeExists, onBike, BIKE_RUN, BIKE_BURST, isBigDaddyCommand } = await import(pathToFileURL(join(dir, "bigDaddy.mjs")).href);
 
 test("the sportbike is clearly faster than a horse gallop, with a short extra burst", () => {
   assert.ok(BIKE_RUN > 20);
@@ -116,4 +116,58 @@ test("the hero shows the thumb-and-index circle hands only in Big Daddy", () => 
 test("Run 317 BIKE_WHEELIE: wheelie state exists and starts at rest", () => {
   assert.equal(live.bikeWheelie, 0);
   assert.equal(live.bikePitch, 0);
+});
+
+
+// Run 320: typing "Big Daddy" in Payton's Wand uses the same summon as the ★ Big Daddy button.
+test("the wand phrase 'big daddy' matches any case or spacing, but not 'big house'", () => {
+  for (const phrase of ["Big Daddy", "big daddy", "bigdaddy", "BIGDADDY", "  big  daddy  ", "big-daddy", "call big daddy"]) {
+    assert.equal(isBigDaddyCommand(phrase), true, phrase);
+  }
+  assert.equal(isBigDaddyCommand("big house"), false);
+  assert.equal(isBigDaddyCommand("horse"), false);
+  assert.equal(isBigDaddyCommand(""), false);
+  assert.equal(isBigDaddyCommand("daddy"), false);
+});
+
+test("a matching wand phrase runs the same spawn-or-call action as the button", () => {
+  live.house = null;
+  live.mounted = false;
+  live.rideKind = "";
+  live.sit = false;
+  live.bigDaddy = false;
+  live.x = 8;
+  live.z = -2;
+  live.yaw = 0;
+  live.bikeX = null;
+  live.bikeZ = null;
+  live.bikeCall = false;
+  live.hint = "";
+  assert.equal(isBigDaddyCommand("big daddy"), true);
+  assert.equal(toggleBigDaddy(), "spawn");
+  assert.equal(bikeExists(), true);
+  assert.match(live.hint, /Big Daddy/);
+  const sx = live.bikeX;
+  const sz = live.bikeZ;
+  assert.equal(isBigDaddyCommand("bigdaddy"), true);
+  assert.equal(toggleBigDaddy(), "call");
+  assert.equal(live.bikeCall, true);
+  assert.equal(live.bikeX, sx);
+  assert.equal(live.bikeZ, sz);
+  live.house = "yours";
+  assert.equal(toggleBigDaddy(), "house");
+  live.house = null;
+});
+
+test("the wand command box calls toggleBigDaddy for that phrase before place names", () => {
+  const src = readFileSync("src/game/wandCommands.ts", "utf8");
+  assert.match(src, /isBigDaddyCommand/);
+  assert.match(src, /toggleBigDaddy/);
+  assert.match(src, /"big daddy"/);
+  const daddy = src.indexOf("isBigDaddyCommand(t)");
+  const places = src.indexOf("scored[0]");
+  const give = src.indexOf('has("give", "get"');
+  assert.ok(daddy >= 0 && places >= 0 && give >= 0, "missing hook or branches");
+  assert.ok(daddy < places, "big daddy must run before Manor/'big' place matching");
+  assert.ok(daddy < give, "big daddy must run before give/get");
 });

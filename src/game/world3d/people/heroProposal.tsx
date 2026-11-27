@@ -220,6 +220,25 @@ function lath(prof: [number, number][], segs: number, o: { ripple?: (th: number,
   return g;
 }
 
+function mergeGeos(gs: THREE.BufferGeometry[]) {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  let base = 0;
+  for (const g of gs) {
+    const pr = g.getAttribute("position") as THREE.BufferAttribute;
+    for (let i = 0; i < pr.count; i++) pos.push(pr.getX(i), pr.getY(i), pr.getZ(i));
+    const id = g.getIndex();
+    if (id) for (let i = 0; i < id.count; i++) idx.push(id.getX(i) + base);
+    else for (let i = 0; i < pr.count; i++) idx.push(base + i);
+    base += pr.count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  out.setIndex(idx);
+  out.computeVertexNormals();
+  return out;
+}
+
 /* ---------------------------------------------------------------- head */
 const HEAD_C = V(0, 1.392, 0.004);
 const HEAD_R = V(0.08, 0.099, 0.094); // Run 293b: a shorter, softer oval (was 0.106 tall)
@@ -685,9 +704,9 @@ function hairGeos() {
   return { shell, locks, hiLocks };
 }
 
-/** Hip height (proposal units). Run 305 (Payton): legs a little shorter than 1.15, torso still shorter than the original. */
+/** Hip height (proposal units). Run 320 (Payton): legs a little shorter than 1.11 (~1.05); torso still shorter than the original. */
 const HIP_Y = 0.84;
-const LEG_K = 1.11;
+const LEG_K = 1.05;
 /** Torso + arms height share so the neck top (≈1.29) stays put: (1.29 − 0.84·LEG_K) / (1.29 − 0.84). */
 const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
 
@@ -844,7 +863,38 @@ function bodyGeos(straight = false) {
     cuff.translate(ank.x, 0, ank.z);
     const foot = sweep([V(ank.x, 0.048, ank.z + 0.042), V(ank.x, 0.05, ank.z - 0.02), V(ank.x + sd * 0.004, 0.038, ank.z - 0.1), V(ank.x + sd * 0.006, 0.03, ank.z - 0.13)], (t) => 0.046 - 0.012 * t * t, { segs: 14, n: 14, flat: 0.62, capEnd: true, capStart: true, up: V(0, 1, 0) });
     const sole = sweep([V(ank.x, 0.014, ank.z + 0.046), V(ank.x + sd * 0.004, 0.012, ank.z - 0.06), V(ank.x + sd * 0.006, 0.012, ank.z - 0.142)], (t) => 0.044 - 0.006 * t, { segs: 10, n: 12, flat: 0.28, capEnd: true, capStart: true, up: V(0, 1, 0) });
-    return { trousers, trousersLo, shaft, cuff, foot, sole, hip, knee, ank };
+    // Run 320 (Payton): a ton of black criss-cross X laces up the front of each boot, ankle to cuff, with small eyelets.
+    const laceY0 = 0.108, laceY1 = 0.306, laceRows = 9, laceR = 0.0048, laceEyeR = 0.0525, laceHalf = 0.4;
+    const eyeAt = (row: number, side: number) => {
+      const y = laceY0 + (laceY1 - laceY0) * (row / (laceRows - 1));
+      const a = side * laceHalf;
+      return V(ank.x + Math.sin(a) * laceEyeR, y, ank.z - Math.cos(a) * laceEyeR);
+    };
+    const laceSegs: THREE.BufferGeometry[] = [];
+    const eyeSegs: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < laceRows; i++) {
+      for (const side of [-1, 1]) {
+        const pt = eyeAt(i, side);
+        const g = lath([[0.001, -0.0017], [0.0046, -0.0017], [0.0062, 0], [0.0046, 0.0017], [0.001, 0.0017]], 10);
+        const outward = V(pt.x - ank.x, 0, pt.z - ank.z).normalize();
+        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), outward));
+        g.translate(pt.x, pt.y, pt.z);
+        eyeSegs.push(g);
+      }
+    }
+    for (let i = 0; i < laceRows - 1; i++) {
+      laceSegs.push(sweep([eyeAt(i, -1), eyeAt(i + 1, 1)], () => laceR, { segs: 6, n: 7, capStart: true, capEnd: true }));
+      laceSegs.push(sweep([eyeAt(i, 1), eyeAt(i + 1, -1)], () => laceR, { segs: 6, n: 7, capStart: true, capEnd: true }));
+    }
+    laceSegs.push(sweep([eyeAt(laceRows - 1, -1), eyeAt(laceRows - 1, 1)], () => laceR, { segs: 4, n: 7, capStart: true, capEnd: true }));
+    const tongue = sweep(
+      [V(ank.x, laceY0 - 0.012, ank.z - 0.048), V(ank.x, (laceY0 + laceY1) * 0.5, ank.z - 0.050), V(ank.x, laceY1 + 0.008, ank.z - 0.048)],
+      () => 0.009,
+      { segs: 10, n: 8, flat: 0.32, capStart: true, capEnd: true, up: V(0, 1, 0) },
+    );
+    const laces = mergeGeos(laceSegs);
+    const eyelets = mergeGeos(eyeSegs);
+    return { trousers, trousersLo, shaft, cuff, foot, sole, tongue, laces, eyelets, hip, knee, ank };
   };
   return { neck, torso, bib, bibPocket, waistband, ovStrap, strapJoin, strapBuckle, strapBtn, collar, belt, strap, buckle, pouch, crotchF, crotchB, arms: [arm(-1), arm(1)], legs: [leg(-1), leg(1)] };
 
@@ -1106,6 +1156,9 @@ function ShinPart({ B, i }: { B: Body; i: number }) {
       <mesh geometry={l.trousersLo} material={cloth(C.overalls)} castShadow />
       <mesh geometry={l.shaft} material={leather(C.leather)} castShadow />
       <mesh geometry={l.cuff} material={leather(C.leatherLight)} castShadow />
+      <mesh geometry={l.tongue} material={leather("#4a3018")} castShadow />
+      <mesh geometry={l.laces} material={plain("#111111")} castShadow />
+      <mesh geometry={l.eyelets} material={plain("#6a6864", true)} castShadow />
     </LegSpace>
   );
 }

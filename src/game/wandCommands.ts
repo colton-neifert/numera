@@ -11,6 +11,7 @@ import { RUIN_TOWER, LONE_TREE, KNIGHT_STATUE } from "./world3d/landmarks";
 import { SMITH_AT, FARM_AT, MANOR_AT } from "./world3d/townLife";
 import { SHRINE } from "./world3d/shrineDress";
 import { MOUTH } from "./world3d/realms";
+import { isBigDaddyCommand, toggleBigDaddy } from "./world3d/bigDaddy";
 
 type Place = { name: string; words: string[]; x?: number; z?: number; world?: (typeof WORLD_ORDER)[number] };
 
@@ -41,7 +42,7 @@ export const PLACES: Place[] = [
 
 const ITEMS: Record<string, string> = { bow: "bow", arrows: "bow", boomerang: "boom", boom: "boom", sling: "sling", slingshot: "sling", compass: "compass", hook: "hook", grapple: "hook", hookshot: "hook" };
 const TIMES: Record<string, number> = { morning: 0.06, sunrise: 0.02, dawn: 0.02, day: 0.2, noon: 0.25, afternoon: 0.38, evening: 0.52, sunset: 0.55, dusk: 0.58, night: 0.72, midnight: 0.8 };
-export const EXAMPLES = ["take me to the haunted house", "go to jail", "give 10 bombs", "give 100 coins", "give bow", "heal", "make it night", "horse"];
+export const EXAMPLES = ["take me to the haunted house", "go to jail", "give 10 bombs", "give 100 coins", "give bow", "heal", "make it night", "horse", "big daddy"];
 
 function placeScore(p: Place, ws: string[]) {
   let s = 0;
@@ -78,6 +79,13 @@ export function runWand(text: string): WandResult {
   const t = text.toLowerCase().trim();
   if (!t) return { ok: false, msg: "Type or say a command", suggest: EXAMPLES.slice(0, 4) };
   if (useGame.getState().currentWorld == null) return { ok: false, msg: "Start the game first" };
+  // Run 320: "big daddy" / "bigdaddy" summons the sportbike, same as the ★ Big Daddy button.
+  // Check before place names ("big" would otherwise match the Manor) and before "give/get".
+  if (isBigDaddyCommand(t)) {
+    const r = toggleBigDaddy();
+    const msg = live.hint || "Big Daddy!";
+    return { ok: r !== "house" && r !== false, msg };
+  }
   const g = useGame.getState();
   const num = Number((t.match(/\d+/) ?? [])[0] ?? NaN);
   const ws = W(t);

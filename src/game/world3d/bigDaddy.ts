@@ -16,6 +16,15 @@ export function bikeExists() {
 
 export type BigDaddyResult = "spawn" | "call" | "on" | "house" | false;
 
+/** Wand / cheat-box phrase: "big daddy", "Big Daddy", "bigdaddy" (any case or spacing). */
+export function isBigDaddyCommand(text: string) {
+  const compact = text.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  if (compact.includes("bigdaddy")) return true;
+  const ws = text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return ws.includes("big") && ws.includes("daddy");
+}
+
+
 /** Spawn the bike beside the hero, or call it if it already exists. Never duplicates. Clears the old float. */
 export function toggleBigDaddy(): BigDaddyResult {
   if (live.bigDaddy) live.bigDaddy = false;
