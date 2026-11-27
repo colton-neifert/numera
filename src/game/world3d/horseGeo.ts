@@ -126,17 +126,19 @@ function once(key: string, make: () => THREE.BufferGeometry) {
   return g;
 }
 
-export const HORSE_COAT = "#efeae3"; // Run 211: Clover is white with black spots (Payton)
+export const HORSE_COAT = "#4a2c1a"; // Run 318 HORSE_BROWN (Payton 2026-11-26): dark brown coat, white mane (was white with black spots)
 const COAT = HORSE_COAT;
-const BELLY = "#e6dfd4";
+const BELLY = "#3c2314";
 const DARK = "#1a1612";
-const MANE = "#1a1410";
-const MUZZLE = "#c9b6a8";
+const MANE = "#f4f0e8";
+const MUZZLE = "#2e1b10";
 const BLAZE = "#f7f4ee";
+const HORSE_SPOTS = false;
 const SPOT = new THREE.Color("#1a1612");
 
 /** Appaloosa-style rounded black patches on the white coat. */
 function spotted(p: THREE.Vector3, c: THREE.Color, scale = 2.2) {
+  if (!HORSE_SPOTS) return;
   const fx = p.x * scale;
   const fy = p.y * scale;
   const fz = p.z * scale;
@@ -312,8 +314,8 @@ export function horseLowerLegGeo(sock: boolean) {
         { y: 0.03, z: 0.01, rx: 0.05, ry: 0.05, c: COAT },
         { y: -0.02, z: 0.01, rx: 0.062, ry: 0.066, c: COAT },
         { y: -0.16, z: 0.01, rx: 0.052, ry: 0.058, c: COAT },
-        { y: -0.29, z: 0.012, rx: 0.058, ry: 0.06, c: sock ? BLAZE : COAT },
-        { y: -0.34, z: 0.02, rx: 0.07, ry: 0.07, c: sock ? BLAZE : COAT },
+        { y: -0.29, z: 0.012, rx: 0.058, ry: 0.06, c: COAT },
+        { y: -0.34, z: 0.02, rx: 0.07, ry: 0.07, c: COAT },
         { y: -0.4, z: 0.03, rx: 0.068, ry: 0.07, c: DARK },
         { y: -0.42, z: 0.03, rx: 0.02, ry: 0.02, c: DARK },
       ],

@@ -5719,8 +5719,8 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       }
     } else beat.current = live.horsePhase;
   });
-  // Clover — white with black spots (Payton, 14 Nov).
-  const coat = "#efeae3";
+  // Clover — dark brown with a white mane (Payton, 26 Nov).
+  const coat = "#4a2c1a";
   const dark = "#1a1612";
   const mane = "#1a1410";
   const hoof = "#1a1410";
