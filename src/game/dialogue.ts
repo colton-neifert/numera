@@ -745,7 +745,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -10.9,
     z: -97.2,
     facing: -0.75,
-    look: L("#5a4a38", "#c4a060", { hair: "#2a1a12", hairStyle: "bun", kit: "overalls", shirt: "#e8d0b8", pants: "#3a4a40", mouth: "smile", build: "slim", size: 0.98, nose: "pointy", face: "fine", eyes: "#5a3a22", eyeShape: "round", lashes: "long", skin: "#e0b090", boots: "#3a2820" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
+    look: L("#5a4a38", "#c4a060", { hair: "#2a1a12", hairStyle: "bun", kit: "overalls", shirt: "#e8d0b8", pants: "#3a4a40", mouth: "smile", build: "slim", size: 0.98, nose: "pointy", face: "fine", eyes: "#8a5a28", eyeShape: "round", lashes: "long", skin: "#e0b090", boots: "#3a2820" }), // Run 148 VILLAGE_COLOR (was #efe6d4)
     lines: ({ name, cleared }) => [
       { speaker: "Wren", text: `${name}. Wipe your feet.` },
       // Brief 20 phase 2: the rumor points at the NEXT jewel temple only (Fire, then Water, then Forest).
@@ -791,7 +791,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -74,
     facing: 3.5,
     kid: true,
-    look: L("#7a9a78", "#e8c878", { hair: "#8a3a22", hairStyle: "pony", longHair: true, kit: "pinafore", shirt: "#f4eee0", pants: "#5a7a58", prop: "flowers", lashes: "long", mouth: "smile", build: "slim", size: 1.02, nose: "button", face: "round", eyes: "#3d6a38", eyeShape: "wide", skin: "#f0c8a8", boots: "#6a4a30" }),
+    look: L("#7a9a78", "#e8c878", { hair: "#8a3a22", hairStyle: "pony", longHair: true, kit: "pinafore", shirt: "#f4eee0", pants: "#5a7a58", prop: "flowers", lashes: "long", mouth: "smile", build: "slim", size: 1.02, nose: "button", face: "round", eyes: "#4a8a42", eyeShape: "wide", skin: "#f0c8a8", boots: "#6a4a30" }),
     lines: ({ name, quests }) => {
       if ((quests?.tessSkip ?? 0) >= 2) {
         return [
@@ -1051,7 +1051,7 @@ const NPCS_RAW: NpcDef[] = [
     z: -115.4,
     facing: 3.6,
     indoor: "mill",
-    look: L("#6a4a30", "#c4a060", { hair: "#5a3a22", hairStyle: "wavy", kit: "overalls", shirt: "#f0e0c0", pants: "#5a4a30", hat: "beret", mustache: true, mouth: "smile", build: "stocky", size: 1.04, nose: "wide", face: "broad", eyes: "#5a3a22", eyeShape: "round", skin: "#e0b090", boots: "#3a2820" }),
+    look: L("#6a4a30", "#c4a060", { hair: "#5a3a22", hairStyle: "wavy", kit: "overalls", shirt: "#f0e0c0", pants: "#5a4a30", hat: "beret", mustache: true, mouth: "smile", build: "stocky", size: 1.04, nose: "wide", face: "broad", eyes: "#c48a28", eyeShape: "round", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name, hasOcarina, songs, quests, wood }) => {
       if (hasOcarina && !(songs ?? []).includes("mill")) {
         return [
@@ -1687,7 +1687,7 @@ const NPCS_RAW: NpcDef[] = [
     x: -234,
     z: -346.5,
     facing: 0.5,
-    look: L("#3a4a30", "#8aaa60", { hair: "#2a1a12", hairStyle: "bun", kit: "overalls", shirt: "#c8d8c0", pants: "#2a3a28", kerchief: "#3a6a40", lashes: "long", mouth: "smile", build: "slim", size: 0.94, nose: "button", face: "fine", eyes: "#5a3a22", eyeShape: "round", skin: "#e0b090", boots: "#3a2820" }),
+    look: L("#3a4a30", "#8aaa60", { hair: "#2a1a12", hairStyle: "bun", kit: "overalls", shirt: "#c8d8c0", pants: "#2a3a28", kerchief: "#3a6a40", lashes: "long", mouth: "smile", build: "slim", size: 0.94, nose: "button", face: "fine", eyes: "#5a6a78", eyeShape: "round", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name, hour, met }) => {
       const night = (hour ?? 12) >= 20 || (hour ?? 12) < 6;
       const lines: TalkLine[] = [
@@ -2059,7 +2059,7 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     x: 0,
     z: 0,
     facing: 0,
-    look: L("#c8b898", "#c45c48", { hair: "#a85a28", hairStyle: "messy", kit: "sweater", shirt: "#efe6d4", pants: "#6a5a40", kerchief: "#8a4030", prop: "basket", mouth: "smile", build: "heavy", size: 1.05, wide: 1.12, nose: "button", face: "round", eyes: "#5a3a22", eyeShape: "narrow", skin: "#e0b090", boots: "#3a2820" }),
+    look: L("#c8b898", "#c45c48", { hair: "#a85a28", hairStyle: "messy", kit: "sweater", shirt: "#efe6d4", pants: "#6a5a40", kerchief: "#8a4030", prop: "basket", mouth: "smile", build: "heavy", size: 1.05, wide: 1.12, nose: "button", face: "round", eyes: "#6a4424", eyeShape: "narrow", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name }) => [
       { speaker: "Dozy", text: live.napShout || "Huh?!" },
       { speaker: "Dozy", text: (live.napSay || "I was asleep.").replaceAll("{name}", name) },

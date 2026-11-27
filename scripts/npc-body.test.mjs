@@ -32,3 +32,22 @@ test("npcFace: stable, explicit nose kept, varied noses and head shapes", () => 
   assert.ok(new Set(ids.map((i) => b.npcFace(i).nose)).size >= 3);
   assert.ok(new Set(ids.map((i) => b.npcFace(i).head.join())).size >= 4);
 });
+
+test("npcBody: stable figure with varied leg lengths and skinny vs sturdy limbs", () => {
+  assert.deepEqual(b.npcBody("oak3", {}), b.npcBody("oak3", {}));
+  const mid = b.npcBody(undefined, {});
+  assert.equal(mid.legK, 1.16);
+  assert.equal(mid.limbSlim, 1);
+  const ids = ["pax", "ash", "holt", "cobb", "finn", "fern", "tallow", "oak0", "oak1", "oak2", "oak3", "oak4", "oak5", "oak6", "dusk", "rook", "tuck", "pell", "hal", "vetch"];
+  const legs = ids.map((i) => b.npcBody(i, {}).legK);
+  const limbs = ids.map((i) => b.npcBody(i, {}).limbSlim);
+  assert.ok(Math.max(...legs) - Math.min(...legs) > 0.12, "leg lengths should visibly differ");
+  assert.ok(legs.every((n) => n >= 1 && n <= 1.4));
+  assert.ok(Math.max(...limbs) - Math.min(...limbs) > 0.15, "some should be skinny, some sturdier");
+  const slim = b.npcBody("x", { build: "slim" });
+  const heavy = b.npcBody("x", { build: "heavy" });
+  const tall = b.npcBody("x", { build: "tall" });
+  assert.ok(slim.limbSlim < 0.9, "slim is skinny");
+  assert.ok(heavy.limbSlim > 1.1, "heavy is sturdier");
+  assert.ok(tall.legK > slim.legK || tall.legK >= 1.26, "tall has long legs");
+});

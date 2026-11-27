@@ -1813,10 +1813,18 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
         </group>
       ) : null}
       {look.mustache ? (
-        <mesh position={[0, 0.64, -0.3]} scale={[1.2, 0.35, 0.5]} castShadow>
-          <sphereGeometry args={[0.06, 20, 14]} />
-          {lamb(shade(color, -0.15))}
-        </mesh>
+        // Run 324: a flat grey sphere sat on the lips (y 0.64 = MOUTH_Y) and read as a grey mouth (Tuck).
+        // Two soft lobes under the nose, a clear gap at the philtrum, so the real lips stay visible.
+        <group position={[0, 0.695, -0.285]}>
+          <mesh position={[-0.028, 0, 0]} scale={[1.05, 0.42, 0.62]} castShadow>
+            <sphereGeometry args={[0.032, 14, 10]} />
+            {lamb(shade(color, -0.12), { kind: "hair" })}
+          </mesh>
+          <mesh position={[0.028, 0, 0]} scale={[1.05, 0.42, 0.62]} castShadow>
+            <sphereGeometry args={[0.032, 14, 10]} />
+            {lamb(shade(color, -0.12), { kind: "hair" })}
+          </mesh>
+        </group>
       ) : null}
     </group>
   );

@@ -718,15 +718,16 @@ void limb;
  *  turned hem) instead of a bell that puffed the shoulder out. */
 const SLEEVE_GEO = lathe(
   [
-    [0.001, 0.1],
-    [0.05, 0.094],
-    [0.086, 0.068],
-    [0.098, 0.02],
-    [0.094, -0.06],
-    [0.09, -0.13],
-    [0.094, -0.142],
-    [0.088, -0.152],
-    [0.078, -0.12],
+    // Run 324 SAME_WORLD: a sloped, hugging shoulder cap that grows out of the shirt (like the new hero),
+    // not a puffed pad standing off the torso.
+    [0.001, 0.036],
+    [0.05, 0.03],
+    [0.074, 0.012],
+    [0.08, -0.006],
+    [0.078, -0.055],
+    [0.072, -0.11],
+    [0.076, -0.122],
+    [0.068, -0.108],
   ],
   24,
 );
@@ -1164,6 +1165,12 @@ const KID_DROP = (0.52 + 0.04) * (1 - KID_LEG);
 const NPC_LEG = 1.16;
 const NPC_LEG_SCALE: [number, number, number] = [0.98, NPC_LEG, 0.98];
 const NPC_LEG_RAISE = (0.52 + 0.04) * (NPC_LEG - 1);
+/** Run 324: villager shoulders sit in the shirt (hero proposal shoulder is ~0.188). The old ±0.285 / z 0.02
+ *  left a gap and angled the arms back off the torso. Hero joints stay on the live 0.285 anchors. */
+const NPC_ARM_X = 0.222;
+const NPC_ARM_Z = -0.008;
+const HERO_ARM_X = 0.285;
+const HERO_ARM_Z = 0.02;
 const KID_TALL = 0.84;
 const KID_WIDE = 0.72;
 
@@ -1309,21 +1316,30 @@ export function Humanoid({
   // Brief 7: stable per-villager hairstyle and role (accessories, farmer straw hats); explicit look fields win.
   const role = useMemo(() => npcRole(moodId, look, kid), [moodId, look, kid]);
   const styled = useMemo(() => (hero ? look : { ...look, hairStyle: roleHair(moodId, look, kid), hat: roleHat(moodId, look, role) }), [hero, look, moodId, kid, role]);
+  // Run 324 SAME_WORLD: slim is skinny, not short; tall folk get most of their height from longer legs.
   const bodyScale = kid
     ? 0.78
     : hero
       ? 1.1
       : build === "tall"
-        ? 1.12
+        ? 1.08
         : build === "stocky"
           ? 0.96
           : build === "heavy"
             ? 1.02
             : build === "slim"
-              ? 0.92
+              ? 0.98
               : 1;
   const sized = bodyScale * (hero ? 1 : (look.size ?? 1));
-  const bodyWide = (build === "stocky" || build === "heavy" ? 1.14 : build === "slim" || look.elder ? 0.9 : 1) * (look.wide ?? 1);
+  const bodyWide = (build === "stocky" ? 1.16 : build === "heavy" ? 1.2 : build === "slim" || look.elder ? 0.82 : 1) * (look.wide ?? 1);
+  const fig = useMemo(() => npcBody(hero || kid ? undefined : moodId, look), [hero, kid, moodId, look]);
+  const npcLeg = hero || kid ? 1 : fig.legK;
+  const npcLimb = hero || kid ? 1 : fig.limbSlim;
+  const npcLegScale: [number, number, number] = [0.98 * npcLimb, npcLeg, 0.98 * npcLimb];
+  const npcLegRaise = (0.52 + 0.04) * (npcLeg - 1);
+  const armX = hero ? HERO_ARM_X : NPC_ARM_X;
+  const armZ = hero ? HERO_ARM_Z : NPC_ARM_Z;
+  const armSlim: [number, number, number] = hero ? NPC_ARM_SLIM : [NPC_ARM_SLIM[0] * npcLimb, NPC_ARM_SLIM[1], NPC_ARM_SLIM[2] * npcLimb];
   const shirtCol = hero ? look.tunic : look.shirt ?? look.tunic;
   const bare = Boolean(hero && !girl && look.bare);
   const bodyCloth = bare ? look.skin : shirtCol;
@@ -1646,7 +1662,7 @@ export function Humanoid({
     // Standing/walking they are lifted inside the root (scales with body size); seated poses keep their tuned height.
     if (!hero && bodyLift.current) {
       const npcSit = Boolean(sitPose?.current);
-      bodyLift.current.position.y = BODY_LIFT - (kid ? KID_DROP : 0) + (npcSit ? 0 : kid ? NPC_KID_LIFT : NPC_LIFT + NPC_LEG_RAISE);
+      bodyLift.current.position.y = BODY_LIFT - (kid ? KID_DROP : 0) + (npcSit ? 0 : kid ? NPC_KID_LIFT : NPC_LIFT + npcLegRaise);
     }
     if (hero && standLift.current) {
       // Run 147z: on the horse the lift follows the mount pose blend (0 standing beside her .. 1 seated), so the walk
@@ -1756,8 +1772,8 @@ export function Humanoid({
       // The teacher lowers the instrument: undo the wrist bend and the shoulder shift (villagers have no per-frame reset).
       if (lHand.current) lHand.current.rotation.set(0, 0, 0);
       if (rHand.current) rHand.current.rotation.set(0, 0, 0);
-      if (lArm.current) (lArm.current.position.x = -0.285), (lArm.current.position.z = 0.02);
-      if (rArm.current) (rArm.current.position.x = 0.285), (rArm.current.position.z = 0.02);
+      if (lArm.current) (lArm.current.position.x = -armX), (lArm.current.position.z = armZ);
+      if (rArm.current) (rArm.current.position.x = armX), (rArm.current.position.z = armZ);
       fluteT.current = 0;
     }
     teachWas.current = teaching;
@@ -2769,14 +2785,20 @@ export function Humanoid({
       return;
     }
 
-    if (chore === "pick") {
+    const shotLineup = Boolean(
+      !hero &&
+      moodId &&
+      typeof window !== "undefined" &&
+      (window as unknown as { __npcLineup?: { ids?: string[] } }).__npcLineup?.ids?.includes(moodId),
+    );
+    if (chore === "pick" && !shotLineup) {
       if (rArm.current) rArm.current.rotation.set(-2.05 + Math.sin(phase.current * 1.4) * 0.35, 0, 0.15);
       if (lArm.current) lArm.current.rotation.set(0.4, 0, 0.2);
       return;
     }
     const tNow = performance.now() / 1000 + (look.hair?.length ?? 0) * 1.3;
     // Shopkeeper wiping the counter: slow circles with the right hand, left hand resting on the board.
-    if (chore === "wipe" && !walk && !act && !talking) {
+    if (chore === "wipe" && !walk && !act && !talking && !shotLineup) {
       const c = tNow * 2.2;
       if (rArm.current) rArm.current.rotation.set(-0.95 + Math.sin(c) * 0.12, 0, 0.18 + Math.cos(c) * 0.16);
       if (rFore.current) rFore.current.rotation.set(-0.5, 0, 0);
@@ -2786,7 +2808,7 @@ export function Humanoid({
       return;
     }
     // Craftsman at work: a raise and a quick strike every ~1.1 s, with a small lean into it.
-    if (chore === "hammer" && !walk && !act && !talking) {
+    if (chore === "hammer" && !walk && !act && !talking && !shotLineup) {
       const p = (tNow / 1.1) % 1;
       const up = p < 0.7 ? p / 0.7 : 1 - (p - 0.7) / 0.08;
       const a = Math.max(0, Math.min(1, up));
@@ -3243,27 +3265,36 @@ export function Humanoid({
     const elbowSw = walk ? (hero && running ? 0.3 : running ? 0.35 : 0.42) : 0;
     if (lFore.current) lFore.current.rotation.set(elbowBase + Math.max(0, -ce) * elbowSw, 0.04, 0.05);
     if (rFore.current) rFore.current.rotation.set(elbowBase + Math.max(0, ce) * elbowSw, -0.04, -0.05);
+    // Run 324 SAME_WORLD (Payton: arms twisted behind backs / sticking out; hang like the new hero).
+    // On this rig a small +x tips the hanging arm back, so rest uses a slight negative x (down and a little forward),
+    // with a narrower hang (closer to the hips, like the hero's ARM_IN) and a gentle breath sway. Never behind the back.
+    const hangSway = Math.sin(phase.current * 0.55);
+    const hangX = -0.05 + hangSway * 0.03;
+    const hangZ = kid && !hero ? 0.16 : hero && !walk ? 0.15 : hero && running ? 0.2 : hero ? 0.12 : 0.08;
     if (lArm.current) {
-      lArm.current.rotation.z = kid && !hero ? -0.22 : hero && !walk ? -0.15 : hero && running ? -0.2 : -0.12; // Run 197: arms a touch off the tunic // Run 177 HERO_BODY: relaxed A-pose
-      lArm.current.rotation.y = 0.05;
-      lArm.current.rotation.x = hopping ? -0.85 : slam ? 0.35 : walk ? -ce * armAmp : 0.14 + Math.sin(phase.current * 0.55) * 0.03;
+      lArm.current.rotation.z = hero || walk || hopping || slam ? (kid && !hero ? -0.22 : hero && !walk ? -0.15 : hero && running ? -0.2 : -0.12) : -hangZ;
+      lArm.current.rotation.y = 0.03;
+      lArm.current.rotation.x = hopping ? -0.85 : slam ? 0.35 : walk ? -ce * armAmp : hero ? 0.14 + hangSway * 0.03 : hangX;
     }
     if (!hero && look.prop && rArm.current) {
-      const two = look.prop === "lamb" || look.prop === "bread" || look.prop === "flowers" || look.prop === "veggies" || look.prop === "herbs" || look.prop === "book";
+      const two = look.prop === "lamb" || look.prop === "bread" || look.prop === "flowers" || look.prop === "veggies" || look.prop === "herbs" || look.prop === "book" || look.prop === "basket";
       const pole = look.prop === "pitchfork" || look.prop === "spear" || look.prop === "net";
+      // Hold in front of the waist: -x swings the arm toward the facing, elbows already bent by elbowBase.
       if (pole) {
-        rArm.current.rotation.set(walk ? -0.22 - ce * 0.12 : -0.22, 0.08, 0.1);
+        rArm.current.rotation.set(walk ? -0.35 - ce * 0.12 : -0.4, 0.06, 0.1);
       } else if (two) {
-        rArm.current.rotation.set(-1.05, -0.1, -0.16);
-        if (lArm.current) lArm.current.rotation.set(-0.98, 0.12, 0.16);
+        rArm.current.rotation.set(-0.62, -0.05, 0.12);
+        if (lArm.current) lArm.current.rotation.set(-0.58, 0.05, -0.12);
+        if (lFore.current) lFore.current.rotation.set(0.85, 0.04, 0.05);
+        if (rFore.current) rFore.current.rotation.set(0.85, -0.04, -0.05);
       } else {
-        rArm.current.rotation.set(walk ? ce * armAmp * 0.35 - 0.7 : -0.85, 0.05, -0.16);
+        rArm.current.rotation.set(walk ? ce * armAmp * 0.35 - 0.45 : -0.5, 0.04, 0.1);
       }
     } else if (rArm.current) {
       // Run 63: walking or running with the sword drawn, the sword arm swings 0.1 further out so the blade clears the thigh.
-      rArm.current.rotation.z = kid && !hero ? 0.22 : hero && walk && hold === "sword" ? 0.22 : hero && !walk ? 0.15 : hero && running ? 0.2 /* Run 177 HERO_BODY A-pose; Run 197 a touch wider */ : 0.12;
-      rArm.current.rotation.y = -0.05;
-      rArm.current.rotation.x = hopping ? -0.85 : slam ? 0.35 : walk ? ce * armAmp : 0.08 + Math.sin(phase.current * 0.55 + 0.6) * 0.035;
+      rArm.current.rotation.z = hero || walk || hopping || slam ? (kid && !hero ? 0.22 : hero && walk && hold === "sword" ? 0.22 : hero && !walk ? 0.15 : hero && running ? 0.2 /* Run 177 HERO_BODY A-pose; Run 197 a touch wider */ : 0.12) : hangZ;
+      rArm.current.rotation.y = -0.03;
+      rArm.current.rotation.x = hopping ? -0.85 : slam ? 0.35 : walk ? ce * armAmp : hero ? 0.08 + Math.sin(phase.current * 0.55 + 0.6) * 0.035 : hangX + 0.02;
     }
     if (hero && live.heldRock && lArm.current) {
       lArm.current.rotation.x = -1.15;
@@ -4242,16 +4273,16 @@ export function Humanoid({
           {hero ? <OutfitGear slot="head" /> : null}
         </group>
 
-        <group ref={lArm} name={hero ? "heroArmL" : undefined} position={[-0.285, 0.41, 0.02]}>
+        <group ref={lArm} name={hero ? "heroArmL" : undefined} position={[-armX, 0.41, armZ]}>
           {hero ? <OutfitGear slot="arm" sd={-1} /> : null}
-          <mesh geometry={hero ? HERO_UPPER_ARM_GEO : longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_UPPER_ARM : NPC_ARM_SLIM} castShadow>
+          <mesh geometry={hero ? HERO_UPPER_ARM_GEO : longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, 0.04]} scale={hero ? HERO_UPPER_ARM : armSlim} castShadow>
             {lamb(hero ? (look.shirt ?? "#e8dcc4") : sleeveCol, { kind: "cloth", flat: Boolean(hero) }) /* Run 177 HERO_BODY: faceted cream sleeves */}
           </mesh>
           {/* Run 177 HERO_FID: no bicep sphere under sleeve */}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? null /* Run 177 HERO_FID3: sleeveless green tunic over cream longs (concept) */ : (
-            <mesh geometry={SLEEVE_GEO} position={[0.05, 0.0, 0]} rotation={[0, 0, 0.04 * 3]} scale={NPC_SLEEVE_TRIM} castShadow>
+            <mesh geometry={SLEEVE_GEO} position={[0.018, 0.0, 0]} rotation={[0, 0, 0.04]} scale={[NPC_SLEEVE_TRIM[0] * npcLimb, NPC_SLEEVE_TRIM[1], NPC_SLEEVE_TRIM[2] * npcLimb]} castShadow>
               {lamb(bodyCloth, { kind: "cloth" })}
             </mesh>
           )}
@@ -4289,16 +4320,16 @@ export function Humanoid({
           </group>
         </group>
 
-        <group ref={rArm} name={hero ? "heroArmR" : undefined} position={[0.285, 0.41, 0.02]}>
+        <group ref={rArm} name={hero ? "heroArmR" : undefined} position={[armX, 0.41, armZ]}>
           {hero ? <OutfitGear slot="arm" sd={1} /> : null}
-          <mesh geometry={hero ? HERO_UPPER_ARM_GEO : longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_UPPER_ARM : NPC_ARM_SLIM} castShadow>
+          <mesh geometry={hero ? HERO_UPPER_ARM_GEO : longSleeve ? UPPER_ARM_GEO : NPC_SHORT_SLEEVE_GEO} position={[0, 0.0, 0]} rotation={[0.06, 0, -0.04]} scale={hero ? HERO_UPPER_ARM : armSlim} castShadow>
             {lamb(hero ? (look.shirt ?? "#e8dcc4") : sleeveCol, { kind: "cloth", flat: Boolean(hero) }) /* Run 177 HERO_BODY: faceted cream sleeves */}
           </mesh>
           {/* Run 177 HERO_FID: no bicep sphere under sleeve */}
           {/* Run 95 (Payton): the hero's sleeve was a wide bell set off the arm with a cream lump bulging under it, so
               the shoulder looked puffed and detached. Now a snug sleeve on the arm itself, ending in a green hem. */}
           {hero ? null /* Run 177 HERO_FID3: sleeveless green tunic over cream longs (concept) */ : (
-            <mesh geometry={SLEEVE_GEO} position={[-0.05, 0.0, 0]} rotation={[0, 0, -0.04 * 3]} scale={NPC_SLEEVE_TRIM} castShadow>
+            <mesh geometry={SLEEVE_GEO} position={[-0.018, 0.0, 0]} rotation={[0, 0, -0.04]} scale={[NPC_SLEEVE_TRIM[0] * npcLimb, NPC_SLEEVE_TRIM[1], NPC_SLEEVE_TRIM[2] * npcLimb]} castShadow>
               {lamb(bodyCloth, { kind: "cloth" })}
             </mesh>
           )}
@@ -4469,13 +4500,13 @@ export function Humanoid({
         ) : null}
       </group>
       {lw && (lw.cut === "kilt" || lw.cut === "skirt") ? (
-        <group position={[0, 0.6, 0]} scale={kid ? [KID_LEG, KID_LEG, KID_LEG] : [1, NPC_LEG, 1]}>
+        <group position={[0, 0.6, 0]} scale={kid ? [KID_LEG, KID_LEG, KID_LEG] : [1, npcLeg, 1]}>
           <PleatSkirt color={lw.color} len={lw.cut === "kilt" ? 0.27 : 0.36} pleats={lw.pleats ?? 16} trim={lw.trim} belt={lw.belt} />
         </group>
       ) : null}
-      <group ref={lLeg} name={hero ? "heroLegL" : "npcLegL"} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : hero ? 1 : NPC_LEG_SCALE}>
+      <group ref={lLeg} name={hero ? "heroLegL" : "npcLegL"} position={[-0.14, 0.52, 0]} scale={kid ? KID_LEG : hero ? 1 : npcLegScale}>
         {hero ? <OutfitGear slot="thigh" /> : null}
-        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : [LEG_OVAL[0] * legFull, LEG_OVAL[1], LEG_OVAL[2] * legFull]} castShadow>
+        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : [LEG_OVAL[0] * legFull * npcLimb, LEG_OVAL[1], LEG_OVAL[2] * legFull * npcLimb]} castShadow>
           {lamb(thighCol, { kind: thighCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
         </mesh>
         {lw?.cut === "shorts" ? <LegBand y={-THIGH_LEN * 0.82} r={0.074 * legFull} color={lw.cuff ?? tintHex(pantsCol, -0.1)} h={0.03} /> : null}
@@ -4487,7 +4518,7 @@ export function Humanoid({
         ) : null}
         <group ref={lShin} position={[0, -THIGH_LEN, 0]}>
           {hero ? <OutfitGear slot="shin" /> : null}
-          <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : [LEG_OVAL[0] * (shinCol === look.skin ? 0.9 : legFull), LEG_OVAL[1], LEG_OVAL[2] * (shinCol === look.skin ? 0.9 : legFull)]} castShadow>
+          <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : [LEG_OVAL[0] * (shinCol === look.skin ? 0.9 : legFull) * npcLimb, LEG_OVAL[1], LEG_OVAL[2] * (shinCol === look.skin ? 0.9 : legFull) * npcLimb]} castShadow>
             {lamb(shinCol, { kind: shinCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
           </mesh>
           {lw?.gather ? <LegBand y={lw.cut === "knickers" ? -SHIN_LEN * 0.18 : -SHIN_LEN * 0.82} r={0.062 * legFull} color={lw.gather} h={0.016} /> : null}
@@ -4509,9 +4540,9 @@ export function Humanoid({
           </group>
         </group>
       </group>
-      <group ref={rLeg} name={hero ? "heroLegR" : "npcLegR"} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : hero ? 1 : NPC_LEG_SCALE}>
+      <group ref={rLeg} name={hero ? "heroLegR" : "npcLegR"} position={[0.14, 0.52, 0]} scale={kid ? KID_LEG : hero ? 1 : npcLegScale}>
         {hero ? <OutfitGear slot="thigh" /> : null}
-        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : [LEG_OVAL[0] * legFull, LEG_OVAL[1], LEG_OVAL[2] * legFull]} castShadow>
+        <mesh geometry={hero ? HERO_THIGH_GEO : THIGH_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_LEG_OVAL : [LEG_OVAL[0] * legFull * npcLimb, LEG_OVAL[1], LEG_OVAL[2] * legFull * npcLimb]} castShadow>
           {lamb(thighCol, { kind: thighCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
         </mesh>
         {lw?.cut === "shorts" ? <LegBand y={-THIGH_LEN * 0.82} r={0.074 * legFull} color={lw.cuff ?? tintHex(pantsCol, -0.1)} h={0.03} /> : null}
@@ -4523,7 +4554,7 @@ export function Humanoid({
         ) : null}
         <group ref={rShin} position={[0, -THIGH_LEN, 0]}>
           {hero ? <OutfitGear slot="shin" /> : null}
-          <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : [LEG_OVAL[0] * (shinCol === look.skin ? 0.9 : legFull), LEG_OVAL[1], LEG_OVAL[2] * (shinCol === look.skin ? 0.9 : legFull)]} castShadow>
+          <mesh geometry={hero ? HERO_SHIN_GEO : SHIN_GEO} position={[0, 0.02, 0]} scale={hero ? HERO_SHIN_OVAL : [LEG_OVAL[0] * (shinCol === look.skin ? 0.9 : legFull) * npcLimb, LEG_OVAL[1], LEG_OVAL[2] * (shinCol === look.skin ? 0.9 : legFull) * npcLimb]} castShadow>
             {lamb(shinCol, { kind: shinCol === look.skin ? "skin" : "cloth", flat: Boolean(hero) })}
           </mesh>
           {lw?.gather ? <LegBand y={lw.cut === "knickers" ? -SHIN_LEN * 0.18 : -SHIN_LEN * 0.82} r={0.062 * legFull} color={lw.gather} h={0.016} /> : null}
@@ -5004,6 +5035,21 @@ export function N64Person({
     } else if (stay && !talking && look.kit === "guard" && live.bellT <= 0) {
       // Run 23: once the hero walks off, a posted guard turns back to his post instead of staring after them.
       yaw.current = facing;
+    } else if (!talking && !gait.current && !sitPose.current && !stay && !hearth && look.kit !== "guard" && live.bellT <= 0) {
+      // Run 324: walkers who arrived at a stall, wall or closed shop were left facing into it. If something solid
+      // is right in front, ease them toward the village green (or just turn around if the green is also blocked).
+      const fx = -Math.sin(yaw.current);
+      const fz = -Math.cos(yaw.current);
+      if (npcSolidAt(px + fx * 1.7, pz + fz * 1.7)) {
+        let want = Math.atan2(-(VX - px), -(VZ - pz));
+        const wx = -Math.sin(want);
+        const wz = -Math.cos(want);
+        if (npcSolidAt(px + wx * 1.7, pz + wz * 1.7)) want = yaw.current + Math.PI;
+        let d = want - yaw.current;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        yaw.current += Math.max(-2.4 * dt, Math.min(2.4 * dt, d));
+      }
     }
     if (talking || (id === "mossbeard" && live.cine?.kind === "moss")) yaw.current = Math.atan2(-(live.x - px), -(live.z - pz));
     if (live.bellT > 0) yaw.current = Math.atan2(-(BELL_AT.x - px), -(BELL_AT.z - pz));
@@ -5226,16 +5272,20 @@ export function N64Person({
     const lineup =
       typeof window !== "undefined"
         ? (window as unknown as {
-            __npcLineup?: { x: number; y: number; z: number; spacing: number; cols?: number; ids: string[]; yaw?: number };
+            __npcLineup?: {
+              x: number; y: number; z: number; spacing: number; cols?: number; ids: string[]; yaw?: number;
+              slots?: { x: number; z: number; yaw?: number }[];
+            };
           }).__npcLineup
         : undefined;
     const lined = Boolean(lineup && id && lineup.ids.includes(id));
     if (lined && lineup && id) {
       const i = lineup.ids.indexOf(id);
+      const slot = lineup.slots?.[i];
       const cols = lineup.cols && lineup.cols > 0 ? lineup.cols : lineup.ids.length;
-      px = lineup.x + (i % cols) * lineup.spacing;
-      pz = lineup.z + Math.floor(i / cols) * lineup.spacing;
-      yaw.current = lineup.yaw ?? 0;
+      px = slot ? slot.x : lineup.x + (i % cols) * lineup.spacing;
+      pz = slot ? slot.z : lineup.z + Math.floor(i / cols) * lineup.spacing;
+      yaw.current = slot?.yaw ?? lineup.yaw ?? 0;
       shownYaw.current = yaw.current;
       gait.current = false;
       sitPose.current = false;
@@ -5257,7 +5307,7 @@ export function N64Person({
       : id === "gale" && live.balloonRide ? live.y : (floorY && !lined ? floorY : heightAt(px, pz));
     // Run 148 MIRA_CLIMB: talking to Mira waited on live.climbed, which nothing ever set, so her talk never opened
     // (the TALK prompt hung). She now hops down from the apple ledge first (0.5 s), then the talk opens.
-    let climbY = id === "mira" && chore === "pick" ? 1.85 : 0;
+    let climbY = id === "mira" && chore === "pick" && !lined ? 1.85 : 0;
     if (climbY > 0) {
       const down = live.talking && live.talkNpc === id;
       climbDown.current = Math.max(0, Math.min(1, climbDown.current + (down ? dt : -dt) * 2));
@@ -5269,7 +5319,9 @@ export function N64Person({
     // fills the screen or covers the hero on iPad. Not the one being talked to. (Fog culling uses layers, so .visible is ours.)
     {
       let hide = false;
-      if (id && !(live.talking && live.talkNpc === id) && live.carryKid !== id) {
+      if (lined) {
+        root.current.visible = true;
+      } else if (id && !(live.talking && live.talkNpc === id) && live.carryKid !== id) {
         const c = st.camera.position;
         const hx = live.x - c.x, hz = live.z - c.z;
         const L2 = hx * hx + hz * hz;
@@ -5295,7 +5347,7 @@ export function N64Person({
       const maxStep = (kid ? 7.5 : 5.5) * tdt;
       shownYaw.current += Math.max(-maxStep, Math.min(maxStep, dy * Math.min(1, tdt * 9)));
     }
-    root.current.rotation.y = lined && lineup ? (lineup.yaw ?? 0) : shownYaw.current;
+    root.current.rotation.y = lined && lineup ? (lineup.slots?.[lineup.ids.indexOf(id!) ]?.yaw ?? lineup.yaw ?? 0) : shownYaw.current;
   });
   return (
     <group ref={root} name={id ? `npc-${id}` : undefined}>

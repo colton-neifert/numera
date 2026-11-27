@@ -35,6 +35,11 @@ export const EYE_PRESETS = {
   // flicking out at the outer corner, a large blue iris with radial streaks and a darker ring, a big dark pupil, a
   // white catchlight upper-left, a soft pink-beige crease and a thin lower lid line.
   blueAlmond: { sx: 1.12, sy: 0.9, tilt: 0.1, iris: 0.74, lid: 0.1, lashes: 1, liner: 1.45, irisColor: "#3f6fc0" },
+  // Run 324 SAME_WORLD: more natural eye shapes so neighbours don't share one stare (iris colour still comes from the look).
+  hazelOpen: { sx: 1.02, sy: 0.96, tilt: 0.02, iris: 0.64, lid: 0.06, lashes: 0 },
+  greenSoft: { sx: 0.96, sy: 1.04, tilt: -0.02, iris: 0.6, lid: 0.04, lashes: 0 },
+  amberWide: { sx: 1.14, sy: 0.94, tilt: 0.06, iris: 0.68, lid: 0.05, lashes: 1 },
+  slateKeen: { sx: 1.06, sy: 0.78, tilt: 0.14, iris: 0.7, lid: 0.1, lashes: 0 },
 } satisfies Record<string, EyePreset>;
 export type EyePresetName = keyof typeof EYE_PRESETS;
 

@@ -16,7 +16,7 @@ export function idHash(id: string): number {
 }
 
 export function npcBody(id: string | undefined, look: { build?: NpcBuild; stoop?: number; elder?: boolean }) {
-  if (!id) return { build: look.build, stoop: look.stoop, pace: 1 };
+  if (!id) return { build: look.build, stoop: look.stoop, pace: 1, legK: 1.16, limbSlim: 1 };
   const h = idHash(id);
   const build = look.build ?? (look.elder ? "slim" : BUILDS[h % BUILDS.length]);
   // Posture: a few stand a touch forward (tired, busy), a few lean back (proud); most upright.
@@ -25,7 +25,32 @@ export function npcBody(id: string | undefined, look: { build?: NpcBuild; stoop?
   // Walking pace 0.84..1.16; heavy builds amble, slim ones hurry.
   const base = 0.84 + ((h >>> 7) % 33) / 100;
   const pace = build === "heavy" ? base * 0.92 : build === "slim" ? base * 1.06 : base;
-  return { build, stoop, pace };
+  // Run 324 SAME_WORLD (Payton: same world as the hero, not clones; different leg lengths, some skinny):
+  // a stable per-id figure so tall folk have clearly longer legs, slim folk are thin-limbed (some long-legged),
+  // and stocky/heavy folk are sturdier and more compact. Explicit build is kept; missing id uses the mid figure.
+  const h2 = id ? idHash(id + ":fig") : 0;
+  const legJ = ((h2 >>> 2) % 11) / 100;
+  const slimJ = ((h2 >>> 8) % 9) / 100;
+  let legK = 1.16;
+  let limbSlim = 1;
+  if (build === "tall") {
+    legK = 1.26 + legJ;
+    limbSlim = 0.96 + slimJ * 0.4;
+  } else if (build === "slim") {
+    legK = 1.14 + legJ * 1.4;
+    limbSlim = 0.78 + slimJ * 0.5;
+  } else if (build === "stocky") {
+    legK = 1.02 + legJ * 0.6;
+    limbSlim = 1.1 + slimJ * 0.5;
+  } else if (build === "heavy") {
+    legK = 1.08 + legJ * 0.6;
+    limbSlim = 1.16 + slimJ * 0.4;
+  } else {
+    legK = 1.12 + legJ;
+    limbSlim = 0.94 + slimJ;
+  }
+  if (look.elder) legK = Math.min(legK, 1.12);
+  return { build, stoop, pace, legK, limbSlim };
 }
 
 /**
