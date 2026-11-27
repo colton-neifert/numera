@@ -10,6 +10,9 @@ const ORDER = ["grove", "cavern", "lake", "marsh", "crater", "grave", "ridge", "
 const ONLY = arg("only", "") ? arg("only", "").split(",") : ORDER;
 const PRE = Number(arg("pre", "0")); // test shortcut: mark the first N temples cleared (via clearWorld) so a later temple can be run alone
 const SKIP_TOWER = arg("tower", "1") === "0"; // --tower=force runs the Far Tower + ending even with --only (use with --pre=8);
+// Run 322: enemies follow the game's switch (foesSwitch.ts, off since Run 291). --enemies=1 runs the old combat chain
+// (?enemies=1); the default (peaceful) walks into each guardian hall / beast arena, which the game counts as the win.
+const ENEMIES = arg("enemies", "0") === "1";
 const TOOL = { grove: ["gc", "sling"], cavern: ["csling", "bow"], lake: ["lfl", "flippers"], marsh: ["whook", "hook"], crater: ["fc", "bombs"], grave: ["ngg", "goggles"], ridge: null, spire: ["spt", "freeze"] };
 const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 900, height: 620 } });
@@ -28,7 +31,7 @@ const fail = (m) => { bad++; note("FAIL", m); };
 // a temple that is not cleared leaves the hero inside it, so every later temple would only fail with a misleading "never got back to the Field"
 const stop = (w) => note("note", `${w}: not cleared, so the later temples are skipped (the hero is still inside ${w}; the first FAIL above is the real one)`);
 
-await page.goto("http://127.0.0.1:8080/?t=" + Date.now(), { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.goto("http://127.0.0.1:8080/?t=" + Date.now() + (ENEMIES ? "&enemies=1" : ""), { waitUntil: "domcontentloaded", timeout: 60000 });
 await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 60000 });
 await ev(() => window.__gameTest.boot());
 await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest, null, { timeout: 90000 });
@@ -41,7 +44,15 @@ async function toField() {
   for (let i = 0; i < 20; i++) {
     const s = await S();
     if (s.screen === "hub") { if (process.env.PT_VERBOSE) console.log("toField: hub after a clear, entering the Field"); await ev(() => window.__gameTest.enter("meadow")); await W(6000); continue; }
-    if (s.screen === "overworld" && s.world === "meadow") return true;
+    if (s.screen === "overworld" && s.world === "meadow") {
+      // Run 322: a cutscene that started in the Field (roots, pond swirl, lever...) must finish before the next temple,
+      // as it would for a player watching it. A cine that never ends is a finding.
+      for (let k = 0; k < 20; k++) { if (!(await ev(() => window.__gameTest.live().cine))) return true; await W(1000); }
+      const kind = await ev(() => JSON.stringify(window.__gameTest.live().cine).slice(0, 160));
+      note("finding", `a Field cutscene never ended in 20 s: ${kind} (cleared by the harness)`);
+      await ev(() => { window.__gameTest.live().cine = null; });
+      return true;
+    }
     if (s.screen === "overworld" && !s.world) { await W(1500); continue; }
     if (process.env.PT_VERBOSE) console.log("toField", JSON.stringify({ screen: s.screen, world: s.world }), await ev(() => { const g = window.__gameTest.store(); return Object.keys(g).filter((k) => /cut|story|overlay|reveal|banner|modal|dialog/i.test(k) && g[k]).join(","); }));
     await W(1500);
@@ -52,7 +63,13 @@ async function topUp() { await ev(() => { const T = window.__gameTest; const g =
 
 async function wayIn(w) {
   const mouth = await ev(async (w) => { const v = await import("/src/game/world3d/village.tsx"); const m = [...v.ARC_MOUTHS, ...v.SECRET_MOUTHS].find((g) => g.world === w); return m ? { x: m.x, z: m.z } : null; }, w);
-  if (!mouth) { note("note", `${w}: special way in (root arch / pond swirl / shaft): entered with enter()`); await ev((w) => window.__gameTest.enter(w), w); return false; }
+  if (!mouth) {
+    note("note", `${w}: special way in (root arch / pond swirl / shaft): entered with enter()`);
+    // Run 322: the shortcut skips Mossy Hollow's one-time roots cutscene, so mark it seen (a player always watches it
+    // before Sun Hollow); otherwise it fires when the hero comes back out at the arch and its cine follows him into the next temple.
+    if (w === "cavern") await ev(() => window.__gameTest.store().setQuest("rootsOpen", 1));
+    await ev((w) => window.__gameTest.enter(w), w); return false;
+  }
   await ev(async (w) => { const v = await import("/src/game/world3d/village.tsx"); const m = [...v.ARC_MOUTHS, ...v.SECRET_MOUTHS].find((g) => g.world === w); const p = v.mouthFront(m, 3.2); const l = window.__gameTest.live(); l.warpTo = { x: p.x, z: p.z }; l.yaw = v.mouthYaw(m) + Math.PI; }, w);
   await W(2500);
   for (let k = 0; k < 40; k++) {
@@ -78,13 +95,28 @@ async function chest(w, cid, item) {
     if (process.env.PT_VERBOSE) console.log("chest", w, cid, "attempt", attempt, "owned", await has(), JSON.stringify(await S()));
     if (process.env.PT_VERBOSE && !(await has())) console.log("  live", await ev(() => { const L = window.__gameTest.live(); const g = window.__gameTest.store(); const o = {}; for (const k in L) { const v = L[k]; if (v && typeof v !== "function" && typeof v !== "object") o[k] = v; else if (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length < 6) o[k] = v; } return JSON.stringify({ dq: g.doorQuiz, combat: g.combat, screen: g.screen, live: o }).slice(0, 3000); }));
   }
+  if (!(await has())) await page.screenshot({ path: `/tmp/pt/chestfail-${w}.jpg` }).catch(() => {});
   if (!(await has())) fail(`${w}: chest ${cid} did not give ${item}`); else note("ok", `${w}: chest ${cid} -> ${item}`);
 }
 /** Fight a warden with real Z (lock) + V (sword). Returns seconds, or -1 on timeout. */
 async function fight(w, id, maxS = 240, opt = {}) {
   const n = await ev(async (w) => (await import("/src/game/world3d/dungeonLayout.ts")).dungeonRoomCount(w), w);
-  const bz = opt.bz ?? await ev(async (w) => { const f = await import("/src/game/world3d/field.ts"); const a = f.fieldActors(w).enemies.find((e) => e.id === `${w}-warden`); return a ? a.z : null; }, w);
+  const bz = opt.bz ?? await ev(async ([w, all]) => { const f = await import("/src/game/world3d/field.ts"); const a = (all ? f.fieldActorsAll(w) : f.fieldActors(w)).enemies.find((e) => e.id === `${w}-warden`); return a ? a.z : null; }, [w, !ENEMIES]);
   if (bz == null) return -2;
+  if (!ENEMIES) {
+    // peaceful: walk (real W key) from the hall's doorway towards where the guardian would stand
+    await ev(([z, off]) => { const l = window.__gameTest.live(); l.warpTo = { x: 0, z: z + off }; l.yaw = 0; }, [bz, (opt.off ?? 16) + 6]);
+    await W(3500);
+    const t0 = Date.now();
+    for (let k = 0; k < 40; k++) {
+      const def = await ev(([id]) => { const g = window.__gameTest.store(); return (g.defeated?.[g.currentWorld] ?? []).includes(id); }, [id]);
+      if (def) { await keys([]); return (Date.now() - t0) / 1000; }
+      await keys(["KeyW"]); await W(500);
+      if (process.env.PT_VERBOSE) { const q = await S(); console.log("peace walk", k, q.x.toFixed(1), q.z.toFixed(1), "guardian z", bz.toFixed(1)); }
+    }
+    await keys([]);
+    return -1;
+  }
   await ev(([z, off]) => { const l = window.__gameTest.live(); l.warpTo = { x: 0, z: z + off }; l.yaw = Math.PI; }, [bz, opt.off ?? 16]);
   await W(3500);
   await page.mouse.click(450, 320);
@@ -137,7 +169,21 @@ async function fight(w, id, maxS = 240, opt = {}) {
 }
 
 /** Thornmantis fight: real sword/spin and quiz; eye seed placed by the harness. Returns seconds or -1. */
+/** Run 322 peaceful mode: walk (real W key, turned to face the centre) into a temple beast's arena until the game counts it. */
+async function peaceArena(quest, c, start) {
+  await ev((p) => { const l = window.__gameTest.live(); l.warpTo = { x: p.x, z: p.z }; }, start);
+  await W(3500);
+  const t0 = Date.now();
+  for (let k = 0; k < 40; k++) {
+    if (await ev((q) => (window.__gameTest.store().quests?.[q] ?? 0) >= 1, quest)) { await keys([]); return (Date.now() - t0) / 1000; }
+    await ev((c) => { const l = window.__gameTest.live(); l.yaw = Math.atan2(l.x - c.x, l.z - c.z); }, c);
+    await keys(["KeyW"]); await W(400);
+  }
+  await keys([]);
+  return -1;
+}
 async function mantis(maxS = 600) {
+  if (!ENEMIES) { const m = await ev(async () => { const m = await import("/src/game/world3d/thornmantisRules.ts"); return { x: m.ARENA.x, z: m.ARENA.z }; }); return peaceArena("thornmantis", m, { x: m.x, z: m.z + 16 }); }
   await ev(async () => { const m = await import("/src/game/world3d/thornmantisRules.ts"); const l = window.__gameTest.live(); l.warpTo = { x: m.ARENA.x, z: m.ARENA.z + 8 }; l.yaw = Math.PI; });
   await W(3500);
   await page.keyboard.press("Digit1");
@@ -184,6 +230,10 @@ async function jewelBoss(w, maxS = 600) {
   const arena = await ev(async (isBrine) => isBrine ? (await import("/src/game/world3d/brinecoilRules.ts")).PLATFORMS : [(await import("/src/game/world3d/ashmawRules.ts")).ARENA], isBrine);
   // stand where a player would: the north platform of the lake / the island in front of the bridge
   const home = isBrine ? arena[0] : { x: arena[0].x, z: arena[0].z + 7 };
+  if (!ENEMIES) {
+    const c = await ev(async (isBrine) => { if (isBrine) { const r = await import("/src/game/world3d/brinecoilRules.ts"); return r.LAKE ? { x: r.LAKE.x, z: r.LAKE.z } : null; } const a = (await import("/src/game/world3d/ashmawRules.ts")).ARENA; return { x: a.x, z: a.z }; }, isBrine) ?? home;
+    return peaceArena(isBrine ? "brinecoil" : "ashmaw", c, home);
+  }
   await ev((p) => { const l = window.__gameTest.live(); l.warpTo = { x: p.x, z: p.z }; l.yaw = 0; }, home);
   await W(3500);
   await page.keyboard.press("Digit1");
