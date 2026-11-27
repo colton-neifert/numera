@@ -171,3 +171,88 @@ test("the wand command box calls toggleBigDaddy for that phrase before place nam
   assert.ok(daddy < places, "big daddy must run before Manor/'big' place matching");
   assert.ok(daddy < give, "big daddy must run before give/get");
 });
+
+
+// Run 323 BIKE_HILLS: the sportbike climbs hills the horse refuses, hugs the slope, and still stops at cliffs.
+const rideSrc = readFileSync("src/game/world3d/bikeRide.ts", "utf8");
+writeFileSync(join(dir, "bikeRide.mjs"), ts.transpileModule(rideSrc, opts).outputText);
+const {
+  BIKE_FRONT_Z,
+  BIKE_REAR_Z,
+  BIKE_WHEELBASE,
+  BIKE_MAX_GRADE,
+  bikeHillBlocked,
+  horseHillBlocked,
+  lookAheadHill,
+  bikeGroundPose,
+  combineBikePitch,
+} = await import(pathToFileURL(join(dir, "bikeRide.mjs")).href);
+
+test("bike wheel stations stay in sync with the mesh", () => {
+  const geo = readFileSync("src/game/world3d/bikeGeo.ts", "utf8");
+  assert.match(geo, new RegExp(`BIKE_FRONT_Z = ${BIKE_FRONT_Z}`));
+  assert.match(geo, new RegExp(`BIKE_REAR_Z = ${BIKE_REAR_Z}`));
+  assert.ok(BIKE_WHEELBASE > 1.4 && BIKE_WHEELBASE < 1.7);
+});
+
+test("a medium grassy hill blocks the horse look-ahead but the bike rides it", () => {
+  // 22° slope: over the longest horse span (2.5 m) the rise is ~1.01 m, over 1.15 m it is ~0.46 m.
+  const grade = Math.tan((22 * Math.PI) / 180);
+  const heightAt = (x, z) => -z * grade; // facing -Z, so riding forward is uphill
+  const horseHit = lookAheadHill((rise) => horseHillBlocked(rise), heightAt, 0, 0, 0, -1);
+  const bikeHit = lookAheadHill(bikeHillBlocked, heightAt, 0, 0, 0, -1);
+  assert.ok(horseHit, "horse must refuse a 22 degree hill");
+  assert.equal(bikeHit, null, "bike must climb a 22 degree hill");
+});
+
+test("the bike also climbs a steep fun hill (~40°) and a slope the hero's 50° meadow wall would allow", () => {
+  for (const deg of [35, 40, 48]) {
+    const grade = Math.tan((deg * Math.PI) / 180);
+    const heightAt = (x, z) => -z * grade;
+    const hit = lookAheadHill(bikeHillBlocked, heightAt, 0, 0, 0, -1);
+    assert.equal(hit, null, `bike should climb ${deg} degrees`);
+  }
+});
+
+test("the bike still refuses a cliff face, while tiny curbs are fine", () => {
+  assert.equal(bikeHillBlocked(2.2, 1.15), true);
+  assert.equal(bikeHillBlocked(3, 1.5), true);
+  assert.ok(3 / 1.5 > BIKE_MAX_GRADE);
+  // 0.3 m curb over a short step
+  assert.equal(bikeHillBlocked(0.3, 0.2), false);
+  // a 60° face over 1.15 m
+  const cliff = Math.tan((60 * Math.PI) / 180);
+  assert.equal(bikeHillBlocked(cliff * 1.15, 1.15), true);
+  const heightAt = (x, z) => (z < -2 ? 4 : 0);
+  const hit = lookAheadHill(bikeHillBlocked, heightAt, 0, 0, 0, -1);
+  assert.ok(hit, "look-ahead must catch a 4 m cliff a couple metres ahead");
+});
+
+test("bike pitch follows the slope, nose up uphill and nose down downhill, and a wheelie adds on top", () => {
+  const up = bikeGroundPose((x, z) => -z * 0.4, 0, 0, 0);
+  assert.ok(up.pitch > 0.2 && up.pitch < 0.5, `uphill pitch ${up.pitch}`);
+  const down = bikeGroundPose((x, z) => z * 0.4, 0, 0, 0);
+  assert.ok(down.pitch < -0.2 && down.pitch > -0.5, `downhill pitch ${down.pitch}`);
+  const flat = bikeGroundPose(() => 3.2, 4, -2, 0.7);
+  assert.equal(flat.pitch, 0);
+  assert.equal(flat.y, 3.2);
+  // Origin sits on the chord between the two contact patches.
+  const hf = -BIKE_FRONT_Z * 0.4;
+  const hb = -BIKE_REAR_Z * 0.4;
+  assert.ok(Math.abs(up.y - (hb + (hf - hb) * (BIKE_REAR_Z / BIKE_WHEELBASE))) < 1e-9);
+  const combined = combineBikePitch(up.pitch, 0.52);
+  assert.ok(combined > up.pitch + 0.5);
+  assert.equal(combineBikePitch(0, 0), 0);
+});
+
+test("WorldCanvas uses the bike grade cap (not the horse's 0.8 m rise) and the mesh no longer hard-stops on a 0.95 m bump", () => {
+  const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  assert.match(canvas, /bikeHillBlocked/);
+  assert.match(canvas, /Too steep for the bike/);
+  assert.match(canvas, /rideKind === "bike" \? 1\.45 : 1\.2/);
+  const mesh = readFileSync("src/game/world3d/BigDaddyBike.tsx", "utf8");
+  assert.match(mesh, /bikeGroundPose/);
+  assert.match(mesh, /combineBikePitch/);
+  assert.doesNotMatch(mesh, /rise > 0\.95/);
+  assert.match(mesh, /terrainPitch/);
+});

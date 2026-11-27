@@ -41,6 +41,7 @@ import { bottleUse, ReviveHeart } from "./bottles";
 import { fireHook, tickHook, HookFx, HookPosts } from "./hookshot";
 import { flightAt, landBalloon, tickBalloonHome } from "./balloonFlight";
 import { BIKE_RUN, BIKE_BURST } from "./bigDaddy";
+import { bikeHillBlocked } from "./bikeRide";
 import { BikeNear } from "./BigDaddyBike";
 import { chartPose } from "./balloonChart";
 import { STYLE_ATMOS } from "./dungeonStyles";
@@ -3555,9 +3556,13 @@ function Player({
       // Same for a steep rise ahead (the old rule in actors threw you off mid-gallop): she halts, you stay up.
       // Run 148 HORSE_HALT (Payton): she reads the ground several metres ahead and slows to a halt OoT-style instead
       // of stopping dead at the nose; deep water (the pond, the moat) is refused too. Coming in fast she rears.
+      // Run 323 BIKE_HILLS: the horse still halts on a fixed 0.8 m rise (gentle hills). The sportbike
+      // uses a grade cap so it can climb those hills and steeper fun slopes, and still stops at cliffs.
       const horseBlock = (px: number, pz: number, bx: number, bz: number): "rise" | "creek" | "stairs" | "deep" | null => {
         const rise = heightAt(px, pz) - heightAt(bx, bz);
-        if (rise > 0.8) return "rise";
+        const run = Math.hypot(px - bx, pz - bz);
+        const steepAhead = live.rideKind === "bike" ? bikeHillBlocked(rise, run) : rise > 0.8;
+        if (steepAhead) return "rise";
         if (worldId !== "meadow" || live.house) return null;
         if (rise < -0.8 && standingInWater(px, pz)) return "creek";
         if (onTerraceStairs(px, pz, 0.1) && !onTerraceStairs(live.x, live.z, 0.2)) return "stairs";
@@ -3589,21 +3594,30 @@ function Player({
       if (live.mounted && horseWhy) {
         nx = live.x;
         nz = live.z;
-        // Came in at a gallop: she pulls up hard at the edge, rears and neighs.
-        if ((live.speed > 5 || horseApproach.v > 10.5) && live.horseRear < 0.3) live.horseRear = 1;
+        const onBikeRide = live.rideKind === "bike";
+        // Came in at a gallop: she pulls up hard at the edge, rears and neighs. The bike just stops.
+        if (!onBikeRide && (live.speed > 5 || horseApproach.v > 10.5) && live.horseRear < 0.3) live.horseRear = 1;
         horseApproach.v = -1;
         live.speed = 0;
         if (live.playT - horseSayAt.current > 4) {
           horseSayAt.current = live.playT;
           live.hint =
             horseWhy === "creek"
-              ? "Too steep a bank for her. Find a bridge or a gentle ford."
+              ? onBikeRide
+                ? "Too steep a bank for the bike. Find a bridge or a gentle ford."
+                : "Too steep a bank for her. Find a bridge or a gentle ford."
               : horseWhy === "rise"
-                ? "Too steep for the horse. Hop off here."
+                ? onBikeRide
+                  ? "Too steep for the bike. Hop off here."
+                  : "Too steep for the horse. Hop off here."
                 : horseWhy === "deep"
-                  ? "Too deep for her. Find a ford or hop off."
-                  : "The horse won't take stairs. Hop off here.";
-          sfx.neigh();
+                  ? onBikeRide
+                    ? "Too deep for the bike. Find a ford or hop off."
+                    : "Too deep for her. Find a ford or hop off."
+                  : onBikeRide
+                    ? "The bike won't take stairs. Hop off here."
+                    : "The horse won't take stairs. Hop off here.";
+          if (!onBikeRide) sfx.neigh();
         }
       }
       const push = nearestBlock(rt, live.x, live.z, 1.85);
@@ -3769,8 +3783,9 @@ function Player({
       }
       const step = Math.hypot(hit.x - live.x, hit.z - live.z);
       const rise = sampleH(hit.x, hit.z) - sampleH(live.x, live.z);
+      const steepGrade = live.mounted && live.rideKind === "bike" ? 1.45 : 1.2;
       const steep =
-        worldId === "meadow" && onSurface() && !live.climbing && !live.house && rise > 0.45 && step > 0.001 && rise / step > 1.2;
+        worldId === "meadow" && onSurface() && !live.climbing && !live.house && rise > 0.45 && step > 0.001 && rise / step > steepGrade;
       const preX = live.x;
       const preZ = live.z;
       // Run 73: a bank collider that snaps to a fixed line (the vale creek) threw the horse 1.5 m back each time her

@@ -6,6 +6,7 @@ import { sfx } from "../audio";
 import { duskAmt, live } from "./live";
 import { heightAt } from "./field";
 import { onBike } from "./bigDaddy";
+import { bikeGroundPose, combineBikePitch } from "./bikeRide";
 import {
   bikeGeos as G,
   BIKE_BLACK,
@@ -73,6 +74,7 @@ export function BigDaddyBike() {
   const yawPrev = useRef<number | null>(null);
   const lean = useRef(0);
   const wheelie = useRef(0);
+  const terrainPitch = useRef(0);
   const spinA = useRef(0);
 
   const mats = useMemo(() => {
@@ -124,13 +126,6 @@ export function BigDaddyBike() {
       live.bikeZ = live.z;
       live.bikeYaw = live.yaw;
       live.bikeCall = false;
-      const fx = -Math.sin(live.yaw);
-      const fz = -Math.cos(live.yaw);
-      const rise = heightAt(live.x + fx * 1.15, live.z + fz * 1.15) - heightAt(live.x, live.z);
-      if (rise > 0.95 && live.speed > 0) {
-        live.speed = 0;
-        live.hint = "Too steep for the bike. Hop off here.";
-      }
     } else if (live.bikeCall && !live.house) {
       const tx = live.x + Math.cos(live.yaw) * 1.85;
       const tz = live.z - Math.sin(live.yaw) * 1.85;
@@ -171,20 +166,27 @@ export function BigDaddyBike() {
     lean.current += (leanT - lean.current) * ease;
     if (live.mounted && live.rideKind === "bike") live.horseLean = lean.current;
 
-    root.current.position.set(hx, hy, hz);
-    root.current.rotation.order = "YXZ";
+    // Run 323 BIKE_HILLS: pitch with the slope so both tyres sit on the ground, then add the wheelie.
+    const ground = Number.isFinite(hy) ? bikeGroundPose(heightAt, hx, hz, yaw) : { pitch: 0, y: hy, frontY: hy, rearY: hy };
+    terrainPitch.current += (ground.pitch - terrainPitch.current) * (1 - Math.exp(-dt * 8));
     // Run 317 BIKE_WHEELIE: front wheel up (pitch about the rear axle), eased in and out.
     const wTarget = live.mounted && live.rideKind === "bike" && live.bikeWheelie > 0 ? 0.52 * Math.min(1, live.bikeWheelie / 0.3, (1.5 - live.bikeWheelie) / 0.25 + 0.01) : 0;
     wheelie.current += (wTarget - wheelie.current) * (1 - Math.exp(-dt * 10));
     if (!(live.mounted && live.rideKind === "bike")) live.bikeWheelie = 0;
-    live.bikePitch = wheelie.current;
-    root.current.rotation.set(wheelie.current, yaw, lean.current);
-    if (wheelie.current > 0.001) {
-      // Pivot about the rear axle so the back tyre stays on the road.
-      const piv = new THREE.Vector3(0, BIKE_WHEEL_R.rear, BIKE_REAR_Z);
-      const moved = piv.clone().applyEuler(root.current.rotation);
-      root.current.position.add(piv.clone().applyEuler(new THREE.Euler(0, yaw, 0)).sub(moved));
-    }
+    const pitch = combineBikePitch(terrainPitch.current, wheelie.current);
+    live.bikePitch = pitch;
+    root.current.rotation.order = "YXZ";
+    root.current.rotation.set(pitch, yaw, lean.current);
+    // Plant the rear axle over the rear contact so the back tyre stays on the slope (and a wheelie still pivots there).
+    const axle = new THREE.Vector3(0, BIKE_WHEEL_R.rear, BIKE_REAR_Z);
+    const axleMoved = axle.clone().applyEuler(root.current.rotation);
+    const rearY = Number.isFinite(ground.rearY) ? ground.rearY : hy;
+    const axleY = rearY + BIKE_WHEEL_R.rear * Math.cos(terrainPitch.current);
+    root.current.position.set(
+      hx + Math.sin(yaw) * BIKE_REAR_Z - axleMoved.x,
+      axleY - axleMoved.y,
+      hz + Math.cos(yaw) * BIKE_REAR_Z - axleMoved.z,
+    );
 
     const rolling = live.mounted && live.rideKind === "bike" ? live.speed : live.bikeCall ? 16 : 0;
     spinA.current += (rolling / Math.max(0.2, BIKE_WHEEL_R.rear)) * dt;
