@@ -1478,6 +1478,10 @@ function collideFoe(nx: number, nz: number, worldId: WorldId) {
   return { x, z };
 }
 
+function mixHex(a: string, b: string, t: number): string {
+  return "#" + new THREE.Color(a).lerp(new THREE.Color(b), Math.max(0, Math.min(1, t))).getHexString();
+}
+
 function DayNight({ worldId }: { worldId: WorldId }) {
   const sun = useRef<THREE.DirectionalLight>(null);
   const fill = useRef<THREE.DirectionalLight>(null);
@@ -1555,15 +1559,26 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       dBg = worldId === "meadow" ? "#cfe2ee" : "#f3ecd4";
     }
 
+    // Run 318 SUNSET_GLOW (Payton 2026-11-26: more golden sunset glow): the late afternoon (3-5 PM) leans honey-gold
+    // before the real dusk band starts, with a warmer low sun and golden haze; the band itself is richer below.
+    if (hr >= 15 && hr < 17.2 && !studio && !live.house) {
+      const aft = Math.sin(((hr - 15) / 2.2) * Math.PI * 0.5 + 0.0) * (1 - dusk);
+      dSun += 0.3 * aft;
+      dSunC = mixHex(dSunC, "#ffb458", 0.55 * aft);
+      dSky = mixHex(dSky, "#ffd9a0", 0.5 * aft);
+      dFog = mixHex(dFog, "#f4c488", 0.5 * aft);
+      dBg = mixHex(dBg, "#f6c58a", 0.45 * aft);
+    }
+
     // Sunset: golden-hour key light and a honey haze rather than a brick-red murk.
-    const gSun = 1.55;
+    const gSun = 1.8;
     const gHemi = 0.4;
     const gAmb = 0.2;
-    const gSunC = "#ffa23c";
-    const gSky = "#ffc47e";
+    const gSunC = "#ff9a2e";
+    const gSky = "#ffcc7a";
     const gGnd = "#8a6038";
-    const gFog = "#f0a070";
-    const gBg = "#ee9662";
+    const gFog = "#f4a45c";
+    const gBg = "#f29a50";
     const gNear = 70;
     const gFar = 430;
 
@@ -1623,7 +1638,8 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       fogCol.current.set(dFog);
       bgCol.current.set(dBg);
     } else if (dusk < 0.4) {
-      const k = dusk / 0.4;
+      // Run 318 SUNSET_GLOW: reach the full golden look sooner (by dusk 0.28, ~6 PM) and hold it to blue hour.
+      const k = Math.min(1, dusk / 0.28);
       sunI = lerp(dSun, gSun, k);
       hemiI = lerp(dHemi, gHemi, k);
       ambI = lerp(dAmb, gAmb, k);
@@ -1957,12 +1973,12 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     {
       // Run 76: a blue-hour step (dusk 0.4-0.8) between the sunset and night skies.
       const blue = dusk >= 0.4 && dusk < 0.8;
-      const zen = dusk <= 0 ? "#3380e2" : dusk < 0.4 ? "#4c5aa2" : blue ? "#26246a" : "#0a0a2a";
+      const zen = dusk <= 0 ? "#3380e2" : dusk < 0.4 ? "#5a74b8" : blue ? "#26246a" : "#0a0a2a";
       tmpA.current.set(zen);
       atmo.zenith.lerp(tmpA.current, 0.08);
-      tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? "#ffc888" : blue ? "#c8a0c0" : "#46507a");
+      tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? "#ffb860" : blue ? "#c8a0c0" : "#46507a");
       atmo.cloud.lerp(tmpA.current, 0.08);
-      tmpA.current.set(dusk <= 0.05 ? "#c3a491" : dusk < 0.4 ? "#a86a80" : blue ? "#4a4478" : "#1c2440");
+      tmpA.current.set(dusk <= 0.05 ? "#c3a491" : dusk < 0.4 ? "#d8805a" : blue ? "#4a4478" : "#1c2440");
       atmo.cloudShade.lerp(tmpA.current, 0.08);
     }
     if (fill.current) {
