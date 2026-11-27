@@ -32,14 +32,14 @@ function canPlant(x: number, z: number) {
   if (Math.hypot(x - VX, z - VZ) < 52) return false;
   if (pathU(x, z) > 0.18) return false;
   if (waterU(x, z, 3) > 0) return false;
-  if (Math.hypot(x - FAR_TOWER.x, z - FAR_TOWER.z) < 20) return false;
+  if (Math.hypot(x - FAR_TOWER.x, z - FAR_TOWER.z) < 22) return false;
   // Run 222: Pip's hideout floor must stay clear of meadow flowers.
   if (hideoutFootprint(x, z)) return false;
   return true;
 }
 
-/** Run 318 FAR_TOWER_MOVE (Payton): the Far Tower stands far out in the West woods (was mid-Field at -40,-24). Story landmark only; not enterable yet. */
-export const FAR_TOWER = { x: -168, z: -8 };
+/** Run 319 TOWER_CLEARING (Payton): the Far Tower stands far out in the West woods in a mossy clearing (was mid-Field at -40,-24, then -168,-8). Story landmark only; architecture unchanged. */
+export const FAR_TOWER = { x: -188, z: -12 };
 
 /** Run 210: wide carpets, not tiny clumps. */
 const CARPET_SEEDS: [number, number][] = [
@@ -377,7 +377,7 @@ export function FieldRabbits() {
 }
 
 
-/** The Far Tower: Pip's last landmark, in the middle of the Field. Story goal only; no boss fight here. */
+/** The Far Tower: Pip's last landmark, hidden in a mossy West-woods clearing. Story goal only; no boss fight here. */
 const STONE = "#6a6874";
 const STONE_DK = "#54525c";
 const TRIM = "#8a54b8";

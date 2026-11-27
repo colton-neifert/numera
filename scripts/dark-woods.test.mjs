@@ -18,6 +18,7 @@ import {
   inRing,
   inWoods,
 } from "../src/game/world3d/darkWoodsData.ts";
+import { FAR_TOWER_AT } from "../src/game/world3d/pipHideout.ts";
 
 test("woods, house, cave, tree and ruins stay inside the Field ring", () => {
   for (const p of [WOODS_AT, HOUSE_AT, MOSSBEARD_AT, CAVE_AT, FISH_AT, TREE_AT, RUINS_AT, JAR_AT, POTIONS_AT]) {
@@ -26,13 +27,13 @@ test("woods, house, cave, tree and ruins stay inside the Field ring", () => {
   assert.equal(inWoods(WOODS_AT.x, WOODS_AT.z), true);
   assert.equal(inWoods(HOUSE_AT.x, HOUSE_AT.z), true);
   assert.equal(inWoods(0, -108), false, "village is not the woods");
-  assert.equal(inWoods(-40, -24), false, "Far Tower is not the woods");
+  assert.equal(inWoods(FAR_TOWER_AT.x, FAR_TOWER_AT.z), false, "Far Tower is not the pond woods");
 });
 
 test("woods sit near the pond and away from the village and tower", () => {
   const pond = { x: -104, z: -176 };
   const village = { x: 0, z: -108 };
-  const tower = { x: -40, z: -24 };
+  const tower = FAR_TOWER_AT;
   const toPond = Math.hypot(WOODS_AT.x - pond.x, WOODS_AT.z - pond.z);
   const toVil = Math.hypot(WOODS_AT.x - village.x, WOODS_AT.z - village.z);
   const toTower = Math.hypot(WOODS_AT.x - tower.x, WOODS_AT.z - tower.z);

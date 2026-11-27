@@ -39,7 +39,7 @@ export function nextStep(s: {
     return `${lead} ${TEMPLE_WHERE[nt]}`;
   }
   if (!foundPip(q)) {
-    return `All ${TEMPLE_COUNT} temples are done! Pip is at the top of the Far Tower, in the middle of the Field. Its door is high up.`;
+    return `All ${TEMPLE_COUNT} temples are done! Pip is at the top of the Far Tower, hidden in the West woods. Its door is high up.`;
   }
   // Optional old paths (not needed for Pip): the castle jewels and the old temples still work.
   if (s.gems.emerald && s.gems.ruby && s.gems.sapphire && s.gemsPlaced.length < 3) {

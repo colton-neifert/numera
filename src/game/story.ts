@@ -53,7 +53,7 @@ export const PROLOGUE: StoryBeat[] = [
     vid: "/game/story/you.mp4",
     lines: [
       "Your best friend Pip went exploring alone and did not come back.",
-      "Pip has red hair, freckles and a red scarf. He is stuck at the top of a big tower in the middle of the Field, guarded by a huge shadow dragon. Every temple hides a clue, a key or a tool. Follow them. Bring Pip home.",
+      "Pip has red hair, freckles and a red scarf. He is stuck at the top of a big tower far out in the West woods, guarded by a huge shadow dragon. Every temple hides a clue, a key or a tool. Follow them. Bring Pip home.",
     ],
   },
 ];

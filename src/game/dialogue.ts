@@ -2110,7 +2110,7 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     look: L("#5a4a38", "#c4a060", { hair: "#c8c4b8", hairStyle: "wavy", kit: "coat", shirt: "#c4b090", pants: "#3a3a30", hat: "wide", beard: true, prop: "scroll", mouth: "smile", elder: true, stoop: 0.08, build: "slim", size: 1.06, nose: "hook", face: "long", eyes: "#4a5870", eyeShape: "keen", skin: "#e0b090", boots: "#3a2820" }),
     lines: ({ name }) => [
       { speaker: "Orrin", text: `${name}. I had a map, and then I had a wind. Now I have a hill and a guess.` },
-      { speaker: "Orrin", text: "The Far Tower stands in the middle of the Field. I keep walking past it and still lose the path." },
+      { speaker: "Orrin", text: "The Far Tower stands far out in the West woods. I walked that way once and still lost the path among the trees." },
     ],
   },
   {
@@ -2126,7 +2126,7 @@ export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
     look: L("#6a8ab0", "#e8c878", { hair: "#a85a28", hairStyle: "pony", longHair: true, kit: "pinafore", shirt: "#f4eee8", pants: "#4a6a88", prop: "flowers", lashes: "long", mouth: "smile", build: "slim", size: 0.99, nose: "button", face: "round", eyes: "#6aa0c8", eyeShape: "wide", skin: "#f0c8a8", boots: "#4a2a20" }),
     lines: ({ name }) => [
       { speaker: "Cora", text: `${name}. I saw a boy go by — red hair, freckles, a red scarf flying. He said he was exploring alone.` },
-      { speaker: "Cora", text: "He pointed at a big tower in the middle of the Field and did not come back this way. If you are looking for Pip, that is the trail I would follow." },
+      { speaker: "Cora", text: "He pointed at a big tower far out in the West woods and did not come back this way. If you are looking for Pip, that is the trail I would follow." },
     ],
   },
   {

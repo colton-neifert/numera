@@ -56,12 +56,12 @@ test("opening and end name the Far Tower and the shadow dragon", () => {
   assert.match(R.OPENING_GOAL, /exploring alone/);
   assert.match(R.OPENING_GOAL, /shadow dragon/);
   assert.match(R.OPENING_GOAL, /big tower/);
-  assert.match(R.OPENING_GOAL, /middle of Numera Field/);
+  assert.match(R.OPENING_GOAL, /West woods/);
   assert.match(R.OPENING_GOAL, /red hair/);
   assert.match(R.OPENING_GOAL, /freckles/);
   assert.match(R.OPENING_GOAL, /red scarf/);
-  assert.match(R.foundLine("marsh"), /middle of the Field/);
-  assert.match(R.foundLine("keep"), /middle of the Field/);
+  assert.match(R.foundLine("marsh"), /West woods/);
+  assert.match(R.foundLine("keep"), /far out in the woods/);
   assert.match(R.rescueGoal([], { foundPip: 1 }), /rescued/);
   assert.match(R.rescueGoal([], { foundPip: 1 }), /Far Tower/);
   assert.match(R.FAR_TOWER_STEP.found, /Far Tower/);

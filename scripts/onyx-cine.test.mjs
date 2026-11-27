@@ -16,9 +16,9 @@ test("onyx field swoop uses a new played-once quest key", () => {
   assert.notEqual(ONYX_QUEST, "fieldVisit");
 });
 
-test("Onyx lands on the mid-Field Far Tower crown", () => {
-  assert.equal(ONYX_TOWER.x, -168);
-  assert.equal(ONYX_TOWER.z, -8);
+test("Onyx lands on the West-woods Far Tower crown", () => {
+  assert.equal(ONYX_TOWER.x, -188);
+  assert.equal(ONYX_TOWER.z, -12);
   assert.ok(ONYX_PERCH_LOCAL_Y > 40 && ONYX_PERCH_LOCAL_Y < 55, "perch should be the existing crown, got " + ONYX_PERCH_LOCAL_Y);
   const ring = Math.hypot(ONYX_TOWER.x, ONYX_TOWER.z + 8);
   assert.ok(ring < 198, "tower stays inside the Field ring");

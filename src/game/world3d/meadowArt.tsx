@@ -13,6 +13,7 @@ import { inPathBlock } from "./wallPath";
 import { WildPondShore } from "./wildPond";
 import { FogCull } from "./fogCull";
 import { FieldFlowers, FieldRabbits, FarTower, FieldCaches, AncientTrees } from "./fieldLife";
+import { TowerClearing, TowerClearingTrees } from "./towerClearingArt";
 import { FarDoor } from "./farDoorArt";
 import { LightBudget } from "./lightBudget";
 import { ShaderWarm } from "./shaderWarm";
@@ -2317,6 +2318,8 @@ export function MeadowArt() {
         <FieldFlowers />
         <FieldRabbits />
         <FarTower />
+        <TowerClearing />
+        <TowerClearingTrees />
         <AncientTrees />
         <FarDoor /* run 235: the high door + hook ring (8-temple plan phase B) */ />
         <FieldCaches />
