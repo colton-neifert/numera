@@ -1,0 +1,14 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 900, height: 560 } });
+await page.goto("http://127.0.0.1:8080/?gfx=low&t=" + Date.now(), { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.waitForTimeout(1400);
+const skip = page.getByRole("button", { name: /skip/i }).first();
+if (await skip.count()) await skip.click({ force: true });
+await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 30000 });
+await page.evaluate(() => window.__gameTest.boot());
+await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest, null, { timeout: 90000 });
+await page.waitForTimeout(3000);
+const r = await page.evaluate(async (code) => { return await (new Function("return (async () => {" + code + "})()"))(); }, process.argv[2]);
+console.log(JSON.stringify(r, null, 0));
+await browser.close();

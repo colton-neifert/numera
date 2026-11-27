@@ -1,0 +1,12 @@
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+const out = "screenshots/run318"; mkdirSync(out,{recursive:true});
+const wait = Number(process.argv[2]||9000);
+const b = await chromium.launch({executablePath:"/usr/bin/google-chrome",args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]});
+const p = await b.newPage({viewport:{width:1280,height:720}});
+await p.goto("http://127.0.0.1:8080/?quality=high",{waitUntil:"domcontentloaded"});
+await p.waitForTimeout(wait);
+const c = await p.context().newCDPSession(p);
+const {data}=await c.send("Page.captureScreenshot",{format:"png",fromSurface:true});
+(await import("node:fs")).writeFileSync(out+"/title-"+(process.argv[3]||"a")+".png",Buffer.from(data,"base64"));
+await b.close();

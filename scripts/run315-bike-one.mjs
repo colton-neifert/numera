@@ -97,6 +97,7 @@ await page.evaluate(({ ride, night, x, z }) => {
 }, { ...spec, ...AT });
 await page.waitForTimeout(900);
 
+if (process.env.WHEELIE) await page.evaluate(() => { window.__wheelie = true; });
 await page.evaluate(({ ride, menu, ox, oy, oz, ly, x, z }) => {
   const l = window.__gameTest.live();
   const hy = l.y;
@@ -124,6 +125,7 @@ await page.evaluate(({ ride, menu, ox, oy, oz, ly, x, z }) => {
     L.rideKind = ride ? "bike" : "";
     L.mounted = !!ride;
     L.mountPose = ride ? 1 : 0;
+    if (window.__wheelie) L.bikeWheelie = 0.9;
     if (cam) {
       L.shotCam = cam;
       window.__controlsTest?.setShot?.(cam);
