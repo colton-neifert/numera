@@ -2,12 +2,14 @@ import { useMemo, useRef } from "react";
 import { lanternFrameGeo, lanternGlassGeo } from "./pathProps";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_LADDER, VX, VZ, POND, LOOK_AT, WATCH_SPIRE, WOW_BRIDGE, vPullT } from "./field";
+import { heightAt, TREE_LADDER, VX, VZ, POND, LOOK_AT, WATCH_SPIRE, WOW_BRIDGE, vPullT, vWorld, VILLAGE_LOTS } from "./field";
 import { FIRE_PIT } from "./village";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { useDisposable } from "./useDisposable";
 import { softDot } from "./softDot";
+import { WOODS_AT } from "./darkWoodsData";
+import { FAR_TOWER_AT } from "./pipHideout";
 
 const POSTS: [number, number][] = [
   [TREE_LADDER.x - 1.2, TREE_LADDER.z + 6.4],
@@ -29,18 +31,33 @@ export function NightLife() {
       {POSTS.map((p, i) => (
         <LanternPost key={i} x={p[0]} z={p[1]} />
       ))}
+      {/* Run 318 VILLAGE_LANTERNS (Payton): a warm lantern at each house lot's front corner (glow only, no real light). */}
+      {HOUSE_LANTERNS.map((p, i) => (
+        <LanternPost key={`hl${i}`} x={p[0]} z={p[1]} light={false} />
+      ))}
       <Fireflies />
       <HillMark />
     </group>
   );
 }
 
-function LanternPost({ x, z }: { x: number; z: number }) {
+const HOUSE_LANTERNS: [number, number][] = VILLAGE_LOTS.map((l) => {
+  const w = vWorld(l.ox + l.w / 2 - 0.6, l.oz + l.d / 2 - 0.6);
+  return [w.x, w.z];
+});
+
+function LanternPost({ x, z, light = true }: { x: number; z: number; light?: boolean }) {
   const y = heightAt(x, z);
   const flame = useRef<THREE.Mesh>(null);
   const lit = useRef<THREE.PointLight>(null);
+  const halo = useRef<THREE.Sprite>(null);
   useFrame(({ clock }) => {
     if (!flame.current) return;
+    if (halo.current) {
+      const on = live.dusk > 0.3 && !live.house;
+      halo.current.visible = on;
+      if (on) (halo.current.material as THREE.SpriteMaterial).opacity = Math.min(0.75, (live.dusk - 0.3) * 2) * (0.85 + Math.sin(clock.elapsedTime * 5.3 + x) * 0.1);
+    }
     const night = live.dusk > 0.35;
     flame.current.visible = night;
     const s = 0.85 + Math.sin(clock.elapsedTime * 7.2 + x) * 0.12;
@@ -74,7 +91,10 @@ function LanternPost({ x, z }: { x: number; z: number }) {
         <sphereGeometry args={[0.1, 6, 5]} />
         <meshBasicMaterial color="#f0b060" />
       </mesh>
-      <pointLight ref={lit} position={[0, 1.88, 0]} color="#f4c078" intensity={0} distance={10} decay={2} />
+      <sprite ref={halo} position={[0, 1.9, 0]} scale={[2.6, 2.6, 1]} visible={false}>
+        <spriteMaterial map={softDot()} color="#ffb85c" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </sprite>
+      {light ? <pointLight ref={lit} position={[0, 1.88, 0]} color="#f4c078" intensity={0} distance={10} decay={2} /> : null}
     </group>
   );
 }
@@ -100,7 +120,7 @@ function Fireflies() {
   const pts = useRef<THREE.Points>(null);
   const geo = useDisposable(() => {
     const g = new THREE.BufferGeometry();
-    const n = 28;
+    const n = 52;
     const pos = new Float32Array(n * 3);
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     return g;
@@ -112,11 +132,12 @@ function Fireflies() {
     if (!on) return;
     const t = clock.elapsedTime;
     const arr = geo.attributes.position.array as Float32Array;
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 52; i++) {
       const a = t * 0.35 + i * 1.7;
       const pond = i < 16;
-      const ox = pond ? POND.x : FIRE_PIT.x;
-      const oz = pond ? POND.z : FIRE_PIT.z;
+      // Run 318 FIREFLIES: 24 more drift through the pond woods and the West woods (around the Far Tower).
+      const ox = i >= 28 ? (i < 40 ? WOODS_AT.x : FAR_TOWER_AT.x + 12) : pond ? POND.x : FIRE_PIT.x;
+      const oz = i >= 28 ? (i < 40 ? WOODS_AT.z : FAR_TOWER_AT.z + 8) : pond ? POND.z : FIRE_PIT.z;
       arr[i * 3] = ox + Math.sin(a) * (pond ? 6 + (i % 5) : 4 + (i % 3)) + Math.cos(a * 0.7) * 2;
       arr[i * 3 + 1] = heightAt(ox, oz) + 1.2 + Math.sin(a * 1.6 + i) * 0.55;
       arr[i * 3 + 2] = oz + Math.cos(a * 0.9) * (pond ? 5 + (i % 4) : 3.4);
