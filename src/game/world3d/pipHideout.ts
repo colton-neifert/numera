@@ -22,7 +22,7 @@ export const LOOKOUT_OUT = 6.15;
 export const FOOTPRINT_R = 5.0;
 export const FLOOR_R = 3.02;
 export const FLOOR_Y = 0.12;
-export const FAR_TOWER_AT = { x: -40, z: -24 };
+export const FAR_TOWER_AT = { x: -168, z: -8 };
 
 export const HIDE_TIMING = {
   skipAfter: 0.4,

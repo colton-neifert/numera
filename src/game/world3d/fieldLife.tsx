@@ -23,6 +23,7 @@ import { payOnce, secretFound } from "./discovery";
 import { useGame } from "../store";
 import { sampleH } from "./lush/grid";
 import { hideoutFootprint } from "./pipHideout";
+import { LushTree } from "./lush/trees";
 
 
 function canPlant(x: number, z: number) {
@@ -37,8 +38,8 @@ function canPlant(x: number, z: number) {
   return true;
 }
 
-/** The Far Tower stands in the middle of Numera Field, west of the keep road. Story landmark only; not enterable yet. */
-export const FAR_TOWER = { x: -40, z: -24 };
+/** Run 318 FAR_TOWER_MOVE (Payton): the Far Tower stands far out in the West woods (was mid-Field at -40,-24). Story landmark only; not enterable yet. */
+export const FAR_TOWER = { x: -168, z: -8 };
 
 /** Run 210: wide carpets, not tiny clumps. */
 const CARPET_SEEDS: [number, number][] = [
@@ -198,6 +199,12 @@ const RABBIT_HOMES: { x: number; z: number }[] = [
   { x: 104, z: 6 },
   { x: 118, z: -26 },
   { x: 96, z: -18 },
+  // Run 318 WOODS_FAUNA (Payton): rabbits in the pond woods and the West woods too.
+  { x: -112, z: -140 },
+  { x: -96, z: -162 },
+  { x: -126, z: -150 },
+  { x: -182, z: 4 },
+  { x: -158, z: 18 },
 ];
 
 function wrapA(a: number) {
@@ -752,6 +759,38 @@ export function FieldCaches() {
     <group name="fieldCaches">
       {CACHES.map((c) => (
         <FieldCache key={c.id} c={c} />
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Run 318 ANCIENT_TREES (Payton 2026-11-26): vast old trees in the pond woods and the West woods. The lush "tall" and
+ * "oak" shapes at 3.6-4.6x, so the trunk is a solid pillar (r ~1.6-2) and the crown starts high enough to ride a horse
+ * (or the Big Daddy bike) right under the boughs. Tree-ring placement keeps the old field paths clear.
+ */
+const ANCIENT: { x: number; z: number; s: number; kind: "tall" | "oak"; v: number }[] = [
+  { x: -200, z: -34, s: 4.4, kind: "tall", v: 0 },
+  { x: -204, z: 14, s: 3.9, kind: "oak", v: 1 },
+  { x: -188, z: 44, s: 4.6, kind: "tall", v: 1 },
+  { x: -138, z: -38, s: 4.0, kind: "oak", v: 2 },
+  { x: -132, z: 18, s: 4.4, kind: "tall", v: 2 },
+  { x: -172, z: -48, s: 3.8, kind: "oak", v: 3 },
+  { x: -156, z: 38, s: 4.2, kind: "tall", v: 0 },
+  { x: -122, z: -128, s: 4.2, kind: "oak", v: 0 },
+  { x: -138, z: -162, s: 4.6, kind: "tall", v: 1 },
+  { x: -92, z: -172, s: 4.0, kind: "oak", v: 4 },
+];
+export function AncientTrees() {
+  const spots = useMemo(() => ANCIENT.map((t) => ({ ...t, y: heightAt(t.x, t.z) })), []);
+  useEffect(() => {
+    treeSolids.set("ancientTrees", spots.map((t) => ({ x: t.x, z: t.z, r: (t.kind === "tall" ? 0.44 : 0.4) * t.s * 1.05 })));
+    return () => void treeSolids.delete("ancientTrees");
+  }, [spots]);
+  return (
+    <group name="ancientTrees">
+      {spots.map((t, i) => (
+        <LushTree key={i} kind={t.kind} variant={t.v} scale={t.s} position={[t.x, t.y - 0.1, t.z]} rotation={[0, i * 1.9, 0]} />
       ))}
     </group>
   );

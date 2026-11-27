@@ -84,8 +84,8 @@ test("lookout sits toward the Far Tower and high enough to see it", () => {
   const dot = vx * dir.ux + vz * dir.uz;
   assert.ok(dot > 5, "lookout should jut toward the tower, dot=" + dot);
   assert.ok(LOOKOUT_H >= 8, "lookout should clear the pines");
-  assert.equal(FAR_TOWER_AT.x, -40);
-  assert.equal(FAR_TOWER_AT.z, -24);
+  assert.equal(FAR_TOWER_AT.x, -168);
+  assert.equal(FAR_TOWER_AT.z, -8);
   const rect = lookoutRect(4);
   assert.ok(rect.top === 4 + LOOKOUT_H);
   assert.ok(onLookout(look.x, look.z, 4 + LOOKOUT_H, 4));

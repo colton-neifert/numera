@@ -9,7 +9,7 @@
 import { allTemplesDone, templesCleared, TEMPLE_COUNT } from "../templePlan";
 
 /** Same landmark as fieldLife.FAR_TOWER (duplicated so tests stay off the scene file). */
-export const FD_TOWER = { x: -40, z: -24 };
+export const FD_TOWER = { x: -168, z: -8 };
 /** The existing balcony in farTowerGeo: [angle, slab y, slab radius]. */
 export const FD_BALCONY = { a: 0.4, y: 19.2, r: 6.2 };
 export const FD_SEEN_QUEST = "farDoorSeen";

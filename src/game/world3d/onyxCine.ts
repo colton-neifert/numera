@@ -8,7 +8,7 @@ import * as THREE from "three";
 export const ONYX_QUEST = "onyxFieldSwoop";
 
 /** Same mid-Field landmark as fieldLife.FAR_TOWER. Duplicated here so tests stay off the scene file. */
-export const ONYX_TOWER = { x: -40, z: -24 };
+export const ONYX_TOWER = { x: -168, z: -8 };
 
 /** Local Y of the existing crown perch (see farTowerGeo), above the tower group's ground. */
 export const ONYX_PERCH_LOCAL_Y = 47.05;
