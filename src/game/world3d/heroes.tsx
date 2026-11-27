@@ -1589,7 +1589,7 @@ export function NpcHair({ look, seed = 0 }: { look: HairLook; seed?: number }) {
   const bowl = style === "short";
   const spikes = style === "spiky";
   const bunAt = useMemo(() => scalpAt(180, 58).toArray(), []);
-  const capCol = look.kerchief ?? (hat === "helm" ? "#8a9098" : hat === "green" ? "#3a5a38" : hat === "beret" ? "#5a3a22" : look.cap && look.cap !== "none" ? look.cap : "#6a4a2c");
+  const capCol = look.kerchief ?? (hat?.startsWith("cap:") ? hat.slice(4) : hat === "helm" ? "#8a9098" : hat === "green" ? "#3a5a38" : hat === "beret" ? "#5a3a22" : look.cap && look.cap !== "none" ? look.cap : "#6a4a2c");
   const capKind = look.kerchief ? "kerchief" : hat === "helm" ? "helm" : hat === "beret" ? "beret" : wizard || hat === "hood" ? null : hat && hat !== "wide" && hat !== "hood" ? "cap" : null;
   const knotAt = useMemo(() => scalpAt(180, 4).toArray(), []);
   return (

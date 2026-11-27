@@ -9,7 +9,7 @@ import { gestureFor, isYes, talkPose, type GestureKind } from "./talkGesture";
 import { idleSeed } from "./idleSeed";
 import { StaticMerge } from "./staticMerge";
 import { pleat } from "./clothFx";
-import { npcRole, roleHair, roleHat } from "./roleStyle";
+import { npcRole, roleHair, roleHat, roleKit } from "./roleStyle";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { BOY_LOOK, GIRL_LOOK } from "../looks";
 import { useFrame } from "@react-three/fiber";
@@ -1175,7 +1175,7 @@ const riderSync = { root: null as THREE.Group | null, t: -1, now: -2, bob: 0, ro
 let heroSitT = 0;
 
 export function Humanoid({
-  look,
+  look: lookIn,
   hero,
   act,
   kid,
@@ -1219,6 +1219,12 @@ export function Humanoid({
   holdTray?: boolean;
   offer?: boolean;
 }) {
+  // Run 318 VILLAGER_VARIETY: plain villagers get a stable outfit (vest, cape, coat, sweater, tunic, cloak).
+  const look = useMemo(() => {
+    if (hero || kid || !moodId || lookIn.kit) return lookIn;
+    const kit = roleKit(moodId, lookIn, npcRole(moodId, lookIn, kid)) as HumanLook["kit"];
+    return kit ? { ...lookIn, kit } : lookIn;
+  }, [lookIn, hero, kid, moodId]);
   const heroOutfitNow = useGame((s) => (hero && !s.wearSuit ? s.heroOutfit || "" : ""));
   const root = useRef<THREE.Group>(null);
   const standLift = useRef<THREE.Group>(null);

@@ -48,8 +48,28 @@ export function npcRole(id: string | undefined, look: StyleIn, kid?: boolean): R
   return "villager";
 }
 
+const CAP_COLS = ["#8a3a2c", "#3a5a78", "#5a6a3a", "#7a4a8a", "#a8742c", "#4a4a52", "#2f6a62"];
+const HAT_POOL = ["cap", "beret", "green", "wide", "cap", "beret"];
+
+/** Run 318 VILLAGER_VARIETY (Payton 2026-11-26): more varied hats. Farmers keep straw; shopkeepers, scholars, musicians,
+ *  kids and plain villagers get a stable pick of coloured caps, berets, green caps and wide brims (about 55 percent
+ *  wear one). Explicit look hats, caps and kerchiefs still win. */
 export function roleHat(id: string | undefined, look: StyleIn, role: Role): string | undefined {
   if (look.hat || (look.cap && look.cap !== "none") || look.kerchief) return look.hat;
-  if (role === "farmer" && id && idHash(id + ":hat") % 3 !== 0) return "straw";
-  return undefined;
+  if (!id) return undefined;
+  if (role === "farmer") return idHash(id + ":hat") % 3 !== 0 ? "straw" : undefined;
+  if (role === "guard" || role === "magical") return undefined;
+  const h = idHash(id + ":hat");
+  if (h % 20 >= 11) return undefined;
+  const kind = HAT_POOL[(h >> 3) % HAT_POOL.length]!;
+  return kind === "cap" ? "cap:" + CAP_COLS[(h >> 5) % CAP_COLS.length] : kind;
+}
+
+const KIT_POOL = ["vest", "cape", "coat", "sweater", "tunic", "cloak"];
+/** Run 318: plain villagers (no kit of their own, not kids) get a stable outfit so the village is not one tunic. */
+export function roleKit(id: string | undefined, look: StyleIn, role: Role): string | undefined {
+  if (look.kit || !id || role !== "villager") return look.kit;
+  const h = idHash(id + ":kit");
+  if (h % 5 === 0) return undefined;
+  return KIT_POOL[(h >> 2) % KIT_POOL.length];
 }
