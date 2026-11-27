@@ -2456,6 +2456,7 @@ function RoomShell({ logs, children, big, tall, huge, openSouth }) {
 				.4
 			] }), _jsx("meshStandardMaterial", { color: wallCol })]
 		}) : null,
+		!logs && !huge && !big ? _jsx(RoomTrim326, { H }) : null,
 		openSouth ? _jsx(OpenDoorway, {
 			z: 5.3 * S - .2,
 			h: H
@@ -2464,6 +2465,31 @@ function RoomShell({ logs, children, big, tall, huge, openSouth }) {
 			scale: huge ? 1.95 : 1
 		}),
 		children
+	] });
+}
+/** HOUSE_TRIM_326: plain brown cottage rooms get a wainscot, rail, baseboard, a rug and warm window glow (decor only, no collision). */
+function RoomTrim326({ H }) {
+	const wood = "#4e3420", rail = "#6a4a28", plank = "#7a5632";
+	const walls = [
+		{ p: [0, 0, -4.88], r: 0, w: 11.2 },
+		{ p: [0, 0, 4.88], r: Math.PI, w: 11.2 },
+		{ p: [5.58, 0, 0], r: -Math.PI / 2, w: 9.8 },
+		{ p: [-5.58, 0, 0], r: Math.PI / 2, w: 9.8 },
+	];
+	return _jsxs("group", { children: [
+		walls.map((wl, i) => _jsxs("group", { position: wl.p, rotation: [0, wl.r, 0], children: [
+			_jsxs("mesh", { position: [0, .55, 0], receiveShadow: true, children: [_jsx("boxGeometry", { args: [wl.w, 1.1, .1] }), _jsx("meshStandardMaterial", { color: plank, flatShading: true })] }),
+			_jsxs("mesh", { position: [0, 1.14, .02], children: [_jsx("boxGeometry", { args: [wl.w, .1, .16] }), _jsx("meshStandardMaterial", { color: rail })] }),
+			_jsxs("mesh", { position: [0, .09, .02], children: [_jsx("boxGeometry", { args: [wl.w, .18, .14] }), _jsx("meshStandardMaterial", { color: wood })] }),
+			[-0.4, -0.2, 0, 0.2, 0.4].map((u) => _jsxs("mesh", { position: [u * wl.w, .55, .06], children: [_jsx("boxGeometry", { args: [.05, 1.0, .03] }), _jsx("meshStandardMaterial", { color: wood })] }, u)),
+		] }, i)),
+		[[5.55, 1], [-5.55, -1]].map(([wx, sg]) => _jsxs("group", { position: [wx, 1.95, -1.6], children: [
+			_jsxs("mesh", { children: [_jsx("boxGeometry", { args: [.06, 1.0, 1.1] }), _jsx("meshStandardMaterial", { color: "#ffd890", emissive: "#ffb850", emissiveIntensity: .8 })] }),
+			_jsxs("mesh", { position: [-.04 * sg, 0, 0], children: [_jsx("boxGeometry", { args: [.08, 1.14, 1.24] }), _jsx("meshStandardMaterial", { color: wood })] }),
+			_jsxs("mesh", { position: [-.1 * sg, 0, 0], children: [_jsx("boxGeometry", { args: [.05, .06, 1.1] }), _jsx("meshStandardMaterial", { color: wood })] }),
+		] }, wx)),
+		_jsxs("mesh", { position: [0, .095, 0], rotation: [-Math.PI / 2, 0, 0], receiveShadow: true, children: [_jsx("circleGeometry", { args: [1.7, 28] }), _jsx("meshStandardMaterial", { color: "#8a3a2e" })] }),
+		_jsxs("mesh", { position: [0, .1, 0], rotation: [-Math.PI / 2, 0, 0], children: [_jsx("ringGeometry", { args: [1.15, 1.35, 28] }), _jsx("meshStandardMaterial", { color: "#d8b060" })] }),
 	] });
 }
 function OpenDoorway({ z, h }) {
