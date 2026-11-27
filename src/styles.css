@@ -1206,3 +1206,39 @@ body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }
   position: relative;
   z-index: 1;
 }
+
+/* Run 318 MENU_WOOD_GOLD (Payton 2026-11-26: fancy wood-and-gold fantasy menus): panels, pause menu and dialog boxes
+   share the shop's plank boards with a double gold frame, carved inner line and brass corner studs. Colours only;
+   layout and sizes are untouched. */
+.panel,
+.dialog-box,
+[data-testid="pad-menu"] {
+  --wg-plank: repeating-linear-gradient(180deg, rgb(0 0 0 / 0) 0 26px, rgb(0 0 0 / 0.26) 26px 28px, rgb(255 230 180 / 0.05) 28px 29px);
+  background:
+    var(--wg-plank),
+    radial-gradient(120% 90% at 50% 0%, rgb(255 220 150 / 0.1), rgb(0 0 0 / 0) 60%),
+    linear-gradient(100deg, #3e2a18, #54381f 40%, #45301c 70%, #523620) !important;
+  border: 3px solid #d4af37 !important;
+  border-radius: 12px;
+  color: #f8efd8;
+  box-shadow:
+    inset 0 0 0 2px #5a3c1a,
+    inset 0 0 0 4px rgb(232 200 110 / 0.55),
+    inset 0 0 22px rgb(0 0 0 / 0.45),
+    0 12px 30px rgb(0 0 0 / 0.5) !important;
+  backdrop-filter: none;
+}
+.panel .font-display,
+.dialog-box .font-display,
+[data-testid="pad-menu"] .font-display {
+  color: #f0d88a;
+  text-shadow: 0 1px 0 #3a2410, 0 2px 6px rgb(0 0 0 / 0.5);
+}
+[data-testid="pad-menu"] button {
+  background: linear-gradient(180deg, #6a4727, #4a3019);
+  border: 1px solid #c9a227;
+  border-radius: 8px;
+  color: #f6e7b8;
+  box-shadow: inset 0 1px 0 rgb(255 230 160 / 0.25), 0 1px 3px rgb(0 0 0 / 0.5);
+}
+[data-testid="pad-menu"] button:hover { filter: brightness(1.15); }
